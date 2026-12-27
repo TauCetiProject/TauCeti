@@ -424,7 +424,7 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   (K : OpenSubgroup G) (l : Dual A V) (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer l)
 
 variable {ρ K l} in
-/-- A nonzero linear form on a compact representation is fixed only by compact open subgroups. -/
+/-- An open subgroup fixing a nonzero linear form on a compact representation is compact. -/
 theorem HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual
     (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer l) (hl0 : l ≠ 0) : IsCompact (K : Set G) := by
   obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hl0
@@ -450,9 +450,8 @@ private theorem finite_support_coset (w : V) :
   have hc := (HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hs w).isCompact
   -- The map `g ↦ g⁻¹ K` is constant on the open sets `K g`, so it is finite on a compact set.
   have hφ : IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ (K : Subgroup G)) :=
-    (IsLocallyConstant.iff_exists_open _).2 fun g ↦
-      ⟨(· * g⁻¹) ⁻¹' K, K.isOpen.preimage (continuous_mul_const _), by simp,
-        fun h hh ↦ QuotientGroup.eq.2 (by simpa using hh)⟩
+    K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by
+      simpa only [mul_inv_rev] using QuotientGroup.mk_mul_of_mem g⁻¹ (K.toSubgroup.inv_mem hu)
   refine (hφ.finite_image_of_isCompact hc).subset fun x hx ↦
     ⟨x.out⁻¹, subset_tsupport _ ?_, by simp⟩
   simpa only [mem_support, matrixCoefficient_apply] using hx

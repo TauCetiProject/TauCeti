@@ -10,6 +10,7 @@ import Mathlib.GroupTheory.Nilpotent
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Constituent
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Independence
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Transitivity
@@ -44,6 +45,7 @@ of `χ` for `S`. These two properties determine the correspondence; see
 * `TauCeti.glaubermanCorrespondent_eq_cyclicCorrespondent` and
   `TauCeti.glaubermanCorrespondent_apply_of_smul_eq`: the cases of a cyclic `S` and of the trivial
   action.
+* `TauCeti.mem_irreducibleCharactersOver_glaubermanCorrespondent`: `χ*` is a constituent of `χ|_C`.
 * `TauCeti.not_dvd_restrict_pairing_iff_eq_glaubermanCorrespondent` and
   `TauCeti.existsUnique_restrict_pairing_not_dvd`: for a `p`-group `S`, exactly one irreducible
   constituent of `χ|_C` has multiplicity prime to `p`, namely `χ*`, and every multiplicity prime to
@@ -58,7 +60,7 @@ of `χ` for `S`. These two properties determine the correspondence; see
 
 * G. Glauberman, *Correspondences of characters for relatively prime operator groups*,
   Canad. J. Math. 20 (1968), 1465–1488, Theorem 4, p. 1478, Corollaries 7–8, p. 1479, and
-  Theorem 5 (a), p. 1480.
+  Theorem 5 (a), (d), p. 1480.
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 13.
 -/
 
@@ -171,6 +173,17 @@ theorem glaubermanCorrespondent_apply_of_smul_eq (hcop : (Nat.card Γ).Coprime (
   rw [← s.glaubermanLift_apply_of_smul_eq hcop h
     (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ') x,
     s.glaubermanLift_glaubermanCorrespondent hcop hχ']
+
+/-- **The correspondent is a constituent of the restriction** (Glauberman 1968, Theorem 5 (d),
+p. 1480): for `S` solvable of order coprime to `|Γ|` and an `S`-invariant irreducible character `χ`
+of `Γ`, the correspondent `χ*` occurs in `χ|_{C_Γ(S)}`, that is, `χ` lies over `χ*`. -/
+theorem mem_irreducibleCharactersOver_glaubermanCorrespondent
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
+    χ ∈ irreducibleCharactersOver k (FixedPoints.subgroup S Γ) (glaubermanCorrespondent S χ) := by
+  obtain ⟨s⟩ := nonempty_groupCompositionSeries (G := S)
+  have h := s.glaubermanLift_mem_irreducibleCharactersOver hcop
+    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
+  rwa [s.glaubermanLift_glaubermanCorrespondent hcop hχ] at h
 
 section PGroup
 

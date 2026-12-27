@@ -32,12 +32,19 @@ has, with no flatness, freeness or finiteness hypothesis:
   `A₊ ^ n / A₊ ^ (n + 1)` are spanned over `R` by the monomials of degree `n` in the `tⱼ`, and
   `A` acts on `N / A₊ • N` through `ε` for every `A`-module `N`.
 
+For a principal kernel, see `RingHom.dvd_iff_of_ker_eq_span` in
+`TauCeti.RingTheory.Ideal.Span.Basic`. For polynomial approximation see
+`TauCeti.RingTheory.AdicCompletion.PolynomialApproximation`. For divisibility at a regular
+parameter see `AlgHom.pow_dvd_aeval_iff` in `TauCeti.Algebra.Polynomial.AlgebraMap`.
+
 The identity `IA ⊓ A₊ = IA * A₊` is the compatibility condition between the divided powers of an
 augmentation ideal and the base ideal `I`, used for divided-power algebras and divided-power
 envelopes.
 
 ## Main declarations
 
+* `AlgHom.mk_ker_comp_algebraMap_bijective`: each class modulo the kernel has a unique
+  scalar representative.
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
 * `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
   `x ↦ x - algebraMap R A (ε x)`, vanishing on scalars
@@ -220,6 +227,13 @@ theorem apply_eq_zero_of_mem_ker_of_comp_augmentation {V S k : Type*} [CommSemir
 section Retraction
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
+
+/-- The scalars represent every class uniquely modulo the kernel of an augmentation. -/
+theorem mk_ker_comp_algebraMap_bijective :
+    Function.Bijective
+      ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) :=
+  (RingHom.quotientKerEquivOfRightInverse (f := (ε : A →+* R))
+    (g := algebraMap R A) ε.commutes).symm.bijective
 
 /-- The augmentation projection is an `R`-linear retraction of the inclusion `ker ε → A`. -/
 @[simp]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.MonoidAlgebra.SesquilinearForm
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 
@@ -40,9 +41,8 @@ theorem sesqForm_ofMulAction (g : G) (f' f : R[X]) :
     MonoidAlgebra.sesqForm (ofMulAction R G X g f') (ofMulAction R G X g f) =
       MonoidAlgebra.sesqForm f' f := by
   have h : MonoidAlgebra.map (starRingEnd R : R →+ R) (ofMulAction R G X g f') =
-      ofMulAction R G X g (MonoidAlgebra.map (starRingEnd R : R →+ R) f') := by
-    ext
-    simp [coeff_ofMulAction, MonoidAlgebra.coeff_map]
+      ofMulAction R G X g (MonoidAlgebra.map (starRingEnd R : R →+ R) f') :=
+    MonoidAlgebra.map_mapDomain (starRingEnd R : R →+ R) (g • ·) f'
   rw [MonoidAlgebra.sesqForm_eq_permutationForm, MonoidAlgebra.sesqForm_eq_permutationForm, h,
     TauCeti.permutationForm_ofMulAction_invariant]
 

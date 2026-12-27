@@ -187,7 +187,7 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
     obtain ⟨ms, hms, hc⟩ := ((hcenter.comp hks).comp hns.tendsto_atTop).exists_seq_tendsto_ae
     refine ⟨ms, hms, ?_⟩
     filter_upwards [hcont, hc] with ω hω hcω
-    have hr := hω.tendsto_sum_tagged_sub_smul_toNNReal (ξ := t) ht ha hb
+    have hr := hω.tendsto_sum_tagged_sub_smul_toNNReal (ξ := t) ha hb
       (fun k i hi ↦ ⟨le_rfl, ht k hi.le hi (Nat.le_succ i)⟩) hmesh hlim
     simp only [smul_eq_mul] at hr
     have h := hcω.add (((hr.comp hks).comp hns.tendsto_atTop).comp hms.tendsto_atTop)
