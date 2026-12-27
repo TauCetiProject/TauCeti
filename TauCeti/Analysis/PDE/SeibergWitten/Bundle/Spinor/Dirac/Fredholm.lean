@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperato
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 
 /-!
 # The `Spinᶜ` Dirac operator on Sobolev spaces is Fredholm
@@ -27,9 +26,10 @@ realizations `D_A : H^r(W^ε) → H^t(W^{ε'})`, `t + 1 ≤ r`
 * **Regularity.** A Sobolev solution of `D_A ψ = φ` with `φ` smooth is smooth, and a solution with
   `φ ∈ H^(t')` lies in `H^(t' + 1)`. The kernel of `D_A` on `H^r` is its kernel on smooth sections.
 * **The Fredholm property.** `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is Fredholm for every real `t`.
-* **Changing the connection.** Translating `A` by a smooth imaginary one-form `i θ` changes `D_A`
-  by the bundle map `(i / 2) c(θ♯)`, of order zero. On `H^r → H^t` with `t + 1 ≤ r` the change is
-  a compact operator, by Rellich's theorem, so it does not change the index.
+* **Changing the connections.** The Dirac operators of two metric connections on `TX` and two
+  connections on the determinant circle bundle differ by an operator of order zero. On `H^r → H^t`
+  with `t + 1 ≤ r` the difference is a compact operator, by Rellich's theorem, so the index does
+  not depend on the connections.
 * **The index.** For the Levi-Civita connection the operators `D_A^ε` and `D_A^{ε'}` are formal
   `L²` adjoints of each other for the real parts of the Hermitian metrics
   (`TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right`). So the
@@ -47,9 +47,9 @@ realizations `D_A : H^r(W^ε) → H^t(W^{ε'})`, `t + 1 ≤ r`
   Sobolev scale.
 * `TauCeti.SpinCStructure.ker_sobolevDiracL`: the kernel consists of smooth sections.
 * `TauCeti.SpinCStructure.isFredholm_sobolevDiracL`: `D_A : H^(t + 1) → H^t` is Fredholm.
-* `TauCeti.SpinCStructure.isCompactOperator_sobolevDiracL_sub`: `D_{A + iθ} - D_A` is compact.
-* `TauCeti.SpinCStructure.index_sobolevDiracL_add_mpullback_proj_mapCoeff`: the index does not
-  depend on the connection `A`.
+* `TauCeti.SpinCStructure.isCompactOperator_sobolevDiracL_sub`: the Dirac operators of different
+  connections differ by a compact operator.
+* `TauCeti.SpinCStructure.index_sobolevDiracL_eq`: the index does not depend on the connections.
 * `TauCeti.SpinCStructure.index_sobolevDiracL`: its real index is
   `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`.
 
@@ -183,48 +183,46 @@ theorem isFredholm_sobolevDiracL (ht : t + 1 = r) :
   exact (s.isSectionElliptic_halfSpinorDiracSection hs cov hε hcov hA'
     ).isFredholm_sobolevDifferentialOperatorCLM P₂ P₄ (by exact_mod_cast ht)
 
-/-! ### Changing the connection -/
+/-! ### Changing the connections -/
 
-/-- **Changing the determinant connection is a compact perturbation**: for a smooth real
-one-form `θ` and `t + 1 ≤ r`, the difference `D_(A + i θ) - D_A : H^r(W^ε) → H^t(W^{ε'})` is a
-compact operator. It is the bundle map `(i / 2) c(θ♯)`, bounded on `H^r`, followed by the
-inclusion `H^r ⊆ H^t`, which is compact by Rellich's theorem. -/
-theorem isCompactOperator_sobolevDiracL_sub (ht : t + 1 ≤ r) (θ : SmoothForm I₀ X ℝ 1)
-    (hA'' : IsConnectionForm
-      (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) :
-    IsCompactOperator (sobolevDiracL hs ht cov hcov hA'' hε P₂ P₄ -
+section Change
+
+variable (cov' : CovariantDerivative 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n)
+    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x))
+  [CovariantDerivative.ContMDiffCovariantDerivative cov' ∞]
+  (hcov' : CovariantDerivative.IsMetricCompatible (I := 𝓘(ℝ, CoordinateSpace n))
+    (F := CoordinateSpace n) (V := fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+    (by exact cov'))
+  {A'' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+  (hA'' : IsConnectionForm A'')
+
+/-- **Changing the connections is a compact perturbation**: for two smooth metric connections on
+`TX`, two connections on the determinant circle bundle and `t + 1 ≤ r`, the two Dirac operators
+`H^r(W^ε) → H^t(W^{ε'})` differ by a compact operator, since they differ by an operator of order
+zero. -/
+theorem isCompactOperator_sobolevDiracL_sub (ht : t + 1 ≤ r) :
+    IsCompactOperator (sobolevDiracL hs ht cov' hcov' hA'' hε P₂ P₄ -
       sobolevDiracL hs ht cov hcov hA' hε P₂ P₄) := by
-  have hK := s.halfSpinorDiracSection_sub_mem_differentialOperators_zero (o := o) (hQ := hQ)
-    (b := b) (ρ := ρ) (hρ := hρ) hs cov hε hcov hA' θ hA''
-  have htr : t < r := by linarith
-  -- The difference is the order-zero operator `K = D_(A + i θ) - D_A` on `H^r`, followed by the
-  -- inclusion `H^r ⊆ H^t`; the two agree on the dense subspace of smooth sections.
-  have h : sobolevDiracL hs ht cov hcov hA'' hε P₂ P₄ - sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ =
-      P₄.inclusion htr.le ∘L P₂.sobolevDifferentialOperatorCLM P₄ hK (by simp) := by
-    refine DFunLike.coe_injective
-      ((P₂.denseRange_ofContMDiffSection r).equalizer (ContinuousLinearMap.continuous _)
-        (ContinuousLinearMap.continuous _) (funext fun ψ ↦ ?_))
-    simp only [Function.comp_apply, _root_.sub_apply, ContinuousLinearMap.comp_apply,
-      sobolevDiracL_ofContMDiffSection, sobolevDifferentialOperatorCLM_ofContMDiffSection,
-      inclusion_ofContMDiffSection, LinearMap.sub_apply, map_sub]
-  rw [h]
-  exact (P₄.isCompactOperator_inclusion htr).comp_clm _
+  have h : t + ((1 : ℕ) : ℝ) ≤ r := by exact_mod_cast ht
+  rw [sobolevDiracL_def hs ht cov hcov hA' hε P₂ P₄ h,
+    sobolevDiracL_def hs ht cov' hcov' hA'' hε P₂ P₄ h]
+  exact P₂.isCompactOperator_sobolevDifferentialOperatorCLM_sub P₄ _ _
+    (s.halfSpinorDiracSection_sub_mem_differentialOperators_zero hs cov hε hcov hA' cov' hcov' hA'')
+    h h (by push_cast; linarith)
 
-/-- **The index of the Dirac operator does not depend on the connection**: changing the
-determinant connection `A` by a smooth imaginary one-form `i θ` does not change the index of
-`D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})`. -/
-theorem index_sobolevDiracL_add_mpullback_proj_mapCoeff (ht : t + 1 = r)
-    (θ : SmoothForm I₀ X ℝ 1)
-    (hA'' : IsConnectionForm
-      (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) :
-    (sobolevDiracL hs ht.le cov hcov hA'' hε P₂ P₄).index =
+/-- **The index of the Dirac operator does not depend on the connections**: for two smooth metric
+connections on `TX` and two connections on the determinant circle bundle, the two Dirac operators
+`H^(t + 1)(W^ε) → H^t(W^{ε'})` have the same index. -/
+theorem index_sobolevDiracL_eq (ht : t + 1 = r) :
+    (sobolevDiracL hs ht.le cov' hcov' hA'' hε P₂ P₄).index =
       (sobolevDiracL hs ht.le cov hcov hA' hε P₂ P₄).index := by
   have h := ContinuousLinearMap.index_add_of_isCompactOperator
     (isFredholm_sobolevDiracL hs hε P₂ P₄ cov hcov hA' ht)
-    (isCompactOperator_sobolevDiracL_sub hs hε P₂ P₄ cov hcov hA' ht.le θ hA'')
+    (isCompactOperator_sobolevDiracL_sub hs hε P₂ P₄ cov hcov hA' cov' hcov' hA'' ht.le)
   rwa [add_sub_cancel] at h
+
+end Change
 
 end Connection
 

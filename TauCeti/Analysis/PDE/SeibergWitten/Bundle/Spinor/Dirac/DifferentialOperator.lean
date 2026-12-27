@@ -43,7 +43,7 @@ The opposite chirality is a parameter `ε'` with `ε' = -ε`, as in
 * `TauCeti.SpinCStructure.halfSpinorDiracSection_add_mpullback_proj_mapCoeff`:
   `D_{A + iθ} ψ = D_A ψ + (i / 2) c(θ♯) ψ`.
 * `TauCeti.SpinCStructure.halfSpinorDiracSection_sub_mem_differentialOperators_zero`:
-  `D_{A + iθ} - D_A` has order zero.
+  the Dirac operators of two pairs of connections differ by an operator of order zero.
 * `TauCeti.SpinCStructure.sectionPrincipalSymbol_halfSpinorDiracSection`: the principal symbol is
   `ξ ↦ c(ξ♯)`.
 * `TauCeti.SpinCStructure.isSectionElliptic_halfSpinorDiracSection`: the Dirac operator is
@@ -242,23 +242,30 @@ theorem halfSpinorDiracSection_add_mpullback_proj_mapCoeff (hε : ε' = -ε)
   exact (s.halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply hs cov hε hcov hA' θ hA''
     ψ x).trans (congrArg _ h.symm)
 
-/-- **Changing the determinant connection changes the Dirac operator by an operator of order
-zero**: `D_(A + i θ) - D_A` is the bundle map `ψ ↦ (i / 2) c(θ♯) ψ`, which commutes with
-multiplication by functions. -/
+/-- **Changing the connections changes the Dirac operator by an operator of order zero**: for two
+smooth metric connections on `TB` and two connections on the determinant circle bundle, the
+difference of the Dirac operators commutes with multiplication by smooth functions. -/
 theorem halfSpinorDiracSection_sub_mem_differentialOperators_zero (hε : ε' = -ε)
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
-    (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
-    (hA'' : IsConnectionForm
-      (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) :
-    s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA'' -
+    (hA' : IsConnectionForm A')
+    (cov' : CovariantDerivative IB EB (fun x : B ↦ TangentSpace IB x))
+    [CovariantDerivative.ContMDiffCovariantDerivative cov' ∞]
+    (hcov' : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov')
+    {A'' : SmoothForm (IB.prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA'' : IsConnectionForm A'') :
+    s.halfSpinorDiracSection o hQ b ρ hρ hs cov' hε hcov' hA'' -
         s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA' ∈
       differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Cₛ^∞⟮IB; S[ε], s.halfSpinorBundle o hQ b ρ hρ ε⟯
         Cₛ^∞⟮IB; S[ε'], s.halfSpinorBundle o hQ b ρ hρ ε'⟯ 0 := by
-  refine mem_differentialOperators_zero_iff.2 fun f ψ ↦ ContMDiffSection.ext fun x ↦ ?_
-  simp only [LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply s hs cov hε hcov hA' θ hA'',
-    add_sub_cancel_left, ContMDiffSection.smul_apply, _root_.map_smul]
+  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
+    (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
+      (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
+  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
+    (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A''
+      (cov'.isConnectionForm_orthonormalFrameConnectionForm hcov') hA'') ⊤
+  rw [halfSpinorDiracSection, halfSpinorDiracSection]
+  exact CovariantDerivative.smoothDiracOperator_sub_mem_differentialOperators_zero _ _ _
 
 /-! ### The principal symbol and ellipticity -/
 
