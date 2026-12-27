@@ -106,8 +106,9 @@ theorem ker_loopOrder :
   · rintro ⟨p, rfl⟩
     refine MonoidHom.mem_ker.2 (MonoidHom.ext fun m ↦ ?_)
     rw [loopOrder_apply, ← LaurentSeries.unitOrderHom_apply,
-      pointsMulEquiv_mapValue_ofPowerSeriesAlg]
-    exact LaurentSeries.ker_unitOrderHom.ge ⟨_, rfl⟩
+      pointsMulEquiv_mapValue_ofPowerSeriesAlg, one_apply, ← MonoidHom.mem_ker,
+      LaurentSeries.ker_unitOrderHom]
+    exact ⟨_, rfl⟩
 
 end Order
 

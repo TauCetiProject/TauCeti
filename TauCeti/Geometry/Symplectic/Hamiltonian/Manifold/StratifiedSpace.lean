@@ -35,13 +35,13 @@ functions on `X`.
   of their restrictions for `σ`. The manifold structure lives on the subspace `S` itself, so its
   topology is the one induced by `X`.
 * **Stratified symplectic spaces.** The triple `(τ, A, B)` is a *stratified symplectic space*
-  (`TauCeti.IsStratifiedSymplecticSpace`) if `τ` is a cone-charted decomposition of `X`
-  (`TauCeti.IsConeChartedDecomposition`), so that its strata are locally closed, locally finite
-  and satisfy the frontier condition; the functions of `A` are continuous; `B` restricts to a
-  Poisson bracket on the algebra `A` (`TauCeti.PoissonBracket`), so that `A` is a Poisson
-  algebra; and every stratum is a symplectic stratum for `A` and `B`. The Hausdorff and
-  paracompactness conditions of Sjamaar–Lerman on `X`, and the inductive conditions on the links
-  of the cone charts, are not part of this definition.
+  (`TauCeti.IsStratifiedSymplecticSpace`) if `X` is Hausdorff, `τ` is a cone-charted
+  decomposition of `X` (`TauCeti.IsConeChartedDecomposition`), so that its strata are locally
+  closed, locally finite and satisfy the frontier condition; the functions of `A` are continuous;
+  `B` restricts to a Poisson bracket on the algebra `A` (`TauCeti.PoissonBracket`), so that `A` is
+  a Poisson algebra; and every stratum is a symplectic stratum for `A` and `B`. The paracompactness
+  condition of Sjamaar–Lerman on `X`, and the inductive conditions on the links of the cone
+  charts, are not part of this definition.
 
 A symplectic stratum is most often found as a piece of a symplectic manifold `(Q, η)` embedded in
 `X`: if `j : Q → X` is a topological embedding along which the functions of `A` restrict to smooth
@@ -114,17 +114,18 @@ theorem isSymplecticStratum_iff {A : Subalgebra ℝ (X → ℝ)} {B : (X → ℝ
   Iff.rfl
 
 /-- A **stratified symplectic space**, in a weakened form of Definition 1.12 of Sjamaar and
-Lerman: the function `τ`, giving the type of a point, is a cone-charted decomposition of `X`; the
-functions of the subalgebra `A`, the smooth functions on `X`, are continuous; the bracket `B`
-restricts to a Poisson bracket on `A`; and every stratum of `τ` is a symplectic stratum for `A`
-and `B`, so that restriction to a stratum is a Poisson map into its smooth functions. The links of
-the cone charts are spaces in the universe `w`.
+Lerman: `X` is Hausdorff; the function `τ`, giving the type of a point, is a cone-charted
+decomposition of `X`; the functions of the subalgebra `A`, the smooth functions on `X`, are
+continuous; the bracket `B` restricts to a Poisson bracket on `A`; and every stratum of `τ` is a
+symplectic stratum for `A` and `B`, so that restriction to a stratum is a Poisson map into its
+smooth functions. The links of the cone charts are spaces in the universe `w`.
 
-This is weaker than the definition of Sjamaar and Lerman: `X` need not be Hausdorff or
-paracompact, and the links of the cone charts are not required to be stratified symplectic
-spaces themselves. -/
+This is weaker than the definition of Sjamaar and Lerman: `X` need not be paracompact, and the
+links of the cone charts are not required to be stratified symplectic spaces themselves. -/
 structure IsStratifiedSymplecticSpace (τ : X → ι) (A : Subalgebra ℝ (X → ℝ))
     (B : (X → ℝ) → (X → ℝ) → X → ℝ) : Prop where
+  /-- The space is Hausdorff. -/
+  t2Space : T2Space X
   /-- The types decompose `X` with conical charts. -/
   isConeChartedDecomposition : IsConeChartedDecomposition.{u, v, w} τ
   /-- The smooth functions are continuous. -/

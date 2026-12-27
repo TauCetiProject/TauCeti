@@ -377,22 +377,20 @@ theorem ker_unitOrderHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
   ext u
   constructor
   · intro hu
-    rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one] at hu
-    have hinv : ((u⁻¹ : R⸨X⸩ˣ) : R⸨X⸩).order = 0 := by
-      have h := inv_eq_one.2 (MonoidHom.mem_ker.2 (show unitOrderHom R u = 1 by
-        rw [unitOrderHom_apply, hu, ofAdd_zero]))
-      rwa [← map_inv, unitOrderHom_apply, ofAdd_eq_one] at h
+    have hinv := inv_mem hu
+    rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one] at hu hinv
     exact exists_units_map_eq_of_mem_range HahnSeries.ofPowerSeries_injective
       (mem_range_ofPowerSeries_iff_zero_le_order.2 hu.ge)
       (mem_range_ofPowerSeries_iff_zero_le_order.2 hinv.ge)
   · rintro ⟨v, rfl⟩
     -- The images of `v` and `v⁻¹` have nonnegative orders, and the sum of these orders is zero.
     have h (w : R⟦X⟧ˣ) :
-        0 ≤ (unitOrderHom R (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) w)).toAdd :=
-      mem_range_ofPowerSeries_iff_zero_le_order.1 ⟨w, rfl⟩
+        0 ≤ (unitOrderHom R (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) w)).toAdd := by
+      rw [unitOrderHom_apply, toAdd_ofAdd, Units.coe_map, MonoidHom.coe_ofClass]
+      exact mem_range_ofPowerSeries_iff_zero_le_order.1 ⟨_, rfl⟩
     have hinv := h v⁻¹
     rw [map_inv, map_inv, toAdd_inv, Left.nonneg_neg_iff] at hinv
-    exact MonoidHom.mem_ker.2 (Multiplicative.toAdd.injective (hinv.antisymm (h v)))
+    exact MonoidHom.mem_ker.2 (toAdd_eq_zero.1 (hinv.antisymm (h v)))
 
 /-- Coefficientwise maps commute with the structure maps `R⟦X⟧ → R⸨X⸩`. -/
 theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) :
