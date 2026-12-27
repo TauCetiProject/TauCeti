@@ -27,7 +27,8 @@ exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_if
 The new points `F_w(qᵢ)` of level `m + 1`, where `qᵢ` is the midpoint of the side opposite the
 corner `pᵢ`, are pairwise different and are not vertices of level `m`
 (`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because two cells of level `m`
-meet at most in a common corner. Together with `V_m` they make up `V_(m+1)`
+meet at most in a common corner. Each of them has a neighbour in `V_m`
+(`exists_mem_vertices_mk_mem_edges_succ`). Together with `V_m` they make up `V_(m+1)`
 (`mem_vertices_succ_iff_mem_or_exists_midpoint`). So the values of a function on `V_m` can be
 extended to `V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`,
 which makes `E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on
@@ -264,6 +265,17 @@ theorem mem_vertices_succ_iff_mem_or_exists_midpoint {m : ℕ} {x : Plane} :
   · rintro (hx | ⟨w, i, rfl⟩)
     exacts [vertices_subset_vertices_succ m hx, wordMap_midpoint_mem_vertices_succ w i]
 
+/-- A new vertex of level `m + 1` has a neighbour in the level-`(m + 1)` graph that is a vertex
+of level `m`. -/
+theorem exists_mem_vertices_mk_mem_edges_succ {m : ℕ} {x : Plane}
+    (hx : x ∈ vertices (m + 1)) (hxm : x ∉ vertices m) :
+    ∃ y ∈ vertices m, s(x, y) ∈ edges (m + 1) := by
+  obtain h | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+  · exact absurd h hxm
+  · refine ⟨_, mem_vertices.2 ⟨w, i + 1, rfl⟩, ?_⟩
+    rw [Sym2.eq_swap]
+    simpa [add_assoc] using mk_wordMap_corner_mem_edges (List.ofFn w ++ [i + 1]) (i + 1)
+
 /-! ### The rule extension and renormalisation -/
 
 /-- The extension of the values of `f` on `V_m` to `V_(m+1)` by the `(2/5, 2/5, 1/5)` rule: at the
@@ -303,6 +315,19 @@ theorem ruleExtension_wordMap_midpoint {m : ℕ} (f : Plane → ℝ) (w : Fin m 
       1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) :=
   (wordMap_midpoint_injective m).extend_apply _ f (w, i)
 
+/-- The rule extension follows the `(2/5, 2/5, 1/5)` rule in every cell of level `m`: its value at
+the image `F_w(qᵢ)` of the midpoint of a side is given by the rule from its own values at the images
+of the corners. -/
+theorem ruleExtension_wordMap_midpoint_eq_ruleExtension {m : ℕ} (f : Plane → ℝ)
+    (w : Fin m → Fin 3) (i : Fin 3) :
+    ruleExtension m f
+        (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+      2 / 5 * (ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
+      1 / 5 * ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) := by
+  have hc (j : Fin 3) := eqOn_ruleExtension m f (mem_vertices.2 ⟨w, j, rfl⟩)
+  rw [ruleExtension_wordMap_midpoint, hc, hc, hc]
+
 /-- On the vertices of level `m + 1`, the rule extension of `f` depends only on the values of `f`
 on the vertices of level `m`. -/
 theorem ruleExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (vertices m)) :
@@ -319,11 +344,7 @@ theorem ruleExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (v
 @[simp]
 theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
     energy (m + 1) (ruleExtension m f) = energy m f := by
-  have hc (w : Fin m → Fin 3) (j : Fin 3) :
-      ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
-        f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
-    eqOn_ruleExtension m f (mem_vertices.2 ⟨w, j, rfl⟩)
-  rw [(energy_succ_eq_iff m _).2 fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]]
+  rw [(energy_succ_eq_iff m _).2 (ruleExtension_wordMap_midpoint_eq_ruleExtension f)]
   exact energy_congr (eqOn_ruleExtension m f)
 
 /-- **The `(2/5, 2/5, 1/5)` rule via the rule extension.** `E_(m+1)(g) = E_m(g)` exactly when `g`
