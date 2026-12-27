@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Basic
-import Mathlib.GroupTheory.Perm.Support.Disjoint
+import Mathlib.Algebra.Order.Group.Action.End
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Action.Faithful
 
 /-!
 # The generators of Thompson's group `F`
@@ -41,6 +42,8 @@ With the convention `(f * g) t = f (g t)`, the generators satisfy the relations
   `TauCeti.ThompsonF.x_apply_eq_sub`, `TauCeti.ThompsonF.x_apply_eq_two_mul_sub_one`: the values
   of `x n` on the four intervals `[0, 1 - 2⁻ⁿ]`, `[1 - 2⁻ⁿ, 1 - 2⁻ⁿ⁻¹]`, `[1 - 2⁻ⁿ⁻¹, 1 - 2⁻ⁿ⁻²]`
   and `[1 - 2⁻ⁿ⁻², 1]`.
+* `TauCeti.ThompsonF.x_apply_lt`, `TauCeti.ThompsonF.x_apply_le`: `x n` moves every point of
+  `(1 - 2⁻ⁿ, 1)` to the left, and no point to the right.
 * `TauCeti.ThompsonF.inv_x_zero_mul_shift_mul_x_zero`: `(x 0)⁻¹ * shift f * x 0 = shift (shift f)`.
 * `TauCeti.ThompsonF.x_succ_eq`: `x (n + 1) = (x 0)⁻¹ ^ n * x 1 * x 0 ^ n`.
 * `TauCeti.ThompsonF.inv_x_mul_x_mul_x`: `(x k)⁻¹ * x n * x k = x (n + 1)` for `k < n`.
@@ -256,6 +259,27 @@ theorem x_apply_eq_two_mul_sub_one (n : ℕ) {t : ℝ}
     rw [x_succ_apply, ih ⟨by linarith, by linarith⟩]
     ring
 
+/-- `x n` moves every point of `(1 - 2⁻ⁿ, 1)` to the left. -/
+theorem x_apply_lt (n : ℕ) {t : ℝ} (ht : t ∈ Ioo (1 - (2 ^ n)⁻¹ : ℝ) 1) :
+    (x n : ℝ ≃o ℝ) t < t := by
+  induction n generalizing t with
+  | zero =>
+    norm_num at ht
+    rw [x_zero_apply ⟨ht.1.le, ht.2.le⟩, xZeroFun]
+    exact max_lt (by linarith) (max_lt (by linarith) (by linarith))
+  | succ n ih =>
+    simp only [two_pow_succ_inv, mem_Ioo] at ht ih
+    rw [x_succ_apply]
+    linarith [ih (t := 2 * t - 1) ⟨by linarith, by linarith⟩]
+
+/-- `x n` moves no point to the right. -/
+theorem x_apply_le (n : ℕ) (t : ℝ) : (x n : ℝ ≃o ℝ) t ≤ t := by
+  rcases le_or_gt t (1 - (2 ^ n)⁻¹) with ht | ht
+  · exact (x_apply_of_le n ht).le
+  rcases lt_or_ge t 1 with ht' | ht'
+  · exact (x_apply_lt n ⟨ht, ht'⟩).le
+  · exact (apply_of_one_le _ ht').le
+
 /-! ### Relations -/
 
 /-- Conjugating the shift of `f` by `x 0` shifts it once more. -/
@@ -307,11 +331,9 @@ theorem inv_x_mul_x_mul_x {k n : ℕ} (hkn : k < n) : (x k)⁻¹ * x n * x k = x
 
 /-- Elements of `F` with disjoint supports commute. -/
 theorem commute_of_forall_apply_eq_or {f g : ThompsonF}
-    (h : ∀ t, (f : ℝ ≃o ℝ) t = t ∨ (g : ℝ ≃o ℝ) t = t) : Commute f g := by
-  have hc := Equiv.Perm.Disjoint.commute (f := (f : ℝ ≃o ℝ).toEquiv)
-    (g := (g : ℝ ≃o ℝ).toEquiv) fun t ↦ by simpa using h t
-  ext t
-  simpa [Equiv.Perm.mul_apply] using congr($hc t)
+    (h : ∀ t, (f : ℝ ≃o ℝ) t = t ∨ (g : ℝ ≃o ℝ) t = t) : Commute f g :=
+  FaithfulSMul.commute_of_smul_eq_self_or_smul_eq_self (α := ℝ) <| by
+    simpa only [Subgroup.smul_def, RelIso.smul_def] using h
 
 /-- `x 0 * (x 1)⁻¹` is the identity on `[3/4, ∞)`. -/
 theorem x_zero_mul_inv_x_one_apply {t : ℝ} (ht : 3 / 4 ≤ t) :

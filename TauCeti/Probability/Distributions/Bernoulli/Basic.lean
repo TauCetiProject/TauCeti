@@ -31,6 +31,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
+* `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
+  functions `f` and `g` under `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`;
 * `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
   function `f` under `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`;
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
@@ -57,7 +59,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `integrableExpSet_bernoulliMeasure` identifies the exact exponential-integrability domain;
 * `mgf_id_bernoulliMeasure` and `cgf_id_bernoulliMeasure` compute the moment- and
   cumulant-generating functions;
-* `charFun_bernoulliMeasure` computes the characteristic function.
+* `charFun_bernoulliMeasure` computes the characteristic function, and
+  `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
@@ -369,14 +372,21 @@ theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
   rw [← ENNReal.ofReal_coe_nnreal]
   simp
 
+/-- On a space with measurable singletons, the covariance of any real functions `f` and `g` under
+the two-point law `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`. -/
+theorem covariance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x y : α) (p : I) (f g : α → ℝ) :
+    cov[f, g; Ber(x, y, p)] = p * (1 - p) * ((f x - f y) * (g x - g y)) := by
+  simp only [covariance, integral_bernoulliMeasure, smul_eq_mul]
+  ring
+
 /-- On a space with measurable singletons, the variance of any real function `f` under the
 two-point law `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`. -/
 theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (x y : α) (p : I) (f : α → ℝ) :
     Var[f; Ber(x, y, p)] = p * (1 - p) * (f x - f y) ^ 2 := by
-  rw [variance_eq_integral (integrable_bernoulliMeasure x y p f).aemeasurable,
-    integral_bernoulliMeasure, integral_bernoulliMeasure]
-  simp only [smul_eq_mul]
+  rw [← covariance_self (integrable_bernoulliMeasure x y p f).aemeasurable,
+    covariance_bernoulliMeasure]
   ring
 
 /-- The variance of the real-valued Bernoulli law with success probability `p` is `p(1-p)`. -/
@@ -433,6 +443,17 @@ theorem charFun_bernoulliMeasure (p : I) (t : ℝ) :
   rw [charFun_apply_real, integral_bernoulliMeasure]
   simp
   ring_nf
+
+/-- The characteristic function of the real-valued Bernoulli law of parameter `p` is within
+`p * ‖t‖` of `1` at `t`. -/
+theorem norm_one_sub_charFun_bernoulliMeasure_le (p : I) (t : ℝ) :
+    ‖1 - charFun Ber((1 : ℝ), 0, p) t‖ ≤ p * ‖t‖ := by
+  have h : 1 - charFun Ber((1 : ℝ), 0, p) t =
+      -((p : ℂ) * (Complex.exp (Complex.I * t) - 1)) := by
+    rw [charFun_bernoulliMeasure]
+    ring
+  rw [h, norm_neg, norm_mul, Complex.norm_of_nonneg p.property.1]
+  exact mul_le_mul_of_nonneg_left Real.norm_exp_I_mul_ofReal_sub_one_le p.property.1
 
 end Probability
 

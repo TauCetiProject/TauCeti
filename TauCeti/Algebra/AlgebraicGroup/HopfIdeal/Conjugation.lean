@@ -513,6 +513,21 @@ theorem mul_mul_inv_mem_conjugate_iff (I : HopfIdeal R H) (g x : WithConv (H →
     HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
     HopfAlgebra.comp_pointConjugationAlgHom_self] at h
 
+/-- If conjugation by `g` takes `S` onto `T`, the rational points of `I.conjugate g`
+lie in `T` if and only if those of `I` lie in `S`. -/
+theorem quotientPointsSubgroup_conjugate_subset_iff
+    {I : HopfIdeal R H} {S T : Set (WithConv (H →ₐ[R] R))} (g : WithConv (H →ₐ[R] R))
+    (hST : ∀ x : WithConv (H →ₐ[R] R), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
+    ↑(quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) (I.conjugate g)
+        (CommAlgCat.of R R)) ⊆ T ↔
+      ↑(quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R R)) ⊆ S := by
+  constructor
+  · intro h x hx
+    exact (hST x).mp (h ((mul_mul_inv_mem_conjugate_iff I g x).mpr hx))
+  · intro h y hy
+    obtain ⟨x, rfl⟩ := (MulAut.conj g).surjective y
+    exact (hST x).mpr (h ((mul_mul_inv_mem_conjugate_iff I g x).mp hy))
+
 /-- Conjugation by the inverse of a rational point `g`, extended to `A`-points, carries the points
 of the conjugated ideal `I.conjugate g` exactly onto the points of `I`. This is
 `pointConjugation_mem_conjugate_iff` read in the opposite direction, for a bundled algebra. -/

@@ -56,8 +56,7 @@ condition and the `𝒪_X`-module structure automatic.
   open subset vanish; together these give
   `TauCeti.AlgebraicGeometry.Scheme.isFlasque_rationalFunctions`;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsHom`, the morphism extending compatible
-  linear maps on nonempty opens, with its computation rule `rationalFunctionsHom_app` and
-  injectivity criterion `rationalFunctionsHom_app_injective`;
+  linear maps on nonempty opens, with its computation rule `rationalFunctionsHom_app`;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsMul`, multiplication by a rational function
   as an endomorphism of `𝒦_X`, obtained by pushing forward multiplication by the corresponding
   global function on `Spec K(X)`; `rationalFunctionsEquiv_rationalFunctionsMul_app` identifies it
@@ -307,18 +306,6 @@ theorem rationalFunctionsHom_app (U : X.Opens) [Nonempty U] (s : Γ(M, U)) :
   simp only [rationalFunctionsHom, Scheme.Modules.Hom.app,
     dite_eq_left (inferInstance : Nonempty U)]
   rfl
-
-/-- Injectivity on nonempty opens implies injectivity of the extended morphism on all opens. -/
-theorem rationalFunctionsHom_app_injective
-    (hinj : ∀ (U : X.Opens) [Nonempty U], Function.Injective (app U)) (U : X.Opens) :
-    Function.Injective ((rationalFunctionsHom M app happ).app U) := by
-  intro s s' h
-  by_cases hU : Nonempty U
-  · let := hU
-    rw [rationalFunctionsHom_app, rationalFunctionsHom_app] at h
-    exact hinj U h
-  · exact TopCat.Presheaf.section_ext ⟨M.presheaf, M.isSheaf⟩
-      U s s' fun x hx ↦ (hU ⟨⟨x, hx⟩⟩).elim
 
 end Hom
 

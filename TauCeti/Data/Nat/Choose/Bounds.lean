@@ -10,11 +10,13 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.NthRoot.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Bounds on binomial coefficients, multichoose, and binomial-weighted power sums
@@ -37,6 +39,11 @@ polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 
 Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
 for nonnegative `u` and `v`.
+
+An eventual partial-sum recurrence for a nonnegative real sequence yields a binomial majorant
+`a n ≤ B * C(n + m, m)` (`TauCeti.le_mul_choose_of_natCast_mul_le_sum_range`). The same constant
+`B` bounds the finite seed and additive forcing term, and the natural exponent `m` dominates
+the recurrence coefficient `D`.
 
 ## Main results
 
@@ -313,3 +320,45 @@ theorem Nat.lt_add_nthRoot_factorial_mul_choose {n : ℕ} (hn : n ≠ 0) (m : �
     _ ≤ (Nat.nthRoot n (n.factorial * m) + 1).ascFactorial n := Nat.pow_succ_le_ascFactorial _ _
     _ = n.factorial * (n + Nat.nthRoot n (n.factorial * m)).choose n := by
       rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_comm]
+
+namespace TauCeti
+
+/-- Let `a` be a nonnegative real sequence with `a n ≤ B` for `n < N`, where `N ≥ 1`,
+and `n * a n ≤ D * ∑ k < n, a k + B` for `n ≥ N`. If `D ≤ m`, then
+`a n ≤ B * C(n + m, m)` for every `n`. Here `B` bounds both the initial terms and the forcing
+term. This gives a majorant for coefficients defined by linear recurrences. -/
+theorem le_mul_choose_of_natCast_mul_le_sum_range
+    {a : ℕ → ℝ} {D B : ℝ} {m N : ℕ}
+    (ha : ∀ n, 0 ≤ a n) (hN : 1 ≤ N) (hD : D ≤ m)
+    (hB : ∀ n < N, a n ≤ B)
+    (hrec : ∀ n, N ≤ n → (n : ℝ) * a n ≤ D * ∑ k ∈ range n, a k + B)
+    (n : ℕ) : a n ≤ B * ((n + m).choose m : ℝ) := by
+  have hB0 : 0 ≤ B := (ha 0).trans (hB 0 (by omega))
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rcases lt_or_ge n N with hn | hn
+    · exact (hB n hn).trans
+        (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
+    obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have hs : ∑ k ∈ range (n + 1), a k ≤
+        B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by
+      rw [mul_sum]
+      exact sum_le_sum fun k hk ↦ ih k (mem_range.mp hk)
+    have hc : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
+        (n + 1) * ((n + 1 + m).choose m : ℝ) := by
+      exact_mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
+    have hkey : (n + 1 : ℝ) * a (n + 1) ≤
+        (n + 1) * (B * ((n + 1 + m).choose m : ℝ)) := by
+      calc
+        (n + 1 : ℝ) * a (n + 1) ≤ D * ∑ k ∈ range (n + 1), a k + B := by
+          simpa only [Nat.cast_add, Nat.cast_one] using hrec (n + 1) hn
+        _ ≤ m * ∑ k ∈ range (n + 1), a k + B := by
+          gcongr
+          exact sum_nonneg fun k _ ↦ ha k
+        _ ≤ m * (B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + B := by gcongr
+        _ = B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by ring
+        _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) := by gcongr
+        _ = _ := by ring
+    exact le_of_mul_le_mul_left hkey (by positivity)
+
+end TauCeti

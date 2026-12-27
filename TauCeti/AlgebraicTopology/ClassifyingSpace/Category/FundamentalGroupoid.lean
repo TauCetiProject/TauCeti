@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge.Loop
 public import TauCeti.Geometry.Convex.ConvexSpace.PrefixSum
 public import TauCeti.Order.Fin.Basic
-import TauCeti.CategoryTheory.Groupoid.ConnectedComponents
 
 /-!
 # The fundamental groupoid of the classifying space of a category
@@ -29,9 +28,10 @@ which `π₁(BC)` can be computed.
   fundamental group of `BC` at the vertex of any object to `G`
   (`TauCeti.CategoryTheory.classifyingSpace.fundamentalGroupLift`).
 * The arrows of `C` generate `π₁(BC)`
-  (`TauCeti.CategoryTheory.classifyingSpace.subgroup_eq_top_of_map_mem`). If `C` is a connected
-  groupoid, then `T` is full: every path between vertices is homotopic to the edge path of an arrow
-  (`TauCeti.CategoryTheory.classifyingSpace.full_toFundamentalGroupoid`).
+  (`TauCeti.CategoryTheory.classifyingSpace.subgroup_eq_top_of_map_mem`).
+
+It follows that `T` is the localization of `C` at all arrows; see
+`TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Localization`.
 
 The file also computes the effect of the map `BF` of a functor, and of a change of base point along
 an edge, on the loop which runs along the edge of an arrow `a : X ⟶ Y` and back along the edge of a
@@ -452,24 +452,6 @@ theorem subgroup_eq_top_of_map_mem
   rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
     Path.Homotopic.Quotient.mk_symm, ← edge_eq_toTopPath]
   exact h
-
-/-- **Paths between vertices of a connected groupoid are edge paths.** Every path of `BC` between
-two vertices is homotopic, relative to its ends, to the edge path of an arrow. -/
-instance full_toFundamentalGroupoid [IsGroupoid C] [IsPreconnected C] :
-    (toFundamentalGroupoid C).Full where
-  map_surjective {X Y} p := by
-    let T := toFundamentalGroupoid C
-    let g (Z : C) : X ⟶ Z := (zigzag_iff_nonempty_iso.1 (isPreconnected_zigzag X Z)).some.hom
-    -- The loops at `X` which come from arrows form a subgroup.
-    let _ : Groupoid C := .ofIsGroupoid
-    have hH : (T.mapEnd X).range = ⊤ := subgroup_eq_top_of_map_mem (fun Z ↦ T.map (g Z)) _
-      fun Z Z' f ↦ ⟨.of (g Z ≫ f ≫ inv (g Z')), End.ext <| by
-        rw [Functor.mapEnd_apply_asHom, T.map_comp, T.map_comp, T.map_inv, Groupoid.inv_eq_inv]⟩
-    obtain ⟨f, hf⟩ : End.of (p ≫ inv (T.map (g Y))) ∈ (T.mapEnd X).range :=
-      hH ▸ Subgroup.mem_top _
-    have hf' : T.map f.asHom = p ≫ inv (T.map (g Y)) := congrArg End.asHom hf
-    exact ⟨f.asHom ≫ g Y, by rw [T.map_comp, hf', Category.assoc, IsIso.inv_hom_id,
-      Category.comp_id]⟩
 
 /-! ### Base points and functoriality -/
 

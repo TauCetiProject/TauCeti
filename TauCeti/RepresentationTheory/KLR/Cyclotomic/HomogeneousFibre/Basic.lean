@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange.Basic
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Homogeneous
 
 /-!

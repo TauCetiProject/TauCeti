@@ -8,6 +8,7 @@ module
 public import TauCeti.Order.Interval.Set.Collapse
 public import TauCeti.Topology.Instances.Real.Characterization
 import TauCeti.Order.Monotone.Factorization
+import TauCeti.Topology.Order.Interval.Gap
 
 /-!
 # Collapsing disjoint subintervals of the unit interval
@@ -16,6 +17,8 @@ import TauCeti.Order.Monotone.Factorization
   subintervals. The quotient map can be used to descend a path constant on each interval.
   Its fibres are described by `TauCeti.preimage_singleton_eq_singleton_or_Icc`.
   For intervals of positive length, `Pairwise.countable_of_disjoint_Icc` gives countability.
+* `IsClosed.exists_collapsing_gaps` collapses the gaps of a closed set whose closed gaps are
+  pairwise disjoint, and maps that set onto the whole interval.
 * `Monotone.existsUnique_homeomorph_comp_eq_of_collapsing` compares two such maps by
   a unique increasing homeomorphism.
 
@@ -64,6 +67,35 @@ theorem exists_collapsing {ι : Type*} {a b : ι → unitInterval}
     le_antisymm ((hq nonneg').trans_eq hx) nonneg',
     le_antisymm le_one' (hy.symm.trans_le (hq le_one')),
     fun s t hst ↦ e.injective.eq_iff.trans (hπ s t hst)⟩
+
+/-- Collapse the gaps of a closed subset `A` of the unit interval that contains `0`, `1` and a third
+point, where a *gap* is an interval between two points of `A` with no point of `A` strictly
+between them. If the closed gaps are pairwise disjoint, there is a monotone quotient map of the unit
+interval onto itself that fixes both ends, maps `A` onto the whole interval, and identifies two
+distinct points of `A` exactly when they bound a gap. -/
+theorem _root_.IsClosed.exists_collapsing_gaps {A : Set unitInterval} (hA : IsClosed A)
+    (h0 : 0 ∈ A) (h1 : 1 ∈ A)
+    (hd : {p : unitInterval × unitInterval | p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2 ∧
+      Ioo p.1 p.2 ∩ A = ∅}.PairwiseDisjoint fun p ↦ Icc p.1 p.2)
+    (hne : (Ioo 0 1 ∩ A).Nonempty) :
+    ∃ q : unitInterval → unitInterval, IsQuotientMap q ∧ Monotone q ∧ q 0 = 0 ∧ q 1 = 1 ∧
+      SurjOn q A univ ∧ ∀ s ∈ A, ∀ t ∈ A, s < t → (q s = q t ↔ Ioo s t ∩ A = ∅) := by
+  obtain ⟨q, hq, hqm, hq0, hq1, hqi⟩ := exists_collapsing
+    ((pairwise_subtype_iff_pairwise_set _ _).2 hd)
+    fun ⟨⟨s, t⟩, hs, ht, hst, hgap⟩ ⟨hs0, ht1⟩ ↦ hne.ne_empty (by
+      simpa [show s = 0 from hs0, show t = 1 from ht1] using hgap)
+  refine ⟨q, hq, hqm, hq0, hq1, fun z _ ↦ ?_, fun s hs t ht hst ↦
+    (hqi s t hst).trans ⟨?_, fun h ↦ ⟨⟨(s, t), hs, ht, hst, h⟩, le_rfl, le_rfl⟩⟩⟩
+  · -- A point outside `A` has the same image as the left end of the gap containing it.
+    obtain ⟨w, rfl⟩ := hq.surjective z
+    by_cases hwA : w ∈ A
+    · exact ⟨w, hwA, rfl⟩
+    obtain ⟨s, hs, t, ht, -, -, hw, hst⟩ := hA.exists_gap_of_mem_Icc h0 h1 w.property
+    have hsw : s < w := hw.1.lt_of_ne fun h ↦ hwA (h ▸ hs)
+    refine ⟨s, hs, (hqi s w hsw).2 ⟨⟨(s, t), hs, ht, hsw.trans_le hw.2, ?_⟩, le_rfl, hw.2⟩⟩
+    exact eq_empty_iff_forall_notMem.2 fun z hz ↦ (hst z hz.2).elim hz.1.1.not_ge hz.1.2.not_ge
+  · rintro ⟨⟨⟨u, v⟩, hu, hv, huv, h⟩, hus, htv⟩
+    exact subset_empty_iff.1 <| (inter_subset_inter_left _ (Ioo_subset_Ioo hus htv)).trans h.subset
 
 end TauCeti
 
