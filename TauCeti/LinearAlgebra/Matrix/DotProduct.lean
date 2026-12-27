@@ -86,6 +86,8 @@ inequality on the cross term.
   the standard form along `A` and `B`.
 * `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
   by its conjugate transpose.
+* `Matrix.star_dotProduct_inv_mul_conjTranspose_mulVec`: the form `u* (C Cᴴ)⁻¹ v` is the
+  standard inner product of `C⁻¹ u` and `C⁻¹ v`, for every square `C`.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
@@ -286,6 +288,13 @@ theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
     [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
     star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
   rw [star_mulVec, ← dotProduct_mulVec]
+
+/-- The form `u* (C Cᴴ)⁻¹ v` is the standard inner product of `C⁻¹ u` and `C⁻¹ v`. This holds for
+every `C`, with `C⁻¹ = 0` when `C` is singular. -/
+theorem Matrix.star_dotProduct_inv_mul_conjTranspose_mulVec {n α : Type*} [Fintype n]
+    [DecidableEq n] [CommRing α] [StarRing α] (C : Matrix n n α) (u v : n → α) :
+    star u ⬝ᵥ ((C * Cᴴ)⁻¹ *ᵥ v) = star (C⁻¹ *ᵥ u) ⬝ᵥ (C⁻¹ *ᵥ v) := by
+  rw [mul_inv_rev, ← conjTranspose_nonsing_inv, ← mulVec_mulVec, star_mulVec_dotProduct]
 
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/

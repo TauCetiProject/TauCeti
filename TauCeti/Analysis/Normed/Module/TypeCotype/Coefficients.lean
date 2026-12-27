@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
@@ -16,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.Probability.RandomSums.FiniteSpace
+import TauCeti.Probability.RandomSums.Norm.Synthesis
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -43,6 +45,11 @@ arbitrary measure space `(Ω, μ)` bounds the moment of the random sum with func
   is at most `q ^ (1 / q) L(q, r) C H_q(x) maxᵢ ‖fᵢ‖_r`, where `L(q, r)` is the sharp constant
   `TauCeti.lorentzEmbeddingConstant q r` of the embedding of `L^r` into the normalized Lorentz
   gauge `‖·‖_{q,1} / q`.
+
+The inner moment need not equal the cotype exponent. If `ν` is any field-symmetric law with finite
+`s`-moment, `1 ≤ s ≤ ∞`, and the Bochner space `L^s(E)` over the product law of `ν` has unit cotype
+`q` with constant `C`, then `TauCeti.TypeCotype.eLpNorm_lawNorm_smul_le_of_cot_Lp` gives the second
+bound for `H_s` in place of `H_q`, with the multiplier unchanged.
 
 The first bound uses Minkowski's inequality in the level variable, and the second the sharp
 Lorentz embedding under the probability `ρ` on the index set. No integrability of the `fᵢ` is
@@ -209,6 +216,35 @@ theorem eLpNorm_lawNorm_smul_le (hsymm : SymmetricLaw 𝕜 id ν)
           (.of_forall fun w ↦ by simpa only [eNorm_eq_self] using hpt w)
     _ ≤ K * ⨆ i, eLpNorm (f i) (.ofReal r) μ :=
       mul_le_mul' le_rfl (eLpNorm_eLpNorm_le_iSup ρ f)
+
+/-- **Function coefficients with a separate inner moment.** Let `ν` be a field-symmetric law with
+finite `s`-moment, where `1 ≤ s ≤ ∞`, let `u` be the unit law, and suppose that the Bochner space
+`L^s(E)` over the product law of `ν` has `u`-cotype `q` with constant `C`, where `1 ≤ q < r < ∞`.
+For finitely many scalar functions `fᵢ` on an arbitrary measure space,
+`‖w ↦ H_s((fᵢ(w) xᵢ)ᵢ)‖_r ≤ q ^ (1 / q) L(q, r) C H_s(x) maxᵢ ‖fᵢ‖_r`, where `H_s = lawNorm ν s`
+and `L(q, r) = TauCeti.lorentzEmbeddingConstant q r`. The moment `s` stays the same on both sides,
+so passing to the larger cotype exponent `q` costs no change of moment. -/
+theorem eLpNorm_lawNorm_smul_le_of_cot_Lp {u : Measure 𝕜} [IsProbabilityMeasure u]
+    [Fact (1 ≤ s)] (hν : SymmetricLaw 𝕜 id ν) (hs : MemLp id s ν) (hu : IsUnitLaw u)
+    (hq : 1 ≤ q) {r : ℝ} (hqr : q < r)
+    (hC : cot (Lp E s (Measure.pi fun _ : ι ↦ ν)) u (.ofReal q) (.ofReal q) ≤ C)
+    (f : ι → Ω → 𝕜) (x : ι → E) :
+    eLpNorm (fun w ↦ lawNorm ν s (fun i ↦ f i w • x i)) (.ofReal r) μ ≤
+      ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * C *
+        lawNorm ν s x * ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
+  classical
+  have hq0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hq)).ne'
+  -- Apply the estimate to the coordinate generators of the Bochner space.
+  let y (i : ι) := synthesisLp (fun i ↦ hs.comp_measurePreserving
+    (measurePreserving_eval (fun _ : ι ↦ ν) i)) (Pi.single i (x i))
+  have hy (a : ι → 𝕜) : lawNorm u (.ofReal q) (fun i ↦ a i • y i) =
+      lawNorm ν s (fun i ↦ a i • x i) := by
+    simpa only [y, Pi.single_smul, map_smul] using
+      lawNorm_synthesisLp_single hν hs hu.ae_norm_eq_one hq0 fun i ↦ a i • x i
+  have hy1 : lawNorm u (.ofReal q) y = lawNorm ν s x :=
+    lawNorm_synthesisLp_single hν hs hu.ae_norm_eq_one hq0 x
+  simpa only [hy, hy1] using eLpNorm_lawNorm_smul_le (μ := μ) hu.symmetricLaw
+    (hu.ae_norm_eq_one.mono fun _ h ↦ h.le) hq hqr hC f y
 
 end FunctionCoefficients
 

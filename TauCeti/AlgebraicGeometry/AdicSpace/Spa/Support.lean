@@ -17,7 +17,8 @@ import TauCeti.Topology.Algebra.Ring.Ideal
 /-!
 # Ideals contained in supports of points of the adic spectrum
 
-Over a Huber pair `(A, A⁺)` an ideal `J` of `A` is contained in the support of some point of
+Over a Huber pair `(A, A⁺)`, and more generally for any subring `A⁺` of the power-bounded
+subring `A°`, an ideal `J` of `A` is contained in the support of some point of
 `Spa (A, A⁺)` exactly when its closure is proper:
 
 ```text
@@ -39,12 +40,10 @@ spectrum, is read off from it in
 ## Comparison with the open-prime approach
 
 `TauCeti.ValuationSpectrum.exists_mem_spa_supp_eq` produces a point with prescribed support from an
-*open* prime ideal, using the trivial valuation there, and the derived
-`isUnit_of_forall_not_vle_zero` and `span_eq_top_of_forall_mem_spa_exists_not_vle_zero` inherit an
-openness hypothesis on the maximal ideals of `A`. That hypothesis is **unsatisfiable over a nonzero
-Tate ring**, where an ideal is open exactly when it is `⊤`
-(`TauCeti.Huber.IsTateRing.isOpen_iff_eq_top`), so those statements are vacuous on the affinoid
-rings Wedhorn's §8 is about. The quotient-spectrum approach instead uses the following facts:
+*open* prime ideal, using the trivial valuation there. It says nothing about the maximal ideals of a
+**nonzero Tate ring**, where an ideal is open exactly when it is `⊤`
+(`TauCeti.Huber.IsTateRing.isOpen_iff_eq_top`), so it does not reach the affinoid rings Wedhorn's §8
+is about. The quotient-spectrum approach instead uses the following facts:
 
 * the quotient Huber pair `(A/J, (A/J)⁺)` is again a Huber pair (`TauCeti.Huber.Pair.quotient`),
   and its spectrum is empty exactly when `1` lies in the closure of zero
@@ -57,10 +56,9 @@ rings Wedhorn's §8 is about. The quotient-spectrum approach instead uses the fo
 Conversely the support of a continuous valuation is closed
 (`TauCeti.ValuationSpectrum.IsContinuous.isClosed_supp`), so it contains the closure of every
 ideal it contains. Over a henselian Huber ring the unit group is open
-(`TauCeti.Huber.isOpen_setOf_isUnit`), so the closure of a proper ideal is proper. Henselianity
-replaces openness of the maximal ideals. Wedhorn carries the stronger hypothesis of completeness;
-Kedlaya–Liu, Lemma 2.2.2, observe that henselianity suffices. Closedness of the maximal ideal is
-all the argument uses.
+(`TauCeti.Huber.isOpen_setOf_isUnit`), so the closure of a proper ideal is proper. Closedness of
+the maximal ideals is all the argument uses, and henselianity supplies it. Wedhorn carries the
+stronger hypothesis of completeness; Kedlaya–Liu, Lemma 2.2.2, observe that henselianity suffices.
 
 ## Main results
 
@@ -70,6 +68,10 @@ all the argument uses.
   ideal is the support of a point exactly when it is closed.
 * `TauCeti.ValuationSpectrum.closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp` : over a
   Huber pair, a set generates a dense ideal exactly when no point of the spectrum kills all of it.
+* `TauCeti.ValuationSpectrum.span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed` and
+  `TauCeti.ValuationSpectrum.isUnit_iff_forall_mem_spa_notMem_supp_of_isClosed` : over a Huber pair
+  whose maximal ideals are closed, a set generates the unit ideal exactly when no point of the
+  spectrum kills all of it, and an element is a unit exactly when no point vanishes on it.
 * `TauCeti.ValuationSpectrum.exists_mem_spa_le_supp_of_ne_top` : **Wedhorn Proposition 7.51** — a
   proper ideal of a henselian Huber pair is contained in the support of a point, with
   `TauCeti.ValuationSpectrum.ne_top_iff_exists_mem_spa_le_supp` the resulting criterion.
@@ -94,9 +96,9 @@ all the argument uses.
 
 ## Provenance
 
-Developed here. AINTLIB reaches Propositions 7.51 and 7.52(2) through an open maximal ideal, which
-is the route `TauCeti/AlgebraicGeometry/AdicSpace/Spa/Points.lean` carries over; the argument
-below shares nothing with it beyond the statements.
+Developed here. AINTLIB reaches Propositions 7.51 and 7.52(2) through an open maximal ideal. Of
+that route `TauCeti/AlgebraicGeometry/AdicSpace/Spa/Points.lean` retains only the construction of a
+point supported on an open prime; the argument below shares nothing with it beyond the statements.
 -/
 
 public section
@@ -114,7 +116,7 @@ point of `Spa (A, A⁺)` exactly when its closure is proper. For `J = 0` this is
 Proposition 7.49(1); over a henselian Huber pair it gives Wedhorn's Proposition 7.51,
 `exists_mem_spa_le_supp_of_ne_top`. -/
 theorem exists_mem_spa_le_supp_iff_closure_ne_top (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) (J : Ideal A) :
+    (hplus : Aplus ≤ powerBoundedSubring A) (J : Ideal A) :
     (∃ v ∈ spa Aplus, J ≤ supp v) ↔ J.closure ≠ ⊤ := by
   constructor
   · -- the support of a continuous valuation is a closed proper ideal
@@ -123,27 +125,29 @@ theorem exists_mem_spa_le_supp_iff_closure_ne_top (Aplus : Subring A)
     rw [← htop, ← SetLike.coe_subset_coe, Ideal.coe_closure]
     exact closure_minimal hle ((mem_spa_iff Aplus v).mp hv).1.isClosed_supp
   · -- a point of the quotient spectrum, which is nonempty, pulls back to such a point
+    -- it is found in the spectrum for `A°`, which is contained in the spectrum for `A⁺`
     intro hJ
-    have hmapmem : ∀ a ∈ Aplus, Ideal.Quotient.mk J a ∈ Aplus.map (Ideal.Quotient.mk J) :=
+    let P := Pair.powerBounded A
+    have hmapmem : ∀ a ∈ P.plus, Ideal.Quotient.mk J a ∈ P.plus.map (Ideal.Quotient.mk J) :=
       fun a ha ↦ (Subring.mem_map (f := Ideal.Quotient.mk J)).mpr ⟨a, ha, rfl⟩
-    have hne : (spa (Aplus.map (Ideal.Quotient.mk J))).Nonempty := by
+    have hne : (spa (P.plus.map (Ideal.Quotient.mk J))).Nonempty := by
       rw [← Set.ne_empty_iff_nonempty]
       intro hempty
       refine hJ ((Ideal.eq_top_iff_one _).mpr ?_)
       rw [← SetLike.mem_coe, Ideal.coe_closure, ← Ideal.Quotient.mk_mem_closure_zero_iff, map_one]
-      refine (spa_eq_empty_iff_one_mem_closure_zero (Pair.quotient ⟨Aplus, hplus⟩ J).plus
-        (Pair.quotient ⟨Aplus, hplus⟩ J).isRingOfIntegralElements).mp ?_
+      refine (spa_eq_empty_iff_one_mem_closure_zero (Pair.quotient P J).plus
+        (Pair.quotient P J).isRingOfIntegralElements).mp ?_
       rwa [Pair.quotient_plus, spa_integralClosure]
     obtain ⟨w, hw⟩ := hne
-    set v := spaComap (Ideal.Quotient.mk J) continuous_quotient_mk' Aplus _ hmapmem ⟨w, hw⟩
+    set v := spaComap (Ideal.Quotient.mk J) continuous_quotient_mk' P.plus _ hmapmem ⟨w, hw⟩
     have hsupp : v ∈ Subtype.val ⁻¹' {u : Spv A | J ≤ u.supp} :=
-      range_spaComap_quotientMk J Aplus ▸ Set.mem_range_self (⟨w, hw⟩ : spa _)
-    exact ⟨v.val, v.property, hsupp⟩
+      range_spaComap_quotientMk J P.plus ▸ Set.mem_range_self (⟨w, hw⟩ : spa _)
+    exact ⟨v.val, spa_antitone (by rwa [Pair.powerBounded_plus]) v.property, hsupp⟩
 
 /-- A maximal ideal of a Huber pair is the support of a point of `Spa (A, A⁺)` exactly when it is
 closed. -/
 theorem exists_mem_spa_supp_eq_iff_isClosed (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) (𝔪 : Ideal A) [𝔪.IsMaximal] :
+    (hplus : Aplus ≤ powerBoundedSubring A) (𝔪 : Ideal A) [𝔪.IsMaximal] :
     (∃ v ∈ spa Aplus, supp v = 𝔪) ↔ IsClosed (𝔪 : Set A) := by
   constructor
   · rintro ⟨v, hv, rfl⟩
@@ -157,11 +161,36 @@ theorem exists_mem_spa_supp_eq_iff_isClosed (Aplus : Subring A)
 /-- A subset of a Huber pair generates a dense ideal exactly when no point of `Spa (A, A⁺)` kills
 all of it. -/
 theorem closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) {T : Set A} :
+    (hplus : Aplus ≤ powerBoundedSubring A) {T : Set A} :
     (Ideal.span T).closure = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v := by
   rw [← not_iff_not, ← ne_eq, ← exists_mem_spa_le_supp_iff_closure_ne_top Aplus hplus]
   push Not
   simp only [Ideal.span_le, Set.subset_def, SetLike.mem_coe]
+
+/-- If every maximal ideal of a Huber pair is closed, for instance because it is open or because
+the pair is henselian, a subset generates the unit ideal exactly when no point of `Spa (A, A⁺)`
+kills all of it. -/
+theorem span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed (Aplus : Subring A)
+    (hplus : Aplus ≤ powerBoundedSubring A)
+    (hmax : ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → IsClosed (𝔪 : Set A)) {T : Set A} :
+    Ideal.span T = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v := by
+  rw [← closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
+  refine ⟨fun h ↦ by rw [h]; exact Ideal.closure_eq_of_isClosed ⊤ isClosed_univ, fun h ↦ ?_⟩
+  by_contra hne
+  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
+  refine h𝔪.ne_top (top_le_iff.mp ?_)
+  rw [← h, ← SetLike.coe_subset_coe, Ideal.coe_closure]
+  exact closure_minimal hle (hmax 𝔪 h𝔪)
+
+/-- If every maximal ideal of a Huber pair is closed, an element is a unit exactly when no point of
+`Spa (A, A⁺)` vanishes on it. -/
+theorem isUnit_iff_forall_mem_spa_notMem_supp_of_isClosed (Aplus : Subring A)
+    (hplus : Aplus ≤ powerBoundedSubring A)
+    (hmax : ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → IsClosed (𝔪 : Set A)) (f : A) :
+    IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v := by
+  rw [← Ideal.span_singleton_eq_top,
+    span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed Aplus hplus hmax]
+  simp
 
 end HuberPair
 
@@ -174,7 +203,7 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Is
 complete Hausdorff one, is contained in the support of a point of `Spa (A, A⁺)`. Wedhorn states the
 maximal-ideal case for complete pairs, where the containment is an equality. -/
 theorem exists_mem_spa_le_supp_of_ne_top (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) {J : Ideal A} (hJ : J ≠ ⊤) :
+    (hplus : Aplus ≤ powerBoundedSubring A) {J : Ideal A} (hJ : J ≠ ⊤) :
     ∃ v ∈ spa Aplus, J ≤ supp v :=
   (exists_mem_spa_le_supp_iff_closure_ne_top Aplus hplus J).mpr
     (Ideal.closure_ne_top_of_isOpen_isUnit isOpen_setOf_isUnit hJ)
@@ -182,7 +211,7 @@ theorem exists_mem_spa_le_supp_of_ne_top (Aplus : Subring A)
 /-- A proper ideal of a henselian Huber pair is exactly one contained in the support of some point
 of `Spa (A, A⁺)`. -/
 theorem ne_top_iff_exists_mem_spa_le_supp (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) (J : Ideal A) :
+    (hplus : Aplus ≤ powerBoundedSubring A) (J : Ideal A) :
     J ≠ ⊤ ↔ ∃ v ∈ spa Aplus, J ≤ supp v := by
   refine ⟨exists_mem_spa_le_supp_of_ne_top Aplus hplus, ?_⟩
   rintro ⟨v, -, hle⟩ rfl
@@ -191,28 +220,25 @@ theorem ne_top_iff_exists_mem_spa_le_supp (Aplus : Subring A)
 /-- **Wedhorn Proposition 7.51, for a maximal ideal.** A maximal ideal of a henselian Huber pair is
 the support of a point of `Spa (A, A⁺)`. -/
 theorem exists_mem_spa_supp_eq_of_isMaximal (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) (𝔪 : Ideal A) [𝔪.IsMaximal] :
+    (hplus : Aplus ≤ powerBoundedSubring A) (𝔪 : Ideal A) [𝔪.IsMaximal] :
     ∃ v ∈ spa Aplus, supp v = 𝔪 :=
   (exists_mem_spa_supp_eq_iff_isClosed Aplus hplus 𝔪).mpr (isClosed_of_isMaximal 𝔪)
 
 /-- A subset of a henselian Huber pair generates the unit ideal exactly when no point of
 `Spa (A, A⁺)` kills all of it. -/
 theorem span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) {T : Set A} :
-    Ideal.span T = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v := by
-  rw [← closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
-  refine ⟨fun h ↦ by rw [h]; exact Ideal.closure_eq_of_isClosed ⊤ isClosed_univ, fun h ↦ ?_⟩
-  by_contra hne
-  exact Ideal.closure_ne_top_of_isOpen_isUnit isOpen_setOf_isUnit hne h
+    (hplus : Aplus ≤ powerBoundedSubring A) {T : Set A} :
+    Ideal.span T = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v :=
+  span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed Aplus hplus
+    fun 𝔪 _ ↦ isClosed_of_isMaximal 𝔪
 
 /-- **Wedhorn Proposition 7.52(2).** An element of a henselian Huber pair, for instance of a
 complete Hausdorff one, is a unit exactly when no point of `Spa (A, A⁺)` vanishes on it. -/
 theorem isUnit_iff_forall_mem_spa_notMem_supp (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) (f : A) :
-    IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v := by
-  rw [← Ideal.span_singleton_eq_top,
-    span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
-  simp
+    (hplus : Aplus ≤ powerBoundedSubring A) (f : A) :
+    IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v :=
+  isUnit_iff_forall_mem_spa_notMem_supp_of_isClosed Aplus hplus
+    (fun 𝔪 _ ↦ isClosed_of_isMaximal 𝔪) f
 
 /-- **Faithful flatness is detected on the adic spectrum.** Over a henselian Huber pair
 `(A, A⁺)`, a ring map `φ : A → B` is faithfully flat exactly when it is flat and the support of
@@ -220,7 +246,7 @@ every point of `Spa (A, A⁺)` is contracted from a prime of `B`. Compared with
 `RingHom.FaithfullyFlat.iff_flat_and_comap_surjective`, only the supports of points of the adic
 spectrum need to be hit; these include every maximal ideal (Wedhorn, Proposition 7.51). -/
 theorem faithfullyFlat_iff_flat_and_forall_mem_spa_supp_mem_range_comap (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) {B : Type*} [CommRing B] (φ : A →+* B) :
+    (hplus : Aplus ≤ powerBoundedSubring A) {B : Type*} [CommRing B] (φ : A →+* B) :
     φ.FaithfullyFlat ↔
       φ.Flat ∧ ∀ v ∈ spa Aplus, suppFun v ∈ Set.range (PrimeSpectrum.comap φ) := by
   refine ⟨fun h ↦ ⟨h.flat, fun v _ ↦
@@ -250,7 +276,7 @@ flat over `A`. -/
 theorem faithfullyFlat_of_surjective_spaComap {f : Hom S T} (hflat : f.toRingHom.Flat)
     (hf : Function.Surjective f.spaComap) : f.toRingHom.FaithfullyFlat := by
   refine (faithfullyFlat_iff_flat_and_forall_mem_spa_supp_mem_range_comap S.plus
-    S.isRingOfIntegralElements _).mpr ⟨hflat, fun v hv ↦ ?_⟩
+    S.isRingOfIntegralElements.le_powerBoundedSubring _).mpr ⟨hflat, fun v hv ↦ ?_⟩
   obtain ⟨w, hw⟩ := hf ⟨v, hv⟩
   exact ⟨suppFun w.val, by rw [← suppFun_comap, ← spaComap_val, hw]⟩
 

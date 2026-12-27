@@ -140,6 +140,9 @@ says that no energy is created by the pieces together.
   `_of_concentration` variant, each mass at least `δ` at points where energy `δ` concentrates.
 * `TauCeti.eventually_tendsto_setIntegral_ball_congr`: the mass at a point only depends on the
   densities near it.
+* `TauCeti.eventually_tendsto_setIntegral_ball_inter_iff`: limits of integrals over small balls
+  about a point are not affected by intersecting the balls with sets which eventually contain a
+  fixed neighbourhood of the point.
 
 ## References
 
@@ -610,6 +613,22 @@ theorem eventually_tendsto_setIntegral_ball_congr {e e' : ℕ → X → ℝ} {f 
   have hεS : ball z ε \ {z} ⊆ Ω \ ↑Z := (sdiff_subset_sdiff_left (ball_subset_ball hε.2)).trans hrS
   rw [setIntegral_congr_fun (measurableSet_ball.diff (measurableSet_singleton z)) (hf.mono hεS)]
   exact hlim.congr fun n ↦ (setIntegral_congr_fun measurableSet_ball ((he n).mono hεΩ)).symm
+
+omit [OpensMeasurableSpace X] in
+/-- **Integrals over small balls inside moving domains.** Let the sets `S i` eventually contain a
+fixed neighbourhood `U` of `z`. Then, for small `r > 0`, the integrals of `f i` over
+`B_r(z) ∩ S i` converge to `a r` if and only if those over the balls `B_r(z)` do. -/
+theorem eventually_tendsto_setIntegral_ball_inter_iff {ι G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {l : Filter ι} {S : ι → Set X} {U : Set X} {f : ι → X → G} {a : ℝ → G}
+    {z : X} (hU : U ∈ 𝓝 z) (hUS : ∀ᶠ i in l, U ⊆ S i) :
+    (∀ᶠ r in 𝓝[>] 0, Tendsto (fun i ↦ ∫ y in ball z r ∩ S i, f i y ∂μ) l (𝓝 (a r))) ↔
+      ∀ᶠ r in 𝓝[>] 0, Tendsto (fun i ↦ ∫ y in ball z r, f i y ∂μ) l (𝓝 (a r)) := by
+  obtain ⟨ρ, hρ, hρU⟩ := Metric.mem_nhds_iff.1 hU
+  refine eventually_congr ?_
+  filter_upwards [Ioc_mem_nhdsGT hρ] with r hr
+  refine tendsto_congr' (hUS.mono fun i hi ↦ ?_)
+  dsimp only
+  rw [inter_eq_left.2 ((ball_subset_ball hr.2).trans (hρU.trans hi))]
 
 /-- The energy accounting behind
 `TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`. Let

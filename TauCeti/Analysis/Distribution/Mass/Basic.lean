@@ -34,6 +34,8 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
   monotonicity, subadditivity, homogeneity and weak lower semicontinuity.
 * `Distribution.mass`, `Distribution.localMass`: the extended mass and local mass for the
   reference norm, recovered from `localMassWithComass` by `localMassWithComass_normSeminorm`.
+* `Distribution.localMass_iUnion_of_directed`: the local mass on the union of a directed family of
+  open sets is the supremum of the local masses.
 * `Distribution.enorm_apply_le_localMass_mul`: for linear `T`,
   `‖T φ‖ₑ ≤ localMass T U * ‖φ‖_∞` when `φ` is supported in `U`.
 * `Distribution.localMass_comp_le_of_enorm_apply_le`,
@@ -239,6 +241,17 @@ theorem localMass_mono (h : U ⊆ U') : localMass f U ≤ localMass f U' := by
 
 theorem localMass_le_mass : localMass f U ≤ mass f :=
   localMass_univ (f := f) ▸ localMass_mono (subset_univ U)
+
+/-- **Continuity of the local mass along open sets.** The local mass on the union of a directed
+family of open sets is the supremum of the local masses, since a test supported in the union has
+compact support, so it is supported in one of the sets. -/
+theorem localMass_iUnion_of_directed {ι : Type*} [Nonempty ι] {W : ι → Set E}
+    (hW : ∀ i, IsOpen (W i)) (hd : Directed (· ⊆ ·) W) :
+    localMass f (⋃ i, W i) = ⨆ i, localMass f (W i) := by
+  refine le_antisymm (localMass_le_iff.2 fun φ hφW hφ => ?_)
+    (iSup_le fun i => localMass_mono (subset_iUnion W i))
+  obtain ⟨i, hi⟩ := φ.hasCompactSupport.isCompact.elim_directed_cover W hW hφW hd
+  exact le_iSup_of_le i (enorm_le_localMass hi hφ)
 
 @[simp]
 theorem localMass_zero : localMass (0 : 𝓓^{n}(Ω, F) → V) U = 0 := by

@@ -80,12 +80,6 @@ open MulAction
 
 variable (W : Affine F)
 
-/-- The pullback of a change of variables fixing `W` is an automorphism of the function field:
-the isogeny has degree one. -/
-private theorem bijective_fieldPullback_variableChangeIsogeny {C : VariableChange F}
-    (h : C • W = W) : Function.Bijective (variableChangeIsogeny C h).fieldPullback :=
-  ⟨RingHom.injective _, (degree_eq_one_iff _).1 (degree_variableChangeIsogeny _ _)⟩
-
 /-- **The automorphisms of the curve act on the function field.** A change of variables
 `C = (u, r, s, t)` fixing `W` is an automorphism of the curve fixing the point at infinity; it acts
 on the function field by substitution, sending a function `f(x, y)` to
@@ -94,7 +88,7 @@ noncomputable def autGroupToAlgEquiv : W.autGroup →* (W.FunctionField ≃ₐ[F
   toFun C := AlgEquiv.ofBijective
     (variableChangeIsogeny (C⁻¹ : W.autGroup).val (mem_stabilizer_iff.mp
         (C⁻¹).property)).fieldPullback
-    (bijective_fieldPullback_variableChangeIsogeny W _)
+    ((degree_eq_one_iff_bijective _).1 (degree_variableChangeIsogeny _ _))
   map_one' := AlgEquiv.ext fun z ↦ by simp
   map_mul' C D := AlgEquiv.ext fun z ↦ by
     rw [AlgEquiv.mul_apply, AlgEquiv.ofBijective_apply, AlgEquiv.ofBijective_apply,

@@ -61,6 +61,9 @@ For `w ∈ A_p`, the case `g = 1_E` of the first bound compares measure ratios i
 `(μ(E) / μ(B))^p ≤ [w]_{A_p} * (w(E) / w(B))` for every `E ⊆ B`
 (`MeasureTheory.Measure.IsMuckenhouptAp.measure_div_rpow_le`). For `E = B` it gives
 `1 ≤ [w]_{A_p}` if `μ ≠ 0` (`MeasureTheory.Measure.IsMuckenhouptAp.one_le_muckenhouptApConst`).
+Applied to the complement of `E` in `B`, it gives an `A_∞` condition: if `E ⊆ B` and
+`μ(E) ≤ α μ(B)`, then `w(E) ≤ (1 - (1 - α)^p / [w]_{A_p}) w(B)`
+(`MeasureTheory.Measure.IsMuckenhouptAp.withDensity_le_of_measure_le`).
 
 ## References
 
@@ -452,6 +455,38 @@ theorem IsMuckenhouptAp.measure_div_rpow_le (hw : μ.IsMuckenhouptAp p w) {x : X
     _ ≤ μ.muckenhouptApConst p w * ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ :=
         hw.measure_mul_rpow_setLAverage_le _ x r
     _ ≤ μ.muckenhouptApConst p w * (μ.withDensity w) E := by gcongr
+
+/-- **An `A_p` weight satisfies an `A_∞` condition.** Let `w ∈ A_p` with `[w]_{A_p} ≤ K`, let `B` be
+an open ball and let `E ⊆ B` have `μ(E) ≤ α μ(B)`. Then `w(E) ≤ (1 - (1 - α) ^ p / K) w(B)`, where
+`w(E)` is the measure of `E` for `μ.withDensity w`. The set `E` need not be measurable. -/
+theorem IsMuckenhouptAp.withDensity_le_of_measure_le (hw : μ.IsMuckenhouptAp p w) {K α : ℝ≥0∞}
+    (hK : μ.muckenhouptApConst p w ≤ K) {x : X} {r : ℝ} {E : Set X} (hEB : E ⊆ ball x r)
+    (hμE : μ E ≤ α * μ (ball x r)) :
+    (μ.withDensity w) E ≤ (1 - (1 - α) ^ p / K) * (μ.withDensity w) (ball x r) := by
+  have hp : 0 < p := one_pos.trans hw.one_lt
+  have hμB := (hw.measure_ball_lt_top x r).ne
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [withDensity_absolutelyContinuous μ w (measure_mono_null hEB h0)]
+  have hνB : (μ.withDensity w) (ball x r) ≠ ∞ :=
+    (withDensity_apply_of_ne_top w hμB).trans_ne (hw.setLIntegral_ball_lt_top x r).ne
+  -- Outside a measurable hull `E'` of `E`, a proportion at least `1 - α` of the ball remains.
+  set E' := toMeasurable μ E
+  have hratio : 1 - α ≤ μ (ball x r \ E') / μ (ball x r) := by
+    rw [ENNReal.le_div_iff_mul_le (.inl h0) (.inl hμB), ENNReal.sub_mul fun _ _ ↦ hμB, one_mul]
+    exact (tsub_le_tsub_left ((measure_toMeasurable E).trans_le hμE) _).trans le_measure_sdiff
+  have hq : (1 - α) ^ p / K * (μ.withDensity w) (ball x r) ≤
+      (μ.withDensity w) (ball x r \ E') := by
+    have hle : (1 - α) ^ p ≤ K *
+        ((μ.withDensity w) (ball x r \ E') / (μ.withDensity w) (ball x r)) :=
+      (ENNReal.rpow_le_rpow hratio hp.le).trans ((hw.measure_div_rpow_le Set.sdiff_subset).trans
+        (by gcongr))
+    rw [mul_comm]
+    exact (mul_le_mul_right (ENNReal.div_le_of_le_mul' hle) _).trans ENNReal.mul_div_le
+  rw [ENNReal.sub_mul fun _ _ ↦ hνB, one_mul]
+  refine ENNReal.le_sub_of_add_le_right (ne_top_of_le_ne_top hνB (hq.trans
+    (measure_mono Set.sdiff_subset))) ((add_le_add (measure_mono (Set.subset_inter hEB
+      (subset_toMeasurable μ E))) hq).trans_eq ?_)
+  exact measure_inter_add_sdiff _ (measurableSet_toMeasurable μ E)
 
 /-- **Lower bound for the `A_p` constant.** If `w ∈ A_p` with respect to a nonzero measure `μ`,
 then `1 ≤ [w]_{A_p}`. -/

@@ -55,6 +55,8 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
   applied to its action, so the `RootPairing.Equiv.autFlip` lemmas, such as
   `RootPairing.Equiv.weightEquiv_autFlip` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`,
   describe it on roots and on weights, and its contragredience.
+* `RootPairing.dualGaloisRepresentation_apply_eq_coweightEquiv_symm`: `σ` acts on the coweight space
+  by the inverse of its coweight action.
 * `RootPairing.dualGaloisRepresentation_coroot`: the coweight representation permutes the coroots as
   the action permutes the roots.
 * `RootPairing.dualGaloisAction_preserves_dualBase`: the dual of a base-preserving action preserves
@@ -187,6 +189,13 @@ noncomputable def dualGaloisRepresentation : Representation R Γ N :=
 theorem dualGaloisRepresentation_apply (σ : Γ) (y : N) :
     P.dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y :=
   (rfl)
+
+/-- The coweight representation acts by the inverse of the coweight action of `μ σ`. The `simp`
+lemmas for `RootPairing.dualGaloisRepresentation`, `RootPairing.dualGaloisAction` and
+`RootPairing.Equiv.autFlip` already prove this, so it is not a `simp` lemma. -/
+theorem dualGaloisRepresentation_apply_eq_coweightEquiv_symm (σ : Γ) (y : N) :
+    P.dualGaloisRepresentation μ σ y = (μ σ).coweightEquiv.symm y := by
+  rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, Equiv.autFlip_smul_coweight]
 
 /-- The coweight representation permutes the coroots as the action permutes the roots. -/
 theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :

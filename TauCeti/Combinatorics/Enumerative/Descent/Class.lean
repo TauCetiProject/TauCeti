@@ -41,6 +41,8 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
   `{1, …, n - 1}`.
 * `Composition.alphaDescent_mul_prod_factorial`, `Composition.alphaDescent_eq_multinomial`: the
   multinomial formula for `α_n(S)`.
+* `TauCeti.alphaDescent_add_insert`: for `T ⊆ {0, …, a - 1}`,
+  `α_(a + b)(T ∪ {a}) = C(a + b, a) α_a(T)`.
 
 ## References
 
@@ -105,6 +107,13 @@ theorem natCast_betaDescent_eq_sum_alphaDescent {R : Type*} [Ring R] (n : ℕ) (
 theorem alphaDescent_inter_Icc (n : ℕ) (S : Finset ℕ) :
     alphaDescent n (S ∩ Icc 1 (n - 1)) = alphaDescent n S := by
   simp only [alphaDescent_def, subset_inter_iff, descentSubset_subset_Icc, and_true]
+
+/-- A point outside `{1, …, n - 1}`, such as `0` or `n`, is never a descent of a permutation of
+`Fin n`, so adding it to `S` does not change `α_n(S)`. -/
+@[simp]
+theorem alphaDescent_insert_of_notMem_Icc {m : ℕ} (hm : m ∉ Icc 1 (n - 1)) (S : Finset ℕ) :
+    alphaDescent n (insert m S) = alphaDescent n S := by
+  rw [← alphaDescent_inter_Icc, ← alphaDescent_inter_Icc n S, insert_inter_of_notMem hm]
 
 /-- Enlarging `S` does not decrease `α_n(S)`. -/
 theorem alphaDescent_mono (n : ℕ) : Monotone (alphaDescent n) := fun S T h ↦ by
@@ -230,3 +239,43 @@ theorem alphaDescent_eq_multinomial :
   simpa using (c.blocks : Multiset ℕ).multinomial_mul_prod_factorial.symm
 
 end Composition
+
+namespace TauCeti
+
+/-- **Descent classes split at a boundary**: for `T ⊆ {0, …, a - 1}`, the permutations of
+`Fin (a + b)` with descent set inside `T ∪ {a}` number `C(a + b, a) α_a(T)`. Such a permutation is
+an increasing arrangement of its last `b` letters after an arrangement of its first `a` letters
+with descents in `T`. -/
+theorem alphaDescent_add_insert {a b : ℕ} {T : Finset ℕ} (hT : T ⊆ range a) :
+    alphaDescent (a + b) (insert a T) = (a + b).choose a * alphaDescent a T := by
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · rw [Nat.add_zero, Nat.choose_self, one_mul,
+      alphaDescent_insert_of_notMem_Icc (by simp only [mem_Icc]; omega)]
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [range_zero, subset_empty] at hT
+    subst hT
+    rw [alphaDescent_insert_of_notMem_Icc (by simp)]
+    simp
+  -- Write the descents allowed by `T` as the interior boundaries of a composition `c` of `a`,
+  -- append the block `b`, and compare the multinomial formulas for the two compositions.
+  obtain ⟨c, hc⟩ := Composition.exists_erase_boundaries_eq
+    (inter_subset_right : T ∩ Icc 1 (a - 1) ⊆ Icc 1 (a - 1))
+  have h1 := c.alphaDescent_mul_prod_factorial
+  rw [hc, alphaDescent_inter_Icc] at h1
+  have hS : insert a (T ∩ Icc 1 (a - 1)) = insert a T ∩ Icc 1 (a + b - 1) := by
+    ext s
+    have := fun h ↦ mem_range.1 (hT (x := s) h)
+    simp only [mem_insert, mem_inter, mem_Icc]
+    grind
+  have h2 := (c.append (Composition.single b hb)).alphaDescent_mul_prod_factorial
+  rw [Composition.erase_boundaries_append_single c hb ha, hc, hS, alphaDescent_inter_Icc] at h2
+  simp only [Composition.append_blocks, Composition.single_blocks, List.map_append, List.map_cons,
+    List.map_nil, List.prod_append, List.prod_cons, List.prod_nil, mul_one] at h2
+  rw [← Nat.add_choose_mul_factorial_mul_factorial, ← h1, ← Nat.choose_symm_add] at h2
+  have hpos : 0 < (c.blocks.map Nat.factorial).prod * b.factorial :=
+    Nat.mul_pos (List.prod_pos (by simp [Nat.factorial_pos])) b.factorial_pos
+  refine Nat.eq_of_mul_eq_mul_right hpos ?_
+  rw [h2]
+  ring
+
+end TauCeti

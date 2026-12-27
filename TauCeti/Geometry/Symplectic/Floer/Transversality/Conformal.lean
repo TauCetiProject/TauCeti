@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Finiteness.Cofinite
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
+import TauCeti.Analysis.Sobolev.Conformal.Orthogonal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -309,12 +310,10 @@ theorem setIntegral_inner_floerLinearization_eq_zero_of_mem_orthogonal_range
     (hD : h ∈ (ω.floerConformalSobolevOperator U ρ J Ks Kt u).rangeᗮ) {ξ : ℝ × ℝ → V}
     (hξ : ξ ∈ testSection V U) :
     ∫ z in U, ⟪h z, ω.floerLinearization J Ks Kt u ξ z⟫_ℝ = 0 := by
-  have h0 := (Submodule.mem_orthogonal' _ _).1 hD _ (LinearMap.mem_range_self _
-    ⟨(memLp_jet hρ hξ).toLp (jet ρ ξ), jetSubmodule_le_H1 (toLp_jet_mem_jetSubmodule hρ hξ)⟩)
-  rw [MeasureTheory.L2.inner_def] at h0
-  rw [← h0]
-  exact integral_congr_ae ((floerConformalSobolevOperator_toLp_jet_ae_eq ω hρ hM hξ).mono
-    fun z hz ↦ congrArg (fun v ↦ ⟪h z, v⟫_ℝ) hz.symm)
+  rw [floerConformalSobolevOperator_def] at hD
+  rw [← setIntegral_inner_apply_jet_eq_zero_of_mem_orthogonal_range hρ hM hD hξ]
+  refine setIntegral_congr_fun hρ.isOpen.measurableSet fun z hz ↦ ?_
+  simp only [floerConformalJetCoeff_jet ω J Ks Kt u ξ (hρ.pos z hz), real_inner_comm]
 
 /-- **Elements orthogonal to the range are regular.** Let `J` be `C³` with `J(z, u z)² = -1` and the
 Hamiltonians `K_s`, `K_t` be `C⁴` at the points `(z, u z)` of the graph of a map `u` which is `C³`
