@@ -513,41 +513,30 @@ private theorem strictFree_ext {C : Type u₁} [Bicategory.{w₁, v₁} C]
     [F.toPrelaxFunctor.LocallyLinear k] [F'.toPrelaxFunctor.LocallyLinear k]
     (hF : (freeFamily D k).map F.toPseudofunctor = (freeFamily D k).map F'.toPseudofunctor) :
     F = F' := by
-  apply StrictPseudofunctor.ext
-  apply Linearization.prelaxFunctor_ext (R := k)
-  have h : (Linearization.embedding k).comp F = (Linearization.embedding k).comp F' := by
-    refine Free.strictPseudofunctor_ext (fun a ↦ congrArg (fun G ↦ G.obj a) hF) ?_ ?_
-    · intro a b e
-      cases e with
-      | E i h => exact congr_arg_heq (fun G ↦ G.E i h) hF
-      | F i h => exact congr_arg_heq (fun G ↦ G.F i h) hF
-    · intro a b p q α
-      cases α with
-      | dot i h => exact congr_arg_heq (fun G ↦ G.dot i h) hF
-      | crossing hj hi hi' hj' =>
-        have hc := congr_arg_heq (fun G ↦ G.crossing hj hi hi' hj') hF
-        erw [Family.map_crossing, Family.map_crossing] at hc
-        simp only [F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso,
-          Iso.homCongr_apply, eqToIso.hom, eqToIso.inv] at hc
-        replace hc := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
-        exact (comp_eqToHom_heq _ _).symm.trans (hc.trans (comp_eqToHom_heq _ _))
-      | unit i h =>
-        have hc := congr_arg_heq (fun G ↦ G.unit i h) hF
-        erw [Family.map_unit, Family.map_unit] at hc
-        simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso,
-          F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso, Iso.homCongr_apply,
-          eqToIso.hom, eqToIso.inv] at hc
-        replace hc := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
-        exact (comp_eqToHom_heq _ _).symm.trans (hc.trans (comp_eqToHom_heq _ _))
-      | counit i h =>
-        have hc := congr_arg_heq (fun G ↦ G.counit i h) hF
-        erw [Family.map_counit, Family.map_counit] at hc
-        simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso,
-          F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso, Iso.homCongr_apply,
-          eqToIso.hom, eqToIso.inv] at hc
-        replace hc := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
-        exact (comp_eqToHom_heq _ _).symm.trans (hc.trans (comp_eqToHom_heq _ _))
-  exact congrArg (fun F : StrictPseudofunctor (computad D).Free C ↦ F.toPrelaxFunctor) h
+  refine LinearFree.strictPseudofunctor_ext k (fun a ↦ congrArg (fun G ↦ G.obj a) hF) ?_ ?_
+  · intro a b e
+    cases e with
+    | E i h => exact congr_arg_heq (fun G ↦ G.E i h) hF
+    | F i h => exact congr_arg_heq (fun G ↦ G.F i h) hF
+  · intro a b p q α
+    cases α
+    case dot i h => exact congr_arg_heq (fun G ↦ G.dot i h) hF
+    -- The projection rewrites use `erw` to identify `(computad D).Obj` with the weight type `X`.
+    case' crossing =>
+      rename_i hj hi' hi hj'
+      have hc := congr_arg_heq (fun G ↦ G.crossing hj hi hi' hj') hF
+      erw [Family.map_crossing, Family.map_crossing] at hc
+    case' unit i _ h =>
+      have hc := congr_arg_heq (fun G ↦ G.unit i h) hF
+      erw [Family.map_unit, Family.map_unit] at hc
+    case' counit i _ h =>
+      have hc := congr_arg_heq (fun G ↦ G.counit i h) hF
+      erw [Family.map_counit, Family.map_counit] at hc
+    all_goals
+      simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso, F.mapComp_eq_eqToIso,
+        F'.mapComp_eq_eqToIso, Iso.homCongr_apply, eqToIso.hom, eqToIso.inv] at hc
+      have hComp := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
+      exact (comp_eqToHom_heq _ _).symm.trans (hComp.trans (comp_eqToHom_heq _ _))
 
 /-- Locally linear strict pseudofunctors out of the Kac–Moody `2`-category are equal if they agree
 on the generators. No condition on the generators adjoined as inverses is needed. -/

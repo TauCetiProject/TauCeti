@@ -113,14 +113,8 @@ theorem strictPseudofunctor_ext {F G : StrictPseudofunctor (S.Presented rels) C}
     (map : ∀ {a b : S.Obj} (e : a ⟶ b),
       HEq (F.map (ofPath rels e.toPath)) (G.map (ofPath rels e.toPath)))
     (map₂ : ∀ {a b : S.Obj} {p q : Path a b} (α : S.Cell p q),
-      HEq (F.map₂ (cell rels α)) (G.map₂ (cell rels α))) : F = G := by
-  -- On generators the composites reduce to the given values on objects, ofPath and cell.
-  have h : (Linearization.embedding R).comp ((quotientFunctor rels).comp F) =
-      (Linearization.embedding R).comp ((quotientFunctor rels).comp G) :=
-    Free.strictPseudofunctor_ext obj map map₂
-  exact TwoIdeal.strictPseudofunctor_ext <| StrictPseudofunctor.ext <|
-    Linearization.prelaxFunctor_ext (R := R)
-      (congrArg (fun K : StrictPseudofunctor S.Free C ↦ K.toPrelaxFunctor) h)
+      HEq (F.map₂ (cell rels α)) (G.map₂ (cell rels α))) : F = G :=
+  TwoIdeal.strictPseudofunctor_ext (LinearFree.strictPseudofunctor_ext R obj map map₂)
 
 end Presented
 

@@ -438,20 +438,12 @@ def adjunctionOfMap [(P.mapFunctor a b).Faithful]
   counit := ε
   left_triangle := by
     apply (P.mapFunctor a b).map_injective
-    dsimp only [PrelaxFunctor.mapFunctor]
-    rw [← cancel_epi ((P.mapComp (𝟙 a) f).inv),
-      ← cancel_epi ((P.mapId a).inv ▷ P.map f),
-      ← cancel_mono ((P.mapComp f (𝟙 b)).hom ≫ P.map f ◁ (P.mapId b).hom)]
-    simp only [Category.assoc, ← P.leftZigzag_map₂]
-    simp [hη, hε, P.map₂_iso_inv, Category.assoc]
+    apply (P.map_leftZigzag_iff η ε).mp
+    simp [hη, hε]
   right_triangle := by
     apply (P.mapFunctor b a).map_injective
-    dsimp only [PrelaxFunctor.mapFunctor]
-    rw [← cancel_epi ((P.mapComp g (𝟙 a)).inv),
-      ← cancel_epi (P.map g ◁ (P.mapId a).inv),
-      ← cancel_mono ((P.mapComp (𝟙 b) g).hom ≫ (P.mapId b).hom ▷ P.map g)]
-    simp only [Category.assoc, ← P.rightZigzag_map₂]
-    simp [hη, hε, P.map₂_iso_inv, Category.assoc]
+    apply (P.map_rightZigzag_iff η ε).mp
+    simp [hη, hε]
 
 @[simp]
 theorem adjunctionOfMap_unit [(P.mapFunctor a b).Faithful]

@@ -290,16 +290,22 @@ comparison isomorphisms. -/
 theorem map_dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).dotCounit i h r =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.dotCounit i h r) ≫ (Φ.mapId _).hom := by
-  simp [dotCounit_def, map, Φ.toPrelaxFunctor.asHom_pow_map₂]
-  rfl
+  rw [dotCounit_def, dotCounit_def]
+  change Φ.map (G.F i h) ◁ (End.of (Φ.map₂ (G.dot i h)) ^ r).asHom ≫
+    (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.counit i h) ≫ (Φ.mapId _).hom = _
+  simp only [Φ.toPrelaxFunctor.asHom_pow_map₂, PrelaxFunctor.map₂_comp,
+    Pseudofunctor.map₂_whisker_left, Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- The dotted units of the image of a family are the images of the dotted units, up to the
 comparison isomorphisms. -/
 theorem map_unitDot (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).unitDot i h r =
       (Φ.mapId _).inv ≫ Φ.map₂ (G.unitDot i h r) ≫ (Φ.mapComp _ _).hom := by
-  simp [unitDot_def, map, Φ.toPrelaxFunctor.asHom_pow_map₂]
-  rfl
+  rw [unitDot_def, unitDot_def]
+  change ((Φ.mapId _).inv ≫ Φ.map₂ (G.unit i h) ≫ (Φ.mapComp _ _).hom) ≫
+    (End.of (Φ.map₂ (G.dot i h)) ^ r).asHom ▷ Φ.map (G.F i h) = _
+  simp only [Φ.toPrelaxFunctor.asHom_pow_map₂, PrelaxFunctor.map₂_comp,
+    Pseudofunctor.map₂_whisker_right, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 section EvalDots
 

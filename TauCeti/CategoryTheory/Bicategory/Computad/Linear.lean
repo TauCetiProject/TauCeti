@@ -72,6 +72,26 @@ abbrev ofPath {a b : S.Obj} (p : Path a b) : (⟨⟨a⟩⟩ : S.LinearFree R) �
 abbrev cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) : ofPath R p ⟶ ofPath R q :=
   (Linearization.embedding R).map₂ (Free.cell α)
 
+section
+
+variable {C : Type u₂} [Bicategory.{w₂, v₂} C] [∀ a b : C, Preadditive (a ⟶ b)]
+  [∀ a b : C, Linear R (a ⟶ b)]
+
+/-- Locally linear strict pseudofunctors out of the free linear `2`-category are equal if they
+agree on objects, generating `1`-morphisms and generating `2`-morphisms. -/
+theorem strictPseudofunctor_ext {F G : StrictPseudofunctor (S.LinearFree R) C}
+    [F.toPrelaxFunctor.LocallyLinear R] [G.toPrelaxFunctor.LocallyLinear R]
+    (obj : ∀ a : S.Obj, F.obj ⟨⟨a⟩⟩ = G.obj ⟨⟨a⟩⟩)
+    (map : ∀ {a b : S.Obj} (e : a ⟶ b), HEq (F.map (ofPath R e.toPath)) (G.map (ofPath R e.toPath)))
+    (map₂ : ∀ {a b : S.Obj} {p q : Path a b} (α : S.Cell p q),
+      HEq (F.map₂ (cell R α)) (G.map₂ (cell R α))) : F = G := by
+  have h : (Linearization.embedding R).comp F = (Linearization.embedding R).comp G :=
+    Free.strictPseudofunctor_ext obj map map₂
+  exact StrictPseudofunctor.ext <| Linearization.prelaxFunctor_ext (R := R)
+    (congrArg (fun K : StrictPseudofunctor S.Free C ↦ K.toPrelaxFunctor) h)
+
+end
+
 variable [∀ (a b : S.Obj) (p q : Path a b), IsEmpty (S.Cell p q)]
 
 /-- Without generating `2`-morphisms, each endomorphism of a path is a unique scalar multiple of the
