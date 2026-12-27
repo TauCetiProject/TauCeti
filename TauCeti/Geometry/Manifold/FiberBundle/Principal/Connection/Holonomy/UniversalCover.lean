@@ -45,7 +45,7 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem`:
   horizontality.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
-  along a `C²` curve in the universal cover, the lift is the horizontal lift of the projected curve.
+  a differentiable curve in the universal cover lifts horizontally over its projection.
 
 ## References
 
@@ -235,17 +235,16 @@ theorem mfderiv_universalCoverLift_mem (e : UniversalCover b₀) (v : TangentSpa
   exact mem_horizontalDistribution.1 (hσ.mfderiv_mem _ heU _)
 
 include hA hF in
-/-- **The horizontal lift along a curve**: the image of a `C²` curve `C` in the universal cover
-under the horizontal lift is the horizontal lift of the curve `π ∘ C` in the base, where `π` is the
+/-- **The horizontal lift along a curve**: the image of a differentiable curve `C` in the universal
+cover under the universal lift is the horizontal lift of `π ∘ C` in the base, where `π` is the
 covering projection. -/
 theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b₀}
-    (hC : ContMDiff 𝓘(ℝ, ℝ) IB 2 C) (s : ℝ) :
+    (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) (s : ℝ) :
     universalCoverLift hp x₀ hx₀ ∘ C =
       horizontalLift A (UniversalCover.proj ∘ C) s (universalCoverLift hp x₀ hx₀ (C s)) := by
   have hsd := (contMDiff_universalCoverLift hA hF hp x₀ hx₀).mdifferentiable (by simp)
-  have hCd := hC.mdifferentiable (by simp)
-  exact hA.eq_horizontalLift (hsd.comp hCd)
-    ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hA hF hp x₀ hx₀)).comp hCd
+  exact hA.eq_horizontalLift (hsd.comp hC)
+    ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hA hF hp x₀ hx₀)).comp hC
       fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
 
 end Smooth

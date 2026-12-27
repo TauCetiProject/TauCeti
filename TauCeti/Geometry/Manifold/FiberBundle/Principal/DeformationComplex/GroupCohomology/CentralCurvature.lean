@@ -141,7 +141,7 @@ private theorem exists_fiberwiseMap_eq [CompleteSpace EG] (h : IsFlatCompanion �
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
   have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
-    h.isConnectionForm' h.flat hp _ hx₀ (hc.of_le (by simp)) 0
+    h.isConnectionForm' h.flat hp _ hx₀ (hc.mdifferentiable (by simp)) 0
   refine ⟨horizontalLift A (UniversalCover.proj ∘ c.extend) 0 x₀ 1, ?_⟩
   rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ]
   have h₂ := congrFun h₁ 1
@@ -272,7 +272,7 @@ private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
       _ hx₀ (h.extendKer b) γ) :=
   rfl
 
-/-- The values of the period map on the classes of loops, in terms of `A` only. -/
+/-- The values of the period map on the classes of `C²` loops, in terms of `A` only. -/
 private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
     (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
@@ -280,7 +280,7 @@ private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
           x₀ : EG)) := by
-  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc),
+  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc.of_le (by norm_num)),
     h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
       (fun g ↦ ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
         (fun b p a ↦ h.map_op_smul b p a.unop) (op g) x₀) hc]
