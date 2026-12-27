@@ -183,10 +183,8 @@ theorem exists_discBoundaryLeft_eq_discBoundaryRight_eq {z w : closedBall (0 : �
     have hn := congrArg norm h
     rw [norm_mul, norm_one] at hn
     nlinarith [norm_nonneg (z : ℂ), norm_nonneg (w : ℂ)]
-  obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle hT.out.ne').surjective
-    ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
-  have hx : (x.toCircle : ℂ) = z := by
-    simpa [AddCircle.homeomorphCircle_apply] using congrArg ((↑) : Circle → ℂ) hx
+  obtain ⟨x, hx⟩ := AddCircle.surjective_toCircle hT.out.ne' ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
+  have hx : (x.toCircle : ℂ) = z := congrArg ((↑) : Circle → ℂ) hx
   refine ⟨x, Subtype.ext ?_, Subtype.ext ?_⟩
   · rw [coe_discBoundaryLeft_apply, hx]
   · rw [coe_discBoundaryRight_apply, hx, eq_comm]
