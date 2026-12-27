@@ -153,7 +153,7 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
   have : T2Space C := P.t2Space
   set I := (Ideal.span (Set.range fun i ↦ tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i)))
   have hIc : IsClosed (I.closure : Set (tateSeries (P.N + M) A)) :=
-    Submodule.isClosed_topologicalClosure _
+    by rw [Ideal.coe_closure]; exact isClosed_closure
   refine le_antisymm (fun f hf ↦ ?_) <|
     Ideal.closure_le_ker_of_continuous (P.isOpenQuotientMap_tateSeriesHom M).continuous <|
       Ideal.span_le.mpr ?_
@@ -169,7 +169,7 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
         rw [algebraMap_weightedRestrictedSubring]
         exact continuous_weightedC _
       rw [P.ker_π]
-      refine Submodule.topologicalClosure_minimal _ (Ideal.span_le.mpr ?_) (hJc.preimage hcont)
+      refine (Ideal.closure_le_iff (hJc.preimage hcont)).mpr (Ideal.span_le.mpr ?_)
       rintro _ ⟨i, rfl⟩
       have hi : tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i) ∈ I.closure :=
         subset_closure (Ideal.subset_span ⟨i, rfl⟩)
@@ -285,11 +285,11 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
   set F := Fin.append (fun i ↦ tateSeries.renameAlgHom (Fin.castAddEmb Q.N) (P.F i)) H with hF
   set I := (Ideal.span (Set.range F)).closure
   have hIc : IsClosed (I : Set (tateSeries (P.N + Q.N) A)) :=
-    Submodule.isClosed_topologicalClosure _
+    by rw [Ideal.coe_closure]; exact isClosed_closure
   have hFI (l) : F l ∈ I := subset_closure (Ideal.subset_span ⟨l, rfl⟩)
   have hker : RingHom.ker Φ ≤ I := by
     rw [P.ker_tateSeriesHom Q.N]
-    refine Submodule.topologicalClosure_minimal _ ((Ideal.span_mono ?_).trans subset_closure) hIc
+    refine (Ideal.closure_le_iff hIc).mpr ((Ideal.span_mono ?_).trans subset_closure)
     rintro _ ⟨i, rfl⟩
     exact ⟨Fin.castAdd Q.N i, by simp [hF]⟩
   have hcomap : (I.map Φ).comap Φ = I := by
@@ -302,7 +302,7 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
       exact hIc
     have hQ : RingHom.ker (Q.π : tateSeries Q.N C →+* D) ≤ I.map Φ := by
       rw [Q.ker_π]
-      refine Submodule.topologicalClosure_minimal _ (Ideal.span_le.mpr ?_) hmap
+      refine (Ideal.closure_le_iff hmap).mpr (Ideal.span_le.mpr ?_)
       rintro _ ⟨j, rfl⟩
       have hj : algebraMap A C ϖ ^ m j • Q.F j ∈ I.map Φ := by
         rw [← hH j]

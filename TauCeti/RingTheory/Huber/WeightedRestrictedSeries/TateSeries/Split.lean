@@ -86,6 +86,11 @@ private noncomputable def slices (f : tateSeries (N + M) A) :
     (weightedRestrictedSubring (fun _ : Fin N ↦ ({1} : Set A)) isWeightFamily_one_weight)
     (fun b ↦ mem_weightedRestrictedSubring.mpr (isWeightedRestricted_coeff_finAddAlgEquiv f b))
 
+private theorem coe_coeff_slices (f : tateSeries (N + M) A) (b : Fin M →₀ ℕ) :
+    ((MvPowerSeries.coeff b (slices f) : tateSeries N A) : MvPowerSeries (Fin N) A) =
+      MvPowerSeries.coeff b (finAddAlgEquiv A N M (f : MvPowerSeries (Fin (N + M)) A)) :=
+  MvPowerSeries.coeff_toSubring _ _ _
+
 private theorem isWeightedRestricted_slices (f : tateSeries (N + M) A) :
     IsWeightedRestricted (fun _ : Fin M ↦ ({1} : Set (tateSeries N A))) (slices f) := by
   rw [isWeightedRestricted_one_weight_iff,
@@ -140,14 +145,17 @@ noncomputable def splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tate
   map_add' f g := Subtype.ext <| map_subtype_injective <| by
     simp [slices, toFormal, MvPowerSeries.map_toSubring]
 
+private theorem coe_splitRingEquiv (f : tateSeries (N + M) A) :
+    (splitRingEquiv f : MvPowerSeries (Fin M) (tateSeries N A)) = slices f := rfl
+
 /-- The coefficient of `Xᵃ` in the coefficient of `Yᵇ` is the coefficient of `Xᵃ Yᵇ`. -/
 @[simp]
 theorem coeff_coeff_splitRingEquiv (f : tateSeries (N + M) A) (b : Fin M →₀ ℕ)
     (a : Fin N →₀ ℕ) :
     MvPowerSeries.coeff a ((MvPowerSeries.coeff b (splitRingEquiv f :
       MvPowerSeries (Fin M) (tateSeries N A)) : tateSeries N A) : MvPowerSeries (Fin N) A) =
-      MvPowerSeries.coeff (blockExponent (a, b)) (f : MvPowerSeries (Fin (N + M)) A) :=
-  coeff_coeff_finAddAlgEquiv _ a b
+      MvPowerSeries.coeff (blockExponent (a, b)) (f : MvPowerSeries (Fin (N + M)) A) := by
+  rw [coe_splitRingEquiv, coe_coeff_slices, coeff_coeff_finAddAlgEquiv]
 
 /-- The coefficient of `Xᵃ Yᵇ` in the joined series. -/
 @[simp]
@@ -271,11 +279,7 @@ theorem splitRingEquiv_X_castAdd (i : Fin N) :
 theorem splitRingEquiv_X_natAdd (j : Fin M) :
     splitRingEquiv (X (N + M) A (Fin.natAdd N j)) = X M (tateSeries N A) j := by
   refine Subtype.ext <| map_subtype_injective ?_
-  -- The underlying function of `splitRingEquiv` is `slices` by definition. Only its coefficients
-  -- have a lemma. We use the formal series obtained by mapping the coefficients here.
-  change MvPowerSeries.map toFormal (slices (X (N + M) A (Fin.natAdd N j))) =
-    MvPowerSeries.map toFormal (X M (tateSeries N A) j : MvPowerSeries (Fin M) (tateSeries N A))
-  rw [slices, toFormal, MvPowerSeries.map_toSubring, coe_X,
+  rw [coe_splitRingEquiv, slices, toFormal, MvPowerSeries.map_toSubring, coe_X,
     MvPowerSeries.finAddAlgEquiv_X_natAdd, coe_X, MvPowerSeries.map_X]
 
 /-- Joining a variable over `A⟨X₁, …, X_N⟩` gives the corresponding variable of the last block. -/

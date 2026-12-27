@@ -10,7 +10,6 @@ public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Order.Fin.Tuple
-import TauCeti.Data.Fin.Basic
 import TauCeti.Order.Fin.Tuple
 
 /-!
