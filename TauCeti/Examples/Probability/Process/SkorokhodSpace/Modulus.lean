@@ -261,14 +261,8 @@ theorem coe_incompletePath (t : ℝ≥0) :
 
 /-- Read in `ℝ`, `incompletePath` is càdlàg, with left limit `0` at `1`. -/
 theorem isCadlag_coe_incompletePath : IsCadlag fun t ↦ (incompletePath t : ℝ) := by
-  have hc : Continuous fun t : ℝ≥0 ↦ 1 - min (t : ℝ) 1 := by fun_prop
-  convert hc.isCadlag.add (isCadlag_ite_le (1 : ℝ≥0) (1 : ℝ) 0) using 1
-  ext t
-  rw [coe_incompletePath, Pi.add_apply]
-  by_cases ht : t < 1
-  · have ht' : (t : ℝ) < 1 := mod_cast ht
-    simp [ht, not_le.2 ht, min_eq_left ht'.le]
-  · simp [ht, not_lt.1 ht]
+  have hc : Continuous fun t : ℝ≥0 ↦ 1 - (t : ℝ) := by fun_prop
+  simpa only [coe_incompletePath] using hc.isCadlag.ite_lt_tsub (IsCadlag.const (c := (1 : ℝ))) 1
 
 /-- **Completeness cannot be dropped in the characterization of càdlàg functions by their modulus.**
 In the incomplete space `(0, 1]`, the modulus of `incompletePath` tends to `0` for every horizon
