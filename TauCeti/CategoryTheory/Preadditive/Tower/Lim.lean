@@ -364,7 +364,7 @@ omit [HasProduct fun n : ℕ ↦ F.obj (op n)] in
 transitions of `F ⋙ H` are split epimorphisms from `N` on, then `H` sends the
 product–difference map of `F` to a split
 epimorphism. -/
-theorem isSplitEpi_map_towerDifference_of_le {D : Type*} [Category* D]
+theorem isSplitEpi_map_towerDifference_of_isSplitEpi_of_le {D : Type*} [Category* D]
     [Preadditive D] {H : C ⥤ D} [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
     [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] (N : ℕ)
     (h : ∀ n, N ≤ n → IsSplitEpi ((F ⋙ H).map (homOfLE (Nat.le_add_right n 1)).op)) :
@@ -386,7 +386,7 @@ theorem IsEventuallyConstantTo.isSplitEpi_map_towerDifference {D : Type*} [Categ
     [Preadditive D] {H : C ⥤ D} [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
     [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] {N : ℕ}
     (hF : (F ⋙ H).IsEventuallyConstantTo (op N)) : IsSplitEpi (H.map F.towerDifference) := by
-  exact isSplitEpi_map_towerDifference_of_le N fun n hn ↦ by
+  exact isSplitEpi_map_towerDifference_of_isSplitEpi_of_le N fun n hn ↦ by
     have := hF.isIso_map (homOfLE (Nat.le_add_right n 1)).op (homOfLE hn).op
     infer_instance
 
