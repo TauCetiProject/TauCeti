@@ -609,26 +609,26 @@ lemma directCochainComplexι_unionCochainComplexToSmall :
     (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp
 
 variable {L U V} in
-/-- A morphism into the cochains of `X` whose restriction to the cochains of `U ∪ V` subordinate to
-the cover is zero lifts to the cochains vanishing on the simplices of `U` and of `V`. -/
+/-- A morphism into the cochains of `X` that restricts to zero on both `U` and `V` lifts to
+the binary relative complex. -/
 def smallRelativeCochainComplexLift {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
-    (f : C ⟶ L.cochainComplex) (hf : f ≫ unionCochainComplexToSmall L U V = 0) :
+    (f : C ⟶ L.cochainComplex)
+    (hU : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L = 0)
+    (hV : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L = 0) :
     C ⟶ smallRelativeCochainComplex L U V :=
   familyRelativeCochainComplexLift (U := Bool.rec (motive := fun _ ↦ Set X) U V) f fun i ↦ by
-    ext n c : 3
-    have hc := (unionCochainComplexToSmall_f_eq_zero_iff L U V n (f.f n c)).1 <| by
-      rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, hf]
-      simp
     cases i
-    exacts [hc.1, hc.2]
+    exacts [hU, hV]
 
 variable {L U V} in
 /-- The lift to the cochains vanishing on the simplices of `U` and of `V`, read in the cochains of
 `X`, is the original morphism. -/
 @[reassoc (attr := simp)]
 lemma smallRelativeCochainComplexLift_ι {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
-    (f : C ⟶ L.cochainComplex) (hf : f ≫ unionCochainComplexToSmall L U V = 0) :
-    smallRelativeCochainComplexLift f hf ≫ smallRelativeCochainComplexι L U V = f := by
+    (f : C ⟶ L.cochainComplex)
+    (hU : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L = 0)
+    (hV : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L = 0) :
+    smallRelativeCochainComplexLift f hU hV ≫ smallRelativeCochainComplexι L U V = f := by
   unfold smallRelativeCochainComplexLift smallRelativeCochainComplexι
   exact familyRelativeCochainComplexLift_ι _ _
 
@@ -636,7 +636,15 @@ lemma smallRelativeCochainComplexLift_ι {C : CochainComplex (ModuleCat.{max v w
 simplices of `U` and of `V`. -/
 def directCochainComplexToSmallRelative :
     (TopPair.ofSubset (U ∪ V)).directCochainComplex L ⟶ smallRelativeCochainComplex L U V :=
-  smallRelativeCochainComplexLift _ (directCochainComplexι_unionCochainComplexToSmall L U V)
+  smallRelativeCochainComplexLift ((TopPair.ofSubset (U ∪ V)).directCochainComplexι L)
+    (by rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L
+          (Set.subset_union_left (s := U) (t := V))]
+        exact (TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc
+          (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp)
+    (by rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L
+          (Set.subset_union_right (s := U) (t := V))]
+        exact (TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc
+          (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp)
 
 /-- In the cochains of `X`, the inclusion of the relative cochains of `(X, U ∪ V)` into the
 cochains vanishing on the simplices of `U` and of `V` is the identity. -/
@@ -644,7 +652,7 @@ cochains vanishing on the simplices of `U` and of `V` is the identity. -/
 lemma directCochainComplexToSmallRelative_smallRelativeCochainComplexι :
     directCochainComplexToSmallRelative L U V ≫ smallRelativeCochainComplexι L U V =
       (TopPair.ofSubset (U ∪ V)).directCochainComplexι L :=
-  smallRelativeCochainComplexLift_ι _ _
+  smallRelativeCochainComplexLift_ι _ _ _
 
 /-- The map from the cochain sequence of the pair `(X, U ∪ V)` to that of the cochains vanishing on
 the simplices of `U` and of `V`: the inclusion of kernels, the identity of the cochains of `X`, and
