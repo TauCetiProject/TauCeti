@@ -169,7 +169,7 @@ theorem IsCyclic.chartIndices_eq (hE : E.IsCyclic) :
   · intro hV
     obtain ⟨ha, hb, hab, hφ, -⟩ := E.mem_chartIndices.mp hV
     have hah : a - h ∉ E.A := fun hah =>
-      notMem_chartIndices_of_φ_le (by simpa using (hE.φ_add_h hah).le) hah b hV
+      notMem_chartIndices_of_φ_le (by simpa using (hE.φ_add_h hah).le) b hV
     refine ⟨⟨ha, hah⟩, hb, hab, ?_⟩
     rw [hE' _ ha, hE' _ hb] at hφ
     exact_mod_cast hφ

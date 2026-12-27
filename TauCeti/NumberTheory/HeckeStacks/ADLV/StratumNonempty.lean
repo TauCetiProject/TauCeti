@@ -187,7 +187,7 @@ include hF hσ hϖ hmh hx
 private theorem divided_mem (hJ : E.chartDepth ≤ J) (ha : a ∈ E.A) :
     E.divided σ ϖ F a ∈ E.chartLattice v σ ϖ x :=
   ((mem_superlevel hσ).mp
-    (hF.mem_superlevel hσ hϖ hmh hx hJ ha (φ_eq_height ha).ge)).2
+    (hF.mem_superlevel hσ hϖ hmh hx hJ (φ_eq_height ha).ge)).2
 
 /-- The vectors `ϖ^(-φ a) Φ(F a)` span the lattice of the chart family `F`. -/
 private theorem span_divided_eq (hJ : E.chartDepth ≤ J) :
@@ -259,7 +259,7 @@ private theorem span_range_eq (hs : E.IsSuccessor s) :
   refine ⟨F a + w, add_mem (hF.mem_chartLattice hJ' ha) hw, ?_⟩
   rw [smul_add, hwz]
   by_cases heq : E.φ (a + h) = E.φ a + 1
-  · exact ⟨0, zero_mem _, by rw [hs.eq_add a ha heq, chartSum_add_h_eq_zero ha heq]; abel⟩
+  · exact ⟨0, zero_mem _, by rw [hs.eq_add a ha heq, chartSum_add_h_eq_zero heq]; abel⟩
   · refine ⟨-F (a + h), neg_mem (subset_span ⟨_, ⟨E.isNormalizedSemiModule.add_h_mem a ha,
       hs.add_lt a ha heq⟩, rfl⟩), ?_⟩
     rw [hsum a ha heq]
@@ -294,7 +294,7 @@ private theorem span_range_divided_eq (hs : E.IsSuccessor s) :
     rw [LinearMap.inv_pow_succ_smul_map_smul, divided]
   by_cases heq : E.φ (a + h) = E.φ a + 1
   · refine ⟨w, hw, _, hmem, ?_⟩
-    rw [hwz, hW, divided, hhs, hs.eq_add a ha heq, chartSum_add_h_eq_zero ha heq, ← smul_add,
+    rw [hwz, hW, divided, hhs, hs.eq_add a ha heq, chartSum_add_h_eq_zero heq, ← smul_add,
       ← map_add]
     congr 2
     abel

@@ -172,8 +172,8 @@ private theorem sub_mem_and_eq_of_chartLattice_eq (hσ : ∀ c, v (σ c) = v c) 
           (fun _ => superbasicFrobenius_mem_chartLattice hσ hϖ hmh hx)
           (leadingIndices_chartLattice hσ hϖ hmh hx)
           hφ (hn ▸ hlt)
-          (sub_mem (hF.mem_superlevel hσ hϖ hmh hx hJ ha hn.ge)
-            (heq ▸ hG.mem_superlevel hσ hϖ hmh hy hJ ha hn.ge)) (ih a ha).1
+          (sub_mem (hF.mem_superlevel hσ hϖ hmh hx hJ hn.ge)
+            (heq ▸ hG.mem_superlevel hσ hϖ hmh hy hJ hn.ge)) (ih a ha).1
       have hsmul : (x - y) ⟨_, hV⟩ • G (a + j) ∈ leadingIndexSubmodule v h (a + j + 1) := by
         convert sub_mem (sub_mem hmem hsub)
           (chartSum_sub_smul_mem_leadingIndexSubmodule_of_eq_zero hv hG.mem hV h0) using 1
@@ -216,15 +216,16 @@ theorem eq_of_chartLattice_eq (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hm
 
 section Predecessor
 
-variable {j : ℕ} (hmh : m.Coprime h) (ha : a ∈ E.A) (haj : E.φ (a + j) < E.φ a)
+variable {j : ℕ} (hmh : m.Coprime h) (haj : E.φ (a + j) < E.φ a)
   (hV : (a, a + (j : ℤ)) ∉ E.chartIndices)
-include ha haj hV
+include haj hV
 
 omit [NeZero h] in
 /-- If `φ (a + j) < φ a` and `(a, a + j)` is not a chart index, then `φ (a + j) ≤ φ (a - h)`. -/
 private theorem φ_add_le_φ_sub : E.φ (a + j) ≤ E.φ (a - h) := by
   by_contra! hlt
-  refine hV (E.mem_chartIndices.mpr ⟨ha, E.φ_ne_bot_iff.mp (ne_bot_of_gt hlt), ?_, haj, hlt⟩)
+  refine hV (E.mem_chartIndices.mpr
+    ⟨E.φ_ne_bot_iff.mp (ne_bot_of_gt haj), E.φ_ne_bot_iff.mp (ne_bot_of_gt hlt), ?_, haj, hlt⟩)
   rcases eq_or_ne j 0 with rfl | hj
   · simp at haj
   · simp only
@@ -237,7 +238,7 @@ omit [NeZero h] in
 `TauCeti.ExtendedSemiModule.φ_add_le_φ_sub`. -/
 private theorem ne_chartTop : a ≠ E.chartTop := by
   rintro rfl
-  have hle := φ_add_le_φ_sub ha haj hV
+  have hle := φ_add_le_φ_sub haj hV
   rw [(E.φ_eq_bot_iff _).mpr (mem_residueBasis.mp E.chartTop_mem_residueBasis).2, le_bot_iff,
     E.φ_eq_bot_iff] at hle
   exact hle (Ici_chartTop_subset hmh (by simp))
@@ -249,7 +250,8 @@ private theorem chartStep_eq_of_notMem
     (hFG : ∀ a ∈ E.A, E.φ (a + j) < E.φ a → F a = G a) :
     E.chartStep σ ϖ F a = E.chartStep σ ϖ G a := by
   have hA := E.isNormalizedSemiModule
-  have hle := φ_add_le_φ_sub ha haj hV
+  have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_gt haj)
+  have hle := φ_add_le_φ_sub haj hV
   refine chartStep_congr ha (fun hah => hFG _ hah ?_) fun hb _ => ?_
   · by_cases hahj : a - h + j ∈ E.A
     · have hlt := E.φ_lt_φ_add_h hahj
@@ -348,11 +350,12 @@ private theorem exists_sub_mem_leadingIndexSubmodule_add_one
 /-- Let `z a ∈ M` have divisibility at least `φ a`. If `φ (a + j) < φ a` and `(a, a + j)` is not a
 chart index, then `a + j` is not a leading index of `z a - chartStep z a - chartSum x z a`. -/
 private theorem sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule (hx : ∀ p, 0 ≤ v (x p))
-    (hz : ∀ a ∈ E.A, ∀ n : ℕ, n ≤ E.φ a → z a ∈ superlevel hσ m ϖ M n) (ha : a ∈ E.A)
+    (hz : ∀ a ∈ E.A, ∀ n : ℕ, n ≤ E.φ a → z a ∈ superlevel hσ m ϖ M n)
     (haj : E.φ (a + j) < E.φ a) (hV : (a, a + (j : ℤ)) ∉ E.chartIndices)
     (hB : z a - E.chartStep σ ϖ z a - E.chartSum x z a ∈ leadingIndexSubmodule v h (a + j)) :
     z a - E.chartStep σ ϖ z a - E.chartSum x z a ∈ leadingIndexSubmodule v h (a + j + 1) := by
-  have hle := φ_add_le_φ_sub ha haj hV
+  have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_gt haj)
+  have hle := φ_add_le_φ_sub haj hV
   have hzM (c : ℤ) (hc : c ∈ E.A) : z c ∈ M := by
     obtain ⟨n, hn⟩ := E.exists_φ_eq_coe hc
     exact superlevel_le hσ n (hz c hc n hn.ge)
@@ -378,7 +381,7 @@ private theorem sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule (hx : ∀ p
     refine mem_leadingIndexSubmodule_add_one_of_notMem hle
       (sub_mem (sub_mem (hzM a ha) ?_) (chartSum_mem hx fun c hc =>
         hzM c (E.mem_chartIndices.mp hc).2.1)) hB
-    rw [chartStep_of_mem_residueBasis haB (ne_chartTop hmh ha haj hV)]
+    rw [chartStep_of_mem_residueBasis haB (ne_chartTop hmh haj hV)]
     exact ((mem_superlevel hσ).mp (hz _ (Ici_add_chartShift_subset hmh haB Set.self_mem_Ici) _
       (φ_add_mul_eq_of_chartShift_le hmh haB le_rfl).ge)).2
 
@@ -388,9 +391,10 @@ at `a` and its predecessor are related to depth `j + 1`. -/
 private theorem sub_sub_chartStep_mem_leadingIndexSubmodule_of_notMem (hx : ∀ p, 0 ≤ v (x p))
     (hF : E.IsChartFamily v σ ϖ x (j + 1) F)
     (hz : ∀ a ∈ E.A, ∀ n : ℕ, n ≤ E.φ a → z a ∈ superlevel hσ m ϖ M n)
-    (hzF : ∀ a ∈ E.A, (z - F) a ∈ leadingIndexSubmodule v h (a + j)) (ha : a ∈ E.A)
+    (hzF : ∀ a ∈ E.A, (z - F) a ∈ leadingIndexSubmodule v h (a + j))
     (haj : E.φ (a + j) < E.φ a) (hV : (a, a + (j : ℤ)) ∉ E.chartIndices) :
     (z - F) a - E.chartStep σ ϖ (z - F) a ∈ leadingIndexSubmodule v h (a + j + 1) := by
+  have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_gt haj)
   have hrel := hF.relation a ha
   have hsum := chartSum_mem_leadingIndexSubmodule (a := a) hx hzF
   rw [Nat.cast_succ, ← add_assoc] at hrel
@@ -399,11 +403,11 @@ private theorem sub_sub_chartStep_mem_leadingIndexSubmodule_of_notMem (hx : ∀ 
       z a - E.chartStep σ ϖ z a - E.chartSum x z a + (E.chartSum x (z - F) a -
         (F a - (E.chartStep σ ϖ F a + E.chartStart ϖ a + E.chartSum x F a))) := by
     simp only [chartStep_sub, chartSum_sub, Pi.sub_apply,
-      chartStart_of_ne (ne_chartTop hmh ha haj hV)]
+      chartStart_of_ne (ne_chartTop hmh haj hV)]
     abel
   rw [hdiff]
   refine add_mem
-    (sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule hσ hϖ hmh hΦ hAM hφM hx hz ha haj hV ?_)
+    (sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule hσ hϖ hmh hΦ hAM hφM hx hz haj hV ?_)
     (sub_mem hsum hrel)
   rw [← sub_eq_iff_eq_add] at hdiff
   rw [← hdiff]
@@ -449,9 +453,9 @@ private theorem exists_isChartFamily_succ {C : Set K} (hC : ∀ c ∈ C, 0 ≤ v
     · refine sub_mem ?_ (chartSum_mem_leadingIndexSubmodule_of_eq_zero hv hF.mem fun c hc _ =>
         sub_eq_zero.mpr (hyne ⟨_, hc⟩ fun hcj => hV ((show c = a + j from hcj) ▸ hc)))
       by_cases haj : E.φ (a + j) < E.φ a
-      · rw [hDz a ha haj, chartStep_eq_of_notMem hmh ha haj hV hDz]
+      · rw [hDz a ha haj, chartStep_eq_of_notMem hmh haj hV hDz]
         exact sub_sub_chartStep_mem_leadingIndexSubmodule_of_notMem hσ hϖ hmh hΦ hAM hφM hx' hF hz
-          hzF ha haj hV
+          hzF haj hV
       · rw [sub_eq_zero.mpr ((hD a ha).trans (ite_eq_right haj))]
         exact zero_mem _
   -- The family `F + D` is a chart family for the new coordinates to depth `j + 1`.

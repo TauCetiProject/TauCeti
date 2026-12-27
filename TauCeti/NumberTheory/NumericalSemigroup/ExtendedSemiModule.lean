@@ -79,7 +79,7 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
   its semi-module; with `TauCeti.ExtendedSemiModule.cyclic` this gives
   `TauCeti.IsNormalizedSemiModule.exists_extendedSemiModule_isCyclic_iff`.
 * `TauCeti.ExtendedSemiModule.notMem_chartIndices_of_φ_le`: there is no chart index `(a, b)` if `φ`
-  rises by at most one from `a - h ∈ A` to `a`.
+  rises by at most one from `a - h` to `a`.
 * `TauCeti.ExtendedSemiModule.finite_chartIndices`: for `m` coprime to `h`, the chart index set of
   every extended semi-module is finite.
 * `TauCeti.finite_extendedSemiModule`: for `m` coprime to `h`, there are only finitely many
@@ -668,11 +668,15 @@ theorem mem_chartIndices {p : ℤ × ℤ} :
   Iff.rfl
 
 variable {E} in
-/-- If `φ` rises by at most one from `a - h ∈ A` to `a`, then no pair `(a, b)` is a chart index, as
+/-- If `φ` rises by at most one from `a - h` to `a`, then no pair `(a, b)` is a chart index, as
 there is no room for `φ b` between `φ (a - h)` and `φ a`. -/
-theorem notMem_chartIndices_of_φ_le (ha : E.φ a ≤ E.φ (a - h) + 1) (hah : a - h ∈ E.A) (b : ℤ) :
+theorem notMem_chartIndices_of_φ_le (ha : E.φ a ≤ E.φ (a - h) + 1) (b : ℤ) :
     (a, b) ∉ E.chartIndices := by
-  rintro ⟨-, hb, -, hba, hab⟩
+  rintro ⟨haA, hb, -, hba, hab⟩
+  have hah : a - h ∈ E.A := by
+    by_contra hah
+    rw [(E.φ_eq_bot_iff _).mpr hah, WithBot.bot_add, le_bot_iff, E.φ_eq_bot_iff] at ha
+    exact ha haA
   obtain ⟨k, hk⟩ := E.exists_φ_eq_coe hb
   obtain ⟨l, hl⟩ := E.exists_φ_eq_coe hah
   have := hba.trans_le ha
@@ -699,8 +703,7 @@ theorem finite_chartIndices_of_Ici_subset (hc : Set.Ici c ⊆ E.A) : E.chartIndi
   have hac : a < c + h := by
     by_contra hac
     exact notMem_chartIndices_of_φ_le
-      (E.φ_sub_h_add_one ((Set.Ici_subset_Ici.mpr (by omega)).trans hc)).ge
-      (hc (by simp only [Set.mem_Ici]; omega)) b hab
+      (E.φ_sub_h_add_one ((Set.Ici_subset_Ici.mpr (by omega)).trans hc)).ge b hab
   exact Set.mem_biUnion (x := a) ⟨hL ha, hac⟩ ⟨b, hab, rfl⟩
 
 /-- For `m` coprime to `h`, the chart index set of an extended semi-module is finite. -/

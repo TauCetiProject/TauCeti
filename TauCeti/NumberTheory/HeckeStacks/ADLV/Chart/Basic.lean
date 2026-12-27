@@ -397,10 +397,9 @@ theorem chartSum_eq_smul (hc : (a, c) ∈ E.chartIndices)
 
 /-- If `φ` rises by one from `a` to `a + h`, then there are no chart indices `(a + h, c)`, and the
 third term of the chart relation for `a + h` is `0`. -/
-theorem chartSum_add_h_eq_zero (haA : a ∈ E.A) (ha : E.φ (a + h) = E.φ a + 1) :
-    E.chartSum x F (a + h) = 0 := by
+theorem chartSum_add_h_eq_zero (ha : E.φ (a + h) = E.φ a + 1) : E.chartSum x F (a + h) = 0 := by
   have : IsEmpty {c // (a + h, c) ∈ E.chartIndices} :=
-    ⟨fun c => notMem_chartIndices_of_φ_le (by simpa using ha.le) (by simpa using haA) c c.property⟩
+    ⟨fun c => notMem_chartIndices_of_φ_le (by simpa using ha.le) c c.property⟩
   rw [chartSum_apply, finsum_of_isEmpty]
 
 /-- A submodule containing the `x (a, c) F c`, for all chart indices `(a, c)`, contains the third
@@ -681,12 +680,13 @@ theorem leadingIndexSubmodule_chartTop_le_chartLattice :
   mem_of_Ici_subset_leadingIndices ((Ici_chartTop_subset hmh).trans
     (leadingIndices_chartLattice hσ hϖ hmh hx).superset) (mem_leadingIndexSubmodule.mp hz)
 
-/-- Let `a ∈ A`, `n ≤ φ a` and `J ≥ chartDepth`. Every vector of leading index at least `a + J` lies
-in the `n`-th superlevel lattice of a chart lattice with integral coordinates. -/
-theorem mem_superlevel_chartLattice_of_mem {n : ℕ} (hJ : E.chartDepth ≤ J) (ha : a ∈ E.A)
-    (hn : n ≤ E.φ a) {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h (a + J)) :
+/-- Let `n ≤ φ a` and `J ≥ chartDepth`. Every vector of leading index at least `a + J` lies in the
+`n`-th superlevel lattice of a chart lattice with integral coordinates. -/
+theorem mem_superlevel_chartLattice_of_mem {n : ℕ} (hJ : E.chartDepth ≤ J) (hn : n ≤ E.φ a)
+    {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h (a + J)) :
     z ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) n := by
   have hA := E.isNormalizedSemiModule
+  have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_le_ne_bot (WithBot.natCast_ne_bot n) hn)
   have htop := leadingIndexSubmodule_chartTop_le_chartLattice (E := E) hσ hϖ hmh hx
   have hmem : a + m - n * h ∈ E.A :=
     (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
@@ -731,18 +731,16 @@ private theorem IsChartFamily.mem_superlevel_of_mem_residueBasis
     have hadd : b - m + (E.chartShift + (k + 1) : ℕ) * h =
       b - m + (E.chartShift + k : ℕ) * h + h := by push_cast; ring
     have hrel := hF.relation_add_h (hmem k)
-    rw [chartSum_add_h_eq_zero (hmem k) (by rw [← hadd, hφ, hφ]; norm_cast), add_zero] at hrel
+    rw [chartSum_add_h_eq_zero (by rw [← hadd, hφ, hφ]; norm_cast), add_zero] at hrel
     rw [hadd, ← sub_add_cancel (F _) (ϖ • F _)]
-    exact add_mem (mem_superlevel_chartLattice_of_mem hσ hϖ hmh hx hJ
-      (E.isNormalizedSemiModule.add_h_mem _ (hmem k)) (by rw [← hadd, hφ]) hrel)
+    exact add_mem (mem_superlevel_chartLattice_of_mem hσ hϖ hmh hx hJ (by rw [← hadd, hφ]) hrel)
       ((smul_mem_superlevel_succ_iff hσ hϖ (hF.mem_chartLattice hJ (hmem k))).mpr ih)
 
 /-- **Divisibility of the vectors of a chart family.** Let `F` be a chart family to depth at least
-`chartDepth` with integral coordinates. For `a ∈ A` and `n ≤ φ a`, the vectors `F a` and
-`ϖ ^ (-n) Φ (F a)` lie in the chart lattice. -/
+`chartDepth` with integral coordinates. If `n ≤ φ a`, then the vectors `F a` and `ϖ ^ (-n) Φ (F a)`
+lie in the chart lattice. -/
 theorem IsChartFamily.mem_superlevel (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E.chartDepth ≤ J)
-    (ha : a ∈ E.A) {n : ℕ} (hn : n ≤ E.φ a) :
-    F a ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) n := by
+    {n : ℕ} (hn : n ≤ E.φ a) : F a ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) n := by
   have hA := E.isNormalizedSemiModule
   have hh : (0 : ℤ) < h := by exact_mod_cast NeZero.pos h
   -- Beyond some bound every `a` is some `b - m + (N + k) h`; below it use descending induction.
@@ -761,18 +759,18 @@ theorem IsChartFamily.mem_superlevel (hF : E.IsChartFamily v σ ϖ x J F) (hJ : 
       rw [φ_add_mul_eq_of_chartShift_le hmh hb (Nat.le_add_right _ _), Nat.cast_le] at hn
       exact superlevel_antitone hσ hϖ hn
         (hF.mem_superlevel_of_mem_residueBasis hσ hϖ hmh hx hJ hb k)
-    · have hah := hA.add_h_mem a ha
+    · have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_le_ne_bot (WithBot.natCast_ne_bot n) hn)
       have hn' : ((n + 1 : ℕ) : WithBot ℕ) ≤ E.φ (a + h) := by
         push_cast
         exact (add_le_add_left hn 1).trans (E.φ_add_h a)
       rw [← smul_mem_superlevel_succ_iff hσ hϖ (hF.mem_chartLattice hJ ha)]
-      have h1 := ih _ (by omega) hah hn' rfl
-      have h2 := mem_superlevel_chartLattice_of_mem hσ hϖ hmh hx hJ hah hn' (hF.relation_add_h ha)
+      have h1 := ih _ (by omega) hn' rfl
+      have h2 := mem_superlevel_chartLattice_of_mem hσ hϖ hmh hx hJ hn' (hF.relation_add_h ha)
       have h3 : E.chartSum x F (a + h) ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) (n + 1) :=
         chartSum_mem hx fun c hc => by
           obtain ⟨-, hcA, hac, -, h4⟩ := E.mem_chartIndices.mp hc
           simp only [add_sub_cancel_right] at hac h4
-          refine ih _ (by omega) hcA ?_ rfl
+          refine ih _ (by omega) ?_ rfl
           obtain ⟨i, hi⟩ := E.exists_φ_eq_coe hcA
           have := hn.trans_lt h4
           rw [hi] at this ⊢
@@ -787,7 +785,7 @@ theorem superbasicFrobenius_mem_chartLattice {z : Fin h → K}
   have hle : E.chartLattice v σ ϖ x ≤ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) 0 := by
     refine span_le.mpr ?_
     rintro _ ⟨F, hF, a, ha, rfl⟩
-    refine hF.mem_superlevel hσ hϖ hmh hx le_rfl ha ?_
+    refine hF.mem_superlevel hσ hϖ hmh hx le_rfl ?_
     obtain ⟨n, hn⟩ := E.exists_φ_eq_coe ha
     rw [hn]
     exact_mod_cast n.zero_le
@@ -802,7 +800,7 @@ theorem φ_le_frobeniusDivisibility_chartLattice (a : ℤ) :
     rw [hn, coe_le_frobeniusDivisibility_iff hσ hϖ
       (leadingIndices_chartLattice hσ hϖ hmh hx ▸ E.isNormalizedSemiModule.bddBelow)
       fun _ => superbasicFrobenius_mem_chartLattice hσ hϖ hmh hx]
-    have := (mem_superlevel hσ).mp (hF.mem_superlevel hσ hϖ hmh hx le_rfl ha hn.ge)
+    have := (mem_superlevel hσ).mp (hF.mem_superlevel hσ hϖ hmh hx le_rfl hn.ge)
     exact ⟨F a, this.1, hF.leadingIndex_eq E.chartDepth_pos.ne' hσ hϖ hmh hx a ha, this.2⟩
   · simp [(E.φ_eq_bot_iff a).mpr ha]
 
