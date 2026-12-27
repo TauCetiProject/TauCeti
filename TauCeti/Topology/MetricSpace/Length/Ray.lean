@@ -44,21 +44,36 @@ theorem not_isometry_nnreal [BoundedSpace X] (ρ : ℝ≥0 → X) : ¬ Isometry 
   not_bddAbove_univ (α := ℝ≥0)
     (hρ.antilipschitzWith.isBounded_preimage (Bornology.isBounded_univ.2 ‹_›)).bddAbove
 
+section PseudoEMetricSpace
+
+variable {X : Type*} [PseudoEMetricSpace X] {ρ σ : ℝ≥0 → X}
+
 /-- A geodesic ray that starts at a later time is a geodesic ray. -/
-theorem _root_.Isometry.comp_add_const {ρ : ℝ≥0 → X} (hρ : Isometry ρ) (a : ℝ≥0) :
+theorem _root_.Isometry.comp_add_const (hρ : Isometry ρ) (a : ℝ≥0) :
     Isometry fun t ↦ ρ (t + a) :=
-  .of_dist_eq fun s t ↦ by simp [hρ.dist_eq, NNReal.dist_eq]
+  hρ.comp (.of_dist_eq fun s t ↦ by simp [NNReal.dist_eq])
 
 /-- If the ray `ρ` at time `t` is at distance `r` from a point of the ray `σ`, then the rays are at
 distance at most `2 * r + d(ρ 0, σ 0)` at time `t`. -/
-theorem _root_.Isometry.dist_apply_le_two_mul_dist_add {ρ σ : ℝ≥0 → X} (hρ : Isometry ρ)
-    (hσ : Isometry σ) (s t : ℝ≥0) :
-    dist (ρ t) (σ t) ≤ 2 * dist (ρ t) (σ s) + dist (ρ 0) (σ 0) := by
+theorem _root_.Isometry.edist_apply_le_two_mul_edist_add (hρ : Isometry ρ) (hσ : Isometry σ)
+    (s t : ℝ≥0) :
+    edist (ρ t) (σ t) ≤ 2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0) := by
   -- The times `s` and `t` differ by at most `d(ρ t, σ s) + d(ρ 0, σ 0)`.
-  have hst := dist_dist_dist_le (ρ t) (ρ 0) (σ s) (σ 0)
-  rw [dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hρ⟩),
-    dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hσ⟩),
-    NNReal.isometry_coe.dist_eq, ← hσ.dist_eq] at hst
-  linarith [dist_triangle_right (ρ t) (σ t) (σ s)]
+  have hst : edist s t ≤ edist (ρ t) (σ s) + edist (ρ 0) (σ 0) := by
+    have h (t : ℝ≥0) : edist t 0 = t := by simp [eDist_nnDist]
+    have h₁ := edist_triangle4 (ρ t) (σ s) (σ 0) (ρ 0)
+    have h₂ := edist_triangle4 (σ s) (ρ t) (ρ 0) (σ 0)
+    rw [hρ.edist_eq, hσ.edist_eq, h, h, edist_comm (σ 0), add_right_comm] at h₁
+    rw [hρ.edist_eq, hσ.edist_eq, h, h, edist_comm (σ s), add_right_comm] at h₂
+    rw [eDist_nnDist, NNReal.nnDist_eq, ENNReal.coe_max, max_le_iff, ENNReal.coe_sub,
+      ENNReal.coe_sub]
+    exact ⟨tsub_le_iff_right.2 h₂, tsub_le_iff_right.2 h₁⟩
+  calc edist (ρ t) (σ t)
+    _ ≤ edist (ρ t) (σ s) + edist (σ s) (σ t) := edist_triangle ..
+    _ ≤ edist (ρ t) (σ s) + (edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) := by
+      rw [hσ.edist_eq]; gcongr
+    _ = 2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0) := by rw [two_mul, add_assoc]
+
+end PseudoEMetricSpace
 
 end TauCeti

@@ -12,15 +12,16 @@ import Mathlib.Topology.MetricSpace.Closeds
 /-!
 # Asymptotic geodesic rays and the visual boundary
 
-A *geodesic ray* in a pseudometric space `X` is an isometry `ρ : ℝ≥0 → X`; the rays with a given
-origin form the set `TauCeti.basedMinimizingRays`. Two geodesic rays are
-*asymptotic* if their images are at finite Hausdorff distance, and the *visual boundary* of `X` is
-the set of geodesic rays up to asymptoty. It is defined for every pseudometric space, without
-curvature, completeness or properness hypotheses, and is a set here: it carries no topology.
+A *geodesic ray* in a space `X` with a pseudo-extended-metric is an isometry `ρ : ℝ≥0 → X`; in a
+pseudometric space, the rays with a given origin form the set `TauCeti.basedMinimizingRays`. Two
+geodesic rays are *asymptotic* if their images are at finite Hausdorff distance, and the *visual
+boundary* of `X` is the set of geodesic rays up to asymptoty. It is defined without curvature,
+completeness or properness hypotheses, and distances in `X` may be infinite. It is a set here: it
+carries no topology.
 
-Finite Hausdorff distance is a condition on the images of the rays. It is equivalent to a bound on
-`dist (ρ t) (σ t)` that is uniform in the time `t`, because a point `σ s` close to `ρ t` has `s`
-close to `t`.
+Finite Hausdorff distance is a condition on the images of the rays. In a pseudometric space it is
+equivalent to a bound on `dist (ρ t) (σ t)` that is uniform in the time `t`, because a point `σ s`
+close to `ρ t` has `s` close to `t`.
 
 The extended distance `Metric.hausdorffEDist` is needed in the definition. The real-valued
 `Metric.hausdorffDist` takes the value `0` when the extended distance is infinite.
@@ -37,8 +38,8 @@ The extended distance `Metric.hausdorffEDist` is needed in the definition. The r
 
 * `Isometry.edist_apply_le_two_mul_hausdorffEDist_add`: two geodesic rays whose images are at
   Hausdorff distance `D` are at distance at most `2 * D + d(ρ 0, σ 0)` at every time.
-* `Metric.asymptoticRays_iff_coarselyClose`: two geodesic rays are asymptotic if and only if their
-  distance is bounded uniformly in time.
+* `Metric.asymptoticRays_iff_coarselyClose`: two geodesic rays of a pseudometric space are
+  asymptotic if and only if their distance is bounded uniformly in time.
 * `Metric.VisualBoundary.map_injective`: isometries induce injective maps of visual boundaries.
 
 ## References
@@ -56,20 +57,17 @@ public section
 open Metric Set TauCeti
 open scoped ENNReal NNReal
 
-variable {X Y Z : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] [PseudoMetricSpace Z]
-  {ρ σ τ : ℝ≥0 → X} {f : X → Y} {g : Y → Z}
+variable {X Y Z : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+  [PseudoEMetricSpace Z] {ρ σ τ : ℝ≥0 → X} {f : X → Y} {g : Y → Z}
 
 /-- If the images of two geodesic rays are at Hausdorff distance `D`, then the rays are at distance
 at most `2 * D + d(ρ 0, σ 0)` at every time. -/
 theorem Isometry.edist_apply_le_two_mul_hausdorffEDist_add (hρ : Isometry ρ) (hσ : Isometry σ)
     (t : ℝ≥0) : edist (ρ t) (σ t) ≤
       2 * hausdorffEDist (range ρ) (range σ) + edist (ρ 0) (σ 0) := by
-  have key (s : ℝ≥0) : edist (ρ t) (σ t) ≤ 2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0) := by
-    rw [edist_dist, edist_dist, edist_dist, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by simp),
-      ← ENNReal.ofReal_add (by positivity) dist_nonneg]
-    exact ENNReal.ofReal_le_ofReal (hρ.dist_apply_le_two_mul_dist_add hσ s t)
   calc edist (ρ t) (σ t)
-    _ ≤ ⨅ s, (2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) := le_iInf key
+    _ ≤ ⨅ s, (2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) :=
+      le_iInf fun s ↦ hρ.edist_apply_le_two_mul_edist_add hσ s t
     _ = 2 * infEDist (ρ t) (range σ) + edist (ρ 0) (σ 0) := by
       rw [infEDist, iInf_range, ENNReal.mul_iInf_of_ne two_ne_zero ENNReal.ofNat_ne_top,
         ENNReal.iInf_add]
@@ -80,8 +78,8 @@ namespace Metric
 /-! ### Asymptotic rays -/
 
 /-- Two rays `ρ` and `σ` are *asymptotic* if their images are at finite Hausdorff distance. For
-geodesic rays this means that `dist (ρ t) (σ t)` is bounded uniformly in `t`, by
-`Metric.asymptoticRays_iff_coarselyClose`. -/
+geodesic rays of a pseudometric space this means that `dist (ρ t) (σ t)` is bounded uniformly in
+`t`, by `Metric.asymptoticRays_iff_coarselyClose`. -/
 def AsymptoticRays (ρ σ : ℝ≥0 → X) : Prop := hausdorffEDist (range ρ) (range σ) ≠ ∞
 
 /-- Two rays are asymptotic if and only if their images are at finite Hausdorff distance. -/
@@ -113,14 +111,21 @@ theorem AsymptoticRays.trans (h : AsymptoticRays ρ σ) (h' : AsymptoticRays σ 
     AsymptoticRays ρ τ :=
   asymptoticRays_equivalence.trans h h'
 
+/-- An isometric embedding preserves and reflects asymptoty of rays. -/
+theorem _root_.Isometry.asymptoticRays_comp_iff (hf : Isometry f) :
+    AsymptoticRays (f ∘ ρ) (f ∘ σ) ↔ AsymptoticRays ρ σ := by
+  rw [asymptoticRays_def, range_comp, range_comp, hausdorffEDist_image hf, asymptoticRays_def]
+
 /-- Rays at uniformly bounded distance are asymptotic. -/
-theorem CoarselyClose.asymptoticRays (h : CoarselyClose ρ σ) : AsymptoticRays ρ σ :=
+theorem CoarselyClose.asymptoticRays {X : Type*} [PseudoMetricSpace X] {ρ σ : ℝ≥0 → X}
+    (h : CoarselyClose ρ σ) : AsymptoticRays ρ σ :=
   let ⟨_, hC⟩ := coarselyClose_iff.1 h
   asymptoticRays_def.2 (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hC.hausdorffEDist_range_le)
 
-/-- Two geodesic rays are asymptotic if and only if the distance between them is bounded uniformly
-in time. -/
-theorem asymptoticRays_iff_coarselyClose (hρ : Isometry ρ) (hσ : Isometry σ) :
+/-- Two geodesic rays of a pseudometric space are asymptotic if and only if the distance between
+them is bounded uniformly in time. -/
+theorem asymptoticRays_iff_coarselyClose {X : Type*} [PseudoMetricSpace X] {ρ σ : ℝ≥0 → X}
+    (hρ : Isometry ρ) (hσ : Isometry σ) :
     AsymptoticRays ρ σ ↔ CoarselyClose ρ σ := by
   refine ⟨fun h ↦ ?_, CoarselyClose.asymptoticRays⟩
   have hfin : 2 * hausdorffEDist (range ρ) (range σ) + edist (ρ 0) (σ 0) ≠ ∞ :=
@@ -133,18 +138,13 @@ theorem asymptoticRays_iff_coarselyClose (hρ : Isometry ρ) (hσ : Isometry σ)
 /-- A geodesic ray is asymptotic to each of its final parts. -/
 theorem _root_.Isometry.asymptoticRays_comp_add_const (hρ : Isometry ρ) (a : ℝ≥0) :
     AsymptoticRays (fun t ↦ ρ (t + a)) ρ :=
-  CoarselyClose.asymptoticRays <| coarselyClose_iff.2 ⟨a, closeWith_iff.2 fun t ↦ by
-    simp [hρ.dist_eq, NNReal.dist_eq]⟩
-
-/-- An isometric embedding preserves and reflects asymptoty of rays. -/
-theorem _root_.Isometry.asymptoticRays_comp_iff (hf : Isometry f) :
-    AsymptoticRays (f ∘ ρ) (f ∘ σ) ↔ AsymptoticRays ρ σ := by
-  rw [asymptoticRays_def, range_comp, range_comp, hausdorffEDist_image hf, asymptoticRays_def]
+  (hρ.asymptoticRays_comp_iff (ρ := (· + a)) (σ := id)).2 <| CoarselyClose.asymptoticRays <|
+    coarselyClose_iff.2 ⟨a, closeWith_iff.2 fun t ↦ by simp [NNReal.dist_eq]⟩
 
 /-! ### The visual boundary -/
 
-/-- Asymptoty is an equivalence relation on the geodesic rays of a pseudometric space. -/
-def asymptoticSetoid (X : Type*) [PseudoMetricSpace X] : Setoid {ρ : ℝ≥0 → X // Isometry ρ} :=
+/-- Asymptoty is an equivalence relation on the geodesic rays of a space. -/
+def asymptoticSetoid (X : Type*) [PseudoEMetricSpace X] : Setoid {ρ : ℝ≥0 → X // Isometry ρ} :=
   .comap Subtype.val ⟨AsymptoticRays, asymptoticRays_equivalence⟩
 
 /-- Two geodesic rays are related by `Metric.asymptoticSetoid` if and only if they are
@@ -155,7 +155,7 @@ theorem asymptoticSetoid_iff {ρ σ : {ρ : ℝ≥0 → X // Isometry ρ}} :
   .rfl
 
 /-- The *visual boundary* of `X`: the geodesic rays `ℝ≥0 → X`, up to being asymptotic. -/
-def VisualBoundary (X : Type*) [PseudoMetricSpace X] : Type _ := Quotient (asymptoticSetoid X)
+def VisualBoundary (X : Type*) [PseudoEMetricSpace X] : Type _ := Quotient (asymptoticSetoid X)
 
 namespace VisualBoundary
 
@@ -189,7 +189,8 @@ theorem lift_mk {β : Sort*} (f : ∀ ρ : ℝ≥0 → X, Isometry ρ → β)
   (rfl)
 
 /-- A bounded space has empty visual boundary. -/
-instance instIsEmpty [BoundedSpace X] : IsEmpty (VisualBoundary X) :=
+instance instIsEmpty {X : Type*} [PseudoMetricSpace X] [BoundedSpace X] :
+    IsEmpty (VisualBoundary X) :=
   ⟨fun ξ ↦ by cases ξ with | mk ρ hρ => exact not_isometry_nnreal ρ hρ⟩
 
 /-! ### The induced map of visual boundaries -/
