@@ -70,6 +70,8 @@ two-square is invertible at `X`, also when `G` is not full.
   invertible;
 * `CategoryTheory.Adjunction.homEquiv_conjugateEquiv`;
 * `CategoryTheory.Adjunction.whiskerLeft_eq_whiskerRight_iff_mateEquiv`;
+* `CategoryTheory.Adjunction.whiskerTop_eq_whiskerBottom_iff_mateEquiv`: compatibility
+  with comparison maps between the transition functors on the two sides;
 * `CategoryTheory.Adjunction.mateEquiv_eq_iff_unit_compat` and
   `CategoryTheory.Adjunction.mateEquiv_eq_iff_counit_compat`: characterizing when the mate of a
   natural isomorphism equals a given square via unit or counit compatibility;
@@ -197,6 +199,36 @@ theorem mateEquiv_eq_iff_counit_compat
     apply (adj₂.homEquiv _ _).symm.injective
     rw [Adjunction.homEquiv_counit, mateEquiv_counit, Adjunction.homEquiv_counit, ← hc b,
       ← Category.assoc, Iso.hom_inv_id_app_assoc]
+
+/-- A comparison of the transition functors on each side respects two pullback squares
+if and only if it respects their mates. For three cutoffs, take the first square to be
+the direct comparison and the second to be the pasted comparison. -/
+theorem whiskerTop_eq_whiskerBottom_iff_mateEquiv
+    {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄}
+    [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F]
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : E ⥤ F} {R₂ : F ⥤ E} (adj₂ : L₂ ⊣ R₂)
+    {G G' : A ⥤ E} {H H' : B ⥤ F} {f : G ⟶ G'} {g : H ⟶ H'}
+    {c : TwoSquare G' L₁ L₂ H'} {s : TwoSquare G L₁ L₂ H} :
+    c.whiskerTop f = s.whiskerBottom g ↔
+      (mateEquiv adj₁ adj₂ c).whiskerRight f = (mateEquiv adj₁ adj₂ s).whiskerLeft g := by
+  rw [← (mateEquiv adj₁ adj₂).apply_eq_iff_eq]
+  have top : mateEquiv adj₁ adj₂ (c.whiskerTop f) =
+      (mateEquiv adj₁ adj₂ c).whiskerRight f := by
+    ext b
+    apply (adj₂.homEquiv _ _).symm.injective
+    simp only [homEquiv_counit, mateEquiv_counit, TwoSquare.whiskerRight_app,
+      TwoSquare.whiskerTop_app, Functor.map_comp, Category.assoc]
+  have bottom : mateEquiv adj₁ adj₂ (s.whiskerBottom g) =
+      (mateEquiv adj₁ adj₂ s).whiskerLeft g := by
+    ext b
+    apply (adj₂.homEquiv _ _).symm.injective
+    simp only [homEquiv_counit, mateEquiv_counit, TwoSquare.whiskerLeft_app,
+      TwoSquare.whiskerBottom_app, Functor.map_comp, Category.assoc, adj₂.counit_naturality,
+      ← g.naturality, Functor.id_obj]
+    simpa only [Category.assoc] using
+      congrArg (· ≫ g.app b) (mateEquiv_counit adj₁ adj₂ s b).symm
+  rw [top, bottom]
 
 /-- Let `adj : P ⊣ Q` be an adjunction of endofunctors, `b : Q ≅ 𝟭 C` an isomorphism and
 `a : P ⟶ 𝟭 C` the transformation conjugate to `b.inv`. If the mate `q` of a square
