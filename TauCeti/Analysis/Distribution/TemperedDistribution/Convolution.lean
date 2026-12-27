@@ -316,6 +316,6 @@ theorem eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq {q r s : ℝ≥0∞} [hq 
   rw [eLpNorm_congr_ae hae]
   refine (eLpNorm_integral_sub_smul_smul_le ha κ.continuous.aestronglyMeasurable
     (Lp.aestronglyMeasurable g) hp.out).trans_eq ?_
-  rw [← hκ, κ.ofReal_integral_norm_mul_norm_eq_lintegral_enorm_mul_enorm]
+  rw [← hκ, κ.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm]
 
 end TemperedDistribution

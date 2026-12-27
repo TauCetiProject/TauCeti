@@ -96,7 +96,7 @@ theorem exists_eLpNorm_littlewoodPaleyBlockLp_mul_sub_mul_le
   rw [volume_eq_pi_haarAddCircle] at h
   refine h.trans ?_
   -- The first moment of the kernel of `Δⱼ` is at most `C 2^{-j}`.
-  rw [← κ.ofReal_integral_norm_mul_norm_eq_lintegral_enorm_mul_enorm, hκ]
+  rw [← κ.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm, hκ]
   calc K * ENNReal.ofReal (∫ y, ‖y‖ *
         ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) y‖) * eLpNorm g p volume
       ≤ K * (C * (2 ^ j)⁻¹) * eLpNorm g p volume := by gcongr; exact hC j

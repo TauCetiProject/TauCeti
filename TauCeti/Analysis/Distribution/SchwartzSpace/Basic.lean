@@ -43,7 +43,7 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.integrable_mul`: `f x * g x` is integrable for Schwartz functions with values in a
   normed ring.
 * `SchwartzMap.integrable_norm_rpow_mul_norm`: `‖x‖ ^ s ‖f x‖` is integrable for real `s ≥ 0`.
-* `SchwartzMap.ofReal_integral_norm_mul_norm_eq_lintegral_enorm_mul_enorm`: the first moment
+* `SchwartzMap.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm`: the first moment
   `∫ ‖x‖ ‖f x‖` is the lower integral `∫⁻ ‖x‖ₑ ‖f x‖ₑ`.
 * `SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm`: `(1 + ‖x‖ ^ 2) ^ r ‖f x‖` is integrable
   for every real `r`.
@@ -403,7 +403,7 @@ theorem integrable_norm_rpow_mul_norm (f : 𝓢(E, F)) {s : ℝ} (hs : 0 ≤ s) 
 omit [SecondCountableTopology E] in
 /-- The first moment `∫ ‖x‖ ‖f x‖` of a Schwartz function `f`, a real integral, is its lower
 integral `∫⁻ ‖x‖ₑ ‖f x‖ₑ`. -/
-theorem ofReal_integral_norm_mul_norm_eq_lintegral_enorm_mul_enorm (f : 𝓢(E, F)) :
+theorem ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm (f : 𝓢(E, F)) :
     ENNReal.ofReal (∫ x, ‖x‖ * ‖f x‖ ∂μ) = ∫⁻ x, ‖x‖ₑ * ‖f x‖ₑ ∂μ := by
   have hint : Integrable (fun x ↦ ‖x‖ * ‖f x‖) μ := by
     simpa only [Real.rpow_one] using f.integrable_norm_rpow_mul_norm (μ := μ) zero_le_one
