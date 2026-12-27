@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -217,17 +218,13 @@ private theorem exists_holderOnWith_closure_setIntegral_inner_eq {α β : ℝ≥
     ⟨_, fun x hx y hy => edist_le_diam_of_mem hΩ.closure hx hy⟩
   have hγ : β ≤ (1 - 1 / q.toReal).toNNReal :=
     (Real.le_toNNReal_iff_coe_le (ENNReal.one_sub_one_div_toReal_nonneg hq)).2 hβq
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 1)))) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   -- A Hölder field on `closure Ω` is bounded there, so it pairs integrably with `∇φ`.
   have hint {F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {K δ : ℝ≥0} (hδ : 0 < δ)
       (hF : HolderOnWith K δ F (closure (Ω : Set _))) (φ : 𝓓(Ω, ℝ)) :
       Integrable (fun x => ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ)
-        (volume.restrict (Ω : Set _)) := by
-    obtain ⟨C, hC⟩ := hΩ.isCompact_closure.exists_bound_of_continuousOn (hF.continuousOn hδ)
-    exact integrable_inner_gradient_testFunction (p := ⊤) (MemLp.of_bound
-      (((hF.continuousOn hδ).mono subset_closure).aestronglyMeasurable Ω.isOpen.measurableSet) C
-      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => hC x (subset_closure hx))) φ
+        (volume.restrict (Ω : Set _)) :=
+    integrable_inner_gradient_testFunction (p := ⊤)
+      (hF.memLp_top hδ hΩ.closure Ω.isOpen.measurableSet subset_closure) φ
   refine ⟨D ^ ((α : ℝ) - β) + D ^ (((1 - 1 / q.toReal).toNNReal : ℝ) - β),
     fun hg => (hg.of_le hdiam hβα).mono_const ?_, fun {G f KG} hG hf => ?_⟩
   · rw [mul_comm]
@@ -248,8 +245,9 @@ uniformly elliptic on `closure Ω` with constants `λ, Λ` and `α`-Hölder ther
 `K_a ≤ M`, `G` is `α`-Hölder on `closure Ω` with constant `K_G` and `f ∈ L^q(Ω)`, the gradient
 `∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant
 `κ Q` and bounded by `κ Q` on `B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + ‖u‖_{H¹(Ω)}`.
-The public theorems state it in full. -/
-private def LocalEstimate (Ω : Opens (EuclideanSpace ℝ (Fin (n + 1))))
+The public theorems state it in full; it is reducible, so proofs pass between it and their
+statements without unfolding it. -/
+private abbrev LocalEstimate (Ω : Opens (EuclideanSpace ℝ (Fin (n + 1))))
     (x : EuclideanSpace ℝ (Fin (n + 1))) (α β : ℝ≥0) (q : ℝ≥0∞) (lam Lam M : ℝ) : Prop :=
   ∃ ρ > 0, ∃ κ : ℝ≥0, ∀ {u : W1p0 volume Ω 2}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -361,15 +359,15 @@ private theorem localEstimate_of_forall_localEstimate_top {α β : ℝ≥0} (hβ
   simpa only [Real.toNNReal_mul NNReal.zero_le_coe, Real.toNNReal_coe] using
     Real.toNNReal_le_toNNReal hQ
 
-/-- **The `C^{1,β}` estimate near a boundary point for zero boundary values.** Let `x` be a
-frontier point of a bounded open set `Ω`, near which `Ω` is, in rigid coordinates centred at `x`,
-the region above the graph of a `C¹` function with `α`-Hölder derivative. Then there is a ball
-`B(x, ρ)` and a constant `κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, with
-the following property. Let the coefficients `a` be uniformly elliptic on `closure Ω` with
-constants `λ, Λ` and `α`-Hölder there with constant `Ka ≤ M`, and let `G` be `α`-Hölder on
-`closure Ω` with constant `K_G`. Then for every weak solution `u ∈ H¹₀(Ω)` of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient `∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)`
-with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
+/-- **The `C^{1,β}` estimate near a boundary point for zero boundary values.** Let `x` be a frontier
+point of a bounded open set `Ω`, near which `Ω` is, in rigid coordinates centred at `x`, the region
+above the graph of a `C¹` function with `α`-Hölder derivative. Then there is a ball `B(x, ρ)` and a
+constant `κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, and in dimension one
+with `q < 2` also on the diameter of `Ω`, with the following property. Let the coefficients `a` be
+uniformly elliptic on `closure Ω` with constants `λ, Λ` and `α`-Hölder there with constant `Ka ≤ M`,
+and let `G` be `α`-Hölder on `closure Ω` with constant `K_G`. Then for every weak solution
+`u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
+`Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
 `B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + ‖u‖_{H¹(Ω)}`. -/
 theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]

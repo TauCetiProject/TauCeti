@@ -67,7 +67,7 @@ namespace TauCeti
 namespace PDE
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal InnerProductSpace NNReal
+open scoped ENNReal InnerProductSpace
 
 /-! ### Existence on a slab- or ball-contained domain -/
 
@@ -191,38 +191,14 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
       hcoeff) g ℓ
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
-/-- On a bounded `Ω ⊆ ℝ^d`, `d = n + 1`, the pairing `v ↦ ∫_Ω f v` with `f ∈ L^r(Ω)` is a continuous
-linear functional on `H¹₀(Ω)` when `r ≥ 1` and `r > 2d/(d + 2)`. This is
-`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp` with `r = ∞` allowed. -/
-private theorem exists_strongDual_apply_eq_setIntegral_of_memLp
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hOmega : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) {r : ℝ≥0∞}
-    (hr : 1 ≤ r) (hrn : 2 * ((n : ℝ≥0∞) + 1) < r * (n + 3))
-    (hf : MemLp f r (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃ ℓ : StrongDual ℝ (W1p0 volume Omega 2), ∀ v : W1p0 volume Omega 2,
-      ℓ v = ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := by
-  have hfin := hOmega.measure_lt_top (μ := volume).ne
-  rcases eq_or_ne r ⊤ with rfl | hrt
-  · have : IsFiniteMeasure (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-      isFiniteMeasure_restrict.2 hfin
-    exact W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin (r := 2) one_le_two
-      (by simp) (hf.mono_exponent le_top)
-  lift r to ℝ≥0 using hrt
-  refine W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin (by exact_mod_cast hr) ?_ hf
-  have hrn' : 2 * ((n : ℝ) + 1) < r * (n + 3) := by exact_mod_cast hrn
-  rw [finrank_euclideanSpace_fin]
-  push_cast
-  linarith
-
-attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
 /-- **Weak solvability of the Dirichlet problem with a nonnegative zero-order term on a bounded
 domain.** The Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` in `Ω`, `u = g` on `∂Ω`, with `a`
 uniformly elliptic and measurable on `Ω`, `c` measurable with `0 ≤ c ≤ γ`, `G ∈ L²(Ω; ℝ^{n+1})` and
-`f ∈ L^r(Ω)`, where `r ≥ 1` and `r > 2d/(d + 2)` in dimension `d = n + 1`, has exactly one weak
-solution on a bounded `Ω`: exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
-`∫_Ω ⟨a ∇u, ∇v⟩ + ∫_Ω c u v = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` for every `v ∈ H¹₀(Ω)`. The condition on `r`
-holds for `r = 2` in every dimension and for `r = 1` in dimension one; it makes `v ↦ ∫_Ω f v`
-continuous on `H¹₀(Ω)`, by Sobolev's inequality
+`f ∈ L^r(Ω)`, where `1 ≤ r ≤ ∞` and `r > 2d/(d + 2)` in dimension `d = n + 1`, has exactly one
+weak solution on a bounded `Ω`: exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
+`∫_Ω ⟨a ∇u, ∇v⟩ + ∫_Ω c u v = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` for every `v ∈ H¹₀(Ω)`. The condition on `r`,
+stated as `2 d < r (d + 2)`, holds for `r ≥ 2` in every dimension and for `r = 1` in dimension one;
+it makes `v ↦ ∫_Ω f v` continuous on `H¹₀(Ω)`, by Sobolev's inequality
 (`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`). The energy form is coercive on
 `H¹₀(Ω)` since `Ω` lies in a ball, and Lax–Milgram applies, by
 `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`. -/
@@ -244,7 +220,12 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded
         (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) +
           ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := by
   -- The right-hand side as a functional on `H¹₀(Ω)`.
-  obtain ⟨ℓ₁, hℓ₁⟩ := exists_strongDual_apply_eq_setIntegral_of_memLp hOmega hr hrn hf
+  obtain ⟨ℓ₁, hℓ₁⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp
+    (hOmega.measure_lt_top (μ := volume)).ne hr
+    (by
+      rw [finrank_euclideanSpace_fin]
+      push_cast
+      rwa [add_assoc, show (1 + 2 : ℝ≥0∞) = 3 by norm_num]) hf
   set ℓ := ℓ₁ - divergenceForcing (hG.toLp G)
   have hℓ : ∀ v : W1p0 volume Omega 2, ℓ v =
       (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) +

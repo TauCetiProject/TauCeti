@@ -613,16 +613,16 @@ theorem exists_holderOnWith_gradient_of_graph_of_le_mul {E : Type*} [NormedAddCo
   exact ⟨g, hg, hK, hM⟩
 
 /-- **The `C^{1,β}` estimate near a boundary point for zero boundary values, normalized by the
-ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω`, near which `Ω` is,
-in rigid coordinates centred at `x`, the region above the graph of a `C¹` function with
-`α`-Hölder derivative, and fix `ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`,
-depending only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following property. Let
-the coefficients `a` be uniformly elliptic on `closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and
-`α`-Hölder there with constant `K_a ≤ M λ`, and let `G` be `α`-Hölder on `closure Ω` with constant
-`K_G`. Then for every weak solution `u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient
-`∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant
-`κ Q` and bounded by `κ Q` on `B(x, ρ) ∩ closure Ω`, where
-`Q = (K_G + ‖f‖_{L^q(Ω)}) / λ + ‖u‖_{H¹(Ω)}`.
+ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω`, near which `Ω` is, in
+rigid coordinates centred at `x`, the region above the graph of a `C¹` function with `α`-Hölder
+derivative, and fix `ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`, depending
+only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, and in dimension one with `q < 2` also on
+the diameter of `Ω`, with the following property. Let the coefficients `a` be uniformly elliptic on
+`closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder there with constant `K_a ≤ M λ`, and
+let `G` be `α`-Hölder on `closure Ω` with constant `K_G`. Then for every weak solution `u ∈ H¹₀(Ω)`
+of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient `∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)`
+with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
+`B(x, ρ) ∩ closure Ω`, where `Q = (K_G + ‖f‖_{L^q(Ω)}) / λ + ‖u‖_{H¹(Ω)}`.
 
 Compare `TauCeti.PDE.exists_holderOnWith_gradient_ball_inter_closure_of_graph`, whose constant
 depends on `λ`, `Λ` and a bound for `K_a` separately. -/
