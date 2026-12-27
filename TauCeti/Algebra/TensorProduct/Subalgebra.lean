@@ -37,9 +37,11 @@ compares `A` with `H` for general base changes along `R → K` and for localizat
   `IsBaseChange.map_algEquiv_tensorTensorTensorComm_one_tmul` compares the tensor square
   of the base-change isomorphism with `tensorSquareMap`.
 * `Subalgebra.IsTensorSeparated K A S`: the kernel of the tensor cube of `A` over that of `H`
-  vanishes in `S ⊗[R] (A ⊗[R] (A ⊗[R] A))`. For `S = R` it holds when `A` is flat over the domain
-  `R` and tensors over `K` and `R` agree, and also when `H` is the base change of the flat `A` along
-  an injective `R → K` (`Subalgebra.IsTensorSeparated.of_isBaseChange`).
+  vanishes in `S ⊗[R] (A ⊗[R] (A ⊗[R] A))`. Injectivity of `tensorCubeMap K A` suffices for
+  every `S` (`Subalgebra.IsTensorSeparated.of_injective`) and is equivalent to the condition
+  for `S = R` (`Subalgebra.isTensorSeparated_iff_injective`). This holds when `A` is flat over
+  the domain `R` and tensors over `K` and `R` agree, and also when `H` is the base change of
+  the flat `A` along an injective `R → K` (`Subalgebra.IsTensorSeparated.of_isBaseChange`).
 -/
 
 public section
@@ -184,13 +186,23 @@ theorem tensorCubeMap_injective_of_isTensorSeparated (A : Subalgebra R H)
     simpa using congrArg (TensorProduct.lid R (A ⊗[R] (A ⊗[R] A)))
       (IsTensorSeparated.one_tmul_eq_zero (K := K) (S := R) t ht)
 
+/-- An injective tensor cube map gives tensor separation over any commutative `R`-algebra. -/
+theorem IsTensorSeparated.of_injective {A : Subalgebra R H} {S : Type*} [CommRing S]
+    [Algebra R S] (h : Function.Injective (tensorCubeMap K A)) : IsTensorSeparated K A S where
+  one_tmul_eq_zero t ht := by
+    rw [h (ht.trans (map_zero _).symm), TensorProduct.tmul_zero]
+
+/-- Over `R` itself, tensor separation is equivalent to injectivity of the tensor cube map. -/
+theorem isTensorSeparated_iff_injective {A : Subalgebra R H} :
+    IsTensorSeparated K A R ↔ Function.Injective (tensorCubeMap K A) :=
+  ⟨fun _ ↦ tensorCubeMap_injective_of_isTensorSeparated A, IsTensorSeparated.of_injective⟩
+
 /-- A flat subalgebra of which `H` is the base change to `K` is tensor separated, for injective
 `algebraMap R K`. The ring `R` can have zero divisors, and `K` need not be a localization of it,
 for instance a field extension. -/
 theorem IsTensorSeparated.of_isBaseChange [FaithfulSMul R K] {A : Subalgebra R H}
-    [Module.Flat R A] (hA : IsBaseChange K A.val.toLinearMap) : IsTensorSeparated K A R where
-  one_tmul_eq_zero t ht := by
-    rw [hA.tensorCubeMap.injective_of_flat (ht.trans (map_zero _).symm), TensorProduct.tmul_zero]
+    [Module.Flat R A] (hA : IsBaseChange K A.val.toLinearMap) : IsTensorSeparated K A R :=
+  isTensorSeparated_iff_injective.mpr hA.tensorCubeMap.injective_of_flat
 
 section IsDomain
 
@@ -217,9 +229,8 @@ theorem tensorCubeMap_injective [TensorProduct.CompatibleSMul R K H H] (A : Suba
 /-- A flat subalgebra over a domain is tensor separated when `K`-balanced and `R`-balanced tensors
 agree in `H ⊗ H`. -/
 instance [TensorProduct.CompatibleSMul R K H H] (A : Subalgebra R H) [Module.Flat R A] :
-    IsTensorSeparated K A R where
-  one_tmul_eq_zero t ht := by
-    rw [tensorCubeMap_injective A (ht.trans (map_zero _).symm), TensorProduct.tmul_zero]
+    IsTensorSeparated K A R :=
+  isTensorSeparated_iff_injective.mpr (tensorCubeMap_injective A)
 
 end IsDomain
 

@@ -40,7 +40,8 @@ commutativity is assumed. The compatibility with the antipode is automatic.
 * `TauCeti.ContinuousSemilinearAction.isBialgebraAction_standard`: for an integral extension
   `L / k`, the standard action on `L ⊗[k] B` is a bialgebra action for a bialgebra `B` over `k`.
 * `TauCeti.ContinuousSemilinearAction.IsBialgebraAction.isStableUnderHopfOps`: the invariants are
-  stable under the Hopf operations.
+  stable under the Hopf operations. In the same namespace, `tensorSquareMap_comul`,
+  `algebraMap_counit` and `coe_antipode` identify the descended operations with those of `H`.
 * `TauCeti.galois_descent_hopfAlgebra`: a commutative Hopf algebra with such an action is
   equivariantly the scalar extension of a commutative Hopf algebra over `k`.
 
@@ -153,10 +154,33 @@ theorem isStableUnderHopfOps (h : act.IsBialgebraAction) :
 /-- **Galois descent of a Hopf algebra.** The Hopf algebra structure over `k` on the invariants of a
 continuous semilinear action of `Gal(L/k)` by semilinear automorphisms of the bialgebra. This is not
 an instance because it depends on the proof `h`. -/
--- Expose the structure so that the base-change equivalence can use the induced bialgebra.
+-- Without exposure, the public comultiplication and counit lemmas cannot synthesize
+-- `CoalgebraStruct k act.invariants`, nor can `baseChangeBialgEquiv` synthesize its
+-- scalar extension.
 @[expose, instance_reducible]
 noncomputable def hopfAlgebra (h : act.IsBialgebraAction) : HopfAlgebra k act.invariants :=
   h.isStableUnderHopfOps.hopfAlgebra
+
+-- These three lemmas give names for rewriting. The simp rules in `Form` already simplify
+-- each left side, including the antipode via `antipode_hopfAlgebra` and `coe_antipode`.
+/-- The tensor square map carries the descended comultiplication to that of `H`. -/
+theorem tensorSquareMap_comul (h : act.IsBialgebraAction) (x : act.invariants) :
+    letI : HopfAlgebra k act.invariants := h.hopfAlgebra
+    Subalgebra.tensorSquareMap L act.invariants (Coalgebra.comul (R := k) x) =
+      Coalgebra.comul (R := L) (x : H) :=
+  h.isStableUnderHopfOps.tensorSquareMap_comul x
+
+/-- The inclusion of `k` into `L` carries the descended counit to that of `H`. -/
+theorem algebraMap_counit (h : act.IsBialgebraAction) (x : act.invariants) :
+    letI : HopfAlgebra k act.invariants := h.hopfAlgebra
+    algebraMap k L (Coalgebra.counit (R := k) x) = Coalgebra.counit (R := L) (x : H) :=
+  h.isStableUnderHopfOps.algebraMap_counit x
+
+/-- The antipode on the invariants agrees with the antipode of `H`. -/
+theorem coe_antipode (h : act.IsBialgebraAction) (x : act.invariants) :
+    letI : HopfAlgebra k act.invariants := h.hopfAlgebra
+    ((HopfAlgebra.antipode k x : act.invariants) : H) = HopfAlgebra.antipode L (x : H) :=
+  h.isStableUnderHopfOps.coe_antipode_hopfAlgebra x
 
 /-- **Galois descent of a Hopf algebra.** The isomorphism `L ⊗[k] H₀ ≃ H`, `c ⊗ b ↦ c • b`, from the
 scalar extension of the invariants is an isomorphism of bialgebras. -/
