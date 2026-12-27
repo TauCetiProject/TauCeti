@@ -57,6 +57,8 @@ products, and measure uniqueness assumes finiteness only of the first measure.
 * `TauCeti.Cadlag.measurable_leftLim₂`: joint measurability of the left limit in path and time.
 * `TauCeti.Cadlag.measurable_leftLim`: measurability of the left-limit functional at a fixed time.
 * `TauCeti.Cadlag.measurable_sSup_image`: measurability of arbitrary suprema of ordered paths.
+* `IsClosed.measurableSet_cadlag_setOf_forall_mem_apply_mem`: the paths with values in a closed set
+  at every time of an arbitrary set of times form a Borel set.
 * `TauCeti.Cadlag.iSup_comap_eval_eq_iSup_of_dense`: dense-time evaluations generate the same
   σ-algebra as evaluations at all times, without second countability.
 * `TauCeti.Cadlag.measurableSpace_eq_iSup_comap_eval`: evaluations on a dense set generate the
@@ -287,6 +289,25 @@ theorem measurable_sSup_image [PseudoEMetricSpace E] [ConditionallyCompleteLinea
     TauCeti.csSup_eq_of_subset_of_subset_closure (image_mono hDJ) (hclosure x)
   simp_rw [heq]
   exact Measurable.sSup hDc fun s _ ↦ measurable_eval s
+
+/-- For every set of times `J` and every closed set `C`, the càdlàg paths whose values at the times
+of `J` all lie in `C` form a Borel set for the J1 topology. The set `J` need not be measurable. -/
+theorem _root_.IsClosed.measurableSet_cadlag_setOf_forall_mem_apply_mem [PseudoEMetricSpace E]
+    {C : Set E} (hC : IsClosed C) (J : Set ℝ≥0) :
+    MeasurableSet {x : Cadlag E | ∀ t ∈ J, x t ∈ C} := by
+  borelize E
+  obtain ⟨D, hDJ, hDc, hJD⟩ := exists_countable_subset_mem_closure_inter_Ici J
+  -- By right-continuity it suffices to consider the times of the countable set `D`.
+  have heq : {x : Cadlag E | ∀ t ∈ J, x t ∈ C} = ⋂ t ∈ D, (fun x ↦ x t) ⁻¹' C := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage]
+    refine ⟨fun h t ht ↦ h t (hDJ ht), fun h t ht ↦ ?_⟩
+    have hxt : ContinuousWithinAt x (Ici t) t :=
+      isRightContinuous_iff_continuousWithinAt_Ici.1 x.isCadlag.isRightContinuous t
+    exact hC.closure_subset
+      ((hxt.mono inter_subset_right).mem_closure (hJD t ht) fun s hs ↦ h s hs.1)
+  rw [heq]
+  exact .biInter hDc fun t _ ↦ measurable_eval t hC.measurableSet
 
 section EvalGeneration
 
