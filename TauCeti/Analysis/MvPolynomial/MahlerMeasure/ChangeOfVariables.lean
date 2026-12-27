@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
-import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -122,12 +121,11 @@ theorem logMahlerMeasure_aeval_X_pow {a : σ → ℕ} (ha : ∀ i, 0 < a i) (P :
 @[simp]
 theorem mahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
     mahlerMeasure (Polynomial.aeval (X i : MvPolynomial σ ℂ) p) = p.mahlerMeasure := by
-  -- `p(xᵢ)` is the renaming `() ↦ i` of `p` read in the variables `Unit`.
-  have h : Polynomial.aeval (X i : MvPolynomial σ ℂ) = (rename fun _ : Unit ↦ i).comp
-      ((uniqueAlgEquiv ℂ Unit).symm : Polynomial ℂ →ₐ[ℂ] MvPolynomial Unit ℂ) :=
-    Polynomial.algHom_ext <| by
-      simp [(AlgEquiv.symm_apply_eq _).2 (uniqueAlgEquiv_X (R := ℂ) ()).symm]
-  rw [h, AlgHom.comp_apply, mahlerMeasure_rename (fun _ _ _ ↦ rfl),
+  -- `p(xᵢ)` is `Polynomial.toMvPolynomial i p`, the renaming `() ↦ i` of `p` read in the
+  -- variables `Unit`.
+  change mahlerMeasure (Polynomial.toMvPolynomial i p) = _
+  rw [Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
+    mahlerMeasure_rename (Function.injective_of_subsingleton _),
     (logMahlerMeasure_eq_polynomial _).2, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
 
 /-- A one-variable polynomial `p`, read as the polynomial `p(xᵢ)` in the single variable `xᵢ` of

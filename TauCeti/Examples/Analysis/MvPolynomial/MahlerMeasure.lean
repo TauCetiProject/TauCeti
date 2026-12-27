@@ -97,14 +97,14 @@ private theorem sum_support_bilinear (a b c d : ℂ) (f : ℂ → ℝ) (hf : f 0
   set e₁ : Fin 2 →₀ ℕ := Finsupp.single 1 1
   have hP : (C a + C b * X 0 + C c * X 1 + C d * (X 0 * X 1) : MvPolynomial (Fin 2) ℂ) =
       ∑ j : Fin 4, monomial (![0, e₀, e₁, e₀ + e₁] j) (![a, b, c, d] j) := by
-    simp only [Fin.sum_univ_four, X, C_apply, monomial_mul_monomial, mul_one, zero_add, e₀, e₁]
-    rfl
+    simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      ← C_apply, monomial_add_single, pow_one, ← mul_assoc, C_mul_X_eq_monomial, e₀, e₁]
   have ha : Set.InjOn ![(0 : Fin 2 →₀ ℕ), e₀, e₁, e₀ + e₁] (Finset.univ : Finset (Fin 4)) := by
     intro j _ k _ h
     fin_cases j <;> fin_cases k <;>
       first | rfl | simp [e₀, e₁, Finsupp.ext_iff, Fin.forall_fin_two] at h
   rw [hP, sum_support_sum_monomial _ ha _ hf, Fin.sum_univ_four]
-  rfl
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
 
 /-! ### The definitions -/
 
