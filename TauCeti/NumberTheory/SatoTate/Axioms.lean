@@ -119,8 +119,11 @@ ambient group of the weight and the members of `K` are the conjugates `g x g⁻�
 of `G`, then `K` is self-dual exactly when `G` is. -/
 theorem isSelfDual_conj_iff {G K : ClosedSubgroup (U d)} {g : U d} (hg : g ∈ ambient w d)
     (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) : IsSelfDual w K ↔ IsSelfDual w G := by
+  -- Membership in the closed subgroup `G` is by definition membership in `G.toSubgroup`: the
+  -- `SetLike` instance of `ClosedSubgroup` coerces through `toSubgroup`. So `hx`, `hK` and `h`
+  -- below pass between the two forms without a rewrite.
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
-  · have := h ((hK (g * x * g⁻¹)).2 (by simpa [mul_assoc] using show x ∈ G from hx))
+  · have := h ((hK _).2 (by rwa [show g⁻¹ * (g * x * g⁻¹) * g = x by group]))
     rwa [mul_mem_cancel_right (inv_mem hg), mul_mem_cancel_left hg] at this
   · have := h ((hK x).1 hx)
     rwa [mul_mem_cancel_right hg, mul_mem_cancel_left (inv_mem hg)] at this
@@ -322,16 +325,11 @@ members of `K` are the conjugates `g x g⁻¹` of the members `x` of `G`, then `
 Lefschetz condition exactly when `G` does. -/
 theorem isLefschetz_conj_iff {g : U d} (hg : g ∈ USp d) (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) :
     IsLefschetz K ↔ IsLefschetz G := by
-  have hconj (L : Subgroup (U d)) : L.comap (MulAut.conj g⁻¹).toMonoidHom =
-      {x | g⁻¹ * x * g ∈ L} := by
-    ext x
-    simp
   have hL : lefschetzGroup K = (lefschetzGroup G).comap (MulAut.conj g⁻¹).toMonoidHom :=
-    SetLike.coe_injective <| (hconj _).symm ▸ Set.ext fun x ↦ mem_lefschetzGroup_conj_iff hg hK
+    Subgroup.ext fun _ ↦ (mem_lefschetzGroup_conj_iff hg hK).trans (by simp)
   have h0 : K.toSubgroup.ambientConnectedComponentOfOne =
       G.toSubgroup.ambientConnectedComponentOfOne.comap (MulAut.conj g⁻¹).toMonoidHom :=
-    SetLike.coe_injective <| (hconj _).symm ▸ Set.ext fun x ↦
-      Subgroup.mem_ambientConnectedComponentOfOne_conj_iff hK
+    Subgroup.ext fun _ ↦ (Subgroup.mem_ambientConnectedComponentOfOne_conj_iff hK).trans (by simp)
   rw [isLefschetz_def, isLefschetz_def, hL, h0]
   exact (Subgroup.comap_injective (MulAut.conj g⁻¹).surjective).eq_iff
 
