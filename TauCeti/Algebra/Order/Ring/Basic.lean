@@ -318,7 +318,8 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
 
-/-- The interpolation between `r` and `1 - r` vanishes exactly at its lower endpoint. -/
+/-- The interpolation between `r` and `1 - r` vanishes exactly when the cutoff and the
+height both vanish: `a = 0 ∧ r = 0`. -/
 theorem one_sub_mul_add_mul_one_sub_eq_zero_iff {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {a r : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     (1 - a) * r + a * (1 - r) = 0 ↔ a = 0 ∧ r = 0 := by
@@ -332,7 +333,8 @@ theorem one_sub_mul_add_mul_one_sub_eq_zero_iff {R : Type*} [CommRing R] [Linear
   · rintro ⟨rfl, rfl⟩
     norm_num
 
-/-- The interpolation between `r` and `1 - r` equals one exactly at its upper endpoint. -/
+/-- The interpolation between `r` and `1 - r` equals one exactly when the cutoff is one and
+the height vanishes: `a = 1 ∧ r = 0`. -/
 theorem one_sub_mul_add_mul_one_sub_eq_one_iff {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {a r : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     (1 - a) * r + a * (1 - r) = 1 ↔ a = 1 ∧ r = 0 := by

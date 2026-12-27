@@ -60,8 +60,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
 * `TauCeti.eventuallyEq_zero_of_tsupport_subset_Ioi`: a function whose topological support lies
   in `Set.Ioi a` vanishes near every point `r ≤ a`.
-* `TauCeti.eventuallyEq_of_tsupport_sub_subset_compl`: two functions agree near a set containing
-  every point outside the topological support of their difference.
+* `TauCeti.eventuallyEq_of_tsupport_sub_subset_compl`: two functions agree near every point of a
+  set disjoint from the topological support of their difference.
 * `HasCompactSupport.comp_of_forall_mem_imp_mem`: a function of `Ψ y` that vanishes outside `T` is
   compactly supported when the preimage of `T` under `Ψ` lies in a compact set.
 * `HasCompactSupport.comp_subtypeVal`: the restriction of a compactly supported function to a set

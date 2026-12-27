@@ -162,13 +162,14 @@ theorem mapsTo_criticalPoints_Ioo (hV : V₀ ∪ V₁ ⊆ I.boundary M) :
   exact ⟨(hf.nonneg x).lt_of_ne fun e ↦ h (.inl (hf.apply_eq_zero_iff.mp e.symm)),
     (hf.le_one x).lt_of_ne fun e ↦ h (.inr (hf.apply_eq_one_iff.mp e))⟩
 
-/-- Every value of a triad function at an interior point lies strictly between `0` and `1`. -/
-theorem mem_Ioo_of_mem_interior (hV : I.boundary M = V₀ ∪ V₁) {x : M}
+/-- When both ends lie in the boundary, every value of a triad function at an interior point
+lies strictly between `0` and `1`. -/
+theorem mem_Ioo_of_mem_interior (hV : V₀ ∪ V₁ ⊆ I.boundary M) {x : M}
     (hx : x ∈ I.interior M) : f x ∈ Ioo 0 1 := by
   have hxb : x ∉ I.boundary M := fun hb ↦
     I.disjoint_interior_boundary.notMem_of_mem_left hx hb
-  have hx₀ : x ∉ V₀ := fun hx₀ ↦ hxb (hV.symm ▸ Or.inl hx₀)
-  have hx₁ : x ∉ V₁ := fun hx₁ ↦ hxb (hV.symm ▸ Or.inr hx₁)
+  have hx₀ : x ∉ V₀ := fun hx₀ ↦ hxb (hV (Or.inl hx₀))
+  have hx₁ : x ∉ V₁ := fun hx₁ ↦ hxb (hV (Or.inr hx₁))
   exact ⟨lt_of_le_of_ne (hf.nonneg _) fun h ↦ hx₀ (hf.apply_eq_zero_iff.1 h.symm),
     lt_of_le_of_ne (hf.le_one _) fun h ↦ hx₁ (hf.apply_eq_one_iff.1 h)⟩
 
@@ -232,32 +233,48 @@ theorem isTriadFunction_iff_mapsTo_criticalPoints_Ioo [CompactSpace M]
     exact ⟨fun e ↦ (hend (.inr e)).resolve_left fun hx ↦ one_ne_zero (e.symm.trans (h₀ x hx)),
       h₁ x⟩
 
-/-- A smooth function agreeing with a triad function near the boundary and taking values in
-`(0, 1)` on the interior is itself a triad function. -/
-theorem isTriadFunction_of_eqOn_boundary_of_mem_Ioo [CompactSpace M]
-    (hV : I.boundary M = V₀ ∪ V₁) {f₀ : M → ℝ} (hf₀ : IsTriadFunction I V₀ V₁ f₀) {f : M → ℝ}
+/-- A smooth function agreeing with a triad function on a neighbourhood of the boundary and
+taking values in `(0, 1)` on the interior is itself a triad function, when both ends lie in the
+boundary. -/
+theorem isTriadFunction_of_eqOn_nhdsSet_boundary_of_mem_Ioo
+    (hV : V₀ ∪ V₁ ⊆ I.boundary M) {f₀ : M → ℝ} (hf₀ : IsTriadFunction I V₀ V₁ f₀) {f : M → ℝ}
     (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {U : Set M} (hU : IsOpen U)
-    (hbU : I.boundary M ⊆ U) (hfU : EqOn f f₀ U) {g : I.interior M → ℝ}
-    (hf_int : ∀ x : I.interior M, f (x : M) = g x) (hgval : ∀ x, g x ∈ Ioo 0 1) :
+    (hbU : I.boundary M ⊆ U) (hfU : EqOn f f₀ U)
+    (hgval : MapsTo f (I.interior M) (Ioo 0 1)) :
     IsTriadFunction I V₀ V₁ f := by
   have hnc : Disjoint (criticalPoints I f) (I.boundary M) := by
     rw [disjoint_left]
     intro x hxc hxb
     have heq : f =ᶠ[𝓝 x] f₀ := eventuallyEq_of_mem (hU.mem_nhds (hbU hxb)) hfU
     exact hf₀.notMem_criticalPoints hxb (heq.mem_criticalPoints_iff.1 hxc)
-  refine (isTriadFunction_iff_mapsTo_criticalPoints_Ioo hV hfs ?_ ?_).2 ?_
-  · intro x hx
-    have hb : x ∈ I.boundary M := by rw [hV]; exact Or.inl hx
-    exact (hfU (hbU hb)).trans (hf₀.apply_eq_zero_iff.2 hx)
-  · intro x hx
-    have hb : x ∈ I.boundary M := by rw [hV]; exact Or.inr hx
-    exact (hfU (hbU hb)).trans (hf₀.apply_eq_one_iff.2 hx)
-  · intro x hxc
-    have hi : x ∈ I.interior M := by
-      rw [← I.compl_boundary]
-      exact hnc.subset_compl_right hxc
-    rw [hf_int ⟨x, hi⟩]
-    exact hgval ⟨x, hi⟩
+  refine ⟨hfs, ?_, ?_, ?_, hnc⟩
+  · intro x
+    by_cases hx : x ∈ I.boundary M
+    · rw [hfU (hbU hx)]
+      exact hf₀.mem_Icc x
+    · exact Ioo_subset_Icc_self (hgval (x := x) (by rw [← I.compl_boundary]; exact hx))
+  · ext x
+    rw [mem_preimage, mem_singleton_iff]
+    constructor
+    · intro hzero
+      have hb : x ∈ I.boundary M := by
+        by_contra hx
+        exact (ne_of_gt (hgval (x := x) (by rw [← I.compl_boundary]; exact hx)).1 hzero)
+      exact (hf₀.apply_eq_zero_iff).1 ((hfU (hbU hb)).symm.trans hzero)
+    · intro hx₀
+      have hb : x ∈ I.boundary M := hV (Or.inl hx₀)
+      exact (hfU (hbU hb)).trans (hf₀.apply_eq_zero_iff.2 hx₀)
+  · ext x
+    rw [mem_preimage, mem_singleton_iff]
+    constructor
+    · intro hone
+      have hb : x ∈ I.boundary M := by
+        by_contra hx
+        exact (ne_of_lt (hgval (x := x) (by rw [← I.compl_boundary]; exact hx)).2 hone)
+      exact (hf₀.apply_eq_one_iff).1 ((hfU (hbU hb)).symm.trans hone)
+    · intro hx₁
+      have hb : x ∈ I.boundary M := hV (Or.inr hx₁)
+      exact (hfU (hbU hb)).trans (hf₀.apply_eq_one_iff.2 hx₁)
 
 /-- **A convex combination of two triad functions is a triad function**, when the boundary is
 contained in `V₀ ∪ V₁`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Morse.Index
 public import TauCeti.Geometry.Manifold.Morse.Persistence
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Critical points at interior points of a manifold with corners
@@ -24,7 +25,7 @@ Hence restriction to the interior preserves critical points
 (`TauCeti.isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff`) and Morse indices
 (`TauCeti.manifoldMorseIndex_comp_subtypeVal_interior`). None of this needs any regularity of `f`.
 If `f` is smooth on the interior, then it is Morse there exactly when its restriction to the
-interior is a Morse function (`TauCeti.isMorse_comp_subtypeVal_interior_iff`).
+interior is a Morse function (`ContMDiffOn.isMorse_comp_subtypeVal_interior_iff`).
 
 This is how results about Morse functions on boundaryless manifolds are applied at the interior
 points of a manifold with boundary or corners, such as a triad. The first instance is persistence
@@ -87,16 +88,40 @@ theorem manifoldMorseIndex_comp_subtypeVal_interior (f : M → ℝ) (x : I.inter
     morseIndex_congr_of_eventuallyEq (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x),
     I.extChartAt_interior_apply]
 
-/-- **Morse functions on the interior.** A function which is smooth on the interior of `M` is Morse
-there exactly when its restriction to the interior is a Morse function. -/
-theorem isMorse_comp_subtypeVal_interior_iff {f : M → ℝ}
-    (hf : ContMDiffOn I 𝓘(ℝ) ∞ f (I.interior M)) :
+/-- **Morse functions on the interior.** A function on `M` is Morse on the interior exactly when
+its restriction to the interior is a Morse function. -/
+theorem _root_.ContMDiffOn.isMorse_comp_subtypeVal_interior_iff {f : M → ℝ} :
     IsMorse 𝓘(ℝ, E) (f ∘ (Subtype.val : I.interior M → M)) ↔
       IsMorseOn I f (I.interior M) := by
   rw [← isMorseOn_univ, isMorseOn_iff_criticalPoints,
     isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl]
-  have hfs := hf.comp_contMDiff I.contMDiff_subtypeVal_interior fun x ↦ x.property
-  refine and_congr (iff_of_true hfs.contMDiffOn hf) ?_
+  have hfs : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ) ∞ (f ∘ (Subtype.val : I.interior M → M)) univ ↔
+      ContMDiffOn I 𝓘(ℝ) ∞ f (I.interior M) := by
+    constructor
+    · intro hf x hx; let xi : I.interior M := ⟨x, hx⟩
+      have hcont : ContinuousOn f (I.interior M) :=
+        continuousOn_iff_continuous_domRestrict.2 (continuousOn_univ.1 hf.continuousOn)
+      have hcat : ContMDiffAt I 𝓘(ℝ) ∞ f x := by
+        rw [contMDiffAt_iff]
+        refine ⟨hcont.continuousAt ((I.isOpen_interior_of_finiteDimensional M).mem_nhds hx), ?_⟩
+        have hd := (contMDiffOn_univ.1 hf).contMDiffAt (x := xi)
+        rw [contMDiffAt_iff] at hd
+        have hd' := (contDiffWithinAt_iff_contDiffAt
+          (mem_of_superset (extChartAt_target_mem_nhds xi)
+            (extChartAt_target_subset_range xi))).1 hd.2
+        have hd'' : ContDiffAt ℝ ∞ ((f ∘ (Subtype.val : I.interior M → M)) ∘
+            (extChartAt 𝓘(ℝ, E) xi).symm) (extChartAt 𝓘(ℝ, E) xi xi) := by
+          simpa only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+            Function.id_comp] using hd'
+        simpa only [I.extChartAt_interior_apply, extChartAt_model_space_eq_id,
+          PartialEquiv.refl_coe, Function.id_comp] using (hd''.congr_of_eventuallyEq
+            (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f xi).symm).contDiffWithinAt
+              (s := range I)
+      exact hcat.contMDiffWithinAt
+    · intro hf
+      exact contMDiffOn_univ.2
+        (hf.comp_contMDiff I.contMDiff_subtypeVal_interior fun x ↦ x.property)
+  refine and_congr hfs ?_
   constructor
   · intro h x hx hxc
     exact (isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff f ⟨x, hx⟩).1
@@ -104,7 +129,6 @@ theorem isMorse_comp_subtypeVal_interior_iff {f : M → ℝ}
   · intro h x _ hxc
     exact (isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff f x).2
       (h x x.property ((criticalPoints_comp_subtypeVal_interior f).le hxc))
-
 namespace IsManifoldNondegenerateCriticalPoint
 
 open scoped TauCeti.ManifoldWeakWhitney in

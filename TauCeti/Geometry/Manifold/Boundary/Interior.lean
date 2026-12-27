@@ -396,10 +396,7 @@ theorem _root_.ContMDiff.extend_zero_of_tsupport_subset_interior {n : WithTop �
   intro x hxT
   let xi : I.interior M := ⟨x, hs hxT⟩
   apply ((I.isLocalDiffeomorph_subtypeVal_interior xi).contMDiffAt_comp_iff le_rfl).1
-  have heq : Subtype.val.extend g 0 ∘ (Subtype.val : I.interior M → M) = g := by
-    funext x
-    exact Subtype.val_injective.extend_apply g 0 x
-  rw [heq]
+  rw [Function.extend_comp Subtype.val_injective]
   exact hg.contMDiffAt
 
 end Derivative
