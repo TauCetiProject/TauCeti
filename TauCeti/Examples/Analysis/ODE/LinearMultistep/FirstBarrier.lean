@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.FirstBarrier
+public import TauCeti.Examples.Analysis.ODE.LinearMultistep.AStability.Barrier
 public import TauCeti.Examples.Analysis.ODE.LinearMultistep.GStability
 import Mathlib.Tactic.NormNum.BigOperators
 
@@ -33,18 +34,6 @@ namespace TauCeti.Examples.LinearMultistepMethod
 
 open Polynomial TauCeti TauCeti.LinearMultistepMethod
 
-/-- Simpson's method, `y_{n+2} - y_n = h (f_n + 4 f_{n+1} + f_{n+2}) / 3`. -/
-noncomputable def simpson : TauCeti.LinearMultistepMethod 2 :=
-  ⟨![-1, 0, 1], ![1 / 3, 4 / 3, 1 / 3]⟩
-
-/-- The coefficients `α` of Simpson's method. -/
-@[simp]
-theorem simpson_α : simpson.α = ![-1, 0, 1] := (rfl)
-
-/-- The coefficients `β` of Simpson's method. -/
-@[simp]
-theorem simpson_β : simpson.β = ![1 / 3, 4 / 3, 1 / 3] := (rfl)
-
 /-- A three-step method with `α₃ = 0`. -/
 noncomputable def vanishingLeadingCoeff : TauCeti.LinearMultistepMethod 3 :=
   ⟨![-33, -24, 57, 0], ![10, 57, 24, -1]⟩
@@ -71,11 +60,6 @@ theorem threeStep_β : threeStep.β = ![3, 27, 27, 3] := (rfl)
 
 /-! ### The bound is attained -/
 
-/-- **Check: the trapezoidal rule** has order `k + 1 = 2`. -/
-theorem orderConditions_trapezoid : trapezoid.OrderConditions 2 := by
-  refine (orderConditions_iff _).2 fun q hq ↦ ?_
-  interval_cases q <;> norm_num [Fin.sum_univ_succ]
-
 /-- **Check: the trapezoidal rule** satisfies the root condition. -/
 theorem rootCondition_trapezoid : trapezoid.RootCondition := by
   refine (rootCondition_iff _).2 fun z hz ↦ ?_
@@ -86,11 +70,6 @@ theorem rootCondition_trapezoid : trapezoid.RootCondition := by
   subst h₁
   refine ⟨norm_one.le, fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 ?_⟩
   simp [aeval_derivative_rho, Fin.sum_univ_succ]
-
-/-- **Check: Simpson's method** has order `k + 2 = 4`. -/
-theorem orderConditions_simpson : simpson.OrderConditions 4 := by
-  refine (orderConditions_iff _).2 fun q hq ↦ ?_
-  interval_cases q <;> norm_num [Fin.sum_univ_succ]
 
 /-- **Check: Simpson's method** satisfies the root condition. -/
 theorem rootCondition_simpson : simpson.RootCondition := by
@@ -103,6 +82,12 @@ theorem rootCondition_simpson : simpson.RootCondition := by
   refine ⟨hnorm.le, fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 ?_⟩
   have hz₀ : z ≠ 0 := norm_ne_zero_iff.1 (hnorm.trans_ne one_ne_zero)
   simpa [aeval_derivative_rho, Fin.sum_univ_succ] using hz₀
+
+-- The trapezoidal rule has order `k + 1` with `k = 1`, Simpson's method order `k + 2` with `k = 2`.
+example : (trapezoid.OrderConditions 2 ∧ trapezoid.RootCondition) ∧
+    simpson.OrderConditions 4 ∧ simpson.RootCondition :=
+  ⟨⟨trapezoid_orderConditions_two, rootCondition_trapezoid⟩,
+    simpson_orderConditions_four, rootCondition_simpson⟩
 
 /-! ### Two-step methods -/
 
@@ -134,8 +119,8 @@ theorem orderConditions_four_iff (l : ℝ) :
     simp [Fin.sum_univ_succ] at h₄
     linarith
   · rintro rfl
-    convert orderConditions_simpson using 1
-    norm_num [simpson]
+    convert simpson_orderConditions_four using 1
+    refine TauCeti.LinearMultistepMethod.ext ?_ ?_ <;> norm_num
 
 /-! ### `α_k ≠ 0` is needed -/
 

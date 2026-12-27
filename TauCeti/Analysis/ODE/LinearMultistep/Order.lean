@@ -535,7 +535,8 @@ theorem OrderConditions.isBigO_rho_exp_sub_mul_sigma_exp {p : ℕ} (hord : m.Ord
       Continuous.tendsto' (by fun_prop) _ _ (mul_zero _)
     have h₁ := (Real.exp_sub_sum_range_isBigO_pow n).comp_tendsto h₀
     simp only [Function.comp_def, Real.exp_natCast_mul, div_eq_inv_mul] at h₁
-    exact h₁.trans ((isBigO_const_mul_self ((j : ℕ) : ℝ) id (𝓝 0)).pow n)
+    refine h₁.trans (IsBigO.of_bound (((j : ℕ) : ℝ) ^ n) (.of_forall fun h ↦ ?_))
+    rw [mul_pow, norm_mul, Real.norm_of_nonneg (by positivity)]
   have hα : (fun h : ℝ ↦ ∑ j, m.α j * (Real.exp h ^ (j : ℕ) -
       ∑ q ∈ Finset.range (p + 1), (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q)) =O[𝓝 0]
         (fun h ↦ h ^ (p + 1)) :=
