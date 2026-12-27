@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.MeasureTheory.MeasurableSpace.Uniformization
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Topology.MetricSpace.GeodesicPath
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.MeasureTheory.MeasurableSpace.Analytic
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
+import TauCeti.Topology.ContinuousMap.Polish
 
 /-!
 # Dynamic plans concentrated on geodesics
@@ -25,21 +25,21 @@ time `t`, `η.timeMarginal t`, is the pushforward of `η` along the evaluation a
 distance between the endpoints of its geodesic. This gives the displacement bound
 `W_p (η_s, η_t) ≤ |s - t| * ‖d‖_{Lᵖ(π)}` for every exponent `p`, where `π` is the endpoint law.
 
-Conversely, on a Polish metric space every law `π` of pairs of points almost all of which are
-joined by a geodesic (for instance, any law on a geodesic space) is the endpoint law of a dynamic
-plan concentrated on geodesics. The relation between a pair of points and the geodesic
-paths joining them is closed (`TauCeti.isClosed_setOf_mem_geodesicPaths_endpoints`), hence
-analytic in the Polish space `(X × X) × C(I, X)`, so the Jankov–von Neumann uniformization theorem
-chooses, measurably in the pair of endpoints and for `π`-almost every pair, a geodesic joining them.
-The pushforward of `π` along this choice is the required dynamic plan. No global Borel choice of
-geodesics is claimed: the choice depends on `π` and is only defined `π`-almost everywhere.
-When almost every pair of points under `π` is joined by only one geodesic path, this dynamic plan
-is the only one: every plan concentrated on geodesics with endpoint law `π` is the pushforward of
-`π` along the chosen geodesics.
+Conversely, on a metric space with a Polish topology every law `π` of pairs of points almost all of
+which are joined by a geodesic (for instance, any law on a geodesic space) is the endpoint law of a
+dynamic plan concentrated on geodesics. The metric itself need not be complete. The relation between
+a pair of points and the geodesic paths joining them is closed
+(`TauCeti.isClosed_setOf_mem_geodesicPaths_endpoints`), hence analytic in the Polish space `(X × X)
+× C(I, X)`, so the Jankov–von Neumann uniformization theorem chooses, measurably in the pair of
+endpoints and for `π`-almost every pair, a geodesic joining them. The pushforward of `π` along this
+choice is the required dynamic plan. No global Borel choice of geodesics is claimed: the choice
+depends on `π` and is only defined `π`-almost everywhere. When almost every pair of points under `π`
+is joined by only one geodesic path, this dynamic plan is the only one: every plan concentrated on
+geodesics with endpoint law `π` is the pushforward of `π` along the chosen geodesics.
 
-Applied to an optimal coupling `π` of `μ` and `ν` on a Polish geodesic space, for a finite nonzero
-exponent `p`, the laws at times `0 ≤ t ≤ 1` of this dynamic
-plan interpolate between `μ` and `ν`, with `W_p (η_s, η_t) ≤ |s - t| * W_p (μ, ν)`.
+Applied to an optimal coupling `π` of `μ` and `ν` on a geodesic space with a Polish topology, for
+any exponent `p`, the laws at times `0 ≤ t ≤ 1` of this dynamic plan interpolate between `μ` and
+`ν`, with `W_p (η_s, η_t) ≤ |s - t| * W_p (μ, ν)`.
 
 ## Main definitions
 
@@ -53,25 +53,26 @@ Mathlib's `MeasureTheory.Measure`, where dot notation such as `η.timeMarginal t
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_measurable_ae_mem_geodesicPaths`: on a Polish metric space,
-  relative to an s-finite law of pairs of points almost all of which are joined by a geodesic, a
-  geodesic joining almost every pair can be chosen measurably in the pair.
+* `MeasureTheory.Measure.exists_measurable_ae_mem_geodesicPaths`: on a metric space with a
+  Polish topology, relative to an s-finite law of pairs of points almost all of which are joined by
+  a geodesic, a geodesic joining almost every pair can be chosen measurably in the pair.
 * `MeasureTheory.Measure.exists_ae_mem_geodesicPaths_endpointLaw_eq`: every such law of pairs of
   points is the endpoint law of a dynamic plan concentrated on geodesics.
-* `MeasureTheory.Measure.ae_exists_mem_geodesicPaths_endpointLaw`: on a Polish metric space, almost
-  every pair of endpoints of a dynamic plan concentrated on geodesics is joined by a geodesic path.
-* `MeasureTheory.Measure.eq_of_endpointLaw_eq_of_ae_subsingleton`: on a Polish metric space, two
-  dynamic plans concentrated on geodesics with the same endpoint law are equal when almost every
-  pair of endpoints is joined by at most one geodesic path.
+* `MeasureTheory.Measure.ae_exists_mem_geodesicPaths_endpointLaw`: on a metric space with a
+  Polish topology, almost every pair of endpoints of a dynamic plan concentrated on geodesics is
+  joined by a geodesic path.
+* `MeasureTheory.Measure.eq_of_endpointLaw_eq_of_ae_subsingleton`: on a metric space with a
+  Polish topology, two dynamic plans concentrated on geodesics with the same endpoint law are equal
+  when almost every pair of endpoints is joined by at most one geodesic path.
 * `TauCeti.ae_timeMarginal_mem_closedBall`: if the laws at times `0` and `1` of a dynamic plan
   concentrated on geodesics are carried by closed balls about a point, so is its law at every time.
 * `TauCeti.eLpNorm_edist_map_eq`: for a dynamic plan concentrated on geodesics, the `Lᵖ`
   displacement of its joint law at times `s` and `t` is `|s - t|` times that of its endpoint law.
 * `TauCeti.wassersteinEDist_timeMarginal_le`: the displacement bound between the laws at two times
   of a dynamic plan concentrated on geodesics.
-* `TauCeti.exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le`: on a Polish geodesic space
-  and for a finite nonzero exponent `p`, two finite measures with a coupling are the laws at times
-  `0` and `1` of a dynamic plan concentrated on geodesics whose laws at times `s` and `t` are
+* `TauCeti.exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le`: on a geodesic space with a
+  Polish topology and for every exponent `p`, two finite measures with a coupling are the laws at
+  times `0` and `1` of a dynamic plan concentrated on geodesics whose laws at times `s` and `t` are
   within `|s - t| * W_p (μ, ν)` of each other.
 
 ## References
@@ -253,12 +254,11 @@ section Polish
 
 open TauCeti (geodesicPaths isClosed_geodesicPaths isClosed_setOf_mem_geodesicPaths_endpoints)
 
-variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X]
+variable {X : Type*} [MetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **Measurable choice of geodesics.** On a Polish metric space, relative to an s-finite law `π`
-of pairs of points almost all of which are joined by a geodesic path, there is a Borel map
-choosing, for `π`-almost every pair `z`, a geodesic path from `z.1` to `z.2`. -/
+/-- **Measurable choice of geodesics.** On a metric space with a Polish topology, relative to an
+s-finite law `π` of pairs of points almost all of which are joined by a geodesic path, there is a
+Borel map choosing, for `π`-almost every pair `z`, a geodesic path from `z.1` to `z.2`. -/
 theorem exists_measurable_ae_mem_geodesicPaths (π : Measure (X × X)) [SFinite π]
     (hπ : ∀ᵐ z ∂π, ∃ γ ∈ geodesicPaths X, γ 0 = z.1 ∧ γ 1 = z.2) :
     ∃ G : X × X → C(I, X), Measurable G ∧
@@ -275,9 +275,9 @@ theorem exists_measurable_ae_mem_geodesicPaths (π : Measure (X × X)) [SFinite 
   obtain ⟨hGz, hGe⟩ := hz ⟨(z, γ), ⟨hγ, by rw [hγ0, hγ1]⟩, rfl⟩
   exact ⟨hGz, congr_arg Prod.fst hGe, congr_arg Prod.snd hGe⟩
 
-/-- **Lifting a law of pairs to geodesics.** On a Polish metric space, every s-finite law `π` of
-pairs of points almost all of which are joined by a geodesic path is the endpoint law of an
-s-finite dynamic plan concentrated on geodesic paths. -/
+/-- **Lifting a law of pairs to geodesics.** On a metric space with a Polish topology, every
+s-finite law `π` of pairs of points almost all of which are joined by a geodesic path is the
+endpoint law of an s-finite dynamic plan concentrated on geodesic paths. -/
 theorem exists_ae_mem_geodesicPaths_endpointLaw_eq (π : Measure (X × X)) [SFinite π]
     (hπ : ∀ᵐ z ∂π, ∃ γ ∈ geodesicPaths X, γ 0 = z.1 ∧ γ 1 = z.2) :
     ∃ η : Measure C(I, X), SFinite η ∧ (∀ᵐ γ ∂η, γ ∈ geodesicPaths X) ∧
@@ -292,9 +292,9 @@ theorem exists_ae_mem_geodesicPaths_endpointLaw_eq (π : Measure (X × X)) [SFin
     filter_upwards [hGπ] with z hz
     simp [hz.2.1, hz.2.2]
 
-/-- **The endpoints of a plan on geodesics are joined by geodesics.** On a Polish metric space, if
-an s-finite dynamic plan `η` is concentrated on geodesic paths, then almost every pair of points
-under its endpoint law is joined by a geodesic path. -/
+/-- **The endpoints of a plan on geodesics are joined by geodesics.** On a metric space with a
+Polish topology, if an s-finite dynamic plan `η` is concentrated on geodesic paths, then almost
+every pair of points under its endpoint law is joined by a geodesic path. -/
 theorem ae_exists_mem_geodesicPaths_endpointLaw (η : Measure C(I, X)) [SFinite η]
     (hη : ∀ᵐ γ ∂η, γ ∈ geodesicPaths X) :
     ∀ᵐ z ∂η.endpointLaw, ∃ γ ∈ geodesicPaths X, γ 0 = z.1 ∧ γ 1 = z.2 := by
@@ -312,9 +312,9 @@ theorem ae_exists_mem_geodesicPaths_endpointLaw (η : Measure C(I, X)) [SFinite 
   exact hz ⟨γ, hγ, congr_arg Prod.fst hγz, congr_arg Prod.snd hγz⟩
 
 /-- **A plan on geodesics is determined by its endpoint law when geodesics are unique.** On a
-Polish metric space, let `η` and `η'` be dynamic plans concentrated on geodesic paths with the same
-endpoint law, and suppose that almost every pair of points under this law is joined by at most one
-geodesic path. Then `η = η'`. -/
+metric space with a Polish topology, let `η` and `η'` be dynamic plans concentrated on geodesic
+paths with the same endpoint law, and suppose that almost every pair of points under this law is
+joined by at most one geodesic path. Then `η = η'`. -/
 theorem eq_of_endpointLaw_eq_of_ae_subsingleton {η η' : Measure C(I, X)} [SFinite η]
     (hη : ∀ᵐ γ ∂η, γ ∈ geodesicPaths X) (hη' : ∀ᵐ γ ∂η', γ ∈ geodesicPaths X)
     (h : η.endpointLaw = η'.endpointLaw)
@@ -461,22 +461,22 @@ end Displacement
 
 section Polish
 
-variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X]
+variable {X : Type*} [MetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **Geodesic interpolation of an optimal coupling.** On a Polish geodesic space, for a finite
-nonzero exponent `p`, two finite measures `μ` and `ν` admitting a coupling are the laws at times
-`0` and `1` of a finite dynamic plan `η` concentrated on geodesic paths whose laws at any two times
-`s` and `t` are within `|s - t| * W_p (μ, ν)` of each other. The dynamic plan lifts an optimal
-coupling of `μ` and `ν`. -/
-theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesicSpace X] {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (μ ν : Measure X) [IsFiniteMeasure μ]
+/-- **Geodesic interpolation of an optimal coupling.** On a geodesic space with a Polish topology,
+for every exponent `p`, two finite measures `μ` and `ν` admitting a coupling are the laws at times
+`0` and `1` of a finite dynamic plan `η` concentrated on geodesic paths, whose endpoint law is an
+optimal coupling of `μ` and `ν` and whose laws at any two times `s` and `t` are within
+`|s - t| * W_p (μ, ν)` of each other. -/
+theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesicSpace X] (p : ℝ≥0∞)
+    (μ ν : Measure X) [IsFiniteMeasure μ]
     (hcoup : ∃ π, IsCoupling π μ ν) :
     ∃ η : Measure C(I, X), IsFiniteMeasure η ∧ (∀ᵐ γ ∂η, γ ∈ geodesicPaths X) ∧
       η.timeMarginal 0 = μ ∧ η.timeMarginal 1 = ν ∧
+      eLpNorm (fun z : X × X ↦ edist z.1 z.2) p η.endpointLaw = wassersteinEDist p μ ν ∧
       ∀ s t : I, wassersteinEDist p (η.timeMarginal s) (η.timeMarginal t) ≤
         edist s t * wassersteinEDist p μ ν := by
-  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp μ ν hcoup
+  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν hcoup
   have : IsFiniteMeasure π := hπ.isFiniteMeasure
   obtain ⟨η, -, hη, hηπ⟩ := π.exists_ae_mem_geodesicPaths_endpointLaw_eq
     (.of_forall fun z ↦ IsGeodesicSpace.exists_mem_geodesicPaths z.1 z.2)
@@ -485,7 +485,7 @@ theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesic
     infer_instance
   refine ⟨η, Measure.isFiniteMeasure_of_map (μ := η) (f := fun γ ↦ (γ 0, γ 1))
     ContinuousMap.measurable_endpoints.aemeasurable,
-    hη, ?_, ?_, fun s t ↦ ?_⟩
+    hη, ?_, ?_, hηπ ▸ hπopt, fun s t ↦ ?_⟩
   · rw [← Measure.fst_endpointLaw, hηπ, hπ.fst_eq]
   · rw [← Measure.snd_endpointLaw, hηπ, hπ.snd_eq]
   · simpa only [hηπ, hπopt] using wassersteinEDist_timeMarginal_le hη p s t

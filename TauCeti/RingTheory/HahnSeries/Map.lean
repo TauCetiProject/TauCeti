@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
@@ -175,6 +176,14 @@ theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
   refine ⟨?_, fun h ↦ (exists_map_eq_and_support_eq h).imp fun _ ↦ And.left⟩
   rintro ⟨y, rfl⟩ g
   exact ⟨y.coeff g, (map_coeff y f g).symm⟩
+
+/-- Exact pairs of zero-preserving maps remain exact on Hahn series. -/
+theorem exact_map {T G : Type*} [Zero T] [FunLike G S T] [ZeroHomClass G S T]
+    {f : F} {g : G} (h : Function.Exact f g) :
+    Function.Exact (fun x : HahnSeries Γ R ↦ x.map f) (fun y ↦ y.map g) := by
+  intro y
+  rw [Set.mem_range, exists_map_eq_iff]
+  simp only [← h _, HahnSeries.ext_iff, funext_iff, map_coeff, coeff_zero]
 
 end Zero
 
