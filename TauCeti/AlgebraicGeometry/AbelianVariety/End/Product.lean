@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 
 /-!
-# Endomorphism algebras of products with orthogonal factors
+# Endomorphism rings and algebras of products
 
 With coefficients in a commutative ring `R`, a finite product of abelian varieties is a biproduct
 of its factors (`AbelianVariety.WithCoefficients.isBilimitPiBicone`, in

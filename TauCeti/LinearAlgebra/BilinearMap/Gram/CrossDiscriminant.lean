@@ -115,8 +115,10 @@ theorem BilinForm.crossDiscr_self (B : LinearMap.BilinForm R M) (v : ι → M) :
     B.crossDiscr v v = B.gramDet v ^ 2 := by
   rw [crossDiscr_def, BilinForm.gramDet_def]
 
-/-- The cross-discriminant of the bases `b` and `c` with the families expressed in them: the
-change of families formula in terms of coordinate matrices. -/
+/-- The cross-discriminant of families `u` in `M` and `v` in `N` is
+`det (b.toMatrix u) ^ 2 * det (c.toMatrix v) ^ 2` times that of bases `b` of `M` and `c` of `N`,
+where `b.toMatrix u` and `c.toMatrix v` are the matrices of coordinates of the families in the
+bases. -/
 theorem crossDiscr_eq_det_toMatrix_sq_mul (B : M →ₗ[R] N →ₗ[R] R) (b : Basis ι R M)
     (c : Basis ι R N) (u : ι → M) (v : ι → N) :
     B.crossDiscr u v = (b.toMatrix u).det ^ 2 * (c.toMatrix v).det ^ 2 * B.crossDiscr b c := by

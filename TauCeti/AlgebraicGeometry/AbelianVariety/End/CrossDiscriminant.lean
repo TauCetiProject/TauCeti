@@ -120,18 +120,6 @@ private lemma postcomp_apply (a : End X) (u : Additive (Y ⟶ X)) :
 private lemma postcomp_zero : postcomp Y (0 : End X) = 0 :=
   LinearMap.ext fun u ↦ by simp [postcomp_apply]
 
-section QuasiInverse
-
-variable {f : X ⟶ Y} {g : Y ⟶ X} {n : ℤ} (hfg : f ≫ g = mulBy X n) (hgf : g ≫ f = mulBy Y n)
-
-include hfg hgf in
-/-- `trace_rightComp_eq_trace_mulLeft` for `postcomp`. -/
-private lemma trace_postcomp (hn : n ≠ 0) [Module.Finite ℤ (Additive (Y ⟶ X))] (a : End X) :
-    trace ℤ _ (postcomp Y a) = trace ℤ (End X) (mulLeft ℤ a) :=
-  trace_rightComp_eq_trace_mulLeft hfg hgf hn a
-
-end QuasiInverse
-
 variable [Module.Finite ℤ (End A)] [Module.Finite ℤ (End B)] [Module.Finite ℤ (Additive (B ⟶ A))]
   [Module.Finite ℤ (Additive (A ⟶ B))]
 
@@ -185,7 +173,8 @@ regular trace of `a` in `End A`. -/
 private lemma trace_mulLeft_corner_fst (a : End A) :
     trace ℤ (End (prod A B)) (mulLeft ℤ ((prod.endLinearEquiv A B).symm ((a, 0), (0, 0)))) =
       2 * trace ℤ (End A) (mulLeft ℤ a) := by
-  rw [trace_mulLeft_endLinearEquiv_symm_fst, trace_postcomp hφψ hψφ hn, two_mul]
+  rw [trace_mulLeft_endLinearEquiv_symm_fst, postcomp,
+    trace_rightComp_eq_trace_mulLeft hφψ hψφ hn, two_mul]
 
 include hn hφψ hψφ in
 /-- For isogenous `A` and `B`, left multiplication on `End (A × B)` by `d ∈ End B` has twice the
@@ -193,7 +182,8 @@ regular trace of `d` in `End B`. -/
 private lemma trace_mulLeft_corner_snd (d : End B) :
     trace ℤ (End (prod A B)) (mulLeft ℤ ((prod.endLinearEquiv A B).symm ((0, d), (0, 0)))) =
       2 * trace ℤ (End B) (mulLeft ℤ d) := by
-  rw [trace_mulLeft_endLinearEquiv_symm_snd, trace_postcomp hψφ hφψ hn, two_mul]
+  rw [trace_mulLeft_endLinearEquiv_symm_snd, postcomp,
+    trace_rightComp_eq_trace_mulLeft hψφ hφψ hn, two_mul]
 
 include hn hφψ hψφ in
 /-- On the block `End A` of `End (A × B)`, the regular trace form is twice that of `End A`. -/
@@ -271,8 +261,11 @@ private lemma regularDiscr_blockFamily (a : ι → End A) (d : κ → End B)
     (fun _ ↦ (prod.endLinearEquiv A B).injective (by simp [prod.endLinearEquiv_mul]))
     (fun _ ↦ (prod.endLinearEquiv A B).injective (by simp [prod.endLinearEquiv_mul]))
 
-/-- The regular discriminant of `End (A × B)` in a basis concatenated from bases of its four
-blocks. -/
+/-- Suppose homomorphisms `φ : A ⟶ B` and `ψ : B ⟶ A` compose both ways to multiplication by
+`n ≠ 0`. Then the regular discriminant of a family concatenated from families `a`, `d`, `u` and `v`
+in the four blocks `End A`, `End B`, `Hom(B, A)` and `Hom(A, B)` of `End (A × B)` is, up to a sign
+and a power of `2`, the product of the regular discriminants of `a` and `d` and the
+cross-discriminant of `u` and `v`. -/
 private lemma regularDiscr_basis_blockFamily [Module.Finite ℤ (Additive (B ⟶ A))]
     [Module.Finite ℤ (Additive (A ⟶ B))] {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
     (hφψ : φ ≫ ψ = mulBy A n) (hψφ : ψ ≫ φ = mulBy B n) (a : ι → End A) (d : κ → End B)
@@ -284,19 +277,21 @@ private lemma regularDiscr_basis_blockFamily [Module.Finite ℤ (Additive (B ⟶
   have := finite_end_of_finite_hom hψφ hn
   have hdiscA : regularDiscr ℤ (fun i ↦ (prod.endLinearEquiv A B).symm ((a i, 0), (0, 0))) =
       2 ^ Fintype.card ι * regularDiscr ℤ a := by
-    rw [regularDiscr_def, regularDiscr_def, ← Matrix.det_smul]
+    rw [regularDiscr_def, regularDiscr_eq_gramDet, ← LinearMap.BilinForm.gramDet_smul_left,
+      LinearMap.BilinForm.gramDet_def]
     exact congrArg Matrix.det (Matrix.ext fun i j ↦ by
       simp [regularTraceForm_corner_fst hn hφψ hψφ])
   have hdiscD : regularDiscr ℤ (fun i ↦ (prod.endLinearEquiv A B).symm ((0, d i), (0, 0))) =
       2 ^ Fintype.card κ * regularDiscr ℤ d := by
-    rw [regularDiscr_def, regularDiscr_def, ← Matrix.det_smul]
+    rw [regularDiscr_def, regularDiscr_eq_gramDet, ← LinearMap.BilinForm.gramDet_smul_left,
+      LinearMap.BilinForm.gramDet_def]
     exact congrArg Matrix.det (Matrix.ext fun i j ↦ by
       simp [regularTraceForm_corner_snd hn hφψ hψφ])
   have hdetP : (Matrix.of fun i j ↦ regularTraceForm ℤ (End (prod A B))
       ((prod.endLinearEquiv A B).symm ((0, 0), (u i, 0)))
       ((prod.endLinearEquiv A B).symm ((0, 0), (0, v j)))).det ^ 2 =
       2 ^ (2 * Fintype.card μ) * (compTracePairing A B).crossDiscr u v := by
-    rw [LinearMap.crossDiscr_def, pow_mul', ← mul_pow, ← Matrix.det_smul]
+    rw [← LinearMap.crossDiscr_smul, LinearMap.crossDiscr_def]
     exact congrArg (fun M : Matrix μ μ ℤ ↦ M.det ^ 2) (Matrix.ext fun i j ↦ by
       simp [regularTraceForm_corner_hom hn hφψ hψφ])
   rw [regularDiscr_blockFamily, hdiscA, hdiscD, hdetP]
