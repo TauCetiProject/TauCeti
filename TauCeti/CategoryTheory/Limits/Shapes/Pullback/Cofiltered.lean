@@ -38,6 +38,10 @@ The comparison is `Cone.pullbackOverIso`, with the underlying identity recorded 
 `Cone.pullbackMap_eq_of_pullbackMap_comp_eq`. The same comparison with the factors of each
 pullback swapped, `(Z ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ Z ×_{Dᵢ} S`, is `Cone.pullbackSndOverIso`.
 
+A model `p : Y ⟶ Dᵢ` of a morphism `f : X ⟶ c.pt`, that is a cartesian square from `f` to `p`
+over `c.π.app i`, base changes to a model `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` at every later stage
+(`CategoryTheory.Limits.Cone.exists_isPullback_pullback_snd`).
+
 Inheritance of a morphism property can be reduced to the diagram base changed along the target
 (`CategoryTheory.MorphismProperty.exists_pullbackMap_of_pullbackOver`). This transport requires
 only pullbacks and invariance under precomposition with isomorphisms; the cone need not be limiting
@@ -280,6 +284,18 @@ theorem Cone.pullbackMap_eq_of_pullbackMap_comp_eq (c : Cone D)
     have key := c.pullbackOverIso_hom_pullbackMap hji p
     rw [Category.assoc, Category.assoc, ← h, reassoc_of% key]
     simp
+
+omit [HasPullbacks C] in
+/-- A model of `f : X ⟶ c.pt` at a stage base changes to a model at any later stage: if `f` is the
+base change of `p : Y ⟶ Dᵢ` along `c.π.app i`, then for `hji : j ⟶ i` it is also the base change
+of `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` along `c.π.app j`, by a morphism lifting the given one to `Y`. -/
+theorem Cone.exists_isPullback_pullback_snd (c : Cone D) {i j : I} (hji : j ⟶ i) {X Y : C}
+    {f : X ⟶ c.pt} {p : Y ⟶ D.obj i} [HasPullback p (D.map hji)] {g : X ⟶ Y}
+    (H : IsPullback g f p (c.π.app i)) :
+    ∃ g' : X ⟶ pullback p (D.map hji), IsPullback g' f (pullback.snd p (D.map hji)) (c.π.app j) ∧
+      g' ≫ pullback.fst p (D.map hji) = g := by
+  have H' : IsPullback g f p (c.π.app j ≫ D.map hji) := by rwa [c.w]
+  exact ⟨_, H'.of_right' (.of_hasPullback p (D.map hji)), IsPullback.lift_fst _ _ _ _⟩
 
 end CategoryTheory.Limits
 

@@ -30,7 +30,7 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
-* `Representation.Equiv.ofGLIntertwiner`: an invertible intertwining matrix gives an
+* `Matrix.GeneralLinearGroup.ofGLIntertwiner`: an invertible intertwining matrix gives an
   equivalence of the two linear representations.
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
@@ -148,41 +148,6 @@ theorem isIntertwiningMap_ofGL_comp_mulVecLin_iff {G H K m : Type*} [Monoid G] [
     refine ⟨fun g v ↦ ?_⟩
     simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) (h g)
 
-section ChangeBasis
-
-variable {ρ σ : Γ →* GL n A} (a : GL n A) (h : ∀ g, a * ρ g = σ g * a)
-
-/-- A single invertible matrix intertwining the actions gives an equivalence
-of the corresponding linear representations. -/
-def Equiv.ofGLIntertwiner : Equiv (ofGL ρ) (ofGL σ) := by
-  have ha : (TauCeti.matrixLinearEquiv a).toLinearMap = a.val.mulVecLin :=
-    LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply a v
-  refine Equiv.mk (TauCeti.matrixLinearEquiv a) fun g ↦ ?_
-  rw [ha, ofGL_apply, ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
-    Matrix.mulVecLin_comp_mulVecLin_eq_iff]
-  exact congrArg Units.val (h g)
-
-@[simp]
-theorem Equiv.ofGLIntertwiner_apply (v : n → A) :
-    Equiv.ofGLIntertwiner a h v = a.val *ᵥ v :=
-  TauCeti.matrixGeneralLinearEquiv_apply a v
-
-@[simp]
-theorem Equiv.ofGLIntertwiner_symm_apply (v : n → A) :
-    (Equiv.ofGLIntertwiner a h).symm v = (a⁻¹).val *ᵥ v := by
-  have hi : Function.Injective (Equiv.ofGLIntertwiner a h) :=
-    (Equiv.ofGLIntertwiner a h).injective
-  apply hi
-  rw [Equiv.apply_symm_apply, Equiv.ofGLIntertwiner_apply]
-  exact (Matrix.GeneralLinearGroup.mulVec_inv_mulVec a v).symm
-
-@[simp]
-theorem Equiv.ofGLIntertwiner_toLinearMap :
-    (Equiv.ofGLIntertwiner a h).toIntertwiningMap.toLinearMap = a.val.mulVecLin :=
-  LinearMap.ext fun v ↦ Equiv.ofGLIntertwiner_apply a h v
-
-end ChangeBasis
-
 /-- An equivalence between two `Representation.ofGL` representations over a commutative ring yields
 a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
 theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* GL n R}
@@ -200,6 +165,45 @@ theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* G
   exact ⟨P⁻¹, fun g ↦ by simp [hP g, mul_assoc]⟩
 
 end Representation
+
+namespace Matrix.GeneralLinearGroup
+
+open Representation
+
+variable {Γ A : Type*} [Monoid Γ] [CommSemiring A] {n : Type*} [Fintype n] [DecidableEq n]
+
+variable {ρ σ : Γ →* GL n A} (a : GL n A) (h : ∀ g, a * ρ g = σ g * a)
+
+/-- A single invertible matrix intertwining the actions gives an equivalence
+of the corresponding linear representations. -/
+def ofGLIntertwiner : Representation.Equiv (ofGL ρ) (ofGL σ) := by
+  have ha : (TauCeti.matrixLinearEquiv a).toLinearMap = a.val.mulVecLin :=
+    LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply a v
+  refine Representation.Equiv.mk (TauCeti.matrixLinearEquiv a) fun g ↦ ?_
+  rw [ha, ofGL_apply, ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
+    Matrix.mulVecLin_comp_mulVecLin_eq_iff]
+  exact congrArg Units.val (h g)
+
+@[simp]
+theorem ofGLIntertwiner_apply (v : n → A) :
+    a.ofGLIntertwiner h v = a.val *ᵥ v :=
+  TauCeti.matrixGeneralLinearEquiv_apply a v
+
+@[simp]
+theorem ofGLIntertwiner_symm_apply (v : n → A) :
+    (a.ofGLIntertwiner h).symm v = (a⁻¹).val *ᵥ v := by
+  have hi : Function.Injective (a.ofGLIntertwiner h) :=
+    (a.ofGLIntertwiner h).injective
+  apply hi
+  rw [Representation.Equiv.apply_symm_apply, ofGLIntertwiner_apply]
+  exact (mulVec_inv_mulVec a v).symm
+
+@[simp]
+theorem ofGLIntertwiner_toLinearMap :
+    (a.ofGLIntertwiner h).toIntertwiningMap.toLinearMap = a.val.mulVecLin :=
+  LinearMap.ext fun v ↦ a.ofGLIntertwiner_apply h v
+
+end Matrix.GeneralLinearGroup
 
 namespace TauCeti
 

@@ -198,16 +198,8 @@ theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
     (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
   refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
-  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
-  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
-  simp only [RingHom.mapMatrix_apply]
-  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγ,
-    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
-    Matrix.mul_one, hg]
-  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+  rw [Matrix.map_one_add_mul_mul_eq hA hB g.inv_mul, Units.val_mul, Units.val_mul,
+    GeneralLinearGroup.val_map_apply, hγ]
 
 section Residue
 
