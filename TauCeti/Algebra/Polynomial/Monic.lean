@@ -104,10 +104,10 @@ theorem Monic.eq_of_pow_eq_pow {p q : S[X]} (hp : p.Monic) (hq : q.Monic) {n : �
   have hpq : p.natDegree = q.natDegree := by
     have := congrArg natDegree h
     rwa [hp.natDegree_pow, hq.natDegree_pow, Nat.mul_right_inj hn0] at this
-  have hc := hp.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub hq hpq n
-  rw [h, sub_self, coeff_zero, eq_comm, (Nat.cast_commute n _).eq,
-    mul_right_mem_nonZeroDivisors_eq_zero_iff hn, leadingCoeff_eq_zero, sub_eq_zero] at hc
-  exact hc
+  have hp' : p.IsMonicOfDegree p.natDegree := ⟨rfl, hp⟩
+  apply hp'.eq_of_degree_pow_sub_pow_lt ⟨hpq.symm, hq⟩ hn
+  rw [h, sub_self, degree_zero]
+  exact WithBot.bot_lt_coe _
 
 end PowSubPow
 

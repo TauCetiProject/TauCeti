@@ -67,6 +67,18 @@ public section
 
 namespace Polynomial
 
+/-- Composition on the right by a nonconstant polynomial scales a strict degree bound
+by the degree of that polynomial. -/
+theorem degree_comp_lt {R : Type*} [Semiring R] {p q : R[X]} {k : ℕ}
+    (hp : p.degree < ↑k) (hq : q.natDegree ≠ 0) :
+    (p.comp q).degree < ↑(k * q.natDegree) := by
+  by_cases h0 : p = 0
+  · rw [h0, zero_comp, degree_zero]
+    exact WithBot.bot_lt_coe _
+  rw [← natDegree_lt_iff_degree_lt h0] at hp
+  exact degree_le_natDegree.trans_lt (Nat.cast_lt.2 (natDegree_comp_le.trans_lt
+    (Nat.mul_lt_mul_of_pos_right hp (Nat.pos_of_ne_zero hq))))
+
 variable {R : Type*} [CommRing R]
 
 /-- Modulo a prime ideal, both factors of a compositional identity `p.comp q = X` have degree

@@ -20,10 +20,6 @@ polynomial `C` of degree `m` whose `r`-th power agrees with `A` in all degrees a
 
 * `Polynomial.IsMonicOfDegree.exists_degree_sub_pow_lt`: existence, for `r` invertible.
 * `Polynomial.IsMonicOfDegree.eq_of_degree_sub_pow_lt`: uniqueness, for `r` not a zero divisor.
-* `Polynomial.degree_comp_sub_comp_pow_lt`: composition on the right with a nonconstant polynomial
-  `q` preserves the degree bound, scaled by `deg q`: `deg (A - C ^ r) < m * (r - 1)` gives
-  `deg (A ∘ q - (C ∘ q) ^ r) < m * deg q * (r - 1)`. For monic `q` it therefore takes approximate
-  roots to approximate roots.
 
 ## References
 
@@ -91,27 +87,8 @@ theorem IsMonicOfDegree.eq_of_degree_sub_pow_lt {A C D : R[X]} {r m : ℕ}
     (hC : C.IsMonicOfDegree m) (hD : D.IsMonicOfDegree m) (hr : (r : R) ∈ nonZeroDivisors R)
     (hAC : (A - C ^ r).degree < ↑(m * (r - 1))) (hAD : (A - D ^ r).degree < ↑(m * (r - 1))) :
     C = D := by
-  have hcoeff := hC.coeff_pow_sub_pow hD le_rfl r
-  have hlt : (C ^ r - D ^ r).degree < ↑(m * (r - 1)) := by
-    rw [← sub_sub_sub_cancel_left _ _ A]
-    exact (degree_sub_le _ _).trans_lt (max_lt hAD hAC)
-  rw [(degree_lt_iff_coeff_zero _ _).1 hlt _ (Nat.le_add_right _ _), coeff_natDegree,
-    (Nat.cast_commute r _).eq] at hcoeff
-  exact sub_eq_zero.1 (leadingCoeff_eq_zero.1
-    ((mul_right_mem_nonZeroDivisors_eq_zero_iff hr).1 hcoeff.symm))
-
-omit [Ring R] in
-/-- If `C ^ r` agrees with `A` in all degrees at least `m * (r - 1)` and `q` is not constant, then
-`(C ∘ q) ^ r` agrees with `A ∘ q` in all degrees at least `m * deg q * (r - 1)`. -/
-theorem degree_comp_sub_comp_pow_lt [CommRing R] {A C q : R[X]} {r m : ℕ}
-    (hAC : (A - C ^ r).degree < ↑(m * (r - 1))) (hq : q.natDegree ≠ 0) :
-    (A.comp q - C.comp q ^ r).degree < ↑(m * q.natDegree * (r - 1)) := by
-  rw [← pow_comp, ← sub_comp, mul_right_comm]
-  by_cases h0 : A - C ^ r = 0
-  · rw [h0, zero_comp, degree_zero]
-    exact WithBot.bot_lt_coe _
-  rw [← natDegree_lt_iff_degree_lt h0] at hAC
-  exact degree_le_natDegree.trans_lt (Nat.cast_lt.2 (natDegree_comp_le.trans_lt
-    (Nat.mul_lt_mul_of_pos_right hAC (Nat.pos_of_ne_zero hq))))
+  apply hC.eq_of_degree_pow_sub_pow_lt hD hr
+  rw [← sub_sub_sub_cancel_left _ _ A]
+  exact (degree_sub_le _ _).trans_lt (max_lt hAD hAC)
 
 end Polynomial

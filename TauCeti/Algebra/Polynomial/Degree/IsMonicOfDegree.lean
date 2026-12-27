@@ -104,6 +104,17 @@ theorem IsMonicOfDegree.coeff_pow_sub_pow {R : Type*} [Ring R] {p q : R[X]} {m d
       coeff_mul_add_eq_of_natDegree_le hdeg hq.natDegree_eq.le, ih, hc2]
     rw [one_mul, mul_one, Nat.cast_add_one, add_one_mul (↑s + 1 : R), add_comm]
 
+/-- Two monic polynomials of degree `m` coincide if their `r`-th powers agree in all degrees
+at least `m * (r - 1)` and `r` is not a zero divisor. -/
+theorem IsMonicOfDegree.eq_of_degree_pow_sub_pow_lt {R : Type*} [Ring R] {p q : R[X]} {r m : ℕ}
+    (hp : p.IsMonicOfDegree m) (hq : q.IsMonicOfDegree m) (hr : (r : R) ∈ nonZeroDivisors R)
+    (hlt : (p ^ r - q ^ r).degree < ↑(m * (r - 1))) : p = q := by
+  have hcoeff := hp.coeff_pow_sub_pow hq le_rfl r
+  rw [(degree_lt_iff_coeff_zero _ _).1 hlt _ (Nat.le_add_right _ _), coeff_natDegree,
+    (Nat.cast_commute r _).eq] at hcoeff
+  exact sub_eq_zero.1 (leadingCoeff_eq_zero.1
+    ((mul_right_mem_nonZeroDivisors_eq_zero_iff hr).1 hcoeff.symm))
+
 /-- The remainder on division by a monic polynomial of degree `n` has degree less than `n`. -/
 theorem IsMonicOfDegree.degree_modByMonic_lt {R : Type*} [Ring R] {q : R[X]} {n : ℕ}
     (hq : q.IsMonicOfDegree n) (p : R[X]) : (p %ₘ q).degree < n := by

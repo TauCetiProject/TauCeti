@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.FieldTheory.Relrank
+import TauCeti.Algebra.Polynomial.Degree.Comp
 import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.FieldTheory.RatFunc.Polynomial.Luroth
 import TauCeti.RingTheory.Polynomial.Monic.ApproximateRoot
@@ -57,8 +58,8 @@ private theorem exists_comp_isMonicOfDegree_degree_sub_pow_lt {G' U Q : F[X]} {n
   have hUm : U.IsMonicOfDegree (r * μ) :=
     .of_comp hn (by rw [← hU, show r * μ * n = n * μ * r by ring]; exact hQ) hG
   obtain ⟨C, hC, hUC⟩ := hUm.exists_degree_sub_pow_lt hr.isUnit
-  have hCG := degree_comp_sub_comp_pow_lt hUC (hG.natDegree_eq.trans_ne hn)
-  rw [hG.natDegree_eq, ← hU, mul_comm μ n] at hCG
+  have hCG := degree_comp_lt hUC (hG.natDegree_eq.trans_ne hn)
+  rw [sub_comp, pow_comp, hG.natDegree_eq, ← hU, mul_right_comm, mul_comm μ n] at hCG
   exact ⟨C, mul_comm μ n ▸ hC.comp hn hG, hCG⟩
 
 /-- If `F(G) ∩ F(H)` contains a polynomial `A` whose degree is not zero in `F`, then it contains a
