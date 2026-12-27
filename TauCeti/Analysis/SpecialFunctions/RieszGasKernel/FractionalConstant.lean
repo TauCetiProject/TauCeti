@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
 /-! Normalization of the fractional Laplacian of a Riesz gas kernel. -/
 
-@[expose] public section
+public section
 noncomputable section
 open Real
 
@@ -20,6 +20,12 @@ namespace TauCeti
 def gasKernelFractionalConstant (d : ℕ) (s : ℝ) : ℝ :=
   (2 * π) ^ ((d : ℝ) - s) * (π ^ (s - (d : ℝ) / 2) * Gamma (((d : ℝ) - s) / 2) /
     (2 * Gamma (s / 2 + 1)))
+
+/-- Factored form separating the Fourier normalization from the Gamma ratio. -/
+theorem gasKernelFractionalConstant_def (d : ℕ) (s : ℝ) :
+    gasKernelFractionalConstant d s =
+      (2 * π) ^ ((d : ℝ) - s) * (π ^ (s - (d : ℝ) / 2) * Gamma (((d : ℝ) - s) / 2) /
+        (2 * Gamma (s / 2 + 1))) := (rfl)
 
 /-- Positivity holds across the logarithmic transition. -/
 theorem gasKernelFractionalConstant_pos {d : ℕ} {s : ℝ} (hs : -2 < s) (hd : s < d) :
