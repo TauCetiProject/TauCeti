@@ -43,6 +43,12 @@ faces are false without this assumption.
   vertices.
 * `TauCeti.CombinatorialMap.hasSimpleBoundary_faceOf_iff_ncard`: a finite face has a simple boundary
   if and only if it has as many vertices as its degree.
+* `TauCeti.CombinatorialMap.hasSimpleBoundary_faceOf_of_faceDegree_eq_three`: in a map without
+  loops, every triangle has a simple boundary.
+* `TauCeti.CombinatorialMap.HasSimpleBoundary.faceOf_α_ne`,
+  `TauCeti.CombinatorialMap.HasSimpleBoundary.ncard_image_edgeOf`: if a face with a simple boundary
+  does not have degree `2`, then it lies on one side only of each edge on its boundary, and it has
+  as many edges as its degree.
 * `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.vertexCount_eq`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.edgeCount_add_three`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells.
@@ -164,12 +170,62 @@ theorem hasSimpleBoundary_faceOf_iff_ncard {d : D} (hd : d ∈ periodicPts M.fac
     ncard_image_iff hfin]
 
 variable {M} in
+/-- In a map without loops, every face of degree `3` has a simple boundary, because the edges of the
+face join any two of its three vertices. -/
+theorem hasSimpleBoundary_faceOf_of_faceDegree_eq_three [M.multigraph.Loopless] {d : D}
+    (h : M.faceDegree d = 3) : M.HasSimpleBoundary (M.faceOf d) := by
+  have hne (x : D) : M.vertexOf x ≠ M.vertexOf (M.facePerm x) := (M.isLink_edgeOf_facePerm x).ne
+  have hd : minimalPeriod M.facePerm d = 3 := by rw [← faceDegree_def, h]
+  have h₀ := hne d
+  have h₁ := hne (M.facePerm d)
+  have h₂ := hne (M.facePerm (M.facePerm d))
+  have hper : M.facePerm (M.facePerm (M.facePerm d)) = d := by
+    simpa [hd] using iterate_minimalPeriod (f := M.facePerm) (x := d)
+  rw [hper] at h₂
+  rw [hasSimpleBoundary_faceOf_iff_injOn_iterate
+    (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)), h]
+  intro i hi j hj hij
+  rw [mem_Iio] at hi hj
+  interval_cases i <;> interval_cases j <;>
+    simp only [iterate_zero, id_eq, iterate_succ_apply] at hij <;> grind
+
+variable {M} in
 /-- The number of vertices on a simple boundary is the degree of the face. If the face is infinite,
 then both sides are `0`. -/
 theorem HasSimpleBoundary.ncard_boundaryVertices {d : D} (h : M.HasSimpleBoundary (M.faceOf d)) :
     (M.boundaryVertices (M.faceOf d)).ncard = M.faceDegree d := by
   rw [boundaryVertices_def, ← ncard_preimage_faceOf]
   exact (M.hasSimpleBoundary_iff_injOn.1 h).ncard_image
+
+variable {M} in
+/-- If a face has a simple boundary and its degree is not `2`, then every edge on its boundary has a
+different face on the other side. The only face of the single edge has degree `2` and lies on both
+sides of the edge. -/
+theorem HasSimpleBoundary.faceOf_α_ne {d : D} (h : M.HasSimpleBoundary (M.faceOf d))
+    (hd : M.faceDegree d ≠ 2) : M.faceOf (M.α d) ≠ M.faceOf d := by
+  intro hα
+  have heq := M.hasSimpleBoundary_iff.1 h
+  -- The opposite dart is the next dart of the face, and the rotation fixes both.
+  have hφ : M.facePerm d = M.α d :=
+    heq _ _ (M.faceOf_facePerm d) hα (by rw [facePerm_apply, vertexOf_σ])
+  have hσ : M.σ d = d := heq _ _ (by rw [faceOf_σ, hα]) rfl (M.vertexOf_σ d)
+  refine hd ?_
+  rw [faceDegree_def, minimalPeriod_eq_prime_iff, IsFixedPt, hφ]
+  exact ⟨by simp [IsPeriodicPt, IsFixedPt, hφ, hσ], M.α_free d⟩
+
+variable {M} in
+/-- The number of edges on a simple boundary is the degree of the face, if this degree is not `2`.
+If the face is infinite, then both sides are `0`. The only face of the single edge has degree `2`
+and one edge. -/
+theorem HasSimpleBoundary.ncard_image_edgeOf {d : D} (h : M.HasSimpleBoundary (M.faceOf d))
+    (hd : M.faceDegree d ≠ 2) :
+    (M.edgeOf '' (M.faceOf ⁻¹' {M.faceOf d})).ncard = M.faceDegree d := by
+  rw [← ncard_preimage_faceOf]
+  refine InjOn.ncard_image fun x (hx : M.faceOf x = _) y (hy : M.faceOf y = _) hxy ↦ ?_
+  refine ((M.edgeOf_eq_edgeOf_iff.1 hxy).resolve_right ?_).symm
+  rintro rfl
+  exact HasSimpleBoundary.faceOf_α_ne (hx ▸ h) (M.faceDegree_eq_of_faceOf_eq hx ▸ hd)
+    (hy.trans hx.symm)
 
 /-- The face of `d` in the mirror image has a simple boundary iff the face of the opposite dart
 `α d` in the map has one. -/

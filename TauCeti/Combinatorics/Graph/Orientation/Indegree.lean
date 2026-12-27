@@ -59,6 +59,18 @@ theorem outdegree_def [DecidableEq G.vertexSet] (o : Orientation G) (v : G.verte
   rw [outdegree]
   congr
 
+/-- The head of an edge has a positive indegree. -/
+theorem indegree_head_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.indegree (o.head e) := by
+  classical
+  rw [indegree_def]
+  exact card_pos.2 ⟨e, by simp⟩
+
+/-- The tail of an edge has a positive outdegree. -/
+theorem outdegree_tail_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.outdegree (o.tail e) := by
+  classical
+  rw [outdegree_def]
+  exact card_pos.2 ⟨e, by simp⟩
+
 @[simp]
 theorem indegree_reverse (o : Orientation G) (v : G.vertexSet) :
     o.reverse.indegree v = o.outdegree v := by

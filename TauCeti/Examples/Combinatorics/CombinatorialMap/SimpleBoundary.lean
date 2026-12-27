@@ -89,6 +89,12 @@ theorem isPlanar_triangle : triangle.IsPlanar := by
   rw [isPlanar_iff_ofTwo, triangle, ofFacePerm_σ, ofFacePerm_α]
   decide +kernel
 
+/-- The triangle has no loops and no multiple edges. -/
+theorem simple_multigraph_triangle : triangle.multigraph.Simple := by
+  simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff, ne_eq]
+  rw [triangle, ofFacePerm_σ, ofFacePerm_α]
+  decide +kernel
+
 /-- The triangle is a triangulation of the `3`-gon with simple boundary. -/
 theorem isSimpleBoundaryTriangulation_triangle : triangle.IsSimpleBoundaryTriangulation 0 3 := by
   rw [isSimpleBoundaryTriangulation_iff_sameCycle, triangle, ofFacePerm_σ, facePerm_ofFacePerm]

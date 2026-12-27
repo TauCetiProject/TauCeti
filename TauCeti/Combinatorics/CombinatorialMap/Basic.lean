@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Graph.Basic
+public import Mathlib.Combinatorics.Graph.Simple
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -58,11 +58,14 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
   vertex degrees and the face degrees both sum to the number of darts.
 * `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
   `k` times the number of faces is twice the number of edges;
+  `TauCeti.CombinatorialMap.mul_faceCount_le_two_mul_edgeCount` is the inequality for faces of
+  degree at least `k`;
   `TauCeti.CombinatorialMap.faceDegree_add_mul_faceCount` is the version in which one face can have
   another degree.
 * `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
   are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
-  `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
+  `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph, and
+  `TauCeti.CombinatorialMap.simple_multigraph_iff` says when it has no loops and multiple edges.
 * `TauCeti.CombinatorialMap.isLink_edgeOf_facePerm`,
   `TauCeti.CombinatorialMap.chain_periodicOrbit_facePerm`: the edge of `d` links the vertex of `d`
   to the vertex of `φ d`, so for a finite face the periodic orbit of `d` under `φ` is the boundary
@@ -452,6 +455,30 @@ theorem mul_faceCount_eq_two_mul_edgeCount {k : ℕ} (h : ∀ d, M.faceDegree d 
     (M.faceDegree_def d).symm.trans (h d)
 
 variable {M} in
+/-- If every face of a map has degree at least `k`, then `k` times the number of faces is at most
+twice the number of edges. If there are infinitely many darts, then both sides are `0`. -/
+theorem mul_faceCount_le_two_mul_edgeCount {k : ℕ} (h : ∀ d, k ≤ M.faceDegree d) :
+    k * M.faceCount ≤ 2 * M.edgeCount := by
+  obtain rfl | hk := k.eq_zero_or_pos
+  · simp
+  obtain _ | hD := finite_or_infinite D
+  swap
+  · -- All the faces are finite, so there are infinitely many of them.
+    have hfiber (f : M.Face) : (M.faceOf ⁻¹' {f}).Finite := by
+      obtain ⟨d, rfl⟩ := M.faceOf_surjective f
+      exact Set.finite_of_ncard_pos (by rw [ncard_preimage_faceOf]; exact hk.trans_le (h d))
+    have : Infinite M.Face := not_finite_iff_infinite.1 fun _ ↦
+      not_finite_iff_infinite.2 hD <| Set.finite_univ_iff.1 <|
+        (Set.toFinite Set.univ).preimage' (f := M.faceOf) fun f _ ↦ hfiber f
+    simp [← natCard_face]
+  have := Fintype.ofFinite D
+  have := Fintype.ofFinite M.Face
+  have hsum : Fintype.card M.Face • k ≤ ∑ f : M.Face, M.faceDegree f.out :=
+    Finset.card_nsmul_le_sum _ _ _ fun f _ ↦ h f.out
+  rw [sum_faceDegree, smul_eq_mul, mul_comm] at hsum
+  rwa [two_mul_edgeCount, ← natCard_face, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+
+variable {M} in
 /-- If all the faces of a finite map other than the face of `r` have degree `k`, then the degree of
 the face of `r` plus `k` times the number of the other faces is twice the number of edges. The
 number of the other faces is `M.faceCount - 1`; the subtraction is avoided by adding `k` to both
@@ -508,6 +535,24 @@ theorem isLoopAt_edgeOf_iff (d : D) :
     M.multigraph.IsLoopAt (M.edgeOf d) (M.vertexOf d) ↔ M.vertexOf (M.α d) = M.vertexOf d :=
   ⟨fun h ↦ (M.isLink_edgeOf d).right_unique h,
     fun h ↦ by simpa only [Graph.IsLoopAt, h] using M.isLink_edgeOf d⟩
+
+/-- The multigraph of a map is simple iff no edge is a loop and two darts with the same start vertex
+and the same end vertex are equal. -/
+theorem simple_multigraph_iff :
+    M.multigraph.Simple ↔ (∀ d, M.vertexOf (M.α d) ≠ M.vertexOf d) ∧
+      ∀ d d', M.vertexOf d = M.vertexOf d' → M.vertexOf (M.α d) = M.vertexOf (M.α d') → d = d' := by
+  refine ⟨fun h ↦ ?_, fun ⟨hloop, hpar⟩ ↦ { not_isLoopAt := ?_, eq_of_isLink := ?_ }⟩
+  · have hloop (d : D) : M.vertexOf (M.α d) ≠ M.vertexOf d := (M.isLink_edgeOf d).ne.symm
+    refine ⟨hloop, fun d d' hd hd' ↦ ?_⟩
+    have hlink := M.isLink_edgeOf d'
+    rw [← hd, ← hd'] at hlink
+    refine ((M.edgeOf_eq_edgeOf_iff.1 ((M.isLink_edgeOf d).eq hlink)).resolve_right ?_).symm
+    rintro rfl
+    exact hloop d hd.symm
+  · rintro _ _ ⟨d, rfl, rfl, hd⟩
+    exact hloop d hd
+  · rintro _ _ _ _ ⟨d, rfl, rfl, rfl⟩ ⟨d', rfl, hd, hd'⟩
+    rw [hpar d d' hd.symm hd'.symm]
 
 /-- The edge of a dart `d` links the vertex of `d` to the vertex of the next dart `φ d` of its
 face. -/

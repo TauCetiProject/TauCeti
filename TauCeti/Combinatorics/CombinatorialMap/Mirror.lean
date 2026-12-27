@@ -43,6 +43,8 @@ root `ρ` has to be mirrored with the root `α ρ`.
   `TauCeti.CombinatorialMap.genus_mirror`, `TauCeti.CombinatorialMap.isPlanar_mirror_iff`: the
   mirror image preserves connectedness and, when there are finitely many darts, the Euler
   characteristic, the genus and planarity.
+* `TauCeti.CombinatorialMap.simple_multigraph_mirror_iff`: the mirror image has no loops and no
+  multiple edges iff the map has none.
 * `TauCeti.CombinatorialMap.dist_graph_mirror`: the mirror image preserves the graph distance.
 * `TauCeti.CombinatorialMap.toPermutationTriple_mirror`: the triple of the mirror image is the
   mirror of the triple, relabelled by `α`.
@@ -260,6 +262,11 @@ theorem isPlanar_mirror_iff : M.mirror.IsPlanar ↔ M.IsPlanar := by
 end Finite
 
 /-! ### The graph -/
+
+/-- The mirror image has no loops and no multiple edges iff the map has none. -/
+@[simp]
+theorem simple_multigraph_mirror_iff : M.mirror.multigraph.Simple ↔ M.multigraph.Simple := by
+  simp only [simple_multigraph_iff, mirror_α, ne_eq, vertexOf_mirror_eq_iff]
 
 /-- The graph of a map is isomorphic to the graph of its mirror image, by the bijection of the
 vertices that keeps the vertex of every dart. -/
