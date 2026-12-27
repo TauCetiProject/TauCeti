@@ -191,13 +191,17 @@ between the pullbacks of pairings, the transposition `T` and the family
 `G = Homotopy.pairingSquare`. -/
 @[reassoc]
 theorem quadraticPairingIncl_succ_quadraticPairingComplexMap_hom (h : Homotopy φ₁ φ₂)
-    (J : ModuleWithInvolution R M) {n m p q r : ℤ} (hnm : n + 1 = m) (s : ℕ)
-    (hp : p + (s + 1 : ℕ) = n) (hq : q + (s + 1 : ℕ) = m) (hr : r + s = m) :
+    (J : ModuleWithInvolution R M) {n m p q r : ℤ} (s : ℕ) (hp : p + (s + 1 : ℕ) = n)
+    (hq : q + (s + 1 : ℕ) = m) (hr : r + s = m) :
     J.quadraticPairingIncl K (s + 1) hp ≫ (h.quadraticPairingComplexMap J).hom n m =
       (h.pairingComplexMap h J).hom p q ≫ J.quadraticPairingIncl K' (s + 1) hq +
         n.negOnePow • (J.pairingTranspose K K).f p ≫ h.pairingSquare J p r ≫
-          J.quadraticPairingIncl K' s hr :=
-  homotopyOrbitsIncl_succ_homotopyOrbitsMap_hom _ _ _ _ _ _ hnm s hp hq hr
+          J.quadraticPairingIncl K' s hr := by
+  by_cases hnm : n + 1 = m
+  · exact homotopyOrbitsIncl_succ_homotopyOrbitsMap_hom _ _ _ _ _ _ hnm s hp hq hr
+  · rw [Homotopy.zero _ n m (by simpa using hnm), Homotopy.zero _ p q (by simp; omega),
+      h.pairingSquare_eq_zero J (by omega)]
+    simp
 
 end Homotopy
 
