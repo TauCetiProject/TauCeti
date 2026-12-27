@@ -17,14 +17,14 @@ the same residue group.
 
 public section
 
-namespace CharacterModule
+namespace TauCeti.CharacterModule
 
 variable {G : Type*} [AddGroup G] {g : G} (hg : ∀ x, x ∈ AddSubgroup.zmultiples g)
   {n : ℕ} [NeZero n] (hn : Nat.card G = n)
 
 /-- Parametrize the characters of a finite cyclic group by their values on a generator. -/
 noncomputable def zmodEquivOfGenerator : ZMod n ≃+ (G →+ AddCircle (1 : ℚ)) :=
-  (isMatlisGenerator_toRatAddCircle n).linearEquiv.toAddEquiv.trans
+  (_root_.CharacterModule.isMatlisGenerator_toRatAddCircle n).linearEquiv.toAddEquiv.trans
     (zmodAddEquivOfGenerator hg hn).addMonoidHomCongrLeft
 
 /-- The character indexed by `a` takes the element indexed by `b` to `ab / n` modulo ℤ. -/
@@ -32,10 +32,13 @@ noncomputable def zmodEquivOfGenerator : ZMod n ≃+ (G →+ AddCircle (1 : ℚ)
 theorem zmodEquivOfGenerator_apply (a b : ZMod n) :
     zmodEquivOfGenerator hg hn a (zmodAddEquivOfGenerator hg hn b) =
       ZMod.toRatAddCircle n (a * b) := by
-  change ((isMatlisGenerator_toRatAddCircle n).linearEquiv a)
+  -- Rewriting trans_apply cannot see through CharacterModule to the additive hom type.
+  -- Expose precomposition by the inverse and evaluate the Matlis character at b.
+  have hχ := _root_.CharacterModule.isMatlisGenerator_toRatAddCircle n
+  change (hχ.linearEquiv a)
     ((zmodAddEquivOfGenerator hg hn).symm (zmodAddEquivOfGenerator hg hn b)) = _
   rw [AddEquiv.symm_apply_apply]
-  exact DFunLike.congr_fun ((isMatlisGenerator_toRatAddCircle n).linearEquiv_apply a) b
+  exact DFunLike.congr_fun (hχ.linearEquiv_apply a) b
 
 /-- The character indexed by `a` sends the generator to `a / n` modulo ℤ. -/
 @[simp]
@@ -57,4 +60,4 @@ theorem zmodEquivOfGenerator_apply_nsmul (a : ZMod n) (k : ℕ) :
   simpa only [Int.cast_natCast, natCast_zsmul] using
     zmodEquivOfGenerator_apply_zsmul hg hn a k
 
-end CharacterModule
+end TauCeti.CharacterModule

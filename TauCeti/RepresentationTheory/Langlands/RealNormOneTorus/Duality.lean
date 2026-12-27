@@ -40,15 +40,16 @@ def dualityEquiv :
     groupCohomology Complex.conjAe.unitsInvRep 1 ≃+
       (Additive (Subgroup.zpowers (-1 : ℂˣ)) →+ AddCircle (1 : ℚ)) :=
   (realNormOneSignEquiv 1 odd_one).trans
-    (CharacterModule.zmodEquivOfGenerator
+    (TauCeti.CharacterModule.zmodEquivOfGenerator
+      (G := Additive (Subgroup.zpowers (-1 : ℂˣ))) (n := 2)
       (g := Additive.ofMul ⟨-1, Subgroup.mem_zpowers (-1 : ℂˣ)⟩)
       (by
         intro x
-        obtain ⟨k, hk⟩ := x.toMul.property
-        exact ⟨k, congrArg Additive.ofMul (Subtype.ext hk)⟩)
-      (by
-        change Nat.card (Subgroup.zpowers (-1 : ℂˣ)) = 2
-        rw [Nat.card_zpowers, TauCeti.Units.orderOf_neg_one_of_charZero]))
+        rw [← SetLike.mem_coe, ← ofMul_image_zpowers_eq_zmultiples_ofMul,
+          Subgroup.zpowers_mk_self_eq_top]
+        exact ⟨x.toMul, Subgroup.mem_top _, rfl⟩)
+      (by rw [Nat.card_congr Additive.toMul, Nat.card_zpowers,
+        TauCeti.Units.orderOf_neg_one_of_charZero]))
 
 /-- On the nonidentity component, a negative real unit pairs to a half modulo ℤ. -/
 @[simp]
@@ -57,7 +58,7 @@ theorem dualityEquiv_unitsInvClass_neg_one (a : ℝˣ) :
       (Additive.ofMul ⟨-1, Subgroup.mem_zpowers _⟩) =
         if 0 < (a : ℝ) then 0 else ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
   rw [dualityEquiv, AddEquiv.trans_apply, realNormOneSignEquiv_unitsInvClass,
-    CharacterModule.zmodEquivOfGenerator_apply_generator]
+    TauCeti.CharacterModule.zmodEquivOfGenerator_apply_generator]
   split <;> simp
 
 end TauCeti.Langlands.RealNormOneTorus
