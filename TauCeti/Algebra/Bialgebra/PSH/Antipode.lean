@@ -35,7 +35,7 @@ alternating relation `∑ₖ (-1)ᵏ xₖ yₙ₋ₖ = 0`. For the symmetric fun
 
 * A. V. Zelevinsky, *Representations of Finite Classical Groups: A Hopf Algebra Approach*,
   Lecture Notes in Mathematics 869, Springer, 1981.
-* D. Grinberg and V. Reiner, *Hopf Algebras in Combinatorics*, arXiv:1409.8356, Definition 3.0.1
+* D. Grinberg and V. Reiner, *Hopf Algebras in Combinatorics*, arXiv:1409.8356, Definition 3.0.1,
   Proposition 1.4.16 (connected graded bialgebras are Hopf algebras), and §2.4 (the antipode of
   the symmetric functions).
 -/
@@ -50,15 +50,6 @@ namespace PSHAlgebra
 
 variable {H Ω : Type*} [Semiring H] [Bialgebra ℤ H] (P : PSHAlgebra H Ω)
 
-/-- `TauCeti.PSHAlgebra.isHomogeneous_comul`, in the form taken by the connected graded criteria of
-`TauCeti.Algebra.HopfAlgebra.ConnectedGraded`. -/
-private theorem isHomogeneous_comul_ofDecomposition :
-    LinearMap.IsHomogeneous (Coalgebra.comul (R := ℤ) (A := H)) P.grading.piece
-      ((InternalGrading.ofDecomposition P.grading.piece).tensorProduct
-        (InternalGrading.ofDecomposition P.grading.piece)).piece 0 := by
-  rw [InternalGrading.ofDecomposition_piece_eq]
-  exact P.isHomogeneous_comul
-
 /-- **A PSH-algebra is a Hopf algebra**, as any connected graded bialgebra is: its antipode is the
 convolution inverse of the identity. An antipode is unique when it exists
 (`HopfAlgebra.eq_antipode_of_convMul_id_eq_one`), so this is the only Hopf algebra structure on
@@ -67,8 +58,7 @@ noncomputable abbrev hopfAlgebra : HopfAlgebra ℤ H :=
   -- The connected graded construction is stated over a ring; a semiring that is a `ℤ`-algebra is
   -- one.
   letI : Ring H := Algebra.semiringToRing ℤ
-  -- An exposed body may refer to the private lemma only inside a proof.
-  TauCeti.HopfAlgebra.ofConnectedGraded (by exact P.isHomogeneous_comul_ofDecomposition)
+  TauCeti.HopfAlgebra.ofConnectedGraded (by simpa using P.isHomogeneous_comul)
     P.algebraMap_grading_piece_zero_surjective
 
 end PSHAlgebra
@@ -83,7 +73,7 @@ variable {H Ω : Type*} [Semiring H] [HopfAlgebra ℤ H] (P : PSHAlgebra H Ω)
 theorem antipode_mem_grading_piece {n : ℕ} {x : H} (hx : x ∈ P.grading.piece n) :
     HopfAlgebra.antipode ℤ x ∈ P.grading.piece n := by
   let : Ring H := Algebra.semiringToRing ℤ
-  exact HopfAlgebra.antipode_mem P.isHomogeneous_comul_ofDecomposition
+  exact HopfAlgebra.antipode_mem (by simpa using P.isHomogeneous_comul)
     P.algebraMap_grading_piece_zero_surjective hx
 
 /-! ### The antipode on canonical sequences -/
