@@ -67,11 +67,11 @@ theorem exists_height_eq_one_of_isOpen_singleton_bot (hR : ¬ IsField R)
   · exact Ideal.one_le_height_of_mem_minimalPrimes_span_singleton
       (by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using hf0) hp
 
-/-- In a domain with comparable primes, every nonzero element of a height-one prime
+/-- If a height-one prime is comparable with every prime, each of its nonzero elements
 defines the singleton generic point as a principal open. -/
 theorem basicOpen_eq_singleton_bot_of_height_eq_one
-    (hchain : ∀ p q : PrimeSpectrum R, p ≤ q ∨ q ≤ p)
-    {p : PrimeSpectrum R} (hp : p.asIdeal.height = 1) {f : R}
+    {p : PrimeSpectrum R} (hchain : ∀ q : PrimeSpectrum R, q ≤ p ∨ p ≤ q)
+    (hp : p.asIdeal.height = 1) {f : R}
     (hf : f ∈ p.asIdeal) (hf0 : f ∉ (⊥ : Ideal R)) :
     (basicOpen f : Set (PrimeSpectrum R)) = {⊥} := by
   ext q
@@ -79,7 +79,7 @@ theorem basicOpen_eq_singleton_bot_of_height_eq_one
   constructor
   · intro hq
     have hn : ¬ p ≤ q := fun h => hq ((asIdeal_le_asIdeal p q).mpr h hf)
-    have hlt : q < p := lt_of_le_not_ge ((hchain q p).resolve_right hn) hn
+    have hlt : q < p := lt_of_le_not_ge ((hchain q).resolve_right hn) hn
     have hh := (Ideal.height_le_iff (n := 1)).mp hp.le q.asIdeal q.isPrime
       ((asIdeal_lt_asIdeal q p).mpr hlt)
     apply PrimeSpectrum.ext
@@ -97,7 +97,8 @@ theorem isOpen_singleton_bot_iff_exists_height_eq_one (hR : ¬ IsField R)
   rintro ⟨p, hp⟩
   obtain ⟨f, hf, hf0⟩ := exists_mem_notMem_of_lt
     (bot_lt_iff_ne_bot.mpr (Ideal.ne_bot_of_height_eq_one hp))
-  exact basicOpen_eq_singleton_bot_of_height_eq_one hchain hp hf hf0 ▸ (basicOpen f).isOpen
+  exact basicOpen_eq_singleton_bot_of_height_eq_one (fun q => hchain q p) hp hf hf0 ▸
+    (basicOpen f).isOpen
 
 example [ValuationRing R] (hR : ¬ IsField R) :
     IsOpen ({⊥} : Set (PrimeSpectrum R)) ↔ ∃ p : PrimeSpectrum R, p.asIdeal.height = 1 :=
