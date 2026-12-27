@@ -94,24 +94,25 @@ end CovariantDerivative
 
 namespace CovariantDerivative
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞ω}
 
-/-- The canonical connection on a real trivial bundle is `C^n` on every open set: it sends
+/-- The canonical connection on a trivial bundle is `C^n` on every open set: it sends
 sections which are `C^(n + 1)` there to derivatives which are `C^n` there. Unlike
 `CovariantDerivative.contMDiffCovariantDerivativeOn_of_isOpen`, this needs no Hausdorff
 hypothesis, since the derivative of a section at a point only depends on the section near it. -/
 theorem contMDiffCovariantDerivativeOn_trivial {u : Set M} (hu : IsOpen u) :
     ContMDiffCovariantDerivativeOn F n (trivial (I := I) (M := M) F).toFun u where
   contMDiff {σ} hσ x hx := by
-    have hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) σ x := by
+    have hf : ContMDiffAt I 𝓘(𝕜, F) (n + 1) σ x := by
       simpa only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
         Trivial.trivialization_apply] using hσ.contMDiffAt (hu.mem_nhds hx)
     exact hf.contMDiffAt_totalSpaceMk_mvfderiv.contMDiffWithinAt
 
-/-- The canonical connection on a real trivial bundle is `C^n` at every regularity order. -/
+/-- The canonical connection on a trivial bundle is `C^n` at every regularity order. -/
 instance : ContMDiffCovariantDerivative (trivial (I := I) (M := M) F) n where
   contMDiff := contMDiffCovariantDerivativeOn_trivial isOpen_univ
 

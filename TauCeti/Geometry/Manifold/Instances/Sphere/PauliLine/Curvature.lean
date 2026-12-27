@@ -23,6 +23,7 @@ The connection `P_ε ∘ d` on the Pauli eigenline `L_ε` over `S²` has curvatu
 * `TauCeti.curvatureTensor_pauliConnection`: the curvature is `(ε / 2) σ(u, v) i`.
 * `TauCeti.pauliCurvatureForm_eq`: the curvature form is `(ε / 2) σ`.
 * `TauCeti.integralTopForm_pauliCurvatureForm`: the flux is `2 π ε`.
+* `TauCeti.inv_two_pi_mul_integralTopForm_pauliCurvatureForm`: the flux divided by `2 π` is `ε`.
 * `TauCeti.I_mul_trace_pauli_commutator`: the trace formula `i tr (P [dP, dP]) = -f`.
 
 ## References
@@ -48,11 +49,11 @@ namespace TauCeti
 local notation "dι" => mvfderiv (𝓡 2) ((↑) : S² → ℝ³)
 
 /-- The derivative of the projection `P_ε` along `v` is `(ε / 2) v ⬝ σ`. -/
-theorem hom_pauliProjection_apply (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡 2) x) (w : ℂ²) :
+private theorem hom_pauliProjection_apply (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡 2) x) (w : ℂ²) :
     (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).hom
         (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²)
-        (fun y ↦ (rangeInclusion (pauliProjection ε) y).comp
-          (rangeRetraction (pauliProjection ε) y)) x v w =
+        (fun y ↦ (rangeInclusion ℝ (pauliProjection ε) y).comp
+          (rangeRetraction ℝ (pauliProjection ε) y)) x v w =
       (((ε : ℤ) : ℝ) / 2) • pauliCLM (dι x v) w := by
   have hP := (contMDiff_pauliInclusion ε).clm_bundle_comp (contMDiff_pauliRetraction ε)
   have h := CovariantDerivative.hom_apply (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²)
@@ -60,8 +61,8 @@ theorem hom_pauliProjection_apply (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡
     (hP.mdifferentiable (by simp) x) (Bundle.Trivial.mdifferentiableAt_mk_const w) v
   refine h.trans ?_
   rw [CovariantDerivative.trivial_apply, CovariantDerivative.trivial_apply, mvfderiv_const]
-  have hcomp : (fun y : S² ↦ (rangeInclusion (pauliProjection ε) y).comp
-      (rangeRetraction (pauliProjection ε) y) w) = fun y ↦ pauliProjection ε y w := by
+  have hcomp : (fun y : S² ↦ (rangeInclusion ℝ (pauliProjection ε) y).comp
+      (rangeRetraction ℝ (pauliProjection ε) y) w) = fun y ↦ pauliProjection ε y w := by
     funext y
     rw [rangeInclusion_comp_rangeRetraction, ContinuousLinearMap.coe_restrictScalars']
   rw [hcomp, mvfderiv_pauliProjection_apply]
@@ -74,10 +75,11 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
         (pauliConnection ε) x u v a =
       (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) •
         pauliComplexStructure ε x a := by
-  have hρι := rangeRetraction_rangeInclusion (isIdempotentElem_pauliProjection ε)
+  have hρι (x : S²) (a : PauliLine ε x) :=
+    rangeRetraction_rangeInclusion ℝ (isIdempotentElem_pauliProjection ε x) a
   let D : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
     (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).summand
-      (rangeInclusion (pauliProjection ε)) (rangeRetraction (pauliProjection ε))
+      (rangeInclusion ℝ (pauliProjection ε)) (rangeRetraction ℝ (pauliProjection ε))
       ((contMDiff_pauliInclusion ε).mdifferentiable (by simp)) hρι
   have hD : pauliConnection ε = D := pauliConnection_eq_summand ε
   have : CovariantDerivative.ContMDiffCovariantDerivative D ∞ := by
@@ -134,6 +136,27 @@ theorem integralTopForm_pauliCurvatureForm (ε : ℤˣ) :
       (pauliCurvatureForm ε) = 2 * Real.pi * ((ε : ℤ) : ℝ) := by
   rw [pauliCurvatureForm_eq, integralTopForm_smul_sphereAreaForm]
   ring
+
+/-- **The normalized flux of the Pauli eigenline `L_ε` is `ε`**, for the outward orientation of
+`S²`. The curvature is `F = i f_ε`, so `∫ i F / (2 π) = -ε`. -/
+theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm (ε : ℤˣ) :
+    (2 * Real.pi)⁻¹ *
+      integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
+        (pauliCurvatureForm ε) = ((ε : ℤ) : ℝ) := by
+  rw [integralTopForm_pauliCurvatureForm]
+  exact inv_mul_cancel_left₀ (mul_ne_zero two_ne_zero Real.pi_ne_zero) _
+
+/-- **The normalized fluxes of the two Pauli bands add to zero.** -/
+theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm_one_add_neg_one :
+    (2 * Real.pi)⁻¹ *
+        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
+          (pauliCurvatureForm 1) +
+      (2 * Real.pi)⁻¹ *
+        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
+          (pauliCurvatureForm (-1)) = 0 := by
+  rw [inv_two_pi_mul_integralTopForm_pauliCurvatureForm,
+    inv_two_pi_mul_integralTopForm_pauliCurvatureForm]
+  norm_num
 
 /-- **The curvature forms of the two Pauli bands cancel.** -/
 theorem pauliCurvatureForm_one_add_neg_one :

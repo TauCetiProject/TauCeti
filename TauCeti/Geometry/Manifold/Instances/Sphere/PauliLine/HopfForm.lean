@@ -18,15 +18,13 @@ The Hopf connection on `S³` is the one-form `A = 2 λ|S³`, `A_z(v) = Im ⟪z, 
 (`TauCeti.mextDerivₗ_sphereContactForm_eq_mpullback_hopfMap`). This file relates it to the Pauli
 eigenlines `L_ε`: the connection form of a unit section of `L_ε` is the pullback of `A` along the
 section, read as a map to `S³`; the curvature form of the upper line pulls back along `h` to
-`dA`; and the trace formula for the curvature becomes `i tr (P [dP, dP]) = -dA` on `S³`. It also
-records the flux of the two lines divided by `2 π`.
+`dA`; and the trace formula for the curvature becomes `i tr (P [dP, dP]) = -dA` on `S³`.
 
 ## Main results
 
 * `TauCeti.pauliPhaseForm_eq_mpullback_sphereContactForm`: connection forms are pullbacks of `A`.
 * `TauCeti.mpullback_hopfMap_pauliCurvatureForm_one`: `h^* f_1 = dA`.
 * `TauCeti.I_mul_trace_pauli_commutator_hopfMap`: `i tr (P [dP, dP]) = -dA`.
-* `TauCeti.inv_two_pi_mul_integralTopForm_pauliCurvatureForm`: the flux divided by `2 π` is `ε`.
 -/
 
 public section
@@ -66,9 +64,8 @@ theorem pauliPhaseForm_eq_mpullback_sphereContactForm (hΩ : ∀ v w, Ω v w = (
     exact mvfderiv_comp_apply x
       ((contMDiff_coe_sphere (n := 3) (m := 1)).mdifferentiable one_ne_zero _) hz v
   rw [pauliPhaseForm_apply, hd, hs.self_of_nhds, mpullback_apply_one]
-  -- Evaluate the scalar multiple of a smooth one-form pointwise on the tangent vector.
-  change _ = (2 : ℝ) * (Ω.sphereContactForm 3).val _ ![_]
-  rw [SymplecticForm.sphereContactForm_apply, hΩ]
+  rw [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply, smul_eq_mul,
+    SymplecticForm.sphereContactForm_apply, hΩ]
   ring
 
 /-- **The curvature of the upper Pauli eigenline is that of the Hopf connection**: the Hopf map
@@ -96,26 +93,5 @@ theorem I_mul_trace_pauli_commutator_hopfMap (hΩ : ∀ v w, Ω v w = (⟪v, w�
     (mfderiv (𝓡 3) (𝓡 2) hopfMap z w)
   simp only [Units.val_one, Int.cast_one, one_smul, one_div] at h
   rw [h, ← mpullback_hopfMap_pauliCurvatureForm_one hΩ, mpullback_apply_pair]
-
-/-- **The normalized flux of the Pauli eigenline `L_ε` is `ε`**, for the outward orientation of
-`S²`. The curvature is `F = i f_ε`, so `∫ i F / (2 π) = -ε`. -/
-theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm (ε : ℤˣ) :
-    (2 * Real.pi)⁻¹ *
-      integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-        (pauliCurvatureForm ε) = ((ε : ℤ) : ℝ) := by
-  rw [integralTopForm_pauliCurvatureForm]
-  exact inv_mul_cancel_left₀ (mul_ne_zero two_ne_zero Real.pi_ne_zero) _
-
-/-- **The normalized fluxes of the two Pauli bands add to zero.** -/
-theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm_one_add_neg_one :
-    (2 * Real.pi)⁻¹ *
-        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-          (pauliCurvatureForm 1) +
-      (2 * Real.pi)⁻¹ *
-        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-          (pauliCurvatureForm (-1)) = 0 := by
-  rw [inv_two_pi_mul_integralTopForm_pauliCurvatureForm,
-    inv_two_pi_mul_integralTopForm_pauliCurvatureForm]
-  norm_num
 
 end TauCeti

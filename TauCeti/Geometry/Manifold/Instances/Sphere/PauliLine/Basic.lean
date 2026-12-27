@@ -203,8 +203,8 @@ theorem pauliProjection_coe {ε : ℤˣ} {x : S²} (a : PauliLine ε x) :
 /-- Retraction onto the eigenline fixes each of its vectors. -/
 @[simp]
 theorem pauliRetraction_coe {ε : ℤˣ} {x : S²} (a : PauliLine ε x) :
-    rangeRetraction (pauliProjection ε) x (a : ℂ²) = a :=
-  rangeRetraction_coe (isIdempotentElem_pauliProjection ε) x a
+    rangeRetraction ℝ (pauliProjection ε) x (a : ℂ²) = a :=
+  rangeRetraction_coe ℝ (isIdempotentElem_pauliProjection ε x) a
 
 /-- A unit vector `z` with `h(z) = ε x` is a frame of `L_ε` at `x`. -/
 def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) :
@@ -297,13 +297,13 @@ theorem mdifferentiableAt_coe_pauliLine {ε : ℤˣ} {s : Π x, PauliLine ε x} 
       (fun y ↦ TotalSpace.mk' ℂ (E := PauliLine ε) y (s y)) x) :
     MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ²) (fun y ↦ (s y : ℂ²)) x :=
   mdifferentiableAt_coe_range (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε) (s := s) hs
+    (nonempty_pauliLineEquiv ε) (by simp) (s := s) hs
 
 /-- The inclusion of `L_ε` in `S² × ℂ²` is smooth. -/
 theorem contMDiff_pauliInclusion (ε : ℤˣ) :
     ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ²)) ∞ fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ²)
       (E := fun x ↦ PauliLine ε x →L[ℝ] Bundle.Trivial S² ℂ² x) x
-      (rangeInclusion (pauliProjection ε) x) :=
+      (rangeInclusion ℝ (pauliProjection ε) x) :=
   contMDiff_rangeInclusion (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
     (nonempty_pauliLineEquiv ε)
 
@@ -311,23 +311,23 @@ theorem contMDiff_pauliInclusion (ε : ℤˣ) :
 theorem contMDiff_pauliRetraction (ε : ℤˣ) :
     ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ² →L[ℝ] ℂ)) ∞ fun x ↦ TotalSpace.mk' (ℂ² →L[ℝ] ℂ)
       (E := fun x ↦ Bundle.Trivial S² ℂ² x →L[ℝ] PauliLine ε x) x
-      (rangeRetraction (pauliProjection ε) x) :=
+      (rangeRetraction ℝ (pauliProjection ε) x) :=
   contMDiff_rangeRetraction (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
     (nonempty_pauliLineEquiv ε)
 
 /-- The **Pauli connection** `P_ε ∘ d` on the eigenline `L_ε`. -/
 def pauliConnection (ε : ℤˣ) : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
   rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε)
+    (nonempty_pauliLineEquiv ε) (by simp)
 
 /-- The Pauli connection is the one induced on the summand `L_ε` of `S² × ℂ²`. -/
 theorem pauliConnection_eq_summand (ε : ℤˣ) :
     pauliConnection ε = (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).summand
-      (rangeInclusion (pauliProjection ε)) (rangeRetraction (pauliProjection ε))
+      (rangeInclusion ℝ (pauliProjection ε)) (rangeRetraction ℝ (pauliProjection ε))
       ((contMDiff_pauliInclusion ε).mdifferentiable (by simp))
-      (rangeRetraction_rangeInclusion (isIdempotentElem_pauliProjection ε)) :=
+      (fun x a ↦ rangeRetraction_rangeInclusion ℝ (isIdempotentElem_pauliProjection ε x) a) :=
   rangeConnection_eq_summand (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε)
+    (nonempty_pauliLineEquiv ε) (by simp)
 
 /-- The Pauli connection differentiates a section as a function to `ℂ²` and projects. -/
 theorem coe_pauliConnection_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
@@ -335,12 +335,12 @@ theorem coe_pauliConnection_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S
     (pauliConnection ε s x v : ℂ²) =
       pauliProjection ε x (mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v) :=
   coe_rangeConnection_apply (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε) s x v
+    (nonempty_pauliLineEquiv ε) (by simp) s x v
 
 /-- The Pauli connection is smooth. -/
 instance (ε : ℤˣ) : CovariantDerivative.ContMDiffCovariantDerivative (I := 𝓡 2) (F := ℂ)
     (V := PauliLine ε) (pauliConnection ε) ∞ :=
-  contMDiffCovariantDerivative_rangeConnection (contMDiff_pauliProjection ε)
+  contMDiffCovariantDerivative_rangeConnection (n := ∞) (contMDiff_pauliProjection ε)
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
 
 /-- Multiplication by `i` on the eigenline, as a real linear map. -/
@@ -365,10 +365,14 @@ theorem contMDiff_pauliComplexStructure (ε : ℤˣ) :
 /-- The Pauli connection is metric. -/
 theorem isMetricCompatible_pauliConnection (ε : ℤˣ) :
     CovariantDerivative.IsMetricCompatible (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
-      (pauliConnection ε) :=
-  isMetricCompatible_rangeConnection (contMDiff_pauliProjection ε)
+      (pauliConnection ε) := by
+  have h := isMetricCompatible_rangeConnection ((contMDiff_pauliProjection ε).of_le (by simp))
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) fun x v w ↦ by
       rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, inner_pauliProjection]
+  rw [pauliConnection_eq_summand]
+  dsimp only at h
+  rw [rangeConnection_eq_summand] at h
+  exact h
 
 /-- The Pauli connection is a unitary connection on the Hermitian line `L_ε`. -/
 theorem isHermitianLine_pauliConnection (ε : ℤˣ) :

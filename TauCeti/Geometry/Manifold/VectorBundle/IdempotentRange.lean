@@ -10,6 +10,12 @@ public import TauCeti.Topology.VectorBundle.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.ContMDiff.IdempotentRange
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import Mathlib.Analysis.InnerProductSpace.Subspace
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Smooth range bundles of idempotent families
@@ -20,13 +26,15 @@ Ground-field differentiation is compatible with extension-linear projections, in
 bases and complex fibres. A common range model is supplied explicitly. The complementary range
 bundles sum smoothly to the fixed trivial ambient bundle, with inverse the two projections.
 
+The fibrewise inclusion and retraction are smooth, as is the inherited real fibre metric.
+
 See Kato, *Perturbation Theory for Linear Operators*, Chapter I, §4.6.
 -/
 
 public section
 
 open Bundle Set
-open scoped Manifold ContDiff Ring
+open scoped Manifold ContDiff Ring InnerProductSpace
 
 namespace TauCeti
 
@@ -336,5 +344,176 @@ theorem rangeProdRangeOneSubDiffeomorph_symm_apply
     (rangeProdRangeOneSubDiffeomorph hp hidem hF' hF'').symm q =
       ⟨q.1, ((p q.1).rangeRestrict q.2, (1 - p q.1).rangeRestrict q.2)⟩ :=
   rangeProdRangeOneSubHomeomorph_symm_apply F' F'' hp.continuous hidem q
+
+noncomputable section
+
+/-- A section of the range bundle is smooth at a point exactly when it is smooth there as a
+function to the ambient space. -/
+theorem contMDiffAt_range_section_iff
+    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) {s : Π x, (p x).range} {x : B} :
+    let _ := rangeFiberBundle hp.continuous hidem hF'
+    let _ := rangeVectorBundle hp.continuous hidem hF'
+    let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+    ContMDiffAt I (I.prod 𝓘(𝕜, F')) n
+      (fun y ↦ TotalSpace.mk' F' (E := fun x ↦ (p x).range) y (s y)) x ↔
+      ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ (s y : F)) x := by
+  let _ := rangeFiberBundle hp.continuous hidem hF'
+  let _ := rangeVectorBundle hp.continuous hidem hF'
+  let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+  dsimp only
+  have h := contMDiffAt_range_iff (J := I) hp hidem hF'
+    (f := fun y ↦ (⟨y, s y⟩ : TotalSpace F' fun x ↦ (p x).range)) (x := x)
+  exact ⟨fun hs ↦ (h.1 hs).snd, fun hs ↦ h.2 (contMDiffAt_id.prodMk hs)⟩
+
+variable (𝕜 p) in
+/-- The inclusion of the range bundle of `p` in the trivial bundle, over the ground field. -/
+def rangeInclusion (x : B) : (p x).range →L[𝕜] Bundle.Trivial B F x :=
+  (p x).range.subtypeL.restrictScalars 𝕜
+
+variable (𝕜 p) in
+/-- The projection of the trivial bundle onto the range bundle of `p`, over the ground field. -/
+def rangeRetraction (x : B) : Bundle.Trivial B F x →L[𝕜] (p x).range :=
+  (p x).rangeRestrict.restrictScalars 𝕜
+
+variable (𝕜) in
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- The inclusion of the range bundle, on vectors. -/
+@[simp]
+theorem rangeInclusion_apply (x : B) (a : (p x).range) : rangeInclusion 𝕜 p x a = (a : F) := (rfl)
+
+variable (𝕜) in
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- The projection onto the range bundle is `p`. -/
+@[simp]
+theorem coe_rangeRetraction_apply (x : B) (w : F) : (rangeRetraction 𝕜 p x w : F) = p x w := (rfl)
+
+variable (𝕜) in
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- Retracting to the range and then including in the ambient space gives the original map,
+viewed over the ground field. -/
+theorem rangeInclusion_comp_rangeRetraction (x : B) :
+    (rangeInclusion 𝕜 p x).comp (rangeRetraction 𝕜 p x) = (p x).restrictScalars 𝕜 :=
+  ContinuousLinearMap.ext fun w ↦
+    (rangeInclusion_apply 𝕜 (p := p) x (rangeRetraction 𝕜 p x w)).trans
+      (coe_rangeRetraction_apply 𝕜 (p := p) x w)
+
+variable (𝕜) in
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- The projection onto the range bundle fixes its vectors. -/
+theorem rangeRetraction_coe {x : B} (hidem : IsIdempotentElem (p x)) (a : (p x).range) :
+    rangeRetraction 𝕜 p x (a : F) = a :=
+  Subtype.ext (ContinuousLinearMap.IsIdempotentElem.apply_coe_range hidem a)
+
+variable (𝕜) in
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- The projection onto the range bundle is a left inverse of the inclusion. -/
+theorem rangeRetraction_rangeInclusion {x : B} (hidem : IsIdempotentElem (p x))
+    (a : (p x).range) : rangeRetraction 𝕜 p x (rangeInclusion 𝕜 p x a) = a :=
+  rangeRetraction_coe 𝕜 hidem a
+
+/-- The inclusion of the range bundle in the trivial bundle is `C^n`. -/
+theorem contMDiff_rangeInclusion [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F']
+    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
+    let _ := rangeFiberBundle hp.continuous hidem hF'
+    let _ := rangeVectorBundle hp.continuous hidem hF'
+    let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+    ContMDiff I (I.prod 𝓘(𝕜, F' →L[𝕜] F)) n fun x ↦ TotalSpace.mk' (F' →L[𝕜] F)
+      (E := fun x ↦ (p x).range →L[𝕜] Bundle.Trivial B F x) x (rangeInclusion 𝕜 p x) := by
+  let _ := rangeFiberBundle hp.continuous hidem hF'
+  let _ := rangeVectorBundle hp.continuous hidem hF'
+  let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+  let _ := rangeContMDiffVectorBundle hp hidem hF'
+  dsimp only
+  have h := contMDiff_range_inclusion hp hidem hF'
+  exact (contMDiff_hom_bundle_iff _).2 (Bundle.Trivial.contMDiff_mk_iff.2 ⟨h.fst, h.snd⟩)
+
+/-- A differentiable section of a `C^n` range bundle is differentiable in the ambient space
+when `n ≠ 0`. -/
+theorem mdifferentiableAt_coe_range
+    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (hn : n ≠ 0)
+    {s : Π x, (p x).range} {x : B} :
+    let _ := rangeFiberBundle hp.continuous hidem hF'
+    let _ := rangeVectorBundle hp.continuous hidem hF'
+    let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+    MDifferentiableAt I (I.prod 𝓘(𝕜, F'))
+      (fun y ↦ TotalSpace.mk' F' (E := fun x ↦ (p x).range) y (s y)) x →
+      MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ (s y : F)) x := by
+  let _ := rangeFiberBundle hp.continuous hidem hF'
+  let _ := rangeVectorBundle hp.continuous hidem hF'
+  let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+  let _ := rangeContMDiffVectorBundle hp hidem hF'
+  dsimp only
+  intro hs
+  exact (((contMDiff_range_inclusion hp hidem hF').mdifferentiable hn
+    ⟨x, s x⟩).comp x hs).snd
+
+/-- The projection of the trivial bundle onto the range bundle is `C^n`. -/
+theorem contMDiff_rangeRetraction [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
+    let _ := rangeFiberBundle hp.continuous hidem hF'
+    let _ := rangeVectorBundle hp.continuous hidem hF'
+    let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+    ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] F')) n fun x ↦ TotalSpace.mk' (F →L[𝕜] F')
+      (E := fun x ↦ Bundle.Trivial B F x →L[𝕜] (p x).range) x (rangeRetraction 𝕜 p x) := by
+  let _ := rangeFiberBundle hp.continuous hidem hF'
+  let _ := rangeVectorBundle hp.continuous hidem hF'
+  let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+  let _ := rangeContMDiffVectorBundle hp hidem hF'
+  dsimp only
+  exact (contMDiff_hom_bundle_iff _).2
+    ((contMDiff_range_projection hp hidem hF').comp
+      ((Bundle.contMDiff_proj _).prodMk Bundle.Trivial.contMDiff_snd))
+
+end
+
+end TauCeti
+
+namespace TauCeti
+
+noncomputable section
+
+section Metric
+
+variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra ℝ 𝕜']
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {I : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedSpace 𝕜' F]
+  [IsScalarTower ℝ 𝕜' F] [CompleteSpace F] {n : ℕ∞ω} {p : B → F →L[𝕜'] F}
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedSpace 𝕜' F']
+  [IsScalarTower ℝ 𝕜' F'] [FiniteDimensional ℝ F']
+
+variable (p) in
+/-- The real inner product that the range of `p x` inherits from the ambient space. -/
+abbrev rangeInnerProductSpace (x : B) : InnerProductSpace ℝ (p x).range :=
+  inferInstanceAs (InnerProductSpace ℝ ((p x).range.restrictScalars ℝ))
+
+/-- The metric that the range bundle inherits from the ambient space is smooth. -/
+theorem isContMDiffRiemannianBundle_range
+    (hp : ContMDiff I 𝓘(ℝ, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
+    let _ := rangeFiberBundle hp.continuous hidem hF'
+    let _ := rangeVectorBundle hp.continuous hidem hF'
+    let _ := VectorBundle.restrictScalars ℝ 𝕜' F' (fun x ↦ (p x).range)
+    let _ := rangeInnerProductSpace p
+    IsContMDiffRiemannianBundle I n F' (fun x ↦ (p x).range) := by
+  let _ := rangeFiberBundle hp.continuous hidem hF'
+  let _ := rangeVectorBundle hp.continuous hidem hF'
+  let _ := VectorBundle.restrictScalars ℝ 𝕜' F' (fun x ↦ (p x).range)
+  let _ := rangeContMDiffVectorBundle hp hidem hF'
+  let _ := rangeInnerProductSpace p
+  dsimp only
+  exact ⟨⟨fun x ↦ innerSL ℝ, fun x ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun U W hU hW ↦
+    (contDiff_inner (𝕜 := ℝ)).comp_contMDiffAt
+      (((contMDiffAt_range_section_iff hp hidem hF').1 hU).prodMk_space
+        ((contMDiffAt_range_section_iff hp hidem hF').1 hW)), fun _ _ _ ↦ rfl⟩⟩
+
+end Metric
+
+end
 
 end TauCeti

@@ -89,6 +89,21 @@ theorem _root_.NormedSpace.normalize_eq_div_norm {𝕜 : Type*} [NormedField �
     (x : 𝕜) : normalize x = x / algebraMap ℝ 𝕜 ‖x‖ := by
   rw [normalize, Algebra.smul_def, map_inv₀, div_eq_inv_mul]
 
+/-- If `c q = w p` with `c > 0`, the unit vectors of `q` and `p` differ by the phase of `w`. -/
+theorem _root_.NormedSpace.inv_norm_smul_eq_normalize_smul {𝕜 : Type*}
+    [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 E]
+    [IsScalarTower ℝ 𝕜 E] {p q : E} {c : ℝ} {w : 𝕜} (hc : 0 < c)
+    (h : c • q = w • p) : ‖q‖⁻¹ • q = NormedSpace.normalize w • ‖p‖⁻¹ • p := by
+  have hn : c * ‖q‖ = ‖w‖ * ‖p‖ := by
+    have h' := congrArg norm h
+    rwa [norm_smul, norm_smul, Real.norm_of_nonneg hc.le] at h'
+  have hq : q = c⁻¹ • w • p := by rw [← h, smul_smul, inv_mul_cancel₀ hc.ne', one_smul]
+  have hq' : ‖q‖⁻¹ * c⁻¹ = ‖w‖⁻¹ * ‖p‖⁻¹ := by rw [← mul_inv, ← mul_inv, mul_comm ‖q‖, hn]
+  calc ‖q‖⁻¹ • q = ‖q‖⁻¹ • c⁻¹ • w • p := congrArg (‖q‖⁻¹ • ·) hq
+    _ = (‖w‖⁻¹ * ‖p‖⁻¹) • w • p := by rw [smul_smul, hq']
+    _ = NormedSpace.normalize w • ‖p‖⁻¹ • p := by
+      rw [NormedSpace.normalize, smul_assoc, smul_comm w ‖p‖⁻¹, smul_smul]
+
 open Classical in
 /-- Normalization has norm zero at zero and norm one at every nonzero vector. -/
 @[simp]

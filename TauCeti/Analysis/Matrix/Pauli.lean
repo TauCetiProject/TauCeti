@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Pauli
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The Pauli operators on `ℂ²`
@@ -50,9 +51,7 @@ theorem pauliCLM_apply (y : ℝ³) (w : ℂ²) :
 /-- The entries of `(y ⬝ σ) e_k` are the `k`th column of the Pauli matrix of `y`. -/
 theorem pauliCLM_single_apply (y : ℝ³) (k i : Fin 2) :
     pauliCLM y (EuclideanSpace.single k 1) i = pauli (ofLp y) i k := by
-  rw [pauliCLM_apply]
-  fin_cases k <;> fin_cases i <;>
-    simp [pauli_apply]
+  rw [pauliCLM_apply, Matrix.toEuclideanCLM_apply_single]
 
 /-- The product formula `(y ⬝ σ)(z ⬝ σ) = y ⬝ z + i (y × z) ⬝ σ`. -/
 theorem pauliCLM_apply_apply (y z : ℝ³) (w : ℂ²) :
@@ -60,9 +59,7 @@ theorem pauliCLM_apply_apply (y z : ℝ³) (w : ℂ²) :
       (ofLp y ⬝ᵥ ofLp z) • w + I • pauliCLM (toLp 2 (ofLp y ⨯₃ ofLp z)) w := by
   have h : pauliCLM y (pauliCLM z w) = Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)
       (pauli (ofLp y) * pauli (ofLp z)) w := by
-    rw [map_mul]
-    -- Multiplication of endomorphisms acts by composition on the vector.
-    rfl
+    rw [map_mul, mul_apply_eq_comp, pauliCLM_apply, pauliCLM_apply]
   have h₁ (r : ℝ) : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) ((r : ℂ) • 1) w = r • w := by
     rw [map_smul, map_one]
     exact Complex.coe_smul r w
@@ -71,10 +68,7 @@ theorem pauliCLM_apply_apply (y z : ℝ³) (w : ℂ²) :
 
 /-- The operators `y ⬝ σ` are self-adjoint. -/
 theorem inner_pauliCLM (y : ℝ³) (v w : ℂ²) : ⟪pauliCLM y v, w⟫_ℂ = ⟪v, pauliCLM y w⟫_ℂ := by
-  have h : star (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (pauli (ofLp y))) =
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (pauli (ofLp y)) := by
-    rw [← map_star, Matrix.star_eq_conjTranspose, (isHermitian_pauli _).eq]
-  rw [pauliCLM_apply, pauliCLM_apply]
-  conv_lhs => rw [← h, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
+  rw [pauliCLM_apply, pauliCLM_apply, ← ContinuousLinearMap.adjoint_inner_left,
+    Matrix.adjoint_toEuclideanCLM, (isHermitian_pauli _).eq]
 
 end TauCeti
