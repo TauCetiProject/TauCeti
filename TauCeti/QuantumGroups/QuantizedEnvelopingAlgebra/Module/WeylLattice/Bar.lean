@@ -55,67 +55,34 @@ local notation "v" => laurentParameter K
 local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
 local notation "V" => IrreducibleIntegrable D (laurentParameter K) lam
 
-section Semilinear
-
-variable {D}
-
-include hσ in
-/-- An additive map of `V(λ)` which is semilinear along `σ` and along `τ : U → U` preserves
-`V_A(λ)` if it fixes the highest vector and `τ` sends the `fᵢ^(n)` into `U_A`. -/
-private theorem map_mem_weylLattice {τ : U →+* U} (g : V →ₛₗ[τ] V)
-    (hg : ∀ (c : K) w, g (c • w) = σ c • g w)
-    (hu : g (highestVector D v lam) = highestVector D v lam)
-    (hf : ∀ i n, τ (quantumDividedPower (v ^ D.symmetrizer i) (normalizedF D v i) n) ∈
-      integralForm D K) {w : V} (hw : w ∈ weylLattice D K lam) : g w ∈ weylLattice D K lam := by
-  rw [← Submodule.restrictScalars_mem ℤ[T;T⁻¹],
-    restrictScalars_weylLattice_eq_span_normalizedF] at hw
-  induction hw using Submodule.span_induction with
-  | mem w hw =>
-    obtain ⟨l, rfl⟩ := hw
-    dsimp only
-    rw [LinearMap.map_smulₛₗ, hu, map_list_prod, List.map_map]
-    refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
-    obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
-    exact hf p.1 p.2
-  | zero => rw [map_zero]; exact zero_mem _
-  | add w w' _ _ h h' => rw [map_add]; exact add_mem h h'
-  | smul a w _ h =>
-    rw [← algebraMap_smul K a w, hg, map_algebraMap_laurentPolynomial_int hσ, algebraMap_smul,
-      ← Submodule.restrictScalars_mem ℤ[T;T⁻¹]]
-    exact Submodule.smul_mem _ _ h
-
-/-- An additive map of `V(λ)` which is semilinear along `σ` and preserves `V_A(λ)` preserves
-`V_R(λ)` if `σ` preserves the image of `R`. -/
-private theorem map_mem_weylLatticeOver {R : Type*} [CommRing R] [Algebra R K]
-    (hR : ∀ r, σ (algebraMap R K r) ∈ (algebraMap R K).range) (g : V →ₛₗ[σ] V)
-    (hg : ∀ w ∈ weylLattice D K lam, g w ∈ weylLattice D K lam) {w : V}
-    (hw : w ∈ weylLatticeOver D K lam R) : g w ∈ weylLatticeOver D K lam R := by
-  rw [mem_weylLatticeOver_iff] at hw
-  induction hw using Submodule.span_induction with
-  | mem w hw => exact mem_weylLatticeOver_of_mem_weylLattice (hg w hw)
-  | zero => rw [map_zero]; exact zero_mem _
-  | add w w' _ _ h h' => rw [map_add]; exact add_mem h h'
-  | smul r w _ h =>
-    obtain ⟨s, hs⟩ := hR r
-    rw [← algebraMap_smul K r w, map_smulₛₗ, ← hs, algebraMap_smul]
-    exact Submodule.smul_mem _ _ h
-
-end Semilinear
-
 /-! ### The Weyl lattice -/
 
+include hσ in
+private theorem map_algebraMap_mem_range (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_int hσ a).symm⟩
+
 private theorem lusztigBar_mem_weylLattice {w : V} (hw : w ∈ weylLattice D K lam) :
-    lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLattice D K lam :=
-  map_mem_weylLattice hσ _ (lusztigBar_scalar_smul D _ hσ hσ₂) (lusztigBar_highestVector D _ hσ hσ₂)
-    (fun i n => (lusztigBar_mem_integralForm_iff D hσ hσ₂).2
-      (quantumDividedPower_normalizedF_mem_integralForm i n)) hw
+    lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLattice D K lam := by
+  have hv := laurentParameter_ne_zero K
+  rw [← lusztigBarₛₗ_apply]
+  refine map_mem_weylLattice (map_algebraMap_mem_range hσ)
+    (τ := (QuantizedEnvelopingAlgebra.lusztigBar D hv hσ hσ₂ : U →+* U)) _
+    (fun x w => ?_) (by simp) (fun i n => ?_) hw
+  · simpa only [lusztigBarₛₗ_apply, RingHom.coe_coe] using lusztigBar_smul D hv hσ hσ₂ x w
+  · rw [RingHom.coe_coe, lusztigBar_mem_integralForm_iff]
+    exact quantumDividedPower_normalizedF_mem_integralForm i n
 
 private theorem kashiwaraBar_mem_weylLattice {w : V} (hw : w ∈ weylLattice D K lam) :
     kashiwaraBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLattice D K lam := by
-  refine map_mem_weylLattice hσ _ (kashiwaraBar_scalar_smul D _ hσ hσ₂)
-    (kashiwaraBar_highestVector D _ hσ hσ₂) (fun i n => ?_) hw
-  rw [RingHom.coe_coe, kashiwaraBar_quantumDividedPower_normalizedF]
-  exact quantumDividedPower_normalizedF_mem_integralForm i n
+  have hv := laurentParameter_ne_zero K
+  rw [← kashiwaraBarₛₗ_apply]
+  refine map_mem_weylLattice (map_algebraMap_mem_range hσ)
+    (τ := (QuantizedEnvelopingAlgebra.kashiwaraBar D hv hσ hσ₂ : U →+* U)) _
+    (fun x w => ?_) (by simp) (fun i n => ?_) hw
+  · simpa only [kashiwaraBarₛₗ_apply, RingHom.coe_coe] using kashiwaraBar_smul D hv hσ hσ₂ x w
+  · rw [RingHom.coe_coe, kashiwaraBar_quantumDividedPower_normalizedF]
+    exact quantumDividedPower_normalizedF_mem_integralForm i n
 
 /-- **Lusztig's bar map `ψ_λ` preserves the Weyl lattice `V_A(λ)`.** -/
 @[simp]
@@ -174,28 +141,21 @@ section Rat
 
 variable [Algebra ℚ[T;T⁻¹] K] (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laurentParameter K)
 
-include hσ hT
-
-/-- An endomorphism of `K` which inverts `v` preserves the image of `ℚ[v, v⁻¹]`. -/
-private theorem map_algebraMap_rat_mem_range (a : ℚ[T;T⁻¹]) :
-    σ (algebraMap ℚ[T;T⁻¹] K a) ∈ (algebraMap ℚ[T;T⁻¹] K).range := by
-  have h : (algebraMap ℚ[T;T⁻¹] K).comp (invert : ℚ[T;T⁻¹] ≃ₐ[ℚ] ℚ[T;T⁻¹]).toRingEquiv.toRingHom =
-      σ.comp (algebraMap ℚ[T;T⁻¹] K) :=
-    LaurentPolynomial.ringHom_ext' (Subsingleton.elim _ _)
-      (by simpa [hT, hσ] using algebraMap_T_zpow (R := ℚ) (B := K) (-1))
-  exact ⟨invert a, DFunLike.congr_fun h a⟩
+include hT
 
 /-- **Lusztig's bar map `ψ_λ` preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`. -/
 theorem lusztigBar_mem_weylLatticeOver_rat_iff {w : V} :
     lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] ↔
       w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] :=
-  lusztigBar_mem_weylLatticeOver_iff D hσ hσ₂ (map_algebraMap_rat_mem_range hσ hT)
+  lusztigBar_mem_weylLatticeOver_iff D hσ hσ₂ fun a =>
+    ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
 
 /-- **Kashiwara's bar map preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`. -/
 theorem kashiwaraBar_mem_weylLatticeOver_rat_iff {w : V} :
     kashiwaraBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] ↔
       w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] :=
-  kashiwaraBar_mem_weylLatticeOver_iff D hσ hσ₂ (map_algebraMap_rat_mem_range hσ hT)
+  kashiwaraBar_mem_weylLatticeOver_iff D hσ hσ₂ fun a =>
+    ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
 
 end Rat
 
