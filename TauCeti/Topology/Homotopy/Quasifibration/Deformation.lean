@@ -36,9 +36,10 @@ fibre. By the two-out-of-six property the inclusion of `p⁻¹(b)` in the homoto
 homotopy equivalence. The argument applies to any map `p` which is dominated by a quasifibration in
 this sense (`ContinuousMap.IsQuasifibration.of_square_of_square`).
 
-The condition on fibres is also necessary: a map of a quasifibration to itself whose components are
-homotopic to the identity is a weak homotopy equivalence on fibres
-(`ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_fiber_of_homotopic_id`).
+If `E' = p⁻¹(B')`, the condition on fibres is also necessary: when `p` is a quasifibration and `f`
+and `r` are weak homotopy equivalences, so are the maps `p⁻¹(b) → p⁻¹(r b)`, by
+`ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiber`. For smaller `E'` it is
+not: let `p` be the map from `[0, 1]` to a point, `E' = {0, 1}`, and `f` the constant map `0`.
 
 ## Main declarations
 
@@ -49,8 +50,6 @@ homotopic to the identity is a weak homotopy equivalence on fibres
   `E'` of `E` and `B'` of `B`.
 * `ContinuousMap.IsQuasifibration.of_restrictPreimage_of_deformation`: the criterion for a
   deformation into a distinguished subspace `B'` of `B`, with `E' = p⁻¹(B')`.
-* `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_fiber_of_homotopic_id`: the condition on
-  fibres in these criteria is necessary.
 * `ContinuousMap.isQuasifibration_iff_of_deformation`: when the inclusions of `B'` and `p⁻¹(B')` are
   weak homotopy equivalences, the conditions of the criterion are necessary and sufficient.
 
@@ -78,14 +77,6 @@ section Square
 
 variable {E₁ B₁ : Type*} [TopologicalSpace E₁] [TopologicalSpace B₁] {p₁ : C(E₁, B₁)}
   {f : C(E, E₁)} {r : C(B, B₁)} {i : C(E₁, E)} {j : C(B₁, B)}
-
-/-- If `f` restricts to maps `p⁻¹(b) → p₁⁻¹(r b)` of fibres, then `(f, r)` is a commutative square
-from `p` to `p₁`. -/
-private theorem comp_eq_comp_of_fiber {φ : ∀ b, C(p ⁻¹' {b}, p₁ ⁻¹' {r b})}
-    (hφ : ∀ b x, (φ b x : E₁) = f x) : p₁.comp f = r.comp p := by
-  ext e
-  have h : p₁ (φ (p e) ⟨e, rfl⟩) = r (p e) := (φ (p e) ⟨e, rfl⟩).property
-  rwa [hφ] at h
 
 /-- **Fibres and homotopy fibres of a dominated map.** Let `(f, r)` be a commutative square from `p`
 to `p₁`, and `(i, j)` one from `p₁` to `p`, such that `i ∘ f` and `j ∘ r` are weak homotopy
@@ -165,17 +156,6 @@ theorem IsQuasifibration.of_restrictPreimage_of_deformation
       (p.coe_coe_preimageSingletonHomeomorphFiber_apply (hrB b) (φ b x)).trans (hφ b x))
     fun b ↦ (e b).isWeakHomotopyEquivalence.comp (hφw b)
 
-/-- **The condition on fibres is necessary.** Let `p : E → B` be a quasifibration, and let
-`f : E → E` and `r : B → B` be homotopic to the identity. If `f` restricts to maps
-`φ b : p⁻¹(b) → p⁻¹(r b)` of fibres, then these are weak homotopy equivalences. -/
-theorem IsQuasifibration.isWeakHomotopyEquivalence_fiber_of_homotopic_id (hp : p.IsQuasifibration)
-    (hf : f.Homotopic (.id E)) (hr : r.Homotopic (.id B)) {φ : ∀ b, C(p ⁻¹' {b}, p ⁻¹' {r b})}
-    (hφ : ∀ b x, (φ b x : E) = f x) (b : B) : (φ b).IsWeakHomotopyEquivalence :=
-  (isWeakHomotopyEquivalence_map_comp_ofFiber_iff (comp_eq_comp_of_fiber hφ)
-    (hp.isWeakHomotopyEquivalence_ofFiber (r b)) (hφ b)).1
-    ((MappingPathFiber.isWeakHomotopyEquivalence_map (.of_homotopic .id hf.symm)
-      (.of_homotopic .id hr.symm) _ _).comp (hp.isWeakHomotopyEquivalence_ofFiber b))
-
 /-- **Deformations into a weakly equivalent subspace.** Let `B'` be a subspace of `B` such that the
 inclusions of `B'` in `B` and of `p⁻¹(B')` in `E` are weak homotopy equivalences, for instance
 because deformations of `B` into `B'` and of `E` into `p⁻¹(B')` preserve these subspaces. Let
@@ -192,7 +172,8 @@ theorem isQuasifibration_iff_of_deformation
       (p.restrictPreimage B').IsQuasifibration ∧ ∀ b, (φ b).IsWeakHomotopyEquivalence :=
   ⟨fun hp ↦ ⟨(hp.isHomotopyCartesian_restrictPreimage_iff B').1
       ((isHomotopyCartesian_iff_top_of_bot _ hB').2 hE'),
-    hp.isWeakHomotopyEquivalence_fiber_of_homotopic_id hf hr hφ⟩,
+    (hp.isWeakHomotopyEquivalence_iff_forall_fiber hp (comp_eq_comp_of_fiber hφ)
+      (.of_homotopic .id hr.symm) hφ).1 (.of_homotopic .id hf.symm)⟩,
     fun h ↦ h.1.of_restrictPreimage_of_deformation hf hr hrB hφ h.2⟩
 
 end Deformation

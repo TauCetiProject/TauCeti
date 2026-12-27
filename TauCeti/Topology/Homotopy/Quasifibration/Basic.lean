@@ -48,6 +48,7 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
 * `TauCeti.IsHurewiczFibration.isQuasifibration`,
   `TauCeti.TopCat.isQuasifibration_of_mem_serreFibrations`: Hurewicz and Serre fibrations are
   quasifibrations.
+* `ContinuousMap.isQuasifibration_of_subsingleton`: every map to a point is a quasifibration.
 * `ContinuousMap.IsQuasifibration.isHomotopyCartesian_iff_forall_fiber`: a commutative square of
   quasifibrations is homotopy-cartesian exactly when it induces weak homotopy equivalences of
   fibres.
@@ -68,7 +69,6 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
   restrictions of a quasifibration.
 * `ContinuousMap.isQuasifibration_iff_of_contractibleSpace`: over a contractible base, a map is a
   quasifibration exactly when the inclusion of each fibre is a weak homotopy equivalence.
-* `ContinuousMap.isQuasifibration_of_subsingleton`: every map to a point is a quasifibration.
 
 ## References
 
@@ -277,15 +277,6 @@ theorem isQuasifibration_iff_of_contractibleSpace [ContractibleSpace B] :
       subtypeVal (p ⁻¹' {b}) := MappingPathFiber.proj_comp_ofFiber p b
   rw [← hproj.postcomp_iff, hcomp]
 
-/-- Every map to a space with at most one point is a quasifibration. -/
-theorem isQuasifibration_of_subsingleton [Subsingleton B] (p : C(E, B)) : p.IsQuasifibration := by
-  intro b
-  have : Nonempty B := ⟨b⟩
-  refine isQuasifibration_iff_of_contractibleSpace.2 (fun b ↦ ?_) b
-  -- The only fibre is the whole space.
-  have h : p ⁻¹' {b} = Set.univ := Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _
-  exact ((Homeomorph.setCongr h).trans (Homeomorph.Set.univ E)).isWeakHomotopyEquivalence
-
 end ContinuousMap
 
 /-! ### Fibrations -/
@@ -316,5 +307,10 @@ theorem isQuasifibration_id : (ContinuousMap.id B).IsQuasifibration :=
 theorem isQuasifibration_fst (F : Type*) [TopologicalSpace F] :
     (ContinuousMap.fst : C(B × F, B)).IsQuasifibration :=
   IsHurewiczFibration.isQuasifibration (isHurewiczFibration_fst.{0} F)
+
+/-- Every map to a space with at most one point is a quasifibration. -/
+theorem isQuasifibration_of_subsingleton [Subsingleton B] (p : C(E, B)) : p.IsQuasifibration :=
+  IsHurewiczFibration.isQuasifibration
+    (isHurewiczFibration_of_subsingleton : IsHurewiczFibration.{0} p)
 
 end ContinuousMap

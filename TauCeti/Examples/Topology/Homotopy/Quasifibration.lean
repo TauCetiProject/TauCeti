@@ -67,6 +67,10 @@ abbrev Hook : Type := {z : I × I | z.1 = 0 ∨ z.2 = 0}
 /-- The projection of the union of two edges of the square to the first coordinate. -/
 def hookFst : C(Hook, I) := ⟨fun z ↦ z.val.1, by fun_prop⟩
 
+@[simp]
+theorem hookFst_apply (z : Hook) : hookFst z = z.val.1 :=
+  (rfl)
+
 /-- The projection of `{(x, y) | x = 0 ∨ y = 0}` to the first coordinate is a quasifibration. The
 base deforms to the point `0`, covered by the deformation `(x, y) ↦ ((1 - t) x, y)` of the total
 space. -/
