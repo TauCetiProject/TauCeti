@@ -30,10 +30,11 @@ finite-dimensional Hausdorff base where smooth sections and smooth functions sep
 
 The smooth sections of a Lie algebroid `A` form the type synonym `TauCeti.LieAlgebroid.Sections A`.
 It carries the module structures over `ℝ` and over the smooth functions `C^∞⟮I, M; ℝ⟯` of the
-underlying sections, the Lie bracket of `A`, and the action of sections on functions by
-differentiation along the anchor. These make `(C^∞⟮I, M; ℝ⟯, Sections A)` a Lie–Rinehart algebra
-over `ℝ`. Since the synonym is indexed by `A`, two Lie algebroid structures on one bundle give
-different section types, and their brackets cannot form instance diamonds.
+underlying sections and the Lie bracket of `A`. For a smooth vector bundle on a finite-dimensional
+Hausdorff base, sections act on functions by differentiation along the anchor, and this makes
+`(C^∞⟮I, M; ℝ⟯, Sections A)` a Lie–Rinehart algebra over `ℝ`. Since the synonym is indexed by `A`,
+two Lie algebroid structures on one bundle give different section types, and their brackets cannot
+form instance diamonds.
 
 ## Main definitions
 
@@ -43,6 +44,9 @@ different section types, and their brackets cannot form instance diamonds.
 * `TauCeti.LieAlgebroid.Sections`: the smooth sections of a Lie algebroid, with its Lie bracket.
 
 ## Main results
+
+All results but the Leibniz rule are for a finite-dimensional Hausdorff base, and the last three
+also assume that the vector bundle is smooth (`ContMDiffVectorBundle ∞`).
 
 * `TauCeti.LieAlgebroid.bracket_smul_right`: the Leibniz rule for sections.
 * `TauCeti.LieAlgebroid.bracket_apply_eq_of_eventuallyEq`: the bracket is local, its value at a
@@ -258,7 +262,7 @@ section Locality
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 
-/-- The bracket is local in its second argument. -/
+/-- On a finite-dimensional Hausdorff base, the bracket is local in its second argument. -/
 private theorem bracket_apply_eq_of_eventuallyEq_right (a : Cₛ^∞⟮I; F, V⟯)
     {b b' : Cₛ^∞⟮I; F, V⟯} {x : M} (h : ∀ᶠ y in 𝓝 x, b y = b' y) :
     A.bracket a b x = A.bracket a b' x := by
@@ -278,8 +282,8 @@ private theorem bracket_apply_eq_of_eventuallyEq_right (a : Cₛ^∞⟮I; F, V�
     ContMDiffSection.coe_sub, Pi.sub_apply, h.self_of_nhds, sub_self, smul_zero, add_zero] at hx
   simpa [f, sub_eq_zero] using hx.symm
 
-/-- **Locality of the bracket.** The value of `[a, b]` at `x` depends only on the germs of `a`
-and `b` at `x`. -/
+/-- **Locality of the bracket.** On a finite-dimensional Hausdorff base, the value of `[a, b]` at
+`x` depends only on the germs of `a` and `b` at `x`. -/
 theorem bracket_apply_eq_of_eventuallyEq {a a' b b' : Cₛ^∞⟮I; F, V⟯} {x : M}
     (ha : ∀ᶠ y in 𝓝 x, a y = a' y) (hb : ∀ᶠ y in 𝓝 x, b y = b' y) :
     A.bracket a b x = A.bracket a' b' x := by
@@ -293,7 +297,8 @@ section Separation
 
 variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
 
-/-- The anchor intertwines the bracket of sections with the commutator of derivations:
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, the anchor intertwines the
+bracket of sections with the commutator of derivations:
 `ρ([a, b]) f = ρ(a) (ρ(b) f) - ρ(b) (ρ(a) f)`. -/
 theorem anchorDeriv_bracket (a b : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) :
     A.anchorDeriv (A.bracket a b) f =
@@ -320,8 +325,8 @@ theorem anchorDeriv_bracket (a b : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ
     rw [ContMDiffSection.smul_apply] at h
     exact (smul_eq_zero.1 h).resolve_right (by simpa [hcx] using hv)
 
-/-- The anchor maps the bracket of two sections to the Lie bracket of their anchor vector fields:
-`ρ([a, b]) = [ρ(a), ρ(b)]`. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, the anchor maps the bracket
+of two sections to the Lie bracket of their anchor vector fields: `ρ([a, b]) = [ρ(a), ρ(b)]`. -/
 theorem anchor_bracket (a b : Cₛ^∞⟮I; F, V⟯) (x : M) :
     A.anchor x (A.bracket a b x) = mlieBracket I (A.anchorField a) (A.anchorField b) x := by
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
@@ -403,8 +408,8 @@ section Rinehart
 
 variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
 
-/-- Sections of a Lie algebroid act on smooth functions by differentiation along their anchor
-vector fields, `⁅s, f⁆ = ρ(s) f`. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, sections of a Lie algebroid
+act on smooth functions by differentiation along their anchor vector fields, `⁅s, f⁆ = ρ(s) f`. -/
 instance instLieRingModule : LieRingModule A.Sections C^∞⟮I, M; ℝ⟯ where
   bracket s f := A.anchorDeriv (A.sectionsEquiv s) f
   add_lie s t f := by rw [map_add, anchorDeriv_add_left]
@@ -437,7 +442,8 @@ instance instLieRinehartRing : LieRinehartRing C^∞⟮I, M; ℝ⟯ A.Sections w
     rw [sectionsEquiv_lie, map_smul, bracket_smul_right, map_add, map_smul, map_smul,
       sectionsEquiv_lie, lie_def]
 
-/-- The sections of a Lie algebroid form a Lie–Rinehart algebra over the smooth functions. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, the sections of a Lie
+algebroid form a Lie–Rinehart algebra over the smooth functions. -/
 instance instLieRinehartAlgebra : LieRinehartAlgebra ℝ C^∞⟮I, M; ℝ⟯ A.Sections where
 
 end Rinehart
