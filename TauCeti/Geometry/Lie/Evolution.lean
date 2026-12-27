@@ -10,12 +10,12 @@ public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
 import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
-import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -59,9 +59,9 @@ Banach manifold, the evolution also depends jointly `C^n` on this parameter and 
 (`TauCeti.contMDiff_rightEvolution_param`). The parameter manifold need only be locally Hausdorff
 since we can work on a Hausdorff neighborhood of each parameter.
 
-The evolution of a coefficient which is small in `L¹` stays near `1`: every neighbourhood `U` of
-`1` in a finite-dimensional Lie group contains `rightEvolution I G a s t` as soon as
-`|∫_s^t ‖a‖| < δ`, for a `δ > 0` that does not depend on `a`, `s` and `t`
+For a finite-dimensional Hausdorff group with `C²` multiplication, the evolution of a `C¹`
+coefficient which is small in `L¹` stays near `1`. Every neighbourhood `U` of `1` contains
+`rightEvolution I G a s t` if `|∫_s^t ‖a‖| < δ`, for a `δ > 0` independent of `a`, `s` and `t`
 (`TauCeti.exists_pos_forall_rightEvolution_mem`). To see this, follow a bump function `f` at `1`
 with support in `U` along the evolution `E`: the derivative of `f ∘ E` is at most `C ‖a‖`, since `f`
 has compact support, so `f (E t)` differs from `f 1 = 1` by less than `1`.
@@ -329,36 +329,31 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G]
     (a := fun _ : ℝ ↦ a) hn (ha.contMDiff.comp contMDiff_snd)).comp
       ((contMDiff_const (c := (0 : ℝ))).prodMk contMDiff_id)
 
-section SmallCoefficient
-
-variable [FiniteDimensional ℝ E] [ContMDiffMul I ∞ G]
-
-/-- **The right evolution of a small coefficient stays near `1`.** For every neighbourhood `U` of
-`1` in a finite-dimensional Lie group there is `δ > 0` such that the solution of the group equation
-`g' = dR_g (a t)`, `g s = 1`, is in `U` at time `t` as soon as the integral of `‖a‖` between `s`
-and `t` is less than `δ`. The bound `δ` depends neither on the times `s` and `t` nor on the `C¹`
+/-- **The right evolution of a small coefficient stays near `1`.** Let `G` be a finite-dimensional
+Hausdorff group with `C²` multiplication. For every neighbourhood `U` of `1` there is `δ > 0` such
+that the solution of `g' = dR_g (a t)`, `g s = 1`, is in `U` at time `t` if the integral of
+`‖a‖` between `s` and `t` is less than `δ`. The bound is uniform in `s`, `t` and the `C¹`
 coefficient `a`. -/
-theorem exists_pos_forall_rightEvolution_mem [T2Space G]
-    {U : Set G} (hU : U ∈ 𝓝 1) :
+theorem exists_pos_forall_rightEvolution_mem [FiniteDimensional ℝ E] [ContMDiffMul I 2 G]
+    [T2Space G] {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ δ > 0, ∀ a : ℝ → E, ContDiff ℝ 1 a → ∀ s t : ℝ,
       |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
-  have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := ∞) (by simp)
-  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
+  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := 2) one_le_two
   -- Follow a bump function `f` at `1` with support in `U` along the evolution.
   obtain ⟨f, -, hfU⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) hU).mem_iff.1 hU
-  obtain ⟨C, hC₀, hC⟩ := exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le
-    (f.contMDiff.of_le (by simp)) f.hasCompactSupport
+  have hf := f.contMDiff_of_isManifold (n := 1)
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le hf f.hasCompactSupport
   refine ⟨(C + 1)⁻¹, by positivity, fun a ha s t hδ ↦ hfU ?_⟩
   set E' : ℝ → G := rightEvolution I G a s
   set f' : ℝ → ℝ := fun u ↦
     mvfderiv I f (E' u) (mulRightInvariantVectorField (I := I) (a u) (E' u))
   have hf' (u : ℝ) : HasDerivAt (fun u ↦ f (E' u)) (f' u) u :=
-    Manifold.hasDerivAt_comp_curve (f.contMDiff.mdifferentiable (by simp) (E' u))
+    Manifold.hasDerivAt_comp_curve (hf.mdifferentiable one_ne_zero (E' u))
       (ha.hasMFDerivAt_rightEvolution s u)
   have hf'c : Continuous f' :=
-    ((f.contMDiff.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
-      (contMDiff_mulRightInvariantVectorField_modelSpace (n := ∞) (by simp))).continuous.comp
+    ((hf.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
+      (contMDiff_mulRightInvariantVectorField_modelSpace (n := 1) (by simp))).continuous.comp
       (ha.continuous.prodMk (continuous_iff_continuousAt.2 fun u ↦
         (ha.hasMFDerivAt_rightEvolution s u).continuousAt))
   have hint : ∫ u in s..t, f' u = f (E' t) - f 1 := by
@@ -380,8 +375,6 @@ theorem exists_pos_forall_rightEvolution_mem [T2Space G]
   rw [h0, f.eq_one] at hle
   norm_num at hle
   linarith
-
-end SmallCoefficient
 
 section Constant
 
