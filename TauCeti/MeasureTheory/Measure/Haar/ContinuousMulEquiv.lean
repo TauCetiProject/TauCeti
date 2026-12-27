@@ -36,9 +36,9 @@ invariant product are right invariant.
   for one `c > 0` and every `f`. The additive version is
   `ContinuousAddEquiv.exists_integral_eq_smul_integral_comp`.
 * `ContinuousMulEquiv.exists_integral_eq_smul_integral_fst`: integrals on `G₁ × G₂ ≃ₜ* H` of
-  integrable functions supported on a translate `G₁ × t₀ · K` (with `K` nonempty, compact, and
-  open) and constant in the second coordinate along the translate reduce to integrals on `G₁` up
-  to a positive constant. The additive version is
+  integrable functions supported on a translate `G₁ × t₀ · K` (with `K` nonempty and open)
+  and constant in the second coordinate along the translate reduce to integrals on `G₁` up to a
+  positive constant. The additive version is
   `ContinuousAddEquiv.exists_integral_eq_smul_integral_fst`.
 * `ContinuousMulEquiv.isMulRightInvariant_of_prod`: the factors of a group isomorphic to a
   unimodular group are unimodular. The additive version is
@@ -135,15 +135,15 @@ theorem exists_integral_eq_smul_integral_comp [LocallyCompactSpace H]
 omit [IsTopologicalGroup H] in
 /-- **Integrals on `G₁ × G₂ ≃ₜ* H` of functions supported on a translate `G₁ × t₀ · K` and
 constant in the second coordinate along it.**
-Let `μ` and `ν₁` be Haar measures on `H` and `G₁`, and let `K` be a nonempty compact open set in
-`G₂`. There is a constant `c > 0` such that for every `t₀ : G₂`, every normed space `W` over `ℝ`,
-and every integrable `f : H → W` with `f (e (g, t₀ * t)) = 1_K(t) • a g`, the function `a` is
+Let `μ` and `ν₁` be Haar measures on `H` and `G₁`, and let `K` be a nonempty open set in `G₂`.
+There is a constant `c > 0` such that for every `t₀ : G₂`, every normed space `W` over `ℝ`, and
+every integrable `f : H → W` with `f (e (g, t₀ * t)) = 1_K(t) • a g`, the function `a` is
 `ν₁`-integrable and `∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁`. -/
 @[to_additive exists_integral_eq_smul_integral_fst
   /-- **Integrals on `G₁ × G₂ ≃ₜ+ H` of functions supported on a translate `G₁ × (t₀ + K)` and
 constant in the second coordinate along it.**
-Let `μ` and `ν₁` be additive Haar measures on `H` and `G₁`, and let `K` be a nonempty compact open
-set in `G₂`. There is a constant `c > 0` such that for every `t₀ : G₂`, every normed space `W` over
+Let `μ` and `ν₁` be additive Haar measures on `H` and `G₁`, and let `K` be a nonempty open set in
+`G₂`. There is a constant `c > 0` such that for every `t₀ : G₂`, every normed space `W` over
 `ℝ`, and every integrable `f : H → W` with `f (e (g, t₀ + t)) = 1_K(t) • a g`, the function `a` is
 `ν₁`-integrable and `∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁`. -/]
 theorem exists_integral_eq_smul_integral_fst {G₁ G₂ : Type*}
@@ -151,10 +151,10 @@ theorem exists_integral_eq_smul_integral_fst {G₁ G₂ : Type*}
     [LocallyCompactSpace G₁] [SecondCountableTopology G₁]
     [MeasurableSpace G₁] [BorelSpace G₁]
     [Group G₂] [TopologicalSpace G₂] [IsTopologicalGroup G₂]
-    [SecondCountableTopology G₂]
+    [LocallyCompactSpace G₂] [SecondCountableTopology G₂]
     (e : G₁ × G₂ ≃ₜ* H) (μ : Measure H) [μ.IsHaarMeasure]
     (ν₁ : Measure G₁) [ν₁.IsHaarMeasure] {K : Set G₂} (hKne : K.Nonempty)
-    (hKo : IsOpen K) (hKc : IsCompact K) :
+    (hKo : IsOpen K) :
     ∃ c : ℝ, 0 < c ∧ ∀ {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (t₀ : G₂)
       {f : H → W} {a : G₁ → W},
       (∀ g t, f (e (g, t₀ * t)) = K.indicator (fun _ ↦ (1 : ℝ)) t • a g) →
@@ -162,17 +162,16 @@ theorem exists_integral_eq_smul_integral_fst {G₁ G₂ : Type*}
   borelize G₂
   have : IsTopologicalGroup H :=
     e.symm.toHomeomorph.isInducing.isTopologicalGroup e.symm.toMonoidHom
-  obtain ⟨k₀, hk₀⟩ := hKne
-  have : LocallyCompactSpace G₂ :=
-    hKc.locallyCompactSpace_of_mem_nhds_of_group (hKo.mem_nhds hk₀)
   have : LocallyCompactSpace H := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
   have : SecondCountableTopology H := e.symm.toHomeomorph.secondCountableTopology
   obtain ⟨κ, hκ, hmp⟩ := e.exists_measurePreserving_smul (ν₁.prod haar) μ
-  have hK₀ : (haar : Measure G₂) K ≠ 0 := hKo.measure_ne_zero haar ⟨k₀, hk₀⟩
-  have hKpos : 0 < (haar : Measure G₂).real K := ENNReal.toReal_pos hK₀ hKc.measure_ne_top
+  have hK₀ : (haar : Measure G₂) K ≠ 0 := hKo.measure_ne_zero haar hKne
   have hemb : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
-  refine ⟨(κ⁻¹ : NNReal) * (haar : Measure G₂).real K,
-    mul_pos (by exact_mod_cast inv_pos.2 hκ) hKpos, fun {W} _ _ t₀ f a hfa hf ↦ ?_⟩
+  -- If `K` has infinite measure, integrability forces `a = 0` almost everywhere, and `c = 1` works.
+  refine ⟨if (haar : Measure G₂) K = ⊤ then 1 else (κ⁻¹ : NNReal) * (haar : Measure G₂).real K, ?_,
+    fun {W} _ _ t₀ f a hfa hf ↦ ?_⟩
+  · split_ifs with hK
+    exacts [one_pos, mul_pos (by exact_mod_cast inv_pos.2 hκ) (ENNReal.toReal_pos hK₀ hK)]
   set τ := e (1, t₀)
   have hprod (p : G₁ × G₂) :
       f (τ * e p) = K.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 := by
@@ -184,15 +183,23 @@ theorem exists_integral_eq_smul_integral_fst {G₁ G₂ : Type*}
   obtain ⟨t, ht, hslice⟩ :=
     exists_mem_of_measure_ne_zero_of_ae hK₀ (ae_restrict_of_ae hint.prod_left_ae)
   refine ⟨by simpa [ht] using hslice, ?_⟩
-  calc ∫ r, f r ∂μ = ∫ r, f (τ * r) ∂μ := (integral_mul_left_eq_self f τ).symm
-    _ = (κ⁻¹ : NNReal) • ∫ p, K.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 ∂ν₁.prod haar := by
-        rw [← inv_smul_smul₀ hκ.ne' μ, integral_smul_nnreal_measure, ← hmp.integral_comp hemb]
-        simp [hprod]
-    _ = ((κ⁻¹ : NNReal) * (haar : Measure G₂).real K : ℝ) • ∫ g, a g ∂ν₁ := by
-        rw [← integral_prod_swap]
-        simp only [Prod.snd_swap, Prod.fst_swap, integral_prod_smul,
-          integral_indicator_const _ hKo.measurableSet, smul_eq_mul, mul_one, mul_smul,
-          NNReal.smul_def]
+  have hcalc : ∫ r, f r ∂μ = ((κ⁻¹ : NNReal) * (haar : Measure G₂).real K : ℝ) • ∫ g, a g ∂ν₁ := by
+    calc ∫ r, f r ∂μ = ∫ r, f (τ * r) ∂μ := (integral_mul_left_eq_self f τ).symm
+      _ = (κ⁻¹ : NNReal) • ∫ p, K.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 ∂ν₁.prod haar := by
+          rw [← inv_smul_smul₀ hκ.ne' μ, integral_smul_nnreal_measure, ← hmp.integral_comp hemb]
+          simp [hprod]
+      _ = _ := by
+          rw [← integral_prod_swap]
+          simp only [Prod.snd_swap, Prod.fst_swap, integral_prod_smul, NNReal.smul_def,
+            integral_indicator_const _ hKo.measurableSet, smul_eq_mul, mul_one, mul_smul]
+  split_ifs with hK
+  · have ha : a =ᵐ[ν₁] 0 := by
+      filter_upwards [hint.prod_right_ae] with g hg
+      by_contra hag
+      have hK1 := (integrable_indicator_iff hKo.measurableSet).1 ((integrable_smul_const hag).1 hg)
+      exact (((integrableOn_const_iff (by simp)).1 hK1).resolve_left (by simp)).ne hK
+    rw [hcalc, integral_eq_zero_of_ae ha, smul_zero, smul_zero]
+  · exact hcalc
 
 /-- If `G₁ × G₂ ≃ₜ* H` and every Haar measure on `H` is right invariant, then so is every Haar
 measure on `G₁` and on `G₂`. -/

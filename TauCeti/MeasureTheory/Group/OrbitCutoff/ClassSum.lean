@@ -25,7 +25,7 @@ sum over `c` of `classWeight e K h β c` (equal to `β c (e⁻¹ g)₁` on `G₁
 elsewhere) is an orbit cutoff for `Γ` on `G` (`MeasureTheory.isOrbitCutoff_sum_classWeight`).
 
 When `e : G₁ × G₂ ≃ₜ* G` is an isomorphism of locally compact second countable topological groups,
-`μ` and `ν₁` are Haar measures on `G` and `G₁`, and `K` is compact and open in `G₂`, integrating
+`μ` and `ν₁` are Haar measures on `G` and `G₁`, and `K` is open in `G₂`, integrating
 an invariant function `F` over `Γ \ G` (with respect to `Γ.cutoffMeasure μ`) reduces to a finite
 sum of integrals over `G₁` weighted by `β c` (`MeasureTheory.exists_integral_cutoffMeasure_eq_sum`),
 up to a positive constant depending only on `e`, `μ`, `ν₁`, and `K`.
@@ -162,12 +162,13 @@ section Integral
 
 variable {G₁ G₂ G : Type*} [Group G₁] [TopologicalSpace G₁] [IsTopologicalGroup G₁]
   [LocallyCompactSpace G₁] [SecondCountableTopology G₁] [MeasurableSpace G₁] [BorelSpace G₁]
-  [Group G₂] [TopologicalSpace G₂] [IsTopologicalGroup G₂] [SecondCountableTopology G₂]
+  [Group G₂] [TopologicalSpace G₂] [IsTopologicalGroup G₂]
+  [LocallyCompactSpace G₂] [SecondCountableTopology G₂]
   [Group G] [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G]
 
 /-- **Class decomposition of integrals over `Γ \ G`.**
 Let `e : G₁ × G₂ ≃ₜ* G` be an isomorphism of locally compact second countable topological groups,
-`μ` and `ν₁` Haar measures on `G` and `G₁`, `K` an open compact subgroup of `G₂`, and `Γ` a
+`μ` and `ν₁` Haar measures on `G` and `G₁`, `K` an open subgroup of `G₂`, and `Γ` a
 countable subgroup of `G`. Suppose finitely many representatives `h : C → G₂` index the double
 cosets of `Γ` and `K` in the second factor, with cutoffs `β c` on `G₁` for
 `classStabilizer e Γ K (h c)`.
@@ -180,7 +181,7 @@ integrable over `Γ.cutoffMeasure μ`:
 theorem exists_integral_cutoffMeasure_eq_sum {C : Type*} [Fintype C] (e : G₁ × G₂ ≃ₜ* G)
     (μ : Measure G) [μ.IsHaarMeasure] (ν₁ : Measure G₁) [ν₁.IsHaarMeasure]
     {Γ : Subgroup G} [Countable Γ]
-    {K : Subgroup G₂} (hKo : IsOpen (K : Set G₂)) (hKc : IsCompact (K : Set G₂))
+    {K : Subgroup G₂} (hKo : IsOpen (K : Set G₂))
     (h : C → G₂) (β : C → G₁ → ℝ≥0∞)
     (hβ_meas : ∀ i, Measurable (β i))
     (h_cover : ∀ g : G, ∃ (γ : Γ) (i : C), (h i)⁻¹ * (e.symm (γ * g)).2 ∈ K)
@@ -199,12 +200,10 @@ theorem exists_integral_cutoffMeasure_eq_sum {C : Type*} [Fintype C] (e : G₁ �
   borelize G₂
   have : IsTopologicalGroup G :=
     e.symm.toHomeomorph.isInducing.isTopologicalGroup e.symm.toMonoidHom
-  have : LocallyCompactSpace G₂ :=
-    hKc.locallyCompactSpace_of_mem_nhds_of_group (hKo.mem_nhds K.one_mem)
   have : LocallyCompactSpace G := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
   have : SecondCountableTopology G := e.symm.toHomeomorph.secondCountableTopology
   have : SFinite (count : Measure Γ) := by rw [Measure.count]; infer_instance
-  obtain ⟨c, hc, h_coset⟩ := e.exists_integral_eq_smul_integral_fst μ ν₁ ⟨1, K.one_mem⟩ hKo hKc
+  obtain ⟨c, hc, h_coset⟩ := e.exists_integral_eq_smul_integral_fst μ ν₁ ⟨1, K.one_mem⟩ hKo
   set w := classWeight e.toMulEquiv K h β
   have hw_meas : Measurable (fun g : G ↦ ∑ i : C, w i g) :=
     Finset.measurable_sum _ fun i _ ↦

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
+-- Non-public: `TauCeti.smul_quotientGroup_mk_eq_self_iff` is used only inside a proof.
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Pulling back a coset through a group homomorphism
@@ -54,16 +56,18 @@ theorem Subgroup.stabilizer_quotient_mk_eq_preimage {G : Type*} [Group G]
 namespace TauCeti
 
 /-- The stabilizer in `Γ ≤ G` of the left coset `x K` in the second factor of `e : G₁ × G₂ ≃* G`:
-the elements `γ ∈ Γ` whose second component satisfies `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
+the stabilizer of `x K` for the action of `Γ` on `G₂ ⧸ K` through the second component of `e⁻¹`. -/
 def classStabilizer {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G] (e : G₁ × G₂ ≃* G)
     (Γ : Subgroup G) (K : Subgroup G₂) (x : G₂) : Subgroup Γ :=
-  (K.comap (MulAut.conj x⁻¹ : G₂ →* G₂)).comap
+  letI : MulAction Γ (G₂ ⧸ K) := MulAction.compHom (G₂ ⧸ K)
     ((MonoidHom.snd G₁ G₂).comp (e.symm.toMonoidHom.comp Γ.subtype))
+  MulAction.stabilizer Γ (x : G₂ ⧸ K)
 
 /-- Membership in `classStabilizer`: `γ` stabilizes `x K` iff `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
 @[simp] theorem mem_classStabilizer_iff {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G]
     (e : G₁ × G₂ ≃* G) (Γ : Subgroup G) (K : Subgroup G₂) (x : G₂) (γ : Γ) :
-    γ ∈ classStabilizer e Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K := by
-  simp [classStabilizer]
+    γ ∈ classStabilizer e Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K :=
+  -- `γ` acts on `G₂ ⧸ K` as `(e.symm γ).2`, by definition of the action in `classStabilizer`.
+  smul_quotientGroup_mk_eq_self_iff K (e.symm γ).2 x
 
 end TauCeti
