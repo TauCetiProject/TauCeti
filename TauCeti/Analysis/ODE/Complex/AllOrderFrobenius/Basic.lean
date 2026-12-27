@@ -161,14 +161,16 @@ theorem eqOn_of_scalarEulerOperator_eq_zero {s : ℕ}
       (hfeq q hq).trans (hgeq q hq).symm
   have hfode : ∀ᶠ q in 𝓝 q₀,
       HasDerivAt (eulerJet s f) (eulerCompanionSystem s u q (eulerJet s f q)) q :=
-    (hΩ.mem_nhds hq₀).and (eventually_ne_nhds hq₀ne) |>.mono fun q hq ↦
-      hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero hq.2
-        (fun d ↦ (hf d q hq.1).differentiableAt (hΩ.mem_nhds hq.1)) (hfeq q hq.1)
+    by
+      filter_upwards [hΩ.mem_nhds hq₀, eventually_ne_nhds hq₀ne] with q hq hqne
+      exact hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero hqne
+        (fun d ↦ (hf d q hq).differentiableAt (hΩ.mem_nhds hq)) (hfeq q hq)
   have hgode : ∀ᶠ q in 𝓝 q₀,
       HasDerivAt (eulerJet s g) (eulerCompanionSystem s u q (eulerJet s g q)) q :=
-    (hΩ.mem_nhds hq₀).and (eventually_ne_nhds hq₀ne) |>.mono fun q hq ↦
-      hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero hq.2
-        (fun d ↦ (hg d q hq.1).differentiableAt (hΩ.mem_nhds hq.1)) (hgeq q hq.1)
+    by
+      filter_upwards [hΩ.mem_nhds hq₀, eventually_ne_nhds hq₀ne] with q hq hqne
+      exact hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero hqne
+        (fun d ↦ (hg d q hq).differentiableAt (hΩ.mem_nhds hq)) (hgeq q hq)
   have hjets := eqOn_of_hasDerivAt_eulerCompanionSystem hΩ hΩc hq₀
     (analyticAt_eulerCompanionSystem hq₀ne hu)
     (differentiableOn_eulerJet hf) (differentiableOn_eulerJet hg)
