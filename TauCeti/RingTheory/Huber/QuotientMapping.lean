@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.Pair.StronglyZariskiClosed
 public import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -17,7 +17,9 @@ quotient maps used in presentations of affinoid algebras topologically of finite
 
 `Pair.Hom.IsQuotientMapping` records both conditions. Canonical quotient-pair maps are quotient
 mappings, quotient mappings compose, and a morphism with a right inverse morphism of Huber pairs is
-a quotient mapping. The first isomorphism theorem identifies the target
+a quotient mapping. A quotient mapping is the same as a strongly Zariski closed morphism
+(`Pair.Hom.IsStronglyZariskiClosed`) whose ring map is open (`isQuotientMapping_iff`).
+The first isomorphism theorem identifies the target
 with the quotient pair by the kernel: `IsQuotientMapping.quotientKerInverse` is inverse to the
 canonical factorisation, as a continuous morphism preserving the plus rings in both directions.
 Hence a quotient mapping has the universal property of the quotient by its kernel: the morphisms
@@ -51,10 +53,21 @@ structure IsQuotientMapping (f : Hom S T) : Prop where
   /-- The plus ring has the quotient-pair integral closure. -/
   plus_eq : T.plus = (integralClosure (S.plus.map f.toRingHom) B).toSubring
 
+/-- A quotient mapping of Huber pairs is strongly Zariski closed. -/
+theorem IsQuotientMapping.isStronglyZariskiClosed {f : Hom S T} (hf : IsQuotientMapping f) :
+    IsStronglyZariskiClosed f :=
+  ⟨hf.isOpenQuotientMap.surjective, hf.plus_eq⟩
+
+/-- A quotient mapping is the same as a strongly Zariski closed morphism with open ring map. -/
+theorem isQuotientMapping_iff (f : Hom S T) :
+    IsQuotientMapping f ↔ IsStronglyZariskiClosed f ∧ IsOpenMap f.toRingHom :=
+  ⟨fun hf ↦ ⟨hf.isStronglyZariskiClosed, hf.isOpenQuotientMap.isOpenMap⟩, fun ⟨h, hopen⟩ ↦
+    ⟨⟨h.surjective, f.continuous_toRingHom, hopen⟩, h.plus_eq⟩⟩
+
 /-- Membership in the target plus ring is integrality over the image of the source plus ring. -/
 theorem IsQuotientMapping.mem_plus_iff {f : Hom S T} (hf : IsQuotientMapping f) {b : B} :
-    b ∈ T.plus ↔ IsIntegral (S.plus.map f.toRingHom) b := by
-  rw [hf.plus_eq, Subalgebra.mem_toSubring, mem_integralClosure_iff]
+    b ∈ T.plus ↔ IsIntegral (S.plus.map f.toRingHom) b :=
+  hf.isStronglyZariskiClosed.mem_plus_iff
 
 /-- A pair morphism that is an open quotient map is a quotient mapping if every target plus
 ring element is integral over the image plus ring. The other inclusion is automatic. -/
@@ -65,36 +78,31 @@ theorem isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral (f : Hom S T) :
   · intro hf
     exact ⟨hf.isOpenQuotientMap, fun _ hb ↦ hf.mem_plus_iff.mp hb⟩
   · rintro ⟨hopen, hint⟩
-    exact ⟨hopen, le_antisymm (fun b hb ↦ hint b hb) fun _ hb ↦ f.mem_plus_of_isIntegral hb⟩
+    exact ⟨hopen, ((isStronglyZariskiClosed_iff_surjective_and_isIntegral f).mpr
+      ⟨hopen.surjective, hint⟩).plus_eq⟩
 
 /-- The identity of a Huber pair is a quotient mapping. -/
 @[simp]
-theorem isQuotientMapping_id (S : Pair A) : IsQuotientMapping (id S) := by
-  apply (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral _).mpr
-  refine ⟨?_, fun a ha ↦ ?_⟩
-  · simpa only [toRingHom_id, RingHom.coe_id] using (IsOpenQuotientMap.id (X := A))
-  · rw [toRingHom_id, Subring.map_id]
-    exact isIntegral_algebraMap (R := S.plus) (x := ⟨a, ha⟩)
+theorem isQuotientMapping_id (S : Pair A) : IsQuotientMapping (id S) :=
+  ⟨by simpa only [toRingHom_id, RingHom.coe_id] using (IsOpenQuotientMap.id (X := A)),
+    (isStronglyZariskiClosed_id S).plus_eq⟩
 
 /-- The canonical map to a quotient Huber pair is a quotient mapping, even when the ideal
 is not closed. -/
 @[simp]
 theorem isQuotientMapping_quotientHom (S : Pair A) (J : Ideal A) :
     IsQuotientMapping (Pair.quotientHom S J) := by
-  refine ⟨?_, ?_⟩
-  · rw [toRingHom_quotientHom]
-    exact QuotientRing.isOpenQuotientMap_mk J
-  · rw [toRingHom_quotientHom, Pair.quotient_plus]
+  refine ⟨?_, (isStronglyZariskiClosed_quotientHom S J).plus_eq⟩
+  rw [toRingHom_quotientHom]
+  exact QuotientRing.isOpenQuotientMap_mk J
 
 /-- Quotient mappings of Huber pairs compose. In particular, successive quotient presentations
 have the same integral closure condition as their composite presentation. -/
 theorem IsQuotientMapping.comp {f : Hom S T} {g : Hom T U}
     (hg : IsQuotientMapping g) (hf : IsQuotientMapping f) : IsQuotientMapping (g.comp f) := by
-  apply (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral _).mpr
-  refine ⟨?_, fun c hc ↦ ?_⟩
-  · simpa only [toRingHom_comp, RingHom.coe_comp] using
-      hg.isOpenQuotientMap.comp hf.isOpenQuotientMap
-  · exact isIntegral_plus_map_comp (fun _ hb ↦ hf.mem_plus_iff.mp hb) (hg.mem_plus_iff.mp hc)
+  refine ⟨?_, (hg.isStronglyZariskiClosed.comp hf.isStronglyZariskiClosed).plus_eq⟩
+  simpa only [toRingHom_comp, RingHom.coe_comp] using
+    hg.isOpenQuotientMap.comp hf.isOpenQuotientMap
 
 /-- For a quotient mapping, the inverse of the first-isomorphism-theorem ring equivalence
 is a continuous morphism of Huber pairs. The source of the inverse is the target pair, and its

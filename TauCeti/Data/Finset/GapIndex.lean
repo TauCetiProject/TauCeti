@@ -11,6 +11,7 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Gaps in a finite ordered set
@@ -44,6 +45,11 @@ and together with all retained positions form a shuffle
 
 If every candidate is already retained, the gap count is zero. If the retained list is
 empty, all candidates occur in the unique gap and the count is `q.card`.
+
+The list `Fin.succAbove i` enumerates every element of `Fin (m + 1)` except `i`. When it is
+retained, the only possible new entry is `i`. If `i` is a candidate, gap `i` receives it and all
+other gaps are empty (`StrictMono.gapCount_succAbove`). Filling gap `i` then gives the complete list
+(`StrictMono.bijective_gapSteps_succAbove_entries`).
 
 For example, retaining 2 and 4 and filling gap 1 with candidates 1 through 5 gives
 the list 2, 3, 4. The retained positions are 0 and 2. The new position is 1.
@@ -349,6 +355,58 @@ theorem isShuffle_gapSteps_retain_gapInsert :
   have hne := (he.isShuffle_gapSteps_retain_gapInsert q t).apply_ne i j
   rw [← hne.symm.le_iff_lt, ← not_lt, he.gapSteps_retain_lt_gapInsert, not_lt]
 
+section SuccAbove
+
+/-!
+### A single omitted position
+
+Adapted from `Grassmannians.Refinement.RelativeSingle` in Richard Eager's formalization.
+-/
+
+variable {i : Fin (m + 1)} (he : StrictMono i.succAbove)
+
+/-- The omitted position `i` lies in gap `i` of the remaining positions. -/
+@[simp] theorem gapIndex_succAbove_self : he.gapIndex i = i := by
+  have h (j : Fin m) : j.castSucc < he.gapIndex i ↔ j.castSucc < i := by
+    rw [he.castSucc_lt_gapIndex_iff, Fin.succAbove_lt_iff_castSucc_lt]
+  exact Fin.eq_iff_forall_castSucc_lt_and_le.mpr
+    ⟨fun j ↦ (h j).mpr, fun j hj ↦ not_lt.mp fun hlt ↦ hj.not_gt ((h j).mp hlt)⟩
+
+variable (s : Finset (Fin (m + 1))) (t : Fin (m + 1))
+
+/-- If only position `i` is omitted, gap `i` has one new entry when `i` is a candidate. There are
+no other new entries. -/
+theorem gapCount_succAbove : he.gapCount s t = if i ∈ s ∧ t = i then 1 else 0 := by
+  have h (x : Fin (m + 1)) : x ∉ univ.image i.succAbove ∧ he.gapIndex x = t ↔ x = i ∧ t = i := by
+    rw [Fin.image_succAbove_univ, notMem_compl, mem_singleton]
+    refine and_congr_right fun hx ↦ ?_
+    rw [hx, he.gapIndex_succAbove_self, eq_comm]
+  rw [he.gapCount_eq_card_filter]
+  simp only [h]
+  by_cases ht : t = i <;> by_cases hi : i ∈ s <;> simp [ht, hi, filter_eq']
+
+/-- Gap `i` receives exactly one new entry when only position `i` is omitted and `i` is a
+candidate. -/
+@[simp] theorem gapCount_succAbove_self (hi : i ∈ s) : he.gapCount s i = 1 := by
+  rw [he.gapCount_succAbove, ite_eq_left ⟨hi, rfl⟩]
+
+/-- When only position `i` is omitted, every new entry in any gap is `i`. -/
+@[simp] theorem gapSteps_succAbove_entries_gapInsert (j : Fin (he.gapCount s t)) :
+    (he.gapSteps s t).entries (he.gapInsert s t j) = i := by
+  simpa using ((he.exists_gapSteps_entries_gapInsert_eq_iff s t).mp ⟨j, rfl⟩).2.1
+
+/-- Filling the gap of the only omitted position `i` from candidates including `i` gives every
+position exactly once. -/
+theorem bijective_gapSteps_succAbove_entries (hi : i ∈ s) :
+    Function.Bijective (he.gapSteps s i).entries := by
+  refine ⟨(he.strictMono_gapSteps_entries s i).injective, fun x ↦ ?_⟩
+  rw [he.exists_gapSteps_entries_eq_iff, Fin.range_succAbove]
+  by_cases h : x = i
+  · exact .inr ⟨h ▸ hi, h ▸ he.gapIndex_succAbove_self⟩
+  · exact .inl h
+
+end SuccAbove
+
 /-- Ranks of the new entries in gap `t`, relative to the next retained rank.
 In the last gap the reference rank is zero. -/
 def gapRanks (r : α → ℕ) (i : Fin (he.gapCount q t)) : ℕ :=
@@ -359,6 +417,14 @@ theorem gapRanks_apply (r : α → ℕ) (i : Fin (he.gapCount q t)) :
     he.gapRanks q t r i =
       r ((he.gapSteps q t).entries (he.gapInsert q t i)) - Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t :=
   (rfl)
+
+/-- When only position `i` is omitted, the shifted rank of the new entry is the rank at `i`
+minus the next retained rank, which is taken to be zero at the right end. -/
+@[simp] theorem gapRanks_succAbove {i : Fin (m + 1)} (he : StrictMono i.succAbove)
+    (s : Finset (Fin (m + 1))) (t : Fin (m + 1)) (r : Fin (m + 1) → ℕ)
+    (j : Fin (he.gapCount s t)) :
+    he.gapRanks s t r j = r i - Fin.snoc (α := fun _ ↦ ℕ) (r ∘ i.succAbove) 0 t := by
+  rw [gapRanks_apply, gapSteps_succAbove_entries_gapInsert]
 
 variable {r : α → ℕ} {N : ℕ}
 

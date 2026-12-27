@@ -37,6 +37,7 @@ reduced pencil is invertible; and if `lᵀ C (s E − A)⁻¹` lies in the range
 
 * `Matrix.continuousAt_transferFunction`: continuity at each regular point of the pencil.
 * `Matrix.reducedTransfer_eq`: `Hᵣ(s) = C V (Wᵀ (s E − A) V)⁻¹ Wᵀ B`.
+* `Matrix.transferFunction_mul_mul`: invariance under restricted system equivalence.
 * `Matrix.transferFunction_mulVec_eq_of_mem_range`: right tangential interpolation.
 * `Matrix.vecMul_transferFunction_eq_of_mem_range`: left tangential interpolation.
 * `Matrix.transferFunction_sub_reducedTransfer_eq_dotProduct`: the output error as a dual row
@@ -116,6 +117,18 @@ theorem reducedTransfer_one_one [Fintype n] [DecidableEq n] (E A : Matrix n n R)
     (B : Matrix n m R) (C : Matrix q n R) (s : R) :
     reducedTransfer (1 : Matrix n n R) 1 E A B C s = transferFunction E A B C s := by
   simp [reducedTransfer_def]
+
+/-- **Restricted system equivalence.** Replacing `(E, A, B, C)` by
+`(X E T, X A T, X B, C T)` with invertible `X` and `T` does not change the transfer function,
+whether or not the pencil is invertible at `s`. -/
+theorem transferFunction_mul_mul [Fintype n] [DecidableEq n] {X T : Matrix n n R}
+    (hX : IsUnit X.det) (hT : IsUnit T.det) (E A : Matrix n n R) (B : Matrix n m R)
+    (C : Matrix q n R) (s : R) :
+    transferFunction (X * E * T) (X * A * T) (X * B) (C * T) s = transferFunction E A B C s := by
+  rw [transferFunction_def, transferFunction_def, smul_sub_mul_mul, mul_inv_rev, mul_inv_rev]
+  calc
+    _ = C * (T * T⁻¹) * (s • E - A)⁻¹ * (X⁻¹ * X) * B := by simp only [Matrix.mul_assoc]
+    _ = _ := by rw [mul_nonsing_inv T hT, nonsing_inv_mul X hX, Matrix.mul_one, Matrix.mul_one]
 
 variable [Fintype n] [DecidableEq n] [Fintype r] [DecidableEq r]
 

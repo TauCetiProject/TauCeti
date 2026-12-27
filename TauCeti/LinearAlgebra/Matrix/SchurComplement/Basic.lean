@@ -93,6 +93,10 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 * `Matrix.isUnit_add_vecMulVec_iff`: a rank-one update is invertible exactly when its
   Sherman–Morrison denominator is a unit.
 * `Matrix.inv_add_vecMulVec`: the Sherman–Morrison inverse formula over a commutative ring.
+* `Matrix.add_vecMulVec_mulVec_inv_mulVec` and `Matrix.inv_add_vecMulVec_mulVec`: the update
+  `A + u vᵀ` sends `A⁻¹ u` to `(1 + vᵀ A⁻¹ u) u`, so its inverse sends `u` to
+  `A⁻¹ u / (1 + vᵀ A⁻¹ u)` over a commutative ring, with `Ring.inverse` as the division;
+  `Matrix.inv_add_smul_vecMulVec_mulVec` is the same for the weighted update `A + t u vᵀ`.
 * `Matrix.trace_inv_add_vecMulVec` and `Matrix.trace_inv_sub_smul_vecMulVec`: its trace form
   over a field, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`, and the same for the
   downdate `A - t v vᵀ`.
@@ -314,6 +318,40 @@ theorem inv_add_vecMulVec (A : Matrix n n R) (hA : IsUnit A) (u v : n → R)
   congr 1
   simp only [Matrix.mul_smul, Matrix.mul_one, smul_mul, Matrix.mul_assoc,
     hUV, mul_vecMulVec, vecMulVec_mul]
+
+/-- A rank-one update `A + u vᵀ` of an invertible matrix sends `A⁻¹ u` to
+`(1 + vᵀ A⁻¹ u) u`. -/
+theorem add_vecMulVec_mulVec_inv_mulVec {A : Matrix n n R} (hA : IsUnit A) (u v : n → R) :
+    (A + vecMulVec u v) *ᵥ (A⁻¹ *ᵥ u) = (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • u := by
+  rw [add_mulVec, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), vecMulVec_mulVec,
+    add_smul, one_smul, op_smul_eq_smul]
+
+/-- **Sherman–Morrison applied to the update column.** For invertible `A`, the inverse of the
+rank-one update `A + u vᵀ` sends `u` to the multiple `A⁻¹ u / (1 + vᵀ A⁻¹ u)` of `A⁻¹ u`, where
+the division is `Ring.inverse`. When `1 + vᵀ A⁻¹ u` is not a unit the update is singular and both
+sides are `0`. -/
+theorem inv_add_vecMulVec_mulVec {A : Matrix n n R} (hA : IsUnit A) (u v : n → R) :
+    (A + vecMulVec u v)⁻¹ *ᵥ u = Ring.inverse (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • (A⁻¹ *ᵥ u) := by
+  by_cases hd : IsUnit (1 + v ⬝ᵥ (A⁻¹ *ᵥ u))
+  · have hB : IsUnit (A + vecMulVec u v).det :=
+      (isUnit_iff_isUnit_det _).1 ((isUnit_add_vecMulVec_iff A hA u v).2 hd)
+    have h : A⁻¹ *ᵥ u = (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • ((A + vecMulVec u v)⁻¹ *ᵥ u) := by
+      rw [← mulVec_smul, ← add_vecMulVec_mulVec_inv_mulVec hA u v, nonsing_inv_mulVec_mulVec hB]
+    calc (A + vecMulVec u v)⁻¹ *ᵥ u
+        = Ring.inverse (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) •
+            (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • ((A + vecMulVec u v)⁻¹ *ᵥ u) := by
+          rw [smul_smul, Ring.inverse_mul_cancel _ hd, one_smul]
+      _ = _ := by rw [← h]
+  · have hB : ¬IsUnit (A + vecMulVec u v).det := by
+      rwa [← isUnit_iff_isUnit_det, isUnit_add_vecMulVec_iff A hA]
+    simp [nonsing_inv_apply_not_isUnit _ hB, Ring.inverse_non_unit _ hd]
+
+/-- **Sherman–Morrison applied to the update column, with a scalar weight.** For invertible `A`,
+the inverse of `A + t u vᵀ` sends `u` to `A⁻¹ u / (1 + t vᵀ A⁻¹ u)`, where the division is
+`Ring.inverse`. -/
+theorem inv_add_smul_vecMulVec_mulVec {A : Matrix n n R} (hA : IsUnit A) (t : R) (u v : n → R) :
+    (A + t • vecMulVec u v)⁻¹ *ᵥ u = Ring.inverse (1 + t * (v ⬝ᵥ (A⁻¹ *ᵥ u))) • (A⁻¹ *ᵥ u) := by
+  rw [← vecMulVec_smul, inv_add_vecMulVec_mulVec hA u (t • v), smul_dotProduct, smul_eq_mul]
 
 end RankOne
 

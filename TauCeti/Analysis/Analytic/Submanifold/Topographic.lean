@@ -15,6 +15,7 @@ import TauCeti.Analysis.Analytic.Submanifold.Immersion
 import TauCeti.Analysis.Analytic.Submanifold.Transport
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 import TauCeti.Topology.Maps.DomRestrict
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Topographic analytic submanifolds with Lipschitz height
@@ -84,21 +85,12 @@ theorem exists_lipschitzOnWith_eq_graph
     ∃ f : (Fin n → 𝕜) → 𝕜, LipschitzOnWith A f (Fin.tail '' ψ) ∧
       (∀ v ∈ ψ, f (Fin.tail v) = v 0) ∧
         ψ = {v : Fin (n + 1) → 𝕜 | Fin.tail v ∈ Fin.tail '' ψ ∧ v 0 = f (Fin.tail v)} := by
-  let f : (Fin n → 𝕜) → 𝕜 := fun u ↦
-    Function.invFunOn (Fin.tail : (Fin (n + 1) → 𝕜) → Fin n → 𝕜) ψ u 0
-  have hf (v : Fin (n + 1) → 𝕜) (hv : v ∈ ψ) : f (Fin.tail v) = v 0 := by
-    have hv' : ∃ w ∈ ψ, (Fin.tail w : Fin n → 𝕜) = Fin.tail v := ⟨v, hv, rfl⟩
-    have := h _ (Function.invFunOn_mem hv') v hv
-    rw [Function.invFunOn_eq hv', dist_self, mul_zero] at this
-    exact dist_le_zero.1 this
-  refine ⟨f, LipschitzOnWith.of_dist_le_mul ?_, hf, ?_⟩
-  · rintro _ ⟨v, hv, rfl⟩ _ ⟨w, hw, rfl⟩
-    rw [hf v hv, hf w hw]
-    exact h v hv w hw
-  · ext v
-    refine ⟨fun hv ↦ ⟨⟨v, hv, rfl⟩, (hf v hv).symm⟩, ?_⟩
-    rintro ⟨⟨w, hw, hwv⟩, hv⟩
-    rwa [← Fin.cons_self_tail v, hv, ← hwv, hf w hw, Fin.cons_self_tail]
+  obtain ⟨f, hfL, hf⟩ := exists_lipschitzOnWith_image_of_dist_le h
+  refine ⟨f, hfL, hf, ?_⟩
+  ext v
+  refine ⟨fun hv ↦ ⟨⟨v, hv, rfl⟩, (hf v hv).symm⟩, ?_⟩
+  rintro ⟨⟨w, hw, hwv⟩, hv⟩
+  rwa [← Fin.cons_self_tail v, hv, ← hwv, hf w hw, Fin.cons_self_tail]
 
 /-! ### Topographic analytic submanifolds -/
 

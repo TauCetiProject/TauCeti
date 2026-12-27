@@ -45,11 +45,7 @@ theorem isKuratowskiLimit_iff_tendsto_resolvent
   have graph (A : Set (E × E)) (hA : Maximal (IsMonotoneSet (innerₗ E)) A) :
       univ.graphOn (resolvent A γ) = e ⁻¹' A := by
     ext ⟨z, x⟩
-    suffices resolvent A γ z = x ↔ (x, γ⁻¹ • (z - x)) ∈ A by
-      simpa [e, neg_add_eq_sub] using this
-    refine ⟨fun hx ↦ ?_, hA.prop.resolvent_eq hγ⟩
-    subst x
-    exact resolvent_mem ((resolvent_spec hA hγ).1 z)
+    simpa [e, neg_add_eq_sub] using hA.resolvent_eq_iff hγ
   rw [← heq.isKuratowskiLimit_graphOn_iff_tendsto, graph G hG,
     funext fun i ↦ graph (Γ i) (hΓ i)]
   refine ⟨fun h ↦ h.preimage e.continuous e.isOpenMap, fun h ↦ ?_⟩

@@ -23,6 +23,7 @@ the zero object in degree `-1`.
 ## Main definitions
 
 * `TauCeti.MixedComplex.extendNat`: the extension by zero of an `ℕ`-graded mixed complex.
+* `TauCeti.MixedComplex.extendNatMap`: the extension by zero of a chain map commuting with `B`.
 
 ## Main results
 
@@ -177,6 +178,40 @@ lemma extendNat_B_of_neg_left (i j : ℤ) (hi : i < 0) :
 lemma extendNat_B_of_neg_right (i j : ℤ) (hj : j < 0) :
     (extendNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero).B i j = 0 :=
   extendNatAux.extendB_of_neg_right K BK i j hj
+
+section Map
+
+variable {K} {L : ChainComplex C ℕ} {BK} {BL : ∀ a b : ℕ, L.X a ⟶ L.X b}
+  (shape_BL : ∀ a b, a + 1 ≠ b → BL a b = 0) (BL_BL : ∀ a b c, BL a b ≫ BL b c = 0)
+  (d_BL_add_BL_d :
+    ∀ a, L.d (a + 1) a ≫ BL a (a + 1) + BL (a + 1) (a + 1 + 1) ≫ L.d (a + 1 + 1) (a + 1) = 0)
+  (BL_d_zero : BL 0 1 ≫ L.d 1 0 = 0)
+
+/-- A chain map between chain complexes indexed by `ℕ` which commutes with the operators `B`
+extends by zero to a morphism of mixed complexes. -/
+@[no_expose]
+noncomputable def extendNatMap (φ : K ⟶ L) (comm : ∀ a b, φ.f a ≫ BL a b = BK a b ≫ φ.f b) :
+    extendNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero ⟶
+      extendNat L BL shape_BL BL_BL d_BL_add_BL_d BL_d_zero where
+  hom := HomologicalComplex.extendMap φ e
+  comm_B i j := by
+    obtain hi | ⟨a, rfl⟩ := extendNatAux.neg_or_natCast i
+    · exact (K.isZero_extend_embeddingDownNatDownInt_X hi).eq_of_src _ _
+    obtain hj | ⟨b, rfl⟩ := extendNatAux.neg_or_natCast j
+    · exact (L.isZero_extend_embeddingDownNatDownInt_X hj).eq_of_tgt _ _
+    rw [extendNat_B_natCast, extendNat_B_natCast,
+      HomologicalComplex.extendMap_f φ e (embeddingDownNatDownInt_f a),
+      HomologicalComplex.extendMap_f φ e (embeddingDownNatDownInt_f b)]
+    simp [reassoc_of% comm]
+
+/-- The chain map underlying `extendNatMap` is the extension by zero of the given one. -/
+@[simp]
+lemma extendNatMap_hom (φ : K ⟶ L) (comm : ∀ a b, φ.f a ≫ BL a b = BK a b ≫ φ.f b) :
+    (extendNatMap shape_BK BK_BK d_BK_add_BK_d BK_d_zero shape_BL BL_BL d_BL_add_BL_d BL_d_zero
+      φ comm).hom = HomologicalComplex.extendMap φ e :=
+  (rfl)
+
+end Map
 
 end extendNat
 

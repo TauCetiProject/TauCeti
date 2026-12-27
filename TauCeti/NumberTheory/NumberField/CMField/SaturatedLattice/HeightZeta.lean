@@ -48,8 +48,8 @@ then bounds the lattice sum by `5^(2 f a)`.
 * `NumberField.FiniteAdeleRing.one_le_sum_sum_sq_of_mulVec_mem_integralAdeles`: nonzero vectors
   of `Λ` have length at least `1`.
 * `NumberField.FiniteAdeleRing.summable_and_tsum_inv_sum_sum_sq_pow_le`: the lattice sum
-  `∑_{x ∈ Λ, x ≠ 0} ‖x‖^(-2 f a)` is at most `25^(f a)` for `a > k`, over any injective family
-  of vectors of `Λ` (the zero vector contributes `0`).
+  `∑_{x ∈ Λ, x ≠ 0} ‖x‖^(-2 n)` is at most `25^n` for every natural `n > f k`, over any injective
+  family of vectors of `Λ` (the zero vector contributes `0`).
 * `NumberField.FiniteAdeleRing.summable_and_tsum_inv_latticeDiscriminant_saturatedLattice_pow_le`:
   the bound on the height zeta function of subspaces of codimension `s`.
 
@@ -92,32 +92,28 @@ theorem one_le_sum_sum_sq_of_mulVec_mem_integralAdeles [DecidableEq κ] {ι : Ty
   exact Finset.single_le_sum (f := fun w : InfinitePlace E ↦ w (x k) ^ 2)
     (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
 
-/-- **The lattice sum.** For `Hᴴ H = 1` and a natural `a > #κ`, the sum of `‖X i‖^(-2 f a)` over an
-injective family `X` of vectors of `Λ = {x ∈ E^κ : H x ∈ Ô^ι}` converges and is at most `25^(f a)`,
-where `‖x‖² = ∑_k ∑_w w(x_k)²`, `f` is the number of infinite places of `E`, and the zero vector
-contributes `0⁻¹ = 0`. -/
+/-- **The lattice sum.** For `Hᴴ H = 1` and a natural `n > f · #κ`, where `f` is the number of
+infinite places of `E`, the sum of `‖X i‖^(-2 n)` over an injective family `X` of vectors of
+`Λ = {x ∈ E^κ : H x ∈ Ô^ι}` converges and is at most `25^n`, where `‖x‖² = ∑_k ∑_w w(x_k)²` and the
+zero vector contributes `0⁻¹ = 0`. -/
 theorem summable_and_tsum_inv_sum_sum_sq_pow_le [DecidableEq κ] {ι : Type*} [Fintype ι]
     {H : Matrix ι κ 𝔸ᶠ[E]} (hH : Hᴴ * H = 1) {I : Type*} {X : I → κ → E}
     (hX : Function.Injective X)
     (hXH : ∀ i j, (H *ᵥ fun k ↦ algebraMap E 𝔸ᶠ[E] (X i k)) j ∈ integralAdeles (𝓞 E) E)
-    {a : ℕ} (ha : Fintype.card κ < a) :
-    Summable (fun i ↦ (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2)⁻¹ ^
-        (Fintype.card (InfinitePlace E) * a)) ∧
-      ∑' i, (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2)⁻¹ ^ (Fintype.card (InfinitePlace E) * a) ≤
-        25 ^ (Fintype.card (InfinitePlace E) * a) := by
-  set f := Fintype.card (InfinitePlace E)
+    {n : ℕ} (hn : Fintype.card κ * Fintype.card (InfinitePlace E) < n) :
+    Summable (fun i ↦ (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2)⁻¹ ^ n) ∧
+      ∑' i, (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2)⁻¹ ^ n ≤ 25 ^ n := by
   set V := TauCeti.FramedHermitianSpace.standard E κ
-  set g : I → ℝ := fun i ↦ (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2)⁻¹ ^ (f * a)
+  set g : I → ℝ := fun i ↦ (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2)⁻¹ ^ n
   -- The zero vector contributes nothing, so it suffices to sum over the nonzero vectors.
-  have hfa : f * a ≠ 0 := Nat.mul_ne_zero Fintype.card_ne_zero (by omega)
-  have hsupp : Function.support g ⊆ {i | X i ≠ 0} := fun i hi h0 ↦ hi (by simp [g, h0, hfa])
+  have hn0 : n ≠ 0 := by omega
+  have hsupp : Function.support g ⊆ {i | X i ≠ 0} := fun i hi h0 ↦ hi (by simp [g, h0, hn0])
   have hlen {x : κ → E} (h : 1 ≤ ∑ k, ∑ w : InfinitePlace E, w (x k) ^ 2) :
       1 ≤ V.vectorLength x := by
     nlinarith [TauCeti.FramedHermitianSpace.vectorLength_standard_sq x, V.vectorLength_nonneg x]
-  have hdim : Module.finrank ℝ (EuclideanSpace ℂ (κ × InfinitePlace E)) < 2 * f * a := by
-    rw [finrank_real_of_complex, finrank_euclideanSpace, Fintype.card_prod, mul_comm _ f,
-      ← mul_assoc, mul_comm 2 f]
-    exact Nat.mul_lt_mul_of_pos_left ha (by positivity)
+  have hdim : Module.finrank ℝ (EuclideanSpace ℂ (κ × InfinitePlace E)) < 2 * n := by
+    rw [finrank_real_of_complex, finrank_euclideanSpace, Fintype.card_prod]
+    omega
   obtain ⟨hs, hle⟩ := TauCeti.summable_and_tsum_inv_dist_pow_le_of_separated
     (v := fun i : {i | X i ≠ 0} ↦ V.archCoords (X i)) (x := 0) one_pos
     (fun i j hij ↦ by
@@ -137,13 +133,13 @@ theorem summable_and_tsum_inv_sum_sum_sq_pow_le [DecidableEq κ] {ι : Type*} [F
       rw [dist_zero_right, ← V.vectorLength_def]
       exact hlen (one_le_sum_sum_sq_of_mulVec_mem_integralAdeles hH i.property (hXH i)))
     hdim
-  have heq (i : {i | X i ≠ 0}) : (dist (V.archCoords (X i)) 0)⁻¹ ^ (2 * f * a) = g i := by
-    rw [dist_zero_right, ← V.vectorLength_def, mul_assoc, pow_mul, inv_pow,
+  have heq (i : {i | X i ≠ 0}) : (dist (V.archCoords (X i)) 0)⁻¹ ^ (2 * n) = g i := by
+    rw [dist_zero_right, ← V.vectorLength_def, pow_mul, inv_pow,
       TauCeti.FramedHermitianSpace.vectorLength_standard_sq]
   simp only [heq] at hs hle
   have hS := (hasSum_subtype_iff_of_support_subset hsupp).1 hs.hasSum
   refine ⟨hS.summable, hS.tsum_eq ▸ hle.trans_eq ?_⟩
-  rw [div_one, mul_assoc, pow_mul]
+  rw [div_one, pow_mul]
   norm_num
 
 omit [IsCMField E] [Fintype κ] in
@@ -195,7 +191,8 @@ theorem summable_and_tsum_inv_latticeDiscriminant_saturatedLattice_pow_le [Decid
   set G : (κ → E) → ℝ≥0∞ := S.indicator fun x ↦ ENNReal.ofReal ((q x)⁻¹ ^ (f * a))
   have hG : ∑' x, G x ≤ ENNReal.ofReal (25 ^ (f * a)) := by
     obtain ⟨hsum, hle⟩ := summable_and_tsum_inv_sum_sum_sq_pow_le hH
-      (X := ((↑) : S → κ → E)) Subtype.val_injective (fun x ↦ x.property) ha
+      (X := ((↑) : S → κ → E)) Subtype.val_injective (fun x ↦ x.property)
+      (n := f * a) (by rw [mul_comm]; exact Nat.mul_lt_mul_of_pos_left ha Fintype.card_pos)
     rw [← tsum_subtype, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
     exact ENNReal.ofReal_le_ofReal hle
   -- Each term is bounded by `C ^ a` times the product of the lattice-sum terms of the `X T i`.

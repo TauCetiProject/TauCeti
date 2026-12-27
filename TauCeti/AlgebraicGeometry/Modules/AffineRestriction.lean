@@ -38,6 +38,8 @@ scalars.
   `Γ(X, U) → Γ(X, V)`.
 * `AlgebraicGeometry.Scheme.Modules.isBaseChange_sectionsRestrictionLinearMap`: the same for
   restriction of sections as a named linear map `Scheme.Modules.sectionsRestrictionLinearMap`.
+* `AlgebraicGeometry.Scheme.Modules.isBaseChange_of_sectionsRestriction_comm`: the same for any
+  linear map identified with restriction of sections through linear equivalences.
 * `AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le`: a morphism of quasi-coherent
   modules bijective on the sections over an affine open `U` is bijective over every affine
   `V ≤ U`.
@@ -199,6 +201,25 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isBaseChange_sectionsRestriction
   M.isBaseChange_sectionsRestriction hU hV hVU hA _ fun _ ↦ rfl
 
 end
+
+/-- **Restriction of sections through linear equivalences is a base change.** For a
+quasi-coherent `M` and affine opens `V ≤ U`, a `Γ(X, U)`-linear map `g : P → Q` that corresponds
+to restriction of sections `Γ(M, U) → Γ(M, V)` under linear equivalences `Γ(M, U) ≃ P` and
+`Γ(M, V) ≃ Q` is a base change along `Γ(X, U) → Γ(X, V)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isBaseChange_of_sectionsRestriction_comm
+    [M.IsQuasicoherent] (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hVU : V ≤ U)
+    [Algebra Γ(X, U) Γ(X, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(X, V) r = X.presheaf.map (homOfLE hVU).op r)
+    {P Q : Type*} [AddCommMonoid P] [Module Γ(X, U) P] [AddCommMonoid Q] [Module Γ(X, V) Q]
+    [Module Γ(X, U) Q] [IsScalarTower Γ(X, U) Γ(X, V) Q] (eU : Γ(M, U) ≃ₗ[Γ(X, U)] P)
+    (eV : Γ(M, V) ≃ₗ[Γ(X, V)] Q) (g : P →ₗ[Γ(X, U)] Q)
+    (hg : ∀ s, g (eU s) = eV (M.presheaf.map (homOfLE hVU).op s)) :
+    IsBaseChange Γ(X, V) g := by
+  -- `Γ(M, V)` as a `Γ(X, U)`-module through the given algebra structure
+  let _ : Module Γ(X, U) Γ(M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(X, V))
+  have : IsScalarTower Γ(X, U) Γ(X, V) Γ(M, V) := .of_algebraMap_smul fun _ _ ↦ rfl
+  exact (IsBaseChange.iff_of_equiv_comm (f := M.sectionsRestrictionLinearMap hVU hA) (f' := g) eU
+    eV (LinearMap.ext hg)).mp (M.isBaseChange_sectionsRestrictionLinearMap hU hV hVU hA)
 
 variable {M} {N : X.Modules}
 

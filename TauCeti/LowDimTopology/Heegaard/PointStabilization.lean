@@ -314,12 +314,13 @@ domain without boundary is constant, the point-stabilization domains of the base
 `z₀` are linearly independent, so they span a free abelian group of rank `b - 1`. When the
 basepoints also lie in distinct components of `Σ - β`, these are periodic domains, the classes of
 the spheres of the `S¹ × S²` summands of `Y_b`. -/
-theorem linearIndependent_pointStabilizationDomain [Finite Basepoint]
+theorem linearIndependent_pointStabilizationDomain
     (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (hconn : ∀ D : Region → ℤ, H.alphaBoundary D = 0 → H.betaBoundary D = 0 → ∀ r r', D r = D r')
     (z₀ : Basepoint) :
     LinearIndependent ℤ fun z : {z // z ≠ z₀} => H.pointStabilizationDomain z := by
   classical
+  have := H.finite_basepoint (basepoint_injective_of_sameAlphaComponent hα)
   have := Fintype.ofFinite Basepoint
   refine Fintype.linearIndependent_iff.2 fun g hg i => ?_
   -- Extend the coefficients by zero at `z₀`; the extended combination is the given one.

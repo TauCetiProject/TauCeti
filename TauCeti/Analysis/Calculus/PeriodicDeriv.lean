@@ -41,6 +41,8 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   periodic.
 * `Function.Periodic.iteratedFDeriv`: the iterated Fréchet derivatives of a periodic function are
   periodic.
+* `Function.Periodic.of_hasFDerivAt`: if a family of maps is periodic in its parameter, so is the
+  family of its Fréchet derivatives.
 * `TauCeti.periodic_fderiv_of_apply_add_eq_add`: the Fréchet derivative of a function with
   `f (x + c) = f x + d` is `c`-periodic.
 * `TauCeti.fderiv_add_fst_of_apply_add_eq_add`: its form on a product, for a translation of the
@@ -65,6 +67,10 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
 * `Function.Periodic.exists_lipschitzWith_of_isCompact`: a continuously differentiable periodic
   map whose support lies in the translates of a compact set by the multiples of its period is
   Lipschitz.
+* `Function.Periodic.exists_forall_lipschitzWith_of_isCompact`: a `C¹` family `f_t` of maps,
+  periodic in `t` and vanishing off a compact set independent of `t`, is uniformly Lipschitz.
+* `Function.Periodic.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact`: such a `C²`
+  family is uniformly bounded, with uniformly bounded and Lipschitz derivatives.
 * `Function.Periodic.exists_forall_norm_le_comp_snd`: such a function, read on `E × ℝ` through
   the second coordinate, is bounded together with its Fréchet derivative.
 * `TauCeti.fderiv_add_eq_smul`: a scalar twist `f (x + c) = a • f x` under translation, by a
@@ -155,6 +161,13 @@ protected theorem Periodic.iteratedFDeriv {E F : Type*} [NormedAddCommGroup E] [
     (hf : Periodic f c) (n : ℕ) : Periodic (iteratedFDeriv 𝕜 n f) c := fun x ↦ by
   rw [← congr_fun (iteratedFDeriv_comp_add_right' n c) x, hf.funext]
 
+/-- If a family of maps `f t : E → F` is `c`-periodic in the parameter `t`, then so is the family
+`Df` of its Fréchet derivatives in the variable of `E`. -/
+theorem Periodic.of_hasFDerivAt {T E F : Type*} [Add T] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : T → E → F} {Df : T → E → E →L[𝕜] F} {c : T}
+    (hf : Periodic f c) (hderiv : ∀ t x, HasFDerivAt (f t) (Df t x) x) : Periodic Df c := fun t ↦
+  funext fun x ↦ (hf t ▸ hderiv (t + c) x).unique (hderiv t x)
+
 /-- The derivative of a periodic function is periodic. -/
 protected theorem Periodic.deriv {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {f : 𝕜 → F} {c : 𝕜} (hf : Periodic f c) : Periodic (deriv f) c :=
@@ -214,6 +227,62 @@ theorem Periodic.exists_lipschitzWith_of_isCompact {E F : Type*} [NormedAddCommG
     exact (hC _ hm).trans (Real.le_coe_toNNReal C)
   · rw [fderiv_of_notMem_tsupport ℝ hx, norm_zero]
     exact NNReal.coe_nonneg _
+
+/-- **Periodic families with compact support are uniformly Lipschitz.** Let `f_t` be a family of
+maps `E → F` that is `C¹` jointly in `(t, y)`, of period `c > 0` in `t`, and zero off a compact set
+`S` independent of `t`. Then the maps `f_t` are Lipschitz with a common constant. -/
+theorem Periodic.exists_forall_lipschitzWith_of_isCompact {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → E → F} {c : ℝ}
+    (hper : Periodic f c) (hc : 0 < c) (hf : ContDiff ℝ 1 (uncurry f)) {S : Set E}
+    (hS : IsCompact S) (h0 : ∀ t, ∀ y ∉ S, f t y = 0) : ∃ C, ∀ t, LipschitzWith C (f t) := by
+  have hp : Periodic (uncurry f) ((c, 0) : ℝ × E) := fun p ↦ by
+    simp [uncurry_def, hper p.1]
+  obtain ⟨C, hC⟩ := hp.exists_lipschitzWith_of_isCompact hf (isCompact_Icc.prod hS)
+    (K := Set.Icc (0 : ℝ) c ×ˢ S) fun p hp ↦ by
+      have hsub : support (uncurry f) ⊆ Prod.snd ⁻¹' S :=
+        fun q hq ↦ by_contra fun hqS ↦ hq (h0 q.1 q.2 hqS)
+      have hpS : p.2 ∈ S := closure_minimal hsub (hS.isClosed.preimage continuous_snd) hp
+      -- Translate `p` by a multiple of the period into `[0, c) × S`.
+      obtain ⟨m, ⟨h₁, h₂⟩, -⟩ := existsUnique_add_zsmul_mem_Ico hc p.1 0
+      simp only [zsmul_eq_mul, zero_add] at h₁ h₂
+      refine ⟨m, ⟨?_, ?_⟩, by simpa using hpS⟩ <;> simp <;> linarith
+  refine ⟨C, fun t ↦ ?_⟩
+  have h := hC.comp (LipschitzWith.prodMk_left t)
+  rwa [mul_one] at h
+
+/-- **Periodic families with compact support are uniformly bounded in `C²`.** Let `f_t` be a
+family of maps `E → F` that is `C²` jointly in `(t, y)`, of period `c > 0` in `t`, and zero off a
+compact set `S` independent of `t`. Then the maps `f_t` are bounded, with bounded and Lipschitz
+derivatives, uniformly in `t`. -/
+theorem Periodic.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → E → F} {c : ℝ} (hper : Periodic f c) (hc : 0 < c) (hf : ContDiff ℝ 2 (uncurry f))
+    {S : Set E} (hS : IsCompact S) (h0 : ∀ t, ∀ y ∉ S, f t y = 0) :
+    ∃ C : NNReal, ∀ t, (∀ y, ‖f t y‖ ≤ C) ∧ (∀ y, ‖fderiv ℝ (f t) y‖ ≤ C) ∧
+      LipschitzWith C (fderiv ℝ (f t)) := by
+  have hfd : ContDiff ℝ 1 (uncurry fun t ↦ fderiv ℝ (f t)) :=
+    ContDiff.fderiv (f := fun p : ℝ × E ↦ f p.1) (m := 2) (n := 1)
+      (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)
+  obtain ⟨C₁, hC₁⟩ := hper.exists_forall_lipschitzWith_of_isCompact hc (hf.of_le one_le_two) hS h0
+  obtain ⟨C₂, hC₂⟩ := Periodic.exists_forall_lipschitzWith_of_isCompact
+    (fun t ↦ by rw [hper t]) hc hfd hS fun t y hy ↦ by
+      have h : f t =ᶠ[nhds y] 0 := by
+        filter_upwards [hS.isClosed.isOpen_compl.mem_nhds hy] with z hz using h0 t z hz
+      rw [h.fderiv_eq, fderiv_zero, Pi.zero_apply]
+  obtain ⟨C₀, hC₀⟩ :=
+    (isCompact_Icc.prod hS).exists_bound_of_continuousOn hf.continuous.continuousOn
+  refine ⟨C₀.toNNReal ⊔ (C₁ ⊔ C₂), fun t ↦ ⟨fun y ↦ ?_, fun y ↦ ?_, (hC₂ t).weaken ?_⟩⟩
+  · by_cases hy : y ∈ S
+    · -- Reduce `t` modulo the period to `[0, c)`.
+      obtain ⟨t', ht', hft⟩ := hper.exists_mem_Ico₀ hc t
+      have h := hC₀ (t', y) ⟨Set.Ico_subset_Icc_self ht', hy⟩
+      rw [uncurry_apply_pair, ← hft] at h
+      exact h.trans ((Real.le_coe_toNNReal _).trans (mod_cast le_sup_left))
+    · rw [h0 t y hy, norm_zero]
+      exact NNReal.coe_nonneg _
+  · exact (norm_fderiv_le_of_lipschitz ℝ (hC₁ t)).trans
+      (mod_cast le_sup_left.trans le_sup_right)
+  · exact le_sup_right.trans le_sup_right
 
 /-- A continuously differentiable periodic function `f` of a real variable with nonzero period,
 read on a product `E × ℝ` through the second coordinate, is bounded together with its Fréchet

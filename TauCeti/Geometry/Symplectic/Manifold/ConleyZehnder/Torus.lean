@@ -230,20 +230,6 @@ private theorem frameConleyZehnderIndex_eq_sub_two_mul_torusClutchingNumber {G :
   refine mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) ?_
   linear_combination hm + 2 * hc
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The square glued from two smooth cylinders from `γ` to `γ₀`, `u` run backwards followed by
-`u'`, is a map of the torus: it agrees on its left and right edges, where it runs along `γ₀`, and on
-its top and bottom edges, since the loops of the cylinders close up. -/
-private theorem IsSmoothCylinder.rectangleTrans_apply_eq (hu : IsSmoothCylinder I γ γ₀ u)
-    (hu' : IsSmoothCylinder I γ γ₀ u') {w : C(Fin 2 → unitInterval, M)}
-    (hw : ∀ y, w y = rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ))) :
-    (∀ t, w ![1, t] = w ![0, t]) ∧ ∀ s, w ![s, 1] = w ![s, 0] := by
-  have hcyl := hu.comp_prodMap_one_sub_trans hu'
-  refine ⟨fun t ↦ ?_, fun s ↦ ?_⟩ <;> rw [hw, hw] <;>
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Icc.coe_one, Icc.coe_zero]
-  · rw [hcyl.apply_one t t.property, hcyl.apply_zero, hu.apply_one t t.property]
-  · exact hcyl.periodic s s.property
-
 variable [T2Space M] [SigmaCompactSpace M] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
   [FiniteDimensional ℝ W] {ω₀ : SymplecticForm W}
   {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I (γ₀ t)}
@@ -288,8 +274,7 @@ theorem IsSmoothCylinder.conleyZehnderIndex_eq_sub_two_mul_torusClutchingNumber
   have hlaw := frameConleyZehnderIndex_eq_sub_two_mul_torusClutchingNumber hu hu' hw hχs hχs' hχ
     hχ' hχJ hχJ' hΦ hΦσ
   -- The torus clutching number does not depend on the tame structure or the model.
-  obtain ⟨hR, hT⟩ := hu.rectangleTrans_apply_eq hu' hw
-  rw [Tames.torusClutchingNumber_eq G G₀ hJ hJ₀.tames 0 0 w hR hT] at hlaw
+  rw [Tames.torusClutchingNumber_eq G G₀ hJ hJ₀.tames 0 0 w] at hlaw
   -- Change the reference frame to `ψ₀`, moved to the model `W` by a linear symplectomorphism.
   obtain ⟨e, he⟩ := SymplecticForm.exists_isSymplectomorphism ω₀ (imInnerSymplecticForm G₀)
     (((φ₀ 0).toLinearEquiv.finrank_eq).trans (ψ₀ 0).toLinearEquiv.finrank_eq.symm)
