@@ -118,7 +118,9 @@ def connectionEnergyKerEquiv (c : G.Coloring Bool) :
     G.connectionEnergyKer R A ≃ₗ[R] G.oppositeEnergyKer R A :=
   (negTrue R c).ofSubmodules _ _ <| by
     rw [← Submodule.map_comap_eq_of_surjective (negTrue R c).surjective (G.oppositeEnergyKer R A)]
-    exact congrArg _ (Submodule.ext fun _ ↦ (negTrue_mem_oppositeEnergyKer_iff c).symm)
+    exact congrArg _ (by
+      ext D
+      rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, negTrue_mem_oppositeEnergyKer_iff])
 
 /-- `connectionEnergyKerEquiv` negates a field on one colour class. -/
 @[simp]
@@ -127,8 +129,8 @@ theorem coe_connectionEnergyKerEquiv_apply (c : G.Coloring Bool) (D : G.connecti
     ((c.connectionEnergyKerEquiv R A D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v :
         Matrix n n 𝕜) =
       if c v then -((D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v : Matrix n n 𝕜)
-      else (D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v :=
-  coe_negTrue_apply c _ v
+      else (D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v := by
+  rw [connectionEnergyKerEquiv, LinearEquiv.ofSubmodules_apply, coe_negTrue_apply]
 
 /-- The inverse of `connectionEnergyKerEquiv` negates a field on the same colour class. -/
 @[simp]
