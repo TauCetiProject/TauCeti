@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.GroupRingAction
-public import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
@@ -33,8 +32,6 @@ rather than as `B[X]` itself, which already carries the action of `G` on coeffic
 
 ## Main results
 
-* `TauCeti.smul_aeval_eq_aeval_taylor`: `g` acts on `f(ℓ)` through the action on the coefficients
-  of `f` followed by the translation `X ↦ X + c(g)`.
 * `TauCeti.IsRegularPeriodRing.of_bijective_aeval`: `B[ℓ]` is a regular period ring.
 
 ## References
@@ -48,23 +45,6 @@ public section
 open Polynomial
 
 namespace TauCeti
-
-section Action
-
-variable {G B A : Type*} [Monoid G] [CommRing B] [MulSemiringAction G B] [CommRing A]
-  [Algebra B A] [MulSemiringAction G A] [SMulDistribClass G B A]
-
-/-- If `g ℓ = ℓ + r`, then `g` acts on a polynomial expression `f(ℓ)` through its action on the
-coefficients of `f` followed by the translation `X ↦ X + r`. -/
-theorem smul_aeval_eq_aeval_taylor {ℓ : A} {g : G} {r : B} (h : g • ℓ = ℓ + algebraMap B A r)
-    (f : B[X]) : g • aeval ℓ f = aeval ℓ (taylor r (g • f)) := by
-  induction f using Polynomial.induction_on' with
-  | add f₁ f₂ h₁ h₂ => simp only [map_add, smul_add, h₁, h₂]
-  | monomial n b =>
-    simp [smul_monomial, taylor_monomial, aeval_monomial, smul_mul', smul_pow', h,
-      algebraMap.smul']
-
-end Action
 
 section Field
 

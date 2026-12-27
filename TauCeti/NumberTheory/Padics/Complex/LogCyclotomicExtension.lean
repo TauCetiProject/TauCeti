@@ -127,13 +127,12 @@ theorem padicAlgClLogCyclotomicCharacter_ne_one [FiniteDimensional ℚ_[p] K] :
   -- Otherwise `0 ∈ ℂ_p` would exhibit `log χ` as a coboundary on an open subgroup.
   intro h
   refine PadicComplex.not_eventually_smul_sub_eq_padicUnitLog (0 : ℂ_[p]) <| eventually_of_mem
-    ((AlgEquiv.isOpenEmbedding_restrictScalarsHom ℚ_[p] K (PadicAlgCl p)).isOpen_range.mem_nhds
-      ⟨1, map_one _⟩) ?_
+    (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p)) ?_
   rintro _ ⟨σ, rfl⟩
   have hσ : padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) = 0 := by
     simpa [h] using (padicAlgClLogCyclotomicCharacter_apply p K σ).symm
-  exact (sub_eq_zero.mpr (smul_zero (σ.restrictScalars ℚ_[p]))).trans
-    ((congrArg (algebraMap ℚ_[p] ℂ_[p]) hσ).trans (map_zero _)).symm
+  rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.toRingEquiv_restrictScalars, hσ]
+  simp
 
 /-- **The `log χ` extension of `ℚ_p` by `ℚ_p` does not split** for `K` finite over `ℚ_p`: the
 conflation `0 → ℚ_p → E(log χ) → ℚ_p → 0` of Banach representations of `G_K` has no splitting,

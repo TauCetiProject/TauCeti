@@ -26,10 +26,13 @@ invariants of the twists of `ℂ_p`, in the form
 ## Main results
 
 * `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm`: `σ t = χ(σ) t`.
-* `TauCeti.PadicComplexInt.exists_sub_mem_of_forall_smul_sub_mem`: an element of `B_dR` that is
-  invariant modulo a `B_dR⁺`-submodule `S` is congruent to an element of `K` modulo `S`.
-* `TauCeti.PadicComplexInt.not_forall_smul_sub_eq_padicUnitLog`: `log χ` is not a coboundary in
-  `B_dR`.
+* `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
+  `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
+* `TauCeti.PadicComplexInt.exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem`: an element of
+  `B_dR` that is invariant modulo a `B_dR⁺`-submodule `S` is congruent to an element of `K`
+  modulo `S`.
+* `TauCeti.PadicComplexInt.not_forall_smul_bDeRham_sub_eq_padicUnitLog`: `log χ` is not a
+  coboundary in `B_dR`.
 * `TauCeti.PadicComplexInt.forall_smul_bDeRham_eq_iff`: `B_dR ^ Gal(PadicAlgCl p / K) = K`.
 * `TauCeti.PadicComplexInt.exists_eq_toBDeRhamPlus_mul_of_eventually_mul_smul_eq`: if `a / b` is
   fixed by all `σ` near `1`, then it lies in a finite extension of `ℚ_p`.
@@ -70,18 +73,20 @@ theorem smul_bDeRhamLogarithm {ε : PreTilt O p} (hε : ε.untilt = 1)
   rw [smul_bDeRhamPlus_eq, ← bDeRhamPlusGaloisAction_apply,
     bDeRhamPlusGaloisAction_bDeRhamLogarithm, PadicAlgCl.toBDeRhamPlus_padicInt]
 
-variable (p K) in
-/-- For `K / ℚ_p` finite, `Gal(PadicAlgCl p / K)` has open image in `Gal(PadicAlgCl p / ℚ_p)`. -/
-private theorem range_restrictScalarsHom_mem_nhds_one [FiniteDimensional ℚ_[p] K] :
-    Set.range (AlgEquiv.restrictScalarsHom ℚ_[p] :
-      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ∈ 𝓝 1 :=
-  (AlgEquiv.isOpenEmbedding_restrictScalarsHom ℚ_[p] K (PadicAlgCl p)).isOpen_range.mem_nhds
-    ⟨1, map_one _⟩
+/-- The action of `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear, where `K` acts on `B_dR` through
+its embedding in `B_dR⁺`. -/
+theorem smulCommClass_bDeRham_of_algebraMap_eq [Algebra K (BDeRham O p)]
+    (hK : ∀ a : K, algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
+      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BDeRham O p) where
+  smul_comm σ a b := by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hK,
+      BDeRham.smul_algebraMap_eq_algebraMap_smul, PadicAlgCl.smul_toBDeRhamPlus, AlgEquiv.commutes]
 
 /-- **Galois invariants of `B_dR` modulo a `B_dR⁺`-submodule.** Let `K / ℚ_p` be finite and let `S`
 be a `B_dR⁺`-submodule of `B_dR`. If `σ x - x ∈ S` for every `σ ∈ Gal(PadicAlgCl p / K)`, then
 `x` is congruent modulo `S` to an element of `K`. -/
-theorem exists_sub_mem_of_forall_smul_sub_mem [FiniteDimensional ℚ_[p] K]
+theorem exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem [FiniteDimensional ℚ_[p] K]
     (S : Submodule (BDeRhamPlus O p) (BDeRham O p)) {x : BDeRham O p}
     (hx : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, σ • x - x ∈ S) :
     ∃ a : K, x - algebraMap (BDeRhamPlus O p) (BDeRham O p)
@@ -93,7 +98,7 @@ theorem exists_sub_mem_of_forall_smul_sub_mem [FiniteDimensional ℚ_[p] K]
   let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
   have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
   obtain ⟨a, ha, h⟩ := PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem j
-    (range_restrictScalarsHom_mem_nhds_one p K)
+    (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p))
     (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r)
     (bDeRhamPlusResidue O p ℂ_[p])
     (fun g r ↦ (PadicComplexInt.bDeRhamPlusResidue_smul g r).trans
@@ -112,7 +117,7 @@ theorem forall_smul_bDeRham_eq_iff [FiniteDimensional ℚ_[p] K] {x : BDeRham O 
       ∃ a : K, x = algebraMap (BDeRhamPlus O p) (BDeRham O p)
         (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a)) := by
   refine ⟨fun hx ↦ ?_, ?_⟩
-  · obtain ⟨a, ha⟩ := exists_sub_mem_of_forall_smul_sub_mem ⊥ fun σ ↦
+  · obtain ⟨a, ha⟩ := exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem ⊥ fun σ ↦
       (Submodule.mem_bot _).mpr (sub_eq_zero.mpr (hx σ))
     exact ⟨a, sub_eq_zero.mp ((Submodule.mem_bot _).mp ha)⟩
   · rintro ⟨a, rfl⟩ σ
@@ -122,12 +127,12 @@ theorem forall_smul_bDeRham_eq_iff [FiniteDimensional ℚ_[p] K] {x : BDeRham O 
 /-- **`log χ` is not a coboundary in `B_dR`**: for `K / ℚ_p` finite, no `x ∈ B_dR` satisfies
 `σ(x) - x = log χ(σ)` for every `σ ∈ Gal(PadicAlgCl p / K)`, where `χ` is the cyclotomic
 character. -/
-theorem not_forall_smul_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K] (x : BDeRham O p) :
+theorem not_forall_smul_bDeRham_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K] (x : BDeRham O p) :
     ¬∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, σ • x - x = algebraMap ℚ_[p] (BDeRham O p)
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) := by
   intro h
   -- As `log χ` takes values in `B_dR⁺`, the element `x` lies in `B_dR⁺ + K = B_dR⁺`.
-  obtain ⟨a, y, hy⟩ := exists_sub_mem_of_forall_smul_sub_mem
+  obtain ⟨a, y, hy⟩ := exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem
     (LinearMap.range (Algebra.linearMap (BDeRhamPlus O p) (BDeRham O p))) (x := x) fun σ ↦
       ⟨algebraMap ℚ_[p] _ (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)), by
         rw [h σ, Algebra.linearMap_apply,
@@ -136,7 +141,7 @@ theorem not_forall_smul_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K] (x : B
   obtain ⟨z, rfl⟩ : ∃ z, algebraMap (BDeRhamPlus O p) (BDeRham O p) z = x := ⟨_, hy⟩
   -- Its image `θ(z)` in `ℂ_p` then exhibits `log χ` as a coboundary near `1`.
   refine PadicComplex.not_eventually_smul_sub_eq_padicUnitLog (bDeRhamPlusResidue O p ℂ_[p] z) <|
-    eventually_of_mem (range_restrictScalarsHom_mem_nhds_one p K) ?_
+    eventually_of_mem (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p)) ?_
   rintro _ ⟨σ, rfl⟩
   have hz : σ • z - z = algebraMap ℚ_[p] (BDeRhamPlus O p)
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) := by
@@ -148,7 +153,9 @@ theorem not_forall_smul_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K] (x : B
   rw [map_sub, bDeRhamPlusResidue_smul] at hθ
   rw [← PadicAlgCl.toBDeRhamPlus_algebraMap_padic, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus,
     PadicComplex.coe_eq, ← IsScalarTower.algebraMap_apply] at hθ
-  exact (congrArg (· - _) (UniformSpace.Completion.algEquiv_restrictScalars_smul σ _)).trans hθ
+  rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.toRingEquiv_restrictScalars,
+    UniformSpace.Completion.algEquiv_restrictScalars_smul]
+  exact hθ
 
 /-- If `b ≠ 0` and `b * σ a = σ b * a` in `B_dR` for all `σ` near `1` in `Gal(PadicAlgCl p / ℚ_p)`,
 then `a = α b` for some `α` in a finite extension of `ℚ_p`. -/

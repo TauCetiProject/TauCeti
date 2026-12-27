@@ -40,7 +40,8 @@ injective (`algebraMap_bDeRhamPlus_injective`).
 
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
 Mathlib's `BDeRhamPlus` is a discrete valuation domain whose maximal ideal is the kernel of `θ`
-(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field. In particular,
+(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field (`bDeRham_isField`) of
+characteristic zero (`bDeRham_charZero`). In particular,
 this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
 The residue
 map `bDeRhamPlusResidue`, defined for every ring `C = R[1/p]`, is obtained by extending the
@@ -675,6 +676,17 @@ uniformizer of the plus carrier. -/
 theorem bDeRham_isField : IsField (BDeRham R p) := by
   have := bDeRham_isFractionRing p C R
   exact (IsFractionRing.toField (BDeRhamPlus R p)).toIsField _
+
+/-- The native de Rham localization of an algebraically closed characteristic-zero field
+with `p`-adically complete valuation ring is a domain. -/
+theorem bDeRham_isDomain : IsDomain (BDeRham R p) :=
+  (bDeRham_isField p C R).isDomain
+
+/-- The native de Rham localization of an algebraically closed characteristic-zero field
+with `p`-adically complete valuation ring has characteristic zero. -/
+theorem bDeRham_charZero : CharZero (BDeRham R p) :=
+  have := bDeRham_isDomain p C R
+  charZero_of_injective_algebraMap (algebraMap ℚ_[p] (BDeRham R p)).injective
 
 /-- The native residue map onto the algebraically closed ambient field is surjective. -/
 theorem surjective_bDeRhamPlusResidue_of_isAlgClosed :
