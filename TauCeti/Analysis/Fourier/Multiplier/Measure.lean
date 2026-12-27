@@ -60,7 +60,8 @@ namespace TauCeti
 
 /-- Convolution against a complex density is multiplication by its Fourier–Stieltjes symbol
 on inverse transforms of integrable frequency data. -/
-theorem integral_smul_fourierInv_eq (hk : Integrable k μ) (hv : Integrable v) (x : V) :
+theorem _root_.MeasureTheory.Integrable.integral_smul_fourierInv_eq
+    (hk : Integrable k μ) (hv : Integrable v) (x : V) :
     (∫ y, k y • 𝓕⁻ v (x - y) ∂μ) =
       𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x :=
   hk.integral_smul_fourierInv_sub_clm hv (ContinuousLinearMap.id ℝ V) x
@@ -82,14 +83,14 @@ theorem _root_.MeasureTheory.Integrable.integral_fourierInv_add_eq (hv : Integra
   have hsymbol (ξ : V) : ∫ y, 𝐞 (-⟪y, ξ⟫) • (1 : ℂ) ∂μ = charFun μ ((2 * Real.pi) • -ξ) := by
     simp only [charFun_apply, Circle.smul_def, smul_eq_mul, mul_one, Real.fourierChar_apply,
       inner_smul_right, inner_neg_right]
-  have h := integral_smul_fourierInv_eq (integrable_const (μ := μ) (1 : ℂ)) hv.comp_neg (-x)
+  have h := (integrable_const (μ := μ) (1 : ℂ)).integral_smul_fourierInv_eq hv.comp_neg (-x)
   simp only [hsymbol, one_smul] at h
   simp only [hneg v, hneg (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ), neg_add', h]
 
 /-- For `1 ≤ p ≤ ∞`, multiplication by the Fourier–Stieltjes symbol of a density along
 a continuous linear map `A` bounds the inverse transform's `Lᵖ` seminorm by
 `∫⁻ y, ‖K y‖ₑ ∂ν` times the `Lᵖ` seminorm of the inverse transform of the datum. -/
-theorem eLpNorm_fourierInv_integral_smul_le
+theorem _root_.MeasureTheory.Integrable.eLpNorm_fourierInv_integral_smul_le
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W] [BorelSpace W]
     {ν : Measure W} [SigmaFinite ν] {K : W → ℂ}
     (hK : Integrable K ν) (hv : Integrable v) (A : W →L[ℝ] V)
@@ -140,7 +141,7 @@ theorem integral_fourierInv_eq (η : ComplexMeasure V) (hv : Integrable v) (x : 
     Measure.AbsolutelyContinuous.rfl _ (η.integrable_fourierInv_comp_sub hv x)]
   simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
     ComplexMeasure.fourier_eq_integral] using
-    TauCeti.integral_smul_fourierInv_eq (VectorMeasure.integrable_scalarRNDeriv η η.variation) hv x
+    (VectorMeasure.integrable_scalarRNDeriv η η.variation).integral_smul_fourierInv_eq hv x
 
 /-- For integrable frequency data and `1 ≤ p ≤ ∞`, multiplication by a finite complex
 measure's Fourier–Stieltjes transform bounds the inverse transform's `Lᵖ` seminorm by total
@@ -152,8 +153,8 @@ theorem eLpNorm_fourierInv_smul_le (η : ComplexMeasure V) (hv : Integrable v)
   simpa only [ComplexMeasure.fourier_eq_integral, ContinuousLinearMap.id_apply,
     VectorMeasure.lintegral_enorm_scalarRNDeriv η η.variation
       Measure.AbsolutelyContinuous.rfl] using
-    TauCeti.eLpNorm_fourierInv_integral_smul_le
-      (VectorMeasure.integrable_scalarRNDeriv η η.variation) hv (ContinuousLinearMap.id ℝ V) hp
+    (VectorMeasure.integrable_scalarRNDeriv η η.variation).eLpNorm_fourierInv_integral_smul_le
+      hv (ContinuousLinearMap.id ℝ V) hp
 
 end MeasureTheory.ComplexMeasure
 

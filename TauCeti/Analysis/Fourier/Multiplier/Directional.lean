@@ -18,8 +18,8 @@ line convolutions gives the same estimate for these multipliers along any unit d
 The input need only belong to the inverse Fourier core. Neither the input nor its
 directional convolutions need to be spatially integrable.
 
-The membership result specializes `TauCeti.eLpNorm_fourierInv_integral_smul_le` to the map
-`t ↦ t • v`. The randomized bound combines
+The membership result specializes `MeasureTheory.Integrable.eLpNorm_fourierInv_integral_smul_le`
+to the map `t ↦ t • v`. The randomized bound combines
 `MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul` with
 `TauCeti.eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution` on the spatial side.
 
@@ -45,7 +45,7 @@ theorem MeasureTheory.Integrable.memLp_fourierInv_fourier_inner_smul
     (hgp : MemLp (𝓕⁻ g) p volume) (hp : 1 ≤ p) (v : E) :
     MemLp (𝓕⁻ fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) p volume := by
   rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne']
-  have h := TauCeti.eLpNorm_fourierInv_integral_smul_le hK hg
+  have h := hK.eLpNorm_fourierInv_integral_smul_le hg
     (ContinuousLinearMap.toSpanSingleton ℝ v) hp
   simpa only [ContinuousLinearMap.toSpanSingleton_apply, real_inner_smul_left,
     real_inner_comm v, Real.fourier_real_eq] using

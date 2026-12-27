@@ -150,7 +150,7 @@ theorem tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierInv
         𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ) x)) := by
   have hv := ha.continuous_fourierInv.continuousAt.tendsto_setAverage_ball_norm_sub (x := x) volume
   have hx := tendsto_convolution_integral_dilate_petermichlCorrelation_add hp hp_top hap hv
-  have hH := ((tendstoUniformly_integral_hilbertKernel_fourierInv ha).tendsto_at x).const_smul
+  have hH := (ha.tendstoUniformly_integral_hilbertKernel_fourierInv.tendsto_at x).const_smul
     (Real.pi / 8)
   have ht := hx.sub hH
   simp only [zero_sub, ← neg_smul] at ht

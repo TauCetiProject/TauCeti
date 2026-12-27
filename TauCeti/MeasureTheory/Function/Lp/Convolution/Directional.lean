@@ -61,7 +61,7 @@ theorem eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution
     ((hK i).comp_snd.smul hg).integral_prod_right'
   have hs : AEStronglyMeasurable (fun z : E × Ω ↦ ∑ i, r i z.2 •
       ∫ t : ℝ, K i t • f (z.1 - t • v)) (volume.prod μ) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hr i).comp_snd.smul (hm i).comp_fst
+    (aestronglyMeasurable_sum_smul_prod r _ hr hm).prod_swap
   have hline := measurePreserving_orthogonalLineEquiv v hv
   have hprod : MeasurePreserving
       (fun z : (ℝ ∙ v)ᗮ × ℝ × Ω ↦ (orthogonalLineEquiv v hv (z.1, z.2.1), z.2.2))
@@ -71,9 +71,8 @@ theorem eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution
   rw [← eLpNorm_comp_measurePreserving hs hprod,
     ← eLpNorm_comp_measurePreserving hf.aestronglyMeasurable hline,
     eLpNorm_prod_eq_eLpNorm_eLpNorm (hs.comp_measurePreserving hprod),
-    eLpNorm_prod_eq_eLpNorm_eLpNorm hsec.aestronglyMeasurable,
-    ← eLpNorm_const_mul_ennreal hsec.aestronglyMeasurable.eLpNorm_prod_right]
-  apply eLpNorm_mono_eNorm_ae (hs.comp_measurePreserving hprod).eLpNorm_prod_right
+    eLpNorm_prod_eq_eLpNorm_eLpNorm hsec.aestronglyMeasurable]
+  apply eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (hs.comp_measurePreserving hprod).eLpNorm_prod_right
   filter_upwards [hsec.ae_memLp_prod_right] with y hy
   simpa only [eNorm_eq_self, Function.comp_apply,
     orthogonalLineEquiv_apply, convolution_def, ContinuousLinearMap.lsmul_apply,

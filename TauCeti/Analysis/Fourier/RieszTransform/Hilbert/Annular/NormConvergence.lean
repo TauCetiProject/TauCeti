@@ -96,7 +96,7 @@ theorem tendsto_eLpNorm_integral_hilbertKernel_fourierInv_sub
       tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn (μ := volume) (K := univ) MeasurableSet.univ
         (by simpa only [Measure.restrict_univ] using hm)
         (by simpa only [Measure.restrict_univ] using hH.continuous_fourierInv.aestronglyMeasurable)
-        (tendstoUniformly_integral_hilbertKernel_fourierInv ha).tendstoUniformlyOn
+        ha.tendstoUniformly_integral_hilbertKernel_fourierInv.tendstoUniformlyOn
   by_cases hp : p = ∞
   · subst p
     exact htop

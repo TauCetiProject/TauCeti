@@ -59,7 +59,7 @@ theorem integral_hilbertKernel_fourierInv_eq {ε R : ℝ} (hε : 0 < ε)
       𝓕⁻ (fun ξ ↦ 𝓕 (truncatedHilbertKernel ε R) ξ • a ξ) x := by
   rw [← integral_truncatedHilbertKernel_smul]
   simpa only [Real.fourier_eq] using
-    integral_smul_fourierInv_eq (integrable_truncatedHilbertKernel hε) ha x
+    (integrable_truncatedHilbertKernel hε).integral_smul_fourierInv_eq ha x
 
 /-- Multiplication of integrable frequency data by the truncated Hilbert symbols converges
 in `L¹` to multiplication by `-i sign ξ`, with independent inner and outer cutoffs. -/
@@ -90,7 +90,8 @@ theorem tendsto_eLpNorm_fourier_truncatedHilbertKernel_smul_sub (ha : Integrable
 /-- The principal-value Hilbert transform of an inverse transform of integrable frequency
 data is its multiplier with symbol `-i sign ξ`. Convergence is uniform in the spatial variable,
 as the two cutoffs tend independently to zero and infinity. -/
-theorem tendstoUniformly_integral_hilbertKernel_fourierInv (ha : Integrable a) :
+theorem _root_.MeasureTheory.Integrable.tendstoUniformly_integral_hilbertKernel_fourierInv
+    (ha : Integrable a) :
     TendstoUniformly (fun q : ℝ × ℝ ↦ fun x : ℝ ↦
       ∫ t in {t | q.1 ≤ |t| ∧ |t| ≤ q.2},
         (Real.pi * t)⁻¹ • 𝓕⁻ a (x - t))
