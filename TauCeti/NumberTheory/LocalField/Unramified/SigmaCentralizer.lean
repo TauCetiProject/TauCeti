@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Decent
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.MorphismCentralizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.PointCentralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
@@ -438,9 +438,7 @@ The base change to `Breve E` of the affine group `J_b` over `E` is isomorphic to
 `G_{Breve E}` of the Newton morphism `ν_b`. -/
 noncomputable def frobeniusCentralizerBaseChangeIso :
     CommHopfAlgCat.baseChange (K := Breve E) (frobeniusCentralizer b₀) ≅
-      _root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
-        (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
-          (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) :=
+      newtonHomCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) :=
   CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E) (unramifiedExtensionEmbedding E r)
     (fun _ ↦ by simp) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
     (pointCentralizer_twistedNorm_eq hπ hϖ h)
@@ -470,9 +468,8 @@ over a `Breve E`-algebra `A` to the point `g ∈ G(A ⊗[E] Breve E)` of `J_b` w
 under the multiplication `A ⊗[E] Breve E → A` is `x`. -/
 theorem mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom {A : Type w}
     [CommRing A] [Algebra E A] [Algebra (Breve E) A] [IsScalarTower E (Breve E) A]
-    (x : WithConv (_root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
-      (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
-        (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) →ₐ[Breve E] A)) :
+    (x : WithConv (newtonHomCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)
+      →ₐ[Breve E] A)) :
     AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
         (AlgHom.mapValue (Algebra.TensorProduct.productMap (.id E A)
             (IsScalarTower.toAlgHom E (Breve E) A))
@@ -501,9 +498,7 @@ theorem nonempty_baseChange_frobeniusCentralizer_iso_iff_isBasic [Algebra.Finite
   let i := frobeniusCentralizerBaseChangeIso hπ hϖ h
   calc _ ↔ _ := i.isoCongrLeft.nonempty_congr
     _ ↔ _ := _root_.CommHopfAlgCat.nonempty_quotient_iso_iff (H := .of (Breve E) (Breve E ⊗[E] H))
-    _ ↔ _ := BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
-      (H := Breve E ⊗[E] H) _
-    _ ↔ _ := KottwitzSet.isBasic_mk_iff.symm
+    _ ↔ _ := KottwitzSet.isBasic_mk_iff_centralizerHopfIdeal_eq_bot.symm
 
 end Newton
 

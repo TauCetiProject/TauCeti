@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+
+/-!
+# Base change of the centralizer of a homomorphism
+
+Let `L → G` be a homomorphism of affine groups over a commutative ring `R`, given by a morphism
+`π : H →ₐc[R] C` of coordinate algebras with `C` projective over `R`, and let `S` be a commutative
+`R`-algebra. The centralizer of `L_S` in `G_S` is the base change of the centralizer of `L` in `G`,
+as a closed subgroup scheme of `G_S`. No flatness of `S` or `G` is needed.
+
+A point of `G` with values in an `S`-algebra `A` centralizes `L` if and only if it commutes with the
+universal point of `L`, which has values in `A ⊗[R] C`. This is also the condition for the
+corresponding point of `G_S` to centralize `L_S`, because `A ⊗[S] (S ⊗[R] C)` is `A ⊗[R] C`.
+
+## Main results
+
+* `BialgHom.baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff`: the comparison of points.
+* `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal`: the equality of Hopf ideals.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §1.k.
+-/
+
+public section
+
+open TensorProduct WithConv TauCeti
+
+namespace BialgHom
+
+variable {R S H C : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H] [HopfAlgebra R H]
+  [CommRing C] [Bialgebra R C] [Module.Projective R C]
+
+/-- Let `A` be an `S`-algebra. An `A`-valued point `g` of `G` centralizes `L → G` if and only if the
+corresponding point of `G_S` centralizes `L_S → G_S`. -/
+theorem baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff (π : H →ₐc[R] C) {A : Type*}
+    [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.baseChangePointsMulEquiv (k := R) (K := S) g ∈
+        centralizerPointsSubgroup (Bialgebra.TensorProduct.map (.id S S) π) (.of S A) ↔
+      g ∈ centralizerPointsSubgroup π (.of R A) := by
+  let e := Algebra.TensorProduct.cancelBaseChange R S S A C
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
+    AlgHom.toRingHom_eq_coe,
+    centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ e.toAlgHom e.injective,
+    centralizerHopfIdeal_le_ker_iff_commute_of_injective π g (.id R _) Function.injective_id,
+    ← commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).injective,
+    AlgHom.id_comp, AlgHom.id_comp, BialgHom.baseChangePointsMulEquiv_mapDomain,
+    AlgHom.mapValue_baseChangePointsMulEquiv]
+  refine iff_of_eq (congrArg₂ _ (congrArg _ (congrArg (AlgHom.mapValue · g) ?_)) (congrArg _ ?_))
+  · ext
+    simp [e, Algebra.TensorProduct.one_def]
+  · ext
+    simp [e]
+
+/-- **Formation of the centralizer commutes with base change.** The base change to `S` of the
+centralizer of `L → G` is the centralizer of `L_S → G_S`. -/
+@[simp]
+theorem baseChangeHopfIdeal_centralizerHopfIdeal (π : H →ₐc[R] C) :
+    CommHopfAlgCat.baseChangeHopfIdeal (H := .of R H) (K := S) (centralizerHopfIdeal π) =
+      centralizerHopfIdeal (Bialgebra.TensorProduct.map (.id S S) π) := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq ?_
+  rintro ⟨A, _, _⟩
+  let : Algebra R A := Algebra.compHom A (algebraMap R S)
+  have : IsScalarTower R S A := IsScalarTower.of_algebraMap_eq' rfl
+  ext g
+  obtain ⟨g, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).surjective g
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem
+    (H := .of R H) (K := S) (centralizerHopfIdeal π) g).symm.trans
+      (baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff π g).symm
+
+end BialgHom
