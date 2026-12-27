@@ -38,6 +38,8 @@ space, this is the operator with Neumann boundary conditions.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.div_mul_norm_inner_neumannOperatorComplex_le_re`: if `A`
   is uniformly elliptic on `Ω` with constants `λ ≤ Λ`, then the numerical range of `L` lies in the
   sector of half-angle `arccos (λ / Λ)`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.ker_neumannOperatorComplex_top`: if `A` is uniformly
+  elliptic on all of `ℝ^ι`, with `ι` nonempty, then `L` is injective.
 
 ## References
 
@@ -196,6 +198,20 @@ theorem div_mul_norm_inner_neumannOperatorComplex_le_re
   rw [div_mul_eq_mul_div, div_le_iff₀ hA.upper_pos]
   nlinarith [mul_le_mul_of_nonneg_left hnorm hA.pos.le,
     mul_le_mul_of_nonneg_left hre hA.upper_pos.le]
+
+/-- **Injectivity of `-div A∇` on the whole space.** For `ι` nonempty, if `A` is uniformly elliptic
+on `ℝ^ι`, then the operator `-div A∇` in `L²(ℝ^ι; ℂ)` has trivial kernel. On a nonempty open
+set of finite measure this fails, since the constants are in the kernel. -/
+theorem ker_neumannOperatorComplex_top [Nonempty ι]
+    (hA : IsUniformlyEllipticComplex (μ.restrict (⊤ : Opens (EuclideanSpace ℝ ι))) A lam Lam) :
+    (neumannOperatorComplex (Ω := ⊤) hA.memLp_top_toEuclideanCLM).ker = ⊥ := by
+  refine ContinuousLinearMap.ker_closedFormOperator_eq_bot _ _ _ _ fun u hu =>
+    ComplexW12.eq_zero_of_gradient_eq_zero ?_
+  have h := mul_norm_gradient_sq_le_re_energyFormComplexW12L_self
+    hA.memLp_top_toEuclideanCLM hA.accretive u
+  rw [hu, Complex.zero_re] at h
+  exact norm_eq_zero.1 (sq_eq_zero_iff.1
+    ((nonpos_of_mul_nonpos_right h hA.pos).antisymm (sq_nonneg _)))
 
 end IsUniformlyEllipticComplex
 

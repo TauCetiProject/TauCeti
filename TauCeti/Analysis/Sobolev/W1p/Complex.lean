@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Complexification
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Zero
 
 /-!
@@ -44,6 +45,8 @@ given by `‖u‖² = ‖u‖²_{L²} + ‖∇u‖²_{L²}`.
   and squared-norm splitting (`ComplexW12.norm_gradient_sq`).
 * `TauCeti.ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq`: for `Ω ⊆ ℝ^ι`, the squared
   norm of `u` is the sum of the squared `L²` norms of its value and of its weak gradient.
+* `TauCeti.ComplexW12.eq_zero_of_gradient_eq_zero`: on all of `ℝ^ι`, with `ι` nonempty, a complex
+  Sobolev function with vanishing weak gradient is zero.
 -/
 
 public section
@@ -196,6 +199,19 @@ theorem norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : ComplexW12 μ Ω) :
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.re,
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.im]
   ring
+
+/-- **A complex Sobolev function on the whole space with vanishing gradient is zero.** For `ι`
+nonempty, if the weak gradient of `u ∈ W^{1,2}(ℝ^ι; ℂ)` vanishes, then `u = 0`. -/
+theorem eq_zero_of_gradient_eq_zero [Nonempty ι] {u : ComplexW12 μ ⊤} (hu : gradient u = 0) :
+    u = 0 := by
+  have h : ‖W1p.gradient u.ofLp.re‖ ^ 2 + ‖W1p.gradient u.ofLp.im‖ ^ 2 = 0 := by
+    rw [← norm_gradient_sq, hu, norm_zero, zero_pow two_ne_zero]
+  rw [add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff,
+    norm_eq_zero, norm_eq_zero] at h
+  rw [← norm_eq_zero, ← sq_eq_zero_iff, WithLp.complexification_norm_sq_eq,
+    W1p.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top h.1,
+    W1p.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top h.2]
+  simp
 
 end ComplexW12
 
