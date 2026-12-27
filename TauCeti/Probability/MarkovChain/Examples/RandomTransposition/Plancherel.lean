@@ -144,6 +144,7 @@ private theorem sum_measureReal_randomTransposition_mul (f : Perm (Fin n) → �
 
 /-- **The law of a random transposition is constant on conjugacy classes**: conjugation permutes
 the transpositions and fixes the identity. -/
+@[simp]
 theorem randomTransposition_singleton_conj (σ τ : Perm (Fin n)) :
     randomTransposition n {τ * σ * τ⁻¹} = randomTransposition n {σ} := by
   by_cases h : ∃ a b, swap a b = σ
