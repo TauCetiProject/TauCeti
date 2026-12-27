@@ -34,6 +34,8 @@ integers.
 * `PadicInt.toZMod_choose_pow`: `binom(x, p ^ k) ≡ ⌊n / p ^ k⌋` modulo `p` if `x ≡ n` modulo
   `p ^ (k + 1)`.
 * `TauCeti.Ring.intCast_choose_pow_of_modEq`: the same congruence for an integer `x`.
+* `TauCeti.Ring.intCast_choose_pow`: `binom(x, p ^ n) ≡ ⌊x / p ^ n⌋` modulo `p` for every integer
+  `x`.
 * `TauCeti.Ring.intCast_choose_pow_mul_sub_one`: `binom(p ^ n * c - 1, p ^ n) ≡ c - 1` modulo `p`
   for every integer `c`.
 * `PadicInt.forall_toZMod_choose_pow_eq_iff`: `x` is determined by the residues modulo `p` of the
@@ -139,23 +141,30 @@ theorem TauCeti.Ring.intCast_choose_pow_of_modEq {p : ℕ} [Fact p.Prime] {x : �
     TauCeti.Ring.choose_intCast, map_intCast]
   exact_mod_cast congrArg (Int.cast : ℤ → ℤ_[p]) hc
 
+/-- **Lucas' theorem for an integer, in floor-division form.** The binomial coefficient
+`binom(x, p ^ n)` of an arbitrary integer `x` is congruent modulo `p` to `⌊x / p ^ n⌋`, whose
+residue is the digit of `x` in position `n`. -/
+theorem TauCeti.Ring.intCast_choose_pow {p : ℕ} [Fact p.Prime] (x : ℤ) (n : ℕ) :
+    ((Ring.choose x (p ^ n) : ℤ) : ZMod p) = ((x / (p : ℤ) ^ n : ℤ) : ZMod p) := by
+  have hp : (0 : ℤ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  have hr₀ : 0 ≤ x % (p : ℤ) ^ (n + 1) := Int.emod_nonneg _ (pow_pos hp _).ne'
+  have hr : x ≡ (x % (p : ℤ) ^ (n + 1)).toNat [ZMOD (p : ℤ) ^ (n + 1)] := by
+    rw [Int.toNat_of_nonneg hr₀]
+    exact (Int.mod_modEq _ _).symm
+  -- With `x = r + p ^ (n + 1) q`, the quotient `⌊x / p ^ n⌋` is `⌊r / p ^ n⌋ + p q`.
+  rw [TauCeti.Ring.intCast_choose_pow_of_modEq hr, ← Int.cast_natCast, Int.natCast_div,
+    Nat.cast_pow, Int.toNat_of_nonneg hr₀]
+  conv_rhs => rw [← Int.emod_add_mul_ediv x ((p : ℤ) ^ (n + 1)), pow_succ, mul_assoc,
+    Int.add_mul_ediv_left _ _ (pow_pos hp n).ne']
+  simp [pow_succ]
+
 /-- For every integer `c`, the number `p ^ n * c - 1` has digit `c - 1` modulo `p` in position `n`,
 so that `binom(p ^ n * c - 1, p ^ n)` is congruent to `c - 1` modulo `p`. -/
 theorem TauCeti.Ring.intCast_choose_pow_mul_sub_one {p : ℕ} [Fact p.Prime] (n : ℕ) (c : ℤ) :
     ((Ring.choose ((p : ℤ) ^ n * c - 1) (p ^ n) : ℤ) : ZMod p) = c - 1 := by
-  have hp : 0 < p := (Fact.out : p.Prime).pos
-  have hpow : 0 < p ^ n := pow_pos hp n
-  -- The digit of `p ^ n * c - 1` in position `n` is the residue `d` of `c - 1` modulo `p`.
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, (d : ℤ) = (c - 1) % p :=
-    ⟨_, Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hp.ne'))⟩
-  have h : (p : ℤ) ^ n * c - 1 ≡ (p ^ n * d + (p ^ n - 1) : ℕ) [ZMOD (p : ℤ) ^ (n + 1)] := by
-    refine Int.modEq_iff_dvd.2 ⟨-((c - 1) / p), ?_⟩
-    have hq := Int.emod_def (c - 1) p
-    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hpow.ne'), hd, hq]
-    push_cast
-    ring
-  have hdiv : (p ^ n * d + (p ^ n - 1)) / p ^ n = d := by
-    rw [Nat.mul_add_div hpow, Nat.div_eq_of_lt (Nat.sub_lt hpow one_pos), add_zero]
-  rw [TauCeti.Ring.intCast_choose_pow_of_modEq h, hdiv, ← Int.cast_natCast, hd, ZMod.intCast_mod]
+  have hpow : (0 : ℤ) < (p : ℤ) ^ n := pow_pos (by exact_mod_cast (Fact.out : p.Prime).pos) n
+  -- `⌊(p ^ n * c - 1) / p ^ n⌋ = c - 1`.
+  rw [TauCeti.Ring.intCast_choose_pow, show (p : ℤ) ^ n * c - 1 = (p ^ n - 1) + p ^ n * (c - 1)
+    by ring, Int.add_mul_ediv_left _ _ hpow.ne', Int.ediv_eq_zero_of_lt (by lia) (by lia)]
   push_cast
   ring
