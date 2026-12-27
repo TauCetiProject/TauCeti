@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.PPow
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
@@ -151,26 +152,24 @@ theorem ι_mem_logarithmicForms_one_iff_forall_derivation [Module.Projective S �
       δ.liftKaehlerDifferential ω ^ p + δ^[p - 1] (δ.liftKaehlerDifferential ω) =
         (δ.pPow p).liftKaehlerDifferential ω := by
   refine ⟨pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms p, fun hδ ↦ ?_⟩
-  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective S Ω[S⁄R]›
-  have hsub : inverseCartier p R S (ExteriorAlgebra.ι S (ω - η)) = 0 := by
-    have hsum : ω - η = ∑ e ∈ (s (ω - η)).support, (s (ω - η) e) • e := by
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using (hs (ω - η)).symm
-    rw [hsum, map_sum, map_sum]
-    refine Finset.sum_eq_zero fun e _ ↦ ?_
-    let f : Ω[S⁄R] →ₗ[S] S := (FunLike.evalLinearMap S (Ω[S⁄R] →₀ S) e).comp s
+  -- The coordinates of `ω - η` have `p`-th power zero, by Katz's formula.
+  have hmem : ω - η ∈ RingHom.ker (frobenius S p) • (⊤ : Submodule S Ω[S⁄R]) := by
+    refine (Module.forall_dual_apply_mem_iff _ _).1 fun f ↦ ?_
     have hf := pow_add_iterate_liftKaehlerDifferential_sub_eq p hω h
       (KaehlerDifferential.linearMapEquivDerivation R S f)
     have hl : (KaehlerDifferential.linearMapEquivDerivation R S f).liftKaehlerDifferential = f := by
       rw [← KaehlerDifferential.linearMapEquivDerivation_symm_apply, LinearEquiv.symm_apply_apply]
-    have hp : (s (ω - η) e) ^ p = 0 := by
-      rw [sub_eq_zero.2 (hδ _), hl] at hf
-      exact hf.symm
-    rw [LinearMap.map_smul, inverseCartier_smul, inverseCartier_algebraMap]
-    have h0 : (⟨algebraMap S _ ((s (ω - η) e) ^ p),
-        algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero S p) (s (ω - η) e)⟩ :
+    rw [sub_eq_zero.2 (hδ _), hl] at hf
+    rw [RingHom.mem_ker, frobenius_def, hf]
+  have hsub : inverseCartier p R S (ExteriorAlgebra.ι S (ω - η)) = 0 := by
+    refine Submodule.smul_induction_on hmem (fun a ha θ _ ↦ ?_) fun x y hx hy ↦ by
+      rw [map_add, map_add, hx, hy, add_zero]
+    rw [RingHom.mem_ker, frobenius_def] at ha
+    have h0 : (⟨algebraMap S _ (a ^ p),
+        algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero S p) a⟩ :
         (isDGAlgebra R S).cycles) = 0 :=
-      Subtype.ext (by rw [Subtype.coe_mk, ZeroMemClass.coe_zero, hp, map_zero])
-    rw [h0, map_zero, zero_mul]
+      Subtype.ext (by rw [Subtype.coe_mk, ZeroMemClass.coe_zero, ha, map_zero])
+    rw [LinearMap.map_smul, inverseCartier_smul, inverseCartier_algebraMap, h0, map_zero, zero_mul]
   rw [map_sub, map_sub, sub_eq_zero] at hsub
   exact (mem_logarithmicForms_iff p R S).mpr
     ⟨ExteriorAlgebra.ι_mem_exteriorPower_one _, hω, (hsub.trans h).symm⟩
