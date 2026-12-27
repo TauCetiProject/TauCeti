@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Bimod
 public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
 public import TauCeti.CategoryTheory.Monoidal.Mod.Action
+public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 
@@ -706,5 +707,87 @@ theorem isLeftLinear_rightModTensorCompIso_hom (W : Bimod B D) :
   monoidal
 
 end Linear
+
+section Coequalizers
+
+variable (V : Bimod A B)
+
+private theorem rightModTensor_balance_desc
+    {M₁ M : Mod Cᴹᵒᵖ (mop A.X)} (p : M₁ ⟶ M) {Z : C}
+    (k : unmop M₁.X ⊗ V.X ⟶ Z) (d : unmop M.X ⊗ V.X ⟶ Z)
+    (hd : p.hom.unmop ▷ V.X ≫ d = k)
+    (hk : γ[mop A.X, M₁.X].unmop ▷ V.X ≫ k =
+      (α_ (unmop M₁.X) A.X V.X).hom ≫ unmop M₁.X ◁ V.actLeft ≫ k)
+    [Epi ((p.hom.unmop ▷ A.X) ▷ V.X)] :
+    γ[mop A.X, M.X].unmop ▷ V.X ≫ d =
+      (α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft ≫ d := by
+  apply (cancel_epi ((p.hom.unmop ▷ A.X) ▷ V.X)).1
+  have hlinear : p.hom.unmop ▷ A.X ≫ γ[mop A.X, M.X].unmop =
+      γ[mop A.X, M₁.X].unmop ≫ p.hom.unmop := by
+    simpa using (congrArg Quiver.Hom.unmop (IsModHom.smul_hom (f := p.hom))).symm
+  calc
+    _ = γ[mop A.X, M₁.X].unmop ▷ V.X ≫ k := by
+      rw [← comp_whiskerRight_assoc, hlinear, comp_whiskerRight_assoc, hd]
+    _ = (α_ (unmop M₁.X) A.X V.X).hom ≫ unmop M₁.X ◁ V.actLeft ≫ k := hk
+    _ = _ := by rw [associator_naturality_left_assoc, whisker_exchange_assoc, hd]
+
+/-- Tensoring with a fixed bimodule maps every colimiting cofork of right modules to a
+colimiting cofork. The factorization descends first through the tensor of the original
+coequalizer and then through the balanced quotient. -/
+noncomputable def rightModTensorIsColimit
+    {M₀ M₁ M : Mod Cᴹᵒᵖ (mop A.X)} (f g : M₀ ⟶ M₁) (p : M₁ ⟶ M)
+    (w : f ≫ p = g ≫ p) (hp : IsColimit (Cofork.ofπ p w)) :
+    IsColimit (Cofork.ofπ ((rightModTensor V).map p)
+      (by simp only [← Functor.map_comp, w]) :
+      Cofork ((rightModTensor V).map f) ((rightModTensor V).map g)) := by
+  let U := Mod.forget (D := Cᴹᵒᵖ) (mop A.X) ⋙ unmopFunctor C
+  let W := Mod.forget (D := Cᴹᵒᵖ) (mop B.X) ⋙ unmopFunctor C
+  have hc := isColimitCoforkMapOfIsColimit U w hp
+  have hv := isColimitCoforkMapOfIsColimit (tensorRight V.X) _ hc
+  have ha := isColimitCoforkMapOfIsColimit (tensorRight A.X) _ hc
+  have hav := isColimitCoforkMapOfIsColimit (tensorRight V.X) _ ha
+  letI : Epi ((p.hom.unmop ▷ A.X) ▷ V.X) :=
+    ⟨fun _ _ h => Cofork.IsColimit.hom_ext hav h⟩
+  let descend (s : Cofork (W.map ((rightModTensor V).map f))
+      (W.map ((rightModTensor V).map g))) :=
+    let k := rightModTensorπ V M₁ ≫ s.π
+    have hk : f.hom.unmop ▷ V.X ≫ k = g.hom.unmop ▷ V.X ≫ k := by
+      dsimp only [k]
+      rw [← rightModTensorπ_map_hom_assoc, ← rightModTensorπ_map_hom_assoc]
+      exact congrArg (rightModTensorπ V M₀ ≫ ·) s.condition
+    rightModTensorDesc V (hv.desc k hk) (rightModTensor_balance_desc V p k _
+      (Cofork.IsColimit.π_desc' hv k hk) (by
+        dsimp only [k]
+        exact rightModTensorπ_condition_assoc V M₁ s.π))
+  have fac (s) : W.map ((rightModTensor V).map p) ≫ descend s = s.π := by
+    apply rightModTensor_hom_ext V
+    change rightModTensorπ V M₁ ≫ ((rightModTensor V).map p).hom.unmop ≫ _ = _
+    rw [rightModTensorπ_map_hom_assoc]
+    simp only [descend, rightModTensorπ_rightModTensorDesc, ← Category.assoc,
+      Cofork.IsColimit.π_desc']
+  apply isColimitOfIsColimitCoforkMap W
+  refine Cofork.IsColimit.mk _ descend fac ?_
+  intro s m hm
+  apply rightModTensor_hom_ext V
+  apply Cofork.IsColimit.hom_ext hv
+  change p.hom.unmop ▷ V.X ≫ rightModTensorπ V M ≫ m =
+    p.hom.unmop ▷ V.X ≫ rightModTensorπ V M ≫ descend s
+  rw [← rightModTensorπ_map_hom_assoc, ← rightModTensorπ_map_hom_assoc]
+  exact congrArg (rightModTensorπ V M₁ ≫ ·) (hm.trans (fac s).symm)
+
+/-- Relative tensoring with any fixed bimodule preserves coequalizers under the ambient
+coequalizer and tensor-preservation assumptions. -/
+instance preservesCoequalizers_rightModTensor :
+    PreservesColimitsOfShape WalkingParallelPair (rightModTensor V) where
+  preservesColimit {K} := by
+    let f := K.map WalkingParallelPairHom.left
+    let g := K.map WalkingParallelPairHom.right
+    have : PreservesColimit (parallelPair f g) (rightModTensor V) := by
+      apply preservesColimit_of_preserves_colimit_cocone (coequalizerIsCoequalizer f g)
+      exact (isColimitMapCoconeCoforkEquiv (rightModTensor V) _).symm
+        (rightModTensorIsColimit V f g _ _ (coequalizerIsCoequalizer f g))
+    exact preservesColimit_of_iso_diagram (rightModTensor V) (diagramIsoParallelPair K).symm
+
+end Coequalizers
 
 end Bimod
