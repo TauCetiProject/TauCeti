@@ -116,7 +116,7 @@ private theorem reference_cost_le {k w S : ℕ} {C : ℝ} (hC : 0 ≤ C) :
 
 /-- No row cap is needed if one budgets `k` reference rows. At most `k - 1` use the weight
 `w`, and the last factors of the spare `w!` cover the dependence on `w` of the cost per
-extra box. This bounds the excess just in terms of the first length and the total slack. -/
+extra box. The excess bound `(log (a + 2 S + 1) + C) S` is independent of `w`. -/
 theorem sum_row_cost_le_of_slack {n k a w u v S : ℕ} {C : ℝ} (hC : 0 ≤ C) (r : ℕ → ℕ)
     (hS : u + n * v ≤ S)
     (hr : ∀ i < n, r i ≤ (if i = 0 then a else if i < k then w else 0) +
@@ -182,9 +182,9 @@ theorem _root_.Finset.sum_row_size_sum_le_add_linear_error {ι : Type*} [Fintype
       simp [sum_add_distrib, ← mul_sum, mul_add]
     _ = _ := mul_add _ _ _
 
-/-- When `x ≤ x₁`, `x ≤ b`, `4 ≤ b` and `C ≤ 23 log b`, the excess over the reference
-cost is at most `78 m f b log b` for `m` lifts and `f` places. The row lengths and the
-chain length need no separate caps. -/
+/-- Assume `x ≤ x₁`, `x ≤ b`, `4 ≤ b` and `0 ≤ C ≤ 23 log b`. Under the row inequalities,
+if each lift `j < m` has slack budget `n j * g² ≤ b`, the excess over the reference cost is
+at most `78 m f b log b` for `m` lifts and `f` places. No separate row or chain cap is needed. -/
 theorem _root_.Finset.sum_row_size_sum_le_log {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Finset ι) (κ : ι → ℕ) (n : ℕ → ℕ) (r : ℕ → ι → ℕ → ℕ) {x x₁ b m k g : ℕ} {C : ℝ}
     (hx₁ : x ≤ x₁) (hxb : x ≤ b) (hb : 4 ≤ b)
