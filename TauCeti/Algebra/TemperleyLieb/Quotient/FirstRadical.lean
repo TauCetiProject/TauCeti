@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
-import TauCeti.Algebra.TemperleyLieb.Category.Presentation
 import TauCeti.Algebra.TemperleyLieb.Quotient.Positivity
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
@@ -18,9 +17,9 @@ import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
 
 At loop value `δ = 2 cos (π / m)`, the trace radical vanishes on fewer than `m - 1` strands.
 On `m - 1` strands the Jones quotient loses the single block corresponding to the strictly
-increasing path on the half-line, as seen from `IsMarkovTrace.discreteQuotientEquiv`. The kernel
-of the quotient map is spanned by the Jones–Wenzl projection `f_(m-1)`, whose trace vanishes
-because `[m] = 0`.
+increasing path on the half-line, as seen from `IsMarkovTrace.discreteQuotientEquiv`. The general
+trace-radical criterion applies because `[1], …, [m - 1]` are units and `[m] = 0`. The kernel of the
+quotient map is therefore spanned by the Jones–Wenzl projection `f_(m-1)`.
 
 ## References
 
@@ -71,27 +70,13 @@ theorem restrictScalars_traceRadical_sub_one_eq_span_jonesWenzl_of_eq_two_mul_co
     (htr.traceRadical (m - 1)).restrictScalars ℂ = ℂ ∙ jonesWenzl (δ : ℂ) (m - 1) := by
   have hq (j : ℕ) : qInt ℂ (δ : ℂ) j = ((qInt ℝ δ j : ℝ) : ℂ) :=
     (Complex.ofRealHom.map_qInt δ j).symm
-  have hf : jonesWenzl (δ : ℂ) (m - 1) ∈ htr.traceRadical (m - 1) := by
-    have hu (j : ℕ) (hj : j ∈ Finset.Icc 1 (m - 1)) : IsUnit (qInt ℂ (δ : ℂ) j) := by
-      rw [hq, hδ]
-      have hpos := qInt_two_mul_cos_pi_div_pos (Finset.mem_Icc.mp hj).1
-        ((Finset.mem_Icc.mp hj).2.trans_lt (by omega : m - 1 < m))
-      exact (Complex.ofReal_ne_zero.mpr hpos.ne').isUnit
-    have hindex : m - 1 + 1 = m := Nat.sub_add_cancel (by omega)
-    have hzero : qInt ℝ δ m = 0 := by
-      rw [hδ]
-      exact qInt_two_mul_cos_pi_div_eq_zero hm
-    apply (htr.jonesWenzl_mem_traceRadical_iff hu).2
-    simp only [hindex, hq, hzero, Complex.ofReal_zero]
-  have hne : jonesWenzl (δ : ℂ) (m - 1) ≠ 0 := by
-    intro h
-    have := congrArg aug h
-    simp at this
-  have hdim := ((htr.traceRadical (m - 1)).restrictScalars ℂ).finrank_quotient_add_finrank
-  rw [finrank_eq_catalan] at hdim
-  rw [(Submodule.Quotient.restrictScalarsEquiv ℂ (htr.traceRadical (m - 1))).finrank_eq,
-    htr.finrank_quotient_eq_catalan_sub_one_of_two_le_of_eq_two_mul_cos hm hδ] at hdim
-  have hpos := Nat.catalan_pos (m - 1)
-  exact eq_span_singleton_of_mem_of_finrank_eq_one (by omega) hf hne
+  refine htr.restrictScalars_traceRadical_eq_span_jonesWenzl_of_qInt_eq_zero ?_ ?_
+  · intro j hj
+    rw [hq, hδ]
+    have hpos := qInt_two_mul_cos_pi_div_pos (Finset.mem_Icc.mp hj).1
+      ((Finset.mem_Icc.mp hj).2.trans_lt (by omega : m - 1 < m))
+    exact (Complex.ofReal_ne_zero.mpr hpos.ne').isUnit
+  · have hindex : m - 1 + 1 = m := Nat.sub_add_cancel (by omega)
+    rw [hindex, hq, hδ, qInt_two_mul_cos_pi_div_eq_zero hm, Complex.ofReal_zero]
 
 end TauCeti.TemperleyLieb.IsMarkovTrace
