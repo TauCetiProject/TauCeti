@@ -30,6 +30,8 @@ The main points are:
 * Over an ordered field, if a nonnegative integer combination `x` of simple roots plus a simple
   root `α` lies in the span of `J`, then `α ∈ J` and `x` lies in the span of `J`
   (`RootPairing.Base.mem_and_mem_span_of_add_root_mem_span`).
+* The coroots of the roots of `M_J` are the coroots in the span of the simple coroots of `J`
+  (`TauCeti.leviRoots_flip`).
 * `u` is the minimal representative of its coset `u W_J` exactly when it keeps the simple roots of
   `J` positive (`TauCeti.isMinimalCosetRep_iff_forall_mem_isPos`).
 * `W_J` permutes the roots of the unipotent radical
@@ -90,6 +92,14 @@ variable {P b J} in
 /-- A simple root of `J` is a root of the Levi subgroup. -/
 lemma coe_mem_leviRoots {j : b.support} (hj : j ∈ J) : (j : ι) ∈ leviRoots P b J :=
   Submodule.subset_span ⟨j, ⟨j, hj, rfl⟩, rfl⟩
+
+variable {P b J} in
+/-- The simple roots of the Levi subgroup of `J` are those of `J`. -/
+theorem coe_mem_leviRoots_iff [Nontrivial R] {j : b.support} :
+    (j : ι) ∈ leviRoots P b J ↔ j ∈ J := by
+  refine ⟨fun h ↦ by_contra fun hj ↦ ?_, coe_mem_leviRoots⟩
+  rw [mem_leviRoots, image_image] at h
+  exact b.linearIndepOn_root.linearIndependent.notMem_span_image hj h
 
 variable {P} in
 /-- Enlarging `J` enlarges the Levi subgroup, hence its set of roots. -/
@@ -193,6 +203,49 @@ theorem not_isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
     (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
   rw [neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
   exact neg_root_mem_posRootCone_iff.mpr (hu j hj)
+
+variable {P b J} in
+/-- A root of the Levi subgroup of `J` has its coroot in the span of the simple coroots of `J`. -/
+theorem coroot_mem_span_of_mem_leviRoots [Finite ι] [IsDomain R] [P.IsCrystallographic]
+    {i : ι} (hi : i ∈ leviRoots P b J) :
+    P.coroot i ∈ Submodule.span R (P.coroot '' (Subtype.val '' J)) := by
+  have := Fintype.ofFinite ι
+  -- The canonical form identifies every root with a nonzero multiple of its coroot, up to `2`.
+  have hform (j : ι) := P.rootForm_self_smul_coroot j
+  have hne (j : ι) : P.RootForm (P.root j) (P.root j) ≠ 0 := IsAnisotropic.rootForm_root_ne_zero j
+  have hle : Submodule.span R (P.root '' (Subtype.val '' J)) ≤
+      (Submodule.span R (P.coroot '' (Subtype.val '' J))).comap (2 • P.Polarization) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨j, hj, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.smul_apply, ← hform]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, hj, rfl⟩)
+  have hsmul := hle (mem_leviRoots.mp hi)
+  rw [Submodule.mem_comap, LinearMap.smul_apply, ← hform] at hsmul
+  -- Comparing coordinates in the simple coroots removes the multiple.
+  have hli : LinearIndependent R fun j : b.support ↦ P.coroot j := b.linearIndepOn_coroot
+  have himage : P.coroot '' (Subtype.val '' J) = (fun j : b.support ↦ P.coroot j) '' J :=
+    image_image ..
+  have hmem : P.coroot i ∈ Submodule.span R (range fun j : b.support ↦ P.coroot j) := by
+    have h := b.span_coroot_support.ge (Submodule.subset_span (mem_range_self i))
+    rwa [image_eq_range] at h
+  obtain ⟨l, hl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
+  rw [← Finsupp.linearCombination_apply] at hl
+  rw [himage, Finsupp.mem_span_image_iff_linearCombination] at hsmul ⊢
+  obtain ⟨l', hl', h⟩ := hsmul
+  rw [← hl, ← map_smul] at h
+  refine ⟨l, ?_, hl⟩
+  rw [Finsupp.mem_supported] at hl' ⊢
+  rwa [hli h, Finsupp.support_smul_eq (hne i)] at hl'
+
+/-- **The coroots of the Levi subgroup of `J`** are the coroots in the span of the simple coroots of
+`J`: the Levi roots for the flipped root pairing are the same. -/
+@[simp]
+theorem leviRoots_flip [Finite ι] [IsDomain R] [P.IsCrystallographic] :
+    leviRoots P.flip b.flip J = leviRoots P b J := by
+  -- The roots of `P.flip` are by definition the coroots of `P`, and conversely.
+  refine Subset.antisymm (fun i hi ↦ ?_) fun i hi ↦ ?_ <;>
+  · have h := coroot_mem_span_of_mem_leviRoots hi
+    exact mem_leviRoots.mpr h
 
 end Roots
 

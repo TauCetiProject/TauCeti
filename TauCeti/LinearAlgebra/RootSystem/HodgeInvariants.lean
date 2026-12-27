@@ -13,7 +13,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
@@ -69,6 +72,8 @@ datum, that is, the action for the quasi-split inner form.
   `φ z - z`.
 * `RootPairing.one_tmul_sub_one_tmul_mem_displacementSubgroup`: in that case, if `x^♯ = y^♯`, then
   `x` and `y` agree modulo `ℤΦ^∨ + (1 - φ) V` in `V = S ⊗ N`.
+* `RootPairing.Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq`: a criterion for `x` and `y` with
+  `x^♯ = y^♯` to have the same invariant for a standard Levi subgroup.
 * `RootPairing.coweightParity_eq_of_hodgeSharp_eq`: `x^♯` determines the parity of `⟨2ρ, x⟩`, for
   the sum `2ρ` of the positive roots.
 * `RootPairing.hodgeSharp_weylGroup_smul`, `RootPairing.Base.hodgeDiamond_weylGroup_smul`: both
@@ -173,6 +178,88 @@ theorem hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers {φ : Γ}
       (P.fundamentalGroupRepresentation (MonoidHom.id P.Aut)) μ
       (by rw [← fundamentalGroupRepresentation_comp, MonoidHom.id_comp]) hφ]
   simp only [LinearMap.mem_range, LinearMap.sub_apply, LinearMap.id_apply]
+
+variable {P} in
+/-- If the `k`-th power of the automorphism `g` permutes the roots trivially, it fixes every
+cocharacter `z` which it moves by an element of the coroot lattice. -/
+theorem pow_coweightEquiv_symm_apply_eq_self [Finite ι] {g : P.Aut} {k : ℕ}
+    (hg : g.indexEquiv ^ k = 1) {z : N}
+    (hz : ((g.coweightEquiv.symm : N →ₗ[ℤ] N) ^ k) z - z ∈ P.corootSpan ℤ) :
+    ((g.coweightEquiv.symm : N →ₗ[ℤ] N) ^ k) z = z := by
+  have hroot (l : ℕ) (i : ι) : P.root' ((g.indexEquiv ^ l) i)
+      (((g.coweightEquiv.symm : N →ₗ[ℤ] N) ^ l) z) = P.root' i z := by
+    induction l with
+    | zero => simp
+    | succ l ih =>
+      rw [pow_succ', pow_succ', Equiv.Perm.mul_apply, mul_apply_eq_comp,
+        LinearEquiv.coe_toLinearMap, RootPairing.Equiv.root'_coweightEquiv_symm_apply,
+        _root_.Equiv.symm_apply_apply, ih]
+  refine sub_eq_zero.mp <| P.flip.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero hz fun i ↦ ?_
+  have h := hroot k i
+  rw [hg, Equiv.Perm.one_apply] at h
+  rw [flip_coroot', map_sub, h, sub_self]
+
+variable {P μ} in
+/-- **Descent of the Kottwitz class to a Levi subgroup.** Let `Γ` act through the powers of a based
+automorphism `δ = μ φ`, and let `J` be a set of simple roots. If `x` and `y` have the same class in
+`(N ⧸ ℤΦ^∨)_Γ` and, for some `n ≠ 0`, the sum of the translates `δⁱ (x - y)` for `i < n` lies in the
+span of the simple coroots of `J`, then `x - y` lies in this span up to a difference `δ z - z`. -/
+theorem Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq [Finite ι] {b : P.Base} {φ : Γ}
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut) {n : ℕ} (hn : n ≠ 0)
+    {J : Set b.support} {x y : N}
+    (h : P.hodgeSharp μ x = P.hodgeSharp μ y)
+    (hxy : ∑ i ∈ Finset.range n, (((μ φ).coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (x - y) ∈
+      Submodule.span ℤ (P.coroot '' (Subtype.val '' J))) :
+    ∃ z, x - y - ((μ φ).coweightEquiv.symm z - z) ∈
+      Submodule.span ℤ (P.coroot '' (Subtype.val '' J)) := by
+  set T : N →ₗ[ℤ] N := (μ φ).coweightEquiv.symm.toLinearMap with hT
+  set g := b.basedAutSupportPerm ⟨μ φ, hb⟩
+  have hTcoroot (j : b.support) : T (P.coroot j) = P.coroot (g j) := by
+    simp [hT, g, RootPairing.Equiv.coweightEquiv_symm_coroot]
+  -- The span of the simple coroots in the orbits of `δ` which meet `J` is stable.
+  set QJ := Submodule.span ℤ
+    ((fun j : b.support ↦ P.coroot j) '' {i | ∃ j ∈ J, g.SameCycle j i}) with hQJ
+  have hTQJ : ∀ u ∈ QJ, T u ∈ QJ := fun u hu ↦ by
+    refine (Submodule.span_le (p := QJ.comap T)).mpr ?_ hu
+    rintro _ ⟨i, ⟨j, hj, hji⟩, rfl⟩
+    exact Submodule.subset_span ⟨g i, ⟨j, hj, hji.apply_right⟩, (hTcoroot i).symm⟩
+  have hcoe : P.coroot '' (Subtype.val '' J) = (fun j : b.support ↦ P.coroot j) '' J :=
+    Set.image_image ..
+  rw [hcoe] at hxy ⊢
+  have hJ : J ⊆ {i | ∃ j ∈ J, g.SameCycle j i} := fun j hj ↦ ⟨j, hj, .refl g j⟩
+  replace hxy : _ ∈ QJ := Submodule.span_mono (Set.image_mono hJ) hxy
+  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp h
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
+    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq] at hz
+  -- Pass to a multiple `k` of `n` for which `δᵏ` permutes the roots trivially.
+  obtain ⟨m, hm, hφm⟩ := isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite (μ φ).indexEquiv)
+  have hsumk := Module.End.sum_range_mul_pow_apply_mem hTQJ hxy m
+  have hQ : ∑ i ∈ Finset.range (n * m), (T ^ i) (x - y - (T z - z)) ∈ P.corootSpan ℤ :=
+    sum_mem fun i _ ↦ Module.End.pow_apply_mem_of_forall_mem i
+      (fun u hu ↦ (μ φ).coweightEquiv_symm_apply_mem_corootSpan hu) _ hz
+  -- The sum of the translates of `δ z - z` telescopes to `δᵏ z - z`, which vanishes.
+  have hsum : ∑ i ∈ Finset.range (n * m), (T ^ i) (T z - z) = (T ^ (n * m)) z - z := by
+    simpa [LinearMap.sum_apply] using congr($(geom_sum_mul T (n * m)) z)
+  simp_rw [map_sub _ (x - y), Finset.sum_sub_distrib, hsum] at hQ
+  have hfix : (T ^ (n * m)) z = z := pow_coweightEquiv_symm_apply_eq_self
+    (by rw [mul_comm, pow_mul, hφm, one_pow]) <| by
+      have hle : QJ ≤ P.corootSpan ℤ := Submodule.span_mono <| by
+        rintro _ ⟨j, -, rfl⟩
+        exact ⟨j, rfl⟩
+      simpa using sub_mem (hle hsumk) hQ
+  have hspan : P.corootSpan ℤ = Submodule.span ℤ (Set.range fun j : b.support ↦ P.coroot j) := by
+    simpa [Set.image_eq_range] using b.span_int_coroot_support.symm
+  have hli := b.linearIndepOn_coroot.linearIndependent
+  obtain ⟨u, -, hu⟩ := hli.exists_sub_mem_span_image_of_sum_pow_mem (q := x - y - (T z - z))
+    hTcoroot (n := n * m) (.of_ne_zero (by exact_mod_cast mul_ne_zero hn hm.ne')) (hspan ▸ hz)
+    <| by
+      simp_rw [map_sub _ (x - y), Finset.sum_sub_distrib, hsum, hfix, sub_self, sub_zero]
+      exact hsumk
+  refine ⟨z + u, ?_⟩
+  convert hu using 1
+  simp only [T, map_add, LinearEquiv.coe_toLinearMap]
+  abel
 
 /-- **Cocharacters with the same integral Hodge invariant agree modulo the displacement subgroup.**
 If `Γ` acts through the powers of `φ` and `x^♯ = y^♯`, then `1 ⊗ x - 1 ⊗ y` lies in

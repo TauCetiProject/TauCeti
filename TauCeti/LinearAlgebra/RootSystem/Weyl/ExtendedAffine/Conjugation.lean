@@ -57,6 +57,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
 * `RootPairing.coe_conjExtendedAffineWeylGroup_neg_of_eq_mul`: `-1` carries `x t_v y`, for `x` and
   `y` automorphisms of `P`, to `x t_{-v} y`.
+* `RootPairing.iterate_eq_conjExtendedAffineWeylGroup_pow`: the iterates of the conjugation by `g`
+  are the conjugations by the powers of `g`.
 * `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
   affine Weyl group is periodic under conjugation by an automorphism of finite order.
 * `RootPairing.ncard_separatingAffineRoots_coweightAffineHom`: automorphisms preserve the number of
@@ -194,6 +196,16 @@ theorem coe_conjExtendedAffineWeylGroup_neg_of_eq_mul {f : P.extendedAffineWeylG
   simp [add_comm]
 
 variable {P} in
+/-- If `σ` is conjugation by the automorphism `g`, its `n`-th iterate is conjugation by `gⁿ`. -/
+theorem iterate_eq_conjExtendedAffineWeylGroup_pow
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {g : P.Aut}
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup g f) (n : ℕ) (f : P.extendedAffineWeylGroup) :
+    σ^[n] f = P.conjExtendedAffineWeylGroup (g ^ n) f := by
+  have h : ⇑σ = (P.conjExtendedAffineWeylGroup g • ·) :=
+    funext fun f ↦ (hσ f).trans (MulAut.smul_def _ f).symm
+  rw [h, smul_iterate_apply, ← map_pow, MulAut.smul_def]
+
+variable {P} in
 /-- If `σ` is conjugation by an automorphism `g` of finite order of the root pairing, every element
 of the extended affine Weyl group is periodic under `σ`. -/
 theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
@@ -201,10 +213,9 @@ theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup g f) (f : P.extendedAffineWeylGroup) :
     f ∈ Function.periodicPts σ := by
   obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp hg
-  have hsmul : ⇑σ = (P.conjExtendedAffineWeylGroup g • ·) :=
-    funext fun f ↦ (hσ f).trans (MulAut.smul_def _ f).symm
   refine Function.mk_mem_periodicPts hn ?_
-  rw [hsmul, MulAction.isPeriodicPt_smul_iff, ← map_pow, h, map_one, one_smul]
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, iterate_eq_conjExtendedAffineWeylGroup_pow hσ, h,
+    map_one, MulAut.one_apply]
 
 /-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
 `H` maps `s` onto itself, since its inverse lies in `H` too. -/

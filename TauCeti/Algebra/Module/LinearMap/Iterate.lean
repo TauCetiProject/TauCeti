@@ -31,6 +31,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   `φ`.
 * `LinearMap.iterate_mul_apply_eq_zpow_smul`: if `σ` fixes `c`, an equation `φ^[n] x = c ^ k • x`
   for a `σ`-semilinear map `φ` persists for the multiples of `n`.
+* `Module.End.sum_range_mul_pow_apply_mem`: if a stable submodule contains the sum of the first `n`
+  translates of `x`, it contains the sum of the first `n * m` translates.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -118,3 +120,17 @@ theorem iterate_mul_apply_eq_zpow_smul {E V : Type*} [DivisionRing E] [AddCommMo
     ← zpow_mul]
 
 end LinearMap
+
+/-- If a submodule stable under the endomorphism `f` contains the sum of the first `n` translates
+`fⁱ x` of `x`, it contains the sum of the first `n * m` translates. -/
+theorem Module.End.sum_range_mul_pow_apply_mem {R V : Type*} [Semiring R] [AddCommMonoid V]
+    [Module R V] {f : Module.End R V} {p : Submodule R V} (hf : ∀ y ∈ p, f y ∈ p) {n : ℕ} {x : V}
+    (h : ∑ i ∈ Finset.range n, (f ^ i) x ∈ p) (m : ℕ) :
+    ∑ i ∈ Finset.range (n * m), (f ^ i) x ∈ p := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [mul_add_one, Finset.sum_range_add]
+    refine add_mem ih ?_
+    simp_rw [pow_add, mul_apply_eq_comp, ← map_sum]
+    exact Module.End.pow_apply_mem_of_forall_mem _ hf _ h
