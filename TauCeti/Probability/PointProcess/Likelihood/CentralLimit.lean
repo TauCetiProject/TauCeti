@@ -57,10 +57,8 @@ theorem tendstoInDistribution_poissonIntegral_stdGaussian [MeasurableEq S]
       atTop (𝓝 0)) :
     TendstoInDistribution (fun n ↦ poissonIntegral (Λ n) (W n) (f n)) atTop id
       (fun n ↦ poissonConfigLaw (Λ n) (W n)) (stdGaussian E) := by
-  -- The Poisson law is zero on windows of infinite mass, so the windows have finite mass.
-  have hW (n : ℕ) : Λ n (W n) ≠ ∞ := fun h ↦ by
-    simpa [poissonConfigLaw_eq_zero_of_measure_eq_top _ h] using
-      measure_univ (μ := poissonConfigLaw (Λ n) (W n))
+  have hW (n : ℕ) : Λ n (W n) ≠ ∞ :=
+    (isProbabilityMeasure_poissonConfigLaw_iff _ _).1 inferInstance
   have hf2 (n : ℕ) : MemLp (f n) 2 ((Λ n).restrict (W n)) :=
     (hfm n).aestronglyMeasurable.memLp_two_of_integral_norm_inner_sq_eq (𝕜 := ℝ) fun v ↦ by
       simpa using hcov n v

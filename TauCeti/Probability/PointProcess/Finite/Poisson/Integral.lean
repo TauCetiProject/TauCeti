@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 import TauCeti.Probability.PointProcess.Finite.Poisson.Campbell
 import TauCeti.Probability.PointProcess.Finite.Poisson.CharacteristicFunctional
 
@@ -177,7 +178,7 @@ private theorem poissonIntegral_secondMoment [InnerProductSpace ℝ E] [Complete
   -- The cross term pairs each point with the centred integral of the remaining configuration.
   have hc : Integrable (fun z : S × Finset S ↦ ⟪g z.1, poissonIntegral Λ W g z.2⟫)
       ((Λ.restrict W).prod (poissonConfigLaw Λ W)) :=
-    hi.op_fst_snd continuous_inner ⟨1, by simpa using norm_inner_le_norm (𝕜 := ℝ)⟩ hp
+    hi.inner_fst_snd hp
   have hs := integrable_sum_erase_poissonConfigLaw hc
   have he := integral_sum_erase_poissonConfigLaw hc
   dsimp only at hs he
