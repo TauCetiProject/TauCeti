@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
 public import TauCeti.Probability.BranchingRandomWalk.Intensity
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.BranchingRandomWalk.ManyToOne
 
 /-!
@@ -59,6 +60,8 @@ surely, so no admissibility hypothesis is needed.
 * `TauCeti.BranchingRandomWalk.lintegral_lintegral_eNorm_derivativeWeight_lt_top`,
   `TauCeti.BranchingRandomWalk.ae_integrable_derivativeWeight`: absolute summability of the
   generation sums, in mean and almost surely.
+* `TauCeti.BranchingRandomWalk.integral_derivativeWeight_succ_add`: the derivative weights are
+  harmonic, `∫ (x + y - (n + 1) μₜ) w_{n+1}(x + y) λ(dy) = (x - n μₜ) wₙ(x)`.
 * `TauCeti.BranchingRandomWalk.setIntegral_derivativeMartingale_succ`: conditioning on the first
   `n` generations, `D_{n+1}` has the same integrals as `Dₙ`.
 * `TauCeti.BranchingRandomWalk.martingale_derivativeMartingale`: `Dₙ` is a martingale for the
@@ -110,9 +113,23 @@ theorem measurable_derivativeWeight (t : ℝ) (n : ℕ) : Measurable (derivative
   rw [show derivativeWeight L t n = _ from funext (derivativeWeight_def L t n)]
   fun_prop
 
+@[simp] theorem derivativeWeight_zero (t x : ℝ) :
+    derivativeWeight L t 0 x = x * Real.exp (-t * x) := by
+  simp [derivativeWeight_def, (Real.exp_pos _).le]
+
+/-- The derivative weights obey a Leibniz rule along a path:
+`D_{n+k}(x + y) = wₙ(x) D_k(y) + Dₙ(x) w_k(y)`. -/
+theorem derivativeWeight_add (t : ℝ) (n k : ℕ) (x y : ℝ) :
+    derivativeWeight L t (n + k) (x + y) =
+      (weight L t n x).toReal * derivativeWeight L t k y +
+        derivativeWeight L t n x * (weight L t k y).toReal := by
+  simp only [derivativeWeight_def, weight_add, ENNReal.toReal_mul]
+  push_cast
+  ring
+
 @[simp] theorem derivativeMartingale_zero (t : ℝ) (ω : Environment) :
     derivativeMartingale L t 0 ω = 0 := by
-  simp [derivativeMartingale_def, derivativeWeight_def]
+  simp [derivativeMartingale_def]
 
 /-- When `m(t) = 1` and the tilted step law is centred, the derivative weight is `x e^{-tx}`. -/
 theorem derivativeWeight_eq_mul_exp {t : ℝ} (h1 : laplace L t = 1)
@@ -148,15 +165,17 @@ theorem measurable_derivativeMartingale (t : ℝ) (n : ℕ) :
 
 /-- Outside the admissible range the derivative weights vanish at almost every particle: either
 the weights vanish from generation one on, or the families are almost surely empty. -/
-private theorem ae_ae_derivativeWeight_eq_zero [IsProbabilityMeasure L] {t : ℝ}
-    (ht : ¬ Admissible L t) :
+private theorem ae_ae_derivativeWeight_eq_zero {t : ℝ} (ht : ¬ Admissible L t) :
     ∀ᵐ ω ∂fieldLaw L, ∀ n, ∀ᵐ x ∂population n ω, derivativeWeight L t n x = 0 := by
+  by_cases hL : IsProbabilityMeasure L
+  swap
+  · simp [fieldLaw_eq_zero hL]
   rw [ae_all_iff]
   intro n
   rcases n.eq_zero_or_pos with rfl | hn
   · refine ae_of_all _ fun ω ↦ ?_
     rw [population_zero, ae_dirac_eq]
-    simp [derivativeWeight_def]
+    simp
   rw [admissible_def, not_and_or, not_not, not_not] at ht
   rcases ht with h0 | htop
   · -- The expected exponential moment `m(t)ⁿ` of generation `n` vanishes, so does the population.
@@ -174,8 +193,7 @@ private theorem ae_ae_derivativeWeight_eq_zero [IsProbabilityMeasure L] {t : ℝ
       simp [derivativeWeight_def, weight_def, htop, hn.ne']
 
 /-- Outside the admissible range the derivative martingale vanishes almost surely. -/
-private theorem ae_derivativeMartingale_eq_zero [IsProbabilityMeasure L] {t : ℝ}
-    (ht : ¬ Admissible L t) :
+private theorem ae_derivativeMartingale_eq_zero {t : ℝ} (ht : ¬ Admissible L t) :
     ∀ᵐ ω ∂fieldLaw L, ∀ n, derivativeMartingale L t n ω = 0 := by
   filter_upwards [ae_ae_derivativeWeight_eq_zero ht] with ω hω n
   rw [derivativeMartingale_def, integral_congr_ae (hω n), integral_zero]
@@ -222,6 +240,17 @@ theorem lintegral_lintegral_eNorm_derivativeWeight_lt_top {t : ℝ}
         lintegral_lintegral_weight_mul_population t n (by fun_prop)
     _ < ∞ := hS.2
 
+/-- By Campbell's formula, a function whose absolute value has finite expected integral against
+the population of generation `n` is integrable against the intensity of that population. -/
+private theorem integrable_intensity_population {μ : Measure Environment} {n : ℕ} {f : ℝ → ℝ}
+    (hf : AEStronglyMeasurable f (Measure.intensity μ (population n)))
+    (hfin : ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂population n ω ∂μ ≠ ∞) :
+    Integrable f (Measure.intensity μ (population n)) :=
+  ⟨hf, by
+    rw [hasFiniteIntegral_def,
+      Measure.lintegral_intensity (measurable_population n).aemeasurable hf.eNorm]
+    exact hfin.lt_top⟩
+
 /-- **Absolute summability of the derivative martingale.** If the tilted step law has a first
 moment, then almost surely, for every `n`, the derivative weight is integrable against the
 population of generation `n`: the sum defining `Dₙ` converges absolutely. -/
@@ -229,52 +258,68 @@ theorem ae_integrable_derivativeWeight {t : ℝ} (hm : Integrable (fun y ↦ y) 
     ∀ᵐ ω ∂fieldLaw L, ∀ n, Integrable (derivativeWeight L t n) (population n ω) := by
   rw [ae_all_iff]
   intro n
-  filter_upwards [ae_lt_top ((Measure.measurable_lintegral (by fun_prop)).comp
-    (measurable_population n)) (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne]
-    with ω hω
-  exact ⟨(measurable_derivativeWeight t n).aestronglyMeasurable, hω⟩
+  have hi := integrable_intensity_population (measurable_derivativeWeight t n).aestronglyMeasurable
+    (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne
+  rw [Measure.intensity_def] at hi
+  exact ((Measure.integrable_bind_iff (measurable_population n).aemeasurable hi.1).1 hi).1
 
 /-- If the tilted step law has a first moment, the derivative martingale is integrable. -/
 theorem integrable_derivativeMartingale {t : ℝ} (hm : Integrable (fun y ↦ y) (stepLaw L t))
-    (n : ℕ) : Integrable (derivativeMartingale L t n) (fieldLaw L) :=
-  ⟨(measurable_derivativeMartingale t n).aestronglyMeasurable,
-    (lintegral_mono fun _ ↦ eNorm_integral_le_lintegral_eNorm _).trans_lt
-      (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n)⟩
+    (n : ℕ) : Integrable (derivativeMartingale L t n) (fieldLaw L) := by
+  rw [show derivativeMartingale L t n = _ from funext (derivativeMartingale_def L t n)]
+  exact Measure.integrable_integral_intensity (measurable_population n).aemeasurable
+    (integrable_intensity_population (measurable_derivativeWeight t n).aestronglyMeasurable
+      (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne)
 
 /-! ### The martingale property -/
 
+/-- The children of a parent at `x` in generation `n` see the derivative weight as `wₙ(x)` times
+the weight of their step times their centred position. -/
+private theorem derivativeWeight_succ_add_eq (t : ℝ) (n : ℕ) (x y : ℝ) :
+    derivativeWeight L t (n + 1) (x + y) = (weight L t n x).toReal *
+      ((weight L t 1 y).toReal • (x + y - (n + 1) * ∫ z, z ∂stepLaw L t)) := by
+  rw [derivativeWeight_add, derivativeWeight_def L t 1, derivativeWeight_def L t n, smul_eq_mul]
+  push_cast
+  ring
+
+/-- If the tilted step law has a first moment, the derivative weights of the children of a parent
+at `x` in generation `n` are integrable against the offspring intensity. -/
+theorem integrable_derivativeWeight_succ_add {t : ℝ}
+    (hm : Integrable (fun y ↦ y) (stepLaw L t)) (n : ℕ) (x : ℝ) :
+    Integrable (fun y ↦ derivativeWeight L t (n + 1) (x + y)) (intensity L) := by
+  simp_rw [derivativeWeight_succ_add_eq]
+  exact (integrable_stepLaw_iff.1
+    (((integrable_const x).add hm).sub (integrable_const _))).const_mul _
+
 /-- **The derivative weights are harmonic.** At an admissible parameter with a first moment of the
 tilted step law, the children of a parent at `x` in generation `n` carry, in expectation, its
-derivative weight. This is stated for the positive and negative parts, in `[0, ∞]`. -/
+derivative weight: `∫ D_{n+1}(x + y) λ(dy) = Dₙ(x)`. -/
+theorem integral_derivativeWeight_succ_add {t : ℝ} (ht : Admissible L t)
+    (hm : Integrable (fun y ↦ y) (stepLaw L t)) (n : ℕ) (x : ℝ) :
+    ∫ y, derivativeWeight L t (n + 1) (x + y) ∂intensity L = derivativeWeight L t n x := by
+  have := isProbabilityMeasure_stepLaw ht
+  set μ := ∫ y, y ∂stepLaw L t
+  have hxy : Integrable (fun y ↦ x + y) (stepLaw L t) := (integrable_const x).add hm
+  have hmean : ∫ y, x + y - (n + 1) * μ ∂stepLaw L t = x - n * μ := by
+    rw [integral_sub hxy (integrable_const _), integral_add (integrable_const x) hm]
+    simp only [integral_const, probReal_univ, one_smul, μ]
+    ring
+  -- Integrate against the tilted step law.
+  simp_rw [derivativeWeight_succ_add_eq]
+  rw [integral_const_mul, ← integral_withDensity_eq_integral_toReal_smul (measurable_weight t 1)
+    (ae_weight_lt_top t 1), ← stepLaw_eq_withDensity, hmean, derivativeWeight_def]
+  ring
+
+/-- The harmonicity `integral_derivativeWeight_succ_add`, stated for the positive and negative
+parts in `[0, ∞]`. -/
 private theorem lintegral_ofReal_derivativeWeight_succ_add {t : ℝ} (ht : Admissible L t)
     (hm : Integrable (fun y ↦ y) (stepLaw L t)) (n : ℕ) (x : ℝ) :
     ∫⁻ y, ENNReal.ofReal (derivativeWeight L t (n + 1) (x + y)) ∂intensity L +
         ENNReal.ofReal (-derivativeWeight L t n x) =
       ∫⁻ y, ENNReal.ofReal (-derivativeWeight L t (n + 1) (x + y)) ∂intensity L +
         ENNReal.ofReal (derivativeWeight L t n x) := by
-  have := isProbabilityMeasure_stepLaw ht
-  set μ := ∫ y, y ∂stepLaw L t
-  have hdw (y : ℝ) : derivativeWeight L t (n + 1) (x + y) =
-      (weight L t n x).toReal * ((weight L t 1 y).toReal • (x + y - (n + 1) * μ)) := by
-    rw [derivativeWeight_def, weight_add, ENNReal.toReal_mul, smul_eq_mul]
-    push_cast
-    ring
-  have hxy : Integrable (fun y ↦ x + y) (stepLaw L t) := (integrable_const x).add hm
-  have hg : Integrable (fun y ↦ x + y - (n + 1) * μ) (stepLaw L t) :=
-    hxy.sub (integrable_const _)
-  have hmean : ∫ y, x + y - (n + 1) * μ ∂stepLaw L t = x - n * μ := by
-    rw [integral_sub hxy (integrable_const _), integral_add (integrable_const x) hm]
-    simp only [integral_const, probReal_univ, one_smul, μ]
-    ring
-  have hi : Integrable (fun y ↦ derivativeWeight L t (n + 1) (x + y)) (intensity L) := by
-    simp_rw [hdw]
-    exact (integrable_stepLaw_iff.1 hg).const_mul _
-  -- The expected derivative weight of the children, by integrating against the tilted step law.
-  have hI : ∫ y, derivativeWeight L t (n + 1) (x + y) ∂intensity L = derivativeWeight L t n x := by
-    simp_rw [hdw]
-    rw [integral_const_mul, ← integral_withDensity_eq_integral_toReal_smul (measurable_weight t 1)
-      (ae_weight_lt_top t 1), ← stepLaw_eq_withDensity, hmean, derivativeWeight_def]
-    ring
+  have hi := integrable_derivativeWeight_succ_add hm n x
+  have hI := integral_derivativeWeight_succ_add ht hm n x
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hi] at hI
   -- Both parts are finite, so the identity can be checked after conversion to the reals.
   have ha : ∫⁻ y, ENNReal.ofReal (derivativeWeight L t (n + 1) (x + y)) ∂intensity L ≠ ∞ :=
@@ -292,26 +337,17 @@ private theorem lintegral_ofReal_derivativeWeight_succ_add {t : ℝ} (ht : Admis
 /-- An integral against the population whose absolute value has finite expectation splits into
 its positive and negative parts. -/
 private theorem integral_integral_population_eq {μ : Measure Environment} {n : ℕ} {f : ℝ → ℝ}
-    (hf : Measurable f) (hfin : ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂population n ω ∂μ ≠ ∞) :
+    (hf : AEStronglyMeasurable f (Measure.intensity μ (population n)))
+    (hfin : ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂population n ω ∂μ ≠ ∞) :
     ∫ ω, ∫ x, f x ∂population n ω ∂μ =
       (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (f x) ∂population n ω ∂μ).toReal -
         (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (-f x) ∂population n ω ∂μ).toReal := by
-  have hmeas {g : ℝ → ℝ≥0∞} (hg : Measurable g) : Measurable fun ω ↦ ∫⁻ x, g x ∂population n ω :=
-    (Measure.measurable_lintegral hg).comp (measurable_population n)
-  have hle {g : ℝ → ℝ} : (∀ x, ENNReal.ofReal (g x) ≤ ‖f x‖ₑ) →
-      ∫⁻ ω, ∫⁻ x, ENNReal.ofReal (g x) ∂population n ω ∂μ ≠ ∞ := fun h ↦
-    ne_top_of_le_ne_top hfin (lintegral_mono fun ω ↦ lintegral_mono fun x ↦ h x)
-  have hpos := hle fun x ↦ Real.ofReal_le_eNorm (f x)
-  have hneg := hle fun x ↦ (Real.ofReal_le_eNorm (-f x)).trans_eq (eNorm_neg _)
-  have hint : ∀ᵐ ω ∂μ, Integrable f (population n ω) := by
-    filter_upwards [ae_lt_top (hmeas (by fun_prop)) hfin] with ω hω
-    exact ⟨hf.aestronglyMeasurable, hω⟩
-  rw [integral_congr_ae (hint.mono fun ω hω ↦
-      integral_eq_lintegral_pos_part_sub_lintegral_neg_part hω),
-    integral_sub (integrable_toReal_of_lintegral_ne_top (hmeas (by fun_prop)).aemeasurable hpos)
-      (integrable_toReal_of_lintegral_ne_top (hmeas (by fun_prop)).aemeasurable hneg),
-    integral_toReal (hmeas (by fun_prop)).aemeasurable (ae_lt_top (hmeas (by fun_prop)) hpos),
-    integral_toReal (hmeas (by fun_prop)).aemeasurable (ae_lt_top (hmeas (by fun_prop)) hneg)]
+  have hN := (measurable_population n).aemeasurable (μ := μ)
+  have hi := integrable_intensity_population hf hfin
+  rw [← Measure.integral_intensity hN hi, integral_eq_lintegral_pos_part_sub_lintegral_neg_part hi,
+    Measure.lintegral_intensity hN hf.aemeasurable.ennreal_ofReal,
+    Measure.lintegral_intensity (f := fun x ↦ ENNReal.ofReal (-f x)) hN
+      hf.aemeasurable.neg.ennreal_ofReal]
 
 /-- **The martingale identity.** If the tilted step law has a first moment, then on every event of
 the families below generation `n`, the derivative martingale at generation `n + 1` has the same
@@ -356,8 +392,10 @@ theorem setIntegral_derivativeMartingale_succ {t : ℝ}
     rw [← lintegral_add_left (by fun_prop), ← lintegral_add_left (by fun_prop)]
     simp_rw [lintegral_ofReal_derivativeWeight_succ_add ht hm]
   simp_rw [derivativeMartingale_def]
-  rw [integral_integral_population_eq (measurable_derivativeWeight t _) (hfin _),
-    integral_integral_population_eq (measurable_derivativeWeight t _) (hfin _)]
+  rw [integral_integral_population_eq (measurable_derivativeWeight t _).aestronglyMeasurable
+      (hfin _),
+    integral_integral_population_eq (measurable_derivativeWeight t _).aestronglyMeasurable
+      (hfin _)]
   have h := congrArg ENNReal.toReal key
   rw [ENNReal.toReal_add (hP _) (hN _), ENNReal.toReal_add (hN _) (hP _)] at h
   simp only [P, N] at h
