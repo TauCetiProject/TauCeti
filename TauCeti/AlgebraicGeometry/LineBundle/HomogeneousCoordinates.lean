@@ -67,8 +67,8 @@ the quotient of a section by `s i`, times `v i`.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_isUnit_of_isLocalRing`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.ΓSpecIso_hom_comp_ne_zero`: for
   sections without common zero, the coordinates of a point on an affine scheme generate the unit
-  ideal, and one of them is a unit when the ring of functions is local, in particular for a point
-  with values in a local ring; so the vector of the coordinates in the local ring is not zero.
+  ideal, so for a point with values in a nontrivial ring they are not all zero; and one of them is
+  a unit when the ring of functions is local, in particular for a point with values in a local ring.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`: for sections
   without common zero, a point with values in a field has coordinates that are each zero or a unit,
   one of them `1`, using `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit` (every global function
@@ -82,6 +82,8 @@ the quotient of a section by `s i`, times `v i`.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_smul`: the evaluation is additive,
   and maps `r • t` to the pull-back of the function `r` along the point times the evaluation of
   `t`.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eq_of_sumElim_add`: the coordinates for
+  `t`, `t'`, `t + t'` are `a 0`, `a 1`, `a 0 + a 1` if those for `t`, `t'` are `a 0`, `a 1`.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_units_eval_apply_eq_mul`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eval`:
   the evaluation is compatible with a lift of a morphism up to a unit function, and the preimage
@@ -381,13 +383,21 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
   h.exists_isUnit hs
 
 /-- If the sections have no common zero, the homogeneous coordinates of a point with values in a
-local ring `R`, for instance a field, are not all zero in `R`. -/
-theorem ΓSpecIso_hom_comp_ne_zero {R : Type u} [CommRing R] [IsLocalRing R]
+nontrivial ring `R`, for instance a field, are not all zero in `R`. -/
+theorem ΓSpecIso_hom_comp_ne_zero {R : Type u} [CommRing R] [Nontrivial R]
     {x : Spec (.of R) ⟶ X} {v : ι → Γ(Spec (.of R), ⊤)} (h : x.IsHomogeneousCoordinates M s v)
     (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) :
     (fun i ↦ (Scheme.ΓSpecIso (.of R)).hom (v i)) ≠ 0 := by
-  obtain ⟨i, hi⟩ := h.exists_isUnit_of_isLocalRing hs
-  exact fun h0 ↦ (hi.map (Scheme.ΓSpecIso (.of R)).hom.hom).ne_zero (congrFun h0 i)
+  intro h0
+  have hv : v = 0 := funext fun i ↦
+    (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.injective
+      ((congrFun h0 i).trans (map_zero _).symm)
+  have : Nontrivial Γ(Spec (.of R), ⊤) :=
+    (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.nontrivial
+  refine bot_ne_top (α := Ideal Γ(Spec (.of R), ⊤)) ?_
+  rw [← h.span_range_eq_top hs, eq_comm, Ideal.span_eq_bot]
+  rintro _ ⟨i, rfl⟩
+  exact congrFun hv i
 
 /-- **Normalized coordinates at a point with values in a field.** If the sections have no common
 zero, a point with values in a field has homogeneous coordinates that are each zero or a unit,
@@ -427,6 +437,21 @@ theorem eval_section (h : x.IsHomogeneousCoordinates M s v) (i : ι) : h.eval (s
 theorem eval_add (h : x.IsHomogeneousCoordinates M s v) (t t' : Γ(M, ⊤)) :
     h.eval (t + t') = h.eval t + h.eval t' :=
   h.isSectionLift_eval.map_add t t'
+
+/-- If a point has the homogeneous coordinates `a` for two sections `t`, `t'`, then its coordinates
+for `t`, `t'`, `t + t'` in the same trivialization are `a 0`, `a 1`, `a 0 + a 1`. -/
+theorem eq_of_sumElim_add {t t' : Γ(M, ⊤)} {a : Fin 2 → Γ(T, ⊤)} {b : Fin 3 → Γ(T, ⊤)}
+    (h : x.IsHomogeneousCoordinates M (Sum.elim ![t, t'] ![t, t', t + t']) (Sum.elim a b)) :
+    b = ![a 0, a 1, a 0 + a 1] := by
+  have h₀ : h.eval t = a 0 := h.eval_section (.inl 0)
+  have h₁ : h.eval t' = a 1 := h.eval_section (.inl 1)
+  have hb₀ : h.eval t = b 0 := h.eval_section (.inr 0)
+  have hb₁ : h.eval t' = b 1 := h.eval_section (.inr 1)
+  have hb₂ : h.eval (t + t') = b 2 := h.eval_section (.inr 2)
+  rw [h.eval_add, h₀, h₁] at hb₂
+  funext i
+  fin_cases i
+  exacts [hb₀.symm.trans h₀, hb₁.symm.trans h₁, hb₂.symm]
 
 /-- The evaluation in homogeneous coordinates maps the zero section to zero. -/
 @[simp]

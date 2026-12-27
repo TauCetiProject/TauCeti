@@ -151,22 +151,6 @@ end ScaleSections
 
 section AddSection
 
-/-- If a point has the values `a` for two sections `s`, `t`, its values for `s`, `t`, `s + t` in the
-same trivialization are `a 0`, `a 1`, `a 0 + a 1`. -/
-theorem coordinates_add_section {T Z : Scheme.{u}} {x : T ⟶ Z} {M : Z.Modules} {s t : Γ(M, ⊤)}
-    {a : Fin 2 → Γ(T, ⊤)} {b : Fin 3 → Γ(T, ⊤)}
-    (h : x.IsHomogeneousCoordinates M (Sum.elim ![s, t] ![s, t, s + t]) (Sum.elim a b)) :
-    b = ![a 0, a 1, a 0 + a 1] := by
-  have h₀ : h.eval s = a 0 := h.eval_section (.inl 0)
-  have h₁ : h.eval t = a 1 := h.eval_section (.inl 1)
-  have hb₀ : h.eval s = b 0 := h.eval_section (.inr 0)
-  have hb₁ : h.eval t = b 1 := h.eval_section (.inr 1)
-  have hb₂ : h.eval (s + t) = b 2 := h.eval_section (.inr 2)
-  rw [h.eval_add, h₀, h₁] at hb₂
-  funext i
-  fin_cases i
-  exacts [hb₀.symm.trans h₀, hb₁.symm.trans h₁, hb₂.symm]
-
 variable {K : Type} [Field K] {F : Type} [Field F] (w : AbsoluteValue F ℝ)
 
 local notation "ℙ¹" => Proj (MvPolynomial.homogeneousSubmodule (Fin 2) K)
@@ -182,7 +166,7 @@ example {x : Spec (.of F) ⟶ ℙ¹} {a : Fin 2 → Γ(Spec (.of F), ⊤)} {b : 
         ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ∧
       ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ≤
         2 * ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) := by
-  obtain rfl := coordinates_add_section h
+  obtain rfl := h.eq_of_sumElim_add
   have ha := Finite.le_ciSup fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (a i))
   have hb := Finite.le_ciSup fun j ↦
     w ((Scheme.ΓSpecIso (.of F)).hom ((![a 0, a 1, a 0 + a 1] : Fin 3 → _) j))
@@ -204,7 +188,7 @@ example (hw : IsNonarchimedean w) {x : Spec (.of F) ⟶ ℙ¹} {a : Fin 2 → Γ
     (h : x.IsHomogeneousCoordinates 𝒪(1) (Sum.elim ![X, Y] ![X, Y, X + Y]) (Sum.elim a b)) :
     ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) =
       ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) := by
-  obtain rfl := coordinates_add_section h
+  obtain rfl := h.eq_of_sumElim_add
   have ha := Finite.le_ciSup fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (a i))
   have hb := Finite.le_ciSup fun j ↦
     w ((Scheme.ΓSpecIso (.of F)).hom ((![a 0, a 1, a 0 + a 1] : Fin 3 → _) j))

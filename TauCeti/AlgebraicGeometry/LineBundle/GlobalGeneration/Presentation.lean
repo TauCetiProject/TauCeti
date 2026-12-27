@@ -17,12 +17,17 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 On a scheme with an ample line bundle class `A`, every line bundle class is a quotient of two
 globally generated classes
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_isGloballyGenerated_eq_div`): for large
-`n`, both `L ⊗ A ^ n` and `A ^ n` are globally generated. So a homomorphism from the group of line
-bundle classes is determined by its values on globally generated ones
+`n`, both `L ⊗ A ^ n` and `A ^ n` are globally generated. In other words, the group of line bundle
+classes is the localization of the submonoid of globally generated ones at all its elements
+(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isLocalizationMap_globallyGeneratedClasses`),
+and homomorphisms on this submonoid extend by the universal property of Mathlib's
+`Submonoid.LocalizationMap.lift`. So a homomorphism from the group of line bundle classes is
+determined by its values on globally generated ones
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.addMonoidHom_ext_of_isGloballyGenerated`).
 
-A scheme projective over a commutative ring has an ample line bundle, so both statements hold for it
-(`TauCeti.AlgebraicGeometry.LineBundleClass.exists_isGloballyGenerated_eq_div`,
+A scheme projective over a commutative ring has an ample line bundle, so these statements hold for
+it (`TauCeti.AlgebraicGeometry.LineBundleClass.exists_isGloballyGenerated_eq_div`,
+`TauCeti.AlgebraicGeometry.LineBundleClass.isLocalizationMap_globallyGeneratedClasses`,
 `TauCeti.AlgebraicGeometry.LineBundleClass.addMonoidHom_ext_of_isGloballyGenerated`).
 
 ## References
@@ -50,6 +55,17 @@ theorem IsAmple.exists_isGloballyGenerated_eq_div {X : Scheme.{u}} {A : LineBund
     (hA.eventually_isGloballyGenerated_mul_pow 1)).exists
   exact ⟨_, _, h₁, h₂, by rw [one_mul, mul_div_cancel_right]⟩
 
+/-- On a scheme with an ample line bundle class, the group of line bundle classes is the
+localization of the submonoid of globally generated classes at all its elements. -/
+theorem IsAmple.isLocalizationMap_globallyGeneratedClasses {X : Scheme.{u}} {A : LineBundleClass X}
+    (hA : A.IsAmple) :
+    (⊤ : Submonoid (globallyGeneratedClasses X)).IsLocalizationMap
+      ((↑) : globallyGeneratedClasses X → LineBundleClass X) :=
+  Submonoid.isLocalizationMap_of_group Subtype.val_injective fun a ↦ by
+    obtain ⟨b, c, hb, hc, h⟩ := hA.exists_isGloballyGenerated_eq_div a
+    exact ⟨⟨b, mem_globallyGeneratedClasses.mpr hb⟩, ⟨c, mem_globallyGeneratedClasses.mpr hc⟩,
+      Submonoid.mem_top _, h⟩
+
 /-- Two homomorphisms from the group of line bundle classes on a scheme with an ample class that
 agree on globally generated classes are equal. -/
 theorem IsAmple.addMonoidHom_ext_of_isGloballyGenerated {X : Scheme.{u}} {A : LineBundleClass X}
@@ -66,6 +82,15 @@ theorem exists_isGloballyGenerated_eq_div (R : Type u) [CommRing R] {X : Scheme.
     [X.Over (Spec (.of R))] [X.IsProjectiveOver R] (a : LineBundleClass X) :
     ∃ b c : LineBundleClass X, b.IsGloballyGenerated ∧ c.IsGloballyGenerated ∧ a = b / c :=
   (Scheme.IsProjectiveOver.exists_isAmple R X).choose_spec.exists_isGloballyGenerated_eq_div a
+
+/-- On a scheme projective over a commutative ring, the group of line bundle classes is the
+localization of the submonoid of globally generated classes at all its elements. -/
+theorem isLocalizationMap_globallyGeneratedClasses (R : Type u) [CommRing R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [X.IsProjectiveOver R] :
+    (⊤ : Submonoid (globallyGeneratedClasses X)).IsLocalizationMap
+      ((↑) : globallyGeneratedClasses X → LineBundleClass X) :=
+  have ⟨_, hA⟩ := Scheme.IsProjectiveOver.exists_isAmple R X
+  hA.isLocalizationMap_globallyGeneratedClasses
 
 /-- Two homomorphisms from the group of line bundle classes on a projective scheme that agree on
 globally generated classes are equal. -/

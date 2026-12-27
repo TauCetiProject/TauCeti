@@ -36,8 +36,10 @@ of two globally generated ones
 
 For a globally generated class the value does not depend on the line bundle or the sections, by
 `TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_sectionsHeight_eq_of_iso`, and it is additive, by the
-formula for the height for products of sections. Presentations as a difference extend it to all
-classes.
+formula for the height for products of sections. It extends to all classes by the universal property
+of the localization, since the line bundle classes are the group of fractions of the globally
+generated ones
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isLocalizationMap_globallyGeneratedClasses`).
 
 ## Main results
 
@@ -116,16 +118,26 @@ private theorem generatedHeight_mul [IsProper (X ↘ Spec (.of K))] {a b : LineB
   funext x
   exact InvertibleSheaf.sectionsHeight_tensorProduct K hs ht x.val
 
+/-- The height class of a globally generated line bundle class, as a homomorphism on the submonoid
+of these classes. -/
+private noncomputable def generatedHeightHom [IsProper (X ↘ Spec (.of K))] :
+    LineBundleClass.globallyGeneratedClasses X →*
+      Multiplicative (HeightClass (Points (R := Ω) (X ↘ Spec (.of K)))) :=
+  MonoidHom.mk' (fun a ↦ .ofAdd (generatedHeight K Ω a.val)) fun a b ↦
+    congrArg Multiplicative.ofAdd (generatedHeight_mul K Ω
+      (LineBundleClass.mem_globallyGeneratedClasses.mp a.property)
+      (LineBundleClass.mem_globallyGeneratedClasses.mp b.property))
+
 variable [X.IsProjectiveOver K]
 
-/-- The value of the Weil height does not depend on the presentation as a quotient. -/
-private theorem generatedHeight_sub_eq {b c b' c' : LineBundleClass X}
-    (hb : b.IsGloballyGenerated) (hc : c.IsGloballyGenerated) (hb' : b'.IsGloballyGenerated)
-    (hc' : c'.IsGloballyGenerated) (h : b / c = b' / c') :
-    generatedHeight K Ω b - generatedHeight K Ω c =
-      generatedHeight K Ω b' - generatedHeight K Ω c' := by
-  rw [sub_eq_sub_iff_add_eq_add, ← generatedHeight_mul K Ω hb hc', ← generatedHeight_mul K Ω hb' hc,
-    div_eq_div_iff_mul_eq_mul.mp h]
+variable (X) in
+/-- The inclusion of the globally generated classes in the group of line bundle classes, as a
+localization map. -/
+private noncomputable def generatedLocalizationMap :
+    (⊤ : Submonoid (LineBundleClass.globallyGeneratedClasses X)).LocalizationMap
+      (LineBundleClass X) where
+  toMulHom := (LineBundleClass.globallyGeneratedClasses X).subtype.toMulHom
+  isLocalizationMap := LineBundleClass.isLocalizationMap_globallyGeneratedClasses K
 
 /-- **The Weil height of line bundles.** For a projective scheme `X` over a generalized global field
 `K` and an algebraic extension `Ω` of `K`, the homomorphism from the group of line bundle classes on
@@ -141,28 +153,9 @@ and it is not divided by a degree of `K` over a smaller field. For a number fiel
 times the absolute height. -/
 noncomputable def weilHeight :
     Additive (LineBundleClass X) →+ HeightClass (Points (R := Ω) (X ↘ Spec (.of K))) :=
-  AddMonoidHom.mk'
-    (fun a ↦
-      generatedHeight K Ω (LineBundleClass.exists_isGloballyGenerated_eq_div K a.toMul).choose -
-        generatedHeight K Ω
-          (LineBundleClass.exists_isGloballyGenerated_eq_div K a.toMul).choose_spec.choose)
-    fun a b ↦ by
-      obtain ⟨h₁, h₂, h₃⟩ :=
-        (LineBundleClass.exists_isGloballyGenerated_eq_div K a.toMul).choose_spec.choose_spec
-      obtain ⟨h₁', h₂', h₃'⟩ :=
-        (LineBundleClass.exists_isGloballyGenerated_eq_div K b.toMul).choose_spec.choose_spec
-      obtain ⟨k₁, k₂, k₃⟩ :=
-        (LineBundleClass.exists_isGloballyGenerated_eq_div K (a + b).toMul).choose_spec.choose_spec
-      rw [generatedHeight_sub_eq K Ω k₁ k₂ (h₁.mul h₁') (h₂.mul h₂')
-          (k₃.symm.trans (by rw [toMul_add, mul_div_mul_comm, ← h₃, ← h₃'])),
-        generatedHeight_mul K Ω h₁ h₁', generatedHeight_mul K Ω h₂ h₂', add_sub_add_comm]
-
-private theorem weilHeight_ofMul_div {b c : LineBundleClass X} (hb : b.IsGloballyGenerated)
-    (hc : c.IsGloballyGenerated) :
-    weilHeight K Ω (Additive.ofMul (b / c)) = generatedHeight K Ω b - generatedHeight K Ω c := by
-  obtain ⟨h₁, h₂, h₃⟩ :=
-    (LineBundleClass.exists_isGloballyGenerated_eq_div K (b / c)).choose_spec.choose_spec
-  exact generatedHeight_sub_eq K Ω h₁ h₂ hb hc h₃.symm
+  MonoidHom.toAdditiveLeft
+    ((generatedLocalizationMap K X).lift
+      (g := generatedHeightHom K Ω) fun _ ↦ Group.isUnit _)
 
 /-- **The Weil height on generated line bundles.** If the finitely many global sections `s i` of `L`
 have no common zero, then the Weil height of `L` is the class of the height for the `s i`: the
@@ -175,11 +168,11 @@ theorem weilHeight_mk {ι : Type*} [Finite ι] (L : InvertibleSheaf X) {s : ι �
   have hL : (LineBundleClass.mk L).IsGloballyGenerated :=
     LineBundleClass.isGloballyGenerated_mk_iff.mpr
       (InvertibleSheaf.isGloballyGenerated_of_iSup_nonvanishingLocus_eq_top hs)
-  have h1 : generatedHeight K Ω (1 : LineBundleClass X) = 0 := by
-    simpa using generatedHeight_mul K Ω (X := X) LineBundleClass.isGloballyGenerated_one
-      LineBundleClass.isGloballyGenerated_one
-  have h := weilHeight_ofMul_div K Ω hL LineBundleClass.isGloballyGenerated_one
-  rwa [div_one, h1, sub_zero, generatedHeight_mk K Ω L hs] at h
+  exact (congrArg Multiplicative.toAdd
+    ((generatedLocalizationMap K X).lift_eq
+      (g := generatedHeightHom K Ω) (fun _ ↦ Group.isUnit _)
+      ⟨_, LineBundleClass.mem_globallyGeneratedClasses.mpr hL⟩)).trans
+    (generatedHeight_mk K Ω L hs)
 
 /-- **Uniqueness of the Weil height.** A homomorphism from the line bundle classes on `X` to height
 classes is the Weil height if, for finitely many sections `s i` without common zero of a line bundle
