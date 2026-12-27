@@ -59,9 +59,11 @@ projection to every admissible stage, and is natural in `R`
 **Continuous characters.** An additive map from the coordinate algebra to a discrete group, for
 instance a character with values in a discrete `k`-algebra `R`, is continuous exactly when it kills
 the kernel of some projection
-(`TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`). For finite `ι` the
-evaluations are then exactly the continuous characters: `q ↦ eval_q` is a bijection from the
-`ι`-tuples of Laurent series over `R` onto the continuous `k`-algebra maps to `R`
+(`TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`). Every continuous character
+with values in a discrete `k`-algebra `R` is the evaluation at a tuple with bounded poles
+(`TauCeti.LaurentCoordinateAlgebra.exists_eval_eq_of_continuous`). For finite `ι` the map
+`q ↦ eval_q` is then a bijection from the `ι`-tuples of Laurent series over `R` onto the continuous
+`k`-algebra maps to `R`
 (`TauCeti.LaurentCoordinateAlgebra.continuousCharacterEquiv`). This is the sense in which the
 topological algebra `lim_N A_N` represents the ind-affine space of Laurent tuples on discrete test
 algebras.
@@ -128,6 +130,8 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
   discrete values, for instance a character, is continuous exactly when it kills the kernel of some
   projection.
+* `TauCeti.LaurentCoordinateAlgebra.exists_eval_eq_of_continuous`: continuous characters with
+  discrete values are evaluations at tuples with bounded poles, for every index type.
 * `TauCeti.LaurentCoordinateAlgebra.tendsto_aeval_proj_lift`: the lift is the limit of the
   polynomial substitutions in the stages.
 * `TauCeti.LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem`: modulo a closed ideal containing the
@@ -640,6 +644,46 @@ theorem eval_map {S : Type*} [CommRing S] [Algebra k S] {q : ι → LaurentSerie
 
 end Eval
 
+/-! ### The generic tuple -/
+
+section GenericTuple
+
+variable (ι k) in
+/-- **The generic tuple** of Laurent series with poles of order at most `N`: the tuple over the
+stage `A_N` whose `i`-th member has the variables `q_(i,j)`, `j ≥ -N`, as coefficients. Every tuple
+with poles bounded by `N` is its image under the evaluation homomorphism from `A_N`
+(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+def genericTuple (N : ℕ) (i : ι) : LaurentSeries (Stage ι k N) :=
+  HahnSeries.ofSuppBddBelow (fun j ↦ proj N (coord i j)) <|
+    bddBelow_def.2 ⟨-(N : ℤ), fun _ hj ↦ not_lt.1 fun h ↦ hj (proj_coord_of_lt i h)⟩
+
+@[simp]
+theorem coeff_genericTuple (N : ℕ) (i : ι) (j : ℤ) :
+    (genericTuple ι k N i).coeff j = proj N (coord i j) := by
+  rw [genericTuple, HahnSeries.coeff_ofSuppBddBelow]
+
+variable (ι k) in
+/-- The poles of the generic tuple over the stage `N` are bounded by `N`. -/
+theorem isPoleBound_genericTuple (N : ℕ) : IsPoleBound (genericTuple ι k N) N :=
+  isPoleBound_iff.2 fun i j hj ↦ by rw [coeff_genericTuple, proj_coord_of_lt i hj]
+
+/-- The generic tuples over the stages are compatible with the restrictions. -/
+@[simp]
+theorem map_stageRestrict_genericTuple {N M : ℕ} (h : N ≤ M) (i : ι) :
+    (genericTuple ι k M i).map (stageRestrict (k := k) h) = genericTuple ι k N i := by
+  ext j : 2
+  rw [HahnSeries.map_coeff, coeff_genericTuple, coeff_genericTuple, stageRestrict_proj]
+
+/-- Evaluation at a tuple with poles bounded by `N` carries the generic tuple to it. -/
+theorem map_stageEval_genericTuple {R : Type*} [CommRing R] [Algebra k R]
+    {q : ι → LaurentSeries R} {N : ℕ} (hN : IsPoleBound q N) (i : ι) :
+    (genericTuple ι k N i).map (stageEval (k := k) q N) = q i := by
+  ext j
+  rw [HahnSeries.map_coeff, coeff_genericTuple, ← eval_coord (k := k) ⟨N, hN⟩,
+    eval_eq_comp _ hN, AlgHom.comp_apply]
+
+end GenericTuple
+
 /-! ### The inverse-limit topology -/
 
 section Topology
@@ -886,27 +930,34 @@ theorem continuous_eval {R : Type*} [CommRing R] [Algebra k R] [tR : Topological
   exact (continuous_iff_exists_proj_eq_zero _).2
     (hq.imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN)
 
+/-- **Continuous characters are evaluations.** Every continuous `k`-algebra map from the coordinate
+algebra to a discrete `k`-algebra is evaluation at a tuple of Laurent series with bounded poles. The
+index type may be infinite. -/
+theorem exists_eval_eq_of_continuous {R : Type*} [CommRing R] [Algebra k R] [TopologicalSpace R]
+    [DiscreteTopology R] {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R} (hχ : Continuous χ) :
+    ∃ (q : ι → LaurentSeries R) (hq : ∃ N, IsPoleBound q N), eval q hq = χ := by
+  obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero χ).1 hχ
+  -- The character factors through the stage `N`; the tuple is the image of the generic one.
+  let F : Stage ι k N →ₐ[k] R := χ.comp (stageLift N)
+  have hF (x : LaurentCoordinateAlgebra ι k) : F (proj N x) = χ x := by
+    rw [← sub_eq_zero, AlgHom.comp_apply, ← map_sub]
+    exact hN _ (by rw [map_sub, proj_stageLift, sub_self])
+  refine ⟨fun i ↦ (genericTuple ι k N i).map F, ⟨N, (isPoleBound_genericTuple ι k N).map F⟩,
+    algHom_ext_of_continuous (continuous_eval _) hχ fun i j ↦ ?_⟩
+  rw [eval_coord, HahnSeries.map_coeff, coeff_genericTuple, hF]
+
 /-- **Tuples of Laurent series are the continuous characters.** For a finite index type and a
 discrete `k`-algebra `R`, evaluation is a bijection from the `ι`-tuples of Laurent series over `R`
 onto the continuous `k`-algebra maps from the coordinate algebra to `R`. The inverse sends a
 character `χ` to the tuple with coefficients `coeff_j(q_i) = χ(q_(i,j))`. -/
 def continuousCharacterEquiv [Finite ι] (R : Type*) [CommRing R] [Algebra k R]
     [TopologicalSpace R] [DiscreteTopology R] :
-    (ι → LaurentSeries R) ≃ {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ} where
-  toFun q := ⟨eval q (exists_isPoleBound q), continuous_eval _⟩
-  invFun χ i := HahnSeries.ofSuppBddBelow (fun j ↦ χ.val (coord i j)) <| by
-    obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero χ.val).1 χ.property
-    refine ⟨-(N : ℤ), fun j hj ↦ not_lt.1 fun h ↦ hj ?_⟩
-    exact hN _ (proj_coord_of_lt i h)
-  left_inv q := funext fun i ↦ HahnSeries.ext <| by
-    rw [HahnSeries.coeff_ofSuppBddBelow]
-    exact funext fun j ↦ eval_coord _ i j
-  right_inv χ := by
-    obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero χ.val).1 χ.property
-    exact Subtype.ext (algHom_ext_of_proj_eq_zero (N := N)
-      (fun _ ↦ eval_eq_zero_of_proj_eq_zero _
-        (isPoleBound_iff.2 fun i j hj ↦ hN _ (proj_coord_of_lt i hj))) hN
-      fun i j ↦ eval_coord _ i j)
+    (ι → LaurentSeries R) ≃ {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ} :=
+  .ofBijective (fun q ↦ ⟨eval q (exists_isPoleBound q), continuous_eval _⟩)
+    ⟨fun q q' h ↦ funext fun i ↦ HahnSeries.ext <| funext fun j ↦ by
+      simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j), fun χ ↦ by
+      obtain ⟨q, _, hq⟩ := exists_eval_eq_of_continuous χ.property
+      exact ⟨q, Subtype.ext hq⟩⟩
 
 @[simp]
 theorem continuousCharacterEquiv_apply_coe [Finite ι] {R : Type*} [CommRing R] [Algebra k R]
@@ -920,7 +971,8 @@ theorem coeff_continuousCharacterEquiv_symm_apply [Finite ι] {R : Type*} [CommR
     [Algebra k R] [TopologicalSpace R] [DiscreteTopology R]
     (χ : {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ}) (i : ι) (j : ℤ) :
     ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) := by
-  simp [continuousCharacterEquiv]
+  rw [← eval_coord (k := k) (exists_isPoleBound _), ← continuousCharacterEquiv_apply_coe,
+    Equiv.apply_symm_apply]
 
 /-- **Functions are determined by their values.** Over an infinite domain `k`, two elements of the
 coordinate algebra with the same value at every tuple of Laurent series over `k` with bounded poles
@@ -929,51 +981,17 @@ theorem ext_of_forall_eval_eq [IsDomain k] [Infinite k] {x y : LaurentCoordinate
     (h : ∀ (q : ι → LaurentSeries k) (hq : ∃ N, IsPoleBound q N), eval q hq x = eval q hq y) :
     x = y := by
   refine LaurentCoordinateAlgebra.ext fun N ↦ MvPolynomial.funext fun v ↦ ?_
-  -- The point `v` of the stage `N` is the tuple with the coefficients `v`.
-  let q (i : ι) : LaurentSeries k := HahnSeries.ofSuppBddBelow
-    (fun j ↦ if hj : -(N : ℤ) ≤ j then v ⟨(i, j), hj⟩ else 0)
-    (bddBelow_def.2 ⟨-(N : ℤ), fun j hj ↦ not_lt.1 fun h ↦ hj (dite_eq_right (not_le.2 h))⟩)
-  have hq : IsPoleBound q N := isPoleBound_iff.2 fun i j hj ↦ by simp [q, not_le.2 hj]
-  have hv : stageEval (k := k) q N = aeval v := algHom_ext fun p ↦ by simp [q, p.property]
-  simpa [eval_eq_comp ⟨N, hq⟩ hq, hv, aeval_eq_eval] using h q ⟨N, hq⟩
+  -- The point `v` of the stage `N` defines a continuous character, which is an evaluation.
+  let _ : TopologicalSpace k := ⊥
+  have : DiscreteTopology k := ⟨rfl⟩
+  let χ : LaurentCoordinateAlgebra ι k →ₐ[k] k := (aeval v).comp (proj N)
+  obtain ⟨q, hq, hv⟩ := exists_eval_eq_of_continuous (χ := χ)
+    ((continuous_iff_exists_proj_eq_zero _).2 ⟨N, fun x hx ↦ by simp [χ, hx]⟩)
+  simpa [hv, χ, aeval_eq_eval] using h q hq
 
 /-! ### Pullback along maps of tuples -/
 
 section Pullback
-
-variable (ι k) in
-/-- **The generic tuple** of Laurent series with poles of order at most `N`: the tuple over the
-stage `A_N` whose `i`-th member has the variables `q_(i,j)`, `j ≥ -N`, as coefficients. Every tuple
-with poles bounded by `N` is its image under the evaluation homomorphism from `A_N`
-(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
-def genericTuple (N : ℕ) (i : ι) : LaurentSeries (Stage ι k N) :=
-  HahnSeries.ofSuppBddBelow (fun j ↦ proj N (coord i j)) <|
-    bddBelow_def.2 ⟨-(N : ℤ), fun _ hj ↦ not_lt.1 fun h ↦ hj (proj_coord_of_lt i h)⟩
-
-@[simp]
-theorem coeff_genericTuple (N : ℕ) (i : ι) (j : ℤ) :
-    (genericTuple ι k N i).coeff j = proj N (coord i j) := by
-  rw [genericTuple, HahnSeries.coeff_ofSuppBddBelow]
-
-variable (ι k) in
-/-- The poles of the generic tuple over the stage `N` are bounded by `N`. -/
-theorem isPoleBound_genericTuple (N : ℕ) : IsPoleBound (genericTuple ι k N) N :=
-  isPoleBound_iff.2 fun i j hj ↦ by rw [coeff_genericTuple, proj_coord_of_lt i hj]
-
-/-- The generic tuples over the stages are compatible with the restrictions. -/
-@[simp]
-theorem map_stageRestrict_genericTuple {N M : ℕ} (h : N ≤ M) (i : ι) :
-    (genericTuple ι k M i).map (stageRestrict (k := k) h) = genericTuple ι k N i := by
-  ext j : 2
-  rw [HahnSeries.map_coeff, coeff_genericTuple, coeff_genericTuple, stageRestrict_proj]
-
-/-- Evaluation at a tuple with poles bounded by `N` carries the generic tuple to it. -/
-theorem map_stageEval_genericTuple {R : Type*} [CommRing R] [Algebra k R]
-    {q : ι → LaurentSeries R} {N : ℕ} (hN : IsPoleBound q N) (i : ι) :
-    (genericTuple ι k N i).map (stageEval (k := k) q N) = q i := by
-  ext j
-  rw [HahnSeries.map_coeff, coeff_genericTuple, ← eval_coord (k := k) ⟨N, hN⟩,
-    eval_eq_comp _ hN, AlgHom.comp_apply]
 
 variable {κ : Type*} [Finite κ] (η : ∀ N, κ → LaurentSeries (Stage ι k N))
   (hη : ∀ N j, (η (N + 1) j).map (stageRestrict (k := k) N.le_succ) = η N j)

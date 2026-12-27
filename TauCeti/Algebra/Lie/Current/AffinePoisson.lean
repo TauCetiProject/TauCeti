@@ -39,8 +39,9 @@ The bracket is built from the Lie–Poisson bracket of the polynomial currents w
 cocycle, in the basis `t^(-1-j) ⊗ b i`. It extends to the completion because the Lie bracket adds
 orders, and the residue cocycle vanishes on currents of positive total order. No finiteness of `L`
 and no assumption on the characteristic of `k` is needed. If `κ` identifies `L` with its dual, which
-forces `L` to have finite rank, then connections are exactly the characters of the coordinate
-algebra which are continuous for the discrete topology on `k`.
+forces `L` to have finite rank, then the connections over a commutative `k`-algebra `S` are exactly
+the characters of the coordinate algebra with values in `S` which are continuous for the discrete
+topology on `S`.
 
 ## Main definitions
 
@@ -68,8 +69,12 @@ algebra which are continuous for the discrete topology on `k`.
   with the connections over algebras with a square-zero element.
 * `TauCeti.CurrentAlgebra.connectionCoordinates_bijective`: connections are tuples of Laurent
   series, if `κ` identifies `L` with its dual.
-* `TauCeti.CurrentAlgebra.evalConnection_bijective`: connections are the continuous characters, for
-  the discrete topology on `k`.
+* `TauCeti.CurrentAlgebra.evalConnection_bijective`: if `κ` identifies `L` with its dual, the
+  connections over a commutative `k`-algebra `S` are the characters with values in `S` which are
+  continuous for the discrete topology on `S`.
+* `TauCeti.CurrentAlgebra.ext_of_forall_evalConnection_eq`: over an infinite domain, and if `κ`
+  identifies `L` with its dual, functions on the space of connections are determined by their
+  values.
 
 ## References
 
@@ -484,12 +489,19 @@ theorem evalConnection_bijective [TopologicalSpace S] [DiscreteTopology S]
   refine ⟨fun A B h ↦ hb.1 (_root_.funext fun i ↦ HahnSeries.ext (_root_.funext fun j ↦ ?_)),
     fun χ ↦ ?_⟩
   · simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j)
-  · obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero χ.val).1 χ.property
-    obtain ⟨A, hA⟩ := hb.2 fun i ↦ HahnSeries.ofSuppBddBelow (fun j ↦ χ.val (coord i j)) <|
-      bddBelow_def.2 ⟨-(N : ℤ), fun _ hj ↦ not_lt.1 fun h ↦ hj (hN _ (proj_coord_of_lt i h))⟩
-    refine ⟨A, Subtype.ext (algHom_ext_of_continuous (continuous_evalConnection b κ A)
-      χ.property fun i j ↦ ?_)⟩
-    rw [evalConnection_coord, hA, HahnSeries.coeff_ofSuppBddBelow]
+  · obtain ⟨q, hq, hχ⟩ := exists_eval_eq_of_continuous χ.property
+    obtain ⟨A, hA⟩ := hb.2 q
+    exact ⟨A, Subtype.ext ((evalConnection_eq_eval b κ hA hq).trans hχ)⟩
+
+variable {κ} in
+/-- **Functions on connections are determined by their values**, over an infinite domain and if `κ`
+identifies `L` with its dual. The hypothesis on `κ` forces `L` to have finite rank. -/
+theorem ext_of_forall_evalConnection_eq [IsDomain k] [Infinite k] (hκb : Function.Bijective κ)
+    {g g' : LaurentCoordinateAlgebra ι k}
+    (h : ∀ A : currentAlgebra k L, evalConnection b κ A g = evalConnection b κ A g') : g = g' :=
+  ext_of_forall_eval_eq fun q hq ↦ by
+    obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) b hκb).2 q
+    rw [← evalConnection_eq_eval b κ hA hq, h A]
 
 end Evaluation
 
