@@ -29,43 +29,12 @@ the nonzero ranges with the horizontal strips: each such range has dimension `f^
 public section
 
 open YoungDiagram
-open scoped InnerProductSpace
 
 namespace TauCeti.TypeAHeckeAlgebra
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : 𝕜ˣ} {k l : ℕ}
   {U : Type*} [NormedAddCommGroup U] [InnerProductSpace 𝕜 U]
   {ρ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 U}
-
-/-- On a Hilbert shuffle with symmetric rest generators, a central Young idempotent acts
-as the orthogonal projection onto its range. -/
-theorem isSymmetricProjection_shuffleHilbertRep_seminormalCentralIdempotent
-    [Fact (IsSelfAdjoint (q : 𝕜))]
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : 𝕜) ^ 2) d ≠ 0)
-    (hρ : ∀ i, (ρ (T q i)).IsSymmetric) (Λ : (k + l).Partition) :
-    (shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ)).IsSymmetricProjection :=
-  isSymmetricProjection_rep_seminormalCentralIdempotent hn
-    (isSymmetric_shuffleHilbertRep_T k ρ (IsSelfAdjoint.star_eq Fact.out) hρ) Λ
-
-/-- Distinct central Young projectors on the Hilbert shuffle have orthogonal ranges. -/
-theorem orthogonalFamily_range_shuffleHilbertRep_seminormalCentralIdempotent
-    [Fact (IsSelfAdjoint (q : 𝕜))]
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : 𝕜) ^ 2) d ≠ 0)
-    (hρ : ∀ i, (ρ (T q i)).IsSymmetric) :
-    OrthogonalFamily 𝕜
-      (fun Λ => LinearMap.range (shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ)))
-      (fun _ => Submodule.subtypeₗᵢ _) :=
-  orthogonalFamily_range_rep_seminormalCentralIdempotent hn
-    (isSymmetric_shuffleHilbertRep_T k ρ (IsSelfAdjoint.star_eq Fact.out) hρ)
-
-/-- At the image of a positive real parameter, the additive contents in the
-seminormal splitting criterion are nonzero. -/
-theorem additiveContent_sq_ne_zero_of_pos_real {r : ℝˣ}
-    (hq : 0 < (r : ℝ)) (h : algebraMap ℝ 𝕜 r = q) {n : ℕ} :
-    ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : 𝕜) ^ 2) d ≠ 0 := by
-  intro d hd hdn
-  simpa only [map_additiveContent, map_pow, h] using
-    (map_ne_zero (algebraMap ℝ 𝕜)).mpr (additiveContent_sq_ne_zero hq d hd hdn)
 
 open scoped Classical in
 /-- The Young summands of a positive-real Hilbert shuffle of a seminormal simple have dimension
@@ -124,8 +93,8 @@ private theorem shuffleHilbertRep_seminormalCentralIdempotent_eq_zero_of_not_int
 
 open scoped Classical in
 /-- The horizontal-strip Young ranges form an internal direct sum of the Hilbert shuffle.
-Orthogonality and dimensions are given separately by
-`orthogonalFamily_range_shuffleHilbertRep_seminormalCentralIdempotent` and
+For symmetric rest generators, orthogonality follows from
+`orthogonalFamily_range_rep_seminormalCentralIdempotent`. The dimensions are given by
 `finrank_range_shuffleHilbertRep_seminormalCentralIdempotent`. -/
 theorem isInternal_range_shuffleHilbertRep_seminormalCentralIdempotent
     {ρ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 U}

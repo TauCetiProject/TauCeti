@@ -56,7 +56,7 @@ theorem orthogonalFamily_range_rep_seminormalCentralIdempotent
       (fun Λ => Submodule.subtypeₗᵢ _) := by
   classical
   rintro Λ Μ hΛΜ ⟨_, ⟨f, rfl⟩⟩ ⟨_, ⟨g, rfl⟩⟩
-  change ⟪ρ (seminormalCentralIdempotent hn Λ) f, ρ (seminormalCentralIdempotent hn Μ) g⟫_𝕜 = 0
+  simp only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype]
   rw [(isSymmetricProjection_rep_seminormalCentralIdempotent hn hρ Λ).isSymmetric,
     ← mul_apply_eq_comp, ← map_mul, seminormalCentralIdempotent_mul, ite_eq_right hΛΜ,
     map_zero, LinearMap.zero_apply, inner_zero_right]

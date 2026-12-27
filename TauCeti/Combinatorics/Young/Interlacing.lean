@@ -131,13 +131,8 @@ theorem interlacedBy_bot_iff : μ.InterlacedBy ⊥ ↔ μ.colLen 0 ≤ 1 := by
 theorem _root_.Nat.Partition.interlacedBy_ofPartition_zero_iff {n : ℕ}
     (ν : Nat.Partition 0) (Λ : n.Partition) :
     (ofPartition Λ).InterlacedBy (ofPartition ν) ↔ Λ = Nat.Partition.indiscrete n := by
-  have hz : ofPartition ν = ⊥ := by
-    apply le_antisymm _ bot_le
-    apply le_of_forall_rowLen_le
-    intro i
-    rw [rowLen_bot, rowLen_ofPartition, (Nat.Partition.parts_eq_zero_iff ν).2 rfl]
-    simp
-  rw [hz, interlacedBy_bot_iff, colLen_zero_ofPartition, Nat.Partition.card_parts_le_one_iff]
+  rw [ofPartition_partition_zero ν, interlacedBy_bot_iff, colLen_zero_ofPartition,
+    Nat.Partition.card_parts_le_one_iff]
 
 /-- An interlacing shape is a sub-diagram. -/
 theorem InterlacedBy.le (h : InterlacedBy μ ν) : ν ≤ μ :=
