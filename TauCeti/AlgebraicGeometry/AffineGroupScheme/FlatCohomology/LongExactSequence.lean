@@ -41,8 +41,9 @@ constructs the resulting long exact sequence of flat cohomology groups `Hⁿ_fpp
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.coefficientShortComplex` and
   `coefficientShortComplex_shortExact`: the short exact sequence of coefficient sheaves;
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.flatCohomologyδ`: the connecting
-  homomorphism, with `exact_flatCohomologyMap`, `exact_flatCohomologyMap_flatCohomologyδ` and
-  `exact_flatCohomologyδ_flatCohomologyMap` the exactness of the long exact sequence;
+  homomorphism, with `exact_flatCohomologyMap_flatCohomologyMap`,
+  `exact_flatCohomologyMap_flatCohomologyδ` and `exact_flatCohomologyδ_flatCohomologyMap` the
+  exactness of the long exact sequence;
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.flatCohomologyMap_zero_app_injective` and
   `exact_pointsAddMap_flatCohomologyδ`: the beginning of the long exact sequence in degree zero.
 
@@ -258,7 +259,7 @@ private lemma flatCohomologyMap_app_eq_ofHom (f : G' ⟶ G) (n : ℕ) (A : CommA
 include hS in
 /-- **Exactness at `Hⁿ_fppf(A, G)`**: the sequence
 `Hⁿ_fppf(A, G') → Hⁿ_fppf(A, G) → Hⁿ_fppf(A, G'')` is exact. -/
-theorem exact_flatCohomologyMap (n : ℕ) (A : CommAlgCat.{u} R) :
+theorem exact_flatCohomologyMap_flatCohomologyMap (n : ℕ) (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyMap f n).app A) ((flatCohomologyMap g n).app A) := by
   rw [flatCohomologyMap_app_eq_ofHom, flatCohomologyMap_app_eq_ofHom]
   exact (hS.extCovariantLongExactSeq _).exact_f_g n
