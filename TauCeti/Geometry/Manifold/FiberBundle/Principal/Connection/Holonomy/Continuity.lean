@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 /-!
 # Parallel transport depends continuously on the connection
 
+Suppose the structure group `G` is modelled on a complete space.
 Let `A x` be a family of connection forms on a smooth principal `G`-bundle `P → B`, indexed by a
 topological space `X`, whose values `A x (v)` on tangent vectors `v` of `P` are jointly continuous
 in `(x, v)`. For a `C³` path `γ` of the base, this file proves that parallel transport along `γ`,
@@ -29,7 +30,7 @@ at `x₀` (`TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_horizontalLift
 `TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_holonomy_of_continuousAt`).
 
 Outside the initial fibre the lift is constant, and away from loops the holonomy is trivial.
-For matching fibres fix one lift `σ` of `γ` to `P`, say the lift for one of the connections. The
+For matching fibres fix a `C²` lift `σ` through `p₀`, say the lift for one of the connections. The
 horizontal lift for `A x` is `σ t · E_x t`, where `E_x` is the right evolution of the curve
 `t ↦ -A x (σ' t)` in the Lie algebra
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
@@ -124,10 +125,11 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
     rw [op_one, one_smul, show σ s = p₀ from horizontalLift_self _ _ _ _] at h
     simpa using congrFun h t
 
-/-- **Parallel transport depends continuously on the connection.** Let `A x` be connection forms
-depending on a point `x` of a topological space, such that the value `A x v` on a tangent vector `v`
-is jointly continuous in `x` and `v` at `x = x₀`. Then the parallel transport of a point `p₀` along
-a `C³` path from time `s` to time `t` for `A x` is continuous in `x` at `x₀`. -/
+/-- **Continuous dependence of transport.** Suppose the group model is complete.
+Let `A x` be connection forms depending on a point `x` of a topological space, such that the value
+`A x v` on a tangent vector `v` is jointly continuous in `x` and `v` at `x = x₀`. Then the parallel
+transport of a point `p₀` along a `C³` path from time `s` to time `t` for `A x` is continuous in
+`x` at `x₀`. -/
 theorem IsConnectionForm.continuousAt_horizontalLift_of_continuousAt
     (hA : ∀ x, IsConnectionForm (A x))
     (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
@@ -144,10 +146,10 @@ theorem IsConnectionForm.continuousAt_horizontalLift_of_continuousAt
   exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := ∞)).continuous.continuousAt.comp
     (continuousAt_const.prodMk (hE t))
 
-/-- **Holonomy depends continuously on the connection.** Let `A x` be connection forms
-depending on a point `x` of a topological space, such that the value `A x v` on a tangent vector `v`
-is jointly continuous in `x` and `v` at `x = x₀`. Then the holonomy of `A x` along a `C³` path,
-based at any point `p₀`, is continuous in `x` at `x₀`. -/
+/-- **Holonomy depends continuously on the connection.** Suppose the group model is complete.
+Let `A x` be connection forms depending on a point `x` of a topological space, such that the value
+`A x v` on a tangent vector `v` is jointly continuous in `x` and `v` at `x = x₀`. Then the holonomy
+of `A x` along a `C³` path, based at any point `p₀`, is continuous in `x` at `x₀`. -/
 theorem IsConnectionForm.continuousAt_holonomy_of_continuousAt (hA : ∀ x, IsConnectionForm (A x))
     (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
       (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
@@ -170,9 +172,9 @@ theorem IsConnectionForm.continuousAt_holonomy_of_continuousAt (hA : ∀ x, IsCo
   refine (holonomy_eq_of_horizontalLift_eq ?_).symm
   rw [h, ← hk, smul_smul, ← op_mul]
 
-/-- **Parallel transport depends continuously on the connection.** Let `A x` be connection forms
-whose values on tangent vectors are jointly continuous in `x` and the vector. Then the parallel
-transport of a point along a `C³` path is continuous in `x`. -/
+/-- **Continuous dependence of transport.** Suppose the group model is complete.
+Let `A x` be connection forms whose values on tangent vectors are jointly continuous in `x` and the
+vector. Then the parallel transport of a point along a `C³` path is continuous in `x`. -/
 theorem continuous_horizontalLift_of_continuous_apply (hA : ∀ x, IsConnectionForm (A x))
     (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
       (A q.1).val q.2.proj ![q.2.snd])
@@ -181,9 +183,9 @@ theorem continuous_horizontalLift_of_continuous_apply (hA : ∀ x, IsConnectionF
   continuous_iff_continuousAt.2 fun _ ↦
     IsConnectionForm.continuousAt_horizontalLift_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ t
 
-/-- **Holonomy depends continuously on the connection.** Let `A x` be connection forms whose values
-on tangent vectors are jointly continuous in `x` and the vector. Then the holonomy along a `C³` path
-is continuous in `x`. -/
+/-- **Holonomy depends continuously on the connection.** Suppose the group model is complete.
+Let `A x` be connection forms whose values on tangent vectors are jointly continuous in `x` and the
+vector. Then the holonomy along a `C³` path is continuous in `x`. -/
 theorem continuous_holonomy_of_continuous_apply (hA : ∀ x, IsConnectionForm (A x))
     (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
       (A q.1).val q.2.proj ![q.2.snd])

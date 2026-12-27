@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 
 /-!

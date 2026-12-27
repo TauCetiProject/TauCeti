@@ -12,7 +12,6 @@ import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.Algebra.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantFamily
 import TauCeti.Geometry.Manifold.IsManifold.Pi

@@ -14,8 +14,9 @@ import TauCeti.Geometry.Manifold.Topology
 /-!
 # The holonomy representation of a flat connection
 
-Let `A` be a flat connection form on a smooth principal `G`-bundle `π : P → B`. Through every
-point of the total space passes a horizontal local section
+Let `A` be a flat connection form on a smooth principal `G`-bundle `π : P → B`. When the base
+and group models are finite-dimensional and boundaryless, through every point of the total space
+passes a horizontal local section
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero`),
 and two horizontal local sections agreeing at a point agree on every preconnected open set
 containing it on which both are defined
@@ -50,7 +51,8 @@ any differentiable path
 This is the principal-bundle counterpart of the covering space of local primitives of a closed
 one-form, `TauCeti.PrimitiveSpace`.
 
-**The holonomy representation.** For a point `x₀` over `b`, the monodromy of the covering sends
+**The holonomy representation.** Suppose the leaf projection is a quotient covering for
+`Gᵐᵒᵖ`. For a point `x₀` over `b`, the monodromy of the covering sends
 `x₀` to `x₀ · hol_(x₀)(γ)` along a loop `γ` at `b`, and this defines a group homomorphism
 
 `hol_(x₀) : π₁(B, b) →* G`
@@ -65,8 +67,8 @@ point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 differentiable path it agrees with `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
 `TauCeti.PrincipalBundle`). So the holonomy of a differentiable loop is the value of the holonomy
-representation of every connection at one class, that of its affine reparametrization over
-`[0, 1]` (`TauCeti.FundamentalGroup.ofCurve`,
+representation at the class of its affine reparametrization over `[0, 1]` whenever the leaf
+projection is a quotient covering for `Gᵐᵒᵖ` (`TauCeti.FundamentalGroup.ofCurve`,
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`). These comparisons hold
 without completeness of the model of the structure group.
 
@@ -92,11 +94,13 @@ without completeness of the model of the structure group.
   `TauCeti.PrincipalBundle`: on a differentiable loop, the holonomy representation is the holonomy
   of the horizontal lift.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a
-  differentiable loop is the value of every holonomy representation at its loop class.
+  differentiable loop is the value of the representation defined by the quotient covering
+  at the loop class.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_homotopic`: horizontal lifts of
-  homotopic differentiable paths from the same point have the same endpoint.
+  homotopic differentiable paths from the same point have the same endpoint when the leaf
+  projection is a covering.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
-  differentiable loops have the same holonomy for a flat connection.
+  differentiable loops have the same holonomy when the leaf projection is a covering.
 
 ## References
 
@@ -620,8 +624,9 @@ theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
   · simp [Γ, horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
 
 /-- **The holonomy representation at the loop class of a differentiable curve.** Suppose
-`γ s = b` and `γ t = b`. The holonomy representation of a connection form `A`, based at a point
-`x₀` over `b`, sends the class of the affine reparametrization of `γ` over `[0, 1]` to the holonomy
+`γ s = b`, `γ t = b` and the leaf projection for `A` is a quotient covering for `Gᵐᵒᵖ`. The
+holonomy representation based at a point `x₀` over `b` sends the class of the affine
+reparametrization of `γ` over `[0, 1]` to the holonomy
 `TauCeti.PrincipalBundle.holonomy A γ s t x₀` of `γ` from time `s` to time `t`. -/
 theorem holonomy_ofCurve (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
@@ -646,7 +651,8 @@ variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 include hA hp
 
 /-- **Homotopy invariance of transport.** If the leaf projection is a covering map, then
-differentiable paths homotopic relative to their endpoints transport every point identically. -/
+differentiable paths homotopic relative to their endpoints give the same transport from each
+starting point. -/
 theorem horizontalLift_eq_of_homotopic {b' : B} {γ γ' : Path b b'}
     (h : γ.Homotopic γ') (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
     (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :

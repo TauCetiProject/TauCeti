@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
@@ -15,10 +14,10 @@ public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 Let `f` be a smooth map from the total space of a principal `G`-bundle `P → B` to that of a
 principal `G`-bundle `Q → B'`, equivariant for the right actions, `f (x · g) = f x · g`, and lying
-over a map `h : B → B'` of the bases. For a flat connection form `A'` on `Q`, the pullback `f^* A'`
-is a flat connection form on `P`, and this file compares the holonomy representations
-`π₁(B, b) →* G` of `f^* A'` and of `A'`, defined on homotopy classes of continuous loops through the
-leaf topologies (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`).
+over a continuous map `h : B → B'` of the bases. Let `A'` be a connection form on `Q`. Suppose the
+leaf projections for `A'` and its pullback `f^* A'` are quotient coverings for `Gᵐᵒᵖ`. Then the
+holonomy representations of `f^* A'` and `A'` are defined on homotopy classes of continuous loops
+through the leaf topologies (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`).
 
 * **Leaf topologies.** Continuity of the source leaf projection suffices for continuity of
   `f` from the leaf topology of `f^* A'` to that of `A'`, even without equivariance
@@ -118,9 +117,10 @@ variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
 /-- **Naturality of the holonomy representation.** Let `f` be a smooth map between the total spaces
 of two principal `G`-bundles, equivariant for the right actions and lying over a continuous map `h`
-of the bases, and let `A'` be a connection form on the target. The holonomy representation of
-the pullback `f^* A'` based at a point `x₀` over `b` is the holonomy representation of `A'` based
-at `f x₀`, composed with the map `π₁(B, b) →* π₁(B', h b)` induced by `h`. -/
+of the bases, and let `A'` be a connection form on the target. Suppose the leaf projections of
+both `A'` and `f^* A'` are quotient coverings for `Gᵐᵒᵖ`. The holonomy representation of `f^* A'`
+based at a point `x₀` over `b` is the holonomy representation of `A'` based at `f x₀`, composed
+with the map `π₁(B, b) →* π₁(B', h b)` induced by `h`. -/
 theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x) {h : C(B, B')}
@@ -150,9 +150,9 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
 
 /-- **Naturality of the holonomy representation over a fixed base.** Let `f` be a smooth map
 between the total spaces of two principal `G`-bundles over the same base, equivariant for the right
-actions and preserving the fibres, and let `A'` be a connection form on the target. The
-holonomy representation of the pullback `f^* A'` based at `x₀` is the holonomy representation of
-`A'` based at `f x₀`. -/
+actions and preserving the fibres, and let `A'` be a connection form on the target. Suppose the
+leaf projections of both `A'` and `f^* A'` are quotient coverings for `Gᵐᵒᵖ`. The holonomy
+representation of `f^* A'` based at `x₀` is the holonomy representation of `A'` based at `f x₀`. -/
 theorem holonomy_mpullback_of_proj_eq {Q : B → Type*} [TopologicalSpace (TotalSpace G Q)]
     [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
     [PrincipalBundle G Q] [ContMDiffFiberBundle ∞ G Q IB IG]

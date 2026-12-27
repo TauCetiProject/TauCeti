@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Family
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # Connections with conjugate holonomies are isomorphic
