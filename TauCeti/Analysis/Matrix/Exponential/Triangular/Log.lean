@@ -167,6 +167,7 @@ theorem triangularLog_exp {n : ℕ} {X : Matrix (Fin n) (Fin n) 𝕜}
 
 /-- Exponentiating the triangular logarithm recovers the entries above the diagonal of any
 matrix. -/
+@[simp]
 theorem exp_triangularLog_apply_lt {n : ℕ} (g : Matrix (Fin n) (Fin n) 𝕜) {i j : Fin n}
     (hij : i < j) : exp (triangularLog n g) i j = g i j := by
   induction n with
