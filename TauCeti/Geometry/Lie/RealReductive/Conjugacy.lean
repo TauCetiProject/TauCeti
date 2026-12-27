@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.RealReductive.Adjoint
 public import TauCeti.Geometry.Lie.RealReductive.Conjugation
-import TauCeti.Algebra.Lie.CartanInvolution.Spectral
+import TauCeti.Algebra.GroupAction.QuotientAddGroup
 import TauCeti.Algebra.Lie.CartanInvolution.Conjugacy
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
-import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.Subgroup.Center
@@ -54,48 +55,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   {C D : CartanInvolution I G}
 
-/-- If the Cartan differential negates `X` modulo the centre, the adjoint action of
-`lieExp X` is trivial exactly when `X` is central. -/
-theorem Ad_lieExp_eq_one_iff_of_differential_add_mem_center {X : LeftInvariantDerivation I G}
-    (hX : C.differential X + X ∈ center ℝ (LeftInvariantDerivation I G)) :
-    Ad (I := I) (lieExp X) = 1 ↔ X ∈ center ℝ (LeftInvariantDerivation I G) := by
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  rw [LieModule.mem_maxTrivSubmodule]
-  constructor
-  · intro h
-    have hker : ⊤ ≤ LinearMap.ker (ad ℝ (LeftInvariantDerivation I G) X) := by
-      have hs := C.isReductiveCartanInvolution_differential.iSup_eigenspace_ad_eq_top hX
-      rw [← hs]
-      refine iSup_le fun μ Y hY ↦ ?_
-      rw [Module.End.mem_eigenspace_iff] at hY
-      rw [LinearMap.mem_ker, hY]
-      by_cases h0 : Y = 0
-      · simp [h0]
-      rw [LeftInvariantDerivation.Ad_lieExp_eq_normedExp] at h
-      have he : Real.exp μ • Y = Y := by
-        rw [Real.exp_eq_exp_ℝ, ← LieDerivation.normedExp_apply_of_apply_eq_smul
-          (LieDerivation.ad ℝ _ X) (x := Y) (μ := μ) (by simpa using hY), h]
-        rfl
-      have hμ := (Real.exp_eq_one_iff μ).mp
-        (smul_left_injective ℝ h0 (he.trans (one_smul ℝ Y).symm))
-      rw [hμ, zero_smul]
-    intro Y
-    rw [← lie_skew, ← ad_apply ℝ, LinearMap.mem_ker.mp (hker (Submodule.mem_top (x := Y))),
-      neg_zero]
-  · intro h
-    refine LieEquiv.ext fun Y ↦ Ad_lieExp_apply_eq_self_of_lie_eq_zero ?_
-    rw [← lie_skew, h, neg_zero]
-
-/-- On the negative eigenspace of a Cartan involution, the kernel of the adjoint
-action after exponentiation is exactly the split central part. -/
-theorem Ad_lieExp_eq_one_iff_of_mem_cartanP {X : LeftInvariantDerivation I G}
-    (hX : X ∈ C.differential.cartanP) :
-    Ad (I := I) (lieExp X) = 1 ↔ X ∈ center ℝ (LeftInvariantDerivation I G) := by
-  apply Ad_lieExp_eq_one_iff_of_differential_add_mem_center (C := C)
-  rw [LieEquiv.mem_cartanP.mp hX, neg_add_cancel]
-  exact zero_mem _
-
 private theorem exists_log_on_fixedSubgroup (hd : C.differential = D.differential)
     (k : C.fixedSubgroup) :
     ∃ Z ∈ C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule,
@@ -126,19 +85,17 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
     ∃ Z ∈ C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule,
       ∀ k : C.fixedSubgroup, lieExp (Ad (I := I) (k : G) Z - Z) = D.θ k * (k : G)⁻¹ := by
   let V := C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule
-  let act (k : C.fixedSubgroup) (X : V) : V :=
-    ⟨Ad (I := I) (k : G) X, ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv
-      (C.mem_fixedSubgroup.mp k.property) X.property.1, Ad_apply_mem_center _ X.property.2⟩
-  have h1 (X : V) : act 1 X = X := by ext1; simp [act]
-  have hm (k l : C.fixedSubgroup) (X : V) : act (k * l) X = act k (act l X) := by
-    ext1
-    simp [act, mul_apply_eq_comp]
-  let : DistribMulAction C.fixedSubgroup V := {
-    smul := act
-    one_smul := h1
-    mul_smul := hm
-    smul_zero k := Subtype.ext (map_zero _)
-    smul_add k X Y := Subtype.ext (map_add _ _ _) }
+  let : DistribMulAction G (LeftInvariantDerivation I G) :=
+    DistribMulAction.compHom _ (LieEquiv.toLinearEquivMonoidHom.comp (Ad (I := I)))
+  have hsmul (k : C.fixedSubgroup) (X : LeftInvariantDerivation I G) :
+      k • X = Ad (I := I) (k : G) X := by
+    simp only [Subgroup.smul_def, MulAction.compHom_smul_def, MonoidHom.comp_apply,
+      LieEquiv.toLinearEquivMonoidHom_apply, LinearEquiv.smul_def, LieEquiv.coe_toLinearEquiv]
+  let : DistribMulAction C.fixedSubgroup V :=
+    V.toAddSubgroup.restrictDistribMulAction fun k X hX ↦ by
+      rw [hsmul]
+      exact ⟨ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (C.mem_fixedSubgroup.mp k.property) hX.1,
+        Ad_apply_mem_center (k : G) hX.2⟩
   choose F hV hF using exists_log_on_fixedSubgroup hd
   let f : C.fixedSubgroup → V := fun k ↦ ⟨F k, hV k⟩
   have hc : groupCohomology.IsCocycle₁ f := by
@@ -147,7 +104,7 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
       (k • f l + f k).property.1 ?_)
     have hcomm : ⁅Ad (I := I) (k : G) (F l), F k⁆ = 0 :=
       (LieModule.mem_maxTrivSubmodule ℝ _ _ _).mp (hV k).2 _
-    have ha : (k • f l).val = Ad (I := I) (k : G) (F l) := rfl
+    have ha : (k • f l).val = Ad (I := I) (k : G) (F l) := hsmul k _
     rw [Submodule.coe_add, ha, lieExp_add_of_lie_eq_zero hcomm,
       (commute_lieExp_of_lie_eq_zero hcomm).eq]
     simp only [f, ← conj_lieExp, hF, Subgroup.coe_mul, map_mul]
@@ -171,7 +128,9 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
     dsimp only [f]
     rw [lieExp_zero, hF, he, C.mem_fixedSubgroup.mp k.val.property, mul_inv_cancel]
   obtain ⟨Z, hZ⟩ := hc.isCoboundary₁_of_restrict_of_finiteIndex ℝ K₀ h0
-  exact ⟨Z, Z.property, fun k ↦ (congrArg (fun X : V ↦ lieExp X.val) (hZ k)).trans (hF k)⟩
+  refine ⟨Z, Z.property, fun k ↦ ?_⟩
+  rw [← hsmul]
+  exact (congrArg (fun X : V ↦ lieExp X.val) (hZ k)).trans (hF k)
 
 /-- **Conjugacy when the differentials agree.** The conjugating element can be chosen
 in the exponential of the split centre, even if the group is disconnected. -/
@@ -228,18 +187,14 @@ theorem differential_eq_self_of_lie_eq_zero_of_fixed (D : CartanInvolution I G)
         rw [lie_neg, smul_lie, lie_smul, hcomm, smul_zero, smul_zero, neg_zero])).symm
     simp only [f, he, Homeomorph.symm_apply_apply]
   have hcont : Continuous f := by unfold f; fun_prop
-  obtain ⟨B, hB⟩ := C.isCompact_fixedSubgroup.exists_bound_of_continuousOn hcont.continuousOn
-  have hbound (t : ℝ) : t * ‖Y‖ ≤ B := by
-    have hk : lieExp (t • X) ∈ C.fixedSubgroup := by
-      rw [mem_fixedSubgroup, θ_lieExp, map_smul, hx]
-    have hb := hB _ hk
-    rw [hf, norm_smul, Real.norm_eq_abs] at hb
-    exact (mul_le_mul_of_nonneg_right (le_abs_self t) (norm_nonneg _)).trans hb
   have hY : Y = 0 := by
     by_contra hn
-    have hp := norm_pos_iff.mpr hn
-    exact (not_lt_of_ge (hbound (B / ‖Y‖ + 1)))
-      ((div_lt_iff₀ hp).mp (lt_add_one _))
+    obtain ⟨t, -, ht⟩ :=
+      (C.isCompact_fixedSubgroup.image hcont).isBounded.exists_pos_add_smul_notMem 0
+        (norm_ne_zero_iff.mpr hn)
+    have hk : lieExp (t • X) ∈ C.fixedSubgroup := by
+      rw [mem_fixedSubgroup, θ_lieExp, map_smul, hx]
+    exact ht ⟨_, hk, (hf t).trans (zero_add _).symm⟩
   exact (sub_eq_zero.mp (congrArg Subtype.val hY)).symm
 
 omit [T2Space G] in
@@ -285,7 +240,7 @@ private theorem exists_conj_differential_eq
     (g := lieExp X.val) (lieExp_mem_connectedComponent_one _) rfl
   have hderived : (C.conj (lieExp X.val)).differential.derivedSeriesCongr 1 =
       D.differential.derivedSeriesCongr 1 := by
-    rw [conj_differential, ← he, ← LeftInvariantDerivation.derivedSeriesCongr_Ad_lieExp X]
+    rw [conj_differential, ← he, ← derivedSeriesCongr_Ad_lieExp X]
     refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
     simp only [LieEquiv.conj_apply, LieEquiv.coe_derivedSeriesCongr,
       LieEquiv.derivedSeriesCongr_symm]

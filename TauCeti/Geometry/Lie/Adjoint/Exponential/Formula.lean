@@ -390,7 +390,7 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
 
 /-- On any term of the derived series, the adjoint action of the exponential of an
 element of that term is the exponential of its inner derivation there. -/
-theorem _root_.LeftInvariantDerivation.derivedSeriesCongr_Ad_lieExp [T2Space G] {k : ℕ}
+theorem derivedSeriesCongr_Ad_lieExp [T2Space G] {k : ℕ}
     (X : LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) k) :
     let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
       finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint

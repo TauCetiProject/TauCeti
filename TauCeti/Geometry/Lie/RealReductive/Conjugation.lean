@@ -216,14 +216,6 @@ theorem conj_one : D.conj 1 = D := by
 theorem conj_conj (g h : G) : (D.conj h).conj g = D.conj (g * h) := by
   apply ext <;> simp [CartanInvolution.conj_conj]
 
-/-- The adjoint map identifies the inner products associated to the two data. -/
-@[simp high]
-theorem conj_innerForm_Ad (g : G) (X Y : LeftInvariantDerivation I G) :
-    (D.conj g).innerForm (Ad (I := I) g X) (Ad (I := I) g Y) = D.innerForm X Y := by
-  rw [innerForm_eq_twistedForm, innerForm_eq_twistedForm, conj_form, conj_toCartanInvolution,
-    CartanInvolution.conj_differential]
-  exact LieEquiv.twistedForm_map_map_of_intertwine _ (D.form_Ad g) (by simp) X Y
-
 end ReductiveCartanDatum
 
 end TauCeti.Lie
