@@ -168,15 +168,18 @@ theorem baseChange_self : baseChange (R := R) (H := H) A A = .id _ := by
 section Comp
 
 variable (A'' : Type w) [CommRing A''] [Algebra R A''] [ComoduleAlgebra R H A''] [Algebra A A'']
-  [IsScalarTower R A A''] [Algebra A' A''] [IsScalarTower R A' A''] [IsScalarTower A A' A'']
+  [Algebra A' A''] [IsScalarTower R A' A''] [IsScalarTower A A' A'']
   [IsRelativeHopfModule R H A' A'']
 
 /-- Base change along `A → A'` and then along `A' → A''` is base change along `A → A''`. The
-compatibility of `A → A''` with the coactions follows from that of the two maps. -/
+compatibility of `A → A''` with the scalars and with the coactions follows from that of the two
+maps. -/
 @[simp]
 theorem baseChange_baseChange (L : EquivariantPic R H A) :
+    haveI := IsScalarTower.to₁₂₄ R A A' A''
     haveI : IsRelativeHopfModule R H A A'' := isRelativeHopfModule_restrictScalars R H A A'' A'
     baseChange A' A'' (baseChange A A' L) = baseChange A A'' L := by
+  have := IsScalarTower.to₁₂₄ R A A' A''
   have : IsRelativeHopfModule R H A A'' := isRelativeHopfModule_restrictScalars R H A A'' A'
   obtain ⟨X, Y, e, rfl⟩ := Skeleton.exists_unitOfTensorIso_eq L
   rw [baseChange_unitOfTensorIso, baseChange_unitOfTensorIso, baseChange_unitOfTensorIso,
@@ -186,6 +189,7 @@ theorem baseChange_baseChange (L : EquivariantPic R H A) :
 variable (R H A A') in
 /-- The composition law of base change, as an equality of homomorphisms. -/
 theorem baseChange_comp_baseChange :
+    haveI := IsScalarTower.to₁₂₄ R A A' A''
     haveI : IsRelativeHopfModule R H A A'' := isRelativeHopfModule_restrictScalars R H A A'' A'
     (baseChange (R := R) (H := H) A' A'').comp (baseChange A A') = baseChange A A'' :=
   MonoidHom.ext fun L ↦ baseChange_baseChange A'' L
