@@ -112,16 +112,6 @@ theorem SobolevH1.exists_ofSmooth_eq_and_smoothSchrodinger_eq_of_forall_eq_mul_i
   abel
 
 variable (K) in
-/-- A smooth eigensection of `∇*∇ + K` is a variational eigenvector of its compact form pair. -/
-theorem SobolevH1.ofSmooth_mem_formEigenspace_schrodingerFormPair (hcov : cov.IsMetricCompatible)
-    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) {μ : ℝ} {σ : Cₛ^∞⟮I₀; F, V⟯}
-    (hσ : cov.smoothSchrodinger K σ = μ • σ) :
-    ofSmooth cov σ ∈ (schrodingerFormPair K hcov hK).formEigenspace μ :=
-  mem_formEigenspace_schrodingerFormPair_iff.2 fun v ↦ by
-    rw [energyForm_add_endomorphismForm_ofSmooth_left hcov, hσ, map_smul, map_smul,
-      real_inner_smul_left]
-
-variable (K) in
 /-- **Weak eigensections are smooth.** The inclusion `Γ(V) → H¹(V)` restricts to a linear
 equivalence from the `μ`-eigenspace of `∇*∇ + K` on smooth sections onto the variational eigenspace
 of its compact form pair. -/

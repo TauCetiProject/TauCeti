@@ -52,7 +52,8 @@ all `x`. So the variational spectral theory of compact form pairs applies to `�
 * `CovariantDerivative.negativeIndex_smoothSchrodingerForm_eq_zero`: the Morse index vanishes when
   `K` is positive semidefinite.
 * `CovariantDerivative.SobolevH1.mem_formEigenspace_schrodingerFormPair_iff`: the variational
-  eigenvectors are the weak solutions `w ∈ H¹(V)` of `(∇*∇ + K) w = μ w`.
+  eigenvectors are the weak solutions `w ∈ H¹(V)` of `(∇*∇ + K) w = μ w`. Smooth eigensections are
+  among them (`CovariantDerivative.SobolevH1.ofSmooth_mem_formEigenspace_schrodingerFormPair`).
 
 ## References
 
@@ -106,9 +107,19 @@ def endomorphismForm : cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ :=
 
 variable {cov K}
 
-private theorem endomorphismForm_apply (w v : cov.SobolevH1) :
+private theorem endomorphismForm_eq_inner (w v : cov.SobolevH1) :
     endomorphismForm cov K w v = ⟪endomorphismL K (toLp cov w), toLp cov v⟫_ℝ := by
   simp [endomorphismForm]
+
+/-- The form of `K` on `H¹(V)` is `∫ ⟪K w, v⟫ dV`, where `w` and `v` stand for their values in
+`L²(V)`. -/
+theorem endomorphismForm_apply (w v : cov.SobolevH1) :
+    endomorphismForm cov K w v =
+      ∫ x, ⟪K x (toLp cov w x), toLp cov v x⟫_ℝ ∂riemannianVolume I M := by
+  rw [endomorphismForm_eq_inner, LpSection.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [LpSection.coeFn_clmApplyL K.contMDiff.continuous (toLp cov w)] with x hx
+  exact congrArg (⟪·, toLp cov v x⟫_ℝ) hx
 
 private theorem endomorphismL_toLp_ofSmooth (σ : Cₛ^∞⟮I; F, V⟯) :
     endomorphismL K (toLp cov (ofSmooth cov σ)) = toLp cov (ofSmooth cov (K.clmApply σ)) := by
@@ -124,7 +135,7 @@ private theorem endomorphismL_toLp_ofSmooth (σ : Cₛ^∞⟮I; F, V⟯) :
 theorem endomorphismForm_ofSmooth_left (σ : Cₛ^∞⟮I; F, V⟯) (v : cov.SobolevH1) :
     endomorphismForm cov K (ofSmooth cov σ) v =
       ⟪toLp cov (ofSmooth cov (K.clmApply σ)), toLp cov v⟫_ℝ := by
-  rw [endomorphismForm_apply, endomorphismL_toLp_ofSmooth]
+  rw [endomorphismForm_eq_inner, endomorphismL_toLp_ofSmooth]
 
 /-- The form of `K` on smooth sections is `∫ ⟪K σ, τ⟫ dV`. -/
 @[simp]
@@ -151,7 +162,7 @@ theorem abs_endomorphismForm_self_le {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, �
     (w : cov.SobolevH1) : |endomorphismForm cov K w w| ≤ C * ‖toLp cov w‖ ^ 2 := by
   have h : ‖endomorphismL (I := I) (M := M) K‖ ≤ C :=
     LpSection.norm_clmApplyL_le K.contMDiff.continuous hC₀ (.of_forall hC)
-  rw [endomorphismForm_apply]
+  rw [endomorphismForm_eq_inner]
   calc _ ≤ ‖endomorphismL K (toLp cov w)‖ * ‖toLp cov w‖ := abs_real_inner_le_norm _ _
     _ ≤ C * ‖toLp cov w‖ * ‖toLp cov w‖ := by
       gcongr
@@ -274,6 +285,16 @@ theorem mem_formEigenspace_schrodingerFormPair_iff {μ : ℝ} {w : cov.SobolevH1
     w ∈ (schrodingerFormPair K hcov hK).formEigenspace μ ↔
       ∀ v, energyForm w v + endomorphismForm cov K w v = μ * ⟪toLp cov w, toLp cov v⟫_ℝ := by
   simp [CompactFormPair.mem_formEigenspace]
+
+variable (K) in
+/-- A smooth eigensection of `∇*∇ + K` is a variational eigenvector of its compact form pair. -/
+theorem ofSmooth_mem_formEigenspace_schrodingerFormPair (hcov : cov.IsMetricCompatible)
+    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) {μ : ℝ} {σ : Cₛ^∞⟮I; F, V⟯}
+    (hσ : cov.smoothSchrodinger K σ = μ • σ) :
+    ofSmooth cov σ ∈ (schrodingerFormPair K hcov hK).formEigenspace μ :=
+  mem_formEigenspace_schrodingerFormPair_iff.2 fun v ↦ by
+    rw [energyForm_add_endomorphismForm_ofSmooth_left hcov, hσ, map_smul, map_smul,
+      real_inner_smul_left]
 
 end SobolevH1
 
