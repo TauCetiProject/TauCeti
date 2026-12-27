@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.PowerSeries.DFinite.Algebraic
 public import TauCeti.RingTheory.PowerSeries.DFinite.Borel
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.RingTheory.Algebraic.Basic
 import Mathlib.Order.Filter.AtTopBot.Floor
 
 /-!
@@ -425,9 +426,8 @@ protected theorem hurwitzMul {a b : ℕ → ℂ} (ha : IsEFunction a) (hb : IsEF
   obtain ⟨D₁, hD₁, d₁, hd₁⟩ := ha.den_le
   obtain ⟨D₂, hD₂, d₂, hd₂⟩ := hb.den_le
   have halg (n : ℕ) : IsAlgebraic ℚ (TauCeti.hurwitzMul a b n) := by
-    rw [hurwitzMul_def, ← mem_algebraicClosure_iff]
-    refine sum_mem fun k _ ↦ mem_algebraicClosure_iff.mpr ?_
-    exact ((ha.isAlgebraic k).mul (hb.isAlgebraic (n - k))).nsmul _
+    rw [hurwitzMul_def]
+    exact IsAlgebraic.sum fun k _ ↦ ((ha.isAlgebraic k).mul (hb.isAlgebraic (n - k))).nsmul _
   refine of_house_le halg (by rw [ePowerSeries_hurwitzMul]; exact ha.isDFinite.mul hb.isDFinite)
     ⟨2 * max 1 (max C₁ C₂) ^ 2, by positivity,
       house_hurwitzMul_le hC₁ hC₂ ha.isAlgebraic hb.isAlgebraic hha hhb⟩ ?_
