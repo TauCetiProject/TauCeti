@@ -34,6 +34,10 @@ homomorphism.
 * `CategoryTheory.isMonHom_iff_forall_one_comp_mul_comp`: `IsMonHom f` holds exactly when
   postcomposition with `f` preserves the unit and multiplication of all point monoids. Its
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
+* `CategoryTheory.isMonHom_mul` and `CategoryTheory.isMonHom_pow`: products and powers of
+  homomorphisms into a commutative monoid object are homomorphisms.
+* `CategoryTheory.isMonHom_of_comp_mono`: a morphism is a homomorphism if its composite with a
+  monomorphic homomorphism is one.
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications.
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
@@ -91,6 +95,25 @@ theorem isMonHom_iff_forall_one_comp_mul_comp {M N : C} [MonObj M] [MonObj N] (f
   · -- The multiplication is the product of the two universal points `fst` and `snd`.
     simpa [Hom.mul_def, lift_fst_snd, lift_fst_comp_snd_comp] using
       (h (M ⊗ M)).2 (fst M M) (snd M M)
+
+/-- The product of two homomorphisms into a commutative monoid object is a homomorphism. -/
+instance isMonHom_mul [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCommMonObj N]
+    (f g : M ⟶ N) [IsMonHom f] [IsMonHom g] : IsMonHom (f * g) :=
+  (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [MonObj.comp_mul], fun x y ↦ by
+    simp only [MonObj.comp_mul, MonObj.mul_comp, _root_.mul_mul_mul_comm]⟩
+
+/-- A power of a homomorphism into a commutative monoid object is a homomorphism. -/
+instance isMonHom_pow [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCommMonObj N]
+    (f : M ⟶ N) [IsMonHom f] (n : ℕ) : IsMonHom (f ^ n) :=
+  (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [MonObj.comp_pow], fun x y ↦ by
+    simp only [MonObj.comp_pow, MonObj.mul_comp, mul_pow]⟩
+
+/-- A morphism whose composite with a monomorphic homomorphism is a homomorphism is itself a
+homomorphism. -/
+theorem isMonHom_of_comp_mono {M N P : C} [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P)
+    [IsMonHom g] [Mono g] [IsMonHom (f ≫ g)] : IsMonHom f :=
+  (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [← cancel_mono g], fun x y ↦ by
+    simp [← cancel_mono g, MonObj.mul_comp]⟩
 
 /-- A morphism from a monoid object to a group object is a monoid homomorphism as soon as it is
 compatible with the multiplications: compatibility with the units follows, since the image of the

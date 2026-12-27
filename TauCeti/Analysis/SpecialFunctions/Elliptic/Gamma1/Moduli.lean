@@ -277,6 +277,26 @@ theorem smul_mk_zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ G
       (γ • z).pointedWeierstrassCurve N := by
   rw [zsmul_weierstrassPoint_one_div hγ, smul_mk_weierstrassPoint_denom_div]
 
+variable (N) in
+/-- Lowering the level of `(E_z, 1 / (N M))` to `N` gives `(E_z, 1 / N)`. -/
+@[simp]
+theorem nsmulExactOrder_pointedWeierstrassCurve [NeZero N] (M : ℕ) [NeZero M] (z : ℍ) :
+    PointedWeierstrassCurve.nsmulExactOrder N M
+        ⟨z.pointedWeierstrassCurve (N * M), z.pointedWeierstrassCurve_mem_exactOrder⟩ =
+      ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ := by
+  refine Subtype.ext ?_
+  rw [PointedWeierstrassCurve.val_nsmulExactOrder_apply]
+  -- As in `units_smul_pointedWeierstrassCurve`, reduce the projections out of the subtype
+  -- `⟨z.pointedWeierstrassCurve (N * M), _⟩` so that its defining equation can be rewritten.
+  change (⟨(z.pointedWeierstrassCurve (N * M)).curve,
+    M • (z.pointedWeierstrassCurve (N * M)).point⟩ : PointedWeierstrassCurve ℂ) =
+      z.pointedWeierstrassCurve N
+  rw [pointedWeierstrassCurve_def, pointedWeierstrassCurve_def, PointedWeierstrassCurve.mk_inj,
+    PeriodPair.nsmul_weierstrassPoint]
+  congr 1
+  push_cast
+  field_simp [Nat.cast_ne_zero.mpr (NeZero.ne M)]
+
 /-- The diamond of a matrix in `Γ₀(N)` replaces the standard point by `(c z + d) / N`. -/
 theorem units_smul_pointedWeierstrassCurve [NeZero N] (z : ℍ) (γ : Gamma0 N) :
     (Gamma0Map N).toHomUnits γ •
@@ -366,16 +386,6 @@ theorem gamma1QuotientEquivExactOrder_map_of_le (M : ℕ) [NeZero M]
   | h z =>
     rw [Setoid.map_of_le_mk, gamma1QuotientEquivExactOrder_mk, gamma1QuotientEquivExactOrder_mk,
       MulActionHom.orbitRelQuotientMap_mk]
-    refine congrArg _ (Subtype.ext ?_)
-    rw [PointedWeierstrassCurve.val_nsmulExactOrder_apply]
-    -- As in `units_smul_pointedWeierstrassCurve`, reduce the projections out of the subtype
-    -- `⟨z.pointedWeierstrassCurve (N * M), _⟩` so that its defining equation can be rewritten.
-    change z.pointedWeierstrassCurve N =
-      ⟨(z.pointedWeierstrassCurve (N * M)).curve, M • (z.pointedWeierstrassCurve (N * M)).point⟩
-    rw [UpperHalfPlane.pointedWeierstrassCurve_def, UpperHalfPlane.pointedWeierstrassCurve_def,
-      PointedWeierstrassCurve.mk_inj, PeriodPair.nsmul_weierstrassPoint]
-    congr 1
-    push_cast
-    field_simp [Nat.cast_ne_zero.mpr (NeZero.ne M)]
+    exact congrArg _ (z.nsmulExactOrder_pointedWeierstrassCurve N M).symm
 
 end TauCeti

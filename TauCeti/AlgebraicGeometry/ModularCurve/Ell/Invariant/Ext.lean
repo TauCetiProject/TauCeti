@@ -59,7 +59,7 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
     t X = t' X := by
   have hmodel {R : Type u} [CommRing R] (b : Spec (.of R) ⟶ B) (W : WeierstrassCurve R)
       [W.IsElliptic] : t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩ := by
-    obtain ⟨D, _, _, _, V, _, f, rfl, hf⟩ :=
+    obtain ⟨D, _, _, _, _, V, _, f, rfl, hf⟩ :=
       W.exists_isReduced_map_eq (Spec.preimage b).hom
     let Y : EllObj B := ⟨Spec (.of D), Spec.map (CommRingCat.ofHom (algebraMap k D)),
       V.toEllipticCurveGeom⟩

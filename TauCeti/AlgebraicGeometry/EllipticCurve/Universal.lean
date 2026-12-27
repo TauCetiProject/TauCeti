@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Jacobian.Point
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.RingTheory.Localization.InvSubmonoid
 import Mathlib.Tactic.DeriveFintype
 import TauCeti.RingTheory.Noetherian.ULift
 
@@ -706,12 +707,12 @@ theorem exists_map_eq_of_isElliptic :
     W.specializeElliptic.comp ULift.ringEquiv.toRingHom, ?_⟩
   exact W.map_specializeElliptic_ulift
 
-/-- An elliptic equation over a ring receiving a map from a reduced ring descends to a
-reduced algebra over that ring, compatibly with the given coefficient map. -/
+/-- An elliptic equation over a ring receiving a map from a reduced ring descends to a reduced
+algebra of finite type over that ring, compatibly with the given coefficient map. -/
 theorem exists_isReduced_map_eq {k : Type u} [CommRing k] [IsReduced k] (a : k →+* R) :
     ∃ (D : Type u) (_ : CommRing D) (_ : IsReduced D) (_ : Algebra k D)
-      (V : WeierstrassCurve D) (_ : V.IsElliptic) (f : D →+* R), V.map f = W ∧
-        f.comp (algebraMap k D) = a := by
+      (_ : Algebra.FiniteType k D) (V : WeierstrassCurve D) (_ : V.IsElliptic) (f : D →+* R),
+        V.map f = W ∧ f.comp (algebraMap k D) = a := by
   let A := MvPolynomial Coeff k
   let ι := MvPolynomial.map (σ := Coeff) (Int.castRingHom k)
   let V : WeierstrassCurve A := (Universal.curve : WeierstrassCurve _).map ι
@@ -731,7 +732,9 @@ theorem exists_isReduced_map_eq {k : Type u} [CommRing k] [IsReduced k] (a : k �
   let j := algebraMap A D
   have : (V.map j).IsElliptic := ⟨(V.map_Δ j).symm ▸
     (IsLocalization.Away.algebraMap_isUnit (S := D) V.Δ)⟩
-  refine ⟨D, inferInstance, inferInstance, inferInstance, V.map j, inferInstance, f, ?_, ?_⟩
+  have : Algebra.FiniteType A D := IsLocalization.finiteType_of_monoid_fg (.powers V.Δ) D
+  refine ⟨D, inferInstance, inferInstance, inferInstance, .trans (S := A) inferInstance ‹_›,
+    V.map j, inferInstance, f, ?_, ?_⟩
   · have hf : f.comp j = ev := IsLocalization.Away.lift_comp ..
     exact (V.map_map j f).trans ((congrArg (WeierstrassCurve.map V) hf).trans hW)
   · ext x
