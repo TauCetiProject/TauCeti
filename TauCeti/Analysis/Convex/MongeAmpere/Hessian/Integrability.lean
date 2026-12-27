@@ -366,9 +366,11 @@ private theorem exists_forall_setLIntegral_convexSection_two_mul_le (κ : ℝ≥
   refine hest.trans ?_
   have ha : ENNReal.ofReal (2 * h * ‖L'‖ ^ 2) ≤ 8 * ENNReal.ofReal (h * ‖L‖ ^ 2) := by
     rw [show (8 : ℝ≥0∞) = ENNReal.ofReal 8 by simp, ← ENNReal.ofReal_mul (by norm_num)]
-    have := hu.div_two_pow_mul_norm_sq_le hx (h := 2 * h) (by positivity) le_rfl 0
-      (convexSection_mono_height (by linarith)) hT (by simpa using hT1')
-    exact ENNReal.ofReal_le_ofReal (by rw [pow_zero, div_one] at this; linarith)
+    have hL := hu.mul_norm_linear_le_of_subset_convexSection hx (by positivity) le_rfl one_pos
+      (convexSection_mono_height (by linarith)) hT hT1'
+    rw [div_self (by positivity), one_mul, one_mul] at hL
+    exact ENNReal.ofReal_le_ofReal (by
+      linarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hL 2) hh.le])
   have hsub : convexSection Ω u x ℓ (2 * (2 * h) / (4 : ℝ≥0)) ⊆ convexSection Ω u x ℓ h :=
     convexSection_mono_height (by rw [NNReal.coe_ofNat]; linarith)
   calc B * ENNReal.ofReal (2 * h * ‖L'‖ ^ 2) * μ _

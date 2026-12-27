@@ -35,6 +35,7 @@ the level-set estimate for the Hessian of a solution of the Monge–Ampère equa
 
 * `ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_of_isLittleO`: the lower bound by
   `‖A‖` for the affine maps that normalize small sections;
+* `ConvexOn.mul_norm_linear_le_of_subset_convexSection`: the comparison of the maps at two heights;
 * `ConvexOn.div_two_pow_mul_norm_sq_le`: the comparison of `a` at two heights;
 * `ConvexOn.exists_lt_div_two_pow_mul_norm_sq_of_isLittleO`: small sections at a point see the
   Hessian there;
@@ -114,11 +115,11 @@ theorem _root_.ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_o
         gcongr
         exact (L.le_opNorm f).trans_eq (by rw [hf1, mul_one])
 
-/-- If the section `S(y, H)` with `H ≤ K` is mapped into the unit ball by `T₂`, while `T₁` maps a
-subset of `S(y, K)` onto a set containing the ball of radius `r`, then
-`(H / K) r ‖T₂.linear‖ ≤ 2 ‖T₁.linear‖`. -/
-private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω)
-    {H K : ℝ} (hH : 0 < H) (hHK : H ≤ K) (hr : 0 < r) {S : Set E} {T₁ T₂ : E ≃ᵃ[ℝ] E}
+/-- **Comparison of the maps at two heights.** Let `u` be convex on `Ω`, `y ∈ Ω` and `0 < H ≤ K`. If
+`T₂` maps `S(y, H)` into the unit ball and `T₁` maps a subset of `S(y, K)` onto a set containing the
+ball of radius `r > 0`, then `(H / K) r ‖T₂.linear‖ ≤ 2 ‖T₁.linear‖`. -/
+theorem _root_.ConvexOn.mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω u)
+    (hy : y ∈ Ω) {H K : ℝ} (hH : 0 < H) (hHK : H ≤ K) (hr : 0 < r) {S : Set E} {T₁ T₂ : E ≃ᵃ[ℝ] E}
     (hS : S ⊆ convexSection Ω u y m K) (h₁ : ball 0 r ⊆ T₁ '' S)
     (h₂ : T₂ '' convexSection Ω u y m H ⊆ ball 0 1) :
     H / K * r * ‖(T₂.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ≤
@@ -137,8 +138,7 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
   rw [div_mul_eq_mul_div, le_div_iff₀' hc, ContinuousLinearEquiv.coe_coe,
     LinearEquiv.coe_toContinuousLinearEquiv']
   refine (key w).trans ?_
-  rw [mul_one, mul_assoc]
-  gcongr
+  rw [mul_one, mul_assoc]; gcongr
   simpa using (T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm w
 
 /-- **Comparison of the sizes at two heights.** Let `u` be convex on `Ω`, `y ∈ Ω`, `h > 0` and
@@ -153,10 +153,9 @@ theorem _root_.ConvexOn.div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ Ω u) (hy 
       4 * θ ^ 2 * 2 ^ j * (h * ‖(T₀.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ 2) := by
   set L := ‖(T.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖
   set L₀ := ‖(T₀.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖
-  have hH : 2 * h / 2 ^ j ≤ 2 * θ * h := by
-    refine (div_le_self (by positivity) (one_le_pow₀ one_le_two)).trans ?_
-    nlinarith
-  have h1 := mul_norm_linear_le_of_subset_convexSection hu hy (by positivity) hH one_pos hS hT₀ hT
+  have hH : 2 * h / 2 ^ j ≤ 2 * θ * h :=
+    (div_le_self (by positivity) (one_le_pow₀ one_le_two)).trans (by nlinarith)
+  have h1 := hu.mul_norm_linear_le_of_subset_convexSection hy (by positivity) hH one_pos hS hT₀ hT
   have h2 : L ≤ 2 * θ * 2 ^ j * L₀ := by
     have : 2 * h / 2 ^ j / (2 * θ * h) * 1 * L = L / (θ * 2 ^ j) := by field_simp
     rw [this, div_le_iff₀ (by positivity)] at h1
@@ -249,7 +248,7 @@ theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ 
     rw [hi]
     gcongr
     exacts [one_le_two, i.le_succ]
-  have h1 := mul_norm_linear_le_of_subset_convexSection hu hy (by positivity) hij hr subset_rfl hrT'
+  have h1 := hu.mul_norm_linear_le_of_subset_convexSection hy (by positivity) hij hr subset_rfl hrT'
     hT1
   have h2 : L ≤ 4 / r * L' := by
     have : 2 * h / 2 ^ j / (2 * h / 2 ^ i) * r * L = r * L / 2 := by
