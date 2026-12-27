@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Plane
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Basic
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # Tangent spaces with multiplicity of Euclidean varifolds
@@ -102,20 +103,14 @@ theorem HasTangentSpace.varifoldTendsto (h : HasTangentSpace V x T θ) {r : ℕ 
 approximate tangent space `T` with multiplicity `θ` at `x`. -/
 theorem HasTangentSpace.hasApproxTangentSpace_weight (h : HasTangentSpace V x T θ) :
     (weight V).HasApproxTangentSpace x (T : E →L[ℝ] E).range θ := by
-  refine ⟨h.ne_zero, fun f ↦ ?_⟩
-  -- Test the dilations of `V` with `f` composed with the projection to `E`.
-  let g : C_c((⊤ : Opens E) × grassmannian ℝ E k, ℝ) :=
-    { toFun q := f q.1
-      continuous_toFun := by fun_prop
-      hasCompactSupport' := HasCompactSupport.intro
-        (isCompact_setOf_coe_fst_mem f.hasCompactSupport (by simp))
-        fun _ hq ↦ image_eq_zero_of_notMem_tsupport hq }
-  have hg (B : Measure ((⊤ : Opens E) × grassmannian ℝ E k)) :
-      ∫ q, g q ∂B = ∫ y, f y ∂weight B :=
-    (integral_weight f.continuous.aestronglyMeasurable).symm
-  have hlim := h.tendsto_integral g
-  simp only [hg, weight_blowUp, weight_smul_rectifiableVarifold_range,
-    integral_smul_nnreal_measure] at hlim
+  -- The projection `E × G(E, k) → E` is proper, since `G(E, k)` is compact.
+  have hπ : IsProperMap fun q : (⊤ : Opens E) × grassmannian ℝ E k ↦ (q.1 : E) :=
+    (Homeomorph.Set.univ E).isProperMap.comp isProperMap_fst_of_compactSpace
+  refine ⟨h.ne_zero, fun f ↦ tendsto_iff_seq_tendsto.2 fun r hr ↦ ?_⟩
+  have hlim := ((h.varifoldTendsto hr).map
+    ⟨⟨_, hπ.continuous⟩, (isProperMap_iff_tendsto_cocompact.1 hπ).2⟩).tendsto_integral f
+  simp only [CocompactMap.coe_mk, ContinuousMap.coe_mk, ← weight_def, weight_blowUp,
+    weight_smul_rectifiableVarifold_range, integral_smul_nnreal_measure] at hlim
   rwa [grassmannian.finrank_range T.property]
 
 /-- **The multiplicity is the density.** If `V` is finite on compact sets and has tangent space `T`

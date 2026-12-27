@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Space
+import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Rectifiable
 import TauCeti.Geometry.MeasureTheory.Varifold.StationaryExamples
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -292,32 +293,18 @@ theorem not_hasTangentSpace_verticalLift (hu : u ≠ 0) (hw : w ≠ 0) (huw : �
     ¬ HasTangentSpace (verticalLift 0 u w hw) 0 T θ := by
   intro h
   have hC := h.isVarifoldTangent_iff.1 ((isVarifoldTangent_verticalLift_iff hu hw).2 rfl)
-  -- The planes of the lift are `ℝw`, so `T = ℝw`.
-  have hT : grassmannian.spanLine ℝ w hw = T := by
-    have h0 := Measure.ae_smul_measure (ae_snd_eq_rectifiableVarifold_range (W := ⊤) T) θ
-    rw [← hC, verticalLift_def] at h0
-    exact eq_of_ae_lineVarifold h0
-  subst hT
-  -- The weight of `θ v(ℝw, 1)` does not charge the complement of `ℝw`, which contains `t u` for
-  -- every `t > 0`.
-  have hS : IsClosed (((grassmannian.spanLine ℝ w hw : E →L[ℝ] E).range : Set E)) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have hzero := congrArg (fun V ↦ weight V
-    ((grassmannian.spanLine ℝ w hw : E →L[ℝ] E).range : Set E)ᶜ) hC
-  simp only [weight_smul_rectifiableVarifold_range, _root_.smul_apply,
-    Measure.restrict_apply hS.measurableSet.compl, compl_inter_self, measure_empty,
-    smul_zero] at hzero
-  rw [verticalLift_def, weight_lineVarifold, Measure.map_apply (by fun_prop)
-    hS.measurableSet.compl] at hzero
-  refine (measure_mono_null (fun t (ht : t ∈ Ioi (0 : ℝ)) ↦ ?_) hzero).not_gt
-    (by simp : (0 : ℝ≥0∞) < volume (Ioi (0 : ℝ)))
-  intro htw
-  simp only [zero_add, grassmannian.range_coe_spanLine, SetLike.mem_coe,
-    Submodule.mem_span_singleton] at htw
-  obtain ⟨c, hc⟩ := htw
-  -- Pairing `c w = t u` with `u` gives `0 = t ⟪u, u⟫`.
-  have := congrArg (⟪·, u⟫_ℝ) hc
-  simp [real_inner_smul_left, real_inner_comm u w ▸ huw, ht.ne', hu] at this
+  -- `θ v(T, 1)` is rectifiable, but the vertical lift is not.
+  have hrect : IsRectifiable (verticalLift 0 u w hw) := by
+    rw [hC, ENNReal.smul_def]
+    exact (isRectifiable_rectifiableVarifold (grassmannian.countablyRectifiable_range T)
+      (grassmannian.nullMeasurableSet_range T) aemeasurable_const).smul _
+  -- Pass to the unit vector `u / ‖u‖`, which only multiplies the lift by a constant.
+  have hunit : IsRectifiable (verticalLift 0 (‖u‖⁻¹ • u) w hw) := by
+    rw [verticalLift_def, lineVarifold_smul_direction 0 u _ (inv_ne_zero (norm_ne_zero_iff.2 hu)),
+      ← verticalLift_def]
+    exact hrect.smul _
+  exact VarifoldRectifiable.not_isRectifiable_verticalLift (norm_smul_inv_norm (𝕜 := ℝ) hu) hw
+    (by rw [real_inner_smul_right, real_inner_comm, huw, mul_zero]) hunit
 
 end TangentSpace
 
