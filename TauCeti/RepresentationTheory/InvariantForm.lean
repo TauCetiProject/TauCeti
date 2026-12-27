@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Invariant bilinear forms on a representation
@@ -484,11 +485,11 @@ theorem IsInvariantForm.coe_kerRepresentation_apply (hB : IsInvariantForm ρ B) 
 /-- **Stabilizers of covectors given by an invariant form.** An injective invariant form `B`
 identifies `V` with a subrepresentation of the dual, so `g` fixes the covector `B v` under the
 dual representation exactly when it fixes `v`. This is
-`Representation.IntertwiningMap.stabilizer_apply_eq_of_injective` for the intertwiner `B`. -/
+`Representation.IntertwiningMap.stabilizer_apply_of_injective` for the intertwiner `B`. -/
 theorem IsInvariantForm.stabilizer_dual_apply_eq_stabilizer (hB : IsInvariantForm ρ B)
     (hB' : Function.Injective B) (v : V) :
     _root_.Representation.stabilizer ρ.dual (B v) = _root_.Representation.stabilizer ρ v :=
-  _root_.Representation.IntertwiningMap.stabilizer_apply_eq_of_injective
+  _root_.Representation.IntertwiningMap.stabilizer_apply_of_injective
     (LinearMap.intertwiningMap_of_isIntertwiningMap ρ ρ.dual B
       ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining) hB' v
 
