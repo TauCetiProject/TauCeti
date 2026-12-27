@@ -337,12 +337,14 @@ theorem ofMultivector_zero : ofMultivector (I := I) (k := k) ν 0 .zero = 0 := b
   simp only [ofMultivector_apply, Pi.zero_apply, zero_apply, integral_zero]
 
 /-- The current `σ ν` is homogeneous in `σ`. -/
+@[simp]
 theorem ofMultivector_smul (hσ : IsLocallyIntegrableMultivector ν σ) (a : ℝ) :
     ofMultivector ν (a • σ) (hσ.smul a) = a • ofMultivector ν σ hσ := by
   refine DFunLike.ext _ _ fun s ↦ ?_
   simp only [ofMultivector_apply, Pi.smul_apply, smul_apply, integral_smul]
 
 /-- The current of `-σ` is the negative of the current of `σ`. -/
+@[simp]
 theorem ofMultivector_neg (hσ : IsLocallyIntegrableMultivector ν σ) :
     ofMultivector ν (-σ) hσ.neg = -ofMultivector ν σ hσ := by
   refine DFunLike.ext _ _ fun s ↦ ?_
@@ -374,6 +376,7 @@ theorem hasLocallyFiniteMass_ofMultivector (hσ : IsLocallyIntegrableMultivector
 variable [I.Boundaryless] [SecondCountableTopology M]
 
 /-- The current `σ ν` is additive in `σ`. -/
+@[simp]
 theorem ofMultivector_add (hσ : IsLocallyIntegrableMultivector ν σ)
     (hσ' : IsLocallyIntegrableMultivector ν σ') :
     ofMultivector ν (σ + σ') (hσ.add hσ') = ofMultivector ν σ hσ + ofMultivector ν σ' hσ' := by

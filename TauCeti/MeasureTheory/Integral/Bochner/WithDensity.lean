@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Basic.Real.Sign
-import TauCeti.MeasureTheory.Function.Sign
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Integrals against a measure with density
@@ -91,13 +91,7 @@ theorem integrable_withDensity_enorm_iff_integrable_smul {w : α → ℝ}
     Integrable g (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔ Integrable (fun x ↦ w x • g x) μ := by
   rw [integrable_withDensity_iff_integrable_smul₀' hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
   simp only [toReal_eNorm, Real.norm_eq_abs]
-  have hs : AEStronglyMeasurable (fun x ↦ Real.sign (w x)) μ :=
-    (measurable_real_sign.comp_aemeasurable hw.aemeasurable).aestronglyMeasurable
-  have hs₁ : ∀ᵐ x ∂μ, ‖Real.sign (w x)‖ ≤ 1 := .of_forall fun x ↦ Real.abs_sign_le_one (w x)
-  -- Each of `|w| g` and `w g` is the product of the other one with the sign of `w`.
-  constructor <;> intro h <;> refine (h.bdd_smul 1 hs hs₁).congr (.of_forall fun x ↦ ?_)
-  · simp only [Pi.smul_apply', smul_smul, mul_comm (Real.sign _), Real.abs_mul_sign]
-  · simp only [Pi.smul_apply', smul_smul, mul_comm (Real.sign _), Real.self_mul_sign]
+  exact (_root_.MeasureTheory.integrable_smul_iff_abs_smul hw).symm
 
 /-- The integral of `sign w • g` for the measure `|w| μ` is the integral of `w • g` for `μ`. -/
 theorem integral_sign_smul_withDensity_enorm {w : α → ℝ}

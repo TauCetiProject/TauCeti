@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Current.TestForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
-import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
@@ -21,9 +21,7 @@ The local mass of a current on a set is the supremum of its absolute evaluations
 forms supported there with pointwise comass at most one. The pointwise norm is the operator norm
 of the alternating form on the Riemannian tangent fibre, read through `TestForm.formEquiv`.
 Federer's comass agrees with this norm by
-`ContinuousAlternatingMap.opNorm_le_iff_le_mul_norm_ιMulti`. The supremum can be infinite. The
-`k`-vectors at a point, the continuous linear functionals on the alternating `k`-forms there, carry
-the norm dual to the comass.
+`ContinuousAlternatingMap.opNorm_le_iff_le_mul_norm_ιMulti`. The supremum can be infinite.
 
 As in the Euclidean theory of `Distribution.localMass`, scaling test forms gives an order-zero
 bound with the local mass as optimal constant. For a continuous metric every test has bounded
@@ -46,25 +44,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {k : ℕ}
-
-/-- The norm of a `k`-vector at `x`, a continuous linear functional on the alternating `k`-forms of
-`T_x M`: it is dual to the comass. -/
-instance instNormedAddCommGroupDualForm (x : M) :
-    NormedAddCommGroup (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-  -- Instance search does not unify the topologies here, so the domain is given explicitly.
-  ContinuousLinearMap.toNormedAddCommGroup (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ)
-    (σ₁₂ := RingHom.id ℝ)
-
-/-- The `k`-vectors at a point form a normed space. -/
-instance instNormedSpaceDualForm (x : M) :
-    NormedSpace ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-  ContinuousLinearMap.toNormedSpace (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ)
-    (σ₁₂ := RingHom.id ℝ)
-
-/-- The norm of a real multiple of a `k`-vector is the product of the norms. -/
-instance instNormSMulClassDualForm (x : M) :
-    NormSMulClass ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
-  NormedSpace.toNormSMulClass
 
 namespace TestForm
 
