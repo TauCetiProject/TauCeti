@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.NumberTheory.Height.Arakelov.Extension
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # The archimedean part of the Euclidean height
@@ -40,6 +43,12 @@ algebraic integers (`TauCeti.arch_nonneg`). These are the forms in which the arc
 an integral tensor enters bounds proved with the product formula, whose logarithmic form is
 `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
 
+Neither part depends on the number field in which `f` is read. For a finite extension `L / K`, the
+infinite places of `L` above an infinite place `v` of `K` restrict `‖·‖_w` to `‖·‖_v`, and their
+multiplicities add up to `mult v · [L : K]`, so `arch` is unchanged under `K → L`
+(`TauCeti.arch_algebraMap`). As `height2` is unchanged too (`TauCeti.height2_algebraMap`), so is
+the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
+
 ## Main definitions
 
 * `NumberField.InfinitePlace.archNorm`: the Euclidean norm `‖f‖_w` of a finite family at an
@@ -55,6 +64,8 @@ an integral tensor enters bounds proved with the product formula, whose logarith
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
   outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
+* `TauCeti.arch_algebraMap` and `TauCeti.finsum_logb_iSup_normAbs_algebraMap`: the archimedean
+  size and the sum of the finite terms do not change under a finite extension of number fields.
 
 ## References
 
@@ -135,6 +146,13 @@ theorem archNorm_comp_le {ι : Type*} [Fintype ι] (w : InfinitePlace K) {e : ι
   rw [archNorm_def, archNorm_def]
   refine sqrt_le_sqrt ?_
   simpa using sum_le_univ_sum_of_nonneg (s := univ.map ⟨e, he⟩) fun x ↦ sq_nonneg (w (f x))
+
+/-- The Euclidean norm at the restriction `w.comap φ` of an infinite place `w` of `L` along
+`φ : K →+* L` is the Euclidean norm at `w` of the image of the family under `φ`. -/
+@[simp]
+theorem archNorm_comap {L : Type*} [Field L] (w : InfinitePlace L) (φ : K →+* L) (f : κ → K) :
+    (w.comap φ).archNorm f = w.archNorm (φ ∘ f) := by
+  simp [archNorm_def]
 
 end NumberField.InfinitePlace
 
@@ -247,5 +265,43 @@ theorem arch_nonneg {f : κ → K} (hf : ∀ i, IsIntegral ℤ (f i)) : 0 ≤ ar
   · simpa using (logb_nonneg one_lt_two (one_le_height2_of_ne_zero hne)).trans
       (logb_height2_le_arch_add_sum (S := ∅) fun v _ i ↦
         GlobalNumberFields.normAbs_inl_le_one_of_isIntegral v (hf i))
+
+section Extension
+
+variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
+
+/-- **The archimedean size does not depend on the field.** For a finite extension `L / K` of
+number fields, the family `f` over `K` and its image over `L` have the same archimedean size. -/
+@[simp]
+theorem arch_algebraMap (f : κ → K) : arch (algebraMap K L ∘ f) = arch f := by
+  -- Group the infinite places of `L` by their restrictions to `K`: the multiplicities of the
+  -- places above `v` add up to `mult v · [L : K]`.
+  calc arch (algebraMap K L ∘ f)
+      = ∑ w : InfinitePlace L, w.mult •
+          (logb 2 ((w.comap (algebraMap K L)).archNorm f) / finrank ℚ L) := by
+        simp [arch_def, div_mul_eq_mul_div, mul_div_assoc]
+    _ = ∑ v : InfinitePlace K, (v.mult * finrank K L) • (logb 2 (v.archNorm f) / finrank ℚ L) :=
+        InfinitePlace.sum_comap_nsmul_mult fun v ↦ logb 2 (v.archNorm f) / finrank ℚ L
+    _ = arch f := by
+        have hd : (finrank K L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+        rw [arch_def, ← finrank_mul_finrank ℚ K L]
+        refine sum_congr rfl fun v _ ↦ ?_
+        rw [nsmul_eq_mul]
+        push_cast
+        field_simp
+
+omit [Fintype κ] in
+/-- **The finite part of the Euclidean height does not depend on the field.** For a finite
+extension `L / K` of number fields, the sums over the finite places of the logarithms of the
+largest degree-normalized absolute values of `f` and of its image over `L` agree. -/
+theorem finsum_logb_iSup_normAbs_algebraMap [Finite κ] (f : κ → K) :
+    ∑ᶠ w : HeightOneSpectrum (𝓞 L), logb 2 (⨆ i, normAbs (.inl w) (algebraMap K L (f i))) =
+      ∑ᶠ v : HeightOneSpectrum (𝓞 K), logb 2 (⨆ i, normAbs (.inl v) (f i)) := by
+  have := Fintype.ofFinite κ
+  have h := logb_height2 (algebraMap K L ∘ f)
+  rw [height2_algebraMap, logb_height2, arch_algebraMap] at h
+  simpa using h.symm
+
+end Extension
 
 end TauCeti

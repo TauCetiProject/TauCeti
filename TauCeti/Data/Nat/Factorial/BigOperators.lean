@@ -49,6 +49,7 @@ Product formulas for factorials:
   spaced points, are at most `n!`.
 * `Nat.factorial_div_two_pow_le_factorial_div_two_pow`: `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an
   ordered field.
+* `Nat.pow_self_le_factorial_sq`: `n ^ n ≤ (n!) ^ 2`, by pairing the factors `i + 1` and `n - i`.
 * `Finset.factorial_card_le_prod_id`: a finite set of positive natural numbers has product at
   least the factorial of its cardinality, the product `1 · 2 ⋯ n` being the least.
 * `Finset.factorial_card_le_prod_natAbs_sub`: integers all on one side of `i` have product of
@@ -268,6 +269,19 @@ theorem factorial_div_two_pow_le_factorial_div_two_pow {K : Type*} [Field K] [Li
   rw [div_le_div_iff₀ (by positivity) (by positivity), pow_add, ← mul_assoc, mul_right_comm]
   gcongr
   exact_mod_cast hfac
+
+/-- The square of `n!` is at least `n ^ n`: it is the product of the `n` numbers
+`(i + 1) (n - i)`, `i < n`, and each of them is at least `n`. -/
+theorem pow_self_le_factorial_sq (n : ℕ) : n ^ n ≤ n ! ^ 2 := by
+  calc n ^ n = ∏ _i ∈ range n, n := by simp
+    _ ≤ ∏ i ∈ range n, (i + 1) * (n - 1 - i + 1) := by
+        refine prod_le_prod fun i hi ↦ ?_
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hi)
+        rw [show i + k + 1 - 1 - i = k by lia, add_one_mul, mul_add_one]
+        lia
+    _ = n ! ^ 2 := by
+        rw [prod_mul_distrib, prod_range_reflect (fun i ↦ i + 1), prod_range_add_one_eq_factorial,
+          sq]
 
 end Nat
 
