@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Wiener
 public import TauCeti.Probability.RandomField.GaussianField.Law
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Deterministic
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.RandomField.GaussianField.MeanShift
@@ -54,6 +57,11 @@ of `u` as the variable that shifts the mean.
   for mutual absolute continuity.
 * `TauCeti.Probability.IsCameronMartinShift.ae_eq`: the velocity is unique up to a null set.
 * `TauCeti.Probability.IsCameronMartinShift.continuousOn`: a shift is continuous on `[0, T]`.
+* `TauCeti.Probability.exists_isCameronMartinShift_iff`: a function is a Cameron–Martin shift for
+  some velocity if and only if it vanishes at `0`, is absolutely continuous on `[0, T]` and has a
+  square integrable derivative there.
+* `TauCeti.Probability.IsCameronMartinShift.deriv_ae_eq`: the velocity is the derivative almost
+  everywhere.
 * `TauCeti.Probability.IsCameronMartinShift.tendsto_sq_div`: `h t ^ 2 / t` tends to `0` as `t`
   decreases to `0`.
 
@@ -142,7 +150,9 @@ theorem sub (hh : IsCameronMartinShift T h u) (hk : IsCameronMartinShift T k v) 
     IsCameronMartinShift T (h - k) (u - v) := by
   simpa only [sub_eq_add_neg] using hh.add hk.neg
 
-private theorem inner_toLp (hh : IsCameronMartinShift T h u) (t : ℝ≥0) :
+/-- The `L²` inner product of the indicator of `(0, t]` with the velocity is the value of the shift
+at `t`, clipped to the horizon. -/
+theorem inner_toLp (hh : IsCameronMartinShift T h u) (t : ℝ≥0) :
     ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : ℝ),
       hh.memLp.toLp u⟫ = h (min t T) := by
   rw [inner_indicatorConstLp_Iic_timeMeasure, hh.eq_integral _ (min_le_right t T)]
@@ -183,7 +193,56 @@ theorem tendsto_sq_div (hh : IsCameronMartinShift T h u) (hT : 0 < T) :
   rw [hw, div_le_iff₀' (by exact_mod_cast ht.1)]
   exact hh.sq_le ht.2
 
+/-- The shift, extended to real time, is the interval integral of its velocity on `[0, T]`. -/
+private theorem eq_intervalIntegral (hh : IsCameronMartinShift T h u) {r : ℝ}
+    (hr : r ∈ Icc (0 : ℝ) T) : h r.toNNReal = ∫ x in (0 : ℝ)..r, u x.toNNReal := by
+  rw [hh.eq_integral _ (Real.toNNReal_le_iff_le_coe.2 hr.2), integral_timeMeasure,
+    Real.coe_toNNReal r hr.1]
+
+/-- A Cameron–Martin shift is absolutely continuous on `[0, T]`. -/
+theorem absolutelyContinuousOnInterval (hh : IsCameronMartinShift T h u) :
+    AbsolutelyContinuousOnInterval (fun r : ℝ ↦ h r.toNNReal) 0 T := by
+  have hu := integrable_timeMeasure_iff.1 (hh.memLp.integrable one_le_two)
+  exact (hu.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).congr
+    fun _ hr ↦ (hh.eq_intervalIntegral (uIcc_of_le T.coe_nonneg ▸ hr)).symm
+
+/-- The velocity of a Cameron–Martin shift is its derivative almost everywhere on `(0, T]`. -/
+theorem deriv_ae_eq (hh : IsCameronMartinShift T h u) :
+    (fun s : ℝ≥0 ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s) =ᵐ[timeMeasure T] u := by
+  have hae : ∀ᵐ r ∂(timeMeasure T).map ((↑) : ℝ≥0 → ℝ),
+      HasDerivAt (fun r : ℝ ↦ h r.toNNReal) (u r.toNNReal) r := by
+    rw [map_coe_timeMeasure, restrict_Ioc_eq_restrict_Icc]
+    refine intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral T.coe_nonneg _
+      (integrable_timeMeasure_iff.1 (hh.memLp.integrable one_le_two)) fun r hr ↦ ?_
+    simpa [hh.eval_zero] using hh.eq_intervalIntegral hr
+  filter_upwards [ae_of_ae_map measurable_coe_nnreal_real.aemeasurable hae] with s hs
+  simpa using hs.deriv
+
 end IsCameronMartinShift
+
+/-- A function that vanishes at `0` and is absolutely continuous on `[0, T]` with a square
+integrable derivative is a Cameron–Martin shift, with its derivative as velocity. -/
+theorem isCameronMartinShift_deriv (h0 : h 0 = 0)
+    (hac : AbsolutelyContinuousOnInterval (fun r : ℝ ↦ h r.toNNReal) 0 T)
+    (hL : MemLp (fun s : ℝ≥0 ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s) 2 (timeMeasure T)) :
+    IsCameronMartinShift T h fun s ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s := by
+  refine ⟨((measurable_deriv _).comp measurable_coe_nnreal_real).stronglyMeasurable, hL,
+    fun t ht ↦ ?_⟩
+  rw [integral_coe_timeMeasure t (deriv fun r : ℝ ↦ h r.toNNReal),
+    (hac.mono ?_).integral_deriv_eq_sub]
+  · simp [h0]
+  · rw [uIcc_of_le t.coe_nonneg, uIcc_of_le T.coe_nonneg]
+    exact Icc_subset_Icc_right (NNReal.coe_le_coe.2 ht)
+
+/-- **Description of the Cameron–Martin shifts.** A function is a Cameron–Martin shift on `[0, T]`
+for some velocity if and only if it vanishes at `0`, is absolutely continuous on `[0, T]` and has a
+square integrable derivative there. -/
+theorem exists_isCameronMartinShift_iff : (∃ u, IsCameronMartinShift T h u) ↔
+    h 0 = 0 ∧ AbsolutelyContinuousOnInterval (fun r : ℝ ↦ h r.toNNReal) 0 T ∧
+      MemLp (fun s : ℝ≥0 ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s) 2 (timeMeasure T) :=
+  ⟨fun ⟨_, hh⟩ ↦ ⟨hh.eval_zero, hh.absolutelyContinuousOnInterval,
+      hh.memLp.ae_eq hh.deriv_ae_eq.symm⟩,
+    fun ⟨h0, hac, hL⟩ ↦ ⟨_, isCameronMartinShift_deriv h0 hac hL⟩⟩
 
 end TauCeti.Probability
 
