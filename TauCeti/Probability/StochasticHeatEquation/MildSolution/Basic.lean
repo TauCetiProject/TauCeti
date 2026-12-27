@@ -304,10 +304,7 @@ private theorem mul_of_isWalshIntegral (hZ : IsWalshMildSolution K D β ℱ t₀
         fun ω ↦ c ω * I ω) :
     IsWalshMildSolution K D β ℱ t₀ W P T (fun ω ↦ c ω • Z₀ ω) (fun s y ω ↦ c ω * Z s y ω) where
   isPredictableField :=
-    (IsPredictableField.of_isStronglyPredictable (E := E) (isStronglyPredictable_const_bot
-      (ℱ := ℱ) (ξ := fun ω ↦ (c ω : ℝ))
-      (by simpa only [bot_eq_zero] using hc.coe_nnreal_real.stronglyMeasurable))).mul
-      hZ.isPredictableField
+    (IsPredictableField.of_measurable_zero hc.coe_nnreal_real).mul hZ.isPredictableField
   measurable_initial := Measure.measurable_of_measurable_coe _ fun A hA ↦ by
     simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
     exact hc.coe_nnreal_ennreal.mul ((Measure.measurable_coe hA).comp hZ.measurable_initial)
@@ -329,8 +326,10 @@ theorem mul_of_measurable_zero [SFinite ν] (hZ : IsWalshMildSolution K D β ℱ
 
 /-- Nonnegative multiples of a solution are solutions. -/
 protected theorem const_smul (hZ : IsWalshMildSolution K D β ℱ t₀ W P T Z₀ Z) (c : ℝ≥0) :
-    IsWalshMildSolution K D β ℱ t₀ W P T (c • Z₀) (c • Z) :=
-  hZ.mul_of_isWalshIntegral measurable_const fun _ _ _ hI ↦ hI.const_smul c
+    IsWalshMildSolution K D β ℱ t₀ W P T (c • Z₀) (c • Z) := by
+  have h := hZ.mul_of_isWalshIntegral (c := fun _ ↦ c) measurable_const fun r x I hI ↦ by
+    simpa only [Pi.smul_def, smul_eq_mul] using hI.const_smul (c : ℝ)
+  simpa only [Pi.smul_def, NNReal.smul_def, smul_eq_mul] using h
 
 /-- **The mean of a solution.** If the integrand of the stochastic integral at `(r, x)` has finite
 mean energy, then `E Z(r, x)` is the mean of the flow `∫ K_r(x, y) Z₀(dy)` of the initial datum. If

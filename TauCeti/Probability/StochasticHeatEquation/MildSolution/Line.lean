@@ -93,19 +93,6 @@ structure IsLineWalshMildSolution (κ β : ℝ) (ℱ : Filtration ℝ≥0 mΩ) (
   /-- The initial datum has Gaussian growth, at every rate. -/
   ae_integrable_exp : ∀ᵐ ω ∂P, ∀ c > 0, Integrable (fun y ↦ exp (-c * y ^ 2)) (Z₀ ω)
 
-/-- The kernel of `∂_t = (κ/2) ∂²_x` with one of its points fixed is measurable. -/
-private theorem measurable_lineKernel (κ x : ℝ) :
-    Measurable fun p : ℝ × ℝ ↦ heatKernel (κ * p.1 / 2) (x - p.2) :=
-  (measurable_heatKernel_sub ℝ).comp (by fun_prop : Measurable fun p : ℝ × ℝ ↦
-    (κ * p.1 / 2, x, p.2))
-
-/-- The kernel of `∂_t = (κ/2) ∂²_x` with one of its points fixed is measurable in the reversed time
-`r - s` and the other point. -/
-private theorem measurable_lineKernel_sub (κ x : ℝ) (r : ℝ≥0) :
-    Measurable fun z : ℝ≥0 × ℝ ↦ heatKernel (κ * (r - z.1) / 2) (x - z.2) :=
-  (measurable_lineKernel κ x).comp
-    ((measurable_const.sub measurable_fst.coe_nnreal_real).prodMk measurable_snd)
-
 /-- A random field is a mild solution on the line when it is predictable, the initial datum is known
 at the initial time and has Gaussian growth, and almost surely `Z(r, x)` is the heat flow of the
 initial datum plus `β` times the stochastic convolution. -/
@@ -144,7 +131,8 @@ in `(0, T]` and every point is a solution. -/
 theorem congr [SFinite P] (hZ : IsLineWalshMildSolution κ β ℱ t₀ W P T Z₀ Z)
     (hZ' : IsPredictableField ℱ Z') (h : ∀ r ∈ Ioc 0 T, ∀ x, Z r x =ᵐ[P] Z' r x) :
     IsLineWalshMildSolution κ β ℱ t₀ W P T Z₀ Z' :=
-  ⟨hZ.toIsWalshMildSolution.congr (fun x _ ↦ measurable_lineKernel κ x) (.of_forall mem_univ) hZ'
+  ⟨hZ.toIsWalshMildSolution.congr
+    (fun x _ ↦ .heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)) (.of_forall mem_univ) hZ'
     fun r hr x _ ↦ h r hr x, hZ.ae_integrable_exp⟩
 
 /-- **Superposition.** The sum of two solutions driven by the same noise is a solution, whose
@@ -180,7 +168,7 @@ theorem lintegral_enorm_heatKernel_sub_sq_timeMeasure (κ : ℝ) (r : ℝ≥0) (
     ∫⁻ z, ‖heatKernel (κ * (r - z.1) / 2) (x - z.2)‖ₑ ^ 2
       ∂(Probability.timeMeasure r).prod (volume : Measure ℝ) = ENNReal.ofReal √(r / (π * κ)) := by
   have hm : Measurable fun z : ℝ≥0 × ℝ ↦ ‖heatKernel (κ * (r - z.1) / 2) (x - z.2)‖ₑ ^ 2 :=
-    (measurable_lineKernel_sub κ x r).eNorm.pow_const 2
+    (Measurable.heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)).eNorm.pow_const 2
   -- integrate over space, at every time, and reverse the time
   rw [lintegral_prod _ hm.aemeasurable, Probability.lintegral_sub_coe_timeMeasure r
     fun u ↦ ∫⁻ y, ‖heatKernel (κ * u / 2) (x - y)‖ₑ ^ 2]
@@ -213,7 +201,8 @@ theorem lintegral_fieldEnergy_duhamelField_heatKernel_ne_top [SFinite P]
     (h : ∀ᵐ z ∂(Probability.timeMeasure r).prod volume, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M) (x : ℝ) :
     ∫⁻ ω, (volume : Measure ℝ).fieldEnergy
       (duhamelField (fun t x y ↦ heatKernel (κ * t / 2) (x - y)) r x Z) r ω ∂P ≠ ∞ := by
-  have hK := measurable_lineKernel_sub κ x r
+  have hK : Measurable fun z : ℝ≥0 × ℝ ↦ heatKernel (κ * (r - z.1) / 2) (x - z.2) :=
+    .heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)
   refine ne_top_of_le_ne_top ?_ (lintegral_fieldEnergy_duhamelField_le (M := fun _ _ ↦ M) hZ
     hK.aemeasurable h)
   rw [lintegral_const_mul _ (hK.eNorm.pow_const 2), lintegral_enorm_heatKernel_sub_sq_timeMeasure]
@@ -255,8 +244,7 @@ theorem not_forall_lintegral_enorm_sq_le_of_dirac {x₀ : ℝ}
     have hK : heatKernel (κ * r / 2) (0 : ℝ) ^ 2 = (2 * π * κ * r)⁻¹ := by
       rw [heatKernel_real_zero, inv_pow, sq_sqrt (by positivity)]
       ring
-    simp only [gaussWeierstrass_def, integral_dirac, sub_self, integral_const, probReal_univ,
-      one_smul] at hmean
+    simp only [gaussWeierstrass_dirac, sub_self, integral_const, probReal_univ, one_smul] at hmean
     rw [← hK, ← ENNReal.ofReal_le_iff_le_toReal hM, ← sq_abs, ← hmean, ← Real.norm_eq_abs,
       ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
     refine le_trans ?_ (h r hr x₀)
@@ -294,15 +282,17 @@ theorem isLineWalshMildSolution_gaussWeierstrass (hW : IsSpaceTimeWhiteNoise ℱ
         (by fun_prop : Measurable fun z : ℝ≥0 × ℝ ↦ (κ * z.1 / 2, z.2)))
   have hbound (t x : ℝ) : ‖gaussWeierstrass μ₀ t x‖ₑ ≤ C := by
     rcases le_or_gt t 0 with ht | ht
-    · simp [gaussWeierstrass_def, ht]
+    · simp [ht]
     · rw [Real.eNorm_of_nonneg (gaussWeierstrass_nonneg ht.le x), ← ENNReal.ofReal_coe_nnreal]
       exact ENNReal.ofReal_le_ofReal (gaussWeierstrass_le_of_le_smul_volume hμ ht x)
-  refine ⟨(isWalshMildSolution_zero_coupling_iff hW fun x _ ↦ measurable_lineKernel κ x).2
+  have hK (x : ℝ) : Measurable fun p : ℝ × ℝ ↦ heatKernel (κ * p.1 / 2) (x - p.2) :=
+    .heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)
+  refine ⟨(isWalshMildSolution_zero_coupling_iff hW fun x _ ↦ hK x).2
     ⟨hpred, measurable_const, fun r _ x _ ↦
       ⟨.of_forall fun _ ↦ integrable_heatKernel_sub_of_forall_real hexp _ x, ?_,
         .of_forall fun _ ↦ gaussWeierstrass_def _ _ _⟩⟩, .of_forall fun _ ↦ hexp⟩
-  refine ae_lt_top' (((hpred.duhamelField (measurable_lineKernel κ x) r).measurable_fieldEnergy
-    r).mono (ℱ.le r) le_rfl).aemeasurable
+  refine ae_lt_top'
+    (((hpred.duhamelField (hK x) r).measurable_fieldEnergy r).mono (ℱ.le r) le_rfl).aemeasurable
     (lintegral_fieldEnergy_duhamelField_heatKernel_ne_top hpred.measurable.aemeasurable
       (M := (C : ℝ≥0∞) ^ 2) (by finiteness) (.of_forall fun z ↦ ?_) x)
   simpa using pow_le_pow_left (hbound (κ * z.1 / 2) z.2) 2
@@ -314,7 +304,8 @@ theorem isLineWalshMildSolution_const (hκ : 0 < κ) (hW : IsSpaceTimeWhiteNoise
     IsLineWalshMildSolution κ 0 ℱ t₀ W P T (fun _ ↦ C • volume) fun _ _ _ ↦ C :=
   have := hW.isProbabilityMeasure
   (isLineWalshMildSolution_gaussWeierstrass hW le_rfl κ T).congr (.of_measurable measurable_const)
-    fun r hr x ↦ .of_forall fun _ ↦ gaussWeierstrass_smul_volume C
-      (by have := NNReal.coe_pos.2 hr.1; positivity) x
+    fun r hr x ↦ .of_forall fun _ ↦ by
+      have hr₀ : 0 < κ * r / 2 := by have := NNReal.coe_pos.2 hr.1; positivity
+      simp [hr₀]
 
 end TauCeti

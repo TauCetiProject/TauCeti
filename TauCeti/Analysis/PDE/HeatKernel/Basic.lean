@@ -52,7 +52,8 @@ hold in the degenerate cases only through those conventions.
   `K_t(x) = (√t)⁻¹ ^ n K_1((√t)⁻¹ • x)` for `t ≥ 0`.
 * `TauCeti.contDiff_heatKernel`: `K_t` is smooth.
 * `TauCeti.continuous_heatKernel_sub`: `y ↦ K_t(x - y)` is continuous.
-* `TauCeti.measurable_heatKernel_sub`: `(t, x, y) ↦ K_t(x - y)` is measurable.
+* `Measurable.heatKernel_sub`: `(t, x, y) ↦ K_t(x - y)` is measurable, stated for measurable
+  functions `t`, `x`, `y` of a parameter.
 * `TauCeti.contDiffAt_heatKernel_uncurry`, `TauCeti.differentiableAt_heatKernel_uncurry`: joint
   smoothness and differentiability in time and space for `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
@@ -192,10 +193,12 @@ theorem contDiff_heatKernel (t : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (hea
 theorem continuous_heatKernel_sub (t : ℝ) (x : E) : Continuous fun y : E ↦ heatKernel t (x - y) :=
   (contDiff_heatKernel t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
 
-variable (E) in
-/-- The kernel `(t, x, y) ↦ K_t(x - y)` is jointly measurable, at all real times. -/
-theorem measurable_heatKernel_sub [SecondCountableTopology E] [MeasurableSpace E]
-    [OpensMeasurableSpace E] : Measurable fun p : ℝ × E × E ↦ heatKernel p.1 (p.2.1 - p.2.2) := by
+/-- The kernel `(t, x, y) ↦ K_t(x - y)` is jointly measurable, at all real times: if `t`, `x` and `y`
+are measurable functions of a parameter `a`, then so is `K_(t a)(x a - y a)`. -/
+theorem _root_.Measurable.heatKernel_sub [SecondCountableTopology E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {α : Type*} [MeasurableSpace α] {t : α → ℝ} {x y : α → E}
+    (ht : Measurable t) (hx : Measurable x) (hy : Measurable y) :
+    Measurable fun a ↦ heatKernel (t a) (x a - y a) := by
   -- the distance is measurable for the product σ-algebra, while the difference need not be
   simp only [heatKernel_apply, ← dist_eq_norm]
   fun_prop
