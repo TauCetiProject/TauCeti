@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Data.Nat.Prime.Defs
+import Mathlib.Tactic.Group
 
 /-!
 # p-valuations on topological groups
@@ -16,6 +17,9 @@ public import Mathlib.Data.Nat.Prime.Defs
 A `p`-valuation is an extended real weight on a group. Its finite superlevel sets
 are a neighbourhood basis at the identity, and the group is complete for its group uniformity.
 Saturation says that elements of weight strictly greater than `p / (p - 1)` have `p`-th roots.
+By completeness it suffices to find such roots up to elements of arbitrarily large weight
+(`TauCeti.PValuation.exists_pow_eq_of_forall_exists_le`). A `p`-valuation restricts to every closed
+subgroup (`TauCeti.PValuation.comap`).
 
 ## References
 
@@ -25,8 +29,8 @@ Saturation says that elements of weight strictly greater than `p / (p - 1)` have
 
 public section
 
-open Filter
-open scoped ENNReal Topology commutatorElement
+open Filter Topology
+open scoped ENNReal commutatorElement
 
 namespace TauCeti
 
@@ -208,6 +212,16 @@ theorem hasBasis_nhds_one : (𝓝 (1 : G)).HasBasis (fun r : ℝ≥0∞ ↦ r �
     fun r ↦ (v.filtration r : Set G) :=
   v.hasBasis_nhds_one'
 
+include v in
+/-- A group carrying a `p`-valuation is Hausdorff. -/
+theorem t2Space : T2Space G := by
+  refine IsTopologicalGroup.t2Space_of_one_sep fun x hx ↦ ?_
+  have hx' : v x ≠ ⊤ := mt (v.eq_top_iff x).mp hx
+  refine ⟨v.filtration (v x + 1),
+    v.hasBasis_nhds_one.mem_of_mem (ENNReal.add_ne_top.mpr ⟨hx', ENNReal.one_ne_top⟩), ?_⟩
+  rw [SetLike.mem_coe, mem_filtration, not_le]
+  exact ENNReal.lt_add_right hx' one_ne_zero
+
 /-- The valuation is saturated if every element above the Lazard threshold admits a
 `p`-th root. The weight of such a root is determined by `PValuation.map_pow`. -/
 def IsSaturated : Prop :=
@@ -224,6 +238,94 @@ theorem IsSaturated.exists_pow_eq_and_apply_eq_sub_one (hv : v.IsSaturated) {x :
     ∃ y, y ^ p = x ∧ v y = v x - 1 := by
   obtain ⟨y, rfl⟩ := hv x hx
   exact ⟨y, rfl, by rw [v.map_pow, ENNReal.add_sub_cancel_right ENNReal.one_ne_top]⟩
+
+/-- An element which is approximated to any finite weight by the `p`-th powers of pairwise commuting
+elements is itself a `p`-th power. -/
+theorem exists_pow_eq_of_forall_exists_le {S : Set G} (hS : ∀ a ∈ S, ∀ b ∈ S, Commute a b) {x : G}
+    (h : ∀ r : ℝ≥0∞, r ≠ ⊤ → ∃ y ∈ S, r ≤ v (x * (y ^ p)⁻¹)) : ∃ y, y ^ p = x := by
+  choose y hyS hy using fun n : ℕ ↦ h (n + 1 : ℕ) (ENNReal.natCast_ne_top _)
+  -- The approximate roots commute, so `y l / y n` has a `p`-th power of large weight.
+  have hdiv {n l : ℕ} (hnl : n ≤ l) : (n : ℝ≥0∞) ≤ v (y l * (y n)⁻¹) := by
+    have hpow : (y l * (y n)⁻¹) ^ p = (x * (y l ^ p)⁻¹)⁻¹ * (x * (y n ^ p)⁻¹) := by
+      rw [(hS _ (hyS l) _ (hyS n)).inv_right.mul_pow]
+      group
+    have hle : ((n + 1 : ℕ) : ℝ≥0∞) ≤ v (y l * (y n)⁻¹) + 1 := by
+      rw [← v.map_pow, hpow]
+      refine (le_min ?_ (hy n)).trans (v.min_le_mul _ _)
+      rw [v.map_inv]
+      exact (Nat.cast_le.mpr (Nat.succ_le_succ hnl)).trans (hy l)
+    rw [Nat.cast_add, Nat.cast_one] at hle
+    exact (ENNReal.add_le_add_iff_right ENNReal.one_ne_top).mp hle
+  let _ : UniformSpace G := IsTopologicalGroup.rightUniformSpace G
+  have := v.completeSpace
+  have hbasis : (uniformity G).HasBasis (fun r : ℝ≥0∞ ↦ r ≠ ⊤)
+      fun r ↦ (fun q : G × G ↦ q.2 * q.1⁻¹) ⁻¹' (v.filtration r : Set G) :=
+    v.hasBasis_nhds_one.comap _
+  have hcauchy : CauchySeq y := by
+    refine hbasis.cauchySeq_iff'.mpr fun r hr ↦ ?_
+    obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt hr
+    refine ⟨N, fun n hn ↦ ?_⟩
+    rw [Set.mem_preimage, SetLike.mem_coe, mem_filtration, ← v.map_inv]
+    simpa using hN.le.trans (hdiv hn)
+  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hcauchy
+  refine ⟨z, ?_⟩
+  -- Both `z ^ p` and `x` are the limit of the `p`-th powers of the approximate roots.
+  have hone : Tendsto (fun n ↦ x * (y n ^ p)⁻¹) atTop (𝓝 1) := by
+    refine v.hasBasis_nhds_one.tendsto_right_iff.mpr fun r hr ↦ ?_
+    obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt hr
+    filter_upwards [eventually_ge_atTop N] with n hn
+    exact hN.le.trans ((Nat.cast_le.mpr (hn.trans n.le_succ)).trans (hy n))
+  have hlim : Tendsto (fun n ↦ x * (y n ^ p)⁻¹) atTop (𝓝 (x * (z ^ p)⁻¹)) :=
+    ((hz.pow p).inv).const_mul x
+  have : T2Space G := v.t2Space
+  exact (mul_inv_eq_one.mp (tendsto_nhds_unique hlim hone)).symm
+
+/-! ### Restriction to a closed subgroup -/
+
+section Comap
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+
+/-- The pullback of a `p`-valuation along the embedding of a closed subgroup. -/
+def comap (f : H →* G) (hf : IsClosedEmbedding f) : PValuation p H where
+  toFun x := v (f x)
+  eq_top_iff' x := by rw [v.eq_top_iff, map_eq_one_iff f hf.injective]
+  inv_lt' x := v.inv_lt (f x)
+  min_le_mul_inv' x y := by simpa using v.min_le_mul_inv (f x) (f y)
+  add_le_commutator' x y := by
+    rw [map_commutatorElement]
+    exact v.add_le_commutator (f x) (f y)
+  map_pow' x := by rw [_root_.map_pow, v.map_pow]
+  hasBasis_nhds_one' := by
+    rw [hf.isInducing.nhds_eq_comap, _root_.map_one]
+    exact v.hasBasis_nhds_one.comap f
+  completeSpace := by
+    let _ := IsTopologicalGroup.rightUniformSpace G
+    let _ := IsTopologicalGroup.rightUniformSpace H
+    have := v.completeSpace
+    have hu : IsUniformInducing f := by
+      refine ⟨?_⟩
+      rw [uniformity_eq_comap_nhds_one' G, uniformity_eq_comap_nhds_one' H,
+        hf.isInducing.nhds_eq_comap, _root_.map_one, comap_comap, comap_comap]
+      congr 1
+      ext q
+      simp
+    exact hu.completeSpace hf.isClosed_range.isComplete
+
+@[simp]
+theorem comap_apply (f : H →* G) (hf : IsClosedEmbedding f) (x : H) : v.comap f hf x = v (f x) :=
+  (rfl)
+
+/-- Saturation passes to a closed subgroup which contains all `p`-th roots of its elements. -/
+theorem IsSaturated.comap {v : PValuation p G} (hv : v.IsSaturated) {f : H →* G}
+    (hf : IsClosedEmbedding f) (hroot : ∀ y : G, y ^ p ∈ f.range → y ∈ f.range) :
+    (v.comap f hf).IsSaturated := by
+  intro x hx
+  obtain ⟨y, hy⟩ := hv (f x) hx
+  obtain ⟨z, rfl⟩ := hroot y ⟨x, hy.symm⟩
+  exact ⟨z, hf.injective (by rw [_root_.map_pow, hy])⟩
+
+end Comap
 
 end PValuation
 
