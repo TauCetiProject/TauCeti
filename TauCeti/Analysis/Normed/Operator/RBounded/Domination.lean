@@ -19,10 +19,14 @@ import TauCeti.Probability.RandomSums.Norm.Sign
 Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive operator between real Lebesgue spaces over arbitrary
 measure spaces, `1 ≤ p, q < ∞`, and let `𝕜 = ℝ` or `ℂ`. A family `F` of operators
 `Lᵖ(μ; 𝕜) → L^q(μ'; 𝕜)` is dominated by `D` if `|T φ| ≤ D |φ|` almost everywhere, for every
-`T ∈ F` and every `φ`. Such a family is bounded in the finite random tests, for every
-field-symmetric coefficient law, such as signs, phases or standard Gaussians. Its bound with output
-moment `q` and input moment `p` is at most `‖D‖` times a constant comparing the `q`-th and `p`-th
-moments of *scalar* random sums. No geometry of the Lebesgue spaces enters.
+`T ∈ F` and every `φ`.
+
+Take a field-symmetric coefficient law, such as signs, phases or standard Gaussians, and suppose
+that the `q`-th moment norm of every *scalar* random sum with this law is at most `A` times its
+`p`-th moment norm, for a finite constant `A` (`TauCeti.MomentBound`). Then the bound of `F` in the
+finite random tests, with output moment `q` and input moment `p`, is at most `A * ‖D‖`. For `q ≤ p`
+the comparison holds with `A = 1` for every such law; for `q > p` it is an assumption on the law.
+No geometry of the Lebesgue spaces enters.
 
 * `TauCeti.RBounded.familyBound_le_mul_of_ae_norm_le`: the bound `A * ‖D‖` for a dominated family,
   where `A` is the constant of the scalar moment comparison.
@@ -32,7 +36,8 @@ moments of *scalar* random sums. No geometry of the Lebesgue spaces enters.
 * `TauCeti.RBounded.familyBound_le_mul_of_ae_norm_le_norm_apply`: the bound `A * ‖U‖` for
   domination by a positive operator `U` over `𝕜`.
 * `TauCeti.RBounded.familyBound_setOf_ae_norm_le_norm_apply`: at equal exponents and for a
-  nondegenerate law, the family of all operators dominated by `U` has bound exactly `‖U‖`.
+  field-symmetric law with finite nonzero `p`-th moment, the family of all operators dominated by
+  `U` has bound exactly `‖U‖`.
 
 ## References
 

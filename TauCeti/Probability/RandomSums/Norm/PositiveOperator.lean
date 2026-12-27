@@ -25,9 +25,9 @@ independent coefficients `zᵢ` in `𝕜 = ℝ` or `ℂ` with a common law `ν` 
   member of a tuple of real functions multiplies the mixed norm by at most `‖D‖`, for every law
   with finite `r`-th moment. No relation between `p`, `q` and `r` is needed.
 * `ContinuousLinearMap.IsPositiveOnLp.eLpNorm_lawNorm_apply_le_of_ae_norm_le`: for a
-  field-symmetric law, such as signs, phases or standard Gaussians, the same bound holds for
-  `𝕜`-valued functions when a different operator `Tᵢ` is applied to each `fᵢ`, provided that
-  `|Tᵢ φ| ≤ D |φ|` almost everywhere for every `φ`.
+  field-symmetric law with finite `r`-th moment, such as signs, phases or, for `r < ∞`, standard
+  Gaussians, the same bound holds for `𝕜`-valued functions when a different operator `Tᵢ` is
+  applied to each `fᵢ`, provided that `|Tᵢ φ| ≤ D |φ|` almost everywhere for every `φ`.
 
 The first estimate is the norm bound for the extension of `D` to functions with values in the
 Banach space `Lʳ` of the coefficients, applied to `∑ i, fᵢ ⊗ zᵢ`. The second follows from it by the
@@ -63,9 +63,11 @@ private theorem eNorm_tensorToLp_sum_tmul_synthesisLp [Fact (1 ≤ r)] [Decidabl
     simp_rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← map_smul, ← _root_.map_sum,
       ← Pi.single_smul, smul_eq_mul, mul_one]
     rw [Finset.univ_sum_single fun i ↦ (c i : 𝕜)]
+  simp only [_root_.map_sum, Lp.tensorToLp_tmul]
   rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
   refine eLpNorm_congr_ae ?_
-  filter_upwards [Lp.coeFn_tensorToLp_sum_tmul Finset.univ φ fun i ↦ L (Pi.single i 1)] with x hx
+  filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ φ fun i ↦
+    L (Pi.single i 1)] with x hx
   rw [hx, hL, eNorm_synthesisLp_coordinates hr]
 
 variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] {D : Lp ℝ p μ →L[ℝ] Lp ℝ q μ'}

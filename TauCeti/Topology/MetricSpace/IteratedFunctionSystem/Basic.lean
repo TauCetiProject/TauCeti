@@ -22,6 +22,8 @@ such that `F i` is Lipschitz with constant `F.ratio i`. The ratio is data: it is
 bound for the Lipschitz constant, not the Lipschitz constant itself. An attractor of `F` is a
 nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`). A system restricts
 to every set that each of its maps sends into itself (`TauCeti.IFS.restrict`), keeping its ratios.
+A continuous map that intertwines the maps of two systems sends attractors of the first to
+attractors of the second (`TauCeti.IFS.IsAttractor.image`).
 
 A word `w = [i₁, …, iₙ]` has the composite `F.wordMap w = F i₁ ∘ ⋯ ∘ F iₙ` (the first letter is
 applied last) and the ratio `F.wordRatio w = F.ratio i₁ * ⋯ * F.ratio iₙ`; the empty word has the
@@ -339,6 +341,17 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
+
+/-- The image of an attractor of `F` under a continuous map `f` that intertwines the maps of `F`
+with those of a system `G` on another space, `f ∘ F i = G i ∘ f` for every `i`, is an attractor
+of `G`. -/
+theorem image {Y : Type*} [MetricSpace Y] {G : IFS ι Y} (hK : F.IsAttractor K) {f : X → Y}
+    (hf : Continuous f) (h : ∀ i, Semiconj f (F i) (G i)) : G.IsAttractor (f '' K) where
+  isCompact := hK.isCompact.image hf
+  nonempty := hK.nonempty.image f
+  iUnion_image_eq := calc
+    ⋃ i, G i '' (f '' K) = ⋃ i, f '' (F i '' K) := iUnion_congr fun i ↦ ((h i).set_image K).symm
+    _ = f '' K := by rw [← image_iUnion, hK.iUnion_image_eq]
 
 /-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
 then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/

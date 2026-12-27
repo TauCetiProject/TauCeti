@@ -178,11 +178,18 @@ theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
     IsAnalyticFamilyAt (fun z ↦ mapAlgHom (IsScalarTower.toAlgHom k R ℂ) (e z).toMul) z :=
   (h.isAnalyticImmersionAt z).isAnalyticFamilyAt
 
+/-- A uniformisation of the complex points is a family of complex points that is a holomorphic
+immersion at every point. -/
+theorem isAnalyticImmersionAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) (z : V) : IsAnalyticImmersionAt (fun z ↦ (e z).toMul) z := by
+  obtain ⟨-, -, -, himm, -⟩ := isUniformization_complex_iff.1 h
+  exact himm z
+
 /-- A uniformisation of the complex points is a family of complex points holomorphic at every
 point. -/
 theorem isAnalyticFamilyAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) (z : V) : IsAnalyticFamilyAt (fun z ↦ (e z).toMul) z :=
-  ((isUniformization_complex_iff.1 h).2.2.2.1 z).isAnalyticFamilyAt
+  (h.isAnalyticImmersionAt_toMul z).isAnalyticFamilyAt
 
 omit [Algebra k ℂ] [Algebra R ℂ] [IsScalarTower k R ℂ] [NormedSpace ℂ V] in
 /-- The family of points under a homomorphism `e`, for instance a uniformisation, is periodic under
