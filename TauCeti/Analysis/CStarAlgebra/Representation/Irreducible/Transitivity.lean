@@ -112,8 +112,7 @@ private theorem IsIrreducible.exists_norm_le_add_norm_sub_mul_starProjection_lt
   have hQs : star Q = Q := isStarProjection_starProjection.isSelfAdjoint
   set Z := X * P + Q * X * (1 - P)
   have hZ : Z * P = X * P := by
-    rw [add_mul, mul_assoc (Q * X), sub_mul, one_mul, hP.eq, sub_self, mul_zero, add_zero,
-      mul_assoc, hP.eq]
+    simp only [Z, add_mul, sub_mul, one_mul, mul_assoc, hP.eq, sub_self, mul_zero, add_zero]
   have hZ' : star Z * Q = star X * Q := by
     simp only [Z, star_add, star_mul, star_sub, star_one, hPs, hQs]
     rw [add_mul, mul_assoc (1 - P), mul_assoc (star X) Q Q, hQ.eq]
@@ -203,8 +202,7 @@ private theorem exists_norm_le_forall_apply_eq_of_forall_apply_mem [FiniteDimens
       (IsSelfAdjoint.star_mul_self c) hx, cfcₙ_eq_cfc hg.continuousOn hg0,
       ContinuousLinearMap.cfc_apply_congr_of_mem (K := E) (g := 0)
         (fun ζ hζ ↦ hxE hζ ▸ hTF _ (hTE ζ hζ)) (fun μ ζ hζ hζ0 hμ ↦ hg₀ μ ?_) hg.continuousOn
-        continuousOn_const hξ, cfc_zero]
-    · rfl
+        continuousOn_const hξ, cfc_zero, _root_.zero_apply]
     have hle : |μ| * ‖ζ‖ ≤ ‖T‖ ^ 2 * ‖ζ‖ := by
       calc |μ| * ‖ζ‖ = ‖star T (T ζ)‖ := by rw [← hxE hζ, hμ, norm_smul, RCLike.norm_ofReal]
         _ ≤ ‖T‖ ^ 2 * ‖ζ‖ := by grw [(star T).le_opNorm, T.le_opNorm, norm_star, ← mul_assoc, sq]
@@ -277,9 +275,10 @@ theorem IsIrreducible.exists_isSelfAdjoint_norm_le_forall_apply_eq (hπ : π.IsI
   -- The real part of a two-sided interpolant on `E` and `E` interpolates `T` on `E`.
   obtain ⟨a, ha, hE, hE'⟩ := hπ.exists_norm_le_forall_apply_eq_and_forall_apply_star_eq E E T
   refine ⟨ℜ a, (ℜ a).property, (realPart.norm_le a).trans ha, fun ξ hξ ↦ ?_⟩
-  rw [map_realPart, realPart_apply_coe, _root_.smul_apply, _root_.add_apply, ← map_star,
-    hE ξ hξ, hE' ξ hξ, hT.star_eq, ← two_smul ℝ (T ξ), smul_smul]
-  norm_num
+  rw [map_realPart]
+  simp only [realPart_apply_coe, _root_.smul_apply, _root_.add_apply, ← map_star, hE ξ hξ,
+    hE' ξ hξ, hT.star_eq]
+  module
 
 /-- **Irreducible representations are algebraically irreducible.** For an irreducible
 representation `π` of a C⋆-algebra on `H` and a nonzero vector `ξ`, every vector of `H` is of the
