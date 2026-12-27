@@ -59,8 +59,9 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
   `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
   extension of scalars to a differential algebra.
-* `TauCeti.exists_mem_baseChange_iSup_add_lie_sum_tmul_mem`: transversality to a sum of homogeneous
-  elements `gⱼ` gives transversality to `∑ⱼ ψⱼ gⱼ` for suitable units `ψⱼ` of `B`.
+* `TauCeti.exists_linearEquiv_lie_sum_tmul`: after extension of scalars, the bracket with a sum of
+  homogeneous elements `gⱼ` is conjugate to the bracket with `∑ⱼ ψⱼ gⱼ` for suitable units `ψⱼ` of
+  `B`, by an automorphism that preserves the grading.
 * `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
   layer and under a transversality condition of this kind, infinitesimal gauge transformations with
   coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
@@ -313,58 +314,55 @@ variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebr
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
 
 omit [Algebra ℚ K] in
-/-- **Transversality to a rescaled element.** Let `𝔤 = ⨁ W μ`, and let `g j` be homogeneous: the
-bracket with `g j` maps `W μ` to `W (τ j μ)`. Suppose that every `x` in the sum of the `W μ` for
-`μ ∈ S` is moved into the sum over `U` by adding `⁅y, ∑ⱼ gⱼ⁆` for some `y` in the sum over `T`.
-After extension of scalars to `B` the same holds for `∑ⱼ ψⱼ gⱼ` in place of `∑ⱼ gⱼ`, if there are
-units `s μ` with `s (τ j μ) = s μ * ψ j`. -/
-theorem exists_mem_baseChange_iSup_add_lie_sum_tmul_mem {Λ J : Type*} [DecidableEq Λ] [Fintype J]
+/-- **Rescaling a sum of homogeneous elements.** Let `𝔤 = ⨁ W μ`, and let `g j` be homogeneous: the
+bracket with `g j` maps `W μ` to `W (τ j μ)`. If there are units `s μ` of `B` with
+`s (τ j μ) = s μ * ψ j`, then some `B`-linear automorphism of `B ⊗ 𝔤`, namely multiplication by
+`s μ` on the extension of each `W μ`, preserves the extensions of all sums of the `W μ` and carries
+the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`. -/
+theorem exists_linearEquiv_lie_sum_tmul {Λ J : Type*} [DecidableEq Λ] [Fintype J]
     {W : Λ → Submodule K 𝔤} (hW : DirectSum.IsInternal W) {g : J → 𝔤} {τ : J → Λ → Λ}
-    (hg : ∀ j μ, ∀ y ∈ W μ, ⁅y, g j⁆ ∈ W (τ j μ)) {S T U : Set Λ}
-    (h : ∀ x ∈ ⨆ μ ∈ S, W μ, ∃ y ∈ ⨆ μ ∈ T, W μ, x + ⁅y, ∑ j, g j⁆ ∈ ⨆ μ ∈ U, W μ)
-    {B : Type*} [CommRing B] [Algebra K B] {ψ : J → B} {s : Λ → Bˣ}
-    (hs : ∀ j μ, (s (τ j μ) : B) = s μ * ψ j) {x : B ⊗[K] 𝔤}
-    (hx : x ∈ (⨆ μ ∈ S, W μ).baseChange B) :
-    ∃ y ∈ (⨆ μ ∈ T, W μ).baseChange B,
-      x + ⁅y, ∑ j, ψ j ⊗ₜ[K] g j⁆ ∈ (⨆ μ ∈ U, W μ).baseChange B := by
-  -- `σ u` multiplies the extension of `W μ` by `u μ`.
-  let σ := (hW.baseChange (S := B)).diagonalAlgHom
-  have hσ (u : Λ → B) {μ} {z} (hz : z ∈ (W μ).baseChange B) : σ u z = u μ • z :=
+    (hg : ∀ j μ, ∀ y ∈ W μ, ⁅y, g j⁆ ∈ W (τ j μ)) {B : Type*} [CommRing B] [Algebra K B]
+    {ψ : J → B} {s : Λ → Bˣ} (hs : ∀ j μ, (s (τ j μ) : B) = s μ * ψ j) :
+    ∃ σ : (B ⊗[K] 𝔤) ≃ₗ[B] B ⊗[K] 𝔤,
+      (∀ (V : Set Λ) (x : B ⊗[K] 𝔤),
+        σ x ∈ (⨆ μ ∈ V, W μ).baseChange B ↔ x ∈ (⨆ μ ∈ V, W μ).baseChange B) ∧
+      ∀ y : B ⊗[K] 𝔤, σ ⁅y, 1 ⊗ₜ[K] ∑ j, g j⁆ = ⁅σ y, ∑ j, ψ j ⊗ₜ[K] g j⁆ := by
+  -- `δ u` multiplies the extension of `W μ` by `u μ`.
+  let δ := (hW.baseChange (S := B)).diagonalAlgHom
+  have hδ (u : Λ → B) {μ} {z} (hz : z ∈ (W μ).baseChange B) : δ u z = u μ • z :=
     (hW.baseChange (S := B)).diagonalAlgHom_apply_of_mem u hz
   have hmem (u : Λ → B) (V : Set Λ) {z} (hz : z ∈ (⨆ μ ∈ V, W μ).baseChange B) :
-      σ u z ∈ (⨆ μ ∈ V, W μ).baseChange B := by
-    suffices (⨆ μ ∈ V, W μ).baseChange B ≤ ((⨆ μ ∈ V, W μ).baseChange B).comap (σ u) from this hz
+      δ u z ∈ (⨆ μ ∈ V, W μ).baseChange B := by
+    suffices (⨆ μ ∈ V, W μ).baseChange B ≤ ((⨆ μ ∈ V, W μ).baseChange B).comap (δ u) from this hz
     simp only [Submodule.baseChange_iSup]
     refine iSup₂_le fun μ hμ z hz ↦ ?_
-    rw [Submodule.mem_comap, hσ u hz]
+    rw [Submodule.mem_comap, hδ u hz]
     exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ hz))
-  have hinv (z) : σ (fun μ ↦ s μ) (σ (fun μ ↦ ↑(s μ)⁻¹) z) = z := by
-    rw [← mul_apply_eq_comp, ← map_mul]
-    simp [Pi.mul_def, ← Pi.one_def]
-  -- `σ s` carries the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`.
-  have hlie (y : B ⊗[K] 𝔤) :
-      σ (fun μ ↦ s μ) ⁅y, 1 ⊗ₜ[K] ∑ j, g j⁆ = ⁅σ (fun μ ↦ s μ) y, ∑ j, ψ j ⊗ₜ[K] g j⁆ := by
-    induction y with
-    | add y z hy hz => rw [add_lie, map_add, map_add, add_lie, hy, hz]
-    | tmul c y =>
-      induction y using hW.induction with
-      | zero => simp
-      | add y z hy hz => rw [TensorProduct.tmul_add, add_lie, map_add, map_add, add_lie, hy, hz]
-      | mem μ y hy =>
-        simp only [hσ _ (Submodule.tmul_mem_baseChange_of_mem c hy), TensorProduct.tmul_sum,
-          lie_sum, map_sum, LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
-          hσ _ (Submodule.tmul_mem_baseChange_of_mem c (hg _ μ y hy)), hs,
-          TensorProduct.smul_tmul', smul_eq_mul]
-        exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_right_comm, mul_assoc _ c]
-  obtain ⟨y, hy, hxy⟩ :=
-    Submodule.exists_mem_baseChange_add_lie_mem h (hmem (fun μ ↦ ↑(s μ)⁻¹) S hx)
-  refine ⟨σ (fun μ ↦ s μ) y, hmem _ T hy, ?_⟩
-  simpa only [map_add, hinv, hlie] using hmem (fun μ ↦ s μ) U hxy
+  have hinv {u v : Λ → B} (huv : u * v = 1) : δ u ∘ₗ δ v = LinearMap.id := by
+    rw [← Module.End.mul_eq_comp, ← map_mul, huv, map_one, Module.End.one_eq_id]
+  let σ : (B ⊗[K] 𝔤) ≃ₗ[B] B ⊗[K] 𝔤 := .ofLinearMap (δ fun μ ↦ s μ) (δ fun μ ↦ ↑(s μ)⁻¹)
+    (hinv (funext fun μ ↦ (s μ).mul_inv)) (hinv (funext fun μ ↦ (s μ).inv_mul))
+  refine ⟨σ, fun V x ↦ ⟨fun h ↦ ?_, hmem _ V⟩, fun y ↦ ?_⟩
+  · rw [← σ.symm_apply_apply x]
+    exact hmem _ V h
+  simp only [σ, LinearEquiv.coe_ofLinearMap]
+  induction y with
+  | add y z hy hz => rw [add_lie, map_add, map_add, add_lie, hy, hz]
+  | tmul c y =>
+    induction y using hW.induction with
+    | zero => simp
+    | add y z hy hz => rw [TensorProduct.tmul_add, add_lie, map_add, map_add, add_lie, hy, hz]
+    | mem μ y hy =>
+      simp only [hδ _ (Submodule.tmul_mem_baseChange_of_mem c hy), TensorProduct.tmul_sum,
+        lie_sum, map_sum, LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
+        hδ _ (Submodule.tmul_mem_baseChange_of_mem c (hg _ μ y hy)), hs,
+        TensorProduct.smul_tmul', smul_eq_mul]
+      exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_right_comm, mul_assoc _ c]
 
 omit [Algebra ℚ K] in
 /-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
 a flat algebra. -/
-private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
+theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
     (h : ∀ y ∈ p, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B] [Module.Flat K B]
     {y : B ⊗[K] 𝔤} (hy : y ∈ p.baseChange B) (hyV : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) :
     y = 0 := by
