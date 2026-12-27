@@ -44,6 +44,8 @@ degree `γ`.
   positive half from the two conditions on weights.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsPositiveLocallyFinite.of_surjective`: local finiteness
   passes to quotients.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsPositiveLocallyFinite.exists_list_prod_e_smul_eq_zero`: if
+  the positive half acts locally finitely, each vector is killed by all `E`-words of some length.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_eq_top`: local finiteness can
   be checked on a spanning set.
 * `isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero`: for finitely many simple
@@ -102,6 +104,24 @@ theorem IsPositiveLocallyFinite.of_surjective {M N : Type*} [AddCommGroup M]
   obtain ⟨m, rfl⟩ := hg n
   exact (h m).subset fun γ ⟨x, hx, hxm⟩ =>
     ⟨x, hx, fun h0 => hxm (by rw [← map_smul, h0, map_zero])⟩
+
+variable {D q M} in
+/-- If the positive half acts locally finitely, then each vector is killed by all `E`-words of some
+length. There may be infinitely many simple roots. For finitely many simple roots the converse is
+`isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero`. -/
+theorem IsPositiveLocallyFinite.exists_list_prod_e_smul_eq_zero (h : IsPositiveLocallyFinite D q M)
+    (m : M) : ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0 := by
+  obtain ⟨L, hL⟩ := ((isPositiveLocallyFinite_iff.mp h m).image Finsupp.degree).bddAbove
+  refine ⟨L + 1, fun w hw => by_contra fun hwm => ?_⟩
+  -- The word is the image of an element of `f` of degree `L + 1`.
+  have hmem := SetLike.list_prod_map_mem_graded (A := 𝒢) w (fun i => Finsupp.single i 1)
+    (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q))
+    fun i _ => halfGenerator_mem_halfGradedPiece _ _ i
+  have hle := hL (Set.mem_image_of_mem Finsupp.degree ⟨_, hmem, by
+    simpa [map_list_prod, Function.comp_def] using hwm⟩)
+  have hdeg : (w.map fun i => Finsupp.single i 1).sum.degree = w.length := by
+    simp [map_list_sum, Function.comp_def]
+  lia
 
 end LocallyFinite
 
