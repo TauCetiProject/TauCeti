@@ -10,6 +10,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.Analysis.Sobolev.W1p.LevelSet
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -39,6 +41,8 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`, `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`:
   the Lagrange finite element functions in `W^{1,p}(Ω)` and in `W^{1,p}_0(Ω)`, both
   finite-dimensional.
+* `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0_zero`: at degree `0` the space in `W^{1,p}_0(Ω)` is
+  zero.
 * `TauCeti.SimplicialMesh.lagrangeEquivW1p`: the linear equivalence between the Lagrange space
   and `lagrangeSubmoduleW1p` of the open mesh domain, so that at positive degree the dimension of
   `lagrangeSubmoduleW1p` is the number of global nodes
@@ -176,6 +180,30 @@ instance finiteDimensional_lagrangeSubmoduleW1p0 :
     ((W1p0 volume Ω p).subtype.restrict fun _ hu => M.mem_lagrangeSubmoduleW1p0_iff.mp hu)
     -- The restricted map keeps the underlying element of `W^{1,p}(Ω)`.
     fun _ _ h => Subtype.ext (Subtype.ext (Subtype.ext_iff.mp h :))
+
+/-- For `p < ∞`, in dimension at least one, the only Lagrange function of degree `0` in
+`W^{1,p}_0(Ω)` is zero: it takes finitely many values, so its weak gradient vanishes. -/
+@[simp]
+theorem lagrangeSubmoduleW1p0_zero [NeZero d] (hp : p ≠ ∞) :
+    M.lagrangeSubmoduleW1p0 0 Ω p = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun u hu ↦ W1p0.eq_zero_of_gradient_eq_zero hp ?_
+  obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p0_iff.1 hu
+  obtain ⟨hv0, hvq⟩ := M.mem_lagrangeSpace_iff.1 hv
+  -- `v` is a constant `c i` on the cell `i` and zero outside the mesh region.
+  choose q hq hvq using hvq
+  choose c hc using fun i ↦ (mem_polynomialsDegLE_zero_iff (Fin d)).1 (hq i)
+  refine Lp.ext ?_
+  filter_upwards [huv, Lp.coeFn_zero (EuclideanSpace ℝ (Fin d)) p
+      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))),
+    W1p.gradient_ae_eq_zero_on_level_set hp (u : W1p volume Ω p) 0,
+    ae_all_iff.2 fun i ↦ W1p.gradient_ae_eq_zero_on_level_set hp (u : W1p volume Ω p) (c i)]
+    with x hx h0 hout hcell
+  rw [h0]
+  by_cases hxM : x ∈ M.domain
+  · rw [M.domain_eq_iUnion, mem_iUnion] at hxM
+    obtain ⟨i, hi⟩ := hxM
+    exact hcell i (by rw [hx, hvq i hi, hc i])
+  · exact hout (hx.trans (hv0 hxM))
 
 variable (p) in
 /-- The Sobolev version of a Lagrange function: an element of `W^{1,p}` of the open mesh domain

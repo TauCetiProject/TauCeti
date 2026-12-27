@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Multigrid
 public import TauCeti.Analysis.Matrix.IterativeMethods.WeightedApproximation
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.PosSemidef.WeightedBound
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.WeightedPower
 
 /-!
@@ -36,6 +38,8 @@ The estimate is proved in the Loewner order, in the form
 * `TauCeti.LevelHierarchy.vCycle_energyOpNorm`: **V-cycle convergence**.
 * `TauCeti.LevelHierarchy.energyNorm_iterate_vCycle_sub_le`: `k` V-cycles reduce the energy norm of
   the error by the factor `(C / (C + 2 m)) ^ k`.
+* `TauCeti.LevelHierarchy.vCycle_energyOpNorm_le_richardson`: the bound `C / (C + 2 m)` for
+  Richardson smoothing `N = Λ⁻¹ I`, under `‖A‖ ≤ Λ` and `Λ ‖A⁻¹ - p A_c⁻¹ r‖ ≤ C`.
 
 ## References
 
@@ -226,6 +230,34 @@ theorem energyNorm_iterate_vCycle_sub_le (hG : ∀ ℓ, H.IsGalerkinLevel ℓ)
     mul_le_mul_of_nonneg_right
       (pow_le_pow_left₀ (energyOpNorm_nonneg _ _) (vCycle_energyOpNorm hG hW hC hsize).2 k)
       (energyNorm_nonneg _ _)
+
+open scoped Matrix.Norms.L2Operator in
+/-- **V-cycle convergence with Richardson smoothing.** Suppose that every level is Galerkin, that
+`N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I` with `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}`, and that
+`Λ_{ℓ+1} ‖A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r‖ ≤ C` at every level, in the Euclidean operator norm. Then the
+symmetric V-cycle with `m` pre- and `m` post-smoothing steps has energy norm at most `C / (C + 2 m)`
+at every level. -/
+theorem vCycle_energyOpNorm_le_richardson {Λ : ℕ → ℝ} (hG : ∀ ℓ, H.IsGalerkinLevel ℓ)
+    (hΛ : ∀ ℓ, ‖H.A (ℓ + 1)‖ ≤ Λ (ℓ + 1)) (hN : ∀ ℓ, H.N (ℓ + 1) = (Λ (ℓ + 1))⁻¹ • 1)
+    (hC : ∀ ℓ, Λ (ℓ + 1) *
+      ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ C) (m ℓ : ℕ) :
+    energyOpNorm (H.A ℓ) (H.multigridMatrix m m 1 ℓ) ≤ C / (C + 2 * m) := by
+  have hΛ0 (ℓ) : 0 ≤ Λ (ℓ + 1) := (norm_nonneg _).trans (hΛ ℓ)
+  have hW (ℓ) : H.IsSymmetricSmoother (fun ℓ ↦ Λ ℓ • 1) ℓ :=
+    isSymmetricSmoother_richardson (hG ℓ).posDef_fine.isHermitian (hΛ ℓ) (hN ℓ)
+  rcases Nat.eq_zero_or_pos (H.size ℓ) with h0 | hsize
+  · have : IsEmpty (Fin (H.size ℓ)) := by rw [h0]; infer_instance
+    have hC0 : 0 ≤ C := (mul_nonneg (hΛ0 0) (norm_nonneg _)).trans (hC 0)
+    rw [Subsingleton.elim (H.multigridMatrix m m 1 ℓ) 0, energyOpNorm_zero]
+    positivity
+  refine (vCycle_energyOpNorm hG hW (fun ℓ ↦ ?_) hsize).2
+  refine ((hW ℓ).posDef_weight (hG ℓ).posDef_fine).posSemidef_smul_inv_sub_of_norm_mul_le
+    (posSemidef_inv_sub_coarse (hG ℓ)).isHermitian ((mul_le_mul_of_nonneg_right ?_
+      (norm_nonneg _)).trans (hC ℓ))
+  let : NormedAlgebra ℝ (Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) 𝕜) :=
+    Matrix.l2OpNormedAlgebraReal
+  rw [norm_smul, Real.norm_of_nonneg (hΛ0 ℓ)]
+  exact mul_le_of_le_one_right (hΛ0 ℓ) l2_opNorm_one_le
 
 end RCLike
 
