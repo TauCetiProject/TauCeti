@@ -197,11 +197,12 @@ protected theorem const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 E
     (hX : HasFiniteVariation X) (c : 𝕜) : HasFiniteVariation (c • X) :=
   (lipschitzWith_smul c).comp_hasFiniteVariation hX
 
-/-- Subtracting its value at a time `a` from a process of finite variation gives a process of
-finite variation, which vanishes at `a`. For `a = ⊥`, this removes the initial value. -/
-theorem sub_const (hX : HasFiniteVariation X) (a : ι) :
-    HasFiniteVariation (fun t ω ↦ X t ω - X a ω) :=
-  hX.sub (hasFiniteVariation_const_fun (X a))
+/-- Subtracting a random variable `c`, constant in time, from a process of finite variation gives
+a process of finite variation. With `c = X a` the result vanishes at the time `a`, and for
+`a = ⊥` this removes the initial value. -/
+theorem sub_const (hX : HasFiniteVariation X) (c : Ω → E) :
+    HasFiniteVariation (fun t ω ↦ X t ω - c ω) :=
+  hX.sub (hasFiniteVariation_const_fun c)
 
 end HasFiniteVariation
 
