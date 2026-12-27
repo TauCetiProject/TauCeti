@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Matroid.Linear.VectorSet
+public import TauCeti.Combinatorics.Matroid.Linear.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Homogenization
 
 /-!
@@ -43,10 +43,12 @@ simple. If `S` is finite, then the lattice is geometric: it is finite, upper sem
 * `Matroid.IsLinearMatroid.isFlat_ofPoint_iff`: the flats of the affine matroid of `p` are the
   preimages of affine subspaces, and `Matroid.IsLinearMatroid.isFlat_affine_iff`: the same for the
   vectors `(p i, 1)`.
-* `Matroid.IsLinearMatroid.eRk_ofPoint_eq_toENat_rank`: the rank of a nonempty set in the affine
-  matroid is one more than the dimension of its affine span.
+* `Matroid.IsLinearMatroid.eRk_ofPoint_eq_toENat_rank_add_one`: the rank of a nonempty set in
+  the affine matroid is one more than the dimension of its affine span.
 * `TauCeti.isFlat_affineMatroidOn_iff`: the flats of `affineMatroidOn K S` are the sets `S ∩ U` for
   the affine subspaces `U`.
+* `TauCeti.coe_sup_flat_affineMatroidOn`: the join of two of these sets `F` and `G` is
+  `S ∩ affineSpan (F ∪ G)`.
 * `TauCeti.grade_flat_affineMatroidOn`: the rank function of the lattice of these sets.
 
 ## References
@@ -95,7 +97,7 @@ theorem indep_ofPoint_iff {p : ι → P} (h : M.IsLinearMatroid K fun i ↦ ofPo
 /-- **Rank is affine dimension plus one**: the rank of a nonempty set `A` in the affine matroid of
 `p` is one more than the dimension of the affine span of the points of `A`, as an extended natural
 number. -/
-theorem eRk_ofPoint_eq_toENat_rank {p : ι → P}
+theorem eRk_ofPoint_eq_toENat_rank_add_one {p : ι → P}
     (h : M.IsLinearMatroid K fun i ↦ ofPoint (R := K) (p i)) (hA : A.Nonempty) :
     M.eRk A = (Module.rank K (vectorSpan K (p '' A))).toENat + 1 := by
   rw [h.eRk_eq_toENat_rank, ← image_image, rank_span_image_ofPoint (hA.image p), map_add,
@@ -129,6 +131,11 @@ lattice of the intersections of `S` with the affine subspaces of `P`. -/
 noncomputable def affineMatroidOn : Matroid P :=
   linearMatroid K (ofPoint : P → Homogenization K P) ↾ S
 
+/-- The affine matroid of a set `S` of points is the restriction to `S` of the affine matroid of all
+points. -/
+theorem affineMatroidOn_eq_restrict :
+    affineMatroidOn K S = linearMatroid K (ofPoint : P → Homogenization K P) ↾ S := (rfl)
+
 /-- The ground set of the affine matroid of a set of points is that set. -/
 @[simp]
 theorem affineMatroidOn_ground : (affineMatroidOn K S).E = S := (rfl)
@@ -151,6 +158,7 @@ variable {K S} {A T : Set P} {x : P}
 
 /-- A point is in the closure of `A` in the affine matroid of `S` exactly when it is in `S` and in
 the affine span of `A ∩ S`. -/
+@[simp]
 theorem mem_closure_affineMatroidOn_iff :
     x ∈ (affineMatroidOn K S).closure A ↔ x ∈ S ∧ x ∈ affineSpan K (A ∩ S) := by
   rw [affineMatroidOn, (isLinearMatroid_linearMatroid K _).mem_closure_restrict_iff,
@@ -181,6 +189,12 @@ theorem isFlat_affineMatroidOn_iff :
   exact Subset.antisymm (subset_inter inter_subset_left (subset_affineSpan K _))
     (inter_subset_inter_right S (affineSpan_le.2 inter_subset_right))
 
+/-- **The join of two of the sets `S ∩ U`**, for the affine subspaces `U`, is the intersection of
+`S` with the affine span of their union. -/
+theorem coe_sup_flat_affineMatroidOn (F G : (affineMatroidOn K S).Flat) :
+    ((F ⊔ G : (affineMatroidOn K S).Flat) : Set P) = S ∩ affineSpan K (F ∪ G : Set P) :=
+  closure_affineMatroidOn_eq (union_subset F.coe_subset_ground G.coe_subset_ground)
+
 /-- The affine matroid of a set of points has no loops. -/
 instance : (affineMatroidOn K S).Loopless := by
   rw [loopless_iff, ← closure_empty, closure_affineMatroidOn_eq (empty_subset S)]
@@ -196,25 +210,26 @@ theorem isFlat_affineMatroidOn_singleton (hx : x ∈ S) : (affineMatroidOn K S).
 
 /-- **Rank is affine dimension plus one**: the rank of a nonempty subset `A` of `S` in the affine
 matroid of `S` is one more than the dimension of its affine span, as an extended natural number. -/
-theorem eRk_affineMatroidOn_eq_toENat_rank (hAS : A ⊆ S) (hA : A.Nonempty) :
+theorem eRk_affineMatroidOn_eq_toENat_rank_add_one (hAS : A ⊆ S) (hA : A.Nonempty) :
     (affineMatroidOn K S).eRk A = (Module.rank K (vectorSpan K A)).toENat + 1 := by
   rw [affineMatroidOn, restrict_eRk_eq _ hAS,
-    (isLinearMatroid_linearMatroid K ofPoint).eRk_ofPoint_eq_toENat_rank (p := id) hA, image_id]
+    (isLinearMatroid_linearMatroid K ofPoint).eRk_ofPoint_eq_toENat_rank_add_one (p := id) hA,
+    image_id]
 
 /-- **Rank is affine dimension plus one**: if a nonempty subset `A` of `S` has a finite-dimensional
 affine span, then the rank of `A` in the affine matroid of `S` is one more than the
 `Module.finrank` of the direction of that span. -/
-theorem eRk_affineMatroidOn_eq_finrank (hAS : A ⊆ S) (hA : A.Nonempty)
+theorem eRk_affineMatroidOn_eq_finrank_add_one (hAS : A ⊆ S) (hA : A.Nonempty)
     [Module.Finite K (vectorSpan K A)] :
     (affineMatroidOn K S).eRk A = Module.finrank K (vectorSpan K A) + 1 := by
-  rw [eRk_affineMatroidOn_eq_toENat_rank hAS hA, ← Module.finrank_eq_rank, map_natCast]
+  rw [eRk_affineMatroidOn_eq_toENat_rank_add_one hAS hA, ← Module.finrank_eq_rank, map_natCast]
 
 /-- The affine matroid of a set of points with a finite-dimensional affine span has finite rank. -/
 instance [Module.Finite K (vectorSpan K S)] : (affineMatroidOn K S).RankFinite := by
   rw [← eRank_ne_top_iff, ← eRk_ground, affineMatroidOn_ground]
   obtain rfl | hS := S.eq_empty_or_nonempty
   · simp
-  · rw [eRk_affineMatroidOn_eq_finrank Subset.rfl hS]
+  · rw [eRk_affineMatroidOn_eq_finrank_add_one Subset.rfl hS]
     exact ENat.natCast_ne_top (_ + 1)
 
 /-- **The rank function of the lattice of the sets `S ∩ U`**, for the affine subspaces `U`: the rank
@@ -224,7 +239,7 @@ theorem grade_flat_affineMatroidOn [(affineMatroidOn K S).RankFinite]
     (F : (affineMatroidOn K S).Flat) (hF : (F : Set P).Nonempty) :
     grade ℕ F = Module.finrank K (vectorSpan K (F : Set P)) + 1 := by
   have hFS : (F : Set P) ⊆ S := by simpa using F.coe_subset_ground
-  have hrk := eRk_affineMatroidOn_eq_toENat_rank (K := K) hFS hF
+  have hrk := eRk_affineMatroidOn_eq_toENat_rank_add_one (K := K) hFS hF
   have htop : (Module.rank K (vectorSpan K (F : Set P))).toENat ≠ ⊤ := fun h ↦
     eRk_ne_top_iff.2 ((affineMatroidOn K S).isRkFinite_set F) (by rw [hrk, h, top_add])
   rw [Flat.grade_eq_toNat_eRk, hrk, ENat.toNat_add htop ENat.one_ne_top, ENat.toNat_one,
@@ -253,6 +268,13 @@ theorem coe_flatOrderIsoAffineMatroidOn_apply
     (h.flatOrderIsoAffineMatroidOn hS F : Set P) = p '' F :=
   coe_flatOrderIsoRestrict_apply _ _ _ F
 
+/-- The points in the set corresponding to a flat are those indexed by the flat. -/
+@[simp]
+theorem mem_flatOrderIsoAffineMatroidOn_apply
+    (h : M.IsLinearMatroid K fun i ↦ ofPoint (R := K) (p i)) (hS : range p = S) {F : M.Flat}
+    {x : P} : x ∈ h.flatOrderIsoAffineMatroidOn hS F ↔ ∃ i ∈ F, p i = x :=
+  mem_flatOrderIsoRestrict_apply _ _ _
+
 /-- The flat corresponding to a set of points consists of the indices of these points. -/
 @[simp]
 theorem coe_flatOrderIsoAffineMatroidOn_symm_apply
@@ -260,5 +282,14 @@ theorem coe_flatOrderIsoAffineMatroidOn_symm_apply
     (F : (TauCeti.affineMatroidOn K S).Flat) :
     ((h.flatOrderIsoAffineMatroidOn hS).symm F : Set ι) = p ⁻¹' F :=
   coe_flatOrderIsoRestrict_symm_apply _ _ _ F
+
+/-- An index is in the flat corresponding to a set of points exactly when its point is in that
+set. -/
+@[simp]
+theorem mem_flatOrderIsoAffineMatroidOn_symm_apply
+    (h : M.IsLinearMatroid K fun i ↦ ofPoint (R := K) (p i)) (hS : range p = S)
+    {F : (TauCeti.affineMatroidOn K S).Flat} {i : ι} :
+    i ∈ (h.flatOrderIsoAffineMatroidOn hS).symm F ↔ p i ∈ F :=
+  mem_flatOrderIsoRestrict_symm_apply _ _ _
 
 end Matroid.IsLinearMatroid

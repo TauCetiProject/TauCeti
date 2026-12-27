@@ -30,8 +30,6 @@ is a family indexed by `S` itself.
 
 * `TauCeti.linearMatroidOn K S`: the matroid on `V` with ground set `S` whose independent sets are
   the linearly independent subsets of `S`.
-* `Matroid.IsLinearMatroid.flatOrderIsoRestrict`: reindexing a family of vectors along a
-  surjection onto a set of indices does not change the lattice of flats.
 * `Matroid.IsLinearMatroid.flatOrderIsoLinearMatroidOn`: the lattice of flats of the linear matroid
   of a family of vectors is `L(S)`, for `S` the set of its values.
 
@@ -42,6 +40,8 @@ is a family indexed by `S` itself.
 * `TauCeti.isFlat_linearMatroidOn_iff_eq_inter_span`: they are the sets `T` with
   `T = S ∩ span T`.
 * `TauCeti.mem_closure_linearMatroidOn_iff`: closure in `linearMatroidOn K S` is linear span.
+* `TauCeti.coe_sup_flat_linearMatroidOn`: the join in `L(S)` of `F` and `G` is
+  `S ∩ span (F ∪ G)`.
 * `TauCeti.grade_flat_linearMatroidOn`: the rank function of `L(S)` is the dimension of the span.
 
 ## References
@@ -62,73 +62,6 @@ public section
 
 open Set Submodule
 
-namespace Matroid.IsLinearMatroid
-
-variable {K V ι κ : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
-  {M : Matroid κ} {N : Matroid ι} {v : ι → V} {p : κ → ι} {S F : Set ι}
-
-/-! ### Restriction to a set of indices -/
-
-/-- The flats of the restriction of a linear matroid to a set `S` of indices are the intersections
-of `S` with the preimages of the linear subspaces. -/
-theorem isFlat_restrict_iff (h : N.IsLinearMatroid K v) :
-    (N ↾ S).IsFlat F ↔ ∃ W : Submodule K V, F = S ∩ v ⁻¹' W := by
-  rw [isFlat_restrict_iff_exists (h.ground_eq ▸ subset_univ S)]
-  simp_rw [h.isFlat_iff, inter_comm S]
-  exact ⟨fun ⟨_, ⟨W, hW⟩, hF⟩ ↦ ⟨W, hW ▸ hF⟩, fun ⟨W, hF⟩ ↦ ⟨_, ⟨W, rfl⟩, hF⟩⟩
-
-/-- An index is in the closure of `A` in the restriction of a linear matroid to a set `S` of indices
-exactly when it is in `S` and its vector is in the span of the vectors of `A ∩ S`. -/
-theorem mem_closure_restrict_iff (h : N.IsLinearMatroid K v) {A : Set ι} {i : ι} :
-    i ∈ (N ↾ S).closure A ↔ i ∈ S ∧ v i ∈ span K (v '' (A ∩ S)) := by
-  simp [h.ground_eq, h.mem_closure_iff, and_comm]
-
-/-- **Reindexing a family of vectors does not change the lattice of flats.** If `p` maps `κ` onto
-the set `S`, then the flats of the linear matroid of the family `v ∘ p` correspond to the flats of
-the restriction to `S` of the linear matroid of `v`, a flat going to its image under `p`. -/
-def flatOrderIsoRestrict (hN : N.IsLinearMatroid K v) (hM : M.IsLinearMatroid K (v ∘ p))
-    (hS : range p = S) : M.Flat ≃o (N ↾ S).Flat where
-  toFun F := ⟨p '' F, by
-    obtain ⟨W, hW⟩ := hM.isFlat_iff.1 F.isFlat
-    exact hN.isFlat_restrict_iff.2
-      ⟨W, by rw [hW, preimage_comp, image_preimage_eq_range_inter, hS]⟩⟩
-  invFun F := ⟨p ⁻¹' F, by
-    obtain ⟨W, hW⟩ := hN.isFlat_restrict_iff.1 F.isFlat
-    exact hM.isFlat_iff.2
-      ⟨W, by rw [hW, preimage_inter, ← hS, preimage_range, univ_inter, preimage_comp]⟩⟩
-  left_inv F := SetLike.coe_injective <| by
-    obtain ⟨W, hW⟩ := hM.isFlat_iff.1 F.isFlat
-    simp only [Flat.coe_mk]
-    rw [hW, preimage_comp, preimage_image_preimage]
-  right_inv F := SetLike.coe_injective <|
-    image_preimage_eq_of_subset (hS ▸ F.coe_subset_ground)
-  map_rel_iff' {F G} := by
-    obtain ⟨W, hW⟩ := hM.isFlat_iff.1 G.isFlat
-    simp only [Equiv.coe_fn_mk, ← SetLike.coe_subset_coe, Flat.coe_mk]
-    rw [image_subset_iff, hW, preimage_comp, preimage_image_preimage]
-
-/-- The flat of the restriction corresponding to a flat `F` is the image of `F`. -/
-@[simp]
-theorem coe_flatOrderIsoRestrict_apply (hN : N.IsLinearMatroid K v)
-    (hM : M.IsLinearMatroid K (v ∘ p)) (hS : range p = S) (F : M.Flat) :
-    (hN.flatOrderIsoRestrict hM hS F : Set ι) = p '' F := (rfl)
-
-/-- The flat corresponding to a flat `F` of the restriction is the preimage of `F`. -/
-@[simp]
-theorem coe_flatOrderIsoRestrict_symm_apply (hN : N.IsLinearMatroid K v)
-    (hM : M.IsLinearMatroid K (v ∘ p)) (hS : range p = S) (F : (N ↾ S).Flat) :
-    ((hN.flatOrderIsoRestrict hM hS).symm F : Set κ) = p ⁻¹' F := (rfl)
-
-/-- Reindexing a family of vectors preserves rank: if `p` maps `κ` into `S`, then the rank of the
-image of `A` under `p` in the restriction to `S` of the linear matroid of `v` is the rank of `A` in
-the linear matroid of `v ∘ p`. -/
-theorem eRk_restrict_image (hN : N.IsLinearMatroid K v) (hM : M.IsLinearMatroid K (v ∘ p))
-    (hS : range p ⊆ S) (A : Set κ) : (N ↾ S).eRk (p '' A) = M.eRk A := by
-  rw [restrict_eRk_eq _ ((image_subset_range p A).trans hS), hN.eRk_eq_toENat_rank,
-    hM.eRk_eq_toENat_rank, image_comp]
-
-end Matroid.IsLinearMatroid
-
 namespace TauCeti
 
 open Matroid
@@ -139,6 +72,11 @@ variable (K : Type*) {V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] 
 `S` whose independent sets are the linearly independent subsets of `S`. Its lattice of flats is the
 lattice `L(S)` of the intersections of `S` with the linear subspaces of `V`. -/
 noncomputable def linearMatroidOn : Matroid V := linearMatroid K (id : V → V) ↾ S
+
+/-- The linear matroid of a set `S` of vectors is the restriction to `S` of the linear matroid of
+all vectors. -/
+theorem linearMatroidOn_eq_restrict :
+    linearMatroidOn K S = linearMatroid K (id : V → V) ↾ S := (rfl)
 
 /-- The ground set of the linear matroid of a set of vectors is that set. -/
 @[simp]
@@ -161,6 +99,7 @@ variable {K S} {A T : Set V} {x : V}
 
 /-- A vector is in the closure of `A` in the linear matroid of `S` exactly when it is in `S` and in
 the span of `A ∩ S`. -/
+@[simp]
 theorem mem_closure_linearMatroidOn_iff :
     x ∈ (linearMatroidOn K S).closure A ↔ x ∈ S ∧ x ∈ span K (A ∩ S) := by
   rw [linearMatroidOn, (isLinearMatroid_linearMatroid K id).mem_closure_restrict_iff, image_id,
@@ -186,6 +125,12 @@ theorem isFlat_linearMatroidOn_iff_eq_inter_span :
   refine ⟨fun h ↦ ?_, fun h ↦ isFlat_linearMatroidOn_iff.2 ⟨_, h⟩⟩
   have hTS : T ⊆ S := by simpa using h.subset_ground
   rw [← closure_linearMatroidOn_eq hTS, h.closure]
+
+/-- **The join in `L(S)`** of two members is the intersection of `S` with the span of their
+union. -/
+theorem coe_sup_flat_linearMatroidOn (F G : (linearMatroidOn K S).Flat) :
+    ((F ⊔ G : (linearMatroidOn K S).Flat) : Set V) = S ∩ span K (F ∪ G : Set V) :=
+  closure_linearMatroidOn_eq (union_subset F.coe_subset_ground G.coe_subset_ground)
 
 /-- The loops of the linear matroid of `S`: the only possible one is the zero vector. -/
 @[simp]
@@ -245,12 +190,28 @@ noncomputable def flatOrderIsoLinearMatroidOn (h : M.IsLinearMatroid K v) (hS : 
 /-- The member of `L(S)` corresponding to a flat is the set of its vectors. -/
 @[simp]
 theorem coe_flatOrderIsoLinearMatroidOn_apply (h : M.IsLinearMatroid K v) (hS : range v = S)
-    (F : M.Flat) : (h.flatOrderIsoLinearMatroidOn hS F : Set V) = v '' F := (rfl)
+    (F : M.Flat) : (h.flatOrderIsoLinearMatroidOn hS F : Set V) = v '' F :=
+  coe_flatOrderIsoRestrict_apply _ _ _ F
+
+/-- The vectors in the member of `L(S)` corresponding to a flat are those indexed by the flat. -/
+@[simp]
+theorem mem_flatOrderIsoLinearMatroidOn_apply (h : M.IsLinearMatroid K v) (hS : range v = S)
+    {F : M.Flat} {x : V} : x ∈ h.flatOrderIsoLinearMatroidOn hS F ↔ ∃ i ∈ F, v i = x :=
+  mem_flatOrderIsoRestrict_apply _ _ _
 
 /-- The flat corresponding to a member of `L(S)` consists of the indices of its vectors. -/
 @[simp]
 theorem coe_flatOrderIsoLinearMatroidOn_symm_apply (h : M.IsLinearMatroid K v) (hS : range v = S)
     (F : (TauCeti.linearMatroidOn K S).Flat) :
-    ((h.flatOrderIsoLinearMatroidOn hS).symm F : Set ι) = v ⁻¹' F := (rfl)
+    ((h.flatOrderIsoLinearMatroidOn hS).symm F : Set ι) = v ⁻¹' F :=
+  coe_flatOrderIsoRestrict_symm_apply _ _ _ F
+
+/-- An index is in the flat corresponding to a member of `L(S)` exactly when its vector is in that
+member. -/
+@[simp]
+theorem mem_flatOrderIsoLinearMatroidOn_symm_apply (h : M.IsLinearMatroid K v) (hS : range v = S)
+    {F : (TauCeti.linearMatroidOn K S).Flat} {i : ι} :
+    i ∈ (h.flatOrderIsoLinearMatroidOn hS).symm F ↔ v i ∈ F :=
+  mem_flatOrderIsoRestrict_symm_apply _ _ _
 
 end Matroid.IsLinearMatroid

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.Rat
 public import TauCeti.Combinatorics.Matroid.Linear.Affine
+public import TauCeti.Combinatorics.Matroid.Linear.VectorSet
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import TauCeti.Combinatorics.Matroid.Flat.Geometric
@@ -47,13 +48,6 @@ example (S : Set P) [Finite S] : Finite (affineMatroidOn K S).Flat := inferInsta
 example (S : Set P) : IsUpperModularLattice (affineMatroidOn K S).Flat := inferInstance
 example (S : Set P) : IsAtomistic (affineMatroidOn K S).Flat := inferInstance
 
-/-- The join of two members of `L(S)` is the intersection of `S` with the span of their union. -/
-example (S : Set V) (F G : (linearMatroidOn K S).Flat) :
-    ((F ⊔ G : (linearMatroidOn K S).Flat) : Set V) = S ∩ Submodule.span K (F ∪ G : Set V) := by
-  have hF : (F : Set V) ⊆ S := by simpa using F.coe_subset_ground
-  have hG : (G : Set V) ⊆ S := by simpa using G.coe_subset_ground
-  rw [Flat.coe_sup, closure_linearMatroidOn_eq (union_subset hF hG)]
-
 /-- The lattice of flats of the linear matroid of the inclusion of `S` is `L(S)`. -/
 noncomputable example (S : Set V) :
     (linearMatroid K ((↑) : S → V)).Flat ≃o (linearMatroidOn K S).Flat :=
@@ -74,32 +68,6 @@ end Geometric
 
 /-! ### Counting flats -/
 
-/-- A set of indices is a flat of a linear matroid if every other index is separated from it by a
-linear form vanishing on the vectors of the set. -/
-private theorem isFlat_of_forall_exists {K V ι : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] {M : Matroid ι} {v : ι → V} (h : M.IsLinearMatroid K v) {F : Set ι}
-    (hF : ∀ i ∉ F, ∃ f : V →ₗ[K] K, (∀ j ∈ F, f (v j) = 0) ∧ f (v i) ≠ 0) : M.IsFlat F := by
-  rw [h.isFlat_iff_eq_preimage_span]
-  refine Subset.antisymm (fun i hi ↦ Submodule.subset_span (mem_image_of_mem v hi)) fun i hi ↦ ?_
-  by_contra hiF
-  obtain ⟨f, hf, hfi⟩ := hF i hiF
-  have hle : Submodule.span K (v '' F) ≤ LinearMap.ker f :=
-    Submodule.span_le.2 (image_subset_iff.2 hf)
-  exact hfi (hle hi)
-
-/-- If the flats of a matroid on `Fin n` are the sets satisfying a decidable condition, then they
-can be counted among the finite sets. -/
-private theorem card_flat_eq {n : ℕ} {M : Matroid (Fin n)} (q : Finset (Fin n) → Prop)
-    [DecidablePred q] (h : ∀ F : Finset (Fin n), M.IsFlat F ↔ q F) :
-    Nat.card M.Flat = (Finset.univ.filter q).card := by
-  classical
-  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr
-    { toFun F := ⟨(F : Set (Fin n)).toFinset, (h _).1 (by simpa using F.isFlat)⟩
-      invFun F := ⟨F.val, (h _).2 F.property⟩
-      left_inv F := SetLike.coe_injective (by simp)
-      right_inv F := Subtype.ext (by simp) }
-
 section Uniform
 
 variable (K : Type*) [DivisionRing K]
@@ -112,7 +80,7 @@ them as soon as they contain two. -/
 theorem isFlat_threeVectors_iff (F : Finset (Fin 3)) :
     (linearMatroid K (threeVectors K)).IsFlat F ↔ (2 ≤ F.card → F = Finset.univ) := by
   have h := isLinearMatroid_linearMatroid K (threeVectors K)
-  refine ⟨fun hF ↦ ?_, fun hF ↦ isFlat_of_forall_exists h fun i hi ↦ ?_⟩
+  refine ⟨fun hF ↦ ?_, fun hF ↦ h.isFlat_of_forall_exists_linearMap fun i hi ↦ ?_⟩
   · obtain ⟨U, hU⟩ := h.isFlat_iff.1 hF
     have hmem (i : Fin 3) : i ∈ F ↔ threeVectors K i ∈ U := by
       rw [← Finset.mem_coe, hU, mem_preimage, SetLike.mem_coe]
@@ -143,7 +111,8 @@ theorem isFlat_threeVectors_iff (F : Finset (Fin 3)) :
 /-- The vectors `(1, 0)`, `(0, 1)` and `(1, 1)` have five flats, over every division ring. -/
 example : Nat.card (linearMatroidOn K (range (threeVectors K))).Flat = 5 := by
   rw [← Nat.card_congr ((isLinearMatroid_linearMatroid K (threeVectors K)
-    ).flatOrderIsoLinearMatroidOn rfl).toEquiv, card_flat_eq _ (isFlat_threeVectors_iff K)]
+    ).flatOrderIsoLinearMatroidOn rfl).toEquiv,
+    Flat.natCard_eq_card_filter _ (isFlat_threeVectors_iff K)]
   decide
 
 end Uniform
@@ -159,7 +128,7 @@ theorem isFlat_fourPoints_iff (F : Finset (Fin 4)) :
   have h := isLinearMatroid_linearMatroid ℚ fun i ↦
     Homogenization.ofPoint (R := ℚ) (fourPoints i)
   refine ⟨fun hF ↦ ?_, fun hF ↦
-    isFlat_of_forall_exists (isLinearMatroid_ofPoint_iff.1 h) fun i hi ↦ ?_⟩
+    (isLinearMatroid_ofPoint_iff.1 h).isFlat_of_forall_exists_linearMap fun i hi ↦ ?_⟩
   · obtain ⟨U, hU⟩ := h.isFlat_ofPoint_iff.1 hF
     have hmem (i : Fin 4) : i ∈ F ↔ fourPoints i ∈ U := by
       rw [← Finset.mem_coe, hU, mem_preimage, SetLike.mem_coe]
@@ -200,7 +169,7 @@ the lines `ad`, `bd`, `cd`, `abc`, and the whole set. -/
 example : Nat.card (affineMatroidOn ℚ (range fourPoints)).Flat = 10 := by
   rw [← Nat.card_congr ((isLinearMatroid_linearMatroid ℚ fun i ↦
     Homogenization.ofPoint (R := ℚ) (fourPoints i)).flatOrderIsoAffineMatroidOn rfl).toEquiv,
-    card_flat_eq _ isFlat_fourPoints_iff]
+    Flat.natCard_eq_card_filter _ isFlat_fourPoints_iff]
   decide
 
 end TauCeti.Examples
