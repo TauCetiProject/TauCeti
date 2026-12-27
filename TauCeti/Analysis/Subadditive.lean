@@ -27,7 +27,10 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
    subadditive ergodic theorem.
 4. **Fekete in `ℝ≥0∞`**: a subadditive sequence `u : ℕ → ℝ≥0∞` with `u 1 < ∞`, or with
    `u 1 ≤ u n` for every `n > 0`, has `u n / n` converging to `⨅ n, u (n + 1) / (n + 1)`, for
-   instance the entropies of the convolution powers of a step law, divided by the time.
+   instance the entropies of the convolution powers of a step law, divided by the time. Dually, a
+   superadditive sequence `u : ℕ → ℝ≥0∞` has `u n / n` converging to `⨆ n, u (n + 1) / (n + 1)`
+   with no hypothesis at all, for instance the orders `ord_I(xⁿ)` of the powers of a ring element
+   with respect to an ideal, which give the asymptotic Samuel function.
 
 ## Main results
 
@@ -48,6 +51,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
   for every `n > 0`, allowing `u 1 = ∞`.
+* `TauCeti.tendsto_div_ennreal_of_superadditive`: Fekete's lemma in `ℝ≥0∞` for superadditive
+  sequences, which needs no finiteness hypothesis.
 
 ## Implementation notes
 
@@ -564,5 +569,66 @@ theorem tendsto_div_ennreal_of_subadditive_of_le {u : ℕ → ℝ≥0∞}
     simpa only [Nat.cast_succ] using iInf_eq_top.2 fun n ↦ h (n + 1) n.succ_pos
   rw [hinf]
   exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦ (h n hn).symm⟩)
+
+/-- The lower half of Fekete's lemma for a superadditive sequence `u` in `ℝ≥0∞`: if
+`a < u k / k` for some `k ≠ 0`, then eventually `a < u n / n`, by comparing `u n` with
+`(n / k) • u k`. -/
+private theorem eventually_lt_div_of_superadditive_ennreal {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u m + u n ≤ u (m + n)) {a : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) (hm : a < u k / k) :
+    ∀ᶠ n : ℕ in atTop, a < u n / n := by
+  -- as every term is nonnegative, `u` is monotone
+  have hmono : Monotone u := monotone_nat_of_le_succ fun n ↦ le_self_add.trans (hu n 1)
+  -- `q` copies of the index `k` give `q • u k ≤ u (q * k)`
+  have hnsmul (q : ℕ) : q • u k ≤ u (q * k) := by
+    induction q with
+    | zero => simp
+    | succ q ih => rw [succ_nsmul, Nat.succ_mul]; exact (add_le_add_left ih _).trans (hu _ _)
+  have hk0 : 0 < k := Nat.pos_of_ne_zero hk
+  rcases eq_or_ne (u k) ∞ with hU | hU
+  · -- if `u k = ∞`, then `u n = ∞` for every `n ≥ k`
+    filter_upwards [eventually_ge_atTop k] with n hn
+    have hun : u n = ∞ := top_le_iff.1 (hU ▸ hmono hn :)
+    rw [hun, ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)]
+    exact hm.trans_le le_top
+  -- otherwise `a` and `u k = μ` are finite with `a * k < μ`
+  have ha' : a ≠ ∞ := ne_top_of_lt (hm.trans_le (ENNReal.div_le_of_le_mul
+    (le_mul_of_one_le_right' (by exact_mod_cast hk0))))
+  lift a to NNReal using ha'
+  obtain ⟨μ, hμ⟩ : ∃ μ : NNReal, (μ : ℝ≥0∞) = u k := ⟨(u k).toNNReal, ENNReal.coe_toNNReal hU⟩
+  rw [← hμ, ENNReal.lt_div_iff_mul_lt (Or.inl (by exact_mod_cast hk))
+    (Or.inl (ENNReal.natCast_ne_top k))] at hm
+  have hm' : (a : ℝ) * k < μ := by exact_mod_cast hm
+  obtain ⟨Q, hQ⟩ := exists_nat_gt ((a : ℝ) * k / (μ - a * k))
+  have hQ' : (a : ℝ) * k < Q * (μ - a * k) := (div_lt_iff₀ (sub_pos.2 hm')).1 hQ
+  filter_upwards [eventually_ge_atTop ((Q + 1) * k)] with n hn
+  have hqQ : Q + 1 ≤ n / k := (Nat.le_div_iff_mul_le hk0).2 hn
+  have hnq : n < k * (n / k + 1) := Nat.lt_mul_div_succ n hk0
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hqQ
+  rw [ENNReal.lt_div_iff_mul_lt (Or.inl (by exact_mod_cast hn0))
+    (Or.inl (ENNReal.natCast_ne_top n))]
+  refine lt_of_lt_of_le ?_ ((hnsmul (n / k)).trans (hmono (Nat.div_mul_le_self n k)))
+  rw [← hμ, nsmul_eq_mul]
+  have hreal : (a : ℝ) * n < (n / k : ℕ) * μ := by
+    have hnq' : (n : ℝ) < k * ((n / k : ℕ) + 1) := by exact_mod_cast hnq
+    have hqQ' : (Q : ℝ) ≤ (n / k : ℕ) := by exact_mod_cast (Nat.le_succ Q).trans hqQ
+    have ha0 : (0 : ℝ) ≤ a := a.coe_nonneg
+    nlinarith
+  exact_mod_cast hreal
+
+/-- **Fekete's lemma in `ℝ≥0∞` for superadditive sequences.** If `u : ℕ → ℝ≥0∞` satisfies
+`u m + u n ≤ u (m + n)` for all `m, n`, then `u n / n` converges to its supremum
+`⨆ n, u (n + 1) / (n + 1)` over the positive indices. No finiteness hypothesis is needed: the
+terms and the limit may be `∞`. -/
+theorem tendsto_div_ennreal_of_superadditive {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u m + u n ≤ u (m + n)) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨆ n : ℕ, u (n + 1) / (n + 1))) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := lt_iSup_iff.1 ha
+    exact eventually_lt_div_of_superadditive_ennreal hu m.succ_ne_zero
+      (by simpa only [Nat.cast_succ] using hm)
+  · filter_upwards [eventually_ge_atTop 1] with n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    refine lt_of_le_of_lt ?_ hb
+    simpa only [Nat.cast_succ] using le_iSup (fun m : ℕ ↦ u (m + 1) / (m + 1)) m
 
 end TauCeti
