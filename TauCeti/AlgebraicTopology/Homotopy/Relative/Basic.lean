@@ -447,4 +447,19 @@ theorem subsingleton_of_surjective (h : Function.Surjective X.pair.map) :
 
 end RelHomotopyGroup
 
+/-- A map of based pairs and its underlying map of pairs, based at the image of the base point,
+induce bijections of relative homotopy sets simultaneously. The two targets have equal base points,
+though not by definition. -/
+theorem BasedTopPair.Hom.bijective_relHomotopyGroupMap_toBased_iff {X Y : BasedTopPair.{u}}
+    (g : X ⟶ Y) {N : Type v} :
+    Function.Bijective (RelHomotopyGroup.map (N := N)
+      (TopPair.Hom.toBased g.toTopPairHom X.basepoint)) ↔
+      Function.Bijective (RelHomotopyGroup.map (N := N) g) := by
+  have key {Q : TopPair.{u}} (f : X.pair ⟶ Q) {y : Q.snd} (hy : TopPair.Hom.snd f X.basepoint = y) :
+      Function.Bijective (RelHomotopyGroup.map (N := N) (TopPair.Hom.toBased f X.basepoint)) ↔
+        Function.Bijective (RelHomotopyGroup.map (N := N) (⟨f, hy⟩ : X ⟶ ⟨Q, y⟩)) := by
+    subst hy
+    rfl
+  exact key g.toTopPairHom g.map_basepoint
+
 end TauCeti

@@ -10,8 +10,8 @@ public import TauCeti.Probability.DenoisingDiffusion.Tweedie
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
@@ -183,11 +183,11 @@ theorem _root_.ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add (hX :
   have hS := memLp_noisyScore (c := c) hX hZ hXZ hXm hZm hs
   have hN : MemLp (fun ω ↦ s⁻¹ • Z ω) 2 P := (hZ.memLp IsGaussian.memLp_two_id).const_smul s⁻¹
   by_cases hfY : MemLp (fun ω ↦ f (c • X ω + s • Z ω)) 2 P
-  · rw [← MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm
-        (f := fun ω ↦ f (c • X ω + s • Z ω) + s⁻¹ • Z ω) (hfY.add hN),
-      ← MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm
-        (f := fun ω ↦ f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω))
-        (hfY.sub hS),
+  · rw [(show Integrable (fun ω ↦ ‖f (c • X ω + s • Z ω) + s⁻¹ • Z ω‖ ^ 2) P from
+        (hfY.add hN).integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
+      (show Integrable (fun ω ↦
+          ‖f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)‖ ^ 2) P from
+        (hfY.sub hS).integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
       ← ENNReal.ofReal_add (integral_nonneg fun _ ↦ by positivity)
         (sub_nonneg.2 (integral_norm_noisyScore_sq_le hX hZ hXZ hXm hZm hs)),
       dsm_eq_esm_add hX hZ hXZ hXm hZm hs hf hfY]

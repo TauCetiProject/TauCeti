@@ -211,17 +211,6 @@ theorem fiedlerValue_le_normalizedCut {W : Matrix V V ℝ} (hW : IsWeightedGraph
     rwa [← normalizedCut_compl hW.symm, normalizedCut_def, hcut, zero_mul]
   exact fiedlerValue_le_normalizedCut_of_pos hW hpos hpos'
 
-/-- With positive degrees, the substitution `u = D^{1/2} g` carries the Laplacian quadratic form
-to that of the normalized Laplacian: `uᵀ 𝓛 u = gᵀ L g`. -/
-theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
-    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
-    (fun i ↦ √(degree W i) * g i) ⬝ᵥ
-      (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
-      g ⬝ᵥ (laplacian W *ᵥ g) := by
-  have hD := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg g
-  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec,
-    ← mulVec_transpose, diagonal_transpose, hD]
-
 /-- **The spectral gap is the second smallest eigenvalue of the normalized Laplacian.** For a
 weighted graph with positive degrees on at least two vertices, the spectral gap is the
 eigenvalue `λ_{n-2}` of `𝓛` in the decreasing enumeration, the second smallest. -/

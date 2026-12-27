@@ -172,14 +172,8 @@ private theorem sum_integral_fderiv_mul_divKernel_sub [FiniteDimensional ℝ E] 
     simpa only [sub_add_cancel] using hy.comp_sub_right t
   rw [← integral_finsetSum _ fun i _ ↦ hint i]
   simp_rw [sum_fderiv_mul_divKernel b μ]
-  -- The kernel has divergence `δ₀`; move the pole to `t`.
-  have hdiv := integral_inner_divergenceKernel_gradient (μ := μ) (φ := fun y ↦ φ (y + t))
-    (hφ.comp (contDiff_id.add contDiff_const)) (hφc.comp_homeomorph (Homeomorph.addRight t))
-  simp only [inner_gradient_right, conj_trivial, fderiv_comp_add_right, zero_add] at hdiv
-  have hshift := integral_add_right_eq_self (μ := μ)
-    (fun x ↦ fderiv ℝ φ x (divergenceKernel μ (x - t))) t
-  simp only [add_sub_cancel_right] at hshift
-  rw [integral_neg, ← hshift, hdiv, neg_neg]
+  -- The kernel with pole `t` has divergence `δₜ`.
+  rw [integral_neg, hφ.integral_fderiv_apply_divergenceKernel_sub hφc t, neg_neg]
 
 /-- The gradient of the Newtonian potential of `h`, assembled from its components along an
 orthonormal basis. -/
@@ -736,7 +730,7 @@ This is `TauCeti.exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq` appl
 outside `B`. -/
 theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [FiniteDimensional ℝ E]
     [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure] {x₀ : E} {r : ℝ}
-    (hr : 0 ≤ r) {f : E → ℝ} (hf : IntegrableOn f (ball x₀ r) μ) :
+    {f : E → ℝ} (hf : IntegrableOn f (ball x₀ r) μ) :
     ∃ H : E → E, AEStronglyMeasurable H μ ∧
       (∀ {p : ℝ≥0∞}, 1 ≤ p → eLpNorm H p (μ.restrict (ball x₀ r)) ≤
         ENNReal.ofReal (finrank ℝ E * (2 * r)) * eLpNorm f p (μ.restrict (ball x₀ r))) ∧
@@ -750,7 +744,9 @@ theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [Finit
       indicator_of_notMem (fun hxB => hx (ball_subset_closedBall hxB)) f
   obtain ⟨H, hHm, hHle, hHeq⟩ := exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq μ hhi hhc
   refine ⟨H, hHm, fun {p} hp => ?_, fun φ hφ1 hφs => ?_⟩
-  · refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp).trans ?_
+  · rcases lt_or_ge r 0 with hr | hr
+    · simp [ball_eq_empty.2 hr.le]
+    refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp).trans ?_
     rw [eLpNorm_congr_ae (indicator_ae_eq_restrict measurableSet_ball.nullMeasurableSet)]
     gcongr
     exact diam_ball hr

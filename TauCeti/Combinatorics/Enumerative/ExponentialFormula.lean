@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.PowerSeries.Borel
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Factorial.Field
-import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.MarkedPart
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
@@ -64,6 +64,10 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   of two sequences to the product of their exponential generating functions
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
   `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
+  Every power series is the exponential generating function of one sequence
+  (`PowerSeries.egf_factorial_mul_coeff`), and multiplication by `X`, the operator `X · d/dX` and
+  rescaling act on the sequence by `TauCeti.X_mul_egf`, `TauCeti.X_mul_derivative_egf` and
+  `TauCeti.rescale_egf`.
   It also expresses `exp (r X)` (`TauCeti.rescale_exp_eq_egf`), `PowerSeries.cos`
   (`TauCeti.cos_eq_egf`), `exp X + exp (-X)` (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) and
   `PowerSeries.log` (`TauCeti.log_eq_egf`) as exponential generating functions.
@@ -167,6 +171,23 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
   ext n
   simp [mul_smul_comm]
 
+/-- Every power series `f` over a `ℚ`-algebra is the exponential generating function of the
+sequence `n! [Xⁿ] f`. -/
+theorem _root_.PowerSeries.egf_factorial_mul_coeff (f : R⟦X⟧) :
+    egf (fun n => (n ! : R) * coeff n f) = f := by
+  ext n
+  rw [coeff_egf, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+
+/-- Multiplying an exponential generating function by `X` sends the sequence `aₙ` to `n aₙ₋₁`,
+with value `0` at `n = 0`. -/
+theorem X_mul_egf (a : ℕ → R) : X * egf a = egf fun n => n * a (n - 1) := by
+  ext n
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [coeff_succ_X_mul, coeff_egf, coeff_egf, Nat.algebraMap_one_div_factorial_eq_mul,
+      Nat.add_sub_cancel, Nat.cast_succ, mul_assoc]
+
 /-- A ring homomorphism between `ℚ`-algebras maps the exponential generating function of a
 sequence to that of the image sequence. -/
 @[simp]
@@ -266,6 +287,20 @@ theorem derivative_egf (a : ℕ → R) : d⁄dX (egf a) = egf fun n => a (n + 1)
   ext n
   rw [coeff_derivative, coeff_egf, coeff_egf, mul_right_comm,
     ← Nat.algebraMap_one_div_factorial_eq_mul]
+
+/-- The Euler operator `X · d/dX` multiplies the `n`th term of the sequence of an exponential
+generating function by `n`. -/
+theorem X_mul_derivative_egf (a : ℕ → R) : X * d⁄dX (egf a) = egf fun n => n * a n := by
+  rw [derivative_egf, X_mul_egf]
+  congr 1
+  ext n
+  cases n <;> simp
+
+/-- Rescaling the variable of an exponential generating function by `c` multiplies the `n`th term
+of the sequence by `cⁿ`. -/
+theorem rescale_egf (c : R) (a : ℕ → R) : rescale c (egf a) = egf fun n => c ^ n * a n := by
+  ext n
+  rw [coeff_rescale, coeff_egf, coeff_egf, mul_left_comm]
 
 /-- **Labelled products of exponential generating functions.** For a finite family `c` of
 sequences, `n!` times the coefficient of `Xⁿ` in `∏ᵢ egf (cᵢ)` is the sum over all maps

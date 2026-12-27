@@ -42,6 +42,9 @@ thinness then discharges the equation the preimage has to satisfy.
   every square to a commutative square.
 * `CategoryTheory.Functor.map_comp_map_eq`: a functor out of a thin category sends a composite of
   two morphisms to the image of any morphism between the endpoints.
+* `CategoryTheory.Functor.inv_eq_map_of_hom_eq_map`: for a functor `F` out of a thin category, if
+  an isomorphism `F.obj X ≅ F.obj Y` is the image of a morphism `X ⟶ Y`, then its inverse is the
+  image of any morphism `Y ⟶ X`.
 * `CategoryTheory.Functor.map_eq_id`: a functor out of a thin category sends every endomorphism to
   the identity.
 * `CategoryTheory.Functor.map_apply_eq_self`, `CategoryTheory.Functor.map_map_apply`: the same
@@ -103,6 +106,13 @@ morphism between the endpoints: in a thin category there is only one such morphi
 theorem map_comp_map_eq (F : J ⥤ C) {X Y Z : J} (i : X ⟶ Y) (j : Y ⟶ Z) (k : X ⟶ Z) :
     F.map i ≫ F.map j = F.map k := by
   rw [← F.map_comp, Subsingleton.elim (i ≫ j) k]
+
+/-- Let `F` be a functor out of a thin category. If the morphism of an isomorphism
+`F.obj X ≅ F.obj Y` is the image of a morphism `X ⟶ Y`, then its inverse is the image of any
+morphism `Y ⟶ X`. -/
+theorem inv_eq_map_of_hom_eq_map (F : J ⥤ C) {X Y : J} (e : F.obj X ≅ F.obj Y) {i : X ⟶ Y}
+    (h : e.hom = F.map i) (j : Y ⟶ X) : e.inv = F.map j :=
+  Iso.inv_ext (by rw [h, map_comp_map_eq F i j (𝟙 X), F.map_id])
 
 /-- A functor out of a thin category sends every endomorphism to the identity: in a thin category
 the only endomorphism of an object is the identity. -/

@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.Separable.PrimeDegree
 import TauCeti.GroupTheory.Solvable.Basic
@@ -134,28 +135,17 @@ theorem solvableByRad_eq_top_of_isSolvable {K L : Type*} [Field K] [Field L] [Al
     Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ NeZero.ne n (zero_dvd_iff.1 (h ▸ hn)))
   set S := solvableByRad K L
   by_contra hS
-  -- `Gal(L/S)` is a nontrivial solvable group, so it has a normal subgroup `N` of prime index `p`.
+  -- `L/S` is a nontrivial solvable extension, so it has a cyclic subextension `M/S` of prime
+  -- degree `p`.
   have : Group.IsSolvable Gal(L/S) := (fixingSubgroupEquiv S).isSolvable_congr.mp inferInstance
-  have : Nontrivial Gal(L/S) := by
-    rw [← Finite.one_lt_card_iff_nontrivial, IsGalois.card_aut_eq_finrank]
-    have := finrank_eq_one_iff_eq_top.not.mpr hS
-    have := finrank_pos (R := S) (M := L)
-    omega
-  obtain ⟨N, hN, hp⟩ := Group.IsSolvable.exists_normal_index_prime Gal(L/S)
-  -- The fixed field `M` of `N` is a cyclic extension of `S` of degree `p`.
-  let M := fixedField N
-  have hM : finrank S M = N.index := by
-    rw [finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField]
-  have : IsGalois S M := IsGalois.of_fixedField_normal_subgroup N
-  have : Fact N.index.Prime := ⟨hp⟩
-  have : IsCyclic Gal(M/S) :=
-    isCyclic_of_prime_card (p := N.index) (by rw [IsGalois.card_aut_eq_finrank, hM])
+  obtain ⟨M, hM, hp⟩ :=
+    exists_isGalois_finrank_prime_of_isSolvable S L (finrank_eq_one_iff_eq_top.not.mpr hS)
+  have : IsCyclic Gal(M/S) := isCyclic_aut_of_prime_finrank hp
   -- `S` contains a primitive `p`-th root of unity, since `p ∣ [L : K] ∣ n`.
-  have hpn : N.index ∣ n :=
-    N.index_dvd_card.trans <| (IsGalois.card_aut_eq_finrank S L).dvd.trans <|
+  have hpn : finrank S M ∣ n :=
+    (Dvd.intro _ (finrank_mul_finrank S M L)).trans <|
       (Dvd.intro_left _ (finrank_mul_finrank K S L)).trans hn
   have hroot : (primitiveRoots (finrank S M) S).Nonempty := by
-    rw [hM]
     have h := hζ.pow_of_dvd (Nat.div_ne_zero_iff_of_dvd hpn |>.2 ⟨NeZero.ne n, hp.ne_zero⟩)
       (Nat.div_dvd_of_dvd hpn)
     rw [Nat.div_div_self hpn (NeZero.ne n)] at h
@@ -166,7 +156,7 @@ theorem solvableByRad_eq_top_of_isSolvable {K L : Type*} [Field K] [Field L] [Al
     rw [← SubmonoidClass.coe_pow, ← ha, coe_algebraMap_apply, IntermediateField.algebraMap_apply]
   have hαS : (α : L) ∈ S := solvableByRad.rad_mem finrank_pos.ne' (hpow ▸ a.property)
   have hbot : S⟮α⟯ = ⊥ := adjoin_simple_eq_bot_iff.2 (mem_bot.2 ⟨⟨α, hαS⟩, Subtype.ext (by simp)⟩)
-  rw [hα, eq_comm, bot_eq_top_iff_finrank_eq_one, hM] at hbot
+  rw [hα, eq_comm, bot_eq_top_iff_finrank_eq_one] at hbot
   exact hp.ne_one hbot
 
 /-- **Solvable normal extensions embed into radicals.** Let `E / F` be a normal extension with

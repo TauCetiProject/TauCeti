@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import TauCeti.Analysis.MellinInversion
 public import TauCeti.Analysis.MellinTransform.SmoothCutoff
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
-import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Order.Floor.Semiring
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -383,7 +383,7 @@ theorem norm_sum_sub_tsum_mul_smoothCutoff_le {f : ℕ → ℂ} {B : ℝ}
     have hzy : 2 ^ (-ε) * X ≤ 2 ^ ε * X := by
       gcongr
       exacts [by norm_num, by linarith]
-    have := card_Ioo_floor_ceil_le (by positivity) hzy
+    have := card_Ioo_floor_ceil_le hzy
     nlinarith [rpow_sub_rpow_neg_le two_pos hε.le hε1]
   rw [sum_sub_tsum_mul_smoothCutoff_eq hνs hνm hε hε1 hX0]
   calc _ ≤ T.card * (3 * B * Real.log X) := by simpa using norm_sum_le_of_le T hterm

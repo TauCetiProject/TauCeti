@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Character
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Connected
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -44,6 +46,10 @@ The parametrization exchanges the two diagonal entries: the first diagonal chara
   matrix of `w b w⁻¹`.
 * `TauCeti.SpecialLinear.UpperTriangular.coe_pointsMulEquiv_comp_oppositeCoordinateMap_one_one`:
   the second diagonal entry of `w b w⁻¹` is the first diagonal character of `B`.
+* `TauCeti.SpecialLinear.UpperTriangular.smoothCommHopfAlgProperty_quotient_conjugate_weylPoint` and
+  `TauCeti.SpecialLinear.UpperTriangular.
+    geometricallyConnectedCommHopfAlgProperty_quotient_conjugate_weylPoint`: `w B w⁻¹` is smooth,
+  and over a field it is geometrically connected.
 
 ## References
 
@@ -159,6 +165,23 @@ theorem coe_pointsMulEquiv_comp_oppositeCoordinateMap_one_one
       Matrix (Fin 2) (Fin 2) A) 1 1 = ((diagonalGroupLike R 2 0).characterValue A b : A) := by
   rw [coe_pointsMulEquiv_comp_oppositeCoordinateMap, val_characterValue_diagonalGroupLike]
   simp
+
+/-- The lower-triangular subgroup `w B w⁻¹` of `SL₂` is smooth. -/
+theorem smoothCommHopfAlgProperty_quotient_conjugate_weylPoint :
+    smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra R 2)
+      ((definingHopfIdeal R 2).conjugate (weylPoint R))) :=
+  (HopfIdeal.prop_quotient_conjugate_iff (smoothCommHopfAlgProperty R) _ _).mpr
+    (smoothCommHopfAlgProperty_coordinateHopfAlgebra R 2)
+
+/-- The lower-triangular subgroup `w B w⁻¹` of `SL₂` is geometrically connected over every
+field. -/
+theorem geometricallyConnectedCommHopfAlgProperty_quotient_conjugate_weylPoint
+    (k : Type u) [Field k] :
+    geometricallyConnectedCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2)
+        ((definingHopfIdeal k 2).conjugate (weylPoint k))) :=
+  (HopfIdeal.prop_quotient_conjugate_iff (geometricallyConnectedCommHopfAlgProperty k) _ _).mpr
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra 2 k)
 
 end UpperTriangular
 

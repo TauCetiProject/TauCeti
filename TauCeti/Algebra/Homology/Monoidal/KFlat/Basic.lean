@@ -13,9 +13,11 @@ public import TauCeti.Algebra.Homology.Single.Coproduct
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.HomotopyCofiber
 
 /-!
@@ -50,7 +52,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
 
 ## Main definitions and results
 
-* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms.
+* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms
+  and shifts.
 * `CategoryTheory.Limits.IsZero.isKFlat`: every zero complex is K-flat.
 * `CochainComplex.isKFlat_of_homotopyEquiv`, `CochainComplex.isKFlat_shift_iff`: invariance
   under homotopy equivalence and shifts.
@@ -157,6 +160,13 @@ lemma isKFlat_shift_iff (K : CochainComplex C ℤ) (n : ℤ) : (K⟦n⟧).IsKFla
     ((shiftFunctorCompIsoId _ n (-n) (add_neg_cancel n)).app K),
     fun _ ↦ inferInstance⟩
 
+variable (C) in
+instance : (CochainComplex.kFlat C).IsStableUnderShift ℤ where
+  isStableUnderShiftBy n := ⟨fun K hK ↦ by
+    rw [kFlat_iff] at hK
+    rw [ObjectProperty.prop_shift_iff, kFlat_iff]
+    infer_instance⟩
+
 end CochainComplex
 
 namespace CategoryTheory.ShortComplex.ShortExact
@@ -236,8 +246,7 @@ instance isKFlat_tensorUnit : IsKFlat (HomologicalComplex.tensorUnit C (.up ℤ)
 instance isKFlat_mappingCone {K L : CochainComplex C ℤ} (φ : K ⟶ L) [K.IsKFlat] [L.IsKFlat] :
     (mappingCone φ).IsKFlat := by
   let S := mappingCone.triangleRotateShortComplex φ
-  have hS : S.ShortExact := shortExact_of_degreewise_shortExact _ fun n ↦
-    (mappingCone.triangleRotateShortComplexSplitting φ n).shortExact
+  have hS : S.ShortExact := mappingCone.shortExact_triangleRotateShortComplex φ
   have (n : ℤ) : IsSplitMono (S.f.f n) :=
     (mappingCone.triangleRotateShortComplexSplitting φ n).isSplitMono_f
   have : S.X₁.IsKFlat := inferInstanceAs L.IsKFlat

@@ -40,8 +40,7 @@ theorem counitPointsMulEquiv_pointInCounitAlgebra
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) :
     counitPointsMulEquiv n (Derivation.pointInCounitAlgebra B g) = pointsMulEquiv n g := by
   rw [Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-    counitPointsMulEquiv_eq_pointsMulEquiv, ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
-    MulEquiv.apply_symm_apply]
+    counitPointsMulEquiv_pointsMulEquiv_symm]
 
 /-- **The adjoint representation of `GLₙ` is conjugation of matrices.** -/
 theorem tangentMatrix_adjointRepresentation (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B))

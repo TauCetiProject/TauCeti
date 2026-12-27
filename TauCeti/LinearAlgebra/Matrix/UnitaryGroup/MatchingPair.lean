@@ -49,6 +49,9 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 * `Matrix.isNormRoot_iff`, `Matrix.isMatchingPair_iff`: the defining conditions of norm roots and
   matching pairs, with projections such as `Matrix.IsNormRoot.isRootQuotient` and
   `Matrix.IsMatchingPair.invariant`.
+* `Matrix.IsMatchingPair.of_support_subset`: functions `f`, `φ` supported in the supports of a
+  matching pair `f₀`, `φ₀`, with `φ` invariant under twisted conjugation by `K`, and agreeing where
+  `j g` is the twisted norm of `a` and `f₀ g = φ₀ a ≠ 0`, form a matching pair.
 * `Matrix.IsNormRoot.dvd_sub_pow`: for a norm root `z` with `u = 1` and a unitary `γ` with
   characteristic polynomial `P`, `P` divides a power of `X * N'(v) - N`, where `N` is the twisted
   norm of `z`, `N'` has conjugated coefficients and `v(γ) = γ⁻¹`.
@@ -82,7 +85,9 @@ instance of `MonoidHom.TwistedCocycleSplitsOn`.
 `New.IsNormRoot.dvd_pow_of_charpoly_eq` and `exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem`
 in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of the same repository and commit;
 `Matrix.IsNormRoot.isCoprime` and `Matrix.IsNormRoot.isUnit_aeval` are a step of
-`New.exists_global_root` there.
+`New.exists_global_root` there. `Matrix.IsMatchingPair.of_support_subset` is a step of
+`New.isMatchingPairAbove_inflateConj` in `src/Lib/GaloisRep/BaseChange/ShintaniLift.lean` of the
+same repository and commit.
 -/
 
 public section
@@ -255,6 +260,29 @@ theorem exists_isNormRoot (h : IsMatchingPair hσ q u D j K f φ) {P : R[X]}
         (∀ g, j g = γ → (unitaryMap σ hσ).twistedNorm q a = γ → f g = φ a) ∧
         ∀ δ, (unitaryMap σ hσ).twistedNorm q δ = γ → φ δ ≠ 0 → a⁻¹ * δ ∈ K :=
   h.2 P hP hPσ
+
+/-- **Matching pairs with smaller supports.** Let `f₀`, `φ₀` be a matching pair and let `f`, `φ`
+be supported in the supports of `f₀` and `φ₀`, with `φ` invariant under twisted conjugation by
+`K`. If `f g = φ a` whenever `j g` is the twisted norm of `a` and `f₀ g = φ₀ a ≠ 0`, then `f`, `φ`
+form a matching pair: the norm roots of `f₀`, `φ₀` serve. -/
+theorem of_support_subset {M₀ : Type*} [Zero M₀] {f₀ : A → M₀} {φ₀ : unitary (Matrix n n R) → M₀}
+    (h : IsMatchingPair hσ q u D j K f₀ φ₀)
+    (hf : Function.support f ⊆ Function.support f₀)
+    (hφ : Function.support φ ⊆ Function.support φ₀)
+    (hinv : ∀ k ∈ K, ∀ δ, φ (k⁻¹ * δ * unitaryMap σ hσ k) = φ δ)
+    (hval : ∀ g a, j g = (unitaryMap σ hσ).twistedNorm q a → f₀ g = φ₀ a → f₀ g ≠ 0 →
+      f g = φ a) :
+    IsMatchingPair hσ q u D j K f φ := by
+  refine isMatchingPair_iff.2 ⟨hinv, fun P hP hPσ ↦ ?_⟩
+  obtain ⟨z, hz, hz'⟩ := h.exists_isNormRoot ((Set.image_mono (Set.union_subset_union
+    (Set.image_mono hf) (Set.image_mono hφ))) hP) hPσ
+  refine ⟨z, hz, fun γ a hγ ha ↦ ⟨fun g hg hga ↦ ?_, fun δ hδ hφδ ↦ (hz' γ a hγ ha).2 δ hδ
+    (hφ hφδ)⟩⟩
+  have h₀ := (hz' γ a hγ ha).1 g hg hga
+  by_cases hf₀ : f₀ g = 0
+  · rw [Function.notMem_support.1 fun h ↦ hf h hf₀,
+      Function.notMem_support.1 fun h ↦ hφ h (h₀ ▸ hf₀)]
+  · exact hval g a (hg.trans hga.symm) h₀ hf₀
 
 end IsMatchingPair
 

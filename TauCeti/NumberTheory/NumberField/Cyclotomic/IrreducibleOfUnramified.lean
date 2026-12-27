@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import TauCeti.NumberTheory.Cyclotomic.Irreducible
 public import TauCeti.NumberTheory.RamificationInertia.NumberField
+import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
 # Unramifiedness makes the cyclotomic polynomial irreducible over a number field
@@ -27,6 +28,10 @@ unramified in `K`. Hence `e(𝔔 / 𝔮) ≥ φ(p^(k+1))`, while `e(𝔔 / 𝔮)
 `[F : K] ≥ φ(p^(k+1))`, which is irreducibility of `Φ_{p^(k+1)}` over `K` by
 `IsCyclotomicExtension.irreducible_cyclotomic_of_totient_le_finrank`.
 
+The same squeeze describes the primes above `p`. As `e(𝔔 / 𝔮) = [F : K]` and
+`e(𝔔 / 𝔮) f(𝔔 / 𝔮) ≤ [F : K]`, the residue degree is `1`; as the decomposition group of `𝔔` in
+the Galois group of `F / K` has order `e f = [F : K]`, every automorphism of `F / K` fixes `𝔔`.
+
 The intersection `L ⊓ K(ζ_p) = ⊥` for an extension `L / K` gives none of this: it constrains `L`,
 whereas `[K(ζ_p) : K]` is a proper divisor of `p - 1` exactly when `K ∩ ℚ(ζ_p) ≠ ℚ`. The witness
 `K = ℚ(√5)`, `p = 5` is `Polynomial.not_irreducible_cyclotomic_five_of_sq_eq_five`.
@@ -39,6 +44,12 @@ whereas `[K(ζ_p) : K]` is a proper divisor of `p - 1` exactly when `K ∩ ℚ(�
   unramified in `K`.
 * `IsCyclotomicExtension.ramificationIdx_eq_totient`: every prime of `𝓞 F` above `p` has
   ramification index exactly `φ(p^(k+1))` over `𝓞 K`, so `F / K` is totally ramified there.
+* `IsCyclotomicExtension.finrank_eq_totient_of_unramified`: `[F : K] = φ(p^(k+1))` when `p` is
+  unramified in `K`.
+* `IsCyclotomicExtension.inertiaDeg_eq_one_of_unramified` and
+  `IsCyclotomicExtension.smul_eq_of_unramified`: when `p` is unramified in `K`, every prime of
+  `𝓞 F` above `p` has residue degree `1` over `𝓞 K` and is fixed by `Gal(F / K)`, so it is the only
+  prime above its contraction.
 * `IsCyclotomicExtension.inf_eq_bot_prime_pow_of_unramified`: for intermediate fields `A` and `B`
   of `Ω / K` with `B` a `p^(k+1)`-th cyclotomic extension, `p` unramified in `A` gives
   `A ⊓ B = ⊥`.
@@ -67,7 +78,7 @@ through coprimality to the discriminant; the results here are restated through u
 public section
 
 open Polynomial
-open scoped NumberField
+open scoped NumberField Pointwise
 
 
 namespace IsCyclotomicExtension
@@ -149,6 +160,68 @@ theorem ramificationIdx_eq_totient (p k : ℕ) [Fact p.Prime] {F : Type*} [Field
   exact le_antisymm (𝔔.ramificationIdx_le_finrank_of_numberField.trans (finrank_le_totient K F))
     (totient_le_ramificationIdx p k hur 𝔔)
 
+/-- **The degree of a cyclotomic extension above an unramified prime.** If `p` is unramified in
+`K`, a `p^(k+1)`-th cyclotomic extension `F / K` has degree exactly `φ(p^(k+1))`: the degree of any
+cyclotomic extension is at most `φ(p^(k+1))`, and `totient_le_finrank_of_unramified` is the other
+bound. -/
+theorem finrank_eq_totient_of_unramified (p k : ℕ) [Fact p.Prime] (F : Type*) [Field F]
+    [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
+    (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
+      Algebra.IsUnramifiedAt ℤ 𝔮) : Module.finrank K F = (p ^ (k + 1)).totient :=
+  have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  le_antisymm (finrank_le_totient K F) (totient_le_finrank_of_unramified p k F hur)
+
+/-- **A cyclotomic extension has residue degree one above an unramified prime.** If `p` is
+unramified in `K`, every prime `𝔔` of `𝓞 F` above `p` has inertia degree `1` over `𝓞 K`, as
+for every totally ramified prime
+(`TauCeti.RamificationInertia.inertiaDeg_eq_one_of_ramificationIdx_eq_finrank`).
+
+Source: Sharifi, *Algebraic Number Theory*, Theorem 2.5.11; Milne, *Algebraic Number Theory*,
+Proposition 6.2 for the base `ℚ`. -/
+theorem inertiaDeg_eq_one_of_unramified (p k : ℕ) [Fact p.Prime] {F : Type*} [Field F]
+    [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
+    (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
+    Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
+    [𝔔.LiesOver (Ideal.span {(p : ℤ)})] : 𝔔.inertiaDeg (𝓞 K) = 1 := by
+  have : FiniteDimensional K F := finiteDimensional {p ^ (k + 1)} K F
+  have : NumberField F := .of_module_finite K F
+  refine TauCeti.RamificationInertia.inertiaDeg_eq_one_of_ramificationIdx_eq_finrank 𝔔 ?_
+  rw [ramificationIdx_eq_totient p k hur 𝔔, ← finrank_eq_totient_of_unramified p k F hur,
+    IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
+
+/-- **A prime above `p` takes up the whole degree.** If `p` is unramified in `K`, every prime `𝔔`
+of `𝓞 F` above `p` satisfies `e(𝔔 / 𝓞 K) f(𝔔 / 𝓞 K) = [F : K]`: by `ramificationIdx_eq_totient`
+the ramification index alone is already the degree, and the inertia degree is `1` by
+`inertiaDeg_eq_one_of_unramified`.
+
+Source: Sharifi, *Algebraic Number Theory*, Theorem 2.5.11. -/
+theorem ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified (p k : ℕ) [Fact p.Prime]
+    {F : Type*} [Field F] [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
+    (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
+    Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
+    [𝔔.LiesOver (Ideal.span {(p : ℤ)})] :
+    𝔔.ramificationIdx (𝓞 K) * 𝔔.inertiaDeg (𝓞 K) = Module.finrank K F := by
+  rw [inertiaDeg_eq_one_of_unramified p k hur 𝔔, mul_one, ramificationIdx_eq_totient p k hur 𝔔,
+    finrank_eq_totient_of_unramified p k F hur]
+
+/-- **The Galois group fixes every prime above an unramified prime.** If `p` is unramified in `K`,
+every automorphism of a `p^(k+1)`-th cyclotomic extension `F / K` fixes every prime `𝔔` of `𝓞 F`
+above `p`. The decomposition group of `𝔔` has order `e f`, which is `[F : K]` by
+`ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified`, so it is the whole Galois group.
+Equivalently, `𝔔` is the only prime of `𝓞 F` above its contraction to `𝓞 K`. -/
+theorem smul_eq_of_unramified (p k : ℕ) [Fact p.Prime] {F : Type*} [Field F]
+    [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
+    (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
+    Algebra.IsUnramifiedAt ℤ 𝔮) (σ : F ≃ₐ[K] F) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
+    [𝔔.LiesOver (Ideal.span {(p : ℤ)})] : σ • 𝔔 = 𝔔 := by
+  have : FiniteDimensional K F := finiteDimensional {p ^ (k + 1)} K F
+  have : NumberField F := .of_module_finite K F
+  have : IsGalois K F := isGalois {p ^ (k + 1)} K F
+  refine (Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq
+    (R := 𝓞 K) (G := F ≃ₐ[K] F) 𝔔).1 ?_ σ
+  rw [ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified p k hur 𝔔,
+    IsGalois.card_aut_eq_finrank]
+
 /-- **A cyclotomic extension of full degree meets an unramified extension trivially.** For `A` and
 `B` intermediate fields of `Ω / K` with `B` a `p^(k+1)`-th cyclotomic extension of full degree
 `φ(p^(k+1))`, if `p` is unramified in `A` then `A ⊓ B = ⊥`.
@@ -196,7 +269,7 @@ theorem inf_eq_bot_prime_pow_of_unramified {Ω : Type*} [Field Ω] [Algebra K Ω
     ramificationIdx_eq_totient (K := K) p k hurK 𝔔
   -- The degree is squeezed between `φ(p^(k+1))` on both sides.
   have hBK : Module.finrank K B = (p ^ (k + 1)).totient :=
-    le_antisymm (finrank_le_totient K B) (totient_le_finrank_of_unramified p k B hurK)
+    finrank_eq_totient_of_unramified p k B hurK
   have : Algebra.IsUnramifiedAt ℤ (𝔔.under (𝓞 E)) :=
     TauCeti.RamificationInertia.isUnramifiedAt_of_isUnramifiedIn
       (fun P hP hL ↦ @hur P hP hL) _
