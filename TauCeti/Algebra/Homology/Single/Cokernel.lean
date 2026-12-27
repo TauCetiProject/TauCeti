@@ -24,7 +24,8 @@ The presentation of `M` makes `K₁ ⟶ K₀ ⟶ M` exact and `K₀ ⟶ M` an ep
 (`ChainComplex.exact_f_zero_of_quasiIsoAt`, `ChainComplex.epi_f_zero_of_quasiIsoAt`), and an
 augmentation which is a quasi-isomorphism in degree `n + 1` makes `K` exact there
 (`ChainComplex.exact_succ_of_quasiIsoAt`). These are the chain counterparts of the results of
-`TauCeti/Algebra/Homology/Single/Kernel.lean`.
+`TauCeti/Algebra/Homology/Single/Kernel.lean`. The epimorphism statement holds for complexes of any
+shape and augmentations in any degree (`HomologicalComplex.epi_f_comp_singleObjXSelf_hom`).
 
 The argument uses Mathlib's `ShortComplex.quasiIso_iff_of_zeros'`.
 -/
@@ -32,6 +33,22 @@ The argument uses Mathlib's `ShortComplex.quasiIso_iff_of_zeros'`.
 public section
 
 open CategoryTheory Limits HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {C ι : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C] {c : ComplexShape ι}
+  [DecidableEq ι] {K : HomologicalComplex C c} {j : ι} {X : C}
+
+/-- A morphism `π : K ⟶ X[j]` which is a quasi-isomorphism in degree `j` maps `Kⱼ` onto `X`. -/
+lemma epi_f_comp_singleObjXSelf_hom (π : K ⟶ (single C c j).obj X) [K.HasHomology j]
+    [QuasiIsoAt π j] : Epi (π.f j ≫ (singleObjXSelf c j X).hom) := by
+  have h : K.homologyπ j ≫ homologyMap π j ≫ (singleObjHomologySelfIso c j X).hom =
+      K.iCycles j ≫ π.f j ≫ (singleObjXSelf c j X).hom := by
+    simp [singleObjCyclesSelfIso_hom]
+  have : Epi (K.iCycles j ≫ π.f j ≫ (singleObjXSelf c j X).hom) := h ▸ inferInstance
+  exact epi_of_epi (K.iCycles j) _
+
+end HomologicalComplex
 
 namespace ChainComplex
 

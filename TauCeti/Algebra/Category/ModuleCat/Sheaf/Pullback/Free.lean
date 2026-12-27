@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 
 /-!
@@ -21,8 +22,14 @@ the coordinates of `f^♯ t` in `TauCeti.SheafOfModules.freeBasis` are the image
 coordinates of `t`. For `I = PUnit` this says that the pullback acts on the coordinate of a section
 of the free rank-one sheaf through `φ`.
 
+For a not necessarily final functor `F`, the pullback of the free sheaf of modules on the presheaf
+represented by an object `U` is the free sheaf of modules on the presheaf represented by `F U`: both
+classify the sections over `F U`.
+
 ## Main declarations
 
+* `SheafOfModules.pullbackFreeYonedaIso`: the pullback of the free sheaf on a representable `U` is
+  the free sheaf on `F U`;
 * `SheafOfModules.pullbackObjFreeIso_hom_val_app_unit_app_ιFree`: `f^♯ (c • freeSection i)` goes
   to `φ c • freeSection i`;
 * `SheafOfModules.pullbackObjFreeIso_hom_val_app_unit_app_freeSection`: the pullback of a basis
@@ -40,6 +47,33 @@ universe u
 noncomputable section
 
 namespace SheafOfModules
+
+section Yoneda
+
+variable {C D : Type u} [SmallCategory C] [SmallCategory D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
+  {S : Sheaf J RingCat.{u}} {R : Sheaf K RingCat.{u}} [Functor.IsContinuous F J K]
+  (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+  [(pushforward.{u} φ).IsRightAdjoint]
+  [HasWeakSheafify J AddCommGrpCat.{u}] [HasWeakSheafify K AddCommGrpCat.{u}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [K.WEqualsLocallyBijective AddCommGrpCat.{u}]
+
+/-- The pullback of the free sheaf of modules on the presheaf represented by `U` is the free sheaf
+of modules on the presheaf represented by `F U`. -/
+def pullbackFreeYonedaIso (U : C) :
+    (pullback φ).obj ((freeYonedaFunctor S).obj U) ≅ (freeYonedaFunctor R).obj (F.obj U) :=
+  Functor.CorepresentableBy.uniqueUpToIso
+    (F := evaluation R (op (F.obj U)) ⋙ CategoryTheory.forget _)
+    { homEquiv {N} := ((pullbackPushforwardAdjunction φ).homEquiv _ N).trans
+        (freeYonedaEquiv S U ((pushforward φ).obj N))
+      homEquiv_comp g m :=
+        (congrArg (freeYonedaEquiv S U _) (Adjunction.homEquiv_naturality_right _ m g)).trans
+          (freeYonedaEquiv_comp S _ ((pushforward φ).map g)) }
+    { homEquiv {N} := freeYonedaEquiv R (F.obj U) N
+      homEquiv_comp g m := freeYonedaEquiv_comp R m g }
+
+end Yoneda
+
 
 variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
