@@ -8,9 +8,9 @@ module
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.Process.Filtration.Measurable
+public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
-public import TauCeti.Topology.Order.Cadlag.Modulus
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
@@ -39,6 +39,9 @@ bound and all constants `δ n → 0`. We examine it for the paths `c 1_{[s, ∞)
   these paths are therefore tight, by Aldous's criterion. For `c n = n` the càdlàg modulus is still
   small in probability, uniformly in `n`. The values at time `0` vanish almost surely, but their
   laws at time `1 / 2` are not tight. The condition thus does not control the size of the values.
+* For real paths which start at `0` and whose jumps are uniformly bounded, for instance continuous
+  ones, the condition does imply tightness, by
+  `TauCeti.Cadlag.isTightMeasureSet_of_maxJump_of_aldous`. No bound on the values is assumed.
 * If the heights `c n` tend to `c₀`, these paths converge in law to `c₀ 1_{[U, ∞)}`
   (`TauCeti.Examples.Aldous.tendstoInDistribution_jumpPath`), because they satisfy the condition and
   their finite-dimensional laws converge. For `c₀ = 0` the limit is continuous, so the condition
@@ -228,6 +231,24 @@ example : (∀ n : ℕ, ∀ᵐ s ∂uniformLaw, jumpPath n s 0 = 0) ∧
         (hKle _ (mem_range_self n))
     have := (ENNReal.toReal_le_toReal (by simp) (by simp)).2 hle
     norm_num at this
+
+-- For real paths which start at `0` and whose jumps are at most `C`, Aldous's condition does give
+-- tightness, although nothing is assumed about the size of the values at later times.
+example {Ω : ℕ → Type*} {m : ∀ n, MeasurableSpace (Ω n)} {μ : ∀ n, Measure (Ω n)}
+    [∀ n, IsFiniteMeasure (μ n)] {F : ∀ n, Filtration ℝ≥0 (m n)} {X : ∀ n, Ω n → Cadlag ℝ}
+    (hX : ∀ n, Adapted (F n) fun t ω ↦ X n ω t) (h0 : ∀ n ω, X n ω 0 = 0) {C : ℝ}
+    (hC : ∀ n ω T, (X n ω).maxJump T ≤ C)
+    (h : ∀ (N : ℝ≥0) (τ : ∀ n, Ω n → ℝ≥0) (δ : ℕ → ℝ≥0),
+      (∀ n, IsStoppingTime (F n) (fun ω ↦ (τ n ω : WithTop ℝ≥0))) → (∀ n ω, τ n ω ≤ N) →
+        Tendsto δ atTop (𝓝 0) →
+          TendstoInProbability μ (fun n ω ↦ dist (X n ω (τ n ω + δ n)) (X n ω (τ n ω))) atTop 0) :
+    IsTightMeasureSet (range fun n ↦ (μ n).map (X n)) := by
+  refine Cadlag.isTightMeasureSet_of_maxJump_of_aldous hX ?_ (fun T ↦ ?_) h
+  · exact (isBoundedInProbabilityAlong_of_norm_le (C := 0) <| .of_forall fun n ↦
+      .of_forall fun ω ↦ by simp [h0]).isTightMeasureSet_range_map
+  · refine (isBoundedInProbabilityAlong_of_norm_le (C := C) <| .of_forall fun n ↦
+      .of_forall fun ω ↦ ?_).isTightMeasureSet_range_map
+    simpa [abs_of_nonneg ((X n ω).maxJump_nonneg T)] using hC n ω T
 
 /-- **Convergence in law from Aldous's condition.** If the heights `c n` tend to `c₀`, then the
 paths `c n 1_{[U, ∞)}` converge in distribution to `c₀ 1_{[U, ∞)}`. If `c₀ ≠ 0`, the limit jumps

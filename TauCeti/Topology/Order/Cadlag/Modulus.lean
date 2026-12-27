@@ -9,8 +9,10 @@ public import Mathlib.Topology.EMetricSpace.Diam
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
+import Mathlib.Order.Interval.Set.Monotone
 import Mathlib.Order.Interval.Set.Union
 import Mathlib.Tactic.Linarith.NNRealPreprocessor
+import TauCeti.Algebra.Order.Monoid.GapCount
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -48,6 +50,9 @@ the Skorokhod space of càdlàg paths.
 * `TauCeti.exists_forall_mem_Icc_edist_lt_of_cadlagModulus_lt`: if the modulus is less than `c`,
   then every time before `T` follows or lies in an interval of length `δ` on which the values are
   within `c` of the value at that time.
+* `TauCeti.ediam_image_Iio_le_of_cadlagModulus_lt`: if the modulus is less than `c` and the jumps
+  before `T` are at most `J`, then the values before `T` form a set of diameter at most
+  `(T / δ + 1) * (c + J)`.
 * `TauCeti.monotone_cadlagModulus` and `TauCeti.monotoneOn_cadlagModulus`: the modulus is
   nondecreasing in `δ`, and in `T` on `T > 0`.
 * `TauCeti.tendsto_cadlagModulus_nhdsLT`: the modulus is left-continuous in `T` at every horizon
@@ -367,6 +372,83 @@ theorem exists_forall_mem_Icc_edist_lt_of_cadlagModulus_lt (h : cadlagModulus f 
     (ht : t < T) : ∃ a ≤ t, ∀ s ∈ Icc a (a + δ), edist (f s) (f t) < c := by
   obtain ⟨u, v, huv, hut, h⟩ := exists_forall_mem_Ico_edist_lt_of_cadlagModulus_lt h ht
   exact ⟨u, hut.1, fun s hs ↦ h s ⟨hs.1, hs.2.trans_lt huv⟩⟩
+
+/-- Suppose that the values of `f` on each of the `m` intervals `[p j, p (j + 1))` from `j = i` on
+are within `c'` of the value at the next cut `p (j + 1)`, and that the values on the interval after
+these, `[p (i + m), p (i + m + 1))`, are within `c` of each other. Then the values on
+`[p i, p (i + 1))` are within `m * c' + c` of those on `[p (i + m), p (i + m + 1))`. -/
+private theorem edist_le_mul_add {c' : ℝ≥0∞} {i m : ℕ} {p : ℕ → ℝ≥0}
+    (hp : ∀ j < i + m, p j < p (j + 1))
+    (hcut : ∀ j < i + m, ∀ s ∈ Ico (p j) (p (j + 1)), edist (f s) (f (p (j + 1))) ≤ c')
+    (hosc : ∀ s ∈ Ico (p (i + m)) (p (i + m + 1)), ∀ r ∈ Ico (p (i + m)) (p (i + m + 1)),
+      edist (f s) (f r) ≤ c)
+    {s r : ℝ≥0} (hs : s ∈ Ico (p i) (p (i + 1))) (hr : r ∈ Ico (p (i + m)) (p (i + m + 1))) :
+    edist (f s) (f r) ≤ m * c' + c := by
+  rcases m with _ | m
+  · simpa using hosc s hs r hr
+  have hcuts : edist (f (p (i + 1))) (f (p (i + 1 + m))) ≤ m * c' := by
+    simpa only [Finset.sum_const, Nat.card_Ico, Nat.add_sub_cancel_left, nsmul_eq_mul] using
+      edist_le_Ico_sum_of_edist_le (f := fun j ↦ f (p j)) (d := fun _ ↦ c')
+        (Nat.le_add_right (i + 1) m) fun {j} _ hj ↦
+          hcut j (by omega) _ ⟨le_rfl, hp j (by omega)⟩
+  rw [add_right_comm] at hcuts
+  calc edist (f s) (f r) ≤ edist (f s) (f (p (i + 1))) +
+        edist (f (p (i + 1))) (f (p (i + m + 1))) + edist (f (p (i + m + 1))) (f r) :=
+        edist_triangle4 _ _ _ _
+    _ ≤ c' + m * c' + c := by
+        gcongr
+        · exact hcut i (by omega) s hs
+        · exact hosc _ ⟨le_rfl, hr.1.trans_lt hr.2⟩ r hr
+    _ = (m + 1 : ℕ) * c' + c := by push_cast; ring
+
+/-- **A small modulus and bounded jumps bound the oscillation.** Let `w'(f, δ, T) < c`, and suppose
+that at each time before `T` the function has a limit from the left, at distance at most `J` from
+its value. At time `0` this supposition is void. Then the values before `T` form a set of diameter
+at most `(T / δ + 1) * (c + J)`. For `T > 0` and `δ = 0` the bound is `∞`. -/
+theorem ediam_image_Iio_le_of_cadlagModulus_lt (h : cadlagModulus f δ T < c) {J : ℝ≥0∞}
+    (hJ : ∀ s < T, ∃ l, Tendsto f (𝓝[<] s) (𝓝 l) ∧ edist l (f s) ≤ J) :
+    ediam (f '' Iio T) ≤ (T / δ + 1) * (c + J) := by
+  obtain ⟨n, p, hp0, hgap, hlt, hle, hosc⟩ := cadlagModulus_lt_iff.1 h
+  have hmono : MonotoneOn p (Iic n) :=
+    (strictMonoOn_Iic_of_lt_succ fun k hk ↦ le_self_add.trans_lt (hgap k hk)).monotoneOn
+  have hpT {k : ℕ} (hk : k < n) : p k < T :=
+    (hmono (mem_Iic.2 hk.le) (mem_Iic.2 (Nat.sub_le n 1)) (Nat.le_sub_one_of_lt hk)).trans_lt hlt
+  -- The value at a cut is within `c + J` of the values on the interval before it.
+  have hcut (k : ℕ) (hk : k + 1 < n) (s : ℝ≥0) (hs : s ∈ Ico (p k) (p (k + 1))) :
+      edist (f s) (f (p (k + 1))) ≤ c + J := by
+    obtain ⟨l, hl, hlJ⟩ := hJ _ (hpT hk)
+    have : (𝓝[<] p (k + 1)).NeBot := nhdsLT_neBot_of_exists_lt ⟨s, hs.2⟩
+    refine (edist_triangle _ l _).trans (add_le_add ?_ hlJ)
+    refine le_of_tendsto (tendsto_const_nhds.edist hl) ?_
+    filter_upwards [Ico_mem_nhdsLT (hs.1.trans_lt hs.2)] with r hr
+    exact (edist_lt_of_iSup_ediam_lt hosc (by omega) hs hr).le
+  refine ediam_image_le_iff.2 fun s hs r hr ↦ ?_
+  wlog hsr : s ≤ r generalizing s r
+  · exact edist_comm (f s) (f r) ▸ this r hr s hs (le_of_not_ge hsr)
+  have hcover := Ico_subset_biUnion_Ico n p
+  obtain ⟨i, hi, hsi⟩ := mem_iUnion₂.1 (hcover ⟨hp0 ▸ zero_le, (mem_Iio.1 hs).trans_le hle⟩)
+  obtain ⟨k, hk, hrk⟩ := mem_iUnion₂.1 (hcover ⟨hp0 ▸ zero_le, (mem_Iio.1 hr).trans_le hle⟩)
+  rw [Finset.mem_range] at hi hk
+  have hik : i ≤ k := by
+    by_contra! hki
+    exact (hrk.2.trans_le (hmono (mem_Iic.2 hk) (mem_Iic.2 hi.le) hki)).not_ge (hsi.1.trans hsr)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hik
+  -- The gaps exceed `δ`, so there are at most `T / δ` cuts between `s` and `r`.
+  have hlen : p i + m • δ ≤ p (i + m) :=
+    add_nsmul_le_add_of_forall_add_le_succ fun j _ hj ↦ (hgap j (by omega)).le
+  have hm : (m : ℝ≥0∞) ≤ T / δ := by
+    refine (ENNReal.le_div_iff_mul_le (.inr ?_) (.inl ENNReal.coe_ne_top)).2 ?_
+    · exact ENNReal.coe_ne_zero.2 (zero_le.trans_lt (mem_Iio.1 hs)).ne'
+    · rw [nsmul_eq_mul] at hlen
+      exact_mod_cast (le_add_self.trans hlen).trans (hpT hk).le
+  -- The function moves by at most `c + J` up to and including each of these cuts, and by at most
+  -- `c` after the last one.
+  calc edist (f s) (f r) ≤ m * (c + J) + c :=
+        edist_le_mul_add (fun j hj ↦ le_self_add.trans_lt (hgap j (by omega)))
+          (fun j hj ↦ hcut j (by omega))
+          (fun _ hs _ hr ↦ (edist_lt_of_iSup_ediam_lt hosc hk hs hr).le) hsi hrk
+    _ ≤ T / δ * (c + J) + (c + J) := by gcongr; exact le_self_add
+    _ = (T / δ + 1) * (c + J) := by ring
 
 /-- One step of a partition with small oscillations. Call a time `a` good if `f` has oscillation at
 most `c` on some interval `[a, v)` longer than `η`. Suppose that each time before `T` lies in an

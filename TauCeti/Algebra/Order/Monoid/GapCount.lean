@@ -9,7 +9,10 @@ public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 
 /-!
-# Counting the short gaps of a nondecreasing sequence
+# Counting the gaps of a sequence
+
+If each of the `m` gaps of a sequence `t` between `t i` and `t (i + m)` is at least `δ`, then
+`t i + m δ ≤ t (i + m)` (`TauCeti.add_nsmul_le_add_of_forall_add_le_succ`).
 
 A nondecreasing sequence `t` in a linearly ordered additive monoid increases by more than `δ` across
 every gap `[t j, t (j + 1)]` that is not short, that is, with `t j + δ < t (j + 1)`. Hence
@@ -20,6 +23,18 @@ with values in `WithTop`.
 -/
 
 public section
+
+/-- If the `m` consecutive gaps of the sequence `t` from the index `i` on are at least `δ`, that is,
+`t j + δ ≤ t (j + 1)` for `i ≤ j < i + m`, then `t i + m δ ≤ t (i + m)`. -/
+theorem TauCeti.add_nsmul_le_add_of_forall_add_le_succ {α : Type*} [AddMonoid α] [Preorder α]
+    [AddRightMono α] {t : ℕ → α} {δ : α} {i m : ℕ}
+    (h : ∀ j, i ≤ j → j < i + m → t j + δ ≤ t (j + 1)) : t i + m • δ ≤ t (i + m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    calc t i + (m + 1) • δ = t i + m • δ + δ := by rw [succ_nsmul, add_assoc]
+      _ ≤ t (i + m) + δ := by grw [ih fun j hij hj ↦ h j hij (by omega)]
+      _ ≤ t (i + (m + 1)) := h _ (Nat.le_add_right i m) (by omega)
 
 /-- For a nondecreasing sequence `t`, `t 0 + n δ` is at most `t n + c δ`, where `c` is the number of
 the first `n` gaps with `t (j + 1) ≤ t j + δ`. -/

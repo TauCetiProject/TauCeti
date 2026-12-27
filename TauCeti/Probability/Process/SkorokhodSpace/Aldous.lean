@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
-public import TauCeti.Topology.Order.Cadlag.Modulus
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.Aldous
 import TauCeti.Probability.Process.SkorokhodSpace.AsymptoticEquicontinuity
@@ -34,6 +34,12 @@ of times, then the laws of the `X n` are tight: this is Aldous's criterion,
 on the increments is assumed uniformly over all but finitely many members of the family
 (`TauCeti.Cadlag.isTightMeasureSet_of_forall_exists_eventually_measure_le_dist_le`).
 
+If the closed balls of `E` are compact, the tightness of the laws of `X n t` for `t` in a dense set
+may be replaced by that of the laws of the initial values `X n 0` and of the largest jumps of `X n`
+on the intervals `[0, T]` (`TauCeti.Cadlag.isTightMeasureSet_of_maxJump_of_aldous`, and
+`TauCeti.Cadlag.isTightMeasureSet_of_maxJump_of_forall_exists_eventually_measure_le_dist_le` for
+families indexed by an arbitrary type). The initial values alone do not suffice.
+
 If the finite-dimensional laws of the `X n` at a dense set of times converge to those of a random
 càdlàg path `Z`, then Aldous's condition gives `X n → Z` in law for the J1 topology
 (`TauCeti.Cadlag.tendstoInDistribution_of_aldous`). When `Z` has almost surely continuous paths, the
@@ -45,7 +51,8 @@ in general.
 The filtrations need not be complete or right-continuous. For the control of the modulus the state
 space is a second-countable pseudometric space. Completeness is used to deduce tightness, and hence
 convergence in law, from the laws at the times of a dense set; for convergence in law the state
-space is moreover a metric space.
+space is moreover a metric space. Compactness of the closed balls, which implies completeness and
+second countability, is used to deduce tightness from the initial values and the largest jumps.
 
 ## References
 
@@ -85,9 +92,8 @@ theorem exists_forall_map_le_cadlagModulus_le_of_forall_tendstoInProbability
   have hXm (n : ℕ) : Measurable (X n) := measurable_iff_eval.2 fun t ↦ (hX n).measurable (i := t)
   have huniform := (forall_exists_eventually_measure_le_dist_le_iff_forall_tendstoInProbability
     (μ := μ) (F := F) (X := fun n t ω ↦ X n ω t)).2 h
-  rw [exists_forall_measure_le_cadlagModulus_le_iff_cofinite hT hε hη, Nat.cofinite_eq_atTop]
-  simp only [Measure.map_apply (hXm _)
-    (measurableSet_le measurable_const (measurable_cadlagModulus _ T))]
+  rw [exists_forall_map_le_cadlagModulus_le_iff_cofinite (fun n ↦ (hXm n).aemeasurable) hT hε hη,
+    Nat.cofinite_eq_atTop]
   exact exists_eventually_measure_le_cadlagModulus_le (fun n ↦ (hX n).stronglyAdapted)
     (fun n ω ↦ (X n ω).isCadlag) huniform hT hε hη
 
@@ -137,6 +143,65 @@ theorem isTightMeasureSet_of_aldous [CompleteSpace E]
     simpa only [Nat.cofinite_eq_atTop] using
       (forall_exists_eventually_measure_le_dist_le_iff_forall_tendstoInProbability
         (μ := μ) (F := F) (X := fun n t ω ↦ X n ω t)).2 h
+
+section MaxJump
+
+variable {E : Type*} [PseudoMetricSpace E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
+  {Ω : ℕ → Type*} {m : ∀ n, MeasurableSpace (Ω n)} {μ : ∀ n, Measure (Ω n)}
+  [∀ n, IsFiniteMeasure (μ n)] {F : ∀ n, Filtration ℝ≥0 (m n)} {X : ∀ n, Ω n → Cadlag E}
+
+/-- **Aldous's criterion from the initial value and the largest jump, uniform form.** Let the closed
+balls of `E` be compact and let `X i` be random càdlàg paths under finite measures, indexed by an
+arbitrary type and adapted to filtrations `F i`. Suppose that
+
+* the laws of the initial values `X i 0` form a tight set;
+* for every `T`, the laws of the largest jump of `X i` on `[0, T]` form a tight set; and
+* for all `N`, `ε > 0` and `η > 0` there is `δ > 0` such that, for all but finitely many `i`, all
+  `F i`-stopping times `τ ≤ N` and all `u ≤ δ`, the increment of `X i` over `[τ, τ + u]` is at least
+  `ε` with measure at most `η`.
+
+Then the laws of the paths `X i` form a tight set for the J1 topology. -/
+theorem isTightMeasureSet_of_maxJump_of_forall_exists_eventually_measure_le_dist_le {ι : Type*}
+    {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsFiniteMeasure (μ i)] {F : ∀ i, Filtration ℝ≥0 (m i)} {X : ∀ i, Ω i → Cadlag E}
+    (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t)
+    (h0 : IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ X i ω 0))
+    (hjump : ∀ T, IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ (X i ω).maxJump T))
+    (h : ∀ N : ℝ≥0, ∀ ε : ℝ, 0 < ε → ∀ η : ℝ≥0∞, 0 < η → ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in cofinite,
+      ∀ τ : Ω i → ℝ≥0, IsStoppingTime (F i) (fun ω ↦ (τ ω : WithTop ℝ≥0)) → (∀ ω, τ ω ≤ N) →
+        ∀ u ≤ δ, μ i {ω | ε ≤ dist (X i ω (τ ω + u)) (X i ω (τ ω))} ≤ η) :
+    IsTightMeasureSet (range fun i ↦ (μ i).map (X i)) :=
+  (isTightMeasureSet_range_map_iff_map_eval_zero_and_maxJump_and_cadlagModulus fun i ↦
+    (measurable_iff_eval.2 fun t ↦ (hX i).measurable (i := t)).aemeasurable).2
+    ⟨h0, hjump, fun _ hT _ _ hε hη ↦ exists_eventually_measure_le_cadlagModulus_le
+      (X := fun i t ω ↦ X i ω t) (fun i ↦ (hX i).stronglyAdapted) (fun i ω ↦ (X i ω).isCadlag)
+      h hT hε hη⟩
+
+/-- **Aldous's criterion from the initial value and the largest jump** (Aldous, Theorem 1, for
+real paths on `[0, 1]`). Let the closed balls of `E` be compact and let `X n` be random càdlàg paths
+under finite measures, adapted to filtrations `F n`. Suppose that
+
+* the laws of the initial values `X n 0` form a tight set;
+* for every `T`, the laws of the largest jump of `X n` on `[0, T]` form a tight set; and
+* for all `F n`-stopping times `τ n` with a common bound and all constants `δ n → 0`, the increments
+  of `X n` over `[τ n, τ n + δ n]` tend to `0` in probability.
+
+Then the laws of the paths `X n` form a tight set for the J1 topology. The first two conditions are
+also necessary; the third one is not. -/
+theorem isTightMeasureSet_of_maxJump_of_aldous (hX : ∀ n, Adapted (F n) fun t ω ↦ X n ω t)
+    (h0 : IsTightMeasureSet (range fun n ↦ (μ n).map fun ω ↦ X n ω 0))
+    (hjump : ∀ T, IsTightMeasureSet (range fun n ↦ (μ n).map fun ω ↦ (X n ω).maxJump T))
+    (h : ∀ (N : ℝ≥0) (τ : ∀ n, Ω n → ℝ≥0) (δ : ℕ → ℝ≥0),
+      (∀ n, IsStoppingTime (F n) (fun ω ↦ (τ n ω : WithTop ℝ≥0))) → (∀ n ω, τ n ω ≤ N) →
+        Tendsto δ atTop (𝓝 0) →
+          TendstoInProbability μ (fun n ω ↦ dist (X n ω (τ n ω + δ n)) (X n ω (τ n ω))) atTop 0) :
+    IsTightMeasureSet (range fun n ↦ (μ n).map (X n)) :=
+  isTightMeasureSet_of_maxJump_of_forall_exists_eventually_measure_le_dist_le hX h0 hjump <| by
+    simpa only [Nat.cofinite_eq_atTop] using
+      (forall_exists_eventually_measure_le_dist_le_iff_forall_tendstoInProbability
+        (μ := μ) (F := F) (X := fun n t ω ↦ X n ω t)).2 h
+
+end MaxJump
 
 section ConvergenceInLaw
 

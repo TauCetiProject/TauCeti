@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
+public import TauCeti.Topology.Order.Cadlag.Modulus
 
 import TauCeti.Data.Real.Supremum
 import TauCeti.Data.Set.Finite
@@ -25,6 +26,10 @@ factor two (`TauCeti.Cadlag.dist_maxJump_le`). The largest jump is the functiona
 limits control jumps; it is J1-continuous at paths continuous at the horizon
 (`TauCeti.Cadlag.continuousAt_maxJump_apply`, in `Extrema`).
 
+The largest jump on `[0, T]` and the càdlàg modulus `w'(x, δ, T)` (`TauCeti.cadlagModulus`) together
+bound the diameter of the set of values of the path before `T`
+(`TauCeti.Cadlag.ediam_image_Iio_le_of_cadlagModulus_lt`).
+
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, Example 12.1,
@@ -35,7 +40,7 @@ limits control jumps; it is J1-continuous at paths continuous at the horizon
 public section
 
 open Filter Function Set
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Cadlag
 
@@ -194,5 +199,16 @@ theorem continuousAt_maxJump {x : Cadlag E} {t : ℝ≥0}
     (hx : ContinuousAt x t) : ContinuousAt x.maxJump t :=
   continuousAt_iff_continuous_left'_right'.2
     ⟨continuousWithinAt_maxJump_Iio hx, x.isRightContinuous_maxJump t⟩
+
+/-- **The modulus and the largest jump bound the oscillation of a path.** If `w'(x, δ, T) < c`,
+then the values of `x` before `T` form a set of diameter at most `(T / δ + 1) * (c + J)`, where `J`
+is the largest jump of `x` on `[0, T]`. For `T > 0` and `δ = 0` the bound is `∞`. -/
+theorem ediam_image_Iio_le_of_cadlagModulus_lt {x : Cadlag E} {δ T : ℝ≥0} {c : ℝ≥0∞}
+    (h : cadlagModulus x δ T < c) :
+    Metric.ediam (x '' Iio T) ≤ (T / δ + 1) * (c + ENNReal.ofReal (x.maxJump T)) := by
+  refine TauCeti.ediam_image_Iio_le_of_cadlagModulus_lt h fun s hs ↦
+    ⟨_, x.isCadlag.tendsto_nhdsLT_leftLim s, ?_⟩
+  rw [edist_dist, ← jumpSize_eq_dist]
+  exact ENNReal.ofReal_le_ofReal (x.le_maxJump hs.le)
 
 end TauCeti.Cadlag

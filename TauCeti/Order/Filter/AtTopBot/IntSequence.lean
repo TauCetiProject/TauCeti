@@ -11,6 +11,7 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.AtTopBot.Tendsto
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Order.Monoid.GapCount
 import TauCeti.Order.SuccPred.IntervalSucc
 
 /-!
@@ -49,11 +50,8 @@ theorem strictMono_of_add_le_succ (hδ : 0 < δ) (hs : ∀ n : ℤ, s n + δ ≤
 `s n + N • δ ≤ s (n + N)`. -/
 theorem add_nsmul_le_of_add_le_succ (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) (n : ℤ) (N : ℕ) :
     s n + N • δ ≤ s (n + N) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [succ_nsmul, ← add_assoc, Nat.cast_succ, ← add_assoc]
-    exact (add_le_add_left ih δ).trans (hs (n + N))
+  simpa using add_nsmul_le_add_of_forall_add_le_succ (t := fun j : ℕ ↦ s (n + j)) (i := 0) (m := N)
+    fun j _ _ ↦ by simpa [add_assoc] using hs (n + j)
 
 /-- A sequence in an Archimedean group whose consecutive terms are at least `δ > 0` apart tends
 to `∞` at `∞`. -/

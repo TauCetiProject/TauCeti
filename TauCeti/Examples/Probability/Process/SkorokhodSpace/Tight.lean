@@ -7,18 +7,18 @@ module
 
 public import TauCeti.Examples.Probability.Process.SkorokhodSpace.FiniteDimensional
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
-public import TauCeti.Topology.Order.Cadlag.Modulus
+public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Compact
-import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Probability.Process.SkorokhodSpace.Tight
 
 /-!
 # Checks: tight sets of laws of càdlàg paths
 
-These examples check the characterizations `TauCeti.Cadlag.isTightMeasureSet_iff` and
-`Dense.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus` on point masses.
+These examples check the characterizations `TauCeti.Cadlag.isTightMeasureSet_iff`,
+`Dense.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus` and
+`TauCeti.Cadlag.isTightMeasureSet_iff_map_eval_zero_and_maxJump_and_cadlagModulus` on point masses.
 
 * The point masses at the paths `1_{[1 + 1 / (n + 1), ∞)}` are tight. Those at the spikes
   `1_{[1, 1 + 1 / (n + 1))}` are not: all their values lie in `[0, 1]`, but their modulus is not
@@ -29,6 +29,11 @@ These examples check the characterizations `TauCeti.Cadlag.isTightMeasureSet_iff
 * In the incomplete space `(0, ∞)`, the point masses at the paths `t ↦ max |t - 1| (1 / (n + 1))`
   satisfy the condition on the modulus and have tight laws at every time `t ≠ 1`, but are not tight.
   So completeness cannot be omitted in the second characterization.
+* The paths `a n 1_{[1, ∞)}` vanish at time `0`, and their modulus vanishes for `δ < 1`. For the
+  real numbers `a n = n` their point masses are not tight, so the condition on the largest jump
+  cannot be omitted in the third characterization. For an orthonormal sequence the largest jumps are
+  at most `1` and the point masses are not tight either, so the assumption that closed balls are
+  compact cannot be omitted there.
 -/
 
 open Filter MeasureTheory Set TauCeti.Cadlag TauCeti.Examples.SkorokhodFiniteDimensional
@@ -162,5 +167,51 @@ example : ¬IsTightMeasureSet (range fun n ↦ Measure.dirac (cutPath n)) := fun
   rw [coe_cutPath_apply] at hle
   refine (hle.trans_eq ?_).not_gt hn
   simp [Nat.cast_add_one_pos n |>.le]
+
+/-- The path `a 1_{[1, ∞)}`. -/
+def jumpAtOne {E : Type*} [TopologicalSpace E] [Zero E] (a : E) : Cadlag E :=
+  stepPath 1 fun j ↦ if j = 0 then 0 else a
+
+/-- The path `a 1_{[1, ∞)}` vanishes before time `1` and takes the value `a` from then on. -/
+@[simp]
+theorem jumpAtOne_apply {E : Type*} [TopologicalSpace E] [Zero E] (a : E) (t : ℝ≥0) :
+    jumpAtOne a t = if 1 ≤ t then a else 0 := by
+  simp [jumpAtOne, ← not_le]
+
+/-- If the point masses at the paths `a i 1_{[1, ∞)}` are tight, then so are those at the `a i`. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.range_dirac_of_jumpAtOne {ι E : Type*}
+    [PseudoEMetricSpace E] [Zero E] [MeasurableSpace E] [BorelSpace E] {a : ι → E}
+    (h : IsTightMeasureSet (range fun i ↦ Measure.dirac (jumpAtOne (a i)))) :
+    IsTightMeasureSet (range fun i ↦ Measure.dirac (a i)) := by
+  simpa [← range_comp, Function.comp_def, Measure.map_dirac' (measurable_eval 1)] using
+    h.cadlag_map_eval 1
+
+-- Whatever `a` is, the path `a 1_{[1, ∞)}` starts at `0`, and its modulus vanishes for `δ < 1`.
+example {E : Type*} [PseudoEMetricSpace E] [Zero E] (a : E) {δ T : ℝ≥0} (hδ : δ < 1) (hT : 0 < T) :
+    jumpAtOne a 0 = 0 ∧ cadlagModulus (jumpAtOne a) δ T = 0 :=
+  ⟨by simp, cadlagModulus_stepPath_eq_zero _ (by simpa using hδ) hT⟩
+
+-- The condition on the largest jump is needed: the point masses at the paths `n 1_{[1, ∞)}` are not
+-- tight.
+example : ¬IsTightMeasureSet (range fun n : ℕ ↦ Measure.dirac (jumpAtOne (n : ℝ))) := fun h ↦ by
+  obtain ⟨K, hK, hKn⟩ :=
+    h.range_dirac_of_jumpAtOne.exists_isCompact_forall_mem_of_dirac
+  obtain ⟨C, hC⟩ := hK.isBounded.exists_norm_le
+  obtain ⟨n, hn⟩ := exists_nat_gt C
+  exact (hC _ (hKn n)).not_gt (by simpa using hn)
+
+-- The closed balls have to be compact: for an orthonormal sequence `e` in a real inner product
+-- space, complete or not, the jumps of the paths `e n 1_{[1, ∞)}` are at most `1`, but the point
+-- masses at these paths are not tight.
+example {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {e : ℕ → H}
+    (he : Orthonormal ℝ e) : (∀ n T, (jumpAtOne (e n)).maxJump T ≤ 1) ∧
+      ¬IsTightMeasureSet (range fun n ↦ Measure.dirac (jumpAtOne (e n))) := by
+  refine ⟨fun n T ↦ ?_, fun h ↦ ?_⟩
+  · rw [jumpAtOne, maxJump_stepPath]
+    refine NNReal.coe_le_one.2 (Finset.sup_le fun j _ ↦ ?_)
+    rcases j with _ | j <;> simp [← NNReal.coe_le_one, he.1 n]
+  · borelize H
+    exact not_isTightMeasureSet_range_dirac_of_pairwise_le_dist (Real.sqrt_pos.2 two_pos)
+      (fun i j hij ↦ (he.dist_eq_sqrt_two hij).ge) h.range_dirac_of_jumpAtOne
 
 end TauCeti.Examples.SkorokhodTight
