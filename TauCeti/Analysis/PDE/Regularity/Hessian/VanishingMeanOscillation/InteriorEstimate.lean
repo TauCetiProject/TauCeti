@@ -276,9 +276,8 @@ theorem exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul
   -- The norms over `B_{σR}` are monotone in `σ`.
   have hmono {F : Type} [NormedAddCommGroup F] (g : Lp F q (volume.restrict (Omega : Set 𝔼))) :
       MonotoneOn (fun σ => lpNorm g q (volume.restrict (ball x₀ (σ * R)))) (Icc θ 1) :=
-    fun σ _ τ hτ hστ => lpNorm_mono_measure
-      ((Lp.memLp g).mono_measure (Measure.restrict_mono ((hsub hτ.2).trans hball) le_rfl))
-      (Measure.restrict_mono (ball_subset_ball (by gcongr)) le_rfl)
+    fun σ _ τ hτ hστ => lpNorm_restrict_mono_set (Lp.memLp g) ((hsub hτ.2).trans hball)
+      (ball_subset_ball (by gcongr))
   refine H (k := fun σ => R ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) q
       (volume.restrict (ball x₀ (σ * R))))
     (h := fun σ => R * lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) q
