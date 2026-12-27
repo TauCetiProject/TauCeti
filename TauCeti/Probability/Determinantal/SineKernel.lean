@@ -11,7 +11,7 @@ public import TauCeti.Probability.Determinantal.Kernel.Matrix
 import TauCeti.Analysis.Bochner.CharFun.PosDef
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.Analysis.Fourier.PeriodicSinc
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 

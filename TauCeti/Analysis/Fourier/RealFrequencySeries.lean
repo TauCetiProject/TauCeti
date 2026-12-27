@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Fourier.PeriodicSinc
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DirichletKernel.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.NumericalAnalysis.Spectral.Bernstein

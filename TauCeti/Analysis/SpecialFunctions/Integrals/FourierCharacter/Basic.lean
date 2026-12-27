@@ -9,13 +9,15 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
 /-!
-# The integral of a Fourier character over a period
+# Integrals of Fourier characters over a period and over symmetric intervals
 
 This file records the elementary angular integral
 `∫ θ in a..a + 2π, exp (k θ i) = if k = 0 then 2π else 0` for an integer `k`, the orthogonality of
-the Fourier characters over a period, and its case `[-π, π]`. It has only light imports, so that
-polar-coordinate and probabilistic clients can use it without the broader interval-integral
-library of `TauCeti.Analysis.SpecialFunctions.Integrals.Basic`.
+the Fourier characters over a period, and its case `[-π, π]`. For an arbitrary real frequency, it
+evaluates the integrals over a symmetric interval `[-r, r]` and over `[0, 1]` in terms of
+`Real.sinc`. It has only light imports, so that polar-coordinate and probabilistic clients can use
+it without the broader interval-integral library of
+`TauCeti.Analysis.SpecialFunctions.Integrals.Basic`.
 
 ## Main results
 
@@ -25,9 +27,52 @@ library of `TauCeti.Analysis.SpecialFunctions.Integrals.Basic`.
   `k = 0` and `0` otherwise.
 * `TauCeti.integral_add_one_cexp_two_pi_mul_I_mul_intCast_mul`: in the unit-period normalization,
   `∫ t in a..a + 1, exp (2πi k t)` is `1` for integer `k = 0` and `0` otherwise.
+* `Real.integral_exp_mul_mul_I_eq_sinc`: `∫ x in -r..r, exp (b x i) = 2 r sinc (r b)` for real `b`
+  and `r`.
+* `Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc`:
+  `∫ x in 0..1, exp (2 θ i x) = exp (θ i) sinc θ` for real `θ`.
 -/
 
 public section
+
+namespace Real
+
+open Complex (I ofReal_ne_zero real_smul)
+
+/-- The integral of `x ↦ exp (b i x)` over `[-r, r]` is `2 r sinc (r b)`. -/
+theorem integral_exp_mul_mul_I_eq_sinc (b r : ℝ) :
+    ∫ x in (-r)..r, Complex.exp (b * x * I) = 2 * r * sinc (r * b) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [two_mul]
+  have h := intervalIntegral.smul_integral_comp_mul_left (f := fun t : ℝ ↦ Complex.exp (t * I))
+    (a := -r) (b := r) b
+  rw [mul_neg, integral_exp_mul_I_eq_sinc, real_smul, mul_comm b r] at h
+  refine mul_left_cancel₀ (ofReal_ne_zero.2 hb) ?_
+  push_cast at h ⊢
+  rw [h]
+  ring
+
+/-- The integral of `x ↦ exp (2 θ i x)` over `[0, 1]` is `exp (θ i) sinc θ`. -/
+theorem integral_exp_two_mul_mul_I_eq_exp_mul_sinc (θ : ℝ) :
+    ∫ x in (0 : ℝ)..1, Complex.exp (2 * θ * I * x) = Complex.exp (θ * I) * sinc θ := by
+  rcases eq_or_ne θ 0 with rfl | hθ
+  · simp
+  have hsplit (x : ℝ) : Complex.exp (2 * θ * I * x) =
+      Complex.exp (θ * I) * Complex.exp (((2 * θ * x - θ : ℝ) : ℂ) * I) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  simp_rw [hsplit]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_sub
+      (fun x : ℝ ↦ Complex.exp (x * I)) (mul_ne_zero two_ne_zero hθ) θ]
+  have hθ' : (θ : ℂ) ≠ 0 := by exact_mod_cast hθ
+  simp only [mul_zero, zero_sub, mul_one, two_mul, add_sub_cancel_right,
+    integral_exp_mul_I_eq_sinc, Complex.real_smul]
+  push_cast
+  field_simp
+
+end Real
 
 namespace TauCeti
 
