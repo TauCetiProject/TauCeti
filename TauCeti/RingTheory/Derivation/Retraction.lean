@@ -25,6 +25,9 @@ smooth algebras build on this construction.
 * `Derivation.extendOfRetraction`: induces a `k`-derivation `Derivation k S N` from
   `ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]` and `D : Derivation k R N`.
 
+A single retraction lifts all derivations at once, linearly over the intermediate ring
+(`Derivation.exists_linear_extend_of_retraction`).
+
 ## Main results
 
 * `Derivation.extendOfRetraction_apply`: evaluation formula on any element of `S`.
@@ -75,6 +78,17 @@ theorem extendOfRetraction_algebraMap
       LinearMap.congr_fun hρ (1 ⊗ₜ[R] KaehlerDifferential.D k R r)
   simp [extendOfRetraction_apply, h]
 
+/-- A splitting of the cotangent sequence gives simultaneous lifts, linear over `R`
+in the derivation. Taking `N = S` allows linear choices of lifts on an affine chart. -/
+theorem exists_linear_extend_of_retraction
+    {ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]}
+    (hρ : ρ ∘ₗ KaehlerDifferential.mapBaseChange k R S = LinearMap.id) :
+    ∃ σ : Derivation k R N →ₗ[R] Derivation k S N, ∀ D r, σ D (algebraMap R S r) = D r := by
+  let e := (KaehlerDifferential.linearMapEquivDerivation k R (M := N)).symm.toLinearMap
+  let _ := IsScalarTower.to₁₃₄ k R S N
+  refine ⟨((KaehlerDifferential.linearMapEquivDerivation k S).toLinearMap ∘ₗ
+    ρ.lcomp S N ∘ₗ (LinearMap.liftBaseChangeEquiv S).toLinearMap).restrictScalars R ∘ₗ e, ?_⟩
+  exact extendOfRetraction_algebraMap hρ
 end Retraction
 
 end Derivation
