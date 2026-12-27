@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -121,16 +122,9 @@ theorem le_isoLocus_iff (f : X ⟶ Y) {U : Y.Opens} : U ≤ f.isoLocus ↔ IsIso
 /-- A base change is an isomorphism over the inverse image of the original iso locus. -/
 theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
     {g : P ⟶ Z} {a : P ⟶ X} {b : Z ⟶ Y}
-    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus := by
-  let U := f.isoLocus
-  have he : g ⁻¹ᵁ (b ⁻¹ᵁ U) = g ⁻¹ᵁ (b ⁻¹ᵁ U) ⊓ a ⁻¹ᵁ (f ⁻¹ᵁ U) := by
-    rw [← comp_preimage, ← comp_preimage, h.w, inf_idem]
-  have hr := isPullback_resLE h (US := U) (UT := f ⁻¹ᵁ U)
-    (UX := b ⁻¹ᵁ U) le_rfl le_rfl he
-  apply g.le_isoLocus_iff.mpr
-  simpa only [resLE_eq_morphismRestrict] using
-    hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
-      isIso_morphismRestrict_isoLocus f)
+    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus :=
+  g.le_isoLocus_iff.mpr ((h.flip.restrictTarget (le_refl (b ⁻¹ᵁ f.isoLocus))).isIso_snd_of_isIso
+    (isIso_morphismRestrict_isoLocus f))
 
 /-- A commutative square `i ≫ f = e ≫ j` whose left map `e` is an isomorphism and whose bottom map
 `j` lands in the iso locus of `f` is cartesian: over its iso locus `f` changes nothing, so `A` is
