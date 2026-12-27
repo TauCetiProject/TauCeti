@@ -9,20 +9,20 @@ public import TauCeti.Geometry.Lie.Subgroup.Transverse
 public import TauCeti.Dynamics.Ergodic.OrbitChart.Visits
 public import TauCeti.Geometry.Lie.Subgroup.AnalyticNull
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Returns
-import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Transverse returns outside an algebraic set
 
-Let `μ` be an `N`-invariant probability with full minimal algebraic support in `G`.
-Suppose the orbit of the base point has full measure.
+Let `N ≤ H` be subgroups of `G`. Let `μ` be an `N`-invariant probability measure
+with minimal algebraic support `H` at `x`. Suppose the `H`-orbit of `x` has full measure.
 `TauCeti.IsMinimalAlgebraicSupport.exists_transverse_returns_tendsto_one_notMem`
 gives a sequence of returns to any measurable set of sufficiently large measure.
-The group elements tend to the identity and avoid any prescribed proper algebraic
-set stable under right multiplication by `N`. Their matrix displacements have zero
-projection onto the tangent space of `N`.
+The group elements lie in `H` and tend to the identity. They avoid any prescribed
+algebraic set that does not contain `H` and is stable under right multiplication
+by `N`. Their matrix displacements have zero projection onto the tangent space
+of `N`. The case `H = ⊤` gives returns for full minimal algebraic support in `G`.
 
 First choose a small return outside the algebraic set. Multiply it on both sides
 by elements of `N` to put it in the transverse slice. Simultaneous visits preserve
@@ -50,32 +50,35 @@ namespace TauCeti.IsMinimalAlgebraicSupport
 
 variable {G X ι : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G]
   [Fintype ι] [DecidableEq ι] [MeasurableSpace X] [MulAction G X] [MeasurableSMul₂ G X]
-  {N : Subgroup G} {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
+  {N H : Subgroup G} {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
   {μ : Measure X} [IsProbabilityMeasure μ] [SMulInvariantMeasure N X μ] {x : X}
 
-/-- Let `μ` be an `N`-invariant probability with full minimal algebraic support in `G`.
-Suppose the orbit of `x` has full measure. There is `ε > 0` such that for each
-measurable `Q` with `μ Qᶜ < ε` and each proper algebraic set `S` stable under right
-multiplication by `N`, there is a sequence of group elements outside `S` that tends
-to the identity. Each element sends some point of `Q` into `Q`, and the projection
-`π` of its matrix displacement onto the tangent space of `N` is zero. -/
+/-- Let `μ` be an `N`-invariant probability measure with minimal algebraic support
+`H` at `x`. Suppose `N ≤ H` and the `H`-orbit of `x` has full measure. There is
+`ε > 0` such that the following holds for every measurable `Q` with `μ Qᶜ < ε`.
+Let `S` be an algebraic set that does not contain `H` and is stable under right
+multiplication by `N`. There is a sequence in `H` outside `S` that tends to the
+identity. Each element sends some point of `Q` into `Q`, and the projection `π`
+of its matrix displacement onto the tangent space of `N` is zero. -/
 theorem exists_transverse_returns_tendsto_one_notMem
-    (hmin : IsMinimalAlgebraicSupport (matrixCoordinates ρ) x μ univ)
+    (hmin : IsMinimalAlgebraicSupport (matrixCoordinates ρ) x μ (H : Set G))
+    (hNH : N ≤ H)
     (hρ : IsClosedEmbedding ρ) (hN : IsClosed (N : Set G))
     (π : Matrix ι ι ℝ →ₗ[ℝ] linearTangent ρ N)
     (hπ : π.comp (linearTangent ρ N).subtype = LinearMap.id)
-    (hs : μ (orbit G x)ᶜ = 0) :
+    (hs : μ (orbit H x)ᶜ = 0) :
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
-      ∀ S : Set G, IsAlgebraicSet (matrixCoordinates ρ) S → S ≠ univ →
+      ∀ S : Set G, IsAlgebraicSet (matrixCoordinates ρ) S → ¬ (H : Set G) ⊆ S →
       (∀ g ∈ S, ∀ n ∈ N, g * n ∈ S) →
       ∃ g : ℕ → G, Tendsto g atTop (𝓝 1) ∧
-        ∀ i, g i ∉ S ∧ π ((ρ (g i)).val - 1) = 0 ∧ ∃ y ∈ Q, g i • y ∈ Q := by
+        ∀ i, g i ∈ H ∧ g i ∉ S ∧ π ((ρ (g i)).val - 1) = 0 ∧ ∃ y ∈ Q, g i • y ∈ Q := by
   have := hρ.isInducing.isTopologicalGroup ρ
   have := hρ.isEmbedding.secondCountableTopology
   obtain ⟨k, B, P, h, hp⟩ := exists_isTangentFrame_of_projection hN π hπ
   let f (u) := linearExp ρ (B u)
+  have hmem := h.linearExp_mem hρ.injective
   have hμ (u) : MeasurePreserving (f u • ·) μ μ :=
-    measurePreserving_smul (⟨_, h.linearExp_mem hρ.injective u⟩ : N) μ
+    measurePreserving_smul (⟨_, hmem u⟩ : N) μ
   obtain ⟨r, hr, hcorr⟩ := h.exists_transverse_correction hρ
   have hcont : Continuous f := continuous_linearExp hρ.isEmbedding B.continuous h.mem
   obtain ⟨ε, hε, hpair⟩ :=
@@ -84,20 +87,21 @@ theorem exists_transverse_returns_tendsto_one_notMem
   refine ⟨ε, hε, fun Q hQ hq S hS hproper hn ↦ ?_⟩
   obtain ⟨A, -, ha, hA⟩ := hpair Q hQ hq
   obtain ⟨z, ⟨hz, _⟩, hret⟩ :=
-    exists_forall_mem_nhds_exists_return_notMem (H := ⊤) hmin
-      (hasAlgebraicTranslates_matrixCoordinates ρ) (by rwa [orbit_eq_of_eq_top rfl]) ha
-  suffices hsmall : ∃ᶠ b in 𝓝 (1 : G), b ∉ S ∧ π ((ρ b).val - 1) = 0 ∧ ∃ y ∈ Q, b • y ∈ Q from
+    hmin.exists_forall_mem_nhds_exists_return_notMem
+      (hasAlgebraicTranslates_matrixCoordinates ρ) hs ha
+  suffices hsmall : ∃ᶠ b in 𝓝 (1 : G),
+      b ∈ H ∧ b ∉ S ∧ π ((ρ b).val - 1) = 0 ∧ ∃ y ∈ Q, b • y ∈ Q from
     exists_seq_forall_of_frequently hsmall
   refine frequently_iff.mpr ?_
   intro V hv
-  obtain ⟨a, _, ⟨θ, ht, hi, hc⟩, hnot, haz⟩ := hret _ (hcorr V hv) S hS
-    (fun he ↦ hproper (eq_univ_of_forall fun g ↦ he (Subgroup.mem_top g)))
+  obtain ⟨a, haH, ⟨θ, ht, hi, hc⟩, hnot, haz⟩ := hret _ (hcorr V hv) S hS hproper
   obtain ⟨u, hu, hgood, hx, hy⟩ := hA _ haz _ hz θ ht hi _
     (TauCeti.ae_linearExp_mul_notMem_of_isAlgebraicSet hρ.injective h.mem hS hnot)
   obtain ⟨hv', he⟩ := hc u hu
-  refine ⟨_, hv', ?_, (hp _).mp he, _, hy, ?_⟩
+  refine ⟨_, hv', ?_, ?_, (hp _).mp he, _, hy, ?_⟩
+  · exact H.mul_mem (H.mul_mem (hNH (hmem u)) haH) (H.inv_mem (hNH (hmem (θ u))))
   · intro hbad
-    have hh := hn _ hbad _ (h.linearExp_mem hρ.injective (θ u))
+    have hh := hn _ hbad _ (hmem (θ u))
     rw [inv_mul_cancel_right] at hh
     exact hgood hh
   rw [mul_smul, inv_smul_smul, mul_smul]

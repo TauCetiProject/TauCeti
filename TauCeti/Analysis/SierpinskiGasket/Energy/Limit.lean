@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
+import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 
 /-!
 # The energy of a function on the Sierpiński gasket
@@ -13,17 +14,20 @@ public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
 The energy of a function `f` on the plane is the supremum `E(f) = ⨆ₘ E_m(f)` of its renormalised
 level energies, with values in `[0, ∞]`. The level energies of a function increase with the level
 (Kigami, Corollary 6.14: the renormalisation factor `5/3` makes the least energy of an extension
-one level up equal to the energy one level down), so `E(f)` is also their limit. The functions of
-finite energy form the domain of the energy form of the gasket, and the resistance between two
-points is defined from `E` as the reciprocal of the least energy of a function taking the values
-`1` and `0` at them.
+one level up equal to the energy one level down), so `E(f)` is also their limit
+(`tendsto_ofReal_energy`, and `tendsto_energy_toReal` for the real values). The functions of finite
+energy form the domain of the energy form of the gasket, and the resistance between two points is
+defined from `E` as the reciprocal of the least energy of a function taking the values `1` and `0`
+at them.
 
 This file proves the properties of the energy that come from those of each level energy:
 it is the least upper bound of the level energies (`ofReal_energy_le_energyLimit`,
 `energyLimit_le_iff`), it depends only on the values on the vertex set `V_*`
 (`energyLimit_congr`), it is quadratic and blind to constants (`energyLimit_smul`,
 `energyLimit_add_const`, `energyLimit_neg`, `energyLimit_const_sub`), and it vanishes exactly on
-the functions that are constant on `V_*` (`energyLimit_eq_zero_iff`).
+the functions that are constant on `V_*` (`energyLimit_eq_zero_iff`). It also characterises the
+functions whose energy is attained at a level `m`: they are those following the `(2/5, 2/5, 1/5)`
+rule in every cell of level at least `m` (`energyLimit_eq_ofReal_energy_iff`).
 
 ## Main definitions
 
@@ -34,6 +38,9 @@ the functions that are constant on `V_*` (`energyLimit_eq_zero_iff`).
 * `TauCeti.SierpinskiGasket.energyLimit_eq_zero_iff`: `E(f) = 0` exactly when `f` is constant on
   `V_*`.
 * `TauCeti.SierpinskiGasket.energyLimit_smul`: `E(c • f) = c ^ 2 E(f)`.
+* `TauCeti.SierpinskiGasket.tendsto_ofReal_energy`: `E_m(f)` converges to `E(f)`.
+* `TauCeti.SierpinskiGasket.energyLimit_eq_ofReal_energy_iff`: `E(f) = E_m(f)` exactly when `f`
+  follows the `(2/5, 2/5, 1/5)` rule from level `m` on.
 
 ## References
 
@@ -47,7 +54,8 @@ public section
 
 noncomputable section
 
-open scoped ENNReal
+open Filter
+open scoped ENNReal Topology
 
 namespace TauCeti.SierpinskiGasket
 
@@ -75,6 +83,18 @@ numbers. -/
 theorem energy_le_toReal_energyLimit {f : Plane → ℝ} (hf : energyLimit f ≠ ⊤) (m : ℕ) :
     energy m f ≤ (energyLimit f).toReal :=
   (ENNReal.ofReal_le_iff_le_toReal hf).1 (ofReal_energy_le_energyLimit m f)
+
+/-- The level energies converge to the energy in `[0, ∞]`. -/
+theorem tendsto_ofReal_energy (f : Plane → ℝ) :
+    Tendsto (fun m ↦ ENNReal.ofReal (energy m f)) atTop (𝓝 (energyLimit f)) := by
+  rw [energyLimit_def]
+  exact tendsto_atTop_iSup fun _ _ h ↦ ENNReal.ofReal_le_ofReal (monotone_energy f h)
+
+/-- The level energies of a function of finite energy converge to its energy in `ℝ`. -/
+theorem tendsto_energy_toReal {f : Plane → ℝ} (hf : energyLimit f ≠ ⊤) :
+    Tendsto (fun m ↦ energy m f) atTop (𝓝 (energyLimit f).toReal) :=
+  ((ENNReal.tendsto_toReal hf).comp (tendsto_ofReal_energy f)).congr fun m ↦
+    ENNReal.toReal_ofReal (energy_nonneg m f)
 
 /-- The energy depends only on the values on the vertex set `V_*`. -/
 theorem energyLimit_congr {f g : Plane → ℝ} (h : Set.EqOn f g vertexSet) :
@@ -132,5 +152,27 @@ theorem energyLimit_eq_zero_iff {f : Plane → ℝ} :
     · exact monotone_vertices (le_max_right k l) hl
   · exact (energy_eq_zero_iff.2 fun x hx y hy ↦
       h x (vertices_subset_vertexSet m hx) y (vertices_subset_vertexSet m hy)).le
+
+/-- **Functions whose energy is attained at level `m`.** `E(f) = E_m(f)` exactly when `f` follows
+the `(2/5, 2/5, 1/5)` rule from level `m` on: in every cell `F_w` of level `n ≥ m`, the value of `f`
+at the image of the midpoint of the side opposite the corner `pᵢ` is `2/5` of the sum of its values
+at the images of the two ends of that side plus `1/5` of its value at `F_w(pᵢ)`. -/
+theorem energyLimit_eq_ofReal_energy_iff {m : ℕ} {f : Plane → ℝ} :
+    energyLimit f = ENNReal.ofReal (energy m f) ↔
+      ∀ n, m ≤ n → ∀ (w : Fin n → Fin 3) (i : Fin 3),
+        f (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+          2 / 5 * (f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+            f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
+          1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) := by
+  simp only [← energy_succ_eq_iff]
+  refine ⟨fun h n hn ↦ ?_, fun h ↦ ?_⟩
+  · have hle := (ENNReal.ofReal_le_ofReal_iff (energy_nonneg m f)).1
+      (h ▸ ofReal_energy_le_energyLimit (n + 1) f)
+    exact (hle.trans (monotone_energy f hn)).antisymm (energy_le_energy_succ n f)
+  · refine tendsto_nhds_unique (tendsto_ofReal_energy f) <| tendsto_const_nhds.congr' <|
+      (eventually_ge_atTop m).mono fun n hn ↦ congrArg _ ?_
+    induction n, hn using Nat.le_induction with
+    | base => rfl
+    | succ n hn ih => exact ih.trans (h n hn).symm
 
 end TauCeti.SierpinskiGasket

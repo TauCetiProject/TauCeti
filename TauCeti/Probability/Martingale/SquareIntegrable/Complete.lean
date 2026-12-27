@@ -182,7 +182,7 @@ private theorem exists_tendsto_of_ae_hasSum {Z : ℕ → SquareIntegrable E P �
   have hYm : Martingale Y 𝓕 P := by
     refine martingale_of_tendsto_eLpNorm_one
       (fun k ↦ (∑ n ∈ range k, Z n).isSquareIntegrable.martingale) hYa fun t ↦
-        MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two ?_
+        MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two ?_
     refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 <| tendsto_iff_norm_sub_tendsto_zero.2 <|
       squeeze_zero (fun _ ↦ norm_nonneg _) (htail t) hlim).congr fun k ↦ ?_
     exact eLpNorm_congr_ae ((coeFn_evalL2 t _).sub (hvY t))

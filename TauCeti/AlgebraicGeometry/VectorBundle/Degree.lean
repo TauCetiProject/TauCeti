@@ -43,6 +43,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Devissage
 import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.PushforwardSubscheme
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
 /-!
 # The degree of a vector bundle on a curve
@@ -1299,18 +1300,11 @@ theorem degree_add_degree_eq_of_shortExact_shortComplex [IsProper (X ↘ Spec (.
     {t : E₁.obj ⟶ E₂.obj} {l : E₁.obj ⟶ E₃.obj} {r : E₂.obj ⟶ E₄.obj} {b : E₃.obj ⟶ E₄.obj}
     (sq : CommSq t l r b) (h : sq.shortComplex.ShortExact) :
     degree k E₁ + degree k E₄ = degree k E₂ + degree k E₃ := by
-  have := Limits.preservesBinaryBiproducts_of_preservesBinaryProducts
-    (Scheme.Modules.isFiniteLocallyFree X).ι
-  let e : (E₂ ⊞ E₃).obj ≅ E₂.obj ⊞ E₃.obj :=
-    (Scheme.Modules.isFiniteLocallyFree X).ι.mapBiprod E₂ E₃
-  let S : ShortComplex X.Modules := .mk (sq.shortComplex.f ≫ e.inv) (e.hom ≫ sq.shortComplex.g)
-    (by rw [Category.assoc, e.inv_hom_id_assoc, sq.shortComplex.zero])
-  have hS : S.ShortExact := ShortComplex.shortExact_of_iso
-    (ShortComplex.isoMk (S₁ := sq.shortComplex) (S₂ := S) (Iso.refl E₁.obj) e.symm (Iso.refl E₄.obj)
-      (Category.id_comp _)
-      ((e.inv_hom_id_assoc _).trans (Category.comp_id _).symm)) h
   rw [← degree_biprod k E₂ E₃]
-  exact (degree_add_of_shortExact k hX hS).symm
+  exact (degree_add_of_shortExact k hX (F := E₂ ⊞ E₃)
+    (shortExact_map_shortComplex_of_bicartesianSq_hom (t := ObjectProperty.homMk t)
+      (l := ObjectProperty.homMk l) (r := ObjectProperty.homMk r) (b := ObjectProperty.homMk b)
+      (.of_shortExact_shortComplex sq h))).symm
 
 /-- On an irreducible scheme of dimension at most one, proper over `k`, a morphism `E ⟶ F` of vector
 bundles of the same rank that is a monomorphism of sheaves gives `deg E ≤ deg F`. -/
