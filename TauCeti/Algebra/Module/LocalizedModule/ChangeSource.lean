@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.Algebra.Module.LocalizedModule.Basic
-public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.LocalizedModule.Map
 
@@ -64,8 +63,10 @@ theorem bijective_precomp_of_bijective_localizedMap
     Function.Bijective (fun g : N →ₗ[R] P ↦ g ∘ₗ i) := by
   let j := LocalizedModule.mkLinearMap S N
   have := (comp_iff_bijective_localizedMap S i j).mpr hi
-  rw [← Function.Bijective.of_comp_iff _ (bijective_precomp S j hP)]
-  exact bijective_precomp S (j ∘ₗ i) hP
+  have hj : Function.Bijective (fun g : LocalizedModule S N →ₗ[R] P ↦ g ∘ₗ j) :=
+    (Function.bijective_iff_existsUnique _).mpr fun g ↦ is_universal S j g hP
+  rw [← Function.Bijective.of_comp_iff _ hj]
+  exact (Function.bijective_iff_existsUnique _).mpr fun g ↦ is_universal S (j ∘ₗ i) g hP
 
 /-- Semilinear maps extend uniquely across a map that becomes bijective after
 localization, provided the images of the denominators act invertibly on the target. -/
@@ -75,9 +76,11 @@ theorem bijective_semilinearPrecomp_of_bijective_smul
     (hW : ∀ s : S, Function.Bijective fun w : W ↦ σ s • w) :
     Function.Bijective (fun g : N →ₛₗ[σ] W ↦ g.comp i) := by
   let := Module.compHom W σ
-  have hw (s : S) : IsUnit (algebraMap R (Module.End R W) s) :=
-    (Module.End.isUnit_iff _).mpr (hW s)
-  have he (r : R) (w : W) : r • w = σ r • w := rfl
+  have he (r : R) (w : W) : r • w = σ r • w := MulAction.compHom_smul_def _ _ _
+  have hw (s : S) : IsUnit (algebraMap R (Module.End R W) s) := by
+    rw [Module.End.isUnit_iff, funext (Module.algebraMap_end_apply R R W (s : R))]
+    rw [funext (he (s : R))]
+    exact hW s
   let eM := LinearMap.semilinearEquivLinearOfCompHom (P := M) ℕ he
   let eN := LinearMap.semilinearEquivLinearOfCompHom (P := N) ℕ he
   rw [← Function.Bijective.of_comp_iff' eM.bijective]
@@ -86,16 +89,6 @@ theorem bijective_semilinearPrecomp_of_bijective_smul
     simp [eM, eN]
   simp_rw [Function.comp_def, hcomp]
   exact (bijective_precomp_of_bijective_localizedMap S i hi hw).comp eN.bijective
-
-/-- For a commutative target semiring, the unit condition on the image submonoid
-can be supplied directly by `IsLocalizedModule.map_units`. -/
-theorem bijective_semilinearPrecomp_of_bijective_localizedMap
-    {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W] (σ : R →+* A)
-    (hi : Function.Bijective (LocalizedModule.map S i))
-    (hW : ∀ s : S.map σ, IsUnit (algebraMap A (Module.End A W) s)) :
-    Function.Bijective (fun g : N →ₛₗ[σ] W ↦ g.comp i) :=
-  bijective_semilinearPrecomp_of_bijective_smul S i σ hi fun s ↦
-    (Module.End.isUnit_iff _).mp (hW ⟨σ s, Submonoid.mem_map_of_mem σ s.property⟩)
 
 /-- A map that becomes bijective after localization can be removed from the
 source of a localization without changing the target. -/
