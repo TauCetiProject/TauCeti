@@ -178,7 +178,9 @@ theorem isThin_obj_iff :
     have hff := Stackification.Obj.fullyFaithfulToObjFunctor.{w} J
       (toPseudofunctor.{max (w + 1) u v} G) U.unop
     exact congrArg GroupoidObject.Fiber.Hom.arr
-      (hff.map_injective ((h U.unop _ _).elim (a := hff.map φ) (hff.map φ')))
+      (hff.map_injective ((h U.unop _ _).elim
+        ((Stackification.Obj.toObjFunctor.{w} J _ U.unop).map φ)
+        ((Stackification.Obj.toObjFunctor.{w} J _ U.unop).map φ')))
   · have (V : C) : ((unit J G).app (.mk (op V))).toFunctor.Full :=
       (Stackification.Obj.fullyFaithfulToObjFunctor.{w} J
         (toPseudofunctor.{max (w + 1) u v} G) V).full
