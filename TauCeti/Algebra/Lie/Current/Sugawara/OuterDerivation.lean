@@ -40,6 +40,8 @@ normalization.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.levelDividedDerivation_deformedSugawaraMode`: the divided commutators
+  with the mode `Sₙ(ℏ)` of the deformation are the derivation `a⁻¹ t^{n+1} d/dt` of `Û`.
 * `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_d_criticalSugawaraMode`: the formula
   for `θ (dSₙ)`.
 * `TauCeti.CurrentAlgebra.coe_completedCenterBracket_criticalSugawaraMode`: the formula for
@@ -83,6 +85,28 @@ theorem coe_criticalSugawaraMode (n : ℤ) :
     (criticalSugawaraMode hΦ hΦs h n : Û) = sugawaraMode Φ hΦ hΦs a n :=
   (rfl)
 
+include h in
+/-- At the critical level the mode `Sₙ(ℏ)` of the deformation specializes to a central element. -/
+theorem deformedSugawaraMode_mem_comap_center (n : ℤ) :
+    deformedSugawaraMode Φ hΦ hΦs a n ∈
+      (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a) := by
+  simpa using sugawaraMode_mem_center h n
+
+/-- **The divided commutators with the modes `Sₙ(ℏ)`** at the critical level: the derivation
+`y mod ℏ ↦ [Sₙ(ℏ), y] / ℏ mod ℏ` of `Û` is the completed Witt vector field `t^{n+1} d/dt`, up to the
+scalar `a⁻¹`. -/
+theorem levelDividedDerivation_deformedSugawaraMode (n : ℤ) :
+    levelDividedDerivation Φ hΦ hΦs a ⟨_, deformedSugawaraMode_mem_comap_center hΦ hΦs h n⟩ =
+      a⁻¹ • vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single (n + 1) 1) := by
+  refine levelDividedDerivation_eq_of_commutator_eq
+    ((continuous_vectorFieldCompletedEnvelopingDerivation ..).const_smul a⁻¹) fun k z ↦
+      ⟨_, levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul h z k n, ?_⟩
+  rw [map_smul, levelSpecialization_toLevelDeformation, ← CentralQuotient.ι_apply,
+    ← envelopingι_apply]
+  simp only [SetLike.val_smul, LinearMap.smul_apply,
+    vectorFieldCompletedEnvelopingDerivation_single_add_one_envelopingι_single_tmul,
+    ← Int.cast_smul_eq_zsmul K, smul_smul]
+
 /-- **The morphism `θ` on the critical Segal--Sugawara modes**: `θ (dSₙ) = a⁻¹ [t^{n+1} d/dt]`, the
 class of the completed Witt vector field `t^{n+1} d/dt`, up to the scalar `a⁻¹`. -/
 theorem completedCotangentToOuterDerivation_d_criticalSugawaraMode (n : ℤ) :
@@ -93,14 +117,9 @@ theorem completedCotangentToOuterDerivation_d_criticalSugawaraMode (n : ℤ) :
           (continuous_vectorFieldCompletedEnvelopingDerivation ..)⟩ :
             continuousDerivationLieAlgebra K Û) := by
   rw [← map_smul]
-  refine completedCotangentToOuterDerivation_d_eq_mkQ
+  exact completedCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
     ((levelSpecialization_deformedSugawaraMode n).trans (coe_criticalSugawaraMode hΦ hΦs h n).symm)
-    _ fun k z ↦ ⟨_, levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul h z k n, ?_⟩
-  rw [map_smul, levelSpecialization_toLevelDeformation, ← CentralQuotient.ι_apply,
-    ← envelopingι_apply]
-  simp only [SetLike.val_smul, LinearMap.smul_apply,
-    vectorFieldCompletedEnvelopingDerivation_single_add_one_envelopingι_single_tmul,
-    ← Int.cast_smul_eq_zsmul K, smul_smul]
+    (levelDividedDerivation_deformedSugawaraMode hΦ hΦs h n)
 
 /-- **The Poisson bracket with a critical Segal--Sugawara mode** is the action of a Witt vector
 field on the center: `{Sₙ, z} = a⁻¹ t^{n+1} d/dt (z)`. -/
