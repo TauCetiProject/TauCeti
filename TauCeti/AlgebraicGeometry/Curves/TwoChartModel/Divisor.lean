@@ -70,21 +70,17 @@ theorem equivDivisor_eq_domCongr (hxt : Transcendental k x) :
     equivDivisor (hF := hF) (hx := hx) hxt = Finsupp.domCongr (equivPlace hxt) :=
   (rfl)
 
-/-- `equivDivisor` factors as `SchemeWeilDivisor.equivFunctionFieldDivisor` followed by divisor
-transport along `functionFieldEquiv`. -/
-theorem equivDivisor_eq_trans (hxt : Transcendental k x) :
+/-- `equivDivisor` is `SchemeWeilDivisor.equivDivisorOfAlgEquiv` along `functionFieldEquiv`:
+`SchemeWeilDivisor.equivFunctionFieldDivisor` followed by divisor transport along
+`functionFieldEquiv`. -/
+theorem equivDivisor_eq_equivDivisorOfAlgEquiv (hxt : Transcendental k x) :
     equivDivisor hxt =
-      (SchemeWeilDivisor.equivFunctionFieldDivisor (valuativeCriterion_existence hF hx)
-        coheight_le_one).trans
-        (Finsupp.domCongr (Place.mapEquiv (functionFieldEquiv hxt))) := by
-  have heq : equivPlace (hF := hF) (hx := hx) hxt =
-      (CodimensionOnePoint.equivPlace (k := k) (valuativeCriterion_existence hF hx)
-        coheight_le_one).trans (Place.mapEquiv (functionFieldEquiv hxt)) :=
-    Equiv.ext fun p ↦ by
-      rw [equivPlace_apply, Equiv.trans_apply, CodimensionOnePoint.equivPlace_apply,
-        Place.mapEquiv_apply]
-  rw [equivDivisor_eq_domCongr, heq, ← Finsupp.domCongr_trans,
-    ← SchemeWeilDivisor.equivFunctionFieldDivisor_eq_domCongr]
+      SchemeWeilDivisor.equivDivisorOfAlgEquiv (valuativeCriterion_existence hF hx)
+        coheight_le_one (functionFieldEquiv hxt) := by
+  rw [equivDivisor_eq_domCongr, SchemeWeilDivisor.equivDivisorOfAlgEquiv_eq_domCongr]
+  exact congrArg _ <| Equiv.ext fun p ↦ by
+    rw [equivPlace_apply, Equiv.trans_apply, CodimensionOnePoint.equivPlace_apply,
+      Place.mapEquiv_apply]
 
 /-- Transporting `SchemeWeilDivisor.equivFunctionFieldDivisor` along `functionFieldEquiv` gives
 `equivDivisor`. -/
@@ -96,7 +92,9 @@ theorem domCongr_equivOfRingEquiv_equivFunctionFieldDivisor (hxt : Transcendenta
         (SchemeWeilDivisor.equivFunctionFieldDivisor (valuativeCriterion_existence hF hx)
           coheight_le_one D) =
       equivDivisor hxt D := by
-  rw [equivDivisor_eq_trans hxt, AddEquiv.trans_apply, Place.mapEquiv_eq_equivOfRingEquiv]
+  rw [equivDivisor_eq_equivDivisorOfAlgEquiv hxt,
+    SchemeWeilDivisor.equivDivisorOfAlgEquiv_eq_trans, AddEquiv.trans_apply,
+    Place.mapEquiv_eq_equivOfRingEquiv]
 
 /-- The coefficient of `equivDivisor hxt D` at a place `P` is the coefficient of `D` at the
 corresponding codimension-one point of `X_F`. -/
@@ -180,8 +178,7 @@ theorem degree_equivDivisor (hxt : Transcendental k x)
     (D : SchemeWeilDivisor (twoChartModel hF hx)) :
     Divisor.degree (equivDivisor hxt D) =
       SchemeWeilDivisor.relativeDegree (twoChartModel hF hx ↘ Spec (.of k)) D := by
-  rw [← domCongr_equivOfRingEquiv_equivFunctionFieldDivisor hxt D,
-    Divisor.degree_domCongr_equivOfRingEquiv, SchemeWeilDivisor.degree_equivFunctionFieldDivisor]
+  rw [equivDivisor_eq_equivDivisorOfAlgEquiv, SchemeWeilDivisor.degree_equivDivisorOfAlgEquiv]
 
 /-- The scheme-theoretic degree of `(equivDivisor hxt).symm D` equals the function-field degree of
 `D`. -/
@@ -201,12 +198,8 @@ theorem equivDivisor_principal (hxt : Transcendental k x)
         (Additive.ofMul z)) =
       Divisor.principal hF
         (Units.map (functionFieldEquiv hxt).toRingEquiv.toMulEquiv.toMonoidHom z) := by
-  rw [← domCongr_equivOfRingEquiv_equivFunctionFieldDivisor hxt,
-    SchemeWeilDivisor.equivFunctionFieldDivisor_principal (valuativeCriterion_existence hF hx)
-      coheight_le_one (isFunctionField_functionField hxt),
-    Divisor.domCongr_equivOfRingEquiv_principal (RingEquiv.refl k)
-      (functionFieldEquiv hxt).toRingEquiv (id (functionFieldEquiv hxt).commutes)
-      (isFunctionField_functionField hxt) hF]
+  rw [equivDivisor_eq_equivDivisorOfAlgEquiv,
+    SchemeWeilDivisor.equivDivisorOfAlgEquiv_principal _ _ hF]
   exact congrArg _ (Units.ext (by simp))
 
 /-- Pulling back the principal divisor of `z ∈ Fˣ` gives the scheme-theoretic principal divisor of
@@ -227,11 +220,8 @@ theorem linearlyEquivalent_equivDivisor_iff (hxt : Transcendental k x)
     {D E : SchemeWeilDivisor (twoChartModel hF hx)} :
     (Place.orderSystem hF).LinearlyEquivalent (equivDivisor hxt D) (equivDivisor hxt E) ↔
       (WeilDivisor.OrderSystem.ofScheme (twoChartModel hF hx)).LinearlyEquivalent D E := by
-  refine WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff (equivPlace hxt)
-    (Units.mapEquiv (functionFieldEquiv hxt : _ ≃* F)).toAdditive fun g ↦ ?_
-  rw [← equivDivisor_eq_domCongr, ← ofMul_toMul g, equivDivisor_principal,
-    Divisor.principalDivisor_eq]
-  exact congrArg _ (Units.ext (by simp))
+  rw [equivDivisor_eq_equivDivisorOfAlgEquiv,
+    SchemeWeilDivisor.linearlyEquivalent_equivDivisorOfAlgEquiv_iff]
 
 /-- Pulling back divisors along `equivDivisor` preserves and reflects linear equivalence. -/
 @[simp]

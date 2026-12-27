@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Sheaf
+public import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 
@@ -47,6 +48,9 @@ Riemann–Roch space `L(D)` of the corresponding function-field divisor. Hence
   linear equivalence;
 * `SchemeWeilDivisor.classGroupEquivFunctionField`: the induced isomorphism `Cl(X) ≃+ Cl(k(X))` of
   divisor class groups;
+* `SchemeWeilDivisor.equivDivisorOfAlgEquiv`: the same identification with the divisors of a
+  function field `F` isomorphic to `k(X)`, with its compatibilities with coefficients, degrees,
+  principal divisors and linear equivalence;
 * `SchemeWeilDivisor.globalSectionsEquivRiemannRochSpace`: `Γ(X, 𝒪_X(D)) ≃ L(D)`;
 * `SchemeWeilDivisor.finrank_cohomology_zero_sheaf_eq_dim`: `dim_k H⁰(X, 𝒪_X(D)) = ℓ(D)`.
 
@@ -304,6 +308,146 @@ theorem finrank_cohomology_zero_sheaf_eq_dim (D : SchemeWeilDivisor X) :
 
 end GlobalSections
 
+/-! ### Transport to an isomorphic function field -/
+
+section AlgEquiv
+
+variable {F : Type*} [Field F] [Algebra k F]
+
+/-- Reindex scheme-theoretic Weil divisors on `X` along the places of a function field `F`
+identified with `k(X)` by `e : k(X) ≃ₐ[k] F`: the divisor equivalence
+`equivFunctionFieldDivisor`, followed by transport of divisors along `e`. -/
+def equivDivisorOfAlgEquiv
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) :
+    SchemeWeilDivisor X ≃+ Divisor k F :=
+  (equivFunctionFieldDivisor hex hdim).trans (Finsupp.domCongr (Place.mapEquiv e))
+
+/-- `equivDivisorOfAlgEquiv` is `equivFunctionFieldDivisor` followed by transport along `e`. -/
+theorem equivDivisorOfAlgEquiv_eq_trans
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) :
+    equivDivisorOfAlgEquiv hex hdim e =
+      (equivFunctionFieldDivisor hex hdim).trans (Finsupp.domCongr (Place.mapEquiv e)) := by
+  rw [equivDivisorOfAlgEquiv]
+
+/-- `equivDivisorOfAlgEquiv` is reindexing along codimension-one points, places of `k(X)`, and
+places of `F`. -/
+theorem equivDivisorOfAlgEquiv_eq_domCongr
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) :
+    equivDivisorOfAlgEquiv hex hdim e =
+      Finsupp.domCongr ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.mapEquiv e)) := by
+  rw [equivDivisorOfAlgEquiv_eq_trans, equivFunctionFieldDivisor_eq_domCongr,
+    Finsupp.domCongr_trans]
+
+/-- The coefficient of the transported divisor at a place `P` of `F` is the coefficient at the
+codimension-one point of the corresponding place of `k(X)`. -/
+@[simp]
+theorem coeff_equivDivisorOfAlgEquiv
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (D : SchemeWeilDivisor X)
+    (P : Place k F) :
+    WeilDivisor.coeff (equivDivisorOfAlgEquiv hex hdim e D) P =
+      WeilDivisor.coeff D ((CodimensionOnePoint.equivPlace hex hdim).symm (P.map e.symm)) := by
+  rw [equivDivisorOfAlgEquiv_eq_domCongr, WeilDivisor.coeff_domCongr, Equiv.symm_trans_apply,
+    Place.mapEquiv_symm_apply]
+
+/-- Pulling a divisor of `F` back to `X` reads its coefficient at `x` at the place of `x`,
+transported along `e`. -/
+@[simp]
+theorem coeff_equivDivisorOfAlgEquiv_symm
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (D : Divisor k F)
+    (x : CodimensionOnePoint X) :
+    WeilDivisor.coeff ((equivDivisorOfAlgEquiv hex hdim e).symm D) x =
+      WeilDivisor.coeff D ((X.toPlace (k := k) (x : X)).map e) := by
+  rw [equivDivisorOfAlgEquiv_eq_domCongr, Finsupp.domCongr_symm, WeilDivisor.coeff_domCongr,
+    Equiv.symm_symm, Equiv.trans_apply, CodimensionOnePoint.equivPlace_apply,
+    Place.mapEquiv_apply]
+
+/-- The transport sends the prime divisor of a codimension-one point to the prime divisor of its
+place, transported along `e`. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_ofPoint
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (x : CodimensionOnePoint X) :
+    equivDivisorOfAlgEquiv hex hdim e (WeilDivisor.ofPoint x) =
+      WeilDivisor.ofPoint ((X.toPlace (k := k) (x : X)).map e) := by
+  rw [equivDivisorOfAlgEquiv_eq_domCongr, WeilDivisor.domCongr_ofPoint, Equiv.trans_apply,
+    CodimensionOnePoint.equivPlace_apply, Place.mapEquiv_apply]
+
+/-- Pulling back a prime divisor of `F` gives the prime divisor at the codimension-one point of the
+corresponding place of `k(X)`. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_symm_ofPoint
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (P : Place k F) :
+    (equivDivisorOfAlgEquiv hex hdim e).symm (WeilDivisor.ofPoint P) =
+      WeilDivisor.ofPoint ((CodimensionOnePoint.equivPlace hex hdim).symm (P.map e.symm)) := by
+  rw [equivDivisorOfAlgEquiv_eq_domCongr, Finsupp.domCongr_symm, WeilDivisor.domCongr_ofPoint,
+    Equiv.symm_trans_apply, Place.mapEquiv_symm_apply]
+
+/-- The transport preserves coefficientwise inequalities. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_le_iff
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F)
+    {D E : SchemeWeilDivisor X} :
+    equivDivisorOfAlgEquiv hex hdim e D ≤ equivDivisorOfAlgEquiv hex hdim e E ↔ D ≤ E := by
+  simpa only [equivDivisorOfAlgEquiv_eq_domCongr, Finsupp.domCongr_apply,
+    Finsupp.equivMapDomain_eq_mapDomain] using
+    Finsupp.mapDomain_le_mapDomain_iff_le
+      ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.mapEquiv e)).injective D E
+
+/-- Pulling back along the transport preserves coefficientwise inequalities. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_symm_le_iff
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) {D E : Divisor k F} :
+    (equivDivisorOfAlgEquiv hex hdim e).symm D ≤ (equivDivisorOfAlgEquiv hex hdim e).symm E ↔
+      D ≤ E := by
+  rw [← equivDivisorOfAlgEquiv_le_iff hex hdim e, AddEquiv.apply_symm_apply,
+    AddEquiv.apply_symm_apply]
+
+/-- The transport preserves effectivity. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_nonneg_iff
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) {D : SchemeWeilDivisor X} :
+    0 ≤ equivDivisorOfAlgEquiv hex hdim e D ↔ 0 ≤ D := by
+  rw [← map_zero (equivDivisorOfAlgEquiv hex hdim e), equivDivisorOfAlgEquiv_le_iff]
+
+/-- Pulling back along the transport preserves effectivity. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_symm_nonneg_iff
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) {D : Divisor k F} :
+    0 ≤ (equivDivisorOfAlgEquiv hex hdim e).symm D ↔ 0 ≤ D := by
+  rw [← equivDivisorOfAlgEquiv_nonneg_iff hex hdim e, AddEquiv.apply_symm_apply]
+
+/-- The degree of the transported divisor, weighting each place by its degree, is the
+residue-degree-weighted degree on `X`. -/
+@[simp]
+theorem degree_equivDivisorOfAlgEquiv
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (D : SchemeWeilDivisor X) :
+    Divisor.degree (equivDivisorOfAlgEquiv hex hdim e D) =
+      relativeDegree (X ↘ Spec (.of k)) D := by
+  rw [equivDivisorOfAlgEquiv_eq_trans, AddEquiv.trans_apply, Place.mapEquiv_eq_equivOfRingEquiv,
+    Divisor.degree_domCongr_equivOfRingEquiv, degree_equivFunctionFieldDivisor]
+
+/-- The scheme-theoretic degree of a pulled-back divisor of `F` is its degree. -/
+@[simp]
+theorem relativeDegree_equivDivisorOfAlgEquiv_symm
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (D : Divisor k F) :
+    relativeDegree (X ↘ Spec (.of k)) ((equivDivisorOfAlgEquiv hex hdim e).symm D) =
+      Divisor.degree D := by
+  rw [← degree_equivDivisorOfAlgEquiv hex hdim e, AddEquiv.apply_symm_apply]
+
+end AlgEquiv
+
 variable [IsNoetherian X]
 
 /-- Scheme-theoretic principal divisors become the corresponding place-order principal divisors
@@ -418,6 +562,69 @@ theorem classGroupEquivFunctionField_symm_divisorClass
       (WeilDivisor.OrderSystem.ofScheme X).divisorClass
         ((equivFunctionFieldDivisor hex hdim).symm E) :=
   WeilDivisor.OrderSystem.classGroupCongr_symm_divisorClass _ _ _ E
+
+section AlgEquiv
+
+variable {F : Type*} [Field F] [Algebra k F]
+
+/-- **The transport carries principal divisors to principal divisors**: the divisor of a rational
+function `z` on `X` goes to the divisor of `e z` in `F`. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_principal
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k F) (e : X.functionField ≃ₐ[k] F)
+    (z : X.functionFieldˣ) :
+    equivDivisorOfAlgEquiv hex hdim e
+        ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul z)) =
+      Divisor.principal hF (Units.map e z) := by
+  rw [equivDivisorOfAlgEquiv_eq_trans, AddEquiv.trans_apply,
+    equivFunctionFieldDivisor_principal hex hdim (hF.of_algEquiv e.symm),
+    Place.mapEquiv_eq_equivOfRingEquiv,
+    Divisor.domCongr_equivOfRingEquiv_principal _ _ _ (hF.of_algEquiv e.symm) hF]
+  exact congrArg _ (Units.ext (by simp))
+
+/-- Pulling back the principal divisor of `z ∈ Fˣ` gives the principal divisor on `X` of its
+preimage under `e`. -/
+@[simp]
+theorem equivDivisorOfAlgEquiv_symm_principal
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k F) (e : X.functionField ≃ₐ[k] F)
+    (z : Fˣ) :
+    (equivDivisorOfAlgEquiv hex hdim e).symm (Divisor.principal hF z) =
+      (WeilDivisor.OrderSystem.ofScheme X).principalDivisor
+        (Additive.ofMul (Units.map e.symm z)) := by
+  rw [AddEquiv.symm_apply_eq, equivDivisorOfAlgEquiv_principal hex hdim hF]
+  exact congrArg _ (Units.ext (by simp))
+
+/-- The transport preserves and reflects linear equivalence. -/
+@[simp]
+theorem linearlyEquivalent_equivDivisorOfAlgEquiv_iff
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k F) (e : X.functionField ≃ₐ[k] F)
+    {D E : SchemeWeilDivisor X} :
+    (Place.orderSystem hF).LinearlyEquivalent (equivDivisorOfAlgEquiv hex hdim e D)
+        (equivDivisorOfAlgEquiv hex hdim e E) ↔
+      (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent D E := by
+  rw [equivDivisorOfAlgEquiv_eq_domCongr]
+  refine WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff _
+    (Units.mapEquiv (e : X.functionField ≃* F)).toAdditive fun g ↦ ?_
+  rw [← equivDivisorOfAlgEquiv_eq_domCongr, ← ofMul_toMul g,
+    equivDivisorOfAlgEquiv_principal hex hdim hF, Divisor.principalDivisor_eq]
+  exact congrArg _ (Units.ext (by simp))
+
+/-- Pulling back along the transport preserves and reflects linear equivalence. -/
+@[simp]
+theorem linearlyEquivalent_equivDivisorOfAlgEquiv_symm_iff
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k F) (e : X.functionField ≃ₐ[k] F)
+    {D E : Divisor k F} :
+    (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent
+        ((equivDivisorOfAlgEquiv hex hdim e).symm D) ((equivDivisorOfAlgEquiv hex hdim e).symm E) ↔
+      (Place.orderSystem hF).LinearlyEquivalent D E := by
+  rw [← linearlyEquivalent_equivDivisorOfAlgEquiv_iff hex hdim hF e, AddEquiv.apply_symm_apply,
+    AddEquiv.apply_symm_apply]
+
+end AlgEquiv
 
 end SchemeWeilDivisor
 
