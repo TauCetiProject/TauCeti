@@ -82,9 +82,11 @@ image of `Finset.antidiagonal k` under `(i, j) ↦ (p ^ i, p ^ j)`.
 
 For coprime `m` and `n`, `Nat.Coprime.divisors_filter_pow_dvd_mul` splits the divisors `d` of
 `m * n` with `d ^ k ∣ m * n` as products of the corresponding divisors of `m` and of `n`.
-Accordingly, `Nat.Coprime.sum_divisors_mul_eq_mul` splits a sum over the divisors of `m * n` into
-the product of a sum over the divisors of `m` and one over the divisors of `n`, when each summand
-`f (d * e)` factors as `g d * h e`.
+`Nat.Coprime.prod_divisors_mul_eq_prod_prod` writes a product over the divisors of `m * n` as a
+double product over the divisors of `m` and of `n`. Accordingly,
+`Nat.Coprime.sum_divisors_mul_eq_mul` splits a sum over the divisors of `m * n` into the product of
+a sum over the divisors of `m` and one over the divisors of `n`, when each summand `f (d * e)`
+factors as `g d * h e`.
 
 For `N ≠ 0`, `TauCeti.nontrivialDivisorEquiv` identifies divisors greater than one with the
 subtype of `N.divisors` omitting the unit divisor. `TauCeti.pnatDvdEquivDivisors`,
@@ -146,6 +148,16 @@ theorem divisors_two_mul_filter_odd (m : ℕ) :
   intro hd _
   exact ⟨(coprime_two_right.mpr hd).dvd_of_dvd_mul_left, (·.mul_left 2)⟩
 
+/-- For coprime `m` and `n`, the divisors of `m * n` are the products `d * e` for `d ∣ m` and
+`e ∣ n`, each obtained once, so a product over them is a double product. -/
+@[to_additive Coprime.sum_divisors_mul_eq_sum_sum /-- For coprime `m` and `n`, the divisors of
+`m * n` are the products `d * e` for `d ∣ m` and `e ∣ n`, each obtained once, so a sum over them is
+a double sum. -/]
+theorem Coprime.prod_divisors_mul_eq_prod_prod {m n : ℕ} (hmn : m.Coprime n) (f : ℕ → M) :
+    ∏ d ∈ (m * n).divisors, f d = ∏ d ∈ m.divisors, ∏ e ∈ n.divisors, f (d * e) := by
+  rw [Nat.divisors_mul, Finset.mul_def, Finset.prod_image hmn.mul_injOn_divisors,
+    Finset.prod_product]
+
 /-- For a prime `q` not dividing `m`, the divisors of `q ^ k * m` are the `q ^ i * d` for `i ≤ k`
 and `d ∣ m`, so a product over them is a double product. -/
 @[to_additive sum_divisors_prime_pow_mul /-- For a prime `q` not dividing `m`, the divisors of
@@ -153,9 +165,8 @@ and `d ∣ m`, so a product over them is a double product. -/
 theorem prod_divisors_prime_pow_mul {q m : ℕ} (hq : q.Prime) (hqm : ¬q ∣ m) (k : ℕ) (f : ℕ → M) :
     ∏ d ∈ (q ^ k * m).divisors, f d =
       ∏ d ∈ m.divisors, ∏ i ∈ Finset.range (k + 1), f (q ^ i * d) := by
-  rw [(((Nat.Prime.coprime_iff_not_dvd hq).2 hqm).pow_left k).divisors_mul, Finset.prod_map]
-  simp [Finset.prod_attach (f := fun p : ℕ × ℕ ↦ f (p.1 * p.2)), Finset.prod_product_right,
-    divisors_prime_pow hq]
+  rw [((hq.coprime_iff_not_dvd.2 hqm).pow_left k).prod_divisors_mul_eq_prod_prod, Finset.prod_comm]
+  simp [divisors_prime_pow hq]
 
 /-- For a prime `q` not dividing `m`, the divisors of `q * m` are the divisors `d` of `m`
 together with the `q * d`, so a product over them pairs `f d` with `f (q * d)`. -/
@@ -674,7 +685,7 @@ theorem Coprime.sum_divisors_mul_eq_mul {R : Type*} [NonUnitalNonAssocSemiring R
     (hmn : m.Coprime n) {f g h : ℕ → R}
     (hfgh : ∀ d ∈ m.divisors, ∀ e ∈ n.divisors, f (d * e) = g d * h e) :
     ∑ d ∈ (m * n).divisors, f d = (∑ d ∈ m.divisors, g d) * ∑ e ∈ n.divisors, h e := by
-  rw [Nat.divisors_mul, Finset.mul_def, sum_image hmn.mul_injOn_divisors, sum_product, sum_mul_sum]
+  rw [hmn.sum_divisors_mul_eq_sum_sum, sum_mul_sum]
   exact sum_congr rfl fun d hd ↦ sum_congr rfl fun e he ↦ hfgh d hd e he
 
 end Nat

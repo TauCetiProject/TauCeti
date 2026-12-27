@@ -50,10 +50,11 @@ The length is a natural number. If `d * p ^ j` lies in `S` for every `j`, it tak
   `{1, …, n - 1}` at `d` are `j + 1` and `j`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_withoutMultiples_of_dvd` and
   `pTypicalLength_withoutMultiples_of_not_dvd`: the lengths after removing the multiples of `n`.
-* `TauCeti.BigWitt.TruncationSet.sum_toFinset_eq_sum_sum_range`: a sum over a finite `S` is the sum
-  over `d` prime to `p` of the sums over the `d * p ^ j` with `j < s_S(d)`.
-* `TauCeti.BigWitt.TruncationSet.sum_sum_divisors_eq`: the same for a sum over the pairs `s ∣ n`
-  with `n ∈ S`.
+* `TauCeti.BigWitt.TruncationSet.prod_toFinset_eq_prod_prod_range`: a product over a finite `S` is
+  the product over `d` prime to `p` of the products over the `d * p ^ j` with `j < s_S(d)`. The
+  additive form is `sum_toFinset_eq_sum_sum_range`.
+* `TauCeti.BigWitt.TruncationSet.prod_prod_divisors_eq`: the same for a product over the pairs
+  `s ∣ n` with `n ∈ S`. The additive form is `sum_sum_divisors_eq`.
 * `TauCeti.BigWitt.TruncationSet.finsum_pTypicalLength`: for finite `S`, the lengths `s_S(d)` over
   all `d` prime to `p` add up to the number of elements of `S`.
 
@@ -312,18 +313,21 @@ theorem pTypicalLength_divisors (hp : p.Prime) (hm : m ≠ 0) (h : d ∣ m) :
   rw [mem_divisors, and_iff_left hm, Nat.mul_dvd_mul_iff_left hd, Nat.mul_div_cancel_left c hd,
     hp.pow_dvd_iff_le_factorization (right_ne_zero_of_mul hm), Nat.lt_succ_iff]
 
-/-! ### Sums over a truncation set -/
+/-! ### Products and sums over a truncation set -/
 
 /-- For `p ≠ 1`, every element of a finite truncation set `S` is `d * p ^ j` for a unique `d ∈ S`
-not divisible by `p` and a unique `j` less than the `p`-typical length of `S` at `d`. So a sum over
-`S` is a double sum over these `d` and `j`. -/
-theorem sum_toFinset_eq_sum_sum_range {M : Type*} [AddCommMonoid M] (hp : p ≠ 1)
+not divisible by `p` and a unique `j` less than the `p`-typical length of `S` at `d`. So a product
+over `S` is a double product over these `d` and `j`. -/
+@[to_additive /-- For `p ≠ 1`, every element of a finite truncation set `S` is `d * p ^ j` for a
+unique `d ∈ S` not divisible by `p` and a unique `j` less than the `p`-typical length of `S` at `d`.
+So a sum over `S` is a double sum over these `d` and `j`. -/]
+theorem prod_toFinset_eq_prod_prod_range {M : Type*} [CommMonoid M] (hp : p ≠ 1)
     (hS : (S : Set ℕ).Finite) (f : ℕ → M) :
-    ∑ n ∈ hS.toFinset, f n =
-      ∑ d ∈ hS.toFinset with ¬ p ∣ d, ∑ j ∈ Finset.range (S.pTypicalLength p d), f (d * p ^ j) := by
+    ∏ n ∈ hS.toFinset, f n =
+      ∏ d ∈ hS.toFinset with ¬ p ∣ d, ∏ j ∈ Finset.range (S.pTypicalLength p d), f (d * p ^ j) := by
   have hmem {d j : ℕ} : d * p ^ j ∈ S ↔ j < S.pTypicalLength p d := mul_pow_mem_iff hp hS
-  rw [Finset.sum_sigma']
-  refine (Finset.sum_bij (fun x _ ↦ x.1 * p ^ x.2) ?_ ?_ ?_ fun _ _ ↦ rfl).symm
+  rw [Finset.prod_sigma']
+  refine (Finset.prod_bij (fun x _ ↦ x.1 * p ^ x.2) ?_ ?_ ?_ fun _ _ ↦ rfl).symm
   · rintro ⟨d, j⟩ h
     simpa only [Set.Finite.mem_toFinset, SetLike.mem_coe, hmem, Finset.mem_range] using
       (Finset.mem_sigma.1 h).2
@@ -342,21 +346,24 @@ theorem sum_toFinset_eq_sum_sum_range {M : Type*} [AddCommMonoid M] (hp : p ≠ 
       Finset.mem_range]
     exact ⟨⟨S.mem_of_dvd hm (dvd_mul_right d _), hd⟩, hmem.1 hm⟩
 
-/-- For a prime `p`, a sum over the pairs of `n` in a finite truncation set `S` and `s ∣ n` can be
-taken over `d ∈ S` not divisible by `p`, `t ∣ d`, and exponents `i ≤ j` less than the `p`-typical
+/-- For a prime `p`, a product over the pairs of `n` in a finite truncation set `S` and `s ∣ n` can
+be taken over `d ∈ S` not divisible by `p`, `t ∣ d`, and exponents `i ≤ j` less than the `p`-typical
 length of `S` at `d`: the pair is `(n, s) = (d * p ^ j, t * p ^ i)`. -/
-theorem sum_sum_divisors_eq {M : Type*} [AddCommMonoid M] (hp : p.Prime)
+@[to_additive /-- For a prime `p`, a sum over the pairs of `n` in a finite truncation set `S` and
+`s ∣ n` can be taken over `d ∈ S` not divisible by `p`, `t ∣ d`, and exponents `i ≤ j` less than the
+`p`-typical length of `S` at `d`: the pair is `(n, s) = (d * p ^ j, t * p ^ i)`. -/]
+theorem prod_prod_divisors_eq {M : Type*} [CommMonoid M] (hp : p.Prime)
     (hS : (S : Set ℕ).Finite) (f : ℕ → ℕ → M) :
-    ∑ n ∈ hS.toFinset, ∑ s ∈ n.divisors, f n s =
-      ∑ d ∈ hS.toFinset with ¬ p ∣ d, ∑ t ∈ d.divisors,
-        ∑ j ∈ Finset.range (S.pTypicalLength p d), ∑ i ∈ Finset.range (j + 1),
+    ∏ n ∈ hS.toFinset, ∏ s ∈ n.divisors, f n s =
+      ∏ d ∈ hS.toFinset with ¬ p ∣ d, ∏ t ∈ d.divisors,
+        ∏ j ∈ Finset.range (S.pTypicalLength p d), ∏ i ∈ Finset.range (j + 1),
           f (d * p ^ j) (t * p ^ i) := by
-  rw [sum_toFinset_eq_sum_sum_range hp.ne_one hS]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [prod_toFinset_eq_prod_prod_range hp.ne_one hS]
+  refine Finset.prod_congr rfl fun d hd ↦ ?_
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
   simp only [mul_comm _ (p ^ _),
-    Nat.sum_divisors_prime_pow_mul hp (Finset.mem_filter.1 hd).2 j (f (p ^ j * d))]
+    Nat.prod_divisors_prime_pow_mul hp (Finset.mem_filter.1 hd).2 j (f (p ^ j * d))]
 
 /-- For a finite truncation set `S` and `p ≠ 1`, the `p`-typical lengths at the elements of `S` not
 divisible by `p` add up to the number of elements of `S`. -/

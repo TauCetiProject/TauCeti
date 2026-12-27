@@ -56,6 +56,8 @@ Both `t_ev` and `t_od` are `p`-typical lengths of truncation sets, `{1, …, 2 r
 * Martin Speirs, *On the K-theory of coordinate axes in affine space*, arXiv:1901.08550v2;
   Algebr. Geom. Topol. 21 (2021), 137–171, §1, Theorems 1, 2 and 31. The printed formula for `p = 2`
   in odd degrees has a product over `0 ≤ v ≤ t_ev`, which is infinite; the one above is corrected.
+* L. Hesselholt, *On the K-theory of the coordinate axes in the plane*, Nagoya Math. J. 185
+  (2007), 93–109: the formula for two coordinate axes, in `TauCeti.axesEvenIndex_two_mul`.
 -/
 
 public section
@@ -68,15 +70,15 @@ variable {d j m p r t : ℕ}
 
 /-! ### The functions `t_ev` and `t_od` -/
 
-/-- The function `t_ev(p,r,m)` of Speirs: the unique `t ≥ 1` with
-`m * p ^ (t - 1) ≤ 2 * r < m * p ^ t`, or `0` if there is none. It is the `p`-typical length of
-`{1, …, 2 r}` at `m`. -/
+/-- The function `t_ev(p,r,m)` of Speirs, defined as the `p`-typical length of `{1, …, 2 r}` at `m`.
+For `p ≠ 0` it is the unique `t ≥ 1` with `m * p ^ (t - 1) ≤ 2 * r < m * p ^ t`, or `0` if there is
+none. -/
 noncomputable def axesEvenIndex (p r m : ℕ) : ℕ :=
   (TruncationSet.Ioc (2 * r)).pTypicalLength p m
 
-/-- The function `t_od(p,r,m)` of Speirs: the unique `t ≥ 1` with
-`m * p ^ (t - 1) ≤ 2 * r + 1 < m * p ^ t`, or `0` if there is none. It is the `p`-typical length of
-`{1, …, 2 r + 1}` at `m`. -/
+/-- The function `t_od(p,r,m)` of Speirs, defined as the `p`-typical length of `{1, …, 2 r + 1}` at
+`m`. For `p ≠ 0` it is the unique `t ≥ 1` with `m * p ^ (t - 1) ≤ 2 * r + 1 < m * p ^ t`, or `0` if
+there is none. -/
 noncomputable def axesOddIndex (p r m : ℕ) : ℕ :=
   (TruncationSet.Ioc (2 * r + 1)).pTypicalLength p m
 
