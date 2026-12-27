@@ -138,11 +138,15 @@ theorem exists_tripleMap_iso [F.Additive] [IsIdempotentComplete C] [T'.Full]
       inv_hom_id := by
         have : i ≫ F.map p ≫ r = 𝟙 A := by simp [hpF, hir]
         simpa [← hqj] using this }
-  refine ⟨⟨P, Q, α⟩, ⟨mkIso θ (Iso.refl _) ?_⟩⟩
-  -- `tripleMap` is unfolded because `tripleMap_obj_iso` leaves its image in the types of the
-  -- composites, where the category laws no longer match. The same holds in the next two proofs.
-  simpa [θ, α, hr, tripleMap] using
-    congrArg (e.inv.app P ≫ ·) (e.hom.naturality (j ≫ biprod.fst)).symm
+  have hθ : T'.map θ.hom ≫ σ.hom =
+      (e.inv.app P ≫ G.map α.hom ≫ e.hom.app Q) ≫ T'.map (𝟙 (F.obj Q)) := by
+    simpa [θ, α, hr] using
+      congrArg (e.inv.app P ≫ ·) (e.hom.naturality (j ≫ biprod.fst)).symm
+  -- The isomorphism of the image triple is replaced as a term, because rewriting it leaves the
+  -- image in the types of the composites, where the category laws no longer match. The next two
+  -- proofs do the same.
+  exact ⟨⟨P, Q, α⟩, ⟨mkIso θ (Iso.refl _) (hθ.trans
+    congr($(tripleMap_obj_iso_hom F G e ⟨P, Q, α⟩) ≫ T'.map (𝟙 (F.obj Q))).symm)⟩⟩
 
 variable [T.Additive] [EssentiallySmall.{w} C] [LocallySmall.{w} D]
 
@@ -153,10 +157,11 @@ theorem of_eq_zero_of_tripleMap_iso (h : (patchingFunctor e).FullyFaithful) {x :
     (φ : (tripleMap F G e).obj x ≅ ⟨S, S, Iso.refl _⟩) : (of x : RelativeK0.{w} T) = 0 := by
   obtain ⟨P, Q, α⟩ := x
   obtain ⟨e₁, e₂, he⟩ : ∃ (e₁ : F.obj P ≅ S) (e₂ : F.obj Q ≅ S),
-      T'.map e₁.hom = e.inv.app P ≫ G.map α.hom ≫ e.hom.app Q ≫ T'.map e₂.hom :=
+      T'.map e₁.hom = (e.inv.app P ≫ G.map α.hom ≫ e.hom.app Q) ≫ T'.map e₂.hom :=
     ⟨⟨φ.hom.fst, φ.inv.fst, congrArg Hom.fst φ.hom_inv_id, congrArg Hom.fst φ.inv_hom_id⟩,
       ⟨φ.hom.snd, φ.inv.snd, congrArg Hom.snd φ.hom_inv_id, congrArg Hom.snd φ.inv_hom_id⟩,
-      by simpa [tripleMap] using φ.hom.w⟩
+      ((Category.comp_id _).symm.trans φ.hom.w).trans
+        congr($(tripleMap_obj_iso_hom F G e ⟨P, Q, α⟩) ≫ T'.map φ.hom.snd)⟩
   have hα : G.map α.hom ≫ e.hom.app Q = e.hom.app P ≫ T'.map (e₁ ≪≫ e₂.symm).hom := by simp [he]
   -- The isomorphism over `T'` patches with that of the triple to an isomorphism of `C`.
   let γ : P ≅ Q := h.preimageIso (mkIso α (e₁ ≪≫ e₂.symm) hα)
@@ -177,10 +182,13 @@ theorem map_injective_of_fullyFaithful_patchingFunctor [HasZeroObject C]
   rw [map_of, of_eq_zero_iff] at hz
   obtain ⟨S, S', ⟨f⟩⟩ := hz
   obtain ⟨S₂, R, ⟨g⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F S
+  have hg : T'.map g.inv ≫ 𝟙 (T'.obj (S ⊞ S₂)) =
+      (e.inv.app R ≫ G.map (𝟙 (T.obj R)) ≫ e.hom.app R) ≫ T'.map g.inv := by simp
   -- Adding the identity triple of `R` makes the image triple isomorphic to an identity triple.
   let φ := tripleMapTripleBiprodIso F G e x ⟨R, R, Iso.refl _⟩ ≪≫
     tripleBiprodMapIso (Iso.refl _) (y' := ⟨S ⊞ S₂, S ⊞ S₂, Iso.refl _⟩)
-      (mkIso g.symm g.symm (by simp [tripleMap])) ≪≫
+      (mkIso g.symm g.symm (hg.trans
+        congr($(tripleMap_obj_iso_hom F G e ⟨R, R, Iso.refl _⟩) ≫ T'.map g.inv).symm)) ≪≫
     (tripleBiprodReflAssoc _ S S₂).symm ≪≫ tripleBiprodMapIso f (Iso.refl _) ≪≫
     tripleBiprodReflIso S' S₂
   rw [← of_eq_zero_of_tripleMap_iso h φ, of_tripleBiprod, of_refl, add_zero]

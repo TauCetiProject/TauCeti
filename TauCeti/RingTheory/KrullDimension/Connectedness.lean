@@ -7,9 +7,13 @@ module
 
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Connected.Basic
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
+import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.KrullDimension.Field
+import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Spectrum.Prime.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -39,7 +43,25 @@ For a local ring with finitely many minimal primes (for instance a Noetherian lo
 (`TauCeti.one_le_ringConnectednessDim_iff`). This is the form in which the connectedness
 dimension enters the theorems of Hartshorne and Grothendieck, the latter bounding the
 connectedness dimension of `A ⧸ I` below by `c(A) - ara(I) - 1` for a complete local ring `A`,
-with `ara` the arithmetic rank (`Ideal.arithmeticRank`).
+with `ara` the arithmetic rank (`Ideal.arithmeticRank`). Every local ring has `c(R) ≥ 0`
+(`TauCeti.ringConnectednessDim_nonneg`).
+
+The connectedness dimension can be bounded below by localizing. At a prime `p` containing the
+ideal `J = ⋂ 𝒞₁ + ⋂ 𝒞₂` of a partition, the minimal primes of `R_p` over the two sides form a
+partition of the minimal primes of `R_p` into two nonempty sets, so `c(R_p) ≤ dim (R_p ⧸ J R_p)`
+(`TauCeti.ringConnectednessDim_le_ringKrullDim_quotient_map`). For a Noetherian ring with
+`c(R) ≥ 1`, for instance a Noetherian local ring with connected punctured spectrum, this gives an
+induction on the dimension: if `c(R_p) ≥ n` at every prime `p` with `dim (R ⧸ p) = 1`, then
+`c(R) ≥ n + 1` (`TauCeti.add_one_le_ringConnectednessDim`), since `V(J)` contains such a prime and
+a maximal ideal above it lengthens every chain of primes of `R_p` containing `J`. This is the
+induction by which Skinner and Wiles deduce from the connectedness of punctured spectra that the
+components of `Spec (A ⧸ (f₁, …, f_r))`, for a Cohen–Macaulay local ring `A` of dimension `d`,
+meet in dimension `d - r - 1`.
+
+In a Noetherian ring a lower bound `c(R) ≥ n` with `n` finite is witnessed by components: for every
+partition of the minimal primes into two nonempty sets, some component on each side meet in an
+irreducible closed subset of dimension exactly `n`
+(`TauCeti.exists_sup_le_and_ringKrullDim_quotient_eq`).
 
 ## Main definitions
 
@@ -53,6 +75,13 @@ with `ara` the arithmetic rank (`Ideal.arithmeticRank`).
   the closed-disconnector description.
 * `TauCeti.one_le_ringConnectednessDim_iff`: for a local ring with finitely many minimal primes,
   `1 ≤ c(R)` if and only if the punctured spectrum is connected.
+* `TauCeti.ringConnectednessDim_nonneg`: a local ring has `0 ≤ c(R)`.
+* `TauCeti.ringConnectednessDim_le_ringKrullDim_quotient_map`: `c(R_p) ≤ dim (R_p ⧸ J R_p)` for
+  every prime `p ⊇ J = ⋂ C + ⋂ Cᶜ`, that is every point of the intersection `V(J)` of the two
+  unions of components of a partition `C`, `Cᶜ` of the minimal primes.
+* `TauCeti.add_one_le_ringConnectednessDim`: the localization step `c(R) ≥ n + 1` for a
+  Noetherian ring with `c(R) ≥ 1` and `c(R_p) ≥ n` at the primes `p` with `dim (R ⧸ p) = 1`.
+* `TauCeti.exists_sup_le_and_ringKrullDim_quotient_eq`: the component form of `c(R) ≥ n`.
 
 ## References
 
@@ -61,6 +90,8 @@ with `ara` the arithmetic rank (`Ideal.arithmeticRank`).
 * M. P. Brodmann and R. Y. Sharp, *Local cohomology*, 2nd ed., Cambridge University Press (2013),
   Chapter 19.
 * [Stacks Project, Section 52.14](https://stacks.math.columbia.edu/tag/0ECM), connectedness.
+* C. Skinner and A. Wiles, *Residually reducible representations and modular forms*,
+  Publ. Math. IHÉS 89 (1999), Appendix A, proof of Corollary A.2, for the localization step.
 -/
 
 public section
@@ -229,5 +260,131 @@ theorem one_le_ringConnectednessDim_iff [IsLocalRing R] (hM : (minimalPrimes R).
     exact hx ▸ closure_mono (Set.singleton_subset_iff.mpr hy)
       (specializes_iff_mem_closure.mp (IsLocalRing.specializes_closedPoint y))
   · exact subset_closure hx
+
+/-! ### Localization and components meeting in a given dimension -/
+
+/-- A local ring has nonnegative connectedness dimension: both sides of a partition of its minimal
+primes lie in the maximal ideal, so the two unions of components meet at the closed point. -/
+theorem ringConnectednessDim_nonneg [IsLocalRing R] : 0 ≤ ringConnectednessDim R := by
+  refine le_ringConnectednessDim_iff.mpr ⟨ringKrullDim_nonneg_of_nontrivial,
+    fun C hC ⟨P, hP⟩ ⟨Q, hQ⟩ ↦ ?_⟩
+  have hJ : sInf C ⊔ sInf (minimalPrimes R \ C) ≤ IsLocalRing.maximalIdeal R :=
+    sup_le ((sInf_le hP).trans (IsLocalRing.le_maximalIdeal (hC hP).1.1.ne_top))
+      ((sInf_le hQ).trans (IsLocalRing.le_maximalIdeal hQ.1.1.1.ne_top))
+  have := Ideal.Quotient.nontrivial_iff.mpr
+    (ne_top_of_le_ne_top (IsLocalRing.maximalIdeal.isMaximal R).ne_top hJ)
+  exact ringKrullDim_nonneg_of_nontrivial
+
+/-- **Localizing a partition of the components.** Suppose `R` has finitely many minimal primes,
+let `C` be a set of minimal primes and `J = ⋂ C + ⋂ Cᶜ`, where `Cᶜ` is the set of minimal primes
+outside `C`, so that `V(J)` is the intersection of the two unions of components. Let `p` be a prime
+containing `J`. Then the connectedness dimension of the localization `S = R_p` is at most the
+dimension of `S ⧸ J S`. -/
+theorem ringConnectednessDim_le_ringKrullDim_quotient_map (hM : (minimalPrimes R).Finite)
+    {C : Set (Ideal R)} (hC : C ⊆ minimalPrimes R) (p : Ideal R) [p.IsPrime]
+    (hp : sInf C ⊔ sInf (minimalPrimes R \ C) ≤ p) (S : Type*) [CommRing S] [Algebra R S]
+    [IsLocalization.AtPrime S p] :
+    ringConnectednessDim S ≤
+      ringKrullDim (S ⧸ (sInf C ⊔ sInf (minimalPrimes R \ C)).map (algebraMap R S)) := by
+  -- The minimal primes of `S` lying over `C` and those lying over `Cᶜ` partition the minimal
+  -- primes of `S` into two nonempty sets. The minimal primes of `S` are the primes lying over
+  -- minimal primes of `R`.
+  have hS : minimalPrimes S = Ideal.comap (algebraMap R S) ⁻¹' minimalPrimes R := by
+    simpa only [Ideal.map_bot] using
+      IsLocalization.minimalPrimes_map p.primeCompl S (⊥ : Ideal R)
+  -- For a set `D` of minimal primes of `R` with `⋂ D ⊆ p`, some minimal prime of `S` lies over a
+  -- member of `D`, and those that do contain `(⋂ D) S`.
+  have key (D : Set (Ideal R)) (hD : D ⊆ minimalPrimes R) (hDp : sInf D ≤ p) :
+      {Q ∈ minimalPrimes S | Q.comap (algebraMap R S) ∈ D}.Nonempty ∧
+        (sInf D).map (algebraMap R S) ≤
+          sInf {Q ∈ minimalPrimes S | Q.comap (algebraMap R S) ∈ D} := by
+    refine ⟨?_, le_sInf fun Q hQ ↦ Ideal.map_le_iff_le_comap.mpr (sInf_le hQ.2)⟩
+    obtain ⟨P, hPD, hPp⟩ := (mem_zeroLocus_sInf_iff_of_finite (hM.subset hD) ⟨p, inferInstance⟩).mp
+      ((mem_zeroLocus _ _).mpr (SetLike.coe_subset_coe.mpr hDp))
+    have hdisj : Disjoint (p.primeCompl : Set R) P :=
+      Set.disjoint_left.mpr fun _ hx hxP ↦ hx (hPp hxP)
+    have hunder : (P.map (algebraMap R S)).comap (algebraMap R S) = P :=
+      IsLocalization.under_map_of_isPrime_disjoint p.primeCompl S (hD hPD).1.1 hdisj
+    refine ⟨P.map (algebraMap R S), ?_, by rw [hunder]; exact hPD⟩
+    rw [hS, Set.mem_preimage, hunder]
+    exact hD hPD
+  obtain ⟨h₁, hle₁⟩ := key C hC (le_sup_left.trans hp)
+  obtain ⟨h₂, hle₂⟩ := key (minimalPrimes R \ C) Set.sdiff_subset (le_sup_right.trans hp)
+  have hcompl : minimalPrimes S \ {Q ∈ minimalPrimes S | Q.comap (algebraMap R S) ∈ C} =
+      {Q ∈ minimalPrimes S | Q.comap (algebraMap R S) ∈ minimalPrimes R \ C} := by
+    ext Q
+    have hQ := Set.ext_iff.mp hS Q
+    simp only [Set.mem_preimage] at hQ
+    simp only [Set.mem_sdiff, Set.mem_sep_iff]
+    tauto
+  refine (ringConnectednessDim_le_ringKrullDim_quotient (Set.sep_subset _ _) h₁ (hcompl ▸ h₂)).trans
+    (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective ?_))
+  rw [Ideal.map_sup, hcompl]
+  exact sup_le_sup hle₁ hle₂
+
+/-- **The localization step.** Let `R` be a Noetherian ring with `1 ≤ c(R)`; for a local ring this
+says that the punctured spectrum is connected (`TauCeti.one_le_ringConnectednessDim_iff`). If the
+localization of `R` at every prime `p` with `dim (R ⧸ p) = 1` has connectedness dimension at least
+`n`, then `c(R) ≥ n + 1`.
+
+This is the inductive step in the proof that the components of `Spec (A ⧸ (f₁, …, f_r))` meet
+in dimension `d - r - 1` for a Cohen–Macaulay local ring `A` of dimension `d`. -/
+theorem add_one_le_ringConnectednessDim [IsNoetherianRing R] {n : WithBot ℕ∞}
+    (h₁ : 1 ≤ ringConnectednessDim R)
+    (h : ∀ (p : Ideal R) [p.IsPrime], ringKrullDim (R ⧸ p) = 1 →
+      n ≤ ringConnectednessDim (Localization.AtPrime p)) :
+    n + 1 ≤ ringConnectednessDim R := by
+  have hM := minimalPrimes.finite_of_isNoetherianRing R
+  rw [le_ringConnectednessDim_iff] at h₁ ⊢
+  refine ⟨?_, fun C hC hC₁ hC₂ ↦ ?_⟩
+  · -- A prime `p` with `dim (R ⧸ p) = 1` has height at least `n`, so `dim R ≥ n + 1`.
+    obtain ⟨p, -, hp⟩ := PrimeSpectrum.exists_le_and_ringKrullDim_quotient_eq (n := 1)
+      (I := ⊥) (by rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot R)]; exact_mod_cast h₁.1)
+    calc n + 1 ≤ ringKrullDim (Localization.AtPrime p.asIdeal) + 1 :=
+          add_le_add ((h p.asIdeal hp).trans ringConnectednessDim_le_ringKrullDim) le_rfl
+      _ = p.asIdeal.height + ringKrullDim (R ⧸ p.asIdeal) := by
+          rw [IsLocalization.AtPrime.ringKrullDim_eq_height p.asIdeal, hp, Nat.cast_one]
+      _ ≤ ringKrullDim R := p.asIdeal.height_add_ringKrullDim_quotient_le
+  · -- The two sides of the partition meet in a closed subset `V(J)` of positive dimension, which
+    -- contains a prime `p` with `dim (R ⧸ p) = 1`. The partition localizes to a nontrivial
+    -- partition at `p`, and since `p` is not maximal, a maximal ideal above `p` lengthens every
+    -- chain of primes of `R_p` containing `J`.
+    set J := sInf C ⊔ sInf (minimalPrimes R \ C)
+    obtain ⟨p, hJp, hp⟩ := PrimeSpectrum.exists_le_and_ringKrullDim_quotient_eq (n := 1)
+      (I := J) (by exact_mod_cast h₁.2 C hC hC₁ hC₂)
+    have hpm : ¬p.asIdeal.IsMaximal := fun hpm ↦ by
+      rw [ringKrullDim_eq_zero_of_isField
+        ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp hpm)] at hp
+      exact absurd hp (by norm_num)
+    calc n + 1 ≤ ringKrullDim (Localization.AtPrime p.asIdeal ⧸
+            J.map (algebraMap R (Localization.AtPrime p.asIdeal))) + 1 :=
+          add_le_add ((h p.asIdeal hp).trans
+            (ringConnectednessDim_le_ringKrullDim_quotient_map hM hC p.asIdeal hJp _)) le_rfl
+      _ ≤ ringKrullDim (R ⧸ J) := by
+          -- No maximal ideal lies in `p`, so each meets the complement of `p`.
+          refine ringKrullDim_quotient_map_algebraMap_add_one_le p.asIdeal.primeCompl J
+            fun P hP _ hdisj ↦ hpm ?_
+          have hPp : P ≤ p.asIdeal := fun x hxP ↦ by_contra fun hxp ↦
+            Set.disjoint_left.mp hdisj hxp hxP
+          exact hP.eq_of_le p.isPrime.ne_top hPp ▸ hP
+
+/-- **Components meeting in a given dimension.** If a Noetherian ring `R` has connectedness
+dimension at least `n`, then for every partition of its minimal primes into two nonempty sets `C`
+and `Cᶜ` there are `P ∈ C`, `P' ∈ Cᶜ` and a prime `Q ⊇ P + P'` with `dim (R ⧸ Q) = n`: the
+irreducible components `V(P)` and `V(P')` meet in an irreducible closed subset of dimension
+exactly `n`. -/
+theorem exists_sup_le_and_ringKrullDim_quotient_eq [IsNoetherianRing R] {n : ℕ}
+    (h : (n : WithBot ℕ∞) ≤ ringConnectednessDim R) {C : Set (Ideal R)}
+    (hC : C ⊆ minimalPrimes R) (h₁ : C.Nonempty) (h₂ : (minimalPrimes R \ C).Nonempty) :
+    ∃ P ∈ C, ∃ P' ∈ minimalPrimes R \ C, ∃ Q : PrimeSpectrum R,
+      P ⊔ P' ≤ Q.asIdeal ∧ ringKrullDim (R ⧸ Q.asIdeal) = n := by
+  have hM := minimalPrimes.finite_of_isNoetherianRing R
+  obtain ⟨Q, hJQ, hQ⟩ := PrimeSpectrum.exists_le_and_ringKrullDim_quotient_eq
+    (h.trans (ringConnectednessDim_le_ringKrullDim_quotient hC h₁ h₂))
+  obtain ⟨P, hPC, hPQ⟩ := (mem_zeroLocus_sInf_iff_of_finite (hM.subset hC) Q).mp
+    ((mem_zeroLocus _ _).mpr (SetLike.coe_subset_coe.mpr (le_sup_left.trans hJQ)))
+  obtain ⟨P', hP'C, hP'Q⟩ := (mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset) Q).mp
+    ((mem_zeroLocus _ _).mpr (SetLike.coe_subset_coe.mpr (le_sup_right.trans hJQ)))
+  exact ⟨P, hPC, P', hP'C, Q, sup_le hPQ hP'Q, hQ⟩
 
 end TauCeti

@@ -13,9 +13,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseParameter
 
 An involution of the coefficient field carrying the nonzero quantum parameter to its inverse
 induces a semilinear involution of the quantized enveloping algebra. Lusztig's bar fixes the
-Drinfeld–Jimbo root generators, inverts the torus, and fixes their divided powers. Over `ℚ(v)`,
-take `q = RatFunc.X` and `TauCeti.RatFunc.branchPointAut ℚ (Equiv.swap 0 2)` for the scalar
-involution, exchanging zero and infinity.
+Drinfeld–Jimbo root generators, inverts the torus, and fixes their divided powers and the toral
+binomials. It commutes with the Chevalley involution. Over `ℚ(v)`, take `q = RatFunc.X` and
+`TauCeti.RatFunc.branchPointAut ℚ (Equiv.swap 0 2)` for the scalar involution, exchanging zero and
+infinity.
 
 ## References
 
@@ -133,5 +134,30 @@ theorem lusztigBar_quantumDividedPower_f (i : ι) (n : ℕ) :
     lusztigBar D hq hσ hσ₂ (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n := by
   simp
+
+/-- Lusztig's bar fixes the toral binomials `[K_y; c choose m]_u` at every parameter `u` which the
+scalar involution inverts. -/
+theorem lusztigBar_toralBinomial {u : K} (hu : σ u = u⁻¹) (y : Y) (c : ℤ) (m : ℕ) :
+    lusztigBar D hq hσ hσ₂ (toralBinomial D q u y c m) = toralBinomial D q u y c m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    simp only [toralBinomial_succ, map_mul, ih, lusztigBar_smul, map_sub, lusztigBar_k, map_inv₀,
+      map_zpow₀, hu, inv_zpow', neg_neg, neg_sub]
+    -- both the numerator and the denominator of the last factor change sign
+    rw [← neg_sub (u ^ ((m : ℤ) + 1)), inv_neg, neg_smul, ← smul_neg, neg_sub]
+
+/-- Lusztig's bar fixes the simple-coroot binomials `[Kᵢ; 0 choose m]`. -/
+@[simp] theorem lusztigBar_simpleToralBinomial (i : ι) (m : ℕ) :
+    lusztigBar D hq hσ hσ₂ (simpleToralBinomial D q i m) = simpleToralBinomial D q i m := by
+  rw [simpleToralBinomial_def]
+  exact lusztigBar_toralBinomial D hq hσ hσ₂ (by rw [map_pow, hσ, inv_pow]) _ _ _
+
+/-- **Lusztig's bar commutes with the Chevalley involution** `Eᵢ ↦ Fᵢ`, `Fᵢ ↦ Eᵢ`,
+`K_y ↦ K_(-y)`. -/
+theorem lusztigBar_chevalleyInvolution (x : U) :
+    lusztigBar D hq hσ hσ₂ (chevalleyInvolution D q x) =
+      chevalleyInvolution D q (lusztigBar D hq hσ hσ₂ x) := by
+  induction x using QuantizedEnvelopingAlgebra.induction <;> simp_all
 
 end TauCeti.QuantizedEnvelopingAlgebra
