@@ -259,17 +259,10 @@ theorem _root_.TauCeti.measurePreserving_fract_add_restrict_Ico (s : ℝ) :
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :
     volume (((↑) : ℝ → AddCircle T) ⁻¹' s) = 0 ↔ volume s = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- the circle volume of `s` is the real volume of its lift to one period
-    -- `measurableEquivIoc T 0` has underlying equivalence `equivIoc T 0`
-    have hemb : MeasurableEmbedding (equivIoc T 0) := (measurableEquivIoc T 0).measurableEmbedding
-    have h1 := (measurePreserving_equivIoc (T := T) (a := 0)).measure_preimage_emb hemb
-      ((equivIoc T 0).symm ⁻¹' s)
-    rw [(MeasurableEmbedding.subtypeVal measurableSet_Ioc).comap_apply,
-      Equiv.preimage_symm_preimage] at h1
-    refine nonpos_iff_eq_zero.1 (h1.trans_le (h ▸ measure_mono ?_))
-    -- the inverse of `equivIoc` is the quotient map, so the lift of `y` is `y` itself
-    rintro _ ⟨y, hy, rfl⟩
-    exact hy
+  · -- `s` is the image of its lift to one period, which has the same volume
+    rw [← inter_univ s, ← coe_image_Ioc_eq T 0, ← image_preimage_inter,
+      volume_image_coe inter_subset_right]
+    exact measure_mono_null inter_subset_left h
   · -- cover by a measurable null set, then use that the intervals `(k • T, k • T + T]` cover `ℝ`
     have hs : MeasurableSet (toMeasurable volume s) := measurableSet_toMeasurable _ _
     have ht : volume (toMeasurable volume s) = 0 := by rwa [measure_toMeasurable]
