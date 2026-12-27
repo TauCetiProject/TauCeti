@@ -86,17 +86,17 @@ theorem IsFreelyIndependentElements.apply_average_sub_mean_sq
       (φ (a 0 ^ 2) - φ (a 0) ^ 2) / N := by
   have hmean : φ ((N : R)⁻¹ • ∑ j ∈ range N, a j) = φ (a 0) := by
     simp [sum_congr rfl hm₁, hN]
+  have hcard : #({0, 1} : Finset ℕ) = 2 := card_pair (by omega)
   have hc := h.freeCumulant_inv_natCast_smul_sum hφ ({0, 1} : Finset ℕ) (N := N)
     (fun j hj k hk => by
-      rw [card_pair (by omega : (0 : ℕ) ≠ 1)] at hk
+      rw [hcard] at hk
       interval_cases k
       · simp only [pow_zero]
       · simpa only [pow_one] using hm₁ j hj
       · exact hm₂ j hj) hN
-  simp only [card_pair (by omega : (0 : ℕ) ≠ 1), Nat.add_one_sub_one, pow_one] at hc
-  rw [freeCumulant_pair φ _ (by omega : (0 : ℕ) < 1),
-    freeCumulant_pair φ _ (by omega : (0 : ℕ) < 1)] at hc
-  simp only [← sq, hmean] at hc
+  simp only [hcard, Nat.add_one_sub_one, pow_one] at hc
+  rw [freeCumulant_const_of_card_eq_two φ _ hcard,
+    freeCumulant_const_of_card_eq_two φ _ hcard, hmean] at hc
   generalize (N : R)⁻¹ • ∑ j ∈ range N, a j = x at hmean hc ⊢
   simp only [sq, sub_mul, mul_sub, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
     mul_smul_comm, mul_one, one_mul, map_sub, map_smul, smul_eq_mul, hφ, hmean,

@@ -223,13 +223,9 @@ theorem freeCumulant_const_eq_of_apply_pow_eq {x y : A}
     (s : Finset α) (h : ∀ k ≤ #s, φ (x ^ k) = φ (y ^ k)) :
     freeCumulant φ (fun _ : α => x) s = freeCumulant φ (fun _ => y) s := by
   classical
-  simp only [freeCumulant_eq_sum_mu_mul_partitionMoment, partitionMoment_def]
-  congr 1
-  ext π
-  congr 1
-  apply prod_congr rfl
-  intro B hB
-  simpa using h #B (card_le_card (π.val.le hB))
+  simp only [freeCumulant_eq_sum_mu_mul_partitionMoment, partitionMoment_const]
+  exact sum_congr rfl fun π _ => congrArg _ (prod_congr rfl fun B hB =>
+    h _ (card_le_card (π.val.le hB)))
 
 /-- The *moment–cumulant formula* for a word: a moment of a nonempty word is the sum of its free
 cumulants over all noncrossing partitions, `φ (a_{i₁} * ⋯ * a_{iₙ}) = ∑_{π ∈ NC(s)} κ_π(a)` for
