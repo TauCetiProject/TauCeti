@@ -54,6 +54,9 @@ the form written in new coordinates.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `LinearMap.bijective_flip_iff_of_apply_swap`: a module-valued star-sesquilinear pairing with
+  `b y x = ι (b x y)`, for a star-semilinear automorphism `ι` of the values, is perfect in one
+  argument if and only if it is perfect in the other.
 * `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
   `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
   `f` keeps symmetry, nonnegativity and positive semidefiniteness.
@@ -138,6 +141,22 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, hswap x y, RingHom.id_apply] at h
   have h' : (z - σ z) * B x y = 0 := by linear_combination h
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
+
+/-- Let `ι` be a star-semilinear automorphism of `ω` and `b` a pairing with values in `ω`, linear in
+the first argument and star-semilinear in the second, such that `b y x = ι (b x y)`. Every linear
+map to `ω` is `b · y` for a unique `y` if and only if every star-semilinear map to `ω` is `b x` for
+a unique `x`. -/
+theorem bijective_flip_iff_of_apply_swap {R M ω : Type*} [CommSemiring R] [StarRing R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid ω] [Module R ω]
+    (ι : ω ≃ₗ⋆[R] ω) {b : M →ₗ[R] M →ₗ⋆[R] ω} (hb : ∀ x y, b y x = ι (b x y)) :
+    Function.Bijective b.flip ↔ Function.Bijective b := by
+  let e : (M →ₗ⋆[R] ω) ≃ (M →ₗ[R] ω) :=
+    { toFun f := ι.toLinearMap.comp f
+      invFun f := ι.symm.toLinearMap.comp f
+      left_inv f := LinearMap.ext fun x ↦ ι.symm_apply_apply (f x)
+      right_inv f := LinearMap.ext fun x ↦ ι.apply_symm_apply (f x) }
+  have h : (b.flip : M → M →ₗ[R] ω) = e ∘ b := funext fun x ↦ LinearMap.ext fun y ↦ hb x y
+  rw [h, e.bijective.of_comp_iff']
 
 /-! ### Pullback along a linear map -/
 
