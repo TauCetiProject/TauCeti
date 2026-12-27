@@ -28,6 +28,8 @@ and avoid exposing the definitional equality of the objects being transported.
   `TauCeti.eqToHom_conjugate_add_iff`: the transport of a morphism is the identity, the composite
   of the transports of two morphisms or the sum of their transports if and only if the morphism
   itself is the identity, their composite or their sum.
+* `TauCeti.eqToHom_conjugate_comp_eq_zero`: transports of two morphisms with composite zero have
+  composite zero.
 * `TauCeti.eqToHom_conjugate_square`: conjugating every edge preserves and reflects commutativity of
   a square.
 * `TauCeti.eqToHom_conjugate_inj`: two morphisms have equal conjugates if and only if they are
@@ -112,6 +114,13 @@ theorem eqToHom_conjugate_eq_comp_iff {C : Type*} [Category* C] {X X' Y Y' Z Z' 
       f = g ≫ h := by
   subst hX hY hZ
   simp
+
+/-- Transports of two morphisms with composite zero have composite zero. -/
+theorem eqToHom_conjugate_comp_eq_zero {C : Type*} [Category* C] [Limits.HasZeroMorphisms C]
+    {X X' Y Y' Z Z' : C} (hX : X = X') (hY : Y = Y') (hZ : Z = Z') {f : X' ⟶ Y'} {g : Y' ⟶ Z'}
+    (h : f ≫ g = 0) :
+    (eqToHom hX ≫ f ≫ eqToHom hY.symm) ≫ eqToHom hY ≫ g ≫ eqToHom hZ.symm = 0 := by
+  simp [reassoc_of% h]
 
 /-- **Transport respects addition**: in a preadditive category, the transport of `f` is the sum of
 the transports of `g` and `h` if and only if `f = g + h`. -/

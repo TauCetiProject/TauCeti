@@ -719,6 +719,15 @@ lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (
   subst h
   rfl
 
+/-- The transport of a morphism of `𝒪_X`-modules along equalities of its source and target acts on
+transported sections as the morphism itself. -/
+lemma eqToHom_conjugate_app {M M' N N' : X.Modules} (hM : M = M') (hN : N = N') (f : M' ⟶ N')
+    (U : X.Opens) (x : Γ(M', U)) :
+    (eqToHom hM ≫ f ≫ eqToHom hN.symm).app U ((eqToHom hM.symm).app U x) =
+      (eqToHom hN.symm).app U (f.app U x) := by
+  subst hM hN
+  simp
+
 end EqToHom
 
 section UnitHom
