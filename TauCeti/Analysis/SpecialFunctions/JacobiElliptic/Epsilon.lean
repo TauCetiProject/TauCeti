@@ -251,7 +251,8 @@ theorem jacobiZetaTau_periodic (τ : ℂ) : Function.Periodic (jacobiZetaTau τ)
   intro u
   simpa [JacobiLetter.latticeExponent_n] using nevilleTheta_add_lattice .n τ u 1 0
 
-/-- `Z(u + 2τK) = Z(u) - iπ/K` where `θ_n(u|τ) ≠ 0` (DLMF 22.16.34, Lawden (3.6.14)). -/
+/-- `Z(u + 2τK) = Z(u) - iπ/K` where `θ_n(u|τ) ≠ 0` (Lawden (3.6.14)). DLMF 22.16.34 gives only the
+period `2K`. -/
 theorem jacobiZetaTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiZetaTau τ (u + 2 * τ * jacobiK τ) = jacobiZetaTau τ u - π * I / jacobiK τ := by
   have hτ : 0 < τ.im := not_le.1 fun h ↦ hu (nevilleTheta_undef .n h u)
@@ -279,7 +280,8 @@ theorem jacobiEpsilonTau_add_two_mul_jacobiK (τ u : ℂ) :
     jacobiETau_eq_jacobiK_mul]
   ring
 
-/-- `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` where `θ_n(u|τ) ≠ 0` (DLMF 22.16.29). -/
+/-- `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` where `θ_n(u|τ) ≠ 0`, from the corresponding shift of `Z`. DLMF
+22.16.29 gives only the shift by `2K`. -/
 theorem jacobiEpsilonTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiEpsilonTau τ (u + 2 * τ * jacobiK τ) =
       jacobiEpsilonTau τ u + 2 * τ * jacobiETau τ - π * I / jacobiK τ := by
@@ -288,8 +290,8 @@ theorem jacobiEpsilonTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta
   ring
 
 /-- **The quasi-periods of `Z` and `ℰ`**: where `θ_n(u|τ) ≠ 0`, `Z(u + 2K) = Z(u)`,
-`Z(u + 2τK) = Z(u) - iπ/K`, `ℰ(u + 2K) = ℰ(u) + 2E` and `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K`
-(DLMF 22.16.29, 22.16.34; Lawden (3.5.8), (3.6.14)). -/
+`Z(u + 2τK) = Z(u) - iπ/K`, `ℰ(u + 2K) = ℰ(u) + 2E` and `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` (DLMF
+22.16.29 and 22.16.34 for the shifts by `2K`; Lawden (3.5.8), (3.6.14)). -/
 theorem jacobiZetaTau_add_two_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     let K := jacobiK τ
     jacobiZetaTau τ (u + 2 * K) = jacobiZetaTau τ u ∧
