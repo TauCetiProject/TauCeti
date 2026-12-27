@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.Frobenius
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
-public import TauCeti.RingTheory.Perfectoid.AlmostCriterion
+public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.Untilt
 
 import Mathlib.RingTheory.AdicCompletion.LocalRing
@@ -104,10 +104,10 @@ theorem isPowerBounded_iff_forall_untilt_mul_mem_range
   set t : ℕ → A₀ := fun n ↦ (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) ϖ).untilt
   have ht (n : ℕ) : t (n + 1) ^ p = t n :=
     PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow ϖ n
-  have hass0 : Associated π (t 0) := hass
+  have hass0 : Associated π (t 0) := by simpa [t] using hass
   have : IsLocalization.Away (t 0) A := IsLocalization.Away.of_associated hass0
   have hbasis := hasBasis_awayNhd_of_pow_associated h one_ne_zero ((pow_one (t 0)).symm ▸ hass0)
-  exact isPowerBounded_iff_forall_mul_mem_range hp.out.one_lt hbasis ht
+  exact isPowerBounded_iff_forall_mul_mem_range hbasis hp.out.one_lt ht
     (root_tower_step hπ hroot hass 0).1 fun z hz n ↦
       ((root_tower_step hπ hroot hass 1).2 z ((ht 0).symm ▸ hz)).mul_left (t n)
 

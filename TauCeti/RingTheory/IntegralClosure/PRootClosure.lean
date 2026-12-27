@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.AlmostIntegral
 public import TauCeti.RingTheory.Perfection
+import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.Localization.Tower
 
 /-!
 # The `p`-root closure and the complete integral closure away from an element
@@ -69,8 +71,9 @@ of such an algebra.
 * `TauCeti.map_pRootClosure_le` and `TauCeti.map_awayCompleteIntegralClosure_le`: functoriality
   along commutative squares.
 * `Subalgebra.rootSaturation_rootSaturation`: root saturation is idempotent.
-* `Subalgebra.isPRootClosed_rootSaturation_bot`: if `t 0 ∣ z ^ p` forces `t 1 ∣ t n * z` for every
-  `n`, then the root saturation of `R` in `R[1/t 0]` is `p`-root closed.
+* `Subalgebra.isPRootClosed_rootSaturation_bot`: if `t 0` is a nonzerodivisor and `t 0 ∣ z ^ p`
+  forces `t 1 ∣ t n * z` for every `n`, then the root saturation of `R` in `R[1/t 0]` is `p`-root
+  closed.
 * `Subalgebra.IsPRootClosed.restrictScalars_awayCompleteIntegralClosure_eq_rootSaturation`: a
   `p`-root closed subalgebra has the root saturation as its complete integral closure away from `t`.
 * `TauCeti.awayCompleteIntegralClosure_le_rootSaturation_pRootClosure` and
@@ -452,11 +455,12 @@ theorem mem_rootSaturation_of_forall_mul_mul_mem {A : Subalgebra R S} (hp : 1 < 
     (ht : ∀ k, t (k + 1) ^ p = t k) {s : S}
     (hs : ∀ k, algebraMap R S (t (k + 1)) * (algebraMap R S (t (k + 1)) * s) ∈ A) :
     s ∈ A.rootSaturation hp ht := by
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ p from hp)
   refine mem_rootSaturation.mpr fun k ↦ ?_
-  have h : algebraMap R S (t k) * s = algebraMap R S (t (k + 1)) ^ (p - 2) *
+  have h : algebraMap R S (t k) * s = algebraMap R S (t (k + 1)) ^ q *
       (algebraMap R S (t (k + 1)) * (algebraMap R S (t (k + 1)) * s)) := by
-    rw [← ht k, map_pow, ← mul_assoc (algebraMap R S (t (k + 1))), ← pow_two, ← mul_assoc,
-      ← pow_add, Nat.sub_add_cancel hp]
+    rw [← ht k, map_pow]
+    ring
   exact h ▸ mul_mem (pow_mem (algebraMap_mem A _) _) (hs k)
 
 /-- Root saturation is idempotent. -/
@@ -467,20 +471,15 @@ theorem rootSaturation_rootSaturation (A : Subalgebra R S) (hp : 1 < p)
   le_antisymm (fun _ hs ↦ mem_rootSaturation_of_forall_mul_mul_mem hp ht fun k ↦ hs (k + 1) (k + 1))
     (le_rootSaturation _ hp ht)
 
-section Away
-
-variable [IsLocalization.Away (t 0) S]
-
-/-- Let `t 0` be a nonzerodivisor such that `t 0 ∣ z ^ p` forces `t 1 ∣ t n * z` for every `n`. Then
-`t 1 ^ p ∣ y ^ p` forces `t 1 ∣ y` in the root saturation of `R` in `R[1/t 0]`. -/
-theorem dvd_of_pow_dvd_pow_rootSaturation_bot (hp : 1 < p) (ht : ∀ k, t (k + 1) ^ p = t k)
-    (h0 : t 0 ∈ R⁰) (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z)
+/-- Let `S` contain `R`, let `t 1` be a unit of `S`, and let `t 0 ∣ z ^ p` force `t 1 ∣ t n * z` for
+every `n`. Then `t 1 ^ p ∣ y ^ p` forces `t 1 ∣ y` in the root saturation of `R` in `S`. The main
+example is `S = R[1/t 0]` for a nonzerodivisor `t 0`. -/
+theorem dvd_of_pow_dvd_pow_rootSaturation_bot (hinj : Function.Injective (algebraMap R S))
+    (hu : IsUnit (algebraMap R S (t 1))) (hp : 1 < p) (ht : ∀ k, t (k + 1) ^ p = t k)
+    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z)
     {y : (⊥ : Subalgebra R S).rootSaturation hp ht}
     (hy : algebraMap R ((⊥ : Subalgebra R S).rootSaturation hp ht) (t 1) ^ p ∣ y ^ p) :
     algebraMap R ((⊥ : Subalgebra R S).rootSaturation hp ht) (t 1) ∣ y := by
-  have hinj := IsLocalization.injective S (Submonoid.powers_le.mpr h0)
-  have hu : IsUnit (algebraMap R S (t 1)) :=
-    IsLocalization.Away.isUnit_of_dvd (t 0) (dvd_of_compatible_roots ht zero_le_one)
   obtain ⟨c, hc⟩ := hy
   obtain ⟨z, hz⟩ := hu.dvd (a := (y : S))
   -- it remains to show that `z = y / t 1` lies in the root saturation
@@ -500,34 +499,32 @@ theorem dvd_of_pow_dvd_pow_rootSaturation_bot (hp : 1 < p) (ht : ∀ k, t (k + 1
 
 /-- **The root saturation is `p`-root closed.** Let `t 0` be a nonzerodivisor of `R` such that
 `t 0 ∣ z ^ p` forces `t 1 ∣ t n * z` for every `n`. Then the root saturation of `R` in `R[1/t 0]` is
-`p`-root closed. When `t 0 ∣ p`, the hypothesis says that every `t n` annihilates the kernel of
-Frobenius `R ⧸ (t 1) → R ⧸ (t 0)`; compare `TauCeti.isPRootClosed_bot_of_isLocalizationAway`. -/
-theorem isPRootClosed_rootSaturation_bot (hp : 1 < p) (ht : ∀ k, t (k + 1) ^ p = t k)
-    (h0 : t 0 ∈ R⁰) (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) :
+`p`-root closed. When `p` is prime and `t 0 ∣ p`, the hypothesis on `z` says that every `t n`
+annihilates the kernel of Frobenius `R ⧸ (t 1) → R ⧸ (t 0)`; compare
+`TauCeti.isPRootClosed_bot_of_isLocalizationAway`. -/
+theorem isPRootClosed_rootSaturation_bot [IsLocalization.Away (t 0) S] (hp : 1 < p)
+    (ht : ∀ k, t (k + 1) ^ p = t k) (h0 : t 0 ∈ R⁰)
+    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) :
     ((⊥ : Subalgebra R S).rootSaturation hp ht).IsPRootClosed p := by
   set B := (⊥ : Subalgebra R S).rootSaturation hp ht
   have hu : IsUnit (algebraMap R S (t 1)) :=
     IsLocalization.Away.isUnit_of_dvd (t 0) (dvd_of_compatible_roots ht zero_le_one)
   -- `S` is also the localization of `B` away from `t 1`
   have : IsLocalization.Away (algebraMap R B (t 1)) S := by
-    refine IsLocalization.Away.mk _ hu (fun s ↦ ?_) fun a b hab ↦
-      ⟨0, by simpa using Subtype.ext hab⟩
-    obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj (t 0) s
-    refine ⟨p * n, algebraMap R B a, ?_⟩
-    have h1 : algebraMap B S (algebraMap R B (t 1)) ^ p = algebraMap R S (t 0) :=
-      (map_pow (algebraMap R S) (t 1) p).symm.trans (congrArg _ (ht 0))
-    rw [pow_mul, h1]
-    exact ha
+    have : IsLocalization.Away (t 1) S := IsLocalization.Away.of_dvd_pow_of_dvd_pow (x := t 0)
+      (m := 1) (n := p) (by simpa using dvd_of_compatible_roots ht zero_le_one) (ht 0).symm.dvd
+    have := IsLocalization.isLocalization_algebraMapSubmonoid_of_injective (B := B) (S := S)
+      (.powers (t 1)) Subtype.val_injective
+    rwa [Algebra.algebraMapSubmonoid_powers] at this
   have hB : (⊥ : Subalgebra B S).IsPRootClosed p :=
     isPRootClosed_bot_of_isLocalizationAway
       (mem_nonZeroDivisors_of_injective (f := algebraMap B S) Subtype.val_injective
         hu.mem_nonZeroDivisors)
-      fun _ ↦ dvd_of_pow_dvd_pow_rootSaturation_bot hp ht h0 hker
+      fun _ ↦ dvd_of_pow_dvd_pow_rootSaturation_bot
+        (IsLocalization.injective S (Submonoid.powers_le.mpr h0)) hu hp ht hker
   intro s hs
   obtain ⟨b, rfl⟩ := Algebra.mem_bot.mp (hB (Algebra.mem_bot.mpr ⟨⟨s ^ p, hs⟩, rfl⟩))
   exact b.property
-
-end Away
 
 /-- The root saturation of a `p`-root closed subalgebra `A` is the complete integral closure of
 `A` away from `t 0`. -/
