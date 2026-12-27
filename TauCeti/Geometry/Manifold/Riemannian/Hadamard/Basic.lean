@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.CATZero
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Cotangent
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.SquaredComparison
@@ -66,16 +67,16 @@ namespace TauCeti.Manifold
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] [CompleteSpace M] [SimplyConnectedSpace M]
 
 /-! ### The exponential map -/
 
 /-- On a Hadamard manifold every tangent space is a normal domain: the exponential map is a
 diffeomorphism from it onto the manifold. -/
 theorem cartanHadamard_isNormalDomain_univ
+    {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [IsRiemannianManifold I M] [CompleteSpace M] [SimplyConnectedSpace M]
     (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
       (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
         x u w ≤ 0) (p : M) : IsNormalDomain I M p univ where
@@ -86,6 +87,12 @@ theorem cartanHadamard_isNormalDomain_univ
   injOn := (cartanHadamard_bijective hK p).injective.injOn
   isLocalDiffeomorphOn := (isLocalDiffeomorph_iff_isLocalDiffeomorphOn_univ.1
     (isLocalDiffeomorph_riemannianExp_of_sectionalCurvature_nonpos hK p))
+
+variable
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [CompleteSpace M] [SimplyConnectedSpace M]
 
 /-- **Distances from a point of a Hadamard manifold are lengths of tangent vectors**:
 `d(p, exp_p v) = ‖v‖`. -/
@@ -110,6 +117,36 @@ private theorem isGeodesicSegment_of_isGeodesicCurveOn
   have hd := cartanHadamard_dist_riemannianExp hK p v
   refine ⟨h0, h1, fun s hs t ht ↦ ?_⟩
   rw [heq hs, heq ht, dist_riemannianExp_smul_riemannianExp_smul hd.ge hs ht, ← hd, hv]
+
+/-- Between two times `x` and `y` of a convex parameter set, a Riemannian geodesic of a Hadamard
+manifold is a geodesic segment of the metric space, when it is reparametrized over `[0, 1]`. -/
+private theorem isGeodesicSegment_comp_lineMap
+    (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
+      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
+        x u w ≤ 0) {γ : ℝ → M} {s : Set ℝ} (hs : Convex ℝ s) (hγ : IsGeodesicCurveOn I γ s)
+    {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) :
+    IsGeodesicSegment (γ ∘ AffineMap.lineMap x y) (γ x) (γ y) := by
+  have hmaps := hs.mapsTo_lineMap hx hy
+  have hline : ⇑(AffineMap.lineMap x y : ℝ →ᵃ[ℝ] ℝ) = fun t ↦ (y - x) * t + x :=
+    funext fun t ↦ by rw [AffineMap.lineMap_apply_ring', mul_comm]
+  rw [hline] at hmaps ⊢
+  exact isGeodesicSegment_of_isGeodesicCurveOn hK
+    (hγ.comp_affine (y - x) x (uniqueDiffOn_Icc zero_lt_one) hmaps) (by simp) (by simp)
+
+/-- On a Hadamard manifold, the distance between two points of a geodesic is its speed times the
+elapsed time. -/
+private theorem dist_eq_mul_of_isGeodesicCurveOn
+    (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
+      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
+        x u w ≤ 0) {γ : ℝ → M} {s : Set ℝ} (hs : Convex ℝ s) (hγ : IsGeodesicCurveOn I γ s)
+    {r x y : ℝ} (hr : r ∈ s) (hx : x ∈ s) (hy : y ∈ s) :
+    dist (γ x) (γ y) = ‖curveVelocityWithin I γ s r‖ * |x - y| := by
+  wlog hxy : x ≤ y generalizing x y
+  · rw [dist_comm, abs_sub_comm, this hy hx (le_of_not_ge hxy)]
+  have h := cartanHadamard_pathELength_eq_edist_of_le hK hγ (hs.ordConnected.out hx hy) hxy
+  rw [hγ.pathELength_eq hs.isPreconnected hx hy hr] at h
+  rw [dist_edist, ← h, ENNReal.toReal_mul, toReal_eNorm, ENNReal.toReal_ofReal (sub_nonneg.2 hxy),
+    abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hxy)]
 
 /-! ### The squared distance from a point -/
 
@@ -148,22 +185,24 @@ private theorem convexOn_dist_sq_sub_mul_sq
   -- The first two derivatives of the squared distance along `γ`.
   have hd (t : ℝ) : DifferentiableAt ℝ (fun t ↦ dist p (γ t) ^ 2) t :=
     ((hf.comp hγ.contMDiff).contDiff.differentiable (by norm_num)) t
-  have hd2 (t : ℝ) := hasDerivAt_deriv_comp_curve (hf (γ t)) (hγ.contMDiff t)
   have hq (t : ℝ) : HasDerivAt (fun t : ℝ ↦ c ^ 2 * t ^ 2) (2 * c ^ 2 * t) t := by
     simpa [mul_comm, mul_assoc, mul_left_comm] using (hasDerivAt_pow 2 t).const_mul (c ^ 2)
   have h1 : deriv (fun t ↦ dist p (γ t) ^ 2 - c ^ 2 * t ^ 2) =
       fun t ↦ deriv (fun t ↦ dist p (γ t) ^ 2) t - 2 * c ^ 2 * t :=
     funext fun t ↦ ((hd t).hasDerivAt.sub (hq t)).deriv
-  have h2 (t : ℝ) := (hd2 t).sub (((hasDerivAt_id t).const_mul (2 * c ^ 2)))
+  have h2 (t : ℝ) : HasDerivAt (fun t ↦ deriv (fun t ↦ dist p (γ t) ^ 2) t - 2 * c ^ 2 * t)
+      (hessian I (fun x ↦ dist p x ^ 2) (γ t) (curveVelocity I γ t) (curveVelocity I γ t) -
+        2 * c ^ 2) t := by
+    have h := hasDerivAt_deriv_comp_curve (hf (γ t)) (hγ.contMDiff t)
+    rw [hγ.acceleration_eq_zero, map_zero, add_zero, Function.comp_def] at h
+    simpa only [mul_one] using h.fun_sub ((hasDerivAt_id' t).const_mul (2 * c ^ 2))
   refine convexOn_univ_of_deriv2_nonneg (fun t ↦ ((hd t).sub (hq t).differentiableAt)) ?_
     fun t ↦ ?_
   · rw [h1]
     exact fun t ↦ (h2 t).differentiableAt
-  · rw [Function.iterate_succ_apply', Function.iterate_one, h1]
-    refine le_of_le_of_eq ?_ (h2 t).deriv.symm
+  · rw [Function.iterate_succ_apply', Function.iterate_one, h1, (h2 t).deriv]
     have h := cartanHadamard_two_mul_norm_sq_le_hessian_dist_sq hK p (γ t) (curveVelocity I γ t)
     rw [hc] at h
-    rw [hγ.acceleration_eq_zero, map_zero]
     linarith
 
 /-! ### The CAT(0) property -/
@@ -197,16 +236,35 @@ theorem cartanHadamard_isGeodesicCurveOn_iff_isGeodesicSegment
     (isGeodesicSegment_of_isGeodesicCurveOn hK hγ' h0 h1)), h.source, h.target⟩
 
 /-- **The squared distance from a point of a Hadamard manifold is strongly convex along
-geodesics**: for a geodesic `γ` on `[0, 1]`, the function `t ↦ d(z, γ t)²` is
-`2 d(γ 0, γ 1)²`-strongly convex, so strictly convex unless `γ` is constant
+geodesics**: for a geodesic `γ` of speed `c` on a convex set `s` of parameters, the function
+`t ↦ d(z, γ t)²` is `2 c²`-strongly convex, so strictly convex unless `γ` is constant
 (`StrongConvexOn.strictConvexOn`). -/
 theorem cartanHadamard_strongConvexOn_dist_sq
     (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
       (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
+        x u w ≤ 0) {γ : ℝ → M} {s : Set ℝ} (hs : Convex ℝ s) (hγ : IsGeodesicCurveOn I γ s)
+    {c : ℝ} (hc : ∀ t ∈ s, ‖curveVelocityWithin I γ s t‖ = c) (z : M) :
+    StrongConvexOn s (2 * c ^ 2) fun t ↦ dist z (γ t) ^ 2 := by
+  have := cartanHadamard_isCATZeroSpace hK
+  refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  obtain rfl : a = 1 - b := by linarith
+  -- Read from `x` to `y`, the geodesic is a geodesic segment on `[0, 1]` of length `c |x - y|`.
+  have h := (isGeodesicSegment_comp_lineMap hK hs hγ hx hy).dist_sq_le z ⟨hb, by linarith⟩
+  rw [dist_eq_mul_of_isGeodesicCurveOn hK hs hγ hx hx hy, hc x hx] at h
+  simp only [Function.comp_apply, AffineMap.lineMap_apply_module, smul_eq_mul] at h
+  simp only [smul_eq_mul, Real.norm_eq_abs]
+  linarith
+
+/-- Strong convexity of the squared distance along a geodesic `γ` of a Hadamard manifold on
+`[0, 1]`, in terms of its endpoints: `t ↦ d(z, γ t)²` is `2 d(γ 0, γ 1)²`-strongly convex. -/
+theorem cartanHadamard_strongConvexOn_dist_sq_Icc
+    (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
+      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
         x u w ≤ 0) {γ : ℝ → M} (hγ : IsGeodesicCurveOn I γ (Icc 0 1)) (z : M) :
     StrongConvexOn (Icc 0 1) (2 * dist (γ 0) (γ 1) ^ 2) fun t ↦ dist z (γ t) ^ 2 :=
-  have := cartanHadamard_isCATZeroSpace hK
-  (isGeodesicSegment_of_isGeodesicCurveOn hK hγ rfl rfl).strongConvexOn_dist_sq z
+  cartanHadamard_strongConvexOn_dist_sq hK (convex_Icc 0 1) hγ (fun t ht ↦ by
+    simp [dist_eq_mul_of_isGeodesicCurveOn hK (convex_Icc 0 1) hγ ht
+      (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)]) z
 
 /-- **The distance between two geodesics of a Hadamard manifold is convex.** Each geodesic is
 parametrized proportionally to arclength, with its own speed. -/
@@ -217,21 +275,11 @@ theorem cartanHadamard_convexOn_dist
     (hσ : IsGeodesicCurveOn I σ s) : ConvexOn ℝ s fun t ↦ dist (γ t) (σ t) := by
   have := cartanHadamard_isCATZeroSpace hK
   refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  -- Restrict both geodesics to `[x, y]`, reparametrized over `[0, 1]`.
-  have hmaps : MapsTo (fun t : ℝ ↦ (y - x) * t + x) (Icc 0 1) s := fun t ht ↦ by
-    convert hs hx hy (sub_nonneg.2 ht.2) ht.1 (sub_add_cancel 1 t) using 1
-    simp only [smul_eq_mul]
-    ring
-  have hseg {τ : ℝ → M} (hτ : IsGeodesicCurveOn I τ s) :=
-    isGeodesicSegment_of_isGeodesicCurveOn hK
-      (hτ.comp_affine (y - x) x (uniqueDiffOn_Icc zero_lt_one) hmaps) rfl rfl
-  have h := (hseg hγ).dist_le_of_isCATZeroSpace (hseg hσ) (t := b) ⟨hb, by linarith⟩
-  have hb' : (y - x) * b + x = a • x + b • y := by
-    rw [← eq_sub_iff_add_eq] at hab
-    simp only [hab, smul_eq_mul]
-    ring
-  simpa only [Function.comp_apply, hb', mul_zero, zero_add, mul_one, sub_add_cancel, smul_eq_mul,
-    ← eq_sub_of_add_eq hab] using h
+  obtain rfl : a = 1 - b := by linarith
+  -- Read from `x` to `y`, both geodesics are geodesic segments on `[0, 1]`.
+  have h := (isGeodesicSegment_comp_lineMap hK hs hγ hx hy).dist_le_of_isCATZeroSpace
+    (isGeodesicSegment_comp_lineMap hK hs hσ hx hy) (t := b) ⟨hb, by linarith⟩
+  simpa only [Function.comp_apply, AffineMap.lineMap_apply_module, smul_eq_mul] using h
 
 end TauCeti.Manifold
 

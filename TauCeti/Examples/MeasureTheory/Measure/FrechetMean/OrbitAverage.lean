@@ -10,15 +10,17 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Topology.MetricSpace.IsometricSMul
-import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Algebra.Group.Subgroup.Actions
+import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Measure.FrechetMean.CenterOfMass
 
 /-!
 # Examples: fixed points of isometry groups of a Euclidean space
 
-* A compact group acting by isometries on a Hilbert space, in particular on `ℝⁿ`, fixes the average
-  of each of its orbits. The action need not be linear. This is Cartan's fixed point theorem with
-  the fixed point written out.
+* A compact group acting continuously by isometries on a Hilbert space, in particular on `ℝⁿ`, fixes
+  the average of each of its orbits, taken for a nonzero finite left-invariant measure. The action
+  need not be linear. This is Cartan's fixed point theorem with the fixed point written out.
 * Compactness is needed: the translations by the integer multiples of a nonzero vector act by
   isometries and have no fixed point. So the group of integer translations of `ℝⁿ`, for `n ≥ 1`,
   has none either.
@@ -42,8 +44,7 @@ theorem smul_average_orbit_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSp
   have hint : Integrable (fun a : L ↦ dist q (a • q) ^ 2) μ :=
     ((continuous_const.dist hq).pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hL2 : MemLp (fun a : L ↦ a • q) 2 μ :=
-    (memLp_two_iff_integrable_sq_norm hq.aestronglyMeasurable_of_compactSpace).2
-      ((hq.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+    hq.memLp_of_hasCompactSupport (.of_compactSpace _)
   exact (hL2.isMinOn_integral_dist_sq_iff_eq_average.2 rfl).smul_eq_of_integral_dist_smul_sq
     hq.aestronglyMeasurable_of_compactSpace hint l
 
@@ -53,6 +54,8 @@ cannot be omitted in Cartan's fixed point theorem. -/
 theorem not_exists_forall_zmultiples_vadd_eq {F : Type*} [AddGroup F] {e : F} (he : e ≠ 0) :
     ¬ ∃ x : F, ∀ a : AddSubgroup.zmultiples e, a +ᵥ x = x := by
   rintro ⟨x, hx⟩
-  exact he (add_eq_right.1 (hx ⟨e, AddSubgroup.mem_zmultiples e⟩))
+  have h := hx ⟨e, AddSubgroup.mem_zmultiples e⟩
+  rw [AddSubgroup.vadd_def, vadd_eq_add] at h
+  exact he (add_eq_right.1 h)
 
 end TauCeti
