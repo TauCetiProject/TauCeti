@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 
+import TauCeti.RingTheory.Ideal.KerRingEquiv
+import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
 
 /-!
 # The completed local period ring over `ℤ_p`
@@ -96,21 +98,32 @@ theorem awayWittVectorPreTiltEquiv_algebraMap (hq : Nat.card (ResidueField O) = 
       algebraMap 𝕎 (Localization.Away (p : 𝕎)) (wittVectorPreTiltEquiv hq x) :=
   IsLocalization.ringEquivOfRingEquiv_eq _ _
 
+local instance : IsLocalization.Away (algebraMap O R p) (Localization.Away (p : R)) := by
+  rw [map_natCast]
+  infer_instance
+
+/-- `awayWittVectorPreTiltEquiv` intertwines Fontaine's maps to `R[1/p]`. -/
+@[simp]
+theorem fontaineThetaInvertP_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p)
+    (x : L) :
+    fontaineThetaInvertP R p (awayWittVectorPreTiltEquiv hq x) =
+      fontaineThetaAway (p : O) R p f Q (Localization.Away (p : R)) x := by
+  have key : (fontaineThetaInvertP R p).comp
+      (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)) =
+      (fontaineThetaAway (p : O) R p f Q (Localization.Away (p : R)) :
+        L →+* Localization.Away (p : R)) :=
+    IsLocalization.ringHom_ext (.powers (algebraMap O W p)) (RingHom.ext fun y ↦ by simp)
+  exact congr($key x)
+
 /-- The ideal of the untilt corresponds to the kernel of Mathlib's Fontaine map after inverting
 `p`. -/
 theorem map_untiltIdeal_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) :
     (untiltIdeal (p : O) R p f Q).map
         (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)) =
       RingHom.ker (fontaineThetaInvertP R p) := by
-  have h : (RingHom.ker ((fontaineTheta : W →ₐ[O] R) : W →+* R)).map
-      (wittVectorPreTiltEquiv hq : W ≃+* 𝕎) =
-        RingHom.ker (_root_.WittVector.fontaineTheta R p) := by
-    ext y
-    obtain ⟨x, rfl⟩ := (wittVectorPreTiltEquiv hq : W ≃+* 𝕎).surjective y
-    rw [Ideal.mem_map_of_equiv]
-    simp
-  rw [untiltIdeal_def, ker_fontaineThetaInvertP, ← h, Ideal.map_map, Ideal.map_map]
-  exact congrArg (Ideal.map · _) (RingHom.ext (awayWittVectorPreTiltEquiv_algebraMap hq))
+  refine ((RingHom.ker_comp_ringEquiv_eq_iff _ _ _).1 ?_).symm
+  rw [← ker_fontaineThetaAway (p : O) R p f Q (Localization.Away (p : R))]
+  exact congrArg RingHom.ker (RingHom.ext (fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq))
 
 /-- **For uniformizer `p` and residue field `𝔽_p`, `B_dR⁺` is Mathlib's `BDeRhamPlus R p`**, for
 every polynomial `Q ≡ X ^ p` modulo `p`. -/
@@ -138,28 +151,19 @@ theorem bDeRhamPlusEquivPTypical_algebraMap (hq : Nat.card (ResidueField O) = p)
   rw [IsScalarTower.algebraMap_apply W L, bDeRhamPlusEquivPTypical_algebraMap_away,
     awayWittVectorPreTiltEquiv_algebraMap, toBDeRhamPlus_apply]
 
-local instance : IsLocalization.Away (algebraMap O R p) (Localization.Away (p : R)) := by
-  rw [map_natCast]
-  infer_instance
-
 /-- `bDeRhamPlusEquivPTypical` intertwines Fontaine's maps to `R[1/p]`. -/
 @[simp]
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p)
     (x : BDeRhamPlus (p : O) R p f Q) :
     fontaineThetaBDeRhamPlus R p (bDeRhamPlusEquivPTypical hq x) =
       thetaBDeRhamPlus (p : O) R p f Q (Localization.Away (p : R)) x := by
-  have key : (fontaineThetaInvertP R p).comp
-      (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)) =
-      (fontaineThetaAway (p : O) R p f Q (Localization.Away (p : R)) :
-        L →+* Localization.Away (p : R)) := by
-    refine IsLocalization.ringHom_ext (.powers (algebraMap O W p)) (RingHom.ext fun y ↦ ?_)
-    simp [fontaineThetaInvertP, Localization.awayLift]
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
     (AdicCompletion.evalₐ (untiltIdeal (p : O) R p f Q) 1 x)
   rw [thetaBDeRhamPlus_eq_of_evalOneₐ (p : O) R p f Q _
     (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one hy.symm)]
   refine (fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p _ _
-    (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one ?_)).trans congr($key y)
+    (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one ?_)).trans
+      (fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq y)
   let := (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
   refine (AdicCompletion.evalₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
     (.ofCommutes (awayWittVectorPreTiltEquiv hq) fun _ ↦ rfl) _ 1 x).trans ?_

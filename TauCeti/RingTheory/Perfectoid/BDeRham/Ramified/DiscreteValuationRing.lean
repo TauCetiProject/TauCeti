@@ -47,6 +47,8 @@ available as instances.
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
   Astérisque 406 (2018), §2.
 * J.-M. Fontaine, *Le corps des périodes `p`-adiques*, Astérisque 223 (1994), §1.5.
+* The discrete valuation ring, its residue field and its fraction field generalize the `p`-typical
+  formalization in `TauCeti.RingTheory.Perfectoid.BDeRham.Valuation`.
 -/
 
 public section

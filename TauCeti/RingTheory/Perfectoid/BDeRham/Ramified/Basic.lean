@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.IntegralPerfectoid
 
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import Mathlib.RingTheory.Localization.Saturation
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.RegularPrincipal
@@ -73,6 +74,11 @@ For `R` integral perfectoid:
   Studies 207 (2020), §12.2.
 * The definitions of `BDeRhamPlus` and `BDeRham` follow Mathlib's
   `Mathlib.RingTheory.Perfectoid.BDeRham`, which treats the `p`-typical case.
+* The localized Fontaine map, its extension to `B_dR⁺`, the computation of their kernels, the
+  regularity of the generators and `B_dR = B_dR⁺[1/t]` follow the `p`-typical formalization in
+  `TauCeti.RingTheory.Perfectoid.BDeRham.Valuation`.
+* The finite thickenings follow `TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow`, and the graded
+  pieces follow `TauCeti.RingTheory.Perfectoid.BDeRham.Graded`, both `p`-typical.
 -/
 
 public section
@@ -149,43 +155,29 @@ section Theta
 variable (C : Type*) [CommRing C] [Algebra O C] [Algebra R C] [IsScalarTower O R C]
   [IsLocalization.Away (algebraMap O R π) C]
 
+local instance : IsLocalization.Away (θ (algebraMap O W π)) C := by rwa [AlgHom.commutes]
+
 /-- **Fontaine's map after inverting `π`**, with values in a localization `C` of `R` away from `π`,
 such as the fraction field of a valuation ring `R` in which `π` is not zero. -/
 noncomputable def fontaineThetaAway : L →ₐ[O] C :=
-  IsLocalization.Away.liftAlgHom (x := algebraMap O W π)
-    (f := (IsScalarTower.toAlgHom O R C).comp θ) (by
-      rw [AlgHom.commutes, IsScalarTower.algebraMap_apply O R C]
-      exact IsLocalization.Away.algebraMap_isUnit _)
+  IsLocalization.Away.mapₐ L C θ (algebraMap O W π)
 
 /-- `fontaineThetaAway` extends `θ_Q`. -/
 @[simp]
 theorem fontaineThetaAway_algebraMap (x : W) :
     fontaineThetaAway π R p f Q C (algebraMap W L x) = algebraMap R C (θ x) := by
-  simp [fontaineThetaAway]
-
-private theorem fontaineThetaAway_eq_map :
-    (fontaineThetaAway π R p f Q C : L →+* C) =
-      IsLocalization.map (M := .powers (algebraMap O W π)) (T := .powers (algebraMap O R π)) C
-        (θ : W →+* R) (Submonoid.powers_le.2 ⟨1, by simp⟩) :=
-  IsLocalization.ringHom_ext (.powers (algebraMap O W π)) (RingHom.ext fun x ↦ by simp)
+  simp [fontaineThetaAway, IsLocalization.Away.map]
 
 /-- The kernel of `θ_Q` after inverting `π` is `untiltIdeal`, for every model `C` of `R[1/π]`. -/
 @[simp]
 theorem ker_fontaineThetaAway :
-    RingHom.ker (fontaineThetaAway π R p f Q C : L →+* C) = untiltIdeal π R p f Q := by
-  rw [fontaineThetaAway_eq_map, untiltIdeal_def]
-  exact IsLocalization.ker_map _ _ (by simp)
+    RingHom.ker (fontaineThetaAway π R p f Q C : L →+* C) = untiltIdeal π R p f Q :=
+  IsLocalization.ker_map (T := .powers (θ (algebraMap O W π))) C _ (Submonoid.map_powers _ _)
 
 /-- If `θ_Q` is surjective, so is its extension to `W_π(R^(♭,Q))[1/π]`. -/
 theorem surjective_fontaineThetaAway (h : Function.Surjective θ) :
-    Function.Surjective (fontaineThetaAway π R p f Q C) := by
-  have hθ : (Submonoid.powers (algebraMap O W π)).map (θ : W →+* R) =
-      .powers (algebraMap O R π) := by simp
-  have : IsLocalization ((Submonoid.powers (algebraMap O W π)).map (θ : W →+* R)) C :=
-    hθ ▸ inferInstance
-  have hs := IsLocalization.map_surjective_of_surjective (g := (θ : W →+* R))
-    (.powers (algebraMap O W π)) L C h
-  exact fun c ↦ (hs c).imp fun x hx ↦ (congr($(fontaineThetaAway_eq_map π R p f Q C) x)).trans hx
+    Function.Surjective (fontaineThetaAway π R p f Q C) :=
+  IsLocalization.Away.mapₐ_surjective_of_surjective _ h
 
 /-- **Fontaine's map on `B_dR⁺`**, with values in a localization `C` of `R` away from `π`. -/
 noncomputable def thetaBDeRhamPlus : B⁺ →ₐ[O] C :=
@@ -224,12 +216,8 @@ theorem surjective_thetaBDeRhamPlus (h : Function.Surjective θ) :
 theorem ker_thetaBDeRhamPlus_of_fg (h : (untiltIdeal π R p f Q).FG) :
     RingHom.ker (thetaBDeRhamPlus π R p f Q C : B⁺ →+* C) = bDeRhamPlusIdeal π R p f Q := by
   rw [bDeRhamPlusIdeal_def, ← AdicCompletion.ker_evalOneₐ_eq_map _ h]
-  ext x
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalOneₐ _ x)
-  rw [RingHom.mem_ker, RingHom.coe_coe, thetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C hy.symm,
-    RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← hy,
-    Ideal.Quotient.eq_zero_iff_mem, ← ker_fontaineThetaAway π R p f Q C, RingHom.mem_ker,
-    RingHom.coe_coe]
+  have hker := ker_fontaineThetaAway π R p f Q C
+  exact RingHom.ker_comp_of_injective _ ((Ideal.injective_lift_iff fun _ hx ↦ hker.ge hx).2 hker)
 
 end Theta
 
@@ -254,18 +242,13 @@ variable {π R p f Q}
 theorem isLocalization_away_bDeRham {t : B⁺}
     (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) :
     IsLocalization.Away t (BDeRham π R p f Q) := by
-  refine (IsLocalization.iff_of_le_of_exists_dvd (.powers t) (bDeRhamSubmonoid π R p f Q)
-    (Submonoid.powers_le.2 (Submonoid.subset_closure ht)) fun m hm ↦ ?_).2 inferInstance
-  rw [bDeRhamSubmonoid_def] at hm
-  induction hm using Submonoid.closure_induction with
-  | mem s hs =>
-    exact ⟨t, Submonoid.mem_powers t, Ideal.span_singleton_le_span_singleton.1
-      (ht.symm.trans hs).le⟩
-  | one => exact ⟨1, one_mem _, dvd_rfl⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨a, ha, hxa⟩ := hx
-    obtain ⟨b, hb, hyb⟩ := hy
-    exact ⟨a * b, mul_mem ha hb, mul_dvd_mul hxa hyb⟩
+  have hle : bDeRhamSubmonoid π R p f Q ≤ (Submonoid.powers t).saturation.toSubmonoid := by
+    rw [bDeRhamSubmonoid_def, Submonoid.closure_le]
+    exact fun s hs ↦ Submonoid.mem_saturation_iff_exists_dvd.2 ⟨t, Submonoid.mem_powers t,
+      Ideal.span_singleton_le_span_singleton.1 (ht.symm.trans hs).le⟩
+  exact (IsLocalization.iff_of_le_of_exists_dvd (.powers t) (bDeRhamSubmonoid π R p f Q)
+    (Submonoid.powers_le.2 (Submonoid.subset_closure ht)) fun _ hm ↦
+      Submonoid.mem_saturation_iff_exists_dvd.1 (hle hm)).2 inferInstance
 
 end Generator
 

@@ -67,32 +67,31 @@ local notation "L[" A ", " P "]" => Localization.Away (algebraMap O W[A, P] π)
 
 /-- The map `W_π(R^(♭,Q))[1/π] → W_π(S^(♭,Q'))[1/π]` induced by an `O`-algebra map `g : R → S`. -/
 noncomputable def mapUntiltAway (g : R →ₐ[O] S) : L[R, Q] →ₐ[O] L[S, Q'] :=
-  IsLocalization.Away.liftAlgHom (x := algebraMap O W[R, Q] π)
-    (f := (IsScalarTower.toAlgHom O W[S, Q'] L[S, Q']).comp
-      (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']))) (by
-    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply O W[S, Q'] L[S, Q']]
-    exact IsLocalization.Away.algebraMap_isUnit _)
+  let φ : W[R, Q] →ₐ[O] W[S, Q'] := map (mapOfResidueField g)
+  have : IsLocalization.Away (φ (algebraMap O W[R, Q] π)) L[S, Q'] := by
+    rw [AlgHom.commutes]
+    infer_instance
+  IsLocalization.Away.mapₐ L[R, Q] L[S, Q'] φ (algebraMap O W[R, Q] π)
 
 /-- `mapUntiltAway` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
 @[simp]
 theorem mapUntiltAway_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
     mapUntiltAway π p f Q Q' g (algebraMap W[R, Q] L[R, Q] x) =
       algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) := by
-  simp [mapUntiltAway]
+  simp [mapUntiltAway, IsLocalization.Away.map]
 
 /-- The identity induces the identity. -/
 @[simp]
 theorem mapUntiltAway_id : mapUntiltAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] :=
-  AlgHom.toRingHom_injective <|
-    IsLocalization.ringHom_ext (.powers (algebraMap O W[R, Q] π)) <| RingHom.ext fun x ↦ by simp
+  IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
 
 /-- `mapUntiltAway` respects composition. -/
 theorem mapUntiltAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
     mapUntiltAway π p f Q Q'' (h.comp g) =
       (mapUntiltAway π p f Q' Q'' h).comp (mapUntiltAway π p f Q Q' g) :=
-  AlgHom.toRingHom_injective <|
-    IsLocalization.ringHom_ext (.powers (algebraMap O W[R, Q] π)) <| RingHom.ext fun x ↦ by
-    simp [mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g]
+  IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g]
 
 /-- The ideal of the untilt `R` is carried into the ideal of the untilt `S`. -/
 theorem untiltIdeal_le_comap_mapUntiltAway (g : R →ₐ[O] S) :
@@ -248,16 +247,15 @@ theorem bDeRhamMap_algebraMap (g : R →ₐ[O] S) (x : BDeRhamPlus π R p f Q) :
 @[simp]
 theorem bDeRhamMap_id :
     bDeRhamMap π p f Q Q (AlgHom.id O R) = AlgHom.id O (BDeRham π R p f Q) :=
-  AlgHom.toRingHom_injective <|
-    IsLocalization.ringHom_ext (bDeRhamSubmonoid π R p f Q) <| RingHom.ext fun x ↦ by simp
+  IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
 
 /-- `bDeRhamMap` respects composition, for any choice of polynomials. -/
 theorem bDeRhamMap_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
     bDeRhamMap π p f Q Q'' (h.comp g) =
       (bDeRhamMap π p f Q' Q'' h).comp (bDeRhamMap π p f Q Q' g) :=
-  AlgHom.toRingHom_injective <|
-    IsLocalization.ringHom_ext (bDeRhamSubmonoid π R p f Q) <| RingHom.ext fun x ↦ by
-    simp [bDeRhamPlusMap_comp π p f Q Q' Q'']
+  IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom, bDeRhamPlusMap_comp π p f Q Q' Q'']
 
 end IntegralPerfectoid
 
