@@ -345,10 +345,10 @@ theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
   rw [← hA.holonomy_symm, holonomy, holonomy, hA.horizontalLift_comp_one_sub, sub_zero, sub_self]
 
 /-- **Holonomy of a concatenation of loops.** Suppose the group model is complete.
-Let `γ₁` and `γ₂` be `C²` loops at `b`, the first resting there from time `1` on and the second
-up to time `0`. The holonomy of their concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to
-time `1`, based at `p`, is the product `hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention
-`p * q = q.trans p` for loops. -/
+Let `γ₁` and `γ₂` be `C²` loops at `b`, with `γ₁` resting at `b` from time `1` on
+and `γ₂` resting there up to time `0`. The holonomy of their
+concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1`, based at `p`, is the product
+`hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention `p * q = q.trans p` for loops. -/
 theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
     (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
     (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b)
