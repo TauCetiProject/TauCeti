@@ -56,7 +56,9 @@ modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_exists_shortExact`: the
   description by a short exact sequence `0 → M → N → γ_* L → 0`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_iso`: invariance under
-  isomorphisms of the source and of the target.
+  isomorphisms of the source and of the target;
+  `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_hom_iff_of_iso` is the version for
+  isomorphisms of vector bundles.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along a
   preimmersion, a map of elementary modifications is an isomorphism if it is one on the targets.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
