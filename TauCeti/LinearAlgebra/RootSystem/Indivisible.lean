@@ -78,8 +78,6 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.pos_apply_root_of_root_eq_smul_add_smul`: let `f` be a linear form vanishing on no
   root and `α` a simple root for `f` of the indivisible subsystem. If `β` is a root positive for `f`
   and not proportional to `α`, then `f` is positive on every root `q β + r α` with `q > 0`.
-* `RootPairing.exists_mem_simpleSystem_indivisible_pairing_pos`: every root positive for `f` has
-  positive pairing with some simple root for `f` of the indivisible subsystem.
 * `RootPairing.pos_apply_root_iff_mem_closure_indivisible`: a linear form positive on the simple
   roots is positive on a root exactly when the root is a nonnegative integer combination of them.
 * `RootPairing.exists_base_indivisible_forall_pos_iff`,
@@ -578,19 +576,6 @@ theorem pos_apply_root_of_root_eq_smul_add_smul {f : Dual K M} (hf : ∀ k, f (P
     (by simpa using pos_of_mul_pos_right hj hc.le) hne (by positivity) hroot
   rw [hk', map_smul, smul_eq_mul]
   exact mul_pos hd (by simpa using h)
-
-/-- Every root on which a linear form `f` is positive has positive pairing with some simple root
-for `f` of the indivisible subsystem. -/
-theorem exists_mem_simpleSystem_indivisible_pairing_pos {f : Dual K M} {j : ι}
-    (hj : 0 < f (P.root j)) : ∃ i ∈ P.indivisible.simpleSystem f, 0 < P.pairing j i := by
-  obtain ⟨k, c, hc, hk⟩ := P.exists_isIndivisible_root_eq_pos_smul j
-  rw [hk, map_smul, smul_eq_mul] at hj
-  obtain ⟨i, hi, hki⟩ := P.indivisible.exists_mem_simpleSystem_pairing_pos (j := k) (f := f)
-    (by simpa using pos_of_mul_pos_right hj hc.le)
-  refine ⟨i, hi, ?_⟩
-  rw [← root_coroot_eq_pairing, hk, map_smul, LinearMap.smul_apply, root_coroot_eq_pairing,
-    smul_eq_mul]
-  exact mul_pos hc (by simpa using hki)
 
 /-- **The base of a positive system.** For a linear form `f` that vanishes on no root, there is a
 base of the indivisible subsystem whose nonnegative integer combinations contain exactly the roots

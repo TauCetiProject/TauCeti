@@ -45,6 +45,10 @@ The last four rest on `RootDatum.eq_one_of_mem_normalizer`: an element of `U a` 
 `U (-a)` is trivial. It implies that an element of `U a * M a * U a` exchanging `U a` and
 `U (-a)` by conjugation already lies in `M a`.
 
+For a finite crystallographic root system, a subgroup that contains `U a` and `U (-a)` for the
+simple roots `a` of the indivisible subsystem contains every root subgroup
+(`RootDatum.U_le_of_forall_mem_simpleSystem`).
+
 ## Main definitions
 
 * `TauCeti.BruhatTits.RootDatum`: a root datum of type `P` in a group `G`.
@@ -237,6 +241,39 @@ theorem exists_mem_reflectionCoset_mem_of_le {i : ι} {S : Subgroup G} (hi : D.U
   obtain ⟨u', hu', u'', hu'', hm⟩ := D.exists_mul_mul_mem_reflectionCoset_of_mem_U_neg u.property
     (by simpa using hu)
   exact ⟨_, hm, mul_mem (mul_mem (hi hu') (hi' u.property)) (hi hu'')⟩
+
+/-- Let `f` be a linear form vanishing on no root of a finite crystallographic root system. A
+subgroup that contains `U a` and `U (-a)` for every simple root `a` for `f` of the indivisible
+subsystem contains every root subgroup. -/
+theorem U_le_of_forall_mem_simpleSystem [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
+    {f : Module.Dual R M} (hf : ∀ k, f (P.root k) ≠ 0) {S : Subgroup G}
+    (h : ∀ i ∈ P.indivisible.simpleSystem f, D.U i ≤ S)
+    (h' : ∀ i ∈ P.indivisible.simpleSystem f, D.U (P.reflectionPerm i i) ≤ S) (j : ι) :
+    D.U j ≤ S := by
+  have key : ∀ w ∈ Subgroup.closure
+      (RootPairing.weylGroup.ofIdx P.indivisible '' P.indivisible.simpleSystem f),
+      ∀ k, D.U (P.indivisible.weylGroupToPerm w k) ≤ S ↔ D.U k ≤ S := by
+    intro w hw
+    induction hw using Subgroup.closure_induction with
+    | mem w hw =>
+      obtain ⟨i, hi, rfl⟩ := hw
+      intro k
+      obtain ⟨m, hm, hmS⟩ := D.exists_mem_reflectionCoset_mem_of_le (h i hi) (h' i hi)
+      rw [RootPairing.weylGroupToPerm_ofIdx_apply, RootPairing.coe_indivisible_reflectionPerm,
+        ← D.reflection_conjugates i m hm k]
+      nth_rw 1 [← Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer hmS)]
+      exact Subgroup.pointwise_smul_le_pointwise_smul_iff
+    | one => simp
+    | mul v w _ _ hv hw => exact fun k ↦ by rw [map_mul, Equiv.Perm.mul_apply, hv, hw]
+    | inv w _ hw => exact fun k ↦ by rw [← hw, map_inv, ← Equiv.Perm.mul_apply,
+        mul_inv_cancel, Equiv.Perm.one_apply]
+  obtain ⟨k, hk⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul j
+  obtain ⟨w, hw, hwk⟩ :=
+    P.indivisible.exists_weylGroupToPerm_mem_simpleSystem (fun l ↦ by simpa using hf l) k
+  have hkS : D.U k ≤ S := (key w hw k).mp (h _ hwk)
+  rcases hk with hk | hk
+  · rwa [P.root.injective hk]
+  · exact (D.le_of_root_eq_two_smul k j hk).trans hkS
 
 /-- Two elements of the same reflection coset differ by an element of `T`. -/
 theorem mul_inv_mem_T {i : ι} {m m' : G} (hm : m ∈ D.reflectionCoset i)
