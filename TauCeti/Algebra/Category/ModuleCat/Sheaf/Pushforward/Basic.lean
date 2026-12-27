@@ -20,6 +20,10 @@ For continuous functors `F ⊣ G`, if the coefficient maps `φ : S ⟶ F_* R` an
 satisfy the counit identity, the transpose of `ψ` is a section of `φ`. This holds for arbitrary
 sheaves of rings.
 
+If `F` is moreover cocontinuous and a left adjoint and `φ` is an isomorphism, the pushforward
+functors which `F` and `φ` induce between modules on slice sites preserve colimits. Hence local
+generators and local presentations can be carried along `φ`.
+
 ## Main declarations
 
 * `TauCeti.SheafOfModules.commRingCatHom` is the morphism of presheaves of commutative rings
@@ -32,6 +36,8 @@ sheaves of rings.
   identifies the transpose of `ψ` as a section of the coefficient map `φ`.
 * `Adjunction.sheafPushforwardContinuous_coefficient_hom_app_surjective_of_counit_compatibility`
   gives surjectivity of `φ.hom.app U` for each object `U`.
+* `SheafOfModules.preservesColimitsOfSize_pushforward_overPost_comp_overMap`: the induced
+  pushforward functors between modules on slice sites preserve colimits.
 -/
 
 public section
@@ -142,3 +148,34 @@ theorem sheafPushforwardContinuous_coefficient_hom_app_surjective_of_counit_comp
   exact ⟨_, hx⟩
 
 end CategoryTheory.Adjunction
+
+namespace SheafOfModules
+
+open Limits
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+  {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D} {S : Sheaf K RingCat.{u}}
+  (G : D ⥤ C) [G.IsContinuous K J] [G.IsCocontinuous K J]
+  (φ : S ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj R)
+
+/-- Let `φ : S ⟶ G_* R` be an isomorphism, with `G` a left adjoint. For `f : G X ⟶ Y`, the
+pushforward from modules on the slice over `Y` to modules on the slice over `X`, along the functor
+`(Z ⟶ X) ↦ (G Z ⟶ G X ⟶ Y)`, preserves colimits. -/
+lemma preservesColimitsOfSize_pushforward_overPost_comp_overMap
+    [G.IsLeftAdjoint] [hφ : IsIso φ]
+    [hG : ∀ X, Functor.IsContinuous (Over.post (X := X) G) (K.over _) (J.over _)]
+    [HasPullbacks C] [HasPullbacks D] (X : D) (Y : C) (f : G.obj X ⟶ Y) :
+    PreservesColimitsOfSize.{u, u} <|
+      pushforward.{u} (R := R.over Y) (F := Over.post (X := X) G ⋙ Over.map f)
+        (((Over.forget X).sheafPushforwardContinuous RingCat.{u} (K.over X) K).map φ) := by
+  let G' := Over.post (X := X) G ⋙ Over.map f
+  have : G'.IsContinuous (K.over X) (J.over Y) := Functor.isContinuous_comp _ _ _ (J.over _) _
+  have : G'.IsCocontinuous (K.over X) (J.over Y) := isCocontinuous_comp _ _ _ (J.over _)
+  let a : S.over X ⟶
+      (G'.sheafPushforwardContinuous RingCat.{u} (K.over X) (J.over Y)).obj (R.over Y) :=
+    ((Over.forget X).sheafPushforwardContinuous RingCat.{u} (K.over X) K).map φ
+  have : IsIso a := Functor.map_isIso _ φ
+  have : (pushforward.{u} a).IsLeftAdjoint := isLeftAdjoint_pushforward_of_isIso a
+  infer_instance
+
+end SheafOfModules

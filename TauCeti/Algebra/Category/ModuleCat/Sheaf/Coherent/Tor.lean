@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Restrict
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.DerivedTensor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Restrict
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero
 
 /-!
 # Tor sheaves of coherent modules are coherent
@@ -16,7 +18,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 Let `(X, R)` be a ringed space whose sheaf of rings `R` is coherent, and let `F` and `G` be coherent
 `R`-modules, that is, modules of finite presentation. Then the sheaves of modules
 `Tor_n(F, G) = H⁻ⁿ(F ⊗ᴸ G)` are coherent for all `n`
-(`TauCeti.SheafOfModules.isFinitePresentation_derivedTor`).
+(`SheafOfModules.isFinitePresentation_derivedTor`).
 
 The proof is by induction on `n`, over all ringed spaces at once. For `n = 0` the sheaf is `F ⊗ G`.
 In general the question is local, and `Tor` commutes with restriction to open subspaces, so there
@@ -24,9 +26,10 @@ may be assumed to be a short exact sequence `0 → K → Rᴵ → F → 0` with 
 coherent because `R` is, and `Tor_{n+1}(F, G)` is the kernel of `Tor_n(K, G) → Tor_n(Rᴵ, G)`, a
 morphism of coherent modules by the induction hypothesis.
 
-`Tor_n(F, G)` vanishes for `n > 0` if `F` or `G` is finite locally free
-(`TauCeti.SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`,
-`TauCeti.SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right`).
+On every small site with pullbacks, `Tor_n(F, G)` vanishes for `n > 0` if `F` or `G` is finite
+locally free
+(`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`,
+`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right`).
 
 ## References
 
@@ -44,6 +47,8 @@ open CategoryTheory Limits TopologicalSpace
 namespace TauCeti.SheafOfModules
 
 open _root_.SheafOfModules
+
+section RingedSpace
 
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
 
@@ -81,11 +86,11 @@ private lemma torCoherent_succ (n : ℕ) (h : TorCoherent.{u, u + 1} n) :
     { exact := ShortComplex.exact_kernel q }
   refine W.prop_of_iso (((pullbackDerivedTorIso (toRestrict R U.isOpenEmbedding)
     (n + 1)).app F).app G ≪≫ (ι.app _).symm) ?_
-  exact prop_derivedTor_succ hS W _ n (h _ R' _ _) (h _ R' _ _)
+  exact prop_derivedTor_succ_left hS W _ n (h _ R' _ _) (h _ R' _ _)
 
 /-- **Tor sheaves of coherent modules are coherent.** Over a coherent sheaf of rings, `Tor_n(F, G)`
 is of finite presentation if `F` and `G` are. -/
-instance isFinitePresentation_derivedTor [R.IsCoherentRing]
+instance _root_.SheafOfModules.isFinitePresentation_derivedTor [R.IsCoherentRing]
     [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
     (F G : SheafOfModules.{u} (ringCatSheaf R)) [F.IsFinitePresentation] [G.IsFinitePresentation]
     (n : ℕ) : (((derivedTor _ n).obj F).obj G).IsFinitePresentation := by
@@ -97,9 +102,20 @@ instance isFinitePresentation_derivedTor [R.IsCoherentRing]
   | zero => exact torCoherent_zero X R F G
   | succ n => exact torCoherent_succ n (h n) X R F G
 
+end RingedSpace
+
+section FiniteLocallyFree
+
+variable {C : Type u} [SmallCategory C] [HasPullbacks C] {J : GrothendieckTopology C}
+  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+  [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+  [∀ X, (J.over X).HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+  [∀ X, HasSheafify (J.over X) AddCommGrpCat.{u}]
+  [∀ X, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+  {R : Sheaf J CommRingCat.{u}} [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
+
 /-- `Tor_{n+1}(F, G)` vanishes if `F` is finite locally free. -/
-lemma isZero_derivedTor_succ_of_isFiniteLocallyFree_left
-    [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
+lemma _root_.SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left
     {F : SheafOfModules.{u} (ringCatSheaf R)} (hF : isFiniteLocallyFree (ringCatSheaf R) F)
     (G : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ) :
     IsZero (((derivedTor _ (n + 1)).obj F).obj G) :=
@@ -107,12 +123,13 @@ lemma isZero_derivedTor_succ_of_isFiniteLocallyFree_left
   isZero_derivedTor_succ_of_flat_left F G n
 
 /-- `Tor_{n+1}(F, G)` vanishes if `G` is finite locally free. -/
-lemma isZero_derivedTor_succ_of_isFiniteLocallyFree_right
-    [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
+lemma _root_.SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right
     (F : SheafOfModules.{u} (ringCatSheaf R)) {G : SheafOfModules.{u} (ringCatSheaf R)}
     (hG : isFiniteLocallyFree (ringCatSheaf R) G) (n : ℕ) :
     IsZero (((derivedTor _ (n + 1)).obj F).obj G) :=
   have := preservesLimits_tensorLeft_of_isFiniteLocallyFree G hG
   isZero_derivedTor_succ_of_flat_right F G n
+
+end FiniteLocallyFree
 
 end TauCeti.SheafOfModules

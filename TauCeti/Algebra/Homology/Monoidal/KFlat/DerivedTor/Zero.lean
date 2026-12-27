@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 public import TauCeti.CategoryTheory.ObjectProperty.Homology
 import TauCeti.Algebra.Homology.Single.Cokernel
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # Flat resolutions and `Tor₀`
@@ -19,15 +20,15 @@ A K-flat complex `P` with a quasi-isomorphism `P ⟶ X[0]` computes the objects 
 `TauCeti.derivedTor` as the homology of `P ⊗ Y`. Hence every property of objects which passes to
 subobjects and quotients and holds for all tensor products `Z ⊗ Y` holds for all `Tor_n(X, Y)`.
 
-If every object has such a resolution by flat objects in nonpositive degrees, then `Tor_n(X, Y)`
-vanishes in negative homological degrees, so `Tor₀(-, Y)` is right exact. When the tensor product is
-right exact as well, the canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y` is an isomorphism: it is one for
-flat `X`, and every `X` is the cokernel of a morphism of flat objects.
+If every object has such a resolution by flat objects in nonpositive degrees
+(`TauCeti.HasFlatResolutions`), then `Tor_n(X, Y)` vanishes in negative homological degrees, so
+`Tor₀(-, Y)` is right exact. When the tensor product is right exact as well, the canonical morphism
+`Tor₀(X, Y) ⟶ X ⊗ Y` is an isomorphism: it is one for flat `X`, and every `X` is the cokernel of a
+morphism of flat objects.
 
 ## Main declarations
 
 * `TauCeti.homologyDerivedTensorSingleIso`: the homology of `X ⊗ᴸ Y` is that of `P ⊗ Y`.
-* `TauCeti.HasFlatResolutions`: every object has a flat, K-flat resolution in nonpositive degrees.
 * `TauCeti.prop_derivedTor_of_forall_prop_tensor_left`,
   `TauCeti.prop_derivedTor_of_forall_prop_tensor_right`: `Tor` inherits properties of tensor
   products.
@@ -75,10 +76,62 @@ def homologyDerivedTensorSingleIso (Y : C) (m : ℤ) :
     (homologyFunctorFactors C m).app _ ≪≫
     HomologicalComplex.homologyMapIso (HomologicalComplex.tensorSingleIso P Y).symm m
 
+/-- The isomorphism `homologyDerivedTensorSingleIso` is induced by `X ⊗ᴸ Y ⟵ P ⊗ᴸ Y ⟶ P ⊗ Y[0]`,
+where the first morphism is given by `π` and the second one is the counit of the derived tensor
+product. -/
+lemma homologyDerivedTensorSingleIso_hom (Y : C) (m : ℤ) :
+    (homologyDerivedTensorSingleIso P π Y m).hom =
+      (homologyFunctor C m).map (inv (((derivedTensor C).map (Q.map π)).app
+          (Q.obj ((HomologicalComplex.single C (.up ℤ) 0).obj Y))) ≫
+        ((derivedTensorCounit C).app P).app ((HomologicalComplex.single C (.up ℤ) 0).obj Y)) ≫
+      (homologyFunctorFactors C m).hom.app (P ⊗ (HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫
+        HomologicalComplex.homologyMap (HomologicalComplex.tensorSingleIso P Y).inv m := by
+  simp [homologyDerivedTensorSingleIso]
+
+/-- The isomorphism `homologyDerivedTensorSingleIso` is natural in `Y`. -/
+@[reassoc]
+lemma homologyDerivedTensorSingleIso_hom_naturality {Y Y' : C} (g : Y ⟶ Y') (m : ℤ) :
+    (homologyFunctor C m).map (((derivedTensor C).obj ((singleFunctor C 0).obj X)).map
+        ((singleFunctor C 0).map g)) ≫ (homologyDerivedTensorSingleIso P π Y' m).hom =
+      (homologyDerivedTensorSingleIso P π Y m).hom ≫ HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex ((MonoidalCategory.tensoringRight C).map g)
+          (.up ℤ)).app P) m := by
+  let s := (HomologicalComplex.single C (.up ℤ) 0).map g
+  let α (Y : C) := ((derivedTensor C).map (Q.map π)).app
+    (Q.obj ((HomologicalComplex.single C (.up ℤ) 0).obj Y))
+  let ε (Y : C) : ((derivedTensor C).obj (Q.obj P)).obj
+      (Q.obj ((HomologicalComplex.single C (.up ℤ) 0).obj Y)) ⟶
+        Q.obj (P ⊗ (HomologicalComplex.single C (.up ℤ) 0).obj Y) :=
+    ((derivedTensorCounit C).app P).app ((HomologicalComplex.single C (.up ℤ) 0).obj Y)
+  -- the comparison `X ⊗ᴸ Y ≅ P ⊗ᴸ Y ≅ P ⊗ Y[0]` is natural in `Y`
+  have h₁ : ((derivedTensor C).obj ((singleFunctor C 0).obj X)).map ((singleFunctor C 0).map g) ≫
+      inv (α Y') ≫ ε Y' = (inv (α Y) ≫ ε Y) ≫ Q.map (𝟙 P ⊗ₘ s) := by
+    have hα : ((derivedTensor C).obj (Q.obj P)).map (Q.map s) ≫ α Y' =
+        α Y ≫ ((derivedTensor C).obj ((singleFunctor C 0).obj X)).map ((singleFunctor C 0).map g) :=
+      ((derivedTensor C).map (Q.map π)).naturality (Q.map s)
+    have hε : ((derivedTensor C).obj (Q.obj P)).map (Q.map s) ≫ ε Y' = ε Y ≫ Q.map (𝟙 P ⊗ₘ s) := by
+      simpa using derivedTensorCounit_naturality (𝟙 P) s
+    rw [Category.assoc, ← hε, IsIso.eq_inv_comp, ← reassoc_of% hα, IsIso.hom_inv_id_assoc]
+  have h₂ : (homologyFunctor C m).map (Q.map (𝟙 P ⊗ₘ s)) ≫ (homologyFunctorFactors C m).hom.app _ =
+      (homologyFunctorFactors C m).hom.app _ ≫ HomologicalComplex.homologyMap (𝟙 P ⊗ₘ s) m :=
+    (homologyFunctorFactors C m).hom.naturality (𝟙 P ⊗ₘ s)
+  have h₃ : (𝟙 P ⊗ₘ s) ≫ (HomologicalComplex.tensorSingleIso P Y').inv =
+      (HomologicalComplex.tensorSingleIso P Y).inv ≫ (NatTrans.mapHomologicalComplex
+        ((MonoidalCategory.tensoringRight C).map g) (.up ℤ)).app P := by
+    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+    exact HomologicalComplex.tensorSingleIso_hom_naturality_right g
+  have hdef (Y : C) : (homologyDerivedTensorSingleIso P π Y m).hom =
+      (homologyFunctor C m).map (inv (α Y) ≫ ε Y) ≫ (homologyFunctorFactors C m).hom.app _ ≫
+        HomologicalComplex.homologyMap (HomologicalComplex.tensorSingleIso P Y).inv m :=
+    homologyDerivedTensorSingleIso_hom P π Y m
+  rw [hdef, hdef, ← Functor.map_comp_assoc, h₁, Functor.map_comp_assoc, reassoc_of% h₂,
+    Category.assoc, Category.assoc, ← HomologicalComplex.homologyMap_comp,
+    ← HomologicalComplex.homologyMap_comp, h₃]
+
 include π in
 /-- `X ⊗ᴸ Y` has no homology in positive cohomological degrees if `X` has a K-flat resolution in
 nonpositive degrees. -/
-lemma isZero_homology_derivedTensor_single_of_pos [P.IsStrictlyLE 0] (Y : C) {m : ℤ}
+lemma isZero_homology_derivedTensor_single_single_of_isStrictlyLE [P.IsStrictlyLE 0] (Y : C) {m : ℤ}
     (hm : 0 < m) : IsZero ((homologyFunctor C m).obj
       (((derivedTensor C).obj ((singleFunctor C 0).obj X)).obj ((singleFunctor C 0).obj Y))) :=
   (ShortComplex.isZero_homology_of_isZero_X₂ _
@@ -87,13 +140,27 @@ lemma isZero_homology_derivedTensor_single_of_pos [P.IsStrictlyLE 0] (Y : C) {m 
 
 end Resolution
 
-variable (C) in
-/-- Every object `X` has a K-flat resolution `P ⟶ X[0]` by flat objects in nonpositive degrees. -/
-class HasFlatResolutions : Prop where
-  /-- Every object has a K-flat resolution by flat objects in nonpositive degrees. -/
-  exists_quasiIso (X : C) : ∃ (P : CochainComplex C ℤ)
-    (π : P ⟶ (HomologicalComplex.single C (.up ℤ) 0).obj X), QuasiIso π ∧ P.IsKFlat ∧
-      P.IsStrictlyLE 0 ∧ ∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i))
+section ObjectProperty
+
+/-- A property of objects which is inherited by subobjects and quotients, and which holds for all
+tensor products `Z ⊗ Y`, holds for `Tor_n(X, Y)`. -/
+lemma prop_derivedTor_of_forall_prop_tensor_left (W : ObjectProperty C) [W.IsClosedUnderSubobjects]
+    [W.IsClosedUnderQuotients] (X Y : C) (hW : ∀ Z : C, W (Z ⊗ Y)) (n : ℕ) :
+    W (((derivedTor C n).obj X).obj Y) := by
+  obtain ⟨P, π, _, _⟩ := CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions
+    ((HomologicalComplex.single C (.up ℤ) 0).obj X)
+  exact W.prop_of_iso (homologyDerivedTensorSingleIso P π Y _).symm
+    (W.prop_homology_of_prop_X₂ (hW _))
+
+/-- A property of objects which is inherited by subobjects and quotients, and which holds for all
+tensor products `X ⊗ Z`, holds for `Tor_n(X, Y)`. -/
+lemma prop_derivedTor_of_forall_prop_tensor_right (W : ObjectProperty C)
+    [W.IsClosedUnderSubobjects] [W.IsClosedUnderQuotients] (X Y : C) (hW : ∀ Z : C, W (X ⊗ Z))
+    (n : ℕ) : W (((derivedTor C n).obj X).obj Y) :=
+  W.prop_of_iso (((derivedTorBraiding C n).app X).app Y).symm
+    (prop_derivedTor_of_forall_prop_tensor_left W Y X (fun Z ↦ W.prop_of_iso (β_ X Z) (hW Z)) n)
+
+end ObjectProperty
 
 section Zero
 
@@ -110,9 +177,18 @@ private lemma homologyZeroToTensor_naturality {X X' Y Y' : C} (f : X ⟶ X') (g 
     (homologyFunctor C 0).map (((derivedTensor C).map ((singleFunctor C 0).map f)).app _ ≫
       ((derivedTensor C).obj _).map ((singleFunctor C 0).map g)) ≫ homologyZeroToTensor X' Y' =
       homologyZeroToTensor X Y ≫ (f ⊗ₘ g) := by
-  have h₁ := derivedTensorCounit_naturality ((HomologicalComplex.single C (.up ℤ) 0).map f)
-    ((HomologicalComplex.single C (.up ℤ) 0).map g)
-  have h₂ := tensorSingleIso_hom_naturality 0 0 f g
+  -- `singleFunctor C 0` is by definition the composite of `single C (.up ℤ) 0` and `Q`; the two
+  -- naturality statements are given here in terms of `singleFunctor`
+  have h₁ : ((derivedTensor C).map ((singleFunctor C 0).map f)).app ((singleFunctor C 0).obj Y) ≫
+      ((derivedTensor C).obj ((singleFunctor C 0).obj X')).map ((singleFunctor C 0).map g) ≫
+        ((derivedTensorCounit C).app ((HomologicalComplex.single C (.up ℤ) 0).obj X')).app
+          ((HomologicalComplex.single C (.up ℤ) 0).obj Y') = _ :=
+    derivedTensorCounit_naturality ((HomologicalComplex.single C (.up ℤ) 0).map f)
+      ((HomologicalComplex.single C (.up ℤ) 0).map g)
+  have h₂ : Q.map ((HomologicalComplex.single C (.up ℤ) 0).map f ⊗ₘ
+      (HomologicalComplex.single C (.up ℤ) 0).map g) ≫ (tensorSingleIso X' Y' 0 0).hom =
+        (tensorSingleIso X Y 0 0).hom ≫ (singleFunctor C 0).map (f ⊗ₘ g) :=
+    tensorSingleIso_hom_naturality 0 0 f g
   have h₃ := (singleFunctorCompHomologyFunctorIso C 0).hom.naturality (f ⊗ₘ g)
   have h₄ : (((derivedTensor C).map ((singleFunctor C 0).map f)).app _ ≫
       ((derivedTensor C).obj _).map ((singleFunctor C 0).map g)) ≫
@@ -121,10 +197,7 @@ private lemma homologyZeroToTensor_naturality {X X' Y Y' : C} (f : X ⟶ X') (g 
       (((derivedTensorCounit C).app ((HomologicalComplex.single C (.up ℤ) 0).obj X)).app
           ((HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫ (tensorSingleIso X Y 0 0).hom) ≫
         (singleFunctor C 0).map (f ⊗ₘ g) := by
-    refine (Category.assoc _ _ _).trans ?_
-    refine Eq.trans ?_ ((congrArg (· ≫ (tensorSingleIso X' Y' 0 0).hom) h₁).trans ?_)
-    · simp only [Category.assoc]; rfl
-    · exact (Category.assoc _ _ _).trans ((congrArg _ h₂).trans (Category.assoc _ _ _).symm)
+    simp only [Category.assoc, reassoc_of% h₁, h₂]
   rw [homologyZeroToTensor, homologyZeroToTensor, Category.assoc, ← Functor.map_comp_assoc, h₄,
     Functor.map_comp_assoc]
   exact congrArg _ h₃
@@ -144,16 +217,13 @@ def derivedTorZeroHom : derivedTor C 0 ⟶ MonoidalCategory.curriedTensor C wher
   app X :=
     { app Y := homologyZeroToTensor X Y
       naturality Y Y' g := by
-        have h := homologyZeroToTensor_naturality (𝟙 X) g
-        rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, NatTrans.id_app,
-          Category.id_comp, MonoidalCategory.id_tensorHom] at h
-        exact h }
+        rw [derivedTor_obj_map]
+        -- the degree `-((0 : ℕ) : ℤ)` in the definition of `Tor₀` reduces to `0`
+        simpa using! homologyZeroToTensor_naturality (𝟙 X) g }
   naturality X X' f := by
     ext Y
-    have h := homologyZeroToTensor_naturality f (𝟙 Y)
-    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id,
-      MonoidalCategory.tensorHom_id] at h
-    exact h
+    rw [NatTrans.comp_app, derivedTor_map_app]
+    simpa using! homologyZeroToTensor_naturality f (𝟙 Y)
 
 lemma derivedTorZeroHom_app_app (X Y : C) :
     ((derivedTorZeroHom C).app X).app Y =
@@ -164,43 +234,35 @@ lemma derivedTorZeroHom_app_app (X Y : C) :
   (rfl)
 
 variable [HasFlatResolutions C]
+
 /-- `X ⊗ᴸ Y` has no homology in positive cohomological degrees. -/
 lemma isZero_homology_derivedTensor_single_single_of_pos (X Y : C) {m : ℤ} (hm : 0 < m) :
     IsZero ((homologyFunctor C m).obj
       (((derivedTensor C).obj ((singleFunctor C 0).obj X)).obj ((singleFunctor C 0).obj Y))) := by
   obtain ⟨P, π, _, _, _, _⟩ := HasFlatResolutions.exists_quasiIso X
-  exact isZero_homology_derivedTensor_single_of_pos P π Y hm
-
-/-- A property of objects which is inherited by subobjects and quotients, and which holds for all
-tensor products `Z ⊗ Y`, holds for `Tor_n(X, Y)`. -/
-lemma prop_derivedTor_of_forall_prop_tensor_left (W : ObjectProperty C) [W.IsClosedUnderSubobjects]
-    [W.IsClosedUnderQuotients] (X Y : C) (hW : ∀ Z : C, W (Z ⊗ Y)) (n : ℕ) :
-    W (((derivedTor C n).obj X).obj Y) := by
-  obtain ⟨P, π, _, _, _, _⟩ := HasFlatResolutions.exists_quasiIso X
-  exact W.prop_of_iso (homologyDerivedTensorSingleIso P π Y _).symm
-    (W.prop_homology_of_prop_X₂ (hW _))
-
-/-- A property of objects which is inherited by subobjects and quotients, and which holds for all
-tensor products `X ⊗ Z`, holds for `Tor_n(X, Y)`. -/
-lemma prop_derivedTor_of_forall_prop_tensor_right (W : ObjectProperty C)
-    [W.IsClosedUnderSubobjects] [W.IsClosedUnderQuotients] (X Y : C) (hW : ∀ Z : C, W (X ⊗ Z))
-    (n : ℕ) : W (((derivedTor C n).obj X).obj Y) :=
-  W.prop_of_iso (((derivedTorBraiding C n).app X).app Y).symm
-    (prop_derivedTor_of_forall_prop_tensor_left W Y X (fun Z ↦ W.prop_of_iso (β_ X Z) (hW Z)) n)
+  exact isZero_homology_derivedTensor_single_single_of_isStrictlyLE P π Y hm
 
 /-- `Tor₀(-, Y)` preserves epimorphisms. -/
-lemma epi_derivedTor_zero_map_app {S : ShortComplex C} (hS : S.ShortExact) (Y : C) :
-    Epi (((derivedTor C 0).map S.g).app Y) :=
+lemma epi_derivedTor_zero_map_app {X X' : C} (g : X ⟶ X') [Epi g] (Y : C) :
+    Epi (((derivedTor C 0).map g).app Y) :=
+  have hS : (ShortComplex.mk _ _ (kernel.condition g)).ShortExact :=
+    { exact := ShortComplex.exact_kernel g }
   (HomologySequence.epi_homologyMap_mor₂_iff _ (map_distinguished
     ((derivedTensor C).flip.obj ((singleFunctor C 0).obj Y)) _ hS.singleTriangle_distinguished)
-    _ 1 (by simp)).2 ((isZero_homology_derivedTensor_single_single_of_pos S.X₁ Y
+    _ 1 (by simp)).2 ((isZero_homology_derivedTensor_single_single_of_pos _ Y
       zero_lt_one).eq_of_tgt _ _)
 
 /-- `Tor₀(-, Y)` is right exact. -/
 instance preservesFiniteColimits_derivedTor_zero_flip_obj (Y : C) :
     PreservesFiniteColimits ((derivedTor C 0).flip.obj Y) :=
-  (preservesFiniteColimits_iff_forall_exact_map_and_epi _).2 fun _ hS ↦
-    ⟨exact_map_derivedTor_flip_obj hS Y 0, epi_derivedTor_zero_map_app hS Y⟩
+  (preservesFiniteColimits_iff_forall_exact_map_and_epi _).2 fun S hS ↦
+    have := hS.epi_g
+    ⟨exact_map_derivedTor_flip_obj hS Y 0, epi_derivedTor_zero_map_app S.g Y⟩
+
+/-- `Tor₀(X, -)` is right exact. -/
+instance preservesFiniteColimits_derivedTor_zero_obj (X : C) :
+    PreservesFiniteColimits ((derivedTor C 0).obj X) :=
+  preservesFiniteColimits_of_natIso ((derivedTorBraiding C 0).app X).symm
 
 /-- The canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y` is invertible when the tensor product is right
 exact. -/
@@ -218,24 +280,14 @@ instance isIso_derivedTorZeroHom
     exact ⟨P.X 0, π.f 0 ≫ (HomologicalComplex.singleObjXSelf (.up ℤ) 0 X).hom,
       epi_f_comp_singleObjXSelf_hom π, hP 0⟩
   have (X Y : C) : IsIso (((derivedTorZeroHom C).app X).app Y) := by
-    obtain ⟨E, p, _, _⟩ := hepi X
-    obtain ⟨E', p', _, _⟩ := hepi (kernel p)
     let τ : (derivedTor C 0).flip.obj Y ⟶ MonoidalCategory.tensorRight Y :=
       (flipFunctor _ _ _ |>.map (derivedTorZeroHom C)).app Y
-    let S : ShortComplex C := .mk (p' ≫ kernel.ι p) p (by simp)
-    let ψ : S ⟶ .mk (kernel.ι p) p (kernel.condition p) :=
-      { τ₁ := p', τ₂ := 𝟙 E, τ₃ := 𝟙 X }
-    have : Epi ψ.τ₁ := ‹Epi p'›
-    have : IsIso ψ.τ₂ := inferInstanceAs (IsIso (𝟙 E))
-    have : Mono ψ.τ₃ := inferInstanceAs (Mono (𝟙 X))
-    have hS : S.Exact :=
-      (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2 (ShortComplex.exact_kernel p)
-    have : ∀ j, IsIso ((whiskerLeft (parallelPair S.f 0) τ).app j) := by
-      rintro (_ | _)
-      · exact hflat E' Y
-      · exact hflat E Y
-    have : IsIso (whiskerLeft (parallelPair S.f 0) τ) := NatIso.isIso_of_isIso_app _
-    exact isIso_app_coconePt_of_preservesColimit _ τ _ hS.gIsCokernel
+    have : IsIso τ := isIso_of_forall_isColimit_cokernelCofork τ fun X ↦ by
+      obtain ⟨E, p, _, _⟩ := hepi X
+      obtain ⟨E', p', _, _⟩ := hepi (kernel p)
+      exact ⟨E', E, p' ≫ kernel.ι p, p, by simp, hflat E' Y, hflat E Y,
+        ⟨isCokernelEpiComp (ShortComplex.exact_kernel p).gIsCokernel p' rfl⟩⟩
+    exact inferInstanceAs (IsIso (τ.app X))
   have (X : C) : IsIso ((derivedTorZeroHom C).app X) := NatIso.isIso_of_isIso_app _
   exact NatIso.isIso_of_isIso_app _
 
@@ -248,6 +300,11 @@ def derivedTorZeroIso [∀ X : C, PreservesFiniteColimits (MonoidalCategory.tens
 @[simp]
 lemma derivedTorZeroIso_hom [∀ X : C, PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
     (derivedTorZeroIso C).hom = derivedTorZeroHom C :=
+  (rfl)
+
+@[simp]
+lemma derivedTorZeroIso_inv [∀ X : C, PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
+    (derivedTorZeroIso C).inv = inv (derivedTorZeroHom C) :=
   (rfl)
 
 end Zero

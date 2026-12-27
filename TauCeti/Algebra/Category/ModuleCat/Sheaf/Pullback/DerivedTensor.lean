@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Free
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Map
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Limits
 
@@ -45,21 +44,7 @@ open CategoryTheory MonoidalCategory TopologicalSpace
 open CategoryTheory.Limits hiding pullback
 open SheafOfModules (pullback freeYonedaCover freeYonedaCoverπ pullbackFreeYonedaIso)
 
-namespace TauCeti
-
-/-- Sheaves of modules have flat resolutions. -/
-instance hasFlatResolutions_sheafOfModules {C : Type u} [SmallCategory C]
-    {J : GrothendieckTopology C} [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    {R : Sheaf J CommRingCat.{u}} :
-    HasFlatResolutions (SheafOfModules.{u} (SheafOfModules.ringCatSheaf R)) where
-  exists_quasiIso X := by
-    obtain ⟨P, π, h₁, h₂, h₃, h₄⟩ :=
-      CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE
-        ((HomologicalComplex.single _ (.up ℤ) 0).obj X) 0
-    exact ⟨P, π, h₁, h₃, h₄, h₂⟩
-
-namespace SheafOfModules
+namespace TauCeti.SheafOfModules
 
 variable {X Y : TopCat.{u}} {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
@@ -97,12 +82,10 @@ def pullbackDerivedTorIso (n : ℕ) :
 /-- The isomorphism `Tor_n(f^* F, f^* G) ≅ f^* Tor_n(F, G)` is the one of an exact functor, for the
 canonical comparison of derived tensor products. Its components are given by
 `CategoryTheory.Functor.mapDerivedTorIso_hom_app_app`. -/
-lemma pullbackDerivedTorIso_eq (n : ℕ) :
+lemma pullbackDerivedTorIso_def (n : ℕ) :
     pullbackDerivedTorIso φ n = (pullback φ).mapDerivedTorIso
       (asIso ((pullback φ).mapDerivedTensorComparison
         (pullback φ).mapCochainTensorCurriedIso.hom)) n :=
   (rfl)
 
-end SheafOfModules
-
-end TauCeti
+end TauCeti.SheafOfModules

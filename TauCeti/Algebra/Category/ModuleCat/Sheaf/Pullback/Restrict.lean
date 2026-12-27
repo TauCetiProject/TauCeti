@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.RingedSpace.Stalks
 public import Mathlib.Topology.Sheaves.Functors
 public import Mathlib.Topology.Sheaves.Module
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
 
@@ -22,20 +20,17 @@ of `R` to `Y` is `R'(V) = R(j(V))`, and a sheaf of `R`-modules `M` restricts to 
 
 Restriction preserves modules of finite presentation, and a module is of finite presentation as
 soon as its restrictions to the members of an open cover are. A module of finite type is locally a
-quotient of a finite free one. The restriction of a coherent sheaf of rings is coherent. These facts
-allow local questions about coherent modules to be treated on open subspaces, which are again ringed
-spaces, rather than on slice sites.
+quotient of a finite free one. These facts allow local questions about such modules to be treated on
+open subspaces, which are again ringed spaces, rather than on slice sites.
 
 ## Main declarations
 
 * `TauCeti.SheafOfModules.restrictFunctor`: restriction of sheaves of modules.
 * `TauCeti.SheafOfModules.restrictFunctorIsoPullback`: restriction is the pullback along
   `TauCeti.SheafOfModules.toRestrict`.
-* `TauCeti.SheafOfModules.isFinitePresentation_of_restrictFunctor`: finite presentation is local.
-* `TauCeti.SheafOfModules.exists_epi_free_restrictFunctor`: a module of finite type is locally a
-  quotient of a finite free module.
-* `TauCeti.SheafOfModules.isCoherentRing_sheafPullback`: restrictions of coherent sheaves of rings
-  are coherent.
+* `SheafOfModules.isFinitePresentation_of_restrictFunctor`: finite presentation is local.
+* `SheafOfModules.exists_epi_free_restrictFunctor`: a module of finite type is locally a quotient of
+  a finite free module.
 
 The construction of the adjunction follows Mathlib's `AlgebraicGeometry.Scheme.Modules.restrict`,
 which treats open immersions of schemes.
@@ -45,45 +40,9 @@ public section
 
 noncomputable section
 
-universe u v₁ v₂ u₁ u₂
+universe u
 
 open CategoryTheory Limits TopologicalSpace Opposite
-
-namespace SheafOfModules
-
-/-- The pushforward of a module of finite presentation along a left adjoint continuous functor, with
-an isomorphism of structure sheaves, is of finite presentation. -/
-theorem isFinitePresentation_pushforward_of_isLeftAdjoint {C : Type u₁} [Category.{v₁} C]
-    {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
-    {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D} {S : Sheaf K RingCat.{u}}
-    [∀ X : C, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [∀ X : D, (K.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [∀ X : C, HasSheafify (J.over X) AddCommGrpCat.{u}]
-    [∀ X : D, HasSheafify (K.over X) AddCommGrpCat.{u}]
-    (G : D ⥤ C) [G.IsContinuous K J] [G.IsCocontinuous K J]
-    (φ : S ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj R)
-    (η : (pushforward φ).obj (unit R) ≅ unit S) [G.IsLeftAdjoint] [hφ : IsIso φ]
-    [hG : ∀ X, Functor.IsContinuous (Over.post (X := X) G) (K.over _) (J.over _)]
-    [HasPullbacks C] [HasPullbacks D] {M : SheafOfModules.{u} R} [hM : M.IsFinitePresentation] :
-    ((pushforward φ).obj M).IsFinitePresentation := by
-  obtain ⟨P, _⟩ := IsFinitePresentation.exists_quasicoherentData M
-  have h (X : D) (Y : C) (f : G.obj X ⟶ Y) : PreservesColimitsOfSize.{u, u} <|
-      pushforward.{u} (R := R.over Y) (F := Over.post (X := X) G ⋙ Over.map f)
-        (((Over.forget X).sheafPushforwardContinuous RingCat.{u} (K.over X) K).map φ) := by
-    let G' := Over.post (X := X) G ⋙ Over.map f
-    have : G'.IsContinuous (K.over X) (J.over Y) := Functor.isContinuous_comp _ _ _ (J.over _) _
-    have : G'.IsCocontinuous (K.over X) (J.over Y) := isCocontinuous_comp _ _ _ (J.over _)
-    let a : S.over X ⟶
-        (G'.sheafPushforwardContinuous RingCat.{u} (K.over X) (J.over Y)).obj (R.over Y) :=
-      ((Over.forget X).sheafPushforwardContinuous RingCat.{u} (K.over X) K).map φ
-    have : IsIso a := Functor.map_isIso _ φ
-    have : (pushforward.{u} a).IsLeftAdjoint := isLeftAdjoint_pushforward_of_isIso a
-    infer_instance
-  have : (P.pushforward G φ η h).IsFinitePresentation := ⟨fun i ↦ by
-    apply +allowSynthFailures Presentation.isFinite_map⟩
-  exact ⟨(P.pushforward G φ η h).shrink, inferInstance⟩
-
-end SheafOfModules
 
 namespace TauCeti.SheafOfModules
 
@@ -104,19 +63,29 @@ def toRestrict : ringCatSheaf R ⟶ ((Opens.map j).sheafPushforwardContinuous
           (Eq.trans ?_ ((ringCatSheaf R).obj.map_comp _ _))
         exact congrArg (ringCatSheaf R).obj.map (Subsingleton.elim _ _) }
 
+@[simp]
 lemma toRestrict_hom_app (V : (Opens X)ᵒᵖ) : (toRestrict R hj).hom.app V =
     (ringCatSheaf R).obj.map (hj.isOpenMap.adjunction.counit.app V.unop).op :=
   (rfl)
 
+-- The body is exposed because the statement of `restrictFunctor_map_val_app` only typechecks when
+-- the values of `restrictFunctor` on objects unfold.
 /-- Restriction of sheaves of modules along an open embedding `j : Y ⟶ X`. The sections of the
 restriction of `M` over `V` are the sections of `M` over `j(V)`. -/
-def restrictFunctor : SheafOfModules.{u} (ringCatSheaf R) ⥤
+@[expose] def restrictFunctor : SheafOfModules.{u} (ringCatSheaf R) ⥤
     SheafOfModules.{u} (ringCatSheaf ((hj.sheafPullback CommRingCat).obj R)) :=
   haveI := hj.functor_isContinuous
   pushforward (F := hj.functor) (𝟙 _)
 
+@[simp]
 lemma restrictFunctor_obj_val_presheaf (M : SheafOfModules.{u} (ringCatSheaf R)) :
     ((restrictFunctor R hj).obj M).val.presheaf = hj.functor.op ⋙ M.val.presheaf :=
+  (rfl)
+
+@[simp]
+lemma restrictFunctor_map_val_app {M N : SheafOfModules.{u} (ringCatSheaf R)} (f : M ⟶ N)
+    (V : (Opens Y)ᵒᵖ) :
+    ((restrictFunctor R hj).map f).val.app V = f.val.app (hj.functor.op.obj V) :=
   (rfl)
 
 /-- Restriction along an open embedding is left adjoint to the direct image. -/
@@ -130,9 +99,33 @@ def restrictAdjunction : restrictFunctor R hj ⊣ pushforward (toRestrict R hj) 
         (.trans ?_ ((ringCatSheaf R).obj.map_id _))
       exact congrArg (ringCatSheaf R).obj.map (Subsingleton.elim _ _))
 
+/-- The unit of `restrictAdjunction` is the restriction map `M(V) ⟶ M(j(j⁻¹ V))`. -/
+lemma restrictAdjunction_unit_app_val_app (M : SheafOfModules.{u} (ringCatSheaf R))
+    (V : (Opens X)ᵒᵖ) (m : M.val.obj V) : ((restrictAdjunction R hj).unit.app M).val.app V m =
+      M.val.map (hj.isOpenMap.adjunction.counit.app V.unop).op m :=
+  (rfl)
+
+/-- The counit of `restrictAdjunction` is the restriction map `N(j⁻¹(j(V))) ⟶ N(V)`. -/
+lemma restrictAdjunction_counit_app_val_app
+    (N : SheafOfModules.{u} (ringCatSheaf ((hj.sheafPullback CommRingCat).obj R)))
+    (V : (Opens Y)ᵒᵖ) (n : N.val.obj (op ((Opens.map j).obj (hj.functor.obj V.unop)))) :
+    ((restrictAdjunction R hj).counit.app N).val.app V n =
+      N.val.map (hj.isOpenMap.adjunction.unit.app V.unop).op n :=
+  (rfl)
+
 /-- Restriction along an open embedding is the pullback of sheaves of modules. -/
 def restrictFunctorIsoPullback : restrictFunctor R hj ≅ pullback (toRestrict R hj) :=
   (restrictAdjunction R hj).leftAdjointUniq (pullbackPushforwardAdjunction _)
+
+/-- The isomorphism `restrictFunctorIsoPullback` is compatible with the adjunctions of restriction
+and pullback with the direct image. -/
+@[reassoc (attr := simp)]
+lemma restrictAdjunction_unit_comp_restrictFunctorIsoPullback_hom
+    (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    (restrictAdjunction R hj).unit.app M ≫
+        (pushforward (toRestrict R hj)).map ((restrictFunctorIsoPullback R hj).hom.app M) =
+      (pullbackPushforwardAdjunction (toRestrict R hj)).unit.app M :=
+  Adjunction.unit_leftAdjointUniq_hom_app _ _ _
 
 instance isRightAdjoint_restrictFunctor : (restrictFunctor R hj).IsRightAdjoint :=
   haveI := hj.functor_isContinuous
@@ -164,23 +157,24 @@ lemma isFinitePresentation_over_of_restrictFunctor (U : Opens X)
     [hM : ((restrictFunctor R U.isOpenEmbedding).obj M).IsFinitePresentation] :
     (M.over U).IsFinitePresentation := by
   let G := U.overEquivalence.functor
-  have hcont (V : Over U) : (Over.post (X := V) G).IsContinuous
-      (((Opens.grothendieckTopology X).over U).over V)
-      ((Opens.grothendieckTopology U).over (G.obj V)) :=
-    Functor.isContinuous_of_coverPreserving (compatiblePreservingOfFlat _ _)
-      ((CoverPreserving.of_isContinuous G _ _).overPost V)
-  let ψ := (U.sheafRestrictSheafEquivOver.app (ringCatSheaf R)).inv
-  have hψ : IsIso ψ := by dsimp [ψ]; infer_instance
-  have := isFinitePresentation_pushforward_of_isLeftAdjoint G ψ
-    (U.sheafOfModulesEquivOverInverseUnit (ringCatSheaf R)) (hφ := hψ) (hG := hcont)
+  have : G.PreservesOneHypercovers ((Opens.grothendieckTopology X).over U)
+      (Opens.grothendieckTopology U) :=
+    Functor.PreservesOneHypercovers.of_coverPreserving (.of_isContinuous G _ _)
+  have := isFinitePresentation_pushforward_of_isLeftAdjoint G
+    (U.sheafRestrictSheafEquivOver.app (ringCatSheaf R)).inv
+    (U.sheafOfModulesEquivOverInverseUnit (ringCatSheaf R)) (hφ := Iso.isIso_inv _)
     (M := (restrictFunctor R U.isOpenEmbedding).obj M) (hM := hM)
+  let E := U.sheafOfModulesEquivOver (ringCatSheaf R)
+  -- both sides are the pushforward of `M` along `V ↦ j(V)`, with the same sections and actions
+  let e : E.functor.obj (M.over U) ≅ (restrictFunctor R U.isOpenEmbedding).obj M := Iso.refl _
   exact (isFinitePresentation ((ringCatSheaf R).over U)).prop_of_iso
-    ((U.sheafOfModulesEquivOver (ringCatSheaf R)).unitIso.app (M.over U)).symm this
+    (E.inverse.mapIso e.symm ≪≫ (E.unitIso.app (M.over U)).symm) this
 
 variable {R} in
 /-- A module is of finite presentation if every point has an open neighbourhood `U` such that the
 restriction of the module to `U` is of finite presentation. -/
-theorem isFinitePresentation_of_restrictFunctor (M : SheafOfModules.{u} (ringCatSheaf R))
+theorem _root_.SheafOfModules.isFinitePresentation_of_restrictFunctor
+    (M : SheafOfModules.{u} (ringCatSheaf R))
     (h : ∀ x : X, ∃ U : Opens X, x ∈ U ∧
       ((restrictFunctor R U.isOpenEmbedding).obj M).IsFinitePresentation) :
     M.IsFinitePresentation := by
@@ -192,8 +186,9 @@ theorem isFinitePresentation_of_restrictFunctor (M : SheafOfModules.{u} (ringCat
 variable {R} in
 /-- A module of finite type is, on a neighbourhood of every point, a quotient of a finite free
 module. -/
-theorem exists_epi_free_restrictFunctor (M : SheafOfModules.{u} (ringCatSheaf R)) [M.IsFiniteType]
-    (x : X) : ∃ (U : Opens X) (_ : x ∈ U) (I : Type u) (_ : Finite I)
+theorem _root_.SheafOfModules.exists_epi_free_restrictFunctor
+    (M : SheafOfModules.{u} (ringCatSheaf R)) [M.IsFiniteType] (x : X) :
+    ∃ (U : Opens X) (_ : x ∈ U) (I : Type u) (_ : Finite I)
       (p : free I ⟶ (restrictFunctor R U.isOpenEmbedding).obj M), Epi p := by
   obtain ⟨q, hq⟩ := IsFiniteType.exists_localGeneratorsData M
   obtain ⟨i, hi⟩ := ((Opens.coversTop_iff _ q.X).1 q.coversTop).exists_mem x
@@ -202,52 +197,8 @@ theorem exists_epi_free_restrictFunctor (M : SheafOfModules.{u} (ringCatSheaf R)
     ((q.X i).sheafOfModulesEquivOverUnit (ringCatSheaf R)).symm
   have := hq.isFiniteType i
   have : Finite σ.I := inferInstance
+  -- `F.functor.obj (M.over (q.X i))` and `(restrictFunctor R _).obj M` are by definition both the
+  -- pushforward of `M` along `V ↦ j(V)`, with the same sections and actions
   exact ⟨q.X i, hi, σ.I, this, σ.π, σ.epi⟩
-
-/-- The restriction of a coherent sheaf of rings to an open subspace is coherent. -/
-instance isCoherentRing_sheafPullback [R.IsCoherentRing] :
-    ((hj.sheafPullback CommRingCat).obj R).IsCoherentRing where
-  isFinitelySpannedNear_fin V n s y hy := by
-    let R' := (hj.sheafPullback CommRingCat).obj R
-    -- the stalks of the restriction are those of `R`, compatibly with germs
-    let e (z : Y) : TopCat.Presheaf.stalk R'.obj z ≅ TopCat.Presheaf.stalk R.obj (j z) :=
-      (AlgebraicGeometry.PresheafedSpace.mk X R.obj).restrictStalkIso hj z
-    have he {W : Opens Y} {z : Y} (hz : z ∈ W) (r : R'.obj.obj (op W)) :
-        (e z).hom (TopCat.Presheaf.germ R'.obj W z hz r) =
-          TopCat.Presheaf.germ R.obj (hj.functor.obj W) (j z) ⟨z, hz, rfl⟩ r :=
-      (AlgebraicGeometry.PresheafedSpace.mk X R.obj).restrictStalkIso_hom_eq_germ_apply hj W z hz r
-    obtain ⟨W, hWV, hyW, m, r, hr⟩ := isFinitelySpannedNear_iff.1
-      (isFinitelySpannedNear_germRelations (M := unit (ringCatSheaf R)) s
-        (x := j y) (U := hj.functor.obj V) ⟨y, hy, rfl⟩)
-    let W' : Opens Y := (Opens.map j).obj W
-    let i : hj.functor.obj W' ⟶ W := hj.isOpenMap.adjunction.counit.app W
-    have hWV' : W' ≤ V := fun z hz ↦ by
-      obtain ⟨z', hz', h⟩ := hWV hz
-      exact hj.injective h ▸ hz'
-    refine .of_span hWV' hyW (fun k l ↦ R.obj.map i.op (r k l)) fun z hz ↦ ?_
-    let f : (Fin n → ↑(TopCat.Presheaf.stalk R'.obj z)) →ₛₗ[(e z).hom.hom]
-        (Fin n → ↑(TopCat.Presheaf.stalk R.obj (j z))) :=
-      { toFun c l := (e z).hom (c l)
-        map_add' c d := by ext; simp
-        map_smul' a c := by ext; simp }
-    have hbij : Function.Bijective (e z).hom := ConcreteCategory.bijective_of_isIso (e z).hom
-    have hf : Function.Injective f := fun c d h ↦ funext fun l ↦ hbij.1 (congrFun h l)
-    have : RingHomSurjective (e z).hom.hom := ⟨hbij.2⟩
-    refine (Submodule.comap_map_eq_of_injective hf _).symm.trans ?_
-    rw [Submodule.map_span, ← Set.range_comp]
-    have h₁ : (f ∘ fun k l ↦ TopCat.Presheaf.germ R'.obj W' z hz (R.obj.map i.op (r k l))) =
-        fun k l ↦ TopCat.Presheaf.germ R.obj W (j z) hz (r k l) := by
-      funext k l
-      exact (he hz _).trans (TopCat.Presheaf.germ_res_apply R.obj i (j z) _ (r k l))
-    refine (congrArg (fun v ↦ (Submodule.span _ (Set.range v)).comap f) h₁).trans ?_
-    rw [hr (j z) hz]
-    ext c
-    refine (SetLike.ext_iff.1 (germRelations_unit (R := R) s ⟨z, hWV' hz, rfl⟩) (f c)).trans
-      (.trans ?_ (SetLike.ext_iff.1 (germRelations_unit (R := R') s (hWV' hz)) c).symm)
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← map_eq_zero_iff (e z).hom.hom hbij.1,
-      Fintype.linearCombination_apply, Fintype.linearCombination_apply, map_sum]
-    refine Eq.congr_left (Finset.sum_congr rfl fun l _ ↦ ?_)
-    rw [smul_eq_mul, smul_eq_mul, map_mul]
-    exact congrArg _ (he _ _).symm
 
 end TauCeti.SheafOfModules

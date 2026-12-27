@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Triangulated
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
+import TauCeti.CategoryTheory.Triangulated.MapTriangle
 
 /-!
 # The `Tor` bifunctor of a derived tensor product
@@ -21,7 +22,6 @@ sheaves of modules, where Mathlib's `CategoryTheory.Tor`, a left derived functor
 projective resolutions, is not available.
 
 The derived tensor product is triangulated in each variable, so a short exact sequence in either
-
 variable gives a long exact sequence of `Tor` objects.
 
 ## Main declarations
@@ -154,6 +154,16 @@ def derivedTorδ₂ (X : C) (n : ℕ) :
   HomologySequence.δ (((derivedTensor C).obj ((singleFunctor C 0).obj X)).mapTriangle.obj
     hS.singleTriangle) _ _ (by lia)
 
+lemma derivedTorδ₁_def (Y : C) (n : ℕ) :
+    derivedTorδ₁ hS Y n = HomologySequence.δ (((derivedTensor C).flip.obj
+      ((singleFunctor C 0).obj Y)).mapTriangle.obj hS.singleTriangle) _ _ (by lia) :=
+  (rfl)
+
+lemma derivedTorδ₂_def (X : C) (n : ℕ) :
+    derivedTorδ₂ hS X n = HomologySequence.δ (((derivedTensor C).obj
+      ((singleFunctor C 0).obj X)).mapTriangle.obj hS.singleTriangle) _ _ (by lia) :=
+  (rfl)
+
 include hS in
 /-- Exactness of `Tor_n(S.X₁, Y) ⟶ Tor_n(S.X₂, Y) ⟶ Tor_n(S.X₃, Y)`. -/
 lemma exact_map_derivedTor_flip_obj (Y : C) (n : ℕ) :
@@ -224,12 +234,22 @@ instance mono_derivedTorδ₂ [PreservesFiniteLimits (MonoidalCategory.tensorLef
 include hS in
 /-- A property of objects closed under kernels holds for `Tor_{n+1}(S.X₃, Y)` if it holds for
 `Tor_n(S.X₁, Y)` and `Tor_n(S.X₂, Y)` and `S.X₂` is flat. -/
-lemma prop_derivedTor_succ (W : ObjectProperty C) [W.IsClosedUnderKernels]
+lemma prop_derivedTor_succ_left (W : ObjectProperty C) [W.IsClosedUnderKernels]
     [PreservesFiniteLimits (MonoidalCategory.tensorLeft S.X₂)]
     [PreservesFiniteColimits (MonoidalCategory.tensorLeft S.X₂)] (Y : C) (n : ℕ)
     (h₁ : W (((derivedTor C n).obj S.X₁).obj Y)) (h₂ : W (((derivedTor C n).obj S.X₂).obj Y)) :
     W (((derivedTor C (n + 1)).obj S.X₃).obj Y) :=
   W.prop_of_isLimit_kernelFork (exact_derivedTorδ₁_map_f hS Y n).fIsKernel h₁ h₂
+
+include hS in
+/-- A property of objects closed under kernels holds for `Tor_{n+1}(X, S.X₃)` if it holds for
+`Tor_n(X, S.X₁)` and `Tor_n(X, S.X₂)` and `S.X₂` is flat. -/
+lemma prop_derivedTor_succ_right (W : ObjectProperty C) [W.IsClosedUnderKernels]
+    [PreservesFiniteLimits (MonoidalCategory.tensorLeft S.X₂)]
+    [PreservesFiniteColimits (MonoidalCategory.tensorLeft S.X₂)] (X : C) (n : ℕ)
+    (h₁ : W (((derivedTor C n).obj X).obj S.X₁)) (h₂ : W (((derivedTor C n).obj X).obj S.X₂)) :
+    W (((derivedTor C (n + 1)).obj X).obj S.X₃) :=
+  W.prop_of_isLimit_kernelFork (exact_derivedTorδ₂_map_f hS X n).fIsKernel h₁ h₂
 
 variable {S' : ShortComplex C} (hS' : S'.ShortExact)
 
@@ -257,12 +277,8 @@ lemma derivedTorδ₂_naturality_left {X X' : C} (f : X ⟶ X') (n : ℕ) :
     ((derivedTor C (n + 1)).map f).app S.X₃ ≫ derivedTorδ₂ hS X' n =
       derivedTorδ₂ hS X n ≫ ((derivedTor C n).map f).app S.X₁ :=
   (homologyFunctor C 0).homologySequenceδ_naturality
-    (T := ((derivedTensor C).obj ((singleFunctor C 0).obj X)).mapTriangle.obj hS.singleTriangle)
-    (T' := ((derivedTensor C).obj ((singleFunctor C 0).obj X')).mapTriangle.obj hS.singleTriangle)
-    { hom₁ := ((derivedTensor C).map ((singleFunctor C 0).map f)).app _
-      hom₂ := ((derivedTensor C).map ((singleFunctor C 0).map f)).app _
-      hom₃ := ((derivedTensor C).map ((singleFunctor C 0).map f)).app _
-      comm₃ := by simp [NatTrans.shift_app_comm] } _ _ (by lia)
+    ((NatTrans.mapTriangle ((derivedTensor C).map ((singleFunctor C 0).map f))).app
+      hS.singleTriangle) _ _ (by lia)
 
 /-- The connecting morphism in the first variable is natural in the second variable. -/
 @[reassoc]
@@ -270,17 +286,8 @@ lemma derivedTorδ₁_naturality_right {Y Y' : C} (g : Y ⟶ Y') (n : ℕ) :
     ((derivedTor C (n + 1)).obj S.X₃).map g ≫ derivedTorδ₁ hS Y' n =
       derivedTorδ₁ hS Y n ≫ ((derivedTor C n).obj S.X₁).map g :=
   (homologyFunctor C 0).homologySequenceδ_naturality
-    (T := ((derivedTensor C).flip.obj ((singleFunctor C 0).obj Y)).mapTriangle.obj
-      hS.singleTriangle)
-    (T' := ((derivedTensor C).flip.obj ((singleFunctor C 0).obj Y')).mapTriangle.obj
-      hS.singleTriangle)
-    { hom₁ := ((derivedTensor C).flip.map ((singleFunctor C 0).map g)).app _
-      hom₂ := ((derivedTensor C).flip.map ((singleFunctor C 0).map g)).app _
-      hom₃ := ((derivedTensor C).flip.map ((singleFunctor C 0).map g)).app _
-      comm₃ := by
-        simpa using ((derivedTensor C).map hS.singleδ).app _ ≫=
-          NatTrans.shift_app_comm ((derivedTensor C).flip.map ((singleFunctor C 0).map g))
-            (1 : ℤ) _ } _ _ (by lia)
+    ((NatTrans.mapTriangle ((derivedTensor C).flip.map ((singleFunctor C 0).map g))).app
+      hS.singleTriangle) _ _ (by lia)
 
 end LongExact
 
