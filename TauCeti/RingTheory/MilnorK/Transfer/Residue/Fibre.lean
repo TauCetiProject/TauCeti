@@ -12,11 +12,10 @@ import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
-import TauCeti.RingTheory.Valuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.Galois
 import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
-import TauCeti.RingTheory.Valuation.Surjective
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The residue formula for transfers over all extensions of a valuation
@@ -45,12 +44,12 @@ There are two cases.
   are the `w ∘ σ` for a fixed extension `w` and `σ ∈ Gal(E/F)`, each once, and `e = f = 1`. As the
   image of `N_{E/F}(x)` in `K_{n+1}ᴹ(E)` is `Σ_σ σ x`, its residue at `w` is the sum of the residues
   of `x` at the `w ∘ σ`, all read in `K_nᴹ(k)`
-  (`Valuation.degreeMilnorResidue_towerTransfer_of_decompositionGroup_eq_bot`).
+  (`Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot`).
 
 ## Main results
 
-* `Valuation.degreeMilnorResidue_towerTransfer_of_decompositionGroup_eq_bot`: the formula for a
-  finite Galois extension in which `v` splits completely.
+* `Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot`:
+  the formula for a finite Galois extension in which `v` splits completely.
 * `Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`: the formula for a normal
   extension of prime degree.
 
@@ -127,34 +126,6 @@ variable {F E : Type u} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E
   {l' : ∀ i, List (ResidueField (w i).valuationSubring)}
   (h' : ∀ i, IntermediateField.adjoin (ResidueField v.valuationSubring) {b | b ∈ l' i} = ⊤)
 
-omit [Fintype ι] in
-include hw in
-/-- If the decomposition group of `w j` is trivial, then `σ ↦ w j ∘ σ` is a bijection from the
-Galois group onto the family of the extensions of `v`. -/
-private theorem exists_bijective_comap_eq [IsGalois F E] (hws : ∀ i, Function.Surjective (w i))
-    {j : ι} (hj : (w j).valuationSubring.decompositionGroup Gal(E/F) = ⊥) :
-    ∃ f : Gal(E/F) → ι, Function.Bijective f ∧
-      ∀ σ : Gal(E/F), (w j).comap (σ : E →+* E) = w (f σ) := by
-  have hcomap (i : ι) := HasExtension.comap_valuationSubring_eq v (w i)
-  have hsub (σ : Gal(E/F)) :
-      ((w j).comap (σ : E →+* E)).valuationSubring = σ⁻¹ • (w j).valuationSubring := by
-    ext y
-    simp [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
-  have hσ (σ : Gal(E/F)) : ∃ i, (w j).comap (σ : E →+* E) = w i := by
-    obtain ⟨i, hi, -⟩ := hw (σ⁻¹ • (w j).valuationSubring) (by
-      rw [ValuationSubring.comap_algebraMap_pointwise_smul, hcomap])
-    refine ⟨i, eq_of_isEquiv_of_surjective ((hws j).comp σ.surjective) (hws i) ?_⟩
-    rw [isEquiv_iff_valuationSubring, hsub, hi]
-  choose f hf using hσ
-  refine ⟨f, ⟨?_, ?_⟩, hf⟩
-  · intro σ τ hστ
-    exact eq_of_isEquiv_comap_of_decompositionGroup_eq_bot hj (.of_eq (by rw [hf, hf, hστ]))
-  · intro i
-    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
-      ((hcomap j).trans (hcomap i).symm)
-    refine ⟨σ⁻¹, (hw _ (hcomap i)).unique ?_ rfl⟩
-    rw [← hf, hsub, inv_inv, hσ]
-
 include hw
 
 /-- **The residue formula at a completely split valuation.** Let `E / F` be a finite Galois
@@ -162,7 +133,7 @@ extension, and let `w i` be the normalized extensions of `v` to `E`, each occurr
 decomposition group of some `w j` is trivial, then `∂_v(N_{E/F} x) = Σ_i N_{l_i/k}(∂_{w_i} x)` in
 `K_nᴹ(k)` for every `x ∈ K_{n+1}ᴹ(E)`. Here `l_i = k`, and the transfers `N_{l_i/k}` identify
 `K_nᴹ(l_i)` with `K_nᴹ(k)`. -/
-theorem degreeMilnorResidue_towerTransfer_of_decompositionGroup_eq_bot [IsGalois F E] {j : ι}
+theorem degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot [IsGalois F E] {j : ι}
     (hj : (w j).valuationSubring.decompositionGroup Gal(E/F) = ⊥) {n : ℕ}
     (x : degree E (n + 1)) :
     v.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
@@ -175,9 +146,10 @@ theorem degreeMilnorResidue_towerTransfer_of_decompositionGroup_eq_bot [IsGalois
     obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
       ((hcomap j).trans (hcomap i).symm)
     simp [← hσ, ValuationSubring.decompositionGroup_smul, hj]
-  have himm (i : ι) :=
-    HasExtension.ramificationIdx_eq_one_and_surjective_of_decompositionGroup_eq_bot v (w i) (hd i)
-  obtain ⟨f, hfb, hf⟩ := exists_bijective_comap_eq v w hw hws hj
+  have himm (i : ι) := open HasExtension in
+    ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot
+      v (w i) (hd i)
+  obtain ⟨f, hfb, hf⟩ := exists_bijective_comap_eq_of_decompositionGroup_eq_bot v w hw hws hj
   have hres := v.degreeMilnorResidue_degreeMap_algebraMap (w j) t ht (s j) (hs j)
     (ord_algebraMap_of_surjective v (w j) hv (hws j)) (towerTransfer h (n + 1) x)
   rw [(himm j).1, Nat.cast_one, one_smul] at hres
@@ -238,8 +210,8 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F E]
       exact hne (ValuationSubring.comap_injective_of_isPurelyInseparable (K := F)
         ((hcomap i).trans (hcomap j).symm))
     have : IsGalois F E := {}
-    refine degreeMilnorResidue_towerTransfer_of_decompositionGroup_eq_bot v w hw t ht s hs h h'
-      (j := i) ?_ x
+    refine degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot v w hw t ht s hs h
+      h' (j := i) ?_ x
     have : Fact (Nat.card Gal(E/F)).Prime := ⟨by rwa [IsGalois.card_aut_eq_finrank]⟩
     refine (Subgroup.eq_bot_or_eq_top_of_prime_card _).resolve_right fun htop ↦ hne ?_
     obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq

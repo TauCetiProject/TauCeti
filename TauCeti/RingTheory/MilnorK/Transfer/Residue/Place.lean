@@ -8,9 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
-import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
-import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 
 /-!
 # The residue formula for transfers at the places of a function field
@@ -31,10 +30,6 @@ places over `P` are the extensions of its valuation ring to `F'`
 
 ## Main results
 
-* `TauCeti.Place.hasExtension_valuation_of_restrict_eq`: the valuation of a place over `P` extends
-  that of `P`.
-* `TauCeti.Place.existsUnique_restrict_eq_and_integers_eq`: a valuation ring of `F'` over that of
-  `P` is the valuation ring of a unique place, which lies over `P`.
 * `TauCeti.Place.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`: the residue formula.
 
 ## References
@@ -52,45 +47,6 @@ open scoped WithZero
 universe u
 
 namespace TauCeti.Place
-
-section Extension
-
-variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F'] [Algebra k F] [Algebra k k']
-  [Algebra k' F'] [Algebra F F'] [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
-
-/-- The valuation of a place `P'` over `P` extends the valuation of `P`. -/
-instance hasExtension_valuation_of_restrict_eq [Algebra.IsIntegral F F'] (P : Place k F)
-    (P' : {P' : Place k' F' // P'.restrict k F = P}) :
-    P.valuation.HasExtension P'.val.valuation :=
-  ⟨((restrict_eq_iff_isEquiv_comap k F P'.val P).1 P'.property).symm⟩
-
-variable [Algebra.IsIntegral k k'] [FiniteDimensional F F']
-
-/-- **The places over `P` are the extensions of its valuation ring.** Let `F' / F` be a finite
-extension. Every valuation subring of `F'` restricting to the valuation ring of
-the place `P` of `F` is the valuation ring of exactly one place of `F'`, which lies over `P`. -/
-theorem existsUnique_restrict_eq_and_integers_eq (P : Place k F)
-    {A : ValuationSubring F'} (hA : A.comap (algebraMap F F') = P.integers) :
-    ∃! P' : {P' : Place k' F' // P'.restrict k F = P}, P'.val.integers = A := by
-  have hmem {x : F} (hx : x ∈ P.integers) : algebraMap F F' x ∈ A := by
-    rwa [← ValuationSubring.mem_comap, hA]
-  have hk (c : k') : algebraMap k' F' c ∈ A :=
-    A.mem_of_isAlgebraic (k := k)
-      (fun c ↦ IsScalarTower.algebraMap_apply k F F' c ▸ hmem (P.algebraMap_mem_integers c))
-      ((Algebra.IsIntegral.isIntegral c).algebraMap.isAlgebraic)
-  have : IsDiscreteValuationRing (A.comap (algebraMap F F')) := hA ▸ inferInstance
-  have := A.isDiscreteValuationRing_of_isDiscreteValuationRing_comap F
-  let w := (IsDiscreteValuationRing.maximalIdeal A).valuation F'
-  have hw : w.valuationSubring = A := valuationSubring_valuation_maximalIdeal A
-  let Q : Place k' F' := ⟨w, IsDedekindDomain.HeightOneSpectrum.valuation_surjective F' _,
-    .of_le_one w fun c ↦ (w.mem_valuationSubring_iff _).1 (hw ▸ hk c)⟩
-  have hQ : Q.integers = A := (integers_def Q).trans hw
-  refine ⟨⟨Q, (restrict_eq_iff_integers_le k F Q P).2 fun f hf ↦ hQ ▸ hmem hf⟩, hQ, ?_⟩
-  exact fun P' hP' ↦ Subtype.ext (integers_injective (hP'.trans hQ.symm))
-
-end Extension
-
-section Residue
 
 variable {k k' : Type*} {F F' : Type u} [Field k] [Field k'] [Field F] [Field F'] [Algebra k F]
   [Algebra k k'] [Algebra k' F'] [Algebra F F'] [Algebra k F'] [IsScalarTower k k' F']
@@ -125,7 +81,5 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F F']
         existsUnique_restrict_eq_and_integers_eq (k' := k') P
           (hA.trans P.integers_def.symm))
     t ht s hs h h' hp x
-
-end Residue
 
 end TauCeti.Place

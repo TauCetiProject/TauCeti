@@ -50,6 +50,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
+* `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
+  restricts to that of `v`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
@@ -680,6 +682,13 @@ pullback of its valuation subring. -/
 theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuation L Γ₀) :
     (w.comap f).valuationSubring = w.valuationSubring.comap f :=
   rfl
+
+/-- The valuation subring of an extension `w` of `v` restricts to that of `v`. -/
+theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
+    w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
+  rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
 
 /-- The extension of valuation rings inside a field extension is torsion-free. -/
 instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]

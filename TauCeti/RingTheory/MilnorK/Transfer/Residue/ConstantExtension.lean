@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MilnorK.RatFunc
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Place
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -20,8 +21,8 @@ and for every place `P` of `F(t) / F` the residues and transfers of Milnor K-the
 `∂_P ∘ N_{E(t)/F(t)} = Σ_{Q ∣ P} N_{κ(Q)/κ(P)} ∘ ∂_Q : K_{n+1}ᴹ(E(t)) → K_nᴹ(κ(P))`,
 
 the sum over the places `Q` of `E(t) / E` over `P`
-(`TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_ratFunc`). There is a single place over the
-place at infinity, and both residue fields at infinity are the constants, so that
+(`TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc`). There is a single place over
+the place at infinity, and both residue fields at infinity are the constants, so that
 
 `∂_∞ ∘ N_{E(t)/F(t)} = N_{E/F} ∘ ∂_∞ : K_{n+1}ᴹ(E(t)) → K_nᴹ(F)`
 
@@ -31,7 +32,8 @@ taken along any generating lists.
 
 ## Main results
 
-* `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_ratFunc`: the formula at a place of `F(t)`.
+* `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc`: the formula at a place of
+  `F(t)`.
 * `TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer`: the formula at infinity, for the
   residue `TauCeti.MilnorK.degreeRatFuncInftyResidue` with values in the Milnor K-theory of the
   constants.
@@ -116,7 +118,7 @@ include hX hp
 Exercise III.7.9). Let `E / F` be normal of prime degree and let `P` be a place of `F(t) / F`. Then
 `∂_P(N_{E(t)/F(t)} x) = Σ_{Q ∣ P} N_{κ(Q)/κ(P)}(∂_Q x)` for every `x ∈ K_{n+1}ᴹ(E(t))`, where the
 sum runs over the places of `E(t) / E` over `P`. -/
-theorem degreeMilnorResidue_towerTransfer_ratFunc (P : Place F (RatFunc F))
+theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc (P : Place F (RatFunc F))
     [Fintype {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P}]
     (t : (RatFunc F)ˣ) (ht : P.valuation.ord (t : RatFunc F) = 1)
     (s : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P} → (RatFunc E)ˣ)

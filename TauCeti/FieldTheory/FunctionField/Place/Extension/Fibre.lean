@@ -9,6 +9,9 @@ public import TauCeti.FieldTheory.FunctionField.Place.Approximation
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
+import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The places lying over a fixed place: the fundamental inequality
@@ -40,6 +43,8 @@ least `[F' : F]`; the strict triangle inequality then forbids the relation.
   inequality** (Stichtenoth, Theorem 3.1.11).
 * `TauCeti.Place.finite_setOf_restrict_eq`: a place of `F / k` has only finitely many extensions
   to `F' / k'` (Stichtenoth, Proposition 3.1.7).
+* `TauCeti.Place.existsUnique_restrict_eq_and_integers_eq`: a valuation ring of `F'` over that of
+  `P` is the valuation ring of a unique place, which lies over `P`.
 * `TauCeti.Place.ncard_setOf_restrict_eq_le_finrank`: it has at most `[F' : F]` of them
   (Stichtenoth, Corollary 3.1.12).
 * `TauCeti.Place.image_eq_setOf_restrict_eq`: if `[F' : F]` distinct places of `F'` lie over
@@ -340,6 +345,25 @@ theorem finite_setOf_restrict_eq (P : Place k F) :
     fun P' _ ↦ one_le_ramificationIdx_mul_relativeDegree k F P'
   simp only [smul_eq_mul, mul_one] at hge
   omega
+
+variable {k F} in
+/-- **The places over `P` are the extensions of its valuation ring.** Let `F' / F` be a finite
+extension. Every valuation subring of `F'` restricting to the valuation ring of the place `P` of `F`
+is the valuation ring of exactly one place of `F'`, which lies over `P`. -/
+theorem existsUnique_restrict_eq_and_integers_eq [Algebra.IsIntegral k k'] (P : Place k F)
+    {A : ValuationSubring F'} (hA : A.comap (algebraMap F F') = P.integers) :
+    ∃! P' : {P' : Place k' F' // P'.restrict k F = P}, P'.val.integers = A := by
+  have hmem {x : F} (hx : x ∈ P.integers) : algebraMap F F' x ∈ A := by
+    rwa [← ValuationSubring.mem_comap, hA]
+  have hk (c : k') : algebraMap k' F' c ∈ A :=
+    A.mem_of_isAlgebraic (k := k)
+      (fun c ↦ IsScalarTower.algebraMap_apply k F F' c ▸ hmem (P.algebraMap_mem_integers c))
+      ((Algebra.IsIntegral.isIntegral c).algebraMap.isAlgebraic)
+  have : IsDiscreteValuationRing (A.comap (algebraMap F F')) := hA ▸ inferInstance
+  have := A.isDiscreteValuationRing_of_isDiscreteValuationRing_comap F
+  obtain ⟨Q, hQ, huniq⟩ := existsUnique_integers_eq_of_isDiscreteValuationRing hk
+  exact ⟨⟨Q, (restrict_eq_iff_integers_le k F Q P).2 fun f hf ↦ hQ ▸ hmem hf⟩, hQ,
+    fun P' hP' ↦ Subtype.ext (huniq _ hP')⟩
 
 /-- The subtype of places lying over a given place is finite, so a consumer may sum over it. -/
 instance finite_restrict_eq (P : Place k F) :

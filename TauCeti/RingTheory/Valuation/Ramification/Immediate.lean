@@ -58,10 +58,8 @@ and small for its other conjugates, and then the trace of `x` is close to `c`.
   an element of the base, with `Valuation.HasExtension.exists_map_sub_lt` the forward direction.
 * `Valuation.exists_isAdicComplete_immediate`: a normalized discrete valuation has an immediate
   extension to a complete field.
-* `Valuation.eq_of_isEquiv_comap_of_decompositionGroup_eq_bot`: the conjugates of a valuation with
-  trivial decomposition group are pairwise inequivalent.
-* `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_of_decompositionGroup_eq_bot`: a
-  finite Galois extension with trivial decomposition group is immediate.
+* `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot`:
+  a finite Galois extension with trivial decomposition group is immediate.
 * `Valuation.ValuationIndependent.extendScalars_of_ramificationIdx_eq_one`: valuation independence
   over `K` implies valuation independence over an immediate extension `F` of `K`.
 * `Valuation.ValuationIndependent.linearDisjoint`: an intermediate field `F` of `Ω / K` with the
@@ -232,22 +230,12 @@ section DecompositionGroup
 
 open scoped Pointwise WithZero
 
-/-- If the valuation ring of `w` has trivial decomposition group, then the conjugates `w ∘ σ` are
-pairwise inequivalent. -/
-theorem eq_of_isEquiv_comap_of_decompositionGroup_eq_bot {K L Γ₀ : Type*} [Field K] [Field L]
-    [Algebra K L] [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation L Γ₀}
-    (h : w.valuationSubring.decompositionGroup Gal(L/K) = ⊥) {σ τ : Gal(L/K)}
-    (he : (w.comap (σ : L →+* L)).IsEquiv (w.comap (τ : L →+* L))) : σ = τ := by
-  have hmem : τ * σ⁻¹ ∈ w.valuationSubring.decompositionGroup Gal(L/K) :=
-    (ValuationSubring.mem_decompositionGroup_iff_forall ..).2 fun y ↦ by
-      simpa using (he.le_one_iff_le_one (x := σ⁻¹ y)).symm
-  rw [h, Subgroup.mem_bot, mul_inv_eq_one] at hmem
-  exact hmem.symm
+namespace HasExtension
 
 /-- **A finite Galois extension with trivial decomposition group is immediate.** Let `L / K` be
 finite Galois and let `w` be a `ℤᵐ⁰`-valued valuation of `L` whose valuation ring is fixed by no
 automorphism of `L / K` other than the identity. Then `e = f = 1`. -/
-theorem HasExtension.ramificationIdx_eq_one_and_surjective_of_decompositionGroup_eq_bot
+theorem ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot
     {K L Γ₀ : Type*} [Field K] [Field L] [Algebra K L] [LinearOrderedCommGroupWithZero Γ₀]
     (v : Valuation K Γ₀) (w : Valuation L ℤᵐ⁰) [v.HasExtension w] [FiniteDimensional K L]
     [IsGalois K L] (h : w.valuationSubring.decompositionGroup Gal(L/K) = ⊥) :
@@ -263,13 +251,13 @@ theorem HasExtension.ramificationIdx_eq_one_and_surjective_of_decompositionGroup
       by_contra hx1
       exact hw ⟨x, w.ne_zero_iff.2 hx, hx1⟩
     obtain ⟨a, ha⟩ := (IsGalois.mem_bot_iff_fixed (F := K) c).2 fun σ ↦ by
-      rw [eq_of_isEquiv_comap_of_decompositionGroup_eq_bot h (σ := σ) (τ := 1)
+      rw [algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h (σ := σ) (τ := 1)
         (.of_eq (Valuation.ext fun y ↦ ?_)), AlgEquiv.one_apply]
       by_cases hy : y = 0 <;> simp [hy, h1]
     exact ⟨a, by simpa [show algebraMap K L a = c from ha] using w.pos_iff.2 hc⟩
   let u (σ : Gal(L/K)) : Valuation L ℤᵐ⁰ := w.comap (σ : L →+* L)
   have hu : Pairwise fun σ τ ↦ ¬ (u σ).IsEquiv (u τ) := fun σ τ hστ he ↦
-    hστ (eq_of_isEquiv_comap_of_decompositionGroup_eq_bot h he)
+    hστ (algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h he)
   have hnt (σ : Gal(L/K)) : (u σ).IsNontrivial := by
     obtain ⟨x, hx0, hx1⟩ := IsNontrivial.exists_val_nontrivial (v := w)
     exact ⟨σ.symm x, by simpa [u] using hx0, by simpa [u] using hx1⟩
@@ -285,6 +273,8 @@ theorem HasExtension.ramificationIdx_eq_one_and_surjective_of_decompositionGroup
   refine map_sum_lt _ (w.ne_zero_iff.2 hc) fun σ _ ↦ ?_
   rw [_root_.map_sub, Valuation.map_sub_swap, ← _root_.map_sub]
   exact hx σ -- `u σ` is `w ∘ σ` by definition
+
+end HasExtension
 
 end DecompositionGroup
 

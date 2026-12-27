@@ -25,8 +25,6 @@ localization.
 
 ## Main results
 
-* `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of `w` restricts to that
-  of `v`.
 * `Valuation.HasExtension.comap_algEquiv_eq`: `w ∘ σ = w` for `σ ∈ Gal(L/K)` if the extension of
   valuation subrings is integral.
 * `Valuation.HasExtension.of_isIntegral_valuationSubring`: a valuation on an extension of `L`
@@ -46,12 +44,6 @@ namespace HasExtension
 variable {K Γ L Δ : Type*} [Field K] [Field L] [LinearOrderedCommGroupWithZero Γ]
   [LinearOrderedCommGroupWithZero Δ] [Algebra K L] (v : Valuation K Γ) (w : Valuation L Δ)
   [v.HasExtension w] [Algebra.IsIntegral v.valuationSubring w.valuationSubring]
-
-omit [Algebra.IsIntegral v.valuationSubring w.valuationSubring] in
-/-- The valuation subring of an extension `w` of `v` restricts to that of `v`. -/
-theorem comap_valuationSubring_eq :
-    w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
-  rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
 
 include v in
 /-- **Automorphisms preserve the valuation.** If the valuation subring of an extension `w` of `v` to

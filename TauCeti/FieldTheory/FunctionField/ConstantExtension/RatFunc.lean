@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Unramified
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 
@@ -97,20 +98,14 @@ theorem constantCompositum_ratFunc_eq_top [Algebra (RatFunc k) (RatFunc k')]
     constantCompositum (RatFunc k) k' (RatFunc k') = ⊤ :=
   constantCompositum_eq_top_of_X_mem (hX ▸ IntermediateField.algebraMap_mem _ RatFunc.X)
 
-/-- `k'(X)` is generated over `k(X)` by the image of all of `k'`. -/
-private theorem adjoin_image_univ_eq_top [Algebra (RatFunc k) (RatFunc k')]
-    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
-    IntermediateField.adjoin (RatFunc k) (algebraMap k' (RatFunc k') '' Set.univ) = ⊤ := by
-  rw [Set.image_univ, ← constantCompositum_def, constantCompositum_ratFunc_eq_top hX]
-
 /-- **`k'(X) / k(X)` is normal if `k' / k` is normal**, for any `k(X)`-algebra structure on `k'(X)`
 sending `X` to `X`. -/
 theorem normal_ratFunc [Algebra k k'] [Algebra (RatFunc k) (RatFunc k')]
     [IsScalarTower k (RatFunc k) (RatFunc k')] [Normal k k']
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
     Normal (RatFunc k) (RatFunc k') :=
-  IntermediateField.normal_of_adjoin_image_eq_top (K := k)
-    (adjoin_image_univ_eq_top hX)
+  IntermediateField.normal_of_adjoin_image_eq_top (K := k) (K₁ := k') (s := Set.univ) (by
+    rw [Set.image_univ, ← constantCompositum_def, constantCompositum_ratFunc_eq_top hX])
 
 section AdjoinSimple
 
@@ -342,8 +337,8 @@ theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
   · -- The relative degree at the place of `X` is `[k' : k]`.
     have hf := relativeDegree_adicOfIrreducible_X_sub_C_algebraMap hX 0
     have : FiniteDimensional k k' := .of_finrank_pos (hf ▸ one_le_relativeDegree ..)
-    exact le_antisymm (IntermediateField.finrank_le_of_adjoin_image_eq_top
-      (adjoin_image_univ_eq_top hX)) (hf ▸ relativeDegree_le_finrank k (RatFunc k) _)
+    exact le_antisymm (finrank_le_finrank_of_constantCompositum_eq_top
+      (constantCompositum_ratFunc_eq_top hX)) (hf ▸ relativeDegree_le_finrank k (RatFunc k) _)
   · rw [Module.finrank_of_not_finite hfin, Module.finrank_of_not_finite fun _ ↦ hfin <|
       finiteDimensional_of_constantCompositum_eq_top (k := k)
         (constantCompositum_ratFunc_eq_top hX)]
