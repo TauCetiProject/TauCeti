@@ -250,6 +250,15 @@ theorem finrank_handleH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g)
     (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ x.property)
   exact Nat.add_right_cancel (hq.trans (congrArg (fun n ↦ n + (r * r - 1)) hz))
 
+/-- The core coordinate of infinitesimal conjugation on the handle vanishes exactly when the
+infinitesimal generator commutes with the core holonomy. -/
+theorem handleCoboundary_snd_eq_zero_iff (x : relationSet r ζ g)
+    (C : specialUnitaryGroup (Fin r) ℂ) (Y : specialUnitaryLieAlgebra (Fin r)) :
+    (handleCoboundary x C Y).2 = 0 ↔ Commute (Y : Matrix (Fin r) (Fin r) ℂ) C := by
+  rw [← Subtype.coe_inj, coe_handleCoboundary_snd_apply, ZeroMemClass.coe_zero, sub_eq_zero,
+    Commute.symm_iff, commute_unitary_iff_star_left_conjugate
+      (specialUnitaryGroup_le_unitaryGroup C.property)]
+
 /-- **The infinitesimal stabilizer of the handle is that of the outgoing tuple.** An element of
 `𝔰𝔲(r)` is killed by infinitesimal conjugation on the handle at `(x, C)` exactly when it is
 killed by infinitesimal conjugation at the outgoing tuple `(x, (C, 1))`: both say that it commutes
@@ -258,15 +267,10 @@ theorem ker_handleCoboundary (x : relationSet r ζ g) (C : specialUnitaryGroup (
     LinearMap.ker (handleCoboundary x C) =
       LinearMap.ker (commutatorProductCoboundary (handleExtend r ζ g (x, C)).val) := by
   ext Y
-  have hC : star (C : Matrix (Fin r) (Fin r) ℂ) * Y * C = Y ↔
-      Commute (Y : Matrix (Fin r) (Fin r) ℂ) C := by
-    rw [Commute.symm_iff, commute_unitary_iff_star_left_conjugate
-      (specialUnitaryGroup_le_unitaryGroup C.property)]
   rw [mem_ker_commutatorProductCoboundary_iff, coe_handleExtend_apply, Fin.forall_fin_succ']
-  simp only [Fin.snoc_castSucc, Fin.snoc_last]
-  rw [← mem_ker_commutatorProductCoboundary_iff, LinearMap.mem_ker, LinearMap.mem_ker,
-    Prod.ext_iff, handleCoboundary_fst, ← hC, ← sub_eq_zero (b := (Y : Matrix (Fin r) (Fin r) ℂ)),
-    ← coe_handleCoboundary_snd_apply x C Y]
+  simp only [Fin.snoc_castSucc, Fin.snoc_last, ← mem_ker_commutatorProductCoboundary_iff,
+    LinearMap.mem_ker, Prod.ext_iff, Prod.snd_zero, Prod.fst_zero,
+    handleCoboundary_fst, handleCoboundary_snd_eq_zero_iff]
   simp [← Subtype.coe_inj]
 
 /-- The handle deformation space has half the combined dimension of the deformation spaces at
@@ -285,18 +289,8 @@ theorem two_mul_finrank_handleH1 (x : relationSet r ζ g) (C : specialUnitaryGro
       2 * g * (r * r - 1) + finrank ℝ (LinearMap.ker (commutatorProductCoboundary x.val)) :=
     finrank_ker_commutatorProductLinearizationSpecialUnitary_add x.val
   -- The Euler formula for the first cohomology at each end.
-  have hx : finrank ℝ (SurfaceH1 x) + 2 * (r * r - 1) =
-      2 * g * (r * r - 1) + 2 * finrank ℝ (LinearMap.ker (commutatorProductCoboundary x.val)) := by
-    unfold SurfaceH1
-    rw [range_surfaceCoboundary]
-    exact finrank_ker_quotient_range_commutatorProductCoboundary_add x.property
-  have hy : finrank ℝ (SurfaceH1 (handleExtend r ζ g (x, C))) + 2 * (r * r - 1) =
-      2 * (g + 1) * (r * r - 1) + 2 * finrank ℝ
-        (LinearMap.ker (commutatorProductCoboundary (handleExtend r ζ g (x, C)).val)) := by
-    unfold SurfaceH1
-    rw [range_surfaceCoboundary]
-    exact finrank_ker_quotient_range_commutatorProductCoboundary_add
-      (handleExtend r ζ g (x, C)).property
+  have hx := finrank_surfaceH1_add x
+  have hy := finrank_surfaceH1_add (handleExtend r ζ g (x, C))
   rw [show 2 * (g + 1) * (r * r - 1) = 2 * g * (r * r - 1) + 2 * (r * r - 1) by ring] at hy
   omega
 

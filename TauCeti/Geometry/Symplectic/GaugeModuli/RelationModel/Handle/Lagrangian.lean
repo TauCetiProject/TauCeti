@@ -20,7 +20,7 @@ incoming tuple `x` extends to the outgoing tuple `y = (x, (C, 1))`
 cohomology of the handle (`TauCeti.GaugeModuli.HandleH1`) to the deformation cohomologies of the
 two surfaces (`TauCeti.GaugeModuli.handleIncomingH1`, `TauCeti.GaugeModuli.handleOutgoingH1`).
 Each of these carries Goldman's symplectic form
-(`TauCeti.SpecialUnitaryDeformation.surfaceGoldmanForm`), packaged here as a
+(`TauCeti.SpecialUnitaryDeformation.surfaceGoldmanForm`), packaged as a
 `TauCeti.SymplecticForm` (`TauCeti.SpecialUnitaryDeformation.surfaceSymplecticForm`).
 
 Restriction to the outgoing end preserves Goldman's form, relative to restriction to the incoming
@@ -65,22 +65,6 @@ namespace TauCeti
 
 variable {r g : ℕ} {ζ : ℂ}
 
-namespace SpecialUnitaryDeformation
-
-/-- **The first deformation cohomology is a symplectic vector space.** Goldman's form
-`TauCeti.SpecialUnitaryDeformation.surfaceGoldmanForm` on the first deformation cohomology of a
-point of a twisted relation set, as a symplectic form: it is alternating and nondegenerate. -/
-def surfaceSymplecticForm (x : relationSet r ζ g) : SymplecticForm (SurfaceH1 x) where
-  toBilinForm := surfaceGoldmanForm x
-  isAlt := isAlt_surfaceGoldmanForm x
-  nondegenerate := nondegenerate_surfaceGoldmanForm x
-
-@[simp]
-theorem surfaceSymplecticForm_apply (x : relationSet r ζ g) (p q : SurfaceH1 x) :
-    surfaceSymplecticForm x p q = surfaceGoldmanForm x p q := (rfl)
-
-end SpecialUnitaryDeformation
-
 namespace GaugeModuli
 
 open SpecialUnitaryDeformation
@@ -115,14 +99,8 @@ private theorem cocyclesEvalOf_handleOutgoingCocycles_comp_castSucc (x : relatio
       Representation.cocyclesEvalOf (adjointRepresentation x) (surfaceCocyclesEquiv x w.1) := by
   funext s
   rcases s with j | j | j
-  · rw [Function.comp_apply, OrientableGenerator.castSucc_a, Representation.cocyclesEvalOf_apply,
-      Representation.cocyclesEvalOf_apply, ← Orientable.a_def, ← Orientable.a_def,
-      surfaceCocyclesEquiv_apply_a, surfaceCocyclesEquiv_apply_a, coe_handleOutgoingCocycles_apply,
-      Fin.snoc_castSucc]
-  · rw [Function.comp_apply, OrientableGenerator.castSucc_b, Representation.cocyclesEvalOf_apply,
-      Representation.cocyclesEvalOf_apply, ← Orientable.b_def, ← Orientable.b_def,
-      surfaceCocyclesEquiv_apply_b, surfaceCocyclesEquiv_apply_b, coe_handleOutgoingCocycles_apply,
-      Fin.snoc_castSucc]
+  · simp [Representation.cocyclesEvalOf_apply, ← Orientable.a_def, surfaceCocyclesEquiv_apply_a]
+  · simp [Representation.cocyclesEvalOf_apply, ← Orientable.b_def, surfaceCocyclesEquiv_apply_b]
   · exact j.elim0
 
 /-- The cocycle of an outgoing restriction vanishes at the last generator `b_(g+1)`. -/
@@ -130,8 +108,7 @@ private theorem cocyclesEvalOf_handleOutgoingCocycles_b_last (x : relationSet r 
     (C : specialUnitaryGroup (Fin r) ℂ) (w : HandleCocycles x) :
     Representation.cocyclesEvalOf (adjointRepresentation (handleExtend r ζ g (x, C)))
         (surfaceCocyclesEquiv _ (handleOutgoingCocycles x C w)) (.b (Fin.last g)) = 0 := by
-  rw [Representation.cocyclesEvalOf_apply, ← Orientable.b_def, surfaceCocyclesEquiv_apply_b,
-    coe_handleOutgoingCocycles_apply, Fin.snoc_last]
+  simp [Representation.cocyclesEvalOf_apply, ← Orientable.b_def, surfaceCocyclesEquiv_apply_b]
 
 /-- **Restriction across a one-handle preserves Goldman's form.** For two deformations of the
 one-handle at `(x, C)`, Goldman's form of their restrictions to the outgoing surface equals
