@@ -20,23 +20,23 @@ retraction `(r i) ↦ ∑ i, v i · r i`. The corresponding projector on `Rⁿ` 
 splits through an object `P`, then `P` is the tensor product `M ⊗_R X`.
 
 Whether a balanced map out of `M` is universal is then an equational condition
-(`CategoryTheory.Preadditive.BalancedHom.isUniversal_iff_exists_sum_eq_id`), so it is preserved by
+(`TauCeti.BalancedHom.isUniversal_iff_exists_sum_eq_id`), so it is preserved by
 every additive functor.
 
 ## Main definitions
 
-* `CategoryTheory.Preadditive.BalancedHom.ofSplitting`: the balanced map from `M` to `X ⟶ P`, for a
+* `TauCeti.BalancedHom.ofSplitting`: the balanced map from `M` to `X ⟶ P`, for a
   splitting `P` of the projector on `Xⁿ`.
 
 ## Main results
 
-* `CategoryTheory.Preadditive.BalancedHom.isUniversal_ofSplitting`: this balanced map is universal.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.functorMap`: additive functors preserve
+* `TauCeti.BalancedHom.isUniversal_ofSplitting`: this balanced map is universal.
+* `TauCeti.BalancedHom.IsUniversal.functorMap`: additive functors preserve
   universal balanced maps out of finite projective modules.
-* `CategoryTheory.Preadditive.BalancedHom.isUniversal_ofLinearForm_id` and
-  `CategoryTheory.Preadditive.BalancedHom.isUniversal_pi`: the cases `M = R`, with tensor product
+* `TauCeti.BalancedHom.isUniversal_ofLinearForm_id` and
+  `TauCeti.BalancedHom.isUniversal_pi`: the cases `M = R`, with tensor product
   `X`, and `M = Rⁿ`, with tensor product `Xⁿ`.
-* `CategoryTheory.Preadditive.BalancedHom.isUniversal_ofLinearForm_postcomp`: the case of the
+* `TauCeti.BalancedHom.isUniversal_ofLinearForm_postcomp`: the case of the
   right ideal `e R` of an idempotent `e`, with tensor product the splitting of `ρ e`.
 
 ## References
@@ -47,12 +47,12 @@ every additive functor.
 
 public section
 
-open CategoryTheory Limits MulOpposite TauCeti
+open CategoryTheory Limits MulOpposite Preadditive
 
-variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module Rᵐᵒᵖ M]
+variable {R : Type*} [Semiring R] {M : Type*} [AddCommMonoid M] [Module Rᵐᵒᵖ M]
   {ι : Type*} [Fintype ι]
 
-namespace CategoryTheory.Preadditive.BalancedHom
+namespace TauCeti.BalancedHom
 
 open BimoduleRightDual
 
@@ -192,4 +192,4 @@ theorem isUniversal_ofLinearForm_postcomp {v : M} {f : BimoduleRightDual R M}
     simp [hrs, ← End.mul_asHom, ← map_mul, this]
   · simp [← hrs, hsr]
 
-end CategoryTheory.Preadditive.BalancedHom
+end TauCeti.BalancedHom

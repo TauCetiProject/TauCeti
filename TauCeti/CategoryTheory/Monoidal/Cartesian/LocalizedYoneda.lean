@@ -81,17 +81,6 @@ section Points
 
 variable (G H : CommGrp C)
 
-/-- Precomposition with `t : T' ⟶ T`, as an additive map from the `T`-valued points of a
-commutative group object `G` to its `T'`-valued points. -/
-noncomputable def pointsPrecomp {T T' : C} (t : T' ⟶ T) :
-    Additive (T ⟶ G.X) →+ Additive (T' ⟶ G.X) :=
-  MonoidHom.toAdditive ((yonedaMonObj G.X).map t.op).hom
-
-@[simp]
-theorem pointsPrecomp_apply {T T' : C} (t : T' ⟶ T) (f : Additive (T ⟶ G.X)) :
-    pointsPrecomp G t f = .ofMul (t ≫ f.toMul) :=
-  (rfl)
-
 /-- The underlying morphism `G.X ⟶ H.X` of a homomorphism of commutative group objects, as an
 additive map into the `G.X`-valued points of `H`. -/
 noncomputable def homPoints : (G ⟶ H) →+ Additive (G.X ⟶ H.X) where
@@ -116,8 +105,8 @@ noncomputable def mulDefect : Additive (G.X ⟶ H.X) →+ Additive (G.X ⊗ G.X 
 @[simp]
 theorem mulDefect_apply (f : Additive (G.X ⟶ H.X)) :
     mulDefect G H f = .ofMul (μ[G.X] ≫ f.toMul) - .ofMul (fst G.X G.X ≫ f.toMul) -
-      .ofMul (snd G.X G.X ≫ f.toMul) :=
-  (rfl)
+      .ofMul (snd G.X G.X ≫ f.toMul) := by
+  simp [mulDefect]
 
 /-- The homomorphisms `G ⟶ H` are exactly the morphisms `G.X ⟶ H.X` whose defect
 `μ ≫ f - fst ≫ f - snd ≫ f` vanishes. -/
@@ -194,8 +183,8 @@ theorem localizedYoneda_map_app {G H : CommGrp C} (φ : G ⟶ H) (T : Cᵒᵖ) :
 /-- The restriction maps of a localized Yoneda presheaf are precomposition on pure tensors. -/
 theorem localizedYoneda_obj_map_tmul (G : CommGrp C) {T T' : Cᵒᵖ} (t : T ⟶ T') (d : D)
     (f : Additive (T.unop ⟶ G.X)) :
-    (((localizedYoneda D).obj G).map t).hom (d ⊗ₜ f) = d ⊗ₜ .ofMul (t.unop ≫ f.toMul) :=
-  (rfl)
+    (((localizedYoneda D).obj G).map t).hom (d ⊗ₜ f) = d ⊗ₜ .ofMul (t.unop ≫ f.toMul) := by
+  simp
 
 /-- A homomorphism acts on localized Yoneda presheaves by postcomposition on pure tensors. -/
 theorem localizedYoneda_map_app_tmul {G H : CommGrp C} (φ : G ⟶ H) (T : Cᵒᵖ) (d : D)

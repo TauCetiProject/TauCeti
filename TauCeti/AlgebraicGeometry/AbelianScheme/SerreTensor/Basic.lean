@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.Biproduct
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Idempotent
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Endomorphism
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.SerreTensor
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Transpose
 
 /-!
 # The Serre tensor construction for abelian schemes
@@ -29,7 +28,7 @@ projector `e = (f i (v j))` on `Rⁿ` and hence, by the matrix action, an idempo
 `Aⁿ`. The scheme-theoretic kernel of `1 - e` in `Aⁿ` is a retract of `Aⁿ`, hence an abelian scheme,
 and it represents the tensor product. Any two splittings give canonically isomorphic abelian schemes
 because the universal balanced map determines the representing object
-(`CategoryTheory.Preadditive.BalancedHom.IsUniversal.uniqueUpToIso`).
+(`TauCeti.BalancedHom.IsUniversal.uniqueUpToIso`).
 
 ## Main definitions
 
@@ -49,7 +48,7 @@ because the universal balanced map determines the representing object
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isSerreTensor_serreTensorBalancedHom`: the abelian scheme
   `M ⊗_R A` represents `T ↦ M ⊗_R A(T)`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.isSheaf_fppfTopology_tensorPresheaf`: the presheaf
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isSheaf_fppfTopology_pointsTensorPresheaf`: the presheaf
   `T ↦ M ⊗_R A(T)` is an fppf sheaf.
 
 ## References
@@ -62,7 +61,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry MonObj MulOpposite CategoryTheory.Preadditive
+open CategoryTheory AlgebraicGeometry MonObj MulOpposite
 
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
@@ -137,6 +136,8 @@ theorem serreTensorOfSplittingBalancedHom_val_apply (m : M) :
 theorem serreTensorOfSplittingBalancedHom_val_apply_comp_ι_comp_powProj (m : M) (i : Fin n) :
     (serreTensorOfSplittingBalancedHom ρ h).val m ≫ serreTensorOfSplittingι ρ h ≫
       homEquivCommGrp _ _ (A.powProj i) = (ρ (f i m)).asHom :=
+  -- The point of `A.powBicone n` is `Aⁿ` by definition, and its projections are the `A.powProj i`
+  -- (`powBicone_π`).
   BalancedHom.ofSplitting_val_apply_comp_π h (A.powBiconeIsBilimit n)
     ((serreTensorOfSplittingπ_comp_ι ρ h).trans
       (congrArg End.asHom (powMatrixAction_apply ρ _))) m i
@@ -181,7 +182,7 @@ theorem isUniversal_serreTensorBalancedHom : (serreTensorBalancedHom ρ M).IsUni
 
 /-- **The Serre tensor `M ⊗_R A` represents the presheaf `T ↦ M ⊗_R A(T)`.** -/
 theorem isSerreTensor_serreTensorBalancedHom :
-    CommGrp.IsSerreTensor (serreTensorBalancedHom ρ M) :=
+    IsSerreTensor (serreTensorBalancedHom ρ M) :=
   (isUniversal_serreTensorBalancedHom ρ M).isSerreTensor
 
 /-- The Serre tensor is a closed subgroup scheme and a retract of a power of `A`. -/
@@ -196,76 +197,67 @@ theorem exists_isClosedImmersion_serreTensor_pow :
 
 /-- **The points of the Serre tensor**: `M ⊗_R A(T) ≃+ (M ⊗_R A)(T)` for every `S`-scheme `T`. -/
 def serreTensorPointsEquiv (T : (Over S)ᵒᵖ) :
-    BalancedTensorProduct ℤ R M ((CommGrp.pointsModule ρ).obj T) ≃+
+    BalancedTensorProduct ℤ R M ((pointsModule ρ).obj T) ≃+
       Additive (T.unop ⟶ (serreTensor ρ M).toOver) :=
   (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquiv T
 
 /-- The points of the Serre tensor are identified by the comparison `m ⊗ x ↦ x ≫ β m` of its
 universal balanced map `β`. -/
 theorem serreTensorPointsEquiv_apply {T : (Over S)ᵒᵖ}
-    (z : BalancedTensorProduct ℤ R M ((CommGrp.pointsModule ρ).obj T)) :
-    serreTensorPointsEquiv ρ M T z = CommGrp.tensorPoints (serreTensorBalancedHom ρ M) T z :=
+    (z : BalancedTensorProduct ℤ R M ((pointsModule ρ).obj T)) :
+    serreTensorPointsEquiv ρ M T z = pointsTensorHom (serreTensorBalancedHom ρ M) T z :=
   (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquiv_apply z
 
 /-- The identification `M ⊗_R A(T) ≃+ (M ⊗_R A)(T)` is natural in `T`. -/
 theorem toMul_serreTensorPointsEquiv_map {T T' : (Over S)ᵒᵖ} (t : T ⟶ T')
-    (z : BalancedTensorProduct ℤ R M ((CommGrp.pointsModule ρ).obj T)) :
+    (z : BalancedTensorProduct ℤ R M ((pointsModule ρ).obj T)) :
     (serreTensorPointsEquiv ρ M T'
-      (BalancedTensorProduct.lTensor ℤ M ((CommGrp.pointsModule ρ).map t).hom z)).toMul =
+      (BalancedTensorProduct.lTensor ℤ M ((pointsModule ρ).map t).hom z)).toMul =
         t.unop ≫ (serreTensorPointsEquiv ρ M T z).toMul := by
   rw [serreTensorPointsEquiv_apply, serreTensorPointsEquiv_apply]
-  exact CommGrp.toMul_tensorPoints_map _ t z
+  exact toMul_pointsTensorHom_map _ t z
 
 variable {ρ M} in
 /-- A pure tensor `m ⊗ x` corresponds to the image of the point `x` under the homomorphism
 `serreTensorBalancedHom ρ M m` from `A` to `M ⊗_R A`. -/
 @[simp]
 theorem toMul_serreTensorPointsEquiv_tmul {T : (Over S)ᵒᵖ} (m : M)
-    (x : (CommGrp.pointsModule ρ).obj T) :
+    (x : (pointsModule ρ).obj T) :
     (serreTensorPointsEquiv ρ M T (BalancedTensorProduct.tmul ℤ R m x)).toMul =
-      (CommGrp.pointsModuleEquiv ρ T x).toMul ≫
+      (pointsModuleEquiv ρ T x).toMul ≫
         ((serreTensorBalancedHom ρ M).val m).hom.hom.hom := by
-  rw [serreTensorPointsEquiv_apply, CommGrp.tensorPoints_tmul, CommGrp.pointsPostcomp_apply,
+  rw [serreTensorPointsEquiv_apply, pointsTensorHom_tmul, CommGrp.pointsPostcomp_apply,
     toMul_ofMul]
 
 /-- **The points of the Serre tensor as homomorphisms from the dual module**:
 `(M ⊗_R A)(T) ≃+ Hom_R(M*, A(T))`, where `M* = Hom_{Rᵐᵒᵖ}(M, R)`. -/
 def serreTensorPointsEquivHomDual (T : (Over S)ᵒᵖ) :
     Additive (T.unop ⟶ (serreTensor ρ M).toOver) ≃+
-      (BimoduleRightDual R M →ₗ[R] (CommGrp.pointsModule ρ).obj T) :=
-  (serreTensorPointsEquiv ρ M T).symm.trans
-    (BalancedTensorProduct.rightDualHomEquivBase ℤ R M _).toAddEquiv
+      (BimoduleRightDual R M →ₗ[R] (pointsModule ρ).obj T) :=
+  (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquivHomDual T
 
 /-- The homomorphism attached to a point `m ⊗ x` is `φ ↦ φ m • x`. -/
 @[simp]
 theorem serreTensorPointsEquivHomDual_serreTensorPointsEquiv_tmul_apply {T : (Over S)ᵒᵖ} (m : M)
-    (x : (CommGrp.pointsModule ρ).obj T) (φ : BimoduleRightDual R M) :
+    (x : (pointsModule ρ).obj T) (φ : BimoduleRightDual R M) :
     serreTensorPointsEquivHomDual ρ M T
       (serreTensorPointsEquiv ρ M T (BalancedTensorProduct.tmul ℤ R m x)) φ = φ m • x := by
-  simp [serreTensorPointsEquivHomDual]
+  rw [serreTensorPointsEquiv_apply]
+  exact (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquivHomDual_pointsTensorHom_tmul_apply m
+    x φ
 
 /-- The identification `(M ⊗_R A)(T) ≃+ Hom_R(M*, A(T))` is natural in `T`. -/
 theorem serreTensorPointsEquivHomDual_comp {T T' : (Over S)ᵒᵖ} (t : T ⟶ T')
     (y : T.unop ⟶ (serreTensor ρ M).toOver) :
     serreTensorPointsEquivHomDual ρ M T' (.ofMul (t.unop ≫ y)) =
-      ((CommGrp.pointsModule ρ).map t).hom ∘ₗ serreTensorPointsEquivHomDual ρ M T (.ofMul y) := by
-  obtain ⟨z, hz⟩ := (serreTensorPointsEquiv ρ M T).surjective (.ofMul y)
-  have h : Additive.ofMul (t.unop ≫ y) = serreTensorPointsEquiv ρ M T'
-      (BalancedTensorProduct.lTensor ℤ M ((CommGrp.pointsModule ρ).map t).hom z) :=
-    Additive.toMul.injective <| by
-      rw [toMul_serreTensorPointsEquiv_map, hz, toMul_ofMul, toMul_ofMul]
-  rw [h, ← hz]
-  ext φ
-  clear hz h
-  induction z using BalancedTensorProduct.induction_on with
-  | ht m x => simp
-  | ha z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz', LinearMap.comp_add]
+      ((pointsModule ρ).map t).hom ∘ₗ serreTensorPointsEquivHomDual ρ M T (.ofMul y) :=
+  (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquivHomDual_comp t y
 
 /-- **The presheaf `T ↦ M ⊗_R A(T)` on `S`-schemes is an fppf sheaf**, for a finite projective
 module `M`. No sheafification is needed, because the presheaf is represented by the Serre tensor. -/
-theorem isSheaf_fppfTopology_tensorPresheaf :
-    Presheaf.IsSheaf (Scheme.fppfTopology.over S) (CommGrp.tensorPresheaf ρ M) :=
-  (isSerreTensor_serreTensorBalancedHom ρ M).isSheaf_tensorPresheaf _
+theorem isSheaf_fppfTopology_pointsTensorPresheaf :
+    Presheaf.IsSheaf (Scheme.fppfTopology.over S) (pointsTensorPresheaf ρ M) :=
+  (isSerreTensor_serreTensorBalancedHom ρ M).isSheaf_pointsTensorPresheaf _
 
 /-! ### Uniqueness -/
 
@@ -281,7 +273,7 @@ def serreTensorIsoOfIsUniversal : serreTensor ρ M ≅ B :=
   isoOfCommGrpIso ((isUniversal_serreTensorBalancedHom ρ M).uniqueUpToIso hβ)
 
 /-- The comparison isomorphism carries the balanced map of the Serre tensor to the given one. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem serreTensorBalancedHom_comp_isoOfIsUniversal_hom (m : M) :
     (serreTensorBalancedHom ρ M).val m ≫
       homEquivCommGrp _ _ (serreTensorIsoOfIsUniversal hβ).hom = β.val m := by
@@ -304,6 +296,8 @@ variable (s : T ⟶ S)
 -- The argument `γ` below states the target of the base-changed action as the endomorphism ring of
 -- `A.baseChange s`; it is otherwise inferred to be that of `(Over.pullback s).obj A.toOver`, from
 -- which unification does not recover the abelian scheme.
+-- The target of the balanced map is identified with `(Over.pullback s).mapCommGrp.obj _` by
+-- `commGrpMk_baseChange_toOver`, which holds by definition.
 /-- The base change of the universal balanced map of the Serre tensor `M ⊗_R A`. -/
 def serreTensorBalancedHomBaseChange :
     BalancedHom (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
@@ -342,7 +336,7 @@ def serreTensorBaseChangeIso :
 
 /-- The base-change isomorphism carries the universal balanced map of `M ⊗_R A_T` to the base change
 of that of `M ⊗_R A`. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem serreTensorBalancedHom_comp_baseChangeIso_hom (m : M) :
     (serreTensorBalancedHom (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
         (GroupScheme.endBaseChange s A.toOver) ρ) M).val m ≫

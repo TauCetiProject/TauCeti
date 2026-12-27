@@ -18,9 +18,11 @@ presheaf of left `R`-modules.
 
 ## Main definitions
 
+* `CategoryTheory.CommGrp.pointsPrecomp G t`: precomposition of points with a morphism `t`.
 * `CategoryTheory.CommGrp.pointsPostcomp T`: postcomposition of `T`-valued points with a
   homomorphism, additively in the homomorphism.
-* `CategoryTheory.CommGrp.pointsModule ρ`: the presheaf of left `R`-modules of points of `G`.
+* `TauCeti.pointsModule ρ`: the presheaf of left `R`-modules of points of `G`.
+* `TauCeti.pointsModuleMap F hτ T`: the map on `T`-valued points given by a braided functor `F`.
 -/
 
 public section
@@ -36,7 +38,19 @@ namespace CategoryTheory.CommGrp
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
   {G H K : CommGrp C}
 
-/-! ### Homomorphisms on points -/
+/-! ### Maps on points -/
+
+variable (G) in
+/-- Precomposition with `t : T' ⟶ T`, as an additive map from the `T`-valued points of a
+commutative group object `G` to its `T'`-valued points. -/
+noncomputable def pointsPrecomp {T T' : C} (t : T' ⟶ T) :
+    Additive (T ⟶ G.X) →+ Additive (T' ⟶ G.X) :=
+  MonoidHom.toAdditive ((yonedaMonObj G.X).map t.op).hom
+
+@[simp]
+theorem pointsPrecomp_apply {T T' : C} (t : T' ⟶ T) (f : Additive (T ⟶ G.X)) :
+    pointsPrecomp G t f = .ofMul (t ≫ f.toMul) :=
+  (rfl)
 
 /-- A homomorphism `g : G ⟶ H` of commutative group objects acts on `T`-valued points by
 postcomposition, additively in the homomorphism and in the point. -/
@@ -63,9 +77,16 @@ theorem hom_ext_of_pointsPostcomp {g h : G ⟶ H}
     (H : ∀ (T : Cᵒᵖ) x, pointsPostcomp T.unop g x = pointsPostcomp T.unop h x) : g = h :=
   CommGrp.hom_ext _ _ <| by simpa using congrArg Additive.toMul (H (op G.X) (.ofMul (𝟙 G.X)))
 
+end CategoryTheory.CommGrp
+
+namespace TauCeti
+
+open CategoryTheory.CommGrp
+
 /-! ### The points of a commutative group object with a ring action -/
 
-variable {R : Type*} [Ring R] (ρ : R →+* End G)
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
+  {G : CommGrp C} {R : Type*} [Ring R] (ρ : R →+* End G)
 
 /-- The presheaf of left `R`-modules of points of a commutative group object `G` with an action
 `ρ : R →+* End G`: a ring element `r` acts on a point `x : T ⟶ G.X` by `x ≫ ρ r`. -/
@@ -89,4 +110,44 @@ theorem toMul_pointsModuleEquiv_map {T T' : Cᵒᵖ} (t : T ⟶ T') (x : (points
       t.unop ≫ (pointsModuleEquiv ρ T x).toMul :=
   (rfl)
 
-end CategoryTheory.CommGrp
+section Functor
+
+open scoped CategoryTheory.Obj
+
+variable {D : Type*} [Category* D] [CartesianMonoidalCategory D] [BraidedCategory D] (F : C ⥤ D)
+  [F.Braided] {τ : R →+* End (F.mapCommGrp.obj G)}
+  (hτ : ∀ r, (τ r).asHom = F.mapCommGrp.map (ρ r).asHom)
+
+/-- A braided functor `F` sends a point `x : T ⟶ G.X` to the point `F.map x` of the image of `G`.
+This is linear for the action `τ` of `R` on the image of `G` induced by `F`. -/
+noncomputable def pointsModuleMap (T : C) :
+    (pointsModule ρ).obj (op T) →ₗ[R] (pointsModule τ).obj (op (F.obj T)) where
+  toFun x := (pointsModuleEquiv τ (op (F.obj T))).symm
+    (.ofMul (F.map (pointsModuleEquiv ρ (op T) x).toMul))
+  -- Addition of points is the group law `*` on morphisms, which `F` preserves.
+  map_add' x y := (pointsModuleEquiv τ (op (F.obj T))).injective <|
+    congrArg Additive.ofMul <| F.map_mul (pointsModuleEquiv ρ (op T) x).toMul
+      (pointsModuleEquiv ρ (op T) y).toMul
+  map_smul' r x := by
+    rw [AddEquiv.symm_apply_eq, RingHom.id_apply, pointsModuleEquiv_smul, pointsModuleEquiv_smul,
+      AddEquiv.apply_symm_apply, pointsPostcomp_apply, pointsPostcomp_apply, hτ,
+      F.mapCommGrp_map_hom_hom_hom]
+    exact congrArg Additive.ofMul (F.map_comp _ _)
+
+@[simp]
+theorem toMul_pointsModuleEquiv_pointsModuleMap {T : C} (x : (pointsModule ρ).obj (op T)) :
+    (pointsModuleEquiv τ (op (F.obj T)) (pointsModuleMap F hτ T x)).toMul =
+      F.map (pointsModuleEquiv ρ (op T) x).toMul :=
+  (rfl)
+
+/-- Applying `F` to points commutes with precomposition. -/
+theorem pointsModuleMap_map {T T' : C} (t : T' ⟶ T) (x : (pointsModule ρ).obj (op T)) :
+    pointsModuleMap F hτ T' ((pointsModule ρ).map t.op x) =
+      (pointsModule τ).map (F.map t).op (pointsModuleMap F hτ T x) :=
+  (pointsModuleEquiv τ _).injective <| Additive.toMul.injective <| by
+    rw [toMul_pointsModuleEquiv_pointsModuleMap, toMul_pointsModuleEquiv_map]
+    exact F.map_comp _ _
+
+end Functor
+
+end TauCeti

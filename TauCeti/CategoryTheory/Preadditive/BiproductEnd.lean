@@ -29,6 +29,9 @@ morphisms between them in either direction). In an `R`-linear category this is a
 `R`-algebras (`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivPi` and
 `CategoryTheory.Limits.BinaryBicone.IsBilimit.endAlgEquivProd`).
 
+Without a condition on the summands, `CategoryTheory.Limits.BinaryBicone.IsBilimit.endProdRingHom`
+is the diagonal action of pairs of endomorphisms on a biproduct of two objects.
+
 In the opposite case, where all summands are copies of one object `M`, the endomorphism ring of the
 biproduct is the matrix ring over `End M`
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
@@ -347,6 +350,32 @@ lemma BinaryBicone.IsBilimit.eq_add_diagonal (hb : b.IsBilimit)
   conv_lhs => rw [← Category.id_comp φ, ← Category.comp_id φ, ← IsBilimit.binary_total hb]
   simp [reassoc_of% Subsingleton.elim (b.inl ≫ φ ≫ b.snd) 0,
     reassoc_of% Subsingleton.elim (b.inr ≫ φ ≫ b.fst) 0]
+
+/-- The diagonal action on a biproduct: a pair of endomorphisms of the two summands gives the
+endomorphism of the cone point which acts by them on the summands. -/
+noncomputable def BinaryBicone.IsBilimit.endProdRingHom (hb : b.IsBilimit) :
+    End X × End Y →+* End b.pt where
+  toFun ψ := .of (b.fst ≫ ψ.1.asHom ≫ b.inl + b.snd ≫ ψ.2.asHom ≫ b.inr)
+  map_one' := End.ext <| by simpa using IsBilimit.binary_total hb
+  map_mul' φ ψ := End.ext <| by simp [add_comp, comp_add]
+  map_zero' := End.ext <| by simp
+  map_add' φ ψ := End.ext <| by simp [add_comp, comp_add, add_add_add_comm]
+
+lemma BinaryBicone.IsBilimit.endProdRingHom_apply_asHom (hb : b.IsBilimit) (ψ : End X × End Y) :
+    (hb.endProdRingHom ψ).asHom = b.fst ≫ ψ.1.asHom ≫ b.inl + b.snd ≫ ψ.2.asHom ≫ b.inr :=
+  (rfl)
+
+/-- The diagonal action acts on the first component by the first endomorphism. -/
+@[reassoc (attr := simp)]
+lemma BinaryBicone.IsBilimit.endProdRingHom_apply_asHom_fst (hb : b.IsBilimit)
+    (ψ : End X × End Y) : (hb.endProdRingHom ψ).asHom ≫ b.fst = b.fst ≫ ψ.1.asHom := by
+  simp [endProdRingHom_apply_asHom, add_comp]
+
+/-- The diagonal action acts on the second component by the second endomorphism. -/
+@[reassoc (attr := simp)]
+lemma BinaryBicone.IsBilimit.endProdRingHom_apply_asHom_snd (hb : b.IsBilimit)
+    (ψ : End X × End Y) : (hb.endProdRingHom ψ).asHom ≫ b.snd = b.snd ≫ ψ.2.asHom := by
+  simp [endProdRingHom_apply_asHom, add_comp]
 
 /-- The endomorphism ring of the cone point of a bilimit binary bicone is the product of the
 endomorphism rings of the two summands, provided every morphism between the two summands, in

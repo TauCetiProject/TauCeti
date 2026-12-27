@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.External
-import TauCeti.LinearAlgebra.RegularRightModule
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 
 /-!
 # Right dual of the generating bimodule of a tensor product

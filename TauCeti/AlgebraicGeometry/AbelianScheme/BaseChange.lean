@@ -84,9 +84,12 @@ commutative group objects. -/
 theorem homEquivCommGrp_baseChangeFunctor_map (u : A ⟶ B) :
     homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
       (Over.pullback s).mapCommGrp.map (homEquivCommGrp A B u) :=
+  -- The two sides are morphisms between the same objects by `commGrpMk_baseChange_toOver`, which
+  -- holds by definition but not reducibly, so `rw` does not apply across this identification.
   CommGrp.hom_ext _ _ <| (homEquivCommGrp_apply_hom_hom_hom _).trans <|
     (toOverHom_baseChangeFunctor_map s u).trans <|
-      congrArg (Over.pullback s).map (homEquivCommGrp_apply_hom_hom_hom u).symm
+      (congrArg (Over.pullback s).map (homEquivCommGrp_apply_hom_hom_hom u).symm).trans
+        ((Over.pullback s).mapCommGrp_map_hom_hom_hom _).symm
 
 /-- The pullback functor on commutative group objects takes a commutative square of homomorphisms of
 commutative abelian schemes to a commutative square, whose objects are here written as the

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.LengthTwo
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Koszul.Complex
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Sinkless
 import Mathlib.Algebra.DirectSum.Module
-import TauCeti.LinearAlgebra.RegularRightModule
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 
 /-!
 # Projective resolutions of preprojective vertex modules

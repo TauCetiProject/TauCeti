@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-public import TauCeti.LinearAlgebra.RegularRightModule
+public import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 
 /-!

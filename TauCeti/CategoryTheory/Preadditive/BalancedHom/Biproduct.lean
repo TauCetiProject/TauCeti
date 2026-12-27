@@ -17,22 +17,22 @@ binary direct sums in both variables, and is zero for the zero module.
 
 ## Main results
 
-* `CategoryTheory.Preadditive.BalancedHom.isUniversal_of_subsingleton`: `0 ⊗_R X = 0`.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.prodMap`: a biproduct of `M ⊗_R X` and
+* `TauCeti.BalancedHom.isUniversal_of_subsingleton`: `0 ⊗_R X = 0`.
+* `TauCeti.BalancedHom.IsUniversal.prodMap`: a biproduct of `M ⊗_R X` and
   `M' ⊗_R X` is `(M × M') ⊗_R X`.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.biprod`: a biproduct of `M ⊗_R X` and
+* `TauCeti.BalancedHom.IsUniversal.biprod`: a biproduct of `M ⊗_R X` and
   `M ⊗_R X'` is `M ⊗_R (X ⊞ X')`.
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Preadditive
 
-namespace CategoryTheory.Preadditive.BalancedHom
+namespace TauCeti.BalancedHom
 
-variable {D : Type*} [Category* D] [Preadditive D] {R : Type*} [Ring R]
+variable {D : Type*} [Category* D] [Preadditive D] {R : Type*} [Semiring R]
   {X X' B B' : D} {ρ : R →+* End X} {ρ' : R →+* End X'}
-  {M M' : Type*} [AddCommGroup M] [Module Rᵐᵒᵖ M] [AddCommGroup M'] [Module Rᵐᵒᵖ M']
+  {M M' : Type*} [AddCommMonoid M] [Module Rᵐᵒᵖ M] [AddCommMonoid M'] [Module Rᵐᵒᵖ M']
 
 /-- **`0 ⊗_R X = 0`**: a balanced map from the zero module to a zero object is universal. -/
 theorem isUniversal_of_subsingleton [Subsingleton M] (hB : IsZero B) (β : BalancedHom ρ M B) :
@@ -132,4 +132,4 @@ theorem IsUniversal.biprod {β : BalancedHom ρ M B} {β' : BalancedHom ρ' M B'
 
 end Object
 
-end CategoryTheory.Preadditive.BalancedHom
+end TauCeti.BalancedHom

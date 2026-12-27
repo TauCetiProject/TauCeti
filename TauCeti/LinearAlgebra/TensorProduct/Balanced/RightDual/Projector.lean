@@ -25,7 +25,7 @@ public section
 
 open MulOpposite
 
-variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module Rᵐᵒᵖ M]
+variable {R : Type*} [Semiring R] {M : Type*} [AddCommMonoid M] [Module Rᵐᵒᵖ M]
   {ι : Type*} [Fintype ι]
 
 namespace TauCeti.BimoduleRightDual
@@ -45,7 +45,7 @@ theorem projector_apply (v : ι → M) (f : ι → BimoduleRightDual R M) (i j :
 theorem sum_projector_mul {v : ι → M} {f : ι → BimoduleRightDual R M}
     (h : ∀ x, ∑ i, op (f i x) • v i = x) (i : ι) (x : M) :
     ∑ j, projector v f i j * f j x = f i x := by
-  simpa using congrArg (f i) (h x)
+  simpa using LinearMap.congr_fun (sum_apply_smul_eq_of_sum_op_smul_eq v f h (f i)) x
 
 /-- The matrix of a splitting of a finite projective module is idempotent. -/
 theorem isIdempotentElem_projector {v : ι → M} {f : ι → BimoduleRightDual R M}

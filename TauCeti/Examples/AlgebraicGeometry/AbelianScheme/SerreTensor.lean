@@ -36,7 +36,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry MonObj MulOpposite CategoryTheory.Preadditive
+open CategoryTheory AlgebraicGeometry MonObj MulOpposite
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianScheme
 
@@ -66,6 +66,10 @@ example (n : ℕ) : serreTensor ρ (Fin n → R₀) ≅ B.pow n :=
 /-- For `n = 0`, the free module gives the identity abelian scheme. -/
 example : serreTensor ρ (Fin 0 → R₀) ≅ identity S :=
   serreTensorIsoIdentity ρ
+
+/-- `R ⊗_R (B ×_S B) ≅ (R ⊗_R B) ×_S (R ⊗_R B)` for the diagonal action. -/
+example : serreTensor (prodAction ρ ρ) R₀ ≅ (serreTensor ρ R₀).prod (serreTensor ρ R₀) :=
+  serreTensorProdIso R₀ (prodAction_apply_asHom_fst ρ ρ) (prodAction_apply_asHom_snd ρ ρ)
 
 /-! ### Multiplication by integers -/
 
@@ -101,14 +105,6 @@ abbrev matrixUnitIdeal :
 instance projective_matrixUnitIdeal :
     Module.Projective (Matrix (Fin n) (Fin n) R₀)ᵐᵒᵖ (matrixUnitIdeal R₀ i) :=
   (Matrix.isIdempotentElem_single_one i).projective_mulOpposite_span_singleton
-
-/-- The matrix unit `eᵢᵢ` acts on `Bⁿ` as the projection to the coordinate `i` followed by the
-inclusion of this coordinate. -/
-theorem powBicone_π_comp_ι_eq :
-    (B.powBicone n).π i ≫ (B.powBicone n).ι i =
-      (powMatrixAction n ρ (Matrix.single i i 1)).asHom := by
-  rw [powMatrixAction_apply, Matrix.map_single _ _ _ ρ, map_one,
-    Limits.Bicone.IsBilimit.endRingEquivMatrix_symm_single_asHom, End.one_asHom, Category.id_comp]
 
 /-- **Morita theory for the Serre tensor**: `eᵢᵢ R ⊗_R Bⁿ ≅ B` for the matrix ring
 `R = Mₙ(R₀)`. -/

@@ -21,6 +21,7 @@ homomorphisms and to speak of ring actions on abelian schemes.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.homEquivCommGrp`: the bijection.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isoOfCommGrpIso`: an isomorphism of commutative group
   objects between abelian schemes is an isomorphism of abelian schemes.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.commGrpIsoOfIso`: the converse.
 -/
 
 public section
@@ -63,7 +64,8 @@ theorem homEquivCommGrp_id : homEquivCommGrp A A (𝟙 A) = 𝟙 (CommGrp.mk A.t
 theorem homEquivCommGrp_comp (f : A ⟶ B) (g : B ⟶ C) :
     homEquivCommGrp A C (f ≫ g) = homEquivCommGrp A B f ≫ homEquivCommGrp B C g :=
   CommGrp.hom_ext _ _ <| by
-    simpa using! (homEquivCommGrp_apply_hom_hom_hom (f ≫ g)).trans (toOverHom_comp f g)
+    rw [homEquivCommGrp_apply_hom_hom_hom, toOverHom_comp, CommGrp.comp_hom, Grp.comp_hom_hom,
+      homEquivCommGrp_apply_hom_hom_hom, homEquivCommGrp_apply_hom_hom_hom]
 
 @[simp]
 theorem homEquivCommGrp_symm_id :
@@ -85,6 +87,24 @@ def isoOfCommGrpIso (e : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver) : A ≅ B 
   inv := (homEquivCommGrp B A).symm e.inv
   hom_inv_id := by rw [← homEquivCommGrp_symm_comp, e.hom_inv_id, homEquivCommGrp_symm_id]
   inv_hom_id := by rw [← homEquivCommGrp_symm_comp, e.inv_hom_id, homEquivCommGrp_symm_id]
+
+/-- An isomorphism of commutative abelian schemes is an isomorphism of their commutative group
+objects. -/
+@[expose, simps]
+def commGrpIsoOfIso (e : A ≅ B) : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver where
+  hom := homEquivCommGrp A B e.hom
+  inv := homEquivCommGrp B A e.inv
+  hom_inv_id := by rw [← homEquivCommGrp_comp, e.hom_inv_id, homEquivCommGrp_id]
+  inv_hom_id := by rw [← homEquivCommGrp_comp, e.inv_hom_id, homEquivCommGrp_id]
+
+@[simp]
+theorem isoOfCommGrpIso_commGrpIsoOfIso (e : A ≅ B) : isoOfCommGrpIso (commGrpIsoOfIso e) = e :=
+  Iso.ext (by simp)
+
+@[simp]
+theorem commGrpIsoOfIso_isoOfCommGrpIso (e : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver) :
+    commGrpIsoOfIso (isoOfCommGrpIso e) = e :=
+  Iso.ext (by simp)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
 

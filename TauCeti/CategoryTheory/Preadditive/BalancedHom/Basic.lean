@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 /-!
 # Balanced maps from a right module into the morphisms out of an object with a ring action
 
-Let `R` be a ring acting on an object `X` of a preadditive category through a ring homomorphism
+Let `R` be a semiring acting on an object `X` of a preadditive category through a ring homomorphism
 `ρ : R →+* End X`, and let `M` be a right `R`-module, that is, a module over `Rᵐᵒᵖ`. A *balanced
 map* from `M` to `X ⟶ Y` is an additive map `β` with `β (m r) = ρ r ≫ β m`. Balanced maps are the
 categorical form of maps `M × X → Y` which are additive in both variables and satisfy
@@ -24,32 +24,32 @@ object with its action. For abelian schemes this is the Serre tensor constructio
 
 ## Main definitions
 
-* `CategoryTheory.Preadditive.balancedHom ρ M Y`: the additive group of balanced maps from `M` to
-  `X ⟶ Y`, and `CategoryTheory.Preadditive.BalancedHom ρ M Y`, the type of its elements.
-* `CategoryTheory.Preadditive.BalancedHom.postcomp` and
-  `CategoryTheory.Preadditive.BalancedHom.precomp`: the action of morphisms out of `Y`, and of pairs
+* `TauCeti.balancedHom ρ M Y`: the additive group of balanced maps from `M` to
+  `X ⟶ Y`, and `TauCeti.BalancedHom ρ M Y`, the type of its elements.
+* `TauCeti.BalancedHom.postcomp` and
+  `TauCeti.BalancedHom.precomp`: the action of morphisms out of `Y`, and of pairs
   of a linear map of modules and an equivariant morphism of objects.
-* `CategoryTheory.Preadditive.BalancedHom.functorMap`: the image of a balanced map under an additive
+* `TauCeti.BalancedHom.functorMap`: the image of a balanced map under an additive
   functor.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal`: universal balanced maps.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.desc`,
-  `CategoryTheory.Preadditive.BalancedHom.IsUniversal.uniqueUpToIso` and
-  `CategoryTheory.Preadditive.BalancedHom.IsUniversal.map`: the morphism induced by a balanced map,
+* `TauCeti.BalancedHom.IsUniversal`: universal balanced maps.
+* `TauCeti.BalancedHom.IsUniversal.desc`,
+  `TauCeti.BalancedHom.IsUniversal.uniqueUpToIso` and
+  `TauCeti.BalancedHom.IsUniversal.map`: the morphism induced by a balanced map,
   the comparison of two universal balanced maps, and functoriality.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.mapEnd`: the endomorphisms of the module act
+* `TauCeti.BalancedHom.IsUniversal.mapEnd`: the endomorphisms of the module act
   on the tensor.
 -/
 
 public section
 
-open MulOpposite
+open MulOpposite CategoryTheory CategoryTheory.Preadditive
 
-namespace CategoryTheory.Preadditive
+namespace TauCeti
 
-variable {D : Type*} [Category* D] [Preadditive D] {R : Type*} [Ring R]
+variable {D : Type*} [Category* D] [Preadditive D] {R : Type*} [Semiring R]
   {X X' X'' Y Z B B' B'' : D} (ρ : R →+* End X) {ρ' : R →+* End X'} {ρ'' : R →+* End X''}
-  (M : Type*) [AddCommGroup M] [Module Rᵐᵒᵖ M]
-  {M' M'' : Type*} [AddCommGroup M'] [Module Rᵐᵒᵖ M'] [AddCommGroup M''] [Module Rᵐᵒᵖ M'']
+  (M : Type*) [AddCommMonoid M] [Module Rᵐᵒᵖ M] {M' M'' : Type*} [AddCommMonoid M']
+  [Module Rᵐᵒᵖ M'] [AddCommMonoid M''] [Module Rᵐᵒᵖ M'']
 
 /-- The additive group of **balanced maps** from a right `R`-module `M` to `X ⟶ Y`, for an action
 `ρ` of `R` on `X`: the additive maps `β` with `β (m r) = ρ r ≫ β m`. -/
@@ -320,4 +320,4 @@ end IsUniversal
 
 end BalancedHom
 
-end CategoryTheory.Preadditive
+end TauCeti

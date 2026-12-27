@@ -77,26 +77,31 @@ theorem ofIdempotentι_hom_hom_hom :
 @[reassoc (attr := simp)]
 theorem ofIdempotentι_comp_π :
     ofIdempotentι A e he ≫ ofIdempotentπ A e he = 𝟙 _ :=
+  -- By definition, `ofIdempotentι` and `ofIdempotentπ` are given by the inclusion of the kernel and
+  -- by the retraction, so the underlying morphism of their composite is the composite of these.
   InducedCategory.hom_ext <| (congrArg (· ≫ (kernelOneSubRetract he).r)
     (kernelOneSubRetract_i he)).symm.trans (kernelOneSubRetract he).retract
 
 @[reassoc (attr := simp)]
 theorem ofIdempotentπ_comp_ι :
     ofIdempotentπ A e he ≫ ofIdempotentι A e he = e.asHom :=
+  -- As above, the underlying morphism of the composite is that of the kernel and its retraction.
   InducedCategory.hom_ext (kernelOneSubRetract_r_comp_ι he)
 
 /-- **The abelian scheme cut out by an idempotent is a closed subgroup scheme.** -/
 instance isClosedImmersion_ofIdempotentι :
-    IsClosedImmersion (ofIdempotentι A e he).hom.hom.hom.left :=
+    IsClosedImmersion (ofIdempotentι A e he).hom.hom.hom.left := by
   have : IsSeparated (Grp.mk A.toOver).X.hom := inferInstanceAs (IsSeparated A.toOver.hom)
-  inferInstanceAs (IsClosedImmersion (kernel.ι (oneSub e)).hom.hom.left)
+  rw [ofIdempotentι_hom_hom_hom]
+  exact inferInstanceAs (IsClosedImmersion (kernel.ι (oneSub e)).hom.hom.left)
 
 /-- A point of `A` lies in the abelian scheme cut out by an idempotent `e` exactly when it is fixed
 by `e`. -/
 theorem exists_comp_ofIdempotentι_iff {T : Over S} (x : T ⟶ A.toOver) :
     (∃ y : T ⟶ (ofIdempotent A e he).toOver, y ≫ (ofIdempotentι A e he).hom.hom.hom = x) ↔
-      x ≫ e.asHom.hom.hom.hom = x :=
-  (exists_comp_kernel_ι_hom_iff (f := oneSub e) x).trans
+      x ≫ e.asHom.hom.hom.hom = x := by
+  rw [ofIdempotentι_hom_hom_hom]
+  exact (exists_comp_kernel_ι_hom_iff (f := oneSub e) x).trans
     (comp_oneSub_hom_hom_eq_one_iff (e := e) x)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

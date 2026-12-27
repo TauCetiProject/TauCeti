@@ -71,9 +71,7 @@ modules over the opposite ring `Rᵐᵒᵖ`. -/
 theorem projective_mulOpposite_span_singleton (he : IsIdempotentElem e) :
     Module.Projective Rᵐᵒᵖ (Submodule.span Rᵐᵒᵖ {e}) := by
   -- The right ideal `e R` is the principal left ideal of `op e` in the opposite ring.
-  have hop : IsIdempotentElem (MulOpposite.op e) := by
-    rw [IsIdempotentElem, ← MulOpposite.op_mul, he.eq]
-  have := hop.projective_span_singleton
+  have := he.op.projective_span_singleton
   let l := MulOpposite.opLinearEquiv Rᵐᵒᵖ (M := R)
   have h : (Submodule.span Rᵐᵒᵖ {e}).map l.toLinearMap = Ideal.span {MulOpposite.op e} := by
     simp [l, Submodule.map_span]

@@ -225,8 +225,8 @@ theorem powLift_powProj {T : Over S} (x : Fin n → (T ⟶ A.toOver)) (i : Fin n
       (((powPointsIso A n).app (op T)).addGroupIsoToAddEquiv.apply_symm_apply
         fun i ↦ Additive.ofMul (x i)) i))
 
-/-- A tuple of homomorphisms of group schemes gives a homomorphism to `Aⁿ`. -/
-instance isMonHom_powLift {G : Over S} [GrpObj G] (x : Fin n → (G ⟶ A.toOver))
+/-- A tuple of homomorphisms from a monoid scheme gives a homomorphism to `Aⁿ`. -/
+instance isMonHom_powLift {G : Over S} [MonObj G] (x : Fin n → (G ⟶ A.toOver))
     [∀ i, IsMonHom (x i)] : IsMonHom (powLift x) :=
   (isMonHom_iff_forall_one_comp_mul_comp _).2 fun T ↦
     ⟨pow_hom_ext fun i ↦ by simp [MonObj.one_comp],

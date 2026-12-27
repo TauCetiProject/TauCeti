@@ -23,6 +23,7 @@ then the ring of `n × n` matrices over `R` acts on `Aⁿ` by `(a x) i = ∑ j, 
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodBicone`: the product `A ×_S B` as a direct sum of
   commutative group schemes, by `TauCeti.AlgebraicGeometry.AbelianScheme.prodBiconeIsBilimit`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.prodAction`: the diagonal action of a ring on `A ×_S B`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.powBicone`: the power `Aⁿ` as a direct sum of
   commutative group schemes, by `TauCeti.AlgebraicGeometry.AbelianScheme.powBiconeIsBilimit`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.powMatrixAction`: the action of matrices on `Aⁿ`.
@@ -89,6 +90,30 @@ schemes. -/
 noncomputable def prodBiconeIsBilimit : (A.prodBicone B).IsBilimit :=
   binaryBiconeIsBilimitOfLimitConeOfIsLimit (prodFanIsLimit A B)
 
+variable {A B} {R : Type*} [Semiring R] (ρ : R →+* End (CommGrp.mk A.toOver))
+  (ρ' : R →+* End (CommGrp.mk B.toOver))
+
+/-- **The diagonal action on a product.** If `R` acts on `A` and on `B`, then it acts on `A ×_S B`
+by `r (x, y) = (r x, r y)`. -/
+noncomputable def prodAction : R →+* End (CommGrp.mk (A.prod B).toOver) :=
+  (prodBiconeIsBilimit A B).endProdRingHom.comp (ρ.prod ρ')
+
+/-- The first projection is equivariant for the diagonal action. -/
+@[reassoc (attr := simp)]
+theorem prodAction_apply_asHom_fst (r : R) :
+    (prodAction ρ ρ' r).asHom ≫ homEquivCommGrp _ _ (prod.fst A B) =
+      homEquivCommGrp _ _ (prod.fst A B) ≫ (ρ r).asHom :=
+  -- The projections of `A.prodBicone B` are those of `A ×_S B` by definition (`prodBicone_fst`).
+  (prodBiconeIsBilimit A B).endProdRingHom_apply_asHom_fst (ρ r, ρ' r)
+
+/-- The second projection is equivariant for the diagonal action. -/
+@[reassoc (attr := simp)]
+theorem prodAction_apply_asHom_snd (r : R) :
+    (prodAction ρ ρ' r).asHom ≫ homEquivCommGrp _ _ (prod.snd A B) =
+      homEquivCommGrp _ _ (prod.snd A B) ≫ (ρ' r).asHom :=
+  -- As above, by `prodBicone_snd`.
+  (prodBiconeIsBilimit A B).endProdRingHom_apply_asHom_snd (ρ r, ρ' r)
+
 end Prod
 
 /-! ### Powers as direct sums of commutative group schemes -/
@@ -145,7 +170,18 @@ theorem powMatrixAction_apply (a : Matrix (Fin n) (Fin n) R) :
 @[reassoc]
 theorem powMatrixAction_apply_asHom_powProj (a : Matrix (Fin n) (Fin n) R) (i : Fin n) :
     (powMatrixAction n ρ a).asHom ≫ homEquivCommGrp _ _ (A.powProj i) =
-      ∑ j, homEquivCommGrp _ _ (A.powProj j) ≫ (ρ (a i j)).asHom :=
-  (A.powBiconeIsBilimit n).endRingEquivMatrix_symm_apply_asHom_π (a.map ρ) i
+      ∑ j, homEquivCommGrp _ _ (A.powProj j) ≫ (ρ (a i j)).asHom := by
+  rw [powMatrixAction_apply]
+  -- The point of `A.powBicone n` is `Aⁿ` by definition, and its projections are the `A.powProj i`
+  -- (`powBicone_π`).
+  exact (A.powBiconeIsBilimit n).endRingEquivMatrix_symm_apply_asHom_π (a.map ρ) i
+
+/-- The matrix unit `eᵢᵢ` acts on `Aⁿ` as the projection to the coordinate `i` followed by the
+inclusion of this coordinate. -/
+theorem powBicone_π_comp_ι_eq (i : Fin n) :
+    (A.powBicone n).π i ≫ (A.powBicone n).ι i =
+      (powMatrixAction n ρ (Matrix.single i i 1)).asHom := by
+  rw [powMatrixAction_apply, Matrix.map_single _ _ _ ρ, map_one,
+    Limits.Bicone.IsBilimit.endRingEquivMatrix_symm_single_asHom, End.one_asHom, Category.id_comp]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

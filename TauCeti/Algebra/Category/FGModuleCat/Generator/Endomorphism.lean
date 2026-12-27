@@ -14,7 +14,7 @@ import TauCeti.Algebra.Category.FGModuleCat.Injective
 import TauCeti.Algebra.Category.ModuleCat.MatlisDuality.Projectivization
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.CategoryTheory.Preadditive.Projectivization.SelfInjective
-import TauCeti.LinearAlgebra.RegularRightModule
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Subalgebra
 import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
