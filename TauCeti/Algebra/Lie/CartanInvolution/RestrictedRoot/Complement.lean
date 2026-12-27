@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Positive
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
+import TauCeti.Algebra.Lie.CartanInvolution.Reductive.InnerProduct
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Iwasawa
-import TauCeti.Algebra.Lie.CenterProjection
 import TauCeti.Analysis.InnerProductSpace.Trace.Commutator
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
@@ -25,7 +25,8 @@ with `𝔤₀ = (𝔨 + 𝔞) ⊕ 𝔫` is the `𝔫₊` of some regular element
 
 ## Proof
 
-Fix an inner product `Q` on `𝔤₀` for which the adjoint of `ad x` is `-ad (θ x)`, and let `H₀ ∈ 𝔞`
+Fix an inner product `Q` on `𝔤₀` for which the adjoint of `ad x` is `-ad (θ x)`
+(`LieEquiv.IsReductiveCartanInvolution.exists_posDef_forall_apply_lie`), and let `H₀ ∈ 𝔞`
 represent the functional `H ↦ tr (ad H | 𝔫)` for `Q`. For a nonzero `x ∈ 𝔫 ∩ 𝔤_μ` put
 `h = [x, -θ x]`, so that `h ∈ 𝔞`, `Q(h, H) = μ(H) Q(θ x, θ x)` for `H ∈ 𝔞`, and `ad h = [T, T*]` for
 `T = ad x`. The trace of `[T, T*]` on the `T`-invariant subspace `𝔫` is positive, unless `𝔫` is
@@ -41,7 +42,6 @@ of the conclusion.
 
 * `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: a subspace normalized by `𝔞` is the sum
   of its intersections with the restricted root spaces.
-* `LieEquiv.IsReductiveCartanInvolution.exists_posDef_isAdjointPair`: the inner product `Q`.
 * `LieEquiv.IsReductiveCartanInvolution.exists_eq_positiveRestrictedRootSubalgebra`: every
   `𝔞`-stable Lie subalgebra complementing `𝔨 + 𝔞` is the sum of the restricted root spaces positive
   at a regular element.
@@ -68,70 +68,63 @@ theorem Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top {K L : Type*} [Fie
 
 namespace LieEquiv.IsReductiveCartanInvolution
 
-variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
+variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {𝔞 : Submodule ℝ L}
+  {𝔫 : LieSubalgebra ℝ L}
 
-/-- **An inner product adapted to a reductive Cartan involution**: there is a positive definite
-symmetric bilinear form for which the adjoint of `ad x` is `-ad (θ x)`. It is the sum of the twisted
-Killing form, which is degenerate exactly along the centre, and any inner product of the central
-components. -/
-theorem exists_posDef_isAdjointPair (hθ : θ.IsReductiveCartanInvolution) :
-    ∃ Q : LinearMap.BilinForm ℝ L, Q.IsSymm ∧ Q.toQuadraticMap.PosDef ∧
-      ∀ x y z, Q ⁅x, y⁆ z = Q y ⁅-θ x, z⁆ := by
-  have hc := hθ.isCompl_center_derivedSeries
-  let e : L ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) := LinearEquiv.ofFinrankEq _ _ (by simp)
-  let f : L →ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) := e ∘ₗ centerProjection hc
-  let q : LinearMap.BilinForm ℝ L := (innerₗ (EuclideanSpace ℝ (Fin (finrank ℝ L)))).compl₁₂ f f
-  have hq (x y : L) : q x y = inner ℝ (f x) (f y) := rfl
-  refine ⟨θ.twistedKillingForm + q, ?_, fun x hx ↦ ?_, fun x y z ↦ ?_⟩
-  · refine ⟨fun x y ↦ ?_⟩
-    rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, hq, hq,
-      real_inner_comm, (θ.isSymm_twistedKillingForm hθ.involutive).eq]
-  · rw [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.add_apply, LinearMap.add_apply, hq,
-      real_inner_self_eq_norm_sq, twistedKillingForm_apply]
-    -- only the component of `x` in `[L, L]` contributes to the Killing form
-    set z := centerProjection hc x
-    have hz : z ∈ center ℝ L := centerProjection_apply_mem_center hc x
-    have hd : x - z ∈ derivedSeries ℝ L 1 :=
-      (centerProjection_apply_eq_zero_iff hc).1 (by simp [z])
-    let d : derivedSeries ℝ L 1 := ⟨x - z, hd⟩
-    have hzy (y : L) : killingForm ℝ L z y = 0 := by
-      have h0 : ad ℝ L z = 0 := by
-        ext y
-        rw [ad_apply, ← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ _ _ _).1 hz y, neg_zero,
-          LinearMap.zero_apply]
-      rw [killingForm_apply_apply, h0, LinearMap.zero_comp, map_zero]
-    have hκ : killingForm ℝ L x (θ x) =
-        killingForm ℝ (derivedSeries ℝ L 1) d (θ.derivedSeriesCongr 1 d) := by
-      have h1 : killingForm ℝ L (x - z) (θ z) = 0 := by
-        rw [LieModule.traceForm_comm, ← killingForm_of_equiv_apply θ, hθ.involutive, hzy]
-      -- a restricted bilinear form is evaluated in `L`, by definition
-      have h2 (y : derivedSeries ℝ L 1) : killingForm ℝ (derivedSeries ℝ L 1) d y =
-          killingForm ℝ L (x - z) y := by
-        rw [LieIdeal.killingForm_eq]
-        rfl
-      rw [h2, coe_derivedSeriesCongr]
-      calc killingForm ℝ L x (θ x)
-        _ = killingForm ℝ L (x - z) (θ x) := by
-          rw [map_sub, LinearMap.sub_apply, hzy, sub_zero]
-        _ = killingForm ℝ L (x - z) (θ (x - z)) := by
-          rw [map_sub θ, map_sub (killingForm ℝ L (x - z)), h1, sub_zero]
-    rcases eq_or_ne d 0 with h0 | h0
-    · have hxz : x = z := sub_eq_zero.1 (congrArg Subtype.val h0)
-      have : f x ≠ 0 := by
-        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ne_eq, e.map_eq_zero_iff]
-        exact fun h ↦ hx (hxz.trans h)
-      rw [hκ, h0, map_zero, LinearMap.zero_apply, neg_zero, zero_add]
-      exact sq_pos_of_ne_zero (norm_ne_zero_iff.2 this)
-    · rw [hκ]
-      exact add_pos_of_pos_of_nonneg
-        (neg_pos.2 (hθ.isCartanInvolution_derivedSeries.killingForm_apply_apply_neg h0))
-        (sq_nonneg _)
-  · have h0 (x y : L) : f ⁅x, y⁆ = 0 := by simp [f]
-    rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, hq, hq,
-      h0, h0, inner_zero_left, inner_zero_right, twistedKillingForm_eq_twistedForm,
-      twistedForm_lie_apply hθ.involutive (LieModule.traceForm_lieInvariant ℝ L L)]
+/-- `⁅x, -θ x⁆` lies in `𝔞` for a restricted root vector `x`, since `𝔤_0 ∩ 𝔭 = 𝔞`. -/
+private theorem lie_neg_apply_mem (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {μ : Dual ℝ 𝔞} {x : L} (hx : x ∈ 𝔞.restrictedRootSpace μ) :
+    ⁅x, -θ x⁆ ∈ 𝔞 := by
+  have hθx : θ x ∈ 𝔞.restrictedRootSpace (-μ) := apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx
+  rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
+  refine ⟨by simpa using Submodule.lie_mem_restrictedRootSpace hx (neg_mem hθx), ?_⟩
+  rw [SetLike.mem_coe, mem_cartanP, LieEquiv.map_lie, map_neg, hθ.involutive, lie_neg, lie_neg,
+    neg_neg, lie_skew]
 
-variable {𝔞 : Submodule ℝ L} {𝔫 : LieSubalgebra ℝ L}
+/-- `Q (⁅x, -θ x⁆, H) = μ(H) Q (θ x, θ x)` for `x` in the restricted root space of `μ`. -/
+private theorem apply_lie_neg_apply (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {Q : LinearMap.BilinForm ℝ L}
+    (hadj : ∀ x y z, Q ⁅x, y⁆ z = Q y ⁅-θ x, z⁆) {μ : Dual ℝ 𝔞} {x : L}
+    (hx : x ∈ 𝔞.restrictedRootSpace μ) (H : 𝔞) :
+    Q ⁅x, -θ x⁆ H = μ H * Q (θ x) (θ x) := by
+  have h1 := Submodule.mem_restrictedRootSpace.1
+    (apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx) H
+  rw [hadj, ← lie_skew, lie_neg, neg_neg, h1]
+  simp
+
+variable [FiniteDimensional ℝ L]
+
+/-- For a nonzero restricted root vector `x ∈ 𝔫`, the trace of `ad ⁅x, -θ x⁆` on `𝔫` is
+positive. -/
+private theorem trace_restrict_ad_lie_neg_apply_pos (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (h𝔫 : ∀ H ∈ 𝔞, ∀ x ∈ 𝔫, ⁅H, x⁆ ∈ 𝔫)
+    (hd : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫.toSubmodule)
+    {Q : LinearMap.BilinForm ℝ L} (hQ : Q.IsSymm) (hpos : Q.toQuadraticMap.PosDef)
+    (hadj : ∀ x y z, Q ⁅x, y⁆ z = Q y ⁅-θ x, z⁆) {μ : Dual ℝ 𝔞} {x : L} (hx𝔫 : x ∈ 𝔫)
+    (hx : x ∈ 𝔞.restrictedRootSpace μ) (hx0 : x ≠ 0) :
+    0 < LinearMap.trace ℝ _ ((ad ℝ L ⁅x, -θ x⁆).restrict (p := 𝔫.toSubmodule)
+      (q := 𝔫.toSubmodule) (h𝔫 _ (hθ.lie_neg_apply_mem h𝔞 hx))) := by
+  have hh := hθ.lie_neg_apply_mem h𝔞 hx
+  -- `ad ⁅x, -θ x⁆` is the commutator of `ad x` with its adjoint
+  have had : ad ℝ L ⁅x, -θ x⁆ = ad ℝ L x ∘ₗ ad ℝ L (-θ x) - ad ℝ L (-θ x) ∘ₗ ad ℝ L x := by
+    ext y
+    simp only [ad_apply, LinearMap.sub_apply, LinearMap.comp_apply, lie_lie]
+  refine (LinearMap.BilinForm.trace_restrict_commutator_pos hQ hpos
+    (T := ad ℝ L x) (S := ad ℝ L (-θ x)) (hadj x) (W := 𝔫.toSubmodule)
+    (fun y hy ↦ 𝔫.lie_mem hx𝔫 hy) (fun y hy ↦ had ▸ h𝔫 _ hh y hy) fun hS ↦ ?_).trans_eq
+      (congrArg (LinearMap.trace ℝ _) (LinearMap.ext fun y ↦ Subtype.ext
+        (LinearMap.congr_fun had y).symm))
+  -- otherwise `⁅x, -θ x⁆ ∈ 𝔞 ∩ 𝔫 = 0`, so `μ = 0` and `x ∈ 𝔤_0 ∩ 𝔫 = 0`
+  have hh𝔫 : ⁅x, -θ x⁆ ∈ 𝔫 := by
+    rw [← lie_skew]
+    exact neg_mem (hS x hx𝔫)
+  have h0 : ⁅x, -θ x⁆ = 0 := Submodule.disjoint_def.1 (hd.mono_left le_sup_right) _ hh hh𝔫
+  have hμ : μ = 0 := LinearMap.ext fun H ↦ by
+    have h := apply_lie_neg_apply h𝔞 hadj hx H
+    rw [h0, map_zero, LinearMap.zero_apply] at h
+    exact (mul_eq_zero.1 h.symm).resolve_right
+      (hpos _ fun h0 ↦ hx0 (θ.injective (h0.trans (map_zero θ).symm))).ne'
+  exact hx0 (Submodule.disjoint_def.1 (h𝔞.disjoint_restrictedRootSpace_zero_of_disjoint
+    two_ne_zero.isUnit hθ.involutive hd) x (hμ ▸ hx) hx𝔫)
 
 /-- There is `H₀ ∈ 𝔞` such that `𝔫` lies in the sum of the restricted root spaces positive at
 `H₀`. -/
@@ -139,7 +132,7 @@ private theorem exists_le_positiveRestrictedRootSpace (hθ : θ.IsReductiveCarta
     (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (h𝔫 : ∀ H ∈ 𝔞, ∀ x ∈ 𝔫, ⁅H, x⁆ ∈ 𝔫)
     (hd : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫.toSubmodule) :
     ∃ H₀ : 𝔞, 𝔫.toSubmodule ≤ 𝔞.positiveRestrictedRootSpace H₀ := by
-  obtain ⟨Q, hQ, hpos, hadj⟩ := hθ.exists_posDef_isAdjointPair
+  obtain ⟨Q, hQ, hpos, hadj⟩ := hθ.exists_posDef_forall_apply_lie
   -- `χ H` is the trace of `ad H` on `𝔫`
   let r : 𝔞 →ₗ[ℝ] End ℝ 𝔫.toSubmodule :=
     { toFun H := (ad ℝ L (H : L)).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule)
@@ -160,43 +153,11 @@ private theorem exists_le_positiveRestrictedRootSpace (hθ : θ.IsReductiveCarta
   rcases eq_or_ne x 0 with rfl | hx0
   · exact zero_mem _
   refine Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace ?_ hx
-  have hθx : θ x ∈ 𝔞.restrictedRootSpace (-μ) := apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx
-  -- `h = [x, -θ x]` lies in `𝔤_0 ∩ 𝔭 = 𝔞`
-  have hh : ⁅x, -θ x⁆ ∈ 𝔞 := by
-    rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
-    refine ⟨by simpa using Submodule.lie_mem_restrictedRootSpace hx (neg_mem hθx), ?_⟩
-    rw [SetLike.mem_coe, mem_cartanP, LieEquiv.map_lie, map_neg, hθ.involutive, lie_neg, lie_neg,
-      neg_neg, lie_skew]
-  let h : 𝔞 := ⟨_, hh⟩
-  have hQh (H : 𝔞) : Q (h : L) H = μ H * Q (θ x) (θ x) := by
-    have h1 := Submodule.mem_restrictedRootSpace.1 hθx H
-    rw [hadj, ← lie_skew, lie_neg, neg_neg, h1]
-    simp
-  have hθx0 : 0 < Q (θ x) (θ x) := hpos _ fun h0 ↦ hx0 (θ.injective (h0.trans (map_zero θ).symm))
-  -- `ad h` is the commutator of `ad x` with its adjoint
-  have had : ad ℝ L (h : L) = ad ℝ L x ∘ₗ ad ℝ L (-θ x) - ad ℝ L (-θ x) ∘ₗ ad ℝ L x := by
-    ext y
-    simp only [h, ad_apply, LinearMap.sub_apply, LinearMap.comp_apply, lie_lie]
-  have hχ : 0 < χ h := by
-    have key := LinearMap.BilinForm.trace_restrict_commutator_pos hQ hpos
-      (T := ad ℝ L x) (S := ad ℝ L (-θ x)) (hadj x) (W := 𝔫.toSubmodule)
-      (fun y hy ↦ 𝔫.lie_mem hx𝔫 hy) (fun y hy ↦ had ▸ h𝔫 h hh y hy) fun hS ↦ ?_
-    · refine key.trans_eq (congrArg (LinearMap.trace ℝ _) (LinearMap.ext fun y ↦ Subtype.ext ?_))
-      exact (LinearMap.congr_fun had y).symm
-    · -- otherwise `h ∈ 𝔞 ∩ 𝔫 = 0`, so `μ = 0` and `x ∈ 𝔤_0 ∩ 𝔫 = 0`
-      have hh𝔫 : ⁅x, -θ x⁆ ∈ 𝔫 := by
-        rw [← lie_skew]
-        exact neg_mem (hS x hx𝔫)
-      have h0 : ⁅x, -θ x⁆ = 0 :=
-        Submodule.disjoint_def.1 (hd.mono_left le_sup_right) _ hh hh𝔫
-      have hμ : μ = 0 := LinearMap.ext fun H ↦ by
-        have := hQh H
-        rw [show (h : L) = 0 from h0, map_zero, LinearMap.zero_apply] at this
-        exact (mul_eq_zero.1 this.symm).resolve_right hθx0.ne'
-      exact hx0 (Submodule.disjoint_def.1 (h𝔞.disjoint_restrictedRootSpace_zero_of_disjoint
-        two_ne_zero.isUnit hθ.involutive hd) x (hμ ▸ hx) hx𝔫)
-  rw [← hH₀, hQ.eq, hQh] at hχ
-  exact pos_of_mul_pos_left hχ hθx0.le
+  -- `μ(H₀) Q (θ x, θ x) = Q (⁅x, -θ x⁆, H₀) = χ ⁅x, -θ x⁆ > 0`
+  have hχ : 0 < χ ⟨_, hθ.lie_neg_apply_mem h𝔞 hx⟩ :=
+    hθ.trace_restrict_ad_lie_neg_apply_pos h𝔞 h𝔫 hd hQ hpos hadj hx𝔫 hx hx0
+  rw [← hH₀, hQ.eq, apply_lie_neg_apply h𝔞 hadj hx] at hχ
+  exact pos_of_mul_pos_left hχ (hpos.nonneg (θ x))
 
 omit [FiniteDimensional ℝ L] in
 /-- An element of `𝔫₊` commuting with `H₀` vanishes. -/
