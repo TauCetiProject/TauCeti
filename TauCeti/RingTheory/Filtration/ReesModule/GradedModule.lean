@@ -22,19 +22,17 @@ the natural map `M ⊗_R R[It] → M[t]` has image the Rees module but need not 
 whereas the degree-one part `2M` of the Rees module is zero.
 
 This file makes the Rees module a graded module over the Rees algebra with its grading
-`reesAlgebra.grade I`, and makes it functorial. The degree-`n` piece `F.submoduleGrade n` consists
-of the monomials `m tⁿ` with `m ∈ F.N n`, and is identified with `F.N n`; the Rees module is the
-direct sum of these pieces, and a scalar of degree `i` sends degree `j` to degree `i + j`. A linear
-map `f : M → N` sending each `F.N n` into `G.N n` induces an `R[It]`-linear map of Rees modules,
-applying `f` coefficientwise; for adic filtrations every map that sends `N₁` into `N₂` qualifies
-(`Ideal.stableFiltration_N_le_comap`).
+`reesAlgebra.grade I`. The degree-`n` piece `F.submoduleGrade n` consists of the monomials `m tⁿ`
+with `m ∈ F.N n`, and is identified with `F.N n`; the Rees module is the direct sum of these
+pieces, and a scalar of degree `i` sends degree `j` to degree `i + j`. The `R[It]`-linear map of
+Rees modules `Ideal.Filtration.submoduleMap F G f hf` induced by a linear map `f : M → N` sending
+each `F.N n` into `G.N n` preserves this grading.
 
 ## Main definitions
 
 * `Ideal.Filtration.submoduleGrade F n`: the degree-`n` piece of the Rees module.
 * `Ideal.Filtration.submoduleGradeEquiv F n`: the degree-`n` piece is isomorphic to `F.N n`.
 * `Ideal.Filtration.directSumEquiv F`: the Rees module is isomorphic to `⨁ₙ F.N n`.
-* `Ideal.Filtration.submoduleMap F G f hf`: the `R[It]`-linear map of Rees modules induced by `f`.
 
 ## Main results
 
@@ -43,8 +41,8 @@ applying `f` coefficientwise; for adic filtrations every map that sends `N₁` i
   `Ideal.Filtration.coe_decompose_submoduleGrade`.
 * The instance `SetLike.GradedSMul (reesAlgebra.grade I) F.submoduleGrade`: the Rees module is a
   graded module over the Rees algebra.
-* `Ideal.Filtration.submoduleMap_id`, `Ideal.Filtration.submoduleMap_comp` and
-  `Ideal.Filtration.submoduleMap_mem_submoduleGrade`: functoriality, compatibly with the grading.
+* `Ideal.Filtration.submoduleMap_mem_submoduleGrade`: the induced maps of Rees modules preserve the
+  grading.
 
 ## References
 
@@ -104,10 +102,6 @@ theorem range_submoduleSingle (n : ℕ) :
   refine le_antisymm ?_ fun x hx ↦ ⟨_, mem_submoduleGrade_iff_submoduleSingle.mp hx⟩
   rintro _ ⟨m, rfl⟩
   exact submoduleSingle_mem_submoduleGrade n m
-
-/-- The monomial map `m ↦ m tⁿ` is injective. -/
-theorem submoduleSingle_injective (n : ℕ) : Function.Injective (F.submoduleSingle n) :=
-  fun m m' h ↦ by simpa using congrArg (F.submoduleCoeff n) h
 
 /-- The degree-`n` piece of the Rees module of `F` is `F.N n`, through the monomial map
 `m ↦ m tⁿ`. -/
@@ -213,58 +207,7 @@ end Grading
 
 section Map
 
-variable {N P : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-variable {F : I.Filtration M} {G : I.Filtration N} {H : I.Filtration P}
-
-variable (F G) in
-/-- **Functoriality of the Rees module.** An `R`-linear map `f : M → N` sending each step
-`F.N n` into `G.N n` induces the `R[It]`-linear map between the Rees modules applying `f` to
-every coefficient. -/
-noncomputable def submoduleMap (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f) :
-    F.submodule →ₗ[reesAlgebra I] G.submodule :=
-  ((PolynomialModule.mapLinear f).restrictScalars (reesAlgebra I)).restrict fun x hx ↦
-    (G.mem_submodule _).mpr fun n ↦ by simpa using hf n ((F.mem_submodule _).mp hx n)
-
-/-- The induced map of Rees modules applies `f` to every coefficient. -/
-@[simp]
-theorem coe_submoduleMap (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f) (x : F.submodule) :
-    (F.submoduleMap G f hf x : PolynomialModule R N) = PolynomialModule.map R f x := by
-  rw [submoduleMap, LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply,
-    PolynomialModule.mapLinear_apply]
-
-/-- The degree-`n` coefficient of the image of `x` is the image of the degree-`n` coefficient
-of `x`. -/
-@[simp]
-theorem submoduleCoeff_submoduleMap (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f)
-    (n : ℕ) (x : F.submodule) :
-    G.submoduleCoeff n (F.submoduleMap G f hf x) =
-      ⟨f (F.submoduleCoeff n x), hf n (F.submoduleCoeff n x).property⟩ :=
-  Subtype.ext (by simp)
-
-/-- The induced map of Rees modules sends the monomial `m tⁿ` to `f m tⁿ`. -/
-@[simp]
-theorem submoduleMap_submoduleSingle (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f)
-    (n : ℕ) (m : F.N n) :
-    F.submoduleMap G f hf (F.submoduleSingle n m) =
-      G.submoduleSingle n ⟨f m, hf n m.property⟩ :=
-  Subtype.ext (by simp [map_single])
-
-variable (F) in
-/-- The identity induces the identity of the Rees module. -/
-@[simp]
-theorem submoduleMap_id : F.submoduleMap F LinearMap.id (fun _ _ ↦ id) = LinearMap.id :=
-  LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [coe_submoduleMap, ← PolynomialModule.mapLinear_apply, PolynomialModule.mapLinear_id,
-      LinearMap.id_apply, LinearMap.id_apply]
-
-/-- The map of Rees modules induced by a composite is the composite of the induced maps. -/
-theorem submoduleMap_comp (g : N →ₗ[R] P) (f : M →ₗ[R] N) (hg : ∀ n, G.N n ≤ (H.N n).comap g)
-    (hf : ∀ n, F.N n ≤ (G.N n).comap f) :
-    F.submoduleMap H (g ∘ₗ f) (fun n _ hm ↦ hg n (hf n hm)) =
-      G.submoduleMap H g hg ∘ₗ F.submoduleMap G f hf :=
-  LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp only [LinearMap.comp_apply, coe_submoduleMap, ← PolynomialModule.mapLinear_apply,
-      PolynomialModule.mapLinear_comp]
+variable {N : Type*} [AddCommGroup N] [Module R N] {F : I.Filtration M} {G : I.Filtration N}
 
 /-- The map between Rees modules preserves the grading. -/
 theorem submoduleMap_mem_submoduleGrade (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f)
