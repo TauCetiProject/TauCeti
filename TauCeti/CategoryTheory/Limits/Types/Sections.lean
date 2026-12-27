@@ -17,6 +17,10 @@ A functor to types with an element over an initial object has a section
 (`CategoryTheory.Functor.nonempty_sections_of_isInitial`). For a presheaf of types on `C` this
 applies to the initial object `op T` of `Cᵒᵖ` given by a terminal object `T` of `C`.
 
+Restriction of sections along `G : J ⥤ I` is injective when each object of `I` receives a
+morphism from some `G.obj j` (`CategoryTheory.Functor.sectionsPrecomp_injective`), in particular
+when `G` is initial.
+
 If `J` is preconnected and all maps of a functor `G : J ⥤ Type*` are injective, then a section of
 `G` is determined by its value at any one object
 (`CategoryTheory.Functor.eval_section_injective_of_isPreconnected`). Mathlib's

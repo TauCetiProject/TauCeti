@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Connected
-import Mathlib.CategoryTheory.Limits.Final.Type
 public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 public import TauCeti.CategoryTheory.Limits.Types.Sections
@@ -166,9 +165,7 @@ theorem _root_.CategoryTheory.Limits.Cone.stageSections_whisker_subset
   exact ⟨G.obj j, e, φ, h, ha⟩
 
 /-- A cone is a tilde-limit if its restriction is one and each index receives a morphism
-from an index in the subsystem. In particular this applies to any initial functor. The
-restriction on compatible families need only be injective: the restricted point map already
-supplies all the points of the subsystem. -/
+from an index in the subsystem. In particular this applies to any initial functor. -/
 theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J ⥤ I}
     (hc : IsTildeLimit (c.whisker G)) (hG : ∀ i, ∃ j, Nonempty (G.obj j ⟶ i)) :
     IsTildeLimit c where
