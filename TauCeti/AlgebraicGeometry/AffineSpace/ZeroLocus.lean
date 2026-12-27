@@ -98,7 +98,8 @@ theorem isPullback_homOfVector_zeroSection {n A : Type u} [CommRing A] (t : n �
     refine ⟨rfl, funext fun i ↦ ?_⟩
     have ht : π (t i) = 0 :=
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨i, rfl⟩)
-    rw [ht, map_zero, map_zero]
+    rw [ht, map_zero]
+    exact (map_zero _).symm
   · -- A morphism to `Spec A` on which the `tᵢ` vanish factors through `Spec (A ⧸ I)`.
     have hs := s.condition
     rw [comp_homOfVector, comp_homOfVector, Category.comp_id, homOfVector_inj] at hs
