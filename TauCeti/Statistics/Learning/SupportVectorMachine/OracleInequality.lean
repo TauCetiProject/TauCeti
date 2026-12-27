@@ -28,10 +28,10 @@ This file proves that the expected hinge risk of the machine is at most
 `surrogateRisk P hingeLoss`; the same bound holds for the expected misclassification risk of the
 sign classifier of the machine.
 
-The inequality splits the excess of the expected risk of the machine over the risk of `h` into
-an approximation part `R(h)`, a regularization part `λ ‖h‖²` and an estimation part
-`r² / (λ n)`. The last two tend to `0` along regularization parameters with `λₙ → 0` and
-`n λₙ → ∞`, the setting of `TauCeti.tendsto_of_le_add_ofReal_tsub_iInf`.
+The inequality bounds the excess of the expected risk of the machine over the risk `R(h)` of `h`
+by a regularization part `λ ‖h‖²` and an estimation part `r² / (λ n)`. Both tend to `0` along
+regularization parameters with `λₙ → 0` and `n λₙ → ∞`, the setting of
+`TauCeti.tendsto_of_le_add_ofReal_tsub_iInf`.
 
 The estimation part is the stability constant of the machine
 (`TauCeti.abs_max_zero_one_sub_labelSign_mul_svm_update_sub_le`), which bounds the expected
