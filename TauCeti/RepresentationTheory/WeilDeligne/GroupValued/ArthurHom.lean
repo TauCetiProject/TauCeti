@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
-public import TauCeti.RepresentationTheory.IotaBounded
+public import TauCeti.RepresentationTheory.IotaBounded.Basic
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly

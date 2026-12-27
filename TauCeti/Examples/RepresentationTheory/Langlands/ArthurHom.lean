@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
+public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Prediction
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
+import TauCeti.NumberTheory.WeilNumber.Power
 
 /-!
 # Checks for Arthur homomorphisms
@@ -21,11 +22,15 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 * The restriction to `W` does not determine the nilpotent element.
 * An Arthur homomorphism trivial on `SL₂` can have any image, for example unbounded: nothing in the
   definition forces the eigenvalues at Frobenius to have absolute value one.
+* The Satake parameter of the trivial representation of `PGL₂` satisfies the local prediction of the
+  identity of `SL₂`, with weights `1` and `-1`. The matrix `diag(q ^ (1/4), q ^ (-1/4))` of a
+  complementary series representation satisfies no local prediction. The matrices `1` and `-1` of
+  `SL₂` have the same weights.
 -/
 
 public section
 
-open CategoryTheory LieAlgebra TauCeti.Cocharacter TauCeti.Langlands WithConv
+open CategoryTheory LieAlgebra Module TauCeti.Cocharacter TauCeti.Langlands WithConv
 open scoped MatrixGroups TensorProduct
 
 namespace TauCeti.Examples
@@ -115,5 +120,88 @@ example (q : kˣ) (χ : Multiplicative ℤ →* kˣ) :
   simp
 
 end Field
+
+section Prediction
+
+variable {W : Type*} [Group W] {k : Type u} [Field k] [IsAlgClosed k] [Algebra ℚ k]
+
+attribute [local instance] SpecialLinear.standardComodule in
+/-- If `χ w` is a Weil `q`-number of weight one, then the matrix `diag(χ w, (χ w)⁻¹)` satisfies the
+prediction of the identity of `SL₂`, and its weights on the standard representation are `1` and
+`-1`. For `χ w = q ^ (1/2)` this is the Satake
+parameter of the trivial representation of `PGL₂`. -/
+example (χ : W →* kˣ) (ι : k →+* ℂ) {q : ℝ} (w : W) (hχ : IsWeilNumber q 1 (χ w : k)) :
+    let s := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
+      (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))
+    (ArthurHom.ofSl2 W (𝟙 (SpecialLinear.coordinateHopfAlgebra k 2))).IsLocalPrediction
+        ⊥ χ ι q w s ∧
+      weightMultiset q (Comodule.basePointsRepresentation (R := k)
+        (H := SpecialLinear.coordinateHopfAlgebra k 2) (Fin 2 → k) s) = {1, -1} := by
+  intro s
+  have hs : (ArthurHom.ofSl2 W (𝟙 (SpecialLinear.coordinateHopfAlgebra k 2))).langlandsHom χ w =
+      s := by
+    rw [ArthurHom.langlandsHom_ofSl2_apply, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+      BialgHom.mapDomain_id, MonoidHom.id_apply]
+  refine ⟨hs ▸ ArthurHom.isLocalPrediction_ofSl2 _ hχ, ?_⟩
+  have hm : Comodule.basePointsRepresentation (R := k)
+      (H := SpecialLinear.coordinateHopfAlgebra k 2) (Fin 2 → k) s =
+        (Matrix.diagonal ![(χ w : k), (χ w : k)⁻¹]).mulVecLin := by
+    refine LinearMap.ext fun v ↦ ?_
+    rw [SpecialLinear.basePointsRepresentation_eq_mulVec, MulEquiv.apply_symm_apply,
+      Matrix.mulVecLin_apply]
+    ext i
+    fin_cases i <;> simp [Matrix.mulVec_diagonal]
+  rw [hm, weightMultiset_eq_map_aroots k, Matrix.charpoly_mulVecLin, Matrix.charpoly_diagonal,
+    Fin.prod_univ_two, Polynomial.aroots_mul (mul_ne_zero (Polynomial.X_sub_C_ne_zero _)
+    (Polynomial.X_sub_C_ne_zero _)), Polynomial.aroots_X_sub_C, Polynomial.aroots_X_sub_C]
+  simp [hχ.weilWeight_eq]
+
+attribute [local instance] SpecialLinear.standardComodule in
+/-- For `q` rational and `t ^ 4 = q`, the matrix `diag(t, t⁻¹)` satisfies no local prediction: `t`
+would have to be a Weil number of weight `1/2`. For a prime power `q` this is the Satake parameter
+of a complementary series representation of `PGL₂`. -/
+example (ψ : ArthurHom W (SpecialLinear.coordinateHopfAlgebra k 2))
+    (C : Subgroup (WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k))) (χ : W →* kˣ)
+    (ι : k →+* ℂ) (w : W) {q : ℚ} (hq : 1 < q) (t : kˣ) (ht : (t : k) ^ 4 = q) :
+    ¬ψ.IsLocalPrediction C χ ι q w ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
+      (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one t)) := by
+  intro h
+  have hv : End.HasEigenvalue (Comodule.basePointsRepresentation (R := k)
+      (H := SpecialLinear.coordinateHopfAlgebra k 2) (Fin 2 → k)
+        ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
+          (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one t))) (t : k) := by
+    refine End.hasEigenvalue_of_hasEigenvector (x := Pi.single 0 1)
+      ⟨End.mem_eigenspace_iff.mpr ?_, by simp⟩
+    rw [SpecialLinear.basePointsRepresentation_eq_mulVec]
+    ext i
+    fin_cases i <;> simp [Matrix.mulVec_diagonal]
+  obtain ⟨n, hn⟩ := isMixed_iff_forall_hasEigenvalue.mp
+    ((Comodule.isMixed_basePointsRepresentation_iff _).mpr
+      (h.isMixedPoint.isMixed_endOfPoint _)) _ hv
+  have h4 := (ht ▸ hn.pow 4).unique (isWeilNumber_ratCast hq)
+  lia
+
+/-- The matrices `1` and `-1` of `SL₂` are distinct and have the same weights on every
+finite-dimensional representation, so the weights do not determine a point up to conjugation. -/
+example {q : ℝ} (hq : 1 < q) :
+    let c := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm (-1)
+    c ≠ 1 ∧ ∀ (V : Type u) [AddCommGroup V] [Module k V]
+      [Comodule k (SpecialLinear.coordinateHopfAlgebra k 2) V] [FiniteDimensional k V],
+        weightMultiset q (Comodule.basePointsRepresentation (R := k)
+          (H := SpecialLinear.coordinateHopfAlgebra k 2) V c) =
+        weightMultiset q (Comodule.basePointsRepresentation (R := k)
+          (H := SpecialLinear.coordinateHopfAlgebra k 2) V 1) := by
+  intro c
+  have : CharZero k := algebraRat.charZero k
+  have hc : c ^ 2 = 1 := by simp [c, ← map_pow]
+  refine ⟨fun h ↦ ?_, fun V _ _ _ _ ↦ ?_⟩
+  · have h' : (-1 : SL(2, k)) = 1 := (MulEquiv.map_eq_one_iff _).mp h
+    have h00 := congr_arg (fun x : SL(2, k) ↦ (x : Matrix (Fin 2) (Fin 2) k) 0 0) h'
+    simp [neg_eq_iff_add_eq_zero, one_add_one_eq_two] at h00
+  · rw [(isPure_zero_of_pow_eq_one hq two_ne_zero
+      (by rw [← map_pow, hc, map_one])).weightMultiset_eq,
+      (isPure_zero_of_pow_eq_one hq one_ne_zero (by simp)).weightMultiset_eq]
+
+end Prediction
 
 end TauCeti.Examples

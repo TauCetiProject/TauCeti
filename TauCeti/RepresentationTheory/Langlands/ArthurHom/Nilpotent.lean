@@ -362,6 +362,12 @@ theorem nilpotent_eq_zero_iff (ψ : ArthurHom W H) : ψ.nilpotent = 0 ↔ ψ = o
   · rw [← nilpotent_def, h, zero_apply]
   · rw [t.f_eq_zero_iff.mpr hh, zero_apply]
 
+/-- In characteristic zero, the neutral element of `ψ` vanishes exactly when `N_ψ` does. -/
+theorem neutral_eq_zero_iff (ψ : ArthurHom W H) : ψ.neutral = 0 ↔ ψ.nilpotent = 0 := by
+  have : HasUniqueDiv (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
+    HasUniqueDiv.of_isTorsionFree k _
+  exact ψ.isSl2TripleOrZero.e_eq_zero_iff.symm
+
 /-- In characteristic zero, an Arthur homomorphism is determined by its restriction to `W`, its
 neutral element and its nilpotent element. -/
 theorem ext_neutral_nilpotent {ψ ψ' : ArthurHom W H} (hw : ψ.weil = ψ'.weil)

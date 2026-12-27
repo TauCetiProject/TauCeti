@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Data.Multiset.Replicate
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.NumberTheory.WeilNumber.Twist
 
 /-!
@@ -42,6 +43,8 @@ weights.
 
 * `TauCeti.Langlands.ArthurHom.charpoly_basePointsRepresentation_langlandsHom`: the factorization
   of the characteristic polynomial over the weight spaces.
+* `ArthurHom.exists_forall_zpow_mul_mem_aroots_charpoly_basePointsRepresentation_langlandsHom`:
+  every eigenvalue of `ψ(w)` gives one of the Langlands homomorphism.
 * `ArthurHom.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`,
   `ArthurHom.count_map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`:
   the `ι`-weights.
@@ -125,6 +128,28 @@ theorem charpoly_basePointsRepresentation_langlandsHom :
   rw [langlandsHom_apply]
   exact BialgHom.charpoly_basePointsRepresentation_mul_pointsHom V
     (ψ.conjCocharacter_weil_cocharacter w) (χ w)
+
+variable {V} in
+/-- **The eigenvalues of the Langlands homomorphism.** For every characteristic root `β` of `ψ(w)`
+on `V` there is a weight `i` of the cocharacter of `ψ` such that, for every `χ`, the product
+`(χ w) ^ i * β` is a characteristic root of the Langlands homomorphism of `χ` at `w`. -/
+theorem exists_forall_zpow_mul_mem_aroots_charpoly_basePointsRepresentation_langlandsHom
+    {Ω : Type*} [Field Ω] [Algebra k Ω] {β : Ω} (hβ : β ∈ (Comodule.basePointsRepresentation
+      (R := k) (H := H) V (ψ.weil w)).charpoly.aroots Ω) :
+    ∃ i : ℤ, ψ.cocharacter.cocharacterWeightSpace V i ≠ ⊥ ∧ ∀ χ : W →* kˣ,
+      algebraMap k Ω (χ w ^ i : kˣ) * β ∈ (Comodule.basePointsRepresentation (R := k) (H := H) V
+        (ψ.langlandsHom χ w)).charpoly.aroots Ω := by
+  rw [← langlandsHom_one ψ, LinearMap.mem_aroots_charpoly_iff,
+    charpoly_basePointsRepresentation_langlandsHom, map_prod, Finset.prod_eq_zero_iff] at hβ
+  obtain ⟨i, hi, hβ⟩ := hβ
+  refine ⟨i, by simpa using hi, fun χ ↦ ?_⟩
+  rw [LinearMap.mem_aroots_charpoly_iff, charpoly_basePointsRepresentation_langlandsHom, map_prod,
+    Finset.prod_eq_zero_iff]
+  refine ⟨i, hi, ?_⟩
+  rw [← LinearMap.mem_aroots_charpoly_iff,
+    LinearMap.aroots_charpoly_smul _ ((χ w ^ i).isUnit.map (algebraMap k Ω))]
+  refine Multiset.mem_map_of_mem _ ((LinearMap.mem_aroots_charpoly_iff _).mpr ?_)
+  simpa using hβ
 
 variable {V} in
 /-- If a function takes the constant value `c i` on the characteristic roots of `(χ w) ^ i • ψ(w)`
