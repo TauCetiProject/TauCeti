@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Singer.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Multiplicity
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Lift
-import TauCeti.NumberTheory.Padics.Choose.Digit
+import TauCeti.RingTheory.Binomial.Periodic
 import TauCeti.RingTheory.Flat.Balanced.Closure
 import TauCeti.RingTheory.Flat.Balanced.Projective
 
