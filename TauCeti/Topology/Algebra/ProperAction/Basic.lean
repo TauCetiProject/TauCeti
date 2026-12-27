@@ -44,8 +44,8 @@ type tags (`Multiplicative.properSMul`, `Additive.properVAdd`).
 * `MulAction.isClosedMap_quotientMk_of_compactSpace`,
   `MulAction.isProperMap_quotientMk_of_compactSpace`: for a continuous action of a compact group,
   with no separation axiom, the quotient map `X → X ⧸ G` is closed and proper.
-* `MulAction.generalizingMap_quotientMk_of_compactSpace`: under the same hypotheses, the quotient
-  map `X → X ⧸ G` is generalizing.
+* `TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace`: under the same hypotheses, the
+  quotient map `X → X ⧸ G` is generalizing.
 * `TauCeti.properSMul_prod`: a diagonal action is proper as soon as it is proper on the first
   factor and continuous on a Hausdorff second factor.
 * `Topology.IsEmbedding.properSMul`: an action which a topological embedding intertwines with a
@@ -110,10 +110,10 @@ theorem isClosedMap_quotientMk_of_compactSpace : IsClosedMap (Quotient.mk (orbit
 
 /-- **The orbit map of a compact group is generalizing.** For a continuous action of a compact
 group `G` on `X`, generalizations lift along the quotient map `X → X ⧸ G`. -/
-@[to_additive /-- **The orbit map of a compact additive group is generalizing.** For a continuous
-additive action of a compact additive group `G` on `X`, generalizations lift along the quotient map
-`X → X ⧸ G`. -/]
-theorem generalizingMap_quotientMk_of_compactSpace :
+@[to_additive TauCeti.AddAction.generalizingMap_quotientMk_of_compactSpace /-- **The orbit map of a
+compact additive group is generalizing.** For a continuous additive action of a compact additive
+group `G` on `X`, generalizations lift along the quotient map `X → X ⧸ G`. -/]
+theorem _root_.TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace :
     GeneralizingMap (Quotient.mk (orbitRel G X)) := by
   intro x y' h
   induction y' using Quotient.inductionOn with | h y => ?_

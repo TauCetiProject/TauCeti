@@ -46,7 +46,7 @@ subsets, are again stable under generalization
 quotient of `W` by the restricted equivalence relation is homeomorphic to its image
 `Quotient.mk r '' W` (`IsOpen.quotientComapHomeomorphImage`), without requiring `W` to be
 saturated. The orbit relation of a group acting by homeomorphisms has open projections
-(`MulAction.isOpenMap_fst_orbitRel`).
+(`TauCeti.MulAction.isOpenMap_fst_orbitRel`).
 -/
 
 public section
@@ -190,9 +190,9 @@ end Setoid
 
 /-- If a group acts on a space by homeomorphisms, the first projection from the graph of the orbit
 relation is open. -/
-@[to_additive /-- If an additive group acts on a space by homeomorphisms, the first projection from
-the graph of the orbit relation is open. -/]
-theorem MulAction.isOpenMap_fst_orbitRel (G X : Type*) [Group G] [TopologicalSpace X]
+@[to_additive TauCeti.AddAction.isOpenMap_fst_orbitRel /-- If an additive group acts on a space by
+homeomorphisms, the first projection from the graph of the orbit relation is open. -/]
+theorem TauCeti.MulAction.isOpenMap_fst_orbitRel (G X : Type*) [Group G] [TopologicalSpace X]
     [MulAction G X] [ContinuousConstSMul G X] :
     IsOpenMap fun q : {q : X × X // MulAction.orbitRel G X q.1 q.2} ↦ q.val.1 :=
   (MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
