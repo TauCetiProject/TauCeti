@@ -54,17 +54,12 @@ theorem condTwo_eq_conditionNumber (A : Matrix n n 𝕜) :
     A.condTwo = TauCeti.conditionNumber A := by
   rw [condTwo_def, conditionNumber_eq_singularValues_div]
 
-private theorem norm_apply_le (A : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) :
-    ‖A.toEuclideanLin x‖ ≤ ‖A‖ * ‖x‖ := by
-  rw [← norm_toContinuousLinearMap_toEuclideanLin]
-  exact A.toEuclideanLin.toContinuousLinearMap.le_opNorm x
-
 private theorem perturbation_le {A D : Matrix m n 𝕜} {ε : ℝ}
     (hμ : 0 < A.toEuclideanLin.minimalStretch) (hD : ‖D‖ ≤ ε * ‖A‖)
     (z : EuclideanSpace 𝕜 n) :
     ‖D.toEuclideanLin z‖ ≤ A.condTwo * ε * ‖A.toEuclideanLin z‖ := by
   calc
-    _ ≤ ‖D‖ * ‖z‖ := norm_apply_le D z
+    _ ≤ ‖D‖ * ‖z‖ := D.l2_opNorm_mulVec z
     _ = ‖D‖ / A.toEuclideanLin.minimalStretch *
         (A.toEuclideanLin.minimalStretch * ‖z‖) := by field_simp
     _ ≤ (ε * ‖A‖) / A.toEuclideanLin.minimalStretch * ‖A.toEuclideanLin z‖ := by
@@ -81,8 +76,7 @@ private theorem lower_perturbed {A D : Matrix m n 𝕜} {ε : ℝ}
   rw [mul_assoc, map_add, LinearMap.add_apply]
   refine (mul_le_mul_of_nonneg_left (A.toEuclideanLin.minimalStretch_mul_norm_le_norm_apply z)
     (sub_nonneg.mpr hκ.le)).trans ?_
-  have he := norm_sub_norm_le (A.toEuclideanLin z) (-D.toEuclideanLin z)
-  rw [norm_neg, sub_neg_eq_add] at he
+  have he := norm_sub_le_norm_add (A.toEuclideanLin z) (D.toEuclideanLin z)
   linarith only [perturbation_le hμ hD z, he]
 
 /-- A perturbation within the reciprocal condition number preserves full column rank. -/
@@ -92,12 +86,9 @@ theorem rank_add_eq_card_of_condTwo_mul_lt_one {A D : Matrix m n 𝕜} {ε : ℝ
   rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff] at hA ⊢
   by_cases h : Nontrivial (EuclideanSpace 𝕜 n)
   · have hμ := A.toEuclideanLin.minimalStretch_pos_iff.mpr hA
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro z hz
-    by_contra hne
-    have hu := lower_perturbed hμ hD hκ z
-    rw [hz, norm_zero] at hu
-    exact hu.not_gt (mul_pos (mul_pos (sub_pos.mpr hκ) hμ) (norm_pos_iff.mpr hne))
+    exact (A + D).toEuclideanLin.minimalStretch_pos_iff.mp
+      ((mul_pos (sub_pos.mpr hκ) hμ).trans_le
+        ((A + D).toEuclideanLin.le_minimalStretch_iff.mpr (lower_perturbed hμ hD hκ)))
   · let := not_nontrivial_iff_subsingleton.mp h
     exact Function.injective_of_subsingleton _
 
@@ -152,16 +143,15 @@ theorem leastSquares_perturbation {A D : Matrix m n 𝕜}
   rw [he] at hdx hdr
   constructor
   · have hb : ‖b‖ ≤ ‖A‖ * ‖x‖ + ‖b - A.toEuclideanLin x‖ := by
-      have ht := norm_add_le (A.toEuclideanLin x) (b - A.toEuclideanLin x)
-      rw [show A.toEuclideanLin x + (b - A.toEuclideanLin x) = b by abel] at ht
-      exact ht.trans (add_le_add_left (norm_apply_le A x) _)
+      have ht := norm_le_norm_add_norm_sub' b (A.toEuclideanLin x)
+      exact ht.trans (add_le_add_left (A.l2_opNorm_mulVec x) _)
     have hu := (lower_perturbed hμ hD hκ (y - x)).trans hdx
     rw [norm_sub_rev y x, condTwo_eq_norm_div_minimalStretch] at hu
     rw [condTwo_eq_norm_div_minimalStretch] at hκ ⊢
     apply solution_estimate hμ hM (norm_pos_iff.mpr hx₀) hκ
     refine hu.trans (add_le_add le_rfl ((norm_sub_le _ _).trans (add_le_add
       (hf.trans (mul_le_mul_of_nonneg_left hb hε)) ?_)))
-    exact (norm_apply_le D x).trans (mul_le_mul_of_nonneg_right hD (norm_nonneg x))
+    exact (D.l2_opNorm_mulVec x).trans (mul_le_mul_of_nonneg_right hD (norm_nonneg x))
   · have hr : ‖b - A.toEuclideanLin x‖ ≤ ‖b‖ := by
       simpa using (LinearMap.isLeastSquares_def.mp hx) 0
     have ha : ‖A.toEuclideanLin x‖ ≤ ‖b‖ := by
