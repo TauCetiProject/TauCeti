@@ -50,12 +50,12 @@ identity modulo `m`.
   vectors by it.
 * `TauCeti.coe_zmodProdMulAutEquiv_symm_apply`: the matrix of an automorphism `σ` has columns
   `σ (1, 0)` and `σ (0, 1)`.
-* `TauCeti.exists_zmodProdMulAutEquiv_comp_inr_eq`: every embedding of `ℤ/Nℤ` into `(ℤ/Nℤ)²` is the
-  second coordinate embedding followed by an invertible matrix.
-* `TauCeti.exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq`: every embedding of `(ℤ/mℤ)²` into
-  `(ℤ/nℤ)²` is multiplication by `n/m` followed by an invertible matrix.
-* `TauCeti.zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff`: a matrix fixes multiplication by
-  `n/m` exactly when it is the identity modulo `m`.
+* `TauCeti.exists_zmodProdMulAutEquiv_comp_inr_eq`: for `N ≠ 0`, every embedding of `ℤ/Nℤ` into
+  `(ℤ/Nℤ)²` is the second coordinate embedding followed by an invertible matrix.
+* `TauCeti.exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq`: for `n = m * k ≠ 0`, every
+  embedding of `(ℤ/mℤ)²` into `(ℤ/nℤ)²` is multiplication by `k` followed by an invertible matrix.
+* `TauCeti.zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff`: for `n = m * k` and `k ≠ 0`, a
+  matrix fixes multiplication by `k` exactly when it is the identity modulo `m`.
 
 ## References
 
@@ -148,10 +148,13 @@ of `(ℤ/mℤ)²` by multiplication by `k ≠ 0` exactly when it is the identity
 theorem zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff (hk : k ≠ 0) {g : GL (Fin 2) (ZMod n)} :
     (zmodProdMulAutEquiv n g).toMonoidHom.comp (zmodProdMulCastHom k h) = zmodProdMulCastHom k h ↔
       Matrix.GeneralLinearGroup.map (ZMod.castHom (Dvd.intro k h) (ZMod m)) g = 1 := by
-  rw [zmodProdMulAutEquiv_comp_zmodProdMulCastHom,
-    ← map_eq_one_iff _ (zmodProdMulAutEquiv m).injective, ← MulEquiv.toMonoidHom_injective.eq_iff]
-  exact MonoidHom.cancel_left (g := zmodProdMulCastHom k h) (f₂ := .id _)
-    (zmodProdMulCastHom_injective h hk)
+  have hcancel := MonoidHom.cancel_left (g := zmodProdMulCastHom k h) (f₂ := .id _)
+    (f₁ := (zmodProdMulAutEquiv m (Matrix.GeneralLinearGroup.map
+      (ZMod.castHom (Dvd.intro k h) (ZMod m)) g)).toMonoidHom) (zmodProdMulCastHom_injective h hk)
+  rw [MonoidHom.comp_id] at hcancel
+  rw [zmodProdMulAutEquiv_comp_zmodProdMulCastHom, hcancel, ← MulEquiv.toMonoidHom_refl,
+    ← MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_injective.eq_iff, ← MulAut.one_def,
+    map_eq_one_iff _ (zmodProdMulAutEquiv m).injective]
 
 /-- **`GL₂(ℤ/nℤ)` acts transitively on the embeddings of `(ℤ/mℤ)²` into `(ℤ/nℤ)²`** for
 `n = m * k ≠ 0`: every injective homomorphism is multiplication by `k` followed by an invertible

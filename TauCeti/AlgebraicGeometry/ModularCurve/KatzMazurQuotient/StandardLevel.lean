@@ -87,6 +87,13 @@ section NaiveLevelMap
 
 variable {A : Type} [Group A]
 
+/-- If `N` is invertible on `B`, then all schemes over `B` are empty or `N ≠ 0`. -/
+private theorem isEmpty_base_or_neZero (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    (∀ X : EllObj B, IsEmpty X.base) ∨ NeZero N := by
+  rcases eq_or_ne N 0 with rfl | hN0
+  · exact .inl fun X ↦ ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
+  · exact .inr ⟨hN0⟩
+
 /-- **Naive structures are locally combinations of a full one.** Let `α` be a naive
 `[Γ(N)]`-structure and `β` a naive `A`-structure on `(E/S)`, where `A` is killed by `N ≠ 0`.
 Then on a covering of `S` we have `β = α ∘ χ` for embeddings `χ : A →* (ℤ/Nℤ)²`. Each `χ` is
@@ -159,10 +166,8 @@ theorem exists_mem_fppfTopology_naiveLevelMap_app_eq (hN : ∀ b : B, (N : B.res
     ∃ R ∈ Scheme.fppfTopology X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base →
       ∃ p : (gammaNaive B N).obj (op Y),
         (naiveLevelMap B ψ hψ).app _ p = (naiveLevel B A).map f.op q := by
-  rcases eq_or_ne N 0 with rfl | hN0
-  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
-    exact ⟨⊤, GrothendieckTopology.top_mem _ _, fun _ _ _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
-  have : NeZero N := ⟨hN0⟩
+  rcases isEmpty_base_or_neZero hN with _ | _
+  · exact ⟨⊤, GrothendieckTopology.top_mem _ _, fun _ _ _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
   -- a full structure exists over the scheme representing `[Γ(N)]`, which is an fppf covering
   let D := gammaNaiveRelRepData (B := B) (N := N)
   let f₀ := X.baseChangeFunctorHom (D.rep X)
@@ -200,10 +205,8 @@ theorem isFppfQuotient_naiveLevelMap (hN : ∀ b : B, (N : B.residueField b) ≠
     (hext : ∀ χ : A →* Multiplicative (ZMod N × ZMod N), Function.Injective χ →
       ∃ g : GL (Fin 2) (ZMod N), (zmodProdMulAutEquiv N g).toMonoidHom.comp ψ = χ) :
     IsFppfQuotient ((gammaNaiveAction B N).comp H.op.subtype) (naiveLevelMap B ψ hψ) := by
-  rcases eq_or_ne N 0 with rfl | hN0
-  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
-    exact .of_unique
-  have : NeZero N := ⟨hN0⟩
+  rcases isEmpty_base_or_neZero hN with _ | _
+  · exact .of_unique
   refine .of_relRepData D (fun g ↦ ?_) (fun X p p' h ↦ ?_) fun X q ↦
     exists_mem_fppfTopology_naiveLevelMap_app_eq hψ hN hext q
   · refine naiveLevel_hom_ext fun X α ↦ ?_
@@ -269,11 +272,9 @@ theorem isFppfQuotient_gammaNaiveMul (hN : ∀ b : B, (N : B.residueField b) ≠
     (hk : k ≠ 0) :
     IsFppfQuotient ((gammaNaiveAction B N).comp (Matrix.GeneralLinearGroup.map (n := Fin 2)
       (ZMod.castHom (Dvd.intro k h) (ZMod d))).ker.op.subtype) (gammaNaiveMul B h hk) := by
-  rcases eq_or_ne N 0 with rfl | hN0
-  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
-    exact .of_unique
-  have : NeZero N := ⟨hN0⟩
-  have : NeZero d := ⟨left_ne_zero_of_mul (h ▸ hN0)⟩
+  rcases isEmpty_base_or_neZero hN with _ | _
+  · exact .of_unique
+  have : NeZero d := ⟨left_ne_zero_of_mul (h ▸ NeZero.ne N)⟩
   refine isFppfQuotient_naiveLevelMap _ hN gammaNaiveRelRepData (fun g ↦ ?_)
     fun χ ↦ exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq h
   rw [zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff h hk, MonoidHom.mem_ker,
@@ -292,10 +293,8 @@ for naive structures and `N` invertible on `B`, through `(P, Q) ↦ Q`. -/
 theorem isFppfQuotient_gammaNaiveToGammaOneNaive (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     IsFppfQuotient ((gammaNaiveAction B N).comp (GL2Gamma1 (ZMod N)).op.subtype)
       (gammaNaiveToGammaOneNaive B N) := by
-  rcases eq_or_ne N 0 with rfl | hN0
-  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
-    exact .of_unique
-  have : NeZero N := ⟨hN0⟩
+  rcases isEmpty_base_or_neZero hN with _ | _
+  · exact .of_unique
   have hinr : Function.Injective
       (AddMonoidHom.toMultiplicative (AddMonoidHom.inr (ZMod N) (ZMod N))) :=
     Multiplicative.ofAdd.injective.comp (Prod.mk_right_injective 0)

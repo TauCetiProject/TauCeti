@@ -41,8 +41,8 @@ onto `ZMod N`, which is how Lawrence and Venkatesh use it.
 * `ZMod.addOrderOf_eq_iff_closure_range_eq_top` and
   `ZMod.natCard_addOrderOf_eq_eq_jordanTotient`: the generating families are the elements of order
   `N` of the group of all families, so there are `J_k(N)` elements of order `N` in `(ZMod N)ᵏ`.
-* `ZMod.addOrderOf_prod_eq_iff_isCoprime`: a pair of residues has order `N` in `(ZMod N)²` iff its
-  entries generate the unit ideal.
+* `ZMod.addOrderOf_prod_eq_iff_isCoprime`: for `N ≠ 0`, a pair of residues has order `N` in
+  `(ZMod N)²` iff its entries generate the unit ideal.
 
 ## References
 
@@ -106,8 +106,8 @@ theorem addOrderOf_eq_iff_closure_range_eq_top [NeZero N] {ι : Type*} (y : ι �
     have h1 := h d (Dvd.intro_left _ hd.symm) ((key hd.symm).mpr (addOrderOf_nsmul_eq_zero y))
     exact (hd.trans (by rw [h1, mul_one])).symm
 
-/-- A pair of residues modulo `N` has order `N` in `(ZMod N)²` exactly when it is unimodular, that
-is, when its entries generate the unit ideal of `ZMod N`. -/
+/-- For `N ≠ 0`, a pair of residues modulo `N` has order `N` in `(ZMod N)²` exactly when it is
+unimodular, that is, when its entries generate the unit ideal of `ZMod N`. -/
 theorem addOrderOf_prod_eq_iff_isCoprime [NeZero N] (x : ZMod N × ZMod N) :
     addOrderOf x = N ↔ IsCoprime x.1 x.2 := by
   have h : addOrderOf ![x.1, x.2] = addOrderOf x :=

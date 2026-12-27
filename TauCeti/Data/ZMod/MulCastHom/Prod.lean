@@ -67,7 +67,8 @@ theorem zmodProdMulCastHom_comp_zmodProdMulCastHom {n' k' : ℕ} (h' : n * k' = 
     simp only [MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd,
       ZMod.mulCastHom_mulCastHom k h k' h' h'']
 
-/-- For `n = m * k` with `m ≠ 0`, the elements of `(ℤ/nℤ)²` killed by `m` are the multiples of `k`. -/
+/-- For `n = m * k` with `m ≠ 0`, the elements of `(ℤ/nℤ)²` killed by `m` are the multiples of
+`k`. -/
 theorem mem_range_zmodProdMulCastHom_iff (hm : m ≠ 0) {z : Multiplicative (ZMod n × ZMod n)} :
     z ∈ (zmodProdMulCastHom k h).range ↔ z ^ m = 1 := by
   have key (y : ZMod n) : (∃ x, ZMod.mulCastHom k h x = y) ↔ m • y = 0 := by

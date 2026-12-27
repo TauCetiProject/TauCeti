@@ -118,7 +118,8 @@ The group law on points of `E` is written multiplicatively, following `EllipticC
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.existsUnique_eq_comp`:
   there, `GL₂(ℤ/Nℤ)` acts simply transitively on the naive `[Γ(N)]`-structures.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.exists_opens_ι_comp_eq`: over
-  any base, points killed by `N` are locally combinations of a naive `[Γ(N)]`-structure.
+  any base and for `N ≠ 0`, a homomorphism from a finite group with values killed by `N` is locally
+  a combination of a naive `[Γ(N)]`-structure.
 
 ## References
 
