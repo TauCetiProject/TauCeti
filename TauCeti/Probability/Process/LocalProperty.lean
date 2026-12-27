@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
-public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
@@ -14,6 +13,7 @@ public import TauCeti.Probability.Process.Stopping
 import TauCeti.Algebra.Notation.Indicator
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
@@ -26,12 +26,12 @@ representative agreeing with `X` simultaneously at every time almost surely.
 In particular this applies to local martingales, without completing the filtration
 or assuming any path regularity or integrability of the initial value.
 
-The key observation is stronger than fixed-time convergence: on one common full-measure
-event, the native stopped stages eventually equal the original path on each bounded
-initial time interval. Their pointwise limit, set to zero where no limit exists,
-therefore gives the adapted representative. Any almost-sure path property, such as
-continuity, transfers along this simultaneous-time equality. This does not by itself
-assert that the new representative satisfies the original local property: stopping a
+The key observation is stronger than fixed-time convergence: on one common full-measure event,
+the native stopped stages eventually equal the original path on each bounded initial time
+interval. A measurable choice of their eventual value, wherever there is one, therefore gives
+the adapted representative, for values in any pseudometrizable space. Any almost-sure path
+property, such as continuity, transfers along this simultaneous-time equality. This does not by
+itself assert that the new representative satisfies the original local property: stopping a
 merely adapted replacement at a general stopping time requires additional measurability.
 
 For any pre-localizing sequence or native local property, the stopped stages converge almost
@@ -272,28 +272,15 @@ For a local martingale, take `hp := fun _ h ↦ h.stronglyAdapted`. No continuit
 usual-filtration condition, finite-measure condition, or initial moment is required.
 The conclusion is indistinguishability, not literal adaptation of the original process. -/
 theorem Locally.exists_stronglyAdapted_ae_eq [TopologicalSpace E]
-    [IsCompletelyMetrizableSpace E] {p : (ι → Ω → E) → Prop}
+    [PseudoMetrizableSpace E] {p : (ι → Ω → E) → Prop}
     (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) :
     ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ ∀ᵐ ω ∂P, ∀ t, Y t ω = X t ω := by
-  classical
-  let Z n := stopIndicator (hX.localSeq n) X
-  have hZ : ∀ n, StronglyAdapted ℱ (Z n) := fun n ↦ hp _ (hX.stopIndicator_localSeq n)
-  let Y t ω := if ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c)
-    then limUnder atTop (fun n ↦ Z n t ω) else 0
-  refine ⟨Y, fun t ↦ ?_, ?_⟩
-  · let : MeasurableSpace Ω := ℱ t
-    exact (StronglyMeasurable.limUnder (fun n ↦ hZ n t)).ite
-      (StronglyMeasurable.measurableSet_exists_tendsto (fun n ↦ hZ n t))
-      stronglyMeasurable_const
-  · filter_upwards [IsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator
-      (X := X) hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence] with ω hω
-    intro t
-    have heq : (fun n ↦ Z n t ω) =ᶠ[atTop] fun _ ↦ X t ω :=
-      (hω t).mono fun n hn ↦ hn Set.self_mem_Iic
-    have hlim : Tendsto (fun n ↦ Z n t ω) atTop (𝓝 (X t ω)) :=
-      tendsto_const_nhds.congr' heq.symm
-    have hex : ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c) := ⟨_, hlim⟩
-    simp only [Y, ite_eq_left hex, hlim.limUnder_eq]
+  choose Y hY hYX using fun t ↦ exists_stronglyMeasurable_eq_of_eventually_eq
+    fun n ↦ hp _ (hX.stopIndicator_localSeq n) t
+  refine ⟨Y, hY, ?_⟩
+  filter_upwards [hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence
+    |>.ae_eventually_eqOn_stopIndicator (X := X)] with ω hω t
+  exact hYX t ω _ ((hω t).mono fun n hn ↦ hn Set.self_mem_Iic)
 
 end ProbabilityTheory
 

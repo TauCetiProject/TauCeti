@@ -38,6 +38,9 @@ integrals.
   strongly adapted iff every `X t` is a.e. equal to an `𝓕 t`-strongly measurable function.
 * `TauCeti.aestronglyAdapted_iff_stronglyAdapted`: for a complete filtration and values in a
   second-countable pseudometrizable space, a.e. strongly adapted processes are strongly adapted.
+* `MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae`: for a complete filtration, an adapted
+  process whose paths almost surely have a property satisfied by some path is indistinguishable from
+  an adapted process all of whose paths have it.
 
 ## Provenance
 
@@ -180,5 +183,21 @@ theorem aestronglyAdapted_iff_stronglyAdapted [PseudoMetrizableSpace E]
     [SecondCountableTopology E] [𝓕.IsComplete P] :
     AEStronglyAdapted X 𝓕 P ↔ StronglyAdapted 𝓕 X :=
   ⟨fun hX ↦ hX.stronglyAdapted, fun hX ↦ hX.aestronglyAdapted⟩
+
+/-- On a complete filtration, an adapted process whose paths almost surely have a property `p` which
+some path has, such as being càdlàg or nondecreasing, is indistinguishable from an adapted process
+all of whose paths have the property `p`. -/
+theorem _root_.MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae [𝓕.IsComplete P]
+    {p : (ι → E) → Prop} (hX : StronglyAdapted 𝓕 X) (hp : ∃ f, p f) (h : ∀ᵐ ω ∂P, p (X · ω)) :
+    ∃ Y : ι → Ω → E, StronglyAdapted 𝓕 Y ∧ (∀ ω, p (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+  classical
+  obtain ⟨f, hf⟩ := hp
+  have hG (t : ι) : MeasurableSet[𝓕 t] {ω | p (X · ω)} :=
+    Filtration.IsComplete.measurableSet_of_ae_eq .univ (eventuallyEqSet_univ.2 h)
+  refine ⟨fun t ω ↦ if p (X · ω) then X t ω else f t,
+    fun t ↦ (hX t).ite (hG t) stronglyMeasurable_const, fun ω ↦ ?_, ?_⟩
+  · by_cases hω : p (X · ω) <;> simp [hω, hf]
+  · filter_upwards [h] with ω hω t
+    simp [hω]
 
 end TauCeti
