@@ -55,6 +55,7 @@ uniqueness of crystal bases.
   submodule, so do those of `x` at members that the `Eₖ` detect modulo `𝔪`.
 * `TauCeti.mem_of_forall_isotypicCoord_mem_multiplicityLattice`: an element whose coefficients lie
   in the `T_λ` lies in `L`.
+* `TauCeti.IsRaisingBasis.raising_apply_eq_zero`: over a field, the raising operators kill `u_λ`.
 * `TauCeti.mem_iff_forall_isotypicCoord_mem`: an element lies in `L` if and only if its
   coefficients lie in the `T_λ`.
 
@@ -264,10 +265,11 @@ section Lattice
 variable {κ X K O : Type*} [CommRing K] [CommRing O] [IsLocalRing O] [Algebra O K]
 
 /-- The condition on a basis `β` of `V` with a distinguished member `u`, for lowering operators `Fₖ`
-and raising operators `Eₖ`. It is not required that the `Eₖ` kill `u`. The members of `β` have
-weights `wt`, and `Eₖ` maps weight `μ` to weight `shift k μ`. The example is a basis
-of the crystal lattice of the irreducible module `V(λ)` that consists of weight vectors and lifts
-its crystal basis, for Kashiwara's operators. -/
+and raising operators `Eₖ`. If `K` is a field, then the `Eₖ` kill `u`
+(`TauCeti.IsRaisingBasis.raising_apply_eq_zero`). The members of `β` have weights `wt`, and `Eₖ`
+maps weight `μ` to weight `shift k μ`. The example is a basis of the crystal lattice of the
+irreducible module `V(λ)` that consists of weight vectors and lifts its crystal basis, for
+Kashiwara's operators. -/
 structure IsRaisingBasis (O : Type*) [CommRing O] [IsLocalRing O] [Algebra O K]
     {V ι : Type*} [AddCommGroup V] [Module K V] [Module O V] (F E : κ → End K V)
     (shift : κ → X → X) (β : Basis ι K V) (wt : ι → X) (u : ι) : Prop where
@@ -454,5 +456,85 @@ theorem mem_iff_forall_isotypicCoord_mem [DecidableEq Λ]
 end Raising
 
 end Lattice
+
+section Field
+
+variable {κ X K O V ι : Type*} [Field K] [CommRing O] [IsLocalRing O] [Algebra O K]
+  [AddCommGroup V] [Module K V] [Module O V] {F E : κ → End K V} {shift : κ → X → X}
+  {β : Basis ι K V} {wt : ι → X} {u : ι}
+
+/-- If some nonzero element of weight `μ` of `V ⊗ K` is killed by all words of length `n` in the
+raising operators, then so is `u ⊗ 1`. Here `V ⊗ K` is a direct sum with one summand. -/
+private theorem IsRaisingBasis.lof_tmul_one_mem_wordKer (hβ : IsRaisingBasis O F E shift β wt u)
+    (n : ℕ) : ∀ μ, ∀ x ∈ isotypicWeightSpace (fun _ : Unit => K) (fun _ => β) (fun _ => wt) μ,
+      x ≠ 0 → x ∈ End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n →
+        lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∈
+          End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n := by
+  induction n with
+  | zero => exact fun μ x _ hx0 hx => absurd (by simpa using hx) hx0
+  | succ n ih =>
+    intro μ x hxμ hx0 hx
+    by_cases hE : ∀ k, isotypicMap (fun _ : Unit => K) (fun _ => E k) x = 0
+    swap
+    · obtain ⟨k, hk⟩ := not_forall.mp hE
+      exact End.monotone_wordKer _ n.le_succ <| ih _ _
+        (isotypicMap_mem_isotypicWeightSpace (fun _ => hβ.wt_eq_shift k) hxμ) hk
+        ((End.mem_wordKer_succ _).mp hx k)
+    -- `x` is killed by all raising operators, which detect the members of `β` other than `u`.
+    have hμ : wt u = μ := by
+      by_contra hμ
+      refine hx0 (isotypicCoord_ext (fun _ => β) fun l j => ?_)
+      rw [map_zero, ← Submodule.mem_bot O]
+      refine isotypicCoord_mem_of_forall_isotypicMap (E := fun _ : Unit => E) (fun i hi => ?_) hxμ
+        (fun k j => by rw [hE k, map_zero]; exact zero_mem _) j
+      obtain ⟨k, j', hkj⟩ := hβ.exists_repr_eq_single_add i fun h => hμ (h ▸ hi)
+      exact ⟨k, j', fun m hm => hkj m (hm.trans hi.symm)⟩
+    -- So `x` is a nonzero multiple of `u ⊗ 1`.
+    let a : K := isotypicCoord (fun _ => β) () u x
+    have hxa : x = a • lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) := by
+      refine isotypicCoord_ext (fun _ => β) fun l j => ?_
+      rw [map_smul, isotypicCoord_lof_tmul_self, Basis.repr_self]
+      rcases eq_or_ne j u with rfl | hj
+      · simp [a]
+      · rw [Finsupp.single_eq_of_ne hj, zero_smul, smul_zero]
+        exact mem_isotypicWeightSpace_iff.mp hxμ () j fun h =>
+          hj (hβ.eq_of_wt_eq j (h.trans hμ.symm))
+    have ha : a ≠ 0 := fun ha => hx0 (by rw [hxa, ha, zero_smul])
+    exact (Submodule.smul_mem_iff _ ha).mp (hxa ▸ hx)
+
+/-- Over a field, the raising operators kill the distinguished member of a raising basis. -/
+theorem IsRaisingBasis.raising_apply_eq_zero (hβ : IsRaisingBasis O F E shift β wt u) (k : κ) :
+    E k (β u) = 0 := by
+  by_contra hk
+  have hinj {v : V} (hv : lof K Unit (fun _ => V ⊗[K] K) () (v ⊗ₜ 1) = 0) : v = 0 :=
+    β.ext_elem fun j => by
+      have h := congrArg (isotypicCoord (fun _ : Unit => β) () j) hv
+      rw [isotypicCoord_lof_tmul_self, map_zero, smul_eq_mul, mul_one] at h
+      rw [h, map_zero, _root_.zero_apply]
+  -- Take the least `n` such that all words of length `n` kill `u ⊗ 1`. Then `Eₖ u ⊗ 1` is killed by
+  -- all words of length `n - 1`, and hence so is `u ⊗ 1`.
+  have hex := (End.iSup_wordKer_eq_top_iff _).mp
+    (iSup_wordKer_isotypicMap_eq_top (H := fun _ : Unit => K) fun _ => hβ.iSup_wordKer_eq_top)
+    (lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1))
+  classical
+  obtain ⟨n, hn, hmin⟩ : ∃ n, lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∈
+      End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n ∧
+        ∀ m < n, lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∉
+          End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) m :=
+    ⟨Nat.find hex, Nat.find_spec hex, fun _ => Nat.find_min hex⟩
+  cases n with
+  | zero => exact β.ne_zero u (hinj (by simpa using hn))
+  | succ n =>
+    have hu : lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∈
+        isotypicWeightSpace (fun _ : Unit => K) (fun _ => β) (fun _ => wt) (wt u) :=
+      mem_isotypicWeightSpace_iff.mpr fun l j hj => by
+        rw [isotypicCoord_lof_tmul_self, Basis.repr_self,
+          Finsupp.single_eq_of_ne fun h => hj (congrArg wt h), zero_smul]
+    refine hmin n n.lt_succ_self (hβ.lof_tmul_one_mem_wordKer n _ _
+      (isotypicMap_mem_isotypicWeightSpace (fun _ => hβ.wt_eq_shift k) hu) (fun h0 => hk ?_)
+      ((End.mem_wordKer_succ _).mp hn k))
+    exact hinj (by rwa [isotypicMap_lof_tmul] at h0)
+
+end Field
 
 end TauCeti
