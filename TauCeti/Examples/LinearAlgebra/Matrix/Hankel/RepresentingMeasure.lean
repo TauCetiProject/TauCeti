@@ -18,9 +18,9 @@ import TauCeti.Probability.Distributions.Cauchy.Support
 
 The rank formula `TauCeti.RepresentsUpTo.rank_hankelMatrix_eq_min` says that the Hankel section of
 size `n + 1` of the moments of `μ` has rank `min (n + 1) |supp μ|`. Here it is checked on the
-moments of `δ₀`, `δ₀ + δ₁`, `(δ₋₁ + δ₁) / 2`, the zero measure and Lebesgue measure on `[0, 1]`,
-and the Cauchy law shows that the integrability clause of `TauCeti.RepresentsUpTo` cannot be
-dropped from it.
+moments of `δ₀`, `(δ₋₁ + δ₁) / 2`, the zero measure and Lebesgue measure on `[0, 1]`; the Hankel
+determinants of the moments of `δ₀ + δ₁` are computed, and the Cauchy law shows that the
+integrability clause of `TauCeti.RepresentsUpTo` cannot be dropped from the rank formula.
 -/
 
 open MeasureTheory
