@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.Basic
 import TauCeti.Algebra.Polynomial.Div
@@ -35,6 +37,9 @@ material, as `AdjoinRoot.eq_mulRight_of_root_mul` in `TauCeti.RingTheory.AdjoinR
 ## Main results
 
 * `AdjoinRoot.root_X`: the root in the quotient by `X` is zero.
+* `AdjoinRoot.root_X_pow_pow`, `AdjoinRoot.root_X_pow_ne_zero`: the `n`-th power of the class of `X`
+  in `R[X]/(Xⁿ)` is zero, and the class itself is not zero for `n > 1`.
+* `AdjoinRoot.charP_X_pow`: `R[X]/(Xⁿ)` has the characteristic of `R` when `n ≠ 0`.
 * `AdjoinRoot.mk_X_pow_eq_mk_iff`: two polynomials have the same class in `R[X]/(Xⁿ)` if and only
   if their coefficients agree in all degrees strictly below `n`.
 * `AdjoinRoot.coeff_modByMonicHom_mk_X_pow`: the canonical representative
@@ -85,6 +90,25 @@ namespace AdjoinRoot
 theorem root_X {R : Type*} [CommRing R] : root (X : R[X]) = 0 := by
   rw [← mk_X]
   exact mk_self
+
+/-- The `n`-th power of the class of `X` in `R[X]/(Xⁿ)` is zero. -/
+@[simp]
+theorem root_X_pow_pow {R : Type*} [CommRing R] (n : ℕ) : root (X ^ n : R[X]) ^ n = 0 := by
+  rw [← mk_X, ← map_pow, mk_self]
+
+/-- The class of `X` in `R[X]/(Xⁿ)` is not zero if `R` is nontrivial and `n > 1`. -/
+theorem root_X_pow_ne_zero {R : Type*} [CommRing R] [Nontrivial R] {n : ℕ} (hn : 1 < n) :
+    root (X ^ n : R[X]) ≠ 0 := by
+  rw [← mk_X]
+  exact mk_ne_zero_of_natDegree_lt (monic_X_pow n) X_ne_zero (by simpa using hn)
+
+/-- The truncated polynomial algebra `R[X]/(Xⁿ)` has the characteristic of `R` when `n ≠ 0`. -/
+instance charP_X_pow {R : Type*} [CommRing R] (n : ℕ) [NeZero n] (p : ℕ) [CharP R p] :
+    CharP (AdjoinRoot (X ^ n : R[X])) p :=
+  -- evaluation at `0` is a left inverse of the inclusion of the constants
+  have h : Function.LeftInverse (lift (RingHom.id R) 0 (by simp [NeZero.ne n]))
+      (of (X ^ n : R[X])) := fun r ↦ by simp
+  charP_of_injective_ringHom h.injective p
 
 /-- Two polynomials have the same class in `R[X]/(Xⁿ)` if and only if their coefficients agree in
 all degrees strictly below `n`. -/
@@ -156,7 +180,7 @@ variable {R : Type*} [CommRing R]
 /-- **The class of `X` is nilpotent in `R[X]/(Xⁿ)`**: its `n`-th power vanishes. -/
 theorem isNilpotent_root_X_pow (n : ℕ) :
     IsNilpotent (AdjoinRoot.root ((X : R[X]) ^ n)) :=
-  ⟨n, by rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]⟩
+  ⟨n, AdjoinRoot.root_X_pow_pow n⟩
 
 /-- An element of `R[X]/((X-c)ⁿ)` whose value at `c` vanishes is nilpotent. -/
 private theorem isNilpotent_of_lift_eq_zero {c : R} {n : ℕ} [NeZero n]

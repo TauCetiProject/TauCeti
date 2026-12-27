@@ -9,19 +9,20 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.RingHom.Flat
+public import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.Polynomial.Derivation
 import TauCeti.Algebra.CharP.Frobenius.Flat
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Frobenius and closed functions on a truncated polynomial algebra
 
 Let `k` be a commutative ring of prime characteristic `p` and `B = k[x] / (x ^ p)`. For a smooth
 algebra over `𝔽_p`, the absolute Frobenius is injective and flat, and its image is the kernel of
-`d`. The algebra `B` is not smooth over `k`, and already for `k = 𝔽_p` these properties fail.
+`d`. The algebra `B` is not smooth over `k`. Already for `k = 𝔽_p` injectivity and flatness fail,
+although the image of the Frobenius of `B` is still the kernel of `d`.
 
 * The Frobenius of `B` maps to the kernel of `d : B → Ω[B⁄k]`, which is `k`, but it is not
   injective: if `k` is reduced, its kernel is the ideal `(x)`.
@@ -40,23 +41,7 @@ local notation "B" => AdjoinRoot (X ^ p : k[X])
 /-- The class of the variable in `B`. -/
 local notation "x" => AdjoinRoot.root (X ^ p : k[X])
 
-/-- The class of the variable in `k[x] / (x ^ p)` has `p`-th power zero. -/
-@[simp]
-public theorem root_pow : x ^ p = 0 := by
-  rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
-
-/-- The class of the variable in `k[x] / (x ^ p)` is not zero if `k` is nontrivial and `p > 1`. -/
-public theorem root_ne_zero [Nontrivial k] (hp : 1 < p) : x ≠ 0 := by
-  rw [← AdjoinRoot.mk_X]
-  exact AdjoinRoot.mk_ne_zero_of_natDegree_lt (monic_X_pow p) X_ne_zero (by simpa using hp)
-
 variable [hp : Fact p.Prime] [CharP k p]
-
-/-- For `k` of prime characteristic `p`, the ring `k[x] / (x ^ p)` has characteristic `p`. -/
-public instance : CharP B p := by
-  have := CharP.nontrivial_of_char_ne_one (R := k) hp.out.ne_one
-  have : Nontrivial B := ⟨x, 0, root_ne_zero k p hp.out.one_lt⟩
-  exact charP_of_ringHom_of_prime (algebraMap k B) p
 
 /-- For `k` of prime characteristic `p` and `B = k[x] / (x ^ p)`, the kernel of `d : B → Ω[B⁄k]`
 consists of the constants. -/
@@ -99,19 +84,17 @@ the ideal `(x)`. -/
 public theorem ker_frobenius [IsReduced k] :
     RingHom.ker (frobenius B p) = Ideal.span {x} := by
   refine le_antisymm (fun b hb ↦ ?_) ?_
-  · obtain ⟨f, rfl⟩ := AdjoinRoot.mk_surjective b
-    rw [RingHom.mem_ker, frobenius_def, ← map_pow, AdjoinRoot.mk_eq_zero] at hb
-    have hf : f.coeff 0 ^ p = 0 := by
-      rw [coeff_zero_eq_eval_zero, ← eval_pow, ← coeff_zero_eq_eval_zero]
-      exact X_pow_dvd_iff.mp hb 0 hp.out.pos
-    rw [Ideal.mem_span_singleton, ← AdjoinRoot.mk_X]
-    exact map_dvd _ (X_dvd_iff.mpr (eq_zero_of_pow_eq_zero hf))
-  · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, frobenius_def, root_pow]
+  · obtain ⟨f, rfl⟩ := PowerSeries.jet_surjective b
+    rw [RingHom.mem_ker, frobenius_def] at hb
+    rw [PowerSeries.jet_mem_span_root_iff hp.out.ne_zero]
+    exact (PowerSeries.isNilpotent_constantCoeff_of_isNilpotent_jet hp.out.ne_zero ⟨p, hb⟩).eq_zero
+  · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, frobenius_def, AdjoinRoot.root_X_pow_pow]
 
 /-- For `k` of prime characteristic `p`, the Frobenius of `k[x] / (x ^ p)` is not flat. -/
 public theorem not_flat_frobenius : ¬ (frobenius B p).Flat := fun h ↦
   have := isReduced_of_flat_frobenius p hp.out.one_lt h
   have := CharP.nontrivial_of_char_ne_one (R := k) hp.out.ne_one
-  root_ne_zero k p hp.out.one_lt (eq_zero_of_pow_eq_zero (root_pow k p))
+  AdjoinRoot.root_X_pow_ne_zero hp.out.one_lt
+    (eq_zero_of_pow_eq_zero (AdjoinRoot.root_X_pow_pow (R := k) p))
 
 end TauCeti.Examples.TruncatedPolynomial
