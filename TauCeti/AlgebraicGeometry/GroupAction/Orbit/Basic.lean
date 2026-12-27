@@ -24,6 +24,9 @@ pulled-back section is the preimage of the original orbit (`orbit_pullback`), an
 when `f` is universally open the same holds for the orbit closure and boundary
 (`orbitClosure_pullback`, `orbitBoundary_pullback`).
 
+For the two-sided action `g • y = f₁ g * y * (f₂ g)⁻¹` of `G` on a group scheme through two
+homomorphisms, the orbit of `a` is the image of `g ↦ (f₁ g)⁻¹ * a * f₂ g` (`orbit_twoSided`).
+
 Translation by any section of `G` preserves all
 three sets, and moving the base section by the action gives the same orbit.
 The translation homeomorphisms assemble into an action of the sections of `G`
@@ -213,6 +216,19 @@ theorem orbitBoundary_pullback {S' : Scheme.{u}} (f : S' ⟶ S) [UniversallyOpen
     orbitClosure_pullback, orbit_pullback]
 
 end Monoid
+
+/-- The orbit of a section `a` under the two-sided action `g • y = f₁ g * y * (f₂ g)⁻¹` through two
+homomorphisms `f₁ f₂ : K ⟶ H` of group schemes is the image of `g ↦ (f₁ g)⁻¹ * a * f₂ g`. -/
+theorem orbit_twoSided {K H : Over S} [GrpObj K] [GrpObj H] (f₁ f₂ : K ⟶ H) [IsMonHom f₁]
+    [IsMonHom f₂] (a : 𝟙_ (Over S) ⟶ H) :
+    letI := ModObj.twoSided f₁ f₂
+    orbit K a = Set.range (f₁⁻¹ * (toUnit K ≫ a) * f₂).left := by
+  let := ModObj.twoSided f₁ f₂
+  have hι (f : K ⟶ H) [IsMonHom f] : ι[K] ≫ f = f⁻¹ := by rw [GrpObj.inv_hom, Hom.inv_def]
+  have h : ι[K] ≫ orbitMap K a = f₁⁻¹ * (toUnit K ≫ a) * f₂ := by
+    rw [comp_orbitMap, ModObj.smul_twoSided, hι, hι, inv_inv]
+  rw [orbit_def]
+  exact (range_eq_range_of_surjective _ _ ι[K].left (congrArg (fun f ↦ f.left) h)).symm
 
 variable [GrpObj G] [ModObj G X]
 
