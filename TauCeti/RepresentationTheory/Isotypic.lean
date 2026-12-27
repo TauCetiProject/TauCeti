@@ -14,6 +14,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
 /-!
 # Isotypic components of a representation
@@ -474,15 +475,13 @@ theorem exists_isCompleteIrreducibleFamily [IsSemisimpleRing k[G]] :
       (f.trans (TauCeti.Representation.ofModule'AsModuleEquiv (I j)))).isotypicComponent_eq
   · have : IsSimpleModule k[G] (k[G] ⧸ M) :=
       isSimpleModule_iff_quot_maximal.2 ⟨M, hM, ⟨.refl _ _⟩⟩
-    obtain ⟨J, ⟨g⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule k[G] (k[G] ⧸ M)
-    have hJ : IsSimpleModule k[G] J := .congr g.symm
-    refine ⟨e ⟨_, J, hJ, rfl⟩, ?_⟩
-    have h := hIe (e ⟨_, J, hJ, rfl⟩)
+    let c : isotypicComponents k[G] k[G] :=
+      ⟨_, TauCeti.isotypicComponent_mem_isotypicComponents k[G] (k[G] ⧸ M)⟩
+    have h := hIe (e c)
     rw [e.symm_apply_apply] at h
-    have := hI (e ⟨_, J, hJ, rfl⟩)
-    obtain ⟨f⟩ := isIsotypicOfType_submodule_iff.1 (.isotypicComponent k[G] k[G] _) J
-      (J.le_isotypicComponent.trans h.le)
-    exact ⟨(g.trans f).trans (TauCeti.Representation.ofModule'AsModuleEquiv _).symm⟩
+    have := hI (e c)
+    obtain ⟨f⟩ := TauCeti.isotypicComponent_eq_iff.1 h
+    exact ⟨e c, ⟨f.trans (TauCeti.Representation.ofModule'AsModuleEquiv _).symm⟩⟩
 
 end CompleteFamily
 

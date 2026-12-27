@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.FirstOrder.HigherOrder
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 
 /-!
 # Smooth real Cauchy–Riemann operators on higher-order Sobolev sections
@@ -50,6 +51,8 @@ first-order operators with smooth zeroth-order term at order `k + 1`,
   operators differ by a zeroth-order term.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevSuccL_ofContMDiffSection_ae`: on
   `C^{k+1}` sections the realization is `D`.
+* `TauCeti.IsRealCauchyRiemannOperator.represents_sobolevSuccL`: if a `C^{k+1}` section `s`
+  represents `w`, then `D s` represents the realization at `w`.
 
 ## References
 
@@ -202,6 +205,18 @@ theorem chartValueL_sobolevSuccL_ofContMDiffSection_ae
   exact chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae k (fun s _ _ hz ↦
     A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
       ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
+
+/-- **The realization on representatives.** If a `Cⁿ` section `s`, `k + 1 ≤ n`, represents the
+Sobolev section `w`, then the one-form `D s` represents the realization of `D` at `w`. -/
+theorem represents_sobolevSuccL {n : WithTop ℕ∞} (hn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n)
+    (s : Cₛ^n⟮𝓘(ℝ, ℂ); F, V⟯) {w : SobolevSection A μ p (k + 1)} (hw : w.Represents s) :
+    SobolevSection.Represents (A := A.tangentHom)
+      (hD.sobolevSuccL A hDs μ p k w : SobolevSection A.tangentHom μ p k) (D s) := fun i ↦ by
+  rw [← ContMDiffSection.coe_ofLE hn s] at hw ⊢
+  rw [SobolevSection.eq_of_ae_eq_coord hw
+    (SobolevSection.chartValueL_ofContMDiffSection_ae A μ p (k + 1) _)]
+  exact (ae_image_tangentHom_iff A μ i).2
+    (chartValueL_sobolevSuccL_ofContMDiffSection_ae A hD hDs μ p k _ i)
 
 /-- **Zeroth-order perturbations.** The realizations at order `k + 1` of two smooth real
 Cauchy–Riemann operators `D` and `D'` differ by a zeroth-order term: in chart `i`, the difference

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Isotypic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionMap.Representation
-public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Representation
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Fredholm
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
@@ -32,7 +31,6 @@ the isotypic decompositions (`ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap
 
 ## Main definitions
 
-* `TauCeti.zeroOneSobolevSections.representation`: the action on Sobolev `(0,1)`-forms.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevIntertwiningMap`: the realization of an equivariant
   Cauchy–Riemann operator, as a continuous intertwining map.
 
@@ -86,32 +84,6 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   (h01 : ∀ g θ, (∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) →
     ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (ρ' g θ x))
 
-/-! ### The action on Sobolev `(0,1)`-forms -/
-
-section ZeroOne
-
-variable (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
-
-/-- **Group actions on Sobolev `(0,1)`-forms.** The action on `W^{k,p}(M, Λ^{0,1} ⊗ V)` induced by
-an action of `Γ` on `V`-valued one-forms by smooth maps of sections which preserve the type `(0,1)`:
-the restriction of the action on Sobolev one-forms (`TauCeti.SobolevSection.representation`). -/
-def zeroOneSobolevSections.representation :
-    ContRepresentation ℝ Γ (zeroOneSobolevSections A μ p k) :=
-  (SobolevSection.representation A.tangentHom hρ' μ p k).subrepresentation _ fun g w hw ↦ by
-    obtain ⟨θ, hθ, hwθ⟩ := SobolevSection.exists_isZeroOneForm_represents ⟨w, hw⟩
-    exact mem_zeroOneSobolevSections_of_isZeroOneForm
-      (SobolevSection.Represents.representation hwθ g) (h01 g θ hθ)
-
-/-- The one-form underlying the image of a Sobolev `(0,1)`-form under the action of `g`. -/
-@[simp]
-theorem zeroOneSobolevSections.coe_representation_apply (g : Γ)
-    (w : zeroOneSobolevSections A μ p k) :
-    (representation A hρ' h01 μ p k g w : SobolevSection A.tangentHom μ p k) =
-      SobolevSection.representation A.tangentHom hρ' μ p k g w :=
-  ContRepresentation.coe_subrepresentation_apply g w
-
-end ZeroOne
-
 namespace IsRealCauchyRiemannOperator
 
 variable {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
@@ -130,27 +102,16 @@ include hDρ hp in
 theorem sobolevSuccL_representation (g : Γ) (w : SobolevSection A μ p (k + 1)) :
     hD.sobolevSuccL A hDs μ p k (SobolevSection.representation A hρ μ p (k + 1) g w) =
       zeroOneSobolevSections.representation A hρ' h01 μ p k g (hD.sobolevSuccL A hDs μ p k w) := by
-  -- On smooth sections the realization is represented by `D`.
-  have key (t : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) {w : SobolevSection A μ p (k + 1)} (hw : w.Represents t) :
-      SobolevSection.Represents (A := A.tangentHom)
-        (hD.sobolevSuccL A hDs μ p k w : SobolevSection A.tangentHom μ p k) (D t) := by
-    intro i
-    have h := chartValueL_sobolevSuccL_ofContMDiffSection_ae A hD hDs μ p k
-      (ContMDiffSection.ofLE ENat.LEInfty.out t) i
-    have hμ : μ.restrict (A.image i : Set ℂ) = μ.restrict (A.tangentHom.image i : Set ℂ) :=
-      congrArg (fun U : TopologicalSpace.Opens ℂ ↦ μ.restrict (U : Set ℂ))
-        (A.image_tangentHom i).symm
-    simp only [hμ, ContMDiffSection.coe_ofLE] at h
-    rwa [SobolevSection.eq_of_ae_eq_coord hw
-      (SobolevSection.represents_ofContMDiffSection_ofLE A μ p ENat.LEInfty.out t)]
   refine (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A μ p (k + 1) hp).induction_on w
     (isClosed_eq (by fun_prop) (by fun_prop)) fun s ↦ Subtype.ext ?_
   have hs : SobolevSection.Represents (((SobolevSection.ofContMDiffSection A μ p (k + 1)).comp
       (ContMDiffSection.ofLE (I := 𝓘(ℝ, ℂ)) (F := F) (V := V) ENat.LEInfty.out)) s) s :=
     SobolevSection.represents_ofContMDiffSection_ofLE A μ p ENat.LEInfty.out s
   rw [zeroOneSobolevSections.coe_representation_apply, eq_comm,
-    SobolevSection.representation_apply_eq_iff (key s hs), ← hDρ]
-  exact key ⟨ρ g s, (hρ g).contMDiff_apply s⟩ (SobolevSection.Represents.representation hs g)
+    SobolevSection.representation_apply_eq_iff
+      (represents_sobolevSuccL A hD hDs μ p k ENat.LEInfty.out s hs), ← hDρ]
+  exact represents_sobolevSuccL A hD hDs μ p k ENat.LEInfty.out
+    ⟨ρ g s, (hρ g).contMDiff_apply s⟩ (SobolevSection.Represents.representation hs g)
 
 /-- **The realization of an equivariant Cauchy–Riemann operator as an intertwining map.** The
 realization `W^{k+1,p} → W^{k,p}`, `1 ≤ p < ∞`, of a smooth real Cauchy–Riemann operator `D` with

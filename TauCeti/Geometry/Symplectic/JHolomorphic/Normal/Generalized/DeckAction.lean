@@ -187,6 +187,38 @@ theorem coe_generalizedNormalKernelEquivInvariants_apply [CompactSpace S] [T2Spa
     (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ))
     hφs (not_eventuallyConst hφ hneφ) hΓ ⟨ν, hν⟩ x
 
+/-- The inverse of `TauCeti.generalizedNormalKernelEquivInvariants` is the descent of invariant
+solutions: its value at `φ x` is that of the solution at `x`, read through
+`N_(u ∘ φ) ≃ φ*N_u`. -/
+@[simp]
+theorem coe_generalizedNormalKernelEquivInvariants_symm_apply [CompactSpace S] [T2Space S]
+    (hφs : Function.Surjective φ) (hΓ : ∀ x y, φ x = φ y → ∃ g : Γ, g • x = y)
+    (η : letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+      letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+      (generalizedNormalKernel hJuφ hneφ ⊓
+        (deckSectionRepresentation hinv (generalizedNormalCompEquiv hJu hne hφ hneφ)).invariants :
+          Submodule ℝ (Π x, (generalizedNormalComplexStructure hJuφ hneφ).Fiber x))) (x : S') :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+    ((generalizedNormalKernelEquivInvariants hJu hne hφ hneφ hinv hφs hΓ).symm η :
+        Π y, (generalizedNormalComplexStructure hJu hne).Fiber y) (φ x) =
+      generalizedNormalCompEquiv hJu hne hφ hneφ x
+        ((η : Π x, (generalizedNormalComplexStructure hJuφ hneφ).Fiber x) x) := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  let := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+  let := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+  refine ((generalizedNormalCompEquiv hJu hne hφ hneφ x).symm_apply_eq).1 ?_
+  rw [← coe_generalizedNormalKernelEquivInvariants_apply hJu hne hφ hneφ hinv hφs hΓ,
+    LinearEquiv.apply_symm_apply]
+
 /-! ### Equivariance -/
 
 variable [ContMDiffConstSMul 𝓘(ℝ, ℂ) ∞ Γ S']

@@ -15,10 +15,11 @@ Let `φ : M → N` be a holomorphic map of Riemann surfaces, with `M` closed, an
 on `M` by biholomorphisms with `φ ∘ g = φ`. Let `W ≅ φ*V`, and let `D'` be the operator on `W`
 which corresponds to the pullback `φ*D` of a real Cauchy–Riemann operator `D` on `V`. The deck
 actions `η ↦ η ∘ g⁻¹` on sections of `W` and `θ ↦ θ ∘ d(g⁻¹)` on `W`-valued `(0,1)`-forms
-(`TauCeti.deckSectionRepresentation`, `TauCeti.deckFormRepresentation`) are smooth maps of sections,
-so they act on all Sobolev spaces, and the realizations `W^{k+1,p} → W^{k,p}` of `D'` commute with
-them: they form a continuous intertwining map
-(`TauCeti.IsRealCauchyRiemannOperator.deckIntertwiningMap`). This map is an instance of
+(`TauCeti.deckSectionRepresentation`, `TauCeti.deckFormRepresentation`) are smooth maps of sections
+(`TauCeti.isSmoothSectionMap_deckSectionRepresentation`,
+`TauCeti.isSmoothSectionMap_deckFormRepresentation`), so they act on all Sobolev spaces, and the
+realizations `W^{k+1,p} → W^{k,p}` of `D'` commute with them: they form a continuous intertwining
+map (`TauCeti.IsRealCauchyRiemannOperator.deckIntertwiningMap`). This map is an instance of
 `TauCeti.IsRealCauchyRiemannOperator.sobolevIntertwiningMap`
 (`TauCeti.IsRealCauchyRiemannOperator.deckIntertwiningMap_eq_sobolevIntertwiningMap`), so for a
 finite group `Γ` and `1 < p < ∞` the blocks of `D'` between the isotypic components are Fredholm
@@ -30,12 +31,6 @@ adding up to the index of `D'`
 
 * `TauCeti.IsRealCauchyRiemannOperator.deckIntertwiningMap`: the realization of `D'` as a continuous
   intertwining map for the deck actions.
-
-## Main results
-
-* `TauCeti.isSmoothSectionMap_deckSectionRepresentation`,
-  `TauCeti.isSmoothSectionMap_deckFormRepresentation`: the deck actions are by smooth maps of
-  sections.
 
 ## References
 
@@ -79,27 +74,6 @@ variable {Γ : Type*} [Group Γ] [MulAction Γ M] [ContMDiffConstSMul 𝓘(ℝ, 
   (hΨ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] F)) ∞ fun x ↦
     TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
       ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x))
-
-include hΨ
-
-omit [T2Space M] [IsManifold 𝓘(ℂ) ∞ M] [IsManifold 𝓘(ℂ) ∞ N] in
-/-- The deck action of `g` on sections is a smooth map of sections covering `x ↦ g⁻¹ • x`. -/
-theorem isSmoothSectionMap_deckSectionRepresentation (g : Γ) :
-    IsSmoothSectionMap ℂ F F (fun x : M ↦ g⁻¹ • x) (deckSectionRepresentation hinv Ψ g) where
-  map_smul_fun f s := deckSectionRepresentation_smul hinv Ψ g f s
-  contMDiff_apply s := by
-    have := FiniteDimensional.completeSpace ℝ F
-    exact contMDiff_deckSectionRepresentation hinv hΨ le_rfl g s.contMDiff
-
-omit [IsManifold 𝓘(ℂ) ∞ N] in
-/-- The deck action of `g` on one-forms is a smooth map of sections covering `x ↦ g⁻¹ • x`. -/
-theorem isSmoothSectionMap_deckFormRepresentation [ContMDiffVectorBundle ∞ F W 𝓘(ℝ, ℂ)] (g : Γ) :
-    IsSmoothSectionMap ℂ (ℂ →L[ℝ] F) (ℂ →L[ℝ] F) (fun x : M ↦ g⁻¹ • x)
-      (deckFormRepresentation 𝓘(ℝ, ℂ) hinv Ψ g) where
-  map_smul_fun f θ := deckFormRepresentation_smul hinv Ψ g f θ
-  contMDiff_apply θ := by
-    have := FiniteDimensional.completeSpace ℝ F
-    exact contMDiff_deckFormRepresentation hinv hΨ g θ.contMDiff
 
 namespace IsRealCauchyRiemannOperator
 

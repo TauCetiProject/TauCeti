@@ -165,4 +165,16 @@ theorem coe_smoothKernelEquivInvariants_apply (t : hD.smoothKernel) (x : M) :
       (Ψ x).symm ((t : ∀ y, V y) (φ x)) :=
   (rfl)
 
+/-- The inverse of `smoothKernelEquivInvariants` is the descent of invariant solutions: its value at
+`φ x` is that of the solution at `x`, read in `V (φ x)`. -/
+@[simp]
+theorem coe_smoothKernelEquivInvariants_symm_apply
+    (s : (hD'.smoothKernel ⊓ (deckSectionRepresentation hinv Ψ).invariants :
+      Submodule ℝ (∀ x, W x))) (x : M) :
+    ((smoothKernelEquivInvariants hinv hΨ hD hφ hD' hDD' hDs hφs hne hΓ).symm s : ∀ y, V y) (φ x) =
+      Ψ x ((s : ∀ x, W x) x) := by
+  refine ((Ψ x).symm_apply_eq).1 ?_
+  rw [← coe_smoothKernelEquivInvariants_apply hinv hΨ hD hφ hD' hDD' hDs hφs hne hΓ,
+    LinearEquiv.apply_symm_apply]
+
 end TauCeti.IsRealCauchyRiemannOperator
