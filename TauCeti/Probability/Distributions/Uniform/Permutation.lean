@@ -129,7 +129,7 @@ theorem integral_card_fixedPoints_uniformOn_perm {α : Type*} [Fintype α] [Deci
     ∫ σ, (Finset.card {x | σ x = x} : ℝ) ∂uniformOn (Set.univ : Set (Equiv.Perm α)) = 1 := by
   simp_rw [← Equiv.Perm.smul_def]
   -- The action of `Equiv.Perm α` on `α` is transitive, so it has exactly one orbit.
-  rw [integral_card_fixedPoints_uniformOn, Nat.cast_eq_one, Nat.card_eq_one_iff_unique]
+  rw [integral_card_fixedBy_uniformOn, Nat.cast_eq_one, Nat.card_eq_one_iff_unique]
   exact ⟨(MulAction.pretransitive_iff_subsingleton_quotient _ _).1 inferInstance,
     .map (Quotient.mk _) inferInstance⟩
 

@@ -78,7 +78,7 @@ theorem map_smul_uniformOn_univ {G α : Type*} [Group G] [Finite G]
 /-- **The mean number of fixed points of a uniform group element.** A uniform element of a finite
 group acting on a finite type has, on average, as many fixed points as there are orbits. This is
 Burnside's lemma. -/
-theorem integral_card_fixedPoints_uniformOn {G α : Type*} [Group G] [Finite G]
+theorem integral_card_fixedBy_uniformOn {G α : Type*} [Group G] [Finite G]
     [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype α] [DecidableEq α] [MulAction G α] :
     ∫ g, (Finset.card {x : α | g • x = x} : ℝ) ∂uniformOn (univ : Set G) =
       Nat.card (MulAction.orbitRel.Quotient G α) := by
