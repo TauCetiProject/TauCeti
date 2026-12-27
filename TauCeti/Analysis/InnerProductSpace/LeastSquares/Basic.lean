@@ -150,6 +150,15 @@ theorem exists_isLeastSquares [(range X).HasOrthogonalProjection] :
   obtain ⟨b, hb⟩ := (range X).starProjection_apply_mem y
   exact ⟨b, isLeastSquares_iff_apply_eq_starProjection.mpr hb⟩
 
+/-- A linear reconstruction from the fitted value suffices to recover a least-squares
+solution. This formulation also allows a left inverse other than the usual pseudoinverse. -/
+theorem IsLeastSquares.eq_apply_starProjection [(range X).HasOrthogonalProjection]
+    (hb : X.IsLeastSquares y b)
+    {A : F →ₗ[𝕜] E} (hA : A ∘ₗ X = LinearMap.id) :
+    b = A (X.range.starProjection y) := by
+  rw [← isLeastSquares_iff_apply_eq_starProjection.mp hb]
+  exact (LinearMap.congr_fun hA b).symm
+
 end General
 
 section Kernel
@@ -260,6 +269,21 @@ theorem isLeastSquares_iff_adjoint_apply :
     X.IsLeastSquares y b ↔ X.adjoint (X b) = X.adjoint y := by
   rw [isLeastSquares_iff_sub_mem_orthogonal_range, orthogonal_range, mem_ker, map_sub,
     sub_eq_zero, eq_comm]
+
+/-- For an injective design the inverse of the Gram operator is a left inverse. -/
+theorem ringInverse_adjoint_comp_self_comp (hX : Function.Injective X) :
+    Ring.inverse (X.adjoint ∘ₗ X) ∘ₗ X.adjoint ∘ₗ X = LinearMap.id := by
+  have hu : IsUnit (X.adjoint ∘ₗ X) := by
+    rwa [LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_adjoint_comp_self, LinearMap.ker_eq_bot]
+  exact Ring.inverse_mul_cancel _ hu
+
+/-- The inverse Gram formula gives a least-squares solution for an injective design. -/
+theorem isLeastSquares_ringInverse_adjoint (hX : Function.Injective X) (y : F) :
+    X.IsLeastSquares y (Ring.inverse (X.adjoint ∘ₗ X) (X.adjoint y)) := by
+  rw [isLeastSquares_iff_adjoint_apply]
+  have hmul : (X.adjoint ∘ₗ X) * Ring.inverse (X.adjoint ∘ₗ X) = 1 :=
+    mul_eq_one_comm.mp (ringInverse_adjoint_comp_self_comp hX)
+  exact LinearMap.congr_fun hmul (X.adjoint y)
 
 end FiniteDimensional
 
