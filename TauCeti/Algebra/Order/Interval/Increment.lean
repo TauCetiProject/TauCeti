@@ -16,10 +16,12 @@ import Mathlib.Order.Lattice
 For a function `f` on a linear order with values in an additive group, the increment of `f` over
 `(a, b]` clipped at `d`, minus the same increment clipped at `c`, is the increment of `f` over the
 intersection `(max a c, min b d]` of the intervals `(a, b]` and `(c, d]`. This is the identity
-behind the associativity of elementary integrals.
+behind the associativity of elementary integrals. A single clipped increment is an increment that
+starts at `a`.
 
 ## Main results
 
+* `TauCeti.apply_min_sub_apply_min`: the increment over an interval clipped at a point.
 * `TauCeti.apply_min_sub_apply_min_sub_apply_min_sub_apply_min`: the increment over an
   intersection of two intervals.
 -/
@@ -27,6 +29,14 @@ behind the associativity of elementary integrals.
 public section
 
 namespace TauCeti
+
+/-- For `a ≤ b`, the increment of `f` over `(a, b]` clipped at `c` is the increment of `f` from `a`
+to `max a (min b c)`. It is `0` when `c ≤ a`. -/
+theorem apply_min_sub_apply_min {ι M : Type*} [LinearOrder ι] [AddGroup M] (f : ι → M) {a b : ι}
+    (hab : a ≤ b) (c : ι) : f (min b c) - f (min a c) = f (max a (min b c)) - f a := by
+  rcases le_total a c with h | h
+  · rw [max_eq_right (le_min hab h), min_eq_left h]
+  · rw [min_eq_right (h.trans hab), min_eq_right h, max_eq_left h, sub_self, sub_self]
 
 /-- The increment of `f` over `(a, b]` clipped at `d`, minus its increment over `(a, b]` clipped at
 `c`, is the increment of `f` over the intersection `(max a c, min b d]` of `(a, b]` and `(c, d]`,

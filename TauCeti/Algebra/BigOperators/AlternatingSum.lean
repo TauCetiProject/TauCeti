@@ -25,9 +25,9 @@ commutative group, the evaluation of the alternating triangular double sum
 `∑_{j = 0}^n ∑_{r ≤ j} (-1)^(j - r) = n / 2 + 1`, and the cancellation of alternating double sums
 whose terms satisfy the simplicial identity, which is the combinatorial core of `d ∘ d = 0` for
 alternating face map differentials. It also provides finite Euler sums for explicitly supported
-`ℤ`-graded families, including support independence, additivity, and translation of the grading,
-and shows that these sums stabilise as the set of degrees grows exactly when the family has finite
-support.
+`ℤ`-graded families, including support independence, comparison with the alternating `finsum`,
+additivity, and translation of the grading, and shows that these sums stabilise as the set of
+degrees grows exactly when the family has finite support.
 Finally, it relates the alternating sums `xₙ - xₙ₋₁ + ⋯ ± x₀`, which appear in the strong Morse
 inequalities, to the Euler sums `x₀ - x₁ + ⋯ ± xₙ` and to each other, and computes an alternating
 sum of a finitely supported sequence shifted up by `r` as `(-1)ʳ` times its alternating `finsum`.
@@ -92,6 +92,14 @@ theorem finiteEulerSum_eq_of_eq_zero (f : ℤ → G) {s t : Finset ℤ}
   rw [finiteEulerSum_def, finiteEulerSum_def]
   exact Finset.sum_congr_of_eq_on_inter (fun n hn hnt ↦ by rw [ht n hn hnt, smul_zero])
     (fun n hn hns ↦ by rw [hs n hn hns, smul_zero]) fun _ _ _ ↦ rfl
+
+/-- The Euler sum of a family over a finite set of degrees outside which the family vanishes is its
+alternating `finsum`. -/
+theorem finiteEulerSum_eq_finsum (f : ℤ → G) {s : Finset ℤ} (hs : ∀ n ∉ s, f n = 0) :
+    finiteEulerSum f s = ∑ᶠ n : ℤ, (n.negOnePow : ℤ) • f n := by
+  rw [finiteEulerSum_def]
+  exact (finsum_eq_sum_of_support_subset _ <| Function.support_subset_iff'.2 fun n hn ↦ by
+    rw [hs n hn, smul_zero]).symm
 
 /-- The Euler sums of a family have a common value over all sufficiently large finite sets of
 degrees exactly when the family has finite support. -/
