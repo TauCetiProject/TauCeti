@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
-import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Algebra.SMulMem
 
 /-!
-# Multiples by units of `ℤ[v, v⁻¹]`
+# Multiples by powers of `-v^d` in submodules over `ℤ[v, v⁻¹]`
 
 Let `K` be a field over `A = ℤ[v, v⁻¹]`. The elements `(-v^d)^n` of `K` are images of units of `A`,
 so an `A`-submodule of a `K`-vector space contains `(-v^d)^n x` exactly when it contains `x`. The
@@ -17,7 +17,6 @@ analogous stability under `(v^d)^n` is `TauCeti.laurentParameter_pow_zpow_smul_m
 
 ## Main results
 
-* `TauCeti.algebraMap_units_zpow_smul_mem_iff`: the statement for the image of any unit.
 * `TauCeti.neg_laurentParameter_pow_zpow_smul_mem_iff`: the statement for `(-v^d)^n`.
 -/
 
@@ -28,18 +27,6 @@ open LaurentPolynomial
 namespace TauCeti
 
 variable {M σ : Type*} [SetLike σ M] {S : σ} {x : M}
-
-/-- If `u` is a unit of `A` with image `c` in a field `K`, then an `A`-submodule of a `K`-vector
-space contains `c^n x` exactly when it contains `x`. -/
-theorem algebraMap_units_zpow_smul_mem_iff {A K : Type*} [CommSemiring A] [DivisionRing K]
-    [Algebra A K] [AddCommMonoid M] [Module K M] [Module A M] [IsScalarTower A K M]
-    [SMulMemClass σ A M] (u : Aˣ) (n : ℤ) : algebraMap A K u ^ n • x ∈ S ↔ x ∈ S := by
-  have h (m : ℤ) {y : M} (hy : y ∈ S) : algebraMap A K u ^ m • y ∈ S := by
-    rw [← map_units_zpow, algebraMap_smul]
-    exact SMulMemClass.smul_mem _ hy
-  refine ⟨fun hx => ?_, h n⟩
-  have hu : algebraMap A K u ≠ 0 := (u.isUnit.map (algebraMap A K)).ne_zero
-  simpa only [smul_smul, ← zpow_add₀ hu, neg_add_cancel, zpow_zero, one_smul] using h (-n) hx
 
 /-- A `ℤ[v, v⁻¹]`-submodule of a `K`-vector space contains `(-v^d)^n x` exactly when it contains
 `x`. -/

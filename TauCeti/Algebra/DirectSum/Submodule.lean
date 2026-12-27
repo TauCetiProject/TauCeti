@@ -28,8 +28,6 @@ equivalence of the ambient modules.
 * `TauCeti.DirectSum.smul_piSubmodule`: `I • piSubmodule N` is the direct sum of the `I • N i`.
 * `TauCeti.DirectSum.span_piSubmodule`: its `S`-span is the direct sum of the `S`-spans of the
   `N i`.
-* `TauCeti.DirectSum.linearMap_apply_eq_sum_support`: a linear map out of a direct sum is the sum of
-  its values on the components.
 * `TauCeti.DirectSum.congrSubmodules`: if a linear equivalence of `V` with `V'` carries `N` to `N'`
   and `S i` to `S' i`, an isomorphism `N ≃ ⨁ i, S i` gives an isomorphism `N' ≃ ⨁ i, S' i`.
 -/
@@ -103,14 +101,6 @@ theorem span_piSubmodule (N : ∀ i, Submodule R (M i)) :
   refine iSup_le fun i ↦ (Submodule.map_span_le _ _ _).mpr fun v hv ↦ ?_
   rw [lof_eq_lof S R]
   exact Submodule.subset_span (lof_mem_piSubmodule_iff.mpr hv)
-
-/-- The value of a linear map `f` on an element `x` of a direct sum is the sum of the values of `f`
-on the components of `x`. -/
-theorem linearMap_apply_eq_sum_support [DecidableEq ι] [∀ (i : ι) (m : M i), Decidable (m ≠ 0)]
-    {P : Type*} [AddCommMonoid P] [Module R P] (f : (⨁ i, M i) →ₗ[R] P) (x : ⨁ i, M i) :
-    f x = ∑ i ∈ DFinsupp.support x, f (DirectSum.lof R ι M i (x i)) := by
-  conv_lhs => rw [← DirectSum.sum_support_of x, map_sum]
-  simp only [DirectSum.lof_eq_of]
 
 section Congr
 

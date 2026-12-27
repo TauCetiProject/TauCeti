@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BraidOperator.Piece
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SimpleRootDecomposition
+import TauCeti.Algebra.DirectSum.LinearMap
 import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.Algebra.Module.Submodule.Map
 
@@ -27,8 +28,8 @@ anti-involution `reverse` and the Chevalley involution.
 
 ## Main definitions and results
 
-* `integralFormPositiveRemoveRightKer_eq_inf_map_braidOperator`: the kernel of the right skew
-  derivative on `U_A^+` is `U_A^+ ∩ Tᵢ(U_A^+)`.
+* `mem_integralFormPositiveRemoveRightKer_iff_braidOperator_symm`: an element of `U_A^+` is in the
+  kernel of the right skew derivative exactly when `Tᵢ⁻¹` maps it into `U_A^+`.
 * `integralFormPositivePieceEquiv`, `integralFormPositivePieceEquivLeft`: the part of degree `β` of
   `U_A^+` is the direct sum over `n` of the parts of degree `β - n αᵢ` of `U_A^+ ∩ Tᵢ(U_A^+)`, and
   of those of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`.
@@ -64,25 +65,18 @@ variable (hgen : ∀ i, IsGenericQuantumParameter (laurentParameter K ^ D.symmet
 
 /-! ### The factorization with `Eᵢ^(n)` on the right -/
 
-/-- The elements of `U_A^+` killed by the right skew derivative `Rᵢ` are those of
-`U_A^+ ∩ Tᵢ(U_A^+)`. -/
-theorem integralFormPositiveRemoveRightKer_eq_inf_map_braidOperator (i : ι) :
-    integralFormPositiveRemoveRightKer D K i = integralFormPositive D K ⊓
-      (integralFormPositive D K).map
-        ((braidOperator hgen i).toAlgHom.restrictScalars ℤ[T;T⁻¹]) := by
-  rw [integralFormPositive_inf_map_braidOperator]
-  ext x
-  rw [mem_integralFormPositiveRemoveRightKer, Algebra.mem_inf, Subalgebra.mem_restrictScalars,
-    Subalgebra.mem_map]
-  simp only [mem_halfRemoveRightKer]
-
 /-- An element of `U_A^+` is killed by the right skew derivative `Rᵢ` exactly when `Tᵢ⁻¹` maps it
 into `U_A^+`. -/
 theorem mem_integralFormPositiveRemoveRightKer_iff_braidOperator_symm {i : ι} {x : U} :
     x ∈ integralFormPositiveRemoveRightKer D K i ↔
       x ∈ integralFormPositive D K ∧ (braidOperator hgen i).symm x ∈ integralFormPositive D K := by
-  rw [integralFormPositiveRemoveRightKer_eq_inf_map_braidOperator hgen, Algebra.mem_inf,
-    Subalgebra.mem_map]
+  have hx : x ∈ integralFormPositiveRemoveRightKer D K i ↔
+      x ∈ integralFormPositive D K ⊓ (integralFormPositive D K).map
+        ((braidOperator hgen i).toAlgHom.restrictScalars ℤ[T;T⁻¹]) := by
+    rw [integralFormPositive_inf_map_braidOperator, mem_integralFormPositiveRemoveRightKer,
+      Algebra.mem_inf, Subalgebra.mem_restrictScalars, Subalgebra.mem_map]
+    simp only [mem_halfRemoveRightKer]
+  rw [hx, Algebra.mem_inf, Subalgebra.mem_map]
   -- on elements, the algebra map of `Tᵢ` over `A` is `Tᵢ` by definition
   refine and_congr_right fun _ => ⟨?_, fun h => ⟨_, h, (braidOperator hgen i).apply_symm_apply x⟩⟩
   rintro ⟨y, hy, rfl⟩
