@@ -9,14 +9,16 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Density of the complex points of the Deligne torus
 
 The complex points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
 complex point vanishes in particular on the real points. Their density gives the result by
-injectivity of scalar extension. Hence the values of rational coordinate functions at complex
-points determine a homomorphism from `S` to the real form of an affine group over `ℚ`.
+injectivity of scalar extension. For any ring `k` mapping to `ℝ`, the values of the coordinate
+functions over `k` at complex points determine a homomorphism from `S` to the base change of
+an affine group over `k`.
 
 ## Main results
 
@@ -51,19 +53,17 @@ theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.
     x = y :=
   sub_eq_zero.mp (eq_zero_of_forall_complexPoint_eq_zero fun g ↦ by rw [map_sub, h, sub_self])
 
-/-- Two homomorphisms `S → G_ℝ`, for an affine group `G` over `ℚ`, are equal when every rational
-coordinate function on `G` has the same value along both at every complex point of `S`. -/
-theorem hom_ext_complexPoint {H : _root_.CommHopfAlgCat.{0} ℚ}
+/-- For an affine group `G` over any ring `k` mapping to `ℝ`, two homomorphisms `S → G_ℝ` agree
+if every coordinate function defined over `k` has the same value along both at all complex
+points of `S`. In particular, `k` can be a number field with a chosen real embedding. -/
+theorem hom_ext_complexPoint {k : Type*} [CommRing k] [Algebra k ℝ]
+    {H : _root_.CommHopfAlgCat.{0} k}
     {h h' : CommHopfAlgCat.baseChange (K := ℝ) H ⟶ _root_.CommHopfAlgCat.of ℝ S}
     (hh : ∀ (g : WithConv (S →ₐ[ℝ] ℂ)) (x : H),
-      g.ofConv (h.hom ((1 : ℝ) ⊗ₜ[ℚ] x)) = g.ofConv (h'.hom ((1 : ℝ) ⊗ₜ[ℚ] x))) :
+      g.ofConv (h.hom ((1 : ℝ) ⊗ₜ[k] x)) = g.ofConv (h'.hom ((1 : ℝ) ⊗ₜ[k] x))) :
     h = h' := by
-  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun y ↦ ?_)
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => rw [map_add, map_add, hy, hy']
-  | tmul r x =>
-    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul,
-      ext_complexPoint fun g ↦ hh g x]
+  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.coe_linearMap_injective ?_)
+  exact LinearMap.ext_one_tmul fun x ↦ ext_complexPoint fun g ↦ hh g x
 
 /-- Two homomorphisms `S → GL_{d,ℝ}` are equal when they have the same matrix at every complex point
 of `S`. -/
