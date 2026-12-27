@@ -42,8 +42,9 @@ Injectivity combines two nondegenerate pairings: the trace form of trace-zero ma
 
 * `TauCeti.adZeroTraceDual_bijective`: for finite `k` and `n` nonzero in `k`, the map is a bijection
   onto `ad⁰ →+ ZMod p`.
-* `TauCeti.adZeroTraceDual_adZeroRepresentation`: the pairing is invariant under `ad⁰ ρ`, and
-  `TauCeti.adZeroTraceDual_adZeroRepresentation_apply`: the adjoint of `ad⁰ ρ(g)` is `ad⁰ ρ(g⁻¹)`.
+* `TauCeti.adZeroTraceDual_adZeroRepresentation`: the pairing is invariant under `ad⁰ ρ`.
+* `TauCeti.adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_inv`: the adjoint of
+  `ad⁰ ρ(g)` is `ad⁰ ρ(g⁻¹)`.
 -/
 
 public section
@@ -89,10 +90,11 @@ theorem adZeroTraceDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card 
         trace ((Z : Matrix n n k) * (Y : Matrix n n k)) = 0 :=
       (traceForm_nondegenerate (ZMod p) k).1 _ fun b ↦ by
         simpa [Algebra.traceForm_apply, mul_comm b] using hZ (b • Y)
-    have h0 : (⟨Z, Z.property⟩ : LieAlgebra.SpecialLinear.sl n k) = 0 :=
+    have h0 : (⟨Z, LieAlgebra.SpecialLinear.mem_sl_iff.2 (LinearMap.mem_ker.1 Z.property)⟩ :
+        LieAlgebra.SpecialLinear.sl n k) = 0 :=
       (LieAlgebra.SpecialLinear.traceForm_nondegenerate k n hnr).1 _ fun Y ↦ by
         rw [LieAlgebra.SpecialLinear.traceForm_apply]
-        exact htr ⟨Y, Y.property⟩
+        exact htr ⟨Y, LinearMap.mem_ker.2 (LieAlgebra.SpecialLinear.mem_sl_iff.1 Y.property)⟩
     exact Subtype.ext (congrArg Subtype.val h0)
   · rw [natCard_addMonoidHom_zmod fun X ↦ Subtype.ext (by simp [← Nat.cast_smul_eq_nsmul k, hp])]
 
@@ -102,14 +104,13 @@ theorem adZeroTraceDual_adZeroRepresentation [DecidableEq n] {G : Type*} [Monoid
     (ρ : G →* GL n k) (g : G) (X Y : LinearMap.ker (traceLinearMap n k k)) :
     adZeroTraceDual p (adZeroRepresentation ρ g X) (adZeroRepresentation ρ g Y) =
       adZeroTraceDual p X Y := by
-  -- Conjugation by `ρ g` is multiplicative and preserves traces.
-  simp only [adZeroTraceDual_apply, coe_adZeroRepresentation_apply, adRepresentation_apply,
-    ← GeneralLinearGroup.innerAut_apply, ← map_mul]
-  rw [GeneralLinearGroup.innerAut_apply, ← adRepresentation_apply, trace_adRepresentation]
+  rw [adZeroTraceDual_apply, adZeroTraceDual_apply, coe_adZeroRepresentation_apply,
+    coe_adZeroRepresentation_apply, ← adRepresentation_apply_mul, trace_adRepresentation]
+
 /-- **The adjoint of `ad⁰ ρ(g)` for the prime-field trace form** is `ad⁰ ρ(g⁻¹)`:
 `⟨ρ(g) X ρ(g)⁻¹, Y⟩ = ⟨X, ρ(g)⁻¹ Y ρ(g)⟩`. -/
-theorem adZeroTraceDual_adZeroRepresentation_apply [DecidableEq n] {G : Type*} [Group G]
-    (ρ : G →* GL n k) (g : G) (X Y : LinearMap.ker (traceLinearMap n k k)) :
+theorem adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_inv [DecidableEq n]
+    {G : Type*} [Group G] (ρ : G →* GL n k) (g : G) (X Y : LinearMap.ker (traceLinearMap n k k)) :
     adZeroTraceDual p (adZeroRepresentation ρ g X) Y =
       adZeroTraceDual p X (adZeroRepresentation ρ g⁻¹ Y) := by
   rw [← adZeroTraceDual_adZeroRepresentation p ρ g X, ← mul_apply_eq_comp, ← map_mul,

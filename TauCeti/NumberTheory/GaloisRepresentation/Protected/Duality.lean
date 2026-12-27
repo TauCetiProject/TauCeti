@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.AdZeroDual
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected.Tangent
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 
 /-!
@@ -38,9 +39,10 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
 
 * `MonoidHom.IsProtectedAt.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`:
   `L_v` is its own annihilator under `M ≅ Hom(M, μ_p)`.
-* `MonoidHom.IsProtectedAt.natCard_H2_eq_natCard` and
-  `MonoidHom.IsProtectedAt.natCard_H1_eq_natCard_sq`: the sizes of `H²` and `H¹`; the size of `H⁰`
-  is `MonoidHom.IsProtectedAt.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity`.
+* `MonoidHom.IsProtectedAt.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity` and
+  `MonoidHom.IsProtectedAt.natCard_H1_eq_natCard_sq_of_hasEnoughRootsOfUnity`: the sizes of `H²`
+  and `H¹`; the size of `H⁰` is
+  `MonoidHom.IsProtectedAt.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity`.
 
 ## References
 
@@ -74,22 +76,6 @@ private theorem nsmul_eq_zero (e : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) 
     p • m = 0 := by
   rw [← e.map_eq_zero_iff, map_nsmul, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
 
-omit [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
-  [ContinuousSMul (AbsoluteGaloisGroup K) M] in
-/-- The residue characteristic `ℓ` of a finite extension of `ℚ_ℓ` does not divide the order of
-`M ≅ ad⁰ ρ`, since `M` is killed by `p ≠ ℓ`. -/
-private theorem not_dvd_natCard (hp : p.Coprime (ringChar 𝓀[K]))
-    (e : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)) (ℓ : ℕ) [Fact ℓ.Prime]
-    [FinitePadicExtension K ℓ] [Finite M] : ¬ ℓ ∣ Nat.card M := by
-  have := charP_residueField K ℓ
-  rw [ringChar.eq 𝓀[K] ℓ] at hp
-  intro hdvd
-  obtain ⟨m, hm⟩ := exists_prime_addOrderOf_dvd_card' ℓ hdvd
-  have hℓp : ℓ ∣ p := hm ▸ addOrderOf_dvd_of_nsmul_eq_zero (nsmul_eq_zero e m)
-  rw [(Nat.prime_dvd_prime_iff_eq (Fact.out : ℓ.Prime) (Fact.out : p.Prime)).1 hℓp,
-    Nat.coprime_self] at hp
-  exact (Fact.out : p.Prime).one_lt.ne' hp
-
 include h hc hp h2 hψ
 
 /-- **The tangent line at a protected place is its own annihilator** when `μ_p ⊂ K`. Let `K` be a
@@ -113,10 +99,12 @@ theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
             Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
           dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K p) c'
             (explicitCoeff1 (AbsoluteGaloisGroup K) M d continuous_of_discreteTopology c) = 0 := by
+  have := charP_residueField K ℓ
+  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
   have hLv := h.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hc hp h2 hτ hψ
   rw [← hLv, ← d.explicitCoeff1_mem_unramifiedH1_iff hd,
     ClassFieldTheory.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero ℓ
-      (not_dvd_natCard hp ψ ℓ) (nsmul_eq_zero ψ)]
+      (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ)]
   refine ⟨fun H c' hc' ↦ H _ ((hLv c').2 hc'), fun H x hx ↦ ?_⟩
   induction x using QuotientAddGroup.induction_on with
   | H c' => exact H c' ((hLv c').1 hx)
@@ -125,7 +113,7 @@ theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
 the `p`-th roots of unity, `ρ` locally constant and protected over a finite field `k` of
 characteristic `p` prime to the residue characteristic with `2 ≠ 0`, and `M ≅ ad⁰ ρ`, the group
 `H²(K, M)` has `#k` elements. -/
-theorem natCard_H2_eq_natCard [Finite k] [HasEnoughRootsOfUnity K p] :
+theorem natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity [Finite k] [HasEnoughRootsOfUnity K p] :
     Nat.card (H2 (AbsoluteGaloisGroup K) M) = Nat.card k := by
   have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K p
@@ -142,13 +130,15 @@ theorem natCard_H2_eq_natCard [Finite k] [HasEnoughRootsOfUnity K p] :
 the `p`-th roots of unity, `ρ` locally constant and protected over a finite field `k` of
 characteristic `p` prime to `ℓ` with `2 ≠ 0`, and `M ≅ ad⁰ ρ`, the group `H¹(K, M)` has `(#k) ^ 2`
 elements. -/
-theorem natCard_H1_eq_natCard_sq (ℓ : ℕ) [Fact ℓ.Prime] [FinitePadicExtension K ℓ] [Finite k]
-    [HasEnoughRootsOfUnity K p] :
+theorem natCard_H1_eq_natCard_sq_of_hasEnoughRootsOfUnity (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] [Finite k] [HasEnoughRootsOfUnity K p] :
     Nat.card (H1 (AbsoluteGaloisGroup K) M) = Nat.card k ^ 2 := by
   have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
-  rw [ClassFieldTheory.natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd ℓ M
-      (not_dvd_natCard hp ψ ℓ),
+  have := charP_residueField K ℓ
+  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
+  rw [ClassFieldTheory.natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero ℓ hℓp M
+      (nsmul_eq_zero ψ),
     h.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ,
-    h.natCard_H2_eq_natCard hc hp h2 hψ, sq]
+    h.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ, sq]
 
 end MonoidHom.IsProtectedAt
