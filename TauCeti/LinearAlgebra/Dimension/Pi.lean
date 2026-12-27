@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -12,6 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # The dimension of a finite product
@@ -41,7 +43,9 @@ least `Module.finrank F U - (Nat.card X - S.card)`
 For arbitrary `X`, restriction to a finite set bounds the dimension from above when it detects
 zero (`Submodule.finrank_le_card_of_forall_eq_zero`). For a finitely generated submodule,
 interpolating all point indicators gives the reverse bound
-(`Submodule.card_le_finrank_of_interpolation`).
+(`Submodule.card_le_finrank_of_interpolation`). For a product of function spaces, it suffices
+to separate each point from the others by the zeros of the individual factors
+(`Submodule.card_le_finrank_prod_of_forall_exists`).
 
 Over a division ring `K`, an injective linear map into `ι → K` whose values vanish outside `s`,
 from a space of dimension at least the number of elements of `s`, is onto the span of the
@@ -179,6 +183,39 @@ theorem card_le_finrank_of_interpolation [DecidableEq X] [Module.Finite K V]
       exact (he y x x.property).trans (ite_eq_right (fun e ↦ hxy (Subtype.ext e)))
     · intro y
       exact (he y y y.property).trans (ite_eq_left rfl)
+  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+
+/-- A product of function spaces has dimension at least the size of `Y` if each point of `Y`
+admits one function from each space, all nonzero at that point, whose zero sets together
+cover the other points of `Y`.
+
+For the absolute bound in a cometric association scheme, the factors at `y` are differences
+between the first dual eigenvalue at the class of `(x, y)` and its values on the nonzero
+classes occurring in `Y`. No normalization of these differences is needed. -/
+theorem card_le_finrank_prod_of_forall_exists {R ι : Type*} [CommRing R] [IsDomain R]
+    (s : Finset ι) (U : ι → Submodule R (X → R)) [Module.Finite R ↥(∏ i ∈ s, U i)]
+    (h : ∀ y ∈ Y, ∃ f : ι → X → R, (∀ i ∈ s, f i ∈ U i ∧ f i y ≠ 0) ∧
+      ∀ x ∈ Y, x ≠ y → ∃ i ∈ s, f i x = 0) :
+    #Y ≤ Module.finrank R ↥(∏ i ∈ s, U i) := by
+  classical
+  choose f hf hz using fun y : Y ↦ h y y.property
+  have hm (y : Y) : (∏ i ∈ s, f y i) ∈ ∏ i ∈ s, U i := by
+    rw [← prod_attach s (f y), ← prod_attach s U]
+    exact prod_hom_rel (r := fun (a : X → R) (W : Submodule R (X → R)) ↦ a ∈ W)
+      (Submodule.one_le.mp le_rfl) fun i _ _ h ↦ mul_mem_mul (hf y i i.property).1 h
+  let v : Y → ↥(∏ i ∈ s, U i) := fun y ↦ ⟨_, hm y⟩
+  have hi : LinearIndependent R v := by
+    refine .of_pairwise_dual_eq_zero_ne_zero v (fun y ↦ (LinearMap.proj (R := R) y.val).comp
+      (∏ i ∈ s, U i).subtype) ?_ ?_
+    · intro x y hxy
+      obtain ⟨i, hi, he⟩ := hz y x x.property (Subtype.coe_injective.ne hxy)
+      change (∏ j ∈ s, f y j) x = 0
+      simp only [Finset.prod_apply]
+      exact prod_eq_zero hi he
+    · intro y
+      change (∏ j ∈ s, f y j) y ≠ 0
+      simp only [Finset.prod_apply]
+      exact prod_ne_zero_iff.mpr fun i hi ↦ (hf y i hi).2
   simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
 
 end Submodule
