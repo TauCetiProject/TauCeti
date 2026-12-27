@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
-import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
+import TauCeti.AlgebraicGeometry.Modules.Algebra.Functoriality
 import TauCeti.AlgebraicGeometry.RelativeSpec.UniversalProperty
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent
 
@@ -169,19 +169,7 @@ theorem existsUnique_comp_eq_of_isAffineHom {S : Scheme.{u}} (f : X ⟶ Y)
   -- Pullback of functions along `f` is an isomorphism `α : p_* 𝒪_Y ≅ p_* f_* 𝒪_X` of algebras.
   let α : p.pushforwardStructureAlgebra ⟶ (f ≫ p).pushforwardStructureAlgebra :=
     pushforwardStructureAlgebraMap f rfl
-  have : IsIso α := by
-    have h₀ : IsIso (C := Y.Modules) _ := f.isIso_unitToPushforwardObjUnit_of_isIso_app hf
-    have h : IsIso α.hom.hom := by
-      rw [pushforwardStructureAlgebraMap_hom]
-      -- Explicit composition reconciles the scheme and unfolded sheaf category instances.
-      exact IsIso.comp_isIso'
-        ((Scheme.Modules.pushforward p).mapIso (@asIso Y.Modules _ _ _ _ h₀)).isIso_hom
-        (IsIso.comp_isIso' ((Scheme.Modules.pushforwardComp f p).app _).isIso_hom
-          ((Scheme.Modules.pushforwardCongr rfl).app _).isIso_hom)
-    have : IsIso ((Mon.forget S.Modules).map α.hom) := h
-    have : IsIso ((CommMon.forget₂Mon S.Modules).map α) :=
-      isIso_of_reflects_iso α.hom (Mon.forget S.Modules)
-    exact isIso_of_reflects_iso α (CommMon.forget₂Mon S.Modules)
+  have : IsIso α := (isIso_pushforwardStructureAlgebraMap_iff f rfl).mpr fun _ ↦ hf _
   -- `Z` is the relative spectrum of `A = q_* 𝒪_Z`, so morphisms to `Z` over `S` are algebra maps
   -- out of `A`, and composition with `f` corresponds to composition with `α`.
   let A := q.pushforwardStructureAlgebra
@@ -192,9 +180,8 @@ theorem existsUnique_comp_eq_of_isAffineHom {S : Scheme.{u}} (f : X ⟶ Y)
   have key (s : Y ⟶ A.relativeSpec) (hs : s ≫ A.relativeSpecToBase = p) :
       A.relativeSpecHomEquiv (f ≫ p) ⟨f ≫ s, by rw [Category.assoc, hs]⟩ =
         A.relativeSpecHomEquiv p ⟨s, hs⟩ ≫ α := by
-    rw [CommMon.relativeSpecHomEquiv_apply, CommMon.relativeSpecHomEquiv_apply]
-    exact (congrArg (_ ≫ ·) (pushforwardStructureAlgebraMap_comp f s rfl hs)).trans
-      (Category.assoc _ _ _).symm
+    rw [CommMon.relativeSpecHomEquiv_apply, CommMon.relativeSpecHomEquiv_apply,
+      Category.assoc (obj := CommMon S.Modules), ← pushforwardStructureAlgebraMap_comp f s rfl hs]
   let g' : {t : X ⟶ A.relativeSpec // t ≫ A.relativeSpecToBase = f ≫ p} :=
     ⟨g ≫ e.inv, by rw [Category.assoc, he', hg]⟩
   obtain ⟨⟨s, hs⟩, hs'⟩ := (A.relativeSpecHomEquiv p).surjective
@@ -208,9 +195,7 @@ theorem existsUnique_comp_eq_of_isAffineHom {S : Scheme.{u}} (f : X ⟶ Y)
   have hhs : h ≫ e.inv = s := by
     refine congrArg Subtype.val ((A.relativeSpecHomEquiv p).injective (a₁ := ⟨_, hp'⟩)
       (a₂ := ⟨s, hs⟩) ((cancel_mono α).mp ?_))
-    rw [← key, ← key]
-    exact congrArg _ (Subtype.ext
-      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ e.inv) hh).trans hfs.symm)))
+    simp only [← key, reassoc_of% hh, hfs]
   rw [← hhs, Category.assoc, e.inv_hom_id, Category.comp_id]
 
 section Iso
