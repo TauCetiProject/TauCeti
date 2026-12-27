@@ -191,6 +191,7 @@ theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (b : ℝ) (J : Sym2 V → 
   rw [gibbsMeasure_phi4Measure_zero_left hb hJ]
   refine (memLp_map_measure_iff (g := fun φ : V → ℝ ↦ φ x)
     (measurable_pi_apply x).aestronglyMeasurable (by fun_prop)).mpr ?_
-  exact (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' (IsGaussian.memLp_id _ p hp)
+  simpa only [EuclideanSpace.coe_proj, Function.comp_def, id_eq] using
+    (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' (IsGaussian.memLp_id _ p hp)
 
 end TauCeti.LatticeFieldTheory

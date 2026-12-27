@@ -135,8 +135,9 @@ theorem fieldLaw_comp_linearIsometryEquiv (n k : ℕ)
   obtain ⟨σ, ε, hσ⟩ := g.toLinearIsometry.exists_perm_units_of_forall_latticePoint hg
   -- The signed permutation of the sites by which the isometry acts on configurations.
   let e : Equiv.Perm (Fin d → ℤ) := (monomialEquiv ε σ).toEquiv
-  have he (x : Fin d → ℤ) : e x = fun i ↦ ε (σ.symm i) * x (σ.symm i) :=
-    funext (monomialEquiv_apply ε σ x)
+  have he (x : Fin d → ℤ) : e x = fun i ↦ ε (σ.symm i) * x (σ.symm i) := by
+    ext i
+    simp only [e, LinearEquiv.coe_toEquiv, monomialEquiv_apply]
   have hfield (i : ι) (ω : (Fin d → ℤ) → ℝ) :
       S.field n k ((f i).comp g.toHomeomorph.toCocompactMap) ω = S.field n k (f i) (ω ∘ e) := by
     have hcomp : ⇑((f i).comp g.toHomeomorph.toCocompactMap) =
@@ -154,12 +155,12 @@ theorem fieldLaw_comp_linearIsometryEquiv (n k : ℕ)
     measurePreserving_comp_perm_finiteVolumeGibbs e (fun x _ y _ _ ↦ by
       simp only [Pi.smul_apply, nearestNeighborCoupling_mk]
       simp only [e, LinearEquiv.coe_toEquiv, latticeGraph_adj_monomialEquiv_iff])
-      (monomialEquiv_mem_Icc_neg_natCast_iff ε σ (S.R n k))
+      fun x ↦ by simp only [e, LinearEquiv.coe_toEquiv, monomialEquiv_mem_Icc_neg_natCast_iff]
   rw [toMeasure_fieldLaw, toMeasure_fieldLaw]
   conv_rhs => rw [← hmp.map_eq, Measure.map_map (S.measurable_field_pi n k f) hmp.measurable]
   congr 1
   funext ω i
-  exact hfield i ω
+  simp only [Function.comp_apply, hfield]
 
 namespace HasLimitField
 

@@ -183,7 +183,7 @@ theorem rescaledField_comp_signedPerm (σ : Equiv.Perm (Fin d)) (ε : Fin d → 
   have h := rescaledField_comp L R s f ω (monomialEquiv ε σ).symm.toEquiv
     (G := fun y ↦ WithLp.toLp 2 fun i ↦ ((ε i : ℤ) : ℝ) * y (σ i)) (fun x ↦ ?_) fun x _ ↦ ?_
   · refine h.trans (congrArg _ (funext fun x ↦ congrArg ω (funext fun i ↦ ?_)))
-    exact monomialEquiv_apply ε σ x i
+    rw [LinearEquiv.toEquiv_symm, Equiv.symm_symm, LinearEquiv.coe_toEquiv, monomialEquiv_apply]
   · rw [LinearEquiv.coe_toEquiv, monomialEquiv_symm, monomialEquiv_mem_Icc_neg_natCast_iff]
   · ext i
     simp [mul_left_comm]
