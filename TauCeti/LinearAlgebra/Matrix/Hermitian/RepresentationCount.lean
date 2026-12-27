@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -302,22 +303,16 @@ theorem hermitianEmbeddingCount_conjTranspose_mul_mul_left [DecidableEq m]
     hermitianEmbeddingCount (P.valᴴ * G * P.val) B = hermitianEmbeddingCount G B :=
   (Nat.card_congr (hermitianEmbeddingEquivTarget G B P)).symm
 
-omit [Fintype m] [StarRing R] in
-/-- Relabelling the rows and the columns of a matrix does not affect its injectivity. -/
-private theorem mulVecLin_reindex_injective_iff {m' n' : Type*} [Fintype n'] (e : m ≃ m')
-    (f : n ≃ n') (X : Matrix m n R) :
-    Function.Injective (reindex e f X).mulVecLin ↔ Function.Injective X.mulVecLin := by
-  rw [mulVecLin_reindex, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, EquivLike.comp_injective, EquivLike.injective_comp]
-
 omit [Fintype n] in
 /-- The representation count is unchanged by relabelling the basis of the source. -/
 @[simp]
 theorem hermitianRepresentationCount_submatrix_equiv_right {n' : Type*}
     (G : Matrix m m R) (B : Matrix n n R) (f : n' ≃ n) :
     hermitianRepresentationCount G (B.submatrix f f) = hermitianRepresentationCount G B :=
-  (Nat.card_congr ((reindex (Equiv.refl m) f.symm).subtypeEquiv fun X ↦
-    (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B (Equiv.refl m) f).symm)).symm
+  (Nat.card_congr ((reindex (Equiv.refl m) f.symm).subtypeEquiv fun X ↦ by
+    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl,
+      submatrix_id_id] using
+      (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B (Equiv.refl m) f).symm)).symm
 
 omit [Fintype n] in
 /-- The representation count is unchanged by relabelling the basis of the target. -/
@@ -325,42 +320,52 @@ omit [Fintype n] in
 theorem hermitianRepresentationCount_submatrix_equiv_left {m' : Type*} [Fintype m']
     (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) :
     hermitianRepresentationCount (G.submatrix e e) B = hermitianRepresentationCount G B :=
-  (Nat.card_congr ((reindex e.symm (Equiv.refl n)).subtypeEquiv fun X ↦
-    (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e (Equiv.refl n)).symm)).symm
+  (Nat.card_congr ((reindex e.symm (Equiv.refl n)).subtypeEquiv fun X ↦ by
+    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl,
+      submatrix_id_id] using
+      (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e (Equiv.refl n)).symm)).symm
 
 /-- The embedding count is unchanged by relabelling the basis of the source. -/
 @[simp]
 theorem hermitianEmbeddingCount_submatrix_equiv_right {n' : Type*} [Fintype n']
     (G : Matrix m m R) (B : Matrix n n R) (f : n' ≃ n) :
     hermitianEmbeddingCount G (B.submatrix f f) = hermitianEmbeddingCount G B :=
-  (Nat.card_congr ((reindex (Equiv.refl m) f.symm).subtypeEquiv fun X ↦
-    and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B (Equiv.refl m) f).symm
-      (mulVecLin_reindex_injective_iff _ _ X).symm)).symm
+  (Nat.card_congr ((reindex (Equiv.refl m) f.symm).subtypeEquiv fun X ↦ by
+    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl, submatrix_id_id,
+      coe_mulVecLin] using
+      and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B (Equiv.refl m) f).symm
+        (mulVec_injective_submatrix_equiv_iff X (Equiv.refl m) f).symm)).symm
 
 /-- The embedding count is unchanged by relabelling the basis of the target. -/
 @[simp]
 theorem hermitianEmbeddingCount_submatrix_equiv_left {m' : Type*} [Fintype m']
     (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) :
     hermitianEmbeddingCount (G.submatrix e e) B = hermitianEmbeddingCount G B :=
-  (Nat.card_congr ((reindex e.symm (Equiv.refl n)).subtypeEquiv fun X ↦
-    and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e (Equiv.refl n)).symm
-      (mulVecLin_reindex_injective_iff _ _ X).symm)).symm
+  (Nat.card_congr ((reindex e.symm (Equiv.refl n)).subtypeEquiv fun X ↦ by
+    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl, submatrix_id_id,
+      coe_mulVecLin] using
+      and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e (Equiv.refl n)).symm
+        (mulVec_injective_submatrix_equiv_iff X e (Equiv.refl n)).symm)).symm
 
 end Coordinates
 
 section FromBlocks
 
-variable {k : Type*} {G : Matrix m m R}
+variable {k : Type*}
+
+section Semiring
+
+variable {S : Type*} [Semiring S] [StarRing S] {G : Matrix m m S}
 
 omit [Fintype n] in
 /-- **Representations of an orthogonal sum.** For a hermitian form `G`, a representation of the
 orthogonal sum `A ⊕ D` is a representation `P` of `A` together with a representation `Y` of `D`
 that is orthogonal to `P`. -/
-def IsHermitian.hermitianRepresentationEquivFromBlocks (hG : G.IsHermitian) (A : Matrix k k R)
-    (D : Matrix n n R) :
-    {X : Matrix m (k ⊕ n) R // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D} ≃
-      Σ P : {P : Matrix m k R // Pᴴ * G * P = A},
-        {Y : Matrix m n R // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0} where
+def IsHermitian.hermitianRepresentationEquivFromBlocks (hG : G.IsHermitian) (A : Matrix k k S)
+    (D : Matrix n n S) :
+    {X : Matrix m (k ⊕ n) S // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D} ≃
+      Σ P : {P : Matrix m k S // Pᴴ * G * P = A},
+        {Y : Matrix m n S // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0} where
   toFun X :=
     have h := hG.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff.1
       ((fromCols_toCols X.val).symm ▸ X.property)
@@ -375,8 +380,8 @@ omit [Fintype n] in
 /-- The component of a representation of `A ⊕ D` on `A` consists of its first columns. -/
 @[simp]
 theorem IsHermitian.hermitianRepresentationEquivFromBlocks_apply_fst_val (hG : G.IsHermitian)
-    (A : Matrix k k R) (D : Matrix n n R)
-    (X : {X : Matrix m (k ⊕ n) R // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D}) :
+    (A : Matrix k k S) (D : Matrix n n S)
+    (X : {X : Matrix m (k ⊕ n) S // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D}) :
     (hG.hermitianRepresentationEquivFromBlocks A D X).fst.val = X.val.toCols₁ :=
   (rfl)
 
@@ -384,8 +389,8 @@ omit [Fintype n] in
 /-- The component of a representation of `A ⊕ D` on `D` consists of its last columns. -/
 @[simp]
 theorem IsHermitian.hermitianRepresentationEquivFromBlocks_apply_snd_val (hG : G.IsHermitian)
-    (A : Matrix k k R) (D : Matrix n n R)
-    (X : {X : Matrix m (k ⊕ n) R // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D}) :
+    (A : Matrix k k S) (D : Matrix n n S)
+    (X : {X : Matrix m (k ⊕ n) S // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D}) :
     (hG.hermitianRepresentationEquivFromBlocks A D X).snd.val = X.val.toCols₂ :=
   (rfl)
 
@@ -393,14 +398,16 @@ omit [Fintype n] in
 /-- The representation of `A ⊕ D` with components `P` and `Y` is the matrix `(P | Y)`. -/
 @[simp]
 theorem IsHermitian.hermitianRepresentationEquivFromBlocks_symm_apply_val (hG : G.IsHermitian)
-    (A : Matrix k k R) (D : Matrix n n R)
-    (s : Σ P : {P : Matrix m k R // Pᴴ * G * P = A},
-      {Y : Matrix m n R // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0}) :
+    (A : Matrix k k S) (D : Matrix n n S)
+    (s : Σ P : {P : Matrix m k S // Pᴴ * G * P = A},
+      {Y : Matrix m n S // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0}) :
     ((hG.hermitianRepresentationEquivFromBlocks A D).symm s).val =
       fromCols s.fst.val s.snd.val :=
   (rfl)
 
-variable [Fintype k]
+end Semiring
+
+variable [Fintype k] {G : Matrix m m R}
 
 /-- **Embeddings of an orthogonal sum.** For a hermitian form `G`, an injective representation of
 the orthogonal sum `A ⊕ D` is an injective representation `P` of `A` together with a representation
@@ -416,11 +423,9 @@ def IsHermitian.hermitianEmbeddingEquivFromBlocks (hG : G.IsHermitian) (A : Matr
     let s := hG.hermitianRepresentationEquivFromBlocks A D ⟨X.val, X.property.1⟩
     have hX : Function.Injective (fromCols s.fst.val s.snd.val).mulVecLin :=
       (fromCols_toCols X.val).symm ▸ X.property.2
-    ⟨⟨s.fst.val, s.fst.property, fun x y hxy ↦ by
-        have := @hX (Sum.elim x 0) (Sum.elim y 0) (by
-          simp only [mulVecLin_apply] at hxy ⊢
-          rw [fromCols_mulVec_sumElim, fromCols_mulVec_sumElim, hxy])
-        exact funext fun i ↦ congrFun this (.inl i)⟩,
+    ⟨⟨s.fst.val, s.fst.property, by
+        rw [coe_mulVecLin, mulVec_injective_iff] at hX ⊢
+        exact hX.comp Sum.inl Sum.inl_injective⟩,
       ⟨s.snd.val, s.snd.property.1, s.snd.property.2, hX⟩⟩
   invFun s :=
     let X := (hG.hermitianRepresentationEquivFromBlocks A D).symm

@@ -5,14 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Block.Kernel
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.OrthogonalComplement
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # The orthogonal complement of an isotropic frame
@@ -35,7 +42,10 @@ are `#F ^ (k * n)` lifts for `D` of size `n`
 A singular hermitian matrix `B` has such a zero summand: a vector `w` with `B *ᵥ w = 0` and
 `w i₀ ≠ 0` spans a line of the radical, and the principal submatrix of `B` that omits `i₀` is the
 form on a complement. The matrix identity behind this holds over any star semiring
-(`Matrix.IsHermitian.conjTranspose_updateCol_mul_mul_updateCol_submatrix_sumCompl`).
+(`Matrix.IsHermitian.conjTranspose_updateCol_mul_mul_updateCol_submatrix_sumCompl`). Over a field,
+`B` and the orthogonal sum of a zero line and that submatrix have the same number of embeddings into
+every form, and the radical of the submatrix has one dimension less than that of `B`
+(`Matrix.IsHermitian.exists_hermitianEmbeddingCount_eq_and_finrank_ker_eq`).
 
 ## References
 
@@ -88,39 +98,32 @@ theorem IsHermitian.exists_injective_fromCols_mulVec_and_mulVec_eq_zero_iff_and_
       ((fromCols P U)ᴴ * G) *ᵥ x = 0 ↔ (Pᴴ * G) *ᵥ x = 0 ∧ (Uᴴ * G) *ᵥ x = 0 := by
     rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mulVec,
       ← Sum.elim_zero_zero, Sum.elim_eq_iff]
-  have hKz (z : c → F) : (Pᴴ * G) *ᵥ K *ᵥ z = 0 ∧ (Uᴴ * G) *ᵥ K *ᵥ z = 0 :=
-    (hker _).1 ((hKker _).2 ⟨z, rfl⟩)
-  -- pairing `P *ᵥ a + K *ᵥ z` with `U` recovers `a`
-  have hcoord (v : k ⊕ c → F) : (Uᴴ * G) *ᵥ fromCols P K *ᵥ v = v ∘ Sum.inl := by
-    rw [fromCols_mulVec, mulVec_add, (hKz _).2, mulVec_mulVec, hUP, one_mulVec, add_zero]
-  refine ⟨K, fun v w hvw ↦ ?_, fun x ↦ ⟨fun hx ↦ ?_, ?_⟩, hKdet⟩
-  · have hinl : v ∘ Sum.inl = w ∘ Sum.inl := by rw [← hcoord, ← hcoord, hvw]
-    have hinr : v ∘ Sum.inr = w ∘ Sum.inr := hK <| by
-      simpa [fromCols_mulVec, hinl] using hvw
-    rw [← Sum.elim_comp_inl_inr v, ← Sum.elim_comp_inl_inr w, hinl, hinr]
-  · -- `x - P *ᵥ a` is orthogonal to `P` and to `U`, where `a` pairs `x` with `U`
-    obtain ⟨z, hz⟩ := (hKker (x - P *ᵥ (Uᴴ * G) *ᵥ x)).1 <| (hker _).2 ⟨by
-      rw [mulVec_sub, hx, mulVec_mulVec, hPG, zero_mulVec, sub_zero], by
-      rw [mulVec_sub, mulVec_mulVec _ _ P, hUP, one_mulVec, sub_self]⟩
-    exact ⟨Sum.elim ((Uᴴ * G) *ᵥ x) z, by
-      rw [fromCols_mulVec_sumElim, hz, add_sub_cancel]⟩
-  · rintro ⟨v, rfl⟩
-    rw [fromCols_mulVec, mulVec_add, (hKz _).1, mulVec_mulVec, hPG, zero_mulVec, add_zero]
+  have hrange : LinearMap.range K.mulVecLin =
+      LinearMap.ker (Pᴴ * G).mulVecLin ⊓ LinearMap.ker (Uᴴ * G).mulVecLin := by
+    ext x
+    rw [Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply,
+      ← hker, hKker, ← coe_mulVecLin, ← LinearMap.coe_range, SetLike.mem_coe]
+  -- so `(P | K)` is a basis of the orthogonal complement of `P`
+  have hu : 1 * (Uᴴ * G * P) = 1 := by rw [Matrix.one_mul, hUP]
+  obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col (mulVec_injective_iff.1 hK)
+  have hUK : Uᴴ * G * K = 0 :=
+    mul_eq_zero_iff_range_mulVecLin_le_ker.2 (hrange.le.trans inf_le_right)
+  refine ⟨K, mulVec_injective_of_mul_eq_one
+    (fromRows_mul_fromCols_eq_one_of_mul_eq_zero hu hUK hl), fun x ↦ ?_, hKdet⟩
+  rw [← mulVecLin_apply, ← LinearMap.mem_ker, ← range_mulVecLin_fromCols_eq_of_range_eq_inf_ker hu
+    (mul_eq_zero_iff_range_mulVecLin_le_ker.1 hPG) hrange, ← coe_mulVecLin, ← LinearMap.coe_range,
+    SetLike.mem_coe]
 
-variable [Fintype n] {R : Type*} [CommRing R] [StarRing R] {G : Matrix m m R} {P : Matrix m k R}
-  {K : Matrix m c R}
-
-omit [Fintype n] in
 /-- If `(P | K)` maps into the orthogonal complement of an isotropic `P`, then the form on the
 coordinates `(W, Z)` with respect to `(P | K)` is that of `Kᴴ * G * K` on `Z`. -/
 private theorem conjTranspose_fromRows_mul_gram_fromCols_mul_fromRows
+    {R : Type*} [Semiring R] [StarRing R] {G : Matrix m m R} {P : Matrix m k R} {K : Matrix m c R}
     (hG : G.IsHermitian) (hPG : Pᴴ * G * P = 0) (hPK : Pᴴ * G * K = 0) (W : Matrix k n R)
     (Z : Matrix c n R) :
     (fromRows W Z)ᴴ * ((fromCols P K)ᴴ * G * fromCols P K) * fromRows W Z =
       Zᴴ * (Kᴴ * G * K) * Z := by
   rw [hG.conjTranspose_fromCols_mul_mul_fromCols, hPG, hPK, conjTranspose_zero,
-    conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
-    fromCols_mul_fromRows]
+    conjTranspose_fromRows_mul_fromBlocks_mul_fromRows]
   simp
 
 /-- **Extensions of an isotropic frame.** Let `G` be hermitian, and let `(P | K)` be injective with
@@ -130,7 +133,9 @@ isotropic. The representations `Y` of `D` in `G` that are orthogonal to `P` and 
 `Kᴴ * G * K` and `W` is arbitrary. So their number is `#R ^ (k * n)` times the number of embeddings
 of `D` in `Kᴴ * G * K`. -/
 theorem IsHermitian.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injective_fromCols
-    (hG : G.IsHermitian) (hK : Function.Injective (fromCols P K).mulVec)
+    [Fintype n] {R : Type*} [CommSemiring R] [IsCancelAdd R] [StarRing R] {G : Matrix m m R}
+    {P : Matrix m k R} {K : Matrix m c R} (hG : G.IsHermitian)
+    (hK : Function.Injective (fromCols P K).mulVec)
     (hker : ∀ x, (Pᴴ * G) *ᵥ x = 0 ↔ x ∈ Set.range (fromCols P K).mulVec) (D : Matrix n n R) :
     Nat.card {Y : Matrix m n R // Yᴴ * G * Y = D ∧ (Pᴴ * G) * Y = 0 ∧
         Function.Injective (fromCols P Y).mulVecLin} =
@@ -140,7 +145,8 @@ theorem IsHermitian.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injecti
   -- `Pᴴ * G` vanishes on the column space of `(P | K)`
   have h0 : Pᴴ * G * fromCols P K = 0 := mul_eq_zero_iff_range_mulVecLin_le_ker.2 <| by
     rintro _ ⟨z, rfl⟩
-    exact (hker _).2 ⟨z, rfl⟩
+    rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply]
+    exact (hker _).2 (Set.mem_range_self z)
   rw [mul_fromCols, ← fromCols_zero, fromCols_ext_iff] at h0
   obtain ⟨hPG, hPK⟩ := h0
   have hcard : Nat.card (Matrix k n R) = Nat.card R ^ (Fintype.card k * Fintype.card n) := by
@@ -159,7 +165,9 @@ theorem IsHermitian.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injecti
     ⟨fromCols P K * fromRows s.1 s.2.val, by
       have h := (E ⟨fromRows s.1 s.2.val, (hgram _ _).trans s.2.property.1⟩).property
       rw [hE] at h
-      exact ⟨h.1, h.2, (mulVec_injective_fromCols_fromCols_mul_fromRows_iff hK _).2 s.2.property.2⟩⟩
+      refine ⟨h.1, h.2, ?_⟩
+      rw [coe_mulVecLin, mulVec_injective_fromCols_fromCols_mul_fromRows_iff hK, ← coe_mulVecLin]
+      exact s.2.property.2⟩
   refine (Nat.card_congr (Equiv.ofBijective φ
     ⟨fun s t hst ↦ ?_, fun ⟨Y, hY, hPY, hYinj⟩ ↦ ?_⟩)).symm
   · have h := fromRows_inj (mul_left_cancel_of_mulVec_injective hK (congrArg Subtype.val hst))
@@ -167,8 +175,9 @@ theorem IsHermitian.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injecti
   · obtain ⟨⟨Z', hZ'⟩, hZY⟩ := E.surjective ⟨Y, hY, hPY⟩
     obtain rfl : fromCols P K * Z' = Y := (hE _).symm.trans (congrArg Subtype.val hZY)
     obtain ⟨W, Z, rfl⟩ : ∃ W Z, Z' = fromRows W Z := ⟨_, _, (fromRows_toRows Z').symm⟩
-    exact ⟨⟨W, Z, (hgram _ _).symm.trans hZ',
-      (mulVec_injective_fromCols_fromCols_mul_fromRows_iff hK _).1 hYinj⟩, rfl⟩
+    rw [coe_mulVecLin, mulVec_injective_fromCols_fromCols_mul_fromRows_iff hK,
+      ← coe_mulVecLin] at hYinj
+    exact ⟨⟨W, Z, (hgram _ _).symm.trans hZ', hYinj⟩, rfl⟩
 
 end Complement
 
@@ -203,6 +212,42 @@ theorem IsHermitian.conjTranspose_updateCol_mul_mul_updateCol_submatrix_sumCompl
   · simpa using hcol _
   · rw [submatrix_apply, hBQ, Matrix.mul_apply]
     simp [hQ, hi, hj, Matrix.one_apply, apply_ite star]
+
+/-- A singular hermitian matrix `B` is the orthogonal sum of a zero line and of a principal
+submatrix `D` that omits one index: `B` and `0 ⊕ D` have the same number of embeddings into every
+form, and the radical of `D` has one dimension less than that of `B`. -/
+theorem IsHermitian.exists_hermitianEmbeddingCount_eq_and_finrank_ker_eq
+    {F : Type*} [Field F] [StarRing F] {B : Matrix n n F} (hB : B.IsHermitian) (hBdet : B.det = 0) :
+    ∃ i₀ : n,
+      (∀ G : Matrix m m F, hermitianEmbeddingCount G B = hermitianEmbeddingCount G
+        (Matrix.fromBlocks (0 : Matrix {j // j = i₀} {j // j = i₀} F) 0 0
+          (B.submatrix Subtype.val Subtype.val : Matrix {j // j ≠ i₀} {j // j ≠ i₀} F))) ∧
+      Module.finrank F (LinearMap.ker B.mulVecLin) = Module.finrank F (LinearMap.ker
+        (B.submatrix Subtype.val Subtype.val : Matrix {j // j ≠ i₀} {j // j ≠ i₀} F).mulVecLin)
+          + 1 := by
+  obtain ⟨w, hw0, hw⟩ := exists_mulVec_eq_zero_iff.2 hBdet
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 hw0
+  have hQB :=
+    hB.conjTranspose_updateCol_mul_mul_updateCol_submatrix_sumCompl hw i₀
+  have hQdet : IsUnit ((1 : Matrix n n F).updateCol i₀ w).det := by
+    rw [det_one_updateCol]
+    exact isUnit_iff_ne_zero.2 hi₀
+  set Q := (1 : Matrix n n F).updateCol i₀ w
+  have hQ : IsUnit Q := (isUnit_iff_isUnit_det Q).2 hQdet
+  refine ⟨i₀, fun G ↦ ?_, ?_⟩
+  · rw [← hQB, hermitianEmbeddingCount_submatrix_equiv_right,
+      ← hermitianEmbeddingCount_conjTranspose_mul_mul_right G B hQ.unit, hQ.unit_spec]
+  · -- congruence by `Q` preserves the rank
+    have hrank := congrArg rank hQB
+    rw [rank_submatrix, rank_mul_eq_left_of_isUnit_det _ _ hQdet,
+      rank_mul_eq_right_of_isUnit_det _ _ (by rw [det_conjTranspose]; exact hQdet.star),
+      rank_fromBlocks_zero₁₂_zero₂₁, rank_zero, zero_add] at hrank
+    have hle := (B.submatrix Subtype.val Subtype.val :
+      Matrix {j // j ≠ i₀} {j // j ≠ i₀} F).rank_le_card_width
+    have hpos : 0 < Fintype.card n := Fintype.card_pos_iff.2 ⟨i₀⟩
+    rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, hrank]
+    simp only [Fintype.card_subtype_compl, Fintype.card_unique] at hle ⊢
+    omega
 
 end Radical
 

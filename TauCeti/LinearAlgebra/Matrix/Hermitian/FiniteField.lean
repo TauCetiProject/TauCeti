@@ -9,14 +9,11 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.FieldTheory.Finite.NormOne
 import TauCeti.FieldTheory.Finite.PowAddSelf
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Hermitian.IsotropicComplement
 import TauCeti.LinearAlgebra.Matrix.Hermitian.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Hermitian.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Rank.Block
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -236,7 +233,9 @@ private def conjTransposeMulMulEqOneEquiv {G : Matrix m m F} (hG : G.IsHermitian
   ((reindex (Equiv.refl m) (Equiv.sumCompl (· = i₀)).symm).subtypeEquiv
       (q := fun X ↦ Xᴴ * G * X = Matrix.fromBlocks 1 0 0 1) fun X ↦ by
     rw [fromBlocks_one, ← submatrix_one_equiv (Equiv.sumCompl (· = i₀))]
-    exact (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G 1 (Equiv.refl m) _).symm).trans
+    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl,
+      submatrix_id_id] using (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G 1
+        (Equiv.refl m) (Equiv.sumCompl (· = i₀))).symm).trans
   (hG.hermitianRepresentationEquivFromBlocks 1 1)
 
 /-- **Orthonormal frames in a hermitian space over a finite field.** Let `F` be a field with
@@ -372,7 +371,8 @@ private theorem hermitianEmbeddingCount_fromBlocks_zero_eq_mul {k c : Type*} [Fi
   · push_cast; ring
   · obtain ⟨K, hK, hker, hKdet⟩ :=
       hG.exists_injective_fromCols_mulVec_and_mulVec_eq_zero_iff_and_det_ne_zero
-        (c := c) (by simp [hc, hm]) hdet P.property.2 P.property.1
+        (c := c) (by simp [hc, hm]) hdet (by simpa only [coe_mulVecLin] using P.property.2)
+        P.property.1
     rw [hG.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injective_fromCols hK hker,
       hd _ (isHermitian_conjTranspose_mul_mul K hG) hKdet, hF, Fintype.card_unique, one_mul]
 
@@ -417,43 +417,6 @@ private theorem pow_mul_prod_range_eq_of_radical {q : ℚ} (hq : q ≠ 0) (M N a
   rw [show ((0 + 1 : ℕ) : ℤ) - (M + 1 : ℕ) = -(M : ℤ) by omega,
     show ((0 : ℕ) : ℤ) - (M + 1 : ℕ) = -((M + 1 : ℕ) : ℤ) by omega]
   ring
-
-omit [DecidableEq m] in
-/-- A singular hermitian matrix `B` is the orthogonal sum of a zero line and of a principal
-submatrix `D` that omits one index: `B` and `0 ⊕ D` have the same number of embeddings into every
-form, and the radical of `D` has one dimension less than that of `B`. -/
-private theorem IsHermitian.exists_hermitianEmbeddingCount_eq_and_finrank_ker_eq {B : Matrix n n F}
-    (hB : B.IsHermitian) (hBdet : B.det = 0) :
-    ∃ i₀ : n,
-      (∀ G : Matrix m m F, hermitianEmbeddingCount G B = hermitianEmbeddingCount G
-        (Matrix.fromBlocks (0 : Matrix {j // j = i₀} {j // j = i₀} F) 0 0
-          (B.submatrix Subtype.val Subtype.val : Matrix {j // j ≠ i₀} {j // j ≠ i₀} F))) ∧
-      Module.finrank F (LinearMap.ker B.mulVecLin) = Module.finrank F (LinearMap.ker
-        (B.submatrix Subtype.val Subtype.val : Matrix {j // j ≠ i₀} {j // j ≠ i₀} F).mulVecLin)
-          + 1 := by
-  obtain ⟨w, hw0, hw⟩ := exists_mulVec_eq_zero_iff.2 hBdet
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 hw0
-  have hQB :=
-    hB.conjTranspose_updateCol_mul_mul_updateCol_submatrix_sumCompl hw i₀
-  have hQdet : IsUnit ((1 : Matrix n n F).updateCol i₀ w).det := by
-    rw [det_one_updateCol]
-    exact isUnit_iff_ne_zero.2 hi₀
-  set Q := (1 : Matrix n n F).updateCol i₀ w
-  have hQ : IsUnit Q := (isUnit_iff_isUnit_det Q).2 hQdet
-  refine ⟨i₀, fun G ↦ ?_, ?_⟩
-  · rw [← hQB, hermitianEmbeddingCount_submatrix_equiv_right,
-      ← hermitianEmbeddingCount_conjTranspose_mul_mul_right G B hQ.unit, hQ.unit_spec]
-  · -- congruence by `Q` preserves the rank
-    have hrank := congrArg rank hQB
-    rw [rank_submatrix, rank_mul_eq_left_of_isUnit_det _ _ hQdet,
-      rank_mul_eq_right_of_isUnit_det _ _ (by rw [det_conjTranspose]; exact hQdet.star),
-      rank_fromBlocks_zero₁₂_zero₂₁, rank_zero, zero_add] at hrank
-    have hle := (B.submatrix Subtype.val Subtype.val :
-      Matrix {j // j ≠ i₀} {j // j ≠ i₀} F).rank_le_card_width
-    have hpos : 0 < Fintype.card n := Fintype.card_pos_iff.2 ⟨i₀⟩
-    rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, hrank]
-    simp only [Fintype.card_subtype_compl, Fintype.card_unique] at hle ⊢
-    omega
 
 omit [DecidableEq n] in
 /-- **The finite hermitian isometry formula.** Let `F` be a field with `q²` elements and involution

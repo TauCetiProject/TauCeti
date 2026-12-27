@@ -18,9 +18,9 @@ kernel of the corner `M₁₂` of `M` (rows `m`, columns `q`), then `M₂₂ x` 
 complementary corner `N₁₂` of `N` (rows `p`, columns `n`), and `N₂₂ (M₂₂ x) = x`. If also
 `M * N = 1`, the two kernels are linearly equivalent.
 
-Over a ring, the block triangular matrix `(1 W; 0 Z)` is injective exactly when `Z` is. So if
-`(P | K)` is injective, the columns `P * W + K * Z` are independent of the columns `P` exactly when
-`Z` is injective.
+Over a semiring with cancellative addition, the block triangular matrix `(1 W; 0 Z)` is injective
+exactly when `Z` is. So if `(P | K)` is injective, the columns `P * W + K * Z` are independent of
+the columns `P` exactly when `Z` is injective.
 
 ## Main definitions
 
@@ -116,7 +116,7 @@ end Corners
 
 section Injective
 
-variable {R m k n c : Type*} [Ring R] [Fintype k] [Fintype n]
+variable {R m k n c : Type*} [Semiring R] [IsCancelAdd R] [Fintype k] [Fintype n]
 
 /-- The block triangular matrix `(1 W; 0 Z)` is injective exactly when `Z` is. -/
 theorem mulVec_injective_fromBlocks_one_zero_iff [DecidableEq k] (W : Matrix k n R)
@@ -124,7 +124,8 @@ theorem mulVec_injective_fromBlocks_one_zero_iff [DecidableEq k] (W : Matrix k n
     Function.Injective (fromBlocks (1 : Matrix k k R) W 0 Z).mulVec ↔
       Function.Injective Z.mulVec := by
   refine ⟨fun h z z' hz ↦ ?_, fun h v v' hv ↦ ?_⟩
-  · have := @h (Sum.elim (-(W *ᵥ z)) z) (Sum.elim (-(W *ᵥ z')) z') (by simp [fromBlocks_mulVec, hz])
+  · have := @h (Sum.elim (W *ᵥ z') z) (Sum.elim (W *ᵥ z) z') (by
+      simp [fromBlocks_mulVec, hz, add_comm])
     exact funext fun i ↦ congrFun this (.inr i)
   · rw [fromBlocks_mulVec, fromBlocks_mulVec, Sum.elim_eq_iff] at hv
     have hr : v ∘ Sum.inr = v' ∘ Sum.inr := h (by simpa using hv.2)
