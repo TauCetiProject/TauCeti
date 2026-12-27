@@ -17,8 +17,8 @@ import TauCeti.Algebra.DirectSum.Internal
 Let `G : ℤ → Submodule R V` be any integer-indexed family of state pieces. The generator
 `a(m)` of the derivative quotient `ModeQuotient A` with `a ∈ G p` has degree `p - m - 1`, and
 `TauCeti.FormalVertexAxioms.ModeQuotient.degreeSubmodule A G d` is the span of the generators of
-degree `d`. The translation relation `(T a)(m) = -m a(m - 1)` is homogeneous for this degree,
-which is why the pieces are taken in the quotient.
+degree `d`. These pieces are defined in the quotient for every `G`. When translation maps
+`G p` into `G (p + 1)`, the relation `(T a)(m) = -m a(m - 1)` respects this degree.
 
 A weak module whose fields have the same weights for its pieces is acted on by the degree-`d`
 piece through maps of degree `d`. When the state pieces form an internal direct sum and translation

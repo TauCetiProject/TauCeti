@@ -17,8 +17,8 @@ Lie subalgebra. No finiteness or conformal hypothesis is needed.
 
 ## Main declarations
 
-* `bracket_generator_mem_degreeSubmodule`: the bracket of homogeneous generators has the sum
-  degree.
+* `bracket_generator_mem_degreeSubmodule`: a generator bracket lies in the sum degree when
+  the first field has the required weight.
 * `bracket_mem_degreeSubmodule`: the bracket adds degrees.
 * `degreeZeroLieSubalgebra`: the degree-zero piece as a Lie subalgebra.
 * `mem_degreeZeroLieSubalgebra`: its membership rule.
@@ -40,18 +40,17 @@ section Degree
 
 variable {A : FormalVertexAxioms R V} {G : ℤ → Submodule R V}
 
-/-- Under the field-weight hypothesis, the bracket of two generators of degrees `p - m - 1`
-and `q - k - 1` has their total degree. -/
+/-- If the field of `a` has weight `p` and `b ∈ G q`, the bracket of `a(m)` and `b(k)`
+lies in the piece of degree `p - m - 1 + (q - k - 1)`. -/
 theorem bracket_generator_mem_degreeSubmodule
-    (hG : ∀ {p : ℤ} {a : V}, a ∈ G p → VertexOperator.HasWeight G p (A.field a))
-    {a b : V} {p q m k r : ℤ} (ha : a ∈ G p) (hb : b ∈ G q)
+    {a b : V} {p q m k r : ℤ} (ha : VertexOperator.HasWeight G p (A.field a)) (hb : b ∈ G q)
     (hr : p - m - 1 + (q - k - 1) = r) :
     bracket A (generator A a m) (generator A b k) ∈ degreeSubmodule A G r := by
   obtain ⟨N, hN⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
   rw [bracket_generator_eq_sum A a b m k (N := N) fun i hi ↦ hN i (by exact_mod_cast hi)]
   apply Submodule.sum_mem
   intro i _
-  exact zsmul_mem (generator_mem_degreeSubmodule ((hG ha).map_mem i hb) (by omega)) _
+  exact zsmul_mem (generator_mem_degreeSubmodule (ha.map_mem i hb) (by omega)) _
 
 /-- **The bracket adds degrees.** If every field of a state of `G p` has weight `p`, the bracket
 of elements of degrees `d` and `e` has degree `d + e`. -/
@@ -63,7 +62,7 @@ theorem bracket_mem_degreeSubmodule
   have hgen (a : V) (m : ℤ) (ha : a ∈ G (d + m + 1)) :
       degreeSubmodule A G e ≤ (degreeSubmodule A G (d + e)).comap (bracket A (generator A a m)) :=
     degreeSubmodule_le_iff.2 fun b k hb ↦
-      Submodule.mem_comap.2 (bracket_generator_mem_degreeSubmodule hG ha hb (by ring))
+      Submodule.mem_comap.2 (bracket_generator_mem_degreeSubmodule (hG ha) hb (by ring))
   have hle : degreeSubmodule A G d ≤ (degreeSubmodule A G (d + e)).comap ((bracket A).flip y) :=
     degreeSubmodule_le_iff.2 fun a m ha ↦ Submodule.mem_comap.2 (by
       rw [LinearMap.flip_apply]
