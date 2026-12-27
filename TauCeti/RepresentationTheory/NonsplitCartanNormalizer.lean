@@ -40,7 +40,7 @@ Over a finite field `k` with `q` elements the condition has the following equiva
   So the condition is the usual one "in a basis", and does not depend on the basis.
 
 The action of the normalizer of the multiplications by `E` on `E` itself satisfies the condition
-(`Representation.imageInNonsplitCartanNormalizer_normalizerLmulUnitsRange`).
+(`Representation.imageInNonsplitCartanNormalizer_normalizer_lmulUnitsRange`).
 
 ## Main definitions
 
@@ -51,7 +51,7 @@ The action of the normalizer of the multiplications by `E` on `E` itself satisfi
 
 * J.-P. Serre, *Propriétés galoisiennes des points d'ordre fini des courbes elliptiques*, Invent.
   Math. **15** (1972), §2.
-* S. Lemos, *Serre's uniformity conjecture for elliptic curves with rational cyclic isogenies*,
+* P. Lemos, *Serre's uniformity conjecture for elliptic curves with rational cyclic isogenies*,
   Trans. Amer. Math. Soc. **371** (2019), §2.
 -/
 
@@ -191,7 +191,7 @@ variable (k) in
 `E` of `k`, the normalizer in `GL_k(E)` of the multiplications by `Eˣ`, the group of maps
 `v ↦ c τ(v)` with `c ∈ Eˣ` and `τ ∈ Gal(E/k)`, acting on `E`, has image in the normalizer of a
 nonsplit Cartan subgroup: the algebra of multiplications by `E`. -/
-theorem imageInNonsplitCartanNormalizer_normalizerLmulUnitsRange (E : Type*) [Field E]
+theorem imageInNonsplitCartanNormalizer_normalizer_lmulUnitsRange (E : Type*) [Field E]
     [Algebra k E] [Algebra.IsQuadraticExtension k E] :
     ImageInNonsplitCartanNormalizer (k := k) (V := E)
       ((Units.coeHom (Module.End k E)).comp

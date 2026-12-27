@@ -14,6 +14,8 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.Order.Interval.Set.Nat
+import TauCeti.Algebra.CentralSimple.End
+import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.LinearAlgebra.End.Regular
 import TauCeti.RingTheory.Adjoin.Unit
 
@@ -98,8 +100,8 @@ theorem isNonsplitCartan_iff_natCard [Finite k] :
   rw [Module.natCard_eq_pow_finrank (K := k)] at hcard
   exact Nat.pow_right_injective (Finite.one_lt_card (α := k)) hcard
 
-/-- The units of a nonsplit Cartan subalgebra form a cyclic group, the **nonsplit Cartan
-subgroup**: they are the units of the finite field `C`. -/
+/-- Over a finite field `k`, the units of a nonsplit Cartan subalgebra, the **nonsplit Cartan
+subgroup**, form a cyclic group. -/
 theorem IsNonsplitCartan.isCyclic_units [Finite k] (hC : C.IsNonsplitCartan) :
     IsCyclic C.toSubmonoid.units := by
   let : Field C := hC.isField.toField
@@ -262,27 +264,22 @@ theorem IsNonsplitCartan.exists_linearEquiv [Finite k] (hV : finrank k V = 2)
   have hf : Function.Surjective f :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := f.toLinearMap)
       (by rw [hE, hC.finrank_eq_two])).mp f.toRingHom.injective
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  -- the identification `x ↦ f(x) v`, which carries multiplication by `x` to `f(x)`
-  let φ : E →ₗ[k] V := LinearMap.applyₗ v ∘ₗ C.val.toLinearMap ∘ₗ f.toLinearMap
-  have hφ (x : E) : φ x = (f x : Module.End k V) v := rfl
-  have hφmul (x y : E) : φ (x * y) = (f x : Module.End k V) (φ y) := by
-    rw [hφ, hφ, map_mul, MulMemClass.coe_mul, mul_apply_eq_comp]
-  have hinj : Function.Injective φ := by
-    refine (injective_iff_map_eq_zero φ).mpr fun x hx ↦ by_contra fun hx0 ↦ hv ?_
-    have hfx : f x ≠ 0 := (map_ne_zero f).mpr hx0
-    have h1 : (((f x)⁻¹ * f x : C) : Module.End k V) v = v := by
-      rw [inv_mul_cancel₀ hfx, OneMemClass.coe_one, one_apply_eq_self]
-    rw [← h1, MulMemClass.coe_mul, mul_apply_eq_comp, ← hφ, hx, map_zero]
-  have hsurj : Function.Surjective φ :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by rw [hE, hV])).mp hinj
-  let e : V ≃ₗ[k] E := (LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩).symm
-  have he (w : E) : e (φ w) = w := (LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩).symm_apply_apply w
-  -- the underlying map of `LinearEquiv.ofBijective φ _` is `φ`
-  have he' (w : E) : e.symm w = φ w := rfl
+  -- any identification `V ≃ E`, corrected by Skolem–Noether: the two embeddings `E → End_k V`,
+  -- through `C` and through multiplication, are conjugate in the central simple algebra `End_k V`
+  let e₀ : V ≃ₗ[k] E := LinearEquiv.ofFinrankEq V E (by rw [hV, hE])
+  obtain ⟨u, hu⟩ := TauCeti.skolemNoether_of_isCentral_right k (C.val.comp f)
+    ((e₀.symm.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k E))
+  let e : V ≃ₗ[k] E := (LinearMap.GeneralLinearGroup.generalLinearEquiv k V u).trans e₀
   have hconj (x : E) : e.conjAlgEquiv k (f x : Module.End k V) = Algebra.lmul k E x := by
     refine LinearMap.ext fun y ↦ ?_
-    simp [he', ← hφmul, he]
+    have h := LinearMap.congr_fun (hu x) (e₀.symm y)
+    simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Algebra.coe_lmul_eq_mul, Function.comp_apply,
+      LinearEquiv.conjAlgEquiv_apply_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
+      LinearMap.mul_apply_apply, coe_val, mul_apply_eq_comp] at h
+    -- `e` and its inverse are `e₀ ∘ u` and `u⁻¹ ∘ e₀⁻¹` by definition
+    change e₀ ((u : Module.End k V) ((f x : Module.End k V)
+      (((u⁻¹ : (Module.End k V)ˣ) : Module.End k V) (e₀.symm y)))) = x * y
+    rw [← h, LinearEquiv.apply_symm_apply]
   refine ⟨e, ?_⟩
   ext y
   rw [Subalgebra.mem_map, AlgHom.mem_range]

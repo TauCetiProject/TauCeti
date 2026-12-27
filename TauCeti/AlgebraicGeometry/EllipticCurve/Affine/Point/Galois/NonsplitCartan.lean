@@ -21,7 +21,7 @@ let `p` be a prime invertible in `K`. The Galois group acts on the `p`-torsion `
 (`Representation.ImageInNonsplitCartanNormalizer`). For `F = ℚ` this is the image condition of
 the nonsplit Cartan case of Serre's uniformity problem, the case that remains open for curves
 without complex multiplication; Lemos excludes it for `p > 37` for curves without complex
-multiplication with a rational cyclic isogeny.
+multiplication with a nontrivial rational cyclic isogeny.
 
 Since `W[p]` has rank two over `𝔽_p` (`WeierstrassCurve.finrank_torsionBy`), the general
 descriptions of `TauCeti/RepresentationTheory/NonsplitCartanNormalizer.lean` apply. In some basis
@@ -43,7 +43,7 @@ and the Galois image normalizes a cyclic subgroup of order `p² - 1` of the auto
 
 * J.-P. Serre, *Propriétés galoisiennes des points d'ordre fini des courbes elliptiques*, Invent.
   Math. **15** (1972), §2.
-* S. Lemos, *Serre's uniformity conjecture for elliptic curves with rational cyclic isogenies*,
+* P. Lemos, *Serre's uniformity conjecture for elliptic curves with rational cyclic isogenies*,
   Trans. Amer. Math. Soc. **371** (2019), §2.
 -/
 
