@@ -104,6 +104,9 @@ All in the namespace `TauCeti.IsAdaptedPseudoGradient`.
   `exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_two_projectiveMomentFunction_real`:
   twisted by the orientation system, the Morse boundary of `-f` with coefficients in the dual of
   the double cover is `±(1 - t)` from its maximum and `±(1 + t)` from its saddle.
+* `twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real`,
+  `twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real`: the kernels of
+  these two components are the multiples of `[e] - [t e]` and of `[e] + [t e]`.
 * `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover`,
   `isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover`,
   `nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover`: the Morse
@@ -721,6 +724,52 @@ private theorem exists_twistedMorseBoundaryMap_eq_sub_of_eq_one
       IsCoveringMap.permutationLocalSystemObjEquiv_apply, neg_one_mul, Finsupp.single_neg,
       ← sub_eq_add_neg]
     exact h e r
+
+include hX₁ hf in
+/-- **The kernel of the differential from the maximum of `ℝℙ²` with coefficients in its double
+cover.** If the field commutes with the saddle reflection, a chain on the fibre over the maximum is
+killed by the component of the Morse boundary into the saddle exactly when its coefficients at a
+point `e` of the fibre and at the antipode `t e` are opposite: it is a multiple of `[e] - [t e]`. -/
+theorem twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real
+    {p q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)}
+    (hp : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = 2)
+    (hq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q = 1)
+    (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))})
+    (v : ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
+      (FundamentalGroupoid.mk (p : ℙ ℝ (Fin 3 → ℝ)))) :
+    hX.twistedMorseBoundaryMap 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v = 0 ↔
+      (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _ v
+          (fiberNeg e) =
+        -(isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _ v e := by
+  obtain ⟨μ, s, hs, h⟩ := exists_twistedMorseBoundaryMap_eq_add_of_eq_two hX hX₁ hf 𝔬 R hp hq
+  rw [← ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
+      _).map_eq_zero_iff, h e, (Int.isUnit_iff.2 hs).smul_eq_zero,
+    single_add_single_fiberNeg_eq_zero_iff, and_self, add_comm, add_eq_zero_iff_eq_neg]
+
+include hX₀₁ hf in
+/-- **The kernel of the differential from the saddle of `ℝℙ²` with coefficients in its double
+cover.** If the field commutes with the minimum or saddle reflection, a chain on the fibre over the
+saddle is killed by the component of the Morse boundary into the minimum exactly when its
+coefficients at a point `e` of the fibre and at the antipode `t e` agree: it is a multiple of
+`[e] + [t e]`. -/
+theorem twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real
+    {p q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)}
+    (hp : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = 1)
+    (hq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q = 0)
+    (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))})
+    (v : ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
+      (FundamentalGroupoid.mk (p : ℙ ℝ (Fin 3 → ℝ)))) :
+    hX.twistedMorseBoundaryMap 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v = 0 ↔
+      (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _ v
+          (fiberNeg e) =
+        (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _ v e := by
+  obtain ⟨μ, s, hs, h⟩ := exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX hX₀₁ hf 𝔬 R hp hq
+  rw [← ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
+      _).map_eq_zero_iff, h e, (Int.isUnit_iff.2 hs).smul_eq_zero, sub_eq_add_neg,
+    ← Finsupp.single_neg, single_add_single_fiberNeg_eq_zero_iff, neg_eq_zero, and_self,
+    sub_eq_zero, eq_comm]
 
 /-- The only critical point of index `-n` of the moment function, for `-2 ≤ n ≤ 0`, with the
 hypotheses of `IsMorseSmale.twistedMorseComplexXEquivFiber` in cohomological degree `n`. -/
