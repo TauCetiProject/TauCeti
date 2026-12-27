@@ -23,13 +23,13 @@ public section
 
 open MeasureTheory ProbabilityTheory unitInterval TauCeti.Probability
 
-namespace TauCeti.Examples.PoissonSizeBias
+namespace ProbabilityTheory.HasLaw
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : Ω → ℕ} {p : I}
 
 /-- For an indicator `W` with success probability `p`, the constant `1` is a size-bias coupling:
 `E[W f(W)] = p E[f(1)]`. -/
-theorem integral_mul_comp_eq_of_hasLaw_bernoulliMeasure
+theorem integral_mul_comp_eq_of_bernoulliMeasure
     (hW : HasLaw W (bernoulliMeasure (1 : ℕ) 0 p) P) (f : ℕ → ℝ) :
     ∫ ω, (W ω : ℝ) * f (W ω) ∂P = unitInterval.toNNReal p * ∫ _, f 1 ∂P := by
   have := hW.isProbabilityMeasure
@@ -42,16 +42,16 @@ theorem integral_mul_comp_eq_of_hasLaw_bernoulliMeasure
 /-- **The size-bias bound is attained.** For an indicator `W` with success probability `p` and its
 size-bias coupling `Wˢ = 1`, the bound of `TauCeti.Probability.tvDist_le_of_sizeBias` is an
 equality. -/
-theorem tvDist_map_eq_of_hasLaw_bernoulliMeasure
+theorem tvDist_map_eq_of_bernoulliMeasure
     (hW : HasLaw W (bernoulliMeasure (1 : ℕ) 0 p) P) :
     tvDist (P.map W) (poissonMeasure (unitInterval.toNNReal p)) =
       2 * (1 - Real.exp (-(unitInterval.toNNReal p : ℝ))) *
         ∫ ω, |(W ω : ℝ) + 1 - (1 : ℕ)| ∂P := by
-  have h := integral_mul_comp_eq_of_hasLaw_bernoulliMeasure hW fun _ ↦ 1
+  have h := hW.integral_mul_comp_eq_of_bernoulliMeasure fun _ ↦ 1
   have := hW.isProbabilityMeasure
   rw [hW.map_eq, tvDist_bernoulliMeasure_poissonMeasure]
   simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at h
   simp only [Nat.cast_one, add_sub_cancel_right, Nat.abs_cast, h, unitInterval.coe_toNNReal]
   ring
 
-end TauCeti.Examples.PoissonSizeBias
+end ProbabilityTheory.HasLaw

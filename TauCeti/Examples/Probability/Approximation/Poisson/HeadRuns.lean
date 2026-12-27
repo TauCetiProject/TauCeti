@@ -16,16 +16,17 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 For `n` independent tosses with head probability `p`, the bound of
 `TauCeti.Probability.tvDist_headRunCount_le` on the distance between the law of the number of runs
-of at least `k` heads and the Poisson law with the same mean `λ = p^k ((n - k) (1 - p) + 1)` is
-compared with the exact distance in two cases.
+of at least `k` heads, where `1 ≤ k ≤ n`, and the Poisson law with the same mean
+`λ = p^k ((n - k) (1 - p) + 1)` is compared with the exact distance in two cases.
 
 * `k = n`: the count is the indicator that all tosses are heads, `λ = p^n`, and the distance is
   `2 p^n (1 - e^(-p^n))` (`tvDist_headRunCount_self`). The bound is `2 n + 2` times the distance.
 * `p = 1`: the tosses are all heads, so there is one run, `λ = 1`, and the distance is
-  `2 (1 - e^(-1))` for every `k` (`tvDist_headRunCount_one`), less than the bound.
+  `2 (1 - e^(-1))` for every `k` with `1 ≤ k ≤ n` (`tvDist_headRunCount_one`), less than the
+  bound.
 
 The count records each run once, at its start: the tosses `HHHTHH` have two runs of at least two
-heads, although three positions are followed by two heads.
+heads, although three positions start a window of two heads.
 -/
 
 public section

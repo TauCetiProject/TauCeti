@@ -34,7 +34,8 @@ of `k` heads is close to `e^(-λ)`.
 * `TauCeti.Probability.headRunCount_eq_zero_iff`: there is no run exactly when no `k`
   consecutive tosses are heads.
 * `TauCeti.Probability.headRunCount_const_true`, `TauCeti.Probability.headRunCount_self`: the
-  count is `1` when all tosses are heads, and for `k = n` it is the indicator of this event.
+  count is `1` when all of `n ≥ 1` tosses are heads and `k ≤ n`, and for `k = n ≥ 1` it is the
+  indicator that all tosses are heads.
 * `TauCeti.Probability.tvDist_headRunCount_le`: the law of `W` is within
   `2 (1 - e^(-λ)) (λ (2k + 1) / (n - k + 1) + p^k)` of `Po(λ)` in `MeasureTheory.tvDist`.
 * `TauCeti.Probability.abs_measureReal_headRunCount_eq_zero_sub_exp_le`: the probability that no

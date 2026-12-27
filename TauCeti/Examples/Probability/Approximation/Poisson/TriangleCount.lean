@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Approximation.Poisson.TriangleCount
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
 

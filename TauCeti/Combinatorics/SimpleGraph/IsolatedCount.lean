@@ -83,9 +83,8 @@ theorem isolatedCount_bot : (⊥ : SimpleGraph V).isolatedCount = Fintype.card V
 /-- The complete graph on at least two vertices has no isolated vertex. -/
 @[simp]
 theorem isolatedCount_top [Nontrivial V] : (⊤ : SimpleGraph V).isolatedCount = 0 :=
-  isolatedCount_eq_zero_iff.2 fun v h ↦ by
-    obtain ⟨w, hw⟩ := exists_ne v
-    exact h w hw.symm
+  isolatedCount_eq_zero_iff.2
+    (support_eq_univ_iff_forall_not_isIsolated.1 support_top_of_nontrivial)
 
 /-- **Erasing the edges at a vertex.** Erasing the edges at `v` makes `v` isolated and isolates the
 vertices whose only neighbour is `v`, and it isolates no other vertex:
