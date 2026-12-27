@@ -11,10 +11,10 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwy
 /-!
 # Continuous Massey products with trivial coefficients
 
-For a topological group acting trivially on a topological ring, each degree-one class has a
+For a topological monoid acting trivially on a topological ring, each degree-one class has a
 unique cocycle representative. The Massey product of a family of such classes is a set in
 degree two. Its elements are the classes of the values of all defining systems for those
-representatives. Pullback sends values to values, but the new group can admit more systems.
+representatives. Pullback sends values to values, but the source monoid can admit more systems.
 
 We use Kraines' sign convention as in Harpaz and Wittenberg, *The Massey vanishing conjecture
 for number fields*, Introduction, footnote 1. In particular the two-fold product is the
@@ -25,7 +25,7 @@ public section
 
 namespace TauCeti.ContCohomology
 
-variable {Γ Δ : Type*} [Group Γ] [TopologicalSpace Γ] [Group Δ] [TopologicalSpace Δ]
+variable {Γ Δ : Type*} [Monoid Γ] [TopologicalSpace Γ] [Monoid Δ] [TopologicalSpace Δ]
   {R : Type*} [Ring R] [TopologicalSpace R] {n : ℕ} {χ : Fin n → Γ → R}
 
 namespace DefiningSystem
@@ -74,12 +74,15 @@ theorem mem_masseyProduct_mk (hχ : ∀ i, χ i ∈ Z1 Γ R) {x : H2 Γ R} :
     rwa [B1_eq_bot_of_smul_eq_self htriv, AddSubgroup.mem_bot, sub_eq_zero] at hi
   rwa [he] at h
 
+private theorem masseyProduct_mk_eq_range (hχ : ∀ i, χ i ∈ Z1 Γ R) :
+    masseyProduct htriv (fun i ↦ H1pi Γ R ⟨_, hχ i⟩) =
+      Set.range (fun D : DefiningSystem Γ R n χ ↦ H2pi Γ R ⟨_, D.value_mem_Z2 htriv⟩) :=
+  Set.ext fun _ ↦ mem_masseyProduct_mk htriv hχ
+
 /-- Definedness means nonemptiness of the set of values. -/
 theorem masseyDefined_iff_masseyProduct_nonempty (hχ : ∀ i, χ i ∈ Z1 Γ R) :
     MasseyDefined χ ↔ (masseyProduct htriv (fun i ↦ H1pi Γ R ⟨_, hχ i⟩)).Nonempty := by
-  rw [masseyDefined_iff]
-  exact ⟨fun ⟨D⟩ ↦ ⟨_, (mem_masseyProduct_mk htriv hχ).2 ⟨D, rfl⟩⟩,
-    fun ⟨_, hx⟩ ↦ ((mem_masseyProduct_mk htriv hχ).1 hx).nonempty⟩
+  rw [masseyDefined_iff, masseyProduct_mk_eq_range htriv hχ, Set.range_nonempty_iff_nonempty]
 
 /-- A value represents zero precisely when it admits a continuous primitive. -/
 theorem DefiningSystem.H2pi_value_eq_zero_iff (D : DefiningSystem Γ R n χ) :
@@ -136,17 +139,13 @@ private theorem masseyProduct_eq_singleton_of_forall (a : Fin n → Z1 Γ R) (x 
     (hne : Nonempty (DefiningSystem Γ R n fun i ↦ a i))
     (hv : ∀ D : DefiningSystem Γ R n fun i ↦ a i, H2pi Γ R ⟨_, D.value_mem_Z2 htriv⟩ = x) :
     masseyProduct htriv (fun i ↦ H1pi Γ R (a i)) = {x} := by
-  obtain ⟨D⟩ := hne
-  ext y
-  rw [Set.mem_singleton_iff]
-  refine (mem_masseyProduct_mk htriv (fun i ↦ (a i).property)).trans ?_
-  exact ⟨fun ⟨E, h⟩ ↦ h.symm.trans (hv E), fun h ↦ ⟨D, (hv D).trans h.symm⟩⟩
+  rw [masseyProduct_mk_eq_range htriv (fun i ↦ (a i).property)]
+  exact Set.range_eq_singleton hv
 
 /-- The one-fold product consists of zero alone, since the corner sum is empty. -/
 @[simp]
 theorem masseyProduct_one (α : Fin 1 → H1 Γ R) : masseyProduct htriv α = {0} := by
-  choose a ha using fun i ↦ QuotientAddGroup.mk_surjective (α i)
-  rw [← funext ha]
+  obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective.comp_left α
   refine masseyProduct_eq_singleton_of_forall htriv a 0
     (DefiningSystem.nonempty_one (mem_Z1_iff.mp (a 0).property).1) fun D ↦ ?_
   exact (congrArg (H2pi Γ R) (Subtype.ext D.value_one)).trans (map_zero _)
@@ -182,13 +181,14 @@ theorem nonempty_two (htriv : ∀ (g : G) (r : A), g • r = r)
 end DefiningSystem
 
 /-- The two-fold Massey product is the singleton containing the negative cup product. -/
+@[simp]
 theorem masseyProduct_two (α : Fin 2 → H1 Γ R) :
     masseyProduct htriv α = {(-explicitCup11 Γ R R R AddMonoidHom.mul continuous_mul
       (by simp only [htriv, implies_true]) (α 0) (α 1))} := by
-  choose a ha using fun i ↦ QuotientAddGroup.mk_surjective (α i)
-  rw [← funext ha]
+  obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective.comp_left α
   refine masseyProduct_eq_singleton_of_forall htriv a _
     (DefiningSystem.nonempty_two htriv (fun i ↦ (a i).property)) fun D ↦ ?_
+  dsimp only [Function.comp_apply]
   rw [explicitCup11_mk Γ R R R AddMonoidHom.mul continuous_mul
     (by simp only [htriv, implies_true]) (a 0) (a 1)]
   refine (congrArg (H2pi Γ R) (Subtype.ext ?_)).trans (map_neg (H2pi Γ R) _)

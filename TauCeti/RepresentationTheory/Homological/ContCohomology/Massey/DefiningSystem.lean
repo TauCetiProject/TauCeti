@@ -155,6 +155,7 @@ instance : Subsingleton (DefiningSystem Γ R 2 ψ) where
     simp
 
 /-- The two-input cochain has Kraines' minus sign. -/
+@[simp high]
 theorem value_two (D : DefiningSystem Γ R 2 ψ) (g h : Γ) :
     D.value (g, h) = -(ψ 0 g * ψ 1 h) := by
   have h01 : D.entry 0 1 = ψ 0 := D.entry_castSucc_succ 0
