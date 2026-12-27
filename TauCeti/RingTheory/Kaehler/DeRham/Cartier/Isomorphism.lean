@@ -14,7 +14,7 @@ import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
-import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
@@ -190,15 +190,8 @@ theorem monomial_smul_exteriorAlgebra_mem_cycles {a : σ →₀ ℕ} {s : Finset
     (h : ∀ i ∉ s, p ∣ a i) :
     monomial a (1 : A) • (mvPolynomialBasis A σ).ExteriorAlgebra s ∈
       (isDGAlgebra A (MvPolynomial σ A)).cycles := by
-  have he : (mvPolynomialBasis A σ).ExteriorAlgebra s ∈
-      (isDGAlgebra A (MvPolynomial σ A)).cycles := by
-    rw [Module.Basis.exteriorAlgebra_eq_prod_map_sort]
-    refine Subalgebra.list_prod_mem _ fun ω hω ↦ ?_
-    simp only [List.mem_map] at hω
-    obtain ⟨_, ⟨j, -, rfl⟩, rfl⟩ := hω
-    simp
-  rw [IsDGAlgebra.mem_cycles] at he ⊢
-  rw [extDeriv_smul_eq_sum_vars_of_extDeriv_eq_zero _ he]
+  rw [IsDGAlgebra.mem_cycles, extDeriv_smul_eq_sum_vars_of_extDeriv_eq_zero _
+    (extDeriv_basis (b := X) (fun i ↦ (mvPolynomialBasis_apply A σ i).symm) s)]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   rw [← mvPolynomialBasis_apply, TauCeti.ExteriorAlgebra.ι_mul_basis]
   split_ifs with hj
