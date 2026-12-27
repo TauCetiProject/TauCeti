@@ -134,16 +134,11 @@ theorem mixedDiscriminant_nonneg {𝕜 : Type*} [RCLike 𝕜] {A : n → Matrix 
   refine Finset.sum_nonneg fun w _ => ?_
   -- The rank one matrices contribute `det V * star (det V)`, where `V` has rows `v i (w i)`.
   set V : Matrix n n 𝕜 := of fun i => v i (w i)
-  have h := mixedDiscriminant_vecMulVec V (V.map star)
-  have hrow (i : n) : V i = v i (w i) := by
-    ext j
-    simp only [V, of_apply]
-  have hrow_star (i : n) : V.map star i = star (v i (w i)) := by
-    ext j
-    simp only [V, Matrix.map_apply, of_apply, Pi.star_apply]
-  simp only [hrow, hrow_star] at h
-  rw [show (V.map star).det = star V.det by
-    rw [← det_conjTranspose, Matrix.conjTranspose, transpose_map, det_transpose]] at h
-  exact (mul_star_self_nonneg V.det).trans_eq h.symm
+  -- By definition, row `i` of `V` is `v i (w i)` and row `i` of `V.map star` is `star (v i (w i))`.
+  have h : mixedDiscriminant n 𝕜 (fun i => vecMulVec (v i (w i)) (star (v i (w i)))) =
+      V.det * (V.map star).det := mixedDiscriminant_vecMulVec V (V.map star)
+  have hstar : (V.map star).det = star V.det := ((starRingEnd 𝕜).map_det V).symm
+  rw [h, hstar]
+  exact mul_star_self_nonneg V.det
 
 end Matrix

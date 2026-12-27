@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import TauCeti.Analysis.Convex.SupportFunction
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Convex.Subdifferential.SupportFunction
 
 /-!
@@ -100,21 +101,29 @@ theorem lintegral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le (hK :
   simp [fderiv_gradient]
 
 /-- If a twice differentiable convex function `u` is at bounded distance from the support function
-of a nonempty bounded convex set, then the determinant of its Hessian is integrable. -/
-theorem integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le (hK : Convex ℝ K)
-    (hne : K.Nonempty) (hb : Bornology.IsBounded K) (hconv : ConvexOn ℝ univ u)
+of a bounded set, then the determinant of its Hessian is integrable. -/
+theorem integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le
+    (hb : Bornology.IsBounded K) (hconv : ConvexOn ℝ univ u)
     (hd : Differentiable ℝ u) (hd₂ : Differentiable ℝ (∇ u))
     (hu : ∀ x, |u x - realSupportFunction K x| ≤ C) :
     Integrable (fun x => (hessianOperator u x).det) μ := by
+  -- The support function of `K` is that of its convex hull, and that of `∅` is that of `{0}`.
+  obtain ⟨L, hL, hLne, hLb, hLu⟩ : ∃ L : Set E, Convex ℝ L ∧ L.Nonempty ∧ Bornology.IsBounded L ∧
+      ∀ x, |u x - realSupportFunction L x| ≤ C := by
+    obtain rfl | hne := K.eq_empty_or_nonempty
+    · exact ⟨{0}, convex_singleton 0, singleton_nonempty 0, Bornology.isBounded_singleton,
+        by simpa using hu⟩
+    · exact ⟨convexHull ℝ K, convex_convexHull ℝ K, hne.convexHull, isBounded_convexHull.2 hb,
+        by simpa using hu⟩
   have hpos (x : E) : (hessianOperator u x : E →ₗ[ℝ] E).IsPositive :=
-    hconv.isPositive_hessianOperator univ_mem (Eventually.of_forall hd) (hd₂ x)
+    hconv.isPositive_hessianOperator univ_mem (Eventually.of_forall hd)
   have hmeas : Measurable fun x => (hessianOperator u x).det := by
-    simp only [← fderiv_gradient]
-    exact ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv ℝ (∇ u))
+    simpa only [fderiv_gradient] using measurable_det_fderiv ℝ (∇ u)
   rw [← lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
     (Eventually.of_forall fun x => (hpos x).det_nonneg),
-    lintegral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le μ hK hne hb hconv hd hd₂ hu]
-  exact hb.measure_lt_top.ne
+    lintegral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le μ hL hLne hLb hconv hd hd₂
+      hLu]
+  exact hLb.measure_lt_top.ne
 
 /-- **The volume of a convex set as an integral of Hessian determinants.** If a twice
 differentiable convex function `u` is at bounded distance from the support function of a nonempty
@@ -125,10 +134,10 @@ theorem integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le (hK : 
     (hu : ∀ x, |u x - realSupportFunction K x| ≤ C) :
     ∫ x, (hessianOperator u x).det ∂μ = μ.real K := by
   have hpos (x : E) : (hessianOperator u x : E →ₗ[ℝ] E).IsPositive :=
-    hconv.isPositive_hessianOperator univ_mem (Eventually.of_forall hd) (hd₂ x)
+    hconv.isPositive_hessianOperator univ_mem (Eventually.of_forall hd)
   rw [integral_eq_lintegral_of_nonneg_ae
     (Eventually.of_forall fun x => (hpos x).det_nonneg)
-    (integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le μ hK hne hb hconv hd hd₂
+    (integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le μ hb hconv hd hd₂
       hu).aestronglyMeasurable,
     lintegral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le μ hK hne hb hconv hd hd₂ hu,
     Measure.real]

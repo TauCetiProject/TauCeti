@@ -29,10 +29,10 @@ mixed volume is additive and positively homogeneous in each argument
 (`TauCeti.mixedVolume_update_add_smul`), and it is nonnegative (`TauCeti.mixedVolume_nonneg`). In
 particular all this holds for polytopes, the convex hulls of nonempty finite sets.
 
-The proof represents the mixed volume as an integral. Let `φ i` be a convex `C²` function on `ℝⁿ`
-at bounded distance from the support function of `P i`. For every `c i ≥ 0` the function
-`∑ c i φ i` is convex and at bounded distance from the support function of `∑ c i • P i`, whose
-volume is therefore `∫ det (∑ c i D²(φ i))`
+The proof represents the mixed volume as an integral. Let `φ i` be a convex, twice differentiable
+function on `ℝⁿ` at bounded distance from the support function of `P i`. For every `c i ≥ 0` the
+function `∑ c i φ i` is convex and at bounded distance from the support function of
+`∑ c i • P i`, whose volume is therefore `∫ det (∑ c i D²(φ i))`
 (`MeasureTheory.Measure.integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le`).
 Polarizing the determinant gives
 
@@ -85,24 +85,21 @@ private theorem hessMatrix_smul (c : ℝ) (φ : EuclideanSpace ℝ (Fin n) → �
   simp [hessMatrix]
 
 private theorem hessMatrix_sum {ι : Type*} {s : Finset ι} {φ : ι → EuclideanSpace ℝ (Fin n) → ℝ}
-    (hφ : ∀ i ∈ s, ContDiff ℝ 2 (φ i)) (x : EuclideanSpace ℝ (Fin n)) :
+    (hφ : ∀ i ∈ s, Differentiable ℝ (φ i)) (hφ₂ : ∀ i ∈ s, Differentiable ℝ (∇ (φ i)))
+    (x : EuclideanSpace ℝ (Fin n)) :
     hessMatrix (∑ i ∈ s, φ i) x = ∑ i ∈ s, hessMatrix (φ i) x := by
-  simp [hessMatrix, hessianOperator_sum fun i hi => (hφ i hi).contDiffAt,
+  simp [hessMatrix, hessianOperator_sum (fun i hi => .of_forall (hφ i hi)) fun i hi => hφ₂ i hi x,
     ContinuousLinearMap.toLinearMap_sum]
 
-/-- A convex set in `ℝⁿ` stays convex when read in Euclidean space. -/
-private theorem convex_image_toLp {P : Set (Fin n → ℝ)} (hP : Convex ℝ P) :
-    Convex ℝ (WithLp.toLp 2 '' P : Set (EuclideanSpace ℝ (Fin n))) :=
-  hP.is_linear_image ⟨WithLp.toLp_add 2, WithLp.toLp_smul 2⟩
-
-/-- `φ` is a potential of `P`: a convex `C²` function at bounded distance from the support function
-of the nonempty bounded convex set `P`, read in Euclidean space. -/
+/-- `φ` is a potential of `P`: a convex, twice differentiable function at bounded distance from the
+support function of the nonempty bounded convex set `P`, read in Euclidean space. -/
 private structure IsPotential (φ : EuclideanSpace ℝ (Fin n) → ℝ) (P : Set (Fin n → ℝ)) :
     Prop where
   convex : Convex ℝ P
   nonempty : P.Nonempty
   isBounded : IsBounded P
-  contDiff : ContDiff ℝ 2 φ
+  differentiable : Differentiable ℝ φ
+  differentiable_gradient : Differentiable ℝ (∇ φ)
   convexOn : ConvexOn ℝ univ φ
   exists_bound : ∃ C, ∀ x, |φ x - realSupportFunction (WithLp.toLp 2 '' P) x| ≤ C
 
@@ -110,7 +107,8 @@ private theorem exists_isPotential {P : Set (Fin n → ℝ)} (hP : Convex ℝ P)
     (hb : IsBounded P) : ∃ φ, IsPotential φ P := by
   obtain ⟨φ, hφ, hconv, hd⟩ := ((PiLp.lipschitzWith_toLp 2 _).isBounded_image
     hb).exists_contDiff_convexOn_abs_sub_realSupportFunction_le one_pos
-  exact ⟨φ, hP, hne, hb, hφ.of_le (by norm_cast), hconv, 1, hd⟩
+  exact ⟨φ, hP, hne, hb, hφ.differentiable (by simp),
+    (hφ.gradient_right (m := 1) (by norm_cast)).differentiable one_ne_zero, hconv, 1, hd⟩
 
 namespace IsPotential
 
@@ -120,7 +118,10 @@ private theorem zero : IsPotential (0 : EuclideanSpace ℝ (Fin n) → ℝ) 0 wh
   convex := convex_singleton 0
   nonempty := singleton_nonempty 0
   isBounded := isBounded_singleton
-  contDiff := contDiff_const
+  differentiable := differentiable_zero
+  differentiable_gradient := by
+    rw [← Function.const_zero, gradient_const']
+    exact differentiable_zero
   convexOn := convexOn_const 0 convex_univ
   exists_bound := ⟨0, fun x => by simp [← singleton_zero]⟩
 
@@ -129,7 +130,11 @@ private theorem add (hφ : IsPotential φ P) (hψ : IsPotential ψ Q) :
   convex := hφ.convex.add hψ.convex
   nonempty := hφ.nonempty.add hψ.nonempty
   isBounded := hφ.isBounded.add hψ.isBounded
-  contDiff := hφ.contDiff.add hψ.contDiff
+  differentiable := hφ.differentiable.add hψ.differentiable
+  differentiable_gradient := by
+    rw [show ∇ (φ + ψ) = ∇ φ + ∇ ψ from
+      funext fun x => gradient_add (hφ.differentiable x) (hψ.differentiable x)]
+    exact hφ.differentiable_gradient.add hψ.differentiable_gradient
   convexOn := hφ.convexOn.add hψ.convexOn
   exists_bound := by
     obtain ⟨C, hC⟩ := hφ.exists_bound
@@ -149,7 +154,10 @@ private theorem smul (hφ : IsPotential φ P) {c : ℝ} (hc : 0 ≤ c) :
   convex := hφ.convex.smul c
   nonempty := hφ.nonempty.smul_set
   isBounded := hφ.isBounded.smul₀ c
-  contDiff := hφ.contDiff.const_smul c
+  differentiable := hφ.differentiable.const_smul c
+  differentiable_gradient := by
+    rw [show ∇ (c • φ) = c • ∇ φ from funext fun x => by simp [gradient_const_smul]]
+    exact hφ.differentiable_gradient.const_smul c
   convexOn := hφ.convexOn.smul hc
   exists_bound := by
     obtain ⟨C, hC⟩ := hφ.exists_bound
@@ -167,31 +175,31 @@ private theorem sum {ι : Type*} {s : Finset ι} {φ : ι → EuclideanSpace ℝ
   rw [← Finset.sum_attach s φ, ← Finset.sum_attach s P]
   exact Finset.sum_hom_rel (r := IsPotential) zero fun i _ _ ih => (h i i.property).add ih
 
-private theorem differentiable_gradient (hφ : IsPotential φ P) : Differentiable ℝ (∇ φ) :=
-  fun _ => hφ.contDiff.contDiffAt.hasFDerivAt_gradient.differentiableAt
+private theorem convex_image (hφ : IsPotential φ P) :
+    Convex ℝ (WithLp.toLp 2 '' P : Set (EuclideanSpace ℝ (Fin n))) :=
+  hφ.convex.is_linear_image ⟨WithLp.toLp_add 2, WithLp.toLp_smul 2⟩
 
 private theorem posSemidef (hφ : IsPotential φ P) (x : EuclideanSpace ℝ (Fin n)) :
     (hessMatrix φ x).PosSemidef :=
   (LinearMap.posSemidef_toMatrix_iff _).2 (hφ.convexOn.isPositive_hessianOperator Filter.univ_mem
-    (.of_forall (hφ.contDiff.differentiable two_ne_zero)) (hφ.differentiable_gradient x))
+    (.of_forall hφ.differentiable))
 
 private theorem integrable_det (hφ : IsPotential φ P) :
     Integrable fun x => (hessMatrix φ x).det := by
   obtain ⟨C, hC⟩ := hφ.exists_bound
   simpa only [hessMatrix, LinearMap.det_toMatrix, ContinuousLinearMap.det] using
     Measure.integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le volume
-      (convex_image_toLp hφ.convex) (hφ.nonempty.image _)
       ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
-      (hφ.contDiff.differentiable two_ne_zero) hφ.differentiable_gradient hC
+      hφ.differentiable hφ.differentiable_gradient hC
 
 private theorem integral_det (hφ : IsPotential φ P) :
     ∫ x, (hessMatrix φ x).det = volume.real P := by
   obtain ⟨C, hC⟩ := hφ.exists_bound
   simp only [hessMatrix, LinearMap.det_toMatrix]
   rw [Measure.integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le volume
-    (convex_image_toLp hφ.convex) (hφ.nonempty.image _)
+    hφ.convex_image (hφ.nonempty.image _)
     ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
-    (hφ.contDiff.differentiable two_ne_zero) hφ.differentiable_gradient hC]
+    hφ.differentiable hφ.differentiable_gradient hC]
   rw [measureReal_def, measureReal_def, ← MeasurableEquiv.coe_toLp,
     MeasurableEquiv.image_eq_preimage_symm,
     (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n)).measure_preimage_equiv]
@@ -209,7 +217,7 @@ private theorem mixedDiscriminant_hessMatrix (h : ∀ i, IsPotential (φ i) (P i
     Matrix.mixedDiscriminant (Fin n) ℝ (fun i => hessMatrix (φ i) x) =
       ∑ I : Finset (Fin n), (-1) ^ (n + #I) * (hessMatrix (∑ i ∈ I, φ i) x).det := by
   simp only [Matrix.mixedDiscriminant_eq_sum_neg_one_pow, Fintype.card_fin,
-    hessMatrix_sum fun i _ => (h i).contDiff]
+    hessMatrix_sum (fun i _ => (h i).differentiable) fun i _ => (h i).differentiable_gradient]
 
 private theorem integrable_mixedDiscriminant (h : ∀ i, IsPotential (φ i) (P i)) :
     Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
@@ -226,30 +234,42 @@ private theorem mixedVolume_eq_integral (h : ∀ i, IsPotential (φ i) (P i)) :
   exact Finset.sum_congr rfl fun I _ => by rw [integral_const_mul, (hs I).integral_det]
 
 /-- **The mixed volume as an integral of mixed discriminants.** Let `P i` be nonempty bounded convex
-sets and let `φ i` be convex `C²` functions on `ℝⁿ` at bounded distance from their support
-functions. Then the mixed volume of the `P i` is the integral over `ℝⁿ` of the mixed discriminant
-of the Hessian matrices of the `φ i`. -/
+sets and let `φ i` be convex, twice differentiable functions on `ℝⁿ` at bounded distance from their
+support functions. Then the mixed volume of the `P i` is the integral over `ℝⁿ` of the mixed
+discriminant of the Hessian matrices of the `φ i`. -/
 theorem mixedVolume_eq_integral_mixedDiscriminant (hP : ∀ i, Convex ℝ (P i))
-    (hne : ∀ i, (P i).Nonempty) (hb : ∀ i, IsBounded (P i)) (hφ : ∀ i, ContDiff ℝ 2 (φ i))
+    (hne : ∀ i, (P i).Nonempty) (hb : ∀ i, IsBounded (P i))
+    (hφ : ∀ i, Differentiable ℝ (φ i)) (hφ₂ : ∀ i, Differentiable ℝ (∇ (φ i)))
     (hconv : ∀ i, ConvexOn ℝ univ (φ i))
     (hd : ∀ i, ∃ C, ∀ x, |φ i x - realSupportFunction (WithLp.toLp 2 '' P i) x| ≤ C) :
     mixedVolume P = ∫ x, Matrix.mixedDiscriminant (Fin n) ℝ fun i =>
       LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
         (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap :=
-  mixedVolume_eq_integral fun i => ⟨hP i, hne i, hb i, hφ i, hconv i, hd i⟩
+  mixedVolume_eq_integral fun i => ⟨hP i, hne i, hb i, hφ i, hφ₂ i, hconv i, hd i⟩
 
 /-- The integrand of `TauCeti.mixedVolume_eq_integral_mixedDiscriminant` is integrable: for
-nonempty bounded convex sets `P i` and convex `C²` functions `φ i` on `ℝⁿ` at bounded distance from
-their support functions, the mixed discriminant of the Hessian matrices of the `φ i` is integrable
-over `ℝⁿ`. -/
-theorem integrable_mixedDiscriminant_hessianOperator (hP : ∀ i, Convex ℝ (P i))
-    (hne : ∀ i, (P i).Nonempty) (hb : ∀ i, IsBounded (P i)) (hφ : ∀ i, ContDiff ℝ 2 (φ i))
+bounded sets `P i`, not necessarily convex, and convex, twice differentiable functions `φ i` on `ℝⁿ`
+at bounded distance from their support functions, the mixed discriminant of the Hessian matrices of
+the `φ i` is integrable over `ℝⁿ`. -/
+theorem integrable_mixedDiscriminant_hessianOperator (hb : ∀ i, IsBounded (P i))
+    (hφ : ∀ i, Differentiable ℝ (φ i)) (hφ₂ : ∀ i, Differentiable ℝ (∇ (φ i)))
     (hconv : ∀ i, ConvexOn ℝ univ (φ i))
     (hd : ∀ i, ∃ C, ∀ x, |φ i x - realSupportFunction (WithLp.toLp 2 '' P i) x| ≤ C) :
     Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i =>
       LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
-        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap :=
-  integrable_mixedDiscriminant fun i => ⟨hP i, hne i, hb i, hφ i, hconv i, hd i⟩
+        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap := by
+  -- `φ i` is also a potential of the convex hull of `P i`, or of `{0}` if `P i` is empty.
+  have h (i : Fin n) : ∃ Q, IsPotential (φ i) Q := by
+    obtain he | hne := (P i).eq_empty_or_nonempty
+    · exact ⟨{0}, convex_singleton 0, singleton_nonempty 0, isBounded_singleton, hφ i, hφ₂ i,
+        hconv i, by simpa [he] using hd i⟩
+    · refine ⟨convexHull ℝ (P i), convex_convexHull ℝ _, hne.convexHull,
+        isBounded_convexHull.2 (hb i), hφ i, hφ₂ i, hconv i, ?_⟩
+      rw [IsLinearMap.image_convexHull ⟨WithLp.toLp_add 2, WithLp.toLp_smul 2⟩,
+        realSupportFunction_convexHull]
+      exact hd i
+  choose Q hQ using h
+  exact integrable_mixedDiscriminant hQ
 
 end Integral
 
@@ -273,7 +293,8 @@ theorem factorial_mul_volume_sum_smul {ι : Type*} [Fintype ι] {P : ι → Set 
           Matrix.mixedDiscriminant (Fin n) ℝ fun k => hessMatrix (φ (w k)) x := by
     have h := Matrix.mixedDiscriminant_const (hessMatrix (∑ i, c i • φ i) x)
     rw [Fintype.card_fin] at h
-    rw [← h, hessMatrix_sum fun i _ => ((hφ i).smul (hc i)).contDiff,
+    rw [← h, hessMatrix_sum (fun i _ => ((hφ i).smul (hc i)).differentiable)
+        fun i _ => ((hφ i).smul (hc i)).differentiable_gradient,
       MultilinearMap.map_sum _ fun (_ : Fin n) i => hessMatrix (c i • φ i) x]
     refine Finset.sum_congr rfl fun w _ => ?_
     simp only [hessMatrix_smul]
@@ -310,8 +331,9 @@ theorem mixedVolume_update_add_smul {P : Fin n → Set (Fin n → ℝ)} (j : Fin
     funext fun i => Function.apply_update (fun _ θ => hessMatrix θ x) φ j θ i
   have hadd (x : EuclideanSpace ℝ (Fin n)) :
       hessMatrix (a • ψ + b • χ) x = a • hessMatrix ψ x + b • hessMatrix χ x := by
-    simp [hessMatrix, ((hψ.smul ha).contDiff.contDiffAt).hessianOperator_add
-      (hχ.smul hb').contDiff.contDiffAt]
+    simp [hessMatrix, hessianOperator_add (.of_forall (hψ.smul ha).differentiable)
+      ((hψ.smul ha).differentiable_gradient x) (.of_forall (hχ.smul hb').differentiable)
+      ((hχ.smul hb').differentiable_gradient x)]
   rw [mixedVolume_eq_integral (hupdate ((hψ.smul ha).add (hχ.smul hb'))),
     mixedVolume_eq_integral (hupdate hψ), mixedVolume_eq_integral (hupdate hχ),
     ← integral_const_mul, ← integral_const_mul,

@@ -24,9 +24,10 @@ A maximum of linear functions is a support function, so the second statement com
 subgradients from the functions that attain the maximum.
 
 On a real Hilbert space the file also bounds the set of all subgradients of a function `u` that is
-compared with the support function `h_K` of a set `K`. If `u ≤ h_K + C`, then every subgradient of
-`u` lies in the closed convex hull of `K`; if `K` is bounded, `u` is continuous, the space is
-finite-dimensional and `h_K - C ≤ u`, then every interior point of `K` is a subgradient of `u`.
+compared with the real support function `h_K` of a set `K` (`Set.realSupportFunction`). If `K` is
+nonempty and `u ≤ h_K + C`, then every subgradient of `u` lies in the closed convex hull of `K`; if
+`K` is bounded, `u` is continuous, the space is finite-dimensional and `h_K - C ≤ u`, then every
+interior point of `K` is a subgradient of `u`.
 
 ## Main results
 
@@ -145,28 +146,16 @@ theorem _root_.Set.Nonempty.subgradientImage_univ_subset_closure_convexHull [Com
     subgradientImage (innerₗ H) (fun x => (u x : EReal)) univ ⊆ closure (convexHull ℝ K) := by
   intro y hy
   obtain ⟨x, -, hx⟩ := (mem_subgradientImage_iff _).1 hy
-  rw [mem_subdifferential_coe_iff] at hx
-  rw [mem_closure_convexHull_iff_forall_inner_le_supportFunction]
-  intro v
-  by_cases hv : BddAbove ((fun z => ⟪z, v⟫) '' K)
-  swap
-  · -- In a direction in which `K` is unbounded the support function is `⊤`.
-    have htop : supportFunction (innerₗ H) K v = ⊤ := by
-      by_contra h
-      exact hv ((supportFunction_ne_top_iff _).1 h)
-    exact htop ▸ le_top
-  rw [← coe_realSupportFunction hne hv, EReal.coe_le_coe_iff]
-  -- Test the subgradient inequality at `t • v` and let `t → ∞`.
-  by_contra! hlt
-  set D := C - u x + ⟪x, y⟫
-  obtain ⟨t, ht⟩ := exists_gt (max 0 (D / (⟪y, v⟫ - realSupportFunction K v)))
-  have ht0 : 0 < t := (le_max_left _ _).trans_lt ht
-  have h₁ := (div_lt_iff₀ (sub_pos.2 hlt)).1 ((le_max_right _ _).trans_lt ht)
-  have h₂ := (hx (t • v)).trans (hu (t • v))
-  rw [realSupportFunction_smul_right K ht0.le, innerₗ_apply_apply, inner_sub_left,
-    real_inner_smul_left, real_inner_comm y v] at h₂
-  simp only [D] at h₁
-  linarith
+  by_contra hyK
+  -- Conjugation reverses `u ≤ h_K + C`, and the conjugate of `h_K` is `⊤` off the closed hull.
+  have hle : (fun x => (u x : EReal)) ≤ fun x => supportFunction (innerₗ H) K x + (C : EReal) :=
+    fun x => (EReal.coe_le_coe_iff.2 (hu x)).trans <| by
+      rw [EReal.coe_add, realSupportFunction_def]
+      exact add_le_add (EReal.coe_toReal_le (supportFunction_ne_bot _ hne x)) le_rfl
+  have h := fenchelConjugate_antitone (innerₗ H) hle y
+  rw [fenchelConjugate_add_const, fenchelConjugate_innerₗ_supportFunction_innerₗ,
+    constraintIndicator_of_notMem hyK, EReal.top_sub_coe, top_le_iff] at h
+  exact fenchelConjugate_ne_top_of_mem_subdifferential _ hx h
 
 /-- If a continuous function `u` is at least the support function of a bounded set `K` minus a
 constant, then every interior point of `K` is a subgradient of `u`. -/
