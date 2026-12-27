@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Adjunction.Triple
 public import TauCeti.CategoryTheory.Triangulated.Recollement.TStructure
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Functor
 
@@ -62,35 +63,39 @@ theorem standardToCostandard_def :
 
 /-- Restriction of the standard object to the open heart. -/
 noncomputable def standardRestriction :
-    (j.heartFunctor (r.gluedTStructure tZ tU) tU).obj
-      ((r.jL.heartFunctor tU (r.gluedTStructure tZ tU)).obj A) ≅ A :=
+    r.jL.heartFunctor tU (r.gluedTStructure tZ tU) ⋙
+      j.heartFunctor (r.gluedTStructure tZ tU) tU ≅ 𝟭 _ :=
   letI := r.adjJ.adj₁.leftAdjointCommShift ℤ
   haveI := r.adjJ.adj₁.commShift_of_rightAdjoint ℤ
-  (r.jL.heartFunctorCompIsoOfRightTExact j tU (r.gluedTStructure tZ tU) tU).symm.app A ≪≫
-    (tU.homologyZero.mapIso (asIso (r.adjJ.adj₁.unit.app A.obj))).symm ≪≫
-    tU.heartιCompHomologyZeroIso.app A
+  (r.jL.heartFunctorCompIsoOfRightTExact j tU (r.gluedTStructure tZ tU) tU).symm ≪≫
+    (Functor.isoWhiskerLeft tU.heart.ι
+      (Functor.isoWhiskerRight (asIso r.adjJ.adj₁.unit) tU.homologyZero)).symm ≪≫
+    tU.heartιCompHomologyZeroIso
 
 /-- Restriction of the costandard object to the open heart. -/
 noncomputable def costandardRestriction :
-    (j.heartFunctor (r.gluedTStructure tZ tU) tU).obj
-      ((r.jR.heartFunctor tU (r.gluedTStructure tZ tU)).obj A) ≅ A :=
+    r.jR.heartFunctor tU (r.gluedTStructure tZ tU) ⋙
+      j.heartFunctor (r.gluedTStructure tZ tU) tU ≅ 𝟭 _ :=
   letI := r.adjJ.adj₂.rightAdjointCommShift ℤ
   haveI := r.adjJ.adj₂.commShift_of_leftAdjoint ℤ
-  (r.jR.heartFunctorCompIsoOfLeftTExact j tU (r.gluedTStructure tZ tU) tU).app A ≪≫
-    tU.homologyZero.mapIso (asIso (r.adjJ.adj₂.counit.app A.obj)) ≪≫
-    tU.heartιCompHomologyZeroIso.app A
+  (r.jR.heartFunctorCompIsoOfLeftTExact j tU (r.gluedTStructure tZ tU) tU) ≪≫
+    Functor.isoWhiskerLeft tU.heart.ι
+      (Functor.isoWhiskerRight (asIso r.adjJ.adj₂.counit) tU.homologyZero) ≪≫
+    tU.heartιCompHomologyZeroIso
 
 /-- The inverse standard restriction uses the unit of the left adjunction.
 Use this expansion explicitly to preserve the restriction isomorphism in simp normal forms. -/
 theorem standardRestriction_inv :
     haveI := r.adjJ.adj₁.isLE_obj_of_leftTExact tU (r.gluedTStructure tZ tU) A.obj 0
-    (r.standardRestriction tZ tU A).inv =
+    (r.standardRestriction tZ tU).inv.app A =
       ((tU.heartιCompHomologyZeroIso.app A).inv ≫
         tU.homologyZero.map (r.adjJ.adj₁.unit.app A.obj)) ≫
         tU.homologyZero.map (j.map ((r.gluedTStructure tZ tU).toHomologyZero (r.jL.obj A.obj))) :=
   letI := r.adjJ.adj₁.leftAdjointCommShift ℤ
   haveI := r.adjJ.adj₁.commShift_of_rightAdjoint ℤ
   haveI := r.adjJ.adj₁.isTriangulated_leftAdjoint
+  -- The inverse of the composite reverses the factors. The whiskered unit at A
+  -- is definitionally its image under zeroth cohomology.
   congrArg (((tU.heartιCompHomologyZeroIso.app A).inv ≫
     tU.homologyZero.map (r.adjJ.adj₁.unit.app A.obj)) ≫ ·)
     (r.jL.heartFunctorCompIsoOfRightTExact_hom_app j tU (r.gluedTStructure tZ tU) tU A)
@@ -99,13 +104,15 @@ theorem standardRestriction_inv :
 Use this expansion explicitly so that simp can first reduce the restricted comparison. -/
 theorem costandardRestriction_hom :
     haveI := r.adjJ.adj₂.isGE_obj_of_rightTExact (r.gluedTStructure tZ tU) tU A.obj 0
-    (r.costandardRestriction tZ tU A).hom =
+    (r.costandardRestriction tZ tU).hom.app A =
       tU.homologyZero.map (j.map ((r.gluedTStructure tZ tU).fromHomologyZero (r.jR.obj A.obj))) ≫
         tU.homologyZero.map (r.adjJ.adj₂.counit.app A.obj) ≫
         (tU.heartιCompHomologyZeroIso.app A).hom :=
   letI := r.adjJ.adj₂.rightAdjointCommShift ℤ
   haveI := r.adjJ.adj₂.commShift_of_leftAdjoint ℤ
   haveI := r.adjJ.adj₂.isTriangulated_rightAdjoint
+  -- The forward composite evaluates componentwise, and the whiskered counit
+  -- at A is definitionally its image under zeroth cohomology.
   congrArg (· ≫ tU.homologyZero.map (r.adjJ.adj₂.counit.app A.obj) ≫
     (tU.heartιCompHomologyZeroIso.app A).hom)
     (r.jR.heartFunctorCompIsoOfLeftTExact_hom_app j tU (r.gluedTStructure tZ tU) tU A)
@@ -116,38 +123,20 @@ in its simp normal form. -/
 @[reassoc (attr := simp)]
 theorem heartFunctor_map_standardToCostandard_costandardRestriction_hom :
     tU.homologyZero.map (j.map ((r.standardToCostandard tZ tU).app A).hom) ≫
-      (r.costandardRestriction tZ tU A).hom = (r.standardRestriction tZ tU A).hom := by
+      (r.costandardRestriction tZ tU).hom.app A = (r.standardRestriction tZ tU).hom.app A := by
   let t := r.gluedTStructure tZ tU
   let f := r.adjJ.leftToRight.app A.obj
   have := r.adjJ.adj₁.isLE_obj_of_leftTExact tU t A.obj 0
   have := r.adjJ.adj₂.isGE_obj_of_rightTExact t tU A.obj 0
-  have hf : t.toHomologyZero (r.jL.obj A.obj) ≫ (t.homologyZero.map f).hom ≫
-      t.fromHomologyZero (r.jR.obj A.obj) = f := by
-    rw [← cancel_epi ((t.truncLEι 0).app (r.jL.obj A.obj))]
-    have h : (t.truncLE 0).map f ≫ (t.truncLEι 0).app (r.jR.obj A.obj) =
-        (t.truncLEι 0).app (r.jL.obj A.obj) ≫ f := (t.truncLEι 0).naturality f
-    have hπ : (t.truncLE 0).map f ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj (r.jR.obj A.obj)) =
-        (t.truncGEπ 0).app ((t.truncLE 0).obj (r.jL.obj A.obj)) ≫
-          (t.truncGE 0).map ((t.truncLE 0).map f) :=
-      (t.truncGEπ 0).naturality ((t.truncLE 0).map f)
-    refine (t.truncLEι_app_toHomologyZero_assoc (r.jL.obj A.obj)
-      ((t.homologyZero.map f).hom ≫ t.fromHomologyZero (r.jR.obj A.obj))).trans ?_
-    refine Eq.trans ?_ h
-    simp only [t.homologyZero_map_hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp, TStructure.truncGELE, Functor.comp_map, ← reassoc_of% hπ]
-    exact congrArg ((t.truncLE 0).map f ≫ ·) (t.truncGEπ_app_fromHomologyZero (r.jR.obj A.obj))
+  have hf := t.toHomologyZero_map_fromHomologyZero f
   let η : A.obj ⟶ j.obj (r.jL.obj A.obj) := r.adjJ.adj₁.unit.app A.obj
   let ε : j.obj (r.jR.obj A.obj) ⟶ A.obj := r.adjJ.adj₂.counit.app A.obj
-  have hj : η ≫ j.map f ≫ ε = 𝟙 A.obj := by
-    have : IsIso η := inferInstanceAs (IsIso (r.adjJ.adj₁.unit.app A.obj))
-    have hε : j.map (r.jR.map η) ≫ r.adjJ.adj₂.counit.app (j.obj (r.jL.obj A.obj)) =
-        ε ≫ η := r.adjJ.adj₂.counit_naturality η
-    have hη : f ≫ r.jR.map η = r.adjJ.adj₂.unit.app (r.jL.obj A.obj) :=
-      r.adjJ.leftToRight_app_map_adj₁_unit_app A.obj
-    rw [← cancel_mono η, Category.id_comp, Category.assoc, Category.assoc, ← hε,
-      ← j.map_comp_assoc, hη, r.adjJ.adj₂.left_triangle_components, Category.comp_id]
-  rw [← cancel_epi (r.standardRestriction tZ tU A).inv, Iso.inv_hom_id,
+  have hj : η ≫ j.map f ≫ ε = 𝟙 A.obj := r.adjJ.unit_app_map_leftToRight_app_counit_app A.obj
+  rw [← cancel_epi ((r.standardRestriction tZ tU).inv.app A), Iso.inv_hom_id_app,
     standardRestriction_inv, costandardRestriction_hom, standardToCostandard_def]
+  -- The identity functor on the open heart and the composite with its inclusion
+  -- agree on underlying objects by definition. Specify the endomorphism type
+  -- so that map_id applies before transporting back along e.
   let e := tU.heartιCompHomologyZeroIso.app A
   have he : e.inv ≫ tU.homologyZero.map (η ≫ j.map f ≫ ε) ≫ e.hom = 𝟙 A := by
     have hid : tU.homologyZero.map (η ≫ j.map f ≫ ε) = 𝟙 (tU.homologyZero.obj A.obj) :=
