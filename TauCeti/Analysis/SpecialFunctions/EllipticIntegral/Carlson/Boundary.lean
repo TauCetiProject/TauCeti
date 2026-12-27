@@ -104,7 +104,7 @@ private theorem tendsto_carlsonRC_of_tendsto_sqrt_div {x y t : ℝ} (hy : 0 < y)
   have ha' := (continuousAt_sqrt (Or.inl (by rw [ofReal_re]; positivity))).tendsto.comp ha
   have hb' := (continuousAt_sqrt (Or.inl (by rw [ofReal_re]; positivity))).tendsto.comp hb
   rw [sqrt_ofReal_of_nonneg (by positivity)] at ha' hb'
-  -- The logarithm approaches the positive imaginary axis, away from its own cut.
+  -- The argument of the logarithm approaches the positive imaginary axis, away from the branch cut.
   have hu := (ha'.const_mul I).add h
   rw [← mul_add, ← ofReal_add, add_comm _ t, ← Real.exp_arsinh] at hu
   have hlog := hu.clog (Or.inr (by rw [I_mul_im, ofReal_re]; exact (Real.exp_pos _).ne'))
