@@ -48,7 +48,7 @@ lattice.
 * `Module.End.finite_adjoin_of_finite`: finitely many endomorphisms of a finite module generate a
   finite algebra, over any coefficient ring.
 * `Algebra.finite_adjoin_of_finite_of_smul_mem`: finitely many elements of an algebra acting
-  faithfully on `V` which preserve a full lattice generate a finite algebra.
+  faithfully and `K`-linearly on `V` which preserve a full lattice generate a finite algebra.
 -/
 
 public section

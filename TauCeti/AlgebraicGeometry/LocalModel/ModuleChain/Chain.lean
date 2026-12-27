@@ -40,8 +40,8 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
   `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.finitePresentation`,
   `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.projective`: the modules of a chain are finite,
   and they are finitely presented, or projective, if the lattices are.
-* `TauCeti.ELDatum.finrank_standard_obj`: the modules of the standard system have rank `dim V` if
-  the lattices are free and `K` is the fraction field of `O`.
+* `TauCeti.ELDatum.finrank_standard_obj`: the modules of the standard system over a nontrivial ring
+  have rank `dim V` if the lattices are free and `K` is the fraction field of `O`.
 
 ## References
 
@@ -141,7 +141,8 @@ noncomputable abbrev standard (R : Type u) [CommRing R] [Algebra O R] : D.Period
   D.latticeSystem.baseChange R
 
 /-- If `K` is the fraction field of `O` and the lattice `Λ` is free, for instance if `O` is a
-discrete valuation ring, the module `R ⊗ Λ` of the standard system has rank `dim V`. -/
+discrete valuation ring, the module `R ⊗ Λ` of the standard system over a nontrivial ring `R` has
+rank `dim V`. -/
 theorem finrank_standard_obj [IsFractionRing O K] (R : Type u) [CommRing R] [Nontrivial R]
     [Algebra O R] (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] :
     Module.finrank R ((D.standard R).obj Λ) = Module.finrank K V :=

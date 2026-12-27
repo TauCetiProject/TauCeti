@@ -23,15 +23,16 @@ of each of its members. It is the linear algebra input of the local models of Ra
 the group of `B`-linear similitudes of `V`.
 
 Duality reverses inclusions and satisfies `(b Λ)* = (b*)⁻¹ Λ*` for the units `b` normalizing `O_B`.
-More precisely, `b Λ ⊆ Λ'` if and only if `b* Λ'* ⊆ Λ*` once the lattices are reflexive, and then
-multiplication by `b*` from `Λ'*` to `Λ*` is the adjoint of multiplication by `b` from `Λ` to `Λ'`.
+More precisely, `b Λ ⊆ Λ'` if and only if `b* Λ'* ⊆ Λ*` once `K` is the fraction field of `O` and
+the lattices are reflexive, and then multiplication by `b*` from `Λ'*` to `Λ*` is the adjoint of
+multiplication by `b` from `Λ` to `Λ'`.
 
 ## Main definitions
 
 * `TauCeti.PELDatum O K B V`: PEL data.
 * `TauCeti.PELDatum.dual`: the dual `Λ*` of a lattice of the datum.
-* `TauCeti.PELDatum.homothety`: over a valuation ring `O`, the datum `B = K`, `O_B = O` with
-  `𝓛 = {c Λ | c ∈ Kˣ}` for a lattice `Λ` whose dual is a multiple of `Λ`.
+* `TauCeti.PELDatum.homothety`: over a valuation ring `O` with fraction field `K`, the datum
+  `B = K`, `O_B = O` with `𝓛 = {c Λ | c ∈ Kˣ}` for a lattice `Λ` whose dual is a multiple of `Λ`.
 
 ## Main results
 

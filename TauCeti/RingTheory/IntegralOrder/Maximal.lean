@@ -46,8 +46,9 @@ order of `F[G]`; in characteristic zero it holds for every semisimple algebra.
 
 ## Main results
 
-* `TauCeti.IntegralOrder.IsMaximalOrder.mem_iff_forall_smul_mem`: a maximal order preserving a full
-  lattice of a faithful module is the stabilizer of that lattice.
+* `TauCeti.IntegralOrder.IsMaximalOrder.mem_iff_forall_smul_mem`: a maximal order of a `K`-algebra
+  `E` preserving a full lattice of a faithful `E`-module, on which `K` acts through `E`, is the
+  stabilizer of that lattice.
 * `TauCeti.IntegralOrder.isMaximalOrder_map_iff`: an isomorphism of `F`-algebras carries maximal
   orders to maximal orders.
 * `TauCeti.IntegralOrder.natCard_isMaximalOrder_and_map_le`: an isomorphism of `F`-algebras
@@ -107,8 +108,9 @@ theorem isOrder (h : IsMaximalOrder F Λ) : IsOrder F Λ :=
   h.prop
 
 /-- **A maximal order is the stabilizer of a lattice.** Let `K` be an `R`-algebra and let
-`E` be a `K`-algebra acting faithfully on a module `V`. A maximal `R`-order `Λ` in `E` which
-preserves a full lattice `L` of `V` consists of all elements of `E` which preserve `L`. -/
+`E` be a `K`-algebra acting faithfully on a module `V`, on which `K` acts through `E`. A maximal
+`R`-order `Λ` in `E` which preserves a full lattice `L` of `V` consists of all elements of `E` which
+preserve `L`. -/
 theorem mem_iff_forall_smul_mem {R K E V : Type*} [CommRing R] [CommRing K] [Algebra R K]
     [Ring E] [Algebra K E] [Algebra R E] [AddCommGroup V] [Module R V] [Module K V]
     [IsScalarTower R K V] [Module E V] [IsScalarTower R E V] [IsScalarTower K E V]

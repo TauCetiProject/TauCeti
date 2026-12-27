@@ -133,8 +133,8 @@ instance (Λ : D.Lattice) : Λ.toSubmodule.IsFullLattice K :=
 instance (Λ : D.Lattice) : Module.Finite O Λ.toSubmodule :=
   Submodule.IsLattice.finite K Λ.toSubmodule
 
-/-- The lattices of an EL datum over a Prüfer domain, for instance over a discrete valuation ring,
-are projective. -/
+/-- The lattices of an EL datum over a Prüfer domain `O` contained in `K`, for instance over a
+discrete valuation ring with fraction field `K`, are projective. -/
 instance [IsDomain O] [IsPruferDomain O] [FaithfulSMul O K] (Λ : D.Lattice) :
     Module.Projective O Λ.toSubmodule :=
   Submodule.IsLattice.projective K Λ.toSubmodule

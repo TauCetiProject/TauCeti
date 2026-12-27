@@ -36,8 +36,8 @@ system of lattices, and their extension of scalars is the polarization of the st
 
 ## Main results
 
-* `TauCeti.PELDatum.bijective_latticePairing`: the pairing `Λ × Λ* → O` identifies a reflexive
-  lattice `Λ` with the dual of `Λ*`.
+* `TauCeti.PELDatum.bijective_latticePairing`: if `K` is the fraction field of `O`, the pairing
+  `Λ × Λ* → O` identifies a reflexive lattice `Λ` with the dual of `Λ*`.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLineIso`: changing the line, for instance changing the
   trivialization of a trivial line, does not change the isomorphism class.
 * `TauCeti.PELDatum.PolarizedModuleChain.baseChangeTowerIso`: extension of scalars in two steps.
@@ -80,7 +80,8 @@ theorem algebraMap_latticePairing [FaithfulSMul O K] (Λ : D.Lattice) (v : Λ.to
 
 variable [IsFractionRing O K]
 
-/-- The pairing `Λ × Λ* → O` identifies a reflexive lattice `Λ` with the dual module of `Λ*`. -/
+/-- If `K` is the fraction field of `O`, the pairing `Λ × Λ* → O` identifies a reflexive lattice `Λ`
+with the dual module of `Λ*`. -/
 theorem bijective_latticePairing (Λ : D.Lattice) [Module.IsReflexive O Λ.toSubmodule] :
     Function.Bijective (D.latticePairing Λ) := by
   have := IsDomain.of_faithfulSMul O K
@@ -96,8 +97,8 @@ theorem bijective_latticePairing (Λ : D.Lattice) [Module.IsReflexive O Λ.toSub
 
 variable [∀ Λ : D.Lattice, Module.IsReflexive O Λ.toSubmodule]
 
-/-- The polarization of the system of lattices of a PEL datum given by the form
-`Λ × Λ* → O`, `(v, w) ↦ (v, w)`. -/
+/-- If `K` is the fraction field of `O` and the lattices are reflexive, the polarization of the
+system of lattices of a PEL datum given by the form `Λ × Λ* → O`, `(v, w) ↦ (v, w)`. -/
 @[expose, simps -isSimp]
 noncomputable def latticePolarization : D.Polarization D.latticeSystem O where
   pairing Λ := D.latticePairing Λ
