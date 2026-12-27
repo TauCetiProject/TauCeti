@@ -11,12 +11,16 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 /-!
 # The Buzzard–Gee involution of a real parameter on points
 
-For homomorphisms `A` on the two split torus factors and `r` on the real Weil group
-with common target, consider the product of `A (i, i)` and `r j`. For a real parameter
-in the Galois form of the L-group, `A` is the map on complex points of the Deligne
-torus in split coordinates, followed by inclusion into the L-group. In that case
-the compatibility at minus one and the interchange of coordinates by `r j` give
-an involution when `i` is a square root of minus one.
+Let `r` be an L-algebraic real Weil parameter in the Galois form of the L-group.
+Its restriction to `ℂˣ` extends algebraically to the complexification of the Deligne
+torus with values in the dual group. Write `A` for this extension on complex points
+in split coordinates, followed by inclusion into the L-group. Thus for all `z : ℂˣ`,
+`r (includeComplex z) = A (z, conj z)`. In particular,
+`r (includeComplex (-1)) = A (-1, -1)`.
+
+Conjugation by `r j` interchanges the two factors in `A`, so `r j` commutes with `A (i, i)`.
+Since `j ^ 2 = includeComplex (-1)`, the product `A (i, i) * r j` has square one whenever
+`i ^ 2 = -1`.
 
 The results here assume the relations needed for each calculation separately.
 In particular, for two units with equal squares, interchange at `(-1, 1)` suffices
@@ -39,8 +43,8 @@ section
 variable {H : Type*} [MulOne H]
   (A : ℂˣ × ℂˣ →* H) (r : WeilGroupReal →* H)
 
-/-- The element `A (i, i) * r j`. For a compatible real parameter and a square root
-of minus one it has square one. -/
+/-- The element `A (i, i) * r j`. For an L-algebraic real parameter `r` with
+algebraic extension `A`, this has square one when `i ^ 2 = -1`. -/
 def realInvolution (i : ℂˣ) : H := A (i, i) * r j
 
 theorem realInvolution_def (i : ℂˣ) : realInvolution A r i = A (i, i) * r j :=

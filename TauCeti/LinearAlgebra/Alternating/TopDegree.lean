@@ -48,7 +48,8 @@ basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathl
 On a free rank-two module over a commutative ring, any alternating 2-form `f` satisfies the
 expansion `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`
 (`AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
-unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
+unit then `x` and `y` span the module (`AlternatingMap.mem_span_pair_of_isUnit_map`) and `f` is
+nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
 
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
@@ -107,6 +108,16 @@ theorem smul_add_smul_eq_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
   simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul, hexp]
   fin_cases k <;> dsimp <;> ring
+
+/-- **Two vectors on which an alternating 2-form takes a unit value span the module.** On a free
+module of rank two, if `f ![x, y]` is a unit, then every vector is a linear combination of `x` and
+`y`. -/
+theorem mem_span_pair_of_isUnit_map {S M : Type*} [CommRing S] [AddCommGroup M] [Module S M]
+    [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S) (hM : Module.finrank S M = 2) {x y : M}
+    (hxy : IsUnit (f ![x, y])) (z : M) : z ∈ Submodule.span S {x, y} := by
+  rw [← Submodule.smul_mem_iff_of_isUnit _ hxy,
+    ← f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z]
+  exact Submodule.mem_span_pair.2 ⟨_, _, rfl⟩
 
 /-- On a free module of rank two, an alternating 2-form taking a unit value on some pair is
 nondegenerate: any vector orthogonal to all vectors is zero. -/

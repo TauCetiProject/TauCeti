@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
+public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -51,12 +55,16 @@ and local densities of Kudla–Rapoport theory.
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_map`, `valuation_map`, `type_map` and
   `isVertex_map` (same namespace): the invariants are preserved by isometries.
 * `TauCeti.IntegralHermitianLattice.card_fundamentalInvariants`: there are exactly `n` of them.
-* `TauCeti.IntegralHermitianLattice.length_discriminantModule`: `length (L^∨ / L) = val(L)`.
+* `TauCeti.IntegralHermitianLattice.length_discriminantModule`: `length (L^∨ / L) = val(L)`, that
+  is, `val(L)` is the index of `L` in `L^∨` (`valuation_eq_lengthIndex`).
+* `TauCeti.IntegralHermitianLattice.valuation_eq_log_ordFrac_det`: `val(L)` is the valuation of
+  the Gram determinant `det (H (bᵢ) (bⱼ))` of any basis `b` of `L`.
 * `TauCeti.IntegralHermitianLattice.natCard_discriminantModule`: `#(L^∨ / L) = Q ^ val(L)`.
 * `TauCeti.IntegralHermitianLattice.type_eq_spanFinrank`: `t(L)` is the minimal number of
   generators of `L^∨ / L`.
-* `TauCeti.IntegralHermitianLattice.isSelfDual_iff_valuation_eq_zero`: `L` is self-dual exactly
-  when `val(L) = 0`.
+* `TauCeti.IntegralHermitianLattice.isSelfDual_iff_valuation_eq_zero`,
+  `TauCeti.IntegralHermitianLattice.isSelfDual_iff_type_eq_zero`: `L` is self-dual exactly when
+  `val(L) = 0`, and exactly when `t(L) = 0`.
 * `TauCeti.IntegralHermitianLattice.isVertex_iff_smul_mem`: `L` is a vertex lattice exactly when
   `π L^∨ ⊆ L`.
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_eq_singleton`: a lattice `R e` of rank
@@ -282,6 +290,19 @@ example (h : L.fundamentalInvariants = {0, 1, 1}) :
   rw [valuation_def, type_def, isVertex_iff, h]
   decide
 
+/-- **The valuation as an index.** `val(L)` is the index `idx(L^∨, L)` of `L` in its dual, the
+length of `L^∨ / L`. When `L^∨ / L` does not have finite length, as for a degenerate form, both
+sides are `0`. -/
+theorem valuation_eq_lengthIndex : (L.valuation : ℤ) = Submodule.lengthIndex L.dual L.carrier := by
+  rw [Submodule.lengthIndex_of_le L.carrier_le_dual, ← Submodule.submoduleOf,
+    valuation_eq_sum_elementaryDivisors]
+  by_cases h : IsFiniteLength R L.DiscriminantModule
+  · rw [length_eq_sum_elementaryDivisors h, ENat.toNat_natCast]
+  · have htop : length R L.DiscriminantModule = ⊤ :=
+      by_contra fun hne ↦ h (Module.length_ne_top_iff.1 hne)
+    rw [elementaryDivisors_eq_zero_of_not_isFiniteLength h, htop, ENat.toNat_top,
+      Multiset.sum_zero]
+
 variable [IsFractionRing R K] {L}
 
 /-- **Existence of the fundamental invariants.** For a nondegenerate form, `L^∨ / L` is a product
@@ -306,6 +327,22 @@ theorem length_discriminantModule (hH : H.SeparatingLeft) :
   rw [valuation_eq_sum_elementaryDivisors,
     length_eq_sum_elementaryDivisors (L.isFiniteLength_discriminantModule hH)]
 
+/-- **The valuation is the valuation of the Gram determinant.** For a nondegenerate form and an
+`R`-basis `b` of `L`, `val(L) = v(det (H (bᵢ) (bⱼ)))`, where `v = log ∘ Ring.ordFrac R` is the
+normalized valuation of `K`, with `v(π) = 1` for a uniformizer `π`. The Gram matrix is that of `H`
+in the `K`-basis of `V` extended from `b`. -/
+theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Basis ι R L.carrier) :
+    (L.valuation : ℤ) = WithZero.log (Ring.ordFrac R
+      (LinearMap.toMatrix₂ (b.extendOfIsFullLattice K) (b.extendOfIsFullLattice K) H).det) := by
+  rw [← LinearMap.lengthIndex_dualSubmodule_self_eq_log_ordFrac_det (ε := 1)
+    (hσ := L.starRingEnd_algebraMap_mem_one) (fun v w ↦ by rw [one_smul, L.isSymm.eq]) hH _ b,
+    ← dual_def, Submodule.lengthIndex_of_le L.carrier_le_dual, ← ENat.toNat_natCast L.valuation,
+    ← length_discriminantModule hH]
+  -- Definitional: `L.DiscriminantModule` is `L^∨ ⧸ L.submoduleOf L^∨`, and `submoduleOf` is
+  -- `comap` along the inclusion of `L^∨`.
+  rfl
+
 /-- **The order of the discriminant module.** If the residue field `R ⧸ 𝔪` has `Q` elements, then
 `L^∨ / L` has `Q ^ val(L)` elements. Over the ring of integers of an unramified quadratic extension
 `F / F₀` with `q = #k_{F₀}` this is `q ^ (2 val(L))`. -/
@@ -329,6 +366,11 @@ theorem isSelfDual_iff_elementaryDivisors_eq_zero (hH : H.SeparatingLeft) :
     L.IsSelfDual ↔ elementaryDivisors R L.DiscriminantModule = 0 := by
   rw [isSelfDual_iff_subsingleton,
     elementaryDivisors_eq_zero_iff (L.isFiniteLength_discriminantModule hH)]
+
+/-- **Self-duality and the type.** `L` is self-dual exactly when `t(L) = 0`. -/
+theorem isSelfDual_iff_type_eq_zero (hH : H.SeparatingLeft) : L.IsSelfDual ↔ L.type = 0 := by
+  rw [isSelfDual_iff_elementaryDivisors_eq_zero hH, type_eq_card_elementaryDivisors,
+    Multiset.card_eq_zero]
 
 /-- **Self-duality and the valuation.** `L` is self-dual exactly when `val(L) = 0`. -/
 theorem isSelfDual_iff_valuation_eq_zero (hH : H.SeparatingLeft) :

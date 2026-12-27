@@ -594,7 +594,7 @@ lowers every finite slope value by `n` and keeps `∞`: the class `p · μ + q �
 `(p - n q) · μ + q · (λ + n · μ)`.
 
 This is not a `simp` lemma: framings such as the preferred framing of a knot are reducible
-`shiftLongitude`s, and rewriting their values this way would preempt the lemmas stated for them. -/
+`shiftLongitude`s, and this rewrite would preempt the specialised meridian and longitude rules. -/
 theorem value_shiftLongitude (n : ℤ) (s : Slope T.H) :
     (T.shiftLongitude n).value s = (T.value s).map (· - (n : ℚ)) := by
   induction s using Slope.induction_on with
@@ -606,6 +606,19 @@ theorem value_shiftLongitude (n : ℤ) (s : Slope T.H) :
       congr 1
       push_cast
       field_simp
+
+/-- The original meridian retains slope value `∞` after shifting the longitude. -/
+@[simp]
+theorem value_shiftLongitude_meridian (n : ℤ) :
+    (T.shiftLongitude n).value T.meridian = ∞ := by
+  simp only [value_shiftLongitude, value_meridian, OnePoint.map_infty]
+
+/-- The original longitude has slope value `-n` after shifting the longitude by `n`. -/
+@[simp]
+theorem value_shiftLongitude_longitude (n : ℤ) :
+    (T.shiftLongitude n).value T.longitude = ((-n : ℤ) : ℚ) := by
+  rw [value_shiftLongitude, value_longitude]
+  simp
 
 /-- Shifting the longitude by `0` leaves the framing unchanged. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
@@ -48,6 +49,8 @@ Christoffel map, which is the input of the coordinate curvature formula of
   Levi-Civita connection is the flat derivative plus the Christoffel symbols of the second kind
   of the metric, as constructed for any nondegenerate metric in
   `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic`.
+* `Module.Basis.christoffelMap_leviCivita_eq_christoffelSecondKind`: the Christoffel map
+  evaluates to the symbols of the second kind for the model-space metric coefficients.
 * `TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space`: for the standard metric, the
   Levi-Civita connection is the ordinary Fréchet derivative.
 * `TauCeti.Manifold.christoffelMap_leviCivita_model_space`: the Christoffel map of the standard
@@ -213,6 +216,32 @@ theorem leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
     TauCeti.fderiv_apply_apply_comm (Filter.Eventually.of_forall fun y ↦ hcomm y w _)
       (tangentSpaceCastModel 𝓘(ℝ, F) x (V x))]
   ring
+
+/-- In any basis of the model space, the Christoffel map of the Levi-Civita connection
+of a `C¹` metric is given by the symbols of the second kind. The map takes the field
+value `v` first and the differentiation direction `u` second. -/
+theorem _root_.Module.Basis.christoffelMap_leviCivita_eq_christoffelSecondKind
+    {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ F) (x v u : F) :
+    christoffelMap b
+      ((leviCivitaConnection 𝓘(ℝ, F) F).isCovariantDerivativeOn
+        (s := (trivializationAt F (TangentSpace 𝓘(ℝ, F)) x).baseSet)) x v u =
+      christoffelSecondKind (metricCoeff F) x u v := by
+  rw [christoffelMap_model_space]
+  let V (y : F) : TangentSpace 𝓘(ℝ, F) y := (tangentSpaceCastModel 𝓘(ℝ, F) y).symm v
+  -- The model tangent cast and its inverse act as the identity on underlying vectors.
+  have hV : (V : F → F) = fun _ ↦ v := rfl
+  have hVdiff : DifferentiableAt ℝ (V : F → F) x := hV.symm ▸ differentiableAt_const v
+  have hVderiv : fderiv ℝ (V : F → F) x u = 0 := by
+    rw [hV, fderiv_const_apply, zero_apply]
+  have he : tangentSpaceCastModel 𝓘(ℝ, F) x (V x) = v :=
+    (tangentSpaceCastModel 𝓘(ℝ, F) x).apply_symm_apply v
+  -- Read the connection on the underlying model space using the identity tangent cast.
+  change tangentSpaceCastModel 𝓘(ℝ, F) x
+    (leviCivitaConnection 𝓘(ℝ, F) F V x ((tangentSpaceCastModel 𝓘(ℝ, F) x).symm u)) = _
+  have h := leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
+    inner_eq_metricCoeff (x := x) (V := V) hVdiff u
+  simpa only [hVderiv, he, zero_add] using h
 
 /-- For the standard Riemannian metric on a finite-dimensional real inner-product space, the
 Levi-Civita derivative is the ordinary Fréchet derivative. -/

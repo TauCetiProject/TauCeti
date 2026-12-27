@@ -36,6 +36,7 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
   `∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x)`.
 * `TauCeti.abs_birkhoffSum_sub_le_sum`: two Birkhoff sums differ by at most the sum of bounds for
   the differences of their summands.
+* `TauCeti.abs_birkhoffSum_le_nsmul`: if `|φ| ≤ C`, then `|birkhoffSum f φ n x| ≤ n • C`.
 -/
 
 public section
@@ -109,5 +110,14 @@ theorem abs_birkhoffSum_sub_le_sum {G : Type*} [AddCommGroup G] [LinearOrder G]
   rw [birkhoffSum, birkhoffSum, ← Finset.sum_sub_distrib]
   exact (Finset.abs_sum_le_sum_abs _ _).trans
     (Finset.sum_le_sum fun j hj ↦ h j (Finset.mem_range.mp hj))
+
+/-- If `|φ| ≤ C`, then the Birkhoff sums of `φ` over `n` steps are bounded by `n • C`. For a
+continuous `φ : C(X, ℝ)` on a compact space, `φ.norm_coe_le_norm` gives this with `C = ‖φ‖`. -/
+theorem abs_birkhoffSum_le_nsmul {G : Type*} [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] {φ : α → G} {C : G} (h : ∀ x, |φ x| ≤ C) (f : α → α) (n : ℕ) (x : α) :
+    |birkhoffSum f φ n x| ≤ n • C := by
+  rw [birkhoffSum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simpa using Finset.sum_le_card_nsmul (Finset.range n) (fun k ↦ |φ (f^[k] x)|) C fun k _ ↦ h _
 
 end TauCeti

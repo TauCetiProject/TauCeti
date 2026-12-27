@@ -52,7 +52,8 @@ one-sided inverse has that inverse on both sides.
   `MeasureTheory.Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm` identify the equivalence and its
   inverse with precomposition by `f` and by `g` respectively.
 * `MeasureTheory.Lp.compMeasurePreserving_congr`: precomposition depends only on the almost
-  everywhere class of the map.
+  everywhere class of the map; `MeasureTheory.Lp.compMeasurePreservingₗᵢ_congr` is the same
+  statement for Mathlib's linear isometry.
 * `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_eq_refl`,
   `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_trans` and
   `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_symm`: the identity, composition and inverse laws,
@@ -171,6 +172,15 @@ isometry induces. -/
 theorem coe_compMeasurePreservingₗᵢ (hf : MeasurePreserving f μ μb) :
     ⇑(compMeasurePreservingₗᵢ 𝕜 f hf : Lp E p μb →ₗᵢ[𝕜] Lp E p μ) = compMeasurePreserving f hf :=
   funext (compMeasurePreservingₗᵢ_apply 𝕜 hf)
+
+/-- The linear isometry of precomposition by a measure-preserving map depends only on the map's
+almost everywhere class. -/
+theorem compMeasurePreservingₗᵢ_congr {f' : α → β} (hf : MeasurePreserving f μ μb)
+    (hf' : MeasurePreserving f' μ μb) (h : f =ᵐ[μ] f') :
+    (compMeasurePreservingₗᵢ 𝕜 f hf : Lp E p μb →ₗᵢ[𝕜] Lp E p μ) =
+      compMeasurePreservingₗᵢ 𝕜 f' hf' :=
+  LinearIsometry.ext fun x ↦ by
+    simp only [compMeasurePreservingₗᵢ_apply, compMeasurePreserving_congr hf hf' h]
 
 /-- Precomposition on `Lp` commutes with transporting the target measure along
 `TauCeti.castLpₗᵢ`. -/

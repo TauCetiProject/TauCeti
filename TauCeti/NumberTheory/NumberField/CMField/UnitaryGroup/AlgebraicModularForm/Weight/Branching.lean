@@ -23,6 +23,13 @@ matrix. Here `diag(z, 1)` is read in `U(n + 1)^Φ` through
 
 * `TauCeti.CMType.exists_coords_eq_smul_mulVec_of_intertwines`: multiplicity one for the
   restriction of a weight representation of `U(n + 1)^Φ` to `U(n)^Φ`.
+* `TauCeti.CMType.exists_eq_smul_of_intertwines_blockSuccWeightRep`: the same for
+  `TauCeti.CMType.blockSuccWeightRep`, the weight representation read through `blockSuccEquiv`,
+  with the multiple written as a linear map on Weyl coordinates.
+
+## Main definitions
+
+* `TauCeti.CMType.blockSuccWeightRep`: `ρ_{ν,e}` on the group of `n` and one definite line.
 
 ## Attribution
 
@@ -100,6 +107,60 @@ theorem exists_coords_eq_smul_mulVec_of_intertwines {n : ℕ} {ν κ₀ : Infini
     simpa only [← Matrix.mulVec_mulVec] using h
   refine ⟨c, fun w ↦ ?_⟩
   rw [← hM, hc, smul_mulVec]
+
+/-- The weight representation `ρ_{ν,e}` of `U(n + 1)^Φ`, read on the archimedean group of the
+orthogonal sum of `n` and one definite line through
+`TauCeti.infiniteAdelicUnitaryGroup.blockSuccEquiv`. -/
+noncomputable def blockSuccWeightRep (n : ℕ) (ν : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))] (e : InfinitePlace E → ℤ) :
+    Representation ℂ (infiniteAdelicUnitaryGroup E (Sum.elim (1 : Fin n → ℤˣ) (1 : Unit → ℤˣ)))
+      (DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n + 1) ν) :=
+  (Φ.schurWeightRep (n + 1) ν e).comp (infiniteAdelicUnitaryGroup.blockSuccEquiv E n).toMonoidHom
+
+/-- `blockSuccWeightRep` acts through `blockSuccEquiv`. -/
+@[simp]
+theorem blockSuccWeightRep_apply (n : ℕ) (ν : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))] (e : InfinitePlace E → ℤ)
+    (z : infiniteAdelicUnitaryGroup E (Sum.elim (1 : Fin n → ℤˣ) (1 : Unit → ℤˣ))) :
+    Φ.blockSuccWeightRep n ν e z =
+      Φ.schurWeightRep (n + 1) ν e (infiniteAdelicUnitaryGroup.blockSuccEquiv E n z) :=
+  (rfl)
+
+/-- The weight representation `ρ_{ν,e}` read through `blockSuccEquiv` is continuous in the group
+element. -/
+theorem continuous_blockSuccWeightRep_apply (n : ℕ) (ν : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))] (e : InfinitePlace E → ℤ)
+    (w : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n + 1) ν) :
+    Continuous fun z ↦ Φ.blockSuccWeightRep n ν e z w := by
+  simpa only [blockSuccWeightRep_apply, Function.comp_def] using
+    (Φ.continuous_schurWeightRep_apply (n + 1) ν e w).comp
+      (map_continuous (infiniteAdelicUnitaryGroup.blockSuccEquiv E n))
+
+/-- **Multiplicity one for `blockSuccWeightRep`.** If a matrix `B` has multiplicity one for
+`glBlockSucc` on unitary matrices, every linear map intertwining `z ↦ ρ_{ν,e}(diag(z, 1))` with
+`ρ_{κ₀,e}` is a multiple of the linear map with matrix `B` in Weyl coordinates. -/
+theorem exists_eq_smul_of_intertwines_blockSuccWeightRep {n : ℕ}
+    {ν κ₀ : InfinitePlace E → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))]
+    [∀ τ, DecidableEq (BoundedSSYT n (κ₀ τ))] (e : InfinitePlace E → ℤ)
+    {B : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ}
+    (hB : ∀ T : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ,
+      (∀ u : InfinitePlace E → unitaryGroup (Fin n) ℂ,
+        T * (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
+            (fun τ ↦ glBlockSucc ℂ n (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+          (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e
+            (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) →
+      ∃ c : ℂ, T = c • B)
+    (T : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n + 1) ν →ₗ[ℂ]
+      DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) κ₀)
+    (hT : ∀ z w, T (Φ.blockSuccWeightRep n ν e (infiniteAdelicUnitaryGroup.sumHom E 1 1 (z, 1)) w) =
+      Φ.schurWeightRep n κ₀ e z (T w)) :
+    ∃ C : ℂ, T = C • (DualWeylModule.WeylCoord.toCoords _ ν).symm.arrowCongr
+      (DualWeylModule.WeylCoord.toCoords _ κ₀).symm (Matrix.toLin' B) := by
+  obtain ⟨C, hC⟩ := Φ.exists_coords_eq_smul_mulVec_of_intertwines e hB T fun z w ↦ by
+    simpa only [blockSuccWeightRep_apply] using hT z w
+  refine ⟨C, LinearMap.ext fun w ↦ DualWeylModule.WeylCoord.ext ?_⟩
+  rw [hC, LinearMap.smul_apply, DualWeylModule.WeylCoord.coords_smul,
+    DualWeylModule.WeylCoord.coords_arrowCongr_toLin']
 
 end CMType
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Dagger.Omega.Basic
 public import TauCeti.RingTheory.Dagger.Noetherian
-public import TauCeti.RingTheory.Derivation.Quotient
+public import TauCeti.RingTheory.Derivation.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.TensorProduct.Finite
 

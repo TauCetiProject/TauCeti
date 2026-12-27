@@ -45,6 +45,15 @@ of `-f₁` at `-b`, spanned by the critical points of `f₁` at or below `b`. On
 both maps are given by the formula of `φ_!`, with the sum over the critical points of `f₁` on the
 relevant side of `b`.
 
+Every statement here is about the specified DG Morse complexes and their homology. The geometric
+readings above, and the ones in the docstrings below, are only the intended interpretation:
+identifying these complexes with the homology of the pairs needs, besides regularity of the levels,
+twisting and continuation chain systems representing the trajectory and continuation spaces with
+orientations compatible with the dualities (automatic in characteristic two), and in general the
+dualities are twisted by the orientation local systems. That comparison is not treated here; the
+twisted versions of the two maps are constructed in
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative.Twisted`.
+
 **The pair sequences.** The Umkehr map of the superlevels, the Umkehr map and the relative Umkehr
 map of the sublevels form a morphism from the short exact sequence
 `0 → C_*(-f₁; 𝓕)|_{f₁ > b} → C_*(-f₁; 𝓕) → C_*(-f₁; 𝓕)|_{f₁ ≤ b} → 0` to that of `-f₀` shifted by
@@ -52,6 +61,13 @@ map of the sublevels form a morphism from the short exact sequence
 they therefore commute with the connecting maps, up to the sign `(-1)^(n' - n)` by which the
 connecting map of a shifted sequence differs from that of the sequence
 (`CategoryTheory.ShortComplex.ShortExact.δ_comp_shiftMap_τ₁`).
+
+**The identity.** Along the identity of `M` with equal levels, for a continuation chain system whose
+diagonal chains have unit augmentation, both Umkehr maps are quasi-isomorphisms, like that of the
+closed manifold.
+
+The naturality of the two maps in the coefficients and their independence of the continuation chain
+system are proved in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative.Naturality`.
 
 ## Main definitions
 
@@ -74,12 +90,18 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   commute with the inclusions and the projections of the pair sequences.
 * `δ_comp_shiftMap_dgMorseStrictSublevelComplexUmkehrHom`: they commute with the connecting maps up
   to the sign `(-1)^(n' - n)`.
+* `IsMorseSmale.quasiIso_dgMorseStrictSublevelComplexUmkehrHom_id`,
+  `IsMorseSmale.quasiIso_dgMorseSuperlevelComplexUmkehrHom_id`: along the identity, with equal
+  levels, they are quasi-isomorphisms when the diagonal continuation chains at the relevant critical
+  points have unit augmentation.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, §5.3 (complexes of manifolds with
   boundary) and Chapters 9 and 10 (Poincaré duality and shriek maps).
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4.
 -/
 
 public section
@@ -266,20 +288,19 @@ theorem twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexUmkehrHom_f_appl
                 {x : criticalPoints 𝓘(ℝ, E') (-f₁) | (-f₁) x < -b} → 𝓕)
                 (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff).symm
                   z)) := by
-  rw [dgMorseStrictSublevelComplexUmkehrHom_eq_shiftedConjugate, Iso.shiftedConjugate_def]
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctorAdd'_hom_app_f']
-  rw [twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_inv_f_apply]
-  -- The restricted DG Morse cochain complex is a twisted complex only after unfolding its
-  -- definition.
-  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  rw [twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f]
-  simp_rw [twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_hom_f_apply]
-  funext x
-  simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, mul_smul, smul_comm _
-    ((((Module.finrank ℝ E' : ℤ) * k).negOnePow : ℤˣ) : ℤ), ← Finset.smul_sum, map_zsmul]
-  -- The relabelling `subtypeEquiv` of `x` is `x` read as a critical point of `f₀`.
-  rfl
+  rw [dgMorseStrictSublevelComplexUmkehrHom_eq_shiftedConjugate]
+  -- The complexes unfold to twisted complexes only at default transparency, and the points of the
+  -- two index sets are matched by the identity on the underlying points.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_shiftedConjugate_f_apply _ _ _
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff).symm
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff) _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm.toLinearMap
+    (hX₁.twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_hom_f_apply hf₁
+      hdense₁ hθ hc₁ S₁ b 𝓕)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_inv_f_apply
+      hf₀ hdense₀ hθ₀ hc₀ S₀ a _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f φ hX₁ h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) k u
 
 /-- **The relative Umkehr map of the sublevels on the underlying families.** In degree `k` it sends
 a family `u` on the critical points of `f₁` at or below `b` to the family on the critical points of
@@ -314,20 +335,19 @@ theorem twistedCochainComplexXEquiv_dgMorseSuperlevelComplexUmkehrHom_f_apply
                 {x : criticalPoints 𝓘(ℝ, E') (-f₁) | -b ≤ (-f₁) x} → 𝓕)
                 (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff).symm
                   z)) := by
-  rw [dgMorseSuperlevelComplexUmkehrHom_eq_shiftedConjugate, Iso.shiftedConjugate_def]
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctorAdd'_hom_app_f']
-  rw [twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_inv_f_apply]
-  -- The restricted DG Morse cochain complex is a twisted complex only after unfolding its
-  -- definition.
-  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  rw [twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f]
-  simp_rw [twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_hom_f_apply]
-  funext x
-  simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, mul_smul, smul_comm _
-    ((((Module.finrank ℝ E' : ℤ) * k).negOnePow : ℤˣ) : ℤ), ← Finset.smul_sum, map_zsmul]
-  -- The relabelling `subtypeEquiv` of `x` is `x` read as a critical point of `f₀`.
-  rfl
+  rw [dgMorseSuperlevelComplexUmkehrHom_eq_shiftedConjugate]
+  -- The complexes unfold to twisted complexes only at default transparency, and the points of the
+  -- two index sets are matched by the identity on the underlying points.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_shiftedConjugate_f_apply _ _ _
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff).symm
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff) _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm.toLinearMap
+    (hX₁.twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_hom_f_apply hf₁ hdense₁
+      hθ hc₁ S₁ b 𝓕)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_inv_f_apply hf₀
+      hdense₀ hθ₀ hc₀ S₀ a _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f φ hX₁ h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) k u
 
 /-! ### The morphism of the pair sequences -/
 
@@ -502,6 +522,75 @@ theorem δ_comp_shiftMap_dgMorseStrictSublevelComplexUmkehrHom (𝓕 : DGLocalSy
       hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) i j i' j' hij hi hj
 
 end Relative
+
+/-! ### The Umkehr maps of sublevels along the identity -/
+
+namespace IsMorseSmale
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*} [Countable ι]
+  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+  {c₀ c₁ : ι → ℝ} (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c₀ i ≠ f x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c₁ i ≠ f x)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c₁))
+  {Y : Type v} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  [Fintype (criticalPoints 𝓘(ℝ, E) (-f))] [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc₁) R}
+  (T : ContinuationChainSystem
+    (fun (x y z : criticalPoints 𝓘(ℝ, E) f) ↦
+      hX.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX hf hc₀ x y z)
+    (fun (x y z : criticalPoints 𝓘(ℝ, E) f) ↦
+      hX.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX hf hc₁ x y z) S₀ S₁)
+  {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(M, Y₀)} {x₀ : Y₀}
+  (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ₀ x = x₀) (g : C(Y₀, Y)) (hg : g x₀ = y₀)
+  (H : (g.comp θ₀).Homotopy (θ.comp (ContinuousMap.id M)))
+  (Tm : S₀.MarkedHomotopy
+    (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense₀ hc₀))
+  {a : ℝ}
+
+/-- **The Umkehr map above a level along the identity is a quasi-isomorphism.** For a continuation
+chain system `T` on the continuation spaces along the identity of `M` whose diagonal chains at the
+critical points above `a` have unit augmentation, the Umkehr map `id_!` between the strict sublevel
+DG Morse complexes of `-f` at `-a` is a quasi-isomorphism for every DG local system `𝓕` on
+`(Y, y₀)`. -/
+theorem quasiIso_dgMorseStrictSublevelComplexUmkehrHom_id
+    (hT : ∀ p : criticalPoints 𝓘(ℝ, E) f, a < f p →
+      IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    QuasiIso (hX.dgMorseStrictSublevelComplexUmkehrHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
+  have := h.quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id hf hc₀ hc₁ hdense₀ hdense₁ hθ T
+    hθ₀ g hg H Tm hT 𝓕
+  rw [dgMorseStrictSublevelComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθ) (hφ := mapsTo_id _),
+    Iso.shiftedConjugate_def]
+  infer_instance
+
+/-- **The Umkehr map of a sublevel relative to its boundary along the identity is a
+quasi-isomorphism.** For a continuation chain system `T` on the continuation spaces along the
+identity of `M` whose diagonal chains at the critical points at or below `a` have unit augmentation,
+the Umkehr map `id_!` between the superlevel DG Morse complexes of `-f` at `-a` is a
+quasi-isomorphism for every DG local system `𝓕` on `(Y, y₀)`. -/
+theorem quasiIso_dgMorseSuperlevelComplexUmkehrHom_id
+    (hT : ∀ p : criticalPoints 𝓘(ℝ, E) f, f p ≤ a →
+      IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    QuasiIso (hX.dgMorseSuperlevelComplexUmkehrHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
+  have := h.quasiIso_dgMorseSublevelCochainPullbackHom_id hf hc₀ hc₁ hdense₀ hdense₁ hθ T
+    hθ₀ g hg H Tm hT 𝓕
+  rw [dgMorseSuperlevelComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθ) (hφ := mapsTo_id _),
+    Iso.shiftedConjugate_def]
+  infer_instance
+
+end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 

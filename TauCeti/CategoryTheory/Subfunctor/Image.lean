@@ -30,6 +30,9 @@ preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
 of the preimages of `U` along `a` and of `W` along `b` lies in the preimage of `U × X ∪ V × W`
 along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`).
 
+Maps into a subfunctor `B` of `Y` are the maps into `Y` whose range is contained in `B`
+(`CategoryTheory.Subfunctor.homEquiv`).
+
 Maps out of a union of ranges `⨆ i, range (f i)` are glued from maps on the sources of the `f i`
 which agree on elements with the same image (`CategoryTheory.Subfunctor.exists_desc_iSup_range`),
 and are determined by these restrictions (`CategoryTheory.Subfunctor.hom_ext_iSup_range`). A map
@@ -84,6 +87,13 @@ noncomputable def preimageιIso {G U V : Subfunctor F} (h : G ⊓ U = V) :
 theorem preimageιIso_hom_ι {G U V : Subfunctor F} (h : G ⊓ U = V) :
     (preimageιIso h).hom ≫ V.ι = (U.preimage G.ι).ι ≫ G.ι :=
   isoOfRangeEq_hom_ι _ _
+
+/-- The canonical map from the preimage of `G` along `p` to `G` acts on elements as `p`. -/
+@[simp]
+theorem coe_fromPreimage_app_apply (G : Subfunctor F) (p : F' ⟶ F) {X : C}
+    (x : (G.preimage p).toFunctor.obj X) :
+    dsimp% ((G.fromPreimage p).app X x).val = p.app X x.val := by
+  simp [fromPreimage]
 
 /-- Along an isomorphism `p`, the canonical map from the preimage of `G` to `G` is an
 isomorphism. -/
@@ -181,6 +191,26 @@ lemma lift_homOfLe (f : Y ⟶ X) {U V : Subfunctor X} (hf : range f ≤ U) (hUV 
     lift f hf ≫ homOfLe hUV = lift f (hf.trans hUV) := by
   rw [← cancel_mono V.ι]
   simp
+
+/-- Maps into a subfunctor `B` of `Y` are the maps into `Y` whose range is contained in `B`. -/
+def homEquiv (X : C ⥤ Type w) (B : Subfunctor Y) :
+    (X ⟶ B.toFunctor) ≃ {f : X ⟶ Y // range f ≤ B} where
+  toFun φ := ⟨φ ≫ B.ι, (range_comp_le φ B.ι).trans_eq (range_ι B)⟩
+  invFun f := lift f.val f.property
+  left_inv φ := by rw [← cancel_mono B.ι, lift_ι]
+  right_inv f := Subtype.ext (lift_ι _ _)
+
+/-- The map into `Y` corresponding to a map into `B` is its composite with the inclusion. -/
+@[simp]
+lemma homEquiv_apply_coe {B : Subfunctor Y} (φ : X ⟶ B.toFunctor) :
+    (homEquiv X B φ).val = φ ≫ B.ι :=
+  (rfl)
+
+/-- The map into `B` corresponding to a map into `Y` with range in `B` is its lift. -/
+@[simp]
+lemma homEquiv_symm_apply {B : Subfunctor Y} (f : {f : X ⟶ Y // range f ≤ B}) :
+    (homEquiv X B).symm f = lift f.val f.property :=
+  (rfl)
 
 /-- **Gluing maps along a jointly surjective family.** Maps `g i : Z i ⟶ Y` glue to the union of
 the ranges of maps `f i : Z i ⟶ X` as soon as `g i` and `g j` agree on all elements of `Z i` and

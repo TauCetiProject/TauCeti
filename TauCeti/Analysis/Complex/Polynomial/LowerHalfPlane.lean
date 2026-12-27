@@ -13,6 +13,9 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 If a complex polynomial `h` has no root in the closed upper half-plane, then neither has
 `h + h'`. This follows from the logarithmic derivative formula and is used to prove closure of
 real stability under nonnegative directional derivatives.
+
+For real coefficients, absence of roots in the open upper half-plane implies splitting over
+`ℝ` (`Polynomial.splits_of_aeval_ne_zero_of_im_pos`).
 -/
 
 public section
@@ -20,6 +23,17 @@ public section
 namespace Polynomial
 
 open Complex
+
+open scoped ComplexConjugate in
+/-- A real polynomial that does not vanish in the open upper half-plane splits over `ℝ`. -/
+theorem splits_of_aeval_ne_zero_of_im_pos {p : ℝ[X]}
+    (h : ∀ z : ℂ, 0 < z.im → aeval z p ≠ 0) : p.Splits := by
+  refine Splits.of_splits_algebraMap (A := ℂ) (IsAlgClosed.splits _) fun z hz ↦ ?_
+  rw [mem_rootSet'] at hz
+  rcases lt_trichotomy z.im 0 with hi | hi | hi
+  · exact absurd (by rw [aeval_conj, hz.2, map_zero]) (h (conj z) (by simpa using hi))
+  · exact ⟨z.re, Complex.ext (by simp) (by simp [hi])⟩
+  · exact absurd hz.2 (h z hi)
 
 /-- If a complex polynomial `h` has no root in the closed upper half-plane, then neither has
 `h + h'`. -/

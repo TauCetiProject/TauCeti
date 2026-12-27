@@ -14,7 +14,8 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.CountableSeparating
 import TauCeti.Dynamics.ForwardOrbit
-import TauCeti.Topology.Sets.OuterInnerLimit
+public import TauCeti.Topology.Sets.OuterInnerLimit
+public import Mathlib.Algebra.Module.Submodule.Map
 
 /-!
 # Poincaré recurrence for open sets and invariance of sub-invariant functions
@@ -56,10 +57,17 @@ For a projection from a second-countable subspace, `Conservative.ae_exists_lift_
 gives recurrent lifts near every point of almost every fiber. The proof adapts
 Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis elements.
 
+For almost every starting point, `Conservative.ae_innerLimit_subset_closure` puts the
+inner limit of a measurable family of sets along the orbit in the closure of its initial
+value. Suppose the linear endomorphism `F` maps `D x` into `D (T x)` for almost every `x`,
+where `T` is conservative and `D` is a measurable family of submodules. If almost every
+`D x` is closed, `Conservative.ae_innerLimit_map_pow_subset` gives an inclusion for almost
+every `x`. The inner limit of the images of `D x` under `F ^ n` lies in `D x`.
+
 ## References
 
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
-  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3 and §10.
 
 * Ana Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Theorem 5.3.
@@ -236,3 +244,57 @@ theorem Ergodic.ae_frequently_image_mem [IsFiniteMeasure μ] (hT : Ergodic T μ)
   hT.toMeasurePreserving.conservative.ae_frequently_image_mem hT.toPreErgodic hA hp
 
 end
+
+open TopologicalSpace
+
+namespace MeasureTheory.Conservative
+
+variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X}
+  [TopologicalSpace E] [SecondCountableTopology E]
+
+/-- Let `T` be conservative. Let `D` be a family of subsets of a second-countable space.
+For each open set `U`, suppose the set of `x` for which `D x` meets `U` is null-measurable.
+Then for almost every `x`, the inner limit of `D (T^[n] x)` is a subset of the closure of `D x`. -/
+theorem ae_innerLimit_subset_closure (ht : Conservative T μ) {D : X → Set E}
+    (hm : ∀ U : Set E, IsOpen U → NullMeasurableSet {x | (U ∩ D x).Nonempty} μ) :
+    ∀ᵐ x ∂μ, TauCeti.innerLimit atTop (fun n : ℕ ↦ D (T^[n] x)) ⊆ closure (D x) := by
+  obtain ⟨B, hb, _, hB⟩ := exists_countable_basis E
+  have hr : ∀ᵐ x ∂μ, ∀ U ∈ B, ¬(U ∩ D x).Nonempty →
+      ∃ᶠ n in atTop, ¬(U ∩ D (T^[n] x)).Nonempty :=
+    (ae_ball_iff hb).mpr fun U hu ↦ ht.ae_mem_imp_frequently_image_mem
+      (hm _ (hB.isOpen hu)).compl
+  filter_upwards [hr] with x hrx v hv
+  by_contra hn
+  obtain ⟨U, hu, hvU, hU⟩ := hB.mem_nhds_iff.mp (isClosed_closure.isOpen_compl.mem_nhds hn)
+  have hmiss : ¬(U ∩ D x).Nonempty := fun ⟨_, ht, hw⟩ ↦ hU ht (subset_closure hw)
+  have hit := TauCeti.mem_innerLimit_iff.mp hv U ((hB.isOpen hu).mem_nhds hvU)
+  obtain ⟨n, h₁, w, hw, hU'⟩ := ((hrx U hu hmiss).and_eventually hit).exists
+  exact h₁ ⟨w, hU', hw⟩
+
+/-- Let `T` be conservative. Suppose that the linear endomorphism `F` maps `D x` into
+`D (T x)` for almost every `x`. Assume that the family `D` has measurable hitting sets
+up to null sets and that almost every `D x` is closed. Then for almost every `x`,
+the inner limit of the images of `D x` under `F ^ n` lies in `D x`. -/
+theorem ae_innerLimit_map_pow_subset {𝕜 : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    (ht : Conservative T μ) {D : X → Submodule 𝕜 E} {F : Module.End 𝕜 E}
+    (hm : ∀ U : Set E, IsOpen U → NullMeasurableSet {x | (U ∩ (D x : Set E)).Nonempty} μ)
+    (hc : ∀ᵐ x ∂μ, IsClosed (D x : Set E))
+    (he : ∀ᵐ x ∂μ, (D x).map F ≤ D (T x)) :
+    ∀ᵐ x ∂μ, TauCeti.innerLimit atTop (fun n : ℕ ↦ ((D x).map (F ^ n) : Set E)) ⊆ D x := by
+  have hi : ∀ᵐ x ∂μ, ∀ n : ℕ, (D x).map (F ^ n) ≤ D (T^[n] x) := by
+    rw [ae_all_iff]
+    intro n
+    induction n with
+    | zero =>
+      refine Eventually.of_forall fun x ↦ ?_
+      rw [pow_zero, Module.End.one_eq_id, Submodule.map_id, Function.iterate_zero_apply]
+    | succ n ih =>
+      filter_upwards [ih, (ht.toQuasiMeasurePreserving.iterate n).ae he] with x hx h
+      rw [Function.iterate_succ_apply', pow_succ', Module.End.mul_eq_comp, Submodule.map_comp]
+      exact (Submodule.map_mono hx).trans h
+  filter_upwards [hi, hc, ht.ae_innerLimit_subset_closure (D := fun x ↦ (D x : Set E)) hm]
+    with x hx hclosed h
+  rw [hclosed.closure_eq] at h
+  exact (TauCeti.innerLimit_mono fun i ↦ SetLike.coe_subset_coe.mpr (hx i)).trans h
+
+end MeasureTheory.Conservative
