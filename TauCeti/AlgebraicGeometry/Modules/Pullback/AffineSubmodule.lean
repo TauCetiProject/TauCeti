@@ -8,10 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
 
+import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -30,8 +32,9 @@ exactly when it is the affine range of `g^* N ⟶ M'` (`IsPullbackAlong.iff_affi
 
 When `φ` is an isomorphism this gives `g^* (M / N) ≅ M' / N'`, compatibly with the projections
 from `g^* M` and `M'` (`IsPullbackAlong.quotientIso`). No flatness is needed, since pullback is
-right exact. The map `g^* N ⟶ N'` (`IsPullbackAlong.sheafHom`) is always an epimorphism, and is
-an isomorphism when `g^* N ⟶ g^* M ⟶ M'` is a monomorphism.
+right exact. Conversely, if the quotients correspond under pullback, then so do the submodules
+(`IsPullbackAlong.of_ker_appₗ_eq`). The map `g^* N ⟶ N'` (`IsPullbackAlong.sheafHom`) is always
+an epimorphism, and is an isomorphism when `g^* N ⟶ g^* M ⟶ M'` is a monomorphism.
 
 For nested submodules `U ≤ V` of `M` it follows that `g^* (V / U) ≅ V' / U'`, compatibly with
 the projections from `g^* V` and `V'` (`IsPullbackAlong.subquotientIso`). Here only
@@ -140,6 +143,33 @@ private theorem of_epi_comp_eq {P Q : Y.Modules} {p : P ⟶ (pullback g).obj D.s
 theorem of_epi (e : (pullback g).obj D.sheaf ⟶ D'.sheaf) [Epi e]
     (he : e ≫ D'.ι = (pullback g).map D.ι ≫ φ) : IsPullbackAlong φ D D' :=
   of_epi_comp_eq (p := 𝟙 _) ((Category.id_comp _).trans he.symm) D'.ι_π D'.exact_ι_π
+
+/-- Let `p : M ⟶ Q` be an epimorphism with kernel `N`, and let `p' : M' ⟶ Q'` have kernel `N'`. If
+an epimorphism `φ : g^* M ⟶ M'` and a monomorphism `g^* Q ⟶ Q'`, for example an isomorphism, are
+compatible with `p` and `p'`, then `N'` is the pullback of `N`. -/
+theorem of_ker_appₗ_eq {Q : X.Modules} {Q' : Y.Modules} {p : M ⟶ Q} {p' : M' ⟶ Q'}
+    [Epi p] [Epi φ]
+    (hD : ∀ A : X.affineOpens, LinearMap.ker (p.appₗ A) = D.submodule A)
+    (hD' : ∀ B : Y.affineOpens, LinearMap.ker (p'.appₗ B) = D'.submodule B)
+    (e : (pullback g).obj Q ⟶ Q') [Mono e] (h : (pullback g).map p ≫ e = φ ≫ p') :
+    IsPullbackAlong φ D D' := by
+  have hp : D.ι ≫ p = 0 := (D.ι_comp_eq_zero_iff p).mpr fun A ↦ (hD A).ge
+  have hp' : D'.ι ≫ p' = 0 := (D'.ι_comp_eq_zero_iff p').mpr fun B ↦ (hD' B).ge
+  have hN := D.exact_ι_of_ker_appₗ_eq hp hD
+  have hN' := D'.exact_ι_of_ker_appₗ_eq hp' hD'
+  have hz : ((pullback g).map D.ι ≫ φ) ≫ p' = 0 := by
+    rw [Category.assoc, ← h, ← Functor.map_comp_assoc, hp, Functor.map_zero, zero_comp]
+  -- Pullback is right exact, so `φ` and `e` give a map of exact sequences. Its first component
+  -- `g^* N ⟶ N'` is an epimorphism by the four lemma.
+  let ψ : (ShortComplex.mk D.ι p hp).map (pullback g) ⟶ ShortComplex.mk D'.ι p' hp' :=
+    { τ₁ := hN'.lift _ hz
+      τ₂ := φ
+      τ₃ := e
+      comm₁₂ := hN'.lift_f _ hz
+      comm₂₃ := h.symm }
+  have : Epi (hN'.lift _ hz) := ShortComplex.epi_of_mono_of_epi_of_mono ψ
+    (exact_map_pullback g hN) (inferInstanceAs (Mono D'.ι)) ‹Epi φ› ‹Mono e›
+  exact of_epi _ (hN'.lift_f _ hz)
 
 variable (H : IsPullbackAlong φ D D') (HU : IsPullbackAlong φ U U')
   (HV : IsPullbackAlong φ V V')

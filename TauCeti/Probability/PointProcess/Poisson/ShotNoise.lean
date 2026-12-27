@@ -8,8 +8,11 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Intensity
 public import TauCeti.Probability.RandomMeasure.ShotNoise
 public import TauCeti.Probability.RandomField.Stationary
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.PointProcess.Poisson.GaussianLimit
 import TauCeti.Probability.PointProcess.Poisson.Law
 
 /-!
@@ -29,6 +32,13 @@ this gives strict stationarity in the sense of
 No integrability assumption is needed. The Bochner integral is zero by convention
 whenever the integrand is not integrable against the realization.
 
+As the rate `r` tends to infinity, for a real response `g` integrable and square integrable
+against `volume.prod ν`, the finite-dimensional characteristic functions of the standardised
+signal `(markedShotNoise g N t - r * ∫ g) / √r` converge to those of the centred Gaussian process
+with covariance
+`(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`
+(`IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNoise`).
+
 ## References
 
 * N. Campbell, *The study of discontinuous phenomena*, Proc. Cambridge Philos. Soc. 15
@@ -39,8 +49,8 @@ whenever the integrand is not integrable against the realization.
 
 public section
 
-open MeasureTheory
-open scoped NNReal
+open Filter MeasureTheory Complex
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -92,5 +102,48 @@ theorem IsPoissonRandomMeasure.isStrictlyStationary_markedShotNoise
   have hm := h.measurable.markedShotNoise_path hg.stronglyMeasurable
   exact (isStrictlyStationary_iff_map_add hm.aemeasurable).mpr fun s ↦
     (h.map_markedShotNoise_shift hg.stronglyMeasurable s).2
+
+section GaussianLimit
+
+variable {κ : Type*} [Fintype κ] {g : ℝ × E → ℝ}
+
+variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+  {P : ∀ i, Measure (Ω i)} {N : ∀ i, Ω i → Measure (ℝ × E)} {r : ι → ℝ≥0}
+
+/-- **The Gaussian limit of shot noise at high density.** Along rates `r i → ∞`, for a response
+`g` integrable and square integrable against `volume.prod ν`, the characteristic functions of the
+standardised shot noise `(markedShotNoise g (N i) t - r i * ∫ g) / √(r i)` at finitely many times
+converge to those of the centred Gaussian process with covariance
+`(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
+theorem IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNoise
+    (h : ∀ i, IsPoissonRandomMeasure (P i) (N i) (r i • volume.prod ν))
+    (hr : Tendsto r l atTop) (hg : Integrable g (volume.prod ν)) (hg₂ : MemLp g 2 (volume.prod ν))
+    (t u : κ → ℝ) :
+    Tendsto (fun i ↦ ∫ ω, cexp (I * (∑ j, u j * ((markedShotNoise g (N i) (t j) ω -
+        r i * ∫ p, g p ∂(volume.prod ν)) / √(r i)) : ℝ)) ∂P i) l
+      (𝓝 (cexp (-(∑ j, ∑ k, u j * u k *
+        ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) : ℝ) / 2))) := by
+  have hT (j : κ) := measurePreserving_sub_left_mark ν (t j)
+  have hint (j : κ) : Integrable (fun p : ℝ × E ↦ g (t j - p.1, p.2)) (volume.prod ν) :=
+    (hT j).integrable_comp_of_integrable hg
+  have hmean : ∫ p, ∑ j, u j * g (t j - p.1, p.2) ∂(volume.prod ν) =
+      ∑ j, u j * ∫ p, g p ∂(volume.prod ν) := by
+    rw [integral_sum_mul hint u, dotProduct]
+    exact Finset.sum_congr rfl fun j _ ↦ congrArg (u j * ·) ((hT j).hasLaw.integral_comp hg.1)
+  have key := IsPoissonRandomMeasure.tendsto_integral_cexp_standardized h hr
+    (integrable_finsetSum Finset.univ fun j _ ↦ (hint j).const_mul (u j))
+    (memLp_finsetSum Finset.univ fun j _ ↦
+      (hg₂.comp_measurePreserving (hT j)).const_mul (u j))
+  rw [integral_sq_sum_mul_sub_left_mark hg₂] at key
+  refine key.congr fun i ↦ integral_congr_ae ?_
+  -- Almost surely every translate is integrable, so the linear combination passes inside.
+  filter_upwards [ae_all_iff.mpr fun j ↦
+    (h i).ae_integrable ((hint j).smul_measure_nnreal (c := r i))] with ω hω
+  congr 3
+  rw [integral_sum_mul hω u, hmean]
+  simp only [markedShotNoise_def, dotProduct, mul_div_assoc', mul_sub,
+    Finset.sum_sub_distrib, ← Finset.sum_div, Finset.mul_sum, mul_left_comm]
+
+end GaussianLimit
 
 end TauCeti.Probability

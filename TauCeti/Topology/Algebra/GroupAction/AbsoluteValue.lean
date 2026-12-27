@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Analysis.AbsoluteValue.Inertia
 
@@ -20,11 +21,16 @@ continuous map to a discrete space, so each condition cuts out a closed subset o
 
 No compactness, normalisation or hypothesis relating `G` to a fixed field is needed, so this
 applies to every absolute value of `L`, archimedean or not, and in particular to every place.
+For an algebraic extension `L/K`, the Krull topology on `Gal(L/K)` acts continuously on `L` with
+the discrete topology, so the inertia group of every absolute value of `L` in `Gal(L/K)` is closed
+for the Krull topology.
 
 ## Main results
 
 * `AbsoluteValue.isClosed_stabilizer`: the decomposition group of `w` is closed.
 * `AbsoluteValue.isClosed_inertia`: the inertia group of `w` is closed.
+* `AbsoluteValue.isClosed_inertia_algEquiv`: for an algebraic extension `L/K`, the inertia group
+  of `w` in `Gal(L/K)` is closed for the Krull topology.
 
 ## References
 
@@ -64,5 +70,25 @@ theorem isClosed_inertia [Ring L] [MulSemiringAction G L] [ContinuousSMul G L] [
       (isClosed_discrete {y | w (y - x) < 1}).preimage (continuous_id.smul continuous_const)
   · rw [inertia_eq_stabilizer hw]
     exact isClosed_stabilizer w
+
+end AbsoluteValue
+
+namespace AbsoluteValue
+
+variable (K : Type*) {L S : Type*} [Field K] [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
+  [CommRing S] [LinearOrder S] [IsStrictOrderedRing S]
+
+/-- **The inertia group of an absolute value is Krull-closed.** For an algebraic extension `L` of
+a field `K`, the inertia group in `Gal(L/K)` of every absolute value of `L` is closed for the Krull
+topology. -/
+theorem isClosed_inertia_algEquiv (w : AbsoluteValue L S) :
+    IsClosed (w.inertia (L ≃ₐ[K] L) : Set (L ≃ₐ[K] L)) := by
+  -- the statement does not involve a topology on `L`: give `L` the discrete topology, for which
+  -- the action of the Krull topology is continuous because the stabilizers of points are open
+  let : TopologicalSpace L := ⊥
+  have : DiscreteTopology L := ⟨rfl⟩
+  have : ContinuousSMul (L ≃ₐ[K] L) L :=
+    continuousSMul_iff_stabilizer_isOpen.mpr stabilizer_isOpen_of_isIntegral
+  exact isClosed_inertia w
 
 end AbsoluteValue

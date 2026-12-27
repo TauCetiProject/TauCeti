@@ -75,6 +75,8 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
   of the orbits of `⟨σ⟩` on the carrier, with `Equiv.Perm.sameCycle_iff_mem_orbit_zpowers`,
   `Equiv.Perm.coe_support_cycleOf_eq_orbit_zpowers` and `Equiv.Perm.orbit_zpowers_eq_singleton`
   identifying those orbits with the cycle supports and the fixed points.
+* `Equiv.Perm.fullCycleType_eq_map_minimalPeriod_out`: the full cycle type is the multiset of the
+  minimal periods of representatives of the cycles.
 * `Equiv.Perm.mem_fullCycleType_iff`: the parts of the full cycle type are exactly the lengths
   of the cycles, the minimal periods of the points.
 * `Equiv.Perm.cycleType_eq_replicate_of_forall_minimalPeriod_eq`: if every moved point has
@@ -813,6 +815,18 @@ theorem fullCycleType_eq_map_card_orbit :
   refine fullCycleType_eq_map_univ σ e fun x => ?_
   rw [he, orbitRel.Quotient.orbit_mk]
   exact natCard_orbit_zpowers σ x
+
+/-- The full cycle type of `σ` is the multiset of the lengths of its cycles, fixed points included:
+the length of a cycle is the minimal period of its representative `Quotient.out`. -/
+theorem fullCycleType_eq_map_minimalPeriod_out
+    [Fintype (orbitRel.Quotient (Subgroup.zpowers σ) α)] :
+    fullCycleType σ =
+      (Finset.univ : Finset (orbitRel.Quotient (Subgroup.zpowers σ) α)).val.map
+        (fun ω => Function.minimalPeriod σ ω.out) := by
+  rw [fullCycleType_eq_map_card_orbit]
+  refine Multiset.map_congr (by congr!) fun ω _ => ?_
+  rw [orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq']
+  exact natCard_orbit_zpowers σ ω.out
 
 /-- The parts of the full cycle type of `σ` are exactly the lengths of its cycles, the minimal
 periods of the points of `α`. -/

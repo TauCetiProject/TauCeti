@@ -260,8 +260,7 @@ theorem standardMonomial_eq_zero_of_two_le [MonoidWithZero R] (x : ι → R) {i 
 /-- In a commutative monoid a standard monomial is the product of the powers `x i ^ f i`. -/
 theorem standardMonomial_eq_prod [CommMonoid R] (x : ι → R) (f : ι →₀ ℕ) :
     standardMonomial x f = f.prod fun i n => x i ^ n := by
-  rw [standardMonomial, Multiset.prod_map_sort, toMultiset_map, prod_toMultiset,
-    prod_mapDomain_index pow_zero pow_add]
+  rw [standardMonomial, Multiset.prod_map_sort, prod_map_toMultiset]
 
 section Ring
 

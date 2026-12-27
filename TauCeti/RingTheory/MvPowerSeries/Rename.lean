@@ -85,7 +85,8 @@ reindexing the three-variable ambient ring as well, along
   agree only when both series are the same constant.
 * `MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename`: along embeddings with disjoint
   images, the coefficient of a product of renamings at an exponent split along the two images is
-  the product of the coefficients.
+  the product of the coefficients. `MvPowerSeries.coeff_sumElim_rename_inl_mul_rename_inr` is the
+  case of the two embeddings into a disjoint union.
 * `MvPowerSeries.coeff_prod_rename`: for finitely many series `p i` renamed into the blocks of
   `Σ i, σ i`, the coefficient of the product at `d` is `∏ i, coeff (d.split i) (p i)`.
 * `MvPolynomial.coeff_prod_rename` and `MvPolynomial.exists_int_dual_coeffs_prod_rename`: the
@@ -276,6 +277,18 @@ theorem coeff_embDomain_add_embDomain_rename_mul_rename (hdisj : ∀ i j, e₁ i
   · exact fun h ↦ (h (by simp)).elim
 
 end Disjoint
+
+/-- The coefficients of a product of two series in disjoint sets of variables `σ` and `τ`: at the
+exponent `μ` on `σ` and `ν` on `τ`, the coefficient is that of `a` at `μ` times that of `b` at `ν`.
+-/
+theorem coeff_sumElim_rename_inl_mul_rename_inr {τ : Type*} (a : MvPowerSeries σ R)
+    (b : MvPowerSeries τ R) (μ : σ →₀ ℕ) (ν : τ →₀ ℕ) :
+    coeff (μ.sumElim ν)
+        (rename Function.Embedding.inl a * rename Function.Embedding.inr b) =
+      coeff μ a * coeff ν b := by
+  rw [← coeff_embDomain_add_embDomain_rename_mul_rename a b (e₁ := Function.Embedding.inl)
+    (e₂ := Function.Embedding.inr) (by simp)]
+  simp [← Finsupp.sumElim_add]
 
 /-- **The coefficients of a product of series in disjoint blocks of variables** are products of
 coefficients. For finitely many blocks `σ i`, with each series `p i` renamed into the block `i` of

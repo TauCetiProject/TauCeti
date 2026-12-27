@@ -10,11 +10,13 @@ public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Topology.Algebra.Lie.Bracket
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -59,7 +61,10 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.dilate`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.comp_add_right`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.Ad`: dilations, translations and constant
-  gauge transformations.
+  gauge transformations. The potentials without a weak curvature are also preserved
+  (`TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_dilate_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_comp_add_right_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_Ad_iff`).
 
 ## References
 
@@ -120,10 +125,8 @@ theorem connectionCurvature_eq_coe_curvatureOfFDeriv {A : E → E →L[ℝ] S.No
     (hA : DifferentiableAt ℝ A x) (v w : E) :
     connectionCurvature ℝ A' x v w =
       (S.curvatureOfFDeriv (A x) (fderiv ℝ A x) v w : Matrix n n ℂ) := by
-  let T : S.NormedLieAlgebra →L[ℝ] Matrix n n ℂ := LinearMap.toContinuousLinearMap
-    (S.group.matrixLieAlgebra.toSubmodule.subtype ∘ₗ
-      S.lieEquivMatrixLieAlgebra.toLinearEquiv.toLinearMap)
-  have hT (X : S.NormedLieAlgebra) : T X = (X : Matrix n n ℂ) := by simp [T]
+  let T : S.NormedLieAlgebra →L[ℝ] Matrix n n ℂ := S.toMatrixCLM
+  have hT (X : S.NormedLieAlgebra) : T X = (X : Matrix n n ℂ) := S.toMatrixCLM_apply X
   let L := ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra (Matrix n n ℂ) T
   have hA' : A' = fun y => L (A y) := funext fun y => ContinuousLinearMap.ext fun v =>
     (hAA' y v).trans (hT _).symm
@@ -265,6 +268,40 @@ end FiniteDimensional
 
 end HasCurvatureOn
 
+/-- `Ad(g) A` has a weak curvature exactly when `A` does, for a constant gauge transformation
+`g`. -/
+theorem exists_hasCurvatureOn_Ad_iff [OpensMeasurableSpace E] (g : S.group) :
+    (∃ F, S.HasCurvatureOn Ω
+      (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) F μ) ↔
+      ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.Ad g⁻¹).congr_ae (.of_forall fun x => ?_)⟩,
+    fun ⟨F, hF⟩ => ⟨_, hF.Ad g⟩⟩
+  -- `Ad(g⁻¹) Ad(g) = Ad(g⁻¹ g) = 1`.
+  have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by simp [map_inv]
+  ext1 v
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
+
+/-- The translate `x ↦ A (x + b)` has a weak curvature on `Ω - b` exactly when `A` has one on
+`Ω`. -/
+theorem exists_hasCurvatureOn_comp_add_right_iff [BorelSpace E] [μ.IsAddHaarMeasure] {b : E}
+    (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => A (x + b)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.comp_add_right (Ω' := Ω) (b := -b) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.comp_add_right fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ] using hx
+  · simp
+
+/-- For `c ≠ 0`, the dilate `A_c(x) = c A(c x)` has a weak curvature on `c⁻¹ Ω` exactly when `A`
+has one on `Ω`. -/
+theorem exists_hasCurvatureOn_dilate_iff [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => c • A (c • x)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.dilate (Ω' := Ω) (c := c⁻¹) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.dilate fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ, smul_smul, hc] using hx
+  · simp [smul_smul, hc]
+
 /-- **Smooth potentials.** The weak curvature of a potential that is `C¹` on `Ω` is its classical
 curvature, which is `TauCeti.connectionCurvature` read in the matrices
 (`TauCeti.CompactMatrixStructureGroup.connectionCurvature_eq_coe_curvatureOfFDeriv`). -/
@@ -363,8 +400,7 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
     (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ) :
     MemLpLoc (finrank ℝ E / 2) Ω F μ := by
   obtain ⟨D, hD, hFD⟩ := h
-  have : ENNReal.HolderTriple (finrank ℝ E) (finrank ℝ E) (finrank ℝ E / 2) := ⟨by
-    rw [ENNReal.inv_div (by simp) (by simp), ENNReal.div_eq_inv_mul, mul_two]⟩
+  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
   have hDp := memLpLoc_iff.1 (MemW1pLoc.memLpLoc_of_hasWeakFDerivOn hA hD)
   have hAd := memLpLoc_iff.1 hA.memLpLoc_finrank
   -- The bracket term `[A, A]` is the bilinear map `(b, c) ↦ [b ·, c ·]` applied to `(A, A)`.

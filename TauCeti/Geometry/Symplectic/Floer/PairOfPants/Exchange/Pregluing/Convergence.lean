@@ -236,7 +236,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
         (orthonormalJet cylindricalWeight (w k - preglueAffineEnd c 1 inf x u v (R k))) p
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
   set μ := areaMeasure thricePuncturedSphereReal cylindricalWeight
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
   set F : ι → ℝ × ℝ → V × V × V :=
     fun k ↦ orthonormalJet cylindricalWeight (w k - preglueAffineEnd c 1 inf x u v (R k))
@@ -274,16 +273,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
           preglueAffineEnd_eventuallyEq_of_ne_inf hc₀ hc₁ hr (two_pos.trans hz) hk) hwu hdwu
         (huy r hr) (hwy r hr)
   -- The core and the ends cover `S`.
-  have hsum : Tendsto (fun k ↦ eLpNorm
-      ((Complex.equivRealProdCLM.symm ⁻¹' truncation 2).indicator (F k)) p μ +
-        ∑ r, eLpNorm ({z | 2 < (positiveEndCoord r z).1}.indicator (F k)) p μ) l (𝓝 0) := by
-    simpa using hcore.add (tendsto_finsetSum Finset.univ fun r _ ↦ hend r)
-  have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
-      (.of_forall fun _ ↦ bot_le)
-      (.of_forall fun k ↦ eLpNorm_le_indicator_truncation_add_sum (F k) 2)
-  refine ⟨?_, htend⟩
-  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
-  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
+  exact eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator hcore hend
 
 end TauCeti.Floer

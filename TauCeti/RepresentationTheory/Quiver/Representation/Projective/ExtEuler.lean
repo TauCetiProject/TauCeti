@@ -96,7 +96,7 @@ theorem extEuler_indecProjModule_indecProjModule (i j : Q)
     (h : IsEulerAdmissible k (indecProjModule k Q i) (indecProjModule k Q j)) :
     extEuler k h = Nat.card (Quiver.Path j i) := by
   rw [extEuler_indecProjModule k Q i h, dimVector_eq_of_iso (indecProjModuleIso k Q j),
-    dimVector_indecProjRep]
+    dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 end Modules
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Length.Endomorphism
-public import TauCeti.RingTheory.OrderOfVanishing
+public import TauCeti.RingTheory.OrderOfVanishing.Basic
 import Mathlib.Data.ENat.BigOperators
 import TauCeti.RingTheory.QuasiFinite.Basic
 

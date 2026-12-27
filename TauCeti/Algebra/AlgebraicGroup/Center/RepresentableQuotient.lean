@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -38,6 +39,8 @@ The functor of points of the represented quotient is identified with the fppf ce
   the center-quotient projection.
 * `TauCeti.FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_eq`: the kernel of the
   center-quotient projection is the scheme-theoretic center.
+* `TauCeti.FiniteTypeCommHopfAlgCat.mapDomain_centerQuotientι_eq_one_iff`: the points killed by the
+  projection are the central points.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isCentralIsogeny_centerQuotientι_of_moduleFinite`: the
   projection is a central isogeny when the center is finite.
 * `TauCeti.FiniteTypeCommHopfAlgCat.liftCenterQuotient`: the universal factorization through
@@ -82,6 +85,13 @@ projection from a finite-type affine group to its represented center quotient. -
 noncomputable def centerQuotientι : H.centerQuotient.obj ⟶ H.obj :=
   CommHopfAlgCat.coinvariantsι (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
+/-- The functions pulled back from the center quotient are the center-coinvariant functions. -/
+theorem mem_range_centerQuotientι_iff {x : H.obj} :
+    x ∈ Set.range H.centerQuotientι.hom ↔
+      x ∈ (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants :=
+  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal.isHopfSubalgebra_coinvariants) x
+
 /-- The represented center-quotient projection is faithfully flat. -/
 theorem faithfullyFlat_centerQuotientι :
     H.centerQuotientι.hom.toAlgHom.toRingHom.FaithfullyFlat :=
@@ -96,6 +106,16 @@ theorem kernelHopfIdeal_centerQuotientι_eq :
       CommHopfAlgCat.centerDefiningIdeal H.obj :=
   CommHopfAlgCat.kernelHopfIdeal_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- A point is killed by the represented center-quotient projection exactly when it is central. -/
+theorem mapDomain_centerQuotientι_eq_one_iff {A : Type*} [CommRing A] [Algebra k A]
+    {g : WithConv (H.obj →ₐ[k] A)} :
+    BialgHom.mapDomain H.centerQuotientι.hom g = 1 ↔ HopfAlgebra.IsCentralPoint g := by
+  rw [BialgHom.mapDomain_apply]
+  refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff H.centerQuotientι
+    (CommAlgCat.of k A) g).trans ?_
+  rw [H.kernelHopfIdeal_centerQuotientι_eq]
+  exact CommHopfAlgCat.mem_centerPointsSubgroup_iff ..
 
 /-- The center quotient of a commutative affine group of finite type is trivial. -/
 theorem augmentation_centerQuotient_eq_bot_of_isCocomm [Coalgebra.IsCocomm k H.obj] :

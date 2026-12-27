@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Algebra.Notation.Indicator
 
 /-!
-# Sums of indicator functions of disjoint sets
+# Indicator functions of disjoint sets and of coordinate vectors
 
 For disjoint sets `U` and `V`, the function `U.indicator f + V.indicator g` is `f` on `U` and `g`
-on `V`.
+on `V`. The function `Pi.single i a` is its own indicator on every set that contains `i`.
 
 ## Main results
 
@@ -20,6 +20,7 @@ on `V`.
   is `f`.
 * `Disjoint.indicator_add_indicator_apply_of_mem_right`: on `V`, `U.indicator f + V.indicator g`
   is `g`.
+* `Set.indicator_single_of_mem`: `s.indicator (Pi.single i a) = Pi.single i a` for `i ∈ s`.
 -/
 
 public section
@@ -39,3 +40,8 @@ is `g`. -/
 theorem Disjoint.indicator_add_indicator_apply_of_mem_right (hd : Disjoint U V) (f g : X → β)
     {x : X} (hx : x ∈ V) : (U.indicator f + V.indicator g) x = g x := by
   rw [Pi.add_apply, indicator_of_mem hx, indicator_of_notMem (hd.notMem_of_mem_right hx), zero_add]
+
+/-- A function supported at the point `i` is its own indicator on every set that contains `i`. -/
+theorem Set.indicator_single_of_mem {ι M : Type*} [Zero M] [DecidableEq ι] {s : Set ι} {i : ι}
+    (hi : i ∈ s) (a : M) : s.indicator (Pi.single i a) = Pi.single i a :=
+  indicator_eq_self.2 (Pi.support_single_subset.trans (singleton_subset_iff.2 hi))

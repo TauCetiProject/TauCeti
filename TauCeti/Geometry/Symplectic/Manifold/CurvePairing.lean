@@ -53,7 +53,8 @@ theorem on periods (`TauCeti.exists_closedFormHomologyPeriod_eq`).
 
 If `θ` tames `J` strictly along `u`, that is `θ(v, J v) > 0` for every nonzero tangent vector `v`
 at a point of the image, the pairing also detects whether `u` is constant: the integrand
-`θ(du e, J du e)` is positive wherever `du` is nonzero, so `∫_C u^* θ = 0` forces `du = 0`
+`θ(du e, J du e)` is positive wherever `du` is nonzero, so `∫_C u^* θ > 0` as soon as `du ≠ 0`
+somewhere (`TauCeti.integralTopForm_mpullback_pos`). Hence `∫_C u^* θ = 0` forces `du = 0`
 (`TauCeti.mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero`), so for compact connected `C`
 the curve is constant (`TauCeti.apply_eq_of_integralTopForm_mpullback_eq_zero`). When `C` is closed
 and connected and `u^* θ` is exact, Stokes' theorem gives `∫_C u^* θ = 0`, so `u` is constant
@@ -164,19 +165,18 @@ theorem abs_integralTopForm_mpullback_le [CompactSpace C] (hu : ContMDiff I' I �
 
 /-! ### Closed curves with exact pairing are constant -/
 
-/-- **A taming form with vanishing pairing kills the differential.** Let `u` be a smooth
-pseudoholomorphic map from a compact surface `C`, oriented so that the frames `(e, j e)` are
+/-- **The pairing with a pseudoholomorphic curve of nonzero differential is positive.** Let `u` be a
+smooth pseudoholomorphic map from a compact surface `C`, oriented so that the frames `(e, j e)` are
 positive, and let `θ` tame `J` along `u`: `θ(v, J v) > 0` for every nonzero tangent vector `v` at a
-point of the image. If `∫_C u^* θ = 0`, then the differential of `u` vanishes everywhere. -/
-theorem mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero [CompactSpace C]
-    (hu : ContMDiff I' I ∞ u)
+point of the image. If the differential of `u` is nonzero at some point, then `∫_C u^* θ > 0`. -/
+theorem integralTopForm_mpullback_pos [CompactSpace C] (hu : ContMDiff I' I ∞ u)
     (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
       b.orientation = o.orientationAt c)
     (hhol : ∀ c, IsPseudoholomorphicAt j J u c) {θ : SmoothTwoForm I X}
     (hθ : ∀ c (v : TangentSpace I (u c)), v ≠ 0 →
       0 < SmoothBundleForm.eval₂ θ (u c) v (J (u c) v))
-    (h : integralTopForm o (SmoothForm.mpullback u hu θ).val = 0) (c : C) :
-    mfderiv I' I u c = 0 := by
+    {c : C} (hc : mfderiv I' I u c ≠ 0) :
+    0 < integralTopForm o (SmoothForm.mpullback u hu θ).val := by
   -- On a frame `(e, j e)` the pullback is `θ(du e, J du e)`.
   have hframe (c' : C) (e : TangentSpace I' c') :
       (SmoothForm.mpullback u hu θ).val c' ![e, j c' e] =
@@ -190,14 +190,28 @@ theorem mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero [CompactSpace C]
     rcases eq_or_ne (mfderiv I' I u c' e) 0 with he | he
     · rw [he, SmoothBundleForm.eval₂_zero_left]
     · exact (hθ c' _ he).le
-  refine ContinuousLinearMap.ext (σ₁₂ := RingHom.id ℝ) fun e ↦ ?_
-  by_contra he
-  have hpos : 0 < (SmoothForm.mpullback u hu θ).val c ![e, j c e] := by
-    rw [hframe]
-    exact hθ c _ he
-  refine (j.integralTopForm_pos_of_forall_nonneg ho
+  obtain ⟨e, he⟩ : ∃ e, mfderiv I' I u c e ≠ 0 := by
+    by_contra! h
+    exact hc (ContinuousLinearMap.ext (σ₁₂ := RingHom.id ℝ) h)
+  exact j.integralTopForm_pos_of_forall_nonneg ho
     ((SmoothForm.isSmoothForm _).of_le (by simp))
-    (isClosed_tsupport _).isCompact hnn hpos).ne' h
+    (isClosed_tsupport _).isCompact hnn ((hθ c _ he).trans_eq (hframe c e).symm)
+
+/-- **A taming form with vanishing pairing kills the differential.** Let `u` be a smooth
+pseudoholomorphic map from a compact surface `C`, oriented so that the frames `(e, j e)` are
+positive, and let `θ` tame `J` along `u`: `θ(v, J v) > 0` for every nonzero tangent vector `v` at a
+point of the image. If `∫_C u^* θ = 0`, then the differential of `u` vanishes everywhere. -/
+theorem mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero [CompactSpace C]
+    (hu : ContMDiff I' I ∞ u)
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c) {θ : SmoothTwoForm I X}
+    (hθ : ∀ c (v : TangentSpace I (u c)), v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ θ (u c) v (J (u c) v))
+    (h : integralTopForm o (SmoothForm.mpullback u hu θ).val = 0) (c : C) :
+    mfderiv I' I u c = 0 := by
+  by_contra hc
+  exact (integralTopForm_mpullback_pos hu ho hhol hθ hc).ne' h
 
 /-- **Closed pseudoholomorphic curves of zero pairing are constant.** Let `u` be a smooth
 pseudoholomorphic map from a compact connected surface `C`, oriented so that the frames `(e, j e)`

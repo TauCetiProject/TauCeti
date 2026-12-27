@@ -119,6 +119,7 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `harmonicOnNhd_norm_sub_rpow_two_sub_finrank`: the radial power with a pole at `a` is harmonic
   away from `a`.
 * `hasFDerivAt_log_norm_of_ne`: the derivative of `x ↦ log ‖x‖` away from zero.
+* `contDiffAt_log_norm_sub`: `x ↦ log ‖x - a‖` is smooth away from `a`.
 * `fderiv_log_norm`, `norm_fderiv_log_norm`, `laplacian_log_norm`: the value of `fderiv` for
   `x ↦ log ‖x‖`, its norm, and the Laplacian, at every point.
 * `norm_gradient_comp_log_norm_sub_log_norm`: the norm of the gradient of
@@ -579,6 +580,12 @@ theorem hasFDerivAt_log_norm_of_ne {x : E} (hx : x ≠ 0) :
     simp only [smul_apply, coe_innerSL_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
     ring
 
+/-- The function `x ↦ log ‖x - a‖` is smooth away from `a`. -/
+theorem contDiffAt_log_norm_sub {n : WithTop ℕ∞} {a x : E} (hx : x ≠ a) :
+    ContDiffAt ℝ n (fun y : E ↦ Real.log ‖y - a‖) x :=
+  (Real.contDiffAt_log.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hx))).comp x
+    ((contDiffAt_norm ℝ (sub_ne_zero.2 hx)).comp x (contDiffAt_id.sub contDiffAt_const))
+
 /-- The Fréchet derivative of `x ↦ log ‖x‖` is `‖x‖⁻² ⟨x, ·⟩`. At the origin both sides are `0`: the
 function is even, and not differentiable there unless `E` is trivial. -/
 theorem fderiv_log_norm (x : E) :
@@ -1033,16 +1040,12 @@ private theorem norm_iteratedFDeriv_two_norm_rpow_two_add_sub_le_of_lt_two_mul {
     rw [show 2 + α - 2 = α by ring, abs_of_pos (by linarith : (0 : ℝ) < 2 + α),
       abs_of_pos hα0] at h
     exact h.trans (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
-  have hpow {c x : ℝ} (hc : 1 ≤ c) (hx : 0 ≤ x) : (c * x) ^ α ≤ c * x ^ α := by
-    rw [Real.mul_rpow (by linarith) hx]
-    gcongr
-    calc c ^ α ≤ c ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hc hα1
-      _ = c := Real.rpow_one c
   have h3 : ‖a‖ ^ α ≤ 3 * ‖a - b‖ ^ α :=
     (Real.rpow_le_rpow (norm_nonneg _) (by linarith [norm_sub_norm_le a b]) hα0.le).trans
-      (hpow (by norm_num) (norm_nonneg _))
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   have h2 : ‖b‖ ^ α ≤ 2 * ‖a - b‖ ^ α :=
-    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans (hpow (by norm_num) (norm_nonneg _))
+    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   calc _ ≤ _ := norm_sub_le _ _
     _ ≤ 6 * ‖a‖ ^ α + 6 * ‖b‖ ^ α := add_le_add (hB a) (hB b)
     _ ≤ 30 * ‖a - b‖ ^ α := by linarith

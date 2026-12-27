@@ -79,13 +79,17 @@ namespace TauCeti
 
 /-! ### Fronts of Legendrian curves -/
 
-/-- **The front of a Legendrian curve is immersed exactly where `q' ≠ 0`.** If `z' = p q'` at `t`,
+/-- **The front of a Legendrian curve is immersed exactly where `q' ≠ 0`.** If `z` is
+differentiable at `t` and `z' = p q'` there,
 the front `s ↦ (q s, z s)` has nonzero velocity at `t` exactly when `q' ≠ 0` there: a vertical
 front velocity `(0, z')` with `z' ≠ 0` is impossible. -/
 theorem deriv_prodMk_ne_zero_iff_of_deriv_eq_mul {q p z : ℝ → ℝ} {t : ℝ}
-    (hq : DifferentiableAt ℝ q t) (hz : DifferentiableAt ℝ z t)
-    (h : deriv z t = p t * deriv q t) :
+    (hz : DifferentiableAt ℝ z t) (h : deriv z t = p t * deriv q t) :
     deriv (fun s ↦ (q s, z s)) t ≠ 0 ↔ deriv q t ≠ 0 := by
+  by_cases hq : DifferentiableAt ℝ q t
+  swap
+  · have hqz : ¬DifferentiableAt ℝ (fun s ↦ (q s, z s)) t := fun h' ↦ hq h'.fst
+    simp [deriv_zero_of_not_differentiableAt hq, deriv_zero_of_not_differentiableAt hqz]
   rw [(HasDerivAt.prodMk hq.hasDerivAt hz.hasDerivAt).deriv, Ne, Prod.mk_eq_zero, h]
   constructor
   · rintro h' hq0
@@ -97,10 +101,10 @@ theorem deriv_prodMk_ne_zero_iff_of_deriv_eq_mul {q p z : ℝ → ℝ} {t : ℝ}
 `q t`, that is `z = f ∘ q` near `t`, then `p t = f'(q t)`: the point `(q t, p t, z t)` of the curve
 is the one-jet `(q t, f'(q t), f(q t))` of `f`. -/
 theorem eq_deriv_of_deriv_eq_mul_of_eventuallyEq_comp {q p z f : ℝ → ℝ} {t : ℝ}
-    (hq : DifferentiableAt ℝ q t) (hf : DifferentiableAt ℝ f (q t)) (hzf : z =ᶠ[𝓝 t] f ∘ q)
+    (hf : DifferentiableAt ℝ f (q t)) (hzf : z =ᶠ[𝓝 t] f ∘ q)
     (h : deriv z t = p t * deriv q t) (hq0 : deriv q t ≠ 0) : p t = deriv f (q t) := by
   have hz : deriv z t = deriv f (q t) * deriv q t := by
-    rw [hzf.deriv_eq, deriv_comp t hf hq]
+    rw [hzf.deriv_eq, deriv_comp t hf (differentiableAt_of_deriv_ne_zero hq0)]
   exact mul_right_cancel₀ hq0 (h.symm.trans hz)
 
 /-- **A Legendrian curve is determined by its front.** Let `(q, p₁, z)` and `(q, p₂, z)` be curves
