@@ -298,12 +298,9 @@ private theorem exists_coordinate_of_mem_morseRootBrokenDiagonalSet {g : M → M
     (h.morseRootBrokenDiagonalSign_eq_one_or_eq_neg_one h₀ hf₀ hc (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
       (𝔬₂ := 𝔬₂)) (.inl rfl) (hA.1.congr fun _ ↦ by simp) (by
       filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-      refine ⟨(hX₀.continuousOn_levelCrossingTime_unstableSet hc₀ hgap₀ _
-        ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hwS).1, hwc.trans hc₀⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
-      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-        ((hX₀.mdifferentiable.continuous.tendsto _).eventually (gt_mem_nhds (hwc.trans hc₀)))]
-        with y hyS hy
-      exact ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).1, hy⟩)
+      exact ⟨(hX₀.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet hc₀
+        (V := id) continuousWithinAt_id (fun _ hy ↦ ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1) hwS
+        hwc).1, hwB⟩)
   exact ⟨V, ψ, hψ, fun h' ↦ hmin (by simp [h']), fun h' ↦ hmax (by simp [h'])⟩
 
 include h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ in
@@ -339,13 +336,9 @@ private theorem exists_coordinate_of_mem_morseFirstLeafBrokenDiagonalSet {g : M 
       (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂)) (.inr rfl)
     ((tendsto_neg_atTop_atBot.comp hA.1).congr fun _ ↦ by simp) (by
       filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-      refine ⟨(hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁ _
-        ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hwS).2.1, hc₁.trans hwc⟩).mono_of_mem_nhdsWithin ?_,
-        hwB⟩
-      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-        ((hX₁.mdifferentiable.continuous.tendsto _).eventually (lt_mem_nhds (hc₁.trans hwc)))]
-        with y hyS hy
-      exact ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).2.1, hy⟩)
+      exact ⟨(hX₁.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet hc₁
+        (V := id) continuousWithinAt_id (fun _ hy ↦ ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.1) hwS
+        hwc).1, hwB⟩)
   exact ⟨V, ψ, hψ, fun h' ↦ hmax (by simp [h']), fun h' ↦ hmin (by simp [h'])⟩
 
 include h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ in
@@ -383,13 +376,9 @@ private theorem exists_coordinate_of_mem_morseSecondLeafBrokenDiagonalSet {g : M
     (neg_one_pow_mul_morseSecondLeafBrokenDiagonalSign_eq_one_or_eq_neg_one h h₂ hf₀ hf₂ 𝔬₀ 𝔬₁ 𝔬₂
       hc) (.inr rfl) ((tendsto_neg_atTop_atBot.comp hA.1).congr fun _ ↦ by simp) (by
       filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-      refine ⟨(hX₂.continuousOn_levelCrossingTime_stableSet hc₂ hgap₂ _
-        ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hwS).2.2, hc₂.trans hwc⟩).mono_of_mem_nhdsWithin ?_,
-        hwB⟩
-      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-        ((hX₂.mdifferentiable.continuous.tendsto _).eventually (lt_mem_nhds (hc₂.trans hwc)))]
-        with y hyS hy
-      exact ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).2.2, hy⟩)
+      exact ⟨(hX₂.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet hc₂
+        (V := id) continuousWithinAt_id (fun _ hy ↦ ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.2) hwS
+        hwc).1, hwB⟩)
   exact ⟨V, ψ, hψ, fun h' ↦ hmax (by simp [h']), fun h' ↦ hmin (by simp [h'])⟩
 
 include h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ in

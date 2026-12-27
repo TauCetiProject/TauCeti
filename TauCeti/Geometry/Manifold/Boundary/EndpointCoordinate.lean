@@ -511,20 +511,13 @@ theorem finsum_mem_eq_zero_of_forall_exists_coordinate {Y : Type*} [TopologicalS
     (hσ : ∀ x ∈ B, ∃ (V : Set Y) (ψ : Y → ℝ), IsCoordinateNear id Bᶜ ref x V ψ ∧
       IsEndpointSign x ψ (σ x)) :
     ∑ᶠ x ∈ B, σ x = 0 := by
-  -- The points of `B` are isolated in it, and it is closed, so they are finitely many.
-  have hBfin : B.Finite := by
-    have hBo : IsOpen Bᶜ := isOpen_iff_mem_nhds.2 fun z hz ↦
-      Filter.mem_of_superset ((hUref z hz).1.mem_nhds (hUref z hz).2.1) (hUref z hz).2.2.1
-    refine (isOpen_compl_iff.1 hBo).isCompact.finite (isDiscrete_iff_nhdsNE.2 fun x hx ↦ ?_)
-    obtain ⟨V, ψ, hψ, -⟩ := hσ x hx
-    exact (Filter.disjoint_principal_right.2 (mem_nhdsWithin.2
-      ⟨V, hψ.isOpen, hψ.mem, fun z hz ↦ (hψ.forall_ne z hz.1 hz.2).1⟩)).eq_bot
+  rw [hasHalfOpenCharts_iff] at hB
+  have hBfin : B.Finite := finite_of_forall_exists_homeomorph_Ico hF hB hY
   obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_of_forall_notMem (P' := Bᶜ) hUref hcoh
     (fun x ψ ↦ IsEndpointSign x ψ (σ x)) fun x hx ↦
       have ⟨V, ψ, hψ, hs⟩ := hσ x (not_not.1 hx)
       ⟨V, ψ, hψ.isOpen, hψ.mem, hψ.continuousOn, hψ.injOn, hψ.forall_ne, hs⟩
   have hQ' (x : Y) (hx : x ∈ B) := isEndpointSign_iff.1 (hQ x (not_not.2 hx))
-  rw [hasHalfOpenCharts_iff] at hB
   -- The points of sign `1` are those where the coordinate has a local maximum.
   have hdir (x : Y) (hx : x ∈ B) :=
     hφ.isLocalMax_iff_and_isLocalMin_iff_of_forall_exists_homeomorph_Ico hF hB hY hx

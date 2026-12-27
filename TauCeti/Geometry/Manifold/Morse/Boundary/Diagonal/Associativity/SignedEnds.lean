@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Sign
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Geometry.Manifold.Boundary.EndpointCoordinate
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.CrossingTime
@@ -16,7 +15,6 @@ import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ends
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.InternalEdge
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LongEdge
 import TauCeti.Data.Set.Card
-import TauCeti.Topology.Closure
 
 /-!
 # Associativity of the integral Morse cup product

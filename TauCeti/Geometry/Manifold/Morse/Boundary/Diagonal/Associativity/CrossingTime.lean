@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Direction
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
-import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 
@@ -206,8 +205,8 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
   obtain rfl := funext hσ
   obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hy₀
   -- The orbits of the root vertices, followed backwards, reach the level `c` near `y₀`.
-  obtain ⟨hσ, hy', hev⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint hpa' hac
-    hcp (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).1 hy₀
+  obtain ⟨hσ, hy', hev⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint hac hcp
+    (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).1 hy₀
     ((continuous_snd.tendsto x₀).comp hw) hy
   refine ⟨hσ, ?_⟩
   have ht := h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀
@@ -218,7 +217,7 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
   filter_upwards [hev, hwl, hdir, hw.eventually ((isOpen_ne_fun continuous_fst
     continuous_const).mem_nhds ht)] with n hnc hnS hnd hnt
   obtain ⟨hκ, hex⟩ := hX₀.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet
-    hcp hgap continuous_snd.continuousWithinAt
+    hcp continuous_snd.continuousWithinAt
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).1) hnS hnc
   refine ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt hX₀ mdifferentiableAt_snd ?_ hex
     fun hC e ↦ ?_⟩
@@ -277,14 +276,14 @@ private theorem tendsto_and_eventually_mul_lt_iff_of_leafStart
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   obtain rfl := funext hσ
   obtain ⟨hb', hcb⟩ := hZ.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbt hz₀
-  obtain ⟨hτ, hz', hev⟩ := hZ.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hb' hc hcb
+  obtain ⟨hτ, hz', hev⟩ := hZ.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hc hcb
     hx₀ hz₀ (y := fun n ↦ V (w n)) ((hV.tendsto x₀).comp hw) hz
   refine ⟨hτ, ?_⟩
   filter_upwards [hev, hwl, hdir hτ hz' (hZ.mapsTo_levelPoint hb' hc hcb hz₀).1,
     hw.eventually ((isOpen_ne_fun continuous_fst continuous_const).mem_nhds ht)]
     with n hnc hnS hnd hnt
   obtain ⟨hκ, hex⟩ := hZ.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet
-    hc hgap hV.continuousWithinAt hVS hnS hnc
+    hc hV.continuousWithinAt hVS hnS hnc
   exact ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt hZ (hVd _ hnt) hε hex hnd⟩
 
 /-- **Near a tree broken at the first leaf, the crossing time orders the tree slice.** Let `ind p =

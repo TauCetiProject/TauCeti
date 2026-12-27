@@ -232,10 +232,10 @@ theorem tendsto_atTop_of_tendsto_flow_of_mem_stableSet {y₀ z₀ : M}
 
 /-- **Crossing times near a broken trajectory diverge.** Let `yₙ` tend to a point `y₀` of `W^s(b)`,
 and let the lower level points of `yₙ` on a level `c` between `f r` and `f b` tend to the level
-point of a point `z₀` of a trajectory from `b` to `r ≠ b`. Then the orbits of `yₙ`, eventually
+point of a point `z₀` of a trajectory from `b` to `r`. Then the orbits of `yₙ`, eventually
 starting above `c`, cross it at times tending to `+∞` and at points tending to the level point of
 `z₀`. -/
-theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} (hbr : b ≠ r) {c : ℝ}
+theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} {c : ℝ}
     (hrc : f r < c) (hcb : c < f b) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.stableSet b) {z₀ : M}
     (hz₀ : z₀ ∈ hX.flow.unstableSet b ∩ hX.flow.stableSet r) {ι : Type*} {l : Filter ι}
     {y : ι → M} (hy : Tendsto y l (𝓝 y₀))
@@ -244,7 +244,7 @@ theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} (hb
       Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
         (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, c < f (y n) := by
   have hcont : Continuous f := hX.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hbr hrc hcb hz₀
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint (ne_of_apply_ne f (hrc.trans hcb).ne') hrc hcb hz₀
   have hlt : c < f y₀ := hcb.trans_le
     (Flow.le_of_mem_stableSet_of_antitone hy₀ hcont.continuousAt (hX.antitone_flow _))
   have hev : ∀ᶠ n in l, c < f (y n) := ((hcont.tendsto _).comp hy).eventually (lt_mem_nhds hlt)
@@ -254,10 +254,10 @@ theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} (hb
 
 /-- **Crossing times near a broken trajectory diverge**, before the critical point. Let `yₙ` tend to
 a point `y₀` of `W^u(a)`, and let the upper level points of `yₙ` on a level `c` between `f a` and
-`f p` tend to the level point of a point `z₀` of a trajectory from `p ≠ a` to `a`. Then the orbits
+`f p` tend to the level point of a point `z₀` of a trajectory from `p` to `a`. Then the orbits
 of `yₙ`, eventually starting below `c`, cross it at times tending to `-∞` and at points tending to
 the level point of `z₀`. -/
-theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} (hpa : p ≠ a) {c : ℝ}
+theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} {c : ℝ}
     (hac : f a < c) (hcp : c < f p) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet a) {z₀ : M}
     (hz₀ : z₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a) {ι : Type*} {l : Filter ι}
     {y : ι → M} (hy : Tendsto y l (𝓝 y₀))
@@ -266,7 +266,7 @@ theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} (hp
       Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
         (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, f (y n) < c := by
   have hcont : Continuous f := hX.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hpa hac hcp hz₀
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint (ne_of_apply_ne f (hac.trans hcp).ne') hac hcp hz₀
   have hlt : f y₀ < c := (Flow.le_of_mem_unstableSet_of_antitone hy₀ hcont.continuousAt
     (hX.antitone_flow _)).trans_lt hac
   have hev : ∀ᶠ n in l, f (y n) < c := ((hcont.tendsto _).comp hy).eventually (gt_mem_nhds hlt)

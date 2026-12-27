@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Topology.Closure
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Geometry.Manifold.Metrizable
 
@@ -923,11 +924,11 @@ the trees of lengths in `[-T, T]` adds only finitely many broken records, near e
 the other points are records of trees of the tree slice. -/
 theorem eventually_mem_morseTreeSlice
     (x : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) :
-    ∀ᶠ w in 𝓝[≠] x, w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s := by
-  have hfin := (hBfin.preimage Subtype.val_injective.injOn).sdiff (t := {x})
-  filter_upwards [mem_nhdsWithin_of_mem_nhds
-    (hfin.isClosed.isOpen_compl.mem_nhds fun hx ↦ hx.2 rfl), self_mem_nhdsWithin] with w hw hwx
-  exact (mem_morseTreeSlice_iff_notMem_brokenTreeRecords hcl w).2 fun hB ↦ hw ⟨hB, hwx⟩
+    ∀ᶠ w in 𝓝[≠] x, w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
+  ((isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset (π := fun u ↦ u.2.1)
+    (fun _ _ ↦ by rw [treeRecord_apply]) hcl
+    (fun _ hu hS ↦ notMem_morseTreeSlice_of_mem_brokenTreeRecords hu hS.1) hBfin).2.2.2 x).mono
+      fun _ hw ↦ hw.1
 
 end ClosureRecords
 
@@ -1225,8 +1226,7 @@ theorem exists_nhds_homeomorph_of_notMem_endTreeRecords
       obtain ⟨u, hu⟩ := w
       rintro ⟨y, hy, rfl : ρ y = u⟩
       have hy' : (ρ y).2.1 = y := by simp only [ρ, treeRecord_apply]
-      change (ρ y).2.1 ∈ S ∩ {y | |y.1| < T}
-      rwa [hy']
+      simpa only [mem_inter_iff, mem_ofPred_eq, hy'] using hy
     exact heq ▸ (isOpen_setOf_mem_morseTreeSlice hcl hBfin).inter (isOpen_lt (continuous_abs.comp
       (continuous_fst.comp (continuous_fst.comp (continuous_snd.comp continuous_subtypeVal))))
         continuous_const)
