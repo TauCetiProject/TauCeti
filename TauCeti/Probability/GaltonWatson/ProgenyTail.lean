@@ -37,6 +37,8 @@ convolution power, `P(T > t) ≤ ν^{*t}[t, ∞)`, to which Chernoff's bound app
   the probability that the exploration walk first reaches `0` at time `k`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_le_totalProgeny_eq`: the walk form of the tail,
   `P(T ≥ k) = P(s < 1 + x₀ + ⋯ + x_{s-1} for every s < k)`, for every `k`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_eq_infinitePi`: the same, for
+  the coordinates of the infinite product of copies of `ν` and with real-valued probabilities.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_lt_totalProgeny_le_convolutionPower`: the tail
   bound `P(T > t) ≤ ν^{*t}[t, ∞)`.
 
@@ -200,6 +202,18 @@ theorem IsGaltonWatson.measure_le_totalProgeny_eq (h : IsGaltonWatson ν Z μ)
   have hmeas : MeasurableSet {x : ℕ → ℕ | (k : ℕ∞) ≤ totalProgeny x} :=
     measurable_totalProgeny (t := Set.Ici _) .of_discrete
   rw [(isGaltonWatson_iff.1 h).measure_eq hmeas, markovChainLaw_gwKernel_le_totalProgeny_eq hind hX]
+
+/-- **The walk form of the tail of the total progeny, for the infinite product.** For a
+Galton–Watson process `Z` with offspring law `ν`, the total progeny `T` is at least `k` with the
+probability that the exploration walk of the coordinates of the infinite product of copies of `ν`
+stays positive before time `k`. This is `IsGaltonWatson.measure_le_totalProgeny_eq` for the
+canonical independent offspring numbers, with real-valued probabilities. -/
+theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_infinitePi (h : IsGaltonWatson ν Z μ)
+    (k : ℕ) :
+    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n ↦ Z n ω)} =
+      (infinitePi fun _ : ℕ ↦ ν).real {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i} := by
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  rw [measureReal_def, h.measure_le_totalProgeny_eq hiid.iIndepFun hiid.hasLaw k, measureReal_def]
 
 /-- **A tail bound for the total progeny.** For a Galton–Watson process with offspring law `ν`,
 the total progeny exceeds `t` with probability at most the probability `ν^{*t}[t, ∞)` that `t`
