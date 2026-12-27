@@ -32,16 +32,18 @@ where the transform of `Φ` converges absolutely
 
 The converses fail: `f = sin` has `F(s) = 1/(s² + 1) → 1`, while `∫₀^T sin = 1 - cos T`
 diverges; and `f(t) = t sin t` has `s F(s) = 2s²/(s² + 1)² → 0`, while its Cesàro means
-`sin t / t - cos t` diverge. The variable `s` must stay in the open right half-plane: for
-`Re s < 0` the integral of `f(t) = (1 + t)⁻²` diverges. The theorems are proved in sectors, as in
-Doetsch's Theorem 34.3, because the Abelian theorem at the origin is.
+`sin t / t - cos t` diverge. The variable `s` must stay in the open right half-plane: the integral
+`∫₀^∞ f` of `f(t) = e^{it}/(1 + t)` converges, but at `s = i` the integrand is `(1 + t)⁻¹`, whose
+integral diverges; and `f = 1` has Cesàro means `1`, but `∫₀^∞ e^{-iyt} dt` diverges for every
+real `y`. The theorems are proved in sectors, as in Doetsch's Theorem 34.3, because the Abelian
+theorem at the origin is.
 
 ## Main results
 
 * `TauCeti.improperLaplaceConvergent_of_tendsto_cpow_neg_smul_intervalIntegral`: if
   `t^{-ν} ∫₀^t f` converges, the improper integral converges on the open right half-plane.
-* `TauCeti.tendsto_cpow_smul_improperLaplace_nhdsZero`: the Abelian theorem at the origin for the
-  primitive, `s^ν F(s) → Γ(ν + 1) A` in sectors.
+* `TauCeti.tendsto_cpow_smul_improperLaplace_nhdsZero_of_tendsto_cpow_neg_smul_intervalIntegral`:
+  the Abelian theorem at the origin for the primitive, `s^ν F(s) → Γ(ν + 1) A` in sectors.
 * `TauCeti.HasImproperLaplace.tendsto_improperLaplace_nhdsZero`: the final value theorem.
 * `TauCeti.improperLaplaceConvergent_of_tendsto_average`: a Cesàro limit of `f` gives convergence
   of the improper integral on the open right half-plane.
@@ -81,16 +83,9 @@ private theorem exists_hasLaplace_primitive_of_tendsto_cpow_neg_smul
     ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) s G ∧
       HasImproperLaplace f s (s • G) := by
   -- The primitive `Φ(t) = ∫₀^t f` is `O(t^{Re ν})`, hence `O(e^{σt})` for `σ = Re s / 2`.
-  have hO : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) =O[atTop] fun t ↦ t ^ ν.re := by
-    refine IsBigO.of_bound (‖A‖ + 1) ?_
-    filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
-      with t hbound ht
-    rw [norm_smul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, Real.rpow_neg ht.le,
-      inv_mul_lt_iff₀ (by positivity)] at hbound
-    rw [Real.norm_of_nonneg (by positivity), mul_comm]
-    exact hbound.le
   have hexp : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) =O[atTop] fun t ↦ Real.exp (s.re / 2 * t) :=
-    hO.trans (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO
+    (isBigO_rpow_re_of_tendsto_cpow_neg_smul hA).trans
+      (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO
   simpa using hf.exists_hasLaplace_primitive_of_isBigO (s₀ := 0) (by simpa using hexp)
     (by simpa using half_lt_self hs)
 
@@ -108,8 +103,8 @@ theorem improperLaplaceConvergent_of_tendsto_cpow_neg_smul_intervalIntegral
 `s^ν F(s) → Γ(ν + 1) A` as `s → 0` in every sector `δ |s| ≤ Re s` with `δ > 0`, where `F` is the
 improper Laplace transform of `f`, convergent on `Re s > 0` by
 `TauCeti.improperLaplaceConvergent_of_tendsto_cpow_neg_smul_intervalIntegral`. -/
-theorem tendsto_cpow_smul_improperLaplace_nhdsZero (hf : LocallyIntegrableOn f (Ici 0)) {ν : ℂ}
-    (hν : -1 < ν.re)
+theorem tendsto_cpow_smul_improperLaplace_nhdsZero_of_tendsto_cpow_neg_smul_intervalIntegral
+    (hf : LocallyIntegrableOn f (Ici 0)) {ν : ℂ} (hν : -1 < ν.re)
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A))
     {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun s : ℂ ↦ s ^ ν • improperLaplace f s) (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0)
@@ -128,12 +123,13 @@ theorem tendsto_cpow_smul_improperLaplace_nhdsZero (hf : LocallyIntegrableOn f (
 /-- **The final value theorem in sectors** (Doetsch, Theorem 34.3). If the improper integral
 `∫₀^∞ f` converges to `A`, then the improper Laplace transform `F(s) = ∫₀^∞ e^{-st} f(t) dt`, which
 converges for `Re s > 0`, tends to `A` as `s → 0` in every sector `δ |s| ≤ Re s` with `δ > 0`.
-This is the case `ν = 0` of `TauCeti.tendsto_cpow_smul_improperLaplace_nhdsZero`. -/
+This is the case `ν = 0` of
+`TauCeti.tendsto_cpow_smul_improperLaplace_nhdsZero_of_tendsto_cpow_neg_smul_intervalIntegral`. -/
 theorem HasImproperLaplace.tendsto_improperLaplace_nhdsZero (h : HasImproperLaplace f 0 A)
     {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (improperLaplace f) (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0) (𝓝 A) := by
-  simpa using tendsto_cpow_smul_improperLaplace_nhdsZero h.locallyIntegrableOn (ν := 0) (by simp)
-    (by simpa using h.tendsto) hδ
+  simpa using tendsto_cpow_smul_improperLaplace_nhdsZero_of_tendsto_cpow_neg_smul_intervalIntegral
+    h.locallyIntegrableOn (ν := 0) (by simp) (by simpa using h.tendsto) hδ
 
 /-- If the Cesàro means `t⁻¹ ∫₀^t f` converge, the improper Laplace integral of `f` converges on
 the open right half-plane. -/
@@ -148,14 +144,14 @@ If `f` is locally integrable on `[0, ∞)` and `t⁻¹ ∫₀^t f → A` as `t �
 `s F(s) → A` as `s → 0` in every sector `δ |s| ≤ Re s` with `δ > 0`, where `F` is the improper
 Laplace transform of `f`, convergent on `Re s > 0` by
 `TauCeti.improperLaplaceConvergent_of_tendsto_average`. This is the case `ν = 1` of
-`TauCeti.tendsto_cpow_smul_improperLaplace_nhdsZero`. -/
+`TauCeti.tendsto_cpow_smul_improperLaplace_nhdsZero_of_tendsto_cpow_neg_smul_intervalIntegral`. -/
 theorem tendsto_smul_improperLaplace_nhdsZero_of_tendsto_average
     (hf : LocallyIntegrableOn f (Ici 0))
     (hA : Tendsto (fun t : ℝ ↦ t⁻¹ • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A)) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun s : ℂ ↦ s • improperLaplace f s) (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0)
       (𝓝 A) := by
-  have h := tendsto_cpow_smul_improperLaplace_nhdsZero hf (ν := 1) (by simp)
-    (hA.congr fun t ↦ by rw [cpow_neg_one, ← ofReal_inv, coe_smul]) hδ
+  have h := tendsto_cpow_smul_improperLaplace_nhdsZero_of_tendsto_cpow_neg_smul_intervalIntegral
+    hf (ν := 1) (by simp) (hA.congr fun t ↦ by rw [cpow_neg_one, ← ofReal_inv, coe_smul]) hδ
   simpa [Gamma_add_one 1 one_ne_zero] using h
 
 end TauCeti

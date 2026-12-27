@@ -77,6 +77,17 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+/-- If `t^{-ν} g(t)` converges as `t → ∞`, for any complex `ν`, then `g(t) = O(t^{Re ν})`. -/
+theorem isBigO_rpow_re_of_tendsto_cpow_neg_smul {g : ℝ → E} {ν : ℂ} {A : E}
+    (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) atTop (𝓝 A)) :
+    g =O[atTop] fun t ↦ t ^ ν.re := by
+  refine IsBigO.of_bound (‖A‖ + 1) ?_
+  filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
+    with t hbound ht
+  rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht,
+    Real.norm_of_nonneg (by positivity), mul_comm]
+  gcongr
+
 /-- If `f` is locally integrable on `[0, ∞)` and `t^{-ν} f(t)` converges as `t → ∞`, for any
 complex `ν`, then the Laplace integrand `t ↦ e^{-st} f(t)` is integrable on `(0, ∞)` for every `s`
 with `Re s > 0`. -/
@@ -85,15 +96,9 @@ theorem integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul {f : ℝ → E} 
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • f t) atTop (𝓝 A)) {s : ℂ} (hs : 0 < s.re) :
     IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • f t) (Ioi 0) := by
   -- `f(t) = O(t^{Re ν})`, hence `f(t) = O(e^{(Re s / 2) t})`.
-  have ho : f =O[atTop] fun t ↦ t ^ ν.re := by
-    refine IsBigO.of_bound (‖A‖ + 1) ?_
-    filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
-      with t hbound ht
-    rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht,
-      Real.norm_of_nonneg (by positivity), mul_comm]
-    gcongr
   exact (integrableOn_cexp_neg_mul_smul_of_isBigO_exp hf
-    (ho.trans (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
+    ((isBigO_rpow_re_of_tendsto_cpow_neg_smul hA).trans
+      (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
     (half_lt_self hs)).mono_set Ioi_subset_Ici_self
 
 omit [NormedSpace ℂ E] in
