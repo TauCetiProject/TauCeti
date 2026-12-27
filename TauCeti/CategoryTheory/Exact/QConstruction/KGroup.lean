@@ -60,6 +60,8 @@ is contractible and all K-groups vanish.
   conflation-exact functors induce homotopic maps of classifying spaces.
 * `TauCeti.ExactStructure.KGroup.map_eq_of_iso`: isomorphic conflation-exact functors induce the
   same maps of K-groups.
+* `TauCeti.ExactStructure.KGroup.map_bijective_of_isWeakHomotopyEquivalence`: a functor which
+  induces a weak homotopy equivalence of classifying spaces induces bijections of K-groups.
 * `TauCeti.ExactStructure.KGroup.map_eq_one_of_isZero`: a functor with zero values induces the
   trivial maps of K-groups.
 * `TauCeti.ExactStructure.contractibleSpace_classifyingSpaceQ`,
@@ -252,6 +254,20 @@ theorem KGroup.map_apply (hF : E.IsConflationExact E' F) (n : ℕ) (a : E.KGroup
       (HomotopyGroup.map (QConstruction.map hF).classifyingSpaceMap.hom
         ((QConstruction.map hF).classifyingSpaceMap_vertex _) a) := by
   rw [KGroup.map_def, Functor.classifyingSpaceHomotopyGroupHom_apply]
+
+/-- If a conflation-exact functor induces a weak homotopy equivalence `BQ(E) → BQ(E')`, then it
+induces bijections of K-groups. -/
+theorem KGroup.map_bijective_of_isWeakHomotopyEquivalence (hF : E.IsConflationExact E' F)
+    (h : (QConstruction.map hF).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence) (n : ℕ) :
+    Function.Bijective (KGroup.map hF n) := by
+  have hmap : ⇑(KGroup.map hF n) =
+      homotopyGroupMulEquivOfPath (edge (QConstruction.mapZeroObject hF).hom) ∘
+        HomotopyGroup.map (QConstruction.map hF).classifyingSpaceMap.hom
+          ((QConstruction.map hF).classifyingSpaceMap_vertex _) :=
+    funext fun a ↦ (KGroup.map_apply hF n a).trans (homotopyGroupMulEquivOfPath_apply _ _).symm
+  rw [hmap]
+  exact (MulEquiv.bijective _).comp
+    ((HomotopyGroup.bijective_map_congr rfl rfl _).1 (h.map_bijective _ _))
 
 variable (E) in
 /-- The identity functor induces the identity of the K-groups. -/
