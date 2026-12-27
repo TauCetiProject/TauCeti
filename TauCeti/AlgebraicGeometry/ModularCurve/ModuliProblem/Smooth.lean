@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Projections
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 
 /-!
@@ -25,13 +26,17 @@ is étale over `B × Spec ℤ[A, B][Δ⁻¹]`, which has relative dimension two 
 Tate point, `V` is the Tate locus of the universal curve over `M`, an open subscheme of an elliptic
 curve, so smooth of relative dimension one over `M`, and surjective because every elliptic curve
 over an algebraically closed field has a Tate point. Hence `M` has relative dimension one
-(`SmoothOfRelativeDimension.of_comp_surjective`).
+(`SmoothOfRelativeDimension.of_comp_surjective`). The same comparison shows that `M` is locally of
+finite type over `B` if the problem is only locally of finite type.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`:
   an object representing a relatively representable étale moduli problem over `Ell/B` is smooth of
   relative dimension one over `B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.locallyOfFiniteType_structureMap`: an object
+  representing a relatively representable moduli problem which is locally of finite type over
+  `Ell/B` is locally of finite type over `B`.
 
 ## References
 
@@ -83,6 +88,31 @@ theorem RelRepData.smoothOfRelativeDimension_one_structureMap {P : ModuliProblem
   have : Smooth (W.hom ≫ U.structureMap) := SmoothOfRelativeDimension.smooth (1 + 1) _
   have : LocallyOfFinitePresentation U.structureMap := .of_comp_surjective W.hom _
   exact SmoothOfRelativeDimension.of_comp_surjective (m := 1) W.hom U.structureMap
+
+/-- **Fine moduli schemes are locally of finite type.** If a moduli problem over `Ell/B` is
+relatively representable and locally of finite type, and is represented by an elliptic curve over a
+scheme `M`, then `M` is locally of finite type over `B`. -/
+theorem RelRepData.locallyOfFiniteType_structureMap {P : ModuliProblem B} (D : P.RelRepData)
+    (hD : D.HasProperty @LocallyOfFiniteType) {U : EllObj B} (R : P.RepresentableBy U) :
+    LocallyOfFiniteType U.structureMap := by
+  -- As above, the scheme `V` of pairs of a Tate point and a `P`-structure is of finite type over
+  -- the universal Tate normal form, and it is smooth and surjective over `M`.
+  let D' := tatePointRelRepData B
+  let W := D'.rep U
+  let S := D'.tensorRepresentableBy R
+  let a : U.baseChangeFunctor.obj W ⟶ EllObj.universalTate B :=
+    (tatePointRepresentableBy B).homEquiv.symm (S.homEquiv (𝟙 _)).1
+  have : LocallyOfFiniteType a.base := D.mem_base_of_forget_snd (tatePointRepresentableBy B) S a
+    (Equiv.apply_symm_apply _ _) (D.hasProperty_iff.mp hD _)
+  have : Smooth (EllObj.universalTate B).structureMap := SmoothOfRelativeDimension.smooth 2 _
+  have h : LocallyOfFiniteType (a.base ≫ (EllObj.universalTate B).structureMap) := inferInstance
+  rw [a.base_structureMap, EllObj.baseChangeFunctor_obj_structureMap] at h
+  have : LocallyOfFiniteType (W.hom ≫ U.structureMap) := h
+  have : SmoothOfRelativeDimension 1 W.hom :=
+    D'.hasProperty_iff.mp hasProperty_smoothOfRelativeDimension_tatePointRelRepData _
+  have : Smooth W.hom := SmoothOfRelativeDimension.smooth 1 _
+  have : Surjective W.hom := D'.hasProperty_iff.mp hasProperty_surjective_tatePointRelRepData _
+  exact .of_comp_surjective W.hom U.structureMap
 
 end ModuliProblem
 

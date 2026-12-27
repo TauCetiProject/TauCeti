@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
 public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
 # The relative j-line
 
 The classifying morphism to the affine line over a ring records both the structure map and
-the geometric j-invariant. It commutes with base change.
+the geometric j-invariant. It commutes with base change, and with change of the coefficient ring.
 -/
 
 public section
@@ -84,6 +86,32 @@ theorem toJLine_eq_iff (F : EllipticCurveGeom S) : E.toJLine s = F.toJLine s ↔
   · simp
   · rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
     rw [toJLine_appTop, toJLine_appTop, eval₂_X, eval₂_X, j_baseChange]
+
+/-- The relative j-line over `R` is compatible with change of the coefficient ring: for a family
+over an `R'`-scheme and a ring homomorphism `φ : R →+* R'`, the classifying map to `Spec R[X]` is
+the one to `Spec R'[X]` followed by `Spec φ[X]`. -/
+@[reassoc] theorem toJLine_comp_SpecMap_mapRingHom {R' : Type u} [CommRing R'] (φ : R →+* R')
+    (s : S ⟶ Spec (.of R')) :
+    E.toJLine s ≫ Spec.map (CommRingCat.ofHom (mapRingHom φ)) =
+      E.toJLine (s ≫ Spec.map (CommRingCat.ofHom φ)) := by
+  apply Scheme.Hom.ext_toSpecPolynomial
+  · -- the structure morphism of the affine line is by definition the spectrum of `C`
+    have h : Spec.map (CommRingCat.ofHom (mapRingHom φ)) ≫ Spec.map (CommRingCat.ofHom C) =
+        Spec.map (CommRingCat.ofHom C) ≫ Spec.map (CommRingCat.ofHom φ) :=
+      SpecMap_polynomial_comp_algebraMap φ
+    simp [h]
+  · rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.map_appTop_ΓSpecIso_inv,
+      CommRingCat.ofHom_apply, coe_mapRingHom, map_X, toJLine_appTop, toJLine_appTop, eval₂_X,
+      eval₂_X]
+
+/-- If the relative j-map of a family over an `R`-scheme locally of finite type is integral, then it
+is finite. -/
+theorem isFinite_toJLine_of_isIntegralHom [LocallyOfFiniteType s] [IsIntegralHom (E.toJLine s)] :
+    IsFinite (E.toJLine s) := by
+  have : LocallyOfFiniteType (E.toJLine s ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X]))) := by
+    rwa [toJLine_comp_SpecMap_C]
+  exact (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr
+    ⟨inferInstance, locallyOfFiniteType_of_comp _ (Spec.map (CommRingCat.ofHom (C : R →+* R[X])))⟩
 
 variable {E} {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {f : S' ⟶ S}
   {g : E'.carrier ⟶ E.carrier}
