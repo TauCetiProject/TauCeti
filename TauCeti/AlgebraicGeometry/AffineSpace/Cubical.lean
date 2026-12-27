@@ -282,12 +282,14 @@ integral. -/
 instance (i : Fin (n + 1)) : GeometricallyIntegral (cubeForget S i) :=
   MorphismProperty.of_isPullback (isPullback_cubeForget (S := S) i).flip inferInstance
 
-/-- The coordinate projections are separated, being morphisms of schemes separated over `S`. -/
-instance (i : Fin (n + 1)) : IsSeparated (cubeForget S i) :=
-  have : IsSeparated (cubeForget S i ≫ 𝔸(ULift.{u} (Fin n); S) ↘ S) := by
+/-- Morphisms over `S` from an affine space over `S` are separated, for instance the coordinate
+projections. -/
+instance isSeparated_of_isOver {ι : Type u} {Y : Scheme.{u}} [Y.Over S] (f : 𝔸(ι; S) ⟶ Y)
+    [f.IsOver S] : IsSeparated f :=
+  have : IsSeparated (f ≫ Y ↘ S) := by
     rw [comp_over]
     infer_instance
-  .of_comp (cubeForget S i) (𝔸(ULift.{u} (Fin n); S) ↘ S)
+  .of_comp f (Y ↘ S)
 
 /-- A cube face is a closed immersion: it is a section of the separated coordinate projection. -/
 instance (i : Fin (n + 1)) (a : Γ(S, ⊤)) : IsClosedImmersion (cubeFace S i a) :=

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Basic
 public import TauCeti.AlgebraicTopology.SimplicialObject.FaceDegeneracyData
+import TauCeti.AlgebraicGeometry.Chow.FlatPullback
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
@@ -74,19 +75,14 @@ variable {X : Scheme.{u}} {j : ℤ} {n : ℕ} [IsLocallyNoetherian X]
 private lemma pullback_cubeForget_mem_simplicialCycles (i : Fin (n + 1))
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin n); X) ℤ} (hα : α ∈ simplicialCycles X j n) :
     AlgebraicCycle.pullback (cubeForget X i) α ∈ simplicialCycles X j (n + 1) := by
-  refine mem_simplicialCycles_iff.mpr fun y hy ↦ ?_
-  rw [Function.mem_support, AlgebraicCycle.pullback_apply] at hy
-  obtain ⟨hd, hW⟩ := mem_admissibleSimplexPoints_iff.mp
-    (mem_simplicialCycles_iff.mp hα (left_ne_zero_of_mul hy))
-  obtain ⟨b, hb, hbj⟩ := mem_pointsOfDimension.mp hd
-  have hg := AlgebraicCycle.isFiberGenericPoint_of_pullbackMultiplicity_ne_zero (cubeForget X i)
-    (by exact_mod_cast right_ne_zero_of_mul hy)
-  refine mem_admissibleSimplexPoints_iff.mpr ⟨mem_pointsOfDimension.mpr
-    ⟨b + 1, by rw [height_eq_height_cubeForget_add_one i hg, hb]; norm_cast, by push_cast; omega⟩,
-    (hW.preimage (m := n + 1) i.predAboveOrderHom).mono ?_⟩
+  refine mem_simplicialCycles_iff.mpr fun y hy ↦ mem_admissibleSimplexPoints_iff.mpr ?_
   have hi : ⇑i.predAboveOrderHom = i.predAbove := funext (Fin.predAboveOrderHom_coe i)
-  rw [hi, simplexMap_predAbove]
-  exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure (cubeForget X i).continuous
+  rw [Nat.cast_add, ← add_assoc]
+  refine mem_pointsOfDimension_and_closure_of_mem_support_pullback (cubeForget X i)
+    (fun _ hx ↦ by rw [height_eq_height_cubeForget_add_one i hx, Nat.cast_one])
+    (fun Z _ hZ h ↦ (hZ.preimage (m := n + 1) i.predAboveOrderHom).mono ?_)
+    (fun _ hx ↦ mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp hα hx)) hy
+  rwa [hi, simplexMap_predAbove]
 
 /-- The degeneracy `σ_i` on simplicial cycles: the pullback of a cycle along the projection of
 simplices merging the vertices `i` and `i + 1`, which is the coordinate projection
@@ -110,7 +106,7 @@ theorem simplicialDegen_simplicialDegen {i l : Fin (n + 1)} (h : i ≤ l)
       simplicialDegen j l.succ (simplicialDegen j i α) := by
   have hc : cubeForget X i.castSucc ≫ cubeForget X l = cubeForget X l.succ ≫ cubeForget X i := by
     have H := congr(($((algebraicSimplex X).σ_comp_σ h)).left)
-    simp only [Over.comp_left, algebraicSimplex_σ_left, simplexMap_predAbove] at H
+    simp only [Over.comp_left, algebraicSimplex_σ_left] at H
     exact H
   apply Subtype.ext
   simp only [coe_simplicialDegen]
@@ -125,17 +121,12 @@ private lemma principalRestriction_mem_simplicialCycles (i : Fin (n + 2))
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin (n + 1)); X) ℤ} (hα : α ∈ simplicialCycles X j (n + 1)) :
     principalRestriction (simplexMap X i.succAbove) (simplexCoord X (n + 1) i) α ∈
       simplicialCycles X j n := by
-  refine mem_simplicialCycles_iff.mpr fun y hy ↦ ?_
-  have hd := simplicialCycles_le_cyclesOfDimension hα
-  rw [Nat.cast_add, Nat.cast_one, ← add_assoc] at hd
-  obtain ⟨v, hv, hvy, -⟩ := exists_height_add_one_eq_of_mem_support_principalRestriction k hy
-  have hadm := (mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp hα hv)).2
-  refine mem_admissibleSimplexPoints_iff.mpr
-    ⟨mem_cyclesOfDimension_iff.mp (principalRestriction_mem_cyclesOfDimension k _ _ hd) hy,
-      (hadm.preimage i.succAboveOrderEmb.toOrderHom).mono ?_⟩
-  -- The closure of `y` lies in the face of the closure of `v`.
-  exact closure_minimal (Set.singleton_subset_iff.mpr (specializes_iff_mem_closure.mp hvy))
-    (isClosed_closure.preimage (simplexMap X i.succAbove).continuous)
+  refine mem_simplicialCycles_iff.mpr fun y hy ↦ mem_admissibleSimplexPoints_iff.mpr <|
+    mem_pointsOfDimension_and_closure_of_mem_support_principalRestriction k
+      (i := simplexMap X i.succAbove) (P := IsAdmissibleSimplexSupport X j (n + 1))
+      (fun _ _ hZ h ↦ (hZ.preimage i.succAboveOrderEmb.toOrderHom).mono h) (fun x hx ↦ ?_) hy
+  rw [add_assoc, ← Nat.cast_add_one]
+  exact mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp hα hx)
 
 /-- The face `∂_i` on simplicial cycles: the pullback of a cycle to the face `t_i = 0` of the
 simplex, with intersection multiplicities. -/
@@ -213,11 +204,8 @@ private lemma simplicialFace_simplicialDegen_of_section {i : Fin (n + 1)} {l : F
     simplicialFace k j l (simplicialDegen j i α) = α := by
   apply Subtype.ext
   rw [coe_simplicialFace, coe_simplicialDegen]
-  refine principalRestriction_pullback_of_section hl (ker_simplexMap_succAbove l) (fun x hx ↦ ?_) _
-  -- The generic points of the fibres do not lie on the face.
-  by_contra h
-  obtain ⟨z, rfl⟩ := mem_range_simplexMap_succAbove_iff.mpr h
-  exact not_isFiberGenericPoint_of_comp_cubeForget_eq_id hl z hx
+  exact principalRestriction_pullback_of_section hl (ker_simplexMap_succAbove l)
+    (not_isFiberGenericPoint_of_comp_cubeForget_eq_id hl) _
 
 /-- The simplicial identity `∂_i σ_i = id`. -/
 @[simp]
@@ -241,8 +229,7 @@ private lemma simplicialFace_simplicialDegen_of_iff {l : Fin (n + 2)} {i : Fin (
       simplicialDegen j l' (simplicialFace k j i α) := by
   have H := isPullback_simplexMap_succAbove (S := X) h w
   have e := simplexMap_appTop_simplexCoord_of_iff (S := X) h
-  rw [simplexMap_predAbove] at H e
-  rw [simplexMap_predAbove] at H
+  simp only [simplexMap_predAbove] at H e
   apply Subtype.ext
   rw [coe_simplicialFace, coe_simplicialDegen, coe_simplicialDegen, coe_simplicialFace, ← e]
   exact principalRestriction_pullback_of_isPullback k 1 H _ _
@@ -353,7 +340,8 @@ def simplicialCycleComplexXZeroEquiv (X : Scheme.{u}) [X.Over (Spec (.of k))]
   simplicialCyclesZeroEquiv X j
 
 /-- The identification in degree zero is that of `simplicialCyclesZeroEquiv`. -/
-@[simp]
+-- `simp` would otherwise first rewrite the degree-zero term in the type of the equivalence.
+@[simp↓]
 lemma simplicialCycleComplexXZeroEquiv_apply (α : simplicialCycles X j 0) :
     simplicialCycleComplexXZeroEquiv k X j α = simplicialCyclesZeroEquiv X j α :=
   (rfl)

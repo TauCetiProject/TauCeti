@@ -88,6 +88,7 @@ lemma exists_height_le [IsLocallyNoetherian X] {Z : Set 𝔸(ULift.{u} (Fin n); 
     -- Otherwise `φ` factors through a codegeneracy, whose fibres have dimension one.
     obtain ⟨i, θ, hθ⟩ := SimplexCategory.eq_σ_comp_of_not_injective
       (SimplexCategory.Hom.mk (a := ⦋m + 1⦌) (b := ⦋n⦌) φ) hφ
+    -- The map of vertices underlying the codegeneracy `σ i` is `i.predAbove`, by definition.
     have hc : ⇑φ = θ.toOrderHom ∘ i.predAbove :=
       congrArg (fun ψ : ⦋m + 1⦌ ⟶ ⦋n⦌ ↦ ⇑ψ.toOrderHom) hθ
     rw [hc, ← simplexMap_comp, simplexMap_predAbove, Set.mem_preimage, Scheme.Hom.comp_apply] at hy

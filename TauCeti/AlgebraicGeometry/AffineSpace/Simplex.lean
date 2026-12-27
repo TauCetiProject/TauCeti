@@ -69,6 +69,30 @@ def simplexCoord (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 1)) : Γ(𝔸(ULift.{u
   (Fin.cons 1 (fun k ↦ coord S (ULift.up k)) : Fin (n + 1) → _) i -
     (Fin.snoc (fun k ↦ coord S (ULift.up k)) 0 : Fin (n + 1) → _) i
 
+/-- The defining formula of the barycentric coordinates: `t_i = x_i - x_{i+1}`, where `x_0` is read
+as `1` and `x_{n+1}` as `0`. -/
+lemma simplexCoord_def (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 1)) :
+    simplexCoord S n i = (Fin.cons 1 (fun k ↦ coord S (ULift.up k)) : Fin (n + 1) → _) i -
+      (Fin.snoc (fun k ↦ coord S (ULift.up k)) 0 : Fin (n + 1) → _) i :=
+  (rfl)
+
+/-- The first barycentric coordinate is `t_0 = 1 - x_1`. -/
+lemma simplexCoord_zero (S : Scheme.{u}) (n : ℕ) :
+    simplexCoord S (n + 1) 0 = 1 - coord S (ULift.up 0) := by
+  rw [simplexCoord_def, Fin.cons_zero, ← Fin.castSucc_zero, Fin.snoc_castSucc]
+
+/-- The last barycentric coordinate is `t_{n+1} = x_{n+1}`. -/
+lemma simplexCoord_last (S : Scheme.{u}) (n : ℕ) :
+    simplexCoord S (n + 1) (Fin.last (n + 1)) = coord S (ULift.up (Fin.last n)) := by
+  rw [simplexCoord_def, Fin.snoc_last, ← Fin.succ_last, Fin.cons_succ, sub_zero]
+
+/-- The barycentric coordinates other than the first and the last are the differences
+`t_i = x_i - x_{i+1}` of consecutive affine coordinates. -/
+lemma simplexCoord_castSucc_succ (S : Scheme.{u}) (k : Fin n) :
+    simplexCoord S (n + 1) k.castSucc.succ =
+      coord S (ULift.up k.castSucc) - coord S (ULift.up k.succ) := by
+  rw [simplexCoord_def, Fin.cons_succ, Fin.succ_castSucc, Fin.snoc_castSucc]
+
 /-- The sum of the barycentric coordinates from the index `i` on is `1` for `i = 0`, and the affine
 coordinate `x_i` for `i > 0`. -/
 lemma sum_Ici_simplexCoord (i : Fin (n + 1)) :
@@ -141,9 +165,7 @@ lemma simplexMap_appTop_simplexCoord (φ : Fin (m + 1) → Fin (n + 1)) (i : Fin
     (g := fun i ↦ ∑ l with φ l = i, simplexCoord S m l) fun j ↦ ?_) i
   have h : ∑ i ∈ Finset.Ici j, ∑ l with φ l = i, simplexCoord S m l =
       ∑ l with j ≤ φ l, simplexCoord S m l := by
-    simp only [Finset.sum_filter]
-    rw [Finset.sum_comm]
-    simp
+    simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_Ici]
   rw [h, ← map_sum, sum_Ici_simplexCoord]
   cases j using Fin.cases with
   | zero => simp
@@ -167,8 +189,7 @@ lemma simplexMap_comp (φ : Fin (l + 1) → Fin (m + 1)) (ψ : Fin (m + 1) → F
   refine simplex_hom_ext (by simp) fun i ↦ ?_
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexMap_appTop_simplexCoord,
     map_sum, Function.comp_apply]
-  rw [Finset.sum_comm' (t' := {l | ψ (φ l) = i}) (s' := fun l ↦ {φ l}) (by aesop)]
-  simp
+  simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_filter_univ]
 
 /-- The morphisms of simplices induced by maps of vertices commute with change of base. -/
 @[reassoc]
@@ -189,10 +210,6 @@ lemma isPullback_map_simplexMap (φ : Fin (m + 1) → Fin (n + 1)) (f : S ⟶ T)
 lemma isClosedImmersion_simplexMap {φ : Fin (m + 1) → Fin (n + 1)} (hφ : Function.Injective φ) :
     IsClosedImmersion (simplexMap S φ) := by
   obtain ⟨ψ, hψ⟩ := hφ.hasLeftInverse
-  have h : IsSeparated (simplexMap S ψ ≫ 𝔸(ULift.{u} (Fin m); S) ↘ S) := by
-    rw [comp_over]
-    infer_instance
-  have := IsSeparated.of_comp (simplexMap S ψ) (𝔸(ULift.{u} (Fin m); S) ↘ S)
   exact (simplexMap S φ).isClosedImmersion_of_comp_eq_id
     ((simplexMap_comp φ ψ).trans (by rw [hψ.comp_eq_id, simplexMap_id]))
 
@@ -235,12 +252,6 @@ lemma algebraicSimplex_δ_left (i : Fin (n + 2)) :
     ((algebraicSimplex S).δ i).left = simplexMap S i.succAbove :=
   (rfl)
 
-/-- The codegeneracies of the cosimplicial scheme merge two adjacent vertices. -/
-@[simp]
-lemma algebraicSimplex_σ_left (i : Fin (n + 1)) :
-    ((algebraicSimplex S).σ i).left = simplexMap S i.predAbove :=
-  (rfl)
-
 /-! ### Codegeneracies and faces -/
 
 /-- The codegeneracy merging the vertices `i` and `i + 1` is the projection forgetting the affine
@@ -252,6 +263,14 @@ lemma simplexMap_predAbove (i : Fin (n + 1)) : simplexMap S i.predAbove = cubeFo
   simp only [Finset.mem_filter_univ, Finset.mem_Ici, Fin.le_def, Fin.val_succ, Fin.val_predAbove,
     Fin.val_succAbove]
   split_ifs <;> omega
+
+/-- The codegeneracies of the cosimplicial scheme, which merge two adjacent vertices, are the
+coordinate projections. -/
+@[simp]
+lemma algebraicSimplex_σ_left (i : Fin (n + 1)) :
+    ((algebraicSimplex S).σ i).left = cubeForget S i :=
+  -- The map of vertices underlying the codegeneracy `σ i` is `i.predAbove`, by definition.
+  (algebraicSimplex_map_left (SimplexCategory.σ i)).trans (simplexMap_predAbove i)
 
 /-- The face opposite to the first vertex is the face `x_1 = 1` of the cube. -/
 lemma simplexMap_succAbove_zero :

@@ -75,17 +75,11 @@ private lemma principalRestriction_mem_cubicalCycles (i : Fin (n + 1)) (ε : Boo
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin (n + 1)); X) ℤ} (hα : α ∈ cubicalCycles X j (n + 1)) :
     principalRestriction (cubeFace X i (if ε then 1 else 0))
       (cubeFaceEquation X i (if ε then 1 else 0)) α ∈ cubicalCycles X j n := by
-  refine mem_cubicalCycles_iff.mpr fun y hy ↦ ?_
-  have hd := cubicalCycles_le_cyclesOfDimension hα
-  rw [Nat.cast_add, Nat.cast_one, ← add_assoc] at hd
-  obtain ⟨v, hv, hvy, -⟩ := exists_height_add_one_eq_of_mem_support_principalRestriction k hy
-  have hadm := (mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hv)).2
-  refine mem_admissibleCubePoints_iff.mpr
-    ⟨mem_cyclesOfDimension_iff.mp (principalRestriction_mem_cyclesOfDimension k _ _ hd) hy,
-      ((isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε).mono ?_⟩
-  -- The closure of `y` lies in the face of the closure of `v`.
-  exact closure_minimal (Set.singleton_subset_iff.mpr (specializes_iff_mem_closure.mp hvy))
-    (isClosed_closure.preimage (cubeFace X i (if ε then 1 else 0)).continuous)
+  refine mem_cubicalCycles_iff.mpr fun y hy ↦ mem_admissibleCubePoints_iff.mpr <|
+    mem_pointsOfDimension_and_closure_of_mem_support_principalRestriction k
+      (fun _ _ hZ h ↦ ((isAdmissibleCubeSupport_succ_iff.mp hZ).2 i ε).mono h) (fun x hx ↦ ?_) hy
+  rw [add_assoc, ← Nat.cast_add_one]
+  exact mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hx)
 
 /-- The face map `∂_i^ε` on cubical cycles: the pullback of a cycle to the face `x_i = ε` of the
 cube, with intersection multiplicities. The face at `0` is `ε = false`, that at `1` is

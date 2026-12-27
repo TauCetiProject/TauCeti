@@ -309,12 +309,8 @@ theorem cubicalFace_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool) :
   ext1 α
   apply Subtype.ext
   rw [AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalCyclesDegen, AddMonoidHom.id_apply]
-  refine principalRestriction_pullback_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
-    (fun x hx ↦ ?_) _
-  -- The generic points of the fibres do not lie on the face.
-  by_contra h
-  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
-  exact not_isFiberGenericPoint_cubeFace i _ z hx
+  exact principalRestriction_pullback_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
+    (not_isFiberGenericPoint_cubeFace i _) _
 
 /-- Restricting a degenerate cycle to a face in its dummy coordinate recovers the cycle. -/
 @[simp]

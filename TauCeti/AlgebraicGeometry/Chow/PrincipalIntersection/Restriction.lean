@@ -27,6 +27,8 @@ identity of cycles, if the divisors and the cycle meet properly.
 * `Chow.principalRestriction`: the restriction of cycles to a closed subscheme with one equation;
 * `Chow.map_principalRestriction`: its pushforward to the ambient scheme is the intersection with
   the equation;
+* `Chow.mem_pointsOfDimension_and_closure_of_mem_support_principalRestriction`: over a field, the
+  dimension and the closures of the points of a restriction;
 * `Chow.principalRestriction_mem_cyclesOfDimension`: over a field, restriction lowers the dimension
   by one;
 * `Chow.principalRestriction_principalRestriction_comm`: independence of the order;
@@ -83,13 +85,17 @@ theorem map_principalRestriction {i : D ⟶ X} [IsClosedImmersion i] {f : Γ(X, 
       (i.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hi).mpr
         (support_principalIntersection_subset _ _ h)
 
-/-- Let `s` be a section of `p` with equation `f`, such that `f` does not vanish at the generic
-points of the fibres of `p`. The restriction to `s` of the pullback of a cycle is the cycle. -/
+/-- Let `s` be a section of `p` with equation `f` which contains no generic point of a fibre of `p`.
+The restriction to `s` of the pullback of a cycle is the cycle. -/
 theorem principalRestriction_pullback_of_section {p : X ⟶ D} {s : D ⟶ X} [IsClosedImmersion s]
     {f : Γ(X, ⊤)} (hs : s ≫ p = 𝟙 D) (hf : s.ker = ofIdealTop (Ideal.span {f}))
-    (h : ∀ x, p.IsFiberGenericPoint x → x ∈ X.basicOpen f) (α : AlgebraicCycle D ℤ) :
+    (h : ∀ y, ¬ p.IsFiberGenericPoint (s y)) (α : AlgebraicCycle D ℤ) :
     principalRestriction s f (AlgebraicCycle.pullback p α) = α := by
   refine AlgebraicCycle.map_height_injective_of_isClosedImmersion s ?_
+  have h (x) (hx : p.IsFiberGenericPoint x) : x ∈ X.basicOpen f := by
+    by_contra hxf
+    obtain ⟨y, rfl⟩ := (s.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hf).mpr hxf
+    exact h y hx
   rw [map_principalRestriction hf, principalIntersection_pullback_eq_map_of_section hs hf h]
 
 section OverField
@@ -118,6 +124,22 @@ theorem exists_height_add_one_eq_of_mem_support_principalRestriction {i : D ⟶ 
   obtain ⟨v, hv, hvy, -, h⟩ :=
     exists_height_add_one_eq_of_mem_support_principalIntersection k (x := i y) hy
   exact ⟨v, hv, hvy, by rwa [Scheme.Hom.height_apply_eq_height] at h⟩
+
+include k in
+/-- Over a field, if the points of a cycle `α` have dimension `d + 1` and their closures satisfy
+`P`, and `Q` holds for the subsets of the inverse images in `D` of sets satisfying `P`, then the
+points of the restriction of `α` to `D` have dimension `d` and their closures satisfy `Q`. -/
+theorem mem_pointsOfDimension_and_closure_of_mem_support_principalRestriction {i : D ⟶ X}
+    [IsClosedImmersion i] {f : Γ(X, ⊤)} {P : Set X → Prop} {Q : Set D → Prop}
+    (hPQ : ∀ Z W, P Z → W ⊆ i ⁻¹' Z → Q W) {d : ℤ} {α : AlgebraicCycle X ℤ}
+    (hα : ∀ x ∈ α.support, x ∈ pointsOfDimension X (d + 1) ∧ P (closure {x})) {y : D}
+    (hy : y ∈ (principalRestriction i f α).support) :
+    y ∈ pointsOfDimension D d ∧ Q (closure {y}) := by
+  obtain ⟨v, hv, hvy, -⟩ := exists_height_add_one_eq_of_mem_support_principalRestriction k hy
+  refine ⟨mem_cyclesOfDimension_iff.mp (principalRestriction_mem_cyclesOfDimension k i f
+    (mem_cyclesOfDimension_iff.mpr fun x hx ↦ (hα x hx).1)) hy, hPQ _ _ (hα v hv).2 ?_⟩
+  exact closure_minimal (Set.singleton_subset_iff.mpr (specializes_iff_mem_closure.mp hvy))
+    (isClosed_closure.preimage i.continuous)
 
 include k in
 /-- **Restricting to two divisors in either order.** Let `i : D ⟶ X` and `i' : D' ⟶ X` be the closed
