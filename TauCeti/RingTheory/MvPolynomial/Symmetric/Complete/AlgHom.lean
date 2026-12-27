@@ -35,8 +35,8 @@ an `ℕ`-linear combination of `h₁²` and `h₂`.
 
 * `TauCeti.hsymmAlgHom σ R n`: the homomorphism `R[Y₁, …, Yₙ] → R[x_σ]^{S_σ}`, `Yᵢ ↦ hᵢ`.
 * `TauCeti.hsymmAlgEquiv σ R hn`: the isomorphism for `n = N`.
-* `TauCeti.symmetricInversionPoly n R k`: the polynomial in `Y₁, …, Yₙ` giving `eₖ` when
-  `Yᵢ = hᵢ` and `hₖ` when `Yᵢ = eᵢ`.
+* `TauCeti.hsymmOfEsymm n R k`: the polynomial in `Y₁, …, Yₙ` giving `eₖ` when
+  `Yᵢ = hᵢ` and `k ≤ n`, and `hₖ` when `Yᵢ = eᵢ` in at most `n` variables.
 
 ## Main results
 
@@ -45,10 +45,10 @@ an `ℕ`-linear combination of `h₁²` and `h₂`.
 * `TauCeti.algebraicIndependent_hsymm`: algebraic independence in the language of
   `AlgebraicIndependent`.
 
-* `TauCeti.esymmAlgHom_symmetricInversionPoly`: substitution of the elementary generators gives
+* `TauCeti.esymmAlgHom_hsymmOfEsymm`: substitution of the elementary generators gives
   the complete homogeneous symmetric polynomials.
-* `TauCeti.chernPolynomial_X_mul_mk_signed_symmetricInversionPoly`: the signed generating series
-  of the inversion polynomials is inverse to `1 + Y₁ t + ⋯ + Yₙ tⁿ`.
+* `TauCeti.chernPolynomial_X_mul_mk_signed_hsymmOfEsymm`: the signed generating series
+  of these polynomials is inverse to `1 + Y₁ t + ⋯ + Yₙ tⁿ`.
 
 ## References
 
@@ -102,52 +102,52 @@ variable {n : ℕ}
 /-- The polynomials that express elementary and complete homogeneous symmetric polynomials
 in terms of each other. They are the coefficients of the inverse to
 `1 - Y₁ t + Y₂ t² - ⋯ + (-1)^n Yₙ tⁿ`. Substituting `Yᵢ = hᵢ` gives `eₖ` for `k ≤ n`,
-and substituting the elementary generators in `n` variables gives `hₖ` for every `k`. -/
-noncomputable def symmetricInversionPoly (n : ℕ) (R : Type*) [CommRing R] :
+and substituting the elementary generators in at most `n` variables gives `hₖ` for every `k`. -/
+noncomputable def hsymmOfEsymm (n : ℕ) (R : Type*) [CommRing R] :
     ℕ → MvPolynomial (Fin n) R
   | 0 => 1
   | k + 1 => -(-1) ^ (k + 1) * ∑ r ∈ Finset.range (k + 1),
-      varSeq n R (r + 1) * ((-1) ^ (k - r) * symmetricInversionPoly n R (k - r))
+      varSeq n R (r + 1) * ((-1) ^ (k - r) * hsymmOfEsymm n R (k - r))
 decreasing_by omega
 
 /-- `E₀ = 1`. -/
 @[simp]
-theorem symmetricInversionPoly_zero : symmetricInversionPoly n R 0 = 1 := by
-  rw [symmetricInversionPoly]
+theorem hsymmOfEsymm_zero : hsymmOfEsymm n R 0 = 1 := by
+  rw [hsymmOfEsymm]
 
-/-- The recursion defining `TauCeti.symmetricInversionPoly`. -/
-theorem symmetricInversionPoly_succ (k : ℕ) :
-    symmetricInversionPoly n R (k + 1) = -(-1) ^ (k + 1) * ∑ r ∈ Finset.range (k + 1),
-      varSeq n R (r + 1) * ((-1) ^ (k - r) * symmetricInversionPoly n R (k - r)) := by
-  rw [symmetricInversionPoly]
+/-- The recursion defining `TauCeti.hsymmOfEsymm`. -/
+theorem hsymmOfEsymm_succ (k : ℕ) :
+    hsymmOfEsymm n R (k + 1) = -(-1) ^ (k + 1) * ∑ r ∈ Finset.range (k + 1),
+      varSeq n R (r + 1) * ((-1) ^ (k - r) * hsymmOfEsymm n R (k - r)) := by
+  rw [hsymmOfEsymm]
 
-/-- In the recursion for the inversion polynomials, the term indexed by `i` has sign
+/-- In the recursion for `hsymmOfEsymm`, the term indexed by `i` has sign
 `(-1)^i` and is zero for `i ≥ n`. -/
-theorem symmetricInversionPoly_succ_eq_sum (k : ℕ) :
-    symmetricInversionPoly n R (k + 1) =
+theorem hsymmOfEsymm_succ_eq_sum (k : ℕ) :
+    hsymmOfEsymm n R (k + 1) =
       ∑ i ∈ Finset.range (k + 1),
-        (-1) ^ i * varSeq n R (i + 1) * symmetricInversionPoly n R (k - i) := by
-  rw [symmetricInversionPoly_succ, Finset.mul_sum]
+        (-1) ^ i * varSeq n R (i + 1) * hsymmOfEsymm n R (k - i) := by
+  rw [hsymmOfEsymm_succ, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi' := Finset.mem_range.mp hi
   have hs : -(-1 : MvPolynomial (Fin n) R) ^ (k + 1) * (-1) ^ (k - i) = (-1) ^ i := by
     rw [← neg_one_mul, ← pow_succ', show k + 1 + 1 = k - i + (i + 2) by omega,
       neg_one_pow_add_mul_neg_one_pow, neg_one_pow_add_two_mul i 1]
   rw [show -(-1 : MvPolynomial (Fin n) R) ^ (k + 1) *
-      (varSeq n R (i + 1) * ((-1) ^ (k - i) * symmetricInversionPoly n R (k - i))) =
+      (varSeq n R (i + 1) * ((-1) ^ (k - i) * hsymmOfEsymm n R (k - i))) =
       (-(-1) ^ (k + 1) * (-1) ^ (k - i)) * varSeq n R (i + 1) *
-        symmetricInversionPoly n R (k - i) by ring, hs]
+        hsymmOfEsymm n R (k - i) by ring, hs]
 
-/-- Substituting the elementary generators into the inversion polynomial of degree `k`
+/-- Substituting the elementary generators into `hsymmOfEsymm n R k`
 gives the complete homogeneous symmetric polynomial `hₖ`. -/
 @[simp]
-theorem esymmAlgHom_symmetricInversionPoly (hn : Fintype.card σ = n) (k : ℕ) :
-    esymmAlgHom σ R n (symmetricInversionPoly n R k) = symmetricHsymm σ R k := by
+theorem esymmAlgHom_hsymmOfEsymm (hn : Fintype.card σ ≤ n) (k : ℕ) :
+    esymmAlgHom σ R n (hsymmOfEsymm n R k) = symmetricHsymm σ R k := by
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     rcases k with _ | k
     · simp
-    rw [symmetricInversionPoly_succ_eq_sum, map_sum]
+    rw [hsymmOfEsymm_succ_eq_sum, map_sum]
     have h := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R (k + 1)
     rw [Finset.sum_range_succ, ← Finset.sum_range_reflect] at h
     simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.sub_self, pow_zero, esymm_zero, mul_one] at h
@@ -162,74 +162,74 @@ theorem esymmAlgHom_symmetricInversionPoly (hn : Fintype.card σ = n) (k : ℕ) 
     rw [Subalgebra.val_apply, coe_symmetricHsymm, show k + 1 - (k - i) = i + 1 by omega]
     ring
 
-/-- In one variable the inversion polynomial of degree `k` is `Y₁^k`. -/
+/-- In one variable `hsymmOfEsymm 1 R k` is `Y₁^k`. -/
 @[simp]
-theorem symmetricInversionPoly_one_left (k : ℕ) :
-    symmetricInversionPoly 1 R k = X 0 ^ k := by
+theorem hsymmOfEsymm_one_left (k : ℕ) :
+    hsymmOfEsymm 1 R k = X 0 ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [symmetricInversionPoly_succ_eq_sum, Finset.sum_range_succ',
+    rw [hsymmOfEsymm_succ_eq_sum, Finset.sum_range_succ',
       Finset.sum_eq_zero fun i _ ↦ by rw [varSeq_succ_of_le (by omega), mul_zero, zero_mul]]
     rw [varSeq_succ_of_lt Nat.one_pos, Nat.sub_zero, ih, pow_succ']
     simp
 
-/-- The inversion polynomial of degree `k` is weighted homogeneous when `Yᵢ` has degree `i`. -/
-theorem isWeightedHomogeneous_symmetricInversionPoly (k : ℕ) :
-    (symmetricInversionPoly n R k).IsWeightedHomogeneous (fun i : Fin n ↦ (i : ℕ) + 1) k := by
+/-- `hsymmOfEsymm n R k` is weighted homogeneous when `Yᵢ` has degree `i`. -/
+theorem isWeightedHomogeneous_hsymmOfEsymm (k : ℕ) :
+    (hsymmOfEsymm n R k).IsWeightedHomogeneous (fun i : Fin n ↦ (i : ℕ) + 1) k := by
   rw [← (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm_apply_apply
-    (symmetricInversionPoly n R k), esymmAlgEquiv_apply,
-    esymmAlgHom_symmetricInversionPoly (Fintype.card_fin n)]
+    (hsymmOfEsymm n R k), esymmAlgEquiv_apply,
+    esymmAlgHom_hsymmOfEsymm (Fintype.card_fin n).le]
   exact isWeightedHomogeneous_esymmAlgEquiv_symm _ (by simpa using isHomogeneous_hsymm k)
 
-/-- The signed generating series of the inversion polynomials is inverse to
+/-- The signed generating series of these polynomials is inverse to
 `1 + Y₁ t + ⋯ + Yₙ tⁿ`. -/
-theorem chernPolynomial_X_mul_mk_signed_symmetricInversionPoly :
+theorem chernPolynomial_X_mul_mk_signed_hsymmOfEsymm :
     (chernPolynomial (X : Fin n → MvPolynomial (Fin n) R) :
       PowerSeries (MvPolynomial (Fin n) R)) *
-        PowerSeries.mk (fun k ↦ (-1) ^ k * symmetricInversionPoly n R k) = 1 := by
+        PowerSeries.mk (fun k ↦ (-1) ^ k * hsymmOfEsymm n R k) = 1 := by
   have h (k : ℕ) :
       (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm (symmetricHsymm (Fin n) R k) =
-        symmetricInversionPoly n R k := by
+        hsymmOfEsymm n R k := by
     rw [AlgEquiv.symm_apply_eq]
-    rw [esymmAlgEquiv_apply, esymmAlgHom_symmetricInversionPoly (Fintype.card_fin n)]
+    rw [esymmAlgEquiv_apply, esymmAlgHom_hsymmOfEsymm (Fintype.card_fin n).le]
   simpa [h] using RingHom.chernPolynomial_mul_mk_signed_hsymm
     (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm.toAlgHom.toRingHom
 
 /-- The image of `Eₖ` under `Yᵣ ↦ hᵣ` is `eₖ`, for `k ≤ n`. -/
-theorem hsymmAlgHom_symmetricInversionPoly {k : ℕ} (hk : k ≤ n) :
-    (hsymmAlgHom σ R n (symmetricInversionPoly n R k) : MvPolynomial σ R) = esymm σ R k := by
+theorem hsymmAlgHom_hsymmOfEsymm {k : ℕ} (hk : k ≤ n) :
+    (hsymmAlgHom σ R n (hsymmOfEsymm n R k) : MvPolynomial σ R) = esymm σ R k := by
   induction k using Nat.strong_induction_on with
   | _ k ih =>
   rcases k with _ | k
   · simp
-  rw [hsymmAlgHom_apply, symmetricInversionPoly_succ, esymm_succ_eq_sum_hsymm, map_mul, map_sum]
+  rw [hsymmAlgHom_apply, hsymmOfEsymm_succ, esymm_succ_eq_sum_hsymm, map_mul, map_sum]
   simp only [map_neg, map_pow, map_one, map_mul]
   refine congrArg _ (Finset.sum_congr rfl fun r hr ↦ ?_)
   rw [Finset.mem_range] at hr
   rw [varSeq_succ_of_lt (by omega), aeval_X, ← hsymmAlgHom_apply, ih (k - r) (by omega) (by omega)]
 
 /-- Following the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` by `Yᵣ ↦ hᵣ` gives `Yᵣ ↦ eᵣ`. -/
-theorem hsymmAlgHom_comp_aeval_symmetricInversionPoly :
+theorem hsymmAlgHom_comp_aeval_hsymmOfEsymm :
     (hsymmAlgHom σ R n).comp
-        (aeval (R := R) fun i : Fin n ↦ symmetricInversionPoly n R (i + 1)) =
+        (aeval (R := R) fun i : Fin n ↦ hsymmOfEsymm n R (i + 1)) =
       esymmAlgHom σ R n := by
   refine MvPolynomial.algHom_ext fun i ↦ Subtype.ext ?_
-  rw [AlgHom.comp_apply, aeval_X, hsymmAlgHom_symmetricInversionPoly (by omega), esymmAlgHom_apply,
+  rw [AlgHom.comp_apply, aeval_X, hsymmAlgHom_hsymmOfEsymm (by omega), esymmAlgHom_apply,
     aeval_X]
 
 /-- The substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` is surjective: each `Y_{k+1}` is recovered
 from `E_{k+1}` and the lower terms. -/
-theorem aeval_symmetricInversionPoly_surjective :
-    Function.Surjective (aeval (R := R) fun i : Fin n ↦ symmetricInversionPoly n R (i + 1)) := by
-  refine aeval_surjective_of_varSeq_mem (symmetricInversionPoly n R) symmetricInversionPoly_zero
+theorem aeval_hsymmOfEsymm_surjective :
+    Function.Surjective (aeval (R := R) fun i : Fin n ↦ hsymmOfEsymm n R (i + 1)) := by
+  refine aeval_surjective_of_varSeq_mem (hsymmOfEsymm n R) hsymmOfEsymm_zero
     fun S hE k hk hY ↦ ?_
-  have h := symmetricInversionPoly_succ (n := n) (R := R) k
-  rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, symmetricInversionPoly_zero,
+  have h := hsymmOfEsymm_succ (n := n) (R := R) k
+  rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, hsymmOfEsymm_zero,
     one_mul, mul_one] at h
   set T := ∑ r ∈ Finset.range k,
-    varSeq n R (r + 1) * ((-1) ^ (k - r) * symmetricInversionPoly n R (k - r))
-  have hk' : varSeq n R (k + 1) = -((-1) ^ (k + 1) * symmetricInversionPoly n R (k + 1)) - T := by
+    varSeq n R (r + 1) * ((-1) ^ (k - r) * hsymmOfEsymm n R (k - r))
+  have hk' : varSeq n R (k + 1) = -((-1) ^ (k + 1) * hsymmOfEsymm n R (k + 1)) - T := by
     linear_combination (-1 : MvPolynomial (Fin n) R) ^ (k + 1) * h -
       (T + varSeq n R (k + 1)) * neg_one_pow_mul_neg_one_pow (α := MvPolynomial (Fin n) R) (k + 1)
   have hm1 : (-1 : MvPolynomial (Fin n) R) ∈ S := neg_mem S.one_mem
@@ -245,8 +245,8 @@ number of variables, the homomorphism `Y_{i+1} ↦ h_{i+1}` from `R[Y₁, …, Y
 polynomials is injective. Macdonald, I, (2.8), p. 22. -/
 theorem hsymmAlgHom_injective {n : ℕ} (hn : n ≤ Fintype.card σ) :
     Function.Injective (hsymmAlgHom σ R n) := by
-  refine Function.Injective.of_comp_right ?_ aeval_symmetricInversionPoly_surjective
-  rw [← AlgHom.coe_comp, hsymmAlgHom_comp_aeval_symmetricInversionPoly]
+  refine Function.Injective.of_comp_right ?_ aeval_hsymmOfEsymm_surjective
+  rw [← AlgHom.coe_comp, hsymmAlgHom_comp_aeval_hsymmOfEsymm]
   exact esymmAlgHom_injective R hn
 
 /-- **The `hₖ` generate the symmetric polynomials**: over a commutative ring `R`, if the number
@@ -255,8 +255,8 @@ Macdonald, I, (2.8), p. 22. -/
 theorem hsymmAlgHom_surjective {n : ℕ} (hn : Fintype.card σ ≤ n) :
     Function.Surjective (hsymmAlgHom σ R n) := by
   refine Function.Surjective.of_comp
-    (g := aeval (R := R) fun i : Fin n ↦ symmetricInversionPoly n R (i + 1)) ?_
-  rw [← AlgHom.coe_comp, hsymmAlgHom_comp_aeval_symmetricInversionPoly]
+    (g := aeval (R := R) fun i : Fin n ↦ hsymmOfEsymm n R (i + 1)) ?_
+  rw [← AlgHom.coe_comp, hsymmAlgHom_comp_aeval_hsymmOfEsymm]
   exact esymmAlgHom_surjective R hn
 
 variable (σ R) in

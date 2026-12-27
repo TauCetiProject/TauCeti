@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Polynomial.Chern
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 
@@ -43,18 +42,6 @@ extended by zero at negative indices and above the alphabet size. -/
     · exact chernPolynomial_coeff_succ _ ⟨k, hk⟩
     · rw [chernPolynomial_coeff_eq_zero _ (by omega), esymm_eq_zero_of_card_lt (by simpa using
         (by omega : a < k + 1))]
-
-/-- Mapping a determinant of Chern coefficients amounts to mapping the coefficient family. -/
-theorem _root_.RingHom.map_det_elementaryCoefficient {R S ι : Type*}
-    [CommRing R] [CommRing S] [Fintype ι] [DecidableEq ι] {n : ℕ}
-    (f : R →+* S) (c : Fin n → R) (k : ι → ι → ℤ) :
-    f (Matrix.of fun i j ↦ elementaryCoefficient c (k i j)).det =
-      (Matrix.of fun i j ↦ elementaryCoefficient (fun l ↦ f (c l)) (k i j)).det := by
-  rw [RingHom.map_det]
-  congr 1
-  ext i j : 1
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-    RingHom.map_elementaryCoefficient]
 
 /-- The total elementary Chern polynomial is inverse to the generating series
 of signed complete symmetric polynomials. -/

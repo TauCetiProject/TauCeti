@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.Combinatorics.Young.Kostka
+public import TauCeti.Combinatorics.Young.VerticalStrip
 public import TauCeti.Order.Hom.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 
@@ -185,6 +186,27 @@ def rectOneEquivFin (m : ℕ) : Set.Iic (rect 1 m) ≃ Fin (m + 1) where
 
 @[simp] theorem rectOneEquivFin_symm_apply_val (m : ℕ) (i : Fin (m + 1)) :
     ((rectOneEquivFin m).symm i).val = rect 1 i.val := (rfl)
+
+/-- A horizontal strip over the empty diagram with `k` cells is the `k`-cell row. -/
+theorem interlacedBy_bot_and_card_eq_iff {μ : YoungDiagram} {k : ℕ} :
+    μ.InterlacedBy ⊥ ∧ μ.card = k ↔ μ = rect 1 k := by
+  constructor
+  · rintro ⟨h, hk⟩
+    have hrow : μ.colLen 0 ≤ 1 := rowLen_eq_zero_iff.mp
+      (Nat.eq_zero_of_le_zero (by simpa using h.rowLen_succ_le 0))
+    have hlen : μ.rowLen 0 = k := (card_eq_rowLen_of_colLen_le_one hrow).symm.trans hk
+    ext ⟨i, j⟩
+    simp [mem_iff_of_colLen_le_one hrow, hlen, eq_comm, and_comm]
+  · rintro rfl
+    simp
+
+/-- A vertical strip over the empty diagram with `k` cells is the `k`-cell column. -/
+theorem isVerticalStrip_bot_and_card_eq_iff {μ : YoungDiagram} {k : ℕ} :
+    μ.IsVerticalStrip ⊥ ∧ μ.card = k ↔ μ = rect k 1 := by
+  simp only [isVerticalStrip_iff_interlacedBy_transpose,
+    show (⊥ : YoungDiagram).transpose = ⊥ by ext c; simp]
+  rw [← card_transpose μ, interlacedBy_bot_and_card_eq_iff,
+    transpose_eq_iff_eq_transpose, transpose_rect]
 
 end YoungDiagram
 

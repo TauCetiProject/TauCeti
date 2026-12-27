@@ -52,7 +52,7 @@ example (h : IsGrassmannianRowPieri σ c) :
 
 /-- For the `1 × 1` rectangle the ideal of relations is `(e₁²)`. -/
 example (R : Type*) [CommRing R] :
-    Ideal.span (Set.range fun j : Fin 1 ↦ symmetricInversionPoly 1 R (1 + j + 1)) =
+    Ideal.span (Set.range fun j : Fin 1 ↦ hsymmOfEsymm 1 R (1 + j + 1)) =
       Ideal.span {(X 0 : MvPolynomial (Fin 1) R) ^ 2} := by
   simp
 

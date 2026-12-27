@@ -131,7 +131,7 @@ theorem esymmAlgHom_X {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ} (i 
 the full elementary sequence, including its unit at zero and its vanishing tail. -/
 @[simp]
 theorem esymmAlgHom_varSeq {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ}
-    (hn : Fintype.card σ = n) (k : ℕ) :
+    (hn : Fintype.card σ ≤ n) (k : ℕ) :
     esymmAlgHom σ R n (TauCeti.varSeq n R k) = TauCeti.symmetricEsymm σ R k := by
   rcases k with _ | k
   · simp

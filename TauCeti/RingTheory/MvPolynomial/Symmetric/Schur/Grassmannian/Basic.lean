@@ -271,4 +271,16 @@ theorem grassmannianSchurBasis_apply (μ : Set.Iic (YoungDiagram.rect n m)) :
       Ideal.Quotient.mk (grassmannianIdeal n m R) (symmetricDiagramSchurPoly n R μ) := by
   simp [grassmannianSchurBasis]
 
+/-- Algebra homomorphisms out of the Grassmannian quotient agree if they agree on all the
+Schur classes of diagrams in the rectangle. -/
+theorem grassmannianAlgHom_ext {A : Type*} [Semiring A] [Algebra R A]
+    {f g : symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R →ₐ[R] A}
+    (h : ∀ μ : Set.Iic (YoungDiagram.rect n m),
+      f (Ideal.Quotient.mk _ (symmetricDiagramSchurPoly n R μ)) =
+        g (Ideal.Quotient.mk _ (symmetricDiagramSchurPoly n R μ))) : f = g := by
+  apply AlgHom.toLinearMap_injective
+  apply (grassmannianSchurBasis n m R).ext
+  intro μ
+  simpa only [AlgHom.toLinearMap_apply, grassmannianSchurBasis_apply] using h μ
+
 end TauCeti

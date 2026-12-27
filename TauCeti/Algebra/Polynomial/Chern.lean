@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 
@@ -215,6 +216,18 @@ theorem elementaryCoefficient_of_nonneg {R : Type*} [Semiring R] {a : ℕ}
   split_ifs
   · rw [← Polynomial.coeff_map, f.map_chernPolynomial]
   · exact map_zero f
+
+/-- Mapping a determinant of Chern coefficients amounts to mapping the coefficient family. -/
+theorem _root_.RingHom.map_det_elementaryCoefficient {R S ι : Type*}
+    [CommRing R] [CommRing S] [Fintype ι] [DecidableEq ι] {n : ℕ}
+    (f : R →+* S) (c : Fin n → R) (k : ι → ι → ℤ) :
+    f (Matrix.of fun i j ↦ elementaryCoefficient c (k i j)).det =
+      (Matrix.of fun i j ↦ elementaryCoefficient (fun l ↦ f (c l)) (k i j)).det := by
+  rw [RingHom.map_det]
+  congr 1
+  ext i j : 1
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
+    RingHom.map_elementaryCoefficient]
 
 /-- The formal quotient `E(e,t) / E(c,t)` of two total Chern polynomials.
 The denominator has constant coefficient one, so no coefficient needs to be inverted. -/
