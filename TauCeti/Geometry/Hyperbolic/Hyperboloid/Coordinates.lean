@@ -460,6 +460,14 @@ theorem lorentzGroup_smul_eq_mulVec {n : ℕ} (g : lorentzGroup n) (x : Fin (n +
     g • x = (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x := by
   rw [Subgroup.smul_def, Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
 
+/-- A Lorentz group element preserves and reflects membership in the hyperboloid. -/
+@[simp]
+theorem mulVec_mem_hyperboloid_iff {n : ℕ} (g : lorentzGroup n) (x : Fin (n + 1) → ℝ) :
+    g.val.val *ᵥ x ∈ hyperboloid n ↔ x ∈ hyperboloid n := by
+  refine ⟨fun h ↦ ?_, mulVec_mem_hyperboloid g⟩
+  have h' := mulVec_mem_hyperboloid g⁻¹ h
+  rwa [← lorentzGroup_smul_eq_mulVec, ← lorentzGroup_smul_eq_mulVec, inv_smul_smul] at h'
+
 /-- Elements of `SO₀(n, 1)` preserve the Lorentz form, for the action `g • x`. -/
 @[simp]
 theorem lorentz_smul {n : ℕ} (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :

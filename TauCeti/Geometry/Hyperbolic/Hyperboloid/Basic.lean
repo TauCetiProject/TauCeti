@@ -99,6 +99,10 @@ def futureCone : Set (ℝ × E) :=
 lemma mem_futureCone {v : ℝ × E} : v ∈ futureCone E ↔ ‖v.2‖ < v.1 :=
   Iff.rfl
 
+/-- The future cone is open in the ambient product space. -/
+lemma isOpen_futureCone : IsOpen (futureCone E) :=
+  isOpen_lt continuous_snd.norm continuous_fst
+
 /-- Vectors of the future cone have positive Minkowski square norm. -/
 lemma minkowskiNormSq_pos {v : ℝ × E} (hv : v ∈ futureCone E) : 0 < minkowskiNormSq v := by
   rw [minkowskiNormSq_def, sub_pos]
@@ -280,6 +284,16 @@ lemma hyperboloidNormalize_mem {v : ℝ × E} (hv : v ∈ futureCone E) :
     exact mul_pos (inv_pos.2 hs) ((norm_nonneg _).trans_lt hv)
   · rw [hyperboloidNormalize, minkowskiNormSq_smul, inv_pow, Real.sq_sqrt hq.le,
       inv_mul_cancel₀ hq.ne']
+
+/-- Radial projection lands on the upper sheet exactly on the future cone. -/
+lemma hyperboloidNormalize_mem_iff {v : ℝ × E} :
+    hyperboloidNormalize v ∈ hyperboloid E ↔ v ∈ futureCone E := by
+  refine ⟨fun hv ↦ ?_, hyperboloidNormalize_mem⟩
+  have hc := mem_futureCone.mp (hyperboloid_subset_futureCone hv)
+  have hr := inv_nonneg.mpr (Real.sqrt_nonneg (minkowskiNormSq v))
+  rw [hyperboloidNormalize_def, Prod.smul_snd, norm_smul, Real.norm_eq_abs, abs_of_nonneg hr,
+    Prod.smul_fst, smul_eq_mul] at hc
+  exact mem_futureCone.mpr (lt_of_mul_lt_mul_left hc hr)
 
 @[simp]
 lemma hyperboloidNormalize_of_mem {v : ℝ × E} (hv : v ∈ hyperboloid E) :

@@ -123,12 +123,9 @@ theorem ae_hyperbolicMeasure_mem_hyperboloid (n : ℕ) :
 private def cone (n : ℕ) : Set (Fin (n + 1) → ℝ) :=
   coordEquiv n ⁻¹' futureCone (EuclideanSpace ℝ (Fin n))
 
-private theorem measurableSet_cone (n : ℕ) : MeasurableSet (cone n) := by
-  have ho : IsOpen (futureCone (EuclideanSpace ℝ (Fin n))) := by
-    rw [← Set.ofPred_mem_eq (s := futureCone _)]
-    simp only [mem_futureCone]
-    exact isOpen_lt continuous_snd.norm continuous_fst
-  exact (ho.preimage (coordEquiv n).toLinearMap.continuous_of_finiteDimensional).measurableSet
+private theorem measurableSet_cone (n : ℕ) : MeasurableSet (cone n) :=
+  (isOpen_futureCone.preimage
+    (coordEquiv n).toLinearMap.continuous_of_finiteDimensional).measurableSet
 
 private theorem cons_mem_cone_iff {t : ℝ} {y : Fin n → ℝ} :
     (Fin.cons t y : Fin (n + 1) → ℝ) ∈ cone n ↔ √(∑ i, y i ^ 2) < t := by
@@ -223,28 +220,16 @@ private theorem setLIntegral_cone_shellExtension {f : (Fin (n + 1) → ℝ) → 
   norm_num
 
 private theorem mem_cone_iff_smul_mem_hyperboloid {x : Fin (n + 1) → ℝ} :
-    x ∈ cone n ↔ 0 < lorentz x x ∧ (√(lorentz x x))⁻¹ • x ∈ hyperboloid n := by
-  rw [lorentz_self_eq_minkowskiNormSq, mem_hyperboloid_iff_coordEquiv_mem, map_smul]
-  constructor
-  · intro hx
-    rw [← hyperboloidNormalize_def]
-    exact ⟨minkowskiNormSq_pos hx, hyperboloidNormalize_mem hx⟩
-  · rintro ⟨h, hx⟩
-    have hc := mem_futureCone.mp (hyperboloid_subset_futureCone hx)
-    have hr := inv_pos.mpr (Real.sqrt_pos.mpr h)
-    rw [Prod.smul_snd, norm_smul, Real.norm_eq_abs, abs_of_pos hr, Prod.smul_fst,
-      smul_eq_mul, mul_lt_mul_iff_right₀ hr] at hc
-    exact mem_futureCone.mpr hc
+    x ∈ cone n ↔ (√(lorentz x x))⁻¹ • x ∈ hyperboloid n := by
+  rw [lorentz_self_eq_minkowskiNormSq, mem_hyperboloid_iff_coordEquiv_mem, map_smul,
+    ← hyperboloidNormalize_def, hyperboloidNormalize_mem_iff]
+  rfl
 
 private theorem preimage_cone (g : lorentzGroup n) :
     (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) ⁻¹' cone n = cone n := by
-  have hmem (x : Fin (n + 1) → ℝ) : g.val.val *ᵥ x ∈ hyperboloid n ↔ x ∈ hyperboloid n := by
-    refine ⟨fun h ↦ ?_, mulVec_mem_hyperboloid g⟩
-    have h' := mulVec_mem_hyperboloid g⁻¹ h
-    rwa [← lorentzGroup_smul_eq_mulVec, ← lorentzGroup_smul_eq_mulVec, inv_smul_smul] at h'
   ext x
   simp only [mem_preimage, mem_cone_iff_smul_mem_hyperboloid, lorentz_mulVec, ← Matrix.mulVec_smul,
-    hmem]
+    mulVec_mem_hyperboloid_iff]
 
 /-- **Invariance of the volume** of `ℍⁿ` under `SO₀(n, 1)`. -/
 theorem map_hyperbolicMeasure (n : ℕ) (g : lorentzGroup n) :
