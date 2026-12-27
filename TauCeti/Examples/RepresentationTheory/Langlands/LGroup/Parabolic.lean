@@ -37,7 +37,7 @@ private theorem eq_top_or_exists_conj_eq {n : ℕ} {σ : W →* Aut (coordinateH
     (h : ∀ J : Finset (Fin n),
       (weightParabolicDefiningHopfIdeal k (standardWeight J)).IsStable σ → J = ∅ ∨ J = Finset.univ)
     {P : Subgroup (LGroup σ k)}
-    (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
+    (hP : IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
     P = ⊤ ∨ ∃ g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
       MulAut.conj (inl g : LGroup σ k) • P = hσ.semidirectSubgroup k := by
   obtain ⟨J, hJ, g, hg⟩ := (existsUnique_conj_inl_smul_eq_standardWeight hσ hP).exists
@@ -61,7 +61,7 @@ private theorem eq_top_or_exists_conj_eq {n : ℕ} {σ : W →* Aut (coordinateH
 conjugate of `B(k) × W`. -/
 theorem eq_top_or_exists_conj_eq_of_trivial
     {P : Subgroup (LGroup (1 : W →* Aut (coordinateHopfAlgebra k 2)) k)}
-    (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 2)) P) :
+    (hP : IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 2)) P) :
     P = ⊤ ∨ ∃ g : WithConv (coordinateHopfAlgebra k 2 →ₐ[k] k),
       MulAut.conj (inl g : LGroup (1 : W →* Aut (coordinateHopfAlgebra k 2)) k) • P =
         (HopfIdeal.isStable_one (UpperTriangular.definingHopfIdeal k 2)).semidirectSubgroup k :=
@@ -86,7 +86,7 @@ example (i : Fin 2) :
 /-- For a unitary group in three variables, a parabolic subgroup of the L-group is the whole L-group
 or a conjugate of `B(k) ⋊ W`. -/
 theorem eq_top_or_exists_conj_eq_of_unitary {P : Subgroup (LGroup σ k)}
-    (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 3)) P) :
+    (hP : IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 3)) P) :
     P = ⊤ ∨ ∃ g : WithConv (coordinateHopfAlgebra k 3 →ₐ[k] k),
       MulAut.conj (inl g : LGroup σ k) • P =
         (isStable_upperTriangular_of_unitary hσ).semidirectSubgroup k :=

@@ -65,7 +65,7 @@ variable {k : Type u} [Field k] {n : ℕ} {W : Type v} [Group W]
 parabolic subgroup of the L-group. -/
 theorem isParabolic_semidirectSubgroup_standardWeight [IsAlgClosed k] (J : Finset (Fin n))
     (hJ : (weightParabolicDefiningHopfIdeal k (standardWeight J)).IsStable σ) :
-    IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1)))
+    IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1)))
       (hJ.semidirectSubgroup k) :=
   isParabolic_semidirectSubgroup (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1))
     (fun g ↦ (UpperTriangular.conjugate_eq_self_iff _ le_rfl g).mp)
@@ -77,7 +77,7 @@ conjugate under `GLₙ₊₁(k)` to `P_J(k) ⋊ W` for exactly one label `J` suc
 parabolic subgroup `P_J` is stable. -/
 theorem existsUnique_conj_inl_smul_eq_standardWeight
     (hσ : (UpperTriangular.definingHopfIdeal k (n + 1)).IsStable σ) {P : Subgroup (LGroup σ k)}
-    (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
+    (hP : IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
     ∃! J : Finset (Fin n),
       ∃ (hJ : (weightParabolicDefiningHopfIdeal k (standardWeight J)).IsStable σ)
         (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)),
@@ -96,7 +96,7 @@ theorem existsUnique_conj_inl_smul_eq_standardWeight
 of the L-group is conjugate under `GLₙ₊₁(k)` to `P_J(k) × W` for exactly one label `J`. -/
 theorem existsUnique_conj_inl_smul_eq_standardWeight_of_trivial
     {P : Subgroup (LGroup (1 : W →* Aut (coordinateHopfAlgebra k (n + 1))) k)}
-    (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
+    (hP : IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
     ∃! J : Finset (Fin n), ∃ g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
       MulAut.conj (inl g : LGroup (1 : W →* Aut (coordinateHopfAlgebra k (n + 1))) k) • P =
         HopfIdeal.IsStable.semidirectSubgroup
@@ -113,7 +113,7 @@ theorem existsUnique_conj_inl_smul_eq_standardWeight_of_unitary
     (hσ : ∀ w, σ w = 1 ∨ ∃ t : GL (Fin (n + 1)) k, t ∈ upperTriangularGroup (Fin (n + 1)) k ∧
       (σ w).asIso = conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso k n)
     (hne : σ ≠ 1) {P : Subgroup (LGroup σ k)}
-    (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
+    (hP : IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
     ∃! J : {J : Finset (Fin n) // J.map Fin.revPerm.toEmbedding = J},
       ∃ g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
         MulAut.conj (inl g : LGroup σ k) • P =

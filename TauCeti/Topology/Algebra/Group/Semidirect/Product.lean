@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Topology of semidirect products
@@ -286,22 +287,22 @@ theorem isClosed_normalizer_map_inl [IsTopologicalGroup (N ⋊[φ] G)] {T : Subg
     (hT : IsClosed (T : Set N)) :
     IsClosed (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
       Set (N ⋊[φ] G)) := by
-  have hset : (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
-      Set (N ⋊[φ] G)) = ⋂ n ∈ T, (fun x ↦ (x * inl n * x⁻¹).left) ⁻¹' T ∩
-        (fun x ↦ (x⁻¹ * inl n * x⁻¹⁻¹).left) ⁻¹' T := by
-    have hmem (x : N ⋊[φ] G) (n : N) :
-        x * inl n * x⁻¹ ∈ T.map inl ↔ (x * inl n * x⁻¹).left ∈ T := by
-      rw [mul_inl_mul_inv, Subgroup.mem_map_iff_mem inl_injective, left_inl]
-    ext x
-    simp only [Set.mem_iInter, Set.mem_inter_iff, Set.mem_preimage, SetLike.mem_coe, ← hmem]
-    refine ⟨fun hx n hn ↦ ⟨(Subgroup.mem_normalizer_iff.mp hx _).mp (Subgroup.mem_map_of_mem _ hn),
-      (Subgroup.mem_normalizer_iff.mp (inv_mem hx) _).mp (Subgroup.mem_map_of_mem _ hn)⟩,
-      fun h ↦ Subgroup.mem_normalizer_iff.mpr fun y ↦ ⟨?_, fun hy ↦ ?_⟩⟩
-    · rintro ⟨n, hn, rfl⟩
-      exact (h n hn).1
-    · obtain ⟨n, hn, hny⟩ := hy
-      simpa [hny, mul_assoc] using (h n hn).2
-  rw [hset]
-  exact isClosed_biInter fun n _ ↦ (hT.preimage (by fun_prop)).inter (hT.preimage (by fun_prop))
+  -- The normalizer of `T` is that of its closure, whose intersection with the normal factor is `T`.
+  set S : Subgroup (N ⋊[φ] G) := T.map inl
+  have hS : S.topologicalClosure ⊓ (rightHom : N ⋊[φ] G →* G).ker = S := by
+    rw [← range_inl_eq_ker_rightHom]
+    refine le_antisymm ?_ (le_inf S.le_topologicalClosure (Subgroup.map_le_range _ _))
+    rintro _ ⟨hx, n, rfl⟩
+    refine Subgroup.mem_map_of_mem _ ?_
+    rwa [← SetLike.mem_coe, ← hT.closure_eq,
+      (isEmbedding_inl (φ := φ)).closure_eq_preimage_closure_image]
+  have h : Subgroup.normalizer (S : Set (N ⋊[φ] G)) =
+      Subgroup.normalizer (S.topologicalClosure : Set (N ⋊[φ] G)) := by
+    refine le_antisymm (Subgroup.normalizer_le_normalizer_topologicalClosure _) ?_
+    conv_rhs => rw [← hS]
+    exact (le_inf le_rfl Subgroup.le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf
+  rw [h]
+  exact Subgroup.isClosed_normalizer S.isClosed_topologicalClosure
 
 end SemidirectProduct
