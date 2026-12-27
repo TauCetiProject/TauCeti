@@ -801,17 +801,14 @@ private theorem stepOK_append_right {deg : List ℕ → ℕ} {P L : List (List �
   rw [e m hm, e (m + 1) (by omega), e (m + 2) (by omega), h1, h2]
   exact h (m - P.length)
 
+/-- The rule at three consecutive entries of the walk around `t`, with `i` added in front. -/
 private theorem stepOK_map_block (t : PlaneTree α) (i : ℕ) {deg : List ℕ → ℕ}
     (hdeg : ∀ v, deg (i :: v) = t.degreeAt v)
     (hT : WalkRule t.degreeAt t.contourAddresses) {m : ℕ}
     (hm : m + 2 < t.contourAddresses.length) :
-    StepOK deg ((t.contourAddresses.map (i :: ·)).getD m [])
-      ((t.contourAddresses.map (i :: ·)).getD (m + 1) [])
-      ((t.contourAddresses.map (i :: ·)).getD (m + 2) []) := by
+    StepOK deg (i :: t.contourAddresses.getD m []) (i :: t.contourAddresses.getD (m + 1) [])
+      (i :: t.contourAddresses.getD (m + 2) []) := by
   have hTstep := hT m
-  rw [List.getD_map_of_lt (by omega) (i :: ·) [] [],
-    List.getD_map_of_lt (by omega) (i :: ·) [] [],
-    List.getD_map_of_lt hm (i :: ·) [] []]
   unfold StepOK at hTstep ⊢
   constructor
   · intro j hstep
@@ -904,14 +901,12 @@ private theorem stepOK_append_block (t : PlaneTree α) (i : ℕ) (L' : List (Lis
     WalkRule deg (t.contourAddresses.map (i :: ·) ++ [] :: L') := by
   set B := t.contourAddresses.map (i :: ·) with hBdef
   have hBlen : B.length = t.contourAddresses.length := by rw [hBdef, List.length_map]
-  have hLget : ∀ {m : ℕ}, m < B.length → (B ++ [] :: L').getD m [] = B.getD m [] :=
-    fun hm ↦ List.getD_append _ _ _ _ hm
   have hBL : ∀ {m : ℕ}, m < B.length →
       (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] := fun hm ↦ by
     rw [hBdef]
     exact PlaneTree.getD_map_append (t := t) (i := i) (R := [] :: L') (hBlen ▸ hm)
   intro m; by_cases h1 : m + 2 < B.length
-  · rw [hLget (by omega), hLget (by omega), hLget (by omega), hBdef]
+  · rw [hBL (by omega), hBL (by omega), hBL h1]
     exact stepOK_map_block t i hdeg hT (by rwa [hBlen] at h1)
   · by_cases h2 : m + 2 = B.length
     · have hLm : (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] :=
