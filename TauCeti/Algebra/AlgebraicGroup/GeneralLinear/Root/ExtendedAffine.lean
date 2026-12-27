@@ -8,11 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 
 import TauCeti.GroupTheory.Perm.PermCongr
+import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight
 
 /-!
 # Coordinates on the extended affine Weyl group of GL
@@ -27,8 +29,9 @@ The Iwahori–Matsumoto length formula in these coordinates counts the affine ro
 hyperplanes separating the standard alcove from its image. In particular the constant
 translations, which come from scalar cocharacters, have length zero. The coordinates also give
 the shift of the standard alcove along a root
-(`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`) and the lift of the
-group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
+(`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), the criterion for
+straight elements (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`)
+and the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
@@ -220,6 +223,47 @@ theorem apply_up_right_apply_eq_of_isNormTranslation {n m : ℕ}
   have hx := congrFun (congr($(h.map_twistedNorm_eq.symm.trans h'.map_twistedNorm_eq) 0))
     (.up (g.right i))
   simpa using hx
+
+/-- **Straight elements in permutation and translation coordinates.** Let a power of `g` be the
+translation by `x`, so that `x` is a positive multiple of the Newton point of `g`. Then `g` is
+straight if and only if it is fundamental for `x`: for all `i` and `j` with `x i ≤ x j`, conjugation
+by a monomial lift of `g` (`TauCeti.GeneralLinear.iwahoriWeylLift`) for a uniformizer maps the
+entries which the Iwahori subgroup allows at `(i, j)` to entries which it allows at
+`(g.right i, g.right j)`. The two indicators are the least valuations of these entries. -/
+theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff {n m : ℕ}
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {x : ULift.{u} (Fin (n + 1)) → ℤ}
+    (h : (diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroup.subtype.IsNormTranslation
+      (.id _) (diagonalExtendedAffineWeylGroupMulEquiv _ g) m x) :
+    (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ g) ↔
+      ∀ i j, x (.up i) ≤ x (.up j) →
+        (if g.right j < g.right i then 1 else 0) ≤ (if j < i then 1 else 0) +
+          (g.left (g.right j)).toAdd - (g.left (g.right i)).toAdd := by
+  classical
+  have hm : 0 < m := Nat.pos_of_ne_zero h.ne_zero
+  have hν (p : DiagonalRootIndex.{u} (n + 1)) :
+      0 ≤ ((diagonalRootDatum.{u} (n + 1)).baseChange ℚ).root' p
+        ((diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroup.subtype.newtonPoint (.id _)
+          (diagonalExtendedAffineWeylGroupMulEquiv _ g)) ↔ x p.val.2 ≤ x p.val.1 := by
+    rw [RootPairing.root'_newtonPoint h, diagonalRootDatum_root'_apply,
+      le_div_iff₀ (Nat.cast_pos.2 hm), zero_mul, Int.cast_nonneg_iff, sub_nonneg]
+  rw [RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg (one_mem _) (fun f ↦ by simp)
+    (mk_mem_periodicPts hm h.isPeriodicPt)]
+  simp only [hν, alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv]
+  have hx := apply_up_right_apply_eq_of_isNormTranslation h
+  have hx' (i : Fin (n + 1)) : x (.up (g.right.symm i)) = x (.up i) := by
+    rw [← hx, apply_symm_apply]
+  refine ⟨fun hs i j hij ↦ ?_, fun hs p hp ↦ ?_⟩
+  · obtain rfl | hne := eq_or_ne i j
+    · simp
+    have := hs ⟨(.up (g.right j), .up (g.right i)), by simpa using hne.symm⟩ (by simpa [hx])
+    simp only [symm_apply_apply] at this
+    split_ifs at this ⊢ <;> omega
+  · have := hs (g.right.symm p.val.2.down) (g.right.symm p.val.1.down) (by simpa [hx'])
+    simp only [apply_symm_apply] at this
+    split_ifs at this ⊢ <;> omega
 
 /-- For any base of the diagonal root datum, a translation has length zero exactly when its
 cocharacter is scalar. -/

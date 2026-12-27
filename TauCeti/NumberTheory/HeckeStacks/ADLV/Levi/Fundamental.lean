@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.Algebra.Group.Action.TwistedConj
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 import TauCeti.GroupTheory.FixedSubgroup.Torus
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
@@ -54,8 +54,8 @@ An element `x m` with `x ∈ I` is `σ`-conjugate to `m` under `I` if the semili
 
 ## Main results
 
-* `TauCeti.ADLV.exists_twistedConjugate_eq_diagonal_mul_permutationGL`: every element of `I m I` is
-  `σ`-conjugate to `m` by an element of `I`, for a fundamental monomial matrix `m`.
+* `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le`: every element of
+  `I m I` is `σ`-conjugate to `m` by an element of `I`, for a fundamental monomial matrix `m`.
 
 ## References
 
@@ -68,7 +68,7 @@ An element `x m` with `x ∈ I` is `σ`-conjugate to `m` under `I` if the semili
 
 public section
 
-open Function IsLocalRing Matrix MonoidHom OrderDual WithZero
+open Function IsLocalRing Matrix MonoidHom OrderDual TauCeti.GeneralLinear WithZero
 
 namespace TauCeti.ADLV
 
@@ -287,39 +287,27 @@ private theorem exists_val_eq {s : Fin n → Fin n → Prop} {z : Matrix (Fin n)
     exact fun i j hij ↦ hlow hij
   · ext; simp
 
-variable {u : Lˣ} {c : Fin n → ℤ} {τ : Equiv.Perm (Fin n)}
-
-variable (u c τ) in
-/-- The monomial matrix with entry `u ^ c (τ i)` at `(τ i, i)`. -/
-private def monomial : GL (Fin n) L :=
-  GeneralLinearGroup.diagonal (fun i ↦ u ^ c i) * permutationGL τ
-
-private theorem monomial_conj_apply (z : Matrix (Fin n) (Fin n) L) (i j : Fin n) :
-    ((monomial u c τ).val * z * (monomial u c τ)⁻¹.val) (τ i) (τ j) =
-      (u ^ c (τ i) : Lˣ) * z i j * (u ^ c (τ j) : Lˣ)⁻¹.val := by
-  rw [monomial, coe_diagGL_mul_permutationGL_mul_mul_inv_apply]
-  simp
+variable {u : Lˣ} {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)}
 
 private theorem valuation_conj_apply (hu : v u.val = exp (-1)) (z : Matrix (Fin n) (Fin n) L)
-    (i j : Fin n) : v (((monomial u c τ).val * z * (monomial u c τ)⁻¹.val) (τ i) (τ j)) =
-      exp (-(c (τ i) - c (τ j))) * v (z i j) := by
-  have h (k : ℤ) : v ((u ^ k : Lˣ) : L) = exp (-k) := by
-    rw [Units.val_zpow_eq_zpow_val]
-    exact Valuation.map_zpow_of_eq_exp_neg_one _ hu k
-  rw [monomial_conj_apply, ← _root_.zpow_neg, map_mul, map_mul, h, h, mul_right_comm, ← exp_add]
-  congr 2
-  ring
+    (i j : Fin n) :
+    v (((iwahoriWeylLift u w).val * z * (iwahoriWeylLift u w)⁻¹.val) (w.right i) (w.right j)) =
+      exp (-((w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)) * v (z i j) := by
+  rw [coe_iwahoriWeylLift_mul_mul_inv_apply, map_mul, Units.val_zpow_eq_zpow_val,
+    Valuation.map_zpow_of_eq_exp_neg_one _ hu]
+  simp
 
 private theorem conj_mem_box (hu : v u.val = exp (-1)) {e e' : Fin n → Fin n → ℤ}
     {s s' : Fin n → Fin n → Prop}
-    (h : ∀ i j, s i j → s' (τ i) (τ j) ∧ e' (τ i) (τ j) ≤ e i j + c (τ i) - c (τ j))
+    (h : ∀ i j, s i j → s' (w.right i) (w.right j) ∧ e' (w.right i) (w.right j) ≤
+      e i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     {z : Matrix (Fin n) (Fin n) L} (hz : z ∈ box O L e s) :
-    (monomial u c τ).val * z * (monomial u c τ)⁻¹.val ∈ box O L e' s' := by
+    (iwahoriWeylLift u w).val * z * (iwahoriWeylLift u w)⁻¹.val ∈ box O L e' s' := by
   intro i j
-  obtain ⟨i, rfl⟩ := τ.surjective i
-  obtain ⟨j, rfl⟩ := τ.surjective j
+  obtain ⟨i, rfl⟩ := w.right.surjective i
+  obtain ⟨j, rfl⟩ := w.right.surjective j
   by_cases h0 : z i j = 0
-  · rw [monomial_conj_apply]
+  · rw [coe_iwahoriWeylLift_mul_mul_inv_apply]
     simp [h0]
   · obtain ⟨h₁, h₂⟩ := h i j ((hz i j).1 h0)
     refine ⟨fun _ ↦ h₁, ?_⟩
@@ -330,21 +318,23 @@ private theorem conj_mem_box (hu : v u.val = exp (-1)) {e e' : Fin n → Fin n �
 
 private theorem exists_conj_eq (hu : v u.val = exp (-1)) {e e' : Fin n → Fin n → ℤ}
     {s s' : Fin n → Fin n → Prop}
-    (h : ∀ i j, s' (τ i) (τ j) → s i j ∧ e i j + c (τ i) - c (τ j) ≤ e' (τ i) (τ j))
+    (h : ∀ i j, s' (w.right i) (w.right j) → s i j ∧
+      e i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd ≤ e' (w.right i) (w.right j))
     {y : Matrix (Fin n) (Fin n) L} (hy : y ∈ box O L e' s') :
-    ∃ z ∈ box O L e s, (monomial u c τ).val * z * (monomial u c τ)⁻¹.val = y := by
-  have hz : (monomial u c τ).val * ((monomial u c τ)⁻¹.val * y * (monomial u c τ).val) *
-      (monomial u c τ)⁻¹.val = y := by
+    ∃ z ∈ box O L e s, (iwahoriWeylLift u w).val * z * (iwahoriWeylLift u w)⁻¹.val = y := by
+  have hz : (iwahoriWeylLift u w).val * ((iwahoriWeylLift u w)⁻¹.val * y *
+      (iwahoriWeylLift u w).val) * (iwahoriWeylLift u w)⁻¹.val = y := by
     simp only [mul_assoc, Units.mul_inv, mul_one, Units.mul_inv_cancel_left]
   refine ⟨_, fun i j ↦ ?_, hz⟩
-  have h₁ := hy (τ i) (τ j)
-  set z := (monomial u c τ)⁻¹.val * y * (monomial u c τ).val
-  rw [← hz, valuation_conj_apply hu, monomial_conj_apply] at h₁
+  have h₁ := hy (w.right i) (w.right j)
+  set z := (iwahoriWeylLift u w)⁻¹.val * y * (iwahoriWeylLift u w).val
+  rw [← hz, valuation_conj_apply hu, coe_iwahoriWeylLift_mul_mul_inv_apply] at h₁
   by_cases h0 : z i j = 0
   · simp [h0]
   · obtain ⟨h₂, h₃⟩ := h i j (h₁.1 (by simp [h0]))
     refine ⟨fun _ ↦ h₂, ?_⟩
-    rw [← mul_le_mul_iff_right₀ (exp_pos (a := -(c (τ i) - c (τ j))))]
+    rw [← mul_le_mul_iff_right₀ (exp_pos
+      (a := -((w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)))]
     refine h₁.2.trans ?_
     rw [← exp_add, exp_le_exp]
     omega
@@ -412,35 +402,37 @@ private theorem map_mem_box_iff {e : Fin n → Fin n → ℤ} {s : Fin n → Fin
 include hφπ hπ in
 private theorem twist_mem_box (hu : v u.val = exp (-1)) {e : Fin n → Fin n → ℤ}
     {r s : Fin n → Fin n → Prop}
-    (hτ : ∀ i j, s i j → s (τ i) (τ j) ∧ e (τ i) (τ j) ≤ e i j + c (τ i) - c (τ j))
+    (hw : ∀ i j, s i j → s (w.right i) (w.right j) ∧ e (w.right i) (w.right j) ≤
+      e i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     (hl : ∀ i j l, r i j → s j l → s i l ∧ e i l ≤ lev i j + e j l)
     (hr : ∀ i j l, s i j → r j l → s i l ∧ e i l ≤ e i j + lev j l)
     {x : Matrix (Fin n) (Fin n) L} (hx : x ∈ box O L lev r) {a : GL (Fin n) L}
     (ha : a.val ∈ box O L lev r) (ha' : a⁻¹.val ∈ box O L lev r)
     {z : Matrix (Fin n) (Fin n) L} (hz : z ∈ box O L e s) :
-    twist hσ x (a * monomial u c τ) z ∈ box O L e s := by
+    twist hσ x (a * iwahoriWeylLift u w) z ∈ box O L e s := by
   have h := mul_mem_box hl hx (mul_mem_box hr (mul_mem_box hl ha
-    (conj_mem_box (e' := e) (s' := s) hu hτ ((map_mem_box_iff hσ hπ hφπ).2 hz))) ha')
+    (conj_mem_box (e' := e) (s' := s) hu hw ((map_mem_box_iff hσ hπ hφπ).2 hz))) ha')
   rw [twist_apply, _root_.mul_inv_rev]
   simpa only [Units.val_mul, mul_assoc] using h
 
 include hφπ hπ in
 private theorem exists_twist_eq (hu : v u.val = exp (-1)) (hσ' : Surjective σ)
     {e : Fin n → Fin n → ℤ} {r s : Fin n → Fin n → Prop}
-    (hτ : ∀ i j, s (τ i) (τ j) → s i j ∧ e i j + c (τ i) - c (τ j) ≤ e (τ i) (τ j))
+    (hw : ∀ i j, s (w.right i) (w.right j) → s i j ∧
+      e i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd ≤ e (w.right i) (w.right j))
     (hl : ∀ i j l, r i j → s j l → s i l ∧ e i l ≤ lev i j + e j l)
     (hr : ∀ i j l, s i j → r j l → s i l ∧ e i l ≤ e i j + lev j l)
     {x a : GL (Fin n) L} (hx : x⁻¹.val ∈ box O L lev r)
     (ha : a.val ∈ box O L lev r) (ha' : a⁻¹.val ∈ box O L lev r)
     {y : Matrix (Fin n) (Fin n) L} (hy : y ∈ box O L e s) :
-    ∃ z ∈ box O L e s, twist hσ x.val (a * monomial u c τ) z = y := by
-  obtain ⟨z, hz, h⟩ := exists_conj_eq (e := e) (s := s) hu hτ
+    ∃ z ∈ box O L e s, twist hσ x.val (a * iwahoriWeylLift u w) z = y := by
+  obtain ⟨z, hz, h⟩ := exists_conj_eq (e := e) (s := s) hu hw
     (mul_mem_box hr (mul_mem_box hl ha' (mul_mem_box hl hx hy)) ha)
   obtain ⟨z, rfl⟩ : ∃ z' : Matrix (Fin n) (Fin n) L, z'.map σ = z :=
     ⟨z.map (surjInv hσ'), by ext; simp [surjInv_eq hσ']⟩
   refine ⟨z, (map_mem_box_iff hσ hπ hφπ).1 hz, ?_⟩
   rw [twist_apply, _root_.mul_inv_rev, Units.val_mul, Units.val_mul]
-  calc _ = x.val * (a.val * ((monomial u c τ).val * z.map σ * (monomial u c τ)⁻¹.val) *
+  calc _ = x.val * (a.val * ((iwahoriWeylLift u w).val * z.map σ * (iwahoriWeylLift u w)⁻¹.val) *
         a⁻¹.val) := by simp only [mul_assoc]
     _ = y := by
       rw [h]
@@ -478,37 +470,38 @@ private theorem langSurjOn_unitriangular {β : Type*} [LinearOrder β] (μ : Fin
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O L] in
 private theorem twist_diagonal_apply_self (a : Matrix (Fin n) (Fin n) L) (t : Fin n → L)
-    (i : Fin n) : twist hσ a (monomial u c τ) (.diagonal t) (τ i) (τ i) =
-      a (τ i) (τ i) * σ (t i) := by
-  rw [twist_apply, Matrix.mul_apply, Finset.sum_eq_single (τ i), monomial_conj_apply]
-  · rw [Matrix.map_apply, Matrix.diagonal_apply_eq, mul_right_comm (Units.val _), Units.mul_inv,
-      one_mul]
+    (i : Fin n) : twist hσ a (iwahoriWeylLift u w) (.diagonal t) (w.right i) (w.right i) =
+      a (w.right i) (w.right i) * σ (t i) := by
+  rw [twist_apply, Matrix.mul_apply, Finset.sum_eq_single (w.right i),
+    coe_iwahoriWeylLift_mul_mul_inv_apply]
+  · simp
   · intro j _ hj
-    obtain ⟨j, rfl⟩ := τ.surjective j
-    rw [monomial_conj_apply]
-    simp [τ.injective.ne_iff.1 hj]
+    obtain ⟨j, rfl⟩ := w.right.surjective j
+    rw [coe_iwahoriWeylLift_mul_mul_inv_apply]
+    simp [w.right.injective.ne_iff.1 hj]
   · simp
 
 include hφπ hπ in
 /-- The semilinear map of the Levi subgroup preserves the block diagonal matrices of the Iwahori
 order and of its radical. -/
 private theorem twist_mem_box_levi {α : Type*} {ν : Fin n → α} (hu : v u.val = exp (-1))
-    (hν : ∀ i j, ν (τ i) = ν (τ j) ↔ ν i = ν j)
-    (hc : ∀ i j, ν i = ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j))
+    (hν : ∀ i j, ν (w.right i) = ν (w.right j) ↔ ν i = ν j)
+    (hc : ∀ i j, ν i = ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     {a : GL (Fin n) L} (ha : a ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0)
     {e : Fin n → Fin n → ℤ} (he : ∀ i j, i ≠ j → e i j = lev i j) (he' : ∀ i j, e i i = e j j)
     (hl : ∀ i j l, e i l ≤ lev i j + e j l) (hr : ∀ i j l, e i l ≤ e i j + lev j l)
     {z : Matrix (Fin n) (Fin n) L} (hz : z ∈ box O L e fun i j ↦ ν i = ν j) :
-    twist hσ a.val (monomial u c τ) z ∈ box O L e fun i j ↦ ν i = ν j := by
+    twist hσ a.val (iwahoriWeylLift u w) z ∈ box O L e fun i j ↦ ν i = ν j := by
   have h1 := val_mem_box_levi (O := O) (L := L) (one_mem (leviSubgroup ν L ⊓ iwahoriStep O L n 0))
-  have := twist_mem_box hσ hπ hφπ (τ := τ) (c := c) hu (fun i j hij ↦ ⟨(hν i j).2 hij, ?_⟩)
+  have := twist_mem_box hσ hπ hφπ (w := w) hu (fun i j hij ↦ ⟨(hν i j).2 hij, ?_⟩)
     (fun i j l h h' ↦ ⟨h.trans h', hl i j l⟩) (fun i j l h h' ↦ ⟨h.trans h', hr i j l⟩)
     (val_mem_box_levi ha) (a := 1) h1 (by rwa [inv_one]) hz
   · rwa [one_mul] at this
   · obtain rfl | h := eq_or_ne i j
-    · rw [he' (τ i) i]
+    · rw [he' (w.right i) i]
       omega
-    · rw [he _ _ h, he _ _ (τ.injective.ne h)]
+    · rw [he _ _ h, he _ _ (w.right.injective.ne h)]
       exact hc i j hij
 
 variable [Fact p.Prime] [IsAlgClosed (ResidueField O)]
@@ -567,26 +560,27 @@ include hf hφ hφπ hπ in
 /-- **Lang's theorem on the Levi subgroup**: an approximate solution on the torus is corrected by an
 additive equation. -/
 private theorem exists_twist_eq_self {α : Type*} {ν : Fin n → α} (hu : v u.val = exp (-1))
-    (hν : ∀ i j, ν (τ i) = ν (τ j) ↔ ν i = ν j)
-    (hc : ∀ i j, ν i = ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j))
+    (hν : ∀ i j, ν (w.right i) = ν (w.right j) ↔ ν i = ν j)
+    (hc : ∀ i j, ν i = ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     {a : GL (Fin n) L} (ha : a ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0) :
     ∃ g ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0,
-      twist hσ a.val (monomial u c τ) g.val = g.val := by
-  obtain ⟨t, ht, hta⟩ := exists_diagonal_approx hσ hf hφ τ ha.2
-  have hw : .diagonal t ∈ box O L lev fun i j ↦ ν i = ν j := by
+      twist hσ a.val (iwahoriWeylLift u w) g.val = g.val := by
+  obtain ⟨t, ht, hta⟩ := exists_diagonal_approx hσ hf hφ w.right ha.2
+  have hd : .diagonal t ∈ box O L lev fun i j ↦ ν i = ν j := by
     intro i j
     obtain rfl | hij := eq_or_ne i j
     · simp [lev_self, ht]
     · simp [hij]
   -- the error of the approximate solution lies in the radical
-  have herr : .diagonal t - twist hσ a.val (monomial u c τ) (.diagonal t) ∈
+  have herr : .diagonal t - twist hσ a.val (iwahoriWeylLift u w) (.diagonal t) ∈
       box O L lev₁ fun i j ↦ ν i = ν j := by
-    have h := sub_mem hw (twist_mem_box_levi hσ hπ hφπ hu hν hc ha (fun _ _ _ ↦ rfl)
-      (by simp [lev_self]) lev_le lev_le hw)
+    have h := sub_mem hd (twist_mem_box_levi hσ hπ hφπ hu hν hc ha (fun _ _ _ ↦ rfl)
+      (by simp [lev_self]) lev_le lev_le hd)
     intro i j
     refine ⟨(h i j).1, ?_⟩
     obtain rfl | hij := eq_or_ne i j
-    · obtain ⟨i, rfl⟩ := τ.surjective i
+    · obtain ⟨i, rfl⟩ := w.right.surjective i
       rw [Matrix.sub_apply, twist_diagonal_apply_self, lev₁_self, Matrix.diagonal_apply_eq]
       exact hta i
     · exact (lev₁_of_ne hij).symm ▸ (h i j).2
@@ -595,7 +589,7 @@ private theorem exists_twist_eq_self {α : Type*} {ν : Fin n → α} (hu : v u.
     (fun _ ↦ twist_mem_box_levi hσ hπ hφπ hu hν hc ha (fun _ _ ↦ lev₁_of_ne)
       (by simp [lev₁_self]) lev₁_le lev₁_le') herr
   have hwz' : .diagonal t + z ∈ box O L lev fun i j ↦ ν i = ν j :=
-    add_mem hw (box_mono (fun i j h ↦ ⟨h, lev_le_lev₁ i j⟩) hz)
+    add_mem hd (box_mono (fun i j h ↦ ⟨h, lev_le_lev₁ i j⟩) hz)
   obtain ⟨g, hg, hgz⟩ := exists_val_eq hwz' fun i ↦ by
     have := (hz i i).2
     rw [lev₁_self] at this
@@ -610,25 +604,28 @@ private theorem exists_twist_eq_self {α : Type*} {ν : Fin n → α} (hu : v u.
 
 /-- The conditions on the levels for the matrices with support above, on or below the blocks. -/
 private theorem lev_ge {α : Type*} [LinearOrder α] {ν : Fin n → α}
-    (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j)) {i j : Fin n}
-    (hij : ν j ≤ ν i) : lev i j + c (τ i) - c (τ j) ≤ lev (τ i) (τ j) := by
+    (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) {i j : Fin n}
+    (hij : ν j ≤ ν i) : lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd ≤
+      lev (w.right i) (w.right j) := by
   obtain rfl | h := eq_or_ne i j
   · simp [lev_self]
   · have h₁ := hc j i hij
     have h₂ := lev_add_lev h
-    have h₃ := lev_add_lev (τ.injective.ne h)
+    have h₃ := lev_add_lev (w.right.injective.ne h)
     omega
 
 include hφπ hπ in
 private theorem surjOn_le (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f)
     {α : Type*} [LinearOrder α] {ν : Fin n → α} (hu : v u.val = exp (-1))
-    (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j)) (k : ℕ)
+    (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) (k : ℕ)
     {r s : Fin n → Fin n → Prop} (hsν : ∀ i j, s i j → ν i ≤ ν j)
-    (hs : ∀ i j, s i j → s (τ i) (τ j)) (hl : ∀ i j l, r i j → s j l → s i l)
+    (hs : ∀ i j, s i j → s (w.right i) (w.right j)) (hl : ∀ i j l, r i j → s j l → s i l)
     (hr : ∀ i j l, s i j → r j l → s i l)
     {x : Matrix (Fin n) (Fin n) L} (hx : x ∈ box O L lev r) {a : GL (Fin n) L}
     (ha : a.val ∈ box O L lev r) (ha' : a⁻¹.val ∈ box O L lev r) :
-    Set.SurjOn (fun z ↦ twist hσ x (a * monomial u c τ) z - z)
+    Set.SurjOn (fun z ↦ twist hσ x (a * iwahoriWeylLift u w) z - z)
       (box O L (fun i j ↦ k + lev i j) s) (box O L (fun i j ↦ k + lev i j) s) := by
   refine surjOn_of_mapsTo hf hφ (fun i j ↦ by have := lev_nonneg i j; omega) fun z hz ↦
     twist_mem_box hσ hπ hφπ hu (fun i j h ↦ ⟨hs i j h, ?_⟩) (fun i j l h h' ↦ ⟨hl i j l h h', ?_⟩)
@@ -641,12 +638,13 @@ private theorem surjOn_le (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residu
 
 include hf hφ hφπ hπ in
 private theorem surjOn_ge {α : Type*} [LinearOrder α] {ν : Fin n → α} (hu : v u.val = exp (-1))
-    (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j)) (k : ℕ)
+    (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) (k : ℕ)
     {r s : Fin n → Fin n → Prop} (hsν : ∀ i j, s i j → ν j ≤ ν i)
-    (hs : ∀ i j, s (τ i) (τ j) → s i j) (hl : ∀ i j l, r i j → s j l → s i l)
+    (hs : ∀ i j, s (w.right i) (w.right j) → s i j) (hl : ∀ i j l, r i j → s j l → s i l)
     (hr : ∀ i j l, s i j → r j l → s i l) {x a : GL (Fin n) L} (hx : x⁻¹.val ∈ box O L lev r)
     (ha : a.val ∈ box O L lev r) (ha' : a⁻¹.val ∈ box O L lev r) :
-    Set.SurjOn (fun z ↦ twist hσ x.val (a * monomial u c τ) z - z)
+    Set.SurjOn (fun z ↦ twist hσ x.val (a * iwahoriWeylLift u w) z - z)
       (box O L (fun i j ↦ k + lev i j) s) (box O L (fun i j ↦ k + lev i j) s) := by
   refine surjOn_of_subset_image hf hφ hπ hφπ (fun i j ↦ by have := lev_nonneg i j; omega)
     (twist_injective hσ x.isUnit _) fun y hy ↦
@@ -664,11 +662,12 @@ include hf hφ hφπ hπ in
 /-- The additive equation for conjugation by the monomial matrix itself, on the whole congruence
 lattice, splits into the block upper triangular part and the part strictly below. -/
 private theorem surjOn_top {α : Type*} [LinearOrder α] {ν : Fin n → α}
-    (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
-    (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j)) (k : ℕ)
+    (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (w.right i) ≤ ν (w.right j) ↔ ν i ≤ ν j)
+    (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) (k : ℕ)
     {Λ : Submodule O (Matrix (Fin n) (Fin n) L)}
     (hΛ : Λ = box O L (fun i j ↦ k + lev i j) fun _ _ ↦ True) :
-    Set.SurjOn (fun z ↦ twist hσ 1 (monomial u c τ) z - z) Λ Λ := by
+    Set.SurjOn (fun z ↦ twist hσ 1 (iwahoriWeylLift u w) z - z) Λ Λ := by
   have h1 : (1 : GL (Fin n) L).val ∈ box O L lev (· = ·) := by
     simpa using one_mem_box fun _ ↦ rfl
   have h1' : (1 : GL (Fin n) L)⁻¹.val ∈ box O L lev (· = ·) := by rwa [inv_one]
@@ -696,10 +695,11 @@ include hf hφ hφπ hπ in
 which is `1 + π 𝔄` for the Iwahori order `𝔄`, the equation is a small perturbation of the one for
 the identity, and all three parts are treated at the same time. -/
 private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : Fin n → α}
-    (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
-    (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j))
+    (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (w.right i) ≤ ν (w.right j) ↔ ν i ≤ ν j)
+    (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     {g₀ : GL (Fin n) L} (hg₀ : g₀ ∈ iwahoriStep O L n (n * 1)) :
-    ∃ g ∈ iwahoriStep O L n 0, twist hσ g₀.val (monomial u c τ) g.val = g.val := by
+    ∃ g ∈ iwahoriStep O L n 0, twist hσ g₀.val (iwahoriWeylLift u w) g.val = g.val := by
   have hg₁ := sub_one_mem_box hg₀
   obtain ⟨z, hz, hgz⟩ := LinearMap.surjOn_add_sub_id_of_surjOn_sub_id hπ.maximalIdeal_eq hφπ _
     (fg_box (fun i j ↦ by have := lev_nonneg i j; omega) _)
@@ -718,10 +718,10 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
   refine ⟨g, hg, ?_⟩
   beta_reduce at hgz
   rw [LinearMap.mulLeft_apply] at hgz
-  have hmul (y) : twist hσ g₀.val (monomial u c τ) y =
-      g₀.val * twist hσ 1 (monomial u c τ) y := by rw [twist_apply, twist_apply, one_mul]
+  have hmul (y) : twist hσ g₀.val (iwahoriWeylLift u w) y =
+      g₀.val * twist hσ 1 (iwahoriWeylLift u w) y := by rw [twist_apply, twist_apply, one_mul]
   rw [h, hmul, map_add, twist_one, mul_add, mul_one]
-  have hgz : g₀.val * twist hσ 1 (monomial u c τ) z = z - (g₀.val - 1) := by
+  have hgz : g₀.val * twist hσ 1 (iwahoriWeylLift u w) z = z - (g₀.val - 1) := by
     rw [sub_mul, one_mul, add_sub_cancel, sub_eq_iff_eq_add] at hgz
     rw [hgz]
     abel
@@ -730,22 +730,25 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
 
 include hσ hf hφ hφπ hπ in
 /-- The main theorem, for the Iwahori subgroup as the first step of its filtration. -/
-private theorem exists_twistedConjugate_mul_monomial_eq {α : Type*} [LinearOrder α] {ν : Fin n → α}
-    (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
-    (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j))
+private theorem exists_twistedConjugate_mul_iwahoriWeylLift_eq {α : Type*} [LinearOrder α]
+    {ν : Fin n → α}
+    (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (w.right i) ≤ ν (w.right j) ↔ ν i ≤ ν j)
+    (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     {x : GL (Fin n) L} (hx : x ∈ iwahoriStep O L n 0) :
     ∃ g ∈ iwahoriStep O L n 0,
-      (GeneralLinearGroup.map σ).twistedConjugate (x * monomial u c τ) g = monomial u c τ := by
+      (GeneralLinearGroup.map σ).twistedConjugate (x * iwahoriWeylLift u w) g =
+        iwahoriWeylLift u w := by
   have hF := isIwahoriFiltration_iwahoriStep (O := O) (L := L) ν
   -- Lang's theorem on the two unipotent radicals
   have hU := langSurjOn_unitriangular hσ ν (K := leviSubgroup ν L ⊓ iwahoriStep O L n 0)
-    (m := monomial u c τ) fun y hy a ha ↦ by
+    (m := iwahoriWeylLift u w) fun y hy a ha ↦ by
       simpa using surjOn_le hσ hπ hφπ hf hφ hu hc 0 (r := fun i j ↦ ν i ≤ ν j) (fun _ _ ↦ le_of_lt)
         (fun i j h ↦ not_le.1 fun h' ↦ h.not_ge ((hν j i).1 h')) (fun _ _ _ ↦ lt_of_le_of_lt)
         (fun _ _ _ ↦ lt_of_lt_of_le) (val_mem_box_unitriangular hy) (val_mem_box_levi_mono ha)
         (val_mem_box_levi_mono (inv_mem ha))
   have hV := langSurjOn_unitriangular hσ (toDual ∘ ν) (K := leviSubgroup ν L ⊓ iwahoriStep O L n 0)
-    (m := monomial u c τ) fun y hy a ha ↦ by
+    (m := iwahoriWeylLift u w) fun y hy a ha ↦ by
       simpa using surjOn_ge hσ hf hφ hπ hφπ hu hc 0 (r := fun i j ↦ ν j ≤ ν i)
         (s := fun i j ↦ ν j < ν i) (fun _ _ ↦ le_of_lt)
         (fun i j h ↦ not_le.1 fun h' ↦ h.not_ge ((hν i j).2 h')) (fun _ _ _ h h' ↦ h'.trans_le h)
@@ -753,8 +756,8 @@ private theorem exists_twistedConjugate_mul_monomial_eq {α : Type*} [LinearOrde
         (box_mono (fun _ _ h ↦ ⟨h.ge, le_rfl⟩) (val_mem_box_levi ha))
         (box_mono (fun _ _ h ↦ ⟨h.ge, le_rfl⟩) (val_mem_box_levi (inv_mem ha)))
   have hT : ∀ b ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0,
-      ∀ t ∈ {t | ∃ a ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0, t = a * monomial u c τ},
-        b * t ∈ {t | ∃ a ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0, t = a * monomial u c τ} := by
+      ∀ t ∈ {t | ∃ a ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0, t = a * iwahoriWeylLift u w}, b * t ∈
+        {t | ∃ a ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0, t = a * iwahoriWeylLift u w} := by
     rintro b hb _ ⟨a, ha, rfl⟩
     exact ⟨b * a, mul_mem hb ha, (mul_assoc _ _ _).symm⟩
   -- the filtration reduces to an element of `M` up to a deep error
@@ -767,8 +770,8 @@ private theorem exists_twistedConjugate_mul_monomial_eq {α : Type*} [LinearOrde
     simpa using hF.conj_mem _ g₂⁻¹ (inv_mem hg₂.2) y hy
   obtain ⟨g₃, hg₃, h₃⟩ := exists_twist_eq_self_of_mem hσ hf hφ hπ hφπ hu hν hc hy'
   refine ⟨g₁ * g₂ * g₃, mul_mem (mul_mem hg₁ hg₂.2) hg₃, ?_⟩
-  have h : (GeneralLinearGroup.map σ).twistedConjugate (y * (a * monomial u c τ)) g₂ =
-      g₂⁻¹ * y * g₂ * monomial u c τ := by
+  have h : (GeneralLinearGroup.map σ).twistedConjugate (y * (a * iwahoriWeylLift u w)) g₂ =
+      g₂⁻¹ * y * g₂ * iwahoriWeylLift u w := by
     rw [twistedConjugate_apply] at h₂ ⊢
     nth_rw 2 [← h₂]
     group
@@ -777,31 +780,31 @@ private theorem exists_twistedConjugate_mul_monomial_eq {α : Type*} [LinearOrde
 
 include hσ hf hφ hφπ hπ in
 /-- **Fundamental elements of `GL_n`.** Let `I` be the upper triangular Iwahori subgroup of
-`GL_n(L)` and let `m` be the monomial matrix with entry `u ^ c (τ i)` at `(τ i, i)`. Let `ν` be a
-labelling of the indices whose order is invariant under `τ`. Suppose that `m` is fundamental for the
-parabolic subgroup of `ν`: conjugation by `m` maps the part of `I` at the position `(i, j)` into
-`I`, for all `i` and `j` with `ν i ≤ ν j`. Then every element of `I m I` is `σ`-conjugate to `m` by
-an element of `I`. -/
-theorem exists_twistedConjugate_eq_diagonal_mul_permutationGL {α : Type*} [LinearOrder α]
+`GL_n(L)`, and let `m` be the monomial lift of an element `w` of the Iwahori–Weyl group for a
+uniformizer. Let `ν` be a labelling of the indices whose order is invariant under the permutation of
+`w`. Suppose that `m` is fundamental for the parabolic subgroup of `ν`: conjugation by `m` maps the
+part of `I` at the position `(i, j)` into `I`, for all `i` and `j` with `ν i ≤ ν j`. Then every
+element of `I m I` is `σ`-conjugate to `m` by an element of `I`. For `ν` the Newton point of `w` the
+last condition says that `w` is straight
+(`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`). -/
+theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le {α : Type*} [LinearOrder α]
     {ν : Fin n → α} (hu : (u : L) = algebraMap O L π)
-    (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
-    (hc : ∀ i j, ν i ≤ ν j →
-      (if τ j < τ i then 1 else 0) ≤ (if j < i then 1 else 0) + c (τ i) - c (τ j))
+    (hν : ∀ i j, ν (w.right i) ≤ ν (w.right j) ↔ ν i ≤ ν j)
+    (hc : ∀ i j, ν i ≤ ν j → (if w.right j < w.right i then 1 else 0) ≤
+      (if j < i then 1 else 0) + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
     {x : GL (Fin n) L}
-    (hx : x ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (fun i ↦ u ^ c i) *
-        permutationGL τ : GL (Fin n) L)
+    (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w)
       ((iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)))
       ((iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)))) :
     ∃ g ∈ (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)),
-      (GeneralLinearGroup.map σ).twistedConjugate x g =
-        GeneralLinearGroup.diagonal (fun i ↦ u ^ c i) * permutationGL τ := by
+      (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
   refine exists_twistedConjugate_eq_of_mem_doubleCoset (map_map_algebraMap_iwahori_of_surjective hσ
     (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)).ge (fun y hy ↦ ?_) hx
   have hI : iwahoriStep O L n 0 =
       (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)) := by
     rw [iwahoriStep, iwahoriFiltration_zero]
   rw [← hI] at hy ⊢
-  exact exists_twistedConjugate_mul_monomial_eq hσ hf hφ hπ hφπ
+  exact exists_twistedConjugate_mul_iwahoriWeylLift_eq hσ hf hφ hπ hφπ
     (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν hc hy
 
 end Box

@@ -137,6 +137,7 @@ def iwahoriFiltration (r : ℕ) : Subgroup (GL (Fin n) R) where
       (mul_mem_radicalPow_right (inv_mem_radicalPow (mem_radicalPow_zero_of_sub_one_mem hg)) hg)
 
 /-- Membership in the filtration, in terms of matrix entries. -/
+@[simp]
 theorem mem_iwahoriFiltration_iff {r : ℕ} {g : GL (Fin n) R} :
     g ∈ iwahoriFiltration n J r ↔
       ∀ i j : Fin n, (g.val - 1) i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊ := .rfl

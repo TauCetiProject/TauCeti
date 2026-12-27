@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
@@ -36,9 +35,10 @@ Let `m` be the monomial lift of a straight `w` for the uniformizer `π`
 `σ`-centralizer of `b` acts transitively on it.
 
 A straight element does not shift the fundamental alcove down along a root which is nonnegative on
-its Newton point (`RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg`). In coordinates this
-says that `m` is fundamental for the parabolic subgroup of the Newton point, and the result follows
-from `TauCeti.ADLV.exists_twistedConjugate_eq_diagonal_mul_permutationGL`.
+its Newton point. In coordinates this says that `m` is fundamental for the parabolic subgroup of the
+Newton point (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), and
+the result follows from
+`TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le`.
 
 The results hold for the fraction field of the Witt vectors of an algebraically closed field, and
 for the completion `Breve E` of the maximal unramified extension of a nonarchimedean local field `E`
@@ -86,32 +86,6 @@ variable {n : ℕ} [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSyst
   (hw : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
     (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w))
 
-include hw in
-/-- A straight element is fundamental for its Newton point, in coordinates. Here `ν` is a multiple
-of the Newton point. -/
-private theorem exists_fundamental_of_isStraight :
-    ∃ ν : Fin (n + 1) → ℤ, (∀ i, ν (w.right i) = ν i) ∧ ∀ i j, ν i ≤ ν j →
-      (if w.right j < w.right i then 1 else 0) ≤ (if j < i then 1 else 0) +
-        -(w.left (w.right i)).toAdd - -(w.left (w.right j)).toAdd := by
-  classical
-  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
-  have hper : diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w ∈ periodicPts (MonoidHom.id _) :=
-    mk_mem_periodicPts one_pos rfl
-  obtain ⟨m, x, h⟩ := RootPairing.exists_isNormTranslation hper
-  have hν := apply_up_right_apply_eq_of_isNormTranslation h
-  refine ⟨fun i ↦ x (.up i), hν, fun i j hij ↦ ?_⟩
-  obtain rfl | hne := eq_or_ne i j
-  · simp
-  -- the shift of the alcove along the root `(w j, w i)`
-  have hs := (RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg (one_mem _)
-    (fun f ↦ by simp) hper).1 hw ⟨(.up (w.right j), .up (w.right i)), by simpa using hne.symm⟩ (by
-      rw [RootPairing.root'_newtonPoint h, diagonalRootDatum_root'_apply]
-      refine div_nonneg (Int.cast_nonneg ?_) (Nat.cast_nonneg _)
-      simpa [hν] using hij)
-  rw [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv] at hs
-  simp only [symm_apply_apply] at hs
-  split_ifs at hs ⊢ <;> omega
-
 section DiscreteValuationRing
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f : ℕ}
@@ -133,10 +107,14 @@ Iwahori subgroup `I`: every element of `I m I` is `σ`-conjugate to `m` by an el
 theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight {x : GL (Fin (n + 1)) L}
     (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w) I I) :
     ∃ g ∈ I, (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
-  obtain ⟨ν, hν, hc⟩ := exists_fundamental_of_isStraight hw
-  rw [iwahoriWeylLift_apply] at hx ⊢
-  exact exists_twistedConjugate_eq_diagonal_mul_permutationGL hσ hf hφ hπ hφπ hu
-    (fun i j ↦ by rw [hν, hν]) hc hx
+  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
+  -- `y` is a positive multiple of the Newton point of `w`
+  obtain ⟨m, y, h⟩ := RootPairing.exists_isNormTranslation <|
+    mk_mem_periodicPts one_pos (IsFixedPt.isPeriodicPt
+      (f := MonoidHom.id (diagonalRootDatum.{v} (n + 1)).extendedAffineWeylGroup) rfl 1)
+  exact exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le hσ hf hφ hπ hφπ hu
+    (ν := fun i ↦ y (.up i)) (fun i j ↦ by simp [apply_up_right_apply_eq_of_isNormTranslation h])
+    ((isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff h).1 hw) hx
 
 /-- Every point of the affine Deligne–Lusztig set of `b` and a straight element `w` is the coset of
 an element `g` with `g⁻¹ b σ(g) = m`. -/
