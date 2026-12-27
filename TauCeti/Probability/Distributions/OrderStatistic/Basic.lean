@@ -148,7 +148,7 @@ theorem hasLaw_orderStatistic_iid_uniformMeasure (hindep : iIndepFun X P)
     HasLaw (fun ω => orderStatistic k fun i => X i ω)
       (betaMeasure ((k : ℝ) + 1) ((n : ℝ) - k)) P := by
   rw [← map_orderStatistic_pi_uniformMeasure]
-  exact (hasLaw_map (measurable_orderStatistic k).aemeasurable).comp (hindep.hasLaw_pi hlaw)
+  exact hindep.hasLaw_orderStatistic hlaw k
 
 /-! ### Quantile construction -/
 
@@ -200,7 +200,7 @@ theorem hasLaw_orderStatistic_iid_map_betaMeasure_quantile [IsProbabilityMeasure
     HasLaw (fun ω => orderStatistic k fun i => X i ω)
       ((betaMeasure ((k : ℝ) + 1) ((n : ℝ) - k)).map μ.quantile) P := by
   rw [← map_orderStatistic_pi_eq_map_betaMeasure_quantile]
-  exact (hasLaw_map (measurable_orderStatistic k).aemeasurable).comp (hindep.hasLaw_pi hlaw)
+  exact hindep.hasLaw_orderStatistic hlaw k
 
 end Law
 

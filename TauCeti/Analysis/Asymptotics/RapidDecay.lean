@@ -22,6 +22,7 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
 ## Main definitions
 
 * `TauCeti.HasRapidDecay H f`: `H x ^ r * ‖f x‖` is bounded for every `r`.
+* `TauCeti.rapidDecaySubmodule 𝕜 E H`: the space of functions `X → E` of rapid decay.
 
 ## Main results
 
@@ -32,6 +33,9 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
 * `TauCeti.HasRapidDecay.comp`: if `f` has rapid decay with respect to `H`, then `f ∘ φ` has rapid
   decay with respect to every height `F` that is polynomially bounded by `H ∘ φ`. The case of the
   identity `φ` is a change of the height.
+* `TauCeti.rapidDecaySubmodule_le_of_hasModerateGrowth`: if `H'` has moderate growth with
+  respect to `H`, then functions of rapid decay with respect to `H` have rapid decay with respect to
+  `H'`. For two heights of moderate growth with respect to each other the spaces are thus equal.
 * `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
   decay if `|H|` is bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
@@ -218,6 +222,34 @@ theorem tendsto_zero (hf : HasRapidDecay H f) {l : Filter X}
 end HasRapidDecay
 
 end SeminormedAddGroup
+
+section Submodule
+
+variable (𝕜 E : Type*) [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [IsBoundedSMul 𝕜 E]
+
+/-- The functions `f : X → E` of **rapid decay** with respect to the height `H`, as a submodule of
+all functions. -/
+def rapidDecaySubmodule (H : X → ℝ) : Submodule 𝕜 (X → E) where
+  carrier := {f | HasRapidDecay H f}
+  add_mem' hf hg := hf.add hg
+  zero_mem' := hasRapidDecay_zero
+  smul_mem' c _ hf := hf.const_smul c
+
+variable {𝕜 E}
+
+@[simp]
+theorem mem_rapidDecaySubmodule {f : X → E} :
+    f ∈ rapidDecaySubmodule 𝕜 E H ↔ HasRapidDecay H f :=
+  Iff.rfl
+
+/-- **A larger height has fewer functions of rapid decay**: if `H'` has moderate growth with respect
+to `H`, the functions of rapid decay with respect to `H` have rapid decay with respect to `H'`. -/
+theorem rapidDecaySubmodule_le_of_hasModerateGrowth {H' : X → ℝ} (h : HasModerateGrowth H H') :
+    rapidDecaySubmodule 𝕜 E H ≤ rapidDecaySubmodule 𝕜 E H' :=
+  fun _ hf ↦ HasRapidDecay.comp (φ := id) hf h
+
+end Submodule
 
 section Mul
 

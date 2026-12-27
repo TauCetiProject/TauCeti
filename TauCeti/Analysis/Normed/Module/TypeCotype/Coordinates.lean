@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ProductRandomization
 public import TauCeti.Probability.RandomSums.FiniteSpace
-import TauCeti.Analysis.Normed.Operator.NNNorm
+import TauCeti.Analysis.Normed.Operator.Dense.Range
 
 /-!
 # Sharp bounds for coordinate maps of double random sums
@@ -46,8 +46,8 @@ theorem alphaMinus_eq_iSup_eNorm_finiteCoefficientProdEquiv :
   rw [alphaMinus_def]
   refine iSup_congr fun k ↦ iSup_congr fun l ↦ ?_
   let e := finiteCoefficientProdEquiv hν h0 (Fin k) (Fin l) E
-  rw [e.toContinuousLinearMap.opENorm_eq_iSup_div_of_surjective
-    (finiteCoefficientEquiv (ι := Fin k × Fin l) (X := E) hν h0).surjective]
+  rw [e.toContinuousLinearMap.opENorm_eq_iSup_of_denseRange
+    (finiteCoefficientEquiv (ι := Fin k × Fin l) (X := E) hν h0).surjective.denseRange]
   simp only [e, ContinuousLinearEquiv.coe_coe, finiteCoefficientProdEquiv_apply,
     eNorm_finiteCoefficientEquiv, lawNorm_finiteCoefficientEquiv]
 
@@ -59,8 +59,8 @@ theorem alphaPlus_eq_iSup_eNorm_finiteCoefficientProdEquiv_symm :
   rw [alphaPlus_def]
   refine iSup_congr fun k ↦ iSup_congr fun l ↦ ?_
   let e := finiteCoefficientProdEquiv hν h0 (Fin k) (Fin l) E
-  rw [e.symm.toContinuousLinearMap.opENorm_eq_iSup_div_of_surjective
-    (e.surjective.comp (finiteCoefficientEquiv (ι := Fin k × Fin l) (X := E) hν h0).surjective)]
+  rw [e.symm.toContinuousLinearMap.opENorm_eq_iSup_of_denseRange (e.surjective.comp
+    (finiteCoefficientEquiv (ι := Fin k × Fin l) (X := E) hν h0).surjective).denseRange]
   simp only [Function.comp_apply, e, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.symm_apply_apply]
   simp only [finiteCoefficientProdEquiv_apply, eNorm_finiteCoefficientEquiv,
