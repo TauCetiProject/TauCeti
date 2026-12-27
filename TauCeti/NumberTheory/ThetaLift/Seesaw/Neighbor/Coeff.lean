@@ -19,13 +19,16 @@ of a CM field, `j` is the indicator of a set `P` of places above a split prime `
 `-1` and `π` is a uniformiser on `P` with `N = π * conj π`.
 
 In the seesaw application, each column `x = γ_{·,m}` of `γ` is paired with a scalar `c` — its
-*isotropic coefficient*, the parameter determining the coordinate along the isotropic direction of
-the splitting (namely `s · u · c` for the seesaw scaling factors `s, u`) when `x` is lifted from
-`I^⊥/I` to `I^⊥` in the ambient space — to form a neighbour vector `(c, x)`, whose marked-row
-congruences require `c - π⁻¹ x_e` and `conj η * c - π⁻¹ x_{e''}` to be integral. The function
-`neighborCoeff e e'' j η π` supplies this scalar `c` for each column: it is `A π⁻¹ conj j` on the
-column of `e`, `A π⁻¹ (η j)` on the column of `e''` and `0` on the others, where
-`A = neighborScale j π`. The two identities below compute `neighborCoeff m - π⁻¹ γ_{e,m}`
+*isotropic coefficient*, the parameter determining, up to a fixed scalar, the coordinate along the
+isotropic part `I` of the splitting of the ambient hermitian space when `x` is lifted from `I^⊥/I`
+to `I^⊥` — to form a *neighbour vector* `(c, x)`. Here a neighbour vector (not to be confused with
+`IsDedekindDomain.HeightOneSpectrum.IsNeighborVector`) is a pair `(c, x)` consisting of a scalar
+`c` and a vector `x` such that `x_b` is integral for `b ≠ e, e''`, `conj π * x` is integral, `c`
+satisfies an auxiliary invariance condition away from `N`, and the two marked-row congruences
+`c - π⁻¹ x_e` and `conj η * c - π⁻¹ x_{e''}` are integral. The function `neighborCoeff e e'' j η π`
+supplies this scalar `c` for each column: when `e ≠ e''`, it is `A π⁻¹ conj j` on the column of
+`e`, `A π⁻¹ (η j)` on the column of `e''` and `0` on the others, where `A = neighborScale j π`.
+The two identities below compute `neighborCoeff m - π⁻¹ γ_{e,m}`
 (`neighborCoeff_sub_inv_mul_neighborMatrix_left`) and
 `conj η * neighborCoeff m - π⁻¹ γ_{e'',m}`
 (`star_mul_neighborCoeff_sub_inv_mul_neighborMatrix_right`), and find a single ring element
@@ -69,10 +72,9 @@ open Matrix
 variable {R ι : Type*} [CommRing R] [StarRing R] [DecidableEq ι]
 
 /-- The isotropic coefficient `c` paired with each column `x = γ_{·,m}` of the neighbour matrix
-`γ = neighborMatrix e e'' j η π` to form a neighbour vector `(c, x)` (the parameter determining the
-isotropic coordinate `s · u · c` when `x` is lifted from `I^⊥/I` to `I^⊥`). When `e ≠ e''`, it is
-`A π⁻¹ conj j` on the column of `e`, `A π⁻¹ (η j)` on the column of `e''`, and `0` on the others,
-where `A = neighborScale j π`. -/
+`γ = neighborMatrix e e'' j η π` to form a neighbour vector `(c, x)` (in the seesaw sense
+described in the module docstring). When `e ≠ e''`, it is `A π⁻¹ conj j` on the column of `e`,
+`A π⁻¹ (η j)` on the column of `e''`, and `0` on the others, where `A = neighborScale j π`. -/
 def neighborCoeff (e e'' : ι) (j η : R) (π : Rˣ) : ι → R :=
   Pi.single e (neighborScale j π * ↑π⁻¹ * star j) +
     Pi.single e'' (neighborScale j π * ↑π⁻¹ * (η * j))
