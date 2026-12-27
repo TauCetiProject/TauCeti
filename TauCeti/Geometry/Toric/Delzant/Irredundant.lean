@@ -20,11 +20,11 @@ facet normals `u j ∈ N` and the support constants `c j` of a rational simple p
 that the polytope recovers the presentation: two rational simple presentations, indexed by finite
 types, describe the same polytope exactly when one is a relabelling of the other
 (`TauCeti.Toric.IsRationalSimple.facetPolyhedron_eq_iff`). In particular this holds for Delzant
-presentations (`TauCeti.Toric.IsDelzant.facetPolyhedron_eq_iff`). So the facets of the polytope,
-their primitive inward normals and their support constants are well defined, independently of how
-the polytope was presented. This is what makes the Delzant construction and the moment-polytope
-invariant of a symplectic toric manifold or orbifold depend only on the polytope, and what gives
-sense to a label on each facet.
+presentations, which are rational simple (`TauCeti.Toric.IsDelzant.isRationalSimple`). So the
+facets of the polytope, their primitive inward normals and their support constants are well
+defined, independently of how the polytope was presented. This is what makes the Delzant
+construction and the moment-polytope invariant of a symplectic toric manifold or orbifold depend
+only on the polytope, and what gives sense to a label on each facet.
 
 The proof combines two facts. An irredundant presentation of a polyhedron by nonzero functionals
 is unique up to relabelling and positive rescaling of the constraints
@@ -36,10 +36,9 @@ all `1`.
 
 ## Main results
 
-* `TauCeti.Toric.IsRationalSimple.facetPolyhedron_eq_iff`,
-  `TauCeti.Toric.IsDelzant.facetPolyhedron_eq_iff`: two finite rational simple, respectively
-  Delzant, presentations in an integral lattice describe the same polytope exactly when they agree
-  up to relabelling.
+* `TauCeti.Toric.IsRationalSimple.facetPolyhedron_eq_iff`: two finite rational simple
+  presentations in an integral lattice, for instance two Delzant presentations, describe the same
+  polytope exactly when they agree up to relabelling.
 * `TauCeti.Toric.eq_of_isRationalSimple_of_facetPolyhedron_eq`: two finite sets of pairs (inward
   normal, support constant) whose rational simple presentations cut out the same polytope are equal.
 
@@ -89,16 +88,6 @@ theorem IsRationalSimple.facetPolyhedron_eq_iff [Finite ι] [Finite ι'] (hi : I
     refine ⟨e, 1, fun j ↦ ⟨one_pos, ?_, by simp [(h j).2]⟩⟩
     ext x
     simp [(h j).1]
-
-/-- **A Delzant polytope determines its presentation.** Two Delzant presentations in an integral
-lattice, indexed by finite types, describe the same polytope exactly when they agree up to
-relabelling the facets: same inward normals and same support constants. -/
-theorem IsDelzant.facetPolyhedron_eq_iff [Finite ι] [Finite ι'] (hi : IsIntegralLattice i)
-    (hΔ : IsDelzant i u c) (hΔ' : IsDelzant i u' c') :
-    facetPolyhedron i u c = facetPolyhedron i u' c' ↔
-      ∃ e : ι ≃ ι', ∀ j, u' (e j) = u j ∧ c' (e j) = c j :=
-  have := hi.finiteDimensional
-  hΔ.isRationalSimple.facetPolyhedron_eq_iff hi hΔ'.isRationalSimple
 
 /-- **A rational simple polytope determines its facet set.** Two finite sets of pairs (inward
 normal, support constant) whose rational simple presentations cut out the same polytope are equal.

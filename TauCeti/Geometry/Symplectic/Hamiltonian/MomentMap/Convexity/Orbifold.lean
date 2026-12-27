@@ -155,12 +155,13 @@ theorem exists_isConvexChart_isomorphismClasses
     IsConvexChart.image_of_isOpenMap hπ.continuous hπ.isOpenMap ?_⟩
   simpa only [comp_def, hμ'] using hU
 
-/-- **The local cones of an orbifold moment map.** Let `C` be a proper étale Lie groupoid with a
-symplectic form `σ` on its objects, and let a compact commutative Lie group `G` act smoothly on the
-objects, preserving `σ`, with a moment map `μ` induced by a map `μ'` on the coarse space of `C`.
-Then `μ'`, read in the continuous dual `𝔤*`, maps the neighbourhood filter of the class of an object
-`x` onto the neighbourhood filter of `μ x` within `μ x + localCone I' μ x`. -/
-theorem map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone
+omit [IsProperEtaleGroupoid I' J C] in
+/-- **The local cones of an orbifold moment map.** Let `C` be a Lie groupoid, not necessarily proper
+or étale, with a symplectic form `σ` on its objects, and let a compact commutative Lie group `G` act
+smoothly on the objects, preserving `σ`, with a moment map `μ` induced by a map `μ'` on the coarse
+space of `C`. Then `μ'`, read in the continuous dual `𝔤*`, maps the neighbourhood filter of the
+class of an object `x` onto the neighbourhood filter of `μ x` within `μ x + localCone I' μ x`. -/
+theorem map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone [IsLieGroupoid I' J C]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)

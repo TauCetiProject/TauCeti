@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.LocalToGlobal.ExtremePoints
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.AffineSpan
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 
@@ -133,12 +134,13 @@ include J
 
 variable [CompactSpace (Quotient (isIsomorphicSetoid C))]
 
+omit [IsProperEtaleGroupoid I' J C] in
 /-- **The moment image of a compact symplectic orbifold has finitely many extreme points.** Let `C`
-be a proper étale Lie groupoid with compact coarse space and a symplectic form `σ` on its objects.
-Let a compact commutative Lie group `G` act smoothly on the objects, preserving `σ`, with a moment
-map `μ` induced by a map `μ'` on the coarse space. Then the image of `μ'` has finitely many extreme
+be a Lie groupoid with compact coarse space and a symplectic form `σ` on its objects. Let a compact
+commutative Lie group `G` act smoothly on the objects, preserving `σ`, with a moment map `μ`
+induced by a map `μ'` on the coarse space. Then the image of `μ'` has finitely many extreme
 points. -/
-theorem finite_extremePoints_range_isomorphismClasses
+theorem finite_extremePoints_range_isomorphismClasses [IsLieGroupoid I' J C]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -151,13 +153,13 @@ theorem finite_extremePoints_range_isomorphismClasses
   have hq := h.map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone J hσ hG hμ' (x q)
   rwa [← hμ', hx] at hq
 
-omit [CompactSpace (Quotient (isIsomorphicSetoid C))] in
-/-- **An object over an extreme point of the moment image is fixed by the torus.** Let `C` be a
-proper étale Lie groupoid with a symplectic form `σ` on its objects. Let a compact connected
-commutative Lie group `G`, a torus, act smoothly on the objects, preserving `σ`, with a moment map
-`μ` induced by a map `μ'` on the coarse space. If `μ x` is an extreme point of the image of `μ'`,
-then `G` fixes `x`. -/
-theorem mem_fixedPoints_of_mem_extremePoints_isomorphismClasses [PreconnectedSpace G]
+omit [IsProperEtaleGroupoid I' J C] [CompactSpace (Quotient (isIsomorphicSetoid C))] in
+/-- **An object over an extreme point of the moment image is fixed by the torus.** Let `C` be a Lie
+groupoid with a symplectic form `σ` on its objects. Let a compact connected commutative Lie group
+`G`, a torus, act smoothly on the objects, preserving `σ`, with a moment map `μ` induced by a map
+`μ'` on the coarse space. If `μ x` is an extreme point of the image of `μ'`, then `G` fixes `x`. -/
+theorem mem_fixedPoints_of_mem_extremePoints_isomorphismClasses [IsLieGroupoid I' J C]
+    [PreconnectedSpace G]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -238,23 +240,22 @@ private theorem eq_zero_of_forall_weight_eq_zero [Finite (toPermHom G C).ker]
     refine h.isMinOn_of_map_nhds_eq J hσ hG hμ' hmap ?_ (mem_univ p)
     rintro _ ⟨z, rfl⟩
     simp [weightMomentMap_apply, hζ]
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- So the component along `ξ` is constant (`GroupLieAlgebra I G` is `E` by definition).
+  have hconst' (p) : μ' p ξ = μ' q ξ := by
+    have h₁ := hle (-ξ) (fun k ↦ by rw [map_neg, hξ, neg_zero]) p
+    have h₃ (p) : μ' p (-ξ) = -μ' p ξ := (μ' p).map_neg ξ
+    rw [h₃, h₃, neg_le_neg_iff] at h₁
+    exact h₁.antisymm (hle ξ hξ p)
+  have hconst (x y : C) : μ x ξ = μ y ξ := by
+    rw [← hμ' x, ← hμ' y]
+    exact (hconst' _).trans (hconst' _).symm
+  -- Hence `ξ_M = 0`, and `ξ` lies in the kernel of `ξ ↦ ξ_M`, which is trivial.
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  -- `ξ` lies in every isotropy algebra, so in the kernel of `ξ ↦ ξ_M`, which is trivial.
-  suffices hiso : ∀ x : C, ξ ∈ (InfinitesimalAction.fundamental I G I' C).isotropy x by
-    have hker := (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff (I' := I') (M := C)).2
-      fun t x ↦ Lie.mem_isotropy_fundamental_iff.1 (hiso x) t
-    rw [InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker] at hker
-    exact (Submodule.mem_bot ℝ).1 hker
-  intro x
-  refine h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
-    (.of_forall fun y ↦ ?_) BoundarylessManifold.isInteriorPoint
-  have h₁ := hle (-ξ) (fun k ↦ by rw [map_neg, hξ, neg_zero]) (Quotient.mk _ x)
-  have h₂ := hle ξ hξ (Quotient.mk _ y)
-  have h₃ (p) : μ' p (-ξ) = -μ' p ξ := (μ' p).map_neg ξ
-  rw [h₃, h₃, neg_le_neg_iff] at h₁
-  simpa only [hμ'] using h₁.trans h₂
+  have hker := ((InfinitesimalAction.fundamental I G I' C).mem_ker_toLinearMap_iff).2
+    (h.eq_zero_of_forall_apply_eq hσ.isNondegenerate hconst)
+  rw [InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker] at hker
+  exact (Submodule.mem_bot ℝ).1 hker
 
 /-- **The weights at a fixed object.** At the class of an object `x` fixed by `G`, the weights form
 a basis of `𝔤*`: for the dual basis `b` of `𝔤`, in which the periods of `G` have integer
@@ -307,7 +308,7 @@ private theorem exists_basis_map_nhds_of_mem_fixedPoints [T2Space G]
   have hb (ξ k) : b.repr ξ k = α k ξ := by
     rw [Basis.ofEquivFun_repr_apply, ← LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_ofInjectiveOfFinrankEq, LinearMap.pi_apply, ContinuousLinearMap.coe_coe]
-  refine ⟨b, fun ξ hξ k ↦ hint k ξ hξ, ?_⟩
+  refine ⟨b, fun ξ hξ k ↦ by rw [hb]; exact hint k ξ hξ, ?_⟩
   rw [hmap, b.range_weightMomentMap_of_repr hb]
 
 variable {N : Type*} [AddCommGroup N] {i : N →+ E}

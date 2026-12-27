@@ -668,18 +668,14 @@ theorem _root_.Module.Basis.range_weightMomentMap_of_repr {α : ι → StrongDua
     (b : Module.Basis ι ℝ 𝔱) (hα : ∀ ξ k, b.repr ξ k = α k ξ) :
     Set.range (weightMomentMap α) = {ν | ∀ k, ν (b k) ≤ 0} := by
   classical
+  have := Module.Finite.of_basis b
+  -- The negated weights are the dual basis of `b`, read in `𝔱*`.
+  let b' := (b.dualBasis.map LinearMap.toContinuousLinearMap).map (LinearEquiv.neg ℝ)
+  have hb' : -⇑b' = α := funext fun k ↦ ContinuousLinearMap.ext fun ξ ↦ by
+    simp [b', hα]
+  rw [← hb', b'.range_weightMomentMap_neg]
   ext ν
-  refine ⟨?_, fun hν ↦ ⟨(WithLp.toLp 2 fun k ↦ √(-2 * ν (b k)), 0), ?_⟩⟩
-  · rintro ⟨z, rfl⟩ k
-    simp only [weightMomentMap_apply, ← hα, b.repr_self, Finsupp.single_apply, ite_mul, one_mul,
-      zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)]
-  · ext ξ
-    have hsq (k : ι) : √(-2 * ν (b k)) ^ 2 = -2 * ν (b k) := Real.sq_sqrt (by linarith [hν k])
-    rw [weightMomentMap_apply]
-    nth_rw 2 [← b.sum_repr ξ]
-    simp only [hsq, PiLp.zero_apply, hα, map_sum, map_smul, smul_eq_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ by ring
+  simp [b', Module.Basis.dualBasis_repr]
 
 open scoped Pointwise in
 /-- **Weights with the same cone modulo an annihilator.** If the annihilator of a set `S` plus the
