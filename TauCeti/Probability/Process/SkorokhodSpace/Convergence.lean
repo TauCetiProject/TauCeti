@@ -16,6 +16,7 @@ import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -51,6 +52,8 @@ original path, using the same small-oscillation partition and interpolation mach
 * `TauCeti.Cadlag.tendsto_of_forall_apply_eq`: applying varying maps to the values of a
   J1-convergent family preserves J1 convergence, if the maps converge jointly with their argument.
 * `TauCeti.Cadlag.isClosed_setOf_monotone`: the monotone paths form a J1-closed set.
+* `TauCeti.Cadlag.tendsto_timeChange`: paths changed by time changes tending pointwise to the
+  identity converge to the path.
 * `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_tendsto_of_continuousAt`: time changes realizing J1
   convergence can be chosen to send a continuity time `s` of the limit to prescribed times that
@@ -225,6 +228,13 @@ theorem tendsto_of_tendsto_orderIso {r : ι → ℝ≥0 ≃o ℝ≥0}
       (iSup₂_le_iff.1 hxi ((r i).symm (m i t)) hs)
   exact (edist_triangle _ _ _).trans ((add_le_add hxy hy).trans_eq (ENNReal.add_halves δ))
 
+/-- If time changes converge pointwise to the identity, then the changed paths converge to the
+path. -/
+theorem tendsto_timeChange {e : ι → ℝ≥0 ≃o ℝ≥0} (he : ∀ t, Tendsto (fun i ↦ e i t) l (𝓝 t))
+    (y : Cadlag E) : Tendsto (fun i ↦ y.timeChange (e i)) l (𝓝 y) :=
+  tendsto_of_tendsto_orderIso (r := fun i ↦ (e i).symm)
+    (OrderIso.tendsto_symm_apply (e₀ := .refl _) he) fun T ↦ by simpa using tendsto_const_nhds
+
 /-- A fixed time change of the half-line acts continuously on the J1 space. -/
 theorem continuous_timeChange (c : ℝ≥0 ≃o ℝ≥0) :
     Continuous fun x : Cadlag E ↦ x.timeChange c := by
@@ -312,9 +322,7 @@ theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
   constructor
   · intro h
     obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
-    refine ⟨r, fun t ↦ EMetric.tendsto_nhds.2 fun ε hε ↦ ?_, hx⟩
-    filter_upwards [EMetric.tendstoUniformly_iff.1 hr ε hε] with i hi
-    simpa using hi (r i t)
+    exact ⟨r, OrderIso.tendsto_symm_apply (e₀ := .refl _) hr.tendsto_at, hx⟩
   · rintro ⟨r, hr, hx⟩
     exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
       tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)

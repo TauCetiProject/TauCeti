@@ -8,9 +8,13 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
+import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
+import TauCeti.Topology.Order.Monotone.JointContinuity
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Shift, stopping and concatenation of càdlàg paths
@@ -28,13 +32,22 @@ The three maps are Borel measurable for a second-countable state space, since ea
 image is an evaluation of an input. They are continuous for the J1 topology at every path that is
 continuous at `s` (`TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
 `TauCeti.Cadlag.continuousAt_concat`), and the shift is then jointly continuous in the time and the
-path (`TauCeti.Cadlag.continuousAt_shift₂`). They rest on the fact that J1 convergence towards a
-path continuous at `s` can be realized by time changes fixing `s`, or sending `s > 0` to nearby
-times (`TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt` and
+path (`TauCeti.Cadlag.continuousAt_shift₂`). These results rest on the fact that J1 convergence
+towards a path continuous at `s` can be realized by time changes fixing `s`, or sending `s > 0` to
+nearby times (`TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt` and
 `TauCeti.Cadlag.exists_orderIso_apply_eq_of_tendsto_of_continuousAt`, in
-`TauCeti.Probability.Process.SkorokhodSpace.Convergence`). Continuity at `s` is needed:
-`x n = 1_{[1 + 1/n, ∞)}` converges to `x = 1_{[1, ∞)}`, but `shift 1 (x n) = 1_{[1/n, ∞)}` does not
-converge to `shift 1 x`, the constant path at `1`, since the values at `0` do not.
+`TauCeti.Probability.Process.SkorokhodSpace.Convergence`).
+
+For the shift and for stopping, continuity at `s` is also necessary
+(`TauCeti.Cadlag.continuousAt_shift_iff`, `TauCeti.Cadlag.continuousAt_shift₂_iff`,
+`TauCeti.Cadlag.continuousAt_stop_iff`): `x n = 1_{[1 + 1/n, ∞)}` converges to `x = 1_{[1, ∞)}`,
+but `shift 1 (x n) = 1_{[1/n, ∞)}` does not converge to `shift 1 x`, the constant path at `1`, since
+the values at `0` do not. Concatenation at `s` is continuous at `(x, y)` in exactly one more case:
+`x` may jump at `s` if `y` starts from the value `x s`, up to inseparability
+(`TauCeti.Cadlag.continuousAt_concat_iff`). The jump of `concat s x y` at `s` is then that of `x`.
+If the jump of a path close to `x` comes slightly after `s`, the concatenation jumps at `s` instead,
+to a value close to `x s`; if it comes slightly before `s`, the concatenation is close to `x s` from
+that jump until `s`, where it passes to a path starting close to `x s`.
 
 Stopping at `s` moves a path by at most `e^{-s}` in the J1 distance, so J1 convergence can be tested
 on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`).
@@ -54,6 +67,11 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.continuousAt_shift₂`: joint continuity of the shift in the time and the path.
+* `TauCeti.Cadlag.continuousAt_shift_iff`, `TauCeti.Cadlag.continuousAt_shift₂_iff`,
+  `TauCeti.Cadlag.continuousAt_stop_iff`, `TauCeti.Cadlag.continuousAt_concat_iff`: the exact points
+  of J1 continuity.
+* `Filter.Tendsto.cadlagConcat_of_inseparable`: convergence of concatenations when the second
+  limit path starts from the value of the first one at the cut time.
 * `TauCeti.Cadlag.tendsto_concat_of_orderIso`: convergence of concatenations whose first paths are
   aligned uniformly before the cut time by time changes that fix it and tend pointwise to the
   identity before it; the limit path may jump at the cut time.
@@ -72,7 +90,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 public section
 
 open Filter Set
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology Uniformity
 
 namespace TauCeti.Cadlag
 
@@ -418,6 +436,176 @@ theorem continuousAt_shift₂ {x : Cadlag E} (hx : ContinuousAt x s) :
 theorem continuousAt_shift {x : Cadlag E} (hx : ContinuousAt x s) :
     ContinuousAt (shift s) x :=
   (continuousAt_shift₂ hx).comp (f := fun x ↦ (s, x)) (by fun_prop)
+
+/-- Shifting by `s` is J1 continuous at a path exactly when the path is continuous at `s`. -/
+@[simp] theorem continuousAt_shift_iff {x : Cadlag E} :
+    ContinuousAt (shift s) x ↔ ContinuousAt x s := by
+  refine ⟨fun h ↦ continuousAt_eval_iff.1 ?_, continuousAt_shift⟩
+  simpa [Function.comp_def] using (continuous_eval_zero (E := E)).continuousAt.comp h
+
+/-- The shift is jointly J1 continuous in the time and the path at `(s, x)` exactly when `x` is
+continuous at `s`. -/
+@[simp] theorem continuousAt_shift₂_iff {x : Cadlag E} :
+    ContinuousAt (fun p : ℝ≥0 × Cadlag E ↦ shift p.1 p.2) (s, x) ↔ ContinuousAt x s :=
+  ⟨fun h ↦ continuousAt_shift_iff.1 (h.comp (f := fun x ↦ (s, x)) (by fun_prop)),
+    continuousAt_shift₂⟩
+
+/-- Stopping at `s` is J1 continuous at a path exactly when the path is continuous at `s`. -/
+@[simp] theorem continuousAt_stop_iff {x : Cadlag E} :
+    ContinuousAt (stop s) x ↔ ContinuousAt x s := by
+  refine ⟨fun h ↦ continuousAt_eval_iff.1 ?_, continuousAt_stop⟩
+  -- The stopped path is constant after `s`, hence continuous at `s + 1`, where its value is `x s`.
+  have hc : ContinuousAt (stop s x) (s + 1) := by
+    rw [← concat_const_eq_stop, continuousAt_coe_concat_iff_of_gt (lt_add_one s), coe_const]
+    exact continuousAt_const
+  simpa [Function.comp_def] using (continuousAt_eval_iff.2 hc).comp h
+
+/-- If concatenation at `s` is J1 continuous at `(x, y)` and `x` jumps at `s`, then `y` starts from
+the value of `x` at `s`, up to inseparability. -/
+private theorem inseparable_of_continuousAt_concat {x y : Cadlag E}
+    (h : ContinuousAt (fun p : Cadlag E × Cadlag E ↦ concat s p.1 p.2) (x, y))
+    (hx : ¬ContinuousAt x s) : Inseparable (x s) (y 0) := by
+  rcases eq_zero_or_pos s with rfl | hs
+  · exact absurd x.continuousAt_zero hx
+  have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs⟩
+  -- The dilation of ratio `c n > 1` moves the time `s` of `x` to the earlier time `(c n)⁻¹ * s`.
+  obtain ⟨c, -, hc1, hc⟩ := exists_seq_strictAnti_tendsto (1 : ℝ≥0)
+  have hc0 (n : ℕ) : 0 < c n := one_pos.trans (hc1 n)
+  have hxc : Tendsto (fun n ↦ x.timeChange (.mulLeft₀ (c n) (hc0 n))) atTop (𝓝 x) :=
+    tendsto_timeChange (fun t ↦ by simpa using hc.mul_const t) x
+  have hu : Tendsto (fun n ↦ (c n)⁻¹ * s) atTop (𝓝 s) := by
+    simpa using (hc.inv₀ one_ne_zero).mul_const s
+  have hlt (n : ℕ) : (c n)⁻¹ * s < s :=
+    mul_lt_of_lt_one_left hs (inv_lt_one_of_one_lt₀ (hc1 n))
+  by_contra hy
+  -- The complement of the closure of `x s` contains the value `y 0` of the concatenation at `s` and
+  -- its left limit there, so it contains the values near `s` of the concatenations close to it.
+  have hU : ∀ b, ¬Inseparable (x s) b → (closure {x s})ᶜ ∈ 𝓝 b := fun b hb ↦
+    isClosed_closure.compl_mem_nhds fun h ↦ hb (specializes_iff_mem_closure.2 h).inseparable
+  have hlim : Function.leftLim (concat s x y) s = Function.leftLim x s :=
+    leftLim_congr_of_lt ⟨_, (concat s x y).isCadlag.tendsto_nhdsLT_leftLim s⟩
+      fun _ ↦ concat_apply_of_lt
+  have hleft : ¬Inseparable (x s) (Function.leftLim (concat s x y) s) := fun h ↦
+    hx (x.isCadlag.inseparable_leftLim_iff.1 (hlim ▸ h.symm))
+  have hev := eventually_nhds_apply_mem (x := concat s x y) (t := s) (hU _ hleft)
+    (by simpa using hU _ hy)
+  have hval (n : ℕ) : concat s (x.timeChange (.mulLeft₀ (c n) (hc0 n))) y ((c n)⁻¹ * s) = x s := by
+    simp [hlt, (hc0 n).ne']
+  have hout : ∀ᶠ n in atTop, concat s (x.timeChange (.mulLeft₀ (c n) (hc0 n))) y ((c n)⁻¹ * s) ∈
+      (closure {x s})ᶜ :=
+    ((h.tendsto.comp (hxc.prodMk_nhds tendsto_const_nhds)).prodMk_nhds hu).eventually hev
+  obtain ⟨n, hn⟩ := hout.exists
+  rw [hval] at hn
+  exact hn (subset_closure (mem_singleton (x s)))
+
+section Inseparable
+
+variable {x y : ι → Cadlag E} {x₀ y₀ : Cadlag E} {r φ : ι → ℝ≥0 ≃o ℝ≥0}
+
+/-- Let `r` align `x i` with `x₀`, let `φ i` send `s` to `min s (r i s)`, and let
+`(r i)⁻¹ (φ i t) → s` jointly in `i` and `t → s`. Then just before `s` the concatenation of `x i`
+and `y i` read through `φ i` is close to that of `x₀` and `y₀`: both are close to the left limit of
+`x₀`. -/
+private theorem tendsto_concat_nhdsLT
+    (hxr : TendstoLocallyUniformly (fun i t ↦ x i (r i t)) x₀ l)
+    (hφs : ∀ i, φ i s = min s (r i s))
+    (hσ : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm (φ p.1 p.2)) (l ×ˢ 𝓝 s) (𝓝 s)) :
+    Tendsto (fun p : ι × ℝ≥0 ↦ (concat s x₀ y₀ p.2, concat s (x p.1) (y p.1) (φ p.1 p.2)))
+      (l ×ˢ 𝓝[<] s) (𝓤 E) := by
+  have hx₀ := x₀.isCadlag.tendsto_nhdsLT_leftLim s
+  have hlt : ∀ᶠ p : ι × ℝ≥0 in l ×ˢ 𝓝[<] s, p.2 < s := tendsto_snd.eventually self_mem_nhdsWithin
+  have hφlt {p : ι × ℝ≥0} (hp : p.2 < s) : φ p.1 p.2 < min s (r p.1 s) :=
+    hφs p.1 ▸ (φ p.1).strictMono hp
+  have hσ' := hσ.mono_left (prod_mono le_rfl (nhdsWithin_le_nhds (s := Iio s)))
+  have hσlt : ∀ᶠ p : ι × ℝ≥0 in l ×ˢ 𝓝[<] s, (r p.1).symm (φ p.1 p.2) ∈ Iio s := by
+    filter_upwards [hlt] with p hp
+    exact (r p.1).symm_apply_lt.2 ((hφlt hp).trans_le (min_le_right _ _))
+  have hx := hxr.tendsto_apply_of_tendsto tendsto_fst hσ'
+    (hx₀.comp (tendsto_nhdsWithin_iff.2 ⟨hσ', hσlt⟩))
+  refine (((hx₀.comp tendsto_snd).prodMk_nhds hx).congr' ?_).mono_right (nhds_le_uniformity _)
+  filter_upwards [hlt] with p hp
+  simp [hp, (hφlt hp).trans_le (min_le_left _ _)]
+
+/-- Let `r` align `x i` with `x₀`, let `y i → y₀`, let `y₀` start from the value of `x₀` at `s`, up
+to inseparability, let `φ i` send `s` to `min s (r i s)`, and let `φ i t → s` and
+`(r i)⁻¹ (φ i t) → s` jointly in `i` and `t → s`. Then just after `s`, and at `s`, the concatenation
+of `x i` and `y i` read through `φ i` is close to that of `x₀` and `y₀`: both are close to the value
+of `x₀` at `s`. -/
+private theorem tendsto_concat_nhdsGE
+    (hxr : TendstoLocallyUniformly (fun i t ↦ x i (r i t)) x₀ l) (hy : Tendsto y l (𝓝 y₀))
+    (h : Inseparable (x₀ s) (y₀ 0)) (hφs : ∀ i, φ i s = min s (r i s))
+    (hφ : Tendsto (fun p : ι × ℝ≥0 ↦ φ p.1 p.2) (l ×ˢ 𝓝 s) (𝓝 s))
+    (hσ : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm (φ p.1 p.2)) (l ×ˢ 𝓝 s) (𝓝 s)) :
+    Tendsto (fun p : ι × ℝ≥0 ↦ (concat s x₀ y₀ p.2, concat s (x p.1) (y p.1) (φ p.1 p.2)))
+      (l ×ˢ 𝓝[≥] s) (𝓤 E) := by
+  have hle : l ×ˢ 𝓝[≥] s ≤ l ×ˢ 𝓝 s := prod_mono le_rfl nhdsWithin_le_nhds
+  have hge : ∀ᶠ p : ι × ℝ≥0 in l ×ˢ 𝓝[≥] s, s ≤ p.2 := tendsto_snd.eventually self_mem_nhdsWithin
+  have h₁ : Tendsto (fun p : ι × ℝ≥0 ↦ concat s x₀ y₀ p.2) (l ×ˢ 𝓝[≥] s) (𝓝 (y₀ 0)) := by
+    simpa [Function.comp_def] using (isRightContinuous_iff_continuousWithinAt_Ici.1
+      (concat s x₀ y₀).isCadlag.isRightContinuous s).tendsto.comp tendsto_snd
+  refine (h₁.prodMk_nhds ?_).mono_right (nhds_le_uniformity _)
+  simp only [concat_apply]
+  refine Tendsto.if ?_ ?_
+  · -- While the clock `φ i` is before `s`, it is after `r i s`: read `x₀` from `s` on.
+    have hσ' := hσ.mono_left ((inf_le_left (b := 𝓟 {p | φ p.1 p.2 < s})).trans hle)
+    have hσge : ∀ᶠ p in l ×ˢ 𝓝[≥] s ⊓ 𝓟 {p | φ p.1 p.2 < s},
+        (r p.1).symm (φ p.1 p.2) ∈ Ici s := by
+      filter_upwards [hge.filter_mono inf_le_left, mem_inf_of_right (mem_principal_self _)]
+        with p hp hp'
+      have hmin : min s (r p.1 s) ≤ φ p.1 p.2 := hφs p.1 ▸ (φ p.1).monotone hp
+      exact (r p.1).le_symm_apply.2 ((min_le_iff.1 hmin).resolve_left (not_le.2 hp'))
+    simpa [← h.nhds_eq] using hxr.tendsto_apply_of_tendsto (tendsto_fst.mono_left inf_le_left) hσ'
+      ((isRightContinuous_iff_continuousWithinAt_Ici.1 x₀.isCadlag.isRightContinuous
+        s).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hσ', hσge⟩))
+  · have h₂ : Tendsto (fun p : ι × ℝ≥0 ↦ (y p.1, φ p.1 p.2 - s)) (l ×ˢ 𝓝[≥] s) (𝓝 (y₀, 0)) := by
+      refine (hy.comp tendsto_fst).prodMk_nhds ?_
+      simpa using (hφ.mono_left hle).sub_const s
+    exact ((continuousAt_eval₂_iff.2 y₀.continuousAt_zero).tendsto.comp h₂).mono_left inf_le_left
+
+/-- **Concatenation at a jump.** If `x i → x₀` and `y i → y₀` in the J1 topology and `y₀` starts
+from the value of `x₀` at `s`, up to inseparability, then the concatenations at `s` converge, even
+if `x₀` jumps at `s`. -/
+theorem _root_.Filter.Tendsto.cadlagConcat_of_inseparable (hx : Tendsto x l (𝓝 x₀))
+    (hy : Tendsto y l (𝓝 y₀)) (h : Inseparable (x₀ s) (y₀ 0)) :
+    Tendsto (fun i ↦ concat s (x i) (y i)) l (𝓝 (concat s x₀ y₀)) := by
+  rcases eq_zero_or_pos s with rfl | hs
+  · simpa using hy
+  obtain ⟨r, hr, hxr⟩ := tendsto_iff_exists_orderIso_tendstoLocallyUniformly.1 hx
+  obtain ⟨q, hq, hyq⟩ := tendsto_iff_exists_orderIso_tendstoLocallyUniformly.1 hy
+  -- The clock `φ i` follows `r i`, then `q i` from the time `min s (r i s)` on.
+  obtain ⟨φ, hφs, hφ, hφr, hφq⟩ := OrderIso.exists_tendsto_splice (c := fun i ↦ min s (r i s)) hs
+    (fun t _ ↦ hr t) hq (fun i ↦ lt_min hs (pos_of_gt ((r i).strictMono hs)))
+    (by simpa using (tendsto_const_nhds (x := s)).min (hr s))
+  have hφ' (t : ℝ≥0) : Tendsto (fun p : ι × ℝ≥0 ↦ φ p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
+    Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (φ i).monotone) hφ continuousAt_id
+  refine tendsto_iff_exists_orderIso_tendstoLocallyUniformly.2 ⟨φ, hφ,
+    tendstoLocallyUniformly_iff_forall_tendsto.2 fun t ↦ ?_⟩
+  rcases lt_trichotomy t s with ht | rfl | ht
+  · refine (tendstoLocallyUniformly_iff_forall_tendsto.1 hxr t).congr' ?_
+    filter_upwards [hφr t ht, tendsto_snd.eventually (Iio_mem_nhds ht),
+      (hφ' t).eventually_lt_const ht] with p h₁ h₂ h₃
+    rw [concat_apply_of_lt h₂, concat_apply_of_lt h₃, h₁]
+  · have hr' : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
+      Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (r i).symm.monotone)
+        (OrderIso.tendsto_symm_apply (e₀ := .refl _) hr) continuousAt_id
+    have hσ := hr'.comp (tendsto_fst.prodMk (hφ' t))
+    rw [← nhdsLT_sup_nhdsGE, prod_sup, tendsto_sup]
+    exact ⟨tendsto_concat_nhdsLT hxr hφs hσ, tendsto_concat_nhdsGE hxr hy h hφs (hφ' t) hσ⟩
+  · refine ((tendstoLocallyUniformly_iff_forall_tendsto.1 hyq (t - s)).comp
+      (tendsto_fst.prodMk (tendsto_snd.sub_const s))).congr' ?_
+    filter_upwards [hφq t ht, tendsto_snd.eventually (Ioi_mem_nhds ht)] with p h₁ h₂
+    simp [h₁, concat_apply_of_le (mem_Ioi.1 h₂).le]
+
+end Inseparable
+
+/-- Concatenation at `s` is J1 continuous at `(x, y)` exactly when `x` is continuous at `s` or `y`
+starts from the value of `x` at `s`, up to inseparability. -/
+@[simp] theorem continuousAt_concat_iff {x y : Cadlag E} :
+    ContinuousAt (fun p : Cadlag E × Cadlag E ↦ concat s p.1 p.2) (x, y) ↔
+      ContinuousAt x s ∨ Inseparable (x s) (y 0) :=
+  ⟨fun h ↦ or_iff_not_imp_left.2 (inseparable_of_continuousAt_concat h),
+    fun h ↦ h.elim continuousAt_concat
+      ((continuousAt_fst (p := (x, y))).tendsto.cadlagConcat_of_inseparable continuousAt_snd)⟩
 
 end Continuity
 

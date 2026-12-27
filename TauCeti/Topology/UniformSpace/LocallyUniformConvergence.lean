@@ -97,6 +97,12 @@ gluing on open sets: if `F` converges locally uniformly on each open set `Gᵢ`,
 Hausdorff space, the limits agree on the overlaps and `F` converges locally uniformly on the union
 to the glued limit (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion`).
 
+If `Fᵢ → f` locally uniformly, `iₖ` tends along the filter of the convergence, `xₖ → a` and
+`f (xₖ) → b`, then `F_{iₖ} (xₖ) → b`, even if `f` is not continuous at `a`
+(`TendstoLocallyUniformly.tendsto_apply_of_tendsto`). If the convergence is only locally uniform on
+a set `s`, the same holds when `a ∈ s` and `xₖ → a` within `s`
+(`TendstoLocallyUniformlyOn.tendsto_apply_of_tendsto`).
+
 If maps into a topological space converge locally uniformly after composition with an inducing map
 into a uniform space, for instance an embedding, they converge continuously at every point where the
 limit is continuous (`Topology.IsInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly`).
@@ -287,6 +293,28 @@ theorem TendstoLocallyUniformly.comp_tendsto {ι ι' α β : Type*} [Topological
     (h : TendstoLocallyUniformly F f p) (hψ : Tendsto ψ q p) :
     TendstoLocallyUniformly (fun i ↦ F (ψ i)) f q :=
   tendstoLocallyUniformlyOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 h).comp_tendsto hψ)
+
+/-- Let `F → f` locally uniformly on `s`, and let `a ∈ s`. If `x k → a` within `s` and
+`f (x k) → b`, then `F (i k) (x k) → b` whenever `i k` tends along the filter of the convergence.
+The function `f` need not be continuous at `a` within `s`. -/
+theorem TendstoLocallyUniformlyOn.tendsto_apply_of_tendsto {ι κ α β : Type*} [TopologicalSpace α]
+    [UniformSpace β] {F : ι → α → β} {f : α → β} {p : Filter ι} {q : Filter κ} {s : Set α}
+    {i : κ → ι} {x : κ → α} {a : α} {b : β} (h : TendstoLocallyUniformlyOn F f p s)
+    (hi : Tendsto i q p) (ha : a ∈ s) (hx : Tendsto x q (𝓝[s] a))
+    (hf : Tendsto (fun k ↦ f (x k)) q (𝓝 b)) : Tendsto (fun k ↦ F (i k) (x k)) q (𝓝 b) :=
+  hf.congr_uniformity
+    ((tendstoLocallyUniformlyOn_iff_forall_tendsto.1 h a ha).comp (hi.prodMk hx))
+
+/-- Let `F → f` locally uniformly. If `x k → a` and `f (x k) → b`, then `F (i k) (x k) → b` whenever
+`i k` tends along the filter of the convergence. The function `f` need not be continuous at `a`: the
+points `x k` may approach `a` from one side only, where `f` has the limit `b`. -/
+theorem TendstoLocallyUniformly.tendsto_apply_of_tendsto {ι κ α β : Type*} [TopologicalSpace α]
+    [UniformSpace β] {F : ι → α → β} {f : α → β} {p : Filter ι} {q : Filter κ} {i : κ → ι}
+    {x : κ → α} {a : α} {b : β} (h : TendstoLocallyUniformly F f p) (hi : Tendsto i q p)
+    (hx : Tendsto x q (𝓝 a)) (hf : Tendsto (fun k ↦ f (x k)) q (𝓝 b)) :
+    Tendsto (fun k ↦ F (i k) (x k)) q (𝓝 b) :=
+  (tendstoLocallyUniformlyOn_univ.2 h).tendsto_apply_of_tendsto hi (mem_univ a)
+    (by rwa [nhdsWithin_univ]) hf
 
 /-- Let `e` be an inducing map into a uniform space, for instance an embedding. If the maps
 `e ∘ F (i, ·)` converge to `e ∘ f` locally uniformly, then `F (i, y) → f x` as `i → l` and `y → x`
