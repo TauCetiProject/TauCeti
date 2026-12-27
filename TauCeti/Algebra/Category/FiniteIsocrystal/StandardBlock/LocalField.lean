@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Invariant
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Linear.Conj
-import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # The endomorphism algebra of a simple isocrystal over `Breve E`

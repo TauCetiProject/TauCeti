@@ -162,6 +162,12 @@ theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
   ValuativeExtension.irreducible_algebraMap_integer_iff_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_breve_surjective
 
+/-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
+theorem _root_.Irreducible.isUniformizer_algebraMap_breve {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
+  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
+  rwa [Valuation.HasExtension.val_algebraMap] at h
+
 /-- A unit `π : Eˣ` is a uniformizer of `E` if and only if its image in `Breve E` is a uniformizer
 for the canonical valuation of `Breve E`. -/
 theorem isUniformizer_algebraMap_iff {π : Eˣ} :
@@ -176,20 +182,12 @@ theorem isUniformizer_algebraMap_iff {π : Eˣ} :
       ⟨ϖ, irreducible_algebraMap_integer_breve_iff.1
         ((isUniformizer_valuation_coe_iff (K := Breve E)).1 hϖB), rfl⟩
   · obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible E π).1 hπ
-    have hu := (irreducible_algebraMap_integer_breve_iff.2 hϖ).isUniformizer_valuation
-      (K := Breve E)
-    rwa [Valuation.HasExtension.val_algebraMap, hϖπ] at hu
+    exact hϖπ ▸ hϖ.isUniformizer_algebraMap_breve
 
 /-- **Every uniformizer of `E` remains a uniformizer of `Breve E`.** -/
 theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
     (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) :=
   isUniformizer_algebraMap_iff.2 hπ
-
-/-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
-theorem _root_.Irreducible.isUniformizer_algebraMap_breve {π : 𝒪[E]} (hπ : Irreducible π) :
-    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
-  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
-  rwa [Valuation.HasExtension.val_algebraMap] at h
 
 /-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
