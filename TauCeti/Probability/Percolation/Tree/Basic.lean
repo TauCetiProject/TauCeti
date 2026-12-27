@@ -216,10 +216,10 @@ theorem antitone_reachLevel :
   exact ⟨x.take m, mem_rootCluster_of_prefix (List.take_prefix m x) hx,
     by simp [hxl, hmn]⟩
 
-/-- Trees with the same vertices through depth `n` have the same probability of reaching
+/-- Trees with the same vertices at depth `n` have the same probability of reaching
 generation `n`. -/
 theorem percolationLaw_reachLevel_congr (S : LocallyFiniteTree) (n : ℕ)
-    (hTS : ∀ x : List ℕ, x.length ≤ n → (T.IsVertex x ↔ S.IsVertex x)) (p : I) :
+    (hTS : ∀ x : List ℕ, x.length = n → (T.IsVertex x ↔ S.IsVertex x)) (p : I) :
     T.percolationLaw p {ω | ∃ x ∈ T.rootCluster ω, x.length = n} =
       S.percolationLaw p {ω | ∃ x ∈ S.rootCluster ω, x.length = n} := by
   rw [percolationLaw_def, percolationLaw_def,
@@ -233,10 +233,11 @@ theorem percolationLaw_reachLevel_congr (S : LocallyFiniteTree) (n : ℕ)
   intro x
   by_cases hx : x.length = n
   · simp only [hx, and_true, mem_rootCluster_iff, Set.mem_ofPred_eq]
-    rw [hTS x hx.le]
-    refine and_congr Iff.rfl (forall_congr' fun k ↦ ?_)
-    refine imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ ?_
-    rw [hTS (x.take k) (by simp [List.length_take, hx])]
+    rw [hTS x hx]
+    refine and_congr_right fun hxS ↦ forall_congr' fun k ↦ ?_
+    have hT : T.IsVertex (x.take k) := .of_prefix (List.take_prefix k x) ((hTS x hx).2 hxS)
+    have hS : S.IsVertex (x.take k) := .of_prefix (List.take_prefix k x) hxS
+    simp only [hT, hS]
   · simp [hx]
 
 /-- The probability that the open cluster of the root is infinite. -/
