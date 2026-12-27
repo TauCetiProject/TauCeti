@@ -78,6 +78,10 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `TauCeti.IsProConstructible.image` — a spectral map into a T₀ prespectral space carries
   pro-constructible subsets of a compact, quasi-sober, quasi-separated prespectral space to
   pro-constructible subsets, because the constructible topology of the target is Hausdorff.
+* `TauCeti.IsProConstructible.image_of_isCompact` only requires compactness of the subset.
+* `IsSpectralMap.isProConstructible_image_inter` treats intersections of compact opens.
+  `IsSpectralMap.isProConstructible_range_inter` restricts the range to a compact open,
+  and `IsSpectralMap.isProConstructible_range_inter_prod` specializes this to rectangles.
 * `TauCeti.IsProConstructible.closure_eq_setOfPred_specializes` — **the closure of a
   pro-constructible subset is its set of specializations**; hence
   `.isClosed_iff_stableUnderSpecialization`.
@@ -441,6 +445,19 @@ theorem IsProConstructible.eq_sInter_of_stableUnderGeneralization (hs : IsProCon
 
 end CompactConstructible
 
+/-- A spectral map into a T₀ prespectral space carries compact pro-constructible subsets
+of a quasi-sober, quasi-separated prespectral space to pro-constructible subsets. -/
+theorem IsProConstructible.image_of_isCompact [QuasiSober X] [PrespectralSpace X]
+    [QuasiSeparatedSpace X] [PrespectralSpace Y] [T0Space Y] {s : Set X} {f : X → Y}
+    (hs : IsProConstructible s) (hc : IsCompact s) (hf : IsSpectralMap f) :
+    IsProConstructible (f '' s) := by
+  let : CompactSpace s := isCompact_iff_compactSpace.1 hc
+  let : QuasiSober s := hs.quasiSober
+  let : QuasiSeparatedSpace s := hs.quasiSeparatedSpace
+  let : PrespectralSpace s := hs.prespectralSpace
+  rw [Set.image_eq_range, ← Set.image_univ]
+  exact isProConstructible_univ.image (hf.comp hs.isSpectralMap_subtypeVal)
+
 /-- **A surjective generalizing spectral map onto a spectral space is a quotient map.** The source
 need only be compact, quasi-sober, quasi-separated and prespectral. -/
 theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [CompactSpace X] [QuasiSober X]
@@ -503,30 +520,35 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- The image of the intersection of two quasi-compact opens is pro-constructible.
 Quasi-separatedness supplies compactness of the intersection even when the source is not
 quasi-compact. -/
-theorem isProConstructible_image_inter [T0Space X] [QuasiSober X] [PrespectralSpace X]
+theorem isProConstructible_image_inter [QuasiSober X] [PrespectralSpace X]
     [QuasiSeparatedSpace X] [T0Space Y] [PrespectralSpace Y] {f : X → Y}
     (hf : IsSpectralMap f) {U V : Set X} (hU : IsCompact U) (hV : IsCompact V)
     (hoU : IsOpen U) (hoV : IsOpen V) : TauCeti.IsProConstructible (f '' (U ∩ V)) := by
   have hc := hU.inter_of_isOpen hV hoU hoV
-  have hp := hc.isProConstructible (hoU.inter hoV)
-  let : SpectralSpace ↥(U ∩ V) := hp.spectralSpace_of_isCompact hc
-  rw [Set.image_eq_range, ← Set.image_univ]
-  exact TauCeti.isProConstructible_univ.image (hf.comp hp.isSpectralMap_subtypeVal)
+  exact (hc.isProConstructible (hoU.inter hoV)).image_of_isCompact hc hf
+
+/-- The range of a spectral map restricted to a compact open subset of its target
+is pro-constructible. -/
+theorem isProConstructible_range_inter [QuasiSober X] [PrespectralSpace X]
+    [QuasiSeparatedSpace X] [T0Space Y] [PrespectralSpace Y] {f : X → Y}
+    (hf : IsSpectralMap f) {W : Set Y} (hc : IsCompact W) (ho : IsOpen W) :
+    TauCeti.IsProConstructible (Set.range f ∩ W) := by
+  rw [Set.inter_comm, ← Set.image_preimage_eq_inter_range]
+  have h := hc.preimage_of_isOpen hf ho
+  exact (h.isProConstructible (ho.preimage hf.continuous)).image_of_isCompact h hf
 
 /-- The image relation of a spectral pair, restricted to a rectangle of quasi-compact opens,
 is pro-constructible. For the descent relation in Scholze, *Étale cohomology of diamonds*,
 Proposition 9.6, take both opens to be `W`. The two inverse images are the two pullbacks
 of `W`, and separatedness is used through the quasi-separatedness of the relation space. -/
 theorem isProConstructible_range_inter_prod {Z : Type*} [TopologicalSpace Z]
-    [T0Space X] [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X]
+    [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X]
     [T0Space (Y × Z)] [PrespectralSpace (Y × Z)] {p : X → Y} {q : X → Z}
-    (hf : IsSpectralMap fun x ↦ (p x, q x)) (hp : IsSpectralMap p) (hq : IsSpectralMap q)
+    (hf : IsSpectralMap fun x ↦ (p x, q x))
     {U : Set Y} {V : Set Z} (hU : IsCompact U) (hV : IsCompact V)
     (hoU : IsOpen U) (hoV : IsOpen V) :
     TauCeti.IsProConstructible (Set.range (fun x ↦ (p x, q x)) ∩ U ×ˢ V) := by
-  rw [Set.inter_comm, ← Set.image_preimage_eq_inter_range, Set.mk_preimage_prod]
-  exact hf.isProConstructible_image_inter (hU.preimage_of_isOpen hp hoU)
-    (hV.preimage_of_isOpen hq hoV) (hoU.preimage hp.continuous) (hoV.preimage hq.continuous)
+  exact hf.isProConstructible_range_inter (hU.prod hV) (hoU.prod hoV)
 
 /-- The equalizer of two spectral maps into a T₀ prespectral space is pro-constructible.
 The source need not be spectral or compact. -/
