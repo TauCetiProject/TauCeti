@@ -54,6 +54,8 @@ automorphisms of a semisimple Lie algebra that commute with a Cartan involution 
 
 * `TauCeti.Lie.CartanInvolution.lieExp_mem_ambientConnectedComponentOfOne`: `exp X ∈ K⁰` for
   `X ∈ 𝔨`.
+* `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_map_Ad`: `Ad k 𝔞` is maximal abelian in `𝔭`
+  for `k ∈ K`.
 * `TauCeti.Lie.CartanInvolution.exists_Ad_lie_eq_zero`: for `Y, H ∈ 𝔭`, some `k ∈ K⁰` makes
   `Ad k Y` commute with `H`.
 * `TauCeti.Lie.CartanInvolution.exists_Ad_mem` and
@@ -101,7 +103,7 @@ section Transport
 variable {D} {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
 
 /-- `Ad k`, for `k` fixed by the Cartan involution, commutes with its differential. -/
-private theorem conj_Ad_differential {k : G} (hk : k ∈ D.fixedSubgroup) :
+theorem conj_Ad_differential {k : G} (hk : k ∈ D.fixedSubgroup) :
     (Ad (I := I) k).conj D.differential = D.differential := by
   refine LieEquiv.ext fun X ↦ ?_
   have h := D.θ.lieEquiv_Ad (I := I) (I' := I) k ((Ad (I := I) k).symm X)
