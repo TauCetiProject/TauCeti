@@ -457,21 +457,15 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation
   set S := {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
   set T : ℝ → Set (ℝ × ℝ) :=
     fun R ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R
-  have hTm (R : ℝ) : MeasurableSet (T R) :=
-    (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
-  have hmono : Monotone T := fun _ _ h ↦ preimage_mono (puncturedSphereTruncation_mono h)
-  have hTS : ⋃ R, T R = S := iUnion_preimage_puncturedSphereTruncation ha
   have hTsub (R : ℝ) : T R ⊆ S := fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
-  -- Integrals over the truncations converge to integrals over `S`.
-  have hlim {f : ℝ × ℝ → ℝ} (hf : IntegrableOn f S) :
-      Tendsto (fun R ↦ ∫ z in T R, f z) atTop (𝓝 (∫ z in S, f z)) := by
-    simpa only [hTS] using tendsto_setIntegral_of_monotone hTm hmono (hTS ▸ hf)
   -- Both sides of the identity on the truncations converge as `R → ∞`.
-  refine tendsto_nhds_unique ((hlim hE).congr' ?_) (((hlim hA).add
+  refine tendsto_nhds_unique ((tendsto_setIntegral_puncturedSphereTruncation ha hE).congr' ?_)
+    (((tendsto_setIntegral_puncturedSphereTruncation ha hA).add
     (tendsto_smoothTransition_mul_sum_sub_intervalIntegral hHs hHouts ha hsep hout hB hBout
       hu.continuousOn hx hxout)).sub
-    (hlim (ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation hH hHs hHout hHouts ha
-      hsep hout hB hBout hu.continuousOn)))
+    (tendsto_setIntegral_puncturedSphereTruncation ha
+      (ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation hH hHs hHout hHouts ha
+        hsep hout hB hBout hu.continuousOn)))
   filter_upwards [eventually_ge_atTop 1] with R hR
   exact hω.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout hHouts ha
     hsep hout (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous) (hTsub R) hu hR
