@@ -6,16 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
-import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The coprime standard blocks are the ones whose endomorphism ring is a domain
 
-Let `σ` be an automorphism of a field `L` over a field `E`, and let `π ∈ L` be nonzero and fixed by
-`σ`. If `s` and `r > 0` have a common divisor `d > 1`, the endomorphism ring of the standard block
-`D(s, r)` has zero divisors, whatever the fixed field of `σ` is.
+Let `σ` be an automorphism of a field `L` over a commutative ring `E`, and let `π ∈ L` be nonzero
+and fixed by `σ`. If `s` and `r > 0` have a common divisor `d > 1`, the endomorphism ring of the
+standard block `D(s, r)` has zero divisors, whatever the fixed field of `σ` is.
 
 Suppose moreover that `σ` preserves a discrete valuation of rank one on `L` with uniformizer `π`.
 For coprime `s` and `r > 0` the block `D(s, r)` is then simple
@@ -23,9 +20,10 @@ For coprime `s` and `r > 0` the block `D(s, r)` is then simple
 under this hypothesis the endomorphism ring of `D(s, r)` is a domain exactly when `s` and `r` are
 coprime.
 
-For `s = d m` and `r = d n`, let `Π` be the inverse shift of `D(s, r)`, which satisfies
-`Π ^ r = π ^ (-s)`. The endomorphisms `Π ^ n` and `c = π ^ (-m)` commute and have the same `d`-th
-power, so `(Π ^ n - c) * ∑ i < d, Π ^ (n i) c ^ (d - 1 - i) = 0`, and neither factor is zero.
+For `s = d m` and `r = d n` with `d > 1`, the block `D(s, r)` has a nonzero vector `w` with
+`Φ ^ n w = π ^ m • w` (`TauCeti.FiniteIsocrystal.exists_ne_zero_frobenius_iterate_eq_zpow_smul`).
+The endomorphism with `e_0 ↦ w` and the endomorphism with `e_0 ↦ Φ ^ n e_0 - π ^ m • e_0` are
+nonzero, and the first one after the second one is zero.
 
 ## Main results
 
@@ -43,85 +41,55 @@ power, so `(Π ^ n - c) * ∑ i < d, Π ^ (n i) c ^ (d - 1 - i) = 0`, and neithe
 
 public section
 
-open CategoryTheory IntermediateField
+open CategoryTheory Function
 
 universe u
 
 namespace TauCeti.FiniteIsocrystal
 
-variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L}
+variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L}
   {π : L} {hπ : π ≠ 0} {s : ℤ} {r : ℕ}
-
-/-- For `a` fixed by `σ` and `k < r`, the coefficient at `e_(r-1)` of `Π ^ k a ^ l e_(r-1)` in
-`D(s, r)` is `a ^ l` if `k = 0`, and `0` otherwise. -/
-private theorem shift_pow_mul_diagonal_pow_hom_single_rev_zero [NeZero r] (hσπ : σ π = π)
-    (a : fixedField (Subgroup.zpowers (σ ^ r))) (ha : σ a = a) {k : ℕ} (hk : k < r) (l : ℕ) :
-    ((standardBlockShift (hπ := hπ) (s := s) hσπ ^ k * standardBlockDiagonal hπ s r a ^ l).asHom.hom
-      (Pi.single (Fin.rev 0) 1) : Fin r → L) (Fin.rev 0) = if k = 0 then (a : L) ^ l else 0 := by
-  have hc : (standardBlockDiagonal hπ s r a ^ l).asHom.hom (Pi.single (Fin.rev 0) 1) =
-      (a : L) ^ l • (Pi.single (Fin.rev 0) 1 : Fin r → L) := by
-    rw [← map_pow, standardBlockDiagonal_hom_single, SubmonoidClass.coe_pow,
-      Function.iterate_fixed (by rw [map_pow, ha]), Pi.smul_single_one]
-  have hP := standardBlockShift_pow_hom_single_rev_zero (hπ := hπ) (s := s) hσπ ⟨k, hk⟩
-  rw [End.mul_asHom, hom_comp, LinearMap.comp_apply, hc, map_smul, hP, Pi.smul_apply]
-  by_cases h : k = 0
-  · subst h; simp
-  · rw [Pi.single_eq_of_ne, smul_zero, ite_eq_right h]
-    exact fun h' => h (congrArg Fin.val (Fin.rev_injective h')).symm
 
 /-- **The endomorphism ring of a non-coprime block has zero divisors.** If `σ` fixes `π` and `s` and
 `r > 0` are not coprime, then `End D(s, r)` has zero divisors. -/
 theorem not_noZeroDivisors_end_standardBlock [NeZero r] (hσπ : σ π = π)
     (hsr : ¬s.natAbs.Coprime r) : ¬NoZeroDivisors (End (standardBlock σ hπ s r)) := by
   intro _
-  obtain ⟨n, hn⟩ := Nat.gcd_dvd_right s.natAbs r
-  obtain ⟨m, hm⟩ := Int.natCast_dvd.2 (Nat.gcd_dvd_left s.natAbs r)
-  have hd0 : 0 < s.natAbs.gcd r := Nat.gcd_pos_of_pos_right _ (NeZero.pos r)
-  have hd1 : s.natAbs.gcd r ≠ 1 := mt Nat.coprime_iff_gcd_eq_one.mpr hsr
-  generalize s.natAbs.gcd r = d at hn hm hd0 hd1
+  obtain ⟨d, hd, hds, n, hn⟩ := Nat.Prime.not_coprime_iff_dvd.1 hsr
+  obtain ⟨m, hm⟩ := Int.natCast_dvd.2 hds
   have hn0 : 0 < n := Nat.pos_of_mul_pos_left (hn ▸ NeZero.pos r)
-  have hfix : σ (π ^ (-m)) = π ^ (-m) := by rw [map_zpow₀, hσπ]
-  let a : fixedField (Subgroup.zpowers (σ ^ r)) := ⟨π ^ (-m), by
-    rw [mem_fixedField_zpowers_iff, AlgEquiv.coe_pow]; exact Function.iterate_fixed hfix r⟩
-  let c := standardBlockDiagonal hπ s r a
-  let P := standardBlockShift (hπ := hπ) (s := s) (r := r) hσπ
-  have hcomm : Commute (P ^ n) c :=
-    Commute.pow_left (standardBlockShift_mul_diagonal hσπ (x := a) (y := a) hfix.symm) n
-  have hpow : (P ^ n) ^ d = c ^ d := by
-    rw [← pow_mul, mul_comm n d, ← hn, ← map_pow]
-    refine standardBlockShift_pow_rank_eq_diagonal hσπ ?_
-    rw [SubmonoidClass.coe_pow, ← zpow_natCast, ← zpow_mul, hm]
-    congr 1
-    ring
-  have hcoord (k l : ℕ) (hk : k < r) := shift_pow_mul_diagonal_pow_hom_single_rev_zero
-    (hπ := hπ) (s := s) hσπ a hfix hk l
-  have h0 := hcomm.mul_geom_sum₂ d
-  rw [hpow, sub_self] at h0
-  have hu : (a : L) ≠ 0 := zpow_ne_zero _ hπ
-  have hnr : n < r := hn ▸ lt_mul_left hn0 (by omega)
-  -- Neither factor vanishes: their coefficients at `e_(r-1)` are `-π ^ (-m)` and `π ^ (-m (d-1))`.
-  rcases mul_eq_zero.1 h0 with h | h
-  · have h1 := hcoord n 0 hnr
-    have h2 := hcoord 0 1 (NeZero.pos r)
-    rw [pow_zero, mul_one, sub_eq_zero.1 h, ite_eq_right hn0.ne'] at h1
-    rw [pow_zero, one_mul, pow_one, h1] at h2
-    exact hu (by simpa using h2.symm)
-  · have h1 : ∑ i ∈ Finset.range d, ((P ^ (n * i) * c ^ (d - 1 - i)).asHom.hom
-        (Pi.single (Fin.rev 0) 1) : Fin r → L) (Fin.rev 0) = 0 := by
-      have h1 := congrFun (LinearMap.congr_fun (congrArg (fun f => f.asHom.hom) h)
-        (Pi.single (Fin.rev 0) 1)) (Fin.rev 0)
-      simp only [End.sum_asHom, hom_sum, LinearMap.sum_apply, Finset.sum_apply, ← pow_mul] at h1
-      -- The carrier of `D(s, r)` is `Fin r → L`, whose zero vector is the zero function.
-      exact h1
-    rw [Finset.sum_eq_single 0] at h1
-    · rw [mul_zero, hcoord 0 _ (NeZero.pos r)] at h1
-      exact pow_ne_zero _ hu (by simpa using h1)
-    · intro i hi hi0
-      have hlt : n * i < r := by
-        rw [hn, mul_comm d]
-        exact Nat.mul_lt_mul_of_pos_left (Finset.mem_range.1 hi) hn0
-      rw [hcoord _ _ hlt, ite_eq_right (Nat.mul_ne_zero hn0.ne' hi0)]
-    · exact fun h => absurd (Finset.mem_range.2 hd0) h
+  have hnr : n < r := hn ▸ lt_mul_left hn0 hd.one_lt
+  have hfix (k : ℕ) (l : ℤ) : σ^[k] (π ^ l) = π ^ l := iterate_fixed (by rw [map_zpow₀, hσπ]) k
+  set D := standardBlock σ hπ s r
+  set e : D := Pi.single 0 1
+  have he : D.frobenius^[r] e = π ^ s • e := standardBlock_frobenius_iterate_rank_single_zero
+  obtain ⟨w, hw0, hw⟩ := exists_ne_zero_frobenius_iterate_eq_zpow_smul (hπ := hπ) hσπ hm hn
+  have hwr : D.frobenius^[r] w = π ^ s • w := by
+    have h := LinearMap.iterate_mul_apply_eq_zpow_smul (by simpa using hσπ) hw d
+    rwa [mul_comm n d, ← hn, mul_comm m, ← hm] at h
+  have hur : D.frobenius^[r] (D.frobenius^[n] e - π ^ m • e) =
+      π ^ s • (D.frobenius^[n] e - π ^ m • e) := by
+    rw [iterate_map_sub, ← iterate_add_apply, add_comm, iterate_add_apply, he,
+      frobenius_iterate_smul, frobenius_iterate_smul, hfix, hfix, he, smul_sub,
+      smul_comm (π ^ m)]
+  let f : End D := .of (standardBlockLift w hwr)
+  let g : End D := .of (standardBlockLift _ hur)
+  have hf : f.asHom.hom e = w := standardBlockLift_hom_single_zero w hwr
+  have hg : g.asHom.hom e = D.frobenius^[n] e - π ^ m • e := standardBlockLift_hom_single_zero _ hur
+  have hfg : f * g = 0 := standardBlock_end_ext (by
+    rw [End.mul_asHom, hom_comp, LinearMap.comp_apply, hg, map_sub, map_smul,
+      Hom.hom_frobenius_iterate, hf, hw, sub_self, End.zero_asHom, hom_zero,
+      LinearMap.zero_apply])
+  rcases mul_eq_zero.1 hfg with h | h
+  · exact hw0 (by rw [← hf, h, End.zero_asHom, hom_zero, LinearMap.zero_apply])
+  · -- `Φ ^ n e_0 = e_n` is not a multiple of `e_0`, because `0 < n < r`.
+    rw [h, End.zero_asHom, hom_zero, LinearMap.zero_apply, eq_comm, sub_eq_zero,
+      standardBlock_frobenius_iterate_single_zero ⟨n, hnr⟩] at hg
+    have hne : (⟨n, hnr⟩ : Fin r) ≠ 0 := fun h => hn0.ne' (congrArg Fin.val h)
+    have h1 := congrFun hg ⟨n, hnr⟩
+    rw [Pi.single_eq_same, Pi.smul_apply, show e ⟨n, hnr⟩ = 0 from Pi.single_eq_of_ne hne 1,
+      smul_zero] at h1
+    exact one_ne_zero h1
 
 /-- **The endomorphism ring of `D(s, r)` is a domain exactly when `s` and `r` are coprime**, for
 `r > 0`, if `σ` fixes a uniformizer `π` of a discrete valuation of rank one which it preserves. It

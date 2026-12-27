@@ -671,12 +671,14 @@ theorem finiteDimensional_end {E L : Type*} [Field E] [Field L] [Algebra E L] {�
   have := IsScalarTower.of_compHom E L D
   have := finiteDimensional_semilinearCentralizer (F := E) (hσ := σ.commutes) (φ := D.frobenius) hσ
     (by rw [D.frobenius_surjective.range_eq, Submodule.span_univ])
-  let f : End D →ₗ[E] semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius :=
-    { toFun := fun g => ⟨D.endRingHom g,
-        mem_semilinearCentralizer_iff.2 ((D.mem_range_endRingHom _).1 ⟨g, rfl⟩)⟩
-      map_add' := fun g h => Subtype.ext (map_add D.endRingHom g h)
-      map_smul' := fun c g => Subtype.ext (LinearMap.ext fun x => by simp) }
-  exact .of_injective f fun g h hgh => D.endRingHom_injective (congrArg Subtype.val hgh)
+  let f : End D →ₐ[E] Module.End L D :=
+    { D.endRingHom with
+      commutes' := fun c => (D.endRingHom_algebraMap c).trans
+        (IsScalarTower.algebraMap_apply E L (Module.End L D) c).symm }
+  have hf (g : End D) : f g ∈ semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius :=
+    mem_semilinearCentralizer_iff.2 ((D.mem_range_endRingHom _).1 ⟨g, rfl⟩)
+  exact .of_injective (f.codRestrict _ hf).toLinearMap
+    ((f.injective_codRestrict _ hf).2 D.endRingHom_injective)
 
 end FiniteIsocrystal
 

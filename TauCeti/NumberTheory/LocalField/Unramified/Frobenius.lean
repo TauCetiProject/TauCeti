@@ -78,8 +78,9 @@ transcendence degree over both `E` and `E^{ur}`.
   eigenvector with eigenvalue `ϖ ^ n`, for `n ≠ 0` and a unit `ϖ` of `E` of valuation `≠ 1`.
 * `TauCeti.MaxUnramifiedCompletion.periodicPts_frobenius`: the periodic points of `σ` are the
   elements of `E^{ur}`.
-* `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`: the
-  isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
+* `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`,
+  `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_unramifiedExtensionFrobenius`:
+  the isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
   `E_n / E`. This gives the coefficient field in the cyclic presentation of the endomorphism algebra
   of a standard isocrystal over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_pow_apply_of_pow_natCard_pow_eq_self`: `σ^m` raises the
@@ -489,6 +490,22 @@ theorem coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv (hn : n ≠ 0)
     unramifiedExtensionEmbedding_fixedFieldFrobeniusPowEquiv]
 
 end Frobenius
+
+/-- The isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius
+`unramifiedExtensionFrobenius` of `E_n / E`, which needs no choice of a local field structure on
+`E_n`. -/
+theorem coe_fixedFieldFrobeniusPowEquiv_symm_unramifiedExtensionFrobenius {n : ℕ} (hn : n ≠ 0)
+    (x : fixedField (Subgroup.zpowers (frobenius E ^ n))) :
+    ((fixedFieldFrobeniusPowEquiv E hn).symm (unramifiedExtensionFrobenius E (AlgebraicClosure E) n
+        (fixedFieldFrobeniusPowEquiv E hn x)) : Breve E) = frobenius E x := by
+  let F := unramifiedExtension E (AlgebraicClosure E) n
+  let := finiteIntermediateFieldValuativeRel E (AlgebraicClosure E) F
+  let := finiteIntermediateFieldTopology E (AlgebraicClosure E) F
+  have := finiteIntermediateField_isNonarchimedeanLocalField E (AlgebraicClosure E) F
+  have := finiteIntermediateField_valuativeExtension E (AlgebraicClosure E) F
+  have : IsUnramified E F := isUnramified_unramifiedExtension
+  rw [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv]
+  exact coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv hn x
 
 /-! ### Algebraic elements and transcendence of `Breve E` -/
 

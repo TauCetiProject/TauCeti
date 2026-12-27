@@ -69,9 +69,9 @@ theorem simple_iff_existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible
 
 /-- Over `Breve E`, the standard block `D(s, r)` with `r > 0` is simple exactly when `s` and `r` are
 coprime. -/
-theorem simple_standardBlock_iff {π : 𝒪[E]} (hπ : Irreducible π)
-    {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] :
-    Simple (FiniteIsocrystal.standardBlock (frobenius E) hπ₀ s r) ↔ s.natAbs.Coprime r :=
+theorem simple_standardBlock_iff {π : 𝒪[E]} (hπ : Irreducible π) {s : ℤ} {r : ℕ} [NeZero r] :
+    Simple (FiniteIsocrystal.standardBlock (frobenius E) hπ.algebraMap_breve_ne_zero s r) ↔
+      s.natAbs.Coprime r :=
   FiniteIsocrystal.simple_standardBlock_iff (frobenius_valuation_eq (E := E))
     hπ.isUniformizer_algebraMap_breve ((frobenius E).commutes _)
 

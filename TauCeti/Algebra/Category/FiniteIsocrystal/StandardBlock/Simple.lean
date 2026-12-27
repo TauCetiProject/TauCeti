@@ -51,6 +51,8 @@ Frobenius is `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFr
 * `TauCeti.FiniteIsocrystal.standardBlock_den_dvd_finrank`: the denominator of `s / r` divides
   the dimension of every Frobenius-stable subspace of `D(s, r)`.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock`: `D(s, r)` is simple for coprime `(s, r)`.
+* `TauCeti.FiniteIsocrystal.exists_ne_zero_frobenius_iterate_eq_zpow_smul`: `D(d m, d n)` has a
+  nonzero vector `w` with `Φ ^ n w = π ^ m • w`.
 * `TauCeti.FiniteIsocrystal.not_simple_standardBlock`: `D(s, r)` is not simple when `s` and `r`
   are not coprime.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff`: for `r > 0`, `D(s, r)` is simple iff `s`
@@ -172,6 +174,31 @@ private theorem sum_smul_frobenius_iterate_single_zero_apply_zero [NeZero r] {n 
     exact fun h => hj0 ((Nat.mul_eq_zero.1 h.symm).resolve_right hn.ne')
   · exact fun h => (h (Finset.mem_range.2 hd)).elim
 
+/-- If `σ` fixes `π`, the block `D(d m, d n)` with `d n > 0` has a nonzero vector `w` with
+`Φ ^ n w = π ^ m • w`. So it receives a nonzero morphism from `D(m, n)` (`standardBlockLift`). -/
+theorem exists_ne_zero_frobenius_iterate_eq_zpow_smul [NeZero r] (hσπ : σ π = π) {d n : ℕ} {m : ℤ}
+    (hs : s = d * m) (hr : r = d * n) :
+    ∃ w : standardBlock σ hπ s r, w ≠ 0 ∧
+      (standardBlock σ hπ s r).frobenius^[n] w = π ^ m • w := by
+  set D := standardBlock σ hπ s r
+  obtain ⟨hd0, hn0⟩ := Nat.mul_ne_zero_iff.1 (hr ▸ NeZero.ne r)
+  set e : D := Pi.single 0 1
+  have he : D.frobenius^[d * n] e = π ^ ((d : ℤ) * m) • e := by
+    rw [← hr, ← hs]
+    exact standardBlock_frobenius_iterate_rank_single_zero
+  have hw := frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate hσπ hπ he (y := 1)
+    fun _ => by simp
+  simp only [Pi.one_apply, one_smul] at hw
+  rw [Fin.sum_univ_eq_sum_range (fun j => π ^ (-(m * j)) • D.frobenius^[j * n] e)] at hw
+  refine ⟨_, fun h => ?_, hw⟩
+  -- The coordinate of `w` at `e_0` is `1`, from the term `j = 0`.
+  have h0 := sum_smul_frobenius_iterate_single_zero_apply_zero (σ := σ) (hπ := hπ) (s := s)
+    (Nat.pos_of_ne_zero hn0) (Nat.pos_of_ne_zero hd0) hr.ge fun j : ℕ => π ^ (-(m * j))
+  rw [h] at h0
+  have h1 : (1 : L) = (0 : D) 0 := by simpa using h0.symm
+  -- The carrier of `D` is `Fin r → L`, whose zero vector is the zero function.
+  exact one_ne_zero h1
+
 /-- **The non-coprime standard blocks are not simple.** If `σ` fixes `π` and `s` and `r` are not
 coprime, then `D(s, r)` is not simple. For `r > 0`, with `d = gcd(s, r)`, it receives a nonzero
 morphism from `D(s / d, r / d)`, whose range is a proper nonzero sub-isocrystal; the block
@@ -194,26 +221,7 @@ theorem not_simple_standardBlock (hσπ : σ π = π) (hsr : ¬s.natAbs.Coprime 
   have hr'r : r' < r := by
     rw [hr']
     exact lt_mul_left hr'0 (by omega)
-  set e : D := Pi.single 0 1
-  have he : D.frobenius^[d * r'] e = π ^ ((d : ℤ) * s') • e := by
-    rw [← hr', ← hs']
-    exact standardBlock_frobenius_iterate_rank_single_zero
-  obtain ⟨w, hwdef⟩ : ∃ w : D, w = ∑ j ∈ Finset.range d, π ^ (-(s' * j)) • D.frobenius^[j * r'] e :=
-    ⟨_, rfl⟩
-  have hw := frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate hσπ hπ he (y := 1)
-    fun _ => by simp
-  simp only [Pi.one_apply, one_smul] at hw
-  rw [Fin.sum_univ_eq_sum_range (fun j => π ^ (-(s' * j)) • D.frobenius^[j * r'] e), ← hwdef]
-    at hw
-  -- The coordinate of `w` at `e_0` is `1`, from the term `j = 0`.
-  have hw0 : w ≠ 0 := by
-    intro h
-    have h0 := sum_smul_frobenius_iterate_single_zero_apply_zero (σ := σ) (hπ := hπ) (s := s)
-      hr'0 hd0 hr'.ge fun j : ℕ => π ^ (-(s' * j))
-    rw [← hwdef, h] at h0
-    have h1 : (1 : L) = (0 : D) 0 := by simpa using h0.symm
-    -- The carrier of `D` is `Fin r → L`, whose zero vector is the zero function.
-    exact one_ne_zero h1
+  obtain ⟨w, hw0, hw⟩ := exists_ne_zero_frobenius_iterate_eq_zpow_smul (hπ := hπ) hσπ hs' hr'
   let f := standardBlockLift (σ := σ) (hπ := hπ) (s := s') (r := r') (D := D) w hw
   rcases (simple_iff D).1 hsimple |>.2 (LinearMap.range f.hom) fun _ => frobenius_mem_range f with
     h | h

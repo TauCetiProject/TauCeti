@@ -11,9 +11,9 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 /-!
 # Simple finite isocrystals and block slopes
 
-Let `σ` be an automorphism of a field `L`, and let `π ∈ L` be nonzero. A finite isocrystal over `σ`
-with block slopes `S` is the direct sum of the standard blocks `D(q.num, q.den)` for `q ∈ S`. This
-file proves that `S` has one element if the isocrystal is simple.
+Let `σ` be an automorphism of a field `L`, and let `π ∈ L`. For `π ≠ 0`, a finite isocrystal over
+`σ` with block slopes `S` is the direct sum of the standard blocks `D(q.num, q.den)` for `q ∈ S`.
+This file proves that `S` has one element if the isocrystal is simple.
 
 The converse needs more. If `σ` preserves a discrete valuation of rank one on `L` and fixes its
 uniformizer `π`, then an isocrystal with block slopes `S` is simple exactly when `S` has one
@@ -45,10 +45,12 @@ variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L �
   {π : L} {D : FiniteIsocrystal.{u} σ} {S : Multiset ℚ}
 
 /-- If a finite isocrystal with block slopes `S` is simple, then `S` has one element. This holds for
-every nonzero `π`. -/
-theorem exists_eq_singleton_of_simple [Simple D] (hπ : π ≠ 0)
-    (h : D.frobenius.HasBlockSlopes π S) : ∃ q, S = {q} := by
+every `π`. -/
+theorem exists_eq_singleton_of_simple [Simple D] (h : D.frobenius.HasBlockSlopes π S) :
+    ∃ q, S = {q} := by
   classical
+  wlog hπ : π ≠ 0 generalizing π
+  · exact this ((not_not.1 hπ ▸ h).of_zero D.frobenius_injective 1) one_ne_zero
   obtain ⟨e⟩ := (nonempty_iso_standardBlockSum_iff (hπ := hπ)).2 h
   let B := bicone fun q : S => standardBlock σ hπ (q : ℚ).num (q : ℚ).den
   have : Simple B.pt := Simple.of_iso e.symm
@@ -77,7 +79,7 @@ theorem simple_iff_exists_eq_singleton {Γ₀ : Type*} [LinearOrderedCommGroupWi
     {v : Valuation L Γ₀} [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
     (hπu : v.IsUniformizer π) (hσπ : σ π = π) (h : D.frobenius.HasBlockSlopes π S) :
     Simple D ↔ ∃ q, S = {q} := by
-  refine ⟨fun _ => exists_eq_singleton_of_simple hπu.ne_zero h, ?_⟩
+  refine ⟨fun _ => exists_eq_singleton_of_simple h, ?_⟩
   rintro ⟨q, rfl⟩
   obtain ⟨e⟩ := (nonempty_iso_standardBlock_iff (hπ := hπu.ne_zero)).2 h
   have : NeZero q.den := ⟨q.den_ne_zero⟩

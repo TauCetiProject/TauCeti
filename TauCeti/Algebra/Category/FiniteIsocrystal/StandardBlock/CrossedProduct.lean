@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-public import TauCeti.Algebra.CrossedProduct.Congr
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 
 /-!
@@ -211,6 +210,15 @@ theorem standardBlockCrossedProductEquivOfAlgEquiv_inc (x : F) :
         (CrossedProduct.inc _ x) = standardBlockDiagonal hπ s r (e.symm x) := by
   simp [standardBlockCrossedProductEquivOfAlgEquiv]
 
+/-- The comparison sends the generator `Π` of the cyclic algebra to the inverse shift, for every
+rank `r ≠ 0`. -/
+@[simp]
+theorem standardBlockCrossedProductEquivOfAlgEquiv_cyclicGenerator :
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ ho e hσ b hb hσπ
+      (CrossedProduct.cyclicGenerator hφ b) = standardBlockShift hσπ := by
+  rw [standardBlockCrossedProductEquivOfAlgEquiv, AlgEquiv.trans_apply,
+    CrossedProduct.congr_cyclicGenerator, standardBlockCrossedProductEquiv_cyclicGenerator]
+
 /-- The comparison sends the cyclic basis element indexed by `φ^i` to the `i`-th power of the
 inverse shift, for `0 ≤ i < r`. -/
 @[simp]
@@ -229,8 +237,8 @@ theorem standardBlockCrossedProductEquivOfAlgEquiv_basis_generator (h1 : 1 < r) 
   simpa only [pow_one] using
     standardBlockCrossedProductEquivOfAlgEquiv_basis_pow (hπ := hπ) hφ ho e hσ b hb hσπ h1
 
-/-- The comparison sends the multiple of `a` by the coefficient `x ∈ F` to the image of `a` composed
-with the diagonal endomorphism of `e⁻¹ x`. -/
+/-- The comparison sends the multiple `x • a` by a coefficient `x ∈ F` to the product, in this
+order, of the diagonal endomorphism of `e⁻¹ x` and the image of `a`. -/
 @[simp]
 theorem standardBlockCrossedProductEquivOfAlgEquiv_smul (x : F)
     (a : CrossedProduct (TwoCocycle.cyclic hφ b)) :

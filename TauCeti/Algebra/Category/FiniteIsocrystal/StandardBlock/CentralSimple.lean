@@ -71,21 +71,6 @@ universe u
 variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L]
   {σ : L ≃ₐ[E] L} {π : L} {hπ : π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] {c : L}
 
-/-! ### The cyclic parameter in the base field -/
-
-omit [NeZero r] in
-/-- If the generator `φ` of `Gal(F/E)` becomes `σ` on the field fixed by `σ^r`, and `σ` fixes `π`,
-then `π^(-s)` is the image of a unit of the base field. -/
-private theorem exists_units_algebraMap_eq_zpow_neg {F : Type*} [Field F] [Algebra E F]
-    [IsGalois E F] {φ : F ≃ₐ[E] F} (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ)
-    (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x)
-    (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
-    ∃ b : Eˣ, algebraMap E L (b : E) = π ^ (-s) := by
-  obtain ⟨a, ha⟩ :=
-    σ.mem_range_algebraMap_of_fixedField_pow r ((Subgroup.eq_top_iff' _).2 hφ) e hσ hσπ
-  have ha0 : a ≠ 0 := fun h ↦ hπ (by rw [← ha, h, map_zero])
-  exact ⟨Units.mk0 a ha0 ^ (-s), by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0, ha]⟩
-
 /-! ### The endomorphism algebra is central simple -/
 
 omit [NeZero r] in
@@ -103,13 +88,14 @@ theorem isSimpleRing_isCentral_finiteDimensional_end_standardBlock {F : Type*} [
       FiniteDimensional E (End (standardBlock σ hπ s r)) := by
   have := IsGalois.finiteDimensional_of_zpowers_eq_top φ ((Subgroup.eq_top_iff' _).2 hφ)
   have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
-  have : FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) :=
-    e.symm.toLinearEquiv.finiteDimensional
-  obtain ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow_neg hφ e hσ hπ hσπ s
+  -- The parameter `π ^ (-s)` is fixed by `σ`, so it comes from a unit of the base field.
+  obtain ⟨b, hb⟩ := σ.mem_range_algebraMap_of_fixedField_pow r ((Subgroup.eq_top_iff' _).2 hφ) e hσ
+    (x := π ^ (-s)) (by rw [map_zpow₀, hσπ])
+  have hb0 : b ≠ 0 := (map_ne_zero (algebraMap E L)).1 (hb ▸ zpow_ne_zero _ hπ)
   let ψ := standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ
-    ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr) e hσ b hb hσπ
+    ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr) e hσ (.mk0 b hb0) hb hσπ
   exact ⟨.of_ringEquiv ψ.toRingEquiv inferInstance, .of_algEquiv' E ψ,
-    (standardBlockShiftPowEquiv hσπ).finiteDimensional⟩
+    ψ.toLinearEquiv.finiteDimensional⟩
 
 /-! ### The Brauer class of the endomorphism algebra -/
 
