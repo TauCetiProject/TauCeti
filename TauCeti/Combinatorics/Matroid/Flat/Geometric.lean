@@ -45,9 +45,10 @@ are, up to isomorphism, the lattices of flats of finite simple matroids.
   independent sets of `TauCeti.atomMatroid L`.
 * `TauCeti.isFlat_atomMatroid_empty`, `TauCeti.isFlat_atomMatroid_singleton`: the matroid
   `TauCeti.atomMatroid L` is simple.
-* `TauCeti.atomMatroid_eRk_coe`, `TauCeti.atomMatroid_eRk_setOf_le`: the rank of a finite set of
-  atoms is the height of its join, and in an atomistic lattice the rank of the set of atoms below
-  `x` is the height of `x`.
+* `TauCeti.atomMatroid_eRk_coe`, `TauCeti.atomMatroid_eRk_eq_height_of_isLUB`: the rank of a finite
+  set of atoms, or of any set of atoms with a least upper bound, is the height of its join.
+* `TauCeti.atomMatroid_eRk_setOf_le`: in an atomistic lattice the rank of the set of atoms below `x`
+  is the height of `x`.
 * `TauCeti.atomMatroid_indep_coe_iff_height_sup_eq_card`: a finite set of atoms is independent
   exactly when the height of its join is its number of elements.
 
@@ -243,39 +244,47 @@ theorem atomMatroid_indep_coe_iff_height_sup_eq_card {I : Finset {a : L // IsAto
   rw [Matroid.indep_iff_eRk_eq_encard_of_finite I.finite_toSet, atomMatroid_eRk_coe,
     Set.encard_coe_eq_coe_finsetCard]
 
+/-- If a set `S` of atoms, finite or not, has least upper bound `x` in `L`, then its rank in
+`atomMatroid L` is the height of `x`. The lattice `L` need not be atomistic. -/
+theorem atomMatroid_eRk_eq_height_of_isLUB {x : L} (h : IsLUB ((↑) '' S : Set L) x) :
+    (atomMatroid L).eRk S = Order.height x := by
+  refine le_antisymm ?_ ?_
+  · -- a finite independent subset of `S` has a join below `x`
+    refine ENat.forall_natCast_le_iff_le.1 fun n hn ↦ ?_
+    obtain ⟨I, hIS, hI, hIn⟩ := Matroid.le_eRk_iff.1 hn
+    lift I to Finset {a : L // IsAtom a} using Set.finite_of_encard_eq_coe hIn
+    rw [← hIn, ← hI.eRk_eq_encard, atomMatroid_eRk_coe]
+    exact Order.height_mono (Finset.sup_le fun a ha ↦ h.1 (mem_image_of_mem _ (hIS ha)))
+  · by_cases hfin : (atomMatroid L).IsRkFinite S
+    · -- a basis of `S` is finite and its join is an upper bound of `S`
+      obtain ⟨I, hI⟩ := hfin.exists_finset_isBasis'
+      rw [← hI.eRk_eq_eRk, atomMatroid_eRk_coe]
+      refine Order.height_mono (h.2 (forall_mem_image.2 fun a ha ↦ ?_))
+      have hcl : a ∈ (atomMatroid L).closure I := by
+        rw [hI.closure_eq_closure]
+        exact Matroid.mem_closure_of_mem' _ ha (by simp)
+      simpa using hcl
+    · rw [Matroid.eRk_eq_top_iff.2 hfin]
+      exact le_top
+
 /-- In an atomistic upper semimodular lattice `L`, the rank in `atomMatroid L` of the set of atoms
 below `x` is the height of `x`. For finite `L` this says that `TauCeti.orderIsoFlatAtomMatroid L`
 takes height to matroid rank. -/
 @[simp]
 theorem atomMatroid_eRk_setOf_le [IsAtomistic L] (x : L) :
     (atomMatroid L).eRk {a : {a : L // IsAtom a} | (a : L) ≤ x} = Order.height x := by
-  refine le_antisymm ?_ ?_
-  · -- a finite independent set of atoms below `x` has a join below `x`
-    refine ENat.forall_natCast_le_iff_le.1 fun n hn ↦ ?_
-    obtain ⟨I, hIx, hI, hIn⟩ := Matroid.le_eRk_iff.1 hn
-    lift I to Finset {a : L // IsAtom a} using Set.finite_of_encard_eq_coe hIn
-    rw [← hIn, ← hI.eRk_eq_encard, atomMatroid_eRk_coe]
-    exact Order.height_mono (Finset.sup_le hIx)
-  · by_cases hfin : (atomMatroid L).IsRkFinite {a : {a : L // IsAtom a} | (a : L) ≤ x}
-    · -- a basis of the set of atoms below `x` is finite and has join `x`
-      obtain ⟨I, hI⟩ := (atomMatroid L).exists_isBasis' {a : {a : L // IsAtom a} | (a : L) ≤ x}
-      lift I to Finset {a : L // IsAtom a} using hfin.finite_of_isBasis' hI
-      rw [← hI.eRk_eq_eRk, atomMatroid_eRk_coe]
-      refine Order.height_mono (le_iff_atom_le_imp.2 fun a ha hax ↦ ?_)
-      have hcl : (⟨a, ha⟩ : {a : L // IsAtom a}) ∈ (atomMatroid L).closure I := by
-        rw [hI.closure_eq_closure]
-        exact Matroid.mem_closure_of_mem' _ hax (by simp)
-      simpa using hcl
-    · rw [Matroid.eRk_eq_top_iff.2 hfin]
-      exact le_top
+  refine atomMatroid_eRk_eq_height_of_isLUB ?_
+  convert isLUB_atoms_le x using 1
+  ext a
+  simp [and_comm]
 
 /-- If `L` is atomistic and has a greatest element, then the rank of `atomMatroid L` is the height
 of that element. -/
 @[simp]
 theorem atomMatroid_eRank [IsAtomistic L] [OrderTop L] :
     (atomMatroid L).eRank = Order.height (⊤ : L) := by
-  rw [← atomMatroid_eRk_setOf_le, ← Matroid.eRk_univ_eq]
-  simp
+  rw [← Matroid.eRk_univ_eq]
+  exact atomMatroid_eRk_eq_height_of_isLUB (by simpa using isLUB_atoms_top)
 
 section OrderIso
 
