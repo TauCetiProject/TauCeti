@@ -248,6 +248,6 @@ theorem cyclicQuotient_hom_ext {m₁ m₂ : cyclicQuotient hq hX hφ ⟶ W}
   Cofork.IsColimit.hom_ext (isColimitCyclicQuotientCofork hq hX hφ) h
 
 instance : Epi (toCyclicQuotient hq hX hφ) :=
-  ⟨fun _ _ ↦ cyclicQuotient_hom_ext⟩
+  Cofork.IsColimit.epi (isColimitCyclicQuotientCofork hq hX hφ)
 
 end TauCeti.PreAdicSpace

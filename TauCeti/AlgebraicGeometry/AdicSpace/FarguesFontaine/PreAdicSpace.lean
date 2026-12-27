@@ -392,9 +392,6 @@ theorem quotientPresheafedHom_hom_ext {m₁ m₂ : spaXPresheafedSpace P hI ⟶ 
   -- the projection's map on sections is the inclusion of the Frobenius-invariant sections
   rfl
 
-instance : Epi (quotientPresheafedHom P hI) :=
-  ⟨fun _ _ h ↦ quotientPresheafedHom_hom_ext h⟩
-
 variable (P hI) in
 /-- **`𝒳` is the coequalizer of the identity and Frobenius on `𝒴`** in presheafed spaces of complete
 separated topological rings, with the projection `q` as coprojection. -/
@@ -407,6 +404,9 @@ def isColimitQuotientPresheafedCofork :
     (fun s ↦ quotientPresheafedHom_comp_quotientPresheafedDesc _)
     (fun s m hm ↦ quotientPresheafedHom_hom_ext
       (hm.trans (quotientPresheafedHom_comp_quotientPresheafedDesc _).symm))
+
+instance : Epi (quotientPresheafedHom P hI) :=
+  Cofork.IsColimit.epi (isColimitQuotientPresheafedCofork P hI)
 
 end Desc
 
@@ -607,9 +607,6 @@ theorem quotientPreAdicHom_hom_ext {h : (spaYPresheaf P ϖ).IsSheaf}
     (hm : quotientPreAdicHom P hI h ≫ m₁ = quotientPreAdicHom P hI h ≫ m₂) : m₁ = m₂ :=
   PreAdicSpace.cyclicQuotient_hom_ext hm
 
-instance (h : (spaYPresheaf P ϖ).IsSheaf) : Epi (quotientPreAdicHom P hI h) :=
-  ⟨fun _ _ hm ↦ quotientPreAdicHom_hom_ext hm⟩
-
 variable (P hI) in
 /-- **`𝒳 = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `𝒱^pre`**: when `𝒪_𝒴` is a sheaf, the
 pre-adic space `𝒳` is the coequalizer of the identity and Frobenius on `𝒴`, with the projection `q`
@@ -619,6 +616,9 @@ def isColimitQuotientPreAdicCofork (h : (spaYPresheaf P ϖ).IsSheaf) :
       ((Category.id_comp _).trans (spaYFrobenius_comp_quotientPreAdicHom h).symm)) :=
   PreAdicSpace.isColimitCyclicQuotientCofork (isColimitQuotientPresheafedCofork P hI) h
     (nonwanderingSet_spaYFrobenius_base P hI)
+
+instance (h : (spaYPresheaf P ϖ).IsSheaf) : Epi (quotientPreAdicHom P hI h) :=
+  Cofork.IsColimit.epi (isColimitQuotientPreAdicCofork P hI h)
 
 end Desc
 

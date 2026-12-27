@@ -178,7 +178,7 @@ variable (π) in
 /-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))`, as a morphism of topological spaces. -/
 noncomputable def ramifiedSpaYInclusion (ϖ : R) :
     TopCat.of (ramifiedSpaY π ϖ) ⟶ TopCat.of (spa (⊤ : Subring (W R))) :=
-  TopCat.ofHom ⟨Set.inclusion (ramifiedSpaY_subset_spa π ϖ), continuous_inclusion _⟩
+  TopCat.ofHom (ContinuousMap.inclusion (ramifiedSpaY_subset_spa π ϖ))
 
 /-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))` does not change the underlying valuation. -/
 @[simp]

@@ -69,17 +69,15 @@ open TauCeti
 
 namespace AlgebraicGeometry.PresheafedSpace
 
-universe v u
+universe w v u
 
-variable {C : Type u} [Category.{v} C] {X Z : PresheafedSpace.{v, u, v} C}
-  {φ : X ⟶ X} {q : X ⟶ Z}
-
-/-- An isomorphism `X ⟶ X` as an element of the group of automorphisms of `X`. -/
-private noncomputable abbrev aut (φ : X ⟶ X) [IsIso φ] : Aut X := .of (asIso φ)
+variable {C : Type u} [Category.{v} C]
 
 /-! ### Points of the quotient -/
 
 section Points
+
+variable {X Z : PresheafedSpace.{v, u, w} C} {φ : X ⟶ X} {q : X ⟶ Z}
 
 variable [PreservesColimit (parallelPair (𝟙 X) φ) (forget C)] {w : 𝟙 X ≫ q = φ ≫ q}
   (hq : IsColimit (Cofork.ofπ q w))
@@ -137,6 +135,8 @@ end Points
 
 /-! ### Sections over the quotient -/
 
+variable {X Z : PresheafedSpace.{v, u, v} C} {φ : X ⟶ X} {q : X ⟶ Z}
+
 section Sections
 
 variable [HasEqualizers C] {w : 𝟙 X ≫ q = φ ≫ q} (hq : IsColimit (Cofork.ofπ q w))
@@ -162,6 +162,9 @@ end Sections
 section Wandering
 
 variable [IsIso φ] {e : X ≃ₜ X} {V : Opens X}
+
+/-- An isomorphism `X ⟶ X` as an element of the group of automorphisms of `X`. -/
+private noncomputable abbrev aut (φ : X ⟶ X) [IsIso φ] : Aut X := .of (asIso φ)
 
 /-- The translate `φ⁻ᵏ V` of an open `V`. -/
 private noncomputable abbrev translate (φ : X ⟶ X) [IsIso φ] (V : Opens X) (k : ℤ) : Opens X :=
