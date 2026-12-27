@@ -15,15 +15,16 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 /-!
 # Finite étale covers of a cofiltered limit descend to a finite stage
 
-Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
-transition maps. Every finite étale cover `A` of `S` is the base change of a finite étale cover of
-some `Dⱼ` (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isLimit`): finite schemes of finite
-presentation descend to a stage (`CategoryTheory.Limits.IsLimit.exists_isPullback_isFinite`), and
-étaleness holds at a later stage. If the diagram lies over a
-scheme `X`, a morphism from `A` to a scheme `Y` locally of finite presentation over `X` descends
-together with `A` (`TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`). Finite étale
-covers of some `Dᵢ` that become isomorphic over `S` are already isomorphic over some `Dⱼ`
-(`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`).
+Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps. If some member
+`Dᵢ₀` is quasi-compact and quasi-separated, every finite étale cover `A` of `S` is the base change
+of a finite étale cover of some `Dⱼ` over `Dᵢ₀`
+(`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isLimit`): finite schemes of finite presentation
+descend to a stage (`CategoryTheory.Limits.IsLimit.exists_isPullback_isFinite`), and étaleness
+holds at a later stage. Assume now that every `Dⱼ` is quasi-compact and quasi-separated. If the
+diagram lies over a scheme `X`, a morphism from `A` to a scheme `Y` locally of finite presentation
+over `X` descends together with `A` (`TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`).
+Finite étale covers of some `Dᵢ` that become isomorphic over `S` are already isomorphic over some
+`Dⱼ` (`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`).
 
 ## Main results
 
@@ -49,28 +50,31 @@ universe u
 namespace TauCeti.FiniteEtaleScheme
 
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
-  [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] [∀ i, CompactSpace (D.obj i)]
-  [∀ i, QuasiSeparatedSpace (D.obj i)] {c : Cone D} (hc : IsLimit c)
+  [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
 
 include hc
 
 /-- **Finite étale covers descend along cofiltered limits.** Let `S = lim Dⱼ` be a cofiltered limit
-of quasi-compact quasi-separated schemes with affine transition maps. Every finite étale cover of
-`S` is the base change of a finite étale cover of some `Dⱼ`. -/
-theorem exists_isPullback_of_isLimit {A : Scheme.{u}} (α : A ⟶ c.pt) [IsFinite α] [Etale α] :
-    ∃ (j : I) (B : Scheme.{u}) (β : B ⟶ D.obj j) (_ : IsFinite β) (_ : Etale β) (a : A ⟶ B),
-      IsPullback a α β (c.π.app j) := by
+of schemes with affine transition maps, and let `Dᵢ₀` be a quasi-compact quasi-separated member.
+Every finite étale cover of `S` is the base change of a finite étale cover of some `Dⱼ` with a
+morphism `j ⟶ i₀`. -/
+theorem exists_isPullback_of_isLimit (i₀ : I) [CompactSpace (D.obj i₀)]
+    [QuasiSeparatedSpace (D.obj i₀)] {A : Scheme.{u}} (α : A ⟶ c.pt) [IsFinite α] [Etale α] :
+    ∃ (j : I) (_ : j ⟶ i₀) (B : Scheme.{u}) (β : B ⟶ D.obj j) (_ : IsFinite β) (_ : Etale β)
+      (a : A ⟶ B), IsPullback a α β (c.π.app j) := by
   -- Descend `A` as a finite scheme of finite presentation.
-  obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
-  obtain ⟨j₁, _, B, β, _, _, b, sq⟩ := hc.exists_isPullback_isFinite i₀ α
+  obtain ⟨j₁, a₁, B, β, _, _, b, sq⟩ := hc.exists_isPullback_isFinite i₀ α
+  have : CompactSpace (D.obj j₁) := QuasiCompact.compactSpace_of_compactSpace (D.map a₁)
   -- It is étale over a later stage.
   have : Etale (pullback.snd β (c.π.app j₁)) := by
     rw [← sq.isoPullback_inv_snd]
     infer_instance
   obtain ⟨j₂, a₂, _⟩ := hc.exists_etale_pullback_snd β
   rw [← c.w a₂] at sq
-  exact ⟨j₂, _, pullback.snd β (D.map a₂), inferInstance, ‹_›, _,
+  exact ⟨j₂, a₂ ≫ a₁, _, pullback.snd β (D.map a₂), inferInstance, ‹_›, _,
     sq.of_right' (IsPullback.of_hasPullback β (D.map a₂))⟩
+
+variable [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
 
 /-- **Finite étale covers descend along cofiltered limits, together with morphisms.** Let
 `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes over `X` with affine
@@ -82,7 +86,8 @@ theorem exists_isPullback_hom_of_isLimit {X Y : Scheme.{u}} (t : D ⟶ (Functor.
     [Etale α] (i : A ⟶ Y) (hi : ∀ j, i ≫ q = α ≫ c.π.app j ≫ t.app j) :
     ∃ (j : I) (B : Scheme.{u}) (β : B ⟶ D.obj j) (_ : IsFinite β) (_ : Etale β) (a : A ⟶ B)
       (v : B ⟶ Y), IsPullback a α β (c.π.app j) ∧ a ≫ v = i ∧ v ≫ q = β ≫ t.app j := by
-  obtain ⟨j, B, r, _, _, a, sq⟩ := exists_isPullback_of_isLimit hc α
+  obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
+  obtain ⟨j, -, B, r, _, _, a, sq⟩ := exists_isPullback_of_isLimit hc i₀ α
   -- `A` is the limit of the base changes of `B` to the later stages.
   let t' : D.pullbackOver r ⟶ (Functor.const (Over j)).obj X :=
     { app k := pullback.snd _ _ ≫ r ≫ t.app j
