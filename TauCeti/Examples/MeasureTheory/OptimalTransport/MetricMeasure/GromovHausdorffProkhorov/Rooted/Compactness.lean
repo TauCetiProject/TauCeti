@@ -130,6 +130,17 @@ theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_rootedGHPEDist_ver
 
 section Classes
 
+/-- No subsequence of the rooted classes of `n + 1` points at mutual distances `1` converges,
+whatever the roots and the probability measures. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_toRootedGHPSpace_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) {φ : ℕ → ℕ}
+    (hφ : StrictMono φ) (p : RootedGHPSpace) :
+    ¬ Tendsto (fun n ↦ toRootedGHPSpace (Vertices (φ n + 1)) (x (φ n)) (μ (φ n))) atTop (𝓝 p) :=
+  fun hlim ↦ not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
+    (p.measure : Measure p.Rep) p.root <| by
+      simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep] using
+        tendsto_iff_edist_tendsto_0.1 hlim
+
 /-- The rooted classes that give one unrooted class form a compact set. -/
 example (q : GHPSpace) : IsCompact {p : RootedGHPSpace | p.forgetRoot = q} :=
   isCompact_singleton.preimage_forgetRoot
@@ -156,10 +167,7 @@ example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices 
     · simp
     · exact (pairwise_dist_vertices hne).le
   obtain ⟨p, -, φ, hφ, hlim⟩ := h.tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
-  refine not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
-    (p.measure : Measure p.Rep) p.root ?_
-  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
-    using tendsto_iff_edist_tendsto_0.1 hlim
+  exact not_tendsto_toRootedGHPSpace_vertices x μ hφ p hlim
 
 /-- The Dirac masses at the rooted classes of all roots and probability measures on one compact
 carrier are tight: their images on the Gromov–Hausdorff space are one Dirac mass. -/
@@ -181,10 +189,7 @@ example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices 
   intro h
   obtain ⟨K, hK, hKx⟩ := h.exists_isCompact_forall_mem_of_dirac
   obtain ⟨p, -, φ, hφ, hlim⟩ := hK.tendsto_subseq hKx
-  refine not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
-    (p.measure : Measure p.Rep) p.root ?_
-  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
-    using tendsto_iff_edist_tendsto_0.1 hlim
+  exact not_tendsto_toRootedGHPSpace_vertices x μ hφ p hlim
 
 /-- If the laws of the carriers of random rooted compact metric probability spaces are tight, then
 the laws of these rooted spaces have compact closure for weak convergence. -/
