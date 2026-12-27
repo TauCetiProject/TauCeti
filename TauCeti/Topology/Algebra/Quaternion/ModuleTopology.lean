@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
 /-!
@@ -16,8 +17,9 @@ For a topological commutative ring `R`, equip `Q = ℍ[R,a,b,c]` with the module
 Scalars embed topologically in `Q`, and coefficient change inherits continuity, openness
 and the embedding property from the map of scalars.
 
-The unit-group topology records both a quaternion and its inverse. The reduced norm and
-coefficient change are continuous on units for this topology. The inclusion `Qˣ → Q` is
+The unit-group topology records both a quaternion and its inverse. With this topology,
+the reduced norm is continuous on units, and continuous homomorphisms of coefficient rings
+induce continuous maps on quaternion units. The inclusion `Qˣ → Q` is
 a topological embedding exactly when `Rˣ → R` is one. Thus one can use the subspace topology
 over a topological field by `Units.isEmbedding_val₀`. Over the finite adeles of a number
 field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
@@ -80,13 +82,10 @@ theorem isEmbedding_units_val_iff :
     apply he.of_comp_iff.mp
     simpa only [Function.comp_def, Units.coe_map] using h.comp he.units_map
   · intro h
-    have hinv : ContinuousOn Ring.inverse (Set.range (Units.val : Rˣ → R)) := by
-      rw [← Set.image_univ, h.isInducing.continuousOn_image_iff]
-      simpa only [Function.comp_def, Ring.inverse_unit] using Units.continuous_coe_inv.continuousOn
-    refine Units.isEmbedding_val_mk' (f := fun x ↦ Ring.inverse (normForm a b c x) • star x)
-      ?_ (fun u ↦ by rw [← ringInverse_eq_smul_star, Ring.inverse_unit])
-    exact (hinv.comp (normForm a b c).continuous.continuousOn
-      (fun x hx ↦ (isUnit_iff_normForm_isUnit a b c x).mp hx)).smul continuousOn_star
+    rw [Units.isEmbedding_val_iff_continuousOn_inverse] at h ⊢
+    have hinv := h.comp (normForm a b c).continuous.continuousOn
+      (s := {x | IsUnit x}) (fun x hx ↦ (isUnit_iff_normForm_isUnit a b c x).mp hx)
+    exact (hinv.smul continuousOn_star).congr fun x _ ↦ ringInverse_eq_smul_star a b c x
 
 end QuaternionAlgebra
 
