@@ -249,13 +249,11 @@ private lemma cubicalFace_comp_cubicalCyclesConn_eq_id {i : Fin (n + 1)} {l : Fi
     {ε : Bool} (hs : cubeFace X l (if ε then 1 else 0) ≫ cubeConn X i = 𝟙 _) :
     (cubicalFace k j l ε).comp (cubicalCyclesConn j i) =
       AddMonoidHom.id (cubicalCycles X j (n + 1)) := by
-  ext α y
-  rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesConn,
-    principalIntersection_pullback_eq_map_of_section hs (ker_cubeFace l _) fun x hx ↦ ?_,
-    AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
+  ext1 α
+  apply Subtype.ext
+  rw [AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalCyclesConn, AddMonoidHom.id_apply]
+  refine principalRestriction_pullback_of_section hs (ker_cubeFace l _) (fun z hx ↦ ?_) _
   -- The generic points of the fibres do not lie on the face, because the fibres have dimension one.
-  by_contra h
-  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
   have hz := height_eq_height_cubeConn_add_one i hx
   rw [section_apply hs, Scheme.Hom.height_apply_eq_height] at hz
   exact ((ENat.lt_add_one_iff (height_ne_top k z)).mpr le_rfl).ne hz

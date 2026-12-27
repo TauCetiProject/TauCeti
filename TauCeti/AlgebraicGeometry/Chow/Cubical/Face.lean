@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
-import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
@@ -31,9 +30,9 @@ is `i.succAbove l` and `i'` is `l.predAbove i`, the indexing of `TauCeti.Cubical
 
 The face maps commute with flat pullback along a morphism of bases, and so with open restriction.
 The square formed by the faces of the two cubes and the induced maps of cubes is cartesian, so this
-follows from the compatibility of intersections with functions and flat pullback
-(`Chow.pullback_principalIntersection`). They also commute with pushforward along proper morphisms
-of bases, by the projection formula `Chow.map_principalIntersection_of_isProper`.
+follows from the compatibility of restriction to a principal divisor and flat pullback
+(`Chow.principalRestriction_pullback_of_isPullback`). They also commute with pushforward along
+proper morphisms of bases, by the projection formula `Chow.map_principalIntersection_of_isProper`.
 
 The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`. In the coordinate
 `t / (t - 1)` on `ℙ¹ \ {1}` these are the faces `t = 0` and `t = ∞`.
@@ -201,11 +200,9 @@ theorem coe_cubicalFace_eq_pullback {j' : ℤ} {m : ℕ} {i : Fin (n + 1)} {l : 
     (hβ : (β : AlgebraicCycle _ ℤ) = AlgebraicCycle.pullback g (α : AlgebraicCycle _ ℤ)) :
     (cubicalFace k j' l ε β : AlgebraicCycle _ ℤ) =
       AlgebraicCycle.pullback g' (cubicalFace k j i ε α : AlgebraicCycle _ ℤ) := by
-  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
-    (cubeFace Y l (if ε then 1 else 0)) ?_
-  rw [map_cubicalFace, hβ, AlgebraicCycle.map_height_pullback_of_isClosedImmersion
-      (isPullback_cubeFace_of_appTop_cubeFaceEquation w hg),
-    map_cubicalFace, pullback_principalIntersection k g e, hg]
+  rw [coe_cubicalFace, coe_cubicalFace, hβ, ← hg]
+  exact principalRestriction_pullback_of_isPullback k e
+    (isPullback_cubeFace_of_appTop_cubeFaceEquation w hg) _ _
 
 /-- **The face maps commute with flat pullback** of cubical cycles: for `f` flat of pure relative
 dimension `e`, `∂_i^ε (f^* α) = f^* (∂_i^ε α)`. -/
