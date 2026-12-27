@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
 # Integrals of two-forms over rectangles and their homotopy invariance
@@ -97,6 +98,8 @@ contracts with `∂ₜ` first.
   differentiable real function vanishes.
 * `TauCeti.mpullback_comp_apply_eq_det_smul`: the integrand along `u ∘ v`, for a map `v` of the
   plane, is the integrand along `u` scaled by the Jacobian determinant of `v`.
+* `TauCeti.integral_apply_mfderiv_image`: so the integral of `u^* φ` over `v '' s` is that of
+  `(u ∘ v)^* φ` over `s`, for `v` injective on `s` with nonnegative Jacobian determinant.
 * `TauCeti.rectangleIntegral_comp_eq_zero_of_det_eq_zero`: the integral over `u ∘ v` vanishes
   when the Jacobian determinant of `v` does, and
   `TauCeti.rectangleIntegral_comp_eq_zero_of_sq_add_sq_eq` when `v` factors through a circle of
@@ -394,6 +397,22 @@ theorem mpullback_comp_apply_eq_det_smul (φ : RoughForm I M F 2) {u : ℝ × �
   have h := congr($(ψ.toAlternatingMap.compLinearMap_eq_det_smul (Module.Basis.finTwoProd ℝ)
     (A : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ)) ![(1, 0), (0, 1)])
   rwa [AlternatingMap.compLinearMap_apply, smul_apply] at h
+
+/-- **Change of variables for the integrand of a two-form.** For a map `v` of the plane which is
+injective and differentiable on a measurable set `s`, with nonnegative Jacobian determinant there,
+the integral of `u^* φ` over `v '' s` is the integral of `(u ∘ v)^* φ` over `s`. -/
+theorem integral_apply_mfderiv_image (φ : RoughForm I M F 2) {u : ℝ × ℝ → M}
+    {v : ℝ × ℝ → ℝ × ℝ} {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hinj : InjOn v s)
+    (hv : ∀ w ∈ s, DifferentiableAt ℝ v w) (hdet : ∀ w ∈ s, 0 ≤ (fderiv ℝ v w).det)
+    (hu : ∀ w ∈ s, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (v w)) :
+    ∫ z in v '' s, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
+      ∫ w in s, φ ((u ∘ v) w)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) w (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) w (0, 1)] :=
+  integral_image_eq_integral_of_eq_abs_det_smul hs hinj hv fun w hw ↦ by
+    rw [abs_of_nonneg (hdet w hw)]
+    exact ((mpullback_apply_pair (u ∘ v) φ w _ _).symm.trans
+      (mpullback_comp_apply_eq_det_smul φ (hv w hw).hasFDerivAt (hu w hw))).trans
+        (congrArg _ (mpullback_apply_pair u φ _ _ _))
 
 /-- The integral of a two-form over `u ∘ v` vanishes when the Jacobian determinant of the map `v`
 of the plane vanishes everywhere, and `u` is differentiable along it. -/

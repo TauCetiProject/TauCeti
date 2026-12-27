@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.TensorProduct.Stalk.Equiv
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
 
@@ -326,3 +327,39 @@ end SheafOfModules
 end
 
 end TauCeti
+
+namespace CategoryTheory.Sheaf
+
+open TauCeti.SheafOfModules
+
+universe u
+
+variable {X : TopCat.{u}} (R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}) (x : X)
+
+/-- The stalk of the tensor product is the tensor product over the ring stalk, naturally
+in both sheaves. -/
+noncomputable def stalkFunctorTensorIso :
+    (_root_.SheafOfModules.stalkFunctor R x).prod
+      (_root_.SheafOfModules.stalkFunctor R x) ⋙ tensor _ ≅
+      tensor _ ⋙ _root_.SheafOfModules.stalkFunctor R x :=
+  NatIso.ofComponents (fun M ↦
+    (tensorStalkEquivMonoidal R M.1 M.2 x).symm.toModuleIso) fun {M N} f ↦ by
+      apply ModuleCat.hom_ext
+      apply TensorProduct.ext'
+      intro m n
+      exact (stalkMapCommRing_tensorHom_tensorStalkEquivMonoidal_symm_tmul
+        R M.1 M.2 x f.1 f.2 m n).symm
+
+variable (M N : SheafOfModules.{u} (ringCatSheaf R))
+
+@[simp]
+theorem stalkFunctorTensorIso_hom_app :
+    (R.stalkFunctorTensorIso x).hom.app (M, N) =
+      (tensorStalkEquivMonoidal R M N x).symm.toModuleIso.hom := (rfl)
+
+@[simp]
+theorem stalkFunctorTensorIso_inv_app :
+    (R.stalkFunctorTensorIso x).inv.app (M, N) =
+      (tensorStalkEquivMonoidal R M N x).symm.toModuleIso.inv := (rfl)
+
+end CategoryTheory.Sheaf
