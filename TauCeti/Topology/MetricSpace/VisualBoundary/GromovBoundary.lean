@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.Hyperbolic.Boundary.Isometry
+public import TauCeti.Topology.MetricSpace.Hyperbolic.Boundary.Real
 public import TauCeti.Topology.MetricSpace.VisualBoundary.Basic
 
 /-!
@@ -18,8 +18,8 @@ class of the sequence `n ↦ ρ n`. The map commutes with the maps induced by is
 
 Suppose that the space is Gromov hyperbolic. Then `ρ t` converges in the Gromov bordification to the
 image of the class of `ρ`, and the map of boundaries is injective: rays that are equivalent at
-infinity are asymptotic. No completeness or properness is needed for this. Surjectivity, which does
-need such hypotheses, is not treated here.
+infinity are asymptotic. No completeness or properness is needed for this. The map is also
+surjective if the space is proper, geodesic and Gromov hyperbolic; this is not proved here.
 
 ## Main definitions
 
@@ -27,8 +27,8 @@ need such hypotheses, is not treated here.
 
 ## Main results
 
-* `Isometry.convergesAtInfinity_comp`: a geodesic ray converges at infinity along every sequence of
-  times that tends to infinity.
+* `Metric.IsGromovHyperbolic.asymptoticRays_iff_equivalentAtInfinity`: in a Gromov hyperbolic space,
+  geodesic rays are asymptotic if and only if they are equivalent at infinity.
 * `Metric.VisualBoundary.tendsto_ofSpace_toGromovBoundary`: in a Gromov hyperbolic space, a geodesic
   ray converges in the bordification to the boundary point that it defines.
 * `Metric.VisualBoundary.toGromovBoundary_injective`: for a Gromov hyperbolic space, the map from
@@ -45,58 +45,39 @@ open Filter Metric TauCeti Topology
 open scoped NNReal
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {ρ σ : ℝ≥0 → X} {f : X → Y}
-  {u : ℕ → ℝ≥0}
-
-/-- The Gromov product of two points of a geodesic ray, based at the origin of the ray, is the
-smaller of the two times. -/
-theorem Isometry.gromovProduct_apply_zero (hρ : Isometry ρ) (s t : ℝ≥0) :
-    gromovProduct (ρ 0) (ρ s) (ρ t) = min (s : ℝ) t := by
-  rw [hρ.gromovProduct_eq, ← NNReal.isometry_coe.gromovProduct_eq, gromovProduct_real,
-    NNReal.coe_zero]
-  grind [s.coe_nonneg, t.coe_nonneg]
-
-/-- A geodesic ray converges at infinity along every sequence of times that tends to infinity. -/
-theorem Isometry.convergesAtInfinity_comp (hρ : Isometry ρ) (hu : Tendsto u atTop atTop) :
-    ConvergesAtInfinity (ρ ∘ u) := by
-  refine (convergesAtInfinity_iff (ρ 0)).2 ?_
-  simp only [Function.comp_apply, hρ.gromovProduct_apply_zero]
-  rw [← prod_atTop_atTop_eq]
-  exact tendsto_inf_atTop _ (NNReal.tendsto_coe_atTop.2 (hu.comp tendsto_fst))
-    (NNReal.tendsto_coe_atTop.2 (hu.comp tendsto_snd))
-
-/-- A geodesic ray defines a sequence `n ↦ ρ n` that converges at infinity. -/
-theorem Isometry.convergesAtInfinity_natCast (hρ : Isometry ρ) :
-    ConvergesAtInfinity fun n : ℕ ↦ ρ n :=
-  hρ.convergesAtInfinity_comp tendsto_natCast_atTop_atTop
+  {u v : ℕ → ℝ≥0}
 
 namespace Metric
 
-/-- Asymptotic geodesic rays are equivalent at infinity along every sequence of times that tends to
-infinity. -/
+/-- Asymptotic geodesic rays are equivalent at infinity along any two sequences of times that tend
+to infinity. -/
 theorem AsymptoticRays.equivalentAtInfinity_comp (h : AsymptoticRays ρ σ) (hρ : Isometry ρ)
-    (hσ : Isometry σ) (hu : Tendsto u atTop atTop) : EquivalentAtInfinity (ρ ∘ u) (σ ∘ u) :=
+    (hσ : Isometry σ) (hu : Tendsto u atTop atTop) (hv : Tendsto v atTop atTop) :
+    EquivalentAtInfinity (ρ ∘ u) (σ ∘ v) :=
   let ⟨C, hC⟩ := coarselyClose_iff.1 ((asymptoticRays_iff_coarselyClose hρ hσ).1 h)
-  (hρ.convergesAtInfinity_comp hu).equivalentAtInfinity_of_coarselyClose
-    (coarselyClose_iff.2 ⟨C, hC.comp_right u⟩)
+  (hρ.equivalentAtInfinity_comp hu hv).trans_coarselyClose
+    (coarselyClose_iff.2 ⟨C, hC.comp_right v⟩)
 
-/-- In a Gromov hyperbolic space, two geodesic rays are asymptotic if and only if the sequences
-`n ↦ ρ n` and `n ↦ σ n` are equivalent at infinity. -/
+/-- In a Gromov hyperbolic space, two geodesic rays are asymptotic if and only if they are
+equivalent at infinity along two given sequences of times that tend to infinity. -/
 theorem IsGromovHyperbolic.asymptoticRays_iff_equivalentAtInfinity (h : IsGromovHyperbolic X)
-    (hρ : Isometry ρ) (hσ : Isometry σ) :
-    AsymptoticRays ρ σ ↔ EquivalentAtInfinity (fun n : ℕ ↦ ρ n) fun n : ℕ ↦ σ n := by
-  refine ⟨fun h ↦ h.equivalentAtInfinity_comp hρ hσ tendsto_natCast_atTop_atTop, fun hρσ ↦ ?_⟩
+    (hρ : Isometry ρ) (hσ : Isometry σ) (hu : Tendsto u atTop atTop) (hv : Tendsto v atTop atTop) :
+    AsymptoticRays ρ σ ↔ EquivalentAtInfinity (ρ ∘ u) (σ ∘ v) := by
+  refine ⟨fun h ↦ h.equivalentAtInfinity_comp hρ hσ hu hv, fun hρσ ↦ ?_⟩
   obtain ⟨δ, hδ⟩ := isGromovHyperbolic_iff.1 h
   refine CoarselyClose.asymptoticRays
     (coarselyClose_iff.2 ⟨3 * dist (ρ 0) (σ 0) + 4 * δ, closeWith_iff.2 fun t ↦ ?_⟩)
-  -- Compare `ρ t` with `σ t` through `ρ n` and `σ n`, for `n ≥ t` with `(ρ n | σ n) ≥ t`.
-  obtain ⟨n, hn, htn⟩ := ((hρσ.tendsto (ρ 0)).eventually_ge_atTop (t : ℝ) |>.and
-    (tendsto_natCast_atTop_atTop.eventually_ge_atTop t)).exists
-  have hmin := hδ.min_min_gromovProduct_sub_le (ρ t) (ρ n) (σ n) (σ t) (ρ 0)
-  have h₁ := hρ.gromovProduct_apply_zero t n
-  have h₂ := hσ.gromovProduct_apply_zero n t
-  rw [min_eq_left (NNReal.coe_le_coe.2 htn)] at h₁
-  rw [min_eq_right (NNReal.coe_le_coe.2 htn)] at h₂
-  have h₃ := gromovProduct_le_dist_add_gromovProduct (σ 0) (ρ 0) (σ n) (σ t)
+  -- Compare `ρ t` with `σ t` through `ρ (u n)` and `σ (v n)`, for `n` with `u n ≥ t`, `v n ≥ t`
+  -- and `(ρ (u n) | σ (v n)) ≥ t`.
+  obtain ⟨n, hn, hun, hvn⟩ := ((hρσ.tendsto (ρ 0)).eventually_ge_atTop (t : ℝ) |>.and
+    ((hu.eventually_ge_atTop t).and (hv.eventually_ge_atTop t))).exists
+  rw [Function.comp_apply, Function.comp_apply] at hn
+  have hmin := hδ.min_min_gromovProduct_sub_le (ρ t) (ρ (u n)) (σ (v n)) (σ t) (ρ 0)
+  have h₁ := hρ.gromovProduct_apply_zero t (u n)
+  have h₂ := hσ.gromovProduct_apply_zero (v n) t
+  rw [min_eq_left (NNReal.coe_le_coe.2 hun)] at h₁
+  rw [min_eq_right (NNReal.coe_le_coe.2 hvn)] at h₂
+  have h₃ := gromovProduct_le_dist_add_gromovProduct (σ 0) (ρ 0) (σ (v n)) (σ t)
   have h₄ := gromovProduct_eq (ρ 0) (ρ t) (σ t)
   have h₅ := dist_triangle (ρ 0) (σ 0) (σ t)
   have h₆ := dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hρ⟩) t
@@ -109,7 +90,8 @@ namespace VisualBoundary
 `ρ` to the class of the sequence `n ↦ ρ n`. -/
 def toGromovBoundary : VisualBoundary X → GromovBoundary X :=
   lift (fun ρ hρ ↦ .mk (fun n : ℕ ↦ ρ n) hρ.convergesAtInfinity_natCast) fun _ _ hρ hσ h ↦
-    GromovBoundary.mk_eq_mk (h.equivalentAtInfinity_comp hρ hσ tendsto_natCast_atTop_atTop)
+    GromovBoundary.mk_eq_mk (h.equivalentAtInfinity_comp hρ hσ tendsto_natCast_atTop_atTop
+      tendsto_natCast_atTop_atTop)
 
 @[simp]
 theorem toGromovBoundary_mk (hρ : Isometry ρ) :
@@ -121,10 +103,8 @@ tends to infinity. -/
 theorem toGromovBoundary_mk_eq_mk_comp (hρ : Isometry ρ) (hu : Tendsto u atTop atTop) :
     toGromovBoundary (mk ρ hρ) = .mk (ρ ∘ u) (hρ.convergesAtInfinity_comp hu) := by
   rw [toGromovBoundary_mk]
-  refine GromovBoundary.mk_eq_mk ((equivalentAtInfinity_iff (ρ 0)).2 ?_)
-  simp only [Function.comp_apply, hρ.gromovProduct_apply_zero]
-  exact tendsto_inf_atTop _ (NNReal.tendsto_coe_atTop.2 tendsto_natCast_atTop_atTop)
-    (NNReal.tendsto_coe_atTop.2 hu)
+  exact GromovBoundary.mk_eq_mk ((AsymptoticRays.refl ρ).equivalentAtInfinity_comp hρ hρ
+    tendsto_natCast_atTop_atTop hu)
 
 /-- The maps induced by an isometry on the visual and the Gromov boundary correspond to one
 another. -/
@@ -148,7 +128,8 @@ theorem toGromovBoundary_injective (h : IsGromovHyperbolic X) :
   cases ξ with | mk ρ hρ
   cases η with | mk σ hσ
   rw [toGromovBoundary_mk, toGromovBoundary_mk, GromovBoundary.mk_eq_mk_iff h] at hξη
-  exact mk_eq_mk_iff.2 ((h.asymptoticRays_iff_equivalentAtInfinity hρ hσ).2 hξη)
+  exact mk_eq_mk_iff.2 ((h.asymptoticRays_iff_equivalentAtInfinity hρ hσ tendsto_natCast_atTop_atTop
+    tendsto_natCast_atTop_atTop).2 hξη)
 
 /-- In a Gromov hyperbolic space, a geodesic ray converges in the Gromov bordification to the
 boundary point that it defines. -/

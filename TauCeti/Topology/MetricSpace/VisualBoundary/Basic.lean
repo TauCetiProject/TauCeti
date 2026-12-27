@@ -44,6 +44,11 @@ The extended distance `Metric.hausdorffEDist` is needed in the definition. The r
 ## References
 
 * C. Drutu and M. Kapovich, *Geometric Group Theory*, Definition 3.78 and §3.11.3.
+
+The quotient `Metric.VisualBoundary`, its induced maps and its actions are modelled on the formal
+development of `Metric.GromovBoundary` in
+`TauCeti/Topology/MetricSpace/Hyperbolic/Boundary/Basic.lean` and
+`TauCeti/Topology/MetricSpace/Hyperbolic/Boundary/Isometry.lean`.
 -/
 
 public section
@@ -53,30 +58,6 @@ open scoped ENNReal NNReal
 
 variable {X Y Z : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] [PseudoMetricSpace Z]
   {ρ σ τ : ℝ≥0 → X} {f : X → Y} {g : Y → Z}
-
-/-! ### Geodesic rays -/
-
-/-- A geodesic ray that starts at a later time is a geodesic ray. -/
-theorem Isometry.comp_add_const (hρ : Isometry ρ) (a : ℝ≥0) : Isometry fun t ↦ ρ (t + a) :=
-  .of_dist_eq fun s t ↦ by simp [hρ.dist_eq, NNReal.dist_eq]
-
-/-- There are no geodesic rays in a bounded space. -/
-theorem not_isometry_nnreal [BoundedSpace X] (ρ : ℝ≥0 → X) : ¬ Isometry ρ := fun hρ ↦ by
-  have h := dist_le_diam_of_mem (Bornology.isBounded_univ.2 ‹_›)
-    (mem_univ (ρ (⟨diam (univ : Set X), diam_nonneg⟩ + 1))) (mem_univ (ρ 0))
-  rw [dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hρ⟩)] at h
-  exact (lt_add_one _).not_ge h
-
-/-- If the ray `ρ` at time `t` is at distance `r` from a point of the ray `σ`, then the rays are at
-distance at most `2 * r + d(ρ 0, σ 0)` at time `t`. -/
-theorem Isometry.dist_apply_le_two_mul_dist_add (hρ : Isometry ρ) (hσ : Isometry σ) (s t : ℝ≥0) :
-    dist (ρ t) (σ t) ≤ 2 * dist (ρ t) (σ s) + dist (ρ 0) (σ 0) := by
-  -- The times `s` and `t` differ by at most `d(ρ t, σ s) + d(ρ 0, σ 0)`.
-  have hst : dist (σ s) (σ t) = |(s : ℝ) - t| := by rw [hσ.dist_eq, NNReal.dist_eq]
-  have hs := dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hσ⟩) s
-  have ht := dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hρ⟩) t
-  grind [dist_triangle (ρ t) (σ s) (σ t), dist_triangle4 (ρ 0) (σ 0) (σ s) (ρ t),
-    dist_triangle4 (σ 0) (ρ 0) (ρ t) (σ s), dist_comm]
 
 /-- If the images of two geodesic rays are at Hausdorff distance `D`, then the rays are at distance
 at most `2 * D + d(ρ 0, σ 0)` at every time. -/
@@ -233,9 +214,10 @@ theorem map_injective (hf : Isometry f) : Function.Injective (map f hf) := fun �
 
 /-! ### Isometric actions -/
 
-/-- An isometric scalar multiplication on a space induces one on its visual boundary. -/
+/-- An isometric scalar multiplication on a space induces a scalar multiplication on its visual
+boundary. -/
 @[to_additive
-/-- An isometric vector addition on a space induces one on its visual boundary. -/]
+/-- An isometric vector addition on a space induces a vector addition on its visual boundary. -/]
 instance {M : Type*} [SMul M X] [IsIsometricSMul M X] : SMul M (VisualBoundary X) where
   smul m := map (m • ·) (isometry_smul X m)
 

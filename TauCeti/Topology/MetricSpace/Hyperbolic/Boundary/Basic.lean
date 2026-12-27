@@ -111,14 +111,14 @@ theorem ConvergesAtInfinity.tendsto_dist (hx : ConvergesAtInfinity x) (p : X) :
     Tendsto (fun n ↦ dist p (x n)) atTop atTop := by
   simpa only [gromovProduct_self] using hx.equivalentAtInfinity_self.tendsto p
 
-/-- A sequence that is close to a sequence converging at infinity is equivalent to it at
-infinity. -/
-theorem ConvergesAtInfinity.equivalentAtInfinity_of_coarselyClose (hx : ConvergesAtInfinity x)
-    (hxy : CoarselyClose x y) : EquivalentAtInfinity x y := by
-  obtain ⟨C, hC⟩ := coarselyClose_iff.1 hxy
+/-- If `x` is equivalent to `y` at infinity and `z` is close to `y`, then `x` is equivalent to `z`
+at infinity. -/
+theorem EquivalentAtInfinity.trans_coarselyClose (hxy : EquivalentAtInfinity x y)
+    (hyz : CoarselyClose y z) : EquivalentAtInfinity x z := by
+  obtain ⟨C, hC⟩ := coarselyClose_iff.1 hyz
   refine fun p ↦ tendsto_atTop_mono (fun n ↦ ?_)
-    (tendsto_atTop_add_const_right _ (-C) (hx.equivalentAtInfinity_self.tendsto p))
-  grind [abs_gromovProduct_sub_gromovProduct_le_dist_right p (x n) (x n) (y n),
+    (tendsto_atTop_add_const_right _ (-C) (hxy.tendsto p))
+  grind [abs_gromovProduct_sub_gromovProduct_le_dist_right p (x n) (y n) (z n),
     closeWith_iff.1 hC n]
 
 /-- In a bounded space no sequence converges at infinity. -/
