@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Gauge
 public import TauCeti.Topology.PL.FiniteInf
 import Mathlib.Tactic.TypeStar
 import TauCeti.Topology.Algebra.ContinuousAffineEquiv
+import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # Piecewise-linear gauges of convex polyhedra
@@ -30,6 +31,8 @@ polygon to its interior.
 
 * C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology*,
   Springer (1972), Chapter 2, Pseudo-Radial Projection.
+* `Mathlib.Analysis.Convex.Gauge` for `gauge_def'` and `Absorbent.gauge_set_nonempty`.
+* `TauCeti.Topology.PL.FiniteInf` for `Finset.isPLOn_infAffine`.
 -/
 
 public section
@@ -73,8 +76,8 @@ theorem IsConvexPolyhedron.isPLOn_gauge_preimage_add_sub [ContinuousConstVAdd E 
   have hAsymm (x : E) : A.symm x = x - p := by
     simp only [A, ContinuousAffineEquiv.constVAdd_symm, ContinuousAffineEquiv.coe_constVAdd,
       vadd_eq_add, sub_eq_add_neg, add_comm (-p) x]
-  have hzero : A ⁻¹' P ∈ 𝓝 (0 : E) :=
-    A.continuous.continuousAt.preimage_mem_nhds (by simpa only [hA, add_zero] using hp)
+  have hzero : A ⁻¹' P ∈ 𝓝 (0 : E) := by
+    simpa only [hA] using preimage_add_mem_nhds_zero hp
   have hpoly : IsConvexPolyhedron (A ⁻¹' P) := by
     simpa only [ContinuousAffineEquiv.coe_toContinuousAffineMap] using
       hP.preimage A.toContinuousAffineMap

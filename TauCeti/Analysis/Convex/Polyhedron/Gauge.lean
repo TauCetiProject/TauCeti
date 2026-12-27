@@ -5,22 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Gauge
+public import TauCeti.Analysis.Convex.Gauge.Finite
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Gauges of convex polyhedra
+# Half-space normalization for convex polyhedra
 
 An absorbent convex polyhedron can be written using continuous linear inequalities with
-right-hand side one. The gauge of such a set is the pointwise maximum of zero and the
-defining linear forms.
+right-hand side one. This description lets `TauCeti.gauge_setOf_forall_le_one` compute the gauge.
 
-## Main results
+## Main result
 
 * `TauCeti.IsConvexPolyhedron.exists_eq_setOf_forall_le_one` normalizes the half-spaces.
-* `TauCeti.gauge_setOf_forall_le_one` computes the gauge of a finite family of normalized
-  half-spaces.
 -/
 
 public section
@@ -39,12 +36,13 @@ theorem IsConvexPolyhedron.exists_eq_setOf_forall_le_one (hP : IsConvexPolyhedro
   obtain ⟨n, g, rfl⟩ := isConvexPolyhedron_iff.mp hP
   have hgzero : ∀ i, g i 0 ≤ 0 := by
     simpa only [Set.mem_ofPred_eq] using habs.zero_mem
+  have hgdecomp (i : Fin n) :
+      ((g i).toAffineMap.linear : E → ℝ) = ⇑(g i) - fun _ => g i 0 := by
+    simpa only [ContinuousAffineMap.coe_toAffineMap] using (g i).toAffineMap.decomp'
   have hglinear (i : Fin n) (x : E) : (g i).toAffineMap.linear x = g i x - g i 0 := by
-    simpa only [vsub_eq_sub, sub_zero, ContinuousAffineMap.coe_toAffineMap] using
-      (g i).toAffineMap.linear_apply_vsub x 0
-  -- Subtracting the value at zero in the codomain preserves continuity.
+    simpa only [Pi.sub_apply] using congrFun (hgdecomp i) x
   have hgcont (i : Fin n) : Continuous ((g i).toAffineMap.linear : E → ℝ) := by
-    rw [funext (hglinear i)]
+    rw [hgdecomp i]
     exact (g i).continuous.sub continuous_const
   have hvanish (i : Fin n) (hi : g i 0 = 0) (x : E) : g i x = 0 := by
     have hlin (y : E) : g i y = (g i).toAffineMap.linear y := by
@@ -68,28 +66,5 @@ theorem IsConvexPolyhedron.exists_eq_setOf_forall_le_one (hP : IsConvexPolyhedro
   · simp [hL, hi, hvanish i hi x]
   · have hpos : 0 < -g i 0 := neg_pos.mpr ((hgzero i).lt_of_ne hi)
     rw [hL, inv_mul_le_one₀ hpos, sub_le_iff_le_add, neg_add_cancel]
-
-/-- The gauge of the intersection of a finite family of normalized half-spaces is the
-maximum of zero and the defining linear forms. The `none` index accounts for zero, including
-when the family is empty. -/
-theorem gauge_setOf_forall_le_one {ι : Type*} [Fintype ι] (L : ι → E →L[ℝ] ℝ) (x : E) :
-    gauge {y | ∀ i, L i y ≤ 1} x =
-      Finset.univ.sup' Finset.univ_nonempty (fun i : Option ι => i.elim 0 (fun j => L j x)) := by
-  set f : Option ι → ℝ := fun i => i.elim 0 (fun j => L j x)
-  set m := Finset.univ.sup' Finset.univ_nonempty f
-  have hm : 0 ≤ m := by
-    simpa only [f, Option.elim_none] using Finset.le_sup' f (Finset.mem_univ none)
-  have hmem (r : ℝ) (hr : 0 < r) : r⁻¹ • x ∈ {y | ∀ i, L i y ≤ 1} ↔ m ≤ r := by
-    simp only [Set.mem_ofPred_eq, map_smul, smul_eq_mul, inv_mul_le_one₀ hr, m,
-      Finset.sup'_le_iff, Finset.mem_univ, true_implies, Option.forall, f,
-      Option.elim_none, Option.elim_some, hr.le, true_and]
-  have hradii : {r ∈ Ioi (0 : ℝ) | r⁻¹ • x ∈ {y | ∀ i, L i y ≤ 1}} = Ioi 0 ∩ Ici m := by
-    ext r
-    simp only [Set.mem_ofPred_eq, Set.mem_Ioi, Set.mem_inter_iff, Set.mem_Ici]
-    exact and_congr_right (hmem r)
-  rw [gauge_def', hradii]
-  obtain hm0 | hmpos := hm.eq_or_lt
-  · rw [← hm0, inter_eq_left.2 Ioi_subset_Ici_self, csInf_Ioi]
-  · rw [inter_eq_right.2 (Ici_subset_Ioi.2 hmpos), csInf_Ici]
 
 end TauCeti
