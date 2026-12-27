@@ -190,17 +190,18 @@ theorem Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp
     {h : a' ⟶ a} {k : b' ⟶ b} {f : a' ⟶ x'} {g : b' ⟶ y'}
     {p : a ⟶ x} {q : b ⟶ y} {u : x' ⟶ x} {v : y' ⟶ y} {φ : a' ⟶ x} {ψ : b' ⟶ y}
     (s : CommSq h f p u) (t : CommSq k g q v)
-    (hφ : f ≫ u = φ) (hφ' : h ≫ p = φ) (hψ : g ≫ v = ψ) (hψ' : k ≫ q = ψ)
+    (hφ : f ≫ u = φ) (hψ : g ≫ v = ψ)
     (H : Companion h) (K : Conjoint k) (F : Conjoint f) (G : Companion g)
     (P : Conjoint p) (Q : Companion q) (U : Companion u) (V : Conjoint v) (m : Loose a b) :
     (Restriction.ofCompanionConjoint H m K).beckChevalley (Extension.ofConjointCompanion P m Q)
         (Extension.ofConjointCompanion F (Restriction.ofCompanionConjoint H m K).loose G)
         (Restriction.ofCompanionConjoint U (Extension.ofConjointCompanion P m Q).loose V) s t =
       hcomp (hcomp (vcomp F.counit U.unit (Category.id_comp _) hφ)
-          (hcomp (hcomp (vcomp H.counit P.unit hφ' (Category.id_comp _)) (cellId m))
-            (vcomp K.counit Q.unit (Category.id_comp _) hψ')))
+          (hcomp (hcomp (vcomp H.counit P.unit (s.w.trans hφ) (Category.id_comp _)) (cellId m))
+            (vcomp K.counit Q.unit (Category.id_comp _) (t.w.trans hψ))))
         (vcomp G.counit V.unit hψ (Category.id_comp _)) := by
-  subst hφ' hψ'
+  obtain rfl := s.w.trans hφ
+  obtain rfl := t.w.trans hψ
   refine (Restriction.beckChevalley_unique (Restriction.ofCompanionConjoint H m K)
     (Extension.ofConjointCompanion P m Q)
     (Extension.ofConjointCompanion F (Restriction.ofCompanionConjoint H m K).loose G)
@@ -244,7 +245,7 @@ theorem Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalle
               (Globular.whiskerRight
                 (Globular.whiskerRight (associator U.loose P.loose m) Q.loose) V.loose)
               (Globular.whiskerRight (associator U.loose (P.loose ⊙ m) Q.loose) V.loose)))) := by
-  rw [Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl s.w t.w.symm rfl,
+  rw [Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl t.w.symm,
     beckChevalleyCell_def, beckChevalleyCell_def,
     hcomp_hcomp_eq_associatorInv_vcomp _ (hcomp _ (cellId m)), hcomp_vcomp_globular_left_left,
     hcomp_hcomp_eq_associatorInv_vcomp _ _ (cellId m), hcomp_vcomp_globular_left_left,
@@ -275,8 +276,8 @@ theorem beckChevalley_eq_hcomp (s : CommSq h f p u) (t : CommSq k g q v) (m : Lo
             (vcomp (Conjoint.choose k).counit (Companion.choose q).unit (Category.id_comp _) rfl)))
         (vcomp (Companion.choose g).counit (Conjoint.choose v).unit t.w.symm
           (Category.id_comp _)) := by
-  refine Eq.trans ?_ (Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl s.w
-    t.w.symm rfl _ _ _ _ _ _ _ _ m)
+  refine Eq.trans ?_ (Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl t.w.symm
+    _ _ _ _ _ _ _ _ m)
   -- Both comparisons satisfy the pasting equation of the chosen universal cells, which are the
   -- cells of the formula restrictions and extensions.
   refine (beckChevalley_unique s t m _ ?_).symm
@@ -321,7 +322,7 @@ theorem beckChevalley_eq_comp_hcomp_beckChevalleyCell (s : CommSq h f p u)
                 ((Conjoint.choose p).loose ⊙ m) (Companion.choose q).loose)
                 (Conjoint.choose v).loose)))) := by
   rw [beckChevalley_eq_hcomp,
-    ← Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl s.w t.w.symm rfl]
+    ← Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl t.w.symm]
   exact Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalleyCell s t _ _ _ _
     _ _ _ _ m
 
