@@ -27,9 +27,8 @@ the completed localization depends only on the rational subset.
 
 ## Main results
 
-* `TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology_of_isOpen_span`:
-  `B⟨T / s⟩` is a perfectoid Tate ring, for a finite set `T` generating an open ideal of a
-  perfectoid Tate ring `B`.
+* `TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology`:
+  `B⟨T / s⟩` is a perfectoid Tate ring, under the denominator-power hypothesis.
 * `TauCeti.Perfectoid.IsPerfectoidTateRing.isStablyUniform`: a perfectoid Tate ring is stably
   uniform.
 * `TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing`: a perfectoid Tate ring is sheafy.
@@ -50,23 +49,16 @@ open TauCeti.Huber TauCeti.Perfectoid TauCeti.PerfectoidSpace TauCeti.ValuationS
 variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B]
 
-/-- **Every rational localization of a perfectoid Tate ring is perfectoid** (Scholze, *Perfectoid
-spaces*, Theorem 6.3; *Étale cohomology of diamonds*, Theorem 3.18): if the finite set `T` generates
-an open ideal of a perfectoid Tate ring `B`, then `B⟨T / s⟩` is a perfectoid Tate ring. -/
-theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology_of_isOpen_span
-    [IsPerfectoidTateRing p B] (P : PairOfDefinition B) (T : Finset B) (s : B)
+/-- Compare the completed localization with a presentation by sharps. The uniformity on
+the localization is a variable so that a different presentation can supply it. -/
+private theorem isPerfectoidTateRing_completion_of_isOpen_span
+    [IsPerfectoidTateRing p B] (P : PairOfDefinition B) (V : Finset B) (s : B)
     (S : Type*) [CommRing S] [Algebra B S] [IsLocalization.Away s S]
-    (hden : P.HasDenominatorPower T s S) (hT : IsOpen (Ideal.span (T : Set B) : Set B)) :
-    letI := P.locUniformSpace T s S hden
-    letI := P.isUniformAddGroup_locUniformSpace T s S hden
-    letI := P.isTopologicalRing_locUniformSpace T s S hden
-    letI := P.isTateRing_completion_locTopology_of_isTateRing T s S hden
-    IsPerfectoidTateRing p (Completion S) := by
+    (hdenV : P.HasDenominatorPower V s S) (hT : IsOpen (Ideal.span (V : Set B) : Set B))
+    [uS : UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S] [IsTateRing (Completion S)]
+    (hS : uS = P.locUniformSpace V s S hdenV) : IsPerfectoidTateRing p (Completion S) := by
   classical
-  let _ := P.locUniformSpace T s S hden
-  have _ := P.isUniformAddGroup_locUniformSpace T s S hden
-  have _ := P.isTopologicalRing_locUniformSpace T s S hden
-  have _ := P.isTateRing_completion_locTopology_of_isTateRing T s S hden
+  subst hS
   have _ := IsPerfectoidTateRing.isUniform p (R := B)
   have _ : Fact (IsTopologicallyNilpotent (p : B)) :=
     ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
@@ -79,8 +71,6 @@ theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopolo
   rw [spaTilt_preimage_rationalSubset] at hR
   set U := insert (ϖ ^ N) T'
   have hUu : ∃ f ∈ U, IsUnit f := ⟨_, Finset.mem_insert_self _ _, hϖ.isUnit.pow N⟩
-  have hUspan : Ideal.span (U : Set (uniformTilt p B)) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_insert_self _ _)) (hϖ.isUnit.pow N)
   let S' := Localization.Away (uniformTilt.coeff p B 0 g)
   have hden' : P.HasDenominatorPower (U.image (uniformTilt.coeff p B 0) : Finset B)
       (uniformTilt.coeff p B 0 g) S' :=
@@ -88,7 +78,7 @@ theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopolo
       (Finset.isOpen_span_image_uniformTilt_coeff_zero_of_exists_isUnit U hUu)
   have hRe : rationalSubset P₀.plus (U.image (uniformTilt.coeff p B 0))
       (uniformTilt.coeff p B 0 g) =
-      rationalSubset P₀.plus T s := by
+      rationalSubset P₀.plus V s := by
     have h := Subtype.preimage_coe_eq_preimage_coe_iff.mp hR
     rwa [Set.inter_eq_right.mpr (rationalSubset_subset_spa _ _ _),
       Set.inter_eq_right.mpr (rationalSubset_subset_spa _ _ _)] at h
@@ -97,12 +87,41 @@ theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopolo
   have _ := P.isTopologicalRing_locUniformSpace _ _ S' hden'
   have _ := P.isTateRing_completion_locTopology_of_isTateRing _ _ S' hden'
   have h := P.isPerfectoidTateRing_completion_locTopology_image_coeff_zero (p := p) S' hden'
-    hUspan
   have hpl : ∀ ⦃a⦄, a ∈ P₀.plus → IsPowerBounded a := fun _ ha ↦
     P₀.isRingOfIntegralElements.isPowerBounded_of_mem ha
-  exact .of_ringEquiv (presentationRingEquivOfEq P P₀.plus hpl _ _ S' hden' T s S hden hRe)
-    (continuous_presentationRingEquivOfEq P P₀.plus hpl _ _ S' hden' T s S hden hRe)
-    (continuous_presentationRingEquivOfEq_symm P P₀.plus hpl _ _ S' hden' T s S hden hRe)
+  exact .of_ringEquiv (presentationRingEquivOfEq P P₀.plus hpl _ _ S' hden' V s S hdenV hRe)
+    (continuous_presentationRingEquivOfEq P P₀.plus hpl _ _ S' hden' V s S hdenV hRe)
+    (continuous_presentationRingEquivOfEq_symm P P₀.plus hpl _ _ S' hden' V s S hdenV hRe)
+
+/-- **Every rational localization of a perfectoid Tate ring is perfectoid** (Scholze, *Perfectoid
+spaces*, Theorem 6.3; *Étale cohomology of diamonds*, Theorem 3.18): if the denominator-power
+hypothesis holds, then `B⟨T / s⟩` is a perfectoid Tate ring. -/
+theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology
+    [IsPerfectoidTateRing p B] (P : PairOfDefinition B) (T : Finset B) (s : B)
+    (S : Type*) [CommRing S] [Algebra B S] [IsLocalization.Away s S]
+    (hden : P.HasDenominatorPower T s S) :
+    letI := P.locUniformSpace T s S hden
+    letI := P.isUniformAddGroup_locUniformSpace T s S hden
+    letI := P.isTopologicalRing_locUniformSpace T s S hden
+    letI := P.isTateRing_completion_locTopology_of_isTateRing T s S hden
+    IsPerfectoidTateRing p (Completion S) := by
+  classical
+  let _ := P.locUniformSpace T s S hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s S hden
+  have _ := P.isTopologicalRing_locUniformSpace T s S hden
+  have _ := P.isTateRing_completion_locTopology_of_isTateRing T s S hden
+  -- Adjoin a unit whose fraction already belongs to the ring of definition.
+  obtain ⟨u, hu⟩ := hden.exists_unit_divBy_mem_locSubring
+  let V := insert (u : B) T
+  have hV : Ideal.span (V : Set B) = ⊤ :=
+    Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_insert_self _ _)) u.isUnit
+  have hT : IsOpen (Ideal.span (V : Set B) : Set B) := by rw [hV]; exact isOpen_univ
+  have hdenV : P.HasDenominatorPower V s S := hden.mono (Finset.subset_insert _ _)
+  have hsub : P.locSubring V s S = P.locSubring T s S := by
+    rw [Finset.coe_insert]
+    exact P.locSubring_insert_eq_of_divBy_mem s S hu
+  exact isPerfectoidTateRing_completion_of_isOpen_span P V s S hdenV hT
+    (P.locUniformSpace_congr T V s s S hden hdenV hsub).symm
 
 variable (p) in
 /-- **A perfectoid Tate ring is stably uniform**: all its rational localizations are uniform. -/
@@ -114,8 +133,8 @@ theorem TauCeti.Perfectoid.IsPerfectoidTateRing.isStablyUniform [IsPerfectoidTat
     have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
     have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
     have _ := P.isTateRing_completion_locTopology_of_isTateRing T s (Localization.Away s) hden
-    have _ := P.isPerfectoidTateRing_completion_locTopology_of_isOpen_span (p := p) T s
-      (Localization.Away s) hden hT
+    have _ := P.isPerfectoidTateRing_completion_locTopology (p := p) T s
+      (Localization.Away s) hden
     exact IsPerfectoidTateRing.isUniform p
 
 variable (p) in

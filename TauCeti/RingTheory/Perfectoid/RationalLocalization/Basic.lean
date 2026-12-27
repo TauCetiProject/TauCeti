@@ -17,10 +17,13 @@ import TauCeti.Topology.UniformSpace.Completion.Basic
 /-!
 # Rational localizations at sharps of perfectoid Tate rings and their tilts
 
-Let `B` be a perfectoid Tate ring with tilt `B♭`, let `T ⊆ B♭` be a finite set generating
-the unit ideal, and let `g ∈ B♭`. The completed localization `B⟨T♯ / g♯⟩` is a perfectoid Tate ring,
+Let `B` be a perfectoid Tate ring with tilt `B♭`, let `T ⊆ B♭` be a finite set, and let `g ∈ B♭`.
+The completed localization `B⟨T♯ / g♯⟩` is a perfectoid Tate ring,
 and its tilt is `B♭⟨T / g⟩`. There is no perfectoid base field, and `p` may be zero, invertible or
 neither in `B`.
+
+We assume the denominator-power hypothesis for each localization in the statement. A sufficiently
+small unit can be adjoined to the numerators without changing either ring of definition.
 
 Multiplying `T` and `g` by a unit of `B♭` changes neither localization, so `T` and `g` may be
 assumed power-bounded in the proofs.
@@ -226,21 +229,19 @@ private theorem exists_perfectoid_ringEquiv (P : PairOfDefinition B)
       (uniformTilt.coeff p B 0 g) S)
     (S' : Type u) [CommRing S'] [Algebra (uniformTilt p B) S'] [IsLocalization.Away g S']
     (hden' : HasDenominatorPower P' T g S')
-    (hTspan : Ideal.span (T : Set (uniformTilt p B)) = ⊤) :
-    letI := P.locUniformSpace _ _ S hden
-    letI := P.isUniformAddGroup_locUniformSpace _ _ S hden
-    letI := P.isTopologicalRing_locUniformSpace _ _ S hden
-    letI := P'.locUniformSpace T g S' hden'
-    letI := P'.isUniformAddGroup_locUniformSpace T g S' hden'
-    letI := P'.isTopologicalRing_locUniformSpace T g S' hden'
+    (hTspan : Ideal.span (T : Set (uniformTilt p B)) = ⊤)
+    [uS : UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
+    [uS' : UniformSpace S'] [IsUniformAddGroup S'] [IsTopologicalRing S']
+    (hS : uS = P.locUniformSpace _ _ S hden) (hS' : uS' = P'.locUniformSpace T g S' hden') :
     ∃ (D : Type u) (_ : CommRing D) (_ : UniformSpace D) (_ : IsUniformAddGroup D)
       (_ : IsTopologicalRing D) (_ : IsTateRing D) (_ : CompleteSpace D) (_ : T2Space D)
       (_ : IsUniform D) (_ : Fact (IsTopologicallyNilpotent (p : D)))
       (_ : IsPerfectoidTateRing p D) (φ : B →+* D) (hφ : Continuous φ)
       (e : uniformTilt p D ≃+* Completion S') (E : Completion S ≃+* D),
       IsHomeomorph e ∧ IsHomeomorph E ∧
-        (∀ x, e (uniformTilt.map φ hφ x) = P'.toCompletionLoc T g S' hden' x) ∧
-          ∀ b, E (P.toCompletionLoc _ _ S hden b) = φ b := by
+        (∀ x, e (uniformTilt.map φ hφ x) = (algebraMap (uniformTilt p B) S' x : S')) ∧
+          ∀ b, E (algebraMap B S b : S) = φ b := by
+  subst hS hS'
   have _ := RingHom.isTateRing_uniformTilt (p := p) (RingHom.id B) continuous_id
   -- a unit `c` for which `c g` and the `c f` are power-bounded
   obtain ⟨c, hc, hcT⟩ := IsTateRing.exists_isUnit_mul_mem_powerBoundedSubring
@@ -272,7 +273,6 @@ private theorem exists_perfectoid_ringEquiv (P : PairOfDefinition B)
   let _ := P'.locUniformSpace T g S' hden'
   have _ := P'.isUniformAddGroup_locUniformSpace T g S' hden'
   have _ := P'.isTopologicalRing_locUniformSpace T g S' hden'
-  simp only [toCompletionLoc_apply]
   refine P.exists_perfectoid_ringEquiv_of_isPowerBounded P' S hdenU S' hdenU'
     (mem_powerBoundedSubring.mp (hcT g (by simp))) (fun f hf ↦ ?_) hUspan
     (P.locUniformSpace_eq_of_eq_image_mul_left S hden hdenU hU₀ (map_mul _ _ _)).symm
@@ -280,16 +280,47 @@ private theorem exists_perfectoid_ringEquiv (P : PairOfDefinition B)
   obtain ⟨f, hfT, rfl⟩ := Finset.mem_image.mp hf
   exact mem_powerBoundedSubring.mp (hcT f (by simp [hfT]))
 
+/-- A sufficiently high power of a topologically nilpotent element can be adjoined to the
+numerators without changing the ring of definition. -/
+private theorem eventually_pow_divBy_mem {A : Type*} [CommRing A] [UniformSpace A]
+    (P : PairOfDefinition A) {T : Set A} {s : A}
+    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : P.HasDenominatorPower T s S) {a : A} (ha : IsTopologicallyNilpotent a) :
+    ∀ᶠ n in Filter.atTop, divBy (a ^ n) s ∈ P.locSubring T s S := by
+  obtain ⟨N, hN⟩ := (hasDenominatorPower_iff P T s S).mp hden
+  filter_upwards [ha.eventually_mem (P.hasBasis_nhds_zero.mem_of_mem (i := N) trivial)] with n hn
+  obtain ⟨y, hy, heq⟩ := (P.mem_idealImage N).mp hn
+  simpa [heq] using hN y hy
+
+omit [IsPerfectoidTateRing p B] in
+open scoped Classical in
+/-- Adjoining a unit whose sharp fraction belongs to the ring of definition gives a set spanning
+the unit ideal of the tilt and preserves the ring of definition on the untilt. -/
+private theorem insert_unit_sharp (P : PairOfDefinition B)
+    {T : Finset (uniformTilt p B)} {g u : uniformTilt p B}
+    (S : Type*) [CommRing S] [Algebra B S] [IsLocalization.Away (uniformTilt.coeff p B 0 g) S]
+    (hden : P.HasDenominatorPower (T.image (uniformTilt.coeff p B 0)) (uniformTilt.coeff p B 0 g) S)
+    (hu : IsUnit u) (h : divBy (uniformTilt.coeff p B 0 u) (uniformTilt.coeff p B 0 g) ∈
+      P.locSubring (T.image (uniformTilt.coeff p B 0)) (uniformTilt.coeff p B 0 g) S) :
+    Ideal.span (↑(insert u T) : Set (uniformTilt p B)) = ⊤ ∧
+    P.HasDenominatorPower ((insert u T).image (uniformTilt.coeff p B 0))
+      (uniformTilt.coeff p B 0 g) S ∧
+    P.locSubring ((insert u T).image (uniformTilt.coeff p B 0)) (uniformTilt.coeff p B 0 g) S =
+      P.locSubring (T.image (uniformTilt.coeff p B 0)) (uniformTilt.coeff p B 0 g) S := by
+  refine ⟨Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_insert_self _ _)) hu,
+    hden.mono (Finset.image_subset_image (Finset.subset_insert _ _)), ?_⟩
+  rw [Finset.image_insert, Finset.coe_insert]
+  exact P.locSubring_insert_eq_of_divBy_mem _ S h
+
 open scoped Classical in
 /-- **The completed localization of a perfectoid Tate ring at sharps is perfectoid.** Let `T` be a
-finite set generating the unit ideal of the tilt `B♭` of a perfectoid Tate ring `B`, and let `g` be
+finite set in the tilt `B♭` of a perfectoid Tate ring `B`, and let `g` be
 an element of `B♭`. Then `B⟨T♯ / g♯⟩` is a perfectoid Tate ring. -/
 theorem isPerfectoidTateRing_completion_locTopology_image_coeff_zero (P : PairOfDefinition B)
     {T : Finset (uniformTilt p B)} {g : uniformTilt p B}
     (S : Type*) [CommRing S] [Algebra B S] [IsLocalization.Away (uniformTilt.coeff p B 0 g) S]
     (hden : HasDenominatorPower P (T.image (uniformTilt.coeff p B 0) : Finset B)
-      (uniformTilt.coeff p B 0 g) S)
-    (hTspan : Ideal.span (T : Set (uniformTilt p B)) = ⊤) :
+      (uniformTilt.coeff p B 0 g) S) :
     letI := P.locUniformSpace _ _ S hden
     letI := P.isUniformAddGroup_locUniformSpace _ _ S hden
     letI := P.isTopologicalRing_locUniformSpace _ _ S hden
@@ -301,15 +332,26 @@ theorem isPerfectoidTateRing_completion_locTopology_image_coeff_zero (P : PairOf
   have _ := P.isTateRing_completion_locTopology_of_isTateRing _ _ S hden
   have _ := RingHom.isTateRing_uniformTilt (p := p) (RingHom.id B) continuous_id
   obtain ⟨P'⟩ := IsHuberRing.nonempty_pairOfDefinition (A := uniformTilt p B)
-  have hden' : HasDenominatorPower P' T g (Localization.Away g) :=
-    P'.hasDenominatorPower_of_isOpen_span _ _ _ (by rw [hTspan]; exact isOpen_univ)
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
+  have hpow := P.eventually_pow_divBy_mem S hden
+    (uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mp hϖ.isTopologicallyNilpotent)
+  obtain ⟨n, hn⟩ := hpow.exists
+  obtain ⟨hUspan, hdenU, hsub⟩ := P.insert_unit_sharp S hden (hϖ.isUnit.pow n)
+    (by rw [map_pow]; exact hn)
+  let U := insert (ϖ ^ n) T
+  have hden' : HasDenominatorPower P' U g (Localization.Away g) :=
+    P'.hasDenominatorPower_of_isOpen_span _ _ _ (by rw [hUspan]; exact isOpen_univ)
+  let _ := P'.locUniformSpace U g (Localization.Away g) hden'
+  have _ := P'.isUniformAddGroup_locUniformSpace U g (Localization.Away g) hden'
+  have _ := P'.isTopologicalRing_locUniformSpace U g (Localization.Away g) hden'
   obtain ⟨D, _, _, _, _, _, _, _, _, _, _, -, -, -, E, -, hE, -⟩ :=
-    P.exists_perfectoid_ringEquiv P' S hden _ hden' hTspan
+    P.exists_perfectoid_ringEquiv P' S hdenU _ hden' hUspan
+      (P.locUniformSpace_congr _ _ _ _ S hden hdenU hsub).symm rfl
   exact .of_ringEquiv E.symm (E.toEquiv.continuous_symm_iff.mpr hE.isOpenMap) hE.continuous
 
 open scoped Classical in
 /-- **The tilt of a rational localization of a perfectoid Tate ring is the rational localization of
-the tilt.** Let `T` be a finite set generating the unit ideal of the tilt `B♭` of a perfectoid Tate
+the tilt.** Let `T` be a finite set in the tilt `B♭` of a perfectoid Tate
 ring `B`, and let `g` be an element of `B♭`. There is a unique ring isomorphism from
 the tilt of `B⟨T♯ / g♯⟩` to `B♭⟨T / g⟩` which is a homeomorphism and is compatible with the
 structure maps from `B♭`. -/
@@ -319,8 +361,7 @@ theorem existsUnique_ringEquiv_uniformTilt_completion_locTopology (P : PairOfDef
     (hden : HasDenominatorPower P (T.image (uniformTilt.coeff p B 0) : Finset B)
       (uniformTilt.coeff p B 0 g) S)
     (S' : Type*) [CommRing S'] [Algebra (uniformTilt p B) S'] [IsLocalization.Away g S']
-    (hden' : HasDenominatorPower P' T g S')
-    (hTspan : Ideal.span (T : Set (uniformTilt p B)) = ⊤) :
+    (hden' : HasDenominatorPower P' T g S') :
     letI := P.locUniformSpace _ _ S hden
     letI := P.isUniformAddGroup_locUniformSpace _ _ S hden
     letI := P.isTopologicalRing_locUniformSpace _ _ S hden
@@ -328,7 +369,7 @@ theorem existsUnique_ringEquiv_uniformTilt_completion_locTopology (P : PairOfDef
     letI := P'.locUniformSpace T g S' hden'
     letI := P'.isUniformAddGroup_locUniformSpace T g S' hden'
     letI := P'.isTopologicalRing_locUniformSpace T g S' hden'
-    letI := P.isPerfectoidTateRing_completion_locTopology_image_coeff_zero S hden hTspan
+    letI := P.isPerfectoidTateRing_completion_locTopology_image_coeff_zero S hden
     letI := IsPerfectoidTateRing.isUniform p (R := Completion S)
     letI : Fact (IsTopologicallyNilpotent (p : Completion S)) :=
       ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
@@ -342,13 +383,27 @@ theorem existsUnique_ringEquiv_uniformTilt_completion_locTopology (P : PairOfDef
   let _ := P'.locUniformSpace T g S' hden'
   have _ := P'.isUniformAddGroup_locUniformSpace T g S' hden'
   have _ := P'.isTopologicalRing_locUniformSpace T g S' hden'
-  have _ := P.isPerfectoidTateRing_completion_locTopology_image_coeff_zero S hden hTspan
+  have _ := P.isPerfectoidTateRing_completion_locTopology_image_coeff_zero S hden
   have _ := IsPerfectoidTateRing.isUniform p (R := Completion S)
   have _ : Fact (IsTopologicallyNilpotent (p : Completion S)) :=
     ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
   have _ := RingHom.isTateRing_uniformTilt (p := p) (RingHom.id B) continuous_id
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
+  have hpow := P.eventually_pow_divBy_mem S hden
+    (uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mp hϖ.isTopologicallyNilpotent)
+  obtain ⟨n, hn, hn'⟩ :=
+    (hpow.and (P'.eventually_pow_divBy_mem S' hden' hϖ.isTopologicallyNilpotent)).exists
+  obtain ⟨hUspan, hdenU, hsub⟩ := P.insert_unit_sharp S hden (hϖ.isUnit.pow n)
+    (by rw [map_pow]; exact hn)
+  let U := insert (ϖ ^ n) T
+  have hdenU' : P'.HasDenominatorPower U g S' := hden'.mono (Finset.subset_insert _ _)
+  have hsub' : P'.locSubring U g S' = P'.locSubring T g S' := by
+    rw [Finset.coe_insert]
+    exact P'.locSubring_insert_eq_of_divBy_mem g S' hn'
   obtain ⟨D, _, _, _, _, _, _, _, _, _, _, φ, hφ, e, E, he, hE, heφ, hEφ⟩ :=
-    P.exists_perfectoid_ringEquiv P' S hden S' hden' hTspan
+    P.exists_perfectoid_ringEquiv P' S hdenU S' hdenU' hUspan
+      (P.locUniformSpace_congr _ _ _ _ S hden hdenU hsub).symm
+      (P'.locUniformSpace_congr _ _ _ _ S' hden' hdenU' hsub').symm
   have hE' : Continuous E.symm := E.toEquiv.continuous_symm_iff.mpr hE.isOpenMap
   -- the tilt of the isomorphism `B⟨T♯ / g♯⟩ ≃ D`
   let t := E.uniformTilt (p := p) hE.continuous hE'
@@ -356,10 +411,10 @@ theorem existsUnique_ringEquiv_uniformTilt_completion_locTopology (P : PairOfDef
     he.comp (E.isHomeomorph_uniformTilt hE.continuous hE')
   have h₀ (x : uniformTilt p B) : t.trans e (uniformTilt.map (P.toCompletionLoc _ _ S hden)
       (P.continuous_toCompletionLoc _ _ S hden) x) = P'.toCompletionLoc T g S' hden' x := by
-    rw [← heφ]
+    rw [P'.toCompletionLoc_apply, ← heφ]
     refine congrArg e (uniformTilt.ext fun n ↦ ?_)
     refine (E.coeff_uniformTilt hE.continuous hE' _ n).trans ?_
-    rw [uniformTilt.coeff_map, uniformTilt.coeff_map]
+    rw [uniformTilt.coeff_map, uniformTilt.coeff_map, P.toCompletionLoc_apply]
     exact hEφ _
   refine ⟨t.trans e, ⟨he₀, h₀⟩, fun e' ⟨he', heφ'⟩ ↦ RingEquiv.ext fun y ↦ ?_⟩
   -- two such isomorphisms differ by an endomorphism of `B♭⟨T / g⟩` over `B♭`

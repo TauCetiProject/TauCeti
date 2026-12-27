@@ -30,7 +30,7 @@ the untilt of `C` along the image of `ξ` in `W(C°)`.
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, Theorem 3.12 and its proof.
+* P. Scholze, *Étale cohomology of diamonds*, Theorems 3.13 and 3.17.
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory, II: Imperfect period rings*, Theorem 3.3.8.
 -/
 

@@ -18,7 +18,7 @@ import TauCeti.RingTheory.Huber.Perfect
 The completed rational localization of a perfect complete Hausdorff Tate ring of
 characteristic `p` is perfect. The inverse of Frobenius on the base extends to the
 localization because the `p`-th root of a power-bounded fraction is power-bounded.
-This proves that the localized ring is perfectoid and that its plus ring is perfect.
+The plus ring of the localization is also perfect.
 
 ## References
 
@@ -112,27 +112,6 @@ theorem perfectRing_completion_locTopology (hp0 : (p : A) = 0) :
         _ = ρ := by simp [hbase, RingHom.comp_assoc])
   exact ⟨⟨Function.LeftInverse.injective (DFunLike.congr_fun hleft),
     Function.RightInverse.surjective (DFunLike.congr_fun hright)⟩⟩
-
-/-- Every completed rational localization of a perfect complete Hausdorff Tate ring in which
-`p = 0` is a perfectoid Tate ring. -/
-theorem isPerfectoidTateRing_completion_locTopology (hp0 : (p : A) = 0) :
-    letI := P.locUniformSpace T s S hden
-    letI := P.isUniformAddGroup_locUniformSpace T s S hden
-    letI := P.isTopologicalRing_locUniformSpace T s S hden
-    letI := P.isTateRing_completion_locTopology_of_isTateRing T s S hden
-    IsPerfectoidTateRing p (Completion S) := by
-  let _ := P.locUniformSpace T s S hden
-  have _ := P.isUniformAddGroup_locUniformSpace T s S hden
-  have _ := P.isTopologicalRing_locUniformSpace T s S hden
-  have := P.isTateRing_completion_locTopology_of_isTateRing T s S hden
-  rcases subsingleton_or_nontrivial (Completion S) with _ | _
-  · exact Perfectoid.isPerfectoidTateRing_of_subsingleton p _
-  let ρ := P.toCompletionLoc T s S hden
-  have := ρ.domain_nontrivial
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp0
-  have := P.perfectRing_completion_locTopology T s S hden hp0
-  have : CharP (Completion S) p := charP_of_ringHom_of_prime ρ p
-  exact Perfectoid.IsPerfectoidTateRing.of_perfectRing
 
 /-- The plus ring of a completed rational localization is perfect if the base Tate ring is
 perfect, `p = 0` in it, and `Aplus` contains the image of the ideal of definition of `P`. -/
