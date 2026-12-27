@@ -151,11 +151,7 @@ theorem IsNondegenerate.toLp_mem_frameHamiltonianVariationsOn (hω : ω.IsNondeg
   refine ⟨δK, hδK, hc, hW, ?_⟩
   filter_upwards [MemLp.coeFn_toLp (((hω.memLp_inverse_apply_hamiltonianVectorField hΦ hΦi
     (hδK.of_le (by simp)) hc hδKO 2).restrict U).neg)] with z hz
-  rw [hz, Pi.neg_apply, map_neg]
-  by_cases hzO : z ∈ O
-  · rw [(hΦi z hzO).self_apply_inverse]
-  · rw [ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry fun h ↦ hzO (hδKO h).1,
-      map_zero, map_zero]
+  rw [hz, Pi.neg_apply, map_neg, ω.apply_inverse_hamiltonianVectorField_of_tsupport_subset hΦi hδKO]
 
 end Variations
 

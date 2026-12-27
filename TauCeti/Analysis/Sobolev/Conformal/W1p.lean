@@ -41,8 +41,11 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
   `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
   measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), multiplication by
-  `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), so a function `η`
+  with `√ρ η` vanishing almost everywhere on a subset of full measure in `U` vanishes almost
+  everywhere for the area measure
+  (`TauCeti.ConformalSobolev.IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero`),
+  multiplication by `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
   (`TauCeti.ConformalSobolev.eLpNorm_eq_of_eqOn_sqrt_smul`), and the Lebesgue
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
@@ -371,6 +374,21 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
   exact absolutelyContinuous_withDensity_ofReal
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
+
+/-- **Vanishing on a set of full measure, for the area measure.** Let `ρ` be a conformal weight on
+`U` and let `U \ Ω` be a null set. If `√ρ η` vanishes almost everywhere on `Ω` for Lebesgue
+measure, then `η` vanishes almost everywhere for the area measure `ρ ds dt`. This is how unique
+continuation on a connected open set of full measure, such as the complement of finitely many
+points, gives vanishing in the `Lᵖ` spaces of the area measure. -/
+theorem IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero (hρ : IsWeight U ρ)
+    {Ω : Set (ℝ × ℝ)} (hUΩ : volume (U \ Ω) = 0) {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {η : ℝ × ℝ → E} (h : (fun z ↦ √(ρ z) • η z) =ᵐ[volume.restrict Ω] 0) :
+    η =ᵐ[areaMeasure U ρ] 0 := by
+  have hUae : volume.restrict U ≤ volume.restrict Ω :=
+    Measure.restrict_mono_ae ((ae_subset (μ := volume)).2 hUΩ)
+  filter_upwards [areaMeasure_absolutelyContinuous.ae_le (ae_mono hUae h),
+    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
+  exact (smul_eq_zero_iff_right (Real.sqrt_pos.2 (hρ.pos z hzU)).ne').1 hz
 
 /-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
 theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
