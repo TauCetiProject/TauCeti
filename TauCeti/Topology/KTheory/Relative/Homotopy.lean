@@ -14,9 +14,9 @@ import TauCeti.Topology.Homotopy.RelativeCylinder
 # Homotopy invariance of the relative topological `K⁰` group
 
 Let `X` be a paracompact R₁ space, for instance a compact Hausdorff space, and let the scalars be a
-complete normed `ℝ`-algebra, such as `ℝ` or `ℂ`. Two maps of pairs `(X, Y) → (X', Y')` that are
-homotopic through maps of pairs induce the same homomorphism `K(X', Y') → K(X, Y)`
-(`TauCeti.RelativeTopologicalKZero.pullback_eq_of_homotopicWith`).
+complete nontrivially normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`. Two maps of
+pairs `(X, Y) → (X', Y')` that are homotopic through maps of pairs induce the same homomorphism
+`K(X', Y') → K(X, Y)` (`TauCeti.RelativeTopologicalKZero.pullback_eq_of_homotopicWith`).
 
 The proof compares the two ends of the cylinder. A triple `(E, F, σ)` over
 `(X × [0, 1], Y × [0, 1])` is isomorphic to one in which `E` and `F` are pulled back from `X`, by
@@ -25,7 +25,7 @@ its value at `0`. Hence `K(X, Y) → K(X × [0, 1], Y × [0, 1])` is surjective
 (`TauCeti.RelativeTopologicalKZero.pullback_fst_surjective`), and the restrictions to the two ends,
 which are both left inverse to it, agree.
 
-A pair `(X × [0, 1], P)` such that `P` contains `X × {0}` and is preserved by the contraction
+A pair `(X × [0, 1], P)` such that `P` contains `X × {0}` and is preserved by the contractions
 `(x, t) ↦ (x, s t)` has trivial relative group
 (`TauCeti.RelativeTopologicalKZero.subsingleton_of_mul_mem`), as it is homotopy equivalent to
 `(X, X)`.
@@ -36,7 +36,8 @@ A pair `(X × [0, 1], P)` such that `P` contains `X × {0}` and is preserved by 
   is pulled back from the pair.
 * `TauCeti.RelativeTopologicalKZero.pullback_eq_of_homotopicWith`: homotopy invariance.
 * `TauCeti.RelativeTopologicalKZero.subsingleton_of_mul_mem`: the relative group of a cylinder
-  modulo a subset that contracts to its lower end vanishes.
+  modulo a subset that contains `X × {0}` and is preserved by the contractions `(x, t) ↦ (x, s t)`
+  vanishes.
 
 ## References
 

@@ -13,12 +13,13 @@ public import TauCeti.Topology.KTheory.Relative.Pullback
 
 For a pair `(X, Y)` the group `K⁻ⁿ(X, Y)` is the relative group
 `K(X × [0, 1]ⁿ, Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ)` of the relative cube, see
-`TauCeti.relativeCubeBoundary`. When `X` is compact Hausdorff and `Y` is closed, the comparison
-`TauCeti.RelativeTopologicalKZero.addEquivReducedQuotient` identifies it with the reduced group of
-the quotient of `X × [0, 1]ⁿ` by this subspace. The absolute group `K⁻ⁿ(X)` is the case `Y = ∅`.
+`TauCeti.relativeCubeBoundary`. When `X` is compact Hausdorff, `Y` is closed and the scalars are
+real or complex, the comparison `TauCeti.RelativeTopologicalKZero.addEquivReducedQuotient`
+identifies it with the reduced group of the quotient of `X × [0, 1]ⁿ` by this subspace. The absolute
+group `K⁻ⁿ(X)` is the case `Y = ∅`.
 
-The coordinate that `K⁻⁽ⁿ⁺¹⁾` adds to `K⁻ⁿ` is the last one. In degree `0` the groups are the
-relative groups `K(X, Y)`.
+The coordinate that `K⁻⁽ⁿ⁺¹⁾` adds to `K⁻ⁿ` is the last one. In degree `0` the groups are identified
+with the relative groups `K(X, Y)` by `TauCeti.RelativeTopologicalKNeg.zeroEquiv`.
 
 ## Main definitions
 

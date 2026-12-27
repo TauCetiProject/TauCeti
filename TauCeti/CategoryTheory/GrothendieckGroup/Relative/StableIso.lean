@@ -49,7 +49,8 @@ the criterion applies to the relative group `K₀(R, I)` of a ring and a two-sid
 * `TauCeti.RelativeK0.of_eq_zero_iff`: for a full additive `T`, a triple has class zero iff it is
   stably isomorphic to an identity triple.
 * `TauCeti.RelativeK0.exists_eq_of_and_mapIso_eq_of_map_eq_zero`: representatives of the kernel of
-  the map `K₀(T) → K₀(T')` induced by a commuting square, for `T'` full.
+  the map `K₀(T) → K₀(T')` induced by a commuting square, for `T'` full and
+  `F : C ⥤ C'` summand-dense.
 
 ## Implementation notes
 

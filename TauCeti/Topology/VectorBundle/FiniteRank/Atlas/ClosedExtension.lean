@@ -37,9 +37,9 @@ at a parameter `u(x)` depending on `x`, for a function `u` that is `1` on `Y` an
 
 * `TauCeti.FiniteRankAtlas.full_pullbackFunctor_of_isClosedEmbedding`: pullback along a closed
   embedding into a paracompact normal space is full.
-* `TauCeti.FiniteRankAtlas.exists_hom_of_fiberMap_eq_id`: a family of endomorphisms over a closed
-  part of `X × [0, 1]` that is the identity at the parameter `0` extends to `X × [0, 1]`, by the
-  identity over `X × {0}`.
+* `TauCeti.FiniteRankAtlas.exists_hom_of_fiberMap_eq_id`: an endomorphism, over a closed part of
+  `X × [0, 1]` that is stable under `(x, t) ↦ (x, 0)`, of a bundle pulled back from `X` extends to
+  `X × [0, 1]`, by the identity over `X × {0}`, if it is the identity at the parameter `0`.
 * `TauCeti.FiniteRankAtlas.exists_iso_fiberMap_eq_of_bijective`: a morphism over `X × [0, 1]`
   between pullbacks of bundles over `X` that is invertible over `X × {0}` and over `Y × [0, 1]`
   gives an isomorphism over `X` with the same values over `Y` as at the parameter `1`.
@@ -151,11 +151,11 @@ theorem full_pullbackFunctor_of_isClosedEmbedding [NormalSpace X] {Y : Type*} [T
     exact (fiberCLM_pullbackMap i _ y).trans <| (fiberCLM_ofStratumCoordinateHom d (i y)).trans <|
       (hd _ _ ⟨y, rfl, rfl⟩).trans (stratumFiberCLM_self g y)
 
-/-- **Extending a family of endomorphisms that starts at the identity.** Let `A` be a bundle over a
-paracompact R₁ space `X`, let `i : W → X × [0, 1]` be a closed embedding whose image is stable under
-`(x, t) ↦ (x, 0)`, and let `τ` be an endomorphism over `W` of the pullback of `A`, equal to the
-identity over the points with parameter `0`. Then `τ` extends to an endomorphism over `X × [0, 1]`
-that is the identity over all of `X × {0}`. -/
+/-- **Extending a family of endomorphisms that starts at the identity.** Let `A` be a real or
+complex bundle over a paracompact R₁ space `X`, let `i : W → X × [0, 1]` be a closed embedding whose
+image is stable under `(x, t) ↦ (x, 0)`, and let `τ` be an endomorphism over `W` of the pullback of
+`A`, equal to the identity over the points with parameter `0`. Then `τ` extends to an endomorphism
+over `X × [0, 1]` that is the identity over all of `X × {0}`. -/
 theorem exists_hom_of_fiberMap_eq_id [R1Space X] {W : Type*}
     [TopologicalSpace W] {i : C(W, X × unitInterval)} (hi : IsClosedEmbedding i)
     {A : FiniteRankAtlas 𝕜 X}

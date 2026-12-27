@@ -111,7 +111,8 @@ theorem mapsTo_cubeSymmAt_relativeCubeBoundary [TopologicalSpace X] (j : Fin n) 
       simpa [or_comm] using hi
     · simpa [h] using hi
 
-/-- The relative cylinder is the relative `1`-cube, along `(x, t) ↦ (x, fun _ ↦ t)`. -/
+/-- The homeomorphism `(x, t) ↦ (x, fun _ ↦ t)` of `X × [0, 1]` with `X × [0, 1]¹` is a map of pairs
+from the relative cylinder over `(X, Y)` to the relative `1`-cube. -/
 theorem mapsTo_prodMap_funUnique_symm_relativeCylinderBoundary [TopologicalSpace X] :
     Set.MapsTo ((ContinuousMap.id X).prodMap
         (Homeomorph.funUnique (Fin 1) unitInterval).symm.toContinuousMap)

@@ -28,7 +28,8 @@ that the sequence
 
 is exact at its three middle terms for every `n`. This is the long exact sequence of the triple
 `(X, Y, Z)`; for `Z = ∅` it is the long exact sequence of the pair `(X, Y)`. In degree `0` the
-groups are the relative groups `K(X, Y)`, by `TauCeti.RelativeTopologicalKNeg.zeroEquiv`.
+groups are identified with the relative groups `K(X, Y)` by
+`TauCeti.RelativeTopologicalKNeg.zeroEquiv`.
 
 The coordinate that `K⁻⁽ⁿ⁺¹⁾` adds to `K⁻ⁿ` is the last one. It is the cone parameter of `δ`, which
 is `TauCeti.RelativeTopologicalKZero.connecting` for the subspaces `Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ` and

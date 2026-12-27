@@ -84,8 +84,9 @@ section Extension
 
 variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X]
 
-/-- If `P ⊆ X × [0, 1]` contains `X × {0}`, then every class of `K(X × [0, 1], P)` is represented by
-an automorphism, over `P`, of a trivial bundle that is the identity over `X × {0}`. -/
+/-- If `X` is a compact R₁ space and `P ⊆ X × [0, 1]` contains `X × {0}`, then every class of
+`K(X × [0, 1], P)`, for real or complex bundles, is represented by an automorphism, over `P`, of a
+trivial bundle that is the identity over `X × {0}`. -/
 theorem exists_fiberMap_eq_id_and_eq_of_trivial_of_mk_zero_mem [CompactSpace X] [R1Space X]
     {P : Set (X × unitInterval)} (h₀ : ∀ x, (x, 0) ∈ P)
     (z : RelativeTopologicalKZero 𝕜 (X × unitInterval) P) :
@@ -186,8 +187,8 @@ private theorem exists_pullback_eq_of (hY : IsClosed Y) (hZ : IsClosed Z) (hZY :
         (h₁ ⟨(y, 1), mk_one_mem_relativeCylinderBoundary y⟩).trans <|
           (fiberMap_pullbackMap (relativeCylinderEnd _ 1 (.inr rfl)) τ.hom y).symm
 
-/-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is injective, for the
-cone boundary `B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/
+/-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is injective, for closed
+subspaces `Z ⊆ Y` of `X` and the cone boundary `B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/
 private theorem pullback_subsetCylinderInclusion_injective (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) : Function.Injective
       (pullback 𝕜 (subsetCylinderInclusion Y)
@@ -220,8 +221,9 @@ private theorem pullback_subsetCylinderInclusion_injective (hY : IsClosed Y) (hZ
       rw [h, mul_zero]
   rw [Subsingleton.elim w 0, map_zero]
 
-/-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is an isomorphism, for
-the cone boundary `B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/
+/-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is bijective, for closed
+subspaces `Z ⊆ Y` of a compact Hausdorff space `X` and the cone boundary
+`B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/
 theorem pullback_subsetCylinderInclusion_bijective (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) :
     Function.Bijective (pullback 𝕜 (subsetCylinderInclusion Y)

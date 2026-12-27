@@ -57,7 +57,7 @@ namespace RelativeTopologicalKZero
 variable {Y : Set X} {Y' : Set X'} {Y'' : Set X''}
 
 /-- The functor on relative triples induced by a map of pairs `f : (X, Y) → (X', Y')` sends
-`(E, F, σ)` to `(f* E, f* F, (f|_Y)* σ)`. -/
+`(E, F, σ)` to a triple whose isomorphism is `(f|_Y)* σ`. -/
 theorem tripleMap_pullbackFunctor_obj_iso (f : C(X, X')) (hf : Set.MapsTo f Y Y')
     {A D : FiniteRankAtlas 𝕜 X'}
     (σ : (restrictFunctor 𝕜 X' Y').obj A ≅ (restrictFunctor 𝕜 X' Y').obj D) :

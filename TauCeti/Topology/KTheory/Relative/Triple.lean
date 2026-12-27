@@ -24,7 +24,8 @@ K(X, Y) ──▶ K(X, Z) ──▶ K(Y, Z)
 ```
 
 of restriction maps is exact for real and complex bundles
-(`TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`). For `Z = ∅` it is the
+(`TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`). For `Z = ∅` it is,
+up to the isomorphisms `TauCeti.RelativeTopologicalKZero.toTopologicalKZeroEquivOfIsEmpty`, the
 sequence `K(X, Y) → K⁰(X) → K⁰(Y)` of
 `TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_topologicalKZeroPullback`.
 
@@ -43,7 +44,8 @@ inclusion `(Y, Z) → (X, Z)` this extension is an isomorphism over `Y`, that is
 * `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`: the exact sequence of a
   triple.
 * `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_of_bijOn`: the same sequence with
-  `(Y, Z)` replaced by a pair that maps to it by a relative bijection.
+  `(Y, Z)` replaced by a compact R₁ pair that maps to it by a relative bijection, for `Y` compact
+  Hausdorff.
 
 ## References
 
