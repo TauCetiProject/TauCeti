@@ -87,6 +87,14 @@ theorem reflection_mirrorStructure_sq (s : T.Side) : T.mirrorStructure.reflectio
       Billiard.sideReflection_eq_conjReflection_sq, Subgroup.coe_one]
     exact Complex.conjReflection_mul_self _
 
+/-- No side reflection is the identity of the reflection group. -/
+theorem reflection_mirrorStructure_ne_one (s : T.Side) : T.mirrorStructure.reflection s ≠ 1 :=
+  fun h => by
+    have h' := coe_reflection_mirrorStructure s
+    rw [h, Subgroup.coe_one, Billiard.sideReflection_eq_conjReflection_sq,
+      ← map_one rotation] at h'
+    exact Complex.rotation_ne_conjReflection _ _ h'
+
 variable (T)
 
 /-- The **Katok–Zemlyakov surface** `S_P = (G × P)/∼` of a polygonal table `P` with reflection

@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Surface
 public import TauCeti.Geometry.Manifold.Translation.Area
 import TauCeti.Dynamics.Billiard.PolygonalTable.Frontier
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The area of the Katok–Zemlyakov surface
@@ -34,14 +35,6 @@ public section
 open Set Topology MeasureTheory
 
 namespace TauCeti.PolygonalTable
-
-/-- The area of a set in the plane does not change under the reflection group. -/
-private theorem volume_image_reflectionGroup {T : PolygonalTable} (g : T.reflectionGroup)
-    (A : Set ℂ) : volume ((g : ℂ ≃ₗᵢ[ℝ] ℂ) '' A) = volume A := by
-  rw [show (g : ℂ ≃ₗᵢ[ℝ] ℂ) '' A = (g : ℂ ≃ₗᵢ[ℝ] ℂ).symm ⁻¹' A from
-    (g : ℂ ≃ₗᵢ[ℝ] ℂ).toEquiv.image_eq_preimage_symm A]
-  exact (LinearIsometryEquiv.measurePreserving _).measure_preimage_emb
-    (g : ℂ ≃ₗᵢ[ℝ] ℂ).symm.toHomeomorph.measurableEmbedding A
 
 variable {T : PolygonalTable} [Finite T.reflectionGroup] [MeasurableSpace T.KatokZemlyakovSurface]
   [BorelSpace T.KatokZemlyakovSurface]
@@ -97,8 +90,8 @@ theorem area_translationSurface_setOf_mem_frontier :
           rw [(point_eq_point_iff_of_mem_sideInterior hys (h := g)).2
             ⟨rfl, .inr (by rw [mul_assoc, ← pow_two, reflection_mirrorStructure_sq, mul_one])⟩,
             sideChart_point]
-    · rw [volume_image_reflectionGroup]
-      exact T.volume_frontier_carrier
+    · exact ((g : ℂ ≃ₗᵢ[ℝ] ℂ).toAffineIsometryEquiv.addHaar_image volume _).trans
+        T.volume_frontier_carrier
 
 /-- **On each copy of the table the flat area is the area of the plane.** -/
 theorem area_translationSurface_image_point (g : T.reflectionGroup) (A : Set T.carrier) :
@@ -126,7 +119,8 @@ theorem area_translationSurface_image_point (g : T.reflectionGroup) (A : Set T.c
   rw [area_translationSurface_of_subset_source (interiorChart_mem_regularCharts g) hsub,
     image_image]
   simp only [interiorChart_point]
-  rw [← image_image (fun z => (g : ℂ ≃ₗᵢ[ℝ] ℂ) z) Subtype.val, volume_image_reflectionGroup]
+  rw [← image_image (fun z => (g : ℂ ≃ₗᵢ[ℝ] ℂ) z) Subtype.val]
+  exact (g : ℂ ≃ₗᵢ[ℝ] ℂ).toAffineIsometryEquiv.addHaar_image volume _
 
 variable (T) in
 /-- **The area of the Katok–Zemlyakov surface** of a table with finite reflection group `G` is `|G|`
@@ -158,12 +152,7 @@ theorem area_translationSurface_univ :
     rw [source_interiorChart, area_translationSurface_image_point,
       show (Subtype.val '' {x : T.carrier | (x : ℂ) ∈ interior T.carrier} : Set ℂ) =
         interior T.carrier from ?_]
-    · refine le_antisymm (measure_mono interior_subset) ?_
-      calc volume T.carrier ≤ volume (interior T.carrier ∪ frontier T.carrier) :=
-            measure_mono (by rw [← closure_eq_interior_union_frontier]; exact subset_closure)
-        _ = volume (interior T.carrier) :=
-            measure_congr (union_ae_eq_left_of_ae_eq_empty
-              (ae_eq_empty.2 T.volume_frontier_carrier))
+    · exact measure_interior_of_null_frontier T.volume_frontier_carrier
     · ext z
       exact ⟨fun ⟨_, hx, hxz⟩ => hxz ▸ hx, fun hz => ⟨⟨z, interior_subset hz⟩, hz, rfl⟩⟩
   rw [hcover, measure_congr (union_ae_eq_left_of_ae_eq_empty

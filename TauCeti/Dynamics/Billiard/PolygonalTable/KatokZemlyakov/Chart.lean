@@ -349,18 +349,13 @@ private def sideSource (g : T.reflectionGroup) (s : T.Side) (W : Set ℂ) :
     ∃ x : T.carrier, sideLineReflection s x ∈ W ∧
       T.mirrorStructure.point (g * T.mirrorStructure.reflection s) x = p}
 
-private theorem reflection_ne_one (s : T.Side) : T.mirrorStructure.reflection s ≠ 1 := fun h => by
-  have h₁ := Billiard.sideReflection_I_mul s.direction
-  rw [← coe_reflection_mirrorStructure, h, Subgroup.coe_one, LinearIsometryEquiv.coe_one, id,
-    eq_neg_iff_add_eq_zero, ← two_mul] at h₁
-  simp at h₁
-
 private theorem mul_reflection_mul_reflection (g : T.reflectionGroup) (s : T.Side) :
     g * T.mirrorStructure.reflection s * T.mirrorStructure.reflection s = g := by
   rw [mul_assoc, ← pow_two, reflection_mirrorStructure_sq, mul_one]
 
 private theorem mul_reflection_ne (g : T.reflectionGroup) (s : T.Side) :
-    g * T.mirrorStructure.reflection s ≠ g := fun h => reflection_ne_one s (mul_eq_left.1 h)
+    g * T.mirrorStructure.reflection s ≠ g :=
+  fun h => reflection_mirrorStructure_ne_one s (mul_eq_left.1 h)
 
 private theorem point_mem_sideSource (hW : IsSideNhd s W) {x : T.carrier} :
     T.mirrorStructure.point k x ∈ sideSource g s W ↔ (k = g ∧ (x : ℂ) ∈ W) ∨

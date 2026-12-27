@@ -392,13 +392,9 @@ private theorem exists_mem_isotropy_eq_conjReflection (h : T.IsVertexNhd v u α 
         exact ⟨hxT, hni⟩
       rw [T.frontier_eq_iUnion_side, mem_iUnion] at hf
       obtain ⟨s, hs⟩ := hf
-      have h₁ : T.mirrorStructure.reflection s = 1 := by
-        rw [← Subgroup.mem_bot, ← hbot]
-        exact T.mirrorStructure.reflection_mem_isotropy (mem_mirror_mirrorStructure.2 hs)
-      have h₂ := coe_reflection_mirrorStructure s
-      rw [h₁, Subgroup.coe_one, Billiard.sideReflection_eq_conjReflection_sq,
-        ← map_one rotation] at h₂
-      exact Complex.rotation_ne_conjReflection _ _ h₂
+      refine reflection_mirrorStructure_ne_one s ?_
+      rw [← Subgroup.mem_bot, ← hbot]
+      exact T.mirrorStructure.reflection_mem_isotropy (mem_mirror_mirrorStructure.2 hs)
     have hv : v + ((ρ / 2 : ℝ) : ℂ) * (u * Circle.exp (ε * (α / 2)) : Circle) ≠ v := fun hv => by
       have := norm_add_mul_exp_sub v u hr.1.le (ε * (α / 2))
       rw [hv, sub_self, norm_zero] at this
