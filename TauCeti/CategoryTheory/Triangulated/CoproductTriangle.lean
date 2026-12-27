@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 import Mathlib.Algebra.FiveLemma
+import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.CategoryTheory.Preadditive.Coproduct
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.CategoryTheory.Triangulated.HomExact
@@ -345,15 +346,12 @@ coproducts of shape `J`. -/
 instance {P Q : ObjectProperty C} {J : Type*} [HasCoproductsOfShape J C]
     [P.IsClosedUnderColimitsOfShape (Discrete J)]
     [Q.IsClosedUnderColimitsOfShape (Discrete J)] :
-    (P.extensionProduct Q).IsClosedUnderColimitsOfShape (Discrete J) where
-  colimitsOfShape_le := by
-    intro X ⟨h⟩
-    choose Y Z f g δ hT hY hZ using fun j ↦ h.prop_diag_obj ⟨j⟩
-    have e : h.diag ≅ Discrete.functor fun j ↦ h.diag.obj ⟨j⟩ := Discrete.natIsoFunctor
-    refine prop_of_iso _ ((HasColimit.isoOfNatIso e).symm ≪≫
-      (colimit.isColimit _).coconePointUniqueUpToIso h.isColimit)
-      ⟨_, _, _, _, _, coproductTriangle_distinguished hT, P.prop_colimit _ fun j ↦ hY j.as,
-        Q.prop_colimit _ fun j ↦ hZ j.as⟩
+    (P.extensionProduct Q).IsClosedUnderColimitsOfShape (Discrete J) := by
+  refine (isClosedUnderColimitsOfShape_iff_forall_prop_colimit _ _).2 fun F hF ↦ ?_
+  choose Y Z f g δ hT hY hZ using fun j ↦ hF ⟨j⟩
+  exact prop_of_iso _ (Sigma.isoColimit F)
+    ⟨_, _, _, _, _, coproductTriangle_distinguished hT, P.prop_colimit _ fun j ↦ hY j.as,
+      Q.prop_colimit _ fun j ↦ hZ j.as⟩
 
 end ObjectProperty
 
