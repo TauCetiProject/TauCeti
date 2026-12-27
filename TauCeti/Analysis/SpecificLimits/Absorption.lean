@@ -630,12 +630,9 @@ theorem exists_add_add_le_mul_add_of_monotoneOn {A₁ c N C₃ m θ : ℝ} (hA�
   have : 0 < 1 - θ := sub_pos.2 hθ1
   refine ⟨C * (D * (1 - θ) ^ (-(2 + 2 * m))), by positivity,
     fun {k h y G W} hG hW hk0 hh0 hy0 hkm hhm hym h₁ h₂ h₃ => ?_⟩
-  have h1mem : 1 ∈ Icc θ 1 := right_mem_Icc.2 hθ1.le
   have := H (f := fun σ => k σ + h σ + y σ) (A := D * (G + W)) (B := 0) hθ1 (by positivity)
-    le_rfl ⟨k 1 + h 1 + y 1, by
-      rintro _ ⟨σ, hσ, rfl⟩
-      exact add_le_add (add_le_add (hkm hσ h1mem hσ.2) (hhm hσ h1mem hσ.2))
-        (hym hσ h1mem hσ.2)⟩ fun σ τ hσ hστ hτ => by
+    le_rfl (((hkm.add hhm).add hym).map_isGreatest (isGreatest_Icc hθ1.le)).bddAbove
+    fun σ τ hσ hστ hτ => by
       rw [add_zero]
       exact add_add_le_half_mul_add_of_forall_le hA₁ hc hN hC₃ hm hG hW (sub_pos.2 hστ)
         (by linarith) (hk0 τ) (hh0 τ) (hy0 τ)

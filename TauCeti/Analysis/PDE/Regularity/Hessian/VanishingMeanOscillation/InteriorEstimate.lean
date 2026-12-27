@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.Sobolev.Wkp.Restriction.Comparison
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Data.Fintype.Lattice
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -322,27 +323,18 @@ private theorem exists_forall_mem_finset_exists_wkp_value_ae_eq (hp : 1 < p) (hp
             EuclideanSpace.single j 1⟫_ℝ = g x) →
         ∀ x ∈ V, ∃ W : Opens 𝔼, x ∈ W ∧ W ≤ V ∧ ∃ v : Wkp (volume : Measure 𝔼) W t 2,
           Wkp.value 2 v =ᵐ[volume.restrict (W : Set 𝔼)] Wkp.value 2 w := by
-  induction S using Finset.induction_on with
-  | empty => exact ⟨1, one_pos, by simp⟩
-  | insert s S _ ih =>
-    obtain ⟨δ₁, hδ₁, H₁⟩ := ih fun t ht => hS t (Finset.mem_insert_of_mem ht)
-    obtain ⟨hps, hs_top⟩ := hS s (Finset.mem_insert_self _ _)
-    have : Fact (1 ≤ s) := ⟨hp.le.trans hps⟩
-    obtain ⟨δ₂, hδ₂, H₂⟩ :=
-      exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul
-        (n := n) hp hp_top (hp.trans_le hps) hs_top ratio
-    refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht _ {lam Lam a} hloc hell hratio hbmo {V} w {g} hg
-      hw hgw heq x hx => ?_⟩
-    have hlam : 0 < lam := hell.pos
-    rcases Finset.mem_insert.1 ht with rfl | ht
-    · obtain ⟨B, hxB, hBV, hBc⟩ := Opens.exists_mem_and_isCompact_closure hx
-      obtain ⟨v, hv, -⟩ := H₂ hloc hell hratio one_pos ((vmoModulus_le_bmoSeminorm _ _ _).trans
-        (hbmo.trans (ENNReal.ofReal_le_ofReal (by gcongr; exact min_le_right _ _))))
-        w hg hw hgw heq hBc hBV
-      exact ⟨B, hxB, subset_closure.trans hBV, v, hv⟩
-    · exact H₁ t ht hloc hell hratio
-        (hbmo.trans (ENNReal.ofReal_le_ofReal (by gcongr; exact min_le_left _ _)))
-        w hg hw hgw heq x hx
+  have (t : S) : Fact (1 ≤ (t : ℝ≥0∞)) := ⟨hp.le.trans (hS t t.property).1⟩
+  choose δ hδ H using fun t : S =>
+    exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul
+      (n := n) hp hp_top (hp.trans_le (hS t t.property).1) (hS t t.property).2 ratio
+  obtain ⟨δ₀, hδ₀, hle⟩ := Finite.exists_pos_forall_le_of_pos δ
+  refine ⟨δ₀, hδ₀, fun t ht _ {lam Lam a} hloc hell hratio hbmo {V} w {g} hg hw hgw heq x hx => ?_⟩
+  have hlam : 0 < lam := hell.pos
+  obtain ⟨B, hxB, hBV, hBc⟩ := Opens.exists_mem_and_isCompact_closure hx
+  obtain ⟨v, hv, -⟩ := H ⟨t, ht⟩ hloc hell hratio one_pos ((vmoModulus_le_bmoSeminorm _ _ _).trans
+    (hbmo.trans (ENNReal.ofReal_le_ofReal (by gcongr; exact hle _ (hδ _)))))
+    w hg hw hgw heq hBc hBV
+  exact ⟨B, hxB, subset_closure.trans hBV, v, hv⟩
 
 /-- **Interior `W^{2,q}` regularity on balls for coefficients of small mean oscillation.** Let
 `1 < p < ∞`, `1 ≤ q < ∞` and `ratio ∈ ℝ`. There is `δ > 0`, depending only on `n`, `p`, `q` and

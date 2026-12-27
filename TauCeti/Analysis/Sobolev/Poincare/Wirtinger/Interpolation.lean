@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -81,19 +82,13 @@ private theorem exists_interpolation_exponent [Nontrivial E] {p q : ℝ≥0∞} 
         eLpNorm f q ν ≤ eLpNorm f p ν ^ (1 - τ) * eLpNorm f s ν ^ τ := by
   obtain ⟨s, hqs, hsN⟩ := exists_gt_and_sub_lt_inv_finrank (E := E) (hp.trans hpq.le) hq_top
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hp_top : p ≠ ⊤ := (hpq.trans_le le_top).ne
-  have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-  have hpqr : p.toReal < q.toReal := (ENNReal.toReal_lt_toReal hp_top hq_top).2 hpq
-  have hqsr : q.toReal < s := by simpa using (ENNReal.toReal_lt_toReal hq_top (by simp)).2 hqs
-  have hi1 : q.toReal⁻¹ < p.toReal⁻¹ := inv_strictAnti₀ hpr hpqr
-  have hi2 : (s : ℝ)⁻¹ < q.toReal⁻¹ := inv_strictAnti₀ (hpr.trans hpqr) hqsr
-  have hD : 0 < p.toReal⁻¹ - (s : ℝ)⁻¹ := by linarith
-  refine ⟨s, (p.toReal⁻¹ - q.toReal⁻¹) / (p.toReal⁻¹ - (s : ℝ)⁻¹), hqs.le, hsN,
-    div_nonneg (by linarith) hD.le, (div_lt_one hD).2 (by linarith), ?_, fun ν f => ?_⟩
-  · have := div_mul_cancel₀ (p.toReal⁻¹ - q.toReal⁻¹) hD.ne'
-    linarith
-  · simpa only [ENNReal.toReal_inv, ENNReal.coe_toReal] using
-      eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := ν) hp0 hpq.le hqs.le
+  obtain ⟨τ, hτ, heq⟩ := exists_inv_eq_of_mem_Ioo hp0 ⟨hpq, hqs⟩
+  have hτ' := Ioo_subset_Icc_self hτ
+  refine ⟨s, τ, hqs.le, hsN, hτ.1.le, hτ.2, ?_, fun ν f =>
+    eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hτ' heq⟩
+  have h := inv_toReal_eq_of_inv_eq hp0 (hp0.bot_lt.trans (hpq.trans hqs)).ne' hτ' heq
+  rw [ENNReal.coe_toReal] at h
+  linear_combination h
 
 /-- The Sobolev inequality on a ball,
 `μ(B)^(1/q - 1/s) ‖u‖_{Lˢ(B)} ≤ K R ‖∇u‖_{L^q(B)} + ‖u‖_{L^q(B)}`, in terms of real norms. -/
