@@ -13,7 +13,6 @@ public import Mathlib.Order.WellFoundedSet
 import TauCeti.Data.NNRat.BoundedDen
 import TauCeti.Data.List.Lex
 import TauCeti.Order.WellFounded.ListLex
-import TauCeti.Order.WellFounded.Set
 
 /-!
 # Invariant words of Bierstone and Milman
@@ -50,8 +49,8 @@ lexicographic order (`MvPowerSeries.isWF_range_toLex_localQuotientHilbertSamuel`
 residual orders have denominators bounded on each stratum where the preceding entries are fixed.
 Any set of words with these three properties is well-founded
 (`TauCeti.InvariantWord.isWF_of_length_residuals_le`), so every nonincreasing sequence of its
-words is eventually constant
-(`TauCeti.InvariantWord.exists_forall_ge_eq_of_antitone_of_length_residuals_le`).
+words is eventually constant, by `Set.IsWF.exists_forall_ge_eq_of_antitone` applied to
+`isWF_of_length_residuals_le n hH hlen hden`.
 
 ## Main definitions
 
@@ -100,7 +99,7 @@ structure InvariantWord where
   /-- The terminal residual order `ν_{t+1}`. -/
   terminal : WithTop ℚ≥0
   /-- The terminal residual order is `0` or `∞`. -/
-  terminal_eq : terminal = 0 ∨ terminal = ⊤
+  terminal_eq_zero_or_eq_top : terminal = 0 ∨ terminal = ⊤
 
 namespace InvariantWord
 
@@ -145,7 +144,7 @@ theorem tail_eq_of_prefix (h : w.tail <+: w'.tail) : w.tail = w'.tail := by
   have he := h.getElem (i := w.residuals.length) (by simp)
   rw [getElem_tail_length, getElem_tail_of_lt hlt, toLex_inj, Prod.mk.injEq] at he
   have hpos := w'.residual_pos _ (List.getElem_mem hlt)
-  rcases w.terminal_eq with h0 | h0 <;> rw [h0] at he
+  rcases w.terminal_eq_zero_or_eq_top with h0 | h0 <;> rw [h0] at he
   · exact hpos.ne' (WithTop.coe_eq_zero.mp he.1.symm)
   · exact WithTop.coe_ne_top he.1.symm
 
@@ -241,7 +240,7 @@ theorem lt_iff_terminal_eq_zero_of_prefix (hH : w.hilbertSamuel = w'.hilbertSamu
   simp only [List.map_append, List.map_cons, List.append_assoc, List.cons_append,
     List.append_left_lt_iff, List.cons_lt_cons_iff, Prod.Lex.toLex_lt_toLex, toLex_inj,
     Prod.mk.injEq]
-  rcases w.terminal_eq with h0 | h0 <;> simp [h0, he, he.ne']
+  rcases w.terminal_eq_zero_or_eq_top with h0 | h0 <;> simp [h0, he, he.ne']
 
 /-- A word ending in `0` lies below every word with the same first entry and first counter whose
 residual entries strictly extend its own. -/
@@ -315,7 +314,7 @@ private theorem getElem_tail_mem_boundedTailEntries {k D : ℕ} (hk : k < w.tail
   rcases (Nat.lt_succ_iff.mp (by simpa using hk)).lt_or_eq with hk' | hk'
   · exact Or.inr (Or.inr ⟨_, _, hD _ (List.getElem?_eq_getElem hk'), getElem_tail_of_lt hk'⟩)
   · simp only [hk', getElem_tail_length]
-    rcases w.terminal_eq with h0 | h0 <;> simp [boundedTailEntries, h0]
+    rcases w.terminal_eq_zero_or_eq_top with h0 | h0 <;> simp [boundedTailEntries, h0]
 
 /-- **Well-foundedness of invariant words.** A set `S` of invariant words is well-founded for the
 scheduling order if its first entries form a well-founded set in `Lex (ℕ → ℕ∞)`, its words have
@@ -366,18 +365,6 @@ theorem isWF_of_length_residuals_le {S : Set InvariantWord} (n : ℕ)
   rw [show b = w.tail[p.length] by simpa using hp.getElem (i := p.length) (by simp)]
   exact getElem_tail_mem_boundedTailEntries hk <| hD w hw <| truncate_eq_truncate_iff.mpr
     ⟨toLex_inj.mp hwH, hws, (htake w _ hp).trans (htake w₀ _ hp₀).symm⟩
-
-/-- **Stabilization of invariant words.** Under the hypotheses of
-`TauCeti.InvariantWord.isWF_of_length_residuals_le`, every nonincreasing sequence of words of `S`
-is eventually constant. -/
-theorem exists_forall_ge_eq_of_antitone_of_length_residuals_le {S : Set InvariantWord} (n : ℕ)
-    (hH : ((fun w : InvariantWord ↦ toLex w.hilbertSamuel) '' S).IsWF)
-    (hlen : ∀ w ∈ S, w.residuals.length ≤ n)
-    (hden : ∀ k, ∀ w ∈ S, ∃ D : ℕ, ∀ w' ∈ S, w'.truncate k = w.truncate k →
-      ∀ e ∈ w'.residuals[k]?, e.1.den ≤ D)
-    {w : ℕ → InvariantWord} (hw : ∀ j, w j ∈ S) (h : Antitone w) :
-    ∃ j₀, ∀ j, j₀ ≤ j → w j = w j₀ :=
-  (isWF_of_length_residuals_le n hH hlen hden).exists_forall_ge_eq_of_antitone hw h
 
 /-! ### Examples -/
 

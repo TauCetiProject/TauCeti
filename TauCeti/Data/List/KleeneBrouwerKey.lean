@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.List.Lex
 public import Mathlib.Order.WellFoundedSet
 public import Mathlib.Order.WithBot
-public import TauCeti.Order.WellFounded.ListLex
+import TauCeti.Order.WellFounded.ListLex
 
 /-!
 # The Kleene–Brouwer sort key of a list
