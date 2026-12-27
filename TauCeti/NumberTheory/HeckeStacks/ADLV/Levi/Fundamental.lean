@@ -47,13 +47,14 @@ An element `x m` with `x ∈ I` is `σ`-conjugate to `m` under `I` if the semili
 * On `M` the equation is solved modulo the radical of the Iwahori order by Lang's theorem for a
   torus, twisted by the permutation of `m`. The error is removed by the additive statement.
 * The Iwahori factorization of the steps of the filtration of `I` reduces `x` to an element of the
-  principal congruence subgroup (`TauCeti.ADLV.IsIwahoriFiltration`). There `z ↦ Ψ z - z` is a
+  step `n` (`TauCeti.ADLV.IsIwahoriFiltration`). This step is `1 + π 𝔄` for the Iwahori order `𝔄`,
+  the ring of matrices over `O` which are upper triangular modulo `π`. There `z ↦ Ψ z - z` is a
   perturbation, divisible by `π`, of the same map for `x = 1`, and all three parts are treated at
   the same time.
 
 ## Main results
 
-* `TauCeti.ADLV.exists_twistedConjugate_diagonal_mul_permutationGL_eq`: every element of `I m I` is
+* `TauCeti.ADLV.exists_twistedConjugate_eq_diagonal_mul_permutationGL`: every element of `I m I` is
   `σ`-conjugate to `m` by an element of `I`, for a fundamental monomial matrix `m`.
 
 ## References
@@ -90,6 +91,11 @@ private def twist (x : Matrix (Fin n) (Fin n) L) (m : GL (Fin n) L) :
 
 private theorem twist_apply (x z : Matrix (Fin n) (Fin n) L) (m : GL (Fin n) L) :
     twist hσ x m z = x * (m.val * z.map σ * m⁻¹.val) := rfl
+
+/-- The semilinear map for `x` sends the identity matrix to `x`. -/
+private theorem twist_one (x : Matrix (Fin n) (Fin n) L) (m : GL (Fin n) L) :
+    twist hσ x m 1 = x := by
+  rw [twist_apply, Matrix.map_one _ (map_zero σ) (map_one σ), mul_one, Units.mul_inv, mul_one]
 
 private theorem twist_injective {x : Matrix (Fin n) (Fin n) L} (hx : IsUnit x) (m : GL (Fin n) L) :
     Injective (twist hσ x m) := fun y z h ↦ by
@@ -230,7 +236,8 @@ private theorem isIwahoriFiltration_iwahoriStep {α : Type*} [LinearOrder α] (�
   isIwahoriFiltration_map_iwahoriFiltration (IsFractionRing.injective O L)
     (ringJacobson_eq_maximalIdeal O).ge ν
 
-/-- For `g` in the first step, or in the step `n`, `g - 1` lies in the corresponding lattice. -/
+/-- For `g` in the step `n * k` of the filtration, the entries of `g - 1` have valuation at least
+`k`, and at least `k + 1` below the diagonal. -/
 private theorem sub_one_mem_box {k : ℕ} {g : GL (Fin n) L} (hg : g ∈ iwahoriStep O L n (n * k)) :
     g.val - 1 ∈ box O L (fun i j ↦ k + lev i j) (fun _ _ ↦ True) := by
   obtain ⟨g, hg, rfl⟩ := hg
@@ -466,9 +473,7 @@ private theorem langSurjOn_unitriangular {β : Type*} [LinearOrder β] (μ : Fin
   refine ⟨g, ⟨(mem_unitriangularSubgroup μ).2 (blockUnitriangular_iff_forall_le.2 fun i j hij ↦ ?_),
     hg⟩, twistedConjugate_eq_of_twist_eq hσ ?_⟩
   · simp [hgz, hz0 i j hij.not_gt]
-  · have h1 : twist hσ x.val (a * m) 1 = x.val := by
-      rw [twist_apply, Matrix.map_one _ (map_zero σ) (map_one σ), mul_one, Units.mul_inv, mul_one]
-    rw [hgz, map_add, h1, eq_add_of_sub_eq hxz]
+  · rw [hgz, map_add, twist_one, eq_add_of_sub_eq hxz]
     abel
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O L] in
@@ -687,9 +692,9 @@ private theorem surjOn_top {α : Type*} [LinearOrder α] {ν : Fin n → α}
   exact congrArg _ h₂
 
 include hf hφ hφπ hπ in
-/-- **Lang's theorem deep in the filtration**: for an element of the principal congruence subgroup
-the equation is a small perturbation of the one for the identity, and all three parts are treated at
-the same time. -/
+/-- **Lang's theorem deep in the filtration**: for an element of the step `n` of the filtration,
+which is `1 + π 𝔄` for the Iwahori order `𝔄`, the equation is a small perturbation of the one for
+the identity, and all three parts are treated at the same time. -/
 private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : Fin n → α}
     (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
     (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j))
@@ -715,9 +720,7 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
   rw [LinearMap.mulLeft_apply] at hgz
   have hmul (y) : twist hσ g₀.val (monomial u c τ) y =
       g₀.val * twist hσ 1 (monomial u c τ) y := by rw [twist_apply, twist_apply, one_mul]
-  have h1 : twist hσ 1 (monomial u c τ) 1 = 1 := by
-    rw [twist_apply, Matrix.map_one _ (map_zero σ) (map_one σ), mul_one, Units.mul_inv, mul_one]
-  rw [h, hmul, map_add, h1, mul_add, mul_one]
+  rw [h, hmul, map_add, twist_one, mul_add, mul_one]
   have hgz : g₀.val * twist hσ 1 (monomial u c τ) z = z - (g₀.val - 1) := by
     rw [sub_mul, one_mul, add_sub_cancel, sub_eq_iff_eq_add] at hgz
     rw [hgz]
@@ -727,7 +730,7 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
 
 include hσ hf hφ hφπ hπ in
 /-- The main theorem, for the Iwahori subgroup as the first step of its filtration. -/
-private theorem exists_twistedConjugate_monomial_eq {α : Type*} [LinearOrder α] {ν : Fin n → α}
+private theorem exists_twistedConjugate_mul_monomial_eq {α : Type*} [LinearOrder α] {ν : Fin n → α}
     (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
     (hc : ∀ i j, ν i ≤ ν j → lev (τ i) (τ j) ≤ lev i j + c (τ i) - c (τ j))
     {x : GL (Fin n) L} (hx : x ∈ iwahoriStep O L n 0) :
@@ -797,7 +800,7 @@ labelling of the indices whose order is invariant under `τ`. Suppose that `m` i
 parabolic subgroup of `ν`: conjugation by `m` maps the part of `I` at the position `(i, j)` into
 `I`, for all `i` and `j` with `ν i ≤ ν j`. Then every element of `I m I` is `σ`-conjugate to `m` by
 an element of `I`. -/
-theorem exists_twistedConjugate_diagonal_mul_permutationGL_eq {α : Type*} [LinearOrder α]
+theorem exists_twistedConjugate_eq_diagonal_mul_permutationGL {α : Type*} [LinearOrder α]
     {ν : Fin n → α} (hu : (u : L) = algebraMap O L π)
     (hν : ∀ i j, ν (τ i) ≤ ν (τ j) ↔ ν i ≤ ν j)
     (hc : ∀ i j, ν i ≤ ν j →
@@ -816,7 +819,7 @@ theorem exists_twistedConjugate_diagonal_mul_permutationGL_eq {α : Type*} [Line
       (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)) := by
     rw [iwahoriStep, iwahoriFiltration_zero]
   rw [← hI] at hy ⊢
-  exact exists_twistedConjugate_monomial_eq hσ hf hφ hπ hφπ
+  exact exists_twistedConjugate_mul_monomial_eq hσ hf hφ hπ hφπ
     (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν hc hy
 
 end Box

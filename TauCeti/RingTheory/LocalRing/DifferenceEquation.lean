@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.FieldTheory.IsAlgClosed.Frobenius
+import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Surjective
 
 /-!
@@ -80,18 +81,11 @@ theorem bijective_of_residue_eq_pow [IsLocalRing O] [CharP (ResidueField O) p]
   refine ⟨(injective_iff_map_eq_zero φ).2 fun x hx ↦ ?_, surjective_of_residue_eq_pow hφ hπ hφπ⟩
   by_contra hx₀
   -- a nonzero `x` is `π ^ n * u` for a unit `u`, and `φ` maps units to units
-  have hfin : FiniteMultiplicity π x := by
-    by_contra h
-    refine hx₀ (IsHausdorff.haus (I := maximalIdeal O) inferInstance x fun n ↦ ?_)
-    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, hπ, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton]
-    exact FiniteMultiplicity.not_iff_forall.1 h n
-  obtain ⟨u, hu', h⟩ := hfin.exists_eq_pow_mul_and_not_dvd
-  have hu : IsUnit (φ u) := by
-    rw [← residue_ne_zero_iff_isUnit, hφ]
-    refine pow_ne_zero _ fun h' ↦ h ?_
-    rwa [residue_eq_zero_iff, hπ, Ideal.mem_span_singleton] at h'
-  rw [hu', map_mul, map_pow, hφπ, hu.mul_left_eq_zero] at hx
+  have : IsAdicComplete (Ideal.span {π}) O := hπ ▸ inferInstance
+  obtain ⟨u, hu', h⟩ := (IsHausdorff.finiteMultiplicity π hx₀).exists_eq_pow_mul_and_not_dvd
+  have hu : IsUnit u := by
+    rwa [← notMem_maximalIdeal, hπ, Ideal.mem_span_singleton]
+  rw [hu', map_mul, map_pow, hφπ, (hu.map φ).mul_left_eq_zero] at hx
   exact hx₀ (by rw [hu', hx, zero_mul])
 
 /-- Let `O` be a complete local ring with maximal ideal `(π)` and algebraically closed residue

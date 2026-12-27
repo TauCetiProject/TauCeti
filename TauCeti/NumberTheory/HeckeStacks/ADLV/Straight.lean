@@ -38,7 +38,7 @@ Let `m` be the monomial lift of a straight `w` for the uniformizer `π`
 A straight element does not shift the fundamental alcove down along a root which is nonnegative on
 its Newton point (`RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg`). In coordinates this
 says that `m` is fundamental for the parabolic subgroup of the Newton point, and the result follows
-from `TauCeti.ADLV.exists_twistedConjugate_diagonal_mul_permutationGL_eq`.
+from `TauCeti.ADLV.exists_twistedConjugate_eq_diagonal_mul_permutationGL`.
 
 The results hold for the fraction field of the Witt vectors of an algebraically closed field, and
 for the completion `Breve E` of the maximal unramified extension of a nonarchimedean local field `E`
@@ -54,9 +54,9 @@ of any characteristic.
   only if `b` is `σ`-conjugate to `m`.
 * `TauCeti.ADLV.isPretransitive_affineDeligneLusztigSubMulAction_of_isStraight`: the
   `σ`-centralizer of `b` acts transitively on `X_w(b)`.
-* `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_wittVector`,
+* `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_wittVector_of_isStraight`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_wittVector_of_isStraight`,
-  `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_breve` and
+  `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight` and
   `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_breve_of_isStraight`: the first and the
   third result over the fraction field of the Witt vectors, and over `Breve E`.
 
@@ -135,7 +135,7 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight {x : GL (Fin (n
     ∃ g ∈ I, (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
   obtain ⟨ν, hν, hc⟩ := exists_fundamental_of_isStraight hw
   rw [iwahoriWeylLift_apply] at hx ⊢
-  exact exists_twistedConjugate_diagonal_mul_permutationGL_eq hσ hf hφ hπ hφπ hu
+  exact exists_twistedConjugate_eq_diagonal_mul_permutationGL hσ hf hφ hπ hφπ hu
     (fun i j ↦ by rw [hν, hν]) hc hx
 
 /-- Every point of the affine Deligne–Lusztig set of `b` and a straight element `w` is the coset of
@@ -183,7 +183,8 @@ include hu hw
 /-- **The Iwahori double coset of a straight element over the Witt vectors** of an algebraically
 closed field of characteristic `p`: every element of `I m I` is conjugate to `m` by an element of
 `I`, twisted by the Frobenius of `K(p, k)`. Here `m` is the lift for the uniformizer `p`. -/
-theorem exists_twistedConjugate_eq_iwahoriWeylLift_wittVector {x : GL (Fin (n + 1)) K(p, k)}
+theorem exists_twistedConjugate_eq_iwahoriWeylLift_wittVector_of_isStraight
+    {x : GL (Fin (n + 1)) K(p, k)}
     (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w) I I) :
     ∃ g ∈ I, (GeneralLinearGroup.map φ(p, k)).twistedConjugate x g = iwahoriWeylLift u w :=
   exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw (O := _root_.WittVector p k)
@@ -200,7 +201,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_wittVector_of_isStraight :
       (iwahoriWeylLift u w)).Nonempty ↔
       TwistedConjClasses.mk (GeneralLinearGroup.map φ(p, k)) b = .mk _ (iwahoriWeylLift u w) :=
   nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
-    fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_wittVector hw hu
+    fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_wittVector_of_isStraight hw hu
 
 end WittVector
 
@@ -225,7 +226,8 @@ include hπ hu hw
 /-- **The Iwahori double coset of a straight element over `Breve E`**: every element of `I m I` is
 `σ`-conjugate to `m` by an element of `I`, for the arithmetic Frobenius `σ` of `Breve E` and the
 lift `m` for a uniformizer of the nonarchimedean local field `E`. -/
-theorem exists_twistedConjugate_eq_iwahoriWeylLift_breve {x : GL (Fin (n + 1)) (Breve E)}
+theorem exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight
+    {x : GL (Fin (n + 1)) (Breve E)}
     (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w) I I) :
     ∃ g ∈ I, (Φ).twistedConjugate x g = iwahoriWeylLift u w := by
   obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
@@ -242,7 +244,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_breve_of_isStraight :
     (affineDeligneLusztigPoints Φ I b (iwahoriWeylLift u w)).Nonempty ↔
       TwistedConjClasses.mk Φ b = .mk _ (iwahoriWeylLift u w) :=
   nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
-    fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_breve hw hπ hu
+    fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight hw hπ hu
 
 end LocalField
 

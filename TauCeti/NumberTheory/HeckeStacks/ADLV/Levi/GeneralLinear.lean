@@ -26,8 +26,10 @@ with Levi subgroup `M`, whatever their position relative to the upper triangular
 
 ## Main results
 
-* `TauCeti.ADLV.isIwahoriFiltration_iwahoriFiltration`: the axioms over the ring `R`.
-* `TauCeti.ADLV.isIwahoriFiltration_map_iwahoriFiltration`: the axioms over a ring containing `R`.
+* `TauCeti.ADLV.isIwahoriFiltration_iwahoriFiltration`: the filtration of the subgroup of `GL_n(R)`
+  satisfies the axioms for the block subgroups of every labelling `ν`.
+* `TauCeti.ADLV.isIwahoriFiltration_map_iwahoriFiltration`: so does its image in `GL_n(S)`, for a
+  ring `S` containing `R`.
 
 ## References
 
@@ -43,19 +45,6 @@ open Matrix OrderDual
 namespace TauCeti.ADLV
 
 variable {R : Type*} [CommRing R] {n : ℕ} {J : Ideal R} {α : Type*} [LinearOrder α]
-
-/-- The block diagonal matrices normalize the block unitriangular ones. -/
-private theorem leviSubgroup_le_normalizer_unitriangularSubgroup (ν : Fin n → α) :
-    leviSubgroup ν R ≤ Subgroup.normalizer (unitriangularSubgroup ν R : Set (GL (Fin n) R)) :=
-  leviSubgroup_le_blockTriangularGroup.trans
-    (blockTriangularGroup_le_normalizer_unitriangularSubgroup R ν)
-
-omit [LinearOrder α] in
-/-- The block diagonal matrices for the opposite order. -/
-private theorem leviSubgroup_toDual (ν : Fin n → α) :
-    leviSubgroup (toDual ∘ ν) R = leviSubgroup ν R := by
-  ext g
-  simp
 
 /-- An element of the first step of the filtration which is block unitriangular lies in the
 step `1`. -/
@@ -131,7 +120,10 @@ private theorem exists_inv_mul_mem_iwahoriFiltration (hJ : J ≤ Ring.jacobson R
       rw [h, Matrix.neg_apply, Matrix.add_apply]
       exact neg_mem (add_mem (hmem hu ha) (hmem (mul_mem hu ha) hv))
 
-/-- **The Iwahori filtration of `GL_n(R)`.** -/
+/-- **The Iwahori filtration of `GL_n(R)`.** Let `J` be an ideal in the Jacobson radical of `R` and
+let `ν` be a labelling of the coordinates by a linear order. The filtration `iwahoriFiltration n J`
+satisfies `IsIwahoriFiltration` for the block diagonal subgroup of `ν` and the block unitriangular
+subgroups of `ν` and of the opposite order. -/
 theorem isIwahoriFiltration_iwahoriFiltration (hJ : J ≤ Ring.jacobson R) (ν : Fin n → α) :
     IsIwahoriFiltration (iwahoriFiltration n J) (leviSubgroup ν R) (unitriangularSubgroup ν R)
       (unitriangularSubgroup (toDual ∘ ν) R) where
@@ -142,22 +134,23 @@ theorem isIwahoriFiltration_iwahoriFiltration (hJ : J ≤ Ring.jacobson R) (ν :
   commutator_right_mem r _ hv _ hx := add_comm 1 r ▸
     commutatorElement_mem_iwahoriFiltration (mem_iwahoriFiltration_one hv) hx
   exists_inv_mul_mem _ _ hx := exists_inv_mul_mem_iwahoriFiltration hJ ν hx
-  le_normalizer_left := leviSubgroup_le_normalizer_unitriangularSubgroup ν
-  le_normalizer_right := leviSubgroup_toDual (R := R) ν ▸
-    leviSubgroup_le_normalizer_unitriangularSubgroup (toDual ∘ ν)
+  le_normalizer_left := leviSubgroup_le_normalizer_unitriangularSubgroup R ν
+  le_normalizer_right := leviSubgroup_toDual ν R ▸
+    leviSubgroup_le_normalizer_unitriangularSubgroup R (toDual ∘ ν)
 
-/-- **The Iwahori filtration of `GL_n(S)`**, for an extension `S` of `R`. -/
+/-- **The Iwahori filtration of `GL_n(S)`**, for a ring `S` containing `R`. Let `J` be an ideal in
+the Jacobson radical of `R` and let `ν` be a labelling of the coordinates by a linear order. The
+image of `iwahoriFiltration n J` under an injective ring homomorphism `f : R → S` satisfies
+`IsIwahoriFiltration` for the block diagonal subgroup of `ν` and the block unitriangular subgroups
+of `ν` and of the opposite order, all in `GL_n(S)`. -/
 theorem isIwahoriFiltration_map_iwahoriFiltration {S : Type*} [CommRing S] {f : R →+* S}
     (hf : Function.Injective f) (hJ : J ≤ Ring.jacobson R) (ν : Fin n → α) :
     IsIwahoriFiltration (fun r ↦ (iwahoriFiltration n J r).map (GeneralLinearGroup.map f))
       (leviSubgroup ν S) (unitriangularSubgroup ν S) (unitriangularSubgroup (toDual ∘ ν) S) := by
-  have hM : (leviSubgroup ν S).comap (GeneralLinearGroup.map f) = leviSubgroup ν R := by
-    ext g
-    simp [map_eq_zero_iff f hf]
-  refine .map ?_ (leviSubgroup_le_normalizer_unitriangularSubgroup ν)
-    (leviSubgroup_toDual (R := S) ν ▸
-      leviSubgroup_le_normalizer_unitriangularSubgroup (toDual ∘ ν))
-  rw [hM, comap_generalLinearGroupMap_unitriangularSubgroup _ hf,
+  refine .map ?_ (leviSubgroup_le_normalizer_unitriangularSubgroup S ν)
+    (leviSubgroup_toDual ν S ▸ leviSubgroup_le_normalizer_unitriangularSubgroup S (toDual ∘ ν))
+  rw [comap_generalLinearGroupMap_leviSubgroup _ hf,
+    comap_generalLinearGroupMap_unitriangularSubgroup _ hf,
     comap_generalLinearGroupMap_unitriangularSubgroup _ hf]
   exact isIwahoriFiltration_iwahoriFiltration hJ ν
 

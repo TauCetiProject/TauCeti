@@ -117,8 +117,10 @@ private theorem mem_radicalPow_zero_of_sub_one_mem {r : ℕ} {A : Matrix (Fin n)
 
 variable (n J) in
 /-- The filtration of the group of matrices in `GL_n(R)` which are upper triangular modulo `J` by
-the powers of the ideal `𝔓` of matrices with diagonal entries in `J`: the step `r` consists of the
-matrices `g` for which every entry `(i, j)` of `g - 1` lies in `J ^ ⌈(r + i - j) / n⌉₊`. -/
+the powers of `𝔓`. Here `𝔓` is the ideal of matrices which are upper triangular modulo `J` and have
+diagonal entries in `J`, in the ring of matrices which are upper triangular modulo `J`. The step `r`
+consists of the matrices `g` for which every entry `(i, j)` of `g - 1` lies in
+`J ^ ⌈(r + i - j) / n⌉₊`. -/
 def iwahoriFiltration (r : ℕ) : Subgroup (GL (Fin n) R) where
   carrier := {g | ∀ i j : Fin n, (g.val - 1) i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊}
   one_mem' := by simp
@@ -181,6 +183,7 @@ theorem mem_iwahoriFiltration_mul_iff {k : ℕ} {g : GL (Fin n) R} :
 
 /-- The first step of the filtration is the subgroup of matrices which are upper triangular
 modulo `J`. -/
+@[simp]
 theorem iwahoriFiltration_zero :
     iwahoriFiltration n J 0 = upperTriangularCongruenceSubgroup (Fin n) J := by
   ext g
@@ -192,6 +195,7 @@ theorem iwahoriFiltration_zero :
 
 /-- The step `1` of the filtration is the subgroup of matrices which are upper unitriangular
 modulo `J`. -/
+@[simp]
 theorem iwahoriFiltration_one :
     iwahoriFiltration n J 1 = upperUnitriangularCongruenceSubgroup (Fin n) J := by
   have key (i j : Fin n) : ⌈((1 : ℕ) + i - j : ℚ) / n⌉₊ = if j ≤ i then 1 else 0 := by
