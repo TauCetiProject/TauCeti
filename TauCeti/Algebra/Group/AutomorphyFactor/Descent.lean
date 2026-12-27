@@ -106,6 +106,52 @@ theorem map_descend {H' : Type*} [Monoid H'] (φ : H →* H') :
   rw [hq.forall]
   simp
 
+@[simp]
+theorem descend_one :
+    (1 : AutomorphyFactor G X H).descend q hq hact (fun _ _ _ ↦ rfl) = 1 := by
+  apply comap_injective q hact hq
+  simp only [comap_descend, comap_one]
+
+@[simp]
+theorem descend_mul {C : Type*} [CommMonoid C] (J K : AutomorphyFactor G X C)
+    (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (hK : ∀ g ∈ q.ker, ∀ x, K g x = 1) :
+    (J * K).descend q hq hact (fun g hg x ↦ by simp [hJ g hg, hK g hg]) =
+      J.descend q hq hact hJ * K.descend q hq hact hK := by
+  apply comap_injective q hact hq
+  simp only [comap_mul, comap_descend]
+
+@[simp]
+theorem descend_pow {C : Type*} [CommMonoid C] (J : AutomorphyFactor G X C)
+    (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (n : ℕ) :
+    (J ^ n).descend q hq hact (fun g hg x ↦ by simp [hJ g hg]) =
+      J.descend q hq hact hJ ^ n := by
+  apply comap_injective q hact hq
+  simp only [comap_pow, comap_descend]
+
+@[simp]
+theorem descend_inv {C : Type*} [CommGroup C] (J : AutomorphyFactor G X C)
+    (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) :
+    (J⁻¹).descend q hq hact (fun g hg x ↦ by simp [hJ g hg]) =
+      (J.descend q hq hact hJ)⁻¹ := by
+  apply comap_injective q hact hq
+  simp only [comap_inv, comap_descend]
+
+@[simp]
+theorem descend_div {C : Type*} [CommGroup C] (J K : AutomorphyFactor G X C)
+    (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (hK : ∀ g ∈ q.ker, ∀ x, K g x = 1) :
+    (J / K).descend q hq hact (fun g hg x ↦ by simp [hJ g hg, hK g hg]) =
+      J.descend q hq hact hJ / K.descend q hq hact hK := by
+  apply comap_injective q hact hq
+  simp only [comap_div, comap_descend]
+
+@[simp]
+theorem descend_zpow {C : Type*} [CommGroup C] (J : AutomorphyFactor G X C)
+    (hJ : ∀ g ∈ q.ker, ∀ x, J g x = 1) (k : ℤ) :
+    (J ^ k).descend q hq hact (fun g hg x ↦ by simp [hJ g hg]) =
+      J.descend q hq hact hJ ^ k := by
+  apply comap_injective q hact hq
+  simp only [comap_zpow, comap_descend]
+
 end Descent
 
 section Frame

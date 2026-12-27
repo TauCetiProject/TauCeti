@@ -95,6 +95,21 @@ theorem projectiveDenomAutomorphyFactor_apply (g : Γ) (τ : ℍ) :
     comap_projectiveDenomAutomorphyFactor,
     AutomorphyFactor.comap_apply, AutomorphyFactor.zpow_apply, Subgroup.coe_subtype]
 
+@[simp]
+theorem projectiveDenomAutomorphyFactor_zero :
+    projectiveDenomAutomorphyFactor Γ 0 (fun _ ↦ Even.zero) = 1 := by
+  apply AutomorphyFactor.ext
+  rw [((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap_surjective Γ).forall]
+  simp
+
+/-- Adding admissible weights multiplies their factors on the projective image. -/
+theorem projectiveDenomAutomorphyFactor_add (l : ℤ) (hl : -1 ∈ Γ → Even l) :
+    projectiveDenomAutomorphyFactor Γ (k + l) (fun h ↦ (hk h).add (hl h)) =
+      projectiveDenomAutomorphyFactor Γ k hk * projectiveDenomAutomorphyFactor Γ l hl := by
+  apply AutomorphyFactor.ext
+  rw [((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap_surjective Γ).forall]
+  simp [zpow_add]
+
 /-- The descended coefficient is holomorphic in the base point for every integer weight. -/
 theorem contMDiff_projectiveDenomAutomorphyFactor {n : ℕ∞ω} :
     ∀ g, CMDiff n (fun τ ↦ (projectiveDenomAutomorphyFactor Γ k hk g τ : ℂ)) := by

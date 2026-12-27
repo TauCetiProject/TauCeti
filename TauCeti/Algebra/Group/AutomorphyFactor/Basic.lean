@@ -264,8 +264,7 @@ a nontrivial stabilizer action on the fibre. -/
 theorem changeFrame_eq_one_iff_of_smul_eq (J : AutomorphyFactor G X H) (u : X → H)
     {g : G} {x : X} (hg : g • x = x) :
     J.changeFrame u g x = 1 ↔ J g x = 1 := by
-  rw [changeFrame_apply, hg]
-  simp [mul_inv_eq_one]
+  rw [changeFrame_apply, hg, conj_eq_one_iff]
 
 /-- Changing frame by the constant identity frame does nothing. -/
 @[simp]
