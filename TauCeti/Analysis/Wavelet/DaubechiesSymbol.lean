@@ -53,13 +53,13 @@ open Finset Real
 namespace TauCeti
 
 /-- The expansion of `(4y)ⁿ` whose terms dominate those of `P_{n+1}(y)` for `y ≥ 1/2`. -/
-private theorem four_mul_pow_eq_sum (n : ℕ) (y : ℝ) :
+private theorem four_mul_pow_eq_sum {K : Type*} [CommSemiring K] (n : ℕ) (y : K) :
     (4 * y) ^ n =
-      ∑ k ∈ range (n + 1), ((n + 1 + k - 1).choose k : ℝ) * ((2 * y) ^ (n - k) * y ^ k) := by
-  have h := Nat.sum_range_add_choose_mul_pow_mul_add_pow y y n n
-  have hchoose : ∑ i ∈ range (n + 1), ((n + n + 1).choose i : ℝ) = 4 ^ n := by
+      ∑ k ∈ range (n + 1), ((n + 1 + k - 1).choose k : K) * ((2 * y) ^ (n - k) * y ^ k) := by
+  have h := (Commute.refl y).sum_range_add_choose_mul_pow_mul_add_pow n n
+  have hchoose : ∑ i ∈ range (n + 1), ((n + n + 1).choose i : K) = 4 ^ n := by
     rw [← two_mul]
-    exact_mod_cast Nat.sum_range_choose_halfway n
+    simpa using congrArg (Nat.cast (R := K)) (Nat.sum_range_choose_halfway n)
   rw [mul_pow, ← hchoose, sum_mul]
   refine (sum_congr rfl fun i hi ↦ ?_).trans (h.symm.trans (sum_congr rfl fun k _ ↦ ?_))
   · rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_range_succ_iff.1 hi)]
@@ -68,20 +68,22 @@ private theorem four_mul_pow_eq_sum (n : ℕ) (y : ℝ) :
 
 /-- The polynomial `P_N(y) = ∑_{k < N} C(N + k - 1, k) yᵏ` is at most `(4y)^{N-1}` for `y ≥ 1/2`.
 There is equality at `y = 1/2` for `N ≥ 1`. -/
-theorem sum_range_choose_mul_pow_le (N : ℕ) {y : ℝ} (hy : 1 / 2 ≤ y) :
-    ∑ k ∈ range N, ((N + k - 1).choose k : ℝ) * y ^ k ≤ (4 * y) ^ (N - 1) := by
+theorem sum_range_choose_mul_pow_le {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] (N : ℕ) {y : K} (hy : 1 / 2 ≤ y) :
+    ∑ k ∈ range N, ((N + k - 1).choose k : K) * y ^ k ≤ (4 * y) ^ (N - 1) := by
   obtain _ | n := N
   · simp
   rw [Nat.add_sub_cancel, four_mul_pow_eq_sum]
   gcongr with k
-  exact le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by linarith))
+  exact le_mul_of_one_le_left (by positivity) (one_le_pow₀ ((div_le_iff₀' two_pos).1 hy))
 
 /-- The polynomial `P_N(y) = ∑_{k < N} C(N + k - 1, k) yᵏ`, `N ≥ 2`, is less than `(4y)^{N-1}` for
 `y > 1/2`. -/
-theorem sum_range_choose_mul_pow_lt {N : ℕ} (hN : 2 ≤ N) {y : ℝ} (hy : 1 / 2 < y) :
-    ∑ k ∈ range N, ((N + k - 1).choose k : ℝ) * y ^ k < (4 * y) ^ (N - 1) := by
+theorem sum_range_choose_mul_pow_lt {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {N : ℕ} (hN : 2 ≤ N) {y : K} (hy : 1 / 2 < y) :
+    ∑ k ∈ range N, ((N + k - 1).choose k : K) * y ^ k < (4 * y) ^ (N - 1) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hN
-  have hy2 : 1 < 2 * y := by linarith
+  have hy2 : 1 < 2 * y := (div_lt_iff₀' two_pos).1 hy
   rw [show n + 2 - 1 = n + 1 from rfl, four_mul_pow_eq_sum]
   refine sum_lt_sum (fun k _ ↦ ?_) ⟨0, by simp, ?_⟩
   · gcongr
