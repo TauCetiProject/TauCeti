@@ -32,7 +32,7 @@ notation, and the results that conclude one-endedness of a group start from one 
 * `Group.Generators.numberOfEnds_eq_iSup`: the number of ends is the supremum of the numbers of
   infinite components of the Cayley graph outside finite sets.
 * `Group.Generators.numberOfEnds_eq_zero_iff`: a group has no ends if and only if it is finite.
-* `TauCeti.exists_end_apply_eq_of_infinite_mulCayley`: in the Cayley graph of an infinite set, every
+* `TauCeti.exists_end_mulCayley_apply_eq_of_infinite`: in the Cayley graph of an infinite set, every
   component outside a finite set is chosen by some end.
 * `Group.IsOneEnded.prod`: the product of two infinite finitely generated groups is one-ended.
 * `MulEquiv.isOneEnded_iff`: one-endedness is invariant under group isomorphisms.
@@ -54,7 +54,7 @@ variable {G H : Type*} [Group G] [Group H]
 end. -/
 @[to_additive /-- In the additive Cayley graph of an infinite set, every component outside a finite
 set is chosen by some end. -/]
-theorem exists_end_apply_eq_of_infinite_mulCayley {S : Set G} (hS : S.Infinite) {K : Finset G}
+theorem exists_end_mulCayley_apply_eq_of_infinite {S : Set G} (hS : S.Infinite) {K : Finset G}
     (C : (mulCayley S).ComponentCompl K) : ∃ e : (mulCayley S).end, e.val (.op K) = C := by
   refine exists_end_apply_eq_of_forall_infinite_neighborSet (fun g ↦ Set.encard_eq_top_iff.1 ?_) C
   rw [encard_neighborSet_mulCayley, Set.encard_eq_top_iff]
@@ -140,7 +140,7 @@ theorem numberOfEnds_eq_iSup : P.numberOfEnds =
     exact card_end_eq_iSup _
   · exact (card_end_le_iSup _).antisymm <| iSup_le fun K ↦
       encard_infiniteComponentCompl_le_card_end fun C _ ↦
-        TauCeti.exists_end_apply_eq_of_infinite_mulCayley hinf C
+        TauCeti.exists_end_mulCayley_apply_eq_of_infinite hinf C
 
 /-- **A group has no ends if and only if it is finite.** The generating family may be infinite. -/
 @[to_additive (attr := simp) /-- **An additive group has no ends if and only if it is finite.** The
@@ -151,7 +151,7 @@ theorem numberOfEnds_eq_zero_iff : P.numberOfEnds = 0 ↔ Finite G := by
   rcases (Set.range P.val).finite_or_infinite with hfin | hinf
   · have := hfin.to_subtype
     exact (card_end_eq_zero_iff _).1 h
-  · obtain ⟨e, -⟩ := TauCeti.exists_end_apply_eq_of_infinite_mulCayley hinf (K := ∅)
+  · obtain ⟨e, -⟩ := TauCeti.exists_end_mulCayley_apply_eq_of_infinite hinf (K := ∅)
       (componentComplMk _ (v := 1) (by simp))
     exact ((ENat.card_eq_zero_iff_empty _).1 h).elim e
 

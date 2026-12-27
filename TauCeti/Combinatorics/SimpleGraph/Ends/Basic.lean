@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Card
 import Mathlib.Basic.Finite.Sum
 import TauCeti.CategoryTheory.CofilteredSystem
 import TauCeti.Combinatorics.SimpleGraph.Metric
+import TauCeti.Combinatorics.SimpleGraph.Ray
 
 /-!
 # Counting the ends of a graph by infinite components
@@ -321,27 +322,17 @@ theorem existsUnique_end_forall_eventually_mem {p : ℕ → V} (hp : Tendsto p a
 chosen by some end. -/
 theorem exists_end_apply_eq_of_forall_infinite_neighborSet (h : ∀ v, (G.neighborSet v).Infinite)
     {K : Finset V} (C : G.ComponentCompl K) : ∃ e : G.end, e.val (op K) = C := by
-  classical
   obtain ⟨v, hv, rfl⟩ := C.exists_eq_mk
   -- Choose greedily a neighbour of the last vertex that is not in `K` and has not been visited yet.
-  choose next hadj hnew using fun (s : Finset V) (v : V) ↦ (h v).exists_notMem_finset s
-  let q : ℕ → Finset V × V := Nat.rec (K, v) fun _ x ↦ (insert x.2 x.1, next (insert x.2 x.1) x.2)
-  have hmono : Monotone fun n ↦ (q n).1 := monotone_nat_of_le_succ fun n ↦ Finset.subset_insert _ _
-  have hsub (n : ℕ) : K ⊆ (q n).1 := hmono (Nat.zero_le n)
-  have hnot (n : ℕ) : (q n).2 ∉ (q n).1 := by
-    cases n with
-    | zero => exact hv
-    | succ n => exact hnew _ _
-  have hinj : Injective fun n ↦ (q n).2 := .of_lt_imp_ne fun m n hmn heq ↦
-    hnot n (heq ▸ hmono (Nat.succ_le_of_lt hmn) (Finset.mem_insert_self _ _))
-  have hmem (n : ℕ) : (q n).2 ∈ G.componentComplMk hv := by
+  obtain ⟨p, rfl, hinj, hpK, hadj⟩ := exists_ray_of_forall_exists_adj (P := fun F _ ↦ F.Finite)
+    (fun F v hF ↦ have ⟨w, hw, hwF⟩ := ((h v).sdiff (hF.insert v)).nonempty
+      ⟨w, hw, hwF, hF.insert v⟩) hv K.finite_toSet
+  have hmem (n : ℕ) : p n ∈ G.componentComplMk hv := by
     induction n with
     | zero => exact G.componentComplMk_mem hv
-    | succ n ih =>
-      exact ComponentCompl.mem_of_adj _ _ ih
-        (fun hK ↦ hnot (n + 1) (hsub (n + 1) (Finset.mem_coe.1 hK))) (hadj _ _)
-  obtain ⟨e, he, -⟩ := existsUnique_end_forall_eventually_mem (p := fun n ↦ (q n).2)
-    (Nat.cofinite_eq_atTop ▸ hinj.tendsto_cofinite) fun n ↦ hadj _ _
+    | succ n ih => exact ComponentCompl.mem_of_adj _ _ ih (hpK _) (hadj n)
+  obtain ⟨e, he, -⟩ := existsUnique_end_forall_eventually_mem
+    (Nat.cofinite_eq_atTop ▸ hinj.tendsto_cofinite) hadj
   exact ⟨e, ComponentCompl.eq_of_eventually_mem (he K) (.of_forall hmem)⟩
 
 /-! ### Isomorphic graphs -/
