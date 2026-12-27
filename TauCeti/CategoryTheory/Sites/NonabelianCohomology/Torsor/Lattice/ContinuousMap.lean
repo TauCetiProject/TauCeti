@@ -33,8 +33,8 @@ torsors on the left.
 
 ## Main definitions
 
-* `CategoryTheory.Sheaf.Torsor.subgroupInclusion hF H`: the monomorphism from `X ↦ C(F X, H)` to
-  `X ↦ C(F X, G)`.
+* `CategoryTheory.Sheaf.Torsor.subgroupSubtypeSheafMap hF H`: the monomorphism from
+  `X ↦ C(F X, H)` to `X ↦ C(F X, G)`.
 * `CategoryTheory.Sheaf.Torsor.latticeSheafTrivialIso`: the quotient of the trivial torsor by an
   open subgroup `H` is `X ↦ C(F X, G ⧸ H)`.
 * `CategoryTheory.Sheaf.Torsor.isLimitLevelTowerConeSubgroup` and
@@ -46,8 +46,8 @@ torsors on the left.
 
 * `CategoryTheory.Sheaf.Torsor.existsUnique_mem_carrier_iff`: a lattice of the trivial torsor is
   given by a unique continuous map to the coset space.
-* `CategoryTheory.Sheaf.Torsor.isLatticeLimit_subgroupInclusion`: the limit statement on sections,
-  without restrictions on universes.
+* `CategoryTheory.Sheaf.Torsor.isLatticeLimit_subgroupSubtypeSheafMap`: the limit statement on
+  sections, without restrictions on universes.
 
 ## References
 
@@ -70,18 +70,18 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {F : C ⥤ T
 
 /-- The inclusion of the sheaf of groups `X ↦ C(F X, H)` into `X ↦ C(F X, G)`, for a subgroup `H` of
 a topological group `G`. -/
-abbrev subgroupInclusion (H : Subgroup G) :
+abbrev subgroupSubtypeSheafMap (H : Subgroup G) :
     yonedaGrpSheaf F H (hF H) ⟶ yonedaGrpSheaf F G (hF G) :=
   yonedaGrpSheafMap (hF H) (hF G) (TauCeti.ContinuousMonoidHom.subgroupSubtype H)
 
-instance mono_subgroupInclusion (H : Subgroup G) : Mono (subgroupInclusion hF H) :=
+instance mono_subgroupSubtypeSheafMap (H : Subgroup G) : Mono (subgroupSubtypeSheafMap hF H) :=
   mono_yonedaGrpSheafMap _ _ H.subtype_injective
 
 /-- A continuous map `k` to `H` acts on the trivial torsor by pointwise multiplication. The sections
 of the trivial torsor are, by the exposed definitions, the continuous maps to `G`. -/
-lemma subgroupInclusion_smul_apply (H : Subgroup G) {V : Cᵒᵖ} (k : C(F.obj V.unop, H))
+lemma subgroupSubtypeSheafMap_smul_apply (H : Subgroup G) {V : Cᵒᵖ} (k : C(F.obj V.unop, H))
     (g : (trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.obj V) (x : F.obj V.unop) :
-    DFunLike.coe (F := C(F.obj V.unop, G)) ((subgroupInclusion hF H).hom.app V k • g) x =
+    DFunLike.coe (F := C(F.obj V.unop, G)) ((subgroupSubtypeSheafMap hF H).hom.app V k • g) x =
       k x * DFunLike.coe (F := C(F.obj V.unop, G)) g x :=
   (congrArg (fun a : C(F.obj V.unop, G) ↦ a x) (trivial_smul _ g)).trans <|
     (mul_apply (F := C(F.obj V.unop, G)) _ g x).trans <| congrArg (· * _) <|
@@ -96,28 +96,29 @@ lemma invCoset_trivial_map (H : Subgroup G) {V W : Cᵒᵖ} (a : V ⟶ W) (g : C
 
 /-- Two continuous maps to `G` differ by the action of a continuous map to `H` on the trivial torsor
 if and only if they have the same image in `H \ G`. -/
-lemma exists_subgroupInclusion_smul_eq_iff (H : Subgroup G) {V : Cᵒᵖ}
+lemma exists_subgroupSubtypeSheafMap_smul_eq_iff (H : Subgroup G) {V : Cᵒᵖ}
     {g g' : (trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.obj V} :
-    (∃ k : (yonedaGrpSheaf F H (hF H)).obj.obj V, (subgroupInclusion hF H).hom.app V k • g = g') ↔
+    (∃ k : (yonedaGrpSheaf F H (hF H)).obj.obj V,
+      (subgroupSubtypeSheafMap hF H).hom.app V k • g = g') ↔
       invCoset (X := F.obj V.unop) H g = invCoset H g' :=
   (exists_congr fun k ↦ ContinuousMap.ext_iff.trans <| forall_congr' fun x ↦
-    (subgroupInclusion_smul_apply hF H k g x).congr_left).trans invCoset_eq_invCoset_iff.symm
+    (subgroupSubtypeSheafMap_smul_apply hF H k g x).congr_left).trans invCoset_eq_invCoset_iff.symm
 
 variable {hF} in
 /-- If `g` is a section of an `H`-lattice of the trivial torsor, the other sections are the
 continuous maps `g'` such that `(g x)⁻¹ H = (g' x)⁻¹ H` for all points `x`. -/
 lemma mem_carrier_iff_invCoset_eq {H : Subgroup G} {V W : C}
-    (L : Lattice (subgroupInclusion hF H) (trivial (yonedaGrpSheaf F G (hF G))) V) {f : W ⟶ V}
+    (L : Lattice (subgroupSubtypeSheafMap hF H) (trivial (yonedaGrpSheaf F G (hF G))) V) {f : W ⟶ V}
     {g g' : C(F.obj W, G)} (hg : g ∈ L.carrier f) :
     g' ∈ L.carrier f ↔ invCoset H g = invCoset H g' :=
-  (L.mem_carrier_iff_exists_smul_eq hg).trans (exists_subgroupInclusion_smul_eq_iff hF H)
+  (L.mem_carrier_iff_exists_smul_eq hg).trans (exists_subgroupSubtypeSheafMap_smul_eq_iff hF H)
 
 /-- **Lattices of the trivial torsor are maps to the coset space.** For an `H`-lattice `L` of the
 trivial torsor over `V`, there is a unique continuous map `φ : F V → G ⧸ H` such that the sections
 of `L` over `f : W ⟶ V` are the continuous maps `g : F W → G` with `(g x)⁻¹ H = φ (F f x)` for all
 points `x`. -/
 theorem existsUnique_mem_carrier_iff (H : Subgroup G) {V : C}
-    (L : Lattice (subgroupInclusion hF H) (trivial (yonedaGrpSheaf F G (hF G))) V) :
+    (L : Lattice (subgroupSubtypeSheafMap hF H) (trivial (yonedaGrpSheaf F G (hF G))) V) :
     ∃! φ : C(F.obj V, G ⧸ H), ∀ ⦃W : C⦄ (f : W ⟶ V) (g : C(F.obj W, G)),
       g ∈ L.carrier f ↔ φ.comp (F.map f).hom = invCoset H g := by
   obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
@@ -148,8 +149,8 @@ variable {hF} in
 /-- If a lattice of the trivial torsor for a subgroup `H` is contained in one for a subgroup `H'`,
 over an object whose underlying space is nonempty, then `H` is contained in `H'`. -/
 lemma le_of_forall_carrier_subset {H H' : Subgroup G} {V : C} [Nonempty (F.obj V)]
-    (L : Lattice (subgroupInclusion hF H) (trivial (yonedaGrpSheaf F G (hF G))) V)
-    (L' : Lattice (subgroupInclusion hF H') (trivial (yonedaGrpSheaf F G (hF G))) V)
+    (L : Lattice (subgroupSubtypeSheafMap hF H) (trivial (yonedaGrpSheaf F G (hF G))) V)
+    (L' : Lattice (subgroupSubtypeSheafMap hF H') (trivial (yonedaGrpSheaf F G (hF G))) V)
     (hL : ∀ ⦃W : C⦄ (f : W ⟶ V), L.carrier f ⊆ L'.carrier f) : H ≤ H' := by
   intro h hh
   obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
@@ -165,8 +166,35 @@ lemma le_of_forall_carrier_subset {H H' : Subgroup G} {V : C} [Nonempty (F.obj V
   have hhg := hL f (L.smul_mem f (ContinuousMap.const (F.obj W) (⟨h, hh⟩ : H)) hg)
   obtain ⟨k, hk⟩ := invCoset_eq_invCoset_iff.1 ((mem_carrier_iff_invCoset_eq L' (hL f hg)).1 hhg)
   have hky : (k y : G) = h :=
-    mul_right_cancel ((hk y).trans (subgroupInclusion_smul_apply hF H _ g y))
+    mul_right_cancel ((hk y).trans (subgroupSubtypeSheafMap_smul_apply hF H _ g y))
   exact hky ▸ (k y).property
+
+variable {hF} in
+/-- If a lattice `L` of the trivial torsor for a subgroup `H` is contained in a lattice `L'` for a
+subgroup `H'` which contains `H`, then the continuous map to `G ⧸ H` given by `L` lifts the one to
+`G ⧸ H'` given by `L'`. -/
+lemma quotientMapOfLE_apply_eq_of_forall_carrier_subset {H H' : Subgroup G} {V : C}
+    (L : Lattice (subgroupSubtypeSheafMap hF H) (trivial (yonedaGrpSheaf F G (hF G))) V)
+    (L' : Lattice (subgroupSubtypeSheafMap hF H') (trivial (yonedaGrpSheaf F G (hF G))) V)
+    (hL : ∀ ⦃W : C⦄ (f : W ⟶ V), L.carrier f ⊆ L'.carrier f) (hH : H ≤ H')
+    {φ : C(F.obj V, G ⧸ H)} {φ' : C(F.obj V, G ⧸ H')}
+    (hφ : ∀ ⦃W : C⦄ (f : W ⟶ V) (g : C(F.obj W, G)),
+      g ∈ L.carrier f ↔ φ.comp (F.map f).hom = invCoset H g)
+    (hφ' : ∀ ⦃W : C⦄ (f : W ⟶ V) (g : C(F.obj W, G)),
+      g ∈ L'.carrier f ↔ φ'.comp (F.map f).hom = invCoset H' g) (x : F.obj V) :
+    Subgroup.quotientMapOfLE hH (φ x) = φ' x := by
+  let q : C(G ⧸ H, G ⧸ H') := ⟨Subgroup.quotientMapOfLE hH, continuous_id.quotient_map' _⟩
+  -- Both maps are given locally by the inverse of a section of `L`.
+  obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
+  refine ContinuousMap.congr_fun (f := q.comp φ)
+    (eq_of_forall_comp_map_eq (hF _).isSeparated hS fun W f hf ↦ ?_) x
+  -- The sections of the trivial torsor are, by the exposed definitions, continuous maps to `G`.
+  obtain ⟨(g : C(F.obj W, G)), hg⟩ := hne f hf
+  have hq : q.comp (invCoset H g) = invCoset H' g := by
+    ext y
+    rw [ContinuousMap.comp_apply, invCoset_apply, invCoset_apply]
+    exact Subgroup.quotientMapOfLE_apply_mk hH (g y)⁻¹
+  rw [ContinuousMap.comp_assoc, (hφ f g).1 hg, hq, (hφ' f g).1 (hL f hg)]
 
 variable {ι : Type*} [Preorder ι] [IsCodirectedOrder ι] {H : ι → Subgroup G}
 
@@ -176,10 +204,10 @@ one of them compact, such that every neighbourhood of `1` contains one. Then for
 `X ↦ C(F X, G)`, each family of `H j`-lattices `L j` with `L j` contained in `L j'` for `j ≤ j'` has
 a unique common section. The family `H` need not be assumed monotone, because over a nonempty space
 this follows from the existence of the lattices `L j` (`le_of_forall_carrier_subset`). -/
-theorem isLatticeLimit_subgroupInclusion [T0Space G]
+theorem isLatticeLimit_subgroupSubtypeSheafMap [T0Space G]
     (hopen : ∀ j, IsOpen (H j : Set G)) {j₀ : ι} (hcomp : IsCompact (H j₀ : Set G))
     (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ j, (H j : Set G) ⊆ s) (P : Torsor (yonedaGrpSheaf F G (hF G))) :
-    IsLatticeLimit (fun j ↦ subgroupInclusion hF (H j)) (· ≤ ·) P := by
+    IsLatticeLimit (fun j ↦ subgroupSubtypeSheafMap hF (H j)) (· ≤ ·) P := by
   refine .of_trivial (isLatticeLimit_iff.2 fun V L hL ↦ ?_) P
   choose φ hφ _ using fun j ↦ existsUnique_mem_carrier_iff hF (H j) (L j)
   rcases isEmpty_or_nonempty (F.obj V) with hV | hV
@@ -187,22 +215,10 @@ theorem isLatticeLimit_subgroupInclusion [T0Space G]
     exact ⟨(1 : C(F.obj V, G)), fun j ↦ (hφ j (𝟙 V) 1).2 (ContinuousMap.ext fun x ↦ hV.elim x),
       fun _ _ ↦ ContinuousMap.ext fun x ↦ hV.elim x⟩
   have hmono : Monotone H := fun j j' hj ↦ le_of_forall_carrier_subset (L j) (L j') (hL j j' hj)
-  have hφφ ⦃j j' : ι⦄ (hj : j ≤ j') (x : F.obj V) :
-      Subgroup.quotientMapOfLE (hmono hj) (φ j x) = φ j' x := by
-    have : DiscreteTopology (G ⧸ H j) := QuotientGroup.discreteTopology (hopen j)
-    let q : C(G ⧸ H j, G ⧸ H j') := ⟨Subgroup.quotientMapOfLE (hmono hj), by fun_prop⟩
-    -- Both maps are given locally by the inverse of a section of `L j`.
-    obtain ⟨S, hS, hne⟩ := (L j).exists_mem_nonempty
-    refine ContinuousMap.congr_fun (f := q.comp (φ j))
-      (eq_of_forall_comp_map_eq (hF _).isSeparated hS fun W f hf ↦ ?_) x
-    obtain ⟨g, hg⟩ := hne f hf
-    have hq (g : C(F.obj W, G)) : q.comp (invCoset (H j) g) = invCoset (H j') g := by
-      ext y
-      simp [q]
-    exact (ContinuousMap.comp_assoc q (φ j) _).trans <| (congrArg q.comp ((hφ j f g).1 hg)).trans <|
-      (hq g).trans ((hφ j' f g).1 (hL j j' hj f hg)).symm
   obtain ⟨g, hg, hg'⟩ := TauCeti.existsUnique_continuousMap_forall_quotientGroupMk_eq
-    hmono hopen hcomp hbasis φ hφφ
+    hmono hopen hcomp hbasis φ fun j j' hj ↦
+      quotientMapOfLE_apply_eq_of_forall_carrier_subset (L j) (L j') (hL j j' hj) (hmono hj) (hφ j)
+        (hφ j')
   refine ⟨(g⁻¹ : C(F.obj V, G)), fun j ↦ (hφ j (𝟙 V) g⁻¹).2 ?_,
     fun (y : C(F.obj V, G)) hy ↦ ?_⟩
   · ext x
@@ -221,7 +237,7 @@ variable {F : C ⥤ TopCat.{max u v w}}
 `X ↦ C(F X, G)`. -/
 @[expose, simps]
 def subgroupLevels (hmono : Monotone H) : ι ⥤ MonoOver (yonedaGrpSheaf F G (hF G)) where
-  obj j := .mk (subgroupInclusion hF (H j))
+  obj j := .mk (subgroupSubtypeSheafMap hF (H j))
   map {j j'} a := MonoOver.homMk
     (yonedaGrpSheafMap (hF _) (hF _)
       (TauCeti.ContinuousMonoidHom.subgroupInclusion (hmono a.le))) <| by
@@ -236,62 +252,65 @@ def isLimitLevelTowerConeSubgroup [T0Space G] (hmono : Monotone H)
     (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ j, (H j : Set G) ⊆ s) (P : Torsor (yonedaGrpSheaf F G (hF G))) :
     IsLimit ((levelTowerCone.{max w w'} P).whisker (subgroupLevels hF hmono)) :=
   isLimitLevelTowerCone.{max w w'} _ <|
-    (isLatticeLimit_subgroupInclusion hF hopen hcomp hbasis P).mono fun _ _ hj ↦ ⟨homOfLE hj⟩
+    (isLatticeLimit_subgroupSubtypeSheafMap hF hopen hcomp hbasis P).mono fun _ _ hj ↦ ⟨homOfLE hj⟩
 
 variable (H₀ : Subgroup G)
 
-/-- The sheaf of sets `X ↦ C(F X, G ⧸ H₀)` of continuous maps to a coset space. -/
-@[expose, simps]
-def cosetMapSheaf : Sheaf J (Type (max u v w w')) where
-  obj := yonedaPresheaf F (G ⧸ H₀)
-  property := hF _
-
 /-- The morphism from the trivial torsor to `X ↦ C(F X, G ⧸ H₀)` sending `g` to `x ↦ (g x)⁻¹ H₀`. -/
-def trivialToCosetMapSheaf :
-    (trivial (yonedaGrpSheaf F G (hF G))).sheaf ⟶ cosetMapSheaf hF H₀ where
+def trivialToYonedaSheaf :
+    (trivial (yonedaGrpSheaf F G (hF G))).sheaf ⟶ yonedaSheaf F (G ⧸ H₀) (hF _) where
   hom :=
     { app _ := ↾fun g ↦ invCoset H₀ g
       naturality _ _ a := ConcreteCategory.hom_ext _ _ fun g ↦
         invCoset_comp H₀ g (F.map a.unop).hom }
 
-/-- The morphism `trivialToCosetMapSheaf hF H₀` is `ContinuousMap.invCoset H₀` on sections. -/
+/-- The morphism `trivialToYonedaSheaf hF H₀` is `ContinuousMap.invCoset H₀` on sections. -/
 @[simp]
-lemma trivialToCosetMapSheaf_hom_app {V : Cᵒᵖ} (g : C(F.obj V.unop, G)) :
-    (trivialToCosetMapSheaf hF H₀).hom.app V g = invCoset H₀ g := (rfl)
+lemma trivialToYonedaSheaf_hom_app {V : Cᵒᵖ} (g : C(F.obj V.unop, G)) :
+    (trivialToYonedaSheaf hF H₀).hom.app V g = invCoset H₀ g := (rfl)
+
+/-- Two sections of the trivial torsor have the same image under `trivialToYonedaSheaf hF H₀` if and
+only if they differ by the action of a continuous map to `H₀`. -/
+lemma trivialToYonedaSheaf_hom_app_eq_iff {V : Cᵒᵖ}
+    {g g' : (trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.obj V} :
+    (trivialToYonedaSheaf hF H₀).hom.app V g = (trivialToYonedaSheaf hF H₀).hom.app V g' ↔
+      ∃ k : (yonedaGrpSheaf F H₀ (hF H₀)).obj.obj V,
+        (subgroupSubtypeSheafMap hF H₀).hom.app V k • g = g' :=
+  ((trivialToYonedaSheaf_hom_app hF H₀ g).congr (trivialToYonedaSheaf_hom_app hF H₀ g')).trans
+    (exists_subgroupSubtypeSheafMap_smul_eq_iff hF H₀).symm
 
 /-- If `H₀` is open, every continuous map to `G ⧸ H₀` lifts to `G`, so the morphism from the trivial
 torsor to `X ↦ C(F X, G ⧸ H₀)` is locally surjective. -/
-lemma isLocallySurjective_trivialToCosetMapSheaf (hH : IsOpen (H₀ : Set G)) :
-    IsLocallySurjective (trivialToCosetMapSheaf hF H₀) :=
+lemma isLocallySurjective_trivialToYonedaSheaf (hH : IsOpen (H₀ : Set G)) :
+    IsLocallySurjective (trivialToYonedaSheaf hF H₀) :=
   Presheaf.isLocallySurjective_of_surjective J _ fun _ ↦ invCoset_surjective hH
 
 /-- **The quotient of the trivial torsor by an open subgroup** `H₀` is the sheaf
 `X ↦ C(F X, G ⧸ H₀)`. The isomorphism sends the lattice generated by `g` to `x ↦ (g x)⁻¹ H₀`. -/
 def latticeSheafTrivialIso (hH : IsOpen (H₀ : Set G)) :
-    latticeSheaf (subgroupInclusion hF H₀) (trivial (yonedaGrpSheaf F G (hF G))) ≅
-      cosetMapSheaf hF H₀ :=
-  have := isLocallySurjective_trivialToCosetMapSheaf hF H₀ hH
-  have := isIso_latticeDesc.{max w w'} (i := subgroupInclusion hF H₀)
-    (trivialToCosetMapSheaf hF H₀) fun _ g g' ↦
-      ((trivialToCosetMapSheaf_hom_app hF H₀ g).congr
-        (trivialToCosetMapSheaf_hom_app hF H₀ g')).trans
-          (exists_subgroupInclusion_smul_eq_iff hF H₀).symm
-  asIso (latticeDesc.{max w w'} (trivialToCosetMapSheaf hF H₀) _)
+    latticeSheaf (subgroupSubtypeSheafMap hF H₀) (trivial (yonedaGrpSheaf F G (hF G))) ≅
+      yonedaSheaf F (G ⧸ H₀) (hF _) :=
+  have := isLocallySurjective_trivialToYonedaSheaf hF H₀ hH
+  latticeDescIso.{max w w'} (trivialToYonedaSheaf hF H₀) fun _ _ _ ↦
+    trivialToYonedaSheaf_hom_app_eq_iff hF H₀
 
-/-- The isomorphism `latticeSheafTrivialIso` is induced by `trivialToCosetMapSheaf`. -/
+/-- The isomorphism `latticeSheafTrivialIso` is induced by `trivialToYonedaSheaf`. -/
 @[reassoc (attr := simp)]
 lemma toLatticeSheaf_latticeSheafTrivialIso_hom (hH : IsOpen (H₀ : Set G)) :
-    toLatticeSheaf.{max w w'} (subgroupInclusion hF H₀) (trivial (yonedaGrpSheaf F G (hF G))) ≫
-      (latticeSheafTrivialIso hF H₀ hH).hom = trivialToCosetMapSheaf hF H₀ :=
-  toLatticeSheaf_latticeDesc.{max w w'} _ _
+    toLatticeSheaf.{max w w'} (subgroupSubtypeSheafMap hF H₀)
+        (trivial (yonedaGrpSheaf F G (hF G))) ≫
+      (latticeSheafTrivialIso hF H₀ hH).hom = trivialToYonedaSheaf hF H₀ :=
+  have := isLocallySurjective_trivialToYonedaSheaf hF H₀ hH
+  toLatticeSheaf_latticeDescIso_hom.{max w w'} _ _
 
 /-- The inverse of `latticeSheafTrivialIso` is induced by the projection `toLatticeSheaf`. -/
 @[reassoc (attr := simp)]
-lemma trivialToCosetMapSheaf_latticeSheafTrivialIso_inv (hH : IsOpen (H₀ : Set G)) :
-    trivialToCosetMapSheaf hF H₀ ≫ (latticeSheafTrivialIso hF H₀ hH).inv =
-      toLatticeSheaf.{max w w'} (subgroupInclusion hF H₀)
-        (trivial (yonedaGrpSheaf F G (hF G))) := by
-  rw [Iso.comp_inv_eq, toLatticeSheaf_latticeSheafTrivialIso_hom]
+lemma trivialToYonedaSheaf_latticeSheafTrivialIso_inv (hH : IsOpen (H₀ : Set G)) :
+    trivialToYonedaSheaf hF H₀ ≫ (latticeSheafTrivialIso hF H₀ hH).inv =
+      toLatticeSheaf.{max w w'} (subgroupSubtypeSheafMap hF H₀)
+        (trivial (yonedaGrpSheaf F G (hF G))) :=
+  have := isLocallySurjective_trivialToYonedaSheaf hF H₀ hH
+  comp_latticeDescIso_inv.{max w w'} _ _
 
 /-- The isomorphism `latticeSheafTrivialIso` sends the lattice generated by `g` to
 `x ↦ (g x)⁻¹ H₀`. -/
@@ -299,8 +318,20 @@ lemma trivialToCosetMapSheaf_latticeSheafTrivialIso_inv (hH : IsOpen (H₀ : Set
 lemma latticeSheafTrivialIso_hom_hom_app_ofSection (hH : IsOpen (H₀ : Set G)) {V : Cᵒᵖ}
     (g : C(F.obj V.unop, G)) :
     (latticeSheafTrivialIso hF H₀ hH).hom.hom.app V
-      (Lattice.ofSection (subgroupInclusion hF H₀) g) = invCoset H₀ g :=
-  latticeDesc_hom_app_ofSection.{max w w'} (trivialToCosetMapSheaf hF H₀) _ g
+      (Lattice.ofSection (subgroupSubtypeSheafMap hF H₀) g) = invCoset H₀ g :=
+  have := isLocallySurjective_trivialToYonedaSheaf hF H₀ hH
+  latticeDescIso_hom_hom_app_ofSection.{max w w'} (trivialToYonedaSheaf hF H₀) _ g
+
+/-- The inverse of `latticeSheafTrivialIso` sends `x ↦ (g x)⁻¹ H₀` to the lattice generated by
+`g`. -/
+@[simp]
+lemma latticeSheafTrivialIso_inv_hom_app_invCoset (hH : IsOpen (H₀ : Set G)) {V : Cᵒᵖ}
+    (g : C(F.obj V.unop, G)) :
+    (latticeSheafTrivialIso hF H₀ hH).inv.hom.app V (invCoset H₀ g) =
+      Lattice.ofSection (P := trivial (yonedaGrpSheaf F G (hF G))) (subgroupSubtypeSheafMap hF H₀)
+        g :=
+  have := isLocallySurjective_trivialToYonedaSheaf hF H₀ hH
+  latticeDescIso_inv_hom_app_apply.{max w w'} (trivialToYonedaSheaf hF H₀) _ g
 
 end Small
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.MonoOver
 import TauCeti.CategoryTheory.Sites.Limits
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorphisms
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.Quotient
@@ -50,6 +51,11 @@ image of a lattice `L` is the only `K'`-lattice which contains the images of the
 * `CategoryTheory.Sheaf.Torsor.latticeSheafFunctor_map_comp_latticeTranslationIso_hom` and
   `CategoryTheory.Sheaf.Torsor.levelTower_map_comp_latticeSheafFunctor_map`: morphisms of
   `G`-torsors commute with translations and with the transition maps.
+* `CategoryTheory.Sheaf.Torsor.latticeTranslationIso_trans` and
+  `CategoryTheory.Sheaf.Torsor.levelTower_map_comp_latticeTranslationIso_hom`: composites of
+  translations are translations, and translations commute with the transition maps.
+* `CategoryTheory.Sheaf.Torsor.levelTower_map_comp_latticeSheafToMap`: extension of the structure
+  group commutes with the transition maps.
 
 ## References
 
@@ -118,11 +124,13 @@ lemma latticeMap_hom_app_eq_iff {U : C} (L : Lattice i P U) (L' : Lattice i' R U
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro rfl V f p hp
     exact mem_latticeMap_hom_app_carrier κ u hu L hp
-  · obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
-    refine (((isSheaf_iff_isSheaf_of_type _ _).1 (latticeSheaf i' R).property).isSeparated _
-      hS).ext fun V f hf ↦ ?_
-    obtain ⟨p, hp⟩ := hne f hf
+  · have : Presheaf.IsLocallySurjective J (toLatticeSheaf i P).hom :=
+      isLocallySurjective_toLatticeSheaf i P
+    refine Presheaf.ext_of_isLocallySurjective J (toLatticeSheaf i P).hom (Z := latticeSheaf i' R) L
+      fun V f p hp ↦ ?_
     -- Here too, restriction of sections of the sheaf of lattices is `Lattice.restrict`.
+    replace hp : p ∈ L.carrier f :=
+      Lattice.ofSection_eq_restrict_iff.1 ((toLatticeSheaf_hom_app_apply i P p).symm.trans hp)
     exact (Lattice.ofSection_eq_restrict_iff.2
       (mem_latticeMap_hom_app_carrier κ u hu L hp)).symm.trans
         (Lattice.ofSection_eq_restrict_iff.2 (h f hp))
@@ -257,6 +265,29 @@ lemma latticeTranslationIso_inv_hom_app_ofSection {i₁ : K' ⟶ G} [Mono i₁]
     toLatticeSheaf_latticeTranslationIso_inv, comp_hom_app_apply, sheafTranslationHom_hom_app,
     toLatticeSheaf_hom_app_apply]
 
+/-- Translation by the unit section is the identity, for any automorphism `κ` of `K` along which it
+is defined. -/
+@[simp]
+lemma latticeTranslationIso_one (κ : K ≅ K)
+    (hκ : ∀ (U : Cᵒᵖ) (k : K.obj.obj U), i.hom.app U (κ.hom.hom.app U k) =
+      MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U 1) (i.hom.app U k)) :
+    latticeTranslationIso.{w} P 1 κ hκ = Iso.refl _ :=
+  Iso.ext <| latticeSheaf_hom_ext.{w} (by simp)
+
+/-- Translation by `s` and then by `t` is translation by `t * s`, for any isomorphism `κ''` along
+which the latter is defined. -/
+lemma latticeTranslationIso_trans {i₁ : K' ⟶ G} [Mono i₁] {i₂ : K'' ⟶ G} [Mono i₂]
+    (s t : (G.obj ⋙ forget GrpCat.{max u v w}).sections) (κ : K ≅ K')
+    (hκ : ∀ (U : Cᵒᵖ) (k : K.obj.obj U), i₁.hom.app U (κ.hom.hom.app U k) =
+      MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U s) (i.hom.app U k)) (κ' : K' ≅ K'')
+    (hκ' : ∀ (U : Cᵒᵖ) (k : K'.obj.obj U), i₂.hom.app U (κ'.hom.hom.app U k) =
+      MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U t) (i₁.hom.app U k)) (κ'' : K ≅ K'')
+    (hκ'' : ∀ (U : Cᵒᵖ) (k : K.obj.obj U), i₂.hom.app U (κ''.hom.hom.app U k) =
+      MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U (t * s)) (i.hom.app U k)) :
+    latticeTranslationIso.{w} P s κ hκ ≪≫ latticeTranslationIso.{w} P t κ' hκ' =
+      latticeTranslationIso.{w} P (t * s) κ'' hκ'' :=
+  Iso.ext <| latticeSheaf_hom_ext.{w} (by simp)
+
 section Extension
 
 variable (P) in
@@ -375,6 +406,33 @@ lemma levelTower_map_hom_app_eq_iff {K K' : MonoOver G} (κ : K ⟶ K') {U : C}
 lemma levelTower_map_comp_latticeSheafFunctor_map {Q : Torsor G} (a : P ⟶ Q) {K K' : MonoOver G}
     (κ : K ⟶ K') : (levelTower.{w} P).map κ ≫ (latticeSheafFunctor.{w} K'.arrow).map a =
       (latticeSheafFunctor.{w} K.arrow).map a ≫ (levelTower.{w} Q).map κ :=
+  latticeSheaf_hom_ext.{w} (by simp)
+
+/-- Translation by a global section of `G` commutes with the transition maps of the tower. The
+conjugates of the levels `K₁ ≤ K₂` are `K₁' ≤ K₂'`. -/
+@[reassoc]
+lemma levelTower_map_comp_latticeTranslationIso_hom {K₁ K₂ K₁' K₂' : MonoOver G} (a : K₁ ⟶ K₂)
+    (b : K₁' ⟶ K₂') (s : (G.obj ⋙ forget GrpCat.{max u v w}).sections)
+    (κ₁ : K₁.obj.left ≅ K₁'.obj.left)
+    (hκ₁ : ∀ (U : Cᵒᵖ) (k : K₁.obj.left.obj.obj U), K₁'.arrow.hom.app U (κ₁.hom.hom.app U k) =
+      MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U s) (K₁.arrow.hom.app U k))
+    (κ₂ : K₂.obj.left ≅ K₂'.obj.left)
+    (hκ₂ : ∀ (U : Cᵒᵖ) (k : K₂.obj.left.obj.obj U), K₂'.arrow.hom.app U (κ₂.hom.hom.app U k) =
+      MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U s) (K₂.arrow.hom.app U k)) :
+    (levelTower.{w} P).map a ≫ (latticeTranslationIso.{w} P s κ₂ hκ₂).hom =
+      (latticeTranslationIso.{w} P s κ₁ hκ₁).hom ≫ (levelTower.{w} P).map b :=
+  latticeSheaf_hom_ext.{w} (by simp)
+
+/-- **Extension of the structure group is a map of towers.** For levels `K₁ ≤ K₂` of `G` and
+`K₁' ≤ K₂'` of `G'` with `φ K₁ ⊆ K₁'` and `φ K₂ ⊆ K₂'`, the morphisms `latticeSheafToMap` commute
+with the transition maps. -/
+@[reassoc]
+lemma levelTower_map_comp_latticeSheafToMap (φ : G ⟶ G') {K₁ K₂ : MonoOver G} (a : K₁ ⟶ K₂)
+    {K₁' K₂' : MonoOver G'} (b : K₁' ⟶ K₂') (κ₁ : K₁.obj.left ⟶ K₁'.obj.left)
+    (hκ₁ : κ₁ ≫ K₁'.arrow = K₁.arrow ≫ φ) (κ₂ : K₂.obj.left ⟶ K₂'.obj.left)
+    (hκ₂ : κ₂ ≫ K₂'.arrow = K₂.arrow ≫ φ) :
+    (levelTower.{w} P).map a ≫ latticeSheafToMap P φ κ₂ hκ₂ =
+      latticeSheafToMap P φ κ₁ hκ₁ ≫ (levelTower.{w} (P.map φ)).map b :=
   latticeSheaf_hom_ext.{w} (by simp)
 
 variable (P) in

@@ -29,6 +29,8 @@ functorial in `G` for continuous homomorphisms.
 
 ## Main definitions
 
+* `ContinuousMap.yonedaSheaf F T hT`: the sheaf of sets `X ↦ C(F X, T)`, for a topological space
+  `T`.
 * `ContinuousMap.yonedaGrpPresheaf F G`: the presheaf of groups `X ↦ C(F X, G)`.
 * `ContinuousMap.yonedaGrpSheaf F G hG`: the sheaf of groups `X ↦ C(F X, G)`.
 * `ContinuousMap.yonedaGrpSheafMap`: the morphism of sheaves of groups given by a continuous
@@ -109,6 +111,15 @@ theorem isSheaf_vTopology_yonedaPresheaf [F.vPrecoverage.HasPullbacks]
     isQuotientMap_sigma_of_isCompactOpenCovered (hF X) (fun _ ↦ hF _) (fun _ ↦ hmap _)
       (fun _ ↦ hgen _) fun U hUo hUc ↦
         Functor.mem_vPrecoverage_iff.1 (Functor.mem_vTopology_iff.1 hS) ⟨U, hUo⟩ hUc) hlift T
+
+variable (F) in
+/-- The sheaf of sets `X ↦ C(F X, T)`, for a topological space `T`, if the presheaf
+`ContinuousMap.yonedaPresheaf F T` is a sheaf. -/
+@[expose, simps]
+def yonedaSheaf {J : GrothendieckTopology C} (T : Type w') [TopologicalSpace T]
+    (hT : Presheaf.IsSheaf J (yonedaPresheaf F T)) : Sheaf J (Type (max w w')) where
+  obj := yonedaPresheaf F T
+  property := hT
 
 /-- **Continuous maps are equal if they are equal locally.** Let `X ↦ C(F X, T)` be a separated
 presheaf, for example a sheaf. Two continuous maps from `F V` to `T` are equal if their composites

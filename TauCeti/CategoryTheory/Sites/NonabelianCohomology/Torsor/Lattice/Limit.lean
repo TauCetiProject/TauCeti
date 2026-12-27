@@ -167,7 +167,7 @@ def isLimitLevelTowerCone {ι : Type*} [Category* ι] {G : Sheaf J GrpCat.{max u
   isLimitOfReflects (sheafToPresheaf J _) <| evaluationJointlyReflectsLimits _ fun U ↦
     ((Types.isLimit_iff _).2 fun s hs ↦ by
       -- By the exposed definitions of `levelTower` and `latticeSheaf`, a family of sections of the
-      -- tower over `U` is a family `L` of lattices, and by that of `levelTowerCone`, the legs of the
+      -- tower over `U` is a family `L` of lattices. By that of `levelTowerCone`, the legs of the
       -- cone are the projections `toLatticeSheaf`.
       let L (j : ι) : Lattice (F.obj j).arrow P U.unop := s j
       have hL ⦃j j' : ι⦄ (a : j ⟶ j') : ((levelTower.{w} P).map (F.map a)).hom.app U (L j) = L j' :=
