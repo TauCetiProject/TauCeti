@@ -30,8 +30,8 @@ function with coefficients in `k` that has no pole at the origin, even one with 
 (`PowerSeries.IsHolonomicOn.of_smul_eq_smul`). In particular the expansions of such rational
 functions are holonomic on every set (`PowerSeries.isHolonomicOn_of_coe_eq`). This fails for
 rational functions with coefficients in `K`: if `k = ℚ` and `K = ℂ`, then `1 / (1 - π X)` is not
-holonomic on any set, because every solution of an equation over `ℚ[X]` extends analytically to the
-transcendental point `1 / π`, where the leading coefficient does not vanish.
+holonomic on any set. Indeed the leading coefficient of an equation over `ℚ[X]` does not vanish at
+the transcendental number `1 / π`, so no solution has a pole there.
 
 To see that the sum and the product of two holonomic series `f` and `g` are holonomic, replace their
 equations by first-order linear systems. An invertible matrix of meromorphic solutions exists for

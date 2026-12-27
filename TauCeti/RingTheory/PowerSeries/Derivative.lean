@@ -84,8 +84,6 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
-* `PowerSeries.algebraMap_polynomial_eq_aeval`: the structure map `R[X] → A⟦X⟧` is evaluation at
-  `X`.
 * `PowerSeries.algebraMap_polynomial_mem_nonZeroDivisors`: over a field, the image of a nonzero
   polynomial in `A⟦X⟧` is not a zero divisor.
 * `PowerSeries.map_polynomial_smul`: a change of coefficients of `A⟦X⟧` that is compatible with the
@@ -655,14 +653,6 @@ theorem polynomial_map_algebraMap_smul {S : Type*} [CommSemiring S] [Algebra R S
   rw [Algebra.smul_def, Algebra.smul_def, algebraMap_apply', algebraMap_apply',
     ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe, Polynomial.map_map,
     ← IsScalarTower.algebraMap_eq]
-
-/-- The structure map from polynomials over `R` to power series over an `R`-algebra `A` is the
-evaluation of polynomials at the power series `X`. -/
-theorem algebraMap_polynomial_eq_aeval {R A : Type*} [CommSemiring R] [CommSemiring A]
-    [Algebra R A] (P : Polynomial R) :
-    algebraMap (Polynomial R) A⟦X⟧ P = Polynomial.aeval X P := by
-  have hX : algebraMap (Polynomial R) A⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
-  rw [← hX, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_X_left_apply]
 
 /-- A change of coefficients `σ : A → B` that is compatible with the maps from `R` commutes with the
 action of `R[X]` on power series. -/

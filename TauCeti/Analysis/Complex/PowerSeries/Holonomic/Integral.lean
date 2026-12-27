@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Basic
 public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.LaurentSeries
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.RingTheory.PowerSeries.DFinite.Descent
-import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Exp
 
 /-!
@@ -116,7 +116,8 @@ theorem adjoin_le_integralHolonomicSeries {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩
 an algebra over `ℤ[X]`. -/
 theorem algebraMap_polynomial_mem_integralHolonomicSeries (h : IntegralSeries ℤ χ) (P : ℤ[X]) :
     algebraMap ℤ[X] ℚ⟦X⟧ P ∈ integralHolonomicSeries U hχ := by
-  rw [algebraMap_polynomial_eq_aeval]
+  have hX : algebraMap ℤ[X] ℚ⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
+  rw [Polynomial.algebraMap_eq_aeval, hX]
   exact adjoin_le_integralHolonomicSeries (f := X) (p := RatFunc.X)
     (by rw [coe_X, RatFunc.coe_X]) (by rwa [subst_X hχ])
     (Subalgebra.mem_toSubring.2 (Polynomial.aeval_mem_adjoin_singleton ℤ X))

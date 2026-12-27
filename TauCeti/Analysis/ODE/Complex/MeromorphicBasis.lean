@@ -21,8 +21,9 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 Let `∑ i ≤ n, aᵢ(z) y⁽ⁱ⁾ = 0` be a linear differential equation of order `n` whose coefficients are
 meromorphic at a point `α`. Near `α` solutions may be multivalued or have essential singularities.
 The predicate `TauCeti.HasMeromorphicSolutionBasisAt a` on the germs `aᵢ` of the coefficients says
-that this does not happen: the equation has `n` linearly independent solutions that are meromorphic
-at `α`. Poles are allowed.
+that the equation has `n` linearly independent solutions that are meromorphic at `α`. Poles are
+allowed. If the coefficients do not all vanish at any point near `α`, then this excludes solutions
+with an essential singularity (`TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt`).
 
 Equations with polynomial coefficients over a commutative semiring `k` that maps to `ℂ`, such as a
 subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k α pᵢ`.
