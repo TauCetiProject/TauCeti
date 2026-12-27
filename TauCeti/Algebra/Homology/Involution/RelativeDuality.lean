@@ -42,6 +42,8 @@ mapping cone of `f` instead, which is the mapping cone of `Df` shifted by one de
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.exists_relativeDualityClass_homologyπ_eq`: the duality class of the
+  class of a cycle `(φ, ψ)` is represented by the pairing with the values given above.
 * `TauCeti.ModuleWithInvolution.homologyMap_inr_relativeDualityClass`: the restriction of the
   duality class to `K` is the pullback along `𝟙` and `g` of the pairing underlying the boundary.
 * `TauCeti.ModuleWithInvolution.relativeDualityClass_homologyMap`: the duality class is natural in
@@ -206,48 +208,25 @@ theorem pairingConeMap_f_fstX_apply (g : K' ⟶ K) {m n p q r : ℤ} (hmn : (dow
   -- `pairingConeX` is `pairingConeHom` as a morphism.
   rfl
 
-/-- The map induced by `φ : F ⟶ G` on the cones of `F ⟶ 0` and `G ⟶ 0`. -/
-private def coneZeroMap {F G : ChainComplex AddCommGrpCat.{v} ℤ} (φ : F ⟶ G) :
-    homotopyCofiber (0 : F ⟶ 0) ⟶ homotopyCofiber (0 : G ⟶ 0) :=
-  homotopyCofiber.mapArrowHom (0 : F ⟶ 0) (0 : G ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩)
-    (Arrow.homMk φ 0 (by simp))
-
-private lemma coneZeroMap_f_fstX {F G : ChainComplex AddCommGrpCat.{v} ℤ} (φ : F ⟶ G) {m n : ℤ}
-    (hmn : (down ℤ).Rel m n) :
-    (coneZeroMap φ).f m ≫ homotopyCofiber.fstX (0 : G ⟶ 0) m n hmn =
-      homotopyCofiber.fstX (0 : F ⟶ 0) m n hmn ≫ φ.f n :=
-  homotopyCofiber.mapArrowHom_f_fstX _ _ _ _ _ _ _
-
-private lemma homologyMap_coneZeroMap_comp_homologyδ {F G : ChainComplex AddCommGrpCat.{v} ℤ}
-    (φ : F ⟶ G) {m n : ℤ} (hmn : (down ℤ).Rel m n) :
-    homologyMap (coneZeroMap φ) m ≫
-        homotopyCofiber.homologyδ (0 : G ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn =
-      homotopyCofiber.homologyδ (0 : F ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn ≫ homologyMap φ n :=
-  homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ _ _ _ _ _ _ _
-
-/-- Maps to the cone of `F ⟶ 0` agree when their components in `F` do. -/
-private lemma coneZero_hom_ext {F G : ChainComplex AddCommGrpCat.{v} ℤ}
-    {a b : G ⟶ homotopyCofiber (0 : F ⟶ 0)}
-    (h : ∀ m n (hmn : (down ℤ).Rel m n), a.f m ≫ homotopyCofiber.fstX (0 : F ⟶ 0) m n hmn =
-      b.f m ≫ homotopyCofiber.fstX (0 : F ⟶ 0) m n hmn) : a = b := by
-  ext m : 1
-  exact homotopyCofiber.ext_to_X (0 : F ⟶ 0) m (m - 1) (by simp) (h _ _ _)
-    (((eval _ _ m).map_isZero (isZero_zero _)).eq_of_tgt _ _)
-
 /-- Restricting the pairing of the cone of `g` given by `(φ, ψ)` to `K` gives `φ`. -/
-private lemma pairingConeMap_comp_coneZeroMap_inr (g : K' ⟶ K)
+private lemma pairingConeMap_comp_mapArrowHom_inr (g : K' ⟶ K)
     (L : ChainComplex (ModuleCat.{v} R) ℤ) :
-    J.pairingConeMap g L ≫ coneZeroMap (J.pairingComplexMap (homotopyCofiber.inr g) (𝟙 L)) =
+    J.pairingConeMap g L ≫ homotopyCofiber.mapArrowHom
+        (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) (0 : J.pairingComplex K L ⟶ 0)
+        (fun j ↦ ⟨j + 1, rfl⟩)
+        (Arrow.homMk (J.pairingComplexMap (homotopyCofiber.inr g) (𝟙 L)) 0 (by simp)) =
       homotopyCofiber.mapArrowHom (J.pairingComplexMap g (𝟙 L)) (0 : J.pairingComplex K L ⟶ 0)
         (fun j ↦ ⟨j + 1, rfl⟩) (Arrow.homMk (𝟙 (J.pairingComplex K L)) 0 (by simp)) := by
-  refine coneZero_hom_ext fun m n hmn ↦ ?_
+  refine homotopyCofiber.hom_ext_zero fun m n hmn ↦ ?_
   have h₁ : (homotopyCofiber.mapArrowHom (J.pairingComplexMap g (𝟙 L))
       (0 : J.pairingComplex K L ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩)
         (Arrow.homMk (𝟙 (J.pairingComplex K L)) 0 (by simp))).f m ≫
           homotopyCofiber.fstX (0 : J.pairingComplex K L ⟶ 0) m n hmn =
       homotopyCofiber.fstX (J.pairingComplexMap g (𝟙 L)) m n hmn :=
-    (homotopyCofiber.mapArrowHom_f_fstX _ _ _ _ _ _ _).trans (Category.comp_id _)
-  rw [h₁, HomologicalComplex.comp_f, Category.assoc, coneZeroMap_f_fstX, ← Category.assoc]
+    by simp
+  rw [h₁, HomologicalComplex.comp_f, Category.assoc, homotopyCofiber.mapArrowHom_f_fstX,
+    ← Category.assoc]
+  simp only [Arrow.homMk_left]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun η ↦ pairingComplex_X_ext fun p q h x y ↦ ?_)
   have e₁ : (homotopyCofiber.sndX g p).hom ((homotopyCofiber.inrX g p).hom x) = x :=
     congr(($(homotopyCofiber.inrX_sndX g p)).hom x)
@@ -258,17 +237,21 @@ private lemma pairingConeMap_comp_coneZeroMap_inr (g : K' ⟶ K)
   simp
 
 /-- **Naturality of the pairings of a mapping cone.** -/
-private lemma pairingConeMap_comp_coneZeroMap {g : K' ⟶ K} {g₁ : K₁' ⟶ K₁} (a : K₁' ⟶ K')
+private lemma pairingConeMap_comp_mapArrowHom {g : K' ⟶ K} {g₁ : K₁' ⟶ K₁} (a : K₁' ⟶ K')
     (b : K₁ ⟶ K) (w : a ≫ g = g₁ ≫ b) (ψ : L' ⟶ L) :
-    J.pairingConeMap g L ≫ coneZeroMap (J.pairingComplexMap
-        (homotopyCofiber.mapArrowHom g₁ g (fun j ↦ ⟨j + 1, rfl⟩) (Arrow.homMk a b w)) ψ) =
+    J.pairingConeMap g L ≫ homotopyCofiber.mapArrowHom
+        (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0)
+        (0 : J.pairingComplex (homotopyCofiber g₁) L' ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩)
+        (Arrow.homMk (J.pairingComplexMap (homotopyCofiber.mapArrowHom g₁ g
+          (fun j ↦ ⟨j + 1, rfl⟩) (Arrow.homMk a b w)) ψ) 0 (by simp)) =
       homotopyCofiber.mapArrowHom (J.pairingComplexMap g (𝟙 L)) (J.pairingComplexMap g₁ (𝟙 L'))
         (fun j ↦ ⟨j + 1, rfl⟩)
         (Arrow.homMk (J.pairingComplexMap b ψ) (J.pairingComplexMap a ψ)
           (by simp [← pairingComplexMap_comp, w])) ≫ J.pairingConeMap g₁ L' := by
-  refine coneZero_hom_ext fun m n hmn ↦ ?_
+  refine homotopyCofiber.hom_ext_zero fun m n hmn ↦ ?_
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
-    coneZeroMap_f_fstX, ← Category.assoc]
+    homotopyCofiber.mapArrowHom_f_fstX, ← Category.assoc]
+  simp only [Arrow.homMk_left]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun η ↦ pairingComplex_X_ext fun p q h x y ↦ ?_)
   have hp : (down ℤ).Rel p (p - 1) := by simp
   let F := J.pairingComplexMap g (𝟙 L)
@@ -310,6 +293,21 @@ def pairingConeHomologyMap (g : K' ⟶ K) (L : ChainComplex (ModuleCat.{v} R) �
     homotopyCofiber.homologyδ (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0)
       (fun j ↦ ⟨j + 1, rfl⟩) m n hmn
 
+/-- The map `pairingConeHomologyMap` sends the class of a cycle `(φ, ψ)` to the class of the pairing
+which `pairingConeMap` assigns to it. Its values are given by `pairingConeMap_f_fstX_apply`. -/
+@[reassoc]
+theorem homologyπ_pairingConeHomologyMap (g : K' ⟶ K) (L : ChainComplex (ModuleCat.{v} R) ℤ)
+    {m n : ℤ} (hmn : (down ℤ).Rel m n) :
+    (homotopyCofiber (J.pairingComplexMap g (𝟙 L))).homologyπ m ≫ J.pairingConeHomologyMap g L hmn =
+      (J.pairingComplex (homotopyCofiber g) L).liftCycles
+        ((homotopyCofiber (J.pairingComplexMap g (𝟙 L))).iCycles m ≫ (J.pairingConeMap g L).f m ≫
+          homotopyCofiber.fstX (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) m n hmn)
+        ((down ℤ).next n) rfl (by simp [← cyclesMap_i_assoc]) ≫
+          (J.pairingComplex (homotopyCofiber g) L).homologyπ n := by
+  rw [pairingConeHomologyMap, homologyπ_naturality_assoc, homotopyCofiber.homologyπ_homologyδ,
+    comp_liftCycles_assoc]
+  simp only [cyclesMap_i_assoc]
+
 /-- Restricting the class on the cone of `g` to `K` gives the image under the connecting map. -/
 @[reassoc (attr := simp)]
 theorem pairingConeHomologyMap_comp_homologyMap_inr (g : K' ⟶ K)
@@ -318,11 +316,15 @@ theorem pairingConeHomologyMap_comp_homologyMap_inr (g : K' ⟶ K)
         homologyMap (J.pairingComplexMap (homotopyCofiber.inr g) (𝟙 L)) n =
       homotopyCofiber.homologyδ (J.pairingComplexMap g (𝟙 L)) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn := by
   have h := homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ
-    (J.pairingComplexMap g (𝟙 L)) (fun j ↦ ⟨j + 1, rfl⟩)
-    (0 : J.pairingComplex K L ⟶ 0) (Arrow.homMk (𝟙 (J.pairingComplex K L)) 0 (by simp)) m n hmn
-  rw [pairingConeHomologyMap, Category.assoc, ← homologyMap_coneZeroMap_comp_homologyδ,
-    ← homologyMap_comp_assoc, pairingConeMap_comp_coneZeroMap_inr]
-  exact h.trans ((congrArg _ (homologyMap_id _ n)).trans (Category.comp_id _))
+    (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩)
+    (0 : J.pairingComplex K L ⟶ 0)
+    (Arrow.homMk (J.pairingComplexMap (homotopyCofiber.inr g) (𝟙 L)) 0 (by simp)) m n hmn
+  simp only [Arrow.homMk_left] at h
+  rw [pairingConeHomologyMap, Category.assoc, ← h, ← homologyMap_comp_assoc,
+    pairingConeMap_comp_mapArrowHom_inr, homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ]
+  simp only [Arrow.homMk_left]
+  -- The sources of the two arrows are `J.pairingComplex K L` by definition.
+  exact (congrArg _ (homologyMap_id _ n)).trans (Category.comp_id _)
 
 /-- **Naturality** in `g` and `L`. -/
 @[reassoc]
@@ -334,9 +336,14 @@ theorem pairingConeHomologyMap_naturality {g : K' ⟶ K} {g₁ : K₁' ⟶ K₁}
         (J.pairingComplexMap g₁ (𝟙 L')) (fun j ↦ ⟨j + 1, rfl⟩)
         (Arrow.homMk (J.pairingComplexMap b ψ) (J.pairingComplexMap a ψ)
           (by simp [← pairingComplexMap_comp, w]))) m ≫ J.pairingConeHomologyMap g₁ L' hmn := by
-  rw [pairingConeHomologyMap, pairingConeHomologyMap, Category.assoc,
-    ← homologyMap_coneZeroMap_comp_homologyδ, ← homologyMap_comp_assoc,
-    pairingConeMap_comp_coneZeroMap, homologyMap_comp, Category.assoc]
+  have h := homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ
+    (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) (fun j ↦ ⟨j + 1, rfl⟩)
+    (0 : J.pairingComplex (homotopyCofiber g₁) L' ⟶ 0)
+    (Arrow.homMk (J.pairingComplexMap (homotopyCofiber.mapArrowHom g₁ g
+      (fun j ↦ ⟨j + 1, rfl⟩) (Arrow.homMk a b w)) ψ) 0 (by simp)) m n hmn
+  simp only [Arrow.homMk_left] at h
+  rw [pairingConeHomologyMap, pairingConeHomologyMap, Category.assoc, ← h,
+    ← homologyMap_comp_assoc, pairingConeMap_comp_mapArrowHom, homologyMap_comp, Category.assoc]
 
 /-! ### The duality class of a relative symmetric structure -/
 
@@ -350,6 +357,16 @@ private def relativePairingArrowHom (g : K' ⟶ K) :
       (J.pairingTranspose_comp_pairingTranspose K' K'))
     (by simp [← pairingComplexMap_comp])
 
+private lemma relativePairingArrowHom_left (g : K' ⟶ K) : (J.relativePairingArrowHom g).left =
+    (J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+      (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.pairingComplexMap (𝟙 K) g :=
+  rfl
+
+private lemma relativePairingArrowHom_right (g : K' ⟶ K) : (J.relativePairingArrowHom g).right =
+    (J.pairingComplex K' K').homotopyFixedPointsπ (J.pairingTranspose K' K')
+      (J.pairingTranspose_comp_pairingTranspose K' K') :=
+  rfl
+
 /-- **The duality class of a relative symmetric structure** `η` on `g : K' ⟶ K`: the class of
 pairings of the mapping cone of `g` with `K'` given on a representative `(φ, ψ)` of `η`, with `φ` of
 degree `n`, by `(x, y) ↦ φ₀(x₂, g y) - (-1)ⁿ ψ₀(x₁, y)` for `x = (x₁, x₂)`. -/
@@ -359,6 +376,53 @@ def relativeDualityClass (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Rel m n) :
   (homologyMap (homotopyCofiber.mapArrowHom (J.symmetricPairingComplexMap g)
     (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)) m ≫
       J.pairingConeHomologyMap g K' hmn).hom
+
+/-- **The values of the duality class.** The duality class of the class of a cycle `(φ, ψ)`, with `φ`
+of degree `n`, is the class of a cycle with values `(x, y) ↦ φ₀(x₂, g y) - (-1)ⁿ ψ₀(x₁, y)` for
+`x = (x₁, x₂)`. -/
+theorem exists_relativeDualityClass_homologyπ_eq (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Rel m n)
+    (z : (J.relativeSymmetricPairingComplex g).cycles m) :
+    ∃ w : (J.pairingComplex (homotopyCofiber g) K').cycles n,
+      J.relativeDualityClass g hmn (((J.relativeSymmetricPairingComplex g).homologyπ m).hom z) =
+        ((J.pairingComplex (homotopyCofiber g) K').homologyπ n).hom w ∧
+      ∀ (p q r : ℤ) (h : p + q + n = 0) (hr : (down ℤ).Rel p r) (x : (homotopyCofiber g).X p)
+        (y : K'.X q),
+        ((J.pairingComplex (homotopyCofiber g) K').iCycles n).hom w p q ⟨h⟩ x y =
+          (((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+              (J.pairingTranspose_comp_pairingTranspose K K)).f n).hom
+                ((homotopyCofiber.fstX (J.symmetricPairingComplexMap g) m n hmn).hom
+                  (((J.relativeSymmetricPairingComplex g).iCycles m).hom z)) p q ⟨h⟩
+              ((homotopyCofiber.sndX g p).hom x) ((g.f q).hom y) -
+            n.negOnePow • (((J.pairingComplex K' K').homotopyFixedPointsπ (J.pairingTranspose K' K')
+              (J.pairingTranspose_comp_pairingTranspose K' K')).f m).hom
+                ((homotopyCofiber.sndX (J.symmetricPairingComplexMap g) m).hom
+                  (((J.relativeSymmetricPairingComplex g).iCycles m).hom z)) r q
+              ⟨by have : r + 1 = p := hr; have : n + 1 = m := hmn; omega⟩
+                ((homotopyCofiber.fstX g p r hr).hom x) y := by
+  let A := homotopyCofiber.mapArrowHom (J.symmetricPairingComplexMap g)
+    (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)
+  have hd : ((homotopyCofiber (J.pairingComplexMap g (𝟙 K'))).iCycles m ≫
+      (J.pairingConeMap g K').f m ≫ homotopyCofiber.fstX
+        (0 : J.pairingComplex (homotopyCofiber g) K' ⟶ 0) m n hmn) ≫
+          (J.pairingComplex (homotopyCofiber g) K').d n ((down ℤ).next n) = 0 := by
+    simp [← cyclesMap_i_assoc]
+  refine ⟨((J.pairingComplex (homotopyCofiber g) K').liftCycles _ _ rfl hd).hom
+    ((cyclesMap A m).hom z), ?_, fun p q r h hr x y ↦ ?_⟩
+  · rw [relativeDualityClass, AddCommGrpCat.comp_apply, addCommGrpCat_homologyMap_homologyπ_apply,
+      ← AddCommGrpCat.comp_apply, homologyπ_pairingConeHomologyMap, AddCommGrpCat.comp_apply]
+  · have h₁ := congr(($(homotopyCofiber.mapArrowHom_f_fstX (J.symmetricPairingComplexMap g)
+      (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)
+      m n hmn)).hom (((J.relativeSymmetricPairingComplex g).iCycles m).hom z))
+    have h₂ := congr(($(homotopyCofiber.mapArrowHom_f_sndX (J.symmetricPairingComplexMap g)
+      (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)
+      m)).hom (((J.relativeSymmetricPairingComplex g).iCycles m).hom z))
+    rw [relativePairingArrowHom_left] at h₁
+    rw [relativePairingArrowHom_right] at h₂
+    rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply,
+      addCommGrpCat_iCycles_cyclesMap_apply, pairingConeMap_f_fstX_apply _ _ hmn _ h hr]
+    simp only [HomologicalComplex.comp_f, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h₁ h₂
+    rw [h₁, h₂, pairingComplexMap_f_apply, HomologicalComplex.id_f, ModuleCat.hom_id,
+      LinearMap.id_apply]
 
 /-- **The duality class restricts to the boundary.** Restricting the duality class of `η` along the
 inclusion of `K` into the mapping cone of `g : K' ⟶ K` gives the pairing underlying the boundary of
@@ -372,13 +436,10 @@ theorem homologyMap_inr_relativeDualityClass (g : K' ⟶ K) {m n : ℤ} (hmn : (
           m n hmn).hom η)) := by
   have h := homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ (J.symmetricPairingComplexMap g)
     (fun j ↦ ⟨j + 1, rfl⟩) (J.pairingComplexMap g (𝟙 K')) (J.relativePairingArrowHom g) m n hmn
-  have hleft : homologyMap (J.relativePairingArrowHom g).left n =
-      homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
-        (J.pairingTranspose_comp_pairingTranspose K K)) n ≫
-          homologyMap (J.pairingComplexMap (𝟙 K) g) n := homologyMap_comp _ _ n
   rw [relativeDualityClass, ← AddCommGrpCat.comp_apply, Category.assoc,
-    pairingConeHomologyMap_comp_homologyMap_inr, h, hleft, AddCommGrpCat.comp_apply,
-    AddCommGrpCat.comp_apply, symmetricPairingHomologyForget_def]
+    pairingConeHomologyMap_comp_homologyMap_inr, h, relativePairingArrowHom_left,
+    homologyMap_comp, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply,
+    symmetricPairingHomologyForget_def]
 
 section Naturality
 
@@ -396,7 +457,8 @@ theorem relativeDualityClass_homologyMap (α : Arrow.mk f ⟶ Arrow.mk f₁) {m 
         (J.formDualArrowFunctor.map α.op)) (J.formDualComplexMap α.right)) n).hom
           (J.relativeDualityClass (J.formDualComplexMap f) hmn η) := by
   have w : J.formDualComplexMap α.right ≫ J.formDualComplexMap f =
-      J.formDualComplexMap f₁ ≫ J.formDualComplexMap α.left := (J.formDualArrowFunctor.map α.op).w
+      J.formDualComplexMap f₁ ≫ J.formDualComplexMap α.left := by
+    simpa using (J.formDualArrowFunctor.map α.op).w
   let β : Arrow.mk (J.pairingComplexMap (J.formDualComplexMap f) (𝟙 _)) ⟶
       Arrow.mk (J.pairingComplexMap (J.formDualComplexMap f₁) (𝟙 _)) :=
     Arrow.homMk (J.pairingComplexMap (J.formDualComplexMap α.left) (J.formDualComplexMap α.right))
@@ -405,11 +467,11 @@ theorem relativeDualityClass_homologyMap (α : Arrow.mk f ⟶ Arrow.mk f₁) {m 
   have hl : J.symmetricPairingComplexMap (J.formDualComplexMap α.left) ≫
       (J.relativePairingArrowHom (J.formDualComplexMap f₁)).left =
         (J.relativePairingArrowHom (J.formDualComplexMap f)).left ≫ β.left := by
-    simp [relativePairingArrowHom, β, ← pairingComplexMap_comp, w]
+    simp [relativePairingArrowHom_left, β, ← pairingComplexMap_comp, w]
   have hr : J.symmetricPairingComplexMap (J.formDualComplexMap α.right) ≫
       (J.relativePairingArrowHom (J.formDualComplexMap f₁)).right =
-        (J.relativePairingArrowHom (J.formDualComplexMap f)).right ≫ β.right :=
-    J.symmetricPairingComplexMap_comp_homotopyFixedPointsπ _
+        (J.relativePairingArrowHom (J.formDualComplexMap f)).right ≫ β.right := by
+    simp [relativePairingArrowHom_right, β]
   have key : J.relativeSymmetricPairingComplexMap α ≫ homotopyCofiber.mapArrowHom _ _
       (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom (J.formDualComplexMap f₁)) =
         homotopyCofiber.mapArrowHom _ _ (fun j ↦ ⟨j + 1, rfl⟩)
@@ -423,6 +485,10 @@ theorem relativeDualityClass_homologyMap (α : Arrow.mk f ⟶ Arrow.mk f₁) {m 
   have h := congr(homologyMap $key m ≫ J.pairingConeHomologyMap (J.formDualComplexMap f₁) _ hmn)
   rw [homologyMap_comp, homologyMap_comp, Category.assoc, Category.assoc,
     ← J.pairingConeHomologyMap_naturality _ _ w] at h
+  rw [relativeDualityClass, relativeDualityClass, ← AddCommGrpCat.comp_apply,
+    ← AddCommGrpCat.comp_apply]
+  -- `J.formDualArrowFunctor.map α.op` is `Arrow.homMk _ _ w` by definition, and
+  -- `J.relativeSymmetricPairingComplex` is the mapping cone in `h`.
   exact congr(($h).hom η)
 
 end Naturality

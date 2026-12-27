@@ -85,6 +85,8 @@ is the contractible mapping cone of `𝟙 X₁`.
   `sndX` is the second biproduct projection.
 * `HomologicalComplex.homotopyCofiber.fstX_inlX_zero`: the term of the mapping cone of `F ⟶ 0` is
   identified with a term of `F` by `fstX` and `inlX`.
+* `HomologicalComplex.homotopyCofiber.hom_ext_zero`: a morphism to the mapping cone of `F ⟶ 0` is
+  determined by its components in `F`.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex_shortExact`: the short complex
   `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` is short exact.
 * `CategoryTheory.ShortComplex.Splitting.quasiIso_homotopyCofiberDesc`: the map from the mapping
@@ -293,6 +295,18 @@ lemma fstX_inlX_zero [HasZeroObject C] [HasHomotopyCofiber (0 : F ⟶ 0)] (i j :
     (eval C c i).map_isZero (Limits.isZero_zero _)
   rw [← fstX_inlX_add_sndX_inrX (0 : F ⟶ 0) i j hij, h₀.eq_of_tgt (sndX _ i) 0, zero_comp,
     add_zero]
+
+/-- Morphisms to the mapping cone of `F ⟶ 0` agree if their components `fstX` in `F` do. -/
+lemma hom_ext_zero [HasZeroObject C] [HasHomotopyCofiber (0 : F ⟶ 0)] {K : HomologicalComplex C c}
+    {a b : K ⟶ homotopyCofiber (0 : F ⟶ 0)}
+    (h : ∀ i j (hij : c.Rel i j), a.f i ≫ fstX (0 : F ⟶ 0) i j hij =
+      b.f i ≫ fstX (0 : F ⟶ 0) i j hij) : a = b := by
+  ext i : 1
+  have h₀ : IsZero ((0 : HomologicalComplex C c).X i) :=
+    (eval C c i).map_isZero (Limits.isZero_zero _)
+  by_cases hi : c.Rel i (c.next i)
+  · exact ext_to_X (0 : F ⟶ 0) i _ hi (h _ _ hi) (h₀.eq_of_tgt _ _)
+  · exact ext_to_X' (0 : F ⟶ 0) i hi (h₀.eq_of_tgt _ _)
 
 end HomologicalComplex.homotopyCofiber
 

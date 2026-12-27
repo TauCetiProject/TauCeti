@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.RelativeDuality
+public import TauCeti.CategoryTheory.Preadditive.Comma
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
 
 /-!
 # Symmetric Poincaré pairs
@@ -24,6 +26,11 @@ finitely generated projective modules, with `C` in degrees `0, …, n` and `C'` 
 * its duality class (`TauCeti.ModuleWithInvolution.relativeDualityClass`) is nonsingular, so that it
   gives a homotopy equivalence `cone(DC' ⟶ DC) ⟶ DDC'[-n]`. This is the **relative Poincaré
   condition** (`TauCeti.ModuleWithInvolution.IsRelativePoincare`).
+
+As for symmetric Poincaré complexes, the symmetric structures are pairings on `DC` with values in
+`DDC`, so no hypothesis on the coefficient module is needed. If the bidual maps `C ⟶ DDC` and
+`C' ⟶ DDC'` are isomorphisms, these are the structures on `C` itself and the pairs are those of
+Ranicki.
 
 Pairs have negatives and orthogonal sums, compatible with those of their boundaries. If a homotopy
 equivalence `e : C ⟶ C'` carries the symmetric structure of a Poincaré complex `(C, q)` to that of
@@ -52,7 +59,8 @@ nonsingular pairing of `Q` with `DC'`
 * `TauCeti.ModuleWithInvolution.isRelativePoincare_relativeOrthogonalSum_iff`: an orthogonal sum
   satisfies the relative Poincaré condition if and only if both summands do.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`:
-  homotopy equivalent symmetric Poincaré complexes are cobordant.
+  symmetric Poincaré complexes related by a homotopy equivalence that carries one symmetric
+  structure to the other are cobordant.
 
 ## References
 
@@ -139,16 +147,6 @@ section Sum
 
 variable {C₁ C₁' C₂ C₂' : ChainComplex (ModuleCat.{v} R) ℤ}
 
-/-- The inclusion of `f₁` into `f₁ ⊞ f₂`, as a map of pairs. -/
-abbrev biprodArrowInl (f₁ : C₁ ⟶ C₁') (f₂ : C₂ ⟶ C₂') :
-    Arrow.mk f₁ ⟶ Arrow.mk (biprod.map f₁ f₂) :=
-  Arrow.homMk biprod.inl biprod.inl (by simp)
-
-/-- The inclusion of `f₂` into `f₁ ⊞ f₂`, as a map of pairs. -/
-abbrev biprodArrowInr (f₁ : C₁ ⟶ C₁') (f₂ : C₂ ⟶ C₂') :
-    Arrow.mk f₂ ⟶ Arrow.mk (biprod.map f₁ f₂) :=
-  Arrow.homMk biprod.inr biprod.inr (by simp)
-
 variable {f₁ : C₁ ⟶ C₁'} {f₂ : C₂ ⟶ C₂'}
 
 /-- The **orthogonal sum** of relative symmetric structures on `f₁` and `f₂`, a relative symmetric
@@ -157,8 +155,18 @@ def relativeOrthogonalSum
     (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
     (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
     (J.relativeSymmetricPairingComplex (J.formDualComplexMap (biprod.map f₁ f₂))).homology m :=
-  (homologyMap (J.relativeSymmetricPairingComplexMap (biprodArrowInl f₁ f₂)) m).hom η₁ +
-    (homologyMap (J.relativeSymmetricPairingComplexMap (biprodArrowInr f₁ f₂)) m).hom η₂
+  (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
+    (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂
+
+/-- The orthogonal sum of `η₁` and `η₂` is the sum of their images under the maps of relative
+complexes induced by the inclusions of `f₁` and `f₂` into `f₁ ⊞ f₂`. -/
+theorem relativeOrthogonalSum_def
+    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
+    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
+    relativeOrthogonalSum η₁ η₂ =
+      (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
+        (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂ :=
+  (rfl)
 
 /-- The boundary of an orthogonal sum is the orthogonal sum of the boundaries. -/
 theorem homologyδ_relativeOrthogonalSum (hmn : (down ℤ).Rel m n)
@@ -172,12 +180,14 @@ theorem homologyδ_relativeOrthogonalSum (hmn : (down ℤ).Rel m n)
         (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom
           ((homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f₂))
             (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom η₂) := by
-  rw [relativeOrthogonalSum, map_add]
+  rw [relativeOrthogonalSum_def, map_add]
+  -- The components on the sources of `Arrow.biprodInl` and `Arrow.biprodInr` are `biprod.inl` and
+  -- `biprod.inr` by definition.
   exact congrArg₂ (· + ·)
     congr($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ
-      (biprodArrowInl f₁ f₂) hmn).hom η₁)
+      (Arrow.biprodInl f₁ f₂) hmn).hom η₁)
     congr($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ
-      (biprodArrowInr f₁ f₂) hmn).hom η₂)
+      (Arrow.biprodInr f₁ f₂) hmn).hom η₂)
 
 /-- **Orthogonal sums.** The orthogonal sum of two relative symmetric structures satisfies the
 relative Poincaré condition if and only if both do. -/
@@ -188,24 +198,23 @@ theorem isRelativePoincare_relativeOrthogonalSum_iff (hmn : (down ℤ).Rel m n)
         (relativeOrthogonalSum η₁ η₂) ↔
       IsRelativePoincare (J.formDualComplexMap f₁) hmn η₁ ∧
         IsRelativePoincare (J.formDualComplexMap f₂) hmn η₂ := by
-  -- The biproduct of `f₁` and `f₂` in the category of morphisms.
-  let b : BinaryBicone (Arrow.mk f₁) (Arrow.mk f₂) :=
-    { pt := Arrow.mk (biprod.map f₁ f₂)
-      fst := Arrow.homMk biprod.fst biprod.fst (by simp)
-      snd := Arrow.homMk biprod.snd biprod.snd (by simp)
-      inl := biprodArrowInl f₁ f₂
-      inr := biprodArrowInr f₁ f₂ }
-  have hb : b.IsBilimit :=
-    isBinaryBilimitOfTotal _ (Arrow.hom_ext _ _ biprod.total biprod.total)
   -- The mapping cone of `Df` and the dual of the target of `f` are contravariant additive functors.
   let F := J.formDualArrowFunctor ⋙ homotopyCofiber.arrowFunctor (down ℤ) (fun j ↦ ⟨j + 1, rfl⟩)
   let G := (Arrow.rightFunc (C := ChainComplex (ModuleCat.{v} R) ℤ)).op ⋙ J.formDualComplexFunctor
   have := preservesBinaryBiproducts_of_preservesBiproducts F
   have := preservesBinaryBiproducts_of_preservesBiproducts G
-  rw [isRelativePoincare_iff, relativeOrthogonalSum, map_add, relativeDualityClass_homologyMap,
+  have h := Arrow.isBilimitBiprodBicone f₁ f₂
+  rw [isRelativePoincare_iff, isRelativePoincare_iff, isRelativePoincare_iff,
+    relativeOrthogonalSum_def, map_add, relativeDualityClass_homologyMap,
     relativeDualityClass_homologyMap]
-  exact isNonsingularPairing_orthogonalSum_iff (isBinaryBilimitOfPreserves F hb.op)
-    (isBinaryBilimitOfPreserves G hb.op) _ _
+  have key := isNonsingularPairing_orthogonalSum_iff (isBinaryBilimitOfPreserves F h.op)
+    (isBinaryBilimitOfPreserves G h.op) (J.relativeDualityClass (J.formDualComplexMap f₁) hmn η₁)
+      (J.relativeDualityClass (J.formDualComplexMap f₂) hmn η₂)
+  simp only [Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd, BinaryBicone.op_fst,
+    BinaryBicone.op_snd, Arrow.biprodBicone_inl, Arrow.biprodBicone_inr] at key
+  -- By definition, `F` and `G` send a morphism `α.op` to the map of mapping cones induced by
+  -- `J.formDualArrowFunctor.map α.op` and to `J.formDualComplexMap α.right`.
+  exact key
 
 end Sum
 
@@ -217,6 +226,7 @@ variable (J) in
 the *boundary*, to a complex `C'` of finitely generated projective modules concentrated in degrees
 `0, …, n + 1`, with a relative symmetric structure on `f` whose boundary is `q` and which satisfies
 the relative Poincaré condition. -/
+@[ext]
 structure SymmetricPoincarePair (n : ℕ) where
   /-- The **boundary** `(C, q)` of the pair. -/
   boundary : J.SymmetricPoincareComplex n
@@ -238,23 +248,6 @@ structure SymmetricPoincarePair (n : ℕ) where
       ((n : ℤ) + 1) n rfl).hom form = boundary.form
   /-- The duality map `cone(DC' ⟶ DC) ⟶ DDC'⟦-n⟧` is a homotopy equivalence. -/
   isRelativePoincare : IsRelativePoincare (J.formDualComplexMap hom) rfl form
-
-variable (J) in
-/-- For a chain map `e : C ⟶ C'`, the dual of `(e, 𝟙) : C ⊞ C' ⟶ C'` is the inclusion of a direct
-summand, whose complement `DC` is included by the dual of the projection. -/
-private def dualCylinderSplitting {C C' : ChainComplex (ModuleCat.{v} R) ℤ} (e : C ⟶ C') :
-    (ShortComplex.mk (J.formDualComplexMap (biprod.desc e (𝟙 C')))
-      (J.formDualComplexMap (biprod.lift (𝟙 C) (-e)))
-      (by rw [← formDualComplexMap_comp]; simp)).Splitting where
-  r := J.formDualComplexMap biprod.inr
-  s := J.formDualComplexMap biprod.fst
-  f_r := by simp [← formDualComplexMap_comp]
-  s_g := by simp [← formDualComplexMap_comp]
-  id := by
-    simp only [← formDualComplexMap_comp, ← formDualComplexMap_add]
-    rw [← formDualComplexMap_id]
-    congr 1
-    apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp
 
 namespace SymmetricPoincarePair
 
@@ -287,6 +280,16 @@ theorem zero_boundary : (0 : J.SymmetricPoincarePair n).boundary = 0 :=
 theorem zero_complex : (0 : J.SymmetricPoincarePair n).complex = HomologicalComplex.zero :=
   rfl
 
+/-- The chain map of the zero Poincaré pair is the identity of the zero complex. -/
+@[simp]
+theorem zero_hom : (0 : J.SymmetricPoincarePair n).hom = 𝟙 HomologicalComplex.zero :=
+  rfl
+
+/-- The relative symmetric structure of the zero Poincaré pair is zero. -/
+@[simp]
+theorem zero_form : (0 : J.SymmetricPoincarePair n).form = 0 :=
+  rfl
+
 /-- The **negative** of a Poincaré pair, with the negative relative symmetric structure. -/
 instance instNeg : Neg (J.SymmetricPoincarePair n) where
   neg P :=
@@ -317,6 +320,11 @@ theorem neg_hom : (-P).hom = P.hom :=
 @[simp]
 theorem neg_form : (-P).form = -P.form :=
   rfl
+
+/-- Negating a Poincaré pair twice gives it back. -/
+instance : InvolutiveNeg (J.SymmetricPoincarePair n) where
+  neg_neg P := SymmetricPoincarePair.ext (neg_neg P.boundary) rfl HEq.rfl
+    (heq_of_eq (neg_neg P.form))
 
 /-- The **orthogonal sum** `f ⊞ f' : C₁ ⊞ C₂ ⟶ C₁' ⊞ C₂'` of two Poincaré pairs. -/
 -- The body is exposed because the types of `hom` and `form` depend on `boundary` and `complex`.
@@ -374,6 +382,7 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
       -Y.form) :
     ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum Y := by
   let f : X.complex ⊞ Y.complex ⟶ Y.complex := biprod.desc e.hom (𝟙 _)
+  let b := J.formDualComplexBicone (BinaryBiproduct.bicone X.complex Y.complex)
   have hf₁ : J.formDualComplexMap f ≫ J.formDualComplexMap biprod.inl =
       J.formDualComplexMap e.hom := by simp [f, ← formDualComplexMap_comp]
   have hf₂ : J.formDualComplexMap f ≫ J.formDualComplexMap biprod.inr = 𝟙 _ := by
@@ -390,18 +399,25 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
       J.formDualComplexMap biprod.inl = 𝟙 _ := by simp [← formDualComplexMap_comp]
   have hs₂ : J.formDualComplexMap (biprod.fst : X.complex ⊞ Y.complex ⟶ _) ≫
       J.formDualComplexMap biprod.inr = 0 := by simp [← formDualComplexMap_comp]
-  refine (isRelativePoincare_iff_of_splitting (J.dualCylinderSplitting e.hom) rfl η).2 ?_
+  have : IsIso (J.formDualComplexMap f ≫ b.snd) := by
+    rw [show J.formDualComplexMap f ≫ b.snd = 𝟙 _ by simpa [b] using hf₂]
+    infer_instance
+  refine (isRelativePoincare_iff_of_splitting (ShortComplex.Splitting.ofIsIsoCompSnd b
+    (IsBilimit.binary_total (J.isBilimitFormDualComplexBicone (BinaryBiproduct.isBilimit _ _)))
+      (J.formDualComplexMap f)) rfl η).2 ?_
   have h := X.homologyMap_symmetricPairingHomologyForget_orthogonalSum_form Y
     (J.formDualComplexMap biprod.fst) (J.formDualComplexMap f)
   rw [hs₁, hs₂, hf₁, pairingComplexMap_zero_left, homologyMap_zero, AddCommGrpCat.hom_zero,
     _root_.zero_apply, add_zero] at h
-  refine (congrArg IsNonsingularPairing ((congrArg _ (congrArg _ hη)).trans h)).mpr ?_
+  simp only [ShortComplex.Splitting.ofIsIsoCompSnd_s, hη, b, formDualComplexBicone_inl,
+    formDualComplexBicone_pt, BinaryBiproduct.bicone_fst]
+  rw [h]
   simpa using (isNonsingularPairing_homologyMap_iff (.refl _) (e.formDualComplex J) _).2
     ((isPoincare_iff _).1 X.isPoincare)
 
-/-- **Homotopy equivalent Poincaré complexes are cobordant.** If a homotopy equivalence `C ≃ C'`
-carries the symmetric structure of `(C, q)` to that of `(C', q')`, then `(C, q) ⊕ (C', -q')` is the
-boundary of a Poincaré pair. -/
+/-- **Homotopy equivalences preserving the symmetric structures give cobordisms.** If a homotopy
+equivalence `C ≃ C'` carries the symmetric structure of `(C, q)` to that of `(C', q')`, then
+`(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair. -/
 theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n}
     (e : HomotopyEquiv X.complex Y.complex)
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
