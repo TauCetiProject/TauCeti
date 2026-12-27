@@ -64,15 +64,6 @@ open YoungTableau
 
 variable {μ : YoungDiagram}
 
-/-- Lengthening a prefix of a word in the letters `0, …, ℓ - 1` by one letter raises the number of
-occurrences of that letter by one and leaves the other numbers unchanged. -/
-private theorem count_take_ofFn_val_add_one {n ℓ : ℕ} (f : Fin n → Fin ℓ) (k : Fin n)
-    (r : Fin ℓ) :
-    ((List.ofFn fun j => (f j : ℕ)).take (k + 1)).count (r : ℕ) =
-      ((List.ofFn fun j => (f j : ℕ)).take k).count (r : ℕ) + (Pi.single (f k) 1 : _ → ℕ) r := by
-  rw [List.take_succ_ofFn, List.count_append]
-  simp [List.count_singleton, Pi.single_apply, Fin.ext_iff, eq_comm (a := (r : ℕ))]
-
 /-- The `k`-th point of the lattice path of a standard tableau `T` of shape `μ`: its coordinate `r`
 is the number of labels below `k` in row `r`, that is, the number of letters `r` among the first
 `k` letters of the row word of `T`. The coordinates are indexed by the rows of `μ`. -/
@@ -104,9 +95,8 @@ theorem conePath_succ (T : StandardYoungTableau μ) (k : Fin μ.card) :
     T.conePath (k + 1) = T.conePath k +
       Pi.single ⟨rowIndex T.toTableau k, rowIndex_lt_colLen_zero T.toTableau k⟩ 1 := by
   ext r
-  simp only [Pi.add_apply, conePath_apply, rowWord_def]
-  exact count_take_ofFn_val_add_one
-    (fun j => ⟨rowIndex T.toTableau j, rowIndex_lt_colLen_zero T.toTableau j⟩) k r
+  simp [conePath_apply, rowWord_def, List.count_take_succ_ofFn, Pi.single_apply, Fin.ext_iff,
+    eq_comm]
 
 /-- The points of the path of a tableau have weakly decreasing coordinates. -/
 theorem antitone_conePath (T : StandardYoungTableau μ) (k : ℕ) : Antitone (T.conePath k) :=
@@ -115,7 +105,6 @@ theorem antitone_conePath (T : StandardYoungTableau μ) (k : ℕ) : Antitone (T.
 
 /-- For `k < μ.card`, the `k`-th point of the path of a tableau of shape `μ` is the vector of row
 lengths of the diagram of the cells labelled below `k`. -/
-@[simp]
 theorem conePath_eq_rowLen_initialDiagram (T : StandardYoungTableau μ) (k : Fin μ.card) :
     T.conePath k = fun r : Fin (μ.colLen 0) => (T.initialDiagram k).rowLen r := by
   ext r
@@ -143,7 +132,7 @@ private theorem exists_conePath_eq {p : Fin (μ.card + 1) → Fin (μ.colLen 0) 
     | zero => simp [h₀]
     | succ k ih =>
       rw [hf, Pi.add_apply, ← ih]
-      exact count_take_ofFn_val_add_one f k r
+      simp [w, List.count_take_succ_ofFn, Pi.single_apply, Fin.ext_iff, eq_comm]
   have hzero (k : ℕ) {i : ℕ} (hi : μ.colLen 0 ≤ i) : (w.take k).count i = 0 := by
     refine List.count_eq_zero_of_not_mem fun h => ?_
     obtain ⟨j, rfl⟩ := List.mem_ofFn.mp (List.mem_of_mem_take h)
@@ -196,6 +185,22 @@ theorem coe_conePathEquiv_apply (T : StandardYoungTableau μ) (k : Fin (μ.card 
 theorem conePath_conePathEquiv_symm (p) (k : Fin (μ.card + 1)) :
     ((conePathEquiv μ).symm p).conePath k = p.val k := by
   rw [← coe_conePathEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The path of the tableau corresponding to a lattice path `p` is at `p k.castSucc` before its
+`k`-th step. This is `conePath_conePathEquiv_symm` with the time `(k.castSucc : ℕ)` in its simp
+normal form `(k : ℕ)`. -/
+@[simp]
+theorem conePath_conePathEquiv_symm_castSucc (p) (k : Fin μ.card) :
+    ((conePathEquiv μ).symm p).conePath k = p.val k.castSucc := by
+  simpa only [Fin.val_castSucc] using conePath_conePathEquiv_symm p k.castSucc
+
+/-- The path of the tableau corresponding to a lattice path `p` is at `p k.succ` after its `k`-th
+step. This is `conePath_conePathEquiv_symm` with the time `(k.succ : ℕ)` in its simp normal form
+`(k : ℕ) + 1`. -/
+@[simp]
+theorem conePath_conePathEquiv_symm_succ (p) (k : Fin μ.card) :
+    ((conePathEquiv μ).symm p).conePath (k + 1) = p.val k.succ := by
+  simpa only [Fin.val_succ] using conePath_conePathEquiv_symm p k.succ
 
 end TauCeti.StandardYoungTableau
 
