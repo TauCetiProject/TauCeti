@@ -114,10 +114,11 @@ theorem injective_nsmul_iff (p n : ℕ) :
   have ha : addOrderOf a = q := AddCircle.addOrderOf_period_div hq.pos
   let x : ratCirclePrimaryComponent p := ⟨a, 1, by
     rwa [pow_one, ← addOrderOf_dvd_iff_nsmul_eq_zero, ha]⟩
-  have hx : n • x = 0 := Subtype.ext (show n • a = 0 by
-    rwa [← addOrderOf_dvd_iff_nsmul_eq_zero, ha])
-  have hz : a = 0 := congrArg Subtype.val (h (hx.trans (nsmul_zero n).symm))
-  exact hq.ne_one (by simpa [hz] using ha.symm)
+  have hx : addOrderOf x = q :=
+    (AddSubgroup.addOrderOf_mk (H := ratCirclePrimaryComponent p) a x.property).trans ha
+  have hn' : n • x = 0 := by rwa [← addOrderOf_dvd_iff_nsmul_eq_zero, hx]
+  have hz : x = 0 := h (hn'.trans (nsmul_zero n).symm)
+  exact hq.ne_one (by simpa [hz] using hx.symm)
 
 /-- The multiplication differential on the `p`-primary component of the rational circle
 is an isomorphism exactly for multipliers coprime to `p`. -/
