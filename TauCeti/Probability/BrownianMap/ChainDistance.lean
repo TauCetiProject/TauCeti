@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.CodedTree
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Topology.MetricSpace.Pseudo.TriangleBound
 
 /-!
 # The arc cost of labels and the chain distance of the Brownian map
@@ -48,19 +49,20 @@ the fibres of `d_e`, the pseudometric `D*_{e, Z}` is the distance of the Brownia
 * `TauCeti.arcCost_smul`, `TauCeti.arcCost_add_const`, `TauCeti.abs_arcCost_sub_arcCost_le`:
   `A_{a z} = a A_z` for `a ≥ 0`, `A_{z + c} = A_z` for a constant `c`, and
   `|A_z(s, t) - A_{z'}(s, t)| ≤ 4 ‖z - z'‖`.
-* `TauCeti.arcCost_eq_sub_of_forall_le`: `A_z(s, t) = z s - z t` when `z` is smallest at `t`.
+* `TauCeti.arcCost_eq_sub_of_forall_le`: `A_z(s, t) = z s - z t` when `z` is smallest at `t`
+  between `s` and `t`.
 * `TauCeti.mem_chainCosts_zero`, `TauCeti.mem_chainCosts_succ`: a chain is a single paid segment,
   or a paid segment followed by a free join and a shorter chain.
 * `TauCeti.isGreatest_chainDist`: `D*_{g, z}` is the greatest function `B` with
   `B s u ≤ B s t + B t u`, `B ≤ A_z` and `B s t = 0` whenever `d_g(s, t) = 0`. In particular
   `D*_{g, z}` is a pseudometric (`TauCeti.chainDist_self`, `TauCeti.chainDist_comm`,
   `TauCeti.chainDist_triangle`).
-* `TauCeti.continuous_uncurry_of_le_arcCost`: every function satisfying the triangle inequality
-  and bounded by `A_z` is continuous in the two times; so `D*_{g, z}` is continuous
-  (`TauCeti.continuous_chainDist`).
+* `TauCeti.continuous_chainDist`: `D*_{g, z}` is continuous in the two times, as is every
+  function satisfying the triangle inequality and bounded by the continuous function `A_z`
+  (`TauCeti.continuous_uncurry_of_triangle_of_le`).
 * `TauCeti.abs_sub_le_chainDist`, `TauCeti.chainDist_eq_sub_of_forall_le`: if `z` is constant on
   the fibres of `d_g`, then `|z s - z t| ≤ D*_{g, z}(s, t)`, with `D*_{g, z}(s, t) = z s - z t`
-  when `z` is smallest at `t`.
+  when `z` is smallest at `t` between `s` and `t`.
 
 ## References
 
@@ -74,7 +76,7 @@ the fibres of `d_e`, the pseudometric `D*_{e, Z}` is the distance of the Brownia
 
 public noncomputable section
 
-open Set Filter Topology unitInterval
+open Set unitInterval
 
 namespace TauCeti
 
@@ -127,11 +129,11 @@ theorem arcMin_le_right (z : C(I, ℝ)) (s t : I) : arcMin z s t ≤ z t :=
 theorem arcMin_self (z : C(I, ℝ)) (s : I) : arcMin z s s = z s :=
   le_antisymm (arcMin_le_left z s s) (codingMin_self z s ▸ codingMin_le_arcMin z s s)
 
-/-- If `z` is smallest at `t`, then `arcMin z s t = z t`. -/
-theorem arcMin_eq_of_forall_le {z : C(I, ℝ)} {t : I} (ht : ∀ r, z t ≤ z r) (s : I) :
+/-- If `z` is smallest at `t` between `s` and `t`, then `arcMin z s t = z t`. -/
+theorem arcMin_eq_of_forall_le {z : C(I, ℝ)} {s t : I} (ht : ∀ r ∈ uIcc s t, z t ≤ z r) :
     arcMin z s t = z t := by
   refine le_antisymm (arcMin_le_right z s t) ?_
-  rw [← (isMinOn_iff.2 fun r _ ↦ ht r).codingMin_eq (right_mem_uIcc : t ∈ uIcc s t)]
+  rw [← (isMinOn_iff.2 ht).codingMin_eq (right_mem_uIcc : t ∈ uIcc s t)]
   exact codingMin_le_arcMin z s t
 
 /-- `arcMin (a • z) = a * arcMin z` for `a ≥ 0`. -/
@@ -188,8 +190,8 @@ theorem arcCost_le_codingDist (z : C(I, ℝ)) (s t : I) : arcCost z s t ≤ codi
   rw [arcCost_def, codingDist_def]
   linarith
 
-/-- If `z` is smallest at `t`, then `A_z(s, t) = z s - z t`. -/
-theorem arcCost_eq_sub_of_forall_le {z : C(I, ℝ)} {t : I} (ht : ∀ r, z t ≤ z r) (s : I) :
+/-- If `z` is smallest at `t` between `s` and `t`, then `A_z(s, t) = z s - z t`. -/
+theorem arcCost_eq_sub_of_forall_le {z : C(I, ℝ)} {s t : I} (ht : ∀ r ∈ uIcc s t, z t ≤ z r) :
     arcCost z s t = z s - z t := by
   rw [arcCost_def, arcMin_eq_of_forall_le ht]
   ring
@@ -210,16 +212,8 @@ theorem arcCost_add_const (z : C(I, ℝ)) (c : ℝ) (s t : I) :
 /-- `A_z(s, t)` is `4`-Lipschitz in the labels `z` for the uniform norm. -/
 theorem abs_arcCost_sub_arcCost_le (z z' : C(I, ℝ)) (s t : I) :
     |arcCost z s t - arcCost z' s t| ≤ 4 * ‖z - z'‖ := by
-  have hs := (z - z').apply_le_norm s
-  have hs' := (z' - z).apply_le_norm s
-  have ht := (z - z').apply_le_norm t
-  have ht' := (z' - z).apply_le_norm t
-  have hm := abs_arcMin_sub_arcMin_le z z' s t
-  rw [sub_apply] at hs hs' ht ht'
-  rw [norm_sub_rev] at hs' ht'
-  rw [abs_le] at hm
-  rw [arcCost_def, arcCost_def, abs_le]
-  constructor <;> linarith [hm.1, hm.2]
+  rw [arcCost_def, arcCost_def]
+  exact abs_add_sub_two_mul_sub_le z z' s t (abs_arcMin_sub_arcMin_le z z' s t)
 
 /-- `A_z(s, t)` is jointly continuous in the labels `z` and the two times `s` and `t`. -/
 @[fun_prop]
@@ -228,23 +222,6 @@ theorem _root_.Continuous.arcCost {X : Type*} [TopologicalSpace X] {f : X → C(
     Continuous fun x ↦ TauCeti.arcCost (f x) (s x) (t x) := by
   simp only [arcCost_def]
   fun_prop
-
-/-- **Functions below the arc cost are continuous.** A function `B` of two times which satisfies
-the triangle inequality and is bounded by the arc cost `A_z` is continuous: by the triangle
-inequality, `|B(s, t) - B(s₀, t₀)| ≤ A_z(s, s₀) + A_z(t, t₀)`, which tends to `0` as `s → s₀`
-and `t → t₀`. -/
-theorem continuous_uncurry_of_le_arcCost {z : C(I, ℝ)} {B : I → I → ℝ}
-    (htri : ∀ s t u, B s u ≤ B s t + B t u) (hle : ∀ s t, B s t ≤ arcCost z s t) :
-    Continuous (Function.uncurry B) := by
-  refine continuous_iff_continuousAt.2 fun ⟨s₀, t₀⟩ ↦ ?_
-  have h₀ : Tendsto (fun q : I × I ↦ arcCost z q.1 s₀ + arcCost z q.2 t₀) (𝓝 (s₀, t₀)) (𝓝 0) := by
-    have : Continuous fun q : I × I ↦ arcCost z q.1 s₀ + arcCost z q.2 t₀ := by fun_prop
-    simpa using this.tendsto (s₀, t₀)
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun q ↦ ?_) h₀)
-  obtain ⟨s, t⟩ := q
-  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, Real.dist_eq, abs_le]
-  constructor <;> linarith [htri s s₀ t, htri s₀ t₀ t, htri s₀ s t₀, htri s t t₀, hle s s₀,
-    hle t₀ t, hle s₀ s, hle t t₀, arcCost_comm z t₀ t, arcCost_comm z s₀ s]
 
 /-! ### Chains and the chain distance -/
 
@@ -273,6 +250,7 @@ theorem mem_chainCosts :
   Iff.rfl
 
 /-- A chain with a single paid segment costs `A_z(s, t)`. -/
+@[simp]
 theorem mem_chainCosts_zero : c ∈ chainCosts g z s t 0 ↔ c = arcCost z s t := by
   constructor
   · rintro ⟨u, v, rfl, rfl, -, rfl⟩
@@ -419,7 +397,8 @@ theorem isGreatest_chainDist (g z : C(I, ℝ)) :
 /-- The chain distance is continuous in the two times. -/
 theorem continuous_chainDist (g z : C(I, ℝ)) :
     Continuous fun p : I × I ↦ chainDist g z p.1 p.2 :=
-  continuous_uncurry_of_le_arcCost (chainDist_triangle g z) (chainDist_le_arcCost g z)
+  continuous_uncurry_of_triangle_of_le (by fun_prop) (arcCost_self z) (chainDist_triangle g z)
+    (chainDist_le_arcCost g z)
 
 /-- **The radial lower bound.** If the labels `z` are constant on the fibres of `d_g`, then
 `|z s - z t| ≤ D*_{g, z}(s, t)`. -/
@@ -429,11 +408,11 @@ theorem abs_sub_le_chainDist {g z : C(I, ℝ)} (hz : ∀ s t, codingDist g s t =
     (fun s t h ↦ by simp [hz s t h]) s t
 
 /-- **Radial distances are exact.** If the labels `z` are constant on the fibres of `d_g` and
-smallest at `t`, then `D*_{g, z}(s, t) = z s - z t`. -/
+smallest at `t` between `s` and `t`, then `D*_{g, z}(s, t) = z s - z t`. -/
 theorem chainDist_eq_sub_of_forall_le {g z : C(I, ℝ)}
-    (hz : ∀ s t, codingDist g s t = 0 → z s = z t) {t : I} (ht : ∀ r, z t ≤ z r) (s : I) :
+    (hz : ∀ s t, codingDist g s t = 0 → z s = z t) {s t : I} (ht : ∀ r ∈ uIcc s t, z t ≤ z r) :
     chainDist g z s t = z s - z t :=
-  le_antisymm ((chainDist_le_arcCost g z s t).trans_eq (arcCost_eq_sub_of_forall_le ht s))
+  le_antisymm ((chainDist_le_arcCost g z s t).trans_eq (arcCost_eq_sub_of_forall_le ht))
     ((le_abs_self _).trans (abs_sub_le_chainDist hz s t))
 
 end TauCeti

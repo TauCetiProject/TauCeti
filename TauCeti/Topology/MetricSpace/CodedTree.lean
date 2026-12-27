@@ -71,8 +71,11 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `MonotoneOn.codingDist_eq_abs_sub_of_antitoneOn`: `d_g(s, t) = |g s - g t|` for `s` and `t` in
   an interval on which `g` goes up and then down.
 * `TauCeti.codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`.
-* `TauCeti.codingMin_add_const`, `TauCeti.abs_codingMin_sub_codingMin_le`: `m_{g + c} = m_g + c`
-  for a constant `c`, and `|m_g(s, t) - m_h(s, t)| ≤ ‖g - h‖`.
+* `TauCeti.codingMin_add_const`, `TauCeti.codingDist_add_const`,
+  `TauCeti.abs_codingMin_sub_codingMin_le`: `m_{g + c} = m_g + c` and `d_{g + c} = d_g` for a
+  constant `c`, and `|m_g(s, t) - m_h(s, t)| ≤ ‖g - h‖`.
+* `TauCeti.abs_add_sub_two_mul_sub_le`: a cost `g s + g t - 2 m` with a `1`-Lipschitz level `m`
+  is `4`-Lipschitz in `g`; for instance `d_g` (`TauCeti.abs_codingDist_sub_codingDist_le`).
 * `Continuous.codingMin`, `Continuous.codingDist`: `m_g(s, t)` and `d_g(s, t)` are jointly
   continuous in `g`, `s` and `t`.
 * `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
@@ -366,19 +369,26 @@ theorem lipschitzWith_codingMin (s t : I) : LipschitzWith 1 fun g : C(I, ℝ) �
     rw [Real.dist_eq, dist_eq_norm, NNReal.coe_one, one_mul]
     exact abs_codingMin_sub_codingMin_le g h s t
 
-/-- `d_g(s, t)` is `4`-Lipschitz in `g` for the uniform norm. -/
-theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
-    |codingDist g s t - codingDist h s t| ≤ 4 * ‖g - h‖ := by
+/-- A cost `g s + g t - 2 m` paying the values at two times minus twice a level `m` is
+`4`-Lipschitz in `g` for the uniform norm when the level is `1`-Lipschitz: if
+`|m - m'| ≤ ‖g - h‖`, then `|(g s + g t - 2 m) - (h s + h t - 2 m')| ≤ 4 ‖g - h‖`. -/
+theorem abs_add_sub_two_mul_sub_le (g h : C(I, ℝ)) (s t : I) {m m' : ℝ}
+    (hm : |m - m'| ≤ ‖g - h‖) :
+    |(g s + g t - 2 * m) - (h s + h t - 2 * m')| ≤ 4 * ‖g - h‖ := by
   have hs := (g - h).apply_le_norm s
   have hs' := (h - g).apply_le_norm s
   have ht := (g - h).apply_le_norm t
   have ht' := (h - g).apply_le_norm t
-  have h₁ := codingMin_le_codingMin_add_norm_sub g h s t
-  have h₂ := codingMin_le_codingMin_add_norm_sub h g s t
   rw [sub_apply] at hs hs' ht ht'
-  rw [norm_sub_rev] at hs' ht' h₂
-  rw [abs_le, codingDist_def, codingDist_def]
-  constructor <;> linarith
+  rw [norm_sub_rev] at hs' ht'
+  rw [abs_le] at hm ⊢
+  constructor <;> linarith [hm.1, hm.2]
+
+/-- `d_g(s, t)` is `4`-Lipschitz in `g` for the uniform norm. -/
+theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
+    |codingDist g s t - codingDist h s t| ≤ 4 * ‖g - h‖ := by
+  rw [codingDist_def, codingDist_def]
+  exact abs_add_sub_two_mul_sub_le g h s t (abs_codingMin_sub_codingMin_le g h s t)
 
 /-- `d_g(s, t)` is `|g s - g t|` exactly when `g` is at least the smaller of `g s` and `g t` between
 `s` and `t`; for instance when `g` is monotone or antitone there. -/
@@ -429,6 +439,13 @@ theorem codingMin_add_const (g : C(I, ℝ)) (c : ℝ) (s t : I) :
   refine le_antisymm ?_ ((le_codingMin_iff _).2 fun r' hr' ↦ ?_)
   · simpa [hgr] using codingMin_le (g + ContinuousMap.const I c) hr
   · simpa using codingMin_le g hr'
+
+/-- `d_{g + c} = d_g` for a constant `c`. -/
+@[simp]
+theorem codingDist_add_const (g : C(I, ℝ)) (c : ℝ) (s t : I) :
+    codingDist (g + ContinuousMap.const I c) s t = codingDist g s t := by
+  simp only [codingDist_def, codingMin_add_const, add_apply, ContinuousMap.const_apply]
+  ring
 
 /-- The function `0` puts all times at distance `0`. -/
 @[simp]
