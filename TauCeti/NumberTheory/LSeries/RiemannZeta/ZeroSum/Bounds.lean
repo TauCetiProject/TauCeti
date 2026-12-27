@@ -11,6 +11,10 @@ import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Dirichlet
 /-!
 # Splitting the sharp Perron zero sum for zeta
 
+For `x ≥ 1`, the weighted sum over any subset of zeros with `|Im ρ| ≤ T` satisfying
+`Re ρ ≤ θ` is at most `C x^θ log(T+2)^2`. The critical-line split applies this bound
+with `θ = 1/2`.
+
 The zeros to the left of the critical line contribute an error bounded by the square root
 of the cutoff times a logarithmic square. For the other zeros we keep the individual powers
 of the cutoff, so they can be summed using zero-density bounds for a family of L-functions.
