@@ -7,8 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Action.Smooth.Site
 public import Mathlib.CategoryTheory.Sites.Sheaf
-import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
-import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Descent along maps of smooth orbits
@@ -33,46 +31,6 @@ public section
 open CategoryTheory Opposite
 
 universe u v
-
-namespace Action.SmoothSet
-
-variable {G : Type u} [Group G] [TopologicalSpace G]
-
-private theorem singleton_mem_jointlySurjectivePretopology {X Y : SmoothSet G} (f : X ⟶ Y)
-    (hf : Function.Surjective f.hom.toMulActionHom) :
-    Presieve.singleton f ∈ jointlySurjectivePretopology G Y := by
-  exact mem_jointlySurjectivePretopology_iff.mpr fun y ↦
-    ⟨X, f, Presieve.singleton_self f, hf y⟩
-
-private theorem toMulActionHom_comp_apply {X Y Z : SmoothSet G} (p : X ⟶ Y) (f : Y ⟶ Z)
-    (x : X.obj.V) :
-    (p ≫ f).hom.toMulActionHom x = f.hom.toMulActionHom (p.hom.toMulActionHom x) := by
-  exact ConcreteCategory.congr_hom ((forgetToType G).map_comp p f) x
-
-private def orbitPresieve (Z : SmoothSet G) : Presieve Z :=
-  fun {W} i ↦ ∃ z : Z.obj.V, ∀ w : W.obj.V, i.hom.toMulActionHom w ∈ MulAction.orbit G z
-
-private theorem orbitPresieve_mem (Z : SmoothSet G) :
-    orbitPresieve Z ∈ jointlySurjectivePretopology G Z := by
-  apply mem_jointlySurjectivePretopology_iff.mpr
-  intro z
-  -- The underlying set is the action carrier.
-  change Z.obj.V at z
-  let W : SmoothSet G := ⟨ofMulAction G (MulAction.orbit G z), by
-    rw [isSmooth_iff]
-    intro w
-    exact Eq.mpr (congrArg (fun H : Subgroup G ↦ IsOpen (H : Set G))
-      (TauCeti.stabilizer_orbit_coe (G := G) (x := z) w))
-      ((isSmooth_iff Z.obj).mp Z.property w.val)⟩
-  let i : W ⟶ Z := ⟨Action.Hom.ofMulActionHom (TauCeti.MulAction.orbitInclusion G z)⟩
-  have hi (w : W.obj.V) : i.hom.toMulActionHom w = (w : MulAction.orbit G z).val := by
-    rw [Action.Hom.toMulActionHom_apply]
-    exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
-      (TauCeti.MulAction.orbitInclusion_apply G z w)
-  exact ⟨W, i, ⟨z, fun w ↦ (hi w).symm ▸ (w : MulAction.orbit G z).property⟩,
-    ⟨(⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), hi _⟩⟩
-
-end Action.SmoothSet
 
 open Action Action.SmoothSet
 

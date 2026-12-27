@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.Data.Multiset.Product
+import TauCeti.Data.Multiset.Bind
 
 /-!
 # Mixed endomorphisms and their weight multisets
@@ -441,7 +441,7 @@ theorem weightMultiset_tensorProduct {W : Type*} [AddCommGroup W] [Module K W]
       (weightMultiset q F ×ˢ weightMultiset q G).map fun x ↦ x.1 + x.2 := by
   rw [weightMultiset_def,
     LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
-    weightMultiset_def, weightMultiset_def, ← Multiset.map_prodMap_product, Multiset.map_map,
+    weightMultiset_def, weightMultiset_def, ← Multiset.prodMap_map_product, Multiset.map_map,
     Multiset.map_map]
   refine Multiset.map_congr rfl fun x hx ↦ ?_
   rw [Multiset.mem_product] at hx

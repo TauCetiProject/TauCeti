@@ -51,6 +51,12 @@ abbrev SmoothSet.forgetToType : SmoothSet G ⥤ Type u :=
 
 variable {G}
 
+/-- The underlying equivariant map of a composite applies the two maps in order. -/
+theorem SmoothSet.toMulActionHom_comp_apply {X Y Z : SmoothSet G} (p : X ⟶ Y) (f : Y ⟶ Z)
+    (x : X.obj.V) :
+    (p ≫ f).hom.toMulActionHom x = f.hom.toMulActionHom (p.hom.toMulActionHom x) := by
+  exact ConcreteCategory.congr_hom ((SmoothSet.forgetToType G).map_comp p f) x
+
 /-- A `G`-set is smooth exactly when the stabilizer of every point is open. -/
 theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
