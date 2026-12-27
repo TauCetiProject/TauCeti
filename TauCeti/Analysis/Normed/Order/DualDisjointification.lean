@@ -94,12 +94,7 @@ theorem exists_disjoint_norming_subsequence [HasSolidNorm E] [PosSMulMono ℝ E]
     ∃ (ν : ℕ → ℕ) (v : ℕ → E), StrictMono ν ∧
       (∀ j, v j ∈ Icc 0 u₀) ∧ Pairwise (fun i j ↦ v i ⊓ v j = 0) ∧
       ∀ j, δ / 8 ≤ f (ν j) (v j) := by
-  have hne : u₀ ≠ 0 := by
-    intro h
-    have h₀ := hf 0
-    rw [h, map_zero] at h₀
-    exact hδ.not_ge h₀
-  obtain ⟨K, _, _, _, T, _, hone, hinf, hsurj⟩ := exists_compact_interval_representation hu₀ hne
+  obtain ⟨K, _, _, _, T, _, hone, hinf, hsurj⟩ := exists_compact_interval_representation hu₀
   simp only [← hone] at hf ⊢
   refine exists_disjoint_norming_of_compact_interval_representation T hinf hsurj f hpos hδ hf
     fun N ↦ ?_
