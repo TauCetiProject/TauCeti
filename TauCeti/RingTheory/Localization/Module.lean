@@ -45,8 +45,8 @@ submonoid `S`:
   presented and `N` is finitely generated, a left inverse of the localization `iₛ` of
   `i : N → M` descends to a map `φ : M → N` with `φ ∘ i` multiplication by some element of `S`.
 * `Module.FinitePresentation.exists_bijective_map_of_isLocalizedModule`: if `M` is finitely
-  presented, an isomorphism between localizations of `M` and `N` at `S` gives a map `M → N` whose
-  localization at `S` is bijective.
+  presented, an isomorphism `l` between localizations of `M` and `N` at `S` comes from a map
+  `M → N` up to a scalar: its localization at `S` is `s • l` for some `s ∈ S`, and so is bijective.
 * `Module.FinitePresentation.exists_notMem_localizedMap_away_surjective`: if `M` is finitely
   presented, `N` is finite and their localizations at a prime `p` admit a surjection, then some
   map `M → N` becomes surjective after inverting some `s ∉ p`.
