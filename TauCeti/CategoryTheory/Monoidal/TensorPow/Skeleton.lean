@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Skeleton
+public import TauCeti.CategoryTheory.Monoidal.Skeleton
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
 /-!
@@ -18,6 +18,8 @@ power `toSkeleton X ^ n` (`TauCeti.toSkeleton_tensorPow`).
 ## Main results
 
 * `TauCeti.toSkeleton_tensorPow`: `toSkeleton (tensorPow X n) = toSkeleton X ^ n`.
+* `CategoryTheory.Skeleton.unitOfTensorIso_pow_eq_one_iff`: the `n`-th power of the class of an
+  invertible object is trivial if and only if its `n`-th tensor power is isomorphic to the unit.
 -/
 
 public section
@@ -40,3 +42,11 @@ theorem toSkeleton_tensorPow (X : C) (n : ℕ) :
   | succ n ih => rw [tensorPow_succ, Skeleton.toSkeleton_tensorObj, ih, pow_succ']
 
 end TauCeti
+
+/-- The `n`-th power of the unit of `Skeleton C` given by `X ⊗ Y ≅ 𝟙_ C` is trivial if and only if
+the `n`-th tensor power of `X` is isomorphic to `𝟙_ C`. -/
+theorem CategoryTheory.Skeleton.unitOfTensorIso_pow_eq_one_iff {C : Type u} [Category.{v} C]
+    [MonoidalCategory C] [BraidedCategory C] {X Y : C} (e : X ⊗ Y ≅ 𝟙_ C) (n : ℕ) :
+    unitOfTensorIso e ^ n = 1 ↔ Nonempty (TauCeti.tensorPow X n ≅ 𝟙_ C) := by
+  rw [Units.ext_iff, Units.val_pow_eq_pow_val, val_unitOfTensorIso, ← TauCeti.toSkeleton_tensorPow,
+    Units.val_one, one_eq, toSkeleton_eq_toSkeleton_iff]

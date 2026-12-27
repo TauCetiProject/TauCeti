@@ -9,13 +9,12 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 -- Non-public: measurability of the sections `ν.map (Prod.mk a)`, Weierstrass approximation,
--- integrability of continuous maps on compact spaces and integration against the sampling kernel
--- are used inside proofs only.
+-- integrability of continuous maps on compact spaces and integration against a kernel are used
+-- inside proofs only.
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Probability.Kernel.ProbabilityMeasure
 
 /-!
 # Measurability of measure-valued maps
@@ -47,8 +46,12 @@ of measures.
 * `TauCeti.MeasureTheory.measurable_map_finiteMeasure_of_measurable_uncurry` — jointly varying a
   finite measure and the map that pushes it forward is measurable, with a probability-measure
   specialization.
-* `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure` — integrating a fixed strongly
-  measurable function is strongly measurable in the probability measure.
+* `MeasureTheory.StronglyMeasurable.integral_measure` — integrating a fixed strongly measurable
+  function is strongly measurable in the measure, with the probability-measure specialization
+  `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure`.
+* `MeasureTheory.StronglyMeasurable.setIntegral_measure` — integrating a fixed strongly
+  measurable function over a fixed measurable set is strongly measurable along a measurable family
+  of measures.
 * `MeasureTheory.measurableSet_isLocallyFiniteMeasure` and
   `MeasureTheory.measurableSet_isFiniteMeasureOnCompacts` — local finiteness is a measurable
   condition on measures on a weakly locally compact, σ-compact space.
@@ -178,16 +181,34 @@ end MeasureTheory
 
 end TauCeti
 
+/-- Integrating a fixed strongly measurable function is strongly measurable in the measure, for
+the evaluation sigma-algebra on measures. Where the function is not integrable the integral is
+`0`, as in Mathlib. -/
+@[fun_prop]
+theorem MeasureTheory.StronglyMeasurable.integral_measure {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun μ : Measure α ↦ ∫ x, f x ∂μ :=
+  hf.integral_kernel (κ := (⟨id, measurable_id⟩ : ProbabilityTheory.Kernel (Measure α) α))
+
 /-- Integrating a fixed strongly measurable function is strongly measurable in the probability
-measure: it is the integral against the tautological kernel
-`TauCeti.Probability.samplingKernel`. -/
+measure. -/
 @[fun_prop]
 theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Type*}
     [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
     (hf : StronglyMeasurable f) :
-    StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) := by
-  simpa only [TauCeti.Probability.samplingKernel_apply] using
-    hf.integral_kernel (κ := TauCeti.Probability.samplingKernel α)
+    StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) :=
+  hf.integral_measure.comp_measurable measurable_subtypeVal
+
+/-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
+measurable along a measurable family of measures, such as a random measure. -/
+@[fun_prop]
+theorem MeasureTheory.StronglyMeasurable.setIntegral_measure {Ω α E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) {N : Ω → Measure α} (hN : Measurable N) {A : Set α}
+    (hA : MeasurableSet A) :
+    StronglyMeasurable fun ω ↦ ∫ x in A, f x ∂N ω :=
+  hf.integral_measure.comp_measurable ((Measure.measurable_restrict hA).comp hN)
 
 open Set
 

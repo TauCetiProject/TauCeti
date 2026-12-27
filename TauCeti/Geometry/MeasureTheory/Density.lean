@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.Order.LiminfLimsup
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.Instances.ENNReal
 

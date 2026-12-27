@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
@@ -33,6 +34,7 @@ free modules.
 * `ReducedFreeModule.mk R x`: the generator of a point `x`.
 * `ReducedFreeModule.lift R`: the additive equivalence between functions vanishing at the
   basepoint and linear maps out of the reduced free module.
+* `ReducedFreeModule.basis R a`: the basis given by the generators of the points `x ≠ a`.
 * `ReducedFreeModule.map R f`: the linear map induced by a based map `f`.
 * `ReducedFreeModule.mapRing φ`: the `φ`-semilinear change-of-rings map along `φ : R →+* S`.
 * `ReducedFreeModule.map₂ R p`: the bilinear map induced by a function `p` of two variables sending
@@ -221,6 +223,30 @@ lemma map_injective (f : α → β) (hf : f a = b) (hi : Function.Injective f) :
     ext x
     simp [hleft x]
   exact Function.HasLeftInverse.injective ⟨_, fun v ↦ LinearMap.congr_fun hcomp v⟩
+
+section Basis
+
+variable (a)
+
+open Classical in
+/-- The generators other than the basepoint form a basis of the reduced free module. -/
+def basis : Module.Basis {x : α // x ≠ a} R (ReducedFreeModule R a) where
+  repr := .ofLinearMap
+    (lift R ⟨fun x ↦ if h : x = a then 0 else Finsupp.single ⟨x, h⟩ 1, by simp⟩)
+    (Finsupp.linearCombination R fun x ↦ mk R (a := a) (x : α))
+    (Finsupp.lhom_ext' fun x ↦ LinearMap.ext_ring <| by simp [x.property])
+    (linearMap_ext fun x ↦ by by_cases h : x = a <;> simp [h])
+
+@[simp]
+lemma basis_apply (x : {x : α // x ≠ a}) : basis R a x = mk R (x : α) := by
+  simp [basis]
+
+@[simp]
+lemma basis_repr_mk {x : α} (hx : x ≠ a) :
+    (basis R a).repr (mk R x) = Finsupp.single ⟨x, hx⟩ 1 := by
+  rw [← basis_apply R a ⟨x, hx⟩, Module.Basis.repr_self]
+
+end Basis
 
 section MapRing
 

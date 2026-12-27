@@ -17,7 +17,7 @@ import Mathlib.Data.Nat.Find
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
-# Powers of an element acting on strings and on translated families
+# Powers of an element acting on strings, systems of divisions and translated families
 
 For a monoid `M` acting on a type `V` with a zero, an element `x : M` and a vector `w : V`, the
 `x`-string of `w` is the sequence `w, x • w, x² • w, …`. This file shows that if the string
@@ -26,6 +26,9 @@ term `x • xⁿ • w`. The action need not fix `0`, so later terms of the stri
 again. Raising and lowering operators of representations, such as `E` and `F` for `U_q(sl₂)`,
 use this to produce highest- and lowest-weight vectors. When the action fixes the zero, once a
 term of the string vanishes all later terms vanish.
+
+In the other direction, a system of divisions of a point `x₀` by an element `a` is a sequence with
+`a • xₙ₊₁ = xₙ`. Then `aⁿ • xₙ = x₀`, and if `a` acts surjectively every point has such a system.
 
 An element `g` that translates a family `c : A → α`, indexed by an additive monoid, by `t`, in
 the sense that `g • c n = c (n + t)` for all `n`, translates it by `k • t` under its power `gᵏ`;
@@ -56,6 +59,10 @@ its second argument into `l'⁻¹` turns `l ^ m` on its first argument into `l' 
   then `xⁿ • w ≠ 0` and `x • xⁿ • w = 0` for some `n`.
 * `TauCeti.pow_smul_eq_zero_of_le`: for an action fixing `0`, if `xᵐ • w = 0` and `m ≤ n`, then
   `xⁿ • w = 0`.
+* `TauCeti.pow_smul_eq_of_forall_smul_succ_eq`: if `a • xₙ₊₁ = xₙ` for all `n`, then
+  `aⁿ • xₙ = x₀`.
+* `TauCeti.exists_forall_smul_succ_eq`: if `a` acts surjectively, every point is the `x₀` of such a
+  sequence.
 * `TauCeti.pow_smul_eq_add_nsmul`, `TauCeti.zpow_smul_eq_add_zsmul`: if `g • c n = c (n + t)` for
   all `n`, then `gᵏ • c n = c (n + k • t)`.
 * `TauCeti.pow_smul_eq_of_smul_eq`: if `g • v = μ • v`, then `gˡ • v = μˡ • v`.
@@ -98,6 +105,26 @@ theorem pow_smul_eq_zero_of_le {M N : Type*} [Monoid M] [Zero N] [SMulZeroClass 
     [IsScalarTower M M N] {x : M} {w : N} {m n : ℕ} (hmn : m ≤ n) (h : x ^ m • w = 0) :
     x ^ n • w = 0 := by
   rw [← Nat.sub_add_cancel hmn, pow_add, ← smul_eq_mul, smul_assoc, h, smul_zero]
+
+section Division
+
+variable {S M : Type*} {a : S}
+
+/-- In a system `a • xₙ₊₁ = xₙ` of divisions by `a`, `aⁿ • xₙ = x₀`. -/
+theorem pow_smul_eq_of_forall_smul_succ_eq [Monoid S] [MulAction S M] {x : ℕ → M}
+    (hx : ∀ n, a • x (n + 1) = x n) (n : ℕ) : a ^ n • x n = x 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, mul_smul, hx, ih]
+
+/-- If `a` acts surjectively on `M`, every element of `M` has a compatible system of divisions by
+the powers of `a`. -/
+theorem exists_forall_smul_succ_eq [SMul S M] (ha : Function.Surjective fun m : M ↦ a • m)
+    (m : M) : ∃ x : ℕ → M, x 0 = m ∧ ∀ n, a • x (n + 1) = x n :=
+  ⟨fun n ↦ (Function.surjInv ha)^[n] m, rfl, fun n ↦ by
+    simpa only [Function.iterate_succ_apply'] using Function.surjInv_eq ha _⟩
+
+end Division
 
 section Translate
 

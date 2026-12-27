@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -33,6 +34,8 @@ entries and a few further coordinates.
   endomorphism `f`, then `fⁿ⁺ᵐ (x * y) = 0`.
 * `Module.End.exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz`: local nilpotence of a Leibniz
   endomorphism on a set extends to the subalgebra it generates.
+* `Module.End.algHom_apply_eq_locallyNilpotentExp`: an algebra endomorphism which agrees with the
+  exponential of a locally nilpotent Leibniz endomorphism on generators agrees with it everywhere.
 * `Derivation.exists_pow_toLinearMap_apply_eq_zero_iff`: the linear map underlying a derivation is
   nilpotent at an element exactly when the derivation is.
 * `Derivation.exists_iterate_mul_eq_zero`: a product of elements killed by iterates of `D` is
@@ -111,6 +114,24 @@ theorem exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz {f : Module.End R A}
     exact ⟨n + m, pow_apply_mul_eq_zero_of_leibniz hf hn hm⟩
 
 end Semiring
+
+/-- **Recognizing the exponential of a derivation on generators.** Let `f` be a locally nilpotent
+endomorphism of an algebra satisfying the Leibniz rule. An algebra endomorphism which agrees with
+the exponential of `f` on a set of generators agrees with it everywhere. -/
+theorem algHom_apply_eq_locallyNilpotentExp {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Module ℚ A] {f : Module.End R A} (hf : ∀ x y : A, f (x * y) = f x * y + x * f y)
+    (hnil : ∀ x, ∃ n, (f ^ n) x = 0) {s : Set A} (hs : Algebra.adjoin R s = ⊤) (φ : A →ₐ[R] A)
+    (h : ∀ x ∈ s, φ x = locallyNilpotentExp f hnil x) (x : A) :
+    φ x = locallyNilpotentExp f hnil x := by
+  have hf1 : f 1 = 0 := by simpa using hf 1 1
+  induction hs ▸ Algebra.mem_top (R := R) (x := x) using Algebra.adjoin_induction with
+  | mem x hx => exact h x hx
+  | algebraMap r =>
+    rw [AlgHom.commutes, locallyNilpotentExp_apply_eq_sum f hnil (k := 1)
+      (by rw [pow_one, Algebra.algebraMap_eq_smul_one, map_smul, hf1, smul_zero])]
+    simp
+  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
+  | mul x y _ _ hx hy => rw [map_mul, hx, hy, locallyNilpotentExp_mul_of_leibniz hf hnil]
 
 end Module.End
 

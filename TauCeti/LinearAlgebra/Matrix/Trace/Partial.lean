@@ -35,9 +35,11 @@ factor, `Tr₁ ((1 ⊗ₖ A) * Y * (1 ⊗ₖ B)) = A * Tr₁ Y * B`. Together, `
 reduced density matrices of a state `ρ` of a bipartite system. Over a nonempty traced factor both
 partial traces also preserve positive definiteness.
 
-On a tripartite system indexed by `(m × n) × o`, regrouped to `m × (n × o)` by
-`Equiv.prodAssoc`, the partial traces over the first and third factors commute, and tracing out
-the third factor of `A ⊗ₖ Y` traces out the second factor of `Y`.
+Swapping the two factors by `Equiv.prodComm` exchanges the two partial traces. On a tripartite
+system indexed by `(m × n) × o`, regrouped to `m × (n × o)` by `Equiv.prodAssoc`, the partial traces
+over the first and third factors commute, the reductions to the first and to the third factor do
+not depend on the grouping, and tracing out the third factor of `A ⊗ₖ Y` traces out the second
+factor of `Y`.
 -/
 
 public section
@@ -273,6 +275,27 @@ theorem PosDef.partialTraceLeft [Ring R] [PartialOrder R] [StarRing R] [AddLeftM
 
 end Left
 
+section Comm
+
+variable [AddCommMonoid R]
+
+omit [Fintype n] in
+/-- Tracing out the second factor after swapping the two factors traces out the first one. -/
+theorem partialTraceRight_reindex_prodComm [Fintype m] (Y : Matrix (m × n) (m × n) R) :
+    partialTraceRight (reindex (Equiv.prodComm m n) (Equiv.prodComm m n) Y) =
+      Y.partialTraceLeft := by
+  ext
+  simp
+
+/-- Tracing out the first factor after swapping the two factors traces out the second one. -/
+theorem partialTraceLeft_reindex_prodComm (Y : Matrix (m × n) (m × n) R) :
+    partialTraceLeft (reindex (Equiv.prodComm m n) (Equiv.prodComm m n) Y) =
+      Y.partialTraceRight := by
+  ext
+  simp
+
+end Comm
+
 section Assoc
 
 variable {o : Type*} [Fintype m] [Fintype o]
@@ -299,6 +322,28 @@ theorem partialTraceRight_partialTraceLeft_reindex_prodAssoc [AddCommMonoid R]
       Y.partialTraceRight.partialTraceLeft := by
   ext j j'
   simpa using Finset.sum_comm
+
+omit [Fintype m] in
+/-- On a tripartite system indexed by `(m × n) × o`, tracing out the last two factors at once, after
+regrouping to `m × (n × o)`, is the same as tracing out the third and then the second factor. -/
+theorem partialTraceRight_reindex_prodAssoc [AddCommMonoid R]
+    (Y : Matrix ((m × n) × o) ((m × n) × o) R) :
+    partialTraceRight (reindex (Equiv.prodAssoc m n o) (Equiv.prodAssoc m n o) Y) =
+      Y.partialTraceRight.partialTraceRight := by
+  ext
+  simp [Fintype.sum_prod_type]
+
+omit [Fintype o] in
+/-- On a tripartite system indexed by `(m × n) × o`, tracing out the first and then the second
+factor, after regrouping to `m × (n × o)`, is the same as tracing out the first two factors at
+once. -/
+theorem partialTraceLeft_partialTraceLeft_reindex_prodAssoc [AddCommMonoid R]
+    (Y : Matrix ((m × n) × o) ((m × n) × o) R) :
+    partialTraceLeft
+        (reindex (Equiv.prodAssoc m n o) (Equiv.prodAssoc m n o) Y).partialTraceLeft =
+      Y.partialTraceLeft := by
+  ext
+  simpa [Fintype.sum_prod_type] using Finset.sum_comm
 
 end Assoc
 

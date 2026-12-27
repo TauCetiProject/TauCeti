@@ -62,9 +62,11 @@ private theorem exists_natCard_tateModuleLevel (hℓ : (ℓ : K) ≠ 0) :
   let : Module (ZMod ℓ) V := AddSubgroup.torsionBy.zmodModule
   have hcard (n : ℕ) :
       Nat.card (TateModuleLevel ℓ (A.Points (SeparableClosure K)) n) = deg (mulBy A ℓ) ^ n := by
-    rw [A.natCard_torsionBy_geometricPoints (hℓ' n), Nat.cast_pow, deg_mulBy_pow]
+    rw [A.natCard_torsionBy_geometricPoints (SeparableClosure K) (hℓ' n), Nat.cast_pow,
+      deg_mulBy_pow]
   have hℓ₁ : ((ℓ : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
-  have hcard₁ : Nat.card V = deg (mulBy A ℓ) := A.natCard_torsionBy_geometricPoints hℓ₁
+  have hcard₁ : Nat.card V = deg (mulBy A ℓ) :=
+    A.natCard_torsionBy_geometricPoints (SeparableClosure K) hℓ₁
   have : Finite V := Nat.finite_of_card_ne_zero (by
     rw [hcard₁]
     exact (deg_pos (A.isIsogeny_mulBy (by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero))).ne')
