@@ -126,7 +126,7 @@ theorem snd_evalFirstOrder_eq (δ : LaurentCoordinateAlgebra ι k →ₗ[k] R)
     .ofLinearMap ((inlAlgHom k R R).toLinearMap ∘ₗ (eval q hq).toLinearMap +
       (inrHom R R).restrictScalars k ∘ₗ δ) (by ext <;> simp [hone])
       fun f g ↦ by ext <;> simp [hmul, mul_comm]
-  have hψ (f) : ψ f = inl (eval q hq f) + inr (δ f) := rfl
+  have hψ (f) : ψ f = inl (eval q hq f) + inr (δ f) := by simp [ψ]
   obtain ⟨M, hM⟩ := hq
   obtain ⟨N, hN⟩ := hu
   obtain ⟨L, hL⟩ := hδ
@@ -179,13 +179,13 @@ private noncomputable def partialDeriv (i : ι) (m : ℤ) : LaurentCoordinateAlg
 
 private theorem partialDeriv_apply (i : ι) (m : ℤ) (f : LaurentCoordinateAlgebra ι k) :
     partialDeriv q hq i m f = (evalFirstOrder q (Pi.single i (HahnSeries.single m 1)) hq
-      ⟨(-m).toNat, isPoleBound_single i 1 (by omega)⟩ f).snd :=
-  rfl
+      ⟨(-m).toNat, isPoleBound_single i 1 (by omega)⟩ f).snd := by
+  simp [partialDeriv]
 
 private theorem partialDeriv_mul (i : ι) (m : ℤ) (f g : LaurentCoordinateAlgebra ι k) :
     partialDeriv q hq i m (f * g) =
-      eval q hq f * partialDeriv q hq i m g + eval q hq g * partialDeriv q hq i m f :=
-  snd_evalFirstOrder_mul ..
+      eval q hq f * partialDeriv q hq i m g + eval q hq g * partialDeriv q hq i m f := by
+  simp only [partialDeriv_apply, snd_evalFirstOrder_mul]
 
 private theorem partialDeriv_coord (i i' : ι) (m j : ℤ) :
     partialDeriv (k := k) q hq i m (coord i' j) =
@@ -238,8 +238,9 @@ noncomputable def gradient : LaurentCoordinateAlgebra ι k →ₗ[k] ι → R⸨
 theorem coeff_gradient (f : LaurentCoordinateAlgebra ι k) (i : ι) (n : ℤ) :
     (gradient q hq f i).coeff n =
       (evalFirstOrder q (Pi.single i (HahnSeries.single (-1 - n) 1)) hq
-        ⟨(1 + n).toNat, isPoleBound_single i 1 (by omega)⟩ f).snd :=
-  (rfl)
+        ⟨(1 + n).toNat, isPoleBound_single i 1 (by omega)⟩ f).snd := by
+  simp only [gradient, LinearMap.coe_mk, AddHom.coe_mk, HahnSeries.coeff_ofSuppBddBelow,
+    partialDeriv_apply]
 
 /-- The gradient of the coordinate `q_(i,j)` is `X ^ (-1 - j)` in the component `i`. -/
 @[simp]
@@ -272,8 +273,9 @@ theorem gradient_algebraMap (r : k) :
 stage `N` have order at least `N`. -/
 theorem coeff_gradient_eq_zero_of_proj_eq_zero {N : ℕ} (hN : IsPoleBound q N)
     {f : LaurentCoordinateAlgebra ι k} (hf : proj N f = 0) (i : ι) {n : ℤ} (hn : n < N) :
-    (gradient q hq f i).coeff n = 0 :=
-  partialDeriv_eq_zero q hq hN i (by omega) hf
+    (gradient q hq f i).coeff n = 0 := by
+  rw [coeff_gradient, evalFirstOrder_eq_zero_of_proj_eq_zero _ _ hN
+    (isPoleBound_single i 1 (by omega)) hf, snd_zero]
 
 variable {q}
 
