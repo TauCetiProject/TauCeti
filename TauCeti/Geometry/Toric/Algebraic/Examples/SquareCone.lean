@@ -72,7 +72,7 @@ theorem isToricCone_squareCone :
   refine ⟨isLatticeRational_iff.2 ⟨Finset.univ.image squareConeGenerator, ?_⟩,
     PointedCone.salient_hull_of_forall_pos (f := LinearMap.proj 2) ?_⟩
   · rw [Finset.coe_image, Finset.coe_univ, Set.image_univ, ← Set.range_comp]
-    rfl
+    exact squareCone_def
   · rintro _ ⟨k, rfl⟩
     rw [proj_two_squareConeVertex]
     exact one_pos
@@ -156,8 +156,12 @@ noncomputable def squareConeRayEquiv : Fin 4 ≃ ToricRay squareCone :=
 /-- The ray indexed by a generator contains it. -/
 @[simp]
 theorem squareConeGenerator_mem_squareConeRayEquiv (k : Fin 4) :
-    (Int.castAddHom ℝ).compLeft (Fin 3) (squareConeGenerator k) ∈ squareConeRayEquiv k :=
-  PointedCone.subset_hull rfl
+    (Int.castAddHom ℝ).compLeft (Fin 3) (squareConeGenerator k) ∈ squareConeRayEquiv k := by
+  rw [squareConeRayEquiv, Equiv.ofBijective_apply]
+  -- Membership in a ray is, by the `SetLike` instance, membership in its pointed cone.
+  change _ ∈ (squareConeRay k).toPointedCone
+  rw [toPointedCone_squareConeRay]
+  exact PointedCone.subset_hull (Set.mem_singleton _)
 
 /-- The cone over the square has four rays. -/
 @[simp]
@@ -180,7 +184,7 @@ theorem primitiveGenerator_squareConeRayEquiv (k : Fin 4) :
       (squareConeRayEquiv k) = squareConeGenerator k := by
   refine ((isPrimitiveGenerator_iff.2 ⟨squareConeGenerator_mem_squareConeRayEquiv k,
     isPrimitive_def.2 ⟨LinearMap.proj 2, ?_⟩⟩).eq_primitiveGenerator _ _).symm
-  fin_cases k <;> rfl
+  fin_cases k <;> simp [squareConeGenerator]
 
 /-- The barycentre of the cone over the square is `(2, 2, 4)`. -/
 @[simp]
@@ -192,6 +196,6 @@ theorem barycenter_squareCone :
   simp_rw [primitiveGenerator_squareConeRayEquiv]
   rw [Fin.sum_univ_four]
   ext k
-  fin_cases k <;> rfl
+  fin_cases k <;> simp [squareConeGenerator]
 
 end TauCeti.Toric

@@ -129,11 +129,8 @@ theorem map_barycenter {τ : PointedCone ℝ V'} {f : N →+ N'} {hi : IsIntegra
   have h' : IsFaceMorphism hi j σ (σ.map (hi.extend j f)) f :=
     ⟨h.injective, .refl _, h.range_eq⟩
   have hinj := hj.isBaseChange.liftBaseChange_injective
-  have hsurj : Function.Surjective (h'.rayEmbedding hinj) := fun ρ ↦ by
-    have hρ : ρ ∈ Set.range (h'.rayEmbedding hinj) := by
-      rw [h'.range_rayEmbedding]
-      exact ρ.val.isFaceOf.le
-    exact hρ
+  have hsurj : Function.Surjective (h'.rayEmbedding hinj) := fun ρ ↦
+    Set.mem_range.1 (by rw [h'.range_rayEmbedding hinj]; exact ρ.val.isFaceOf.le)
   have := ToricRay.finite_of_fg hσ.fg
   rw [barycenter_def, map_finsum f (Set.toFinite _), barycenter_def]
   simp_rw [h'.map_primitiveGenerator hj hσ hσ']

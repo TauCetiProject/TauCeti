@@ -77,7 +77,7 @@ theorem isToricCone_multiplicityTwoCone :
   refine ⟨isLatticeRational_iff.2 ⟨Finset.univ.image multiplicityTwoConeGenerator, ?_⟩,
     PointedCone.salient_hull_range linearIndependent_multiplicityTwoConeGenerator⟩
   rw [Finset.coe_image, Finset.coe_univ, Set.image_univ, ← Set.range_comp]
-  rfl
+  exact multiplicityTwoCone_def
 
 /-- The cone spanned by `(1, 0)` and `(1, 2)` is simplicial. -/
 theorem isSimplicial_multiplicityTwoCone : multiplicityTwoCone.IsSimplicial :=
@@ -105,7 +105,7 @@ theorem primitiveGenerator_multiplicityTwoConeRayEquiv (k : Fin 2) :
       (multiplicityTwoConeRayEquiv k) = multiplicityTwoConeGenerator k := by
   refine ((isPrimitiveGenerator_iff.2 ⟨multiplicityTwoConeGenerator_mem_multiplicityTwoConeRayEquiv
     k, isPrimitive_def.2 ⟨LinearMap.proj 0, ?_⟩⟩).eq_primitiveGenerator _ _).symm
-  fin_cases k <;> rfl
+  fin_cases k <;> simp [multiplicityTwoConeGenerator]
 
 /-- The barycentre of the cone spanned by `(1, 0)` and `(1, 2)` is `(2, 2)`. -/
 @[simp]
@@ -117,7 +117,7 @@ theorem barycenter_multiplicityTwoCone :
   simp_rw [primitiveGenerator_multiplicityTwoConeRayEquiv]
   rw [Fin.sum_univ_two]
   ext k
-  fin_cases k <;> rfl
+  fin_cases k <;> simp [multiplicityTwoConeGenerator]
 
 /-- The barycentre `(2, 2)` of the cone spanned by `(1, 0)` and `(1, 2)` is not primitive. -/
 theorem not_isPrimitive_barycenter_multiplicityTwoCone :
@@ -126,7 +126,7 @@ theorem not_isPrimitive_barycenter_multiplicityTwoCone :
   rintro ⟨f, hf⟩
   have h2 : (![2, 2] : Fin 2 → ℤ) = (2 : ℤ) • ![1, 1] := by
     ext k
-    fin_cases k <;> rfl
+    fin_cases k <;> simp
   rw [h2, f.map_smul, smul_eq_mul] at hf
   omega
 
@@ -147,7 +147,7 @@ theorem not_isRegularCone_multiplicityTwoCone :
     rintro _ ⟨ρ, rfl⟩
     obtain ⟨k, rfl⟩ := multiplicityTwoConeRayEquiv.surjective ρ
     rw [primitiveGenerator_multiplicityTwoConeRayEquiv]
-    fin_cases k <;> rw [SetLike.mem_coe, LinearMap.mem_ker] <;> decide
+    fin_cases k <;> simp [P, multiplicityTwoConeGenerator, CharTwo.two_eq_zero]
   have hmem : (![0, 1] : Fin 2 → ℤ) ∈ P := by
     refine Submodule.span_le.2 hP ?_
     rw [h.span_primitiveGenerator_eq_top (isIntegralLattice_intCast 2) hspan]
