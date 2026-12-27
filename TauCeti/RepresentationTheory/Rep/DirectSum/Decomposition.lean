@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import Mathlib.LinearAlgebra.DirectSum.Finite
@@ -41,6 +40,23 @@ theorem nonempty_equiv_directSum_iff_character_eq_sum [CharZero k] [Fintype ι]
   rw [← h]
   exact ⟨fun ⟨e⟩ ↦ char_iso e, nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation _ _⟩
 
+/-- In a finite irreducible decomposition over an arbitrary field, each copy of `τ`
+contributes the dimension of its endomorphism algebra to the intertwining space. -/
+theorem Equiv.finrank_intertwiningMap_eq_natCard_mul_finrank_end [Finite ι]
+    [∀ i, (π i).IsIrreducible] (e : ρ.Equiv (directSum π))
+    {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (τ : Representation k G W) [τ.IsIrreducible] :
+    Module.finrank k (τ.IntertwiningMap ρ) =
+      Nat.card {i // Nonempty (τ.Equiv (π i))} * Module.finrank k (τ.IntertwiningMap τ) := by
+  let := Fintype.ofFinite ι
+  let E := TauCeti.Representation.asModuleLinearEquivOfEquiv e ≪≫ₗ
+    directSumAsModuleEquiv π ≪≫ₗ DFinsupp.linearEquivFunOnFintype
+  rw [(IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
+    E.finrank_linearMap_eq_natCard_mul_finrank_end (k := k),
+    (IntertwiningMap.equivLinearMapAsModule τ τ).finrank_eq]
+  exact congrArg (· * _) (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
+    TauCeti.Representation.nonempty_equiv_iff.symm))
+
 /-- Over an algebraically closed field, the dimension of the intertwining space from a
 finite-dimensional irreducible counts its copies in a finite irreducible decomposition. -/
 theorem Equiv.finrank_intertwiningMap_eq_natCard [IsAlgClosed k] [Finite ι]
@@ -48,13 +64,8 @@ theorem Equiv.finrank_intertwiningMap_eq_natCard [IsAlgClosed k] [Finite ι]
     {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
     (τ : Representation k G W) [τ.IsIrreducible] :
     Module.finrank k (τ.IntertwiningMap ρ) = Nat.card {i // Nonempty (τ.Equiv (π i))} := by
-  let := Fintype.ofFinite ι
-  let E := TauCeti.Representation.asModuleLinearEquivOfEquiv e ≪≫ₗ
-    directSumAsModuleEquiv π ≪≫ₗ DFinsupp.linearEquivFunOnFintype
-  rw [(IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
-    TauCeti.finrank_linearMap_eq_natCard_of_linearEquiv_pi (k := k) E]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
-    TauCeti.Representation.nonempty_equiv_iff.symm)
+  rw [e.finrank_intertwiningMap_eq_natCard_mul_finrank_end τ,
+    IsIrreducible.finrank_intertwiningMap_self, mul_one]
 
 /-- **Krull–Schmidt uniqueness for irreducible representations.** An equivalence between
 two sums of irreducibles matches their summands up to equivalence, provided the second

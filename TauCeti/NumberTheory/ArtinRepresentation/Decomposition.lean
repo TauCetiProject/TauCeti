@@ -8,7 +8,6 @@ module
 public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.NumberTheory.ArtinRepresentation.Semisimple
 
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.RepresentationTheory.CharacterTable.Regrouping
 import TauCeti.RepresentationTheory.Rep.DirectSum.Decomposition
 import TauCeti.RepresentationTheory.Rep.DirectSum.Invariants
@@ -25,8 +24,8 @@ enters the equivalence.
 
 A character identity suffices to exhibit such a decomposition. In any decomposition into
 irreducibles, the number of occurrences of a character is the dimension of the corresponding
-intertwining space, by `TauCeti.finrank_linearMap_eq_natCard_of_linearEquiv_pi`. This relates
-the multiplicities to the character pairing at any common finite level. Krull–Schmidt
+intertwining space, by `Representation.Equiv.finrank_intertwiningMap_eq_natCard`. This
+relates the multiplicities to the character pairing at any common finite level. Krull–Schmidt
 uniqueness matches the summands of two such decompositions up to equivalence.
 
 More generally, a sum of characters determines the Artin field as a compositum and
@@ -62,8 +61,7 @@ theorem exists_irreducible_decomposition (ρ : ArtinRep F V) :
   let ι := Σ i, Fin (σ.intrinsicMultiplicity i)
   refine ⟨ι, inferInstance, fun p ↦ characterDegree ℂ p.1,
     fun p ↦ ofFinite L (irreducibleRepresentation ℂ p.1), fun p ↦ ?_, ?_⟩
-  · rw [isIrreducible_ofFinite_iff]
-    infer_instance
+  · exact (irreducibleRepresentation ℂ p.1).isIrreducible_ofFinite_iff.mpr inferInstance
   · obtain ⟨e⟩ := σ.nonempty_equiv_directSum_irreducibleRepresentation
     have h := e.res (AlgEquiv.restrictNormalHom L : Field.absoluteGaloisGroup F →* Gal(L/F))
     rw [Representation.directSum_comp] at h

@@ -139,7 +139,8 @@ theorem isIrreducible_toFinite_iff {ρ : ArtinRep F V} (h : ρ.artinField ≤ L)
 
 /-- Inflation from a finite normal extension preserves and reflects irreducibility. -/
 @[simp↓]
-theorem isIrreducible_ofFinite_iff [FiniteDimensional F L] (σ : Representation ℂ Gal(L/F) V) :
+theorem _root_.Representation.isIrreducible_ofFinite_iff [FiniteDimensional F L]
+    (σ : Representation ℂ Gal(L/F) V) :
     (ofFinite L σ).toRepresentation.IsIrreducible ↔ σ.IsIrreducible := by
   rw [← isIrreducible_toFinite_iff (artinField_ofFinite_le σ), toFinite_ofFinite]
 
