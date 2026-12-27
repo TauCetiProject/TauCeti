@@ -36,7 +36,7 @@ system of lattices, and their extension of scalars is the polarization of the st
 
 ## Main results
 
-* `TauCeti.PELDatum.bijective_latticePairing`: the pairing `Λ × Λ* → O` identifies a projective
+* `TauCeti.PELDatum.bijective_latticePairing`: the pairing `Λ × Λ* → O` identifies a reflexive
   lattice `Λ` with the dual of `Λ*`.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLineIso`: changing the line, for instance changing the
   trivialization of a trivial line, does not change the isomorphism class.
@@ -69,23 +69,23 @@ private theorem toSubmodule_le_dualSubmodule_dual (Λ : D.Lattice) :
   rw [← toSubmodule_dual]
   exact D.le_dual_dual Λ
 
-variable [IsFractionRing O K]
-
 /-- The pairing `Λ × Λ* → O` given by the form of a PEL datum. -/
-noncomputable def latticePairing (Λ : D.Lattice) :
+noncomputable def latticePairing [FaithfulSMul O K] (Λ : D.Lattice) :
     Λ.toSubmodule →ₗ[O] (D.dual Λ).toSubmodule →ₗ[O] O :=
   have := IsDomain.of_faithfulSMul O K
   D.form.dualSubmoduleToDual (D.dual Λ).toSubmodule ∘ₗ
     Submodule.inclusion (D.toSubmodule_le_dualSubmodule_dual Λ)
 
 @[simp]
-theorem algebraMap_latticePairing (Λ : D.Lattice) (v : Λ.toSubmodule)
+theorem algebraMap_latticePairing [FaithfulSMul O K] (Λ : D.Lattice) (v : Λ.toSubmodule)
     (w : (D.dual Λ).toSubmodule) : algebraMap O K (D.latticePairing Λ v w) = D.form v w :=
   D.form.dualSubmodulePairing_spec
     (Submodule.inclusion (D.toSubmodule_le_dualSubmodule_dual Λ) v) w
 
-/-- The pairing `Λ × Λ* → O` identifies a projective lattice `Λ` with the dual module of `Λ*`. -/
-theorem bijective_latticePairing (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
+variable [IsFractionRing O K]
+
+/-- The pairing `Λ × Λ* → O` identifies a reflexive lattice `Λ` with the dual module of `Λ*`. -/
+theorem bijective_latticePairing (Λ : D.Lattice) [Module.IsReflexive O Λ.toSubmodule] :
     Function.Bijective (D.latticePairing Λ) := by
   have := IsDomain.of_faithfulSMul O K
   have h : Λ.toSubmodule = D.form.dualSubmodule (D.dual Λ).toSubmodule := by
@@ -98,7 +98,7 @@ theorem bijective_latticePairing (Λ : D.Lattice) [Module.Projective O Λ.toSubm
   rw [key, LinearMap.coe_comp]
   exact (LinearEquiv.bijective _).comp (LinearEquiv.bijective _)
 
-variable [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule]
+variable [∀ Λ : D.Lattice, Module.IsReflexive O Λ.toSubmodule]
 
 /-- The polarization of the system of lattices of a PEL datum given by the form
 `Λ × Λ* → O`, `(v, w) ↦ (v, w)`. -/

@@ -38,7 +38,7 @@ multiplication by `b*` from `Λ'*` to `Λ*` is the adjoint of multiplication by 
 * `TauCeti.ELDatum.star_mem_order`: the stability of `O_B` under the involution follows from the
   other conditions if `B` acts faithfully on `V` and `K` is the fraction field of `O`.
 * `TauCeti.PELDatum.dual_smul`: `(b Λ)* = (b*)⁻¹ Λ*`.
-* `TauCeti.PELDatum.dual_dual`: `Λ** = Λ` if `Λ` is projective, for instance if `O` is a discrete
+* `TauCeti.PELDatum.dual_dual`: `Λ** = Λ` if `Λ` is reflexive, for instance if `O` is a discrete
   valuation ring, and `K` is the fraction field of `O`.
 
 ## References
@@ -176,11 +176,11 @@ section Reflexive
 
 variable [IsFractionRing O K]
 
-/-- If `K` is the fraction field of `O`, a projective lattice of a PEL datum agrees with its double
-dual. Every lattice is projective if `O` is a Prüfer domain, for instance a discrete valuation
-ring. -/
+/-- If `K` is the fraction field of `O`, a reflexive lattice of a PEL datum agrees with its double
+dual. Every lattice is projective, and so reflexive, if `O` is a Prüfer domain, for instance a
+discrete valuation ring. -/
 @[simp]
-theorem dual_dual (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
+theorem dual_dual (Λ : D.Lattice) [Module.IsReflexive O Λ.toSubmodule] :
     D.dual (D.dual Λ) = Λ := by
   have hσ (r : O) : RingHom.id K (algebraMap O K r) ∈ (1 : Submodule O K) :=
     Submodule.mem_one.2 ⟨r, rfl⟩
@@ -188,22 +188,22 @@ theorem dual_dual (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
   rw [toSubmodule_dual, toSubmodule_dual,
     ← LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ hσ,
     ← LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ hσ]
-  exact LinearMap.dualSubmodule_dualSubmodule_of_projective (ε := -1)
+  exact LinearMap.dualSubmodule_dualSubmodule_of_isReflexive (ε := -1)
     (fun v w ↦ by simp [D.isAlt.neg_eq]) D.nondegenerate.1 _
 
-/-- If `K` is the fraction field of `O` and `Λ` is projective, `Λ* ⊆ Λ'*` if and only if
+/-- If `K` is the fraction field of `O` and `Λ` is reflexive, `Λ* ⊆ Λ'*` if and only if
 `Λ' ⊆ Λ`. -/
 @[simp]
-theorem dual_le_dual_iff {Λ Λ' : D.Lattice} [Module.Projective O Λ.toSubmodule] :
+theorem dual_le_dual_iff {Λ Λ' : D.Lattice} [Module.IsReflexive O Λ.toSubmodule] :
     D.dual Λ ≤ D.dual Λ' ↔ Λ' ≤ Λ :=
   ⟨fun h ↦ (D.le_dual_dual Λ').trans <| by simpa using D.dual_antitone h,
     fun h ↦ D.dual_antitone h⟩
 
-/-- If `K` is the fraction field of `O` and `Λ'` is projective, multiplication by `b*` maps `Λ'*`
+/-- If `K` is the fraction field of `O` and `Λ'` is reflexive, multiplication by `b*` maps `Λ'*`
 into `Λ*` if and only if multiplication by `b` maps `Λ` into `Λ'`. -/
 @[simp]
 theorem star_smul_dual_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice}
-    [Module.Projective O Λ'.toSubmodule] : star b • D.dual Λ' ≤ D.dual Λ ↔ b • Λ ≤ Λ' :=
+    [Module.IsReflexive O Λ'.toSubmodule] : star b • D.dual Λ' ≤ D.dual Λ ↔ b • Λ ≤ Λ' :=
   ⟨fun h ↦ ((ELDatum.Lattice.smul_le_smul_iff b).2 (D.le_dual_dual Λ)).trans <| by
     simpa using D.star_smul_dual_le h, D.star_smul_dual_le⟩
 

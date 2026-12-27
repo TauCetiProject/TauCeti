@@ -46,7 +46,7 @@ into `R` (`LinearMap.exists_mem_dualSubmodule_apply_eq`). A vector `y` with `B x
 `x ∈ L^∨` therefore evaluates every `R`-linear form on `L` into `R`, and reflexivity of the finite
 projective module `L` (every finitely generated torsion-free module over a Dedekind domain is
 projective) produces a vector of `L` with the same evaluations, which is `y`
-(`LinearMap.dualSubmodule_dualSubmodule_of_projective`). Finite generation of `L^∨` comes from a
+(`LinearMap.dualSubmodule_dualSubmodule_of_isReflexive`). Finite generation of `L^∨` comes from a
 basis of `V` inside `L` and its dual basis for `B`
 (`TauCeti.SignedHermitianSpace.exists_form_apply_eq_ite`): over a noetherian
 `R`, the dual of the span of the basis lies in the span of the dual basis. The hermitian facts used
@@ -60,7 +60,7 @@ are those of the signed hermitian space `⟨B, hB, hnd⟩ : TauCeti.SignedHermit
 * `LinearMap.dualSubmodule_span_eq_span_dualBasis`: the dual of the `R`-span of a basis is the
   `R`-span of a dual basis.
 * `LinearMap.isFullLattice_dualSubmodule`: the dual of a full lattice is a full lattice.
-* `LinearMap.dualSubmodule_dualSubmodule_of_projective`: `(L^∨)^∨ = L` for a projective full
+* `LinearMap.dualSubmodule_dualSubmodule_of_isReflexive`: `(L^∨)^∨ = L` for a reflexive full
   lattice `L`.
 * `LinearMap.dualSubmodule_dualSubmodule`: `(L^∨)^∨ = L` for every full lattice over a Dedekind
   domain.
@@ -183,11 +183,12 @@ theorem isFullLattice_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
   rwa [smul_smul, inv_mul_cancel₀ hσc, one_smul] at this
 
 omit [IsNoetherianRing R] in
-/-- **Double duality for projective lattices.** Let `R` be a domain with fraction field `K`, `σ`
+/-- **Double duality for reflexive lattices.** Let `R` be a domain with fraction field `K`, `σ`
 a ring endomorphism of `K` with `σ(R) ⊆ R` and `B` an `ε`-hermitian form, separating in its first
-variable. A full lattice `L` that is projective as an `R`-module satisfies `(L^∨)^∨ = L`. -/
-theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • σ (B v w))
-    (hnd : B.SeparatingLeft) (L : Submodule R V) [L.IsFullLattice K] [Module.Projective R L] :
+variable. A full lattice `L` that is reflexive as an `R`-module, for instance a projective one,
+satisfies `(L^∨)^∨ = L`. -/
+theorem dualSubmodule_dualSubmodule_of_isReflexive (hB : ∀ v w, B w v = ε • σ (B v w))
+    (hnd : B.SeparatingLeft) (L : Submodule R V) [L.IsFullLattice K] [Module.IsReflexive R L] :
     B.dualSubmodule hσ (B.dualSubmodule hσ L) = L := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact Subsingleton.elim _ _
@@ -216,7 +217,7 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
   let φ : Dual R L →ₗ[R] K := (LinearMap.applyₗ y).restrictScalars R ∘ₗ ext
   let ev := φ.codLift (Algebra.linearMap R K) (IsFractionRing.injective R K)
     fun g ↦ Submodule.mem_one.1 (hint g)
-  -- reflexivity of the projective module `L`
+  -- reflexivity of the module `L`
   let l : L := (Module.evalEquiv R L).symm ev
   have hl (g : Dual R L) : g l = ev g :=
     LinearMap.congr_fun ((Module.evalEquiv R L).apply_symm_apply ev) g
@@ -260,7 +261,7 @@ theorem dualSubmodule_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
   have := Module.IsTorsionFree.trans_faithfulSMul R K V
   have := Module.finitePresentation_of_finite R L
   have : Module.Projective R L := Module.Flat.projective_of_finitePresentation
-  exact dualSubmodule_dualSubmodule_of_projective hB hnd L
+  exact dualSubmodule_dualSubmodule_of_isReflexive hB hnd L
 
 /-- Over a Dedekind domain the dual of an intersection of full lattices is the sum of their
 duals: `(L ⊓ M)^∨ = L^∨ ⊔ M^∨`. -/

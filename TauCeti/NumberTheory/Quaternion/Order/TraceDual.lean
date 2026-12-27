@@ -44,7 +44,7 @@ order `O` (`TauCeti.QuaternionAlgebra.leftOrder_traceDual_of_isOrder`) and right
 Hamilton's quaternions it is spanned by `1/2, -i/2, -j/2, -k/2`, so it is `(1/2) ℤ⟨i, j⟩`.
 
 The lattice-theoretic input, for an arbitrary nondegenerate symmetric bilinear form, is
-`LinearMap.isFullLattice_dualSubmodule`, `LinearMap.dualSubmodule_dualSubmodule_of_projective` and
+`LinearMap.isFullLattice_dualSubmodule`, `LinearMap.dualSubmodule_dualSubmodule_of_isReflexive` and
 `LinearMap.dualSubmodule_dualSubmodule`.
 
 ## Main definitions
@@ -246,7 +246,8 @@ nondegenerate, then `(I^♯)^♯ = I` for every full lattice `I` that is a proje
 theorem traceDual_traceDual_of_projective (I : Submodule R ℍ[F,c₁,c₂,c₃]) [I.IsFullLattice F]
     [Module.Projective R I] : traceDual (traceDual I) = I := by
   rw [traceDual_eq_linearMap_dualSubmodule, traceDual_eq_linearMap_dualSubmodule]
-  exact LinearMap.dualSubmodule_dualSubmodule_of_projective reducedTraceForm_apply_comm hB.1 I
+  have : Module.Finite R I := Submodule.IsLattice.finite F I
+  exact LinearMap.dualSubmodule_dualSubmodule_of_isReflexive reducedTraceForm_apply_comm hB.1 I
 
 section Dedekind
 

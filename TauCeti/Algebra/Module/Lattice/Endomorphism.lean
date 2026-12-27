@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Adjoin.FG
+import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Endomorphisms preserving a full lattice
@@ -140,16 +141,10 @@ theorem Module.End.finite_adjoin_of_finite {R M : Type*} [CommRing R] [AddCommGr
       -- The scalar `a` acts on `M` as an element of `R`.
       rw [Subring.smul_def, map_smul, ← Subring.smul_def]
       exact Submodule.smul_mem _ a hx
-  obtain ⟨u, hu⟩ := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (Algebra.adjoin A s))).1 key
   -- Generators of the algebra over `A` also generate the algebra over `R`.
-  refine (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (Algebra.adjoin R s))).2
-    ⟨u, le_antisymm (Submodule.span_le.2 fun f hf ↦ ?_) ?_⟩
-  · have : f ∈ Subalgebra.toSubmodule (Algebra.adjoin A s) := hu ▸ Submodule.subset_span hf
-    exact Algebra.adjoin_le (S := (Algebra.adjoin R s).restrictScalars A) Algebra.subset_adjoin this
-  · rw [Algebra.adjoin_eq_span, Submodule.span_le]
-    refine .trans ?_ (Submodule.span_le_restrictScalars A R (u : Set (Module.End R M)))
-    rw [hu, Algebra.adjoin_eq_span]
-    exact Submodule.subset_span
+  have hfg := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (Algebra.adjoin A s))).1 key
+  refine (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (Algebra.adjoin R s))).2 ?_
+  simpa only [Algebra.adjoin_eq_span, Submodule.span_span_of_tower] using hfg.span (A := R)
 
 /-- **Finitely many ring elements preserving a lattice generate a finite algebra.** Let `A` be an
 `R`-algebra acting faithfully on a vector space `V` over the fraction field `K` of `R`. If the
@@ -166,12 +161,10 @@ theorem Algebra.finite_adjoin_of_finite_of_smul_mem {R K A V : Type*} [CommRing 
     | algebraMap r => exact fun v hv ↦ by simpa using L.smul_mem r hv
     | add _ _ _ _ ha hb => exact fun v hv ↦ by simpa [add_smul] using add_mem (ha v hv) (hb v hv)
     | mul _ _ _ _ ha hb => exact fun v hv ↦ by simpa [mul_smul] using ha _ (hb v hv)
-  let φ : Algebra.adjoin R s →ₐ[R] Module.End R L := .ofLinearMap
-    (LinearMap.mk₂ R (fun a v ↦ ⟨(a : A) • (v : V), hL a a.property v v.property⟩)
-      (fun _ _ _ ↦ Subtype.ext <| by simp [add_smul]) (fun _ _ _ ↦ Subtype.ext <| by simp)
-      (fun _ _ _ ↦ Subtype.ext <| by simp) (fun _ _ _ ↦ Subtype.ext <| smul_comm _ _ _))
-    (LinearMap.ext fun _ ↦ Subtype.ext <| one_smul A _)
-    (fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext <| mul_smul _ _ _)
+  let φ : Algebra.adjoin R s →ₐ[R] Module.End R L :=
+    ((Algebra.lsmul R R V).comp (Algebra.adjoin R s).val).restrictEnd L fun a ↦ hL a a.property
+  have hφv (a : Algebra.adjoin R s) (v : L) : (φ a v : V) = (a : A) • (v : V) :=
+    AlgHom.coe_restrictEnd_apply _ L _ a v
   have hφ : Function.Injective φ := by
     intro a b hab
     refine Subtype.ext <| FaithfulSMul.eq_of_smul_eq_smul (α := V) fun v ↦ ?_
@@ -179,7 +172,7 @@ theorem Algebra.finite_adjoin_of_finite_of_smul_mem {R K A V : Type*} [CommRing 
     obtain ⟨r, hr, hrv⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem (K := K) L
       Submodule.IsFullLattice.span_eq_top v
     have h : r • (a : A) • v = r • (b : A) • v := by
-      simpa [φ, smul_comm r] using congrArg Subtype.val (LinearMap.congr_fun hab ⟨r • v, hrv⟩)
+      simpa [hφv, smul_comm r] using congrArg Subtype.val (LinearMap.congr_fun hab ⟨r • v, hrv⟩)
     rw [← algebraMap_smul K r, ← algebraMap_smul K r ((b : A) • v)] at h
     exact smul_right_injective V
       (((FaithfulSMul.algebraMap_injective R K).ne_iff' (map_zero _)).2 hr) h
