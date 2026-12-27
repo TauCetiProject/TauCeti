@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import TauCeti.Analysis.PDE.Schrodinger.Semilinear.SechSoliton
+import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Soliton
 
 /-!
 # The zero-curvature form of the NLS and mKdV systems

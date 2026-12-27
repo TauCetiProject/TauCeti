@@ -20,11 +20,11 @@ The statements are pointwise, with `qₜ` and `qₓₓ` the partial derivatives 
 
 ## Main statements
 
-* `TauCeti.NLS.differentiableAt_of_travellingWave`,
-  `TauCeti.NLS.differentiableAt_deriv_of_travellingWave`: a travelling wave whose profile is
+* `TauCeti.NLS.differentiableAt_of_travelingWave`,
+  `TauCeti.NLS.differentiableAt_deriv_of_travelingWave`: a travelling wave whose profile is
   differentiable near `y = x - x₀ + 4ξt`, with `p'` differentiable at `y`, is twice differentiable
   in `x` at `x`.
-* `TauCeti.NLS.focusing_of_travellingWave`: a travelling wave with `p''(y) = 4η²p(y) - 2p(y)³`
+* `TauCeti.NLS.focusing_of_travelingWave`: a travelling wave with `p''(y) = 4η²p(y) - 2p(y)³`
   solves `iqₜ + qₓₓ = -2|q|²q` at `(t, x)`.
 * `TauCeti.NLS.differentiableAt_of_sechSoliton`,
   `TauCeti.NLS.differentiableAt_deriv_of_sechSoliton`, `TauCeti.NLS.focusing_of_sechSoliton`:
@@ -50,7 +50,7 @@ namespace NLS
 variable {p : ℝ → ℝ} {η ξ x₀ φ₀ : ℝ} {q : ℝ → ℝ → ℂ} {t x : ℝ}
 
 /-- The derivative in `x` of a travelling wave. -/
-private theorem hasDerivAt_travellingWave {p₁ : ℝ} (hp : HasDerivAt p p₁ (x - x₀ + 4 * ξ * t))
+private theorem hasDerivAt_travelingWave {p₁ : ℝ} (hp : HasDerivAt p p₁ (x - x₀ + 4 * ξ * t))
     (hq : ∀ t x, q t x =
       p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) :
     HasDerivAt (q t) ((p₁ - 2 * ξ * I * p (x - x₀ + 4 * ξ * t)) *
@@ -66,7 +66,7 @@ private theorem hasDerivAt_travellingWave {p₁ : ℝ} (hp : HasDerivAt p p₁ (
   ring
 
 /-- The second derivative in `x` of a travelling wave. -/
-private theorem hasDerivAt_deriv_travellingWave {p₂ : ℝ}
+private theorem hasDerivAt_deriv_travelingWave {p₂ : ℝ}
     (hp : ∀ᶠ y in nhds (x - x₀ + 4 * ξ * t), DifferentiableAt ℝ p y)
     (hp' : HasDerivAt (deriv p) p₂ (x - x₀ + 4 * ξ * t))
     (hq : ∀ t x, q t x =
@@ -77,12 +77,12 @@ private theorem hasDerivAt_deriv_travellingWave {p₂ : ℝ}
   have hE := ((((hasDerivAt_id' x).const_mul (-2 * ξ)).add_const
     (4 * (η ^ 2 - ξ ^ 2) * t)).add_const φ₀).ofReal_comp.mul_const I |>.cexp
   have hy := ((hasDerivAt_id' x).sub_const x₀).add_const (4 * ξ * t)
-  -- Near `x`, the derivative is given by the formula of `hasDerivAt_travellingWave`.
+  -- Near `x`, the derivative is given by the formula of `hasDerivAt_travelingWave`.
   have hd : deriv (q t) =ᶠ[nhds x] fun x ↦ (deriv p (x - x₀ + 4 * ξ * t) -
       2 * ξ * I * p (x - x₀ + 4 * ξ * t)) *
         cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) :=
     (hy.continuousAt.tendsto.eventually hp).mono fun x hx ↦
-      (hasDerivAt_travellingWave hx.hasDerivAt hq).deriv
+      (hasDerivAt_travelingWave hx.hasDerivAt hq).deriv
   refine HasDerivAt.congr_of_eventuallyEq ?_ hd
   refine (((hp'.comp x hy).ofReal_comp.sub
     ((hp.self_of_nhds.hasDerivAt.comp x hy).ofReal_comp.const_mul (2 * ξ * I))).mul
@@ -94,27 +94,27 @@ private theorem hasDerivAt_deriv_travellingWave {p₂ : ℝ}
 
 /-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
 is differentiable at `x - x₀ + 4ξt` is differentiable in `x` at `x`. -/
-theorem differentiableAt_of_travellingWave (hp : DifferentiableAt ℝ p (x - x₀ + 4 * ξ * t))
+theorem differentiableAt_of_travelingWave (hp : DifferentiableAt ℝ p (x - x₀ + 4 * ξ * t))
     (hq : ∀ t x, q t x =
       p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) :
     DifferentiableAt ℝ (q t) x :=
-  (hasDerivAt_travellingWave hp.hasDerivAt hq).differentiableAt
+  (hasDerivAt_travelingWave hp.hasDerivAt hq).differentiableAt
 
 /-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
 is differentiable near `x - x₀ + 4ξt`, with `p'` differentiable at `x - x₀ + 4ξt`, has a
 derivative in `x` that is differentiable at `x`. -/
-theorem differentiableAt_deriv_of_travellingWave
+theorem differentiableAt_deriv_of_travelingWave
     (hp : ∀ᶠ y in nhds (x - x₀ + 4 * ξ * t), DifferentiableAt ℝ p y)
     (hp' : DifferentiableAt ℝ (deriv p) (x - x₀ + 4 * ξ * t))
     (hq : ∀ t x, q t x =
       p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) :
     DifferentiableAt ℝ (deriv (q t)) x :=
-  (hasDerivAt_deriv_travellingWave hp hp'.hasDerivAt hq).differentiableAt
+  (hasDerivAt_deriv_travelingWave hp hp'.hasDerivAt hq).differentiableAt
 
 /-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
 is differentiable near `y = x - x₀ + 4ξt` and satisfies `p''(y) = 4η²p(y) - 2p(y)³` solves the
 focusing cubic Schrödinger equation `iqₜ + qₓₓ = -2|q|²q` at `(t, x)`. -/
-theorem focusing_of_travellingWave
+theorem focusing_of_travelingWave
     (hp : ∀ᶠ y in nhds (x - x₀ + 4 * ξ * t), DifferentiableAt ℝ p y)
     (hp' : HasDerivAt (deriv p)
       (4 * η ^ 2 * p (x - x₀ + 4 * ξ * t) - 2 * p (x - x₀ + 4 * ξ * t) ^ 3) (x - x₀ + 4 * ξ * t))
@@ -140,7 +140,7 @@ theorem focusing_of_travellingWave
         4 * ξ ^ 2 * p (x - x₀ + 4 * ξ * t)) *
           cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) := by
     rw [iteratedDeriv_succ, iteratedDeriv_one]
-    refine (hasDerivAt_deriv_travellingWave hp hp' hq).deriv.trans ?_
+    refine (hasDerivAt_deriv_travelingWave hp hp' hq).deriv.trans ?_
     push_cast
     ring
   -- The modulus.
@@ -190,7 +190,7 @@ theorem differentiableAt_of_sechSoliton
     (hq : ∀ t x, q t x = (2 * η / Real.cosh (2 * η * (x - x₀ + 4 * ξ * t)) : ℝ) *
       cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) (t x : ℝ) :
     DifferentiableAt ℝ (q t) x :=
-  differentiableAt_of_travellingWave (hasDerivAt_sechSoliton_profile η _).differentiableAt hq
+  differentiableAt_of_travelingWave (hasDerivAt_sechSoliton_profile η _).differentiableAt hq
 
 /-- The sech soliton `q = 2η sech(2η(x - x₀ + 4ξt)) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` has a derivative
 in `x` that is differentiable in `x`. -/
@@ -198,7 +198,7 @@ theorem differentiableAt_deriv_of_sechSoliton
     (hq : ∀ t x, q t x = (2 * η / Real.cosh (2 * η * (x - x₀ + 4 * ξ * t)) : ℝ) *
       cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) (t x : ℝ) :
     DifferentiableAt ℝ (deriv (q t)) x :=
-  differentiableAt_deriv_of_travellingWave (eventually_differentiableAt_sechSoliton_profile η _)
+  differentiableAt_deriv_of_travelingWave (eventually_differentiableAt_sechSoliton_profile η _)
     (hasDerivAt_deriv_sechSoliton_profile η _).differentiableAt hq
 
 /-- The **sech soliton** `q = 2η sech(2η(x - x₀ + 4ξt)) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` solves the
@@ -207,7 +207,7 @@ theorem focusing_of_sechSoliton
     (hq : ∀ t x, q t x = (2 * η / Real.cosh (2 * η * (x - x₀ + 4 * ξ * t)) : ℝ) *
       cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) (t x : ℝ) :
     I * deriv (q · x) t + iteratedDeriv 2 (q t) x = -2 * ‖q t x‖ ^ 2 * q t x :=
-  focusing_of_travellingWave (eventually_differentiableAt_sechSoliton_profile η _)
+  focusing_of_travelingWave (eventually_differentiableAt_sechSoliton_profile η _)
     (hasDerivAt_deriv_sechSoliton_profile η _) hq
 
 end NLS
