@@ -25,8 +25,12 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   (`CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_fst`,
   `CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_snd`), the counterparts of Mathlib's
   `binaryProductIso_inv_comp_fst_apply` and `binaryProductIso_inv_comp_snd_apply`. The functor
-  `F ⨯ G` acts on pairs componentwise (`CategoryTheory.FunctorToTypes.map_prodMk`).
-* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`.
+  `F ⨯ G` acts on pairs componentwise (`CategoryTheory.FunctorToTypes.map_prodMk`). A
+  commutative square formed by the first projection of `FunctorToTypes.prod F G` and a map `a` is a
+  pullback if for all `x` and `y` with the same image there is exactly one `g` with `a (x, g) = y`
+  (`CategoryTheory.FunctorToTypes.isPullback_prod_fst_of_existsUnique`).
+* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`,
+  with its reindexing `CategoryTheory.FunctorToTypes.piReindex` along maps of index types.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
   `CategoryTheory.FunctorToTypes.sigma.ι`, and
@@ -81,12 +85,47 @@ lemma map_prodMk {a b : C} (f : a ⟶ b) (x : F.obj a) (y : G.obj a) :
   · rw [NatTrans.naturality_apply, prodMk_fst, prodMk_fst]
   · rw [NatTrans.naturality_apply, prodMk_snd, prodMk_snd]
 
+variable {F G} in
+/-- Let `a : prod F G ⟶ F'`, `p : F ⟶ E` and `q : F' ⟶ E` form a commutative square with the first
+projection. It is a pullback if for all `x` and `y` with the same image in `E` there is a unique `g`
+with `a (x, g) = y`. For an action `a` of `G` on `F = F'` over `E`, the condition says that `G` acts
+simply transitively on the fibres of `F` over `E`. -/
+lemma isPullback_prod_fst_of_existsUnique {F' E : C ⥤ Type w} {a : prod F G ⟶ F'} {p : F ⟶ E}
+    {q : F' ⟶ E} (w : prod.fst ≫ p = a ≫ q)
+    (h : ∀ (c : C) (x : F.obj c) (y : F'.obj c), p.app c x = q.app c y →
+      ∃! g : G.obj c, a.app c ((x, g) : F.obj c × G.obj c) = y) :
+    IsPullback prod.fst a p q := by
+  have hw (c : C) (z : (prod F G).obj c) : p.app c z.fst = q.app c (a.app c z) := by
+    simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, prod.fst_app,
+      TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using
+      ConcreteCategory.congr_hom (NatTrans.congr_app w c) z
+  refine IsPullback.of_forall_isPullback_app fun c ↦ (Types.isPullback_iff _ _ _ _).mpr
+    ⟨NatTrans.congr_app w c, ?_, fun x y hxy ↦ ?_⟩
+  · rintro ⟨x, g⟩ ⟨x', g'⟩ ⟨h₁, h₂⟩
+    obtain rfl : x = x' := by simpa using h₁
+    rw [(h c x _ (hw c (x, g'))).unique h₂ rfl]
+  · obtain ⟨g, hg, -⟩ := h c x y hxy
+    exact ⟨(x, g), by simp, hg⟩
+
 /-- The functor `A ↦ ∀ i, (F i).obj A` of tuples of values of a family `F : I → C ⥤ Type w`. -/
 -- Exposed so that later lemmas see the objects `∀ i, (F i).obj A` and the entrywise maps.
 @[expose, simps]
 def pi {I : Type w'} (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
   obj A := ∀ i, (F i).obj A
   map g := ↾fun x i => (F i).map g (x i)
+
+/-- Reindexing of tuples along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to `(y_{ζ i})_{i ∈ I}`.
+The universes of `I` and `J` agree so that both functors have the same target. -/
+@[expose, simps]
+def piReindex {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) :
+    pi F ⟶ pi fun i ↦ F (ζ i) where
+  app _ := ↾fun y i ↦ y (ζ i)
+
+@[simp] lemma piReindex_id {I : Type w'} (F : I → C ⥤ Type w) : piReindex F id = 𝟙 _ := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piReindex_comp {I J K : Type w'} (F : K → C ⥤ Type w) (ξ : I → J) (ζ : J → K) :
+    piReindex F ζ ≫ piReindex (fun j ↦ F (ζ j)) ξ = piReindex F (ζ ∘ ξ) := (rfl)
 
 /-- The pointwise disjoint union (sigma) functor `B ↦ Σ j, (X j).obj B` of a family
 `X : J → C ⥤ Type w`. -/

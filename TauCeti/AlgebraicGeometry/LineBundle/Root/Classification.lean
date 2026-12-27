@@ -64,6 +64,13 @@ lemma rescale_rescale (R : Root L n) (u v : Γ(X, ⊤)ˣ) :
   simp only [rescale, map_mul, Aut.mul_asIso, Iso.trans_hom]
   exact CostructuredArrow.map_comp.symm
 
+/-- Rescaling isomorphic roots by the same global unit gives isomorphic roots. -/
+lemma toSkeleton_rescale_congr {R S : Root L n} (h : toSkeleton R = toSkeleton S)
+    (v : Γ(X, ⊤)ˣ) : toSkeleton (R.rescale v) = toSkeleton (S.rescale v) := by
+  obtain ⟨f⟩ := toSkeleton_eq_toSkeleton_iff.mp h
+  exact congr_toSkeleton_of_iso
+    ((mapIso (L.unitsGlobalSectionsMulEquivCoreAut v).asIso.hom.iso n).functor.mapIso f)
+
 /-- Rescaling a power isomorphism preserves the Picard class of the root. -/
 @[simp]
 lemma picardClass_rescale (R : Root L n) (u : Γ(X, ⊤)ˣ) :

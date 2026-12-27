@@ -70,6 +70,9 @@ connecting map, which is an isomorphism (`TauCeti.ContCohomology.isIso_coindShor
 
 ## Main statements
 
+* `TauCeti.ContCohomology.subsingleton_continuousCohomology_subgroup_coindQuotient`: on a closed
+  subgroup `U` of a profinite group, `Coind_1^G M ⧸ M` has no cohomology in degree `n + 1` if `M`
+  has none in degree `n + 2`.
 * `TauCeti.ContCohomology.subsingleton_H1_discreteCoind_bot` and
   `subsingleton_H2_discreteCoind_bot`: **acyclicity of `Coind_1^G A`** in degrees one and two,
   for profinite `G`.
@@ -200,6 +203,18 @@ noncomputable def dimensionShiftIso (i : ℕ) (hi : 0 < i) :
 theorem dimensionShiftIso_inv (i : ℕ) (hi : 0 < i) :
     (dimensionShiftIso G M i hi).inv = (coindShortExact G ⊥ M).delta i := by
   rw [dimensionShiftIso, Iso.symm_inv, asIso_hom]
+
+variable {G M} in
+/-- **Dimension shifting on a closed subgroup** `U` of a profinite group `G`: if `Hⁿ⁺²(U, M)`
+vanishes, then `Hⁿ⁺¹(U, Coind_1^G M ⧸ M)` vanishes. -/
+theorem subsingleton_continuousCohomology_subgroup_coindQuotient [TotallyDisconnectedSpace G]
+    {U : Subgroup G} (hU : IsClosed (U : Set G)) (n : ℕ)
+    [Subsingleton (continuousCohomology (n + 1 + 1) (ofDiscreteModule ℤ U M))] :
+    Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ U (CoindQuotient G ⊥ M))) := by
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isCompact
+  have := subsingleton_continuousCohomology_subgroup_discreteCoind_bot M hU n
+  exact ((coindShortExact G ⊥ M).restrict U).coeffMap_proj_surjective
+    (n := n + 1) |>.subsingleton
 
 end DimensionShiftAll
 

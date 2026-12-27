@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Basic
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
+import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
@@ -19,6 +23,9 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 orthonormal two-frames (`0` if none exist); both are `1`-Lipschitz, `O(V)`-invariant, and attained
 in finite dimension `≥ 2`. For algebraic curvature tensors, Gram–Schmidt gives
 `r ![u, v, u, v] = det(Gram(u, v)) * r ![e₀, e₁, e₀, e₁]` and global Gram-determinant bounds.
+
+The slot action of an endomorphism vanishes on a null plane of a nonnegative four-tensor.
+At a minimizing orthonormal pair the slot action is determined by the sectional value.
 
 ## Main definitions & statements
 
@@ -40,6 +47,30 @@ open scoped InnerProductSpace NNReal Pointwise
 noncomputable section
 
 namespace TauCeti.FourTensor
+
+section NormedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- If the sectional evaluation is nonnegative on every pair and vanishes at `(u, v)`, the
+slot action of any continuous endomorphism vanishes at `![u, v, u, v]`. -/
+theorem endomorphismSlotSum_apply_eq_zero_of_sectional_nonneg {r : FourTensor V}
+    (hsec : ∀ u v, 0 ≤ r ![u, v, u, v]) {u v : V} (hzero : r ![u, v, u, v] = 0)
+    (A : V →L[ℝ] V) : r.endomorphismSlotSum A ![u, v, u, v] = 0 := by
+  let m : Fin 4 → V := ![u, v, u, v]
+  have hd : HasDerivAt (fun q : ℝ ↦ r (m + q • (A ∘ m)))
+      (r.endomorphismSlotSum A m) 0 := by
+    rw [endomorphismSlotSum_apply]
+    exact (r.hasFDerivAt m).hasLineDerivAt (A ∘ m)
+  refine IsLocalMin.hasDerivAt_eq_zero ?_ hd
+  refine Filter.Eventually.of_forall fun q ↦ ?_
+  have heq : m + q • (A ∘ m) = ![u + q • A u, v + q • A v, u + q • A u, v + q • A v] := by
+    ext i
+    fin_cases i <;> rfl
+  simpa only [heq, zero_smul, add_zero, m, hzero] using
+    hsec (u + q • A u) (v + q • A v)
+
+end NormedSpace
 
 section InnerProductSpace
 
@@ -186,35 +217,33 @@ theorem IsAlgebraicCurvature.exists_orthonormal_apply_self_eq_det_gram_mul {r : 
     ∃ e₀ e₁ : V, Orthonormal ℝ ![e₀, e₁] ∧
       e₀ ∈ Submodule.span ℝ {u, v} ∧ e₁ ∈ Submodule.span ℝ {u, v} ∧
       r ![u, v, u, v] = (Matrix.gram ℝ ![u, v]).det * r ![e₀, e₁, e₀, e₁] := by
-  have hnu : 0 < ‖u‖ := norm_pos_iff.2 (huv.ne_zero 0)
-  set e₀ : V := ‖u‖⁻¹ • u; set w : V := v - ⟪e₀, v⟫_ℝ • e₀
-  have he₀ : ‖e₀‖ = 1 := by simp [e₀, norm_smul, hnu.ne']
-  have he₀w : ⟪e₀, w⟫_ℝ = 0 := by
-    rw [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he₀]; ring
-  have hnw : 0 < ‖w‖ := norm_pos_iff.2 fun hw ↦
-    (LinearIndependent.pair_iff' (huv.ne_zero 0)).1 huv (⟪e₀, v⟫_ℝ * ‖u‖⁻¹)
-      (by rw [Matrix.cons_val_zero, mul_smul, ← sub_eq_zero.1 hw])
-  set e₁ : V := ‖w‖⁻¹ • w
-  have he₁ : ‖e₁‖ = 1 := by simp [e₁, norm_smul, hnw.ne']
-  have he₀e₁ : ⟪e₀, e₁⟫_ℝ = 0 := by simp [e₁, real_inner_smul_right, he₀w]
-  have hu_eq : u = ‖u‖ • e₀ := by simp [e₀, smul_smul, hnu.ne']
-  have hv_eq : v = ⟪e₀, v⟫_ℝ • e₀ + ‖w‖ • e₁ := by simp [e₁, smul_smul, hnw.ne', w]
-  have hgram : (Matrix.gram ℝ ![u, v]).det = ‖u‖ ^ 2 * ‖w‖ ^ 2 := by
-    simp only [Matrix.det_fin_two, Matrix.gram_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-    conv_lhs => rw [hu_eq, hv_eq]
-    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right]
-    simp only [real_inner_self_eq_norm_sq, real_inner_comm e₀ e₁, he₀, he₁, he₀e₁]; ring
-  have hr_eq : r ![u, v, u, v] = ‖u‖ ^ 2 * ‖w‖ ^ 2 * r ![e₀, e₁, e₀, e₁] := by
-    have h1 (a c d : V) : r ![a, a, c, d] = 0 := by linarith [hr.antisymm_first a a c d]
-    have h2 (a b c : V) : r ![a, b, c, c] = 0 := by linarith [hr.antisymm_last a b c c]
-    conv_lhs => rw [hu_eq, hv_eq]
-    simp only [r.apply_add_second, r.apply_add_fourth, r.apply_smul_first, r.apply_smul_second,
-      r.apply_smul_third, r.apply_smul_fourth, h1, h2]; ring
-  have he₀_mem : e₀ ∈ Submodule.span ℝ {u, v} :=
-    Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-  exact ⟨e₀, e₁, by simp [orthonormal_vecCons_iff, he₀, he₁, he₀e₁], he₀_mem,
-    Submodule.smul_mem _ _ (Submodule.sub_mem _ (Submodule.subset_span (by simp))
-      (Submodule.smul_mem _ _ he₀_mem)), by rw [hgram, hr_eq]⟩
+  obtain ⟨a, b, c, -, -, he⟩ := huv.exists_orthonormal_normalization
+  let e₀ : V := a • u
+  let e₁ : V := b • (v + c • u)
+  have hscale (T : FourTensor V) (hT : IsAlgebraicCurvature T) :
+      T ![e₀, e₁, e₀, e₁] = a ^ 2 * b ^ 2 * T ![u, v, u, v] := by
+    simp only [e₀, e₁, T.apply_smul_first, T.apply_smul_third, T.apply_smul_second,
+      T.apply_smul_fourth, T.apply_add_second, T.apply_add_fourth,
+      hT.isBivectorSymmetric.self_first, hT.isBivectorSymmetric.self_last]
+    ring
+  -- The triangular change of frame scales the Gram determinant by the same factor as `r`.
+  let A : Matrix (Fin 2) (Fin 2) ℝ := !![a, 0; b * c, b]
+  have hframe : (fun i ↦ ∑ j, A i j • ![u, v] j) = ![e₀, e₁] := by
+    funext i
+    fin_cases i <;> simp [A, Fin.sum_univ_two, e₀, e₁, smul_add, mul_smul, add_comm]
+  have hgram := Matrix.det_gram_matrix_smul A ![u, v]
+  rw [hframe, Matrix.gram_eq_one_iff_orthonormal.mpr he, Matrix.det_one] at hgram
+  have hdet : A.det ^ 2 = a ^ 2 * b ^ 2 := by
+    simp [A, Matrix.det_fin_two, mul_pow]
+  rw [hdet] at hgram
+  have hu : u ∈ Submodule.span ℝ {u, v} := Submodule.subset_span (by simp)
+  have hv : v ∈ Submodule.span ℝ {u, v} := Submodule.subset_span (by simp)
+  refine ⟨e₀, e₁, he, Submodule.smul_mem _ _ hu,
+    Submodule.smul_mem _ _ (Submodule.add_mem _ hv (Submodule.smul_mem _ _ hu)), ?_⟩
+  calc
+    r ![u, v, u, v] = (a ^ 2 * b ^ 2 * (Matrix.gram ℝ ![u, v]).det) * r ![u, v, u, v] := by
+      rw [← hgram, one_mul]
+    _ = (Matrix.gram ℝ ![u, v]).det * r ![e₀, e₁, e₀, e₁] := by rw [hscale r hr]; ring
 
 /-- For an algebraic curvature tensor `r`, `sectionalMin r` and `sectionalMax r` bound every
 sectional numerator `r ![u, v, u, v]` against `det(Gram(u, v))`. -/
@@ -237,6 +266,30 @@ end InnerProductSpace
 section FiniteDimensional
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- At a minimizing orthonormal pair, the slot action of curvature is the slot action
+of the constant-curvature tensor with the same sectional value. -/
+theorem _root_.Orthonormal.endomorphismSlotSum_apply_sectional_of_lower_bound {r : FourTensor V}
+    {u v : V} (huv : Orthonormal ℝ ![u, v]) {k : ℝ}
+    (hle : ∀ p q : V, k * constantCurvature V ![p, q, p, q] ≤ r ![p, q, p, q])
+    (hk : r ![u, v, u, v] = k) (A : V →L[ℝ] V) :
+    r.endomorphismSlotSum A ![u, v, u, v] = 2 * k * (⟪A u, u⟫_ℝ + ⟪A v, v⟫_ℝ) := by
+  have huv₀ : ⟪u, v⟫_ℝ = 0 := huv.2 (by decide : (0 : Fin 2) ≠ 1)
+  have hvu₀ : ⟪v, u⟫_ℝ = 0 := huv.2 (by decide : (1 : Fin 2) ≠ 0)
+  have huu : ⟪u, u⟫_ℝ = 1 := by simp [show ‖u‖ = 1 from huv.1 0]
+  have hvv : ⟪v, v⟫_ℝ = 1 := by simp [show ‖v‖ = 1 from huv.1 1]
+  let S := r - k • constantCurvature V
+  have hS (p q : V) : 0 ≤ S ![p, q, p, q] := by
+    simpa only [S, sub_apply, smul_apply, smul_eq_mul, sub_nonneg] using hle p q
+  have hS₀ : S ![u, v, u, v] = 0 := by
+    simp only [S, sub_apply, smul_apply, smul_eq_mul,
+      huv.constantCurvature_apply_self_eq_one, hk, mul_one, sub_self]
+  have hslot := endomorphismSlotSum_apply_eq_zero_of_sectional_nonneg hS hS₀ A
+  simp only [endomorphismSlotSum_apply_vec, S, sub_apply, smul_apply, smul_eq_mul,
+    constantCurvature_apply, huu, hvv, huv₀, hvu₀, mul_one, one_mul, mul_zero, zero_mul,
+    sub_zero, real_inner_comm (A u) u, real_inner_comm (A v) v] at hslot
+  rw [endomorphismSlotSum_apply_vec]
+  linarith only [hslot]
 
 /-- In dimension at least two, `sectionalMin r` is attained at an orthonormal pair `(u, v)`. -/
 theorem exists_orthonormal_eq_sectionalMin (hn : 2 ≤ Module.finrank ℝ V) (r : FourTensor V) :

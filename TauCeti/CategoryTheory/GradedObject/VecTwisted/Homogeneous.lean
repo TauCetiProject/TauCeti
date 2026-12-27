@@ -14,8 +14,13 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 An object of `VecTwisted R G c` is a graded module, so morphisms and coherence isomorphisms can be
 computed on homogeneous elements. This file provides the tensor product `x ⊗ y` of homogeneous
 elements, `VecTwisted.tmul`, and the action on it of tensor products of morphisms, of the
-associator, which multiplies `(x ⊗ y) ⊗ z` by `ω(i, j, k)` in degrees `i`, `j`, `k`, and of the left
-unitor.
+associator, which multiplies `(x ⊗ y) ⊗ z` by `ω(i, j, k)` in degrees `i`, `j`, `k`, and of the
+unitors.
+
+On the lines `δ_g` the coherence isomorphisms become scalars: with `δ_g ⊗ δ_h ≅ δ_{gh}` and
+`𝟙_ ≅ δ_1` (`VecTwisted.tensorUnitIsoDelta`), the associator is multiplication by `ω(g, h, l)`
+(`VecTwisted.deltaTensorIso_hom_whiskerRight_comp`) and the unitors are the multiplications
+`δ_1 ⊗ δ_g ⟶ δ_g` and `δ_g ⊗ δ_1 ⟶ δ_g`.
 
 A morphism `f : X ⊗ Y ⟶ 𝟙_` is then determined by a family of bilinear forms
 `VecTwisted.homForm f : X i × Y j → R` for `i + j = 0`. The evaluation of a dual is such a morphism.
@@ -32,6 +37,8 @@ element of `Xᘁ` in degree `-j` (`VecTwisted.exists_homForm_rightDual_evaluatio
   of maps out of `X ⊗ Y`.
 * `TauCeti.VecTwisted.associator_hom_hom_tmul`, `TauCeti.VecTwisted.associator_inv_hom_tmul`: the
   twisted associator on homogeneous elements.
+* `TauCeti.VecTwisted.tensorUnitIsoDelta`: the isomorphism of the tensor unit with `δ_1`.
+* `TauCeti.VecTwisted.deltaTensorIso_hom_whiskerRight_comp`: the associator on three lines `δ_g`.
 * `TauCeti.VecTwisted.homForm`, `TauCeti.VecTwisted.homForm_ext`: the bilinear forms of a morphism
   `X ⊗ Y ⟶ 𝟙_`.
 
@@ -151,10 +158,150 @@ theorem leftUnitor_hom_hom_tmul (X : VecTwisted R G c) {n : Additive G}
     ((λ_ X).hom.hom n).hom (tmul (𝟙_ _) X (zero_add n) r x) = unitCoeff r • x := by
   have hr : r = unitCoeff r • (unitCoeff (c := c)).symm 1 := by
     rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
-  have h : ((λ_ X).hom.hom n).hom (((λ_ X).inv.hom n).hom x) = x :=
-    congr((($((λ_ X).inv_hom_id)).hom n).hom x)
+  have h : ((λ_ X).hom.hom n).hom (((λ_ X).inv.hom n).hom x) = x := by
+    rw [← comp_hom_hom_apply, Iso.inv_hom_id, id_hom_hom_apply]
   rw [leftUnitor_inv_hom_apply] at h
   conv_lhs => rw [hr, map_smul, LinearMap.smul_apply, map_smul, h]
+
+/-- The inverse right unitor of `Vec^ω_G` tensors with the unit element on the right. -/
+theorem rightUnitor_inv_hom_apply (X : VecTwisted R G c) {n : Additive G} (x : X.obj n) :
+    ((ρ_ X).inv.hom n).hom x = tmul X (𝟙_ _) (add_zero n) x (unitCoeff.symm 1) :=
+  -- The unitor of `Vec^ω_G` is that of graded modules, whose inverse Mathlib computes.
+  congr(($(GradedObject.Monoidal.rightUnitor_inv_apply X.obj n)).hom x)
+
+/-- The right unitor of `Vec^ω_G` multiplies by the scalar of the unit factor. -/
+theorem rightUnitor_hom_hom_tmul (X : VecTwisted R G c) {n : Additive G} (x : X.obj n)
+    (r : (𝟙_ (VecTwisted R G c)).obj 0) :
+    ((ρ_ X).hom.hom n).hom (tmul X (𝟙_ _) (add_zero n) x r) = unitCoeff r • x := by
+  have hr : r = unitCoeff r • (unitCoeff (c := c)).symm 1 := by
+    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+  have h : ((ρ_ X).hom.hom n).hom (((ρ_ X).inv.hom n).hom x) = x := by
+    rw [← comp_hom_hom_apply, Iso.inv_hom_id, id_hom_hom_apply]
+  rw [rightUnitor_inv_hom_apply] at h
+  conv_lhs => rw [hr, map_smul, map_smul, h]
+
+/-- The element of `δ_g` corresponding to `1`, in a degree `n` equal to `g`. -/
+private def gen (g : G) {n : Additive G} (hn : n = Additive.ofMul g) :
+    (delta (c := c) g).obj n :=
+  (deltaObjIso g n hn).inv.hom 1
+
+private theorem eqToHom_hom_gen {g h : G} (e : g = h) {n : Additive G}
+    (hn : n = Additive.ofMul g) :
+    ((eqToHom (congrArg (delta (c := c)) e)).hom n).hom (gen g hn) =
+      gen h (hn.trans (congrArg _ e)) := by
+  subst e
+  simp
+
+/-- The identification `δ_g ⊗ δ_h ≅ δ_{gh}` sends `1 ⊗ 1` to `1`. -/
+private theorem deltaTensorIso_hom_hom_tmul_gen {g h : G} {i j n : Additive G}
+    (hi : i = Additive.ofMul g) (hj : j = Additive.ofMul h) (hn : i + j = n) :
+    ((deltaTensorIso (c := c) g h).hom.hom n).hom (tmul _ _ hn (gen g hi) (gen h hj)) =
+      gen (g * h) (by rw [← hn, hi, hj, ofMul_mul]) := by
+  subst i j n
+  rw [tmul_def]
+  refine congr(($(ι_deltaTensorIso_hom_hom (c := c) g h)).hom
+    (gen g rfl ⊗ₜ[R] gen h rfl)).trans ?_
+  simp only [gen, ofMul_mul, ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, Iso.inv_hom_id_apply]
+  -- What is left is the unitor `R ⊗ R ⟶ R` of `ModuleCat R` at `1 ⊗ 1`, that is `1 • 1`.
+  exact congrArg _ (one_smul R (1 : R))
+
+/-- Two morphisms out of an object isomorphic to `δ_g` agree as soon as they agree on the element
+corresponding to `1`. -/
+private theorem hom_ext_of_iso_delta {X Z : VecTwisted R G c} {g : G} (e : Z ≅ delta g)
+    {n : Additive G} (hn : n = Additive.ofMul g) {z : Z.obj n}
+    (hz : (e.hom.hom n).hom z = gen g hn) {f f' : Z ⟶ X}
+    (h : (f.hom n).hom z = (f'.hom n).hom z) : f = f' := by
+  subst n
+  have he : (e.inv.hom _).hom (gen g rfl) = z := by
+    rw [← hz, ← comp_hom_hom_apply, e.hom_inv_id, id_hom_hom_apply]
+  refine (cancel_epi e.inv).mp (hom_ext_delta ?_)
+  rw [comp_hom_hom_apply, comp_hom_hom_apply]
+  -- The argument is `gen g rfl` by definition.
+  exact (congrArg (f.hom _).hom he).trans (h.trans (congrArg (f'.hom _).hom he).symm)
+
+/-- The associator on the lines `δ_g`, `δ_h`, `δ_l` is multiplication by `ω(g, h, l)`, after both
+triple tensor products are identified with `δ_{ghl}`. -/
+theorem deltaTensorIso_hom_whiskerRight_comp (g h l : G) :
+    (deltaTensorIso (c := c) g h).hom ▷ delta l ≫ (deltaTensorIso (g * h) l).hom =
+      (((c.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹ : Rˣ) : R) •
+        (α_ (delta g) (delta h) (delta l)).hom ≫ delta g ◁ (deltaTensorIso h l).hom ≫
+          (deltaTensorIso g (h * l)).hom ≫ eqToHom (congrArg delta (mul_assoc g h l).symm) := by
+  obtain ⟨n, hn⟩ : ∃ n, Additive.ofMul g + Additive.ofMul h + Additive.ofMul l = n := ⟨_, rfl⟩
+  have hn' : n = Additive.ofMul (g * h * l) := hn.symm
+  have hz : (((deltaTensorIso (c := c) g h).hom ▷ delta l ≫ (deltaTensorIso (g * h) l).hom).hom
+      n).hom (tmul _ _ hn (tmul _ _ rfl (gen g rfl) (gen h rfl)) (gen l rfl)) =
+        gen (g * h * l) hn' := by
+    rw [comp_hom_hom_apply, whiskerRight_hom_tmul, deltaTensorIso_hom_hom_tmul_gen,
+      deltaTensorIso_hom_hom_tmul_gen]
+  refine hom_ext_of_iso_delta (whiskerRightIso (deltaTensorIso g h) _ ≪≫ deltaTensorIso _ _)
+    hn' hz (hz.trans ?_)
+  simp only [ObjectProperty.smul_hom, TwistedGradedObject.smul_apply, ModuleCat.hom_smul,
+    LinearMap.smul_apply, comp_hom_hom_apply]
+  rw [associator_hom_hom_tmul _ _ _ rfl hn rfl ((add_assoc _ _ _).symm.trans hn)]
+  simp only [map_smul]
+  rw [whiskerLeft_hom_tmul, deltaTensorIso_hom_hom_tmul_gen, deltaTensorIso_hom_hom_tmul_gen,
+    eqToHom_hom_gen (mul_assoc g h l).symm, smul_smul, Units.inv_mul, one_smul]
+
+/-- The unit of `Vec^ω_G` is the line in degree `1`. -/
+def tensorUnitIsoDelta : 𝟙_ (VecTwisted R G c) ≅ delta 1 where
+  hom := toDelta _ 1 unitCoeff.toLinearMap
+  inv := deltaHom _ 1 (unitCoeff.symm 1)
+  hom_inv_id := by
+    refine hom_ext_deltaHom fun g x ↦ ?_
+    obtain rfl | hg := eq_or_ne g 1
+    · rw [deltaHom_comp_toDelta_assoc, Linear.smul_comp, Category.id_comp, Category.comp_id,
+        ← deltaHomEquiv_symm_apply, ← deltaHomEquiv_symm_apply, ← map_smul]
+      congr 1
+      exact unitCoeff.injective (by simp)
+    · have := ModuleCat.isZero_iff_subsingleton.mp
+        (isZero_tensorUnit_obj (R := R) (c := c) (n := Additive.ofMul g) hg)
+      rw [Subsingleton.elim x 0, ← deltaHomEquiv_symm_apply, map_zero, Limits.zero_comp,
+        Limits.zero_comp]
+  inv_hom_id := by
+    rw [deltaHom_comp_toDelta]
+    simp
+
+/-- The isomorphism from the unit to `δ_1` is given by the functional `VecTwisted.unitCoeff`. -/
+@[simp]
+theorem tensorUnitIsoDelta_hom :
+    (tensorUnitIsoDelta (R := R) (c := c)).hom = toDelta _ 1 unitCoeff.toLinearMap := (rfl)
+
+/-- The isomorphism from `δ_1` to the unit is given by the unit element. -/
+@[simp]
+theorem tensorUnitIsoDelta_inv :
+    (tensorUnitIsoDelta (R := R) (c := c)).inv = deltaHom _ 1 (unitCoeff.symm 1) := (rfl)
+
+/-- The inverse of `VecTwisted.tensorUnitIsoDelta` sends `1` to the unit element. -/
+private theorem tensorUnitIsoDelta_inv_hom_gen :
+    ((tensorUnitIsoDelta (R := R) (c := c)).inv.hom 0).hom (gen 1 ofMul_one.symm) =
+      unitCoeff.symm 1 := by
+  rw [tensorUnitIsoDelta_inv]
+  exact deltaHom_apply _ 1 _
+
+/-- Multiplication `δ_1 ⊗ δ_g ⟶ δ_g` is the left unitor. -/
+theorem tensorUnitIsoDelta_inv_whiskerRight_comp_leftUnitor (g : G) :
+    tensorUnitIsoDelta.inv ▷ delta (c := c) g ≫ (λ_ (delta g)).hom =
+      (deltaTensorIso 1 g).hom ≫ eqToHom (congrArg delta (one_mul g)) := by
+  have hz : (((deltaTensorIso (c := c) 1 g).hom ≫ eqToHom (congrArg delta (one_mul g))).hom
+      (.ofMul g)).hom (tmul _ _ (zero_add _) (gen 1 ofMul_one.symm) (gen g rfl)) = gen g rfl := by
+    rw [comp_hom_hom_apply, deltaTensorIso_hom_hom_tmul_gen, eqToHom_hom_gen (one_mul g)]
+  refine hom_ext_of_iso_delta (deltaTensorIso 1 g ≪≫ eqToIso (congrArg delta (one_mul g))) rfl
+    hz (Eq.trans ?_ hz.symm)
+  rw [comp_hom_hom_apply, whiskerRight_hom_tmul, tensorUnitIsoDelta_inv_hom_gen,
+    leftUnitor_hom_hom_tmul, LinearEquiv.apply_symm_apply, one_smul]
+
+/-- Multiplication `δ_g ⊗ δ_1 ⟶ δ_g` is the right unitor. -/
+theorem whiskerLeft_tensorUnitIsoDelta_inv_comp_rightUnitor (g : G) :
+    delta (c := c) g ◁ tensorUnitIsoDelta.inv ≫ (ρ_ (delta g)).hom =
+      (deltaTensorIso g 1).hom ≫ eqToHom (congrArg delta (mul_one g)) := by
+  have hz : (((deltaTensorIso (c := c) g 1).hom ≫ eqToHom (congrArg delta (mul_one g))).hom
+      (.ofMul g)).hom (tmul _ _ (add_zero _) (gen g rfl) (gen 1 ofMul_one.symm)) = gen g rfl := by
+    rw [comp_hom_hom_apply, deltaTensorIso_hom_hom_tmul_gen, eqToHom_hom_gen (mul_one g)]
+  refine hom_ext_of_iso_delta (deltaTensorIso g 1 ≪≫ eqToIso (congrArg delta (mul_one g))) rfl
+    hz (Eq.trans ?_ hz.symm)
+  rw [comp_hom_hom_apply, whiskerLeft_hom_tmul, tensorUnitIsoDelta_inv_hom_gen,
+    rightUnitor_hom_hom_tmul, LinearEquiv.apply_symm_apply, one_smul]
 
 /-- The bilinear form on the components of `X` and `Y` in opposite degrees given by a morphism
 `X ⊗ Y ⟶ 𝟙_` of `Vec^ω_G`: the scalar of the image of `x ⊗ y`. -/

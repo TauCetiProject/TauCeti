@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Topology.Order.Cadlag
@@ -28,10 +29,18 @@ time and every `ξ`, without any measurability:
 * the paths are càdlàg (`MeasureTheory.isCadlag_singleJump`), converge to `ξ 1_{S < t}` at `t` from
   the left (`MeasureTheory.tendsto_singleJump_nhdsLT`) and have limit `ξ 1_{S < ∞}` at infinity
   (`MeasureTheory.tendsto_singleJump_atTop`);
+* the value at the predecessor of `t` is also `ξ 1_{S < t}`
+  (`MeasureTheory.singleJump_of_covBy`), and the value at `t` is `ξ 1_{S < t} + ξ 1_{S = t}`
+  (`MeasureTheory.singleJump_eq_indicator_lt_add_indicator_eq`), so the jump at `t` is
+  `ξ 1_{S = t}`, almost surely for any process indistinguishable from the single-jump process
+  (`ProbabilityTheory.Indistinguishable.ae_jump_singleJump`);
 * the total variation of a path is at most `‖ξ‖` (`MeasureTheory.eVariationOn_singleJump_le`);
 * stopping at `τ` keeps the jump exactly on the event `{S ≤ τ}`
   (`MeasureTheory.stoppedProcess_singleJump`), and stopping at `τ` while killing the process where
   `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`).
+
+If `S` is a deterministic time `s`, the path is the indicator function `ξ 1_{[s, ∞)}`
+(`MeasureTheory.singleJump_coe_apply`).
 
 Measurability enters when `S` is a stopping time. The process is then in `L^p`, or integrable, at
 every time as soon as `ξ` is (`MeasureTheory.IsStoppingTime.memLp_singleJump`,
@@ -59,7 +68,7 @@ proofs are written from the mathematics.
 
 public section
 
-open Filter Set
+open Filter ProbabilityTheory Set
 open scoped ENNReal Topology
 
 namespace MeasureTheory
@@ -139,6 +148,13 @@ end Values
 theorem singleJump_of_lt [Preorder ι] [Zero E] {S : Ω → WithTop ι} {ξ : Ω → E} {t : ι} {ω : Ω}
     (h : t < S ω) : singleJump S ξ t ω = 0 :=
   singleJump_of_not_le h.not_ge
+
+/-- The path of a process with a single jump at the deterministic time `s` is the step function
+`ξ ω 1_{[s, ∞)}`. -/
+theorem singleJump_coe_apply [Preorder ι] [Zero E] (s : ι) (ξ : Ω → E) (t : ι) (ω : Ω) :
+    singleJump (fun _ ↦ (s : WithTop ι)) ξ t ω = (Ici s).indicator (fun _ ↦ ξ ω) t := by
+  classical
+  simp [singleJump_apply, indicator_apply]
 
 /-- Restricting the jump to `{S < ∞}` does not change the single-jump process. -/
 @[simp]
@@ -227,6 +243,38 @@ theorem tendsto_singleJump_nhdsLT [LinearOrder ι] [TopologicalSpace ι] [OrderC
   · filter_upwards [self_mem_nhdsWithin] with s hs
     rw [singleJump_of_lt ((WithTop.coe_lt_coe.2 hs).trans_le (not_lt.1 h)),
       indicator_of_notMem (by simpa using h)]
+
+/-- If `r` is the predecessor of `t`, the value at `r` of a single-jump process is `ξ 1_{S < t}`. -/
+theorem singleJump_of_covBy [LinearOrder ι] [Zero E] (S : Ω → WithTop ι) (ξ : Ω → E) (ω : Ω)
+    {r t : ι} (hr : r ⋖ t) : singleJump S ξ r ω = {ω | S ω < t}.indicator ξ ω := by
+  simp_rw [(WithTop.coe_covBy_coe.2 hr).lt_iff_le_left, singleJump_eq_indicator]
+
+/-- The value at `t` of a single-jump process is the sum of `ξ 1_{S < t}`, its value just before
+`t`, and of `ξ 1_{S = t}`, its jump at `t`. -/
+theorem singleJump_eq_indicator_lt_add_indicator_eq [PartialOrder ι] [AddZeroClass E]
+    (S : Ω → WithTop ι) (ξ : Ω → E) (t : ι) (ω : Ω) :
+    singleJump S ξ t ω = {ω | S ω < t}.indicator ξ ω + {ω | S ω = t}.indicator ξ ω := by
+  classical
+  rcases eq_or_ne (S ω) t with h | h
+  · simp [h]
+  · simp [singleJump_apply, indicator_apply, lt_iff_le_and_ne, h]
+
+/-- **The jumps of a single-jump process.** Almost surely, the path of a process indistinguishable
+from `ξ 1_{[[S, ∞[[}` jumps by `ξ 1_{S = t}` at every time `t`. The jump is given by the left limit,
+and by the value at the predecessor of `t` if there is one. -/
+theorem _root_.ProbabilityTheory.Indistinguishable.ae_jump_singleJump [LinearOrder ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [AddGroup E] [TopologicalSpace E]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → E} {ξ : Ω → E}
+    (hX : X ≡ᵐ[P] singleJump S ξ) :
+    ∀ᵐ ω ∂P, ∀ t : ι,
+      Tendsto (X · ω) (𝓝[<] t) (𝓝 (X t ω - {ω | S ω = t}.indicator ξ ω)) ∧
+      ∀ r, r ⋖ t → X r ω = X t ω - {ω | S ω = t}.indicator ξ ω := by
+  filter_upwards [hX] with ω hω t
+  have h : X t ω - {ω | S ω = t}.indicator ξ ω = {ω | S ω < t}.indicator ξ ω := by
+    rw [hω, singleJump_eq_indicator_lt_add_indicator_eq, add_sub_cancel_right]
+  rw [h]
+  simp only [hω]
+  exact ⟨tendsto_singleJump_nhdsLT S ξ t ω, fun r hr ↦ singleJump_of_covBy S ξ ω hr⟩
 
 /-- The limit at infinity of a single-jump process is `ξ 1_{S < ∞}`; the limit is attained as soon
 as the jump has occurred. -/

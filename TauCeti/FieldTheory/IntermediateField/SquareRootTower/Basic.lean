@@ -29,8 +29,10 @@ over `ℚ` are powers of two.
   square roots;
 * `IntermediateField.isSquareRootTower_iff_exists_fin`: the same condition for a finite sequence
   `β₀, …, β_{r-1}` with `βᵢ² ∈ K(β₀, …, β_{i-1})`;
-* `IntermediateField.IsSquareRootTower.sup`, `IntermediateField.IsSquareRootTower.map`: composita
-  and images of towers;
+* `IntermediateField.IsSquareRootTower.sup`, `IntermediateField.IsSquareRootTower.iSup`,
+  `IntermediateField.IsSquareRootTower.map`: finite composita and images of towers;
+* `IntermediateField.isSquareRootTower_map_iff`, `IntermediateField.isSquareRootTower_top_iff`:
+  being a tower of square roots does not depend on the ambient field;
 * `IntermediateField.IsSquareRootTower.exists_finrank_eq_two_pow_of_le`,
   `IntermediateField.IsSquareRootTower.exists_natDegree_minpoly_eq_two_pow`: subfields and elements
   of a tower have degree a power of two;
@@ -78,6 +80,13 @@ theorem sup (hE : E.IsSquareRootTower) (hF : F.IsSquareRootTower) :
   | sup_adjoin _ hx ih =>
     rw [← sup_assoc]
     exact ih.sup_adjoin (le_sup_right (a := E) hx)
+
+/-- The compositum of finitely many towers of square roots is a tower of square roots. -/
+theorem iSup {ι : Type*} [Finite ι] {F : ι → IntermediateField K L}
+    (hF : ∀ i, (F i).IsSquareRootTower) : (⨆ i, F i).IsSquareRootTower := by
+  have := Fintype.ofFinite ι
+  rw [← Finset.sup_univ_eq_iSup]
+  exact Finset.sup_induction .bot (fun _ h₁ _ h₂ ↦ h₁.sup h₂) fun i _ ↦ hF i
 
 /-- The image of a tower of square roots under a `K`-algebra homomorphism is a tower of square
 roots. -/
@@ -128,6 +137,37 @@ theorem exists_natDegree_minpoly_eq_two_pow (hF : F.IsSquareRootTower) {z : L} (
   exact hF.exists_finrank_eq_two_pow_of_le (adjoin_simple_le_iff.2 hz)
 
 end IsSquareRootTower
+
+/-- An intermediate field is a tower of square roots exactly when its image under a `K`-algebra
+homomorphism is one. -/
+@[simp]
+theorem isSquareRootTower_map_iff {F : IntermediateField K L} {f : L →ₐ[K] L'} :
+    (F.map f).IsSquareRootTower ↔ F.IsSquareRootTower := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map f⟩
+  generalize hG : F.map f = G at h
+  induction h generalizing F with
+  | bot =>
+    rw [map_injective f (hG.trans (map_bot f).symm)]
+    exact .bot
+  | @sup_adjoin G x _ hx ih =>
+    have hxF : x ∈ F.map f := by
+      rw [hG]
+      exact le_sup_right (a := G) (mem_adjoin_simple_self K x)
+    obtain ⟨y, -, rfl⟩ := (mem_map F).1 hxF
+    have hGf : (G.comap f).map f = G := map_comap_eq_self <| by
+      rw [AlgHom.fieldRange_eq_map]
+      exact (le_sup_left.trans hG.ge).trans (map_mono f le_top)
+    have hF : F = G.comap f ⊔ adjoin K {y} := map_injective f <| by
+      rw [hG, map_sup, hGf, adjoin_map, Set.image_singleton]
+    rw [hF]
+    exact (ih hGf).sup_adjoin (mem_comap.2 (by rwa [map_pow]))
+
+/-- **Being a tower of square roots is intrinsic**: an intermediate field `F` of `L / K` is a tower
+of square roots in `L` exactly when `F / K` is a tower of square roots in `F` itself. -/
+@[simp]
+theorem isSquareRootTower_top_iff {F : IntermediateField K L} :
+    (⊤ : IntermediateField K F).IsSquareRootTower ↔ F.IsSquareRootTower := by
+  rw [← isSquareRootTower_map_iff (f := F.val), ← AlgHom.fieldRange_eq_map, fieldRange_val]
 
 /-- For a sequence `β₀, …, β_r`, the condition `βᵢ² ∈ K(β₀, …, β_{i-1})` for all `i` consists of the
 same condition for the sequence `β₀, …, β_{r-1}` and the condition for the last term `β_r`. -/

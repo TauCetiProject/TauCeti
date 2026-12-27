@@ -45,6 +45,8 @@ any universes (`CategoryTheory.nerve.toStdSimplex`).
   the greatest element of the chain.
 * `CategoryTheory.nerve.toStdSimplex`: the map from the nerve of a category to `Δ[n]` given by a
   functor to `Fin (n + 1)`.
+* `CategoryTheory.nerve.orderHomEquiv`: the `n`-simplices of the nerve of a preorder are the
+  monotone maps from `Fin (n + 1)`.
 -/
 
 public section
@@ -224,5 +226,36 @@ lemma toStdSimplex_comp_yonedaEquiv_symm (H : C ⥤ Fin (n + 1)) (G : Composable
   rfl
 
 end ToStdSimplex
+
+section OrderHom
+
+variable {n : ℕ} {Q : Type u} [Preorder Q]
+
+/-- The `n`-simplices of the nerve of a preorder are the monotone maps from `Fin (n + 1)`. -/
+def orderHomEquiv : (Fin (n + 1) →o P) ≃ (nerve P) _⦋n⦌ :=
+  OrderHom.equivFunctor.trans objEquiv.symm
+
+@[simp]
+lemma orderHomEquiv_obj (s : Fin (n + 1) →o P) (i : Fin (n + 1)) :
+    (orderHomEquiv s).obj i = s i := by
+  simp [orderHomEquiv, objEquiv_symm_eq]
+
+@[simp]
+lemma orderHomEquiv_symm_apply (x : (nerve P) _⦋n⦌) (i : Fin (n + 1)) :
+    orderHomEquiv.symm x i = x.obj i := by
+  rw [← orderHomEquiv_obj, Equiv.apply_symm_apply]
+
+/-- The `i`-th face of a chain omits its `i`-th element. -/
+@[simp]
+lemma δ_orderHomEquiv (s : Fin (n + 2) →o P) (i : Fin (n + 2)) :
+    (nerve P).δ i (orderHomEquiv s) = orderHomEquiv (s.comp i.succAboveOrderEmb.toOrderHom) :=
+  nerve.ext_of_isThin <| funext fun j ↦ (δ_obj i (orderHomEquiv s) j).trans (by simp)
+
+@[simp]
+lemma nerveMap_app_orderHomEquiv (f : P →o Q) (s : Fin (n + 1) →o P) :
+    (nerveMap f.monotone.functor).app _ (orderHomEquiv s) = orderHomEquiv (f.comp s) :=
+  nerve.ext_of_isThin <| funext fun i ↦ by simp [nerveMap_app_obj]
+
+end OrderHom
 
 end CategoryTheory.nerve
