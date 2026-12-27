@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
 import TauCeti.RingTheory.AdicCompletion.KernelClosure
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 
 /-!
 # Augmentation of a completed divided-power envelope
@@ -75,12 +77,12 @@ theorem map_augmentationIdeal_le_ker_augment :
 /-- On the algebraic envelope the augmentation has kernel exactly the positive
 divided powers if the original map has kernel `I`. -/
 theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
-    RingHom.ker ((augment p f hf hp).comp (algebraMap D Dhat)) = augmentationIdeal p I := by
-  have hle := Ideal.map_le_iff_le_comap.mp (map_augmentationIdeal_le_ker_augment p f hf hp)
+    RingHom.ker ((augment p f hker.ge hp).comp (algebraMap D Dhat)) = augmentationIdeal p I := by
+  have hle := Ideal.map_le_iff_le_comap.mp (map_augmentationIdeal_le_ker_augment p f hker.ge hp)
   refine le_antisymm (fun d hd ↦ ?_) hle
   obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_augmentationIdeal p I d
-  have hz : augment p f hf hp (algebraMap D Dhat (d - algebraMap A D a)) = 0 := hle ha
-  have hd' : augment p f hf hp (algebraMap D Dhat d) = 0 := hd
+  have hz : augment p f hker.ge hp (algebraMap D Dhat (d - algebraMap A D a)) = 0 := hle ha
+  have hd' : augment p f hker.ge hp (algebraMap D Dhat d) = 0 := hd
   rw [map_sub, map_sub, hd', ← IsScalarTower.algebraMap_apply A D Dhat,
     augment_algebraMap, zero_sub, neg_eq_zero] at hz
   have hm := algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr hz)
@@ -89,15 +91,17 @@ theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
 /-- For a surjection with kernel `I`, the completed augmentation kernel is the
 p-adic closure of the extended ideal of positive divided powers. -/
 theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
-    RingHom.ker (augment p f hf hp) =
+    RingHom.ker (augment p f hker.ge hp) =
       ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure := by
-  have hsurj : Function.Surjective ((augment p f hf hp).comp (algebraMap D Dhat)) := by
+  have hsurj : Function.Surjective ((augment p f hker.ge hp).comp (algebraMap D Dhat)) := by
     intro t
     obtain ⟨a, rfl⟩ := hs t
     exact ⟨algebraMap A D a, by
       rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply A D Dhat, augment_algebraMap]⟩
-  rw [(augment p f hf hp).ker_eq_topologicalClosure_map_ker_comp (isAdic p I) hsurj,
-    ker_augment_comp_algebraMap p f hf hp hker]
+  rw [(augment p f hker.ge hp).ker_eq_topologicalClosure_map_ker_comp
+    (Submodule.fg_span_singleton (p : D)) (by rw [Ideal.map_span_natCast]; infer_instance)
+    (by rw [Ideal.map_span_natCast]; exact isAdic p I) hsurj,
+    ker_augment_comp_algebraMap p f hp hker]
 
 /-- The augmentation is determined by its values on the base ring. -/
 theorem augment_unique (g : Dhat →+* T) (hg : ∀ a, g (algebraMap A Dhat a) = f a) :
@@ -116,8 +120,8 @@ theorem augment_surjective (hs : Function.Surjective f) :
 extended augmentation ideal is canonically isomorphic to the target. -/
 def quotientAugmentationIdealEquiv (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
     (Dhat ⧸ ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure) ≃+* T :=
-  (Ideal.quotEquivOfEq (ker_augment p f hker.ge hp hs hker).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (augment_surjective p f hker.ge hp hs))
+  RingHom.quotientEquivOfEqKer (augment_surjective p f hker.ge hp hs)
+    (ker_augment p f hp hs hker).symm
 
 /-- The quotient equivalence sends the class of an element to its augmentation. -/
 @[simp]
@@ -125,7 +129,7 @@ theorem quotientAugmentationIdealEquiv_mk (hs : Function.Surjective f)
     (hker : RingHom.ker f = I) (x : Dhat) :
     quotientAugmentationIdealEquiv p f hp hs hker (Ideal.Quotient.mk _ x) =
       augment p f hker.ge hp x := by
-  simp [quotientAugmentationIdealEquiv]
+  rw [quotientAugmentationIdealEquiv, RingHom.quotientEquivOfEqKer_mk]
 
 /-- The augmentation agrees with the principal augmentation in every presentation. -/
 theorem augment_presentation {ξ : A} (h : I = span {ξ}) (x : Dhat) :

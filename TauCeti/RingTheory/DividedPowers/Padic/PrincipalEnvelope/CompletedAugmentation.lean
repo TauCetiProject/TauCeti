@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completion
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Quotient
 import TauCeti.RingTheory.AdicCompletion.KernelClosure
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The augmentation of the completed principal Fontaine envelope
@@ -85,11 +86,13 @@ local notation "D" => periodPDEnvelope p A ξ
 local notation "Dhat" => periodPDEnvelopeCompletion p A ξ
 
 private theorem surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp (f : A →+* B)
-    (hξ : f ξ = 0) (hp : IsRegular (p : B)) (hf : Function.Surjective f)
+    (hp : IsRegular (p : B)) (hf : Function.Surjective f)
     (hker : RingHom.ker f = Ideal.span {ξ}) :
+    let hξ : f ξ = 0 := (Ideal.span_singleton_le_iff_mem (RingHom.ker f)).mp hker.ge
     Function.Surjective ((f.augmentPeriodPDEnvelopeCompletion hξ hp).comp (algebraMap D Dhat)) ∧
       ker ((f.augmentPeriodPDEnvelopeCompletion hξ hp).comp (algebraMap D Dhat)) =
         periodPDEnvelope.xiIdeal p A ξ := by
+  intro hξ
   have hcomp : (f.augmentPeriodPDEnvelopeCompletion hξ hp).comp (algebraMap D Dhat) =
       f.augmentPeriodPDEnvelope hξ hp :=
     RingHom.ext (f.augmentPeriodPDEnvelopeCompletion_of hξ hp)
@@ -104,9 +107,10 @@ theorem exists_mem_xiIdeal_sub_mem_pow (f : A →+* B) (hξ : f ξ = 0)
     (hx : f.augmentPeriodPDEnvelopeCompletion hξ hp x = 0) (n : ℕ) :
     ∃ y ∈ periodPDEnvelope.xiIdeal p A ξ,
       x - algebraMap D Dhat y ∈ Ideal.span {(p : Dhat)} ^ n := by
-  obtain ⟨hs, hk⟩ := f.surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp hξ hp hf hker
-  simpa only [hk] using
-    (f.augmentPeriodPDEnvelopeCompletion hξ hp).exists_mem_ker_comp_sub_mem_pow hs x hx n
+  obtain ⟨hs, hk⟩ := f.surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp hp hf hker
+  simpa only [hk, Ideal.map_span_natCast] using
+    (f.augmentPeriodPDEnvelopeCompletion hξ hp).exists_mem_ker_comp_sub_mem_pow
+      (Submodule.fg_span_singleton (p : D)) hs x hx n
 
 open Topology in
 /-- The kernel of the completed augmentation is precisely the closure of the image of
@@ -116,9 +120,10 @@ theorem coe_ker_augmentPeriodPDEnvelopeCompletion (f : A →+* B) (hξ : f ξ = 
     (hker : RingHom.ker f = Ideal.span {ξ}) :
     (RingHom.ker (f.augmentPeriodPDEnvelopeCompletion hξ hp) : Set Dhat) =
       closure (algebraMap D Dhat '' (periodPDEnvelope.xiIdeal p A ξ : Set D)) := by
-  obtain ⟨hs, hk⟩ := f.surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp hξ hp hf hker
+  obtain ⟨hs, hk⟩ := f.surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp hp hf hker
   rw [(f.augmentPeriodPDEnvelopeCompletion hξ hp).coe_ker_eq_closure_image_ker_comp
-    (periodPDEnvelopeCompletion.isAdic p A ξ) hs, hk]
+    (Submodule.fg_span_singleton (p : D)) (by rw [Ideal.map_span_natCast]; infer_instance)
+    (by rw [Ideal.map_span_natCast]; exact periodPDEnvelopeCompletion.isAdic p A ξ) hs, hk]
 
 /-- The completed augmentation kernel, as an ideal, is the closure of the extension of
 the positive divided power ideal. -/
@@ -127,9 +132,10 @@ theorem ker_augmentPeriodPDEnvelopeCompletion (f : A →+* B) (hξ : f ξ = 0)
     (hker : RingHom.ker f = Ideal.span {ξ}) :
     RingHom.ker (f.augmentPeriodPDEnvelopeCompletion hξ hp) =
       ((periodPDEnvelope.xiIdeal p A ξ).map (algebraMap D Dhat)).topologicalClosure := by
-  obtain ⟨hs, hk⟩ := f.surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp hξ hp hf hker
+  obtain ⟨hs, hk⟩ := f.surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp hp hf hker
   rw [(f.augmentPeriodPDEnvelopeCompletion hξ hp).ker_eq_topologicalClosure_map_ker_comp
-    (periodPDEnvelopeCompletion.isAdic p A ξ) hs, hk]
+    (Submodule.fg_span_singleton (p : D)) (by rw [Ideal.map_span_natCast]; infer_instance)
+    (by rw [Ideal.map_span_natCast]; exact periodPDEnvelopeCompletion.isAdic p A ξ) hs, hk]
 
 /-- The completed principal envelope modulo its closed positive divided power ideal is
 the target of the original surjection with kernel `(ξ)`. For Fontaine data this is `O_C`. -/

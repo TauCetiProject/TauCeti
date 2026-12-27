@@ -17,8 +17,9 @@ functorial in the untilt. This gives an action by p-adic integer algebra endomor
 before choosing any generator. It respects divided powers, commutes with Witt Frobenius
 and agrees with `TauCeti.Perfectoid.ACris.galoisAction` in every principal presentation.
 
-Fontaine's map also extends to the completed envelope of its kernel. This augmentation
-agrees with the principal augmentations and is natural in the untilt.
+When p is regular in the untilt, Fontaine's map extends to the completed envelope of
+its kernel. This augmentation agrees with the principal augmentations and is natural
+for maps between untilts in which p is regular.
 
 The action fixes the unramified constants attached to any fixed Cohen inclusion.
 This supplies the integral scalar compatibility needed before inverting p and the
@@ -150,7 +151,7 @@ theorem ker_theta (hp : IsRegular (p : R)) (hs : Function.Surjective (fontaineTh
     RingHom.ker (theta p hp) =
       ((periodPDEnvelopeOfIdeal.augmentationIdeal p (kerθ R)).map
         (algebraMap (periodPDEnvelopeOfIdeal p (kerθ R)) (D R))).topologicalClosure :=
-  Completion.ker_augment p (fontaineTheta R p) le_rfl hp hs rfl
+  Completion.ker_augment p (fontaineTheta R p) hp hs rfl
 
 /-- The values on Witt vectors determine the crystalline augmentation. -/
 theorem theta_unique (hp : IsRegular (p : R)) (g : D R →+* R)

@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Subring
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The Fontaine envelope of an ideal
@@ -186,25 +187,21 @@ theorem algebraMap_mem_augmentationIdeal {x : A} (hx : x ∈ I) :
 divided powers. -/
 theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
     ∃ a : A, d - algebraMap A D a ∈ augmentationIdeal p I := by
-  let q := Ideal.Quotient.mkₐ A (augmentationIdeal p I)
-  let S := (⊥ : Subalgebra A (D ⧸ augmentationIdeal p I)).comap q
-  have h : D ≤ S.map (periodPDEnvelopeOfIdeal p I).val := by
-    conv_lhs => rw [periodPDEnvelopeOfIdeal_eq_iSup]
-    refine iSup_le fun x y hy ↦ ?_
-    let z : periodPDEnvelope p A x := ⟨y, hy⟩
-    obtain ⟨a, ha⟩ := periodPDEnvelope.exists_sub_algebraMap_mem_xiIdeal p A x z
-    refine Subalgebra.mem_map.mpr ⟨inclusion p I x z,
-      (Subalgebra.mem_comap _ q _).mpr (Algebra.mem_bot.mpr ⟨a, ?_⟩), rfl⟩
-    rw [← q.commutes]
-    apply Eq.symm
-    apply Ideal.Quotient.eq.mpr
-    have hm := Ideal.mem_map_of_mem (inclusion p I x).toRingHom ha
-    exact le_iSup (fun t : I ↦ (periodPDEnvelope.xiIdeal p A t).map
-      (inclusion p I t).toRingHom) x (by simpa using hm)
-  obtain ⟨e, he, hed⟩ := Subalgebra.mem_map.mp (h d.property)
-  obtain rfl : e = d := Subtype.ext hed
-  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp ((Subalgebra.mem_comap _ q _).mp he)
-  exact ⟨a, Ideal.Quotient.eq.mp (ha.symm.trans (q.commutes a).symm)⟩
+  let s := ⋃ x : I, Set.range fun n : ℕ ↦ inclusion p I x (periodPDEnvelope.dp p A x n)
+  have hs : Algebra.adjoin A s = ⊤ := by
+    apply Subalgebra.map_injective (f := (periodPDEnvelopeOfIdeal p I).val) Subtype.val_injective
+    rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val]
+    conv_rhs => rw [periodPDEnvelopeOfIdeal_eq_adjoin]
+    simp only [s, Set.image_iUnion, ← Set.range_comp, Function.comp_def, Subalgebra.val_apply,
+      coe_inclusion, periodPDEnvelope.coe_dp]
+  apply Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (f := algebraMap A D) _ d
+  apply Ideal.surjective_algebraMap_quotient_of_adjoin_eq_top (augmentationIdeal p I) hs
+  intro v hv
+  obtain ⟨x, n, rfl⟩ := Set.mem_iUnion.mp hv
+  by_cases hn : n = 0
+  · exact ⟨1, by simp [hn]⟩
+  · exact ⟨0, by rw [map_zero, Ideal.Quotient.eq_zero_iff_mem.mpr
+      (inclusion_dp_mem_augmentationIdeal p I x hn)]⟩
 
 theorem augmentationIdeal_le_pdIdeal : augmentationIdeal p I ≤ pdIdeal p I :=
   le_sup_left
