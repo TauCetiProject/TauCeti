@@ -168,8 +168,13 @@ theorem isOpen_stabilizer_of_fixedVectorsBaseChange_surjective [SeparatelyContin
       MulAction.mem_stabilizer_iff.1 hg.1, MulAction.mem_stabilizer_iff.1 (hx hg.2)]
   | add s t hs ht =>
     rw [map_add]
-    exact Subgroup.isOpen_mono
-      ((Representation.ofDistribMulAction ℕ G D).le_stabilizer_add _ _) (hs.inter ht)
+    let ρ := Representation.ofDistribMulAction ℕ G D
+    have hstab (v : D) : ρ.stabilizer v = MulAction.stabilizer G v := by
+      ext g
+      simp only [ρ, Representation.mem_stabilizer, Representation.ofDistribMulAction_apply_apply,
+        MulAction.mem_stabilizer_iff]
+    rw [← hstab] at hs ht ⊢
+    exact Subgroup.isOpen_mono (ρ.le_stabilizer_add _ _) (hs.inter ht)
 
 /-- **Discrete semilinear modules.** Let `G` be compact and act on `L` with open stabilizers. The
 stabilizers of the vectors of a finite-dimensional semilinear module `D` are open exactly when
