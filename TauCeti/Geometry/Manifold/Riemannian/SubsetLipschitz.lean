@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.OnSubset
 public import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
 import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!
 # Lipschitz maps on smooth subsets
@@ -17,12 +18,31 @@ A map from a subset of a real normed space to a continuously Riemannian manifold
 is locally Lipschitz if it has continuously differentiable local extensions.
 On a compact preconnected set, it is Lipschitz for the target's induced extended
 distance. This applies in particular to smooth singular simplices.
+
+A map between Riemannian manifolds that is `C¹` on an open set is locally Lipschitz there
+(`ContMDiffOn.locallyLipschitzOn_of_isOpen`).
 -/
 
 public section
 
 open Bundle Filter Manifold Set
 open scoped ContDiff Manifold Topology
+
+/-- A map between Riemannian manifolds that is `C¹` on an open set is locally Lipschitz there, for
+the Riemannian distances. -/
+theorem ContMDiffOn.locallyLipschitzOn_of_isOpen {E F H G M N : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+    [PseudoEMetricSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
+    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+    {f : M → N} {O : Set M} (hf : ContMDiffOn I J 1 f O) (hO : IsOpen O) :
+    LocallyLipschitzOn O f := fun x hx ↦ by
+  obtain ⟨K, t, ht, hK⟩ := (hf.contMDiffAt (hO.mem_nhds hx)).exists_lipschitzOnWith
+  exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
 
 namespace TauCeti.ContMDiffOnSubset
 

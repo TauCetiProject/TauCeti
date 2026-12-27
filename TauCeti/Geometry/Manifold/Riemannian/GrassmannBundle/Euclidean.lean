@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+public import TauCeti.Topology.VectorBundle.GrassmannBundle.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.GrassmannBundle.Product
+
+/-!
+# The Grassmann bundles of a Euclidean space and of its open subsets
+
+A Euclidean space `E` and an open subset `W` of `E`, with the restricted metric, are Riemannian
+manifolds all of whose tangent spaces are `E`. So a point of the Grassmann bundle is a pair of a
+point and a `k`-plane of `E`:
+
+* `TauCeti.grassmannBundle.vectorSpaceHomeomorph E k : G_k(TE) ≃ₜ E × G(E, k)`;
+* `TauCeti.grassmannBundle.opensHomeomorph W k : G_k(TW) ≃ₜ W × G(E, k)`.
+
+## References
+
+* L. Simon, *Lectures on Geometric Measure Theory*, §38.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Manifold TopologicalSpace
+open scoped Manifold
+
+namespace TauCeti.grassmannBundle
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {k : ℕ}
+
+/-! ### A Euclidean space -/
+
+private theorem conj_fromTangentSpaceₗᵢ [CompleteSpace E] (x : E)
+    (P : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x) :
+    (fromTangentSpaceₗᵢ x).conjStarAlgEquiv P = (P : E →L[ℝ] E) := by
+  ext v
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, fromTangentSpaceₗᵢ_apply,
+    fromTangentSpaceₗᵢ_symm_apply]
+  -- `NormedSpace.fromTangentSpace x` is the identity of `E`.
+  rfl
+
+/-- The identification of `T_x E` with `E` does not change a plane. -/
+theorem coe_grassmannianCongr_fromTangentSpaceₗᵢ_symm [CompleteSpace E] (x : E)
+    (P : Euclidean.grassmannian ℝ E k) :
+    (((fromTangentSpaceₗᵢ x).grassmannianCongr k).symm P).val = (P : E →L[ℝ] E) := by
+  have h := congrArg Subtype.val
+    (((fromTangentSpaceₗᵢ x).grassmannianCongr k).apply_symm_apply P)
+  rw [LinearIsometryEquiv.coe_grassmannianCongr_apply, conj_fromTangentSpaceₗᵢ] at h
+  exact h
+
+variable (E k) in
+/-- **The Grassmann bundle of a Euclidean space.** The tangent spaces of `E` are `E`, so `G_k(TE)`
+is `E × G(E, k)`. -/
+def vectorSpaceHomeomorph [CompleteSpace E] :
+    grassmannBundle E (TangentSpace 𝓘(ℝ, E) : E → Type _) k ≃ₜ
+      E × Euclidean.grassmannian ℝ E k :=
+  homeomorphProd k fromTangentSpaceₗᵢ (fun _ _ ↦ by simp [TangentBundle.trivializationAt_baseSet])
+    fun x₀ x v ↦ (Manifold.trivializationAt_model_space_symmL x₀ x v).trans
+      (fromTangentSpaceₗᵢ_symm_apply x v).symm
+
+/-- The point of `E` of a pair of `G_k(TE)`. -/
+@[simp]
+theorem vectorSpaceHomeomorph_apply_fst [CompleteSpace E]
+    (p : grassmannBundle E (TangentSpace 𝓘(ℝ, E) : E → Type _) k) :
+    (vectorSpaceHomeomorph E k p).1 = p.val.proj :=
+  homeomorphProd_apply_fst ..
+
+/-- The plane of `E` of a pair `(x, P)` of `G_k(TE)` is `P`, read in `E = T_x E`. -/
+@[simp]
+theorem coe_vectorSpaceHomeomorph_apply_snd [CompleteSpace E]
+    (p : grassmannBundle E (TangentSpace 𝓘(ℝ, E) : E → Type _) k) :
+    ((vectorSpaceHomeomorph E k p).2 : E →L[ℝ] E) = (p.val.snd : E →L[ℝ] E) :=
+  (coe_homeomorphProd_apply_snd ..).trans (conj_fromTangentSpaceₗᵢ _ _)
+
+/-- A pair `(x, P)`, as a point of `G_k(TE)`. -/
+theorem vectorSpaceHomeomorph_symm_apply [CompleteSpace E] (x : E)
+    (P : Euclidean.grassmannian ℝ E k) :
+    (vectorSpaceHomeomorph E k).symm (x, P) = fiberIncl E (TangentSpace 𝓘(ℝ, E) : E → Type _) k x
+      (((fromTangentSpaceₗᵢ x).grassmannianCongr k).symm P) :=
+  homeomorphProd_symm_apply ..
+
+/-! ### An open subset -/
+
+variable {W : Opens E}
+
+/-- The tangent space at a point of an open subset of `E`, with the restricted metric, is `E`. -/
+private def opensTangentIsometry (x : W) : TangentSpace 𝓘(ℝ, E) x ≃ₗᵢ[ℝ] E where
+  toLinearEquiv := LinearEquiv.refl ℝ E
+  norm_map' v :=
+    -- The norm of `T_x E` is that of `E`, and `tangentSpaceOpenEquiv x` is the identity of `E`.
+    (norm_tangentSpace_vectorSpace (x := (x : E)) (v := v)).symm.trans
+      ((congrArg norm (Manifold.tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, E)) x v)).symm.trans
+        (Manifold.norm_tangentSpace_open W x v).symm)
+
+/-- **The Grassmann bundle of an open subset of Euclidean space.** The tangent spaces of `W ⊆ E`
+are `E`, so `G_k(TW)` is `W × G(E, k)`. -/
+def opensHomeomorph [CompleteSpace E] (W : Opens E) (k : ℕ) :
+    grassmannBundle E (TangentSpace 𝓘(ℝ, E) : W → Type _) k ≃ₜ
+      W × Euclidean.grassmannian ℝ E k :=
+  homeomorphProd k opensTangentIsometry
+    (Manifold.mem_trivializationAt_opens_model_space_baseSet (𝕜 := ℝ))
+    Manifold.trivializationAt_opens_model_space_symmL
+
+/-- The point of `W` of a pair of `G_k(TW)`. -/
+@[simp]
+theorem opensHomeomorph_apply_fst [CompleteSpace E]
+    (p : grassmannBundle E (TangentSpace 𝓘(ℝ, E) : W → Type _) k) :
+    (opensHomeomorph W k p).1 = p.val.proj :=
+  homeomorphProd_apply_fst ..
+
+/-- The plane of `E` of a pair `(x, P)` of `G_k(TW)` is `P`, read in `E = T_x W`. -/
+@[simp]
+theorem coe_opensHomeomorph_apply_snd [CompleteSpace E]
+    (p : grassmannBundle E (TangentSpace 𝓘(ℝ, E) : W → Type _) k) :
+    ((opensHomeomorph W k p).2 : E →L[ℝ] E) = (p.val.snd : E →L[ℝ] E) := by
+  refine (coe_homeomorphProd_apply_snd ..).trans ?_
+  ext v
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
+  -- `opensTangentIsometry x` is the identity of `E`.
+  rfl
+
+end TauCeti.grassmannBundle
