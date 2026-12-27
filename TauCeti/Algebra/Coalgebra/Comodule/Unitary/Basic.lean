@@ -244,6 +244,24 @@ end TauCeti.Comodule
 
 end HopfDual
 
+namespace Module.Basis
+
+variable {R A M ι : Type*} [CommSemiring R] [Semiring A] [StarRing A]
+  [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι]
+
+/-- The entrywise star of a unitary coefficient matrix is invertible. Its inverse is the
+antipode matrix of the dual comodule. -/
+theorem isUnit_map_star_coefficientMatrix [HopfAlgebra R A] [Comodule R A M]
+    (b : Basis ι R M) (hb : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
+    IsUnit ((coefficientMatrix (C := A) b).map star) := by
+  have := Module.Finite.of_basis b
+  have := Module.Free.of_basis b
+  let _ := Comodule.dual (R := R) (H := A) (M := M)
+  rw [← coefficientMatrix_dualBasis_of_mem_unitary b hb]
+  exact ⟨⟨_, _, coefficientMatrix_mul_map_antipode _, map_antipode_mul_coefficientMatrix _⟩, rfl⟩
+
+end Module.Basis
+
 section Hopf
 
 variable {𝕜 A M ι : Type*} [RCLike 𝕜] [Semiring A] [StarRing A] [HopfAlgebra 𝕜 A]

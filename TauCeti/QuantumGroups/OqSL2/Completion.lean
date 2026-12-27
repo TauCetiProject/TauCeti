@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.UniversalSeminorm
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
-import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Coefficients
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.OqSL2.FundamentalComodule
-import Mathlib.Topology.Algebra.StarSubalgebra
 
 /-!
 # The compact matrix quantum group SU_q(2)
@@ -26,8 +26,6 @@ completion as a C*-algebra, and the entrywise star of this matrix is invertible.
 ## References
 
 * T. Timmermann, *An Invitation to Quantum Groups and Duality*, Chapter 6, §2.
-* S. Neshveyev and L. Tuset, *Compact Quantum Groups and Their Representation Categories*,
-  Theorem 1.6.6, for compact type from generation by unitary coefficients.
 -/
 
 public noncomputable section
@@ -36,30 +34,6 @@ open scoped TensorProduct
 open TauCeti.CStarAlgebra TauCeti.CStarAlgebra.UniversalCompletion
 
 namespace TauCeti
-
-namespace OqSL2
-
-variable (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
-
-/-- The algebraic core of SU_q(2) is spanned by its finite unitary coefficients. -/
-theorem span_unitaryCoefficientSet_eq_top :
-    Submodule.span ℂ (unitaryCoefficientSet (OqSL2 q)) = ⊤ := by
-  apply span_unitaryCoefficientSet_eq_top_of_adjoin_eq_top _ (adjoin_range_generator q)
-  rintro _ ⟨g, rfl⟩
-  let _ := fundamentalComodule q
-  let b := Pi.basisFun ℂ (Fin 2)
-  have hb : Comodule.coefficientMatrix (C := OqSL2 q) b ∈ unitary _ := by
-    rw [coefficientMatrix_fundamentalComodule q]
-    exact fundamentalMatrix_mem_unitary q
-  have h := b.coefficientMatrix_mem_unitaryCoefficientSet hb g.row g.col
-  dsimp only [b] at h
-  rwa [coefficientMatrix_fundamentalComodule q, fundamentalMatrix_row_col] at h
-
-/-- The algebraic core of SU_q(2) admits a normalized positive Haar functional. -/
-theorem nonempty_algebraicHaar : Nonempty (AlgebraicHaar (OqSL2 q)) :=
-  compactType_iff.mpr (span_unitaryCoefficientSet_eq_top q)
-
-end OqSL2
 
 /-- The universal C*-algebra of the compact real form of `OqSL2 q`, for nonzero real `q`. -/
 abbrev SUq2 (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)] :=
@@ -112,12 +86,38 @@ theorem fundamentalMatrix_eq :
   simp only [Fin.forall_fin_two, Matrix.map_apply, Matrix.of_apply, Matrix.cons_val_zero,
     Matrix.cons_val_one, map_smul, map_star, and_self]
 
+/-- The upper-left coefficient is the generator `a`. -/
+@[simp]
+theorem fundamentalMatrix_apply_zero_zero : fundamentalMatrix q 0 0 = a q := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The upper-right coefficient is `-q` times the star of the generator `c`. -/
+@[simp]
+theorem fundamentalMatrix_apply_zero_one : fundamentalMatrix q 0 1 = -q • star (c q) := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The lower-left coefficient is the generator `c`. -/
+@[simp]
+theorem fundamentalMatrix_apply_one_zero : fundamentalMatrix q 1 0 = c q := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The lower-right coefficient is the star of the generator `a`. -/
+@[simp]
+theorem fundamentalMatrix_apply_one_one : fundamentalMatrix q 1 1 = star (a q) := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The completed generators satisfy the five defining relations of SU_q(2). -/
+theorem isSUq2Pair_a_c : OqSL2.IsSUq2Pair q (a q) (c q) :=
+  (OqSL2.isSUq2Pair_a_c q).map ι
+
 /-- The fundamental matrix of SU_q(2) is unitary. -/
 theorem fundamentalMatrix_mem_unitary :
-    fundamentalMatrix q ∈ unitary (Matrix (Fin 2) (Fin 2) (SUq2 q)) := by
-  rw [fundamentalMatrix_eq]
-  exact (OqSL2.isSUq2Pair_iff_mem_unitary (Fact.out : IsSelfAdjoint q) _ _).mp
-    ((OqSL2.isSUq2Pair_a_c q).map ι)
+    fundamentalMatrix q ∈ unitary (Matrix (Fin 2) (Fin 2) (SUq2 q)) :=
+  Matrix.map_mem_unitary (ι).toRingHom (map_star ι) (OqSL2.fundamentalMatrix_mem_unitary q)
 
 /-- The entrywise star of the fundamental matrix is invertible. -/
 theorem isUnit_fundamentalMatrix_map_star : IsUnit ((fundamentalMatrix q).map star) := by
@@ -144,7 +144,7 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
     rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
     exact ⟨(g.row, g.col), by simp [fundamentalMatrix_apply]⟩
   have hle : (ι).toAlgHom.range ≤ (StarAlgebra.adjoin ℂ s).toSubalgebra := by
-    rw [← Algebra.map_top, ← OqSL2.adjoin_range_generator q, ← Algebra.adjoin_image]
+    rw [← Algebra.adjoin_image_eq_range (ι).toAlgHom (OqSL2.adjoin_range_generator q)]
     exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ s (hgen hx)
   apply top_unique
   intro x _
