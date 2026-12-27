@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Integrable
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Isometric
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EnergyMomentum
@@ -37,9 +38,7 @@ and `w` is the angular momentum `L(q, p) = ⟪q, u⟫⟪p, w⟫ - ⟪q, w⟫⟪p
 (`TauCeti.angularMomentum`), and every such rotation comes from the Lie algebra of `O(V)`
 (`TauCeti.exists_centralForceDualEnergyMomentumMap_snd_eq_angularMomentum`). In dimension two,
 pairing `H` with this component gives the planar energy–momentum map `(H, L)`
-(`TauCeti.energyMomentumMap_centralForceDualEnergyMomentumMap_snd`). For `V = ℝ³` and `G = O(3)` the
-components of `μ` are those of the angular momentum vector `q ⨯₃ p`
-(`TauCeti.stdSymplecticForm_linearActionMomentMap_unitary_euclideanSpace_apply`).
+(`TauCeti.energyMomentumMap_centralForceDualEnergyMomentumMap_snd`).
 
 ## References
 

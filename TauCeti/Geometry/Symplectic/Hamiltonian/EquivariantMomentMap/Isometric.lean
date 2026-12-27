@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
@@ -23,10 +22,6 @@ positions `q` and momenta `p` by acting on both alike, preserving the standard s
 (`TauCeti.stdSymplecticForm_linearActionMomentMap_apply_of_isIsometricSMul`), and it is
 coadjoint-equivariant
 (`TauCeti.isEquivariantMomentMap_stdSymplecticForm_linearActionMomentMap`).
-
-For `V = ℝ³` and `G = O(3)`, whose Lie algebra `so(3)` is not abelian, the component of `μ` along
-the infinitesimal rotation about the axis `u` is `⟪u, q ⨯₃ p⟫`
-(`TauCeti.stdSymplecticForm_linearActionMomentMap_unitary_euclideanSpace_apply`).
 
 ## References
 
@@ -87,27 +82,5 @@ theorem isEquivariantMomentMap_stdSymplecticForm_linearActionMomentMap [Complete
     (stdSymplecticForm (V := V)).constSmooth.IsEquivariantMomentMap
       (stdSymplecticForm.linearActionMomentMap I G) :=
   SymplecticForm.isEquivariantMomentMap_linearActionMomentMap _ stdSymplecticForm_smul
-
-/-- Euclidean three-space. -/
-local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
-
-/-- **The angular momentum in `ℝ³`.** Let `ξ` be the element of the Lie algebra of `O(3)`
-corresponding to the infinitesimal rotation `v ↦ u ⨯₃ v` about the axis `u`. The component along `ξ`
-of the momentum map of the diagonal action on `ℝ³ × ℝ³` is `⟪u, q ⨯₃ p⟫`. -/
-theorem stdSymplecticForm_linearActionMomentMap_unitary_euclideanSpace_apply (x : ℝ³ × ℝ³)
-    (ξ : GroupLieAlgebra (Unitary.model (ℝ³ →L[ℝ] ℝ³)) (unitary (ℝ³ →L[ℝ] ℝ³))) :
-    stdSymplecticForm.linearActionMomentMap (Unitary.model (ℝ³ →L[ℝ] ℝ³)) (unitary (ℝ³ →L[ℝ] ℝ³))
-        x ξ =
-      ⟪euclideanSoThreeEquiv.symm (orthogonalLieAlgebraEquiv ℝ³ ξ),
-        euclideanCrossProduct x.1 x.2⟫_ℝ := by
-  refine (stdSymplecticForm_linearActionMomentMap_apply_of_isIsometricSMul x ξ).trans ?_
-  obtain ⟨u, hu⟩ := euclideanSoThreeEquiv.surjective (orthogonalLieAlgebraEquiv ℝ³ ξ)
-  have hξ : fundamentalLinearMap (Unitary.model (ℝ³ →L[ℝ] ℝ³)) (unitary (ℝ³ →L[ℝ] ℝ³)) ℝ³ ξ x.1 =
-      euclideanCrossProduct u x.1 := by
-    rw [fundamentalLinearMap_unitary_apply, Unitary.coe_lieAlgebraEquiv_apply,
-      ← coe_euclideanSoThreeEquiv, hu, coe_orthogonalLieAlgebraEquiv_apply,
-      ContinuousLinearMap.coe_coe]
-  rw [hξ, ← hu, LinearEquiv.symm_apply_apply, inner_euclideanCrossProduct_permutation,
-    real_inner_comm]
 
 end TauCeti
