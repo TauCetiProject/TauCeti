@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TotalProgeny
+import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
@@ -117,22 +118,17 @@ private lemma rpow_div_le_binomialRandom_real {n k : ℕ} {p : I} {r d : ℝ}
       _ ≤ _ := by gcongr
   gcongr
 
-/-- If `n p_n → c > 0`, then `p_n → 0`, the mean `(n - a log n) p_n` tends to `c`, and the rate in
+/-- If `n p_n → c > 0`, then the mean `(n - a log n) p_n` tends to `c`, and the rate in
 `rpow_div_le_binomialRandom_real` tends to `I_c`. -/
 private lemma tendsto_rate (hc : 0 < c) (hp : Tendsto (fun n ↦ n * (p n : ℝ)) atTop (𝓝 c))
     (a : ℝ) :
-    Tendsto (fun n ↦ (p n : ℝ)) atTop (𝓝 0) ∧
-      Tendsto (fun n : ℕ ↦ (n - a * log n) * (p n : ℝ)) atTop (𝓝 c) ∧
+    Tendsto (fun n : ℕ ↦ (n - a * log n) * (p n : ℝ)) atTop (𝓝 c) ∧
       Tendsto (fun n : ℕ ↦ n * (p n : ℝ) / (1 - p n) - 1 - log ((n - a * log n) * p n)) atTop
         (𝓝 (c - 1 - log c)) := by
-  have hnat := tendsto_natCast_atTop_atTop (R := ℝ)
-  have hp0 : Tendsto (fun n ↦ (p n : ℝ)) atTop (𝓝 0) := by
-    refine (hp.div_atTop hnat).congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    exact mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn)
-  have hlogp := TauCeti.Real.tendsto_sub_mul_log_mul hnat hp a
-  refine ⟨hp0, hlogp, ?_⟩
-  have h := ((hp.div (hp0.const_sub 1) (by norm_num)).sub_const 1).sub (hlogp.log hc.ne')
+  have hlogp := TauCeti.Real.tendsto_sub_mul_log_mul tendsto_natCast_atTop_atTop hp a
+  refine ⟨hlogp, ?_⟩
+  have hq := (tendsto_zero_of_tendsto_mul_atTop hp).const_sub 1
+  have h := ((hp.div hq (by norm_num)).sub_const 1).sub (hlogp.log hc.ne')
   simpa using h
 
 /-- **Components of logarithmic size are not too unlikely.** Let `n p_n → c > 0` and
@@ -156,14 +152,15 @@ theorem eventually_rpow_neg_le_binomialRandom_real_le_componentSize (hc : 0 < c)
     ((((continuous_const_mul a).continuousAt.eventually_lt_const hb).filter_mono
       nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi _))).exists
   have hnat := tendsto_natCast_atTop_atTop (R := ℝ)
-  obtain ⟨hp0, hlogp, hrate⟩ := tendsto_rate hc hp a
+  obtain ⟨hlogp, hrate⟩ := tendsto_rate hc hp a
   -- The logarithmic factors are absorbed by a power of `n`.
   have hsmall : ∀ᶠ n : ℕ in atTop,
       exp 1 * (c + 1) * (a * log n) ^ 2 ≤ (n : ℝ) ^ (b - a * r) := by
     filter_upwards [hnat.eventually (TauCeti.eventually_mul_log_pow_le_rpow
       (exp 1 * (c + 1) * a ^ 2) 2 (sub_pos.2 hrb))] with n hn
     rwa [mul_pow, ← mul_assoc]
-  filter_upwards [eventually_gt_atTop 1, hp0.eventually_lt_const one_pos,
+  filter_upwards [eventually_gt_atTop 1,
+    (tendsto_zero_of_tendsto_mul_atTop hp).eventually_lt_const one_pos,
     hlogp.eventually_const_lt hc, hp.eventually_le_const (lt_add_one c),
     hrate.eventually_le_const hrI, hsmall] with n hn hpn hln hd hJ hs k hk v
   have hn0 : (0 : ℝ) < n := by exact_mod_cast one_pos.trans hn
