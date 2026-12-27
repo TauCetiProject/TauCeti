@@ -35,7 +35,8 @@ corner values as `g` is, on `V_m`,
 
 `s = g - (4/45) 5^(-m) (φ - h)`,
 
-where `h` is the harmonic function with the corner values of `φ`
+where `h` has the corner values of `φ` and is harmonic in the level-`m` network outside the corners,
+for example the harmonic function with these corner values
 (`IsLaplacianOn.eqOn_sub_smul_of_sampled`). In particular the two right-hand sides, and the two
 solutions, coincide when `φ` is harmonic (`IsHarmonic.integral_tentFunction_mul`). Conversely, the
 correction depends on the level `m`, so if the sampled solutions of two levels agree on the
@@ -107,12 +108,14 @@ theorem IsHarmonic.integral_tentFunction_mul (hK : sierpinskiIFS.IsAttractor K)
 end Integral
 
 /-- **The solution of the sampled system.** Let `Δg = φ` on the gasket, where `φ` follows the
-`(2/5, 2/5, 1/5)` rule from level `m`, and let `h` be harmonic with the same corner values as `φ`.
-If `s` has the same corner values as `g` and solves the sampled system
-`-(3/2) 3^m (L_m s)(x) = φ(x)` at the vertices `x` of level `m` outside the corners, then
-`s = g - (4/45) 5^(-m) (φ - h)` on the vertices of level `m`. -/
+`(2/5, 2/5, 1/5)` rule from level `m`, and let `h` have the same corner values as `φ` and be
+harmonic in the level-`m` network at the vertices outside the corners. If `s` has the same corner
+values as `g` and solves the sampled system `-(3/2) 3^m (L_m s)(x) = φ(x)` at the vertices `x` of
+level `m` outside the corners, then `s = g - (4/45) 5^(-m) (φ - h)` on the vertices of level `m`. -/
 theorem IsLaplacianOn.eqOn_sub_smul_of_sampled (hK : sierpinskiIFS.IsAttractor K)
-    {g h s : Plane → ℝ} (hg : IsLaplacianOn K g φ) (hφ : FollowsRuleFrom m φ) (hh : IsHarmonic h)
+    {g h s : Plane → ℝ} (hg : IsLaplacianOn K g φ) (hφ : FollowsRuleFrom m φ)
+    (hh : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      (levelNetwork m).HarmonicAt (fun y ↦ h y) x)
     (hhφ : EqOn h φ (vertices 0)) (hs₀ : EqOn s g (vertices 0))
     (hs : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
       -(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ fun y ↦ s y) x = φ x) :
@@ -134,7 +137,7 @@ theorem IsLaplacianOn.eqOn_sub_smul_of_sampled (hK : sierpinskiIFS.IsAttractor K
   rw [hsx, hg.levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs x hx,
     hφ.integral_tentFunction_mul hK hμs hg.continuousOn_laplacian x hx,
     (ElectricalNetwork.harmonicAt_iff_laplacian_mulVec_apply_eq_zero _).1
-      (isHarmonic_def.1 hh m x hx)]
+      (hh x hx)]
   ring
 
 /-- **Sampling is consistent only for harmonic functions.** Let `φ` follow the `(2/5, 2/5, 1/5)`
@@ -159,10 +162,10 @@ theorem FollowsRuleFrom.eqOn_sampled_iff_isHarmonic {n : ℕ} (hφ : FollowsRule
     obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
     exact (hgs i).symm
   obtain ⟨h, hh, hhφ⟩ := exists_isHarmonic_eqOn φ
-  have hs' := hg.eqOn_sub_smul_of_sampled hK hψ hh (hhφ.trans (hV 0).symm) hgs₀
-    fun x hx ↦ (hs x hx).trans (hV m x.property).symm
-  have ht' := hg.eqOn_sub_smul_of_sampled hK (hψ.mono hmn.le) hh (hhφ.trans (hV 0).symm)
-    (hst.symm.trans hgs₀) fun x hx ↦ (ht x hx).trans (hV n x.property).symm
+  have hs' := hg.eqOn_sub_smul_of_sampled hK hψ (isHarmonic_def.1 hh m)
+    (hhφ.trans (hV 0).symm) hgs₀ fun x hx ↦ (hs x hx).trans (hV m x.property).symm
+  have ht' := hg.eqOn_sub_smul_of_sampled hK (hψ.mono hmn.le) (isHarmonic_def.1 hh n)
+    (hhφ.trans (hV 0).symm) (hst.symm.trans hgs₀) fun x hx ↦ (ht x hx).trans (hV n x.property).symm
   have hpow : (5 ^ m : ℝ)⁻¹ ≠ (5 ^ n)⁻¹ := by simpa using hmn.ne
   have key : EqOn s t (vertices m) ↔ EqOn φ h (vertices m) := forall₂_congr fun x hx ↦ by
     rw [hs' hx, ht' (monotone_vertices hmn.le hx)]

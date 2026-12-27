@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.LevelForm
 public import TauCeti.Analysis.SierpinskiGasket.Sampling
 import TauCeti.Analysis.SierpinskiGasket.PoissonEquation
 
@@ -19,7 +18,8 @@ the corners, where `ψ_x` is the piecewise harmonic tent function of level `m` a
 `∫ ψ_x dμ = (2/3) 3^(-m)`, one may be tempted to replace the integral by the sample
 `(2/3) 3^(-m) φ(x)`, that is, to solve `-(3/2) 3^m (L_m g)(x) = φ(x)` (`IsSampledSolution`). This
 file computes both solutions for one right-hand side `φ`. The solutions of the sampled systems of
-different levels are not restrictions of one function, so that the integrals cannot be replaced.
+different levels `m, n ≥ 1` are not restrictions of one function, so that the integrals cannot be
+replaced.
 
 Let `qᵢ` be the midpoint of the side opposite the corner `pᵢ` (`sideMidpoint`), and let `φ` be the
 tent function of level `1` at one of them, `qⱼ`: it is `1` at `qⱼ`, `0` at the other vertices of
@@ -28,15 +28,16 @@ level `1`, and harmonic on each cell of level `1`.
 * The integrals of the products of the tent functions of level `1` are `14/135` on the diagonal and
   `4/135` off it (`integral_tentFunction_mul_tentFunction`), and the solution of `Δf = φ` with zero
   corner values has the value `-1/45` at `qⱼ` (`apply_sideMidpoint_of_isLaplacianOn`). It solves all
-  the systems with integrated right-hand sides, so these have the same value `-1/45` at every level.
+  the systems with integrated right-hand sides, so these have the same value `-1/45` at every level
+  `m ≥ 1`.
 * The sampled system of level `m ≥ 1` has a solution (`exists_isSampledSolution`), and its value at
   `qⱼ` is `-1/45 - (4/45) 5^(-m)` (`IsSampledSolution.apply_sideMidpoint`). For `m = 1, 2, 3, 4`
   this is `-1/25`, `-29/1125`, `-43/1875` and `-629/28125`
-  (`IsSampledSolution.apply_sideMidpoint_values`). No two levels give the same value
+  (`IsSampledSolution.apply_sideMidpoint_values`). No two levels `m, n ≥ 1` give the same value
   (`IsSampledSolution.apply_sideMidpoint_ne`).
 * At `qⱼ`, where `φ` is `1`, the scaled integral `(3/2) 3^m ∫ ψ φ dμ` is `1 - (8/9) (3/5)^m`
-  (`mul_integral_tentFunction_sideMidpoint`): the two right-hand sides differ at every level, by
-  an amount that tends to `0`.
+  for `m ≥ 1` (`mul_integral_tentFunction_sideMidpoint`): the two right-hand sides differ at
+  every level `m ≥ 1`, by an amount that tends to `0`.
 
 Everything is read off from the comparison of the two systems for piecewise harmonic right-hand
 sides (`IsLaplacianOn.eqOn_sub_smul_of_sampled`) and the inverse of the level-`1` system
@@ -233,8 +234,9 @@ theorem apply_sideMidpoint (hm : 1 ≤ m)
   obtain ⟨K, hK, -⟩ := sierpinskiIFS.existsUnique_isAttractor
   obtain ⟨f, hf, hf₀⟩ := exists_isLaplacianOn hK (continuousOn_tentFunction hK 1 (sideMidpoint j)) 0
   -- The right-hand side vanishes at the corners, so the harmonic correction is `0`.
-  have h := hf.eqOn_sub_smul_of_sampled hK ((followsRuleFrom_tentFunction 1 _).mono hm)
-    (isHarmonic_const 0) (fun x hx ↦ by
+  have h := hf.eqOn_sub_smul_of_sampled (h := fun _ ↦ 0) hK
+    ((followsRuleFrom_tentFunction 1 _).mono hm)
+    (isHarmonic_def.1 (isHarmonic_const 0) m) (fun x hx ↦ by
       obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
       exact (tentFunction_corner (sideMidpoint_notMem_vertices_zero j) 1 i).symm)
     (fun x hx ↦ by
@@ -245,14 +247,15 @@ theorem apply_sideMidpoint (hm : 1 ≤ m)
 
 /-- The values at `qⱼ` of the solutions of the sampled systems of levels `1` to `4`. -/
 theorem apply_sideMidpoint_values {g : ℕ → Plane → ℝ}
-    (hg : ∀ m, IsSampledSolution m (tentFunction 1 (sideMidpoint j)) (g m)) :
+    (hg : ∀ m, 1 ≤ m → m ≤ 4 → IsSampledSolution m (tentFunction 1 (sideMidpoint j)) (g m)) :
     g 1 (sideMidpoint j) = -1 / 25 ∧ g 2 (sideMidpoint j) = -29 / 1125 ∧
       g 3 (sideMidpoint j) = -43 / 1875 ∧ g 4 (sideMidpoint j) = -629 / 28125 := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [(hg _).apply_sideMidpoint (by norm_num)] <;> norm_num
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    rw [(hg _ (by norm_num) (by norm_num)).apply_sideMidpoint (by norm_num)] <;> norm_num
 
 /-- **Sampling is not consistent.** For the tent function of level `1` at `qⱼ` as right-hand side,
-the solutions of the sampled systems of two different levels disagree at `qⱼ`. So they are not the
-restrictions of one function. -/
+the solutions of the sampled systems of two different levels `m, n ≥ 1` disagree at `qⱼ`. So they
+are not the restrictions of one function. -/
 theorem apply_sideMidpoint_ne (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : m ≠ n)
     (h₁ : IsSampledSolution m (tentFunction 1 (sideMidpoint j)) g₁)
     (h₂ : IsSampledSolution n (tentFunction 1 (sideMidpoint j)) g₂) :

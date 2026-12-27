@@ -169,18 +169,16 @@ theorem energyForm_succ (m : ℕ) (u v : Plane → ℝ) :
 
 /-- **The self-similar identity over words.** The level-`(m + n)` form of `u` and `v` is `(5/3)^m`
 times the sum, over the words `w` of length `m`, of the level-`n` forms of their restrictions to the
-cells `F_w`. -/
+cells `F_w`. This is the polarization of the identity `energy_add_eq_sum_comp_wordMap` for the level
+energies. -/
 theorem energyForm_add_eq_sum_comp_wordMap (m n : ℕ) (u v : Plane → ℝ) :
     energyForm (m + n) u v = (5 / 3 : ℝ) ^ m * ∑ w : Fin m → Fin 3,
       energyForm n (u ∘ sierpinskiIFS.wordMap (List.ofFn w))
         (v ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
-  induction m generalizing u v with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.succ_add, energyForm_succ, Fintype.sum_piFinSucc]
-    simp only [ih, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, IFS.wordMap_cons,
-      sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
-    ring
+  have h := energy_add_eq_sum_comp_wordMap m n (u + v)
+  simp only [Pi.add_comp, energy_add, ← energyForm_eq_sum_edges, sum_add_distrib, ← mul_sum,
+    mul_add] at h
+  linarith [energy_add_eq_sum_comp_wordMap m n u, energy_add_eq_sum_comp_wordMap m n v]
 
 /-- The level-`0` form is the sum of the products of the differences along the three sides of
 the triangle. -/
