@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Kaehler.Polynomial
 import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Kaehler.Hypersurface
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Away.Quotient
 import TauCeti.RingTheory.Node.Cotangent.Relative
 import TauCeti.RingTheory.Smooth.Jacobian
@@ -194,8 +195,6 @@ theorem exists_hypersurface_localizationAway_of_formallyUnramified
       (f : W) (a : S), a ∉ q ∧ Nonempty ((W ⧸ Ideal.span {f}) ≃ₐ[R] Localization.Away a) := by
   have : Finite ι := Nat.finite_of_card_ne_zero (by omega)
   -- Localizing at `1` adds one generator and one relation, so there is at least one relation.
-  have : IsLocalization.Away (1 : S) S := IsLocalization.away_of_isUnit_of_bijective S
-    isUnit_one Function.bijective_id
   refine exists_hypersurface_localizationAway_of_nonempty
     ((Presentation.localizationAway S (1 : S)).comp P) ?_ q
   simp only [Nat.card_sum, Nat.card_unique, hP]
