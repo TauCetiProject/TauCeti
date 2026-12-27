@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Plumbing
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
-import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
-import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Truncation
-import TauCeti.Topology.Separation.Basic
+import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Area.Limit
 
 /-!
 # The area of caps glued along a member of the associativity family
@@ -38,14 +35,11 @@ energy.
 diffeomorphism of the plane which carries the truncations of the plumbed sphere of `(x₁ x₂) x₃`, the
 sphere of the member `0`, onto those of the sphere of the member `τ`, and the ends to the ends,
 point by point in the end coordinates. So the integrals of `u^* σ` and `(u ∘ Φ_τ)^* σ` over the
-truncations agree, and it suffices to treat a map `v` of the plumbed sphere. Cut `v` along the
-middle circle of the neck into its two halves, each constant in the height beyond the middle circle.
-These are maps of pairs of pants, one of whose ends is eventually constant and hence has loops
-converging in `C¹` to the loop of `v` along the middle circle. The area law of a pair of pants
-(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`)
-applies to both halves, the cap glued along the inserted half is the cap of an input of the
-receiving half, and the areas of the halves over truncations add up to that of `v`
-(`TauCeti.Floer.setIntegral_puncturedSphereTruncation_plumbed_eq_add`).
+truncations agree, and the formula is that of the map `u ∘ Φ_τ` of the plumbed sphere
+(`TauCeti.Floer.SphericalCapClass.`
+`tendsto_setIntegral_plumbedTruncation_area_glue₃_plumbedSphereHomLeft`), whose truncations are
+those of the sphere of the member `0` from the middle of the neck on
+(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbed`).
 
 ## Main results
 
@@ -106,129 +100,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
     (TopCat.of M) →+ ℤ}
   {L τ : ℝ} {u : ℝ × ℝ → M} {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂}
   {γ₃ : Path y₃ y₃} {γ : Path y y} {g₁ g₂ g₃ g : ℝ → M}
-
-/-- **The area of the cap of the neck loop glued along the inserted half**, as a limit of integrals
-over truncations. The neck loop is contractible because of this cap. -/
-private theorem exists_cap_and_tendsto_setIntegral_area_plumbedInsertedHom (hL : 4 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1})
-    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (zero.plumbingMap L) ∘ endChart zero)
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (zero.plumbingMap L) ∘ endChart one)
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
-    (hg₁ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart zero) g₁)
-    (hg₂ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart one) g₂)
-    (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
-    (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
-    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
-    ∃ hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := zero) (by decide)
-        (by linarith)) v,
-      Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
-        σ (plumbedInsertedMap zero L u z)
-          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedInsertedMap zero L u) z (1, 0),
-            mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedInsertedMap zero L u) z (0, 1)]) atTop
-        (𝓝 (area hσ hdσ (hω _) hn
-            (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₁ hγ₂)
-              (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₁) q₁)
-              (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂)
-                q₂)) -
-          area hσ hdσ (hω y₁) hc₁ q₁ - area hσ hdσ (hω y₂) hc₂ q₂)) := by
-  have hq : (zero : Puncture) ≠ inf := by decide
-  have hI := contMDiffOn_plumbedInsertedMap hu hq hL
-  have hδ₁ := fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₁ t)
-  have hδ₂ := fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₂ t)
-  have hn := contMDiff_plumbedNeckLoop hu hq (by linarith)
-  have hnp : Periodic (fun t ↦ u (endChart zero (L / 2, t))) 1 := fun t ↦ by
-    simp [endChart_add_one]
-  have hcn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn hq (by linarith)) v := by
-    refine exists_isSmoothBasedCap_iff.2 ⟨?_, _, hn, hnp, fun t ↦
-      (plumbedNeckLoop_apply hu.continuousOn hq (by linarith) t).symm⟩
-    induction pantsGlue (plumbedInsertedHom hu.continuousOn hq hL hγ₁ hγ₂)
-      (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₁) q₁)
-      (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₂) q₂)
-      using induction_on with | h D => exact RawCap.nonempty_iff.1 ⟨D⟩
-  refine ⟨hcn, ?_⟩
-  -- The input ends are those of `u`, and the output end is eventually the constant neck loop.
-  have hI₁ := hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₁
-  have hI₂ := hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₂
-  have hIn := hasLoopLimit_plumbedInsertedMap_endChart_inf hu hq (by linarith)
-  have hIc₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hI (q := zero) (by decide) hδ₁
-    (exists_isSmoothBasedCap_iff.1 hc₁).1
-  have hIc₂ := exists_isSmoothBasedCap_pairOfPantsInputLoop hI (q := one) (by decide) hδ₂
-    (exists_isSmoothBasedCap_iff.1 hc₂).1
-  rw [plumbedInsertedHom_def]
-  exact tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hI
-    hδ₁ hδ₂ (tendsto_plumbedInsertedMap_endChart_inf hu.continuousOn hq (by linarith)) hI₁ hI₂ hIn
-    (hω _) (hω _) (hω _) hc₁ hc₂ (IsSmoothBasedCap.exists_collaredTrans hIc₁ hIc₂) hIc₁ hIc₂ hcn
-    q₁ q₂
-
-/-- **The area of a cap glued along a plumbed sphere, as a limit of integrals over truncations**:
-the area laws of the two halves of the plumbed sphere, cut along the middle circle of the neck,
-added up. -/
-private theorem tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1})
-    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (zero.plumbingMap L) ∘ endChart zero)
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (zero.plumbingMap L) ∘ endChart one)
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
-    (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
-    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hg₁ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart zero) g₁)
-    (hg₂ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart one) g₂)
-    (hg₃ : HasLoopLimit I (u ∘ endChart one) g₃)
-    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
-    (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
-    (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
-    (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
-    (q₃ : SphericalCapClass ω c γ₃) :
-    Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
-          puncturedSphereTruncation (zero.plumbedCenters one L) (zero.plumbedScales one L) R,
-        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) atTop
-      (𝓝 (area hσ hdσ (hω y) h
-          (glue₃ (plumbedSphereHomLeft hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
-            (transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₁).trans
-              (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) q₁)
-            (transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂).trans
-              (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) q₂)
-            (transport (plumbedReceivingSeam hu.continuousOn (by decide) hL (by decide) (by decide)
-              hγ₃ hγ) q₃)) -
-        area hσ hdσ (hω y₁) hc₁ q₁ - area hσ hdσ (hω y₂) hc₂ q₂ -
-          area hσ hdσ (hω y₃) hc₃ q₃)) := by
-  have hq : (zero : Puncture) ≠ inf := by decide
-  have hL0 : 0 < L := by linarith
-  obtain ⟨hcn, key₁⟩ := exists_cap_and_tendsto_setIntegral_area_plumbedInsertedHom hL hu hγ₁ hγ₂
-    hg₁ hg₂ hω hc₁ hc₂ q₁ q₂
-  have hR := contMDiffOn_plumbedReceivingMap hu hq (by linarith)
-  have hεn := tendsto_plumbedReceivingMap_endChart_self hu.continuousOn hq hL0
-  have hε₃ := fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (q := zero) (by decide)
-    (by linarith) (by decide) (by decide) (hγ₃ t)
-  -- The input end `0` is eventually the constant neck loop, and the other ends are those of `u`.
-  have hRn := hasLoopLimit_plumbedReceivingMap_endChart_self hu hq hL0
-  have hR₃ := hasLoopLimit_plumbedReceivingMap_endChart_of_ne hq (by linarith) (by decide)
-    (by decide) hg₃
-  have hRi := hasLoopLimit_plumbedReceivingMap_endChart_inf (q := zero) (L := L) hg
-  have hRc₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hR (q := zero) (by decide) hεn
-    (exists_isSmoothBasedCap_iff.1 hcn).1
-  have hRc₂ := exists_isSmoothBasedCap_pairOfPantsInputLoop hR (q := one) (by decide) hε₃
-    (exists_isSmoothBasedCap_iff.1 hc₃).1
-  have key₂ := tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hR
-    hεn hε₃ (fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t)) hRn hR₃ hRi (hω _) (hω _)
-    (hω _) hcn hc₃ (IsSmoothBasedCap.exists_collaredTrans hRc₁ hRc₂) hRc₁ hRc₂ h
-    (pantsGlue (plumbedInsertedHom hu.continuousOn hq hL hγ₁ hγ₂)
-      (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₁) q₁)
-      (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₂) q₂)) q₃
-  rw [glue₃_plumbedSphereHomLeft, plumbedReceivingHomLeft_def]
-  convert (key₂.add key₁).congr' ?_ using 2
-  · -- The area of the cap of the middle circle of the neck cancels.
-    unfold plumbedNeckSeam plumbedReceivingSeam
-    ring
-  · filter_upwards [eventually_ge_atTop (L / 2)] with R hR
-    exact (setIntegral_puncturedSphereTruncation_plumbed_eq_add (hσ.of_le (by norm_num)) hq hL
-      (hu.of_le (by simp)) hR (by decide) (by decide)).symm
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   [CompactSpace M] [T2Space M] in
@@ -299,7 +170,7 @@ theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL
   have hφ := contDiff_realChart_associativityFlow hL₀ (n := ⊤) τ
   -- Read through the flow, `u` is a smooth map of the plumbed sphere with the same loops.
   have hv := contMDiffOn_comp_realChart_associativityFlow_plumbed hL₀ hu
-  have key := tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft hL hv
+  have key := tendsto_setIntegral_plumbedTruncation_area_glue₃_plumbedSphereHomLeft hL hv
     (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
       equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul
         (hγ₁ t))
@@ -325,8 +196,9 @@ theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL
   rw [associativityGlue_def]
   refine key.congr' ?_
   -- The flow carries truncations to truncations, and preserves the integral of the two-form.
-  filter_upwards [eventually_ge_atTop 1] with R hR
-  rw [← associativityCenter_eq_plumbedCenters_of_nonpos le_rfl,
+  filter_upwards [eventually_ge_atTop 1, eventually_ge_atTop (L / 2)] with R hR hR'
+  rw [← puncturedSphereTruncation_plumbed (r := one) (by decide) (by decide) (by decide) hL₀ hR',
+    ← associativityCenter_eq_plumbedCenters_of_nonpos le_rfl,
     ← associativityScale_eq_plumbedScales_of_nonpos le_rfl,
     ← image_realChart_associativityFlow_preimage_puncturedSphereTruncation hL₀ τ hR]
   have ha := (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL₀ 0).1
@@ -335,10 +207,8 @@ theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL
     (realChart_associativityFlow_injective hL₀ τ).injOn
     (fun w _ ↦ hφ.differentiable (by simp) w)
     (fun w _ ↦ (det_fderiv_realChart_associativityFlow_pos hL₀ τ w).le) fun w hw ↦ ?_).symm
-  refine (hu.contMDiffAt ((isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).mem_nhds
-    ?_)).mdifferentiableAt (by simp)
-  exact image_realChart_associativityFlow hL₀ τ ▸
-    mem_image_of_mem _ (preimage_puncturedSphereTruncation_subset ha R hw)
+  exact mdifferentiableAt_realChart_associativityFlow hL₀ τ (hu.of_le (by simp))
+    (preimage_puncturedSphereTruncation_subset ha R hw)
 
 end SphericalCapClass
 

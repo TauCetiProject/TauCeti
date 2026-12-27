@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere

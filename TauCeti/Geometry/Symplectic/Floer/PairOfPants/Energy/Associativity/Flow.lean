@@ -105,26 +105,7 @@ section Transfer
 variable {u : ℝ × ℝ → M} (hL : 0 ≤ L) (τ : ℝ)
   (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
     associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
-include hL
-
-/-- The flow carries the sphere of the member `0` into the sphere of the member `τ`. -/
-private theorem realChart_associativityFlow_mem {w : ℝ × ℝ}
-    (hw : w ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i}) :
-    realChart (associativityFlow L τ) w ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
-  image_realChart_associativityFlow hL τ ▸ mem_image_of_mem _ hw
-
-include hu
-
-/-- A map `C¹` on the open sphere of the member `τ` is differentiable at the image under the flow
-of every point of the sphere of the member `0`. -/
-private theorem mdifferentiableAt_realChart_associativityFlow {w : ℝ × ℝ}
-    (hw : w ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i}) :
-    MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (associativityFlow L τ) w) :=
-  (hu.contMDiffAt ((isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).mem_nhds
-    (realChart_associativityFlow_mem hL τ hw))).mdifferentiableAt one_ne_zero
+include hL hu
 
 /-- **The area density of a map of the sphere of the member `τ`, read through the flow, is
 integrable on the sphere of the member `0`** when that of the map is integrable on the sphere of

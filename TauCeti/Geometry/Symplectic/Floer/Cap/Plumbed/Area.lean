@@ -62,9 +62,12 @@ relative to these cap classes to its energy.
   up to the neck (`TauCeti.Floer.rectangleIntegral_neck_add`).
 
 The hypotheses are those of `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom` for
-the four ends of `u`, smooth based caps of the loop of `u` along the middle circle of the neck and
-of the loops of the halves at height `0`, and `ω` the integral of `σ` over spheres at every base
-point.
+the four ends of `u`, and `ω` the integral of `σ` over spheres at every base point. The loop of `u`
+along the middle circle of the neck has a smooth based cap because the input loops of the inserted
+half have cap classes
+(`TauCeti.Floer.SphericalCapClass.exists_isSmoothBasedCap_plumbedNeckLoop`). Without integrability,
+the area is a limit of integrals over truncations of `Σ_L`
+(`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Area.Limit`).
 The loop along the middle circle is the limit loop of the neck ends of both halves
 (`TauCeti.Floer.hasLoopLimit_plumbedReceivingMap_endChart_self`,
 `TauCeti.Floer.hasLoopLimit_plumbedInsertedMap_endChart_inf`), and need not lie in a chart.
@@ -324,6 +327,27 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {L : ℝ} {u : ℝ × ℝ → M} {g₁ g₂ g₃ g : ℝ → M}
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
 
+omit [CompactSpace M] in
+/-- The neck loop has a smooth based cap when the loops along the two inputs of the inserted pair of
+pants have cap classes: glue these along the inserted half. -/
+theorem exists_isSmoothBasedCap_plumbedNeckLoop {q : Puncture} (hq : q ≠ inf) (hL : 4 < L)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (q.plumbingMap L) ∘ endChart zero)
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (q.plumbingMap L) ∘ endChart one)
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
+    ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn hq (by linarith)) v := by
+  refine exists_isSmoothBasedCap_iff.2 ⟨?_, _, contMDiff_plumbedNeckLoop hu hq (by linarith),
+    fun t ↦ by simp [endChart_add_one],
+    fun t ↦ (plumbedNeckLoop_apply hu.continuousOn hq (by linarith) t).symm⟩
+  induction pantsGlue (plumbedInsertedHom hu.continuousOn hq hL hγ₁ hγ₂)
+    (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₁) q₁)
+    (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₂) q₂)
+    using induction_on with | h D => exact RawCap.nonempty_iff.1 ⟨D⟩
+
 /-- **The area of the cap class of the neck loop glued along the inserted half.** Gluing cap classes
 `q₁`, `q₂` of the limits `γ₁`, `γ₂` of the loops of `u ∘ ψ` along the inputs of the inserted pair of
 pants along the seamed pair of pants of the inserted half gives a cap class of the neck loop of
@@ -351,15 +375,6 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
     (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn hq (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn hq hL) (q := .zero)
-        (by decide)).collaredTrans
-      (pairOfPantsInputLoop (continuousOn_plumbedInsertedMap hu.continuousOn hq hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn hq hL) (q := .zero) (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn hq hL) (q := .one) (by decide)) v)
     (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
     area hσ hdσ (hω _) hn (pantsGlue (plumbedInsertedHom hu.continuousOn hq hL hγ₁ hγ₂)
         (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₁) q₁)
@@ -399,7 +414,7 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
     (hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₁) (hE₀.1.2 hint₁)
     (hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₂) (hE₁.1.2 hint₂)
     (hasLoopLimit_plumbedInsertedMap_endChart_inf hu hq hL0) hintn (hω _) (hω _) (hω _) (hω _)
-    hc₁ hc₂ hI₀₁ hI₀ hI₁ hn q₁ q₂
+    hc₁ hc₂ hn q₁ q₂
   rw [plumbedInsertedHom_def]
   refine hA.trans ?_
   simp only [Function.comp_apply] at hE₀ hE₁
@@ -462,30 +477,6 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
     (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := zero) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
     (q₃ : SphericalCapClass ω c γ₃) :
     area hσ hdσ (hω y) h (glue₃ (plumbedSphereHomLeft hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
@@ -520,6 +511,7 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   have hL0 : 0 < L := by linarith
   have hu₁ := hu.of_le (m := 1) (by simp)
   have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
+  have hn := exists_isSmoothBasedCap_plumbedNeckLoop (by decide) hL hu hγ₁ hγ₂ q₁ q₂
   -- The receiving half: its input `0` is the neck, its input `1` and output are those of `u`.
   obtain ⟨⟨hint₀, hneckArea⟩, ⟨hint', hout⟩, hcore⟩ :=
     plumbedReceivingMap_neck_output_core hσ₀ (q := zero) (by decide) hL hu hint
@@ -538,14 +530,14 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
     (hasLoopLimit_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
       (by decide) hg₃)
     (hE₁.1.2 hint₃) (hasLoopLimit_plumbedReceivingMap_endChart_inf hg) hint' (hω _) (hω _)
-    (hω _) (hω _) hn hc₃ hR₀₁ hR₀ hR₁ h
+    (hω _) (hω _) hn hc₃ h
     (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₁ hγ₂)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₁) q₁)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂) q₂)) q₃
   rw [glue₃_plumbedSphereHomLeft, plumbedReceivingHomLeft_def]
   refine hA.trans ?_
   rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₁ hγ₂ hg₁ hint₁ hg₂ hint₂
-    hω hc₁ hc₂ hn hI₀₁ hI₀ hI₁ q₁ q₂]
+    hω hc₁ hc₂ hn q₁ q₂]
   simp only [Function.comp_apply] at hE₁
   rw [hE₁.2, hout, hneckArea, hcore, ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring
@@ -596,30 +588,6 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
     (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := one) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
     (q₃ : SphericalCapClass ω c γ₃) :
     area hσ hdσ (hω y) h (glue₃ (plumbedSphereHomRight hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
@@ -654,6 +622,7 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   have hL0 : 0 < L := by linarith
   have hu₁ := hu.of_le (m := 1) (by simp)
   have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
+  have hn := exists_isSmoothBasedCap_plumbedNeckLoop (by decide) hL hu hγ₂ hγ₃ q₂ q₃
   -- The receiving half: its input `1` is the neck, its input `0` and output are those of `u`.
   obtain ⟨⟨hintn, hneckArea⟩, ⟨hint', hout⟩, hcore⟩ :=
     plumbedReceivingMap_neck_output_core hσ₀ (q := one) (by decide) hL hu hint
@@ -672,14 +641,14 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
       (by decide) hg₁)
     (hE₀.1.2 hint₁) (hasLoopLimit_plumbedReceivingMap_endChart_self hu (by decide) hL0) hintn
     (hasLoopLimit_plumbedReceivingMap_endChart_inf hg) hint' (hω _) (hω _) (hω _) (hω _) hc₁ hn
-    hR₀₁ hR₀ hR₁ h q₁
+    h q₁
     (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₂ hγ₃)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂) q₂)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₃) q₃))
   rw [glue₃_plumbedSphereHomRight, plumbedReceivingHomRight_def]
   refine hA.trans ?_
   rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₂ hγ₃ hg₂ hint₂ hg₃ hint₃
-    hω hc₂ hc₃ hn hI₀₁ hI₀ hI₁ q₂ q₃]
+    hω hc₂ hc₃ hn q₂ q₃]
   simp only [Function.comp_apply] at hE₀
   rw [hE₀.2, hout, hneckArea, hcore, ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring

@@ -249,30 +249,6 @@ theorem
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := zero) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (κ₁ : SphericalCapClass a c γ₁) (κ₂ : SphericalCapClass a c γ₂)
     (κ₃ : SphericalCapClass a c γ₃) (κ : SphericalCapClass a c γ) :
     ∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -313,7 +289,7 @@ theorem
   have key := hω.integral_floerEnergyDensity_plumbedPerturbation (q := zero) (by decide) hHa hHb
     hHas hHbs hab hL hBa hBb hu₁ hxa hxb hE (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have harea := SphericalCapClass.area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral hL hu hA hγ₁
-    hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃
+    hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ h κ₁ κ₂ κ₃
   simp only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] at key
   rw [key, Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub
     (Finset.mem_univ _), Puncture.sum_univ, Puncture.sum_univ, ← SphericalCapClass.area_sub_area
@@ -372,30 +348,6 @@ theorem
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := one) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (κ₁ : SphericalCapClass a c γ₁) (κ₂ : SphericalCapClass a c γ₂)
     (κ₃ : SphericalCapClass a c γ₃) (κ : SphericalCapClass a c γ) :
     ∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -437,7 +389,7 @@ theorem
     hHas hHbs hab hL hBa hBb hu₁ hxa hxb hE (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have harea := SphericalCapClass.area_glue₃_plumbedSphereHomRight_eq_add_setIntegral hL hu hA
     hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg
-    ha hc₁ hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃
+    ha hc₁ hc₂ hc₃ h κ₁ κ₂ κ₃
   simp only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] at key
   rw [key, Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub
     (Finset.mem_univ _), Puncture.sum_univ, Puncture.sum_univ, ← SphericalCapClass.area_sub_area
@@ -489,30 +441,6 @@ theorem
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := zero) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (κ₁ : SphericalCapClass a c γ₁) (κ₂ : SphericalCapClass a c γ₂)
     (κ₃ : SphericalCapClass a c γ₃) (κ : SphericalCapClass a c γ)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
@@ -549,8 +477,7 @@ theorem
   have hpos := setIntegral_nonneg (μ := volume) (isOpen_plumbedSphere zero L).measurableSet he
   have key :=
     integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_add_action_add_action_sub_action
-      hω hHa hHb hHas hHbs hab hL hu hA hE hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ h hn hI₀₁
-      hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃ κ
+      hω hHa hHb hHas hHbs hab hL hu hA hE hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ h κ₁ κ₂ κ₃ κ
   have hR := (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le (q := zero)
     (by decide) hHa hHb hHas hHbs hab hL hBa hBb u
     {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
@@ -597,30 +524,6 @@ theorem
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := one) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (κ₁ : SphericalCapClass a c γ₁) (κ₂ : SphericalCapClass a c γ₂)
     (κ₃ : SphericalCapClass a c γ₃) (κ : SphericalCapClass a c γ)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
@@ -658,8 +561,7 @@ theorem
   have hpos := setIntegral_nonneg (μ := volume) (isOpen_plumbedSphere one L).measurableSet he
   have key :=
     integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_add_action_add_action_sub_action
-      hω hHa hHb hHas hHbs hab hL hu hA hE hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ h hn hI₀₁
-      hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃ κ
+      hω hHa hHb hHas hHbs hab hL hu hA hE hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ h κ₁ κ₂ κ₃ κ
   have hR := (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le (q := one)
     (by decide) hHa hHb hHas hHbs hab hL hBa hBb u
     {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧

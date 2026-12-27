@@ -494,30 +494,6 @@ theorem area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral (hL : 4 < L)
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := zero) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := zero) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := zero) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (κ₁ : SphericalCapClass a c γ₁) (κ₂ : SphericalCapClass a c γ₂)
     (κ₃ : SphericalCapClass a c γ₃) :
     area hσ hdσ (ha y) h (glue₃ (plumbedSphereHomLeft hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
@@ -535,7 +511,7 @@ theorem area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral (hL : 4 < L)
   obtain ⟨⟨hJ₀, hJ₁, hJr, hJi⟩, hdec⟩ := integrableOn_and_setIntegral_plumbedSphere_eq_add ω
     (q := zero) (by decide) (r := one) (by decide) (by decide) hL (hu.of_le (by simp)) hA
   rw [area_glue₃_plumbedSphereHomLeft hL hu hγ₁ hγ₂ hγ₃ hγ hg₁ hJ₀ hg₂ hJ₁ hg₃ hJr hg hJi ha hc₁
-    hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃, hdec]
+    hc₂ hc₃ h κ₁ κ₂ κ₃, hdec]
   ring
 
 /-- **The area of the cap class glued along the seamed four-holed sphere of a map of the sphere
@@ -566,30 +542,6 @@ theorem area_glue₃_plumbedSphereHomRight_eq_add_setIntegral (hL : 4 < L)
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
-    (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn (q := one) (by decide)
-      (by linarith)) v)
-    (hI₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide))) v)
-    (hI₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .zero)
-        (by decide)) v)
-    (hI₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedInsertedMap hu.continuousOn (q := one) (by decide) hL) (q := .one)
-        (by decide)) v)
-    (hR₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)).collaredTrans (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide))) v)
-    (hR₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .zero) (by decide)) v)
-    (hR₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop
-      (continuousOn_plumbedReceivingMap hu.continuousOn (q := one) (by decide) (by linarith))
-        (q := .one) (by decide)) v)
     (κ₁ : SphericalCapClass a c γ₁) (κ₂ : SphericalCapClass a c γ₂)
     (κ₃ : SphericalCapClass a c γ₃) :
     area hσ hdσ (ha y) h (glue₃ (plumbedSphereHomRight hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
@@ -607,7 +559,7 @@ theorem area_glue₃_plumbedSphereHomRight_eq_add_setIntegral (hL : 4 < L)
   obtain ⟨⟨hJ₀, hJ₁, hJr, hJi⟩, hdec⟩ := integrableOn_and_setIntegral_plumbedSphere_eq_add ω
     (q := one) (by decide) (r := zero) (by decide) (by decide) hL (hu.of_le (by simp)) hA
   rw [area_glue₃_plumbedSphereHomRight hL hu hγ₁ hγ₂ hγ₃ hγ hg₁ hJr hg₂ hJ₀ hg₃ hJ₁ hg hJi ha hc₁
-    hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃, hdec]
+    hc₂ hc₃ h κ₁ κ₂ κ₃, hdec]
   ring
 
 end SphericalCapClass

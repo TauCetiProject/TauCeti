@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Area
-import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Plumbing
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
 import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Clamp
@@ -27,20 +25,19 @@ Beyond the middle circle each half is constant in the height, so its pullback of
 and before the middle circle it is `u`, or `u ∘ ψ`, up to a change of the height. So for `R ≥ L / 2`
 the integral over the truncation `S_R` of a half is that of `u`, or `u ∘ ψ`, over the part of `S_R`
 on its side of the middle circle (`TauCeti.Floer.setIntegral_truncation_plumbedReceivingMap`,
-`TauCeti.Floer.setIntegral_truncation_plumbedInsertedMap`). These parts make up the truncation of
-the plumbed sphere as a sphere with three moving input ends
-(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbed`), over which
-the integral of `u^* φ` is therefore the sum of the integrals over the two halves
-(`TauCeti.Floer.setIntegral_puncturedSphereTruncation_plumbed_eq_add`). Nothing is assumed about `u`
-near the punctures.
+`TauCeti.Floer.setIntegral_truncation_plumbedInsertedMap`). These parts make up the truncation
+`TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation` of the plumbed sphere, over which the
+integral of `u^* φ` is therefore the sum of the integrals over the two halves
+(`TauCeti.Floer.setIntegral_plumbedTruncation_eq_add`). Nothing is assumed about `u` near the
+punctures.
 
 ## Main results
 
 * `TauCeti.Floer.setIntegral_truncation_plumbedReceivingMap`,
   `TauCeti.Floer.setIntegral_truncation_plumbedInsertedMap`: the integrals of a two-form over the
   halves of a map of a plumbed sphere, on truncations.
-* `TauCeti.Floer.setIntegral_puncturedSphereTruncation_plumbed_eq_add`: the integral of a two-form
-  over the truncation of a plumbed sphere is the sum of those over the two halves.
+* `TauCeti.Floer.setIntegral_plumbedTruncation_eq_add`: the integral of a two-form over the
+  truncation of a plumbed sphere is the sum of those over the two halves.
 
 ## References
 
@@ -59,7 +56,7 @@ namespace TauCeti.Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I 1 M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 2} {q r : Puncture} {L R : ℝ}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 2} {q : Puncture} {L R : ℝ}
   {u : ℝ × ℝ → M}
 
 omit [IsManifold I 1 M] in
@@ -156,12 +153,7 @@ theorem setIntegral_truncation_plumbedReceivingMap :
       clampHeight_eq_self_of_le (by linarith) (by linarith), clampHeight_eq_of_ge (by linarith) hR]
     · rw [uIcc_of_le hR₀] at hs
       rw [uIcc_of_le hL2]
-      rcases le_total s (L / 2) with h | h
-      · have := clampHeight_mem_uIcc (q := q) (h := L / 2) (b := q.endRadius (L / 2 - 1)) s
-        rw [uIcc_of_ge h] at this
-        exact ⟨hs.1.trans this.1, this.2⟩
-      · rw [clampHeight_eq_of_ge (by linarith) h]
-        exact ⟨hL2, le_rfl⟩
+      exact ⟨(le_min hL2 hs.1).trans (clampHeight_mem_uIcc s).1, clampHeight_le (by linarith) s⟩
     · rw [uIcc_of_le hL2] at hz
       exact endChart_mem_plumbedSphere hq (by linarith) ⟨hz.1.1, by linarith [hz.1.2]⟩ z.2
 
@@ -216,23 +208,17 @@ theorem setIntegral_truncation_plumbedInsertedMap :
       neg_neg]
     · rw [uIcc_of_ge (by linarith : -R ≤ 0)] at hs
       rw [uIcc_of_le (by linarith)]
-      rcases le_total (L + s) (L / 2) with h | h
-      · rw [clampHeight_eq_of_le (by linarith) h]
-        exact ⟨le_rfl, by linarith⟩
-      · have := clampHeight_mem_uIcc (q := q) (h := L / 2) (b := q.endRadius (L / 2 + 1)) (L + s)
-        rw [uIcc_of_le h] at this
-        exact ⟨this.1, this.2.trans (by linarith [hs.2])⟩
+      exact ⟨le_clampHeight (by linarith) _,
+        (clampHeight_mem_uIcc _).2.trans (max_le (by linarith) (by linarith [hs.2]))⟩
     · rw [uIcc_of_le (by linarith)] at hz
       exact endChart_mem_plumbedSphere hq (by linarith) ⟨by linarith [hz.1.1], hz.1.2⟩ z.2
 
 /-- **The area of a truncation of a plumbed sphere is the sum of the areas of its two halves.** For
 a map `u` which is `C¹` on the plumbed sphere and `R ≥ L / 2`, the integral of a continuous two-form
-over `u` on the truncation of the plumbed sphere, as a sphere with three moving input ends, is the
-sum of its integrals over the receiving and the inserted half on the truncations `S_R` of the two
-pairs of pants. -/
-theorem setIntegral_puncturedSphereTruncation_plumbed_eq_add (hrq : r ≠ q) (hr : r ≠ inf) :
-    ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
-          puncturedSphereTruncation (q.plumbedCenters r L) (q.plumbedScales r L) R,
+over `u` on the truncation `Σ_R` of the plumbed sphere is the sum of its integrals over the
+receiving and the inserted half on the truncations `S_R` of the two pairs of pants. -/
+theorem setIntegral_plumbedTruncation_eq_add :
+    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R,
         φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, φ (plumbedReceivingMap q L u z)
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u) z (1, 0),
@@ -245,27 +231,23 @@ theorem setIntegral_puncturedSphereTruncation_plumbed_eq_add (hrq : r ≠ q) (hr
   set B := Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
     {z | (positiveEndCoord inf z).1 ≤ L / 2}
   have hU := preimage_plumbedTruncation hq L R
-  rw [← puncturedSphereTruncation_plumbed hq hrq hr hL0.le hR] at hU
   have hd := aedisjoint_inter_image_plumbingMap (L := L) hq
   simp only [← fst_positiveEndCoord] at hU hd
   have hBm : MeasurableSet B := (measurableSet_preimage_truncation R).inter
     (measurableSet_le (measurable_positiveEndCoord inf).fst measurable_const)
   -- The truncation is a compact subset of the plumbed sphere.
-  have hsub := preimage_puncturedSphereTruncation_subset (c := q.plumbedCenters r L)
-    (a := q.plumbedScales r L) (fun i ↦ by
-      have h₀ : q.plumbingFactor L ≠ 0 := q.plumbingFactor_ne_zero L
-      have h₁ : r.endScale ≠ 0 := r.endScale_ne_zero
-      fin_cases i <;> simp [h₀, h₁]) R
-  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr] at hsub
+  have hsub : Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R ⊆ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
+    preimage_mono (plumbedTruncation_subset hq hL0 R)
   have hint : IntegrableOn _ _ volume :=
     ((hφ.continuousOn_apply_mfderiv (isOpen_plumbedSphere q L) hu (1, 0) (0, 1)).mono
-      hsub).integrableOn_compact (isCompact_preimage_puncturedSphereTruncation _ _ R)
+      hsub).integrableOn_compact (isCompact_preimage_plumbedTruncation q L R)
   rw [hU] at hsub hint ⊢
-  have himm : MeasurableSet (realChart (q.plumbingMap L) '' B) := by
-    rw [image_eq_preimage_of_inverse (leftInverse_realChart_plumbingMap q L)
-      (rightInverse_realChart_plumbingMap q L)]
-    exact hBm.preimage (TauCeti.Complex.contDiff_realChart (n := 0)
-      ((contDiff_id.sub contDiff_const).div_const _)).continuous.measurable
+  have hinj := TauCeti.Complex.realChart_injective (q.plumbingMap_injective L)
+  have himm : MeasurableSet (realChart (q.plumbingMap L) '' B) :=
+    hBm.image_of_continuousOn_injOn
+      (contDiff_realChart_plumbingMap q L (n := 0)).continuous.continuousOn hinj.injOn
   rw [setIntegral_union₀ (hd.mono
       (inter_subset_inter_left _ (preimage_truncation_subset_thricePuncturedSphereReal R))
       (image_mono (inter_subset_inter_left _
@@ -273,8 +255,7 @@ theorem setIntegral_puncturedSphereTruncation_plumbed_eq_add (hrq : r ≠ q) (hr
       (hint.mono_set subset_union_left) (hint.mono_set subset_union_right),
     setIntegral_truncation_plumbedReceivingMap hφ hq hL hu hR,
     setIntegral_truncation_plumbedInsertedMap hφ hq hL hu hR,
-    integral_apply_mfderiv_image φ hBm
-      (TauCeti.Complex.realChart_injective (q.plumbingMap_injective L)).injOn
+    integral_apply_mfderiv_image φ hBm hinj.injOn
       (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)
       (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q L w)
       fun w hw ↦ (hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds
