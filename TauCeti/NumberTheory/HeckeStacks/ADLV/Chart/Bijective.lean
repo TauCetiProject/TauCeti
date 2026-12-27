@@ -506,7 +506,8 @@ theorem exists_chartLattice_eq {C : Set K} (hC : ∀ c, 0 ≤ v c → ∃ d ∈ 
     rw [SetLike.mem_coe, ← sub_sub_cancel (z a) (F a)]
     exact sub_mem (superlevel_le hσ n (hz a ha n hn.ge)) (mem_of_Ici_subset_leadingIndices
       ((Ici_chartTop_subset hmh).trans hAM.superset)
-      (mem_leadingIndexSubmodule.mp (leadingIndexSubmodule_add_le_chartTop le_rfl ha (hzF a ha))))
+      (mem_leadingIndexSubmodule.mp
+        (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop le_rfl ha (hzF a ha))))
   · rw [hAM, leadingIndices_chartLattice hσ hϖ hmh hx']
 
 end Surjective

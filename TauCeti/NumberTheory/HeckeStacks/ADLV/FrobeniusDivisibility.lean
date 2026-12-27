@@ -242,6 +242,7 @@ variable (hσ : ∀ c, v (σ c) = v c)
 
 /-- A vector `x` lies in the `n`-th superlevel lattice of `M` exactly when `x ∈ M` and
 `ϖ^(-n) Φ(x) ∈ M`. -/
+@[simp]
 theorem mem_superlevel {n : ℕ} {x : Fin h → K} :
     x ∈ superlevel hσ m ϖ M n ↔ x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M :=
   Iff.rfl

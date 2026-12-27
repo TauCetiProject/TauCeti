@@ -680,23 +680,28 @@ theorem notMem_chartIndices_of_φ_le (ha : E.φ a ≤ E.φ (a - h) + 1) (hah : a
   norm_cast at this hab
   omega
 
+/-- For every `a` there are only finitely many `c` for which `(a, c)` is a chart index. -/
+theorem finite_setOf_mk_mem_chartIndices (a : ℤ) : {c | (a, c) ∈ E.chartIndices}.Finite :=
+  (E.finite_setOf_mem_φ_lt (E.φ a)).subset fun _ hc =>
+    have := E.mem_chartIndices.mp hc
+    ⟨this.2.1, this.2.2.2.1⟩
+
 /-- If `A` contains the half-line `[c, ∞)`, the chart index set is finite. -/
 theorem finite_chartIndices_of_Ici_subset (hc : Set.Ici c ⊆ E.A) : E.chartIndices.Finite := by
   -- The first coordinates lie in `A` below `c + h`, since beyond that `φ (a - h) + 1 = φ a` leaves
-  -- no room for `φ b`, and for each first coordinate `a` the second coordinates lie in the finite
-  -- set where `φ < φ a`.
+  -- no room for `φ b`, and for each first coordinate there are finitely many second coordinates.
   have hA := E.isNormalizedSemiModule.toIsSemiModule
   obtain ⟨L, hL⟩ := hA.bddBelow
   refine ((Set.finite_Ico L (c + h)).biUnion fun a _ =>
-    ((E.finite_setOf_mem_φ_lt (E.φ a)).image (Prod.mk a))).subset ?_
+    ((E.finite_setOf_mk_mem_chartIndices a).image (Prod.mk a))).subset ?_
   rintro ⟨a, b⟩ hab
-  obtain ⟨ha, hb, -, hba, -⟩ := E.mem_chartIndices.mp hab
+  have ha := (E.mem_chartIndices.mp hab).1
   have hac : a < c + h := by
     by_contra hac
     exact notMem_chartIndices_of_φ_le
       (E.φ_sub_h_add_one ((Set.Ici_subset_Ici.mpr (by omega)).trans hc)).ge
       (hc (by simp only [Set.mem_Ici]; omega)) b hab
-  exact Set.mem_biUnion (x := a) ⟨hL ha, hac⟩ ⟨b, ⟨hb, hba⟩, rfl⟩
+  exact Set.mem_biUnion (x := a) ⟨hL ha, hac⟩ ⟨b, hab, rfl⟩
 
 /-- For `m` coprime to `h`, the chart index set of an extended semi-module is finite. -/
 theorem finite_chartIndices (hmh : m.Coprime h) : E.chartIndices.Finite :=

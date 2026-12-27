@@ -227,8 +227,9 @@ private theorem exists_smul_eq (hJ : E.chartDepth + h ≤ J) (ha : a ∈ E.A) {z
       (hw : w ∈ leadingIndexSubmodule v h (c + J)) :
       ∃ w' ∈ E.chartLattice v σ ϖ x, ϖ • w' = w :=
     ⟨ϖ⁻¹ • w, leadingIndexSubmodule_chartTop_le_chartLattice hσ hϖ hmh hx <|
-      leadingIndexSubmodule_add_le_chartTop le_rfl hc <| smul_mem_leadingIndexSubmodule (k := -1)
-        (by simp [v.map_inv, hϖ]) (by omega) hw, smul_inv_smul₀ hϖ0 w⟩
+      leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop le_rfl hc <|
+        smul_mem_leadingIndexSubmodule (k := -1) (by simp [v.map_inv, hϖ]) (by omega) hw,
+      smul_inv_smul₀ hϖ0 w⟩
   have hc : a + m - E.height a * h ∈ E.A :=
     (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
       (hA.add_m_mem a ha) _).mpr

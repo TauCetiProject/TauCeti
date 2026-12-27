@@ -1077,6 +1077,42 @@ theorem leadingIndices_inter_leadingIndexSubmodule (M : Set (Fin h → K)) (c : 
   · rintro ⟨⟨x, hx, ha⟩, hc⟩
     exact ⟨x, ⟨hx, by simpa [ha] using hc⟩, ha⟩
 
+/-- Multiplication by an element of valuation `k` carries vectors of leading index at least `a` to
+vectors of leading index at least `a + k h`. -/
+theorem smul_mem_leadingIndexSubmodule {c : K} {k : ℤ} (hc : v c = k) {a b : ℤ} (hb : b ≤ a + h * k)
+    {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h a) :
+    c • z ∈ leadingIndexSubmodule v h b := by
+  rw [mem_leadingIndexSubmodule] at hz ⊢
+  rw [leadingIndex_smul hc]
+  refine (WithTop.coe_le_coe.mpr hb).trans ?_
+  rw [WithTop.coe_add]
+  exact add_le_add_left hz _
+
+/-- Multiplication by an element of positive valuation raises the leading index by at least one. -/
+theorem smul_mem_leadingIndexSubmodule_add_one {c : K} (hc : 0 < v c) {a : ℤ} {z : Fin h → K}
+    (hz : z ∈ leadingIndexSubmodule v h a) : c • z ∈ leadingIndexSubmodule v h (a + 1) := by
+  refine mem_leadingIndexSubmodule.mpr (le_leadingIndex_iff.mpr fun j => ?_)
+  induction hk : v c using WithTop.recTopCoe with
+  | top => simp [v.map_mul, hk]
+  | coe k =>
+    have hk0 : 0 < k := by simpa [hk] using hc
+    have hh : (0 : ℤ) < h := by exact_mod_cast j.pos
+    exact le_leadingIndex_iff.mp (mem_leadingIndexSubmodule.mp
+      (smul_mem_leadingIndexSubmodule hk (by nlinarith) hz)) j
+
+/-- A vector of a set `S` of leading index at least `a` has leading index at least `a + 1` if `a` is
+not a leading index of `S`. -/
+theorem mem_leadingIndexSubmodule_add_one_of_notMem {S : Set (Fin h → K)} {a : ℤ}
+    (ha : a ∉ leadingIndices v S) {x : Fin h → K} (hxS : x ∈ S)
+    (hx : x ∈ leadingIndexSubmodule v h a) : x ∈ leadingIndexSubmodule v h (a + 1) := by
+  rw [mem_leadingIndexSubmodule] at hx ⊢
+  have hlt := hx.lt_of_ne fun hxa => ha (mem_leadingIndices.mpr ⟨x, hxS, hxa.symm⟩)
+  induction hw : leadingIndex v x using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe n =>
+    rw [hw] at hlt
+    exact WithTop.coe_le_coe.mpr (WithTop.coe_lt_coe.mp hlt)
+
 /-- If the leading index of `x` is at least `h T`, then every coordinate of `x` has valuation at
 least `T`. -/
 private theorem le_valuation_of_mul_le_leadingIndex {x : Fin h → K} {T : ℤ}
@@ -1182,41 +1218,6 @@ theorem mem_of_forall_exists_le_leadingIndex_sub
   rw [← sub_add_cancel x y, ← ha]
   refine M.add_mem (M.sum_mem fun i _ => AddValuation.smul_mem_of_nonneg ?_ (hwM i)) hy
   simpa [hga] using hc i _ hcy
-
-/-- Multiplication by an element of valuation `k` carries vectors of leading index at least `a` to
-vectors of leading index at least `a + k h`. -/
-theorem smul_mem_leadingIndexSubmodule {c : K} {k : ℤ} (hc : v c = k) {a b : ℤ} (hb : b ≤ a + h * k)
-    {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h a) :
-    c • z ∈ leadingIndexSubmodule v h b := by
-  rw [mem_leadingIndexSubmodule] at hz ⊢
-  rw [leadingIndex_smul hc]
-  refine (WithTop.coe_le_coe.mpr hb).trans ?_
-  rw [WithTop.coe_add]
-  exact add_le_add_left hz _
-
-/-- Multiplication by an element of positive valuation raises the leading index by at least one. -/
-theorem smul_mem_leadingIndexSubmodule_add_one [NeZero h] {c : K} (hc : 0 < v c) {a : ℤ}
-    {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h a) :
-    c • z ∈ leadingIndexSubmodule v h (a + 1) := by
-  induction hk : v c using WithTop.recTopCoe with
-  | top => simp [v.top_iff.mp hk]
-  | coe k =>
-    have hk0 : 0 < k := by simpa [hk] using hc
-    have hh : (0 : ℤ) < h := by exact_mod_cast NeZero.pos h
-    exact smul_mem_leadingIndexSubmodule hk (by nlinarith) hz
-
-/-- A vector of a set `S` of leading index at least `a` has leading index at least `a + 1` if `a` is
-not a leading index of `S`. -/
-theorem mem_leadingIndexSubmodule_add_one_of_notMem {S : Set (Fin h → K)} {a : ℤ}
-    (ha : a ∉ leadingIndices v S) {x : Fin h → K} (hxS : x ∈ S)
-    (hx : x ∈ leadingIndexSubmodule v h a) : x ∈ leadingIndexSubmodule v h (a + 1) := by
-  rw [mem_leadingIndexSubmodule] at hx ⊢
-  have hlt := hx.lt_of_ne fun hxa => ha (mem_leadingIndices.mpr ⟨x, hxS, hxa.symm⟩)
-  induction hw : leadingIndex v x using WithTop.recTopCoe with
-  | top => exact le_top
-  | coe n =>
-    rw [hw] at hlt
-    exact WithTop.coe_le_coe.mpr (WithTop.coe_lt_coe.mp hlt)
 
 /-- If `a` is a leading index of an `O`-submodule `M`, then every vector of leading index at least
 `a` agrees with a vector of `M` up to leading index at least `a + 1`. -/

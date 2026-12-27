@@ -356,25 +356,25 @@ section ChartSum
 
 variable {x : E.chartIndices → K} {F G : ℤ → Fin h → K}
 
-variable (E) in
-private theorem finite_chartIndices_fibre (a : ℤ) : Finite {c // (a, c) ∈ E.chartIndices} :=
-  Set.Finite.to_subtype (s := {c | (a, c) ∈ E.chartIndices}) <|
-    (E.finite_setOf_mem_φ_lt (E.φ a)).subset fun _ hc =>
-      have := E.mem_chartIndices.mp hc
-      ⟨this.2.1, this.2.2.2.1⟩
+/-- The third term of the chart relation for `a` is the sum of the `x (a, c) F c` over the `c` for
+which `(a, c)` is a chart index. There are finitely many such `c`
+(`TauCeti.ExtendedSemiModule.finite_setOf_mk_mem_chartIndices`). -/
+theorem chartSum_apply (x : E.chartIndices → K) (F : ℤ → Fin h → K) (a : ℤ) :
+    E.chartSum x F a = ∑ᶠ c : {c // (a, c) ∈ E.chartIndices}, x ⟨(a, c), c.property⟩ • F c :=
+  (rfl)
 
 /-- The third term of the chart relation is compatible with differences of families. -/
 theorem chartSum_sub : E.chartSum x (F - G) = E.chartSum x F - E.chartSum x G := by
   ext1 a
-  have := E.finite_chartIndices_fibre a
-  simp only [chartSum, Pi.sub_apply, smul_sub]
+  have := (E.finite_setOf_mk_mem_chartIndices a).to_subtype
+  simp only [chartSum_apply, Pi.sub_apply, smul_sub]
   exact finsum_sub_distrib (Set.toFinite _) (Set.toFinite _)
 
 /-- The third term of the chart relation is additive in the family. -/
 theorem chartSum_add : E.chartSum x (F + G) = E.chartSum x F + E.chartSum x G := by
   ext1 a
-  have := E.finite_chartIndices_fibre a
-  simp only [chartSum, Pi.add_apply, smul_add]
+  have := (E.finite_setOf_mk_mem_chartIndices a).to_subtype
+  simp only [chartSum_apply, Pi.add_apply, smul_add]
   exact finsum_add_distrib (Set.toFinite _) (Set.toFinite _)
 
 variable {v : AddValuation K (WithTop ℤ)}
@@ -383,8 +383,8 @@ variable {v : AddValuation K (WithTop ℤ)}
 theorem chartSum_sub_left (x y : E.chartIndices → K) (F : ℤ → Fin h → K) :
     E.chartSum (x - y) F = E.chartSum x F - E.chartSum y F := by
   ext1 a
-  have := E.finite_chartIndices_fibre a
-  simp only [chartSum, Pi.sub_apply, sub_smul]
+  have := (E.finite_setOf_mk_mem_chartIndices a).to_subtype
+  simp only [chartSum_apply, Pi.sub_apply, sub_smul]
   exact finsum_sub_distrib (Set.toFinite _) (Set.toFinite _)
 
 /-- If only one coordinate `x (a, c)` is nonzero, then the third term of the chart relation for `a`
@@ -392,7 +392,7 @@ is `x (a, c) F c`. -/
 theorem chartSum_eq_smul (hc : (a, c) ∈ E.chartIndices)
     (hx : ∀ d (hd : (a, d) ∈ E.chartIndices), d ≠ c → x ⟨(a, d), hd⟩ = 0) :
     E.chartSum x F a = x ⟨(a, c), hc⟩ • F c := by
-  rw [chartSum, finsum_eq_single _ ⟨c, hc⟩ fun d hd => ?_]
+  rw [chartSum_apply, finsum_eq_single _ ⟨c, hc⟩ fun d hd => ?_]
   rw [hx d d.property fun hdc => hd (Subtype.ext hdc), zero_smul]
 
 /-- If `φ` rises by one from `a` to `a + h`, then there are no chart indices `(a + h, c)`, and the
@@ -401,7 +401,7 @@ theorem chartSum_add_h_eq_zero (haA : a ∈ E.A) (ha : E.φ (a + h) = E.φ a + 1
     E.chartSum x F (a + h) = 0 := by
   have : IsEmpty {c // (a + h, c) ∈ E.chartIndices} :=
     ⟨fun c => notMem_chartIndices_of_φ_le (by simpa using ha.le) (by simpa using haA) c c.property⟩
-  rw [chartSum, finsum_of_isEmpty]
+  rw [chartSum_apply, finsum_of_isEmpty]
 
 /-- A submodule containing the `x (a, c) F c`, for all chart indices `(a, c)`, contains the third
 term of the chart relation for `a`. -/
@@ -562,7 +562,8 @@ noncomputable def chartLattice : Submodule (AddValuation.toValuation v).integer 
 omit [NeZero h] in
 /-- A vector of leading index at least `a + J`, for some `a ∈ A` and `J ≥ chartDepth`, has leading
 index at least `chartTop`. -/
-theorem leadingIndexSubmodule_add_le_chartTop {J : ℕ} (hJ : E.chartDepth ≤ J) (ha : a ∈ E.A) :
+theorem leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop {J : ℕ}
+    (hJ : E.chartDepth ≤ J) (ha : a ∈ E.A) :
     leadingIndexSubmodule v h (a + J) ≤ leadingIndexSubmodule v h E.chartTop :=
   leadingIndexSubmodule_antitone (by have := chartTop_le_add_chartDepth ha; omega)
 
@@ -606,7 +607,8 @@ private theorem IsChartFamily.span_image_eq_and_leadingIndices_eq
           have hlt {c : ℤ} (hc : c ∈ E.A) (hca : E.φ c < E.φ a) : F c ∈ S := by
             obtain ⟨k, hk⟩ := E.exists_φ_eq_coe hc
             exact ih k (by rw [hk, hn] at hca; exact_mod_cast hca) c hc hk
-          have hrel := leadingIndexSubmodule_add_le_chartTop hJ ha (hF.relation a ha)
+          have hrel := leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop hJ ha
+            (hF.relation a ha)
           rw [SetLike.mem_coe, ← sub_add_cancel (F a)
             (E.chartStep σ ϖ F a + E.chartStart ϖ a + E.chartSum x F a)]
           rw [chartStep_of_sub_mem hah, chartStart_of_ne (ne_chartTop_of_sub_mem hah), add_zero]
@@ -634,8 +636,9 @@ theorem IsChartFamily.span_image_eq (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E
     obtain ⟨-, hAF⟩ := hF.span_image_eq_and_leadingIndices_eq hJ hσ hϖ hmh hx
     rw [SetLike.mem_coe, ← sub_add_cancel (G a) (F a)]
     exact add_mem (mem_of_Ici_subset_leadingIndices ((Ici_chartTop_subset hmh).trans hAF.superset)
-      (mem_leadingIndexSubmodule.mp (leadingIndexSubmodule_add_le_chartTop le_rfl ha
-        (hG.sub_mem_leadingIndexSubmodule hF' hσ hϖ hmh hx a ha)))) (subset_span ⟨a, ha, rfl⟩)
+      (mem_leadingIndexSubmodule.mp (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop
+        le_rfl ha (hG.sub_mem_leadingIndexSubmodule hF' hσ hϖ hmh hx a ha))))
+      (subset_span ⟨a, ha, rfl⟩)
 
 /-- The values on the residue basis of `A` of a chart family to depth at least `chartDepth` with
 integral coordinates generate the chart lattice. -/
@@ -685,10 +688,12 @@ theorem mem_superlevel_chartLattice_of_mem {n : ℕ} (hJ : E.chartDepth ≤ J) (
     z ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) n := by
   have hA := E.isNormalizedSemiModule
   have htop := leadingIndexSubmodule_chartTop_le_chartLattice (E := E) hσ hϖ hmh hx
-  refine (mem_superlevel hσ).mpr ⟨htop (leadingIndexSubmodule_add_le_chartTop hJ ha hz), htop <|
-    leadingIndexSubmodule_add_le_chartTop hJ ((add_sub_mul_mem_iff_le_semiModuleJump E.h_pos
-      hA.bddBelow hA.add_h_mem (hA.add_m_mem a ha) n).mpr (by
-        exact_mod_cast hn.trans (E.φ_le_semiModuleJump a ha))) ?_⟩
+  have hmem : a + m - n * h ∈ E.A :=
+    (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
+      (hA.add_m_mem a ha) n).mpr (by exact_mod_cast hn.trans (E.φ_le_semiModuleJump a ha))
+  refine (mem_superlevel hσ).mpr
+    ⟨htop (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop hJ ha hz),
+      htop (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop hJ hmem ?_)⟩
   exact inv_pow_smul_superbasicFrobenius_mem_leadingIndexSubmodule hσ hϖ (by linarith) hz
 
 omit hσ hϖ hmh hx in
@@ -718,7 +723,7 @@ private theorem IsChartFamily.mem_superlevel_of_mem_residueBasis
           (by push_cast; linarith) (hF.mem _ (hmem 0)))
     · have hbA := residueBasis_subset hb
       have hrel := leadingIndexSubmodule_chartTop_le_chartLattice hσ hϖ hmh hx
-        (leadingIndexSubmodule_add_le_chartTop hJ hbA (hF.relation b hbA))
+        (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop hJ hbA (hF.relation b hbA))
       have := sub_mem (sub_mem (hF.mem_chartLattice hJ hbA) hrel) (chartSum_mem (a := b) hx
         fun c hc => hF.mem_chartLattice hJ (E.mem_chartIndices.mp hc).2.1)
       simpa [chartStart_of_ne hne, chartStep_of_mem_residueBasis hb hne] using this
