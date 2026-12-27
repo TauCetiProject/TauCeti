@@ -59,6 +59,8 @@ hyperbolic.
   of the zeros of `Z`.
 * `TauCeti.IsWeinstein.exists_tendsto_flowOf_atBot`: every trajectory converges backward in time to
   a zero of `Z`.
+* `TauCeti.IsWeinstein.apply_lt_of_tendsto_flowOf_atTop`: the stable set of a zero `p`, without
+  `p`, lies below the level `φ p`.
 * `TauCeti.IsWeinstein.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot`: no nonconstant
   trajectory converges to the same point in both directions of time.
 * `TauCeti.IsWeinstein.closure_setOf_tendsto_subset`: the closure of the stable set of `p` lies in
@@ -233,19 +235,26 @@ theorem exists_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ) (x : M) :
     (h.isTotallyDisconnected_setOf_eq_zero_inter _) hxK
   exact ⟨p, hp, hpx, hlim⟩
 
+/-- On a Weinstein manifold, the points `x ≠ p` whose trajectory converges to `p` forward in time
+lie below `p`: the function `φ` strictly increases along their trajectories, to the limit `φ p`. -/
+theorem apply_lt_of_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ)
+    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) (hxp : x ≠ p) : φ x < φ p := by
+  have hZ : Z x ≠ 0 := fun hZ ↦ hxp <| by
+    simpa only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) x).flowOf_eq_self_of_eq_zero hZ,
+      tendsto_const_nhds_iff] using hx
+  have hmono := h.strictMono_apply_flowOf hZ
+  simpa only [flowOf_zero] using (hmono zero_lt_one).trans_le
+    (hmono.monotone.ge_of_tendsto ((h.isProperMap.continuous.tendsto p).comp hx) 1)
+
 /-- **A Weinstein manifold has no homoclinic trajectories.** If the trajectory of `x` under the
 Liouville field converges to the same point `q` forward and backward in time, then `x = q`. -/
 theorem eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ)
     (htop : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 q))
     (hbot : Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 q)) : x = q := by
-  have hφ := h.isProperMap.continuous.tendsto q
-  have hx : Z x = 0 := by
-    by_contra hx
-    have hmono := h.strictMono_apply_flowOf hx
-    exact (hmono zero_lt_one).not_ge ((hmono.monotone.ge_of_tendsto (hφ.comp htop) 1).trans
-      (hmono.monotone.le_of_tendsto (hφ.comp hbot) 0))
-  simpa only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) x).flowOf_eq_self_of_eq_zero hx,
-    tendsto_const_nhds_iff] using htop
+  by_contra hxq
+  refine (h.apply_lt_of_tendsto_flowOf_atTop htop hxq).not_ge ?_
+  simpa only [flowOf_zero] using (h.monotone_apply_flowOf x).le_of_tendsto
+    ((h.isProperMap.continuous.tendsto q).comp hbot) 0
 
 /-- **A point of a Weinstein manifold lies in the skeleton exactly when its forward trajectory
 converges to a zero of the Liouville field.** -/
@@ -286,6 +295,13 @@ theorem closure_setOf_tendsto_subset (h : IsWeinstein σ α Z φ) (p : M) :
   obtain ⟨q, hqp, hq, hlim⟩ := h.exists_tendsto_flowOf_atTop
     (h.isProperMap.isCompact_preimage_Iic h.bddBelow (φ p)) (.of_forall hle)
   exact mem_biUnion (show q ∈ {q : M | Z q = 0 ∧ φ q ≤ φ p} from ⟨hq, hqp⟩) hlim
+
+/-- The limit of a forward trajectory of the Liouville field of a Weinstein manifold is a zero of
+the field, so only the zeros have a nonempty stable set. -/
+theorem eq_zero_of_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ)
+    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : Z p = 0 := by
+  obtain ⟨q, ⟨hq, -⟩, hxq⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p (subset_closure hx))
+  exact tendsto_nhds_unique hxq hx ▸ hq
 
 end IsWeinstein
 

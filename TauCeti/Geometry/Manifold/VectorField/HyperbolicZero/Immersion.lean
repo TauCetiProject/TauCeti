@@ -29,6 +29,12 @@ injective `Cⁿ` immersion of the stable subspace of `A`
 homoclinic orbit lies in the image and accumulates at `p` in backward time. The unstable manifold is
 the stable manifold of `-V`.
 
+The flow of `V` preserves the stable set, and it restricts along the immersion to a continuous flow
+of the stable subspace, all of whose trajectories converge to `0`. This is part of the statement: a
+trajectory of the stable set converges to `p` in the topology of the stable subspace, and not only
+in that of `M`. With a function that is monotone along the trajectories it shows that the immersion
+is an embedding (`Flow.isEmbedding_of_semiconj_of_antitone`).
+
 `TauCeti.Geometry.Manifold.VectorField.HyperbolicZero.Global` covers the same set by the images of
 one immersed ball under the time maps of the flow. Here a single immersion parametrizes all of it.
 
@@ -289,6 +295,70 @@ private theorem exists_eq_of_tendsto_flowOf (hn : 1 ≤ n)
   rw [← flowOf_neg_flowOf hV1 (hc.mem_flowDomain T₁ (F v)), h,
     flowOf_neg_flowOf hV1 (hc.mem_flowDomain _ _)]
 
+include hS0 in
+/-- The orbit of `W` along `S v` tends to `0`. -/
+private theorem tendsto_flowOfLipschitz_apply_zero
+    (hS : ∀ v (t : ℝ≥0), S v t = flowOfLipschitz W hW t (S v 0)) (v : E) :
+    Tendsto (fun t ↦ flowOfLipschitz W hW t (S v 0)) atTop (𝓝 0) := by
+  refine ((hS0 v).comp Real.tendsto_toNNReal_atTop).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  rw [Function.comp_apply, hS, Real.coe_toNNReal t ht]
+
+include hn hV hc hr hS0 hF in
+omit [IsManifold I n M] in
+/-- The flow of `V` moves `F v` as the flow of `W` moves the starting point of `S v`. -/
+private theorem apply_flowOfLipschitz_eq_flowOf
+    (hS : ∀ v (t : ℝ≥0), S v t = flowOfLipschitz W hW t (S v 0))
+    (hSz : ∀ z, Tendsto (fun t ↦ flowOfLipschitz W hW t z) atTop (𝓝 0) → S z 0 = z) (v : E)
+    (t : ℝ) : F (flowOfLipschitz W hW t (S v 0)) = flowOf V t (F v) := by
+  have hV1 := hV.of_le (show (1 : WithTop ℕ∞) ≤ n by exact_mod_cast hn)
+  set z := flowOfLipschitz W hW t (S v 0)
+  have hz : S z 0 = z := hSz z <| by
+    simpa only [z, ← Flow.map_add, Function.comp_def, id] using
+      (tendsto_flowOfLipschitz_apply_zero hW hS0 hS v).comp
+        (tendsto_atTop_add_const_right atTop t tendsto_id)
+  obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 ((hS0 v).eventually (ball_mem_nhds 0 hr))
+  obtain ⟨T₂, hT₂⟩ := eventually_atTop.1 ((hS0 z).eventually (ball_mem_nhds 0 hr))
+  -- Compare the two points after a time `T` from which on both orbits of `W` stay in the ball.
+  set T := max T₂ (T₁ - t).toNNReal
+  have hT₁T : (T₁ : ℝ) ≤ T + t := by
+    linarith [(Real.le_coe_toNNReal (T₁ - t)).trans (NNReal.coe_le_coe.2 (le_max_right T₂ _))]
+  obtain ⟨T', hT'⟩ : ∃ T' : ℝ≥0, (T' : ℝ) = T + t :=
+    ⟨⟨T + t, T₁.coe_nonneg.trans hT₁T⟩, rfl⟩
+  have hST : S z T = S v T' := by rw [hS, hz, hS v, hT', Flow.map_add]
+  have h : flowOf V T (F z) = flowOf V T (flowOf V t (F v)) := by
+    rw [hF z T fun s hs ↦ hT₂ s ((le_max_left _ _).trans hs), hST, flowOf_flowOf hV1 hc, ← hT',
+      hF v T' fun s hs ↦ hT₁ s ((NNReal.coe_le_coe.1 (hT' ▸ hT₁T)).trans hs)]
+  rw [← flowOf_neg_flowOf hV1 (hc.mem_flowDomain T (F z)), h,
+    flowOf_neg_flowOf hV1 (hc.mem_flowDomain _ _)]
+
+include hn hV hc hr hS0 hSn hF in
+omit [IsManifold I n M] in
+/-- If `F` is injective on a subspace `N` and invariant under a projection `P` to `N`, the flow of
+`V` restricts along `F` to a continuous flow of `N`, all of whose trajectories converge to `0`: it
+moves the starting points of the curves `S v` by the flow of `W` and projects them back to `N`. -/
+private theorem exists_flow_semiconj
+    (hS : ∀ v (t : ℝ≥0), S v t = flowOfLipschitz W hW t (S v 0))
+    (hSz : ∀ z, Tendsto (fun t ↦ flowOfLipschitz W hW t z) atTop (𝓝 0) → S z 0 = z)
+    {N : Submodule ℝ E} {P : E →L[ℝ] E} (hP : ∀ v, P v ∈ N) (hFP : ∀ v, F (P v) = F v)
+    (hinj : Injective fun v : N ↦ F v) :
+    ∃ θ : Flow ℝ N, (∀ t, Semiconj (fun v : N ↦ F v) (θ t) (flowOf V t)) ∧
+      ∀ v, Tendsto (fun t ↦ θ t v) atTop (𝓝 0) := by
+  have hV1 := hV.of_le (show (1 : WithTop ℕ∞) ≤ n by exact_mod_cast hn)
+  let θ (t : ℝ) (v : N) : N := P.codRestrict N hP (flowOfLipschitz W hW t (S v 0))
+  have hθ (t : ℝ) (v : N) : F (θ t v) = flowOf V t (F v) :=
+    (hFP _).trans (apply_flowOfLipschitz_eq_flowOf hn hV hc hW hr hS0 hF hS hSz v t)
+  have hS0c : Continuous fun v : E ↦ S v 0 :=
+    (BoundedContinuousFunction.evalCLM ℝ (0 : ℝ≥0)).continuous.comp hSn.continuous
+  refine ⟨⟨θ, ?_, fun t₁ t₂ v ↦ hinj ?_, fun v ↦ hinj ?_⟩, hθ, fun v ↦ ?_⟩
+  · exact (P.codRestrict N hP).continuous.comp ((flowOfLipschitz W hW).continuous continuous_fst
+      (hS0c.comp (continuous_subtypeVal.comp continuous_snd)))
+  · simp only [hθ, flowOf_flowOf hV1 hc]
+  · simp only [hθ, flowOf_zero]
+  · have h := ((P.codRestrict N hP).continuous.tendsto 0).comp
+      (tendsto_flowOfLipschitz_apply_zero hW hS0 hS (v : E))
+    rwa [map_zero (P.codRestrict N hP)] at h
+
 include hr hrt hS0 hSn hF in
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 1 M] [IsManifold I n M]
   [I.Boundaryless] in
@@ -368,8 +438,10 @@ private theorem exists_stableCurves {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I (n
 a manifold without boundary, and let `p` be a zero of `V` at which the derivative `A` of `V` has no
 purely imaginary eigenvalue, stated over `ℝ` in `hAim`. Then there is an injective `Cⁿ` immersion
 `f` of the stable subspace of `A` into the manifold, with `f 0 = p`, whose image is the set of
-points whose trajectory converges to `p` as `t → ∞`. Moreover, for each `v` the derivative at `v` of
-`w ↦ ψₜ (f w)`, for the flow `ψ` of `V` and read in the chart at `p`, is bounded for large `t`. -/
+points whose trajectory converges to `p` as `t → ∞`. The flow `ψ` of `V` restricts along `f` to a
+continuous flow `θ` of the stable subspace, all of whose trajectories converge to `0`. Moreover, for
+each `v` the derivative at `v` of `w ↦ ψₜ (f w)`, read in the chart at `p`, is bounded for large
+`t`. -/
 theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 ≤ n)
     [IsManifold I (n + 1) M] (hV : ContMDiff I I.tangent n (fun y ↦ (V y : TangentBundle I M)))
     (hc : IsCompleteVectorField V) (hp : V p = 0) {A : E →L[ℝ] E}
@@ -377,6 +449,8 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 �
     (hAim : ∀ (θ : ℝ) (v w : E), A v = -θ • w → A w = θ • v → v = 0 ∧ w = 0) :
     ∃ f : A.stableSubspace → M, Manifold.IsImmersion 𝓘(ℝ, A.stableSubspace) I n f ∧
       Injective f ∧ f 0 = p ∧ range f = {x | Tendsto (fun t ↦ flowOf V t x) atTop (𝓝 p)} ∧
+      (∃ θ : Flow ℝ A.stableSubspace, (∀ t, Semiconj f (θ t) (flowOf V t)) ∧
+        ∀ v, Tendsto (fun t ↦ θ t v) atTop (𝓝 0)) ∧
       ∀ v, ∃ C, ∀ᶠ t in atTop, flowOf V t (f v) ∈ (extChartAt I p).source ∧
         ‖fderiv ℝ (fun w ↦ extChartAt I p (flowOf V t (f w))) v‖ ≤ C := by
   have hn1 : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
@@ -384,8 +458,7 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 �
   have : IsManifold I n M := .of_le (n := n + 1) le_self_add
   obtain ⟨P, hP, hPA, W, L, hW, r, S, hWn, hW0, hr, hWr, hrt, hSn, hS, hS0, hSP, hPS, hSz⟩ :=
     exists_stableCurves hn hV hp hA hAim
-  obtain ⟨F, hF⟩ := exists_forall_flowOf_eq_extChartAt_symm hV1 hW hrt
-    hWr hr hc hS hS0
+  obtain ⟨F, hF⟩ := exists_forall_flowOf_eq_extChartAt_symm hV1 hW hrt hWr hr hc hS hS0
   -- `F` depends only on the stable component, which it determines.
   have hFinj {v w : E} (h : F v = F w) : P v = P w := by
     rw [← hPS v, ← hPS w, apply_zero_eq_of_flowOf_eq hW hr hrt hS0 hF hS h]
@@ -396,7 +469,9 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 �
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap hP)).1
       ((SetLike.ext_iff.1 hPA (v : E)).2 v.property)
   have hFn : ContMDiff 𝓘(ℝ, E) I n F := contMDiff_of_flowOf_eq hn hV hc hr hrt hS0 hSn hF
-  refine ⟨fun v ↦ F v, ?_, fun v w h ↦ Subtype.ext ?_, ?_, ?_, fun v ↦ ?_⟩
+  have hinj : Injective fun v : A.stableSubspace ↦ F v := fun v w h ↦
+    Subtype.ext (by rw [← hPv v, ← hPv w, hFinj h])
+  refine ⟨fun v ↦ F v, ?_, hinj, ?_, ?_, ?_, fun v ↦ ?_⟩
   · refine isImmersion_iff_forall_isImmersionAt.2 fun v ↦ ?_
     obtain ⟨g, hg, hgF⟩ :=
       exists_mdifferentiableAt_eventually_apply_eq hn hV hc hW hr hrt hS0 hSn hF hWn hS v
@@ -407,7 +482,6 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 �
     filter_upwards [A.stableSubspace.subtypeL.continuous.continuousAt.eventually hgF] with w hw
     refine Subtype.ext ?_
     simpa [hPS, hPv] using congrArg P hw
-  · rw [← hPv v, ← hPv w, hFinj h]
   · -- The curve `S 0` is constant, since `W` vanishes at `0`.
     have hW0' := (forall_flowOfLipschitz_eq_self_iff hW 0).2 hW0
     have h0 (t : ℝ≥0) : S 0 t = 0 := by
@@ -417,9 +491,9 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 �
     refine ⟨?_, fun hy ↦ ?_⟩
     · rintro ⟨v, rfl⟩
       exact tendsto_flowOf_of_flowOf_eq hr hS0 hF v
-    · obtain ⟨v, rfl⟩ := exists_eq_of_tendsto_flowOf hV hc hW hr hF hn
-        hWr hS hSz hy
+    · obtain ⟨v, rfl⟩ := exists_eq_of_tendsto_flowOf hV hc hW hr hF hn hWr hS hSz hy
       exact ⟨⟨P v, hPmem v⟩, hFP v⟩
+  · exact exists_flow_semiconj hn hV hc hW hr hS0 hSn hF hS hSz hPmem hFP hinj
   · obtain ⟨C, hC⟩ := exists_eventually_hasFDerivAt_flowOf hr hrt hS0 hSn hF hn (v : E)
     refine ⟨C, hC.mono fun t ht ↦ ⟨ht.1, ?_⟩⟩
     obtain ⟨-, D, hD, hDF⟩ := ht

@@ -153,15 +153,12 @@ theorem isClosed_biUnion_setOf_tendsto (h : IsWeinstein σ α Z φ) {P : Set M}
     (hP : ∀ q ∉ P, Z q = 0 → IsClosed {x : M | Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 q)}) :
     IsClosed (⋃ p ∈ P, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)}) := by
   -- Only the zeros in `P`, which are finitely many, have a nonempty stable set.
-  have hzero {p x : M} (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : Z p = 0 := by
-    obtain ⟨q, ⟨hq, -⟩, hxq⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p (subset_closure hx))
-    exact tendsto_nhds_unique hxq hx ▸ hq
   have hfin : (P ∩ {p | Z p = 0}).Finite :=
     (h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_right P
   have heq : ⋃ p ∈ P, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)} =
       ⋃ p ∈ P ∩ {p | Z p = 0}, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)} :=
     (biUnion_mono inter_subset_left fun _ _ ↦ subset_rfl).antisymm' <|
-      iUnion₂_subset fun p hp x hx ↦ mem_biUnion ⟨hp, hzero hx⟩ hx
+      iUnion₂_subset fun p hp x hx ↦ mem_biUnion ⟨hp, h.eq_zero_of_tendsto_flowOf_atTop hx⟩ hx
   rw [heq, ← closure_subset_iff_isClosed, hfin.closure_biUnion]
   refine iUnion₂_subset fun p hp x hx ↦ ?_
   obtain ⟨q, ⟨hq, -⟩, hxq⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p hx)
