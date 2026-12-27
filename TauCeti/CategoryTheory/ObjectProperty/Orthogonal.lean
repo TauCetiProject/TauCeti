@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.ObjectProperty.Shift
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Orthogonals of families and shift closures
@@ -264,8 +265,7 @@ image of `P` are the zero objects. -/
 theorem Adjunction.rightOrthogonal_map_eq_isZero [G.Faithful] {P : ObjectProperty C}
     (hP : P.rightOrthogonal = IsZero) : (P.map F).rightOrthogonal = IsZero :=
   le_antisymm
-    ((adj.rightOrthogonal_map_le_isZero_iff hP.le).2 fun Y hY ↦
-      (IsZero.iff_id_eq_zero Y).2 (G.map_injective (hY.eq_of_src _ _)))
+    ((adj.rightOrthogonal_map_le_isZero_iff hP.le).2 fun _ hY ↦ G.isZero_of_isZero_obj hY)
     fun _ hY _ f _ ↦ hY.eq_of_tgt f 0
 
 include adj in
