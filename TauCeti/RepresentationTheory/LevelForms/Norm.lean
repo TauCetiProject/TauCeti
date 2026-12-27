@@ -195,8 +195,11 @@ theorem levelFormsChangeRepEquiv_levelFormsEquivPi (hρ : ∀ u : J, Continuous 
 `c`. -/
 @[simp]
 theorem levelFormsChangeRepEquiv_symm (hρ : ∀ u : J, Continuous (ρ (op u))) :
-    (levelFormsChangeRepEquiv hc hc' hρ).symm = levelFormsChangeRepEquiv hc' hc hρ :=
-  (rfl)
+    (levelFormsChangeRepEquiv hc hc' hρ).symm = levelFormsChangeRepEquiv hc' hc hρ := by
+  refine ContinuousLinearEquiv.ext (funext fun m ↦ ?_)
+  obtain ⟨f, rfl⟩ := (levelFormsEquivPi ρ Γ c' hc').surjective m
+  apply (levelFormsChangeRepEquiv hc hc' hρ).symm_apply_eq.mpr
+  simp
 
 /-- Changing the representatives from `c` to `c'` and then from `c'` to `c''` is changing them
 from `c` to `c''`. -/
