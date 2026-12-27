@@ -534,8 +534,8 @@ theorem isClassD_of_ae_eq_condExp
     obtain ⟨T, hT⟩ := ρ.val.property.2
     -- At a countable-range time, `M` takes the value of the martingale `t ↦ E[ξ | ℱ_t]`.
     exact ((stoppedValue_ae_eq_of_countable_range hMξ ρ.property).trans
-      (((martingale_condExp ξ ℱ μ).stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
-        ρ.val.property.1 hT ρ.property).trans
+      (((martingale_condExp ξ ℱ μ).stoppedValue_ae_eq_condExp_of_countable_range
+        ρ.val.property.1 ρ.property hT).trans
       (condExp_condExp_of_le (ρ.val.property.1.measurableSpace_le_of_le_const hT)
         (ℱ.le T)))).symm
   have hlim (τ : FiniteHorizonStoppingTime ℱ) : ∃ ρ : ℕ → {ρ : FiniteHorizonStoppingTime ℱ //
