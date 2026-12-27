@@ -132,6 +132,15 @@ theorem restoreJet_def (K : ι → ι → ι → V) :
         (selected r K - equation β A P ρ g dρ dg K)) :=
   (rfl)
 
+/-- The selected slots of the restored jet are corrected by the inverse principal matrix.
+This identity also holds when the determinant is not a unit. -/
+@[simp]
+theorem selected_restoreJet (K : ι → ι → ι → V) :
+    selected r (restoreJet r β A P ρ g dρ dg K) =
+      selected r K + (ρ • principalMatrix g r)⁻¹ •
+        (selected r K - equation β A P ρ g dρ dg K) := by
+  rw [restoreJet_def, selected_add_pureJet]
+
 /-- The restored jet has the prescribed equation components. -/
 @[simp]
 theorem equation_restoreJet (h : IsUnit (ρ • principalMatrix g r)) (K : ι → ι → ι → V) :
@@ -193,6 +202,14 @@ theorem equationCoordinates_symm_apply (K : ι → ι → ι → V) :
 theorem selected_equationCoordinates (H : ι → ι → ι → V) :
     selected r (equationCoordinates r β A P ρ g dρ dg h H) = equation β A P ρ g dρ dg H := by
   rw [equationCoordinates_apply, selected_insertEquation]
+
+/-- The inverse coordinate map restores the selected derivatives by solving for the residual. -/
+@[simp]
+theorem selected_equationCoordinates_symm (K : ι → ι → ι → V) :
+    selected r ((equationCoordinates r β A P ρ g dρ dg h).symm K) =
+      selected r K + (ρ • principalMatrix g r)⁻¹ •
+        (selected r K - equation β A P ρ g dρ dg K) := by
+  rw [equationCoordinates_symm_apply, selected_restoreJet]
 
 @[simp]
 theorem equation_equationCoordinates_symm (K : ι → ι → ι → V) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Jet.Block
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Elimination of the Yang–Mills second derivatives
@@ -57,23 +58,19 @@ theorem inv_principalMatrix_smul (h : IsUnit (principalMatrix g (leaderAxis p)))
       let t := (g.borderedMinors p p)⁻¹ʳ • y τ
       Sum.elim (fun _ ↦ t)
         (g.borderedMinors⁻¹ • (fun i ↦ y (inr i) - timeLeaderCoeff p g i • t)) := by
-  have hd := (isUnit_iff_isUnit_det _).mp h
-  let z := (principalMatrix g (leaderAxis p))⁻¹ • y
-  have hz : principalMatrix g (leaderAxis p) • z = y := by
-    unfold z
-    rw [← mul_smul, mul_nonsing_inv _ hd, one_smul]
-  rw [principalMatrix_leaderAxis, det_fromBlocks_zero₁₂, det_unique, of_apply,
-    IsUnit.mul_iff] at hd
-  have ht : (g.borderedMinors p p)⁻¹ʳ • y τ = z τ := by
-    rw [← hz, principalMatrix_smul_time, ← mul_smul, Ring.inverse_mul_cancel _ hd.1, one_smul]
-  have hs : (fun i ↦ y (inr i) - timeLeaderCoeff p g i • z τ) =
-      g.borderedMinors • (fun i ↦ z (inr i)) := by
-    funext i
-    rw [← hz, principalMatrix_smul_spatial, add_sub_cancel_left]
-  dsimp only
-  rw [ht, hs, ← mul_smul, nonsing_inv_mul _ hd.2, one_smul]
+  rw [principalMatrix_leaderAxis] at h ⊢
+  obtain ⟨hb, hB⟩ := isUnit_fromBlocks_zero₁₂.mp h
+  rw [inv_fromBlocks_zero₁₂_of_isUnit_iff _ _ _ (iff_of_true hb hB), inv_subsingleton]
   funext i
-  cases i <;> rfl
+  cases i with
+  | inl u => simp [Matrix.Module.smul_apply, Fintype.sum_sum_type]
+  | inr i =>
+    simp only [borderedMinors_apply, of_apply, Matrix.Module.smul_apply, Fintype.sum_sum_type,
+      Finset.univ_unique, PUnit.default_eq_unit, fromBlocks_apply₂₁, Matrix.neg_apply,
+      mul_diagonal, neg_smul, mul_smul, Finset.sum_neg_distrib, Finset.sum_singleton,
+      fromBlocks_apply₂₂, add_comm, sub_eq_add_neg, elim_inr, smul_add, smul_neg]
+    rw [Matrix.mul_apply, Finset.sum_smul, Finset.sum_add_distrib]
+    simp only [of_apply, mul_smul, Finset.sum_neg_distrib]
 
 /-- Solve the density-weighted system appearing in the inverse coordinate change.
 The common density divides the response to the unscaled right hand side. -/
