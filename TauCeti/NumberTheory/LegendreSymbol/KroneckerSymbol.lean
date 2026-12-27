@@ -29,9 +29,9 @@ symbol does not cover:
 
 So for `b ≠ 0`, writing `|b| = 2 ^ e * m` with `m` odd,
 `(a / b) = (a / -1)^[b < 0] * χ₈ a ^ e * J(a | m)`. The value at `0` is not the Jacobi symbol's
-`J(a | 0) = 1`: the two symbols agree on odd positive denominators only. That value also makes
-multiplicativity in the denominator fail exactly for the numerator `-1`, where
-`(-1 / 0) = 1` but `(-1 / 0) * (-1 / 3) = -1`.
+`J(a | 0) = 1`: the two symbols agree at odd positive denominators, and in general not at the other
+natural denominators. The value at `0` also makes multiplicativity in the denominator fail exactly
+for the numerator `-1`, where `(-1 / 0) = 1` but `(-1 / 0) * (-1 / 3) = -1`.
 
 The point of the extension is the case of a **discriminant** `D ≡ 0, 1 (mod 4)`. Then `(D / ·)` is
 periodic modulo `|D|` on all of `ℤ`, so for `D ≠ 0` it is a quadratic Dirichlet character

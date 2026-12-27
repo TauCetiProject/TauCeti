@@ -9,8 +9,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.MeasureTheory.Constructions.Pi.Real
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Approximation.Poisson.Zero
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Map
@@ -419,12 +418,8 @@ theorem abs_measureReal_headRunCount_eq_zero_sub_exp_le {k : ℕ} (hk : 1 ≤ k)
     |(Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real {y | headRunCount k y = 0} -
         Real.exp (-lam)| ≤
       (1 - Real.exp (-lam)) * (lam * (2 * k + 1) / (n - k + 1) + p ^ k) := by
-  set P := Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p
-  have h := abs_measureReal_sub_le_tvDist_div_two
-    (μ := P.map (headRunCount k)) (ν := poissonMeasure lam) (by simp) {0}
-  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton 0),
-    poissonMeasure_real_singleton_zero] at h
-  refine h.trans ?_
+  refine (abs_measureReal_eq_zero_sub_exp_le_tvDist_div_two
+    (measurable_of_finite _).aemeasurable lam).trans ?_
   linarith [tvDist_headRunCount_le hk hkn p hlam]
 
 end TauCeti.Probability
