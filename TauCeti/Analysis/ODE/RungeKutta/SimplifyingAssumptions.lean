@@ -159,22 +159,18 @@ theorem SimplifyingB.of_orthogonal (hB : T.SimplifyingB s) {P : ℝ[X]} (hP : P.
     (fun i _ ↦ hroot i) horth hB.sum_b_mul_pow (by rw [degree_X_pow]; exact_mod_cast hm)
   simpa [integral_pow] using h
 
-private theorem integral_eval_mul_self_pos {p : ℝ[X]} (hp : p ≠ 0) :
-    0 < ∫ x in (0 : ℝ)..1, p.eval x * p.eval x := by
-  simpa only [eval_mul] using integral_eval_pos (mul_ne_zero hp hp) zero_lt_one
-    (fun x _ ↦ by rw [eval_mul]; exact mul_self_nonneg _)
-
 /-- The nodes of a tableau satisfying `B(2s - 1)` are distinct. -/
 theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
   rw [← Set.injOn_univ, ← coe_univ]
   exact injOn_of_sum_mul_pow_eq_integral_pow (w := T.b)
-    (fun _ hp _ ↦ integral_eval_mul_self_pos hp)
+    (fun _ hp _ ↦ integral_eval_mul_self_pos hp zero_lt_one)
     (by simpa using hB.sum_b_mul_pow)
 
 /-- Under `B(2s - 1)`, every quadrature weight is positive. -/
 theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T.b i :=
   pos_of_sum_mul_pow_eq_integral_pow (v := T.c)
-    (fun _ hp _ ↦ integral_eval_mul_self_pos hp) (by simpa using hB.sum_b_mul_pow) (mem_univ i)
+    (fun _ hp _ ↦ integral_eval_mul_self_pos hp zero_lt_one)
+    (by simpa using hB.sum_b_mul_pow) (mem_univ i)
 
 end Quadrature
 
