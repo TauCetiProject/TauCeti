@@ -100,24 +100,6 @@ theorem condExp_comp_sub_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedS
     (hg.comp_measurable (comap_measurable (X t - X s))) hindep).trans (.of_forall fun _ ↦ ?_))
   exact (hid.comp hg.measurable).integral_eq
 
-/-- The Markov property for a strongly measurable function. -/
-private theorem condExp_comp_eq_integral_of_stronglyMeasurable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] (hX : IsLevyProcessInLaw X P) {s t : ℝ≥0} (hst : s ≤ t)
-    (hs : Measurable[ℱ s] (X s)) (hindep : Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
-    {f : ℝ → E} (hf : StronglyMeasurable f) (hint : Integrable (fun ω ↦ f (X t ω)) P) :
-    P[fun ω ↦ f (X t ω) | ℱ s] =ᵐ[P] fun ω ↦ ∫ ω', f (X s ω + X (t - s) ω') ∂P := by
-  have := hX.isProbabilityMeasure
-  have hadd (ω : Ω) : X s ω + (X t - X s) ω = X t ω := by simp
-  have h := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep (ℱ.le s) hs
-    ((hX.measurable t).sub (hX.measurable s)) hindep (f := fun p : ℝ × ℝ ↦ f (p.1 + p.2))
-    (hf.comp_measurable measurable_add) (by simpa only [hadd] using hint)
-  have hlaw : P.map (X t - X s) = P.map (X (t - s)) := by
-    simpa only [add_tsub_cancel_of_le hst] using hX.map_eval_add_sub s (t - s)
-  simp only [hadd, hlaw] at h
-  filter_upwards [h] with ω hω
-  exact hω.trans <| integral_map (hX.aemeasurable _)
-    (hf.comp_measurable (measurable_const_add (X s ω))).aestronglyMeasurable
-
 /-- **The Markov property of a Lévy process.** If `X s` is measurable for `ℱ s` and the increment
 `X t - X s`, `s ≤ t`, is independent of `ℱ s`, then for `f` a.e. strongly measurable under the law
 of `X t`, with `f (X t)` integrable, the conditional expectation of `f (X t)` given `ℱ s` is almost
@@ -129,32 +111,24 @@ theorem condExp_comp_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (hint : Integrable (fun ω ↦ f (X t ω)) P) :
     P[fun ω ↦ f (X t ω) | ℱ s] =ᵐ[P] fun ω ↦ ∫ ω', f (X s ω + X (t - s) ω') ∂P := by
   have := hX.isProbabilityMeasure
-  set g := hf.mk f
-  -- `f = g` outside a measurable set `N` which `X t` almost surely avoids.
-  obtain ⟨N, hfN, hN, hN0⟩ := exists_measurable_superset_of_null hf.ae_eq_mk
-  have hXN : ∀ᵐ ω ∂P, X t ω ∉ N :=
-    ae_of_ae_map (p := (· ∉ N)) (hX.aemeasurable t) (measure_eq_zero_iff_ae_notMem.1 hN0)
-  have hfg {y : ℝ} (hy : y ∉ N) : f y = g y := by_contra fun h ↦ hy (hfN h)
-  have hg : (fun ω ↦ f (X t ω)) =ᵐ[P] fun ω ↦ g (X t ω) := hXN.mono fun ω hω ↦ hfg hω
-  -- By the Markov property of the indicator of `N`, for almost every `ω` the value
-  -- `X s ω + X (t - s)` almost surely avoids `N` too.
-  have hN1 : (fun ω ↦ N.indicator (1 : ℝ → ℝ) (X t ω)) =ᵐ[P] 0 := hXN.mono fun ω hω ↦ by simp [hω]
-  have hzero : ∀ᵐ ω ∂P, ∫ ω', N.indicator (1 : ℝ → ℝ) (X s ω + X (t - s) ω') ∂P = 0 := by
-    filter_upwards [hX.condExp_comp_eq_integral_of_stronglyMeasurable hst hs hindep
-      (stronglyMeasurable_one.indicator hN) ((integrable_zero _ _ _).congr hN1.symm),
-      condExp_congr_ae (m := ℱ s) hN1] with ω h₁ h₂
-    rw [← h₁, h₂, condExp_zero, Pi.zero_apply]
-  refine (condExp_congr_ae hg).trans ((hX.condExp_comp_eq_integral_of_stronglyMeasurable hst hs
-    hindep hf.stronglyMeasurable_mk (hint.congr hg)).trans ?_)
-  filter_upwards [hzero] with ω hω
-  have hi : Integrable (fun ω' ↦ N.indicator (1 : ℝ → ℝ) (X s ω + X (t - s) ω')) P :=
-    (integrable_const (1 : ℝ)).mono' ((stronglyMeasurable_one.indicator hN).comp_measurable
-      ((hX.measurable (t - s)).const_add _)).aestronglyMeasurable
-      (ae_of_all _ fun ω' ↦ by by_cases h : X s ω + X (t - s) ω' ∈ N <;> simp [h])
-  have hae := (integral_eq_zero_iff_of_nonneg
-    (fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _) hi).1 hω
-  refine integral_congr_ae (hae.mono fun ω' h ↦ (hfg fun hmem ↦ ?_).symm)
-  simp [hmem] at h
+  have hinc : Measurable (X t - X s) := (hX.measurable t).sub (hX.measurable s)
+  have hadd (ω : Ω) : X s ω + (X t - X s) ω = X t ω := by simp
+  have hlaw : P.map (X t - X s) = P.map (X (t - s)) := by
+    simpa only [add_tsub_cancel_of_le hst] using hX.map_eval_add_sub s (t - s)
+  have hprod : P.map (fun ω ↦ (X s ω, (X t - X s) ω)) = (P.map (X s)).prod (P.map (X t - X s)) := by
+    simpa using Probability.map_restrict_prodMk_eq_prod_of_indep (ℱ.le s) hs hinc hindep .univ
+  have hf' : AEStronglyMeasurable (fun p : ℝ × ℝ ↦ f (p.1 + p.2))
+      (P.map fun ω ↦ (X s ω, (X t - X s) ω)) := by
+    refine AEStronglyMeasurable.comp_measurable ?_ measurable_add
+    rw [Measure.map_map measurable_add ((hX.measurable s).prodMk hinc)]
+    simpa only [Function.comp_def, hadd] using hf
+  -- Freeze `X s` and integrate over the increment, which has the law of `X (t - s)`.
+  have h := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep (ℱ.le s) hs hinc hindep hf'
+    (by simpa only [hadd] using hint)
+  rw [hprod, hlaw] at hf'
+  simp only [hadd, hlaw] at h
+  filter_upwards [h, ae_of_ae_map (hX.aemeasurable s) hf'.prodMk_left] with ω hω hfω
+  exact hω.trans (integral_map (hX.aemeasurable _) hfω)
 
 /-- **The compensated Lévy process is a martingale.** If `X` is adapted to `ℱ`, every
 increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and `X 1` is integrable, then

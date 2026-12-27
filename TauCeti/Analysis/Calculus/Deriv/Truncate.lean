@@ -15,8 +15,9 @@ import TauCeti.Analysis.Calculus.FDeriv.Remainder
 For a bounded function `f : ℝ → E` with a Lipschitz derivative on `[x - 1, x + 1]`, the increment
 `f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)`, in which the first-order term is only subtracted for
 `|y| ≤ 1`, is quadratic in `y` near `0` and bounded: its norm is at most a constant times `min 1 y²`
-(`LipschitzOnWith.norm_sub_sub_truncate_smul_deriv_le`). This makes it integrable against every
-Lévy measure.
+(`LipschitzOnWith.norm_sub_sub_truncate_smul_deriv_le`). If moreover `y ↦ f (x + y)` is a.e.
+strongly measurable for a Lévy measure, for instance if `f` is continuous, then the increment is
+integrable against that measure.
 -/
 
 public section
