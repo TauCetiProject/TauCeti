@@ -26,15 +26,16 @@ of `ρ`, which is real: `‖charFun μ t‖ ^ 2 = ∫ w, cos (t * w) ∂ρ`
 space, with `cos ⟪w, t⟫` in place of `cos (t * w)`
 (`TauCeti.norm_charFun_sq_eq_integral_cos_inner`).
 
-With the elementary inequality `x ≤ exp (-(1 - x ^ 2) / 2)` for `x ≥ 0`, this bounds a product
-of moduli `∏ k ∈ s, ‖charFun μ (c k)‖` by
-`exp (-(1 / 2) * ∫ w, ∑ k ∈ s, (1 - cos (c k * w)) ∂ρ)`. Restricting the integral to a set `A` and
-applying Jensen's inequality to the average over `A` gives the bound
-`Finset.prod_norm_charFun_le_setAverage_exp` by the `ρ`-average over `A` of
-`exp (-(ρ A / 2) * ∑ k ∈ s, (1 - cos (c k * w)))`. Take for `A` the set where `|w| ≥ 1`, which
-has `ρ`-mass at least `b` when every open ball of radius `1` has `μ`-mass at most `1 - b`
-(`TauCeti.le_measureReal_map_sub_prod_setOf_le_abs`). The integral of such a product over an
-interval of frequencies is then bounded through the integrals of
+For any nonnegative coefficient `a`, restricting the integral representation of
+`∑ k ∈ s, (1 - ‖charFun μ (c k)‖ ^ 2)` to a set `A` of positive `ρ`-measure and applying Jensen's
+inequality to the average over `A` bounds `exp (-(a * ∑ k ∈ s, (1 - ‖charFun μ (c k)‖ ^ 2)))` by
+the `ρ`-average over `A` of `exp (-(a * ρ A * ∑ k ∈ s, (1 - cos (c k * w))))`
+(`Finset.exp_neg_mul_sum_one_sub_norm_charFun_sq_le_setAverage`). Combined with the elementary
+inequality `x ≤ exp (-(1 - x ^ 2) / 2)` at `a = 1 / 2`, this gives the conditioning bound
+`Finset.prod_norm_charFun_le_setAverage_exp` on `∏ k ∈ s, ‖charFun μ (c k)‖`. Take for `A` the set
+where `|w| ≥ 1`, which has `ρ`-mass at least `b` when every open ball of radius `1` has `μ`-mass
+at most `1 - b` (`TauCeti.le_measureReal_map_sub_prod_setOf_le_abs`). The integral of such a
+product over an interval of frequencies is then bounded through the integrals of
 `exp (-(ρ A / 2) * ∑ k ∈ s, (1 - cos (c k * w)))` at fixed `w` with `|w| ≥ 1`, which can be
 estimated through the arithmetic structure of the `c k`. This is the conditioning argument by
 which Rudelson and Vershynin bound the small-ball probabilities of weighted sums of independent
@@ -295,6 +296,42 @@ theorem le_measureReal_map_sub_prod_setOf_le_abs [IsProbabilityMeasure μ] {b r 
   rw [probReal_compl_eq_one_sub hA] at hAc
   linarith
 
+/-- **The exponential conditioning bound.** Let `ρ` be the law of `x - y` under `μ ⊗ μ` for a
+probability measure `μ` on `ℝ`. For real points `c k`, `k ∈ s`, a nonnegative coefficient `a`, and
+a set `A` of positive `ρ`-measure, `exp (-(a * ∑ k ∈ s, (1 - ‖charFun μ (c k)‖ ^ 2)))` is at most
+the `ρ`-average over `A` of `exp (-(a * ρ A * ∑ k ∈ s, (1 - cos (c k * w))))`. -/
+theorem _root_.Finset.exp_neg_mul_sum_one_sub_norm_charFun_sq_le_setAverage {ι : Type*}
+    [IsProbabilityMeasure μ] (s : Finset ι) (c : ι → ℝ) {a : ℝ} (ha : 0 ≤ a) {A : Set ℝ}
+    (hρA : (μ.prod μ).map (fun p ↦ p.1 - p.2) A ≠ 0) :
+    Real.exp (-(a * ∑ k ∈ s, (1 - ‖charFun μ (c k)‖ ^ 2))) ≤
+      ⨍ w in A, Real.exp (-(a * ((μ.prod μ).map fun p ↦ p.1 - p.2).real A *
+        ∑ k ∈ s, (1 - Real.cos (c k * w)))) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
+  set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2
+  have hcos₁ : ∀ u : ℝ, Integrable (fun w ↦ 1 - Real.cos (u * w)) ρ := integrable_one_sub_cos_mul
+  have hsum : Integrable (fun w ↦ ∑ k ∈ s, (1 - Real.cos (c k * w))) ρ :=
+    integrable_finsetSum _ fun k _ ↦ hcos₁ (c k)
+  have hnonneg : ∀ w, 0 ≤ ∑ k ∈ s, (1 - Real.cos (c k * w)) := fun w ↦
+    Finset.sum_nonneg fun k _ ↦ sub_nonneg.2 (Real.cos_le_one _)
+  have hρA' : ρ A ≠ ⊤ := measure_ne_top ρ A
+  calc Real.exp (-(a * ∑ k ∈ s, (1 - ‖charFun μ (c k)‖ ^ 2)))
+      = Real.exp (-(a * ∫ w, ∑ k ∈ s, (1 - Real.cos (c k * w)) ∂ρ)) := by
+        rw [integral_finsetSum _ fun k _ ↦ hcos₁ (c k)]
+        simp only [one_sub_norm_charFun_sq_eq_integral, ρ]
+    _ ≤ Real.exp (-(a * ∫ w in A, ∑ k ∈ s, (1 - Real.cos (c k * w)) ∂ρ)) :=
+        Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left
+          (setIntegral_le_integral hsum (ae_of_all _ hnonneg)) ha))
+    _ = Real.exp (⨍ w in A, -(a * ρ.real A * ∑ k ∈ s, (1 - Real.cos (c k * w))) ∂ρ) := by
+        rw [setAverage_eq, integral_neg, integral_const_mul, smul_eq_mul]
+        congr 1
+        have : ρ.real A ≠ 0 := (measureReal_ne_zero_iff hρA').2 hρA
+        field_simp
+    _ ≤ ⨍ w in A, Real.exp (-(a * ρ.real A * ∑ k ∈ s, (1 - Real.cos (c k * w)))) ∂ρ :=
+        convexOn_exp.map_set_average_le Real.continuous_exp.continuousOn isClosed_univ hρA hρA'
+          (ae_of_all _ fun _ ↦ Set.mem_univ _) (hsum.const_mul _).neg.integrableOn
+          (Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦
+            (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
+              (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
+
 /-- **The conditioning bound.** Let `ρ` be the law of `x - y` under `μ ⊗ μ` for a probability
 measure `μ` on `ℝ`. For real points `c k`, `k ∈ s`, and a set `A` of positive `ρ`-measure, the
 product of the moduli of the characteristic function of `μ` at the points `c k` is at most the
@@ -303,45 +340,18 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
     (s : Finset ι) (c : ι → ℝ) {A : Set ℝ} (hρA : (μ.prod μ).map (fun p ↦ p.1 - p.2) A ≠ 0) :
     ∏ k ∈ s, ‖charFun μ (c k)‖ ≤ ⨍ w in A, Real.exp (-(((μ.prod μ).map fun p ↦ p.1 - p.2).real A
       / 2 * ∑ k ∈ s, (1 - Real.cos (c k * w)))) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
-  set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2
-  have hcos₁ : ∀ u : ℝ, Integrable (fun w ↦ 1 - Real.cos (u * w)) ρ := integrable_one_sub_cos_mul
-  -- Each factor `x = ‖charFun μ u‖` satisfies `x ≤ exp (-(1 - x ^ 2) / 2)`, as
-  -- `x ^ 2 ≤ exp (x ^ 2 - 1)`.
-  have hfactor : ∀ u : ℝ,
-      ‖charFun μ u‖ ≤ Real.exp (-(∫ w, (1 - Real.cos (u * w)) ∂ρ) / 2) := by
-    intro u
-    rw [← one_sub_norm_charFun_sq_eq_integral]
-    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (Real.exp_nonneg _) two_ne_zero).1 ?_
-    have h2 : ((2 : ℕ) : ℝ) * (-(1 - ‖charFun μ u‖ ^ 2) / 2) = ‖charFun μ u‖ ^ 2 - 1 := by
-      push_cast
-      ring
-    rw [← Real.exp_natCast_mul, h2]
-    linarith [Real.add_one_le_exp (‖charFun μ u‖ ^ 2 - 1)]
-  have hsum : Integrable (fun w ↦ ∑ k ∈ s, (1 - Real.cos (c k * w))) ρ :=
-    integrable_finsetSum _ fun k _ ↦ hcos₁ (c k)
-  have hnonneg : ∀ w, 0 ≤ ∑ k ∈ s, (1 - Real.cos (c k * w)) := fun w ↦
-    Finset.sum_nonneg fun k _ ↦ sub_nonneg.2 (Real.cos_le_one _)
-  have hρA' : ρ A ≠ ⊤ := measure_ne_top ρ A
-  calc ∏ k ∈ s, ‖charFun μ (c k)‖ ≤
-        ∏ k ∈ s, Real.exp (-(∫ w, (1 - Real.cos (c k * w)) ∂ρ) / 2) :=
-        Finset.prod_le_prod₀ (fun k _ ↦ norm_nonneg _) fun k _ ↦ hfactor (c k)
-    _ = Real.exp (-(∫ w, ∑ k ∈ s, (1 - Real.cos (c k * w)) ∂ρ) / 2) := by
-        rw [← Real.exp_sum, integral_finsetSum _ fun k _ ↦ hcos₁ (c k), ← Finset.sum_div,
-          Finset.sum_neg_distrib]
-    _ ≤ Real.exp (-(∫ w in A, ∑ k ∈ s, (1 - Real.cos (c k * w)) ∂ρ) / 2) := by
-        refine Real.exp_le_exp.2 (div_le_div_of_nonneg_right (neg_le_neg ?_) zero_le_two)
-        exact setIntegral_le_integral hsum (ae_of_all _ hnonneg)
-    _ = Real.exp (⨍ w in A, -(ρ.real A / 2 * ∑ k ∈ s, (1 - Real.cos (c k * w))) ∂ρ) := by
-        rw [setAverage_eq, integral_neg, integral_const_mul, smul_eq_mul]
+  calc ∏ k ∈ s, ‖charFun μ (c k)‖
+      ≤ ∏ k ∈ s, Real.exp (-(1 - ‖charFun μ (c k)‖ ^ 2) / 2) :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ by
+          nlinarith [Real.add_one_le_exp (-(1 - ‖charFun μ (c k)‖ ^ 2) / 2),
+            sq_nonneg (‖charFun μ (c k)‖ - 1)]
+    _ = Real.exp (-((1 / 2 : ℝ) * ∑ k ∈ s, (1 - ‖charFun μ (c k)‖ ^ 2))) := by
+        rw [← Real.exp_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
         congr 1
-        have : ρ.real A ≠ 0 := (measureReal_ne_zero_iff hρA').2 hρA
-        field_simp
-    _ ≤ ⨍ w in A, Real.exp (-(ρ.real A / 2 * ∑ k ∈ s, (1 - Real.cos (c k * w)))) ∂ρ :=
-        convexOn_exp.map_set_average_le Real.continuous_exp.continuousOn isClosed_univ hρA hρA'
-          (ae_of_all _ fun _ ↦ Set.mem_univ _) (hsum.const_mul _).neg.integrableOn
-          (Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦
-            (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
-              (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
+        exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    _ ≤ _ := by
+        simpa [div_eq_inv_mul, mul_comm, mul_assoc] using
+          s.exp_neg_mul_sum_one_sub_norm_charFun_sq_le_setAverage c (by norm_num) hρA
 
 section Doubling
 
