@@ -188,8 +188,14 @@ theorem nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three [NeZero (3 : k)] 
   have hD : D ≠ 0 := by
     intro h
     have he : ρ c - ρ c⁻¹ = 0 := congrArg (·.toLinearMap) h
-    have hinj : Function.Injective ρ := standardRepresentation_injective (by decide)
-    exact (show c ≠ c⁻¹ by unfold c; decide) (hinj (sub_eq_zero.mp he))
+    -- On e₀ - e₁ the two rotations have different coefficients at 1.
+    have hv := congrArg Subtype.val (LinearMap.congr_fun (sub_eq_zero.mp he)
+      ⟨_, single_sub_single_mem_augmentationSubrepresentation (G := Equiv.Perm (Fin 3)) 0 1⟩)
+    have h₁ := congrArg (MonoidAlgebra.coeff · (1 : Fin 3)) hv
+    simp only [ρ, coe_standardRepresentation_apply, Representation.coeff_ofMulAction,
+      Equiv.Perm.smul_def, inv_inv] at h₁
+    obtain ⟨h₀, h₂⟩ : c⁻¹ 1 = 0 ∧ c 1 = 2 := by unfold c; decide
+    simp [h₀, h₂] at h₁
   have : ρ.IsIrreducible := isIrreducible_standardRepresentation_fin_three (NeZero.ne (3 : k))
   obtain ⟨d⟩ := Representation.IsIrreducible.nonempty_equiv_of_ne_zero D hD
   have e := ofMulActionEquivProdAugmentation k (Equiv.Perm (Fin 3)) (Fin 3)
