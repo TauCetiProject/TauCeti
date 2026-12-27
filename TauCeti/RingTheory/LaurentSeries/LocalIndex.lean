@@ -457,24 +457,7 @@ theorem snd_eq_order_of_mul_logLaurentDerivative_eq {R : Type*} [Ring R] [NoZero
     {f : R⸨X⸩} (hf : f ≠ 0) {Λ : R⸨X⸩ × R}
     (hΛ : f * logLaurentDerivative R Λ = LaurentSeries.derivative R f) : Λ.2 = (f.order : R) := by
   rw [← coeff_neg_one_logLaurentDerivative (R := R) Λ]
-  generalize logLaurentDerivative R Λ = D at hΛ ⊢
-  -- Differentiation lowers the order by at most one, so `D` has order at least `-1`.
-  have hD : -1 ≤ D.order := by
-    rcases eq_or_ne D 0 with rfl | hD
-    · simp
-    have h := LaurentSeries.orderTop_le_orderTop_derivative_add_one (R := R) f
-    rw [← hΛ, orderTop_mul, ← order_eq_orderTop_of_ne_zero hf,
-      ← order_eq_orderTop_of_ne_zero hD] at h
-    norm_cast at h
-    omega
-  -- Compare the coefficients of `X ^ (f.order - 1)`.
-  have h : (f * D).coeff (f.order + -1) = f.leadingCoeff * D.coeff (-1) := by
-    rw [leadingCoeff_eq]
-    exact coeff_mul_add_of_forall_le (fun _ hi ↦ order_le_of_coeff_ne_zero hi)
-      fun _ hj ↦ hD.trans (order_le_of_coeff_ne_zero hj)
-  rw [hΛ, ← sub_eq_add_neg, LaurentSeries.coeff_derivative_order_sub_one, zsmul_eq_mul,
-    (Int.cast_commute _ _).eq] at h
-  exact (mul_left_cancel₀ (leadingCoeff_ne_zero.2 hf) h).symm
+  exact LaurentSeries.coeff_neg_one_of_mul_eq_derivative hf hΛ
 
 section Substitution
 
