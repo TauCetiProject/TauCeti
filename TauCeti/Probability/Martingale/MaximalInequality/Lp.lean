@@ -75,6 +75,9 @@ In `MeasureTheory.Martingale`:
   `lintegral_iSup_eNorm_rpow_le`, `eLpNorm_iSup_eNorm_le`, `memLp_toReal_iSup_eNorm`,
   `integral_toReal_iSup_eNorm_rpow_le`: Doob's `Lᵖ` maximal inequalities for Banach-valued
   martingales (`1 < p < ∞`).
+* `exists_memLp_forall_mem_norm_le`, `exists_memLp_forall_norm_le`: the paths of a martingale before
+  `T` are bounded by one random variable in `Lᵖ`, over a countable set of times and, for
+  right-continuous paths, over all times (`1 < p < ∞`).
 * `eLpNorm_iSup_eNorm_le_iSup`, `lintegral_iSup_eNorm_rpow_le_iSup`: the same for the supremum over
   all times, on a second-countable linear order.
 * `tendsto_eLpNorm_iSup_eNorm_sub`: terminal `Lᵖ` convergence implies `Lᵖ` running-supremum
@@ -637,6 +640,30 @@ theorem eLpNorm_biSup_eNorm_le
   rw [← eLpNorm_norm (M T) ((hM.stronglyAdapted T).mono (ℱ.le T)).aestronglyMeasurable]
   exact hM.norm.eLpNorm_biSup_ofReal_le hS hST hp hp_top
 
+/-- **A martingale in `Lᵖ` is dominated in `Lᵖ` on a countable set of times** (`1 < p < ∞`). If
+`M T ∈ Lᵖ`, then almost surely the values of `M` at all the times of a countable set before `T` are
+bounded by one random variable in `Lᵖ`. No regularity of the paths is needed. -/
+theorem exists_memLp_forall_mem_norm_le
+    (hM : Martingale M ℱ μ) {S : Set ι} (hS : S.Countable) {T : ι} (hST : ∀ t ∈ S, t ≤ T)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ) :
+    ∃ R : Ω → ℝ, MemLp R p μ ∧ ∀ᵐ ω ∂μ, ∀ t ∈ S, ‖M t ω‖ ≤ R ω := by
+  have hmeas : AEMeasurable (fun ω ↦ ⨆ t ∈ S, ‖M t ω‖ₑ) μ :=
+    .biSup S hS fun t _ ↦ (hM.integrable t).aestronglyMeasurable.eNorm
+  have hlt : eLpNorm (fun ω ↦ ⨆ t ∈ S, ‖M t ω‖ₑ) p μ < ∞ :=
+    (hM.eLpNorm_biSup_eNorm_le hS hST hp hp_top).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.div_lt_top hp_top (tsub_pos_of_lt hp).ne') hT.eLpNorm_lt_top)
+  have hfin : ∀ᵐ ω ∂μ, (⨆ t ∈ S, ‖M t ω‖ₑ) < ∞ := by
+    simpa only [ofReal_norm] using hM.submartingale_norm.ae_biSup_ofReal_lt_top hS hST
+  have hR := hmeas.ennreal_toReal.aestronglyMeasurable
+  refine ⟨fun ω ↦ (⨆ t ∈ S, ‖M t ω‖ₑ).toReal,
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+      ((eLpNorm_congr_eNorm_ae hR hmeas.aestronglyMeasurable ?_).trans_lt hlt), ?_⟩
+  · filter_upwards [hfin] with ω hω
+    rw [Real.eNorm_toReal hω.ne, eNorm_eq_self]
+  · filter_upwards [hfin] with ω hω t ht
+    rw [← toReal_eNorm]
+    exact ENNReal.toReal_mono hω.ne (le_iSup₂ (f := fun t _ ↦ ‖M t ω‖ₑ) t ht)
+
 end CountableTime
 
 section ContinuousTime
@@ -701,6 +728,19 @@ theorem memLp_toReal_iSup_eNorm
   simp_rw [← ofReal_norm]
   exact hM.norm.memLp_toReal_iSup_ofReal (hcont.mono fun _ hω t ht ↦ (hω t ht).norm) hp hp_top
     hT.norm
+
+/-- **A right-continuous martingale in `Lᵖ` is dominated in `Lᵖ`** (`1 < p < ∞`). If `M T ∈ Lᵖ`,
+then almost surely the values of `M` at all times `t ≤ T` are bounded by one random variable in
+`Lᵖ`. -/
+theorem exists_memLp_forall_norm_le
+    (hM : Martingale M ℱ μ) {T : ι}
+    (hcont : ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Ioi t) t)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ) :
+    ∃ R : Ω → ℝ, MemLp R p μ ∧ ∀ᵐ ω ∂μ, ∀ t ≤ T, ‖M t ω‖ ≤ R ω := by
+  refine ⟨_, hM.memLp_toReal_iSup_eNorm hcont hp hp_top hT, ?_⟩
+  filter_upwards [hM.ae_iSup_eNorm_lt_top hcont] with ω hω t ht
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hω.ne (le_iSup₂ (f := fun t _ ↦ ‖M t ω‖ₑ) t ht)
 
 /-- **Doob's continuous-time `Lᵖ` maximal inequality for Banach-valued martingales (Bochner moment
 form).** Requires `MemLp` only at the terminal time `T`. -/

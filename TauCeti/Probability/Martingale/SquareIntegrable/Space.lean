@@ -147,13 +147,26 @@ theorem _root_.MeasureTheory.Filtration.isAESquareIntegrable_const (𝓕 : Filtr
     (P : Measure Ω) [IsFiniteMeasure P] (c : E) : IsAESquareIntegrable (fun _ _ ↦ c) 𝓕 P :=
   (𝓕.isSquareIntegrable_const P c).isAESquareIntegrable
 
-/-- For a finite measure, the process constant in time, equal to the initial value of an a.e.
-square-integrable process, is a.e. square integrable. -/
-theorem const_bot [OrderBot ι] [IsFiniteMeasure P] (hX : IsAESquareIntegrable X 𝓕 P) :
-    IsAESquareIntegrable (fun _ : ι ↦ X ⊥) 𝓕 P :=
-  let ⟨_, hZ, hXZ⟩ := hX
-  ⟨_, (hZ.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun (hZ.memLp_two ⊥),
-    hXZ.mono fun _ h _ ↦ h ⊥⟩
+/-- The process constant in time, equal to the initial value of an a.e. square-integrable process,
+is a.e. square integrable. The measure is arbitrary: if it is not σ-finite on the initial σ-algebra
+`𝓕 ⊥`, then the initial value vanishes almost everywhere. -/
+theorem const_bot [OrderBot ι] (hX : IsAESquareIntegrable X 𝓕 P) :
+    IsAESquareIntegrable (fun _ : ι ↦ X ⊥) 𝓕 P := by
+  obtain ⟨Z, hZ, hXZ⟩ := hX
+  by_cases h : SigmaFinite (P.trim (𝓕.le ⊥)) ∧ Integrable (Z ⊥) P
+  · obtain ⟨hσ, hint⟩ := h
+    have : SigmaFiniteFiltration P 𝓕 := ⟨fun t ↦ sigmaFiniteTrim_mono (𝓕.le t) (𝓕.mono bot_le)⟩
+    exact ⟨_, (hZ.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun hint
+      (hZ.memLp_two ⊥), hXZ.mono fun _ h _ ↦ h ⊥⟩
+  · -- `Z ⊥` is its own conditional expectation, which is `0` by convention.
+    have h0 : Z ⊥ =ᵐ[P] 0 := by
+      obtain hσ | hint := not_and_or.1 h
+      · exact hZ.martingale.ae_eq_zero_of_not_sigmaFinite hσ
+      · simpa only [condExp_of_not_integrable hint] using
+          (hZ.martingale.condExp_ae_eq (le_refl ⊥)).symm
+    refine (𝓕.isAESquareIntegrable_zero P).congr ?_
+    filter_upwards [hXZ, h0] with ω h h0 _
+    exact ((h ⊥).trans h0).symm
 
 /-- The sum of two a.e. square-integrable processes is a.e. square integrable. -/
 theorem add [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)

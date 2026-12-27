@@ -11,7 +11,7 @@ import TauCeti.Probability.Martingale.BilinearNoJumps
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
-# Square-integrable martingales of finite variation are purely discontinuous
+# Square-integrable martingales of finite variation, null initially, are purely discontinuous
 
 Let `E` be a Hilbert space. A square-integrable martingale with values in `E`, null at the initial
 time and whose paths have bounded variation on every interval `[⊥, t]`, is purely discontinuous: it
@@ -73,9 +73,9 @@ theorem isPurelyDiscontinuous_of_boundedVariationOn (hX : IsAESquareIntegrable X
     filter_upwards [hMX, hv t] with ω h hω
     simpa only [h] using hω.mono (Set.Icc_subset_Icc_left bot_le)
   have hLM := L.isSquareIntegrable.martingale.bilin_of_hasNoJumps_of_boundedVariationOn
-    M.isSquareIntegrable.martingale (innerSL ℝ) L.isSquareIntegrable.memLp_two
-    M.isSquareIntegrable.memLp_two (mem_continuousSquareIntegrable.1 hL)
-    (ae_of_all _ fun ω ↦ (M.isSquareIntegrable.isCadlag ω).isRightContinuous) hvM
+    M.isSquareIntegrable.martingale (innerSL ℝ) ENNReal.one_lt_two ENNReal.one_lt_two
+    L.isSquareIntegrable.memLp_two M.isSquareIntegrable.memLp_two
+    (mem_continuousSquareIntegrable.1 hL) hvM
   -- The expectation of `⟪L t, M t⟫` does not depend on `t`, and vanishes at the initial time.
   have hzero (t : ι) : ∫ ω, ⟪L t ω, M t ω⟫_ℝ ∂P = 0 := by
     have h : ∫ ω, ⟪L ⊥ ω, M ⊥ ω⟫_ℝ ∂P = ∫ ω, ⟪L t ω, M t ω⟫_ℝ ∂P := by
@@ -116,10 +116,10 @@ theorem indist_discontinuousPart_of_boundedVariationOn (hX : IsAESquareIntegrabl
   rw [discontinuousPart_def]
   exact (Indistinguishable.refl P X).sub (hX.indist_continuousPart_const_of_boundedVariationOn hv)
 
-/-- **The continuous part does not see martingales of finite variation.** If the difference of two
-square-integrable martingales has finite variation, then their continuous parts differ by the
-difference of the initial values, constant in time. In particular they are indistinguishable if the
-initial values agree. -/
+/-- **The continuous part sees only the initial value of a martingale of finite variation.** If the
+difference of two square-integrable martingales has finite variation, then their continuous parts
+differ by the difference of the initial values, constant in time. In particular they
+are indistinguishable if the initial values agree. -/
 theorem indist_continuousPart_sub_continuousPart_of_boundedVariationOn
     (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P)
     (hv : ∀ t, ∀ᵐ ω ∂P, BoundedVariationOn (fun s ↦ X s ω - Y s ω) (Set.Icc ⊥ t)) :

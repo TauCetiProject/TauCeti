@@ -160,9 +160,9 @@ theorem indist_zero (hX : IsPurelyDiscontinuous X 𝓕 P) (h : ∀ᵐ ω ∂P, H
   SquareIntegrable.mk_eq_zero.1 <| Submodule.disjoint_def.1 (Submodule.orthogonal_disjoint _) _
     ((mk_mem_continuousSquareIntegrable hX.1).2 h) hX.2
 
-/-- **A purely discontinuous martingale vanishes at the initial time**, almost surely, for a finite
-measure: it is orthogonal to the martingale constant in time with the same initial value. -/
-theorem ae_bot_eq_zero [OrderBot ι] [IsFiniteMeasure P] (hX : IsPurelyDiscontinuous X 𝓕 P) :
+/-- **A purely discontinuous martingale vanishes at the initial time**, almost surely: it is
+orthogonal to the martingale constant in time with the same initial value. -/
+theorem ae_bot_eq_zero [OrderBot ι] (hX : IsPurelyDiscontinuous X 𝓕 P) :
     X ⊥ =ᵐ[P] 0 := by
   let M := SquareIntegrable.mk X hX.1
   have hM0 : M ⊥ =ᵐ[P] X ⊥ := (SquareIntegrable.coeFn_mk X hX.1).ae_eq_eval ⊥
