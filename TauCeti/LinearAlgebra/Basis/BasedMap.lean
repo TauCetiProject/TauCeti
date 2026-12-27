@@ -14,8 +14,8 @@ import TauCeti.LinearAlgebra.Span.Complement
 
 Let `S` be a ring over a ring `R`, and let `M` and `N` be `S`-modules with `R`-bases `b` and `c`. An
 `S`-linear map `g : M → N` is *based* if it sends each `b i` to `0` or to a vector of `c`, and its
-kernel is the `R`-span of the `b i` that it kills. Given the first condition, the second says that
-`g` sends the other `b i` to different vectors.
+kernel is the `R`-span of the `b i` that it kills. If `R` is a ring, then given the first condition,
+the second says that `g` sends the other `b i` to different vectors.
 
 If `S` is a quantized enveloping algebra over `R = ℚ(v)`, and `b` and `c` are the bases of two based
 modules, the based maps are the morphisms of based modules of Lusztig. The case `S = R` is that of
@@ -27,7 +27,9 @@ linear maps given by an injective partial map between the index sets.
 
 ## Main results
 
-* `Module.Basis.isBasedMap_iff_injOn`: the condition on the kernel as an injectivity statement.
+* `Module.Basis.IsBasedMap.apply_eq_zero_iff`: the kernel of a based map, elementwise.
+* `Module.Basis.isBasedMap_of_injOn`: a map that sends the `b i` that it does not kill to different
+  vectors of `c` is based. Over a ring the converse holds, `Module.Basis.isBasedMap_iff_injOn`.
 * `Module.Basis.IsBasedMap.id`, `Module.Basis.IsBasedMap.comp`: identities and composites.
 * `Module.Basis.isBasedMap_of_injective`: injective maps that send basis vectors to basis vectors.
 * `Module.Basis.restrictScalars_range_eq_span`: the image of a based map is spanned by the vectors
@@ -126,7 +128,38 @@ theorem isBasedMap_of_injective (hg : Function.Injective g) (hb : ∀ i, g (b i)
     rintro _ ⟨i, hi, rfl⟩
     exact hg ((Set.mem_ofPred_eq.mp hi).trans (map_zero g).symm)
 
+/-- A linear map that sends each `b i` to `0` or to a vector of `c`, and sends the `b i` that it
+does not kill to different vectors, is based. -/
+theorem isBasedMap_of_injOn (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c)
+    (h : Set.InjOn (fun i => g (b i)) {i | g (b i) ≠ 0}) : IsBasedMap b c g := by
+  refine ⟨hb, le_antisymm (fun x hx => ?_) ?_⟩
+  · rw [restrictScalars_mem, LinearMap.mem_ker] at hx
+    refine b.mem_span_image_iff_repr_eq_zero.2 fun i hgi => ?_
+    obtain ⟨j, hj⟩ := (hb i).resolve_left hgi
+    -- The coordinate of `g x` at `j` is that of `x` at `i`, since only `b i` is sent to `c j`.
+    have hcoord : c.coord j ∘ₗ g.restrictScalars R = b.coord i := b.ext fun l => by
+      rcases eq_or_ne l i with rfl | hl
+      · simp [← hj]
+      · have hc : c.repr (g (b l)) j = 0 := by
+          rcases hb l with h0 | ⟨m, hm⟩
+          · simp [h0]
+          · have hjm : j ≠ m := fun hjm => by
+              have hli : g (b l) = g (b i) := by rw [← hm, ← hj, hjm]
+              exact hl (h (fun h0 => hgi (hli.symm.trans h0)) hgi hli)
+            rw [← hm, repr_self, Finsupp.single_eq_of_ne hjm]
+        simp [hc, Finsupp.single_eq_of_ne' hl]
+    simpa [hx] using (LinearMap.congr_fun hcoord x).symm
+  · rw [span_le]
+    rintro _ ⟨i, hi, rfl⟩
+    rwa [SetLike.mem_coe, restrictScalars_mem, LinearMap.mem_ker]
+
 namespace IsBasedMap
+
+omit [IsScalarTower R S N] in
+/-- A based map kills `x` if and only if `x` is in the `R`-span of the `b i` that it kills. -/
+theorem apply_eq_zero_iff (hg : IsBasedMap b c g) {x : M} :
+    g x = 0 ↔ x ∈ span R (b '' {i | g (b i) = 0}) := by
+  rw [← hg.restrictScalars_ker_eq_span, restrictScalars_mem, LinearMap.mem_ker]
 
 /-- The identity is based. -/
 protected theorem id (b : Basis I R M) : IsBasedMap b b (LinearMap.id : M →ₗ[S] M) :=
@@ -156,7 +189,7 @@ protected theorem comp {L P : Type*} [AddCommMonoid P] [Module R P] [Module S P]
       have hy0 := hs hy
       rw [restrictScalars_mem, LinearMap.mem_ker] at hx hy0
       rw [map_add, hy0, zero_add, LinearMap.comp_apply] at hx
-      rwa [← hg'.restrictScalars_ker_eq_span, restrictScalars_mem, LinearMap.mem_ker]
+      exact hg'.apply_eq_zero_iff.1 hx
     -- Also `g z` is in the span of the `c j` that `g'` does not kill.
     have hgz' : g z ∈ span R (c '' {j | g' (c j) = 0}ᶜ) := by
       refine mapsTo_span (f := g.restrictScalars R) ?_ hz
@@ -168,8 +201,7 @@ protected theorem comp {L P : Type*} [AddCommMonoid P] [Module R P] [Module S P]
     have hgz0 : g z = 0 := disjoint_def.1
       (c.linearIndependent.disjoint_span_image disjoint_compl_right) _ hgz hgz'
     have hz' : z ∈ span R (b '' s) := by
-      rw [← LinearMap.mem_ker, ← restrictScalars_mem R, hg.restrictScalars_ker_eq_span] at hgz0
-      refine span_mono (Set.image_mono fun i hi => ?_) hgz0
+      refine span_mono (Set.image_mono fun i hi => ?_) (hg.apply_eq_zero_iff.1 hgz0)
       rw [Set.mem_ofPred_eq] at hi ⊢
       rw [LinearMap.comp_apply, hi, map_zero]
     exact add_mem hy hz'
@@ -188,35 +220,16 @@ variable {I J R S M N : Type*} [Ring R] [Semiring S] [SMul R S] [AddCommGroup M]
 the `b i` that it does not kill to different vectors. -/
 theorem isBasedMap_iff_injOn (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c) :
     IsBasedMap b c g ↔ Set.InjOn (fun i => g (b i)) {i | g (b i) ≠ 0} := by
-  cases subsingleton_or_nontrivial R
-  · have := Module.subsingleton R M
-    exact ⟨fun _ i hi => absurd (by rw [Subsingleton.elim (b i) 0, map_zero]) hi,
-      fun _ => ⟨hb, Subsingleton.elim _ _⟩⟩
-  refine ⟨fun h i hi j _ hij => ?_, fun h => ⟨hb, le_antisymm (fun x hx => ?_) ?_⟩⟩
-  · by_contra hne
-    have h1 : b i - b j ∈ span R (b '' {i | g (b i) = 0}) := by
-      rwa [← h.restrictScalars_ker_eq_span, restrictScalars_mem, LinearMap.mem_ker, map_sub,
-        sub_eq_zero]
-    simpa [Finsupp.single_eq_of_ne hne] using b.mem_span_image_iff_repr_eq_zero.1 h1 i hi
-  · rw [restrictScalars_mem, LinearMap.mem_ker] at hx
-    refine b.mem_span_image_iff_repr_eq_zero.2 fun i hgi => ?_
-    obtain ⟨j, hj⟩ := (hb i).resolve_left hgi
-    -- The coordinate of `g x` at `j` is that of `x` at `i`, since only `b i` is sent to `c j`.
-    have hcoord : c.coord j ∘ₗ g.restrictScalars R = b.coord i := b.ext fun l => by
-      rcases eq_or_ne l i with rfl | hl
-      · simp [← hj]
-      · have hc : c.repr (g (b l)) j = 0 := by
-          rcases hb l with h0 | ⟨m, hm⟩
-          · simp [h0]
-          · have hjm : j ≠ m := fun hjm => by
-              have hli : g (b l) = g (b i) := by rw [← hm, ← hj, hjm]
-              exact hl (h (fun h0 => hgi (hli.symm.trans h0)) hgi hli)
-            rw [← hm, repr_self, Finsupp.single_eq_of_ne hjm]
-        simp [hc, Finsupp.single_eq_of_ne' hl]
-    simpa [hx] using (LinearMap.congr_fun hcoord x).symm
-  · rw [span_le]
-    rintro _ ⟨i, hi, rfl⟩
-    rwa [SetLike.mem_coe, restrictScalars_mem, LinearMap.mem_ker]
+  refine ⟨fun h i hi j _ hij => ?_, isBasedMap_of_injOn hb⟩
+  have : Nontrivial R := by
+    by_contra hR
+    rw [not_nontrivial_iff_subsingleton] at hR
+    have := Module.subsingleton R M
+    exact hi (by rw [Subsingleton.elim (b i) 0, map_zero])
+  by_contra hne
+  have h1 : b i - b j ∈ span R (b '' {i | g (b i) = 0}) :=
+    h.apply_eq_zero_iff.1 (by rwa [map_sub, sub_eq_zero])
+  simpa [Finsupp.single_eq_of_ne hne] using b.mem_span_image_iff_repr_eq_zero.1 h1 i hi
 
 end Ring
 
