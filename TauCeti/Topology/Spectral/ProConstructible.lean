@@ -281,23 +281,37 @@ theorem IsProConstructible.finite [CompactSpace X] (hs : IsProConstructible s)
       (WithTopology.ofTopology_injective _)
   exact ((IsClosed.isCompact hs).finite hd').of_preimage (WithTopology.ofTopology_surjective _)
 
+/-- The part of the image of a pro-constructible set in a compact open of the target
+is compact for the constructible topology. -/
+theorem IsProConstructible.isCompact_image_inter (hs : IsProConstructible s)
+    {f : X → Y} (hf : IsSpectralMap f) {U : Set Y} (ho : IsOpen U) (hc : IsCompact U) :
+    IsCompact (WithTopology.ofTopology ⁻¹' (f '' s ∩ U) : Set (WithConstructibleTopology Y)) := by
+  let K := f ⁻¹' U
+  have hKo : IsOpen K := ho.preimage hf.continuous
+  have hKc : IsCompact K := hf.isCompact_preimage_of_isOpen ho hc
+  let : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  let : QuasiSober K := hKo.isOpenEmbedding_subtypeVal.quasiSober
+  let : PrespectralSpace K := hKo.isOpenEmbedding_subtypeVal.prespectralSpace
+  let : QuasiSeparatedSpace K := hKo.isOpenEmbedding_subtypeVal.quasiSeparatedSpace
+  have hK : IsSpectralMap ((↑) : K → X) := hKo.isOpenEmbedding_subtypeVal.isSpectralMap
+  have h := (IsClosed.isCompact (hs.preimage hK)).image
+    (hf.comp hK).continuous_withConstructibleTopology
+  rw [Set.image_comp, Set.image_comp,
+    Set.image_preimage_eq _ (WithTopology.ofTopology_surjective _)] at h
+  rw [Set.image_comp, Subtype.image_preimage_coe, Set.inter_comm K, Set.image_inter_preimage,
+    WithTopology.image_toTopology] at h
+  exact h
+
 /-- The inclusion of a pro-constructible subset of a quasi-sober, quasi-separated
 prespectral space is a spectral map. -/
 theorem IsProConstructible.isSpectralMap_subtypeVal (hs : IsProConstructible s) :
     IsSpectralMap ((↑) : s → X) where
   toContinuous := continuous_subtypeVal
   isCompact_preimage_of_isOpen := fun U hUo hUc ↦ by
-    -- Restrict to the compact open `U`, where the constructible topology is compact.
-    let : CompactSpace U := isCompact_iff_compactSpace.1 hUc
-    let : QuasiSober U := hUo.isOpenEmbedding_subtypeVal.quasiSober
-    let : PrespectralSpace U := hUo.isOpenEmbedding_subtypeVal.prespectralSpace
-    let : QuasiSeparatedSpace U := hUo.isOpenEmbedding_subtypeVal.quasiSeparatedSpace
-    have hU : IsSpectralMap ((↑) : U → X) :=
-      IsRetrocompact_iff_isSpectralMap_subtypeVal.1 (hUc.isRetrocompact hUo)
-    have hcomp := (hs.preimage hU).isCompact
-    rw [Subtype.isCompact_iff, Subtype.image_preimage_coe]
-    rw [Subtype.isCompact_iff, Subtype.image_preimage_coe, Set.inter_comm] at hcomp
-    exact hcomp
+    have h := (hs.isCompact_image_inter isSpectralMap_id hUo hUc).image
+      (continuous_ofTopology_withConstructibleTopology X)
+    rw [Set.image_preimage_eq _ (WithTopology.ofTopology_surjective _), Set.image_id] at h
+    rwa [Subtype.isCompact_iff, Subtype.image_preimage_coe]
 
 /-- A pro-constructible subspace of a quasi-sober, quasi-separated prespectral space
 has a basis of quasi-compact opens. -/
@@ -384,28 +398,6 @@ end Spectral
 section CompactConstructible
 
 variable [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X] {s : Set X}
-
-/-- The part of the image of a pro-constructible set in a compact open of the target
-is compact for the constructible topology. -/
-theorem IsProConstructible.isCompact_image_inter (hs : IsProConstructible s)
-    {f : X → Y} (hf : IsSpectralMap f) {U : Set Y} (ho : IsOpen U) (hc : IsCompact U) :
-    IsCompact (WithTopology.ofTopology ⁻¹' (f '' s ∩ U) : Set (WithConstructibleTopology Y)) := by
-  let K := f ⁻¹' U
-  have hKo : IsOpen K := ho.preimage hf.continuous
-  have hKc : IsCompact K := hf.isCompact_preimage_of_isOpen ho hc
-  let : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  let : QuasiSober K := hKo.isOpenEmbedding_subtypeVal.quasiSober
-  let : PrespectralSpace K := hKo.isOpenEmbedding_subtypeVal.prespectralSpace
-  let : QuasiSeparatedSpace K := hKo.isOpenEmbedding_subtypeVal.quasiSeparatedSpace
-  have hK : IsSpectralMap ((↑) : K → X) :=
-    IsRetrocompact_iff_isSpectralMap_subtypeVal.1 (hKc.isRetrocompact hKo)
-  have h := (IsClosed.isCompact (hs.preimage hK)).image
-    (hf.comp hK).continuous_withConstructibleTopology
-  rw [Set.image_comp, Set.image_comp,
-    Set.image_preimage_eq _ (WithTopology.ofTopology_surjective _)] at h
-  rw [Set.image_comp, Subtype.image_preimage_coe, Set.inter_comm K, Set.image_inter_preimage,
-    WithTopology.image_toTopology] at h
-  exact h
 
 /-- A spectral map out of a quasi-sober, quasi-separated prespectral space into a T₀
 prespectral space carries pro-constructible subsets to pro-constructible subsets. -/
