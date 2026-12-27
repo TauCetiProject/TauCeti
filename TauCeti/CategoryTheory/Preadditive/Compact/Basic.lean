@@ -35,7 +35,7 @@ compactness. Compactness is closed under finite coproducts, retracts and shifts.
 
 The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
-A small coproduct is compact precisely when all summands are compact and only finitely many
+A coproduct is compact precisely when all summands are compact and only finitely many
 are nonzero (`TauCeti.isCompactForCoproducts_sigma_iff`).
 
 In an `R`-linear category, power torsion of maps from a compact object passes to coproducts:
@@ -336,23 +336,47 @@ theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K �
     [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) :=
   isCompactForCoproducts_sigma_of_finite_setOf_not_isZero Y (Set.toFinite _) hY
 
-/-- A small coproduct with infinitely many nonzero summands is noncompact. -/
-theorem not_isCompactForCoproducts_sigma {J : Type w} [Small.{v} J] (X : J → C)
-    [HasCoproduct X]
+-- Distinct nonzero summands give distinct coordinate idempotents of the coproduct.
+omit [Preadditive C] in
+private theorem small_nonzeroSummands [HasZeroMorphisms C] {J : Type w} (X : J → C)
+    [HasCoproduct X] : Small.{v} {j // ¬ IsZero (X j)} := by
+  classical
+  refine small_of_injective (f := fun j : {j // ¬ IsZero (X j)} ↦
+    Sigma.π X j.val ≫ Sigma.ι X j.val) ?_
+  intro i j hij
+  apply Subtype.ext
+  by_contra hne
+  apply i.property
+  apply (IsZero.iff_id_eq_zero _).2
+  have h := congrArg (fun f ↦ Sigma.ι X i.val ≫ f ≫ Sigma.π X i.val) hij
+  simpa [Sigma.ι_π_of_ne_assoc X hne] using h
+
+/-- A coproduct with infinitely many nonzero summands is noncompact. -/
+theorem not_isCompactForCoproducts_sigma {J : Type w} (X : J → C) [HasCoproduct X]
     (hX : Set.Infinite { j | ¬ IsZero (X j) }) : ¬ IsCompactForCoproducts (∐ X) := by
   classical
   intro h
-  obtain ⟨a, ha⟩ := h.sigmaComparisonAddHom_surjective X (𝟙 (∐ X))
-  obtain ⟨j, hj, hsupport⟩ := hX.exists_notMem_finset a.support
-  apply hj
-  apply (IsZero.iff_id_eq_zero (X j)).2
-  have hzero : a j = 0 := DFinsupp.notMem_support_iff.1 hsupport
+  let s := {j | ¬ IsZero (X j)}
+  let Y := fun j : s ↦ X j.val
+  have hs : Infinite s := Set.infinite_coe_iff.mpr hX
+  have : Small.{v} s := small_nonzeroSummands X
+  have hz : ∀ j, j ∉ s → IsInitial (X j) := fun _ hj ↦
+    (show IsZero _ from not_not.mp hj).isInitial
+  have : HasCoproduct Y :=
+    ⟨_, Cofan.isColimitRestrictOfIsInitial _ (coproductIsCoproduct X) s hz⟩
+  have hY : IsCompactForCoproducts (∐ Y) :=
+    h.of_iso (Sigma.subtypeIsoOfIsInitial X (· ∈ s) hz).symm
+  obtain ⟨a, ha⟩ := hY.sigmaComparisonAddHom_surjective Y (𝟙 (∐ Y))
+  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset a.support
+  apply j.property
+  apply (IsZero.iff_id_eq_zero (Y j)).2
+  have hzero : a j = 0 := DFinsupp.notMem_support_iff.1 hj
   rw [← sigmaComparisonAddHom_comp_π, ha, Category.id_comp] at hzero
-  simpa using congrArg (Sigma.ι X j ≫ ·) hzero
+  simpa using congrArg (Sigma.ι Y j ≫ ·) hzero
 
-/-- A small coproduct is compact exactly when its summands are compact and only finitely
+/-- A coproduct is compact exactly when its summands are compact and only finitely
 many of them are nonzero. -/
-theorem isCompactForCoproducts_sigma_iff {J : Type w} [Small.{v} J] (X : J → C)
+theorem isCompactForCoproducts_sigma_iff {J : Type w} (X : J → C)
     [HasCoproduct X] :
     IsCompactForCoproducts (∐ X) ↔
       {j | ¬ IsZero (X j)}.Finite ∧ ∀ j, IsCompactForCoproducts (X j) := by
