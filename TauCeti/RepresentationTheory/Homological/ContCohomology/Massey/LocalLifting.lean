@@ -107,37 +107,6 @@ private theorem exists_twoBoundary_lift_of_kummer_duality {K : Type} [Field K] {
   exact exists_twoBoundary_lift_of_surjective_dualityMap1 hrs (fun _ _ ↦ rfl) ρ hρ
     ((dualityMap1_surjective_iff_of_bijective (f := f) e.bijective).2 hdual)
 
-private theorem exists_twoBoundary_lift_of_lift
-    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {p n r s : ℕ}
-    {ρ : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))}
-    {ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p)}
-    (hρ' : IsOpen (ρ'.ker : Set Γ))
-    (hcomp : (QuotientGroup.mk' _).comp ρ' = ρ) :
-    ∃ ρ'' : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p),
-      IsOpen (ρ''.ker : Set Γ) ∧
-        ∀ g : Γ, ∃ x : upperUnitriangularGroup (Fin (n + 1)) (ZMod p),
-          IsTwoBoundary n r s
-              ((x : GL (Fin (n + 1)) (ZMod p)) : Matrix (Fin (n + 1)) (Fin (n + 1)) (ZMod p)) ∧
-            (QuotientGroup.mk (ρ'' g * x) : upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
-              Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))) = ρ g :=
-  ⟨ρ', hρ', fun g ↦ ⟨1, mem_twoBoundarySubgroup_iff.1 (one_mem _),
-    by simpa using congrFun (congrArg DFunLike.coe hcomp) g⟩⟩
-
-private theorem exists_twoBoundary_lift_of_trivial_hom
-    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {p n r s : ℕ}
-    (ρ : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p)))
-    (h1 : ∀ g : Γ, ρ g = 1) :
-    ∃ ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p),
-      IsOpen (ρ'.ker : Set Γ) ∧
-        ∀ g : Γ, ∃ x : upperUnitriangularGroup (Fin (n + 1)) (ZMod p),
-          IsTwoBoundary n r s
-              ((x : GL (Fin (n + 1)) (ZMod p)) : Matrix (Fin (n + 1)) (Fin (n + 1)) (ZMod p)) ∧
-            (QuotientGroup.mk (ρ' g * x) : upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
-              Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))) = ρ g :=
-  exists_twoBoundary_lift_of_lift (ρ' := 1) (by simp) (MonoidHom.ext fun g ↦ by simp [h1 g])
-
 /-- **Direct local lifting in characteristic `p` or without primitive `p`th roots of unity.**
 For a nonarchimedean local field `K`, if `p = 0` in `K` or `K` contains no primitive `p`th root of
 unity, then `H²(G_K, 𝔽_p) = 0`, so every continuous homomorphism `ρ : G_K → Uₙ₊₁(𝔽_p)/Z` lifts

@@ -26,10 +26,10 @@ product with `[γ]` formed with the evaluation pairing `Hom_pt(C, A) × C → A`
 
 When `C` is finitely generated, the pointwise topology on `Hom_pt(C, A)` is discrete, so `[γ]`
 transports to a class in `H¹(G, InternalHom G C A)`
-(`TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`), and `δ¹ x` is
-`TauCeti.ContCohomology.explicitDualityPairing11` evaluated at this class and `x`. When moreover
-`A` is killed by a prime `p`, `C` is finite, and Tate's degree-one duality map
-`dualityMap1 G C A` is surjective, a nonzero splitting class forces `δ¹` to be surjective
+(`TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`). When `C` is finite,
+`δ¹ x` is `TauCeti.ContCohomology.explicitDualityPairing11` evaluated at this class and `x`. When
+moreover `A` is killed by a prime `p` and Tate's degree-one duality map `dualityMap1 G C A` is
+surjective, a nonzero splitting class forces `δ¹` to be surjective
 (`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`).
 
 ## Main definitions
@@ -42,7 +42,7 @@ transports to a class in `H¹(G, InternalHom G C A)`
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitCup11_explicitSplittingClass`:
   `δ¹ x = [γ] ⌣ x` on inhomogeneous cochains.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass`:
-  the same formula through `explicitDualityPairing11` when `C` is finitely generated.
+  the same formula through `explicitDualityPairing11` when `C` is finite.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`:
   surjectivity of `δ¹` from surjectivity of `dualityMap1` when the splitting class is nonzero.
 
@@ -58,23 +58,57 @@ namespace TauCeti.ContCohomology
 
 universe uG uA uB uC uN
 
-/-- For a finitely generated discrete `G`-module `C`, the conjugation action on
-`InternalHom G C A` is continuous (transported through `PointwiseHom.internalHomHomeomorph`). -/
-theorem continuousSMul_internalHom_of_fg
-    {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    {A : Type uA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
-    [ContinuousSMul G A]
-    {C : Type uC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-    [ContinuousSMul G C] [AddMonoid.FG C] :
-    ContinuousSMul G (InternalHom G C A) := by
-  let e := PointwiseHom.internalHomHomeomorph (G := G) (M := C) (N := A)
-  refine ⟨(e.continuous.comp (continuous_smul.comp (continuous_id.prodMap e.symm.continuous))).congr
-    fun ⟨g, f⟩ ↦ ?_⟩
-  simp only [Function.comp_apply, Prod.map_apply, id_eq, e,
-    PointwiseHom.internalHomHomeomorph_apply, PointwiseHom.internalHomHomeomorph_symm_apply,
-    PointwiseHom.toInternalHom_smul, AddEquiv.apply_symm_apply]
-
 namespace DiscreteShortExact
+
+section DiscreteSplitting
+
+variable {G : Type uG} [Group G] [TopologicalSpace G] [ContinuousInv G]
+  {A : Type uA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
+  [ContinuousSMul G A]
+  {B : Type uB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
+  [ContinuousSMul G B]
+  {C : Type uC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  [ContinuousSMul G C]
+  (S : DiscreteShortExact G A B C)
+
+/-- **The explicit splitting class in `H¹(G, InternalHom G C A)`**, for finitely generated `C`:
+the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the
+identification `Hom_pt(C, A) ≅ InternalHom G C A`. -/
+noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.AddSection] :
+    let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
+    H1 G (InternalHom G C A) :=
+  let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
+  explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
+    (PointwiseHom.internalHomHomeomorph.continuous.congr
+      (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
+    (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
+      (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
+    PointwiseHom.toInternalHom_smul S.explicitSplittingClass
+
+/-- The discrete splitting class is the image of `explicitSplittingClass` under
+`PointwiseHom.toInternalHom`. -/
+theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSection] :
+    let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
+    S.explicitDiscreteSplittingClass =
+      explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
+        (PointwiseHom.internalHomHomeomorph.continuous.congr
+          (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
+        (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
+          (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
+        PointwiseHom.toInternalHom_smul S.explicitSplittingClass :=
+  (rfl)
+
+/-- **The explicit discrete splitting class vanishes exactly when the sequence has an equivariant
+additive section.** -/
+theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.AddSection] :
+    let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
+    S.explicitDiscreteSplittingClass = 0 ↔
+      ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
+  let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
+  rw [explicitDiscreteSplittingClass_def, map_eq_zero_iff _ (AddEquiv.injective _),
+    S.explicitSplittingClass_eq_zero_iff]
+
+end DiscreteSplitting
 
 section CupFormula
 
@@ -116,50 +150,13 @@ theorem explicitDelta1_eq_explicitCup11_explicitSplittingClass [Nonempty S.AddSe
         PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
         ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ f).symm
 
-/-- **The explicit splitting class in `H¹(G, InternalHom G C A)`**, for finitely generated `C`:
-the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the
-identification `Hom_pt(C, A) ≅ InternalHom G C A`. -/
-noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.AddSection] :
-    let _ := continuousSMul_internalHom_of_fg (G := G) (C := C) (A := A)
-    H1 G (InternalHom G C A) :=
-  let _ := continuousSMul_internalHom_of_fg (G := G) (C := C) (A := A)
-  explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
-    (PointwiseHom.internalHomHomeomorph.continuous.congr
-      (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
-    (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
-      (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
-    PointwiseHom.toInternalHom_smul S.explicitSplittingClass
-
-/-- The discrete splitting class is the image of `explicitSplittingClass` under
-`PointwiseHom.toInternalHom`. -/
-theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSection] :
-    let _ := continuousSMul_internalHom_of_fg (G := G) (C := C) (A := A)
-    S.explicitDiscreteSplittingClass =
-      explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
-        (PointwiseHom.internalHomHomeomorph.continuous.congr
-          (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
-        (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
-          (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
-        PointwiseHom.toInternalHom_smul S.explicitSplittingClass :=
-  (rfl)
-
-/-- **The explicit discrete splitting class vanishes exactly when the sequence has an equivariant
-additive section.** -/
-theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.AddSection] :
-    let _ := continuousSMul_internalHom_of_fg (G := G) (C := C) (A := A)
-    S.explicitDiscreteSplittingClass = 0 ↔
-      ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
-  let _ := continuousSMul_internalHom_of_fg (G := G) (C := C) (A := A)
-  rw [explicitDiscreteSplittingClass_def, map_eq_zero_iff _ (AddEquiv.injective _),
-    S.explicitSplittingClass_eq_zero_iff]
-
 /-- **The explicit connecting map `δ¹` through `explicitDualityPairing11`**, for finite `C`:
 `δ¹ x = ⟨[γ], x⟩`. -/
 theorem explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass
     [Finite C] [Nonempty S.AddSection] (x : H1 G C) :
     S.explicitDelta1 x =
       explicitDualityPairing11 G C A S.explicitDiscreteSplittingClass x := by
-  let _ := continuousSMul_internalHom_of_fg (G := G) (C := C) (A := A)
+  let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
   rw [S.explicitDelta1_eq_explicitCup11_explicitSplittingClass,
     explicitDualityPairing11_def, explicitDiscreteSplittingClass_def]
   let toInt : PointwiseHom G C A →+[G] InternalHom G C A :=
@@ -204,7 +201,7 @@ theorem explicitDelta1_surjective_of_surjective_dualityMap1 {G : Type uG} [Group
     nsmul_H1_eq_zero fun φ ↦ InternalHom.ext (AddMonoidHom.ext fun _ ↦ hA _)
   have hH2 : ∀ z : H2 G A, p • z = 0 := nsmul_H2_eq_zero hA
   intro w
-  obtain ⟨φ, hφ⟩ := exists_addMonoidHom_apply_eq_of_nsmul_eq_zero hH1 hH2 hγ (-w)
+  obtain ⟨φ, hφ⟩ := exists_addMonoidHom_apply_eq_of_nsmul_eq_zero hH1 hγ (-w) (hH2 (-w))
   obtain ⟨x, hx⟩ := hsurj φ
   refine ⟨x, ?_⟩
   rw [S.explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass x,

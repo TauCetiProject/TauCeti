@@ -308,6 +308,23 @@ end FinitelyGenerated
 
 end PointwiseHom
 
+/-- For a finitely generated discrete `G`-module `M` and a discrete `G`-module `N`, the conjugation
+action on `InternalHom G M N` is continuous (transported through
+`PointwiseHom.internalHomHomeomorph`). Only continuous inversion on `G` is required. -/
+theorem continuousSMul_internalHom_of_fg
+    {G M N : Type*} [Group G] [TopologicalSpace G] [ContinuousInv G]
+    [AddMonoid M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M] [AddMonoid.FG M]
+    [AddCommMonoid N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+    [ContinuousSMul G N] :
+    ContinuousSMul G (InternalHom G M N) := by
+  let e := PointwiseHom.internalHomHomeomorph (G := G) (M := M) (N := N)
+  refine ⟨(e.continuous.comp (continuous_smul.comp (continuous_id.prodMap e.symm.continuous))).congr
+    fun ⟨g, f⟩ ↦ ?_⟩
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, e,
+    PointwiseHom.internalHomHomeomorph_apply, PointwiseHom.internalHomHomeomorph_symm_apply,
+    PointwiseHom.toInternalHom_smul, AddEquiv.apply_symm_apply]
+
 namespace PointwiseHom
 
 section Postcomp

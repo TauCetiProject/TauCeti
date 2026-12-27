@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.ModN
 import TauCeti.Algebra.Group.Torsion
 import TauCeti.Algebra.Group.TypeTags.Hom
@@ -42,8 +44,8 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   as many (`TauCeti.natCard_addMonoidHom_zmod_le`).
 * `TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`: for `a ≠ 0` in `M` killed by `n`, some
   `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_addMonoidHom_apply_eq_of_nsmul_eq_zero`: for
-  prime `p`, a nonzero element of a `p`-torsion group is sent to any prescribed element of another
-  `p`-torsion group; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same separation
+  prime `p`, a nonzero element of a `p`-torsion group is sent to any prescribed `p`-torsion
+  element of an additive commutative group; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same separation
   for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and `N`.
 * `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip`: a pairing `M × M' → ZMod n`, `M`
   finite and killed by `n`, one of whose adjoints `M' → (M →+ ZMod n)` is bijective, is perfect;
@@ -75,19 +77,21 @@ theorem exists_addMonoidHom_zmod_apply_ne_zero (hM : ∀ x : M, n • x = 0) {a 
   have := DFunLike.congr_fun hf ⟨a, AddSubgroup.mem_zmultiples a⟩
   simpa [h, ← Units.val_eq_one, ← toAdd_eq_zero] using this.symm
 
+private theorem exists_dual_zmod_eq_one {p : ℕ} [Fact p.Prime] {V : Type*}
+    [AddCommGroup V] [Module (ZMod p) V] {v : V} (hv : v ≠ 0) :
+    ∃ f : V →ₗ[ZMod p] ZMod p, f v = 1 :=
+  have : Module.Projective (ZMod p) V :=
+    Module.Projective.of_basis (Module.Basis.ofVectorSpace (ZMod p) V)
+  Module.Projective.exists_dual_eq_one (ZMod p) hv
+
 /-- On a `p`-torsion additive commutative group (`p` prime), every nonzero element is sent to any
-prescribed element of another `p`-torsion additive commutative group by some additive
-homomorphism. -/
+prescribed `p`-torsion element of any additive commutative group by some additive homomorphism. -/
 theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {V W : Type*}
-    [AddCommGroup V] [AddCommGroup W] (hV : ∀ v : V, p • v = 0) (hW : ∀ w : W, p • w = 0)
-    {v : V} (hv : v ≠ 0) (w : W) : ∃ φ : V →+ W, φ v = w := by
-  let : Module (ZMod p) W := AddCommGroup.zmodModule hW
-  obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hV hv
-  let g : ZMod p →+ W :=
-    { toFun := fun c ↦ ((f v)⁻¹ * c) • w
-      map_zero' := by simp
-      map_add' := fun a b ↦ by rw [mul_add, add_smul] }
-  exact ⟨g.comp f, by simp [g, inv_mul_cancel₀ hf]⟩
+    [AddCommGroup V] [AddCommGroup W] (hV : ∀ v : V, p • v = 0)
+    {v : V} (hv : v ≠ 0) (w : W) (hw : p • w = 0) : ∃ φ : V →+ W, φ v = w := by
+  obtain ⟨f, hf⟩ := @exists_dual_zmod_eq_one p _ V _ (AddCommGroup.zmodModule hV) v hv
+  exact ⟨(ZMod.lift p ⟨zmultiplesHom W w, by simpa using hw⟩).comp f.toAddMonoidHom, by
+    simpa [hf] using ZMod.lift_coe p ⟨zmultiplesHom W w, by simpa using hw⟩ 1⟩
 
 /-- An additive commutative group killed by `n ≠ 0` has as many additive homomorphisms to
 `ZMod n` as elements. For infinite `M` both counts are `0`. -/

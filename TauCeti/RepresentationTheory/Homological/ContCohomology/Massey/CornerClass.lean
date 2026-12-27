@@ -101,6 +101,43 @@ private theorem additiveMultiplicative_symm_quotientCenter_smul
     trivialMulDistribMulAction_smul]
   simp
 
+section CentralCorrection
+
+variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] [ContinuousMul Γ]
+  [TopologicalSpace R] [IsTopologicalAddGroup R] [DistribMulAction Γ R] [ContinuousSMul Γ R]
+  [NeZero n]
+
+/-- Turn a vanishing central obstruction `H2pi Γ R f = 0` for `b : Γ → Uₙ₊₁(R)` into a
+multiplicative central correction `g ↦ cornerHom (ofAdd (a g)) * b g` with continuous `a : Γ → R`,
+via `TauCeti.NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle`. -/
+theorem exists_central_mul_hom_of_H2pi_eq_zero (htriv : ∀ (g : Γ) (r : R), g • r = r)
+    {b : Γ → upperUnitriangularGroup (Fin (n + 1)) R} {f : Z2 Γ R}
+    (hf : ∀ g h : Γ,
+      cornerHom (Multiplicative.ofAdd (f.val (g, h))) = b g * b h * (b (g * h))⁻¹)
+    (h0 : H2pi Γ R f = 0) :
+    ∃ (a : Γ → R) (ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R),
+      Continuous a ∧ ∀ g : Γ, ρ' g = cornerHom (Multiplicative.ofAdd (a g)) * b g := by
+  let _ : MulDistribMulAction Γ (upperUnitriangularGroup (Fin (n + 1)) R) :=
+    MulDistribMulAction.compHom (upperUnitriangularGroup (Fin (n + 1)) R)
+      (1 : Γ →* MulAut (upperUnitriangularGroup (Fin (n + 1)) R))
+  have htrivU (g : Γ) (u : upperUnitriangularGroup (Fin (n + 1)) R) : g • u = u := rfl
+  have hequiv : ∀ (g : Γ) (m : Multiplicative R),
+      cornerHom (n := n) (g • m) = g • cornerHom (n := n) m := fun g m ↦ by
+    have hsm : g • m = m := Multiplicative.toAdd.injective (htriv g m.toAdd)
+    rw [hsm, htrivU]
+  have hcent : (cornerHom (R := R) (n := n)).range ≤
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
+    rintro _ ⟨t, rfl⟩; exact cornerHom_mem_center t
+  obtain ⟨a, ha_cont, hmul⟩ :=
+    (NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle (G := Γ) (M := R)
+      (B := upperUnitriangularGroup (Fin (n + 1)) R) (i := cornerHom (R := R) (n := n))
+      cornerHom_injective hequiv hcent (b := b)
+      (fun ⟨g, h⟩ ↦ by rw [NonabelianH1.defect_apply, htrivU]; exact hf g h)).1 h0
+  exact ⟨a, MonoidHom.mk' (fun g ↦ cornerHom (Multiplicative.ofAdd (a g)) * b g)
+    (fun g h ↦ by simpa only [htrivU] using hmul g h), ha_cont, fun _ ↦ rfl⟩
+
+end CentralCorrection
+
 variable [TopologicalSpace R] [DiscreteTopology R]
 
 /-- The corner factor set `TauCeti.UpperUnitriangularGroup.cornerFactorSet`, read additively, is a
@@ -246,35 +283,6 @@ theorem masseyContainsZero_iff_exists_pullbackCornerExtensionClass_eq_zero
       ⟨DefiningSystem.ofQuotientLift hn β hβ hχ, (key _).2 ?_⟩⟩
   · simpa only [DefiningSystem.quotientLiftEquiv_apply_coe] using (key D).1 hD
   · simpa only [DefiningSystem.toQuotientLift_ofQuotientLift] using h0
-
-/-- Turn a vanishing central obstruction `H2pi Γ R f = 0` for `b : Γ → Uₙ₊₁(R)` into a
-multiplicative central correction `g ↦ cornerHom (ofAdd (a g)) * b g` with continuous `a : Γ → R`,
-via `TauCeti.NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle`. -/
-theorem exists_central_mul_hom_of_H2pi_eq_zero (htriv : ∀ (g : Γ) (r : R), g • r = r)
-    {b : Γ → upperUnitriangularGroup (Fin (n + 1)) R} {f : Z2 Γ R}
-    (hf : ∀ g h : Γ,
-      cornerHom (Multiplicative.ofAdd (f.val (g, h))) = b g * b h * (b (g * h))⁻¹)
-    (h0 : H2pi Γ R f = 0) :
-    ∃ (a : Γ → R) (ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R),
-      Continuous a ∧ ∀ g : Γ, ρ' g = cornerHom (Multiplicative.ofAdd (a g)) * b g := by
-  let _ : MulDistribMulAction Γ (upperUnitriangularGroup (Fin (n + 1)) R) :=
-    MulDistribMulAction.compHom (upperUnitriangularGroup (Fin (n + 1)) R)
-      (1 : Γ →* MulAut (upperUnitriangularGroup (Fin (n + 1)) R))
-  have htrivU (g : Γ) (u : upperUnitriangularGroup (Fin (n + 1)) R) : g • u = u := rfl
-  have hequiv : ∀ (g : Γ) (m : Multiplicative R),
-      cornerHom (n := n) (g • m) = g • cornerHom (n := n) m := fun g m ↦ by
-    have hsm : g • m = m := Multiplicative.toAdd.injective (htriv g m.toAdd)
-    rw [hsm, htrivU]
-  have hcent : (cornerHom (R := R) (n := n)).range ≤
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
-    rintro _ ⟨t, rfl⟩; exact cornerHom_mem_center t
-  obtain ⟨a, ha_cont, hmul⟩ :=
-    (NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle (G := Γ) (M := R)
-      (B := upperUnitriangularGroup (Fin (n + 1)) R) (i := cornerHom (R := R) (n := n))
-      cornerHom_injective hequiv hcent (b := b)
-      (fun ⟨g, h⟩ ↦ by rw [NonabelianH1.defect_apply, htrivU]; exact hf g h)).1 h0
-  exact ⟨a, MonoidHom.mk' (fun g ↦ cornerHom (Multiplicative.ofAdd (a g)) * b g)
-    (fun g h ↦ by simpa only [htrivU] using hmul g h), ha_cont, fun _ ↦ rfl⟩
 
 /-- **A homomorphism to `U/Z` with vanishing corner class lifts to `U`.** If `β*u = 0` in
 `H²(Γ, R)` (trivial action), then there exists a continuous homomorphism `ρ' : Γ → U` lifting
