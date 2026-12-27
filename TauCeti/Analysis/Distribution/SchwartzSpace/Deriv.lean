@@ -27,7 +27,8 @@ coordinate commutes with differentiation along any direction
 (`SchwartzMap.fderiv_apply_eq_lineDerivOp_apply`).
 On the plane `ℂ`, the Laplacian is the sum of the second derivatives along `1` and `I`.
 On `𝓢(ℝ, F)`, the `m`-th power of `SchwartzMap.derivCLM` is the `m`-th iterated derivative
-(`SchwartzMap.coe_derivCLM_pow`).
+(`SchwartzMap.coe_derivCLM_pow`), and the derivative of a Schwartz function is bounded and Lipschitz
+(`SchwartzMap.norm_deriv_le_seminorm`, `SchwartzMap.lipschitzWith_deriv`).
 A directional derivative raises the order of differentiation in the Schwartz seminorms by one,
 `p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)` (`SchwartzMap.seminorm_lineDerivOp_le`), and an iterated one
 `∂^{v} f` along `v : Fin m → V` raises it by `m` (`SchwartzMap.seminorm_iteratedLineDerivOp_le`).
@@ -155,11 +156,26 @@ theorem coe_derivCLM_pow (m : ℕ) (f : 𝓢(ℝ, F)) :
     rw [pow_succ, mul_apply_eq_comp, ih, iteratedDeriv_succ',
       show ⇑(derivCLM 𝕜 F f) = deriv f from funext (derivCLM_apply 𝕜 f)]
 
+variable (𝕜) in
+/-- The derivative of a Schwartz function `f` on `ℝ` is Lipschitz with constant the seminorm
+`p_{0,1}(f')`. -/
+theorem lipschitzWith_deriv (f : 𝓢(ℝ, F)) :
+    LipschitzWith (SchwartzMap.seminorm 𝕜 0 1 (derivCLM 𝕜 F f)).toNNReal (deriv f) := by
+  have h : ⇑(derivCLM 𝕜 F f) = deriv f := funext (derivCLM_apply 𝕜 f)
+  simpa only [h] using (derivCLM 𝕜 F f).lipschitzWith 𝕜
+
 end RCLike
 
 section Seminorm
 
 variable [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+variable (𝕜) in
+/-- The norm of the derivative of a Schwartz function `f` on `ℝ` is at most the seminorm
+`p_{0,1}(f)` at every point. -/
+theorem norm_deriv_le_seminorm (f : 𝓢(ℝ, F)) (x : ℝ) :
+    ‖deriv f x‖ ≤ SchwartzMap.seminorm 𝕜 0 1 f := by
+  simpa only [norm_deriv_eq_norm_fderiv] using f.norm_fderiv_le_seminorm 𝕜 x
 
 /-- A directional derivative raises the order of differentiation of a Schwartz seminorm by one:
 `p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)`. -/
