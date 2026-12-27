@@ -72,7 +72,8 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
       (J.uliftYoneda.{w}.map x ≫ quotientSheaf.π.{w} J s t) ≫ quotientSheaf.map.{w} J a r hs ht =
         J.uliftYoneda.{w}.map (x ≫ a) ≫ quotientSheaf.π.{w} J s' t' := by
     rw [Category.assoc, quotientSheaf.π_map, Functor.map_comp, Category.assoc]
-  refine ⟨fun hm T x y e hx hy ↦ (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h).1 ?_, fun H ↦ ?_⟩
+  refine ⟨fun hm T x y e hx hy ↦
+    (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h).1 ?_, fun H ↦ ?_⟩
   · rw [← cancel_mono (quotientSheaf.map.{w} J a r hs ht), key, key]
     exact quotientSheaf.uliftYoneda_map_π_eq_of_factor e hx hy
   refine (sheafToPresheaf J _).mono_of_mono_map ?_
@@ -81,22 +82,22 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
     quotientSheaf.isLocallySurjective_π
   refine (((isSheaf_iff_isSheaf_of_type J _).1 (quotientSheaf.{w} J s t).property _
     (J.intersection_covering (hπ.imageSieve_mem z) (hπ.imageSieve_mem z'))).isSeparatedFor).ext
-    fun T' f ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ ?_
+    fun T' f ⟨⟨⟨x⟩, hx⟩, ⟨⟨y⟩, hy⟩⟩ ↦ ?_
   rw [← hx, ← hy]
-  have hxy : J.uliftYoneda.{w}.map (x.down ≫ a) ≫ quotientSheaf.π.{w} J s' t' =
-      J.uliftYoneda.{w}.map (y.down ≫ a) ≫ quotientSheaf.π.{w} J s' t' := by
+  have hxy : J.uliftYoneda.{w}.map (x ≫ a) ≫ quotientSheaf.π.{w} J s' t' =
+      J.uliftYoneda.{w}.map (y ≫ a) ≫ quotientSheaf.π.{w} J s' t' := by
     refine hom_ext_app_id J ?_
     rw [← key, ← key]
     -- `key` composes maps of sheaves; here we read both sides as sections over `T'`.
     change (quotientSheaf.map.{w} J a r hs ht).hom.app (op T')
-        ((J.uliftYoneda.{w}.map x.down ≫ quotientSheaf.π.{w} J s t).hom.app (op T') ⟨𝟙 T'⟩) =
+        ((J.uliftYoneda.{w}.map x ≫ quotientSheaf.π.{w} J s t).hom.app (op T') ⟨𝟙 T'⟩) =
       (quotientSheaf.map.{w} J a r hs ht).hom.app (op T')
-        ((J.uliftYoneda.{w}.map y.down ≫ quotientSheaf.π.{w} J s t).hom.app (op T') ⟨𝟙 T'⟩)
-    rw [app_uliftYoneda_map_comp, app_uliftYoneda_map_comp, ULift.up_down, ULift.up_down, hx, hy]
+        ((J.uliftYoneda.{w}.map y ≫ quotientSheaf.π.{w} J s t).hom.app (op T') ⟨𝟙 T'⟩)
+    rw [app_uliftYoneda_map_comp, app_uliftYoneda_map_comp, hx, hy]
     exact (NatTrans.naturality_apply _ f.op z).trans
       ((congrArg _ hz).trans (NatTrans.naturality_apply _ f.op z').symm)
   obtain ⟨e, hex, hey⟩ := (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 hxy
-  obtain ⟨e₀, rfl, rfl⟩ := H x.down y.down e hex hey
+  obtain ⟨e₀, rfl, rfl⟩ := H x y e hex hey
   have := congrArg (fun φ ↦ φ.hom.app (op T') (ULift.up (𝟙 T')))
     (quotientSheaf.uliftYoneda_map_π_eq_of_factor.{w} (J := J) (s := s) (t := t) e₀ rfl rfl)
   simpa only [app_uliftYoneda_map_comp, ULift.up_down] using this
