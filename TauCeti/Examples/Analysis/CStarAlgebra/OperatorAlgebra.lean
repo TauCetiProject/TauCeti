@@ -31,13 +31,14 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- The disc algebra as an operator algebra, in a faithful representation `π` of `C(𝕋)`. -/
 noncomputable def discOperatorAlgebra : OperatorAlgebra H :=
-  .map π hπ (boundaryDiscAlgebra 0 1).toNonUnitalSubalgebra (isClosed_boundaryDiscAlgebra 0 1)
+  .ofFaithful π hπ (boundaryDiscAlgebra 0 1).toNonUnitalSubalgebra
+    (isClosed_boundaryDiscAlgebra 0 1)
 
 /-- The operator algebra of the disc algebra is not self-adjoint. -/
 theorem star_discOperatorAlgebra_ne : star (discOperatorAlgebra π hπ) ≠ discOperatorAlgebra π hπ :=
   fun h ↦ not_isSelfAdjoint_boundaryDiscAlgebra (c := 0) one_pos <|
     Subalgebra.isSelfAdjoint_toNonUnitalSubalgebra_iff.1 <|
-      OperatorAlgebra.isSelfAdjoint_map_iff.1 (isSelfAdjoint_iff.2 h)
+      OperatorAlgebra.isSelfAdjoint_ofFaithful_iff.1 (isSelfAdjoint_iff.2 h)
 
 /-- There is a Hilbert space with an operator algebra that is not self-adjoint. -/
 theorem exists_operatorAlgebra_star_ne :

@@ -35,10 +35,11 @@ representation, with the same matrix norms.
 * The operator algebra `star S` of the adjoints of the elements of `S`;
   `TauCeti.OperatorAlgebra.isSelfAdjoint_iff`: `S` is self-adjoint exactly when it contains the
   adjoints of its elements.
-* `TauCeti.OperatorAlgebra.map`: the image of a closed subalgebra `B` of a C⋆-algebra under a
-  faithful representation, with `TauCeti.OperatorAlgebra.isSelfAdjoint_map_iff`. The map from `B` to
-  it preserves products (`TauCeti.OperatorAlgebra.toMap_mul`) and is a complete isometry
-  (`TauCeti.OperatorAlgebra.isCompleteIsometry_toMap`).
+* `TauCeti.OperatorAlgebra.ofFaithful`: the image of a closed subalgebra `B` of a C⋆-algebra under
+  a faithful representation, with `TauCeti.OperatorAlgebra.isSelfAdjoint_ofFaithful_iff`. The linear
+  equivalence `TauCeti.OperatorAlgebra.equivOfFaithful` from `B` to it preserves products
+  (`TauCeti.OperatorAlgebra.equivOfFaithful_mul`) and is a complete isometry
+  (`TauCeti.OperatorAlgebra.isCompleteIsometry_equivOfFaithful`).
 
 ## References
 
@@ -184,25 +185,37 @@ noncomputable instance instInvolutiveStar : InvolutiveStar (OperatorAlgebra H) w
 theorem mem_star_iff {S : OperatorAlgebra H} {x : H →L[ℂ] H} : x ∈ star S ↔ star x ∈ S :=
   Iff.rfl
 
+/-- The subalgebra of `B(H)` underlying `star S` consists of the adjoints of the elements of the one
+underlying `S`. -/
+@[simp]
+theorem toNonUnitalSubalgebra_star (S : OperatorAlgebra H) :
+    (star S).toNonUnitalSubalgebra = star S.toNonUnitalSubalgebra :=
+  (rfl)
+
+/-- An operator algebra is self-adjoint exactly when its underlying subalgebra of `B(H)` is. -/
+@[simp]
+theorem isSelfAdjoint_toNonUnitalSubalgebra_iff {S : OperatorAlgebra H} :
+    IsSelfAdjoint S.toNonUnitalSubalgebra ↔ IsSelfAdjoint S := by
+  simp only [_root_.isSelfAdjoint_iff, ← toNonUnitalSubalgebra_star, SetLike.ext_iff,
+    mem_toNonUnitalSubalgebra]
+
 /-- An operator algebra is self-adjoint, that is a C⋆-algebra of operators, exactly when it contains
 the adjoints of its elements. -/
 theorem isSelfAdjoint_iff {S : OperatorAlgebra H} :
     IsSelfAdjoint S ↔ ∀ x ∈ S, star x ∈ S := by
-  have h : IsSelfAdjoint S ↔ IsSelfAdjoint S.toNonUnitalSubalgebra := by
-    simp only [_root_.isSelfAdjoint_iff, SetLike.ext_iff, mem_star_iff,
-      NonUnitalSubalgebra.mem_star_iff, mem_toNonUnitalSubalgebra]
-  simp only [h, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_toNonUnitalSubalgebra]
+  simp only [← isSelfAdjoint_toNonUnitalSubalgebra_iff, NonUnitalSubalgebra.isSelfAdjoint_iff,
+    mem_toNonUnitalSubalgebra]
 
 /-! ### Subalgebras of C⋆-algebras in a faithful representation -/
 
-section Map
+section OfFaithful
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H))
   (hπ : Function.Injective π) (B : NonUnitalSubalgebra ℂ A) (hB : IsClosed (B : Set A))
 
 /-- The image of a closed subalgebra `B` of a C⋆-algebra under a faithful representation `π` on `H`,
 as an operator algebra on `H`. -/
-def map : OperatorAlgebra H where
+def ofFaithful : OperatorAlgebra H where
   toNonUnitalSubalgebra := B.map π
   isClosed' := by
     exact (NonUnitalStarAlgHom.isometry π hπ).isClosedEmbedding.isClosedMap _ hB
@@ -210,61 +223,67 @@ def map : OperatorAlgebra H where
 variable {π hπ B hB}
 
 @[simp]
-theorem mem_map {x : H →L[ℂ] H} : x ∈ map π hπ B hB ↔ ∃ b ∈ B, π b = x :=
+theorem mem_ofFaithful {x : H →L[ℂ] H} : x ∈ ofFaithful π hπ B hB ↔ ∃ b ∈ B, π b = x :=
   (Iff.rfl)
 
 /-- An element of `A` lies in `B` exactly when its image under the faithful representation `π` lies
 in the operator algebra of `B`. -/
 @[simp high]
-theorem apply_mem_map_iff {a : A} : π a ∈ map π hπ B hB ↔ a ∈ B := by
+theorem apply_mem_ofFaithful_iff {a : A} : π a ∈ ofFaithful π hπ B hB ↔ a ∈ B := by
   simp [hπ.eq_iff]
 
 /-- The operator algebra of `B` is self-adjoint exactly when `B` is. -/
 @[simp]
-theorem isSelfAdjoint_map_iff : IsSelfAdjoint (map π hπ B hB) ↔ IsSelfAdjoint B := by
-  simp only [isSelfAdjoint_iff, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_map,
+theorem isSelfAdjoint_ofFaithful_iff : IsSelfAdjoint (ofFaithful π hπ B hB) ↔ IsSelfAdjoint B := by
+  simp only [isSelfAdjoint_iff, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_ofFaithful,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← map_star, hπ.eq_iff,
     exists_eq_right]
 
 variable (π hπ B hB) in
-/-- The representation `π`, as a linear map from `B` to its operator algebra. -/
-def toMap : B.toSubmodule →ₗ[ℂ] map π hπ B hB where
-  toFun b := ⟨π b, apply_mem_map_iff.2 b.property⟩
-  map_add' a b := Subtype.ext (map_add π (a : A) b)
-  map_smul' c b := Subtype.ext (map_smul π c (b : A))
+/-- The representation `π`, as a linear equivalence from `B` to its operator algebra. -/
+noncomputable def equivOfFaithful : B.toSubmodule ≃ₗ[ℂ] ofFaithful π hπ B hB :=
+  .ofBijective
+    { toFun (b : B.toSubmodule) := ⟨π b, apply_mem_ofFaithful_iff.2 b.property⟩
+      map_add' a b := Subtype.ext (map_add π (a : A) b)
+      map_smul' c b := Subtype.ext (map_smul π c (b : A)) }
+    ⟨fun _ _ h ↦ Subtype.ext (hπ (congrArg Subtype.val h)),
+      fun ⟨_, b, hb, h⟩ ↦ ⟨⟨b, hb⟩, Subtype.ext h⟩⟩
 
 @[simp]
-theorem coe_toMap (b : B.toSubmodule) : (toMap π hπ B hB b : H →L[ℂ] H) = π b :=
+theorem coe_equivOfFaithful (b : B.toSubmodule) :
+    (equivOfFaithful π hπ B hB b : H →L[ℂ] H) = π b :=
   (rfl)
 
-/-- The map from `B` to its operator algebra preserves products. -/
 @[simp]
-theorem toMap_mul {a b : A} (ha : a ∈ B) (hb : b ∈ B) :
-    toMap π hπ B hB ⟨a * b, B.mul_mem ha hb⟩ = toMap π hπ B hB ⟨a, ha⟩ * toMap π hπ B hB ⟨b, hb⟩ :=
-  Subtype.ext <| by simp only [coe_toMap, MulMemClass.coe_mul, map_mul]
+theorem apply_equivOfFaithful_symm (x : ofFaithful π hπ B hB) :
+    π ((equivOfFaithful π hπ B hB).symm x) = x := by
+  rw [← coe_equivOfFaithful, LinearEquiv.apply_symm_apply]
 
-/-- Followed by the inclusion in `B(H)`, the map from `B` to its operator algebra is the restriction
-of the representation `π` to `B`. -/
+/-- The equivalence from `B` to its operator algebra preserves products. -/
 @[simp]
-theorem subtypeₗᵢ_comp_toMap :
-    (map π hπ B hB).subtypeₗᵢ.toLinearMap ∘ₗ toMap π hπ B hB =
+theorem equivOfFaithful_mul {a b : A} (ha : a ∈ B) (hb : b ∈ B) :
+    equivOfFaithful π hπ B hB ⟨a * b, B.mul_mem ha hb⟩ =
+      equivOfFaithful π hπ B hB ⟨a, ha⟩ * equivOfFaithful π hπ B hB ⟨b, hb⟩ :=
+  Subtype.ext <| by simp only [coe_equivOfFaithful, MulMemClass.coe_mul, map_mul]
+
+/-- Followed by the inclusion in `B(H)`, the equivalence from `B` to its operator algebra is the
+restriction of the representation `π` to `B`. -/
+@[simp]
+theorem subtypeₗᵢ_comp_equivOfFaithful :
+    (ofFaithful π hπ B hB).subtypeₗᵢ.toLinearMap ∘ₗ (equivOfFaithful π hπ B hB).toLinearMap =
       (π : A →ₗ[ℂ] H →L[ℂ] H) ∘ₗ B.toSubmodule.subtype :=
   LinearMap.ext fun b ↦ by simp
-
-theorem toMap_surjective : Function.Surjective (toMap π hπ B hB) := by
-  rintro ⟨_, b, hb, rfl⟩
-  exact ⟨⟨b, hb⟩, rfl⟩
 
 /-- A closed subalgebra of a C⋆-algebra is completely isometric to its operator algebra in every
 faithful representation. -/
 @[simp, grind .]
-theorem isCompleteIsometry_toMap [PartialOrder A] [StarOrderedRing A] :
-    (toMap π hπ B hB).IsCompleteIsometry := by
-  rw [← (isCompleteIsometry_subtypeₗᵢ (map π hπ B hB)).isCompleteIsometry_comp_iff,
-    subtypeₗᵢ_comp_toMap]
+theorem isCompleteIsometry_equivOfFaithful [PartialOrder A] [StarOrderedRing A] :
+    (equivOfFaithful π hπ B hB).toLinearMap.IsCompleteIsometry := by
+  rw [← (isCompleteIsometry_subtypeₗᵢ (ofFaithful π hπ B hB)).isCompleteIsometry_comp_iff,
+    subtypeₗᵢ_comp_equivOfFaithful]
   exact (NonUnitalStarAlgHom.isCompleteIsometry π hπ).comp B.toSubmodule.isCompleteIsometry_subtype
 
-end Map
+end OfFaithful
 
 end OperatorAlgebra
 
