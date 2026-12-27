@@ -120,7 +120,10 @@ the value lemma `Diffeomorph.coe_diagonalChartSymmFixing`, and the chart sends t
 zero supported section (`Diffeomorph.diagonalChartFixing_one`). When the diagonal chart is not
 supported in `K`, the chart takes the zero supported section
 (`Diffeomorph.diagonalChartFixing_eq_zero`), and when the inverse chart does not fix `Kᶜ`, the
-inverse chart takes the identity (`Diffeomorph.diagonalChartSymmFixing_eq_one`).
+inverse chart takes the identity (`Diffeomorph.diagonalChartSymmFixing_eq_one`). Under support
+enlargement `K ⊆ K'`, the two support-stage charts and their inverses agree near the identity and
+the zero section (`Diffeomorph.eventually_coe_diagonalChartFixing_of_subset`,
+`Diffeomorph.eventually_coe_diagonalChartSymmFixing_of_subset`).
 
 ## Main results
 
@@ -139,6 +142,10 @@ inverse chart takes the identity (`Diffeomorph.diagonalChartSymmFixing_eq_one`).
   `Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`: with a fixed compact
   support `K` and `M` not necessarily compact, the support-stage charts are inverse near the
   identity and near the zero section.
+* `Diffeomorph.eventually_coe_diagonalChartFixing_of_subset`,
+  `Diffeomorph.eventually_coe_diagonalChartSymmFixing_of_subset`: under support enlargement
+  `K ⊆ K'`, the chart and inverse chart agree on the common diffeomorphisms and supported sections
+  near the identity and the zero section.
 * `Diffeomorph.eventually_continuousWithinAt_diagonalChart_of_isCompact`,
   `Diffeomorph.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact`: for `M` not
   necessarily compact, the chart and its inverse are continuous on the maps supported in a compact
@@ -411,6 +418,18 @@ theorem eventually_exists_symm_diagonalChart_eq_graph
 /-! ### The chart on maps supported in a compact set -/
 
 omit [CompactSpace M] in
+/-- Maps tending to the identity which are eventually equal to it outside a compact set `K` are
+eventually diffeomorphisms. -/
+private theorem eventually_mem_range_toContMDiffMap_of_tendsto {α : Type*} {l : Filter α}
+    {F : α → C^∞⟮I, M; I, M⟯} (hF : Tendsto F l (𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap))
+    {K : Set M} (hK : IsCompact K) (hFK : ∀ᶠ a in l, ∀ x ∉ K, F a x = x) :
+    ∀ᶠ a in l, F a ∈ range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯) := by
+  filter_upwards [hF.eventually (eventually_exists_diffeomorph_coe_eq_of_isCompact
+    (Diffeomorph.refl I M ∞) (by simp) hK), hFK] with a ha haK
+  obtain ⟨f, hf⟩ := ha haK
+  exact ⟨f, ContMDiffMap.ext fun x ↦ by rw [coe_toContMDiffMap, hf]⟩
+
+omit [CompactSpace M] in
 /-- Near the identity, the maps equal to the identity outside a compact set `K` lie in the domain
 of the chart: their graphs lie in `U`, since they do over `K` by compactness and lie on the
 diagonal elsewhere, and the projection of the image of the graph is a map close to the identity and
@@ -441,9 +460,7 @@ private theorem eventually_mem_chartDomain_of_isCompact
   have hprojK : ∀ᶠ k in 𝓝[A] ContMDiffMap.id, ∀ x ∉ K, projGraph φ k x = x := by
     filter_upwards [hgraph, eventually_mem_nhdsWithin] with k hkU hkA x hx
     exact projGraph_apply_of_apply_eq φ hφ₀ hkU (hkA x hx)
-  filter_upwards [hgraph,
-    eventually_mem_range_toContMDiffMap_of_tendsto (Diffeomorph.refl I M ∞) hproj hK
-      (by simp) hprojK]
+  filter_upwards [hgraph, eventually_mem_range_toContMDiffMap_of_tendsto hproj hK hprojK]
     with k hkU hk
   exact ⟨hkU, hk⟩
 
@@ -674,8 +691,8 @@ private theorem eventually_mem_chartSymmDomain_of_isCompact
       exact (φ.symmComp_zero hφ₀ pr hpr).2
     have h := ((continuousOn_symmComp φ pr) _ hZV).tendsto
     rw [h0, ← toContMDiffMap_refl] at h
-    refine eventually_mem_range_toContMDiffMap_of_tendsto (Diffeomorph.refl I M ∞)
-      (h.mono_left (nhdsWithin_le_of_mem hV)) hK (by simp) ?_
+    refine eventually_mem_range_toContMDiffMap_of_tendsto (h.mono_left (nhdsWithin_le_of_mem hV))
+      hK ?_
     filter_upwards [hV, eventually_mem_nhdsWithin] with S hSV hSA x hx
     exact symmComp_apply_of_apply_eq_zeroSection φ hφ₀ pr hpr hSV (hSA x hx)
   filter_upwards [hV, hpr ContMDiffMap.fst fun _ ↦ rfl, hpr ContMDiffMap.snd fun _ ↦ rfl]
@@ -1157,6 +1174,37 @@ theorem eventually_coe_diagonalChartFixing
   exact φ.coe_diagonalChartFixing hk
 
 omit [CompactSpace M] in
+/-- **Support-stage charts agree under support enlargement.** For compact `K ⊆ K'`, near the
+identity the support-stage chart on the larger support `K'` applied to a diffeomorphism supported
+in `K` agrees with the chart on `K`. -/
+theorem eventually_coe_diagonalChartFixing_of_subset
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K K' : Set M} (hKK' : K ⊆ K') (hK : IsCompact K) (hK' : IsCompact K') :
+    ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
+      (φ.diagonalChartFixing K' (Subgroup.inclusion
+        (fixingSubgroup_antitone (I := I) (n := ∞)
+          (Set.compl_subset_compl.mpr hKK')) k)).val =
+        (φ.diagonalChartFixing K k).val := by
+  have hinc : Tendsto (Subgroup.inclusion
+      (fixingSubgroup_antitone (I := I) (n := ∞)
+        (Set.compl_subset_compl.mpr hKK')))
+      (𝓝 (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ))
+      (𝓝 (1 : fixingSubgroup (I := I) (n := ∞) K'ᶜ)) := by
+    simpa only [map_one] using
+      (isEmbedding_inclusion_fixingSubgroup (I := I) (n := ∞)
+        (Set.compl_subset_compl.mpr hKK')).continuous.tendsto
+        (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ)
+  filter_upwards [φ.eventually_coe_diagonalChartFixing hφ₀ hK,
+    hinc.eventually (φ.eventually_coe_diagonalChartFixing hφ₀ hK')] with k hk hk'
+  have hk'' : (φ.diagonalChartFixing K' (Subgroup.inclusion
+      (fixingSubgroup_antitone (I := I) (n := ∞)
+        (Set.compl_subset_compl.mpr hKK')) k)).val =
+      φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap := by
+    simpa only [Subgroup.coe_inclusion] using hk'
+  rw [hk'', hk]
+
+omit [CompactSpace M] in
 /-- **The support-stage chart is continuous near the identity.** For a compact `K` and a chart
 from a neighbourhood of the diagonal to a neighbourhood of the zero section sending `(x, x)` to
 the zero covector at `x`, the chart `k ↦ θ_k` on diffeomorphisms fixing `Kᶜ` pointwise is
@@ -1204,6 +1252,31 @@ theorem eventually_diagonalChartSymm_mem_fixingSubgroup
     (φ.tendsto_diagonalChartSymm_of_isCompact hφ₀ hK)).mono fun S hS ↦
     mem_fixingSubgroup_of_forall fun x hx ↦ ?_
   simpa only [coe_toContMDiffMap] using hS x (by simpa using hx : x ∉ K)
+
+omit [CompactSpace M] in
+/-- **Inverse support-stage charts agree under support enlargement.** For `K ⊆ K'`, near the zero
+section the inverse support-stage chart on the larger support `K'` applied to a section supported
+in `K` agrees with the inverse chart on `K`. -/
+theorem eventually_coe_diagonalChartSymmFixing_of_subset
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K K' : Set M} (hKK' : K ⊆ K') (hK : IsCompact K) :
+    ∀ᶠ S : ContMDiffSection.SupportedSection I (E →L[ℝ] ℝ) ∞
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+      𝓝 (ContMDiffSection.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
+      ((φ.diagonalChartSymmFixing K S : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
+        M ≃ₘ⟮I, I⟯ M) =
+      ((φ.diagonalChartSymmFixing K'
+        ⟨S.val, ContMDiffSection.supportedSections_mono hKK' S.property⟩ :
+          fixingSubgroup (I := I) (n := ∞) K'ᶜ) : M ≃ₘ⟮I, I⟯ M) := by
+  filter_upwards [φ.eventually_diagonalChartSymm_mem_fixingSubgroup hφ₀ hK] with S hS
+  have hS' : φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) K'ᶜ :=
+    fixingSubgroup_antitone (I := I) (n := ∞)
+      (Set.compl_subset_compl.mpr hKK') hS
+  rw [φ.coe_diagonalChartSymmFixing (K := K) S hS,
+    φ.coe_diagonalChartSymmFixing (K := K')
+      ⟨S.val, ContMDiffSection.supportedSections_mono hKK' S.property⟩ hS']
 
 omit [CompactSpace M] in
 /-- **The inverse support-stage chart is continuous near the zero section.** For a compact `K`
