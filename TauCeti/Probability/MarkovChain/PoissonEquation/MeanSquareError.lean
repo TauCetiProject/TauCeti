@@ -81,24 +81,14 @@ theorem abs_integral_sum_sub_le_of_poisson
   have hc0 : 0 ≤ c := by
     obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
     exact (abs_nonneg _).trans (hc x x)
-  have hint (h : S → ℝ) (t : ℕ) : Integrable (fun ω ↦ h (ω t)) (markovChainLaw ν κ) :=
-    (κ.memLp_comp_eval_eval_markovChainLaw ν (fun p ↦ h p.1) t t).integrable le_rfl
-  have hmean : ∫ ω, ∑ j ∈ range n, (f (ω (B + j)) - m) ∂markovChainLaw ν κ =
-      ∫ ω, g (ω B) ∂markovChainLaw ν κ - ∫ ω, g (ω (B + n)) ∂markovChainLaw ν κ := by
-    simp only [fun ω : ℕ → S ↦ κ.sum_range_sub_eq_of_poisson hg (fun j ↦ ω (B + j)) n]
-    refine (integral_add (integrable_finsetSum _ fun j _ ↦ (hint g _).sub (hint _ _))
-      ((hint g _).sub (hint g _))).trans ?_
-    refine (congrArg₂ (· + ·) ((integral_finsetSum _ fun j _ ↦ (hint g _).sub (hint _ _)).trans
-      (Finset.sum_eq_zero fun j _ ↦
-        κ.integral_sub_transitionMatrix_mulVec_markovChainLaw ν g (B + j)))
-      (integral_sub (hint g _) (hint g _))).trans ?_
-    rw [zero_add, add_zero]
+  have hint (t : ℕ) : Integrable (fun ω ↦ g (ω t)) (markovChainLaw ν κ) :=
+    (memLp_comp_eval_eval (fun p ↦ g p.1) t t).integrable le_rfl
   have hB := κ.abs_integral_comp_eval_markovChainLaw_sub_integral_le (π := π) (ν := ν)
     (measurable_of_finite g) hc B
   have hn := (κ.abs_integral_comp_eval_markovChainLaw_sub_integral_le (π := π) (ν := ν)
     (measurable_of_finite g) hc (B + n)).trans
       (mul_le_mul_of_nonneg_left (tvToStationary_antitone (B.le_add_right n)) hc0)
-  rw [hmean, abs_le]
+  rw [κ.integral_sum_sub_eq_of_poisson ν hg, integral_sub (hint _) (hint _), abs_le]
   rw [abs_le] at hB hn
   constructor <;> linarith
 
@@ -120,7 +110,7 @@ theorem integral_sum_sub_sq_le_of_poisson
     obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
     exact (abs_nonneg _).trans (hc x x)
   have hM : MemLp M 2 μ := memLp_finsetSum _ fun j _ ↦
-    κ.memLp_comp_eval_eval_markovChainLaw ν (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) _ _
+    memLp_comp_eval_eval (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) _ _
   have hMA : ∫ ω, M ω ^ 2 ∂μ ≤ A := by
     have hA : A = ∑ j ∈ range n,
         (∫ x, Var[g; κ x] ∂π + (c / 2) ^ 2 * κ.tvToStationary π (B + j)) := by
@@ -138,7 +128,7 @@ theorem integral_sum_sub_sq_le_of_poisson
   -- The boundary term `R` is bounded by `c`, so Minkowski's inequality adds `c` to the `L²` norm.
   set R : (ℕ → S) → ℝ := fun ω ↦ g (ω B) - g (ω (B + n))
   have hR : MemLp R 2 μ :=
-    κ.memLp_comp_eval_eval_markovChainLaw ν (fun p ↦ g p.1 - g p.2) _ _
+    memLp_comp_eval_eval (fun p ↦ g p.1 - g p.2) _ _
   have hRc : ∫ ω, R ω ^ 2 ∂μ ≤ c ^ 2 := by
     refine (integral_mono hR.integrable_sq (integrable_const (c ^ 2)) fun ω ↦
       sq_le_sq' (abs_le.1 (hc _ _)).1 (abs_le.1 (hc _ _)).2).trans_eq (by simp)

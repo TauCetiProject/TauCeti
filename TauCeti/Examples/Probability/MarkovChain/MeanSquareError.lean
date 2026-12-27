@@ -50,6 +50,10 @@ example {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableS
 /-- The transition matrix of the chain that leaves `0` for `1` or `2` and then exchanges these. -/
 def exitMatrix : Matrix (Fin 3) (Fin 3) ℝ≥0 := !![0, 1 / 2, 1 / 2; 0, 0, 1; 0, 1, 0]
 
+/-- The entries of `exitMatrix`. -/
+theorem exitMatrix_apply (i j : Fin 3) :
+    exitMatrix i j = !![0, 1 / 2, 1 / 2; 0, 0, 1; 0, 1, 0] i j := (rfl)
+
 /-- The matrix `exitMatrix` is row-stochastic. -/
 theorem exitMatrix_mem_rowStochastic : exitMatrix ∈ Matrix.rowStochastic ℝ≥0 (Fin 3) := by
   rw [Matrix.mem_rowStochastic_iff_sum]

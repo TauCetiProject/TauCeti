@@ -24,10 +24,12 @@ law of `X j`. This file states these facts for the path law. They need no statio
 
 ## Main results
 
-* `ProbabilityTheory.Kernel.memLp_comp_eval_eval_markovChainLaw`: a function of two coordinates of
-  the path is in every `Lᵖ`.
+* `TauCeti.Probability.memLp_comp_eval_eval`: a function of two coordinates of the path is in every
+  `Lᵖ`, for every finite path measure.
 * `ProbabilityTheory.Kernel.integral_sub_transitionMatrix_mulVec_markovChainLaw`: the increments
   have mean zero.
+* `ProbabilityTheory.Kernel.integral_sum_sub_eq_of_poisson`: for a solution of the Poisson equation
+  the mean of the centred sum after a burn-in is the mean of the boundary term.
 * `ProbabilityTheory.Kernel.integral_sq_sum_sub_transitionMatrix_mulVec_markovChainLaw`: the second
   moment of the sum of the first `n` increments is the mean of `∑_{j < n} Var[g; κ (X j)]`.
 * `ProbabilityTheory.Kernel.integral_sq_sum_add_sub_transitionMatrix_mulVec_markovChainLaw`: the
@@ -51,10 +53,11 @@ variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S
   (κ : Kernel S S) [IsMarkovKernel κ] (ν : Measure S) [IsFiniteMeasure ν]
 
 omit [Fintype S] in
-/-- On a finite state space every function of two coordinates of the path is in every `Lᵖ`. -/
-theorem memLp_comp_eval_eval_markovChainLaw [Finite S] {E : Type*} [NormedAddCommGroup E]
-    {p : ℝ≥0∞} (F : S × S → E) (i j : ℕ) :
-    MemLp (fun ω : ℕ → S ↦ F (ω i, ω j)) p (markovChainLaw ν κ) :=
+/-- For a process with values in a finite space, under any finite path measure, every function of
+two coordinates of the path is in every `Lᵖ`. -/
+theorem _root_.TauCeti.Probability.memLp_comp_eval_eval [Finite S] {μ : Measure (ℕ → S)}
+    [IsFiniteMeasure μ] {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} (F : S × S → E) (i j : ℕ) :
+    MemLp (fun ω : ℕ → S ↦ F (ω i, ω j)) p μ :=
   MemLp.comp_of_map (f := fun ω : ℕ → S ↦ (ω i, ω j)) (g := F) .of_discrete
     ((measurable_pi_apply i).prodMk (measurable_pi_apply j)).aemeasurable
 
@@ -64,6 +67,24 @@ theorem integral_sub_transitionMatrix_mulVec_markovChainLaw (g : S → ℝ) (j :
   rw [← integral_condExp (Filtration.piLE.le j), integral_congr_ae
     (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g j)]
   simp
+
+/-- **The mean of a centred sum along a chain.** If `g` solves the Poisson equation
+`g - P g = f - m`, then the mean of `∑_{j < n} (f (X (B + j)) - m)` is the mean of the boundary term
+`g (X B) - g (X (B + n))`, from every finite initial measure and after every burn-in `B`. -/
+theorem integral_sum_sub_eq_of_poisson {f g : S → ℝ} {m : ℝ}
+    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - m) (B n : ℕ) :
+    ∫ ω, ∑ j ∈ range n, (f (ω (B + j)) - m) ∂markovChainLaw ν κ =
+      ∫ ω, (g (ω B) - g (ω (B + n))) ∂markovChainLaw ν κ := by
+  have hi (F : S × S → ℝ) (i j : ℕ) :
+      Integrable (fun ω : ℕ → S ↦ F (ω i, ω j)) (markovChainLaw ν κ) :=
+    (memLp_comp_eval_eval F i j).integrable le_rfl
+  have hM (j : ℕ) := hi (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) (B + j) (B + (j + 1))
+  simp only [fun ω : ℕ → S ↦ κ.sum_range_sub_eq_of_poisson hg (fun j ↦ ω (B + j)) n]
+  have h0 := (integral_finsetSum (range n) fun j _ ↦ hM j).trans (sum_eq_zero fun j _ ↦
+    κ.integral_sub_transitionMatrix_mulVec_markovChainLaw ν g (B + j))
+  refine (integral_add (integrable_finsetSum _ fun j _ ↦ hM j)
+    (hi (fun p ↦ g p.1 - g p.2) B (B + n))).trans ?_
+  exact (congrArg (· + _) h0).trans (zero_add _)
 
 /-- **The second moment of the sum of the martingale increments of a chain.** The increments
 `g (X (j + 1)) - (P g) (X j)` are orthogonal, and the second moment of the sum of the first `n` of
@@ -78,11 +99,11 @@ theorem integral_sq_sum_sub_transitionMatrix_mulVec_markovChainLaw (g : S → �
       ((measurable_of_finite (κ.transitionMatrix *ᵥ g)).comp ((Filtration.adapted_piLE j).mono
         (Filtration.piLE.mono j.le_succ) le_rfl))).stronglyMeasurable
   rw [TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero hm
-    (fun j ↦ κ.memLp_comp_eval_eval_markovChainLaw ν
+    (fun j ↦ memLp_comp_eval_eval
       (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1))
     (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g) n,
     integral_finsetSum _ fun j _ ↦
-      (κ.memLp_comp_eval_eval_markovChainLaw ν (fun p ↦ Var[g; κ p.1]) j j).integrable le_rfl]
+      (memLp_comp_eval_eval (fun p ↦ Var[g; κ p.1]) j j).integrable le_rfl]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [← integral_condExp (Filtration.piLE.le j), integral_congr_ae
     (Measure.condExp_sub_transitionMatrix_mulVec_sq_markovChainLaw κ ν g j)]
@@ -101,7 +122,7 @@ theorem integral_sq_sum_add_sub_transitionMatrix_mulVec_markovChainLaw (g : S �
     Finset.measurable_sum _ fun j _ ↦ (hg _ _).sub (hg _ _)
   have h := κ.integral_sq_sum_sub_transitionMatrix_mulVec_markovChainLaw
     ((κ ^ B : Kernel S S) ∘ₘ ν) g n
-  rw [integral_finsetSum _ fun j _ ↦ (κ.memLp_comp_eval_eval_markovChainLaw _
+  rw [integral_finsetSum _ fun j _ ↦ (memLp_comp_eval_eval
       (fun p ↦ Var[g; κ p.1]) j j).integrable le_rfl,
     ← Measure.markovChainLaw_map_shift_iterate ν κ B,
     integral_map (measurable_shift_iterate B).aemeasurable

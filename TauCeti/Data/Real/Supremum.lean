@@ -116,16 +116,18 @@ theorem abs_sInf_image_sub_sInf_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
 
 /-- If `f i ≤ f j + c` for all `i` and `j`, then `f` takes values in the interval of length `c` that
 starts at its infimum. -/
-theorem mem_Icc_iInf_of_forall_le_add {ι : Sort*} {f : ι → ℝ} {c : ℝ} (h : ∀ i j, f i ≤ f j + c)
-    (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) := by
+theorem mem_Icc_iInf_of_forall_le_add {α : Type*} [AddCommGroup α]
+    [ConditionallyCompleteLinearOrder α] [IsOrderedAddMonoid α] {ι : Sort*} {f : ι → α} {c : α}
+    (h : ∀ i j, f i ≤ f j + c) (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) := by
   have : Nonempty ι := ⟨i⟩
   exact ⟨ciInf_le ⟨f i - c, forall_mem_range.2 fun j ↦ sub_le_iff_le_add.2 (h i j)⟩ i,
     sub_le_iff_le_add.1 (le_ciInf fun j ↦ sub_le_iff_le_add.2 (h i j))⟩
 
-/-- A real function of oscillation at most `c` takes values in the interval of length `c` that
+/-- A function of oscillation at most `c` takes values in the interval of length `c` that
 starts at its infimum. -/
-theorem mem_Icc_iInf_of_abs_sub_le {ι : Sort*} {f : ι → ℝ} {c : ℝ} (h : ∀ i j, |f i - f j| ≤ c)
-    (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) :=
+theorem mem_Icc_iInf_of_abs_sub_le {α : Type*} [AddCommGroup α]
+    [ConditionallyCompleteLinearOrder α] [IsOrderedAddMonoid α] {ι : Sort*} {f : ι → α} {c : α}
+    (h : ∀ i j, |f i - f j| ≤ c) (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) :=
   mem_Icc_iInf_of_forall_le_add (fun i j ↦ sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h i j)).1) i
 
 /-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
