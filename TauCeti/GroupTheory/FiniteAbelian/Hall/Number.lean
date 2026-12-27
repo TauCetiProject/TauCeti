@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed

@@ -36,7 +36,13 @@ connected cover. This is the twist in the definition of the quotient `H¹_sc` of
 * `TauCeti.CrossedModule.isEquivariant_twist`: the twisted actions of `G` are compatible with the
   twisted crossed module.
 
+* `Twist.continuousSMul_of_continuous_act` and `continuous_twist_act` transport joint continuity
+  of the action of `H` on a topological `T`. The first also requires a continuous action of `G`
+  on `T`.
+
 ## References
+
+* The constructor and projection lemmas follow `TauCeti.NonabelianH1.Twist`.
 
 * J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.3.
 * T. Kaletha, *Rigid inner forms of real and p-adic groups*, Ann. of Math. 184 (2016), §3.4.
@@ -93,6 +99,26 @@ theorem mulEquiv_symm_apply (t : T) : (mulEquiv M c).symm t = ofOriginal t :=
   (rfl)
 
 @[simp]
+theorem toOriginal_ofOriginal (a : T) : (ofOriginal a : M.Twist c).toOriginal = a :=
+  (rfl)
+
+@[simp]
+theorem ofOriginal_toOriginal (x : M.Twist c) : ofOriginal x.toOriginal = x :=
+  (rfl)
+
+@[simp]
+theorem ofOriginal_one : (ofOriginal 1 : M.Twist c) = 1 :=
+  (rfl)
+
+@[simp]
+theorem ofOriginal_mul (a b : T) : (ofOriginal (a * b) : M.Twist c) = ofOriginal a * ofOriginal b :=
+  (rfl)
+
+@[simp]
+theorem ofOriginal_inv (a : T) : (ofOriginal a⁻¹ : M.Twist c) = (ofOriginal a)⁻¹ :=
+  (rfl)
+
+@[simp]
 theorem toOriginal_one : (1 : M.Twist c).toOriginal = 1 :=
   (rfl)
 
@@ -141,6 +167,20 @@ instance [M.IsEquivariant G] : MulDistribMulAction G (M.Twist c) where
   smul_mul g x y := by ext; simp [smul_mul']
   smul_one g := by ext; simp
 
+variable (M c) in
+/-- The twisted action of `G` is continuous if its action on `T` and the action of `H` on
+`T` are jointly continuous. -/
+theorem continuousSMul_of_continuous_act [TopologicalSpace T] [ContinuousSMul G T]
+    (hM : Continuous fun q : H × T ↦ M.act q.1 q.2) : ContinuousSMul G (M.Twist c) where
+  continuous_smul := continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, toOriginal_smul]
+    exact hM.comp ((c.continuous.comp continuous_fst).prodMk
+      (continuous_fst.smul (continuous_toOriginal.comp continuous_snd)))
+
+instance [TopologicalSpace T] [DiscreteTopology T] [DiscreteTopology H] [ContinuousSMul G T] :
+    ContinuousSMul G (M.Twist c) :=
+  continuousSMul_of_continuous_act M c continuous_of_discreteTopology
+
 end Twist
 
 /-- The **twisted crossed module** `∂ : ₍c₎T → ₍c₎H`: the boundary and the action of `H` on `T` are
@@ -162,6 +202,14 @@ theorem toOriginal_twist_boundary (x : M.Twist c) :
 theorem toOriginal_twist_act (h : NonabelianH1.Twist c) (x : M.Twist c) :
     ((M.twist c).act h x).toOriginal = M.act h.toOriginal x.toOriginal := by
   simp [twist]
+
+/-- Joint continuity of the action of `H` on `T` passes to the twisted crossed module. -/
+theorem continuous_twist_act [TopologicalSpace T] (hM : Continuous fun q : H × T ↦ M.act q.1 q.2) :
+    Continuous fun q : NonabelianH1.Twist c × M.Twist c ↦ (M.twist c).act q.1 q.2 := by
+  apply continuous_induced_rng.2
+  simp only [Function.comp_def, toOriginal_twist_act]
+  exact hM.comp ((NonabelianH1.Twist.continuous_toOriginal.comp continuous_fst).prodMk
+    (Twist.continuous_toOriginal.comp continuous_snd))
 
 /-- The twisted actions of `G` on `₍c₎T` and `₍c₎H` are compatible with the twisted crossed
 module. -/
