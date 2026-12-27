@@ -34,8 +34,8 @@ gives:
 
 * if the essential oscillation of `f` on `ball x r` tends to `0` with `r`, the averages converge
   at `x`, and the precise representative is their limit there;
-* if the essential oscillation of `f` on `ball x r` is at most `C r^α` for the points `x` of a set
-  `s` and all radii `r ≤ ρ`, and `f` is essentially bounded near `s`, then the precise
+* if the essential oscillation of `f` on `ball x r` is at most `C r^α`, with `α > 0`, for the points
+  `x` of a set `s` and all radii `r ≤ ρ`, and `f` is essentially bounded near `s`, then the precise
   representative is Hölder continuous on `s` with exponent `α`;
 * if `f` is bounded, decays like `(r / R)^α` on the balls `ball z r` centred outside a set `U`, and
   satisfies an interior oscillation estimate on the balls inside `U`, then the precise
@@ -79,20 +79,26 @@ measurable.
   `TauCeti.MeasureTheory.preciseRepresentative_eq_of_continuousAt_of_measure_closedBall_ne_zero`
   asks only that the closed balls around `x` have positive measure, as at a boundary point of an
   open set `Ω` for the restricted measure `μ.restrict Ω`.
-* `TauCeti.MeasureTheory.tendsto_setAverage_closedBall_preciseRepresentative`: the averages
-  converge at points where the essential oscillation vanishes.
-* `TauCeti.MeasureTheory.tendsto_setAverage_closedBall_preciseRepresentative_of_rpow`: the
-  averages converge at points where the essential oscillation decays like a power of the radius.
-* `TauCeti.MeasureTheory.dist_preciseRepresentative_le_of_ae_ae_dist_le`: if on every ball
-  `ball w s ⊆ ball z r` the inequality `‖f a - f b‖ ≤ C s^α` holds for almost all pairs of points,
-  then the precise representative satisfies it on `ball z r` at all pairs of points.
-* `TauCeti.MeasureTheory.dist_preciseRepresentative_le`: two points of a ball on which `f` takes
-  values in a closed ball of radius `L` have precise representatives at distance at most `2 L`,
-  provided the averages converge at both.
-* `TauCeti.MeasureTheory.holderOnWith_preciseRepresentative`: oscillation decaying like `r^α`
-  makes the precise representative Hölder continuous.
-* `TauCeti.MeasureTheory.holderWith_preciseRepresentative_of_forall_notMem`: interior oscillation
-  estimates in `U` and decay at the points outside `U` combine into a global Hölder bound.
+* `TauCeti.MeasureTheory.tendsto_setAverage_closedBall_preciseRepresentative`: the averages converge
+  at points near which `f` is integrable and where the essential oscillation vanishes.
+* `TauCeti.MeasureTheory.tendsto_setAverage_closedBall_preciseRepresentative_of_rpow`: the averages
+  converge at points near which `f` is integrable and where the essential oscillation decays like a
+  positive power of the radius.
+* `TauCeti.MeasureTheory.dist_preciseRepresentative_le_of_ae_ae_dist_le`: if `f` is integrable near
+  every point of `ball z r` and on every ball `ball w s ⊆ ball z r` the inequality
+  `‖f a - f b‖ ≤ C s^α`, `α > 0`, holds for almost all pairs of points, then the precise
+  representative satisfies it on `ball z r` at all pairs of points.
+* `TauCeti.MeasureTheory.dist_preciseRepresentative_le`: if `f` takes values almost everywhere on
+  `ball x r` in a closed ball of radius `L`, then the precise representatives at the centre `x` and
+  at any `y ∈ ball x r` are at distance at most `2 L`, provided `f` is integrable near both and the
+  averages converge at both.
+* `TauCeti.MeasureTheory.holderOnWith_preciseRepresentative`: if `f` is integrable near every point
+  of a set `s` and essentially bounded by `M` on the balls `ball x ρ`, `x ∈ s`, then oscillation
+  decaying like `r^α`, `α > 0`, at the points of `s` makes the precise representative Hölder
+  continuous on `s`.
+* `TauCeti.MeasureTheory.holderWith_preciseRepresentative_of_forall_notMem`: for a locally
+  integrable, essentially bounded `f`, interior oscillation estimates in `U` and decay at the points
+  outside `U` combine into a global Hölder bound.
 
 ## References
 
@@ -234,8 +240,7 @@ variable [CompleteSpace E]
 convex set `S`, and the closed balls around `x` have positive measure, then the averages of `f` over
 the closed balls around `x` of small radius lie in `S`. The positivity holds at every point for a
 measure positive on open sets, and at the points of the closure of an open set `Ω` for the
-restriction `μ.restrict Ω` of such a measure when `Ω` is not too thin there. Here `E` is complete.
--/
+restriction `μ.restrict Ω` of such a measure. Here `E` is complete. -/
 theorem eventually_setAverage_closedBall_mem_of_measure_closedBall_ne_zero
     (hμ : ∀ ε > 0, μ (closedBall x ε) ≠ 0) {S : Set E} (hSc : Convex ℝ S) (hS : IsClosed S)
     {r : ℝ} (hr : 0 < r) (hf : IntegrableAtFilter f (𝓝 x) μ)
