@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.LineSum.Component
 public import TauCeti.Order.Partition.Sum
-public import TauCeti.Order.Partition.Setoid
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Decomposing a matrix with constant line sums into irreducible blocks
@@ -30,8 +29,6 @@ partition with a part that violates this.
 
 ## Main definitions
 
-* `Matrix.supportPartition A`: the partition of the rows and columns of `A` into the connected
-  components of `Matrix.supportGraph A`.
 * `Finpartition.lineSumBlocksEquiv P hr`: the matrices with line sum `r` and support partition `P`
   correspond to the families of irreducible matrices on the parts of `P`.
 * `TauCeti.lineSumBlocksEquiv hr`: the matrices with line sum `r` correspond to the partitions of
@@ -72,30 +69,6 @@ namespace Matrix
 
 variable {ι κ M : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
-section SupportPartition
-
-variable [Zero M]
-
-/-- The **support partition** of a matrix: the partition of the rows and columns together into the
-connected components of the bipartite graph `Matrix.supportGraph` of the nonzero entries. -/
-noncomputable def supportPartition (A : Matrix ι κ M) : Finpartition (univ : Finset (ι ⊕ κ)) :=
-  A.supportGraph.reachableSetoid.blocks
-
-/-- The support partition consists of the classes of the reachability relation of the support
-graph. -/
-theorem supportPartition_def (A : Matrix ι κ M) :
-    A.supportPartition = A.supportGraph.reachableSetoid.blocks :=
-  (rfl)
-
-/-- Two rows or columns lie in the same part of the support partition exactly when they are
-connected in the support graph. -/
-@[simp]
-theorem mem_part_supportPartition {A : Matrix ι κ M} {v w : ι ⊕ κ} :
-    w ∈ A.supportPartition.part v ↔ A.supportGraph.Reachable v w := by
-  rw [supportPartition_def, Setoid.mem_part_blocks, SimpleGraph.reachableSetoid_apply]
-
-end SupportPartition
-
 variable [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M] [CanonicallyOrderedAdd M]
   {A : Matrix ι κ M} {r : M}
 
@@ -108,8 +81,8 @@ theorem HasMarginals.mem_parts_supportPartition_iff
   have hpart (v : ι ⊕ κ) :
       (A.supportGraph.connectedComponentMk v).supp = A.supportPartition.part v := by
     ext w
-    rw [mem_coe, mem_part_supportPartition, SimpleGraph.ConnectedComponent.mem_supp_iff,
-      SimpleGraph.ConnectedComponent.eq, SimpleGraph.reachable_comm]
+    rw [mem_coe, mem_part_supportPartition,
+      SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff]
   rw [isIrreducibleLineSumComponent_iff_exists_supp_eq hr hA, toLeft_disjSum_toRight]
   constructor
   · intro hB

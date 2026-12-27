@@ -106,15 +106,8 @@ theorem card_filter_marginMatrices_forall_ne_eq_sum
         ∏ B ∈ P.parts, Nat.card {X : Matrix B.toLeft B.toRight M //
           X.IsIrreducibleLineSumComponent r univ univ} := by
   simp only [← Finpartition.card_filter_supportPartition_eq _ hr]
-  rw [card_eq_sum_card_fiberwise (f := fun A => A.supportPartition)
-    (t := {P | ∀ B ∈ P.parts, #B.toLeft ≠ 1}) fun A hA => ?_]
-  · refine sum_congr rfl fun P hP => ?_
-    congr 1
-    ext A
-    simp only [mem_filter, mem_marginMatrices, mem_univ, true_and] at hP ⊢
-    refine and_congr_left fun h => and_iff_left_of_imp fun hA => ?_
-    exact (hA.forall_apply_ne_iff hr).2 (h ▸ hP)
-  · obtain ⟨hA, hne⟩ := mem_filter.1 hA
-    simpa using ((mem_marginMatrices.1 hA).forall_apply_ne_iff hr).1 hne
+  rw [sum_card_fiberwise_eq_card_filter]
+  exact congrArg card <| filter_congr fun A hA => by
+    simpa using (mem_marginMatrices.1 hA).forall_apply_ne_iff hr
 
 end TauCeti
