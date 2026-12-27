@@ -81,7 +81,8 @@ theorem ofMvPolynomial_def :
 
 @[simp]
 theorem ofMvPolynomial_X (i : Fin 3) :
-    ofMvPolynomial p (.X i) = ![algebraMap A[X] (NodeAlgebra A[X] p) .X, coord p 1, coord p 0] i := by
+    ofMvPolynomial p (.X i) =
+      ![algebraMap A[X] (NodeAlgebra A[X] p) .X, coord p 1, coord p 0] i := by
   rw [ofMvPolynomial_def, MvPolynomial.aeval_X]
 
 /-- The generators of `NodeAlgebra A[X] p` satisfy the relation `β t = p(q)`. -/

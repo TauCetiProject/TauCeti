@@ -302,7 +302,7 @@ def mapAlgEquiv (φ : B ≃ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
 
 @[simp] lemma mapAlgEquiv_apply (φ : B ≃ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q')
     (u : NodeAlgebra B q) : mapAlgEquiv φ hq u = mapRingHom φ.toRingHom (by simpa using hq) u :=
-  AlgEquiv.ofAlgHom_apply _ _ _ _ u
+  (AlgEquiv.ofAlgHom_apply _ _ _ _ u).trans (RingHom.congr_fun (toRingHom_mapAlgHom _ _) u)
 
 @[simp] lemma mapAlgEquiv_symm (φ : B ≃ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
     (mapAlgEquiv φ hq).symm = mapAlgEquiv φ.symm (φ.symm_apply_eq.mpr hq.symm) :=
