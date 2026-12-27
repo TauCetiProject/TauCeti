@@ -85,6 +85,16 @@ theorem adicCompletion_span_left_swap :
   simp only [pow_one] at h1
   exact TauCeti.isSMulRegular_quotSMulTop_iff.mpr h1
 
+/-- A weakly regular pair can be reversed if the module is separated for the first
+element. No Noetherian hypothesis is needed. -/
+theorem swap_of_isHausdorff [IsHausdorff (Ideal.span {a}) M] :
+    IsWeaklyRegular M [b, a] := by
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+  have hb := (isWeaklyRegular_cons_iff _ b [a]).mp h.adicCompletion_span_left_swap |>.1
+  refine ⟨hb.of_injective _ (of_injective (Ideal.span {a}) M), ?_⟩
+  have ha := h.isSMulRegular_quotSMulTop_pow_swap 1 1
+  rwa [pow_one, pow_one] at ha
+
 /-- **A weakly regular pair `(a, b)` on `M` is weakly regular in the opposite order on the
 `(a, b)`-adic completion of `M`**: `b` is regular there and `a` is regular modulo `b`. -/
 theorem adicCompletion_span_pair_swap :

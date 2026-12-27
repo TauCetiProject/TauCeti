@@ -232,6 +232,27 @@ private theorem evalₐ_toAdicCompletion (hreg : IsWeaklyRegular A [(p : A), ξ]
     AdicCompletion.evalₐ J n (toAdicCompletion hreg hJ x) = levelMap hreg hJ n x :=
   AdicCompletion.evalₐ_liftRingHom _ _ _ n x
 
+/-- At level `n`, the uniform denominator `n!` clears the image of the entire completed
+envelope, including elements given only as `p`-adic limits. -/
+theorem exists_factorial_mul_evalₐ_toAdicCompletion (hreg : IsWeaklyRegular A [(p : A), ξ])
+    (hJ : algebraMap A (Localization.Away (p : A)) ξ ∈ J) (n : ℕ)
+    (x : periodPDEnvelopeCompletion p A ξ) :
+    ∃ a : A, (n ! : Localization.Away (p : A) ⧸ J ^ n) *
+        AdicCompletion.evalₐ J n (toAdicCompletion hreg hJ x) =
+      Ideal.Quotient.mk _ (algebraMap A _ a) := by
+  have hn : Ideal.Quotient.mk (span {ξ ^ n}) ξ ^ n = 0 := by
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+    exact mem_span_singleton_self _
+  obtain ⟨a, ha⟩ := periodPDEnvelope.exists_factorial_mul_eq_algebraMap p _ hn
+    (toQuotient hreg n x)
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  refine ⟨a, ?_⟩
+  rw [evalₐ_toAdicCompletion, levelMap, ← quotientLocalizationMap_algebraMap hJ n a]
+  simpa only [RingHom.comp_apply, map_mul, map_natCast, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, Subalgebra.coe_val,
+    Subalgebra.coe_algebraMap] using
+    congrArg ((quotientLocalizationMap hJ n).comp (E n).val.toRingHom) ha
+
 /-- On the envelope, the map to the `J`-adic completion of `A[1/p]` is the inclusion into `A[1/p]`
 followed by the completion map. -/
 @[simp]

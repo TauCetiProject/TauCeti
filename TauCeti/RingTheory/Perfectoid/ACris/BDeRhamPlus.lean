@@ -75,6 +75,15 @@ variable (hξ : fontaineTheta R p ξ = 0)
   (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
     [(p : _root_.WittVector p (PreTilt R p)), ξ])
 
+/-- The crystalline comparison evaluated in the defining adic completion of `B_dR⁺`.
+This identifies its values with those of the general completed-envelope map. -/
+theorem toBDeRhamPlus_eq_toAdicCompletion (x : ACris p ξ) :
+    toBDeRhamPlus hξ hreg x =
+      periodPDEnvelopeCompletion.toAdicCompletion hreg
+        (J := RingHom.ker (fontaineThetaInvertP R p)) (by
+          rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, hξ, map_zero]) x :=
+  (rfl)
+
 /-- On the divided-power envelope of `ξ` (for instance on `ξ ^ n / n!`), the map
 `A_cris → B_dR⁺` is the canonical map `A_inf[1/p] → B_dR⁺`, applied to the envelope element
 viewed in `A_inf[1/p]`. -/
