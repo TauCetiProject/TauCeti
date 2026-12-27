@@ -157,6 +157,14 @@ end IsPullback
 
 namespace Prod
 
+/-- The first projection is essentially surjective when the second factor is inhabited. -/
+instance essSurj_fst [Nonempty D] : (Prod.fst C D).EssSurj :=
+  (Prod.fst C D).essSurj_of_surj _root_.Prod.fst_surjective
+
+/-- The second projection is essentially surjective when the first factor is inhabited. -/
+instance essSurj_snd [Nonempty C] : (Prod.snd C D).EssSurj :=
+  (Prod.snd C D).essSurj_of_surj _root_.Prod.snd_surjective
+
 universe w w'
 
 /-- Precomposing `ψ × 𝟭` with `Prod.sectR l D` agrees with `Prod.sectR (ψ.obj l) D` on arrows. -/
