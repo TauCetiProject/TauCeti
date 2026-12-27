@@ -8,6 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Matrix.Schur
 public import TauCeti.RingTheory.Deformation.Problem.Complete
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RingTheory.AdicCompletion.Chevalley
+import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
 # Strict classes over complete coefficient rings
@@ -104,6 +107,68 @@ theorem coe_strictKernelTruncation {A : CompleteLocalAlg Λ k} (a : A.strictKern
       GeneralLinearGroup.map
         (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) a :=
   (rfl)
+
+variable {A B : CompleteLocalAlg Λ k}
+
+/-- Reduction of strict matrices is natural in the coefficient algebra. -/
+@[simp]
+theorem strictKernelMap_truncationHom_strictKernelTruncation (a : A.strictKernel n)
+    (f : A ⟶ B) {m l : ℕ} (h : m ≤ l) :
+    ArtinLocalAlg.strictKernelMap n (truncationHom f h) (strictKernelTruncation a l) =
+      strictKernelTruncation (strictKernelMap n f a) m := by
+  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [ArtinLocalAlg.coe_strictKernelMap_apply, coe_strictKernelTruncation,
+    coe_strictKernelMap_apply, GeneralLinearGroup.map_apply]
+  exact truncationHom_hom_left_hom_mk f h _
+
+/-- Reduction of a strict matrix commutes with the transition maps. -/
+@[simp]
+theorem strictKernelMap_truncationMap_strictKernelTruncation (a : A.strictKernel n)
+    {m l : ℕ} (h : m ≤ l) :
+    ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (strictKernelTruncation a l) =
+      strictKernelTruncation a m := by
+  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [ArtinLocalAlg.coe_strictKernelMap_apply, coe_strictKernelTruncation,
+    GeneralLinearGroup.map_apply]
+  exact A.truncationMap_hom_left_hom_mk h _
+
+/-- All truncations together distinguish strict matrices. -/
+theorem strictKernel_ext_of_truncation {a b : A.strictKernel n}
+    (h : ∀ m, strictKernelTruncation a m = strictKernelTruncation b m) : a = b := by
+  refine Subtype.ext <| Units.ext <| matrix_eq_of_forall_map_mk_eq fun m ↦ ?_
+  have hm := congrArg (fun c : (A.truncation m).strictKernel n ↦ c.val.val) (h m)
+  simp only [coe_strictKernelTruncation, GeneralLinearGroup.val_map_apply] at hm
+  exact hm
+
+/-- A matrix reducing to the identity is automatically invertible and strict. -/
+theorem exists_strictKernel_of_augmentation_eq_one (M : Matrix n n A.obj.left)
+    (h : ∀ i j, A.augmentation (M i j) = (1 : Matrix n n k) i j) :
+    ∃ a : A.strictKernel n, a.val.val = M := by
+  let : IsLocalHom A.augmentation.toRingHom := .of_surjective _ A.augmentation_surjective
+  have hu := (Matrix.isUnit_map_iff A.augmentation.toRingHom M).mp
+    ((show M.map A.augmentation.toRingHom = 1 from Matrix.ext h).symm ▸ isUnit_one)
+  exact ⟨⟨hu.unit, mem_strictKernel_iff.mpr (GeneralLinearGroup.ext fun i j ↦ by
+    rw [GeneralLinearGroup.map_apply]
+    exact h i j)⟩, rfl⟩
+
+/-- A compatible sequence of strict matrices comes from a strict matrix over the complete
+ring. Invertibility can already be tested at level zero. -/
+theorem exists_strictKernelTruncation_eq (a : ∀ m, (A.truncation m).strictKernel n)
+    (ha : ∀ ⦃m l : ℕ⦄ (h : m ≤ l),
+      ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (a l) = a m) :
+    ∃ b : A.strictKernel n, ∀ m, strictKernelTruncation b m = a m := by
+  obtain ⟨M, hM⟩ := exists_map_mk_eq (A := A) (fun m ↦ (a m).val.val)
+    (fun _ _ h ↦ by
+      have he := congrArg (fun c ↦ c.val.val) (ha h)
+      simpa only [ArtinLocalAlg.coe_strictKernelMap_apply,
+        GeneralLinearGroup.val_map_apply, RingHom.coe_coe] using he)
+  obtain ⟨b, hb⟩ := exists_strictKernel_of_augmentation_eq_one (A := A) M fun i j ↦ by
+    rw [← A.augmentation_truncation_mk 0]
+    exact (congrArg (A.truncation 0).augmentation (congrFun₂ (hM 0) i j)).trans
+      (ArtinLocalAlg.mem_strictKernel_iff_apply.mp (a 0).property i j)
+  refine ⟨b, fun m ↦ Subtype.ext <| Units.ext ?_⟩
+  rw [coe_strictKernelTruncation, GeneralLinearGroup.val_map_apply, hb]
+  exact hM m
 
 end CompleteLocalAlg
 
@@ -207,6 +272,72 @@ theorem mem_stabilizer_iff_of_isSchur (ρ : ContinuousLift ρbar A) (hρ : ρbar
     exact he
   · rintro ⟨u, hu⟩
     exact mem_stabilizer_iff.mp (ρ.scalar_mem_stabilizer hu)
+
+open _root_.IsLocalRing
+
+/-- Intertwiners modulo the indicated power of the maximal ideal. -/
+private def intertwinerMod (ρ σ : ContinuousLift ρbar A) (m : ℕ) :
+    Submodule A.obj.left (Matrix n n A.obj.left) where
+  carrier := {M | ∀ g i j, (M * (ρ g).val) i j - ((σ g).val * M) i j ∈
+    maximalIdeal A.obj.left ^ (m + 1)}
+  zero_mem' := by simp
+  add_mem' {M N} hM hN g i j := by
+    rw [add_mul, mul_add, Matrix.add_apply, Matrix.add_apply, add_sub_add_comm]
+    exact Submodule.add_mem _ (hM g i j) (hN g i j)
+  smul_mem' r M hM g i j := by
+    rw [smul_mul_assoc, mul_smul_comm, Matrix.smul_apply, Matrix.smul_apply, ← smul_sub]
+    exact Submodule.smul_mem _ r (hM g i j)
+
+/-- Lifting a strict conjugator entrywise gives an approximate intertwiner. -/
+private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : ℕ)
+    (a : (A.truncation m).strictKernel n) (ha : a • ρ.truncation m = σ.truncation m) :
+    ∃ M ∈ intertwinerMod ρ σ m, ∀ i j, A.augmentation (M i j) = (1 : Matrix n n k) i j := by
+  let q := Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))
+  choose x hx using fun i j ↦ Ideal.Quotient.mk_surjective (I := maximalIdeal A.obj.left ^ (m + 1))
+    (a.val i j)
+  let M := Matrix.of x
+  have hM : M.map q = a.val.val := Matrix.ext hx
+  refine ⟨M, ?_, fun i j ↦ ?_⟩
+  · intro g i j
+    have he := DFunLike.congr_fun ha g
+    rw [Lift.smul_apply, mul_inv_eq_iff_eq_mul, truncation_apply_eq_map,
+      truncation_apply_eq_map] at he
+    apply Ideal.Quotient.eq.mp
+    -- Regard entrywise quotient reduction as a ring map on matrices to use multiplicativity.
+    change (q.mapMatrix (M * (ρ g).val)) i j = (q.mapMatrix ((σ g).val * M)) i j
+    rw [map_mul, map_mul, RingHom.mapMatrix_apply, hM]
+    exact congrArg (fun b : GL n (A.truncation m).obj.left ↦ b i j) he
+  · rw [← A.augmentation_truncation_mk m]
+    exact (congrArg (A.truncation m).augmentation (hx i j)).trans
+      (ArtinLocalAlg.mem_strictKernel_iff_apply.mp a.property i j)
+
+/-- Strict conjugacy at every truncation implies strict conjugacy over the complete ring.
+Chevalley's lemma gives an exact intertwiner with the same residue as an approximate one. -/
+theorem exists_smul_eq_of_forall_truncation {ρ σ : ContinuousLift ρbar A}
+    (h : ∀ m, ∃ a : (A.truncation m).strictKernel n, a • ρ.truncation m = σ.truncation m) :
+    ∃ a : A.strictKernel n, a • ρ = σ := by
+  have hd : Directed (· ≥ ·) (intertwinerMod ρ σ) := by
+    have anti : Antitone (intertwinerMod ρ σ) := fun _ _ h _ hM g i j ↦
+      Ideal.pow_le_pow_right (Nat.succ_le_succ h) (hM g i j)
+    exact fun m l ↦ ⟨max m l, anti (le_max_left _ _), anti (le_max_right _ _)⟩
+  have : IsPrecomplete (maximalIdeal A.obj.left) (Matrix n n A.obj.left) := .of_finite _ _
+  obtain ⟨m, hm⟩ := hd.exists_le_iInf_sup_pow_smul_top 1
+  obtain ⟨a, ha⟩ := h m
+  obtain ⟨M, hM, hres⟩ := exists_mem_intertwinerMod m a ha
+  rw [pow_one] at hm
+  obtain ⟨N, hN, E, hE, rfl⟩ := Submodule.mem_sup.mp (hm hM)
+  obtain ⟨b, hb⟩ := exists_strictKernel_of_augmentation_eq_one (A := A) N fun i j ↦ by
+    have hz : A.augmentation (E i j) = 0 := by
+      refine Submodule.smul_induction_on hE (fun r hr X _ ↦ ?_) (fun X Y hx hy ↦ ?_)
+      · rw [Matrix.smul_apply, smul_eq_mul, map_mul, augmentation_eq_zero_iff.mpr hr, zero_mul]
+      · rw [Matrix.add_apply, map_add, hx, hy, add_zero]
+    simpa only [Matrix.add_apply, map_add, hz, add_zero] using hres i j
+  refine ⟨b, ext fun g ↦ ?_⟩
+  rw [smul_apply, mul_inv_eq_iff_eq_mul]
+  refine Units.ext <| Matrix.ext fun i j ↦ eq_of_forall_toTruncation_eq fun l ↦ ?_
+  rw [Units.val_mul, Units.val_mul, hb, toTruncation_hom_left_hom_apply,
+    toTruncation_hom_left_hom_apply]
+  exact Ideal.Quotient.eq.mpr (((Submodule.mem_iInf _).mp hN l) g i j)
 
 /-- Pushforward intertwines strict conjugation with the induced map of strict kernels. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) :

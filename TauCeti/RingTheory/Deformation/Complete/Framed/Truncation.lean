@@ -6,23 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Deformation.Complete.Framed.Problem
-import Mathlib.Order.KonigLemma
-import Mathlib.RingTheory.Ideal.Quotient.Index
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+public import TauCeti.RingTheory.Deformation.LocalLift
 
 /-!
 # Framed deformations over a complete ring and its Artinian quotients
 
-For a complete coefficient ring with finite residue field, taking simultaneous strict classes
+For a complete coefficient ring, taking simultaneous strict classes
 commutes with passage to the limit of the maximal-ideal truncations. This is the step from
 Artinian coefficients to complete coefficients in the universal property of a global framed
 deformation ring (T. Gee, *Modularity lifting theorems*, §§3.20–3.22).
 
-Representatives of a compatible sequence of classes need not themselves be compatible.
-Also, two lifts conjugate at every level might a priori require unrelated conjugators.
-In both cases Kőnig's lemma applies to finite nonempty sets at the individual levels.
-Only the strict kernels need to be finite there, even for infinitely many frames. The
-argument includes the unframed case, with no distinguished frame or Schur hypothesis.
+To choose compatible representatives, lift a correcting strict matrix at each step.
+For injectivity, any one frame determines the conjugator. With no frames, Chevalley's
+lemma gives an exact intertwiner reducing to the identity from the existence of such
+intertwiners at every finite level. Neither argument needs a finite residue field.
 
 `ContinuousFramedStrictClass.truncationEquiv` uses `ContinuousLift.truncationEquiv` for the
 underlying representations. Given a natural classification on Artinian rings,
@@ -32,7 +29,7 @@ complete rings by specialization of `DeformationProblem.universalFramedClass`.
 
 public section
 
-open CategoryTheory Matrix IsLocalRing
+open CategoryTheory Matrix
 
 universe u v w x y
 
@@ -45,75 +42,8 @@ noncomputable section
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {A B : CompleteLocalAlg Λ k}
 
-namespace CompleteLocalAlg
-
-/-- Strict matrices over Artinian truncations are finite when the residue field is finite. -/
-instance [Finite k] (A : CompleteLocalAlg Λ k) (m : ℕ) :
-    Finite ((A.truncation m).strictKernel n) := by
-  have : Finite (A.obj.left ⧸ maximalIdeal A.obj.left) := by
-    rw [← A.ker_augmentation]
-    exact Finite.of_injective _
-      (RingHom.quotientKerEquivOfSurjective A.augmentation_surjective).injective
-  have : Finite (A.truncation m).obj.left :=
-    Ideal.finite_quotient_pow (IsNoetherian.noetherian _) _
-  infer_instance
-
-/-- Reduction of a strict matrix commutes with the transition maps. -/
-@[simp]
-theorem strictKernelMap_truncationMap_strictKernelTruncation (a : A.strictKernel n)
-    {m l : ℕ} (h : m ≤ l) :
-    ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (strictKernelTruncation a l) =
-      strictKernelTruncation a m := by
-  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
-  simp only [ArtinLocalAlg.coe_strictKernelMap_apply, coe_strictKernelTruncation,
-    GeneralLinearGroup.map_apply]
-  exact A.truncationMap_hom_left_hom_mk h _
-
-/-- All truncations together distinguish strict matrices. -/
-theorem strictKernel_ext_of_truncation {a b : A.strictKernel n}
-    (h : ∀ m, strictKernelTruncation a m = strictKernelTruncation b m) : a = b := by
-  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ eq_of_forall_toTruncation_eq fun m ↦ ?_
-  rw [toTruncation_hom_left_hom_apply, toTruncation_hom_left_hom_apply]
-  have hm := congrArg (fun c : (A.truncation m).strictKernel n ↦ c.val i j) (h m)
-  simp only [coe_strictKernelTruncation, GeneralLinearGroup.map_apply] at hm
-  exact hm
-
-/-- A compatible sequence of strict matrices comes from a strict matrix over the complete
-ring. Invertibility can already be tested at level zero. -/
-theorem exists_strictKernelTruncation_eq (a : ∀ m, (A.truncation m).strictKernel n)
-    (ha : ∀ ⦃m l : ℕ⦄ (h : m ≤ l),
-      ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (a l) = a m) :
-    ∃ b : A.strictKernel n, ∀ m, strictKernelTruncation b m = a m := by
-  choose x hx using fun i j : n ↦
-    A.exists_forall_toTruncation_eq (fun m ↦ (a m).val i j) fun m l h ↦ by
-      have he := congrArg (fun c : (A.truncation m).strictKernel n ↦ c.val i j) (ha h)
-      simpa only [ArtinLocalAlg.coe_strictKernelMap_apply, GeneralLinearGroup.map_apply,
-        RingHom.coe_coe] using he
-  let M := Matrix.of x
-  have hM (m : ℕ) : M.map (A.toTruncation m).hom.left.hom = ((a m).val :
-      Matrix n n (A.truncation m).obj.left) :=
-    Matrix.ext fun i j ↦ hx i j m
-  have hu : IsUnit M := (Matrix.isUnit_map_iff (A.toTruncation 0).hom.left.hom M).mp
-    ((hM 0).symm ▸ (a 0).val.isUnit)
-  have hb : GeneralLinearGroup.map
-      (A.toTruncation 0).hom.left.hom.toRingHom hu.unit = (a 0).val :=
-    GeneralLinearGroup.ext fun i j ↦ by
-      rw [GeneralLinearGroup.map_apply]
-      exact hx i j 0
-  have hs : hu.unit ∈ A.strictKernel n := by
-    rw [mem_strictKernel_iff, ← map_augmentation_map (A.toTruncation 0)]
-    -- The Artinian truncation and its image in the complete category have the same carrier.
-    erw [hb, augmentation_toCompleteLocalAlg_obj]
-    exact ArtinLocalAlg.mem_strictKernel_iff.mp (a 0).property
-  refine ⟨⟨hu.unit, hs⟩, fun m ↦ Subtype.ext ?_⟩
-  rw [coe_strictKernelTruncation]
-  refine GeneralLinearGroup.ext fun i j ↦ ?_
-  rw [GeneralLinearGroup.map_apply, ← A.toTruncation_hom_left_hom_apply]
-  exact hx i j m
-
-end CompleteLocalAlg
-
-variable {G : Type w} [Monoid G] [TopologicalSpace G] {ρbar : G →* GL n k} {T : Type y}
+variable {G : Type w} [Monoid G] [TopologicalSpace G] {ρbar : G →* GL n k} {T T' : Type y}
+  {H : Type*} [Monoid H] [TopologicalSpace H]
 
 namespace ContinuousFramedLift
 
@@ -144,6 +74,27 @@ theorem truncation_smul (a : A.strictKernel n) (x : ContinuousFramedLift ρbar T
 theorem map_truncationMap_truncation (x : ContinuousFramedLift ρbar T A)
     {m l : ℕ} (h : m ≤ l) : (x.truncation l).map (A.truncationMap h) = x.truncation m :=
   FramedLift.ext (by simp) (funext fun t ↦ by simp)
+
+@[simp]
+theorem map_truncationHom_truncation (x : ContinuousFramedLift ρbar T A)
+    (f : A ⟶ B) {m l : ℕ} (h : m ≤ l) :
+    (x.truncation l).map (CompleteLocalAlg.truncationHom f h) = (x.map f).truncation m :=
+  FramedLift.ext (by simp) (funext fun t ↦ by simp)
+
+@[simp]
+theorem truncation_comapFrame (e : T' → T) (x : ContinuousFramedLift ρbar T A) (m : ℕ) :
+    (x.comapFrame e).truncation m = (x.truncation m).comapFrame e :=
+  FramedLift.ext (by simp) (funext fun t ↦ by simp)
+
+@[simp]
+theorem truncation_localLift (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A)
+    (m : ℕ) : (x.localLift ι t).truncation m = (x.truncation m).localLift ι t := by
+  refine Lift.ext fun g ↦ ?_
+  rw [ContinuousLift.truncation_apply_eq_map, localLift_apply, FramedLift.localLift_apply,
+    frame_truncation, toLift_truncation, ContinuousLift.truncation_apply_eq_map,
+    CompleteLocalAlg.coe_strictKernelTruncation, map_mul, map_mul, map_inv]
+  -- The Artinian coefficient carrier is the defining quotient.
+  rfl
 
 /-- Truncation agrees with pushforward to the corresponding complete coefficient object. -/
 theorem map_toTruncation (x : ContinuousFramedLift ρbar T A) (m : ℕ) :
@@ -205,11 +156,20 @@ theorem map_truncationMap_truncation (c : ContinuousFramedStrictClass ρbar T A)
 theorem map_truncationHom_truncation (c : ContinuousFramedStrictClass ρbar T A)
     (f : A ⟶ B) {m l : ℕ} (h : m ≤ l) :
     (c.truncation l).map (CompleteLocalAlg.truncationHom f h) = (c.map f).truncation m := by
-  apply FramedStrictClass.equivContinuousFramedStrictClass.injective
-  rw [FramedStrictClass.equivContinuousFramedStrictClass_map, ← map_toTruncation,
-    ← map_toTruncation, ← map_comp, ← map_comp, CompleteLocalAlg.toTruncation_comp_truncationHom]
+  obtain ⟨x, rfl⟩ := mk_surjective c
+  simp
 
-variable [Finite k]
+@[simp]
+theorem truncation_comapFrame (e : T' → T) (c : ContinuousFramedStrictClass ρbar T A)
+    (m : ℕ) : (c.comapFrame e).truncation m = (c.truncation m).comapFrame e := by
+  obtain ⟨x, rfl⟩ := mk_surjective c
+  simp
+
+@[simp]
+theorem truncation_localLift (ι : H →ₜ* G) (t : T) (c : ContinuousFramedStrictClass ρbar T A)
+    (m : ℕ) : (c.localLift ι t).truncation m = (c.truncation m).localLift ι t := by
+  obtain ⟨x, rfl⟩ := mk_surjective c
+  simp
 
 /-- If two continuous framed lifts are strictly conjugate at every level, a single strict
 matrix over the complete algebra conjugates the lifts and transports every frame. -/
@@ -217,28 +177,30 @@ theorem ext_of_truncation {c d : ContinuousFramedStrictClass ρbar T A}
     (h : ∀ m, c.truncation m = d.truncation m) : c = d := by
   obtain ⟨x, rfl⟩ := mk_surjective c
   obtain ⟨y, rfl⟩ := mk_surjective d
-  let C (m : ℕ) := {a : (A.truncation m).strictKernel n // a • x.truncation m = y.truncation m}
-  have (m : ℕ) : Nonempty (C m) := by
-    have hm := h m
-    rw [truncation_mk, truncation_mk] at hm
-    obtain ⟨a, ha⟩ := FramedStrictClass.mk_eq_mk_iff.mp hm
-    exact ⟨⟨a, ha⟩⟩
-  let π {m l : ℕ} (hml : m ≤ l) (a : C l) : C m :=
-    ⟨strictKernelMap n (A.truncationMap hml) a.val, by
-      simpa only [FramedLift.map_smul, ContinuousFramedLift.map_truncationMap_truncation]
-        using congrArg (FramedLift.map (A.truncationMap hml)) a.property⟩
-  obtain ⟨a, ha⟩ := exists_seq_forall_proj_of_forall_finite (α := C) π
-    (fun _ a ↦ Subtype.ext (by simp [π]))
-    (fun _ _ _ h₁ h₂ a ↦ Subtype.ext (by simp [π, ← strictKernelMap_comp]))
-    (fun _ _ ↦ Set.toFinite _)
-  obtain ⟨b, hb⟩ := CompleteLocalAlg.exists_strictKernelTruncation_eq (fun m ↦ (a m).val)
-    fun _ _ hml ↦ congrArg Subtype.val (ha hml)
-  refine mk_eq_mk_iff.mpr ⟨b, ContinuousFramedLift.ext_of_truncation fun m ↦ ?_⟩
-  rw [ContinuousFramedLift.truncation_smul, hb]
-  exact (a m).property
+  have hc (m : ℕ) : ∃ a : (A.truncation m).strictKernel n,
+      a • x.truncation m = y.truncation m := by
+    apply FramedStrictClass.mk_eq_mk_iff.mp
+    simpa only [truncation_mk] using h m
+  apply mk_eq_mk_iff.mpr
+  rcases isEmpty_or_nonempty T with ht | ht
+  · obtain ⟨a, ha⟩ := ContinuousLift.exists_smul_eq_of_forall_truncation
+      (ρ := x.toContinuousLift) (σ := y.toContinuousLift) fun m ↦ by
+        obtain ⟨a, ha⟩ := hc m
+        exact ⟨a, by simpa using congrArg FramedLift.toLift ha⟩
+    exact ⟨a, ContinuousFramedLift.ext ha (funext fun t ↦ isEmptyElim t)⟩
+  · obtain ⟨t⟩ := ht
+    let b := y.frame t * (x.frame t)⁻¹
+    have hb : (b • x).frame t = y.frame t := by simp [b]
+    refine ⟨b, ContinuousFramedLift.ext_of_truncation fun m ↦ ?_⟩
+    obtain ⟨a, ha⟩ := hc m
+    have he : CompleteLocalAlg.strictKernelTruncation b m = a := by
+      apply mul_right_cancel (b := (x.truncation m).frame t)
+      rw [← FramedLift.frame_smul, ← FramedLift.frame_smul, ha,
+        ← ContinuousFramedLift.truncation_smul, ContinuousFramedLift.frame_truncation, hb,
+        ContinuousFramedLift.frame_truncation]
+    rw [ContinuousFramedLift.truncation_smul, he, ha]
 
-/-- Choose compatible representatives. Each fibre is a single finite orbit, regardless
-of the size of the ambient set of lifts. -/
+/-- Lift a correcting conjugator at each successor stage to make representatives compatible. -/
 private theorem exists_compatible_representatives
     (c : ∀ m, FramedStrictClass ρbar T (A.truncation m))
     (hc : ∀ ⦃m l : ℕ⦄ (h : m ≤ l), (c l).map (A.truncationMap h) = c m) :
@@ -246,23 +208,24 @@ private theorem exists_compatible_representatives
       (∀ m, FramedStrictClass.mk (x m) = c m) ∧
       ∀ ⦃m l : ℕ⦄ (h : m ≤ l), (x l).map (A.truncationMap h) = x m := by
   let X (m : ℕ) := {x : FramedLift ρbar T (A.truncation m) // FramedStrictClass.mk x = c m}
-  have hX (m : ℕ) : Nonempty (X m) := by
-    obtain ⟨x, hx⟩ := FramedStrictClass.mk_surjective (c m)
-    exact ⟨⟨x, hx⟩⟩
-  have (m : ℕ) : Finite (X m) := by
-    obtain ⟨x⟩ := hX m
-    have hf : (MulAction.orbit ((A.truncation m).strictKernel n) x.val).Finite :=
-      Finite.finite_mulAction_orbit _
-    exact (hf.subset (t := {y | FramedStrictClass.mk y = c m}) fun y hy ↦
-      MulAction.mem_orbit_iff.mpr (FramedStrictClass.mk_eq_mk_iff.mp
-        (x.property.trans (Eq.symm hy)))).to_subtype
-  let π {m l : ℕ} (h : m ≤ l) (x : X l) : X m :=
-    ⟨x.val.map (A.truncationMap h), by rw [← FramedStrictClass.map_mk, x.property, hc h]⟩
-  obtain ⟨x, hx⟩ := exists_seq_forall_proj_of_forall_finite (α := X) π
-    (fun _ x ↦ Subtype.ext (by simp [π]))
-    (fun _ _ _ h₁ h₂ x ↦ Subtype.ext (by simp [π, ← FramedLift.map_comp]))
-    (fun _ _ ↦ Set.toFinite _)
-  exact ⟨fun m ↦ (x m).val, fun m ↦ (x m).property, fun _ _ h ↦ congrArg Subtype.val (hx h)⟩
+  have step (m : ℕ) (x : X m) :
+      ∃ y : X (m + 1), y.val.map (A.truncationMap m.le_succ) = x.val := by
+    obtain ⟨y, hy⟩ := FramedStrictClass.mk_surjective (c (m + 1))
+    obtain ⟨a, ha⟩ := FramedStrictClass.mk_eq_mk_iff.mp
+      (show FramedStrictClass.mk (y.map (A.truncationMap m.le_succ)) = FramedStrictClass.mk x.val
+        by rw [← FramedStrictClass.map_mk, hy, hc, x.property])
+    obtain ⟨b, hb⟩ := strictKernelMap_surjective _ (A.truncationMap_surjective m.le_succ) a
+    exact ⟨⟨b • y, by rw [FramedStrictClass.mk_smul, hy]⟩, by
+      rw [FramedLift.map_smul, hb, ha]⟩
+  obtain ⟨x₀, h₀⟩ := FramedStrictClass.mk_surjective (c 0)
+  let x : ∀ m, X m := Nat.rec ⟨x₀, h₀⟩ (fun m z ↦ (step m z).choose)
+  refine ⟨fun m ↦ (x m).val, fun m ↦ (x m).property, fun m l h ↦ ?_⟩
+  induction h with
+  | refl => simp
+  | @step l h ih =>
+    have hs : (x (l + 1)).val.map (A.truncationMap l.le_succ) = (x l).val :=
+      (step l (x l)).choose_spec
+    rw [← A.truncationMap_comp_truncationMap h l.le_succ, FramedLift.map_comp, hs, ih]
 
 /-- Continuous framed strict classes are exactly the compatible families of Artinian
 framed strict classes. The framing set may be empty. -/
@@ -308,29 +271,74 @@ theorem mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation
     mem_continuousLiftSubfunctor_obj_iff, truncation_mk, mk_mem_framedStrictClassSubfunctor_obj_iff,
     ContinuousFramedLift.toLift_truncation]
 
-variable [Finite k] {R : CompleteLocalAlg Λ k}
+variable {R : CompleteLocalAlg Λ k}
   (e : ∀ C : ArtinLocalAlg Λ k, (R ⟶ (toCompleteLocalAlg Λ k).obj C) ≃
     (D.framedStrictClassSubfunctor T).obj C)
   (he : ∀ ⦃C C' : ArtinLocalAlg Λ k⦄ (f : C ⟶ C') (φ : R ⟶ (toCompleteLocalAlg Λ k).obj C),
     (e C' (φ ≫ (toCompleteLocalAlg Λ k).map f)).val = FramedStrictClass.map f (e C φ).val)
 
+/-- An Artinian prorepresentation of the framed classes satisfying `D` corepresents their
+continuous extension on complete coefficients. In particular this applies to `𝒮.problem`
+for a global deformation type `𝒮` and any set of frames. -/
+def continuousFramedStrictClassCorepresentableByOfArtinian :
+    (D.continuousFramedStrictClassSubfunctor T).toFunctor.CorepresentableBy R :=
+  CompleteLocalAlg.corepresentableByOfArtinian (D.framedStrictClassSubfunctor T).toFunctor e
+    (fun _ _ f φ ↦ Subtype.ext (he f φ)) (D.continuousFramedStrictClassSubfunctor T).toFunctor
+    (fun A ↦ CompleteLocalAlg.subfunctorTruncationEquiv (D.framedStrictClassSubfunctor T)
+      (A := A) (truncationEquiv ρbar T A)
+      (fun _ ↦ D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation))
+    (fun _ _ f c m ↦ Subtype.ext (by
+      -- The subfunctor acts on underlying classes by the same coefficient map.
+      change FramedStrictClass.map (CompleteLocalAlg.truncationHom f (le_refl m)) _ = _
+      erw [CompleteLocalAlg.subfunctorTruncationEquiv_apply,
+        CompleteLocalAlg.subfunctorTruncationEquiv_apply]
+      exact c.val.map_truncationHom_truncation f (le_refl m)))
+
+/-- The classifying morphism of a continuous framed class reduces to the Artinian
+classifying morphism of each truncation. -/
+@[simp]
+theorem continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_symm_comp_toTruncation
+    (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) (m : ℕ) :
+    (dsimp% only [Subfunctor.toFunctor_obj]
+      (D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv.symm c) ≫
+      A.toTruncation m =
+      (e _).symm ⟨c.val.truncation m,
+        D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation.mp c.property m⟩ := by
+  -- Identify the object of the subfunctor with its underlying subtype.
+  unfold continuousFramedStrictClassCorepresentableByOfArtinian
+  erw [CompleteLocalAlg.corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation]
+  apply congrArg (e _).symm
+  exact Subtype.ext (CompleteLocalAlg.subfunctorTruncationEquiv_apply _ _ _ _ _)
+
 /-- The universal framed class over the complete ring `R` prorepresenting the functor on
 Artinian coefficients. Its reductions are the classes of the quotient maps. -/
 def universalFramedClass :
     {c : ContinuousFramedStrictClass ρbar T R //
-      c ∈ (D.continuousFramedStrictClassSubfunctor T).obj R} := by
-  let c : ContinuousFramedStrictClass ρbar T R := (truncationEquiv ρbar T R).symm
-    ⟨fun m ↦ (e _ (R.toTruncation m)).val, fun _ _ h ↦ by
-      rw [← he, R.toTruncation_comp_truncationMap]⟩
-  refine ⟨c, D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation.mpr fun m ↦ ?_⟩
-  rw [truncation_truncationEquiv_symm_apply]
-  exact (e _ _).property
+      c ∈ (D.continuousFramedStrictClassSubfunctor T).obj R} :=
+  (D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv (𝟙 R)
+
+-- Normalize the implicit subfunctor object types so both computation rules match under simp.
+/-- The extended corepresentation sends a morphism to the specialization of the
+universal framed class. -/
+@[simp]
+theorem continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_apply
+    (φ : R ⟶ A) :
+    (dsimp% only [Subfunctor.toFunctor_obj]
+      ((D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv φ).val) =
+      (D.universalFramedClass e he).val.map φ :=
+  congrArg Subtype.val
+    ((D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv_eq φ)
 
 /-- The reduction of the universal class classifies the corresponding quotient map. -/
 @[simp]
 theorem truncation_universalFramedClass (m : ℕ) :
-    (D.universalFramedClass e he).val.truncation m = (e _ (R.toTruncation m)).val :=
-  truncation_truncationEquiv_symm_apply _ m
+    (D.universalFramedClass e he).val.truncation m = (e _ (R.toTruncation m)).val := by
+  have h :=
+    D.continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_symm_comp_toTruncation
+      e he (D.universalFramedClass e he) m
+  unfold universalFramedClass at *
+  rw [Equiv.symm_apply_apply, Category.id_comp] at h
+  exact congrArg Subtype.val ((Equiv.eq_symm_apply _).mp h).symm
 
 /-- Specializing the universal class and reducing gives the original Artinian classification
 of the composite morphism. -/
@@ -351,66 +359,6 @@ theorem map_universalFramedClass_of_artinian {C : ArtinLocalAlg Λ k}
   obtain ⟨m, f, rfl⟩ := R.exists_toTruncation_comp_eq φ
   rw [map_comp, map_toTruncation, truncation_universalFramedClass, he]
   exact (FramedStrictClass.equivContinuousFramedStrictClass_map f _).symm
-
-/-- An Artinian prorepresentation of the framed classes satisfying `D` corepresents their
-continuous extension on complete coefficients. In particular this applies to `𝒮.problem`
-for a global deformation type `𝒮` and any set of frames. -/
-def continuousFramedStrictClassCorepresentableByOfArtinian :
-    (D.continuousFramedStrictClassSubfunctor T).toFunctor.CorepresentableBy R where
-  homEquiv {A} := Equiv.ofBijective
-    (fun φ ↦ (D.continuousFramedStrictClassSubfunctor T).toFunctor.map φ
-      (D.universalFramedClass e he)) (by
-      constructor
-      · intro φ ψ h
-        apply A.hom_ext_of_toTruncation
-        intro m
-        apply (e _).injective
-        apply Subtype.ext
-        have hval : (D.universalFramedClass e he).val.map φ =
-            (D.universalFramedClass e he).val.map ψ := congrArg Subtype.val h
-        rw [← D.truncation_map_universalFramedClass e he, hval, truncation_map_universalFramedClass]
-      · intro c
-        have hc := D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation.mp
-          c.property
-        let π : (Functor.const ℕᵒᵖ).obj R ⟶ A.truncationDiagram ⋙ toCompleteLocalAlg Λ k :=
-          { app m := (e _).symm ⟨c.val.truncation m.unop, hc m.unop⟩
-            naturality m l f := (Category.id_comp _).trans <| (Equiv.symm_apply_eq _).mpr <|
-              Subtype.ext <| by
-                rw [Functor.comp_map, he, Equiv.apply_symm_apply]
-                exact (map_truncationMap_truncation _ (leOfHom f.unop)).symm }
-        refine ⟨A.isLimitTruncationCone.homEquiv.symm π, Subtype.ext ?_⟩
-        refine ext_of_truncation fun m ↦ (D.truncation_map_universalFramedClass e he _ m).trans ?_
-        have hπ : A.isLimitTruncationCone.homEquiv.symm π ≫ A.toTruncation m =
-            (e _).symm ⟨c.val.truncation m, hc m⟩ :=
-          A.isLimitTruncationCone.homEquiv_symm_π_app π (.op m)
-        exact congrArg Subtype.val ((Equiv.eq_symm_apply _).mp hπ))
-  homEquiv_comp _ _ := Subtype.ext (map_comp _ _ _)
-
--- Normalize the implicit subfunctor object types so both computation rules match under simp.
-/-- The extended corepresentation sends a morphism to the specialization of the
-universal framed class. -/
-@[simp]
-theorem continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_apply
-    (φ : R ⟶ A) :
-    (dsimp% only [Subfunctor.toFunctor_obj]
-      ((D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv φ).val) =
-      (D.universalFramedClass e he).val.map φ := (rfl)
-
-/-- The classifying morphism of a continuous framed class reduces to the Artinian
-classifying morphism of each truncation. -/
-@[simp]
-theorem continuousFramedStrictClassCorepresentableByOfArtinian_symm_comp_toTruncation
-    (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) (m : ℕ) :
-    (dsimp% only [Subfunctor.toFunctor_obj]
-      (D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv.symm c) ≫
-      A.toTruncation m =
-      (e _).symm ⟨c.val.truncation m,
-        D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation.mp c.property m⟩ := by
-  apply (Equiv.eq_symm_apply _).mpr
-  apply Subtype.ext
-  rw [← D.truncation_map_universalFramedClass e he,
-    ← D.continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_apply e he,
-    Equiv.apply_symm_apply]
 
 end DeformationProblem
 
