@@ -94,8 +94,8 @@ theorem _root_.TauCeti.StrictDoubleFunctor.ext_commutativeSquares {O : Type*} {H
     (h_hMap : ∀ {a b : O} (f : Edge H a b), G.hMap f ≍ G'.hMap f)
     (h_vMap : ∀ {a b : O} (f : Edge V a b), G.vMap f ≍ G'.vMap f) : G = G' :=
   StrictDoubleFunctor.hext h_obj h_hMap h_vMap fun {a b c d p q l r} _ ↦ by
-    have := DoubleCategoryStruct.cell_eq_of_heq (commutativeSquares D).toDoubleCategoryStruct (h_obj a) (h_obj b)
-      (h_obj c) (h_obj d) (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r)
+    have := DoubleCategoryStruct.cell_eq_of_heq (commutativeSquares D).toDoubleCategoryStruct
+      (h_obj a) (h_obj b) (h_obj c) (h_obj d) (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r)
     exact Subsingleton.helim this _ _
 
 /-- `Sq` sends the identity functor to the identity double functor. -/
