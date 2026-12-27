@@ -24,9 +24,8 @@ Lusztig's integral form of the modified form.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.baseChangeEquiv`: the isomorphism from
-  `S ⊗_R ⨁_μ U_R 1_μ` to `⨁_μ U_S 1_μ`. It is multiplicative by
-  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.baseChangeEquiv_mul`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.baseChangeEquiv`: the isomorphism of
+  `S`-algebras from `S ⊗_R ⨁_μ U_R 1_μ` to `⨁_μ U_S 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.map`: the homomorphism from the modified form
   over `R` to the modified form over `S`.
 
@@ -60,37 +59,35 @@ variable {S : Type*} [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsSca
 /-! ### The linear isomorphism -/
 
 variable (D R S) in
-/-- **Base change of the modified form.** The isomorphism from `S ⊗_R ⨁_μ U_R 1_μ` to
-`⨁_μ U_S 1_μ`, `s ⊗ u 1_μ ↦ s u 1_μ`. It is multiplicative by `baseChangeEquiv_mul`. -/
-noncomputable def baseChangeEquiv : S ⊗[R] ModifiedForm D R ≃ₗ[S] ModifiedForm D S :=
+/-- The `S`-linear isomorphism underlying `baseChangeEquiv`. -/
+private noncomputable def baseChangeLinearEquiv : S ⊗[R] ModifiedForm D R ≃ₗ[S] ModifiedForm D S :=
   ((toDirectSum D R).restrictScalars R).baseChange R S _ _ ≪≫ₗ
     TensorProduct.directSumRight R S S (fun μ : X => WeightQuotient D R μ) ≪≫ₗ
       DFinsupp.mapRange.linearEquiv (fun μ => weightQuotientBaseChangeEquiv D R S μ) ≪≫ₗ
         ((toDirectSum D S).restrictScalars S).symm
 
-/-- On each summand, `baseChangeEquiv` is the base-change isomorphism of `U_R 1_μ`. -/
-theorem proj_baseChangeEquiv_tmul (s : S) (x : ModifiedForm D R) (μ : X) :
-    proj D S μ (baseChangeEquiv D R S (s ⊗ₜ x)) =
+private theorem proj_baseChangeLinearEquiv_tmul (s : S) (x : ModifiedForm D R) (μ : X) :
+    proj D S μ (baseChangeLinearEquiv D R S (s ⊗ₜ x)) =
       weightQuotientBaseChangeEquiv D R S μ (s ⊗ₜ proj D R μ x) := by
   have h : TensorProduct.directSumRight R S S (fun μ : X => WeightQuotient D R μ)
       (s ⊗ₜ toDirectSum D R x) μ = s ⊗ₜ proj D R μ x := by
     rw [TensorProduct.directSumRight_tmul, toDirectSum_apply]
   rw [← h]
-  -- `baseChangeEquiv` is by definition a composite with `DFinsupp.mapRange`.
+  -- `baseChangeLinearEquiv` is by definition a composite with `DFinsupp.mapRange`.
   exact proj_toDirectSum_symm _ μ
 
 /-- The `R`-linear map `u 1_μ ↦ u 1_μ`. -/
 private noncomputable def mapLinear : ModifiedForm D R →ₗ[R] ModifiedForm D S :=
-  (LinearMap.liftBaseChangeEquiv S).symm (baseChangeEquiv D R S).toLinearMap
+  (LinearMap.liftBaseChangeEquiv S).symm (baseChangeLinearEquiv D R S).toLinearMap
 
 private theorem mapLinear_apply (x : ModifiedForm D R) :
-    mapLinear (S := S) x = baseChangeEquiv D R S (1 ⊗ₜ x) := (rfl)
+    mapLinear (S := S) x = baseChangeLinearEquiv D R S (1 ⊗ₜ x) := (rfl)
 
 private theorem proj_mapLinear_mk {x : ModifiedForm D R} {μ : X} {u : IntegralFormBaseChange D R}
     (h : proj D R μ x = u • weightGenerator D R μ) :
     proj D S μ (mapLinear x) = specializedMap D R S u • weightGenerator D S μ := by
-  rw [mapLinear_apply, proj_baseChangeEquiv_tmul, h, smul_weightGenerator, smul_weightGenerator,
-    weightQuotientBaseChangeEquiv_tmul_mk, one_smul]
+  rw [mapLinear_apply, proj_baseChangeLinearEquiv_tmul, h, smul_weightGenerator,
+    smul_weightGenerator, weightQuotientBaseChangeEquiv_tmul_mk, one_smul]
 
 private theorem mapLinear_smul_idem (u : IntegralFormBaseChange D R) (μ : X) :
     mapLinear (S := S) (u • idem D R μ) = specializedMap D R S u • idem D S μ := by
@@ -98,7 +95,7 @@ private theorem mapLinear_smul_idem (u : IntegralFormBaseChange D R) (μ : X) :
   rcases eq_or_ne μ ν with rfl | h
   · rw [proj_mapLinear_mk (u := u) (by rw [map_smul, idem_def, proj_of_same]), map_smul, idem_def,
       proj_of_same]
-  · rw [mapLinear_apply, proj_baseChangeEquiv_tmul]
+  · rw [mapLinear_apply, proj_baseChangeLinearEquiv_tmul]
     simp only [idem_def, map_smul, proj_of_ne h, smul_zero, tmul_zero, LinearEquiv.map_zero]
 
 private theorem mapLinear_smul (u : IntegralFormBaseChange D R) (x : ModifiedForm D R) :
@@ -111,8 +108,8 @@ private theorem mapLinear_smul (u : IntegralFormBaseChange D R) (x : ModifiedFor
 private theorem mapLinear_mem_grading {ν : X} {x : ModifiedForm D R}
     (hx : x ∈ (grading D R).piece ν) : mapLinear (S := S) x ∈ (grading D S).piece ν := by
   refine mem_grading_piece.2 fun μ => ?_
-  rw [mapLinear_apply, proj_baseChangeEquiv_tmul, ← map_weightQuotientBaseChangeEquiv_piece D R S,
-    InternalGrading.baseChange_piece]
+  rw [mapLinear_apply, proj_baseChangeLinearEquiv_tmul,
+    ← map_weightQuotientBaseChangeEquiv_piece D R S, InternalGrading.baseChange_piece]
   exact Submodule.mem_map_of_mem
     (Submodule.tmul_mem_baseChange_of_mem 1 (mem_grading_piece.1 hx μ))
 
@@ -155,7 +152,7 @@ variable (S) in
 /-- On each summand `U_R 1_μ`, `map` is given by the base-change isomorphism of that summand. -/
 theorem proj_map (x : ModifiedForm D R) (μ : X) :
     proj D S μ (map D R S x) = weightQuotientBaseChangeEquiv D R S μ (1 ⊗ₜ proj D R μ x) :=
-  (congrArg (proj D S μ) (mapLinear_apply x)).trans (proj_baseChangeEquiv_tmul 1 x μ)
+  (congrArg (proj D S μ) (mapLinear_apply x)).trans (proj_baseChangeLinearEquiv_tmul 1 x μ)
 
 variable (S) in
 /-- `map` preserves left weights. -/
@@ -179,18 +176,46 @@ theorem range_map : NonUnitalAlgHom.range (map D R S) =
 
 /-! ### Base change as an isomorphism of algebras -/
 
+private theorem baseChangeLinearEquiv_tmul (s : S) (x : ModifiedForm D R) :
+    baseChangeLinearEquiv D R S (s ⊗ₜ x) = s • map D R S x := by
+  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul]
+  -- `map` is by definition `x ↦ baseChangeLinearEquiv (1 ⊗ x)`.
+  exact congrArg (s • ·) (mapLinear_apply x).symm
+
+private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] ModifiedForm D R) :
+    baseChangeLinearEquiv D R S (x * y) =
+      baseChangeLinearEquiv D R S x * baseChangeLinearEquiv D R S y := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => rw [add_mul, map_add, map_add, hx, hx', add_mul]
+  | tmul s x =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => rw [mul_add, map_add, map_add, hy, hy', mul_add]
+    | tmul t y =>
+      rw [Algebra.TensorProduct.tmul_mul_tmul, baseChangeLinearEquiv_tmul,
+        baseChangeLinearEquiv_tmul, baseChangeLinearEquiv_tmul, map_mul, smul_mul_smul_comm]
+
+variable (D R S) in
+/-- **Base change of the modified form.** The isomorphism of `S`-algebras from
+`S ⊗_R ⨁_μ U_R 1_μ` to `⨁_μ U_S 1_μ`, `s ⊗ u 1_μ ↦ s u 1_μ`. The algebras have no unit in
+general. -/
+noncomputable def baseChangeEquiv : S ⊗[R] ModifiedForm D R ≃ₐ[S] ModifiedForm D S :=
+  .ofLinearEquiv (baseChangeLinearEquiv D R S) baseChangeLinearEquiv_mul
+
 @[simp]
 theorem baseChangeEquiv_tmul (s : S) (x : ModifiedForm D R) :
-    baseChangeEquiv D R S (s ⊗ₜ x) = s • map D R S x := by
-  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul]
-  -- `map` is by definition `x ↦ baseChangeEquiv (1 ⊗ x)`.
-  exact congrArg (s • ·) (mapLinear_apply x).symm
+    baseChangeEquiv D R S (s ⊗ₜ x) = s • map D R S x := baseChangeLinearEquiv_tmul s x
+
+/-- On each summand, `baseChangeEquiv` is the base-change isomorphism of `U_R 1_μ`. -/
+theorem proj_baseChangeEquiv_tmul (s : S) (x : ModifiedForm D R) (μ : X) :
+    proj D S μ (baseChangeEquiv D R S (s ⊗ₜ x)) =
+      weightQuotientBaseChangeEquiv D R S μ (s ⊗ₜ proj D R μ x) :=
+  proj_baseChangeLinearEquiv_tmul s x μ
 
 /-- The inverse of the base-change isomorphism maps the image of `x` to `1 ⊗ x`. -/
 @[simp]
 theorem baseChangeEquiv_symm_map (x : ModifiedForm D R) :
     (baseChangeEquiv D R S).symm (map D R S x) = 1 ⊗ₜ x := by
-  rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_tmul, one_smul]
+  rw [AlgEquiv.symm_apply_eq, baseChangeEquiv_tmul, one_smul]
 
 /-- The inverse of the base-change isomorphism maps `1_μ` to `1 ⊗ 1_μ`. -/
 @[simp]
@@ -202,34 +227,13 @@ theorem baseChangeEquiv_symm_idem (μ : X) :
 theorem baseChangeEquiv_symm_specializedDividedE_smul_idem (i : ι) (n : ℕ) (μ : X) :
     (baseChangeEquiv D R S).symm (specializedDividedE D S i n • idem D S μ) =
       1 ⊗ₜ (specializedDividedE D R i n • idem D R μ) := by
-  simp [LinearEquiv.symm_apply_eq]
+  simp [AlgEquiv.symm_apply_eq]
 
 @[simp]
 theorem baseChangeEquiv_symm_specializedDividedF_smul_idem (i : ι) (n : ℕ) (μ : X) :
     (baseChangeEquiv D R S).symm (specializedDividedF D S i n • idem D S μ) =
       1 ⊗ₜ (specializedDividedF D R i n • idem D R μ) := by
-  simp [LinearEquiv.symm_apply_eq]
-
-/-- The base-change isomorphism is multiplicative. -/
-@[simp]
-theorem baseChangeEquiv_mul (x y : S ⊗[R] ModifiedForm D R) :
-    baseChangeEquiv D R S (x * y) = baseChangeEquiv D R S x * baseChangeEquiv D R S y := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => rw [add_mul, map_add, map_add, hx, hx', add_mul]
-  | tmul s x =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => rw [mul_add, map_add, map_add, hy, hy', mul_add]
-    | tmul t y =>
-      rw [Algebra.TensorProduct.tmul_mul_tmul, baseChangeEquiv_tmul, baseChangeEquiv_tmul,
-        baseChangeEquiv_tmul, map_mul, smul_mul_smul_comm]
-
-/-- The inverse of the base-change isomorphism is multiplicative. -/
-@[simp]
-theorem baseChangeEquiv_symm_mul (x y : ModifiedForm D S) :
-    (baseChangeEquiv D R S).symm (x * y) =
-      (baseChangeEquiv D R S).symm x * (baseChangeEquiv D R S).symm y := by
-  rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_mul, LinearEquiv.apply_symm_apply,
-    LinearEquiv.apply_symm_apply]
+  simp [AlgEquiv.symm_apply_eq]
 
 /-! ### The integral form of the generic modified form -/
 
@@ -241,9 +245,9 @@ theorem map_injective :
   refine (injective_iff_map_eq_zero _).2 fun x hx => ext_proj fun μ => ?_
   obtain ⟨u, hu⟩ := Submodule.Quotient.mk_surjective _ (proj D ℤ[T;T⁻¹] μ x)
   have h := proj_map (FractionRing ℤ[T;T⁻¹]) x μ
-  rw [hx, map_zero, ← hu, weightQuotientBaseChangeEquiv_tmul_mk, one_smul] at h
-  have hmem := specializedMap_mem_integralFormWeightIdeal_iff.1
-    ((Submodule.Quotient.mk_eq_zero _).1 h.symm)
-  rw [map_zero, ← hu, (Submodule.Quotient.mk_eq_zero _).2 hmem]
+  rw [hx, map_zero, ← hu, weightQuotientBaseChangeEquiv_tmul_mk] at h
+  rw [map_zero, ← hu]
+  simpa only [one_smul, Submodule.Quotient.mk_eq_zero,
+    specializedMap_mem_integralFormWeightIdeal_iff] using h.symm
 
 end TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm
