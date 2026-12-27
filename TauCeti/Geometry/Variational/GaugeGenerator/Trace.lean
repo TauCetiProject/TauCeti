@@ -42,7 +42,6 @@ private theorem endpoint_test
     (hrI : ∀ x : I, r x ∈ I) (hlt : ∀ᵐ x : I, r x < 1)
     (hr₀ : r 0 = 0 ∨ r 0 = 1) (hr₁ : r 1 = 0 ∨ r 1 = 1) :
     r 0 * v (α 0) - r 1 * v (α 1) = 0 := by
-  have hu : Continuous fun x ↦ v (z x).1 := v.continuous.comp z.continuous.fst
   have he (n : ℕ) : r 0 * v (α 0) - r 1 * v (α 1) =
       ∫ x : I, r x ^ (n + 1) * v (z x).1 := by
     let p : C(ℝ, StrongDual ℝ L) := ⟨_, ((hr.pow (n + 1)).smul_const v).continuous⟩
@@ -54,12 +53,10 @@ private theorem endpoint_test
     simp only [Set.Icc.coe_zero, Set.Icc.coe_one] at e
     simpa only [p, ContinuousMap.coe_mk, smul_apply, smul_eq_mul, ha, hb]
       using e
-  have hb : ∀ᵐ x : I, |r x| < 1 := by
-    filter_upwards [hlt] with x hx
-    rwa [abs_of_nonneg (hrI x).1]
   have ht := tendsto_integral_pow_smul_of_abs_lt_one
-    (hr.continuous.comp continuous_subtypeVal).aestronglyMeasurable hb
-    hu.integrable_of_compactSpace
+    (μ := volume) (r := fun x : I ↦ r x) (u := fun x ↦ v (z x).1) (by
+      filter_upwards [hlt] with x hx _
+      rwa [abs_of_nonneg (hrI x).1])
   have ht' := ht.comp (tendsto_add_atTop_nat 1)
   exact tendsto_nhds_unique tendsto_const_nhds (ht'.congr (fun n ↦ (he n).symm))
 

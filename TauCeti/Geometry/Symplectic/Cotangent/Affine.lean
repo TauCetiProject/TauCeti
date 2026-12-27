@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 public import TauCeti.Geometry.Symplectic.Cotangent.ContinuousMap
 import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 
 /-!
@@ -62,18 +63,13 @@ private theorem position_apply (z : Phase X E) (x : X) :
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
 
-private def evaluation : E →L[ℝ] StrongDual ℝ E →L[ℝ] ℝ := .apply ℝ ℝ
-
-private theorem evaluation_apply (q : E) (p : StrongDual ℝ E) : evaluation q p = p q :=
-  (rfl)
-
 /-- The integral of the momentum against the affine variation of the configuration. -/
 def generator (z : Phase X E) : ℝ :=
-  evaluation.integralPairing μ (position A z + c) (momentum z)
+  (NormedSpace.inclusionInDoubleDual ℝ E).integralPairing μ (position A z + c) (momentum z)
 
 theorem generator_eq_integral (z : Phase X E) :
     generator A c μ z = ∫ x, (z x).2 (A x (z x).1 + c x) ∂μ := by
-  simp only [generator, integralPairing_apply, evaluation_apply, add_apply,
+  simp only [generator, integralPairing_apply, NormedSpace.dual_def, add_apply,
     position_apply, momentum_apply]
 
 /-- The affine generator is smooth in the uniform topology on phase fields. -/
@@ -83,14 +79,14 @@ theorem contDiff_generator : ContDiff ℝ ∞ (generator A c μ) := by
   have hp : ContDiff ℝ ∞ (momentum (X := X) (E := E)) :=
     ContinuousLinearMap.contDiff (𝕜 := ℝ) (E := Phase X E) (F := C(X, StrongDual ℝ E)) momentum
   have h : ContDiff ℝ ∞ (fun z ↦ position A z + c) := hq.add contDiff_const
-  exact (((evaluation (E := E)).integralPairing μ).contDiff.comp h).clm_apply hp
+  exact (((NormedSpace.inclusionInDoubleDual ℝ E).integralPairing μ).contDiff.comp h).clm_apply hp
 
 /-- The infinitesimal cotangent lift represents the derivative on all phase variations. -/
 theorem hasFDerivAt_generator (z : Phase X E) :
     HasFDerivAt (generator A c μ)
       ((strongDualCotangentSymplecticFormL E).integralPairing μ (lift A c z)) z := by
   let P := momentum (X := X) (E := E)
-  let B := (evaluation (E := E)).integralPairing μ
+  let B := (NormedSpace.inclusionInDoubleDual ℝ E).integralPairing μ
   have hq : HasFDerivAt (fun y ↦ position A y + c) (position A) z := by
     rw [hasFDerivAt_add_const_iff]
     exact (position A).hasFDerivAt
@@ -101,10 +97,13 @@ theorem hasFDerivAt_generator (z : Phase X E) :
   rw [add_apply, precompR_apply, compL_apply, comp_apply, precompL_apply]
   dsimp only [B]
   rw [integralPairing_apply, integralPairing_apply, integralPairing_apply,
-    ← integral_add (evaluation.integrable_bilin_continuousMap_left _ ((P v).integrable μ))
-      (evaluation.integrable_bilin_continuousMap_left _ ((P z).integrable μ))]
+    ← integral_add
+      ((NormedSpace.inclusionInDoubleDual ℝ E).integrable_bilin_continuousMap_left _
+        ((P v).integrable μ))
+      ((NormedSpace.inclusionInDoubleDual ℝ E).integrable_bilin_continuousMap_left _
+        ((P z).integrable μ))]
   simp only [strongDualCotangentSymplecticFormL_apply, strongDualCotangentSymplecticForm_apply,
-    lift_apply, neg_apply, comp_apply, sub_neg_eq_add, evaluation_apply, P,
+    lift_apply, neg_apply, comp_apply, sub_neg_eq_add, NormedSpace.dual_def, P,
     add_apply, position_apply, momentum_apply]
 
 /-- The derivative on a test field is its symplectic pairing with the lifted field. -/

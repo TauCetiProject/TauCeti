@@ -9,7 +9,7 @@ module
 public import TauCeti.Geometry.Variational.GaugeGenerator.Trace
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Analysis.Calculus.Deriv.Affine
 
 /-!
 # Differentiability with unrestricted endpoint data
@@ -78,7 +78,7 @@ theorem hasDerivAt_bulk (q v : C(ℝ, L)) (w dw : C(ℝ, StrongDual ℝ L))
     (hasFDerivAt_gaugeGenerator B (α.restrict I) (dα.restrict I) volume (onInterval q p))
     (onInterval v w)
   have hr : HasDerivAt (fun t : ℝ ↦ c + t * d) d 0 := by
-    simpa only [one_mul] using ((hasDerivAt_id' (0 : ℝ)).mul_const d).const_add c
+    simpa only [smul_eq_mul] using TauCeti.hasDerivAt_add_smul c d (0 : ℝ)
   unfold HasLineDerivAt at hG
   rw [hd] at hr
   simpa only [sub_eq_add_neg, integralPairing_apply, fieldSymplecticForm_apply,

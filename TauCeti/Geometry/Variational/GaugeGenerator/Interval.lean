@@ -79,7 +79,7 @@ theorem bulk_eq_integral :
 
 /-- The phase field on the unit interval combining configuration `q` and momentum `p`. -/
 def onInterval : Phase I L :=
-  ⟨fun x ↦ (q x, p x), (q.continuous.prodMk p.continuous).comp continuous_subtypeVal⟩
+  (q.prodMk p).restrict I
 
 @[simp] theorem onInterval_apply (x : I) : onInterval q p x = (q x, p x) :=
   (rfl)
