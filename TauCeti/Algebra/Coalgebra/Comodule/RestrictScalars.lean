@@ -63,6 +63,7 @@ theorem restrictScalarsCoact_apply (m : M) :
 
 /-- The restricted coaction is linear over the extended coefficient ring, which acts on the first
 factor of `M ⊗[R] C`. -/
+@[simp]
 theorem restrictScalarsCoact_smul (a : A) (m : M) :
     restrictScalarsCoact (R := R) (A := A) (C := C) (a • m) =
       a • restrictScalarsCoact (R := R) (A := A) (C := C) m := by

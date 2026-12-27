@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Maschke
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.TensorProduct
 
 /-!
 # Comodules over a scalar extension as relative Hopf modules
@@ -81,14 +80,6 @@ theorem tensorCoact_eq_restrictScalarsCoact_baseChange [Comodule R H A]
   | tmul a v =>
     rw [restrictScalarsCoact_baseChange_tmul, tensorCoact_tmul_of_coact_eq_tmul_one (hA a)]
 
-variable (R A H) in
-/-- The trivial coaction makes `A` a comodule algebra. -/
-private theorem exists_comoduleAlgebra_coact_eq :
-    ∃ _ : ComoduleAlgebra R H A, ∀ a : A, coact (R := R) (C := H) a = a ⊗ₜ 1 := by
-  refine ⟨(isRightComoduleAlgebra_trivial (R := R) (C := H) (A := A)).toComoduleAlgebra,
-    fun a ↦ ?_⟩
-  rw [IsRightComoduleAlgebra.toComoduleAlgebra_toComodule, trivial_coact_apply]
-
 variable (R M) in
 /-- **Finite comodules are quotients of scalar extensions.** Let `H` be projective over `R`, and let
 `M` be a comodule over `A ⊗[R] H` that is finitely generated over `A`. Then the restriction of `M`
@@ -102,7 +93,8 @@ theorem exists_finite_subcomodule_surjective_baseChange [Module.Projective R H]
       ∃ p : Hom A (A ⊗[R] H) (A ⊗[R] V) M, Function.Surjective p ∧
         ∀ (a : A) (v : V), p (a ⊗ₜ v) = a • (v : M) := by
   let := restrictScalars (R := R) (A := A) (C := H) (M := M)
-  obtain ⟨_, hA⟩ := exists_comoduleAlgebra_coact_eq R A H
+  let := ComoduleAlgebra.trivial (R := R) (H := H) (A := A)
+  have hA := ComoduleAlgebra.trivial_coact_apply (R := R) (H := H) (A := A)
   have := isRelativeHopfModule_restrictScalars_of_coact_eq (M := M) hA
   obtain ⟨V, hV, hsurj⟩ := IsRelativeHopfModule.exists_finite_subcomodule_surjective_freeHomEquiv
     (R := R) (H := H) (A := A) (N := M)
@@ -133,7 +125,8 @@ theorem Hom.exists_rightInverse_of_surjective {R A H M N : Type*} [CommSemiring 
   have : IsScalarTower R A N := .of_compHom R A N
   let := Comodule.restrictScalars (R := R) (A := A) (C := H) (M := M)
   let := Comodule.restrictScalars (R := R) (A := A) (C := H) (M := N)
-  obtain ⟨_, hA⟩ := exists_comoduleAlgebra_coact_eq R A H
+  let := ComoduleAlgebra.trivial (R := R) (H := H) (A := A)
+  have hA := ComoduleAlgebra.trivial_coact_apply (R := R) (H := H) (A := A)
   have := isRelativeHopfModule_restrictScalars_of_coact_eq (M := M) hA
   have := isRelativeHopfModule_restrictScalars_of_coact_eq (M := N) hA
   have hg' (m : M) : coact (R := R) (C := H) (g.toLinearMap m) =

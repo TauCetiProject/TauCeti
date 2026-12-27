@@ -120,7 +120,7 @@ variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
 /-- Over a linearly reductive group, every representation over `A` on a finite projective module is
 a retract of the scalar extension of a finite-dimensional representation. -/
 theorem exists_retract_baseChange (hH : IsLinearlyReductive.{u, v, u} k H)
-    {A : Type x} [CommRing A] [Algebra k A]
+    {A : Type x} [CommSemiring A] [Algebra k A]
     (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[k] H)) (hM : isProjective A _ M) :
     ∃ V : FGComoduleCat.{u, v, max x w} k H, Nonempty (Retract M ((baseChange k H A).obj V)) :=
   have h := hH.sSup_simpleCoefficientSubmodules_eq_top
@@ -188,8 +188,11 @@ theorem exists_forall_tensorPowRetractHull_baseChange_obj [Algebra.FiniteType k 
   -- A copy of `V` in the universe of `k`.
   let e := (Module.finBasis k V).equivFun
   let := Comodule.Transport (C := H) e
-  exact ⟨of (Fin (Module.finrank k V) → k), hH.tensorPowRetractHull_baseChange_obj
-    ((Comodule.matrixCoefficientSubalgebra_transport e).trans hV')⟩
+  -- The carrier of `of (Fin _ → k)` is `Fin _ → k` with the transported coaction, by definition.
+  have hU : Comodule.matrixCoefficientSubalgebra (R := k) (C := H)
+      (M := of (R := k) (C := H) (Fin (Module.finrank k V) → k)) = ⊤ :=
+    (Comodule.matrixCoefficientSubalgebra_transport e).trans hV'
+  exact ⟨of (Fin (Module.finrank k V) → k), hH.tensorPowRetractHull_baseChange_obj hU⟩
 
 /-- **Generation by external tensor products.** Let `F` and `F'` be families of finite-dimensional
 representations of linearly reductive groups `G` and `G'` whose matrix coefficients span the
