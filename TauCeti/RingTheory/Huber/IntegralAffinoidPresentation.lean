@@ -9,14 +9,17 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.RingTheory.Huber.Restricted.Adic
 import TauCeti.RingTheory.Huber.Normed
+import TauCeti.RingTheory.Huber.WeightedEval.Completion
 
 /-!
 # Integral presentations of affinoid algebras
 
 Let `K` be a nonarchimedean field with valuation ring `V = {a | ‖a‖ ≤ 1}`, and let `A₀` be an open
-bounded subring of a topological `K`-algebra `A`. An integral affinoid presentation of `A₀` is a
-continuous surjection `V⟨X₁, …, Xₙ⟩ → A₀` which on constants is the scalar map `K → A`. This is the
-situation in which Kiehl studies submodules of finitely generated `A₀`-modules.
+bounded subring of a commutative `K`-algebra `A` with a topology. An integral affinoid presentation
+of `A₀` is a continuous surjection `V⟨X₁, …, Xₙ⟩ → A₀` which on constants is the scalar map
+`K → A`. This is the situation in which Kiehl studies submodules of finitely generated
+`A₀`-modules; there `A` is an affinoid algebra, but the definition asks for no compatibility of the
+topology of `A` with its algebra operations.
 
 If `V` is noetherian, for instance a discrete valuation ring, then so is `A₀`, and every submodule
 of a finitely generated `A₀`-module is finitely generated.
@@ -29,11 +32,10 @@ of a finitely generated `A₀`-module is finitely generated.
 
 ## Main results
 
-* `TauCeti.Huber.IntegralAffinoidPresentation.isNoetherianRing`: if the absolute value of `K` is
-  nontrivial and `V` is noetherian, then `A₀` is noetherian.
-* `TauCeti.Huber.IntegralAffinoidPresentation.fg_of_discrete`: if the absolute value of `K` is
-  nontrivial and `V` is a discrete valuation ring, then every submodule of a finitely generated
-  `A₀`-module is finitely generated.
+* `TauCeti.Huber.IntegralAffinoidPresentation.isNoetherianRing`: if `V` is noetherian,
+  then `A₀` is noetherian.
+* `TauCeti.Huber.IntegralAffinoidPresentation.fg_of_discrete`: if `V` is a discrete
+  valuation ring, then every submodule of a finitely generated `A₀`-module is finitely generated.
 
 ## References
 
@@ -48,10 +50,11 @@ namespace TauCeti.Huber
 
 open UniformSpace
 
-/-- An **integral affinoid presentation** of a subring `A₀` of a topological `K`-algebra `A`, over
-the valuation ring `V` of the nonarchimedean field `K`: the subring `A₀` is open and bounded, and it
-is the image of a continuous homomorphism `V⟨X₁, …, Xₙ⟩ → A₀` which on constants is the scalar map
-`K → A`. -/
+/-- An **integral affinoid presentation** of a subring `A₀` of a commutative `K`-algebra `A`
+equipped with a topology, over the valuation ring `V` of the nonarchimedean field `K`: the subring
+`A₀` is open and bounded, and it is the image of a continuous homomorphism `V⟨X₁, …, Xₙ⟩ → A₀` which
+on constants is the scalar map `K → A`. The topology need not be compatible with the algebra
+operations of `A`. -/
 structure IntegralAffinoidPresentation (K A : Type*) [NormedField K] [IsUltrametricDist K]
     [CommRing A] [TopologicalSpace A] [Algebra K A] (V : Subring K) (A₀ : Subring A) where
   /-- The coefficient ring `V` is the closed unit ball of `K`. -/
@@ -71,7 +74,7 @@ structure IntegralAffinoidPresentation (K A : Type*) [NormedField K] [IsUltramet
   /-- The presentation homomorphism is continuous. -/
   continuous_toRingHom : Continuous toRingHom
   /-- The presentation homomorphism is surjective. -/
-  surjective_toRingHom : Function.Surjective toRingHom
+  toRingHom_surjective : Function.Surjective toRingHom
   /-- On constants the presentation homomorphism is the coefficient homomorphism. -/
   toRingHom_algebraMap : ∀ a : V, toRingHom (algebraMap V _ a) = coeffHom a
 
@@ -79,88 +82,55 @@ namespace IntegralAffinoidPresentation
 
 attribute [simp] coe_coeffHom
 
-section Noetherian
+section
 
-variable {K A : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CommRing A]
+variable {K A : Type*} [NormedField K] [IsUltrametricDist K] [CommRing A]
   [TopologicalSpace A] [Algebra K A] {V : Subring K} {A₀ : Subring A}
 
+/-- The presentation homomorphism on constants, in the simp normal form of the structure map: `simp`
+rewrites `algebraMap V _ a` to the constant series `weightedC _ _ a`. -/
+@[simp]
+theorem toRingHom_coe_weightedC (P : IntegralAffinoidPresentation K A V A₀) (a : V) :
+    P.toRingHom ((weightedC (fun _ : Fin P.numVars ↦ ({1} : Set V)) isWeightFamily_one_weight a :
+      weightedRestrictedSubring (fun _ : Fin P.numVars ↦ ({1} : Set V)) isWeightFamily_one_weight) :
+        Completion (weightedRestrictedSubring _ _)) = P.coeffHom a :=
+  (congrArg P.toRingHom
+    (algebraMap_completion_weightedRestrictedSubring_apply _ _ _ a).symm).trans
+      (P.toRingHom_algebraMap a)
+
 /-- **A subring with an integral affinoid presentation over a noetherian valuation ring is
-noetherian**, when the absolute value of `K` is nontrivial. -/
+noetherian.** -/
 theorem isNoetherianRing (P : IntegralAffinoidPresentation K A V A₀) [IsNoetherianRing V] :
     IsNoetherianRing A₀ := by
-  have hV : (V : Set K) = Metric.closedBall 0 1 := by
-    ext a
-    simp [P.mem_coeff_iff]
-  obtain ⟨ϖ, hϖ₀, hϖ₁⟩ := NormedField.exists_norm_lt_one K
-  have hϖ : IsPseudoUniformizer ϖ :=
-    isPseudoUniformizer_iff.mpr
-      ⟨(norm_pos_iff.mp hϖ₀).isUnit, tendsto_pow_atTop_nhds_zero_of_norm_lt_one hϖ₁⟩
-  have hI := V.isAdic_span_singleton_of_isOpen_of_isBounded
-    (hV ▸ IsUltrametricDist.isOpen_closedBall 0 one_ne_zero)
-    (hV ▸ isBounded_closedBall_zero 1) hϖ ((P.mem_coeff_iff ϖ).mpr hϖ₁.le)
+  obtain ⟨I, hI⟩ : ∃ I : Ideal V, IsAdic I := by
+    obtain _ | ⟨⟨_, rfl⟩⟩ := NormedField.discreteTopology_or_nontriviallyNormedField K
+    · exact ⟨⊥, is_bot_adic_iff.mpr inferInstance⟩
+    have hV : (V : Set K) = Metric.closedBall 0 1 := by
+      ext a
+      simp [P.mem_coeff_iff]
+    obtain ⟨ϖ, hϖ₀, hϖ₁⟩ := NormedField.exists_norm_lt_one K
+    exact ⟨_, V.isAdic_span_singleton_of_isOpen_of_isBounded
+      (hV ▸ IsUltrametricDist.isOpen_closedBall 0 one_ne_zero)
+      (hV ▸ isBounded_closedBall_zero 1)
+      (isPseudoUniformizer_iff_norm_lt_one.mpr ⟨norm_pos_iff.mp hϖ₀, hϖ₁⟩)
+      ((P.mem_coeff_iff ϖ).mpr hϖ₁.le)⟩
   have := isNoetherianRing_restrictedMvPowerSeriesCompletion_of_isAdic P.numVars hI
-  exact isNoetherianRing_of_surjective _ _ P.toRingHom P.surjective_toRingHom
+  exact isNoetherianRing_of_surjective _ _ P.toRingHom P.toRingHom_surjective
 
 /-- **Kiehl's finiteness of integral submodules, for a discrete valuation.** Let `A₀` have an
-integral affinoid presentation over the valuation ring `V` of `K`. If the absolute value of `K` is
-nontrivial and `V` is a discrete valuation ring, then every `A₀`-submodule of a finitely generated
-`A₀`-module is finitely generated. -/
+integral affinoid presentation over the valuation ring `V` of `K`. If `V` is a discrete valuation
+ring, then every `A₀`-submodule of a finitely generated `A₀`-module is finitely generated. -/
 theorem fg_of_discrete (P : IntegralAffinoidPresentation K A V A₀) [IsDiscreteValuationRing V]
     {M : Type*} [AddCommGroup M] [Module A₀ M] [Module.Finite A₀ M] (N : Submodule A₀ M) :
     N.FG :=
   have := P.isNoetherianRing
   IsNoetherian.noetherian N
 
-end Noetherian
+end
 
 section Self
 
-/-- For a complete Hausdorff ring `R`, the evaluation `R⟨⟩ → R` of restricted series in zero
-variables. -/
-private noncomputable def zeroVariablesHom (R : Type*) [CommRing R] [TopologicalSpace R]
-    [NonarchimedeanRing R] [T0Space R]
-    (_h : @CompleteSpace R (IsTopologicalAddGroup.rightUniformSpace R)) :
-    restrictedMvPowerSeriesCompletion 0 R →+* R :=
-  letI := IsTopologicalAddGroup.rightUniformSpace R
-  haveI := isUniformAddGroup_of_addCommGroup (G := R)
-  (Completion.extensionHom (RingHom.id R) continuous_id).comp
-    (restrictedMvPowerSeriesCompletionFinZeroEquiv (A := R)).toRingHom
-
-private theorem continuous_zeroVariablesHom (R : Type*) [CommRing R] [TopologicalSpace R]
-    [NonarchimedeanRing R] [T0Space R]
-    (_h : @CompleteSpace R (IsTopologicalAddGroup.rightUniformSpace R)) :
-    Continuous (zeroVariablesHom R _h) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace R
-  have _ := isUniformAddGroup_of_addCommGroup (G := R)
-  exact (Completion.continuous_extension (f := RingHom.id R)).comp
-    (continuous_restrictedMvPowerSeriesCompletionFinZeroEquiv (A := R))
-
-private theorem zeroVariablesHom_algebraMap (R : Type*) [CommRing R] [TopologicalSpace R]
-    [NonarchimedeanRing R] [T0Space R]
-    (_h : @CompleteSpace R (IsTopologicalAddGroup.rightUniformSpace R)) (a : R) :
-    zeroVariablesHom R _h (algebraMap R _ a) = a := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace R
-  have _ := isUniformAddGroup_of_addCommGroup (G := R)
-  have ha : algebraMap R (restrictedMvPowerSeriesCompletion 0 R) a =
-      restrictedMvPowerSeriesCompletionFinZeroEquiv.symm (a : Completion R) := by
-    rw [restrictedMvPowerSeriesCompletionFinZeroEquiv_symm_coe, Completion.algebraMap_def]
-    congr 1
-    rw [RingEquiv.eq_symm_apply]
-    simp
-  rw [ha, zeroVariablesHom, RingHom.comp_apply]
-  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.apply_symm_apply]
-  exact Completion.extensionHom_coe (RingHom.id R) continuous_id a
-
 variable (K : Type*) [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-
-private theorem completeSpace_unitClosedBall :
-    @CompleteSpace (Subring.unitClosedBall K)
-      (IsTopologicalAddGroup.rightUniformSpace (Subring.unitClosedBall K)) := by
-  have hc : IsClosed (Subring.unitClosedBall K : Set K) := by
-    rw [Subring.coe_unitClosedBall]
-    exact Metric.isClosed_closedBall
-  have : CompleteSpace (Subring.unitClosedBall K) := hc.completeSpace_coe
-  rwa [IsUniformAddGroup.rightUniformSpace_eq]
 
 /-- The closed unit ball of a complete nonarchimedean field has the presentation in zero variables
 over itself, with the identity as coefficient homomorphism. -/
@@ -172,10 +142,16 @@ noncomputable def self :
   numVars := 0
   coeffHom := RingHom.id _
   coe_coeffHom _ := rfl
-  toRingHom := zeroVariablesHom _ (completeSpace_unitClosedBall K)
-  continuous_toRingHom := continuous_zeroVariablesHom _ _
-  surjective_toRingHom a := ⟨algebraMap _ _ a, zeroVariablesHom_algebraMap _ _ a⟩
-  toRingHom_algebraMap := zeroVariablesHom_algebraMap _ _
+  toRingHom := weightedEvalHomCompletion (φ := RingHom.id _) (b := ![]) isWeightFamily_one_weight
+    continuousAt_id (isWeightBounded_of_isWeightedVarPowerBounded
+      ((isWeightedVarPowerBounded_iff _ _ _).mpr finZeroElim))
+  continuous_toRingHom := continuous_weightedEvalHomCompletion _ _ _
+  toRingHom_surjective a := ⟨algebraMap _ _ a, by
+    rw [algebraMap_completion_weightedRestrictedSubring_apply, weightedEvalHomCompletion_coe,
+      weightedEvalHom_weightedC, RingHom.id_apply]⟩
+  toRingHom_algebraMap a := by
+    rw [algebraMap_completion_weightedRestrictedSubring_apply, weightedEvalHomCompletion_coe,
+      weightedEvalHom_weightedC]
 
 /-- The presentation of the unit ball over itself has no variables. -/
 @[simp]
