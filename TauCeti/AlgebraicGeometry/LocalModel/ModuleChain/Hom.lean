@@ -26,7 +26,7 @@ as semilinear families of maps out of `Λ ↦ M_Λ`, which is how they are const
 
 ## Main results
 
-* `TauCeti.ELDatum.PeriodicSystem.Hom.baseChange_ext`: a homomorphism out of an extension of scalars
+* `TauCeti.ELDatum.PeriodicSystem.baseChange_hom_ext`: a homomorphism out of an extension of scalars
   is determined by its values on the tensors `1 ⊗ m`.
 -/
 
@@ -168,7 +168,7 @@ variable (S : Type v) [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O 
 variable {S} in
 /-- A homomorphism out of the extension of scalars of a periodic system is determined by its values
 on the tensors `1 ⊗ m`. This is the uniqueness of `Hom.liftBaseChange`. -/
-theorem Hom.baseChange_ext {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{v, w'} D S}
+theorem baseChange_hom_ext {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{v, w'} D S}
     {f g : (P.baseChange S).Hom Q}
     (h : ∀ Λ (m : P.obj Λ), f.hom Λ (1 ⊗ₜ[R] m) = g.hom Λ (1 ⊗ₜ[R] m)) : f = g :=
   Hom.ext <| funext fun Λ ↦ Representation.IntertwiningMap.toLinearMap_injective _ _ <|
@@ -193,7 +193,7 @@ theorem Hom.baseChange_id (P : PeriodicSystem.{u, w} D R) :
     (Hom.id P).baseChange S = .id (P.baseChange S) :=
   -- The tensor `1 ⊗ₜ m` is an element of `(P.baseChange S).obj Λ` by definition (`baseChange_obj`),
   -- here and in the proof of `Iso.toHom_baseChange`.
-  Hom.baseChange_ext fun Λ m ↦ ((Hom.id P).hom Λ).baseChange_tmul S 1 m
+  baseChange_hom_ext fun Λ m ↦ ((Hom.id P).hom Λ).baseChange_tmul S 1 m
 
 /-- Extension of scalars preserves composition of homomorphisms. -/
 @[simp]
@@ -207,7 +207,7 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 @[simp]
 theorem Iso.toHom_baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     (e : P.Iso Q) : (e.baseChange S).toHom = e.toHom.baseChange S :=
-  Hom.baseChange_ext fun Λ m ↦ ((e.equiv Λ).baseChange_tmul S 1 m).trans
+  baseChange_hom_ext fun Λ m ↦ ((e.equiv Λ).baseChange_tmul S 1 m).trans
     ((e.toHom.hom Λ).baseChange_tmul S 1 m).symm
 
 variable {S}

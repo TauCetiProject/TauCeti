@@ -455,7 +455,7 @@ theorem hom_ext {R : Type u} [CommRing R] [Algebra O R] {P : PeriodicSystem.{u, 
     {f g : (D.standard R).Hom P}
     (h : ∀ L q, f.hom L.val (1 ⊗ₜ[O] G.toLattice L q) = g.hom L.val (1 ⊗ₜ[O] G.toLattice L q)) :
     f = g := by
-  refine PeriodicSystem.Hom.baseChange_ext fun Λ x ↦ ?_
+  refine PeriodicSystem.baseChange_hom_ext fun Λ x ↦ ?_
   obtain ⟨q, rfl⟩ := G.surjective_sum Λ x
   have key (f : (D.standard R).Hom P) : f.hom Λ (1 ⊗ₜ[O] G.sum D.latticeSystem G.toLattice Λ q) =
       ∑ L, P.map _ (exponent_smul_le (hϖ := hϖ) L Λ) (f.hom L (1 ⊗ₜ[O] G.toLattice L (q L))) := by
