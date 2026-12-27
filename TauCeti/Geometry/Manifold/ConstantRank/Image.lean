@@ -82,18 +82,10 @@ theorem ContMDiffOn.eventually_apply_mem_image_comp {f : M → N} {U : Set M}
   have hT (x : M) (hx : x ∈ φ.source) : ψ (f x) = T (φ x) := hlin x hx
   -- The casts between the model spaces and the tangent spaces do not change the rank.
   have hTrank : finrank 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) ≤ finrank 𝕜 G := by
-    have h := LinearMap.finrank_range_comp_comp
-      ((tangentSpaceCastModel J (f (g y)) : TangentSpace J (f (g y)) →L[𝕜] F) :
-        TangentSpace J (f (g y)) →ₗ[𝕜] F)
-      (mfderiv I J f (g y)).toLinearMap
-      (((tangentSpaceCastModel I (g y)).symm : E →L[𝕜] TangentSpace I (g y)) :
-        E →ₗ[𝕜] TangentSpace I (g y))
-      (tangentSpaceCastModel J (f (g y))).injective
-      (tangentSpaceCastModel I (g y)).symm.surjective
     simp only [T, ContinuousLinearMap.toLinearMap_comp]
-    -- `h` is about the same composite, with the tangent spaces at `g y` and `f (g y)` written as
-    -- the model spaces `E` and `F` that they are.
-    exact h.le.trans ((TauCeti.mfderivRank_def I J f (g y)).symm.le.trans (hrank _ hgy))
+    exact (LinearMap.finrank_range_comp_comp _ (mfderiv I J f (g y)).toLinearMap _
+      (tangentSpaceCastModel J (f (g y))).injective (tangentSpaceCastModel I (g y)).symm.surjective
+      ).le.trans ((TauCeti.mfderivRank_def I J f (g y)).symm.le.trans (hrank _ hgy))
   -- In these coordinates, `f ∘ g` is `T ∘ σ` with `σ = φ ∘ g`, which is `C^n` at `y`.
   have hgφ : ∀ᶠ z in 𝓝 y, g z ∈ φ.source := hg.continuousAt (φ.open_source.mem_nhds hxφ)
   have hσ : ContDiffAt 𝕜 n (φ ∘ g) y := contMDiffAt_iff_contDiffAt.1
