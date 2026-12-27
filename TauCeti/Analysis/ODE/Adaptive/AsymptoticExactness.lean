@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.Adaptive.Reliability
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.SecondOrderExpansion
 
 /-!
 # Asymptotic exactness of embedded error indicators
@@ -23,7 +21,8 @@ the higher output tends to `0` (`TauCeti.embedded_asymptotically_exact`). For a 
 
 For the Heun–Euler pair these limits are proved here for a solution `y` of `y' = f(t, y)`: if `y'`
 has the derivative `v` at `t`, then the error of Euler's step divided by `h²` tends to `v / 2`
-(`TauCeti.tendsto_inv_sq_smul_sub_heunEulerPair_lowOutput`), and that of Heun's step to `0`
+(`TauCeti.tendsto_inv_sq_smul_sub_heunEulerPair_lowOutput`), and that of Heun's step to `0`,
+if `f` is Lipschitz in the state near the initial point
 (`TauCeti.tendsto_inv_sq_smul_sub_heunEulerPair_highOutput`). So the indicator is asymptotically
 exact wherever `v ≠ 0` (`TauCeti.heunEulerPair_asymptotically_exact`).
 
@@ -96,18 +95,9 @@ private theorem isLittleO_solution (htb : t < b) (hy : IsIntegralCurveOn y f (Ic
     (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc t b) t) :
     (fun h ↦ y (t + h) - (y t + h • f t (y t)) - (h ^ 2 / 2) • v)
       =o[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
-  have hG (r : ℝ) (hr : r ∈ Icc t b) : HasDerivWithinAt
-      (fun r ↦ y r - (r - t) • f t (y t) - ((r - t) ^ 2 / 2) • v)
-      (f r (y r) - f t (y t) - (r - t) • v) (Icc t b) r := by
-    have h1 : HasDerivWithinAt (fun r : ℝ ↦ r - t) 1 (Icc t b) r :=
-      (hasDerivWithinAt_id r _).sub_const t
-    refine (((hy r hr).sub (h1.smul_const _)).sub
-      (((h1.pow 2).div_const 2).smul_const v)).congr_deriv ?_
-    norm_num
-  have h := (convex_Icc t b).isLittleO_pow_succ_real (left_mem_Icc.2 htb.le) hG
-    (by simpa using hasDerivWithinAt_iff_isLittleO.1 hv) (n := 1)
-  refine (h.comp_tendsto (tendsto_const_add_nhdsGT_zero htb)).congr (fun h ↦ ?_) fun h ↦ ?_
-  · simp only [Function.comp_apply, add_sub_cancel_left, sub_self, zero_smul]
+  refine (((convex_Icc t b).isLittleO_sub_taylor_two (left_mem_Icc.2 htb.le) hy hv).comp_tendsto
+    (tendsto_const_add_nhdsGT_zero htb)).congr (fun h ↦ ?_) fun h ↦ ?_
+  · simp only [Function.comp_apply, add_sub_cancel_left]
     module
   · simp
 
@@ -127,13 +117,13 @@ theorem tendsto_inv_sq_smul_sub_heunEulerPair_lowOutput (htb : t < b)
     inv_mul_cancel_left₀ (by positivity), sub_add_cancel]
 
 /-- **Heun's step has a smaller error.** Let `y` solve `y' = f(t, y)` on `[t, b]`, let `y'` have a
-derivative at `t` within `[t, b]`, and let `f r` be `L`-Lipschitz in the state for the times `r`
-shortly after `t`. Then the local error of the higher output of the Heun–Euler pair, divided by the
-square of the step size, tends to `0`. -/
-theorem tendsto_inv_sq_smul_sub_heunEulerPair_highOutput {L : ℝ≥0} (htb : t < b)
+derivative at `t` within `[t, b]`, and let `f r` be `L`-Lipschitz on a neighbourhood `s` of `y t`
+for the times `r` shortly after `t`. Then the local error of the higher output of the
+Heun–Euler pair, divided by the square of the step size, tends to `0`. -/
+theorem tendsto_inv_sq_smul_sub_heunEulerPair_highOutput {L : ℝ≥0} {s : Set E} (htb : t < b)
     (hy : IsIntegralCurveOn y f (Icc t b))
     (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc t b) t)
-    (hf : ∀ᶠ r in 𝓝[>] t, LipschitzWith L (f r)) :
+    (hs : s ∈ 𝓝 (y t)) (hf : ∀ᶠ r in 𝓝[>] t, LipschitzOnWith L (f r) s) :
     Tendsto (fun h : ℝ ↦ (h ^ 2)⁻¹ • (y (t + h) - heunEulerPair.highOutput f t (y t) h)) (𝓝[>] 0)
       (𝓝 0) := by
   have hsol := isLittleO_solution htb hy hv
@@ -152,7 +142,14 @@ theorem tendsto_inv_sq_smul_sub_heunEulerPair_highOutput {L : ℝ≥0} (htb : t 
       tendsto_nhdsWithin_iff.2 ⟨(Continuous.tendsto' (by fun_prop) 0 t (add_zero t)).mono_left
         nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun h (hh : 0 < h) ↦
           lt_add_of_pos_right t hh⟩
-    exact (hshift.eventually hf).mono fun h hL ↦ hL.norm_sub_le _ _
+    have hsol' : Tendsto (fun h ↦ y (t + h)) (𝓝[>] 0) (𝓝 (y t)) :=
+      (hy t (left_mem_Icc.2 htb.le)).continuousWithinAt.tendsto.comp
+        (tendsto_const_add_nhdsGT_zero htb)
+    have hpred' : Tendsto (fun h : ℝ ↦ y t + h • f t (y t)) (𝓝[>] 0) (𝓝 (y t)) :=
+      (Continuous.tendsto' (by fun_prop) 0 (y t) (by simp)).mono_left nhdsWithin_le_nhds
+    filter_upwards [hshift.eventually hf, hsol'.eventually_mem hs, hpred'.eventually_mem hs]
+      with h hL h₁ h₂
+    exact hL.norm_sub_le h₁ h₂
   have hhalf : (fun h : ℝ ↦ h / 2) =O[𝓝[>] 0] fun h : ℝ ↦ h := by
     simpa only [div_eq_inv_mul] using isBigO_const_mul_self (2 : ℝ)⁻¹ (fun h : ℝ ↦ h) (𝓝[>] 0)
   have h₁ : (fun h ↦ (h / 2) • (f (t + h) (y (t + h)) - f t (y t) - h • v))
@@ -168,20 +165,20 @@ theorem tendsto_inv_sq_smul_sub_heunEulerPair_highOutput {L : ℝ≥0} (htb : t 
   module
 
 /-- **The Heun–Euler indicator is asymptotically exact.** Let `y` solve `y' = f(t, y)` on `[t, b]`,
-let `f r` be `L`-Lipschitz in the state for the times `r` shortly after `t`, and let `y'` have the
-derivative `v ≠ 0` at `t` within `[t, b]`. Then the norm of the difference of the two outputs,
-divided by the norm of the local error of Euler's step, tends to `1` as the step size tends to
-`0`. -/
-theorem heunEulerPair_asymptotically_exact {L : ℝ≥0} (htb : t < b)
+let `f r` be `L`-Lipschitz on a neighbourhood `s` of `y t` for the times `r` shortly after `t`, and
+let `y'` have the derivative `v ≠ 0` at `t` within `[t, b]`. Then the norm of the difference of the
+two outputs, divided by the norm of the local error of Euler's step, tends to `1` as the step size
+tends to `0`. -/
+theorem heunEulerPair_asymptotically_exact {L : ℝ≥0} {s : Set E} (htb : t < b)
     (hy : IsIntegralCurveOn y f (Icc t b))
     (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc t b) t) (hv0 : v ≠ 0)
-    (hf : ∀ᶠ r in 𝓝[>] t, LipschitzWith L (f r)) :
+    (hs : s ∈ 𝓝 (y t)) (hf : ∀ᶠ r in 𝓝[>] t, LipschitzOnWith L (f r) s) :
     Tendsto (fun h ↦ ‖embeddedIndicator (heunEulerPair.lowOutput f t (y t) h)
         (heunEulerPair.highOutput f t (y t) h)‖ / ‖y (t + h) - heunEulerPair.lowOutput f t (y t) h‖)
       (𝓝[>] 0) (𝓝 1) :=
   embedded_asymptotically_exact (smul_ne_zero (by norm_num) hv0)
     (tendsto_inv_sq_smul_sub_heunEulerPair_lowOutput htb hy hv)
-    (tendsto_inv_sq_smul_sub_heunEulerPair_highOutput htb hy hv hf)
+    (tendsto_inv_sq_smul_sub_heunEulerPair_highOutput htb hy hv hs hf)
 
 end HeunEuler
 
