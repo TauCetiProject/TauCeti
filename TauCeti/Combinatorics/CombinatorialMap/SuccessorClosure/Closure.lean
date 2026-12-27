@@ -13,21 +13,25 @@ import Mathlib.Logic.Equiv.Bool
 # The closure of labelled corners
 
 Let `T` be a combinatorial map on a type `D` of darts with an integer label `ℓ d` on every dart
-`d` and a set `A` of *active* darts. The closure of `T` along `A` has
-one edge per active corner `d`, from the corner `d` to its successor `T.closureSucc ℓ A d`, or to
-an extra vertex of the face of `d` when there is no successor. Its darts are `A × Bool`: `(d, true)`
-is the end of the arc at `d`, and `(d, false)` is the end at its successor or at the extra vertex
-of its face. The edge involution exchanges these two ends.
+`d` and a set `A` of *active* darts. The darts of the closure of `T` along `A` are `A × Bool`: every
+active corner `d` has an arc, with the ends `(d, true)` and `(d, false)`, which the edge involution
+exchanges. The definitions below make sense for every `T`, `ℓ` and `A`. The following geometric
+description of them assumes that `D` is finite and that `A` is stable under `σ`.
 
-For an active corner `j`, its closure corner set `closureCornerSet ℓ A j` contributes the
-arriving ends `(i, false)` of the corners `i` with successor `j`, by increasing contour distance
-from `i` to `j`, then the departing end `(j, true)`. The rotation `closureRotation` concatenates
-these slices along the `σ`-orbits of the vertices. For each face of `T` that has active corners
-without successor, there is an extra vertex of that face, around which the rotation lists the ends
-`(i, false)` of these corners in decreasing contour order; when `T` has one face, as for a tree,
-this is a single vertex `v*`. When `T` is a plane tree and the labels satisfy the unit-drop
-condition `TauCeti.CombinatorialMap.IsUnitDrop`, as for labelled trees and mobiles, the arcs can be
-drawn without crossings, and these are the cyclic orders of the planar closure of
+The arc of an active corner `d` goes from the corner `d`, where its end `(d, true)` is, to the
+successor `T.closureSucc ℓ A d`, or to an extra vertex of the face of `d` when there is no
+successor; its end `(d, false)` is there. At an active corner `j`, the rotation `closureRotation`
+lists the arriving ends `(i, false)` of the corners `i` with successor `j`, by increasing contour
+distance from `i` to `j`, then the departing end `(j, true)`; these are the ends of the arcs of the
+corners in `closureCornerSet ℓ A j`. The rotation concatenates these slices along the `σ`-orbits of
+active corners. For each face of `T` that has active corners without successor, there is an extra
+vertex of that face, around which the rotation lists the ends `(i, false)` of these corners in
+decreasing contour order; when `T` has one face, as for a tree, and `A` is nonempty, this is a
+single vertex `v*`.
+
+When moreover `T` is a plane tree and the labels satisfy the unit-drop condition
+`TauCeti.CombinatorialMap.IsUnitDrop`, as for labelled trees and mobiles, the arcs can be drawn
+without crossings, and these are the cyclic orders of the planar closure of
 Cori–Vauquelin–Schaeffer and Bouttier–Di Francesco–Guitter. Without the unit-drop condition arcs can
 cross. Planarity is not proved here.
 
@@ -40,8 +44,8 @@ does not need the unit-drop condition. The case with all corners active is
 
 * `TauCeti.CombinatorialMap.closureArrivals`: the active corners whose successor is a given
   corner.
-* `TauCeti.CombinatorialMap.closureCornerSet`, `TauCeti.CombinatorialMap.closureTarget`: the
-  corners contributing arc ends at a given corner, and the first-return step read as a dart of the
+* `TauCeti.CombinatorialMap.closureCornerSet`, `TauCeti.CombinatorialMap.closureTarget`: a given
+  corner together with its arrivals, and the first-return step to this set read as a dart of the
   closure.
 * `TauCeti.CombinatorialMap.closureCorner`: the corner at which a dart of the closure sits.
 * `TauCeti.CombinatorialMap.closureRotation`, `TauCeti.CombinatorialMap.closureMap`: the rotation
@@ -103,9 +107,14 @@ theorem mem_closureArrivals_iff {i j : D} :
 theorem closureArrivals_subset (j : D) : T.closureArrivals ℓ A j ⊆ A :=
   fun _ h ↦ ((mem_closureArrivals_iff (T := T) (ℓ := ℓ) (A := A)).mp h).1
 
-/-- The closure corner set of a corner `j`: the corners contributing arc ends at `j`, that is `j`
-itself and the active corners whose successor is `j`. It is the slice of the rotation at the single
-corner `j`, while a vertex of the closure collects the slices of all corners in a `σ`-orbit. -/
+/-- The closure corner set of a corner `j`: the corner `j` inserted into the set of its arrivals,
+the active corners whose successor is `j`. If `j` is not active, it has no arrivals and this set
+is `{j}`.
+
+On a finite map with `σ`-stable active corners, the closure corner set of an active corner `j`
+consists of the corners whose arcs have an end at `j`, and it is the slice of the rotation at the
+single corner `j`, while a vertex of `T` with active corners collects the slices of all corners in
+its `σ`-orbit. -/
 def closureCornerSet (j : D) : Set D := insert j (T.closureArrivals ℓ A j)
 
 /-- A corner is in the closure corner set of `j` exactly when it is `j` or it is active with
@@ -138,8 +147,8 @@ theorem inducedMap_mem_closureArrivals_of_ne {j : D} {x : T.closureCornerSet ℓ
   · exact absurd h hy
   · exact (mem_closureArrivals_iff (T := T) (ℓ := ℓ) (A := A)).mpr h
 
-/-- The first-return map of `φ⁻¹` to the closure corner set of `j`, read as a dart of the
-closure: `(j, true)` if it returns to `j`, and `(y, false)` if it returns to another corner
+/-- The value at `x` of the first-return map of `φ⁻¹` to the closure corner set of `j`, read as a
+dart of the closure: `(j, true)` if this value is `j`, and `(y, false)` if it is another corner
 `y`. -/
 noncomputable def closureTarget (j : D) (hj : j ∈ A) (x : T.closureCornerSet ℓ A j) :
     A × Bool := by
@@ -229,14 +238,14 @@ theorem closureCorner_closureTarget {j : D} (hj : j ∈ A)
 /-! ### The closure rotation -/
 
 /-- The rotation of the closed map on the darts `(d, true)` and `(d, false)` of its arcs: `true`
-is the end at the active corner `d`, and `false` the end at its successor or at the extra vertex
-of its face.
+is the end at the active corner `d`, and `false` the end at its successor, or at an extra vertex
+when `d` has no successor.
 
 At a departing end `(d, true)` it uses the closure corner set of `σ d`, at the position `σ d`, if
 `σ d` is active, and otherwise fixes `(d, true)` (a junk value that does not occur when `A` is
 `σ`-stable); at an arriving end `(d, false)` with successor `j` it uses the closure corner set of
 `j`; and at an arriving end without successor it is the first return of `φ⁻¹` to the active
-corners without successor, which turns around the extra vertex of its face. -/
+corners without successor, which on a finite map turns around the extra vertex of its face. -/
 noncomputable def closureRotation (p : A × Bool) : A × Bool := by
   classical
   exact match p with
@@ -329,7 +338,7 @@ theorem closureCorner_closureRotation_false (i : A) :
 /-! ### The closed map -/
 
 /-- **The closure** of a labelled map along its active corners: one edge per active corner, from
-the corner to its successor or to the extra vertex of its face. The proof that the closure
+the corner to its successor, or to an extra vertex when it has none. The proof that the closure
 rotation is a permutation is passed as the argument `h`. -/
 noncomputable def closureMap (h : Bijective (T.closureRotation ℓ A)) :
     CombinatorialMap (A × Bool) where
@@ -410,7 +419,7 @@ private theorem closureRotation_data_inj [Finite D]
   have hval : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x =
       inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) y := by
     rw [hp.2, hout, ← hq.2]
-  exact ⟨rfl, T.facePerm.symm.injective.injOn_inducedMap hx hy hval⟩
+  exact ⟨rfl, (Perm.bijOn_inducedMap_of_finite T.facePerm.symm _).injOn hx hy hval⟩
 
 /-- On a finite map with `σ`-stable active corners, an arriving end never has the same image as a
 departing end under the closure rotation. -/
@@ -440,8 +449,8 @@ private theorem closureRotation_false_false_injective [Finite D]
       have hout := congrArg (fun r : A × Bool => r.1.val) h
       rw [closureRotation_false_of_closureSucc_eq_none T ℓ A hs,
         closureRotation_false_of_closureSucc_eq_none T ℓ A hse] at hout
-      exact Subtype.ext <| T.facePerm.symm.injective.injOn_inducedMap
-        (A := {x | x ∈ A ∧ T.closureSucc ℓ A x = none})
+      exact Subtype.ext <| (Perm.bijOn_inducedMap_of_finite T.facePerm.symm
+        {x | x ∈ A ∧ T.closureSucc ℓ A x = none}).injOn
         ⟨d.property, hs⟩ ⟨e.property, hse⟩ hout
   | some j =>
       have hse : T.closureSucc ℓ A e.val = some j := by rw [← hsucc]; exact hs
