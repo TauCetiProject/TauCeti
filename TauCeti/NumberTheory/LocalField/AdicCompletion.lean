@@ -38,7 +38,8 @@ theorem bijective_algebraMap_adicCompletion_maximalPrime :
     (isEquiv_valuation_maximalPrime K)
   have : CompleteSpace (WithVal v) := e.completeSpace_iff.mpr inferInstance
   have hs : Function.Surjective ((↑) : WithVal v → UniformSpace.Completion (WithVal v)) :=
-    (UniformSpace.Completion.coeRingHom_bijective (WithVal v)).surjective
+    UniformSpace.Completion.coe_completeRingEquivSelf_symm (WithVal v) ▸
+      (UniformSpace.Completion.completeRingEquivSelf (WithVal v)).symm.surjective
   refine ⟨(algebraMap K ((maximalPrime K).adicCompletion K)).injective, fun x ↦ ?_⟩
   obtain ⟨y, hy⟩ := hs x.toCompletion
   refine ⟨y.ofVal, ?_⟩
