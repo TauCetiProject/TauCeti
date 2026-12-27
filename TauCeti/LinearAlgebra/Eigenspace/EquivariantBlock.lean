@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Character
 public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.DirectSum
-import TauCeti.LinearAlgebra.LinearMap.RangeLE
+import TauCeti.LinearAlgebra.LinearMap.Submodule
 
 /-!
 # Modules occurring in the blocks of an algebra of module endomorphisms
