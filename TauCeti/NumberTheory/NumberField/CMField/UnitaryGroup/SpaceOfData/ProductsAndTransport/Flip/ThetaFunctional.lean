@@ -137,9 +137,6 @@ theorem pairFlip_equiv_frameCoords
   congr 1
   refine Prod.ext ?_ ?_
   · -- `ε_{s′} x_T* = x_T⁻¹ J_T⁻¹` and `(x_V⁻¹)* ε_s = J_V x_V`.
-    have hT_inv : (T.gram.map (algebraMap E (InfiniteAdeleRing E)))⁻¹ =
-        T.gram⁻¹.map (algebraMap E _) :=
-      Matrix.inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ T.isUnit_gram.unit)
     have hT : diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) *
         (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E))ᴴ =
           ((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * T.gram⁻¹.map (algebraMap E _) := by
@@ -148,13 +145,11 @@ theorem pairFlip_equiv_frameCoords
           ((isUnit_iff_isUnit_det _).1 T.frame.1.isUnit.star)]
     have hV := V.star_inv_frame_fst_mul_diagonal
     rw [star_eq_conjTranspose] at hV
-    simp only [formAdjoint_def, hT_inv, conjTranspose_mul, frame_fst_pairFlipSpace]
+    simp only [formAdjoint_def, T.inv_map_gram, conjTranspose_mul, frame_fst_pairFlipSpace]
     simp only [← Matrix.mul_assoc, hT]
     simp only [Matrix.mul_assoc, hV]
   · -- `x_T* = x_T⁻¹ J_T⁻¹` and `(y⁻¹)* = -J_V y` for the finite frame `y = conj κ · x_V` of `V^♭`,
     -- and `κ · conj κ = -1`.
-    have hT_inv : (T.gram.map (algebraMap E 𝔸ᶠ[E]))⁻¹ = T.gram⁻¹.map (algebraMap E _) :=
-      Matrix.inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ T.isUnit_gram.unit)
     have hT : (T.frame.2 : Matrix n' n' 𝔸ᶠ[E])ᴴ =
         ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * T.gram⁻¹.map (algebraMap E _) := by
       rw [← Matrix.one_mul (_ᴴ), ← T.inv_frame_snd_mul_inv_gram_map_mul_inv_star,
@@ -163,7 +158,7 @@ theorem pairFlip_equiv_frameCoords
     have hV := (W.pairFlipSpace hc V).star_inv_frame_snd
     rw [star_eq_conjTranspose, gram_pairFlipSpace, val_frame_snd_pairFlipSpace,
       Matrix.map_neg _ (map_neg _)] at hV
-    simp only [formAdjoint_def, hT_inv, conjTranspose_mul, hT, hV]
+    simp only [formAdjoint_def, T.inv_map_gram, conjTranspose_mul, hT, hV]
     simp only [Matrix.mul_smul, Matrix.neg_mul, Matrix.mul_neg, smul_neg, smul_smul,
       mul_comm (W.pairFlipScalar c), W.star_pairFlipScalar_mul_self hc, neg_smul, one_smul,
       neg_neg, Matrix.mul_assoc]
@@ -187,11 +182,7 @@ theorem pairFlip_equiv_formAdjoint_frameCoords
       (hstar : ∀ x : E, algebraMap E R (star x) = star (algebraMap E R x)) (M : Matrix n' n R) :
       formAdjoint (T.gram.map (algebraMap E R)) (V.gram.map (algebraMap E R))
           (formAdjoint (V.gram.map (algebraMap E R)) (T.gram.map (algebraMap E R)) M) = M :=
-    formAdjoint_formAdjoint
-      (by rw [IsHermitian, RingHom.mapMatrix_apply, ← conjTranspose_map _ hstar,
-        V.isHermitian_gram.eq])
-      (by rw [IsHermitian, RingHom.mapMatrix_apply, ← conjTranspose_map _ hstar,
-        T.isHermitian_gram.eq])
+    formAdjoint_formAdjoint (V.isHermitian_gram.map _ hstar) (T.isHermitian_gram.map _ hstar)
       ((isUnit_iff_isUnit_det _).1 (V.isUnit_gram.map (RingHom.mapMatrix (algebraMap E R))))
       ((isUnit_iff_isUnit_det _).1 (T.isUnit_gram.map (RingHom.mapMatrix (algebraMap E R)))) M
   rw [W.pairFlip_equiv_frameCoords hc V T
@@ -205,19 +196,13 @@ that of the form adjoint `J_T⁻¹ γ* J_V ∈ Hom(V, T)`. -/
 theorem pairFlip_equiv_rationalVectors_vec (γ : Matrix n n' E) :
     (W.pairFlip hc s s').equiv ((T.hom (W.pairFlipSpace hc V)).rationalVectors (vec γᵀ)) =
       (V.hom T).rationalVectors (vec (formAdjoint T.gram V.gram γ)ᵀ) := by
-  have h_map {R : Type _} [CommRing R] [StarRing R] [Algebra E R]
-      (hstar : ∀ x : E, algebraMap E R (star x) = star (algebraMap E R x)) :
-      formAdjoint (T.gram.map (algebraMap E R)) (V.gram.map (algebraMap E R))
-          (γ.map (algebraMap E R)) = (formAdjoint T.gram V.gram γ).map (algebraMap E R) := by
-    have hT_inv : (T.gram.map (algebraMap E R))⁻¹ = T.gram⁻¹.map (algebraMap E R) :=
-      Matrix.inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ T.isUnit_gram.unit)
-    rw [formAdjoint_def, formAdjoint_def, Matrix.map_mul, Matrix.map_mul, hT_inv,
-      ← conjTranspose_map _ hstar]
+  have hT := (isUnit_iff_isUnit_det _).1 T.isUnit_gram
   rw [FramedHermitianSpace.rationalVectors_hom, FramedHermitianSpace.rationalVectors_hom]
   simp only [← coe_units_inv]
   rw [W.pairFlip_equiv_frameCoords hc V T (γ.map (algebraMap E _), γ.map (algebraMap E _))]
   dsimp only
-  rw [h_map fun x ↦ algebraMap_star_comm x, h_map fun x ↦ algebraMap_star_comm x]
+  rw [formAdjoint_map (fun x ↦ algebraMap_star_comm x) hT,
+    formAdjoint_map (fun x ↦ algebraMap_star_comm x) hT]
 
 /-- The flip carries the lattice of rational maps `T → V^♭` onto that of rational maps `V → T`. -/
 theorem pairFlip_equiv_mem_range_rationalVectors_iff

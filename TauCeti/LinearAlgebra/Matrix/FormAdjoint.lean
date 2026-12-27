@@ -38,6 +38,8 @@ element `g` of `Matrix.unitaryGroupOf J` is `formAdjoint J J g` (`Matrix.val_inv
 * `Matrix.formAdjoint_mul`: `(S * T)† = T† * S†` when the middle Gram matrix is invertible.
 * `Matrix.formAdjoint_add`, `Matrix.formAdjoint_sub`: the form adjoint is additive.
 * `Matrix.formAdjoint_formAdjoint`: `(T†)† = T` for invertible Hermitian Gram matrices.
+* `Matrix.formAdjoint_map`: the form adjoint commutes with a star-preserving ring homomorphism when
+  the source Gram matrix is invertible.
 * `Matrix.formAdjoint_submatrix_equiv`: the form adjoint commutes with renaming the indices.
 * `Matrix.trace_formAdjoint`: `trace T† = star (trace T)` for an invertible Gram matrix.
 * `Matrix.formAdjoint_one_one`: for `J = J' = 1` the form adjoint is the conjugate transpose.
@@ -162,6 +164,18 @@ theorem formAdjoint_mul [Fintype l] [DecidableEq m] {J'' : Matrix l l R} (hJ' : 
     formAdjoint J J'' (S * T) = formAdjoint J J' T * formAdjoint J' J'' S := by
   simp only [formAdjoint_def, conjTranspose_mul, Matrix.mul_assoc,
     mul_nonsing_inv_cancel_left _ _ hJ']
+
+/-- **The form adjoint under base change**: a ring homomorphism commuting with `star` carries the
+form adjoint of `T` to that of the image of `T`, when `J` is invertible. -/
+theorem formAdjoint_map {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ x, f (star x) = star (f x)) (hJ : IsUnit J.det) (J' : Matrix m m R)
+    (T : Matrix m n R) :
+    formAdjoint (J.map f) (J'.map f) (T.map f) = (formAdjoint J J' T).map f := by
+  have hJ_inv : (J.map f)⁻¹ = J⁻¹.map f :=
+    inv_eq_right_inv
+      (GeneralLinearGroup.coe_map_mul_map_inv f ((isUnit_iff_isUnit_det J).2 hJ).unit)
+  rw [formAdjoint_def, formAdjoint_def, Matrix.map_mul, Matrix.map_mul, hJ_inv,
+    conjTranspose_map f hf]
 
 /-- **The form adjoint in other coordinates**: if the indices of both spaces are renamed along
 bijections, the form adjoint is renamed along them. -/

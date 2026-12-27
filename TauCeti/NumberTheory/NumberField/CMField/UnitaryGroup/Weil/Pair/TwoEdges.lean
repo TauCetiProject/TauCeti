@@ -62,6 +62,8 @@ This file establishes the four compatibility laws of the joining map:
   `TauCeti.WeilData.dataHeisenbergRep_fromRows_formAdjoint_arrowProduct`,
   `TauCeti.WeilData.finHeisenbergOp_arrowProduct`: compatibility of `⊛` with Heisenberg and finite
   Heisenberg operators.
+* `TauCeti.WeilData.tripleWeilRep_eq_smul_pairWeilRep`: `ω₃(g, g′, g'')` is the character
+  `tripleCharacter` times the pair Weil representation at `(g′, g⁻ ⊕ g'')`.
 * `TauCeti.WeilData.arrowProduct_pairWeilRep`: `ω_{a₁,a₂}(g, g′) f ⊛ ω_{b₁,b₂}(g′, g'') f′` is
   `ω₃(g, g′, g'')(f ⊛ f′)`.
 * `TauCeti.WeilData.tripleCharacter_eq_one_of_mem_rationalPoints`,
@@ -391,21 +393,17 @@ section TripleWeil
 variable (s : n → ℤˣ) (s' : n' → ℤˣ) (s'' : n'' → ℤˣ)
   (a₁ a₂ b₁ b₂ : normOneAutomorphicCharacters E)
 
-/-- The continuous group homomorphism `(g, g′, g'') ↦ (x ↦ (g⁻ ⊕ g'') x g′⁻¹)` from
-`G(s) × G(s′) × G(s'')` to `G(pairSigns (Sum.elim (-s) s'') s')`. -/
+/-- The continuous group homomorphism `(g, g′, g'') ↦ (g′, g⁻ ⊕ g'')` from
+`G(s) × G(s′) × G(s'')` to the pair `G(s′) × G(-s ⊕ s'')`. -/
 private def onTwoEdgesHom :
     adelicUnitaryGroup E s × adelicUnitaryGroup E s' × adelicUnitaryGroup E s'' →ₜ*
-      adelicUnitaryGroup E (pairSigns (Sum.elim (-s) s'') s') :=
-  ContinuousMonoidHom.comp ⟨onHom E s' (Sum.elim (-s) s''), continuous_onHom⟩
-    (ContinuousMonoidHom.prod
-      ((ContinuousMonoidHom.fst _ _).comp (ContinuousMonoidHom.snd _ _))
-      (ContinuousMonoidHom.comp ⟨sumHom E (-s) s'', continuous_sumHom⟩
-        (ContinuousMonoidHom.prod
-          (ContinuousMonoidHom.comp
-            ⟨(negEquiv E s).toMonoidHom,
-              continuous_induced_rng.2 (continuous_subtypeVal.congr fun g ↦ (coe_negEquiv g).symm)⟩
-            (ContinuousMonoidHom.fst _ _))
-          ((ContinuousMonoidHom.snd _ _).comp (ContinuousMonoidHom.snd _ _)))))
+      adelicUnitaryGroup E s' × adelicUnitaryGroup E (Sum.elim (-s) s'') :=
+  ContinuousMonoidHom.prod
+    ((ContinuousMonoidHom.fst _ _).comp (ContinuousMonoidHom.snd _ _))
+    (ContinuousMonoidHom.comp ⟨sumHom E (-s) s'', continuous_sumHom⟩
+      (ContinuousMonoidHom.prod
+        ((negEquiv E s).toContinuousMonoidHom.comp (ContinuousMonoidHom.fst _ _))
+        ((ContinuousMonoidHom.snd _ _).comp (ContinuousMonoidHom.snd _ _))))
 
 /-- The **character of two joined edges**:
 `(g, g′, g'') ↦ χ_{a₁,a₂}(g, g′) · χ_{b₁,b₂}(g′, g'') · χ_{υ₁^{|n′|}, υ₁^{|n|}}(g′, g⁻)`. -/
@@ -418,10 +416,7 @@ def tripleCharacter :
     ((pairCharacter s' (-s) (normOneAutomorphicRestriction W.υ ^ Fintype.card n')
         (normOneAutomorphicRestriction W.υ ^ Fintype.card n)).comp
       (ContinuousMonoidHom.prod ((ContinuousMonoidHom.fst _ _).comp (ContinuousMonoidHom.snd _ _))
-        (ContinuousMonoidHom.comp
-          ⟨(negEquiv E s).toMonoidHom,
-            continuous_induced_rng.2 (continuous_subtypeVal.congr fun g ↦ (coe_negEquiv g).symm)⟩
-          (ContinuousMonoidHom.fst _ _))))
+        ((negEquiv E s).toContinuousMonoidHom.comp (ContinuousMonoidHom.fst _ _))))
 
 variable {s s' s''} in
 /-- The value of `tripleCharacter` at `(g, g′, g'')`. -/
@@ -445,17 +440,27 @@ theorem norm_tripleCharacter
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 /-- The **triple Weil representation** `ω₃` of `G(s) × G(s′) × G(s'')` on
-`𝒮(Hom(V′, V^♭ ⊕ V''))`: the adelic Weil representation of `x ↦ (g⁻ ⊕ g'') x g′⁻¹`, twisted by
-`TauCeti.WeilData.tripleCharacter`. -/
+`𝒮(Hom(V′, V^♭ ⊕ V''))`: the Weil representation of the pair `G(s′) × G(-s ⊕ s'')`
+(`TauCeti.WeilData.pairWeilRep`) with trivial characters, restricted along
+`(g, g′, g'') ↦ (g′, g⁻ ⊕ g'')` and twisted by `TauCeti.WeilData.tripleCharacter`. -/
 def tripleWeilRep :
     ContinuousRep (adelicUnitaryGroup E s × adelicUnitaryGroup E s' × adelicUnitaryGroup E s'') ℂ
       (W.spaceOfData (pairSigns (Sum.elim (-s) s'') s')) :=
-  ((ContinuousRep.ofContRepresentation
-      (.ofMonoidHom (W.dataWeilRep (pairSigns (Sum.elim (-s) s'') s') h₄ h₇))
-      (W.continuous_dataWeilRep h₄ h₇)).res
-    (onTwoEdgesHom s s' s'')).twist (W.tripleCharacter s s' s'' a₁ a₂ b₁ b₂)
+  ((W.pairWeilRep s' (Sum.elim (-s) s'') 1 1 h₄ h₇).res (onTwoEdgesHom s s' s'')).twist
+    (W.tripleCharacter s s' s'' a₁ a₂ b₁ b₂)
 
 variable {s s' s''}
+
+/-- `tripleWeilRep` at `(g, g′, g'')` is `tripleCharacter (g, g′, g'')` times the Weil
+representation of the pair `G(s′) × G(-s ⊕ s'')` with trivial characters at `(g′, g⁻ ⊕ g'')`. -/
+theorem tripleWeilRep_eq_smul_pairWeilRep
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' × adelicUnitaryGroup E s'')
+    (F : W.spaceOfData (pairSigns (Sum.elim (-s) s'') s')) :
+    W.tripleWeilRep s s' s'' a₁ a₂ b₁ b₂ h₄ h₇ p F =
+      (W.tripleCharacter s s' s'' a₁ a₂ b₁ b₂ p : ℂ) •
+        W.pairWeilRep s' (Sum.elim (-s) s'') 1 1 h₄ h₇
+          (p.2.1, sumHom E (-s) s'' (negEquiv E s p.1, p.2.2)) F := by
+  simp [tripleWeilRep, onTwoEdgesHom]
 
 /-- `tripleWeilRep` at `(g, g′, g'')` is `tripleCharacter (g, g′, g'')` times the Weil operator of
 `x ↦ (g⁻ ⊕ g'') x g′⁻¹`. -/
@@ -467,8 +472,8 @@ theorem tripleWeilRep_apply
         W.dataWeilRep (pairSigns (Sum.elim (-s) s'') s') h₄ h₇
           (onHom E s' (Sum.elim (-s) s'') (p.2.1, sumHom E (-s) s'' (negEquiv E s p.1, p.2.2)))
           F := by
-  simp [tripleWeilRep, onTwoEdgesHom, ContinuousRep.ofContRepresentation_apply,
-    ← ContRepresentation.toMonoidHom_apply]
+  rw [tripleWeilRep_eq_smul_pairWeilRep, pairWeilRep_apply, pairCharacter_one, _root_.one_apply,
+    Units.val_one, one_smul]
 
 /-- `tripleWeilRep` preserves the inner product. -/
 @[simp]
@@ -477,7 +482,7 @@ theorem innerSL_tripleWeilRep
     (F F' : W.spaceOfData (pairSigns (Sum.elim (-s) s'') s')) :
     innerSL (W.tripleWeilRep s s' s'' a₁ a₂ b₁ b₂ h₄ h₇ p F)
         (W.tripleWeilRep s s' s'' a₁ a₂ b₁ b₂ h₄ h₇ p F') = innerSL F F' := by
-  simp only [tripleWeilRep_apply, map_smulₛₗ, _root_.smul_apply, W.innerSL_dataWeilRep,
+  simp only [tripleWeilRep_eq_smul_pairWeilRep, map_smulₛₗ, _root_.smul_apply, innerSL_pairWeilRep,
     smul_smul, RingHom.id_apply, RCLike.mul_conj, norm_tripleCharacter, RCLike.ofReal_one,
     one_pow, one_smul]
 
@@ -552,13 +557,11 @@ theorem apply_tripleWeilRep_mul_of_mem_rationalPoints {c : (integralAdeles (𝓞
       W.tripleCharacter s s' s'' a₁ a₂ b₁ b₂ (g, g', g'') := by
     rw [← Prod.mk_mul_mk, ← Prod.mk_mul_mk, map_mul,
       W.tripleCharacter_eq_one_of_mem_rationalPoints a₁ a₂ b₁ b₂ hγ hδ hη, one_mul]
-  have h_aut := W.apply_pairWeilRep_mul_of_mem_rationalPoints (a := 1) (b := 1) (h₄ := h₄)
-    (h₇ := h₇) hθ hδ h_sum g' (sumHom E (-s) s'' (negEquiv E s g, g'')) F
-  simp only [pairWeilRep_apply, pairCharacter_one, _root_.one_apply, Units.val_one,
-    one_smul, ← map_mul, Prod.mk_mul_mk] at h_aut
-  rw [tripleWeilRep_apply, tripleWeilRep_apply, map_smul, map_smul, h_mul]
+  rw [tripleWeilRep_eq_smul_pairWeilRep, tripleWeilRep_eq_smul_pairWeilRep, map_smul, map_smul,
+    h_mul]
   dsimp only
-  rw [h_aut]
+  rw [map_mul (negEquiv E s), ← Prod.mk_mul_mk, map_mul (sumHom E (-s) s''),
+    W.apply_pairWeilRep_mul_of_mem_rationalPoints hθ hδ h_sum]
 
 /-- **`arrowFinitePartEquiv` intertwines the finite actions**: it intertwines the tensor product
 of `finitePairWeilRep` on the two edges with `tripleWeilRep` at the corresponding finite points. -/
