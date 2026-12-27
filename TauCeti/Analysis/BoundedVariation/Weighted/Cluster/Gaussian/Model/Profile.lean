@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -97,42 +97,27 @@ theorem modelProfile_modelMeasureMap_eq_toReal_perimeter (hq : 2 ≤ q)
     ENNReal.toReal_sum fun i _ => ENNReal.sum_ne_top.2 (hne i)]
   exact Finset.sum_congr rfl fun i _ => (ENNReal.toReal_sum (hne i)).symm
 
--- Summing the diagonal entries of the derivative counts each interface twice.
-private theorem fderiv_modelMeasureMap_single (x : simplexTangent (Fin q)) (i : Fin q) :
-    fderiv ℝ (modelMeasureMap q) x
-        ((simplexTangent (Fin q)).orthogonalProjectionOnto (EuclideanSpace.single i 1)) i =
-      -(√2)⁻¹ * ∑ j ∈ Finset.univ.erase i, (modelInterfaceArea q i j x).toReal := by
-  let w := (simplexTangent (Fin q)).orthogonalProjectionOnto (EuclideanSpace.single i 1)
-  rw [fderiv_modelMeasureMap_apply_apply, Finset.mul_sum]
-  rw [← Finset.sum_erase (a := i) (f := fun j => ⟪w, modelInterfaceNormal i j⟫ *
-    (modelInterfaceArea q i j x).toReal) Finset.univ (by simp)]
-  dsimp only [w]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right,
-    EuclideanSpace.inner_single_left, modelInterfaceNormal_apply]
-  simp [Ne.symm (Finset.mem_erase.mp hj).1]
-
-private theorem sum_fderiv_modelMeasureMap_single (x : simplexTangent (Fin q)) :
-    ∑ i, fderiv ℝ (modelMeasureMap q) x
-        ((simplexTangent (Fin q)).orthogonalProjectionOnto (EuclideanSpace.single i 1)) i =
-      -√2 * modelProfile q (modelMeasureMap q x) := by
-  simp_rw [fderiv_modelMeasureMap_single]
-  rw [← Finset.mul_sum, Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _
-    (fun i j => by rw [modelInterfaceArea_comm]), modelProfile_modelMeasureMap, two_nsmul]
-  field_simp
-  ring_nf
-  simp [Real.sq_sqrt]
+/-- The profile at `Ψ(x)` is `−1/√2` times the divergence of the measure map, computed in
+any orthonormal basis of the tangent space. -/
+theorem modelProfile_modelMeasureMap_eq_sum_inner_fderiv {κ : Type*} [Fintype κ]
+    (b : OrthonormalBasis κ ℝ (simplexTangent (Fin q))) (x : simplexTangent (Fin q)) :
+    modelProfile q (modelMeasureMap q x) =
+      -(√2)⁻¹ * ∑ k, ⟪(b k : EuclideanSpace ℝ (Fin q)),
+        fderiv ℝ (modelMeasureMap q) x (b k)⟫ := by
+  simp only [modelProfile_modelMeasureMap, (hasFDerivAt_modelMeasureMap x).fderiv,
+    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    real_inner_smul_right, ← Finset.mul_sum, sum_inner_interfaceOperator]
+  rw [← mul_assoc, neg_mul_neg, ← mul_inv, Real.mul_self_sqrt zero_le_two,
+    inv_mul_cancel_left₀ (by norm_num)]
 
 /-- The model perimeter is smooth as a function of the apex of the cluster. -/
 theorem contDiff_modelProfile_modelMeasureMap (q : ℕ) :
     ContDiff ℝ ∞ (fun x => modelProfile q (modelMeasureMap q x)) := by
-  have h : ContDiff ℝ ∞ (fun x => ∑ i, fderiv ℝ (modelMeasureMap q) x
-      ((simplexTangent (Fin q)).orthogonalProjectionOnto (EuclideanSpace.single i 1)) i) := by
-    refine ContDiff.sum fun i _ => ?_
-    exact (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin q) →L[ℝ] ℝ).contDiff.comp
-      (((contDiff_modelMeasureMap q).fderiv_right (by simp)).clm_apply contDiff_const)
-  simp_rw [sum_fderiv_modelMeasureMap_single] at h
-  simpa [← mul_assoc] using h.const_smul (-√2)⁻¹
+  let b := stdOrthonormalBasis ℝ (simplexTangent (Fin q))
+  simp_rw [modelProfile_modelMeasureMap_eq_sum_inner_fderiv b]
+  refine contDiff_const.mul (ContDiff.sum fun k _ => ?_)
+  exact ContDiff.inner ℝ contDiff_const
+    (((contDiff_modelMeasureMap q).fderiv_right (by simp)).clm_apply contDiff_const)
 
 /-- The Gaussian model profile is smooth on the relative interior of the simplex. -/
 theorem contDiffOn_modelProfile (q : ℕ) :
