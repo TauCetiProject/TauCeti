@@ -103,6 +103,7 @@ theorem nonempty_linearEquiv_invariants_inf (h : H.AlmostConjugate K) (ρ : Repr
     Nonempty (↥(Representation.invariants (ρ.comp H.subtype) ⊓ W) ≃ₗ[k]
       ↥(Representation.invariants (ρ.comp K.subtype) ⊓ W)) := by
   obtain ⟨e⟩ := h.nonempty_linearEquiv_invariants (ρ.subrepresentation W hW)
+  rw [ρ.subrepresentation_comp hW H.subtype, ρ.subrepresentation_comp hW K.subtype] at e
   let incl (L : Subgroup G) :=
     Representation.subrepresentationInvariantsEquiv (ρ.comp L.subtype) (W := W) fun g ↦ hW g
   exact ⟨(incl H).symm ≪≫ₗ e ≪≫ₗ incl K⟩
