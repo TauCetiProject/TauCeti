@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Branches
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.IsoLocus
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Topology.Sober
 import TauCeti.Topology.Sets.Closeds
@@ -100,22 +100,21 @@ private lemma comap_divisor_nonCrossingAmbientOpen (i : C.ι) :
 
 private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.ι) :
     IsIso (C.branchToDivisor ∣_ C.nonCrossingCompOpen i) := by
-  let ιi := Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i
-  refine C.branchToDivisor.isIso_morphismRestrict_of_isIso_comp ιi ?_ ?_
-  · intro z hz
-    obtain ⟨j, w, rfl⟩ := sigmaι_jointly_surjective (fun i : C.ι ↦ (C.comp i).subscheme) z
-    rw [Scheme.Hom.mem_preimage, C.mem_nonCrossingCompOpen_iff] at hz
-    have hji : j = i := by
-      by_contra hne
-      apply hz j hne
-      rw [C.subschemeι_branchToDivisor_sigmaι_apply]
-      exact (C.comp j).range_subschemeι.le ⟨w, rfl⟩
-    subst j
-    exact ⟨w, rfl⟩
-  exact (ιi ≫ C.branchToDivisor).isIso_morphismRestrict_of_comap_eq
-    (C.comp i).subschemeι C.divisor.subschemeι
-    (by rw [Category.assoc, C.branchToDivisor_subschemeι, C.sigmaι_branchMap])
-    _ (by simpa only [IdealSheafData.ker_subschemeι] using C.comap_divisor_nonCrossingAmbientOpen i)
+  have he : C.branchToDivisor = Sigma.desc (fun j ↦ IdealSheafData.inclusion
+      (C.divisor_le_comp j)) := by
+    apply Sigma.hom_ext
+    intro j
+    rw [C.sigmaι_branchToDivisor, Sigma.ι_comp_desc]
+  rw [he]
+  apply isIso_morphismRestrict_sigmaDesc _ i
+  · exact (IdealSheafData.inclusion (C.divisor_le_comp i)).isIso_morphismRestrict_of_comap_eq
+      (C.comp i).subschemeι C.divisor.subschemeι (IdealSheafData.inclusion_subschemeι _)
+      _ (by simpa only [IdealSheafData.ker_subschemeι] using
+        C.comap_divisor_nonCrossingAmbientOpen i)
+  · intro j hji x hx
+    apply (C.mem_nonCrossingCompOpen_iff i _).mp hx j hji
+    rw [← Scheme.Hom.comp_apply, IdealSheafData.inclusion_subschemeι]
+    exact (C.comp j).range_subschemeι.le ⟨x, rfl⟩
 
 /-- `C.branchToDivisor` is an isomorphism over `C.nonCrossingOpen`. -/
 instance isIso_morphismRestrict_branchToDivisor_nonCrossingOpen :
