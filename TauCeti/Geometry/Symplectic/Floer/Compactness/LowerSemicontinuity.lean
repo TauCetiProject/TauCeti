@@ -14,6 +14,8 @@ import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Measure.BubblingSet
 
 /-!
 # Lower semicontinuity of the Floer energy, with the masses of the bubbles
@@ -154,41 +156,6 @@ theorem eventually_lt_setIntegral_floerEnergyDensity (hω : ω.IsNondegenerate)
     ω.floerEnergyDensity_congr_of_eventuallyEq _ _
       (hwv.eventuallyEq_of_mem (hS'.mem_nhds hy))
 
-/-- A finite set in the strip `ℝ × [0, 1)` lies in a band `ℝ × (t₀, t₀ + 1)` with `t₀ < 0`, on which
-the points off the set are off its translates by `(0, k)`, `k ∈ ℤ`. -/
-private theorem exists_lt_zero_forall_mem_Ioo_and_fract_notMem {Z : Finset (ℝ × ℝ)}
-    (hZ : (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1) :
-    ∃ t₀ : ℝ, (∀ z ∈ Z, z.2 ∈ Ioo t₀ (t₀ + 1)) ∧
-      ∀ y : ℝ × ℝ, y.2 ∈ Ioo t₀ (t₀ + 1) → y ∉ Z → (y.1, Int.fract y.2) ∉ Z := by
-  have hev : ∀ᶠ t₀ in 𝓝[<] (0 : ℝ), ∀ z ∈ Z, z.2 < t₀ + 1 :=
-    (Finset.eventually_all Z).2 fun z hz ↦ nhdsWithin_le_nhds <|
-      (continuous_id.add continuous_const).tendsto (0 : ℝ) |>.eventually
-        (lt_mem_nhds (by simpa using (hZ hz).2.2))
-  obtain ⟨t₀, hlt, ht₀⟩ := (hev.and (Ioo_mem_nhdsLT neg_one_lt_zero)).exists
-  refine ⟨t₀, fun z hz ↦ ⟨ht₀.2.trans_le (hZ hz).2.1, hlt z hz⟩, fun y hy hyZ hf ↦ ?_⟩
-  rcases le_or_gt 0 y.2 with h0 | h0
-  · rw [Int.fract_eq_self.2 ⟨h0, by linarith [hy.2, ht₀.2]⟩] at hf
-    exact hyZ hf
-  · -- For `y.2 < 0` the fractional part is `y.2 + 1 > t₀ + 1`, above all points of `Z`.
-    have hfr : Int.fract y.2 = y.2 + 1 := by
-      rw [← Int.fract_add_one, Int.fract_eq_self.2 ⟨by linarith [hy.1, ht₀.1], by linarith⟩]
-    have := hlt _ hf
-    simp only [hfr] at this
-    linarith [hy.1]
-
-/-- The integrals of `f` over the windows `(-R, R) × [0, 1)` exhaust its integral over the strip. -/
-private theorem tendsto_setIntegral_Ioo_prod_Ico {f : ℝ × ℝ → ℝ}
-    (hf : IntegrableOn f (univ ×ˢ Ico 0 1)) :
-    Tendsto (fun R ↦ ∫ y in Ioo (-R) R ×ˢ Ico 0 1, f y) atTop
-      (𝓝 (∫ y in univ ×ˢ Ico 0 1, f y)) := by
-  have hU : ⋃ R : ℝ, Ioo (-R) R ×ˢ Ico (0 : ℝ) 1 = univ ×ˢ Ico 0 1 := by
-    have h : ⋃ R : ℝ, Ioo (-R) R = univ := iUnion_eq_univ_iff.2 fun s ↦
-      ⟨|s| + 1, abs_lt.1 (lt_add_one |s|)⟩
-    rw [← iUnion_prod_const, h]
-  rw [← hU] at hf ⊢
-  exact tendsto_setIntegral_of_monotone (fun _ ↦ measurableSet_Ioo.prod measurableSet_Ico)
-    (fun _ _ h ↦ prod_mono (Ioo_subset_Ioo (neg_le_neg h) h) subset_rfl) hf
-
 /-- **Lower semicontinuity of the energy of Floer cylinders, on finite windows.** Let `H` be a `C³`
 Hamiltonian of period one and `J_t` structures, `C²` in the charts of a closed manifold `M` and
 tamed by the nondegenerate form `ω`, and let `e : M → F` be an injective `C¹` map. Let `wₙ` be
@@ -223,7 +190,7 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) + ∑ z ∈ Z, m z) :
     ∀ᶠ R in atTop, ∀ᶠ n in atTop, a < ∫ y in Ioo (-R) R ×ˢ Ico 0 1,
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w n) y := by
-  obtain ⟨t₀, hZt, hfr⟩ := exists_lt_zero_forall_mem_Ioo_and_fract_notMem hZ
+  obtain ⟨t₀, -, hZt, hfr⟩ := exists_lt_zero_forall_mem_Ioo_and_fract_notMem hZ
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
       hH hJ α
@@ -239,7 +206,11 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
       (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) hf) t₀]
     exact setIntegral_congr_set (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico)
   -- For large `R` the window contains `Z`, and almost all the energy of `v`.
-  have hv := tendsto_setIntegral_Ioo_prod_Ico hint
+  have hv : Tendsto (fun R ↦ ∫ y in Ioo (-R) R ×ˢ Ico 0 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) atTop
+      (𝓝 (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y)) :=
+    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Ico
+      hint).congr fun _ ↦ setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm .rfl)
   have hZR : ∀ᶠ R in atTop, ∀ z ∈ Z, z.1 ∈ Ioo (-R) R := (Finset.eventually_all Z).2 fun z _ ↦
     (eventually_gt_atTop |z.1|).mono fun R hR ↦ abs_lt.1 hR
   filter_upwards [(hv.add_const (∑ z ∈ Z, m z)).eventually (lt_mem_nhds ha), hZR] with R haR hZR

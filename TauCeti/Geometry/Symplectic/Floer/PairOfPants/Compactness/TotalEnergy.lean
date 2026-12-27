@@ -13,7 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.LowerSemicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.Geometry.Symplectic.Floer.Rotation
 
 /-!
 # The total energy of a broken Floer pair of pants
@@ -73,32 +73,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
-
-/-- **The energy of a pair of pants over a piece of an end is that of the end.** Let the
-perturbation `K` be `H_q(t) dt` in the end chart `φ_q` beyond the height `T₀` of the end `q`, with
-`H_q` of period one and differentiable in `M`. For `u` differentiable on `S = ℂ ∖ {0, 1}` and a
-measurable set `P` of heights above `max T₀ 0`, the energy of `u` over the image of `P × [0, 1)`
-under the positive end chart `φ'_q` is the energy over `P × [0, 1)` of `u ∘ φ'_q`, for the end
-Hamiltonian `H'_q(t) dt`. -/
-theorem setIntegral_floerEnergyDensity_image_positiveEndChart {q : Puncture}
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t)) {u : ℝ × ℝ → M}
-    (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) {P : Set ℝ}
-    (hP : MeasurableSet P) (hPT : ∀ s ∈ P, max T₀ 0 < s) :
-    ∫ z in positiveEndChart q '' (P ×ˢ Ico 0 1), ω.floerEnergyDensity
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z =
-      ∫ z in P ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z := by
-  refine integral_image_eq_integral_of_eq_abs_det_smul (hP.prod measurableSet_Ico)
-    ((injOn_positiveEndChart q 0).mono (prod_mono (subset_univ _) (by rw [zero_add])))
-    (fun ζ _ ↦ (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ) fun ζ hζ ↦ ?_
-  have hζT := max_lt_iff.1 (hPT ζ.1 hζ.1)
-  have hζS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζT.2
-  rw [floerEnergyDensity_comp_positiveEndChart hKH hH hHd hζT.1.le
-    (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hζS)),
-    abs_of_pos (det_fderiv_positiveEndChart_pos q ζ), smul_eq_mul]
 
 /-- **The energies of a truncation and of disjoint windows on the ends add up to at most the
 energy.** Let `K` be a perturbation on `S = ℂ ∖ {0, 1}` which is `H_q(t) dt` beyond the height `T₀`
@@ -170,8 +144,9 @@ theorem setIntegral_add_sum_setIntegral_floerEnergyDensity_le
       exact and_congr_left' ⟨fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩,
         fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩⟩
     rw [setIntegral_floerEnergyDensity_image_positiveEndChart (hKH (q i)) (hH (q i)) (hHd (q i)) hu
-      measurableSet_Ioo fun s hs ↦ max_lt_iff.2 ⟨by linarith [hs.1, hσT i],
-        by linarith [hs.1, hs.2, hσR i]⟩, ← hpre]
+      (measurableSet_Ioo.prod measurableSet_Ico) (t₀ := 0) fun ζ hζ ↦
+        ⟨max_lt_iff.2 ⟨by linarith [hζ.1.1, hσT i], by linarith [hζ.1.1, hζ.1.2, hσR i]⟩,
+          by simpa using hζ.2⟩, ← hpre]
     exact ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right
       (positiveEndHamiltonian H (q i)) (u ∘ positiveEndChart (q i)) (σ i) _
   simp only [hwin]
@@ -190,19 +165,6 @@ variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {e : M → F}
-
-/-- The part of the pair of pants below the height `R` of every end is open. -/
-private theorem isOpen_heights_lt (R : ℝ) :
-    IsOpen {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} := by
-  have h : {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} =
-      ⋂ q : Puncture, thricePuncturedSphereReal ∩ (fun z : ℝ × ℝ ↦
-        q.endSign * (q.endCoord (equivRealProdCLM.symm z)).re) ⁻¹' Iio R := by
-    ext z
-    simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage, mem_Iio,
-      fst_positiveEndCoord]
-    exact ⟨fun h q ↦ ⟨h.1, h.2 q⟩, fun h ↦ ⟨(h .inf).1, fun q ↦ (h q).2⟩⟩
-  rw [h]
-  exact isOpen_iInter_of_finite fun q ↦ isOpen_endSign_mul_re_endCoord_lt q R
 
 /-- **Lower semicontinuity of the energy of pairs of pants, on truncations.** Let `uₙ` be smooth
 solutions on `S = ℂ ∖ {0, 1}`, of integrable energy density, of the Floer equations of a family of
@@ -258,14 +220,15 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_heights_lt
   have hv : Tendsto (fun R ↦ ∫ y in S R, ω.floerEnergyDensity (Ks p₀) (Kt p₀) v y) atTop
       (𝓝 (∫ y in thricePuncturedSphereReal, ω.floerEnergyDensity (Ks p₀) (Kt p₀) v y)) := by
     rw [← hU] at hintv ⊢
-    exact tendsto_setIntegral_of_monotone (fun R ↦ (isOpen_heights_lt R).measurableSet)
+    exact tendsto_setIntegral_of_monotone
+      (fun R ↦ (isOpen_setOf_forall_fst_positiveEndCoord_lt R).measurableSet)
       (fun _ _ h z hz ↦ ⟨hz.1, fun q ↦ (hz.2 q).trans_le h⟩) hintv
   filter_upwards [(hv.add_const (∑ z ∈ Z, m z)).eventually (lt_mem_nhds ha),
     (Finset.eventually_all Z).2 fun z hz ↦ hmem z (hZ hz)] with R haR hZR
   have hD := preimage_truncation_subset_thricePuncturedSphereReal R
   exact hω.eventually_lt_setIntegral_floerEnergyDensity hW hC (isCompact_preimage_truncation R)
     ((prod_mono subset_rfl hD).trans hCW) hJ hXs hXt (fun p hp z hz ↦ hJt p hp z (hD hz)) he he_inj
-    (isOpen_heights_lt R)
+    (isOpen_setOf_forall_fst_positiveEndCoord_lt R)
     (fun z hz ↦ mem_preimage_truncation_iff.2 ⟨hz.1, fun q ↦ (hz.2 q).le⟩) hpC hp
     (fun n ↦ (hu n).mono (hSS R)) (fun n y hy ↦ hfl n y (hSS R hy))
     (fun n ↦ (hint n).mono_set (hSS R))
@@ -295,7 +258,8 @@ private theorem eventually_contMDiffOn_and_isComplexLinearMap_comp_positiveEndCh
     (hKH : ∀ n w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K n w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hJe : ∀ n s t x, T₀ ≤ s → J n (positiveEndChart q (s, t)) x = Jq t x)
-    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t)) {u : ℕ → ℝ × ℝ → M}
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) thricePuncturedSphereReal)
     (hfl : ∀ n, ∀ z ∈ thricePuncturedSphereReal,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J n z (u n z))
@@ -308,21 +272,18 @@ private theorem eventually_contMDiffOn_and_isComplexLinearMap_comp_positiveEndCh
         (Jq z.2 (u n (positiveEndChart q (z + (σ n, 0)))))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
           (fun z ↦ u n (positiveEndChart q (z + (σ n, 0)))) z).toLinearMap := by
-  filter_upwards [hσ.eventually_ge_atTop (max T₀ 0 + R)] with n hn
-  have hz (z : ℝ × ℝ) (hz : z ∈ Ioo (-R) R ×ˢ (univ : Set ℝ)) :
-      T₀ ≤ z.1 + σ n ∧ positiveEndChart q (z + (σ n, 0)) ∈ thricePuncturedSphereReal :=
-    ⟨by linarith [hz.1.1, le_max_left T₀ 0], positiveEndChart_mem_thricePuncturedSphereReal
-      (by simp only [Prod.fst_add]; linarith [hz.1.1, le_max_right T₀ 0])⟩
-  refine ⟨(hu n).comp ((contDiff_positiveEndChart q _).comp
-    (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z h ↦ (hz z h).2, fun z h ↦ ?_⟩
-  have hJz : J n (positiveEndChart q (z + (σ n, 0))) = Jq z.2 := by
-    rw [show z + (σ n, 0) = (z.1 + σ n, z.2) by ext <;> simp]
-    exact funext fun x ↦ hJe n _ z.2 x (hz z h).1
-  have hfz := hfl n _ (hz z h).2
-  rw [hJz] at hfz
-  exact isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add (hKH n) hH hHd (σ n)
-    (hz z h).1 (((hu n).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (hz z h).2)).mdifferentiableAt (by simp)) hfz
+  filter_upwards [hσ.eventually_ge_atTop (max T₀ 2 + R)] with n hn
+  obtain ⟨hr, -, hfl'⟩ := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart
+    (hKH n) hH hHs (hJe n) (by simp) (hu n) (hfl n)
+  have hz (z : ℝ × ℝ) (hz : z ∈ Ioo (-R) R ×ˢ (univ : Set ℝ)) : max T₀ 2 ≤ (z + (σ n, 0)).1 := by
+    simp only [Prod.fst_add]
+    linarith [hz.1.1]
+  refine ⟨hr.comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun z h ↦
+    ⟨(zero_lt_two.trans_le (le_max_right T₀ 2)).trans_le (hz z h), mem_univ _⟩, fun z h ↦ ?_⟩
+  -- The datum `H'_q(t) dt` is invariant under the translation by `(σ n, 0)`.
+  have h := hfl' _ (hz z h)
+  simp only [Prod.snd_add, add_zero] at h
+  exact ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp) h
 
 /-- **The pieces of a broken pair of pants carry at most the energy of the solutions, all
 together.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `K_p`, `J_p` be a
@@ -441,7 +402,8 @@ theorem eventually_lt_setIntegral_floerEnergyDensity_of_levels
     (periodic_positiveEndHamiltonian (hH i.1)) (hJq i.1).1 (hJq i.1).2.1 he he_inj
     (w := fun n z ↦ u n (positiveEndChart i.1 (z + (σ i.1 i.2 n, 0))))
     (eventually_contMDiffOn_and_isComplexLinearMap_comp_positiveEndChart_add
-      (fun n ↦ hKH _ (hpC n) i.1) (fun n ↦ hJe _ (hpC n) i.1) (hH i.1) (hHd i.1) hu hfl
+      (fun n ↦ hKH _ (hpC n) i.1) (fun n ↦ hJe _ (hpC n) i.1) (hH i.1)
+      ((hHs i.1).of_le (by norm_num)) hu hfl
       (hσ i.1 i.2))
     (fun n s t ↦ by
       simp only [Prod.mk_add_mk, add_zero]
