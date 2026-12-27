@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Quantile
-import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
