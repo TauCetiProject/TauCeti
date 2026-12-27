@@ -43,19 +43,21 @@ theorem eventually_hasSum_laurentSeries {φ : meromorphicGerms 𝕜 a} {f : 𝕜
   filter_upwards [nhdsWithin_le_nhds hs.eventually_hasSum_sub, hfg, self_mem_nhdsWithin]
     with z hz hf (hza : z ≠ a)
   rw [hf, laurentSeries_eq hs.analyticAt hg]
-  apply (hasSum_int_iff_natCast_sub (k := (N : ℤ)) fun j hj ↦ ?_).mpr
-  · rw [coeff_single_mul, one_mul, PowerSeries.coeff_coe,
+  have hzero (j : ℤ) (hj : j < -(N : ℤ)) :
+      (single (-(N : ℤ)) 1 * ofPowerSeries ℤ 𝕜 (taylorSeries g a)).coeff j * (z - a) ^ j = 0 := by
+    rw [coeff_single_mul, one_mul, PowerSeries.coeff_coe,
       if_pos (show j - -(N : ℤ) < 0 by omega), zero_mul]
-  · simp only [coeff_single_mul, one_mul, sub_neg_eq_add, sub_add_cancel,
-      ofPowerSeries_apply_coeff]
-    apply (hasSum_mul_zpow_natCast_sub_iff (sub_ne_zero.mpr hza) (N : ℤ)).mpr
-    rw [zpow_natCast, mul_right_comm,
-      inv_mul_cancel₀ (pow_ne_zero N (sub_ne_zero.mpr hza)), one_mul]
-    refine hz.congr_fun ?_
-    intro n
-    rw [hs.coeff_taylorSeries, FormalMultilinearSeries.apply_eq_prod_smul_coeff]
-    simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    exact mul_comm _ _
+  apply (hasSum_int_iff_natCast_sub hzero).mpr
+  simp only [coeff_single_mul, one_mul, sub_neg_eq_add, sub_add_cancel,
+    ofPowerSeries_apply_coeff]
+  apply (hasSum_mul_zpow_natCast_sub_iff (sub_ne_zero.mpr hza) (N : ℤ)).mpr
+  rw [zpow_natCast, mul_right_comm,
+    inv_mul_cancel₀ (pow_ne_zero N (sub_ne_zero.mpr hza)), one_mul]
+  refine hz.congr_fun ?_
+  intro n
+  rw [hs.coeff_taylorSeries, FormalMultilinearSeries.apply_eq_prod_smul_coeff]
+  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  exact mul_comm _ _
 
 /-- The sum of a meromorphic germ's Laurent expansion represents the original punctured germ. -/
 theorem coe_eq_laurentSeries_tsum (φ : meromorphicGerms 𝕜 a) :
