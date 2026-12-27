@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import TauCeti.Algebra.Order.BigOperators.Majorization
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
@@ -31,6 +32,9 @@ eigenvalues (`Matrix.IsHermitian.vonNeumannEntropy_eq_sum_negMulLog`).
 
 ## Main results
 
+* `TauCeti.entropy_eq_neg_sum_mul_log`: the Shannon entropy equals `-∑ i, p i * log (p i)`.
+* `TauCeti.strictConcaveOn_entropy_Ici`, `TauCeti.strictConcaveOn_entropy_simplex`: the Shannon
+  entropy is strictly concave on the nonnegative orthant and on the probability simplex.
 * `TauCeti.Majorizes.entropy_le`, `TauCeti.Majorizes.entropy_eq_iff`: if `p` is majorized by
   `q ≥ 0`, then `entropy q ≤ entropy p`, with equality exactly when `p` is a rearrangement of `q`.
 * `TauCeti.entropy_le_entropy_mulVec`: a doubly stochastic matrix does not decrease the entropy.
@@ -59,6 +63,10 @@ noncomputable def entropy (p : ι → ℝ) : ℝ := ∑ i, negMulLog (p i)
 /-- The defining formula of `TauCeti.entropy`. -/
 theorem entropy_def (p : ι → ℝ) : entropy p = ∑ i, negMulLog (p i) := (rfl)
 
+/-- The Shannon entropy equals `-∑ i, p i * log (p i)`. -/
+theorem entropy_eq_neg_sum_mul_log (p : ι → ℝ) : entropy p = -∑ i, p i * log (p i) := by
+  simp only [entropy_def, negMulLog, neg_mul, sum_neg_distrib]
+
 /-- Reindexing a vector by an equivalence preserves its entropy. -/
 @[simp] theorem entropy_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (p : ι → ℝ) :
     entropy (p ∘ e) = entropy p := by
@@ -80,6 +88,19 @@ theorem entropy_def (p : ι → ℝ) : entropy p = ∑ i, negMulLog (p i) := (rf
 @[simp] theorem entropy_uniform (ι : Type*) [Fintype ι] :
     entropy (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) = log (Fintype.card ι) := by
   by_cases h : (Fintype.card ι : ℝ) = 0 <;> simp [entropy_def, negMulLog, h]
+
+/-- The Shannon entropy is strictly concave on the nonnegative orthant. -/
+theorem strictConcaveOn_entropy_Ici : StrictConcaveOn ℝ (Set.Ici (0 : ι → ℝ)) entropy := by
+  refine ⟨convex_Ici 0, fun p hp q hq hne a b ha hb hab ↦ ?_⟩
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hne
+  simp only [entropy_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_sum, ← sum_add_distrib]
+  refine sum_lt_sum (fun i _ ↦ ?_) ⟨i₀, mem_univ i₀, ?_⟩
+  · simpa only [smul_eq_mul] using concaveOn_negMulLog.right (hp i) (hq i) ha.le hb.le hab
+  · simpa only [smul_eq_mul] using strictConcaveOn_negMulLog.right (hp i₀) (hq i₀) hi₀ ha hb hab
+
+/-- The Shannon entropy is strictly concave on the probability simplex. -/
+theorem strictConcaveOn_entropy_simplex : StrictConcaveOn ℝ (simplex ι) entropy :=
+  strictConcaveOn_entropy_Ici.subset (fun _ h ↦ (mem_simplex_iff.mp h).left) (convex_simplex ι)
 
 /-- **Entropy is Schur-concave** on nonnegative vectors: if `p` is majorized by `q ≥ 0`, then
 `entropy q ≤ entropy p`. -/
