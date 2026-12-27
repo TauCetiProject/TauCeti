@@ -55,6 +55,9 @@ Functoriality of `relativeDifferentialsPullbackHom` along composite squares impl
 * `TauCeti.AlgebraicGeometry.isIso_relativeDifferentialsPullbackHom` and
   `TauCeti.AlgebraicGeometry.relativeDifferentialsBaseChangeIso`: arbitrary base change
   `g^* Ω_{X/R} ≅ Ω_{X'/S}` for a cartesian square over `Spec S ⟶ Spec R`;
+* `AlgebraicGeometry.Scheme.Modules.Derivation.d_app_eq_zero_of_isPullback`: for a base change `X'`
+  of `X` and a morphism `F : Y ⟶ X'`, a derivation on `Y` kills the functions from `X'` if it kills
+  the functions from `X`;
 * `TauCeti.AlgebraicGeometry.cotangentSourceBaseChangeIso_hom_comp_cotangentMap`: compatibility of
   `cotangentMap` with arbitrary base change `R → S`.
 
@@ -622,6 +625,45 @@ theorem relativeDifferentialsBaseChangeIso_inv_app_d_appLE
     ConcreteCategory.id_apply]
 
 end SingleScheme
+
+section Derivation
+
+variable {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of S))]
+  [Y.Over (Spec (.of S))] {g : X' ⟶ X}
+
+/-- Let `X'` be the base change of the `R`-scheme `X` to `S`, with projection `g`, and let
+`F : Y ⟶ X'` be a morphism over `S`. If an `S`-derivation `D` of `𝒪_Y` kills the functions that
+come from `X` along `F ≫ g`, then it kills all functions that come from `X'` along `F`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_app_eq_zero_of_isPullback
+    {M : Y.Modules} (D : M.Derivation S)
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    (F : Y ⟶ X') [F.IsOver (Spec (.of S))]
+    (hF : ∀ (U : X.Opens) (a : Γ(X, U)), D.d (X := op ((F ≫ g) ⁻¹ᵁ U)) ((F ≫ g).app U a) = 0)
+    (V : X'.Opens) (b : Γ(X', V)) :
+    D.d (X := op (F ⁻¹ᵁ V)) (F.app V b) = 0 := by
+  let ψ := (X'.relativeDifferentialsHomEquiv S _).symm (pushforwardDerivation S F D)
+  have hψ (W : X'.Opens) (c : Γ(X', W)) : ψ.app W ((X'.universalDerivation S).d (X := op W) c) =
+      D.d (X := op (F ⁻¹ᵁ W)) (F.app W c) :=
+    (X'.relativeDifferentialsHomEquiv_symm_app_d S _ c).trans (pushforwardDerivation_d S F _ W c)
+  have := isIso_relativeDifferentialsPullbackHom H
+  have hz {Z : Scheme.{u}} (M N : Z.Modules) (W : Z.Opens) (x : Γ(M, W)) :
+      (0 : M ⟶ N).app W x = 0 := by
+    rw [Scheme.Modules.Hom.zero_app]
+    exact zero_apply _
+  have h0 : ψ = 0 := by
+    rw [← cancel_epi (relativeDifferentialsPullbackHom H.toCommSq), comp_zero]
+    apply pullback_relativeDifferentials_hom_ext
+    intro U a
+    have happ : (F ≫ g).app U a = F.app (g ⁻¹ᵁ U) (g.app U a) := by
+      rw [Scheme.Hom.comp_app, CommRingCat.comp_apply]
+    rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      relativeDifferentialsPullbackHom_app_pullbackSections_d, hψ, ← happ]
+    exact (hF U a).trans (hz ((Scheme.Modules.pullback g).obj (X.relativeDifferentials R))
+      ((Scheme.Modules.pushforward F).obj M) (g ⁻¹ᵁ U) _).symm
+  exact (hψ V b).symm.trans (by rw [h0]; exact hz _ _ _ _)
+
+end Derivation
 
 section MorphismSquare
 
