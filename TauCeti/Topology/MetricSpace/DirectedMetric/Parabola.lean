@@ -85,8 +85,7 @@ theorem directedPathLength_dirichletMetric_sq {s t : ℝ} (hst : s < t) :
     let τ (i : Fin (n + 2)) := uniformNode s t (n + 1) i.val
     have hτ : StrictMono τ := by
       refine Fin.strictMono_iff_lt_succ.mpr fun i ↦ sub_pos.mp ?_
-      rw [show τ i.succ - τ i.castSucc = (t - s) / ↑(n + 1) from
-        uniformNode_succ_sub s t (n + 1) i.val]
+      simp only [τ, Fin.val_succ, Fin.val_castSucc, uniformNode_succ_sub]
       exact div_pos (sub_pos.mpr hst) (by positivity)
     refine (directedPathLength_le_sum hτ (uniformNode_zero _ _ _)
       (uniformNode_self s t (Nat.succ_ne_zero n))).trans_eq ?_
