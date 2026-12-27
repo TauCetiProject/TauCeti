@@ -25,8 +25,6 @@ of `k(x)`, the linear fractional transformation `(0 · x + 1) / (1 · x + 0)`
 
 * `TauCeti.AlgebraicGeometry.projectiveLine.inversionAut`: the inversion as an automorphism of
   `ℙ¹_k` in the category of regular proper curves over `k`.
-* `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldAut_inversionAut_coordinateFunction`: it
-  pulls the affine coordinate `x` back to `x⁻¹`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.autMulEquiv_inversionAut`: under the anti-isomorphism
   of automorphism groups and the identification of the function field with `k(X)`, it is the
   automorphism `X ↦ 1 / X`.
@@ -56,12 +54,10 @@ noncomputable def inversionAut : Aut (RegularProperCurveCat.of (k := k) (project
 theorem inversionAut_asIso_hom_hom : (inversionAut k).asIso.hom.hom = (inversion k).hom :=
   (rfl)
 
-/-- **The inversion acts on rational functions by `x ↦ 1 / x`.** -/
-theorem functionFieldAut_inversionAut_coordinateFunction :
-    RegularProperCurveCat.functionFieldAut (inversionAut k) (coordinateFunction k) =
-      (coordinateFunction k)⁻¹ := by
-  rw [RegularProperCurveCat.functionFieldAut_apply]
-  exact functionFieldMap_inversion_coordinateFunction k
+/-- The underlying morphism of schemes of the inverse of `inversionAut k` is the inversion. -/
+@[simp]
+theorem inversionAut_asIso_inv_hom : (inversionAut k).asIso.inv.hom = (inversion k).hom :=
+  inversion_inv k
 
 /-- **The inversion of `ℙ¹_k` corresponds to `x ↦ 1 / x` on `k(x)`.** Under the anti-isomorphism
 between the automorphism group of `ℙ¹_k` and that of its function field, and the identification
@@ -72,12 +68,8 @@ theorem autMulEquiv_inversionAut :
       MulOpposite.op (AlgEquiv.autCongr (functionFieldEquiv k).symm
         (TauCeti.RatFunc.mobiusAutOf (a := 0) (b := 1) (c := 1) (d := 0) (by simp))) := by
   rw [RegularProperCurveCat.autMulEquiv_apply, MulOpposite.op_inj]
-  have h : (RegularProperCurveCat.functionFieldAut (inversionAut k)).toAlgHom =
-      (AlgEquiv.autCongr (functionFieldEquiv k).symm
-        (TauCeti.RatFunc.mobiusAutOf (a := 0) (b := 1) (c := 1) (d := 0) (by simp))).toAlgHom :=
-    algHom_ext k (by
-      simpa [AlgEquiv.autCongr, TauCeti.RatFunc.mobiusOf_def] using
-        functionFieldAut_inversionAut_coordinateFunction k)
-  exact AlgEquiv.ext fun a ↦ DFunLike.congr_fun h a
+  exact AlgEquiv.coe_toAlgHom_injective (algHom_ext k (by
+    rw [AlgEquiv.coe_toAlgHom, Aut.functionFieldAut_apply]
+    simp [AlgEquiv.autCongr, TauCeti.RatFunc.mobiusOf_def]))
 
 end TauCeti.AlgebraicGeometry.projectiveLine

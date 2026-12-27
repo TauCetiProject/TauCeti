@@ -16,25 +16,27 @@ and this identifies the automorphism group of `X` with the opposite of the group
 `k`-automorphisms of `k(X)`
 (`TauCeti.AlgebraicGeometry.RegularProperCurveCat.autMulEquiv`). Pulling back reverses the order
 of composition, hence the opposite group. Faithfulness of the action on rational functions and
-the realisation of every `k`-automorphism of `k(X)` by an automorphism of `X` are the full
-faithfulness of the function-field functor, an anti-equivalence of categories
+the realisation of every `k`-automorphism of `k(X)` by an automorphism of `X` come from the
+bijection on automorphism groups
+(`CategoryTheory.Functor.FullyFaithful.autMulEquivOfFullyFaithful`) induced by the
+function-field functor, an anti-equivalence of categories
 (`TauCeti.AlgebraicGeometry.RegularProperCurveCat.equivFunctionFieldCat`).
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.functionFieldAut`: the `k`-automorphism of
-  `k(X)` given by pulling back rational functions along an automorphism of `X`.
+* `CategoryTheory.Aut.functionFieldAut`: the `k`-automorphism of `k(X)` given by pulling back
+  rational functions along an automorphism of `X`.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.autMulEquiv`: the anti-isomorphism
   `Aut X ≃* (k(X) ≃ₐ[k] k(X))ᵐᵒᵖ`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.functionFieldAut_mul`: the pullback along a
-  composite automorphism is the composite of the pullbacks in the opposite order.
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.functionFieldAut_injective`: an automorphism
-  of `X` is determined by its action on rational functions.
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.functionFieldAut_surjective`: every
-  `k`-automorphism of `k(X)` is the pullback along an automorphism of `X`.
+* `CategoryTheory.Aut.functionFieldAut_mul`: the pullback along a composite automorphism is the
+  composite of the pullbacks in the opposite order.
+* `CategoryTheory.Aut.functionFieldAut_injective`: an automorphism of `X` is determined by its
+  action on rational functions.
+* `CategoryTheory.Aut.functionFieldAut_surjective`: every `k`-automorphism of `k(X)` is the
+  pullback along an automorphism of `X`.
 
 ## References
 
@@ -45,11 +47,11 @@ faithfulness of the function-field functor, an anti-equivalence of categories
 
 public section
 
-open CategoryTheory _root_.AlgebraicGeometry
+open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry RegularProperCurveCat
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.RegularProperCurveCat
+namespace CategoryTheory.Aut
 
 variable {k : Type u} [Field k] {X : RegularProperCurveCat k}
 
@@ -106,32 +108,39 @@ theorem functionFieldAut_inv (e : Aut X) : functionFieldAut e⁻¹ = (functionFi
   ext a
   simp [AlgEquiv.aut_inv]
 
-/-- The function-field functor sends an automorphism of `X` to the opposite of its pullback of
-rational functions. -/
-private theorem functionFieldFunctor_map_hom (e : Aut X) :
-    (functionFieldFunctor k).map e.asIso.hom =
-      (FunctionFieldCat.ofHom (functionFieldAut e).toAlgHom).op :=
-  (rfl)
+/-- Pulling back rational functions, regarded as an isomorphism in `FunctionFieldCat k`, is the
+bijection on automorphism groups induced by the fully faithful function-field functor. -/
+private theorem bijective_isoMk_comp_functionFieldAut :
+    Function.Bijective (TauCeti.FunctionFieldCat.isoMk (F := ((functionFieldFunctor k).obj X).unop)
+      (G := ((functionFieldFunctor k).obj X).unop) ∘ (functionFieldAut : Aut X → _)) := by
+  have h : TauCeti.FunctionFieldCat.isoMk (F := ((functionFieldFunctor k).obj X).unop)
+        (G := ((functionFieldFunctor k).obj X).unop) ∘ (functionFieldAut : Aut X → _) =
+      ((equivFunctionFieldCat k).fullyFaithfulFunctor.autMulEquivOfFullyFaithful X).toEquiv.trans
+        (Aut.isoEquiv.trans (isoOpEquiv _ _)) :=
+    funext fun _ ↦ Iso.ext (rfl)
+  rw [h]
+  exact Equiv.bijective _
 
 /-- **An automorphism of a regular proper curve is determined by its action on rational
 functions.** -/
 theorem functionFieldAut_injective :
-    Function.Injective (functionFieldAut : Aut X → _) := by
-  intro e e' h
-  refine Aut.ext (Iso.ext ((functionFieldFunctor k).map_injective ?_))
-  rw [functionFieldFunctor_map_hom, functionFieldFunctor_map_hom, h]
+    Function.Injective (functionFieldAut : Aut X → _) :=
+  bijective_isoMk_comp_functionFieldAut.injective.of_comp
 
 /-- **Every `k`-automorphism of the function field of a regular proper curve is the pullback of
 rational functions along an automorphism of the curve.** -/
 theorem functionFieldAut_surjective :
-    Function.Surjective (functionFieldAut : Aut X → _) := by
-  intro σ
-  let e : Aut X := .of ((functionFieldFunctor k).preimageIso (FunctionFieldCat.isoMk σ).op)
-  have h : (functionFieldFunctor k).map e.asIso.hom = (FunctionFieldCat.isoMk σ).op.hom :=
-    (functionFieldFunctor k).map_preimage _
-  rw [functionFieldFunctor_map_hom] at h
-  have h' := congrArg FunctionFieldCat.Hom.hom (congrArg Quiver.Hom.unop h)
-  exact ⟨e, AlgEquiv.ext fun a ↦ DFunLike.congr_fun h' a⟩
+    Function.Surjective (functionFieldAut : Aut X → _) :=
+  bijective_isoMk_comp_functionFieldAut.surjective.of_comp_left
+    fun _ _ h ↦ AlgEquiv.coe_toAlgHom_injective (congrArg (·.hom.hom) h)
+
+end CategoryTheory.Aut
+
+namespace TauCeti.AlgebraicGeometry.RegularProperCurveCat
+
+open CategoryTheory Aut
+
+variable {k : Type u} [Field k] {X : RegularProperCurveCat k}
 
 variable (X) in
 /-- **The automorphism group of a regular proper curve is anti-isomorphic to the automorphism

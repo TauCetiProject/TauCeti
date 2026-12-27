@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
 
 /-!
 # The inversion of the projective line
@@ -17,6 +18,11 @@ Over a commutative ring `R`, exchanging the two coordinates of `R²` defines an 
 the two standard affine charts, sending the point with affine coordinate `a` in one chart to the
 point with affine coordinate `a` in the other, and it is an involution. Over a domain it pulls the
 rational function `X₁ / X₀` back to its inverse `X₀ / X₁`: on rational functions it is `x ↦ 1 / x`.
+
+The construction and the chart computations follow the formal pattern of the translations
+`projectiveLine.translationBy` of the projective line and their chart computation
+`projectiveLine.polynomialPoint_comp_translationBy`, in
+`TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation`.
 
 ## Main declarations
 
@@ -43,9 +49,11 @@ open _root_.AlgebraicGeometry Polynomial
 
 universe u
 
-variable (R : Type u) [CommRing R]
+variable (R : Type u)
 
-local notation "𝒜" => homogeneousSubmodule R (Fin 2 → R)
+section Semiring
+
+variable [Semiring R]
 
 /-- The exchange `(m₀, m₁) ↦ (m₁, m₀)` of the two coordinates of `R²`. -/
 noncomputable def coordSwap : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R) :=
@@ -62,10 +70,20 @@ lemma coordSwap_apply (m : Fin 2 → R) (i : Fin 2) : coordSwap R m i = m i.rev 
 lemma coordSwap_symm : (coordSwap R).symm = coordSwap R := by
   rw [coordSwap, LinearEquiv.funCongrLeft_symm, Equiv.symm_swap]
 
+end Semiring
+
+variable [CommRing R]
+
+local notation "𝒜" => homogeneousSubmodule R (Fin 2 → R)
+
 /-- **The inversion of the projective line**, `[x₀ : x₁] ↦ [x₁ : x₀]`: the automorphism of
 `ℙ¹_R` given by exchanging the two homogeneous coordinates. -/
 noncomputable def inversion : projectiveLine R ≅ projectiveLine R :=
   Proj.symmetricAlgebraMapIso R (coordSwap R)
+
+/-- The inversion is the projective isomorphism induced by the coordinate exchange. -/
+lemma inversion_def : inversion R = Proj.symmetricAlgebraMapIso R (coordSwap R) :=
+  (rfl)
 
 /-- The inversion preserves the structure morphism to the coefficient scheme. -/
 @[reassoc]
@@ -92,7 +110,9 @@ lemma inversion_inv : (inversion R).inv = (inversion R).hom :=
 lemma inversion_hom_comp_inversion_hom : (inversion R).hom ≫ (inversion R).hom = 𝟙 _ := by
   simpa only [inversion_inv] using (inversion R).inv_hom_id
 
-variable {A : Type u} [CommRing A]
+section CommSemiring
+
+variable {A : Type u} [CommSemiring A]
 
 /-- The coordinate exchange moves the normalized coordinates of the point with affine coordinate
 `a` in the chart `D₊(Xᵢ)` to those of the point with affine coordinate `a` in the other chart. -/
@@ -106,18 +126,21 @@ lemma pointCoordinates_comp_coordSwap (f : R →+* A) (i : Fin 2) (a : A) :
       AlgHom.toRingHom_eq_coe, RingHom.coe_coe, _root_.SymmetricAlgebra.map_apply_ι,
       pointCoordinates_ι, LinearEquiv.coe_toLinearMap, coordSwap_apply, Fin.rev_rev]
 
+end CommSemiring
+
+variable {A : Type u} [CommRing A]
+
 /-- **The inversion exchanges the two charts**: it sends the point with affine coordinate `a` in
 the chart `D₊(Xᵢ)` to the point with affine coordinate `a` in the other chart. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma polynomialPoint_comp_inversion (f : R →+* A) (i : Fin 2) (a : A) :
     polynomialPoint R f i a ≫ (inversion R).hom = polynomialPoint R f i.rev a := by
-  rw [inversion, Proj.symmetricAlgebraMapIso_hom, polynomialPoint_eq_fromGlobalSections,
-    Proj.fromOfGlobalSections_map]
+  rw [inversion_def, polynomialPoint_comp_symmetricAlgebraMapIso_hom]
   simp only [RingHom.comp_assoc, pointCoordinates_comp_coordSwap]
   exact (polynomialPoint_eq_fromGlobalSections R _ i.rev _).symm
 
 /-- The inversion carries the polynomial chart of `D₊(Xᵢ)` to that of the other chart. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma polynomialChartι_comp_inversion (i : Fin 2) :
     polynomialChartι R i ≫ (inversion R).hom = polynomialChartι R i.rev := by
   rw [← polynomialPoint_X, polynomialPoint_comp_inversion, polynomialPoint_X]
@@ -127,22 +150,6 @@ lemma polynomialChartι_comp_inversion (i : Fin 2) :
 section FunctionField
 
 variable [IsDomain R]
-
-/-- The function `X` of the chart ring `R[X]` of `D₊(Xᵢ)` and the affine coordinate of that chart
-have the same germ in the function field. -/
-private lemma germToFunctionField_chartSectionsEquiv_symm_X (i : Fin 2) :
-    (projectiveLine R).germToFunctionField (awayι R i ''ᵁ ⊤)
-        (((awayι R i).appIso ⊤).inv ((Scheme.ΓSpecIso _).inv ((awayEquivPolynomial R i).symm X))) =
-      (projectiveLine R).germToFunctionField (Proj.basicOpen 𝒜 (coord R i))
-        (affineCoordinate R i) := by
-  have h : ((awayι R i).appIso ⊤).inv ((Scheme.ΓSpecIso _).inv ((awayEquivPolynomial R i).symm X)) =
-      (chartSectionsEquiv R i).symm X := by
-    apply (chartSectionsEquiv R i).injective
-    rw [RingEquiv.apply_symm_apply, chartSectionsEquiv_apply, Iso.inv_hom_id_apply,
-      Iso.inv_hom_id_apply, AlgEquiv.apply_symm_apply]
-  rw [h, chartSectionsEquiv_symm_X_eq_affineCoordinate]
-  exact TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
-    (eqToHom (image_awayι_top R i)) _ _ _
 
 /-- **The inversion acts on rational functions by `x ↦ 1 / x`**: over a domain, it pulls the affine
 coordinate `x = X₁ / X₀` of the projective line back to `x⁻¹ = X₀ / X₁`. -/
@@ -155,10 +162,10 @@ theorem functionFieldMap_inversion_coordinateFunction :
       (awayEquivPolynomial R 1).toRingEquiv.toCommRingCatIso.inv
   have hφ : awayι R 1 ≫ (inversion R).hom = Spec.map φ ≫ awayι R 0 := by
     have h := polynomialChartι_comp_inversion R 1
-    rw [show (1 : Fin 2).rev = 0 from rfl, polynomialChartι_def, polynomialChartι_def,
+    rw [show (1 : Fin 2).rev = 0 from Fin.rev_last 1, polynomialChartι_def, polynomialChartι_def,
       Category.assoc] at h
-    rw [Spec.map_comp, Category.assoc, ← h, ← Category.assoc, ← Spec.map_comp, Iso.hom_inv_id,
-      Spec.map_id, Category.id_comp]
+    rw [Spec.map_comp_assoc, ← h, ← Spec.map_comp_assoc]
+    simp only [Iso.hom_inv_id, Spec.map_id, Category.id_comp]
   have key := Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq (inversion R).hom
     (awayι R 1) (awayι R 0) φ hφ ((awayEquivPolynomial R 0).symm X)
   have hφX : φ ((awayEquivPolynomial R 0).symm X) = (awayEquivPolynomial R 1).symm X := by
