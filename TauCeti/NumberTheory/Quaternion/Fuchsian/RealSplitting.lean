@@ -51,6 +51,7 @@ off from it.
 
 * `TauCeti.RealSplitting k a b`: a splitting of `ℍ[k,a,b]` at exactly one real place.
 * `TauCeti.RealSplitting.realAlgEquiv`: the induced isomorphism `ℍ[ℝ, place a, place b] ≃ M₂(ℝ)`.
+* `TauCeti.RealSplitting.toGL`: the faithful real matrix representation of the unit group.
 * `TauCeti.RealSplitting.unitaryToSpecialLinear`: the splitting on reduced-norm-one elements, with
   values in `SL(2, ℝ)`.
 
@@ -58,12 +59,16 @@ off from it.
 
 * `TauCeti.RealSplitting.det_splitting`: the determinant of the splitting is the reduced norm read
   through `place`.
+* `TauCeti.RealSplitting.splitting_mem_range_scalar_iff`: a quaternion maps to a scalar
+  matrix exactly when it is a scalar.
 * `TauCeti.RealSplitting.centralizer_range_splitting`: the matrices commuting with the image of the
   splitting are the real scalars.
 * `TauCeti.RealSplitting.exists_conj_eq_of_place_eq` and
   `TauCeti.RealSplitting.conj_splitting_eq_iff`: real splittings with the same place are conjugate
   by an element of `GL(2, ℝ)`, unique up to `ℝ^×`.
 * `TauCeti.RealSplitting.place_a_pos_or_place_b_pos`: the algebra splits at `place`.
+* `TauCeti.RealSplitting.map_normForm_pos_of_ne`: the norm of a nonzero quaternion is
+  positive at every other real embedding.
 * `TauCeti.RealSplitting.anisotropic_normForm_of_ne` and
   `TauCeti.RealSplitting.anisotropic_normForm_of_one_lt_finrank`: the algebra is a division
   algebra when `k` has another real embedding, in particular over a totally real number field of
@@ -218,6 +223,32 @@ theorem splitting_injective : Function.Injective S.splitting := by
   simpa [_root_.QuaternionAlgebra.ext_iff, S.place.injective.eq_iff] using
     S.realAlgEquiv.injective h
 
+/-- The real matrix representation of the quaternion unit group. -/
+def toGL : ℍ[k,a,b]ˣ →* GL (Fin 2) ℝ :=
+  Units.map S.splitting.toMonoidHom
+
+@[simp]
+theorem coe_toGL_apply (g : ℍ[k,a,b]ˣ) :
+    (S.toGL g : Matrix (Fin 2) (Fin 2) ℝ) = S.splitting g := (rfl)
+
+theorem toGL_injective : Function.Injective S.toGL :=
+  Units.map_injective (f := S.splitting.toMonoidHom) S.splitting_injective
+
+/-- A scalar matrix in the image comes from a scalar in the original field. -/
+theorem splitting_mem_range_scalar_iff {x : ℍ[k,a,b]} :
+    S.splitting x ∈ Set.range (Matrix.scalar (Fin 2)) ↔ ∃ c : k, (c : ℍ[k,a,b]) = x := by
+  constructor
+  · rintro ⟨r, hr⟩
+    -- The matrix algebra map over its coefficient field is the scalar matrix map.
+    have h : algebraMap ℝ (Matrix (Fin 2) (Fin 2) ℝ) r = S.splitting x := hr
+    rw [← S.realAlgEquiv_map, ← S.realAlgEquiv.commutes, S.realAlgEquiv.injective.eq_iff] at h
+    rw [_root_.QuaternionAlgebra.ext_iff] at h
+    have him : x.imI = 0 ∧ x.imJ = 0 ∧ x.imK = 0 := by
+      simpa [_root_.QuaternionAlgebra.algebraMap_eq, eq_comm (a := (0 : ℝ))] using h.2
+    exact ⟨x.re, by ext <;> simp [him.1, him.2.1, him.2.2]⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨S.place c, (S.splitting_coe c).symm⟩
+
 /-- The determinant of the splitting is the reduced norm read through the place. -/
 @[simp]
 theorem det_splitting (x : ℍ[k,a,b]) :
@@ -321,16 +352,21 @@ theorem place_a_pos_or_place_b_pos : 0 < S.place a ∨ 0 < S.place b := by
     (Units.mk0 _ S.place_b_ne_zero)).mp
     ((hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix _ _).mpr ⟨S.realAlgEquiv⟩)
 
+/-- At every other real embedding the norm of any nonzero quaternion is positive. -/
+theorem map_normForm_pos_of_ne {σ : k →+* ℝ} (hσ : σ ≠ S.place) {x : ℍ[k,a,b]} (hx : x ≠ 0) :
+    0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) := by
+  obtain ⟨ha, hb⟩ := S.ramified σ hσ
+  exact QuaternionAlgebra.map_normForm_pos_of_neg σ ha hb hx
+
 /-- **A quaternion algebra with a real splitting is a division algebra when `k` has another real
 embedding**: if `σ` is a real embedding of `k` other than the place, then the ramification at `σ`
 required by the structure makes the norm form of `ℍ[k,a,b]` anisotropic, so that `ℍ[k,a,b]` is a
 division algebra. -/
 theorem anisotropic_normForm_of_ne {σ : k →+* ℝ} (hσ : σ ≠ S.place) :
     (_root_.QuaternionAlgebra.normForm a 0 b).Anisotropic := by
-  obtain ⟨ha, hb⟩ := S.ramified σ hσ
   intro x hx
   by_contra hx0
-  exact (QuaternionAlgebra.map_normForm_pos_of_neg σ ha hb hx0).ne' (by rw [hx, map_zero])
+  exact (S.map_normForm_pos_of_ne hσ hx0).ne' (by rw [hx, map_zero])
 
 include S in
 /-- Over a totally real number field of degree at least two, a quaternion algebra with a real

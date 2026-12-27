@@ -8,9 +8,8 @@ module
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.RealSplitting
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
-public import TauCeti.Algebra.Order.Ring.Units
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Quaternion.Definite
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Positive units of a quaternion algebra with a real splitting
@@ -35,17 +34,6 @@ namespace TauCeti.RealSplitting
 
 variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
 
-/-- The real matrix representation of the quaternion unit group. -/
-def toGL : ℍ[k,a,b]ˣ →* GL (Fin 2) ℝ :=
-  Units.map S.splitting.toMonoidHom
-
-@[simp]
-theorem coe_toGL_apply (g : ℍ[k,a,b]ˣ) :
-    (S.toGL g : Matrix (Fin 2) (Fin 2) ℝ) = S.splitting g := (rfl)
-
-theorem toGL_injective : Function.Injective S.toGL :=
-  Units.map_injective (f := S.splitting.toMonoidHom) S.splitting_injective
-
 /-- Units of positive reduced norm at the distinguished place. -/
 def posUnits : Subgroup ℍ[k,a,b]ˣ :=
   (GLPos (Fin 2) ℝ).comap S.toGL
@@ -56,12 +44,6 @@ theorem posUnits_eq_comap : S.posUnits = (GLPos (Fin 2) ℝ).comap S.toGL := (rf
 theorem mem_posUnits_iff {g : ℍ[k,a,b]ˣ} :
     g ∈ S.posUnits ↔ 0 < S.place (normForm a 0 b g) := by
   simp [posUnits_eq_comap, mem_glpos]
-
-/-- At every other real embedding the norm of any nonzero quaternion is positive. -/
-theorem map_normForm_pos_of_ne {σ : k →+* ℝ} (hσ : σ ≠ S.place) {x : ℍ[k,a,b]} (hx : x ≠ 0) :
-    0 < σ (normForm a 0 b x) := by
-  obtain ⟨ha, hb⟩ := S.ramified σ hσ
-  exact QuaternionAlgebra.map_normForm_pos_of_neg σ ha hb hx
 
 /-- Positivity at the split place is equivalent to total positivity of the reduced norm. -/
 theorem mem_posUnits_iff_isTotallyPositive {g : ℍ[k,a,b]ˣ} :
@@ -122,21 +104,6 @@ instance : S.posUnits.Normal := by rw [← S.ker_normSign]; infer_instance
 
 instance : S.posUnits.FiniteIndex := ⟨by rw [S.index_posUnits]; decide⟩
 
-/-- A scalar matrix in the image comes from a scalar in the original field. -/
-theorem splitting_mem_range_scalar_iff {x : ℍ[k,a,b]} :
-    S.splitting x ∈ Set.range (Matrix.scalar (Fin 2)) ↔ ∃ c : k, (c : ℍ[k,a,b]) = x := by
-  constructor
-  · rintro ⟨r, hr⟩
-    -- The matrix algebra map over its coefficient field is the scalar matrix map.
-    have h : algebraMap ℝ (Matrix (Fin 2) (Fin 2) ℝ) r = S.splitting x := hr
-    rw [← S.realAlgEquiv_map, ← S.realAlgEquiv.commutes, S.realAlgEquiv.injective.eq_iff] at h
-    rw [_root_.QuaternionAlgebra.ext_iff] at h
-    have him : x.imI = 0 ∧ x.imJ = 0 ∧ x.imK = 0 := by
-      simpa [_root_.QuaternionAlgebra.algebraMap_eq, eq_comm (a := (0 : ℝ))] using h.2
-    exact ⟨x.re, by ext <;> simp [him.1, him.2.1, him.2.2]⟩
-  · rintro ⟨c, rfl⟩
-    exact ⟨S.place c, (S.splitting_coe c).symm⟩
-
 /-- Scalar units are positive at the split place since their reduced norms are squares. -/
 def scalarUnits : kˣ →* S.posUnits :=
   (Units.map (algebraMap k ℍ[k,a,b]).toMonoidHom).codRestrict S.posUnits fun c ↦ by
@@ -150,15 +117,14 @@ def scalarUnits : kˣ →* S.posUnits :=
 theorem coe_scalarUnits_apply (c : kˣ) :
     ((S.scalarUnits c : ℍ[k,a,b]ˣ) : ℍ[k,a,b]) = ((c : k) : ℍ[k,a,b]) := (rfl)
 
-theorem scalarUnits_injective : Function.Injective S.scalarUnits := by
-  intro c d h
-  have he := congrArg (fun u : S.posUnits ↦ ((u : ℍ[k,a,b]ˣ) : ℍ[k,a,b])) h
-  simpa only [coe_scalarUnits_apply, coe_inj, Units.val_inj] using he
+theorem scalarUnits_injective : Function.Injective S.scalarUnits :=
+  (MonoidHom.injective_codRestrict _ _ _).mpr
+    (Units.map_injective (f := (algebraMap k ℍ[k,a,b]).toMonoidHom)
+      _root_.QuaternionAlgebra.algebraMap_injective)
 
 /-- The projective real representation of the positive units. -/
 def toPSL : S.posUnits →* PSL(2, ℝ) :=
-  GLPos.toPSL.comp ((S.toGL.comp S.posUnits.subtype).codRestrict (GLPos (Fin 2) ℝ)
-    fun g ↦ S.posUnits_eq_comap.le g.property)
+  GLPos.toPSL.comp (S.toGL.subgroupComap (GLPos (Fin 2) ℝ))
 
 theorem toPSL_apply (g : S.posUnits) :
     S.toPSL g = GLPos.toPSL ⟨S.toGL g, S.posUnits_eq_comap.le g.property⟩ := (rfl)
@@ -176,14 +142,8 @@ theorem ker_toPSL : S.toPSL.ker = S.scalarUnits.range := by
   rw [toPGL_toPSL, map_one, ProjGenLinGroup.mk_eq_one]
   rw [GeneralLinearGroup.mem_center_iff_val_mem_range_scalar, coe_toGL_apply,
     splitting_mem_range_scalar_iff]
-  constructor
-  · rintro ⟨c, hc⟩
-    have h : c ≠ 0 := by
-      rintro rfl
-      exact (g : ℍ[k,a,b]ˣ).ne_zero (by simpa using hc.symm)
-    exact ⟨Units.mk0 c h, Subtype.ext (Units.ext (by rw [coe_scalarUnits_apply]; exact hc))⟩
-  · rintro ⟨c, rfl⟩
-    exact ⟨c, (S.coe_scalarUnits_apply c).symm⟩
+  simp only [MonoidHom.mem_range, Subtype.ext_iff]
+  exact TauCeti.mem_range_iff_exists_units_map_eq (algebraMap k ℍ[k,a,b]) (g : ℍ[k,a,b]ˣ)
 
 instance : S.scalarUnits.range.Normal := by rw [← S.ker_toPSL]; infer_instance
 
@@ -196,6 +156,7 @@ theorem quotientToPSL_mk (g : S.posUnits) :
     S.quotientToPSL (QuotientGroup.mk g) = S.toPSL g :=
   QuotientGroup.lift_mk _ _ _
 
+/-- The projective representation is injective on positive units modulo scalar units. -/
 theorem quotientToPSL_injective : Function.Injective S.quotientToPSL :=
   (QuotientGroup.injective_lift_iff _ _ _).mpr S.ker_toPSL.symm
 
@@ -220,8 +181,7 @@ theorem coe_unitaryToPosUnits_apply (x : unitary ℍ[k,a,b]) :
     (S.unitaryToPosUnits x : ℍ[k,a,b]ˣ) = Unitary.toUnits x := (rfl)
 
 theorem unitaryToPosUnits_injective : Function.Injective S.unitaryToPosUnits :=
-  fun _ _ h ↦ Unitary.toUnits_injective (by
-    simpa only [coe_unitaryToPosUnits_apply] using congrArg (fun g : S.posUnits ↦ g.val) h)
+  (MonoidHom.injective_codRestrict _ _ _).mpr Unitary.toUnits_injective
 
 /-- On norm-one elements the projective representation agrees with the projection
 of the original determinant-one matrix. -/
@@ -232,7 +192,8 @@ theorem toPSL_unitaryToPosUnits (x : unitary ℍ[k,a,b]) :
   rw [toPGL_toPSL, ProjectiveSpecialLinearGroup.toPGL_mk]
   congr 1
   apply Units.ext
-  rw [coe_toGL_apply, coe_unitaryToPosUnits_apply, Unitary.val_toUnits_apply]
+  rw [coe_toGL_apply, coe_unitaryToPosUnits_apply, Unitary.val_toUnits_apply,
+    SpecialLinearGroup.coe_GL_coe_matrix]
   exact (S.coe_unitaryToSpecialLinear_apply x).symm
 
 end TauCeti.RealSplitting
