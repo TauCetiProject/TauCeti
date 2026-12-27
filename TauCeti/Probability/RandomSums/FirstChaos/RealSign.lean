@@ -11,23 +11,25 @@ public import TauCeti.Probability.RandomSums.FirstChaos.Independent
 public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.OptimalComparison.Lower
 import Mathlib.Analysis.Normed.Module.Completion
-import Mathlib.Probability.HasLawExists
 
 /-!
 # Replacing circular coordinates by real signs in complex coefficient spaces
 
 Independent real signs, regarded as complex scalars, act on every complex Banach space `E`.
-Let `Z` be a rotation-invariant complex random variable with finite `p`-th moment,
-`1 ≤ p < ∞`. Replacing independent copies of `Z` by independent real signs, while keeping all
-vector coefficients, gives a complex-linear injection of completed coefficient spaces. Its norm
-is at most `K` for every complex Banach space exactly when `π / 2 ≤ K E ‖Z‖`. The condition does
-not depend on `p`, and necessity can be tested on any one infinite family.
+Let `Z` be a rotation-invariant complex random variable in `Lᵖ`, with `1 ≤ p ≤ ∞`.
+If `π / 2 ≤ K E ‖Z‖`, there exists a complex-linear injection of norm at most `K` between
+the completed coefficient spaces that replaces independent copies of `Z` by independent
+real signs and keeps every vector coefficient. For finite `p`, this condition is also
+necessary for such injections to exist for every complex Banach space, even for a single
+pair of families indexed by the same infinite set.
 
-For circular standard Gaussian coordinates `E ‖Z‖ = √π / 2`, so the least uniform bound is `√π`.
+For finite `p` and circular standard Gaussian coordinates `E ‖Z‖ = √π / 2`, so the least
+uniform bound is `√π`.
 
 By `ProbabilityTheory.iIndepFun.hasSum_chaosTerm_map_iff`, these maps also preserve and reflect
 the unconditional expansions of all elements of the completed spaces.
@@ -58,16 +60,16 @@ variable {Ω Ω' ι : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Mea
   {Q : Measure Ω'} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a : ι → Lp ℂ p P} {b : ι → Lp ℂ p Q}
   {ν : Measure ℂ} {K : ℝ≥0}
 
-/-- Replacing independent coordinates of a rotation-invariant complex law `ν` by independent
-real signs, with every coefficient in a complex Banach space kept, is an injection of the
-completed coefficient spaces. Its norm is at most `K` whenever `π / 2 ≤ K E ‖Z‖`, where `Z` has
-law `ν`. -/
+/-- If `Z` has rotation-invariant complex law `ν` and `π / 2 ≤ K E ‖Z‖`, there exists a
+complex-linear injection of norm at most `K` between the completed coefficient spaces that
+replaces independent copies of `Z` by independent real signs and keeps every coefficient.
+This includes the essential-supremum norm. -/
 theorem exists_injective_symmetric_to_rademacher
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     (hi : iIndepFun (fun i ↦ ⇑(a i)) P) (hj : iIndepFun (fun i ↦ ⇑(b i)) Q)
     (hν : TauCeti.SymmetricLaw ℂ id ν) (ha : ∀ i, HasLaw (a i) ν P)
     (hb : ∀ i, HasLaw (b i) (rademacherMeasure.map Complex.ofReal) Q)
-    (hp : p ≠ ∞) (hK : π / 2 ≤ K * ∫ z, ‖z‖ ∂ν) :
+    (hK : π / 2 ≤ K * ∫ z, ‖z‖ ∂ν) :
     ∃ T : firstChaos a E →L[ℂ] firstChaos b E,
       Function.Injective T ∧ ‖T‖₊ ≤ K ∧
         ∀ i x, T (chaosTerm a i x) = chaosTerm b i x := by
@@ -81,9 +83,8 @@ theorem exists_injective_symmetric_to_rademacher
     · exact ⟨0, ContinuousLinearMap.opNNNorm_le_bound _ _ fun x ↦ by simp, isEmptyElim⟩
     have := (ha i).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
     refine hi.exists_firstChaos_map_of_lawNorm_le hj ha hb fun n x ↦ ?_
-    have h := (ν.forall_mul_lawNorm_rademacherMeasure_le_iff hν Fact.out hp
-      (((ha i).identDistrib HasLaw.id).memLp_snd (Lp.memLp (a i))) K⁻¹).2
-      (by rwa [NNReal.coe_inv, inv_le_two_div_pi_mul_iff (by positivity)]) E n x
+    have h := ν.mul_lawNorm_rademacherMeasure_le hν (p := p) Fact.out (c := K⁻¹)
+      (by rwa [NNReal.coe_inv, inv_le_two_div_pi_mul_iff (by positivity)]) x
     rwa [Measure.lawNorm_map_ofReal, ← ENNReal.inv_mul_le_iff (by simpa using hK₀) (by simp),
       ← ENNReal.coe_inv hK₀]
   refine ⟨T, hi.injective_of_map_chaosTerm hj (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_)
@@ -103,9 +104,9 @@ theorem exists_injective_symmetric_to_rademacher
 
 /-- **Sharp norm for real signs in place of circular coordinates.** Take an infinite independent
 family of rotation-invariant complex law `ν` and an independent family of real signs with the
-same index set. The injections keeping every vector coefficient have norm at most `K` for all
-complex Banach spaces exactly when `π / 2 ≤ K E ‖Z‖`, where `Z` has law `ν`. The condition is
-the same for each finite exponent `p ≥ 1`. -/
+same index set. For each finite exponent `p ≥ 1`, a coefficient-preserving injection of norm
+at most `K` exists for every complex Banach space exactly when `π / 2 ≤ K E ‖Z‖`, where `Z`
+has law `ν`. -/
 theorem forall_exists_injective_symmetric_to_rademacher_iff [Infinite ι]
     (hi : iIndepFun (fun i ↦ ⇑(a i)) P) (hj : iIndepFun (fun i ↦ ⇑(b i)) Q)
     (hν : TauCeti.SymmetricLaw ℂ id ν) (ha : ∀ i, HasLaw (a i) ν P)
@@ -116,7 +117,7 @@ theorem forall_exists_injective_symmetric_to_rademacher_iff [Infinite ι]
           ∀ i x, T (chaosTerm a i x) = chaosTerm b i x) ↔
       π / 2 ≤ K * ∫ z, ‖z‖ ∂ν := by
   refine ⟨fun h ↦ ?_, fun hK E _ _ _ ↦
-    hi.exists_injective_symmetric_to_rademacher hj hν ha hb hp hK⟩
+    hi.exists_injective_symmetric_to_rademacher hj hν ha hb hK⟩
   obtain ⟨i⟩ := (inferInstance : Nonempty ι)
   have := (ha i).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
   -- Every `c` with `c K ≤ 1` is an admissible lower multiplier for the finite random norms.
@@ -142,19 +143,6 @@ theorem forall_exists_injective_symmetric_to_rademacher_iff [Infinite ι]
 end ProbabilityTheory.iIndepFun
 
 namespace TauCeti
-
-/-- Independent scalar `Lᵖ` classes of one law on a countably infinite index set, with index
-type and probability space in prescribed universes. -/
-private theorem exists_iIndepFun_Lp {p : ℝ≥0∞} (ν : Measure ℂ) [IsProbabilityMeasure ν]
-    (hν : MemLp id p ν) :
-    ∃ (Ω : Type w₁) (_ : MeasurableSpace Ω) (P : Measure Ω) (a : ULift.{v} ℕ → Lp ℂ p P),
-      iIndepFun (fun i ↦ ⇑(a i)) P ∧ ∀ i, HasLaw (a i) ν P := by
-  obtain ⟨Ω, _, P, X, -, hX, hi, -⟩ := exists_iid (ULift.{w₁} ℕ) ν
-  let e : ULift.{v} ℕ ≃ ULift.{w₁} ℕ := Equiv.ulift.trans Equiv.ulift.symm
-  have hm (i : ULift.{v} ℕ) : MemLp (X (e i)) p P := (hX _).memLp hν
-  exact ⟨Ω, _, P, fun i ↦ (hm i).toLp,
-    (hi.precomp e.injective).congr fun i ↦ (hm i).coeFn_toLp.symm,
-    fun i ↦ (hX _).congr (hm i).coeFn_toLp⟩
 
 /-- **Circular Gaussians and real signs.** Fix a finite exponent `p ≥ 1`. Replacing independent
 circular standard Gaussian coordinates by independent real signs, while keeping every vector
@@ -187,11 +175,12 @@ theorem forall_exists_injective_properComplexGaussianScalar_to_rademacher_iff
       (memLp_map_measure_iff (by fun_prop) (by fun_prop)).2
         (Measure.isUnitLaw_rademacherMeasure.memLp_id p).ofReal
     obtain ⟨Ω₁, _, P, a, hi, ha⟩ :=
-      exists_iIndepFun_Lp.{v, w₁} properComplexGaussianScalar (hg.memLp_id hp)
-    obtain ⟨Ω₂, _, Q, b, hj, hb⟩ := exists_iIndepFun_Lp.{v, w₂} _ hr
+      Measure.exists_iIndepFun_Lp.{w₁} properComplexGaussianScalar (ULift.{v} ℕ) (hg.memLp_id hp)
+    obtain ⟨Ω₂, _, Q, b, hj, hb⟩ :=
+      Measure.exists_iIndepFun_Lp.{w₂} _ (ULift.{v} ℕ) hr
     exact (hi.forall_exists_injective_symmetric_to_rademacher_iff hj hg.symmetricLaw
       ha hb hp).1 fun E _ _ _ ↦ h E _ _ _ P Q a b hi hj ha hb
   · intro hK E _ _ _ ι Ω₁ Ω₂ _ _ P Q a b hi hj ha hb
-    exact hi.exists_injective_symmetric_to_rademacher hj hg.symmetricLaw ha hb hp hK
+    exact hi.exists_injective_symmetric_to_rademacher hj hg.symmetricLaw ha hb hK
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.FirstChaos.Diagonal
 public import TauCeti.Probability.RandomSums.Norm
 public import Mathlib.Probability.HasLaw
+import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Probability.RandomSums.Coordinates
 import TauCeti.Probability.RandomSums.Expansion
 import TauCeti.Probability.RandomSums.Norm.Index
@@ -98,13 +99,6 @@ variable [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableS
   [SecondCountableTopology 𝕜] [NormedSpace 𝕜 E]
   {a : ι → Lp 𝕜 p μ} {b : ι → Lp 𝕜 q ν} {g h : Measure 𝕜}
 
-private theorem eNorm_sum_compLp_comp_eq_lawNorm {κ : Type*} [Fintype κ]
-    (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) g μ)
-    {e : κ → ι} (he : Function.Injective e) (x : κ → E) :
-    ‖∑ j, (toSpanSingleton 𝕜 (x j)).compLp (a (e j))‖ₑ = g.lawNorm p x := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp _ (fun j ↦ a (e j)) x)]
-  exact (hi.precomp he).eLpNorm_sum_smul_eq_lawNorm (fun j ↦ ha (e j)) p x
-
 variable [CompleteSpace E] {K : ℝ≥0}
 
 /-- A comparison of the finite random norms for two coefficient laws gives a map between the
@@ -121,10 +115,8 @@ theorem exists_firstChaos_map_of_lawNorm_le
     fun s x ↦ ?_).exists
   have hle := hK s.card ((fun i : s ↦ x i) ∘ s.equivFin.symm)
   rw [Measure.lawNorm_comp_equiv, Measure.lawNorm_comp_equiv,
-    ← hi.eNorm_sum_compLp_comp_eq_lawNorm ha Subtype.val_injective,
-    ← hj.eNorm_sum_compLp_comp_eq_lawNorm hb Subtype.val_injective,
-    s.sum_coe_sort (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)),
-    s.sum_coe_sort (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (b i))] at hle
+    ← hi.eNorm_sum_toSpanSingleton_compLp_eq_lawNorm ha x s,
+    ← hj.eNorm_sum_toSpanSingleton_compLp_eq_lawNorm hb x s] at hle
   simpa only [LinearMap.id_apply, ENNReal.toReal_mul, toReal_eNorm, ENNReal.coe_toReal]
     using ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) hle
 
@@ -140,11 +132,12 @@ theorem exists_firstChaos_map_iff_lawNorm_le [Infinite ι]
   refine ⟨fun ⟨T, hTK, hT⟩ n x ↦ ?_, hi.exists_firstChaos_map_of_lawNorm_le hj ha hb⟩
   let e (j : Fin n) : ι := Infinite.natEmbedding ι j
   have he : Function.Injective e := (Infinite.natEmbedding ι).injective.comp Fin.val_injective
-  have hle := T.le_of_opNorm_le (NNReal.coe_le_coe.2 hTK) (∑ j, chaosTerm a (e j) (x j))
-  rw [← hi.eNorm_sum_compLp_comp_eq_lawNorm ha he, ← hj.eNorm_sum_compLp_comp_eq_lawNorm hb he,
-    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg]
-  exact ENNReal.ofReal_le_ofReal (by
-    simpa only [map_sum, hT, ← Submodule.norm_coe, Submodule.coe_sum, coe_chaosTerm] using hle)
+  have hle := T.le_of_opENorm_le (ENNReal.coe_le_coe.2 hTK) (∑ j, chaosTerm a (e j) (x j))
+  simp only [map_sum, hT, ← Submodule.eNorm_coe, Submodule.coe_sum, coe_chaosTerm] at hle
+  rw [(hi.precomp he).eNorm_sum_toSpanSingleton_compLp_eq_lawNorm (fun j ↦ ha (e j)) x,
+    (hj.precomp he).eNorm_sum_toSpanSingleton_compLp_eq_lawNorm (fun j ↦ hb (e j)) x] at hle
+  let u : ↥(Finset.univ : Finset (Fin n)) ≃ Fin n := Equiv.subtypeUnivEquiv Finset.mem_univ
+  rwa [← Measure.lawNorm_comp_equiv u x, ← Measure.lawNorm_comp_equiv (ν := g) u x]
 
 end Law
 

@@ -27,7 +27,7 @@ identity.
 For a standard complex coordinate, the real variances are `1 / 2`, the squared modulus has
 rate-one exponential law, and the Rayleigh scale is `Real.sqrt (1 / 2)`; its absolute moment of
 order `r > -2` is `Γ (1 + r / 2)` (`integral_norm_rpow_properComplexGaussianScalar`), and its
-mean is `√π / 2` (`integral_norm_properComplexGaussianScalar`).
+mean modulus is `√π / 2` (`integral_norm_properComplexGaussianScalar`).
 `map_re_im_properComplexGaussianScalar` gives the joint law of the real and imaginary parts
 of the standard scalar law. After scaling both coordinates by `Real.sqrt 2`,
 `map_finTwo_sqrt_two_re_im_properComplexGaussianScalar` gives independent standard real Gaussians.
