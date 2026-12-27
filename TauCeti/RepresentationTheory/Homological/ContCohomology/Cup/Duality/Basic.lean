@@ -537,12 +537,13 @@ theorem dualityMap2_eq_explicitCoeff2 (x : H2 G M) (φ : H0 G (InternalHom G M N
   induction x using QuotientAddGroup.induction_on with
   | H c =>
     rw [dualityMap2_mk, explicitCoeff2_mk]
-    refine congrArg _ (Subtype.ext (funext fun q => ?_))
-    refine Eq.trans ?_ (cocyclesMap2_apply _ _ _ _ _ _ _ _ c q.1 q.2).symm
-    exact (congrArg (fun ψ : InternalHom G M N =>
-        (InternalHom.evalPairing G).flip ((c : G × G → M) q) ψ) (φ.property (q.1 * q.2))).trans <|
-      (DFunLike.congr_fun (InternalHom.evalPairing_apply φ.val) _).trans
-        (InternalHom.fixedPointsEquiv_apply φ _).symm
+    refine congrArg _ (Subtype.ext (funext fun ⟨g, h⟩ => ?_))
+    have hφ : (g * h) • (φ : InternalHom G M N) = φ := φ.property (g * h)
+    -- `rw` cannot see this application of `cocyclesMap2`, which is stated along the identity of `G`
+    refine Eq.trans ?_ (cocyclesMap2_apply _ _ _ _ _ _ _ _ c g h).symm
+    dsimp only
+    rw [hφ, AddMonoidHom.flip_apply, InternalHom.evalPairing_apply]
+    exact (InternalHom.fixedPointsEquiv_apply φ _).symm
 
 /-- `α₂` is the `(0,2)` evaluation cup with its arguments swapped: graded commutativity in
 bidegree `(2,0)`, where the sign is `1` (`explicitCup02_eq_cup20_flip` along the evaluation

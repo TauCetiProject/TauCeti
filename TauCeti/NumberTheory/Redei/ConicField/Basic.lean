@@ -84,16 +84,21 @@ theorem isConicFieldOf_iff :
 
 variable {sa sb r : F}
 
+/-- At a point of the conic `x² - a y² - b z² = 0` with `a` not a square and `b, z ≠ 0`, the element
+`x + y √a` is nonzero. -/
+theorem algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq (hsa : sa ^ 2 = algebraMap K F a)
+    (ha : ¬IsSquare a) (hb : b ≠ 0) (hz : z ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
+    algebraMap K F x + algebraMap K F y * sa ≠ 0 := fun h0 ↦ by
+  obtain ⟨rfl, rfl⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff ha hsa).mp h0
+  simp [hb, hz] at hpt
+
 /-- If `a` is not a square and `b`, `z` are nonzero, then a square root `r` of `x + y sa` is
 nonzero. -/
 private theorem ne_zero_of_sq_eq (hsa : sa ^ 2 = algebraMap K F a) (ha : ¬IsSquare a) (hb : b ≠ 0)
     (hz : z ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0)
     (hr : r ^ 2 = algebraMap K F x + algebraMap K F y * sa) : r ≠ 0 := by
   rintro rfl
-  obtain ⟨rfl, rfl⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff ha hsa (A := x) (B := y)).mp
-    (by rw [← hr]; ring)
-  have : b * z ^ 2 = 0 := by linear_combination -hpt
-  simp [hb, hz] at this
+  exact algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hsa ha hb hz hpt (by simpa using hr.symm)
 
 /-- **The conjugate square root.** Let `x² - a y² - b z² = 0`, and let `sa`, `sb` be square roots of
 `a`, `b`. If `a` is not a square or `r ≠ 0`, then for a square root `r` of `x + y sa` there is a

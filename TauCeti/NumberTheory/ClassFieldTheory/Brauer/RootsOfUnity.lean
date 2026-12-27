@@ -48,8 +48,6 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 * `range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the `n`-torsion invariants.
 * `toRatAddCircle_h2MuEquivZMod`, `toRatAddCircle_explicitH2MuEquivZMod`: the forward
   identifications respect the Brauer invariant.
-* `explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow`: in the units, the power map `μₙ → μₘ` is
-  multiplication by `n / m`.
 * `explicitH2MuEquivZMod_kummerCoeffPow`: the power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m`.
 * `invMap_h2MuToBr_h2MuEquivZMod_symm`: the inverse has the prescribed Brauer invariant.
 * `h2MuEquivZMod_eq_iff`: the invariant characterizes each residue.
@@ -174,30 +172,6 @@ theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
     ZMod.toRatAddCircle n (explicitH2MuEquivZMod F hn x) =
       invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
   rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- In the units of the separable closure, the power map `μₙ → μₘ` is multiplication by `n / m`
-on second cohomology classes, for `m ∣ n`. -/
-theorem explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow {m : ℕ} (h : m ∣ n)
-    (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
-    ContCohomology.explicitCoeff2 _ _ (kummerCoeffInclHom F m) continuous_of_discreteTopology
-        (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h) continuous_of_discreteTopology x) =
-      (n / m) • ContCohomology.explicitCoeff2 _ _ (kummerCoeffInclHom F n)
-        continuous_of_discreteTopology x := by
-  let q : UnitsCoeff F →+[AbsoluteGaloisGroup F] UnitsCoeff F :=
-    SMulCommClass.toDistribMulActionHom _ _ (n / m)
-  have hq : (kummerCoeffInclHom F m).comp (kummerCoeffPow F h) =
-      q.comp (kummerCoeffInclHom F n) := by
-    refine DistribMulActionHom.ext fun y ↦ Additive.toMul.injective ?_
-    change (kummerCoeffInclHom F m (kummerCoeffPow F h y)).toMul =
-      ((n / m) • kummerCoeffInclHom F n y).toMul
-    rw [toMul_nsmul, kummerCoeffInclHom_apply, kummerCoeffInclHom_apply, toMul_kummerCoeffIncl,
-      toMul_kummerCoeffIncl, coe_toMul_kummerCoeffPow]
-  rw [← AddMonoidHom.comp_apply, ← ContCohomology.explicitCoeff2_comp]
-  simp only [hq]
-  rw [ContCohomology.explicitCoeff2_comp _ _ _ q continuous_of_discreteTopology
-    continuous_of_discreteTopology, AddMonoidHom.comp_apply,
-    ContCohomology.explicitCoeff2_eq_nsmul _ _ q _ fun _ ↦ rfl]
 
 /-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`. -/
 theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hm : IsUnit (m : F)) (hn : IsUnit (n : F))

@@ -20,7 +20,7 @@ The base field is arbitrary. The predicate `IsBorelOverAlgClosed` includes the c
 base field is algebraically closed, so the statements carry no separate hypothesis on the field.
 
 Containment in the identity component follows from
-`CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected` and
+`HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker` and
 `HopfIdeal.identityComponent_le_of_le`. Borel maximality is transported by the
 closed-subgroup comparison in `Borel.Subgroup`.
 
@@ -58,8 +58,8 @@ theorem isBorelOverAlgClosed_comap_identityComponent_iff
   have hCI : HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) ≤ I := by
     intro x hx
     apply (CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj I x).mp
-    exact CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-      (CommHopfAlgCat.mkQuotient H.obj I) (mem_toIdeal.mpr hx)
+    exact HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+      (CommHopfAlgCat.mkQuotient H.obj I).hom (mem_toIdeal.mpr hx)
   apply (toIdeal_le_toIdeal).mp
   exact (kerOfSurjective_toIdeal _ _).le.trans
     ((FiniteTypeCommHopfAlgCat.mkQuotient_ker _ _).le.trans

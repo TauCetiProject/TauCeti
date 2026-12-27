@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.Basic
+public import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.Hom
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.RootsOfUnity
-import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.FiniteModule
 
 /-!
@@ -16,9 +15,9 @@ import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.FiniteModule
 Let `F` be a field with absolute Galois group `Γ`, and let `u_{E/F,n} = Res_{E/F} μ_n / μ_n` be a
 finite level of Kaletha's profinite group `u` (`TauCeti.KalethaGroup`). If `n` divides `[E : F]`,
 the norm `Res_{E/F} μ_n → μ_n` is trivial on `μ_n`, because it is the power `[E : F]` there. So it
-descends to an equivariant map `N : u_{E/F,n} → μ_n`. For a nonarchimedean local field `F` this
-file proves that `N` is an isomorphism on `H²(Γ, -)`. With the invariant of local class field theory
-this gives
+descends to an equivariant map `N : u_{E/F,n} → μ_n` (`TauCeti.KalethaGroup.levelNorm`). For a
+nonarchimedean local field `F` this file proves that `N` is an isomorphism on `H²(Γ, -)`. With the
+invariant of local class field theory this gives
 
 ```text
 H²(Γ, u_{E/F,n}) ≃ H²(Γ, μ_n) ≃ ℤ/n,
@@ -36,14 +35,11 @@ equivariant map from `u_{E/F,n}` is determined by its restriction to the factor 
 
 ## Main definitions
 
-* `TauCeti.KalethaGroup.levelNorm`: the map `N : u_{E/F,n} → μ_n`, for `n ∣ [E : F]`.
 * `TauCeti.KalethaGroup.levelInvariant`: the isomorphism `H²(Γ, u_{E/F,n}) ≃ ℤ/n` for a
   nonarchimedean local field.
 
 ## Main results
 
-* `TauCeti.KalethaGroup.exists_zsmul_levelNorm_eq`: every equivariant map `u_{E/F,n} → μ_n` is a
-  multiple of `N`.
 * `TauCeti.KalethaGroup.explicitCoeff2_levelNorm_bijective`: `N` is bijective on `H²(Γ, -)`.
 * `TauCeti.KalethaGroup.levelInvariant_transition`: the transition maps of `u` are the reductions
   `ℤ/n' → ℤ/n`.
@@ -60,72 +56,6 @@ noncomputable section
 namespace TauCeti.KalethaGroup
 
 open ContCohomology
-
-section Norm
-
-variable {F : Type*} [Field F]
-
-/-- **The norm of a finite level**: if `n` divides `[E : F]`, the norm `Res_{E/F} μ_n → μ_n` is
-trivial on `μ_n`, so it descends to `u_{E/F,n} = Res_{E/F} μ_n / μ_n`. -/
-def levelNorm (i : Index F) (hi : i.exponent ∣ Module.finrank F i.field) :
-    Level i →+[AbsoluteGaloisGroup F] KummerCoeff F i.exponent :=
-  CoindQuotient.liftHom (DiscreteCoind.trace (AbsoluteGaloisGroup F) i.subgroup _) fun m => by
-    obtain ⟨c, hc⟩ := hi
-    have h : i.subgroup.index = i.exponent * c := by
-      rw [← hc]
-      exact (IntermediateField.finrank_eq_fixingSubgroup_index _ i.field.toIntermediateField).symm
-    rw [DiscreteCoind.trace_unit, h, mul_comm, mul_nsmul, nsmul_additive_rootsOfUnity_eq_zero]
-
-variable {i : Index F} (hi : i.exponent ∣ Module.finrank F i.field)
-
-/-- The norm of the class of the coinduced function supported on `Γ_E * g` with value `ζ` at `g`
-is `g⁻¹ ζ`. -/
-@[simp]
-theorem levelNorm_single (g : AbsoluteGaloisGroup F) (ζ : KummerCoeff F i.exponent) :
-    levelNorm i hi (Level.single i g ζ) = g⁻¹ • ζ := by
-  rw [Level.single_apply, levelNorm, CoindQuotient.liftHom_mk, DiscreteCoind.trace_single]
-
-/-- The norm of a finite level is surjective. -/
-theorem levelNorm_surjective : Function.Surjective (levelNorm i hi) := fun ζ =>
-  ⟨Level.single i 1 ζ, by rw [levelNorm_single, inv_one, one_smul]⟩
-
-/-- The norms are compatible with the transition maps `u_{E'/F,n'} → u_{E/F,n}` and the power maps
-`μ_{n'} → μ_n`. -/
-theorem levelNorm_transition {j : Index F} (h : i ≤ j)
-    (hj : j.exponent ∣ Module.finrank F j.field) (x : Level j) :
-    levelNorm i hi (transition h x) = kummerCoeffPow F h.2 (levelNorm j hj x) := by
-  have key : ((levelNorm i hi).comp (transition h) : Level j →+ KummerCoeff F i.exponent) =
-      ((kummerCoeffPow F h.2).comp (levelNorm j hj) : Level j →+ KummerCoeff F i.exponent) :=
-    CoindQuotient.addMonoidHom_ext_single j.isOpen_subgroup fun g ζ => by
-      rw [← Level.single_apply]
-      -- unfold the coercions to additive homomorphisms
-      change levelNorm i hi (transition h (Level.single j g ζ)) =
-        kummerCoeffPow F h.2 (levelNorm j hj (Level.single j g ζ))
-      rw [transition_single, levelNorm_single, levelNorm_single, map_smul]
-  exact DFunLike.congr_fun key x
-
-/-- **Every equivariant map `u_{E/F,n} → μ_n` is a multiple of the norm**, for `n ∣ [E : F]`. -/
-theorem exists_zsmul_levelNorm_eq
-    (f : Level i →+[AbsoluteGaloisGroup F] KummerCoeff F i.exponent) :
-    ∃ k : ℤ, ∀ x, f x = k • levelNorm i hi x := by
-  have hc : IsAddCyclic (KummerCoeff F i.exponent) :=
-    isAddCyclic_of_surjective _
-      (kummerCoeffAddEquivZMod i.natCast_exponent_ne_zero.isUnit).symm.surjective
-  obtain ⟨k, hk⟩ := AddMonoidHom.map_addCyclic
-    ((f : Level i →+ KummerCoeff F i.exponent).comp (Level.single i 1))
-  have key : (f : Level i →+ KummerCoeff F i.exponent) =
-      k • (levelNorm i hi : Level i →+ KummerCoeff F i.exponent) :=
-    CoindQuotient.addMonoidHom_ext_single i.isOpen_subgroup fun g ζ => by
-      have hg : Level.single i g ζ = g⁻¹ • Level.single i 1 ζ := by
-        rw [Level.smul_single, inv_inv, one_mul]
-      rw [← Level.single_apply]
-      -- unfold the coercions to additive homomorphisms
-      change f (Level.single i g ζ) = k • levelNorm i hi (Level.single i g ζ)
-      rw [levelNorm_single, hg, map_smul, smul_comm k]
-      exact congrArg _ (hk ζ)
-  exact ⟨k, DFunLike.congr_fun key⟩
-
-end Norm
 
 section Nonarchimedean
 
