@@ -33,8 +33,8 @@ times, from every initial time and point
 (`TauCeti.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField`). An
 arbitrary time-dependent vector field need not have this property, as `x' = x²` on `ℝ` shows; here
 it comes from right invariance. Right translation by `k` carries `(a t)^R` to itself, so it carries
-solutions to solutions (`TauCeti.timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem`),
-and whether the flow of `X` from time `s` reaches time `t` does not depend on the initial point.
+solutions to solutions. Whether the flow from `s` reaches `t` is independent of the initial point,
+even for arbitrary `a` (`TauCeti.mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one`).
 The pairs `(s, t)` for which it does form an open set containing the diagonal, closed under
 composition of flows, and therefore, for fixed `s`, the times `t` reached from `s` form a closed and
 open subset of `ℝ`, which is all of `ℝ`. No compactness of `G` and no bound on `a` is involved.
@@ -121,7 +121,7 @@ of the group equation `g' = dR_g (a t)` with `g s = 1`. For a `C¹` curve `a` on
 on a complete space without boundary, this solution exists for all times
 (`TauCeti.hasMFDerivAt_rightEvolution`) and is unique
 (`TauCeti.eq_rightEvolution_mul_of_hasMFDerivAt`). In general it is the value at `1` of the
-time-dependent flow of `t ↦ (a t)^R`, which is a junk value where that flow is undefined. -/
+time-dependent flow of `t ↦ (a t)^R`, which equals `1` where that flow is undefined. -/
 def rightEvolution (a : ℝ → E) (s t : ℝ) : G :=
   timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (G := G) (a u) x) s t 1
 
@@ -136,43 +136,55 @@ theorem rightEvolution_def (a : ℝ → E) (s t : ℝ) :
 theorem rightEvolution_self (a : ℝ → E) (s : ℝ) : rightEvolution I G a s s = 1 :=
   timeDependentFlowOf_self _ s 1
 
-section Complete
-
-variable [ContMDiffMul I 2 G] {a : ℝ → E} (ha : ContDiff ℝ 1 a) {s t : ℝ}
-
-include ha
-
-variable [T2Space G]
-
-/-- **Right translation preserves solutions of the group equation.** If the flow of
-`t ↦ (a t)^R` from time `s` to time `t` is defined at `g`, it is defined at `g * k`, with value the
-right translate by `k` of its value at `g`. -/
-theorem timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem {g : G}
-    (h : ((s, t), g) ∈
-      timeDependentFlowDomain fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) (k : G) :
-    ((s, t), g * k) ∈
-        timeDependentFlowDomain (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) ∧
-      timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t (g * k) =
-        timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g *
-          k := by
-  have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
-    (by norm_num) ha
-  -- Right translation by `k` relates the field `(a u)^R` to itself, so it intertwines the flow.
-  have hf : MDifferentiable I I (· * k) := contMDiff_mul_right.mdifferentiable one_ne_zero
-  have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x k
-  exact ⟨hf.mem_timeDependentFlowDomain hX hXY h,
-    (hf.apply_timeDependentFlowOf hX hX hXY h).symm⟩
-
-/-- Whether the flow of `t ↦ (a t)^R` from time `s` reaches time `t` does not depend on the initial
-point. -/
-private theorem mem_timeDependentFlowDomain_iff_one {g : G} :
+/-- Whether the flow of `t ↦ (a t)^R` reaches time `t` from `s` does not depend on the initial
+point. Right translation transports integral curves even for arbitrary coefficients `a`. -/
+theorem mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one [ContMDiffMul I 1 G]
+    {a : ℝ → E} {s t : ℝ} {g : G} :
     ((s, t), g) ∈
         timeDependentFlowDomain (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) ↔
       ((s, t), (1 : G)) ∈
         timeDependentFlowDomain (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha h g⁻¹).1
-  · simpa using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha h g).1
+  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
+  have hmul (k : G) {x : G} (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+      ((s, t), x * k) ∈ timeDependentFlowDomain X :=
+    (contMDiff_mul_right.mdifferentiable one_ne_zero).mem_timeDependentFlowDomain
+      (fun u z ↦ mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) z k) h
+  exact ⟨fun h ↦ by simpa using hmul g⁻¹ h, fun h ↦ by simpa using hmul g h⟩
+
+section Evolution
+
+variable [ContMDiffMul I 2 G] [T2Space G] {a : ℝ → E} (ha : ContDiff ℝ 1 a) {s t : ℝ}
+
+include ha
+
+/-- **The flow of the group equation is left multiplication by the right evolution.** This
+holds even without completeness, since right translation preserves the domain in both directions
+and the flow fixes the initial point outside the domain. -/
+theorem timeDependentFlowOf_mulRightInvariantVectorField (g : G) :
+    timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g =
+      rightEvolution I G a s t * g := by
+  have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
+    (by norm_num) ha
+  have hf : MDifferentiable I I (· * g) := contMDiff_mul_right.mdifferentiable one_ne_zero
+  have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x g
+  have h := hf.apply_timeDependentFlowOf_of_mem_imp (s := s) (t := t) (x := 1)
+    (fun _ _ ↦ hX.contMDiffAt) hXY
+    (mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a)).mp
+  simpa [rightEvolution_def] using h.symm
+
+/-- **Uniqueness for the group equation.** A solution `γ` of `γ' = dR_γ (a t)` on an open interval
+containing `s` and `t` is the right translate by `γ s` of the right evolution:
+`γ t = rightEvolution I G a s t * γ s`. -/
+theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
+    (hγ : ∀ u ∈ Ioo b₁ b₂, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u))))
+    (hs : s ∈ Ioo b₁ b₂) (ht : t ∈ Ioo b₁ b₂) :
+    γ t = rightEvolution I G a s t * γ s := by
+  rw [← timeDependentFlowOf_mulRightInvariantVectorField ha,
+    timeDependentFlowOf_eq_of_hasMFDerivAt
+      (fun _ _ ↦
+        (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha).contMDiffAt)
+      hγ hs ht]
 
 variable [BoundarylessManifold I G] [CompleteSpace E]
 
@@ -198,11 +210,11 @@ theorem isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVect
       (hopen.preimage (by fun_prop)).mem_nhds (mem_timeDependentFlowDomain_self hX t 1)
     obtain ⟨u, hut, hsu⟩ := mem_closure_iff_nhds.1 ht _ hN
     exact (timeDependentFlowOf_trans_of_mem hX hsu
-      ((mem_timeDependentFlowDomain_iff_one ha).2 hut)).1
+      ((mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a)).2 hut)).1
   rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
   rintro ⟨s, x⟩
   refine eq_univ_of_forall fun τ ↦ ?_
-  have h := (mem_timeDependentFlowDomain_iff_one ha (g := x)).2
+  have h := (mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a) (g := x)).2
     ((key s).symm ▸ mem_univ (s + τ) : s + τ ∈ {t | ((s, t), (1 : G)) ∈ _})
   rwa [mem_timeDependentFlowDomain, add_sub_cancel_left, mem_flowDomain] at h
 
@@ -215,14 +227,6 @@ theorem mem_timeDependentFlowDomain_mulRightInvariantVectorField (s t : ℝ) (g 
     (isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
       ha).mem_flowDomain _ _
 
-/-- **The flow of the group equation is left multiplication by the right evolution.** The solution
-of `g' = dR_g (a t)` through `g` at time `s` is at `rightEvolution I G a s t * g` at time `t`. -/
-theorem timeDependentFlowOf_mulRightInvariantVectorField (g : G) :
-    timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g =
-      rightEvolution I G a s t * g := by
-  simpa [rightEvolution_def] using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha
-    (mem_timeDependentFlowDomain_mulRightInvariantVectorField ha s t 1) g).2
-
 /-- **The right evolution solves the group equation**: its velocity at time `t` is
 `dR_g (a t)` at its value `g`. -/
 theorem hasMFDerivAt_rightEvolution (s t : ℝ) :
@@ -232,20 +236,6 @@ theorem hasMFDerivAt_rightEvolution (s t : ℝ) :
   hasMFDerivAt_timeDependentFlowOf
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha)
     (mem_timeDependentFlowDomain_mulRightInvariantVectorField ha s t 1)
-
-/-- **Uniqueness for the group equation.** A solution `γ` of `γ' = dR_γ (a t)` on an open interval
-containing `s` and `t` is the right translate by `γ s` of the right evolution:
-`γ t = rightEvolution I G a s t * γ s`. -/
-theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
-    (hγ : ∀ u ∈ Ioo b₁ b₂, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u))))
-    (hs : s ∈ Ioo b₁ b₂) (ht : t ∈ Ioo b₁ b₂) :
-    γ t = rightEvolution I G a s t * γ s := by
-  rw [← timeDependentFlowOf_mulRightInvariantVectorField ha,
-    timeDependentFlowOf_eq_of_hasMFDerivAt
-      (fun _ _ ↦
-        (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha).contMDiffAt)
-      hγ hs ht]
 
 /-- **The cocycle law.** Evolving from time `s` to time `t` and then from `t` to `u` is evolving
 from `s` to `u`. -/
@@ -262,7 +252,7 @@ theorem rightEvolution_symm (s t : ℝ) :
     rightEvolution I G a t s = (rightEvolution I G a s t)⁻¹ := by
   rw [eq_inv_iff_mul_eq_one, rightEvolution_mul_rightEvolution ha, rightEvolution_self]
 
-end Complete
+end Evolution
 
 /-- **Smooth dependence of the right evolution on the times.** For a `C^n` curve `a` in the Lie
 algebra, `1 ≤ n`, of a Lie group modelled on a complete space without boundary whose multiplication

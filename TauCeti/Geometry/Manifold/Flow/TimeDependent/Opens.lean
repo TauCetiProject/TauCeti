@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
 /-!
 # Time-dependent flows on open submanifolds
@@ -16,13 +17,15 @@ Let `X` be a time-dependent vector field on a manifold `M` and `U` an open subse
 tangent spaces of `U` are those of `M`, so `X` restricts to a time-dependent vector field on `U`,
 with the same values. This file compares the two.
 
-* Restriction preserves regularity: a jointly `C^n` time-dependent field restricts to a jointly
+* A time-dependent field jointly `C^n` on `ℝ × U` restricts to a jointly
   `C^n` field on `U` (`TauCeti.contMDiff_timeDependentField_opens`). Conversely, a field which on
   `U` is a jointly `C^n` field of `U`, for times in an open set, is jointly `C^n` there
   (`TauCeti.contMDiffAt_timeDependentField_of_opens`); this glues local constructions.
-* The flow of the restriction is the flow of `X`, as long as it is defined: if the flow of the
-  restriction runs from `(s, x)` up to time `t`, so does the flow of `X`, and the two agree
-  (`TauCeti.timeDependentFlowOf_restrict_opens`). Their differentials agree as well
+* Wherever the restricted flow is defined, so is the ambient flow, without any regularity
+  assumptions (`TauCeti.mem_timeDependentFlowDomain_of_restrict_opens`).
+* On a Hausdorff `C¹` manifold, if `X` is jointly `C¹` on `ℝ × U`, these values agree
+  (`TauCeti.timeDependentFlowOf_restrict_opens`). When the model is complete and `U` is
+  boundaryless, the differentials agree as well
   (`TauCeti.mfderiv_timeDependentFlowOf_restrict_opens_apply`).
 
 So local computations with a flow, for instance with forms only defined on `U`, may be carried out
@@ -45,15 +48,16 @@ section Regularity
 
 variable [IsManifold I 1 M]
 
-/-- **A jointly `C^n` time-dependent vector field restricts to a jointly `C^n` field on every open
-submanifold.** -/
+/-- **A time-dependent vector field jointly `C^n` on `ℝ × U` restricts to a jointly `C^n` field
+on the open submanifold `U`.** -/
 theorem contMDiff_timeDependentField_opens {n : ℕ∞ω} {X : ℝ → (x : M) → TangentSpace I x}
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M))) :
+    (hX : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent n
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M))) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
       (fun p : ℝ × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := fun p ↦
-  Manifold.contMDiffAt_tangentBundle_opens_iff.2 ((hX _).comp p
-    (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd)).contMDiffAt)
+  Manifold.contMDiffAt_tangentBundle_opens_iff.2
+    ((hX.contMDiffAt (prod_mem_nhds univ_mem (U.isOpen.mem_nhds p.2.property))).comp p
+      (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd)).contMDiffAt)
 
 /-- **A time-dependent vector field is `C^n` where it agrees with a `C^n` field on an open
 submanifold.** If, for times in an open set `T`, the time-dependent field `X` on `M` is on `U` the
@@ -90,43 +94,37 @@ end Regularity
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
-  {X : ℝ → (x : M) → TangentSpace I x}
-  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-    (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-  {s t : ℝ} {y : U}
+variable {X : ℝ → (x : M) → TangentSpace I x} {s t : ℝ} {y : U}
+
+/-- Membership in the domain of the restricted flow implies membership in that of the ambient
+flow, without any regularity assumptions on the field. -/
+theorem mem_timeDependentFlowDomain_of_restrict_opens
+    (h : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U) (fun u z ↦ X u z)) :
+    ((s, t), (y : M)) ∈ timeDependentFlowDomain X :=
+  (contMDiff_subtypeVal.mdifferentiable one_ne_zero).mem_timeDependentFlowDomain
+    (fun _ z ↦ Manifold.mfderiv_subtype_val_apply z _) h
+
+variable [T2Space M] [IsManifold I 1 M]
+  (hX : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent 1
+    (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M)))
 include hX
 
-omit [BoundarylessManifold I M] in
-/-- **The flow of a restriction to an open submanifold is the ambient flow.** If the flow of the
-restriction of `X` to an open submanifold `U` runs from `(s, y)` up to time `t`, then so does the
-flow of `X`, and the two flows agree at time `t`. -/
+/-- **The flow of a restriction to an open submanifold is the ambient flow** wherever the
+restricted flow is defined. Only regularity over `U` is needed. -/
 theorem timeDependentFlowOf_restrict_opens
     (h : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U) (fun u z ↦ X u z)) :
-    ((s, t), (y : M)) ∈ timeDependentFlowDomain X ∧
-      (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t y : M) =
-        timeDependentFlowOf X s t y := by
-  have hXU := contMDiff_timeDependentField_opens (U := U) hX
-  obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  -- The trajectory of the restriction, read in `M`, solves the equation of `X`.
-  have hγ (u : ℝ) (hu : u ∈ Ioo a b) : HasMFDerivAt 𝓘(ℝ, ℝ) I
-      (fun u ↦ (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s u y : M)) u
-      ((1 : ℝ →L[ℝ] ℝ).smulRight
-        (X u (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s u y))) := by
-    have hc := hasMFDerivAt_timeDependentFlowOf hXU (hab u hu)
-    refine ((contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt.comp u
-      hc).congr_mfderiv (ContinuousLinearMap.ext fun r ↦ ?_)
-    exact Manifold.mfderiv_subtype_val_apply _ _
-  have hy : (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s s y : M) = y := by
-    exact congrArg Subtype.val (timeDependentFlowOf_self _ s y)
-  refine ⟨hy ▸ mem_timeDependentFlowDomain_of_hasMFDerivAt hγ hs ht, ?_⟩
-  rw [← timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX.contMDiffAt) hγ hs ht, hy]
+    (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t y : M) =
+      timeDependentFlowOf X s t y :=
+  (contMDiff_subtypeVal.mdifferentiable one_ne_zero).apply_timeDependentFlowOf
+    (fun _ z ↦ hX.contMDiffAt (prod_mem_nhds univ_mem (U.isOpen.mem_nhds z.property)))
+    (fun _ z ↦ Manifold.mfderiv_subtype_val_apply z _) h
 
 /-- **The differential of the flow of a restriction to an open submanifold is that of the ambient
 flow.** If the flow of the restriction of `X` to an open submanifold `U` runs from `(s, y)` up to
 time `t`, then its differential at `y` is the differential at `y` of the flow of `X`, the tangent
 spaces of `U` and `M` being the same. -/
-theorem mfderiv_timeDependentFlowOf_restrict_opens_apply [FiniteDimensional ℝ E]
+theorem mfderiv_timeDependentFlowOf_restrict_opens_apply [CompleteSpace E]
+    [BoundarylessManifold I U]
     (h : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U) (fun u z ↦ X u z)) (v : E) :
     mfderiv I I (timeDependentFlowOf X s t) y v =
       mfderiv I I (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t) y v := by
@@ -136,7 +134,7 @@ theorem mfderiv_timeDependentFlowOf_restrict_opens_apply [FiniteDimensional ℝ 
       Subtype.val ∘ timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t := by
     filter_upwards [((isOpen_timeDependentFlowDomain hXU).preimage
       (by fun_prop : Continuous fun z : U ↦ ((s, t), z))).mem_nhds h] with z hz
-    exact (timeDependentFlowOf_restrict_opens hX hz).2.symm
+    exact (timeDependentFlowOf_restrict_opens hX hz).symm
   -- The three differentials are read in the model space `E`, which is every tangent space.
   have h₁ : (mfderiv I I (timeDependentFlowOf X s t) y v : E) =
       mfderiv I I (timeDependentFlowOf X s t ∘ Subtype.val) y v :=
