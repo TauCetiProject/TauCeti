@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # The Serre spectral sequence of a fibration over a sphere
@@ -483,8 +484,7 @@ theorem isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber (K : Type) [Ring K
   · refine IsZero.of_iso ?_ (sphereSerreSpectralSequenceFirstPageXIsoTopCell (n := 2) rfl K hg
       (by lia) q (a, 1) rfl (by dsimp only; lia))
     have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-      isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_sphere (by
-        rw [← Module.finrank_eq_rank, finrank_euclideanSpace]; norm_num) 0 zero_le_one)
+      TauCeti.pathConnectedSpace_euclideanSphere 1 0
     let γ := PathConnectedSpace.somePath
       (sphereTopCellCenter (rfl : Fintype.card (Fin 3) = 2 + 1))
       (spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1))

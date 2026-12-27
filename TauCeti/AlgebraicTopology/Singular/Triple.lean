@@ -371,16 +371,12 @@ lemma singularHomologyδ_comp_singularHomologyMap_totalToOuter {X : TopCat.{w}}
     (ofInclusions (hss'.trans hs't) htr).singularHomologyδ R n m h ≫
         TopPair.singularHomologyMap (totalToOuter.app (ofInclusions hss' hs't)) R m =
       (ofInclusions hs't htr).singularHomologyδ R n m h := by
-  have hπ := TopPair.singularHomologyπ_naturality (R := R)
-    (f := totalToOuter.app (ofInclusions hss' hs't)) (n := m)
-  rw [totalToOuter_app_fst] at hπ
   rw [singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h,
     singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h]
   -- The homology of `t` is the target of `δ` and the source of `π` only up to unfolding, so the
   -- composite is reassociated as a term.
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hπ.symm.trans ((congrArg (· ≫ _)
-    ((congrArg (SSet.homologyMap · R m) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ R m))).trans (Category.id_comp _))))
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((ofInclusions hss' hs't).singularHomologyπ_comp_singularHomologyMap_totalToOuter R m))
 
 /-- The connecting morphisms of two triples of nested subsets of a space agree, up to the
 transports along the equalities of the pairs, when the subsets do. -/
