@@ -46,6 +46,8 @@ coefficientwise because `|xᵏ| ≤ ‖1‖ |x|ᵏ` (`TauCeti.AmiceRing.isUnit_o
   Laurent monomials and its integral subring
   `O_E = TauCeti.IsConvolutionRing.integral (amiceCoeff R)`, all from
   `TauCeti.instIsConvolutionRingAmiceCoeff`.
+* `TauCeti.AmiceRing.integralEquiv`: for a complete nonarchimedean field `K`, the Amice ring over
+  `𝒪[K]` is the integral Amice ring `O_E` over `K`.
 * `TauCeti.RobbaRing.boundedToAmice`: the embedding of the bounded Robba ring into `E`.
 
 ## Main results
@@ -75,7 +77,7 @@ coefficientwise because `|xᵏ| ≤ ‖1‖ |x|ᵏ` (`TauCeti.AmiceRing.isUnit_o
 public section
 
 open Filter Topology
-open scoped DiscreteConvolution PowerSeries LaurentSeries
+open scoped DiscreteConvolution PowerSeries LaurentSeries NormedField Valued
 
 namespace TauCeti
 
@@ -379,6 +381,25 @@ theorem isUnit_one_sub {x : AmiceRing R} (hx : laurentGaussNorm 1 (x : ℤ → R
   linarith [norm_coe_pow_apply_le x M n]
 
 end Ring
+
+section Integer
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+
+omit [CompleteSpace K] in
+/-- A family in `𝒪[K]` belongs to the Amice ring over `𝒪[K]` exactly when it does over `K`. -/
+theorem mem_amiceCoeff_integer_iff {a : ℤ → 𝒪[K]} :
+    a ∈ amiceCoeff 𝒪[K] ↔ (fun n ↦ (a n : K)) ∈ amiceCoeff K := by
+  simp only [mem_amiceCoeff, AddSubgroupClass.coe_norm]
+  exact and_congr_right fun _ ↦ IsInducing.subtypeVal.tendsto_nhds_iff
+
+variable (K) in
+/-- **The Amice ring over `𝒪[K]` is the integral Amice ring `O_E`**, the subring of the Amice ring
+over `K` of series with coefficients in the closed unit ball. -/
+noncomputable abbrev integralEquiv : AmiceRing 𝒪[K] ≃+* integral (amiceCoeff K) :=
+  IsConvolutionRing.integralEquiv fun _ ↦ mem_amiceCoeff_integer_iff
+
+end Integer
 
 end AmiceRing
 
