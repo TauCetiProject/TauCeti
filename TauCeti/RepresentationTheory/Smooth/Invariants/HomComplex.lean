@@ -5,25 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
 public import TauCeti.Algebra.Homology.LinearHomComplex.Single
-public import TauCeti.RepresentationTheory.Smooth.Projective
+public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 
 /-!
-# Unbounded derived invariants and the Hom complex out of `A[G ⧸ U]`
+# The complex of invariants as the Hom complex out of `A[G ⧸ U]`
 
 Let `U` be an open subgroup of a topological group `G`. The Hom complex from `A[G ⧸ U]`, placed in
 degree zero, to a cochain complex `X` of smooth representations is the complex `X^U` of
-`U`-invariants. If `U` is compact of invertible pro-order in `A`, then `A[G ⧸ U]` is projective, so
-this complex computes the derived Hom out of `A[G ⧸ U]` for every unbounded `X`, without a
-resolution of `X`.
+`U`-invariants. There is no condition on `X`, on the order of `U` or on its compactness.
 
-## Main definitions
+## Main definitions and results
 
 * `TauCeti.SmoothRep.linearHomComplexOfMulActionQuotientIso`: the natural isomorphism
   `Hom^•(A[G ⧸ U][0], X) ≅ X^U`.
-* `TauCeti.SmoothRep.derivedHomOfMulActionQuotientIso`: `RHom(A[G ⧸ U], X) ≅ X^U` in `D(A)`, for
-  `U` compact open of invertible pro-order in `A`.
+* `TauCeti.SmoothRep.linearHomComplexOfMulActionQuotientIso_hom_app_f_apply`: its value on a
+  cochain.
 
 ## References
 
@@ -34,9 +31,9 @@ resolution of `X`.
 
 public section
 
-open CategoryTheory DerivedCategory Opposite Representation
+open CategoryTheory CochainComplex.HomComplex Opposite Representation
 
-universe t t' u v
+universe u v
 
 namespace TauCeti.SmoothRep
 
@@ -52,24 +49,17 @@ noncomputable def linearHomComplexOfMulActionQuotientIso :
   CochainComplex.linearHomComplexSingleSourceIso A _ ≪≫
     NatIso.mapHomologicalComplex (linearCoyonedaObjIsoInvariantsFunctor A U) _
 
-variable [CompactSpace U]
-  [HasKInjectiveResolutions (SmoothRep.{max u v} A G)]
-  [HasDerivedCategory.{t} (SmoothRep.{max u v} A G)]
-  [HasDerivedCategory.{t'} (ModuleCat.{max u v} A)]
-
-/-- **Derived invariants of an unbounded complex.** For a compact open subgroup `U` of invertible
-pro-order in `A`, the derived Hom complex `RHom(A[G ⧸ U], X)` of a cochain complex `X` of smooth
-representations is the complex `X^U` of `U`-invariants. -/
-noncomputable def derivedHomOfMulActionQuotientIso
-    (hU : HasUnitProOrder A U) (X : CochainComplex (SmoothRep.{max u v} A G) ℤ) :
-    ((derivedHom A (SmoothRep.{max u v} A G)).obj (op (Q.obj ((CochainComplex.singleFunctor _ 0).obj
-      (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G)))))))).obj (Q.obj X) ≅
-      Q.obj (((invariantsFunctor A (U : Subgroup G)).mapHomologicalComplex (ComplexShape.up ℤ)).obj
-        X) :=
-  have := projective_ofMulAction_quotient U hU
-  have := CochainComplex.isKProjective_of_projective ((CochainComplex.singleFunctor _ 0).obj
-    (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))))) 0
-  derivedHomQObjIsoOfIsKProjective A _ X ≪≫
-    Q.mapIso ((linearHomComplexOfMulActionQuotientIso A U).app X)
+/-- In degree `n`, the isomorphism `Hom^•(A[G ⧸ U][0], X) ≅ X^U` sends a cochain to the invariant
+vector that represents the morphism `A[G ⧸ U] ⟶ X.X n` of which it consists. By
+`coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply` this is the value at the coset `U`. -/
+theorem linearHomComplexOfMulActionQuotientIso_hom_app_f_apply
+    (X : CochainComplex (SmoothRep.{max u v} A G) ℤ) (n : ℤ)
+    (α : Cochain ((CochainComplex.singleFunctor _ 0).obj
+      (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))))) X n) :
+    ((linearHomComplexOfMulActionQuotientIso A U).hom.app X).f n α =
+      ((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app (X.X n)).hom
+        (Cochain.fromSingleEquiv (zero_add n) α) :=
+  congrArg ((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app (X.X n)).hom
+    (CochainComplex.linearHomComplexSingleSourceIso_hom_app_f_apply _ X n α)
 
 end TauCeti.SmoothRep
