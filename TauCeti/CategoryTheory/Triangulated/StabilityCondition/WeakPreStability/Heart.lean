@@ -7,11 +7,13 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.WeakStabilityFunction
 public import TauCeti.CategoryTheory.Triangulated.TStructure.SemistableSlicing
-public import TauCeti.CategoryTheory.Triangulated.TStructure.WeakStabilityFunction
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
+import TauCeti.Data.Int.Interval
 
 /-!
 # Weak pre-stability conditions and hearts
@@ -23,15 +25,16 @@ is a weak stability function on `A` with the Harder–Narasimhan property (BLMNP
 `TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`. The slicing of a pair is that of
 Piyaratne–Toda, §2.1. When no nonzero object of `A` has charge zero, this is Bridgeland's
 description of pre-stability conditions (Bridgeland, Proposition 5.3). The pair records `Z` on `Λ`,
-and not only the weak stability function on `A`, which does not determine `Z` outside the image of
+and not only the weak stability function on `A`, which need not determine `Z` outside the image of
 `v`.
 
 A weak pre-stability condition `σ = (P, Z)` is sent to the t-structure of its slicing at `0`, with
 heart `A = P((0, 1])`, and to `Z`. For `φ ∈ (0, 1]` the nonzero objects of `P(φ)` are the semistable
-objects of `A` of phase `φ`, so the filtrations of the objects of `A` in `C` are Harder–Narasimhan
-filtrations in `A`. A nonzero object of `P((0, φ])` with `φ < 1` has nonzero central charge, of
-argument at most `πφ` (`TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`); in `P(1)`
-the central charge can vanish.
+objects of `A` of phase `φ`. So every object of `A` has a Harder–Narasimhan filtration in `A`: a
+Harder–Narasimhan filtration of it in `C` yields one in `A` with the same phases. A nonzero object
+of `P((0, φ])` with `φ < 1` has nonzero central charge, of argument at most `πφ`
+(`TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`); in `P(1)` the central charge can
+vanish.
 
 In the other direction, a pair `(t, Z)` is sent to `Z` and to the slicing
 `CategoryTheory.Triangulated.TStructure.semistableSlicing` of the bounded t-structure `t`, for the
@@ -146,12 +149,9 @@ theorem arg_Z_mem_Ioc_of_interval {φ : ℝ} (hφ : φ < 1) (hE : σ.slicing.int
   obtain ⟨hi₀, hi⟩ := hF i
   -- the phase of a factor lies in `(0, 1)`, so it is not an integer
   rw [σ.arg_Z_of_mem ⟨by linarith, hi.trans hφ.le⟩ (F.mem_factor i)
-    (σ.Z_ne_zero_of_mem (F.mem_factor i) (F.not_isZero_factor i) fun n hn ↦ ?_)]
-  · exact ⟨mul_pos Real.pi_pos hi₀, mul_le_mul_of_nonneg_left hi Real.pi_nonneg⟩
-  · rw [hn] at hi₀ hi
-    have h₀ : 0 < n := by exact_mod_cast hi₀
-    have h₁ : n < 1 := by exact_mod_cast hi.trans_lt hφ
-    omega
+    (σ.Z_ne_zero_of_mem (F.mem_factor i) (F.not_isZero_factor i)
+      (ne_intCast_of_mem_Ioo_zero_one ⟨hi₀, hi.trans_lt hφ⟩))]
+  exact ⟨mul_pos Real.pi_pos hi₀, mul_le_mul_of_nonneg_left hi Real.pi_nonneg⟩
 
 variable [IsTriangulated C]
 
@@ -195,9 +195,7 @@ theorem phase_heartWeakStabilityFunction_of_mem {φ : ℝ} (hX : σ.slicing.P φ
     simpa using σ.slicing.mem_of_P_of_interval hX' hX (σ.slicing.interval_Ioc_obj X)
   by_cases hZ : σ.Z (v (TriangulatedK0.of X.obj)) = 0
   · obtain ⟨n, rfl⟩ := σ.exists_eq_intCast_of_Z_eq_zero hX hX' hZ
-    have h₀ : 0 < n := by exact_mod_cast hφ.1
-    have h₁ : n ≤ 1 := by exact_mod_cast hφ.2
-    obtain rfl : n = 1 := by omega
+    obtain rfl := (intCast_mem_Ioc_sub_one_iff (K := ℝ) (q := 1)).1 (by simpa using hφ)
     rw [WeakStabilityFunction.phase_eq_one_of_zeroCharge _ (by simpa using hZ), Int.cast_one]
   · rw [WeakStabilityFunction.phase_eq_arg_div_pi _ (by simpa using hZ),
       heartWeakStabilityFunction_centralCharge_of,
@@ -227,8 +225,9 @@ theorem isSemistable_heartWeakStabilityFunction_of_mem {φ : ℝ} (hX : σ.slici
   exact hZ.2
 
 /-- The weak stability function of a weak pre-stability condition on its heart has the
-Harder–Narasimhan property (BLMNPS, Lemma 14.4): the filtration of an object of the heart in `C` is
-one in the heart. -/
+Harder–Narasimhan property (BLMNPS, Lemma 14.4): every object of the heart has a Harder–Narasimhan
+filtration in the heart. A Harder–Narasimhan filtration of it in `C` yields one with the same phases
+(`CategoryTheory.Triangulated.TStructure.exists_abelianHNFiltration`). -/
 theorem hasHNProperty_heartWeakStabilityFunction :
     σ.heartWeakStabilityFunction.HasHNProperty := by
   refine (WeakStabilityFunction.hasHNProperty_phase_iff _).1 ⟨fun E ↦ ?_⟩
@@ -468,15 +467,14 @@ the weak stability function on the heart (BLMNPS, Definition 14.3) exactly when 
 zero-charge part `A⁰(σ)`, that is in `P(1)` with central charge zero. -/
 theorem zeroCharge_heartWeakStabilityFunction_iff :
     σ.heartWeakStabilityFunction.zeroCharge X ↔ σ.zeroCharge X.obj := by
-  rw [WeakStabilityFunction.zeroCharge_def, heartWeakStabilityFunction_centralCharge_of,
-    zeroCharge_def]
+  rw [zeroCharge_def, ← heartWeakStabilityFunction_centralCharge_of,
+    ← WeakStabilityFunction.zeroCharge_def]
   refine ⟨fun h ↦ ⟨?_, h⟩, And.right⟩
   by_cases hX : IsZero X.obj
   · exact (σ.slicing.P 1).prop_of_isZero hX
-  have him : (σ.heartWeakStabilityFunction.centralCharge (AbelianK0.of X)).im = 0 := by simp [h]
   exact (σ.isSemistable_and_phase_eq_iff.1
-    ⟨WeakStabilityFunction.isSemistable_of_im_eq_zero (mt (ObjectProperty.ι _).map_isZero hX) him,
-      (WeakStabilityFunction.phase_eq_one_iff _).2 him⟩).2
+    ⟨WeakStabilityFunction.isSemistable_of_zeroCharge (mt (ObjectProperty.ι _).map_isZero hX) h,
+      σ.heartWeakStabilityFunction.phase_eq_one_of_zeroCharge h⟩).2
 
 /-- The zero-charge part `A⁰(σ)`, defined as the objects of `P(1)` with central charge zero,
 consists of the objects of the heart `P((0, 1])` with central charge zero. -/

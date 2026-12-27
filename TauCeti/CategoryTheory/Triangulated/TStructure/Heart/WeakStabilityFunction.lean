@@ -57,13 +57,13 @@ noncomputable def weakStabilityFunction : WeakStabilityFunction.{w} t.heart.Full
 
 /-- The central charge of `t.weakStabilityFunction W hW` is the composite of `W` with the map
 `K₀(A) →+ K₀(C)`. -/
+@[simp]
 lemma weakStabilityFunction_centralCharge :
     (t.weakStabilityFunction W hW).centralCharge = W.comp t.heartToTriangulatedK0 :=
   (rfl)
 
 /-- The central charge of an object `X` of the heart for `t.weakStabilityFunction W hW` is the
 value of `W` at the class of `X` in `K₀(C)`. -/
-@[simp]
 lemma weakStabilityFunction_centralCharge_of (X : t.heart.FullSubcategory) :
     (t.weakStabilityFunction W hW).centralCharge (AbelianK0.of X) =
       W (TriangulatedK0.of X.obj) := by

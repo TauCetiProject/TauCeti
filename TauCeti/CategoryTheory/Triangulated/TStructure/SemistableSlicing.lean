@@ -331,8 +331,7 @@ theorem exists_abelianHNFiltration {H : Type*} [Category* H] [Abelian H] [t.Hear
         (t.ιHeart.preimage (e.hom ≫ g ≫ eA.hom))
         (t.ιHeart.map_injective (by simp [reassoc_of% hw]))).ShortExact :=
       (t.shortExact_iff_exists_distTriang _).2 ⟨eA.inv ≫ δ ≫ eY.inv⟦1⟧',
-        isomorphic_distinguished _ hT _ (Triangle.isoMk _ _ eY e eA.symm
-          (by simp) (by simp) (by simp))⟩
+        by simpa using distinguished_mk_of_iso hT eY.symm e.symm eA⟩
     -- append the factor `A i`, whose phase is smaller than those of `G`
     let G' : Abelian.HNFiltration P φ (A i) := .single (hA i)
     have hG' {l : ℕ} (hl : l < G'.n) : φ (G'.factor l) = F.phase i :=
