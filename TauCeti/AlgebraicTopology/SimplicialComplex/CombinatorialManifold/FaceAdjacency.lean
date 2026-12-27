@@ -14,6 +14,7 @@ import Mathlib.Tactic.TypeStar
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Realization
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Subcomplex
 import TauCeti.Data.Set.PowersetCard
 import TauCeti.Geometry.Sphere.Connected
@@ -68,26 +69,18 @@ private abbrev subcomplexFaceAdjacencyGraph (K : AbstractSimplicialComplex ι)
 
 variable {K : AbstractSimplicialComplex ι} {P : PreAbstractSimplicialComplex ι} {n : ℕ}
 
-private theorem locallyFinite_faceRanges (h : IsCombinatorialManifold P n) :
+omit [DecidableEq ι] in
+private theorem locallyFinite_faceRanges [WeaklyLocallyCompactSpace (Realization K)] :
     LocallyFinite (fun c : SubcomplexCell K P n ↦ range (faceInclusion K c.val.val)) := by
-  intro x
-  obtain ⟨v, hv⟩ := K.exists_mem_openStarRealization x
-  refine ⟨_, (K.isOpen_openStarRealization v).mem_nhds hv, ?_⟩
-  have hvertices : Function.Injective (fun c : SubcomplexCell K P n ↦ c.val.val.val) :=
-    fun _ _ he ↦ Subtype.ext (RealizationCell.ext he)
-  let vertices : SubcomplexCell K P n ↪ Finset ι :=
-    ⟨fun c ↦ c.val.val.val, hvertices⟩
-  refine ((h.finite_faces_closedStar v).preimage_embedding vertices).subset ?_
-  rintro c ⟨y, hy, hyv⟩
-  have hvc := (mem_range_faceInclusion_iff K c.val.val y).mp hy
-    (K.mem_openStarRealization_iff_mem_support.mp hyv)
-  have hstar : c.val.val.val ∈ closedStar P {v} :=
-    mem_closedStar.mpr ⟨c.property, by
-      simpa only [Finset.union_singleton, Finset.insert_eq_of_mem hvc] using c.property⟩
-  simpa only [Set.mem_preimage, vertices, Function.Embedding.coeFn_mk,
-    PreAbstractSimplicialComplex.mem_faces] using hstar
+  have hfaces : LocallyFinite (fun σ : TauCeti.SetLike.Face K ↦ range (faceInclusion K σ)) := by
+    intro x
+    obtain ⟨s, hsc, hs⟩ := exists_compact_mem_nhds x
+    exact ⟨s, hs, finite_setOf_range_faceInclusion_inter_nonempty hsc⟩
+  exact hfaces.comp_injective (g := fun c : SubcomplexCell K P n ↦ c.val.val)
+    (Subtype.val_injective.comp Subtype.val_injective)
 
 private theorem preconnected_subcomplexFaceAdjacencyGraph_of_overlap
+    [WeaklyLocallyCompactSpace (Realization K)]
     (hPK : P ≤ K.toPreAbstractSimplicialComplex) (h : IsCombinatorialManifold P n)
     (hc : IsPreconnected {x : Realization K | x.val.support ∈ P})
     (hreach : ∀ a b : SubcomplexCell K P n, (a.val.val.val ∩ b.val.val.val).Nonempty →
@@ -109,7 +102,7 @@ private theorem preconnected_subcomplexFaceAdjacencyGraph_of_overlap
     ⟨c.val.barycenter, (mem_range_faceInclusion_iff K c.val.val _).mpr
       c.val.support_barycenter.subset⟩
   have hUnion : IsPreconnected (⋃ c, U c) := hcover.symm ▸ hc
-  refine hUnion.reachable_of_iUnion_of_isClosed id (locallyFinite_faceRanges h)
+  refine hUnion.reachable_of_iUnion_of_isClosed id locallyFinite_faceRanges
     (fun c ↦ (isClosedEmbedding_faceInclusion K c.val.val).isClosed_range) ?_ (hne a) (hne b)
   rintro c d ⟨x, hx, hy⟩
   obtain ⟨v, hv⟩ := support_nonempty K x
@@ -152,7 +145,7 @@ private theorem adjoin_eraseLinkVertex (hPK : P ≤ K.toPreAbstractSimplicialCom
   rw [adjoinLinkVertex_val, eraseLinkVertex_val, Finset.insert_erase hv]
 
 private theorem preconnected_subcomplexFaceAdjacencyGraph (K : AbstractSimplicialComplex ι)
-    (n : ℕ) {P : PreAbstractSimplicialComplex ι}
+    [WeaklyLocallyCompactSpace (Realization K)] (n : ℕ) {P : PreAbstractSimplicialComplex ι}
     (hPK : P ≤ K.toPreAbstractSimplicialComplex) (h : IsCombinatorialManifold P (n + 1))
     (hc : IsPreconnected {x : Realization K | x.val.support ∈ P}) :
     (subcomplexFaceAdjacencyGraph K P (n + 1)).Preconnected := by
@@ -220,6 +213,8 @@ theorem connected_faceAdjacencyGraph (K : AbstractSimplicialComplex ι) {n : ℕ
             {x : Realization K | x.val.support ∈ K.toPreAbstractSimplicialComplex} := by
         simpa only [mem_toPreAbstractSimplicialComplex, support_mem, Set.ofPred_true] using
           (isPreconnected_univ : IsPreconnected (Set.univ : Set (Realization K)))
+      have : LocallyCompactSpace (Realization K) :=
+        K.locallyCompactSpace_realization_of_isCombinatorialManifold h
       have hpre := preconnected_subcomplexFaceAdjacencyGraph K m le_rfl h hconn
       exact (hpre ⟨a, a.val.property⟩ ⟨b, b.val.property⟩).map
         (SimpleGraph.Hom.comap Subtype.val (K.faceAdjacencyGraph (m + 1)))
