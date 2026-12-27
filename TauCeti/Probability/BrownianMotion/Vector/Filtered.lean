@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
-public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
-import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
+import TauCeti.Probability.Independence.Completion
 
 /-!
 # Vector pre-Brownian motion relative to a filtration
@@ -34,6 +34,10 @@ the coordinates along an orthonormal basis turns the coordinate predicate into t
 * `TauCeti.Probability.IsFilteredPreBrownian`: the basis-free predicate.
 * `TauCeti.Probability.IsFilteredPreBrownian.isFilteredPreBrownianReal_norm_inv_mul_inner`: for
   `u ≠ 0`, the normalized projection `‖u‖⁻¹ ⟪u, W⟫` is a pre-Brownian motion relative to `ℱ`.
+* `TauCeti.Probability.IsFilteredPreBrownian.congr`: an adapted modification of a pre-Brownian
+  motion relative to `ℱ` is one.
+* `TauCeti.Probability.IsFilteredPreBrownian.ambientNullAugmentation`: the ambient-measurable null
+  events can be adjoined to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector`: the coordinate predicate.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal`: each coordinate
   is a pre-Brownian motion relative to `ℱ`.
@@ -93,6 +97,22 @@ theorem IsFilteredPreBrownian.isFilteredPreBrownianReal_norm_inv_mul_inner
       simp [inner_sub_right, mul_sub]
     rw [hfun, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (by fun_prop : Measurable fun x : E ↦ ‖u‖⁻¹ * ⟪u, x⟫).comap_le
+
+/-- A modification `V` of a pre-Brownian motion `W` relative to `ℱ` is a pre-Brownian motion
+relative to `ℱ`, if `V` is adapted to `ℱ`. -/
+theorem IsFilteredPreBrownian.congr {V : ℝ≥0 → Ω → E} (hW : IsFilteredPreBrownian ℱ W P)
+    (hV : Adapted ℱ V) (h : ∀ t, W t =ᵐ[P] V t) : IsFilteredPreBrownian ℱ V P where
+  toIsPreBrownian := hW.toIsPreBrownian.congr h
+  adapted := hV
+  indep_sub s t hst := (hW.indep_sub hst).comap_congr_left ((h t).sub (h s))
+
+/-- A pre-Brownian motion relative to `ℱ` stays one if the ambient-measurable null events are
+adjoined to `ℱ`, without completing the ambient measurable space. -/
+theorem IsFilteredPreBrownian.ambientNullAugmentation (hW : IsFilteredPreBrownian ℱ W P) :
+    IsFilteredPreBrownian (Filtration.ambientNullAugmentation P ℱ) W P where
+  toIsPreBrownian := hW.toIsPreBrownian
+  adapted t := (hW.adapted t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t) le_rfl
+  indep_sub _ _ hst := (hW.indep_sub hst).ambientNullAugmentation_right
 
 end InnerProduct
 
