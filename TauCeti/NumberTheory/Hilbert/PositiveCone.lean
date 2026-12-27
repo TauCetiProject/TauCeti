@@ -200,23 +200,29 @@ end TotallyReal
 
 section Series
 
-/-- The inclusion `P_Λ → Λ`, as an additive monoid homomorphism. -/
-def totallyPositiveConeInclusion (Λ : Submodule ℤ K) : Λ.totallyPositiveCone →+ Λ :=
-  Λ.totallyPositiveCone.subtype.codRestrict Λ fun ξ ↦ ξ.property.1
+/-- The inclusion `P_Λ → Λ`, as an additive monoid homomorphism: Mathlib's
+`AddSubmonoid.inclusion` for `P_Λ ≤ Λ`, so `AddSubmonoid.coe_inclusion` and
+`AddSubmonoid.inclusion_injective` apply to it. -/
+abbrev totallyPositiveConeInclusion (Λ : Submodule ℤ K) : Λ.totallyPositiveCone →+ Λ :=
+  AddSubmonoid.inclusion Λ.totallyPositiveCone_le_toAddSubmonoid
 
+/-- The coercion lemma `AddSubmonoid.coe_inclusion`, stated through the `→+ Λ` ascription, where
+`simp` cannot apply it directly. -/
 @[simp]
 theorem coe_totallyPositiveConeInclusion (ξ : Λ.totallyPositiveCone) :
     (Λ.totallyPositiveConeInclusion ξ : K) = ξ :=
-  (rfl)
+  AddSubmonoid.coe_inclusion _ ξ
 
-theorem totallyPositiveConeInclusion_injective :
-    Function.Injective Λ.totallyPositiveConeInclusion :=
-  (AddMonoidHom.injective_codRestrict _ _ _).2 Subtype.val_injective
+/-- The image of `P_Λ` in `Λ` consists of the elements of `Λ` lying in `P_Λ`. -/
+@[simp]
+theorem range_totallyPositiveConeInclusion :
+    Set.range Λ.totallyPositiveConeInclusion = {ξ : Λ | (ξ : K) ∈ Λ.totallyPositiveCone} :=
+  Set.ext fun ξ ↦ ⟨fun ⟨η, hη⟩ ↦ hη ▸ η.property, fun h ↦ ⟨⟨ξ, h⟩, rfl⟩⟩
 
 /-- An element of `Λ` is in the image of `P_Λ` exactly when it lies in `P_Λ`. -/
-theorem mem_mrange_totallyPositiveConeInclusion {ξ : Λ} :
-    ξ ∈ AddMonoidHom.mrange Λ.totallyPositiveConeInclusion ↔ (ξ : K) ∈ Λ.totallyPositiveCone :=
-  ⟨fun ⟨η, hη⟩ ↦ hη ▸ η.property, fun h ↦ ⟨⟨ξ, h⟩, rfl⟩⟩
+theorem mem_range_totallyPositiveConeInclusion {ξ : Λ} :
+    ξ ∈ Set.range Λ.totallyPositiveConeInclusion ↔ (ξ : K) ∈ Λ.totallyPositiveCone := by
+  rw [range_totallyPositiveConeInclusion, Set.mem_ofPred_eq]
 
 variable [NumberField K]
 
@@ -284,7 +290,8 @@ noncomputable def totallyPositiveConeSeriesEquiv :
     TotalAddMonoidAlgebra R Λ.totallyPositiveCone ≃ₐ[R]
       TauCeti.NovikovSeries.supportedSubalgebra R R Λ.realTrace
         (AddMonoidHom.mrange Λ.totallyPositiveConeInclusion) :=
-  TotalAddMonoidAlgebra.toSupportedNovikovSeries R _ totallyPositiveConeInclusion_injective
+  TotalAddMonoidAlgebra.toSupportedNovikovSeries R _
+    (AddSubmonoid.inclusion_injective Λ.totallyPositiveCone_le_toAddSubmonoid)
     fun c ↦ (finite_setOf_totallyPositiveConeTrace_le (Module.Finite.iff_fg.mp ‹_›) c).subset
       fun ξ hξ ↦ by
         rw [Set.mem_ofPred_eq, realTrace_apply, coe_totallyPositiveConeInclusion] at hξ
@@ -325,7 +332,7 @@ theorem coeff_totallyPositiveConeSeriesEquiv_of_notMem
     (hξ : (ξ : K) ∉ Λ.totallyPositiveCone) :
     (Λ.totallyPositiveConeSeriesEquiv R x : TauCeti.NovikovSeries R Λ Λ.realTrace).coeff ξ = 0 :=
   TotalAddMonoidAlgebra.coeff_toSupportedNovikovSeries_of_notMem_range _ _ x
-    fun ⟨η, hη⟩ ↦ hξ (by subst hη; exact η.property)
+    (mt mem_range_totallyPositiveConeInclusion.1 hξ)
 
 end SeriesEquiv
 

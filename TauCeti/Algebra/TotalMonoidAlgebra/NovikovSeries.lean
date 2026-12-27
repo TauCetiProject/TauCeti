@@ -28,10 +28,11 @@ series in `NovikovSeries S H N` supported in the image of `φ`
 (`TotalAddMonoidAlgebra.toSupportedNovikovSeries`). For instance `P` may be a submonoid of an
 abelian group `H` whose period map has finite sublevel sets on `P` but not on `H`.
 
-Through the first isomorphism, `S⟦P⟧` is a domain as soon as `S` is nontrivial and `S[P]` has no
-zero divisors (`TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le`), by the corresponding result
-`TauCeti.NovikovSeries.instIsDomain` for Novikov series, which compares leading terms. This applies
-to every submonoid `P` of a `ℚ`-vector space, which has unique sums, over a domain `S`.
+Through the first isomorphism, `S⟦P⟧` is a domain as soon as `S` is a nontrivial ring and `S[P]`
+has no zero divisors (`TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le`), by the corresponding
+result `TauCeti.NovikovSeries.instIsDomain` for Novikov series, which compares leading terms. This
+applies to every submonoid `P` of a `ℚ`-vector space admitting such an `ℓ` (such a `P` has unique
+sums), over a domain `S` that is a ring.
 
 Every monoid with such an `ℓ` has finite decompositions (`Finset.antidiagonalOfFiniteLevels`); by
 subsingletonness of `Finset.HasAntidiagonal`, the results here apply to whichever structure is
@@ -49,8 +50,8 @@ given.
 
 * `TotalAddMonoidAlgebra.toNovikovSeries_ofAddMonoidAlgebraRingHom`: on finitely supported functions
   the isomorphism is the inclusion `TauCeti.NovikovSeries.ofAddMonoidAlgebra`.
-* `TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le`: `S⟦P⟧` is a domain when `S` is nontrivial
-  and `S[P]` has no zero divisors.
+* `TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le`: `S⟦P⟧` is a domain when `S` is a
+  nontrivial ring and `S[P]` has no zero divisors.
 -/
 
 public section

@@ -180,21 +180,25 @@ theorem filter_cutoff_product_eq_decompositions [DecidableEq N] (n : N) (k : ℕ
     exact ⟨⟨⟨ha, (d.degree_le_of_add_eq hb hab).trans hn⟩,
       ⟨hb, (d.degree_le_of_add_eq ha (by simpa [add_comm] using hab)).trans hn⟩⟩, hab⟩
 
+/-- The degree, restricted to the subtype of allowed degrees, has finite sublevel sets. -/
+theorem finite_setOf_degree_le (c : ℤ) : {p : d.monoid | d.degree p ≤ c}.Finite :=
+  ((d.finite_le c.toNat).preimage Subtype.val_injective.injOn).subset fun p hp ↦ by
+    rw [Set.mem_ofPred_eq] at hp
+    exact ⟨p.property, hp.trans (Int.self_le_toNat c)⟩
+
 /-- Finite addition fibers on the subtype of allowed degrees: the restriction of the degree to
 `d.monoid` has finite sublevel sets (`AddMonoidHom.finite_setOf_add_eq`). -/
 theorem finite_add_fiber (n : d.monoid) :
     Set.Finite {p : d.monoid × d.monoid | p.1 + p.2 = n} :=
-  (d.degree.comp d.monoid.subtype).finite_setOf_add_eq (fun c ↦
-    ((d.finite_le c.toNat).preimage Subtype.val_injective.injOn).subset fun p hp ↦ by
-      rw [Set.mem_ofPred_eq, AddMonoidHom.comp_apply, AddSubmonoid.coe_subtype] at hp
-      exact ⟨p.property, hp.trans (Int.self_le_toNat c)⟩) n
+  (d.degree.comp d.monoid.subtype).finite_setOf_add_eq (by simpa using d.finite_setOf_degree_le) n
 
-/-- The finite addition fibers, packaged for Mathlib's convolution and power-series APIs.
+/-- The finite addition fibers, packaged for Mathlib's convolution and power-series APIs: the
+structure `Finset.antidiagonalOfFiniteLevels` for the degree restricted to `d.monoid`.
 Use `letI := d.hasAntidiagonal` when working on the subtype `d.monoid`. -/
 @[instance_reducible]
-noncomputable def hasAntidiagonal : Finset.HasAntidiagonal d.monoid where
-  antidiagonal n := (d.finite_add_fiber n).toFinset
-  mem_antidiagonal := by simp
+noncomputable def hasAntidiagonal : Finset.HasAntidiagonal d.monoid :=
+  Finset.antidiagonalOfFiniteLevels (d.degree.comp d.monoid.subtype)
+    (by simpa using d.finite_setOf_degree_le)
 
 /-- The nonzero allowed degrees are closed under addition. -/
 def positiveSupport : AddSubsemigroup N where
