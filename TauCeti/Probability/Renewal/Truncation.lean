@@ -40,7 +40,8 @@ namespace MeasureTheory.Measure
 variable (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
 
 /-- For a probability measure `μ` with `μ {0} < 1`, integrable nonincreasing forcing has uniformly
-negligible distant tails against the renewal measure of `μ`. Thus truncation is uniform over all finite observation times. -/
+negligible distant tails against the renewal measure of `μ`. Thus truncation is uniform over all
+finite observation times. -/
 theorem tendsto_iSup_lintegral_renewalMeasure_tail (hμ : μ {0} < 1)
     {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
@@ -58,8 +59,8 @@ theorem tendsto_iSup_lintegral_renewalMeasure_tail (hμ : μ {0} < 1)
 open TauCeti.Probability
 
 /-- For a probability measure `μ` with `μ {0} < 1`, removing the initial segment of an integrable
-nonincreasing forcing function makes its renewal convolution tend uniformly to zero. This is the uniform error estimate
-for compact-support truncation of the forcing. -/
+nonincreasing forcing function makes its renewal convolution tend uniformly to zero. This is the
+uniform error estimate for compact-support truncation of the forcing. -/
 theorem tendstoUniformly_renewalConv_indicator_Ici (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
     (hμ : μ {0} < 1) {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
