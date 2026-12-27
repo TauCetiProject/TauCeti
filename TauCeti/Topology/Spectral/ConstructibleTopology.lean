@@ -332,3 +332,33 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
 instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
     SpectralSpace (WithConstructibleTopology X) :=
   TauCeti.spectralSpace_of_zeroDimensionalSpace _
+
+/-- In a prespectral space the closure of a set compact in the constructible topology
+consists of the specializations of its points. -/
+theorem TauCeti.closure_eq_setOfPred_specializes_of_isCompact
+    [PrespectralSpace X] {s : Set X}
+    (hs : IsCompact (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X))) :
+    closure s = {y | ∃ x ∈ s, x ⤳ y} := by
+  refine Set.Subset.antisymm (fun y hy ↦ ?_) ?_
+  · rw [Set.mem_ofPred_eq]
+    by_contra! h
+    -- Each `x ∈ s` lies outside some quasi-compact open neighbourhood `U x` of `y`.
+    have hU (x : X) (hx : x ∈ s) : ∃ U : Set X, IsOpen U ∧ IsCompact U ∧ y ∈ U ∧ x ∉ U :=
+      PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact.1 (h x hx)
+    choose! U hUo hUc hyU hxU using hU
+    -- The complements of the `U x` are open for the constructible topology and cover `s`.
+    obtain ⟨t, hts, htfin, hcover⟩ := hs.elim_finite_subcover_image
+      (b := s) (c := fun x ↦ WithTopology.ofTopology ⁻¹' (U x)ᶜ)
+      (fun x hx ↦
+        ((hUc x hx).isClopen_preimage_ofTopology_of_isOpen (hUo x hx)).compl.isOpen)
+      (fun w hw ↦ Set.mem_biUnion hw (hxU _ hw))
+    rw [← Set.preimage_iUnion₂,
+      (WithTopology.ofTopology_surjective _).preimage_subset_preimage_iff] at hcover
+    -- So the finite intersection of the `U x` is an open neighbourhood of `y` missing `s`.
+    obtain ⟨z, hz, hzs⟩ := mem_closure_iff.1 hy (⋂ x ∈ t, U x)
+      (htfin.isOpen_biInter fun x hx ↦ hUo x (hts hx))
+      (Set.mem_iInter₂.2 fun x hx ↦ hyU x (hts hx))
+    obtain ⟨x, hx, hzx⟩ := Set.mem_iUnion₂.1 (hcover hzs)
+    exact hzx (Set.mem_iInter₂.1 hz x hx)
+  · rintro y ⟨x, hx, hxy⟩
+    exact closure_mono (Set.singleton_subset_iff.2 hx) hxy.mem_closure
