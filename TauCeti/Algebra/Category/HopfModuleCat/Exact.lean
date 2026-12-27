@@ -116,27 +116,17 @@ theorem shortExact_map_tensorRight {S : ShortComplex (HopfModuleCat k H)} (hS : 
 
 /-- Tensoring on the left with a module preserves epimorphisms. -/
 instance preservesEpimorphisms_tensorLeft (M : HopfModuleCat k H) :
-    (tensorLeft M).PreservesEpimorphisms where
-  preserves {X Y} f hf := by
-    rw [ModuleCat.epi_iff_surjective] at hf ⊢
-    intro y
-    obtain ⟨x, hx⟩ := LinearMap.lTensor_surjective M (g := f.hom.restrictScalars k) hf
-      (tensorEquiv k H M Y y)
-    exact ⟨(tensorEquiv k H M X).symm x, (tensorEquiv k H M Y).injective
-      ((tensorEquiv_whiskerLeft_hom f _).trans
-        ((congrArg _ (LinearEquiv.apply_symm_apply _ x)).trans hx))⟩
+    (tensorLeft M).PreservesEpimorphisms :=
+  Functor.preservesEpimorphisms_of_preserves_shortExact_right _ fun _ hS =>
+    let h := shortExact_map_tensorLeft hS M
+    ⟨h.exact, h.epi_g⟩
 
 /-- Tensoring on the right with a module preserves epimorphisms. -/
 instance preservesEpimorphisms_tensorRight (M : HopfModuleCat k H) :
-    (tensorRight M).PreservesEpimorphisms where
-  preserves {X Y} f hf := by
-    rw [ModuleCat.epi_iff_surjective] at hf ⊢
-    intro y
-    obtain ⟨x, hx⟩ := LinearMap.rTensor_surjective M (g := f.hom.restrictScalars k) hf
-      (tensorEquiv k H Y M y)
-    exact ⟨(tensorEquiv k H X M).symm x, (tensorEquiv k H Y M).injective
-      ((tensorEquiv_whiskerRight_hom f _).trans
-        ((congrArg _ (LinearEquiv.apply_symm_apply _ x)).trans hx))⟩
+    (tensorRight M).PreservesEpimorphisms :=
+  Functor.preservesEpimorphisms_of_preserves_shortExact_right _ fun _ hS =>
+    let h := shortExact_map_tensorRight hS M
+    ⟨h.exact, h.epi_g⟩
 
 /-- **The tensor product of all bialgebra modules is biexact.** The canonical exact structure on
 `HopfModuleCat k H` is monoidal. -/
