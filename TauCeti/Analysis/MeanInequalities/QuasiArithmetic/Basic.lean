@@ -37,10 +37,10 @@ data in `I`; the generator `φ = id` gives the weighted arithmetic mean.
 * `TauCeti.le_quasiArithMean_of_forall_le`, `TauCeti.quasiArithMean_le_of_forall_le`,
   `TauCeti.quasiArithMean_mem_Icc`: the mean is internal, between the smallest and the largest
   entry.
-* `TauCeti.quasiArithMean_le_quasiArithMean`: if `ψ ∘ φ⁻¹` is convex on `φ '' I`, then
-  `M_φ ≤ M_ψ` (Jensen's inequality).
-* `TauCeti.quasiArithMean_le_quasiArithMean_iff`: **comparison**, `M_φ ≤ M_ψ` for all finite
-  weighted data in `I` exactly when `ψ ∘ φ⁻¹` is convex on `φ '' I`.
+* `TauCeti.quasiArithMean_le_quasiArithMean`: if `ψ` is strictly increasing on `I` and `ψ ∘ φ⁻¹` is
+  convex on `φ '' I`, then `M_φ ≤ M_ψ` (Jensen's inequality).
+* `TauCeti.quasiArithMean_le_quasiArithMean_iff`: **comparison**, for `ψ` strictly increasing on
+  `I`, `M_φ ≤ M_ψ` for all finite weighted data in `I` exactly when `ψ ∘ φ⁻¹` is convex on `φ '' I`.
 * `TauCeti.quasiArithMean_eq_iff`: **equivalence**, `M_φ = M_ψ` for all finite weighted data in
   `I` exactly when `ψ = a φ + b` on `I` with `a > 0`.
 
