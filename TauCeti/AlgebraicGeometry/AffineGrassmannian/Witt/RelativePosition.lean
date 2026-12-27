@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
-import TauCeti.FieldTheory.Perfect
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic

@@ -99,13 +99,6 @@ theorem wittBoundedChains_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
     wittBoundedChains.{w} (p := p) k μ ≤ wittBoundedChains k μ' :=
   fun _ _ hΛ i ↦ (hΛ i).mono (h i)
 
-/-- The end points of a bounded chain are in relative position at most `∑ i, μ i`, when the bounds
-are ordered the same way. -/
-theorem hasWittRelativePositionLE_of_mem_wittBoundedChains
-    (hΛ : Λ ∈ (wittBoundedChains k μ).obj S) (hμ : Pairwise fun i j ↦ Monovary (μ i) (μ j)) :
-    HasWittRelativePositionLE (∑ i, μ i) (Λ 0) (Λ (Fin.last d)) :=
-  hasWittRelativePositionLE_of_chain hΛ hμ
-
 /-- The bounded chains are closed in the product of affine Grassmannians. -/
 theorem exists_ideal_map_mem_wittBoundedChains_iff (μ : Fin d → Fin n → ℤ)
     (Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S) :
@@ -202,8 +195,9 @@ theorem apply_zero_mem_wittBoundedSphericalLocus
     (hΛ : Λ ∈ (wittIteratedSphericalLocus r b μ).obj S)
     (hμ : Pairwise fun i j ↦ Monovary (μ i) (μ j)) :
     Λ 0 ∈ (wittBoundedSphericalLocus r b (∑ i, μ i)).obj S := by
-  rw [mem_wittBoundedSphericalLocus, (mem_wittIteratedSphericalLocus.mp hΛ).2]
-  exact hasWittRelativePositionLE_of_mem_wittBoundedChains hΛ.1 hμ
+  obtain ⟨hchain, hlast⟩ := mem_wittIteratedSphericalLocus.mp hΛ
+  rw [mem_wittBoundedSphericalLocus, hlast]
+  exact hasWittRelativePositionLE_of_chain hchain hμ
 
 variable (r b) in
 /-- The map from the iterated spherical locus to the bounded spherical locus `X_{≤ Σ μ_i}(b)`, which

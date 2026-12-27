@@ -39,8 +39,6 @@ perfectness of residue fields is deduced from finiteness of power classes.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
 * `Ideal.perfectRing_residueField`: the residue field of a perfect ring at a prime ideal is perfect.
-* `TauCeti.iterateFrobenius_comp_surjective`: every ring homomorphism to a perfect ring factors
-  through each power of its Frobenius.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
 * `TauCeti.prime_and_exists_forall_pow_ne_of_not_perfectField`: `p` is prime and some `t : k` is
   not a `p`-th power.
@@ -83,14 +81,6 @@ theorem Irreducible.nodup_aroots {F : Type*} [Field F] [PerfectField F] {P : F[X
   nodup_roots (PerfectField.separable_of_irreducible hP).map
 
 namespace TauCeti
-
-/-- Every ring homomorphism from `A` to a perfect ring `K` factors through the `n`-th power of the
-Frobenius of `K`. -/
-theorem iterateFrobenius_comp_surjective (A K : Type*) [CommSemiring A] [CommSemiring K] (p : ℕ)
-    [ExpChar K p] [PerfectRing K p] (n : ℕ) :
-    Function.Surjective fun ψ : A →+* K ↦ (iterateFrobenius K p n).comp ψ := fun ψ ↦
-  ⟨((iterateFrobeniusEquiv K p n).symm : K →+* K).comp ψ,
-    RingHom.ext fun x ↦ (iterateFrobeniusEquiv K p n).apply_symm_apply (ψ x)⟩
 
 /-- An imperfect field `k` of exponential characteristic `p` has prime characteristic `p` and an
 element `t` that is not a `p`-th power. -/
