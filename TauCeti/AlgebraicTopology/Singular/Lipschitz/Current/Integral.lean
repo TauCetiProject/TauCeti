@@ -11,7 +11,7 @@ import TauCeti.AlgebraicTopology.Singular.Lipschitz.Current.Boundary
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.Current.Support
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Riemannian
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Support
-import TauCeti.Analysis.Distribution.Rectifiable.Integer.Parametrized
+import TauCeti.Analysis.Distribution.Rectifiable.SimplexPushforward
 
 /-!
 # The current of a Lipschitz chain is an integral current

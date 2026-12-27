@@ -60,7 +60,7 @@ variable {x y : M} {Ω₁ Ω₂ : Opens E}
 omit [FiniteDimensional ℝ E] in
 /-- If `Ω₁` and `Ω₂` correspond to the same subset of the manifold in the charts at `x` and `y`,
 then `Ω₁` lies in the domain of the transition map. -/
-theorem subset_symm_trans_source (h₁ : Ω₁ ≤ extChartTargetOpens I x)
+theorem subset_extChartAt_symm_trans_source (h₁ : Ω₁ ≤ extChartTargetOpens I x)
     (h₂ : Ω₂ ≤ extChartTargetOpens I y)
     (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) :
     (Ω₁ : Set E) ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source := fun z hz ↦ by
@@ -74,8 +74,8 @@ omit [FiniteDimensional ℝ E] in
 theorem contDiffOn_extChartAt_comp_symm [IsManifold I ∞ M]
     (h₁ : Ω₁ ≤ extChartTargetOpens I x) (h₂ : Ω₂ ≤ extChartTargetOpens I y)
     (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) :
-    ContDiffOn ℝ (⊤ : ℕ∞) (extChartAt I y ∘ (extChartAt I x).symm) Ω₁ := fun _ hz ↦
-  (contDiffAt_ext_coord_change (I := I) y x (subset_symm_trans_source h₁ h₂ h hz)).contDiffWithinAt
+    ContDiffOn ℝ (⊤ : ℕ∞) (extChartAt I y ∘ (extChartAt I x).symm) Ω₁ :=
+  (contDiffOn_ext_coord_change y x).mono (subset_extChartAt_symm_trans_source h₁ h₂ h)
 
 omit [FiniteDimensional ℝ E] in
 /-- The transition map is proper between open sets corresponding to the same subset of the
@@ -86,7 +86,7 @@ theorem isCompact_inter_preimage_extChartAt_comp_symm
     (hKΩ : K ⊆ Ω₂) :
     IsCompact ((Ω₁ : Set E) ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K) := by
   -- It is the image of `K` under the inverse transition map.
-  have hsub := subset_symm_trans_source h₂ h₁ h.symm
+  have hsub := subset_extChartAt_symm_trans_source h₂ h₁ h.symm
   replace h₁ (z : E) (hz : z ∈ Ω₁) : z ∈ (extChartAt I x).target :=
     mem_extChartTargetOpens.1 (h₁ hz)
   replace h₂ (z : E) (hz : z ∈ Ω₂) : z ∈ (extChartAt I y).target :=
@@ -151,12 +151,12 @@ theorem toChart_comp_monoCLM_eq_comp_pullbackCLM (T : Current I M k)
   refine TestForm.formEquiv.injective (BundleTest.ext fun p ↦ ?_)
   by_cases hp : p ∈ (extChartAt I x).symm '' Ω₁
   · obtain ⟨z, hz, rfl⟩ := hp
-    have hs := subset_symm_trans_source h₁ h₂ h hz
+    have hs := subset_extChartAt_symm_trans_source h₁ h₂ h hz
     have hzt := mem_extChartTargetOpens.1 (h₁ hz)
     rw [PartialEquiv.trans_source] at hs
     have hzx := (extChartAt I x).map_target hzt
     have hd := (contDiffAt_ext_coord_change (I := I) (n := ∞) y x
-      (subset_symm_trans_source h₁ h₂ h hz)).differentiableAt (by simp)
+      (subset_extChartAt_symm_trans_source h₁ h₂ h hz)).differentiableAt (by simp)
     have hchain := mfderiv_eq_fderiv_comp_mfderiv_extChartAt (f := extChartAt I y) hzx
       (by rwa [(extChartAt I x).right_inv hzt])
     rw [TestForm.formEquiv_chartExtendCLM_apply_of_mem y _ hs.2,

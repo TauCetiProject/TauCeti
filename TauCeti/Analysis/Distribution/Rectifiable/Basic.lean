@@ -115,9 +115,9 @@ theorem formVectorPairing_frameDensity (θ : V → ℝ) (τ : V → Fin k → V)
   simp [frameDensity]
 
 omit [MeasurableSpace V] [BorelSpace V] in
-/-- At an orthonormal frame the wedge has norm one, so the density has norm at most `|θ|`. -/
-theorem norm_frameDensity_le {θ : V → ℝ} {τ : V → Fin k → V} {x : V}
-    (hx : θ x ≠ 0 → Orthonormal ℝ (τ x)) : ‖frameDensity θ τ x‖ ≤ ‖θ x‖ := by
+/-- At an orthonormal frame the wedge has norm one, so the density has norm `|θ|`. -/
+theorem norm_frameDensity {θ : V → ℝ} {τ : V → Fin k → V} {x : V}
+    (hx : θ x ≠ 0 → Orthonormal ℝ (τ x)) : ‖frameDensity θ τ x‖ = ‖θ x‖ := by
   by_cases hθ : θ x = 0
   · simp [frameDensity, hθ]
   · simp [frameDensity, norm_smul, (hx hθ).norm_ιMulti]
@@ -142,7 +142,7 @@ theorem locallyIntegrableOn_frameDensity {θ : V → ℝ} {τ : V → Fin k → 
     LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k] := fun x hx ↦ by
   obtain ⟨t, ht, hint⟩ := hθ x hx
   refine ⟨t, ht, Integrable.mono hint (hint.aestronglyMeasurable.smul ?_)
-    (ae_of_all _ fun y ↦ norm_frameDensity_le (hτo y))⟩
+    (ae_of_all _ fun y ↦ (norm_frameDensity (hτo y)).le)⟩
   exact (exteriorPower.ιMulti ℝ k (M := V)).toMultilinearMap.continuous_of_finiteDimensional
     |>.comp_aestronglyMeasurable hτ.aestronglyMeasurable
 

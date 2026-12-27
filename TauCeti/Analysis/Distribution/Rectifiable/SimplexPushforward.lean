@@ -8,13 +8,21 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
+import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Analysis.Distribution.Rectifiable.CubicalGrid
+import TauCeti.Analysis.Distribution.Rectifiable.Integer.Parametrized
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
 import TauCeti.MeasureTheory.Integral.FullSimplex
 
 /-!
-# Integrality of Lipschitz simplex currents in low and top dimension
+# Integrality of Lipschitz simplex currents
+
+The current of a Lipschitz simplex in a finite-dimensional inner product space, the pushforward of
+the oriented parameter simplex, is integer-rectifiable in every codimension: it is a current
+parametrized by one patch. Since its boundary is the alternating sum of the currents of its faces,
+it is locally integral.
 
 For a Lipschitz map in equal Euclidean dimensions, the signed area formula identifies
 the simplex current with a frame current in the fixed oriented orthonormal basis.
@@ -22,24 +30,20 @@ The integer weight counts the positive regular preimages minus the negative regu
 preimages. This is the equal-dimensional case of the pushforward construction of
 Federer and Fleming, *Normal and integral currents*.
 
-In degree zero the pushforward is the point current at the image of the parameter point, and on
-the Euclidean line an edge together with its two point faces is integral.
+In degree zero the pushforward is the point current at the image of the parameter point.
 
 ## Main results
 
 * `Distribution.lipschitzPushforward_simplexCurrent_top_eq_frameCurrent`: the pushforward of the
   top-dimensional parameter simplex along a map Lipschitz on it is the frame current of its signed
   fibre count.
-* `Distribution.isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top`: such a pushforward
-  is integer rectifiable.
 * `Distribution.lipschitzPushforward_simplexCurrent_zero_eq_coordBoxCurrent`: a degree-zero
   pushforward is the point current at the image point.
-* `Distribution.isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero`: it is integer
-  rectifiable.
-* `Distribution.isLocallyIntegral_lipschitzPushforward_simplexCurrent_one`: a Lipschitz edge in a
-  Euclidean line is locally integral.
-* `Distribution.isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent_one`: such
-  an edge is a compactly supported integral current when its image lies in the target open set.
+* `Distribution.isIntegerRectifiable_lipschitzPushforward_simplexCurrent`,
+  `Distribution.isLocallyIntegral_lipschitzPushforward_simplexCurrent`: the current of a Lipschitz
+  simplex is integer-rectifiable and locally integral.
+* `Distribution.isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent`: it is a
+  compactly supported integral current on every open set containing the image of the simplex.
 -/
 
 public noncomputable section
@@ -122,23 +126,6 @@ theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent
       ).locallyIntegrable.locallyIntegrableOn _
   · exact hae.mono fun y hy _ _ ↦ by rw [hy]
 
-/-- A top-dimensional Lipschitz simplex in Euclidean space defines an integer-rectifiable
-current by pushing forward the current of the oriented parameter simplex. -/
-theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top
-    (hf : LipschitzOnWith K f (fullSimplex p)) :
-    IsIntegerRectifiable (lipschitzPushforward (simplexCurrent p ⊤) f :
-      𝓓(Ω, E [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  have hs := (isCompact_fullSimplex p).measurableSet
-  rw [lipschitzPushforward_simplexCurrent_top_eq_frameCurrent hf]
-  refine isIntegerRectifiable_frameCurrent_of_sub_mem_span
-    (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal 0 (measurable_signedFiberCount hs)
-      ((EuclideanSpace.euclideanHausdorffMeasure_eq_volume p).symm ▸
-        (hf.integrable_signedFiberCount hs.nullMeasurableSet
-          (isCompact_fullSimplex p).measure_lt_top).locallyIntegrable.locallyIntegrableOn _)
-      (fun x _ ↦ ?_)
-  rw [← OrthonormalBasis.coe_toBasis, Basis.span_eq]
-  exact Submodule.mem_top
-
 /-- The pushforward of a zero-dimensional simplex along any map is the point current at the image
 of the unique parameter point. -/
 @[simp]
@@ -156,49 +143,72 @@ theorem lipschitzPushforward_simplexCurrent_zero_eq_coordBoxCurrent {n : ℕ}
     fullSimplex_zero_eq_univ, Measure.restrict_univ, volume_euclideanSpace_eq_dirac]
   simp [Subsingleton.elim (fderiv ℝ u 0 ∘ EuclideanSpace.basisFun (Fin 0) ℝ) ![]]
 
-/-- The pushforward of a zero-dimensional simplex is an integer-rectifiable point current. -/
-theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero {n : ℕ}
-    {Ω' : Opens (EuclideanSpace ℝ (Fin n))}
-    (u : EuclideanSpace ℝ (Fin 0) → EuclideanSpace ℝ (Fin n)) :
-    IsIntegerRectifiable
-      (lipschitzPushforward (simplexCurrent 0 ⊤) u :
-        𝓓(Ω', EuclideanSpace ℝ (Fin n) [⋀^Fin 0]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  rw [lipschitzPushforward_simplexCurrent_zero_eq_coordBoxCurrent]
-  exact isIntegerRectifiable_coordBoxCurrent _ _ _ _
+section Integrality
 
-/-- On a Euclidean line a Lipschitz edge and its two signed point faces are locally integral. -/
-theorem isLocallyIntegral_lipschitzPushforward_simplexCurrent_one
-    {Ω' : Opens (EuclideanSpace ℝ (Fin 1))}
-    {u : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {K : ℝ≥0}
-    (hu : LipschitzOnWith K u (fullSimplex 1)) :
-    IsLocallyIntegral
-      (lipschitzPushforward (simplexCurrent 1 ⊤) u :
-        𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  rw [isLocallyIntegral_succ_iff]
-  refine ⟨isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top hu, ?_⟩
-  -- The boundary is the first vertex minus the second.
-  rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hu, Fin.sum_univ_two]
-  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul,
-    neg_one_smul ℝ (M := 𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 0]→L[ℝ] ℝ) →L[ℝ] ℝ)]
-  exact (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero _).add
-    (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero _).neg
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {Ω : Opens V} {k : ℕ} {f : EuclideanSpace ℝ (Fin k) → V}
+  {K : ℝ≥0}
 
-/-- A Lipschitz edge in a Euclidean line has compact integral pushforward when its image is
-contained in the target open set. -/
-theorem isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent_one
-    {Ω' : Opens (EuclideanSpace ℝ (Fin 1))}
-    {u : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {K : ℝ≥0}
-    (hu : LipschitzOnWith K u (fullSimplex 1)) (huΩ : MapsTo u (fullSimplex 1) Ω') :
-    IsCompactlySupportedIntegralCurrent
-      (lipschitzPushforward (simplexCurrent 1 ⊤) u :
-        𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+/-- **The current of a Lipschitz simplex is integer-rectifiable**, in every codimension: for `f`
+Lipschitz on the standard `k`-simplex, the pushforward `f_# [[Δᵏ]]` is integer-rectifiable. -/
+theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent
+    (hf : LipschitzOnWith K f (fullSimplex k)) :
+    IsIntegerRectifiable (lipschitzPushforward (simplexCurrent k ⊤) f :
+      𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  obtain ⟨g, hg, hgf⟩ := hf.extend_finite_dimension
+  rw [lipschitzPushforward_congr (f' := g)
+    fun x hx ↦ hgf (dsupport_simplexCurrent_subset ⊤ hx)]
+  refine .of_hasSum_integral (ι := Unit) (B := fun _ ↦ fullSimplex k) (m := fun _ _ ↦ 1)
+    (g := fun _ ↦ g) (fun _ ↦ (isCompact_fullSimplex k).measurableSet)
+    (fun _ ↦ measurable_const) (fun _ ↦ ae_restrict_of_ae hg.ae_differentiableAt) ?_ fun ω ↦ ?_
+  · have hle (u : EuclideanSpace ℝ (Fin k)) : (fderiv ℝ g u).normDet ≤ _ :=
+      LinearMap.normDet_le_pow_finrank_of_norm_le _ fun v ↦
+        (fderiv ℝ g u).le_of_opNorm_le (norm_fderiv_le_of_lipschitz ℝ hg) v
+    simp only [tsum_fintype, Finset.univ_unique, Finset.sum_singleton, Int.cast_one, eNorm_one,
+      mul_one]
+    refine ne_top_of_le_ne_top ?_
+      (lintegral_mono fun u ↦ ENNReal.ofReal_le_ofReal (hle u))
+    rw [setLIntegral_const]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (isCompact_fullSimplex k).measure_ne_top
+  · rw [lipschitzPushforward_simplexCurrent_apply hg]
+    simp
+
+/-- **The current of a Lipschitz simplex is locally integral**, in every codimension: its boundary
+is the alternating sum of the currents of its faces. -/
+theorem isLocallyIntegral_lipschitzPushforward_simplexCurrent
+    (hf : LipschitzOnWith K f (fullSimplex k)) :
+    IsLocallyIntegral (lipschitzPushforward (simplexCurrent k ⊤) f :
+      𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  cases k with
+  | zero =>
+    exact isLocallyIntegral_finZero_iff.2
+      (isIntegerRectifiable_lipschitzPushforward_simplexCurrent hf)
+  | succ k =>
+    refine isLocallyIntegral_succ_iff.2
+      ⟨isIntegerRectifiable_lipschitzPushforward_simplexCurrent hf, ?_⟩
+    rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hf]
+    refine mem_integerRectifiableCurrents.1
+      ((integerRectifiableCurrents Ω ⊤ k).sum_mem fun i _ ↦ mem_integerRectifiableCurrents.2 ?_)
+    obtain ⟨L, hL⟩ :=
+      (simplexMapAmbient (Fin.succAbove i)).toAffineMap.lipschitzWith_of_finiteDimensional
+    have h := (isIntegerRectifiable_lipschitzPushforward_simplexCurrent (Ω := Ω)
+      (hf.comp hL.lipschitzOnWith (mapsTo_simplexMapAmbient i.succAbove))).zsmul ((-1) ^ (i : ℕ))
+    rw [← Int.cast_smul_eq_zsmul ℝ] at h
+    simpa using h
+
+/-- The current of a Lipschitz simplex is a compactly supported integral current on every open set
+containing the image of the simplex. -/
+theorem isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent
+    (hf : LipschitzOnWith K f (fullSimplex k)) (hfΩ : MapsTo f (fullSimplex k) Ω) :
+    IsCompactlySupportedIntegralCurrent (lipschitzPushforward (simplexCurrent k ⊤) f :
+      𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
   -- The support lies in the compact image of the simplex.
-  have hsub := dsupport_lipschitzPushforward_simplexCurrent_subset (Ω := Ω') hu
-  refine (isLocallyIntegral_lipschitzPushforward_simplexCurrent_one
-    (Ω' := Ω') hu).isCompactlySupportedIntegralCurrent ?_ ?_
-  · exact IsCompact.of_isClosed_subset
-      ((isCompact_fullSimplex 1).image_of_continuousOn hu.continuousOn)
-      isClosed_dsupport hsub
-  · exact hsub.trans (image_subset_iff.2 huΩ)
+  have hsub := dsupport_lipschitzPushforward_simplexCurrent_subset (Ω := Ω) hf
+  refine (isLocallyIntegral_lipschitzPushforward_simplexCurrent
+    hf).isCompactlySupportedIntegralCurrent
+    (((isCompact_fullSimplex k).image_of_continuousOn hf.continuousOn).of_isClosed_subset
+      isClosed_dsupport hsub) (hsub.trans (image_subset_iff.2 hfΩ))
+
+end Integrality
 
 end Distribution

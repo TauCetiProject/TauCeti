@@ -59,7 +59,7 @@ theorem isIntegerRectifiable_lipschitzPushforward_coordinateCurrent_top
     rw [coordinateCurrent_single, ← Int.cast_smul_eq_zsmul ℝ a, lipschitzPushforward_smul,
       lipschitzPushforward_vertexCurrent v hf.lipschitzOnWith]
     obtain ⟨K, hK⟩ := exists_lipschitzWith_coordinateAffineMap v
-    convert (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top
+    convert (isIntegerRectifiable_lipschitzPushforward_simplexCurrent
       (hf.comp hK).lipschitzOnWith).zsmul a using 1
     ext ω
     simp

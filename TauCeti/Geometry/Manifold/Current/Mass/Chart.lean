@@ -114,25 +114,47 @@ theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
       rw [chartComass_apply_test x φ (hU hz)]
       exact hn _
 
+/-- At a point of the chart target where the inverse trivialization of the tangent bundle is bounded
+by `C`, a Euclidean test is bounded by `C ^ k` times the norm of the test form it extends to. -/
+private theorem norm_apply_le_of_norm_symmL_le (p : M)
+    (φ : 𝓓(extChartTargetOpens I p, E [⋀^Fin k]→L[ℝ] ℝ)) {z : E}
+    (hz : z ∈ (extChartAt I p).target) {C : ℝ}
+    (hC : ‖((trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ ((extChartAt I p).symm z) :
+      E →L[ℝ] TangentSpace I ((extChartAt I p).symm z))‖ ≤ C) :
+    ‖φ z‖ ≤ C ^ k *
+      ‖TestForm.formEquiv (TestForm.chartExtendCLM p φ) ((extChartAt I p).symm z)‖ := by
+  have hq := (extChartAt I p).map_target hz
+  have hqc := hq
+  rw [extChartAt_source] at hqc
+  let q := (extChartAt I p).symm z
+  let D : E →L[ℝ] TangentSpace I q :=
+    (trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ q
+  have hC0 : 0 ≤ C := (ContinuousLinearMap.opNorm_nonneg _).trans hC
+  -- The value of `φ` is the value of the test form composed with the inverse trivialization.
+  have hval (v : Fin k → E) : φ z v = TestForm.formEquiv (TestForm.chartExtendCLM p φ) q
+      fun i ↦ D (v i) := by
+    rw [TestForm.formEquiv_chartExtendCLM_apply_of_mem p φ hq]
+    have hz' : extChartAt I p q = z := (extChartAt I p).right_inv hz
+    refine (congrArg (fun w ↦ φ w v) hz').symm.trans (congrArg (φ (extChartAt I p q))
+      (funext fun i ↦ ?_))
+    rw [← TangentBundle.continuousLinearMapAt_trivializationAt hqc]
+    exact (Trivialization.continuousLinearMapAt_symmL _
+      (by rwa [TangentBundle.trivializationAt_baseSet]) (v i)).symm
+  refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rw [hval]
+  refine (ContinuousAlternatingMap.le_opNorm _ _).trans ((mul_le_mul_of_nonneg_left
+    (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ D.le_of_opNorm_le hC (v i))
+      (norm_nonneg _)).trans_eq ?_)
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    mul_left_comm, ← mul_assoc]
+
 /-- If the expression of a current in every preferred chart has locally finite mass for the norm of
 the model space, the current has locally finite mass for any continuous Riemannian metric. -/
 theorem hasLocallyFiniteMass_of_forall_toChart
     [IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y)] {T : Current I M k}
     (hT : ∀ x : M, Distribution.HasLocallyFiniteMass (Current.toChart x T)) :
     HasLocallyFiniteMass T := by
-  -- It suffices to find near every point an open set of finite local mass.
-  suffices hloc : ∀ p : M, ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ localMass T U ≠ ⊤ by
-    refine hasLocallyFiniteMass_iff_localMass_ne_top.2 fun K hK ↦ ?_
-    obtain ⟨U, -, hKU, hU⟩ : ∃ U : Set M, IsOpen U ∧ K ⊆ U ∧ localMass T U ≠ ⊤ := by
-      refine hK.induction_on ⟨∅, isOpen_empty, Subset.rfl, by simp⟩ ?_ ?_ fun p _ ↦ ?_
-      · exact fun s t hst ⟨U, hUo, htU, hU⟩ ↦ ⟨U, hUo, hst.trans htU, hU⟩
-      · rintro s t ⟨U, hUo, hsU, hU⟩ ⟨V, hVo, htV, hV⟩
-        exact ⟨U ∪ V, hUo.union hVo, union_subset_union hsU htV,
-          ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hU, hV⟩) (localMass_union_le hUo hVo)⟩
-      · obtain ⟨U, hUo, hpU, hU⟩ := hloc p
-        exact ⟨U, mem_nhdsWithin_of_mem_nhds (hUo.mem_nhds hpU), U, hUo, Subset.rfl, hU⟩
-    exact ne_top_of_le_ne_top hU (localMass_mono hKU)
-  intro p
+  refine hasLocallyFiniteMass_iff_exists_open_localMass_ne_top.2 fun p ↦ ?_
   obtain ⟨C, hC0, hC⟩ :=
     eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) p
   -- `W` is a relatively compact neighbourhood of `p` in the chart on which the inverse
@@ -164,33 +186,8 @@ theorem hasLocallyFiniteMass_of_forall_toChart
   rw [← ofReal_norm]
   refine ENNReal.ofReal_le_ofReal ?_
   by_cases hz : z ∈ W
-  · -- The value of `φ` is the value of the test form composed with the inverse trivialization.
-    have hq := (extChartAt I p).map_target (hWt hz)
-    have hqc := hq
-    rw [extChartAt_source] at hqc
-    let q := (extChartAt I p).symm z
-    let D : E →L[ℝ] TangentSpace I q :=
-      (trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ q
-    have hq' : ‖D‖ < C := hO (hWO (subset_closure hz)).2
-    have hD (v : E) : ‖D v‖ ≤ C * ‖v‖ := D.le_of_opNorm_le hq'.le v
-    have hval (v : Fin k → E) : φ z v = TestForm.formEquiv (TestForm.chartExtendCLM p φ) q
-        fun i ↦ D (v i) := by
-      rw [TestForm.formEquiv_chartExtendCLM_apply_of_mem p φ hq]
-      have hz' : extChartAt I p q = z := (extChartAt I p).right_inv (hWt hz)
-      refine (congrArg (fun w ↦ φ w v) hz').symm.trans (congrArg (φ (extChartAt I p q))
-        (funext fun i ↦ ?_))
-      rw [← TangentBundle.continuousLinearMapAt_trivializationAt hqc]
-      exact (Trivialization.continuousLinearMapAt_symmL _
-        (by rwa [TangentBundle.trivializationAt_baseSet]) (v i)).symm
-    refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-    rw [hval]
-    refine (ContinuousAlternatingMap.le_opNorm _ _).trans ?_
-    calc ‖TestForm.formEquiv (TestForm.chartExtendCLM p φ) q‖ * ∏ i, ‖D (v i)‖
-        ≤ 1 * ∏ i, (C * ‖v i‖) := by
-          gcongr
-          · exact hn q
-          · exact hD _
-      _ = C ^ k * ∏ i, ‖v i‖ := by simp [Finset.prod_mul_distrib]
+  · exact (norm_apply_le_of_norm_symmL_le p φ (hWt hz) (hO (hWO (subset_closure hz)).2).le).trans
+      (mul_le_of_le_one_right (by positivity) (hn _))
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hφW h), norm_zero]
     positivity
 

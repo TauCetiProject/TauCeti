@@ -265,12 +265,17 @@ theorem IsIntegral.sub (hT : IsIntegral T) (hS : IsIntegral S) : IsIntegral (T -
 theorem IsIntegral.zsmul (hT : IsIntegral T) (m : ℤ) : IsIntegral (m • T) :=
   (integralCurrents I M k).zsmul_mem hT m
 
+/-- The zero current is a compactly supported integral current. -/
+@[simp]
+theorem isCompactlySupportedIntegral_zero : IsCompactlySupportedIntegral (0 : Current I M k) :=
+  ⟨isIntegral_zero, by rw [dsupport_zero]; exact isCompact_empty⟩
+
 variable (I M k) in
 /-- The **compactly supported integral currents** of degree `k` on `M`, an additive subgroup of the
 currents. -/
 def compactlySupportedIntegralCurrents : AddSubgroup (Current I M k) where
   carrier := {T | IsCompactlySupportedIntegral T}
-  zero_mem' := ⟨isIntegral_zero, by rw [dsupport_zero]; exact isCompact_empty⟩
+  zero_mem' := isCompactlySupportedIntegral_zero
   add_mem' {T S} hT hS := ⟨hT.1.add hS.1, (hT.2.union hS.2).of_isClosed_subset
     (BundleTest.isClosed_dsupport _) (dsupport_add_subset T S)⟩
   neg_mem' {T} hT := ⟨hT.1.neg, by rw [dsupport_neg]; exact hT.2⟩
@@ -285,6 +290,16 @@ theorem mem_compactlySupportedIntegralCurrents :
 theorem IsCompactlySupportedIntegral.add (hT : IsCompactlySupportedIntegral T)
     (hS : IsCompactlySupportedIntegral S) : IsCompactlySupportedIntegral (T + S) :=
   (compactlySupportedIntegralCurrents I M k).add_mem hT hS
+
+/-- The opposite of a compactly supported integral current is one. -/
+theorem IsCompactlySupportedIntegral.neg (hT : IsCompactlySupportedIntegral T) :
+    IsCompactlySupportedIntegral (-T) :=
+  (compactlySupportedIntegralCurrents I M k).neg_mem hT
+
+/-- The difference of two compactly supported integral currents is one. -/
+theorem IsCompactlySupportedIntegral.sub (hT : IsCompactlySupportedIntegral T)
+    (hS : IsCompactlySupportedIntegral S) : IsCompactlySupportedIntegral (T - S) :=
+  (compactlySupportedIntegralCurrents I M k).sub_mem hT hS
 
 /-- An integer multiple of a compactly supported integral current is one. -/
 theorem IsCompactlySupportedIntegral.zsmul (hT : IsCompactlySupportedIntegral T) (m : ℤ) :

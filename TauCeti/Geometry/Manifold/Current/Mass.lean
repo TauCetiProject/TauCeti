@@ -445,6 +445,24 @@ theorem HasLocallyFiniteMass.exists_open_localMass_ne_top [T2Space M]
   exact ⟨V, hV, hKV, hVU, hVc, ne_top_of_le_ne_top
     (hasLocallyFiniteMass_iff_localMass_ne_top.1 hT _ hVc) (localMass_mono subset_closure)⟩
 
+/-- A current on a Hausdorff manifold has locally finite mass exactly when every point has an open
+neighbourhood of finite local mass. -/
+theorem hasLocallyFiniteMass_iff_exists_open_localMass_ne_top [T2Space M] :
+    HasLocallyFiniteMass T ↔ ∀ p : M, ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ localMass T U ≠ ⊤ := by
+  refine ⟨fun hT p ↦ ?_, fun h ↦ hasLocallyFiniteMass_iff_localMass_ne_top.2 fun K hK ↦ ?_⟩
+  · obtain ⟨V, hV, hpV, -, -, hTV⟩ :=
+      hT.exists_open_localMass_ne_top (isCompact_singleton (x := p)) isOpen_univ (subset_univ _)
+    exact ⟨V, hV, singleton_subset_iff.1 hpV, hTV⟩
+  obtain ⟨U, -, hKU, hU⟩ : ∃ U : Set M, IsOpen U ∧ K ⊆ U ∧ localMass T U ≠ ⊤ := by
+    refine hK.induction_on ⟨∅, isOpen_empty, Subset.rfl, by simp⟩ ?_ ?_ fun p _ ↦ ?_
+    · exact fun s t hst ⟨U, hUo, htU, hU⟩ ↦ ⟨U, hUo, hst.trans htU, hU⟩
+    · rintro s t ⟨U, hUo, hsU, hU⟩ ⟨V, hVo, htV, hV⟩
+      exact ⟨U ∪ V, hUo.union hVo, union_subset_union hsU htV,
+        ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hU, hV⟩) (localMass_union_le hUo hVo)⟩
+    · obtain ⟨U, hUo, hpU, hU⟩ := h p
+      exact ⟨U, mem_nhdsWithin_of_mem_nhds (hUo.mem_nhds hpU), U, hUo, Subset.rfl, hU⟩
+  exact ne_top_of_le_ne_top hU (localMass_mono hKU)
+
 /-- Globally finite mass implies locally finite mass. -/
 theorem hasLocallyFiniteMass_of_mass_ne_top (h : mass T ≠ ⊤) : HasLocallyFiniteMass T :=
   hasLocallyFiniteMass_iff_localMass_ne_top.2 fun _ _ ↦ ne_top_of_le_ne_top h localMass_le_mass

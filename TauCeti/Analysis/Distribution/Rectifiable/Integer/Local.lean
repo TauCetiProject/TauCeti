@@ -29,6 +29,8 @@ data given there, which gives local integrability and the approximate tangent pl
 
 * `Distribution.ae_frameDensity_eq_of_frameCurrent_eq`: a frame current determines its field of
   `k`-vectors almost everywhere.
+* `Distribution.IsIntegerRectifiable.of_iSup_eq`: a current is integer-rectifiable if its
+  restrictions to the members of a countable open cover are.
 * `Distribution.IsIntegerRectifiable.of_forall_exists_comp_monoCLM`,
   `Distribution.isIntegerRectifiable_iff_forall_exists_comp_monoCLM`: integer rectifiability is
   local.
@@ -91,109 +93,100 @@ theorem ae_frameDensity_eq_of_frameCurrent_eq {θ θ' : V → ℝ} {τ τ' : V �
   simp only [Pi.sub_apply, smul_sub]
   rw [integral_sub (hint hd) (hint hd'), map_sub, hval hθ hτ hτo, hval hθ' hτ' hτo', h, sub_self]
 
-omit [MeasurableSpace V] [BorelSpace V] in
-/-- At an orthonormal frame the field of `k`-vectors of a frame current has norm `|θ|`. -/
-theorem norm_frameDensity {θ : V → ℝ} {τ : V → Fin k → V} {x : V}
-    (hx : θ x ≠ 0 → Orthonormal ℝ (τ x)) : ‖frameDensity θ τ x‖ = ‖θ x‖ := by
-  by_cases hθ : θ x = 0
-  · simp [frameDensity_apply, hθ]
-  · simp [frameDensity_apply, norm_smul, (hx hθ).norm_ιMulti]
+/-- If two frame currents represent a current on the open sets `W` and `W'`, their fields of
+`k`-vectors agree almost everywhere on the overlap. -/
+private theorem ae_frameDensity_eq_of_comp_monoCLM_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    {W W' : Opens V} (hW : W ≤ Ω) (hW' : W' ≤ Ω) {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
+    (hθ : LocallyIntegrableOn θ W μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (hθ' : LocallyIntegrableOn θ' W' μHE[k])
+    (hτ' : Measurable τ') (hτo' : ∀ x, θ' x ≠ 0 → Orthonormal ℝ (τ' x))
+    (hT : T ∘L (monoCLM ℝ : 𝓓^{n}(W, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ τ)
+    (hT' : T ∘L (monoCLM ℝ : 𝓓^{n}(W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ' τ') :
+    ∀ᵐ x ∂μHE[k], x ∈ W → x ∈ W' → frameDensity θ τ x = frameDensity θ' τ' x := by
+  have hle {U : Opens V} (hU : U ≤ Ω) (hWU : W ⊓ W' ≤ U) :
+      (T ∘L (monoCLM ℝ : 𝓓^{n}(U, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ∘L
+        (monoCLM ℝ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = T ∘L monoCLM ℝ := by
+    ext φ
+    simp only [ContinuousLinearMap.comp_apply]
+    congr 1
+    ext x : 1
+    simp [monoCLM_apply, hWU, hU, hWU.trans hU]
+  have h : (frameCurrent θ τ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      frameCurrent θ' τ' := by
+    rw [← frameCurrent_comp_monoCLM inf_le_left hθ hτ hτo,
+      ← frameCurrent_comp_monoCLM inf_le_right hθ' hτ' hτo', ← hT, ← hT', hle hW inf_le_left,
+      hle hW' inf_le_right]
+  exact (ae_frameDensity_eq_of_frameCurrent_eq (hθ.mono_set inter_subset_left) hτ hτo
+    (hθ'.mono_set inter_subset_right) hτ' hτo' h).mono fun x hx hxW hxW' ↦ hx ⟨hxW, hxW'⟩
 
-/-- **Integer rectifiability is local.** A current on `Ω` is integer-rectifiable if every point of
-`Ω` has an open neighbourhood in `Ω` on which its restriction is integer-rectifiable. -/
-theorem IsIntegerRectifiable.of_forall_exists_comp_monoCLM
-    {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
-    (h : ∀ x ∈ Ω, ∃ W : Opens V, x ∈ W ∧ W ≤ Ω ∧
-      IsIntegerRectifiable (T ∘L (monoCLM ℝ : 𝓓^{n}(W, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _))) :
-    IsIntegerRectifiable T := by
-  classical
-  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
-  · have hT : T = 0 := by
-      ext φ
-      have : φ = 0 := by
-        ext x : 1
-        exact image_eq_zero_of_notMem_tsupport fun hx ↦ hΩ.false ⟨x, φ.tsupport_subset hx⟩
-      simp [this]
-    exact hT ▸ isIntegerRectifiable_zero
-  -- Countably many of the neighbourhoods cover `Ω`.
-  choose! W hxW hWΩ hW using h
-  obtain ⟨s, hs, hsU⟩ := isOpen_iUnion_countable (fun x : Ω ↦ (W x : Set V)) fun x ↦ (W x).isOpen
-  have hcov : ⋃ x ∈ s, (W x : Set V) = Ω := by
-    rw [hsU]
-    exact Subset.antisymm (iUnion_subset fun x ↦ hWΩ x x.property)
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxW x hx⟩
-  have : Countable s := hs.to_subtype
-  have hcov' (x : V) (hx : x ∈ Ω) : ∃ i : s, x ∈ W i := by
-    rw [← SetLike.mem_coe, ← hcov] at hx
-    simpa using hx
-  have hWs (i : s) : W i ≤ Ω := hWΩ i i.val.property
-  have : Nonempty s := by
-    obtain ⟨x⟩ := hΩ
-    obtain ⟨i, -⟩ := hcov' x x.property
-    exact ⟨i⟩
-  choose θ τ hθm hτm hS hθi hτo hc hT using fun i : s ↦
-    isIntegerRectifiable_iff.1 (hW i i.val.property)
-  have hτo' (i : s) (x : V) (hx : (θ i x : ℝ) ≠ 0) : Orthonormal ℝ (τ i x) :=
-    hτo i x (by exact_mod_cast hx)
-  -- The multiplicity and the frame of a measurable choice of a neighbourhood containing the point.
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- Local integrability on an open set passes to a measurable function of the same norm. -/
+private theorem locallyIntegrableOn_of_ae_norm_eq {μ : Measure V} {W : Opens V} {θ ϑ : V → ℝ}
+    (hθ : LocallyIntegrableOn θ W μ) (hϑ : Measurable ϑ)
+    (h : ∀ᵐ x ∂μ, x ∈ W → ‖ϑ x‖ = ‖θ x‖) : LocallyIntegrableOn ϑ W μ := fun x hx ↦ by
+  obtain ⟨t, ht, hint⟩ := hθ x hx
+  refine ⟨t ∩ W, inter_mem ht self_mem_nhdsWithin,
+    Integrable.mono (hint.mono_set inter_subset_left) hϑ.aestronglyMeasurable ?_⟩
+  filter_upwards [ae_restrict_of_ae h, ae_restrict_of_ae_restrict_of_subset inter_subset_right
+    (ae_restrict_mem W.isOpen.measurableSet)] with y hy hyW
+  exact (hy hyW).le
+
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- Multiplicities and frames given on the members of a countable open cover of `Ω` are glued along
+a measurable choice of a member containing the point. -/
+private theorem exists_measurable_multiplicity_frame {ι : Type*} [Countable ι] [Nonempty ι]
+    {W : ι → Opens V} (hW : ⨆ i, W i = Ω) {θ : ι → V → ℤ} {τ : ι → V → Fin k → V}
+    (hθ : ∀ i, Measurable (θ i)) (hτ : ∀ i, Measurable (τ i)) :
+    ∃ (ϑ : V → ℤ) (σ : V → Fin k → V), Measurable ϑ ∧ Measurable σ ∧ (∀ x, ϑ x ≠ 0 → x ∈ Ω) ∧
+      ∀ x ∈ Ω, ∃ i, x ∈ W i ∧ ϑ x = θ i x ∧ σ x = τ i x := by
   obtain ⟨g, hgm, hg⟩ := exists_measurable_eq_of_mem_iUnion
-    (S := fun i : s ↦ (W i : Set V)) (f := fun i x ↦ (θ i x, τ i x))
-    (fun i ↦ (W i).isOpen.measurableSet) fun i ↦ (hθm i).prodMk (hτm i)
-  let ϑ : V → ℤ := (Ω : Set V).indicator fun x ↦ (g x).1
-  let σ : V → Fin k → V := fun x ↦ (g x).2
-  have hϑσ (x : V) (hx : x ∈ Ω) : ∃ i : s, x ∈ W i ∧ ϑ x = θ i x ∧ σ x = τ i x := by
-    obtain ⟨i, hi, hgi⟩ := hg x (mem_iUnion.2 (hcov' x hx))
-    exact ⟨i, hi, by simp [ϑ, hx, hgi], by simp [σ, hgi]⟩
-  have hϑΩ {x : V} (hx : ϑ x ≠ 0) : x ∈ Ω := mem_of_indicator_ne_zero hx
-  have hϑm : Measurable ϑ := hgm.fst.indicator Ω.isOpen.measurableSet
-  have hσm : Measurable σ := hgm.snd
+    (S := fun i ↦ (W i : Set V)) (f := fun i x ↦ (θ i x, τ i x))
+    (fun i ↦ (W i).isOpen.measurableSet) fun i ↦ (hθ i).prodMk (hτ i)
+  refine ⟨(Ω : Set V).indicator fun x ↦ (g x).1, fun x ↦ (g x).2,
+    hgm.fst.indicator Ω.isOpen.measurableSet, hgm.snd, fun x hx ↦ mem_of_indicator_ne_zero hx,
+    fun x hx ↦ ?_⟩
+  obtain ⟨i, hi, hgi⟩ := hg x (by rwa [← Opens.coe_iSup, hW])
+  exact ⟨i, hi, by simp [hx, hgi], by simp [hgi]⟩
+
+/-- **Integer rectifiability is local.** A current on `Ω` is integer-rectifiable if its restrictions
+to the members of a countable open cover of `Ω` are. -/
+theorem IsIntegerRectifiable.of_iSup_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ} {ι : Type*}
+    [Countable ι] {W : ι → Opens V} (hW : ⨆ i, W i = Ω)
+    (h : ∀ i, IsIntegerRectifiable
+      (T ∘L (monoCLM ℝ : 𝓓^{n}(W i, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _))) :
+    IsIntegerRectifiable T := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · rw [eq_of_forall_comp_monoCLM_eq (S := T) (S' := 0) hW isEmptyElim]
+    exact isIntegerRectifiable_zero
+  have hWΩ (i : ι) : W i ≤ Ω := hW ▸ le_iSup W i
+  choose θ τ hθm hτm hS hθi hτo hc hT using fun i ↦ isIntegerRectifiable_iff.1 (h i)
+  have hτo' (i : ι) (x : V) (hx : (θ i x : ℝ) ≠ 0) : Orthonormal ℝ (τ i x) :=
+    hτo i x (by exact_mod_cast hx)
+  obtain ⟨ϑ, σ, hϑm, hσm, hϑΩ, hϑσ⟩ := exists_measurable_multiplicity_frame hW hθm hτm
   have hσo (x : V) (hx : ϑ x ≠ 0) : Orthonormal ℝ (σ x) := by
-    obtain ⟨i, -, h1, h2⟩ := hϑσ x (hϑΩ hx)
+    obtain ⟨i, -, h1, h2⟩ := hϑσ x (hϑΩ x hx)
     exact h2 ▸ hτo i x (h1 ▸ hx)
   have hσo' (x : V) (hx : (ϑ x : ℝ) ≠ 0) : Orthonormal ℝ (σ x) := hσo x (by exact_mod_cast hx)
-  -- The data of two of the restrictions agree almost everywhere on the overlap.
-  have hpair (i j : s) : ∀ᵐ x ∂μHE[k], x ∈ W i → x ∈ W j →
-      frameDensity (fun x ↦ (θ i x : ℝ)) (τ i) x = frameDensity (fun x ↦ (θ j x : ℝ)) (τ j) x := by
-    have hle (l : s) (hl : W i ⊓ W j ≤ W l) :
-        (frameCurrent (fun x ↦ (θ l x : ℝ)) (τ l) :
-          𝓓^{n}(W i ⊓ W j, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) = T ∘L monoCLM ℝ := by
-      rw [← frameCurrent_comp_monoCLM hl (hθi l) (hτm l) (hτo' l), ← hT l]
-      ext φ
-      simp only [ContinuousLinearMap.comp_apply]
-      congr 1
-      ext x : 1
-      simp [monoCLM_apply, hl, hWs l, hl.trans (hWs l)]
-    filter_upwards [ae_frameDensity_eq_of_frameCurrent_eq (n := n) (Ω := W i ⊓ W j)
-      ((hθi i).mono_set inter_subset_left) (hτm i) (hτo' i)
-      ((hθi j).mono_set inter_subset_right) (hτm j) (hτo' j)
-      ((hle i inf_le_left).trans (hle j inf_le_right).symm)] with x hx hi hj
-    exact hx ⟨hi, hj⟩
-  -- Hence the glued data agree almost everywhere on `W i` with the data given there.
-  have hagree (i : s) : ∀ᵐ x ∂μHE[k], x ∈ W i →
+  -- The data agree almost everywhere on overlaps, so the glued data agree with those on `W i`.
+  have hagree (i : ι) : ∀ᵐ x ∂μHE[k], x ∈ W i →
       frameDensity (fun x ↦ (ϑ x : ℝ)) σ x = frameDensity (fun x ↦ (θ i x : ℝ)) (τ i) x := by
-    filter_upwards [ae_all_iff.2 fun j ↦ hpair j i] with x hx hxi
-    obtain ⟨j, hj, h1, h2⟩ := hϑσ x (hWs i hxi)
+    filter_upwards [ae_all_iff.2 fun j ↦ ae_frameDensity_eq_of_comp_monoCLM_eq (hWΩ j) (hWΩ i)
+      (hθi j) (hτm j) (hτo' j) (hθi i) (hτm i) (hτo' i) (hT j) (hT i)] with x hx hxi
+    obtain ⟨j, hj, h1, h2⟩ := hϑσ x (hWΩ i hxi)
     rw [← hx j hj hxi, frameDensity_apply, frameDensity_apply, h1, h2]
-  have hnorm (i : s) : ∀ᵐ x ∂μHE[k], x ∈ W i → ‖(ϑ x : ℝ)‖ = ‖(θ i x : ℝ)‖ :=
+  have hnorm (i : ι) : ∀ᵐ x ∂μHE[k], x ∈ W i → ‖(ϑ x : ℝ)‖ = ‖(θ i x : ℝ)‖ :=
     (hagree i).mono fun x hx hxi ↦ by
       rw [← norm_frameDensity (θ := fun x ↦ (ϑ x : ℝ)) (hσo' x), hx hxi,
         norm_frameDensity (θ := fun x ↦ (θ i x : ℝ)) (hτo' i x)]
-  have hϑi (i : s) : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) (W i) μHE[k] := fun x hx ↦ by
-    obtain ⟨t, ht, hint⟩ := hθi i x hx
-    refine ⟨t ∩ W i, inter_mem ht self_mem_nhdsWithin,
-      Integrable.mono (hint.mono_set inter_subset_left)
-        (measurable_from_top.comp hϑm).aestronglyMeasurable ?_⟩
-    filter_upwards [ae_restrict_of_ae (hnorm i),
-      ae_restrict_of_ae_restrict_of_subset inter_subset_right
-        (ae_restrict_mem (W i).isOpen.measurableSet)] with y hy hyi
-    exact (hy hyi).le
+  have hϑi (i : ι) : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) (W i) μHE[k] :=
+    locallyIntegrableOn_of_ae_norm_eq (hθi i) (measurable_from_top.comp hϑm) (hnorm i)
   have hϑi' : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) Ω μHE[k] := fun x hx ↦ by
-    obtain ⟨i, hi⟩ := hcov' x hx
+    obtain ⟨i, hi, -⟩ := hϑσ x hx
     obtain ⟨t, ht, hint⟩ := hϑi i x hi
     exact ⟨t, mem_nhdsWithin_of_mem_nhds ((W i).isOpen.nhdsWithin_eq hi ▸ ht), hint⟩
   refine isIntegerRectifiable_iff.2 ⟨ϑ, σ, hϑm, hσm, ?_, hϑi', hσo, ?_, ?_⟩
   · refine (CountablyRectifiable.iUnion hS).mono fun x hx ↦ ?_
-    obtain ⟨i, -, h1, -⟩ := hϑσ x (hϑΩ hx)
+    obtain ⟨i, -, h1, -⟩ := hϑσ x (hϑΩ x hx)
     exact mem_iUnion.2 ⟨i, fun h0 ↦ hx (h1.trans h0)⟩
   · filter_upwards [ae_all_iff.2 hc] with x hx hxΩ hϑx
     obtain ⟨i, hi, h1, h2⟩ := hϑσ x hxΩ
@@ -202,15 +195,28 @@ theorem IsIntegerRectifiable.of_forall_exists_comp_monoCLM
     refine (hx i hi (h1 ▸ hϑx)).mono_ae ((W i).isOpen.mem_nhds hi) ?_
     filter_upwards [hnorm i] with y hy hyi h0 h0'
     exact h0 (by simpa [h0'] using hy hyi)
-  · refine eq_of_forall_comp_monoCLM_eq (U := fun i : s ↦ W i) ?_ fun i ↦ ?_
-    · ext x
-      simp only [Opens.coe_iSup, mem_iUnion]
-      exact ⟨fun ⟨i, hi⟩ ↦ hWs i hi, hcov' x⟩
-    · rw [hT i, frameCurrent_comp_monoCLM (hWs i) hϑi' hσm hσo']
-      refine frameCurrent_eq_of_ae (hθi i) (hτm i) (hτo' i) (hϑi i) hσm hσo' ?_
-      filter_upwards [hagree i] with x hx hxi ω
-      simpa only [formVectorPairing_frameDensity] using
-        congrArg (formVectorPairing ω) (hx hxi).symm
+  · refine eq_of_forall_comp_monoCLM_eq hW fun i ↦ ?_
+    rw [hT i, frameCurrent_comp_monoCLM (hWΩ i) hϑi' hσm hσo']
+    refine frameCurrent_eq_of_ae (hθi i) (hτm i) (hτo' i) (hϑi i) hσm hσo' ?_
+    filter_upwards [hagree i] with x hx hxi ω
+    simpa only [formVectorPairing_frameDensity] using
+      congrArg (formVectorPairing ω) (hx hxi).symm
+
+/-- **Integer rectifiability is local.** A current on `Ω` is integer-rectifiable if every point of
+`Ω` has an open neighbourhood in `Ω` on which its restriction is integer-rectifiable. -/
+theorem IsIntegerRectifiable.of_forall_exists_comp_monoCLM
+    {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (h : ∀ x ∈ Ω, ∃ W : Opens V, x ∈ W ∧ W ≤ Ω ∧
+      IsIntegerRectifiable (T ∘L (monoCLM ℝ : 𝓓^{n}(W, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _))) :
+    IsIntegerRectifiable T := by
+  choose! W hxW hWΩ hW using h
+  -- Countably many of the neighbourhoods cover `Ω`.
+  obtain ⟨s, hs, hsU⟩ := isOpen_iUnion_countable (fun x : Ω ↦ (W x : Set V)) fun x ↦ (W x).isOpen
+  have : Countable s := hs.to_subtype
+  refine .of_iSup_eq (W := fun x : s ↦ W x) (Opens.ext ?_) fun x ↦ hW x x.val.property
+  rw [Opens.coe_iSup, iUnion_subtype, hsU]
+  exact Subset.antisymm (iUnion_subset fun x ↦ hWΩ x x.property)
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxW x hx⟩
 
 /-- **Integer rectifiability is local.** A current on `Ω` is integer-rectifiable exactly when every
 point of `Ω` has an open neighbourhood in `Ω` on which its restriction is integer-rectifiable. -/
