@@ -26,6 +26,9 @@ and if the zero term vanished, every such function would vanish, and with it `θ
 * `TauCeti.IsotropicSplitting.hasSum_apply_slice`: if the family `θ₀(f[ξ])` is summable, its sum
   is `θ(f)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_ne_zero`: for `θ ≠ 0` the zero term is not `0`.
+* `TauCeti.IsotropicSplitting.slice_zero_ne_zero`: so is the slice at `0`.
+* `TauCeti.IsotropicSplitting.exists_isMixedLaw_ne_zero`: if `E` contains primitive fourth and
+  seventh roots of unity, every splitting has a family with the mixed law that is nonzero at `0`.
 
 ## References
 
@@ -135,6 +138,27 @@ theorem zeroTerm_ne_zero (h_ne : θ ≠ 0) : D.zeroTerm W μ θ θ₀ ≠ 0 := b
     (by simpa only [h_slice] using summable_zero)
   simp only [h_slice] at h
   exact h.unique hasSum_zero
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The slice at `0` is not zero**, under the hypotheses of
+`TauCeti.IsotropicSplitting.zeroTerm_ne_zero`: it is the zero term. -/
+theorem slice_zero_ne_zero (h_ne : θ ≠ 0) : D.slice W μ θ θ₀ 0 ≠ 0 := by
+  rw [slice_zero]
+  exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne
+
+include h₄ h₇ in
+/-- If `E` contains primitive fourth and seventh roots of unity, every splitting has a family with
+the mixed law that is nonzero at `0`: the slices of theta functionals of the two spaces. -/
+theorem exists_isMixedLaw_ne_zero :
+    ∃ T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀,
+      D.IsMixedLaw W T ∧ T 0 ≠ 0 := by
+  obtain ⟨ν, θ, -, -, hθ⟩ := W.exists_isProbabilityMeasure_isThetaFunctional V
+  obtain ⟨ν₀, θ₀, _, _, hθ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional V₀
+  let μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E p).rationalVectors.range) := Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure μ := ⟨Measure.addHaarMeasure_self⟩
+  refine ⟨D.slice W μ θ θ₀, D.isMixedLaw_slice W μ hθ.isLatticeInvariant hθ₀,
+    D.slice_zero_ne_zero W μ hθ.isLatticeInvariant h₄ h₇ hθ₀ hθ.ne_zero⟩
 
 end IsotropicSplitting
 

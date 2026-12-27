@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
@@ -793,6 +794,15 @@ lemma pullback_comp (f : X ⟶ Y) (g : Y ⟶ Z) (a : LineBundleClass Z) :
   simp only [pullback_mk]
   exact mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible X).ι.mapIso
     ((InvertibleSheaf.pullbackComp f g).app L)⟩
+
+/-- Let `f : X ⟶ S` be a morphism of schemes, and write `X_T` for the base change of `X` to `T`
+over `S`. Pullback of line-bundle classes along the morphism `X_{T''} ⟶ X_T` induced by a composite
+`T'' ⟶ T' ⟶ T` over `S` is the composite of the pullbacks along the two induced morphisms. -/
+theorem pullback_overPullback_map_comp {S : Scheme.{u}} (f : X ⟶ S) {T T' T'' : Over S}
+    (i : T'' ⟶ T') (i' : T' ⟶ T) (c : LineBundleClass (Limits.pullback T.hom f)) :
+    pullback ((Over.pullback f).map (i ≫ i')).left c =
+      pullback ((Over.pullback f).map i).left (pullback ((Over.pullback f).map i').left c) := by
+  rw [Functor.map_comp, Over.comp_left, pullback_comp]
 
 /-- Pullback along a morphism followed by pullback along its section recovers the original
 line-bundle class. -/

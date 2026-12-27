@@ -87,6 +87,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.linearCombination_linearCombination_linearCombination_equivFunOnFinite_symm_apply` and
   `Finsupp.linearCombination_linearCombination_linearCombination_equivFunOnFinite_symm_eq_zero_iff`:
   the same for the trilinear map on free modules with a given four-index matrix.
+* `Fintype.linearCombination_comp_mulLeft`: scaling the coefficients coordinatewise is
+  equivalent to scaling the vectors of the family.
 * `Fintype.linearCombination_intCast`: an additive map sends an integer linear combination to the
   linear combination of the images with the integer coefficients cast to the scalar ring.
 * `Fintype.mem_range_linearCombination`: each vector in a finite indexed family belongs
@@ -445,6 +447,25 @@ theorem Fintype.linearCombination_intCast {ι R N M : Type*} [Fintype ι] [Ring 
     Fintype.linearCombination R (fun j ↦ f (u j)) (fun j ↦ (k j : R)) =
       f (Fintype.linearCombination ℤ u k) := by
   simp [Fintype.linearCombination_apply, map_sum, Int.cast_smul_eq_zsmul]
+
+/-- Precomposing a linear combination with coordinatewise multiplication rescales the family. -/
+theorem Fintype.linearCombination_comp_mulLeft {ι S M : Type*} [Fintype ι] [CommSemiring S]
+    [AddCommMonoid M] [Module S M] (v : ι → M) (c : ι → S) :
+    Fintype.linearCombination S v ∘ₗ LinearMap.mulLeft S c =
+      Fintype.linearCombination S (fun i ↦ c i • v i) := by
+  ext w
+  simp only [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearMap.mulLeft_apply,
+    Pi.mul_apply, ← mul_smul, mul_comm (c _) _]
+
+/-- Scaling by a power adds its exponent to that of the coefficient family. -/
+theorem Fintype.linearCombination_pow_comp_mulLeft {ι : Type*} [Fintype ι]
+    {S : Type*} [CommSemiring S] (y : ι → S) {k n m : ℕ} (h : k + n = m) :
+    Fintype.linearCombination S (y ^ n) ∘ₗ LinearMap.mulLeft S (y ^ k) =
+      Fintype.linearCombination S (y ^ m) := by
+  rw [Fintype.linearCombination_comp_mulLeft]
+  congr 1
+  ext i
+  simp [← h, pow_add]
 
 section Reindex
 

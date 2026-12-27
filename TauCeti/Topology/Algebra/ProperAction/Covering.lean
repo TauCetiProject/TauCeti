@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
 public import TauCeti.Topology.Covering.Quotient
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 import TauCeti.GroupTheory.DoubleCoset.Fiber
 
 /-!
@@ -65,12 +66,7 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le {N : Subgroup G} [N
   toIsQuotientMap := .of_comp continuous_quot_mk (continuous_map_of_le _) isQuotientMap_quot_mk
   continuous_const_smul := continuous_const_smul
   apply_eq_iff_mem_orbit {p q} := by
-    have key (p : MulAction.orbitRel.Quotient N X) :
-        Setoid.map_of_le (orbitRel_subgroup_le N) p =
-          N.orbitRelQuotientEquiv (Quotient.mk'' p) := by
-      induction p using Quotient.inductionOn with
-      | h x => exact (Setoid.map_of_le_mk _ x).trans (N.orbitRelQuotientEquiv_mk x).symm
-    rw [key, key, EmbeddingLike.apply_eq_iff_eq, Quotient.eq'', orbitRel_apply]
+    exact MulAction.map_of_le_eq_map_of_le_iff_mem_orbit_normal N
   disjoint q := by
     induction q using Quotient.inductionOn with | h x => ?_
     obtain ⟨W, hW, hWN⟩ := ProperSMul.mem_nhdsSet_stabilizer_iff.1 (hN.mem_nhdsSet.2 (hstab x))

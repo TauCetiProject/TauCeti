@@ -112,7 +112,6 @@ theorem isEmbedding_ofQuotientStabilizer_iff [LocallyCompactSpace G] [SigmaCompa
     [LocallyCompactSpace X] [T2Space X] (x : X) :
     IsEmbedding (ofQuotientStabilizer G x) ↔ IsLocallyClosed (orbit G x) := by
   rw [isEmbedding_iff_isLocallyClosed_range (injective_ofQuotientStabilizer G x)
-    (ofQuotientStabilizer_smul G x), range_eq_orbit (ofQuotientStabilizer_smul G x),
-    ofQuotientStabilizer_mk, one_smul]
+    (ofQuotientStabilizer_smul G x), range_ofQuotientStabilizer]
 
 end TauCeti

@@ -33,6 +33,7 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.exists_one_add_norm_sq_rpow_mul_norm_le`: `⟨x⟩ ^ m ‖f x‖` is bounded, and
   `SchwartzMap.exists_ball_eq_and_norm_sub_le`: if `f = a` near `0`, then `f = a` on a ball and
   `‖f - a‖` is bounded.
+* `SchwartzMap.lipschitzWith`: `f` is Lipschitz with constant its `(0, 1)` seminorm.
 * `SchwartzMap.norm_le_add_seminorm_mul_inv_one_add_norm_pow`: `‖f x‖` is bounded by the sum of its
   `(0, 0)` and `(k, 0)` seminorms times `(1 + ‖x‖ ^ k)⁻¹`.
 * `SchwartzMap.integrable_norm_pow_mul_norm_sq`: `‖x‖ ^ k ‖f x‖²` is integrable.
@@ -109,6 +110,13 @@ section Weight
 
 variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+variable (𝕜) in
+/-- A Schwartz function `f` is Lipschitz with constant its seminorm `p_{0,1}(f)`. -/
+theorem lipschitzWith (f : 𝓢(E, F)) :
+    LipschitzWith (SchwartzMap.seminorm 𝕜 0 1 f).toNNReal f :=
+  .of_dist_le' fun x y ↦ by
+    simpa only [dist_eq_norm] using f.norm_sub_le_seminorm_mul_norm 𝕜 (x := y) (y := x)
 
 /-- Pointwise decay of a Schwartz function against `1 + ‖x‖ ^ k`, bounded by the sum of its
 `(0, 0)` and `(k, 0)` seminorms. -/
