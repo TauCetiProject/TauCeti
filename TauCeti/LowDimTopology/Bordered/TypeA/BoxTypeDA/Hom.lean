@@ -390,9 +390,14 @@ private theorem exists_matrixAct_prod_blockMatrix_eq_zero
   rcases hM with hP | ⟨L, hL⟩
   · obtain ⟨L, hL⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
     refine ⟨L, fun a k hk => LinearMap.ext fun φ => funext fun ⟨y, z⟩ => ?_⟩
-    rw [Mm.matrixAct_prod_apply, UngradedAInfinityRightModule.matrixAct_def,
-      UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
-    exact congrFun (congrFun (LinearMap.congr_fun (hL (Mm.act k) hk a) fun x y => φ (y, x)) z) y
+    have hB : (Matrix.of fun x x' => (Matrix.of fun p q : Y × Fin (n + 1) =>
+        P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
+      ext
+      simp
+    rw [Mm.matrixAct_prod_apply, hB, UngradedAInfinityRightModule.matrixAct_def,
+      UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def,
+      hL (Mm.act k) hk a]
+    simp only [LinearMap.zero_apply, Pi.zero_apply]
   · exact ⟨L, fun a k hk => by
       rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hL k hk), _root_.zero_apply]⟩
 
@@ -594,11 +599,10 @@ private theorem typeABoxMapOfHom_eq_zero_of_eq_idem (hMu : Mm.IsStrictlyUnital �
     rw [P.typeABoxAct_one_idem_apply f.cone hCu hPu hC]
     split_ifs
     · rw [cone_act_apply, hfu.map_eq_zero (i := 0) rfl, LinearMap.zero_apply, add_zero, map_zero]
-    · rfl
+    · exact Prod.snd_zero
   · have h := (P.isStrictlyUnital_typeABoxModule f.cone hCu hPu hC).act_eq_zero hn hi
     rw [typeABoxModule_act] at h
-    rw [h]
-    rfl
+    rw [h, LinearMap.zero_apply, Pi.zero_apply, Prod.snd_zero]
 
 /-- **The morphism `f ⊠ P` is strictly unital** for the idempotents of `A` when `M`, `M'`, `f` and
 `P` are strictly unital. -/
@@ -631,7 +635,7 @@ theorem isStrictlyUnital_typeABoxHomotopy (hMu : Mm.IsStrictlyUnital ιB)
       rw [typeABoxHomotopy_map_apply, typeABoxMapOfHom_eq_zero_of_eq_idem hMu
         ((hfu.add hgu).cone hMu hMu') hHu.toConeHom hPu
         (isLeftBounded_or_exists_toConeHom_cone_act_eq_zero hM hM' hf hg hH) hi]
-      rfl
+      simp only [LinearMap.zero_apply, Pi.zero_apply, Prod.snd_zero]
 
 end StrictUnit
 

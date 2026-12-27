@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.Restrict
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Hom
-public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Invariance
 
 /-!

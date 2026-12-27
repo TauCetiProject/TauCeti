@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Normalized
-public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.TensorHom
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Hom
 
 /-!
 # The box tensor product `M ⊠_I P` through the bar resolution of `M`
@@ -14,21 +14,24 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.TensorHom
 Let `P = ^B P_A` be a left bounded type `DA` bimodule (`TauCeti.TypeDAStructure.IsLeftBounded`) over
 a ring of characteristic two, where `(B, dB)` is a differential algebra whose idempotents `ιB s` are
 cycles, and let `M` be a strictly unital type `A` module over `B`, with no bound on its operations.
-This file shows that `M ⊠_I P` is homotopy equivalent, as an `A∞` module over `A`, to the box tensor
-product of `P` with a differential module: the normalized bar resolution `Bar M` of `M`
-(`TauCeti.UngradedAInfinityRightModule.normalizedBarResolution`).
+This file shows that, when `1` is a strict unit of `M` acting as the identity, `M ⊠_I P` is homotopy
+equivalent, as an `A∞` module over `A`, to the box tensor product of `P` with a differential module:
+the normalized bar resolution `Bar M` of `M`
+(`TauCeti.UngradedAInfinityRightModule.normalizedBarResolution`). That `1` is a strict unit is
+automatic when it lies in the span of the idempotents `ιB s`.
 
 The point of the replacement is that the box tensor product with a differential module `(N, dN)` is
 an ordinary tensor product, with no sums over cuts of the inputs: its operations are
-`m₁ ψ = dN ψ + ψ ⬝ δ₀` and `m_{n+1}(ψ, a₁, …, aₙ) = ψ ⬝ δₙ(a₁, …, aₙ)`
-(`TauCeti.TypeDAStructure.coe_typeABoxTensorModule_toUngradedAInfinityRightModule_act_apply`).
+`m₁ ψ = dN ψ + ψ ⬝ δ₀` and `m_{n+1}(ψ, a₁, …, aₙ) = ψ ⬝ δₙ(a₁, …, aₙ)`, the restrictions of those of
+`TauCeti.TypeDAStructure.boxModule`
+(`TauCeti.TypeDAStructure.typeABoxModule_toUngradedAInfinityRightModule`).
 
 The equivalence is given by the morphisms induced by the section `M → Bar M` and the augmentation
 `Bar M → M`. The augmentation retracts the section when `1` is a strict unit of `M` acting as the
-identity, and the section after the augmentation is homotopic to the identity. The section, the
-augmentation and this homotopy have components with any number of inputs, whether or not the
-operations of `M` are bounded, so they only induce maps of box tensor products because `P` is left
-bounded.
+identity, and, with no condition on `1`, the section after the augmentation is homotopic to the
+identity. The section, the augmentation and this homotopy have components with any number of inputs,
+whether or not the operations of `M` are bounded, so they only induce maps of box tensor products
+because `P` is left bounded.
 
 ## Main definitions
 
@@ -41,13 +44,12 @@ bounded.
 ## Main results
 
 * `TauCeti.TypeDAStructure.typeABoxTensorBarAugmentation_comp_typeABoxTensorBarSection`: the
-  composite `M ⊠_I P → Bar M ⊠_I P → M ⊠_I P` is the identity.
+  composite `M ⊠_I P → Bar M ⊠_I P → M ⊠_I P` is the identity when `1` is a strict unit of `M`
+  acting as the identity.
 * `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorBarSection`,
   `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorBarAugmentation` and
   `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorBarHomotopy`: these maps are strictly
   unital for the idempotents of `A` when `P` is.
-* `TauCeti.TypeDAStructure.coe_typeABoxTensorModule_toUngradedAInfinityRightModule_act_apply`: the
-  operations of the box tensor product with a differential module.
 
 ## References
 
@@ -68,20 +70,6 @@ namespace TypeDAStructure
 variable {R A B : Type*} [CommRing R] [CharP R 2] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y : Type*} [Fintype Y]
   [DecidableEq Y] {P : TypeDAStructure dA dB ιB Y} {M : Type*} [AddCommGroup M] [Module R M]
-
-/-- **The operations of the box tensor product with a differential module.** For a differential
-module `(M, dM)`, viewed as an `A∞` module, the operations of `M ⊠_I P` are
-`m₁ ψ = dM ψ + ψ ⬝ δ₀` and `m_{n+1}(ψ, a₁, …, aₙ) = ψ ⬝ δₙ(a₁, …, aₙ)`, those of
-`TauCeti.TypeDAStructure.boxModule`. -/
-theorem coe_typeABoxTensorModule_toUngradedAInfinityRightModule_act_apply [Module Bᵐᵒᵖ M]
-    [SMulCommClass R Bᵐᵒᵖ M] [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
-    (hM : IsUngradedDGRightModule dB dM)
-    (hMu : hM.toUngradedAInfinityRightModule.IsStrictlyUnital ιB) (hdι : ∀ s, dB (ιB s) = 0)
-    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → hM.toUngradedAInfinityRightModule.act k = 0)
-    (n : ℕ) (a : Fin n → A) (ψ : P.typeABoxTensor hM.toUngradedAInfinityRightModule) :
-    ((P.typeABoxTensorModule hMu hdι h).act n a ψ : Y → M) = (P.boxModule hM).act n a ψ := by
-  rw [← P.typeABoxModule_toUngradedAInfinityRightModule hM, coe_typeABoxTensorModule_act_apply,
-    typeABoxModule_act]
 
 variable {Mm : UngradedAInfinityRightModule dB M} (hP : P.IsLeftBounded)
   (hdB : IsUngradedDGAlgebra dB) (hMu : Mm.IsStrictlyUnital ιB) (hdι : ∀ s, dB (ιB s) = 0)
@@ -136,10 +124,11 @@ theorem typeABoxTensorBarAugmentation_comp_typeABoxTensorBarSection
     typeABoxTensorHom_id]
 
 /-- **The composite `Bar M ⊠_I P → M ⊠_I P → Bar M ⊠_I P` is homotopic to the identity**, through
-the homotopy induced by `TauCeti.UngradedAInfinityRightModule.normalizedBarHomotopy`. With
-`TauCeti.TypeDAStructure.typeABoxTensorBarAugmentation_comp_typeABoxTensorBarSection`, `M ⊠_I P`
-and `Bar M ⊠_I P` are homotopy equivalent `A∞` modules over `A`, for every left bounded `P`, whether
-or not the operations of `M` are bounded. -/
+the homotopy induced by `TauCeti.UngradedAInfinityRightModule.normalizedBarHomotopy`. When `1` is a
+strict unit of `M` acting as the identity, this and
+`TauCeti.TypeDAStructure.typeABoxTensorBarAugmentation_comp_typeABoxTensorBarSection` show that
+`M ⊠_I P` and `Bar M ⊠_I P` are homotopy equivalent `A∞` modules over `A`, for every left bounded
+`P`, whether or not the operations of `M` are bounded. -/
 noncomputable def typeABoxTensorBarHomotopy :
     UngradedAInfinityRightModuleHom.Homotopy
       ((typeABoxTensorBarSection hP hdB hMu hdι).comp

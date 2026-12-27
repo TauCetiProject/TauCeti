@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
-public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Restrict
 
 /-!
