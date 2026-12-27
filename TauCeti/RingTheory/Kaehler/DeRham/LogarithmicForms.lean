@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Derivation.PPow
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
@@ -39,11 +38,12 @@ theorem follows by induction on `s`.
 
 * `TauCeti.KaehlerDeRham.pow_add_iterate_liftKaehlerDifferential_sub_eq`: Katz's formula
   `ω(δ) ^ p + δ^[p - 1] (ω(δ)) - ω(δ^[p]) = (ω - η)(δ) ^ p` for a closed `1`-form `ω` with
-  `[ω] = C⁻¹ η`.
+  `[ω] = C⁻¹ η` (the special case `C([ω]) = σ^* η`, which can fail over a non-perfect base).
 * `TauCeti.KaehlerDeRham.pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms`:
   `ω(δ) ^ p + δ^[p - 1] (ω(δ)) = ω(δ^[p])` for a logarithmic `1`-form `ω` and a derivation `δ`.
-* `TauCeti.KaehlerDeRham.ι_mem_logarithmicForms_one_iff_forall_derivation`: if `S` is reduced and
-  `Ω[S⁄R]` is projective, such an `ω` is logarithmic exactly when these expressions vanish.
+* `TauCeti.KaehlerDeRham.ι_mem_logarithmicForms_one_iff_forall_derivation`: if `Ω[S⁄R]` is
+  projective, a closed `1`-form `ω` with `[ω] = C⁻¹ η` for some `1`-form `η` is logarithmic
+  exactly when `ω(δ) ^ p + δ^[p - 1] (ω(δ)) = ω(δ^[p])` for every derivation `δ`.
 * `TauCeti.KaehlerDeRham.mem_logarithmicForms_one_iff`: over a field, `ν(1)` consists of the
   logarithmic differentials `u⁻¹ du`.
 
@@ -102,9 +102,11 @@ private theorem exists_inverseCartier_ι_eq (ω : Ω[S⁄R]) :
     · simp only [map_add, iterate_map_add, add_pow_char]
       linear_combination hδ₁ δ + hδ₂ δ
 
-/-- **Katz's formula for the `p`-curvature in rank one** (Katz, Proposition 7.1.2). Let `ω` be a
-closed `1`-form whose class is the image of a `1`-form `η` under the inverse Cartier operator, so
-that `η` is the image of `[ω]` under the Cartier operator. For every derivation `δ`,
+/-- **Katz's formula for the `p`-curvature in rank one** (the `C([ω]) = σ^* η` case of Katz,
+Proposition 7.1.2). Let `ω` be a closed `1`-form whose class is the image of a `1`-form `η` under
+the inverse Cartier operator (when `C⁻¹` is injective, `σ^* η` is the image of `[ω]` under the
+Cartier operator; over a non-perfect base `R`, a closed `1`-form on a smooth `R`-algebra need not
+lie in the image of the absolute operator `C⁻¹`). For every derivation `δ`,
 `ω(δ) ^ p + δ^[p - 1] (ω(δ)) - ω(δ^[p]) = (ω - η)(δ) ^ p`. -/
 theorem pow_add_iterate_liftKaehlerDifferential_sub_eq {ω η : Ω[S⁄R]}
     (hω : ExteriorAlgebra.ι S ω ∈ (isDGAlgebra R S).cycles)
@@ -137,29 +139,41 @@ theorem pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms {ω : Ω
   rw [← sub_eq_zero, pow_add_iterate_liftKaehlerDifferential_sub_eq p hc he.symm, sub_self,
     map_zero, zero_pow (Fact.out : p.Prime).ne_zero]
 
-/-- **Logarithmic `1`-forms and vanishing `p`-curvature** (Katz, Corollary 7.1.3). Let `S` be
-reduced with `Ω[S⁄R]` projective, and let `ω` be a closed `1`-form whose class is in the image of
-the inverse Cartier operator on `1`-forms. Then `ω` is logarithmic exactly when
-`ω(δ) ^ p + δ^[p - 1] (ω(δ)) = ω(δ^[p])` for every derivation `δ`. -/
-theorem ι_mem_logarithmicForms_one_iff_forall_derivation [IsReduced S]
-    [Module.Projective S Ω[S⁄R]] {ω η : Ω[S⁄R]}
+/-- **Logarithmic `1`-forms and vanishing `p`-curvature** (the `C([ω]) = σ^* η` case of Katz,
+Corollary 7.1.3). Let `Ω[S⁄R]` be projective, and let `ω` be a closed `1`-form whose class lies in
+the image of the absolute inverse Cartier operator on `1`-forms (which can fail over a non-perfect
+base `R`). Then `ω` is logarithmic exactly when `ω(δ) ^ p + δ^[p - 1] (ω(δ)) = ω(δ^[p])` for every
+derivation `δ`. -/
+theorem ι_mem_logarithmicForms_one_iff_forall_derivation [Module.Projective S Ω[S⁄R]] {ω η : Ω[S⁄R]}
     (hω : ExteriorAlgebra.ι S ω ∈ (isDGAlgebra R S).cycles)
     (h : inverseCartier p R S (ExteriorAlgebra.ι S η) = Ideal.Quotient.mk _ ⟨_, hω⟩) :
     ExteriorAlgebra.ι S ω ∈ logarithmicForms p R S 1 ↔ ∀ δ : Derivation R S S,
       δ.liftKaehlerDifferential ω ^ p + δ^[p - 1] (δ.liftKaehlerDifferential ω) =
         (δ.pPow p).liftKaehlerDifferential ω := by
   refine ⟨pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms p, fun hδ ↦ ?_⟩
-  obtain rfl : ω = η := by
-    rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff S]
-    intro f
+  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective S Ω[S⁄R]›
+  have hsub : inverseCartier p R S (ExteriorAlgebra.ι S (ω - η)) = 0 := by
+    have hsum : ω - η = ∑ e ∈ (s (ω - η)).support, (s (ω - η) e) • e := by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using (hs (ω - η)).symm
+    rw [hsum, map_sum, map_sum]
+    refine Finset.sum_eq_zero fun e _ ↦ ?_
+    let f : Ω[S⁄R] →ₗ[S] S := (FunLike.evalLinearMap S (Ω[S⁄R] →₀ S) e).comp s
     have hf := pow_add_iterate_liftKaehlerDifferential_sub_eq p hω h
       (KaehlerDifferential.linearMapEquivDerivation R S f)
-    have hl : (KaehlerDifferential.linearMapEquivDerivation R S f).liftKaehlerDifferential = f :=
-      (KaehlerDifferential.linearMapEquivDerivation R S).symm_apply_apply f
-    rw [sub_eq_zero.2 (hδ _), hl, eq_comm] at hf
-    exact eq_zero_of_pow_eq_zero hf
+    have hl : (KaehlerDifferential.linearMapEquivDerivation R S f).liftKaehlerDifferential = f := by
+      rw [← KaehlerDifferential.linearMapEquivDerivation_symm_apply, LinearEquiv.symm_apply_apply]
+    have hp : (s (ω - η) e) ^ p = 0 := by
+      rw [sub_eq_zero.2 (hδ _), hl] at hf
+      exact hf.symm
+    rw [LinearMap.map_smul, inverseCartier_smul, inverseCartier_algebraMap]
+    have h0 : (⟨algebraMap S _ ((s (ω - η) e) ^ p),
+        algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero S p) (s (ω - η) e)⟩ :
+        (isDGAlgebra R S).cycles) = 0 :=
+      Subtype.ext (by rw [Subtype.coe_mk, ZeroMemClass.coe_zero, hp, map_zero])
+    rw [h0, map_zero, zero_mul]
+  rw [map_sub, map_sub, sub_eq_zero] at hsub
   exact (mem_logarithmicForms_iff p R S).mpr
-    ⟨ExteriorAlgebra.ι_mem_exteriorPower_one _, hω, h.symm⟩
+    ⟨ExteriorAlgebra.ι_mem_exteriorPower_one _, hω, (hsub.trans h).symm⟩
 
 end CommRing
 
