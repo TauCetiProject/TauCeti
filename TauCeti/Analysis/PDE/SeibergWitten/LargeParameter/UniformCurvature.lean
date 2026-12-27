@@ -7,21 +7,15 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DefectBound
-public import TauCeti.Geometry.Manifold.Current.Mass.FormCurrent
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
-import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.InnerProductSpace.Comass
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.SkewEndomorphism
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 
 /-!
-# Uniform curvature bounds for solutions of the large-parameter Seiberg–Witten equations
+# Toward uniform curvature bounds for solutions of the large-parameter Seiberg–Witten equations
 
 Let `M` be a closed four-manifold with a symplectic form `ω`, a compatible almost complex
 structure `j` and the metric they define, and consider the Seiberg–Witten equations perturbed by
@@ -32,71 +26,40 @@ connection and `J` is the multiplication by `i`, they are
 `D' χ = 0` and `F + ⋆F = (r / 4) σ_χ - (r / 4) ω + η`, `F = dθ`,
 
 with the Clifford two-form `σ_χ(u, w) = ⟪χ, c(u) c(w) J χ⟫` (`TauCeti.cliffordTwoForm`) and a
-forcing `η`. The real curvature form is `Φ = -F`, up to the fixed curvature of `∇`. This file proves
-three bounds for the solutions which admit a measure `μ` with the lower and upper density bounds
-of `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`, for fixed
-density constants `a, b, c₀, σ₀, s` (see *What is assumed* below). The constants of the bounds
-depend on these density constants and on the geometry, but not on `r`, on the solution or on `μ`.
-The density bounds are not proved here for solutions: they are the defect energy bounds of Taubes's
-Propositions 3.1–3.2.
+forcing `η`. The real curvature form is `Φ = -F`, up to the fixed curvature of `∇`. This file
+proves two unconditional steps toward Taubes's Hermitian curvature theorem `B ≥ -C g`, where
+`B(v, w) = (Φ(v, j w) + Φ(w, j v)) / 2` is the Hermitian part of the curvature.
 
-* **Taubes's refined bound**: `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C`. Since `|α| ≤ |χ|`, the right
-  side is at most `(r / (4 √2)) max(1 - |α|², 0) + C`.
-* **The Hermitian curvature theorem**: the Hermitian part `B(v, w) = (Φ(v, j w) + Φ(w, j v)) / 2` of
-  the curvature satisfies `B ≥ -C g` on all of `M`, including the zeros of `α`. Its values on the
-  diagonal are `B(v, v) = Φ(v, j v)`.
-* **The mass bound**: `∫ |F| ≤ C`, so the current `ζ ↦ ∫ (Φ / 2π) ∧ ζ` has mass at most `C`. The
-  scaled `L²` bound only gives `‖F‖₂ = O(√r)`. The forms `Φ` are closed, so by
-  `TauCeti.Current.exists_mapClusterPt_of_mass_le_of_boundaryCLM_eq_zero` the currents of a sequence
-  of solutions with `r → ∞`, each admitting a measure with the density bounds for the same
-  constants, have a closed weak cluster point.
-
-## The argument
-
-The first bound is `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le` in
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`. Its hypotheses `|χ|² ≤ 2` and the
-vector equation hold for solutions by the maximum principle, as in
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`. That file writes the curvature
-equation with two-vectors in Clifford frames. Here it is written with forms on `M`, and the two are
-compared through `σ_χ(u, w) = 4 ⟪q(χ), u ∧ w⟫`.
-
-The second bound follows from the first at each point
-(`TauCeti.SeibergWitten.`
-`apply_vecCons_self_apply_le_of_sqrt_alternatingFormInner_antiSelfDualPart_le`). In
-`F(v, j v) = F⁺(v, j v) + F⁻(v, j v)` the curvature equation and `|σ_χ(v, j v)| ≤ |χ|² |v|²` give
-`F⁺(v, j v) ≤ -(r / 8) (1 - |χ|²) |v|² + O(1)`, while an anti-self-dual form in dimension four has
-`|F⁻(v, j v)| ≤ (|F⁻| / √2) |v|² ≤ (r / 8) (1 - |χ|²) |v|² + O(1)`. The terms of size `r` cancel.
-This uses the exact coefficient `1 / (4 √2)` of the first bound.
-
-For the third bound, the coarse bounds on `F⁺` and `β` and the bound on `F⁻` give
-`|F| ≤ r |1 - |χ|²| + O(1)`, and `r ∫ |1 - |χ|²|` is bounded by
-`TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`.
-
-## What is assumed
+* **The pointwise cancellation.** At each point, Taubes's refined bound
+  `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C` gives `F(v, j v) ≤ C' |v|²` with `C'` independent of `r`
+  and `χ`. In `F(v, j v) = F⁺(v, j v) + F⁻(v, j v)` the curvature equation and
+  `|σ_χ(v, j v)| ≤ |χ|² |v|²` give `F⁺(v, j v) ≤ -(r / 8) (1 - |χ|²) |v|² + O(1)`, while an
+  anti-self-dual form in dimension four has
+  `|F⁻(v, j v)| ≤ (|F⁻| / √2) |v|² ≤ (r / 8) (1 - |χ|²) |v|² + O(1)`. The terms of size `r` cancel.
+  This uses the exact coefficient `1 / (4 √2)` of the refined bound.
+* **The coarse bounds of a solution** for the curvature equation written with forms on `M`:
+  `|χ|² ≤ 2`, the vector equation, the bounds on `|F⁺|` and on `β`, and the `L¹` bound on the
+  defect `1 - |χ|²`. They are proved in
+  `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds` and
+  `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DefectBound` with two-vectors in Clifford
+  frames; here the two forms of the equation are compared through `σ_χ(u, w) = 4 ⟪q(χ), u ∧ w⟫`.
+  The first two are the hypotheses on `χ` of
+  `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`.
 
 The Clifford module is described by isometric frames `τ x : T_x M ≃ U` and `κ x : V x ≃ W` onto a
 fixed Clifford module `W` of a Euclidean four-space `U`. They need not depend continuously on `x`.
-The geometric constants are bounds on the curvature of `M` and of `∇`, on the first and second
-covariant derivatives of the projection `P`, and on `η` and `d d* η`. The lower and upper density
-bounds for the measure `μ`, which is the energy of the solution in the application, are hypotheses,
-as they are in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`. They are the energy
-bounds of Taubes's Propositions 3.1–3.2, which this file does not prove for solutions, so the bounds
-here hold for the solutions which satisfy them.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.`
   `apply_vecCons_self_apply_le_of_sqrt_alternatingFormInner_antiSelfDualPart_le`: the bound on
   `F(v, j v)` at a point from the bound on `|F⁻|`.
-* `TauCeti.SeibergWitten.exists_forall_curvature_bounds_of_diracOperator_eq_zero`: the refined bound
-  on `F⁻` and the Hermitian curvature theorem for solutions.
-* `TauCeti.SeibergWitten.exists_forall_mass_formCurrent_le_of_diracOperator_eq_zero`: the bounds on
-  `∫ |F|` and on the mass of the curvature current for solutions.
+* `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the coarse bounds of a solution.
 
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
-  J. Amer. Math. Soc. 9 (1996), 845–918, Section 3 (Proposition 3.4) and (5.3).
+  J. Amer. Math. Soc. 9 (1996), 845–918, Section 3 (Proposition 3.4).
 -/
 
 public section
@@ -401,43 +364,6 @@ private theorem hodgeStar_eq_self_and_norm_sq_eq_two (hkl : 2 + 2 = finrank ℝ 
         SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt
           hjo.inner_apply_apply x u w]
 
-/-- **The terms of the curvature equation without the spinor.** For `r ≥ 1` the form
-`ζ = η - (r / 4) ω` and `d d* ζ = d d* η` are of size `r`, since the closed form `ω` is
-coclosed. -/
-private theorem abs_sub_smul_kahlerTwoForm_le {oM : Manifold.Orientation I M (Fin (2 + 2))}
-    (hjo : j.IsCompatibleOrientation oM)
-    (hω : mextDerivₗ I 2 (j.kahlerTwoForm hjo.inner_apply_apply) = 0) {η : SmoothForm I M ℝ 2}
-    {K r : ℝ} (hK : 0 ≤ K) (hr : 1 ≤ r)
-    (hη : ∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ K * ‖u‖ * ‖w‖)
-    (hdη : ∀ x (u w : TangentSpace I x),
-      |(mextDerivₗ I 1 (SmoothForm.codifferential oM rfl η)).val x ![u, w]| ≤ K * ‖u‖ * ‖w‖) :
-    let ζ := η - (r / 4) • j.kahlerTwoForm hjo.inner_apply_apply
-    (∀ x (u w : TangentSpace I x), |ζ.val x ![u, w]| ≤ (1 + K) * r * ‖u‖ * ‖w‖) ∧
-      ∀ x (u w : TangentSpace I x),
-        |(mextDerivₗ I 1 (SmoothForm.codifferential oM rfl ζ)).val x ![u, w]| ≤
-          (1 + K) * r * ‖u‖ * ‖w‖ := by
-  intro ζ
-  have hKr : K + r / 4 ≤ (1 + K) * r := by nlinarith
-  refine ⟨fun x u w ↦ ?_, fun x u w ↦ ?_⟩
-  · have hω₀ : |(j.kahlerTwoForm hjo.inner_apply_apply).val x ![u, w]| ≤ ‖u‖ * ‖w‖ := by
-      rw [SmoothAlmostComplexStructure.kahlerTwoForm_apply_two]
-      refine (abs_real_inner_le_norm _ _).trans_eq ?_
-      rw [norm_apply_of_isCompatibleOrientation hjo]
-    have h1 := (abs_sub _ _).trans (add_le_add (hη x u w) ((abs_mul (r / 4) _).trans_le
-      (mul_le_mul_of_nonneg_left hω₀ (abs_nonneg _))))
-    rw [abs_of_nonneg (by linarith : 0 ≤ r / 4)] at h1
-    have h2 := mul_le_mul_of_nonneg_right hKr (by positivity : 0 ≤ ‖u‖ * ‖w‖)
-    simp only [ζ, Submodule.coe_sub, SetLike.val_smul, Pi.sub_apply, Pi.smul_apply,
-      _root_.sub_apply, smul_apply, smul_eq_mul]
-    linarith
-  · have hdζ : SmoothForm.codifferential oM (show 1 + 1 + 2 = 2 + 2 from rfl) ζ =
-        SmoothForm.codifferential oM rfl η := by
-      rw [map_sub, map_smul, hjo.codifferential_kahlerTwoForm hω, smul_zero, sub_zero]
-    rw [hdζ]
-    refine (hdη x u w).trans ?_
-    gcongr
-    linarith
-
 omit [Fact (finrank ℝ U = 4)] [IsContMDiffRiemannianBundle I ∞ F V]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- **The Clifford contraction of the curvature.** If the curvature of the reference connection is
@@ -469,77 +395,6 @@ private theorem norm_sum_clifford_curvatureTensor_le (hQ : ∀ v, Q v = -‖v‖
 
 variable [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
 
-/-- The arithmetic behind the pointwise bound on the curvature by the defect. Here `p = |P χ|²`,
-`q = |χ - P χ|²`, and `f₁`, `f₂` are the norms of the self-dual and anti-self-dual parts. -/
-private theorem add_le_mul_abs_add {r B K₁ C p q f₁ f₂ : ℝ} (hr : 1 ≤ r) (hB : 0 ≤ B)
-    (hp : 0 ≤ p) (hq : q ≤ B / r * max (1 - p) 0 + B / r ^ 2)
-    (h₁ : f₁ ≤ r / (4 * √2) * max (1 - p) 0 + K₁)
-    (h₂ : f₂ ≤ r / (4 * √2) * (1 - (p + q)) + C) :
-    f₁ + f₂ ≤ r * |1 - (p + q)| + (B + K₁ + C) := by
-  have hr0 : 0 < r := one_pos.trans_le hr
-  set m := max (1 - p) 0
-  set d := |1 - (p + q)|
-  have hd0 : 0 ≤ d := abs_nonneg _
-  have hm1 : m ≤ 1 := max_le (by linarith) zero_le_one
-  have hrq : r * q ≤ 2 * B := by
-    have h := mul_le_mul_of_nonneg_left hq hr0.le
-    have h' : r * (B / r * m + B / r ^ 2) = B * m + B / r := by field_simp
-    have h3 : B / r ≤ B := div_le_self hB hr
-    nlinarith
-  have hrm : r * m ≤ r * d + 2 * B := by
-    rcases max_choice (1 - p) 0 with h | h
-    · have := mul_le_mul_of_nonneg_left (le_abs_self (1 - (p + q))) hr0.le
-      simp only [m, d, h]
-      linarith
-    · simp only [m, h, mul_zero]
-      positivity
-  have hk : r / (4 * √2) = (4 * √2)⁻¹ * r := by ring
-  have hk1 : (4 * √2)⁻¹ ≤ 1 / 2 := by
-    rw [← one_div]
-    exact one_div_le_one_div_of_le two_pos (by linarith [Real.one_le_sqrt.2 one_le_two])
-  have hk0 : 0 ≤ (4 * √2)⁻¹ := by positivity
-  rw [hk, mul_assoc] at h₁ h₂
-  have h3 := (mul_le_mul_of_nonneg_left hrm hk0).trans
-    (mul_le_mul_of_nonneg_right hk1 (by positivity))
-  have h4 := (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left (le_abs_self (1 - (p + q))) hr0.le) hk0).trans
-    (mul_le_mul_of_nonneg_right hk1 (by positivity))
-  linarith
-
-/-- The normalized current `(2π)⁻¹ [-G]` of a two-form on a closed oriented Riemannian
-four-manifold has mass at most `∫ |G|`, since `6 / (2π) ≤ 1`. -/
-private theorem mass_formCurrent_smul_neg_le
-    (oM : Manifold.Orientation I M (Fin (2 + 2))) (G : SmoothForm I M ℝ 2) :
-    Current.mass (oM.formCurrent ((2 * Real.pi)⁻¹ • (-G)).val) ≤
-      ENNReal.ofReal (∫ x, √(alternatingFormInner (TangentSpace I x) 2 (G.val x) (G.val x))
-        ∂riemannianVolume I M) := by
-  have hG : IsSmoothForm I 0 G.val := G.isSmoothForm.of_le bot_le
-  have hc := (hG.continuous_alternatingFormInner hG).sqrt
-  have hint : Integrable (fun x ↦ (2 * Real.pi)⁻¹ *
-      √(alternatingFormInner (TangentSpace I x) 2 (G.val x) (G.val x))) (riemannianVolume I M) :=
-    (continuous_const.mul hc).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hpt (x : M) : ‖((2 * Real.pi)⁻¹ • (-G)).val x‖ₑ ≤ ENNReal.ofReal ((2 * Real.pi)⁻¹ *
-      √(alternatingFormInner (TangentSpace I x) 2 (G.val x) (G.val x))) := by
-    rw [← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h (β : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) : ‖(2 * Real.pi)⁻¹ • -β‖ ≤
-        (2 * Real.pi)⁻¹ * √(alternatingFormInner (TangentSpace I x) 2 β β) := by
-      refine (ContinuousAlternatingMap.norm_le_sqrt_alternatingFormInner_self _).trans_eq ?_
-      simp only [map_smul, map_neg, LinearMap.smul_apply, LinearMap.neg_apply, smul_eq_mul,
-        mul_neg, _root_.neg_neg]
-      rw [← mul_assoc, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (by positivity)]
-    exact h (G.val x)
-  refine (oM.mass_formCurrent_le (((2 * Real.pi)⁻¹ • (-G)).isSmoothForm.of_le bot_le)).trans ?_
-  refine (mul_le_mul_right (lintegral_mono hpt) _).trans ?_
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity),
-    integral_const_mul, show Nat.choose (2 + 2) 2 = 6 by decide, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ← mul_assoc]
-  refine ENNReal.ofReal_le_ofReal
-    (mul_le_of_le_one_left (integral_nonneg fun x ↦ Real.sqrt_nonneg _) ?_)
-  rw [← div_eq_mul_inv, div_le_one (by positivity)]
-  push_cast
-  linarith [Real.pi_gt_three]
-
 variable
   (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ U)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
@@ -567,20 +422,34 @@ variable
   (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x))
   (hPκ : ∀ x s (φ : positiveHalfSpinors o ρ), κ x s = φ →
     κ x (P x s) = cliffordProjection o ρ (Ω x) φ)
-  {c₁ c₂ C_R Cᵥ Kη : ℝ} (hP₁ : ∀ x, ‖cov.hom cov P x‖ ≤ c₁)
+  {c₁ c₂ Cᵥ Kη : ℝ} (hP₁ : ∀ x, ‖cov.hom cov P x‖ ≤ c₁)
   (hP₂ : ∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂)
-  (hCᵥ : 0 ≤ Cᵥ) (hKη : 0 ≤ Kη)
+  (hKη : 0 ≤ Kη)
   (hR : ∀ x (u w : TangentSpace I x) (s : V x),
     ‖cov.curvatureTensor x u w s‖ ≤ Cᵥ * ‖u‖ * ‖w‖ * ‖s‖)
 include hQ hkl hρ h₂ hcov hcomp hcd hJs hJp hjo hω τ hτo κ hκc hκJ hΩ hP hPadj hPP hPJ hPκ hP₁ hP₂
   hKη hR
 
-/-- **The coarse bounds of a solution**, collected from
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds` and
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DefectBound` for the curvature equation written
-with forms on `M`: the bound `|χ|² ≤ 2`, the vector equation, the bounds on `|F⁺|` and on
-`β = χ - P χ`, and the `L¹` defect bound. -/
-private theorem coarse_bounds {A r : ℝ}
+/-- **The coarse bounds of a solution, with the curvature equation written with forms on `M`.**
+Let `M` be a closed oriented Riemannian four-manifold with a compatible almost complex structure `j`
+whose Kähler form `ω` is closed, and let `V` be a bundle of Clifford modules over `M` with a
+reference connection `∇` and a field `P` of orthogonal projections, which on positive spinors is the
+Clifford projection of `ω`. Let `∇' = ∇ + θ ⊗ J`, with `F = dθ`, and let the positive spinor `χ`
+solve `D' χ = 0` and `F + ⋆F = (r / 4) σ_χ - (r / 4) ω + η` with `|η(u, w)| ≤ K_η |u| |w|`. If `A`
+is at least the explicit geometric constant below and `r` is large compared with `A`, then
+
+* `|χ|² ≤ 2`;
+* `|∇'*∇' χ + (r / 4) (|χ|² - 1) χ + (r / 2) β| ≤ A |χ|`, with `β = χ - P χ`;
+* `|F⁺| ≤ (r / (4 √2)) max(1 - |P χ|², 0) + K₁` for an explicit `K₁` depending only on `A` and
+  `K_η`;
+* `|β|² ≤ (B / r) max(1 - |P χ|², 0) + B / r²`, with `B = 64 (A + 1)⁶`;
+* `r ∫ |1 - |χ|²| ≤ (2 (A² + 8 A) + 2 √2 √6 K_η) vol(M)`.
+
+These are the bounds of `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds` and
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DefectBound`, which write the curvature equation
+with two-vectors in the Clifford frames `τ`, `κ`; the two forms of the equation are compared through
+`σ_χ(u, w) = 4 ⟪q(χ), u ∧ w⟫`. -/
+theorem coarse_bounds_of_diracOperator_eq_zero {A r : ℝ}
     (hA : 2 * finrank ℝ E * c₁ + c₂ + (finrank ℝ E ^ 2 * Cᵥ / 2 + √2 / 2 * (√6 * Kη)) ≤ A)
     (hr1 : 1 ≤ r) (hr32 : 32 * A ≤ r) (hrA : A ^ 2 + 8 * A ≤ r)
     {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
@@ -654,160 +523,6 @@ private theorem coarse_bounds {A r : ℝ}
       hJp hcl hcd' hJc hcomp' τ κ hκc hκJ hG hχ (χ₀ := χ₀) (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ'
       hP₁ hP₂ hK hN hD (fun x ↦ (hΩ₂ x).1) (fun x ↦ (hΩ₂ x).2) oM
       (hjo.codifferential_kahlerTwoForm hω) hΩ hA (one_pos.trans_le hr1)
-
-include hCᵥ in
-/-- **Taubes's Hermitian curvature theorem for solutions.** Let `M` be a closed oriented Riemannian
-four-manifold with a compatible almost complex structure `j` whose Kähler form `ω` is closed, and
-let `V` be a bundle of Clifford modules over `M` with a reference connection `∇` and a field `P` of
-orthogonal projections, which on positive spinors is the Clifford projection of `ω`. There are
-constants `C` and `r₀` such that for every `r ≥ r₀` the following holds. Let `∇' = ∇ + θ ⊗ J`, with
-`F = dθ`, and let the positive spinor `χ` solve `D' χ = 0` and
-`F + ⋆F = (r / 4) σ_χ - (r / 4) ω + η`, where `η` and `d d* η` are bounded by `K_η`. Suppose that a
-measure `μ` gives mass at least `a / r` to the balls of radius `c₀ / √r` about the points where
-`|P χ| < s`, and mass at most `b σ ^ 2` to the balls of radius `σ` with `c₀ / √r ≤ σ ≤ σ₀`. Then, on
-all of `M`,
-
-`|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C` and `Φ(v, j v) ≥ -C |v|²` for `Φ = -F`.
-
-The second bound says that the Hermitian part of the curvature is at least `-C g`. The constants do
-not depend on `r`, `θ`, `η`, `χ` and `μ`. The density bounds are hypotheses: they are not proved
-here for solutions. -/
-theorem exists_forall_curvature_bounds_of_diracOperator_eq_zero [IsRiemannianManifold I M]
-    {a b c₀ σ₀ s : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀) (hs : 0 < s)
-    (hC_R : 0 ≤ C_R)
-    (hRT : ∀ x (u w z : TangentSpace I x),
-      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖) :
-    ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r →
-      ∀ (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) (χ : Π y : M, V y) (μ : Measure M),
-      CMDiff ∞ (T% χ) → (∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ) →
-      (∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0) →
-      (∀ x (u w : TangentSpace I x),
-        (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oM rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
-          r / 4 * cliffordTwoForm c J χ x u w -
-            r / 4 * (j.kahlerTwoForm hjo.inner_apply_apply).val x ![u, w] + η.val x ![u, w]) →
-      (∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Kη * ‖u‖ * ‖w‖) →
-      (∀ x (u w : TangentSpace I x),
-        |(mextDerivₗ I 1 (SmoothForm.codifferential oM rfl η)).val x ![u, w]| ≤
-          Kη * ‖u‖ * ‖w‖) →
-      (∀ x, ‖P x (χ x)‖ < s → ENNReal.ofReal (a / r) ≤ μ (closedBall x (c₀ / √r))) →
-      (∀ x σ, c₀ / √r ≤ σ → σ ≤ σ₀ → μ (closedBall x σ) ≤ ENNReal.ofReal (b * σ ^ 2)) →
-      ∀ x, √(alternatingFormInner (TangentSpace I x) 2
-            ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)
-            ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)) ≤
-          r / (4 * √2) * (1 - ‖χ x‖ ^ 2) + C ∧
-        ∀ v : TangentSpace I x, -C * ‖v‖ ^ 2 ≤ (-mextDerivₗ I 1 θ).val x ![v, j x v] := by
-  have hskew (x : M) := inner_clifford_left_of_frame (τ x) (κ x) (hκc x) hρ
-  have hcl (x : M) := clifford_clifford_of_frame (τ x) (κ x) (hκc x) hQ
-  have hJskew (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)
-  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)
-  have hJc (x : M) := apply_clifford_of_frame (τ x) (κ x) (hκc x) (hκJ x)
-  set A := 2 * finrank ℝ E * c₁ + c₂ + (finrank ℝ E ^ 2 * Cᵥ / 2 + √2 / 2 * (√6 * Kη)) with hA
-  set Λ := max A 0 + 1 + Kη
-  have hAΛ : A ≤ Λ := by linarith [le_max_left A 0]
-  have hΛ1 : 1 + Kη ≤ Λ := by linarith [le_max_right A 0]
-  obtain ⟨C, hC, r₀, hr₀, hbound⟩ :=
-    exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le oM hcov hcomp hcd hskew hcl hJskew
-      hJJ hJc hJs hJp hPadj hPP ha hb hc₀ hσ₀ hs hC_R hCᵥ (show 0 ≤ Λ by linarith) hRT hR
-  refine ⟨C + Kη / 2, by positivity, max r₀ (max 1 (max (32 * A) (A ^ 2 + 8 * A))),
-    lt_max_of_lt_left hr₀, fun r hr θ η χ μ hχ hχp hD hF hη hdη hlower hupper x ↦ ?_⟩
-  simp only [max_le_iff] at hr
-  obtain ⟨hr0, hr1, hr32, hrA⟩ := hr
-  obtain ⟨hχ₂, hW, -⟩ := coarse_bounds o hQ hkl hρ h₂ hcov hcomp hcd hJs hJp hjo hω τ hτo κ hκc hκJ
-    hΩ hP hPadj hPP hPJ hPκ hP₁ hP₂ hKη hR hA.ge hr1 hr32 hrA hχ hχp hD hF hη
-  -- The terms without `χ` form `ζ = η - (r / 4) ω`, and `d*ζ = d*η` since `ω` is coclosed.
-  obtain ⟨hζ, hdζ⟩ := abs_sub_smul_kahlerTwoForm_le hjo hω hKη hr1 hη hdη
-  have hminus := hbound r hr0 θ (η - (r / 4) • j.kahlerTwoForm hjo.inner_apply_apply) χ μ hχ hD
-    (fun y u w ↦ by
-      simp only [hF, Submodule.coe_sub, SetLike.val_smul, Pi.sub_apply, Pi.smul_apply,
-        _root_.sub_apply, smul_apply, smul_eq_mul]
-      ring)
-    (fun y u w ↦ (hζ y u w).trans (by gcongr)) (fun y u w ↦ (hdζ y u w).trans (by gcongr)) hχ₂
-    (fun y ↦ (hW y).trans (by gcongr)) hlower hupper x
-  refine ⟨hminus.trans (by linarith), fun v ↦ ?_⟩
-  have h := apply_vecCons_self_apply_le_of_sqrt_alternatingFormInner_antiSelfDualPart_le hjo
-    (hskew x) (hcl x) (hJskew x) (hJJ x) (by linarith) (hF x) (hη x) hminus v
-  have hle : C / √2 + Kη / 2 ≤ C + Kη / 2 := by
-    gcongr
-    exact div_le_self hC.le (Real.one_le_sqrt.2 one_le_two)
-  have := h.trans (mul_le_mul_of_nonneg_right hle (sq_nonneg _))
-  simp only [NegMemClass.coe_neg, Pi.neg_apply, _root_.neg_apply]
-  linarith
-
-include hCᵥ in
-/-- **The mass bound for the curvature current of solutions.** In the setting of
-`TauCeti.SeibergWitten.exists_forall_curvature_bounds_of_diracOperator_eq_zero`, there are constants
-`C` and `r₀` such that for every `r ≥ r₀` and every solution for which some measure `μ` gives mass
-at least `a / r` to the balls of radius `c₀ / √r` about the points where `|P χ| < s`, and mass at
-most `b σ ^ 2` to the balls of radius `σ` with `c₀ / √r ≤ σ ≤ σ₀`, with `F = dθ` and `Φ = -F`,
-
-`∫ |F| ≤ C`, and the current `ζ ↦ ∫ (Φ / 2π) ∧ ζ` has mass at most `C`.
-
-The constants depend on `a, b, c₀, σ₀, s` and the geometry, but not on `r`, `θ`, `η`, `χ` or `μ`.
-The density bounds are hypotheses: they are not proved here for solutions. -/
-theorem exists_forall_mass_formCurrent_le_of_diracOperator_eq_zero [IsRiemannianManifold I M]
-    {a b c₀ σ₀ s : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀) (hs : 0 < s)
-    (hC_R : 0 ≤ C_R)
-    (hRT : ∀ x (u w z : TangentSpace I x),
-      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖) :
-    ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r →
-      ∀ (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) (χ : Π y : M, V y) (μ : Measure M),
-      CMDiff ∞ (T% χ) → (∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ) →
-      (∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0) →
-      (∀ x (u w : TangentSpace I x),
-        (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oM rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
-          r / 4 * cliffordTwoForm c J χ x u w -
-            r / 4 * (j.kahlerTwoForm hjo.inner_apply_apply).val x ![u, w] + η.val x ![u, w]) →
-      (∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Kη * ‖u‖ * ‖w‖) →
-      (∀ x (u w : TangentSpace I x),
-        |(mextDerivₗ I 1 (SmoothForm.codifferential oM rfl η)).val x ![u, w]| ≤
-          Kη * ‖u‖ * ‖w‖) →
-      (∀ x, ‖P x (χ x)‖ < s → ENNReal.ofReal (a / r) ≤ μ (closedBall x (c₀ / √r))) →
-      (∀ x σ, c₀ / √r ≤ σ → σ ≤ σ₀ → μ (closedBall x σ) ≤ ENNReal.ofReal (b * σ ^ 2)) →
-      ∫ x, √(alternatingFormInner (TangentSpace I x) 2 ((mextDerivₗ I 1 θ).val x)
-          ((mextDerivₗ I 1 θ).val x)) ∂riemannianVolume I M ≤ C ∧
-        Current.mass (oM.formCurrent ((2 * Real.pi)⁻¹ • (-mextDerivₗ I 1 θ)).val) ≤
-          ENNReal.ofReal C := by
-  set A := 2 * finrank ℝ E * c₁ + c₂ + (finrank ℝ E ^ 2 * Cᵥ / 2 + √2 / 2 * (√6 * Kη)) with hA
-  obtain ⟨C, -, r₀, hr₀, hbound⟩ := exists_forall_curvature_bounds_of_diracOperator_eq_zero o hQ
-    hkl hρ h₂ hcov hcomp hcd hJs hJp hjo hω τ hτo κ hκc hκJ hΩ hP hPadj hPP hPJ hPκ hP₁ hP₂ hCᵥ hKη
-    hR ha hb hc₀ hσ₀ hs hC_R hRT
-  set B := 64 * (A + 1) ^ 6
-  set K₁ := (B + 1) / (2 * √2) + √6 * Kη / 2
-  set D := (2 * (A ^ 2 + 8 * A) + 2 * √2 * (√6 * Kη)) * riemannianTotalVolume I M
-  refine ⟨|D + (B + K₁ + C) * riemannianTotalVolume I M| + 1, by positivity,
-    max r₀ (max 1 (max (32 * A) (A ^ 2 + 8 * A))), lt_max_of_lt_left hr₀,
-    fun r hr θ η χ μ hχ hχp hD hF hη hdη hlower hupper ↦ ?_⟩
-  simp only [max_le_iff] at hr
-  obtain ⟨hr0, hr1, hr32, hrA⟩ := hr
-  have hminus := hbound r hr0 θ η χ μ hχ hχp hD hF hη hdη hlower hupper
-  obtain ⟨-, -, hplus, hβ, hL⟩ := coarse_bounds o hQ hkl hρ h₂ hcov hcomp hcd hJs hJp hjo hω τ hτo κ
-    hκc hκJ hΩ hP hPadj hPP hPJ hPκ hP₁ hP₂ hKη hR hA.ge hr1 hr32 hrA hχ hχp hD hF hη
-  set G := mextDerivₗ I 1 θ
-  -- Pointwise `|F| ≤ |F⁺| + |F⁻| ≤ r |1 - |χ|²| + O(1)`.
-  have hpt (x : M) : √(alternatingFormInner (TangentSpace I x) 2 (G.val x) (G.val x)) ≤
-      r * |1 - ‖χ x‖ ^ 2| + (B + K₁ + C) := by
-    have hp := (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)
-      ).norm_sq_eq_add_norm_sq (χ x)
-    simp only [ContinuousLinearMap.coe_coe, LinearMap.sub_apply, Module.End.one_eq_id,
-      LinearMap.id_apply] at hp
-    rw [RoughForm.alternatingFormInner_self_eq_add oM G.val x, ← SmoothForm.coe_selfDualPart,
-      ← SmoothForm.coe_antiSelfDualPart, hp]
-    refine (Real.sqrt_add_le_add_sqrt _ _).trans (add_le_mul_abs_add hr1 (by positivity)
-      (sq_nonneg _) (hβ x) ((hplus x).trans_eq (add_assoc _ _ _)) ?_)
-    rw [← hp]
-    exact (hminus x).1
-  have hχc : Continuous fun x ↦ |1 - ‖χ x‖ ^ 2| :=
-    (continuous_const.sub ((contMDiff_norm_sq_bundle I ∞ F V).comp hχ).continuous).abs
-  have hint : Integrable (fun x ↦ r * |1 - ‖χ x‖ ^ 2|) (riemannianVolume I M) :=
-    (continuous_const.mul hχc).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hI : ∫ x, √(alternatingFormInner (TangentSpace I x) 2 (G.val x) (G.val x))
-      ∂riemannianVolume I M ≤ |D + (B + K₁ + C) * riemannianTotalVolume I M| + 1 := by
-    refine (integral_mono_of_nonneg (.of_forall fun x ↦ Real.sqrt_nonneg _)
-      (hint.add (integrable_const _)) (.of_forall hpt)).trans ?_
-    simp only [Pi.add_apply]
-    rw [integral_add hint (integrable_const _), integral_const_mul, integral_const_riemannianVolume]
-    linarith [le_abs_self (D + (B + K₁ + C) * riemannianTotalVolume I M)]
-  exact ⟨hI, (mass_formCurrent_smul_neg_le oM G).trans (ENNReal.ofReal_le_ofReal hI)⟩
 
 end Solutions
 
