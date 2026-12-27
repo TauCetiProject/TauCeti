@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Localization.Triangulated
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Shift.CommShift.Localization
+import TauCeti.CategoryTheory.Localization.Preadditive
 
 /-!
 # Triangulated localizations: equivalences and induced functors
@@ -45,6 +46,10 @@ localized monoidal category is exact in each variable if the original tensor pro
   isomorphisms are compatible with the triangulation.
 * `TauCeti.instIsLocalizationIsomorphisms`: an equivalence is a localization functor for the
   isomorphisms of its source.
+* `CategoryTheory.Triangulated.Localization.exists_isTriangulated`: a preadditive structure on the
+  target of a localization functor `L` extends to a pretriangulated structure for which `L` is a
+  triangle functor, if the class of morphisms has a calculus of left fractions, is stable under
+  finite products and is compatible with the triangulation.
 * `CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`: the functor induced on
   triangulated localizations by a localizer morphism whose underlying functor is a triangle
   functor is a triangle functor.
@@ -103,6 +108,36 @@ instance instIsCompatibleWithTriangulationIsomorphisms :
     exact ⟨c, isIso₃_of_isIso₁₂ (Triangle.homMk _ _ a b c comm hc₂ hc₃) hT₁ hT₂ ha hb, hc₂, hc₃⟩
 
 end TauCeti
+
+namespace CategoryTheory.Triangulated.Localization
+
+open Limits CategoryTheory.Localization
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (L : C ⥤ D) (W : MorphismProperty C)
+  [L.IsLocalization W] [W.HasLeftCalculusOfFractions] [W.IsCompatibleWithTriangulation]
+  [W.IsStableUnderFiniteProducts]
+
+include W in
+/-- Let `L : C ⥤ D` be a localization functor at a class of morphisms that has a calculus of left
+fractions, is stable under finite products and is compatible with the triangulation. Let `D` have a
+preadditive structure. Then `D` has a shift and a pretriangulated structure for which `L` is a
+triangle functor. This is used in proofs of statements that do not mention a triangulation of
+`D`. -/
+theorem exists_isTriangulated [Preadditive D] :
+    ∃ (_ : HasShift D ℤ) (_ : L.CommShift ℤ) (_ : HasZeroObject D)
+      (_ : ∀ n : ℤ, (shiftFunctor D n).Additive) (_ : Pretriangulated D), L.IsTriangulated := by
+  have := additive_of_isStableUnderFiniteProducts L W
+  let := HasShift.localized L W ℤ
+  let := Functor.CommShift.localized L W ℤ
+  have : HasZeroObject D := L.hasZeroObject_of_additive
+  have (n : ℤ) : (shiftFunctor D n).Additive := by
+    rw [functor_additive_iff L W]
+    exact Functor.additive_of_iso (L.commShiftIso n)
+  let := pretriangulated L W
+  exact ⟨_, _, inferInstance, inferInstance, _, inferInstance⟩
+
+end CategoryTheory.Triangulated.Localization
 
 namespace CategoryTheory.LocalizerMorphism
 
