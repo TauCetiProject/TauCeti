@@ -32,7 +32,8 @@ the two cocycles. The argument does not use twisting, and `L` can be a finite fi
 
 * `TauCeti.GaloisDescent.exists_eq_inv_mul_mul_smul_of_defect_eq`: two functions
   `G → (V ≃ₗ[L] V)` with the same central defect are related as cohomologous cocycles are.
-* `TauCeti.GaloisDescent.obstruction_injective`: the connecting map is injective.
+* `TauCeti.GaloisDescent.obstruction_injective_linearEquiv`: the connecting map is injective
+  for a central extension with middle group `V ≃ₗ[L] V`.
 
 ## References
 
@@ -177,7 +178,7 @@ faithfully on the field `L` and semilinearly on a finite-dimensional `L`-vector 
 central extension `1 → M → (V ≃ₗ[L] V) → C → 1` of `G`-groups, the connecting map
 `H¹(G, C) → H²(G, M)` is injective. If `M` is the group of all scalars `Lˣ`, then `C` is the
 projective linear group of `V`; the quotients by smaller groups of scalars are included. -/
-theorem obstruction_injective (hE : IsGroupExtension G i p)
+theorem obstruction_injective_linearEquiv (hE : IsGroupExtension G i p)
     (hcent : i.toMonoidHom.range ≤ Subgroup.center (V ≃ₗ[L] V))
     (hlift : ∀ c : Cocycle G C, ∃ b : G → V ≃ₗ[L] V, Continuous b ∧ ∀ g, p (b g) = c g) :
     Function.Injective (hE.obstruction hcent hlift) := by

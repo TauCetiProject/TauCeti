@@ -24,11 +24,12 @@ of `K`.
 
 For bounded sets the width is the support function of the difference body `K - K`
 (`Set.widthFunction_eq_realSupportFunction_sub`), so it is nonnegative, even, additive under
-Minkowski sums, positively homogeneous in the set, monotone, invariant under translations and
-equivariant under linear isometries. It is bounded by `diam K * ‖u‖`, and the diameter of a
-compact set in a nontrivial space is its greatest width in a unit direction
-(`IsCompact.isGreatest_widthFunction_sphere`). Averaging the width over the unit sphere gives
-the mean width.
+Minkowski sums of nonempty sets, positively homogeneous in the set, monotone, invariant under
+translations and equivariant under linear isometry equivalences. (The sum of an empty set and `K` is
+empty, of width `0`.) It is bounded by `diam K * ‖u‖`, and the diameter of a compact set in a
+nontrivial space is its greatest width in a unit direction
+(`IsCompact.isGreatest_widthFunction_sphere`). Averaging the width over the unit sphere gives the
+mean width.
 
 ## Main declarations
 
@@ -38,9 +39,9 @@ the mean width.
   `Set.widthFunction_mono`, `Set.widthFunction_vadd`,
   `Set.widthFunction_image_linearIsometryEquiv`: the calculus of widths.
 * `Set.widthFunction_le_diam_mul_norm` and `IsCompact.isGreatest_widthFunction_sphere`: the
-  diameter of a compact set is its greatest width over the unit sphere.
-* `Convex.exists_widthFunction_eq_zero_of_interior_eq_empty`: a convex set with empty interior has
-  width zero in some unit direction.
+  diameter of a compact set in a nontrivial space is its greatest width over the unit sphere.
+* `Convex.exists_widthFunction_eq_zero_of_interior_eq_empty`: a convex set with empty interior in a
+  nontrivial finite-dimensional space has width zero in some unit direction.
 * `Set.widthFunction_segment`: the segment `[x, y]` has width `|⟪x - y, u⟫|` in direction `u`.
 
 ## References
