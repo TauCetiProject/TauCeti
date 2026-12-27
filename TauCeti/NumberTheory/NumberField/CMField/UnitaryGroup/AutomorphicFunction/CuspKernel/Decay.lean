@@ -338,11 +338,8 @@ theorem exists_norm_mul_height_pow_le_of_isCuspKernel (V : FramedHermitianSpace 
     (funext fun x ↦ by rw [adelicUnitaryGroup.infiniteConv_comp_mul_left,
       (mem_formsOfType_iff F).1 hFe he.integrable])
     (fun k hk x ↦ by rw [← mul_assoc]; exact hFK k (hJK hk) _)
-    fun ν _ x ↦ by
-      have h := F.rationalPoint_mul (V.rationalEmbedding_mem_rationalPoints ν) (g * x)
-      rw [show W.rationalEmbedding ν = g⁻¹ * V.rationalEmbedding ν * g from
-        V.rationalEmbedding_op_smul g ν]
-      simpa only [mul_assoc, mul_inv_cancel_left] using h
+    fun ν _ x ↦ rationalPoint_mul_op_smul (fun _ hγ y ↦ F.rationalPoint_mul hγ y) g _
+      (W.rationalEmbedding_mem_rationalPoints ν) x
   rw [mul_one] at hdecay
   -- `δ ^ n = κ λ(W)` and `ht_V(g) = λ(W)⁻¹`.
   have hh : V.height g = W.firstMinimum⁻¹ := height_def V g

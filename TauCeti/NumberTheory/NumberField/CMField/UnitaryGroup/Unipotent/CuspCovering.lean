@@ -36,19 +36,20 @@ with finite part in the principal level `K(M)`: `γ * u` lies in that set.
   (`exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one`).
 * `FramedHermitianSpace.cuspConst`, `FramedHermitianSpace.exists_covered_cusp_of_firstMinimum_lt`:
   the explicit threshold `λ(V) < (δ / (M · κ(N)²)) ^ n` with `κ(N) = 8 f n · rd_E + 48 n⁶ f² N + 1`
-  for a positive integer `N` in the different of `E`, giving a covered cusp of size `δ` and level
-  `K(M)`.
+  for a positive integer `N` in the different of `E` and `0 ≤ δ ≤ 1`, giving a covered cusp of size
+  `δ` and level `K(M)`.
 * `FramedHermitianSpace.exists_level_covered_cusp`: below every open subgroup `K` of `G_f` there
   are a compact open level `J` and `κ ≥ 1` with a cusp covered up to `levelBox s δ J` at every
   space where `κ λ < 1`.
 
 ## Attribution
 
-Adapted from `New.Space.exists_cuspFrame` in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean`
-of leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
-https://github.com/lsernau/grh-lean), where the bound is stated for the first minimum and the
-cusp is packaged as a `New.Space.CuspFrame`; the bound by the first minimum is adapted from
-`New.Space.exists_cuspFrame_of_height` in the same file, where it is stated for the height.
+Adapted from `New.cuspConst` (the constant `cuspConst`) and `New.Space.exists_cuspFrame` in
+`src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean), where the bound is
+stated for the first minimum and the cusp is packaged as a `New.Space.CuspFrame`; the bound by the
+first minimum is adapted from `New.Space.exists_cuspFrame_of_height` in the same file, where it is
+stated for the height.
 -/
 
 public section
@@ -60,6 +61,14 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+
+omit [IsCMField E] [DecidableEq ι] in
+/-- The covering coefficient `6 n³ [E : ℚ]² N M` is at least `1` for `n`, `N`, `M` nonzero. -/
+private theorem one_le_covering_coeff [Nonempty ι] {N M : ℕ} (hN : N ≠ 0) (hM : M ≠ 0) :
+    (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M := by
+  have : 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M ≠ 0 := by
+    simp [Module.finrank_pos.ne', hN, hM]
+  exact_mod_cast Nat.one_le_iff_ne_zero.2 this
 
 /-- **Cusps with covered radical.** Let `b` be a rational lattice basis of `ι → E`, of size
 `n + 2 = |ι|` and in any order, with lengths `ℓ`, `N` a natural number in the different of `E`,
@@ -114,13 +123,7 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
   set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M
   obtain ⟨i₀, -⟩ := Function.ne_iff.1 (b.ne_zero 0)
   have : Nonempty ι := ⟨i₀⟩
-  have hc : 1 ≤ c := by
-    have h1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 Fintype.card_pos
-    have h2 : (1 : ℝ) ≤ finrank ℚ E := Nat.one_le_cast.2 Module.finrank_pos
-    have h3 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hN)
-    have h4 : (1 : ℝ) ≤ M := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hM)
-    calc (1 : ℝ) ≤ 6 * 1 ^ 3 * 1 ^ 2 * 1 * 1 := by norm_num
-      _ ≤ c := by simp only [c]; gcongr
+  have hc : 1 ≤ c := one_le_covering_coeff hN hM
   have hc0 : 0 < c := zero_lt_one.trans_le hc
   obtain ⟨X, Y, e, f, r, R, hX0, hX, hXY, h_split, hXL, hYL, hXr, hYR, hrR, hrRδ⟩ :=
     V.exists_short_isotropic_matrix b' hb' hs' (div_nonneg hδ hc0.le)
@@ -172,10 +175,9 @@ theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {M : ℕ} (hM : M ≠ 0) 
       (one_le_pow₀ hc)) hmin.le).trans_lt hV
   obtain ⟨n, b, δ', hn, hb, -, hδ', -, hδ'_pow, hsmall'⟩ := hbasis V hV₀
   have hn₀ : Fintype.card ι ≠ 0 := by omega
-  have hcon : (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M := by
-    have : 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M ≠ 0 := by
-      simp [hn₀, Module.finrank_pos.ne', hN, hM]
-    exact_mod_cast Nat.one_le_iff_ne_zero.2 this
+  have : Nonempty ι := Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero hn₀)
+  have hcon : (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M :=
+    one_le_covering_coeff hN hM
   -- `δ = c δ'`, where `δ'` is the `n`-th root of `κ₀ λ(V)`.
   have hδ_pow : (c * δ') ^ Fintype.card ι = c ^ Fintype.card ι * κ₀ * V.firstMinimum := by
     rw [mul_pow, hδ'_pow, mul_assoc]
@@ -225,6 +227,12 @@ is the root discriminant of `E`. -/
 noncomputable def cuspConst (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (N : ℕ) : ℝ :=
   8 * (Fintype.card (InfinitePlace E) * Fintype.card ι) * rootDiscr E +
     (48 * Fintype.card ι ^ 6 * Fintype.card (InfinitePlace E) ^ 2 * N + 1)
+
+/-- The defining formula `κ(N) = 8 f n · rd_E + 48 n⁶ f² N + 1` of the cusp constant. -/
+theorem cuspConst_def (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (N : ℕ) :
+    cuspConst E ι N = 8 * (Fintype.card (InfinitePlace E) * Fintype.card ι) * rootDiscr E +
+      (48 * Fintype.card ι ^ 6 * Fintype.card (InfinitePlace E) ^ 2 * N + 1) :=
+  (rfl)
 
 /-- The cusp constant is at least `1`. -/
 theorem one_le_cuspConst (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (N : ℕ) :
@@ -302,11 +310,7 @@ theorem exists_covered_cusp_of_firstMinimum_lt {s : ι → ℤˣ} (V : FramedHer
   obtain ⟨b, hb, -, hb₀, hprod⟩ := V.exists_basis_mem_lattice_prod_vectorLength_sq_le hm
   obtain ⟨hfn_le, hc_le⟩ := cuspConst_bounds (E := E) (ι := ι) (N := N) (M := M)
   set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M
-  have hc1 : 1 ≤ c := by
-    have : 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M ≠ 0 := by
-      simp [show Fintype.card ι ≠ 0 by omega, Module.finrank_pos.ne', hN, hM]
-    exact (by exact_mod_cast Nat.one_le_iff_ne_zero.2 this :
-      (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)
+  have hc1 : 1 ≤ c := one_le_covering_coeff hN hM
   have hrd : 0 ≤ rootDiscr E := by rw [rootDiscr_def]; positivity
   have hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < (δ / c) ^ (m + 3) :=
     calc (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2
@@ -329,8 +333,7 @@ theorem exists_covered_cusp_of_firstMinimum_lt {s : ι → ℤˣ} (V : FramedHer
           pow_le_pow_left₀ (by positivity) (div_le_div_of_nonneg_left hδ (by positivity) hc_le) _
   obtain ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, hrR, hc, hcover⟩ :=
     V.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox b hb hNd hδ hδ₁ hsmall
-  have h0 : 0 ≤ r := (V.vectorLength_nonneg _).trans (hXr (Function.ne_iff.1 hX).choose)
   exact ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, hrR,
-    (le_mul_of_one_le_left (mul_nonneg h0 (h0.trans hrR)) hc1).trans hc, hcover⟩
+    le_of_mul_le_of_one_le (by rwa [mul_comm] at hc) hδ hc1, hcover⟩
 
 end TauCeti.FramedHermitianSpace

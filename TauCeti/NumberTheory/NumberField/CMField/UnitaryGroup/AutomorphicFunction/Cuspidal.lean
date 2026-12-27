@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel.Radical
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.CuspCovering
+public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 
 import TauCeti.MeasureTheory.Group.OrbitCutoff.MeanZero
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.MeasurableConvolution
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel.ConstantTerm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 
 /-!
@@ -32,9 +32,9 @@ points `Γ_{V · g} ∩ N_X` are cocompact in `N_X`, so the constant term is a b
 function on `G_∞(s)` invariant under the real points of `N_X` and fixed by `R(e)`, hence zero.
 
 High in a cusp — where the first minimum of the moved space `V · g` lies below the explicit
-threshold `(δ / (M · κ(N)²)) ^ n` with `κ(N) = 8 f n · rd_E + 48 n⁶ f² N + 1` — a cuspidal
-function of principal level `K(M)` is bounded at `g` by its oscillation under real right
-translations within `δ` of the identity
+threshold `(δ / (M · κ(N)²)) ^ n` with `κ(N) = 8 f n · rd_E + 48 n⁶ f² N + 1`, for `0 ≤ δ ≤ 1` and
+a positive integer `N` in the different of `E` — a cuspidal function of principal level `K(M)` is
+bounded at `g` by its oscillation under real right translations within `δ` of the identity
 (`TauCeti.FramedHermitianSpace.IsCuspidal.norm_le_of_firstMinimum_lt`).
 
 ## Main definitions
@@ -95,19 +95,6 @@ structure IsCuspidal [MeasurableSpace (adelicUnitaryGroup E s)]
         F (g * (v : adelicUnitaryGroup E s))
         ∂(((MulOpposite.op g • V).rationalPoints.subgroupOf _).cutoffMeasure Measure.haar) = 0
 
-/-- Left invariance under `Γ_V` transfers to left invariance of `x ↦ F (g * x)` under
-`Γ_{V · g}`. -/
-private theorem rationalPoint_mul_op_smul {V : FramedHermitianSpace E s}
-    {F : adelicUnitaryGroup E s → ℂ} (hF : ∀ γ ∈ V.rationalPoints, ∀ x, F (γ * x) = F x)
-    (g : adelicUnitaryGroup E s) :
-    ∀ γ ∈ (MulOpposite.op g • V).rationalPoints, ∀ x, F (g * (γ * x)) = F (g * x) := by
-  intro γ hγ x
-  obtain ⟨ν, rfl⟩ := ((MulOpposite.op g • V).rationalPoints_def ▸ hγ :
-    γ ∈ (MulOpposite.op g • V).rationalEmbedding.range)
-  rw [V.rationalEmbedding_op_smul g ν]
-  have h := hF _ (V.rationalEmbedding_mem_rationalPoints ν) (g * x)
-  simpa only [mul_assoc, mul_inv_cancel_left] using h
-
 section Basic
 
 variable [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
@@ -137,12 +124,13 @@ theorem IsCuspidal.add (hF : V.IsCuspidal F) (hF' : V.IsCuspidal F') :
     fun γ hγ g ↦ by simp only [Pi.add_apply, hF.rationalPoint_mul γ hγ g,
       hF'.rationalPoint_mul γ hγ g], fun g X hX hXX ↦ ?_⟩
   let W := MulOpposite.op g • V
+  have hXX' : Xᴴ * W.gram * X = 0 := by rwa [V.gram_smul]
   let N := adelicUnipotentRadical s (W.adelicFrameInvMul X)
   have : LocallyCompactSpace N := isClosed_adelicUnipotentRadical.locallyCompactSpace
   let Λ : Subgroup N := W.rationalPoints.subgroupOf N
   have : DiscreteTopology Λ := Subgroup.discreteTopology_subgroupOf W.rationalPoints N
   obtain ⟨C, hC, hΛC⟩ :=
-    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX
+    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX'
   have hint {G : adelicUnitaryGroup E s → ℂ} (hG : V.IsCuspidal G) :
       Integrable (fun v : N ↦ G (g * (v : adelicUnitaryGroup E s)))
         (Λ.cutoffMeasure Measure.haar) :=
@@ -174,56 +162,29 @@ theorem isCuspidal_of_mem_formsOfType (V : FramedHermitianSpace E s)
     {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsIdempotentKernel e μ)
     {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ e) :
     V.IsCuspidal F := by
+  -- The σ-algebra of `G(s)` is the Borel one, that of the instance `Subtype.instMeasurableSpace`.
+  obtain rfl : ‹MeasurableSpace (adelicUnitaryGroup E s)› = Subtype.instMeasurableSpace :=
+    BorelSpace.measurable_eq.trans
+      (@BorelSpace.measurable_eq _ _ Subtype.instMeasurableSpace _).symm
   refine ⟨F.continuous, fun γ hγ g ↦ F.rationalPoint_mul hγ g, fun g X hX hXX ↦ ?_⟩
   let W := MulOpposite.op g • V
+  have hXX' : Xᴴ * W.gram * X = 0 := by rwa [V.gram_smul]
   let N := adelicUnipotentRadical s (W.adelicFrameInvMul X)
   have : LocallyCompactSpace N := isClosed_adelicUnipotentRadical.locallyCompactSpace
   let Λ : Subgroup N := W.rationalPoints.subgroupOf N
   have : DiscreteTopology Λ := Subgroup.discreteTopology_subgroupOf W.rationalPoints N
   obtain ⟨C, hC, hΛC⟩ :=
-    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX
-  set ν : Measure N := Λ.cutoffMeasure Measure.haar
-  have : IsFiniteMeasure ν := Λ.isFiniteMeasure_cutoffMeasure_of_isCompact hC hΛC
-  have : (Measure.haar : Measure N).IsMulRightInvariant :=
-    Λ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
-  let f (x : infiniteAdelicUnitaryGroup E s) (v : N) : ℂ :=
-    F (g * ((v : adelicUnitaryGroup E s) * adelicUnitaryGroup.ofInfinite E s x))
-  have hinvN (x : infiniteAdelicUnitaryGroup E s) (γ) (hγ : γ ∈ Λ) (v : N) :
-      f x (γ * v) = f x v := by
-    simp only [f, Subgroup.coe_mul, mul_assoc]
-    exact rationalPoint_mul_op_smul (fun γ' hγ' y ↦ F.rationalPoint_mul hγ' y) g _
-      (Subgroup.mem_subgroupOf.1 hγ) _
-  let Ψ : infiniteAdelicUnitaryGroup E s →ᵇ ℂ :=
-    .ofNormedAddCommGroup _
-      (Λ.continuous_integral_cutoffMeasure_of_isCompact hC hΛC (f := f)
-        (F.continuous.comp (continuous_const.mul ((continuous_subtypeVal.comp continuous_snd).mul
-          ((adelicUnitaryGroup.continuous_ofInfinite s).comp continuous_fst)))) hinvN)
-      (‖F‖ * ν.real univ) fun x ↦
-        norm_integral_le_of_norm_le_const (.of_forall fun _ ↦ F.val.norm_coe_le_norm _)
-  have hzero : Ψ 1 = 0 :=
-    calc Ψ 1 = ∫ v : N, adelicUnitaryGroup.infiniteConv μ e F
-            (g * ((v : adelicUnitaryGroup E s) * adelicUnitaryGroup.ofInfinite E s 1)) ∂ν := by
-          rw [funext ((mem_formsOfType_iff F).1 hF he.integrable)]; rfl
-      _ = ∫ x, e x * Ψ (1 * x) ∂μ := by
-          rw [adelicUnitaryGroup.integral_infiniteConv_comp ν he.integrable
-            (m := fun v : N ↦ g * ((v : adelicUnitaryGroup E s) *
-              adelicUnitaryGroup.ofInfinite E s 1))
-            (continuous_const.mul (continuous_subtypeVal.mul continuous_const)).measurable
-            F.continuous.measurable (fun x ↦ F.val.norm_coe_le_norm x)]
-          simp only [Ψ, ν, f, BoundedContinuousFunction.coe_ofNormedAddCommGroup, map_mul,
-            mul_assoc]
-      _ = 0 := he.integral_mul_eq_zero_of_adelicUnipotentRadical
-          (by rw [W.map_fst_adelicFrameInvMul, W.pairing_rationalFrameCoords_fst,
-            show W.gram = V.gram from rfl, hXX, Matrix.map_zero _ (map_zero _)])
-          (W.map_fst_adelicFrameInvMul_ne_zero hX) Ψ (fun r hrN x ↦ by
-            have := Λ.integral_cutoffMeasure_mul_right (μ := Measure.haar) ⟨_, hrN⟩ (F := f x)
-              (F.continuous.comp (continuous_const.mul
-                (continuous_subtypeVal.mul continuous_const))).measurable
-              fun γ v ↦ hinvN x γ γ.property v
-            simpa only [Ψ, f, BoundedContinuousFunction.coe_ofNormedAddCommGroup, Subgroup.coe_mul,
-              map_mul, mul_assoc] using this) 1
-  simpa only [Ψ, f, BoundedContinuousFunction.coe_ofNormedAddCommGroup, map_one, mul_one] using
-    hzero
+    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX'
+  have : IsFiniteMeasure (Λ.cutoffMeasure Measure.haar) :=
+    Λ.isFiniteMeasure_cutoffMeasure_of_isCompact hC hΛC
+  simpa only [map_one, mul_one] using he.integral_adelicUnipotentRadical_eq_zero
+    (ν := Measure.haar) (Γ := Λ)
+    (by rw [W.map_fst_adelicFrameInvMul, W.pairing_rationalFrameCoords_fst, hXX',
+      Matrix.map_zero _ (map_zero _)])
+    (W.map_fst_adelicFrameInvMul_ne_zero hX) F.val
+    (funext ((mem_formsOfType_iff F).1 hF he.integrable)) g
+    (fun γ hγ ↦ rationalPoint_mul_op_smul (fun _ hγ' y ↦ F.rationalPoint_mul hγ' y) g _
+      (Subgroup.mem_subgroupOf.1 hγ)) 1
 
 end FormsAreCuspidal
 
@@ -281,7 +242,7 @@ theorem IsCuspidal.norm_le_of_firstMinimum_lt
     (fun γ hγ v ↦ by
       rw [Subgroup.coe_mul,
         rationalPoint_mul_op_smul hF.rationalPoint_mul g _ (Subgroup.mem_subgroupOf.1 hγ)])
-    (hF.integral_radical_eq_zero g X hX hXX) fun v hv ↦ ?_
+    (hF.integral_radical_eq_zero g X hX (by rwa [V.gram_smul] at hXX)) fun v hv ↦ ?_
   have hsplit : g * (v : adelicUnitaryGroup E s) =
       g * adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s v) *
         adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s v) := by
