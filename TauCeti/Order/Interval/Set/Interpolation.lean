@@ -14,6 +14,7 @@ import Mathlib.Order.Interval.Set.LinearOrder
 import Mathlib.Order.Interval.Set.OrderIso
 import TauCeti.Order.Hom.Basic
 import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Interpolating decreasing sequences by an order isomorphism
@@ -43,17 +44,6 @@ namespace StrictAnti
 
 -- Index each point by the set of grid entries strictly below it. The two exterior
 -- fibres have indices ∅ and univ, and each intermediate fibre has index Ioi n.
-private theorem preimage_Ioi_eq_Ioc (hx : StrictAnti x) (n : ℕ) :
-    (fun t ↦ {i | x i < t}) ⁻¹' {Ioi n} = Ioc (x (n + 1)) (x n) := by
-  ext t
-  simp only [mem_preimage, mem_singleton_iff, Set.ext_iff, mem_ofPred_eq, mem_Ioi]
-  constructor
-  · intro h
-    exact ⟨(h _).mpr (Nat.lt_succ_self n), le_of_not_gt fun ht ↦ lt_irrefl n ((h n).mp ht)⟩
-  · intro ht i
-    exact ⟨fun hi ↦ hx.lt_iff_gt.mp (hi.trans_le ht.2),
-      fun hi ↦ (hx.antitone hi).trans_lt ht.1⟩
-
 private theorem exterior_fibre_subset (hx : StrictAnti x) (hy : StrictAnti y)
     (lx : IsGLB (range x) a) (ly : IsGLB (range y) a) (h₀ : x 0 = y 0)
     {s : Set ℕ} (hs : s ∉ range Ioi) :
@@ -67,8 +57,7 @@ private theorem exterior_fibre_subset (hx : StrictAnti x) (hy : StrictAnti y)
       not_lt_of_ge (h.trans (ly.1 (mem_range_self i)))]
   rcases le_or_gt t (x 0) with h' | h'
   · obtain ⟨n, hn⟩ := lx.exists_mem_Ioc_succ ⟨h, h'⟩
-    rw [← hx.preimage_Ioi_eq_Ioc] at hn
-    exact (hs ⟨n, Eq.trans (Eq.symm hn) heq⟩).elim
+    exact (hs ⟨n, (hx.antitone.preimage_Iio_eq_Ioi_iff.mpr hn).symm.trans heq⟩).elim
   · ext i
     simp [(hx.antitone (Nat.zero_le i)).trans_lt h',
       (hy.antitone (Nat.zero_le i)).trans_lt (h₀.symm.trans_lt h')]
@@ -84,14 +73,17 @@ theorem exists_orderIso_eqOn_Ioc (hx : StrictAnti x)
   have hy : StrictAnti y := strictAnti_nat_of_succ_lt fun n ↦ by
     rw [← nonempty_Ioc, ← himg, image_nonempty, nonempty_Ioc]
     exact hx (Nat.lt_succ_self n)
-  let p (z : ℕ → α) (t : α) := {i | z i < t}
+  let p (z : ℕ → α) (t : α) := z ⁻¹' Iio t
   have hp (z : ℕ → α) : Monotone (p z) := fun _ _ h _ hi ↦ lt_of_lt_of_le hi h
+  have hfibre {z : ℕ → α} (hz : Antitone z) (n : ℕ) :
+      p z ⁻¹' {Ioi n} = Ioc (z (n + 1)) (z n) :=
+    Set.ext fun _ ↦ hz.preimage_Iio_eq_Ioi_iff
   let f := Function.extend Ioi e (fun _ ↦ id)
   have hf (s : Set ℕ) : StrictMonoOn (f s) (p x ⁻¹' {s}) ∧
       f s '' (p x ⁻¹' {s}) = p y ⁻¹' {s} := by
     by_cases hs : s ∈ range Ioi
     · obtain ⟨n, rfl⟩ := hs
-      simp only [f, Ioi_injective.extend_apply, p, hx.preimage_Ioi_eq_Ioc, hy.preimage_Ioi_eq_Ioc]
+      simp only [f, Ioi_injective.extend_apply, hfibre hx.antitone, hfibre hy.antitone]
       exact ⟨hmono n, himg n⟩
     · unfold f
       rw [Function.extend_apply' _ _ _ hs, image_id]
@@ -104,7 +96,7 @@ theorem exists_orderIso_eqOn_Ioc (hx : StrictAnti x)
     rw [OrderIso.ofPreimageEquiv_apply_of_eq (hp x) (hp y) E ht]
     simp [E]
   have hpiece (n : ℕ) : EqOn h (e n) (Ioc (x (n + 1)) (x n)) := by
-    rw [← hx.preimage_Ioi_eq_Ioc]
+    rw [← hfibre hx.antitone]
     intro t ht
     exact (he (s := Ioi n) ht).trans (congrFun (Ioi_injective.extend_apply e _ n) t)
   refine ⟨h, ?_, hpiece⟩
@@ -116,9 +108,7 @@ theorem exists_orderIso_eqOn_Ioc (hx : StrictAnti x)
     exact ((Ioc_eq_Ioc_iff (.inr (hy zero_lt_one))).mp him).2.trans h₀.symm
   have hs : p x t ∉ range Ioi := by
     rintro ⟨n, hn⟩
-    have hm : t ∈ Ioc (x (n + 1)) (x n) := by
-      rw [← hx.preimage_Ioi_eq_Ioc]
-      exact hn.symm
+    have hm := hx.antitone.preimage_Iio_eq_Ioi_iff.mp hn.symm
     exact ht ⟨(lx.1 (mem_range_self _)).trans_lt hm.1,
       (hm.2.trans (hx.antitone (Nat.zero_le n))).lt_of_ne htop⟩
   exact (he rfl).trans (congrFun (Function.extend_apply' e (fun _ ↦ id) _ hs) t)

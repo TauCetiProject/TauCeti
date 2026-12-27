@@ -66,6 +66,19 @@ public section
 
 open Set
 
+/-- A nonincreasing sequence is strictly below `t` exactly at indices greater than `n`
+if and only if `t` lies in the half-open cell `(x (n + 1), x n]`. -/
+theorem Antitone.preimage_Iio_eq_Ioi_iff {α : Type*} [LinearOrder α] {x : ℕ → α}
+    (hx : Antitone x) {t : α} {n : ℕ} :
+    x ⁻¹' Iio t = Ioi n ↔ t ∈ Ioc (x (n + 1)) (x n) := by
+  simp only [Set.ext_iff, mem_preimage, mem_Iio, mem_Ioi]
+  constructor
+  · intro h
+    exact ⟨(h _).mpr (Nat.lt_succ_self n), le_of_not_gt fun ht ↦ lt_irrefl n ((h n).mp ht)⟩
+  · intro ht i
+    exact ⟨fun hi ↦ lt_of_not_ge fun h ↦ hi.not_ge (ht.2.trans (hx h)),
+      fun hi ↦ (hx hi).trans_lt ht.1⟩
+
 namespace TauCeti
 
 /-- A point in `(τ 0, τ n]` lies in a successive cell `(τ j, τ (j + 1)]` with `j < n`.
