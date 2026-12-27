@@ -622,32 +622,72 @@ open WithConv TensorProduct
 variable {R C D S : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
   [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
-  [NonUnitalCommSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
+  [NonUnitalSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
 
 namespace WithConv
 
-/-- The exterior product is multiplicative for convolution: products interleave
-legwise. Only the comultiplication *data* on each leg is used — no multiplication on the
-sources and no bialgebra compatibility — so the two legs may be distinct coalgebras. The
-coefficients need to be commutative and associative, but not unital. -/
-@[simp]
-lemma mulTensor_convMul
-    (s u : WithConv (C →ₗ[R] S)) (t v : WithConv (D →ₗ[R] S)) :
+/-- Exterior convolution products interleave legwise when the two middle maps have commuting
+values. -/
+theorem mulTensor_convMul_of_commute
+    (s u : WithConv (C →ₗ[R] S)) (t v : WithConv (D →ₗ[R] S))
+    (h : ∀ x y, Commute (t.ofConv y) (u.ofConv x)) :
     mulTensor s t * mulTensor u v = mulTensor (s * u) (t * v) := by
   refine ofConv_injective (TensorProduct.ext' fun x y => ?_)
   simp only [LinearMap.convMul_apply, TensorProduct.comul_tmul, mulTensor_apply_tmul]
-  -- On pure tensors `Δ x = a ⊗ b` and `Δ y = c ⊗ d` both sides are
-  -- `s a * u b * (t c * v d)` up to `mul_mul_mul_comm`; extend additively in each leg.
   induction (CoalgebraStruct.comul x : C ⊗[R] C) with
   | add a b ha hb => simp_all [add_tmul, add_mul]
   | tmul a b =>
     induction (CoalgebraStruct.comul y : D ⊗[R] D) with
     | add c d hc hd => simp_all [tmul_add, mul_add]
-    | tmul c d => simp [mul_mul_mul_comm]
+    | tmul c d => simp [(h b c).mul_mul_mul_comm]
 
 end WithConv
 
 end ExteriorConvolution
+
+namespace WithConv
+
+/-- The exterior product over commutative coefficients is multiplicative for convolution. -/
+@[simp]
+lemma mulTensor_convMul {R C D S : Type*} [CommSemiring R]
+    [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+    [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+    [NonUnitalCommSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
+    (s u : WithConv (C →ₗ[R] S)) (t v : WithConv (D →ₗ[R] S)) :
+    mulTensor s t * mulTensor u v = mulTensor (s * u) (t * v) :=
+  mulTensor_convMul_of_commute s u t v fun _ _ => Commute.all _ _
+
+end WithConv
+
+section ExteriorConvolutionOne
+
+open WithConv
+
+variable {R C D S : Type*} [CommSemiring R]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid D] [Module R D] [Coalgebra R D] [Semiring S] [Algebra R S]
+
+namespace WithConv
+
+/-- Pullback along the first tensor factor preserves convolution. -/
+@[simp]
+theorem mulTensor_one_mul_mulTensor_one (f g : WithConv (C →ₗ[R] S)) :
+    mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor g 1 = mulTensor (f * g) 1 := by
+  rw [mulTensor_convMul_of_commute, one_mul]
+  intro x y
+  exact Algebra.commute_algebraMap_left _ _
+
+/-- Pullback along the second tensor factor preserves convolution. -/
+@[simp]
+theorem one_mulTensor_mul_one_mulTensor (f g : WithConv (D →ₗ[R] S)) :
+    mulTensor (1 : WithConv (C →ₗ[R] S)) f * mulTensor 1 g = mulTensor 1 (f * g) := by
+  rw [mulTensor_convMul_of_commute, one_mul]
+  intro x y
+  exact Algebra.commute_algebraMap_right _ _
+
+end WithConv
+
+end ExteriorConvolutionOne
 
 section ExteriorConvolutionUnit
 
