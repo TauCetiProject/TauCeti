@@ -69,16 +69,10 @@ namespace CovariantDerivative
 
 variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
 
--- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms.
+-- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms, and
+-- the continuity of addition needed for the module structure on such fibrewise bilinear maps.
 attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
-  SmoothBundleForm.normedSpaceOneFormToTwoForm
-
-/-- Addition of continuous linear maps is continuous. This shortcut is needed for the module
-structure on fibrewise bilinear maps, the search for which otherwise exceeds its limit. -/
-local instance continuousAddContinuousLinearMap {V W : Type*} [AddCommGroup V] [Module ℝ V]
-    [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    [IsTopologicalAddGroup W] : ContinuousAdd (V →L[ℝ] W) :=
-  IsTopologicalAddGroup.toContinuousAdd
+  SmoothBundleForm.normedSpaceOneFormToTwoForm SmoothBundleForm.continuousAddContinuousLinearMap
 
 section Operator
 
