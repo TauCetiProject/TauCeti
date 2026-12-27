@@ -51,6 +51,9 @@ local maximum or with `φ x₀ = u x₀`, therefore gives the same predicates as
   `TauCeti.isViscositySolution_neg_iff`: sign duality;
 * `TauCeti.IsViscositySubsolution.max` and `TauCeti.IsViscositySupersolution.min`: the maximum
   of two subsolutions is a subsolution, and the minimum of two supersolutions a supersolution;
+* `TauCeti.IsViscositySubsolution.piecewise_max` and
+  `TauCeti.IsViscositySupersolution.piecewise_min`: patching a subsolution by the maximum with a
+  subsolution on an open set, and dually;
 * `TauCeti.isViscositySubsolution_iff_forall_mem_frechetSuperdifferential` and
   `TauCeti.isViscositySupersolution_iff_forall_mem_frechetSubdifferential`: the differential form
   (Crandall–Evans–Lions, Theorem 1.1);
@@ -237,6 +240,48 @@ theorem IsViscositySupersolution.min (hu : IsViscositySupersolution F Ω u)
   apply isViscositySubsolution_neg_iff.1
   simpa only [max_neg_neg] using
     (isViscositySubsolution_neg_iff.2 hu).max (isViscositySubsolution_neg_iff.2 hv)
+
+/-- **Patching** a subsolution: if `u` is a viscosity subsolution in `Ω` and `ψ` one in `Ω ∩ W`
+for an open set `W`, then the function equal to `max u ψ` on `W` and to `u` off `W` is a viscosity
+subsolution in `Ω`. A test function touching it from above at `x₀` touches `ψ` when `x₀ ∈ W` and
+`u x₀ < ψ x₀`, and touches `u` otherwise, since the patched function lies above `u`. -/
+theorem IsViscositySubsolution.piecewise_max {W : Set V} [DecidablePred (· ∈ W)] {ψ : V → ℝ}
+    (hu : IsViscositySubsolution F Ω u) (hW : IsOpen W) (hψ : IsViscositySubsolution F (Ω ∩ W) ψ) :
+    IsViscositySubsolution F Ω (W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u) := by
+  -- `Max.max` and `Min.min` are spelled out because `max` and `min` would resolve to
+  -- `IsViscositySubsolution.max` and `IsViscositySupersolution.min` in these namespaces.
+  refine ⟨fun x₀ hx₀ φ hφ hmax ↦ ?_⟩
+  have hug (x : V) : u x ≤ W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u x := by
+    by_cases hx : x ∈ W <;> simp [hx]
+  by_cases h : x₀ ∈ W ∧ u x₀ < ψ x₀
+  · have hg : W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u x₀ = ψ x₀ := by
+      simp [h.1, h.2.le]
+    rw [hg]
+    refine hψ.le_zero ⟨hx₀, h.1⟩ hφ ?_
+    filter_upwards [hmax, hW.mem_nhds h.1] with x hx hxW
+    simp only [hg, Set.piecewise_eq_of_mem W _ _ hxW] at hx
+    linarith [le_max_right (u x) (ψ x)]
+  · have hg : W.piecewise (fun x ↦ Max.max (u x) (ψ x)) u x₀ = u x₀ := by
+      by_cases hx : x₀ ∈ W
+      · simp [hx, not_lt.1 fun h' ↦ h ⟨hx, h'⟩]
+      · simp [hx]
+    rw [hg]
+    refine hu.le_zero hx₀ hφ (hmax.mono fun x hx ↦ ?_)
+    simp only [hg] at hx
+    linarith [hug x]
+
+/-- **Patching** a supersolution: if `u` is a viscosity supersolution in `Ω` and `ψ` one in
+`Ω ∩ W` for an open set `W`, then the function equal to `min u ψ` on `W` and to `u` off `W` is a
+viscosity supersolution in `Ω`. -/
+theorem IsViscositySupersolution.piecewise_min {W : Set V} [DecidablePred (· ∈ W)] {ψ : V → ℝ}
+    (hu : IsViscositySupersolution F Ω u) (hW : IsOpen W)
+    (hψ : IsViscositySupersolution F (Ω ∩ W) ψ) :
+    IsViscositySupersolution F Ω (W.piecewise (fun x ↦ Min.min (u x) (ψ x)) u) := by
+  apply isViscositySubsolution_neg_iff.1
+  have h := (isViscositySubsolution_neg_iff.2 hu).piecewise_max hW
+    (isViscositySubsolution_neg_iff.2 hψ)
+  convert h using 2 with x
+  by_cases hx : x ∈ W <;> simp [hx, max_neg_neg]
 
 /-! ### The differential form and the classes of test functions -/
 
