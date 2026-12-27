@@ -31,11 +31,14 @@ for instance twice the supremum of the norm (`eVariationOn.Iic_le_add_two_mul_bi
 whole order it can also be a bound on the jump of `f` at `x`, computed from the left limit or from
 the predecessor of `x` (`eVariationOn.Iic_le_add_of_tendsto_nhdsLT`).
 
-There is no assumption on `f`: the variations can be infinite, and `f` need not have a left limit
-at `x`. When it has one, Mathlib's `eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist`
-expresses the jump of the variation at `x` through this limit. The statements here use only the
+The approximation results have no assumption on `f`: the variations can be infinite, and `f` need
+not have a left limit at `x`. When it has one, Mathlib's
+`eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist` expresses the jump of the variation at `x`
+through this limit. The approximation results and the bounds by distances or norms use only the
 values of `f`, so they apply to functions of locally bounded variation with values in a space that
-is not complete, and they are suited to measurability arguments.
+is not complete, and they are suited to measurability arguments. The bound by the jump,
+`eVariationOn.Iic_le_add_of_tendsto_nhdsLT`, is the exception: it takes a left limit of `f` at `x`
+as a hypothesis.
 -/
 
 public section
@@ -109,16 +112,18 @@ theorem inter_Iic_le_add_of_edist_le {f : α → E} {r C : ℝ≥0∞}
 
 /-- If the variation up to every point before `x` is at most `r`, then the variation up to `x` is at
 most `r` plus twice the supremum of the norm up to `x`. -/
-theorem Iic_le_add_two_mul_biSup_eNorm {E : Type*} [SeminormedAddCommGroup E] {f : α → E}
+theorem Iic_le_add_two_mul_biSup_eNorm {E : Type*} [SeminormedAddGroup E] {f : α → E}
     {r : ℝ≥0∞} (hr : ∀ y < x, eVariationOn f (Iic y) ≤ r) :
     eVariationOn f (Iic x) ≤ r + 2 * ⨆ y ≤ x, ‖f y‖ₑ := by
   suffices h : eVariationOn f (univ ∩ Iic x) ≤ r + 2 * ⨆ y ≤ x, ‖f y‖ₑ by rwa [univ_inter] at h
   refine inter_Iic_le_add_of_edist_le (fun y hy ↦ (univ_inter (Iic y)).symm ▸ hr y hy.2)
     fun y hy ↦ ?_
-  rw [eDist_eq_eNorm_sub, two_mul]
   have hle {z : α} (hz : z ≤ x) : ‖f z‖ₑ ≤ ⨆ y ≤ x, ‖f y‖ₑ :=
     le_iSup₂ (f := fun y (_ : y ≤ x) ↦ ‖f y‖ₑ) z hz
-  exact eNorm_sub_le.trans (add_le_add (hle (le_of_lt hy.2)) (hle le_rfl))
+  calc edist (f y) (f x) ≤ edist (f y) 0 + edist (f x) 0 := edist_triangle_right _ _ _
+    _ = ‖f y‖ₑ + ‖f x‖ₑ := by simp only [edist_zero_right]
+    _ ≤ 2 * ⨆ y ≤ x, ‖f y‖ₑ :=
+      (add_le_add (hle (le_of_lt hy.2)) (hle le_rfl)).trans_eq (two_mul _).symm
 
 variable [TopologicalSpace α] [ClosedIicTopology α]
 

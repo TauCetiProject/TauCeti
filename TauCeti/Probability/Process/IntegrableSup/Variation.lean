@@ -11,22 +11,19 @@ public import Mathlib.Probability.Martingale.BorelCantelli
 public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Process.LevelLocalizer
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.SupremumProcess
 import TauCeti.Probability.Process.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.LeftApproximation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
-import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.WithTop
 
 /-!
 # Locally integrable variation and locally integrable supremum
 
-Let `X` be an adapted process whose paths are right-continuous and have locally bounded variation.
-Two integrability conditions can be put on `X` along a localizing sequence: on the supremum of its
-norm up to each time (`TauCeti.HasLocallyIntegrableSup`), or on the total variation of its paths,
-that is, `Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P`. This file proves, for a
-finite measure `P`, that the two are equivalent.
+Let `X` be a strongly adapted process whose paths are right-continuous and have locally bounded
+variation. Two integrability conditions can be put on `X` along a localizing sequence: on the
+supremum of its norm up to each time (`TauCeti.HasLocallyIntegrableSup`), or on the total variation
+of its paths, that is, `Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P`. This file
+proves, for a finite measure `P`, that the two are equivalent.
 
 The variation controls the supremum because `‖X_t‖ ≤ ‖X_⊥‖ + Var(X)`. The initial value need not be
 integrable, since it can be localized: stop at time `⊥` where `‖X_⊥‖ > n`.
@@ -44,11 +41,13 @@ The increment at `σ` can also be bounded by the jump of the path at `σ`. So if
 bounded by one integrable random variable, for instance by a constant, then `X` has locally
 integrable variation without any assumption on its supremum.
 
-The time set is a conditionally complete linear order with a least element and a second-countable
-order topology. It can have gaps and a greatest element. At a time which has a predecessor, the jump
-is the increment from the predecessor. The filtration is arbitrary, except in the direction from the
-variation to the supremum: there the σ-algebras are complete, which makes the running supremum
-measurable.
+The filtration is arbitrary. The time set is a linear order with a least element and a
+second-countable order topology. It is conditionally complete, except in the direction from the
+variation to the supremum. It can have gaps and a greatest element. At a time which has a
+predecessor, the jump is the increment from the predecessor. The processes take values in a normed
+group, which is assumed to be complete only in the criterion on the jumps, where completeness gives
+the left limits. In the direction from the variation to the supremum, the open sets of times are
+measurable. The running supremum is then jointly measurable because the paths are right-continuous.
 
 ## Main statements
 
@@ -59,7 +58,7 @@ measurable.
 * `MeasureTheory.StronglyAdapted.locally_lintegral_eVariationOn_lt_top_of_jump_le`: jumps bounded by
   an integrable random variable give a locally integrable variation.
 * `TauCeti.HasStronglyMeasurableSupProcess.hasIntegrableSup_of_lintegral_eVariationOn_lt_top`: an
-  integrable initial value and an integrable variation give an integrable supremum.
+  initial value and a variation with finite integrals give an integrable supremum.
 * `MeasureTheory.StronglyAdapted.hasLocallyIntegrableSup_iff_locally_lintegral_eVariationOn_lt_top`:
   locally integrable supremum and locally integrable variation are equivalent.
 
@@ -89,12 +88,12 @@ open scoped ENNReal Topology
 
 variable {ι Ω E : Type*}
 
-/-- A process with strongly measurable running supremum has integrable supremum as soon as its
-initial value is integrable and its variation up to each time has finite integral. -/
+/-- A process with strongly measurable running supremum has integrable supremum as soon as the norm
+of its initial value and its variation up to each time have finite integrals. -/
 theorem TauCeti.HasStronglyMeasurableSupProcess.hasIntegrableSup_of_lintegral_eVariationOn_lt_top
     [LinearOrder ι] [OrderBot ι] [MeasurableSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     [NormedAddCommGroup E] {X : ι → Ω → E} (hX : HasStronglyMeasurableSupProcess X)
-    (h0 : Integrable (X ⊥) P) (hv : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
+    (h0 : HasFiniteIntegral (X ⊥) P) (hv : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
     HasIntegrableSup X P := by
   refine .of_lintegral_biSup_lt_top hX fun t ↦ ?_
   calc ∫⁻ ω, ⨆ s ≤ t, ‖X s ω‖ₑ ∂P
@@ -107,17 +106,58 @@ theorem TauCeti.HasStronglyMeasurableSupProcess.hasIntegrableSup_of_lintegral_eV
             gcongr
             exact eVariationOn.edist_le (X · ω) (mem_Iic.2 hs) (mem_Iic.2 bot_le)
     _ < ∞ := by
-        rw [lintegral_add_left' h0.aestronglyMeasurable.eNorm]
-        exact ENNReal.add_lt_top.2 ⟨h0.hasFiniteIntegral, hv t⟩
+        have hm : Measurable fun ω ↦ ‖X ⊥ ω‖ₑ := by simpa using hX.measurable_biSup ⊥
+        rw [lintegral_add_left hm]
+        exact ENNReal.add_lt_top.2 ⟨h0, hv t⟩
+
+namespace MeasureTheory.StronglyAdapted
+
+/-- Let `X` be a strongly adapted process with right-continuous paths. If `X` has locally integrable
+variation, then it has locally integrable supremum. The initial value `X ⊥` need not be integrable.
+No condition on the filtration is needed. -/
+theorem hasLocallyIntegrableSup_of_locally_lintegral_eVariationOn_lt_top
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+    {P : Measure Ω} [IsFiniteMeasure P] [NormedAddCommGroup E] {X : ι → Ω → E}
+    (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsRightContinuous (X · ω))
+    (hv : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P) :
+    HasLocallyIntegrableSup X 𝓕 P := by
+  obtain ⟨τ, hτ, hvar⟩ := locally_iff_stopIndicator.1 hv
+  -- Localize the initial value on the events `{‖X ⊥‖ ≤ n}`.
+  have hA (n : ℕ) : MeasurableSet[𝓕 ⊥] {ω | ‖X ⊥ ω‖ ≤ n} :=
+    (hX ⊥).norm.measurable measurableSet_Iic
+  refine hasLocallyIntegrableSup_iff.2 (hτ.locally_of_indicator hA
+    (fun m n hmn ω (hω : _ ≤ _) ↦ hω.trans (Nat.cast_le.2 hmn))
+    (.of_forall fun ω ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖X ⊥ ω‖) fun n ↦ ?_)
+  set Y := stopIndicator (τ n) X
+  have hYs : HasStronglyMeasurableSupProcess Y :=
+    hasStronglyMeasurableSupProcess_iff.2 <| (hX.stopIndicator hc
+      (hτ.isStoppingTime n)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
+        fun ω ↦ (hc ω).stopIndicator
+  refine (hYs.indicator (𝓕.le ⊥ _ (hA n))).hasIntegrableSup_of_lintegral_eVariationOn_lt_top ?_ ?_
+  · refine .of_bounded (C := n) (.of_forall fun ω ↦ ?_)
+    by_cases hω : ω ∈ {ω | ‖X ⊥ ω‖ ≤ n}
+    · rw [indicator_of_mem hω, show Y ⊥ = _ from stopIndicator_bot _ _]
+      exact (norm_indicator_le_norm_self _ _).trans hω
+    · simp [indicator_of_notMem hω]
+  · refine fun t ↦ (lintegral_mono fun ω ↦ (eVariationOn.mono _ (subset_univ _)).trans ?_).trans_lt
+      (hvar n)
+    by_cases hω : ω ∈ {ω | ‖X ⊥ ω‖ ≤ n}
+    · simp only [indicator_of_mem hω]
+      rfl
+    · simp only [indicator_of_notMem hω]
+      exact (eVariationOn.constant_on (by simp)).trans_le zero_le
+
+end MeasureTheory.StronglyAdapted
 
 section Localization
 
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {P : Measure Ω}
 
-/-- For an adapted process whose paths are right-continuous and have locally bounded variation, the
-first times at which the variation of the path reaches the levels `n` form a localizing sequence.
-No condition on the filtration is needed. -/
+/-- For a strongly adapted process whose paths are right-continuous and have locally bounded
+variation, the first times at which the variation of the path reaches the levels `n` form a
+localizing sequence. No condition on the filtration is needed. -/
 theorem MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_eVariationOn
     [PseudoEMetricSpace E] {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X)
     (hc : ∀ ω, IsRightContinuous (X · ω)) (hv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ)
@@ -140,7 +180,7 @@ theorem MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_eVariationOn
 
 variable [NormedAddCommGroup E] {X : ι → Ω → E}
 
-/-- Let `X` be an adapted process whose paths are right-continuous and have locally bounded
+/-- Let `X` be a strongly adapted process whose paths are right-continuous and have locally bounded
 variation. If `X` has locally integrable supremum, then it has locally integrable variation. No
 condition on the filtration is needed. -/
 theorem TauCeti.HasLocallyIntegrableSup.locally_lintegral_eVariationOn_lt_top [MeasurableSpace ι]
@@ -180,7 +220,7 @@ theorem TauCeti.HasLocallyIntegrableSup.locally_lintegral_eVariationOn_lt_top [M
 
 namespace MeasureTheory.StronglyAdapted
 
-/-- Let `X` be an adapted process whose paths are right-continuous and have locally bounded
+/-- Let `X` be a strongly adapted process whose paths are right-continuous and have locally bounded
 variation. If the jumps of `X` are almost surely bounded by a random variable with finite integral,
 for instance by a constant, then `X` has locally integrable variation. The jump at a time `t` is the
 difference with the left limit at `t`, or with the value at the predecessor of `t` if there is
@@ -211,51 +251,12 @@ theorem locally_lintegral_eVariationOn_lt_top_of_jump_le
   exact ENNReal.add_lt_top.2
     ⟨ENNReal.mul_lt_top (ENNReal.natCast_lt_top n) (measure_lt_top P _), hξ⟩
 
-/-- Let `X` be an adapted process with right-continuous paths, on a filtration whose σ-algebras are
-complete. If `X` has locally integrable variation, then it has locally integrable supremum. The
-initial value `X ⊥` need not be integrable. -/
-theorem hasLocallyIntegrableSup_of_locally_lintegral_eVariationOn_lt_top
-    [MeasurableSpace ι] [BorelSpace ι] [StandardBorelSpace ι] [IsFiniteMeasure P]
-    [∀ t, (P.trim (𝓕.le t)).IsComplete] (hX : StronglyAdapted 𝓕 X)
-    (hc : ∀ ω, IsRightContinuous (X · ω))
-    (hv : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P) :
-    HasLocallyIntegrableSup X 𝓕 P := by
-  obtain ⟨τ, hτ, hvar⟩ := locally_iff_stopIndicator.1 hv
-  -- Localize the initial value on the events `{‖X ⊥‖ ≤ n}`.
-  have hA (n : ℕ) : MeasurableSet[𝓕 ⊥] {ω | ‖X ⊥ ω‖ ≤ n} :=
-    (hX ⊥).norm.measurable measurableSet_Iic
-  refine hasLocallyIntegrableSup_iff.2 (hτ.locally_of_indicator hA
-    (fun m n hmn ω (hω : _ ≤ _) ↦ hω.trans (Nat.cast_le.2 hmn))
-    (.of_forall fun ω ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖X ⊥ ω‖) fun n ↦ ?_)
-  set Y := stopIndicator (τ n) X
-  have hYs : HasStronglyMeasurableSupProcess Y :=
-    hasStronglyMeasurableSupProcess_iff.2 <|
-      ((hX.stopIndicator hc (hτ.isStoppingTime n)).isStronglyProgressive_of_isRightContinuous
-        fun ω ↦ (hc ω).stopIndicator).stronglyMeasurable_uncurry_biSup_eNorm_le P
-  refine (hYs.indicator (𝓕.le ⊥ _ (hA n))).hasIntegrableSup_of_lintegral_eVariationOn_lt_top ?_ ?_
-  · refine .of_bound ?_ n (.of_forall fun ω ↦ ?_)
-    · exact (((hX.stopIndicator hc (hτ.isStoppingTime n) ⊥).mono (𝓕.le ⊥)).indicator
-        (𝓕.le ⊥ _ (hA n))).aestronglyMeasurable
-    · by_cases hω : ω ∈ {ω | ‖X ⊥ ω‖ ≤ n}
-      · rw [indicator_of_mem hω, show Y ⊥ = _ from stopIndicator_bot _ _]
-        exact (norm_indicator_le_norm_self _ _).trans hω
-      · simp [indicator_of_notMem hω]
-  · refine fun t ↦ (lintegral_mono fun ω ↦ (eVariationOn.mono _ (subset_univ _)).trans ?_).trans_lt
-      (hvar n)
-    by_cases hω : ω ∈ {ω | ‖X ⊥ ω‖ ≤ n}
-    · simp only [indicator_of_mem hω]
-      rfl
-    · simp only [indicator_of_notMem hω]
-      exact (eVariationOn.constant_on (by simp)).trans_le zero_le
-
-/-- **Locally integrable variation and locally integrable supremum.** Let `X` be an adapted process
-whose paths are right-continuous and have locally bounded variation, on a filtration whose
-σ-algebras are complete. Then `X` has locally integrable supremum if and only if it has locally
-integrable variation. The filtration need not be right-continuous, and the initial value `X ⊥` need
-not be integrable. -/
+/-- **Locally integrable variation and locally integrable supremum.** Let `X` be a strongly
+adapted process whose paths are right-continuous and have locally bounded variation. Then `X` has
+locally integrable supremum if and only if it has locally integrable variation. No condition on the
+filtration is needed, and the initial value `X ⊥` need not be integrable. -/
 theorem hasLocallyIntegrableSup_iff_locally_lintegral_eVariationOn_lt_top
-    [MeasurableSpace ι] [BorelSpace ι] [StandardBorelSpace ι] [IsFiniteMeasure P]
-    [∀ t, (P.trim (𝓕.le t)).IsComplete] (hX : StronglyAdapted 𝓕 X)
+    [MeasurableSpace ι] [OpensMeasurableSpace ι] [IsFiniteMeasure P] (hX : StronglyAdapted 𝓕 X)
     (hc : ∀ ω, IsRightContinuous (X · ω)) (hv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) :
     HasLocallyIntegrableSup X 𝓕 P ↔
       Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P :=
