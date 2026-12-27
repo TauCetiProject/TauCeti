@@ -23,7 +23,9 @@ a definable function form a definable set
 (`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt`), also with parameters
 (`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt_comp`). The proof uses
 `mem_closure_iff_forall_box_meets` to quantify over open boxes using only coordinates in the
-original order.
+original order. Such boxes are definable and form a basis of the neighbourhoods of a point
+(`nhds_basis_orderBox`), so every neighbourhood contains a definable one
+(`OMinimalStructure.exists_mem_nhds_definable_subset`).
 -/
 
 open Filter Set
@@ -117,6 +119,20 @@ public theorem Definable.setOf_mem_frontier_fiber {s : Set (Fin (n + 1) → R)}
   simp only [preimage_ofPred_eq, Homeomorph.funUnique_apply, Fin.default_eq_zero,
     Fin.tail_def] at hz
   simp [← hz, Fin.tail_def, Function.comp_def]
+
+/-- Every neighbourhood of a point of `Rⁿ` contains a definable neighbourhood. -/
+public theorem exists_mem_nhds_definable_subset (S : OMinimalStructure R) {s : Set (Fin n → R)}
+    {x : Fin n → R} (hs : s ∈ 𝓝 x) : ∃ t ∈ 𝓝 x, S.Definable n t ∧ t ⊆ s := by
+  obtain ⟨p, -, hp⟩ := (nhds_basis_orderBox x).mem_iff.1 hs
+  refine ⟨orderBox x p, (nhds_basis_orderBox x).mem_of_mem trivial, ?_, hp⟩
+  have hdef : orderBox x p =
+      ⋂ i, {y | (p i).1 < x i → (p i).1 < y i} ∩ {y | x i < (p i).2 → y i < (p i).2} := by
+    ext y
+    simp
+  rw [hdef]
+  refine Definable.iInter fun i => Definable.inter ?_ ?_
+  · by_cases h : (p i).1 < x i <;> simp [h]
+  · by_cases h : x i < (p i).2 <;> simp [h]
 
 /-- The closure of a definable set in a finite power of an order topology is definable. -/
 public theorem Definable.closure {s : Set (Fin n → R)} (hs : S.Definable n s) :

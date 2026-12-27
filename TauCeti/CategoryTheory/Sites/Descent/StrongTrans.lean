@@ -68,6 +68,9 @@ The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`
   by a strong transformation.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_mapDescentData`: it is an equivalence
   when the components are.
+* `CategoryTheory.Pseudofunctor.StrongTrans.bijective_toDescentData_map_iff`: descent of morphisms
+  between two given objects is tested on their images under a transformation with fully faithful
+  components.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`: descent of the
   essential image along a transformation with fully faithful components.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_toDescentData_of_essImage`: effective
@@ -911,6 +914,16 @@ noncomputable def StrongTrans.fullyFaithfulToDescentData
   have := (η.fullyFaithfulMapDescentData f hη).faithful
   .ofCompFaithful (G := η.mapDescentData f)
     (((hη S).comp hG).ofIso (η.toDescentDataCompMapDescentDataIso f).symm)
+
+/-- If the components of `η : F ⟶ G` are fully faithful, then morphisms `M ⟶ N` of `F` satisfy
+descent along a family `f` if and only if morphisms between the images of `M` and `N` in `G` do. -/
+theorem StrongTrans.bijective_toDescentData_map_iff
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) (M N : F.obj (.mk (op S))) :
+    Function.Bijective ((F.toDescentData f).map : (M ⟶ N) → _) ↔
+      Function.Bijective ((G.toDescentData f).map :
+        ((η.app (.mk (op S))).toFunctor.obj M ⟶ (η.app (.mk (op S))).toFunctor.obj N) → _) := by
+  rw [Pseudofunctor.bijective_toDescentData_map_iff, Pseudofunctor.bijective_toDescentData_map_iff]
+  exact Presieve.isSheafFor_iff_of_iso (η.presheafHomIsoOfFullyFaithful hη M N)
 
 /-- Effective descent restricts to a fibrewise full subcategory when membership in its
 essential image can be checked on the cover. -/

@@ -13,7 +13,7 @@ public import Mathlib.Data.Fintype.Sum
 
 For maps `s : E → V` and `t : E → W`, the multidigraph `TauCeti.MultiDigraph.ofBipartite s t` has
 the vertices `V ⊕ W` and an arc from the left vertex `s e` to the right vertex `t e` for every
-`e : E`. This file computes its out-degrees and the out-neighbours of sets of left vertices. For
+`e : E`. This file computes its out-degrees and the out-neighbours of arbitrary vertex sets. For
 `s = G.src` and `t = G.tgt` it is the double cover of `G`.
 
 A multidigraph is left-regular bipartite when its vertices are split into a left part `L` and its
@@ -81,12 +81,12 @@ theorem outDegree_ofBipartite_inl (v : V) :
 theorem outDegree_ofBipartite_inr (w : W) : (ofBipartite s t).outDegree (.inr w) = 0 := by
   simp [outDegree_eq_zero_iff]
 
-/-- The out-neighbours of a set `S` of left vertices are the right ends of the edges whose left end
-is in `S`. -/
+/-- Only left vertices in `S` contribute out-neighbours. These are the right ends of the edges
+whose left end belongs to `S`. -/
 @[simp]
-theorem outNeighborFinset_ofBipartite_map_inl (S : Finset V) :
-    (ofBipartite s t).outNeighborFinset (S.map .inl) =
-      (({e | s e ∈ S} : Finset E).image t).map .inr := by
+theorem outNeighborFinset_ofBipartite (S : Finset (V ⊕ W)) :
+    (ofBipartite s t).outNeighborFinset S =
+      (({e | Sum.inl (s e) ∈ S} : Finset E).image t).map .inr := by
   ext (v | w) <;> simp
 
 variable [Fintype V]

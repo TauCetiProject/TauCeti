@@ -25,7 +25,8 @@ orbit, the induced map is an equivalence.
   relations, whose image meets every orbit, induces an equivalence of orbit spaces.
 * `MulActionHom.orbitRelQuotientMap` and `AddActionHom.orbitRelQuotientMap`: an equivariant map
   induces a map of orbit spaces, functorially. An injection induces an injection when the
-  acting-group map is surjective; its image consists of the orbits meeting the image upstairs.
+  acting-group map is surjective; its image consists of the orbits meeting the image upstairs, so
+  a surjection induces a surjection.
   Descent is natural along it (`MulActionHom.orbitRelQuotientLift_comp_orbitRelQuotientMap`).
 * `SubMulAction.orbitRelQuotientMap` and `SubAddAction.orbitRelQuotientMap`: for an `H`-invariant
   subset `S` of `X`, the map `S / H → X / G` sending an `H`-orbit to its `G`-orbit; it is injective
@@ -155,6 +156,13 @@ theorem range_orbitRelQuotientMap (φ : X →ₑ[σ] Y) :
     Set.range φ.orbitRelQuotientMap =
       Quotient.mk (MulAction.orbitRel H Y) '' Set.range φ := by
   rw [← Quotient.mk_surjective.range_comp, orbitRelQuotientMap_comp_mk, Set.range_comp]
+
+/-- A surjective equivariant map induces a surjection of orbit spaces. -/
+@[to_additive /-- A surjective equivariant map induces a surjection of orbit spaces. -/]
+theorem orbitRelQuotientMap_surjective (φ : X →ₑ[σ] Y) (hφ : Function.Surjective φ) :
+    Function.Surjective φ.orbitRelQuotientMap := by
+  rw [← Set.range_eq_univ, range_orbitRelQuotientMap, hφ.range_eq, Set.image_univ,
+    Quotient.mk_surjective.range_eq]
 
 /-- The identity map induces the identity of the orbit space. -/
 @[to_additive (attr := simp) /-- The identity map induces the identity of the orbit space. -/]

@@ -37,7 +37,8 @@ complement is a complement of `I` in `L` (`LieIdeal.isCompl_map_incl`).
   a complementary Lie subalgebra.
 * `TauCeti.exists_leviComplement`: **Levi's theorem**, the radical has a complementary Lie
   subalgebra.
-* `TauCeti.exists_leviDecomposition`: **the Levi decomposition**, `L ≃ R ⋊ S` with `S` semisimple.
+* `TauCeti.exists_leviDecomposition`: **the Levi decomposition**, `L ≃ R ⋊ S` with `S` semisimple,
+  for some action of `S` on `R` by derivations.
 
 ## References
 
@@ -144,8 +145,12 @@ theorem exists_leviComplement [CharZero K] [FiniteDimensional K L] :
   (radical K L).exists_lieSubalgebra_isCompl_of_isSolvable
 
 /-- **The Levi decomposition.** Over a field of characteristic zero, a finite-dimensional Lie
-algebra is the semidirect sum of its solvable radical and a semisimple Lie subalgebra acting on
-the radical by the adjoint action. -/
+algebra is isomorphic to a semidirect sum of its solvable radical and a semisimple Lie subalgebra
+acting on the radical by derivations.
+
+The statement does not say which action or which isomorphism it is. For a Levi complement `S` of the
+radical (`TauCeti.exists_leviComplement`), the action is the adjoint action and the isomorphism is
+`(r, s) ↦ r + s`, by `LieIdeal.semiDirectSumEquiv`. -/
 theorem exists_leviDecomposition [CharZero K] [FiniteDimensional K L] :
     ∃ (S : LieSubalgebra K L) (ψ : S →ₗ⁅K⁆ LieDerivation K (radical K L) (radical K L)),
       IsSemisimple K S ∧ Nonempty (L ≃ₗ⁅K⁆ radical K L ⋊⁅ψ⁆ S) := by
