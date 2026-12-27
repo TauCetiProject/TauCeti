@@ -27,7 +27,6 @@ symmetric space.
 
 ## Main results
 
-* `LieEquiv.lie_lie_mem_cartanP`: `⁅⁅𝔭, 𝔭⁆, 𝔭⁆ ⊆ 𝔭`.
 * `LieEquiv.trace_adAdCartanP_add_trace_adAdCartanP`: the formula for the Killing form.
 -/
 
@@ -42,12 +41,6 @@ namespace LieEquiv
 section Ring
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] (θ : L ≃ₗ⁅R⁆ L)
-
-variable {θ} in
-/-- `⁅⁅𝔭, 𝔭⁆, 𝔭⁆ ⊆ 𝔭`. -/
-theorem lie_lie_mem_cartanP {x y z : L} (hx : x ∈ θ.cartanP) (hy : y ∈ θ.cartanP)
-    (hz : z ∈ θ.cartanP) : ⁅⁅x, y⁆, z⁆ ∈ θ.cartanP :=
-  lie_mem_cartanP (lie_mem_fixedSubalgebra_of_mem_cartanP hx hy) hz
 
 /-- The endomorphism `z ↦ ⁅x, ⁅y, z⁆⁆` of the `-1`-eigenspace `𝔭`, for `x, y ∈ 𝔭`. -/
 def adAdCartanP (x y : θ.cartanP) : θ.cartanP →ₗ[R] θ.cartanP :=

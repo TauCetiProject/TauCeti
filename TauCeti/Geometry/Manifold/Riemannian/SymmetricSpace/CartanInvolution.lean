@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.HomogeneousSpace
+import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair
 
 /-!
 # The distance on `G ⧸ K` for a Cartan involution
@@ -51,8 +52,8 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Lie.CartanInvolution
 
-attribute [local instance high] IsContMDiffRiemannianBundle.toOneTangentOfInfty
-  IsContMDiffRiemannianBundle.toTwoTangentOfInfty
+attribute [local instance high] IsContMDiffRiemannianBundle.one_of_infty
+  IsContMDiffRiemannianBundle.two_of_infty
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold
@@ -97,15 +98,12 @@ theorem bijective_riemannianExp (x : G ⧸ D.fixedSubgroup) :
     funext Y
     rw [comp_apply, D.riemannianExp_tangentEquiv hm]
     exact (D.expDiffeomorph_apply Y).symm
-  obtain ⟨g, rfl⟩ : ∃ g : G, g • ((1 : G) : G ⧸ D.fixedSubgroup) = x :=
-    MulAction.exists_smul_eq G _ x
   -- Translation by `g` carries the exponential at the base point to that at `x`.
-  let Φ := RiemannianIsometry.constSMul (I := 𝓘K[I, D]) (M := G ⧸ D.fixedSubgroup) g (hm g)
-  have hΦ := Φ.isLocalRiemannianIsometry
-  rw [RiemannianIsometry.coe_constSMul] at hΦ
+  obtain ⟨g, rfl, hg, -⟩ :=
+    D.isSymmetricPair.exists_isLocalRiemannianIsometry_smul_mk_one_eq x hm
   have hd : Bijective (mfderiv 𝓘K[I, D] 𝓘K[I, D] (fun y : G ⧸ D.fixedSubgroup ↦ g • y)
       ((1 : G) : G ⧸ D.fixedSubgroup)) :=
-    ⟨hΦ.mfderiv_injective _, hΦ.mfderiv_surjective _⟩
+    ⟨hg.mfderiv_injective _, hg.mfderiv_surjective _⟩
   refine (hd.of_comp_iff _).1 ?_
   convert (MulAction.bijective g).comp ho using 1
   funext v

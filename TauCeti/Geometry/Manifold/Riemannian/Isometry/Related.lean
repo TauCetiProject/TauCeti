@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LeviCivita
+import TauCeti.Algebra.CharP.Invertible
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 
 /-!
@@ -83,11 +84,7 @@ theorem leviCivitaConnection_eq_zero_of_mfderiv_eq_neg {f : M → M}
   have h' : -(leviCivitaConnection I M X p v : E) =
       -(leviCivitaConnection I M X p (-v : E) : E) :=
     h.trans (congrArg (fun q ↦ -(leviCivitaConnection I M X q (-v : E) : E)) hp)
-  have hself (a : E) (ha : a = -a) : a = 0 := by
-    have h2 : (2 : ℝ) • a = 0 := by
-      rw [two_smul]
-      exact eq_neg_iff_add_eq_zero.1 ha
-    simpa using h2
-  exact hself _ ((neg_inj.1 h').trans (map_neg (leviCivitaConnection I M X p) v))
+  exact eq_zero_of_eq_neg_of_invertible_two (R := ℝ)
+    ((neg_inj.1 h').trans (map_neg (leviCivitaConnection I M X p) v))
 
 end TauCeti.IsLocalRiemannianIsometry

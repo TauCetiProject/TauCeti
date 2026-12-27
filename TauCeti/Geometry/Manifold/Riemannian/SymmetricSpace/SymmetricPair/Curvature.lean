@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Killing.Action
+import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair
 
 /-!
 # Curvature of the homogeneous space of a symmetric pair
@@ -35,6 +36,8 @@ of a Cartan involution, and nonnegative if `β` is positive semidefinite there.
 * `TauCeti.Lie.IsSymmetricPair.curvatureTensor_tangentEquiv`: the curvature tensor at the base
   point.
 * `TauCeti.Lie.IsSymmetricPair.ricciTensor_tangentEquiv`: the Ricci tensor at the base point.
+* `TauCeti.Lie.IsSymmetricPair.mul_ricciTensor_eq_neg_inner_div_two`: the Einstein equation, for a
+  metric which is a multiple of the Killing form on `𝔭`.
 * `TauCeti.Lie.IsSymmetricPair.inner_curvatureTensor_tangentEquiv` and
   `TauCeti.Lie.IsSymmetricPair.sectionalCurvature_tangentEquiv_of_orthonormal`: the sectional
   curvature of a metric given by an invariant form.
@@ -58,8 +61,8 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Lie.IsSymmetricPair
 
-attribute [local instance high] IsContMDiffRiemannianBundle.toOneTangentOfInfty
-  IsContMDiffRiemannianBundle.toTwoTangentOfInfty
+attribute [local instance high] IsContMDiffRiemannianBundle.one_of_infty
+  IsContMDiffRiemannianBundle.two_of_infty
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold
@@ -98,16 +101,14 @@ theorem curvatureTensor_tangentEquiv (X Y Z : (σ.lieEquiv I I).cartanP) :
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : IsClosed (K : Set G) := h.isClosed
   intro _ _ hm
-  have hlie (A B : LeftInvariantDerivation I G) : eG ⁅A, B⁆ = ⁅eG A, eG B⁆ := by
-    simpa only [leftInvariantDerivationLieEquivGroupLieAlgebra_apply] using
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).map_lie A B
   rw [h.tangentEquiv_eq_fundamentalVectorField, h.tangentEquiv_eq_fundamentalVectorField,
     h.tangentEquiv_eq_fundamentalVectorField, h.tangentEquiv_eq_fundamentalVectorField,
     curvatureTensor_fundamentalVectorField hm
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero X hm)
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm)
-      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Z hm), hlie, hlie]
+      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Z hm),
+    leftInvariantDerivationEquivGroupLieAlgebra_lie,
+    leftInvariantDerivationEquivGroupLieAlgebra_lie]
 
 /-- **The Ricci tensor at the base point is `-1/2` times the Killing form**: under
 `𝔭 ≃ T_o(G ⧸ K)`, `Ric(X, Y) = -B(X, Y) / 2` for every `G`-invariant metric on `G ⧸ K`, where `B` is
@@ -152,6 +153,33 @@ theorem ricciTensor_tangentEquiv (X Y : (σ.lieEquiv I I).cartanP) :
   rw [htrace, neg_inj, eq_div_iff two_ne_zero, mul_two,
     ← LieEquiv.trace_adAdCartanP_add_trace_adAdCartanP two_ne_zero.isUnit
       (ContinuousMulEquiv.lieEquiv_involutive h.involutive) X Y, hsymm]
+
+/-- **Invariant metrics given by the Killing form are Einstein**: if `c` times the Killing form is
+the metric on `𝔭` at the base point, then `c * Ric = -1/2` times the metric at every point. For
+`c = 1` this is the metric of noncompact type given by the Killing form, and for `c = -1` that of
+compact type. -/
+theorem mul_ricciTensor_eq_neg_inner_div_two {c : ℝ} :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+    haveI := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
+    haveI := h.t2Space_quotient
+    ∀ [RiemannianBundle (fun x : G ⧸ K ↦ TangentSpace 𝓘K x)]
+      [IsContMDiffRiemannianBundle 𝓘K ∞ (Subgroup.QuotientModelSpace I K)
+        (fun x : G ⧸ K ↦ TangentSpace 𝓘K x)],
+      (∀ (g : G) (x : G ⧸ K) (v w : TangentSpace 𝓘K x),
+        inner ℝ (mfderiv 𝓘K 𝓘K (g • ·) x v) (mfderiv 𝓘K 𝓘K (g • ·) x w) = inner ℝ v w) →
+      (∀ X Y : (σ.lieEquiv I I).cartanP, inner ℝ (h.tangentEquiv X) (h.tangentEquiv Y) =
+        c * killingForm ℝ (LeftInvariantDerivation I G) X Y) →
+      ∀ (x : G ⧸ K) (u v : TangentSpace 𝓘K x),
+        c * (leviCivitaConnection 𝓘K (G ⧸ K)).ricciTensor x u v = -(inner ℝ u v / 2) := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+  have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
+  have := h.t2Space_quotient
+  intro _ _ hm hc x u v
+  obtain ⟨g, rfl, hg, hsurj⟩ := h.exists_isLocalRiemannianIsometry_smul_mk_one_eq x hm
+  obtain ⟨X, rfl⟩ := hsurj u
+  obtain ⟨Y, rfl⟩ := hsurj v
+  rw [hg.ricciTensor_mfderiv, hg.inner_mfderiv, h.ricciTensor_tangentEquiv X Y hm, hc]
+  ring
 
 section InvariantForm
 
@@ -239,18 +267,12 @@ theorem sectionalCurvature_nonpos (hinv : β.lieInvariant (LeftInvariantDerivati
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : IsClosed (K : Set G) := h.isClosed
   intro _ _ hm hβ x u v
-  have := Subgroup.contMDiffConstSMul_quotientOfIsClosed (I := I) h.isClosed
-  obtain ⟨g, rfl⟩ : ∃ g : G, g • ((1 : G) : G ⧸ K) = x := MulAction.exists_smul_eq G _ x
   -- Translate the plane to the base point.
-  have hg := (RiemannianIsometry.constSMul (I := 𝓘K) (M := G ⧸ K) g
-    (hm g)).isLocalRiemannianIsometry
-  rw [RiemannianIsometry.coe_constSMul] at hg
-  obtain ⟨u, rfl⟩ := hg.mfderiv_surjective _ u
-  obtain ⟨v, rfl⟩ := hg.mfderiv_surjective _ v
-  rw [hg.sectionalCurvature_mfderiv]
-  obtain ⟨X, rfl⟩ := h.tangentEquiv.surjective u
-  obtain ⟨Y, rfl⟩ := h.tangentEquiv.surjective v
-  rw [sectionalCurvature_apply, h.inner_curvatureTensor_tangentEquiv hinv X Y hm hβ]
+  obtain ⟨g, rfl, hg, hsurj⟩ := h.exists_isLocalRiemannianIsometry_smul_mk_one_eq x hm
+  obtain ⟨X, rfl⟩ := hsurj u
+  obtain ⟨Y, rfl⟩ := hsurj v
+  rw [hg.sectionalCurvature_mfderiv, sectionalCurvature_apply,
+    h.inner_curvatureTensor_tangentEquiv hinv X Y hm hβ]
   exact div_nonpos_of_nonpos_of_nonneg
     (hneg _ (LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP X.property Y.property))
     (Matrix.posSemidef_gram ℝ _).det_nonneg

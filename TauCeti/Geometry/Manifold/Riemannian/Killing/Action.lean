@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Killing.Basic
+import TauCeti.Geometry.Lie.FundamentalVectorField.Exponential
 import TauCeti.Geometry.Lie.FundamentalVectorField.Linearization
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Related
 import TauCeti.Geometry.Manifold.Riemannian.Killing.Bracket
@@ -64,34 +65,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
 
-/-- **The exponential flow preserves its generator**: the differential of `x ↦ exp(t ξ) • x` sends
-`ξ_M(x)` to `ξ_M(exp(t ξ) • x)`. -/
-theorem mfderiv_mulInvariantExp_smul_smul_fundamentalVectorField (ξ : GroupLieAlgebra I G) (t : ℝ)
-    (x : M) :
-    mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x
-        (fundamentalVectorField I' ξ x) =
-      fundamentalVectorField I' ξ (mulInvariantExp (I := I) (t • ξ) • x) := by
-  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) (by simp : (1 : ℕ∞ω) ≤ ∞)
-  set y := mulInvariantExp (I := I) (t • ξ) • x with hy
-  have hsmul : MDifferentiableAt I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := 1) _).mdifferentiableAt
-      one_ne_zero
-  refine mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt (I := I) hsmul ?_
-  -- `exp(t ξ)` commutes with `exp(s ξ)`, so the image of the orbit of `x` is the orbit of `y`.
-  have hcomm : (fun s : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • mulInvariantExp (I := I) (s • ξ) •
-      x) = fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • y := by
-    funext s
-    rw [hy, ← mul_smul, ← mul_smul, ← mulInvariantExp_add_smul, ← mulInvariantExp_add_smul,
-      add_comm]
-  have h := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ y 0
-  have h0 : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • y = y := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  rw [hcomm]
-  refine h.congr_mfderiv ?_
-  -- The two velocities are values of `ξ_M` at the equal points `exp(0 • ξ) • y` and `y`; they are
-  -- compared in the model space `E'`.
-  exact congrArg (fun z ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ z : E')) h0
-
 namespace Manifold
 
 variable [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] [IsManifold I' ∞ M]
@@ -140,47 +113,12 @@ theorem isGeodesicCurve_mulInvariantExp_smul_smul {ξ : GroupLieAlgebra I G} {x 
   have hX := (isKillingField_fundamentalVectorField hm ξ).contMDiff
   have hγ := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x
   have hvel (t : ℝ) : curveVelocity I' (fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x) t =
-      fundamentalVectorField I' ξ (mulInvariantExp (I := I) (t • ξ) • x) := by
-    rw [← curveVelocityWithin_univ]
-    exact curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t).hasMFDerivWithinAt
-      uniqueDiffWithinAt_univ
+      fundamentalVectorField I' ξ (mulInvariantExp (I := I) (t • ξ) • x) :=
+    (isMIntegralCurve_iff_curveVelocity_eq.1 hγ t).2
   refine isGeodesicCurve_iff.2 ⟨(contMDiff_of_isMIntegralCurve hγ hX).of_le (by simp), fun t ↦ ?_⟩
   rw [acceleration_def, funext hvel, alongCurve_pullback _ _ _ (hγ t)
     (hX.mdifferentiable (by simp) _), ← mfderiv_mulInvariantExp_smul_smul_fundamentalVectorField,
     ← mfderiv_mulInvariantExp_smul_smul_leviCivitaConnection hm, h, map_zero]
-
-omit [RiemannianBundle fun x : M ↦ TangentSpace I' x]
-  [IsContMDiffRiemannianBundle I' ∞ E' fun x : M ↦ TangentSpace I' x] hm
-  [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
-/-- The field `t ↦ d(exp(t ξ))_x v` along `t ↦ exp(t ξ) • x` is smooth. -/
-theorem contMDiff_mfderiv_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (x : M)
-    (v : TangentSpace I' x) :
-    ContMDiff 𝓘(ℝ, ℝ) I'.tangent ∞ fun t : ℝ ↦
-      (⟨mulInvariantExp (I := I) (t • ξ) • x,
-        mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x v⟩ :
-        TangentBundle I' M) := by
-  have hA : ContMDiff (𝓘(ℝ, ℝ).prod I') I' ∞
-      (fun p : ℝ × M ↦ mulInvariantExp (I := I) (p.1 • ξ) • p.2) :=
-    ((contMDiff_mulInvariantExp_smul ξ).comp contMDiff_fst).smul contMDiff_snd
-  -- The field is the tangent map of the action of `ℝ`, applied to `(0, v)` at `(t, x)`.
-  have hT := (hA.contMDiff_tangentMap (m := ∞) (by simp)).comp
-    (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := ℝ) (I' := I') (M' := M))
-  have hF : ContMDiff 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).tangent.prod I'.tangent) ∞
-      (fun t : ℝ ↦ ((⟨t, 0⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ), (⟨x, v⟩ : TangentBundle I' M))) :=
-    (contMDiff_tangentBundle_mk_zero contMDiff_id).prodMk contMDiff_const
-  refine (hT.comp hF).congr fun t ↦ ?_
-  have key : mfderiv (𝓘(ℝ, ℝ).prod I') I'
-      (fun p : ℝ × M ↦ mulInvariantExp (I := I) (p.1 • ξ) • p.2) (t, x) (0, v) =
-      mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x v := by
-    refine (mfderiv_prod_eq_add_apply (v := ((0, v) : ℝ × E'))
-      (hA.mdifferentiableAt (by simp))).trans ?_
-    have h0 : mfderiv 𝓘(ℝ, ℝ) I' (fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • x) t (0 : ℝ) = 0 :=
-      ContinuousLinearMap.map_zero _
-    dsimp only
-    rw [h0, zero_add]
-  simp +instances only [Function.comp_apply, tangentMap, equivTangentBundleProd,
-    Equiv.coe_fn_symm_mk]
-  exact congrArg (TotalSpace.mk _) key.symm
 
 /-- **The covariant derivative of `t ↦ d(exp(t ξ))_x v`** along the orbit `t ↦ exp(t ξ) • x` is
 `∇_{d(exp(t ξ)) v} ξ_M`. -/
@@ -212,11 +150,8 @@ theorem alongCurve_mfderiv_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) 
     ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I'))
     hF.contMDiffAt
     ((isKillingField_fundamentalVectorField hm ξ).contMDiff.mdifferentiable (by simp) _)
-    (Eventually.of_forall fun r ↦ by
-      rw [← curveVelocityWithin_univ]
-      exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
-        (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ (c r) t
-          ).hasMFDerivWithinAt uniqueDiffWithinAt_univ)
+    (Eventually.of_forall fun r ↦ (isMIntegralCurve_iff_curveVelocity_eq.1
+      (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ (c r)) t).2)
   rw [funext hvel, hvel] at h
   exact h
 
