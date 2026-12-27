@@ -50,8 +50,7 @@ private theorem subsingleton_cohomology_one_sheaf_of_pow_mul_eq_bot [IsAffine �
   induction n generalizing I with
   | zero =>
     obtain rfl : I = ⊥ := by rwa [pow_zero, one_mul] at h
-    exact AddCommGrpCat.subsingleton_of_isZero
-      ((cohomologyFunctor X 1).map_isZero IdealSheafData.isZero_sheaf_bot)
+    exact subsingleton_cohomology_of_isZero IdealSheafData.isZero_sheaf_bot 1
   | succ n ih =>
     -- `i_* i^* I` has no first cohomology, since `i^* I` is quasi-coherent on the affine `V(𝒥)`.
     have : Subsingleton (Cohomology ((Scheme.Modules.pullback 𝒥.subschemeι).obj I.sheaf) 1) :=
