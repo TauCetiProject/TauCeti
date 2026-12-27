@@ -67,9 +67,8 @@ theorem parameterDegree_map_prodMap {β : Type*} (m : β → ℕ) (d : α → β
 @[simp]
 theorem parameterDegree_nsmul (m : α → ℕ) (k : ℕ) (s : Multiset (α × ℕ)) :
     parameterDegree m (k • s) = k * parameterDegree m s := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [succ_nsmul, parameterDegree_add, ih, Nat.succ_mul]
+  rw [parameterDegree_def, Multiset.map_nsmul, Multiset.sum_nsmul, parameterDegree_def]
+  rfl
 
 /-- Expanding the blocks into twists preserves total degree, since every twist has the
 degree of its cuspidal label. -/
