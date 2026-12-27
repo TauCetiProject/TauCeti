@@ -45,6 +45,9 @@ between these elements when `v = 1` in `R` are in
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedToralBinomial_smul_of_zero`: if the
   `[K_y; 0 choose n]` act by `binom(N, n)` on a vector fixed by `K_y`, then the `[K_y; c choose n]`
   act by `binom(N + c, n)`.
+* `IntegralFormAtOne.lift_dividedE`, `IntegralFormAtOne.lift_dividedF`,
+  `IntegralFormAtOne.lift_toralH`, `IntegralFormAtOne.lift_simpleH`: the values of
+  `IntegralFormAtOne.lift` on these images.
 * `IntegralFormAtOne.algHom_ext`: homomorphisms on the quotient that agree after `mk` are equal.
 
 ## References
@@ -263,6 +266,32 @@ theorem simpleH_def (i : ι) : simpleH D R i = mk D R (specializedSimpleToralBin
 @[simp] theorem dividedE_zero (i : ι) : dividedE D R i 0 = 1 := by simp [dividedE]
 
 @[simp] theorem dividedF_zero (i : ι) : dividedF D R i 0 = 1 := by simp [dividedF]
+
+@[simp]
+theorem lift_dividedE {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1})
+    (i : ι) (n : ℕ) :
+    lift D R f (dividedE D R i n) = f.val (specializedDividedE D R i n) := by
+  rw [dividedE_def, lift_mk]
+
+@[simp]
+theorem lift_dividedF {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1})
+    (i : ι) (n : ℕ) :
+    lift D R f (dividedF D R i n) = f.val (specializedDividedF D R i n) := by
+  rw [dividedF_def, lift_mk]
+
+@[simp]
+theorem lift_toralH {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) (y : Y) :
+    lift D R f (toralH D R y) = f.val (specializedToralBinomial D R y 0 1) := by
+  rw [toralH_def, lift_mk]
+
+@[simp]
+theorem lift_simpleH {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) (i : ι) :
+    lift D R f (simpleH D R i) = f.val (specializedSimpleToralBinomial D R i 1) := by
+  rw [simpleH_def, lift_mk]
 
 end IntegralFormAtOne
 
