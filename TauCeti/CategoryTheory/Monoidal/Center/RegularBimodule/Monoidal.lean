@@ -201,14 +201,18 @@ noncomputable instance monoidalCategory : MonoidalCategory (RegularBimoduleFunct
   toMonoidalCategoryStruct := monoidalCategoryStruct
   tensorHom_def := by exact (Monoidal.induced (forget C) forgetInducingData).tensorHom_def
   id_tensorHom_id := by exact (Monoidal.induced (forget C) forgetInducingData).id_tensorHom_id
-  tensorHom_comp_tensorHom := by exact (Monoidal.induced (forget C) forgetInducingData).tensorHom_comp_tensorHom
+  tensorHom_comp_tensorHom := by
+    exact (Monoidal.induced (forget C) forgetInducingData).tensorHom_comp_tensorHom
   whiskerLeft_id := by exact (Monoidal.induced (forget C) forgetInducingData).whiskerLeft_id
   id_whiskerRight := by exact (Monoidal.induced (forget C) forgetInducingData).id_whiskerRight
   triangle := by exact (Monoidal.induced (forget C) forgetInducingData).triangle
   pentagon := by exact (Monoidal.induced (forget C) forgetInducingData).pentagon
-  leftUnitor_naturality := by exact (Monoidal.induced (forget C) forgetInducingData).leftUnitor_naturality
-  rightUnitor_naturality := by exact (Monoidal.induced (forget C) forgetInducingData).rightUnitor_naturality
-  associator_naturality := by exact (Monoidal.induced (forget C) forgetInducingData).associator_naturality
+  leftUnitor_naturality := by
+    exact (Monoidal.induced (forget C) forgetInducingData).leftUnitor_naturality
+  rightUnitor_naturality := by
+    exact (Monoidal.induced (forget C) forgetInducingData).rightUnitor_naturality
+  associator_naturality := by
+    exact (Monoidal.induced (forget C) forgetInducingData).associator_naturality
 
 /-- Forgetting the module structures is strict monoidal. Only the coherence proofs refer to
 private inducing data; all four public structure maps are identities. -/
@@ -216,11 +220,17 @@ noncomputable instance forgetMonoidal : (forget C).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := Iso.refl _
       μIso := fun _ _ ↦ Iso.refl _
-      μIso_hom_natural_left := by exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).μIso_hom_natural_left
-      μIso_hom_natural_right := by exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).μIso_hom_natural_right
-      associativity := by exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).associativity
-      left_unitality := by exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).left_unitality
-      right_unitality := by exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).right_unitality }
+      μIso_hom_natural_left := by
+        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).μIso_hom_natural_left
+      μIso_hom_natural_right := by
+        exact
+          (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).μIso_hom_natural_right
+      associativity := by
+        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).associativity
+      left_unitality := by
+        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).left_unitality
+      right_unitality := by
+        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).right_unitality }
 
 @[simp]
 theorem monoidal_whiskerLeft_hom (F : RegularBimoduleFunctor C)
@@ -295,7 +305,8 @@ noncomputable def ofCenterForgetIso :
 
 /-- The existing natural comparison commutes with the regular left lineators. -/
 private instance ofCenterUnitIso_leftLinear :
-    NatTrans.IsLeftLinear (F₁ := (𝟙_ (RegularBimoduleFunctor C)).toFunctor) (F₂ := ((ofCenter C).obj (𝟙_ (Center C))).toFunctor)
+    NatTrans.IsLeftLinear (F₁ := (𝟙_ (RegularBimoduleFunctor C)).toFunctor)
+      (F₂ := ((ofCenter C).obj (𝟙_ (Center C))).toFunctor)
       (rightUnitorNatIso C).symm.hom C :=
     { μₗ_comp_app := by
         intro c m
@@ -328,7 +339,8 @@ noncomputable def ofCenterUnitIso :
 
 /-- The existing natural comparison commutes with the regular left lineators. -/
 private instance ofCenterTensorIso_leftLinear (X Y : Center C) :
-    NatTrans.IsLeftLinear (F₁ := ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor) (F₂ := ((ofCenter C).obj (X ⊗ Y)).toFunctor)
+    NatTrans.IsLeftLinear (F₁ := ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor)
+      (F₂ := ((ofCenter C).obj (X ⊗ Y)).toFunctor)
       (tensorRightTensor X.1 Y.1).symm.hom C :=
     { μₗ_comp_app := by
         intro c m
@@ -372,28 +384,24 @@ theorem ofCenterForgetIso_hom_app_app (X : Center C) (m : C) :
 theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
     ((ofCenterForgetIso (C := C)).inv.app X).app m = 𝟙 (m ⊗ X.1) := rfl
 
-@[simp]
 theorem ofCenterUnitIso_hom_hom :
     (ofCenterUnitIso (C := C)).hom.hom = (rightUnitorNatIso C).inv := by
   unfold ofCenterUnitIso
   exact @isoMk_hom_hom C _ _ (𝟙_ (RegularBimoduleFunctor C))
     ((ofCenter C).obj (𝟙_ (Center C))) _ (ofCenterUnitIso_leftLinear (C := C)) _
 
-@[simp]
 theorem ofCenterUnitIso_inv_hom :
     (ofCenterUnitIso (C := C)).inv.hom = (rightUnitorNatIso C).hom := by
   unfold ofCenterUnitIso
   exact @isoMk_inv_hom C _ _ (𝟙_ (RegularBimoduleFunctor C))
     ((ofCenter C).obj (𝟙_ (Center C))) _ (ofCenterUnitIso_leftLinear (C := C)) _
 
-@[simp]
 theorem ofCenterTensorIso_hom_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).hom.hom = (tensorRightTensor X.1 Y.1).inv := by
   unfold ofCenterTensorIso
   exact @isoMk_hom_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y)
     ((ofCenter C).obj (X ⊗ Y)) _ (ofCenterTensorIso_leftLinear X Y) _
 
-@[simp]
 theorem ofCenterTensorIso_inv_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).inv.hom = (tensorRightTensor X.1 Y.1).hom := by
   unfold ofCenterTensorIso
