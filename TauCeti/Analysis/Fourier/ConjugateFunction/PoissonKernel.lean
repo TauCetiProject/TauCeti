@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Poisson.Series
-import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
 
@@ -165,15 +166,15 @@ theorem tendsto_circleConjugatePoissonKernel (t : ℝ) :
 theorem hasSum_circleConjugatePoissonKernel {r : ℝ} (hr : |r| < 1) (t : ℝ) :
     HasSum (fun n : ℕ ↦ 2 * (r ^ (n + 1) * Real.sin (2 * π * ((n + 1 : ℕ) * t))))
       (circleConjugatePoissonKernel r t) := by
-  have h := hasSum_herglotzRieszKernel (c := 0) (z := 1)
-    (w := r * AddCircle.toCircle (t : AddCircle (1 : ℝ))) (by simpa using hr)
-  have him := imCLM.hasSum h
-  simp only [imCLM_apply, sub_im, one_im, sub_zero, im_herglotzRieszKernel_mul_toCircle_one]
-    at him
-  refine him.congr_fun fun n ↦ ?_
-  rw [div_one, mul_pow, ← ofReal_pow, ← ofReal_ofNat, im_ofReal_mul, im_ofReal_mul,
-    ← Circle.coe_pow, ← AddCircle.toCircle_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
-    AddCircle.im_toCircle_coe, div_one]
+  have h := Complex.hasSum_four_mul_pow_mul_sin (x := r) (z := ↑(π * t)) (by simpa using hr)
+  apply Complex.hasSum_ofReal.mp
+  rw [circleConjugatePoissonKernel_def]
+  convert h.mul_left (1 / 2) using 1
+  · funext n
+    push_cast
+    ring_nf
+  · push_cast
+    ring_nf
 
 /-- **The Fourier series of the conjugate Poisson kernel**: for `|r| < 1`,
 `Q_r(t) = ∑_{m ∈ ℤ} -i sign(m) r^{|m|} e^{2πimt}`, where `-i sign(m)` is
@@ -209,11 +210,9 @@ theorem integral_circleConjugatePoissonKernel_smul_fourier {r : ℝ} (hr : |r| <
       Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs * AddCircle.fourier m x := by
   have h := congrFun (AddCircle.fourierCoeff_eq_of_hasSum
     (hasSum_fourier_im_herglotzRieszKernel hr)) m
-  rw [setIntegral_circleConjugatePoissonKernel_smul, ← h, AddCircle.fourierCoeff,
-    ← integral_mul_const]
-  refine integral_congr_ae (.of_forall fun s ↦ ?_)
-  simp only [fourier_apply_sub, real_smul, smul_eq_mul]
-  ring
+  rw [setIntegral_circleConjugatePoissonKernel_smul, ← h, mul_comm, ← smul_eq_mul,
+    ← integral_fourier_smul_sub_eq, ← integral_sub_left_eq_self _ AddCircle.haarAddCircle x]
+  simp only [sub_sub_cancel, real_smul, smul_eq_mul, mul_comm]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
