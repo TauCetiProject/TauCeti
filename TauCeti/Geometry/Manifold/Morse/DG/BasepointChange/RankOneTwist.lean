@@ -154,14 +154,14 @@ theorem quasiIso_dgMorseComplexTwistedBasepointHom (hMS : hX.IsMorseSmale)
   have h₁ := hX.quasiIso_dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H hMS T (L.tensor.obj 𝓕)
   have h₂ : QuasiIso ((hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map
     ((RankOneLocalSystem.tensorBasepointChangeIso δ L hL).hom.app 𝓕)) := inferInstance
+  have h₃ : QuasiIso (hX.dgMorseComplexTensorIso hf hdense hθ₁ hc S L'
+    ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕)).hom := inferInstance
   rw [dgMorseComplexTwistedBasepointHom_def]
   -- The factors meet at objects which agree only up to unfolding the coefficient functors, where
   -- instance search does not see their composites, so the instances are given.
-  have h₃ := @quasiIso_comp _ _ _ _ _ _ _ _ _ _ _ _ _ h₂ (inferInstance : QuasiIso
-    (hX.dgMorseComplexTensorIso hf hdense hθ₁ hc S L'
-      ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕)).hom)
-  have h₄ := @quasiIso_comp _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₃
-  exact @quasiIso_comp _ _ _ _ _ _ _ _ _ _ _ _ _ inferInstance h₄
+  exact quasiIso_comp _ _ (hφ := quasiIso_of_isIso _)
+    (hφ' := quasiIso_comp _ _ (hφ := h₁)
+      (hφ' := quasiIso_comp _ _ (hφ := h₂) (hφ' := h₃)))
 
 end IsAdaptedPseudoGradient
 

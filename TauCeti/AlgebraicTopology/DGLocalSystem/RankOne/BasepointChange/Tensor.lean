@@ -254,6 +254,17 @@ private theorem bijective_tensorBasepointChangeHom :
       rw [tensorBasepointChangeInv_tmul, restrictScalarsEquiv_tensorBasepointChangeHom_tmul,
         LinearEquiv.apply_symm_apply, pathTwist_pathTwist_inv]
 
+/-- The comparison `tensorBasepointChangeHom` as an isomorphism. -/
+private def tensorBasepointChangeObjIso :
+    tensorBimoduleObj (L.tensor.obj 𝓕) (pathChainBimodule B a b R) ≅
+      L'.tensor.obj (tensorBimoduleObj 𝓕 (pathChainBimodule B a b R)) :=
+  have := isIso_of_bijective _ (bijective_tensorBasepointChangeHom δ L hL 𝓕)
+  asIso (tensorBasepointChangeHom δ L hL 𝓕)
+
+private theorem tensorBasepointChangeObjIso_hom :
+    (tensorBasepointChangeObjIso δ L hL 𝓕).hom = tensorBasepointChangeHom δ L hL 𝓕 := by
+  rw [tensorBasepointChangeObjIso, asIso_hom]
+
 private theorem tensorBasepointChangeHom_naturality {𝓕 𝓖 : DGLocalSystem.{v} B a R} (ψ : 𝓕 ⟶ 𝓖) :
     tensorBimoduleMap (L.tensor.map ψ) (𝟙 (pathChainBimodule B a b R)) ≫
         tensorBasepointChangeHom δ L hL 𝓖 =
@@ -273,10 +284,17 @@ for the twist `φ` of path chains by the holonomy of `L` relative to `δ`
 (`TauCeti.RankOneLocalSystem.pathTwist`), natural in the DG local system `𝓕` at `a`. -/
 def tensorBasepointChangeIso :
     L.tensor ⋙ basepointChange.{u, w, v} R a b ≅ basepointChange R a b ⋙ L'.tensor :=
-  NatIso.ofComponents
-    (fun 𝓕 ↦ @asIso _ _ _ _ (tensorBasepointChangeHom δ L hL 𝓕)
-      (isIso_of_bijective _ (bijective_tensorBasepointChangeHom δ L hL 𝓕)))
-    (fun ψ ↦ tensorBasepointChangeHom_naturality δ L hL ψ)
+  NatIso.ofComponents (fun 𝓕 ↦ tensorBasepointChangeObjIso δ L hL 𝓕) fun ψ ↦ by
+    rw [tensorBasepointChangeObjIso_hom, tensorBasepointChangeObjIso_hom]
+    exact tensorBasepointChangeHom_naturality δ L hL ψ
+
+private theorem tensorBasepointChangeIso_hom_app :
+    (tensorBasepointChangeIso δ L hL).hom.app 𝓕 = tensorBasepointChangeHom δ L hL 𝓕 := by
+  rw [tensorBasepointChangeIso]
+  -- The components are stated between the `tensorBimoduleObj` to which the objects of the composite
+  -- functors `L.tensor ⋙ basepointChange R a b` and `basepointChange R a b ⋙ L'.tensor` unfold, so
+  -- `rw` does not match `NatIso.ofComponents_hom_app`.
+  exact (NatIso.ofComponents_hom_app _ _ 𝓕).trans (tensorBasepointChangeObjIso_hom δ L hL 𝓕)
 
 /-- On a pure tensor, `tensorBasepointChangeIso` twists the path factor by the holonomy:
 `m ⊗ c ↦ m ⊗ φ c`. -/
@@ -284,8 +302,9 @@ theorem restrictScalarsEquiv_tensorBasepointChangeIso_hom_app_tmul (m : L.tensor
     (c : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     restrictScalarsEquiv L'.twist (tensorBimoduleObj 𝓕 (pathChainBimodule B a b R))
         ((tensorBasepointChangeIso δ L hL).hom.app 𝓕 (tmul R (loopChainAlgebra B a R) m c)) =
-      tmul R (loopChainAlgebra B a R) (restrictScalarsEquiv L.twist 𝓕 m) (L.pathTwist δ c) :=
-  restrictScalarsEquiv_tensorBasepointChangeHom_tmul δ L hL 𝓕 m c
+      tmul R (loopChainAlgebra B a R) (restrictScalarsEquiv L.twist 𝓕 m) (L.pathTwist δ c) := by
+  rw [tensorBasepointChangeIso_hom_app]
+  exact restrictScalarsEquiv_tensorBasepointChangeHom_tmul δ L hL 𝓕 m c
 
 /-- On a pure tensor, the inverse of `tensorBasepointChangeIso` twists the path factor by the
 inverse holonomy: `m ⊗ c ↦ m ⊗ φ⁻¹ c`. -/

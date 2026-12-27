@@ -123,7 +123,8 @@ theorem dgMorseComplexBasepointHom_naturality {𝓕 𝓖 : DGLocalSystem.{max u 
       hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕 ≫
         (hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map
           ((DGLocalSystem.basepointChange R y₀ y₁).map ψ) := by
-  rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def]
+  rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def, dgMorseComplexFunctor_map,
+    dgMorseComplexFunctor_map, DGLocalSystem.basepointChange_map]
   exact (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H
     T).twistedCochainComplexMap_comp_continuationHom ψ
 
