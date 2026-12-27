@@ -62,7 +62,6 @@ two-square is invertible at `X`, also when `G` is not full.
 ## Main declarations
 
 * `CategoryTheory.isIso_iterated_mateEquiv` for an invertible square of left adjoints;
-* `CategoryTheory.iterated_mateEquiv_counit` for a square of left adjoints and an object;
 * `CategoryTheory.iterated_mateEquiv_vcomp` for two vertically adjacent squares of left adjoints;
 * `CategoryTheory.iterated_mateEquiv_hcomp` for two adjacent squares of left adjoints;
 
@@ -284,15 +283,6 @@ theorem isIso_iterated_mateEquiv (α : TwoSquare F₁ L₁ L₂ F₂) [IsIso α]
     IsIso (mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α)) := by
   rw [iterated_mateEquiv_conjugateEquiv]
   infer_instance
-
-/-- For four adjunctions and a square of left adjoints, the vertical counit after
-the iterated mate equals the horizontal mate followed by the other vertical counit. -/
-@[reassoc]
-theorem iterated_mateEquiv_counit (α : TwoSquare F₁ L₁ L₂ F₂) (d : D) :
-    F₁.map ((mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α)).app d) ≫
-      adj₃.counit.app (R₂.obj d) =
-    (mateEquiv adj₁ adj₂ α).app (U₂.obj d) ≫ R₂.map (adj₄.counit.app d) :=
-  mateEquiv_counit adj₄ adj₃ _ d
 
 variable {E : Type*} {K : Type*} [Category* E] [Category* K]
   {L₃ : B ⥤ E} {R₃ : E ⥤ B} {L₄ : D ⥤ K} {R₄ : K ⥤ D}
