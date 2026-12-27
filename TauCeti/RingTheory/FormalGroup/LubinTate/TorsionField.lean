@@ -16,8 +16,8 @@ be a field over `O`, let `f` be a Lubin–Tate polynomial for `π`, and let `L/K
 Adjoining to `K` the roots in `L` of the iterate `f^{∘m}`, which are the `π ^ m`-torsion points of
 the Lubin–Tate formal module, gives the `m`-th division field
 (`TauCeti.LubinTate.divisionField`). The union `K_π` of all of them is the field of the Lubin–Tate
-tower. It depends on `π` but not on `f`, and it is an abelian Galois extension of `K`, as is each
-division field.
+tower. It depends on `π` but not on `f`, and it is an abelian Galois extension of `K`, because each
+division field is (`TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`).
 
 ## Main definitions
 
@@ -33,9 +33,8 @@ division field.
   field if it splits over `L`.
 * `TauCeti.IsLubinTatePolynomial.torsionField_eq_torsionField`: the torsion field depends on `π`,
   but not on `f`.
-* `TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`,
-  `TauCeti.IsLubinTatePolynomial.isAbelianGalois_torsionField`: the division fields and the torsion
-  field are abelian Galois extensions of `K`.
+* `TauCeti.IsLubinTatePolynomial.isAbelianGalois_torsionField`: the torsion field is an abelian
+  Galois extension of `K`.
 
 ## References
 
@@ -139,22 +138,6 @@ theorem torsionField_eq_torsionField
     (hg : IsLubinTatePolynomial π (Nat.card (ResidueField O)) g) :
     torsionField K L f = torsionField K L g := by
   simp_rw [torsionField_def, divisionField_eq_divisionField K L hπ hf hg]
-
-/-- Each division field is an abelian Galois extension of `K`. -/
-theorem isAbelianGalois_divisionField (m : ℕ) : IsAbelianGalois K (divisionField K L f m) := by
-  induction m with
-  | zero =>
-    rw [divisionField_zero]
-    infer_instance
-  | succ m ih =>
-    by_cases h : ∃ t : L, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0
-    · obtain ⟨t, ht, ht'⟩ := h
-      rw [divisionField_eq_adjoin_simple K hπ hf ht ht']
-      exact isAbelianGalois_adjoin K hπ hf ht ht'
-    · -- Without a root of exact level `m + 1` in `L`, the division field is the preceding one.
-      push Not at h
-      rwa [(divisionField_le_iff.mpr fun s hs ↦ mem_divisionField (h s hs)).antisymm
-        (monotone_divisionField K L hf m.le_succ)]
 
 variable (L) in
 /-- **The Lubin–Tate tower is abelian**: the torsion field is an abelian Galois extension of

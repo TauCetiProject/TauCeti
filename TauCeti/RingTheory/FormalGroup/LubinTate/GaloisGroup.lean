@@ -43,6 +43,8 @@ as well as to finite extensions of `ℚ_p`.
 * `TauCeti.IsLubinTatePolynomial.isGalois_adjoin`,
   `TauCeti.IsLubinTatePolynomial.isAbelianGalois_adjoin`: `K(t)/K` is an abelian Galois
   extension.
+* `TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`: the division fields in any extension
+  of `K` are abelian Galois extensions of `K`.
 * `TauCeti.IsLubinTatePolynomial.coe_autAdjoinEquivUnits_eq_mk_iff`: `σ` corresponds to the class
   of `a` exactly when `σ(t) = [a]_f(t)`.
 * `TauCeti.IsLubinTatePolynomial.autAdjoinEquivUnits_symm_apply`: the automorphism attached to the
@@ -193,7 +195,7 @@ private theorem autAdjoinToQuotient_injective :
 /-- **A Lubin–Tate division field is Galois.** If `t` is a root of the `m`-th iterate of a
 Lubin–Tate polynomial but not of the `(m - 1)`-st, then `K(t)/K` is Galois. -/
 theorem isGalois_adjoin : IsGalois K K⟮t⟯ :=
-  have : FaithfulSMul O L := faithfulSMul_of_aeval_iterate_ne_zero hπ hf ht ht'
+  have : FaithfulSMul O L := hf.faithfulSMul_of_aeval_iterate_ne_zero ht ht'
   have : FaithfulSMul O K := .tower_bot O K L
   have := isSplittingField_adjoin K hπ hf ht ht'
   IsGalois.of_separable_splitting_field (separable_map_iterate (m := m) hπ hf K)
@@ -204,6 +206,25 @@ theorem isAbelianGalois_adjoin : IsAbelianGalois K K⟮t⟯ where
   toIsGalois := isGalois_adjoin K hπ hf ht ht'
   is_comm := ⟨fun σ τ ↦ autAdjoinToQuotient_injective K hπ hf ht ht' <| by
     rw [map_mul, map_mul, mul_comm]⟩
+
+omit ht ht' in
+/-- Each division field `TauCeti.LubinTate.divisionField` of a Lubin–Tate polynomial, in any
+extension `L/K`, is an abelian Galois extension of `K`. -/
+theorem isAbelianGalois_divisionField (m : ℕ) :
+    IsAbelianGalois K (LubinTate.divisionField K L f m) := by
+  induction m with
+  | zero =>
+    rw [LubinTate.divisionField_zero]
+    infer_instance
+  | succ m ih =>
+    by_cases h : ∃ t : L, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0
+    · obtain ⟨t, ht, ht'⟩ := h
+      rw [divisionField_eq_adjoin_simple K hπ hf ht ht']
+      exact isAbelianGalois_adjoin K hπ hf ht ht'
+    · -- Without a root of exact level `m + 1` in `L`, the division field is the preceding one.
+      push Not at h
+      rwa [(LubinTate.divisionField_le_iff.mpr fun s hs ↦
+        LubinTate.mem_divisionField (h s hs)).antisymm (monotone_divisionField K L hf m.le_succ)]
 
 variable [IsFractionRing O K]
 

@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.LocalField.Henselian
 
 /-!
@@ -239,6 +240,31 @@ theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [
   rw [aeval_comp, ht', ← coeff_zero_eq_aeval_zero', h₀] at ht
   exact hπ.ne_zero ((FaithfulSMul.algebraMap_injective O B).eq_iff.mp (ht.trans (map_zero _).symm))
 
+/-- If a domain `B` over `O` does not contain `O`, then the maximal ideal vanishes in `B`, and the
+`m`-th iterate of `f` becomes the power `X ^ q ^ m` over `B`. -/
+theorem map_iterate_eq_X_pow_of_not_faithfulSMul {B : Type*} [CommRing B] [IsDomain B] [Algebra O B]
+    (hf : IsLubinTatePolynomial π q f) (hB : ¬ FaithfulSMul O B) (m : ℕ) :
+    (f.comp^[m] X).map (algebraMap O B) = X ^ q ^ m := by
+  have hker : RingHom.ker (algebraMap O B) ≠ ⊥ := fun h ↦
+    hB <| (faithfulSMul_iff_algebraMap_injective O B).mpr <|
+      (RingHom.injective_iff_ker_eq_bot _).mpr h
+  have hmap : f.map (algebraMap O B) = X ^ q := by
+    apply Polynomial.coe_injective B
+    rw [polynomial_map_coe, hf.isLubinTateSeries.map_eq_X_pow
+      (IsLocalRing.eq_maximalIdeal ((RingHom.ker_isPrime (algebraMap O B)).isMaximal hker)).ge,
+      coe_pow, coe_X]
+  rw [map_iterate_comp, hmap, map_X, iterate_comp_X_pow]
+
+/-- A domain over `O` in which some root of an iterate of `f` is not a root of the preceding one
+contains `O`. -/
+theorem faithfulSMul_of_aeval_iterate_ne_zero {B : Type*} [CommRing B] [IsDomain B] [Algebra O B]
+    (hf : IsLubinTatePolynomial π q f) {m : ℕ} {t : B} (ht : aeval t (f.comp^[m] X) = 0)
+    (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) : FaithfulSMul O B := by
+  by_contra hB
+  rw [← eval_map_algebraMap, hf.map_iterate_eq_X_pow_of_not_faithfulSMul hB, eval_pow,
+    eval_X] at ht
+  exact ht' (by rw [eq_zero_of_pow_eq_zero ht, hf.aeval_zero_iterate])
+
 end Degree
 
 /-! ### All roots of the iterate are polynomials in a primitive root -/
@@ -272,33 +298,6 @@ theorem aeval_aevalRoot_formalModuleHom {g : O[X]}
     (by rw [hg.formalModule_act_uniformizer_pow hπ, Polynomial.IsDistinguishedAt.aevalRoot_coe,
       hs])
     φ.zero_constantCoeff
-
-omit [IsAdicComplete (maximalIdeal O) O] in
-/-- If a domain `B` over `O` does not contain `O`, then `π` vanishes in `B`, and the `m`-th iterate
-of `f` becomes the power `X ^ q ^ m` over `B`. -/
-theorem map_iterate_eq_X_pow_of_not_faithfulSMul [IsDomain B] (hB : ¬ FaithfulSMul O B) (m : ℕ) :
-    (f.comp^[m] X).map (algebraMap O B) = X ^ Nat.card (ResidueField O) ^ m := by
-  have hker : RingHom.ker (algebraMap O B) ≠ ⊥ := fun h ↦
-    hB <| (faithfulSMul_iff_algebraMap_injective O B).mpr <|
-      (RingHom.injective_iff_ker_eq_bot _).mpr h
-  have hπB : algebraMap O B π = 0 := by
-    rw [← RingHom.mem_ker, IsLocalRing.eq_maximalIdeal
-      ((RingHom.ker_isPrime (algebraMap O B)).isMaximal hker)]
-    exact (mem_maximalIdeal π).mpr hπ.not_isUnit
-  apply Polynomial.coe_injective B
-  rw [polynomial_map_coe, ← hf.formalModule_act_uniformizer_pow hπ,
-    hf.isLubinTateSeries.map_formalModule_act_uniformizer_pow hπ hπB, coe_pow, coe_X]
-
-omit [IsAdicComplete (maximalIdeal O) O] in
-/-- A domain over `O` in which some root of an iterate of `f` is not a root of the preceding one
-contains `O`. -/
-theorem faithfulSMul_of_aeval_iterate_ne_zero [IsDomain B] {t : B}
-    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
-    FaithfulSMul O B := by
-  by_contra hB
-  rw [← eval_map_algebraMap, map_iterate_eq_X_pow_of_not_faithfulSMul hπ hf hB, eval_pow,
-    eval_X] at ht
-  exact ht' (by rw [eq_zero_of_pow_eq_zero ht, hf.aeval_zero_iterate])
 
 /-- `[a]_f` maps roots of the `m`-th iterate to roots of the `m`-th iterate. -/
 theorem aeval_aevalRoot_formalModule_act {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
@@ -531,7 +530,7 @@ theorem splits_map_iterate_of_splits [IsDomain B] {g : O[X]}
     ((g.comp^[m] X).map (algebraMap O B)).Splits := by
   by_cases hO : FaithfulSMul O B
   swap
-  · rw [map_iterate_eq_X_pow_of_not_faithfulSMul hπ hg hO]
+  · rw [hg.map_iterate_eq_X_pow_of_not_faithfulSMul hO]
     exact .X_pow _
   obtain _ | m := m
   · simp
@@ -593,7 +592,7 @@ theorem splits_map_iterate_of_isSepClosed (L : Type*) [Field L] [Algebra O L] [I
     (m : ℕ) : ((f.comp^[m] X).map (algebraMap O L)).Splits := by
   by_cases hO : FaithfulSMul O L
   · exact IsSepClosed.splits_of_separable _ (separable_map_iterate hπ hf L)
-  · rw [map_iterate_eq_X_pow_of_not_faithfulSMul hπ hf hO]
+  · rw [hf.map_iterate_eq_X_pow_of_not_faithfulSMul hO]
     exact .X_pow _
 
 end Splitting
