@@ -31,10 +31,18 @@ parahoric subgroup.
 The case `p = 3` and `(α, β, γ, δ) = (1, 1, 9, 9)`, with a repeated root, is in
 `TauCeti.Examples.RepresentationTheory.HeckeOperator.KlingenLevel`.
 
+## Main definitions
+
+* `TauCeti.klingenBlockPolynomial`: the product `(X - C (α * γ)) * (X - C (β * δ)) *
+  (X - C (γ * δ))` of the three unselected factors.
+
 ## Main results
 
 * `TauCeti.GSp.charpoly_doubleCosetOperator_klingenLevel_heckeParameterCharacter`: the
-  characteristic polynomial.
+  characteristic polynomial of `U`.
+* `TauCeti.GSp.charpoly_smul_doubleCosetOperator_klingenLevel_heckeParameterCharacter`: the
+  characteristic polynomial of `p • U` factored into the selected linear factor and the
+  Klingen block polynomial.
 * `TauCeti.GSp.bijOn_isolatedRootProjection_klingenLevel_heckeParameterCharacter`: the projection of
   the spherical line to the eigenspace of `p⁻¹ α β`.
 

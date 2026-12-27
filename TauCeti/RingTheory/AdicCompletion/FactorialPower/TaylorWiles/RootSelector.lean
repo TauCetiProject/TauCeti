@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.AdicCompletion.FactorialPower.TaylorWiles
 import Mathlib.Algebra.GroupWithZero.Idempotent
 import TauCeti.LinearAlgebra.End.CompositionRange
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
-import TauCeti.RingTheory.Idempotents.Jacobson
 
 /-!
 # Root selectors for Taylor–Wiles projectors
@@ -60,24 +59,52 @@ private theorem quotient_mk_taylorWilesProjector_eq_prod_rootSelector
     rw [hzero]
     exact (Finset.prod_eq_zero hx (by rw [Quotient.mk_rootSelector 𝔪 hI, ite_eq_right hx'])).symm
 
+/-- If each `q x` takes a unit value at `a x` in `S` and each `V x` satisfies
+`(X - C (a x)) * q x` modulo every maximal ideal in the support of `M`, the Taylor–Wiles
+projector acts on `M` as the product of the selectors for the specified roots. -/
+theorem taylorWilesProjector_smul_eq_prod_rootSelector_smul
+    {M : Type*} [AddCommMonoid M] [Module S M]
+    (hsimple : ∀ x ∈ Q, IsUnit (algebraMap R S ((q x).eval (a x))))
+    (hroot : ∀ (𝔪 : Ideal S) [𝔪.IsMaximal], Nontrivial (LocalizedModule 𝔪.primeCompl M) →
+      ∀ x ∈ Q, aeval (V x) ((X - C (a x)) * q x) ∈ 𝔪)
+    (m : M) :
+    I.taylorWilesProjector Q q V • m = (∏ x ∈ Q, I.rootSelector (V x) (a x)) • m := by
+  refine Module.eq_of_localization_maximal _
+    (fun (𝔪 : Ideal S) _ ↦ LocalizedModule.mkLinearMap 𝔪.primeCompl M) _ _ ?_
+  intro 𝔪 _
+  simp only [LocalizedModule.mkLinearMap_apply, ← LocalizedModule.smul'_mk]
+  rcases subsingleton_or_nontrivial (LocalizedModule 𝔪.primeCompl M) with hzero | hnonzero
+  · exact Subsingleton.elim _ _
+  have hres := quotient_mk_taylorWilesProjector_eq_prod_rootSelector (I := I) 𝔪 hsimple
+    (hroot 𝔪 hnonzero)
+  have hmem : I.taylorWilesProjector Q q V ∈ 𝔪 ↔
+      (∏ x ∈ Q, I.rootSelector (V x) (a x)) ∈ 𝔪 := by
+    rw [← Quotient.eq_zero_iff_mem, ← Quotient.eq_zero_iff_mem, hres]
+  have hprod : IsIdempotentElem (∏ x ∈ Q, I.rootSelector (V x) (a x)) :=
+    isIdempotentElem_prod_rootSelector
+  by_cases h : I.taylorWilesProjector Q q V ∈ 𝔪
+  · rw [isIdempotentElem_taylorWilesProjector.smul_localizedModule_primeCompl_eq_zero 𝔪 h,
+      hprod.smul_localizedModule_primeCompl_eq_zero 𝔪 (hmem.mp h)]
+  · rw [isIdempotentElem_taylorWilesProjector.smul_localizedModule_eq_self h,
+      hprod.smul_localizedModule_eq_self (hmem.not.mp h)]
+
 /-- If each `V x` satisfies the polynomial `(X - C (a x)) * q x` modulo every maximal
-ideal, and `q x` is a unit at `a x`, the Taylor–Wiles projector is the product of the
-selectors for the specified roots. -/
+ideal, and `q x` takes a unit value at `a x` in `S`, the Taylor–Wiles projector is the product
+of the selectors for the specified roots. -/
 theorem taylorWilesProjector_eq_prod_rootSelector
     (hsimple : ∀ x ∈ Q, IsUnit (algebraMap R S ((q x).eval (a x))))
     (hroot : ∀ (𝔪 : Ideal S) [𝔪.IsMaximal], ∀ x ∈ Q, aeval (V x) ((X - C (a x)) * q x) ∈ 𝔪) :
     I.taylorWilesProjector Q q V = ∏ x ∈ Q, I.rootSelector (V x) (a x) := by
-  refine (isIdempotentElem_taylorWilesProjector (I := I)).eq_of_commute_of_sub_mem_jacobson
-    isIdempotentElem_prod_rootSelector (.all _ _) ?_
-  rw [Ring.jacobson_eq_sInf_isMaximal, mem_sInf]
-  intro 𝔪 (h𝔪 : 𝔪.IsMaximal)
-  exact Quotient.eq.mp (quotient_mk_taylorWilesProjector_eq_prod_rootSelector 𝔪 hsimple (hroot 𝔪))
+  simpa only [smul_eq_mul, mul_one] using
+    taylorWilesProjector_smul_eq_prod_rootSelector_smul (I := I) hsimple
+      (fun 𝔪 _ _ ↦ hroot 𝔪) (1 : S)
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
 
 /-- On a module killed by a power of `I`, the image of the Taylor–Wiles projector is the
-intersection of the maximal generalized eigenspaces for the selected roots. The residual
-root condition is imposed at the maximal ideals where the localized module is nonzero. -/
+intersection of the maximal generalized eigenspaces for the selected roots. Each `q x` must
+take a unit value at `a x` in `S`, and each `V x` must satisfy `(X - C (a x)) * q x` modulo
+every maximal ideal where the localized module is nonzero. -/
 theorem range_lsmul_taylorWilesProjector
     {k : ℕ} (hM : IsTorsionBySet R M (I ^ k : Ideal R))
     (hsimple : ∀ x ∈ Q, IsUnit (algebraMap R S ((q x).eval (a x))))
@@ -90,23 +117,8 @@ theorem range_lsmul_taylorWilesProjector
   have heq : Algebra.lsmul R R M (I.taylorWilesProjector Q q V) =
       Algebra.lsmul R R M (∏ x ∈ Q, e x) := by
     ext m
-    simp only [Algebra.lsmul_apply]
-    refine Module.eq_of_localization_maximal _
-      (fun (𝔪 : Ideal S) _ ↦ LocalizedModule.mkLinearMap 𝔪.primeCompl M) _ _ ?_
-    intro 𝔪 _
-    simp only [LocalizedModule.mkLinearMap_apply, ← LocalizedModule.smul'_mk]
-    rcases subsingleton_or_nontrivial (LocalizedModule 𝔪.primeCompl M) with hzero | hnonzero
-    · exact Subsingleton.elim _ _
-    have hres := quotient_mk_taylorWilesProjector_eq_prod_rootSelector (I := I) 𝔪 hsimple
-      (hroot 𝔪 hnonzero)
-    have hmem : I.taylorWilesProjector Q q V ∈ 𝔪 ↔ (∏ x ∈ Q, e x) ∈ 𝔪 := by
-      rw [← Quotient.eq_zero_iff_mem, ← Quotient.eq_zero_iff_mem, hres]
-    have hprod : IsIdempotentElem (∏ x ∈ Q, e x) := isIdempotentElem_prod_rootSelector
-    by_cases h : I.taylorWilesProjector Q q V ∈ 𝔪
-    · rw [isIdempotentElem_taylorWilesProjector.smul_localizedModule_primeCompl_eq_zero 𝔪 h,
-        hprod.smul_localizedModule_primeCompl_eq_zero 𝔪 (hmem.mp h)]
-    · rw [isIdempotentElem_taylorWilesProjector.smul_localizedModule_eq_self h,
-        hprod.smul_localizedModule_eq_self (hmem.not.mp h)]
+    simpa only [Algebra.lsmul_apply, e] using
+      taylorWilesProjector_smul_eq_prod_rootSelector_smul (I := I) hsimple hroot m
   rw [heq, ← Q.prod_map_toList e, map_list_prod, List.map_map]
   rw [Q.toList.range_map_prod_eq_iInf_range (Algebra.lsmul R R M ∘ e)
       (List.pairwise_of_forall (fun i j ↦ (Commute.all (e i) (e j)).map (Algebra.lsmul R R M)))

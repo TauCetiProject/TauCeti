@@ -43,8 +43,8 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
-/-- Distinct residual roots and separation of the two opposite products make the three
-unselected factors units at the selected product. -/
+/-- If the residual roots `(α, β, γ, δ)` are distinct with `α δ = β γ = ν` and
+`α β ≠ γ δ`, the Klingen block polynomial takes a unit value at `r 0 * r 1`. -/
 theorem IsKlingenTaylorWilesRoots.isUnit_eval_klingenBlockPolynomial [IsLocalRing R]
     {r : Fin 4 → R} {ν : IsLocalRing.ResidueField R}
     (h : IsKlingenTaylorWilesRoots (IsLocalRing.residue R ∘ r) ν) :
