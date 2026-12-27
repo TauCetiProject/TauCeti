@@ -23,7 +23,7 @@ namespace MvPolynomial
 variable {R : Type*} [CommSemiring R] {n : ℕ} (M : Matrix (Fin n) (Fin n) R)
 
 /-- Substitution by the extended matrix fixes the last variable. -/
-@[simp↓]
+@[simp high]
 theorem linearSubst_blockSucc_X_last :
     linearSubst M.blockSucc (X (Fin.last n)) = X (Fin.last n) := by
   simp [linearSubst_X, Fin.sum_univ_castSucc, Matrix.blockSucc_last_castSucc,
