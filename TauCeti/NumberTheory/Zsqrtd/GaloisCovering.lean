@@ -20,19 +20,23 @@ in a field `k` of characteristic zero is a square root of `d` in `k`, two square
 agree up to sign, and the two signs give different points as `d ≠ 0`. The projection is finite,
 hence proper, and surjective, since `ℤ√d` is free of rank two over `ℤ`.
 
-It is ramified at every point above `2`, for every `d`: `x ↦ x.im` modulo `2` is a derivation
-`ℤ√d → ℤ√d ⧸ (2)` over `ℤ` sending `√d` to `1`, so every prime containing `2` lies in the
-ramification locus (for `ℤ[i] = ℤ√(-1)`, `2 = -i (1 + i)²`). In particular the Kähler differentials
-are nonzero, `ℤ√d` is not formally unramified over `ℤ`, and the projection is not étale. So being
-a Galois covering in this sense is strictly weaker than being a finite étale Galois covering.
+Its ramification locus is the zero locus of `2√d`, for every `d`. Every `ℤ`-derivation `D` out of
+`ℤ√d` is determined by `D √d`, which `2√d` kills since `2√d D √d = D d = 0`. Conversely
+`x ↦ x.im` modulo `2√d` is a derivation `ℤ√d → ℤ√d ⧸ (2√d)` over `ℤ` sending `√d` to `1`. So
+every prime above `2` is ramified (for `ℤ[i] = ℤ√(-1)`, `2 = -i (1 + i)²`), and so is every prime
+containing `√d`. In particular the Kähler differentials are nonzero, `ℤ√d` is not formally
+unramified over `ℤ`, and the projection is not étale. So being a Galois covering in this sense is
+strictly weaker than being a finite étale Galois covering.
 
 ## Main definitions
 
 * `Zsqrtd.conjAction d`: the action of `ℤˣ` on `Spec ℤ√d` in which `-1` acts by conjugation.
-* `Zsqrtd.imDerivation d`: the derivation `x ↦ x.im` modulo `2`.
+* `Zsqrtd.imDerivation d`: the derivation `x ↦ x.im` modulo `2√d`.
 
 ## Main results
 
+* `Zsqrtd.ramificationLocus_specAlgebraMap`: the ramification locus of `Spec ℤ√d → Spec ℤ` is the
+  zero locus of `2√d`.
 * `Zsqrtd.zeroLocus_two_subset_ramificationLocus`: `Spec ℤ√d → Spec ℤ` is ramified at every
   point above `2`.
 * `Zsqrtd.nontrivial_kaehlerDifferential`, `Zsqrtd.not_formallyUnramified`: `ℤ√d` is not formally
@@ -58,28 +62,46 @@ namespace Zsqrtd
 
 variable {d : ℤ}
 
-/-- The derivation `x ↦ x.im` modulo `2`, from `ℤ√d` to `ℤ√d ⧸ (2)` over `ℤ`. It is a derivation
-because `x * y.im + y * x.im - (x * y).im = 2 x.im y.im √d`. -/
-noncomputable def imDerivation (d : ℤ) : Derivation ℤ (ℤ√d) (ℤ√d ⧸ Ideal.span {(2 : ℤ√d)}) :=
+/-- The derivation `x ↦ x.im` modulo `2√d`, from `ℤ√d` to `ℤ√d ⧸ (2√d)` over `ℤ`. It is a
+derivation because `x * y.im + y * x.im - (x * y).im = 2 x.im y.im √d`. -/
+noncomputable def imDerivation (d : ℤ) :
+    Derivation ℤ (ℤ√d) (ℤ√d ⧸ Ideal.span {(2 * sqrtd : ℤ√d)}) :=
   Derivation.mk'
     { toFun x := Ideal.Quotient.mk _ x.im
       map_add' := by simp
       map_smul' := by simp } fun x y ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk, Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
         ← map_mul, ← map_add, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
-      exact Ideal.mem_span_singleton'.2
-        ⟨-((x.im * y.im : ℤ) : ℤ√d) * sqrtd, by ext <;> simp <;> ring⟩
+      exact Ideal.mem_span_singleton'.2 ⟨-((x.im * y.im : ℤ) : ℤ√d), by ext <;> simp <;> ring⟩
 
 @[simp]
 theorem imDerivation_apply (x : ℤ√d) : imDerivation d x = Ideal.Quotient.mk _ (x.im : ℤ√d) := by
   simp [imDerivation]
 
-/-- **`Spec ℤ√d → Spec ℤ` is ramified at every point above `2`**: the zero locus of `2` lies in the
-ramification locus. -/
-theorem zeroLocus_two_subset_ramificationLocus :
-    PrimeSpectrum.zeroLocus {2} ⊆ (Spec.algebraMap ℤ (ℤ√d)).ramificationLocus := by
-  have hsupp : Module.support (ℤ√d) (ℤ√d ⧸ Ideal.span {(2 : ℤ√d)}) =
-      PrimeSpectrum.zeroLocus {2} := by
+/-- A `ℤ`-derivation out of `ℤ√d` is determined by its value at `√d`: `D x = x.im • D √d`. -/
+theorem derivation_apply_eq_im_smul {M : Type*} [AddCommMonoid M] [Module (ℤ√d) M]
+    [Module ℤ M] (D : Derivation ℤ (ℤ√d) M) (x : ℤ√d) : D x = (x.im : ℤ√d) • D sqrtd := by
+  have hint (n : ℤ) : D n = 0 := by simpa using D.map_algebraMap n
+  obtain ⟨a, b⟩ := x
+  rw [decompose]
+  simp [D.leibniz, hint]
+
+/-- `2√d` kills the value at `√d` of a `ℤ`-derivation out of `ℤ√d`, as `√d * √d = d`. -/
+theorem two_mul_sqrtd_smul_derivation_sqrtd {M : Type*} [AddCommMonoid M] [Module (ℤ√d) M]
+    [Module ℤ M] (D : Derivation ℤ (ℤ√d) M) : (2 * sqrtd : ℤ√d) • D sqrtd = 0 := by
+  have h := D.leibniz sqrtd sqrtd
+  rw [dmuld, ← eq_intCast (algebraMap ℤ (ℤ√d)), D.map_algebraMap] at h
+  rw [two_mul, add_smul, ← h]
+
+/-- **The ramification locus of `Spec ℤ√d → Spec ℤ` is the zero locus of `2√d`**: the primes above
+`2` together with the primes containing `√d`. -/
+theorem ramificationLocus_specAlgebraMap :
+    (Spec.algebraMap ℤ (ℤ√d)).ramificationLocus = PrimeSpectrum.zeroLocus {2 * sqrtd} := by
+  refine subset_antisymm (AlgHom.ramificationLocus_specMap_subset_zeroLocus
+    (Algebra.ofId ℤ (ℤ√d)) _ fun M _ _ _ _ D _ t ↦ ?_) ?_
+  · rw [derivation_apply_eq_im_smul, smul_comm, two_mul_sqrtd_smul_derivation_sqrtd, smul_zero]
+  have hsupp : Module.support (ℤ√d) (ℤ√d ⧸ Ideal.span {(2 * sqrtd : ℤ√d)}) =
+      PrimeSpectrum.zeroLocus {2 * sqrtd} := by
     rw [Module.support_eq_zeroLocus, Ideal.annihilator_quotient, PrimeSpectrum.zeroLocus_span]
   rw [← hsupp]
   refine RingHom.support_subset_ramificationLocus_specMap _ (imDerivation d) (fun n ↦ by simp) ?_
@@ -89,7 +111,15 @@ theorem zeroLocus_two_subset_ramificationLocus :
   have h1 : imDerivation d sqrtd = 1 := by simp
   simpa [Algebra.smul_def] using
     Submodule.smul_mem _ x (Submodule.subset_span ⟨sqrtd, h1⟩ :
-      (1 : ℤ√d ⧸ Ideal.span {(2 : ℤ√d)}) ∈ Submodule.span (ℤ√d) (Set.range (imDerivation d)))
+      (1 : ℤ√d ⧸ Ideal.span {(2 * sqrtd : ℤ√d)}) ∈
+        Submodule.span (ℤ√d) (Set.range (imDerivation d)))
+
+/-- **`Spec ℤ√d → Spec ℤ` is ramified at every point above `2`**: the zero locus of `2` lies in the
+ramification locus. -/
+theorem zeroLocus_two_subset_ramificationLocus :
+    PrimeSpectrum.zeroLocus {2} ⊆ (Spec.algebraMap ℤ (ℤ√d)).ramificationLocus := by
+  rw [ramificationLocus_specAlgebraMap, PrimeSpectrum.zeroLocus_singleton_mul]
+  exact Set.subset_union_left
 
 /-- The Kähler differentials of `ℤ√d` over `ℤ` are nonzero: `Zsqrtd.imDerivation` is a nonzero
 derivation. -/
@@ -100,8 +130,10 @@ instance nontrivial_kaehlerDifferential : Nontrivial Ω[ℤ√d⁄ℤ] := by
   have hD : imDerivation d sqrtd = 0 := by
     rw [← (imDerivation d).liftKaehlerDifferential_comp_D,
       Subsingleton.elim (KaehlerDifferential.D ℤ _ _) 0, map_zero]
-  have : Nontrivial (ℤ√d ⧸ Ideal.span {(2 : ℤ√d)}) :=
-    Ideal.Quotient.nontrivial_iff.2 span_two_ne_top
+  -- `2√d` is not a unit, since `2` is not
+  have : Nontrivial (ℤ√d ⧸ Ideal.span {(2 * sqrtd : ℤ√d)}) :=
+    Ideal.Quotient.nontrivial_iff.2 <| ne_top_of_le_ne_top span_two_ne_top
+      (Ideal.span_singleton_le_span_singleton.mpr (dvd_mul_right _ _))
   simp at hD
 
 /-- `ℤ√d` is not formally unramified over `ℤ`. -/

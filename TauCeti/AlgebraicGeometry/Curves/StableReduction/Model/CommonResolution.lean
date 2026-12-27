@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CommonRefinement
-public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.NormalRefinement
 import TauCeti.AlgebraicGeometry.Blowup.Tower.Domination
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Modification
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
@@ -23,7 +21,8 @@ with integral total spaces admit a common resolution. In the construction, the t
 is obtained from that of `M` by a finite sequence of blowups in closed points.
 
 The proof normalizes a common proper refinement of `M` and `N` in its generic fibre, which is
-finite since `C` is smooth, to a normal proper model `W` mapping to `M`. This morphism is a
+finite since `C` is smooth, to a normal proper model `W` mapping to `M` and `N`
+(`TauCeti.Model.exists_isProper_isNormalScheme_nonempty_hom`). This morphism is a
 modification of total spaces of dimension two, and a tower of point blowups of the regular
 surface `M.total` dominates it
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase`). The tower changes
@@ -67,39 +66,21 @@ theorem exists_isProper_isRegular_nonempty_hom [SmoothOfRelativeDimension 1 toK]
     ∃ P : Model R K C toK, P.IsProper ∧ IsRegular P.total ∧ Nonempty (P ⟶ M) ∧
       Nonempty (P ⟶ N) := by
   have := M.isNoetherian_total
-  have : Smooth toK := SmoothOfRelativeDimension.smooth 1 toK
-  obtain ⟨Q, hQ, ⟨a⟩, ⟨b⟩⟩ := exists_isProper_nonempty_hom M N
-  -- The normalization `W` of the common refinement is a normal proper model mapping to `M`.
-  have : IsNormalScheme Q.normalization.total := Q.isNormalScheme_normalization_of_smooth
-  have := Q.isProper_normalization
-  let e := Q.normalizationHom ≫ a
+  -- A normal proper model `W` maps to `M` and `N`.
+  obtain ⟨W, hW, hWn, ⟨e⟩, ⟨b⟩⟩ := exists_isProper_isNormalScheme_nonempty_hom M N
   have : AlgebraicGeometry.IsProper M.toBase := ‹M.IsProper›
   have := isModification_hom e
   -- A tower of point blowups of `M.total` dominates `W`.
   obtain ⟨n, Z, T, h, hT, hh⟩ := e.hom.exists_isRegularPointTower_comp_eq_toBase
-    (M.topologicalKrullDim_total_le (d := 1))
-    (Q.normalization.topologicalKrullDim_total_le (d := 1))
+    (M.topologicalKrullDim_total_le (d := 1)) (W.topologicalKrullDim_total_le (d := 1))
   have := hT.isIntegral
   have := hT.isRegular
   have := hT.isModification_toBase
   have hg := M.range_genericι_subset_isoLocus T.toBase
   -- The lift `h` of the tower to `W` is a morphism of models.
-  have hgen : T.toBase.liftOfRangeSubsetIsoLocus M.genericι hg ≫ h = Q.normalization.genericι := by
-    have := M.isOpenImmersion_genericι
-    have := M.nonempty_generic
-    have : IsIntegral C := isIntegral_of_isOpenImmersion M.genericι
-    have : IsDominant ((T.toBase.liftOfRangeSubsetIsoLocus M.genericι hg ≫ h) ≫ e.hom) := by
-      rw [Category.assoc, hh, Scheme.Hom.liftOfRangeSubsetIsoLocus_comp]; infer_instance
-    refine IsModification.hom_ext e.hom ?_
-    rw [Category.assoc, hh, Scheme.Hom.liftOfRangeSubsetIsoLocus_comp, genericι_hom]
-  let k : M.ofModification T.toBase hg ⟶ Q.normalization :=
-    { hom := h
-      overBase := by
-        rw [ofModification_toBase, ← e.overBase]
-        exact (reassoc_of% hh) M.toBase
-      genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _
-        (by rw [genericι_ofModification]; exact hgen) }
+  obtain ⟨k, -⟩ := exists_hom_eq_of_comp_hom_eq e (M.ofModificationHom T.toBase hg) h
+    (hh.trans (M.ofModificationHom_hom T.toBase hg).symm)
   exact ⟨M.ofModification T.toBase hg, inferInstance, hT.isRegular,
-    ⟨M.ofModificationHom T.toBase hg⟩, ⟨k ≫ Q.normalizationHom ≫ b⟩⟩
+    ⟨M.ofModificationHom T.toBase hg⟩, ⟨k ≫ b⟩⟩
 
 end TauCeti.Model

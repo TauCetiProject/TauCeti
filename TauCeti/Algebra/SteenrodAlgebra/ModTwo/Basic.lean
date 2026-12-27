@@ -11,7 +11,6 @@ public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
 import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Module.ZMod.CompatibleSMul
-import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
 # The mod 2 Steenrod algebra
@@ -27,7 +26,9 @@ is the algebra of stable operations on mod 2 cohomology; what is used in this fi
 module over it is an abelian group killed by `2`, with additive operators `Sq^i` satisfying these
 relations (`TauCeti.ModTwoSteenrodAlgebra.moduleOfSteenrodSq`). No instability condition is imposed
 on modules. The Hopf algebra `TauCeti.MilnorHopfAlgebra (ZMod 2) 2` is Milnor's description of the
-dual of the Steenrod algebra; the duality with the algebra of this file is not proved here either.
+dual of the Steenrod algebra; the duality with the algebra of this file is proved in
+`TauCeti.Algebra.SteenrodAlgebra.ModTwo.AdmissibleBasis`, together with the basis of admissible
+products.
 
 ## Main definitions
 
@@ -43,8 +44,6 @@ dual of the Steenrod algebra; the duality with the algebra of this file is not p
 
 * `TauCeti.ModTwoSteenrodAlgebra.steenrodSq_mul_steenrodSq`: the Adem relations.
 * `TauCeti.ModTwoSteenrodAlgebra.adjoin_range_steenrodSq`: the squares generate the algebra.
-* `TauCeti.ModTwoSteenrodAlgebra.sum_antidiagonal_choose_smul_steenrodSq_smul_eq`: the Adem
-  relations with arbitrary parameters, on an element of a module.
 
 ## References
 
@@ -181,25 +180,18 @@ protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 :=
   Module.nsmul_eq_zero_of_natCast_eq_zero (A := ModTwoSteenrodAlgebra)
     (by simpa using ZModModule.char_nsmul_eq_zero 2 (1 : ModTwoSteenrodAlgebra)) x
 
+/-- An integer multiple of an element of a module over the mod 2 Steenrod algebra only depends on
+the parity of the integer. -/
+protected theorem zsmul_eq_zsmul_of_modEq {m n : ℤ} (h : m ≡ n [ZMOD 2]) (x : M) :
+    m • x = n • x :=
+  zsmul_eq_zsmul_iff_modEq.2 (h.of_dvd (by
+    exact_mod_cast addOrderOf_dvd_of_nsmul_eq_zero (ModTwoSteenrodAlgebra.two_nsmul_eq_zero x)))
+
 /-- The Adem relations for iterated Steenrod squares of an element of a module. -/
 theorem isAdemFamily_steenrodSq_smul (x : M) :
     IsAdemFamily 2 fun i j ↦ steenrodSq i • steenrodSq j • x := by
   simpa only [AddMonoidHom.flip_apply, smulAddHom_apply, mul_smul] using!
     isAdemFamily_steenrodSq_mul_steenrodSq.map ((smulAddHom ModTwoSteenrodAlgebra M).flip x)
-
-/-- **The Adem relations with arbitrary parameters**, on an element `x` of a module: for `n s : ℕ`
-and `r : ℤ`,
-`∑_{k + l = n} (r - l choose s - k) Sq^k Sq^l x = ∑_{k + l = n} (r - l choose s - 2 l) Sq^k Sq^l x`,
-where binomial coefficients with a negative lower argument are zero. -/
-theorem sum_antidiagonal_choose_smul_steenrodSq_smul_eq (n s : ℕ) (r : ℤ) (x : M) :
-    ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s then Ring.choose (r - kl.2) (s - kl.1) else 0) •
-        steenrodSq kl.1 • steenrodSq kl.2 • x =
-      ∑ kl ∈ antidiagonal n, (if 2 * kl.2 ≤ s then Ring.choose (r - kl.2) (s - 2 * kl.2) else 0) •
-        steenrodSq kl.1 • steenrodSq kl.2 • x := by
-  let _ : Module (ZMod 2) M := AddCommGroup.zmodModule ModTwoSteenrodAlgebra.two_nsmul_eq_zero
-  simpa only [ite_smul, mul_smul, ZModModule.neg_one_pow_zsmul, Nat.cast_ofNat, Int.reduceSub,
-    one_mul] using
-    (isAdemFamily_steenrodSq_smul x).sum_antidiagonal_choose_smul_eq n s r
 
 /-- An additive map between modules over the mod 2 Steenrod algebra which commutes with the
 Steenrod squares is linear. -/

@@ -35,6 +35,8 @@ constructed with `Representation.Coinvariants.lift` and compared with
 
 * `RootPairing.ker_coweightCoinvariantsMk`: a coweight has the class zero exactly when it is the sum
   of an element of `Q∨` and of differences `γ z - z` with `z` in `P∨`.
+* `RootPairing.coweightCoinvariantsMk_eq_of_sub_mem_corootSpan`: two coweights whose difference is
+  such a sum, for a single `γ`, have the same class.
 -/
 
 public section
@@ -130,5 +132,22 @@ theorem coweightCoinvariantsMk_eq_zero_of_mem_corootSpan {x : P.coweightLattice}
     (hx : (x : N) ∈ P.corootSpan ℤ) : P.coweightCoinvariantsMk μ x = 0 := by
   rw [← LinearMap.mem_ker, ker_coweightCoinvariantsMk]
   exact Submodule.mem_sup_left hx
+
+variable {P μ} in
+/-- **Coweights congruent up to a coboundary have the same class.** If `g` is the action of an
+element of `Γ` and `z` is congruent to `x + (g⁻¹ r - r)` modulo the coroot lattice, for `x`, `z` and
+`r` in the coweight lattice, then `z` and `x` have the same class in the coinvariants. -/
+theorem coweightCoinvariantsMk_eq_of_sub_mem_corootSpan {g : P.Aut} (hg : g ∈ MonoidHom.mrange μ)
+    {x z r : N} (hx : x ∈ P.coweightLattice) (hz : z ∈ P.coweightLattice)
+    (hr : r ∈ P.coweightLattice) (h : z - (x + (g.coweightEquiv r - r)) ∈ P.corootSpan ℤ) :
+    P.coweightCoinvariantsMk μ ⟨z, hz⟩ = P.coweightCoinvariantsMk μ ⟨x, hx⟩ := by
+  let r' : P.coweightLattice := ⟨_, g.coweightEquiv_apply_mem_coweightLattice hr⟩
+  -- The class of `g⁻¹ r` is that of `r`.
+  have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
+    rw [← P.coweightCoinvariantsMk_coweightLatticeHom hg r']
+    exact congrArg _ (Subtype.ext (by simp [r']))
+  have h' := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
+    (x := ⟨z, hz⟩ - (⟨x, hx⟩ + (r' - ⟨r, hr⟩))) (by simpa [r'] using h)
+  rwa [map_sub, map_add, map_sub, hr', sub_self, add_zero, sub_eq_zero] at h'
 
 end RootPairing

@@ -104,11 +104,14 @@ theorem mul_setLIntegral_lt_uncenteredCubeMaximalFunction_le {F : Type*} [ENorm 
       3 ^ finrank ℝ E * ∫⁻ x, ‖f x‖ₑ * uncenteredCubeMaximalFunction μ b w x ∂μ := by
   let φ : E ≃ᵐ (ι → ℝ) := b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv
   have : (μ.map φ).IsAddHaarMeasure := b.toBasis.equivFunL.isAddHaarMeasure_map μ
-  have h := mul_setLIntegral_lt_uncenteredMaximalFunction_le (μ.map φ) (f ∘ φ.symm) (w ∘ φ.symm) t
-  rw [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq, φ.restrict_map, lintegral_map_equiv,
-    lintegral_map_equiv] at h
+  have h := (mul_withDensity_lt_uncenteredMaximalFunction_le (μ.map φ) (f ∘ φ.symm)
+    (w ∘ φ.symm) t).trans (mul_le_mul_right (lintegral_withDensity_le_lintegral_mul _
+      (measurable_uncenteredMaximalFunction _ _) _) _)
+  rw [withDensity_apply _ (measurableSet_lt measurable_const
+      (measurable_uncenteredMaximalFunction _ _)), ← b.toBasis.equivFunL.toLinearEquiv.finrank_eq,
+    φ.restrict_map, lintegral_map_equiv, lintegral_map_equiv] at h
   simpa only [uncenteredMaximalFunction_map_comp_symm μ b φ rfl, preimage_ofPred_eq,
-    Function.comp_apply, φ.symm_apply_apply] using h
+    Function.comp_apply, Pi.mul_apply, φ.symm_apply_apply, mul_comm] using h
 
 /-- **The weak-type `(1, 1)` inequality for the uncentred cube maximal function**, with constant
 `3 ^ d` in dimension `d`: `t μ {t < M_Q f} ≤ 3 ^ d ‖f‖₁`. -/

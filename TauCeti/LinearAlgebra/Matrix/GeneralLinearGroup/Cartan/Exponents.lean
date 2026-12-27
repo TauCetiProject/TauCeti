@@ -49,6 +49,7 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff` and
   `Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff`: vanishing iff `g ∈ GLₙ(R)`, and
   nonnegativity iff `g` has all entries in `R`.
+* `Matrix.GeneralLinearGroup.forall_cartanExponents_le_iff`: a denominator bound for the inverse.
 * `Matrix.GeneralLinearGroup.cartanExponents_inv`: inversion negates and reverses the exponents.
 * `Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents`: the determinant
   is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`.
@@ -313,6 +314,19 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
     (cartanExponents_eq_iff hϖ hπ _ _).mpr
       ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), htarget⟩
   exact congrFun hvec i
+
+/-- An upper bound for the Cartan exponents is a denominator bound for the inverse. -/
+theorem forall_cartanExponents_le_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (g : GL (Fin n) K) {m : ℤ} :
+    (∀ i, g.cartanExponents R i ≤ m) ↔
+      ∀ i j, (π : K) ^ m * (g⁻¹).val i j ∈ Set.range (algebraMap R K) := by
+  have he := cartanExponents_nonneg_iff (R := R) (scalar (Fin n) (π ^ m) * g⁻¹)
+  simp only [cartanExponents_scalar_zpow_mul hϖ hπ, cartanExponents_inv, Units.val_mul,
+    coe_scalar, Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul, Matrix.smul_apply,
+    smul_eq_mul, Units.val_zpow_eq_zpow_val] at he
+  rw [← he]
+  simp only [neg_add_eq_sub, sub_nonneg]
+  exact Fin.rev_surjective.forall
 
 /-- Inversion preserves trivial Cartan type. -/
 @[simp] theorem cartanExponents_inv_eq_zero_iff (g : GL (Fin n) K) :
