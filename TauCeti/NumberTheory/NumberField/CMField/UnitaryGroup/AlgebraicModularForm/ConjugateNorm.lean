@@ -10,6 +10,7 @@ import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
@@ -199,8 +200,7 @@ theorem norm_map_doubleCosetClassSum_gramPairing_le [Finite Classes]
       · ext j
         simp [σ', starRingAut_apply]
       · congr 1
-        ext i j
-        simp
+        exact Matrix.map_map_algebraMap (σ : ℂ →+* ℂ).toRatAlgHom Q
     have hcs := hQ.normSq_star_dotProduct_mulVec_le
       (σ' ∘ e (φ'.val.val q.out)) (σ ∘ e (φ.val.val q.out))
     simp only [RCLike.re_to_complex, RCLike.normSq_eq_def'] at hcs
