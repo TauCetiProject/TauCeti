@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.GradedModuleCat.TwistedDual
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Transpose
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 
+import TauCeti.LinearAlgebra.Submodule.EqOn
+
 /-!
 # The contravariant dual of a module over a specialized integral form
 
@@ -101,18 +103,15 @@ private theorem smul_eq_smul_of_mem_contravariantDualPiece {w : X → Submodule 
     (hp : ∀ ν, ∀ m ∈ w ν, u • m ∈ w ν) {φ : ContravariantDual D k M}
     (hφ : φ ∈ contravariantDualPiece D w μ) : u • φ = c • φ := by
   rw [mem_contravariantDualPiece] at hφ
-  ext m
-  have hm : m ∈ ⨆ μ, w μ := hw ▸ Submodule.mem_top
-  have hum (m : M) : (u • φ) m = φ (u • m) := by simp [hu]
-  rw [hum, GradedModuleCat.TwistedDual.smul_apply_base]
-  induction hm using Submodule.iSup_induction' with
-  | mem ν m hm =>
-    by_cases h : ν = μ
-    · subst h
-      rw [hc m hm, map_smul]
-    · rw [hφ ν h _ (hp ν m hm), hφ ν h m hm, smul_zero]
-  | zero => rw [smul_zero, map_zero, smul_zero]
-  | add m m' _ _ h h' => rw [smul_add, map_add, h, h', map_add, smul_add]
+  refine (GradedModuleCat.TwistedDual.toDual _ M).injective
+    (Submodule.hom_ext_of_iSup_eq_top hw fun ν m hm => ?_)
+  rw [GradedModuleCat.TwistedDual.toDual_apply, GradedModuleCat.TwistedDual.toDual_apply,
+    GradedModuleCat.TwistedDual.smul_apply_base, GradedModuleCat.TwistedDual.smul_apply,
+    AlgEquiv.toAlgHom_apply, hu, unop_op]
+  by_cases h : ν = μ
+  · subst h
+    rw [hc m hm, map_smul]
+  · rw [hφ ν h _ (hp ν m hm), hφ ν h m hm, smul_zero]
 
 /-- **The contravariant dual has the same weights**: let `M` be the sum of subspaces `M_μ` that
 satisfy the weight laws. Then the subspaces of the linear forms that vanish on `M_λ` for every
