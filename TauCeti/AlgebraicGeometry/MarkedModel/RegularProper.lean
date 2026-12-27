@@ -20,11 +20,13 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Regular proper models with a marked generic fibre
@@ -85,7 +87,7 @@ regular total space, that is, every morphism out of it to such a marked model is
   domain with fraction field `F`, a model of a smooth geometrically connected scheme has smooth
   irreducible fibre over all but finitely many maximal ideals.
 * `TauCeti.RegularProperModel.finite_setOf_exists_ord_ne_zero`: a rational function has zeros or
-  poles along finitely many closed fibres.
+  poles along the fibres over finitely many nonzero prime ideals of the base.
 * `TauCeti.RegularProperModel.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq`: a
   codimension-one point of a model is a codimension-one point of the generic fibre or lies over a
   nonzero prime ideal of the base.
@@ -413,10 +415,8 @@ theorem isRegularLocalRing_stalk (M : RegularProperModel O F C toField) (x : C) 
 @[simp]
 theorem coheight_genericFibreInclusion (M : RegularProperModel O F C toField) (x : C) :
     Order.coheight (M.genericFibreInclusion x) = Order.coheight x :=
-  WithBot.coe_injective <| by
-    rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
-    exact ringKrullDim_eq_of_ringEquiv
-      (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
+  M.genericFibreInclusion.isEmbedding.isInducing.coheight_apply_eq_coheight
+    (Flat.generalizingMap M.genericFibreInclusion) x
 
 /-- A point of a regular proper model lies on the marked generic fibre exactly when it lies over the
 zero ideal of the base. -/
@@ -442,9 +442,8 @@ instance isIntegral_X [IsIntegral C] (M : RegularProperModel O F C toField) : Is
 
 /-- A regular proper model over a noetherian ring has noetherian total space. -/
 instance isNoetherian_X [IsNoetherianRing O] (M : RegularProperModel O F C toField) :
-    IsNoetherian M.X where
-  toIsLocallyNoetherian := LocallyOfFiniteType.isLocallyNoetherian M.toBase
-  toCompactSpace := QuasiCompact.compactSpace_of_compactSpace M.toBase
+    IsNoetherian M.X :=
+  isNoetherian_of_finiteType M.toBase
 
 /-- **All but finitely many closed fibres are smooth and irreducible.** Let `O` be a Dedekind domain
 with fraction field `F`. A regular proper model over `O` of a smooth geometrically connected scheme
@@ -546,10 +545,10 @@ theorem ord_functionFieldEquiv_genericFibreInclusion [IsNoetherianRing O] [IsLoc
   rw [← M.genericFibreInclusion.ord_functionFieldMap_of_isIso_stalkMap,
     functionFieldMap_functionFieldEquiv]
 
-/-- **A rational function has zeros and poles along finitely many closed fibres.** For a
-rational function `f` on the generic fibre of a regular proper model, there are finitely many
-maximal ideals `p` of the base such that `f` has nonzero order at some codimension-one point over
-`p`. -/
+/-- **A rational function has zeros and poles along the fibres over finitely many nonzero prime
+ideals.** For a rational function `f` on the generic fibre of a regular proper model, there are
+finitely many nonzero prime ideals `p` of the base (maximal ideals, if the base is a Dedekind
+domain) such that `f` has nonzero order at some codimension-one point over `p`. -/
 theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionField) :
     {p : HeightOneSpectrum O | ∃ y : CodimensionOnePoint M.X,
       (M.toBase y).asIdeal = p.asIdeal ∧ M.X.ord (M.functionFieldEquiv f) y ≠ 0}.Finite := by
@@ -563,7 +562,6 @@ theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionFiel
   exact ⟨y, by simpa [SchemeWeilDivisor.orderAt_apply] using hy, hp⟩
 
 /-- **Units of the base have order zero on a model**, at every point of the total space. -/
-@[simp]
 theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Spec (.of F))]
     {M : RegularProperModel O F C (C ↘ Spec (.of F))} (y : M.X) (c : Oˣ) :
     M.X.ord (M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c))) y = 0 := by

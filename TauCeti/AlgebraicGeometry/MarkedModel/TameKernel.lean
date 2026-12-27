@@ -122,7 +122,7 @@ theorem tameHom_eq_zero_iff_of_genericFibreInclusion_eq {x : C}
 
 /-- The **tame kernel of a regular proper model** of `C`: the subgroup of the classes in `K₂ᴹ` of
 the function field of `C` whose tame symbol is trivial at every codimension-one point of the
-model, those of the generic fibre and those of the closed fibres. -/
+model, those of the generic fibre and those over the nonzero prime ideals of the base. -/
 def tameKernel : AddSubgroup (MilnorK.degree C.functionField 2) :=
   ⨅ y : CodimensionOnePoint M.X, (M.tameHom y).ker
 
