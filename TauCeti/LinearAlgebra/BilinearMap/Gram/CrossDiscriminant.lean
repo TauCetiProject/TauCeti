@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
+import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Cross-discriminants of pairings
@@ -98,11 +101,10 @@ theorem crossDiscr_sum_smul (B : M →ₗ[R] N →ₗ[R] R) (u : ι → M) (v : 
     B.crossDiscr (fun j ↦ ∑ i, P i j • u i) (fun j ↦ ∑ i, Q i j • v i) =
       P.det ^ 2 * Q.det ^ 2 * B.crossDiscr u v := by
   have hpair : (Matrix.of fun i j ↦ B (∑ k, P k i • u k) (∑ l, Q l j • v l)) =
-      Pᵀ * (Matrix.of fun i j ↦ B (u i) (v j)) * Q := by
-    ext i j
-    simp only [of_apply, Matrix.mul_apply, transpose_apply, map_sum, map_smul,
-      LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+      Pᵀ * (Matrix.of fun i j ↦ B (u i) (v j)) * Q :=
+    -- `toMatrix₂Aux R u v B` is the matrix `B (u i) (v j)`, and `algebraMap R R` is the identity,
+    -- by definition.
+    toMatrix₂Aux_sum_smul B u v P Q
   rw [crossDiscr_def, hpair, det_mul, det_mul, det_transpose, crossDiscr_def]
   ring
 
@@ -139,33 +141,6 @@ theorem crossDiscr_eq_crossDiscr (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ) (b : Basi
     crossDiscr_eq_det_toMatrix_sq_mul B b c, ← b.det_apply, ← c.det_apply,
     Int.isUnit_sq (b.isUnit_det _), Int.isUnit_sq (c.isUnit_det _), one_mul, one_mul]
 
-/-- The square of the index of a sublattice `P' ≤ P` is the square of the determinant of the
-coordinates of a basis of `P'` in a basis of `P`. -/
-private theorem relIndex_sq_eq_det_toMatrix_sq {E : Type*} [AddCommGroup E] {P' P : Submodule ℤ E}
-    (h : P' ≤ P) (d' : Basis ι ℤ P') (d : Basis ι ℤ P) :
-    (P'.toAddSubgroup.relIndex P.toAddSubgroup : ℤ) ^ 2 =
-      (d.toMatrix (Submodule.inclusion h ∘ d')).det ^ 2 := by
-  -- `P'` and `P` are the submodules `P'.toAddSubgroup.toIntSubmodule` and
-  -- `P.toAddSubgroup.toIntSubmodule` up to definitional unfolding, so `d'` and `d` are bases of
-  -- these. The family `fun i ↦ ⟨d' i, _⟩` in `AddSubgroup.relIndex_eq_natAbs_det` is
-  -- `Submodule.inclusion h ∘ d'` by definition.
-  have h' : P'.toAddSubgroup.relIndex P.toAddSubgroup =
-      (d.toMatrix (Submodule.inclusion h ∘ d')).det.natAbs :=
-    (AddSubgroup.relIndex_eq_natAbs_det _ _ h d' d).trans <|
-      congrArg Int.natAbs (d.det_apply (Submodule.inclusion h ∘ d'))
-  rw [h', Int.natCast_natAbs, sq_abs]
-
-omit [DecidableEq ι] in
-/-- A basis of a sublattice `P' ≤ P`, viewed in the ambient module, is the combination of a basis of
-`P` given by its coordinate matrix. -/
-private theorem subtype_comp_eq_sum_toMatrix_smul {E : Type*} [AddCommGroup E]
-    {P' P : Submodule ℤ E} (h : P' ≤ P) (d' : Basis ι ℤ P') (d : Basis ι ℤ P) :
-    P'.subtype ∘ d' =
-      fun j ↦ ∑ i, d.toMatrix (Submodule.inclusion h ∘ d') i j • P.subtype (d i) := by
-  ext j
-  simp only [Function.comp_apply, ← map_smul, ← map_sum, d.sum_toMatrix_smul_self]
-  simp only [Submodule.subtype_apply, Submodule.coe_inclusion]
-
 /-- **The cross-discriminant of a pair of sublattices.** If `L' ≤ L` are lattices in `M` and
 `N' ≤ N₀` lattices in `N`, all four with bases indexed by the same finite type, then the
 cross-discriminant of the bases of `L'` and `N'` is `[L : L'] ^ 2 * [N₀ : N'] ^ 2` times that of
@@ -177,10 +152,16 @@ theorem crossDiscr_comp_eq_relIndex_sq_mul (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
       (L'.toAddSubgroup.relIndex L.toAddSubgroup : ℤ) ^ 2 *
         (N'.toAddSubgroup.relIndex N₀.toAddSubgroup : ℤ) ^ 2 *
         B.crossDiscr (L.subtype ∘ b) (N₀.subtype ∘ c) := by
-  rw [subtype_comp_eq_sum_toMatrix_smul hL b' b, subtype_comp_eq_sum_toMatrix_smul hN c' c,
-    crossDiscr_sum_smul, relIndex_sq_eq_det_toMatrix_sq hL b' b,
-    relIndex_sq_eq_det_toMatrix_sq hN c' c]
-  rfl
+  -- Expand the bases of `L'` and `N'` in those of `L` and `N₀`; the determinants of the coordinate
+  -- matrices are the indices up to sign.
+  have hb : L'.subtype ∘ b' =
+      fun j ↦ ∑ i, b.toMatrix (Submodule.inclusion hL ∘ b') i j • (L.subtype ∘ b) i :=
+    funext fun j ↦ (b.sum_toMatrix_smul_map L.subtype (Submodule.inclusion hL ∘ b') j).symm
+  have hc : N'.subtype ∘ c' =
+      fun j ↦ ∑ i, c.toMatrix (Submodule.inclusion hN ∘ c') i j • (N₀.subtype ∘ c) i :=
+    funext fun j ↦ (c.sum_toMatrix_smul_map N₀.subtype (Submodule.inclusion hN ∘ c') j).symm
+  rw [hb, hc, crossDiscr_sum_smul, Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix hL b' b,
+    Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix hN c' c, Int.natAbs_sq, Int.natAbs_sq]
 
 end Int
 

@@ -28,6 +28,8 @@ can be computed in the localized basis.
 
 * `Module.Basis.isUnit_toMatrix_map`: a change of basis matrix stays invertible after a ring
   homomorphism.
+* `Module.Basis.sum_toMatrix_smul_map`: `∑ i, b.toMatrix v i j • f (b i) = f (v j)` for a linear
+  map `f`.
 * `Module.Basis.mulVecLin_toMatrix`: multiplication by `b.toMatrix y` is the linear combination
   map of `y` followed by the coordinates in `b`.
 * `Module.Basis.ker_mulVecLin_toMatrix`: its kernel is the space of linear relations among `y`.
@@ -58,6 +60,13 @@ theorem isUnit_toMatrix_map {A : Type*} [Semiring A] [Fintype ι] [DecidableEq �
     (b b' : Basis ι R M) (f : R →+* A) : IsUnit ((b.toMatrix b').map f) :=
   (Units.isUnit ⟨b.toMatrix b', b'.toMatrix b, b.toMatrix_mul_toMatrix_flip b',
     b'.toMatrix_mul_toMatrix_flip b⟩).map f.mapMatrix
+
+/-- The image of a family `v` under a linear map `f` is the combination of the images of the basis
+vectors given by the coordinate matrix of `v`. -/
+theorem sum_toMatrix_smul_map {N : Type*} [AddCommMonoid N] [Module R N] [Fintype ι]
+    (b : Basis ι R M) (f : M →ₗ[R] N) (v : κ → M) (j : κ) :
+    ∑ i, b.toMatrix v i j • f (b i) = f (v j) := by
+  simp only [← map_smul, ← map_sum, b.sum_toMatrix_smul_self]
 
 end CommSemiring
 
@@ -126,10 +135,7 @@ then `bI j = ∑ i, P i j • bJ i` in the ambient module, where `P` is the matr
 `bJ`. -/
 theorem coe_basis_eq_sum_toMatrix_smul {I J : Submodule R M} (h : I ≤ J) (bI : Module.Basis κ R I)
     (bJ : Module.Basis ι R J) (j : κ) :
-    (bI j : M) = ∑ i, bJ.toMatrix (fun k => (⟨bI k, h (bI k).property⟩ : J)) i j • (bJ i : M) := by
-  have hj := congrArg Subtype.val
-    (bJ.sum_toMatrix_smul_self (fun k => (⟨bI k, h (bI k).property⟩ : J)) j)
-  simp only [Submodule.coe_sum, Submodule.coe_smul] at hj
-  exact hj.symm
+    (bI j : M) = ∑ i, bJ.toMatrix (fun k => (⟨bI k, h (bI k).property⟩ : J)) i j • (bJ i : M) :=
+  (bJ.sum_toMatrix_smul_map J.subtype (fun k => (⟨bI k, h (bI k).property⟩ : J)) j).symm
 
 end Submodule
