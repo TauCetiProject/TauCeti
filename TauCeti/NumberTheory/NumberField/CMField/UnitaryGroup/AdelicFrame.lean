@@ -136,9 +136,6 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.coe_finiteRationalEmbedding_standard`,
   `TauCeti.FramedHermitianSpace.coe_infiniteRationalEmbedding_standard`: the rational embeddings of
   `I_n` map the matrix entries.
-* `TauCeti.FramedHermitianSpace.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_frame_snd_eq_mul`:
-  if the finite frame is `B k` with `k ∈ GL_n(Ô)`, a finite adelic vector has integral frame
-  coordinates exactly when its coordinates in `B` are integral.
 * `TauCeti.FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul`: if the finite frame is
   `B k` with `k ∈ GL_n(Ô)`, the lattice is the set of vectors with integral coordinates in `B`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
@@ -805,21 +802,6 @@ theorem mem_lattice_iff {y : ι → E} :
   -- `E`, which agrees with it only up to unfolding.
   exact Iff.rfl
 
-/-- If the finite frame of `V` is `B k` with `k ∈ GL_n(Ô)`, a finite adelic vector has integral
-frame coordinates exactly when its coordinates in `B` are integral. -/
-theorem forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_frame_snd_eq_mul
-    {B : Matrix ι ι 𝔸ᶠ[E]} {k : GL ι 𝔸ᶠ[E]} (hk : k ∈ (FiniteAdeleRing.integralGL E ι).range)
-    (h : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = B * k) {vec : ι → 𝔸ᶠ[E]} :
-    (∀ i, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ vec) i ∈
-      FiniteAdeleRing.integralAdeles (𝓞 E) E) ↔
-      ∀ i, (B⁻¹ *ᵥ vec) i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  -- `B = x_f k⁻¹`, so `B⁻¹ v = k (x_f⁻¹ v)`, and `k ∈ GL_n(Ô)` preserves integrality.
-  obtain rfl : B = ((V.frame.2 * k⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  rw [← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul, ← mulVec_mulVec]
-  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hk).symm
-
 /-- If the finite frame of `V` is `B k` with `k ∈ GL_n(Ô)`, the lattice of `V` consists of the
 vectors whose coordinates in `B` are integral finite adeles. -/
 theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : GL ι 𝔸ᶠ[E]}
@@ -828,7 +810,7 @@ theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : G
     y ∈ V.lattice ↔ ∀ i, (B⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
       FiniteAdeleRing.integralAdeles (𝓞 E) E :=
   V.mem_lattice_iff.trans
-    (V.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_frame_snd_eq_mul hk h)
+    (FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul hk h)
 
 /-- The columns of a matrix `Y` over `E` belong to the point lattice precisely when applying the
 inverse finite frame to `Y` yields a matrix of integral finite adeles. -/

@@ -98,7 +98,7 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff
     simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id] at h
     rw [h, ← submatrix_mul_equiv _ _ _ e]
     simp [integralGL_def, GeneralLinearGroup.reindex_apply, submatrix_map]
-  rw [V.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_frame_snd_eq_mul ⟨_, rfl⟩ hx,
+  rw [forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul ⟨_, rfl⟩ hx,
     inv_submatrix_equiv, ← e.symm.forall_congr_right]
   simp [submatrix_mulVec_equiv, Function.comp_def]
 
