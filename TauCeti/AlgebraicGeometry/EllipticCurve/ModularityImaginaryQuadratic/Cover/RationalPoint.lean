@@ -176,11 +176,12 @@ first cover lies over the point `(O, 1)` of the second. -/
 theorem restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient {L' : Type*} [Field L']
     [Algebra W.FunctionField L'] [Algebra F L'] [IsScalarTower F W.FunctionField L'] {d : ℕ}
     {z : L'} (hgen' : W.FunctionField⟮z⟯ = ⊤)
-    (hz : z ^ d = algebraMap W.FunctionField L' (W.coverFunction n R)) (hd : (d : F) ≠ 0)
+    (hz : z ^ d = algebraMap W.FunctionField L' (W.coverFunction n R))
     (hdm : d ∣ m) [Algebra L' L] [IsScalarTower F L' L] [Algebra.IsIntegral L' L]
     (hq : ∀ x, algebraMap L' L x = coverQuotient hgen' hz hy hS hR hnegR hdm x) :
     (coverOriginPlace hgen hy hS hR hnegR hm).restrict F L' =
-      coverOriginPlace hgen' hz hS hR hnegR hd := by
+      coverOriginPlace hgen' hz hS hR hnegR
+        (ne_zero_of_dvd_ne_zero hm (Nat.cast_dvd_cast hdm)) := by
   have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
   have := finiteDimensional_of_pow_eq_coverFunction hgen' hz hS hR hnegR
   have : IsScalarTower W.FunctionField L' L := .of_algebraMap_eq fun x ↦ by
@@ -263,14 +264,15 @@ theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuot
     {L' : Type*} [Field L'] [Algebra W.FunctionField L'] [Algebra F L']
     [IsScalarTower F W.FunctionField L'] {d : ℕ} [NeZero d] {y' : L'}
     (hgen' : W.FunctionField⟮y'⟯ = ⊤)
-    (hy' : y' ^ d = algebraMap W.FunctionField L' (W.coverFunction n R)) (hd : (d : F) ≠ 0)
+    (hy' : y' ^ d = algebraMap W.FunctionField L' (W.coverFunction n R))
     (hdm : d ∣ m) {E' : Type*} [Field E'] [Algebra F E']
     (e' : E' ≃ₐ[F] coverReflectionTwist hgen' hy' hS hR hnegR hξ hN htrace)
     [Algebra E' E] [IsScalarTower F E' E] [Algebra.IsIntegral E' E]
     (hq : ∀ x, e (algebraMap E' E x) =
       coverTwistQuotient hgen hy hS hR hnegR hξ hN htrace hgen' hy' hdm (e' x)) :
     (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).restrict F E' =
-      coverReflectionTwistOriginPlace hgen' hy' hS hR hnegR hξ hN htrace e' hd := by
+      coverReflectionTwistOriginPlace hgen' hy' hS hR hnegR hξ hN htrace e'
+        (ne_zero_of_dvd_ne_zero hm (Nat.cast_dvd_cast hdm)) := by
   -- View `L` as an extension of `L'` through the quotient map of the covers.
   let q : L' →ₐ[W.FunctionField] L := coverQuotient hgen' hy' hy hS hR hnegR hdm
   let _ : Algebra L' L := q.toRingHom.toAlgebra
@@ -290,7 +292,7 @@ theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuot
     rw [hz, Algebra.TensorProduct.map_tmul, map_one, AlgHom.restrictScalars_apply,
       (eq_coverQuotient_iff hgen' hy' hy hS hR hnegR hdm _).2 (kummerQuotient_apply_gen ..)]
   rw [← restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient hgen hy hS hR hnegR hm hgen' hy'
-      hd hdm hqL, ← Place.mem_integers_iff, ← Place.mem_integers_iff,
+      hdm hqL, ← Place.mem_integers_iff, ← Place.mem_integers_iff,
     Place.mem_integers_restrict_iff, Place.mem_integers_restrict_iff, Place.mem_integers_iff,
     Place.mem_integers_iff, hqL,
     ← (eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl _ _
