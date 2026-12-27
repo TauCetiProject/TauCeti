@@ -359,11 +359,12 @@ theorem IsLevyProcess.ae_forall_sub_leftLim_notMem_iff (hX : IsLevyProcess X P)
   calc (∀ᵐ ω ∂P, ∀ t, X t ω - leftLim (X · ω) t ∉ B)
       ↔ ∀ᵐ ω ∂P, levyJumpMeasure (fun t ω ↦ Y ω t) ω (univ ×ˢ B) = 0 :=
         eventually_congr <| hXY.mono fun ω hω ↦ by
-          rw [levyJumpMeasure_apply_eq_zero_iff (X := fun t ω ↦ Y ω t) (hc ω) (.prod .univ hB)
+          rw [(hc ω).levyJumpMeasure_apply_eq_zero_iff (X := fun t ω ↦ Y ω t) (.prod .univ hB)
             (by simp [h0])]
           simp [hω]
     _ ↔ T.levyMeasure B = 0 := by
-        rw [hN.ae_eq_zero_iff (.prod .univ hB), Measure.prod_prod, nnvolume_univ]
+        rw [hN.ae_eq_zero_iff (MeasurableSet.univ.prod hB).nullMeasurableSet,
+          Measure.prod_prod, nnvolume_univ]
         simp
 
 end TauCeti

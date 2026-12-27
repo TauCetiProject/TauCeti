@@ -24,7 +24,7 @@ against the jump measure are sums over the jumps (`TauCeti.lintegral_levyJumpMea
 of times holds only finitely many jumps with size in a set bounded away from `0`
 (`TauCeti.levyJumpMeasure_Ioc_prod_lt_top`). On a càdlàg path, a measurable set which
 contains no point `(s, 0)` is null for the jump measure exactly when it contains no point
-`(s, ΔX_s)` (`TauCeti.levyJumpMeasure_apply_eq_zero_iff`).
+`(s, ΔX_s)` (`IsCadlag.levyJumpMeasure_apply_eq_zero_iff`).
 
 ## References
 
@@ -78,8 +78,8 @@ theorem lintegral_levyJumpMeasure [TopologicalSpace E] [AddGroup E] [MeasurableS
 
 /-- On a càdlàg path, the jump measure does not charge a measurable set `A` which contains no point
 `(s, 0)` if and only if `(s, ΔX_s) ∉ A` for every time `s`, where `ΔX_s = X s ω - X (s-) ω`. -/
-theorem levyJumpMeasure_apply_eq_zero_iff [TopologicalSpace E] [AddGroup E] [MeasurableSpace E]
-    {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) {A : Set (ℝ≥0 × E)}
+theorem _root_.IsCadlag.levyJumpMeasure_apply_eq_zero_iff [TopologicalSpace E] [AddGroup E]
+    [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) {A : Set (ℝ≥0 × E)}
     (hA : MeasurableSet A) (hA0 : ∀ s, (s, 0) ∉ A) :
     levyJumpMeasure X ω A = 0 ↔ ∀ s, (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) ∉ A := by
   simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
