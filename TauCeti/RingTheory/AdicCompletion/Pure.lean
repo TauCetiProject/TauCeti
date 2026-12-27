@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.AdicCompletion.Torsion
 
 /-!
 # Purity and adic completion
@@ -69,18 +70,16 @@ theorem compatibleSMul_of_pow_le_annihilator (hI : I.FG) {n : ℕ} (M Q : Type*)
     -- The difference `e = a - r` lies in `I ^ n • R̂`, so it kills `Q` and `(e • m) ⊗ q = 0`.
     have he : a - algebraMap R _ r ∈ (I ^ n • ⊤ : Submodule R (AdicCompletion I R)) := by
       rwa [Ideal.smul_top_eq_map]
-    have key : ∀ m : M, ∀ q : Q,
-        ((a - algebraMap R _ r) • m) ⊗ₜ[R] q = 0 ∧ (a - algebraMap R _ r) • q = 0 := by
-      refine Submodule.smul_induction_on he (fun i hi b _ m q ↦ ?_) fun x y hx hy m q ↦ ?_
-      · have hiq : i • q = 0 := Module.mem_annihilator.mp (hQ hi) q
-        rw [smul_assoc, smul_assoc, smul_tmul, hiq, tmul_zero, smul_comm, hiq, smul_zero]
-        exact ⟨rfl, rfl⟩
-      · rw [add_smul, add_smul, add_tmul, (hx m q).1, (hy m q).1, (hx m q).2, (hy m q).2,
-          add_zero, add_zero]
-        exact ⟨rfl, rfl⟩
-    rw [← sub_add_cancel a (algebraMap R _ r)]
-    simp only [add_smul, add_tmul, (key m q).1, (key m q).2, algebraMap_smul,
-      smul_tmul, zero_add]
+    have key : ∀ m : M, ((a - algebraMap R _ r) • m) ⊗ₜ[R] q = 0 := by
+      refine Submodule.smul_induction_on he (fun i hi b _ m ↦ ?_) fun x y hx hy m ↦ ?_
+      · rw [smul_assoc, smul_tmul, Module.mem_annihilator.mp (hQ hi) q, tmul_zero]
+      · rw [add_smul, add_tmul, hx, hy, add_zero]
+    -- On `q`, killed by `I ^ n`, the scalar `a` acts as `r`.
+    have hq : a • q = r • q := a.smul_eq_of_sub_mem_map_pow r
+      ((Submodule.mem_torsionBySet_iff _ _).mpr fun ⟨_, hi⟩ ↦ Module.mem_annihilator.mp (hQ hi) q)
+      hr
+    rw [hq, ← smul_tmul, ← sub_add_cancel a (algebraMap R _ r)]
+    simp only [add_smul, add_tmul, key, zero_add, algebraMap_smul]
 
 variable {S : Type*} [CommRing S] [Algebra (AdicCompletion I R) S] [Algebra R S]
   [IsScalarTower R (AdicCompletion I R) S]
@@ -106,13 +105,12 @@ theorem isPure_algebraMap_of_isPure (hI : I.FG) [IsNoetherianRing (R ⧸ I)]
     intro n
     set N := (I.map (algebraMap R (AdicCompletion I R))) ^ n •
       (⊤ : Submodule (AdicCompletion I R) P)
-    have hQ : I ^ n ≤ Module.annihilator R (P ⧸ N) := fun i hi ↦ by
-      refine Module.mem_annihilator.mpr fun q ↦ ?_
-      obtain ⟨p, rfl⟩ := N.mkQ_surjective q
-      rw [← algebraMap_smul (AdicCompletion I R), ← LinearMap.map_smul, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero]
-      exact Submodule.smul_mem_smul (by rw [← Ideal.map_pow]; exact Ideal.mem_map_of_mem _ hi)
-        Submodule.mem_top
+    have hQ : I ^ n ≤ Module.annihilator R (P ⧸ N) := fun i hi ↦
+      Module.mem_annihilator.mpr fun q ↦ (Submodule.mem_torsionBySet_iff _ _).mp
+        ((Submodule.mem_torsionBySet_map_iff (S := AdicCompletion I R) (I ^ n)).mp <| by
+          rw [Ideal.map_pow, (Module.isTorsionBySet_iff_torsionBySet_eq_top _).mp
+            (Module.isTorsionBySet_quotient_ideal_smul P _)]
+          exact Submodule.mem_top) ⟨i, hi⟩
     have := compatibleSMul_of_pow_le_annihilator hI S (P ⧸ N) hQ
     rw [← Submodule.ker_mkQ N, LinearMap.mem_ker]
     apply h.injective_tensorProduct_mk (P ⧸ N)
