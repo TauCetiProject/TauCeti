@@ -245,7 +245,8 @@ theorem ulift_smul_right (t : T) (z : BalancedTensorProduct k A (ULift.{w} M) (U
 
 variable (k N) [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
 
-/-- Tensoring on the right preserves the outer action on the unchanged factor. -/
+/-- The `T`-linear map `M ⊗_A N → M' ⊗_A N` sending `m ⊗ n` to `f m ⊗ n` for a right
+`A`-linear map `f`, with `T` acting on `N`. -/
 def rTensorRight (f : M →ₗ[Aᵐᵒᵖ] M') :
     BalancedTensorProduct k A M N →ₗ[T] BalancedTensorProduct k A M' N where
   __ := (rTensor k N f).toAddHom
@@ -254,8 +255,7 @@ def rTensorRight (f : M →ₗ[Aᵐᵒᵖ] M') :
     exact map_smul_right T (f.restrictScalars k) LinearMap.id
       (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) t z
 
-/-- On every balanced tensor, the right-equivariant map `rTensorRight` agrees by definition
-with `rTensor`. -/
+/-- The `T`-linear map `rTensorRight` has the same values as the `k`-linear map `rTensor`. -/
 @[simp]
 theorem rTensorRight_apply (f : M →ₗ[Aᵐᵒᵖ] M') (z : BalancedTensorProduct k A M N) :
     rTensorRight k N T f z = rTensor k N f z := (rfl)

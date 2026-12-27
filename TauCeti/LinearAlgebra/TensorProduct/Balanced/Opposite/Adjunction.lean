@@ -101,10 +101,7 @@ theorem bimodRightFunctorIso_inv_app_hom_tmul (N : ModuleCat.{v} Aᵐᵒᵖ) (m 
 
 end Reversal
 
-attribute [local instance] opOpModule
-
-local instance opOpSMulCommClass : SMulCommClass Bᵐᵒᵖ Aᵐᵒᵖᵐᵒᵖ M :=
-  ⟨fun b a m ↦ (smul_comm a.unop.unop b m).symm⟩
+attribute [local instance] opOpModule smulCommClass_opOpModule
 
 /-- Right `B`-linear maps from `M`, with right `A`-action by precomposition.
 The double-opposite action on `M` comes from its given left `A`-action. -/
@@ -165,8 +162,8 @@ instance : (bimodRightFunctor A B M).IsLeftAdjoint :=
 instance : (bimodHomLeft A B M).IsRightAdjoint :=
   (bimodRightHomAdjunction A B M).isRightAdjoint
 
-/-- The adjunction therefore also gives an additive equivalence of Hom groups via
-`Adjunction.homAddEquiv`. -/
+/-- The functor `- ⊗_A M` on right modules is additive, so `Adjunction.homAddEquiv` gives
+an additive equivalence of Hom groups for `bimodRightHomAdjunction`. -/
 instance : (bimodRightFunctor A B M).Additive :=
   (bimodRightHomAdjunction A B M).left_adjoint_additive
 
