@@ -60,13 +60,10 @@ theorem exists_norm_toBesselPotentialSpaceCLM_quantizeCLM_adjoint_sub_sum_le {p 
         C * t.sup (seminormFamily n V W m) a * ‖SchwartzMap.toBesselPotentialSpaceCLM s p u‖ := by
   obtain ⟨t', C', h'⟩ := exists_norm_quantizeUniformBesselPotentialSpace_le (n := n) (V := W)
     (W := V) (m := m - N) s hp hp_top
-  have hb : Seminorm.IsBounded (seminormFamily n V W m) (seminormFamily n W V (m - N))
-      ((adjointRemainder N : UniformSymbol n V W m →L⋆[ℂ] UniformSymbol n W V (m - N)) :
-        UniformSymbol n V W m →ₗ⋆[ℂ] UniformSymbol n W V (m - N)) :=
-    Seminorm.IsBounded.of_real fun i ↦ by
-      obtain ⟨t, C, h⟩ := exists_seminorm_adjointRemainder_le (V := V) (W := W) (m := m) N i.1 i.2
-      exact ⟨t, C, fun a ↦ by rw [seminormFamily_apply, ContinuousLinearMap.coe_coe]; exact h a⟩
-  obtain ⟨C, t, h⟩ := Seminorm.isBounded_sup hb t'
+  obtain ⟨t, C, -, h⟩ := Seminorm.bound_of_continuous withSeminorms
+    ((t'.sup (seminormFamily n W V (m - N))).comp
+      (adjointRemainder N : UniformSymbol n V W m →L⋆[ℂ] UniformSymbol n W V (m - N)).toLinearMap)
+    ((withSeminorms.continuous_finsetSup_seminorm t').comp (adjointRemainder N).continuous)
   refine ⟨t, C' * C, fun a u ↦ ?_⟩
   have ha := h a
   simp only [Seminorm.comp_apply, smul_apply, NNReal.smul_def,
