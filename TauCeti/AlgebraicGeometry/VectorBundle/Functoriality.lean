@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
@@ -167,6 +168,28 @@ theorem pullbackCompIsoOfEq_inv_app {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w
 theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def]
+
+/-- On underlying modules, `pullbackCompIsoOfEq` is the comparison
+`Scheme.Modules.pullbackCompIsoOfEq`, up to the object transports for the pullbacks. -/
+theorem pullbackCompIsoOfEq_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfEq w).hom.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq w).hom.app E.obj ≫
+          eqToHom (pullback_obj_obj h E).symm := by
+  subst w
+  simp
+
+/-- On underlying modules, the inverse of `pullbackCompIsoOfEq` is the inverse of
+`Scheme.Modules.pullbackCompIsoOfEq`, up to the object transports for the pullbacks. -/
+theorem pullbackCompIsoOfEq_inv_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfEq w).inv.app E).hom =
+      eqToHom (pullback_obj_obj h E) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq w).inv.app E.obj ≫
+          eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  subst w
+  simp
 
 /-- Pullback of finite locally free sheaves along a morphism `g = 𝟙 X` is isomorphic to the
 identity. -/

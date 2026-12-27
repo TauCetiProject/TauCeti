@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
@@ -68,7 +69,8 @@ its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible schem
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
 (`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
-monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`).
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`), and sections
+over every open are left exact (`Scheme.Modules.exact_app_of_mono`).
 -/
 
 public section
@@ -683,6 +685,19 @@ theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U 
   have : Mono φ.mapPresheaf := (toPresheaf X).map_mono φ
   simpa only [mapPresheaf_app] using
     ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
+
+/-- **Sections are left exact.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves that is exact, with
+`M₁ ⟶ M₂` a monomorphism, gives an exact sequence of sections over every open. -/
+theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f] (U : X.Opens) :
+    Function.Exact (S.f.app U) (S.g.app U) := by
+  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (op U)
+  have : PreservesFiniteLimits T :=
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
+  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
+  -- `(S.map T).f` and `(S.map T).g` are the components of `S.f` and `S.g` at `U`, as maps of
+  -- modules.
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
 
 end AffineExt
 

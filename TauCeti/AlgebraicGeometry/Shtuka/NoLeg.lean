@@ -11,8 +11,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
-import TauCeti.AlgebraicGeometry.Frobenius.Partial.Modules
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.Frobenius.Partial.VectorBundle
 
 /-!
 # Shtukas with no legs
@@ -75,86 +74,6 @@ open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 
 noncomputable section
 
-namespace FiniteLocallyFreeSheaf
-
-/-- On underlying modules, the comparison `φ^* g^* E ≅ g^* E` for an endomorphism `φ` with
-`φ ≫ g = g` is `AlgebraicGeometry.Scheme.Modules.pullbackPullbackIso`. -/
-private theorem pullbackCompIsoOfEq_hom_app_hom_of_comp_eq_self {P X : Scheme.{u}} {φ : P ⟶ P}
-    {g : P ⟶ X} (h : φ ≫ g = g) (E : FiniteLocallyFreeSheaf X) :
-    ((pullbackCompIsoOfEq h).hom.app E).hom =
-      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
-        (Scheme.Modules.pullbackPullbackIso h E.obj).hom ≫
-          eqToHom (pullback_obj_obj g E).symm := by
-  rw [pullbackCompIsoOfEq_hom_app, ObjectProperty.FullSubcategory.comp_hom,
-    eqToHom_pullback_obj_hom h E, Scheme.Modules.pullbackPullbackIso_hom]
-  simp
-
-section Descent
-
-variable {p : ℕ} [Fact p.Prime] {k Ω : Type u} [Field k] [CharP k p] {a : ℕ}
-  (ha : Nat.card k = p ^ a) {P X : Scheme.{u}} [X.Over (Spec (.of k))] {g : P ⟶ X}
-
-/-- A morphism of finite locally free sheaves pulled back to `X ×_k Spec Ω` that is compatible with
-the partial Frobenius is the pullback of a morphism on `X`. -/
-private theorem exists_pullback_map_eq [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
-    [Algebra k Ω] [P.Over (Spec (.of Ω))]
-    (H : IsPullback g (P ↘ Spec (.of Ω)) (X ↘ Spec (.of k))
-      (Spec.algebraMap k Ω))
-    {E E' : FiniteLocallyFreeSheaf X}
-    (β : (pullback g).obj E ⟶ (pullback g).obj E')
-    (hβ : (pullback (partialFrobenius H ha)).map β ≫
-        (pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E' =
-      (pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E ≫ β) :
-    ∃ u : E ⟶ E', (pullback g).map u = β := by
-  replace hβ := congr(($hβ).hom)
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    pullback_map_hom, pullbackCompIsoOfEq_hom_app_hom_of_comp_eq_self,
-    pullbackCompIsoOfEq_hom_app_hom_of_comp_eq_self] at hβ
-  obtain ⟨u, hu⟩ := Scheme.Modules.exists_pullback_map_eq_of_partialFrobenius ha H
-    (E := E.obj) (E' := E'.obj)
-    (eqToHom (pullback_obj_obj g E).symm ≫ β.hom ≫ eqToHom (pullback_obj_obj g E')) (by
-      have h' := (eqToHom (X := (Scheme.Modules.pullback (partialFrobenius H ha)).obj
-        ((Scheme.Modules.pullback g).obj E.obj)) (by simp only [pullback_obj_obj]) ≫= hβ) =≫
-          eqToHom (pullback_obj_obj g E')
-      simpa [eqToHom_map] using h')
-  refine ⟨ObjectProperty.homMk u, ObjectProperty.hom_ext _ ?_⟩
-  rw [pullback_map_hom, ObjectProperty.homMk_hom, hu]
-  simp
-
-/-- A finite locally free sheaf on `X ×_k Spec Ω` with an isomorphism from its pullback along the
-partial Frobenius is the pullback of a finite locally free sheaf on `X`. -/
-private theorem exists_pullback_iso [Field Ω] [IsSepClosed Ω] [Algebra k Ω]
-    [IsProper (X ↘ Spec (.of k))] [P.Over (Spec (.of Ω))]
-    (H : IsPullback g (P ↘ Spec (.of Ω)) (X ↘ Spec (.of k))
-      (Spec.algebraMap k Ω))
-    {M : FiniteLocallyFreeSheaf P}
-    (ψ : (pullback (partialFrobenius H ha)).obj M ⟶ M) [hψ : IsIso ψ] :
-    ∃ (E : FiniteLocallyFreeSheaf X) (α : (pullback g).obj E ≅ M),
-      (pullback (partialFrobenius H ha)).map α.hom ≫ ψ =
-        (pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E ≫ α.hom := by
-  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
-  have : Flat g := MorphismProperty.of_isPullback H.flip inferInstance
-  have : Surjective g := MorphismProperty.of_isPullback H.flip inferInstance
-  have : IsIso ψ.hom := inferInstanceAs (IsIso ((Scheme.Modules.isFiniteLocallyFree P).ι.map ψ))
-  obtain ⟨E, _, α, hα⟩ := Scheme.Modules.exists_pullback_iso_of_partialFrobenius ha H
-    (eqToHom (pullback_obj_obj _ M).symm ≫ ψ.hom)
-  -- Finite local freeness descends along the fpqc cover `g`.
-  have hE : Scheme.Modules.isFiniteLocallyFree X E :=
-    (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology
-      (fun _ : Unit ↦ g) g.ofArrows_mem_fpqcTopology E).mpr fun _ ↦
-        (Scheme.Modules.isFiniteLocallyFree P).prop_of_iso α.symm M.property
-  refine ⟨⟨E, hE⟩, ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj g ⟨E, hE⟩) ≪≫ α),
-    ObjectProperty.hom_ext _ ?_⟩
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    pullback_map_hom, pullbackCompIsoOfEq_hom_app_hom_of_comp_eq_self]
-  simp only [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, Iso.trans_hom, eqToIso.hom,
-    Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp, ← hα]
-
-end Descent
-
-end FiniteLocallyFreeSheaf
-
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}}
 
@@ -216,19 +135,19 @@ variable [CommRing Ω] [Algebra k Ω]
 /-- Let `Ω` be a `k`-algebra with connected spectrum. A morphism between the shtukas over `Spec Ω`
 defined by vector bundles `E` and `E'` on `X` comes from a morphism `E ⟶ E'`. No hypothesis on `X`
 is needed. -/
-theorem full_ofBundle [PreconnectedSpace (PrimeSpectrum Ω)] :
+instance full_ofBundle [PreconnectedSpace (PrimeSpectrum Ω)] :
     (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).Full where
   map_surjective {E E'} β := by
     let : X.Over (Spec (.of k)) := ⟨f⟩
     let : (pullback (Over.mk (Spec.algebraMap k Ω)).hom f).Over
         (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
-    obtain ⟨u, hu⟩ := FiniteLocallyFreeSheaf.exists_pullback_map_eq (Ω := Ω) ha
+    obtain ⟨u, hu⟩ := FiniteLocallyFreeSheaf.exists_pullback_map_eq_of_partialFrobenius (Ω := Ω) ha
       (IsPullback.of_hasPullback _ f).flip β.hom.f β.hom.h
     exact ⟨u, ObjectProperty.hom_ext _ (Endofunctor.Algebra.ext hu)⟩
 
 /-- For a nonzero `k`-algebra `Ω`, a morphism of vector bundles on `X` is determined by the morphism
 of the shtukas over `Spec Ω`. -/
-theorem faithful_ofBundle [Nontrivial Ω] :
+instance faithful_ofBundle [Nontrivial Ω] :
     (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).Faithful where
   map_injective {E E'} u v huv := by
     have : Flat (Over.mk (Spec.algebraMap k Ω)).hom :=
@@ -255,26 +174,22 @@ end CommRing
 
 /-- **Existence.** Let `X` be proper over `k` and let `Ω` be a separably closed extension of
 `k`. Every shtuka with no legs over `Spec Ω` is defined by a vector bundle on `X`. -/
-theorem essSurj_ofBundle [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsProper f] :
+instance essSurj_ofBundle [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsProper f] :
     (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).EssSurj where
   mem_essImage M := by
     let : X.Over (Spec (.of k)) := ⟨f⟩
     have : IsProper (X ↘ Spec (.of k)) := ‹IsProper f›
     let : (pullback (Over.mk (Spec.algebraMap k Ω)).hom f).Over
         (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
-    obtain ⟨E, α, hα⟩ := FiniteLocallyFreeSheaf.exists_pullback_iso (Ω := Ω) ha
+    obtain ⟨E, α, hα⟩ := FiniteLocallyFreeSheaf.exists_pullback_iso_of_partialFrobenius (Ω := Ω) ha
       (IsPullback.of_hasPullback _ f).flip M.obj.str (hψ := M.property)
     exact ⟨E, ⟨ObjectProperty.isoMk _ (Endofunctor.Algebra.isoMk α hα)⟩⟩
 
 /-- **Shtukas with no legs are vector bundles on `X`.** Let `X` be proper over a finite field `k`
 and let `Ω` be a separably closed extension of `k`. Pullback to `Spec Ω × X` is an equivalence
 from the vector bundles on `X` to the shtukas with no legs over `Spec Ω`. -/
-theorem isEquivalence_ofBundle [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsProper f] :
-    (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).IsEquivalence :=
-  have := full_ofBundle (ha := ha) (f := f) (Ω := Ω)
-  have := faithful_ofBundle (ha := ha) (f := f) (Ω := Ω)
-  have := essSurj_ofBundle (ha := ha) (f := f) (Ω := Ω)
-  {}
+instance isEquivalence_ofBundle [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsProper f] :
+    (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).IsEquivalence where
 
 end Spec
 

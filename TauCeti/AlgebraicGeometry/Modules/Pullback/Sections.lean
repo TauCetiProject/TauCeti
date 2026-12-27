@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Module.LinearMap.CompHom
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -54,7 +54,9 @@ composite morphisms out of iterated pullbacks are evaluated by
 `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections` and
 `Scheme.Modules.pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE`. For a section `f`
 of `g`, the identification `f^* g^* M ≅ M` sends iterated pulled-back sections back to themselves
-(`Scheme.Modules.pullbackCompIsoId_hom_app_pullbackSectionsLE`).
+(`Scheme.Modules.pullbackCompIsoId_hom_app_pullbackSectionsLE`), and along a triangle `f ≫ g = h`
+the identification `f^* g^* M ≅ h^* M` sends them to the pulled-back sections along `h`
+(`Scheme.Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE`).
 An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections of `N` induces one
 `(f ≫ g)^* M ≅ f^* N` matching their further pullbacks along `f`
 (`Scheme.Hom.exists_pullbackIso_comp_of_pullback`).
@@ -644,6 +646,18 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCongr_comp_app_pullbackSec
         (β.app (g' ⁻¹ᵁ U) (g'.pullbackSections N U (q.app U s))) := by
   subst h
   simp [pullbackCongr, Scheme.Hom.pullbackSections_naturality]
+
+/-- Along a commutative triangle `f ≫ g = h`, the comparison `f^* g^* ≅ h^*` sends the iterated
+pullback of a section along `g` and `f` to its pullback along `h`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE
+    {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) (M : Z.Modules)
+    (U : Z.Opens) (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) (W : X.Opens) (hW : W ≤ f ⁻¹ᵁ V)
+    (s : Γ(M, U)) :
+    ((pullbackCompIsoOfEq w).hom.app M).app W
+        (f.pullbackSectionsLE _ V W hW (g.pullbackSectionsLE M U V hV s)) =
+      h.pullbackSectionsLE M U W (by rw [← w]; exact hW.trans (f.preimage_mono hV)) s := by
+  rw [pullbackCompIsoOfEq_hom_app, Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    pullbackSectionsLE_comp_hom, pullbackSectionsLE_congr]
 
 /-- Around a commutative square `t ≫ r = l ≫ b`, the comparison `t^* r^* ≅ l^* b^*` sends the
 iterated pullback of a section along `r` and `t` to its iterated pullback along `b` and `l`, on

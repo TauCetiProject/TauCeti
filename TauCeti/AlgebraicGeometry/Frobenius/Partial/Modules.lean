@@ -46,7 +46,7 @@ these morphisms has finite dimension since `P` is proper over `Ω`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.pushforwardEnd_pullbackPullbackIso_app_eq_self_iff`: the
+* `AlgebraicGeometry.Scheme.Modules.pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff`: the
   sections of `g^* E` fixed by the partial Frobenius are the sections of `E`.
 * `AlgebraicGeometry.Scheme.Modules.exists_pullback_map_eq_of_partialFrobenius`: morphisms
   compatible with the partial Frobenius come from `X`.
@@ -114,12 +114,12 @@ private theorem sectionsEnd_apply {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ Na
     sectionsEnd ha H ψ hσ U s = (pushforwardEnd (partialFrobenius_fst H ha) ψ).app U s :=
   rfl
 
-/-- The case of an affine open of `pushforwardEnd_pullbackPullbackIso_app_eq_self_iff`. -/
-private theorem pushforwardEnd_pullbackPullbackIso_app_eq_self_iff_of_isAffineOpen
+/-- The case of an affine open of `pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff`. -/
+private theorem pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff_of_isAffineOpen
     [PreconnectedSpace (PrimeSpectrum Ω)] (E : X.Modules)
     [E.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) (s : Γ((pullback g).obj E, g ⁻¹ᵁ U)) :
     (pushforwardEnd (partialFrobenius_fst H ha)
-        (pullbackPullbackIso (partialFrobenius_fst H ha) E).hom).app U s = s ↔
+        ((pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E)).app U s = s ↔
       s ∈ Set.range (g.pullbackSections E U) := by
   let : Algebra K Γ(X, U) := X.algebraOfOver K U
   let : Algebra Ω Γ(P, g ⁻¹ᵁ U) := P.algebraOfOver Ω (g ⁻¹ᵁ U)
@@ -135,9 +135,11 @@ private theorem pushforwardEnd_pullbackPullbackIso_app_eq_self_iff_of_isAffineOp
   obtain ⟨σ, hσ⟩ := exists_ringHom_forall_apply_eq_pow_natCard ha Ω
   have h := TauCeti.PartialFrobenius.apply_eq_self_iff_mem_range_of_isBaseChange
     (g.isBaseChange_pullbackSections E U H hU) hσ (sectionsEnd ha H _ hσ U) (fun t ↦ by
+      have ht := pullbackCompIsoOfEq_hom_app_pullbackSectionsLE (partialFrobenius_fst H ha) E U
+        (g ⁻¹ᵁ U) le_rfl (g ⁻¹ᵁ U) e t
+      rw [g.pullbackSectionsLE_self] at ht
       rw [Hom.pullbackSectionsBaseLinear_apply]
-      exact (pushforwardEnd_app_apply _ _ U e _).trans
-        (pullbackPullbackIso_hom_app_pullbackSectionsLE (partialFrobenius_fst H ha) E U e t)) s
+      exact (pushforwardEnd_app_apply _ _ U e _).trans ht) s
   rwa [funext (g.pullbackSectionsBaseLinear_apply E U H.toCommSq), sectionsEnd_apply] at h
 
 /-- For a sheaf of modules `E` on `X`, the complex `E ⟶ g_* g^* E ⟶ g_* g^* E` whose second map is
@@ -145,7 +147,7 @@ the partial Frobenius minus the identity. -/
 private noncomputable abbrev shortComplex (E : X.Modules) : ShortComplex X.Modules :=
   .mk ((pullbackPushforwardAdjunction g).homEquiv _ _ (𝟙 ((pullback g).obj E)))
     (pushforwardEnd (partialFrobenius_fst H ha)
-      (pullbackPullbackIso (partialFrobenius_fst H ha) E).hom - 𝟙 _) (by
+      ((pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E) - 𝟙 _) (by
     rw [Preadditive.comp_sub, Category.comp_id, sub_eq_zero,
       homEquiv_comp_pushforwardEnd_eq_self_iff, CategoryTheory.Functor.map_id,
       Category.id_comp, Category.comp_id])
@@ -172,16 +174,16 @@ private theorem exact_shortComplex [PreconnectedSpace (PrimeSpectrum Ω)] (E : X
   have := isQuasicoherent_pushforward ((pullback g).obj E) g
   refine exact_of_forall_exact_app (V := fun U : X.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U s ↦ ?_
-  have h := pushforwardEnd_pullbackPullbackIso_app_eq_self_iff_of_isAffineOpen ha H E U.property s
-  rw [← sub_eq_zero] at h
+  have h := pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff_of_isAffineOpen ha H E U.property s
+  rw [← pushforwardEnd_sub_id_app_apply_eq_zero_iff] at h
   rwa [← funext fun t ↦ shortComplex_f_app_apply ha H E U.val t] at h
 
 /-- The sections of a pullback `g^* E` over `g⁻¹ U` that are fixed by the partial Frobenius are the
 pullbacks of the sections of `E` over `U`. -/
-theorem pushforwardEnd_pullbackPullbackIso_app_eq_self_iff [PreconnectedSpace (PrimeSpectrum Ω)]
+theorem pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff [PreconnectedSpace (PrimeSpectrum Ω)]
     (E : X.Modules) [E.IsQuasicoherent] (U : X.Opens) (s : Γ((pullback g).obj E, g ⁻¹ᵁ U)) :
     (pushforwardEnd (partialFrobenius_fst H ha)
-        (pullbackPullbackIso (partialFrobenius_fst H ha) E).hom).app U s = s ↔
+        ((pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E)).app U s = s ↔
       s ∈ Set.range (g.pullbackSections E U) := by
   cases subsingleton_or_nontrivial Ω with
   | inl _ =>
@@ -193,7 +195,7 @@ theorem pushforwardEnd_pullbackPullbackIso_app_eq_self_iff [PreconnectedSpace (P
   have := mono_shortComplex_f ha H E
   have h := exact_app_of_mono (exact_shortComplex ha H E) U s
   rw [funext (shortComplex_f_app_apply ha H E U)] at h
-  exact sub_eq_zero.symm.trans h
+  exact (pushforwardEnd_sub_id_app_apply_eq_zero_iff _ _ U s).symm.trans h
 
 include ha in
 /-- **Full faithfulness.** Let `P = X ×_K Spec Ω` for a finite field `K` and a `K`-algebra `Ω` with
@@ -204,8 +206,8 @@ morphism `g^* E ⟶ g^* E'` compatible with the partial Frobenius is the pullbac
 theorem exists_pullback_map_eq_of_partialFrobenius [PreconnectedSpace (PrimeSpectrum Ω)]
     {E E' : X.Modules} [E'.IsQuasicoherent] (β : (pullback g).obj E ⟶ (pullback g).obj E')
     (hβ : (pullback (partialFrobenius H ha)).map β ≫
-        (pullbackPullbackIso (partialFrobenius_fst H ha) E').hom =
-      (pullbackPullbackIso (partialFrobenius_fst H ha) E).hom ≫ β) :
+        ((pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E') =
+      ((pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E) ≫ β) :
     ∃ f : E ⟶ E', (pullback g).map f = β := by
   cases subsingleton_or_nontrivial Ω with
   | inl _ =>
@@ -269,8 +271,8 @@ private theorem isLocallyFinite_sectionsEnd [IsProper (X ↘ Spec (.of K))]
   · rintro _ ⟨β, rfl⟩
     have e : g ⁻¹ᵁ U ≤ partialFrobenius H ha ⁻¹ᵁ g ⁻¹ᵁ U := by
       rw [← Hom.comp_preimage, partialFrobenius_fst]
-    exact ⟨(pullbackPullbackIso hφ J).inv ≫ (pullback _).map β ≫ ψ,
-      (pullbackPullbackIso_inv_comp_map_comp_app_pullbackSections hφ ψ β U e (t ())).trans
+    exact ⟨(pullbackCompIsoOfEq hφ).inv.app J ≫ (pullback _).map β ≫ ψ,
+      (pullbackCompIsoOfEq_inv_app_comp_map_comp_app_pullbackSections hφ ψ β U e (t ())).trans
         (pushforwardEnd_app_apply hφ ψ U e _).symm⟩
   · have h := pullbackPushforwardAdjunction_homEquiv_app_apply g
       (((pullbackPushforwardAdjunction g).homEquiv J M).symm j) U (t ())
@@ -318,10 +320,16 @@ private theorem linearIndependent_sectionsEnd_comp [M.IsQuasicoherent] [IsIso ψ
   let r := ((sectionsBasePresheafFunctor Ω).obj ((pullback (partialFrobenius H ha)).obj M)).map
     (homOfLE e).op ≫ ((sectionsBasePresheafFunctor Ω).map ψ).app (op (g ⁻¹ᵁ U))
   have hr : Function.Injective r := (ConcreteCategory.bijective_of_isIso r).injective
+  have hr_apply (x : Γ((pullback (partialFrobenius H ha)).obj M, _)) : r.hom x = ψ.app (g ⁻¹ᵁ U)
+      (((pullback (partialFrobenius H ha)).obj M).presheaf.map (homOfLE e).op x) :=
+    (ConcreteCategory.comp_apply (((sectionsBasePresheafFunctor Ω).obj _).map (homOfLE e).op)
+      (((sectionsBasePresheafFunctor Ω).map ψ).app (op (g ⁻¹ᵁ U))) x).trans
+      ((sectionsBasePresheafFunctor_map_app_hom_apply Ω ψ _ _).trans
+        (congrArg _ (sectionsBasePresheafFunctor_obj_map_hom_apply Ω _ _ x)))
   have hr' : ⇑(sectionsEnd ha H ψ hσ U) =
       r.hom ∘ (partialFrobenius H ha).pullbackSections M (g ⁻¹ᵁ U) := funext fun s ↦
-    (pushforwardEnd_app_apply _ ψ U e s).trans
-      (congrArg _ ((partialFrobenius H ha).pullbackSectionsLE_apply M _ _ e s))
+    ((sectionsEnd_apply ha H ψ hσ U s).trans (pushforwardEnd_app_apply _ ψ U e s)).trans
+      ((congrArg _ (Hom.pullbackSectionsLE_apply _ M _ _ e s)).trans (hr_apply _).symm)
   rw [hr']
   exact hv'.map' r.hom (LinearMap.ker_eq_bot.mpr hr)
 
@@ -376,7 +384,7 @@ theorem exists_pullback_iso_of_partialFrobenius [IsProper (X ↘ Spec (.of K))]
     [M.IsFinitePresentation] [IsIso ψ] :
     ∃ (E : X.Modules) (_ : E.IsQuasicoherent) (α : (pullback g).obj E ≅ M),
       (pullback (partialFrobenius H ha)).map α.hom ≫ ψ =
-        (pullbackPullbackIso (partialFrobenius_fst H ha) E).hom ≫ α.hom := by
+        ((pullbackCompIsoOfEq (partialFrobenius_fst H ha)).hom.app E) ≫ α.hom := by
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
   have := isQuasicoherent_pushforward M g
   have hφ := partialFrobenius_fst H ha
@@ -391,7 +399,7 @@ theorem exists_pullback_iso_of_partialFrobenius [IsProper (X ↘ Spec (.of K))]
       fun ⟨U, hU⟩ ↦ bijective_app_of_forall_mem_range_iff ha H ψ α hU ?_ fun s ↦ ?_
     · rw [hα]
       exact Hom.app_injective_of_mono (kernel.ι _) U
-    · rw [hα, ← sub_eq_zero]
+    · rw [hα, ← pushforwardEnd_sub_id_app_apply_eq_zero_iff]
       exact exact_app_of_isAffineOpen hS U hU s
   refine ⟨S.X₁, hE, asIso α, ?_⟩
   rw [asIso_hom, ← homEquiv_comp_pushforwardEnd_eq_self_iff, hα]

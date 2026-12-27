@@ -17,7 +17,8 @@ import TauCeti.LinearAlgebra.Exact
 
 Over an affine open of an arbitrary scheme, taking sections carries a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the category of all module
-sheaves to an exact sequence of modules. Sections are left exact, the kernel of `M₂ ⟶ M₃` is
+sheaves to an exact sequence of modules. Sections are left exact
+(`AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`), the kernel of `M₂ ⟶ M₃` is
 quasicoherent, and an epimorphism between quasicoherent modules is surjective on sections over
 an affine open (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`);
 applied to the map from `M₁` onto that kernel, this gives exactness in the middle. In particular
@@ -27,9 +28,6 @@ terms to short exact sequences of modules
 lift to the middle term (`AlgebraicGeometry.Scheme.Modules.exists_comp_eq_of_shortExact`); these
 sequences split when the quotient has projective sections
 (`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`).
-
-Over an arbitrary open, and for arbitrary modules, sections are exact if `M₁ ⟶ M₂` is a
-monomorphism (`AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`).
 
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
 affine opens, as used for pseudo-coherent sheaves.
@@ -58,19 +56,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
-
-/-- **Sections are left exact.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves that is exact, with
-`M₁ ⟶ M₂` a monomorphism, gives an exact sequence of sections over every open. -/
-theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f] (U : X.Opens) :
-    Function.Exact (S.f.app U) (S.g.app U) := by
-  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (Opposite.op U)
-  have : PreservesFiniteLimits T :=
-    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
-  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
-  -- `(S.map T).f` and `(S.map T).g` are the components of `S.f` and `S.g` at `U`, as maps of
-  -- modules.
-  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
 
 /-- Sections over an affine open are exact on quasicoherent modules: a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the ambient category of module
