@@ -40,9 +40,9 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
   `TauCeti.ModuleConnection.evalDerivation_quotient_mk`: contraction and (for
   `d = KaehlerDifferential.D R A`) covariant derivative commute with `Submodule.Quotient.mk`.
 * `TauCeti.ModuleConnection.IsFlat.quotient`: the quotient of a flat connection is flat.
-* `TauCeti.ModuleConnection.IsHorizontal.rTensor_mkQ_range_apply_eq_zero`: the range of a
-  horizontal map is annihilated by `(LinearMap.range f).mkQ.rTensor Ω`, yielding the cokernel
-  connection via `ModuleConnection.quotient`.
+* `TauCeti.ModuleConnection.IsHorizontal.rTensor_mkQ_range_apply_eq_zero`: for a horizontal map `f`,
+  `(LinearMap.range f).mkQ.rTensor Ω` annihilates the image under `c` of the range of `f`, yielding
+  the cokernel connection via `ModuleConnection.quotient`.
 
 ## References
 
