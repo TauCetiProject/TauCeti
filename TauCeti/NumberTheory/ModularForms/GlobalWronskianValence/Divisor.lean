@@ -534,7 +534,8 @@ theorem _root_.ModularForm.rankOne_wronskianInteriorMass {k : ℤ}
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * f τ,
       wronskianInteriorMass k 1 (fun _ : Fin 1 => (f : ℍ → ℂ))
-        (fun _ => ModularFormClass.holo f) hρ = (k : ℚ) / 12 - qExpansionOrderAtCusp 1 (f : ℍ → ℂ) := by
+        (fun _ => ModularFormClass.holo f) hρ =
+          (k : ℚ) / 12 - qExpansionOrderAtCusp 1 (f : ℍ → ℂ) := by
   let F : Fin 1 → ℍ → ℂ := fun _ => f
   have hF : ∀ i, MDiff (F i) := fun _ => ModularFormClass.holo f
   have hli : LinearIndependent ℂ F := by

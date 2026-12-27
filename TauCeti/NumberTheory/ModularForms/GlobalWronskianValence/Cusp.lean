@@ -139,7 +139,8 @@ theorem meromorphicOrderAt_wronskian_cusp_twelve {r : ℕ} (k : ℤ)
     (h := 1) (12 : ℕ+) (modularWronskian k F)
     (by
       simpa using meromorphicAt_wronskian_cusp_twelve k ρ F hF (fun i ↦ by
-        simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ (ModularGroup.T ^ (12 : ℤ)) i) hW)
+        simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using
+          hρ (ModularGroup.T ^ (12 : ℤ)) i) hW)
     hW12
     (periodic_modularWronskian_pow_twelve_comp_ofComplex k ρ F hF hρ)
   simpa [Pi.pow_def] using hord
