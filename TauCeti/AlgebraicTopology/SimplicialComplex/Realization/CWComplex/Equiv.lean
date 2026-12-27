@@ -75,6 +75,7 @@ theorem cellEquiv_face {n : ℕ} (c : RealizationCell K n) :
   coe_faceOrderHom_apply f c.val
 
 /-- An image vertex belongs to the image cell exactly when its preimage belongs to the cell. -/
+@[simp↓]
 theorem mem_cellEquiv_face {n : ℕ} (c : RealizationCell K n) (x : α) :
     f x ∈ (cellEquiv f g hgf hfg n c).val.val ↔ x ∈ c.val.val := by
   rw [cellEquiv_face, (injective_of_comp_eq_id f g hgf).mem_finset_image]

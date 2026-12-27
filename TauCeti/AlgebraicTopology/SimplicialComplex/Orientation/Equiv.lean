@@ -26,7 +26,7 @@ public section
 open AbstractSimplicialComplex
 open PreAbstractSimplicialComplex (SimplicialMap)
 open TauCeti.PreAbstractSimplicialComplex.SimplicialMap
-  (cellEquiv cellEquiv_face cellEquiv_id cellEquiv_comp cellVertexEquiv cellVertexEquiv_apply
+  (cellEquiv cellEquiv_face cellVertexEquiv cellVertexEquiv_apply
     cellVertexEquiv_apply_val injective_of_comp_eq_id mem_cellEquiv_face vertexEquiv
     vertexEquiv_apply)
 
@@ -35,11 +35,16 @@ namespace AbstractSimplicialComplex.CoherentOrientation
 variable {α β : Type*} {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
 
 private theorem successor_eq_of_permCongr {V : Type*} {o o' : CoherentOrientation K}
-    {c d : RealizationCell K 2} (hcd : c = d)
-    {e : V ≃ ↥c.val.val} {e' : V ≃ ↥d.val.val} {p : Equiv.Perm V}
+    {c d : RealizationCell K 2} {e : V ≃ ↥c.val.val} {e' : V ≃ ↥d.val.val} {p : Equiv.Perm V}
     (he : ∀ x, (e x).val = (e' x).val)
     (ho : o.val c = e.permCongr p) (ho' : o'.val d = e'.permCongr p) :
     o.val c = o'.val c := by
+  have hcd : c = d := by
+    apply RealizationCell.ext
+    apply Finset.coe_injective
+    have hval : (Subtype.val ∘ e : V → α) = Subtype.val ∘ e' := funext he
+    simpa only [EquivLike.range_comp, Subtype.range_coe_subtype, Finset.setOfPred_mem] using
+      congrArg Set.range hval
   subst d
   have he' : e = e' := Equiv.ext fun x ↦ Subtype.ext (he x)
   rw [ho, ho', he']
@@ -162,9 +167,7 @@ theorem equivOfSimplicialMaps_id :
   obtain ⟨c, rfl⟩ := (cellEquiv (SimplicialMap.id K.toPreAbstractSimplicialComplex)
     (SimplicialMap.id K.toPreAbstractSimplicialComplex)
     (SimplicialMap.id_comp _) (SimplicialMap.id_comp _) 2).surjective d
-  have hc := DFunLike.congr_fun (cellEquiv_id (K := K) 2) c
-  rw [Equiv.refl_apply] at hc
-  refine successor_eq_of_permCongr hc (e' := Equiv.refl _) ?_
+  refine successor_eq_of_permCongr (e' := Equiv.refl _) ?_
     (equivOfSimplicialMaps_apply _ _ _ _ o c) ?_
   · intro x
     simp only [cellVertexEquiv_apply_val, SimplicialMap.id_apply, Equiv.refl_apply]
@@ -190,10 +193,8 @@ theorem equivOfSimplicialMaps_comp {γ : Type*} [DecidableEq γ]
   funext d
   obtain ⟨c, rfl⟩ := ((cellEquiv f g hgf hfg 2).trans (cellEquiv f' g' hgf' hfg' 2)).surjective d
   simp only [Equiv.trans_apply]
-  have hc := DFunLike.congr_fun (cellEquiv_comp f g hgf hfg f' g' hgf' hfg' 2) c
-  rw [Equiv.trans_apply] at hc
   symm
-  refine successor_eq_of_permCongr hc.symm
+  refine successor_eq_of_permCongr
     (e := (cellVertexEquiv f g hgf hfg c).trans
       (cellVertexEquiv f' g' hgf' hfg' (cellEquiv f g hgf hfg 2 c))) ?_ ?_
     (equivOfSimplicialMaps_apply (f'.comp f) (g.comp g') _ _ o c)
