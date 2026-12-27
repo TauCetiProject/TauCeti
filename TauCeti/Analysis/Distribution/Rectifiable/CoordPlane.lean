@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Constancy.CoordPlane
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
