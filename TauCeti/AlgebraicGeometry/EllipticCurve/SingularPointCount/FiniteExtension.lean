@@ -70,9 +70,8 @@ theorem splits_nodePolynomial_map_iff_even_finrank (hs : ¬ W.nodePolynomial.Spl
     exact natDegree_quadratic hc₄
   -- a quadratic without a root is irreducible
   have hirr : Irreducible W.nodePolynomial :=
-    (irreducible_iff_roots_eq_zero_of_degree_le_three (by omega) (by omega)).2 <|
-      (roots_eq_zero_iff_not_isRoot (ne_zero_of_natDegree_gt (n := 0) (by omega))).2
-        fun x hx ↦ hs (Splits.of_natDegree_eq_two hdeg hx)
+    irreducible_of_degree_le_three_of_not_isRoot (by rw [hdeg]; decide)
+      fun x hx ↦ hs (Splits.of_natDegree_eq_two hdeg hx)
   rw [hirr.splits_map_iff_natDegree_dvd_finrank L, hdeg, even_iff_two_dvd]
 
 /-- **The Frobenius trace of a nonsplit node over a finite extension.** If `W` has a nonsplit node
