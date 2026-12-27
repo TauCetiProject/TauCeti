@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
+public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Exact
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Rank
@@ -31,9 +31,6 @@ These are the levels and transitions of the `p`-divisible group `μ_{p^∞} = (�
 * `TauCeti.GroupScheme.isPullback_muInclusion`: `μ_d` is the `d`-torsion of `μ_N`.
 * `TauCeti.GroupScheme.mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom`: the
   inclusions commute with base change.
-* `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.diagonalizable`: `D_S(A)` for a finite
-  abelian group `A`, as a finite locally free commutative group scheme, with its rank
-  `finrank_structureMap_diagonalizable` and its base change `diagonalizableBaseChangeIso`.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.mu`: the case `μ_N = D_S(ℤ/Nℤ)`.
 
 ## References
@@ -107,69 +104,6 @@ theorem mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom {S' : Scheme
 end TauCeti.GroupScheme
 
 namespace TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
-
-section Diagonalizable
-
-variable (S : Scheme.{u}) (A : Type u) [AddCommGroup A] [Finite A]
-
-/-- **The diagonalizable group scheme `D_S(A)`** of a finite abelian group `A`, as a finite locally
-free commutative group scheme over `S`. The definition is exposed so that its group object is
-`GroupScheme.diagonalizable S A` without transport (`grpMk_diagonalizable`). -/
-@[expose]
-noncomputable def diagonalizable : FiniteFlatCommGroupScheme S :=
-  ofGrp (GroupScheme.diagonalizable S A)
-
-/-- The scheme underlying `FiniteFlatCommGroupScheme.diagonalizable S A` is that of `D_S(A)`. -/
-@[simp]
-theorem diagonalizable_carrier :
-    (diagonalizable S A).carrier = (GroupScheme.diagonalizable S A).X.left :=
-  (rfl)
-
-/-- The structure morphism of `FiniteFlatCommGroupScheme.diagonalizable S A` is that of
-`D_S(A)`. -/
-@[simp]
-theorem diagonalizable_structureMap :
-    (diagonalizable S A).structureMap = (GroupScheme.diagonalizable S A).X.hom :=
-  (rfl)
-
-/-- The object of `Over S` underlying `FiniteFlatCommGroupScheme.diagonalizable S A` is that of
-`D_S(A)`. -/
-@[simp↓]
-theorem diagonalizable_toOver :
-    (diagonalizable S A).toOver = (GroupScheme.diagonalizable S A).X :=
-  (rfl)
-
-/-- The group object underlying `FiniteFlatCommGroupScheme.diagonalizable S A` is `D_S(A)`. -/
-@[simp]
-theorem grpMk_diagonalizable :
-    Grp.mk (diagonalizable S A).toOver = GroupScheme.diagonalizable S A :=
-  (rfl)
-
-/-- `FiniteFlatCommGroupScheme.diagonalizable S A` has rank `|A|` over `S`. -/
-theorem finrank_structureMap_diagonalizable (s : S) :
-    (diagonalizable S A).structureMap.finrank s = Nat.card A :=
-  GroupScheme.finrank_diagonalizable S A s
-
-variable {S} in
-/-- The base change of `D_S(A)` along `f : S' ⟶ S` is `D_{S'}(A)`, as finite locally free
-commutative group schemes. -/
-noncomputable def diagonalizableBaseChangeIso {S' : Scheme.{u}} (f : S' ⟶ S) :
-    (diagonalizable S A).baseChange f ≅ diagonalizable S' A :=
-  isoMk (eqToIso ((diagonalizable S A).grpMk_baseChange f) ≪≫
-    GroupScheme.diagonalizableBaseChangeIso A f)
-
-variable {S} in
-/-- The group-object morphism underlying `diagonalizableBaseChangeIso` is
-`GroupScheme.diagonalizableBaseChangeIso`. -/
-@[simp]
-theorem diagonalizableBaseChangeIso_hom_hom {S' : Scheme.{u}} (f : S' ⟶ S) :
-    (diagonalizableBaseChangeIso A f).hom.hom =
-      eqToHom ((diagonalizable S A).grpMk_baseChange f) ≫
-        (GroupScheme.diagonalizableBaseChangeIso A f).hom := by
-  rw [diagonalizableBaseChangeIso, isoMk_hom, homMk_hom]
-  exact Iso.trans_hom _ _
-
-end Diagonalizable
 
 variable (S : Scheme.{u}) (N : ℕ) [NeZero N]
 

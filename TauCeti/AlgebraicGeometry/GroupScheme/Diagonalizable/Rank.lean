@@ -39,14 +39,6 @@ variable (S : Scheme.{u}) (A : Type u) [AddCommGroup A] [Finite A]
 group `A`. -/
 @[simp]
 theorem finrank_diagonalizable (s : S) : (diagonalizable S A).X.hom.finrank s = Nat.card A := by
-  have : Flat (DiagonalizableGroup.groupScheme (ULift.{u} ℤ)
-      (FGCommGrpCat.of (Multiplicative A))).X.hom := by
-    rw [DiagonalizableGroup.groupScheme_def, ← moduleFlat_iff_flat_hopfSpec]
-    infer_instance
-  have : IsFinite (DiagonalizableGroup.groupScheme (ULift.{u} ℤ)
-      (FGCommGrpCat.of (Multiplicative A))).X.hom := by
-    rw [DiagonalizableGroup.groupScheme_def, ← moduleFinite_iff_isFinite_hopfSpec]
-    infer_instance
   -- `D_S(A)` is the base change of `D_ℤ(A) = Spec ℤ[A]` along `S ⟶ Spec ℤ`
   refine (Scheme.Hom.finrank_pullback_snd _ (specULiftZIsTerminal.from S) s).trans ?_
   rw [DiagonalizableGroup.groupScheme_def]
