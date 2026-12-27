@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Separated
+public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Refinement
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.StandardCover
 public import TauCeti.RingTheory.Affinoid.Subdomain.Rational.Refinement
 
 import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
-import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Gluing along finite rational covers of an affinoid space
@@ -41,9 +40,6 @@ restricted standard cover.
 
 ## Main results
 
-* `TauCeti.AffinoidSubdomain.isSheafFor_ofArrows_of_refinement`: gluing descends from a finite
-  affinoid refinement that covers `Sp A`.
-
 * `TauCeti.AffinoidSubdomain.isSheafFor_ofArrows_of_isRationalDomain`: the coordinate presheaf
   satisfies the sheaf condition for every finite cover of `Sp A` by rational domains.
 
@@ -64,30 +60,6 @@ universe u
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
   {A : Type u} [CommRing A] [Algebra K A] [hA : Fact (IsAffinoidAlgebra K A)]
-
-/-- If a finite affinoid refinement covers `Sp A` and the coordinate presheaf satisfies the
-sheaf condition on it, then the presheaf satisfies the sheaf condition on the original family.
-The intersections with each original member form a finite cover, so separatedness on these
-intersections gives uniqueness on that member. -/
-theorem isSheafFor_ofArrows_of_refinement
-    {ι κ : Type*} [Finite κ] (U : ι → AffinoidSubdomain K A)
-    (V : κ → AffinoidSubdomain K A)
-    (hcov : ∀ x, ∃ j, x ∈ V j) (href : ∀ j, ∃ i, V j ≤ U i)
-    (hV : (Presieve.ofArrows V fun _ ↦ homOfLE le_top).IsSheafFor
-      (presheaf ⋙ forget (CommAlgCat K))) :
-    (Presieve.ofArrows U fun _ ↦ homOfLE le_top).IsSheafFor (presheaf ⋙ forget (CommAlgCat K)) := by
-  refine Presieve.isSheafFor_ofArrows_of_factorsThru _
-    (fun i ↦ Presieve.ofArrows (fun j ↦ U i ⊓ V j) fun _ ↦ homOfLE inf_le_left)
-    (fun i ↦ isSeparatedFor_of_finite_cover _ (fun _ ↦ inf_le_left)
-      (fun x hx ↦ (hcov x).imp fun _ hj ↦ (mem_inf _ _ x).mpr ⟨hx, hj⟩) _
-      fun j ↦ Presieve.ofArrows.mk j)
-    hV ?_ fun i ↦ ?_
-  · rintro _ _ ⟨j⟩
-    obtain ⟨i, hij⟩ := href j
-    exact ⟨U i, homOfLE hij, _, Presieve.ofArrows.mk i, Subsingleton.elim _ _⟩
-  · rintro _ _ ⟨j⟩
-    exact ⟨V j, homOfLE inf_le_right, _, Presieve.ofArrows.mk j, Subsingleton.elim _ _⟩
-
 
 /-- **Gluing along finite rational covers.** Let `A` be an affinoid algebra and `U` a finite
 family of affinoid subdomains of `Sp A` that are rational domains and cover `Sp A`. Then the
