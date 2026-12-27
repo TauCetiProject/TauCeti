@@ -89,7 +89,7 @@ theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) 
     calc ‖G x‖ ≤ (t * x) ^ 2 / 2 := norm_exp_ofReal_mul_I_sub_one_sub_le (t * x)
       _ = t ^ 2 / 2 * x ^ 2 := by ring
   have hGi : Integrable G T.levyMeasure :=
-    (hν.const_mul (t ^ 2 / 2)).mono' (by fun_prop) (ae_of_all _ hG)
+    integrable_cexp_ofReal_mul_I_sub_one_sub hν t
   have hSi : Integrable (fun x ↦ ((S.indicator id x : ℝ) : ℂ)) T.levyMeasure :=
     (hν.integrableOn_id_compl_Icc_of_sq.integrable_indicator measurableSet_Icc.compl).ofReal
   have hsplit (x : ℝ) :

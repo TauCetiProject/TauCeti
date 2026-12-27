@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 public import TauCeti.Data.Real.Truncation
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 
 /-!
@@ -335,7 +336,7 @@ theorem re_exponent (T : LevyTriplet) (t : ℝ) :
 /-- The real part of the Lévy–Khintchine exponent is nonpositive. -/
 theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0 := by
   rw [T.re_exponent, neg_nonpos]
-  exact add_nonneg (by positivity) (integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one _))
+  exact add_nonneg (by positivity) (T.levyMeasure.integral_one_sub_cos_mul_nonneg t)
 
 /-- The exponential of the real part of the Lévy–Khintchine exponent is at most one. -/
 theorem exp_re_exponent_le_one (T : LevyTriplet) (t : ℝ) :
