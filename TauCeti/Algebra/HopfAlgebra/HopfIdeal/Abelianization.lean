@@ -16,26 +16,26 @@ import Mathlib.RingTheory.HopfAlgebra.Convolution
 # The abelianization of a Hopf algebra
 
 The commutator ideal of a bialgebra `H` over a commutative ring is a coideal, and for a Hopf
-algebra it is a Hopf ideal. Hence `H ⧸ Ideal.commutator H` is a commutative bialgebra, resp.
+algebra it is a Hopf ideal. Hence `H ⧸ TauCeti.commutatorIdeal H` is a commutative bialgebra, resp.
 a commutative Hopf algebra: the abelianization of `H`.
 
 A bialgebra morphism from `H` to a commutative bialgebra factors through the abelianization by
-`Bialgebra.Quotient.liftBialgHom` and `Ideal.commutator_le_ker`, uniquely by
+`Bialgebra.Quotient.liftBialgHom` and `RingHom.commutatorIdeal_le_ker`, uniquely by
 `Bialgebra.Quotient.liftBialgHom_unique`. For points with values in a commutative algebra `A`,
 the factorization is an isomorphism of convolution monoids.
 
 ## Main declarations
 
-* `Ideal.commutatorQuotientPointsMulEquiv`: the `A`-points of the abelianization of `H` are the
-  `A`-points of `H`, as convolution monoids.
+* `TauCeti.commutatorIdealQuotientPointsMulEquiv`: the point monoids of the abelianization and of
+  `H` are isomorphic.
 -/
 
 public section
 
-open WithConv
+open WithConv Ideal
 open scoped TensorProduct
 
-namespace Ideal
+namespace TauCeti
 
 variable (R H : Type*) [CommRing R] [Ring H]
 
@@ -44,53 +44,70 @@ section Bialgebra
 variable [Bialgebra R H]
 
 /-- The commutator ideal of a bialgebra is a coideal. -/
-instance : ((commutator H).restrictScalars R).IsCoideal where
-  counit_eq_zero _ hx := commutator_le_ker (Bialgebra.counitAlgHom R H : H →+* R) hx
+instance : ((commutatorIdeal H).restrictScalars R).IsCoideal where
+  counit_eq_zero _ hx :=
+    RingHom.mem_ker.mp ((Bialgebra.counitAlgHom R H : H →+* R).commutatorIdeal_le_ker hx)
   map_mkQ_comul_eq_zero _ hx :=
-    commutator_le_ker ((Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R (commutator H))
-      (Ideal.Quotient.mkₐ R (commutator H))).comp (Bialgebra.comulAlgHom R H)).toRingHom hx
+    -- The tensor map of mkQ is the underlying linear map of the algebra map of mkₐ.
+    RingHom.mem_ker.mp (((Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R (commutatorIdeal H))
+      (Ideal.Quotient.mkₐ R (commutatorIdeal H))).comp
+        (Bialgebra.comulAlgHom R H)).toRingHom.commutatorIdeal_le_ker hx)
 
-variable (A : Type*) [CommRing A] [Algebra R A]
+variable (A : Type*) [CommSemiring A] [Algebra R A]
 
 /-- The `A`-points of the abelianization of `H` are the `A`-points of `H`, for a commutative
 algebra `A`: precomposition with the quotient map is an isomorphism of convolution monoids. -/
-noncomputable def commutatorQuotientPointsMulEquiv :
-    WithConv (H ⧸ commutator H →ₐ[R] A) ≃* WithConv (H →ₐ[R] A) :=
-  MulEquiv.ofBijective (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutator H)))
+noncomputable def commutatorIdealQuotientPointsMulEquiv :
+    WithConv (H ⧸ commutatorIdeal H →ₐ[R] A) ≃* WithConv (H →ₐ[R] A) :=
+  MulEquiv.ofBijective (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)))
     ⟨BialgHom.mapDomain_injective_of_surjective _
         (Bialgebra.Quotient.mkBialgHom_surjective _),
-      fun f ↦ ⟨toConv (Ideal.Quotient.liftₐ (commutator H) f.ofConv
-        fun _ hx ↦ commutator_le_ker (f.ofConv : H →+* A) hx),
-        ofConv_injective <| AlgHom.ext fun _ ↦ BialgHom.mapDomain_apply_apply _ _ _⟩⟩
+      fun f ↦ by
+        have hf : ∀ a, a ∈ commutatorIdeal H → f.ofConv a = 0 :=
+          fun _ hx ↦ (RingHom.mem_ker (f := f.ofConv.toRingHom)).mp
+            (f.ofConv.toRingHom.commutatorIdeal_le_ker hx)
+        refine ⟨toConv (Ideal.Quotient.liftₐ (commutatorIdeal H) f.ofConv hf),
+          ofConv_injective <| AlgHom.ext fun x ↦ ?_⟩
+        rw [BialgHom.mapDomain_apply_apply, Bialgebra.Quotient.mkBialgHom_apply,
+          Ideal.Quotient.liftₐ_apply]
+        exact Ideal.Quotient.lift_mk (commutatorIdeal H) (a := x) f.ofConv.toRingHom hf⟩
 
 /-- The point of `H` given by a point of the abelianization evaluates it on the quotient class. -/
 @[simp]
-theorem commutatorQuotientPointsMulEquiv_apply_apply
-    (f : WithConv (H ⧸ commutator H →ₐ[R] A)) (h : H) :
-    commutatorQuotientPointsMulEquiv R H A f h = f.ofConv (Ideal.Quotient.mk _ h) :=
-  BialgHom.mapDomain_apply_apply _ _ _
+theorem commutatorIdealQuotientPointsMulEquiv_apply_apply
+    (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) (h : H) :
+    commutatorIdealQuotientPointsMulEquiv R H A f h = f.ofConv (Ideal.Quotient.mk _ h) :=
+  by
+    -- The forward function of MulEquiv.ofBijective is the original mapDomain.
+    rw [commutatorIdealQuotientPointsMulEquiv]
+    exact (BialgHom.mapDomain_apply_apply _ _ _).trans
+      (congrArg f.ofConv (Bialgebra.Quotient.mkBialgHom_apply _ h))
 
 /-- The inverse isomorphism factors a point of `H` through the abelianization. -/
 @[simp]
-theorem commutatorQuotientPointsMulEquiv_symm_apply_mk (f : WithConv (H →ₐ[R] A)) (h : H) :
-    (commutatorQuotientPointsMulEquiv R H A).symm f (Ideal.Quotient.mk _ h) = f.ofConv h := by
-  rw [← commutatorQuotientPointsMulEquiv_apply_apply, MulEquiv.apply_symm_apply]
+theorem commutatorIdealQuotientPointsMulEquiv_symm_apply_mk (f : WithConv (H →ₐ[R] A)) (h : H) :
+    (commutatorIdealQuotientPointsMulEquiv R H A).symm f (Ideal.Quotient.mk _ h) = f.ofConv h := by
+  rw [← commutatorIdealQuotientPointsMulEquiv_apply_apply, MulEquiv.apply_symm_apply]
+
+/-- Precomposition by the quotient map commutes with change of value algebra. -/
+theorem commutatorIdealQuotientPointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra R B]
+    (φ : A →ₐ[R] B) (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) :
+    commutatorIdealQuotientPointsMulEquiv R H B (AlgHom.mapValue φ f) =
+      AlgHom.mapValue φ (commutatorIdealQuotientPointsMulEquiv R H A f) := by
+  rw [commutatorIdealQuotientPointsMulEquiv, commutatorIdealQuotientPointsMulEquiv]
+  exact BialgHom.mapDomain_mapValue_apply _ φ f
 
 end Bialgebra
 
 /-- The commutator ideal of a Hopf algebra is a Hopf ideal. -/
-instance [HopfAlgebra R H] : (commutator H).IsHopfIdeal R where
+instance [HopfAlgebra R H] : (commutatorIdeal H).IsHopfIdeal R where
   antipode_mem x hx := by
-    rw [commutator_def] at hx ⊢
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨⟨a, b⟩, rfl⟩ := hx
-      simp only [map_sub, HopfAlgebra.antipode_mul_antidistrib]
-      exact subset_span ⟨(_, _), rfl⟩
-    | zero => simp
-    | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-    | smul a x _ hx =>
-      rw [smul_eq_mul, HopfAlgebra.antipode_mul_antidistrib, ← commutator_def] at *
-      exact mul_mem_right _ _ hx
+    let f := (AlgHom.op (Ideal.Quotient.mkₐ R (commutatorIdeal H))).comp
+      (HopfAlgebra.antipodeAlgHomOp R H)
+    have h := RingHom.mem_ker.mp (f.toRingHom.commutatorIdeal_le_ker hx)
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    apply MulOpposite.op_injective
+    -- The composite applies the antipode and then the opposite quotient map.
+    exact h
 
-end Ideal
+end TauCeti

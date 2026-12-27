@@ -85,13 +85,6 @@ section Lift
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- If `π⁺(x)` is idempotent, then `exp (2πi x)` lifts the identity matrix. -/
-private theorem map_exp_eq_one {x : Matrix n n (Unitization ℂ A)}
-    (hx : IsIdempotentElem (x.map (Unitization.starMap π))) :
-    (exp ((2 * Real.pi * Complex.I) • x)).map (Unitization.starMap π) = 1 := by
-  rw [← exp_smul_map (Unitization.starMap π) (Unitization.continuous_starMap π)]
-  open scoped Matrix.Norms.Operator in exact hx.exp_two_pi_I_smul
-
 /-- The matrices `exp (2πi x)` form a continuous family of invertible matrices in the identity
 component. -/
 private theorem exists_continuous_units_exp :
@@ -116,7 +109,7 @@ theorem exists_units_map_starMap_eq_exp (hι : Function.Injective ι)
       exp ((2 * Real.pi * Complex.I) • x) := by
   obtain ⟨E, -, -, hE⟩ := exists_continuous_units_exp (A := A) (n := n)
   obtain ⟨u, hu⟩ := exists_units_map_starMap_eq_of_units_map_starMap_eq_one hι h
-    (g := E x) (Units.ext (by simpa [hE] using map_exp_eq_one hx))
+    (g := E x) (Units.ext (by simpa [hE] using map_exp_two_pi_I_smul_eq_one hx))
   exact ⟨u, by simpa [hE] using congrArg Units.val hu⟩
 
 /-- If the lift `x` is self-adjoint, the invertible matrix over `J⁺` with image `exp (2πi x)` is
@@ -390,7 +383,7 @@ theorem exponentialMap_of_mk (hι : Function.Injective ι) (hπ : Function.Surje
     exponentialMap ι π hι hπ h (GrothendieckAddGroup.of (ProjectionMonoid.mk e he)) =
       Additive.ofMul (StableComponentGroup.mk _ k u) := by
   subst hx
-  rw [exponentialMap, GrothendieckAddGroup.lift_apply_of, expProjectionMonoid_mk,
+  rw [exponentialMap, GrothendieckAddGroup.lift_of, expProjectionMonoid_mk,
     expClass_eq hι hπ (fun a ↦ (h a).1) he (.refl he) hu]
 
 /-- The exponential map vanishes on the class of a projection over `Q⁺` which lifts to an idempotent
