@@ -27,7 +27,8 @@ Finally, when `s` has degree one, the fraction field of `A` is `A_{(0)}(s)`, wit
 transcendental over `A_{(0)}`: a homogeneous element `a` of degree `d` is `(a / sᵈ) · sᵈ`, and
 clearing the homogeneous denominators of a polynomial relation for `s` over `A_{(0)}` gives a sum
 of homogeneous elements of pairwise distinct degrees. Transcendence holds for any nonzero `s` of
-positive degree.
+positive degree, and more generally, in the total fraction ring of any `ℕ`-graded ring, for every
+homogeneous nonzerodivisor of positive degree.
 
 ## Main definitions
 
@@ -42,7 +43,7 @@ positive degree.
   every nonzero homogeneous `s` of positive degree.
 * `HomogeneousLocalization.adjoin_algebraMap_eq_top`: the fraction field of `A` is generated over
   `A_{(0)}` by any nonzero `s` of degree one.
-* `HomogeneousLocalization.transcendental_algebraMap`: a nonzero homogeneous element of positive
+* `HomogeneousLocalization.transcendental_algebraMap`: a homogeneous nonzerodivisor of positive
   degree is transcendental over `A_{(0)}`.
 -/
 
@@ -87,6 +88,7 @@ noncomputable abbrev Away.algebraNonZeroDivisors {f : A} (hf : f ∈ nonZeroDivi
   (mapId 𝒜 (Submonoid.powers_le.mpr hf)).toAlgebra
 
 /-- The inclusion `A_{(f)} → A_{(0)}` sends the fraction `a / fⁿ` to itself. -/
+@[simp]
 theorem Away.val_algebraMap_mk {f : A} (hf0 : f ∈ nonZeroDivisors A) {d : ι} (hf : f ∈ 𝒜 d)
     (n : ℕ) {a : A} (ha : a ∈ 𝒜 (n • d)) :
     letI := Away.algebraNonZeroDivisors 𝒜 hf0
@@ -193,9 +195,9 @@ theorem adjoin_algebraMap_eq_top [IsDomain A] (hs : s ∈ 𝒜 1) (hs0 : s ∈ n
   exact div_mem (hA r) (hA t)
 
 /-- **A homogeneous element of positive degree is transcendental over the degree-zero part**:
-in the fraction field of an `ℕ`-graded domain `A`, a nonzero homogeneous `s` of positive degree
-satisfies no nonzero polynomial with coefficients in `A_{(0)}`. -/
-theorem transcendental_algebraMap [IsDomain A] {d : ℕ} (hs : s ∈ 𝒜 d) (hd : 0 < d)
+in the total fraction ring of an `ℕ`-graded ring `A`, a homogeneous nonzerodivisor `s` of positive
+degree satisfies no nonzero polynomial with coefficients in `A_{(0)}`. -/
+theorem transcendental_algebraMap {d : ℕ} (hs : s ∈ 𝒜 d) (hd : 0 < d)
     (hs0 : s ∈ nonZeroDivisors A) :
     Transcendental (HomogeneousLocalization 𝒜 (nonZeroDivisors A))
       (algebraMap A (FractionRing A) s) := by
@@ -243,11 +245,10 @@ theorem transcendental_algebraMap [IsDomain A] {d : ℕ} (hs : s ∈ 𝒜 d) (hd
   have hc : algebraMap (HomogeneousLocalization 𝒜 (nonZeroDivisors A)) (FractionRing A)
       (c k₀) = 0 := by
     have h := hBc k₀ hk₀
-    rw [(mul_eq_zero.mp hterm).resolve_right (pow_ne_zero _ (nonZeroDivisors.ne_zero hs0)),
-      map_zero] at h
-    exact (mul_eq_zero.mp h).resolve_left
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hB)
-  exact Polynomial.mem_support_iff.mp hk₀ (val_injective _ (by rwa [val_zero]))
+    rw [(mul_right_mem_nonZeroDivisors_eq_zero_iff (pow_mem hs0 k₀)).mp hterm, map_zero] at h
+    exact (IsLocalization.map_units (FractionRing A) ⟨B, hB⟩).mul_right_eq_zero.mp h
+  rw [HomogeneousLocalization.algebraMap_apply] at hc
+  exact Polynomial.mem_support_iff.mp hk₀ (val_injective _ (hc.trans val_zero.symm))
 
 end NatGraded
 

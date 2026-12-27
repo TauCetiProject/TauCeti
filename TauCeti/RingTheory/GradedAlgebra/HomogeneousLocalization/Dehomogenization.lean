@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Quotient
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -63,12 +64,6 @@ open MvPolynomial HomogeneousLocalization
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace HomogeneousIdeal
-
-/-- The class of each coordinate `Xⱼ` has degree one, for any set of coordinates. -/
-theorem mk_X_mem_quotientGrading {σ R : Type*} [CommRing R]
-    (I : HomogeneousIdeal (homogeneousSubmodule σ R)) (j : σ) :
-    Ideal.Quotient.mk I.toIdeal (X j) ∈ I.quotientGrading 1 :=
-  TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ (isHomogeneous_X R j)
 
 variable {R : Type*} [CommRing R] {n : ℕ}
   (I : HomogeneousIdeal (homogeneousSubmodule (Fin (n + 1)) R))

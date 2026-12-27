@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
-public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogenization
+public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.FractionField
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Quotient
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 
@@ -51,8 +52,11 @@ coordinate `Xᵢ`. These facts hold for any graded domain and are specialized he
 * `QuadraticForm.isPrime_quadricIdeal`: the ideal of a quadric with irreducible coordinate
   polynomial is prime.
 * `QuadraticForm.X_notMem_quadricIdeal`: no coordinate `Xᵢ` lies in the ideal of a quadric.
-* `QuadraticForm.extendScalars_apply_genericPoint`, `QuadraticForm.genericPoint_self`: the
-  generic point is a zero of `Q` over `K(Q)` with `i`-th coordinate `1`.
+* `QuadraticForm.extendScalars_apply_genericPoint`, `QuadraticForm.genericPoint_self`,
+  `QuadraticForm.genericPoint_ne_zero`: the generic point is a nonzero zero of `Q` over `K(Q)` with
+  `i`-th coordinate `1`.
+* `QuadraticForm.algebraMap_genericPoint`: in the fraction field of the coordinate ring, the
+  generic point is `(Xⱼ / Xᵢ)ⱼ`.
 * `QuadraticForm.not_anisotropic_extendScalars_functionField`: **`Q` is isotropic over the function
   field of its quadric**.
 * `QuadraticForm.isFractionRing_away`: **affine charts**: the function field is the fraction field
@@ -163,6 +167,7 @@ noncomputable def genericPoint (hQ : Irreducible Q.toMvPolynomial) (i : ι) : ι
 
 /-- In the fraction field of the coordinate ring, the `j`-th coordinate of the generic point is the
 fraction `Xⱼ / Xᵢ`. -/
+@[simp]
 theorem val_genericPoint (hQ : Irreducible Q.toMvPolynomial) (i j : ι) :
     (genericPoint hQ i j).val =
       Localization.mk (Ideal.Quotient.mk (quadricIdeal Q).toIdeal (X j))
@@ -178,8 +183,29 @@ theorem genericPoint_self (hQ : Irreducible Q.toMvPolynomial) (i : ι) : generic
     exact Localization.mk_self (⟨_, mk_X_mem_nonZeroDivisors hQ i⟩ :
       nonZeroDivisors (MvPolynomial ι K ⧸ (quadricIdeal Q).toIdeal)))
 
+/-- The `j`-th coordinate of the generic point, viewed in the fraction field of the coordinate
+ring, is the quotient `Xⱼ / Xᵢ` of the classes of the coordinates.
+
+This is not a simp lemma: simp already rewrites its left-hand side with
+`HomogeneousLocalization.algebraMap_apply` and `QuadraticForm.val_genericPoint`. -/
+theorem algebraMap_genericPoint (hQ : Irreducible Q.toMvPolynomial) (i j : ι) :
+    algebraMap Q.functionField (FractionRing (MvPolynomial ι K ⧸ (quadricIdeal Q).toIdeal))
+      (genericPoint hQ i j) =
+      IsLocalization.mk' _ (Ideal.Quotient.mk (quadricIdeal Q).toIdeal (X j))
+        (⟨_, mk_X_mem_nonZeroDivisors hQ i⟩ :
+          nonZeroDivisors (MvPolynomial ι K ⧸ (quadricIdeal Q).toIdeal)) := by
+  rw [HomogeneousLocalization.algebraMap_apply, val_genericPoint, Localization.mk_eq_mk']
+
+/-- The generic point is nonzero, as its `i`-th coordinate is `1`. -/
+theorem genericPoint_ne_zero (hQ : Irreducible Q.toMvPolynomial) (i : ι) :
+    genericPoint hQ i ≠ 0 := by
+  have := (isField_functionField hQ).nontrivial
+  intro h
+  simpa using congrFun h i
+
 /-- **The generic point is a zero of `Q`**: over the function field of the quadric,
 `Q((Xⱼ / Xᵢ)ⱼ) = Q(X) / Xᵢ² = 0`. -/
+@[simp]
 theorem extendScalars_apply_genericPoint (hQ : Irreducible Q.toMvPolynomial) (i : ι) :
     extendScalars Q.functionField Q (genericPoint hQ i) = 0 := by
   set R := MvPolynomial ι K ⧸ (quadricIdeal Q).toIdeal
@@ -188,12 +214,13 @@ theorem extendScalars_apply_genericPoint (hQ : Irreducible Q.toMvPolynomial) (i 
     (IsScalarTower.toAlgHom K R (FractionRing R)).comp (Ideal.Quotient.mkₐ K _)
   -- in `Frac R`, the generic point is the vector of classes of the coordinates divided by `Xᵢ`
   have hv : algebraMap Q.functionField (FractionRing R) ∘ genericPoint hQ i =
-      Localization.mk 1 (⟨_, mk_X_mem_nonZeroDivisors hQ i⟩ : nonZeroDivisors R) • (φ ∘ X) := by
+      IsLocalization.mk' (FractionRing R) (1 : R)
+        (⟨_, mk_X_mem_nonZeroDivisors hQ i⟩ : nonZeroDivisors R) • (φ ∘ X) := by
     funext j
-    rw [Function.comp_apply, HomogeneousLocalization.algebraMap_apply, val_genericPoint,
-      Pi.smul_apply, Function.comp_apply, smul_eq_mul]
-    rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, IsScalarTower.coe_toAlgHom',
-      ← Localization.mk_one_eq_algebraMap, Localization.mk_mul, one_mul, mul_one]
+    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, φ, AlgHom.comp_apply,
+      IsScalarTower.coe_toAlgHom']
+    rw [algebraMap_genericPoint, IsLocalization.mk'_eq_mul_mk'_one, mul_comm,
+      Ideal.Quotient.mkₐ_eq_mk]
   -- `Q(X)` is the generator of the ideal, so its class vanishes
   have hQX : φ (extendScalars (MvPolynomial ι K) Q X) = 0 := by
     rw [extendScalars_apply_eq_aeval, aeval_X_left_apply, AlgHom.comp_apply,
@@ -213,11 +240,7 @@ theorem not_anisotropic_extendScalars_functionField (hQ : Irreducible Q.toMvPoly
   · refine absurd ((QuadraticMap.toMvPolynomial_eq_zero_iff Q).mpr (QuadraticMap.ext fun x ↦ ?_))
       hQ.ne_zero
     simp [Subsingleton.elim x 0]
-  have := (isField_functionField hQ).nontrivial
-  intro h
-  have h1 := congrFun (h _ (extendScalars_apply_genericPoint hQ i)) i
-  rw [genericPoint_self, Pi.zero_apply] at h1
-  exact one_ne_zero h1
+  exact fun h ↦ genericPoint_ne_zero hQ i (h _ (extendScalars_apply_genericPoint hQ i))
 
 section Fact
 
