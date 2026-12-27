@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
@@ -15,7 +16,8 @@ import TauCeti.Algebra.MonoidAlgebra.MapDomain
 This identifies the bialgebra counit with the augmentation used in the ideal-theoretic
 exactness of monoid algebras, and the bialgebra map induced by a monoid homomorphism with the
 ring map `MonoidAlgebra.mapDomainRingHom` appearing there. In particular, a surjective monoid
-homomorphism induces a surjective bialgebra map of monoid algebras.
+homomorphism induces a surjective bialgebra map of monoid algebras. For an injective monoid
+homomorphism, the restriction of coefficients is a linear left inverse of the bialgebra map.
 -/
 
 public section
@@ -56,5 +58,19 @@ theorem mapDomainBialgHom_injective_of_injective (R : Type*) {M N : Type*} [Comm
   intro x y h
   rw [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomainRingHom_apply] at h
   exact MonoidAlgebra.mapDomain_injective hf h
+
+/-- For an injective monoid homomorphism `f`, the restriction of coefficients along `f` is a linear
+left inverse of the bialgebra map induced by `f`. -/
+theorem comapDomainLinearMap_comp_mapDomainBialgHom {R M N : Type*} [CommSemiring R] [Monoid M]
+    [Monoid N] (f : M →* N) (hf : Function.Injective f) :
+    MonoidAlgebra.comapDomainLinearMap f hf ∘ₗ
+      (MonoidAlgebra.mapDomainBialgHom R f :
+        MonoidAlgebra R M →ₐ[R] MonoidAlgebra R N).toLinearMap = .id := by
+  refine LinearMap.ext fun x ↦ ?_
+  have h : MonoidAlgebra.mapDomainBialgHom R f x = MonoidAlgebra.mapDomain f x :=
+    MonoidAlgebra.ext <| by
+      rw [MonoidAlgebra.coeff_mapDomainBialgHom_apply, MonoidAlgebra.coeff_mapDomain]
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, h,
+    MonoidAlgebra.comapDomainLinearMap_mapDomain, LinearMap.id_apply]
 
 end TauCeti.MonoidAlgebra

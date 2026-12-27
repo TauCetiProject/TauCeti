@@ -26,6 +26,7 @@ domain for some `m ≠ 0`.
 * `Submonoid.isSumSq_algebraMap_iff`: sums of squares in a localization, without denominators.
 * `TauCeti.IsFractionRing.isSumSq_algebraMap_iff`: the case of the fraction ring of a nontrivial
   semiring without zero divisors, for instance the fraction field of a domain.
+* `TauCeti.IsFractionRing.exists_div_eq_sum_sq`: from the field of fractions to a larger field.
 -/
 
 public section
@@ -68,3 +69,15 @@ theorem TauCeti.IsFractionRing.isSumSq_algebraMap_iff {A : Type*} [CommSemiring 
     IsSumSq (algebraMap A K a) ↔ ∃ m ≠ 0, IsSumSq (m ^ 2 * a) := by
   simp only [(nonZeroDivisors A).isSumSq_algebraMap_iff K,
     mem_nonZeroDivisors_iff_ne_zero]
+
+/-- Let `K` be a semifield of fractions of `A`, and `F` a semifield that contains `A`. If a quotient
+`p / q` of elements of `A` is a sum of squares indexed by `ι` in `K`, then it is one in `F`. -/
+theorem TauCeti.IsFractionRing.exists_div_eq_sum_sq {A K F ι : Type*} [CommSemiring A]
+    [Semifield K] [Algebra A K] [IsFractionRing A K] [Semifield F] [Algebra A F] [FaithfulSMul A F]
+    [Fintype ι] {p q : A} (h : ∃ v : ι → K, algebraMap A K p / algebraMap A K q = ∑ i, v i ^ 2) :
+    ∃ v : ι → F, algebraMap A F p / algebraMap A F q = ∑ i, v i ^ 2 := by
+  obtain ⟨v, hv⟩ := h
+  have := (algebraMap A F).domain_nontrivial
+  let g : K →+* F := IsLocalization.lift (M := nonZeroDivisors A) fun y ↦ .mk0 _ <|
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A F)).2 (nonZeroDivisors.coe_ne_zero y)
+  exact ⟨fun i ↦ g (v i), by simpa [g] using congrArg g hv⟩

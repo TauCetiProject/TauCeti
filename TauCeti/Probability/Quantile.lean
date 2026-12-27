@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Monotone
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
 
 /-!
 # The quantile function of a real law
@@ -145,6 +146,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
   integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
   the levels `Ioo 0 t` for `t < 1`;
+* `MeasureTheory.Measure.setIntegral_quantile_add_setIntegral_quantile_eq_integral` — the lower
+  quantile integral `∫ u in Ioo 0 p, μ.quantile u` and the upper one at the same level add up to
+  the mean, so for laws with equal means comparing either one compares the other;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
   of a uniform variable has that function as its quantile function, almost everywhere;
 * `MeasureTheory.Measure.cdf_map_eq_volume_restrict` — the probability integral transform for an
@@ -271,30 +275,28 @@ theorem quantile_map_abs (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] [μ.
       exact measureReal_mono (Iic_subset_Iio.2 (by linarith))
     constructor <;> intro h <;> linarith
 
+/-- The Galois characterization of the quantile at a positive level that some point reaches. This
+covers the endpoint level `1` for a law reaching full cumulative mass, such as a law carried by a
+finite set. -/
+theorem quantile_le_iff_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
+    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : μ.quantile t ≤ x ↔ t ≤ cdf μ x := by
+  rw [quantile_def]
+  exact (monotone_cdf μ).csInf_setOf_le_le_iff
+    (isRightContinuous_iff_continuousWithinAt_Ici.2 (cdf μ).right_continuous) hne
+    (bddBelow_setOf_le_cdf μ h0)
+
 /-- The cumulative distribution function at the quantile reaches the level whenever some point
 reaches it, the endpoint level `1` included. -/
 theorem le_cdf_quantile_of_nonempty (μ : Measure ℝ) (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) :
     t ≤ cdf μ (μ.quantile t) := by
-  have key : ∀ r : Ioi (μ.quantile t), t ≤ cdf μ r := by
-    rintro ⟨r, hr⟩
-    rw [mem_Ioi, quantile_def] at hr
-    obtain ⟨y, hy, hyr⟩ := exists_lt_of_csInf_lt hne hr
-    exact hy.trans (monotone_cdf μ hyr.le)
-  have h := le_ciInf key
-  rwa [StieltjesFunction.iInf_Ioi_eq] at h
+  rcases le_or_gt t 0 with h0 | h0
+  · exact h0.trans (cdf_nonneg μ _)
+  · exact (quantile_le_iff_of_nonempty μ h0 hne).1 le_rfl
 
 /-- The cumulative distribution function at the quantile reaches every level strictly below
 `1`. -/
 theorem le_cdf_quantile (μ : Measure ℝ) (h1 : t < 1) : t ≤ cdf μ (μ.quantile t) :=
   le_cdf_quantile_of_nonempty μ (nonempty_setOf_le_cdf μ h1)
-
-/-- The Galois characterization of the quantile at a positive level that some point reaches. This
-covers the endpoint level `1` for a law reaching full cumulative mass, such as a law carried by a
-finite set. -/
-theorem quantile_le_iff_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
-    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : μ.quantile t ≤ x ↔ t ≤ cdf μ x :=
-  ⟨fun h ↦ (le_cdf_quantile_of_nonempty μ hne).trans (monotone_cdf μ h),
-    fun h ↦ by rw [quantile_def]; exact csInf_le (bddBelow_setOf_le_cdf μ h0) h⟩
 
 /-- **The Galois characterization of the quantile.** For a level strictly between `0` and `1`,
 the quantile lies below a point exactly when the cumulative distribution function at that point
@@ -343,6 +345,12 @@ yet reached that level. -/
 theorem lt_quantile_iff (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
     x < μ.quantile t ↔ cdf μ x < t :=
   lt_quantile_iff_of_nonempty μ h0 (nonempty_setOf_le_cdf μ h1)
+
+/-- For a probability measure, a point lies strictly below the quantile at the level `1 - t` exactly
+when the mass to its right is larger than `t`. -/
+theorem lt_quantile_one_sub_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t)
+    (h1 : t < 1) : x < μ.quantile (1 - t) ↔ t < μ.real (Ioi x) := by
+  rw [measureReal_Ioi_eq_one_sub_cdf, lt_quantile_iff μ (by linarith) (by linarith), lt_sub_comm]
 
 /-- If the cdf is everywhere positive, quantiles tend to minus infinity as the level decreases
 to zero. -/
@@ -1208,6 +1216,33 @@ theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbability
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
   · simp
   exact setIntegral_comp_quantile_eq_integral μ aestronglyMeasurable_id
+
+/-- **Lower and upper quantile integrals add up to the mean.** For a law with finite first moment
+and every level `p`, `(∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x dμ`. The
+levels outside `(0, 1)` contribute nothing, since there the quantile function takes the value `0`
+except at the single level `1`. -/
+theorem setIntegral_quantile_add_setIntegral_quantile_eq_integral {μ : Measure ℝ}
+    [IsZeroOrProbabilityMeasure μ] (hμ : Integrable id μ) (p : ℝ) :
+    (∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x, x ∂μ := by
+  have hint : IntegrableOn μ.quantile (Ioo 0 1) := (integrableOn_quantile_iff μ).2 hμ
+  rw [← setIntegral_quantile_eq_integral μ]
+  rcases le_or_gt p 0 with hp0 | hp0
+  · -- No level lies in `Ioo 0 p`, and the quantile function vanishes on `Ioc p 0`.
+    rw [Ioo_eq_empty (not_lt.2 hp0), setIntegral_empty, zero_add]
+    exact setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
+      (Ioo_subset_Ioo_left hp0) fun u hu ↦
+        μ.quantile_of_nonpos (not_lt.1 fun h ↦ hu.2 ⟨h, hu.1.2⟩)
+  rcases le_or_gt 1 p with hp1 | hp1
+  · -- No level lies in `Ioo p 1`, and the quantile function vanishes on `Ioo 1 p`.
+    rw [Ioo_eq_empty (not_lt.2 hp1), setIntegral_empty, add_zero]
+    refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioo.nullMeasurableSet
+      (Ioo_subset_Ioo_right hp1) ?_
+    filter_upwards [volume.ae_ne (1 : ℝ)] with u hu1 hu
+    exact μ.quantile_of_one_lt (lt_of_le_of_ne (not_lt.1 fun h ↦ hu.2 ⟨hu.1.1, h⟩) hu1.symm)
+  · -- Split `Ioo 0 1` at `p`; the level `p` itself is a null set.
+    rw [setIntegral_congr_set Ioo_ae_eq_Ioc, ← Ioc_union_Ioo_eq_Ioo hp0.le hp1,
+      setIntegral_union (Ioc_disjoint_Ioi_same.mono_right Ioo_subset_Ioi_self) measurableSet_Ioo
+        (hint.mono_set (Ioc_subset_Ioo_right hp1)) (hint.mono_set (Ioo_subset_Ioo_left hp0.le))]
 
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can

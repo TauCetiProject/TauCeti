@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
+import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 
 /-!
 # Functoriality of geometric character groups
@@ -34,6 +38,9 @@ this functor to coordinate rings of tori is the character-lattice functor used i
   an isomorphism of Hopf algebras.
 * `TauCeti.CommHopfAlgCat.geometricCharacterRepresentation`: the absolute-Galois representation
   on geometric characters.
+* `TauCeti.CommHopfAlgCat.characterDualRepresentation`: the contragredient representation on
+  integral functionals on geometric characters. If the characters are finitely generated, then the
+  stabilizers are open (`TauCeti.CommHopfAlgCat.isOpen_stabilizer_characterDualRepresentation`).
 * `TauCeti.CommHopfAlgCat.geometricCharacterFunctor`: functoriality of that representation.
 
 ## References
@@ -131,6 +138,15 @@ theorem toMul_additiveCharacterMap {H K : _root_.CommHopfAlgCat.{u} k} (f : H �
     -- pointwise projection lemma specialized to the `Additive` wrapper.
     rfl
 
+/-- The multiplicative character underlying `additiveCharacterMap f x` is the image of that of `x`
+under the scalar extension of `f` to the algebraic closure. -/
+theorem toMul_additiveCharacterMap_eq_mapGroupLike {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
+    (x : additiveCharacterGroup H) :
+    (additiveCharacterMap f x).toMul =
+      (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure k) (AlgebraicClosure k))
+        f.hom).mapGroupLike x.toMul := by
+  rw [toMul_additiveCharacterMap, geometricCharacterMap_eq_mapGroupLike, hom_baseChangeMap]
+
 /-- The additive character map is equivariant for the absolute-Galois action. -/
 @[simp]
 theorem additiveCharacterMap_smul {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
@@ -197,6 +213,67 @@ theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.Co
     Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
       (geometricCharacterGroup H) sigma x = sigma • x := by
   rw [Representation.ofMulDistribMulAction_apply_apply, ← toMul_smul, ofMul_toMul]
+
+/-- The Galois action of `geometricCharacterRepresentation H` is the scalar action on additive
+characters. -/
+theorem geometricCharacterRepresentation_ρ_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
+    (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
+    (geometricCharacterRepresentation H).ρ sigma x = sigma • x := by
+  rw [Rep.ofMulDistribMulAction_ρ_apply_apply, ← toMul_smul, ofMul_toMul]
+
+/-- The contragredient action of the absolute Galois group on the integral functionals on the
+geometric characters. For a torus these functionals are the geometric cocharacters; see
+`TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual`. -/
+noncomputable def characterDualRepresentation (H : _root_.CommHopfAlgCat.{u} k) :
+    Representation ℤ (Field.absoluteGaloisGroup k) (Module.Dual ℤ (additiveCharacterGroup H)) :=
+  (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+    (geometricCharacterGroup H)).dual
+
+/-- `characterDualRepresentation H` is the contragredient of
+`geometricCharacterRepresentation H`. -/
+theorem characterDualRepresentation_eq_dual (H : _root_.CommHopfAlgCat.{u} k) :
+    characterDualRepresentation H = (geometricCharacterRepresentation H).ρ.dual := by
+  ext sigma mu x
+  rw [characterDualRepresentation, Representation.dual_apply_apply,
+    ofMulDistribMulAction_geometricCharacterGroup_apply_apply,
+    ← geometricCharacterRepresentation_ρ_apply_apply]
+  -- By definition, but not for `rw`, the carrier of `geometricCharacterRepresentation H` is
+  -- `additiveCharacterGroup H`.
+  exact (Representation.dual_apply_apply (geometricCharacterRepresentation H).ρ sigma mu x).symm
+
+/-- The Galois group acts on functionals through the inverse action on characters. -/
+@[simp]
+theorem characterDualRepresentation_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
+    (sigma : Field.absoluteGaloisGroup k) (mu : Module.Dual ℤ (additiveCharacterGroup H))
+    (x : additiveCharacterGroup H) :
+    characterDualRepresentation H sigma mu x = mu (sigma⁻¹ • x) := by
+  rw [characterDualRepresentation, Representation.dual_apply_apply,
+    ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
+
+/-- Pulling functionals back along the character map of a morphism is equivariant. -/
+theorem characterDualRepresentation_comp_additiveCharacterMap
+    {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K) (sigma : Field.absoluteGaloisGroup k)
+    (mu : Module.Dual ℤ (additiveCharacterGroup K)) :
+    characterDualRepresentation H sigma (mu ∘ₗ additiveCharacterMap f) =
+      characterDualRepresentation K sigma mu ∘ₗ additiveCharacterMap f := by
+  ext x
+  simp
+
+/-- If the group of geometric characters is finitely generated, for instance for an affine group of
+finite type, then every integral functional on it has an open stabilizer in the absolute Galois
+group. For a torus this says that every cocharacter is defined over a finite extension. -/
+theorem isOpen_stabilizer_characterDualRepresentation (H : _root_.CommHopfAlgCat.{u} k)
+    [Module.Finite ℤ (additiveCharacterGroup H)] (mu : Module.Dual ℤ (additiveCharacterGroup H)) :
+    IsOpen ((characterDualRepresentation H).stabilizer mu : Set (Field.absoluteGaloisGroup k)) := by
+  have : (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+      (geometricCharacterGroup H)).IsSmooth := ⟨fun x ↦ by
+    convert stabilizer_additiveGroupLike_isOpen x using 1
+    ext sigma
+    rw [SetLike.mem_coe, SetLike.mem_coe, Representation.mem_stabilizer,
+      MulAction.mem_stabilizer_iff, ofMulDistribMulAction_geometricCharacterGroup_apply_apply]⟩
+  rw [characterDualRepresentation, ← Representation.mem_smoothVectors_iff,
+    Representation.smoothVectors_dual_eq_top]
+  exact Subrepresentation.mem_top
 
 /-- The additive character map bundled as an intertwining map between the geometric-character
 representations. -/

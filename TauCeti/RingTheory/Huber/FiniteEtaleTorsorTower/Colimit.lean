@@ -433,13 +433,18 @@ instance isInvariantSubring_colimPair_plus (P : Pair A) :
     rw [smul_toColim]
     exact (T.mem_colimPair_plus P).mpr ⟨i, _, IsInvariantSubring.smul_mem _ ha, rfl⟩
 
+/-- The limit group preserves the basic neighbourhoods `ϖⁿ • colim_i A_i°` of zero. -/
+theorem smul_mem_pow_smul_colimPowerBounded (g : T.group) (ϖ : A) (n : ℕ) {x : T.colim}
+    (hx : x ∈ ϖ ^ n • (T.colimPowerBounded : Set T.colim)) :
+    g • x ∈ ϖ ^ n • (T.colimPowerBounded : Set T.colim) := by
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact ⟨g • y, IsInvariantSubring.smul_mem g hy, (smul_comm g (ϖ ^ n) y).symm⟩
+
 /-- **The action of the limit group on the colimit is continuous**: the action map
 `G × A_∞ → A_∞` is continuous for the profinite topology of `G`. -/
 instance continuousSMul_colim : ContinuousSMul T.group T.colim := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  refine continuousSMul_of_isOpen_stabilizer_of_hasBasis T.isOpen_stabilizer
-    (T.hasBasis_nhds_zero_colim hϖ) fun n _ g x hx ↦ ?_
-  obtain ⟨y, hy, rfl⟩ := hx
-  exact ⟨g • y, IsInvariantSubring.smul_mem g hy, (smul_comm g (ϖ ^ n) y).symm⟩
+  exact continuousSMul_of_isOpen_stabilizer_of_hasBasis T.isOpen_stabilizer
+    (T.hasBasis_nhds_zero_colim hϖ) fun n _ g _ ↦ T.smul_mem_pow_smul_colimPowerBounded g ϖ n
 
 end TauCeti.FiniteEtaleTorsorTower

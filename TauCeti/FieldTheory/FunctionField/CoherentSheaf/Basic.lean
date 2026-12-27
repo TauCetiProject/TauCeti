@@ -26,9 +26,16 @@ data come from a coherent sheaf exactly when almost all torsion submodules vanis
 `V` spans the lattice at almost all places. This file works with these families. The comparison with
 sheaves of modules on a scheme `X` is not made here.
 
-Without finiteness conditions these families are the objects of a comma category,
-`TauCeti.StalkFamily k F`, which is preadditive and has biproducts. Families are built with
-`StalkFamily.of` and `StalkFamily.homMk`, and `StalkFamily.toGeneric` is the map `E_P → V`.
+Without finiteness conditions, and without the condition on `F ⊗ E_P`, these families are the
+objects of a comma category, `TauCeti.StalkFamily k F`, which is preadditive and has biproducts.
+Families are built with `StalkFamily.of` and `StalkFamily.homMk`, and `StalkFamily.toGeneric` is the
+map `E_P → V`.
+
+For every such family, the *torsion* of `E` at `P` means the kernel of `E_P → V` in this file
+(`StalkFamily.torsion`), a *torsion-free* family is one for which all these maps are injective, and
+a *torsion family* is one with generic stalk zero (`StalkFamily.ofTorsion`). The kernel contains the
+torsion submodule of `E_P`, and equals it if `F ⊗ E_P → V` is injective, as it is for a coherent
+sheaf. In general it can be larger: if `V = 0` it is all of `E_P`, which can be free.
 
 The lattice at `P` is described by a *local basis*: a basis `c` of `V` such that the image of `E_P`
 consists of the vectors with coordinates in `𝒪_P`. If `c_P` is a local basis for every `P`, equal to
@@ -54,6 +61,8 @@ this quotient plus the degree of the torsion.
   and degree are well defined.
 * `TauCeti.StalkFamily.subsingleton_ofTorsion_hom`: there are no nonzero morphisms from a torsion
   family to a torsion-free one.
+* `TauCeti.StalkFamily.isoEquivOfInjective`: the isomorphisms of torsion-free families are the
+  linear equivalences of the generic stalks which preserve the lattices.
 * `TauCeti.StalkFamily.nonempty_iso_ofBases_biprod_ofTorsion`: the torsion is a direct summand.
 * `TauCeti.coherentSheafOfDegree_iff_exists_iso`: the coherent sheaves of rank `r` and degree `d`
   are the sums of a vector bundle of rank `r` and degree `d - l` and a torsion sheaf of degree `l`.
@@ -221,9 +230,10 @@ theorem hasLatticeDegree_iff {r : ℕ} {d : ℤ} : E.HasLatticeDegree r d ↔
 -- The lemmas `torsion_obj` and `ofTorsion_obj` are not simp lemmas: rewriting the object would keep
 -- the simp lemmas about `(torsion k F).map` and `(ofTorsion k F).obj T` from applying.
 variable (k F) in
-/-- The torsion submodules of the stalks: the kernels of the maps to the generic stalk. By
-definition the value of `(torsion k F).obj E` at `P` is
-`ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))`. -/
+/-- The kernels of the maps from the stalks to the generic stalk. For a coherent sheaf, or whenever
+the maps `F ⊗ E_P → V` are injective, these are the torsion submodules of the stalks; for a general
+family they can also contain elements that are not torsion. By definition the value of
+`(torsion k F).obj E` at `P` is `ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))`. -/
 @[expose, simps -isSimp obj]
 def torsion : StalkFamily k F ⥤ ∀ P : Place k F, ModuleCat.{u} P.integers where
   obj E P := ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))
@@ -296,7 +306,7 @@ theorem HasLatticeDegree.of_hom {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
 
 /-! ### Torsion -/
 
-/-- A morphism acts on the torsion submodules by restriction. -/
+/-- A morphism acts on the kernels of the maps to the generic stalks by restriction. -/
 @[simp]
 theorem coe_torsion_map_apply (f : E ⟶ E') (P : Place k F)
     (x : LinearMap.ker (E.toGeneric P)) :
@@ -353,6 +363,86 @@ theorem subsingleton_ofTorsion_hom (hE : ∀ P, Injective (E.toGeneric P))
     hE P (by rw [← right_toGeneric, hr, map_zero])
   exact ⟨fun f g ↦ hom_ext (fun P x ↦ by rw [hl, hl]) fun v ↦ by rw [hr, hr]⟩
 
+/-! ### Torsion-free families -/
+
+/-- Morphisms into a torsion-free family are determined by the map on generic stalks. -/
+theorem hom_ext_of_injective (hE' : ∀ P, Injective (E'.toGeneric P)) {f g : E ⟶ E'}
+    (h : f.right = g.right) : f = g :=
+  hom_ext (fun P x ↦ hE' P (by rw [← right_toGeneric, ← right_toGeneric, h])) fun v ↦ by rw [h]
+
+/-- A linear map of generic stalks which maps the images of the stalks into each other comes from a
+morphism, if the target is torsion-free. -/
+def homOfInjective (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
+    (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) : E ⟶ E' :=
+  -- `E.toGeneric P` is `E.hom P` as a semilinear map, so `φ P` is `g ∘ E.toGeneric P`.
+  let φ (P : Place k F) := ((ModuleCat.restrictScalars (algebraMap P.integers F)).map
+    (ModuleCat.ofHom g)).hom ∘ₗ (E.hom P).hom
+  homMk (fun P ↦ (φ P).codLift (E'.hom P).hom (hE' P) (h P)) g
+    fun P x ↦ (LinearMap.congr_fun ((φ P).comp_codLift _ (hE' P) (h P)) x).symm
+
+@[simp]
+theorem homOfInjective_right (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
+    (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) :
+    (homOfInjective hE' g h).right = ModuleCat.ofHom g := (rfl)
+
+/-- The isomorphisms between torsion-free families are the linear equivalences of the generic stalks
+which map the lattices onto each other. -/
+def isoEquivOfInjective (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) : (E ≅ E') ≃ {g : E.right ≃ₗ[F] E'.right //
+      ∀ P v, v ∈ Set.range (E.toGeneric P) ↔ g v ∈ Set.range (E'.toGeneric P)} where
+  toFun e := ⟨((Comma.snd _ _).mapIso e).toLinearEquiv, fun P v ↦ by
+    refine ⟨?_, ?_⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨(e.hom.left P).hom x, by simp [← right_toGeneric]⟩
+    · rintro ⟨y, hy⟩
+      exact ⟨(e.inv.left P).hom y, by simp [← right_toGeneric, hy]⟩⟩
+  invFun g :=
+    { hom := homOfInjective hE' g.val fun P x ↦ (g.property P _).mp ⟨x, rfl⟩
+      inv := homOfInjective hE g.val.symm fun P y ↦ (g.property P _).mpr
+        ⟨y, (g.val.apply_symm_apply _).symm⟩
+      hom_inv_id := hom_ext_of_injective hE <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+        simp
+      inv_hom_id := hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+        simp }
+  left_inv e := Iso.ext <| hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+    simp
+  right_inv g := Subtype.ext <| LinearEquiv.ext fun v ↦ by simp
+
+@[simp]
+theorem isoEquivOfInjective_apply (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (e : E ≅ E') (v : E.right) :
+    (isoEquivOfInjective hE hE' e).val v = e.hom.right.hom v := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_apply_symm (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (e : E ≅ E') (v : E'.right) :
+    (isoEquivOfInjective hE hE' e).val.symm v = e.inv.right.hom v := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_symm_apply_hom_right (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
+    ((isoEquivOfInjective hE hE').symm g).hom.right = ModuleCat.ofHom g.val.toLinearMap := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_symm_apply_inv_right (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
+    ((isoEquivOfInjective hE hE').symm g).inv.right = ModuleCat.ofHom g.val.symm.toLinearMap :=
+  (rfl)
+
+/-- The linear equivalence of the identity is the identity. -/
+@[simp]
+theorem isoEquivOfInjective_refl (hE : ∀ P, Injective (E.toGeneric P)) :
+    (isoEquivOfInjective hE hE (Iso.refl E)).val = LinearEquiv.refl F E.right :=
+  LinearEquiv.ext fun v ↦ by simp
+
+/-- The linear equivalence of a composite is the composite of the linear equivalences. -/
+@[simp]
+theorem isoEquivOfInjective_trans {E'' : StalkFamily k F} (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (hE'' : ∀ P, Injective (E''.toGeneric P))
+    (e : E ≅ E') (e' : E' ≅ E'') : (isoEquivOfInjective hE hE'' (e ≪≫ e')).val =
+      (isoEquivOfInjective hE hE' e).val ≪≫ₗ (isoEquivOfInjective hE' hE'' e').val :=
+  LinearEquiv.ext fun v ↦ by simp
+
 /-! ### Local bases -/
 
 /-- The bases defining a torsion-free family are local bases of it. -/
@@ -399,7 +489,8 @@ theorem IsLocalBasis.coord_surjective {r : ℕ} {c : Basis (Fin r) F E.right}
   obtain ⟨x, hx⟩ := (hc (latticeMap P c a)).mpr ((mem_range_latticeMap c _).mp ⟨a, rfl⟩)
   exact ⟨x, latticeMap_injective c (by rw [hc.latticeMap_coord, hx])⟩
 
-/-- The elements of the stalk with coordinates zero are the torsion elements. -/
+/-- The elements of the stalk with coordinates zero are those with zero image in the generic
+stalk. -/
 @[simp]
 theorem IsLocalBasis.coord_eq_zero_iff {r : ℕ} {c : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) {x : E.left P} : hc.coord x = 0 ↔ E.toGeneric P x = 0 := by
@@ -479,8 +570,9 @@ private theorem nonempty_iso_ofBases_biprod_of_split {r : ℕ}
     (fun P x ↦ by simp [b, htot]) fun v ↦ by simp [b])⟩
 
 /-- **The torsion of a coherent sheaf is a direct summand.** If `E` has a local basis at every
-place, it is the direct sum of the torsion-free family spanned by these bases and of its torsion:
-the maps to the lattices split because lattices are free. -/
+place, it is the direct sum of the torsion-free family spanned by these bases and of the kernels
+`(torsion k F).obj E` of the maps to the generic stalk: the maps to the lattices split because
+lattices are free. -/
 theorem nonempty_iso_ofBases_biprod_ofTorsion {r : ℕ} {c : Place k F → Basis (Fin r) F E.right}
     (hc : ∀ P, E.IsLocalBasis P (c P)) :
     Nonempty (E ≅ ofBases E.right c ⊞ (ofTorsion k F).obj ((torsion k F).obj E)) := by

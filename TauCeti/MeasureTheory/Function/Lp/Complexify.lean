@@ -30,7 +30,12 @@ as the Riesz–Thorin theorem, be applied to real ones.
 * The extension has norm at most `2 ‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le`). On
   `L²` it has norm at most `‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le_of_two`), since
   `‖f + i g‖₂² = ‖f‖₂² + ‖g‖₂²` for real `f, g`
-  (`ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq`).
+  (`ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq`), or equivalently
+  `‖F‖₂² = ‖Re F‖₂² + ‖Im F‖₂²` for complex `F`
+  (`ContinuousLinearMap.norm_sq_eq_norm_reCLM_compLp_sq_add_norm_imCLM_compLp_sq`).
+
+The element `f + i g` of `Lᵖ` is the function `x ↦ f x + i g x`, almost everywhere
+(`ContinuousLinearMap.coeFn_ofRealCLM_compLp_add_I_smul`).
 
 Reading a real function as a complex one preserves every `Lᵖ` norm
 (`TauCeti.eLpNorm_ofRealCLM_comp`, and `ContinuousLinearMap.norm_ofRealCLM_compLp` for elements of
@@ -110,17 +115,26 @@ theorem norm_ofRealCLM_compLp (f : Lp (EuclideanSpace ℝ ι) a μ) : ‖ofRealC
   norm_compLp_of_isometry
     (AddMonoidHomClass.isometry_of_norm (ofRealCLM (ι := ι)) fun x ↦ norm_ofRealCLM x) f
 
+omit [Fact (1 ≤ a)] in
+/-- For real `ℝⁿ`-valued functions `A, B ∈ Lᵃ`, read as complex ones, `A + i B` is the function
+`x ↦ A x + i B x`, almost everywhere. -/
+theorem coeFn_ofRealCLM_compLp_add_I_smul (A B : Lp (EuclideanSpace ℝ ι) a μ) :
+    ⇑(ofRealCLM.compLp A + Complex.I • ofRealCLM.compLp B) =ᵐ[μ]
+      fun x ↦ ofRealCLM (A x) + Complex.I • ofRealCLM (B x) := by
+  filter_upwards [Lp.coeFn_add (ofRealCLM.compLp A) (Complex.I • ofRealCLM.compLp B),
+    Lp.coeFn_smul Complex.I (ofRealCLM.compLp B), ofRealCLM.coeFn_compLp A,
+    ofRealCLM.coeFn_compLp B] with x h₁ h₂ h₃ h₄
+  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄]
+
 /-- A complex function in `Lᵃ` is its real part plus `i` times its imaginary part. -/
 theorem ofRealCLM_compLpL_reCLM_add_I_smul (F : Lp (EuclideanSpace ℂ ι) a μ) :
     ofRealCLM.compLpL a μ (reCLM.compLpL a μ F) +
       Complex.I • ofRealCLM.compLpL a μ (imCLM.compLpL a μ F) = F := by
+  simp only [compLpL_apply]
   refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_add (ofRealCLM.compLpL a μ (reCLM.compLpL a μ F))
-      (Complex.I • ofRealCLM.compLpL a μ (imCLM.compLpL a μ F)),
-    Lp.coeFn_smul Complex.I (ofRealCLM.compLpL a μ (imCLM.compLpL a μ F)),
-    ofRealCLM.coeFn_compLpL (reCLM.compLpL a μ F), ofRealCLM.coeFn_compLpL (imCLM.compLpL a μ F),
-    reCLM.coeFn_compLpL F, imCLM.coeFn_compLpL F] with x h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, h₅, h₆, ofRealCLM_reCLM_add_I_smul]
+  filter_upwards [coeFn_ofRealCLM_compLp_add_I_smul (reCLM.compLp F) (imCLM.compLp F),
+    reCLM.coeFn_compLp F, imCLM.coeFn_compLp F] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, ofRealCLM_reCLM_add_I_smul]
 
 /-- The complex-linear extension `S_ℂ (f + i g) = S f + i S g` of a real operator between
 Lebesgue spaces of `ℝⁿ`- and `ℝᵐ`-valued functions. -/
@@ -196,22 +210,15 @@ theorem complexifyLp_ae_eq {a' b' : ℝ≥0∞} [Fact (1 ≤ a')] [Fact (1 ≤ b
     (F : Lp (EuclideanSpace ℂ ι) a μ) (F' : Lp (EuclideanSpace ℂ ι) a' μ) (hF : ⇑F =ᵐ[μ] ⇑F') :
     ⇑(S.complexifyLp F) =ᵐ[ν] ⇑(S'.complexifyLp F') := by
   have hpart (L : EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℝ ι) :
-      ⇑(L.compLpL a μ F) =ᵐ[μ] ⇑(L.compLpL a' μ F') := by
-    filter_upwards [L.coeFn_compLpL F, L.coeFn_compLpL F', hF] with x h₁ h₂ h₃
+      ⇑(L.compLp F) =ᵐ[μ] ⇑(L.compLp F') := by
+    filter_upwards [L.coeFn_compLp F, L.coeFn_compLp F', hF] with x h₁ h₂ h₃
     rw [h₁, h₂, h₃]
-  rw [complexifyLp_apply, complexifyLp_apply]
-  filter_upwards [Lp.coeFn_add (ofRealCLM.compLpL b ν (S (reCLM.compLpL a μ F)))
-      (Complex.I • ofRealCLM.compLpL b ν (S (imCLM.compLpL a μ F))),
-    Lp.coeFn_add (ofRealCLM.compLpL b' ν (S' (reCLM.compLpL a' μ F')))
-      (Complex.I • ofRealCLM.compLpL b' ν (S' (imCLM.compLpL a' μ F'))),
-    Lp.coeFn_smul Complex.I (ofRealCLM.compLpL b ν (S (imCLM.compLpL a μ F))),
-    Lp.coeFn_smul Complex.I (ofRealCLM.compLpL b' ν (S' (imCLM.compLpL a' μ F'))),
-    ofRealCLM.coeFn_compLpL (S (reCLM.compLpL a μ F)),
-    ofRealCLM.coeFn_compLpL (S' (reCLM.compLpL a' μ F')),
-    ofRealCLM.coeFn_compLpL (S (imCLM.compLpL a μ F)),
-    ofRealCLM.coeFn_compLpL (S' (imCLM.compLpL a' μ F')),
-    h _ _ (hpart reCLM), h _ _ (hpart imCLM)] with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ h₁₀
-  simp only [h₁, h₂, Pi.add_apply, h₃, h₄, Pi.smul_apply, h₅, h₆, h₇, h₈, h₉, h₁₀]
+  simp only [complexifyLp_apply, compLpL_apply]
+  filter_upwards [
+    coeFn_ofRealCLM_compLp_add_I_smul (S (reCLM.compLp F)) (S (imCLM.compLp F)),
+    coeFn_ofRealCLM_compLp_add_I_smul (S' (reCLM.compLp F')) (S' (imCLM.compLp F')),
+    h _ _ (hpart reCLM), h _ _ (hpart imCLM)] with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
 
 end Complexify
 
@@ -230,10 +237,16 @@ theorem norm_ofRealCLM_compLp_add_I_smul_sq (A B : Lp (EuclideanSpace ℝ κ) 2 
       ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable A)).1 (Lp.memLp A))
       ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable B)).1 (Lp.memLp B))]
   refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_add (ofRealCLM.compLp A) (Complex.I • ofRealCLM.compLp B),
-    Lp.coeFn_smul Complex.I (ofRealCLM.compLp B), ofRealCLM.coeFn_compLp A,
-    ofRealCLM.coeFn_compLp B] with x h₁ h₂ h₃ h₄
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, norm_ofRealCLM_add_I_smul_sq]
+  filter_upwards [coeFn_ofRealCLM_compLp_add_I_smul A B] with x hx
+  rw [hx, norm_ofRealCLM_add_I_smul_sq]
+
+/-- For a complex `ℂⁿ`-valued function `F ∈ L²`, `‖F‖₂² = ‖Re F‖₂² + ‖Im F‖₂²`, with real and
+imaginary parts taken componentwise. -/
+theorem norm_sq_eq_norm_reCLM_compLp_sq_add_norm_imCLM_compLp_sq
+    (F : Lp (EuclideanSpace ℂ κ) 2 ν) :
+    ‖F‖ ^ 2 = ‖reCLM.compLp F‖ ^ 2 + ‖imCLM.compLp F‖ ^ 2 := by
+  conv_lhs => rw [← ofRealCLM_compLpL_reCLM_add_I_smul F]
+  simp only [compLpL_apply, norm_ofRealCLM_compLp_add_I_smul_sq]
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
 
@@ -242,10 +255,8 @@ theorem norm_complexifyLp_apply_le_of_two
     (S : Lp (EuclideanSpace ℝ ι) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ κ) 2 ν)
     (F : Lp (EuclideanSpace ℂ ι) 2 μ) : ‖S.complexifyLp F‖ ≤ ‖S‖ * ‖F‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  have hF : ‖F‖ ^ 2 = ‖reCLM.compLp F‖ ^ 2 + ‖imCLM.compLp F‖ ^ 2 := by
-    conv_lhs => rw [← ofRealCLM_compLpL_reCLM_add_I_smul F]
-    simp only [compLpL_apply, norm_ofRealCLM_compLp_add_I_smul_sq]
-  rw [complexifyLp_apply, mul_pow, hF, mul_add]
+  rw [complexifyLp_apply, mul_pow, norm_sq_eq_norm_reCLM_compLp_sq_add_norm_imCLM_compLp_sq F,
+    mul_add]
   simp only [compLpL_apply, norm_ofRealCLM_compLp_add_I_smul_sq]
   have hle (G : Lp (EuclideanSpace ℝ ι) 2 μ) : ‖S G‖ ^ 2 ≤ ‖S‖ ^ 2 * ‖G‖ ^ 2 := by
     rw [← mul_pow]

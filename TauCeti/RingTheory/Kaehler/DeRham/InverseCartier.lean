@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.AddPow
@@ -54,6 +55,8 @@ isomorphism.
 * `TauCeti.KaehlerDeRham.eq_inverseCartier`: these values determine `C⁻¹` among ring
   homomorphisms.
 * `TauCeti.KaehlerDeRham.inverseCartier_smul`: `C⁻¹` is semilinear along the Frobenius of `S`.
+* `TauCeti.KaehlerDeRham.inverseCartier_prod_ι_D`:
+  `C⁻¹ (db₁ ∧ ⋯ ∧ dbₙ) = [(b₁ ⋯ bₙ) ^ (p - 1) db₁ ∧ ⋯ ∧ dbₙ]`.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
 * `TauCeti.KaehlerDeRham.inverseCartier_units_inv_smul_ι_D`: `C⁻¹ (u⁻¹ du) = [u⁻¹ du]`.
@@ -61,6 +64,9 @@ isomorphism.
   with `a ^ p = a`.
 * `TauCeti.KaehlerDeRham.units_inv_smul_ι_D_mem_logarithmicForms`: `u⁻¹ du` is a logarithmic
   `1`-form.
+* `TauCeti.KaehlerDeRham.cohomologyMap_inverseCartier`,
+  `TauCeti.KaehlerDeRham.map_mem_logarithmicForms`: naturality of `C⁻¹` along the cohomology map
+  `(KaehlerDeRham.map f).cohomologyMap`, and preservation of logarithmic `n`-forms.
 
 ## References
 
@@ -92,6 +98,16 @@ theorem algebraMap_pow_mem_cycles {n : ℕ} (hn : (n : S) = 0) (s : S) :
     algebraMap S (ExteriorAlgebra S Ω[S⁄R]) (s ^ n) ∈ (isDGAlgebra R S).cycles := by
   rw [IsDGAlgebra.mem_cycles, extDeriv_algebraMap,
     (D R S).map_pow_eq_zero_of_natCast_eq_zero hn, map_zero]
+
+/-- The form `(b₁ ⋯ bₖ) ^ n db₁ ∧ ⋯ ∧ dbₖ` is closed. -/
+theorem prod_pow_smul_prod_ι_D_mem_cycles (l : List S) (n : ℕ) :
+    l.prod ^ n • (l.map fun b ↦ ExteriorAlgebra.ι S (D R S b)).prod ∈
+      (isDGAlgebra R S).cycles := by
+  induction l with
+  | nil => simp
+  | cons b l ih =>
+    rw [List.map_cons, List.prod_cons, List.prod_cons, mul_pow, ← smul_mul_smul_comm]
+    exact mul_mem (pow_smul_ι_D_mem_cycles b n) ih
 
 /-- The class of a cycle whose underlying form vanishes is zero. -/
 private theorem quotientMk_eq_zero_of_coe_eq_zero {z : (isDGAlgebra R S).cycles}
@@ -293,6 +309,19 @@ theorem inverseCartier_smul (a : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
         inverseCartier p R S x := by
   rw [Algebra.smul_def, map_mul]
 
+/-- The inverse Cartier operator on a product of exact `1`-forms:
+`C⁻¹ (db₁ ∧ ⋯ ∧ dbₖ) = [(b₁ ⋯ bₖ) ^ (p - 1) db₁ ∧ ⋯ ∧ dbₖ]`. -/
+theorem inverseCartier_prod_ι_D (l : List S) :
+    inverseCartier p R S (l.map fun b ↦ ExteriorAlgebra.ι S (D R S b)).prod =
+      Ideal.Quotient.mk _ ⟨_, prod_pow_smul_prod_ι_D_mem_cycles (R := R) l (p - 1)⟩ := by
+  induction l with
+  | nil =>
+    conv_lhs => rw [List.map_nil, List.prod_nil, map_one, ← map_one (Ideal.Quotient.mk _)]
+    exact congrArg _ (Subtype.ext (by simp))
+  | cons b l ih =>
+    conv_lhs => rw [List.map_cons, List.prod_cons, map_mul, inverseCartier_ι_D, ih, ← map_mul]
+    exact congrArg _ (Subtype.ext (by simp [mul_pow, mul_smul, smul_comm (b ^ (p - 1))]))
+
 /-- The inverse Cartier operator maps `n`-forms to cohomology classes of degree `n`. -/
 theorem inverseCartier_mem_cohomologyGrading {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
     (hx : x ∈ ⋀[S]^n Ω[S⁄R]) :
@@ -374,5 +403,50 @@ theorem units_inv_smul_ι_D_mem_logarithmicForms (u : Sˣ) :
   refine (mem_logarithmicForms_iff p R S).mpr
     ⟨?_, _, (inverseCartier_units_inv_smul_ι_D p R S u).symm⟩
   exact Submodule.smul_mem _ _ (ExteriorAlgebra.ι_mem_exteriorPower_one _)
+
+section Naturality
+
+variable (p : ℕ) [hp : Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing T] [Algebra R T] [CharP S p] [CharP T p]
+
+/-- **Naturality of the inverse Cartier operator.** For every `R`-algebra homomorphism
+`f : S →ₐ[R] T`, the induced cohomology map intertwines the inverse Cartier operators. -/
+theorem cohomologyMap_comp_inverseCartier (f : S →ₐ[R] T) :
+    ((map f).cohomologyMap : _ →+* _).comp (inverseCartier p R S) =
+      (inverseCartier p R T).comp (map f : _ →+* _) := by
+  refine ringHom_ext (fun a ↦ ?_) (fun b ↦ ?_)
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, inverseCartier_algebraMap,
+      DGAlgHom.cohomologyMap_mk, map_algebraMap]
+    refine congrArg _ (Subtype.ext ?_)
+    rw [DGAlgHom.cyclesMap_apply_coe, map_algebraMap, map_pow]
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, inverseCartier_ι_D,
+      DGAlgHom.cohomologyMap_mk, map_ι, KaehlerDifferential.mapSemilinear_D]
+    refine congrArg _ (Subtype.ext ?_)
+    rw [DGAlgHom.cyclesMap_apply_coe, map_smul, map_pow, map_ι,
+      KaehlerDifferential.mapSemilinear_D]
+
+/-- Pointwise naturality of the inverse Cartier operator. -/
+@[simp]
+theorem cohomologyMap_inverseCartier (f : S →ₐ[R] T) (ω : ExteriorAlgebra S Ω[S⁄R]) :
+    (map f).cohomologyMap (inverseCartier p R S ω) = inverseCartier p R T (map f ω) := by
+  simpa only [RingHom.comp_apply, RingHom.coe_coe] using
+    RingHom.congr_fun (cohomologyMap_comp_inverseCartier p f) ω
+
+/-- `KaehlerDeRham.map f` carries logarithmic `n`-forms of `S` into logarithmic `n`-forms of `T`. -/
+theorem map_mem_logarithmicForms (f : S →ₐ[R] T) {n : ℕ} {ω : ExteriorAlgebra S Ω[S⁄R]}
+    (hω : ω ∈ logarithmicForms p R S n) :
+    map f ω ∈ logarithmicForms p R T n := by
+  rw [mem_logarithmicForms_iff] at hω ⊢
+  obtain ⟨hdeg, hcyc, hfix⟩ := hω
+  have hcyc' : map f ω ∈ (isDGAlgebra R T).cycles := by
+    rw [← DGAlgHom.cyclesMap_apply_coe (map f) ⟨ω, hcyc⟩]
+    exact ((map f).cyclesMap ⟨ω, hcyc⟩).property
+  refine ⟨ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mp (GradedFunLike.map_mem
+    (map f) (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr hdeg)),
+    hcyc', ?_⟩
+  rw [← cohomologyMap_inverseCartier, ← hfix, DGAlgHom.cohomologyMap_mk]
+  exact congrArg _ (Subtype.ext ((map f).cyclesMap_apply_coe ⟨ω, hcyc⟩).symm)
+
+end Naturality
 
 end TauCeti.KaehlerDeRham

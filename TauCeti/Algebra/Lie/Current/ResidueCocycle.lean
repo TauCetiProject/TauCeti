@@ -111,6 +111,15 @@ theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
       LaurentSeries.residueProductPairing R f g * Φ x y := by
   rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
 
+/-- The coefficients of the pairing of a formal current with a constant, for the
+`R⸨t⸩`-bilinear extension of `Φ`. -/
+@[simp]
+theorem coeff_baseChange_one_tmul (u : currentAlgebra R L) (x : L) (n : ℤ) :
+    (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u (1 ⊗ₜ x)).coeff n = Φ (coeff R L n u) x := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, LinearMap.add_apply, HahnSeries.coeff_add, hu, hv]
+  | tmul f y => simp [LinearMap.BilinForm.baseChange_tmul, mul_comm]
+
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` is the residue of the `R⸨t⸩`-bilinear
 extension of `Φ`. -/
 theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R L) :
@@ -123,6 +132,12 @@ theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R 
     | tmul f' y =>
       rw [residueProductPairing_tmul, LinearMap.BilinForm.baseChange_tmul,
         LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_smul, smul_eq_mul, mul_comm]
+
+/-- Multiplication by a Laurent series is self-adjoint for the residue product pairing:
+`Res(f u, v) = Res(u, f v)`. -/
+theorem residueProductPairing_smul_left_eq_smul_right (f : R⸨X⸩) (u v : currentAlgebra R L) :
+    residueProductPairing R L Φ (f • u) v = residueProductPairing R L Φ u (f • v) := by
+  simp only [residueProductPairing_apply_eq_coeff_baseChange, map_smul, LinearMap.smul_apply]
 
 variable {R L} in
 /-- The residue pairing of `X⁻¹ ⊗ x` with `X ⊗ y` exceeds that of `1 ⊗ x` with `1 ⊗ y` by
@@ -306,6 +321,14 @@ theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
   rw [residueProductPairing_apply_eq_coeff_baseChange,
     residueProductPairing_apply_eq_coeff_baseChange, hΦ.baseChange R⸨X⸩ u v w,
     HahnSeries.coeff_neg]
+
+/-- For an invariant form, a current `u` is orthogonal to every multiple `f ⁅u, v⁆` of a bracket
+with `u` under the residue product pairing. -/
+theorem residueProductPairing_self_smul_lie (hΦ : Φ.lieInvariant L) (f : R⸨X⸩)
+    (u v : currentAlgebra R L) : residueProductPairing R L Φ u (f • ⁅u, v⁆) = 0 := by
+  rw [← residueProductPairing_smul_left_eq_smul_right, ← neg_eq_zero,
+    ← lieInvariant_residueProductPairing _ _ hΦ, lie_smul, lie_self, smul_zero, map_zero,
+    LinearMap.zero_apply]
 
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]

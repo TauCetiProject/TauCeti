@@ -109,10 +109,7 @@ theorem toNat_eRk_add_card_quotient_braidOrderIso [Finite V]
     (F : (⊤ : SimpleGraph V).cycleMatroid.Flat) :
     ((⊤ : SimpleGraph V).cycleMatroid.eRk F).toNat +
       Nat.card (Quotient (braidOrderIso V F)) = Nat.card V := by
-  let G := fromEdgeSet (F : Set (Sym2 V))
-  -- Both `G.ConnectedComponent` and `Quotient G.reachableSetoid` unfold to `Quot G.Reachable`.
-  have h : G.ConnectedComponent = Quotient G.reachableSetoid := rfl
-  rw [braidOrderIso_apply, ← h, ← numComponents_def]
+  rw [braidOrderIso_apply, card_quotient_reachableSetoid, ← numComponents_def]
   exact (⊤ : SimpleGraph V).isGraphicMatroid_cycleMatroid.toNat_eRk_add_numComponents
     (F.coe_subset_ground.trans_eq (cycleMatroid_ground _))
 
