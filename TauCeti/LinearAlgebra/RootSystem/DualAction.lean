@@ -49,12 +49,18 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
 
 ## Main results
 
+* `RootPairing.Base.coweightEquiv_apply_mem_dominantChamber_flip_iff`: a based automorphism
+  preserves dominance of coweights.
 * `RootPairing.dualGaloisAction_apply`: the dual action of `σ` is `RootPairing.Equiv.autFlip`
   applied to its action, so the `RootPairing.Equiv.autFlip` lemmas, such as
   `RootPairing.Equiv.weightEquiv_autFlip` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`,
   describe it on roots and on weights, and its contragredience.
+* `RootPairing.dualGaloisRepresentation_apply_eq_coweightEquiv_symm`: `σ` acts on the coweight space
+  by the inverse of its coweight action.
 * `RootPairing.dualGaloisRepresentation_coroot`: the coweight representation permutes the coroots as
   the action permutes the roots.
+* `RootPairing.Base.dualGaloisRepresentation_coroot_basedAutSupportPerm`: for an action by based
+  automorphisms, it permutes the simple coroots as the action permutes the simple roots.
 * `RootPairing.dualGaloisAction_preserves_dualBase`: the dual of a base-preserving action preserves
   the dual base.
 * `RootPairing.dualGaloisAction_finite`: the dual of an action with finite image has finite image.
@@ -89,6 +95,15 @@ variable {b : P.Base}
 theorem autFlip_mem_basedAut_flip_iff {f : P.Aut} :
     Equiv.autFlip P f ∈ b.flip.basedAut ↔ f ∈ b.basedAut := by
   simp only [mem_basedAut_iff, Equiv.indexEquiv_autFlip, flip_support]
+
+/-- **A based automorphism `σ` preserves dominance of coweights**: `σ⁻¹ x`, the image of `x` under
+`σ.coweightEquiv`, is dominant exactly when `x` is. -/
+theorem coweightEquiv_apply_mem_dominantChamber_flip_iff [Preorder R] {σ : P.Aut}
+    (hσ : σ ∈ b.basedAut) {x : N} :
+    σ.coweightEquiv x ∈ dominantChamber P.flip b.flip ↔ x ∈ dominantChamber P.flip b.flip := by
+  -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ x` to `x`.
+  rw [← smul_mem_dominantChamber_iff_of_mem_basedAut (autFlip_mem_basedAut_flip_iff.mpr hσ),
+    Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
 
 variable (b) in
 /-- The based automorphisms of the dual base are the images under `RootPairing.Equiv.autFlip` of
@@ -177,12 +192,29 @@ theorem dualGaloisRepresentation_apply (σ : Γ) (y : N) :
     P.dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y :=
   (rfl)
 
+/-- The coweight representation acts by the inverse of the coweight action of `μ σ`. The `simp`
+lemmas for `RootPairing.dualGaloisRepresentation`, `RootPairing.dualGaloisAction` and
+`RootPairing.Equiv.autFlip` already prove this, so it is not a `simp` lemma. -/
+theorem dualGaloisRepresentation_apply_eq_coweightEquiv_symm (σ : Γ) (y : N) :
+    P.dualGaloisRepresentation μ σ y = (μ σ).coweightEquiv.symm y := by
+  rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, Equiv.autFlip_smul_coweight]
+
 /-- The coweight representation permutes the coroots as the action permutes the roots. -/
 theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :
     P.dualGaloisRepresentation μ σ (P.coroot i) = P.coroot ((μ σ).indexEquiv i) := by
   rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, ← Equiv.indexEquiv_autFlip]
   -- The coroots of `P` are the roots of `P.flip` by definition.
   exact (Equiv.root_indexEquiv_eq_smul (P := P.flip) i _).symm
+
+variable {P} in
+/-- The coweight representation of an action by based automorphisms permutes the simple coroots as
+the action permutes the simple roots. -/
+theorem Base.dualGaloisRepresentation_coroot_basedAutSupportPerm (b : P.Base) (μ : Γ →* b.basedAut)
+    (σ : Γ) (j : b.support) :
+    P.dualGaloisRepresentation (b.basedAut.subtype.comp μ) σ (P.coroot j) =
+      P.coroot (b.basedAutSupportPerm (μ σ) j) := by
+  rw [dualGaloisRepresentation_coroot, coe_basedAutSupportPerm_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply]
 
 /-- The coweight representation preserves the set of coroots. -/
 theorem mapsTo_dualGaloisRepresentation_range_coroot (σ : Γ) :

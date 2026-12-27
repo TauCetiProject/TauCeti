@@ -9,15 +9,21 @@ public import TauCeti.Probability.RandomField.GaussianField.Dudley
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.RandomField.GaussianField.Basic
+import TauCeti.Probability.RandomField.LogModulus
 
 /-!
-# Continuity of Gaussian fields from finite entropy
+# Continuity of Gaussian fields from finite entropy and from a logarithmic modulus
 
 Let `f : T → Ω → ℝ` be a Gaussian field with canonical pseudometric
 `d(s, t) = (E (f s − f t)²)^{1/2}` and entropy integral `J(δ) = ∫_0^δ H(ε)^{1/2} dε`. If
 `J(diam T / 2)` is finite, then `f` has a modification whose paths are bounded and uniformly
 continuous for `d`. The field need not be centred and `T` carries no topology: continuity is
 measured by `d` alone.
+
+On a bounded subset `T` of a finite-dimensional real normed space, the logarithmic modulus
+`E (f s − f t)² ≤ C |log ‖s − t‖|^{−1−α}` with `α > 0` makes the entropy integral finite and makes
+`d` small on small Euclidean distances, so the same modification has paths that are bounded and
+uniformly continuous on `T` for the norm.
 
 ## Main results
 
@@ -26,6 +32,9 @@ measured by `d` alone.
 * `ProbabilityTheory.IsGaussianProcess.exists_continuous_modification_of_entropyIntegral`:
   **continuity from finite entropy**, the modification with bounded, `d`-uniformly continuous
   paths.
+* `ProbabilityTheory.IsGaussianProcess.exists_continuous_modification_of_logModulus`:
+  **the logarithmic modulus criterion**, a modification whose paths are bounded and uniformly
+  continuous on `T` for the norm.
 
 ## Implementation notes
 
@@ -47,7 +56,8 @@ paths are bounded because `T` is totally bounded.
 ## References
 
 * R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007, Theorem 1.3.5,
-  (1.3.9), p. 15.
+  (1.3.9), p. 15, and Theorem 1.4.1, (1.4.4), pp. 20–21.
+* C. Gaetan and X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, §1.4, p. 16.
 -/
 
 public section
@@ -59,7 +69,11 @@ open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.IsGaussianProcess
 
-variable {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : T → Ω → ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+section EntropyIntegral
+
+variable {T : Type*} {f : T → Ω → ℝ}
 
 /-- On a countable set `S` of indices, almost every path of a Gaussian field with finite
 entropy integral is uniformly continuous for the canonical pseudometric `d`. -/
@@ -170,5 +184,52 @@ theorem exists_continuous_modification_of_entropyIntegral (hf : IsGaussianProces
   obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp (htb.image huc).isBounded
   exact ⟨⟨M, fun t ↦ hM _ (mem_image_of_mem _ (mem_univ t))⟩, fun η hη ↦
     (Metric.uniformContinuous_iff.mp huc η hη).imp fun δ ⟨hδ, h⟩ ↦ ⟨hδ, fun s t ↦ @h s t⟩⟩
+
+end EntropyIntegral
+
+section LogModulus
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → Ω → ℝ} {T : Set E} {C α η : ℝ}
+
+/-- **The logarithmic modulus criterion.** Let `f` be a real field on a finite-dimensional real
+normed space `E`, Gaussian on a bounded set `T`, whose increments satisfy
+`E (f s − f t)² ≤ C |log ‖s − t‖|^{−1−α}` for `s, t ∈ T` with `‖s − t‖ < η`, where `α > 0` and
+`η > 0`. Then `f` has a modification on `T` with measurable coordinates whose paths are bounded
+on `T` and uniformly continuous on `T` for the norm, in particular continuous on `T`. The field
+need not be centred. -/
+theorem exists_continuous_modification_of_logModulus (hf : IsGaussianProcess (fun t : T ↦ f t) P)
+    (hT : Bornology.IsBounded T) (hα : 0 < α) (hη : 0 < η)
+    (hmod : ∀ s ∈ T, ∀ t ∈ T, dist s t < η →
+      ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤ C * |Real.log (dist s t)| ^ (-1 - α)) :
+    ∃ f' : E → Ω → ℝ, (∀ t, Measurable (f' t)) ∧ (∀ t ∈ T, f' t =ᵐ[P] f t) ∧
+      ∀ ω, (∃ M, ∀ t ∈ T, |f' t ω| ≤ M) ∧ UniformContinuousOn (fun t ↦ f' t ω) T := by
+  classical
+  -- The modification of the field indexed by `T`, from continuity under finite entropy.
+  obtain ⟨g, hgm, hgae, hg⟩ := hf.exists_continuous_modification_of_entropyIntegral
+    (hf.isSecondOrderField.entropyIntegral_canonicalDiam_div_two_lt_top_of_logModulus hT hα hη
+      hmod)
+  -- Extended by `0` off `T`.
+  refine ⟨fun t ω ↦ if ht : t ∈ T then g ⟨t, ht⟩ ω else 0, fun t ↦ ?_, fun t ht ↦ ?_,
+    fun ω ↦ ⟨?_, ?_⟩⟩
+  · by_cases ht : t ∈ T
+    · simpa only [dite_eq_left ht] using hgm ⟨t, ht⟩
+    · simpa only [dite_eq_right ht] using measurable_const
+  · simpa only [dite_eq_left ht] using hgae ⟨t, ht⟩
+  · obtain ⟨M, hM⟩ := (hg ω).1
+    exact ⟨M, fun t ht ↦ by simpa only [dite_eq_left ht] using hM ⟨t, ht⟩⟩
+  -- Points of `T` close in norm are close for the canonical pseudometric, where the paths of
+  -- `g` are uniformly continuous.
+  refine Metric.uniformContinuousOn_iff.mpr fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hgδ⟩ := (hg ω).2 ε hε
+  refine ⟨min (min η 1 / 2) (Real.exp (-(max C 1 / (δ / 2) ^ 2) ^ (1 + α)⁻¹)),
+    lt_min (by positivity) (Real.exp_pos _), fun s hs t ht hst ↦ ?_⟩
+  have hd : canonicalDist (fun t : T ↦ f t) P ⟨s, hs⟩ ⟨t, ht⟩ < δ := by
+    rw [canonicalDist_comp]
+    exact (canonicalDist_le_of_logModulus (by linarith) hη hmod (half_pos hδ) hs ht
+      hst.le).trans_lt (half_lt_self hδ)
+  simpa only [dite_eq_left hs, dite_eq_left ht, Real.dist_eq] using hgδ _ _ hd
+
+end LogModulus
 
 end ProbabilityTheory.IsGaussianProcess

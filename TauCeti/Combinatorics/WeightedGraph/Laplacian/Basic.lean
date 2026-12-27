@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Weighted graphs and their Laplacians
@@ -66,6 +70,11 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.laplacian_mulVec_apply`: `(L f) i = ∑ j, W i j * (f i - f j)`, and hence
   `TauCeti.WeightedGraph.laplacian_mulVec_one`: the all-ones vector lies in the kernel of `L`
   (so, by linearity, does every constant vector).
+* `TauCeti.WeightedGraph.rank_laplacian_lt_card`: on a nonempty vertex type, the rank of the
+  Laplacian of any real matrix is less than the number of vertices.
+* `TauCeti.WeightedGraph.laplacian_eq_sum_smul_edgeLapMatrix`: for real weights `w` on the
+  unordered pairs, of any sign, the Laplacian is the sum over the unordered pairs `s(x, y)` of
+  `w s(x, y) • (δ_x - δ_y) (δ_x - δ_y)ᵀ`.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec`: Green's identity
   `f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)` for a symmetric weight matrix.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_self`: the quadratic form is half the
@@ -234,6 +243,12 @@ constant vector. -/
   ext i
   simp [laplacian_mulVec_apply]
 
+/-- For every real matrix `W` indexed by a nonempty finite type, the Laplacian of `W` does not have
+full rank, since it annihilates the constant vectors. -/
+theorem rank_laplacian_lt_card [Nonempty V] (W : Matrix V V ℝ) :
+    (laplacian W).rank < Fintype.card V :=
+  (laplacian W).rank_lt_card_iff_exists_mulVec_eq_zero.2 ⟨1, one_ne_zero, laplacian_mulVec_one W⟩
+
 /-- The Laplacian of a symmetric weight matrix is symmetric. -/
 theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).IsSymm :=
   (isSymm_diagonal _).sub hW
@@ -276,6 +291,33 @@ sum of squared differences. -/
 theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f : V → ℝ) :
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
+
+/-- For real weights `w` on the unordered pairs of vertices, the Laplacian of the symmetric matrix
+`w s(x, y)` is the weighted sum of the edge Laplacians `(δ_x - δ_y) (δ_x - δ_y)ᵀ` over all unordered
+pairs `s(x, y)`. The weights may be negative. A loop has edge Laplacian zero. -/
+theorem laplacian_eq_sum_smul_edgeLapMatrix (w : Sym2 V → ℝ) :
+    laplacian (of fun x y ↦ w s(x, y)) = ∑ e : Sym2 V, w e • e.edgeLapMatrix ℝ := by
+  have hsymm : (of fun x y ↦ w s(x, y)).IsSymm := IsSymm.ext fun x y ↦ congrArg w Sym2.eq_swap
+  have hdiag : ∑ e ∈ (univ : Finset V).sym2 with ¬ e.IsDiag, w e • e.edgeLapMatrix ℝ =
+      ∑ e : Sym2 V, w e • e.edgeLapMatrix ℝ := by
+    rw [sym2_univ]
+    exact sum_filter_of_ne fun e _ he hd ↦
+      he (by rw [Sym2.edgeLapMatrix_of_isDiag ℝ hd, smul_zero])
+  -- Compare the entries of twice both sides: Green's identity for two coordinate vectors is a sum
+  -- over ordered pairs, which meets every unordered pair off the diagonal twice.
+  have h2 : 2 • laplacian (of fun x y ↦ w s(x, y)) =
+      2 • ∑ e : Sym2 V, w e • e.edgeLapMatrix ℝ := by
+    rw [← hdiag, ← sum_sum_ite_eq_two_nsmul_sum_sym2]
+    ext i j
+    have hij := dotProduct_laplacian_mulVec hsymm (Pi.single i 1) (Pi.single j 1)
+    rw [single_one_dotProduct, mulVec_single_one, col_apply] at hij
+    rw [Matrix.smul_apply, hij, nsmul_eq_mul, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
+    simp only [Matrix.sum_apply]
+    refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
+    split_ifs with hxy
+    · simp [hxy]
+    · simp [vecMulVec_apply, Pi.single_comm, mul_assoc, -Sym2.edgeLapMatrix_apply]
+  exact Matrix.ext fun i j ↦ by simpa using congr($h2 i j)
 
 /-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
 the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that

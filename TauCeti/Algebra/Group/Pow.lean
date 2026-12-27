@@ -35,7 +35,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
-* `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`: if `x ^ 2 = 1`, every odd power of `x` is `x`.
+* `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`, `TauCeti.zpow_eq_self_of_sq_eq_one_of_odd`: if
+  `x ^ 2 = 1`, every odd power of `x` is `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
 * `TauCeti.conj_zpow_eq_zpow_iff`: in a commutative group, `y * x ^ n * y⁻¹ = x ^ m` if and only if
@@ -134,6 +135,14 @@ theorem pow_eq_one_or_pow_eq_self_of_sq_eq_one {x : M} (hx : x ^ 2 = 1) (n : ℕ
 theorem pow_eq_self_of_sq_eq_one_of_odd {x : M} (hx : x ^ 2 = 1) {n : ℕ} (hn : Odd n) :
     x ^ n = x := by
   rw [pow_eq_pow_mod n hx, Nat.odd_iff.mp hn, pow_one]
+
+/-- In a group, if `x ^ 2 = 1`, every odd integer power of `x` is `x`. -/
+@[to_additive zsmul_eq_self_of_two_nsmul_eq_zero_of_odd
+/-- In an additive group, if `2 • x = 0`, every odd integer multiple of `x` is `x`. -/]
+theorem zpow_eq_self_of_sq_eq_one_of_odd {G : Type*} [Group G] {x : G} (hx : x ^ 2 = 1) {n : ℤ}
+    (hn : Odd n) : x ^ n = x := by
+  obtain ⟨m, rfl⟩ := hn
+  rw [zpow_add_one, zpow_mul, zpow_ofNat, hx, one_zpow, one_mul]
 
 /-- In a commutative group, `(a ^ i * b ^ j) ^ k * (a ^ i' * b ^ j') ^ k'` is the monomial with
 exponents `(i * k + i' * k', j * k + j' * k')`: the integer matrix with columns `(i, j)` and

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.MulBy
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
 # Étale multiplication and étale torsion on abelian schemes
@@ -118,14 +119,7 @@ theorem etale_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Etale (A.mul
 the open subscheme of `S` where `n` is invertible, multiplication by `n` is étale. -/
 theorem etale_baseChange_basicOpen_mulBy_left :
     Etale ((A.baseChange (S.basicOpen (n : Γ(S, ⊤))).ι).mulBy n).left :=
-  etale_mulBy_left fun t ↦ Or.inl <| by
-    -- `n` is nonzero in `κ(ι t)` because `ι t` lies in the basic open, and the residue field map
-    -- `κ(ι t) → κ(t)` is a homomorphism of fields.
-    have h : (n : S.residueField ((S.basicOpen (n : Γ(S, ⊤))).ι t)) ≠ 0 := by
-      rw [← map_intCast (S.evaluation ⊤ _ trivial).hom]
-      exact (S.evaluation_ne_zero_iff_mem_basicOpen _ trivial _).mpr t.property
-    rw [← map_intCast ((S.basicOpen (n : Γ(S, ⊤))).ι.residueFieldMap t).hom]
-    exact (map_ne_zero _).mpr h
+  etale_mulBy_left fun t ↦ Or.inl (Scheme.intCast_residueField_basicOpen_intCast_ne_zero t)
 
 /-! ### The `n`-torsion -/
 

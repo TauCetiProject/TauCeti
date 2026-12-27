@@ -28,7 +28,10 @@ with the generizations of codimension `c` of its point (`Scheme.bijOn_fromSpecSt
 stalk maps are isomorphisms, the canonical map is flat (`Scheme.flat_fromSpecStalk`), so the base
 change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromSpecStalk`). A point
 of `X` with values in a local ring whose closed point specialises to `x` factors through
-`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`).
+`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). It also
+factors through every open immersion whose image contains the image of its closed point
+(`Scheme.range_subset_range_of_closedPoint_mem`), hence through one of any two open immersions which
+cover `X` (`Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -139,6 +142,28 @@ theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u
     Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
   rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
     Spec_stalkClosedPointTo_fromSpecStalk]
+
+/-- A point `f` of `S` with values in a local ring lands in the image of an open immersion `i` as
+soon as its closed point does, so that `f` factors through `i` by `IsOpenImmersion.lift`. -/
+theorem range_subset_range_of_closedPoint_mem {S U : Scheme.{u}} {R : CommRingCat.{u}}
+    [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) [IsOpenImmersion i]
+    (h : f (IsLocalRing.closedPoint R) ∈ Set.range i) : Set.range f ⊆ Set.range i := by
+  rw [← i.coe_opensRange] at h ⊢
+  rintro _ ⟨s, rfl⟩
+  exact f.mem_preimage.mp ((preimage_eq_top_of_closedPoint_mem f h).ge trivial)
+
+/-- If two open immersions `i` and `j` cover `S`, then every point `f` of `S` with values in a local
+ring, for instance in a field, factors through `i` or through `j`. -/
+theorem exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top {S U V : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) (j : V ⟶ S)
+    [IsOpenImmersion i] [IsOpenImmersion j] (h : i.opensRange ⊔ j.opensRange = ⊤) :
+    (∃ f' : Spec R ⟶ U, f' ≫ i = f) ∨ ∃ f' : Spec R ⟶ V, f' ≫ j = f := by
+  have hf : f (IsLocalRing.closedPoint R) ∈ i.opensRange ⊔ j.opensRange := h ▸ Opens.mem_top _
+  exact hf.imp
+    (fun hi ↦ ⟨IsOpenImmersion.lift i f (range_subset_range_of_closedPoint_mem f i hi),
+      IsOpenImmersion.lift_fac _ _ _⟩)
+    fun hj ↦ ⟨IsOpenImmersion.lift j f (range_subset_range_of_closedPoint_mem f j hj),
+      IsOpenImmersion.lift_fac _ _ _⟩
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.Topology.UniformSpace.UniformApproximation
@@ -29,6 +30,12 @@ limit is continuous, that is, at all but countably many times
 (`TauCeti.Cadlag.countable_setOf_not_continuousAt`). At every time before `T`, a limit of paths
 takes a value in the closure of the values that these paths take on `[0, T]`.
 
+A family of paths can have a cluster point without converging. If its values converge at the times
+of a set `S`, then every cluster point is the right limit along `S` of the limiting values. So, if
+`E` is separated, the limiting values at the times of a dense set determine the cluster point. For
+instance, paths that jump once, from `a` to `b`, at positive times tending to `0` do not converge,
+unless `a` and `b` are inseparable.
+
 ## Main declarations
 
 * `TauCeti.Cadlag.continuousAt_eval₂_iff`: the characterization of joint continuity of evaluation
@@ -43,6 +50,12 @@ takes a value in the closure of the values that these paths take on `[0, T]`.
   value and the left limit.
 * `TauCeti.Cadlag.apply_mem_closure_biUnion_image_Iic_of_mem_closure`: the values before `T` of a
   path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
+* `MapClusterPt.edist_cadlag_apply_le`: where the values of a family of paths converge at `t`, their
+  limit differs from the value at `t` of a cluster point by at most its jump at `t`.
+* `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
+  the limiting values.
+* `Filter.Tendsto.inseparable_of_tendsto_finStepPath`: a jump from `a` to `b` cannot move to time
+  `0` in the limit, unless `a` and `b` are inseparable.
 
 ## References
 
@@ -234,5 +247,58 @@ theorem apply_mem_closure_biUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
   filter_upwards [self_mem_nhdsWithin,
     (OrderIso.tendsto_apply_of_tendsto_logSlope hlog t).eventually_lt_const ht] with x hx hxt
   exact mem_biUnion hx (mem_image_of_mem x hxt.le)
+
+variable {ι : Type*} {l : Filter ι} {Z : ι → Cadlag E}
+
+/-- If `x` is a cluster point of the paths `Z i` and the values `Z i t` converge to `a`, then `a` is
+at distance at most the jump of `x` at `t` from `x t`. So `a` and `x t` are at distance `0` if `x`
+is continuous at `t`. -/
+theorem _root_.MapClusterPt.edist_cadlag_apply_le (hx : MapClusterPt x l Z) {t : ℝ≥0} {a : E}
+    (ha : Tendsto (fun i ↦ Z i t) l (𝓝 a)) : edist a (x t) ≤ edist (leftLim x t) (x t) := by
+  by_contra! hlt
+  obtain ⟨c, hc, hca⟩ := exists_between hlt
+  have hnear : ∀ᶠ y : Cadlag E in 𝓝 x, edist (y t) (x t) < c :=
+    (Continuous.prodMk_left t).continuousAt.eventually (eventually_nhds_edist_apply_lt hc)
+  obtain ⟨i, hi, hi'⟩ := ((hx.frequently hnear).and_eventually
+    ((ha.edist tendsto_const_nhds).eventually_const_lt hca)).exists
+  exact lt_asymm hi hi'
+
+/-- **Cluster points are right limits of the limiting values.** If `x` is a cluster point of the
+paths `Z i` and the values `Z i s` converge to `f s` for every `s ∈ S`, then `f s` tends to `x t` as
+`s` decreases to `t` in `S`. If `t` is not a limit from the right of points of `S`, this says
+nothing. -/
+theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) {S : Set ℝ≥0}
+    {f : ℝ≥0 → E} (hf : ∀ s ∈ S, Tendsto (fun i ↦ Z i s) l (𝓝 (f s))) (t : ℝ≥0) :
+    Tendsto f (𝓝[S ∩ Ioi t] t) (𝓝 (x t)) := by
+  have hr : 𝓝[S ∩ Ioi t] t ≤ 𝓝[>] t := nhdsWithin_mono t inter_subset_right
+  have hxt : Tendsto x (𝓝[S ∩ Ioi t] t) (𝓝 (x t)) :=
+    (x.isCadlag.isRightContinuous t).tendsto.mono_left hr
+  have hjump := ((x.isCadlag.tendsto_nhdsGT_leftLim t).mono_left hr).edist hxt
+  have hlim := hjump.add (tendsto_iff_edist_tendsto_0.1 hxt)
+  simp only [edist_self, add_zero] at hlim
+  refine tendsto_iff_edist_tendsto_0.2
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) ?_)
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  exact (edist_triangle _ (x s) _).trans (by gcongr; exact hx.edist_cadlag_apply_le (hf s hs.1))
+
+/-- If paths that jump once from `a` to `b`, at positive times tending to `0`, converge along a
+nontrivial filter, then `a` and `b` are inseparable. -/
+theorem _root_.Filter.Tendsto.inseparable_of_tendsto_finStepPath [l.NeBot] {a b : E}
+    {u : ι → ℝ≥0} (hu : Tendsto u l (𝓝[>] 0)) {y : Cadlag E}
+    (h : Tendsto (fun i ↦ finStepPath ![u i] ![a, b]) l (𝓝 y)) : Inseparable a b := by
+  obtain ⟨hu0, hupos⟩ := tendsto_nhdsWithin_iff.1 hu
+  -- The value of the limit at time `0` is inseparable from `a`, and its right limit there from `b`.
+  have ha : Inseparable a (y 0) := by
+    refine tendsto_nhds_unique_inseparable (tendsto_const_nhds.congr' ?_)
+      ((continuous_eval_zero.tendsto y).comp h)
+    filter_upwards [hupos] with i hi
+    simp only [comp_apply, coe_finStepPath_one, mem_Ioi.1 hi, ite_true]
+  have hb := h.mapClusterPt.tendsto_cadlag_nhdsWithin (S := Ioi 0) (f := fun _ ↦ b)
+    (fun s hs ↦ tendsto_const_nhds.congr' <| by
+      filter_upwards [hu0.eventually_lt_const (mem_Ioi.1 hs)] with i hi
+      simp only [coe_finStepPath_one, hi.not_gt, ite_false]) 0
+  rw [inter_self] at hb
+  exact ha.trans (tendsto_nhds_unique_inseparable hb tendsto_const_nhds)
 
 end TauCeti.Cadlag

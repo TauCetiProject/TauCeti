@@ -33,7 +33,8 @@ in one degree, including the free objects of rank one `VecTwisted.delta`, belong
 category is `R`-linear, with morphisms scaled componentwise, and `δ_g` has scalar endomorphisms:
 `algebraMap R (End δ_g)` is bijective (`VecTwisted.bijective_algebraMap_delta`). Every element
 `x` of the component of `X` in degree `g` is the image of `1` under the morphism
-`VecTwisted.deltaHom X g x : δ_g ⟶ X`. The isomorphism
+`VecTwisted.deltaHom X g x : δ_g ⟶ X`, and every linear functional `f` on this component gives a
+morphism `VecTwisted.toDelta X g f : X ⟶ δ_g`. The isomorphism
 `VecTwisted.deltaTensorIso` identifies `δ_g ⊗ δ_h` with `δ_{gh}` by multiplication in `R`.
 The tensor product of morphisms acts on the summands of
 the components of a tensor product as described by `VecTwisted.ι_tensorHom_hom`. The defining
@@ -330,14 +331,27 @@ theorem deltaHomEquiv_apply (X : VecTwisted R G c) (g : G) (f : delta g ⟶ X) :
 theorem deltaHomEquiv_symm_apply (X : VecTwisted R G c) (g : G)
     (x : X.obj (Additive.ofMul g)) : (deltaHomEquiv X g).symm x = deltaHom X g x := (rfl)
 
+omit [DecidableEq G] in
+/-- A composite in `Vec^ω_G` acts on homogeneous elements by successive application. -/
+theorem comp_hom_hom_apply {X Y Z : VecTwisted R G c} (f : X ⟶ Y) (g : Y ⟶ Z) {n : Additive G}
+    (x : X.obj n) : ((f ≫ g).hom n).hom x = (g.hom n).hom ((f.hom n).hom x) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+
+omit [DecidableEq G] in
+/-- The identity of an object of `Vec^ω_G` fixes its homogeneous elements. -/
+theorem id_hom_hom_apply (X : VecTwisted R G c) {n : Additive G} (x : X.obj n) :
+    ((𝟙 X : X ⟶ X).hom n).hom x = x := by
+  rw [ObjectProperty.FullSubcategory.id_hom, TwistedGradedObject.id_apply, ModuleCat.hom_id,
+    LinearMap.id_apply]
+
 /-- Postcomposition with a graded map acts on vectors by its homogeneous components. -/
 @[simp]
 theorem deltaHom_comp {X Y : VecTwisted R G c} (f : X ⟶ Y) (g : G)
     (x : X.obj (Additive.ofMul g)) :
     deltaHom X g x ≫ f = deltaHom Y g ((f.hom (Additive.ofMul g)).hom x) := by
   apply hom_ext_delta
-  rw [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
-    ModuleCat.hom_comp, LinearMap.comp_apply, deltaHom_apply, deltaHom_apply]
+  rw [comp_hom_hom_apply, deltaHom_apply, deltaHom_apply]
 
 /-- Support is detected by maps out of the graded lines. -/
 theorem mem_support_iff_nontrivial_hom_delta (X : VecTwisted R G c) (g : G) :
@@ -365,6 +379,55 @@ theorem isZero_delta_obj_of_ne (g : G) {i : Additive G} (hi : i ≠ Additive.ofM
     IsZero ((delta (c := c) g).obj i) := by
   rw [delta_obj]
   exact (GradedObject.isInitialSingleObjApply _ _ _ hi).isZero
+
+/-- Two morphisms out of `X` agree as soon as they agree on homogeneous elements. -/
+theorem hom_ext_deltaHom {X Y : VecTwisted R G c} {f f' : X ⟶ Y}
+    (h : ∀ g x, deltaHom X g x ≫ f = deltaHom X g x ≫ f') : f = f' :=
+  ObjectProperty.hom_ext _ <| CategoryTheory.GradedObject.hom_ext _ _ fun n ↦ by
+    obtain ⟨g, rfl⟩ := Additive.ofMul.surjective n
+    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ (deltaHomEquiv Y g).symm.injective ?_)
+    simpa only [deltaHom_comp, deltaHomEquiv_symm_apply] using h g x
+
+/-- There are no nonzero morphisms between the lines in distinct degrees. -/
+theorem delta_hom_eq_zero {g h : G} (hgh : g ≠ h) (f : delta (c := c) g ⟶ delta h) : f = 0 :=
+  hom_ext_delta <| by
+    -- The component of `δ_h` in degree `g` vanishes.
+    rw [(isZero_delta_obj_of_ne (c := c) h (Additive.ofMul.injective.ne hgh)).eq_of_tgt
+      (f.hom (Additive.ofMul g)) ((0 : delta g ⟶ delta h).hom (Additive.ofMul g))]
+
+/-- The morphism `X ⟶ δ_g` given by a linear functional on the component of `X` in degree `g`. -/
+def toDelta (X : VecTwisted R G c) (g : G) (f : X.obj (Additive.ofMul g) →ₗ[R] R) :
+    X ⟶ delta g :=
+  ObjectProperty.homMk fun n ↦ if h : n = Additive.ofMul g then
+      eqToHom (congrArg X.obj h) ≫ ModuleCat.ofHom f ≫ (deltaObjIso g n h).inv
+    else 0
+
+/-- The components of `VecTwisted.toDelta`: the functional in degree `g`, and zero elsewhere. -/
+theorem toDelta_hom (X : VecTwisted R G c) (g : G) (f : X.obj (Additive.ofMul g) →ₗ[R] R)
+    (n : Additive G) :
+    (toDelta X g f).hom n = if h : n = Additive.ofMul g then
+      eqToHom (congrArg X.obj h) ≫ ModuleCat.ofHom f ≫ (deltaObjIso g n h).inv
+    else 0 := (rfl)
+
+/-- `VecTwisted.toDelta X g f` sends `x` in degree `g` to the multiple by `f x` of the element of
+`δ_g` corresponding to `1`. -/
+@[simp]
+theorem toDelta_hom_apply (X : VecTwisted R G c) (g : G) (f : X.obj (Additive.ofMul g) →ₗ[R] R)
+    (x : X.obj (Additive.ofMul g)) :
+    ((toDelta X g f).hom (Additive.ofMul g)).hom x =
+      f x • (deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1 := by
+  rw [← map_smul, smul_eq_mul, mul_one]
+  simp [toDelta_hom]
+
+/-- The morphism `δ_g ⟶ X` given by `x`, followed by the morphism `X ⟶ δ_g` given by a functional
+`f`, is multiplication by `f x`. -/
+@[reassoc]
+theorem deltaHom_comp_toDelta (X : VecTwisted R G c) (g : G)
+    (f : X.obj (Additive.ofMul g) →ₗ[R] R) (x : X.obj (Additive.ofMul g)) :
+    deltaHom X g x ≫ toDelta X g f = f x • 𝟙 (delta g) :=
+  hom_ext_delta <| by
+    rw [deltaHom_comp, deltaHom_apply, toDelta_hom_apply]
+    simp
 
 /-- Over a nontrivial ring, delta objects are isomorphic exactly in equal degrees. -/
 @[simp]

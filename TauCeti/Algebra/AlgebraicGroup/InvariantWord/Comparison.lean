@@ -270,13 +270,12 @@ theorem evalCocycle_map (f : R ⟶ S) (c : CrossedCocycle ((φ R).comp q)) :
 
 /-- The evaluation is natural in the group: for a homomorphism `g : Γ →* Γ'` over `Q`, the
 evaluation at `c` after the map of invariant word algebras is the evaluation at the restriction of
-`c` along `g`. The change of coefficients along the identity only replaces the action through
-`q'.comp g` by the equal action through `q`. -/
+`c` along `g`, as a crossed cocycle for the action through `q`. -/
 @[simp]
 theorem evalCocycle_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) :
     (evalCocycle c).comp (map N φ hφ g hg) =
-      evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) :=
+      evalCocycle (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])) :=
   AlgHom.ext fun x ↦ by
     rw [AlgHom.comp_apply, evalCocycle_apply, evalCocycle_apply, cocycleComparison_map,
       cocycleInvariantsMap_apply]
@@ -286,7 +285,7 @@ theorem evalCocycle_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ
 theorem evalCocycle_comp_map_apply {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) (x : InvariantWordAlgebra N φ hφ q) :
     evalCocycle c (map N φ hφ g hg x) =
-      evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) x :=
+      evalCocycle (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])) x :=
   AlgHom.congr_fun (evalCocycle_comp_map g hg c) x
 
 /-- **The evaluation is constant along a curve.** Let `f : R ⟶ S` be a homomorphism of algebras and
@@ -311,12 +310,6 @@ section EvalHom
 variable {N q} {R S : CommAlgCat.{a} k}
 variable {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (s : Q) (x : N.obj R),
   N.map a ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map a x)}
-
-variable (N) in
-/-- The trivial action on a group-valued functor is natural in the coefficient algebra. -/
-theorem map_one_apply ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (s : Q) (x : N.obj R) :
-    N.map f ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map f x) := by
-  simp
 
 /-- The evaluation of the invariant word algebra at a homomorphism `ρ : Γ →* N(R)`, if `Q` acts
 trivially on `N`. The class of `f` at `γ` goes to the value of `f` at the tuple of the elements
@@ -364,9 +357,9 @@ theorem evalOfMonoidHom_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g 
     (evalOfMonoidHom ρ).comp (map N (fun _ ↦ 1) hφ g hg) = evalOfMonoidHom (ρ.comp g) := by
   rw [evalOfMonoidHom, evalOfMonoidHom, evalCocycle_comp_map]
   refine congrArg _ (CrossedCocycle.ext fun γ ↦ ?_)
-  rw [CrossedCocycle.map_apply, MonoidHom.id_apply]
-  exact ((CrossedCocycle.comap_apply _ g γ).trans (CrossedCocycle.ofMonoidHom_apply ρ _ _)).trans
-    (CrossedCocycle.ofMonoidHom_apply (ρ.comp g) _ γ).symm
+  exact (CrossedCocycle.comapOfEq_apply _ g _ γ).trans <|
+    (CrossedCocycle.ofMonoidHom_apply ρ _ _).trans
+      (CrossedCocycle.ofMonoidHom_apply (ρ.comp g) _ γ).symm
 
 /-- The naturality of the evaluation at a homomorphism in the group, on elements. -/
 @[simp]

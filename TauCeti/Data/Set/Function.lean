@@ -13,6 +13,8 @@ import Mathlib.Data.Sym.Sym2
 
 * `Set.InjOn.union_of_disjoint_image`: a map injective on two sets with disjoint images is
   injective on their union.
+* `Set.MapsTo.preimage_eq_of_mapsTo_compl`: a map sending `s` into `t` and `sᶜ` into `tᶜ` has
+  preimage `f ⁻¹' t = s`.
 * `Set.MapsTo.image_eq_of_involutive`: an involution mapping a set into itself maps it onto
   itself.
 * `Set.MapsTo.image_inter_eq_preimage_of_involutive`: such an involution carries `s ∩ t` onto
@@ -57,6 +59,12 @@ import Mathlib.Data.Sym.Sym2
 public section
 
 namespace Set
+
+/-- If `f` maps `s` into `t` and the complement of `s` into the complement of `t`, then `s` is the
+preimage of `t`. -/
+theorem MapsTo.preimage_eq_of_mapsTo_compl {α β : Type*} {f : α → β} {s : Set α} {t : Set β}
+    (h : MapsTo f s t) (hc : MapsTo f sᶜ tᶜ) : f ⁻¹' t = s :=
+  ext fun _ ↦ h.mem_iff hc
 
 variable {α β : Type*} {f : α → β} {s t : Set α}
 
