@@ -33,9 +33,10 @@ the compact realization, and a smooth triangulation of `M` meeting the boundary 
 subcomplex (`TauCeti.exists_isSmoothTriangulation_of_range_eq`).
 
 Passing to a fine edgewise subdivision, the triangulation can be chosen subordinate to any open
-cover of `M` (`TauCeti.exists_isSmoothTriangulation_forall_range_subset`). Forgetting smoothness,
+cover of `M`, still meeting the boundary in a full subcomplex
+(`TauCeti.exists_isSmoothTriangulation_forall_range_subset_of_range_eq`). Forgetting smoothness,
 a compact Hausdorff `C¹` manifold modelled on a half-space is triangulable
-(`TauCeti.isTriangulable_of_isManifold`), so it has finite CW type by
+(`TauCeti.isTriangulable_of_isManifold_of_range_eq`), so it has finite CW type by
 `TauCeti.IsTriangulable.finiteCWType`: it is homotopy equivalent to a finite CW complex, so its
 Euler characteristic is defined.
 
@@ -52,10 +53,16 @@ Euler characteristic is defined.
 * `TauCeti.exists_isSmoothTriangulation_modelWithCornersEuclideanHalfSpace`: the case of compact
   manifolds with boundary modelled on Mathlib's `𝓡∂ d`.
 * `TauCeti.exists_isSmoothTriangulation`: the case of compact manifolds without boundary.
-* `TauCeti.exists_isSmoothTriangulation_forall_range_subset`: such a triangulation may be chosen
-  with every closed simplex mapped into a member of a prescribed open cover.
-* `TauCeti.isTriangulable_of_isManifold`: a compact Hausdorff `C¹` manifold modelled on a
-  half-space is triangulable.
+* `TauCeti.exists_isSmoothTriangulation_forall_range_subset_of_range_eq`: such a triangulation
+  may be chosen with every closed simplex mapped into a member of a prescribed open cover, still
+  meeting the boundary in a full subcomplex.
+* `TauCeti.exists_isSmoothTriangulation_forall_range_subset_modelWithCornersEuclideanHalfSpace`
+  and `TauCeti.exists_isSmoothTriangulation_forall_range_subset`: the cases of `𝓡∂ d` and of
+  manifolds without boundary.
+* `TauCeti.isTriangulable_of_isManifold_of_range_eq`: a compact Hausdorff `C¹` manifold modelled
+  on a half-space is triangulable, with the cases
+  `TauCeti.isTriangulable_of_isManifold_modelWithCornersEuclideanHalfSpace` of `𝓡∂ d` and
+  `TauCeti.isTriangulable_of_isManifold` without boundary.
 
 ## References
 
@@ -204,28 +211,83 @@ theorem exists_isSmoothTriangulation [I.Boundaryless] [CompactSpace M] [T2Space 
 `M`, `1 ≤ n`, whose model has range the closed half-space `{y | c ≤ ℓ y}` (the whole model space
 for `ℓ = 0` and `c = 0`), has a `C^(min n ∞)` triangulation by a complex with finitely many
 vertices in which every closed simplex is mapped into a member of a prescribed open cover of `M`.
--/
-theorem exists_isSmoothTriangulation_forall_range_subset [CompactSpace M] [T2Space M]
+It meets the boundary of `M` in a full subcomplex: a point is sent to the boundary exactly when
+every vertex of its carrier is. -/
+theorem exists_isSmoothTriangulation_forall_range_subset_of_range_eq [CompactSpace M] [T2Space M]
     [IsManifold I n M] (hn : 1 ≤ n) (hI : range I = {y | c ≤ ℓ y}) {α : Sort*} {U : α → Set M}
     (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
     ∃ (ι : Type u) (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ M),
       Finite ι ∧ IsSmoothTriangulation I (min n ∞) f ∧
-        ∀ σ : Face K, ∃ i, range (f ∘ faceInclusion K σ) ⊆ U i := by
-  obtain ⟨V, K, f, hV, hf, -⟩ := exists_isSmoothTriangulation_of_range_eq (I := I) (M := M) hn hI
+        (∀ σ : Face K, ∃ i, range (f ∘ faceInclusion K σ) ⊆ U i) ∧
+        ∀ x, f x ∈ I.boundary M ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ I.boundary M := by
+  obtain ⟨V, K, f, hV, hf, hfbd⟩ := exists_isSmoothTriangulation_of_range_eq (I := I) (M := M) hn hI
   -- Edgewise subdivisions are defined for linearly ordered vertex types; any order will do.
   let : LinearOrder V := LinearOrder.lift' _ (Finite.equivFin V).injective
   obtain ⟨k, hk, hfk, hsub⟩ := hf.exists_edgewiseSubdivision_forall_range_subset hU hcov
-  exact ⟨_, K.edgewiseSubdivision k, _, inferInstance, hfk, hsub⟩
+  refine ⟨_, K.edgewiseSubdivision k, _, inferInstance, hfk, hsub, fun x => ?_⟩
+  -- The edgewise realization map is linear on simplices, so it keeps the boundary invariant.
+  simp only [Homeomorph.trans_apply, edgewiseSubdivisionRealizationHomeomorph_apply]
+  exact iff_forall_mem_support_of_val_eq_linearExtension (P := (f · ∈ I.boundary M)) hfbd
+    val_edgewiseSubdivisionRealizationMap_eq_linearExtension x
+
+/-- **Smooth triangulations subordinate to an open cover, with boundary.** Every compact Hausdorff
+`Cⁿ` manifold `M`, `1 ≤ n`, modelled on Mathlib's half-space `𝓡∂ d`, has a `C^(min n ∞)`
+triangulation by a complex with finitely many vertices in which every closed simplex is mapped
+into a member of a prescribed open cover of `M`, and which meets the boundary of `M` in a full
+subcomplex. -/
+theorem exists_isSmoothTriangulation_forall_range_subset_modelWithCornersEuclideanHalfSpace
+    {d : ℕ} [NeZero d] {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace d) M]
+    [CompactSpace M] [T2Space M] [IsManifold (𝓡∂ d) n M] (hn : 1 ≤ n) {α : Sort*}
+    {U : α → Set M} (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
+    ∃ (ι : Type u) (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ M),
+      Finite ι ∧ IsSmoothTriangulation (𝓡∂ d) (min n ∞) f ∧
+        (∀ σ : Face K, ∃ i, range (f ∘ faceInclusion K σ) ⊆ U i) ∧
+        ∀ x, f x ∈ (𝓡∂ d).boundary M ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ (𝓡∂ d).boundary M :=
+  exists_isSmoothTriangulation_forall_range_subset_of_range_eq hn (ℓ := EuclideanSpace.proj 0)
+    (c := 0) (range_modelWithCornersEuclideanHalfSpace d) hU hcov
+
+/-- **Smooth triangulations subordinate to an open cover, without boundary.** Every compact
+Hausdorff `Cⁿ` manifold `M` without boundary, `1 ≤ n`, has a `C^(min n ∞)` triangulation by a
+complex with finitely many vertices in which every closed simplex is mapped into a member of a
+prescribed open cover of `M`. -/
+theorem exists_isSmoothTriangulation_forall_range_subset [I.Boundaryless] [CompactSpace M]
+    [T2Space M] [IsManifold I n M] (hn : 1 ≤ n) {α : Sort*} {U : α → Set M}
+    (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
+    ∃ (ι : Type u) (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ M),
+      Finite ι ∧ IsSmoothTriangulation I (min n ∞) f ∧
+        ∀ σ : Face K, ∃ i, range (f ∘ faceInclusion K σ) ⊆ U i := by
+  obtain ⟨ι, K, f, hι, hf, hsub, -⟩ :=
+    exists_isSmoothTriangulation_forall_range_subset_of_range_eq (I := I) (M := M) hn
+      (ℓ := 0) (c := 0) (by simp [I.range_eq_univ]) hU hcov
+  exact ⟨ι, K, f, hι, hf, hsub⟩
 
 variable (I) in
-/-- **Compact smooth manifolds are triangulable.** A compact Hausdorff `C¹` manifold whose model
-has range the closed half-space `{y | c ≤ ℓ y}` (the whole model space for `ℓ = 0` and `c = 0`) is
-homeomorphic to the realization of a simplicial complex, whose vertex type may be taken in any
-universe. -/
-theorem isTriangulable_of_isManifold [CompactSpace M] [T2Space M] [IsManifold I 1 M]
+/-- **Compact smooth manifolds modelled on a half-space are triangulable.** A compact Hausdorff
+`C¹` manifold whose model has range the closed half-space `{y | c ≤ ℓ y}` (the whole model space
+for `ℓ = 0` and `c = 0`) is homeomorphic to the realization of a simplicial complex, whose vertex
+type may be taken in any universe. -/
+theorem isTriangulable_of_isManifold_of_range_eq [CompactSpace M] [T2Space M] [IsManifold I 1 M]
     (hI : range I = {y | c ≤ ℓ y}) : IsTriangulable.{v} M := by
   obtain ⟨V, K, f, -, -⟩ := exists_isSmoothTriangulation_of_range_eq (I := I) (M := M) (n := 1)
     le_rfl hI
   exact IsTriangulable.lift_of_compactSpace ((isTriangulable_iff.{u} M).mpr ⟨V, K, ⟨f⟩⟩)
+
+/-- **Compact smooth manifolds with boundary are triangulable.** A compact Hausdorff `C¹` manifold
+modelled on Mathlib's half-space `𝓡∂ d` is homeomorphic to the realization of a simplicial
+complex, whose vertex type may be taken in any universe. -/
+theorem isTriangulable_of_isManifold_modelWithCornersEuclideanHalfSpace {d : ℕ} [NeZero d]
+    {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace d) M] [CompactSpace M]
+    [T2Space M] [IsManifold (𝓡∂ d) 1 M] : IsTriangulable.{v} M :=
+  isTriangulable_of_isManifold_of_range_eq (𝓡∂ d) (ℓ := EuclideanSpace.proj 0) (c := 0)
+    (range_modelWithCornersEuclideanHalfSpace d)
+
+variable (I) in
+/-- **Compact smooth manifolds are triangulable.** A compact Hausdorff `C¹` manifold without
+boundary is homeomorphic to the realization of a simplicial complex, whose vertex type may be
+taken in any universe. -/
+theorem isTriangulable_of_isManifold [I.Boundaryless] [CompactSpace M] [T2Space M]
+    [IsManifold I 1 M] : IsTriangulable.{v} M :=
+  isTriangulable_of_isManifold_of_range_eq I (M := M) (ℓ := 0) (c := 0)
+    (by simp [I.range_eq_univ])
 
 end TauCeti
