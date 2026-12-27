@@ -13,7 +13,8 @@ public import Mathlib.Data.Nat.PSub
 
 A successful oracle computation with use `u` reads only the oracle below `u`, while a restraint
 `some b` protects the numbers up to `b` inclusive. A restraint equal to the use thus protects one
-more number than the computation reads. This file separates the two conditions.
+more number than the use prefix `[0, u)`, of which the computation may read only a part. This file
+separates the two conditions.
 
 The **use-prefix restraint** `usePrefixRestraint r` protects exactly the numbers strictly below the
 active restraint of `r`: it is `some c` where `r` is `some (c + 1)`, and inactive where `r` is
