@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import TauCeti.Combinatorics.SimpleGraph.Arborescence
+import Mathlib.Order.Interval.Set.SurjOn
 import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
 
 /-!
@@ -171,22 +172,16 @@ theorem firstEntranceTree_comp {φ : ℕ → ℕ} (hφ : Monotone φ) (hφ' : Fu
       have := hstep n
       omega
     refine ⟨φ n, fun k hk => ?_, by rw [hn]⟩
-    obtain ⟨j, rfl⟩ := hφ' k
+    obtain ⟨j, hj, rfl⟩ := surjOn_Iic_of_monotone_surjective hφ hφ' n (Set.mem_Iic.2 hk)
     rw [← hn]
-    have hj : j < n + 1 := hφ.reflect_lt (by omega)
-    exact hnew j (by omega)
+    exact hnew j hj
   · rintro ⟨m, hnew, rfl⟩
-    -- Take the first time at which `φ` reaches `m + 1`.
-    classical
-    have hm := Nat.find_spec (hφ' (m + 1))
-    obtain ⟨n, hn⟩ : ∃ n, Nat.find (hφ' (m + 1)) = n + 1 := by
-      refine Nat.exists_eq_add_one_of_ne_zero fun h0 => ?_
+    -- Take a time `n` at which `φ` steps to `m + 1`.
+    have h0 : φ 0 ≠ m + 1 := by
       obtain ⟨j, hj⟩ := hφ' 0
       have := hφ j.zero_le
-      rw [h0] at hm
       omega
-    rw [hn] at hm
-    have hlt : φ n ≠ m + 1 := Nat.find_min (hφ' (m + 1)) (by omega)
+    obtain ⟨n, hlt, hm⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists h0 (hφ' (m + 1))
     have hnm : φ n = m := by
       have := hφ (Nat.le_add_right n 1)
       have := hstep n

@@ -119,9 +119,8 @@ theorem ust_congr {N N' : ElectricalNetwork V} (h : ∀ x y, x ≠ y → N.cond 
   have hS : N.graph.spanningTrees = N'.graph.spanningTrees := by congr!
   have hw : ∀ T ∈ N'.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e = ∏ e ∈ T, N'.edgeCond e := by
     refine fun T hT => prod_congr rfl fun e he => ?_
-    have hadj := mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he)
     induction e using Sym2.ind with
-    | _ x y => simpa using h x y (N'.graph.ne_of_adj hadj)
+    | _ x y => simpa using h x y (adj_of_mk_mem_spanningTrees hT he).ne
   rw [ust_eq_sum, ust_eq_sum, hS, sum_congr rfl hw]
   exact sum_congr rfl fun T hT => by rw [hw T hT]
 

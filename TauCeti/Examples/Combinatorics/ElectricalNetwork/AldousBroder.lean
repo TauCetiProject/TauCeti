@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.AldousBroder
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.RootedTreeChain
-public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
 
 /-!
 # First-entrance trees of random walks on small networks
