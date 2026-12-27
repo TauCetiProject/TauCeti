@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
-public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-public import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # The image of scalar extension on products
@@ -21,9 +20,9 @@ for a sequence of powers, hence an obstruction to surjectivity for transcendenta
 
 public section
 
-open scoped TensorProduct
+open TensorProduct
 
-namespace TensorProduct
+namespace TauCeti
 
 /-- A tuple comes from tensoring with a product of copies of the base semiring precisely
 when all its coordinates lie in a common finitely generated submodule. -/
@@ -34,17 +33,16 @@ theorem mem_range_piScalarRightHom_iff {R S N ι : Type*} [CommSemiring R] [Comm
       ∃ P : Submodule R N, P.FG ∧ ∀ i, f i ∈ P := by
   constructor
   · rintro ⟨t, rfl⟩
-    induction t using TensorProduct.inductionOn with
-    | tmul x g =>
-      refine ⟨Submodule.span R {x}, Submodule.fg_span_singleton x, fun i ↦ ?_⟩
-      rw [piScalarRightHom_tmul]
-      exact Submodule.mem_span_singleton.mpr ⟨g i, rfl⟩
-    | add _ _ h₁ h₂ =>
-      obtain ⟨P, hP, hp⟩ := h₁
-      obtain ⟨Q, hQ, hq⟩ := h₂
-      refine ⟨P ⊔ Q, hP.sup hQ, fun i ↦ ?_⟩
-      rw [map_add, Pi.add_apply]
-      exact Submodule.add_mem_sup (hp i) (hq i)
+    obtain ⟨P, hP, ht⟩ := exists_fg_forall_comm_lTensor_mem R t
+    refine ⟨_, hP.map (TensorProduct.lid R N).toLinearMap, fun i ↦ ?_⟩
+    let π : (ι → R) →ₗ[R] R := LinearMap.proj i
+    have heval : (TensorProduct.lid R N).toLinearMap ∘ₗ
+        (TensorProduct.comm R N R).toLinearMap ∘ₗ π.lTensor N =
+        (LinearMap.proj i) ∘ₗ (piScalarRightHom R S N ι).restrictScalars R := by
+      apply TensorProduct.ext'
+      intro x g
+      simp [π]
+    exact ⟨_, ht π, LinearMap.congr_fun heval t⟩
   · rintro ⟨P, hP, hf⟩
     obtain ⟨n, x, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hP
     simp_rw [Submodule.mem_span_range_iff_exists_fun] at hf
@@ -64,6 +62,7 @@ theorem _root_.IsIntegral.pow_mem_range_piScalarRightHom {R S A : Type*} [CommRi
 
 /-- Over a Noetherian ring, the sequence of powers comes from a tensor precisely when
 the element is integral. -/
+@[simp high]
 theorem pow_mem_range_piScalarRightHom_iff {R S A : Type*} [CommRing R] [IsNoetherianRing R]
     [CommSemiring S] [Algebra R S] [Ring A] [Algebra R A] [Module S A] [IsScalarTower R S A]
     {x : A} :
@@ -98,4 +97,4 @@ theorem piScalarRightHom_surjective_iff_finite_of_notMem_range
     simpa only [Function.Surjective, piScalarRight_apply] using
       (piScalarRight R S N ι).surjective
 
-end TensorProduct
+end TauCeti

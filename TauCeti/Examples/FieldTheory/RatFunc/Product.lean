@@ -31,7 +31,7 @@ theorem ratFunc_X_pow_notMem_range_piScalarRightHom (K : Type*) [Field K] :
 
 /-- Scalar extension to the rational function field reaches every tuple precisely for
 finite index types, including the empty one. -/
-theorem ratFunc_piScalarRightHom_surjective_iff_finite (K ι : Type*) [Field K] :
+@[simp] theorem ratFunc_piScalarRightHom_surjective_iff_finite (K ι : Type*) [Field K] :
     Function.Surjective (piScalarRightHom K (RatFunc K) (RatFunc K) ι) ↔ Finite ι :=
   piScalarRightHom_surjective_iff_finite_of_notMem_range
     (ratFunc_X_pow_notMem_range_piScalarRightHom K) ι
