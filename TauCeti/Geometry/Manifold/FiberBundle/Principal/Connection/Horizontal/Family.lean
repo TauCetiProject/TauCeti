@@ -79,7 +79,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -103,6 +103,7 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} 
     (hSΓ : ∀ c ∈ W, proj G P (S c) = Γ c s) :
     ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) n
       (fun z : F × ℝ ↦ horizontalLift A (Γ z.1) s (S z.1) z.2) (W ×ˢ univ) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hle : (n : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast le_top
   have hnle : (n : ℕ∞ω) ≤ ∞ := le_self_add.trans hle
   have : ContMDiffMul IG ((n : ℕ∞ω) + 1) G := ContMDiffMul.of_le hle
