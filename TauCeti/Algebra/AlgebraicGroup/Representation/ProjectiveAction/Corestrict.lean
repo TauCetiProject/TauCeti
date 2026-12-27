@@ -83,9 +83,7 @@ theorem projectiveUniversalTranslation_inv_corestrict (f : H →ₐc[R] K) :
          pullback.mapSnd _ _ _ (Spec.map (CommRingCat.ofHom (f.toAlgHom : H →+* K)))
            (Spec.map_algHom_comp_map_algebraMap f.toAlgHom)) := by
   let : Comodule R K M := Corestrict f.toCoalgHom
-  apply (Iso.eq_inv_comp (projectiveUniversalTranslation R K M)).mpr
-  rw [← Category.assoc, ← projectiveUniversalTranslation_corestrict,
-    Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  exact (CommSq.mk (projectiveUniversalTranslation_corestrict (M := M) f)).vert_inv.w
 
 /-- The universal projective action map for a restricted representation is the restriction
 of the ambient map along the corresponding morphism of affine group schemes. -/
