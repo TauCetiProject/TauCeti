@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Factorization
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
@@ -178,10 +179,8 @@ private theorem exists_glue_of_contraction [AlgebraicGeometry.IsNoetherian Z]
   let m := hE.lift (j₁ ≫ s) j₂ (by rw [Category.assoc, hs, hpush.w])
   have hml : m ≫ l = j₁ ≫ s := hE.lift_fst _ _ _
   have hmr : m ≫ r = j₂ := hE.lift_snd _ _ _
-  obtain ⟨s', hs', -⟩ := IsContraction.existsUnique_comp_eq_of_isAffineHom c q d (m ≫ a)
-    (by rw [Category.assoc, hD.w, reassoc_of% hmr, hcq])
-  have hs'd : s' ≫ d = q := by
-    rw [← cancel_epi c, reassoc_of% hs', hD.w, reassoc_of% hmr, hcq]
+  obtain ⟨s', ⟨hs'd, hs'⟩, -⟩ := c.existsUnique_comp_eq_of_isAffineHom IsContraction.isIso_app q d
+    (m ≫ a) (by rw [Category.assoc, hD.w, reassoc_of% hmr, hcq])
   obtain ⟨t, htd, ht⟩ := hn (n + k) (Nat.le_add_right n k)
     (q.image.iterateFrobenius p hI n ≫ y ≫ s') (by
       have : y ≫ q = q.image.iterateFrobenius p hI k ≫ q.imageι := by
@@ -198,6 +197,17 @@ private theorem exists_glue_of_contraction [AlgebraicGeometry.IsNoetherian Z]
         iterateFrobenius_naturality_assoc hT hW, Scheme.iterateFrobenius_add, Category.assoc])
     (by rw [Category.assoc, hmr, iterateFrobenius_naturality])
   exact ⟨v, hv, hsv, t, w, hwa, hwl⟩
+
+/-- Let `w : V₂ ⟶ P` compare a morphism `v : X ⟶ E` with a morphism `t : Z ⟶ D`, where the zero
+section of `P` is the preimage of those of `D` and `E`. Then `v` maps the image of `y : V₂` into the
+zero section exactly when `t` maps the image of `y` in `Z` into the zero section. -/
+private theorem apply_mem_range_iff_of_comp_eq {zD : Z ⟶ D} {zE : X ⟶ E} {zP : V₂ ⟶ P}
+    (haz : ∀ y, a y ∈ Set.range zD ↔ y ∈ Set.range zP)
+    (hlz : ∀ y, l y ∈ Set.range zE ↔ y ∈ Set.range zP) {v : X ⟶ E} {t : Z ⟶ D} {w : V₂ ⟶ P}
+    (hwa : w ≫ a = g ≫ t) (hwl : w ≫ l = i₂ ≫ v) (y : V₂) :
+    v (i₂ y) ∈ Set.range zE ↔ t (g y) ∈ Set.range zD := by
+  rw [← Scheme.Hom.comp_apply, ← hwl, Scheme.Hom.comp_apply, hlz, ← haz, ← Scheme.Hom.comp_apply,
+    hwa, Scheme.Hom.comp_apply]
 
 end Gluing
 
@@ -219,8 +229,9 @@ private theorem eventually_exists_subschemeι_comp_eq {Z : Scheme.{u}} (f : Z �
   have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian f
   filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt (Fact.out : p.Prime).one_lt).eventually
     (A.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple hA f I.sheaf)] with N hN t ht
-  exact exists_subschemeι_comp_eq_of_subsingleton_cohomology_one _
-    (K := A.objTensorPow (p ^ N)) (by rw [mk_objTensorPow, pullback_iterateFrobenius]) I
+  obtain ⟨e⟩ := (mk_eq_pullback_mk_iff (Z.iterateFrobenius p hZ N)
+    (K := A.objTensorPow (p ^ N)) (L := A)).mp (by rw [mk_objTensorPow, pullback_iterateFrobenius])
+  exact exists_subschemeι_comp_eq_of_subsingleton_cohomology_one _ e I
     ((Scheme.Modules.subsingleton_cohomology_congr (β_ I.sheaf _) 1).mp (hN 1 one_pos)) ht
 
 variable {T V₁ V₂ X Z W : Scheme.{u}} {j₁ : T ⟶ V₁} {j₂ : T ⟶ V₂} {i₁ : V₁ ⟶ X} {i₂ : V₂ ⟶ X}
@@ -259,9 +270,8 @@ private theorem exists_section_of_mem_range [IsContraction c] [IsFinite q] [Univ
   obtain ⟨v, hv, hsv, t, w, hwa, hwl⟩ := hN s hs
   obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX hv
   have key (z : V₂) : i₂ z ∉ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus σ ↔
-      t (g z) ∈ Set.range (totalSpaceZeroSection _) := by
-    rw [← hσ, ← Scheme.Hom.comp_apply, ← hwl, Scheme.Hom.comp_apply, hlr, ← har,
-      ← Scheme.Hom.comp_apply, hwa, Scheme.Hom.comp_apply]
+      t (g z) ∈ Set.range (totalSpaceZeroSection _) :=
+    (hσ _).symm.trans (apply_mem_range_iff_of_comp_eq har hlr hwa hwl z)
   refine ⟨σ, ?_, fun z z' h ↦ ?_⟩
   · refine not_not.mp ((hσ _).not.mp ?_)
     rw [← Scheme.Hom.comp_apply, hsv, Scheme.Hom.comp_apply, iterateFrobenius_apply, hsy]
@@ -297,8 +307,7 @@ private theorem exists_section_of_notMem_range [AlgebraicGeometry.IsNoetherian T
   obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX hv
   refine ⟨m * p ^ N, Nat.mul_pos hm (Nat.pow_pos (Fact.out : p.Prime).pos), _, hzs, _,
     by rw [mk_objTensorPow, mk_objTensorPow, pow_mul], σ, fun y hy ↦ not_not.mp ((hσ _).not.mp ?_)⟩
-  rw [← Scheme.Hom.comp_apply, ← hwl, Scheme.Hom.comp_apply, hlr, ← har,
-    ← Scheme.Hom.comp_apply, hwa, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply,
+  rw [apply_mem_range_iff_of_comp_eq har hlr hwa hwl, Scheme.Hom.comp_apply,
     iterateFrobenius_apply, hts]
   exact not_not.mpr hy
 

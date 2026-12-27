@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Curves.Lift
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -37,7 +38,7 @@ residue field `κ(y)` of a closed point is finite over that of its image in `S`.
 would map to finitely many points, which is impossible
 (`AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`). Hence `π`
 is finite, in particular affine, so `X ⟶ Γ` descends along `f` to a morphism `Y ⟶ Γ`
-(`TauCeti.AlgebraicGeometry.IsContraction.existsUnique_comp_eq_of_isAffineHom`), and the
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isAffineHom`), and the
 factorization is its composite with the projection to `Z`. Uniqueness holds because a contraction is
 an epimorphism.
 
@@ -143,8 +144,8 @@ theorem existsUnique_comp_eq_of_isContraction [IsContraction f] [LocallyOfFinite
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   have : IsFinite π := isFinite_imageι_lift_comp_fst f p q g hg H
   -- `π` is affine, so `X ⟶ Γ` descends along `f` to a section of `π`.
-  obtain ⟨s, hs, -⟩ := IsContraction.existsUnique_comp_eq_of_isAffineHom f (𝟙 Y) π φ.toImage
-    (by rw [hφ, Category.comp_id])
+  obtain ⟨s, ⟨-, hs⟩, -⟩ := f.existsUnique_comp_eq_of_isAffineHom IsContraction.isIso_app (𝟙 Y) π
+    φ.toImage (by rw [hφ, Category.comp_id])
   refine ⟨s ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
   · simp [reassoc_of% hs, φ]
   · rw [← cancel_epi f, hh, reassoc_of% hs]

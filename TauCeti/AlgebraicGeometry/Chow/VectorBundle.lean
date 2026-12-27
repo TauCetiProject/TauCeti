@@ -61,7 +61,6 @@ theorem cycleClass_comp_cyclesPullback_totalSpaceProj_surjective {m : ℤ} :
     Function.Surjective ((cycleClass (X := ((totalSpaceScheme X).obj E.obj).left)).comp
       (cyclesPullback k (totalSpaceProj E.obj) r (m := m))) := by
   let p := totalSpaceProj E.obj
-  have : IsAffineHom p := ((totalSpaceScheme X).obj E.obj).prop
   have : CompactSpace ((totalSpaceScheme X).obj E.obj).left :=
     QuasiCompact.compactSpace_of_compactSpace p
   -- The fibre of `p` over `y` is the affine space `Spec κ(y)[ULift (Fin (rank_y E))]`.

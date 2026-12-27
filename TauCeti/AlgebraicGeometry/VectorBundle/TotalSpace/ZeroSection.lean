@@ -26,10 +26,16 @@ morphisms of schemes.
 
 * Along `f : Y ⟶ X`, the section `s` agrees with the zero section exactly when `f^* s = 0`
   (`comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff`).
-* For a line bundle, `s` maps a point into the zero section exactly when the point lies outside the
-  nonvanishing locus of `s` (`totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff`).
+* The section `s` maps a point `x` into the zero section exactly when `s` is zero in the fibre of
+  `E` at `x`
+  (`totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff_pullbackSections_eq_zero`).
+  For a line bundle this means that `x` lies outside the nonvanishing locus of `s`
+  (`totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff`).
 * If `H¹(X, E ⊗ I) = 0`, every morphism `V(I) ⟶ 𝕍(E)` over `X` is the restriction of a global
   section (`exists_subschemeι_comp_totalSpaceSection_eq`).
+* The projection `𝕍(f^* E) ⟶ 𝕍(E)` is compatible with zero sections and with global sections
+  (`totalSpaceZeroSection_comp_totalSpacePullbackFst_left`,
+  `totalSpaceSection_comp_totalSpacePullbackFst_left`).
 * If the line bundle `K` on `Y` is isomorphic to `f^* L`, then `𝕍(K)` is the base change of `𝕍(L)`
   along `f`, compatibly with the zero sections (`exists_isPullback_totalSpaceProj_of_mk_eq`). So
   global sections of `K` correspond to morphisms `Y ⟶ 𝕍(L)` over `f`, with the same vanishing
@@ -63,15 +69,24 @@ variable {X Y : Scheme.{u}} (E : FiniteLocallyFreeSheaf X)
 def totalSpaceZeroSection : X ⟶ ((totalSpaceScheme X).obj E).left :=
   (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)).left
 
+/-- `totalSpaceZeroSection E` is the underlying morphism of the zero of the group scheme `𝕍(E)`. -/
+lemma totalSpaceZeroSection_def :
+    totalSpaceZeroSection E = (ζ : 𝟙_ (Over X) ⟶
+      (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)).left :=
+  (rfl)
+
 /-- The zero section is a section of the projection. -/
 @[reassoc (attr := simp)]
 lemma totalSpaceZeroSection_comp_totalSpaceProj :
     totalSpaceZeroSection E ≫ totalSpaceProj E = 𝟙 X :=
   Over.w (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
 
-/-- The projection of the total space of a vector bundle is affine. -/
-instance isAffineHom_totalSpaceProj : IsAffineHom (totalSpaceProj E) :=
-  ((totalSpaceScheme X).obj E).prop
+/-- The zero point of the group scheme `𝕍(E)` over a scheme `T` over `X` is the structure morphism
+`T ⟶ X` followed by the zero section. -/
+lemma toUnit_comp_zero_left (T : Over X) :
+    (toUnit T ≫ (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj
+      ((totalSpaceScheme X).obj E))).left = T.hom ≫ totalSpaceZeroSection E := by
+  rw [Over.comp_left, Over.toUnit_left, totalSpaceZeroSection_def]
 
 /-- The zero section of the total space of a vector bundle is a closed immersion. -/
 instance isClosedImmersion_totalSpaceZeroSection : IsClosedImmersion (totalSpaceZeroSection E) := by
@@ -82,6 +97,13 @@ instance isClosedImmersion_totalSpaceZeroSection : IsClosedImmersion (totalSpace
 /-- The morphism `X ⟶ 𝕍(E)` of a global section of `E`. -/
 def totalSpaceSection (s : Γ(E.obj, ⊤)) : X ⟶ ((totalSpaceScheme X).obj E).left :=
   ((totalSpaceSectionEquiv E).symm (E.obj.unitHomEquivTop.symm s)).left
+
+/-- `totalSpaceSection E s` is the underlying morphism of the point of `𝕍(E)` which
+`totalSpaceSectionEquiv` assigns to the morphism `𝒪_X ⟶ E` of `s`. -/
+lemma totalSpaceSection_def (s : Γ(E.obj, ⊤)) :
+    totalSpaceSection E s =
+      ((totalSpaceSectionEquiv E).symm (E.obj.unitHomEquivTop.symm s)).left :=
+  (rfl)
 
 /-- The morphism `X ⟶ 𝕍(E)` of a global section is a section of the projection. -/
 @[reassoc (attr := simp)]
@@ -98,51 +120,77 @@ lemma left_eq_comp_totalSpaceSection_iff (f : Y ⟶ X) (s : Γ(E.obj, ⊤))
         (Scheme.Modules.unitHomEquivTop _).symm (f.pullbackSections E.obj ⊤ s) := by
   let g : Over.mk f ⟶ Over.mk (𝟙 X) := Over.homMk f
   let v : 𝟙_ X.Modules ⟶ E.obj := E.obj.unitHomEquivTop.symm s
-  have hv : (Scheme.Modules.pullbackObjUnitIso f).inv ≫ (Scheme.Modules.pullback f).map
-      (v ≫ (Scheme.Modules.pullbackId X).inv.app E.obj) ≫
-        (Scheme.Modules.pullbackComp f (𝟙 X)).hom.app E.obj ≫
-          (Scheme.Modules.pullbackCongr (Over.w g)).hom.app E.obj =
+  have hv : (Scheme.Modules.pullback f).map (v ≫ (Scheme.Modules.pullbackId X).inv.app E.obj) ≫
+      (Scheme.Modules.pullbackComp f (𝟙 X)).hom.app E.obj ≫
+        (Scheme.Modules.pullbackCongr (Category.comp_id f)).hom.app E.obj =
+      (Scheme.Modules.pullback f).map v := by
+    rw [Scheme.Modules.pullbackComp_id_hom, ← Functor.map_comp, Category.assoc,
+      Iso.inv_hom_id_app]
+    exact congrArg _ (Category.comp_id v)
+  have ht : totalSpaceHomEquiv E (Over.mk f) (g ≫ (totalSpaceSectionEquiv E).symm v) =
       (Scheme.Modules.unitHomEquivTop _).symm (f.pullbackSections E.obj ⊤ s) := by
-    refine (congrArg (_ ≫ ·) ?_).trans
-      (Scheme.Modules.unitHomEquivTop_symm_pullbackSections f E.obj s).symm
-    refine (congrArg (_ ≫ ·) (Scheme.Modules.pullbackComp_id_hom f E.obj)).trans ?_
-    rw [← Functor.map_comp, Category.assoc, Iso.inv_hom_id_app]
-    exact congrArg _ (Category.comp_id _)
-  have ht : g ≫ (totalSpaceSectionEquiv E).symm v = (totalSpaceHomEquiv E (Over.mk f)).symm
-      ((Scheme.Modules.unitHomEquivTop _).symm (f.pullbackSections E.obj ⊤ s)) :=
-    (congrArg (g ≫ ·) (totalSpaceSectionEquiv_symm_apply E v)).trans
-      ((comp_totalSpaceHomEquiv_symm_apply E g _).trans
-        (congrArg (totalSpaceHomEquiv E (Over.mk f)).symm hv))
-  exact ⟨fun h ↦ (Equiv.eq_symm_apply _).mp ((Over.OverMorphism.ext h).trans ht),
-    fun h ↦ congrArg (·.left) (((Equiv.eq_symm_apply _).mpr h).trans ht.symm)⟩
+    rw [totalSpaceSectionEquiv_symm_apply, comp_totalSpaceHomEquiv_symm_apply,
+      Equiv.apply_symm_apply, Scheme.Modules.unitHomEquivTop_symm_pullbackSections]
+    -- `hv` is stated for `f`, which is the underlying morphism of `g` (`Over.homMk_left`).
+    exact congrArg (_ ≫ ·) hv
+  rw [← ht, (totalSpaceHomEquiv E _).apply_eq_iff_eq, totalSpaceSection_def]
+  -- The underlying morphism of `g ≫ _` is `f ≫ _` (`Over.comp_left`).
+  exact ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
+
+/-- A global section of `E` is determined by its morphism `X ⟶ 𝕍(E)`. -/
+lemma totalSpaceSection_injective : Function.Injective (totalSpaceSection E) := fun s s' h ↦ by
+  rw [totalSpaceSection_def, totalSpaceSection_def] at h
+  exact E.obj.unitHomEquivTop.symm.injective
+    ((totalSpaceSectionEquiv E).symm.injective (Over.OverMorphism.ext h))
+
+/-- Two global sections of `E` are equal exactly when their morphisms `X ⟶ 𝕍(E)` are. -/
+@[simp]
+lemma totalSpaceSection_inj {s s' : Γ(E.obj, ⊤)} :
+    totalSpaceSection E s = totalSpaceSection E s' ↔ s = s' :=
+  (totalSpaceSection_injective E).eq_iff
 
 /-- Every section `X ⟶ 𝕍(E)` of the projection is the morphism of a global section of `E`. -/
 lemma exists_totalSpaceSection_eq (t : X ⟶ ((totalSpaceScheme X).obj E).left)
-    (ht : t ≫ totalSpaceProj E = 𝟙 X) : ∃ s, totalSpaceSection E s = t :=
-  ⟨E.obj.unitHomEquivTop (totalSpaceSectionEquiv E (Over.homMk t ht)),
-    congrArg (·.left) ((congrArg (totalSpaceSectionEquiv E).symm (Equiv.symm_apply_apply _ _)).trans
-      (Equiv.symm_apply_apply (totalSpaceSectionEquiv E) _))⟩
+    (ht : t ≫ totalSpaceProj E = 𝟙 X) : ∃ s, totalSpaceSection E s = t := by
+  obtain ⟨v, hv⟩ := (totalSpaceSectionEquiv E).symm.surjective (Over.homMk t ht)
+  obtain ⟨s, rfl⟩ := E.obj.unitHomEquivTop.symm.surjective v
+  exact ⟨s, (totalSpaceSection_def E s).trans (congrArg (·.left) hv)⟩
 
 /-- Along `f : Y ⟶ X`, the morphism `X ⟶ 𝕍(E)` of a global section `s` agrees with the zero section
 exactly when the pullback of `s` along `f` is zero. -/
 lemma comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff (f : Y ⟶ X) (s : Γ(E.obj, ⊤)) :
     f ≫ totalSpaceSection E s = f ≫ totalSpaceZeroSection E ↔ f.pullbackSections E.obj ⊤ s = 0 := by
   have h := left_eq_comp_totalSpaceSection_iff E f s (toUnit (Over.mk f) ≫ ζ)
-  have h0 : (toUnit (Over.mk f) ≫ (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj
-    ((totalSpaceScheme X).obj E))).left = f ≫ totalSpaceZeroSection E := by
-    refine congrArg (· ≫ totalSpaceZeroSection E) ?_
-    simp
-  rw [h0] at h
-  refine eq_comm.trans (h.trans ?_)
-  refine (Equiv.eq_symm_apply _).trans (eq_comm.trans (Eq.congr_right ?_))
-  exact (congrArg _ (totalSpaceHomEquiv_toUnit_comp_zero E (Over.mk f))).trans
-    (Scheme.Modules.unitHomEquivTop_zero _)
+  rw [toUnit_comp_zero_left, totalSpaceHomEquiv_toUnit_comp_zero] at h
+  -- `rw` cannot continue: the zero in `h` is a morphism of `Y.Modules`, whereas `unitHomEquivTop`
+  -- is stated for the underlying sheaves of modules.
+  exact eq_comm.trans (h.trans (eq_comm.trans ((Equiv.symm_apply_eq _).trans
+    (Eq.congr_right (Scheme.Modules.unitHomEquivTop_zero _)))))
 
 /-- The morphism `X ⟶ 𝕍(E)` of the zero section of `E` is the zero section of the total space. -/
 @[simp]
 lemma totalSpaceSection_zero : totalSpaceSection E 0 = totalSpaceZeroSection E := by
   simpa using (comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff E (𝟙 X) 0).mpr
     (map_zero _)
+
+/-- **Vanishing of a section of a vector bundle at a point.** The morphism `X ⟶ 𝕍(E)` of a global
+section `s` maps `x` into the zero section exactly when `s` is zero in the fibre of `E` at `x`. -/
+theorem totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff_pullbackSections_eq_zero
+    (s : Γ(E.obj, ⊤)) (x : X) :
+    totalSpaceSection E s x ∈ Set.range (totalSpaceZeroSection E) ↔
+      (X.fromSpecResidueField x).pullbackSections E.obj ⊤ s = 0 := by
+  rw [← comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨x, ?_⟩⟩
+  · obtain ⟨r, hr⟩ := Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset
+      (X.fromSpecResidueField x ≫ totalSpaceSection E s) (totalSpaceZeroSection E) (by
+        rintro _ ⟨y, rfl⟩
+        rw [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
+        exact h)
+    have hr' : r = X.fromSpecResidueField x := by
+      simpa using congr($hr ≫ totalSpaceProj E)
+    rw [← hr, hr']
+  · obtain ⟨y⟩ : Nonempty (Spec (X.residueField x)) := inferInstance
+    simpa [Scheme.fromSpecResidueField_apply] using congr($h y).symm
 
 /-- **Vanishing read off the total space.** The morphism `X ⟶ 𝕍(L)` of a global section `s` of a
 line bundle maps `x` into the zero section exactly when `x` is outside the nonvanishing locus of
@@ -152,25 +200,10 @@ theorem totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff (L : Inverti
     totalSpaceSection ((InvertibleSheaf.toFiniteLocallyFree X).obj L) s x ∈
         Set.range (totalSpaceZeroSection ((InvertibleSheaf.toFiniteLocallyFree X).obj L)) ↔
       x ∉ L.obj.nonvanishingLocus s := by
-  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
   rw [Scheme.Modules.mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero s (by trivial), not_not,
     Scheme.Hom.pullbackSectionsLE_top]
-  refine Iff.trans ?_
-    (comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff E (X.fromSpecResidueField x) s)
-  constructor
-  · intro h
-    obtain ⟨r, hr⟩ := Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset
-      (X.fromSpecResidueField x ≫ totalSpaceSection E s) (totalSpaceZeroSection E) (by
-        rintro _ ⟨y, rfl⟩
-        rw [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
-        exact h)
-    have hr' : r = X.fromSpecResidueField x := by
-      simpa using congr($hr ≫ totalSpaceProj E)
-    rw [← hr, hr']
-  · intro h
-    obtain ⟨y⟩ : Nonempty (Spec (X.residueField x)) := inferInstance
-    refine ⟨x, ?_⟩
-    simpa [Scheme.fromSpecResidueField_apply] using congr($h y).symm
+  exact totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff_pullbackSections_eq_zero
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L) s x
 
 /-- **Lifting points of the total space from a closed subscheme.** If `H¹(X, E ⊗ I) = 0`, every
 morphism `V(I) ⟶ 𝕍(E)` over `X` is the restriction of the morphism of a global section of `E`. -/
@@ -187,55 +220,105 @@ theorem exists_subschemeι_comp_totalSpaceSection_eq (I : X.IdealSheafData)
   exact (Equiv.eq_symm_apply _).mpr
     (hs.symm.trans (Scheme.Hom.pullbackSectionsLE_top _ _ s))
 
-/-- The total space of `f^* E` is the base change of the total space of `E` along `f`. -/
-theorem isPullback_totalSpacePullbackFst_left (f : Y ⟶ X) :
-    IsPullback (totalSpacePullbackFst f E).left
-      (totalSpaceProj ((FiniteLocallyFreeSheaf.pullback f).obj E)) (totalSpaceProj E) f := by
-  refine IsPullback.of_iso_pullback ⟨?_⟩ ((MorphismProperty.Over.forget _ _ Y ⋙
-    Over.forget Y).mapIso ((totalSpaceSchemeBaseChangeIso f).app E)) ?_ ?_
-  · exact Over.w (totalSpacePullbackFst f E)
-  · exact totalSpaceSchemeBaseChangeIso_hom_app_left_fst f E
-  · exact Over.w ((MorphismProperty.Over.forget _ _ Y).map
-      ((totalSpaceSchemeBaseChangeIso f).hom.app E))
+/-- The section of `(𝟙 Y ≫ f)^* M` which `totalSpaceHomEquiv_map_comp_totalSpacePullbackFst`
+attaches to the pullback along `f` of a section `s` of `M` is the pullback of `s`. The equation
+`M' = f^* M` is a hypothesis so that it can be eliminated. -/
+private lemma unitHomEquivTop_symm_comp_pullbackId_inv_comp (f : Y ⟶ X) (M : X.Modules)
+    {M' : Y.Modules} (h : M' = (Scheme.Modules.pullback f).obj M) (s : Γ(M, ⊤)) :
+    (M'.unitHomEquivTop.symm ((eqToHom h.symm).app ⊤ (f.pullbackSections M ⊤ s)) ≫
+        (Scheme.Modules.pullbackId Y).inv.app M') ≫
+      eqToHom (congrArg (Scheme.Modules.pullback (𝟙 Y)).obj h) ≫
+        (Scheme.Modules.pullbackComp (𝟙 Y) f).hom.app M =
+      (Scheme.Modules.unitHomEquivTop _).symm ((𝟙 Y ≫ f).pullbackSections M ⊤ s) := by
+  subst h
+  let P := (Scheme.Modules.pullback f).obj M
+  have h1 : ((Scheme.Modules.pullbackId Y).inv.app P).app ⊤ (f.pullbackSections M ⊤ s) =
+      (𝟙 Y : Y ⟶ Y).pullbackSections P ⊤ (f.pullbackSections M ⊤ s) := by
+    conv_lhs => rw [← Scheme.Hom.pullbackSections_id P ⊤ (f.pullbackSections M ⊤ s)]
+    exact congr($(Iso.hom_inv_id_app (Scheme.Modules.pullbackId Y) P).app ⊤ _)
+  have h2 : ((Scheme.Modules.pullbackComp (𝟙 Y) f).hom.app M).app ⊤
+      ((𝟙 Y : Y ⟶ Y).pullbackSections P ⊤ (f.pullbackSections M ⊤ s)) =
+        (𝟙 Y ≫ f).pullbackSections M ⊤ s :=
+    (congrArg (fun x ↦ ((Scheme.Modules.pullbackComp (𝟙 Y) f).hom.app M).app ⊤ x)
+      (Scheme.Hom.pullbackSections_comp f M ⊤ (𝟙 Y) s)).symm.trans
+        congr($(Iso.inv_hom_id_app (Scheme.Modules.pullbackComp (𝟙 Y) f) M).app ⊤ _)
+  -- `rw` cannot rewrite here: the composites mix the `Y.Modules` and underlying sheaf category
+  -- instances, so the remaining steps are applied as terms.
+  simp only [eqToHom_refl]
+  exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans
+    ((congrArg (· ≫ _) ((Scheme.Modules.unitHomEquivTop_symm_comp _ _).trans
+      (congrArg _ h1))).trans
+        ((Scheme.Modules.unitHomEquivTop_symm_comp _ _).trans (congrArg _ h2)))
+
+/-- The base change of total spaces along `f` carries the morphism of the pullback of a global
+section `s` to the morphism of `s`. The transport is along
+`FiniteLocallyFreeSheaf.pullback_obj_obj`, which identifies the sheaf underlying `f^* E`. -/
+@[reassoc]
+theorem totalSpaceSection_comp_totalSpacePullbackFst_left (f : Y ⟶ X) (s : Γ(E.obj, ⊤)) :
+    totalSpaceSection ((FiniteLocallyFreeSheaf.pullback f).obj E)
+        ((eqToHom (pullback_obj_obj f E).symm).app ⊤ (f.pullbackSections E.obj ⊤ s)) ≫
+      (totalSpacePullbackFst f E).left = f ≫ totalSpaceSection E s := by
+  let F := (FiniteLocallyFreeSheaf.pullback f).obj E
+  let t := (totalSpaceSectionEquiv F).symm (F.obj.unitHomEquivTop.symm
+    ((eqToHom (pullback_obj_obj f E).symm).app ⊤ (f.pullbackSections E.obj ⊤ s)))
+  have ht : totalSpaceHomEquiv F (Over.mk (𝟙 Y)) t = _ :=
+    (Equiv.eq_symm_apply _).mp (totalSpaceSectionEquiv_symm_apply F _)
+  -- `(Over.map f).obj (Over.mk (𝟙 Y))` is `Over.mk (𝟙 Y ≫ f)`, and `(Over.map f).map t` has the
+  -- same underlying morphism as `t` (`Over.map_map_left`).
+  have h := (left_eq_comp_totalSpaceSection_iff E (𝟙 Y ≫ f) s
+    ((Over.map f).map t ≫ totalSpacePullbackFst f E)).mpr
+    ((totalSpaceHomEquiv_map_comp_totalSpacePullbackFst f E t).trans
+      ((congrArg (· ≫ _) ht).trans
+        (unitHomEquivTop_symm_comp_pullbackId_inv_comp f E.obj (pullback_obj_obj f E) s)))
+  exact h.trans (congrArg (· ≫ _) (Category.id_comp f))
 
 /-- The base change of total spaces along `f` carries the zero section to the zero section. -/
+@[reassoc (attr := simp)]
 theorem totalSpaceZeroSection_comp_totalSpacePullbackFst_left (f : Y ⟶ X) :
     totalSpaceZeroSection ((FiniteLocallyFreeSheaf.pullback f).obj E) ≫
       (totalSpacePullbackFst f E).left = f ≫ totalSpaceZeroSection E := by
-  let F := (FiniteLocallyFreeSheaf.pullback f).obj E
-  let z : Over.mk (𝟙 Y) ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((totalSpaceScheme Y).obj F) :=
-    toUnit (Over.mk (𝟙 Y)) ≫ ζ
-  have hz : totalSpaceHomEquiv F (Over.mk (𝟙 Y)) z = 0 := totalSpaceHomEquiv_toUnit_comp_zero F _
-  have h1 := totalSpaceHomEquiv_map_comp_totalSpacePullbackFst f E z
-  have h2 : (Over.map f).map z ≫ totalSpacePullbackFst f E = toUnit _ ≫ ζ := by
-    apply (totalSpaceHomEquiv E _).injective
-    refine h1.trans (Eq.trans ?_ (totalSpaceHomEquiv_toUnit_comp_zero E _).symm)
-    exact (congrArg (· ≫ _) hz).trans zero_comp
-  have h3 : ((Over.map f).map z).left ≫ (totalSpacePullbackFst f E).left =
-      (toUnit ((Over.map f).obj (Over.mk (𝟙 Y)))).left ≫ totalSpaceZeroSection E :=
-    congrArg (·.left) h2
-  have h4 : ((Over.map f).map z).left = totalSpaceZeroSection F :=
-    (congrArg (· ≫ totalSpaceZeroSection F) (by simp : (toUnit (Over.mk (𝟙 Y))).left = 𝟙 Y)).trans
-      (Category.id_comp _)
-  have h5 : (toUnit ((Over.map f).obj (Over.mk (𝟙 Y)))).left = f := by simp
-  rwa [h4, h5] at h3
+  have h := totalSpaceSection_comp_totalSpacePullbackFst_left E f 0
+  have h0 : (eqToHom (pullback_obj_obj f E).symm).app ⊤ (f.pullbackSections E.obj ⊤ 0) = 0 :=
+    (congrArg _ (map_zero _)).trans (map_zero _)
+  rwa [h0, totalSpaceSection_zero, totalSpaceSection_zero] at h
+
+/-- The morphism of total spaces induced by `a : E ⟶ F` carries the morphism of a global section `s`
+of `E` to the morphism of its image in `F`. -/
+-- Not a `simp` lemma: `totalSpaceScheme_map` already simplifies the map in its left-hand side.
+@[reassoc]
+theorem totalSpaceSection_comp_map_left {E F : FiniteLocallyFreeSheaf X} (a : E ⟶ F)
+    (s : Γ(E.obj, ⊤)) :
+    totalSpaceSection E s ≫ ((totalSpaceScheme X).map a).left =
+      totalSpaceSection F (a.hom.app ⊤ s) := by
+  rw [totalSpaceSection_def, totalSpaceSection_def, ← Scheme.Modules.unitHomEquivTop_symm_comp]
+  -- The left-hand side is the underlying morphism of a composite in `Over X` (`Over.comp_left`).
+  exact congrArg (·.left) (totalSpaceSectionEquiv_symm_comp a (E.obj.unitHomEquivTop.symm s)).symm
 
 /-- The morphism of total spaces induced by `a : E ⟶ F` carries the zero section to the zero
 section. -/
+-- Not a `simp` lemma: `totalSpaceScheme_map` already simplifies the map in its left-hand side.
+@[reassoc]
 theorem totalSpaceZeroSection_comp_map_left {E F : FiniteLocallyFreeSheaf X} (a : E ⟶ F) :
-    totalSpaceZeroSection E ≫ ((totalSpaceScheme X).map a).left = totalSpaceZeroSection F :=
-  congrArg (·.left) (IsAddMonHom.zero_hom
-    ((MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map a)))
+    totalSpaceZeroSection E ≫ ((totalSpaceScheme X).map a).left = totalSpaceZeroSection F := by
+  rw [← totalSpaceSection_zero, totalSpaceSection_comp_map_left, map_zero, totalSpaceSection_zero]
 
-/-- If `a : K ⟶ L` is a base change of `f : Y ⟶ X`, sections of `K ⟶ Y` and `L ⟶ X` compatible with
-`a` form a cartesian square, so the image of the first is the preimage of that of the second. -/
-private lemma mem_range_iff_of_isPullback {K L : Scheme.{u}} {a : K ⟶ L} {k : K ⟶ Y} {l : L ⟶ X}
-    {f : Y ⟶ X} (ha : IsPullback a k l f) {zK : Y ⟶ K} {zL : X ⟶ L} (hzK : zK ≫ k = 𝟙 Y)
-    (hzL : zL ≫ l = 𝟙 X) (hz : zK ≫ a = f ≫ zL) (y : K) :
-    a y ∈ Set.range zL ↔ y ∈ Set.range zK := by
-  have h : IsPullback f zK zL a := .of_bot (v₂₁ := k) (v₂₂ := l) (h₃₁ := f)
-    (by rw [hzK, hzL]; exact .of_vert_isIso ⟨by simp⟩) hz.symm ha
-  rw [Scheme.Pullback.range_snd_of_isPullback h, Set.mem_preimage]
+/-- **Lifting points of the total space over `f` from a closed subscheme.** Let `K` be a finite
+locally free sheaf on `Y` isomorphic to `f^* E`, with `H¹(Y, K ⊗ I) = 0`. Every morphism
+`V(I) ⟶ 𝕍(E)` over the restriction of `f` extends to a morphism `Y ⟶ 𝕍(E)` over `f`. -/
+theorem exists_subschemeι_comp_eq_of_subsingleton_cohomology_one {E : FiniteLocallyFreeSheaf X}
+    (f : Y ⟶ X) {K : FiniteLocallyFreeSheaf Y} (e : K ≅ (FiniteLocallyFreeSheaf.pullback f).obj E)
+    (I : Y.IdealSheafData) (hI : Subsingleton (Scheme.Modules.Cohomology (K.obj ⊗ I.sheaf) 1))
+    {t : I.subscheme ⟶ ((totalSpaceScheme X).obj E).left}
+    (ht : t ≫ totalSpaceProj E = I.subschemeι ≫ f) :
+    ∃ t' : Y ⟶ ((totalSpaceScheme X).obj E).left,
+      t' ≫ totalSpaceProj E = f ∧ I.subschemeι ≫ t' = t := by
+  have ha := isPullback_map_left_comp_totalSpacePullbackFst_left f e
+  obtain ⟨s, hs⟩ := exists_subschemeι_comp_totalSpaceSection_eq K I hI (ha.lift t I.subschemeι ht)
+    (ha.lift_snd _ _ _)
+  exact ⟨totalSpaceSection K s ≫ ((totalSpaceScheme Y).map e.hom).left ≫
+      (totalSpacePullbackFst f E).left,
+    by rw [Category.assoc, ha.w, totalSpaceSection_comp_totalSpaceProj_assoc],
+    by rw [← Category.assoc, hs, ha.lift_fst]⟩
 
 /-- **Base change of the total space of a line bundle, on classes.** If the line bundle `K` on `Y`
 is isomorphic to the pullback of `L` along `f : Y ⟶ X`, then `𝕍(K)` is the base change of `𝕍(L)`
@@ -250,27 +333,13 @@ theorem exists_isPullback_totalSpaceProj_of_mk_eq (f : Y ⟶ X) (K : InvertibleS
         totalSpaceZeroSection _ ≫ a = f ≫ totalSpaceZeroSection _ ∧
         ∀ y, a y ∈ Set.range (totalSpaceZeroSection _) ↔
           y ∈ Set.range (totalSpaceZeroSection _) := by
-  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff] at h
-  obtain ⟨e⟩ := h
-  let L' := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-  let e' : (InvertibleSheaf.toFiniteLocallyFree Y).obj K ≅
-      (FiniteLocallyFreeSheaf.pullback f).obj L' :=
-    ObjectProperty.isoMk _ (e ≪≫ eqToIso ((InvertibleSheaf.pullback_obj_obj f L).trans
-      (FiniteLocallyFreeSheaf.pullback_obj_obj f L').symm))
-  have : IsIso ((totalSpaceScheme Y).map e'.hom).left :=
-    inferInstanceAs (IsIso ((MorphismProperty.Over.forget _ _ Y ⋙ Over.forget Y).map
-      ((totalSpaceScheme Y).map e'.hom)))
-  have hw : ((totalSpaceScheme Y).map e'.hom).left ≫ totalSpaceProj _ = totalSpaceProj _ ≫ 𝟙 Y :=
-    (Over.w ((MorphismProperty.Over.forget _ _ Y).map ((totalSpaceScheme Y).map e'.hom))).trans
-      (Category.comp_id _).symm
-  have ha := (IsPullback.of_horiz_isIso ⟨hw⟩).paste_horiz
-    (isPullback_totalSpacePullbackFst_left L' f)
-  rw [Category.id_comp] at ha
-  have hz := (Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ _) (totalSpaceZeroSection_comp_map_left e'.hom)).trans
-      (totalSpaceZeroSection_comp_totalSpacePullbackFst_left L' f))
-  exact ⟨_, ha, hz, mem_range_iff_of_isPullback ha (totalSpaceZeroSection_comp_totalSpaceProj _)
-    (totalSpaceZeroSection_comp_totalSpaceProj _) hz⟩
+  obtain ⟨e⟩ := (LineBundleClass.mk_eq_pullback_mk_iff f).mp h
+  have ha := isPullback_map_left_comp_totalSpacePullbackFst_left f e
+  have hz := (totalSpaceZeroSection_comp_map_left_assoc e.hom _).trans
+    (totalSpaceZeroSection_comp_totalSpacePullbackFst_left _ f)
+  refine ⟨_, ha, hz, fun y ↦ ?_⟩
+  rw [Scheme.Pullback.range_section_of_isPullback ha (totalSpaceZeroSection_comp_totalSpaceProj _)
+    (totalSpaceZeroSection_comp_totalSpaceProj _) hz, Set.mem_preimage]
 
 section LineBundle
 
@@ -304,24 +373,6 @@ theorem exists_section_of_totalSpace_lift
   refine ⟨s, fun y ↦ ?_⟩
   rw [← ha.lift_fst t (𝟙 Y) hw, Scheme.Hom.comp_apply, har, ← hs]
   exact totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff K s y
-
-/-- **Lifting points of the total space over `f` from a closed subscheme.** Let `K ≅ f^* L` be a
-line bundle on `Y` with `H¹(Y, K ⊗ I) = 0`. Every morphism `V(I) ⟶ 𝕍(L)` over the restriction of `f`
-extends to a morphism `Y ⟶ 𝕍(L)` over `f`. -/
-theorem exists_subschemeι_comp_eq_of_subsingleton_cohomology_one (I : Y.IdealSheafData)
-    (hI : Subsingleton (Scheme.Modules.Cohomology (K.obj ⊗ I.sheaf) 1))
-    {t : I.subscheme ⟶
-      ((totalSpaceScheme X).obj ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).left}
-    (ht : t ≫ totalSpaceProj _ = I.subschemeι ≫ f) :
-    ∃ t' : Y ⟶ ((totalSpaceScheme X).obj ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).left,
-      t' ≫ totalSpaceProj _ = f ∧ I.subschemeι ≫ t' = t := by
-  obtain ⟨a, ha, -, -⟩ := exists_isPullback_totalSpaceProj_of_mk_eq f K L h
-  obtain ⟨s, hs⟩ := exists_subschemeι_comp_totalSpaceSection_eq
-    ((InvertibleSheaf.toFiniteLocallyFree Y).obj K) I hI (ha.lift t I.subschemeι ht)
-    (ha.lift_snd _ _ _)
-  exact ⟨totalSpaceSection _ s ≫ a,
-    by rw [Category.assoc, ha.w, totalSpaceSection_comp_totalSpaceProj_assoc],
-    by rw [← Category.assoc, hs, ha.lift_fst]⟩
 
 end LineBundle
 
