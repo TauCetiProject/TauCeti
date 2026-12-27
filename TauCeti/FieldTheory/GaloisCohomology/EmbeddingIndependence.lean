@@ -14,7 +14,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugatio
 For a field extension `L/K`, compatible coefficient maps along embeddings `Kˢ → Lˢ` induce
 the same map on explicit `H¹` if precomposing an embedding by an automorphism of `Kˢ`
 precomposes its coefficient map by the action of that automorphism. Two embeddings differ by
-such an automorphism, and conjugation of compatible pairs acts trivially on `H¹`.
+such an automorphism, and conjugation of compatible pairs acts trivially on `H¹`. In a tower
+`K → L → E` it follows that pullback is transitive, whichever embeddings are used.
 
 This is the embedding-independence consequence of the conjugation formalism in Neukirch,
 Schmidt and Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §5.
@@ -24,7 +25,7 @@ public section
 
 namespace TauCeti.ContCohomology
 
-universe uK uL uM uN
+universe uK uL uE uM uN uP
 
 variable {K : Type uK} [Field K] {L : Type uL} [Field L] [Algebra K L]
 
@@ -50,5 +51,41 @@ theorem explicitMap1_absoluteGaloisGroupMap_eq
   obtain ⟨h, rfl⟩ := τ.exists_comp_eq_of_normal τ'
   exact (explicitMap1_eq_of_conj _ _ _ _ _ _ _ _ _ _ h
     (absoluteGaloisGroupMap_comp τ h) (hFcomp τ h)).symm
+
+/-- **Pullback on explicit `H¹` along embeddings of separable closures is transitive** in a tower
+`K → L → E`. If `F τ''` are coefficient maps along the embeddings `τ'' : Kˢ → Eˢ`, as in
+`explicitMap1_absoluteGaloisGroupMap_eq`, and `F` at the composite of `τ` and `τ'` is the composite
+of coefficient maps `f` along `τ` and `g` along `τ'`, then pullback along `τ` and then `τ'` is
+pullback along any `τ''`. -/
+theorem explicitMap1_explicitMap1_absoluteGaloisGroupMap
+    {E : Type uE} [Field E] [Algebra K E] [Algebra L E] [IsScalarTower K L E]
+    {M : Type uM} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+    [DistribMulAction (AbsoluteGaloisGroup L) N] [ContinuousSMul (AbsoluteGaloisGroup L) N]
+    {P : Type uP} [AddCommGroup P] [TopologicalSpace P] [DiscreteTopology P]
+    [DistribMulAction (AbsoluteGaloisGroup E) P] [ContinuousSMul (AbsoluteGaloisGroup E) P]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) {f : M →+ N}
+    (hf : ∀ (g : AbsoluteGaloisGroup L) (m : M), f (absoluteGaloisGroupMap τ g • m) = g • f m)
+    (τ' : SeparableClosure L →ₐ[L] SeparableClosure E) {q : N →+ P}
+    (hq : ∀ (g : AbsoluteGaloisGroup E) (n : N), q (absoluteGaloisGroupMap τ' g • n) = g • q n)
+    (F : (SeparableClosure K →ₐ[K] SeparableClosure E) → M →+ P)
+    (hF : ∀ τ (g : AbsoluteGaloisGroup E) (m : M),
+      F τ (absoluteGaloisGroupMap τ g • m) = g • F τ m)
+    (hFcomp : ∀ τ (h : AbsoluteGaloisGroup K) (m : M),
+      F (τ.comp (h : SeparableClosure K →ₐ[K] SeparableClosure K)) m = F τ (h • m))
+    (hFτ : ∀ m, F (compSeparableClosure τ τ') m = q (f m))
+    (τ'' : SeparableClosure K →ₐ[K] SeparableClosure E) (x : H1 (AbsoluteGaloisGroup K) M) :
+    explicitMap1 (AbsoluteGaloisGroup L) N (AbsoluteGaloisGroup E) P (absoluteGaloisGroupMap τ')
+        q continuous_of_discreteTopology hq
+        (explicitMap1 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N
+          (absoluteGaloisGroupMap τ) f continuous_of_discreteTopology hf x) =
+      explicitMap1 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup E) P (absoluteGaloisGroupMap τ'')
+        (F τ'') continuous_of_discreteTopology (hF τ'') x := by
+  rw [explicitMap1_absoluteGaloisGroupMap_eq F hF hFcomp τ'' (compSeparableClosure τ τ')]
+  exact DFunLike.congr_fun ((explicitMap1_comp ..).symm.trans
+    (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _
+      (ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_compSeparableClosure τ τ' g).symm)
+      (AddMonoidHom.ext fun m ↦ (hFτ m).symm))) x
 
 end TauCeti.ContCohomology

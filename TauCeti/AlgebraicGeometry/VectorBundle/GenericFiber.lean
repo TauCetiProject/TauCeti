@@ -688,6 +688,16 @@ lemma section_ext_of_genericFiber (F : FiniteLocallyFreeSheaf X) (U : X.Opens)
   · exact Scheme.Modules.section_ext_of_isEmpty _ _
   exact sectionsToGenericFiber_injective F U (h hU)
 
+/-- Maps of restrictions agree if they induce the same generic values on all local sections. -/
+theorem overHom_ext_of_genericFiber (M : X.Modules) (F : FiniteLocallyFreeSheaf X) {U : X.Opens}
+    {φ ψ : M.over U ⟶ F.obj.over U}
+    (h : ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(M, V)),
+      F.sectionsToGenericFiber V (φ.val.app (op (Over.mk i)) m) =
+        F.sectionsToGenericFiber V (ψ.val.app (op (Over.mk i)) m)) : φ = ψ := by
+  ext V m
+  -- V is the opposite of the object Over.mk V.unop.hom.
+  exact F.section_ext_of_genericFiber V.unop.left fun _ ↦ h _ V.unop.hom m
+
 /-- The images of sections over a nonempty affine open span the generic fiber. -/
 theorem span_range_sectionsToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X)
     (U : X.Opens) [Nonempty U] (hU : IsAffineOpen U) :
@@ -712,6 +722,35 @@ theorem pullbackGenericSemilinear_apply {Y : Scheme.{u}} [IsIntegral Y] (g : Y �
     pullbackGenericSemilinear g E v = (genericFiberPullbackIso g E).hom
       ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v) :=
   ModuleCat.extendScalarsHomEquivSemilinearMap_apply _ _ _
+
+/-- Pulling a generic vector back along a dominant morphism is injective. -/
+theorem pullbackGenericSemilinear_injective {Y : Scheme.{u}} [IsIntegral Y]
+    (g : Y ⟶ X) [IsDominant g]
+    (E : FiniteLocallyFreeSheaf X) : Function.Injective (pullbackGenericSemilinear g E) := by
+  let : Algebra X.functionField Y.functionField := g.functionFieldMap.hom.toAlgebra
+  have hi : Function.Injective (genericFiberPullbackIso g E).hom :=
+    (ConcreteCategory.bijective_of_isIso (genericFiberPullbackIso g E).hom).1
+  intro v w h
+  rw [pullbackGenericSemilinear_apply, pullbackGenericSemilinear_apply] at h
+  apply ModuleCat.ExtendScalars.oneTmul_injective (S := Y.functionField)
+    ((genericFiber X).obj E).obj
+  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
+  exact hi h
+
+/-- Pullback of a generic map commutes with pulling back vectors. -/
+@[simp] theorem pullbackGenericMap_apply_semilinear {Y : Scheme.{u}} [IsIntegral Y]
+    (e : Y ⟶ X) [IsDominant e]
+    {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
+    (v : ((genericFiber X).obj E).obj) :
+    pullbackGenericMap e g (pullbackGenericSemilinear e E v) =
+      pullbackGenericSemilinear e F (g.hom v) := by
+  rw [pullbackGenericSemilinear_apply, pullbackGenericSemilinear_apply, pullbackGenericMap_eq]
+  simp only [ConcreteCategory.comp_apply]
+  refine congrArg (genericFiberPullbackIso e F).hom ?_
+  exact (congrArg ((ModuleCat.extendScalars e.functionFieldMap.hom).map g.hom)
+    (Iso.hom_inv_id_apply (genericFiberPullbackIso e E) _)).trans
+      (ModuleCat.ExtendScalars.map_tmul e.functionFieldMap.hom g.hom 1 v)
 
 /-- Compute the generic pullback of a section by first pulling it to the generic point.
 This isolates the two transports of sheaves in the comparison isomorphism. -/
