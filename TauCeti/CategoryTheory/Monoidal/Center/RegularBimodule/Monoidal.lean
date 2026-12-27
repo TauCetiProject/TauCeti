@@ -362,25 +362,25 @@ theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
 theorem ofCenterUnitIso_hom_hom :
     (ofCenterUnitIso (C := C)).hom.hom = (rightUnitorNatIso C).inv := by
   unfold ofCenterUnitIso
-  exact isoMk_hom_hom _ _
+  exact @isoMk_hom_hom C _ _ _ _ _ _ _
 
 @[simp]
 theorem ofCenterUnitIso_inv_hom :
     (ofCenterUnitIso (C := C)).inv.hom = (rightUnitorNatIso C).hom := by
   unfold ofCenterUnitIso
-  exact isoMk_inv_hom _ _
+  exact @isoMk_inv_hom C _ _ _ _ _ _ _
 
 @[simp]
 theorem ofCenterTensorIso_hom_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).hom.hom = (tensorRightTensor X.1 Y.1).inv := by
   unfold ofCenterTensorIso
-  exact isoMk_hom_hom _ _
+  exact @isoMk_hom_hom C _ _ _ _ _ _ _
 
 @[simp]
 theorem ofCenterTensorIso_inv_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).inv.hom = (tensorRightTensor X.1 Y.1).hom := by
   unfold ofCenterTensorIso
-  exact isoMk_inv_hom _ _
+  exact @isoMk_inv_hom C _ _ _ _ _ _ _
 
 @[simp]
 theorem ofCenterUnitIso_hom_hom_app (m : C) :
@@ -414,11 +414,7 @@ private theorem ofCenterUnitIso_image :
         (ofCenterForgetIso (C := C)).hom.app (𝟙_ (Center C)) =
       ε (Center.forget C ⋙ tensoringRight C) := by
   ext m
-  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map, ofCenterForgetIso,
-    Iso.refl_hom, Category.id_comp, Category.comp_id, Functor.map_id, NatTrans.comp_app,
-    ofCenterUnitIso_hom_hom, MonoidalCategory.tensoringRight_ε,
-    Center.forget_ε]
-  rfl
+  simp [Functor.LaxMonoidal.comp_ε, ofCenterForgetIso, NatTrans.comp_app]
 
 /-- The forgetful image of the tensor comparison is the tensor comparison of tensoring right. -/
 private theorem ofCenterTensorIso_image (X Y : Center C) :
@@ -428,11 +424,7 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
         (ofCenterForgetIso (C := C)).hom.app Y) ≫
         μ (Center.forget C ⋙ tensoringRight C) X Y := by
   ext m
-  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map, ofCenterForgetIso,
-    Iso.refl_hom, Category.id_comp, Category.comp_id, Functor.map_id, id_tensorHom_id,
-    NatTrans.comp_app, ofCenterTensorIso_hom_hom, Center.forget_μ,
-    MonoidalCategory.tensoringRight_μ]
-  rfl
+  simp [Functor.LaxMonoidal.comp_μ, ofCenterForgetIso, NatTrans.comp_app]
 
 /-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
 functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
