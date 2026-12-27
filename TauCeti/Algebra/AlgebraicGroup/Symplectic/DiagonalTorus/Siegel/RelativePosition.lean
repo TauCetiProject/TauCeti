@@ -332,8 +332,8 @@ section SmallGenus
 
 variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
 
-/-- **The cell of the identity**: if `n` moves each `e_k` into its own line, then `x = p n b` has
-`x⁻¹ L₀ = L₀`. -/
+/-- **The cell of the identity**: if `p` and `b` stabilize `L₀` and `n` moves each `e_k` into its
+own line, then `x = p n b` has `x⁻¹ L₀ = L₀`. -/
 theorem comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self
     {e : Basis (Fin (m + m)) R V} {p n b : V ≃ₗ[R] V}
     (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m) (hn : ∀ k, n (e k) ∈ R ∙ e k)
@@ -360,8 +360,8 @@ theorem comap_siegelFlag_one_of_ne_one {e : Basis (Fin (1 + 1)) R V}
   ext k
   fin_cases k <;> simp
 
-/-- **Genus one, along the cell**: for `x = p n b` with `n` a lift of the nontrivial Weyl element,
-`x⁻¹ L₀` meets `E₁ = R e₁` only in `0`. -/
+/-- **Genus one, along the cell**: for `x = p n b` with `n` a lift of the nontrivial Weyl element
+and `p` and `b` stabilizing `L₀ = E₁`, `x⁻¹ L₀` meets `E₁ = R e₁` only in `0`. -/
 theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one
     {e : Basis (Fin (1 + 1)) R V} {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1)
     {p n b : V ≃ₗ[R] V} (hp : (e.siegelFlag 1).comap (p : V →ₗ[R] V) = e.siegelFlag 1)
@@ -377,14 +377,15 @@ theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one
     LinearEquiv.ker]
 
 /-- **Genus one, `L_x` varies along the cell**: over a nontrivial ring, for a lift `n` of the
-nontrivial Weyl element, the transvection `b` fixing `e₁` and sending `e₀` to `e₀ + e₁` stabilizes
-`E₁`, but `(n b)⁻¹ L₀ ≠ n⁻¹ L₀`. -/
+nontrivial Weyl element, there is a linear automorphism `b` stabilizing `E₁` with
+`(n b)⁻¹ L₀ ≠ n⁻¹ L₀`. -/
 theorem exists_comap_mul_siegelFlag_ne {R V : Type*} [Ring R] [Nontrivial R] [AddCommGroup V]
     [Module R V] {e : Basis (Fin (1 + 1)) R V} {w : (diagonalRootDatum.{u} 1).weylGroup}
     (hw : w ≠ 1) {n : V ≃ₗ[R] V} (hn : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 1 w k)) :
     ∃ b : V ≃ₗ[R] V, (e.siegelFlag 1).comap (b : V →ₗ[R] V) = e.siegelFlag 1 ∧
       (e.siegelFlag 1).comap ((n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ≠
         (e.siegelFlag 1).comap (n : V →ₗ[R] V) := by
+  -- Take for `b` the transvection fixing `e₁` and sending `e₀` to `e₀ + e₁`.
   have h01 : e.coord 0 (e 1) = 0 := by simp
   refine ⟨LinearEquiv.transvection h01, ?_, fun h ↦ ?_⟩
   · ext v
