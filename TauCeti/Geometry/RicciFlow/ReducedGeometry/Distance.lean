@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Connected.EMetricSpace
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Reduced distance as an endpoint action infimum
@@ -227,6 +228,70 @@ theorem IsReducedActionPath.reducedDistance_le {τ : ℝ} (hτ : 0 < τ)
     reducedDistance I g S T p q τ ≤
       ((regularizedReducedAction I g T α 0 (Real.sqrt τ) / (2 * Real.sqrt τ) : ℝ) : EReal) :=
   (le_reducedDistance_iff hτ hslab).mp le_rfl α hα
+
+/-- At positive square time, an admissible path bounds reduced distance by its normalized action. -/
+theorem IsReducedActionPath.reducedDistance_sq_le (hα : IsReducedActionPath I g T b p q α)
+    (hb : 0 < b) (hslab : Icc (T - b ^ 2) T ⊆ S) :
+    reducedDistance I g S T p q (b ^ 2) ≤
+      ((regularizedReducedAction I g T α 0 b / (2 * b) : ℝ) : EReal) := by
+  have hpath : IsReducedActionPath I g T (Real.sqrt (b ^ 2)) p q α :=
+    (Real.sqrt_sq hb.le).symm ▸ hα
+  simpa only [Real.sqrt_sq hb.le] using hpath.reducedDistance_le (pow_pos hb 2) hslab
+
+/-- A `C¹` curve is admissible if its square-time interval stays in the slab and its metric
+and scalar curvature are continuous there. -/
+theorem isReducedActionPath_of_contMDiffAt {c : ℝ} {α : ℝ → M}
+    (hc : 0 ≤ c) (hslab : Icc (T - c ^ 2) T ⊆ S)
+    (hα : ∀ t ∈ Icc 0 c, ContMDiffAt 𝓘(ℝ) I 1 α t)
+    (hg : IsContinuousMetricFamilyOn g S)
+    (hR : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2) (S ×ˢ univ)) :
+    IsReducedActionPath I g T c (α 0) (α c) α := by
+  refine ⟨hc, rfl, rfl, fun t ht ↦ (hα t ht).continuousAt.continuousWithinAt,
+    fun t ht ↦ (hα t ⟨ht.1.le, ht.2.le⟩).contMDiffWithinAt, ?_⟩
+  have hden := continuousOn_regularizedReducedActionDensity hg
+    (T := T) (fun t ht ↦ hslab (Real.mapsTo_sub_sq_Icc hc ht)) hα hR
+  exact (uIcc_of_le hc ▸ hden).intervalIntegrable
+
+/-- A nearby family of regular competitors with moving endpoints and positive elapsed
+time bounds the reduced distance by its normalized action. The metric and scalar curvature
+need only be continuous on a subset of the time domain that contains the nearby slabs. -/
+theorem eventually_reducedDistance_le_regularizedReducedAction_div
+    {ι : Type*} {l : Filter ι} {F : ι → ℝ → M}
+    {σ : ι → M} {c : ι → ℝ} {U : Set ℝ} (hb : 0 < b) (hleftTime : U ∈ 𝓝 (T - b ^ 2))
+    (hslab : Icc (T - b ^ 2) T ⊆ U) (hUS : U ⊆ S) (hc : Tendsto c l (𝓝 b))
+    (hg : IsContinuousMetricFamilyOn g U)
+    (hR : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2) (U ×ˢ univ))
+    (hleft : ∀ᶠ u in l, F u 0 = p) (hright : ∀ᶠ u in l, F u (c u) = σ u)
+    (hslices : ∀ᶠ u in l, ∀ t ∈ Icc 0 (c u), ContMDiffAt 𝓘(ℝ) I 1 (F u) t) :
+    ∀ᶠ u in l, reducedDistance I g S T p (σ u) (c u ^ 2) ≤
+      ((regularizedReducedAction I g T (F u) 0 (c u) / (2 * c u) : ℝ) : EReal) := by
+  have hcpos : ∀ᶠ u in l, 0 < c u := hc.eventually (lt_mem_nhds hb)
+  have ht : Tendsto (fun u ↦ T - c u ^ 2) l (𝓝 (T - b ^ 2)) :=
+    tendsto_const_nhds.sub (hc.pow 2)
+  filter_upwards [hslices, hleft, hright, hcpos,
+    ht.eventually_Icc_subset_of_mem_nhds_left hleftTime hslab] with u hsu hlu hru hcu hslu
+  have hp : IsReducedActionPath I g T (c u) p (σ u) (F u) := by
+    rw [← hru, ← hlu]
+    exact isReducedActionPath_of_contMDiffAt hcu.le hslu hsu hg hR
+  exact hp.reducedDistance_sq_le hcu (hslu.trans hUS)
+
+/-- Reduced distance other than `⊤` forces positive backward time and a valid physical slab. -/
+theorem pos_and_slab_subset_of_reducedDistance_ne_top {τ : ℝ}
+    (h : reducedDistance I g S T p q τ ≠ ⊤) : 0 < τ ∧ Icc (T - τ) T ⊆ S :=
+  not_not.mp (h ∘ reducedDistance_eq_top_of_invalid_slab)
+
+/-- Attainment of reduced distance bounds the minimizing action by every admissible competitor. -/
+theorem regularizedReducedAction_le_of_reducedDistance_eq {γ : ℝ → M}
+    (hmin : reducedDistance I g S T p q (b ^ 2) =
+      ((regularizedReducedAction I g T γ 0 b / (2 * b) : ℝ) : EReal))
+    (hα : IsReducedActionPath I g T b p q α) :
+    regularizedReducedAction I g T γ 0 b ≤ regularizedReducedAction I g T α 0 b := by
+  obtain ⟨hb₂, hslab⟩ := pos_and_slab_subset_of_reducedDistance_ne_top
+    (fun h ↦ EReal.coe_ne_top _ (hmin.symm.trans h))
+  have hb : 0 < b := Real.sqrt_sq hα.nonneg ▸ Real.sqrt_pos.2 hb₂
+  have hle := hα.reducedDistance_sq_le hb hslab
+  rw [hmin, EReal.coe_le_coe_iff] at hle
+  exact (div_le_div_iff_of_pos_right (by positivity : 0 < 2 * b)).mp hle
 
 /-- At positive backward time, reduced distance is `⊤` for an invalid slab or an empty
 admissible action set. -/
@@ -483,12 +548,11 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
       ∀ s : ℝ, ‖curveVelocity I α s‖ = (edist p q).toReal / b := by
   obtain ⟨α, hα0, hαb, hα, hn⟩ :=
     exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div (I := I) (a := 0) hb hpq
-  refine ⟨α, ⟨hb.le, hα0, hαb, hα.continuous.continuousOn,
-    (hα.of_le (by norm_num)).contMDiffOn, ?_⟩, by simpa only [sub_zero] using hn⟩
-  exact (continuousOn_regularizedReducedActionDensity
-    (hg.mono hslab).isContinuousMetricFamilyOn (Real.mapsTo_sub_sq_Icc (T := T) hb.le)
+  refine ⟨α, ?_, by simpa only [sub_zero] using hn⟩
+  simpa only [hα0, hαb] using isReducedActionPath_of_contMDiffAt (S := Icc (T - b ^ 2) T)
+    hb.le subset_rfl
     (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s))
-    (continuousOn_scalarCurvature_Icc g (hg.mono hslab))).intervalIntegrable_of_Icc hb.le
+    (hg.mono hslab).isContinuousMetricFamilyOn (continuousOn_scalarCurvature_Icc g (hg.mono hslab))
 
 /-- For endpoints at finite reference distance `d`, scalar curvature at most `K` and kinetic
 metric at most `A` times the reference metric on the backward slab give the upper bound
