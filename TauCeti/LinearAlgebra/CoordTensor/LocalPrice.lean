@@ -331,14 +331,14 @@ theorem isLocalPrice_entrySize_iff {v : AbsoluteValue K ℝ} {W : Finset X → �
   · -- The two terms of the diagonal tensor `e₀^{⊗S} + e₁^{⊗S}`, with two indices at every site,
     -- form a block family. They and their sum have entry size `0`, so the law reads `0 = W S`.
     have : Nonempty S := hS.to_subtype
-    have hf := isBlockFamily_diagonal (ι := S) fun _ : Fin 2 => (1 : K)
+    have hf := isBlockFamily_diagonal (ι := S) (d := fun _ => 2) fun _ : Fin 2 => (1 : K)
     have h := hF.map_sum S hS _ 2 _ hf
-    have hmem (j : Fin 2) : (⟨fun _ => 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
+    have hmem (j : Fin 2) : (⟨fun _ => 2, fun x => if ∀ s, (x s : ℕ) = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 :=
       entrySize_eq_zero_of_forall_abv_le_one (x₀ := fun _ => j) (by simp) fun x => by
         dsimp only
         split_ifs <;> simp
-    have hsum : (⟨fun _ => 2, ∑ j : Fin 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
+    have hsum : (⟨fun _ => 2, ∑ j : Fin 2, fun x => if ∀ s, (x s : ℕ) = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 := by
       rw [hf.entrySize_sum_eq_sup v]
       simp only [hmem, Finset.sup_const Finset.univ_nonempty]
