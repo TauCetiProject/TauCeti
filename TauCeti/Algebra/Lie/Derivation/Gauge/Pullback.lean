@@ -115,6 +115,19 @@ theorem gradedPullback_one_tmul_self (σ : B →ₐ[K] B') (v : B'ˣ) :
     gradedPullback hρ σ v (1 ⊗ₜ ρ) = 1 ⊗ₜ ρ := by
   simp [gradedPullback_apply]
 
+/-- On `B ⊗ 𝔤_j` the graded pullback is `v ^ j` times the extension of `σ`. -/
+theorem gradedPullback_of_mem_baseChange_eigenspace (σ : B →ₐ[K] B') (v : B'ˣ) {j : ℤ}
+    {z : B ⊗[K] 𝔤} (hz : z ∈ ((ad K 𝔤 ρ).eigenspace (j : K)).baseChange B) :
+    gradedPullback hρ σ v z = ((v ^ j : B'ˣ) : B') • ExtendScalars.map σ LieHom.id z := by
+  rw [Submodule.baseChange_eq_span] at hz
+  induction hz using Submodule.span_induction with
+  | mem z hz =>
+    obtain ⟨x, hx, rfl⟩ := hz
+    simpa [TensorProduct.smul_tmul'] using gradedPullback_tmul_of_mem hρ σ v hx 1
+  | zero => simp only [map_zero, smul_zero]
+  | add y z _ _ hy hz => simp only [map_add, hy, hz, smul_add]
+  | smul b z _ hz => rw [gradedPullback_smul, hz, ExtendScalars.map_smulₛₗ, smul_comm]
+
 /-- For `v = 1` the graded pullback is the extension of `σ`. -/
 @[simp]
 theorem gradedPullback_one_right (σ : B →ₐ[K] B') :

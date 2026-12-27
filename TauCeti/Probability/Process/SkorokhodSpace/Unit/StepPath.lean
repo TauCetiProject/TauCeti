@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Continuous
-public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Restriction
+public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Extrema
 public import TauCeti.Topology.ContinuousMap.Interpolate
-import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.Basic.NNReal.Floor
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Measure.Tight.ContinuousMap
+import TauCeti.Probability.Process.SkorokhodSpace.Unit.Measurable
 import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
@@ -29,8 +32,14 @@ For a real sequence `w` and an integer speed `n`, the step path can be compared 
 path `TauCeti.interpolate n w` through the points `(j / n, w j)`, `j ≤ n`: their distance is at most
 the largest increment `|w (j + 1) - w j|`, `j < n`. So if the largest increments of random sequences
 tend to `0` in probability and the polygonal paths converge in law in `D([0,1]; ℝ)`, the step paths
-converge in law to the same limit. This transfers invariance principles from continuous polygonal
-paths to step paths.
+converge in law to the same limit.
+
+If the limit is a random continuous path and the speeds tend to infinity, the largest increments
+tend to `0` in probability as soon as one of the two families converges in law: the largest jump is
+a continuous function on `D([0,1]; ℝ)`, and polygonal paths converging in law in `C([0,1]; ℝ)` are
+asymptotically equicontinuous in probability. So the step paths converge in law in `D([0,1]; ℝ)`
+exactly when the polygonal paths converge in law in `C([0,1]; ℝ)`. This transfers invariance
+principles between the two settings, in both directions.
 
 ## Main declarations
 
@@ -39,12 +48,24 @@ paths to step paths.
   dependence on the sequence.
 * `TauCeti.CadlagUnit.leftLim_unitStepPath`, `TauCeti.CadlagUnit.iInf_unitStepPath`: its left limits
   and its infimum.
+* `TauCeti.CadlagUnit.dist_le_maxJump_unitStepPath`: the consecutive terms `s j` and
+  `s (j + 1)` with `j + 1 ≤ c` are at distance at most the largest jump.
 * `TauCeti.CadlagUnit.dist_unitStepPath_apply_interpolate_apply_le`,
   `TauCeti.CadlagUnit.dist_unitStepPath_ofContinuous_interpolate_le`: the uniform distance and the
   distance in `D([0,1]; ℝ)` to the polygonal path.
 * `TauCeti.CadlagUnit.tendstoInProbability_dist_unitStepPath_ofContinuous_interpolate`,
   `TauCeti.CadlagUnit.tendstoInDistribution_unitStepPath_of_interpolate`: the consequences for
   random sequences.
+* `MeasureTheory.TendstoInDistribution.tendstoInProbability_iSup_dist_of_unitStepPath`,
+  `MeasureTheory.TendstoInDistribution.tendstoInProbability_iSup_abs_sub_of_interpolate`: the
+  largest increments tend to `0` in probability if the step paths converge in law to an almost
+  surely continuous limit, or if the polygonal paths converge in law and the speeds tend to
+  infinity.
+* `MeasureTheory.TendstoInDistribution.interpolate_of_unitStepPath`: convergence in law of the
+  polygonal paths from that of the step paths, for a continuous limit.
+* `Filter.Tendsto.tendstoInDistribution_unitStepPath_iff_interpolate`: for a continuous limit and
+  speeds tending to infinity, convergence in law of the step paths in `D([0,1]; ℝ)` and of the
+  polygonal paths in `C([0,1]; ℝ)` are equivalent.
 
 ## References
 
@@ -165,6 +186,15 @@ theorem measurable_unitStepPath [SecondCountableTopology E] [MeasurableSpace E]
 
 end Sequence
 
+/-- Consecutive terms `s j` and `s (j + 1)` with `j + 1 ≤ c` are at distance at most the largest
+jump of the step path of speed `c`, which jumps from one to the other at time `(j + 1) / c`. -/
+theorem dist_le_maxJump_unitStepPath {E : Type*} [PseudoMetricSpace E] {c : ℝ≥0} (s : ℕ → E)
+    {j : ℕ} (hj : j + 1 ≤ c) : dist (s j) (s (j + 1)) ≤ (unitStepPath c s).maxJump := by
+  have hc : 0 < c := (add_pos_of_nonneg_of_pos zero_le one_pos).trans_le hj
+  rw [unitStepPath, Cadlag.maxJump_restrictUnit,
+    ← Cadlag.jumpSize_stepPath_natCast_add_one_div s hc.ne']
+  exact Cadlag.le_maxJump _ (div_le_one_of_le₀ hj zero_le)
+
 /-! ### Comparison with the polygonal path -/
 
 /-- If consecutive terms of `w 0, …, w n` differ by at most `M`, where `M ≥ 0`, the step path
@@ -191,7 +221,16 @@ theorem dist_unitStepPath_ofContinuous_interpolate_le {n : ℕ} {w : ℕ → ℝ
     unitStepPath n (fun j ↦ interpolate n w (projIcc 0 1 zero_le_one ((j : ℝ) / n))) =
       unitStepPath n w :=
   unitStepPath_congr fun _ hj ↦
-    interpolate_apply_of_mul_eq w (natCast_mul_projIcc_div (by exact_mod_cast hj))
+    interpolate_projIcc_div w (by exact_mod_cast hj)
+
+/-- The polygonal path can be read off from the step path of speed `n`: both have the values `w j`
+at the times `j / n`, `j ≤ n`. -/
+theorem interpolate_unitStepPath (n : ℕ) (w : ℕ → ℝ) :
+    interpolate n (fun j ↦ unitStepPath n w (projIcc 0 1 zero_le_one ((j : ℝ) / n))) =
+      interpolate n w :=
+  interpolate_congr fun j hj ↦ by
+    rw [unitStepPath_apply_eq_natFloor_coe, NNReal.coe_natCast, natCast_mul_projIcc_div hj,
+      Nat.floor_natCast]
 
 variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   {μ : ∀ i, Measure (Ω i)} {n : ι → ℕ} {w : ∀ i, Ω i → ℕ → ℝ}
@@ -229,6 +268,96 @@ theorem tendstoInDistribution_unitStepPath_of_interpolate [∀ i, IsProbabilityM
       (hpoly.forall_aemeasurable i)
   simpa only [Function.comp_def, unitStepPath_interpolate] using
     hcont.measurable.comp_aemeasurable hg
+
+/-! ### Continuous limits -/
+
+section ContinuousLimit
+
+variable [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
+  [IsProbabilityMeasure μ']
+
+/-- If the step paths of random sequences converge in law to an almost surely continuous limit, the
+largest increment of the first `n i` steps tends to `0` in probability. There is no condition on the
+speeds `n i`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendstoInProbability_iSup_dist_of_unitStepPath
+    {E : Type*} [PseudoMetricSpace E] {w : ∀ i, Ω i → ℕ → E} {Z : Ω' → CadlagUnit E}
+    (h : TendstoInDistribution (fun i ω ↦ unitStepPath (n i) (w i ω)) l Z μ μ')
+    (hZ : ∀ᵐ ω ∂μ', Continuous (Z ω)) :
+    TendstoInProbability μ (fun i ω ↦ ⨆ j : Fin (n i), dist (w i ω (j + 1)) (w i ω j)) l 0 := by
+  -- The largest jump is a continuous function of the path, and vanishes at the limit.
+  have hprob := (h.continuous_comp continuous_maxJump).tendstoInProbability_of_ae_eq_const
+    (hZ.mono fun _ ↦ maxJump_eq_zero_iff.2)
+  refine hprob.of_dist_le (.of_forall fun i ↦ .of_forall fun ω ↦ ?_)
+  rw [Real.dist_0_eq_abs, Real.dist_0_eq_abs, Function.comp_apply, abs_of_nonneg (maxJump_nonneg _),
+    abs_of_nonneg (Real.iSup_nonneg fun _ ↦ dist_nonneg)]
+  refine Real.iSup_le (fun j ↦ ?_) (maxJump_nonneg _)
+  rw [dist_comm]
+  exact dist_le_maxJump_unitStepPath _ (by exact_mod_cast j.isLt)
+
+/-- If the polygonal paths of random sequences converge in law in `C([0,1]; ℝ)` and the speeds `n i`
+tend to infinity, the largest increment of the first `n i` steps tends to `0` in probability. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendstoInProbability_iSup_abs_sub_of_interpolate
+    {Z : Ω' → C(I, ℝ)}
+    (h : TendstoInDistribution (fun i ω ↦ interpolate (n i) (w i ω)) l Z μ μ')
+    (hn : Tendsto n l atTop) :
+    TendstoInProbability μ (fun i ω ↦ ⨆ j : Fin (n i), |w i ω (j + 1) - w i ω j|) l 0 := by
+  refine tendstoInProbability_iff_dist.2 fun η hη ↦ ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hosc⟩ := h.exists_eventually_measure_continuity_modulus_le η hη ε hε
+  filter_upwards [hosc, hn.eventually_gt_atTop 0,
+    (tendsto_one_div_atTop_nhds_zero_nat.comp hn).eventually_lt_const hδ] with i hi hni hδi
+  refine (measure_mono fun ω hω ↦ ?_).trans hi
+  have : Nonempty (Fin (n i)) := ⟨⟨0, hni⟩⟩
+  obtain ⟨j, hj⟩ := exists_eq_ciSup_of_finite (f := fun j : Fin (n i) ↦ |w i ω (j + 1) - w i ω j|)
+  -- The polygonal path takes the values `w (j + 1)` and `w j` at two times `1 / n` apart.
+  refine ⟨projIcc 0 1 zero_le_one (((j + 1 : ℕ) : ℝ) / n i),
+    projIcc 0 1 zero_le_one ((j : ℝ) / n i), lt_of_le_of_lt ?_ hδi, ?_⟩
+  · refine (LipschitzWith.projIcc zero_le_one).dist_le_mul _ _ |>.trans_eq ?_
+    simp [Real.dist_eq, ← sub_div]
+  · rw [interpolate_projIcc_div _ j.isLt, interpolate_projIcc_div _ j.isLt.le, Real.dist_eq, hj]
+    simpa [abs_of_nonneg (Real.iSup_nonneg fun _ ↦ abs_nonneg _)] using hω
+
+/-- **Convergence in law of polygonal paths from step paths.** If the step paths of random sequences
+converge in law in `D([0,1]; ℝ)` to a random continuous path, the polygonal paths converge in law to
+the same limit in `C([0,1]; ℝ)`. There is no condition on the speeds `n i`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.interpolate_of_unitStepPath
+    {Z : Ω' → C(I, ℝ)}
+    (h : TendstoInDistribution (fun i ω ↦ unitStepPath (n i) (w i ω)) l
+      (fun ω ↦ ofContinuous (Z ω)) μ μ') :
+    TendstoInDistribution (fun i ω ↦ interpolate (n i) (w i ω)) l Z μ μ' := by
+  have hmax := h.tendstoInProbability_iSup_dist_of_unitStepPath
+    (.of_forall fun ω ↦ by simpa only [coe_ofContinuous] using (Z ω).continuous)
+  simp only [Real.dist_eq] at hmax
+  have hdist := tendstoInProbability_dist_unitStepPath_ofContinuous_interpolate hmax
+  simp only [dist_comm (unitStepPath _ _)] at hdist
+  -- The polygonal path is a measurable function of the step path.
+  have hmeas (i : ι) : AEMeasurable (fun ω ↦ interpolate (n i) (w i ω)) (μ i) := by
+    have hread : Measurable fun f : CadlagUnit ℝ ↦
+        interpolate (n i) fun j ↦ f (projIcc 0 1 zero_le_one ((j : ℝ) / n i)) :=
+      (continuous_interpolate _).measurable.comp (.of_eval fun _ ↦ measurable_eval _)
+    simpa only [Function.comp_def, interpolate_unitStepPath] using
+      hread.comp_aemeasurable (h.forall_aemeasurable i)
+  exact isClosedEmbedding_ofContinuous.tendstoInDistribution_comp_iff.1
+    (h.of_tendstoInProbability_dist
+      (fun i ↦ isClosedEmbedding_ofContinuous.continuous.measurable.comp_aemeasurable (hmeas i))
+      hdist)
+
+/-- **Step paths and polygonal paths have the same continuous limits in law.** Let `Z` be a random
+continuous path and let the speeds `n i` tend to infinity. The step paths of random sequences
+converge in law to `Z` in `D([0,1]; ℝ)` if and only if their polygonal paths converge in law to `Z`
+in `C([0,1]; ℝ)`. The implication from step paths to polygonal paths holds for all speeds
+(`MeasureTheory.TendstoInDistribution.interpolate_of_unitStepPath`); the converse can fail for
+bounded speeds. -/
+theorem _root_.Filter.Tendsto.tendstoInDistribution_unitStepPath_iff_interpolate
+    {Z : Ω' → C(I, ℝ)} (hn : Tendsto n l atTop) :
+    TendstoInDistribution (fun i ω ↦ unitStepPath (n i) (w i ω)) l (fun ω ↦ ofContinuous (Z ω))
+        μ μ' ↔
+      TendstoInDistribution (fun i ω ↦ interpolate (n i) (w i ω)) l Z μ μ' :=
+  ⟨fun h ↦ h.interpolate_of_unitStepPath, fun h ↦
+    tendstoInDistribution_unitStepPath_of_interpolate
+      (h.continuous_comp isClosedEmbedding_ofContinuous.continuous)
+      (h.tendstoInProbability_iSup_abs_sub_of_interpolate hn)⟩
+
+end ContinuousLimit
 
 end CadlagUnit
 
