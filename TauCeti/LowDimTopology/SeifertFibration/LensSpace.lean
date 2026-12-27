@@ -503,8 +503,8 @@ also keeps the quotient-lift computation lemmas from repeatedly unfolding the sp
 private def discToLensPatchMap (j : Fin 2) : C(ball (0 : ℂ) 1 × Circle, coordinatePatch m ℓ j) :=
   ⟨discToLensPatch m ℓ j, (isOpenQuotientMap_discToLensPatch m ℓ j).continuous⟩
 
-/-- The open transport bundled as a continuous map for quotient descent. -/
 omit [NeZero m] in
+/-- The open transport bundled as a continuous map for quotient descent. -/
 private def openCoordinateTransportMap (e : ℤ) : C(ball (0 : ℂ) 1 × Circle, ball (0 : ℂ) 1 × Circle) :=
   ⟨openCoordinateTransport m e, by unfold openCoordinateTransport; fun_prop⟩
 
