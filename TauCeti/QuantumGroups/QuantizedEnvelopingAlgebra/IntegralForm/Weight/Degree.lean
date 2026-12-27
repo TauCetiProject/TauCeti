@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.GradedModule.IndependentCoarsening
+import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
 
 /-!
@@ -31,8 +33,10 @@ the decomposition of `M` by the cosets of the root lattice.
   `TauCeti.QuantizedEnvelopingAlgebra.isInternal_toralDegreeSubmodule`: the `M_t` are independent,
   and `M = ⨁ M_t` if `M` is the sum of its weight spaces.
 * `LinearMap.map_mem_toralDegreeSubmodule`: `U_R`-linear maps preserve the decomposition.
-* `LinearMap.eq_zero_of_toralWeightSpace_eq_bot`: a `U_R`-linear map from a sum of weight spaces to
-  a module with no weight in common with the source is zero.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_subtype_toralWeightSpace_toralDegreeSubmodule` and
+  `TauCeti.QuantizedEnvelopingAlgebra.toralWeightSpace_toralDegreeSubmodule_eq_bot`: the weight
+  space `M_μ` is the weight space of `M_t` if `f μ = t`, and `M_t` has no nonzero vectors of
+  weight `μ` otherwise.
 
 ## References
 
@@ -61,22 +65,19 @@ def toralDegreeSubmodule (f : X →+ T) (hf : ∀ i, f (D.root i) = 0) (t : T) :
   toAddSubmonoid := (coarsenGrading (toralWeightSpace D R M) f t).toAddSubmonoid
   smul_mem' u m hm := by
     classical
-    refine coarsenGrading_induction hm (fun μ hμ m hm => ?_) (by simp) fun _ _ h h' => ?_
-    · -- Every homogeneous part of `U_R` maps `m` into the sum of the weight spaces of degree `t`.
-      let N : Submodule R (IntegralFormBaseChange D R) :=
-        (coarsenGrading (toralWeightSpace D R M) f t).comap
-          ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R)
-      have hN : ⨆ ν, (specializedGrading D R).piece ν ≤ N :=
-        iSup_le fun ν => specializedGrading_piece_le_iff.mpr fun c x _ hx => by
-          have hc : f (μ + Finsupp.linearCombination ℤ D.root c) = t := by
-            simp [Finsupp.linearCombination_apply, Finsupp.sum, hf, hμ]
-          have h := mem_coarsenGrading_of_mem f (one_tmul_smul_mem_toralWeightSpace (R := R) hx hm)
-          rw [hc] at h
-          exact h
-      rw [(specializedGrading D R).isInternal.submodule_iSup_eq_top] at hN
-      exact hN (Submodule.mem_top (x := u))
-    · rw [smul_add]
-      exact (coarsenGrading (toralWeightSpace D R M) f t).add_mem h h'
+    -- Every homogeneous part of `U_R` maps `m` into the sum of the weight spaces of degree `t`.
+    let N : Submodule R (IntegralFormBaseChange D R) :=
+      (coarsenGrading (toralWeightSpace D R M) f t).comap
+        ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R)
+    have hN : ⨆ ν, (specializedGrading D R).piece ν ≤ N :=
+      iSup_le fun ν => specializedGrading_piece_le_iff.mpr fun c x _ hx => by
+        have h := smul_mem_coarsenGrading
+          (fun _ _ hm => one_tmul_smul_mem_toralWeightSpace (R := R) hx hm) f hm
+        have hc : f (Finsupp.linearCombination ℤ D.root c) = 0 := by
+          simp [Finsupp.linearCombination_apply, Finsupp.sum, hf]
+        rwa [hc, add_zero] at h
+    rw [(specializedGrading D R).isInternal.submodule_iSup_eq_top] at hN
+    exact hN (Submodule.mem_top (x := u))
 
 variable {f : X →+ T} (hf : ∀ i, f (D.root i) = 0)
 
@@ -104,34 +105,25 @@ theorem toralDegreeSubmodule_le_iff {t : T} {N : Submodule (IntegralFormBaseChan
 /-- **A `U_R`-linear map carries `M_t` into `M'_t`.** -/
 theorem _root_.LinearMap.map_mem_toralDegreeSubmodule (g : M →ₗ[IntegralFormBaseChange D R] M')
     {t : T} {m : M} (hm : m ∈ toralDegreeSubmodule R M f hf t) :
-    g m ∈ toralDegreeSubmodule R M' f hf t :=
-  (toralDegreeSubmodule_le_iff hf (N := (toralDegreeSubmodule R M' f hf t).comap g)).mpr
-    (fun μ hμ x hx => by
-      subst hμ
-      exact mem_toralDegreeSubmodule_of_mem hf (g.map_mem_toralWeightSpace hx)) hm
+    g m ∈ toralDegreeSubmodule R M' f hf t := by
+  have hg : LinearMap.IsHomogeneous g (toralWeightSpace D R M) (toralWeightSpace D R M') 0 :=
+    LinearMap.isHomogeneous_def.mpr fun _ _ hx => by
+      simpa only [add_zero] using g.map_mem_toralWeightSpace hx
+  rw [mem_toralDegreeSubmodule] at hm ⊢
+  simpa only [add_zero] using (hg.coarsenGrading_zero f).map_mem hm
 
 /-- **The submodules `M_t` for different `t` are independent**, for every `U_R`-module `M`. -/
 theorem iSupIndep_toralDegreeSubmodule :
     iSupIndep (toralDegreeSubmodule R M f hf) := by
-  refine iSupIndep_def.mpr fun t => Submodule.disjoint_def.mpr fun m hm hm' => ?_
-  have hd : Disjoint (⨆ μ ∈ f ⁻¹' {t}, toralWeightSpace D R M μ)
-      (⨆ μ ∈ (f ⁻¹' {t})ᶜ, toralWeightSpace D R M μ) :=
-    (iSupIndep_toralWeightSpace D R M).disjoint_biSup_biSup disjoint_compl_right
-  refine Submodule.disjoint_def.mp hd m ?_ ?_
-  · rw [mem_toralDegreeSubmodule, coarsenGrading_apply] at hm
-    exact hm
-  · have hm' : m ∈ (⨆ s, ⨆ (_ : s ≠ t), toralDegreeSubmodule R M f hf s).restrictScalars R := hm'
-    simp only [Submodule.restrictScalars_iSup, restrictScalars_toralDegreeSubmodule] at hm'
-    refine (iSup₂_le fun s hs => coarsenGrading_le_iff.mpr fun μ hμ => ?_) hm'
-    exact le_iSup₂_of_le μ (fun h : f μ = t => hs (hμ.symm.trans h)) le_rfl
+  rw [← Submodule.iSupIndep_restrictScalars_iff R]
+  simp only [restrictScalars_toralDegreeSubmodule]
+  exact iSupIndep_coarsenGrading (iSupIndep_toralWeightSpace D R M) f
 
 /-- The `M_t` span `M` if the weight spaces do. -/
 theorem iSup_toralDegreeSubmodule (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) :
     ⨆ t, toralDegreeSubmodule R M f hf t = ⊤ := by
-  refine (Submodule.restrictScalars_eq_top_iff R _ _).mp
-    (top_le_iff.mp (h ▸ iSup_le fun μ m hm => ?_))
-  exact Submodule.mem_iSup_of_mem (p := toralDegreeSubmodule R M f hf) (f μ)
-    (mem_toralDegreeSubmodule_of_mem hf hm)
+  rw [← Submodule.restrictScalars_eq_top_iff R, Submodule.restrictScalars_iSup]
+  simp only [restrictScalars_toralDegreeSubmodule, iSup_coarsenGrading, h]
 
 /-- **A `U_R`-module that is the sum of its weight spaces is the direct sum of the submodules
 `M_t`.** -/
@@ -148,32 +140,27 @@ theorem toralWeightSpace_toralDegreeSubmodule_eq_bot {t : T} {μ : X} (hμ : f �
     (mem_toralDegreeSubmodule_of_mem hf
       ((toralDegreeSubmodule R M f hf t).subtype.map_mem_toralWeightSpace hm)) m.property
 
+/-- The vectors of weight `μ` in `M_t` are those of `M` if `f μ = t`. -/
+theorem map_subtype_toralWeightSpace_toralDegreeSubmodule {t : T} {μ : X} (hμ : f μ = t) :
+    (toralWeightSpace D R (toralDegreeSubmodule R M f hf t) μ).map
+      ((toralDegreeSubmodule R M f hf t).subtype.restrictScalars R) = toralWeightSpace D R M μ := by
+  subst hμ
+  ext m
+  refine ⟨?_, fun hm => ⟨⟨m, mem_toralDegreeSubmodule_of_mem hf hm⟩,
+    mem_toralWeightSpace_submodule_iff.mpr hm, rfl⟩⟩
+  rintro ⟨m, hm, rfl⟩
+  exact mem_toralWeightSpace_submodule_iff.mp hm
+
 /-- If `M` is the sum of its weight spaces, then `M = M_t` exactly when the weights of `M` have
 degree `t`. -/
 theorem toralDegreeSubmodule_eq_top_iff (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) {t : T} :
     toralDegreeSubmodule R M f hf t = ⊤ ↔ ∀ μ, toralWeightSpace D R M μ ≠ ⊥ → f μ = t := by
-  refine ⟨fun ht μ hμ => by_contra fun hne => hμ ((Submodule.eq_bot_iff _).mpr fun m hm => ?_),
-    fun ht => (Submodule.restrictScalars_eq_top_iff R _ _).mp
-      (top_le_iff.mp (h ▸ iSup_le fun μ => ?_))⟩
-  · exact Submodule.disjoint_def.mp ((iSupIndep_toralDegreeSubmodule hf).pairwiseDisjoint hne) m
-      (mem_toralDegreeSubmodule_of_mem hf hm) (ht ▸ Submodule.mem_top)
-  · by_cases hμ : toralWeightSpace D R M μ = ⊥
-    · exact hμ ▸ bot_le
-    · exact fun m hm => ht μ hμ ▸ mem_toralDegreeSubmodule_of_mem hf hm
-
-/-- **There are no nonzero `U_R`-linear maps between modules without a common weight**, if the
-source is the sum of its weight spaces. -/
-theorem _root_.LinearMap.eq_zero_of_toralWeightSpace_eq_bot
-    (h : ⨆ μ, toralWeightSpace D R M μ = ⊤)
-    (h' : ∀ μ, toralWeightSpace D R M μ ≠ ⊥ → toralWeightSpace D R M' μ = ⊥)
-    (g : M →ₗ[IntegralFormBaseChange D R] M') : g = 0 := by
-  have hle : ⨆ μ, toralWeightSpace D R M μ ≤ (LinearMap.ker g).restrictScalars R := by
-    refine iSup_le fun μ m hm => ?_
-    by_cases hμ : toralWeightSpace D R M μ = ⊥
-    · rw [hμ, Submodule.mem_bot] at hm
-      exact hm ▸ zero_mem _
-    · have hg := g.map_mem_toralWeightSpace hm
-      rwa [h' μ hμ, Submodule.mem_bot] at hg
-  exact LinearMap.ext fun m => hle (h ▸ Submodule.mem_top)
+  rw [← Submodule.restrictScalars_eq_top_iff R, restrictScalars_toralDegreeSubmodule]
+  refine ⟨fun ht μ hμ => (iSupIndep_toralWeightSpace D R M).mem_of_biSup_eq_top (s := f ⁻¹' {t})
+    ((coarsenGrading_apply _ _ _).symm.trans ht) hμ,
+    fun ht => top_le_iff.mp (h ▸ iSup_le fun μ => ?_)⟩
+  by_cases hμ : toralWeightSpace D R M μ = ⊥
+  · exact hμ ▸ bot_le
+  · exact ht μ hμ ▸ le_coarsenGrading _ f μ
 
 end TauCeti.QuantizedEnvelopingAlgebra

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RootCoset
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coset
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Abelian
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Degree
 
 /-!
@@ -30,8 +30,6 @@ the case `f = D.rootCoset`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.piece_eq_toralWeightSpace`: the pieces of
-  the grading of a type-1 module are its toral weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.isInternal_toralDegreeSubmodule` and
   `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.isInternal_rootCoset`: the direct sum decomposition
   of a type-1 module by a degree that vanishes on the simple roots, and by the cosets of the root
@@ -40,6 +38,9 @@ the case `f = D.rootCoset`.
   `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.hom_eq_zero_of_rootCoset_ne`: the vanishing
   of morphisms.
 
+The modules with weights in a set `S` are closed under subobjects, quotients and finite products.
+These are instances for `HasWeightsIn S`.
+
 ## References
 
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
@@ -47,7 +48,7 @@ the case `f = D.rootCoset`.
 
 public section
 
-open CategoryTheory LaurentPolynomial
+open CategoryTheory CategoryTheory.Limits LaurentPolynomial ZeroObject
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -57,21 +58,6 @@ variable {ι X Y T : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup T] [
   [DecidableEq X] {D : CartanDatum ι X Y} {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
   {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M] {G : InternalGrading k M X}
-
-/-- The pieces of the grading of a type-1 module are its toral weight spaces. -/
-theorem SatisfiesWeightLaws.piece_eq_toralWeightSpace (h : SatisfiesWeightLaws D M G.piece) :
-    G.piece = toralWeightSpace D k M := by
-  refine funext fun μ => le_antisymm (fun m hm => ?_) fun m hm =>
-    h.mem_piece_iff.mpr (mem_toralWeightSpace.mp hm).2
-  refine mem_toralWeightSpace.mpr ⟨fun y => ?_, h.toralBinomial_smul hm⟩
-  rw [h.k_smul hm, algebraMap_T_eq_laurentParameter_zpow]
-
-/-- A type-1 module is the sum of its toral weight spaces. -/
-theorem IsTypeOne.iSup_toralWeightSpace (h : IsTypeOne D k M) :
-    ⨆ μ, toralWeightSpace D k M μ = ⊤ := by
-  obtain ⟨G, hG⟩ := isTypeOne_iff.mp h
-  rw [← hG.piece_eq_toralWeightSpace]
-  exact G.isInternal.submodule_iSup_eq_top
 
 /-- The elements of `M_t` are those whose components of degree different from `t` vanish. -/
 theorem SatisfiesWeightLaws.mem_toralDegreeSubmodule_iff (h : SatisfiesWeightLaws D M G.piece)
@@ -122,6 +108,49 @@ theorem hasWeightsIn_iff_of_satisfiesWeightLaws {G : InternalGrading k M.obj X}
 theorem hasWeightsIn_mono (h : S ⊆ S') :
     HasWeightsIn S ≤ (HasWeightsIn S' : ObjectProperty (TypeOneModuleCat D k)) :=
   fun _ hM μ hμ => h (hM μ hμ)
+
+/-- The weights of a submodule are weights of the module. -/
+theorem HasWeightsIn.of_injective (hN : HasWeightsIn S N) (g : M ⟶ N)
+    (hg : Function.Injective g.hom.hom.hom) : HasWeightsIn S M :=
+  fun μ hμ => hN μ fun h => hμ (g.hom.hom.hom.toralWeightSpace_eq_bot_of_injective hg h)
+
+/-- The weights of a quotient are weights of the module. -/
+theorem HasWeightsIn.of_surjective (hM : HasWeightsIn S M) (g : M ⟶ N)
+    (hg : Function.Surjective g.hom.hom.hom) : HasWeightsIn S N :=
+  fun μ hμ => hM μ fun h => hμ
+    (g.hom.hom.hom.toralWeightSpace_eq_bot_of_surjective M.property.iSup_toralWeightSpace hg h)
+
+/-- The modules with weights in `S` are closed under subobjects. -/
+instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderSubobjects where
+  prop_of_mono g _ hN := hN.of_injective g ((mono_iff_injective g).mp inferInstance)
+
+/-- The modules with weights in `S` are closed under quotients. -/
+instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderQuotients where
+  prop_of_epi g _ hM := hM.of_surjective g ((epi_iff_surjective g).mp inferInstance)
+
+/-- The zero module has no weights. -/
+instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).ContainsZero where
+  exists_zero := ⟨0, isZero_zero _, fun _ hμ => (hμ ((Submodule.eq_bot_iff _).mpr fun m _ =>
+    congrArg (fun g : (0 : TypeOneModuleCat D k) ⟶ 0 => g.hom.hom.hom m)
+      ((isZero_zero (TypeOneModuleCat D k)).eq_of_src (𝟙 _) 0))).elim⟩
+
+/-- The weights of a product of two modules are weights of one of them. -/
+instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun M N hM hN μ hμ => by
+    by_contra hS
+    refine hμ ((Submodule.eq_bot_iff _).mpr fun m hm => ?_)
+    have h₁ : (biprod.fst : M ⊞ N ⟶ M).hom.hom.hom m = 0 := (Submodule.mem_bot k).mp
+      (not_not.mp (mt (hM μ) hS) ▸ LinearMap.map_mem_toralWeightSpace _ hm)
+    have h₂ : (biprod.snd : M ⊞ N ⟶ N).hom.hom.hom m = 0 := (Submodule.mem_bot k).mp
+      (not_not.mp (mt (hN μ) hS) ▸ LinearMap.map_mem_toralWeightSpace _ hm)
+    have h : (biprod.inl : M ⟶ M ⊞ N).hom.hom.hom ((biprod.fst : M ⊞ N ⟶ M).hom.hom.hom m) +
+        (biprod.inr : N ⟶ M ⊞ N).hom.hom.hom ((biprod.snd : M ⊞ N ⟶ N).hom.hom.hom m) = m :=
+      congrArg (fun g : M ⊞ N ⟶ M ⊞ N => g.hom.hom.hom m) biprod.total
+    rw [← h, h₁, h₂, map_zero, map_zero, add_zero]
+
+/-- The modules with weights in `S` are closed under finite products. -/
+instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderFiniteProducts :=
+  ObjectProperty.IsClosedUnderFiniteProducts.mk'
 
 /-- The weights of `M` have degree `t` exactly when `M = M_t`. -/
 theorem hasWeightsIn_preimage_singleton_iff {T : Type*} [AddCommGroup T] {f : X →+ T}
