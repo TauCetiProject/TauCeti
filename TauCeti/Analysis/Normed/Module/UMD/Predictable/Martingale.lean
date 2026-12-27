@@ -12,7 +12,7 @@ import TauCeti.Analysis.Normed.Module.UMD.Predictable.FiniteRange
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Basic.ENNReal.Approximation
+import TauCeti.Topology.Instances.ENNReal
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
@@ -111,8 +111,10 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
     have : SigmaFinite (μ.trim (F.le j)) := sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hfn
-  exact ENNReal.le_of_forall_ne_zero_le_add_mul (by finiteness)
-    (fun δ hδ ↦ hC.eLpNorm_scalarTransform_predictable_le_add_error hf hp hptop hL w hw
-      (fun j hj ↦ (eLpNorm_congr_ae (heq j hj)).symm.le.trans (hB j hj)) hδ)
+  refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := (C : ℝ≥0∞) + (n + 1))
+    (by finiteness) fun ε hε ↦ ?_
+  rw [mul_comm (ENNReal.ofReal ε)]
+  exact hC.eLpNorm_scalarTransform_predictable_le_add_error hf hp hptop hL w hw
+    (fun j hj ↦ (eLpNorm_congr_ae (heq j hj)).symm.le.trans (hB j hj)) (ENNReal.ofReal_pos.2 hε).ne'
 
 end TauCeti.UMD

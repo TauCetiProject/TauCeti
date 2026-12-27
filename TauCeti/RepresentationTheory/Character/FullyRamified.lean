@@ -14,11 +14,11 @@ import TauCeti.RepresentationTheory.Irreducible
 # Fully ramified characters
 
 Let `J` be a finite group, `H ≤ J` a subgroup containing every commutator `g x g⁻¹ x⁻¹`, and
-`θ : H →* kˣ` a character of `H`. Suppose that the commutator pairing `(g, x) ↦ θ(g x g⁻¹ x⁻¹)`
-is nondegenerate modulo `H`: every `g ∉ H` has some `x` with `θ(g x g⁻¹ x⁻¹) ≠ 1`
-(`MonoidHom.IsFullyRamified`). Over an
-algebraically closed field of characteristic zero, the irreducible representations `η` of `J` on
-which `H` acts through the scalars `θ` are then controlled entirely by `θ`:
+`θ : H →* kˣ` a character of `H` that is invariant under conjugation by `J`. Then the commutator
+pairing `(g, x) ↦ θ(g x g⁻¹ x⁻¹)` descends to `J / H`. Suppose that it is nondegenerate there: every
+`g ∉ H` has some `x` with `θ(g x g⁻¹ x⁻¹) ≠ 1` (`MonoidHom.IsFullyRamified`). Over an algebraically
+closed field of characteristic zero, the irreducible representations `η` of `J` on which `H` acts
+through the scalars `θ` are then controlled entirely by `θ`:
 
 * the character of `η` is `dim η · θ` on `H` and vanishes off `H`;
 * `(dim η)² = [J : H]`;
@@ -47,9 +47,10 @@ in `TauCeti.RepresentationTheory.LinearCharacter.NormalSubgroup`).
 
 ## Main statements
 
-* `MonoidHom.IsFullyRamified`: `H` contains the commutators and the commutator pairing of `θ` is
-  nondegenerate modulo `H`.
+* `MonoidHom.IsFullyRamified`: `H` contains the commutators, `θ` is invariant under conjugation by
+  `J`, and the commutator pairing of `θ` is nondegenerate modulo `H`.
 * `MonoidHom.IsFullyRamified.normal`: `H` is normal in `J`.
+* `MonoidHom.IsFullyRamified.apply_conj`: `θ(g h g⁻¹) = θ(h)`.
 * `MonoidHom.IsFullyRamified.character_eq_zero_of_notMem`: off `H` the character vanishes.
 * `MonoidHom.IsFullyRamified.sum_character_mul_character_inv`: the character pairing of two such
   representations is `|H| · dim · dim'`.
@@ -66,6 +67,9 @@ in `TauCeti.RepresentationTheory.LinearCharacter.NormalSubgroup`).
 ## References
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 6, for fully ramified characters.
+* F. Ladisch, *Character correspondences above fully ramified sections and Schur indices*,
+  arXiv:1108.3777, Lemma 3.1 (vi), for the characterization of fully ramified characters that is the
+  definition here, for `J / H` abelian and `θ` linear.
 * S. Stevens, *The supercuspidal representations of p-adic classical groups*, Invent. Math. 172
   (2008), Proposition 3.5.
 * J. Fintzen, *Types for tame p-adic groups*, Ann. of Math. 193 (2021), Lemmas 7.7 and 7.8.
@@ -81,12 +85,16 @@ variable {k J E E' : Type*} [Field k] [Group J] [AddCommGroup E] [Module k E]
   [AddCommGroup E'] [Module k E'] {H : Subgroup J}
 
 /-- **Fully ramified characters.** A character `θ` of a subgroup `H ≤ J` is fully ramified with
-respect to `J / H` when `H` contains every commutator `g x g⁻¹ x⁻¹` and the commutator pairing
-`(g, x) ↦ θ(g x g⁻¹ x⁻¹)` is nondegenerate modulo `H`: every `g ∉ H` has some `x` with
-`θ(g x g⁻¹ x⁻¹) ≠ 1`. -/
+respect to `J / H` when `H` contains every commutator `g x g⁻¹ x⁻¹`, `θ` is invariant under
+conjugation by `J`, and the commutator pairing `(g, x) ↦ θ(g x g⁻¹ x⁻¹)`, which then descends to
+`J / H`, is nondegenerate there: every `g ∉ H` has some `x` with `θ(g x g⁻¹ x⁻¹) ≠ 1`. The
+invariance is stated as `θ(g h g⁻¹ h⁻¹) = 1` for `h ∈ H`; see `MonoidHom.IsFullyRamified.apply_conj`
+for the form `θ(g h g⁻¹) = θ(h)`. -/
 structure IsFullyRamified (θ : H →* kˣ) : Prop where
   /-- Every commutator lies in `H`. -/
   commutator_mem (g x : J) : g * x * g⁻¹ * x⁻¹ ∈ H
+  /-- The character is invariant under conjugation: `θ(g h g⁻¹ h⁻¹) = 1` for `h ∈ H`. -/
+  apply_commutator_eq_one (g : J) (h : H) : θ ⟨g * h * g⁻¹ * (h : J)⁻¹, commutator_mem g h⟩ = 1
   /-- The commutator pairing is nondegenerate modulo `H`. -/
   exists_ne_one (g : J) (hg : g ∉ H) : ∃ x : J, θ ⟨g * x * g⁻¹ * x⁻¹, commutator_mem g x⟩ ≠ 1
 
@@ -101,6 +109,12 @@ theorem normal (hθ : θ.IsFullyRamified) : H.Normal :=
   .of_commutator_le J <| by
     rw [_root_.commutator_def, Subgroup.commutator_le]
     exact fun g _ x _ => hθ.commutator_mem g x
+
+/-- **A fully ramified character is invariant under conjugation**: `θ(g h g⁻¹) = θ(h)`. -/
+theorem apply_conj (hθ : θ.IsFullyRamified) (g : J) (h : H) :
+    θ ⟨g * h * g⁻¹, hθ.normal.conj_mem h h.property g⟩ = θ h := by
+  rw [← mul_inv_eq_one, ← map_inv, ← map_mul]
+  exact hθ.apply_commutator_eq_one g h
 
 /-- **Off `H` the character vanishes.** If `θ` is fully ramified, any representation on which `H`
 acts by `θ` has character `0` outside `H`. -/

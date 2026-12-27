@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
 import Mathlib.RingTheory.Algebraic.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Integer divisors in domains algebraic over `ℤ`
