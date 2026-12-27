@@ -44,10 +44,7 @@ theorem forall_apply_localWeilArtinEquiv_symm_eq_iff {G : Type*} [MulOneClass G]
     (∀ w : WeilGroupComplex, χ (localWeilArtinEquiv.symm w) = χ w) ↔ χ = 1 := by
   simp only [localWeilArtinEquiv_symm_apply]
   apply MonoidHom.forall_apply_inv_eq_iff_eq_one
-  intro w
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (w : ℂ) zero_lt_two
-  obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := w) (n := 2)).mpr ⟨z, hz.symm⟩
-  exact ⟨u, hu.trans (sq u)⟩
+  exact fun w ↦ Units.isSquare_coe_iff.mp (IsAlgClosed.isSquare (w : ℂ))
 
 /-- The infinity type `(z / conj z)^k` of a conjugate self-dual character localizes with
 exponent `-k` at a complex place. -/
