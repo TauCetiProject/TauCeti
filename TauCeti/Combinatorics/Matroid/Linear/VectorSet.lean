@@ -115,8 +115,9 @@ theorem closure_linearMatroidOn_eq (hA : A ⊆ S) :
 /-- **The members of `L(S)`**: the flats of the linear matroid of `S` are the intersections of `S`
 with the linear subspaces. -/
 theorem isFlat_linearMatroidOn_iff :
-    (linearMatroidOn K S).IsFlat T ↔ ∃ W : Submodule K V, T = S ∩ W :=
-  (isLinearMatroid_linearMatroid K (id : V → V)).isFlat_restrict_iff
+    (linearMatroidOn K S).IsFlat T ↔ ∃ W : Submodule K V, T = S ∩ W := by
+  simpa only [linearMatroidOn_eq_restrict, preimage_id] using
+    (isLinearMatroid_linearMatroid K (id : V → V)).isFlat_restrict_iff (S := S) (F := T)
 
 /-- A set is a flat of the linear matroid of `S` exactly when it is the intersection of `S` with its
 own span. -/
@@ -130,7 +131,8 @@ theorem isFlat_linearMatroidOn_iff_eq_inter_span :
 union. -/
 theorem coe_sup_flat_linearMatroidOn (F G : (linearMatroidOn K S).Flat) :
     ((F ⊔ G : (linearMatroidOn K S).Flat) : Set V) = S ∩ span K (F ∪ G : Set V) :=
-  closure_linearMatroidOn_eq (union_subset F.coe_subset_ground G.coe_subset_ground)
+  (Flat.coe_sup F G).trans <|
+    closure_linearMatroidOn_eq (union_subset F.coe_subset_ground G.coe_subset_ground)
 
 /-- The loops of the linear matroid of `S`: the only possible one is the zero vector. -/
 @[simp]

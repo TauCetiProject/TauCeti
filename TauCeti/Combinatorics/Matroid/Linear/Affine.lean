@@ -193,7 +193,8 @@ theorem isFlat_affineMatroidOn_iff :
 `S` with the affine span of their union. -/
 theorem coe_sup_flat_affineMatroidOn (F G : (affineMatroidOn K S).Flat) :
     ((F ⊔ G : (affineMatroidOn K S).Flat) : Set P) = S ∩ affineSpan K (F ∪ G : Set P) :=
-  closure_affineMatroidOn_eq (union_subset F.coe_subset_ground G.coe_subset_ground)
+  (Flat.coe_sup F G).trans <|
+    closure_affineMatroidOn_eq (union_subset F.coe_subset_ground G.coe_subset_ground)
 
 /-- The affine matroid of a set of points has no loops. -/
 instance : (affineMatroidOn K S).Loopless := by
@@ -230,7 +231,7 @@ instance [Module.Finite K (vectorSpan K S)] : (affineMatroidOn K S).RankFinite :
   obtain rfl | hS := S.eq_empty_or_nonempty
   · simp
   · rw [eRk_affineMatroidOn_eq_finrank_add_one Subset.rfl hS]
-    exact ENat.natCast_ne_top (_ + 1)
+    exact_mod_cast ENat.natCast_ne_top _
 
 /-- **The rank function of the lattice of the sets `S ∩ U`**, for the affine subspaces `U`: the rank
 of a nonempty member is one more than the dimension of its affine span. The empty set is the least
