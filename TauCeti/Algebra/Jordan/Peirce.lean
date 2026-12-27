@@ -509,7 +509,6 @@ instance : NonAssocCommRing (peirceOneSubalgebra R hc) :=
     (self_mem_peirceOneSubalgebra hc) fun _ hx ↦ (mem_peirceOneSubalgebra hc).mp hx
 
 /-- The unit of the Peirce subalgebra of `c` is `c`. -/
-@[simp]
 theorem coe_one_peirceOneSubalgebra : ((1 : peirceOneSubalgebra R hc) : J) = c := (rfl)
 
 /-- The Peirce subalgebra of an idempotent in a finitely generated module is finitely generated:
