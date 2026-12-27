@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Sets.CompactOpenCovered
 public import TauCeti.Topology.Spectral.LocallySpectral
-import Mathlib.Data.Fintype.Order
 import TauCeti.Topology.Sets.CompactOpenCovered
 
 /-!
@@ -152,14 +151,9 @@ theorem exists_eq_univ_of_ofArrows_mem_vPrecoverage {ι κ : Type*} [Nonempty κ
     (h : Presieve.ofArrows Y f ∈ F.vPrecoverage X) {U : κ → Set (F.obj X)}
     (hU : Directed (· ⊆ ·) U) (hstage : ∀ i, ∃ j, Set.range (F.map (f i)) ⊆ U j) :
     ∃ j, U j = Set.univ := by
-  obtain ⟨s, hs, V, -, heq⟩ := ofArrows_mem_vPrecoverage_iff.mp h ⊤ isCompact_univ
-  choose a ha using hstage
-  obtain ⟨j, hj⟩ := hU.finite_set_le (hs.image a)
-  refine ⟨j, Set.eq_univ_of_forall fun x ↦ ?_⟩
-  have hx : x ∈ ⋃ i, ⋃ hi : i ∈ s, F.map (f i) '' (V i hi : Set (F.obj (Y i))) :=
-    heq ▸ Set.mem_univ x
-  obtain ⟨i, hi, y, -, rfl⟩ := Set.mem_iUnion₂.mp hx
-  exact hj (a i) ⟨i, hi, rfl⟩ (ha i ⟨y, rfl⟩)
+  obtain ⟨j, hj⟩ := (ofArrows_mem_vPrecoverage_iff.mp h ⊤ isCompact_univ).exists_subset_of_directed
+    hU hstage
+  exact ⟨j, Set.univ_subset_iff.mp hj⟩
 
 /-- A jointly surjective family of open maps is a v-cover, if the sources have bases of quasicompact
 opens. -/
