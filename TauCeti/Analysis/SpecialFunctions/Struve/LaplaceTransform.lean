@@ -17,7 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexInvQuadratic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.Poisson
-import TauCeti.MeasureTheory.Function.Jacobian.OneDim
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Laplace transforms of the Struve functions of orders zero and one
@@ -93,19 +93,6 @@ private theorem struveL_zero_eq_integral (z : ℂ) :
     struveL 0 z = 2 / π * ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * sinh (z * s) := by
   rw [struveL_eq_integral (by norm_num) z, poisson_prefactor_zero, zero_sub]
 
-/-- For real `x` and `y`, `‖sin(xy)‖ ≤ 1`. -/
-private theorem norm_sin_ofReal_mul_le (x y : ℝ) : ‖sin ((x : ℂ) * y)‖ ≤ 1 := by
-  rw [← ofReal_mul, ← ofReal_sin, norm_real, Real.norm_eq_abs]
-  exact Real.abs_sin_le_one _
-
-/-- For `x ≥ 0` and `|y| ≤ 1`, `‖sinh(xy)‖ ≤ e^x`. -/
-private theorem norm_sinh_ofReal_mul_le {x y : ℝ} (hx : 0 ≤ x) (hy : |y| ≤ 1) :
-    ‖sinh ((x : ℂ) * y)‖ ≤ Real.exp x := by
-  rw [← ofReal_mul, ← ofReal_sinh, norm_real, Real.norm_eq_abs, Real.abs_sinh, abs_mul,
-    abs_of_nonneg hx]
-  calc Real.sinh (x * |y|) ≤ Real.sinh x := Real.sinh_le_sinh.2 (mul_le_of_le_one_right hx hy)
-    _ ≤ Real.exp x := by rw [Real.sinh_eq]; linarith [Real.exp_pos x, Real.exp_pos (-x)]
-
 /-- For `x ≥ 0`, the Poisson integral at order one of a kernel bounded by `M` has norm at most
 a constant times `M x`. -/
 private theorem exists_norm_poisson_one_le :
@@ -128,20 +115,6 @@ private theorem exists_norm_poisson_one_le :
   calc x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ‖∫ t in (0 : ℝ)..1, w t * k t‖
       ≤ x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (M * ∫ t in (0 : ℝ)..1, ‖w t‖) := by gcongr
     _ = _ := by ring
-
-/-- An a.e. strongly measurable function bounded by `C e^{βt} t` on `(0, ∞)` has an absolutely
-convergent Laplace integral at every `a` with `β < Re a`. -/
-private theorem integrable_cexp_neg_mul_of_norm_le {f : ℝ → ℂ}
-    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) {a : ℂ}
-    {β C : ℝ} (hβ : β < a.re) (hb : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ C * (Real.exp (β * t) * t)) :
-    Integrable (fun t : ℝ => exp (-a * t) • f t) (volume.restrict (Ioi 0)) := by
-  have hg := ((hasLaplace_exp_mul_pow 1 hβ).integrable.norm).const_mul C
-  refine hg.mono' (by fun_prop) ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht => ?_))
-  have ht : 0 < t := ht
-  rw [norm_smul, norm_smul, pow_one, norm_real, Real.norm_of_nonneg (by positivity)]
-  calc ‖exp (-a * t)‖ * ‖f t‖ ≤ ‖exp (-a * t)‖ * (C * (Real.exp (β * t) * t)) := by
-        gcongr; exact hb t ht
-    _ = C * (‖exp (-a * t)‖ * (Real.exp (β * t) * t)) := by ring
 
 /-! ### Fubini's theorem and the substitution -/
 
@@ -192,19 +165,6 @@ private theorem hasLaplace_integral_poissonWeight {a : ℂ} {β : ℝ} (hβ : β
     funext t
     ring
 
-/-- The substitution `s = cos θ`, `u = sin θ`: for every `G`,
-`∫₀¹ (1 − s²)^{−1/2} s G(1 − s²) ds = ∫₀¹ G(u²) du`. -/
-private theorem integral_poissonWeight_mul_comp (G : ℝ → ℂ) :
-    ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * (s * G (1 - s ^ 2)) =
-      ∫ u in (0 : ℝ)..1, G (u ^ 2) := by
-  have h := intervalIntegral.integral_comp_sub_left
-    (fun φ => Real.sin φ • G (Real.cos φ ^ 2)) (π / 2) (a := 0) (b := π / 2)
-  simp only [sub_self, sub_zero, Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub] at h
-  rw [integral_one_sub_sq_cpow_mul_eq_integral_sin, show (2 * (-(1 / 2)) + 1 : ℂ) = 0 by norm_num,
-    intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos, ← h]
-  refine intervalIntegral.integral_congr fun θ _ => ?_
-  simp only [real_smul, cpow_zero, mul_one, ← Real.sin_sq]
-
 /-- For the order-zero kernels `k(t,s) = d sinh(bst)` with `db = 1`, subtract the two
 exponential transforms under the Poisson integral and substitute `s = cos θ`, `u = sin θ`.
 The ordinary and modified cases use `b = i` and `b = 1`, respectively. -/
@@ -215,7 +175,7 @@ private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd :
     HasLaplace (fun t : ℝ => (2 : ℂ) / π *
       ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * k t s) a
       (2 / π * ∫ u in (0 : ℝ)..1, (a ^ 2 - b ^ 2 + b ^ 2 * ((u ^ 2 : ℝ) : ℂ))⁻¹) := by
-  rw [← integral_poissonWeight_mul_comp (fun v => (a ^ 2 - b ^ 2 + b ^ 2 * (v : ℂ))⁻¹)]
+  rw [← integral_one_sub_sq_cpow_neg_half_mul_comp (fun v => (a ^ 2 - b ^ 2 + b ^ 2 * (v : ℂ))⁻¹)]
   convert (hasLaplace_integral_poissonWeight hb hk hkb).const_smul (2 / π : ℂ) using 1
   rw [smul_eq_mul]
   congr 1
@@ -275,7 +235,8 @@ theorem hasLaplace_struveH_zero {a : ℂ} (ha : 0 < a.re) :
   have hk : Measurable (Function.uncurry fun t s : ℝ => sin ((t : ℂ) * s)) := by
     simp only [Function.uncurry_def]; fun_prop
   have h := hasLaplace_poisson_zero (b := I) (d := -I) (a := a) (by simpa using ha)
-    (by simp) hk (fun t s _ _ => by simpa using norm_sin_ofReal_mul_le t s) (fun t s => by
+    (by simp) hk (fun t s _ _ => by
+      simpa using norm_sin_le_exp_abs_im ((t : ℂ) * s)) (fun t s => by
       rw [show I * s * t = (t : ℂ) * s * I by ring, sinh_mul_I]
       linear_combination sin ((t : ℂ) * s) * I_sq)
   simp only [I_sq, sub_neg_eq_add, neg_one_mul, ← sub_eq_add_neg,
@@ -297,10 +258,10 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
     exact h
   obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveH 1 t) (volume.restrict (Ioi 0)) := by
-    refine integrable_cexp_neg_mul_of_norm_le hH1.aestronglyMeasurable (β := 0) (C := C)
+    refine integrable_cexp_neg_mul_of_norm_le 1 hH1.aestronglyMeasurable (β := 0) (C := C)
       (by simpa using ha) fun t ht => ?_
-    rw [struveH_eq_integral (by norm_num), zero_mul, Real.exp_zero]
-    exact hC ht.le fun s _ => norm_sin_ofReal_mul_le t s
+    rw [struveH_eq_integral (by norm_num), zero_mul, Real.exp_zero, pow_one]
+    exact hC ht.le fun s _ => by simpa using norm_sin_le_exp_abs_im ((t : ℂ) * s)
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
       HasDerivAt (fun t : ℝ => struveH 0 t) (2 / π + -1 * struveH 1 t) t := by
     refine (hasDerivAt_struveH 0 (ofReal_mem_slitPlane.2 ht)).comp_ofReal.congr_deriv ?_
@@ -326,8 +287,9 @@ theorem hasLaplace_struveL_zero {a : ℂ} (ha : 1 < a.re) :
     simp only [Function.uncurry_def]; fun_prop
   have h := hasLaplace_poisson_zero (b := 1) (d := 1) (a := a) (by simpa using ha)
     (by simp) hk (fun t s ht hs => by
-      simpa using norm_sinh_ofReal_mul_le (x := t) (y := s) ht.le
-        (abs_le.2 ⟨by linarith [hs.1], hs.2⟩)) (fun t s => by simp [mul_comm])
+      refine (norm_sinh_le_exp_abs_re _).trans (Real.exp_le_exp.mpr ?_)
+      simpa [abs_of_pos (mul_pos ht hs.1)] using mul_le_of_le_one_right ht.le hs.2)
+    (fun t s => by simp [mul_comm])
   have hc := (sqrt_re_pos_iff _).2 (sq_sub_one_mem_slitPlane_of_one_lt_re ha)
   have hv := integral_inv_sq_add_sq_of_re_pos hc 0 1
   have hzero : arctan 0 = 0 := by simp [arctan]
@@ -351,10 +313,11 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
     exact h
   obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveL 1 t) (volume.restrict (Ioi 0)) := by
-    refine integrable_cexp_neg_mul_of_norm_le hL1.aestronglyMeasurable (β := 1) (C := C) ha
+    refine integrable_cexp_neg_mul_of_norm_le 1 hL1.aestronglyMeasurable (β := 1) (C := C) ha
       fun t ht => ?_
-    rw [struveL_eq_integral (by norm_num), one_mul]
-    exact hC ht.le fun s hs => norm_sinh_ofReal_mul_le ht.le (abs_le.2 ⟨by linarith [hs.1], hs.2⟩)
+    rw [struveL_eq_integral (by norm_num), one_mul, pow_one]
+    refine hC ht.le fun s hs => (norm_sinh_le_exp_abs_re _).trans (Real.exp_le_exp.mpr ?_)
+    simpa [abs_of_nonneg (mul_nonneg ht.le hs.1)] using mul_le_of_le_one_right ht.le hs.2
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
       HasDerivAt (fun t : ℝ => struveL 0 t) (2 / π + 1 * struveL 1 t) t := by
     refine (hasDerivAt_struveL 0 (ofReal_mem_slitPlane.2 ht)).comp_ofReal.congr_deriv ?_

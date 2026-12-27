@@ -25,8 +25,9 @@ With principal square roots, logarithms and arctangents,
 `∫ₓʸ du/(c² + u²) = (arctan(y/c) − arctan(x/c))/c` for `Re c > 0`
 (`Complex.integral_inv_sq_add_sq_of_re_pos`).
 
+The first is a specialization of `Complex.integral_inv_sq_sub_sq_of_re_pos` to `[0, 1]`.
 Both follow from the fundamental theorem of calculus, with the antiderivatives
-`ln((b + u)/(b² − u²)^{1/2})/b` and `−(i/2) ln((c + iu)/(c − iu))/c`; the half-plane hypotheses
+`ln((b + u)/(b² − u²)^{1/2})/b` and `−(i/2) ln((c + iu)/(c − iu))/c`; the domain hypotheses
 keep every logarithm and square root on its principal branch. These are the elementary integrals
 behind the Laplace transforms of the Struve functions `𝐇₀` and `𝐋₀`.
 
@@ -41,41 +42,28 @@ open MeasureTheory Set TauCeti
 
 namespace Complex
 
-/-- `∫₀¹ du/(a² + 1 − u²) = ln((1 + b)/a)/b` with `b = (1 + a²)^{1/2}`, for `Re a > 0`. -/
-theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
-    ∫ u in (0 : ℝ)..1, (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹ =
-      log ((1 + sqrt (1 + a ^ 2)) / a) / sqrt (1 + a ^ 2) := by
-  set b := sqrt (1 + a ^ 2)
-  have ha2 := sq_mem_slitPlane_of_re_pos ha
-  have hQ (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ) ∈ slitPlane := by
-    rw [uIcc_of_le zero_le_one] at hu
-    exact add_ofReal_mem_slitPlane ha2 (by nlinarith [hu.1, hu.2])
-  set r : ℝ → ℂ := fun u => sqrt (a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ))
-  have hrre (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : 0 < (r u).re := (sqrt_re_pos_iff _).2 (hQ u hu)
-  have hrne (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : r u ≠ 0 := fun h => by
+/-- Integrate `1/(b² − u²)` between nonnegative endpoints where the radicand stays
+in the slit plane. -/
+theorem integral_inv_sq_sub_sq_of_re_pos {b : ℂ} (hbre : 0 < b.re) {x y : ℝ}
+    (hx : 0 ≤ x) (hy : 0 ≤ y) (hQ : ∀ u ∈ uIcc x y, b ^ 2 - (u : ℂ) ^ 2 ∈ slitPlane) :
+    ∫ u in x..y, (b ^ 2 - (u : ℂ) ^ 2)⁻¹ =
+      (log ((b + y) / sqrt (b ^ 2 - (y : ℂ) ^ 2)) -
+        log ((b + x) / sqrt (b ^ 2 - (x : ℂ) ^ 2))) / b := by
+  set r : ℝ → ℂ := fun u => sqrt (b ^ 2 - (u : ℂ) ^ 2)
+  have hrre (u : ℝ) (hu : u ∈ uIcc x y) : 0 < (r u).re := (sqrt_re_pos_iff _).2 (hQ u hu)
+  have hrne (u : ℝ) (hu : u ∈ uIcc x y) : r u ≠ 0 := fun h => by
     simpa [h] using hrre u hu
-  have hb2 : b ^ 2 = 1 + a ^ 2 := sq_sqrt _
-  have hr2 (u : ℝ) : r u ^ 2 = b ^ 2 - (u : ℂ) ^ 2 := by
-    simp only [r, sq_sqrt, hb2]; push_cast; ring
-  have hr0 : r 0 = b := by
-    simp only [r, b]; congr 1; push_cast; ring
-  have hr1 : r 1 = a := by
-    simp only [r]
-    rw [one_pow, sub_self, ofReal_zero, add_zero]
-    simpa only [Complex.sqrt] using sq_cpow_two_inv ha
-  have hden (u : ℝ) : a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ) = r u ^ 2 := by
-    rw [hr2, hb2]; push_cast; ring
-  have hbre : 0 < b.re := by rw [← hr0]; exact hrre 0 (by simp)
+  have hr2 (u : ℝ) : r u ^ 2 = b ^ 2 - (u : ℂ) ^ 2 := sq_sqrt _
   have hbne : b ≠ 0 := fun h => by simp [h] at hbre
-  have hderiv (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : HasDerivAt (fun u : ℝ => log ((b + u) / r u) / b)
-      (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹ u := by
-    have hu' := hu
-    rw [uIcc_of_le zero_le_one] at hu'
-    have hpre : 0 < (b + u).re := by simp only [add_re, ofReal_re]; linarith [hu'.1]
+  have hderiv (u : ℝ) (hu : u ∈ uIcc x y) : HasDerivAt (fun u : ℝ => log ((b + u) / r u) / b)
+      (b ^ 2 - (u : ℂ) ^ 2)⁻¹ u := by
+    have hpre : 0 < (b + u).re := by
+      rw [add_re, ofReal_re]
+      exact add_pos_of_pos_of_nonneg hbre ((le_min hx hy).trans hu.1)
     have hpne : b + (u : ℂ) ≠ 0 := fun h => by simp [h] at hpre
-    have hq : HasDerivAt (fun u : ℝ => a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ)) (-(2 * u : ℝ)) u := by
-      simpa using ((hasDerivAt_pow 2 u).const_sub 1).ofReal_comp.const_add (a ^ 2)
-    have hr : HasDerivAt r (-(2 * u : ℝ) / (2 * r u)) u := by
+    have hq : HasDerivAt (fun u : ℝ => b ^ 2 - (u : ℂ) ^ 2) (-(2 * (u : ℂ))) u := by
+      simpa using ((hasDerivAt_id u).ofReal_comp.pow 2).const_sub (b ^ 2)
+    have hr : HasDerivAt r (-(2 * (u : ℂ)) / (2 * r u)) u := by
       simpa only [r, Complex.sqrt, one_div] using hq.cpow_half (hQ u hu)
     have hp : HasDerivAt (fun u : ℝ => b + (u : ℂ)) 1 u := by
       simpa using (hasDerivAt_id u).ofReal_comp.const_add b
@@ -83,16 +71,39 @@ theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
       (div_mem_slitPlane_of_re_pos (hrre u hu) hpre)).div_const b
     convert hlog using 1
     have hrn := hrne u hu
-    rw [hden]
+    rw [← hr2 u]
     simp only [Pi.div_apply]
-    push_cast
     field_simp
     linear_combination -hr2 u
-  have hcont : ContinuousOn (fun u : ℝ => (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹) (uIcc 0 1) :=
-    (by fun_prop : Continuous fun u : ℝ => a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ)).continuousOn.inv₀
-      fun u hu => by rw [hden]; exact pow_ne_zero 2 (hrne u hu)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable, hr0, hr1]
-  simp [div_self hbne, add_comm]
+  have hcont : ContinuousOn (fun u : ℝ => (b ^ 2 - (u : ℂ) ^ 2)⁻¹) (uIcc x y) :=
+    (by fun_prop : Continuous fun u : ℝ => b ^ 2 - (u : ℂ) ^ 2).continuousOn.inv₀
+      fun u hu => by rw [← hr2 u]; exact pow_ne_zero 2 (hrne u hu)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable, sub_div]
+
+/-- `∫₀¹ du/(a² + 1 − u²) = ln((1 + b)/a)/b` with `b = (1 + a²)^{1/2}`, for `Re a > 0`. -/
+theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
+    ∫ u in (0 : ℝ)..1, (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹ =
+      log ((1 + sqrt (1 + a ^ 2)) / a) / sqrt (1 + a ^ 2) := by
+  set b := sqrt (1 + a ^ 2)
+  have hb2 : b ^ 2 = 1 + a ^ 2 := sq_sqrt _
+  have ha2 := sq_mem_slitPlane_of_re_pos ha
+  have hb : 0 < b.re := (sqrt_re_pos_iff _).2 (by
+    rw [add_comm]
+    simpa using add_ofReal_mem_slitPlane ha2 (show (0 : ℝ) ≤ 1 by norm_num))
+  have hbne : b ≠ 0 := fun h => by simp [h] at hb
+  have hQ (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : b ^ 2 - (u : ℂ) ^ 2 ∈ slitPlane := by
+    rw [uIcc_of_le zero_le_one] at hu
+    rw [show b ^ 2 - (u : ℂ) ^ 2 = a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ) by
+      rw [hb2]; push_cast; ring]
+    exact add_ofReal_mem_slitPlane ha2 (by nlinarith [hu.1, hu.2])
+  have h := integral_inv_sq_sub_sq_of_re_pos hb le_rfl zero_le_one hQ
+  have hr0 : sqrt (b ^ 2) = b := by simpa only [Complex.sqrt] using sq_cpow_two_inv hb
+  have hr1 : sqrt (b ^ 2 - 1) = a := by
+    rw [hb2, add_sub_cancel_left]
+    simpa only [Complex.sqrt] using sq_cpow_two_inv ha
+  simp only [ofReal_one, ofReal_zero, one_pow, zero_pow (by decide : 2 ≠ 0), sub_zero,
+    add_zero, hr0, hr1, div_self hbne, log_one] at h
+  simpa only [ofReal_pow, hb2, add_comm] using h
 
 /-- The integral of `1/(c² + u²)` between real endpoints for `Re c > 0`. -/
 theorem integral_inv_sq_add_sq_of_re_pos {c : ℂ} (hcre : 0 < c.re) (x y : ℝ) :

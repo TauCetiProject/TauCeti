@@ -37,6 +37,8 @@ This file uses the substitution `x = t²` from
   an absolutely convergent power series on `[0, 1]`.
 * `Complex.integral_one_sub_sq_cpow_mul_eq_integral_sin`: the trigonometric form
   `∫₀¹ (1 − t²)^s f(t) dt = ∫₀^{π/2} f(cos θ) (sin θ)^{2s+1} dθ`.
+* `Complex.integral_one_sub_sq_cpow_neg_half_mul_comp`: substitution of `u² = 1 − t²`
+  for the weight `t / √(1 − t²)`.
 
 Adapted from `DLMF/Struve/Poisson.lean` in lean-DLMF (<https://github.com/bjbraams/lean-DLMF>),
 where the weight is `(1 − t²)^{ν−1/2}`.
@@ -127,5 +129,18 @@ theorem integral_one_sub_sq_cpow_mul_eq_integral_sin (s : ℂ) (f : ℝ → ℂ)
     ring
   rw [h1, real_smul, ← ofReal_mul_ofReal_sq_cpow hsin]
   ring
+
+/-- The substitution `s = cos θ`, `u = sin θ`: for every `G`,
+`∫₀¹ (1 − s²)^{−1/2} s G(1 − s²) ds = ∫₀¹ G(u²) du`. -/
+theorem integral_one_sub_sq_cpow_neg_half_mul_comp (G : ℝ → ℂ) :
+    ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * (s * G (1 - s ^ 2)) =
+      ∫ u in (0 : ℝ)..1, G (u ^ 2) := by
+  have h := intervalIntegral.integral_comp_sub_left
+    (fun θ => Real.sin θ • G (Real.cos θ ^ 2)) (π / 2) (a := 0) (b := π / 2)
+  simp only [sub_self, sub_zero, Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub] at h
+  rw [integral_one_sub_sq_cpow_mul_eq_integral_sin, show (2 * (-(1 / 2)) + 1 : ℂ) = 0 by norm_num,
+    intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos, ← h]
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  simp only [real_smul, cpow_zero, mul_one, ← Real.sin_sq]
 
 end Complex

@@ -179,4 +179,20 @@ theorem hasLaplace_exp_mul_pow (k : ℕ) {a : ℝ} {s : ℂ} (has : a < s.re) :
   refine (hasLaplace_cexp_mul_pow k (w := (a : ℂ)) (by simpa using has)).congr_ae ?_
   exact .of_forall fun t ↦ by simp [Complex.ofReal_exp]
 
+/-- An a.e. strongly measurable function bounded by `C e^{βt} t^k` on `(0, ∞)` has an absolutely
+convergent Laplace integral at every `a` with `β < Re a`. -/
+theorem integrable_cexp_neg_mul_of_norm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (k : ℕ) {f : ℝ → E}
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) {a : ℂ}
+    {β C : ℝ} (hβ : β < a.re) (hb : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ C * (Real.exp (β * t) * t ^ k)) :
+    Integrable (fun t : ℝ => Complex.exp (-a * t) • f t) (volume.restrict (Ioi 0)) := by
+  have hg := ((hasLaplace_exp_mul_pow k hβ).integrable.norm).const_mul C
+  refine hg.mono' (by fun_prop) ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht => ?_))
+  have ht : 0 < t := ht
+  rw [norm_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  calc ‖Complex.exp (-a * t)‖ * ‖f t‖
+      ≤ ‖Complex.exp (-a * t)‖ * (C * (Real.exp (β * t) * t ^ k)) := by
+        gcongr; exact hb t ht
+    _ = C * (‖Complex.exp (-a * t)‖ * (Real.exp (β * t) * t ^ k)) := by ring
+
 end TauCeti

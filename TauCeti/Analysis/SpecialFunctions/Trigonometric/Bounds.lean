@@ -500,6 +500,11 @@ theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
   rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
   exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
 
+/-- The norm of the complex hyperbolic sine is bounded by the exponential of the absolute real
+part. -/
+theorem norm_sinh_le_exp_abs_re (z : ℂ) : ‖sinh z‖ ≤ Real.exp |z.re| := by
+  simpa [sin_mul_I, norm_mul] using norm_sin_le_exp_abs_im (z * I)
+
 /-- The norm of the complex cosine is bounded by the exponential of the absolute imaginary part. -/
 theorem norm_cos_le_exp_abs_im (z : ℂ) : ‖cos z‖ ≤ Real.exp |z.im| := by
   simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
