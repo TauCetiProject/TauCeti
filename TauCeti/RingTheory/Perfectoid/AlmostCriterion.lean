@@ -18,8 +18,8 @@ every class of the target into its image. Then `A = A₀[1/t 0]`, with its `t 0`
 perfectoid Tate ring, and an element `x` of `A` is power-bounded exactly when `t n * x` lies in `A₀`
 for every `n`. In particular `A°/A₀` is almost zero. No perfectoid base field is assumed.
 
-The proof applies the Frobenius criterion for a ring of definition to the ring
-`{x : A | ∀ n, t n * x ∈ A₀}`.
+The proof applies the Frobenius criterion for a ring of definition to the root saturation
+`{x : A | ∀ n, t n * x ∈ A₀}` of `A₀` in `A` (`Subalgebra.rootSaturation`).
 
 ## Main results
 
@@ -43,135 +43,92 @@ namespace TauCeti.Perfectoid
 variable {p : ℕ} [hp : Fact p.Prime] {A₀ : Type*} [CommRing A₀] {t : ℕ → A₀}
   {A : Type*} [CommRing A] [Algebra A₀ A]
 
-omit hp in
-/-- `t n` is the `p ^ m`-th power of `t (n + m)`. -/
-private theorem root_eq_pow (ht : ∀ n, t (n + 1) ^ p = t n) (n m : ℕ) :
-    t n = t (n + m) ^ p ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [ih, pow_succ', pow_mul, ← add_assoc, ht]
-
 /-- Every root is a unit of `A₀[1/t 0]`. -/
 private theorem isUnit_algebraMap_root [IsLocalization.Away (t 0) A]
     (ht : ∀ n, t (n + 1) ^ p = t n) (n : ℕ) : IsUnit (algebraMap A₀ A (t n)) := by
   have h := IsLocalization.Away.algebraMap_isUnit (S := A) (t 0)
-  rw [root_eq_pow ht 0 n, zero_add, map_pow] at h
+  rw [← pow_pow_of_succ_pow_eq ht 0 n, zero_add, map_pow] at h
   exact (isUnit_pow_iff (pow_ne_zero n hp.out.ne_zero)).mp h
 
-variable (A) in
-/-- The subring of `A` of the elements that every `t n` multiplies into the image of `A₀`. -/
-private def almostSubring (ht : ∀ n, t (n + 1) ^ p = t n) : Subring A where
-  carrier := {x | ∀ n, algebraMap A₀ A (t n) * x ∈ (algebraMap A₀ A).range}
-  zero_mem' n := by simp
-  one_mem' n := by simp
-  add_mem' hx hy n := by
-    rw [mul_add]
-    exact add_mem (hx n) (hy n)
-  neg_mem' hx n := by
-    rw [mul_neg]
-    exact neg_mem (hx n)
-  mul_mem' {x y} hx hy n := by
-    have h : algebraMap A₀ A (t n) * (x * y) =
-        algebraMap A₀ A (t (n + 1)) ^ (p - 2) *
-          ((algebraMap A₀ A (t (n + 1)) * x) * (algebraMap A₀ A (t (n + 1)) * y)) := by
-      rw [← ht n, map_pow]
-      conv_lhs => rw [← Nat.sub_add_cancel hp.out.two_le, pow_add]
-      ring
-    rw [h]
-    exact mul_mem (pow_mem (RingHom.mem_range_self _ _) _) (mul_mem (hx _) (hy _))
-
-/-- The image of `A₀` consists of almost elements. -/
-private theorem algebraMap_mem_almostSubring (ht : ∀ n, t (n + 1) ^ p = t n) (a : A₀) :
-    algebraMap A₀ A a ∈ almostSubring A ht :=
-  fun _ ↦ mul_mem (RingHom.mem_range_self _ _) (RingHom.mem_range_self _ _)
-
 /-- It suffices that `t (n + 1) * t (n + 1)` multiplies `y` into `A₀` for every `n`. -/
-private theorem mem_almostSubring_of_forall_mul_mul_mem (ht : ∀ n, t (n + 1) ^ p = t n) {y : A}
+private theorem mem_rootSaturation_of_forall_mul_mul_mem (ht : ∀ n, t (n + 1) ^ p = t n)
+    {y : A}
     (hy : ∀ n, algebraMap A₀ A (t (n + 1)) * (algebraMap A₀ A (t (n + 1)) * y) ∈
-      (algebraMap A₀ A).range) : y ∈ almostSubring A ht := by
-  intro n
+      (⊥ : Subalgebra A₀ A)) : y ∈ (⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht := by
+  refine Subalgebra.mem_rootSaturation.mpr fun n ↦ ?_
   have h : algebraMap A₀ A (t n) =
       algebraMap A₀ A (t (n + 1)) ^ (p - 2) * algebraMap A₀ A (t (n + 1)) ^ 2 := by
     rw [← pow_add, Nat.sub_add_cancel hp.out.two_le, ← map_pow, ht]
   rw [h, pow_two, mul_assoc, mul_assoc]
-  exact mul_mem (pow_mem (RingHom.mem_range_self _ _) _) (hy n)
+  exact mul_mem (pow_mem (Subalgebra.algebraMap_mem _ _) _) (hy n)
 
-/-- The almost elements form a bounded set, because `t 0` multiplies them into `A₀`. -/
-private theorem isBounded_almostSubring [IsLocalization.Away (t 0) A] [TopologicalSpace A]
+/-- The root saturation of `A₀` is a bounded set, because `t 0` multiplies it into `A₀`. -/
+private theorem isBounded_rootSaturation [IsLocalization.Away (t 0) A] [TopologicalSpace A]
     [IsTopologicalRing A]
     (h : (𝓝 (0 : A)).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd (t 0) A n : Set A))
-    (ht : ∀ n, t (n + 1) ^ p = t n) : IsBounded (almostSubring A ht : Set A) := by
+    (ht : ∀ n, t (n + 1) ^ p = t n) :
+    IsBounded ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht : Set A) := by
   have h0u := isUnit_algebraMap_root (A := A) ht 0
   refine ((isBounded_singleton (↑h0u.unit⁻¹ : A)).mul
     (isBounded_range_algebraMap_of_hasBasis h)).subset fun y hy ↦ ?_
-  exact ⟨_, rfl, _, hy 0, h0u.unit.inv_mul_cancel_left y⟩
+  exact ⟨_, rfl, _, Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp hy 0),
+    h0u.unit.inv_mul_cancel_left y⟩
 
 /-- The root `t 1` is a pseudouniformizer of `A₀[1/t 0]`. -/
 private theorem isPseudoUniformizer_algebraMap_root_one [IsLocalization.Away (t 0) A]
-    [TopologicalSpace A]
+    [TopologicalSpace A] [IsTopologicalRing A]
     (h : (𝓝 (0 : A)).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd (t 0) A n : Set A))
     (ht : ∀ n, t (n + 1) ^ p = t n) : IsPseudoUniformizer (algebraMap A₀ A (t 1)) := by
   refine isPseudoUniformizer_iff.mpr ⟨isUnit_algebraMap_root ht 1,
-    h.tendsto_right_iff.mpr fun n _ ↦ eventually_atTop.mpr ⟨p * n, fun m hm ↦ ?_⟩⟩
-  refine mem_awayNhd.mpr ⟨t 1 ^ (m - p * n), ?_⟩
-  rw [← map_pow]
-  congr 1
-  rw [← ht 0, zero_add, ← pow_mul, ← pow_add, Nat.add_sub_cancel' hm]
+    (isTopologicallyNilpotent_pow_iff hp.out.ne_zero).mp ?_⟩
+  rw [← map_pow, ht 0]
+  exact isTopologicallyNilpotent_algebraMap_of_hasBasis h
 
-/-- The almost elements of `A₀[1/t 0]` are closed under `p`-th roots. -/
-private theorem mem_almostSubring_of_pow_mem [IsLocalization.Away (t 0) A]
+/-- The root saturation of `A₀` in `A₀[1/t 0]` is closed under `p`-th roots. -/
+private theorem isPRootClosed_rootSaturation [IsLocalization.Away (t 0) A]
     (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ A₀⁰)
-    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) {y : A} (hy : y ^ p ∈ almostSubring A ht) :
-    y ∈ almostSubring A ht := by
+    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) :
+    ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).IsPRootClosed p := by
+  refine Subalgebra.isPRootClosed_iff.mpr fun y hy ↦ ?_
   have hinj : Function.Injective (algebraMap A₀ A) :=
     IsLocalization.injective A (M := .powers (t 0)) (Submonoid.powers_le.mpr h0)
   have h10 : t 1 ^ p = t 0 := ht 0
-  have step (j : ℕ) (hj : algebraMap A₀ A (t 1) ^ (j + 1) * y ∈ almostSubring A ht) :
-      algebraMap A₀ A (t 1) ^ j * y ∈ almostSubring A ht := by
-    refine mem_almostSubring_of_forall_mul_mul_mem ht fun n ↦ ?_
-    obtain ⟨z, hz⟩ := hj (n + 1)
-    obtain ⟨c, hc⟩ := hy n
-    have hzp : z ^ p = t 0 * (t 0 ^ j * c) := by
-      apply hinj
-      rw [map_pow, hz, mul_pow, mul_pow, ← pow_mul, mul_comm (j + 1), pow_mul, ← map_pow,
-        ← map_pow, ht, h10, map_mul, map_mul, map_pow, hc]
-      ring
-    obtain ⟨d, hd⟩ := hker z ⟨_, hzp⟩ (n + 1)
-    refine ⟨d, ((isUnit_algebraMap_root ht 1).mul_left_cancel ?_).symm⟩
-    rw [← map_mul, ← hd, map_mul, hz]
-    ring
-  have descend (j : ℕ) (hj : algebraMap A₀ A (t 1) ^ j * y ∈ almostSubring A ht) :
-      y ∈ almostSubring A ht := by
+  have descend (j : ℕ) (hj : algebraMap A₀ A (t 1) ^ j * y ∈
+      (⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht) :
+      y ∈ (⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht := by
     induction j with
     | zero => simpa using hj
-    | succ j ih => exact ih (step j hj)
+    | succ j ih =>
+      refine ih (mem_rootSaturation_of_forall_mul_mul_mem ht fun n ↦ ?_)
+      obtain ⟨z, hz⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp hj (n + 1))
+      obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp hy n)
+      have hzp : z ^ p = t 0 * (t 0 ^ j * c) := by
+        apply hinj
+        rw [map_pow, hz, mul_pow, mul_pow, ← pow_mul, mul_comm (j + 1), pow_mul, ← map_pow,
+          ← map_pow, ht, h10, map_mul, map_mul, map_pow, hc]
+        ring
+      obtain ⟨d, hd⟩ := hker z ⟨_, hzp⟩ (n + 1)
+      refine Algebra.mem_bot.mpr ⟨d, ((isUnit_algebraMap_root ht 1).mul_left_cancel ?_).symm⟩
+      rw [← map_mul, ← hd, map_mul, hz]
+      ring
   obtain ⟨⟨a, _, N, rfl⟩, ha⟩ := IsLocalization.surj (.powers (t 0)) y
   have ha' : algebraMap A₀ A (t 1) ^ (p * N) * y = algebraMap A₀ A a := by
     rw [← ha, pow_mul, ← map_pow, h10, ← map_pow, mul_comm]
-  exact descend (p * N) (ha' ▸ algebraMap_mem_almostSubring ht a)
+  exact descend (p * N) (ha' ▸ Subalgebra.algebraMap_mem _ a)
 
-/-- The almost elements of `A₀[1/t 0]` are closed under `p ^ k`-th roots. -/
-private theorem mem_almostSubring_of_pow_prime_pow_mem [IsLocalization.Away (t 0) A]
-    (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ A₀⁰)
-    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) (k : ℕ) {y : A}
-    (hy : y ^ p ^ k ∈ almostSubring A ht) : y ∈ almostSubring A ht := by
-  induction k generalizing y with
-  | zero => simpa using hy
-  | succ k ih =>
-    refine mem_almostSubring_of_pow_mem ht h0 hker (ih ?_)
-    rwa [← pow_mul, ← pow_succ']
-
-/-- Every almost element is a `p`-th power up to an element of `t 2 ^ (p ^ 2 - 2) * A₀`. -/
+/-- Every element of the root saturation is a `p`-th power up to an element of
+`t 2 ^ (p ^ 2 - 2) * A₀`. -/
 private theorem exists_sub_pow_eq [IsLocalization.Away (t 0) A]
     (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ A₀⁰)
     (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) (hsurj : ∀ n y, ∃ a, t 0 ∣ t n * y - a ^ p)
-    {x : A} (hx : x ∈ almostSubring A ht) :
-    ∃ y ∈ almostSubring A ht, ∃ e : A₀, x - y ^ p = algebraMap A₀ A (t 2 ^ (p ^ 2 - 2) * e) := by
-  obtain ⟨c, hc⟩ := hx 2
+    {x : A} (hx : x ∈ (⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht) :
+    ∃ y ∈ (⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht, ∃ e : A₀,
+      x - y ^ p = algebraMap A₀ A (t 2 ^ (p ^ 2 - 2) * e) := by
+  obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp hx 2)
   obtain ⟨a, e, hae⟩ := hsurj 2 c
   have h4 : 2 ≤ p ^ 2 := by nlinarith [hp.out.two_le]
   have h20 : t 0 = t 2 ^ (p ^ 2 - 2) * t 2 ^ 2 := by
-    rw [← pow_add, Nat.sub_add_cancel h4, root_eq_pow ht 0 2]
+    rw [← pow_add, Nat.sub_add_cancel h4, ← pow_pow_of_succ_pow_eq ht 0 2]
   have hu : IsUnit (algebraMap A₀ A (t 3) ^ 2) := (isUnit_algebraMap_root ht 3).pow 2
   obtain ⟨y, hy⟩ := hu.dvd (a := algebraMap A₀ A a)
   have h32 : (algebraMap A₀ A (t 3) ^ 2) ^ p = algebraMap A₀ A (t 2) ^ 2 := by
@@ -184,16 +141,17 @@ private theorem exists_sub_pow_eq [IsLocalization.Away (t 0) A]
     rw [h20] at h2
     simp only [map_sub, map_mul, map_pow, hc] at h2 ⊢
     linear_combination h2 - h1
-  refine ⟨y, mem_almostSubring_of_pow_mem ht h0 hker ?_, e, hxy⟩
+  refine ⟨y, (isPRootClosed_rootSaturation ht h0 hker).mem_of_pow_mem ?_, e, hxy⟩
   rw [show y ^ p = x - algebraMap A₀ A (t 2 ^ (p ^ 2 - 2) * e) by rw [← hxy, sub_sub_cancel]]
-  exact sub_mem hx (algebraMap_mem_almostSubring ht _)
+  exact sub_mem hx (Subalgebra.algebraMap_mem _ _)
 
-/-- The relative Frobenius of the almost elements modulo `t 1` is injective. -/
-private theorem injective_frobeniusModPow_almostSubring [IsLocalization.Away (t 0) A]
+/-- The relative Frobenius of the root saturation modulo `t 1` is injective. -/
+private theorem injective_frobeniusModPow_rootSaturation [IsLocalization.Away (t 0) A]
     (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ A₀⁰)
     (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z)
-    {π : almostSubring A ht} (hπ : (π : A) = algebraMap A₀ A (t 1))
-    (h : π ^ p ∣ (p : almostSubring A ht)) : Function.Injective (frobeniusModPow p h) := by
+    {π : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring}
+    (hπ : (π : A) = algebraMap A₀ A (t 1)) (h : π ^ p ∣ p) :
+    Function.Injective (frobeniusModPow p h) := by
   refine (frobeniusModPow_injective_iff h).mpr fun y hy ↦ ?_
   obtain ⟨c, hc⟩ := hy
   have h1u : IsUnit (π : A) := hπ ▸ isUnit_algebraMap_root ht 1
@@ -202,39 +160,41 @@ private theorem injective_frobeniusModPow_almostSubring [IsLocalization.Away (t 
     refine (h1u.pow p).mul_left_cancel ?_
     rw [← mul_pow, ← hz]
     exact_mod_cast congrArg Subtype.val hc
-  exact ⟨⟨z, mem_almostSubring_of_pow_mem ht h0 hker (hzc ▸ c.property)⟩, Subtype.ext hz⟩
+  exact ⟨⟨z, (isPRootClosed_rootSaturation ht h0 hker).mem_of_pow_mem
+    (hzc ▸ c.property)⟩, Subtype.ext hz⟩
 
-/-- The relative Frobenius of the almost elements modulo `t 1` is surjective. -/
-private theorem surjective_frobeniusModPow_almostSubring [IsLocalization.Away (t 0) A]
+/-- The relative Frobenius of the root saturation modulo `t 1` is surjective. -/
+private theorem surjective_frobeniusModPow_rootSaturation [IsLocalization.Away (t 0) A]
     (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ A₀⁰) (hdvd : t 0 ^ p ∣ (p : A₀))
     (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) (hsurj : ∀ n y, ∃ a, t 0 ∣ t n * y - a ^ p)
-    {π : almostSubring A ht} (hπ : (π : A) = algebraMap A₀ A (t 1))
-    (h : π ^ p ∣ (p : almostSubring A ht)) : Function.Surjective (frobeniusModPow p h) := by
+    {π : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring}
+    (hπ : (π : A) = algebraMap A₀ A (t 1)) (h : π ^ p ∣ p) :
+    Function.Surjective (frobeniusModPow p h) := by
   have hπp : (π : A) ^ p = algebraMap A₀ A (t 0) := by rw [hπ, ← map_pow, ht]
   refine (frobeniusModPow_surjective_iff h).mpr fun x ↦ ?_
   obtain ⟨y, hy, e, hxy⟩ := exists_sub_pow_eq ht h0 hker hsurj x.property
-  obtain ⟨y₁, hy₁, e₁, hey⟩ := exists_sub_pow_eq ht h0 hker hsurj
-    (algebraMap_mem_almostSubring (A := A) ht e)
+  obtain ⟨y₁, hy₁, e₁, hey⟩ := exists_sub_pow_eq (A := A) ht h0 hker hsurj
+    (Subalgebra.algebraMap_mem _ e)
   obtain ⟨c₀, hc₀⟩ := hdvd
-  let C : almostSubring A ht :=
-    ⟨algebraMap A₀ A (t 3 ^ (p ^ 2 - 2)), algebraMap_mem_almostSubring ht _⟩
-  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out (⟨y, hy⟩ : almostSubring A ht)
-    (C * ⟨y₁, hy₁⟩)
+  let C : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring :=
+    ⟨algebraMap A₀ A (t 3 ^ (p ^ 2 - 2)), Subalgebra.algebraMap_mem _ _⟩
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out
+    (⟨y, hy⟩ : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring) (C * ⟨y₁, hy₁⟩)
   have hC : (C : A) ^ p = algebraMap A₀ A (t 2 ^ (p ^ 2 - 2)) := by
     simp only [C, ← map_pow]
     rw [← pow_mul, mul_comm, pow_mul, ht]
   have h4 : 4 ≤ p ^ 2 := by nlinarith [hp.out.two_le]
   have hsq : t 2 ^ (p ^ 2 - 2) * t 2 ^ (p ^ 2 - 2) = t 0 * t 2 ^ (p ^ 2 - 4) := by
-    rw [root_eq_pow ht 0 2, ← pow_add, ← pow_add]
+    rw [← pow_pow_of_succ_pow_eq ht 0 2, ← pow_add, ← pow_add]
     congr 1
     omega
   have hpA : (p : A) = algebraMap A₀ A (t 0) * algebraMap A₀ A (t 0 ^ (p - 1) * c₀) := by
     rw [← map_mul, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hp.out.one_le, ← hc₀,
       map_natCast]
-  let w : almostSubring A ht :=
-    ⟨algebraMap A₀ A (t 2 ^ (p ^ 2 - 4) * e₁), algebraMap_mem_almostSubring ht _⟩
-  let v : almostSubring A ht :=
-    ⟨algebraMap A₀ A (t 0 ^ (p - 1) * c₀), algebraMap_mem_almostSubring ht _⟩
+  let w : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring :=
+    ⟨algebraMap A₀ A (t 2 ^ (p ^ 2 - 4) * e₁), Subalgebra.algebraMap_mem _ _⟩
+  let v : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring :=
+    ⟨algebraMap A₀ A (t 0 ^ (p - 1) * c₀), Subalgebra.algebraMap_mem _ _⟩
   refine ⟨⟨y, hy⟩ + C * ⟨y₁, hy₁⟩, w - v * ⟨y, hy⟩ * (C * ⟨y₁, hy₁⟩) * r, Subtype.ext ?_⟩
   have hr' := congrArg Subtype.val hr
   push_cast at hr' ⊢
@@ -256,27 +216,24 @@ theorem isPowerBounded_iff_forall_mul_mem_range [TopologicalSpace A] [IsTopologi
     (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ A₀⁰)
     (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) {x : A} :
     IsPowerBounded x ↔ ∀ n, algebraMap A₀ A (t n) * x ∈ (algebraMap A₀ A).range := by
-  have hbdd := isBounded_almostSubring h ht
+  have hbdd := isBounded_rootSaturation h ht
   refine ⟨fun hx ↦ ?_, fun hx ↦ isPowerBounded_iff.mpr (hbdd.subset ?_)⟩
   · obtain ⟨V, hV, hVx⟩ := isBounded_iff.mp (isPowerBounded_iff.mp hx) _
       ((isOpen_range_algebraMap_of_hasBasis h).mem_nhds (zero_mem (algebraMap A₀ A).range))
     obtain ⟨N, -, hN⟩ := h.mem_iff.mp hV
-    have hmem (n : ℕ) : algebraMap A₀ A (t n) * x ∈ almostSubring A ht := by
-      refine mem_almostSubring_of_pow_prime_pow_mem ht h0 hker (n + N) ?_
-      suffices h : (algebraMap A₀ A (t n) * x) ^ p ^ (n + N) ∈ (algebraMap A₀ A).range by
-        obtain ⟨b, hb⟩ := h
-        exact hb ▸ algebraMap_mem_almostSubring ht b
-      have hxN : algebraMap A₀ A (t 0) ^ N * x ^ p ^ (n + N) ∈ (algebraMap A₀ A).range := by
-        refine hVx (Set.mul_mem_mul (hN ?_) ⟨_, rfl⟩)
-        exact mem_awayNhd.mpr ⟨1, by simp⟩
-      have hpow : t n ^ p ^ (n + N) = t 0 ^ (p ^ N - N) * t 0 ^ N := by
-        rw [← pow_add, Nat.sub_add_cancel (Nat.lt_pow_self hp.out.one_lt).le,
-          root_eq_pow ht 0 n, zero_add, ← pow_mul, ← pow_add]
-      rw [mul_pow, ← map_pow, hpow, map_mul, map_pow _ (t 0) N, mul_assoc]
-      exact mul_mem (RingHom.mem_range_self _ _) hxN
-    exact mem_almostSubring_of_forall_mul_mul_mem ht fun n ↦ hmem (n + 1) (n + 1)
+    have hpow (m : ℕ) : algebraMap A₀ A (t 0) ^ N * x ^ m ∈
+        (⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht := by
+      have h0N : algebraMap A₀ A (t 0) ^ N ∈ (awayNhd (t 0) A N : Set A) :=
+        mem_awayNhd.mpr ⟨1, by simp⟩
+      obtain ⟨b, hb⟩ := hVx (Set.mul_mem_mul (hN h0N) ⟨m, rfl⟩)
+      exact hb ▸ Subalgebra.algebraMap_mem _ b
+    have hmem := (isPRootClosed_rootSaturation ht h0
+      hker).algebraMap_mul_mem_of_forall_pow_mul_pow_mem hp.out.one_lt ht hpow
+    refine fun n ↦ Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp
+      (mem_rootSaturation_of_forall_mul_mul_mem ht fun n ↦ ?_) n)
+    exact Subalgebra.mem_rootSaturation.mp (hmem (n + 1)) (n + 1)
   · rintro _ ⟨m, rfl⟩
-    exact pow_mem (show x ∈ almostSubring A ht from hx) m
+    exact pow_mem (Subalgebra.mem_rootSaturation.mpr fun n ↦ Algebra.mem_bot.mpr (hx n)) m
 
 /-- **The almost Frobenius criterion.** Let `t` be a compatible system of `p`-power roots in `A₀`
 such that `t 0` is a nonzerodivisor, `t 0 ^ p ∣ p` and `A₀` is `t 0`-adically complete. Suppose that
@@ -295,21 +252,21 @@ theorem isPerfectoidTateRing_of_almost_frobenius [UniformSpace A] [IsUniformAddG
   let : IsTateRing A := isTateRing_of_hasBasis h
   let : CompleteSpace A := completeSpace_of_hasBasis h h0
   let : T2Space A := t2Space_of_hasBasis h h0
-  let π : almostSubring A ht :=
-    ⟨algebraMap A₀ A (t 1), algebraMap_mem_almostSubring ht _⟩
+  let π : ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring :=
+    ⟨algebraMap A₀ A (t 1), Subalgebra.algebraMap_mem _ _⟩
   have hπ : IsPseudoUniformizer (π : A) := isPseudoUniformizer_algebraMap_root_one h ht
-  have hπp : π ^ p ∣ (p : almostSubring A ht) := by
+  have hπp : π ^ p ∣ p := by
     have h10 : t 1 ^ p = t 0 := ht 0
     obtain ⟨c, hc⟩ := (dvd_pow_self (t 0) hp.out.ne_zero).trans hdvd
-    refine ⟨⟨algebraMap A₀ A c, algebraMap_mem_almostSubring ht _⟩, Subtype.ext ?_⟩
+    refine ⟨⟨algebraMap A₀ A c, Subalgebra.algebraMap_mem _ _⟩, Subtype.ext ?_⟩
     simpa [π, ← map_pow, h10, ← map_mul] using congrArg (algebraMap A₀ A) hc
-  exact IsPerfectoidTateRing.of_bijective_frobeniusModPow (A₀ := almostSubring A ht)
+  exact IsPerfectoidTateRing.of_bijective_frobeniusModPow
     (AddSubgroup.isOpen_mono (H₁ := (algebraMap A₀ A).range.toAddSubgroup)
-      (H₂ := (almostSubring A ht).toAddSubgroup)
-      (fun _ ⟨a, ha⟩ ↦ ha ▸ algebraMap_mem_almostSubring ht a)
+      (H₂ := ((⊥ : Subalgebra A₀ A).rootSaturation hp.out.one_lt ht).toSubring.toAddSubgroup)
+      (fun _ ⟨a, ha⟩ ↦ ha ▸ Subalgebra.algebraMap_mem _ a)
       (isOpen_range_algebraMap_of_hasBasis h))
-    (isBounded_almostSubring h ht) hπ hπp
-    ⟨injective_frobeniusModPow_almostSubring ht h0 hker rfl hπp,
-      surjective_frobeniusModPow_almostSubring ht h0 hdvd hker hsurj rfl hπp⟩
+    (isBounded_rootSaturation h ht) hπ hπp
+    ⟨injective_frobeniusModPow_rootSaturation ht h0 hker rfl hπp,
+      surjective_frobeniusModPow_rootSaturation ht h0 hdvd hker hsurj rfl hπp⟩
 
 end TauCeti.Perfectoid
