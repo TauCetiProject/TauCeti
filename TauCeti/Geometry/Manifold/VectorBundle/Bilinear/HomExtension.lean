@@ -11,7 +11,7 @@ import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
-# Extending a bilinear bundle map to homomorphisms in the first variable
+# Extending a bilinear bundle map to homomorphisms in one variable
 
 Over a complete nontrivially normed field, a `C^n` fibrewise bilinear map `b : U × V → W` of vector
 bundles over `M`, with `U` of finite rank, extends, for every vector bundle `T` of finite rank over
@@ -24,14 +24,27 @@ one-form. For the action `End V × V → V`, or for the infinitesimal action of 
 an associated bundle, it is the zeroth-order term by which the covariant derivatives of two
 connections differ.
 
+Interchanging the variables before and after (`ContMDiffSection.flip`) gives the extension in the
+second variable, for `V` of finite rank,
+
+`U × Hom(T, V) → Hom(T, W)`,  `(u, a) ↦ (X ↦ b(u, a X))`.
+
+For the evaluation `Hom(V, W) × V → W` it is the composition of bundle maps
+`Hom(V, W) × Hom(T, V) → Hom(T, W)`.
+
 ## Main definitions
 
 * `ContMDiffSection.homExtension`: the extension, as a `C^n` section of
   `Hom(Hom(T, U), Hom(V, Hom(T, W)))`.
+* `ContMDiffSection.flip`: the bilinear map with the variables interchanged.
+* `ContMDiffSection.homExtensionRight`: the extension in the second variable.
+* `ContMDiffSection.compSection`: composition of bundle maps, as a `C^n` bilinear map.
 
 ## Main results
 
 * `ContMDiffSection.homExtension_apply`: its value `b(a X, v)`.
+* `ContMDiffSection.homExtensionRight_apply`: the value `b(u, a X)`.
+* `ContMDiffSection.compSection_apply`: the value `ψ ∘ φ`.
 -/
 
 public section
@@ -131,5 +144,74 @@ theorem homExtension_apply
     (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) (x : M)
     (a : T x →L[𝕜] U x) (v : V x) (X : T x) : b.homExtension N T x a v X = b x (a X) v :=
   homExtensionAux_apply_apply (N := N) (T := T) b x a v X
+
+/-! ### The second variable -/
+
+/-- The interchange of the variables on a fibre. -/
+private def flipAux (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) (x : M) :
+    V x →L[𝕜] U x →L[𝕜] W x :=
+  have := VectorBundle.isNormableSpace 𝕜 K U x
+  have := VectorBundle.isNormableSpace 𝕜 F V x
+  have := VectorBundle.isNormableSpace 𝕜 G W x
+  (b x).flip
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 K] [∀ x, IsTopologicalAddGroup (U x)]
+  [∀ x, ContinuousSMul 𝕜 (U x)] in
+private theorem contMDiff_flipAux
+    (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) :
+    ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] K →L[𝕜] G)) n
+      (fun x ↦ TotalSpace.mk' (F →L[𝕜] K →L[𝕜] G)
+        (E := fun x ↦ V x →L[𝕜] U x →L[𝕜] W x) x (flipAux b x)) := by
+  have := VectorBundle.isNormableSpace 𝕜 K U
+  have := VectorBundle.isNormableSpace 𝕜 F V
+  have := VectorBundle.isNormableSpace 𝕜 G W
+  exact b.contMDiff.clm_bundle_flip
+
+/-- Interchanging the two variables of a `C^n` fibrewise bilinear map `b : U × V → W`. -/
+def flip (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) :
+    Cₛ^n⟮I; F →L[𝕜] K →L[𝕜] G, fun x ↦ V x →L[𝕜] U x →L[𝕜] W x⟯ :=
+  ⟨flipAux b, contMDiff_flipAux b⟩
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 K] [∀ x, IsTopologicalAddGroup (U x)]
+  [∀ x, ContinuousSMul 𝕜 (U x)] in
+@[simp]
+theorem flip_apply (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) (x : M)
+    (v : V x) (u : U x) : b.flip x v u = b x u v :=
+  (rfl)
+
+variable [FiniteDimensional 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
+
+variable (N T) in
+/-- **The extension of a bilinear bundle map to homomorphisms in its second variable.** Over a
+complete field, for a `C^n` fibrewise bilinear map `b : U × V → W` with `V` of finite rank and a
+vector bundle `T` of finite rank, the `C^n` fibrewise bilinear map `U × Hom(T, V) → Hom(T, W)`,
+`(u, a) ↦ (X ↦ b(u, a X))`. -/
+def homExtensionRight (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) :
+    Cₛ^n⟮I; K →L[𝕜] (N →L[𝕜] F) →L[𝕜] N →L[𝕜] G,
+      fun x ↦ U x →L[𝕜] (T x →L[𝕜] V x) →L[𝕜] T x →L[𝕜] W x⟯ :=
+  (b.flip.homExtension N T).flip
+
+omit [FiniteDimensional 𝕜 K] [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul 𝕜 (U x)]
+  [∀ x, IsTopologicalAddGroup (T x)] in
+@[simp]
+theorem homExtensionRight_apply
+    (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) (x : M)
+    (u : U x) (a : T x →L[𝕜] V x) (X : T x) : b.homExtensionRight N T x u a X = b x u (a X) := by
+  rw [homExtensionRight, flip_apply, homExtension_apply, flip_apply]
+
+variable (I n N T F V G W) in
+/-- **Composition of bundle maps**, as a `C^n` fibrewise bilinear map
+`Hom(V, W) × Hom(T, V) → Hom(T, W)`, `(ψ, φ) ↦ ψ ∘ φ`, for `T` and `V` of finite rank. -/
+def compSection : Cₛ^n⟮I; (F →L[𝕜] G) →L[𝕜] (N →L[𝕜] F) →L[𝕜] N →L[𝕜] G,
+    fun x ↦ (V x →L[𝕜] W x) →L[𝕜] (T x →L[𝕜] V x) →L[𝕜] T x →L[𝕜] W x⟯ :=
+  (clmId I (F →L[𝕜] G) n fun x ↦ V x →L[𝕜] W x).homExtensionRight N T
+
+omit [∀ x, IsTopologicalAddGroup (T x)] in
+@[simp]
+theorem compSection_apply (x : M) (ψ : V x →L[𝕜] W x) (φ : T x →L[𝕜] V x) :
+    compSection I n F V G W N T x ψ φ = ψ ∘L φ := by
+  ext X
+  rw [compSection, homExtensionRight_apply, clmId_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.comp_apply]
 
 end ContMDiffSection
