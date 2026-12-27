@@ -10,6 +10,7 @@ public import TauCeti.Condensed.Light.Solid.Measures
 import TauCeti.Algebra.Category.ModuleCat.OfHom
 import TauCeti.CategoryTheory.Yoneda
 import TauCeti.Condensed.Light.Basic
+import TauCeti.Condensed.Light.Cell
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Topology.Category.LightProfinite.Approximation
 import TauCeti.Topology.Category.LightProfinite.AsLimit
@@ -49,7 +50,9 @@ corresponds to a map `nullSeq R ⟶ R[S]`.
 
 The gluing uses the cell map `LightProfinite.levelCell` and the collapse
 `TauCeti.collapseToInfty` of its range, like the descent argument of
-`TauCeti.isSeparator_lightSolidPi`. The hypothesis that `R` is
+`TauCeti.isSeparator_lightSolidPi`, and shares with it the descent of the differences
+`δ_{rₙ₊₁ s} - δ_{rₙ s}` along the cells
+(`TauCeti.map_map_sequenceApprox_sub_eq_of_comp_levelCell_eq`). The hypothesis that `R` is
 a quotient of `ℤ` enters through `TauCeti.nullSeqToPi_comp_bijective`; for `R = ℤ[T]` and
 infinite `S` the solidification of `R[S]` is `ℤ[T] ⊗ ∏_ℕ ℤ` rather than `∏_ℕ ℤ[T]`.
 -/
@@ -62,34 +65,6 @@ open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory LightConde
   LightProfinite
 
 namespace TauCeti
-
-section Cells
-
-variable {S : LightProfinite.{u}}
-
-/-- An index is a *cell index* if it is the index of a cell at some level. -/
-private def IsCellIndex (S : LightProfinite.{u}) (j : ℕ) : Prop := ∃ m s, S.cellIndex m s = j
-
-private lemma sequencePoint_mem_range_levelCell_iff {j : ℕ} :
-    sequencePoint j ∈ Set.range (levelCell S) ↔ IsCellIndex S j := by
-  refine ⟨fun ⟨p, hp⟩ ↦ ?_, fun ⟨m, s, hj⟩ ↦
-    ⟨prodMk (sequencePoint m) s, by rw [levelCell_prodMk_sequencePoint, hj]⟩⟩
-  induction p using prodMk_induction with | h c s
-  induction c using liftedSequence_cases with
-  | hpoint m =>
-    rw [levelCell_prodMk_sequencePoint, sequencePoint_inj] at hp
-    exact ⟨m, s, hp⟩
-  | hinfty => simp at hp
-
-/-- Points in the image of `levelCell S` that are also in the image of the collapse of its range
-lie over infinity. -/
-private lemma fst_eq_sequenceInfty_of_collapseToInfty_eq {c : liftedSequence.{u}}
-    {p : (liftedSequence ⊗ S : LightProfinite.{u})}
-    (h : collapseToInfty (Set.range (levelCell S)) c = levelCell S p) :
-    fst liftedSequence.{u} S p = sequenceInfty :=
-  (levelCell_eq_sequenceInfty_iff p).mp (eq_sequenceInfty_of_collapseToInfty_eq h ⟨p, rfl⟩)
-
-end Cells
 
 section Glue
 
@@ -107,8 +82,7 @@ private noncomputable def stepSection :
 
 private lemma map_inftyPoint_stepSection :
     ((free R).obj S.toCondensed).obj.map (inftyPoint ▷ S).op (stepSection R S) = 0 := by
-  rw [stepSection, map_sub, ← LightCondMod.map_map _ S.sequenceApprox (natShift ▷ S),
-    map_inftyPoint_map_natShift, sub_self]
+  rw [stepSection, ← neg_sub, map_neg, map_inftyPoint_map_sequenceApprox_sub, neg_zero]
 
 /-- The spaces of the three pieces of the gluing defining `nullSection`. -/
 private noncomputable abbrev pieceSpace : Option Bool → LightProfinite.{u}
@@ -129,30 +103,24 @@ private noncomputable def pieceSection :
   | some false => ((free R).obj S.toCondensed).obj.map (S.approx 0).op (diracSection R S)
   | none => 0
 
-/-- Two maps meeting in the step piece pull `stepSection` back to the same section. -/
-private lemma stepSection_compat ⦃W : LightProfinite.{u}⦄ (f g : W ⟶ liftedSequence.{u} ⊗ S)
-    (hw : ∀ w, levelCell S ((natShift ▷ S) (f w)) = levelCell S ((natShift ▷ S) (g w))) :
-    ((free R).obj S.toCondensed).obj.map f.op (stepSection R S) =
-      ((free R).obj S.toCondensed).obj.map g.op (stepSection R S) := by
-  -- The two maps agree with the approximations, or lie at infinity.
-  have hz := map_inftyPoint_stepSection R S
-  let A := S.sequenceApprox
-  let A' := natShift ▷ S ≫ S.sequenceApprox
-  refine LightCondMod.ext_of_isClosed_cover _
-    (K₁ := {w | A (f w) = A (g w) ∧ A' (f w) = A' (g w)})
-    (K₂ := {w | fst liftedSequence.{u} S (f w) = sequenceInfty ∧
-      fst liftedSequence.{u} S (g w) = sequenceInfty})
-    ((isClosed_eq (f ≫ A).hom.hom.continuous (g ≫ A).hom.hom.continuous).inter
-      (isClosed_eq (f ≫ A').hom.hom.continuous (g ≫ A').hom.hom.continuous))
-    ((isClosed_singleton.preimage (f ≫ fst _ _).hom.hom.continuous).inter
-      (isClosed_singleton.preimage (g ≫ fst _ _).hom.hom.continuous))
-    (fun w ↦ (levelCell_natShift_eq_imp (hw w)).symm) (fun T π hπ ↦ ?_) fun T π hπ ↦ ?_
-  · simp only [stepSection, map_sub, LightCondMod.map_map]
-    rw [show π ≫ f ≫ A = π ≫ g ≫ A from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).1,
-      show π ≫ f ≫ A' = π ≫ g ≫ A' from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).2]
-  · rw [LightCondMod.map_map, LightCondMod.map_map,
-      map_eq_zero_of_fst_eq_sequenceInfty hz (π ≫ f) fun t ↦ (hπ t).1,
-      map_eq_zero_of_fst_eq_sequenceInfty hz (π ≫ g) fun t ↦ (hπ t).2]
+@[simp]
+private lemma pieceMap_some_true : pieceMap S (some true) = natShift ▷ S ≫ levelCell S := rfl
+
+@[simp]
+private lemma pieceMap_some_false : pieceMap S (some false) = sequenceHead S ≫ levelCell S := rfl
+
+@[simp]
+private lemma pieceMap_none : pieceMap S none = collapseToInfty (Set.range (levelCell S)) := rfl
+
+@[simp]
+private lemma pieceSection_some_true : pieceSection R S (some true) = stepSection R S := rfl
+
+@[simp]
+private lemma pieceSection_some_false : pieceSection R S (some false) =
+    ((free R).obj S.toCondensed).obj.map (S.approx 0).op (diracSection R S) := rfl
+
+@[simp]
+private lemma pieceSection_none : pieceSection R S none = 0 := rfl
 
 /-- The sections of the pieces vanish where they meet the collapsed piece. -/
 private lemma map_pieceSection_eq_zero_of_comp_pieceMap_none_eq ⦃W : LightProfinite.{u}⦄
@@ -164,10 +132,9 @@ private lemma map_pieceSection_eq_zero_of_comp_pieceMap_none_eq ⦃W : LightProf
     simp only [pieceMap, pieceSection, ConcreteCategory.comp_apply] at hw ⊢
   · exact map_zero _
   · refine LightCondMod.ext_of_isEmpty _ ⟨fun w ↦ ?_⟩
-    simpa using fst_eq_sequenceInfty_of_collapseToInfty_eq (hw w)
+    simpa using fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell (hw w) ⟨_, rfl⟩
   · exact map_eq_zero_of_fst_eq_sequenceInfty (map_inftyPoint_stepSection R S) g fun w ↦
-      (levelCell_natShift_eq_sequenceInfty_iff _).mp
-        (eq_sequenceInfty_of_collapseToInfty_eq (hw w) ⟨_, rfl⟩)
+      fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell_natShift (hw w) ⟨_, rfl⟩
 
 variable {S} in
 /-- The head piece and the step piece do not meet. -/
@@ -193,10 +160,10 @@ private lemma pieceSection_compat ⦃W : LightProfinite.{u}⦄ (a b : Option Boo
       ((free R).obj S.toCondensed).obj.map g.op (pieceSection R S b) := by
   match a, b with
   | none, b =>
-    rw [pieceSection.eq_3, map_zero,
+    rw [pieceSection_none, map_zero,
       map_pieceSection_eq_zero_of_comp_pieceMap_none_eq R S b f g hfg]
   | some a, none =>
-    rw [pieceSection.eq_3, map_zero,
+    rw [pieceSection_none, map_zero,
       map_pieceSection_eq_zero_of_comp_pieceMap_none_eq R S (some a) g f hfg.symm]
   | some false, some false =>
     have hfg' : f ≫ S.approx 0 = g ≫ S.approx 0 := by
@@ -208,7 +175,7 @@ private lemma pieceSection_compat ⦃W : LightProfinite.{u}⦄ (a b : Option Boo
       · simp only [fst_prodMk, snd_prodMk, sequencePoint_inj] at h₁ h₃
         subst h₁
         exact S.approx_eq_of_proj_eq h₃
-    rw [pieceSection, LightCondMod.map_map, LightCondMod.map_map, hfg']
+    rw [pieceSection_some_false, LightCondMod.map_map, LightCondMod.map_map, hfg']
   | some false, some true =>
     exact LightCondMod.ext_of_isEmpty _
       (isEmpty_of_comp_head_eq_comp_step f g (by simpa only [pieceMap] using hfg))
@@ -216,8 +183,8 @@ private lemma pieceSection_compat ⦃W : LightProfinite.{u}⦄ (a b : Option Boo
     exact LightCondMod.ext_of_isEmpty _
       (isEmpty_of_comp_head_eq_comp_step g f (by simpa only [pieceMap] using hfg.symm))
   | some true, some true =>
-    exact stepSection_compat R S f g fun w ↦ by
-      simpa only [pieceMap, ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom hfg w
+    rw [pieceSection_some_true, stepSection, ← neg_sub, map_neg, map_neg,
+      map_map_sequenceApprox_sub_eq_of_comp_levelCell_eq _ _ f g hfg]
 
 /-- The pieces cover the convergent sequence. -/
 private lemma pieceMap_jointly_surjective (c : liftedSequence.{u}) :
@@ -253,7 +220,7 @@ private lemma map_pieceMap_nullSection (a : Option Bool) :
 private lemma map_inftyPoint_nullSection :
     ((free R).obj S.toCondensed).obj.map inftyPoint.op (nullSection R S) = 0 := by
   rw [← inftyPoint_comp_collapseToInfty (Set.range (levelCell S)), ← LightCondMod.map_map,
-    ← pieceMap.eq_3, map_pieceMap_nullSection, pieceSection, map_zero]
+    ← pieceMap_none, map_pieceMap_nullSection, pieceSection_none, map_zero]
 
 /-- The null sequence `nullSection` as a map from the null-sequence module. -/
 private noncomputable def diracNullSeq : nullSeq R ⟶ (free R).obj S.toCondensed :=
@@ -277,12 +244,41 @@ attribute [local instance] FintypeCat.fintype
 
 variable (R : Type u) [CommRing R] (S : LightProfinite.{u})
 
+/-- In a double sum over the levels `m ≤ k` and the points `t` of the `m`th finite quotient of
+`S`, the indicator of the cell index of `(m₀, t₀)` keeps only the term at `(m₀, t₀)`. -/
+private lemma sum_range_sum_ite_pair_cellCode {β : Type*} [AddCommMonoid β] (k m₀ : ℕ)
+    (t₀ : S.fintypeDiagram.obj (op m₀)) (F : (m : ℕ) → S.fintypeDiagram.obj (op m) → β) :
+    ∑ m ∈ Finset.range (k + 1), ∑ t : S.fintypeDiagram.obj (op m),
+      (if Nat.pair m₀ (cellCode S m₀ t₀) = Nat.pair m (cellCode S m t) then F m t else 0) =
+      if m₀ ≤ k then F m₀ t₀ else 0 := by
+  split_ifs with hk
+  · rw [Finset.sum_eq_single m₀, Finset.sum_eq_single t₀, ite_eq_left rfl]
+    · exact fun t _ ht ↦
+        ite_eq_right fun h ↦ ht (cellCode_injective S m₀ (Nat.pair_eq_pair.mp h).2).symm
+    · simp
+    · exact fun m _ hm ↦ Finset.sum_eq_zero fun t _ ↦
+        ite_eq_right fun h ↦ hm (Nat.pair_eq_pair.mp h).1.symm
+    · simp only [Finset.mem_range]
+      omega
+  · refine Finset.sum_eq_zero fun m hm ↦ Finset.sum_eq_zero fun t _ ↦ ite_eq_right fun h ↦ ?_
+    rw [Finset.mem_range, ← (Nat.pair_eq_pair.mp h).1] at hm
+    omega
+
+/-- In a double sum over the levels `m ≤ k` and the points `t` of the `m`th finite quotient of
+`S`, the indicator of an index `j` that is not a cell index vanishes. -/
+private lemma sum_range_sum_ite_pair_cellCode_eq_zero {β : Type*} [AddCommMonoid β] (k : ℕ)
+    {j : ℕ} (hj : ∀ m (t : S.fintypeDiagram.obj (op m)), Nat.pair m (cellCode S m t) ≠ j)
+    (F : (m : ℕ) → S.fintypeDiagram.obj (op m) → β) :
+    ∑ m ∈ Finset.range (k + 1), ∑ t : S.fintypeDiagram.obj (op m),
+      (if j = Nat.pair m (cellCode S m t) then F m t else 0) = 0 :=
+  Finset.sum_eq_zero fun m _ ↦ Finset.sum_eq_zero fun t _ ↦ ite_eq_right (hj m t).symm
+
 /-- The coefficient of a measure at the point of a finite quotient of `S` coded by the cell
 index `j`, and zero if `j` is not a cell index. -/
 private noncomputable def cellCoeff (j : ℕ) :
     lightMeasures R S ⟶ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R) :=
   ∑ m ∈ Finset.range (j + 1), ∑ t : S.fintypeDiagram.obj (op m),
-    if Nat.pair m (cellCode S m t) = j then
+    if j = Nat.pair m (cellCode S m t) then
       limit.π (lightMeasuresDiagram R S) (op m) ≫
         (LightCondMod.LocallyConstant.functor R).map
           (ModuleCat.ofHom (FunLike.evalLinearMap R (S.fintypeDiagram.obj (op m) →₀ R) t))
@@ -292,20 +288,11 @@ private lemma cellCoeff_pair (m : ℕ) (t : S.fintypeDiagram.obj (op m)) :
     cellCoeff R S (Nat.pair m (cellCode S m t)) = limit.π (lightMeasuresDiagram R S) (op m) ≫
       (LightCondMod.LocallyConstant.functor R).map
         (ModuleCat.ofHom (FunLike.evalLinearMap R (S.fintypeDiagram.obj (op m) →₀ R) t)) := by
-  rw [cellCoeff, Finset.sum_eq_single m, Finset.sum_eq_single t, ite_eq_left rfl]
-  · intro t' _ ht'
-    rw [ite_eq_right fun h ↦ ht' (cellCode_injective S m (Nat.pair_eq_pair.mp h).2)]
-  · simp
-  · intro m' _ hm'
-    refine Finset.sum_eq_zero fun t' _ ↦ ite_eq_right fun h ↦ hm' (Nat.pair_eq_pair.mp h).1
-  · simp only [Finset.mem_range, not_lt]
-    intro h
-    have := Nat.left_le_pair m (cellCode S m t)
-    omega
+  rw [cellCoeff, sum_range_sum_ite_pair_cellCode, ite_eq_left (Nat.left_le_pair m _)]
 
 private lemma cellCoeff_eq_zero {j : ℕ} (hj : ∀ m (t : S.fintypeDiagram.obj (op m)),
     Nat.pair m (cellCode S m t) ≠ j) : cellCoeff R S j = 0 :=
-  Finset.sum_eq_zero fun m _ ↦ Finset.sum_eq_zero fun t _ ↦ ite_eq_right (hj m t)
+  sum_range_sum_ite_pair_cellCode_eq_zero S j hj _
 
 /-- The coefficients of a measure at all cells, as a map to `∏_ℕ R`. -/
 private noncomputable def measuresToPi : lightMeasures R S ⟶
@@ -400,26 +387,26 @@ private lemma nullSeqHomEquivFinsupp_diracNullSeq_comp_cell (k m : ℕ) (s : S) 
   | zero =>
     have h : sequencePoint (cellIndex S 0 s) = pieceMap S (some false) s := by
       simp [pieceMap, sequenceHead_apply, levelCell_prodMk_sequencePoint]
-    rw [h, app_nullSection_pieceMap, pieceSection, unit_π_app_map_diracSection, diffVec]
+    rw [h, app_nullSection_pieceMap, pieceSection_some_false, unit_π_app_map_diracSection, diffVec]
   | succ n =>
     have h : sequencePoint (cellIndex S (n + 1) s) =
         pieceMap S (some true) (prodMk (sequencePoint n) s) := by
       simp [pieceMap, levelCell_prodMk_sequencePoint]
-    rw [h, app_nullSection_pieceMap, pieceSection, stepSection, map_sub, map_sub,
+    rw [h, app_nullSection_pieceMap, pieceSection_some_true, stepSection, map_sub, map_sub,
       sub_apply, unit_π_app_map_diracSection, unit_π_app_map_diracSection,
       diffVec]
     simp
 
 /-- At level `k`, the terms of `nullSection` at indices that are not cell indices vanish. -/
-private lemma nullSeqHomEquivFinsupp_diracNullSeq_comp_of_not_isCellIndex (k : ℕ) {j : ℕ}
-    (hj : ¬ IsCellIndex S j) :
+private lemma nullSeqHomEquivFinsupp_diracNullSeq_comp_of_not_exists_cellIndex_eq (k : ℕ) {j : ℕ}
+    (hj : ¬ ∃ m s, cellIndex S m s = j) :
     (ModuleCat.of R (S.fintypeDiagram.obj (op k) →₀ R)).nullSeqHomEquivFinsupp
       (diracNullSeq R S ≫ lightMeasuresUnit R S ≫ limit.π (lightMeasuresDiagram R S) (op k))
         j = 0 := by
   have h : sequencePoint j = pieceMap S none (sequencePoint j) :=
     (collapseToInfty_apply_of_notMem (mt sequencePoint_mem_range_levelCell_iff.mp hj)).symm
-  rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_apply, h, app_nullSection_pieceMap, pieceSection,
-    map_zero, map_zero, zero_apply]
+  rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_apply, h, app_nullSection_pieceMap,
+    pieceSection_none, map_zero, map_zero, zero_apply]
 
 /-- The level `k` part of the inverse of `measuresToPi`: a sequence of cell coefficients goes to
 the sum over the cells of level at most `k` of the coefficient times `diffVec`. -/
@@ -448,29 +435,16 @@ private lemma nullSeqHomEquivFinsupp_nullSeqToPi_comp_piToLevel_apply (k j : ℕ
   classical
   rw [nullSeqHomEquivFinsupp_nullSeqToPi_comp_piToLevel]
   simp only [sum_apply, Finsupp.single_apply]
-  by_cases hj : IsCellIndex S j
+  by_cases hj : ∃ m s, cellIndex S m s = j
   · obtain ⟨m, s, rfl⟩ := hj
-    rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_cell]
-    rw [cell_eq_pair]
-    by_cases hm : m ≤ k
-    · rw [Finset.sum_eq_single m, Finset.sum_eq_single (pr S m s), ite_eq_left rfl]
-      · exact diffVec_eq_of_proj_eq R S (pr_lift S m (pr S m s))
-      · exact fun t _ ht ↦
-          ite_eq_right fun h ↦ ht (cellCode_injective S m (Nat.pair_eq_pair.mp h.symm).2)
-      · simp
-      · exact fun m' _ hm' ↦ Finset.sum_eq_zero fun t _ ↦
-          ite_eq_right fun h ↦ hm' (Nat.pair_eq_pair.mp h.symm).1
-      · simp only [Finset.mem_range]
-        omega
-    · rw [diffVec_eq_zero R S (by omega)]
-      refine Finset.sum_eq_zero fun m' hm' ↦ Finset.sum_eq_zero fun t _ ↦ ite_eq_right fun h ↦ ?_
-      rw [Finset.mem_range] at hm'
-      have := (Nat.pair_eq_pair.mp h).1
-      omega
-  · rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_of_not_isCellIndex R S k hj]
-    refine Finset.sum_eq_zero fun m _ ↦ Finset.sum_eq_zero fun t _ ↦ ite_eq_right fun h ↦
-      (hj ⟨m, lift S m t, ?_⟩).elim
-    rw [cell_eq_pair, pr_lift, h]
+    rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_cell, cell_eq_pair,
+      sum_range_sum_ite_pair_cellCode]
+    split_ifs with hm
+    · exact diffVec_eq_of_proj_eq R S (pr_lift S m (pr S m s))
+    · exact (diffVec_eq_zero R S (by omega) s).symm
+  · rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_of_not_exists_cellIndex_eq R S k hj]
+    exact sum_range_sum_ite_pair_cellCode_eq_zero S k
+      (fun m t h ↦ hj ⟨m, lift S m t, by rw [cell_eq_pair, pr_lift, h]⟩) _
 
 /-- The linear map of `R[S_k]` underlying the level `m` part of `measuresToPi ≫ piToLevel k`. -/
 private noncomputable def levelLinear (k m : ℕ) :
@@ -543,34 +517,6 @@ private lemma measuresToPi_comp_eq_id (hR : Function.Surjective (Int.cast : ℤ 
 
 end Coordinates
 
-section Values
-
-variable {R : Type u} [CommRing R]
-
-open Classical in
-/-- The coordinates of the composite of a map to the null sequence with `nullSeqToPi` are the
-indicator functions of the points of the null sequence. -/
-private lemma locallyConstant_free_map_comp_nullSeqToPi_π {T : LightProfinite.{u}}
-    (h : T ⟶ liftedSequence.{u}) (j : ℕ) (x : T) :
-    T.freeModuleHomLocallyConstantEquiv _ ((free R).map (lightProfiniteToLightCondSet.map h) ≫
-      (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ nullSeqToPi R ≫ Pi.π _ j) x =
-      if h x = sequencePoint j then 1 else 0 := by
-  rw [freeModuleHomLocallyConstantEquiv_comp, nullSeqToPi_comp_π,
-    ← (reducedLightFreeHomEquiv R _ _).symm_apply_apply
-      ((ModuleCat.nullSeqHomEquivFinsupp _).symm _),
-    toReducedLightFree_comp_reducedLightFreeHomEquiv_symm, freeModuleHomLocallyConstantEquiv_apply]
-  simp only [Under.mk_right, AddEquiv.apply_symm_apply]
-  generalize h x = c
-  induction c using liftedSequence_cases with
-  | hpoint n =>
-    refine (ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply _ _ n).trans ?_
-    simp only [Finsupp.single_apply, sequencePoint_inj, eq_comm]
-  | hinfty =>
-    exact (ModuleCat.lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty _
-      _).trans (ite_eq_right (sequenceInfty_ne_sequencePoint j)).symm
-
-end Values
-
 section Tail
 
 variable (R : Type u) [CommRing R] (S : LightProfinite.{u})
@@ -591,17 +537,6 @@ private lemma locallyConstant_lightMeasuresUnit_cellCoeff (j : ℕ) (s : S) :
       (if_congr (eq_comm.trans (cellCode_injective S m).eq_iff.symm) rfl rfl)
   · rw [cellCoeff_eq_zero R S fun m t hmt ↦ h ⟨m, t, hmt⟩, comp_zero, map_zero, zero_apply]
     exact (ite_eq_right fun hc ↦ h ⟨_, _, by rwa [cellIndex_def] at hc⟩).symm
-
-variable {S} in
-/-- The index of the cell of `s` at level `m` is `j` exactly when `m` is the level coded by `j`
-and `j` is the index of the cell of `s` at that level. -/
-private lemma cellIndex_eq_iff {m j : ℕ} {s : S} :
-    cellIndex S m s = j ↔ m = (Nat.unpair j).1 ∧ cellIndex S (Nat.unpair j).1 s = j := by
-  constructor
-  · rintro rfl
-    exact ⟨(unpair_cellIndex_fst m s).symm, by rw [unpair_cellIndex_fst]⟩
-  · rintro ⟨rfl, h⟩
-    exact h
 
 variable {S} in
 /-- The points `(n, s)` such that `j` is the index of a cell of `s` at a level greater
@@ -665,11 +600,10 @@ private lemma tailMap_sub_free_map_natShift_comp_tailMap :
         (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ nullSeqToPi R :=
   freeModuleHom_pi_ext fun j x ↦ by
     induction x using prodMk_induction with | h c s
-    rw [Preadditive.sub_comp, map_sub, sub_apply, Category.assoc,
-      freeModuleHomLocallyConstantEquiv_comp, whiskerRight_prodMk,
-      locallyConstant_tailMap_π_prodMk, locallyConstant_tailMap_π_prodMk, Category.assoc,
-      Category.assoc, locallyConstant_free_map_comp_nullSeqToPi_π, ConcreteCategory.comp_apply,
-      whiskerRight_prodMk]
+    simp only [Preadditive.sub_comp, map_sub, sub_apply, Category.assoc]
+    rw [freeModuleHomLocallyConstantEquiv_comp, locallyConstant_free_map_comp_nullSeqToPi_π,
+      whiskerRight_prodMk, locallyConstant_tailMap_π_prodMk, locallyConstant_tailMap_π_prodMk,
+      ConcreteCategory.comp_apply, whiskerRight_prodMk]
     induction c using liftedSequence_cases with
     | hpoint n =>
       simp only [natShift_apply_sequencePoint, levelCell_prodMk_sequencePoint, sequencePoint_inj,
@@ -685,12 +619,11 @@ private lemma lightMeasuresUnit_comp_measuresToPi :
           (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ nullSeqToPi R +
         (free R).map (lightProfiniteToLightCondSet.map (sequenceHead S)) ≫ tailMap R S :=
   freeModuleHom_pi_ext fun j s ↦ by
-    rw [Category.assoc, measuresToPi, Pi.lift_comp_π, locallyConstant_lightMeasuresUnit_cellCoeff,
-      Preadditive.add_comp, map_add, add_apply, Category.assoc, Category.assoc,
-      Category.assoc, locallyConstant_free_map_comp_nullSeqToPi_π,
-      freeModuleHomLocallyConstantEquiv_comp, sequenceHead_apply,
-      locallyConstant_tailMap_π_prodMk, ConcreteCategory.comp_apply, sequenceHead_apply,
-      levelCell_prodMk_sequencePoint]
+    simp only [measuresToPi, Category.assoc, Pi.lift_comp_π, Preadditive.add_comp, map_add,
+      add_apply]
+    rw [locallyConstant_lightMeasuresUnit_cellCoeff, locallyConstant_free_map_comp_nullSeqToPi_π,
+      freeModuleHomLocallyConstantEquiv_comp, sequenceHead_apply, locallyConstant_tailMap_π_prodMk,
+      ConcreteCategory.comp_apply, sequenceHead_apply, levelCell_prodMk_sequencePoint]
     simp only [sequencePoint_inj, exists_eq_right', cellIndex_eq_iff (m := 0)]
     split_ifs <;> first | omega | simp_all
 
@@ -727,25 +660,22 @@ private lemma tailMap_comp_eq (hM : IsLightSolid M) (g : (free R).obj S.toConden
       (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ diracNullSeq R S =
       (free R).map (lightProfiniteToLightCondSet.map (natShift ▷ S ≫ S.sequenceApprox)) -
         (free R).map (lightProfiniteToLightCondSet.map S.sequenceApprox) := by
-    rw [free_map_comp_diracNullSeq, ← pieceMap.eq_1, map_pieceMap_nullSection, pieceSection,
-      stepSection, map_sub, freeModuleHomEquiv_symm_map_diracSection,
+    rw [free_map_comp_diracNullSeq, ← pieceMap_some_true, map_pieceMap_nullSection,
+      pieceSection_some_true, stepSection, map_sub, freeModuleHomEquiv_symm_map_diracSection,
       freeModuleHomEquiv_symm_map_diracSection]
   apply (liftedSequence.{u} ⊗ S).freeModuleHomEquiv.injective
   refine hM.eq_of_sub_map_natShift_eq ?_ ?_ ?_
   · rw [← LightProfinite.freeModuleHomEquiv_comp, ← Category.assoc,
       free_map_inftyPoint_comp_tailMap, zero_comp, map_zero]
-  · rw [← LightProfinite.freeModuleHomEquiv_comp, Preadditive.comp_sub, ← Category.assoc,
-      ← Category.assoc, ← Functor.map_comp, ← Functor.map_comp, ← Functor.map_comp,
-      ← Functor.map_comp, whiskerRight_snd, inftyPoint_whiskerRight_comp_sequenceApprox, sub_self,
-      map_zero]
+  · simp only [← LightProfinite.freeModuleHomEquiv_comp, Preadditive.comp_sub,
+      ← Functor.map_comp_assoc, ← Functor.map_comp, whiskerRight_snd,
+      inftyPoint_whiskerRight_comp_sequenceApprox, sub_self, map_zero]
   · rw [← LightProfinite.freeModuleHomEquiv_comp, ← LightProfinite.freeModuleHomEquiv_comp,
       ← map_sub, ← map_sub]
     congr 1
-    rw [← Category.assoc, ← Preadditive.sub_comp, tailMap_sub_free_map_natShift_comp_tailMap,
-      Category.assoc, Category.assoc, hĝ, ← Category.assoc ((toReducedLightFree R).app _),
-      ← Category.assoc, hstep]
-    simp only [Preadditive.sub_comp, Preadditive.comp_sub, ← Category.assoc, ← Functor.map_comp,
-      whiskerRight_snd]
+    rw [← Category.assoc, ← Preadditive.sub_comp, tailMap_sub_free_map_natShift_comp_tailMap]
+    simp only [Category.assoc, hĝ, reassoc_of% hstep, Preadditive.sub_comp, Preadditive.comp_sub,
+      ← Functor.map_comp_assoc, ← Functor.map_comp, whiskerRight_snd]
     abel
 
 /-- The composite of the Dirac measures with `measuresToPi` and an extension `ĝ` of `g` is
@@ -758,15 +688,12 @@ private lemma lightMeasuresUnit_comp_measuresToPi_comp (hM : IsLightSolid M)
   have hhead : (free R).map (lightProfiniteToLightCondSet.map (sequenceHead S ≫ levelCell S)) ≫
       (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ diracNullSeq R S =
       (free R).map (lightProfiniteToLightCondSet.map (S.approx 0)) := by
-    rw [free_map_comp_diracNullSeq, ← pieceMap.eq_2, map_pieceMap_nullSection, pieceSection,
-      freeModuleHomEquiv_symm_map_diracSection]
-  rw [← Category.assoc, lightMeasuresUnit_comp_measuresToPi, Preadditive.add_comp,
-    Category.assoc, Category.assoc, hĝ, ← Category.assoc ((toReducedLightFree R).app _),
-    ← Category.assoc, hhead, Category.assoc, tailMap_comp_eq hM g hĝ, Preadditive.comp_sub,
-    ← Category.assoc, ← Category.assoc, ← Functor.map_comp, ← Functor.map_comp,
-    ← Functor.map_comp, ← Functor.map_comp, sequenceHead_comp_snd,
-    sequenceHead_comp_sequenceApprox, CategoryTheory.Functor.map_id,
-    CategoryTheory.Functor.map_id, Category.id_comp]
+    rw [free_map_comp_diracNullSeq, ← pieceMap_some_false, map_pieceMap_nullSection,
+      pieceSection_some_false, freeModuleHomEquiv_symm_map_diracSection]
+  rw [← Category.assoc, lightMeasuresUnit_comp_measuresToPi]
+  simp only [Preadditive.add_comp, Category.assoc, hĝ, reassoc_of% hhead, tailMap_comp_eq hM g hĝ,
+    Preadditive.comp_sub, ← Functor.map_comp_assoc, ← Functor.map_comp, sequenceHead_comp_snd,
+    sequenceHead_comp_sequenceApprox, CategoryTheory.Functor.map_id, Category.id_comp]
   abel
 
 end Extension

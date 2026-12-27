@@ -21,9 +21,9 @@ level `m`. These indices assemble into a continuous map `LightProfinite.levelCel
 of `S` at infinity to infinity. Two points with the same image lie both at infinity, or at the
 same level and in the same cell (`LightProfinite.levelCell_eq_imp`).
 
-The map `TauCeti.collapseToInfty X` from `ℕ∪{∞}` to itself sends the points of a set `X` to
-infinity and fixes the other points. Its image meets `X` only at infinity, so together with a map
-whose image is `X` it covers `ℕ∪{∞}`. These are the two maps along which a section over
+The image of `levelCell S` meets the image of the collapse `TauCeti.collapseToInfty` of its range
+only over infinity (`LightProfinite.fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell`), and
+together the two maps cover `ℕ∪{∞}`. These are the two maps along which a section over
 `ℕ∪{∞} × S` that factors through `levelCell S` is glued with `0` to a section over `ℕ∪{∞}`, as
 in `TauCeti.isSeparator_lightSolidPi`.
 -/
@@ -33,75 +33,6 @@ public section
 universe u
 
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory TauCeti
-
-namespace TauCeti
-
-open Classical in
-/-- The function underlying `collapseToInfty`. -/
-private noncomputable def collapseToInftyFun (X : Set liftedSequence.{u}) (c : liftedSequence.{u}) :
-    liftedSequence.{u} :=
-  if c ∈ X then sequenceInfty else c
-
-private lemma continuous_collapseToInftyFun (X : Set liftedSequence.{u}) :
-    Continuous (collapseToInftyFun X) := by
-  refine continuous_of_isClopen_preimage_sequencePoint fun k ↦ ?_
-  by_cases hk : sequencePoint k ∈ X
-  · convert isClopen_empty
-    ext c
-    simp only [collapseToInftyFun, Set.mem_preimage, Set.mem_singleton_iff,
-      Set.mem_empty_iff_false, iff_false]
-    split_ifs with hc
-    · exact sequenceInfty_ne_sequencePoint k
-    · rintro rfl
-      exact hc hk
-  · convert isClopen_singleton_sequencePoint k
-    ext c
-    simp only [collapseToInftyFun, Set.mem_preimage, Set.mem_singleton_iff]
-    split_ifs with hc
-    · exact ⟨fun h ↦ absurd h (sequenceInfty_ne_sequencePoint k), fun h ↦ absurd (h ▸ hc) hk⟩
-    · rfl
-
-/-- The map from `ℕ∪{∞}` to itself sending the points of `X` to infinity and fixing the other
-points. -/
-noncomputable def collapseToInfty (X : Set liftedSequence.{u}) :
-    liftedSequence.{u} ⟶ liftedSequence.{u} :=
-  CompHausLike.ofHom _ ⟨collapseToInftyFun X, continuous_collapseToInftyFun X⟩
-
-variable {X : Set liftedSequence.{u}} {c : liftedSequence.{u}}
-
-lemma collapseToInfty_apply_of_mem (hc : c ∈ X) : collapseToInfty X c = sequenceInfty :=
-  ite_eq_left hc
-
-lemma collapseToInfty_apply_of_notMem (hc : c ∉ X) : collapseToInfty X c = c :=
-  ite_eq_right hc
-
-@[simp]
-lemma collapseToInfty_apply_sequenceInfty (X : Set liftedSequence.{u}) :
-    collapseToInfty X sequenceInfty = sequenceInfty := by
-  by_cases hc : sequenceInfty ∈ X
-  · exact collapseToInfty_apply_of_mem hc
-  · exact collapseToInfty_apply_of_notMem hc
-
-@[reassoc (attr := simp)]
-lemma inftyPoint_comp_collapseToInfty (X : Set liftedSequence.{u}) :
-    inftyPoint ≫ collapseToInfty X = inftyPoint :=
-  ConcreteCategory.hom_ext _ _ fun _ ↦ by
-    rw [ConcreteCategory.comp_apply, inftyPoint_apply, collapseToInfty_apply_sequenceInfty]
-
-variable (X) in
-/-- Every point of `ℕ∪{∞}` lies in `X` or is fixed by `collapseToInfty X`. -/
-lemma mem_or_collapseToInfty_eq (c : liftedSequence.{u}) : c ∈ X ∨ collapseToInfty X c = c :=
-  (em (c ∈ X)).imp_right collapseToInfty_apply_of_notMem
-
-/-- The image of `collapseToInfty X` meets `X` only at infinity. -/
-lemma eq_sequenceInfty_of_collapseToInfty_eq {d : liftedSequence.{u}}
-    (h : collapseToInfty X c = d) (hd : d ∈ X) : d = sequenceInfty := by
-  by_cases hc : c ∈ X
-  · rw [← h, collapseToInfty_apply_of_mem hc]
-  · rw [collapseToInfty_apply_of_notMem hc] at h
-    exact absurd (h ▸ hd) hc
-
-end TauCeti
 
 namespace LightProfinite
 
@@ -127,6 +58,7 @@ variable {S}
 lemma unpair_cellIndex_fst (m : ℕ) (s : S) : (Nat.unpair (S.cellIndex m s)).1 = m := by
   simp [cellIndex_def]
 
+@[simp]
 lemma cellIndex_eq_cellIndex_iff {m : ℕ} {s s' : S} :
     S.cellIndex m s = S.cellIndex m s' ↔ S.proj m s = S.proj m s' := by
   refine ⟨fun h ↦ S.cellCode_injective m ?_, fun h ↦ by rw [cellIndex_def, cellIndex_def, h]⟩
@@ -136,6 +68,16 @@ lemma cellIndex_eq_cellIndex_iff {m : ℕ} {s s' : S} :
 lemma eq_of_cellIndex_eq_cellIndex {m m' : ℕ} {s s' : S}
     (h : S.cellIndex m s = S.cellIndex m' s') : m = m' := by
   rw [← unpair_cellIndex_fst m s, h, unpair_cellIndex_fst]
+
+/-- The index of the cell of `s` at level `m` is `j` exactly when `m` is the level coded by `j`
+and `j` is the index of the cell of `s` at that level. -/
+lemma cellIndex_eq_iff {m j : ℕ} {s : S} :
+    S.cellIndex m s = j ↔ m = (Nat.unpair j).1 ∧ S.cellIndex (Nat.unpair j).1 s = j := by
+  constructor
+  · rintro rfl
+    exact ⟨(unpair_cellIndex_fst m s).symm, by rw [unpair_cellIndex_fst]⟩
+  · rintro ⟨rfl, h⟩
+    exact h
 
 /-- The function underlying `levelCell`. -/
 private noncomputable def levelCellFun (p : (liftedSequence ⊗ S : LightProfinite.{u})) :
@@ -193,6 +135,7 @@ lemma levelCell_prodMk_sequenceInfty (s : S) :
     levelCell S (prodMk sequenceInfty s) = sequenceInfty :=
   levelCellFun_prodMk_sequenceInfty s
 
+@[simp]
 lemma levelCell_eq_sequenceInfty_iff (p : (liftedSequence ⊗ S : LightProfinite.{u})) :
     levelCell S p = sequenceInfty ↔ fst liftedSequence.{u} S p = sequenceInfty := by
   induction p using prodMk_induction with | h c s
@@ -201,12 +144,43 @@ lemma levelCell_eq_sequenceInfty_iff (p : (liftedSequence ⊗ S : LightProfinite
   | hinfty => simp
 
 /-- The shift followed by `levelCell S` reaches infinity only from infinity. -/
+-- Not `@[simp]`: `levelCell_eq_sequenceInfty_iff` rewrites its left-hand side, so `simpNF`
+-- rejects it.
 lemma levelCell_natShift_eq_sequenceInfty_iff (p : (liftedSequence ⊗ S : LightProfinite.{u})) :
     levelCell S ((natShift ▷ S) p) = sequenceInfty ↔
       fst liftedSequence.{u} S p = sequenceInfty := by
   induction p using prodMk_induction with | h c s
   rw [levelCell_eq_sequenceInfty_iff, whiskerRight_prodMk, fst_prodMk, fst_prodMk,
     natShift_eq_sequenceInfty_iff]
+
+/-- The finite points in the image of `levelCell S` are the cell indices. -/
+lemma sequencePoint_mem_range_levelCell_iff {j : ℕ} :
+    sequencePoint j ∈ Set.range (levelCell S) ↔ ∃ m s, S.cellIndex m s = j := by
+  refine ⟨fun ⟨p, hp⟩ ↦ ?_, fun ⟨m, s, hj⟩ ↦
+    ⟨prodMk (sequencePoint m) s, by rw [levelCell_prodMk_sequencePoint, hj]⟩⟩
+  induction p using prodMk_induction with | h c s
+  induction c using liftedSequence_cases with
+  | hpoint m =>
+    rw [levelCell_prodMk_sequencePoint, sequencePoint_inj] at hp
+    exact ⟨m, s, hp⟩
+  | hinfty => simp at hp
+
+/-- If the collapse of a set `X` takes the value `levelCell S p` and this value lies in `X`, then
+`p` lies over infinity. -/
+lemma fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell {X : Set liftedSequence.{u}}
+    {c : liftedSequence.{u}} {p : (liftedSequence ⊗ S : LightProfinite.{u})}
+    (h : collapseToInfty X c = levelCell S p) (hp : levelCell S p ∈ X) :
+    fst liftedSequence.{u} S p = sequenceInfty :=
+  (levelCell_eq_sequenceInfty_iff p).mp (eq_sequenceInfty_of_collapseToInfty_eq h hp)
+
+/-- If the collapse of a set `X` takes the value `levelCell S ((natShift ▷ S) p)` and this value
+lies in `X`, then `p` lies over infinity. -/
+lemma fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell_natShift {X : Set liftedSequence.{u}}
+    {c : liftedSequence.{u}} {p : (liftedSequence ⊗ S : LightProfinite.{u})}
+    (h : collapseToInfty X c = levelCell S ((natShift ▷ S) p))
+    (hp : levelCell S ((natShift ▷ S) p) ∈ X) :
+    fst liftedSequence.{u} S p = sequenceInfty :=
+  (levelCell_natShift_eq_sequenceInfty_iff p).mp (eq_sequenceInfty_of_collapseToInfty_eq h hp)
 
 /-- Two points with the same image under `levelCell S` lie both at infinity, or at the same
 finite level `m` and in the same cell at level `m`. -/

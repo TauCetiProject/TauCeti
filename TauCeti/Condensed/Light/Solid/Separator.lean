@@ -10,6 +10,7 @@ public import TauCeti.Condensed.Light.Solid.Projective
 import Mathlib.CategoryTheory.Generator.Preadditive
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.Condensed.Light.Basic
+import TauCeti.Condensed.Light.Cell
 import TauCeti.Condensed.Light.NullSequence.Projective
 import TauCeti.Condensed.Light.NullSequence.Sections
 import TauCeti.Topology.Category.LightProfinite.Approximation
@@ -145,40 +146,19 @@ private lemma eq_zero_of_levelCell {S : LightProfinite.{u}}
         have hw := ConcreteCategory.congr_hom hfg w
         rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
           ConcreteCategory.comp_apply] at hw
-        exact (levelCell_natShift_eq_sequenceInfty_iff _).mp
-          (eq_sequenceInfty_of_collapseToInfty_eq hw.symm ⟨f w, ConcreteCategory.comp_apply _ _ _⟩)
+        exact fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell_natShift hw.symm
+          ⟨f w, ConcreteCategory.comp_apply _ _ _⟩
 
 /-- If every null section over the convergent sequence vanishes, then the differences
 `rₙ* x - rₙ₊₁* x` of the approximations of a section `x` through the finite quotients vanish. -/
 private lemma map_sequenceApprox_eq
     (h : ∀ v : M.obj.obj (op liftedSequence.{u}), M.obj.map inftyPoint.op v = 0 → v = 0)
     {S : LightProfinite.{u}} (x : M.obj.obj (op S)) :
-    M.obj.map S.sequenceApprox.op x = M.obj.map (natShift ▷ S ≫ S.sequenceApprox).op x := by
-  let A := S.sequenceApprox
-  let A' := natShift ▷ S ≫ S.sequenceApprox
-  -- The differences form a null family.
-  let z := M.obj.map A.op x - M.obj.map A'.op x
-  have hz : M.obj.map (inftyPoint ▷ S).op z = 0 := by
-    rw [map_sub, ← LightCondMod.map_map M A (natShift ▷ S) x, map_inftyPoint_map_natShift,
-      sub_self]
-  -- It descends along `natShift ▷ S ≫ levelCell S` to a null section over the convergent sequence.
-  refine sub_eq_zero.mp (eq_zero_of_levelCell h hz fun W f g hfg ↦ ?_)
-  refine LightCondMod.ext_of_isClosed_cover M
-    (K₁ := {w | A (f w) = A (g w) ∧ A' (f w) = A' (g w)})
-    (K₂ := {w | fst liftedSequence.{u} S (f w) = sequenceInfty ∧
-      fst liftedSequence.{u} S (g w) = sequenceInfty})
-    ((isClosed_eq (f ≫ A).hom.hom.continuous (g ≫ A).hom.hom.continuous).inter
-      (isClosed_eq (f ≫ A').hom.hom.continuous (g ≫ A').hom.hom.continuous))
-    ((isClosed_singleton.preimage (f ≫ fst _ _).hom.hom.continuous).inter
-      (isClosed_singleton.preimage (g ≫ fst _ _).hom.hom.continuous))
-    (fun w ↦ (levelCell_natShift_eq_imp (ConcreteCategory.congr_hom hfg w)).symm)
-    (fun T π hπ ↦ ?_) fun T π hπ ↦ ?_
-  · simp only [map_sub, LightCondMod.map_map]
-    rw [show π ≫ f ≫ A = π ≫ g ≫ A from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).1,
-      show π ≫ f ≫ A' = π ≫ g ≫ A' from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).2]
-  · rw [LightCondMod.map_map, LightCondMod.map_map,
-      map_eq_zero_of_fst_eq_sequenceInfty hz (π ≫ f) fun t ↦ (hπ t).1,
-      map_eq_zero_of_fst_eq_sequenceInfty hz (π ≫ g) fun t ↦ (hπ t).2]
+    M.obj.map S.sequenceApprox.op x = M.obj.map (natShift ▷ S ≫ S.sequenceApprox).op x :=
+  -- The differences form a null family, which descends along `natShift ▷ S ≫ levelCell S` to a
+  -- null section over the convergent sequence.
+  sub_eq_zero.mp (eq_zero_of_levelCell h (map_inftyPoint_map_sequenceApprox_sub M x)
+    fun _ f g hfg ↦ map_map_sequenceApprox_sub_eq_of_comp_levelCell_eq M x f g hfg)
 
 /-- In a light solid module, if every null section over the convergent sequence vanishes, then
 every section vanishes. -/

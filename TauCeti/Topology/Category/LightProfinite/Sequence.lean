@@ -18,7 +18,9 @@ The finite points and limit point describe the lifted one-point compactification
 exposing its carrier presentation. Successor fixes the limit point, and the first point, taken
 as a constant family over a parameter space, is natural in the parameter. The finite points are
 isolated, so a map into the sequence is continuous as soon as its fibres over the finite points
-are clopen.
+are clopen. In particular, for every set `X` of points there is a continuous self-map
+`TauCeti.collapseToInfty X` sending the points of `X` to the limit point and fixing the others;
+its image meets `X` only at the limit point.
 -/
 
 public section
@@ -200,5 +202,74 @@ lemma continuous_of_isClopen_preimage_sequencePoint {W : Type*} [TopologicalSpac
       rw [← liftedSequenceEquiv_apply_point.{u}, liftedSequenceEquiv.injective.eq_iff]
   exact (liftedSequenceEquiv.symm.continuous.comp hc).congr fun w ↦
     liftedSequenceEquiv.symm_apply_apply (f w)
+
+open Classical in
+/-- The function underlying `collapseToInfty`. -/
+private noncomputable def collapseToInftyFun (X : Set liftedSequence.{u}) (c : liftedSequence.{u}) :
+    liftedSequence.{u} :=
+  if c ∈ X then sequenceInfty else c
+
+private lemma continuous_collapseToInftyFun (X : Set liftedSequence.{u}) :
+    Continuous (collapseToInftyFun X) := by
+  refine continuous_of_isClopen_preimage_sequencePoint fun k ↦ ?_
+  by_cases hk : sequencePoint k ∈ X
+  · convert isClopen_empty
+    ext c
+    simp only [collapseToInftyFun, Set.mem_preimage, Set.mem_singleton_iff,
+      Set.mem_empty_iff_false, iff_false]
+    split_ifs with hc
+    · exact sequenceInfty_ne_sequencePoint k
+    · rintro rfl
+      exact hc hk
+  · convert isClopen_singleton_sequencePoint k
+    ext c
+    simp only [collapseToInftyFun, Set.mem_preimage, Set.mem_singleton_iff]
+    split_ifs with hc
+    · exact ⟨fun h ↦ absurd h (sequenceInfty_ne_sequencePoint k), fun h ↦ absurd (h ▸ hc) hk⟩
+    · rfl
+
+/-- The map from `ℕ∪{∞}` to itself sending the points of `X` to infinity and fixing the other
+points. -/
+noncomputable def collapseToInfty (X : Set liftedSequence.{u}) :
+    liftedSequence.{u} ⟶ liftedSequence.{u} :=
+  ConcreteCategory.ofHom ⟨collapseToInftyFun X, continuous_collapseToInftyFun X⟩
+
+section CollapseToInfty
+
+variable {X : Set liftedSequence.{u}} {c : liftedSequence.{u}}
+
+lemma collapseToInfty_apply_of_mem (hc : c ∈ X) : collapseToInfty X c = sequenceInfty :=
+  ite_eq_left hc
+
+lemma collapseToInfty_apply_of_notMem (hc : c ∉ X) : collapseToInfty X c = c :=
+  ite_eq_right hc
+
+@[simp]
+lemma collapseToInfty_apply_sequenceInfty (X : Set liftedSequence.{u}) :
+    collapseToInfty X sequenceInfty = sequenceInfty := by
+  by_cases hc : sequenceInfty ∈ X
+  · exact collapseToInfty_apply_of_mem hc
+  · exact collapseToInfty_apply_of_notMem hc
+
+@[reassoc (attr := simp)]
+lemma inftyPoint_comp_collapseToInfty (X : Set liftedSequence.{u}) :
+    inftyPoint ≫ collapseToInfty X = inftyPoint :=
+  ConcreteCategory.hom_ext _ _ fun _ ↦ by
+    rw [ConcreteCategory.comp_apply, inftyPoint_apply, collapseToInfty_apply_sequenceInfty]
+
+variable (X) in
+/-- Every point of `ℕ∪{∞}` lies in `X` or is fixed by `collapseToInfty X`. -/
+lemma mem_or_collapseToInfty_eq (c : liftedSequence.{u}) : c ∈ X ∨ collapseToInfty X c = c :=
+  (em (c ∈ X)).imp_right collapseToInfty_apply_of_notMem
+
+/-- The image of `collapseToInfty X` meets `X` only at infinity. -/
+lemma eq_sequenceInfty_of_collapseToInfty_eq {d : liftedSequence.{u}}
+    (h : collapseToInfty X c = d) (hd : d ∈ X) : d = sequenceInfty := by
+  by_cases hc : c ∈ X
+  · rw [← h, collapseToInfty_apply_of_mem hc]
+  · rw [collapseToInfty_apply_of_notMem hc] at h
+    exact absurd (h ▸ hd) hc
+
+end CollapseToInfty
 
 end TauCeti
