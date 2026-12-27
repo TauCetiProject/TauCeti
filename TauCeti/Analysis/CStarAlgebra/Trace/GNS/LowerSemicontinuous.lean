@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Trace.GNS.Basic
+import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
 
 /-!
@@ -27,10 +28,10 @@ semicontinuity of `x ↦ τ(x⋆x)` on `B`.
   `e` with `e x → x`, lower semicontinuity gives `τ((x + e x)⋆(x + e x)) → τ((2x)⋆(2x))`, so for
   `x ∈ 𝔫_τ` the first term tends to `0` and `π_τ(e) Λ_τ(x) = Λ_τ(e x) → Λ_τ(x)`; by the trace
   identity, `x e → x` likewise gives `π_τᵒᵖ(eᵒᵖ) Λ_τ(x) = Λ_τ(x e) → Λ_τ(x)`.
-* **Nondegeneracy.** Hence `π_τ` and `π_τᵒᵖ` are nondegenerate. Taking the approximate identity
-  of the left ideal `𝔫_τ` inside `𝔫_τ` itself, the products `Λ_τ(x y) = π_τ(x) Λ_τ(y)` with
-  `x, y ∈ 𝔫_τ` are dense in `H_τ`: the algebra `Λ_τ(𝔫_τ)` has dense square, as a Hilbert algebra
-  must (Dixmier 1963, Définition 3, p. 229).
+* **Nondegeneracy.** Taking the approximate identity of the left ideal `𝔫_τ` inside `𝔫_τ`
+  itself, the products `Λ_τ(x y) = π_τ(x) Λ_τ(y) = π_τᵒᵖ(yᵒᵖ) Λ_τ(x)` with `x, y ∈ 𝔫_τ` are dense
+  in `H_τ`: the algebra `Λ_τ(𝔫_τ)` has dense square, as a Hilbert algebra must (Dixmier 1963,
+  Définition 3, p. 229). Hence `π_τ` and `π_τᵒᵖ` are nondegenerate.
 
 Closedness fails without lower semicontinuity: for the trace on `c₀` equal to `∑ f(n)` on finitely
 supported `f ≥ 0` and to `∞` on the other positive `f`, the truncations of `(1 / n)` converge in
@@ -41,7 +42,7 @@ norm and their classes converge in `ℓ² = H_τ`, but `(1 / n) ∉ 𝔫_τ`. No
 ## Main results
 
 * `TauCeti.IsTrace.exists_toGNS_eq_of_tendsto`, `TauCeti.IsTrace.isClosed_graph_toGNS`: `Λ_τ` is
-  closed, in its filter form and as closedness of its graph in `B × H_τ`.
+  closed, in its filter form and as a closed partial linear map `B →ₗ.[ℂ] H_τ` (`LinearPMap`).
 * `TauCeti.IsTrace.tendsto_gnsNonUnitalStarAlgHom_apply_toGNS`,
   `TauCeti.IsTrace.tendsto_gnsRightNonUnitalStarAlgHom_apply_toGNS`: `π_τ(e) Λ_τ(x) → Λ_τ(x)` and
   `π_τᵒᵖ(eᵒᵖ) Λ_τ(x) → Λ_τ(x)` along filters of contractions that are approximate units for `x`
@@ -107,28 +108,27 @@ theorem exists_toGNS_eq_of_tendsto (hτ : IsTrace τ)
       (mem_sqIntegrable.2 ((hle (f i₀)).trans_lt ENNReal.ofReal_lt_top))
       (hτ.coe_mem_sqIntegrable (f i₀))
     rwa [sub_add_cancel] at h
-  set X : hτ.sqIntegrableSubmodule := ⟨x, hτ.mem_sqIntegrableSubmodule.2 hx⟩
+  lift x to hτ.sqIntegrableSubmodule using hτ.mem_sqIntegrableSubmodule.2 hx with X
   refine ⟨X, rfl, tendsto_nhds_unique ?_ hfξ⟩
   -- `‖Λ_τ(xᵢ) - Λ_τ(x)‖ ≤ ‖Λ_τ(xᵢ) - ξ‖ → 0`.
   rw [tendsto_iff_norm_sub_tendsto_zero] at hfξ ⊢
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) hfξ
   have h := hle (f i)
-  rw [show x - (f i : B) = ((X - f i : hτ.sqIntegrableSubmodule) : B) from rfl,
-    ← hτ.ofReal_norm_toGNS_sq (X - f i), map_sub, ENNReal.ofReal_le_ofReal_iff (by positivity),
+  rw [← Submodule.coe_sub, ← hτ.ofReal_norm_toGNS_sq (X - f i), map_sub,
+    ENNReal.ofReal_le_ofReal_iff (by positivity),
     pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero] at h
   rwa [norm_sub_rev, norm_sub_rev _ ξ]
 
 /-- **The graph of the class map of a lower semicontinuous trace is closed** in `B × H_τ`:
 `Λ_τ` is a closed operator from `B` to `H_τ` with domain `𝔫_τ`. -/
 theorem isClosed_graph_toGNS (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
-    IsClosed (Set.range fun y : hτ.sqIntegrableSubmodule ↦ ((y : B), hτ.toGNS y)) := by
+    (⟨hτ.sqIntegrableSubmodule, hτ.toGNS⟩ : B →ₗ.[ℂ] hτ.GNS).IsClosed := by
   refine isClosed_of_closure_subset fun p hp ↦ ?_
   obtain ⟨s, hs, hsp⟩ := mem_closure_iff_seq_limit.1 hp
-  choose f hf using hs
-  obtain rfl : s = fun n ↦ ((f n : B), hτ.toGNS (f n)) := funext fun n ↦ (hf n).symm
-  obtain ⟨y, hy₁, hy₂⟩ := hτ.exists_toGNS_eq_of_tendsto hlsc (Tendsto.fst_nhds hsp)
-    (Tendsto.snd_nhds hsp)
-  exact ⟨y, Prod.ext hy₁ hy₂⟩
+  choose f hf₁ hf₂ using fun n ↦ LinearPMap.mem_graph_iff _ |>.1 (hs n)
+  exact (LinearPMap.mem_graph_iff _).2 <| hτ.exists_toGNS_eq_of_tendsto hlsc
+    ((Tendsto.fst_nhds hsp).congr fun n ↦ (hf₁ n).symm)
+    ((Tendsto.snd_nhds hsp).congr fun n ↦ (hf₂ n).symm)
 
 /-! ### Approximate units -/
 
@@ -151,25 +151,16 @@ private theorem map_star_sub_mul_add_map_le (hτ : IsTrace τ) {e : B} (he : ‖
     τ (star (x - e * x) * (x - e * x)) + τ (star (x + e * x) * (x + e * x)) ≤
       4 * τ (star x * x) := by
   have hxx := star_mul_self_nonneg x
-  have hee : star x * (star e * e) * x ≤ star x * x := by
-    refine (CStarAlgebra.star_left_conjugate_le_norm_smul x _ (.star_mul_self e)).trans
-      (smul_le_of_le_one_left hxx ?_)
-    rw [CStarRing.norm_star_mul_self]
+  have hex := star_mul_self_nonneg (e * x)
+  have hee : τ (star (e * x) * (e * x)) ≤ τ (star x * x) := by
+    refine (hτ.map_star_mul_mul_le e x).trans (mul_le_of_le_one_left' ?_)
+    rw [ENNReal.coe_le_one_iff, ← NNReal.coe_le_one, coe_nnNorm, CStarRing.norm_star_mul_self]
     nlinarith [norm_nonneg e]
-  have hpar : star (x - e * x) * (x - e * x) + star (x + e * x) * (x + e * x) =
-      (2 : ℝ) • (star x * x + star x * (star e * e) * x) := by
-    simp only [star_sub, star_add, star_mul]
-    rw [two_smul]
-    noncomm_ring
-  rw [← hτ.map_add_of_nonneg (star_mul_self_nonneg _) (star_mul_self_nonneg _), hpar]
-  calc _ ≤ τ (((4 : ℝ≥0) : ℝ) • (star x * x)) := by
-        refine hτ.mono (smul_nonneg zero_le_two (add_nonneg hxx
-          (star_left_conjugate_nonneg (star_mul_self_nonneg e) x))) ?_
-        rw [show ((4 : ℝ≥0) : ℝ) = 2 * 2 by norm_num, mul_smul, two_smul ℝ (star x * x)]
-        exact smul_le_smul_of_nonneg_left (add_le_add_right hee _) zero_le_two
-    _ = 4 * τ (star x * x) := by
-        rw [hτ.map_nnreal_smul_of_nonneg 4 hxx]
-        rfl
+  rw [add_comm, ← hτ.map_add_of_nonneg (star_mul_self_nonneg _) (star_mul_self_nonneg _),
+    star_add_mul_add_add_star_sub_mul_sub, two_nsmul,
+    hτ.map_add_of_nonneg (add_nonneg hxx hex) (add_nonneg hxx hex), hτ.map_add_of_nonneg hxx hex]
+  calc _ ≤ τ (star x * x) + τ (star x * x) + (τ (star x * x) + τ (star x * x)) := by gcongr
+    _ = 4 * τ (star x * x) := by ring
 
 /-- For a lower semicontinuous trace and contractions `eₐ` with `eₐ x → x`,
 `τ((x - eₐ x)⋆(x - eₐ x)) → 0` for `x ∈ 𝔫_τ`. -/
@@ -188,8 +179,7 @@ private theorem tendsto_map_star_sub_mul_mul_sub (hτ : IsTrace τ)
     rw [show star (x + x) * (x + x) = ((4 : ℝ≥0) : ℝ) • (star x * x) by
         simp only [star_add, add_mul, mul_add, NNReal.coe_ofNat]
         module,
-      hτ.map_nnreal_smul_of_nonneg 4 (star_mul_self_nonneg x)]
-    rfl
+      hτ.map_nnreal_smul_of_nonneg 4 (star_mul_self_nonneg x), ENNReal.coe_ofNat]
   have hP : Tendsto (fun a ↦ τ (star (x + e a * x) * (x + e a * x))) l
       (𝓝 (4 * τ (star x * x))) :=
     tendsto_order.2 ⟨fun c hc ↦ (tendsto_const_nhds.add hex).eventually
@@ -232,29 +222,6 @@ theorem tendsto_gnsRightNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ)
 
 /-! ### Nondegeneracy -/
 
-/-- The left representation `π_τ` of a lower semicontinuous trace is nondegenerate. -/
-theorem isNondegenerate_gnsNonUnitalStarAlgHom (hτ : IsTrace τ)
-    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) : hτ.gnsNonUnitalStarAlgHom.IsNondegenerate := by
-  rw [NonUnitalStarAlgHom.isNondegenerate_iff_dense]
-  have hl := CStarAlgebra.increasingApproximateUnit B
-  refine Dense.of_closure (hτ.denseRange_toGNS.mono (Set.range_subset_iff.2 fun x ↦ ?_))
-  exact mem_closure_of_tendsto (hτ.tendsto_gnsNonUnitalStarAlgHom_apply_toGNS hlsc
-      hl.eventually_norm x (hl.tendsto_mul_right _))
-    (Eventually.of_forall fun e ↦ Submodule.subset_span
-      (Set.mem_iUnion.2 ⟨e, Set.mem_range_self _⟩))
-
-/-- The right representation `π_τᵒᵖ` of a lower semicontinuous trace is nondegenerate. -/
-theorem isNondegenerate_gnsRightNonUnitalStarAlgHom (hτ : IsTrace τ)
-    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
-    hτ.gnsRightNonUnitalStarAlgHom.IsNondegenerate := by
-  rw [NonUnitalStarAlgHom.isNondegenerate_iff_dense]
-  have hl := CStarAlgebra.increasingApproximateUnit B
-  refine Dense.of_closure (hτ.denseRange_toGNS.mono (Set.range_subset_iff.2 fun x ↦ ?_))
-  exact mem_closure_of_tendsto (hτ.tendsto_gnsRightNonUnitalStarAlgHom_apply_toGNS hlsc
-      hl.eventually_norm x (hl.tendsto_mul_left _))
-    (Eventually.of_forall fun e ↦ Submodule.subset_span
-      (Set.mem_iUnion.2 ⟨op e, Set.mem_range_self _⟩))
-
 /-- For a lower semicontinuous trace, the products `π_τ(x) Λ_τ(y) = Λ_τ(x y)` with
 `x, y ∈ 𝔫_τ` are dense in `H_τ`. -/
 theorem denseRange_gnsNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ)
@@ -270,6 +237,24 @@ theorem denseRange_gnsNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ)
     (hτ.tendsto_gnsRightNonUnitalStarAlgHom_apply_toGNS hlsc hnorm x (hright x x.property)) ?_
   filter_upwards [hmem] with e he
   exact ⟨(x, ⟨e, he⟩), by simp⟩
+
+/-- The left representation `π_τ` of a lower semicontinuous trace is nondegenerate. -/
+theorem isNondegenerate_gnsNonUnitalStarAlgHom (hτ : IsTrace τ)
+    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) : hτ.gnsNonUnitalStarAlgHom.IsNondegenerate := by
+  rw [NonUnitalStarAlgHom.isNondegenerate_iff_dense]
+  refine (hτ.denseRange_gnsNonUnitalStarAlgHom_apply_toGNS hlsc).mono ?_
+  rintro _ ⟨p, rfl⟩
+  exact Submodule.subset_span (Set.mem_iUnion.2 ⟨p.1, Set.mem_range_self _⟩)
+
+/-- The right representation `π_τᵒᵖ` of a lower semicontinuous trace is nondegenerate. -/
+theorem isNondegenerate_gnsRightNonUnitalStarAlgHom (hτ : IsTrace τ)
+    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
+    hτ.gnsRightNonUnitalStarAlgHom.IsNondegenerate := by
+  rw [NonUnitalStarAlgHom.isNondegenerate_iff_dense]
+  -- `π_τ(x) Λ_τ(y) = Λ_τ(x y) = π_τᵒᵖ(yᵒᵖ) Λ_τ(x)`.
+  refine (hτ.denseRange_gnsNonUnitalStarAlgHom_apply_toGNS hlsc).mono ?_
+  rintro _ ⟨p, rfl⟩
+  exact Submodule.subset_span (Set.mem_iUnion.2 ⟨op (p.2 : B), hτ.toGNS p.1, by simp⟩)
 
 end IsTrace
 
