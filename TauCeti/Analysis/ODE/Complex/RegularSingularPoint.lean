@@ -61,7 +61,8 @@ gives a convergent series and a solution of the equation (`TauCeti.regularSingul
 the Frobenius solution is its case `c = 0`, `N = 0`. With DLMF's normalization (`c = 1` when
 `N = 0`; `b₀ = 1` and `b_N = 0` when `N ≥ 1`), together with the additional convention `b₀ = 0`
 when `N = 0`, which fixes the free multiple of `w₁`, the recursion has exactly one solution
-(`TauCeti.existsUnique_regularSingular_log_coeff`).
+(`TauCeti.existsUnique_regularSingular_log_coeff`). Such triangular recursions are solved by
+`TauCeti.triangularSolve` (`TauCeti.triangularSolve_spec`, `TauCeti.triangularSolve_of_eq_zero`).
 
 By Abel's identity, the Wronskian `w₁ w₂' - w₁' w₂` of any two
 solutions on the slit punctured disc is `C (z - z₀)^{-f₀} exp(-∑_{s ≥ 1} fₛ (z - z₀)ˢ / s)` for a
@@ -670,24 +671,30 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
 /-! ### The coefficients of the logarithmic solution -/
 
 /-- The solution of the triangular system `qₛ bₛ + ∑_{k < s} K s k bₖ + eₛ = 0` at the indices
-with `qₛ ≠ 0`, taking the prescribed value `vₛ` at the indices with `qₛ = 0`. -/
-private noncomputable def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
+with `qₛ ≠ 0`, taking the prescribed value `vₛ` at the indices with `qₛ = 0`. For a Frobenius
+recursion, `qₛ` is the indicial value at the shifted exponent and `K s k` is the coefficient of
+`bₖ`. -/
+noncomputable def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
     ℂ :=
   if q s = 0 then v s else -(∑ k : Fin s, K s k * triangularSolve q K e v k + e s) / q s
 termination_by s
 decreasing_by exact k.isLt
 
-private theorem triangularSolve_eq (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
+/-- The defining recursion of `TauCeti.triangularSolve`. -/
+theorem triangularSolve_eq (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
     triangularSolve q K e v s = if q s = 0 then v s else
       -(∑ k ∈ range s, K s k * triangularSolve q K e v k + e s) / q s := by
   rw [triangularSolve, Fin.sum_univ_eq_sum_range (fun k ↦ K s k * triangularSolve q K e v k)]
 
-private theorem triangularSolve_of_eq_zero {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
+/-- At an index with `qₛ = 0`, `TauCeti.triangularSolve` takes the prescribed value `vₛ`. -/
+theorem triangularSolve_of_eq_zero {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
     (hq : q s = 0) : triangularSolve q K e v s = v s := by
   rw [triangularSolve_eq]
   simp [hq]
 
-private theorem triangularSolve_spec {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
+/-- At an index with `qₛ ≠ 0`, `TauCeti.triangularSolve` satisfies the triangular equation
+`qₛ bₛ + ∑_{k < s} K s k bₖ + eₛ = 0`. -/
+theorem triangularSolve_spec {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
     (hq : q s ≠ 0) : q s * triangularSolve q K e v s +
       ∑ k ∈ range s, K s k * triangularSolve q K e v k + e s = 0 := by
   rw [triangularSolve_eq q K e v s]

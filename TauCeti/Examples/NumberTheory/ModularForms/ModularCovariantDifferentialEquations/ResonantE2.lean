@@ -22,7 +22,8 @@ In the integer-difference case the logarithmic coefficient is 4 and the other se
 b₀ = 1 and b₁ = 0. At the double root the normalization is b₀ = 0 and logarithmic coefficient 1.
 The equations are evaluated at the principal lifts of points in the slit disc.
 
-This is a check of ModularCovariantDifferentialEquations §3.5.
+These examples exercise `regularSingular_log_modular_solution` in the integer-difference and
+double-root cases.
 
 ## References
 
@@ -77,14 +78,6 @@ private theorem ψ_eq (β : ℂ) {q : ℂ} (hq : q ≠ 0) :
   rw [sq_mul_modularOrdinaryZeroCoeff hq, UpperHalfPlane.cuspFunction_const,
     UpperHalfPlane.cuspFunction_const, eulerDeriv_apply, ψ, smul_eq_mul]
 
-private theorem φ_zero (β : ℂ) : φ β 0 = β - 7 / 6 := by
-  rw [φ, e, TauCeti.EisensteinSeries.cuspFunction_E2_zero]
-  ring
-
-private theorem ψ_zero (β : ℂ) : ψ β 0 = 7 / 6 - β := by
-  rw [ψ, e, TauCeti.EisensteinSeries.cuspFunction_E2_zero]
-  ring
-
 private theorem deriv_ψ_zero (β : ℂ) : deriv (ψ β) 0 = 24 * β - 32 := by
   have he := TauCeti.EisensteinSeries.analyticAt_cuspFunction_E2 (q := 0) (by simp)
   have hθ : HasDerivAt (fun q ↦ q * deriv e q) (deriv e 0) 0 := by
@@ -137,32 +130,18 @@ private theorem hasFPowerSeriesOnBall_ψ (β : ℂ) : HasFPowerSeriesOnBall (ψ 
 private theorem hasSum_coeff_mul_pow {f : ℂ → ℂ} {p : FormalMultilinearSeries ℂ ℂ ℂ}
     (hf : HasFPowerSeriesOnBall f p 0 r₀) {q : ℂ} (hq : ‖q‖ < 1 / 2) :
     HasSum (fun n ↦ p.coeff n * q ^ n) (f q) := by
-  have hmem : q ∈ Metric.eball (0 : ℂ) r₀ := by
-    rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm, ENNReal.coe_lt_coe,
-      ← NNReal.coe_lt_coe, coe_nnNorm, coe_r₀]
+  have h : ‖q‖ₑ < r₀ := by
+    rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm, coe_r₀]
     exact hq
-  have h := hf.hasSum hmem
-  simp only [zero_add, FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul] at h
-  simpa only [mul_comm] using h
+  have hf' : HasFPowerSeriesOnBall f (.ofScalars ℂ p.coeff) 0 r₀ := by
+    rwa [FormalMultilinearSeries.ofScalars_coeff]
+  exact hf'.hasSum_ofScalars h
 
 /-- The coefficients of `q` times the first ordinary coefficient. -/
 private noncomputable def fs (β : ℂ) (n : ℕ) : ℂ := (pφ β).coeff n
 
 /-- The coefficients of `q²` times the zeroth ordinary coefficient. -/
 private noncomputable def gs (β : ℂ) (n : ℕ) : ℂ := (pψ β).coeff n
-
-private theorem fs_zero (β : ℂ) : fs β 0 = β - 7 / 6 := by
-  rw [fs, FormalMultilinearSeries.coeff,
-    (hasFPowerSeriesOnBall_φ β).hasFPowerSeriesAt.coeff_zero, φ_zero]
-
-private theorem gs_zero (β : ℂ) : gs β 0 = 7 / 6 - β := by
-  rw [gs, FormalMultilinearSeries.coeff,
-    (hasFPowerSeriesOnBall_ψ β).hasFPowerSeriesAt.coeff_zero, ψ_zero]
-
-private theorem gs_one (β : ℂ) : gs β 1 = 24 * β - 32 := by
-  rw [← deriv_ψ_zero, (hasFPowerSeriesOnBall_ψ β).hasFPowerSeriesAt.deriv]
-  -- Both coefficient formulas evaluate the first multilinear map on the constant tuple 1.
-  rfl
 
 private theorem hasSum_fs (β : ℂ) {q : ℂ} (hq0 : 0 < ‖q‖) (hq : ‖q‖ < 1 / 2) :
     HasSum (fun n ↦ fs β n * q ^ n) (q * modularOrdinaryFirstCoeff 12 (B₁ β) q) := by
@@ -174,6 +153,23 @@ private theorem hasSum_gs (β : ℂ) {q : ℂ} (hq0 : 0 < ‖q‖) (hq : ‖q‖
   rw [← ψ_eq β (norm_pos_iff.mp hq0)]
   exact hasSum_coeff_mul_pow (hasFPowerSeriesOnBall_ψ β) hq
 
+private theorem fs_zero (β : ℂ) : fs β 0 = β - 7 / 6 := by
+  rw [(coeff_zero_eq_and_tendsto_cuspFunction_of_hasSum_mul_modularOrdinaryFirstCoeff
+    (r := 1 / 2) (by norm_num) 12 (B₁ β) (fs β) (fun _ h0 h ↦ hasSum_fs β h0 h)).1,
+    UpperHalfPlane.cuspFunction_const]
+  ring
+
+private theorem gs_zero (β : ℂ) : gs β 0 = 7 / 6 - β := by
+  rw [coeff_zero_eq_of_hasSum_sq_mul_modularOrdinaryZeroCoeff (r := 1 / 2) (by norm_num) 12
+    (B₁ β) B₀ (fs β) (gs β) (fun _ h0 h ↦ hasSum_fs β h0 h) (fun _ h0 h ↦ hasSum_gs β h0 h),
+    UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const]
+  ring
+
+private theorem gs_one (β : ℂ) : gs β 1 = 24 * β - 32 := by
+  rw [← deriv_ψ_zero, (hasFPowerSeriesOnBall_ψ β).hasFPowerSeriesAt.deriv]
+  -- Both coefficient formulas evaluate the first multilinear map on the constant tuple 1.
+  rfl
+
 /-- The two roots of the weight-12 modular indicial polynomial are 1 and 7 / 6 − β. -/
 theorem indicialPolynomial_eq (β α : ℂ) :
     modularIndicialPolynomial 12 β 0 α = (α - 1) * (α - (7 / 6 - β)) := by
@@ -182,8 +178,9 @@ theorem indicialPolynomial_eq (β α : ℂ) :
 
 private theorem ordinaryIndicial_eq (β α : ℂ) :
     α * (α - 1) + fs β 0 * α + gs β 0 = (α - 1) * (α - (7 / 6 - β)) := by
-  rw [fs_zero, gs_zero]
-  ring
+  rw [regularSingular_indicial_eq_modular_of_coefficients (r := 1 / 2) (by norm_num) 12 α (B₁ β) B₀
+    (fs β) (gs β) (fun _ h0 h ↦ hasSum_fs β h0 h) (fun _ h0 h ↦ hasSum_gs β h0 h),
+    UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const, indicialPolynomial_eq]
 
 private theorem modularIndicialPolynomial_one (β : ℂ) : modularIndicialPolynomial 12
     (UpperHalfPlane.cuspFunction 1 (B₁ β) 0) (UpperHalfPlane.cuspFunction 1 B₀ 0) 1 = 0 := by
@@ -199,34 +196,23 @@ noncomputable def indicialShift (β : ℂ) (n : ℕ) : ℂ :=
 theorem indicialShift_def (β : ℂ) (n : ℕ) :
     indicialShift β n = modularIndicialPolynomial 12 β 0 (1 + n) := (rfl)
 
-/-- The normalized Frobenius coefficients at the indicial root `1`. -/
-noncomputable def a (β : ℂ) (n : ℕ) : ℂ :=
-  if n = 0 then 1 else
-    -(∑ j ∈ Finset.range n, ((1 + j) * fs β (n - j) + gs β (n - j)) *
-        (if _h : j < n then a β j else 0)) / indicialShift β n
-termination_by n
-decreasing_by omega
+/-- The Frobenius coefficients at the indicial root `1`: the solution of the triangular Frobenius
+recursion with `a₀ = 1`, taking the value `1` at any other index where the indicial shift
+vanishes. -/
+noncomputable def a (β : ℂ) : ℕ → ℂ :=
+  triangularSolve (indicialShift β) (fun s j ↦ (1 + j) * fs β (s - j) + gs β (s - j)) 0 1
 
-@[simp] theorem a_zero (β : ℂ) : a β 0 = 1 := by
-  rw [a]
-  simp
+@[simp] theorem a_zero (β : ℂ) : a β 0 = 1 :=
+  triangularSolve_of_eq_zero _ _ _ (by simp [indicialShift_def, indicialPolynomial_eq])
 
 private theorem a_rec (β : ℂ) {s : ℕ} (hI : indicialShift β s ≠ 0) :
     ((1 + s) * (1 + s - 1) + fs β 0 * (1 + s) + gs β 0) * a β s =
       -∑ j ∈ Finset.range s, ((1 + j) * fs β (s - j) + gs β (s - j)) * a β j := by
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    apply hI
-    simp [indicialShift_def, indicialPolynomial_eq]
-  have hsum : ∑ j ∈ Finset.range s, ((1 + j) * fs β (s - j) + gs β (s - j)) *
-      (if _h : j < s then a β j else 0) =
-      ∑ j ∈ Finset.range s, ((1 + j) * fs β (s - j) + gs β (s - j)) * a β j :=
-    Finset.sum_congr rfl fun j hj ↦ by simp only [Finset.mem_range.mp hj, ↓reduceDIte]
+  have h := triangularSolve_spec (fun s j ↦ (1 + (j : ℂ)) * fs β (s - j) + gs β (s - j)) 0 1 hI
   rw [show (1 + s) * (1 + s - 1) + fs β 0 * (1 + s) + gs β 0 = indicialShift β s by
-      rw [ordinaryIndicial_eq, indicialShift_def, indicialPolynomial_eq], a]
-  simp only [hs0, ↓reduceIte]
-  rw [hsum]
-  field_simp
+      rw [ordinaryIndicial_eq, indicialShift_def, indicialPolynomial_eq]]
+  simp only [Pi.zero_apply, add_zero] at h
+  exact eq_neg_of_add_eq_zero_left h
 
 /-- The Frobenius expression at the root `1`. -/
 noncomputable def ordinarySolution (β q : ℂ) : ℂ := q ^ (1 : ℂ) * ∑' s, a β s * q ^ s
@@ -234,7 +220,8 @@ noncomputable def ordinarySolution (β q : ℂ) : ℂ := q ^ (1 : ℂ) * ∑' s,
 theorem ordinarySolution_apply (β q : ℂ) :
     ordinarySolution β q = q ^ (1 : ℂ) * ∑' s, a β s * q ^ s := (rfl)
 
-/-- The normalized logarithmic expression on the slit disc. -/
+/-- The logarithmic Frobenius expression `q ^ α₂ * ∑ bₛ qˢ + c * y₁(q) * log q`, with exponent
+`α₂`, coefficients `b`, logarithmic coefficient `c`, and `y₁ = ordinarySolution β`. -/
 noncomputable def logSolution (β α₂ c : ℂ) (b : ℕ → ℂ) (q : ℂ) : ℂ :=
   q ^ α₂ * (∑' s, b s * q ^ s) + c * (ordinarySolution β q * Complex.log q)
 
