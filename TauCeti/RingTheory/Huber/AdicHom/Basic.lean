@@ -172,20 +172,14 @@ theorem isAdic_map_idealOfDefinition [SeparatelyContinuousMul B]
     {I : Ideal P.ringOfDefinition} (hI : IsAdic I) :
     IsAdic (I.map (f.restrict _ _ h)) := by
   obtain ⟨P₀, Q₀, heq⟩ := hf.exists_map_extendedIdealOfDefinition_eq
-  have hP : (P.extendedIdealOfDefinition : Set A) ∈ 𝓝 (0 : A) := by
-    refine Filter.mem_of_superset (P.hasBasis_nhds_zero.mem_of_mem (i := 1) trivial) ?_
-    rw [← pow_one P.extendedIdealOfDefinition, P.extendedIdealOfDefinition_pow]
-    exact Ideal.subset_span
+  have hP := P.mem_nhds_zero_of_pow_le (pow_one P.extendedIdealOfDefinition).le
   obtain ⟨n, hn⟩ := P₀.exists_pow_le_of_mem_nhds_zero hP
   have hmap : (P.extendedIdealOfDefinition.map f : Set B) ∈ 𝓝 (0 : B) := by
-    refine Filter.mem_of_superset (Q₀.hasBasis_nhds_zero.mem_of_mem (i := n) trivial) ?_
-    have hle : Q₀.extendedIdealOfDefinition ^ n ≤ P.extendedIdealOfDefinition.map f := by
-      rw [← heq, ← Ideal.map_pow]
-      exact Ideal.map_mono hn
-    rw [Q₀.extendedIdealOfDefinition_pow] at hle
-    exact Ideal.subset_span.trans hle
-  have hP := P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h hf.continuousAt_zero hmap
-  exact hI.map_of_isAdic_map P.isAdic_idealOfDefinition hP
+    apply Q₀.mem_nhds_zero_of_pow_le (n := n)
+    rw [← heq, ← Ideal.map_pow]
+    exact Ideal.map_mono hn
+  have hAdic := P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h hf.continuousAt_zero hmap
+  exact hI.map_of_isAdic_map P.isAdic_idealOfDefinition hAdic
 
 variable [IsTopologicalRing B]
 
