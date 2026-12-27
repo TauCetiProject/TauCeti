@@ -43,7 +43,7 @@ theorem isPresentation_def :
 
 /-- An order presents the structure it defines. -/
 @[simp]
-theorem isPresentation_ofOrder (r : PartialOrder I) (h : letI := r; IsQuasihereditary D) :
+theorem isPresentation_ofOrder {r : PartialOrder I} (h : letI := r; IsQuasihereditary D) :
     (ofOrder r h).IsPresentation r :=
   ⟨h, rfl⟩
 
@@ -53,7 +53,11 @@ theorem IsPresentation.unique (hx : X.IsPresentation r) (hy : Y.IsPresentation r
   obtain ⟨_, rfl⟩ := hy
   rfl
 
-/-- Refining the partial order preserves the structure, without choosing injective envelopes. -/
+/-- Refining the partial order preserves the structure, without choosing injective envelopes.
+
+The inclusion matters. For the quiver `1 → 2` with `rad P₁ = S₂`, the order `1 < 2` gives
+simple standards. The reverse order gives projective standards, so the nonprojective `S₁`
+loses its standard filtration. -/
 theorem IsPresentation.mono (hx : X.IsPresentation r) (hrs : r.le ≤ s.le) :
     X.IsPresentation s := by
   obtain ⟨h, rfl⟩ := hx
@@ -80,7 +84,7 @@ theorem exists_linearOrder_isPresentation (X : QuasihereditaryStructure D) :
   let := r
   -- Pull the chosen extension back along the identity embedding into the type synonym.
   let t := LinearOrder.lift' (toLinearExtension : I → LinearExtension I) Function.injective_id
-  exact ⟨t, (isPresentation_ofOrder r hr).mono (fun _ _ h ↦ toLinearExtension.monotone h)⟩
+  exact ⟨t, (isPresentation_ofOrder (r := r) hr).mono (fun _ _ h ↦ toLinearExtension.monotone h)⟩
 
 /-- Equality of structures can be tested by a single common linear presentation. -/
 theorem eq_iff_exists_linearOrder_isPresentation :
