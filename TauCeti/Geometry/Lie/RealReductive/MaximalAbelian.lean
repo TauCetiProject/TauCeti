@@ -8,10 +8,9 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Normalizer
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
-import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
@@ -115,33 +114,16 @@ private theorem exists_Ad_lie_eq_zero_aux (D : ReductiveCartanDatum I G)
     (hH : H ∈ D.differential.cartanP) :
     ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, ⁅Ad (I := I) k Y, H⁆ = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  let φ := LinearMap.toContinuousLinearMap (D.form.flip H)
-  have hφ (X : LeftInvariantDerivation I G) : φ X = D.form X H := by simp [φ]
-  have hcont : Continuous fun g : G ↦ φ (Ad (I := I) g Y) :=
-    φ.continuous.comp ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
-      (continuous_id.prodMk continuous_const))
-  obtain ⟨k, hk, hmax⟩ := D.isCompact_ambientConnectedComponentOfOne_fixedSubgroup.exists_isMaxOn
-    ⟨1, one_mem _⟩ hcont.continuousOn
-  have hkY : Ad (I := I) k Y ∈ D.differential.cartanP :=
-    ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv
-      (D.mem_fixedSubgroup.1 (Subgroup.ambientConnectedComponentOfOne_le _ hk)) hY
+  obtain ⟨k, hk, hzero⟩ := exists_mem_apply_lie_Ad_self_eq_zero D.lieInvariant_form
+    D.isCompact_ambientConnectedComponentOfOne_fixedSubgroup Y H
   refine ⟨k, hk, ?_⟩
-  -- Along `exp (s Z) k`, for `Z = ⁅Ad k Y, H⁆ ∈ 𝔨`, the value at `s = 0` is maximal.
-  set Z := ⁅Ad (I := I) k Y, H⁆
-  have hZ : Z ∈ D.differential.toLieHom.fixedSubalgebra :=
-    LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP hkY hH
-  have hloc : IsLocalMax (fun s : ℝ ↦ φ (Ad (I := I) (lieExp (s • Z)) (Ad (I := I) k Y))) 0 := by
-    refine Filter.Eventually.of_forall fun s ↦ ?_
-    simpa using hmax (mul_mem (D.lieExp_mem_ambientConnectedComponentOfOne
-      (SMulMemClass.smul_mem s hZ)) hk)
-  -- So `0 = B (⁅Z, Ad k Y⁆, H) = B (Z, Z)`, and `B` is negative definite on `𝔨`.
-  have h0 := hloc.hasDerivAt_eq_zero (φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-    (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I) Z (Ad (I := I) k Y)))
-  rw [hφ, ← lie_skew, map_neg, LinearMap.neg_apply, D.lieInvariant_form, neg_neg] at h0
+  -- `Z = ⁅Ad k Y, H⁆` lies in `𝔨`, so `exp (s Z) ∈ K⁰`, and `B` is negative definite on `𝔨`.
+  have hZ : ⁅Ad (I := I) k Y, H⁆ ∈ D.differential.toLieHom.fixedSubalgebra :=
+    LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP (ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv
+      (D.mem_fixedSubgroup.1 (Subgroup.ambientConnectedComponentOfOne_le _ hk)) hY) hH
   by_contra hne
-  exact (D.form_apply_self_neg_of_mem_fixedSubalgebra hZ hne).ne h0
+  exact (D.form_apply_self_neg_of_mem_fixedSubalgebra hZ hne).ne (hzero fun s ↦
+    D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem s hZ))
 
 /-- **Moving an element of `𝔭` to commute with another.** For elements `Y` and `H` of `𝔭`, some `k`
 in the identity component of the fixed subgroup of the Cartan involution makes `Ad k Y` commute with

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Reflection
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.AdjointGroup
+public import TauCeti.Geometry.Lie.Adjoint.Normalizer
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
-public import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 public import TauCeti.LinearAlgebra.BilinearForm.Coroot
 import TauCeti.Algebra.Lie.InvariantForm.Exponential
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
@@ -68,30 +69,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Brackets of a root vector -/
 
-/-- For a root vector `X`, the bracket `⁅dθ X, X⁆` lies in `𝔞`. -/
-private theorem lie_differential_mem (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞)
-    (hX : X ∈ 𝔞.restrictedRootSpace β) : ⁅D.differential X, X⁆ ∈ 𝔞 := by
-  rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
-  refine Submodule.mem_inf.2 ⟨?_, LieEquiv.mem_cartanP.2 ?_⟩
-  · simpa only [neg_add_cancel] using Submodule.lie_mem_restrictedRootSpace
-      (LieEquiv.apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hX) hX
-  · rw [LieEquiv.map_lie, D.differential_differential, lie_skew]
-
 /-- For a root vector `X` of `β`, `B (⁅dθ X, X⁆, H) = β(H) B_θ (X, X)`. -/
 private theorem form_lie_differential_apply (hX : X ∈ 𝔞.restrictedRootSpace β) (H : 𝔞) :
-    D.form ⁅D.differential X, X⁆ H = β H * D.innerForm X X := by
-  have hXH : ⁅X, (H : LeftInvariantDerivation I G)⁆ = -(β H • X) := by
-    rw [← lie_skew, Submodule.mem_restrictedRootSpace.1 hX H]
-  have hinv := D.lieInvariant_form X (D.differential X) H
-  have hsymm := D.isSymm_form.eq (D.differential X) X
-  rw [← lie_skew, map_neg, LinearMap.neg_apply, hinv]
-  simp [hXH, hsymm]
+    D.form ⁅D.differential X, X⁆ H = β H * D.innerForm X X :=
+  D.innerForm_eq_twistedForm ▸ LieEquiv.bilinForm_lie_apply_self_of_mem_restrictedRootSpace
+    D.isSymm_form D.lieInvariant_form hX H
 
 /-- For a root vector `X ≠ 0` of `β ≠ 0`, the value `β(⁅dθ X, X⁆)` is positive. -/
 private theorem apply_lie_differential_pos (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞)
     (hβ : β ≠ 0) (hX : X ∈ 𝔞.restrictedRootSpace β) (hX0 : X ≠ 0) :
-    0 < β ⟨_, D.lie_differential_mem h𝔞 hX⟩ := by
-  set T : 𝔞 := ⟨_, D.lie_differential_mem h𝔞 hX⟩
+    0 < β ⟨_, h𝔞.lie_apply_self_mem D.involutive_differential hX⟩ := by
+  set T : 𝔞 := ⟨_, h𝔞.lie_apply_self_mem D.involutive_differential hX⟩
   have hn : 0 < D.innerForm X X := D.posDef_innerForm X hX0
   obtain ⟨H, hH⟩ := DFunLike.ne_iff.1 hβ
   have hT0 : (T : LeftInvariantDerivation I G) ≠ 0 := fun h ↦ by
@@ -123,7 +111,7 @@ theorem exists_Ad_lieExp_smul_eq_reflection [T2Space G]
         (reflection (LinearMap.BilinForm.apply_coroot
           (hB := (D.posDef_form_restrict h𝔞.le_cartanP).anisotropic) hβ) H : 𝔞) := by
   have : CompleteSpace (LeftInvariantDerivation I G) := FiniteDimensional.completeSpace ℝ _
-  set T : 𝔞 := ⟨_, D.lie_differential_mem h𝔞 hX⟩ with hT
+  set T : 𝔞 := ⟨_, h𝔞.lie_apply_self_mem D.involutive_differential hX⟩ with hT
   have hb : 0 < β T := D.apply_lie_differential_pos h𝔞 hβ hX hX0
   have hh := LinearMap.BilinForm.apply_coroot
     (hB := (D.posDef_form_restrict h𝔞.le_cartanP).anisotropic) hβ
