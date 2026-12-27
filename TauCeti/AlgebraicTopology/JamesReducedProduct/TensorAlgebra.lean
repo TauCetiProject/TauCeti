@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Colimit
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology.Basic
 public import TauCeti.CategoryTheory.GradedObject.MonObj
 public import TauCeti.CategoryTheory.Monoidal.TensorAlgebra.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
@@ -25,7 +25,8 @@ the James reduced product: multiplying letters is an isomorphism of graded modul
 
 (`TauCeti.JamesReducedProduct.tensorAlgebraHomologyIso`) from the tensor algebra
 `TauCeti.tensorAlgebraObj` of the graded module `H_*(X, x₀; k)`. It is natural in pointed maps.
-Only the graded modules are compared here: no product on `H_*(J X; k)` is considered.
+This file only compares graded modules; `TauCeti.JamesReducedProduct.tensorAlgebraHomologyMonIso`
+shows that it is an isomorphism of graded algebras for the Pontryagin product on `H_*(J X; k)`.
 
 The map exists without any hypothesis on `X` or `k`. The constant map `X → {x₀}` splits the
 homology sequence of `(X, x₀)`, which makes `H_*(X, x₀; k)` a summand of `H_*(X; k)`

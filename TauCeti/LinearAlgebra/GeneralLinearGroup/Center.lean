@@ -41,8 +41,7 @@ theorem mem_center_iff_exists_units_smul {e : V ≃ₗ[R] V} :
     let b := Module.Free.chooseBasis R V
     rcases subsingleton_or_nontrivial (Module.Free.ChooseBasisIndex R V) with h | h
     · let := Fintype.ofFinite (Module.Free.ChooseBasisIndex R V)
-      have hφ : b.toGL e ∈ Subgroup.center _ := Subgroup.mem_center_iff.2 fun g ↦ by
-        rw [← b.toGL.apply_symm_apply g, ← map_mul, ← map_mul, Subgroup.mem_center_iff.1 he]
+      have hφ : b.toGL e ∈ Subgroup.center _ := MulEquivClass.apply_mem_center b.toGL he
       rw [Matrix.GeneralLinearGroup.center_eq_range_scalar] at hφ
       obtain ⟨u, hu⟩ := hφ
       rw [← b.toGL_smulOfUnit] at hu

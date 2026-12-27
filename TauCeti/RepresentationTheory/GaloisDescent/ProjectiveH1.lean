@@ -126,10 +126,16 @@ private def twistedSystem [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v
       (twistedOperator_mul hf (f (1, 1)) h j v)
     rw [twistedOperator_smul, twistedOperator_mul hf _ g (h * j), twistedOperator_mul hf _ g h,
       twistedOperator_mul hf _ (g * h) j, smul_smul, smul_smul, ← mul_assoc g h j] at hassoc
-    -- The algebra equivalence of the action has the original action as its underlying function.
-    have hact (x : L) : MulSemiringAction.toAlgEquiv (FixedPoints.subfield G L) L g x =
-        g • x := rfl
-    simpa only [hact] using hassoc
+    simpa only [MulSemiringAction.toAlgEquiv_apply] using hassoc
+
+/-- The coefficient action is the original action of the group on the field. -/
+private theorem twistedSystem_action_apply [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v)
+    (g : G) (x : L) : (twistedSystem hf).action g x = g • x :=
+  by simp only [twistedSystem, MulSemiringAction.toAlgEquiv_apply]
+
+/-- The factors of the crossed system are the normalized defects. -/
+private theorem twistedSystem_factor [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v)
+    (g h : G) : (twistedSystem hf).factor g h = twistedFactor (f (1, 1)) f g h := rfl
 
 /-- The operators of `b'` as an action of the crossed system of `b`, if `b` and `b'` have the same
 defect. -/
@@ -137,8 +143,15 @@ private def twistedAction [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v
     (hf' : ∀ x v, defect b' x v = f x • v) : (twistedSystem hf).SemilinearAction V where
   operator := twistedOperator (f (1, 1)) b'
   operator_one := twistedOperator_one hf'
-  operator_smul := twistedOperator_smul _
-  operator_mul := twistedOperator_mul hf' _
+  operator_smul g x v := by
+    rw [twistedSystem_action_apply, twistedOperator_smul]
+  operator_mul g h v := by
+    rw [twistedSystem_factor, twistedOperator_mul hf']
+
+/-- The action uses the normalized operator of the second function. -/
+private theorem twistedAction_operator [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v)
+    (hf' : ∀ x v, defect b' x v = f x • v) (g : G) :
+    (twistedAction hf hf').operator g = twistedOperator (f (1, 1)) b' g := rfl
 
 end Operators
 
@@ -159,10 +172,9 @@ theorem exists_eq_inv_mul_mul_smul_of_defect_eq {b b' : G → V ≃ₗ[L] V}
   obtain ⟨a, ha⟩ := (twistedAction hf (h ▸ hf)).exists_linearEquiv_of_finrank_eq
     (MulSemiringAction.toAlgEquiv_injective _ L) (twistedAction hf hf) rfl
   refine ⟨a, fun g ↦ LinearEquiv.ext fun v ↦ ?_⟩
-  have hv : a (twistedOperator (f (1, 1)) b' g (g⁻¹ • v)) =
-      twistedOperator (f (1, 1)) b g (a (g⁻¹ • v)) := ha g (g⁻¹ • v)
-  rw [twistedOperator_apply, twistedOperator_apply, Units.smul_def, map_smul, ← Units.smul_def,
-    smul_inv_smul] at hv
+  have hv := ha g (g⁻¹ • v)
+  rw [twistedAction_operator, twistedAction_operator, twistedOperator_apply, twistedOperator_apply,
+    Units.smul_def, map_smul, ← Units.smul_def, smul_inv_smul] at hv
   rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearEquiv.conj_smul_apply, LinearEquiv.coe_inv,
     LinearEquiv.eq_symm_apply]
   exact MulAction.injective _ hv

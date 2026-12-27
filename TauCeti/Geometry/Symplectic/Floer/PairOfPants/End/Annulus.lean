@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -35,7 +36,9 @@ For a map `u` of the pair of pants into a manifold `M`:
   integral of `u^* φ` over the annulus between the heights `a` and `b` of the end
   (`TauCeti.Floer.rectangleIntegral_comp_endChart`). The sign is that of the end: the end chart
   preserves orientation, and on the output end `∞` the heights `±s` grow as `s` decreases. In the
-  positive end chart there is no sign (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart`).
+  positive end chart there is no sign (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart`),
+  and the integral can be read at a translated height
+  (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart_eq_add`).
 * **The end annuli as cylinders.** The **end annulus chart**
   `TauCeti.Floer.endAnnulusChart q a b` runs through the end chart from the circle at height `a`
   to the circle at height `b`, reparametrized by the smooth transition in its first variable. If
@@ -352,6 +355,32 @@ theorem rectangleIntegral_comp_positiveEndChart [IsManifold I 1 M] {φ : RoughFo
     rw [← key]
     refine congrArg (fun w ↦ rectangleIntegral φ (u ∘ w) (a, 0) (b, 1)) (funext fun z ↦ ?_)
     rw [positiveEndChart_apply, Puncture.endSign_eq_one hq, one_smul]
+
+/-- **Reading an end at a translated height.** The integral of a two-form over the part
+`[a, b] × [0, 1]`, `0 < a`, of the positive end chart of `q` is the integral over the part
+`[a - ρ, b - ρ] × [0, 1]` of the reading `z ↦ u(φ'_q(z + (ρ, 0)))`. -/
+theorem rectangleIntegral_comp_positiveEndChart_eq_add {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (φ : RoughForm I M F 2)
+    (q : Puncture) (ρ : ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    rectangleIntegral φ (u ∘ positiveEndChart q) (a, 0) (b, 1) =
+      rectangleIntegral φ (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) (a - ρ, 0) (b - ρ, 1) := by
+  -- Near the part, `u ∘ φ'_q` agrees with a `C¹` map `v` on the whole cylinder.
+  obtain ⟨m, hm, hma⟩ := exists_between ha
+  obtain ⟨v, hv, -, hvu⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod (n := 1)
+    (u := u ∘ positiveEndChart q) hm (hu.comp
+      (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun z hz ↦
+        positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+    fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]
+  have h := rectangleIntegral_comp_add_right φ (hv.mdifferentiable one_ne_zero) (ρ, 0)
+    (a - ρ, 0) (b - ρ, 1)
+  simp only [Prod.mk_add_mk, sub_add_cancel, add_zero] at h
+  rw [rectangleIntegral_congr (v := v) fun z hz ↦ (hvu z ?_).symm, ← h]
+  · refine rectangleIntegral_congr fun z hz ↦ hvu _ ?_
+    rw [uIcc_of_le (by simpa using hab)] at hz
+    rw [Prod.fst_add]
+    linarith [hz.1.1]
+  · rw [uIcc_of_le (by simpa using hab)] at hz
+    exact hma.trans_le hz.1.1
 
 /-! ### The end annuli as cylinders -/
 

@@ -56,7 +56,7 @@ The sign is the positive one, matching `ContCohomology.d1`. The boundary used by
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_eq_zero_iff`: a class lies in the zero fibre
   of `δ` exactly when it comes from `H¹(G, B)`.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_obstruction_mk_iff`: two classes have
-  obstruction exactly when their cocycles have continuous lifts with the same defect.
+  the same obstruction exactly when their cocycles have continuous lifts with the same defect.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_neg`: Kim's sign convention gives
   `-δ`.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_map`: naturality of `δ`.
