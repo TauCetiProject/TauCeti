@@ -58,7 +58,6 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 
 * `LaurentPolynomial.T_sum`: the monomial of a finite sum of exponents is the product of the
   monomials.
-* `Polynomial.toLaurentAlg_injective`: the algebra map `R[X] → R[T;T⁻¹]` is injective.
 * `LaurentPolynomial.T_mul_mul_T_neg`: multiplying by `Tⁿ` and by `T⁻ⁿ` cancel.
 * `LaurentPolynomial.mapDomainAlgHom_mulRight_T` and
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
@@ -102,12 +101,6 @@ namespace LaurentPolynomial
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
 variable [Algebra R A] [Algebra R B]
-
-/-- The `R`-algebra map `Polynomial.toLaurentAlg` is injective. -/
-theorem _root_.Polynomial.toLaurentAlg_injective :
-    Function.Injective (Polynomial.toLaurentAlg (R := R)) := by
-  rw [Polynomial.coe_toLaurentAlg]
-  exact Polynomial.toLaurent_injective
 
 /-- The semilinear map of Laurent inversion acts by the substitution `T ↦ T⁻¹`. -/
 @[simp↓]

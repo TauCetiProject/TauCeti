@@ -17,8 +17,9 @@ import TauCeti.GroupTheory.SemidirectProduct
 # The normalizer of a torus modulo integral points: translations and the Weyl group
 
 Let `T = D(X)` be a closed diagonalizable subgroup of an affine group `G` over a commutative ring
-`R` which is its own centralizer, such as a split maximal torus of a reductive group. Let `N` be
-its normalizer and `W` its Weyl group, and let `Y = Hom(X, ℤ)` be the group of cocharacters of `T`.
+`R` with connected spectrum, and suppose that `T` is its own centralizer, such as a split maximal
+torus of a reductive group. Let `N` be its normalizer and `W` its Weyl group, and let
+`Y = Hom(X, ℤ)` be the group of cocharacters of `T`.
 Let `B` be an `R`-algebra with connected spectrum, `u` a unit of `B`, and `B₀ → B` an injective
 homomorphism of `R`-algebras such that every unit of `B` is `u ^ n v` for a unique integer `n` and a
 unique unit `v` of `B₀`. The points `λ(u) ∈ T(B)`, for `λ ∈ Y`, and the points of `N` over the base
@@ -27,8 +28,9 @@ give an isomorphism
   `N(B) / T(B₀) ≃ Y ⋊ W`,
 
 if `N(B)` acts on the characters through `W`. The main cases are `R[t] → R[t, t⁻¹]` and
-`R⟦t⟧ → R⸨t⸩` with `u = t`. The right-hand side is the extended affine Weyl group, with the whole
-cocharacter group as its translation lattice, central directions included.
+`R⟦t⟧ → R⸨t⸩` with `u = t`. The translations are all cocharacters of `T`, central directions
+included. For a split maximal torus of a reductive group, `Y ⋊ W` is the extended affine Weyl group
+of the root datum. This identification is not proved here.
 
 The assumption on units is expressed by a homomorphism `ord : Bˣ →* Multiplicative ℤ` with
 `ord u = 1` whose kernel is the image of the units of `B₀`.

@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Centralizer
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
-# Loops in the normalizer of a torus and the extended affine Weyl group
+# Loops in the normalizer of a torus modulo integral points
 
 Let `G` be an affine group over an integral domain `k`, and let `T = D(X)` be a closed
 diagonalizable subgroup which is its own centralizer, such as a split maximal torus of a reductive
@@ -138,7 +138,7 @@ theorem exists_mul_loopPoint_mem_mrange [IsDomain R]
   have hn : AlgHom.mapValue φ (n : WithConv (H →ₐ[k] R⸨X⸩)) =
       AlgHom.mapValue (i.comp c) n * π.mapDomain τ := hτ.symm
   obtain ⟨ψ, p, rfl⟩ := exists_eq_loopPoint_mul τ
-  refine ⟨ψ⁻¹, (AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeriesAlg_injective).mpr
+  refine ⟨ψ⁻¹, (AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective).mpr
     fun x ↦ ?_⟩
   -- Hence `n(t) t^(-ψ)` is a point over `R⸨s⸩⟦t⟧`.
   have h : AlgHom.mapValue φ ((n : WithConv (H →ₐ[k] R⸨X⸩)) *
@@ -185,7 +185,8 @@ def polynomialLoopNormalizerQuotientEquiv :
       (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
         weylGroup π hπ :=
   normalizerQuotientTranslationEquiv hπ (B := .of k k[T;T⁻¹])
-    (i := Polynomial.toLaurentAlg (R := k)) Polynomial.toLaurentAlg_injective
+    (i := Polynomial.toLaurentAlg (R := k))
+    (by simpa only [Polynomial.coe_toLaurentAlg] using Polynomial.toLaurent_injective)
     (LaurentPolynomial.ker_unitOrderHom_eq_range_toLaurentAlg k) hZ
     (LaurentPolynomial.unitOrderHom_genericUnit k)
     (range_universalNormalizerCharacterHom_of_algHom hπ (.of k k[T;T⁻¹])
@@ -270,7 +271,7 @@ theorem range_universalNormalizerCharacterHom_laurentSeries :
     (n * cocharacterPoint (B := .of k k⸨X⸩) π LaurentSeries.unitX ψ)
   rw [map_mul, universalNormalizerCharacterHom_cocharacterPoint, mul_one, Subgroup.coe_mul,
     coe_cocharacterPoint_unitX, ← hn₀, ← map_inv,
-    conjugatesBy_mapValue_iff HahnSeries.ofPowerSeriesAlg_injective] at h
+    conjugatesBy_mapValue_iff HahnSeries.ofPowerSeries_injective] at h
   exact (mem_weylGroup_iff_exists_conjugatesBy π hπ).mpr
     ⟨_, h.mapValue (PowerSeries.constantCoeffAlgHom k)⟩
 
@@ -285,7 +286,8 @@ def loopNormalizerQuotientEquiv :
       (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
         weylGroup π hπ :=
   normalizerQuotientTranslationEquiv hπ (B := .of k k⸨X⸩)
-    (i := HahnSeries.ofPowerSeriesAlg ℤ k) HahnSeries.ofPowerSeriesAlg_injective
+    (i := HahnSeries.ofPowerSeriesAlg ℤ k)
+    (by simpa only [HahnSeries.coe_ofPowerSeriesAlg] using HahnSeries.ofPowerSeries_injective)
     (LaurentSeries.ker_unitOrderHom_eq_range_ofPowerSeriesAlg k k) hZ (u := LaurentSeries.unitX)
     (by simpa only [zpow_one] using LaurentSeries.unitOrderHom_unitX_zpow (R := k) 1)
     (range_universalNormalizerCharacterHom_laurentSeries hπ hZ)

@@ -25,7 +25,6 @@ coefficientwise algebra structure of `A⟦Γ⟧`, is the ring map `HahnSeries.of
 * `TauCeti.hahnSeries_isScalarTower_algebra`: for a scalar tower `R → S → A⟦X⟧`, the inherited
   algebra actions of `R` and `S` on `A⟦Γ⟧` form a scalar tower.
 * `HahnSeries.coe_ofPowerSeriesAlg`: `HahnSeries.ofPowerSeriesAlg` is `HahnSeries.ofPowerSeries`.
-* `HahnSeries.ofPowerSeriesAlg_injective`: this algebra map is injective.
 * `HahnSeries.C_mem_range_ofPowerSeries`: constant Hahn series are images of power series.
 -/
 
@@ -49,13 +48,6 @@ theorem coe_ofPowerSeriesAlg (Γ R : Type*) [CommSemiring R] {A : Type*} [Semiri
     [Algebra R A] [Semiring Γ] [PartialOrder Γ] [IsStrictOrderedRing Γ] :
     ⇑(ofPowerSeriesAlg Γ R : A⟦X⟧ →ₐ[R] HahnSeries Γ A) = ofPowerSeries Γ A :=
   rfl
-
-/-- The `R`-algebra map `HahnSeries.ofPowerSeriesAlg` is injective. -/
-theorem ofPowerSeriesAlg_injective {Γ R : Type*} [CommSemiring R] {A : Type*} [Semiring A]
-    [Algebra R A] [Semiring Γ] [PartialOrder Γ] [IsStrictOrderedRing Γ] :
-    Function.Injective (ofPowerSeriesAlg Γ R : A⟦X⟧ →ₐ[R] HahnSeries Γ A) := by
-  rw [coe_ofPowerSeriesAlg]
-  exact ofPowerSeries_injective
 
 /-- A constant Hahn series is the image of a power series. -/
 theorem C_mem_range_ofPowerSeries {Γ R : Type*} [Semiring Γ] [PartialOrder Γ]
