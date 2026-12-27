@@ -680,7 +680,8 @@ theorem IsMorse.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCur
   obtain ⟨p, hp, h⟩ :=
     TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hf2
       (hp.isCompact_preimage_Iic hbdd (f x))
-      (mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2)
+      ((hf2.mdifferentiable two_ne_zero).mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
+        |>.mono_left inter_subset_right)
       fun _ hy ↦ hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hy.1
   exact ⟨p, hp.1, h⟩
 

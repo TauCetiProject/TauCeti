@@ -205,7 +205,8 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
   obtain ⟨p, hpc, hconv⟩ :=
     exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
       hf2 (hp.isCompact_preimage_Iic hbdd (f x))
-      (mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2)
+      ((hf2.mdifferentiable two_ne_zero).mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
+        |>.mono_left inter_subset_right)
       fun y hy ↦ h.exists_mul_abs_sub_le_norm_mgradient_sq hn hy.1
   obtain ⟨a, s, rfl⟩ := h.mem_criticalPoints_iff.1 hpc.1
   exact ⟨a, s, hconv⟩
