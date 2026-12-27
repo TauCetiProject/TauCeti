@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.CodedTree
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Basic.Real.Pointwise
 import TauCeti.Topology.MetricSpace.Pseudo.TriangleBound
 
 /-!
@@ -59,9 +60,11 @@ the fibres of `d_e`, the pseudometric `D*_{e, Z}` is the distance of the Brownia
   `B s u ≤ B s t + B t u`, `B ≤ A_z` and `B s t = 0` whenever `d_g(s, t) = 0`. In particular
   `D*_{g, z}` is a pseudometric (`TauCeti.chainDist_self`, `TauCeti.chainDist_comm`,
   `TauCeti.chainDist_triangle`).
-* `TauCeti.continuous_chainDist`: `D*_{g, z}` is continuous in the two times, as is every
-  function satisfying the triangle inequality and bounded by the continuous function `A_z`
-  (`TauCeti.continuous_uncurry_of_triangle_of_le`).
+* `TauCeti.chainDist_smul`, `TauCeti.chainDist_add_const`: `D*_{g, a z} = a D*_{g, z}` for
+  `a ≥ 0`, and `D*_{g, z + c} = D*_{g, z}` for a constant `c`.
+* `TauCeti.continuous_chainDist`, `Continuous.chainDist`: `D*_{g, z}` is continuous in the two
+  times, as is every function satisfying the triangle inequality and bounded by the continuous
+  function `A_z` (`TauCeti.continuous_uncurry_of_triangle_of_le`).
 * `TauCeti.abs_sub_le_chainDist`, `TauCeti.chainDist_eq_sub_of_forall_le`: if `z` is constant on
   the fibres of `d_g`, then `|z s - z t| ≤ D*_{g, z}(s, t)`, with `D*_{g, z}(s, t) = z s - z t`
   when `z` is smallest at `t` between `s` and `t`.
@@ -325,6 +328,39 @@ theorem chainDist_lt_iff {a : ℝ} :
 
 end Chains
 
+/-- **Translation invariance of the chain costs**: adding a constant to the labels does not change
+the cost of any chain. -/
+@[simp]
+theorem chainCosts_add_const (g z : C(I, ℝ)) (c : ℝ) (s t : I) (k : ℕ) :
+    chainCosts g (z + ContinuousMap.const I c) s t k = chainCosts g z s t k :=
+  Set.ext fun _ ↦ by simp only [mem_chainCosts, arcCost_add_const]
+
+/-- **Translation invariance of the chain distance**: `D*_{g, z + c} = D*_{g, z}` for a
+constant `c`. -/
+@[simp]
+theorem chainDist_add_const (g z : C(I, ℝ)) (c : ℝ) (s t : I) :
+    chainDist g (z + ContinuousMap.const I c) s t = chainDist g z s t := by
+  simp only [chainDist_def, chainCosts_add_const]
+
+open scoped Pointwise in
+/-- Scaling the labels by `a ≥ 0` scales the cost of every chain by `a`. -/
+theorem chainCosts_smul {a : ℝ} (ha : 0 ≤ a) (g z : C(I, ℝ)) (s t : I) (k : ℕ) :
+    chainCosts g (a • z) s t k = a • chainCosts g z s t k := by
+  ext c
+  simp only [mem_chainCosts, mem_smul_set, arcCost_smul ha, ← Finset.mul_sum, smul_eq_mul]
+  constructor
+  · rintro ⟨u, v, hu, hv, hj, rfl⟩
+    exact ⟨_, ⟨u, v, hu, hv, hj, rfl⟩, rfl⟩
+  · rintro ⟨_, ⟨u, v, hu, hv, hj, rfl⟩, rfl⟩
+    exact ⟨u, v, hu, hv, hj, rfl⟩
+
+open scoped Pointwise in
+/-- **Homogeneity of the chain distance**: `D*_{g, a z} = a D*_{g, z}` for `a ≥ 0`. -/
+theorem chainDist_smul {a : ℝ} (ha : 0 ≤ a) (g z : C(I, ℝ)) (s t : I) :
+    chainDist g (a • z) s t = a * chainDist g z s t := by
+  simp only [chainDist_def, chainCosts_smul ha, ← smul_set_iUnion, Real.sInf_smul_of_nonneg ha,
+    smul_eq_mul]
+
 theorem chainDist_nonneg (g z : C(I, ℝ)) (s t : I) : 0 ≤ chainDist g z s t :=
   le_chainDist_iff.2 fun _ _ ↦ nonneg_of_mem_chainCosts
 
@@ -406,6 +442,13 @@ theorem continuous_chainDist (g z : C(I, ℝ)) :
     Continuous fun p : I × I ↦ chainDist g z p.1 p.2 :=
   continuous_uncurry_of_triangle_of_le (by fun_prop) (arcCost_self z) (chainDist_triangle g z)
     (chainDist_le_arcCost g z)
+
+/-- `D*_{g, z}(s, t)` is continuous in the two times `s` and `t`. -/
+@[fun_prop]
+theorem _root_.Continuous.chainDist {X : Type*} [TopologicalSpace X] (g z : C(I, ℝ))
+    {s t : X → I} (hs : Continuous s) (ht : Continuous t) :
+    Continuous fun x ↦ TauCeti.chainDist g z (s x) (t x) :=
+  (continuous_chainDist g z).comp (hs.prodMk ht)
 
 /-- **The radial lower bound.** If the labels `z` are constant on the fibres of `d_g`, then
 `|z s - z t| ≤ D*_{g, z}(s, t)`. -/
