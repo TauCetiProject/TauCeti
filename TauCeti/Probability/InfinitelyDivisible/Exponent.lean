@@ -354,6 +354,13 @@ theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
   push_cast
   ring
 
+/-- The exponent of the pure-jump part of `T` is the integral of the Lévy–Khintchine integrand
+against the Lévy measure of `T`. -/
+@[simp]
+theorem exponent_jumpPart (T : LevyTriplet) (u : ℝ) :
+    T.jumpPart.exponent u = ∫ x, levyIntegrand u x ∂T.levyMeasure := by
+  simp [exponent_def]
+
 /-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite, the
 truncation term integrates separately and
 `ψ(t) = i (b - ∫ x 1_{|x| ≤ 1} dν) t - σ² t² / 2 + ∫ (e^{itx} - 1) dν(x)`. -/

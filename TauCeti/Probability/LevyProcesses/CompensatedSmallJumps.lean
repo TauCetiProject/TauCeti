@@ -9,11 +9,9 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.LevyProcesses.ShellSum
 public import TauCeti.Probability.RandomMeasure.Filtration
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Martingale.MaximalInequality.TwoParameter
 import TauCeti.Probability.PointProcess.Poisson.Covariance
-import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Martingale
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
@@ -72,15 +70,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure 
 
 /-! ### The martingale properties -/
 
-omit [MeasurableSpace Ω] in
-/-- The shell sum is the integral of the marks over `(0, t] × S_n` against `N`, compensated by
-the integral against the intensity `Leb ⊗ ν`. -/
-private theorem compensatedShellSum_eq_sub_setIntegral (n : ℕ) (t : ℝ≥0) (ω : Ω) :
-    compensatedShellSum N ν n t ω = ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂N ω -
-      ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂(nnvolume.prod ν) := by
-  rw [compensatedShellSum_def, Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ r),
-    tsub_zero, smul_eq_mul]
-
 /-- The shell sums `M^{n i}_{t i}` form a martingale when the windows `(0, t i] × S_{n i}` are cut
 out of one measurable set `D` by an increasing family of measurable sets `B i`. -/
 private theorem IsPoissonRandomMeasure.martingale_compensatedShellSum_of_inter_eq {ι : Type*}
@@ -128,21 +117,6 @@ theorem IsPoissonRandomMeasure.martingale_compensatedShellSum_shell
 
 /-! ### The shell sums at a fixed time are Cauchy in `L²` -/
 
-/-- The marks of size at most `1` of the points with times in `(0, t]` are square integrable
-against `Leb ⊗ ν` when `∫_{|r| ≤ 1} r² dν < ∞`. -/
-private theorem memLp_two_indicator_snd
-    (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
-    MemLp ((Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd) 2 (nnvolume.prod ν) := by
-  have hC : MeasurableSet {r : ℝ | |r| ≤ 1} := measurableSet_le measurable_norm measurable_const
-  have : IsFiniteMeasure (nnvolume.restrict (Ioc 0 t)) := ⟨by simp⟩
-  have hsq : MemLp (fun r : ℝ ↦ r) 2 (ν.restrict {r | |r| ≤ 1}) :=
-    (memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2
-      ((lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-        (ae_of_all _ fun r ↦ sq_nonneg r)).1 hν.ne)
-  rw [memLp_indicator_iff_restrict (measurableSet_Ioc.prod hC).nullMeasurableSet,
-    ← Measure.prod_restrict]
-  exact hsq.comp_snd _
-
 /-- For `m ≤ n`, the `L²` distance between the shell sums `M^m_t` and `M^n_t` is at most the
 `L²(Leb ⊗ ν)` norm of the marks of size at most `1` off the shell `S_m`. -/
 private theorem IsPoissonRandomMeasure.eLpNorm_compensatedShellSum_sub_le
@@ -152,33 +126,20 @@ private theorem IsPoissonRandomMeasure.eLpNorm_compensatedShellSum_sub_le
     eLpNorm (compensatedShellSum N ν n t - compensatedShellSum N ν m t) 2 P ≤
       eLpNorm ((Ioc 0 t ×ˢ smallJumpShell m).indicator Prod.snd -
         (Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd) 2 (nnvolume.prod ν) := by
-  have hA (k : ℕ) : MeasurableSet (Ioc 0 t ×ˢ smallJumpShell k) :=
-    measurableSet_Ioc.prod (measurableSet_smallJumpShell k)
-  set g : ℕ → ℝ≥0 × ℝ → ℝ := fun k ↦ (Ioc 0 t ×ˢ smallJumpShell k).indicator Prod.snd with hg
-  have hg₁ (k : ℕ) : Integrable (g k) (nnvolume.prod ν) :=
-    (integrable_indicator_iff (hA k)).2
-      (integrableOn_snd_Ioc_prod_smallJumpShell (measure_smallJumpShell_lt_top hν k) t)
-  have hg₂ (k : ℕ) : MemLp (g k) 2 (nnvolume.prod ν) := by
-    have h := (memLp_two_indicator_snd hν t).indicator (hA k).nullMeasurableSet
-    rwa [indicator_indicator, inter_eq_left.2 (prod_mono subset_rfl (smallJumpShell_subset k))] at h
-  -- The difference of the shell sums is the compensated integral of `g n - g m`.
-  have hsub : compensatedShellSum N ν n t - compensatedShellSum N ν m t =ᵐ[P]
-      fun ω ↦ ∫ p, (g n - g m) p ∂N ω - ∫ p, (g n - g m) p ∂(nnvolume.prod ν) := by
-    filter_upwards [hN.ae_integrable (hg₁ n), hN.ae_integrable (hg₁ m)] with ω hn hm
-    rw [integral_sub' hn hm, integral_sub' (hg₁ n) (hg₁ m), Pi.sub_apply,
-      compensatedShellSum_eq_sub_setIntegral, compensatedShellSum_eq_sub_setIntegral]
-    simp only [hg, integral_indicator (hA _)]
-    ring
-  rw [eLpNorm_congr_ae hsub,
-    hN.eLpNorm_two_integral_sub_integral ((hg₁ n).sub (hg₁ m)) ((hg₂ n).sub (hg₂ m))]
+  rw [funext (compensatedShellSum_eq_integral_indicator_sub n t),
+    funext (compensatedShellSum_eq_integral_indicator_sub m t)]
+  have hg₁ (k : ℕ) := integrable_indicator_snd_Ioc_prod_smallJumpShell
+    (measure_smallJumpShell_lt_top hν k) t
+  have hg₂ (k : ℕ) := memLp_two_indicator_snd_Ioc_prod_smallJumpShell hν k t
+  rw [hN.eLpNorm_two_integral_sub_integral_sub (hg₁ n) (hg₁ m) ((hg₂ n).sub (hg₂ m))]
   refine eLpNorm_mono ((hg₂ n).sub (hg₂ m)).aestronglyMeasurable fun p ↦ ?_
   have hmn' : Ioc 0 t ×ˢ smallJumpShell m ⊆ Ioc 0 t ×ˢ smallJumpShell n :=
     prod_mono subset_rfl (monotone_smallJumpShell hmn)
   have hsub' (k : ℕ) : Ioc 0 t ×ˢ smallJumpShell k ⊆ Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1} :=
     prod_mono subset_rfl (smallJumpShell_subset k)
   by_cases hm : p ∈ Ioc 0 t ×ˢ smallJumpShell m
-  · simp [hg, indicator_of_mem hm, indicator_of_mem (hmn' hm), indicator_of_mem (hsub' m hm)]
-  · simp only [hg, Pi.sub_apply, indicator_of_notMem hm, sub_zero, zero_sub, norm_neg]
+  · simp [indicator_of_mem hm, indicator_of_mem (hmn' hm), indicator_of_mem (hsub' m hm)]
+  · simp only [Pi.sub_apply, indicator_of_notMem hm, sub_zero, zero_sub, norm_neg]
     exact norm_indicator_le_of_subset (hsub' n) _ _
 
 /-- **The shell sums at a fixed time are Cauchy in `L²`.** For a Poisson random measure `N` of
@@ -188,27 +149,10 @@ theorem IsPoissonRandomMeasure.tendsto_iSup_eLpNorm_compensatedShellSum_sub
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
     Tendsto (fun m ↦ ⨆ n ≥ m,
-      eLpNorm (compensatedShellSum N ν n t - compensatedShellSum N ν m t) 2 P) atTop (𝓝 0) := by
-  have hsub (k : ℕ) : Ioc 0 t ×ˢ smallJumpShell k ⊆ Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1} :=
-    prod_mono subset_rfl (smallJumpShell_subset k)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) ENNReal.ofNat_ne_top (.of_forall fun m ↦
-      (measurable_snd.indicator
-        (measurableSet_Ioc.prod (measurableSet_smallJumpShell m))).aestronglyMeasurable)
-      (memLp_two_indicator_snd hν t) (.of_forall fun m ↦ ae_of_all _ fun p ↦ ?_)
-      (ae_of_all _ fun p ↦ ?_)) (fun _ ↦ zero_le)
-    fun m ↦ iSup₂_le fun n hn ↦ hN.eLpNorm_compensatedShellSum_sub_le hν t hn
-  · by_cases hp : p ∈ Ioc 0 t ×ˢ smallJumpShell m
-    · simp [indicator_of_mem hp, indicator_of_mem (hsub m hp)]
-    · simp [indicator_of_notMem hp]
-  · have hmono : Monotone fun m ↦ Ioc 0 t ×ˢ smallJumpShell m :=
-      fun _ _ h ↦ prod_mono subset_rfl (monotone_smallJumpShell h)
-    -- The union of the shells misses only the mark `0`, which contributes nothing.
-    have hlim : (⋃ m, Ioc 0 t ×ˢ smallJumpShell m).indicator Prod.snd p =
-        (Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd p := by
-      rw [← prod_iUnion, iUnion_smallJumpShell]
-      by_cases h0 : p.2 = 0 <;> simp [indicator_apply, h0]
-    exact hlim ▸ (hmono.tendsto_indicator _ Prod.snd p).mono_right (pure_le_nhds _)
+      eLpNorm (compensatedShellSum N ν n t - compensatedShellSum N ν m t) 2 P) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_eLpNorm_indicator_snd_Ioc_prod_smallJumpShell_sub hν t) (fun _ ↦ zero_le)
+    fun _ ↦ iSup₂_le fun _ hn ↦ hN.eLpNorm_compensatedShellSum_sub_le hν t hn
 
 /-! ### Uniform convergence -/
 
