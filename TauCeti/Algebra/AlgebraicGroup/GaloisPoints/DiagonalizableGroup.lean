@@ -7,23 +7,23 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 
 /-!
 # Galois cohomology of split tori
 
-The diagonalizable group `D(M)` over `k` has the coordinate Hopf algebra `k[M]`, and its group of
-`L`-valued points is the group of characters `M →* Lˣ`, on which `Gal(L/k)` acts through the values.
+For any group `M`, algebra maps from the Hopf algebra `k[M]` to `L` correspond to characters
+`M →* Lˣ`. The automorphisms of `L` over `k` act on the values of the characters.
+For abelian `M`, the group algebra is the coordinate algebra of the diagonalizable group `D(M)`.
 If `M` is a free abelian group, a cocycle with values in the characters is a family of cocycles with
 values in `Lˣ`, one for each element of a basis of `M`. So Hilbert 90 gives
 `H¹(Gal(L/k), D(M)(L)) = 1` for each Galois extension `L/k` of fields, finite or infinite.
 
 ## Main definitions
 
-* `TauCeti.GaloisPoints.characterEquiv`: the isomorphism of `D(M)(L)` with `M →* Lˣ`.
+* `TauCeti.GaloisPoints.characterEquiv`: the character description for any group `M`.
 
 ## Main results
 
@@ -50,8 +50,8 @@ section Characters
 
 variable (k M L : Type*) [CommSemiring k] [Group M] [CommSemiring L] [Algebra k L]
 
-/-- The `L`-valued points of the diagonalizable group `D(M)` over `k`, with coordinate Hopf algebra
-`k[M]`, are the characters `M →* Lˣ`. -/
+/-- For any group `M`, the `L`-valued points of the Hopf algebra `k[M]` are characters `M →* Lˣ`.
+For abelian `M`, these are the points of the diagonalizable group `D(M)`. -/
 noncomputable def characterEquiv : GaloisPoints k (MonoidAlgebra k M) L ≃* (M →* Lˣ) :=
   (equiv k (MonoidAlgebra k M) L).symm.trans DiagonalizableGroup.pointsMulEquiv
 
@@ -67,24 +67,22 @@ theorem characterEquiv_apply_coe (x : GaloisPoints k (MonoidAlgebra k M) L) (m :
 
 /-- The point of a character `χ` is the algebra homomorphism `k[M] → L` that extends `χ`. -/
 @[simp]
-theorem ofConv_equiv_symm_characterEquiv_symm (χ : M →* Lˣ) :
+theorem _root_.MonoidHom.ofConv_equiv_symm_characterEquiv_symm (χ : M →* Lˣ) :
     ((equiv k (MonoidAlgebra k M) L).symm ((characterEquiv k M L).symm χ)).ofConv =
       DiagonalizableGroup.point χ := by
-  rw [characterEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.symm_apply_apply,
-    DiagonalizableGroup.pointsMulEquiv_symm_apply, ofConv_toConv]
+  simp [characterEquiv, ofConv_toConv]
 
-/-- The Galois action on the points of `D(M)` is the action on the values of the characters. -/
+/-- An automorphism of `L` over `k` acts on the values of the corresponding character. -/
 @[simp]
-theorem characterEquiv_smul_apply (σ : L ≃ₐ[k] L) (x : GaloisPoints k (MonoidAlgebra k M) L)
-    (m : M) : characterEquiv k M L (σ • x) m = σ • characterEquiv k M L x m := by
+theorem characterEquiv_smul_apply (x : GaloisPoints k (MonoidAlgebra k M) L)
+    (σ : L ≃ₐ[k] L) (m : M) : characterEquiv k M L (σ • x) m = σ • characterEquiv k M L x m := by
   ext
   simp [AlgEquiv.smul_units_def]
 
-/-- The homomorphism `D(N) → D(M)` of a group homomorphism `φ : M →* N` is the restriction of
-characters along `φ`. -/
+/-- Precomposition with the map `k[M] → k[N]` induced by `φ` restricts characters along `φ`. -/
 @[simp]
-theorem characterEquiv_map {N : Type*} [Group N] (φ : M →* N)
-    (x : GaloisPoints k (MonoidAlgebra k N) L) :
+theorem characterEquiv_map {N : Type*} [Group N]
+    (x : GaloisPoints k (MonoidAlgebra k N) L) (φ : M →* N) :
     characterEquiv k M L (map L (MonoidAlgebra.mapDomainBialgHom k φ) x) =
       (characterEquiv k N L x).comp φ := by
   ext
@@ -95,16 +93,6 @@ end Characters
 section Cohomology
 
 variable {k L : Type*} [Field k] [Field L] [Algebra k L]
-
-/-- If the affine groups with coordinate Hopf algebras `A` and `B` are isomorphic and `H¹` is
-trivial for `B`, then it is trivial for `A`. -/
-theorem subsingleton_nonabelianH1_of_bialgEquiv {A B : Type*} [Semiring A]
-    [_root_.HopfAlgebra k A] [Semiring B] [_root_.HopfAlgebra k B] (e : A ≃ₐc[k] B)
-    [Subsingleton (NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k B L))] :
-    Subsingleton (NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k A L)) :=
-  (NonabelianH1.map_leftInverse (ψ := .id _) (ψ' := .id _) (φ := map L e.symm.toBialgHom)
-    (φ' := map L e.toBialgHom) (fun σ x ↦ map_smul _ σ x) (fun σ x ↦ map_smul _ σ x)
-    (fun _ ↦ rfl) fun x ↦ by ext; simp).injective.subsingleton
 
 variable (k L) in
 /-- **Hilbert 90 for split tori.** For a Galois extension `L/k`, finite or infinite, and a free
@@ -132,8 +120,7 @@ instance subsingleton_nonabelianH1_monoidAlgebra [IsGalois k L] (M : Type*) [Com
   -- `h` is the goal, written with the characters instead of the additive maps made from them.
   have h : characterEquiv k M L (f σ) (b i).toMul = characterEquiv k M L
       (((characterEquiv k M L).symm χ)⁻¹ * σ • (characterEquiv k M L).symm χ) (b i).toMul := by
-    rw [map_mul, mul_apply, map_inv, inv_apply, characterEquiv_smul_apply,
-      MulEquiv.apply_symm_apply, hχ, ← hx i σ, div_eq_inv_mul]
+    simpa [hχ, div_eq_inv_mul] using (hx i σ).symm
   exact h
 
 end Cohomology
@@ -154,6 +141,6 @@ theorem splitTorusCommHopfAlgProperty.subsingleton_nonabelianH1 {k : Type u} [Fi
   let e' : (ULift.{u} (Fin n) →₀ ℤ) ≃ₗ[ℤ] Additive (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :=
     (AddEquiv.additiveMultiplicative _).symm.toIntLinearEquiv
   have := Module.Free.of_equiv e'
-  exact GaloisPoints.subsingleton_nonabelianH1_of_bialgEquiv e.symm
+  exact e.symm.subsingleton_nonabelianH1_galoisPoints
 
 end TauCeti

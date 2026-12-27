@@ -143,10 +143,8 @@ theorem natCast_dvd_iff_reductionModP_eq_zero (y : AMax p ε) :
     (p : AMax p ε) ∣ y ↔ reductionModP p ε hξ y = 0 := by
   refine ⟨reductionModP_eq_zero_of_natCast_dvd p ε hξ, fun hy ↦ ?_⟩
   -- `y` is congruent modulo `p` to some `P(ξ / p)` with `P` over `W(S)`.
-  obtain ⟨y₀, hy₀⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (Submodule.fg_span_singleton _) 1 y
-  rw [pow_one, Ideal.map_span, Set.image_singleton, map_natCast,
-    Ideal.mem_span_singleton] at hy₀
+  obtain ⟨y₀, hy₀⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub y 1
+  rw [pow_one, map_natCast] at hy₀
   obtain ⟨P, rfl⟩ : ∃ P : W[X], aeval (AMaxPre.xiDivP p ε) P = y₀ := by
     refine (AlgHom.mem_range _).mp ?_
     rw [← Algebra.adjoin_singleton_eq_range_aeval, AMaxPre.adjoin_xiDivP_eq_top]

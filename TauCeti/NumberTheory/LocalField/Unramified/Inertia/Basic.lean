@@ -97,6 +97,8 @@ of `I_K`, and each of them generates `G_K` topologically together with `I_K`.
 * `TauCeti.unramifiedZHatHom_surjective`, `TauCeti.ker_unramifiedZHatHom`,
   `TauCeti.unramifiedZHatHom_eq_gen_iff`: the projection `G_K → ℤ̂` is surjective with kernel
   `I_K`, and sends `σ` to `zHat.gen` exactly when `σ` is an arithmetic Frobenius lift.
+* `TauCeti.unramifiedDegree_eq_symm_gen_inv_iff`: the class of `Φ` in `G_K ⧸ I_K ≃ ℤ̂` is
+  `zHat.gen⁻¹` exactly when `Φ⁻¹` is an arithmetic Frobenius lift.
 * `TauCeti.exists_eq_comp_unramifiedZHatHom`: a continuous homomorphism on `G_K` trivial on `I_K`
   factors through `G_K → ℤ̂`.
 
@@ -613,6 +615,14 @@ theorem unramifiedZHatHom_eq_gen_iff {σ : Field.absoluteGaloisGroup K} :
 theorem unramifiedZHatHom_apply_of_isArithFrobeniusLift {σ : Field.absoluteGaloisGroup K}
     (hσ : IsArithFrobeniusLift K σ) : unramifiedZHatHom K σ = zHat.gen :=
   unramifiedZHatHom_eq_gen_iff.2 hσ
+
+/-- **Geometric normalization.** The class of `Φ` in `G_K ⧸ I_K ≃ ℤ̂` is the inverse of the class of
+`zHat.gen` exactly when `Φ⁻¹` is an arithmetic Frobenius lift. -/
+theorem unramifiedDegree_eq_symm_gen_inv_iff {Φ : Field.absoluteGaloisGroup K} :
+    unramifiedDegree K Φ = ((unramifiedQuotientEquivZHat K).symm zHat.gen)⁻¹ ↔
+      IsArithFrobeniusLift K Φ⁻¹ := by
+  rw [← inv_inj, inv_inv, ← map_inv, ContinuousMulEquiv.eq_symm_apply,
+    unramifiedQuotientEquivZHat_unramifiedDegree, unramifiedZHatHom_eq_gen_iff]
 
 variable (K) in
 /-- The unramified projection sends the chosen Frobenius lift `arithFrobLift K` to the generator

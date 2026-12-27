@@ -37,7 +37,7 @@ universe u
 /-- **Each pure inner twist of a split torus is trivial**, for a Galois extension `L/k`. -/
 theorem nonempty_iso_trivial_of_splitTorus {k L : Type u} [Field k] [Field L] [Algebra k L]
     [IsGalois k L] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hH : splitTorusCommHopfAlgProperty k H) (P : PureInnerTwist H.obj L) :
+    (P : PureInnerTwist H.obj L) (hH : splitTorusCommHopfAlgProperty k H) :
     Nonempty (P ≅ trivial H.obj L) :=
   have := hH.subsingleton_nonabelianH1 L
   nonempty_iso_trivial_iff.2 (Subsingleton.elim _ _)
