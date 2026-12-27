@@ -12,17 +12,18 @@ public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
 # The maximal flow of the suspension vector field
 
 Let `φ` be a diffeomorphism of a locally compact Hausdorff smooth manifold. On its mapping
-torus, the suspension vector field `T = ∂_t` is complete. Its maximal flow translates the real
-coordinate of a representative by the elapsed time, and the flow of `-T` translates it by the
-opposite amount. In particular, if `φ^d x = x`, then the orbit through `[t, x]` returns to
-`[t, x]` at time `d`. These descriptions allow manifolds with boundary.
+torus, both the suspension vector field `T = ∂_t` and its negative are complete. The maximal
+flow of `T` translates the real coordinate of a representative by the elapsed time, and that of
+`-T` translates it by the opposite amount. In particular, if `φ^d x = x`, then the orbit through
+`[t, x]` returns to `[t, x]` at time `d`. These descriptions allow manifolds with boundary.
 
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.flowOf_timeVectorField`: the flow of `T` is the suspension flow.
 * `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField`: the flow of `-T` is the suspension flow
   run backwards.
-* `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField`: `T` is complete.
+* `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField` and
+  `TauCeti.SmoothMappingTorus.isCompleteVectorField_neg_timeVectorField`: both fields are complete.
 * `TauCeti.SmoothMappingTorus.flowOf_timeVectorField_mk_of_isPeriodicPt`: periodic points of `φ`
   give returns of the suspension flow.
 
@@ -52,11 +53,22 @@ theorem isCompleteVectorField_timeVectorField : IsCompleteVectorField (timeVecto
   isCompleteVectorField_of_forall_exists_isMIntegralCurve fun y ↦
     ⟨fun s ↦ flow φ s y, by simp, isMIntegralCurve_flow φ y⟩
 
-/-- Every pair of a time and a point lies in the domain of the flow of the suspension vector
-field. -/
+/-- Reversing the suspension orbits gives a global integral curve of `-T` through every point. -/
+theorem isCompleteVectorField_neg_timeVectorField : IsCompleteVectorField (-timeVectorField φ) :=
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun y ↦
+    ⟨fun s ↦ flow φ (-s) y, by simp, (isMIntegralCurve_flow φ y).comp_neg⟩
+
+/-- The maximal flow of the suspension field is defined at every time and point. -/
+@[simp high]
 theorem mem_flowDomain_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     (s, y) ∈ flowDomain (timeVectorField φ) :=
   (isCompleteVectorField_timeVectorField φ).mem_flowDomain s y
+
+/-- The maximal flow of the negative suspension field is defined at every time and point. -/
+@[simp high]
+theorem mem_flowDomain_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
+    (s, y) ∈ flowDomain (-timeVectorField φ) :=
+  (isCompleteVectorField_neg_timeVectorField φ).mem_flowDomain s y
 
 /-- The maximal flow of `T` is the suspension flow, sending `[t, x]` to `[t + s, x]` at time `s`. -/
 @[simp high]
