@@ -169,12 +169,15 @@ theorem unitEdgeAndPoint_cond (i j : Fin 3) :
     unitEdgeAndPoint.cond i j = ![![0, 1, 0], ![1, 0, 0], ![0, 0, 0]] i j :=
   (rfl)
 
-/-- The isolated vertex makes the unit edge with an isolated vertex disconnected, so all its
-effective resistances are the junk value `0`. -/
-theorem effResistance_unitEdgeAndPoint (a z : Fin 3) : unitEdgeAndPoint.effResistance a z = 0 := by
-  refine unitEdgeAndPoint.effResistance_eq_zero_of_not_connected (fun h => ?_) a z
+/-- The unit edge with an isolated vertex is not connected. -/
+theorem not_connected_unitEdgeAndPoint : ¬unitEdgeAndPoint.graph.Connected := fun h => by
   simpa [weight_eq_sum, Fin.sum_univ_three, unitEdgeAndPoint_cond] using
     weight_pos_of_preconnected unitEdgeAndPoint h.preconnected 2
+
+/-- The unit edge with an isolated vertex is not connected, so all its effective resistances are
+the junk value `0`. -/
+theorem effResistance_unitEdgeAndPoint (a z : Fin 3) : unitEdgeAndPoint.effResistance a z = 0 :=
+  unitEdgeAndPoint.effResistance_eq_zero_of_not_connected not_connected_unitEdgeAndPoint a z
 
 /-- **Dirichlet's principle needs connectivity**: on the unit edge `01` with an isolated vertex,
 the least energy of a potential equal to `1` at `0` and `0` at `1` is `1`, while
