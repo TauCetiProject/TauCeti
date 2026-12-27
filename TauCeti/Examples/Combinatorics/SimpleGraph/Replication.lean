@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Replicate
 import Mathlib.Combinatorics.SimpleGraph.FiveWheelLike
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # Examples of vertex replication
@@ -80,13 +79,6 @@ private theorem not_threeColorable_replicate : ¬(graph.replicate 1).Colorable 3
       simp [isNClique_iff, isClique_insert, graph, fromRel_adj]
   exact hw.not_colorable_succ
 
-private theorem threeColorable_old :
-    ((graph.replicate 1).induce ({none} : Set (Option (Fin 6)))ᶜ).Colorable 3 := by
-  rw [← Set.compl_range_some, compl_compl]
-  have he : ⇑(Embedding.replicateSome graph 1) = some := funext Embedding.replicateSome_apply
-  rw [← he]
-  exact (colorable_congr (Embedding.replicateSome graph 1).isoInduceRange).mp threeColorable
-
 private theorem cliqueNum_replicate : (graph.replicate 1).cliqueNum = 3 := by
   have ht := (Embedding.replicateSome graph 1).toHom.isNClique_image
     (show graph.IsNClique 3 {2, 3, 4} from ⟨triangle, by decide⟩)
@@ -110,7 +102,7 @@ private theorem cliqueNum_replicate : (graph.replicate 1).cliqueNum = 3 := by
     · have h2 : some 2 ∉ s := fun h2 ↦
         absurd (replicate_adj_some_some.mp (hs h2 hi (by decide))) (by decide)
       simp [j, h2]
-  · have h := threeColorable_old.card_le_of_pairwise_adj
+  · have h := (threeColorable.induce_compl_none_replicate 1).card_le_of_pairwise_adj
       (fun v : s ↦ ⟨v.val, fun e ↦ hn (e ▸ v.property)⟩) (by
         intro u v huv
         exact hs u.property v.property (fun e ↦ huv (Subtype.ext e)))
@@ -127,11 +119,9 @@ theorem exists_replication_counterexample :
       (by simpa using triangle.card_le_cliqueNum)
   refine ⟨threeColorable.chromaticNumber_le.antisymm ?_, hω, ?_, cliqueNum_replicate⟩
   · simpa using triangle.card_le_chromaticNumber
-  · have hs : (graph.replicate 1).IsIndepSet {none} := Set.pairwise_singleton _ _
-    have hc := hs.colorable_succ threeColorable_old
-    have hχ : (graph.replicate 1).chromaticNumber = (↑(3 : ℕ) + 1) :=
+  · have hχ : (graph.replicate 1).chromaticNumber = (↑(3 : ℕ) + 1) :=
       (chromaticNumber_eq_iff_colorable_not_colorable (n := 3)).mpr
-        ⟨hc, not_threeColorable_replicate⟩
+        ⟨threeColorable.replicate 1, not_threeColorable_replicate⟩
     rw [hχ, ← Nat.cast_add_one]
     exact Nat.cast_ofNat
 
