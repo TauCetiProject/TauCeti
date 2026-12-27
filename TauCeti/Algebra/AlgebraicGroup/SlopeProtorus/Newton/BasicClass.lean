@@ -244,10 +244,9 @@ theorem isBasic_mk_diagonal_zpow_iff (hπ : Irreducible π) (μ : Fin n → ℤ)
     IsBasic (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) ↔
       ∀ i j, μ i = μ j := by
   rw [isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes hπ (s := fun i ↦ (μ i : ℚ))
-    (by rw [hb]; exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow _ _ μ)]
-  refine ⟨fun ⟨q, hq⟩ i j ↦ Int.cast_injective ((hq i).trans (hq j).symm), fun h ↦ ?_⟩
-  rcases isEmpty_or_nonempty (Fin n) with _ | ⟨⟨i⟩⟩
-  exacts [⟨0, isEmptyElim⟩, ⟨μ i, fun j ↦ congrArg _ (h j i)⟩]
+    (by rw [hb]; exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow _ _ μ),
+    ← Function.isConst_iff_exists_forall_eq, Function.isConst_iff]
+  simp only [Int.cast_inj]
 
 end GeneralLinear
 

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 
 /-!
 # The slope protorus
@@ -290,11 +291,18 @@ theorem character_comp_injective {q : ℚ} (hq : q ≠ 0) {H : Type*} [Semiring 
 theorem exists_comp_character_eq_id {q : ℚ} (hq : q ≠ 0) :
     ∃ ρ : CoordinateRing R →ₗ[R] R[T;T⁻¹],
       ρ ∘ₗ (character R q : R[T;T⁻¹] →ₐ[R] CoordinateRing R).toLinearMap = .id := by
-  have hinj : Function.Injective fun n : ℤ ↦ ofAdd (n * q) := fun m n h ↦ by simpa [hq] using h
-  refine ⟨(AddMonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap ∘ₗ
-    Finsupp.lcomapDomain _ hinj ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap, ?_⟩
-  ext n m
-  simp
+  have hinj := (AddMonoidHom.toMultiplicative_injective_iff (zmultiplesHom ℚ q)).mpr
+    (smul_left_injective ℤ hq)
+  refine ⟨(AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toLinearEquiv.toLinearMap ∘ₗ
+    MonoidAlgebra.comapDomainLinearMap _ hinj, LinearMap.ext fun x ↦ ?_⟩
+  have h (f : Multiplicative ℤ →* Multiplicative ℚ) (hf : Function.Injective f)
+      (y : MonoidAlgebra R (Multiplicative ℤ)) :
+      MonoidAlgebra.comapDomainLinearMap f hf (MonoidAlgebra.mapDomainBialgHom R f y) = y := by
+    ext
+    simp [Finsupp.mapDomain_apply_of_injective hf]
+  simp only [character_def, toDiagonalizable_def, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    BialgHom.coe_toAlgHom, BialgHom.comp_apply, h]
+  exact BialgEquiv.symm_apply_apply _ x
 
 /-- Characters of different slopes are different. In particular a character whose slope is not an
 integer differs from every character of integral slope. -/
@@ -404,7 +412,8 @@ theorem val_pointsMulEquiv_apply_eq_character (f : WithConv (CoordinateRing R �
   simp
 
 /-- The character of slope `q` sends a point `z` of `D` to the unit `z([q])`. -/
-theorem pointsMulEquiv_mapDomain_character (q : ℚ) (z : WithConv (CoordinateRing R →ₐ[R] A)) :
+theorem multiplicativeGroupPointsMulEquiv_mapDomain_character (q : ℚ)
+    (z : WithConv (CoordinateRing R →ₐ[R] A)) :
     MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain (character R q) z) =
       DiagonalizableGroup.pointsMulEquiv (R := R) z (ofAdd q) := by
   refine Units.ext ?_

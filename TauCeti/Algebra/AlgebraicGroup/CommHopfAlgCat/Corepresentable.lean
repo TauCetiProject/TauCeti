@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 public import TauCeti.CategoryTheory.Yoneda
 
@@ -51,11 +50,6 @@ monoidal category `(CommAlgCat R)ᵒᵖ`, an instance of Mathlib's
 * `CategoryTheory.NatTrans.homToCommHopfAlgCatOfCorepresentableBy` and
   `CategoryTheory.NatTrans.homFromCommHopfAlgCatOfCorepresentableBy`: morphisms of Hopf algebras
   from natural transformations of functors of points, with their formulas on points.
-* `TauCeti.CommHopfAlgCat.hom_app_mapDomain_homOfPointsMap_comp_inv`,
-  `TauCeti.CommHopfAlgCat.bialgHom_ext_of_pointsIso` and
-  `TauCeti.CommHopfAlgCat.isCentralPoint_homOfPointsMap_comp_inv`: homomorphisms to an affine group
-  whose functor of points is identified with a group functor `F`. They are given by natural
-  transformations to `F` and determined by them, and they are central if the values are.
 
 ## See also
 
@@ -76,56 +70,6 @@ open Opposite WithConv TauCeti TauCeti.CommHopfAlgCat
 open scoped CategoryTheory.MonObj
 
 universe u
-
-namespace TauCeti.CommHopfAlgCat
-
-open _root_.CategoryTheory
-
-variable {R : Type u} [CommRing R] {J K : _root_.CommHopfAlgCat.{u} R}
-  {F : CommAlgCat.{u} R ⥤ GrpCat.{u}}
-  (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅ F)
-  (β : HopfAlgebra.pointsFunctor (R := R) (H := K) ⟶ F)
-
-/-- Let the affine group `Spec J` represent the group functor `F` through `α`. The homomorphism
-`Spec K → Spec J` that a natural transformation `β` from the points of `Spec K` to `F` defines is
-`β` on points. -/
-theorem hom_app_mapDomain_homOfPointsMap_comp_inv (A : CommAlgCat.{u} R)
-    (x : WithConv (K →ₐ[R] A)) :
-    α.hom.app A (BialgHom.mapDomain (homOfPointsMap (β ≫ α.inv)).hom x) = β.app A x := by
-  have h := congrArg (fun τ ↦ τ.app A x) (mapPointsFunctor_homOfPointsMap (β ≫ α.inv))
-  exact (congrArg (α.hom.app A) h).trans
-    (ConcreteCategory.congr_hom (α.inv_hom_id_app A) (β.app A x))
-
-/-- Let the affine group `Spec J` represent the group functor `F` through `α`. Two homomorphisms
-from an affine group `Spec K` to `Spec J` are equal if they induce the same maps from the points of
-`Spec K` to `F`. -/
-theorem bialgHom_ext_of_pointsIso {K : Type u} [CommRing K] [HopfAlgebra R K] {f g : J →ₐc[R] K}
-    (hfg : ∀ (A : CommAlgCat.{u} R) (x : WithConv (K →ₐ[R] A)),
-      α.hom.app A (BialgHom.mapDomain f x) = α.hom.app A (BialgHom.mapDomain g x)) : f = g := by
-  refine BialgHom.ext fun x ↦ ?_
-  have h := (ConcreteCategory.bijective_of_isIso (α.hom.app (CommAlgCat.of R K))).1
-    (hfg (CommAlgCat.of R K) (toConv (AlgHom.id R K)))
-  rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp,
-    AlgHom.id_comp] at h
-  exact DFunLike.congr_fun (toConv_injective h) x
-
-/-- Let the affine group `Spec J` represent the group functor `F` through `α`. If the values of a
-natural transformation `β` from the points of `Spec K` to `F` are central in the groups `F(A)`, then
-the homomorphism `Spec K → Spec J` that `β` defines is central. -/
-theorem isCentralPoint_homOfPointsMap_comp_inv
-    (hβ : ∀ (A : CommAlgCat.{u} R) (x : WithConv (K →ₐ[R] A)),
-      β.app A x ∈ Subgroup.center (F.obj A)) :
-    HopfAlgebra.IsCentralPoint (toConv (homOfPointsMap (β ≫ α.inv)).hom.toAlgHom) := by
-  refine (HopfAlgebra.isCentralPoint_def _).2 fun B _ _ φ g ↦ ?_
-  let A := CommAlgCat.of R B
-  have h := hom_app_mapDomain_homOfPointsMap_comp_inv α β A (toConv φ)
-  have hc := Subgroup.mem_center_iff.1 (hβ A (toConv φ)) (α.hom.app A g)
-  rw [← h] at hc
-  rw [← BialgHom.mapDomain_toConv]
-  refine (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1 ?_
-  exact ((map_mul (α.hom.app A).hom _ _).trans hc.symm).trans (map_mul (α.hom.app A).hom _ _).symm
-
-end TauCeti.CommHopfAlgCat
 
 namespace CategoryTheory
 
@@ -261,6 +205,6 @@ theorem NatTrans.mapDomain_homFromCommHopfAlgCatOfCorepresentableBy
     BialgHom.mapDomain (α.homFromCommHopfAlgCatOfCorepresentableBy (e := e)).hom x =
       (F.commHopfAlgCatOfCorepresentableByPointsMulEquiv e A).symm (α.app A x) :=
   (MulEquiv.eq_symm_apply _).2 <|
-    hom_app_mapDomain_homOfPointsMap_comp_inv (F.commHopfAlgCatOfCorepresentableByPointsIso e) α A x
+    (F.commHopfAlgCatOfCorepresentableByPointsIso e).hom_app_mapDomain_homOfPointsMap_comp_inv α A x
 
 end CategoryTheory

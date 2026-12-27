@@ -181,13 +181,47 @@ noncomputable def frobeniusCentralizerPointsIso :
       (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm
         (frobeniusCentralizerPointsMulEquiv h hϖ A x))).symm
 
-/-- On points, `frobeniusCentralizerPointsIso` is `frobeniusCentralizerPointsMulEquiv`. -/
+/-- The component of `frobeniusCentralizerPointsIso` at `A` is
+`frobeniusCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem frobeniusCentralizerPointsIso_hom_app (A : CommAlgCat.{w} E) :
+    (frobeniusCentralizerPointsIso h hϖ).hom.app A =
+      GrpCat.ofHom ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+        (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).toMonoidHom :=
+  (rfl)
+
+/-- The component of the inverse of `frobeniusCentralizerPointsIso` at `A` is the inverse of
+`frobeniusCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem frobeniusCentralizerPointsIso_inv_app (A : CommAlgCat.{w} E) :
+    (frobeniusCentralizerPointsIso h hϖ).inv.app A =
+      GrpCat.ofHom ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+        (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).symm.toMonoidHom :=
+  (rfl)
+
+/-- On points, `frobeniusCentralizerPointsIso` is `frobeniusCentralizerPointsMulEquiv`.
+
+This is not a `simp` lemma, because `frobeniusCentralizerPointsIso_hom_app` already rewrites its
+left side. -/
 theorem coe_frobeniusCentralizerPointsIso_hom_app_apply (A : CommAlgCat.{w} E)
     (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
     Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange (frobenius E) A
         (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))
       ((frobeniusCentralizerPointsIso h hϖ).hom.app A x) =
         frobeniusCentralizerPointsMulEquiv h hϖ A x :=
+  (rfl)
+
+/-- On points, the inverse of `frobeniusCentralizerPointsIso` is the inverse of
+`frobeniusCentralizerPointsMulEquiv`.
+
+This is not a `simp` lemma, because `frobeniusCentralizerPointsIso_inv_app` already rewrites its
+left side. -/
+theorem frobeniusCentralizerPointsIso_inv_app_apply (A : CommAlgCat.{w} E)
+    (y : AlgHom.twistedCentralizerBaseChange (frobenius E : Breve E →ₐ[E] Breve E) A
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)) :
+    (frobeniusCentralizerPointsIso h hϖ).inv.app A y =
+      (frobeniusCentralizerPointsMulEquiv h hϖ A).symm
+        (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _) y) :=
   (rfl)
 
 end Points

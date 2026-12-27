@@ -431,7 +431,7 @@ theorem coe_cocharacterCentralizerHom_baseChangeCocharacter {l₀ : H →ₐc[E]
       mapValue (includeLeft : A →ₐ[E] A ⊗[E] L) (Cocharacter.pointsHom A l₀ u) := by
   let _ : Algebra L (A ⊗[E] L) := Algebra.TensorProduct.rightAlgebra
   have h₀ := mapValue_cocharacterCentralizerHom hπ hσπ h hl₀ (AlgHom.id E (A ⊗[E] L))
-    (AlgHom.ext fun _ ↦ rfl) u
+    (by ext a; simp [Algebra.TensorProduct.right_algebraMap_apply]) u
   rw [AlgHom.mapValue_id, MonoidHom.id_apply, AlgHom.id_comp] at h₀
   rw [h₀, MulEquiv.symm_apply_eq, Cocharacter.mapValue_pointsHom,
     Cocharacter.baseChangePointsMulEquiv_pointsHom]
@@ -518,9 +518,8 @@ theorem newtonCentralizerHom_mapDomain_scale (z : WithConv (CoordinateRing E →
   -- The two scalars are the values at `z` of the characters `[q r]` and `[1] ^ m`.
   have hz : (BialgHom.mapDomain (scale E r) z).ofConv (MonoidAlgebra.single (ofAdd q) 1) =
       ((DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1) ^ m : Aˣ) : A) := by
-    rw [BialgHom.mapDomain_apply_apply, scale_single, toAdd_ofAdd, ← hm,
-      ← DiagonalizableGroup.charOfPoint_apply_coe, ← DiagonalizableGroup.pointsMulEquiv_apply,
-      ← map_zpow, ← ofAdd_zsmul, zsmul_one]
+    rw [← map_zpow, ← ofAdd_zsmul]
+    simp [← hm]
   rw [endOfPoint_cocharacterCentralizerHom _ _ _ _ _ hvm,
     endOfPoint_newtonCentralizerHom _ _ _ _ hv, hz]
 

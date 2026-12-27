@@ -16,7 +16,7 @@ Let `E` be a nonarchimedean local field with uniformizer `π`, `Breve E` the com
 maximal unramified extension, `σ` the Frobenius, `G` an affine group over `E` and `b ∈ G(Breve E)`.
 Let the affine group `J_b` over `E` represent the `σ`-centralizer functor of `b`, and let
 `ν_{b,J} : D → J_b` be its central Newton morphism
-(`TauCeti.MaxUnramifiedCompletion.centralNewtonHom`).
+(`CategoryTheory.Iso.centralNewtonHom`).
 
 If `b` is decent of period `r`, then `r ν_{b,J}` is a central cocharacter of `J_b`. Its value at `π`
 is the element `b σ(b) ⋯ σ^(r-1)(b)` of `J_b(E) ⊆ G(Breve E)`. For a decent point the group `J_b`
@@ -35,12 +35,12 @@ Then `r ν_{b,J}` sends a unit `u` of an `E`-algebra `A` to the diagonal matrix 
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.mapValue_lid_hom_app_centralCocharacter`: the value of
+* `CategoryTheory.Iso.mapValue_lid_hom_app_centralCocharacter`: the value of
   `r ν_{b,J}` at a uniformizer, for a decent point.
-* `TauCeti.MaxUnramifiedCompletion.pointsMulEquiv_hom_app_centralCocharacter`: the values of
+* `CategoryTheory.Iso.pointsMulEquiv_hom_app_centralCocharacter`: the values of
   `r ν_{b,J}` for decent points of `GL_n` with a diagonal cocharacter, and the cases
-  `TauCeti.MaxUnramifiedCompletion.pointsMulEquiv_hom_app_centralCocharacter_of_eq_antidiagonal` and
-  `TauCeti.MaxUnramifiedCompletion.pointsMulEquiv_hom_app_centralCocharacter_of_eq_diagonal`.
+  `CategoryTheory.Iso.pointsMulEquiv_hom_app_centralCocharacter_of_eq_antidiagonal` and
+  `CategoryTheory.Iso.pointsMulEquiv_hom_app_centralCocharacter_of_eq_diagonal`.
 
 ## References
 
@@ -51,12 +51,12 @@ Then `r ν_{b,J}` sends a unit `u` of an `E`-algebra `A` to the diagonal matrix 
 
 public section
 
-open CategoryTheory ValuativeRel WithConv
+open CategoryTheory TauCeti TauCeti.MaxUnramifiedCompletion ValuativeRel WithConv
 open AlgHom (mapValue twistedCentralizerBaseChange twistedCentralizerFunctor)
 open TauCeti.SlopeProtorus (character scale)
 open scoped TensorProduct
 
-namespace TauCeti.MaxUnramifiedCompletion
+namespace CategoryTheory.Iso
 
 universe u
 
@@ -75,11 +75,12 @@ the uniformizer `π`. The value at `π` of the central cocharacter `r ν_{b,J}` 
 of `J_b(E)` whose image under `G(E ⊗[E] Breve E) ≃ G(Breve E)` is `b σ(b) ⋯ σ^(r-1)(b)`. -/
 theorem mapValue_lid_hom_app_centralCocharacter (hπ : Irreducible π) {π₀ : Eˣ} (hπ₀ : (π₀ : E) = π)
     (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
-    (hb : IsDecentPoint (frobenius E) ϖ b r l) :
+    (hb : IsDecentPoint (MaxUnramifiedCompletion.frobenius E) ϖ b r l) :
     mapValue (Algebra.TensorProduct.lid E (Breve E)).toAlgHom
-        (Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange (frobenius E) E b)
+        (Subtype.val (p := fun y ↦
+            y ∈ twistedCentralizerBaseChange (MaxUnramifiedCompletion.frobenius E) E b)
           (α.hom.app (CommAlgCat.of E E) (BialgHom.mapDomain
-            (centralCocharacter α
+            (α.centralCocharacter
               (hb.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ hϖ))
             (MultiplicativeGroup.pointsMulEquiv.symm π₀)))) =
       (mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b := by
@@ -102,15 +103,16 @@ variable {n : ℕ} {b : WithConv (GeneralLinear.coordinateHopfAlgebra E n →ₐ
 diagonal matrix with entries `u ^ w i ⊗ 1`. -/
 theorem pointsMulEquiv_hom_app_centralCocharacter (hπ : Irreducible π)
     (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
-    (hb : IsDecentPoint (frobenius E) ϖ b r
+    (hb : IsDecentPoint (MaxUnramifiedCompletion.frobenius E) ϖ b r
       ((GeneralLinear.weightCocharacter (R := E) w).baseChangeCocharacter (Breve E)))
     {l : Breve E ⊗[E] GeneralLinear.coordinateHopfAlgebra E n →ₐc[Breve E]
       LaurentPolynomial (Breve E)}
     (hl : (character (Breve E) 1).comp l = (scale (Breve E) r).comp (newtonHom b))
     (A : CommAlgCat.{u} E) (u : Aˣ) :
     (GeneralLinear.pointsMulEquiv n
-        (Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange (frobenius E) A b)
-          (α.hom.app A (BialgHom.mapDomain (centralCocharacter α hl)
+        (Subtype.val (p := fun y ↦
+            y ∈ twistedCentralizerBaseChange (MaxUnramifiedCompletion.frobenius E) A b)
+          (α.hom.app A (BialgHom.mapDomain (α.centralCocharacter hl)
             (MultiplicativeGroup.pointsMulEquiv.symm u)))) :
       Matrix (Fin n) (Fin n) (A ⊗[E] Breve E)) =
         Matrix.diagonal fun i ↦ ((u ^ w i : Aˣ) : A) ⊗ₜ 1 := by
@@ -121,13 +123,7 @@ theorem pointsMulEquiv_hom_app_centralCocharacter (hπ : Irreducible π)
   rw [hom_app_mapDomain_centralCocharacter, MulEquiv.apply_symm_apply,
     coe_cocharacterCentralizerHom_baseChangeCocharacter, GeneralLinear.pointsMulEquiv_mapValue,
     GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter]
-  ext i j
-  rw [Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
-  obtain rfl | hij := eq_or_ne i j
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq,
-      GeneralLinear.weightDiagonalUnits_apply]
-    simp
-  · simp [hij]
+  simp [-map_zpow]
 
 /-- **Diagonal matrices.** Let `b ∈ GL_n(Breve E)` be the diagonal matrix with entries `π ^ w i`.
 Then `ν_{b,J}` is the cocharacter of `J_b` which sends a unit `u` of `A` to the diagonal matrix with
@@ -140,14 +136,15 @@ theorem pointsMulEquiv_hom_app_centralCocharacter_of_eq_diagonal (hπ : Irreduci
     (hl : (character (Breve E) 1).comp l = (scale (Breve E) 1).comp (newtonHom b))
     (A : CommAlgCat.{u} E) (u : Aˣ) :
     (GeneralLinear.pointsMulEquiv n
-        (Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange (frobenius E) A b)
-          (α.hom.app A (BialgHom.mapDomain (centralCocharacter α hl)
+        (Subtype.val (p := fun y ↦
+            y ∈ twistedCentralizerBaseChange (MaxUnramifiedCompletion.frobenius E) A b)
+          (α.hom.app A (BialgHom.mapDomain (α.centralCocharacter hl)
             (MultiplicativeGroup.pointsMulEquiv.symm u)))) :
       Matrix (Fin n) (Fin n) (A ⊗[E] Breve E)) =
         Matrix.diagonal fun i ↦ ((u ^ w i : Aˣ) : A) ⊗ₜ 1 := by
-  have h := GeneralLinear.isDecentPoint_of_eq_diagonal (σ := frobenius E)
+  have h := GeneralLinear.isDecentPoint_of_eq_diagonal (σ := MaxUnramifiedCompletion.frobenius E)
     (π := Units.mk0 _ hπ.algebraMap_breve_ne_zero) (w := w) (b := b) (by simpa using hb)
-  simpa using pointsMulEquiv_hom_app_centralCocharacter α hπ rfl h (mod_cast hl) A u
+  simpa using α.pointsMulEquiv_hom_app_centralCocharacter hπ rfl h (mod_cast hl) A u
 
 /-- **Slope `1/2` in `GL₂`.** Let `b ∈ GL₂(Breve E)` be the matrix with rows `(0, 1)` and `(π, 0)`.
 Then `2 ν_{b,J}` is the scalar cocharacter of `J_b`. -/
@@ -162,14 +159,16 @@ theorem pointsMulEquiv_hom_app_centralCocharacter_of_eq_antidiagonal (hπ : Irre
     (hl : (character (Breve E) 1).comp l = (scale (Breve E) 2).comp (newtonHom b))
     (A : CommAlgCat.{u} E) (u : Aˣ) :
     (GeneralLinear.pointsMulEquiv 2
-        (Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange (frobenius E) A b)
-          (α.hom.app A (BialgHom.mapDomain (centralCocharacter α hl)
+        (Subtype.val (p := fun y ↦
+            y ∈ twistedCentralizerBaseChange (MaxUnramifiedCompletion.frobenius E) A b)
+          (α.hom.app A (BialgHom.mapDomain (α.centralCocharacter hl)
             (MultiplicativeGroup.pointsMulEquiv.symm u)))) :
       Matrix (Fin 2) (Fin 2) (A ⊗[E] Breve E)) = Matrix.scalar (Fin 2) ((u : A) ⊗ₜ 1) := by
-  have h := GeneralLinear.isDecentPoint_of_eq_antidiagonal (σ := frobenius E)
-    (π := Units.mk0 _ hπ.algebraMap_breve_ne_zero) (b := b) (AlgHomClass.commutes _ _) hb
-  simpa using pointsMulEquiv_hom_app_centralCocharacter α hπ rfl h (mod_cast hl) A u
+  have h := GeneralLinear.isDecentPoint_of_eq_antidiagonal
+    (σ := MaxUnramifiedCompletion.frobenius E) (π := Units.mk0 _ hπ.algebraMap_breve_ne_zero)
+    (b := b) (AlgHomClass.commutes _ _) hb
+  simpa using α.pointsMulEquiv_hom_app_centralCocharacter hπ rfl h (mod_cast hl) A u
 
 end GeneralLinear
 
-end TauCeti.MaxUnramifiedCompletion
+end CategoryTheory.Iso
