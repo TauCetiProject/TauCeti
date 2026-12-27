@@ -950,14 +950,9 @@ theorem norm_convolution_le_of_integral_eq_zero (L : E →L[𝕜] E' →L[𝕜] 
     (hg : ∀ x ∈ Metric.ball x₀ R, dist (g x) z₀ ≤ w) :
     ‖(f ⋆[L, μ] g) x₀‖ ≤ (‖L‖ * ∫ t, ‖f t‖ ∂μ) * w := by
   rw [convolution_def]
-  have h0 : ∫ t, L (f t) z₀ ∂μ = 0 := by
-    by_cases hF : CompleteSpace F
-    · simpa only [ContinuousLinearMap.flip_apply, hf0, map_zero] using
-        (L.flip z₀).integral_comp_comm hif
-    · exact integral_of_not_completeSpace hF
-  have hi0 : Integrable (fun t ↦ L (f t) z₀) μ := (L.flip z₀).integrable_comp hif
-  rw [← integral_sub_eq_left_of_integral_eq_zero (fun t ↦ L (f t) (g (x₀ - t))) hi0 h0]
-  simp only [← map_sub]
+  rw [← ((L.flip z₀).restrictScalars ℝ).integral_sub_comp_of_integral_eq_zero hif hf0
+    (fun t ↦ L (f t) (g (x₀ - t)))]
+  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.flip_apply, ← map_sub]
   rw [← integral_const_mul, ← integral_mul_const]
   refine norm_integral_le_of_norm_le ((hif.norm.const_mul _).mul_const _) (.of_forall fun t ↦ ?_)
   by_cases ht : f t = 0
