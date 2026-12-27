@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 public import TauCeti.Analysis.OrthogonalPolynomials.Eigenvalues
 public import TauCeti.LinearAlgebra.Matrix.Arnoldi
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Lanczos is the Stieltjes procedure of the spectral measure
@@ -48,6 +50,18 @@ recurrence, which would divide by `β_g = 0`; the recurrence is a theorem.
   `orthonormalJacobiMatrix μ k` of `μ`, cast to the scalars, for every `k`.
 * `Matrix.IsHermitian.charpoly_lanczosMatrix`: for `k ≤ g`, the characteristic polynomial of
   `T_k` is `monic μ k`.
+* `Matrix.IsHermitian.isHermitian_lanczosMatrix`, `Matrix.IsHermitian.eigenvalues₀_lanczosMatrix`:
+  `T_k` is Hermitian and its sorted eigenvalues are those of `orthonormalJacobiMatrix μ k`.
+* `Matrix.IsHermitian.zeros_vectorSpectralMeasure_eq_eigenvalues₀_rev`: for `k ≤ g`, the zeros
+  `zeros μ k` (the Ritz values) are the eigenvalues of `T_k` in increasing order.
+* `Matrix.IsHermitian.mem_range_eigenvalues_lanczosMatrix_iff`: for `k ≤ g`, the eigenvalues of
+  `T_k` are the roots of `monic μ k`.
+* `Matrix.IsHermitian.eigenvalues₀_lanczosMatrix_strictAnti`: for `k ≤ g`, the Ritz values are
+  simple.
+* `Matrix.IsHermitian.exists_lt_and_exists_gt_of_eigenvalues_lanczosMatrix`: for `k < g`, every
+  Ritz value lies strictly between two points of the support of `μ`.
+* `Matrix.IsHermitian.range_eigenvalues_lanczosMatrix_eq_support`: at `k = g`, the Ritz values
+  are the points of the support of `μ`.
 
 ## References
 
@@ -187,5 +201,101 @@ theorem charpoly_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
       (fun n ↦ hA.integrable_vectorSpectralMeasure b _)]
   rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
   exact_mod_cast hk
+
+/-! ### Ritz values -/
+
+/-- For Hermitian `A`, the Lanczos matrix `T_k = Q_kᴴ A Q_k` is Hermitian, for every `k`. -/
+theorem isHermitian_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜) (k : ℕ) :
+    (lanczosMatrix A b k).IsHermitian :=
+  lanczosMatrix_eq A b k ▸ isHermitian_conjTranspose_mul_mul _ hA
+
+/-- The sorted eigenvalues of the Lanczos matrix `T_k` equal those of the symmetric Jacobi
+matrix of the scalar spectral measure of `A` at `b`, for every `k`. -/
+theorem eigenvalues₀_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜) (k : ℕ) :
+    (hA.isHermitian_lanczosMatrix b k).eigenvalues₀ =
+      (isHermitian_orthonormalJacobiMatrix (hA.vectorSpectralMeasure b) k).eigenvalues₀ := by
+  have hT := hA.lanczosMatrix_eq_map_orthonormalJacobiMatrix b k
+  have hJ' : ((orthonormalJacobiMatrix (hA.vectorSpectralMeasure b) k).map
+      (algebraMap ℝ 𝕜)).IsHermitian := hT ▸ hA.isHermitian_lanczosMatrix b k
+  exact ((hA.isHermitian_lanczosMatrix b k).eigenvalues₀_congr hT hJ').trans
+    ((isHermitian_orthonormalJacobiMatrix _ k).eigenvalues₀_map_algebraMap hJ')
+
+/-- **The Ritz values are the eigenvalues of the Lanczos matrix.** For a Hermitian matrix `A`,
+the scalar spectral measure `μ` of `A` at `b`, and `k` at most the grade `|supp μ|` of `b`, the
+`i`-th smallest zero of `monic μ k` is the `i`-th smallest eigenvalue of the Lanczos matrix `T_k`
+(the entry `k - 1 - i` of its decreasing enumeration `eigenvalues₀`). -/
+theorem zeros_vectorSpectralMeasure_eq_eigenvalues₀_rev (hA : A.IsHermitian) (b : ι → 𝕜)
+    {k : ℕ} (hk : k ≤ (hA.vectorSpectralMeasure b).support.ncard) (i : Fin k) :
+    zeros (hA.vectorSpectralMeasure b) k i =
+      (hA.isHermitian_lanczosMatrix b k).eigenvalues₀
+        (Fin.cast (Fintype.card_fin k).symm i.rev) := by
+  rw [hA.eigenvalues₀_lanczosMatrix b k]
+  refine zeros_eq_eigenvalues₀_rev_of_le_encard
+    (fun _ ↦ hA.integrable_vectorSpectralMeasure b _) ?_ i
+  rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
+  exact_mod_cast hk
+
+/-- **The Ritz values are the roots of `monic μ k`.** For `k` at most the grade `|supp μ|` of
+`b`, a real number is an eigenvalue of the Lanczos matrix `T_k` if and only if it is a root of
+`monic μ k`. -/
+theorem mem_range_eigenvalues_lanczosMatrix_iff (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
+    (hk : k ≤ (hA.vectorSpectralMeasure b).support.ncard) {t : ℝ} :
+    t ∈ Set.range (hA.isHermitian_lanczosMatrix b k).eigenvalues ↔
+      t ∈ (monic (hA.vectorSpectralMeasure b) k).roots := by
+  have hroots : ((t : 𝕜) ∈ (lanczosMatrix A b k).charpoly.roots) ↔
+      t ∈ Set.range (hA.isHermitian_lanczosMatrix b k).eigenvalues := by
+    rw [(hA.isHermitian_lanczosMatrix b k).roots_charpoly_eq_eigenvalues]
+    simp [RCLike.ofReal_injective.eq_iff, eq_comm]
+  rw [← hroots, hA.charpoly_lanczosMatrix b hk,
+    mem_roots ((monic_monic _ k).map (algebraMap ℝ 𝕜)).ne_zero, mem_roots (monic_ne_zero _ k),
+    IsRoot.def, IsRoot.def, ← RCLike.algebraMap_eq_ofReal, eval_map_apply,
+    map_eq_zero_iff _ (algebraMap ℝ 𝕜).injective]
+
+/-- **The Ritz values are simple.** For `k` at most the grade `|supp μ|` of `b`, the sorted
+eigenvalues of the Lanczos matrix `T_k` are strictly decreasing, so `T_k` has `k` distinct real
+eigenvalues. -/
+theorem eigenvalues₀_lanczosMatrix_strictAnti (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
+    (hk : k ≤ (hA.vectorSpectralMeasure b).support.ncard) :
+    StrictAnti (hA.isHermitian_lanczosMatrix b k).eigenvalues₀ := by
+  have hk' : (k : ℕ∞) ≤ (hA.vectorSpectralMeasure b).support.encard := by
+    rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
+    exact_mod_cast hk
+  have heq (i : Fin (Fintype.card (Fin k))) :
+      (hA.isHermitian_lanczosMatrix b k).eigenvalues₀ i =
+        zeros (hA.vectorSpectralMeasure b) k (Fin.cast (Fintype.card_fin k) i).rev := by
+    simpa using (hA.zeros_vectorSpectralMeasure_eq_eigenvalues₀_rev b hk
+      (Fin.cast (Fintype.card_fin k) i).rev).symm
+  intro i j hij
+  rw [heq i, heq j]
+  exact zeros_strictMono_of_le_encard (fun _ ↦ hA.integrable_vectorSpectralMeasure b _) hk'
+    (by simpa [Fin.lt_def] using Fin.rev_lt_rev.2 hij)
+
+/-- **Location of the Ritz values.** Below the grade, `k < |supp μ|`, every eigenvalue of the
+Lanczos matrix `T_k` lies strictly between two points of the support of the scalar spectral
+measure of `A` at `b`. -/
+theorem exists_lt_and_exists_gt_of_eigenvalues_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜)
+    {k : ℕ} (hk : k < (hA.vectorSpectralMeasure b).support.ncard) (i : Fin k) :
+    (∃ s ∈ (hA.vectorSpectralMeasure b).support,
+        s < (hA.isHermitian_lanczosMatrix b k).eigenvalues i) ∧
+      ∃ s ∈ (hA.vectorSpectralMeasure b).support,
+        (hA.isHermitian_lanczosMatrix b k).eigenvalues i < s := by
+  have hlt : (k : ℕ∞) < (hA.vectorSpectralMeasure b).support.encard := by
+    rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
+    exact_mod_cast hk
+  exact exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard
+    (fun _ ↦ hA.integrable_vectorSpectralMeasure b _)
+    (S := (hA.vectorSpectralMeasure b).support) Measure.support_mem_ae hlt
+    ((hA.mem_range_eigenvalues_lanczosMatrix_iff b hk.le).1 (Set.mem_range_self i))
+
+/-- **The Ritz values at the grade.** At `k = |supp μ|`, the eigenvalues of the Lanczos matrix
+`T_k` are precisely the points of the support of the scalar spectral measure of `A` at `b`. -/
+theorem range_eigenvalues_lanczosMatrix_eq_support (hA : A.IsHermitian) (b : ι → 𝕜) :
+    Set.range (hA.isHermitian_lanczosMatrix b
+      (hA.vectorSpectralMeasure b).support.ncard).eigenvalues =
+      (hA.vectorSpectralMeasure b).support := by
+  ext t
+  rw [hA.mem_range_eigenvalues_lanczosMatrix_iff b le_rfl]
+  exact mem_roots_monic_iff_mem_support (fun _ ↦ hA.integrable_vectorSpectralMeasure b _)
+    (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq.symm
 
 end Matrix.IsHermitian

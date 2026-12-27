@@ -63,6 +63,8 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 * `monic_monic`, `natDegree_monic`: `monic μ n` is monic of degree `n`, for every `μ`.
 * `pairing_monic_eq_zero`: `monic μ n` is orthogonal to every polynomial of degree `< n`.
 * `eq_monic_iff`: `monic μ n` is the only monic polynomial of degree `n` with this property.
+* `monic_eq_prod_X_sub_C_of_finite_support`, `eval_monic_eq_zero_of_mem_support`: when `μ` has
+  finite support of size `n`, `monic μ n` is the nodal polynomial of the support.
 * `eval_monic_eq_zero_of_mem_support`: on a support of `n` points, `monic μ n` vanishes on the
   support.
 * `isOrthogonalityMeasure_withDensity`: a weight with positive integral and finite moments gives an
@@ -551,17 +553,24 @@ theorem eq_monic_iff {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
   rintro rfl
   exact ⟨monic_monic μ n, natDegree_monic μ n, fun q hq => pairing_monic_eq_zero hint hq⟩
 
+/-- **The last polynomial of a finite system.** If `μ` has finite moments and finite support,
+then `monic μ μ.support.ncard` is the nodal polynomial `∏ x ∈ supp μ, (X - C x)`. -/
+theorem monic_eq_prod_X_sub_C_of_finite_support (hfin : μ.support.Finite) :
+    monic μ μ.support.ncard = ∏ x ∈ hfin.toFinset, (X - C x) := by
+  have hcard : (μ.support.ncard : ℕ∞) ≤ μ.support.encard := hfin.cast_ncard_eq.le
+  have hdeg : (Lagrange.nodal hfin.toFinset id).natDegree = μ.support.ncard := by
+    rw [Lagrange.natDegree_nodal, Set.ncard_eq_toFinset_card _ hfin]
+  exact (eq_monic hint hcard Lagrange.nodal_monic hdeg
+    fun q _ => pairing_nodal_eq_zero hfin q).symm
+
 /-- **The last polynomial of a finite system.** If the support of `μ` has exactly `n` points,
 then `monic μ n` vanishes on the support. -/
 theorem eval_monic_eq_zero_of_mem_support {n : ℕ} (hn : μ.support.encard = n) {x : ℝ}
     (hx : x ∈ μ.support) : (monic μ n).eval x = 0 := by
-  -- `monic μ n` is the product of the `X - y` over the support points `y`, by uniqueness
   have hfin := Set.finite_of_encard_eq_coe hn
-  have hdeg : (Lagrange.nodal hfin.toFinset id).natDegree = n := by
-    rw [Lagrange.natDegree_nodal]
-    exact_mod_cast hfin.encard_eq_coe_toFinset_card.symm.trans hn
-  rw [← eq_monic hint hn.ge Lagrange.nodal_monic hdeg fun q _ => pairing_nodal_eq_zero hfin q]
-  exact Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)
+  have hncard : μ.support.ncard = n := by exact_mod_cast hfin.cast_ncard_eq.trans hn
+  rw [← hncard, monic_eq_prod_X_sub_C_of_finite_support hint hfin, eval_prod]
+  exact Finset.prod_eq_zero (hfin.mem_toFinset.2 hx) (by simp)
 
 end Orthogonality
 
