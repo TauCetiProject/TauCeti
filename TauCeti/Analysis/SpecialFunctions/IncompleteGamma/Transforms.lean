@@ -8,11 +8,15 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Convolution
 import TauCeti.Analysis.SpecialFunctions.Gamma.RateFamily
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Laplace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.HalfLine
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
@@ -38,7 +42,7 @@ formula holds with the principal branch of the Gauss function. The point `s/(1 +
 open unit disk, where the Gauss series converges, exactly when `Re s > −1/2`.
 
 The special cases are `a = 1` (Laplace transforms) and `s = 0` (Mellin transforms). The Mellin
-transform of `γ(b, ·)` needs `Re a < 0` and follows from Fubini's theorem applied to
+transform of `γ(b, ·)` needs `Re a < 0` and follows by Mellin convolution from
 `γ(b, x) = x^b ∫₀¹ t^{b−1} e^{−tx} dt`.
 
 ## Main results
@@ -177,51 +181,38 @@ private theorem cpow_mul_lowerIncompleteGamma (a : ℂ) (hb : 0 < b.re) {x : ℝ
     show a + b - 1 = a - 1 + b by ring, cpow_add _ _ (ofReal_ne_zero.2 hx.ne')]
   simp only [mul_comm (x : ℂ) _, mul_assoc]
 
-/-- The weight `t^{b−1}` on `(0, 1]` satisfies the integrability condition for the rates `t` at the
-exponent `a + b` when `Re a < 0`, since `t^{Re b−1} t^{−Re (a+b)} = t^{−Re a−1}`. -/
-private theorem integrableOn_norm_cpow_mul_rpow_Ioc (ha : a.re < 0) (b : ℂ) :
-    IntegrableOn (fun t : ℝ => ‖(t : ℂ) ^ (b - 1)‖ * (t : ℂ).re ^ (-(a + b).re)) (Ioc 0 1) := by
-  refine (integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioc).2
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-      (intervalIntegral.intervalIntegrable_rpow' (r := -a.re - 1) (by linarith)))
-  rw [norm_cpow_eq_rpow_re_of_pos ht.1, ofReal_re, ← Real.rpow_add ht.1]
-  congr 1
-  simp only [sub_re, one_re, add_re]
-  ring
+private theorem hasMellin_lowerIncompleteGamma (ha : a.re < 0) (hab : 0 < (a + b).re) :
+    HasMellin (fun x : ℝ => lowerIncompleteGamma b x) a (-Gamma (a + b) / a) := by
+  have hb : 0 < b.re := by rw [add_re] at hab; linarith
+  have hf := hasMellin_cpow_Ioc (b - 1) (s := 1 - (a + b)) (by
+    simp only [sub_re, one_re, add_re]; linarith)
+  have he := hasMellin_exp_neg hab
+  have h := hasMellin_integral_mul_comp_mul hf.1 he.1
+  rw [hf.2, he.2, show 1 - (a + b) + (b - 1) = -a by ring,
+    show 1 / -a * Gamma (a + b) = -Gamma (a + b) / a by ring] at h
+  have hinner (x : ℝ) :
+      ∫ t in Ioi (0 : ℝ), (Ioc 0 1).indicator (fun t : ℝ => (t : ℂ) ^ (b - 1)) t *
+        (Real.exp (-(x * t)) : ℂ) =
+      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (b - 1) * cexp (-(t * x)) := by
+    simp_rw [← indicator_mul_left _ _ (fun t : ℝ => (Real.exp (-(x * t)) : ℂ)),
+      setIntegral_indicator measurableSet_Ioc, inter_eq_right.mpr Ioc_subset_Ioi_self,
+      ofReal_exp, ofReal_neg, ofReal_mul, mul_comm (x : ℂ)]
+  simp_rw [hinner] at h
+  simp only [HasMellin, MellinConvergent, mellin, smul_eq_mul] at h ⊢
+  exact ⟨(integrableOn_congr_fun (fun _ hx => cpow_mul_lowerIncompleteGamma a hb hx)
+    measurableSet_Ioi).2 h.1, (setIntegral_congr_fun measurableSet_Ioi
+      fun _ hx => cpow_mul_lowerIncompleteGamma a hb hx).trans h.2⟩
 
 /-- `x ↦ x^{a−1} γ(b, x)` is integrable on `(0, ∞)` for `Re a < 0 < Re (a + b)`. -/
 theorem integrableOn_cpow_mul_lowerIncompleteGamma_Ioi (ha : a.re < 0) (hab : 0 < (a + b).re) :
-    IntegrableOn (fun x : ℝ => (x : ℂ) ^ (a - 1) * lowerIncompleteGamma b x) (Ioi 0) := by
-  have hb : 0 < b.re := by rw [add_re] at hab; linarith
-  refine (integrableOn_congr_fun (fun _ hx => cpow_mul_lowerIncompleteGamma a hb hx)
-    measurableSet_Ioi).2 (integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi hab
-      measurable_ofReal.aestronglyMeasurable ?_ (integrableOn_norm_cpow_mul_rpow_Ioc ha b))
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-  simpa using ht.1
+    IntegrableOn (fun x : ℝ => (x : ℂ) ^ (a - 1) * lowerIncompleteGamma b x) (Ioi 0) :=
+  (hasMellin_lowerIncompleteGamma ha hab).1
 
 /-- **The Mellin transform of `γ(b, ·)`** (DLMF 8.14.3): for `Re a < 0` and `Re (a + b) > 0`,
 `∫₀^∞ x^{a−1} γ(b, x) dx = −Γ(a + b) / a`. -/
 theorem integral_cpow_mul_lowerIncompleteGamma_Ioi (ha : a.re < 0) (hab : 0 < (a + b).re) :
-    ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (a - 1) * lowerIncompleteGamma b x = -Gamma (a + b) / a := by
-  have hb : 0 < b.re := by rw [add_re] at hab; linarith
-  have ha0 : a ≠ 0 := fun h => by simp [h] at ha
-  rw [setIntegral_congr_fun measurableSet_Ioi fun _ hx => cpow_mul_lowerIncompleteGamma a hb hx,
-    integral_cpow_mul_integral_mul_exp_neg_mul_Ioi hab
-      measurable_ofReal.aestronglyMeasurable ?_ (integrableOn_norm_cpow_mul_rpow_Ioc ha b)]
-  swap
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    simpa using ht.1
-  have hI : ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (b - 1) * (t : ℂ) ^ (-(a + b)) = -1 / a := by
-    rw [setIntegral_congr_fun (g := fun t : ℝ => (t : ℂ) ^ (-a - 1)) measurableSet_Ioc
-        fun t ht => ?_, ← intervalIntegral.integral_of_le zero_le_one,
-      integral_cpow (Or.inl (by simpa using ha))]
-    · simp [ha0, neg_div, div_neg]
-    · dsimp only
-      rw [← cpow_add _ _ (ofReal_ne_zero.2 ht.1.ne')]
-      congr 1
-      ring
-  rw [hI]
-  ring
+    ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (a - 1) * lowerIncompleteGamma b x = -Gamma (a + b) / a :=
+  (hasMellin_lowerIncompleteGamma ha hab).2
 
 /-! ### The upper incomplete Gamma function -/
 
@@ -256,12 +247,8 @@ private theorem one_add_cpow_mul_one_add_add_cpow_neg (a b : ℂ) (hs : -1 < s.r
   have h2 : 0 < (1 + v / (1 + s)).re := by
     rw [add_re, one_re, div_eq_mul_inv, re_ofReal_mul, inv_re]
     positivity [normSq_pos.2 h10]
-  have harg : (1 + s).arg + (1 + v / (1 + s)).arg ∈ Ioc (-π) π := by
-    have e1 := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl h1))
-    have e2 := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl h2))
-    constructor <;> linarith [e1.1, e1.2, e2.1, e2.2]
   rw [hypergeometricLoopInfinityRay_def, sub_self, cpow_zero, one_mul,
-    show 1 + s + v = (1 + s) * (1 + v / (1 + s)) by field_simp, mul_cpow harg,
+    show 1 + s + v = (1 + s) * (1 + v / (1 + s)) by field_simp, mul_cpow_of_re_pos h1 h2,
     show 1 + (v : ℂ) - s / (1 + s) * v = 1 + v / (1 + s) by field_simp; ring,
     show a + b - (1 + a) = b - 1 by ring]
   ring
@@ -357,13 +344,9 @@ theorem integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_ordinaryHy
     (hs : -(1 / 2) < s.re) (ha : 0 < a.re) (hab : 0 < (a + b).re) :
     ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (a - 1) * cexp (-(s * x)) * upperIncompleteGamma b x =
       Gamma (a + b) / (a * (1 + s) ^ (a + b)) * ₂F₁ 1 (a + b) (1 + a) (s / (1 + s)) := by
-  have hs1 : 1 + s ≠ 0 := ne_zero_of_re_pos (by rw [add_re, one_re]; linarith)
   have hz : ‖s / (1 + s)‖ < 1 := by
-    rw [norm_div, div_lt_one (norm_pos_iff.2 hs1),
-      ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
-      normSq_apply]
-    simp only [add_re, one_re, add_im, one_im]
-    nlinarith
+    simpa only [show -s - 1 = -(1 + s) by ring, neg_div_neg_eq] using
+      norm_div_sub_one_lt_one_of_re_lt_half (z := -s) (by rw [neg_re]; linarith)
   rw [integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi (by linarith) ha hab,
     gaussHypergeometric_eq_ordinaryHypergeometric _ _
       (ne_neg_natCast_of_re_pos (by rw [add_re, one_re]; linarith)) hz]
@@ -454,17 +437,12 @@ theorem integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi (ha : -1 < a.re) 
     ∫ x in Ioi (0 : ℝ), cexp (-(a * x)) * upperIncompleteGamma 0 x = log (1 + a) / a := by
   have h1 : 0 < (1 + a).re := by rw [add_re, one_re]; linarith
   have h10 : 1 + a ≠ 0 := ne_zero_of_re_pos h1
-  have hint := integral_one_sub_div_one_add_mul_cpow ha 0
-    (F := fun t => -log (1 - a / (1 + a) * t) / (a / (1 + a))) fun t _ hts => by
-      have h := (((hasDerivAt_one_sub_mul (a / (1 + a)) t).clog hts).neg.div_const
-        (a / (1 + a))).comp_ofReal
-      convert h using 1
-      rw [zero_add, cpow_neg_one]
-      field_simp
-  rw [integral_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_intervalIntegral ha (by simp), hint]
-  simp only [ofReal_one, mul_one, ofReal_zero, mul_zero, sub_zero, log_one, neg_zero, zero_div]
-  rw [one_sub_div_one_add_eq_inv ha, log_inv _ (slitPlane_arg_ne_pi (Or.inl h1)), zero_add,
-    Gamma_one, cpow_neg_one]
+  have h := integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi (a := 1) (b := 0) ha
+    (by simp) (by simp)
+  simp only [sub_self, cpow_zero, one_mul, add_zero, Gamma_one, cpow_one, one_add_one_eq_two] at h
+  rw [h, gaussHypergeometric_one_one_two (one_sub_div_one_add_mem_slitPlane ha)
+    (div_ne_zero ha0 h10), one_sub_div_one_add_eq_inv ha,
+    log_inv _ (slitPlane_arg_ne_pi (Or.inl h1))]
   field_simp
 
 /-- `∫₀^∞ Γ(b, x) dx = Γ(b + 1)` for `Re b > −1`, the case `a = 0` of DLMF 8.14.2. -/
