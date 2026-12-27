@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 public import TauCeti.Probability.RandomSums.FiniteSpace
-import TauCeti.Analysis.Normed.Operator.NNNorm
+import TauCeti.Analysis.Normed.Operator.Dense.Range
 
 /-!
 # Finite diagonal operators and family bounds
@@ -52,7 +52,7 @@ theorem eNorm_eq_iSup_lawNorm_div {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (hX : ∀ x, ‖eX x‖ₑ = lawNorm ν q x) (hY : ∀ y, ‖eY y‖ₑ = lawNorm ν p y)
     (T : ι → X →L[𝕜] Y) (hD : ∀ x, D (eX x) = eY (fun i ↦ T i (x i))) :
     ‖D‖ₑ = ⨆ x : ι → X, lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x := by
-  rw [D.opENorm_eq_iSup_div_of_surjective eX.surjective]
+  rw [D.opENorm_eq_iSup_of_denseRange eX.surjective.denseRange]
   simp only [hD, hY, hX]
 
 end ContinuousLinearMap

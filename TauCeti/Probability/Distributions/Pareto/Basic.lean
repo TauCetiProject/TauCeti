@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Distributions.Pareto
 public import Mathlib.Probability.HasLaw
+public import TauCeti.Data.Real.Truncation
 
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -42,12 +43,15 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   powers.
 * `TauCeti.Probability.integral_id_paretoMeasure` and
   `TauCeti.Probability.variance_id_paretoMeasure` compute the mean and variance.
+* `TauCeti.Probability.integral_truncate_paretoMeasure_one` computes the truncated means at shape
+  `1`, where the mean is infinite.
 * `TauCeti.Probability.integrable_sq_paretoMeasure_iff` gives the sharp second-moment
   threshold.
 * `TauCeti.Probability.cdf_paretoMeasure_eq` computes the cdf, and
   `TauCeti.Probability.measureReal_paretoMeasure_Ioi`,
   `TauCeti.Probability.measureReal_paretoMeasure_Ici` and
-  `TauCeti.Probability.measureReal_paretoMeasure_lt_abs` the tails.
+  `TauCeti.Probability.measureReal_paretoMeasure_lt_abs` the tails; the upper tail is a power law
+  (`TauCeti.Probability.tendsto_rpow_mul_paretoMeasure_real_Ioi`).
 * `TauCeti.Probability.measureReal_paretoMeasure_floor_eq` computes the atoms of the integer part.
 * `TauCeti.Probability.integrableExpSet_id_paretoMeasure` identifies the exponential-moment
   domain as `Set.Iic 0`.
@@ -58,6 +62,7 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   `ProbabilityTheory.HasLaw.integrable_sq_paretoMeasure_iff`,
   `ProbabilityTheory.HasLaw.integrable_paretoMeasure_iff`,
   `ProbabilityTheory.HasLaw.integral_paretoMeasure`,
+  `ProbabilityTheory.HasLaw.integral_truncate_paretoMeasure_one`,
   `ProbabilityTheory.HasLaw.variance_paretoMeasure`,
   `ProbabilityTheory.HasLaw.integrable_exp_mul_paretoMeasure_iff`, and
   `ProbabilityTheory.HasLaw.integrableExpSet_paretoMeasure` transfer these results to Pareto
@@ -74,8 +79,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Real Set
-open scoped ENNReal Interval
+open Filter MeasureTheory ProbabilityTheory Real Set
+open scoped ENNReal Interval Topology
 
 namespace TauCeti.Probability
 
@@ -217,6 +222,26 @@ theorem not_integrable_id_paretoMeasure (ht : 0 < t) (hr : 0 < r) (h : r ≤ 1) 
   rw [integrable_id_paretoMeasure_iff ht hr]
   exact not_lt.mpr h
 
+/-- The truncated mean `E[X; |X| ≤ c]` of a Pareto variable of threshold `t` and shape `1` is
+`t log (c / t)` for `c ≥ t`. For `t > 0` such a variable has no finite mean. At the threshold
+`t = 0` the measure is zero, and so is the right-hand side. -/
+theorem integral_truncate_paretoMeasure_one (ht : 0 ≤ t) {c : ℝ} (hc : t ≤ c) :
+    ∫ x, truncate c x ∂paretoMeasure t 1 = t * log (c / t) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [paretoMeasure_eq_withDensity_ofReal, paretoPDFReal]
+  have hfun : (fun x : ℝ ↦ paretoPDFReal t 1 x • truncate c x) =
+      (Icc t c).indicator fun x ↦ t * x⁻¹ := by
+    ext x
+    have hpdf := paretoPDFReal_mul_rpow (r := 1) ht 1 x
+    simp only [rpow_one, one_mul, sub_self, zero_sub, rpow_neg_one] at hpdf
+    by_cases hx : t ≤ x
+    · rw [indicator_of_mem (mem_Ici.2 hx)] at hpdf
+      simp [truncate_apply, indicator_apply, abs_of_pos (ht.trans_le hx), hx, hpdf]
+    · simp [paretoPDFReal, hx]
+  rw [integral_paretoMeasure_eq ht.le zero_le_one, hfun, integral_indicator measurableSet_Icc,
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hc,
+    intervalIntegral.integral_const_mul, integral_inv_of_pos ht (ht.trans_le hc)]
+
 /-- The second raw moment of a Pareto law is finite exactly when the shape exceeds `2`. -/
 theorem integrable_sq_paretoMeasure_iff (ht : 0 < t) (hr : 0 < r) :
     Integrable (fun x : ℝ => x ^ 2) (paretoMeasure t r) ↔ 2 < r := by
@@ -319,6 +344,15 @@ theorem measureReal_paretoMeasure_floor_eq (ht : 0 ≤ t) (hr : 0 < r) {k : ℤ}
     measureReal_paretoMeasure_Ici ht.le hr hk,
     measureReal_paretoMeasure_Ici ht.le hr (by linarith)]
 
+/-- The upper tail of a Pareto law of threshold `t` and shape `r` is a power law of index `r` with
+constant `t ^ r`. -/
+theorem tendsto_rpow_mul_paretoMeasure_real_Ioi (ht : 0 ≤ t) (hr : 0 < r) :
+    Tendsto (fun x : ℝ ↦ x ^ r * (paretoMeasure t r).real (Ioi x)) atTop (𝓝 (t ^ r)) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop t, eventually_gt_atTop 0] with x hx hx0
+  rw [measureReal_paretoMeasure_Ioi ht hr hx, ← Real.mul_rpow hx0.le (by positivity),
+    mul_div_cancel₀ _ hx0.ne']
+
 /-- The tail of the absolute value under a Pareto law of nonnegative threshold is its upper
 tail. -/
 theorem measureReal_paretoMeasure_lt_abs (ht : 0 ≤ t) (hr : 0 < r) {x : ℝ} (hx : t ≤ x) :
@@ -416,6 +450,13 @@ theorem integral_paretoMeasure (hX : HasLaw X (paretoMeasure t r) P)
   have hr' : ((1 : ℕ) : ℝ) < r := by simpa only [Nat.cast_one] using hr
   simpa only [pow_one, Nat.cast_one] using
     hX.integral_pow_paretoMeasure (n := 1) ht hr'
+
+/-- The truncated mean `E[X; |X| ≤ c]` of a Pareto random variable of threshold `t ≥ 0` and shape
+`1` is `t log (c / t)` for `c ≥ t`. -/
+theorem integral_truncate_paretoMeasure_one (hX : HasLaw X (paretoMeasure t 1) P) (ht : 0 ≤ t)
+    {c : ℝ} (hc : t ≤ c) : ∫ ω, truncate c (X ω) ∂P = t * log (c / t) := by
+  rw [← TauCeti.Probability.integral_truncate_paretoMeasure_one ht hc]
+  exact hX.integral_comp (measurable_truncate c).aestronglyMeasurable
 
 /-- The variance of a Pareto random variable above shape two. -/
 theorem variance_paretoMeasure (hX : HasLaw X (paretoMeasure t r) P)
