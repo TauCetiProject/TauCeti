@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
-# Points of the image of a base-changed Hopf ideal
+# Points of closed subgroups after base change
 
 Let `J` be a Hopf ideal of a commutative Hopf algebra `H` over `k`, and let `φ : K ⊗[k] H ⟶ H'` be a
 morphism of Hopf algebras over a `k`-algebra `K`, for instance an isomorphism identifying the base
@@ -17,6 +17,11 @@ change of an affine group scheme with a known one. This file describes the point
 the image under `φ` of the base change of `J` in terms of the points of `H` killing `J`. Together
 with `TauCeti.HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq` this computes that image from
 points.
+
+A Hopf ideal of the scalar extension need not be defined over the ground ring.
+`TauCeti.CommHopfAlgCat.quotientPointsHomOfBaseChange` still realizes its group of points
+in the original group. When the ideal descends, its image recovers the original point
+subgroup.
 
 ## Main results
 
@@ -106,5 +111,88 @@ theorem quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom
   exact congrArg (fun φ : baseChange (K := K) H ⟶ _root_.CommHopfAlgCat.quotient H' J' ↦
     p.ofConv (φ.hom (1 ⊗ₜ x)))
     (baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom J J' e hJ)
+
+section
+
+variable (H : _root_.CommHopfAlgCat.{v} k) (I : HopfIdeal K (baseChange (K := K) H))
+  (A : Type*) [CommSemiring A] [Algebra K A] [Algebra k A] [IsScalarTower k K A]
+
+/-- Points of a closed subgroup of `G_K` as points of `G`, where `G = Spec H`.
+For example, a Borel pair over a completion gives two subgroups of the original group
+over an algebraic closure of the completion. Neither subgroup need descend to `k`. -/
+@[expose] noncomputable def quotientPointsHomOfBaseChange :
+    WithConv (_root_.CommHopfAlgCat.quotient (baseChange (K := K) H) I →ₐ[K] A) →*
+      WithConv (H →ₐ[k] A) :=
+  (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm.toMonoidHom.comp
+    (_root_.CommHopfAlgCat.mkQuotient (baseChange (K := K) H) I).hom.mapDomain
+
+@[simp↓]
+theorem quotientPointsHomOfBaseChange_apply_apply
+    (x : WithConv (_root_.CommHopfAlgCat.quotient (baseChange (K := K) H) I →ₐ[K] A)) (h : H) :
+    (quotientPointsHomOfBaseChange H I A x).ofConv h =
+      x.ofConv ((_root_.CommHopfAlgCat.mkQuotient (baseChange (K := K) H) I).hom (1 ⊗ₜ[k] h)) := by
+  rw [quotientPointsHomOfBaseChange, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply]
+  rfl
+
+theorem quotientPointsHomOfBaseChange_injective :
+    Function.Injective (quotientPointsHomOfBaseChange H I A) :=
+  (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm.injective.comp
+    (BialgHom.mapDomain_injective_of_surjective _
+      (_root_.CommHopfAlgCat.mkQuotient_surjective (baseChange (K := K) H) I))
+
+variable {I} in
+/-- An inclusion through an intermediate subgroup, such as the inclusion of the torus
+through its Borel, gives the same point of the original group. -/
+theorem quotientPointsHomOfBaseChange_comp_quotientMapOfLe
+    {J : HopfIdeal K (baseChange (K := K) H)} (h : I ≤ J) :
+    (quotientPointsHomOfBaseChange H I A).comp
+      (_root_.CommHopfAlgCat.quotientMapOfLe (baseChange (K := K) H) h).hom.mapDomain =
+        quotientPointsHomOfBaseChange H J A := by
+  rw [quotientPointsHomOfBaseChange, MonoidHom.comp_assoc, ← BialgHom.mapDomain_comp,
+    ← _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
+  rfl
+
+variable {A} in
+/-- Inclusion in the original group commutes with change of the coefficient algebra over
+`K`, in particular with Galois automorphisms over `K`. -/
+theorem mapValue_quotientPointsHomOfBaseChange {B : Type*} [CommSemiring B] [Algebra K B]
+    [Algebra k B] [IsScalarTower k K B] (f : A →ₐ[K] B)
+    (x : WithConv (_root_.CommHopfAlgCat.quotient (baseChange (K := K) H) I →ₐ[K] A)) :
+    _root_.AlgHom.mapValue (f.restrictScalars k) (quotientPointsHomOfBaseChange H I A x) =
+      quotientPointsHomOfBaseChange H I B (_root_.AlgHom.mapValue f x) := by
+  ext h
+  rw [quotientPointsHomOfBaseChange_apply_apply, _root_.AlgHom.mapValue_apply,
+    _root_.AlgHom.mapValue_apply]
+  exact congrArg f (quotientPointsHomOfBaseChange_apply_apply H I A x h)
+
+end
+
+section
+
+variable (H : _root_.CommHopfAlgCat.{v} k) (I : HopfIdeal K (baseChange (K := K) H))
+  (A : Type*) [CommRing A] [Algebra K A] [Algebra k A] [IsScalarTower k K A]
+
+/-- The range is the point subgroup cut out by `I`, transported along the base change
+equivalence on the ambient points. -/
+theorem mem_range_quotientPointsHomOfBaseChange (x : WithConv (H →ₐ[k] A)) :
+    x ∈ (quotientPointsHomOfBaseChange H I A).range ↔
+      AlgHom.baseChangePointsMulEquiv (K := K) x ∈
+        quotientPointsSubgroup (baseChange (K := K) H) I (CommAlgCat.of K A) := by
+  rw [quotientPointsSubgroup, MonoidHom.mem_range, MonoidHom.mem_range]
+  refine exists_congr fun y ↦ ?_
+  rw [quotientPointsHomOfBaseChange, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.symm_apply_eq]
+  rfl
+
+/-- For an ideal defined over the ground ring this range is the original point subgroup. -/
+theorem range_quotientPointsHomOfBaseChange_baseChangeHopfIdeal (J : HopfIdeal k H) :
+    (quotientPointsHomOfBaseChange H (baseChangeHopfIdeal (K := K) J) A).range =
+      quotientPointsSubgroup H J (CommAlgCat.of k A) := by
+  ext x
+  rw [mem_range_quotientPointsHomOfBaseChange,
+    ← mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem]
+
+end
 
 end TauCeti.CommHopfAlgCat
