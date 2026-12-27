@@ -83,11 +83,13 @@ private theorem continuous_localized_retraction (P : PairOfDefinition A)
     hσ.preimage_mem_nhds (by rw [map_zero]; exact P.hasBasis_nhds_zero.mem_of_mem trivial)
   obtain ⟨m, -, hm⟩ := P'.hasBasis_nhds_zero.mem_iff.mp hU
   let N := locIdealImage P T s S n
-  refine ⟨m, fun x hx b hb ↦ hn (map_mul_mem_of_mem_span P' r N ?_
+  refine ⟨m, fun x hx b hb ↦ hn (map_mul_mem_of_mem_span r N (P'.idealOfDefinition ^ m) ?_
     (locSubring_subset_span_image P P' T s S S' hx) b hb)⟩
   intro z hz i hi
   obtain ⟨a, ha, rfl⟩ := hz
-  rw [hrF, hrB]
+  rw [hrF]
+  have hiB : r (algebraMap P'.ringOfDefinition S' i) = algebraMap A S (σ (i : B)) := hrB i
+  rw [hiB]
   obtain ⟨j, hj, hje⟩ := (P.mem_idealImage _).mp (hm ((P'.mem_idealImage _).mpr ⟨i, hi, rfl⟩))
   rw [← hje]
   rw [mul_comm]
