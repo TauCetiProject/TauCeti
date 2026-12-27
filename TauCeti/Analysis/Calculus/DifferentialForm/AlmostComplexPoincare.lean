@@ -20,7 +20,7 @@ model vector space.
 
 Together with `StarConvex.extDeriv_poincareHomotopy`, this type statement gives a primitive of
 class `C^r` for `1 ≤ r` and type `(n, 0)` on an open set star-convex about `x₀`, for a closed
-form `ω` of type `(n + 1, 0)` with complete complex normed coefficients
+form `ω` of class `C^r` on the set and type `(n + 1, 0)` with complete complex normed coefficients
 (`StarConvex.exists_contDiffOn_forall_extDeriv_eq_isOfType`). The radial primitive is
 motivated by
 [HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean).
@@ -74,8 +74,9 @@ namespace StarConvex
 
 open TauCeti
 
-/-- On an open star-convex set, a closed form of type `(n + 1, 0)` with complete complex
-coefficients has a primitive of class `C^r` and type `(n, 0)` that vanishes at the centre.
+/-- On an open star-convex set, a closed form of class `C^r` on the set (`1 ≤ r`) and type
+`(n + 1, 0)` with complete complex coefficients has a primitive of class `C^r` and type
+`(n, 0)` that vanishes at the centre.
 The model space is an arbitrary real normed space with a fixed complex structure. -/
 theorem exists_contDiffOn_forall_extDeriv_eq_isOfType
     [CompleteSpace F] (hs : StarConvex ℝ x₀ s) (hso : IsOpen s) {r : ℕ∞} (hr : 1 ≤ r)
