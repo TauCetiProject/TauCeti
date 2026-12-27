@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Multiset.Bind
 public import Mathlib.Data.Multiset.Range
+import Mathlib.Algebra.Ring.CharZero
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Finsupp.Order
 import TauCeti.Data.Multiset.CountLE
@@ -108,11 +109,11 @@ theorem exists_bind_twistString_iff (t : Multiset ℤ) :
     omega
   rintro ⟨hsymm, hmono⟩
   let c (d : ℤ) := Finsupp.comapDomain (fun k : ℕ => (k : ℤ) + d) t.toFinsupp
-    (by intro a _ b _ hab; exact Int.ofNat_inj.mp (add_right_cancel hab))
+    ((add_left_injective d).comp Nat.cast_injective).injOn
   let s := (c 0 - c 2).toMultiset
   have heq : ∀ k : ℕ, (s.bind twistString).count (k : ℤ) = t.count (k : ℤ) := by
-    apply (s.bind twistString).count_eq_of_step (⟨Nat.cast, Nat.cast_injective⟩ : ℕ ↪ ℤ)
-    simp only [Function.Embedding.coeFn_mk]
+    apply (s.bind twistString).count_eq_of_step Nat.castEmbedding
+    simp only [Nat.castEmbedding_apply]
     intro k ih
     have hk := ih (k + 2) (by omega)
     push_cast at hk
