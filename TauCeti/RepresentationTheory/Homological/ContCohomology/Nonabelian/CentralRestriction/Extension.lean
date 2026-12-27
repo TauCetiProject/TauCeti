@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CentralRestriction
 public import TauCeti.Topology.Algebra.GroupExtension.TopologicalExtension
 
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InnerConjugation
 import TauCeti.Topology.Algebra.GroupExtension.DifferenceCocycle
 
 /-!
@@ -27,9 +26,6 @@ between the sets for isomorphic extensions is independent of the chosen isomorph
 
 ## Main results
 
-* `TauCeti.NonabelianH1.map_eq_map_of_topologicalExtension`: when `H¹(Γ, N)` is trivial, maps over
-  `Γ` that agree on the source kernel induce the same map on `H¹` for a coefficient map invariant
-  under `N` and compatible with the first map.
 * `TauCeti.NonabelianH1.centralRestrictionCongr_eq_of_topologicalExtension`: when `H¹(Γ, N)` is
   trivial and `N` acts trivially on `A`, the bijection is independent of the compatible
   isomorphism over `Γ` with fixed restriction to the source kernel.
@@ -45,29 +41,11 @@ namespace TauCeti.NonabelianH1
 
 section Extension
 
-variable {M N W W' Γ A A' : Type*} [Group M] [TopologicalSpace M] [Group N] [TopologicalSpace N]
+variable {M N W W' Γ A : Type*} [Group M] [TopologicalSpace M] [Group N] [TopologicalSpace N]
   [Group W] [TopologicalSpace W] [IsTopologicalGroup W]
   [Group W'] [TopologicalSpace W'] [Group Γ] [TopologicalSpace Γ]
   [MulDistribMulAction Γ N] [Subsingleton (NonabelianH1 Γ N)] [Group A] [TopologicalSpace A]
   [MulDistribMulAction W A] {T : TopologicalExtension N W Γ} {T' : TopologicalExtension M W' Γ}
-
-/-- Let `e, e' : W' → W` be maps of topological extensions over `Γ` that agree on the source kernel.
-Suppose `W` induces the given action on `N` and `H¹(Γ, N)` is trivial. If `φ` is invariant under
-`N` and compatible with `e`, then it is compatible with `e'` and both pairs induce the same map
-on `H¹`. -/
-theorem map_eq_map_of_topologicalExtension [Group A'] [TopologicalSpace A']
-    [MulDistribMulAction W' A'] (hact : T.InducesAction) {φ : A →ₜ* A'}
-    (hA : ∀ (n : N) (a : A), φ (T.inl n • a) = φ a)
-    {e e' : W' →ₜ* W} (hl : ∀ m, e (T'.inl m) = e' (T'.inl m))
-    (hr : ∀ w, T.rightHom (e w) = T'.rightHom w) (hr' : ∀ w, T.rightHom (e' w) = T'.rightHom w)
-    (h : ∀ (w : W') (a : A), φ (e w • a) = w • φ a) :
-    map e' φ (fun w a ↦
-      (T.toGroupExtension.apply_smul_eq_of_rightHom_eq φ hA
-        ((hr' w).trans (hr w).symm) a).trans (h w a)) = map e φ h := by
-  obtain ⟨n, hn⟩ := TopologicalExtension.exists_forall_eq_conj
-    (T := T') (T' := T) (e := e) (e' := e') hact hl hr hr'
-  exact map_eq_map_of_conj (ψ := e) (ψ' := e') (φ := φ) (φ' := φ) h (T.inl n) hn
-    fun a ↦ (hA n a).symm
 
 /-- **Independence of the extension.** If `H¹(Γ, N)` is trivial and `N` acts trivially on `A`, then
 the bijection `H¹(N → W, Z → A) ≃ H¹(M → W', Z → A)` is the same for all isomorphisms `W' ≃ W` of

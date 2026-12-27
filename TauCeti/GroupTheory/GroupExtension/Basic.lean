@@ -27,6 +27,8 @@ This file provides operations on an existing group extension.
   term is finite.
 * `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
   term differ by an element of the kernel term.
+* `GroupExtension.mul_inv_eq_of_rightHom_eq`: the quotient of two homomorphisms agreeing on the
+  kernel is constant on each fibre of the projection.
 * `GroupExtension.apply_smul_eq_of_rightHom_eq`: a function invariant under the kernel takes
   the same value after actions of elements with the same image in the quotient.
 * `GroupExtension.Section.mk_section_bijective`: the values of a section represent the cosets of
@@ -130,6 +132,18 @@ theorem exists_eq_inl_mul_of_rightHom_eq (S : GroupExtension N E G) {e e' : E}
   obtain ⟨n, hn⟩ : e * e'⁻¹ ∈ S.inl.range := by
     rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
   exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
+
+/-- If two homomorphisms agree on the kernel of an extension, their pointwise quotient
+is constant on each fibre of the projection. -/
+theorem mul_inv_eq_of_rightHom_eq {E' : Type*} [Group E'] (S : GroupExtension N E G)
+    {e e' : E →* E'} (he : ∀ m, e (S.inl m) = e' (S.inl m))
+    {x y : E} (h : S.rightHom x = S.rightHom y) :
+    e' x * (e x)⁻¹ = e' y * (e y)⁻¹ := by
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq
+    (e := x⁻¹) (e' := y⁻¹) (by rw [map_inv, map_inv, h])
+  obtain rfl : x = y * S.inl n⁻¹ := by rw [← inv_inv x, hn, mul_inv_rev, inv_inv, map_inv]
+  rw [map_mul, map_mul, he]
+  group
 
 /-- If `f` is invariant under the kernel action, then `f (x • a)` depends only on the image of
 `x` in the quotient. -/

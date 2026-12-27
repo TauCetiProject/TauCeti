@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 public import TauCeti.Topology.Algebra.GroupExtension.TopologicalExtension
 
 import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InnerConjugation
 
 /-!
 # The difference cocycle of two maps of topological extensions
@@ -29,6 +30,9 @@ trivial, this cocycle is a coboundary, so `e'` and `e` differ by conjugation wit
 
 * `TauCeti.TopologicalExtension.exists_forall_eq_conj`: under the same hypotheses, if `H¹(G, N)`
   is trivial, the two maps are conjugate by an element of `N`.
+* `TauCeti.NonabelianH1.map_eq_map_of_topologicalExtension`: when `H¹(Γ, N)` is trivial, maps over
+  `Γ` that agree on the source kernel induce the same map on `H¹` for a coefficient map invariant
+  under `N` and compatible with the first map.
 
 ## References
 
@@ -45,15 +49,6 @@ open NonabelianH1
 variable {M N E E' G : Type*} [Group M] [TopologicalSpace M] [Group N] [TopologicalSpace N]
   [Group E] [TopologicalSpace E] [Group E'] [TopologicalSpace E'] [Group G] [TopologicalSpace G]
   {T : TopologicalExtension M E G} {T' : TopologicalExtension N E' G} {e e' : E →ₜ* E'}
-
-private theorem mul_inv_eq_of_rightHom_eq (he : ∀ m, e (T.inl m) = e' (T.inl m))
-    {x y : E} (h : T.rightHom x = T.rightHom y) :
-    e' x * (e x)⁻¹ = e' y * (e y)⁻¹ := by
-  obtain ⟨n, hn⟩ := T.toGroupExtension.exists_eq_inl_mul_of_rightHom_eq
-    (e := x⁻¹) (e' := y⁻¹) (by rw [map_inv, map_inv, h])
-  obtain rfl : x = y * T.inl n⁻¹ := by rw [← inv_inv x, hn, mul_inv_rev, inv_inv, map_inv]
-  rw [map_mul, map_mul, he]
-  group
 
 variable [MulDistribMulAction G N]
 
@@ -72,7 +67,8 @@ private theorem inl_sectionDifference (he : ∀ m, e (T.inl m) = e' (T.inl m))
   rw [sectionDifference, GroupExtension.inl_sectionDiff,
     _root_.GroupExtension.Section.monoidHomComp_apply,
     _root_.GroupExtension.Section.monoidHomComp_apply]
-  exact mul_inv_eq_of_rightHom_eq he (T.surjInvRightHom.rightHom_section _)
+  exact T.toGroupExtension.mul_inv_eq_of_rightHom_eq
+    (e := e.toMonoidHom) (e' := e'.toMonoidHom) he (T.surjInvRightHom.rightHom_section _)
 
 variable [IsTopologicalGroup E']
 
@@ -122,3 +118,31 @@ theorem exists_forall_eq_conj [Subsingleton (NonabelianH1 G N)] (hact : T'.Induc
   group
 
 end TauCeti.TopologicalExtension
+
+namespace TauCeti.NonabelianH1
+
+variable {M N W W' Γ A A' : Type*} [Group M] [TopologicalSpace M] [Group N] [TopologicalSpace N]
+  [Group W] [TopologicalSpace W] [IsTopologicalGroup W]
+  [Group W'] [TopologicalSpace W'] [Group Γ] [TopologicalSpace Γ]
+  [MulDistribMulAction Γ N] [Subsingleton (NonabelianH1 Γ N)] [Group A] [TopologicalSpace A]
+  [MulDistribMulAction W A] {T : TopologicalExtension N W Γ} {T' : TopologicalExtension M W' Γ}
+
+/-- Let `e, e' : W' → W` be maps of topological extensions over `Γ` that agree on the source kernel.
+Suppose `W` induces the given action on `N` and `H¹(Γ, N)` is trivial. If `φ` is invariant under
+`N` and compatible with `e`, then it is compatible with `e'` and both pairs induce the same map
+on `H¹`. -/
+theorem map_eq_map_of_topologicalExtension [Group A'] [TopologicalSpace A']
+    [MulDistribMulAction W' A'] (hact : T.InducesAction) {φ : A →ₜ* A'}
+    (hA : ∀ (n : N) (a : A), φ (T.inl n • a) = φ a)
+    {e e' : W' →ₜ* W} (hl : ∀ m, e (T'.inl m) = e' (T'.inl m))
+    (hr : ∀ w, T.rightHom (e w) = T'.rightHom w) (hr' : ∀ w, T.rightHom (e' w) = T'.rightHom w)
+    (h : ∀ (w : W') (a : A), φ (e w • a) = w • φ a) :
+    map e' φ (fun w a ↦
+      (T.toGroupExtension.apply_smul_eq_of_rightHom_eq φ hA
+        ((hr' w).trans (hr w).symm) a).trans (h w a)) = map e φ h := by
+  obtain ⟨n, hn⟩ := TopologicalExtension.exists_forall_eq_conj
+    (T := T') (T' := T) (e := e) (e' := e') hact hl hr hr'
+  exact map_eq_map_of_conj (ψ := e) (ψ' := e') (φ := φ) (φ' := φ) h (T.inl n) hn
+    fun a ↦ (hA n a).symm
+
+end TauCeti.NonabelianH1
