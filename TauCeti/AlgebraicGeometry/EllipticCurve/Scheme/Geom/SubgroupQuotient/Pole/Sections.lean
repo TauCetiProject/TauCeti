@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.PoleRelation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Pole.Relation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Independence
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.CubicFiber
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Cubic.Fiber
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.LocalModelReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 

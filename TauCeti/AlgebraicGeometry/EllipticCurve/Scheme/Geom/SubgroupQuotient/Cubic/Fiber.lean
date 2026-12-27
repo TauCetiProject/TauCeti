@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Cubic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Cubic.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.GenericCoordinate
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BirationalGenusOne
 import TauCeti.AlgebraicGeometry.LineBundle.RatioDegree
