@@ -111,6 +111,8 @@ theorem exists_homotopy_coalgebraShift (a : P ⟶ homotopyEqualizer (𝟙 C) F) 
     ∃ H : Homotopy a (a ≫ coalgebraShift F),
       H.h ≫ parameter (𝟙 C) F = (homEquiv (𝟙 C) F P a).homotopy.h := by
   let K := (homEquiv (𝟙 C) F P a).homotopy
+  -- For the underlying family v, the source of K.postcomp F is (v ≫ 𝟙 C) ≫ F.
+  -- Composition with the identity reduces definitionally, so this is the target v ≫ F of K.
   obtain ⟨T, h₀, h₁⟩ := Homotopy.exists_square_of_composable K (K.postcomp F)
   let A : Family (𝟙 C) F (P ⊗ Δ[1]) :=
     ⟨K.h, Homotopy.mk' T.h (T.h₀.trans (Category.comp_id K.h).symm)
