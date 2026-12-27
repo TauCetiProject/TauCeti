@@ -10,7 +10,6 @@ public import TauCeti.Probability.MarkovChain.KilledVisits
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
-import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
 # The Green function of an electrical network
@@ -135,13 +134,10 @@ theorem lintegral_encard_before_hittingAfter_eq_hitBefore_div_escapeProb (v a : 
         ∂markovChainLaw (Measure.dirac v) N.walk =
       ENNReal.ofReal (N.hitBefore {a} B v) / ENNReal.ofReal (N.escapeProb {a} B a) := by
   have he := ENNReal.ofReal_le_one.mpr (N.escapeProb_le_one {a} B a)
-  rw [lintegral_enat_eq_tsum]
-  · simp_rw [markovChainLaw_walk_setOf_lt_encard_before_hittingAfter]
-    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric,
-      ENNReal.sub_sub_cancel ENNReal.one_ne_top he, div_eq_mul_inv]
-  · intro k
-    exact measurableSet_lt measurable_const
-      (measurable_encard_before_hittingAfter (measurableSet_singleton a) B.toFinite.measurableSet 0)
+  rw [Measure.lintegral_encard_before_hittingAfter_eq_markovChainLaw _ _
+      (measurableSet_singleton a) B.toFinite.measurableSet,
+    markovChainLaw_dirac_hittingAfter_one_lt_hittingAfter_eq_one_sub_escapeProb,
+    ENNReal.sub_sub_cancel ENNReal.one_ne_top he, hitBefore_def, ofReal_measureReal]
 
 /-- **Occupation interpretation of the Dirichlet Green matrix.** If every component meets
 `B`, the expected number of visits from `x` to `y` strictly before hitting `B` is

@@ -306,8 +306,9 @@ theorem capacity_pos (hN : N.graph.Preconnected) (hAB : Disjoint A B) (hA : A.No
   let ⟨b, hb⟩ := hB
   capacity_pos_of_reachable hAB ha hb (hN a b)
 
-/-- The weight-scaled Green entry is the probability of reaching the visited vertex
-before the boundary divided by the probability of escaping from it before returning. -/
+/-- If every component meets `B`, the weight-scaled Green entry is the probability of reaching
+the visited vertex before the boundary divided by the probability of escaping from it before
+returning. -/
 theorem dirichletGreen_mul_weight [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
     (x y : {x // x ∉ B}) :
     N.dirichletGreen B x y * N.weight y =
