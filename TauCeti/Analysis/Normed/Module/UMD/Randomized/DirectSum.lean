@@ -21,6 +21,9 @@ component constants. This detects failure of a uniform bound even when every com
 constant is finite. Real linear structure suffices, so the criterion also applies to the
 underlying real spaces of complex Banach fibres.
 
+The statement of `betaRandom_lp` follows the deterministic theorem `TauCeti.UMD.beta_lp`
+in `TauCeti.Analysis.Normed.Module.UMD.DirectSum`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
