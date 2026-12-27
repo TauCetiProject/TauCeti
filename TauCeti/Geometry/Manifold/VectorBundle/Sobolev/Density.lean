@@ -64,6 +64,8 @@ local Sobolev classes under changes of chart and trivialization
 
 ## Main results
 
+* `TauCeti.SobolevSection.represents_ofContMDiffSection_ofLE`: a smooth section represents the
+  Sobolev section which it defines.
 * `TauCeti.SobolevSection.mem_range_ofContMDiffSection_comp_ofLE_iff`: the elements of
   `W^{k,p}(V)` given by `C^∞` sections are those whose chart data are the coordinates of a `C^∞`
   section.
@@ -117,6 +119,13 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   {A : FiniteBundleAtlas E M F V} {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {k : ℕ} [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 
+variable (A μ p) in
+/-- A `Cⁿ` section `s`, `k ≤ n`, represents the element of `W^{k,p}(V)` which it defines. -/
+theorem represents_ofContMDiffSection_ofLE {n : ℕ∞ω} (hn : k ≤ n) (s : Cₛ^n⟮𝓘(ℝ, E); F, V⟯) :
+    (ofContMDiffSection A μ p k (ContMDiffSection.ofLE hn s)).Represents s := fun i ↦ by
+  simpa only [ContMDiffSection.coe_ofLE] using
+    chartValueL_ofContMDiffSection_ae A μ p k (ContMDiffSection.ofLE hn s) i
+
 /-- The elements of `W^{k,p}(V)` given by `C^∞` sections are those whose chart data are the
 coordinates of a `C^∞` section. -/
 theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k} :
@@ -124,9 +133,7 @@ theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k}
       (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)) ↔
       ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, ∀ i,
         A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s := by
-  have h (s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (i : Fin A.n) := chartValueL_ofContMDiffSection_ae A μ p k
-    (ContMDiffSection.ofLE ENat.LEInfty.out s) i
-  simp only [ContMDiffSection.coe_ofLE] at h
+  have h := represents_ofContMDiffSection_ofLE (F := F) (V := V) A μ p (k := k) ENat.LEInfty.out
   refine ⟨?_, fun ⟨s, hs⟩ ↦ ⟨s, eq_of_ae_eq_coord (h s) hs⟩⟩
   rintro ⟨s, rfl⟩
   exact ⟨s, h s⟩

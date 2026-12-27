@@ -80,6 +80,14 @@ variable {𝕜 X Y : Type*} [CommRing 𝕜]
 variable [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
 variable [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y]
 
+/-- The additive group structure on an eigenspace, given directly. Under the local instances of a
+bundle, instance search for it, needed by `ContinuousLinearMap.index` of a restriction to
+eigenspaces, fails or exceeds the default budget; `open scoped ContinuousLinearMap` makes it
+available there. -/
+scoped instance instAddCommGroupEigenspace {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (f : End R M) (c : R) : AddCommGroup (eigenspace f c) :=
+  Submodule.addCommGroup _
+
 /-- An operator `T` intertwining `σX` and `σY` maps the `μ`-eigenspace of `σX` into the
 `μ`-eigenspace of `σY`; this is the restricted operator. -/
 def restrictEigenspace (T : X →L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}

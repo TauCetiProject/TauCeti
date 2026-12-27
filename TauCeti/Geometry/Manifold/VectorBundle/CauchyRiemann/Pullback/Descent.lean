@@ -53,31 +53,6 @@ open SmoothAlmostComplexStructure
 variable {M N : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
   [TopologicalSpace N] [ChartedSpace ℂ N] [IsManifold 𝓘(ℂ) ∞ N]
 
-/-- **A holomorphic map is a power map near a point.** Let `φ` be holomorphic and not constant near
-`x₀`, let `c` be a holomorphic chart at `φ x₀`, and let `U` be a neighbourhood of `φ x₀`. Then there
-is a holomorphic chart `e` of `M` in which `φ` reads as `ζ ↦ c (φ x₀) + ζᵈ` on a disc about `0`
-mapped into `U`, and `φ` is unbranched on this disc off `0`. -/
-private theorem exists_chart_eq_add_pow {φ : M → N} (hφ : ∀ x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ x)
-    {x₀ : M} (hne : ¬ EventuallyConst φ (𝓝 x₀)) {c : OpenPartialHomeomorph N ℂ}
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 N) (hx₀ : φ x₀ ∈ c.source) {U : Set N}
-    (hU : U ∈ 𝓝 (φ x₀)) :
-    ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 M, ∃ d ≠ 0, ∃ ρ > 0, ball 0 ρ ⊆ e.target ∧
-      ∀ ζ ∈ ball 0 ρ, φ (e.symm ζ) ∈ U ∧ c (φ (e.symm ζ)) = c (φ x₀) + ζ ^ d ∧
-        (ζ ≠ 0 → RiemannSurface.localMultiplicity φ (e.symm ζ) = 1) := by
-  have hW : {x | x ≠ x₀ → RiemannSurface.localMultiplicity φ x = 1} ∩ φ ⁻¹' U ∈ 𝓝 x₀ :=
-    inter_mem (eventually_nhdsWithin_iff.1
-      (RiemannSurface.eventually_localMultiplicity_eq_one (.of_forall hφ) hne))
-      ((hφ x₀).continuousAt hU)
-  obtain ⟨e, he, hxe, he0, heW, hpow⟩ :=
-    RiemannSurface.exists_chart_eq_pow_localMultiplicity (.of_forall hφ) hne hc hx₀ hW
-  obtain ⟨ρ, hρ, hρe⟩ := Metric.isOpen_iff.1 e.open_target 0 (he0 ▸ e.map_source hxe)
-  refine ⟨e, he, _, ((RiemannSurface.localMultiplicity_pos_iff (.of_forall hφ)).2 hne).ne', ρ, hρ,
-    hρe, fun ζ hζ ↦ ?_⟩
-  have hs := e.map_target (hρe hζ)
-  have hr := e.right_inv (hρe hζ)
-  refine ⟨(heW hs).2, ?_, fun h ↦ (heW hs).1 fun hx ↦ h (by rw [← hr, hx, he0])⟩
-  rw [← sub_eq_iff_eq_add', (hpow _ hs).2, hr]
-
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
   [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
   {V : N → Type*} [TopologicalSpace (TotalSpace F V)] [∀ y, AddCommGroup (V y)]
@@ -136,9 +111,12 @@ private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas 
     ContDiffAt ℝ ∞ (A.coord i t) z₀ ∧ complexAntilinearPartL (fderiv ℝ (A.coord i t) z₀) +
       A.chartZeroOrder D i z₀ (A.coord i t z₀) = 0 := by
   have hxi : φ x₀ ∈ A.dom i := hx₀ ▸ A.symm_mem_dom hz₀
-  obtain ⟨e, he, d, hd, ρ, hρ, hρe, h⟩ := exists_chart_eq_add_pow hφ hne
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ)) (n := 1) (A.center i))
-    (A.dom_subset_chart_source i hxi) ((A.isOpen_dom i).mem_nhds hxi)
+  have hd := ((RiemannSurface.localMultiplicity_pos_iff (.of_forall hφ)).2 hne).ne'
+  obtain ⟨e, he, -, -, ρ, hρ, hρe, h⟩ :=
+    RiemannSurface.exists_chart_symm_eq_add_pow_localMultiplicity (.of_forall hφ) hne
+      (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ)) (n := 1) (A.center i))
+      (A.dom_subset_chart_source i hxi) ((A.isOpen_dom i).mem_nhds hxi)
+  set d := RiemannSurface.localMultiplicity φ x₀
   rw [hx₀, (A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hz₀).1] at h
   have hmem (ζ : ℂ) (hζ : ζ ∈ ball 0 ρ) : z₀ + ζ ^ d ∈ A.image i :=
     A.mem_image.2 ⟨_, (h ζ hζ).1, (h ζ hζ).2.1⟩

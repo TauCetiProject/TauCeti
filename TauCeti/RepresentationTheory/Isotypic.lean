@@ -62,7 +62,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   finite-dimensional irreducible representations, some element of `k[G]` acts as the identity on
   one of them and as zero on the others.
   `Representation.exists_asAlgebraHom_eq_one_and_eq_zero` is the same for any family of pairwise
-  inequivalent irreducible representations when `k[G]` is semisimple.
+  inequivalent irreducible representations when `k[G]` is semisimple, and
+  `Representation.eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero` is the converse.
 * `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
   isotypic components of a family containing every irreducible subrepresentation up to
   equivalence.
@@ -369,6 +370,19 @@ theorem exists_asAlgebraHom_eq_one_and_eq_zero [IsSemisimpleRing k[G]] [∀ i, (
   · rw [key, ite_eq_right fun h ↦
       hji (hσ i j (TauCeti.Representation.nonempty_equiv_iff.2 h)).symm]
 
+open scoped MonoidAlgebra in
+/-- Nonzero representations separated by elements of `k[G]` are pairwise inequivalent. This is the
+converse of `Representation.exists_asAlgebraHom_eq_one_and_eq_zero`. -/
+theorem eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero [∀ i, Nontrivial (W i)]
+    (hσ : ∀ i, ∃ e : k[G], (σ i).asAlgebraHom e = 1 ∧ ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0)
+    (i j : ι) (h : Nonempty ((σ i).Equiv (σ j))) : i = j := by
+  by_contra hij
+  obtain ⟨f⟩ := h
+  obtain ⟨e, he, he'⟩ := hσ i
+  obtain ⟨w, hw⟩ := exists_ne (0 : W i)
+  have h := IntertwiningMap.apply_asAlgebraHom f.toIntertwiningMap e w
+  rw [he, he' j (Ne.symm hij), one_apply_eq_self, LinearMap.zero_apply] at h
+  exact hw (f.injective (h.trans (map_zero f).symm))
 /-- **A semisimple representation is the sum of the isotypic components** of a family of
 representations to one of which each irreducible subrepresentation is equivalent. -/
 theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]

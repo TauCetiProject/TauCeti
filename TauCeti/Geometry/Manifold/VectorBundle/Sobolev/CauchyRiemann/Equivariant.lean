@@ -59,7 +59,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold ContIntertwiningMap
+open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold ContinuousLinearMap
 
 namespace TauCeti
 
@@ -141,17 +141,13 @@ theorem sobolevSuccL_representation (g : Γ) (w : SobolevSection A μ p (k + 1))
       congrArg (fun U : TopologicalSpace.Opens ℂ ↦ μ.restrict (U : Set ℂ))
         (A.image_tangentHom i).symm
     simp only [hμ, ContMDiffSection.coe_ofLE] at h
-    rwa [SobolevSection.eq_of_ae_eq_coord hw (fun j ↦ ?_)]
-    simpa only [ContMDiffSection.coe_ofLE] using
-      SobolevSection.chartValueL_ofContMDiffSection_ae A μ p (k + 1)
-        (ContMDiffSection.ofLE ENat.LEInfty.out t) j
+    rwa [SobolevSection.eq_of_ae_eq_coord hw
+      (SobolevSection.represents_ofContMDiffSection_ofLE A μ p ENat.LEInfty.out t)]
   refine (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A μ p (k + 1) hp).induction_on w
     (isClosed_eq (by fun_prop) (by fun_prop)) fun s ↦ Subtype.ext ?_
   have hs : SobolevSection.Represents (((SobolevSection.ofContMDiffSection A μ p (k + 1)).comp
-      (ContMDiffSection.ofLE (I := 𝓘(ℝ, ℂ)) (F := F) (V := V) ENat.LEInfty.out)) s) s := fun j ↦ by
-    simpa only [LinearMap.comp_apply, ContMDiffSection.coe_ofLE] using
-      SobolevSection.chartValueL_ofContMDiffSection_ae A μ p (k + 1)
-        (ContMDiffSection.ofLE ENat.LEInfty.out s) j
+      (ContMDiffSection.ofLE (I := 𝓘(ℝ, ℂ)) (F := F) (V := V) ENat.LEInfty.out)) s) s :=
+    SobolevSection.represents_ofContMDiffSection_ofLE A μ p ENat.LEInfty.out s
   rw [zeroOneSobolevSections.coe_representation_apply, eq_comm,
     SobolevSection.representation_apply_eq_iff (key s hs), ← hDρ]
   exact key ⟨ρ g s, (hρ g).contMDiff_apply s⟩ (SobolevSection.Represents.representation hs g)

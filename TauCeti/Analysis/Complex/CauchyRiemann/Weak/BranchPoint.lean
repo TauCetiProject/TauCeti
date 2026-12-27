@@ -117,30 +117,10 @@ section Linear
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
   [IsScalarTower ℝ ℂ F]
 
-/-- For a real linear map `L : ℂ → F` and an antilinear map `B`, the equation `L^{0,1} + B = 0` is
-its value on the tangent vector `1`. With `L = dw` and `B = Z w` this turns `∂bar w + Z w = 0` into
-the equation `∂ₛw + i ∂ₜw = -2 Z(w) 1`. -/
-theorem _root_.ContinuousLinearMap.complexAntilinearPartL_add_eq_zero_iff {L B : ℂ →L[ℝ] F}
-    (hB : B Complex.I = -(Complex.I • B 1)) :
-    complexAntilinearPartL L + B = 0 ↔
-      L 1 + ContinuousLinearMap.lsmul ℝ ℂ Complex.I (L Complex.I) = -((2 : ℝ) • B 1) := by
-  have h₁ : (complexAntilinearPartL L + B) 1 = 0 ↔
-      L 1 + ContinuousLinearMap.lsmul ℝ ℂ Complex.I (L Complex.I) = -((2 : ℝ) • B 1) := by
-    rw [add_apply, ContinuousLinearMap.complexAntilinearPartL_apply_one,
-      ← smul_eq_zero_iff_right (two_ne_zero (α := ℝ)), smul_add, smul_smul,
-      mul_inv_cancel₀ two_ne_zero, one_smul, add_eq_zero_iff_eq_neg]
-  rw [← h₁]
-  refine ⟨fun h ↦ by rw [h, zero_apply], fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
-  have hI : (complexAntilinearPartL L + B) Complex.I = 0 := by
-    have := ContinuousLinearMap.complexAntilinearPartL_apply_I_smul L 1
-    rw [smul_eq_mul, mul_one] at this
-    rw [add_apply, this, hB, ← neg_add, ← smul_add, ← add_apply, h, smul_zero, neg_zero]
-  have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by simp
-  rw [hv, map_add, map_smul, map_smul, h, hI, smul_zero, smul_zero, add_zero, zero_apply]
-
 /-- **The linear Cauchy–Riemann equation across a branch point.** Let `w (z₀ + ζᵈ) = U ζ` for a `C¹`
 map `U` near `0`, and let `w` be a `C¹` solution of `∂bar w + Z w = 0` on a punctured disc about
-`z₀`, for a smooth zeroth-order term `Z` near `z₀`. Then `w` is a smooth solution near `z₀`. -/
+`z₀`, for a smooth zeroth-order term `Z` near `z₀`. Then `w` is smooth at `z₀` and solves the
+equation there. -/
 theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDimensional ℝ F]
     {z₀ : ℂ} {d : ℕ} (hd : d ≠ 0) {ρ : ℝ} (hρ : 0 < ρ) {U w : ℂ → F}
     (hU : ContDiffOn ℝ 1 U (ball 0 ρ))

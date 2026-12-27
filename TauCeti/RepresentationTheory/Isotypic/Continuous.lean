@@ -38,7 +38,8 @@ finite-dimensional continuous representations of a compact group over an algebra
 ## Main results
 
 * `ContRepresentation.isClosed_isotypicComponent`: isotypic components are closed.
-* `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap`: intertwining maps are block diagonal.
+* `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap`,
+  `ContIntertwiningMap.isotypicEquivPi_comp`: intertwining maps are block diagonal.
 
 ## References
 
@@ -156,6 +157,18 @@ theorem isotypicEquivPi_apply_eq_piMap [IsSemisimpleRing k[G]] [ContinuousConstS
   obtain ⟨x, rfl⟩ := (π.isotypicEquivPi hσ).symm.surjective v
   rw [ContinuousLinearEquiv.apply_symm_apply, ← ContinuousLinearEquiv.eq_symm_apply]
   simp
+
+/-- The isotypic decompositions conjugate a continuous intertwining map to the product of its
+isotypic blocks: `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap` as an equation of continuous
+linear maps. -/
+theorem isotypicEquivPi_comp [IsSemisimpleRing k[G]] [ContinuousConstSMul k V]
+    [ContinuousConstSMul k V'] {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
+    [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
+    (hσ : Representation.IsCompleteIrreducibleFamily σ) (f : ContIntertwiningMap π π') :
+    (π'.isotypicEquivPi hσ : V' →L[k] _) ∘L f.toContinuousLinearMap =
+      ContinuousLinearMap.piMap (fun i ↦ f.isotypicMap (σ i)) ∘L
+        (π.isotypicEquivPi hσ : V →L[k] _) :=
+  ContinuousLinearMap.ext fun v ↦ f.isotypicEquivPi_apply_eq_piMap hσ v
 
 /-- The blocks of an intertwining map at equivalent representations agree, on the common isotypic
 component. -/

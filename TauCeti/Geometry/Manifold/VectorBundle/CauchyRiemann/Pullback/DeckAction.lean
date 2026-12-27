@@ -29,7 +29,7 @@ curve, `W` is the generalized normal bundle of `u` and `V` that of `v`. The fibr
 If `Γ` acts by pseudoholomorphic maps, `φ` is pseudoholomorphic, and `D'` is an operator on `W`
 which corresponds under `Ψ` to the pullback `φ*D` of a real Cauchy–Riemann operator `D` on `V`, then
 `D'` commutes with the two actions, on every section differentiable at the point
-(`TauCeti.IsRealCauchyRiemannOperator.apply_deckSectionRepresentation`).
+(`TauCeti.apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback`).
 
 The sections pulled back from `V` are invariant (`TauCeti.deckSectionRepresentation_symm_comp`).
 Conversely, when `Γ` is transitive on the fibres of `φ`, every invariant section is pulled back from
@@ -47,7 +47,7 @@ a section of `V`
 * `TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`,
   `TauCeti.mdifferentiableAt_deckSectionRepresentation`: the actions preserve smoothness.
 * `TauCeti.isZeroOneForm_deckFormRepresentation`: the action preserves forms of type `(0,1)`.
-* `TauCeti.IsRealCauchyRiemannOperator.apply_deckSectionRepresentation`: equivariance.
+* `TauCeti.apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback`: equivariance.
 
 ## References
 
@@ -345,7 +345,7 @@ and let `D'` be an operator on `W ≅ φ*V` which corresponds to the pullback `�
 Cauchy–Riemann operator `D` on `V`. Then `D' (g η) = g (D' η)` at `x`, for the actions
 `g η = η ∘ g⁻¹` on sections and `g θ = θ ∘ d(g⁻¹)` on forms and every section `η` differentiable at
 `g⁻¹ • x`. -/
-theorem IsRealCauchyRiemannOperator.apply_deckSectionRepresentation
+theorem apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
     [IsManifold I ∞ M] [∀ y, ContinuousSMul ℂ (V y)] [ContMDiffVectorBundle ∞ F V J]
     {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure J N}
     {D : (Π y : N, V y) → Π y : N, TangentSpace J y →L[ℝ] V y}

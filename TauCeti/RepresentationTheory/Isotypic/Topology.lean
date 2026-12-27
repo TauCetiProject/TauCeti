@@ -331,20 +331,6 @@ private theorem asAlgebraHom_apply_sum_eq {i : ι} {e : k[G]} (he : (σ i).asAlg
       (x j).property, zero_smul]
   · simp
 
-omit [Fintype ι] in
-/-- Irreducible representations separated by elements of `k[G]` are pairwise inequivalent. -/
-private theorem eq_of_nonempty_equiv [∀ i, (σ i).IsIrreducible]
-    (hσ : ∀ i, ∃ e : k[G], (σ i).asAlgebraHom e = 1 ∧ ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0)
-    (i j : ι) (h : Nonempty ((σ i).Equiv (σ j))) : i = j := by
-  by_contra hij
-  obtain ⟨f⟩ := h
-  obtain ⟨e, he, he'⟩ := hσ i
-  have := IsIrreducible.nontrivial (ρ := σ i) inferInstance
-  obtain ⟨w, hw⟩ := exists_ne (0 : W i)
-  have h := IntertwiningMap.apply_asAlgebraHom f.toIntertwiningMap e w
-  rw [he, he' j (Ne.symm hij), one_apply_eq_self, LinearMap.zero_apply] at h
-  exact hw (f.injective (h.trans (map_zero f).symm))
-
 variable (ρ) in
 /-- The linear equivalence underlying `Representation.piIsotypicComponentEquivL`:
 `iSupIndep.linearEquiv` for the isotypic components. -/
@@ -374,7 +360,8 @@ variable [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V]
 variable (ρ) in
 /-- **The topological direct sum of the isotypic components.** Let `σ i` be finitely many
 irreducible representations such that for every `i` some element of `k[G]` acts as the identity on
-`σ i` and as zero on the other `σ j`; they are then pairwise inequivalent. Such elements exist for
+`σ i` and as zero on the other `σ j`; they are then pairwise inequivalent
+(`Representation.eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero`). Such elements exist for
 pairwise inequivalent `σ i` which are finite-dimensional
 (`Representation.exists_asAlgebraHom_eq_ite`), and for all pairwise inequivalent `σ i` when `k[G]`
 is semisimple (`Representation.exists_asAlgebraHom_eq_one_and_eq_zero`). Let `ρ` act by continuous
@@ -387,9 +374,11 @@ noncomputable def piIsotypicComponentEquivL (hρc : ∀ g, Continuous (ρ g))
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i))) :
     (∀ i, ρ.isotypicComponent (σ i)) ≃L[k] V :=
-  let e := ρ.piIsotypicComponentEquiv (eq_of_nonempty_equiv hσ) hρ
+  have (i : ι) : Nontrivial (W i) := IsIrreducible.nontrivial (ρ := σ i) inferInstance
+  have hσσ := eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero hσ
+  let e := ρ.piIsotypicComponentEquiv hσσ hρ
   have hs (x : ∀ i, ρ.isotypicComponent (σ i)) : e x = ∑ i, (x i : V) :=
-    piIsotypicComponentEquiv_apply (eq_of_nonempty_equiv hσ) hρ x
+    piIsotypicComponentEquiv_apply hσσ hρ x
   { e with
     continuous_toFun := (continuous_finsetSum _ fun i _ ↦
       continuous_subtypeVal.comp (continuous_apply i)).congr fun x ↦ (hs x).symm
@@ -408,7 +397,8 @@ theorem piIsotypicComponentEquivL_apply (hρc : ∀ g, Continuous (ρ g))
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
     (x : ∀ i, ρ.isotypicComponent (σ i)) :
     ρ.piIsotypicComponentEquivL hρc hσ hρ x = ∑ i, (x i : V) :=
-  piIsotypicComponentEquiv_apply (eq_of_nonempty_equiv hσ) hρ x
+  have (i : ι) : Nontrivial (W i) := IsIrreducible.nontrivial (ρ := σ i) inferInstance
+  piIsotypicComponentEquiv_apply (eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero hσ) hρ x
 
 /-- The inverse of the sum map sends a vector of the `σ i`-isotypic component to the family that
 is that vector at `i` and zero elsewhere. -/

@@ -64,13 +64,6 @@ variable {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)
   {σ : ∀ i, Representation 𝕜 G (W i)} (hσ : Representation.IsCompleteIrreducibleFamily σ)
   (T : ContIntertwiningMap π π')
 
-/-- The isotypic decompositions conjugate an intertwining map to the product of its blocks. -/
-theorem isotypicEquivPi_comp :
-    (π'.isotypicEquivPi hσ : Y →L[𝕜] _) ∘L T.toContinuousLinearMap =
-      ContinuousLinearMap.piMap (fun i ↦ T.isotypicMap (σ i)) ∘L
-        (π.isotypicEquivPi hσ : X →L[𝕜] _) :=
-  ContinuousLinearMap.ext fun x ↦ T.isotypicEquivPi_apply_eq_piMap hσ x
-
 include hσ
 
 omit [Fintype ι] in
@@ -104,13 +97,6 @@ theorem isFredholm_isotypicMap {W : Type*} [AddCommGroup W] [Module 𝕜 W]
     ((T.isFredholm_iff_forall_isotypicMap hI).1 hT i)
 
 /-! ### Splitting by an element of order two -/
-
-/-- The additive group structure on an eigenspace, given directly. Under the local instances of a
-bundle, instance search for it, needed by `ContinuousLinearMap.index`, fails or exceeds the default
-budget; `open scoped ContIntertwiningMap` makes it available there. -/
-scoped instance instAddCommGroupEigenspace {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    (f : Module.End R M) (c : R) : AddCommGroup (Module.End.eigenspace f c) :=
-  Submodule.addCommGroup _
 
 section Involution
 
