@@ -18,10 +18,12 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 
 In a monoidal category there is a natural morphism `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` for a closed object
 `A`. For `X = 𝟙_ C` it is the dual-tensor comparison `TauCeti.dualTensorIhom`, up to the left
-unitor, so its invertibility makes `[A, 𝟙_ C]` a left dual of `A`.
+unitor, so its invertibility at `Y = A` makes `[A, 𝟙_ C]` a left dual of `A`.
 
-It is an isomorphism when `A` or `Y` has a left dual; for `X = 𝟙_ C` the second case says that
-dualizable objects are nuclear.
+It is an isomorphism when `A` or `Y` has a left dual. In a closed monoidal category, an object `Y`
+is called nuclear when the comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism for every compact
+object `A`. This holds when `Y` has a
+left dual, since the comparison is then an isomorphism for every closed object `A`.
 
 In a preadditive monoidal category, a finite decomposition `∑ i, u i ≫ v i` of an endomorphism of
 `A` through the unit gives a morphism in the opposite direction whose composites with the
@@ -41,6 +43,11 @@ comparison are induced by that endomorphism.
   isomorphism when `Y` has a left dual.
 * `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_exactPairing`: when `Y` has a left
   dual, the dual-tensor comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism.
+
+## References
+
+* D. Clausen and P. Scholze, *Condensed Mathematics and Complex Geometry*, Lecture VIII, for
+  nuclear objects.
 -/
 
 public section
@@ -138,6 +145,8 @@ theorem isIso_ihomTensorStrength_of_exactPairing_right (D X Y : C) [ExactPairing
     IsIso (ihomTensorStrength A X Y) := by
   have := MonoidalLeftAction.internalHomTensorStrength_isIso_of_exactPairing
     (actionRightAdjunction A) (mop Y) (mop D) X
+  -- `ihomTensorStrength` is by definition the `unmop` of the general strength, and `mop Y` acts by
+  -- `_ ⊗ Y`, so the two morphisms have the same source and target; `unmop` preserves isomorphisms.
   exact inferInstanceAs (IsIso (MonoidalLeftAction.internalHomTensorStrength
     (actionRightAdjunction A) (mop Y) X).unmop)
 
@@ -186,7 +195,7 @@ theorem dualTensorIhom_app_eq_ihomTensorStrength_comp (Z : C) :
     uncurry_ihomTensorStrength, Category.assoc]
 
 /-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is an isomorphism when `Y` has a left dual
-`D`: dualizable objects are nuclear. -/
+`D`. -/
 theorem isIso_dualTensorIhom_app_of_exactPairing (D Y : C) [ExactPairing D Y] :
     IsIso ((TauCeti.dualTensorIhom A).app Y) := by
   have := isIso_ihomTensorStrength_of_exactPairing_right A D (𝟙_ C) Y
