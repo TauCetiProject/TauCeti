@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
+public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.EquationDifferential
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.WeaklyHolomorphicForm
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.DifferentialGluing
 
@@ -22,7 +22,8 @@ the `W i`, and is compatible with the arrows between them, extends uniquely to a
 
 This applies to the elliptic curves of Weierstrass equations over `R`-algebras, because every
 elliptic curve has an equation locally on its base
-(`weaklyHolomorphicForms.existsUnique_forall_weierstrass_apply_eq`).
+(`weaklyHolomorphicForms.existsUnique_forall_weierstrass_apply_eq`). On such a curve the value of a
+form is determined by its coefficient relative to the invariant differential of the equation.
 
 Compatibility on overlaps does not need overlaps which are themselves given by equations: two
 sections over an object `Z` agree as soon as they agree after pullback to all `W i` over `Z`.
@@ -33,6 +34,8 @@ sections over an object `Z` agree as soon as they agree after pullback to all `W
   extension from a covering family of objects.
 * `ModuliProblem.weaklyHolomorphicForms.existsUnique_forall_weierstrass_apply_eq`: extension from
   the elliptic curves of Weierstrass equations.
+* `ModuliProblem.weaklyHolomorphicForms.differentialPowerEquiv_symm_apply_eq_coefficient`: the
+  coefficient relative to the invariant differential of a Weierstrass equation.
 
 ## References
 
@@ -122,5 +125,16 @@ theorem existsUnique_forall_weierstrass_apply_eq
   rw [hc]
   exact Sieve.downward_closed _
     (Sieve.ofArrows_mk _ _ (⟨i, f⟩ : Σ i : ι, i.2.val.toEllObjOver R ⟶ X)) _
+
+/-- For the curve of an equation `W` over an `R`-algebra `A`, the coefficient of `F(W, α)` with
+respect to `ω_W^{⊗k}`, as an element of `A`, is the coefficient of `F` relative to `ω_W`. -/
+theorem differentialPowerEquiv_symm_apply_eq_coefficient (F : P.weaklyHolomorphicForms k)
+    {A : Type u} [CommRing A] [Algebra R A]
+    (W : WeierstrassCurve A) [W.IsElliptic] (α : P.obj (op (W.toEllObjOver R))) :
+    (W.differentialPowerEquiv R k).symm (F (W.toEllObjOver R) α) =
+      (Scheme.ΓSpecIso (.of A)).hom
+        (coefficient F α W.nonvanishingLocus_invariantDifferential) := by
+  rw [LinearEquiv.symm_apply_eq, WeierstrassCurve.differentialPowerEquiv_apply,
+    Iso.hom_inv_id_apply, coefficient_smul_tensorPowSection]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms

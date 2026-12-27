@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Chart
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Generator
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
-import TauCeti.AlgebraicGeometry.Sites.Big.BaseChangeHom
 
 /-!
 # The invariant differential line of an elliptic curve

@@ -55,27 +55,35 @@ variable (R : Type u) {A : Type u} [CommRing R] [CommRing A] [Algebra R A] (W : 
 /-- **Trivialization of `ω^{⊗k}` by an equation.** For an elliptic equation `W` over an `R`-algebra
 `A`, the map `a ↦ a ω_W^{⊗k}` is an `R`-linear isomorphism from `A` to the global sections of
 `ω^{⊗k}` on the elliptic curve of `W`. -/
-def differentialPowerEquiv (k : ℕ) : A ≃ₗ[R] Γ((W.toEllObjOver R).differentialPower k, ⊤) :=
-  ((Scheme.ΓSpecIso (.of A)).symm.commRingCatIsoToRingEquiv.toAddEquiv.trans
-    (Scheme.Modules.smulTensorPowSectionEquiv
-      W.nonvanishingLocus_invariantDifferential k).toAddEquiv).toLinearEquiv fun r a ↦ by
+def differentialPowerEquiv (k : ℕ) : A ≃ₗ[R] Γ((W.toEllObjOver R).differentialPower k, ⊤) where
+  toFun a := (Scheme.ΓSpecIso (.of A)).inv a •
+    Scheme.Modules.tensorPowSection W.invariantDifferential k
+  invFun s := (Scheme.ΓSpecIso (.of A)).hom ((Scheme.Modules.smulTensorPowSectionEquiv
+    W.nonvanishingLocus_invariantDifferential k).symm s)
+  map_add' a b := by rw [map_add, add_smul]
+  map_smul' r a := by
     have h : (Spec.map (CommRingCat.ofHom (algebraMap R A))).appTop
         ((Scheme.ΓSpecIso (.of R)).inv r) = (Scheme.ΓSpecIso (.of A)).inv (algebraMap R A r) :=
       congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R A))) r).symm
-    rw [Algebra.smul_def]
-    refine (congrArg _ (map_mul (Scheme.ΓSpecIso (.of A)).inv.hom _ _)).trans
-      ((map_smul (Scheme.Modules.smulTensorPowSectionEquiv
-        W.nonvanishingLocus_invariantDifferential k) _ _).trans ?_)
+    rw [RingHom.id_apply, Algebra.smul_def, map_mul, mul_smul, ← h]
     -- the base ring `R` acts through the pullback of functions along the structure morphism
-    rw [← h]
     exact ((Scheme.Modules.base_smul_globalSections R _ _ r _).trans
       (congrArg (· • _) (Scheme.Modules.baseRingToGlobalSections_apply R _ r))).symm
+  left_inv a := by
+    beta_reduce
+    rw [← Scheme.Modules.smulTensorPowSectionEquiv_apply
+      W.nonvanishingLocus_invariantDifferential k, LinearEquiv.symm_apply_apply,
+      Iso.inv_hom_id_apply]
+  right_inv s := by
+    beta_reduce
+    rw [Iso.hom_inv_id_apply, ← Scheme.Modules.smulTensorPowSectionEquiv_apply
+      W.nonvanishingLocus_invariantDifferential k, LinearEquiv.apply_symm_apply]
 
 /-- The section with coefficient `a` is `a ω_W^{⊗k}`. -/
 theorem differentialPowerEquiv_apply (k : ℕ) (a : A) :
     W.differentialPowerEquiv R k a = (Scheme.ΓSpecIso (.of A)).inv a •
       Scheme.Modules.tensorPowSection W.invariantDifferential k :=
-  Scheme.Modules.smulTensorPowSectionEquiv_apply _ _ _
+  (rfl)
 
 /-- The coefficient of a section of `ω^{⊗k}` with respect to `ω_W^{⊗k}`, as an element of `A`. -/
 theorem differentialPowerEquiv_symm_apply (k : ℕ)

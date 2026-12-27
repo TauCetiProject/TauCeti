@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.EquationDifferential
+public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 public import TauCeti.CategoryTheory.Yoneda
 
@@ -63,8 +63,6 @@ and replacing `η` by `u • η` for a unit `u` multiplies it by `u⁻ᵏ` (`coe
 * `ModuliProblem.weaklyHolomorphicForms.coefficient_comap` and
   `ModuliProblem.weaklyHolomorphicForms.coefficient_baseChange`: the coefficient is compatible with
   morphisms of moduli problems and with extension of scalars.
-* `ModuliProblem.weaklyHolomorphicForms.differentialPowerEquiv_symm_apply_eq_coefficient`: the
-  coefficient relative to the invariant differential of a Weierstrass equation.
 
 ## References
 
@@ -409,16 +407,6 @@ theorem coefficient_baseChange {R' : Type u} [CommRing R'] (φ : R →+* R')
   rw [baseChange_apply, EllObj.mapDifferentialPowerSections_apply]
   -- `EllObj.map` changes neither the base nor the curve, by definition
   exact (coefficient_smul_tensorPowSection F _ _).symm
-
-/-- For the curve of an equation `W` over an `R`-algebra `A`, the coefficient of `F(W, α)` with
-respect to `ω_W^{⊗k}`, as an element of `A`, is the coefficient of `F` relative to `ω_W`. -/
-theorem differentialPowerEquiv_symm_apply_eq_coefficient {A : Type u} [CommRing A] [Algebra R A]
-    (W : WeierstrassCurve A) [W.IsElliptic] (α : P.obj (op (W.toEllObjOver R))) :
-    (W.differentialPowerEquiv R k).symm (F (W.toEllObjOver R) α) =
-      (Scheme.ΓSpecIso (.of A)).hom
-        (coefficient F α W.nonvanishingLocus_invariantDifferential) := by
-  rw [LinearEquiv.symm_apply_eq, WeierstrassCurve.differentialPowerEquiv_apply,
-    Iso.hom_inv_id_apply, coefficient_smul_tensorPowSection]
 
 end Coefficient
 

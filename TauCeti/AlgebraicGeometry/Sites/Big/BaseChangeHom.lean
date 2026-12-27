@@ -25,11 +25,9 @@ the expected ones.
 * `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackId_hom_app` and
   `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackComp_inv_app_comp`: the values on the
   comparisons `(𝟙 S)^* M ≅ M` and on composites `(f' ≫ f)^* M ≅ f'^* f^* M ⟶ f'^* N ⟶ N'`.
-* `AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_pullbackId_hom_app` and
-  `AlgebraicGeometry.Scheme.Modules.pullbackId_hom_app_baseChangeHom_app`: the comparison between
-  sections of `M` and sections of `(𝟙 S)^* M`, that is, sections of `M` over the final `S`-scheme.
-  The second one is `AlgebraicGeometry.Scheme.Modules.baseChangeHom_id_pullbackId_hom_app` on
-  sections.
+* `AlgebraicGeometry.Scheme.Modules.baseChangeHom_id_pullbackId_hom_app` and
+  `AlgebraicGeometry.Scheme.Modules.pullbackId_hom_app_baseChangeHom_app`: over the final
+  `S'`-scheme, `baseChangeHom θ` is `θ`, as morphisms and on sections.
 -/
 
 public section
@@ -99,15 +97,6 @@ theorem baseChangeHom_pullbackId_hom_app {Y : Scheme.{u}} (q : Y ⟶ S) :
     baseChangeHom ((pullbackId S).hom.app M) q =
       (pullbackCongr (Category.comp_id q)).hom.app M := by
   rw [baseChangeHom_def, ← pullbackComp_id_hom, Iso.inv_hom_id_app_assoc]
-
-/-- Reading a section `x` of `(𝟙 S)^* M` as a section of `M` and pulling it back along
-`b : S' ⟶ S` is restricting `x` along `b`, as a morphism of `S`-schemes. -/
-theorem pullbackSectionsLE_pullbackId_hom_app (b : S' ⟶ S) (U : S.Opens) (U' : S'.Opens)
-    (hU : U' ≤ b ⁻¹ᵁ U) (x : Γ((pullback (𝟙 S)).obj M, U)) :
-    b.pullbackSectionsLE M U U' hU (((pullbackId S).hom.app M).app U x) =
-      bigSectionsRestrictLE M b (Category.comp_id b) U U' hU x := by
-  rw [bigSectionsRestrictLE_apply, pullbackComp_id_hom]
-  exact (Hom.pullbackSectionsLE_naturality b _ U U' hU ((pullbackId S).hom.app M) x).symm
 
 /-- Over the final `S'`-scheme, `baseChangeHom θ` is `θ`, through the identifications
 `(𝟙 S' ≫ f)^* M ≅ f^* M` and `(𝟙 S')^* N ≅ N`. -/
