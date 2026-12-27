@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.PathModel
 public import TauCeti.QuantumGroups.QuantumInteger.Order
 public import Mathlib.Analysis.Complex.Order
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.StdBasis
@@ -426,6 +427,15 @@ theorem IsMarkovTrace.traceRadical_eq_bot_of_two_le (htr : IsMarkovTrace ℂ (δ
     (hδ : 2 ≤ δ) (n : ℕ) : (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
   htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦
     qInt_pos_of_two_le hδ (Finset.mem_Icc.1 hj).1
+
+/-- At the discrete loop value `2 cos (π / m)`, the trace radical vanishes before level `m - 1`. -/
+theorem IsMarkovTrace.traceRadical_eq_bot_of_eq_two_mul_cos_of_add_one_lt
+    (htr : IsMarkovTrace ℂ (δ : ℂ) tr) {m : ℕ} (hδ : δ = 2 * Real.cos (Real.pi / m))
+    {n : ℕ} (hn : n + 1 < m) : (tr n).traceRadical (htr.map_mul_comm n) = ⊥ := by
+  refine htr.traceRadical_eq_bot_of_qInt_pos fun j hj ↦ ?_
+  rw [hδ]
+  exact qInt_two_mul_cos_pi_div_pos (Finset.mem_Icc.mp hj).1
+    ((Finset.mem_Icc.mp hj).2.trans_lt hn)
 
 end Radical
 
