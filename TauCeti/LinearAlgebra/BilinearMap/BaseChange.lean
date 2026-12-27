@@ -150,10 +150,10 @@ theorem baseChange₂_compr₂ (p : M →ₗ[R] N →ₗ[R] L) (h : L →ₗ[R] 
 /-- Extending scalars commutes with precomposing a bilinear map with linear maps on both sides. -/
 theorem baseChange₂_compl₁₂ (p : M →ₗ[R] N →ₗ[R] L) (f : M' →ₗ[R] M) (g : N' →ₗ[R] N) :
     (p.compl₁₂ f g).baseChange₂ S =
-      (p.baseChange₂ S).compl₁₂ (f.baseChange S) (g.baseChange S) := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
-  simp
+      (p.baseChange₂ S).compl₁₂ (f.baseChange S) (g.baseChange S) :=
+  LinearMap.ext₂ fun x y ↦ by
+    simpa [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def] using
+      (baseChange₂_tensorMap (p := p.compl₁₂ f g) (.id R S) f g .id (fun _ _ ↦ rfl) x y).symm
 
 /-- Linear maps which are adjoint for two bilinear maps stay adjoint after extension of scalars. -/
 theorem baseChange₂_baseChange_left {p : M' →ₗ[R] N' →ₗ[R] L} {q : M →ₗ[R] N →ₗ[R] L}

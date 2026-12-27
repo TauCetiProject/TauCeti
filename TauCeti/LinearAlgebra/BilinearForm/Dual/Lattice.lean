@@ -67,25 +67,16 @@ theorem dualSubmodule_anti (B : LinearMap.BilinForm K V) :
     Antitone (B.dualSubmodule (R := R)) :=
   fun _ _ h _ hx y hy => hx y (h hy)
 
-/-- **Duals of scaled submodules.** Let `a` be an element of a monoid acting on `V` and `a'` a unit
-of another one, such that `B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹`
-times the dual of `N` for `B`. For `B' = B` the hypothesis says that `a` and `a'` are adjoint to
-each other. The monoids can differ, as for left and right multiplication on an algebra. -/
+/-- **Duals of scaled submodules**, for bilinear forms: the case `σ = id` of
+`LinearMap.dualSubmodule_smul`. If `B' v (a • w) = B (a' • v) w` and `a'` is a unit, the dual of
+`a • N` for `B'` is `a'⁻¹` times the dual of `N` for `B`. -/
 theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
     [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V] {B B' : LinearMap.BilinForm K V}
     {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
     B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
   have hσ (r : R) : RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K) :=
     Submodule.mem_one.2 ⟨r, rfl⟩
-  rw [← dualSubmodule_eq_bilinFormDualSubmodule _ hσ,
-    ← dualSubmodule_eq_bilinFormDualSubmodule _ hσ, Submodule.pointwise_smul_def,
-    dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A')) h N]
-  ext v
-  rw [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_comap,
-    DistribSMul.toLinearMap_apply]
-  refine ⟨fun hv ↦ ⟨(a' : A') • v, hv, by simp [smul_smul]⟩, ?_⟩
-  rintro ⟨w, hw, rfl⟩
-  simpa [smul_smul] using hw
+  simpa only [dualSubmodule_eq_bilinFormDualSubmodule] using LinearMap.dualSubmodule_smul hσ h N
 
 /-- The dual of a submodule for `-B` is its dual for `B`, the submodule `1` of integral scalars
 being closed under negation. -/

@@ -54,6 +54,8 @@ spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the
 * `LinearMap.smul_dualSubmodule_le_of_smul_le`: conjugate scales reverse direction under duality.
 * `LinearMap.dualSubmodule_map`: the dual of an image under a map with an adjoint is the preimage
   of the dual under the adjoint.
+* `LinearMap.dualSubmodule_smul`: the dual of `a N` is `a'⁻¹ N^∨` if `a'` is a unit and adjoint
+  to `a`, for one form or two.
 * `LinearMap.apply_projection_of_le_orthogonalBilin`: `B z (P v) = B z v` for `z ∈ Z` and the
   projection `P` onto `Z` along a complement orthogonal to `Z`.
 * `LinearMap.dualSubmodule_map_projectionOnto`: the dual of the projection of `N` to `Z` along a
@@ -168,6 +170,23 @@ theorem dualSubmodule_map (B' : W →ₛₗ[σ] W →ₗ[K] K) {f : V →ₗ[R] 
   ext w
   simp only [mem_dualSubmodule, Submodule.mem_comap, Submodule.mem_map, forall_exists_index,
     and_imp, forall_apply_eq_imp_iff₂, hfg]
+
+/-- **Duals of scaled submodules.** Let `a` be an element of a monoid acting on `V` and `a'` a unit
+of another one, such that `B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹`
+times the dual of `N` for `B`. For `B' = B` the hypothesis says that `a` and `a'` are adjoint to
+each other. The monoids can differ, as for left and right multiplication on an algebra. -/
+theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
+    [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V] {B B' : V →ₛₗ[σ] V →ₗ[K] K}
+    {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
+    B'.dualSubmodule hσ (a • N) = a'⁻¹ • B.dualSubmodule hσ N := by
+  rw [Submodule.pointwise_smul_def,
+    dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A')) h N]
+  ext v
+  rw [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_comap,
+    DistribSMul.toLinearMap_apply]
+  refine ⟨fun hv ↦ ⟨(a' : A') • v, hv, by simp [smul_smul]⟩, ?_⟩
+  rintro ⟨w, hw, rfl⟩
+  simpa [smul_smul] using hw
 
 /-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
 induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
