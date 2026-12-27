@@ -106,8 +106,9 @@ theorem exists_dvd_and_isPValuation_comap {W : ValuationSubring L} (h : IsPValua
   rintro rfl
   exact h.rank_pos.ne' (by simpa using hd)
 
-/-- In a tower of fields `L / M / K`, if the p-valuations on `K` and `L` have the same
-p-rank, then the induced p-valuation on `M` has that p-rank. -/
+/-- In a tower of fields `L / M / K`, suppose the p-valuation `W` on `L` prolongs the
+p-valuation `V` on `K` and both have p-rank `d`. Then the pullback of `W` to `M` is a
+p-valuation of p-rank `d`. -/
 theorem isPValuation_comap_of_comap_eq {V : ValuationSubring K} {W : ValuationSubring L}
     (hV : IsPValuation p d V) (hW : IsPValuation p d W)
     {M : Type*} [Field M] [Algebra K M] [Algebra M L] [Algebra K L] [IsScalarTower K M L]

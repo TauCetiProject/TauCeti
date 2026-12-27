@@ -8,12 +8,12 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import TauCeti.Algebra.GroupWithZero.Range
+public import TauCeti.FieldTheory.Kummer.RadicalSubgroup
 public import TauCeti.RingTheory.Valuation.PValuation.SameRank
-public import TauCeti.RingTheory.Valuation.Radical
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Valuation.Algebraic
-import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.LinearIndependent
@@ -102,7 +102,13 @@ private noncomputable def radicalToValueQuotient {Γ : Type*} [LinearOrderedComm
     (w : Valuation L Γ) :
     radicalSubgroup K L →* (w.valueGroup ⧸
       (w.comap (algebraMap K L)).valueGroup.subgroupOf w.valueGroup) :=
-  (QuotientGroup.mk' _).comp w.radicalValueGroupHom
+  (QuotientGroup.mk' _).comp (w.unitsToValueGroup.domRestrict (radicalSubgroup K L))
+
+private theorem radicalToValueQuotient_apply {Γ : Type*} [LinearOrderedCommMonoidWithZero Γ]
+    (w : Valuation L Γ) (t : radicalSubgroup K L) :
+    radicalToValueQuotient w t = QuotientGroup.mk (w.unitsToValueGroup t.val) := by
+  rw [radicalToValueQuotient, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    MonoidHom.domRestrict_apply]
 
 private theorem ker_radicalToValueQuotient [HenselianLocalRing V] (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
@@ -111,10 +117,10 @@ private theorem ker_radicalToValueQuotient [HenselianLocalRing V] (hV : IsPValua
   have hmem (t : radicalSubgroup K L) :
       t ∈ (radicalToValueQuotient (K := K) W.valuation).ker ↔
         ∃ c : K, W.valuation (t.val : L) = W.valuation (algebraMap K L c) := by
-    rw [MonoidHom.mem_ker, radicalToValueQuotient, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    rw [MonoidHom.mem_ker, radicalToValueQuotient_apply,
       QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, MonoidWithZeroHom.mem_valueGroup_iff]
     simp only [Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply,
-      Valuation.radicalValueGroupHom_apply_coe, eq_comm]
+      MonoidWithZeroHom.coe_unitsToValueGroup, eq_comm]
   ext t
   rw [hmem, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
   refine ⟨fun ⟨c, hc⟩ ↦
@@ -131,16 +137,18 @@ variable [Algebra.IsAlgebraic K L]
 
 /-- The radicals in a same-p-rank algebraic extension with a henselian valuation attain every
 nonzero value. -/
-theorem radicalValueGroupHom_surjective [HenselianLocalRing W]
+theorem unitsToValueGroup_domRestrict_radicalSubgroup_surjective [HenselianLocalRing W]
     (hV : IsPValuation p d V) (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
-    Function.Surjective (W.valuation.radicalValueGroupHom (K := K)) := by
+    Function.Surjective (W.valuation.unitsToValueGroup.domRestrict (radicalSubgroup K L)) := by
   intro g
   obtain ⟨x, hx⟩ := MonoidWithZeroHom.mem_valueGroup_iff.mp g.property
   have hx0 : x ≠ 0 := W.valuation.ne_zero_iff.mp (hx.trans_ne (Units.ne_zero _))
   obtain ⟨t, ht⟩ := hV.exists_radical_valuation_eq hW hVW
     (Algebra.IsAlgebraic.isAlgebraic x) hx0
-  exact ⟨t, Subtype.ext (Units.ext
-    ((W.valuation.radicalValueGroupHom_apply_coe t).trans (ht.trans hx)))⟩
+  refine ⟨t, Subtype.ext (Units.ext ?_)⟩
+  rw [MonoidHom.domRestrict_apply, MonoidWithZeroHom.coe_unitsToValueGroup,
+    Valuation.coe_toMonoidWithZeroHom, ht]
+  exact hx
 
 variable [HenselianLocalRing V]
 
@@ -148,10 +156,14 @@ private theorem radicalToValueQuotient_surjective (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
     Function.Surjective (radicalToValueQuotient (K := K) W.valuation) := by
   have : HenselianLocalRing W := henselianLocalRing_of_comap_eq hVW
-  exact (QuotientGroup.mk'_surjective _).comp (hV.radicalValueGroupHom_surjective hW hVW)
+  intro q
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  obtain ⟨t, ht⟩ := hV.unitsToValueGroup_domRestrict_radicalSubgroup_surjective hW hVW g
+  rw [MonoidHom.domRestrict_apply] at ht
+  exact ⟨t, by rw [radicalToValueQuotient_apply, ht]⟩
 
 /-- The valuation induces the isomorphism `T / Kˣ ≃ Γ_L / Γ_K` in an algebraic extension
-of the same p-rank, where `T` denotes the subgroup of radicals. -/
+of the same p-rank of a henselian p-valued field, where `T` denotes the subgroup of radicals. -/
 noncomputable def radicalQuotientMulEquiv (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
     (radicalSubgroup K L ⧸
@@ -167,8 +179,8 @@ theorem radicalQuotientMulEquiv_mk (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V)
     (t : radicalSubgroup K L) :
     hV.radicalQuotientMulEquiv hW hVW (QuotientGroup.mk t) =
-      QuotientGroup.mk (W.valuation.radicalValueGroupHom t) :=
-  (rfl)
+      QuotientGroup.mk (W.valuation.unitsToValueGroup t.val) :=
+  (QuotientGroup.liftEquiv_mk ..).trans (radicalToValueQuotient_apply ..)
 
 /-- An algebraic extension of the same p-rank of a henselian p-valued field is generated
 by its radicals. -/
@@ -192,28 +204,29 @@ theorem adjoin_radicalSubgroup_eq_top (hV : IsPValuation p d V)
     obtain ⟨y, rfl⟩ := hsurj x
     exact y.property
 
-/-- Any family of radicals representing the value-group cosets bijectively forms a basis
-over the henselian base field. -/
+/-- In an algebraic extension of the same p-rank of a henselian p-valued field, any family of
+radicals representing each value-group coset exactly once is a basis over the base field. -/
 theorem exists_basis_radical_of_bijective (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V)
     {ι : Type*} (t : ι → radicalSubgroup K L)
     (ht : Function.Bijective fun i ↦
-      (QuotientGroup.mk (W.valuation.radicalValueGroupHom (t i)) : W.valuation.valueGroup ⧸
+      (QuotientGroup.mk (W.valuation.unitsToValueGroup (t i).val) : W.valuation.valueGroup ⧸
         (W.valuation.comap (algebraMap K L)).valueGroup.subgroupOf W.valuation.valueGroup)) :
     ∃ b : Module.Basis ι K L, ∀ i, b i = ((t i).val : L) := by
   let e := fun i ↦ ((t i).val : L)
   have hli : LinearIndependent K e :=
     W.valuation.linearIndependent_of_quotient_valueGroup
-      (fun i ↦ (W.valuation.radicalValueGroupHom_apply_coe (t i)).symm) ht.injective
+      (fun i ↦ (W.valuation.coe_unitsToValueGroup (t i).val).symm) ht.injective
   have hgen := IntermediateField.adjoin_eq_top_iff.mp (hV.adjoin_radicalSubgroup_eq_top hW hVW)
   have hspan : ⊤ ≤ Submodule.span K (Set.range e) := by
     rw [← Algebra.top_toSubmodule, ← hgen, Algebra.adjoin_eq_span, Submonoid.closure_eq]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨r, hr, rfl⟩
     let s : radicalSubgroup K L := ⟨r, hr⟩
-    obtain ⟨i, hi⟩ := ht.surjective (radicalToValueQuotient W.valuation s)
+    obtain ⟨i, hi⟩ := ht.surjective (QuotientGroup.mk (W.valuation.unitsToValueGroup s.val))
     have hi' : radicalToValueQuotient W.valuation (t i) =
-        radicalToValueQuotient W.valuation s := hi
+        radicalToValueQuotient W.valuation s := by
+      simpa only [radicalToValueQuotient_apply] using hi
     have hdiv : s / t i ∈ (radicalToValueQuotient (K := K) W.valuation).ker := by
       rw [MonoidHom.mem_ker, _root_.map_div, hi', div_self']
     rw [← ker_radicalToValueQuotient hV hW hVW] at hdiv
@@ -227,15 +240,16 @@ theorem exists_basis_radical_of_bijective (hV : IsPValuation p d V)
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   exact ⟨Module.Basis.mk hli hspan, Module.Basis.mk_apply hli hspan⟩
 
-/-- There is a basis over the henselian base field formed by radical representatives of the
-value-group cosets. -/
+/-- An algebraic extension of the same p-rank of a henselian p-valued field has a basis over the
+base field formed by radical representatives of the value-group cosets. -/
 theorem exists_basis_radical (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
     ∃ b : Module.Basis (W.valuation.valueGroup ⧸
         (W.valuation.comap (algebraMap K L)).valueGroup.subgroupOf W.valuation.valueGroup) K L,
       ∀ q, ∃ t : radicalSubgroup K L, b q = (t.val : L) ∧
-        QuotientGroup.mk (W.valuation.radicalValueGroupHom t) = q := by
+        QuotientGroup.mk (W.valuation.unitsToValueGroup t.val) = q := by
   choose t ht using hV.radicalToValueQuotient_surjective hW hVW
+  simp only [radicalToValueQuotient_apply] at ht
   obtain ⟨b, hb⟩ := hV.exists_basis_radical_of_bijective hW hVW t ⟨
     fun i j hij ↦ (ht i).symm.trans (hij.trans (ht j)), fun q ↦ ⟨q, ht q⟩⟩
   exact ⟨b, fun q ↦ ⟨t q, hb q, ht q⟩⟩
@@ -249,8 +263,9 @@ theorem finrank_eq_ramificationIdx (hV : IsPValuation p d V)
   exact (Module.finrank_eq_nat_card_basis b).trans
     (W.valuation.natCard_quotient_valueGroup_eq_ramificationIdx (K := K))
 
-/-- The index of the base field's nonzero elements in the radical subgroup equals the
-extension degree, with both sides zero for an infinite algebraic extension. -/
+/-- For an algebraic extension of the same p-rank of a henselian p-valued field, the index of the
+base field's nonzero elements in the radical subgroup equals the extension degree. Both natural
+numbers are zero for an infinite extension. -/
 theorem natCard_radicalQuotient_eq_finrank (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
     Nat.card (radicalSubgroup K L ⧸
