@@ -29,10 +29,6 @@ with no Poisson solution in the statement
 
 ## Main results
 
-* `TauCeti.Probability.memLp_top_comp_eval_eval` and
-  `TauCeti.Probability.stronglyMeasurable_piLE_succ`: for a finite state space, functions of two
-  coordinates of the path are bounded, and functions of the states at the times `j` and `j + 1` are
-  known at time `j + 1`.
 * `MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw` and
   `MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_sq_markovChainLaw`: the increments
   `g (X (j + 1)) - (P g) (X j)` are martingale differences for the history filtration, with
@@ -79,32 +75,6 @@ open TauCeti TauCeti.Probability
 open scoped Matrix NNReal Topology
 
 namespace TauCeti.Probability
-
-section Finite
-
-variable {S : Type*} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S]
-
-/-- For a finite state space every function of two coordinates of the path is bounded. -/
-theorem memLp_top_comp_eval_eval (F : S → S → ℝ) (i j : ℕ) (μ : Measure (ℕ → S)) :
-    MemLp (fun ω : ℕ → S ↦ F (ω i) (ω j)) ⊤ μ := by
-  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S ↦ ‖F p.1 p.2‖
-  have hF : Measurable (Function.uncurry F ∘ fun ω : ℕ → S ↦ (ω i, ω j)) :=
-    (measurable_of_finite _).comp ((measurable_pi_apply i).prodMk (measurable_pi_apply j))
-  exact memLp_top_of_bound (f := fun ω : ℕ → S ↦ F (ω i) (ω j)) hF.aestronglyMeasurable C
-    (ae_of_all _ fun ω ↦ hC (ω i, ω j))
-
-/-- For a finite state space a function of the states at the times `j` and `j + 1` is known at time
-`j + 1`. -/
-theorem stronglyMeasurable_piLE_succ (F : S → S → ℝ) (j : ℕ) :
-    StronglyMeasurable[Filtration.piLE (j + 1)] fun ω : ℕ → S ↦ F (ω j) (ω (j + 1)) := by
-  have hF : Measurable[Filtration.piLE (j + 1)]
-      (Function.uncurry F ∘ fun ω : ℕ → S ↦ (ω j, ω (j + 1))) :=
-    (measurable_of_finite _).comp
-      (((Filtration.adapted_piLE j).mono (Filtration.piLE.mono j.le_succ) le_rfl).prodMk
-        (Filtration.adapted_piLE (j + 1)))
-  exact hF.stronglyMeasurable
-
-end Finite
 
 section Fintype
 
@@ -172,7 +142,8 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
   set M : ℕ → (ℕ → S) → ℝ := fun j ω => g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)
   have heval (j : ℕ) : Measurable fun ω : ℕ → S => ω j := measurable_pi_apply j
   have hMm (j : ℕ) : Measurable[Filtration.piLE (j + 1)] (M j) :=
-    (stronglyMeasurable_piLE_succ (fun x y => g y - (κ.transitionMatrix *ᵥ g) x) j).measurable
+    (stronglyMeasurable_piLE_comp_eval_eval_succ
+      (fun x y => g y - (κ.transitionMatrix *ᵥ g) x) j).measurable
   obtain ⟨B, hB⟩ := Finite.exists_le fun p : S × S => |g p.2 - (κ.transitionMatrix *ᵥ g) p.1|
   -- By the ergodic theorem, the averaged conditional variances converge to `σ²`.
   have hV : TendstoInMeasure μ

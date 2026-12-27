@@ -82,7 +82,7 @@ private theorem integral_sq_sum_poisson_increment (ν : Measure S) [IsFiniteMeas
       ∫ ω, ∑ j ∈ range n, Var[g; κ (ω j)] ∂markovChainLaw ν κ := by
   have hm (j : ℕ) : StronglyMeasurable[Filtration.piLE (j + 1)]
       fun ω : ℕ → S ↦ g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j) :=
-    stronglyMeasurable_piLE_succ (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j
+    stronglyMeasurable_piLE_comp_eval_eval_succ (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j
   rw [TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero hm
     (fun j ↦ (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j (j + 1)
       _).mono_exponent le_top)

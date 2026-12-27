@@ -175,7 +175,7 @@ private theorem memLp_top_increment_sq (g : S → ℝ) (j : ℕ) (μ : Measure (
 
 private theorem stronglyMeasurable_increment (g : S → ℝ) (j : ℕ) :
     StronglyMeasurable[Filtration.piLE (j + 1)] (increment κ g j) :=
-  stronglyMeasurable_piLE_succ (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j
+  stronglyMeasurable_piLE_comp_eval_eval_succ (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j
 
 private theorem memLp_top_sum_increment (g : S → ℝ) (B n : ℕ) (μ : Measure (ℕ → S)) :
     MemLp (fun ω ↦ ∑ i ∈ range n, increment κ g (B + i) ω) ⊤ μ :=
@@ -285,7 +285,7 @@ private theorem integral_sq_sum_sq_increment_sub_le
   have h := TauCeti.MeasureTheory.integral_sq_sum_range_add_le_of_condExp_eq_zero
     (μ := markovChainLaw ν κ) (ℱ := Filtration.piLE)
     (Y := fun j ω ↦ increment κ g j ω ^ 2 - Var[g; κ (ω j)])
-    (fun j ↦ stronglyMeasurable_piLE_succ
+    (fun j ↦ stronglyMeasurable_piLE_comp_eval_eval_succ
       (fun x y ↦ (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2 - Var[g; κ x]) j)
     (fun j ↦ ae_of_all _ fun ω ↦ hK (ω j) (ω (j + 1))) (fun j ↦ ?_) 0 n
   · simpa only [zero_add, sum_sub_distrib] using h
