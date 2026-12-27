@@ -322,6 +322,18 @@ private theorem exists_matrixAut_eq {g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[�
     MulEquiv.apply_symm_apply, hu', u, ← LinearEquiv.autCongr_symm]
   exact MulEquiv.symm_apply_apply _ g
 
+/-- The unitary similitude matrices are exactly the matrices of similitudes of the extended
+lattice. -/
+private theorem map_prodMap_matrixAut_unitarySimilitudeMatrices :
+    (unitarySimilitudeMatrices F n R).map ((D.matrixAut R).prodMap (MonoidHom.id Rˣ)) =
+      D.similitudePoints R := by
+  ext ⟨g, c⟩
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨q, hq, hqg⟩
+    exact hqg ▸ D.matrixAut_mem_similitudePoints_iff.mpr hq
+  · obtain ⟨M, rfl⟩ := D.exists_matrixAut_eq (D.mem_similitudePoints_iff.mp hg).1
+    exact ⟨(M, c), D.matrixAut_mem_similitudePoints_iff.mp hg, rfl⟩
+
 /-! ### Similitudes as matrices -/
 
 variable (R) in
@@ -330,17 +342,8 @@ variable (R) in
 `GL_(2n)(R ⊗[ℚ] F) × Rˣ` with `gᵀ J σ(g) = c J`. The matrix of a similitude acts on column vectors
 as the similitude does on `R ⊗ L` (`vectorEquiv_similitudePoints`). -/
 def similitudePointsEquivMatrices : D.similitudePoints R ≃* unitarySimilitudeMatrices F n R :=
-  (((unitarySimilitudeMatrices F n R).equivMapOfInjective
-      ((D.matrixAut R).prodMap (MonoidHom.id Rˣ))
-      D.prodMap_matrixAut_injective).trans <|
-    MulEquiv.subgroupCongr <| Subgroup.ext fun p ↦ by
-      refine ⟨?_, fun hp ↦ ?_⟩
-      · rintro ⟨q, hq, rfl⟩
-        exact D.matrixAut_mem_similitudePoints_iff.mpr hq
-      · obtain ⟨M, hM⟩ := D.exists_matrixAut_eq (D.mem_similitudePoints_iff.mp hp).1
-        have hp' : p = (D.matrixAut R M, p.2) := Prod.ext hM.symm rfl
-        rw [hp'] at hp ⊢
-        exact ⟨(M, p.2), D.matrixAut_mem_similitudePoints_iff.mp hp, rfl⟩).symm
+  (((unitarySimilitudeMatrices F n R).equivMapOfInjective _ D.prodMap_matrixAut_injective).trans <|
+    MulEquiv.subgroupCongr D.map_prodMap_matrixAut_unitarySimilitudeMatrices).symm
 
 private theorem coe_similitudePointsEquivMatrices_symm (q : unitarySimilitudeMatrices F n R) :
     ((D.similitudePointsEquivMatrices R).symm q :
@@ -401,12 +404,12 @@ theorem similitudePointsEquivMatrices_similitudeMap {S : Type*} [CommRing S] [Al
   · have hx : D.vectorEquiv S ((φ : R →+* S).toIntAlgHom.toLinearMap.rTensor D.lattice x) =
         (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F) ∘ D.vectorEquiv R x :=
       funext fun i ↦ D.vectorEquiv_rTensor φ x i
-    rw [vectorEquiv_similitudePoints, hq', vectorEquiv_rTensor, vectorEquiv_similitudePoints, hx,
-      coe_unitarySimilitudeMatricesMap, GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec,
-      RingHom.coe_coe]
-  · rw [D.similitudeMultiplier_apply, ← coe_similitudePointsEquivMatrices_snd, hq',
-      coe_unitarySimilitudeMatricesMap, coe_similitudePointsEquivMatrices_snd,
-      D.similitudeMultiplier_apply, AlgHom.toRingHom_toMonoidHom]
+    rw [vectorEquiv_similitudePoints, hq', hx]
+    simpa [vectorEquiv_rTensor, vectorEquiv_similitudePoints] using
+      (RingHom.map_mulVec (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F)
+        (D.similitudePointsEquivMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1
+        (D.vectorEquiv R x) i).symm
+  · simp [← coe_similitudePointsEquivMatrices_snd, hq']
 
 /-- **Scalar similitudes are scalar matrices**: the similitude `x ↦ r x` with multiplier `r²` is
 the pair of the scalar matrix `r` and `r²`. -/

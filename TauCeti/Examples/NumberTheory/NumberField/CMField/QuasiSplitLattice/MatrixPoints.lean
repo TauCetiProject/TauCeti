@@ -45,20 +45,16 @@ example : D.scalarSimilitude (Units.mk0 (2 : ℚ) two_ne_zero) ∉ (D.similitude
   rw [MonoidHom.mem_ker, D.similitudeMultiplier_scalarSimilitude, Units.ext_iff]
   norm_num
 
-include D in
 /-- The scalar matrix `2` does not satisfy `gᵀ J σ(g) = J`. -/
 example : GeneralLinearGroup.scalar _ (Units.map (algebraMap ℚ (ℚ ⊗[ℚ] F))
     (Units.mk0 (2 : ℚ) two_ne_zero)) ∉ unitaryMatrices F n ℚ := by
+  rw [mem_unitaryMatrices_iff]
   intro h
-  -- otherwise `1` and `4` would both be multipliers of the scalar matrix `2`
-  let p : unitarySimilitudeMatrices F n ℚ := ⟨_, mk_one_mem_unitarySimilitudeMatrices_iff.mpr h⟩
-  have hp : p = D.similitudePointsEquivMatrices ℚ (D.scalarSimilitude (Units.mk0 2 two_ne_zero)) :=
-    similitudeGroupOf.toGL_injective (isUnit_JAntidiag _) (algebraMap ℚ (ℚ ⊗[ℚ] F)).injective <| by
-      rw [similitudeGroupOf.toGL_apply, similitudeGroupOf.toGL_apply,
-        D.similitudePointsEquivMatrices_scalarSimilitude]
-  have h₂ := congrArg (fun q : unitarySimilitudeMatrices F n ℚ ↦
-    ((q : GL (Fin (n + n)) (ℚ ⊗[ℚ] F) × ℚˣ).2 : ℚ)) hp
-  simp only [p, D.similitudePointsEquivMatrices_scalarSimilitude] at h₂
+  -- `2ᵀ J σ(2) = 4 J`, so comparing the entries `1` of `J` in the upper right corner gives `4 = 1`
+  have h₁ : algebraMap ℚ (ℚ ⊗[ℚ] F) (2 * 2) = 1 := by
+    simpa [scalar_apply, diagonal_map] using
+      congrFun₂ h ((0 : Fin n).castAdd n) ((0 : Fin n).rev.addNat n)
+  have h₂ := (algebraMap ℚ (ℚ ⊗[ℚ] F)).injective (h₁.trans (map_one _).symm)
   norm_num at h₂
 
 end TauCeti
