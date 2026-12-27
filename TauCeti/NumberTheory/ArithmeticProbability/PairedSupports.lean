@@ -237,6 +237,33 @@ private theorem sum_multinomial_mul_prod_le_of_support_eq {P S : Finset ℕ} {s 
   · exact mul_nonneg (Nat.cast_nonneg _) <| prod_nonneg fun p _ ↦
       inv_mul_one_sub_inv_pow_add_one_sub_inv_mul_neg_inv_pow_nonneg p (α p)
 
+/-- For a nonzero term of the unit-weight model moment of positive order `k`, the
+multiplicities are unpaired (some entry is neither `0` nor `2`) exactly when the support
+has at most `(k - 1) / 2` elements. -/
+theorem unpaired_iff_card_filter_ne_zero_le_of_multinomial_mul_prod_ne_zero
+    {P : Finset ℕ} {k : ℕ} (hk : k ≠ 0) {α : ℕ → ℕ} (hα : α ∈ P.piAntidiag k)
+    (hne : (Nat.multinomial P α : ℝ) * ∏ p ∈ P,
+      ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ α p + (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ α p) ≠ 0) :
+    (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
+  let S := {p ∈ P | α p ≠ 0}
+  have htwo (p : ℕ) (hp : p ∈ S) : 2 ≤ α p := by
+    obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
+    have h1 : α p ≠ 1 := by
+      intro h
+      exact hne (mul_eq_zero_of_right _ (prod_eq_zero hpP (by rw [h]; ring)))
+    omega
+  have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans (mem_piAntidiag.1 hα).1
+  have hle := sum_le_sum htwo
+  have heq := sum_eq_sum_iff_of_le htwo
+  rw [hsum, sum_const, smul_eq_mul] at hle heq
+  have hpair : (∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #S * 2 = k := by
+    rw [heq]
+    simp only [S, mem_filter]
+    grind
+  rw [hpair]
+  dsimp only [S] at hle ⊢
+  omega
+
 /-- **The smaller prime support bound.** For `k ≠ 0`, the part of the unit-weight model moment of
 order `k` from the multiplicity vectors `α` supported on at most `(k - 1) / 2` primes of `P` is at
 most `R_k = k! ∑_{s = 1}^{(k - 1) / 2} (k - s - 1).choose (s - 1) V ^ s / (2 ^ s s!)`, where

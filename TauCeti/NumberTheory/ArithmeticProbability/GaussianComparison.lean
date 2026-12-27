@@ -48,29 +48,6 @@ private def modelTerm (P : Finset ℕ) (α : ℕ → ℕ) : ℝ :=
   (Nat.multinomial P α : ℝ) * ∏ p ∈ P,
     ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ α p + (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ α p)
 
-/-- Among nonvanishing terms, the unpaired ones are exactly those on small supports. -/
-private lemma unpaired_iff_of_modelTerm_ne_zero {k : ℕ} (hk : k ≠ 0) {α : ℕ → ℕ}
-    (hα : α ∈ P.piAntidiag k) (hne : modelTerm P α ≠ 0) :
-    (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
-  let S := {p ∈ P | α p ≠ 0}
-  have htwo (p : ℕ) (hp : p ∈ S) : 2 ≤ α p := by
-    obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
-    have h1 : α p ≠ 1 := by
-      intro h
-      exact hne (mul_eq_zero_of_right _ (prod_eq_zero hpP (by rw [h]; ring)))
-    omega
-  have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans (mem_piAntidiag.1 hα).1
-  have hle := sum_le_sum htwo
-  have heq := sum_eq_sum_iff_of_le htwo
-  rw [hsum, sum_const, smul_eq_mul] at hle heq
-  have hpair : (∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #S * 2 = k := by
-    rw [heq]
-    simp only [S, mem_filter]
-    grind
-  rw [hpair]
-  dsimp only [S] at hle ⊢
-  omega
-
 /-- The empirical moment differs from the full model moment by the counting error.
 We discard the deterministic modulus `1` before applying the weighted comparison. -/
 private lemma abs_integral_sub_model_le (hP : (P : Set ℕ).Pairwise Nat.Coprime) (k m : ℕ) :
@@ -115,7 +92,8 @@ private lemma abs_integral_sub_paired_le (hP : (P : Set ℕ).Pairwise Nat.Coprim
     refine sum_congr rfl fun α hα ↦ ?_
     by_cases h : modelTerm S α = 0
     · simp [h]
-    · simp only [paired, unpaired_iff_of_modelTerm_ne_zero hk hα h]
+    · simp only [paired,
+        unpaired_iff_card_filter_ne_zero_le_of_multinomial_mul_prod_ne_zero hk hα h]
   refine (abs_sub_le _ _ _).trans (add_le_add (abs_integral_sub_model_le hP k m) ?_)
   rw [← hsplit, add_sub_cancel_left, hrest]
   unfold modelTerm
