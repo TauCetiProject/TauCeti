@@ -166,6 +166,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- For an essentially smooth convex function that never takes the value `⊥`, `y` is a subgradient
 at `x` if and only if `x` is an interior point of the effective domain and `y` is the gradient at
 `x`. -/
+@[simp high] -- Apply before `mem_subdifferential_iff` expands the subgradient inequality.
 theorem IsEssentiallySmooth.mem_subdifferential_iff (hs : IsEssentiallySmooth f)
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {x y : E} :
     y ∈ subdifferential (innerₗ E) f x ↔
