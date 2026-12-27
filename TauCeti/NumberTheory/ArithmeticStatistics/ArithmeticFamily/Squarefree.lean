@@ -78,14 +78,9 @@ theorem height_natFamily (n : ℕ) : natFamily.height n = n :=
 `1 ≤ n ≤ ⌊X⌋₊` and `p n`, provided `p 0` fails. -/
 theorem count_natFamily_setOf {p : ℕ → Prop} [DecidablePred p] (h0 : ¬p 0) (X : ℝ) :
     natFamily.count {n | p n} X = #{n ∈ Finset.Icc 1 ⌊X⌋₊ | p n} := by
-  rw [count_eq_ncard, ← Set.ncard_coe_finset]
-  congr 1
-  ext n
-  simp only [Set.mem_ofPred_eq, height_natFamily, Finset.coe_filter, Finset.mem_Icc,
-    Nat.one_le_iff_ne_zero]
-  refine ⟨fun ⟨hp, hn⟩ ↦ ?_, fun ⟨⟨hn0, hn⟩, hp⟩ ↦ ⟨hp, (Nat.le_floor_iff' hn0).1 hn⟩⟩
-  have hn0 : n ≠ 0 := by rintro rfl; exact h0 hp
-  exact ⟨⟨hn0, (Nat.le_floor_iff' hn0).2 hn⟩, hp⟩
+  rw [count_eq_card_filter, natFamily, heightLE_ofNat, Finset.card_filter, Finset.card_filter,
+    ← summatory_apply, summatory_id_eq_sum_Icc (by simp [h0])]
+  congr!
 
 /-! ### The positive squarefree integers and Burungale–Tian's family -/
 
