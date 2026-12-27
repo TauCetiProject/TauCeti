@@ -53,8 +53,12 @@ uniformly invertible (`TauCeti.SymplecticForm.`
 the counterpart, at an end of the pair of pants, of
 `TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter` for a trajectory broken once.
 
-That every sequence of Floer pairs of pants converging to the broken one eventually lies in this
-family, and the dependence of the family on `R`, are not addressed here.
+Sequences of Floer pairs of pants converging to the broken one in `C¹` and in action, with
+their far ends in a compact set in which every one-periodic orbit is nondegenerate, eventually lie
+in this family after a change `R'_k - R_k → 0` of the gluing parameter, under further conditions on
+the Floer data and the other ends
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`).
+The dependence of the family on `R` is not addressed here.
 
 ## References
 
