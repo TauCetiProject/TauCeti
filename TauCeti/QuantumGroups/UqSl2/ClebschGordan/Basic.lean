@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.UqSl2.Casimir.Basic
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.TensorBasis
 
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.QuantumGroups.UqSl2.HighestWeight

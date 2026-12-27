@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Recoupling
 
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Filter
