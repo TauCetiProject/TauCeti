@@ -10,7 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.Analysis.InnerProductSpace.Polar.Unitary
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Commute
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
@@ -360,36 +361,27 @@ theorem Compatible.norm_unitaryFrameEquiv_symm_sub_one_le (hJ : ω.Compatible J)
       ‖LinearMap.toContinuousLinearMap J.toLinearMap -
         LinearMap.toContinuousLinearMap J₀.toLinearMap‖ := by
   have hH := hJ.isStrictlyPositive_continuousLinearMapOfBilin
-  have hS : (hJ.unitaryFrameEquiv.symm : V →L[ℝ] V).IsPositive := by
+  have hS : 0 ≤ (hJ.unitaryFrameEquiv.symm : V →L[ℝ] V) := by
     rw [hJ.coe_unitaryFrameEquiv_symm]
-    exact ContinuousLinearMap.nonneg_iff_isPositive.1 (CFC.sqrt_nonneg _)
+    exact CFC.sqrt_nonneg _
   have hSS (v : V) : hJ.unitaryFrameEquiv.symm (hJ.unitaryFrameEquiv.symm v) = -J₀ (J v) := by
     have h := congr($(CFC.sqrt_mul_sqrt_self _ hH.nonneg) v)
     rw [← hJ.coe_unitaryFrameEquiv_symm,
       continuousLinearMapOfBilin_associatedBilinForm hg hJ.invariant] at h
     simpa using h
-  set S := hJ.unitaryFrameEquiv.symm
-  set D := LinearMap.toContinuousLinearMap J.toLinearMap -
-    LinearMap.toContinuousLinearMap J₀.toLinearMap
-  -- `S` is a near-isometry with defect `‖D‖`: `‖S x‖² - ‖x‖² = ⟪S² x - x, x⟫ = ⟪-J₀ (D x), x⟫`.
-  have hM (x : V) : |‖(S : V →L[ℝ] V).toLinearMap x‖ ^ 2 - ‖x‖ ^ 2| ≤ ‖D‖ * ‖x‖ ^ 2 := by
-    have h : ‖S x‖ ^ 2 - ‖x‖ ^ 2 = ⟪-J₀ (D x), x⟫ := by
-      rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
-        ← ContinuousLinearEquiv.coe_coe, ← hS.isSymmetric.apply_clm, ContinuousLinearEquiv.coe_coe,
-        hSS, ← inner_sub_left]
-      congr 1
-      simp only [D, sub_apply, LinearMap.coe_toContinuousLinearMap', map_sub,
-        AlmostComplexStructure.apply_apply]
-      abel
-    rw [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe, h]
-    calc |⟪-J₀ (D x), x⟫| ≤ ‖-J₀ (D x)‖ * ‖x‖ := abs_real_inner_le_norm _ _
-      _ = ‖D x‖ * ‖x‖ := by
-        rw [norm_neg, norm_apply_eq_norm_of_apply_apply_self_eq_inner fun v ↦ hg v v]
-      _ ≤ ‖D‖ * ‖x‖ * ‖x‖ := by gcongr; exact D.le_opNorm x
-      _ = ‖D‖ * ‖x‖ ^ 2 := by ring
+  -- The positive `S = Ψ_J⁻¹` is at least as close to `1` as `S² - 1 = -J₀ J - 1 = -J₀ (J - J₀)`.
+  refine (hS.isSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one
+    fun x hx ↦ spectrum_nonneg_of_nonneg hS hx).trans ?_
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-  have h := (S : V →L[ℝ] V).toLinearMap.norm_operatorAbs_apply_sub_le hM v
-  rwa [hS.toLinearMap.operatorAbs_eq] at h
+  have h : ((hJ.unitaryFrameEquiv.symm : V →L[ℝ] V) * hJ.unitaryFrameEquiv.symm - 1) v =
+      -J₀ ((LinearMap.toContinuousLinearMap J.toLinearMap -
+        LinearMap.toContinuousLinearMap J₀.toLinearMap) v) := by
+    simp only [sub_apply, mul_apply_eq_comp, one_apply_eq_self,
+      ContinuousLinearEquiv.coe_coe, hSS, LinearMap.coe_toContinuousLinearMap', map_sub,
+      AlmostComplexStructure.apply_apply]
+    abel
+  rw [h, norm_neg, norm_apply_eq_norm_of_apply_apply_self_eq_inner fun v ↦ hg v v]
+  exact ContinuousLinearMap.le_opNorm _ _
 
 /-- The norm of the inverse unitary frame is at most `‖J - J₀‖ + 1`. -/
 theorem Compatible.norm_unitaryFrameEquiv_symm_le (hJ : ω.Compatible J)
@@ -462,10 +454,8 @@ theorem _root_.ContDiffOn.inverse_unitaryFrame {P : Type*} [NormedAddCommGroup P
     [NormedSpace ℝ P] {s : Set P} {n : WithTop ℕ∞} {J : P → AlmostComplexStructure V}
     (hJ : ContDiffOn ℝ n (fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) s)
     (hc : ∀ x ∈ s, ω.Compatible (J x)) :
-    ContDiffOn ℝ n (fun x ↦ (ω.unitaryFrame (J x)).inverse) s := fun x hx ↦ by
-  have h := contDiffAt_map_inverse (𝕜 := ℝ) (n := n) (hc x hx).unitaryFrameEquiv
-  rw [(hc x hx).coe_unitaryFrameEquiv] at h
-  exact h.comp_contDiffWithinAt x (hJ.unitaryFrame hc x hx)
+    ContDiffOn ℝ n (fun x ↦ (ω.unitaryFrame (J x)).inverse) s :=
+  (hJ.unitaryFrame hc).clm_inverse fun x hx ↦ ⟨_, (hc x hx).coe_unitaryFrameEquiv⟩
 
 end TauCeti.SymplecticForm
 

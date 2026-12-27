@@ -86,13 +86,9 @@ theorem recenter_target : (Φ.recenter a A).target = (fun x ↦ A.symm x + a) �
 
 /-- The differential of the recentred partial diffeomorphism `y ↦ A (Φ y - a)`, read in the target
 space, is `A` applied to the differential of `Φ`. -/
-theorem mvfderiv_recenter_apply (hn : n ≠ 0) {x : M} (hx : x ∈ Φ.source)
-    (v : TangentSpace I x) :
+theorem mvfderiv_recenter_apply (x : M) (v : TangentSpace I x) :
     mvfderiv I (Φ.recenter a A) x v = A (mvfderiv I Φ x v) := by
-  have hf : HasFDerivAt (fun y ↦ A (y - a)) (A : F →L[𝕜] G) (Φ x) :=
-    A.hasFDerivAt.comp (Φ x) ((hasFDerivAt_id (Φ x)).sub_const a)
-  have h : ⇑(Φ.recenter a A) = (fun y ↦ A (y - a)) ∘ Φ := funext (Φ.recenter_apply a A)
-  rw [h, TauCeti.mvfderiv_comp_apply_of_differentiableAt hf.differentiableAt
-    (Φ.mdifferentiableAt hn hx), hf.fderiv, ContinuousLinearEquiv.coe_coe]
+  have h : ⇑(Φ.recenter a A) = A ∘ fun y ↦ Φ y - a := funext (Φ.recenter_apply a A)
+  rw [h, A.mvfderiv_comp_apply, TauCeti.mvfderiv_sub_const]
 
 end PartialDiffeomorph

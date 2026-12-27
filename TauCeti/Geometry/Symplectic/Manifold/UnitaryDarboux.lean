@@ -8,16 +8,13 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Recenter
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrTarget
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Symplectic.AlmostComplex.Frame
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
-import TauCeti.Geometry.Symplectic.Darboux.Basis
 import TauCeti.Geometry.Symplectic.Manifold.Darboux
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
@@ -119,19 +116,31 @@ structure IsUnitaryDarbouxChart : Prop where
 
 namespace IsUnitaryDarbouxChart
 
+/-- A unitary Darboux chart with a point in its source forces `J₀` to be orthogonal: the chart
+pulls `⟪J₀ ·, ·⟫` back to the antisymmetric `form`, so `J₀` is skew-adjoint, and `J₀² = -1`. -/
+private theorem inner_map_map (h : IsUnitaryDarbouxChart form J J₀ e S) {y : M}
+    (hy : y ∈ e.source) (u v : W) : ⟪J₀ u, J₀ v⟫ = ⟪u, v⟫ := by
+  have hsurj := (e.bijective_mvfderiv (by simp) hy).surjective
+  have hskew (a b : W) : ⟪J₀ a, b⟫ = -⟪J₀ b, a⟫ := by
+    obtain ⟨a, rfl⟩ := hsurj a
+    obtain ⟨b, rfl⟩ := hsurj b
+    rw [← h.eval₂_eq y hy, ← h.eval₂_eq y hy, SmoothBundleForm.eval₂_swap]
+  rw [hskew, AlmostComplexStructure.apply_apply, inner_neg_left, neg_neg, real_inner_comm]
+
 /-- The unitary coframe pulls the inner product of `W` back to the compatible metric
 `form(·, J ·)`. -/
-theorem inner_coframe_mvfderiv (h : IsUnitaryDarbouxChart form J J₀ e S)
-    (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) {y : M} (hy : y ∈ e.source) (v w : TangentSpace I y) :
+theorem inner_coframe_mvfderiv (h : IsUnitaryDarbouxChart form J J₀ e S) {y : M}
+    (hy : y ∈ e.source) (v w : TangentSpace I y) :
     ⟪S (e y) (mvfderiv I e y v), S (e y) (mvfderiv I e y w)⟫ = form.eval₂ y v (J y w) := by
-  rw [h.eval₂_eq y hy, ← h.inner_coframe _ (e.map_source hy), h.coframe_mvfderiv y hy, hJ₀]
+  rw [h.eval₂_eq y hy, ← h.inner_coframe _ (e.map_source hy), h.coframe_mvfderiv y hy,
+    h.inner_map_map hy]
 
 variable [FiniteDimensional ℝ W]
 
 /-- The unitary coframe has determinant one, since it is symplectic. -/
-theorem det_coframe (h : IsUnitaryDarbouxChart form J J₀ e S)
-    (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) {x : W} (hx : x ∈ e.target) :
+theorem det_coframe (h : IsUnitaryDarbouxChart form J J₀ e S) {x : W} (hx : x ∈ e.target) :
     LinearMap.det (S x : W →ₗ[ℝ] W) = 1 := by
+  have hJ₀ := h.inner_map_map (e.map_target hx)
   have hS (u v : W) : J₀.symplecticForm hJ₀ (S x u) (S x v) = J₀.symplecticForm hJ₀ u v := by
     rw [AlmostComplexStructure.symplecticForm_apply, AlmostComplexStructure.symplecticForm_apply,
       h.inner_coframe x hx]
@@ -147,8 +156,8 @@ include hg
 
 /-- **Darboux coordinates have unit Jacobian** for the metric `g = form(·, J ·)`. -/
 theorem riemannianJacobian_symm_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (h : IsUnitaryDarbouxChart form J J₀ e S) (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫)
-    (b : OrthonormalBasis ι ℝ W) {x : W} (hx : x ∈ e.target) :
+    (h : IsUnitaryDarbouxChart form J J₀ e S) (b : OrthonormalBasis ι ℝ W) {x : W}
+    (hx : x ∈ e.target) :
     riemannianJacobian (I := I) b.toBasis e.symm x = 1 := by
   have hy : e.symm x ∈ e.source := e.map_target hx
   have hxy : e (e.symm x) = x := e.right_inv hx
@@ -157,7 +166,7 @@ theorem riemannianJacobian_symm_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι
     exact e.mfderiv_apply_mfderiv_symm_apply (by simp) hx v
   have hinner (u v : W) : ⟪mfderiv 𝓘(ℝ, W) I e.symm x u, mfderiv 𝓘(ℝ, W) I e.symm x v⟫ =
       ⟪S x u, S x v⟫ := by
-    have h' := h.inner_coframe_mvfderiv hJ₀ hy (mfderiv 𝓘(ℝ, W) I e.symm x u)
+    have h' := h.inner_coframe_mvfderiv hy (mfderiv 𝓘(ℝ, W) I e.symm x u)
       (mfderiv 𝓘(ℝ, W) I e.symm x v)
     rw [hd, hd, hxy] at h'
     exact (hg _ _ _).trans h'.symm
@@ -166,7 +175,7 @@ theorem riemannianJacobian_symm_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι
     ext i j
     rw [Matrix.gram_apply, Matrix.gram_apply, hinner, b.coe_toBasis, ContinuousLinearMap.coe_coe]
   have hdet := LinearMap.normDet_sq_eq_det_gram (S x : W →ₗ[ℝ] W) b
-  rw [LinearMap.normDet_eq_norm_det, h.det_coframe hJ₀ hx] at hdet
+  rw [LinearMap.normDet_eq_norm_det, h.det_coframe hx] at hdet
   rw [riemannianJacobian_eq_sqrt_det_gram, hgram, ← hdet]
   simp
 
@@ -177,9 +186,8 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] [LindelofS
 /-- **Integration in Darboux coordinates.** For the Riemannian volume of the metric
 `g = form(·, J ·)`, the integral of `φ` over the part of the chart lying over a measurable set `t`
 is the Lebesgue integral of `φ` read in the chart. The function `φ` need not be measurable. -/
-theorem setLIntegral_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S)
-    (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) {t : Set W} (ht : MeasurableSet t) (hte : t ⊆ e.target)
-    (φ : M → ℝ≥0∞) :
+theorem setLIntegral_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S) {t : Set W}
+    (ht : MeasurableSet t) (hte : t ⊆ e.target) (φ : M → ℝ≥0∞) :
     ∫⁻ y in e.source ∩ e ⁻¹' t, φ y ∂riemannianVolume I M = ∫⁻ x in t, φ (e.symm x) := by
   have himg : e.symm '' t = e.source ∩ e ⁻¹' t :=
     e.toPartialEquiv.symm_image_eq_source_inter_preimage hte
@@ -188,26 +196,25 @@ theorem setLIntegral_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S)
     (e.symm.toPartialEquiv.injOn.mono hte) (stdOrthonormalBasis ℝ W).toBasis,
     (stdOrthonormalBasis ℝ W).addHaar_eq_volume]
   refine setLIntegral_congr_fun ht fun x hx ↦ ?_
-  simp only [h.riemannianJacobian_symm_eq_one hg hJ₀ _ (hte hx), ENNReal.ofReal_one, one_mul]
+  simp only [h.riemannianJacobian_symm_eq_one hg _ (hte hx), ENNReal.ofReal_one, one_mul]
 
 /-- Darboux charts carry the Riemannian volume of `g = form(·, J ·)` to Lebesgue measure. -/
-theorem riemannianVolume_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S)
-    (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) {t : Set W} (ht : MeasurableSet t)
-    (hte : t ⊆ e.target) : riemannianVolume I M (e.source ∩ e ⁻¹' t) = volume t := by
-  simpa using h.setLIntegral_inter_preimage hg hJ₀ ht hte 1
+theorem riemannianVolume_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S) {t : Set W}
+    (ht : MeasurableSet t) (hte : t ⊆ e.target) :
+    riemannianVolume I M (e.source ∩ e ⁻¹' t) = volume t := by
+  simpa using h.setLIntegral_inter_preimage hg ht hte 1
 
 /-- Darboux charts carry a measure `δ dvol_g`, for `g = form(·, J ·)`, to the Lebesgue measure
 weighted by `δ` read in the chart. -/
-theorem withDensity_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S)
-    (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) {t : Set W} (ht : MeasurableSet t)
-    (hte : t ⊆ e.target) (δ : M → ℝ≥0∞) :
+theorem withDensity_inter_preimage (h : IsUnitaryDarbouxChart form J J₀ e S) {t : Set W}
+    (ht : MeasurableSet t) (hte : t ⊆ e.target) (δ : M → ℝ≥0∞) :
     (riemannianVolume I M).withDensity δ (e.source ∩ e ⁻¹' t) =
       (volume.withDensity fun x ↦ δ (e.symm x)) t := by
   have hm : MeasurableSet (e.source ∩ e ⁻¹' t) := by
     rw [inter_comm]
     exact e.contMDiffOn_toFun.continuousOn.measurableSet_preimage_inter
       e.open_source.measurableSet ht
-  rw [withDensity_apply _ hm, withDensity_apply _ ht, h.setLIntegral_inter_preimage hg hJ₀ ht hte]
+  rw [withDensity_apply _ hm, withDensity_apply _ ht, h.setLIntegral_inter_preimage hg ht hte]
 
 end Volume
 
@@ -323,9 +330,9 @@ private theorem isUnitaryDarbouxChart_recenter (hJ₀ : ∀ v w, ⟪J₀ v, J₀
     rw [AlmostComplexStructure.symplecticForm_apply, hJ₀]
   have ht {x : W} (hx : x ∈ (e.recenter a T).target) : T.symm x + a ∈ e.target := by
     rwa [PartialDiffeomorph.recenter_target, mem_preimage] at hx
-  have hd {y : M} (hy : y ∈ e.source) (v : TangentSpace I y) :
+  have hd {y : M} (v : TangentSpace I y) :
       mvfderiv I (e.recenter a T) y v = T (mvfderiv I e y v) :=
-    e.mvfderiv_recenter_apply a T (by simp) hy v
+    e.mvfderiv_recenter_apply a T y v
   have hc (x : W) (hx : x ∈ (e.recenter a T).target) :
       (J₀.symplecticForm hJ₀).Compatible ((K (T.symm x + a)).transport T.toLinearEquiv) := by
     rw [hT]
@@ -338,7 +345,7 @@ private theorem isUnitaryDarbouxChart_recenter (hJ₀ : ∀ v w, ⟪J₀ v, J₀
       (mvfderiv I e y v) (mvfderiv I e y w)
     rw [AlmostComplexStructure.symplecticForm_apply, AlmostComplexStructure.symplecticForm_apply,
       ContinuousLinearEquiv.coe_symm_toLinearEquiv, ← hT] at h
-    rw [hd hy, hd hy, hK.eval₂_eq y hy, h]
+    rw [hd, hd, hK.eval₂_eq y hy, h]
   · have hK' (x : W) : op((K (T.symm x + a)).transport T.toLinearEquiv) =
         (T : W →L[ℝ] W) ∘L op(K (T.symm x + a)) ∘L (T.symm : W →L[ℝ] W) := by
       ext v
@@ -360,7 +367,7 @@ private theorem isUnitaryDarbouxChart_recenter (hJ₀ : ∀ v w, ⟪J₀ v, J₀
     rw [PartialDiffeomorph.recenter_source] at hy
     have hy' : T.symm (e.recenter a T y) + a = e y := by
       rw [PartialDiffeomorph.recenter_apply, T.symm_apply_apply, sub_add_cancel]
-    rw [h, hd hy, hd hy, hK.mvfderiv_apply y hy, AlmostComplexStructure.transport_apply, hy',
+    rw [h, hd, hd, hK.mvfderiv_apply y hy, AlmostComplexStructure.transport_apply, hy',
       ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
       T.symm_apply_apply]
 
@@ -519,13 +526,8 @@ private theorem IsSymplectic.exists_eventually_hasChart (hform : form.IsSymplect
   refine ⟨r / 2 / B, by positivity, ρ / 2, by positivity, B ^ 3 * C, B * max C₁ C₂, ?_⟩
   filter_upwards [hps, ball_mem_nhds p (half_pos hρ),
     hcont.preimage_mem_nhds (ball_mem_nhds _ (half_pos hr))] with z hz hzp hzr
-  refine hasChart_of_ball_subset hJ₀ hK hB0 hB hC hC₁ hC₂ hz ((ball_subset ?_).trans hrt)
-    fun y hy ↦ hρs ?_
-  · have h : dist (e z) (e p) < r / 2 := hzr
-    linarith
-  · have h₁ := mem_closedBall.1 hy
-    have h₂ := mem_ball.1 hzp
-    exact mem_ball.2 ((dist_triangle _ z _).trans_lt (by linarith))
+  exact hasChart_of_ball_subset hJ₀ hK hB0 hB hC hC₁ hC₂ hz ((ball_half_subset (e z) hzr).trans hrt)
+    ((closedBall_subset_ball' (by linarith [mem_ball.1 hzp])).trans hρs)
 
 /-- **Uniform unitary Darboux charts.** Let `J` be a smooth almost complex structure compatible
 with a symplectic form on a boundaryless manifold `M`, let `M` carry the distance of any
