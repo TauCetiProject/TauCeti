@@ -152,10 +152,11 @@ end
 
 section
 
-variable [IsTopologicalRing B] {f : A →+* B}
+variable {f : A →+* B}
 
 /-- Adic homomorphisms carry open ideals to open ideals. -/
-theorem isOpen_map (hf : IsAdicHom f) {I : Ideal A} (hI : IsOpen (I : Set A)) :
+theorem isOpen_map [SeparatelyContinuousAdd B] (hf : IsAdicHom f) {I : Ideal A}
+    (hI : IsOpen (I : Set A)) :
     IsOpen (I.map f : Set B) := by
   obtain ⟨P, Q, heq⟩ := hf.exists_map_extendedIdealOfDefinition_eq
   exact P.isOpen_map_of_isOpen_map_extendedIdealOfDefinition Q f
@@ -166,6 +167,7 @@ definition `A₀` of `A` and `B₀` of `B` with `f(A₀) ⊆ B₀`, and any idea
 generated or not, whose adic topology is the topology of `A₀`, the topology of `B₀` is the
 `f(I) · B₀`-adic one. See Huber, *Continuous valuations*, Lemma 1.8(ii). -/
 theorem isAdic_map_idealOfDefinition [IsTopologicalAddGroup A]
+    [ContinuousAdd B] [SeparatelyContinuousMul B]
     (hf : IsAdicHom f) (P : PairOfDefinition A)
     (Q : PairOfDefinition B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition)
     {I : Ideal P.ringOfDefinition} (hI : IsAdic I) :
@@ -173,6 +175,8 @@ theorem isAdic_map_idealOfDefinition [IsTopologicalAddGroup A]
   have hP := P.isAdic_map_idealOfDefinition Q f h hf.continuous
     (hf.isOpen_map P.isOpen_extendedIdealOfDefinition)
   exact hI.map_of_isAdic_map P.isAdic_idealOfDefinition hP
+
+variable [IsTopologicalRing B]
 
 /-- **Small sets generating an ideal of definition up to radical.** For an adic homomorphism
 `f : A → B`, every neighbourhood of zero of `A` contains a set `K` such that the radical of the
