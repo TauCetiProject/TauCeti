@@ -359,8 +359,7 @@ theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m
   obtain ⟨w, j, rfl⟩ := mem_vertices.1 (monotone_vertices (Nat.le_add_left n m) hn)
   refine ⟨(List.ofFn w).take m, by simp, sierpinskiIFS.wordMap ((List.ofFn w).drop m) (corner j),
     wordMap_corner_mem_vertexSet _ j, ?_⟩
-  rw [← Function.comp_apply (f := sierpinskiIFS.wordMap _), ← IFS.wordMap_append,
-    List.take_append_drop]
+  exact sierpinskiIFS.wordMap_take_wordMap_drop m _ _
 
 /-- Every word map of the Sierpiński system maps `V_*` into itself. -/
 theorem mapsTo_wordMap_vertexSet (w : List (Fin 3)) :

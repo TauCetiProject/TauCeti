@@ -38,10 +38,10 @@ follows the rule:
 
 Combined with the separation of cells (`exists_common_corner_of_dist_lt`), two vertices at
 distance less than the altitude `(√3/2) 2^(-m)` of a cell of level `m` take values differing by at
-most `2 (3/5)^m` times the corner oscillation (`FollowsRule.abs_sub_le_of_dist_lt`). Hence a
-function following the rule is uniformly continuous on `V_*`
-(`FollowsRule.uniformContinuousOn_vertexSet`). Since `V_*` is dense in the gasket, this is the
-estimate needed to extend such a function continuously from `V_*` to the gasket.
+most `2 (3/5)^m` times the corner oscillation (`FollowsRule.abs_sub_le_of_dist_lt`). Uniform
+continuity on `V_*`, and with it the continuous extension to the gasket, is proved for the more
+general functions following the rule from some level on, in
+`TauCeti.SierpinskiGasket.FollowsRuleFrom.uniformContinuousOn_vertexSet`.
 
 ## References
 
@@ -299,21 +299,6 @@ theorem abs_sub_le_of_dist_lt (hg : FollowsRule g) {x y : Plane} (hx : x ∈ ver
   rw [hab] at h₁
   rw [abs_le]
   constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
-
-/-- **Uniform continuity on the vertices.** A function following the rule is uniformly continuous
-on `V_*`. -/
-theorem uniformContinuousOn_vertexSet (hg : FollowsRule g) : UniformContinuousOn g vertexSet := by
-  set D := univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner)
-  have hD : 0 ≤ D := sub_nonneg.2 ((inf'_le _ (mem_univ 0)).trans (le_sup' _ (mem_univ 0)))
-  rw [Metric.uniformContinuousOn_iff]
-  intro ε hε
-  obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (show 0 < ε / (2 * (D + 1)) by positivity)
-    (show (3 / 5 : ℝ) < 1 by norm_num)
-  refine ⟨Real.sqrt 3 / 2 * (1 / 2) ^ m, by positivity, fun x hx y hy hxy ↦ ?_⟩
-  rw [Real.dist_eq]
-  refine (hg.abs_sub_le_of_dist_lt hx hy hxy).trans_lt ?_
-  rw [lt_div_iff₀ (by positivity)] at hm
-  nlinarith [pow_pos (show (0 : ℝ) < 3 / 5 by norm_num) m]
 
 end FollowsRule
 
