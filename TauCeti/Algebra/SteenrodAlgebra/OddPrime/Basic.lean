@@ -294,6 +294,13 @@ protected theorem nsmul_eq_zero (x : M) : p • x = 0 :=
   Module.nsmul_eq_zero_of_natCast_eq_zero (A := OddPrimeSteenrodAlgebra p)
     (by simpa using ZModModule.char_nsmul_eq_zero p (1 : OddPrimeSteenrodAlgebra p)) x
 
+/-- An integer multiple of an element of a module over the mod `p` Steenrod algebra only depends on
+the residue of the integer modulo `p`. -/
+protected theorem zsmul_eq_zsmul_of_modEq {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) :
+    m • x = n • x :=
+  zsmul_eq_zsmul_iff_modEq.2 (h.of_dvd (by
+    exact_mod_cast addOrderOf_dvd_of_nsmul_eq_zero (OddPrimeSteenrodAlgebra.nsmul_eq_zero p x)))
+
 /-- `β β x = 0`. -/
 @[simp]
 theorem bockstein_smul_bockstein_smul (x : M) :

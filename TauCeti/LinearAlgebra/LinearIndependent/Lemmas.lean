@@ -26,8 +26,11 @@ a constant ranking gives the diagonal criterion
   `κ` into a preorder.
 * `LinearIndependent.of_dual_eq_zero_of_not_lt`: the same for linear forms nonzero on the diagonal,
   over a ring without zero divisors.
+* `LinearIndependent.of_linearIndepOn_of_not_lt`: the version for linear maps to a module, one for
+  each rank, under which the vectors of this rank have linearly independent images.
 * `LinearIndependent.of_pairwise_dual_eq_zero_ne_zero`: the diagonal specialization for pairwise
   vanishing linear forms.
+* `LinearIndependent.linearIndepOn_snd`: linear independence of `(a, i) ↦ b i` for fixed `a`.
 -/
 
 public section
@@ -73,6 +76,39 @@ theorem LinearIndependent.of_dual_eq_zero_of_not_lt [NoZeroDivisors R] {α : Typ
     (h₁ : ∀ i, f i (v i) ≠ 0) :
     LinearIndependent R v :=
   of_dual_eq_zero_of_not_lt_of_isRightRegular v f κ h₀ fun i ↦ (IsRegular.of_ne_zero (h₁ i)).right
+
+/-- Let `v : ι → M` be a family of vectors whose indices are ranked by a map `κ` to a preorder, and
+let `f a : M → N` be linear maps such that `f a (v i) = 0` whenever `κ i ≠ a` and `¬ a < κ i`. If,
+for every rank `a`, the vectors `f a (v i)` with `κ i = a` are linearly independent, then so is
+`v`. -/
+theorem LinearIndependent.of_linearIndepOn_of_not_lt {N α : Type*} [AddCommGroup N]
+    [Module R N] [Preorder α] {v : ι → M} (f : α → M →ₗ[R] N) (κ : ι → α)
+    (h₀ : ∀ a i, κ i ≠ a → ¬ a < κ i → f a (v i) = 0)
+    (h₁ : ∀ a, LinearIndepOn R (fun i ↦ f a (v i)) {i | κ i = a}) : LinearIndependent R v := by
+  classical
+  refine linearIndependent_iff'.2 fun s g hg ↦ ?_
+  by_contra! h
+  obtain ⟨i, hi, hmax⟩ := {i ∈ s | g i ≠ 0}.exists_maximalFor κ
+    (by simpa [Finset.Nonempty] using h)
+  rw [Finset.mem_filter] at hi
+  have h₂ : ∑ j ∈ s with κ j = κ i, g j • f (κ i) (v j) = 0 := by
+    rw [Finset.sum_filter]
+    refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans
+      ((map_sum (f (κ i)) _ s).symm.trans (congrArg (f (κ i)) hg |>.trans (map_zero _)))
+    rw [map_smul]
+    split_ifs with hij
+    · rfl
+    · by_cases hgj : g j = 0
+      · rw [hgj, zero_smul]
+      · rw [h₀ _ _ hij fun hlt ↦ hlt.not_ge (hmax (by simp [hj, hgj]) hlt.le), smul_zero]
+  exact hi.2 (linearIndepOn_iff'.1 (h₁ (κ i)) _ _ (by simp) h₂ i (by simp [hi.1]))
+
+/-- For a linearly independent family `b`, the family `(a, i) ↦ b i` is linearly independent on the
+pairs with a fixed first component. -/
+theorem LinearIndependent.linearIndepOn_snd {α : Type*} {b : ι → M} (hb : LinearIndependent R b)
+    (a : α) : LinearIndepOn R (fun q : α × ι ↦ b q.2) {q | q.1 = a} :=
+  hb.comp (fun q : {q : α × ι | q.1 = a} ↦ q.val.2) fun q q' h ↦
+    Subtype.ext (Prod.ext (q.property.trans q'.property.symm) h)
 
 /-- If `v : ι → M` is a family of vectors and there exists a family of linear forms
 `f : ι → Dual R M` such that `f i (v j)` is `0` for `i ≠ j` and nonzero for `i = j`, then `v` is
