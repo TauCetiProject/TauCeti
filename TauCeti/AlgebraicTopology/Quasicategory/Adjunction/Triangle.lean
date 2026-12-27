@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.TwoMorphism
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Strict
+import TauCeti.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
 # Triangle identities for adjunctions of quasicategories

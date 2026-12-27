@@ -21,8 +21,6 @@ The left adjoint is a right Kan extension of the identity of `A` along `ι`.
 
 ## Main results
 
-* `SSet.IsInitialVertex.isLimit_pointwiseCone_comp`: a pointwise limit cone over a comma
-  quasicategory with an initial vertex remains a limit cone after applying a map to a quasicategory.
 * `SSet.QCat.exists_adjunction_fullEnhancedSubcategory_ι`: under the hypothesis above on all comma
   quasicategories, `ι` has a left adjoint `L` with `ι ≫ L = 𝟙 A`.
 
@@ -38,21 +36,6 @@ universe u
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Simplicial Opposite
 
 namespace SSet
-
-/-- **Right Kan extensions with initial comma vertices are absolute.** Let `A`, `B`, `C` and `D` be
-quasicategories, and let the comma quasicategory `A ×_B B_{b/}` of `i : A ⟶ B` have an initial
-vertex. If the pointwise cone at `b` of a map `G : B ⟶ C` is a limit cone, so is the pointwise cone
-at `b` of `G ≫ H`, for every map `H : C ⟶ D`. -/
-theorem IsInitialVertex.isLimit_pointwiseCone_comp {A B C D : SSet.{u}} [Quasicategory A]
-    [Quasicategory B] [Quasicategory C] [Quasicategory D] {i : A ⟶ B} {b : B _⦋0⦌}
-    {z : (comma i b) _⦋0⦌} (hz : (comma i b).IsInitialVertex z) {F : A ⟶ C} {G : B ⟶ C}
-    {h : i ≫ G = F} (hG : slice.IsLimit _ (comma.pointwiseCone i b G h)) (H : C ⟶ D) {F' : A ⟶ D}
-    (h' : i ≫ G ≫ H = F') : slice.IsLimit _ (comma.pointwiseCone i b (G ≫ H) h') := by
-  obtain rfl : F ≫ H = F' := by rw [← h', ← h, Category.assoc]
-  rw [← comma.pointwiseCone_comp i b G h H]
-  refine (hz.isLimit_iff_isEquivalence_edge _).2 ?_
-  exact (Edge.isEquivalence_iff_of_edge_eq (slice.edge_map_app (𝟙 _) H _ _ _)).2
-    (((hz.isLimit_iff_isEquivalence_edge _).1 hG).map H)
 
 namespace QCat
 
@@ -96,7 +79,8 @@ theorem exists_adjunction_fullEnhancedSubcategory_ι {C : QCat.{u}} {P : C.obj _
   let A : QCat.{u} := ⟨(S : SSet), inferInstance⟩
   let ι' : A ⟶ C := ObjectProperty.homMk S.ι
   let L' : C ⟶ A := ObjectProperty.homMk L
-  have hL' : ι' ≫ L' = 𝟙 A := by ext1; exact hL
+  have hLL' : L' ≫ ι' ≫ L' = L' := by
+    ext1; exact (congrArg (L ≫ ·) hL).trans (Category.comp_id L)
   have hι' : ι' ≫ L' ≫ ι' = ι' := by ext1; exact hLι
   let ε : Homotopy (S.ι ≫ L) (𝟙 (S : SSet)) :=
     .mk' (fst _ _) (by simpa using hL.symm) (by simp)
@@ -105,15 +89,19 @@ theorem exists_adjunction_fullEnhancedSubcategory_ι {C : QCat.{u}} {P : C.obj _
     (by rw [reassoc_of% η.h₁, hL, Category.comp_id])
   have hK : homotopyClass₂ (f := L') (g := L') K = 𝟙 L' := by
     rw [← homotopyClass₂_id, homotopyClass₂_eq_iff]
-    refine homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq hlimL hlimL ?_
+    refine homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq hlimL ?_
     rw [ihomEdgeEquiv_id_h]
     -- `K` is a local definition: `change` unfolds its underlying map, which no lemma rewrites.
     change S.ι ▷ Δ[1] ≫ η.h ≫ L = S.ι ▷ Δ[1] ≫ fst _ _ ≫ L
     rw [reassoc_of% hη, whiskerRight_fst_assoc]
   let K' : Homotopy S.ι S.ι := .mk' (fst _ _ ≫ S.ι) (by simp) (by simp)
+  -- In both triangles the endpoints of the whiskered homotopies are composites such as `𝟙 ≫ L` and
+  -- `(L ≫ S.ι) ≫ L`. They are the stated endpoints because composition of simplicial maps is
+  -- definitionally unital and associative, and `L'.hom` and `ι'.hom` unfold to `L` and `S.ι`.
   refine ⟨L', .ofHomotopies (F := L') (G := ι') η ε ?_ ?_, hL⟩
-  · exact (homotopyClass₂_comp_eq_of_h_eq (f := L') (g := L' ≫ ι' ≫ L') (by rw [hL']; rfl) _ _
-      ((precomp_h ε L).trans (whiskerRight_fst _ _)) K (postcomp_h η L)).trans hK
+  · exact (homotopyClass₂_comp_eq_of_h_eq (f := L') (g := L' ≫ ι' ≫ L')
+      hLL' _ _ ((precomp_h ε L).trans (whiskerRight_fst _ _)) K
+      (postcomp_h η L)).trans hK
   · exact (homotopyClass₂_comp_eq_of_h_eq (f := ι') (g := ι' ≫ L' ≫ ι') hι' _ _
       (postcomp_h ε S.ι) K' ((precomp_h η S.ι).trans hη)).trans
         (homotopyClass₂_eq_id (f := ι') K' rfl)

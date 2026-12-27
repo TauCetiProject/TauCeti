@@ -39,9 +39,11 @@ cocone exactly when its edge at `x` is an equivalence
 (`SSet.IsTerminalVertex.isColimit_iff_isEquivalence_edge`), and dually for limit cones and initial
 vertices (`SSet.IsInitialVertex.isLimit_iff_isEquivalence_edge`). In particular, such diagrams have
 colimit cocones (`SSet.IsTerminalVertex.exists_isColimit`) and limit cones
-(`SSet.IsInitialVertex.exists_isLimit`), respectively. Let moreover `f : K ⟶ L` be final.
-Then every cocone under `f` with cone point `x` is a colimit cocone
-(`SSet.IsTerminalVertex.isColimit_of_isFinal`), and it remains one after applying any map
+(`SSet.IsInitialVertex.exists_isLimit`), respectively, and every map of quasicategories preserves
+these cones (`SSet.IsTerminalVertex.isColimit_map`, `SSet.IsInitialVertex.isLimit_map`).
+
+Let moreover `f : K ⟶ L` be final. Then every cocone under `f` with cone point `x` is a colimit
+cocone (`SSet.IsTerminalVertex.isColimit_of_isFinal`), and it remains one after applying any map
 `X : L ⟶ C` to a quasicategory (`SSet.IsTerminalVertex.isColimit_map_of_isFinal`). Such cocones
 exist, so that `X x` is a colimit of `f ≫ X` (`SSet.IsTerminalVertex.exists_isColimit_of_isFinal`).
 Dually for cones with an initial cone point over a map whose opposite is final
@@ -68,7 +70,7 @@ open CategoryTheory Limits MorphismProperty Simplicial
 
 namespace SSet
 
-variable {K L C : SSet.{u}} {f : K ⟶ L}
+variable {K L C D : SSet.{u}} {f : K ⟶ L}
 
 /-- A final map into a quasicategory is a right anodyne map followed by a retraction of a right
 anodyne map. -/
@@ -239,6 +241,16 @@ theorem exists_isColimit (hx : L.IsTerminalVertex x) (p : L ⟶ C) :
   (coslice.exists_isColimit_iff_of_isFinal hx.isFinal_const (by simp)).1
     (coslice.exists_isColimit_const (p.app _ x))
 
+/-- Colimits indexed by a quasicategory `L` with a terminal vertex are absolute: every map
+`H : C ⟶ D` of quasicategories sends a colimit cocone under a diagram `p : L ⟶ C` to a colimit
+cocone under `p ≫ H`. -/
+theorem isColimit_map [Quasicategory D] (hx : L.IsTerminalVertex x) {p : L ⟶ C}
+    {c : (coslice p) _⦋0⦌} (hc : coslice.IsColimit p c) (H : C ⟶ D) {r : L ⟶ D}
+    (h : 𝟙 L ≫ p ≫ H = r) : coslice.IsColimit r ((coslice.map (𝟙 L) H h).app _ c) :=
+  (hx.isColimit_iff_isEquivalence_edge _).2
+    ((Edge.isEquivalence_iff_of_edge_eq (coslice.edge_map_app (𝟙 L) H h c x)).2
+      (((hx.isColimit_iff_isEquivalence_edge c).1 hc).map H))
+
 /-- The image under a map `X : L ⟶ C` of quasicategories of a cocone under the identity of `L` with
 terminal cone point is a colimit cocone. -/
 private lemma isColimit_map_id (hx : L.IsTerminalVertex x) {c : (coslice (𝟙 L)) _⦋0⦌}
@@ -247,9 +259,7 @@ private lemma isColimit_map_id (hx : L.IsTerminalVertex x) {c : (coslice (𝟙 L
   subst hc
   -- The edge of `c` at its cone point is an edge between terminal vertices.
   obtain ⟨I⟩ := hx.nonempty_invStruct hx (coslice.edge c _)
-  refine (hx.isColimit_iff_isEquivalence_edge _).2 ?_
-  exact (Edge.isEquivalence_iff_of_edge_eq (coslice.edge_map_app (𝟙 L) X h c _)).2
-    (I.isEquivalence.map X)
+  exact hx.isColimit_map ((hx.isColimit_iff_isEquivalence_edge c).2 I.isEquivalence) X h
 
 /-- **Cocones with a terminal cone point under a final map are absolute colimits**: let `x` be a
 terminal vertex of a quasicategory `L`, and `c` a cocone with cone point `x` under a final map
@@ -325,6 +335,16 @@ theorem exists_isLimit (hx : L.IsInitialVertex x) (p : L ⟶ C) : ∃ c, slice.I
   (slice.exists_isLimit_iff_of_isFinal_op hx.isFinal_op_const (by simp)).1
     (slice.exists_isLimit_const (p.app _ x))
 
+/-- Limits indexed by a quasicategory `L` with an initial vertex are absolute, dually to
+`SSet.IsTerminalVertex.isColimit_map`: every map `H : C ⟶ D` of quasicategories sends a limit cone
+over a diagram `p : L ⟶ C` to a limit cone over `p ≫ H`. -/
+theorem isLimit_map [Quasicategory D] (hx : L.IsInitialVertex x) {p : L ⟶ C}
+    {c : (slice p) _⦋0⦌} (hc : slice.IsLimit p c) (H : C ⟶ D) {r : L ⟶ D}
+    (h : 𝟙 L ≫ p ≫ H = r) : slice.IsLimit r ((slice.map (𝟙 L) H h).app _ c) :=
+  (hx.isLimit_iff_isEquivalence_edge _).2
+    ((Edge.isEquivalence_iff_of_edge_eq (slice.edge_map_app (𝟙 L) H h c x)).2
+      (((hx.isLimit_iff_isEquivalence_edge c).1 hc).map H))
+
 /-- The image under a map `X : L ⟶ C` of quasicategories of a cone over the identity of `L` with
 initial cone point is a limit cone. -/
 private lemma isLimit_map_id (hx : L.IsInitialVertex x) {c : (slice (𝟙 L)) _⦋0⦌}
@@ -333,9 +353,7 @@ private lemma isLimit_map_id (hx : L.IsInitialVertex x) {c : (slice (𝟙 L)) _�
   subst hc
   -- The edge of `c` at its cone point is an edge between initial vertices.
   obtain ⟨I⟩ := hx.nonempty_invStruct hx (slice.edge c _)
-  refine (hx.isLimit_iff_isEquivalence_edge _).2 ?_
-  exact (Edge.isEquivalence_iff_of_edge_eq (slice.edge_map_app (𝟙 L) X h c _)).2
-    (I.isEquivalence.map X)
+  exact hx.isLimit_map ((hx.isLimit_iff_isEquivalence_edge c).2 I.isEquivalence) X h
 
 /-- **Cones with an initial cone point are absolute limits**, dually to
 `SSet.IsTerminalVertex.isColimit_map_of_isFinal`: let `x` be an initial vertex of a quasicategory
@@ -387,8 +405,7 @@ namespace stdSimplex
 
 /-- The identity of `Δ[1]` has a colimit cocone. -/
 lemma exists_isColimit_id_one : ∃ c, coslice.IsColimit (𝟙 (Δ[1] : SSet.{u})) c :=
-  (coslice.exists_isColimit_iff_of_isFinal (isFinal_const_last 1) (by simp)).1
-    (coslice.exists_isColimit_const (obj₀Equiv.symm (Fin.last 1)))
+  (isTerminalVertex_last 1).exists_isColimit _
 
 /-- Restriction along the inclusion of the vertex `0` into `Δ[1]`, which is not final, does not
 preserve colimit cocones: no cocone under the identity of `Δ[1]`, in particular no colimit cocone,
