@@ -67,6 +67,10 @@ and the triple `(ℤ, ℤ, 2)` is not isomorphic to the image `(ℤ, ℤ, 1)` of
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv`: for every
   commuting square, the isomorphism `RingHom.finiteProjectiveModulesExtendScalarsCompIso` is the
   gluing isomorphism `TauCeti.BalancedExtension.commSqEquiv` on underlying modules.
+* `RingHom.finiteProjectiveModulesExtendScalarsCompIso_cube`,
+  `RingHom.finiteProjectiveModulesExtendScalarsCompIso_paste` and
+  `RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso`: these isomorphisms
+  are compatible around a commutative cube of rings, with pasting of squares and with identities.
 * `RingHom.faithful_patchingFunctor`, `RingHom.full_patchingFunctor`: the patching functor is
   faithful and full.
 * `RingHom.milnor_patching`: with a surjective leg, the patching functor is an equivalence.
@@ -106,6 +110,103 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv
   LinearMap.ext fun x ↦
     (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply f₁ g₁ f₂ g₂ h P x).trans <|
       (LinearEquiv.symm_apply_eq _).2 (cancelBaseChange_commSqEquiv h x).symm
+
+/-- The inverse of the component at `P` of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` is,
+on underlying modules, the inverse of the gluing isomorphism `TauCeti.BalancedExtension.commSqEquiv`
+of `P`. -/
+theorem finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_eq_commSqEquiv_symm
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).inv.app P).hom.hom =
+      (commSqEquiv h P.obj).symm.toLinearMap :=
+  LinearMap.ext fun x ↦ (LinearEquiv.eq_symm_apply _).2 <|
+    (LinearMap.congr_fun (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv
+      f₁ g₁ f₂ g₂ h P) _).symm.trans
+        -- By definition the composite of the two morphisms applies them in turn.
+        congr($((finiteProjectiveModulesExtendScalarsCompIso
+          f₁ g₁ f₂ g₂ h).inv_hom_id_app P).hom.hom x)
+
+/-- **Extension of scalars around a commutative cube.** For a commutative cube of ring homomorphisms
+from `A` to `C''`, the isomorphisms `RingHom.finiteProjectiveModulesExtendScalarsCompIso` of its six
+faces are compatible: the two composites
+`C'' ⊗_{B''} (B'' ⊗_B (B ⊗_A P)) ≅ C'' ⊗_{C'} (C' ⊗_{A'} (A' ⊗_A P))` through three faces each
+agree. On underlying modules this is `TauCeti.BalancedExtension.commSqEquiv_cube`. -/
+theorem finiteProjectiveModulesExtendScalarsCompIso_cube
+    {A B A' B' A'' B'' C' C'' : Type u} [Ring A] [Ring B] [Ring A'] [Ring B'] [Ring A''] [Ring B'']
+    [Ring C'] [Ring C''] {f : A →+* B} {g : A →+* A'} {h : B →+* B'} {f' : A' →+* B'}
+    {g' : A' →+* C'} {h' : B' →+* C''} {f'' : A'' →+* B''} {k : C' →+* C''} {g₂ : A →+* A''}
+    {h₂ : B →+* B''} {i : A'' →+* C'} {j : B'' →+* C''} (hsq : h.comp f = f'.comp g)
+    (hsq' : h'.comp f' = k.comp g') (hsq₂ : h₂.comp f = f''.comp g₂) (hf'' : j.comp f'' = k.comp i)
+    (hA : i.comp g₂ = g'.comp g) (hB : j.comp h₂ = h'.comp h)
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    j.finiteProjectiveModulesExtendScalars.map
+          ((finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hsq₂).hom.app P) ≫
+        (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hf'').hom.app
+            (g₂.finiteProjectiveModulesExtendScalars.obj P) ≫
+          k.finiteProjectiveModulesExtendScalars.map
+            ((finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hA).hom.app P) =
+      (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hB).hom.app
+          (f.finiteProjectiveModulesExtendScalars.obj P) ≫
+        h'.finiteProjectiveModulesExtendScalars.map
+            ((finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hsq).hom.app P) ≫
+          (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hsq').hom.app
+            (g.finiteProjectiveModulesExtendScalars.obj P) := by
+  refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+    finiteProjectiveModulesExtendScalars_map_hom_hom,
+    finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
+  exact commSqEquiv_cube _ hsq hsq' hsq₂ hf'' hA hB
+
+/-- **Extension of scalars around a square with identity sides.** For a square `j ∘ f = f ∘ i` whose
+sides `i` and `j` are identities, up to the equalities `hi` and `hj`, the isomorphism
+`RingHom.finiteProjectiveModulesExtendScalarsCompIso` is compatible with the identifications
+`RingHom.finiteProjectiveModulesExtendScalarsIdIso` of extension along `i` and `j` with the
+identity. On underlying modules this is `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`. -/
+theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso
+    {A B : Type u} [Ring A] [Ring B] (f : A →+* B) {i : A →+* A} (hi : i = RingHom.id A)
+    {j : B →+* B} (hj : j = RingHom.id B) (P : (finiteProjectiveModules A).FullSubcategory) :
+    (finiteProjectiveModulesExtendScalarsCompIso f j i f
+          (by rw [hi, hj, RingHom.id_comp, RingHom.comp_id])).hom.app P ≫
+        f.finiteProjectiveModulesExtendScalars.map
+          ((finiteProjectiveModulesExtendScalarsIdIso i hi).hom.app P) =
+      (finiteProjectiveModulesExtendScalarsIdIso j hj).hom.app
+        (f.finiteProjectiveModulesExtendScalars.obj P) := by
+  refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+    finiteProjectiveModulesExtendScalars_map_hom_hom,
+    finiteProjectiveModulesExtendScalarsIdIso_hom_app_hom_hom,
+    finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
+  exact map_lid_comp_commSqEquiv _ _ _ _ _
+
+/-- **Extension of scalars around pasted squares.** Let `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` be
+squares of ring homomorphisms pasted along `f'`, and let `l = g' ∘ g` and `m = h' ∘ h`. The
+isomorphism `RingHom.finiteProjectiveModulesExtendScalarsCompIso` of the pasted square
+`m ∘ f = f'' ∘ l` is the composite of those of the two squares, read through the identifications
+`RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` of extension along `l` and `m` with repeated
+extension. On underlying modules this is `TauCeti.BalancedExtension.commSqEquiv_paste`. -/
+theorem finiteProjectiveModulesExtendScalarsCompIso_paste
+    {A B A' B' A'' B'' : Type u} [Ring A] [Ring B] [Ring A'] [Ring B'] [Ring A''] [Ring B'']
+    {f : A →+* B} {g : A →+* A'} {h : B →+* B'} {f' : A' →+* B'} {g' : A' →+* A''}
+    {h' : B' →+* B''} {f'' : A'' →+* B''} {l : A →+* A''} {m : B →+* B''}
+    (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = f''.comp g') (hl : g'.comp g = l)
+    (hm : h'.comp h = m) (P : (finiteProjectiveModules A).FullSubcategory) :
+    (finiteProjectiveModulesExtendScalarsCompIso f m l f''
+          (by rw [← hl, ← hm, RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq',
+            RingHom.comp_assoc])).hom.app P ≫
+        f''.finiteProjectiveModulesExtendScalars.map
+          ((finiteProjectiveModulesExtendScalarsOfCompIso g g' l hl).hom.app P) =
+      (finiteProjectiveModulesExtendScalarsOfCompIso h h' m hm).hom.app
+          (f.finiteProjectiveModulesExtendScalars.obj P) ≫
+        h'.finiteProjectiveModulesExtendScalars.map
+            ((finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hsq).hom.app P) ≫
+          (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hsq').hom.app
+            (g.finiteProjectiveModulesExtendScalars.obj P) := by
+  subst hl hm
+  refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+    finiteProjectiveModulesExtendScalars_map_hom_hom,
+    finiteProjectiveModulesExtendScalarsOfCompIso_hom_app_hom_hom, congrRingHom_refl,
+    LinearEquiv.trans_refl, finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
+  exact commSqEquiv_paste P.obj hsq hsq'
 
 end Square
 

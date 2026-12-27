@@ -19,6 +19,7 @@ public import TauCeti.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Composition
 import TauCeti.AlgebraicGeometry.Restrict
 
@@ -1476,16 +1477,14 @@ instance isQuasicoherent_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsQuasicohere
 
 /-- The pullback of a module of finite type along a morphism of schemes is of finite type. -/
 instance isFiniteType_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsFiniteType] :
-    ((pullback f).obj M).IsFiniteType := by
-  obtain ⟨q, _⟩ := SheafOfModules.IsFiniteType.exists_localGeneratorsData (M := M)
-  exact SheafOfModules.IsFiniteType.mk (R := X.ringCatSheaf) ⟨q.pullback f, inferInstance⟩
+    ((pullback f).obj M).IsFiniteType :=
+  TauCeti.SheafOfModules.isFiniteType_pullback f.toRingCatSheafHom M
 
 /-- The pullback of a finitely presented module along a morphism of schemes is finitely
 presented. -/
 instance isFinitePresentation_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsFinitePresentation] :
-    ((pullback f).obj M).IsFinitePresentation := by
-  obtain ⟨q, _⟩ := SheafOfModules.IsFinitePresentation.exists_quasicoherentData M
-  exact SheafOfModules.IsFinitePresentation.mk (R := X.ringCatSheaf) ⟨q.pullback f, inferInstance⟩
+    ((pullback f).obj M).IsFinitePresentation :=
+  TauCeti.SheafOfModules.isFinitePresentation_pullback f.toRingCatSheafHom M
 
 /-- The pullback of a locally free module along a morphism of schemes is locally free. -/
 instance isLocallyFree_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsLocallyFree] :

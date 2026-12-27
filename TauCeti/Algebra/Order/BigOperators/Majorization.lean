@@ -110,8 +110,9 @@ section Majorizes
 
 variable [AddCommMonoid M] [LinearOrder M] {a b c : ι → M}
 
-/-- Majorization `a ≺ b`, "`a` is majorized by `b`": the totals of `a` and `b` agree, and every
-largest sum of `i` coordinates of `a` is at most that of `b`. -/
+/-- Majorization `a ≺ b`: the totals of `a` and `b` agree, and every largest sum of `i` coordinates
+of `a` is at most that of `b`. `Majorizes a b` reads "`a` is majorized by `b`", so `b` is the vector
+that majorizes. -/
 structure Majorizes (a b : ι → M) : Prop where
   sum : ∑ j, a j = ∑ j, b j
   sums : ∀ i : Fin (Fintype.card ι), maxSubsetSum i a ≤ maxSubsetSum i b
@@ -119,7 +120,8 @@ structure Majorizes (a b : ι → M) : Prop where
 attribute [grind →] Majorizes.sum
 
 /-- Weak submajorization `a ≺_w b`: the total of `a` is at most that of `b`, and every largest
-sum of `i` coordinates of `a` is at most that of `b`. -/
+sum of `i` coordinates of `a` is at most that of `b`. `WeaklyMajorizes a b` reads "`a` is weakly
+submajorized by `b`". -/
 structure WeaklyMajorizes (a b : ι → M) : Prop where
   sum_le : ∑ j, a j ≤ ∑ j, b j
   sums : ∀ i : Fin (Fintype.card ι), maxSubsetSum i a ≤ maxSubsetSum i b

@@ -127,6 +127,17 @@ theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q �
   rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
   exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
 
+/-- A homomorphism of fields maps the bicharacter at `q` to the bicharacter at the image of `q`. -/
+theorem map_cartanBraiding (D : CartanDatum ι X Y) {L : Type*} [Field L] (φ : K →+* L) (q : K)
+    (i j : ι) : φ (cartanBraiding D q i j) = cartanBraiding D (φ q) i j := by
+  rw [cartanBraiding_apply, cartanBraiding_apply, map_zpow₀, map_pow]
+
+/-- An endomorphism of `K` that inverts `q ≠ 0` inverts the bicharacter at `q`. -/
+theorem map_cartanBraiding_mul_cartanBraiding (D : CartanDatum ι X Y) {q : K} {σ : K →+* K}
+    (hq : q ≠ 0) (hσ : σ q = q⁻¹) (i j : ι) :
+    σ (cartanBraiding D q i j) * cartanBraiding D q i j = 1 := by
+  rw [map_cartanBraiding, hσ, cartanBraiding_inv_mul_cancel D hq]
+
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
   {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
 
@@ -168,6 +179,12 @@ theorem torusScale_neg_simpleTorus (i : ι) :
     torusScale D q (-D.simpleTorus i) = cartanBraiding D q i := by
   ext j
   rw [torusScale_apply, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
+
+/-- The scaling `θⱼ ↦ q^⟨αⱼ, dᵢhᵢ⟩ θⱼ` by which `Kᵢ` acts on the positive half is the scaling
+`θⱼ ↦ χ i j θⱼ` of the skew Leibniz rules. -/
+theorem zpow_pairing_root_simpleTorus_eq_cartanBraiding (i : ι) :
+    (fun j => q ^ D.pairing (D.root j) (D.simpleTorus i)) = cartanBraiding D q i :=
+  funext fun j => by rw [cartanBraiding_apply, zpow_pairing_simpleTorus]
 
 variable {q} in
 /-- The scalings of `Kᵢ` and `Kᵢ⁻¹` are mutually inverse. -/

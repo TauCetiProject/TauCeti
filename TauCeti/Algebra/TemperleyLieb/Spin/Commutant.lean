@@ -14,6 +14,7 @@ import TauCeti.Algebra.TemperleyLieb.Spin.Faithful
 import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
 import TauCeti.Data.List.OfFn
+import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
@@ -77,8 +78,9 @@ theorem commute_spinRep_one_kroneckerPower (g : Matrix Bool Bool R) (x : Temperl
     Commute (spinRep 1 hδ x) (g.kroneckerPower (Fin n)) := by
   induction x using TemperleyLieb.induction with
   | e i =>
-    rw [spinRep_one_e]
-    exact (commute_spinPerm_kroneckerPower _ g).sub_left (Commute.one_left _)
+    rw [spinRep_one_e, kroneckerPower_eq_kroneckerPi]
+    exact ((commute_iff_eq _ _).2 (factorPermHom_mul_kroneckerPi_const _ g)).sub_left
+      (Commute.one_left _)
   | algebraMap r =>
     rw [AlgHom.commutes]
     exact Algebra.commute_algebraMap_left r _

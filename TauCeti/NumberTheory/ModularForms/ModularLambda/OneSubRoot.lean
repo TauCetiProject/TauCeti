@@ -120,10 +120,8 @@ theorem oneSubModularLambdaRoot_one :
 /-- **Compatibility of the branches**: `v_(m k) ^ k = v_m`. -/
 theorem oneSubModularLambdaRoot_mul_pow (m k : ℕ) [NeZero k] :
     oneSubModularLambdaRoot (m * k) ^ k = oneSubModularLambdaRoot m := by
-  have hk : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne k)
   rw [oneSubModularLambdaRoot_def, oneSubModularLambdaRoot_def,
-    pow_binomialPow constantCoeff_one_sub_sixteen_mul, nsmul_eq_mul, Nat.cast_mul, mul_inv,
-    mul_comm (k : ℚ), mul_assoc, inv_mul_cancel₀ hk, mul_one]
+    binomialPow_inv_natCast_mul_pow constantCoeff_one_sub_sixteen_mul m (NeZero.ne k)]
 
 /-- The coefficient of `q` in the branch `v = (1 - 16 x) ^ (1 / n)` is `-16 / n`. -/
 @[simp]

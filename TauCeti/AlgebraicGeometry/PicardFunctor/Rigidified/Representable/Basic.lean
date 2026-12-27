@@ -48,7 +48,7 @@ theorem mk_universalRigidifiedLineBundle :
 @[simp↓]
 theorem mk_pullback_universalRigidifiedLineBundle {T : Over S} (g : T ⟶ P) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ g)
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
       (hP.universalRigidifiedLineBundle incl)) =
       incl.app (op T) (hP.homEquiv g) := by
   rw [← rigidifiedPicardFunctor_map_mk f x₀ hx₀ g.op, mk_universalRigidifiedLineBundle]
@@ -58,7 +58,7 @@ theorem mk_pullback_universalRigidifiedLineBundle {T : Over S} (g : T ⟶ P) :
 /-- Pullback of the class of the universal bundle gives the class associated to the parameter. -/
 @[simp↓]
 theorem pullback_mk_universalRigidifiedLineBundle {T : Over S} (g : T ⟶ P) :
-    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ g)
+    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
       (RigidifiedLineBundleClass.mk (hP.universalRigidifiedLineBundle incl)) =
       incl.app (op T) (hP.homEquiv g) := by
   rw [RigidifiedLineBundleClass.pullback_mk, hP.mk_pullback_universalRigidifiedLineBundle]
@@ -69,7 +69,7 @@ theorem existsUnique_mk_pullback_universalRigidifiedLineBundle_eq {T : Over S}
     {c : RigidifiedLineBundleClass (baseChangeSection f x₀ hx₀ T)}
     (hc : c ∈ Set.range (incl.app (op T))) :
     ∃! g : T ⟶ P, RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ g)
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
       (hP.universalRigidifiedLineBundle incl)) = c := by
   simp only [mk_pullback_universalRigidifiedLineBundle]
   exact hP.homEquiv.existsUnique_congr_right.mpr (hι.existsUnique_of_mem_range hc)
@@ -80,13 +80,13 @@ theorem eq_iff_nonempty_rigidifiedIso_pullback {T : Over S}
     (hι : Function.Injective (incl.app (op T)))
     {L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ P)}
     (hL : ∀ a : T ⟶ P, RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) L) = incl.app (op T) (hP.homEquiv a))
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) L) = incl.app (op T) (hP.homEquiv a))
     {A : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)} {m : T ⟶ P}
     (hm : RigidifiedLineBundleClass.mk A =
       RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map f x₀ hx₀ m) L)) (d : T ⟶ P) :
+        (baseChangeSection_comp_baseChangeMap f x₀ hx₀ m) L)) (d : T ⟶ P) :
     d = m ↔ Nonempty (RigidifiedIso A (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ d) L)) := by
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ d) L)) := by
   simp only [← RigidifiedLineBundleClass.mk_eq_mk_iff, hm, hL]
   exact ⟨fun h ↦ congrArg (fun a ↦ incl.app (op T) (hP.homEquiv a)) h.symm,
     fun h ↦ (hP.homEquiv.injective (hι h)).symm⟩
@@ -97,10 +97,10 @@ theorem eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
     {T : Over S} (hι : Function.Injective (incl.app (op T)))
     {L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)} {a : T ⟶ P}
     (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) (hP.universalRigidifiedLineBundle incl)) L))
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) (hP.universalRigidifiedLineBundle incl)) L))
     (d : T ⟶ P) :
     d = a ↔ Nonempty (RigidifiedIso
-      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ d)
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ d)
         (hP.universalRigidifiedLineBundle incl)) L) :=
   (hP.eq_iff_nonempty_rigidifiedIso_pullback incl hι
     (hP.mk_pullback_universalRigidifiedLineBundle incl)

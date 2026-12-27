@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic

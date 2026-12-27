@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.JonesWenzl
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.FactorPermutation
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 import TauCeti.Data.Nat.Factorial.NatCast
-import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.Logic.Function.Swap
 import TauCeti.RepresentationTheory.NormDeformation.Basic
 
@@ -30,8 +30,6 @@ generator, so it absorbs the image of `f` up to the augmentation of `f`, which i
 
 ## Main results
 
-* `TauCeti.TemperleyLieb.commute_spinPerm_kroneckerPower`: permutations of the tensor factors
-  commute with a matrix acting in every factor.
 * `TauCeti.TemperleyLieb.spinGenerator_one`: at `q = 1` a generator matrix is a transposition of
   tensor factors minus the identity.
 * `TauCeti.TemperleyLieb.spinRep_one_jonesWenzl`: the Jones–Wenzl projection acts as the
@@ -48,7 +46,6 @@ generator, so it absorbs the image of `f` up to the augmentation of `f`, which i
 public section
 
 open Equiv Matrix
-open scoped TauCeti.TensorWord
 
 namespace TauCeti.TemperleyLieb
 
@@ -56,42 +53,11 @@ variable {R : Type*} {n : ℕ}
 
 /-! ### Permutations of the tensor factors -/
 
-section Permutation
-
-variable [NonAssocSemiring R]
-
-variable (R n) in
-/-- The matrix by which a permutation of the strands acts on spin configurations: its entry at
-`s` and `t` is `1` when `s = t ∘ σ⁻¹`, and `0` otherwise. In the basis of `(R²)^⊗n` indexed by spin
-configurations it moves the tensor factor `i` to the position `σ i`. -/
-def spinPerm : Perm (Fin n) →* Matrix (Fin n → Bool) (Fin n → Bool) R :=
-  permMatrixHom.comp (MulAction.toPermHom (Perm (Fin n)) (Fin n → Bool))
-
-/-- `spinPerm` is the permutation matrix of the action on spin configurations. -/
-theorem spinPerm_eq_permMatrixHom (σ : Perm (Fin n)) :
-    spinPerm R n σ = permMatrixHom (piCongrLeft' (fun _ ↦ Bool) σ) := by
-  rw [spinPerm, MonoidHom.comp_apply]
-  congr 1
-  ext s i
-  rw [MulAction.toPermHom_apply, MulAction.toPerm_apply, TensorWord.smul_apply, piCongrLeft'_apply]
-
-theorem spinPerm_apply (σ : Perm (Fin n)) (s t : Fin n → Bool) :
-    spinPerm R n σ s t = if s = t ∘ σ.symm then 1 else 0 := by
-  have h : t = (piCongrLeft' (fun _ ↦ Bool) σ).symm s ↔ s = t ∘ σ.symm := by
-    have ht : piCongrLeft' (fun _ ↦ Bool) σ t = t ∘ σ.symm :=
-      funext fun i ↦ by rw [piCongrLeft'_apply, Function.comp_apply]
-    rw [Equiv.eq_symm_apply, ht, eq_comm]
-  rw [spinPerm_eq_permMatrixHom, permMatrixHom_apply, Perm.inv_def, Perm.permMatrix,
-    PEquiv.toMatrix_toPEquiv_apply, Pi.single_apply]
-  simp only [h]
-
-end Permutation
-
 /-- A matrix that absorbs the adjacent transpositions on the right absorbs all permutations. -/
-private theorem mul_spinPerm_eq_self [Semiring R] {A : Matrix (Fin n → Bool) (Fin n → Bool) R}
+private theorem mul_factorPermHom_eq_self [Semiring R] {A : Matrix (Fin n → Bool) (Fin n → Bool) R}
     (hA : ∀ i : Fin (n - 1),
-      A * spinPerm R n (swap ⟨i, by omega⟩ ⟨i + 1, by omega⟩) = A)
-    (σ : Perm (Fin n)) : A * spinPerm R n σ = A := by
+      A * factorPermHom Bool R (swap ⟨i, by omega⟩ ⟨i + 1, by omega⟩) = A)
+    (σ : Perm (Fin n)) : A * factorPermHom Bool R σ = A := by
   cases n with
   | zero => rw [Subsingleton.elim σ 1, map_one, mul_one]
   | succ m =>
@@ -104,31 +70,15 @@ private theorem mul_spinPerm_eq_self [Semiring R] {A : Matrix (Fin n → Bool) (
     | one => rw [map_one, mul_one]
     | mul σ τ _ _ h h' => rw [map_mul, ← mul_assoc, h, h']
 
-/-- The matrix of a permutation of the tensor factors of `(R²)^⊗n`, in the basis of tensor products
-of the standard basis vectors, is `TauCeti.TemperleyLieb.spinPerm`. -/
-theorem toLin_spinPerm [CommSemiring R] (σ : Perm (Fin n)) :
-    Matrix.toLin (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R Bool)
-        (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R Bool) (spinPerm R n σ) =
-      PiTensorProduct.reindexRepresentation R (Bool → R) (Fin n) σ := by
-  rw [spinPerm_eq_permMatrixHom, ← (Pi.basisFun R Bool).toMatrix_reindexRepresentation,
-    Matrix.toLin_toMatrix]
-
-/-- Permutations of the tensor factors commute with a matrix acting in every factor. -/
-theorem commute_spinPerm_kroneckerPower [CommSemiring R] (σ : Perm (Fin n))
-    (g : Matrix Bool Bool R) : Commute (spinPerm R n σ) (g.kroneckerPower (Fin n)) := by
-  rw [spinPerm_eq_permMatrixHom, kroneckerPower_eq_kroneckerPi, commute_iff_eq]
-  simpa only [symm_symm, Function.comp_def] using
-    permMatrixHom_piCongrLeft'_mul_kroneckerPi σ.symm fun _ : Fin n ↦ g
-
 variable [CommRing R]
 
 /-- **At `q = 1` a generator of the spin model is a transposition minus the identity**: the matrix
 `cup ⊗ cap` on two strands is the flip of the two tensor factors minus the identity. -/
 theorem spinGenerator_one (j k : Fin n) :
-    spinGenerator (1 : Rˣ) j k = spinPerm R n (swap j k) - 1 := by
+    spinGenerator (1 : Rˣ) j k = factorPermHom Bool R (swap j k) - 1 := by
   ext s t
-  rw [spinGenerator_apply, Matrix.sub_apply, spinPerm_apply, Matrix.one_apply, symm_swap]
-  simp only [Function.eq_comp_swap_iff_forall_notMem_pair j k,
+  rw [spinGenerator_apply, Matrix.sub_apply, factorPermHom_apply, Matrix.one_apply]
+  simp only [← Equiv.eq_comp_symm, symm_swap, Function.eq_comp_swap_iff_forall_notMem_pair j k,
     Function.eq_iff_forall_notMem_pair (f := s) (g := t) j k]
   by_cases h : ∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l
   · simp only [eq_true h, true_and, ite_true]
@@ -141,7 +91,7 @@ variable {δ : R} (hδ : δ = -(((1 : Rˣ) : R) + (((1 : Rˣ)⁻¹ : Rˣ) : R)))
 minus the identity. -/
 theorem spinRep_one_e (i : Fin (n - 1)) :
     spinRep (1 : Rˣ) hδ (e δ i) =
-      spinPerm R n (swap ⟨i, by omega⟩ ⟨i + 1, by omega⟩) - 1 := by
+      factorPermHom Bool R (swap ⟨i, by omega⟩ ⟨i + 1, by omega⟩) - 1 := by
   rw [spinRep_e, spinGenerator_one]
 
 /-! ### The symmetrizer -/
@@ -151,19 +101,19 @@ a commutative ring in which `n!` is a unit, the spin model sends the Jones–Wen
 strands to `(n!)⁻¹ ∑ σ`, the projection of `(R²)^⊗n` onto its symmetric tensors. -/
 theorem spinRep_one_jonesWenzl (hn : IsUnit (n.factorial : R)) :
     spinRep (1 : Rˣ) hδ (jonesWenzl δ n) =
-      Ring.inverse (n.factorial : R) • ∑ σ : Perm (Fin n), spinPerm R n σ := by
+      Ring.inverse (n.factorial : R) • ∑ σ : Perm (Fin n), factorPermHom Bool R σ := by
   have hq (j) (hj : j ∈ Finset.Icc 1 n) : IsUnit (qInt R δ j) := by
     rw [show δ = -2 from hδ.trans (by norm_num)]
     exact isUnit_qInt_neg_two_of_isUnit_factorial hn hj
   set ρ := spinRep (n := n) (1 : Rˣ) hδ with hρ
-  set S := Ring.inverse (n.factorial : R) • ∑ σ : Perm (Fin n), spinPerm R n σ with hS
+  set S := Ring.inverse (n.factorial : R) • ∑ σ : Perm (Fin n), factorPermHom Bool R σ with hS
   -- The image of the projection absorbs every permutation, hence the symmetrizer.
   have hf : ρ (jonesWenzl δ n) * S = ρ (jonesWenzl δ n) := by
-    have h := mul_spinPerm_eq_self (A := ρ (jonesWenzl δ n)) fun i ↦ by
+    have h := mul_factorPermHom_eq_self (A := ρ (jonesWenzl δ n)) fun i ↦ by
       have := congrArg ρ (jonesWenzl_mul_e hq i)
       rwa [map_mul, map_zero, hρ, spinRep_one_e, mul_sub, mul_one, sub_eq_zero] at this
     calc ρ (jonesWenzl δ n) * S =
-          Ring.inverse (n.factorial : R) • ∑ σ, ρ (jonesWenzl δ n) * spinPerm R n σ := by
+          Ring.inverse (n.factorial : R) • ∑ σ, ρ (jonesWenzl δ n) * factorPermHom Bool R σ := by
           rw [hS, mul_smul_comm, Finset.mul_sum]
       _ = Ring.inverse (n.factorial : R) • n.factorial • ρ (jonesWenzl δ n) := by
           simp [h, Fintype.card_perm]
@@ -184,6 +134,6 @@ theorem toLin_spinRep_one_jonesWenzl (hn : IsUnit (n.factorial : R)) :
       Ring.inverse (n.factorial : R) •
         ∑ σ : Perm (Fin n), PiTensorProduct.reindexRepresentation R (Bool → R) (Fin n) σ := by
   rw [spinRep_one_jonesWenzl hδ hn, map_smul, map_sum]
-  simp_rw [toLin_spinPerm]
+  simp_rw [← (Pi.basisFun R Bool).toMatrix_reindexRepresentation, Matrix.toLin_toMatrix]
 
 end TauCeti.TemperleyLieb
