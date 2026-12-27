@@ -47,6 +47,7 @@ combinatorial criterion `TauCeti.exists_isSequenceDecomposition`.
 
 * `TauCeti.ADLV.HasHodgeType.extendedSemiModule`: the extended semi-module `(A(M), φ_M)`, for `σ`
   surjective.
+* `TauCeti.ADLV.superlevel`: the lattice `M_n` of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`.
 
 ## Main results
 
@@ -76,7 +77,7 @@ variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ} [NeZ
 
 /-- The lattice of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`. Its leading indices are the `a` with
 `n ≤ φ_M a`. -/
-private def superlevel (hσ : ∀ c, v (σ c) = v c) (m : ℕ) (ϖ : K)
+def superlevel (hσ : ∀ c, v (σ c) = v c) (m : ℕ) (ϖ : K)
     (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (n : ℕ) :
     Submodule (AddValuation.toValuation v).integer (Fin h → K) where
   carrier := {x | x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M}
@@ -94,21 +95,23 @@ section Superlevel
 
 variable (hσ : ∀ c, v (σ c) = v c)
 
-private theorem mem_superlevel {n : ℕ} {x : Fin h → K} :
+/-- Membership in the superlevel lattice. -/
+theorem mem_superlevel {n : ℕ} {x : Fin h → K} :
     x ∈ superlevel hσ m ϖ M n ↔ x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M :=
   Iff.rfl
 
-private theorem superlevel_le (n : ℕ) : superlevel hσ m ϖ M n ≤ M :=
+/-- The superlevel lattices of `M` are contained in `M`. -/
+theorem superlevel_le (n : ℕ) : superlevel hσ m ϖ M n ≤ M :=
   fun _ hx => ((mem_superlevel hσ).mp hx).1
 
-private theorem superlevel_succ_le (hϖ : v ϖ = 1) (n : ℕ) :
-    superlevel hσ m ϖ M (n + 1) ≤ superlevel hσ m ϖ M n :=
-  fun _ hx => (mem_superlevel hσ).mpr ⟨((mem_superlevel hσ).mp hx).1,
+/-- The superlevel lattices decrease. -/
+theorem superlevel_antitone (hϖ : v ϖ = 1) : Antitone (superlevel hσ m ϖ M) :=
+  fun _ _ hn _ hx => (mem_superlevel hσ).mpr ⟨((mem_superlevel hσ).mp hx).1,
     AddValuation.inv_pow_smul_mem_of_le (AddValuation.ne_zero_of_map_eq_one hϖ)
-      (zero_le_one.trans_eq hϖ.symm) ((mem_superlevel hσ).mp hx).2 n.le_succ⟩
+      (zero_le_one.trans_eq hϖ.symm) ((mem_superlevel hσ).mp hx).2 hn⟩
 
 /-- The leading indices of the `n`-th superlevel lattice are the `a` with `n ≤ φ_M a`. -/
-private theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
+theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
     (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
     (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) :
     leadingIndices v (superlevel hσ m ϖ M n : Set (Fin h → K)) =
@@ -120,7 +123,7 @@ private theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
 
 /-- Multiplication by `ϖ` carries the `n`-th superlevel lattice into the next one, and only the
 vectors of `M` in the `n`-th superlevel lattice are carried there. -/
-private theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin h → K} (hx : x ∈ M) :
+theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin h → K} (hx : x ∈ M) :
     ϖ • x ∈ superlevel hσ m ϖ M (n + 1) ↔ x ∈ superlevel hσ m ϖ M n := by
   have hv : v (σ ϖ / ϖ) = 0 := by simp [v.map_div, hσ, hϖ]
   have hϖx : ϖ • x ∈ M := AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hx
@@ -142,7 +145,7 @@ private theorem encard_setOf_eq_and_le (hϖ : v ϖ = 1)
     ext x
     exact ⟨fun hx => ⟨hx, x.property.2⟩, fun hx => hx.1⟩
   rw [hcomap, length_quotient_comap_subtype_eq_encard
-    (inf_le_inf_right _ (superlevel_succ_le hσ hϖ n))]
+    (inf_le_inf_right _ (superlevel_antitone hσ hϖ n.le_succ))]
   congr 1
   ext a
   simp only [Submodule.coe_inf, leadingIndices_inter_leadingIndexSubmodule,

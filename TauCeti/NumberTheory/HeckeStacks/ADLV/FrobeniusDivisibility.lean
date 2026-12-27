@@ -93,6 +93,18 @@ theorem leadingIndex_inv_pow_smul_superbasicFrobenius [NeZero h] {m : ℕ} {σ :
 
 /-! ### Viehmann's function `φ_M` -/
 
+/-- The map `ϖ^(-n) Φ` carries vectors of leading index at least `a` to vectors of leading index at
+least `a + m - n h`. -/
+theorem inv_pow_smul_superbasicFrobenius_mem_leadingIndexSubmodule [NeZero h] {m : ℕ}
+    {σ : K →+* K} {ϖ : K} (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) {n : ℕ} {a b : ℤ}
+    (hb : b ≤ a + (m - n * h)) {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h a) :
+    (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ z ∈ leadingIndexSubmodule v h b := by
+  rw [mem_leadingIndexSubmodule] at hz ⊢
+  rw [leadingIndex_inv_pow_smul_superbasicFrobenius hσ hϖ]
+  refine (WithTop.coe_le_coe.mpr hb).trans ?_
+  rw [WithTop.coe_add]
+  exact add_le_add_left hz _
+
 variable (v) in
 /-- The admissible exponents at `a`: the `n` such that `ϖ^(-n) b σ(x) ∈ M` for some `x ∈ M` of
 leading index `a`. On `A(M)`, `φ_M a` is their supremum. -/

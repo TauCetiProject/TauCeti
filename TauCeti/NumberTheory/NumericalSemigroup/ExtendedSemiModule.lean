@@ -78,6 +78,8 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
   `h`, if a cyclic extended semi-module for `μ` exists, then `μ` is a rearrangement of the type of
   its semi-module; with `TauCeti.ExtendedSemiModule.cyclic` this gives
   `TauCeti.IsNormalizedSemiModule.exists_extendedSemiModule_isCyclic_iff`.
+* `TauCeti.ExtendedSemiModule.notMem_chartIndices_of_φ_le`: there is no chart index `(a, b)` if `φ`
+  rises by at most one from `a - h ∈ A` to `a`.
 * `TauCeti.ExtendedSemiModule.finite_chartIndices`: for `m` coprime to `h`, the chart index set of
   every extended semi-module is finite.
 * `TauCeti.finite_extendedSemiModule`: for `m` coprime to `h`, there are only finitely many
@@ -665,6 +667,19 @@ theorem mem_chartIndices {p : ℤ × ℤ} :
       p.1 ∈ E.A ∧ p.2 ∈ E.A ∧ p.1 < p.2 ∧ E.φ p.2 < E.φ p.1 ∧ E.φ (p.1 - h) < E.φ p.2 :=
   Iff.rfl
 
+variable {E} in
+/-- If `φ` rises by at most one from `a - h ∈ A` to `a`, then no pair `(a, b)` is a chart index, as
+there is no room for `φ b` between `φ (a - h)` and `φ a`. -/
+theorem notMem_chartIndices_of_φ_le (ha : E.φ a ≤ E.φ (a - h) + 1) (hah : a - h ∈ E.A) (b : ℤ) :
+    (a, b) ∉ E.chartIndices := by
+  rintro ⟨-, hb, -, hba, hab⟩
+  obtain ⟨k, hk⟩ := E.exists_φ_eq_coe hb
+  obtain ⟨l, hl⟩ := E.exists_φ_eq_coe hah
+  have := hba.trans_le ha
+  rw [hl, hk] at this hab
+  norm_cast at this hab
+  omega
+
 /-- If `A` contains the half-line `[c, ∞)`, the chart index set is finite. -/
 theorem finite_chartIndices_of_Ici_subset (hc : Set.Ici c ⊆ E.A) : E.chartIndices.Finite := by
   -- The first coordinates lie in `A` below `c + h`, since beyond that `φ (a - h) + 1 = φ a` leaves
@@ -674,18 +689,13 @@ theorem finite_chartIndices_of_Ici_subset (hc : Set.Ici c ⊆ E.A) : E.chartIndi
   obtain ⟨L, hL⟩ := hA.bddBelow
   refine ((Set.finite_Ico L (c + h)).biUnion fun a _ =>
     ((E.finite_setOf_mem_φ_lt (E.φ a)).image (Prod.mk a))).subset ?_
-  rintro ⟨a, b⟩ ⟨ha, hb, -, hba, hab⟩
-  dsimp only at ha hb hba hab
+  rintro ⟨a, b⟩ hab
+  obtain ⟨ha, hb, -, hba, -⟩ := E.mem_chartIndices.mp hab
   have hac : a < c + h := by
     by_contra hac
-    have := E.φ_sub_h_add_one (a := a) ((Set.Ici_subset_Ici.mpr (by omega)).trans hc)
-    -- Now `φ (a - h) < φ b < φ (a - h) + 1` in `WithBot ℕ`.
-    obtain ⟨k, hk⟩ := E.exists_φ_eq_coe hb
-    obtain ⟨k', hk'⟩ := E.exists_φ_eq_coe (a := a - h) (hc (by simp only [Set.mem_Ici]; omega))
-    rw [hk, hk'] at hab
-    rw [← this, hk', hk] at hba
-    norm_cast at hab hba
-    omega
+    exact notMem_chartIndices_of_φ_le
+      (E.φ_sub_h_add_one ((Set.Ici_subset_Ici.mpr (by omega)).trans hc)).ge
+      (hc (by simp only [Set.mem_Ici]; omega)) b hab
   exact Set.mem_biUnion (x := a) ⟨hL ha, hac⟩ ⟨b, ⟨hb, hba⟩, rfl⟩
 
 /-- For `m` coprime to `h`, the chart index set of an extended semi-module is finite. -/

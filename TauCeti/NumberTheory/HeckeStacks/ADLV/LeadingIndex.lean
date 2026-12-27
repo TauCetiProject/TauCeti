@@ -110,7 +110,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   vectors of `N` of leading index at least `a`; for instance
   (`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`) all vectors of leading index at least `a` if
   `A(M)` contains the half-line `[a, ∞)`. An `O`-submodule containing all these vectors spans `K^h`
-  over `K` (`TauCeti.ADLV.span_eq_top_of_leadingIndexSubmodule_le`).
+  over `K` (`TauCeti.ADLV.span_eq_top_of_leadingIndexSubmodule_le`). Two `O`-submodules `M ≤ N`
+  with the same leading indices are equal (`TauCeti.ADLV.eq_of_le_of_leadingIndices_subset`).
   The standard lattice `O^h` is the set of vectors of nonnegative leading index
   (`TauCeti.ADLV.mem_span_single_iff`).
 
@@ -1182,6 +1183,59 @@ theorem mem_of_forall_exists_le_leadingIndex_sub
   refine M.add_mem (M.sum_mem fun i _ => AddValuation.smul_mem_of_nonneg ?_ (hwM i)) hy
   simpa [hga] using hc i _ hcy
 
+/-- Multiplication by an element of valuation `k` carries vectors of leading index at least `a` to
+vectors of leading index at least `a + k h`. -/
+theorem smul_mem_leadingIndexSubmodule {c : K} {k : ℤ} (hc : v c = k) {a b : ℤ} (hb : b ≤ a + h * k)
+    {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h a) :
+    c • z ∈ leadingIndexSubmodule v h b := by
+  rw [mem_leadingIndexSubmodule] at hz ⊢
+  rw [leadingIndex_smul hc]
+  refine (WithTop.coe_le_coe.mpr hb).trans ?_
+  rw [WithTop.coe_add]
+  exact add_le_add_left hz _
+
+/-- Multiplication by an element of positive valuation raises the leading index by at least one. -/
+theorem smul_mem_leadingIndexSubmodule_add_one [NeZero h] {c : K} (hc : 0 < v c) {a : ℤ}
+    {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h a) :
+    c • z ∈ leadingIndexSubmodule v h (a + 1) := by
+  induction hk : v c using WithTop.recTopCoe with
+  | top => simp [v.top_iff.mp hk]
+  | coe k =>
+    have hk0 : 0 < k := by simpa [hk] using hc
+    have hh : (0 : ℤ) < h := by exact_mod_cast NeZero.pos h
+    exact smul_mem_leadingIndexSubmodule hk (by nlinarith) hz
+
+/-- A vector of a set `S` of leading index at least `a` has leading index at least `a + 1` if `a` is
+not a leading index of `S`. -/
+theorem mem_leadingIndexSubmodule_add_one_of_notMem {S : Set (Fin h → K)} {a : ℤ}
+    (ha : a ∉ leadingIndices v S) {x : Fin h → K} (hxS : x ∈ S)
+    (hx : x ∈ leadingIndexSubmodule v h a) : x ∈ leadingIndexSubmodule v h (a + 1) := by
+  rw [mem_leadingIndexSubmodule] at hx ⊢
+  have hlt := hx.lt_of_ne fun hxa => ha (mem_leadingIndices.mpr ⟨x, hxS, hxa.symm⟩)
+  induction hw : leadingIndex v x using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe n =>
+    rw [hw] at hlt
+    exact WithTop.coe_le_coe.mpr (WithTop.coe_lt_coe.mp hlt)
+
+/-- If `a` is a leading index of an `O`-submodule `M`, then every vector of leading index at least
+`a` agrees with a vector of `M` up to leading index at least `a + 1`. -/
+theorem exists_mem_sub_mem_leadingIndexSubmodule_add_one
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {a : ℤ}
+    (ha : a ∈ leadingIndices v (M : Set (Fin h → K))) {x : Fin h → K}
+    (hx : x ∈ leadingIndexSubmodule v h a) :
+    ∃ y ∈ M, x - y ∈ leadingIndexSubmodule v h (a + 1) := by
+  by_cases hax : a ∈ leadingIndices v {x}
+  · obtain ⟨_, rfl, hxa⟩ := mem_leadingIndices.mp hax
+    obtain ⟨y, hyM, hy⟩ := mem_leadingIndices.mp ha
+    obtain ⟨d, hd, hlt⟩ := exists_lt_leadingIndex_sub_smul hxa hy le_rfl rfl
+    refine ⟨d • y, AddValuation.smul_mem_of_nonneg hd hyM,
+      mem_leadingIndexSubmodule_add_one_of_notMem (S := {_ - d • y}) (fun h => ?_) rfl
+        (mem_leadingIndexSubmodule.mpr hlt.le)⟩
+    obtain ⟨_, rfl, h⟩ := mem_leadingIndices.mp h
+    exact hlt.ne' h
+  · exact ⟨0, M.zero_mem, by simpa using mem_leadingIndexSubmodule_add_one_of_notMem hax rfl hx⟩
+
 /-- Let `M ≤ N` be `O`-submodules of `K^h`. If every leading index `c ≥ a` of `N` is a leading index
 of `M`, then `M` contains every vector of `N` of leading index at least `a`. -/
 theorem mem_of_forall_mem_leadingIndices
@@ -1195,20 +1249,26 @@ theorem mem_of_forall_mem_leadingIndices
   | zero => exact ⟨0, M.zero_mem, by
       rw [sub_zero]; exact (WithTop.coe_le_coe.mpr (by omega)).trans hx⟩
   | succ k ih =>
-    have hsucc {w : WithTop ℤ} (haw : (a : WithTop ℤ) < w) : ((a + 1 : ℤ) : WithTop ℤ) ≤ w := by
-      induction w using WithTop.recTopCoe with
-      | top => exact le_top
-      | coe n => exact WithTop.coe_le_coe.mpr (WithTop.coe_lt_coe.mp haw)
-    have hstep : ∃ y ∈ M, ((a + 1 : ℤ) : WithTop ℤ) ≤ leadingIndex v (x - y) := by
-      rcases hx.eq_or_lt with hxa | hxa
-      · obtain ⟨y, hyM, hy⟩ := mem_leadingIndices.mp (ha a ⟨x, hxN, hxa.symm⟩ le_rfl)
-        obtain ⟨d, hd, hlt⟩ := exists_lt_leadingIndex_sub_smul hxa.symm hy le_rfl rfl
-        exact ⟨d • y, AddValuation.smul_mem_of_nonneg hd hyM, hsucc hlt⟩
-      · exact ⟨0, M.zero_mem, by rw [sub_zero]; exact hsucc hxa⟩
+    have hstep : ∃ y ∈ M, x - y ∈ leadingIndexSubmodule v h (a + 1) := by
+      by_cases hc : a ∈ leadingIndices v (N : Set (Fin h → K))
+      · exact exists_mem_sub_mem_leadingIndexSubmodule_add_one (ha a hc le_rfl) hx
+      · exact ⟨0, M.zero_mem, by
+          simpa using mem_leadingIndexSubmodule_add_one_of_notMem hc hxN hx⟩
     obtain ⟨y, hyM, hy⟩ := hstep
     obtain ⟨z, hzM, hz⟩ := ih (fun c hc hac => ha c hc (by omega)) (N.sub_mem hxN (hMN hyM)) hy
       (by omega)
     exact ⟨y + z, M.add_mem hyM hzM, by rwa [← sub_sub]⟩
+
+/-- Two `O`-submodules `M ≤ N` of `K^h` are equal if every leading index of `N` is a leading index
+of `M`. -/
+theorem eq_of_le_of_leadingIndices_subset
+    {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} (hMN : M ≤ N)
+    (hNM : leadingIndices v (N : Set (Fin h → K)) ⊆ leadingIndices v (M : Set (Fin h → K))) :
+    M = N := by
+  refine le_antisymm hMN fun x hx => ?_
+  induction ha : leadingIndex v x using WithTop.recTopCoe with
+  | top => simp [leadingIndex_eq_top_iff.mp ha]
+  | coe a => exact mem_of_forall_mem_leadingIndices hMN (fun c hc _ => hNM hc) hx ha.ge
 
 /-- If the leading indices of an `O`-submodule `M` include the half-line `[a, ∞)`, then `M` contains
 every vector of leading index at least `a`. -/
