@@ -8,9 +8,13 @@ module
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 import TauCeti.Data.Fin.PartialProd
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The lattice-path polynomials of a composition
@@ -110,10 +114,7 @@ theorem upStepCount_partialSum (s : Fin n → ℤˣ) :
 steps. -/
 private theorem partialSum_last_eq (s : Fin n → ℤˣ) :
     Fin.partialSum (fun i ↦ (s i : ℤ)) (Fin.last n) = 2 * #{i | s i = 1} - n := by
-  have h (u : ℤˣ) : (u : ℤ) = 2 * (if u = 1 then 1 else 0) - 1 := by
-    obtain rfl | rfl := Int.units_eq_one_or u <;> decide
-  rw [Fin.partialSum_last, sum_congr rfl fun i _ ↦ h (s i), sum_sub_distrib, ← mul_sum]
-  simp
+  rw [Fin.partialSum_last, sum_units_eq_two_mul_card_filter_sub_card, card_univ, Fintype.card_fin]
 
 /-- A signed unit path of length `n` ends at twice its number of up steps minus `n`. -/
 theorem apply_last_eq_of_mem_signedUnitPaths {Γ : Fin (n + 1) → ℤ} (hΓ : Γ ∈ signedUnitPaths n) :
@@ -121,20 +122,12 @@ theorem apply_last_eq_of_mem_signedUnitPaths {Γ : Fin (n + 1) → ℤ} (hΓ : �
   obtain ⟨s, -, rfl⟩ := mem_image.1 hΓ
   rw [upStepCount_partialSum, partialSum_last_eq]
 
-/-- The words of `n` signs, weighted by `x` to the number of signs `1`, sum to `(1 + x) ^ n`. -/
-private theorem sum_pow_card_eq_one {R : Type*} [CommSemiring R] (x : R) (n : ℕ) :
-    ∑ s : Fin n → ℤˣ, x ^ #{i | s i = 1} = (1 + x) ^ n := by
-  have h : ∑ u : ℤˣ, (if u = 1 then x else 1) = 1 + x := by
-    rw [UnitsInt.univ, sum_pair (by decide)]
-    simp [add_comm]
-  rw [← h, Fintype.sum_pow]
-  simp [prod_ite]
-
 /-- **The generating function of the up steps**: the signed unit paths of length `n`, weighted by
 `x` to the number of up steps, sum to `(1 + x) ^ n`. -/
 theorem sum_signedUnitPaths_pow_upStepCount {R : Type*} [CommSemiring R] (x : R) (n : ℕ) :
     ∑ Γ ∈ signedUnitPaths n, x ^ upStepCount Γ = (1 + x) ^ n := by
-  simp only [sum_signedUnitPaths, upStepCount_partialSum, sum_pow_card_eq_one]
+  simp only [sum_signedUnitPaths, upStepCount_partialSum, Int.sum_units_pow_card_filter_eq_one,
+    Fintype.card_fin]
 
 end TauCeti
 
@@ -266,25 +259,10 @@ refine `β`. -/
 theorem upsilonPolynomial_eq_sum_psiPolynomial (β : Composition n) :
     β.upsilonPolynomial = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
       (-1) ^ α.length * α.psiPolynomial := by
-  simp_rw [psiPolynomial_eq_sum_upsilonPolynomial, mul_sum]
-  rw [sum_comm' (t' := {γ : Composition n | β.boundaries ⊆ γ.boundaries})
-    (s' := fun γ ↦ {α : Composition n | β.boundaries ⊆ α.boundaries ∧ α.boundaries ⊆ γ.boundaries})
-    fun α γ ↦ by
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨fun h ↦ ⟨h, h.1.trans h.2⟩, fun h ↦ h.1⟩]
-  -- The inner sum is the Möbius sum of the interval from `β` to `γ`, up to the sign of `γ`.
-  have hinner (γ : Composition n) :
-      ∑ α : Composition n with β.boundaries ⊆ α.boundaries ∧ α.boundaries ⊆ γ.boundaries,
-        (-1 : ℤ[X]) ^ α.length * ((-1) ^ γ.length * γ.upsilonPolynomial) =
-      if β = γ then γ.upsilonPolynomial else 0 := by
-    rw [← one_mul (γ.upsilonPolynomial), ← ite_zero_mul, ← sum_neg_one_pow_length_sub_length_right,
-      sum_mul]
-    refine sum_congr rfl fun α hα ↦ ?_
-    have hle := length_le_length_of_boundaries_subset (mem_filter.1 hα).2.2
-    rw [one_mul, ← mul_assoc, ← pow_add,
-      show α.length + γ.length = γ.length - α.length + 2 * α.length by omega, pow_add, pow_mul,
-      neg_one_sq, one_pow, mul_one]
-  simp [sum_congr rfl fun γ _ ↦ hinner γ]
+  simp only [neg_one_pow_mul_eq_neg_one_pow_smul ℤ]
+  exact β.inversion_sum_refinements fun α ↦ by
+    simpa only [neg_one_pow_mul_eq_neg_one_pow_smul ℤ] using
+      psiPolynomial_eq_sum_upsilonPolynomial α
 
 /-- `Ψ_∅ = 1`. -/
 @[simp]
@@ -301,8 +279,16 @@ theorem psiPolynomial_single (h : 0 < n) : (single n h).psiPolynomial = (X - 1) 
   ring
 
 /-- The polynomial `Ψ` does not change when the size of the composition is rewritten. -/
-private theorem psiPolynomial_cast {m : ℕ} (α : Composition m) (h : m = n) :
+@[simp]
+theorem psiPolynomial_cast {m : ℕ} (α : Composition m) (h : m = n) :
     (α.cast h).psiPolynomial = α.psiPolynomial := by
+  subst h
+  rw [cast_rfl]
+
+/-- Rewriting the size of a composition preserves its polynomial `Υ`. -/
+@[simp]
+theorem upsilonPolynomial_cast {m : ℕ} (α : Composition m) (h : m = n) :
+    (α.cast h).upsilonPolynomial = α.upsilonPolynomial := by
   subst h
   rw [cast_rfl]
 
@@ -337,9 +323,8 @@ private theorem properSuffixSums_subset_negativeTimes_append_iff {a : ℕ} (ha :
       β.properSuffixSums ⊆ negativeTimes (Fin.partialSum fun i ↦ (s i : ℤ)) ∧
         Fin.partialSum (fun i ↦ (s i : ℤ)) (Fin.last n) < 0 := by
   have happ : (fun i ↦ ((Fin.append s t i : ℤˣ) : ℤ)) =
-      Fin.append (fun i ↦ (s i : ℤ)) fun i ↦ (t i : ℤ) := by
-    ext i
-    induction i using Fin.addCases <;> simp
+      Fin.append (fun i ↦ (s i : ℤ)) fun i ↦ (t i : ℤ) :=
+    Fin.comp_append (fun u : ℤˣ ↦ (u : ℤ)) s t
   simp only [happ, subset_iff, mem_properSuffixSums_cast_single_append_iff ha β hn]
   constructor
   · refine fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩
@@ -383,8 +368,8 @@ theorem psiPolynomial_single_append {a : ℕ} (ha : 0 < a) (β : Composition n) 
     ((single a ha).append β).psiPolynomial =
       (X - 1) ^ a * (β.psiPolynomial %ₘ X ^ ((n + 1) / 2)) := by
   have hcard (s : Fin n → ℤˣ) (t : Fin a → ℤˣ) :
-      #{i | Fin.append s t i = 1} = #{i | s i = 1} + #{i | t i = 1} := by
-    simp only [card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+      #{i | Fin.append s t i = 1} = #{i | s i = 1} + #{i | t i = 1} :=
+    Fin.card_filter_append s t (· = 1)
   have hβ : β.psiPolynomial %ₘ X ^ ((n + 1) / 2) = (-1) ^ n *
       ∑ s : Fin n → ℤˣ with
         β.properSuffixSums ⊆ negativeTimes (Fin.partialSum fun i ↦ (s i : ℤ)) ∧
@@ -399,7 +384,8 @@ theorem psiPolynomial_single_append {a : ℕ} (ha : 0 < a) (β : Composition n) 
     sum_signedUnitPaths, ← (Fin.appendEquiv n a).sum_comp, Fintype.sum_prod_type]
   simp only [Fin.appendEquiv_apply, upStepCount_partialSum, hcard, pow_add,
     properSuffixSums_subset_negativeTimes_append_iff ha β hn]
-  simp_rw [← ite_zero_mul, ← mul_sum, sum_pow_card_eq_one, ← sum_mul, ← sum_filter]
+  simp_rw [← ite_zero_mul, ← mul_sum, Int.sum_units_pow_card_filter_eq_one, Fintype.card_fin,
+    ← sum_mul, ← sum_filter]
   rw [show (X - 1 : ℤ[X]) = -1 * (1 + -X) by ring, mul_pow]
   ring
 
