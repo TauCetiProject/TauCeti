@@ -46,8 +46,9 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
   `ContMDiffAlmostComplexStructure.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`,
   with its pointwise form on the whole overlap
   `ContMDiffAlmostComplexStructure.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`;
-  `ContMDiffAlmostComplexStructure.continuous_inChart_coordChange_comp`: the coordinate field of a
-  second chart is continuous along the change of charts of a map with values in the overlap.
+  `ContMDiffAlmostComplexStructure.continuous_inChart_extChartAt_comp_extChartAt_symm_comp`: the
+  coordinate field of a second chart is continuous along the change of charts of a map with values
+  in the overlap.
 * `ContMDiffAlmostComplexStructure.inChart_modelWithCornersSelf`: on a model space the chart
   expression is the structure's own endomorphism field.
 * `ContMDiffAlmostComplexStructure.chartPushforward`: the structure read in the coordinates of a
@@ -483,8 +484,8 @@ theorem fderiv_extChartAt_comp_extChartAt_symm_comp_inChart [I.Boundaryless] {p 
 
 /-- The coordinate field in the chart at `y` is continuous along the change of charts from the
 chart at `x` of a continuous map with values in the chart overlap. -/
-theorem continuous_inChart_coordChange_comp {X : Type*} [TopologicalSpace X] {x y : M}
-    {g : X → E} (hg : Continuous g)
+theorem continuous_inChart_extChartAt_comp_extChartAt_symm_comp {X : Type*} [TopologicalSpace X]
+    {x y : M} {g : X → E} (hg : Continuous g)
     (h : ∀ t, g t ∈ ((extChartAt I x).symm ≫ extChartAt I y).source) :
     Continuous fun t ↦ J.inChart y ((extChartAt I y ∘ (extChartAt I x).symm) (g t)) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)

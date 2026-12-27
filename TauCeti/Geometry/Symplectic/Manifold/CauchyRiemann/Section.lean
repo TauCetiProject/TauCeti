@@ -93,7 +93,7 @@ theorem coeFn_cauchyRiemannSection_inChart_superposition (j : U →L[ℝ] U) {x 
   have hτ (z) := contDiffAt_ext_coord_change (n := 1) y x (hu z)
   refine coeFn_cauchyRiemannSection_superposition j hτ
     ((J.contDiffOn_inChart x).continuousOn.comp_continuous (prev _ u).continuous fun z ↦ (hu z).1)
-    (J.continuous_inChart_coordChange_comp (prev _ u).continuous hu)
+    (J.continuous_inChart_extChartAt_comp_extChartAt_symm_comp (prev _ u).continuous hu)
     fun z ↦ (J.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart (hu z)).symm
 
 /-- **The zeros of the Cauchy–Riemann section do not depend on the chart** of the target. -/
@@ -107,7 +107,7 @@ theorem cauchyRiemannSection_inChart_superposition_eq_zero_iff (j : U →L[ℝ] 
   have hτ (z) := contDiffAt_ext_coord_change (n := 1) y x (hu z)
   refine cauchyRiemannSection_superposition_eq_zero_iff j hτ
     ((J.contDiffOn_inChart x).continuousOn.comp_continuous (prev _ u).continuous fun z ↦ (hu z).1)
-    (J.continuous_inChart_coordChange_comp (prev _ u).continuous hu)
+    (J.continuous_inChart_extChartAt_comp_extChartAt_symm_comp (prev _ u).continuous hu)
     (fun z ↦ (J.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart (hu z)).symm) fun z ↦ ?_
   -- The derivative of the transition map is the tangent coordinate change, which is invertible.
   have hz := hu z
