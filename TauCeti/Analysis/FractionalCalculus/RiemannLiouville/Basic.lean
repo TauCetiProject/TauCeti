@@ -157,19 +157,21 @@ theorem riemannLiouvilleIntegralRight_self (α : ℂ) (b : ℝ) (f : ℝ → E) 
     riemannLiouvilleIntegralRight α b f b = 0 := by
   simp [riemannLiouvilleIntegralRight_def]
 
-/-- The left-sided integral commutes with multiplication by a scalar of a normed field whose action
-commutes with that of `ℂ`. -/
+/-- The left-sided integral commutes with multiplication by a scalar of a normed division ring
+whose action commutes with that of `ℂ`. -/
 @[simp]
-theorem riemannLiouvilleIntegral_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℂ 𝕜 E] (α : ℂ) (c : 𝕜) (a : ℝ) (f : ℝ → E) (x : ℝ) :
+theorem riemannLiouvilleIntegral_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [Module 𝕜 E] [NormSMulClass 𝕜 E] [SMulCommClass ℂ 𝕜 E]
+    (α : ℂ) (c : 𝕜) (a : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegral α a (fun y ↦ c • f y) x = c • riemannLiouvilleIntegral α a f x := by
   simp only [riemannLiouvilleIntegral_def, smul_comm _ c, intervalIntegral.integral_smul]
 
-/-- The right-sided integral commutes with multiplication by a scalar of a normed field whose action
-commutes with that of `ℂ`. -/
+/-- The right-sided integral commutes with multiplication by a scalar of a normed division ring
+whose action commutes with that of `ℂ`. -/
 @[simp]
-theorem riemannLiouvilleIntegralRight_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℂ 𝕜 E] (α : ℂ) (c : 𝕜) (b : ℝ) (f : ℝ → E) (x : ℝ) :
+theorem riemannLiouvilleIntegralRight_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [Module 𝕜 E] [NormSMulClass 𝕜 E] [SMulCommClass ℂ 𝕜 E]
+    (α : ℂ) (c : 𝕜) (b : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegralRight α b (fun y ↦ c • f y) x =
       c • riemannLiouvilleIntegralRight α b f x := by
   simp only [riemannLiouvilleIntegralRight_def, smul_comm _ c, intervalIntegral.integral_smul]

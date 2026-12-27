@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import Mathlib.Analysis.Convolution
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The semigroup law of Riemann–Liouville integrals of complex order
@@ -29,7 +28,8 @@ Thus for `f` integrable on `(a, b)` it holds at every `x ∈ [a, b]` when
 absolute convergence, integrability, the semigroup law at a point, almost everywhere and at every
 point when `1 ≤ Re α + Re β`, and commutativity.
 
-Convergence and integrability follow from Fubini's theorem on the triangle `a < y < x < b`. For
+Convergence and integrability follow by convolving the zero extension of `f` from `(a, b)` with
+the kernel `t ↦ t^(α - 1)` restricted to `(0, b - a)`. For
 `x ≤ b`, `I^α_{b-} f(x)` is the Weyl integral of `f` truncated to `(-∞, b)`
 (`TauCeti.riemannLiouvilleIntegralRight_eq_weylIntegral_indicator`), so the right-sided law at a
 point is a case of `TauCeti.weylIntegral_weylIntegral`, and the left-sided law at a point follows by
@@ -63,89 +63,58 @@ reflection.
 * L. Debnath and D. Bhatta, *Integral Transforms and Their Applications*, 3rd ed., CRC Press,
   2014, (6.2.6), p. 312.
 * B. Braams, `lean-SFIT`, <https://github.com/bjbraams/lean-SFIT>,
-  `SFIT/FractionalIntegral/Semigroup.lean`, from which the statements and the Fubini argument for
-  convergence and integrability are adapted.
+  `SFIT/FractionalIntegral/Semigroup.lean`, from which the statements are adapted.
 -/
 
 public section
 
-open MeasureTheory Set ProbabilityTheory
+open MeasureTheory Set
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {α β : ℂ} {a b x : ℝ} {f : ℝ → E}
 
-/-! ### The integrand on the triangle -/
-
-/-- The integrand `(x, y) ↦ 1_{y < x} (x - y)^(α - 1) f(y)` of the integral of `I^α_{a+} f`. -/
-private noncomputable def triangleIntegrand (α : ℂ) (f : ℝ → E) (p : ℝ × ℝ) : E :=
-  {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ ((p.1 - p.2 : ℝ) : ℂ) ^ (α - 1) • f p.2) p
-
-/-- The sections `x ↦ 1_{y < x} (x - y)^(α - 1) f(y)` of the integrand. -/
-private theorem triangleIntegrand_apply_left (α : ℂ) (f : ℝ → E) (x y : ℝ) :
-    triangleIntegrand α f (x, y) =
-      (Ioi y).indicator (fun x ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) x := by
-  simp only [triangleIntegrand, indicator_apply, mem_ofPred_eq, mem_Ioi]
-
-/-- The sections `y ↦ 1_{y < x} (x - y)^(α - 1) f(y)` of the integrand. -/
-private theorem triangleIntegrand_apply_right (α : ℂ) (f : ℝ → E) (x y : ℝ) :
-    triangleIntegrand α f (x, y) =
-      (Iio x).indicator (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) y := by
-  simp only [triangleIntegrand, indicator_apply, mem_ofPred_eq, mem_Iio]
-
-/-- For `f` integrable on `(a, b)` and `0 < Re α`, the function
-`(x, y) ↦ 1_{y < x} (x - y)^(α - 1) f(y)` is integrable on `(a, b)²`: integrating its norm in `x`
-gives a constant times `(b - y)^(Re α) ‖f(y)‖`. -/
-private theorem integrable_triangleIntegrand (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
-    Integrable (triangleIntegrand α f)
-      ((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) := by
-  have hmeas : AEStronglyMeasurable (triangleIntegrand α f)
-      ((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) :=
-    ((by fun_prop : Measurable fun p : ℝ × ℝ ↦
-      ((p.1 - p.2 : ℝ) : ℂ) ^ (α - 1)).aestronglyMeasurable.smul
-        hf.aestronglyMeasurable.comp_snd).indicator (measurableSet_lt measurable_snd measurable_fst)
-  refine (integrable_prod_iff' hmeas).2
-    ⟨?_, ((hf.const_sub_rpow_mul_norm hα.le).const_mul (beta α.re 1)).congr ?_⟩
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
-    simp only [triangleIntegrand_apply_left]
-    rw [integrable_indicator_iff measurableSet_Ioi, IntegrableOn,
-      Measure.restrict_Ioo_restrict_Ioi hy.1.le]
-    have h := Complex.integrableOn_Ioo_sub_cpow_mul_sub_cpow hα (b := 1) (by simp) y b
-    simp only [sub_self, Complex.cpow_zero, mul_one] at h
-    exact h.smul_const (f y)
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
-    have h := integral_Ioo_sub_rpow_mul_sub_rpow hα one_pos hy.2
-    simp only [sub_self, Real.rpow_zero, mul_one, add_sub_cancel_right] at h
-    simp only [triangleIntegrand_apply_left, norm_indicator_eq_indicator_norm, norm_smul]
-    rw [integral_indicator measurableSet_Ioi, Measure.restrict_Ioo_restrict_Ioi hy.1.le,
-      integral_mul_const, ← mul_assoc, ← h]
-    congr 1
-    refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-    simp only [Complex.norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hx.1), Complex.sub_re, Complex.one_re]
-
 /-! ### Convergence and integrability -/
+
+private theorem integrable_indicator_cpow (hα : 0 < α.re) (r : ℝ) :
+    Integrable ((Ioo 0 r).indicator fun t : ℝ ↦ (t : ℂ) ^ (α - 1)) := by
+  apply IntegrableOn.integrable_indicator _ measurableSet_Ioo
+  exact (intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := r) (r := α - 1)
+    (by simp [hα])).1.mono_set Ioo_subset_Ioc_self
+
+/-- For `x ≤ b`, the two cutoffs in the convolution select exactly `a < y < x`. -/
+private theorem convolution_integrand_eq_indicator (α : ℂ) (f : ℝ → E) (hxb : x ≤ b) :
+    (fun y ↦ (Ioo 0 (b - a)).indicator (fun t : ℝ ↦ (t : ℂ) ^ (α - 1)) (x - y) •
+      (Ioo a b).indicator f y) =
+      (Ioo a x).indicator (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) := by
+  funext y
+  simp only [indicator_apply, mem_Ioo]
+  split_ifs <;> grind [zero_smul, smul_zero]
 
 /-- For `0 < Re α` and `f` integrable on `(a, b)`, the integral that defines `I^α_{a+} f(x)`
 converges absolutely for almost every `x ∈ (a, b)`. -/
 theorem ae_integrableOn_sub_cpow_smul (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
     ∀ᵐ x ∂volume.restrict (Ioo a b),
       IntegrableOn (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) (Ioo a x) := by
-  filter_upwards [(integrable_triangleIntegrand hα hf).prod_right_ae,
-    ae_restrict_mem measurableSet_Ioo] with x hx hxab
-  simpa only [triangleIntegrand_apply_right, integrable_indicator_iff measurableSet_Iio,
-    IntegrableOn, Measure.restrict_Ioo_restrict_Iio hxab.2.le] using hx
+  have h := (hf.integrable_indicator measurableSet_Ioo).ae_convolution_exists
+    (ContinuousLinearMap.lsmul ℝ ℂ).flip (integrable_indicator_cpow hα (b - a))
+  filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioo] with x hx hxab
+  simpa only [ConvolutionExistsAt, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+    convolution_integrand_eq_indicator α f hxab.2.le,
+    integrable_indicator_iff measurableSet_Ioo] using hx
 
 /-- For `0 < Re α` the left-sided integral maps functions integrable on `(a, b)` to functions
 integrable on `(a, b)`. -/
 theorem integrableOn_riemannLiouvilleIntegral (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
     IntegrableOn (riemannLiouvilleIntegral α a f) (Ioo a b) := by
-  refine ((integrable_triangleIntegrand hα hf).integral_prod_left.smul
-    (Complex.Gamma α)⁻¹).congr ?_
+  have h := (hf.integrable_indicator measurableSet_Ioo).integrable_convolution
+    (ContinuousLinearMap.lsmul ℝ ℂ).flip (integrable_indicator_cpow hα (b - a))
+  refine (h.integrableOn.smul (Complex.Gamma α)⁻¹).congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-  simp only [Pi.smul_apply, triangleIntegrand_apply_right]
-  rw [integral_indicator measurableSet_Iio, Measure.restrict_Ioo_restrict_Iio hx.2.le,
-    riemannLiouvilleIntegral_def, intervalIntegral.integral_of_le hx.1.le,
-    integral_Ioc_eq_integral_Ioo]
+  simp only [Pi.smul_apply, convolution_def, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.lsmul_apply, convolution_integrand_eq_indicator α f hx.2.le,
+    integral_indicator measurableSet_Ioo, riemannLiouvilleIntegral_def,
+    intervalIntegral.integral_of_le hx.1.le, integral_Ioc_eq_integral_Ioo]
 
 /-! ### The semigroup law -/
 

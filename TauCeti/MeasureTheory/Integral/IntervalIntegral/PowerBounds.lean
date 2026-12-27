@@ -374,12 +374,12 @@ namespace MeasureTheory.IntegrableOn
 
 open Set
 
-variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b s : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b s : ℝ} {μ : Measure ℝ}
 
 /-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(b - u)^s ‖f(u)‖` is integrable on
 `(a, b)`, because the power is bounded there by `(b - a)^s`. -/
-theorem const_sub_rpow_mul_norm (hf : IntegrableOn f (Ioo a b)) (hs : 0 ≤ s) :
-    IntegrableOn (fun u ↦ (b - u) ^ s * ‖f u‖) (Ioo a b) := by
+theorem const_sub_rpow_mul_norm (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (b - u) ^ s * ‖f u‖) (Ioo a b) μ := by
   refine hf.norm.bdd_mul (c := (b - a) ^ s) (by fun_prop : Measurable _).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.2.le) _)]
@@ -387,8 +387,8 @@ theorem const_sub_rpow_mul_norm (hf : IntegrableOn f (Ioo a b)) (hs : 0 ≤ s) :
 
 /-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(u - a)^s ‖f(u)‖` is integrable on
 `(a, b)`, because the power is bounded there by `(b - a)^s`. -/
-theorem sub_const_rpow_mul_norm (hf : IntegrableOn f (Ioo a b)) (hs : 0 ≤ s) :
-    IntegrableOn (fun u ↦ (u - a) ^ s * ‖f u‖) (Ioo a b) := by
+theorem sub_const_rpow_mul_norm (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (u - a) ^ s * ‖f u‖) (Ioo a b) μ := by
   refine hf.norm.bdd_mul (c := (b - a) ^ s) (by fun_prop : Measurable _).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.1.le) _)]
