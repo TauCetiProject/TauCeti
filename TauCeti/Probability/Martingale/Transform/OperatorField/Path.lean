@@ -128,8 +128,8 @@ theorem congr (h : IsTransformPath μ z v f g t) (hf : ∀ j, f j =ᵐ[μ] f' j)
 
 /-- A continuous linear map applied to a transformed path gives the transformed path for the
 composed coefficients. -/
-theorem clm_comp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (L : Y →L[𝕜] Z)
-    (h : IsTransformPath μ z v f g t) :
+theorem clm_comp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    (h : IsTransformPath μ z v f g t) (L : Y →L[𝕜] Z) :
     IsTransformPath μ (fun ω ↦ L.comp (z ω)) (fun k ω ↦ L.comp (v k ω)) f
       (fun j ω ↦ L (g j ω)) (fun ω ↦ L (t ω)) where
   aestronglyMeasurable_path j :=

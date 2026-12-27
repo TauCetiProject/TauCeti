@@ -16,10 +16,11 @@ import TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided
 /-!
 # Cotlar's inequality for operator-valued martingale transforms on windows of `ℤ`
 
-Let `ℱ` be a filtration indexed by `ℤ` with σ-finite levels and conditional expectations `Eⱼ`, let
-`z : Ω → E →L[𝕜] Y` be the coefficient field of the initial value and let `v k : Ω → E →L[𝕜] Y` be
-adapted coefficient fields. For a martingale on a cover `f` (`TauCeti.MartingaleOnCover`) with
-`f b ∈ L¹`, the transform started at time `a` has the truncations
+Let `ℱ` be a filtration indexed by `ℤ` with conditional expectations `Eⱼ`, on which the measure is
+σ-finite at time `a` and hence at all later times. Let `z : Ω → E →L[𝕜] Y` be the coefficient field
+of the initial value and let `v k : Ω → E →L[𝕜] Y` be adapted coefficient fields. For a martingale
+on a cover `f` (`TauCeti.MartingaleOnCover`) with `f b ∈ L¹`, the transform started at time `a` has
+the truncations
 
 `Tⱼ f = z (f a) + ∑_{a < k ≤ j} v k (f k - f (k - 1))` (`TauCeti.martingaleTransform`).
 
@@ -36,9 +37,11 @@ where `M_δ g = supⱼ (Eⱼ ‖g‖ ^ δ) ^ (1 / δ)` is `TauCeti.conditionalMa
   initial coefficient enters only through its measurability at time `a`.
 * `TauCeti.MartingaleOnCover.ae_iSup_eNorm_martingaleTransform_le`: the inequality for predictable
   coefficients under a weak `(q, q)` bound `‖T_{b'} g‖_{q, ∞} ≤ K ‖g b'‖_q` on finite tests, for one
-  `1 ≤ q < ∞`, with `K` replaced by `34 K` when `q > 1`.
+  `1 ≤ q < ∞`, with `K` replaced by `34 K` when `q > 1`. Here all levels of `ℱ` are assumed
+  σ-finite.
 * `TauCeti.MartingaleOnCover.eLorentzNorm_indicator_martingaleTransform_sub_le`: the localized
   weak bound behind both, `‖1_A (T_b f - Tⱼ f)‖_{1, ∞} ≤ K ∫_A ‖f b - Eⱼ (f b)‖` for `A` in `ℱ j`.
+  It uses σ-finiteness at time `j` only.
 
 ## Implementation notes
 
@@ -64,18 +67,19 @@ namespace TauCeti.MartingaleOnCover
 section NormedField
 
 variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℤ m}
-  [SigmaFiniteFiltration μ ℱ] [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y} {f : ℤ → Ω → E} {a b : ℤ} {K : ℝ≥0}
 
 /-- **The localized weak bound for the truncations of a martingale transform.** Suppose that
 `‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{1, ∞} ≤ K ‖g b‖₁` for every martingale on a cover `g` that
-vanishes up to time `a` and is constant from time `b` on, with `g b ∈ L¹`. Then, for `a ≤ j ≤ b`,
-every martingale on a cover `f` with `f b ∈ L¹` and every `ℱ j`-measurable set `A` satisfy
+vanishes up to time `a` and is constant from time `b` on, with `g b ∈ L¹`. Then, for `a ≤ j ≤ b`
+such that `ℱ` is σ-finite at time `j`, every martingale on a cover `f` with `f b ∈ L¹` and every
+`ℱ j`-measurable set `A` satisfy
 
 `‖1_A (T_b f - Tⱼ f)‖_{1, ∞} ≤ K ∫_A ‖f b - E[f b | ℱ j]‖`. -/
-theorem eLorentzNorm_indicator_martingaleTransform_sub_le {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b)
-    (hf : MartingaleOnCover f ℱ μ) (hfb : Integrable (f b) μ)
+theorem eLorentzNorm_indicator_martingaleTransform_sub_le {j : ℤ} [SigmaFinite (μ.trim (ℱ.le j))]
+    (haj : a ≤ j) (hjb : j ≤ b) (hf : MartingaleOnCover f ℱ μ) (hfb : Integrable (f b) μ)
     (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
       (∀ k, b ≤ k → g k = g b) → Integrable (g b) μ →
       eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) 1 ∞ μ ≤
@@ -97,16 +101,17 @@ theorem eLorentzNorm_indicator_martingaleTransform_sub_le {j : ℤ} (haj : a ≤
   rw [Pi.sub_apply, hω]
 
 /-- **Cotlar's inequality for martingale transforms on a window of `ℤ`.** Let `ℱ` be a filtration
-indexed by `ℤ` with σ-finite levels, let `f` be a martingale on a cover with `f b ∈ L¹`, and let the
-coefficients be adapted on the window `[a, b]`: every orbit `ω ↦ z ω x` is strongly measurable at
-time `a`, and every orbit `ω ↦ v k ω x`, `a < k ≤ b`, at time `k`. Suppose that
+indexed by `ℤ` that is σ-finite at time `a`, let `f` be a martingale on a cover with `f b ∈ L¹`, and
+let the coefficients be adapted on the window `[a, b]`: every orbit `ω ↦ z ω x` is strongly
+measurable at time `a`, and every orbit `ω ↦ v k ω x`, `a < k ≤ b`, at time `k`. Suppose that
 `‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{1, ∞} ≤ K ‖g b‖₁` for every finite test `g` on `[a, b]` that
 vanishes up to time `a`: a martingale on a cover with `g k = 0` for `k ≤ a`, constant from time `b`
 on, with `g b ∈ L¹`. Then, for `0 < δ < 1`, almost everywhere
 
 `sup_{j ≤ b} ‖Tⱼ f‖ ≤ 2 ^ (1 / δ - 1) M_δ(T_b f) + (2 / (1 - δ)) ^ (1 / δ) K M₁(f b)`. -/
-theorem ae_iSup_eNorm_martingaleTransform_le_of_weak_one (hf : MartingaleOnCover f ℱ μ)
-    (hab : a ≤ b) (hfb : Integrable (f b) μ) (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
+theorem ae_iSup_eNorm_martingaleTransform_le_of_weak_one [SigmaFinite (μ.trim (ℱ.le a))]
+    (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b) (hfb : Integrable (f b) μ)
+    (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hv : ∀ k ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x)
     (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
       (∀ k, b ≤ k → g k = g b) → Integrable (g b) μ →
@@ -119,6 +124,8 @@ theorem ae_iSup_eNorm_martingaleTransform_le_of_weak_one (hf : MartingaleOnCover
         ENNReal.ofReal ((2 / (1 - δ)) ^ (1 / δ)) * K * conditionalMaxPower μ ℱ 1 (f b) ω := by
   -- Restrict the filtration to the times of the window, at which the truncations are adapted.
   have hτ : Monotone (Subtype.val : Icc a b → ℤ) := Subtype.val_monotone _
+  have : SigmaFiniteFiltration μ (ℱ.comp hτ) :=
+    Filtration.sigmaFiniteFiltration_comp_of_le hτ fun j ↦ (mem_Icc.1 j.property).1
   have hT {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b) :
       StronglyMeasurable[ℱ j] (martingaleTransform z v a f j) :=
     stronglyMeasurable_martingaleTransform (fun k _ ↦ hf.stronglyAdapted k) haj hz
@@ -129,6 +136,8 @@ theorem ae_iSup_eNorm_martingaleTransform_le_of_weak_one (hf : MartingaleOnCover
     (fun j ↦ ((ℱ.stronglyMeasurable_comp_iff hτ j).2
       (hT (mem_Icc.1 j.property).1 (mem_Icc.1 j.property).2)).aestronglyMeasurable)
     (f b) K fun j A hA _ ↦ by
+      have : SigmaFinite (μ.trim (ℱ.le j)) :=
+        sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (mem_Icc.1 j.property).1)
       simpa only [Filtration.comp_apply] using
         eLorentzNorm_indicator_martingaleTransform_sub_le (mem_Icc.1 j.property).1
           (mem_Icc.1 j.property).2 hf hfb hK ((ℱ.measurableSet_comp_iff hτ j).1 hA)

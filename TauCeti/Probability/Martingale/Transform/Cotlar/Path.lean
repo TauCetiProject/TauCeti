@@ -32,8 +32,9 @@ almost everywhere,
 where `M_δ h = supⱼ (Eⱼ ‖h‖ ^ δ) ^ (1 / δ)` is `TauCeti.conditionalMaxPower`.
 
 * `TauCeti.IsTransformPath.ae_iSup_eNorm_le_of_weak_one`: this inequality.
-* `TauCeti.IsTransformPath.ae_iSup_eNorm_le_of_weak`: the inequality under a weak `(q, q)` bound on
-  finite tests for one `1 ≤ q < ∞`, with `K` replaced by `34 K` when `q > 1`.
+* `TauCeti.IsTransformPath.ae_iSup_eNorm_le_of_weak`: the inequality for predictable coefficients,
+  every orbit `ω ↦ v k ω x` being strongly measurable at time `k - 1`, under a weak `(q, q)` bound
+  on finite tests for one `1 ≤ q < ∞`, with `K` replaced by `34 K` when `q > 1`.
 * `TauCeti.IsTransformPath.eLorentzNorm_indicator_path_sub_le`,
   `TauCeti.IsTransformPath.eLorentzNorm_indicator_terminal_sub_le`: the localized weak bounds behind
   both, `‖1_A (g n - g j)‖_{1, ∞} ≤ K ∫_A ‖u - Eⱼ u‖` for `j ≤ n` and
