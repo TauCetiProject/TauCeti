@@ -19,11 +19,16 @@ For a unit `u` of a commutative ring `A` there is a unique character `Q → Aˣ`
 simple root to `u`; it takes a root `α` to `u ^ ht α`. Written additively, this is
 `RootPairing.Base.rootCharacter b u : P.rootSpan ℤ →+ Additive Aˣ`.
 
-The characters of the root lattice are the points of the adjoint torus of the dual group. For
-reduced `P` with sum of positive coroots `2ρ^∨`, the character attached to `u ^ 2` is
-`x ↦ u ^ ⟨x, 2ρ^∨⟩`, the value at `u` of the cocharacter `2ρ^∨`. So `rootCharacter b u` is the
-point `ρ^∨ (u ^ 2)` of the adjoint torus, which is defined although `ρ^∨` need not be a
-cocharacter. At `u = -1` it is the sign `ρ^∨ (-1)`, which takes `α` to `(-1) ^ ht α`.
+The root lattice `Q` is the character lattice of the adjoint torus of `P`, so the characters
+`Q → Aˣ` are the `A`-points of the adjoint torus of `P`. Let `P` be finite and reduced, and let
+`ρ^∨` be half the sum of the positive coroots. Then `⟨α, ρ^∨⟩ = ht α` for each root `α`. So `ρ^∨`
+is a cocharacter of the adjoint torus, and `rootCharacter b u` is its value `ρ^∨ (u)`. The
+cocharacter `ρ^∨` need not lift to the torus with character lattice `M`, but `2ρ^∨` does, and
+`rootCharacter b (u ^ 2)` is `x ↦ u ^ ⟨x, 2ρ^∨⟩`, the image of the point `2ρ^∨ (u)`. At `u = -1`
+the character is the sign `ρ^∨ (-1)`, which takes `α` to `(-1) ^ ht α`.
+
+For the adjoint torus of the dual group, apply this to `P.flip` and `b.flip`: its character lattice
+is the coroot lattice of `P`, and the cocharacter is half the sum of the positive roots of `P`.
 
 ## Main definitions
 
@@ -41,7 +46,7 @@ cocharacter. At `u = -1` it is the sign `ρ^∨ (-1)`, which takes `α` to `(-1)
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, Section VI.12,
-  for the sign `ρ^∨ (-1)` in the Chevalley involution of the dual group.
+  for the sign in the Chevalley involution of the dual group. It is `rootCharacter b.flip (-1)`.
 -/
 
 public section
