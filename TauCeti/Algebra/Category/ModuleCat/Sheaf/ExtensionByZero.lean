@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExtensionByZero
 import TauCeti.CategoryTheory.Sites.LocallyBijective
+import Mathlib.CategoryTheory.Adjunction.Triple
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Extension by zero and injective module sheaves
@@ -43,7 +45,12 @@ from `HasWeakSheafify` and `WEqualsLocallyBijective`.
   `SheafOfModules.preservesInjectiveObjects_overFunctor`: the corresponding instances for the
   semireducible presentation `SheafOfModules.overFunctor R U`.
 
+* `SheafOfModules.isIso_pullbackPushforwardAdjunction_unit_overMap`: for a monomorphism
+  of slice objects, extension by zero has invertible unit whenever it exists.
+
 ## References
+
+* P. Scholze, *Étale cohomology of diamonds*, Remark 19.3, p. 108.
 
 * The Stacks Project, Modules on Sites, Section 18.19, Lemma 18.19.3 (tag 03DJ).
 -/
@@ -54,7 +61,7 @@ open CategoryTheory Limits
 
 namespace SheafOfModules
 
-universe u₁ v₁ v w
+universe u₁ v₁ v w u₂ v₂
 
 noncomputable section
 
@@ -128,6 +135,63 @@ instance preservesInjectiveObjects_overFunctor :
     (SheafOfModules.pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))).PreservesInjectiveObjects
 
 end OverFunctor
+
+section Adjunction
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D} {G : D ⥤ C}
+  {S : Sheaf J RingCat.{w}} {R : Sheaf K RingCat.{w}}
+  [Functor.IsContinuous F J K] [Functor.IsContinuous G K J]
+  (adj : F ⊣ G) (φ : S ⟶ (F.sheafPushforwardContinuous RingCat J K).obj R)
+  (ψ : R ⟶ (G.sheafPushforwardContinuous RingCat K J).obj S)
+  (H₁ : haveI := Functor.isContinuous_comp G F K J K
+    pushforwardIdHom R ≫ (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app R =
+      pushforwardCompHom ψ φ)
+  (H₂ : haveI := Functor.isContinuous_comp F G J K J
+    pushforwardCompHom φ ψ ≫ (Functor.sheafPushforwardContinuousNatTrans adj.unit _ _ _).app S =
+      pushforwardIdHom S)
+
+theorem isIso_pushforwardPushforwardAdj_counit [IsIso adj.unit] :
+    IsIso (pushforwardPushforwardAdj.{v} adj φ ψ H₁ H₂).counit := by
+  dsimp only [pushforwardPushforwardAdj]
+  have := Functor.isContinuous_comp F G J K J
+  refine IsIso.comp_isIso' (pushforwardComp _ _).isIso_hom (IsIso.comp_isIso' ?_ inferInstance)
+  exact (pushforwardNatIso _ (asIso adj.unit)).isIso_hom
+
+include ψ H₁ H₂ in
+theorem isIso_pullbackPushforwardAdjunction_unit_of_isIso_unit [IsIso adj.unit]
+    [(pushforward.{v} φ).IsRightAdjoint] :
+    IsIso (pullbackPushforwardAdjunction.{v} φ).unit := by
+  let t : Adjunction.Triple _ (pushforward.{v} φ) _ :=
+    ⟨pullbackPushforwardAdjunction φ, pushforwardPushforwardAdj adj φ ψ H₁ H₂⟩
+  exact t.isIso_unit_iff_isIso_counit.mpr
+    (isIso_pushforwardPushforwardAdj_counit adj φ ψ H₁ H₂)
+
+end Adjunction
+
+section OverMap
+
+variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C] {J : GrothendieckTopology C}
+  (R : Sheaf J RingCat.{w}) {X Y : C} (i : X ⟶ Y) [Mono i]
+
+instance isIso_overMapPushforwardAdj_counit :
+    IsIso (show overMap.{v} R i ⊣ overPullback R i from overMapPushforwardAdj R i).counit := by
+  have : IsIso (Over.mapPullbackAdj i).unit :=
+    (NatTrans.isIso_iff_isIso_app _).mpr fun _ ↦ inferInstance
+  exact isIso_pushforwardPushforwardAdj_counit (Over.mapPullbackAdj i) _ _ _ _
+
+/-- Restricting after extension by zero along a monomorphism recovers the original
+module sheaf via the canonical unit of the pullback-pushforward adjunction. -/
+instance isIso_pullbackPushforwardAdjunction_unit_overMap
+    [(pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv).IsRightAdjoint] :
+    IsIso (pullbackPushforwardAdjunction.{v} (F := Over.map i)
+      (Sheaf.pushforwardOverMapIso R i).inv).unit := by
+  let t : Adjunction.Triple _ (overMap.{v} R i) _ :=
+    ⟨pullbackPushforwardAdjunction (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv,
+      overMapPushforwardAdj R i⟩
+  exact t.isIso_unit_iff_isIso_counit.mpr (isIso_overMapPushforwardAdj_counit R i)
+
+end OverMap
 
 end
 
