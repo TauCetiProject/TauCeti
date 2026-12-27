@@ -24,7 +24,7 @@ with `F` on the stalks at points of `Z` and has zero stalks elsewhere.
 * `TopologicalSpace.Closeds.isColimitRestrictToClosed`: the universal property of the cokernel.
 * `TopologicalSpace.Closeds.shortExact_restrictToClosedFunctor`: the short exact sequence
   `0 ⟶ j_! j^* F ⟶ F ⟶ coker ⟶ 0`.
-* `TopologicalSpace.Closeds.isZero_stalk_restrictToClosed_obj` and
+* `TopologicalSpace.Closeds.isZero_stalk_restrictToClosedFunctor_obj` and
   `TopologicalSpace.Closeds.isIso_stalkFunctor_map_restrictToClosedπ_app`: the stalks.
 
 ## References
@@ -80,14 +80,14 @@ theorem restrictToClosedπ_app_comp_map {F G : X.Sheaf A} (f : F ⟶ G) :
 
 /-- The composite `j_! j^* F ⟶ F ⟶ Z.restrictToClosedFunctor A F` is zero. -/
 @[reassoc (attr := simp)]
-theorem extendByZeroAdjunction_counit_app_restrictToClosedπ_app (F : X.Sheaf A) :
+theorem extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app (F : X.Sheaf A) :
     (Z.compl.extendByZeroAdjunction A).counit.app F ≫ (Z.restrictToClosedπ A).app F = 0 :=
   NatTrans.congr_app (cokernel.condition (Z.compl.extendByZeroAdjunction A).counit) F
 
 /-- `F ⟶ Z.restrictToClosedFunctor A F` is a cokernel of the counit `j_! j^* F ⟶ F`. -/
 noncomputable def isColimitRestrictToClosed (F : X.Sheaf A) :
     IsColimit (CokernelCofork.ofπ _
-      (Z.extendByZeroAdjunction_counit_app_restrictToClosedπ_app A F)) :=
+      (Z.extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app A F)) :=
   CokernelCofork.mapIsColimit _ (cokernelIsCokernel (Z.compl.extendByZeroAdjunction A).counit)
     ((evaluation _ _).obj F)
 
@@ -97,7 +97,7 @@ end Cokernel
 theorem shortExact_restrictToClosedFunctor (A : Type*) [Category* A] [Abelian A]
     [HasSheafify (Opens.grothendieckTopology X) A] (F : X.Sheaf A) :
     (ShortComplex.mk _ _
-      (Z.extendByZeroAdjunction_counit_app_restrictToClosedπ_app A F)).ShortExact where
+      (Z.extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app A F)).ShortExact where
   exact := ShortComplex.exact_of_g_is_cokernel _ (Z.isColimitRestrictToClosed A F)
 
 section Stalks
@@ -106,7 +106,7 @@ variable (A : Type*) [Category.{u} A] [HasZeroMorphisms A] [HasColimits A]
   [HasWeakSheafify (Opens.grothendieckTopology X) A]
 
 /-- The stalks of the restriction to `Z` vanish outside `Z`. -/
-theorem isZero_stalk_restrictToClosed_obj (F : X.Sheaf A) {x : X} (hx : x ∉ Z) :
+theorem isZero_stalk_restrictToClosedFunctor_obj (F : X.Sheaf A) {x : X} (hx : x ∉ Z) :
     IsZero (((Z.restrictToClosedFunctor A).obj F).presheaf.stalk x) := by
   classical
   have : HasZeroObject A := hasZeroObject_of_hasInitial_object
