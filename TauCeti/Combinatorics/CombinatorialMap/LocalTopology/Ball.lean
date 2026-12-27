@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.LocalTopology.RootedMap
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Finite
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.InducedBall
 
 /-!
 # Balls of rooted maps
@@ -94,12 +96,8 @@ theorem isRootedSubmap_ofClass_mk
       ∃ e : Fin (2 * (n + 1)) → D, M.IsSubmapOn S N.val e ∧ e (rootDart n) = ρ := by
   obtain ⟨τ, hτ, hN⟩ := RootedClassOf.exists_transport_rep_mk N
   rw [isRootedSubmap_ofClass, ← hN]
-  simp only [isSubmapOn_transport_right_iff]
-  constructor
-  · rintro ⟨e, he, rfl⟩
-    exact ⟨e ∘ τ.symm, by simpa [comp_assoc] using he, congrArg e (τ.symm_apply_eq.2 hτ.symm)⟩
-  · rintro ⟨e, he, rfl⟩
-    exact ⟨e ∘ τ, he, congrArg e hτ⟩
+  refine (τ.arrowCongr (Equiv.refl D)).exists_congr' fun e ↦ ?_
+  simp [arrowCongr, hτ]
 
 /-- **A rooted submap is unique**: at most one finite rooted map is the submap on `S` rooted at
 `ρ`. -/
@@ -129,7 +127,7 @@ theorem IsSubmapOn.exists_isRootedSubmap {E : Type*} [Finite E] {N : Combinatori
   have : Nonempty E := ⟨x⟩
   have hcard := N.two_mul_edgeCount
   obtain ⟨n, hn⟩ : ∃ n, N.edgeCount = n + 1 :=
-    Nat.exists_eq_add_one.2 (by have := Nat.card_pos (α := E); omega)
+    Nat.exists_eq_add_one.2 (by rw [N.edgeCount_def]; exact N.α.orbitCount_pos)
   let f : E ≃ Fin (2 * (n + 1)) :=
     (Finite.equivFinOfCardEq (by rw [← hcard, hn])).setValue x (rootDart n)
   have hf : f x = rootDart n := setValue_eq _ _ _
@@ -146,11 +144,7 @@ theorem isRootedSubmap_transport_iff {D' : Type*} (g : D ≃ D') {S : Set D'} {�
   · rw [isRootedSubmap_vertexMap, isRootedSubmap_vertexMap,
       g.surjective.preimage_injective.eq_iff' preimage_empty]
   · simp only [isRootedSubmap_ofClass, isSubmapOn_transport_iff]
-    constructor
-    · rintro ⟨e, he, rfl⟩
-      exact ⟨g.symm ∘ e, he, rfl⟩
-    · rintro ⟨e, he, hρ⟩
-      exact ⟨g ∘ e, by simpa [← comp_assoc] using he, by simp [hρ]⟩
+    exact ((Equiv.refl _).arrowCongr g.symm).exists_congr fun e ↦ by simp [arrowCongr]
 
 /-! ### Balls -/
 
@@ -190,24 +184,22 @@ theorem IsSubmapOn.isConnected_of_ballDarts {E : Type*} {N : CombinatorialMap E}
     (h : M.IsSubmapOn (M.ballDarts ρ r) N e) (hr : 0 < r) : N.IsConnected := by
   have hmem (x : E) : e x ∈ M.ballDarts ρ r := h.range_eq ▸ mem_range_self x
   obtain ⟨x₀, hx₀⟩ : ρ ∈ range e := h.range_eq ▸ mem_ballDarts_self hr
-  -- A walk of length `< r` to the root uses only edges of the ball.
-  have hwalk {v w : M.Vertex} (p : M.graph.Walk v w) (hw : w = M.vertexOf ρ) (hp : p.length < r)
-      (x : E) (hx : M.vertexOf (e x) = v) : N.graph.Reachable (N.vertexOf x) (N.vertexOf x₀) := by
-    induction p generalizing x with
-    | nil => rw [h.vertexOf_eq_iff.2 (hx.trans (hw.trans (congrArg _ hx₀.symm)))]
-    | cons hadj p ih =>
-      rw [SimpleGraph.Walk.length_cons] at hp
-      obtain ⟨-, d, hd, hd'⟩ := M.graph_adj_iff_exists_dart.1 hadj
-      obtain ⟨y, rfl⟩ : d ∈ range e := by
-        rw [h.range_eq, mem_ballDarts, hd', ← hw]
-        exact Or.inr (p.edist_le.trans_lt (by exact_mod_cast (Nat.lt_succ_self _).trans hp))
-      rw [h.vertexOf_eq_iff.2 (hx.trans hd.symm)]
-      exact (N.reachable_vertexOf_α y).trans
-        (ih hw ((Nat.lt_succ_self _).trans hp) _ (by rw [h.apply_α, hd']))
-  have hball (x : E) (hx : M.graph.edist (M.vertexOf (e x)) (M.vertexOf ρ) < r) :
+  -- The graph ball is connected, and an edge between two of its vertices is an edge of `N`.
+  have hball (x : E) (hx : M.vertexOf (e x) ∈ M.graph.ball (M.vertexOf ρ) r) :
       N.graph.Reachable (N.vertexOf x) (N.vertexOf x₀) := by
-    obtain ⟨p, hp⟩ := SimpleGraph.exists_walk_of_edist_ne_top hx.ne_top
-    exact hwalk p rfl (by rw [← hp] at hx; exact_mod_cast hx) x rfl
+    have hr' : (0 : ℕ∞) < r := by exact_mod_cast hr
+    refine ((M.graph.connected_induce_ball (M.vertexOf ρ) hr').preconnected
+      ⟨_, SimpleGraph.mem_ball_self hr'⟩ ⟨_, hx⟩).imp_of_adj
+      (p := fun v ↦ ∀ y, M.vertexOf (e y) = v.val →
+        N.graph.Reachable (N.vertexOf y) (N.vertexOf x₀)) (fun a b hab ha y hy ↦ ?_)
+      (fun y hy ↦ by rw [h.vertexOf_eq_iff.2 (hy.trans (congrArg _ hx₀.symm))]) x rfl
+    obtain ⟨d, hd, hd'⟩ : ∃ d, M.vertexOf d = b.val ∧ M.vertexOf (M.α d) = a.val :=
+      (M.graph_adj_iff_exists_dart.1 hab.symm).2
+    obtain ⟨z, rfl⟩ : d ∈ range e := by
+      rw [h.range_eq, mem_ballDarts, hd]
+      exact Or.inl b.property
+    rw [h.vertexOf_eq_iff.2 (hy.trans hd.symm)]
+    exact (N.reachable_vertexOf_α z).trans (ha _ (by rw [h.apply_α, hd']))
   rw [isConnected_iff_graph_connected, SimpleGraph.connected_iff_exists_forall_reachable]
   refine ⟨N.vertexOf x₀, N.vertexOf_surjective.forall.2 fun x ↦ SimpleGraph.Reachable.symm ?_⟩
   rcases mem_ballDarts.1 (hmem x) with hx | hx

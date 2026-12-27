@@ -230,7 +230,7 @@ darts. -/
 @[simp]
 theorem isSubmapOn_transport_iff {D' : Type*} (g : D ≃ D') {S : Set D'} {e : E → D'} :
     (M.transport g).IsSubmapOn S N e ↔ M.IsSubmapOn (g ⁻¹' S) N (g.symm ∘ e) := by
-  have hσ : Function.Semiconj g M.σ (g.permCongr M.σ) := fun d ↦ by simp
+  have hσ : Function.Semiconj g M.σ (g.permCongr M.σ) := g.semiconj_conj M.σ
   have hind (x : E) : inducedMap (g.permCongr M.σ) S (e x) =
       g (inducedMap M.σ (g ⁻¹' S) (g.symm (e x))) := by
     rw [(hσ.semiconj_inducedMap S).eq, g.apply_symm_apply]

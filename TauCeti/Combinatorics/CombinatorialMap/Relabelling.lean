@@ -117,9 +117,8 @@ variable {M e} in
 `M` to those of `N`, that is, iff `e` is an isomorphism from `M` to `N`. -/
 theorem transport_eq_iff {N : CombinatorialMap D'} :
     M.transport e = N ↔ ∀ d, e (M.σ d) = N.σ (e d) ∧ e (M.α d) = N.α (e d) := by
-  refine ⟨?_, fun h ↦ by ext d <;> simp [h]⟩
-  rintro rfl d
-  simp
+  simp only [CombinatorialMap.ext_iff, transport_σ, transport_α, permCongr_eq_iff_semiconj,
+    Function.Semiconj, forall_and]
 
 /-- Two maps with the same transport along `e` are equal. -/
 @[simp]

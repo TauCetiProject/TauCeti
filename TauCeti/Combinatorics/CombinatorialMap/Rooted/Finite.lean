@@ -72,6 +72,10 @@ variable {n : ℕ}
 /-- The chosen representative of a rooted class. -/
 noncomputable def rep (c : RootedClassOf n) : CombinatorialMap (Fin (2 * (n + 1))) := c.out.val
 
+/-- The representative of a rooted class is the map chosen by
+`TauCeti.CombinatorialMap.RootedClass.out`. -/
+theorem rep_def (c : RootedClassOf n) : c.rep = c.out.val := (rfl)
+
 /-- The representative of a rooted class is connected. -/
 theorem isConnected_rep (c : RootedClassOf n) : c.rep.IsConnected := c.out.property
 
