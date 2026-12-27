@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv.Conj
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
@@ -426,28 +427,23 @@ theorem Compatible.norm_unitaryFrameEquiv_symm_transport_sub_one_le (hJ : ω.Com
         ‖LinearMap.toContinuousLinearMap K.toLinearMap -
           LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
   refine (Compatible.norm_unitaryFrameEquiv_symm_sub_one_le _ hg).trans ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   set T := hJ.unitaryFrameEquiv.symm
   set D := LinearMap.toContinuousLinearMap K.toLinearMap -
     LinearMap.toContinuousLinearMap J.toLinearMap
-  have hv : J₀ v = T (J (ω.unitaryFrame J v)) := by
-    rw [← hJ.apply_unitaryFrameEquiv_symm hg, hJ.unitaryFrameEquiv_symm_apply_unitaryFrame]
-  have hv' : K.transport T.toLinearEquiv v = T (K (ω.unitaryFrame J v)) := by
-    rw [AlmostComplexStructure.transport_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.symm_symm,
-      hJ.unitaryFrameEquiv_apply]
-  calc ‖(LinearMap.toContinuousLinearMap (K.transport T.toLinearEquiv).toLinearMap -
-        LinearMap.toContinuousLinearMap J₀.toLinearMap) v‖
-      = ‖(T : V →L[ℝ] V) (D (ω.unitaryFrame J v))‖ := by
-        simp only [D, sub_apply, map_sub, LinearMap.coe_toContinuousLinearMap', hv, hv',
-          ContinuousLinearEquiv.coe_coe]
-    _ ≤ ‖(T : V →L[ℝ] V)‖ * (‖D‖ * (‖(T : V →L[ℝ] V)‖ * ‖v‖)) := by
-        refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-        gcongr
-        refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-        gcongr
-        exact ContinuousLinearMap.le_of_opNorm_le _ (hJ.norm_unitaryFrame_le hg) v
-    _ = ‖(T : V →L[ℝ] V)‖ ^ 2 * ‖D‖ * ‖v‖ := by ring
+  have h : LinearMap.toContinuousLinearMap (K.transport T.toLinearEquiv).toLinearMap -
+      LinearMap.toContinuousLinearMap J₀.toLinearMap = T.conjContinuousAlgEquiv D := by
+    ext v
+    have hv : J₀ v = T (J (ω.unitaryFrame J v)) := by
+      rw [← hJ.apply_unitaryFrameEquiv_symm hg, hJ.unitaryFrameEquiv_symm_apply_unitaryFrame]
+    simp [D, T, hv]
+  rw [h]
+  refine (T.norm_conjContinuousAlgEquiv_apply_le D).trans ?_
+  have hT : ‖(T.symm : V →L[ℝ] V)‖ ≤ ‖(T : V →L[ℝ] V)‖ := by
+    rw [ContinuousLinearEquiv.symm_symm, hJ.coe_unitaryFrameEquiv]
+    exact hJ.norm_unitaryFrame_le hg
+  calc ‖(T : V →L[ℝ] V)‖ * ‖D‖ * ‖(T.symm : V →L[ℝ] V)‖
+      ≤ ‖(T : V →L[ℝ] V)‖ * ‖D‖ * ‖(T : V →L[ℝ] V)‖ := by gcongr
+    _ = ‖(T : V →L[ℝ] V)‖ ^ 2 * ‖D‖ := by ring
 
 /-- The inverse unitary frames of a `C^n` family of compatible structures form a `C^n` family. -/
 theorem _root_.ContDiffOn.inverse_unitaryFrame {P : Type*} [NormedAddCommGroup P]
@@ -455,7 +451,7 @@ theorem _root_.ContDiffOn.inverse_unitaryFrame {P : Type*} [NormedAddCommGroup P
     (hJ : ContDiffOn ℝ n (fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) s)
     (hc : ∀ x ∈ s, ω.Compatible (J x)) :
     ContDiffOn ℝ n (fun x ↦ (ω.unitaryFrame (J x)).inverse) s :=
-  (hJ.unitaryFrame hc).clm_inverse fun x hx ↦ ⟨_, (hc x hx).coe_unitaryFrameEquiv⟩
+  (hJ.unitaryFrame hc).clm_inverse fun x hx ↦ (hc x hx).isInvertible_unitaryFrame
 
 end TauCeti.SymplecticForm
 

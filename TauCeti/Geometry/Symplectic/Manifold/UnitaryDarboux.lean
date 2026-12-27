@@ -154,11 +154,13 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
 include hg
 
+omit [FiniteDimensional ℝ W] in
 /-- **Darboux coordinates have unit Jacobian** for the metric `g = form(·, J ·)`. -/
 theorem riemannianJacobian_symm_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : IsUnitaryDarbouxChart form J J₀ e S) (b : OrthonormalBasis ι ℝ W) {x : W}
     (hx : x ∈ e.target) :
     riemannianJacobian (I := I) b.toBasis e.symm x = 1 := by
+  have : FiniteDimensional ℝ W := b.toBasis.finiteDimensional_of_finite
   have hy : e.symm x ∈ e.source := e.map_target hx
   have hxy : e (e.symm x) = x := e.right_inv hx
   have hd (v : W) : mvfderiv I e (e.symm x) (mfderiv 𝓘(ℝ, W) I e.symm x v) = v := by
@@ -414,12 +416,12 @@ private theorem hasChart_of_ball_subset (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ =
   have hc := hK.compatible _ ha
   obtain ⟨T, hT⟩ : ∃ T, T = hc.unitaryFrameEquiv.symm := ⟨_, rfl⟩
   have hSB := (hc.norm_unitaryFrameEquiv_symm_le hg).trans (hB _ ha)
-  have hTB (v : W) : ‖T v‖ ≤ B * ‖v‖ := by
-    rw [hT]
-    exact ContinuousLinearMap.le_of_opNorm_le _ hSB v
-  have hTs (v : W) : ‖T.symm v‖ ≤ B * ‖v‖ := by
-    rw [hT, ContinuousLinearEquiv.symm_symm, hc.unitaryFrameEquiv_apply]
-    exact ContinuousLinearMap.le_of_opNorm_le _ ((hc.norm_unitaryFrame_le hg).trans hSB) v
+  have hTsB : ‖(T.symm : W →L[ℝ] W)‖ ≤ B := by
+    rw [hT, ContinuousLinearEquiv.symm_symm, hc.coe_unitaryFrameEquiv]
+    exact (hc.norm_unitaryFrame_le hg).trans hSB
+  have hTs (v : W) : ‖T.symm v‖ ≤ B * ‖v‖ := ContinuousLinearMap.le_of_opNorm_le _ hTsB v
+  have hTL : LipschitzWith B T := ContinuousLinearMap.lipschitzWith_of_opNorm_le (hT ▸ hSB)
+  have hTsL : LipschitzWith B T.symm := ContinuousLinearMap.lipschitzWith_of_opNorm_le hTsB
   have ht {x : W} : x ∈ (e.recenter (e z) T).target ↔ T.symm x + e z ∈ e.target := by
     rw [PartialDiffeomorph.recenter_target, mem_preimage]
   refine ⟨e.recenter (e z) T, _, isUnitaryDarbouxChart_recenter hJ₀ hK ha hT,
@@ -430,22 +432,23 @@ private theorem hasChart_of_ball_subset (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ =
     rw [mem_ball_zero_iff, lt_div_iff₀ (by exact_mod_cast hB0), mul_comm] at hx
     rw [mem_ball_iff_norm, add_sub_cancel_right]
     exact (hTs x).trans_lt hx
-  · refine LipschitzOnWith.of_dist_le_mul fun y hy w hw ↦ ?_
-    rw [PartialDiffeomorph.recenter_source] at hy hw
-    rw [PartialDiffeomorph.recenter_apply, PartialDiffeomorph.recenter_apply, dist_eq_norm,
-      ← map_sub, sub_sub_sub_cancel_right]
-    refine (hTB _).trans ?_
-    rw [← dist_eq_norm, NNReal.coe_mul, mul_assoc]
+  · have hf : ⇑(e.recenter (e z) T) = T ∘ (· + -e z) ∘ e := by
+      ext y
+      simp [PartialDiffeomorph.recenter_apply, sub_eq_add_neg]
+    rw [PartialDiffeomorph.recenter_source, hf]
+    refine ((hTL.comp (isometry_add_right _).lipschitzWith).comp_lipschitzOnWith hC₁).weaken ?_
+    rw [mul_one]
     gcongr
-    exact (hC₁.dist_le_mul y hy w hw).trans (by gcongr; exact le_max_left _ _)
-  · refine LipschitzOnWith.of_dist_le_mul fun x hx w hw ↦ ?_
-    rw [PartialDiffeomorph.recenter_symm_apply, PartialDiffeomorph.recenter_symm_apply]
-    refine (hC₂.dist_le_mul _ (ht.1 hx) _ (ht.1 hw)).trans ?_
-    rw [dist_add_right, dist_eq_norm, ← map_sub, dist_eq_norm, NNReal.coe_mul, mul_comm (B : ℝ),
-      mul_assoc]
+    exact le_max_left _ _
+  · have hf : ⇑(e.recenter (e z) T).symm = e.symm ∘ (· + e z) ∘ T.symm := by
+      ext x
+      simp
+    rw [hf]
+    refine (hC₂.comp ((isometry_add_right _).lipschitzWith.comp hTsL).lipschitzOnWith
+      fun x hx ↦ ht.1 hx).weaken ?_
+    rw [one_mul, mul_comm]
     gcongr
-    · exact le_max_right _ _
-    · exact hTs _
+    exact le_max_right _ _
   · have hx' := ht.1 hx
     subst hT
     rw [(hc.compatible_transport_unitaryFrameEquiv_symm hg
