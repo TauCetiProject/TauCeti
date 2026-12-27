@@ -142,7 +142,8 @@ theorem eqOn_of_hasDerivAt_eulerCompanionSystem {s : ℕ} {u : Fin s → ℂ →
   · exact h₀
 
 /-- On an open preconnected domain, two scalar Euler solutions with the same initial
-Euler jets at a nonzero point agree everywhere.  This is the scalar-to-system adapter consuming the native complex
+Euler jets at a nonzero point agree everywhere.  This is the scalar-to-system adapter consuming
+the native complex
 linear-system uniqueness theorem. -/
 theorem eqOn_of_scalarEulerOperator_eq_zero {s : ℕ}
     {u : Fin s → ℂ → ℂ} {f g : ℂ → ℂ} {Ω : Set ℂ} {q₀ : ℂ}

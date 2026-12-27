@@ -228,7 +228,8 @@ def cuspLogCoordinate (τ : ℍ) : ℂ := 2 * Real.pi * I * (τ : ℂ)
     τ.cuspLogCoordinate = 2 * Real.pi * I * (τ : ℂ) := by
   simp only [cuspLogCoordinate]
 
-@[simp]
+/-- Simplify the outer exponential before expanding the coordinate formula. -/
+@[simp↓]
 theorem exp_cuspLogCoordinate (τ : ℍ) :
     Complex.exp (τ.cuspLogCoordinate) = Function.Periodic.qParam 1 τ := by
   simp [cuspLogCoordinate, Function.Periodic.qParam]

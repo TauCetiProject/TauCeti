@@ -345,7 +345,8 @@ theorem frobeniusEquationCoeff_normalized_succ_eq_zero {s : ℕ} {u : Fin s → 
   field_simp
   ring
 
-/-- The normalized recurrence solves every coefficient equation under the sufficient nonresonance hypotheses
+/-- The normalized recurrence solves every coefficient equation under the sufficient nonresonance
+hypotheses
 for one exponent. -/
 theorem frobeniusEquationCoeff_normalized_eq_zero_of_isNonresonantIndicialExponent
     {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
@@ -713,7 +714,8 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
   | zero => simpa only [Function.iterate_zero_apply, pow_zero] using
       frobeniusHolomorphicFactor_zero s u a
   | succ d ih =>
-    rw [Function.iterate_succ_apply', TauCeti.shiftedEulerOp_apply, zero_mul, zero_add, ih, pow_succ]
+    rw [Function.iterate_succ_apply', TauCeti.shiftedEulerOp_apply, zero_mul, zero_add,
+      ih, pow_succ]
     ring
 
 /-- The normalized Euler-jet matrix of the complete Frobenius family. -/

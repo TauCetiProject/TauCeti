@@ -69,7 +69,8 @@ theorem _root_.HasFPowerSeriesOnBall.thetaShift {𝕜 : Type*} [DenselyNormedFie
 
 /-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` on a power series: it multiplies the `n`-th coefficient by
 `(s₁ + n) ⋯ (s_k + n)`. -/
-theorem _root_.HasFPowerSeriesOnBall.foldr_thetaShift {𝕜 : Type*} [DenselyNormedField 𝕜] [CompleteSpace 𝕜]
+theorem _root_.HasFPowerSeriesOnBall.foldr_thetaShift
+    {𝕜 : Type*} [DenselyNormedField 𝕜] [CompleteSpace 𝕜]
     {f : 𝕜 → 𝕜} {c : ℕ → 𝕜} {r : ℝ≥0∞}
     (hf : HasFPowerSeriesOnBall f (ofScalars 𝕜 c) 0 r) (l : List 𝕜) :
     HasFPowerSeriesOnBall (l.foldr Complex.thetaShift f)

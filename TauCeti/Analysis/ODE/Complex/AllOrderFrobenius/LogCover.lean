@@ -14,7 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 This file pulls the arbitrary-order Frobenius construction back along the complex exponential.
 It identifies the `d`th derivative upstairs with `exp (z * α)` times the `d`th
 shifted Euler iterate of the factor at `exp z`, and proves
-the pulled-back scalar equation. It also proves the scalar deck-translation law. No modular-form hypotheses are used.
+the pulled-back scalar equation. It also proves the scalar deck-translation law. No modular-form
+hypotheses are used.
 -/
 
 public noncomputable section

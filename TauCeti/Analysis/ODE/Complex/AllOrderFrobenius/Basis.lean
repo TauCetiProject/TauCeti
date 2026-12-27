@@ -47,7 +47,8 @@ theorem frobeniusEulerJetMatrix_row (s : ℕ) (u : Fin s → ℕ → ℂ)
   ext d
   simp
 
-/-- On the slit disc, the coefficient-series Euler-jet matrix is obtained from its normalized holomorphic
+/-- On the slit disc, the coefficient-series Euler-jet matrix is obtained from its normalized
+holomorphic
 counterpart by multiplying row `i` by `q^(a i)`. -/
 theorem frobeniusEulerJetMatrix_eq_diagonal_mul {s : ℕ}
     {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
@@ -87,7 +88,8 @@ theorem exists_norm_lt_det_frobeniusEulerJetMatrix_ne_zero {s : ℕ}
   exact ⟨ε, hε, fun q hqS hqε hqr ↦
     det_frobeniusEulerJetMatrix_ne_zero hu hqS hqr (hdet q hqε)⟩
 
-/-- The Frobenius coefficient-series Euler jets form a basis of all order-`s` initial Euler data at every
+/-- The Frobenius coefficient-series Euler jets form a basis of all order-`s` initial Euler data
+at every
 point where their determinant is nonzero. -/
 noncomputable def frobeniusEulerJetBasis {s : ℕ} {u : Fin s → ℕ → ℂ}
     {a : Fin s → ℂ} {q : ℂ} (hdet : (frobeniusEulerJetMatrix s u a q).det ≠ 0) :
