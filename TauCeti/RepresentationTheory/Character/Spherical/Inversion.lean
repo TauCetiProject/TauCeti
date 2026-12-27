@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FixedDimension
 
 Let `K` be a subgroup of a finite group `G` and `k` an algebraically closed field in which `|G|`
 is nonzero. If every irreducible representation has a `K`-fixed space of dimension at most one,
-which by `Subgroup.isGelfandPair_iff_finrank_invariants_le_one` means that `(G, K)` is a Gelfand
+which by `Subgroup.gelfand_iff_fixed_dimension` means that `(G, K)` is a Gelfand
 pair, then the
 spherical functions `ω_π` of a complete family of irreducible representations expand every
 bi-`K`-invariant function:

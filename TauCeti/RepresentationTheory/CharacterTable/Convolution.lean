@@ -19,8 +19,9 @@ For irreducible representations `ρ` and `σ` with characters `χ` and `ψ`, the
 `|G|⁻¹ ∑_y χ(x y⁻¹) ψ(y) = δ_{ρσ} χ(x) / χ(1)`,
 
 that is, under the normalized convolution `TauCeti.normalizedConvolution` an irreducible
-character divided by its degree is idempotent, and characters of inequivalent irreducible
-representations convolve to zero. At `x = 1` this is the usual orthogonality of characters.
+character multiplied by its degree, `χ(1) χ`, is idempotent, and characters of inequivalent
+irreducible representations convolve to zero. At `x = 1` this is the usual orthogonality of
+characters.
 
 The identity is the coefficient form of the multiplication of the group-algebra elements
 `∑_g χ(g⁻¹) g` (`TauCeti.Representation.characterSum`), which act on an irreducible
