@@ -25,22 +25,25 @@ Starting from an equipartition that almost refines a seed `P₀` (provided by
 equipartition that still almost refines `P₀`, with a number of parts bounded in terms of `ε` and
 the number of parts of `P₀` only. Starting instead from an exact refinement of an equipartition
 `P` into equally many pieces per part, it yields a uniform equipartition refining `P` exactly.
+When the graph has too few vertices for the induction, the partition into singletons is used.
 Regularity statements that iterate the regularity lemma, such as strong regularity, need this
 control on the relation between successive partitions.
 
 ## Main declarations
 
-* `SimpleGraph.szemeredi_regularity_le`: a uniform equipartition refining a given equipartition with
-  enough parts, of size bounded in terms of `ε` and the starting size.
+* `SimpleGraph.szemeredi_regularity_le`: for a large enough graph, a uniform equipartition refining
+  a given equipartition with enough parts, of size bounded in terms of `ε` and the starting size.
 * `TauCeti.refiningRegularityBound`: the complexity bound for almost-refining regularity.
 * `SimpleGraph.exists_regular_equipartition_almost_refining`: a uniform equipartition almost
-  refining a given equipartition `P₀` up to `ε`, with at most
+  refining a given equipartition `P₀` up to `ε > 0`, with at most
   `refiningRegularityBound ε #P₀.parts` parts.
 * `TauCeti.nestedRefinementBound`: the complexity bound for exactly refining regularity.
 * `SimpleGraph.exists_regular_exact_refining_equipartition`: a uniform equipartition refining a
-  given equipartition `P` exactly, with at most `nestedRefinementBound δ #P.parts` parts.
+  given equipartition `P` exactly, with at most `nestedRefinementBound δ #P.parts` parts, for
+  `δ > 0`.
 * `SimpleGraph.exists_regular_almostRefines_le_card`: a uniform equipartition almost refining a
-  given equipartition `P₀` up to `ε`, with at least a requested number of parts.
+  given equipartition `P₀` up to `ε > 0`, with at least a requested number of parts, which is at
+  most the number of vertices.
 
 ## References
 
@@ -164,8 +167,8 @@ open TauCeti
 variable {α : Type*} [Fintype α] [DecidableEq α] (G : SimpleGraph α) [DecidableRel G.Adj]
   {ε : ℝ}
 
-/-- **Szemerédi's regularity lemma relative to a seed.** Every equipartition `P₀` of a finite
-graph is almost refined, up to `ε`, by an `ε`-uniform equipartition with at most
+/-- **Szemerédi's regularity lemma relative to a seed.** Every equipartition `P₀` of a finite graph
+is almost refined, up to `ε > 0`, by an `ε`-uniform equipartition with at most
 `refiningRegularityBound ε #P₀.parts` parts. -/
 theorem exists_regular_equipartition_almost_refining (P₀ : Finpartition (univ : Finset α))
     (hP₀ : P₀.IsEquipartition) (hε : 0 < ε) :
@@ -198,7 +201,7 @@ theorem exists_regular_equipartition_almost_refining (P₀ : Finpartition (univ 
 
 /-- **Szemerédi's regularity lemma refining an equipartition exactly.** Every equipartition `P` of a
 finite graph is refined exactly by a `δ`-uniform equipartition with at most
-`nestedRefinementBound δ #P.parts` parts. -/
+`nestedRefinementBound δ #P.parts` parts, for every `δ > 0`. -/
 theorem exists_regular_exact_refining_equipartition (P : Finpartition (univ : Finset α))
     (hP : P.IsEquipartition) {δ : ℝ} (hδ : 0 < δ) :
     ∃ Q : Finpartition (univ : Finset α), Q ≤ P ∧ Q.IsEquipartition ∧ Q.IsUniform G δ ∧
@@ -235,10 +238,8 @@ theorem exists_regular_exact_refining_equipartition (P : Finpartition (univ : Fi
 
 /-- **Szemerédi's regularity lemma relative to a seed, with a minimum number of parts.** Every
 equipartition `P₀` of a finite graph is almost refined, up to `ε`, by an `ε`-uniform equipartition
-with at least `l` parts, for any requested `l ≤ card α`. It is obtained by refining exactly an
-equipartition into `max l₀ ⌈2 * l₀ / ε⌉₊` parts almost refining `P₀`, where
-`l₀ = max l #P₀.parts`, so it has at most `nestedRefinementBound ε (max l₀ ⌈2 * l₀ / ε⌉₊)`
-parts. -/
+with at least `l` parts, for any requested `l ≤ card α`, and at most `nestedRefinementBound ε n`
+parts, where `n = max l₀ ⌈2 * l₀ / ε⌉₊` and `l₀ = max l #P₀.parts`. Here `ε > 0`. -/
 theorem exists_regular_almostRefines_le_card (P₀ : Finpartition (univ : Finset α))
     (hP₀ : P₀.IsEquipartition) {l : ℕ} (hl : l ≤ card α) (hε : 0 < ε) :
     ∃ P : Finpartition (univ : Finset α), P.IsEquipartition ∧ P.IsUniform G ε ∧
