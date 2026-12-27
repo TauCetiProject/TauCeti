@@ -124,12 +124,12 @@ theorem isMaximal_span_X_sq_sub_C_p :
     by simpa only [coe_polynomialToRestricted] using
       (isMulDistinguished_X_sq_sub_C_p p).toIsDistinguished
   -- Weierstrass division identifies the quotient with the polynomial quotient, a field.
-  refine (hd.isMaximal_span_polynomialToRestricted_iff one_pos
+  exact (hd.isMaximal_span_polynomialToRestricted_iff one_pos
     (isMonicOfDegree_X_pow_sub_C two_ne_zero _)).mpr
     (PrincipalIdealRing.isMaximal_of_irreducible
-      (irreducible_X_pow_sub_C_of_prime Nat.prime_two fun b hb ↦ ?_))
-  exact Padic.not_isSquare_of_odd_valuation_of_norm_eq (y := (p : ℚ_[p]))
-    (by rw [Padic.valuation_p]; exact odd_one) rfl ⟨b, hb.symm.trans (sq b)⟩
+      (irreducible_X_sq_sub_C_iff_not_isSquare.mpr
+        (Padic.not_isSquare_of_odd_valuation_of_norm_eq (y := (p : ℚ_[p]))
+          (by rw [Padic.valuation_p]; exact odd_one) rfl)))
 
 end Padic
 
