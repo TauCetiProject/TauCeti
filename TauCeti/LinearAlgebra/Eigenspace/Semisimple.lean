@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.LinearAlgebra.TensorProduct.Invariant
 
 /-!
 # Semisimple endomorphisms, diagonalization and invariant submodules
@@ -157,35 +159,15 @@ theorem IsSemisimple.of_baseChange {K V : Type*} (L : Type*) [Field K] [CommRing
     [Nontrivial L] [Algebra K L] [AddCommGroup V] [Module K V] {f : End K V}
     (hf : IsSemisimple (f.baseChange L)) : f.IsSemisimple := by
   refine isSemisimple_iff.mpr fun p hp ↦ ?_
-  have hpL : p.baseChange L ∈ invtSubmodule (f.baseChange L) :=
-    Submodule.baseChange_le_iff_le_comap.mpr fun x hx ↦
-      Submodule.tmul_mem_baseChange_of_mem 1 (hp hx)
-  obtain ⟨Q, hQ, hQf⟩ := hf.exists_equivariant_retraction hpL
+  -- A commuting projection onto `L ⊗ p` descends to a commuting projection `P` onto `p`.
+  obtain ⟨Q, hQ, hQf⟩ := hf.exists_equivariant_retraction (p.baseChange_mem_invtSubmodule hp)
+  have hproj : LinearMap.IsProj (p.baseChange L) ((p.baseChange L).subtype ∘ₗ Q) :=
+    ⟨fun x ↦ (Q x).property, fun x hx ↦ congr(($hQ ⟨x, hx⟩ : L ⊗[K] V))⟩
   obtain ⟨l, hl⟩ := Projective.exists_dual_eq_one K (one_ne_zero : (1 : L) ≠ 0)
-  let π : L ⊗[K] V →ₗ[K] V := TensorProduct.lid K V ∘ₗ l.rTensor V
-  have hπf (x : L ⊗[K] V) : π (f.baseChange L x) = f (π x) := by
-    induction x with
-    | tmul a v => simp [π]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have hπp (x : p.baseChange L) : π x ∈ p := by
-    obtain ⟨y, rfl⟩ := p.toBaseChange_surjective L x
-    induction y with
-    | tmul a v => simpa [π] using p.smul_mem _ v.property
-    | add y z hy hz => simpa only [map_add, Submodule.coe_add] using p.add_mem hy hz
-  let T : V →ₗ[K] p := LinearMap.codRestrict p
-    (π ∘ₗ (p.baseChange L).subtype.restrictScalars K ∘ₗ Q.restrictScalars K ∘ₗ
-      TensorProduct.mk K L V 1) fun v ↦ hπp _
-  have hTv (v : V) : (T v : V) = π (Q (1 ⊗ₜ v)) :=
-    (LinearMap.codRestrict_apply p _ v).trans (by simp)
-  have hT (x : p) : T x = x := by
-    have hx := LinearMap.congr_fun hQ ⟨1 ⊗ₜ x, Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.id_apply] at hx
-    exact Subtype.ext (by simp [hTv, hx, π, hl])
-  have hTf (v : V) : (T (f v) : V) = f (T v) := by
-    rw [hTv, hTv, ← hπf, ← hQf, LinearMap.baseChange_tmul]
-  refine ⟨_, fun v hv ↦ ?_, LinearMap.isCompl_of_proj hT⟩
-  rw [LinearMap.mem_ker] at hv
-  exact LinearMap.mem_ker.mpr (Subtype.ext (by simp [hTf, hv]))
+  obtain ⟨P, hP, hPf⟩ := hproj.exists_isProj_of_baseChange l hl
+  have hc : Commute P f :=
+    hPf f ((commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ by simpa using hQf x))
+  exact ⟨P.ker, ((LinearMap.IsIdempotentElem.commute_iff hP.isIdempotentElem).mp hc).2, hP.isCompl⟩
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its
