@@ -14,9 +14,8 @@ public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.PermutationModule
 public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars
--- Non-public: flat base change of kernels (`LinearMap.tensorKerEquiv`) and, through this import,
--- of finite products (`TensorProduct.piRight`) are used only to construct the invariant and
--- intertwiner comparisons.
+-- Non-public: flat base change of kernels (`LinearMap.tensorKerEquiv`) is used only to construct
+-- the intertwiner comparison `Representation.intertwiningMapBaseChangeEquiv`.
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
@@ -26,7 +25,9 @@ import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 -- Non-public: the splitting of a module over a finite product of rings
 -- (`TensorProduct.equivPiOfBijective`) is used only in the proof of
--- `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
+-- `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`. Through this import, base
+-- change of finite products (`TensorProduct.piRight`) is used only to construct
+-- `Representation.intertwiningMapBaseChangeEquiv`.
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
