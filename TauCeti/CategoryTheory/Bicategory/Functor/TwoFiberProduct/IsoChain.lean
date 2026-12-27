@@ -57,8 +57,11 @@ abbrev isoChain : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'} :=
 
 namespace isoChain
 
+-- The body is exposed because the objects of `mk x φ` and `lift r a e` are given by unfolding it.
+-- It is not an abbreviation, so that `simp` lemmas can be stated for `proj`.
 /-- The `j`-th object of a chain, as a morphism `isoChain r ⟶ M`. -/
-abbrev proj (j : Fin (k + 1)) : isoChain.{u', v'} r ⟶ M :=
+@[expose]
+def proj (j : Fin (k + 1)) : isoChain.{u', v'} r ⟶ M :=
   isoInserter.forget.{u', v'} _ _ ≫ pi.π.{0} (fun _ : Fin (k + 1) ↦ M) j
 
 /-- The universal `2`-cell between the images of the `j`-th and the `j + 1`-st object. -/
@@ -114,8 +117,8 @@ def mk (x : Fin (k + 1) → M.obj X)
     (isoChain.{u', v'} r).obj X :=
   isoInserter.mk.{u', v'} (F := pi.{0} fun _ : Fin (k + 1) ↦ M) (H := pi.{0} R) x (Pi.isoMk φ)
 
--- Not a `simp` lemma: `simp` first rewrites `proj`, which abbreviates a composite of projections.
 /-- The `j`-th object of `mk x φ` is `x j`. -/
+@[simp]
 lemma proj_app_obj_mk (x : Fin (k + 1) → M.obj X)
     (φ : ∀ j, ((r j).app X).toFunctor.obj (x j.castSucc) ≅ ((r j).app X).toFunctor.obj (x j.succ))
     (j : Fin (k + 1)) : ((proj.{u', v'} r j).app X).toFunctor.obj (mk x φ) = x j := (rfl)
@@ -202,6 +205,12 @@ def liftIso :
 @[expose]
 def lift : K ⟶ isoChain.{u', v'} r :=
   isoInserter.lift.{u', v'} _ _ (pi.lift.{0} a) (liftIso r a e)
+
+/-- The `j`-th object of the image of `x` under `lift r a e` is the image of `x` under `a j`. -/
+@[simp]
+lemma proj_app_obj_lift_app_obj (j : Fin (k + 1)) (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) :
+    ((proj.{u', v'} r j).app X).toFunctor.obj (((lift r a e).app X).toFunctor.obj x) =
+      ((a j).app X).toFunctor.obj x := (rfl)
 
 /-- The `j`-th object of `lift r a e` is `a j`. -/
 def liftCompProj (j : Fin (k + 1)) : lift r a e ≫ proj.{u', v'} r j ≅ a j :=
@@ -330,8 +339,8 @@ def homMk (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj.{u', v'} r j)
     φ ⟶ ψ :=
   isoInserter.homMk.{u', v'} (homMkForget m) (homMkForget_w m w)
 
--- Not a `simp` lemma: `simp` first rewrites `proj`, which abbreviates a composite of projections.
 /-- The composite of `homMk m w` with `proj r j` is `m j`. -/
+@[simp]
 lemma homMk_whiskerRight_proj (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj.{u', v'} r j)
     (w : ∀ j : Fin k, m j.castSucc ▷ r j ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoChain.step.{u', v'} r j).hom ≫
         (α_ _ _ _).inv =
@@ -356,12 +365,8 @@ def isoMk (e : ∀ j, φ ≫ proj.{u', v'} r j ≅ ψ ≫ proj.{u', v'} r j)
   hom := homMk (fun j ↦ (e j).hom) w
   inv := homMk (fun j ↦ (e j).inv) fun j ↦
     whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq _ _ _ (w j)
-  hom_inv_id := hom_ext fun j ↦ by
-    rw [comp_whiskerRight, homMk_whiskerRight_proj, homMk_whiskerRight_proj, Iso.hom_inv_id,
-      id_whiskerRight]
-  inv_hom_id := hom_ext fun j ↦ by
-    rw [comp_whiskerRight, homMk_whiskerRight_proj, homMk_whiskerRight_proj, Iso.inv_hom_id,
-      id_whiskerRight]
+  hom_inv_id := hom_ext (by simp)
+  inv_hom_id := hom_ext (by simp)
 
 end homMk
 

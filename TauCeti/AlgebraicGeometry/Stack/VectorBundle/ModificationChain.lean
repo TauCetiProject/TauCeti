@@ -244,6 +244,7 @@ def ofChain (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ
     fun j ↦ asIso ((restrictOpensHomEquiv (U j) _ _).symm (ofChainHom C j))
 
 /-- The bundles of `ofChain C` correspond to those of `C`. -/
+@[simp]
 lemma bundle_app_obj_ofChain (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
     (j : Fin (k + 1)) :
     ((bundle n U j).app (.mk (op T))).toFunctor.obj (ofChain C) =

@@ -96,8 +96,11 @@ abbrev isoInserter : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}
 
 namespace isoInserter
 
+-- The body is exposed because the objects underlying `mk x φ` and `lift α β a e` are given by
+-- unfolding it. It is not an abbreviation, so that `simp` lemmas can be stated for `forget`.
 /-- The projection of the iso-inserter to `F`, which forgets the isomorphism. -/
-abbrev forget : isoInserter.{u', v'} α β ⟶ F :=
+@[expose]
+def forget : isoInserter.{u', v'} α β ⟶ F :=
   twoFiberProduct.fst.{u', v'} _ _
 
 /-- The universal `2`-cell `forget ≫ α ≅ forget ≫ β` of the iso-inserter. -/
@@ -178,8 +181,8 @@ def mk (x : F.obj X) (φ : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.o
     | ⟨0⟩ => φ
     | ⟨1⟩ => Iso.refl _⟩
 
--- Not a `simp` lemma: `simp` first rewrites `forget`, which abbreviates `twoFiberProduct.fst`.
 /-- The object underlying `mk x φ` is `x`. -/
+@[simp]
 lemma forget_app_obj_mk (x : F.obj X)
     (φ : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj x) :
     ((forget.{u', v'} α β).app X).toFunctor.obj (mk x φ) = x := (rfl)
@@ -265,6 +268,12 @@ def lift : K ⟶ isoInserter.{u', v'} α β :=
         whiskerLeftIso a (pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![α, β] i.down) ⟨1⟩) ≪≫
         (ρ_ _).symm ≪≫ whiskerLeftIso (a ≫ β) (pi.liftCompπ (fun _ ↦ 𝟙 H) _).symm ≪≫
         (α_ _ _ _).symm)
+
+/-- The object underlying the image of `k` under `lift α β a e` is the image of `k` under `a`. -/
+@[simp]
+lemma forget_app_obj_lift_app_obj (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    ((forget α β).app X).toFunctor.obj (((lift α β a e).app X).toFunctor.obj k) =
+      (a.app X).toFunctor.obj k := (rfl)
 
 /-- The morphism underlying `lift α β a e` is `a`. -/
 def liftCompForget : lift α β a e ≫ forget α β ≅ a :=
