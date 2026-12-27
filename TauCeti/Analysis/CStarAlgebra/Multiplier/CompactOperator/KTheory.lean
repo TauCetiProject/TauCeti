@@ -39,8 +39,8 @@ The first isomorphism assigns to every invertible element of the corona algebra 
   `TauCeti.UnitizationKOne.subsingleton_multiplier`: vanishing for `𝓜(ℂ, B)`.
 * `TauCeti.UnitizationKZero.subsingleton_multiplier_tensorCompact`,
   `TauCeti.UnitizationKOne.subsingleton_multiplier_tensorCompact`: vanishing for `𝓜(A ⊗ K)`.
-* `TauCeti.CoronaAlgebra.indexMap_bijective`, `TauCeti.CoronaAlgebra.exponentialMap_bijective`: the
-  boundary maps of the corona extension of `B` are bijective.
+* `TauCeti.CoronaAlgebra.indexEquiv`, `TauCeti.CoronaAlgebra.exponentialEquiv`: the boundary maps of
+  the corona extension of `B` as isomorphisms.
 * `TauCeti.CoronaAlgebra.tensorCompactIndexEquiv`,
   `TauCeti.CoronaAlgebra.tensorCompactExponentialEquiv`: the isomorphisms for `A ⊗min K`.
 * `TauCeti.CoronaAlgebra.tensorCompactIndex`: the `K₀(A)`-valued index of the units of the corona
@@ -111,23 +111,42 @@ theorem UnitizationKOne.subsingleton_multiplier_tensorCompact (A : Type*) [NonUn
 
 namespace CoronaAlgebra
 
-/-- The index map of the corona extension is an isomorphism `K₁(𝓜(ℂ, B) ⧸ B) ≅ K₀(B)` if the compact
+/-- **The index isomorphism of the corona extension**: `K₁(𝓜(ℂ, B) ⧸ B) ≃+ K₀(B)` if the compact
 operators on a zero or infinite-dimensional Hilbert space act nondegenerately on `B`. -/
-theorem indexMap_bijective (hρ : ρ.IsMultiplierNondegenerate)
-    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) : Function.Bijective (indexMap B) :=
+def indexEquiv (hρ : ρ.IsMultiplierNondegenerate) (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) :
+    Additive (UnitizationKOne ℂ (CoronaAlgebra B)) ≃+ UnitizationKZero ℂ B :=
   have := UnitizationKZero.subsingleton_multiplier hρ hH
   have := UnitizationKOne.subsingleton_multiplier hρ hH
-  indexMap_def (B := B) ▸
-    ⟨UnitizationKOne.indexMap_injective _ _ _, UnitizationKOne.indexMap_surjective _ _ _⟩
+  UnitizationKOne.indexEquiv (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal ℂ B)) coe_injective
+    (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B)
 
-/-- The exponential map of the corona extension is an isomorphism `K₀(𝓜(ℂ, B) ⧸ B) ≅ K₁(B)` if the
-compact operators on a zero or infinite-dimensional Hilbert space act nondegenerately on `B`. -/
-theorem exponentialMap_bijective (hρ : ρ.IsMultiplierNondegenerate)
-    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) : Function.Bijective (exponentialMap B) :=
+/-- The index isomorphism of the corona extension is its index map. -/
+@[simp]
+theorem indexEquiv_apply (hρ : ρ.IsMultiplierNondegenerate)
+    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H)
+    (x : Additive (UnitizationKOne ℂ (CoronaAlgebra B))) : indexEquiv hρ hH x = indexMap B x :=
   have := UnitizationKZero.subsingleton_multiplier hρ hH
   have := UnitizationKOne.subsingleton_multiplier hρ hH
-  exponentialMap_def (B := B) ▸ ⟨UnitizationKZero.exponentialMap_injective _ _ _,
-    UnitizationKZero.exponentialMap_surjective _ _ _⟩
+  indexMap_def (B := B) ▸ UnitizationKOne.indexEquiv_apply _ _ _ x
+
+/-- **The exponential isomorphism of the corona extension**: `K₀(𝓜(ℂ, B) ⧸ B) ≃+ K₁(B)` if the
+compact operators on a zero or infinite-dimensional Hilbert space act nondegenerately on `B`. -/
+def exponentialEquiv (hρ : ρ.IsMultiplierNondegenerate)
+    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) :
+    UnitizationKZero ℂ (CoronaAlgebra B) ≃+ Additive (UnitizationKOne ℂ B) :=
+  have := UnitizationKZero.subsingleton_multiplier hρ hH
+  have := UnitizationKOne.subsingleton_multiplier hρ hH
+  UnitizationKZero.exponentialEquiv (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal ℂ B))
+    coe_injective (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B)
+
+/-- The exponential isomorphism of the corona extension is its exponential map. -/
+@[simp]
+theorem exponentialEquiv_apply (hρ : ρ.IsMultiplierNondegenerate)
+    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) (x : UnitizationKZero ℂ (CoronaAlgebra B)) :
+    exponentialEquiv hρ hH x = exponentialMap B x :=
+  have := UnitizationKZero.subsingleton_multiplier hρ hH
+  have := UnitizationKOne.subsingleton_multiplier hρ hH
+  exponentialMap_def (B := B) ▸ UnitizationKZero.exponentialEquiv_apply _ _ _ x
 
 /-! ### The stabilization of a C⋆-algebra -/
 
@@ -141,8 +160,8 @@ def tensorCompactIndexEquiv (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarProjec
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Additive (UnitizationKOne ℂ (CoronaAlgebra (MinTensorProduct A (compactOperatorIdeal ℂ H)))) ≃+
       UnitizationKZero ℂ A :=
-  (AddEquiv.ofBijective _ (indexMap_bijective
-    (MinTensorProduct.isMultiplierNondegenerate_includeRightMultiplier A _) (.inr hH))).trans
+  (indexEquiv (MinTensorProduct.isMultiplierNondegenerate_includeRightMultiplier A _)
+    (.inr hH)).trans
     (UnitizationKZero.compactEquiv A hp h1).symm
 
 /-- The stability isomorphism `[e] ↦ [e ⊗ p]` sends the value of
@@ -153,9 +172,9 @@ theorem map_tmulProjection_tensorCompactIndexEquiv (hH : ¬ FiniteDimensional �
     (x : Additive (UnitizationKOne ℂ
       (CoronaAlgebra (MinTensorProduct A (compactOperatorIdeal ℂ H))))) :
     UnitizationKZero.map (MinTensorProduct.tmulProjection hp)
-      (tensorCompactIndexEquiv A hH hp h1 x) = indexMap _ x :=
-  (UnitizationKZero.compactEquiv_apply hp h1 _).symm.trans
-    ((UnitizationKZero.compactEquiv A hp h1).apply_symm_apply _)
+      (tensorCompactIndexEquiv A hH hp h1 x) = indexMap _ x := by
+  rw [← UnitizationKZero.compactEquiv_apply hp h1, tensorCompactIndexEquiv, AddEquiv.trans_apply,
+    AddEquiv.apply_symm_apply, indexEquiv_apply]
 
 /-- The isomorphism `TauCeti.CoronaAlgebra.tensorCompactIndexEquiv` does not depend on the
 rank-one projection. -/
@@ -205,8 +224,8 @@ def tensorCompactExponentialEquiv (hH : ¬ FiniteDimensional ℂ H) (hp : IsStar
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     UnitizationKZero ℂ (CoronaAlgebra (MinTensorProduct A (compactOperatorIdeal ℂ H))) ≃+
       Additive (UnitizationKOne ℂ A) :=
-  (AddEquiv.ofBijective _ (exponentialMap_bijective
-    (MinTensorProduct.isMultiplierNondegenerate_includeRightMultiplier A _) (.inr hH))).trans
+  (exponentialEquiv (MinTensorProduct.isMultiplierNondegenerate_includeRightMultiplier A _)
+    (.inr hH)).trans
     (MulEquiv.toAdditive (UnitizationKOne.compactEquiv A hp h1)).symm
 
 /-- The stability isomorphism `[u] ↦ [u ⊗ p]` sends the value of
@@ -217,8 +236,9 @@ theorem map_tmulProjection_tensorCompactExponentialEquiv (hH : ¬ FiniteDimensio
     (x : UnitizationKZero ℂ (CoronaAlgebra (MinTensorProduct A (compactOperatorIdeal ℂ H)))) :
     UnitizationKOne.map (MinTensorProduct.tmulProjection hp)
       (tensorCompactExponentialEquiv A hH hp h1 x).toMul = (exponentialMap _ x).toMul :=
-  (UnitizationKOne.compactEquiv_apply hp h1 _).symm.trans
-    ((UnitizationKOne.compactEquiv A hp h1).apply_symm_apply _)
+  (UnitizationKOne.compactEquiv_apply hp h1 _).symm.trans <|
+    ((UnitizationKOne.compactEquiv A hp h1).apply_symm_apply _).trans <|
+      congrArg Additive.toMul (exponentialEquiv_apply _ _ x)
 
 /-- The isomorphism `TauCeti.CoronaAlgebra.tensorCompactExponentialEquiv` does not depend on the
 rank-one projection. -/
