@@ -7,22 +7,19 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Order.Filter.AtTopBot.Archimedean
-import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # The complement of a proportion of the first `n` integers
 
 Let `k : ℕ → ℕ` satisfy `k n / n → a`. If `a ≤ 1`, the truncated differences satisfy
 `(n - k n) / n → 1 - a`. If `a < 1`, then moreover `k n < n` for large `n`, and `n - k n → ∞`; for
-`a = 1` these two statements can fail, as `k n = n` shows. For the integer quotient `k n = n / 2`,
-the larger half `n - n / 2` of `n` satisfies `(n - n / 2) / n → 1 / 2`.
+`a = 1` these two statements can fail, as `k n = n` shows.
 
 ## Main results
 
 * `Filter.Tendsto.eventually_lt_of_natCast_div`: `k n < n` for large `n`, if `a < 1`.
 * `Filter.Tendsto.natCast_sub_div`: `(n - k n) / n → 1 - a`, if `a ≤ 1`.
 * `Filter.Tendsto.sub_atTop_of_natCast_div`: `n - k n → ∞`, if `a < 1`.
-* `TauCeti.tendsto_natCast_sub_half_div_atTop`: `(n - n / 2) / n → 1 / 2`.
 -/
 
 public section
@@ -62,10 +59,3 @@ theorem sub_atTop_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n)
   exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
 
 end Filter.Tendsto
-
-/-- The larger half `n - n / 2` of `n`, where `n / 2` is the integer quotient, satisfies
-`(n - n / 2) / n → 1 / 2`. -/
-theorem TauCeti.tendsto_natCast_sub_half_div_atTop :
-    Tendsto (fun n : ℕ ↦ ((n - n / 2 : ℕ) : ℝ) / n) atTop (𝓝 2⁻¹) := by
-  convert (tendsto_natCast_natDiv_div_atTop (R := ℝ) 2).natCast_sub_div (by norm_num) using 2
-  norm_num

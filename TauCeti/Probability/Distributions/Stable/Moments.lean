@@ -116,15 +116,9 @@ theorem integrable_abs_rpow_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β|
     simp only [stableMeasure_two hβ, true_or, or_true, iff_true]
     exact (memLp_id_ofReal_iff_integrable_abs_rpow hq _).1
       (memLp_id_gaussianReal' _ ENNReal.ofReal_ne_top)
-  have hspos : 0 < (s : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs)
-  have hmap : (stableMeasure α β 1 0).map (fun x ↦ m + (s : ℝ) * x) =
-      stableMeasure α β s m := by
-    simpa [Real.sign_of_pos hspos] using
-      (stableMeasure_map_affine (α := α) (β := β) (s := 1) (m := 0)
-        (a := m) (b := (s : ℝ)) (Or.inl hspos.ne'))
   simp only [hs, htwo, false_or]
-  rw [← hmap, ← memLp_id_ofReal_iff_integrable_abs_rpow hq,
-    memLp_id_map_affine_iff hspos.ne', memLp_id_ofReal_iff_integrable_abs_rpow hq]
+  rw [← stableMeasure_one_zero_map_affine, ← memLp_id_ofReal_iff_integrable_abs_rpow hq,
+    memLp_id_map_affine_iff (NNReal.coe_ne_zero.2 hs), memLp_id_ofReal_iff_integrable_abs_rpow hq]
   exact integrable_abs_rpow_standardStableMeasure_iff ⟨hα.1, lt_of_le_of_ne hα.2 htwo⟩ hβ hq
 
 /-- The fractional absolute central moments of a symmetric stable law: for `0 < q < α`,

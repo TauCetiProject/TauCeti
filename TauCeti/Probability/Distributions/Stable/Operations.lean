@@ -23,8 +23,8 @@ maps and, at a common shape `α`, under convolution.
   parameters it also covers `b = 0`, where both scale and skewness vanish and the law is the
   Dirac mass at `a`; this constant-map identity also follows directly from
   `MeasureTheory.Measure.map_const`. Invalid stable families and all their pushforwards are zero
-  by `stableMeasure_of_invalid` and `MeasureTheory.Measure.map_zero`. Reflection is the case
-  `b = -1`.
+  by `stableMeasure_of_invalid` and `MeasureTheory.Measure.map_zero`. Translation is the case
+  `b = 1`, and reflection is the case `b = -1`.
 * **Convolution.** Two stable laws of common shape `α` convolve to a stable law of the same
   shape. Its scale `s` satisfies `s ^ α = s₁ ^ α + s₂ ^ α`, its skewness is the average of the
   skewnesses weighted by `sᵢ ^ α`, and its `S₁` location `stableS1Location α β s m` is the sum of

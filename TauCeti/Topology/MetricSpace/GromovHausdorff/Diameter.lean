@@ -14,7 +14,12 @@ import TauCeti.Topology.UnitInterval.Distance
 
 A correspondence with a singleton has distortion equal to the full extended diameter of the other
 space. Consequently the distance from a nonempty compact metric space to a point is half its
-diameter. In particular, diameter is `2`-Lipschitz for the Gromov–Hausdorff distance.
+diameter. In particular, diameter is `2`-Lipschitz for the Gromov–Hausdorff distance
+(`TauCeti.abs_diam_sub_diam_le_two_mul_ghDist`).
+
+Since isometric spaces have the same diameter, the diameter is a function
+`GromovHausdorff.GHSpace.diam` on Mathlib's Gromov–Hausdorff space. This function is `2`-Lipschitz
+(`GromovHausdorff.GHSpace.lipschitzWith_diam`), so the diameters of convergent classes converge.
 -/
 
 public section
@@ -66,6 +71,39 @@ theorem abs_diam_sub_diam_le_two_mul_ghDist (X Y : Type*) [MetricSpace X] [Compa
   rw [ghDist_eq_diam_div_two_of_subsingleton, ghDist_eq_diam_div_two_of_subsingleton,
     ← sub_div, abs_div, abs_of_pos (zero_lt_two : (0 : ℝ) < 2)] at h
   exact (div_le_iff₀' zero_lt_two).mp h
+
+/-- The diameter of a Gromov–Hausdorff class. It is computed on any compact metric space in the
+class by `GromovHausdorff.GHSpace.diam_toGHSpace`. -/
+noncomputable def _root_.GromovHausdorff.GHSpace.diam (p : GHSpace) : ℝ :=
+  Metric.diam (univ : Set p.Rep)
+
+/-- The diameter of a class is the diameter of its chosen space. -/
+theorem _root_.GromovHausdorff.GHSpace.diam_def (p : GHSpace) :
+    p.diam = Metric.diam (univ : Set p.Rep) :=
+  (rfl)
+
+/-- The diameter of a class is nonnegative. -/
+theorem _root_.GromovHausdorff.GHSpace.diam_nonneg (p : GHSpace) : 0 ≤ p.diam := by
+  rw [GHSpace.diam_def]
+  exact Metric.diam_nonneg
+
+/-- The diameter of the class of `X` is the diameter of `X`. -/
+@[simp]
+theorem _root_.GromovHausdorff.GHSpace.diam_toGHSpace (X : Type*) [MetricSpace X] [CompactSpace X]
+    [Nonempty X] : (toGHSpace X).diam = Metric.diam (univ : Set X) := by
+  obtain ⟨e⟩ := toGHSpace_eq_toGHSpace_iff_isometryEquiv.1 (toGHSpace X).toGHSpace_rep
+  rw [GHSpace.diam_def, e.diam_univ]
+
+/-- The diameter is a `2`-Lipschitz function of the Gromov–Hausdorff class. -/
+theorem _root_.GromovHausdorff.GHSpace.lipschitzWith_diam : LipschitzWith 2 GHSpace.diam :=
+  .of_dist_le_mul fun p q ↦ by
+    simpa only [Real.dist_eq, dist_ghDist, GHSpace.diam_def, NNReal.coe_ofNat] using
+      abs_diam_sub_diam_le_two_mul_ghDist p.Rep q.Rep
+
+/-- The diameter is a continuous function of the Gromov–Hausdorff class. -/
+@[continuity, fun_prop]
+theorem _root_.GromovHausdorff.GHSpace.continuous_diam : Continuous GHSpace.diam :=
+  GHSpace.lipschitzWith_diam.continuous
 
 /-- The closed unit interval, considered with its full metric carrier, is at Gromov–Hausdorff
 distance one half from a singleton. -/
