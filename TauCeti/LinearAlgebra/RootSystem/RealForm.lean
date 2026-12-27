@@ -54,7 +54,8 @@ Cartan subspace, which differ by the Weyl group, give corresponding lattices.
 
 * `RootPairing.finite_realFormInvolutions`: `θ` is finite when the Weyl group is.
 * `RootPairing.mul_mul_inv_mem_realFormInvolutions`: `θ` is stable under conjugation by `W`.
-* `RootPairing.realFormInvolutions_eq_of_mem`: `θ` depends only on the coset `W ϑ₀`.
+* `RootPairing.realFormInvolutions_mul_left`: `θ` depends only on the coset `W ϑ₀`.
+* `RootPairing.realFormInvolutions_eq_of_mem`: any element of `θ` generates the same `θ`.
 * `RootPairing.smul_eq_neg_of_mem_shiftedLattice`: `Y_ϑ` lies in the `-1`-eigenspace of `ϑ`.
 * `RootPairing.add_negEigenProjection_tmul_mem_shiftedLattice` and
   `RootPairing.exists_sub_eq_negEigenProjection_tmul`: `Y_ϑ` is a coset of `pr_{-ϑ}(X*)`.
