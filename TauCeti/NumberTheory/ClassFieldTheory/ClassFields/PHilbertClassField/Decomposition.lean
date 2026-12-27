@@ -69,7 +69,7 @@ private theorem restrictNormalHom_stabilizer_bijective [IsCyclotomicExtension {p
   obtain ⟨π, hπ, hp⟩ := IsCyclotomicExtension.Rat.exists_prime_forall_natCast_mem_iff p n K
   have hpP : (p : 𝓞 K) ∈ P.under (𝓞 K) := by simpa [Ideal.mem_comap] using hP
   have h := (hp _ inferInstance).1 hpP
-  refine ⟨NumberField.restrictNormalHom_comp_subtype_stabilizer_injective P
+  refine ⟨P.restrictNormalHom_comp_subtype_stabilizer_injective
     (ncard_primesOver_pHilbertClassField_eq_finrank_of_isPrincipal e _
       (by simpa [h] using hπ.ne_zero) ⟨⟨π, h⟩⟩), ?_⟩
   -- Every `σ` fixes the prime of `K` below `P`, the only one above `p`.

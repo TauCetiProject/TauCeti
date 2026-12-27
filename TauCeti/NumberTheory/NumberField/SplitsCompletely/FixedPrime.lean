@@ -33,7 +33,7 @@ fixes only the identity of `Gal(E/K)`
 In a tower `F ⊆ K ⊆ L` with `K/F` normal and `L/K` Galois, let `P` be a prime of `L` lying above a
 prime of `K` that splits completely in `L`. Then restriction to `K` is injective on the
 decomposition group of `P` in `Gal(L/F)`
-(`TauCeti.NumberField.restrictNormalHom_comp_subtype_stabilizer_injective`).
+(`Ideal.restrictNormalHom_comp_subtype_stabilizer_injective`).
 
 Feng, Galatius and Venkatesh use both statements for the `p`-Hilbert class field of `ℚ(ζ_{p ^ n})`,
 where `𝔭 = (1 - ζ)` is principal and so splits completely: the first is the counting argument behind
@@ -117,8 +117,8 @@ theorem existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot {τ : K
 `L`. Then restriction to `K` is injective on the decomposition group of `P` in `Gal(L/F)`. If `L/F`
 is Galois, its image is the decomposition group of the contraction, by
 `Ideal.map_stabilizer_restrictNormalHom`. -/
-theorem restrictNormalHom_comp_subtype_stabilizer_injective {F K L : Type*} [Field F] [Field K]
-    [Field L] [NumberField L] [Algebra F K] [Algebra K L] [Algebra F L] [IsScalarTower F K L]
+theorem _root_.Ideal.restrictNormalHom_comp_subtype_stabilizer_injective {F K L : Type*} [Field F]
+    [Field K] [Field L] [NumberField L] [Algebra F K] [Algebra K L] [Algebra F L] [IsScalarTower F K L]
     [Normal F K] [IsGalois K L] (P : Ideal (𝓞 L)) [P.IsPrime]
     (hsplit : ((P.under (𝓞 K)).primesOver (𝓞 L)).ncard = Module.finrank K L) :
     Function.Injective ((AlgEquiv.restrictNormalHom K : Gal(L/F) →* Gal(K/F)).comp
@@ -131,11 +131,8 @@ theorem restrictNormalHom_comp_subtype_stabilizer_injective {F K L : Type*} [Fie
   intro σ hσ
   rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← MonoidHom.mem_ker,
     ← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom] at hσ
-  obtain ⟨τ, hτ⟩ := hσ
-  have hτP : τ ∈ stabilizer Gal(L/K) P := by
-    rw [mem_stabilizer_iff, ← AlgEquiv.restrictScalars_smul_ideal (R := F)]
-    exact (congrArg (· • P) hτ).trans σ.property
-  rw [hsplit, Subgroup.mem_bot] at hτP
-  exact Subtype.ext (by rw [← hτ, hτP, map_one, Subgroup.coe_one])
+  have h := Ideal.map_stabilizer_restrictScalarsHom (K := F) (M := K) P
+  rw [hsplit, Subgroup.map_bot] at h
+  exact Subtype.ext (Subgroup.mem_bot.1 (h.ge ⟨σ.property, hσ⟩))
 
 end TauCeti.NumberField
