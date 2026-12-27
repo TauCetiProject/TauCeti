@@ -191,7 +191,7 @@ theorem principalCharacterRadius_le_iff_of_generators
     principalCharacterRadius κ ≤ B ↔ ∀ i, ‖(κ (u i) : R) - 1‖ ≤ B := by
   rw [principalCharacterRadius_le_iff]
   have h := MonoidHom.forall_norm_sub_one_le_iff_of_generators _
-    (continuous_restrict_principalUnits κ) hu hB hB'
+    κ.continuous_unitsVal_comp_subtype hu hB hB'
   rw [Subtype.forall] at h
   exact h
 
@@ -207,7 +207,7 @@ theorem principalCharacterRadius_lt_iff_of_generators
   obtain ⟨v, hv, he⟩ := exists_norm_sub_one_eq_principalCharacterRadius κ
   rw [← he]
   exact (MonoidHom.forall_norm_sub_one_lt_iff_of_generators _
-    (continuous_restrict_principalUnits κ) hu hB hB').mpr h ⟨v, hv⟩
+    κ.continuous_unitsVal_comp_subtype hu hB hB').mpr h ⟨v, hv⟩
 
 end Generators
 

@@ -40,7 +40,7 @@ theorem exists_forall_principalCharacterRadius_lt_amiceRadius
     (hlt : ∀ i x, ‖(κ x (u i) : R) - 1‖ < 1) :
     ∃ h, ∀ x, principalCharacterRadius (κ x) < amiceRadius p h := by
   obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius_of_generators
-    (p := p) hu _ (fun x ↦ continuous_restrict_principalUnits (κ x)) hc hlt
+    (p := p) hu _ (fun x ↦ (κ x).continuous_unitsVal_comp_subtype) hc hlt
   refine ⟨h, fun x ↦ ?_⟩
   obtain ⟨v, hv, he⟩ := exists_norm_sub_one_eq_principalCharacterRadius (κ x)
   rw [← he]

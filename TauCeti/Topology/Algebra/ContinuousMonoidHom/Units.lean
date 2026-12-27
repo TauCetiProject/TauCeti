@@ -16,9 +16,10 @@ A continuous monoid homomorphism `f : M →ₜ* N` induces the continuous homomo
 bundles the induced map only for continuous multiplicative equivalences
 (`Units.mapContinuousMulEquiv`).
 
-## Main definitions
+## Main declarations
 
 * `ContinuousMonoidHom.unitsVal`: a units-valued homomorphism viewed in the ambient monoid.
+* `ContinuousMonoidHom.continuous_unitsVal_comp_subtype`: continuity on subgroups.
 * `ContinuousMonoidHom.unitsMap`: the continuous homomorphism of unit groups induced by a
   continuous monoid homomorphism.
 -/
@@ -36,6 +37,13 @@ def unitsVal (χ : M →ₜ* Nˣ) : M →ₜ* N :=
 @[simp]
 theorem unitsVal_apply (χ : M →ₜ* Nˣ) (x : M) : χ.unitsVal x = (χ x : N) :=
   (rfl)
+
+/-- Restricting a continuous units-valued homomorphism to a subgroup and viewing its
+values in the ambient monoid gives a continuous monoid homomorphism. -/
+theorem continuous_unitsVal_comp_subtype {G : Type*} [Group G] [TopologicalSpace G]
+    (κ : G →ₜ* Nˣ) {H : Subgroup G} :
+    Continuous ((Units.coeHom N).comp (κ.toMonoidHom.comp H.subtype)) :=
+  κ.unitsVal.continuous.comp continuous_subtypeVal
 
 @[simp]
 theorem unitsVal_one : (1 : M →ₜ* Nˣ).unitsVal = 1 := by

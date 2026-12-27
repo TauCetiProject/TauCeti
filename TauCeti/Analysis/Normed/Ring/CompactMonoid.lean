@@ -114,12 +114,8 @@ theorem forall_norm_sub_one_lt_iff_of_generators (χ : G →* R) (hχ : Continuo
     simp only [S, Subgroup.coe_set_mk, Submonoid.coe_set_mk, Subsemigroup.coe_set_mk,
       ← dist_eq_norm]
     exact (IsUltrametricDist.isClosed_ball 1 B).preimage hχ
-  have hle : Subgroup.closure (Set.range u) ≤ S := by
-    rw [Subgroup.closure_le]
-    exact Set.forall_mem_range.mpr h
-  have htop := Subgroup.topologicalClosure_minimal _ hle hc
-  rw [hu] at htop
-  exact htop (Subgroup.mem_top g)
+  exact (MonoidHom.range_le_iff_of_topologicalClosure_closure_eq_top
+    (f := MonoidHom.id G) hu continuous_id hc).mpr (Set.forall_mem_range.mpr h) ⟨g, rfl⟩
 
 end MonoidHom
 

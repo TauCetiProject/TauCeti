@@ -223,10 +223,8 @@ theorem _root_.MonoidHom.forall_mem_iff_of_generators [CompactSpace G]
     (Subgroup.dense_iff_topologicalClosure_eq_top.mpr hu)
   have hle : Submonoid.closure (Set.range u) ≤ S.comap χ :=
     Submonoid.closure_le.mpr (Set.forall_mem_range.mpr h)
-  have hc : IsClosed (S.comap χ : Set G) := by
-    rw [Submonoid.coe_comap]
-    exact hS.preimage hχ
-  exact Submonoid.mem_comap.mp (closure_minimal (SetLike.coe_subset_coe.mpr hle) hc (hd g))
+  have hm : Set.MapsTo χ (Submonoid.closure (Set.range u) : Set G) S := hle
+  exact hm.closure_left hχ hS (hd g)
 
 omit [IsTopologicalGroup H] in
 /-- The range of a continuous homomorphism lies in a closed subgroup exactly when a topological
