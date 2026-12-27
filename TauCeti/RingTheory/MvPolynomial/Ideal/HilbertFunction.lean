@@ -148,6 +148,10 @@ coset to a finite union of cosets in W00, Lemma 5.10.
   `r! g_r ≤ c (r + 1)! f_{r+1}`.
 * `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_sup_span_singleton_eq_zero_or_natDegree_lt`:
   `g = 0` or `deg g < deg f`.
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_mul_le`,
+  `TauCeti.MvPolynomial.mul_coeff_multiWeightHilbertPolynomial_le_of_mul_le`: a shifted bound
+  `a H(J; T) ≤ H(I; T + c • D)` with `a > 0` gives the degree bound along the ray and
+  `a (f_J)_r ≤ (f_I)_r` when `deg f_I ≤ r`.
 * `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_le`,
   `TauCeti.MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le`: for `I ≤ J` and
   `deg f_I ≤ r`, `deg f_J ≤ r` and `(f_J)_r ≤ (f_I)_r`.

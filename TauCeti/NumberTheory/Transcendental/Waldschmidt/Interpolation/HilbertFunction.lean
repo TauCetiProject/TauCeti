@@ -63,12 +63,19 @@ cosets, and `r!` times the leading coefficient is its normalized multidegree `�
 bounds it, multiplied by the multiplicity factor `(S₀ + ℓ choose ℓ)`, by the normalized
 multidegree `H(G; T)` of the ambient group.
 
+Translations and the invariant derivation preserve the bidegree filtration, so the
+differential-translation ideal has generators in the bidegree of its initial polynomial.
+The ambient coefficient is `𝓗(G; T) = (n + 2) T₀^(n+1) T₁`, including zero bidegrees. These
+results feed Philippon's upper bound in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Degree`.
+
 The stabilizer argument producing `G*` (W00 §8.4.1) and the final full-rank assembly of the
 interpolation matrix are not treated here.
 
 ## Main definitions
 
 * `TauCeti.waldschmidtWeight`: the bidegree weights on `K[z₀, …, zₙ, Y]`.
+* `Submodule.waldschmidtMultidegree`: the normalized multidegree of `U × μ_N`.
 
 ## Main results
 
@@ -79,9 +86,11 @@ interpolation matrix are not treated here.
 * `TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`,
   `TauCeti.leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`: the degree and
   leading coefficient of the Hilbert–Samuel polynomial of a finite intersection of coset ideals.
-
 * `Submodule.coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`: the coefficient at
   the coset dimension for a finite family with repetitions, including the empty family.
+* `Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`:
+  its factorial normalization is the number of distinct cosets times their multidegree.
+* `Submodule.waldschmidtMultidegree_top`: the multidegree of the ambient group.
 * `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the ambient
   coefficient `𝓗(G; T)`, including zero entries of `T`.
 * `TauCeti.waldschmidtGroupTranslate_mem_multiWeightFiltration`,
@@ -403,7 +412,7 @@ theorem multiWeightHilbertFunction_waldschmidtCosetIdeal (U : Submodule K (Fin (
 /-- The Hilbert–Samuel polynomial of a coset ideal along `t • D`. -/
 private theorem multiWeightHilbertPolynomial_waldschmidtCosetIdeal
     (U : Submodule K (Fin (n + 1) → K)) (N : ℕ) (u : Fin (n + 1) → K) (a : K) {D : Fin 2 → ℕ}
-    (hD : D 1 ≠ 0) :
+    (hD : N ≠ 0 → D 1 ≠ 0) :
     MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
         (U.waldschmidtCosetIdeal N u a) D =
       (Polynomial.preHilbertPoly ℚ (finrank K U) 0).comp (Polynomial.C (D 0 : ℚ) * Polynomial.X) *
@@ -425,7 +434,7 @@ private theorem multiWeightHilbertPolynomial_waldschmidtCosetIdeal
     push_cast
     ring
   · have hmin : min (t * D 1 + 1) N = N :=
-      min_eq_right (ht.trans (Nat.le_mul_of_pos_right t (Nat.pos_of_ne_zero hD)) |>.trans
+      min_eq_right (ht.trans (Nat.le_mul_of_pos_right t (Nat.pos_of_ne_zero (hD hN))) |>.trans
         (Nat.le_succ _))
     simp only [hN, ite_false, Pi.smul_apply, smul_eq_mul, hmin, Polynomial.eval_C]
     push_cast
@@ -443,7 +452,7 @@ private theorem sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD : D 1
           (Polynomial.C (D 0 : ℚ) * Polynomial.X) *
           if N = 0 then Polynomial.C (D 1 : ℚ) * Polynomial.X + Polynomial.C 1
           else Polynomial.C (N : ℚ)) := by
-  simp_rw [multiWeightHilbertPolynomial_waldschmidtCosetIdeal U N _ _ hD]
+  simp_rw [multiWeightHilbertPolynomial_waldschmidtCosetIdeal U N _ _ (fun _ ↦ hD)]
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Polynomial.C_eq_natCast]
 
 omit [Fintype ι] in
@@ -637,6 +646,33 @@ theorem waldschmidtMultidegree_of_ne_zero (U : Submodule K (Fin (n + 1) → K)) 
     (hN : N ≠ 0) (T : Fin 2 → ℕ) : waldschmidtMultidegree U N T = T 0 ^ finrank K U * N :=
   ite_eq_right hN
 
+/-- The normalized multidegree of the full additive group times the torus. -/
+theorem waldschmidtMultidegree_top (T : Fin 2 → ℕ) :
+    (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 T =
+      (n + 2) * T 0 ^ (n + 1) * T 1 := by
+  simp only [waldschmidtMultidegree_zero, finrank_top, Module.finrank_fin_fun]
+
+/-- The coefficient at the coset dimension, multiplied by its factorial, is the number of
+distinct cosets times their normalized multidegree, including for the empty family. -/
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
+    {ι : Type*} [Finite ι] (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
+    (u : ι → Fin (n + 1) → K) (a : ι → K) {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0) :
+    ((finrank K U + if N = 0 then 1 else 0).factorial : ℚ) *
+        (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
+          (⨅ i, U.waldschmidtCosetIdeal N (u i) (a i)) T).coeff
+          (finrank K U + if N = 0 then 1 else 0) =
+      (range fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)).ncard *
+        U.waldschmidtMultidegree N T := by
+  rw [coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal U N u a hT]
+  have hf : ((finrank K U).factorial : ℚ) ≠ 0 := by positivity
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [↓reduceIte, waldschmidtMultidegree_zero, Nat.factorial_succ]
+    push_cast
+    field_simp
+  · simp only [hN, ↓reduceIte, add_zero, waldschmidtMultidegree_of_ne_zero U hN]
+    push_cast
+    field_simp
+
 end Submodule
 
 namespace TauCeti
@@ -661,16 +697,8 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot (
       (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) T =
       (Polynomial.preHilbertPoly ℚ (n + 1) 0).comp (Polynomial.C (T 0 : ℚ) * Polynomial.X) *
         (Polynomial.C (T 1 : ℚ) * Polynomial.X + 1) := by
-    refine MvPolynomial.multiWeightHilbertPolynomial_eq_of_eventually
-      (Filter.Eventually.of_forall fun t ↦ ?_)
-    rw [hbot, multiWeightHilbertFunction_waldschmidtCosetIdeal]
-    simp only [finrank_top, Module.finrank_fin_fun, ↓reduceIte, Pi.smul_apply, smul_eq_mul,
-      Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_comp, Polynomial.eval_C,
-      Polynomial.eval_X, Polynomial.eval_one]
-    rw [mul_comm (T 0 : ℚ), ← Nat.cast_mul,
-      Polynomial.preHilbertPoly_eq_choose_add_sub ℚ (n + 1) (Nat.zero_le _), Nat.sub_zero]
-    push_cast
-    ring
+    rw [hbot, multiWeightHilbertPolynomial_waldschmidtCosetIdeal _ 0 _ _ (absurd rfl ·)]
+    simp only [finrank_top, Module.finrank_fin_fun, ↓reduceIte, Polynomial.C_1]
   have hcoeff : (Polynomial.preHilbertPoly ℚ (n + 1) 0).coeff (n + 2) = 0 :=
     Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [Polynomial.natDegree_preHilbertPoly]; omega)
   rw [hpoly, mul_add, mul_one, ← mul_assoc]
