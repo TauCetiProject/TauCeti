@@ -27,8 +27,9 @@ with their iterates (`Option.iterate_apply_eq_map`).
 
 A property that holds at the start and passes along each step holds at the end of a trajectory
 (`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
-`n` steps (`Option.eq_add_nsmul_of_iterate_eq_some`), and a function that no step lowers is not
-lowered along a trajectory (`Option.le_of_iterate_eq_some`).
+`n` steps (`Option.eq_add_nsmul_of_iterate_eq_some`), a function that drops by `d` along each step
+drops by `n • d` along `n` steps (`Option.add_nsmul_eq_of_iterate_eq_some`), and a function that no
+step lowers is not lowered along a trajectory (`Option.le_of_iterate_eq_some`).
 
 A trajectory stops if its length is bounded above
 (`Option.exists_iterate_eq_none_of_isSome_imp_le`), and all trajectories stop if the map lowers a
@@ -119,6 +120,14 @@ theorem eq_add_nsmul_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Op
     (h : iterate g n x = some y) : s y = s x + n • d :=
   iterate_induction (p := fun n y => s y = s x + n • d) (by rw [zero_nsmul, add_zero])
     (fun n y z hyz hy => by rw [hs y z hyz, hy, succ_nsmul, add_assoc]) h
+
+/-- If a function `s` drops by `d` along each step of a partial map `g`, then it drops by `n • d`
+along `n` steps. -/
+theorem add_nsmul_eq_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Option α} {s : α → A}
+    {d : A} (hs : ∀ x y, g x = some y → s y + d = s x) {n : ℕ} {x y : α}
+    (h : iterate g n x = some y) : s y + n • d = s x :=
+  iterate_induction (p := fun n y => s y + n • d = s x) (by rw [zero_nsmul, add_zero])
+    (fun n y z hyz hy => by rw [succ_nsmul', ← add_assoc, hs y z hyz, hy]) h
 
 /-- If no step of a partial map `g` lowers a function `s`, then its iterates do not lower `s`. -/
 theorem le_of_iterate_eq_some {β : Type*} [Preorder β] {g : α → Option α} {s : α → β}

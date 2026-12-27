@@ -22,27 +22,32 @@ The classes of the `G b` with `ε b + φ b = l` are a basis of `W l / W (l + 1)`
 Let `F` be an endomorphism of `V` that maps `W l` and `W (l + 1)` into themselves. It induces an
 endomorphism of `W l / W (l + 1)`, namely `Submodule.Subquotient.map F`. Let `f` be a partial map
 from `B` to itself, and let `F (G b)` be a multiple `a • G (fᵏ b)` up to a combination of the
-`G b'` with `ε b' + φ b' > l`, where `ε b + φ b = l`. Then the induced endomorphism maps the class
-of `G b` to `a` times the class of `G (fᵏ b)`, or to `0` if `fᵏ b` is not defined.
+`G b'` with `ε b' + φ b' > l`, where `ε b + φ b = l`. If `fᵏ b` is defined and also has
+`ε (fᵏ b) + φ (fᵏ b) = l`, then the induced endomorphism maps the class of `G b` to `a` times the
+class of `G (fᵏ b)`. If `fᵏ b` is not defined, then it maps the class of `G b` to `0`.
 
 Such a formula at the `b` with `ε b + φ b = l` does not imply that `F` maps `W l` and `W (l + 1)`
 into themselves, which is a separate hypothesis. Both follow if the formula holds for every `b`, up
 to a combination of the `G b'` with `ε b' + φ b' > ε b + φ b`, and `f` does not lower `ε + φ`:
 see `TauCeti.apply_mem_span_le_stringLength`, at `l` and at `l + 1`.
 
-Now let `f` raise `ε` by one and lower `φ` by one, let `e` go back along the steps of `f`, and let
-`x j` be the class of `G (fʲ b₀)`, for a `b₀` with `ε b₀ + φ b₀ = l`. If the multiple is
-`c (ε b) • G (fᵏ b)` for `F`, and `c (φ b) • G (eᵏ b)` for an endomorphism `E`, then the induced
-endomorphisms satisfy `F (x j) = c (ε b₀ + j) • x (j + k)` and
-`E (x (j + k)) = c (φ b₀ - (j + k)) • x j`.
+Now let `f` raise `ε` by one and lower `φ` by one, and let `e` go back along the steps of `f`. Then
+`f` preserves `ε + φ`. Let `ε b₀ + φ b₀ = l`, and let `x j` be the class of `G (fʲ b₀)`, for the `j`
+for which `fʲ b₀` is defined. If the multiple is `c (ε b) • G (fᵏ b)` for `F`, and
+`c (φ b) • G (eᵏ b)` for an endomorphism `E`, then the induced endomorphisms satisfy
+`F (x j) = c (ε b₀ + j) • x (j + k)` and `E (x (j + k)) = c (φ b₀ - (j + k)) • x j`.
 
-For the `k`-th divided powers of the operators of a simple root on a module with a global basis,
-`c m = [m + k choose k]`. By `TauCeti.dividedPower_apply_sub_mem_span` and
-`TauCeti.apply_sub_mem_span_stringLength_lt`, the formula for every `b` follows from the one for
-`k = 1`, which is not proved here. If `b₀` is the upper end of its string, so that `ε b₀ = 0` and
-`φ b₀ = l`, the results are `F (x j) = [j + k choose k] • x (j + k)` and
-`E (x (j + k)) = [l - j choose k] • x j`. These are the formulas for the Weyl lattice of highest
-weight `l` in rank one.
+An example is a module with a lower global basis, where `F` and `E` are the `k`-th divided powers of
+the operators of a simple root, and `c m = [m + k choose k]`. The formulas for `k = 1` are not
+proved here. Let the divided powers satisfy the recursion `F 0 = 1` and
+`F 1 ∘ F j = [j + 1] F (j + 1)` for `j < k`, let `[1], …, [k]` be nonzerodivisors in `A`, and let
+`F k` lower the weight `φ - ε` by `2 k`. Then the formula for `F k` at every `b` follows from the
+one for `F 1` by `TauCeti.dividedPower_apply_sub_mem_span` and
+`TauCeti.apply_sub_mem_span_stringLength_lt`, and similarly for `E k`, with `ε` and `φ` exchanged.
+This does not apply if one of `[1], …, [k]` is a zero divisor, as can happen at a root of unity. If
+`b₀` is the upper end of its string, so that `ε b₀ = 0` and `φ b₀ = l`, the results are
+`F (x j) = [j + k choose k] • x (j + k)` and `E (x (j + k)) = [l - j choose k] • x j`. These are the
+formulas for the Weyl lattice of highest weight `l` in rank one.
 
 ## Main definitions
 
@@ -117,9 +122,9 @@ variable (h₁ : span A (G '' {b | l ≤ ε b + φ b}) ≤ (span A (G '' {b | l 
   (h₂ : span A (G '' {b | l < ε b + φ b}) ≤ (span A (G '' {b | l < ε b + φ b})).comap F)
 
 /-- Let `F` be an endomorphism that maps the spans of the `G b` with `ε b + φ b ≥ l` and of those
-with `ε b + φ b > l` into themselves. If `F (G b)` is `a • G (fᵏ b)` up to a combination of the
-`G b'` with `ε b' + φ b' > l`, then the induced endomorphism of the quotient maps the basis vector
-at `b` to `a` times the one at `fᵏ b`. -/
+with `ε b + φ b > l` into themselves. Let `fᵏ b = b'`, where `ε + φ` is `l` both at `b` and at `b'`.
+If `F (G b)` is `a • G b'` up to a combination of the `G b''` with `ε b'' + φ b'' > l`, then the
+induced endomorphism of the quotient maps the basis vector at `b` to `a` times the one at `b'`. -/
 theorem map_stringLengthQuotientBasis_of_iterate_eq_some {a : A} {k : ℕ}
     {b b' : {b // ε b + φ b = l}} (hb : Option.iterate f k b = some b'.val)
     (hF : F (G b) - a • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b | l < ε b + φ b})) :
@@ -127,13 +132,14 @@ theorem map_stringLengthQuotientBasis_of_iterate_eq_some {a : A} {k : ℕ}
       a • stringLengthQuotientBasis ε φ G l b' := by
   rw [hb, Option.elim_some] at hF
   rw [stringLengthQuotientBasis_apply, stringLengthQuotientBasis_apply, Subquotient.map_mk,
-    ← Submodule.Quotient.mk_smul, Subquotient.mk_eq_mk_iff]
+    ← Submodule.Quotient.mk_smul, Subquotient.mk_eq_mk_iff, Submodule.coe_smul]
   exact hF
 
 /-- Let `F` be an endomorphism that maps the spans of the `G b` with `ε b + φ b ≥ l` and of those
-with `ε b + φ b > l` into themselves. If `F (G b)` is `a • G (fᵏ b)` up to a combination of the
-`G b'` with `ε b' + φ b' > l`, and `fᵏ b` is not defined, then the induced endomorphism of the
-quotient maps the basis vector at `b` to `0`. -/
+with `ε b + φ b > l` into themselves. Let `ε b + φ b = l`, and let `fᵏ b` be not defined. If
+`F (G b)` is a combination of the `G b'` with `ε b' + φ b' > l`, then the induced endomorphism of
+the quotient maps the basis vector at `b` to `0`. The hypothesis on `F (G b)` has the same form as
+in `TauCeti.map_stringLengthQuotientBasis_of_iterate_eq_some`. -/
 theorem map_stringLengthQuotientBasis_of_iterate_eq_none {a : A} {k : ℕ}
     {b : {b // ε b + φ b = l}} (hb : Option.iterate f k b = none)
     (hF : F (G b) - a • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b | l < ε b + φ b})) :
@@ -146,26 +152,18 @@ end Induced
 
 section String
 
-/-- A function that `f` lowers by one is lowered by `j` along `j` steps. -/
-private theorem add_eq_of_iterate_eq_some (hφ : ∀ {b b'}, f b = some b' → φ b = φ b' + 1) {j : ℕ}
-    {b b' : B} (h : Option.iterate f j b = some b') : φ b = φ b' + j := by
-  have h' := Option.eq_add_nsmul_of_iterate_eq_some (s := fun b => (φ b : ℤ)) (d := -1)
-    (fun x y hxy => by have := hφ hxy; omega) h
-  rw [smul_neg, nsmul_one] at h'
-  omega
-
-variable {c : ℕ → A} {j k : ℕ} {b₀ b b' : {b // ε b + φ b = l}}
+variable {c : ℕ → A} {j k : ℕ} {b₀ : B} {b b' : {b // ε b + φ b = l}}
 
 /-- **The lowering operator on a string.** Let `F` be an endomorphism that maps the spans of the
-`G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves, and let `F (G b)` be
-`c (ε b) • G (fᵏ b)` up to a combination of the latter, for every `b` with `ε b + φ b = l`. Let `f`
-raise `ε` by one. Then the induced endomorphism of the quotient maps the basis vector at
-`b = fʲ b₀` to `c (ε b₀ + j)` times the one at `b' = fᵏ b`. -/
+`G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves. Let `b = fʲ b₀` and
+`b' = fᵏ b`, where `ε + φ` is `l` both at `b` and at `b'`, and let `f` raise `ε` by one. If
+`F (G b)` is `c (ε b) • G b'` up to a combination of the `G b''` with `ε b'' + φ b'' > l`, then the
+induced endomorphism of the quotient maps the basis vector at `b` to `c (ε b₀ + j)` times the one at
+`b'`. -/
 theorem map_stringLengthQuotientBasis_lowering
     (h₁ : span A (G '' {b | l ≤ ε b + φ b}) ≤ (span A (G '' {b | l ≤ ε b + φ b})).comap F)
     (h₂ : span A (G '' {b | l < ε b + φ b}) ≤ (span A (G '' {b | l < ε b + φ b})).comap F)
-    (hF : ∀ b, ε b + φ b = l → F (G b) - c (ε b) • (Option.iterate f k b).elim 0 G ∈
-      span A (G '' {b | l < ε b + φ b}))
+    (hF : F (G b) - c (ε b) • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b | l < ε b + φ b}))
     (hε : ∀ {b b'}, f b = some b' → ε b' = ε b + 1)
     (hb : Option.iterate f j b₀ = some b.val) (hb' : Option.iterate f k b = some b'.val) :
     Subquotient.map F h₁ h₂ (stringLengthQuotientBasis ε φ G l b) =
@@ -173,63 +171,65 @@ theorem map_stringLengthQuotientBasis_lowering
   have h := Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => hε) hb
   rw [smul_eq_mul, mul_one] at h
   rw [← h]
-  exact map_stringLengthQuotientBasis_of_iterate_eq_some h₁ h₂ hb' (hF b b.property)
+  exact map_stringLengthQuotientBasis_of_iterate_eq_some h₁ h₂ hb' hF
 
 /-- **The lowering operator beyond the end of a string.** Let `F` be an endomorphism that maps the
-spans of the `G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves, and let
-`F (G b)` be `c (ε b) • G (fᵏ b)` up to a combination of the latter, for every `b` with
-`ε b + φ b = l`. Let `f` lower `φ` by one. If `φ b₀ < j + k`, then the induced endomorphism of the
-quotient maps the basis vector at `b = fʲ b₀` to `0`. -/
+spans of the `G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves. Let
+`b = fʲ b₀` with `ε b + φ b = l`, let `f` lower `φ` by one, and let `φ b₀ < j + k`, so that `fᵏ b`
+is not defined. If `F (G b)` is a combination of the `G b'` with `ε b' + φ b' > l`, then the induced
+endomorphism of the quotient maps the basis vector at `b` to `0`. The hypothesis on `F (G b)` has
+the same form as in `TauCeti.map_stringLengthQuotientBasis_lowering`. -/
 theorem map_stringLengthQuotientBasis_lowering_eq_zero
     (h₁ : span A (G '' {b | l ≤ ε b + φ b}) ≤ (span A (G '' {b | l ≤ ε b + φ b})).comap F)
     (h₂ : span A (G '' {b | l < ε b + φ b}) ≤ (span A (G '' {b | l < ε b + φ b})).comap F)
-    (hF : ∀ b, ε b + φ b = l → F (G b) - c (ε b) • (Option.iterate f k b).elim 0 G ∈
-      span A (G '' {b | l < ε b + φ b}))
+    (hF : F (G b) - c (ε b) • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b | l < ε b + φ b}))
     (hφ : ∀ {b b'}, f b = some b' → φ b = φ b' + 1)
     (hb : Option.iterate f j b₀ = some b.val) (hjk : φ b₀ < j + k) :
     Subquotient.map F h₁ h₂ (stringLengthQuotientBasis ε φ G l b) = 0 := by
-  refine map_stringLengthQuotientBasis_of_iterate_eq_none h₁ h₂ ?_ (hF b b.property)
+  refine map_stringLengthQuotientBasis_of_iterate_eq_none h₁ h₂ ?_ hF
   refine Option.eq_none_iff_forall_ne_some.2 fun b' hb' => ?_
-  have h := add_eq_of_iterate_eq_some hφ hb
-  have h' := add_eq_of_iterate_eq_some hφ hb'
+  have h := Option.add_nsmul_eq_of_iterate_eq_some (fun _ _ hf => (hφ hf).symm) hb
+  have h' := Option.add_nsmul_eq_of_iterate_eq_some (fun _ _ hf => (hφ hf).symm) hb'
+  rw [smul_eq_mul, mul_one] at h h'
   omega
 
 /-- **The raising operator on a string.** Let `E` be an endomorphism that maps the spans of the
-`G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves, and let `E (G b)` be
-`c (φ b) • G (eᵏ b)` up to a combination of the latter, for every `b` with `ε b + φ b = l`. Let `f`
-lower `φ` by one, and let `e` go back along the steps of `f`. Then the induced endomorphism of the
-quotient maps the basis vector at `b' = fᵏ b` to `c (φ b₀ - (j + k))` times the one at
-`b = fʲ b₀`. -/
+`G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves. Let `b = fʲ b₀` and
+`b' = fᵏ b`, where `ε + φ` is `l` both at `b` and at `b'`, let `f` lower `φ` by one, and let `e` go
+back along the steps of `f`, so that `eᵏ b' = b`. If `E (G b')` is `c (φ b') • G b` up to a
+combination of the `G b''` with `ε b'' + φ b'' > l`, then the induced endomorphism of the quotient
+maps the basis vector at `b'` to `c (φ b₀ - (j + k))` times the one at `b`. -/
 theorem map_stringLengthQuotientBasis_raising
     (h₁ : span A (G '' {b | l ≤ ε b + φ b}) ≤ (span A (G '' {b | l ≤ ε b + φ b})).comap E)
     (h₂ : span A (G '' {b | l < ε b + φ b}) ≤ (span A (G '' {b | l < ε b + φ b})).comap E)
-    (hE : ∀ b, ε b + φ b = l → E (G b) - c (φ b) • (Option.iterate e k b).elim 0 G ∈
+    (hE : E (G b') - c (φ b') • (Option.iterate e k b').elim 0 G ∈
       span A (G '' {b | l < ε b + φ b}))
     (hφ : ∀ {b b'}, f b = some b' → φ b = φ b' + 1) (hef : ∀ {b b'}, f b = some b' → e b' = some b)
     (hb : Option.iterate f j b₀ = some b.val) (hb' : Option.iterate f k b = some b'.val) :
     Subquotient.map E h₁ h₂ (stringLengthQuotientBasis ε φ G l b') =
       c (φ b₀ - (j + k)) • stringLengthQuotientBasis ε φ G l b := by
-  have h := add_eq_of_iterate_eq_some hφ hb
-  have h' := add_eq_of_iterate_eq_some hφ hb'
+  have h := Option.add_nsmul_eq_of_iterate_eq_some (fun _ _ hf => (hφ hf).symm) hb
+  have h' := Option.add_nsmul_eq_of_iterate_eq_some (fun _ _ hf => (hφ hf).symm) hb'
+  rw [smul_eq_mul, mul_one] at h h'
   rw [show φ b₀ - (j + k) = φ b' by omega]
   exact map_stringLengthQuotientBasis_of_iterate_eq_some h₁ h₂
-    (Option.iterate_eq_some_of_iterate_eq_some (fun _ _ => hef) hb') (hE b' b'.property)
+    (Option.iterate_eq_some_of_iterate_eq_some (fun _ _ => hef) hb') hE
 
 /-- **The raising operator beyond the end of a string.** Let `E` be an endomorphism that maps the
-spans of the `G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves, and let
-`E (G b)` be `c (φ b) • G (eᵏ b)` up to a combination of the latter, for every `b` with
-`ε b + φ b = l`. Let `e` go back along the steps of `f`, and let `b₀` be the upper end of its
-string, that is, `e b₀` is not defined. If `j < k`, then the induced endomorphism of the quotient
-maps the basis vector at `b = fʲ b₀` to `0`. -/
+spans of the `G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves. Let
+`b = fʲ b₀` with `ε b + φ b = l`, let `e` go back along the steps of `f`, let `b₀` be the upper end
+of its string, that is, `e b₀` is not defined, and let `j < k`, so that `eᵏ b` is not defined. If
+`E (G b)` is a combination of the `G b'` with `ε b' + φ b' > l`, then the induced endomorphism of
+the quotient maps the basis vector at `b` to `0`. The hypothesis on `E (G b)` has the same form as
+in `TauCeti.map_stringLengthQuotientBasis_raising`. -/
 theorem map_stringLengthQuotientBasis_raising_eq_zero
     (h₁ : span A (G '' {b | l ≤ ε b + φ b}) ≤ (span A (G '' {b | l ≤ ε b + φ b})).comap E)
     (h₂ : span A (G '' {b | l < ε b + φ b}) ≤ (span A (G '' {b | l < ε b + φ b})).comap E)
-    (hE : ∀ b, ε b + φ b = l → E (G b) - c (φ b) • (Option.iterate e k b).elim 0 G ∈
-      span A (G '' {b | l < ε b + φ b}))
+    (hE : E (G b) - c (φ b) • (Option.iterate e k b).elim 0 G ∈ span A (G '' {b | l < ε b + φ b}))
     (hef : ∀ {b b'}, f b = some b' → e b' = some b) (he : e b₀ = none)
     (hb : Option.iterate f j b₀ = some b.val) (hjk : j < k) :
     Subquotient.map E h₁ h₂ (stringLengthQuotientBasis ε φ G l b) = 0 := by
-  refine map_stringLengthQuotientBasis_of_iterate_eq_none h₁ h₂ ?_ (hE b b.property)
+  refine map_stringLengthQuotientBasis_of_iterate_eq_none h₁ h₂ ?_ hE
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hjk
   rw [add_assoc, Option.iterate_add,
     Option.iterate_eq_some_of_iterate_eq_some (fun _ _ => hef) hb, Option.bind_some,
