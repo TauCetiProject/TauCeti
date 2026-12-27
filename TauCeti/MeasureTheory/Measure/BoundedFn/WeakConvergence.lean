@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
 
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.BoundedFn.Tight
-import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Weak convergence in `ℓ^∞(T)` via marginals and equicontinuity
@@ -138,23 +137,6 @@ private theorem exists_abs_sub_gt_of_lt_norm_sub_piecewise {S : Finset T} {π : 
 end BoundedFn
 
 /-! ### Convergence from marginals and asymptotic uniform equicontinuity -/
-
-/-- Open-set portmanteau upper bound: if `X i` converges weakly to `L` along a non-trivial filter,
-`G` is open, and eventually `(μ i).real (X i ⁻¹' G) ≤ c`, then `L G ≤ ENNReal.ofReal c`. -/
-private theorem TendstoInOuterDistribution.measure_le_of_eventually_measureReal_le
-    {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {l : Filter ι} [l.NeBot]
-    {X : ∀ i, Ω i → E} {L : Measure E} (h : TendstoInOuterDistribution X l L μ)
-    {G : Set E} (hG : IsOpen G) {c : ℝ} (hle : ∀ᶠ i in l, (μ i).real (X i ⁻¹' G) ≤ c) :
-    L G ≤ ENNReal.ofReal c := by
-  have := h.isProbabilityMeasure
-  refine (tendstoInOuterDistribution_iff_le_liminf.1 h G hG).trans ?_
-  refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
-  obtain ⟨i, hi1, hi2⟩ := (hb.and hle).exists
-  have hinner : 1 - μ i (X i ⁻¹' Gᶜ) ≤ μ i (X i ⁻¹' G) := by
-    simpa only [preimage_compl] using (μ i).one_sub_measure_compl_le (X i ⁻¹' G)
-  calc b ≤ μ i (X i ⁻¹' G) := hi1.trans hinner
-    _ ≤ ENNReal.ofReal c := by rw [← ofReal_measureReal]; exact ENNReal.ofReal_le_ofReal hi2
 
 /-- If `X i` converges weakly to `L` and is asymptotically uniformly `ρ`-equicontinuous, then `L`
 is concentrated on `UC(T, ρ)`. -/
@@ -489,8 +471,8 @@ theorem tendstoInOuterDistribution_of_marginal_of_equicontinuous
   rcases l.eq_or_neBot with rfl | hl
   · refine ⟨Measure.dirac 0, inferInstance, ?_, ?_,
       tendstoInOuterDistribution_iff.2 fun _ ↦ tendsto_bot⟩
-    · exact isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun _ _ ↦
-        ⟨{0}, isCompact_singleton, by rintro _ rfl; simp⟩
+    · simpa using isTightMeasureSet_range_dirac_iff.2
+        ⟨{0}, isCompact_singleton, fun _ : Unit ↦ mem_singleton (0 : BoundedFn T)⟩
     · simp [Measure.dirac_apply' _ (BoundedFn.isClosed_uniformContinuousSet ρ).measurableSet.compl]
   choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
   choose π₀ hπS hπρ using fun k t ↦ hS k t
@@ -498,9 +480,7 @@ theorem tendstoInOuterDistribution_of_marginal_of_equicontinuous
   choose M hM using fun k ↦ hmarg (S k).card (BoundedFn.finsetEnum (S k))
   have hMprob (k : ℕ) : IsProbabilityMeasure (M k) := (hM k).isProbabilityMeasure
   let L : ℕ → Measure (BoundedFn T) := fun k ↦ (M k).map (BoundedFn.piecewiseCLM (S k) (π k))
-  have hLprob (k : ℕ) : IsProbabilityMeasure (L k) :=
-    ⟨by rw [Measure.map_apply (BoundedFn.piecewiseCLM (S k) (π k)).continuous.measurable
-      MeasurableSet.univ, preimage_univ, measure_univ]⟩
+  have hLprob (k : ℕ) : IsProbabilityMeasure (L k) := by dsimp only [L]; infer_instance
   have hL (k : ℕ) : TendstoInOuterDistribution
       (fun i ω ↦ BoundedFn.piecewiseCLM (S k) (π k)
         (BoundedFn.marginal (BoundedFn.finsetEnum (S k)) (X i ω))) l (L k) μ :=

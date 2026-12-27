@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
+public import TauCeti.Probability.RandomField.CanonicalDist
 
 import Mathlib.Topology.MetricSpace.Completion
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.SpecificLimits.HalfPowSucc
 import TauCeti.Probability.Moments.Chebyshev
 
 /-!
@@ -29,10 +29,10 @@ When the increments `z ↦ z s - z t` of a tight Borel measure `L` have a unifor
 finite, `ρ` is a semimetric, and the increments are equicontinuous in `L`-probability with respect
 to `ρ`, then `L` is concentrated on `UC(T, ρ)`
 (`TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet`). In
-particular, when the increments lie in `L²(L)`, the intrinsic `L²` distance
-`ρ(s, t) = √(∫ (z s - z t)² dL)` satisfies the triangle inequality
-(`TauCeti.BoundedFn.sqrt_integral_sq_sub_triangle`) and `L`-probability equicontinuity via
-Chebyshev's inequality, yielding concentration on `UC(T, ρ)` from a lower tail bound alone
+particular, when the increments lie in `L²(L)`, the canonical distance
+`ρ = TauCeti.canonicalDist (fun t z ↦ z t) L` satisfies the triangle inequality
+(`TauCeti.canonicalDist_triangle_of_memLp`) and `L`-probability equicontinuity via Chebyshev's
+inequality, yielding concentration on `UC(T, ρ)` from a lower tail bound alone
 (`TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp`).
 
 ## Main results
@@ -46,11 +46,9 @@ Chebyshev's inequality, yielding concentration on `UC(T, ρ)` from a lower tail 
 * `TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet`:
   concentration of a tight finite Borel measure `L` on `UC(T, ρ)` under a uniform lower tail and
   equicontinuity in `L`-probability.
-* `TauCeti.BoundedFn.sqrt_integral_sq_sub_triangle`: triangle inequality for the `L²` increment
-  semimetric `ρ(s, t) = √(∫ (z s - z t)² dL)`.
 * `TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp`:
   concentration on `UC(T, ρ)` for a tight finite Borel measure with `L²` increments and a uniform
-  lower tail at scale `ρ(s, t) = √(∫ (z s - z t)² dL)`.
+  lower tail at scale `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`.
 
 ## References
 
@@ -91,11 +89,7 @@ theorem tendsto_measure_closure_modulus_zero {L : Measure (BoundedFn T)} [IsFini
     obtain ⟨w, ⟨s, t, hρst, hgt⟩, hzw⟩ :=
       Metric.mem_closure_iff.1 (mem_iInter.1 hz k) (ε / 4) (by positivity)
     rw [dist_eq_norm] at hzw
-    have h1 : |w s - z s| < ε / 4 := by
-      rw [abs_sub_comm]
-      exact (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
-    have h2 : |z t - w t| < ε / 4 := (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
-    linarith [abs_sub_le (w s) (z s) (w t), abs_sub_le (z s) (z t) (w t), hst s t (hρst.trans hk)]
+    linarith [lp.infty_abs_apply_sub_apply_le w z s t, norm_sub_rev z w, hst s t (hρst.trans hk)]
   rw [← measure_mono_null hFinter hUC]
   exact tendsto_measure_iInter_atTop (fun _ ↦ isClosed_closure.measurableSet.nullMeasurableSet)
     hFanti ⟨0, measure_ne_top L _⟩
@@ -143,54 +137,43 @@ private theorem compactOsc_triangle {K : Set (BoundedFn T)} (hK : Bornology.IsBo
 
 /-- The weighted oscillation semimetric associated with a sequence of subsets `K n ⊆ ℓ^∞(T)`. -/
 private noncomputable def compactSemimetric (K : ℕ → Set (BoundedFn T)) (s t : T) : ℝ :=
-  ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) s t
-
-private theorem summable_inv_two_pow_succ : Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) :=
-  (summable_geometric_two.comp_injective Nat.succ_injective).congr fun n ↦ by simp [one_div]
+  ∑' n : ℕ, (1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) s t
 
 private theorem summable_compactSemimetric (K : ℕ → Set (BoundedFn T)) (s t : T) :
-    Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) s t :=
+    Summable fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) s t :=
   Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (by positivity) (compactOsc_nonneg (K n) s t))
     (fun n ↦ mul_le_of_le_one_right (by positivity) (compactOsc_le_one (K n) s t))
-    summable_inv_two_pow_succ
+    hasSum_half_pow_succ.summable
 
 /-- Total boundedness of `compactSemimetric K` for a sequence of compact sets `K n ⊆ ℓ^∞(T)`. -/
 private theorem totallyBounded_compactSemimetric {K : ℕ → Set (BoundedFn T)}
     (hKc : ∀ n, IsCompact (K n)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ S : Finset T, ∀ t, ∃ s ∈ S, compactSemimetric K s t < δ := by
-  have htsum_one : ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) = 1 := by
-    simp_rw [pow_succ', ← one_div]
-    rw [tsum_mul_left, tsum_geometric_two]
-    norm_num
-  obtain ⟨N, hN⟩ := (summable_inv_two_pow_succ.hasSum.tendsto_sum_nat.eventually
-    (lt_mem_nhds (by linarith [htsum_one] : 1 - δ / 2 < ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1)))).exists
+  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (half_pos hδ) (by norm_num : (1 / 2 : ℝ) < 1)
   have hKN : IsCompact (⋃ n < N, K n) := (finite_lt_nat N).isCompact_biUnion fun n _ ↦ hKc n
   obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt_of_totallyBounded hKN.totallyBounded
     (half_pos hδ)
   refine ⟨S, fun t ↦ ?_⟩
   obtain ⟨s, hsS, hst⟩ := hS t
   refine ⟨s, hsS, ?_⟩
-  have hhead : ∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) s t ≤ δ / 2 := by
+  have hhead : ∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) s t ≤ δ / 2 := by
     have hdle (n : ℕ) (hn : n < N) : compactOsc (K n) s t ≤ δ / 2 :=
       (min_le_right _ _).trans <| Real.iSup_le (fun z ↦
         (hst z.val (mem_iUnion₂.2 ⟨n, hn, z.property⟩)).le) (half_pos hδ).le
-    calc ∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) s t
-        ≤ ∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1) * (δ / 2) :=
+    calc ∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) s t
+        ≤ ∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ (n + 1) * (δ / 2) :=
           Finset.sum_le_sum fun n hn ↦
             mul_le_mul_of_nonneg_left (hdle n (Finset.mem_range.1 hn)) (by positivity)
-      _ = (∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1)) * (δ / 2) := (Finset.sum_mul ..).symm
+      _ = (∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ (n + 1)) * (δ / 2) := (Finset.sum_mul ..).symm
       _ ≤ 1 * (δ / 2) := by
           gcongr
-          exact htsum_one ▸ summable_inv_two_pow_succ.sum_le_tsum (Finset.range N)
-            (fun _ _ ↦ by positivity)
+          exact sum_half_pow_succ_le_one N
       _ = δ / 2 := one_mul _
-  have htail : ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + N + 1) * compactOsc (K (n + N)) s t < δ / 2 := by
-    have hgeom_tail : ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + N + 1) < δ / 2 := by
-      linarith [summable_inv_two_pow_succ.sum_add_tsum_nat_add N, htsum_one, hN]
-    refine lt_of_le_of_lt ?_ hgeom_tail
+  have htail : ∑' n : ℕ, (1 / 2 : ℝ) ^ (n + N + 1) * compactOsc (K (n + N)) s t < δ / 2 := by
+    refine lt_of_le_of_lt ?_ (tsum_half_pow_add_succ N ▸ hN)
     refine ((summable_compactSemimetric K s t).comp_injective (add_left_injective N)).tsum_le_tsum
       (fun n ↦ mul_le_of_le_one_right (by positivity) (compactOsc_le_one (K (n + N)) s t))
-      (summable_inv_two_pow_succ.comp_injective (add_left_injective N))
+      (hasSum_half_pow_succ.summable.comp_injective (add_left_injective N))
   rw [compactSemimetric, ← (summable_compactSemimetric K s t).sum_add_tsum_nat_add N]
   linarith
 
@@ -207,8 +190,8 @@ theorem exists_semimetric_of_isTightMeasureSet {L : Measure (BoundedFn T)}
     fun s t ↦ by simp [compactSemimetric, compactOsc, abs_sub_comm], fun r s t ↦ ?_,
     fun δ hδ ↦ totallyBounded_compactSemimetric hKc hδ, ?_⟩
   · calc compactSemimetric K r t
-        ≤ ∑' n, ((2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) r s +
-            (2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) s t) :=
+        ≤ ∑' n, ((1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) r s +
+            (1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) s t) :=
           (summable_compactSemimetric K r t).tsum_le_tsum (fun n ↦ by
             rw [← mul_add]
             exact mul_le_mul_of_nonneg_left (compactOsc_triangle (hKc n).isBounded r s t)
@@ -221,8 +204,8 @@ theorem exists_semimetric_of_isTightMeasureSet {L : Measure (BoundedFn T)}
     rw [mem_uniformContinuousSet_iff]
     intro ε hε
     obtain ⟨n, hzn⟩ := mem_iUnion.1 hz
-    refine ⟨(2⁻¹ : ℝ) ^ (n + 1) * min (1 / 2) ε, by positivity, fun s t hst ↦ ?_⟩
-    have hterm : (2⁻¹ : ℝ) ^ (n + 1) * compactOsc (K n) s t ≤ compactSemimetric K s t :=
+    refine ⟨(1 / 2 : ℝ) ^ (n + 1) * min (1 / 2) ε, by positivity, fun s t hst ↦ ?_⟩
+    have hterm : (1 / 2 : ℝ) ^ (n + 1) * compactOsc (K n) s t ≤ compactSemimetric K s t :=
       (summable_compactSemimetric K s t).le_tsum n
         (fun m _ ↦ mul_nonneg (by positivity) (compactOsc_nonneg (K m) s t))
     have hdlt : compactOsc (K n) s t < min (1 / 2) ε :=
@@ -270,6 +253,13 @@ private def pseudoMetricSpaceWithSemimetric {ρ : T → T → ℝ}
   dist_comm a b := hρsymm a.val b.val
   dist_triangle a b c := hρtri a.val b.val c.val
 
+private theorem dist_withSemimetric {ρ : T → T → ℝ}
+    (hρ0 : ∀ t, ρ t t = 0) (hρsymm : ∀ s t, ρ s t = ρ t s)
+    (hρtri : ∀ r s t, ρ r t ≤ ρ r s + ρ s t) (a b : WithSemimetric ρ) :
+    letI := pseudoMetricSpaceWithSemimetric hρ0 hρsymm hρtri
+    dist a b = ρ a.val b.val :=
+  rfl
+
 /-- An element of `UC(T, ρ₀)` defines a uniformly continuous function on `WithSemimetric ρ₀`. -/
 private theorem uniformContinuous_withSemimetric_of_mem {ρ₀ : T → T → ℝ}
     [PseudoMetricSpace (WithSemimetric ρ₀)]
@@ -302,8 +292,9 @@ private theorem uniformContinuous₂_of_uniformContinuousSet {L : Measure (Bound
       fun z hz ↦ subset_closure ⟨s, t, hst, (by linarith : ε / 4 < ε / 2).trans_le (hge.trans hz)⟩
     exact ((measure_mono hsub).trans_lt hk).not_ge (hle s t ((half_pos hε).trans_le hge))
   refine ⟨((k : ℝ) + 1)⁻¹, by positivity, fun ⟨p₁, p₂⟩ ⟨q₁, q₂⟩ hpq ↦ ?_⟩
-  have h1 : ρ p₁.val q₁.val < ε / 2 := hsmall _ _ (hdist p₁ q₁ ▸ (le_max_left _ _).trans_lt hpq)
-  have h2 : ρ p₂.val q₂.val < ε / 2 := hsmall _ _ (hdist p₂ q₂ ▸ (le_max_right _ _).trans_lt hpq)
+  rw [Prod.dist_eq, max_lt_iff] at hpq
+  have h1 : ρ p₁.val q₁.val < ε / 2 := hsmall _ _ (hdist p₁ q₁ ▸ hpq.1)
+  have h2 : ρ p₂.val q₂.val < ε / 2 := hsmall _ _ (hdist p₂ q₂ ▸ hpq.2)
   have hdiff : |ρ p₁.val p₂.val - ρ q₁.val q₂.val| ≤ ρ p₁.val q₁.val + ρ p₂.val q₂.val :=
     abs_sub_le_iff.2 ⟨by
         linarith [hρtri p₁.val q₁.val p₂.val, hρtri q₁.val q₂.val p₂.val, hρsymm p₂.val q₂.val],
@@ -463,20 +454,22 @@ theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet
   obtain ⟨ρ₀, hρ₀0, hρ₀symm, hρ₀tri, htb₀, hUC₀⟩ := exists_semimetric_of_isTightMeasureSet hL
   let : PseudoMetricSpace (WithSemimetric ρ₀) :=
     pseudoMetricSpaceWithSemimetric hρ₀0 hρ₀symm hρ₀tri
+  have hdist : ∀ a b : WithSemimetric ρ₀, dist a b = ρ₀ a.val b.val :=
+    dist_withSemimetric hρ₀0 hρ₀symm hρ₀tri
   have htb_univ : TotallyBounded (univ : Set (WithSemimetric ρ₀)) :=
     Metric.totallyBounded_iff.2 fun δ hδ ↦ by
       obtain ⟨S, hS⟩ := htb₀ δ hδ
       refine ⟨WithSemimetric.mk '' (S : Set T), S.finite_toSet.image _, fun x _ ↦ ?_⟩
       obtain ⟨s, hsS, hst⟩ := hS x.val
       exact mem_iUnion₂.2 ⟨⟨s⟩, mem_image_of_mem _ hsS, by
-        rw [Metric.mem_ball, dist_comm]
+        rw [Metric.mem_ball, dist_comm, hdist]
         exact hst⟩
   have : CompactSpace (Completion (WithSemimetric ρ₀)) := by
     refine isCompact_univ_iff.1 (isCompact_iff_totallyBounded_isComplete.2 ⟨?_, isComplete_univ⟩)
     rw [← (Completion.denseRange_coe (X := WithSemimetric ρ₀)).closure_eq, ← image_univ]
     exact (htb_univ.image (Completion.uniformContinuous_coe (WithSemimetric ρ₀))).closure
   have hρuc : UniformContinuous₂ (fun a b : WithSemimetric ρ₀ ↦ ρ a.val b.val) :=
-    uniformContinuous₂_of_uniformContinuousSet (fun _ _ ↦ rfl) hUC₀ hρsymm hρtri hlow
+    uniformContinuous₂_of_uniformContinuousSet hdist hUC₀ hρsymm hρtri hlow
   let E : Set (Completion (WithSemimetric ρ₀) × Completion (WithSemimetric ρ₀)) :=
     {p | Completion.extension₂ (fun a b : WithSemimetric ρ₀ ↦ ρ a.val b.val) p.1 p.2 = 0}
   obtain ⟨E₀, hE₀sub, hE₀c, hE₀dense⟩ :=
@@ -485,12 +478,12 @@ theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet
     Completion.extension (fun x : WithSemimetric ρ₀ ↦ z x.val) p.1 ≠
       Completion.extension (fun x : WithSemimetric ρ₀ ↦ z x.val) p.2}
   have hNnull : L N = 0 := (measure_biUnion_null_iff hE₀c).2 fun p hp ↦
-    measure_ext_ne_eq_zero_of_extension₂_eq_zero (fun _ _ ↦ rfl) hprob hρuc (hE₀sub hp)
+    measure_ext_ne_eq_zero_of_extension₂_eq_zero hdist hprob hρuc (hE₀sub hp)
   refine measure_mono_null (fun z hz ↦ ?_) (measure_union_null hUC₀ hNnull)
   by_contra hgood
   rw [mem_union, not_or, mem_compl_iff, not_not] at hgood
   obtain ⟨hzUC₀, hzN⟩ := hgood
-  refine hz (mem_uniformContinuousSet_of_extension_eq_on_zero (fun _ _ ↦ rfl)
+  refine hz (mem_uniformContinuousSet_of_extension_eq_on_zero hdist
     hρ0 hρsymm hρtri hρuc hzUC₀ fun p hp ↦ ?_)
   have hcl : IsClosed {q : Completion (WithSemimetric ρ₀) × Completion (WithSemimetric ρ₀) |
       Completion.extension (fun x : WithSemimetric ρ₀ ↦ z x.val) q.1 =
@@ -505,52 +498,44 @@ theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet
 
 /-! ### Intrinsic `L²` increment semimetric on `ℓ^∞(T)` -/
 
-/-- **Triangle inequality for the `L²` increment semimetric on `ℓ^∞(T)`.** If the increments
-`z ↦ z r - z s` and `z ↦ z s - z t` lie in `L²(L)`, then
-`√(∫ (z r - z t)² dL) ≤ √(∫ (z r - z s)² dL) + √(∫ (z s - z t)² dL)`. -/
-theorem sqrt_integral_sq_sub_triangle {L : Measure (BoundedFn T)} {r s t : T}
-    (hrs : MemLp (fun z : BoundedFn T ↦ z r - z s) 2 L)
-    (hst : MemLp (fun z : BoundedFn T ↦ z s - z t) 2 L) :
-    √(∫ z, (z r - z t) ^ 2 ∂L) ≤ √(∫ z, (z r - z s) ^ 2 ∂L) + √(∫ z, (z s - z t) ^ 2 ∂L) := by
-  simpa only [Pi.add_apply, sub_add_sub_cancel, Real.norm_eq_abs, sq_abs] using
-    hrs.sqrt_integral_norm_add_sq_le hst
-
-/-- Probability equicontinuity with respect to `√(∫ (z s - z t)² dL)` for increments in `L²(L)`,
-by Chebyshev's inequality. -/
+/-- Probability equicontinuity with respect to `canonicalDist (fun t z ↦ z t) L` for increments in
+`L²(L)`, by Chebyshev's inequality. -/
 private theorem measure_abs_sub_le_of_memLp {L : Measure (BoundedFn T)}
     (h2 : ∀ s t : T, MemLp (fun z : BoundedFn T ↦ z s - z t) 2 L)
     {ε : ℝ} (hε : 0 < ε) {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ δ > 0, ∀ s t, √(∫ z, (z s - z t) ^ 2 ∂L) < δ → L {z | ε ≤ |z s - z t|} ≤ η := by
+    ∃ δ > 0, ∀ s t, canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t < δ →
+      L {z | ε ≤ |z s - z t|} ≤ η := by
   obtain ⟨η', -, hη'pos, hη'le⟩ := ENNReal.lt_iff_exists_real_btwn.1 hη
   replace hη'pos : 0 < η' := ENNReal.ofReal_pos.1 hη'pos
   refine ⟨ε * √η', by positivity, fun s t hlt ↦ ?_⟩
   have hsq_int : Integrable (fun z : BoundedFn T ↦ |z s - z t| ^ 2) L := by
     simpa only [sq_abs] using (h2 s t).integrable_sq
-  have hcheb : L {z | ε ≤ |z s - z t|} ≤ ENNReal.ofReal ((∫ z, (z s - z t) ^ 2 ∂L) / ε ^ 2) := by
+  have hcheb : L {z | ε ≤ |z s - z t|} ≤
+      ENNReal.ofReal (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t ^ 2 / ε ^ 2) := by
+    rw [canonicalDist_sq]
     simpa only [sq_abs] using meas_ge_le_integral_sq_div_sq hsq_int hε
-  have hint_le : ∫ z, (z s - z t) ^ 2 ∂L ≤ ε ^ 2 * η' := by
-    have h0 : 0 ≤ ∫ z, (z s - z t) ^ 2 ∂L := integral_nonneg fun _ ↦ sq_nonneg _
-    have hmul := mul_self_le_mul_self (Real.sqrt_nonneg _) hlt.le
-    rw [Real.mul_self_sqrt h0] at hmul
-    calc ∫ z, (z s - z t) ^ 2 ∂L ≤ (ε * √η') * (ε * √η') := hmul
-      _ = ε ^ 2 * (√η' * √η') := by ring
-      _ = ε ^ 2 * η' := by rw [Real.mul_self_sqrt hη'pos.le]
+  have hsq_le : canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t ^ 2 ≤ ε ^ 2 * η' := by
+    calc canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t ^ 2
+        ≤ (ε * √η') ^ 2 :=
+          pow_le_pow_left₀ (canonicalDist_nonneg ..) hlt.le 2
+      _ = ε ^ 2 * η' := by rw [mul_pow, Real.sq_sqrt hη'pos.le]
   exact hcheb.trans <| (ENNReal.ofReal_le_ofReal
     ((div_le_iff₀ (sq_pos_of_pos hε)).2 (by linarith))).trans hη'le.le
 
 /-- **Concentration on `UC(T, ρ)` for a tight finite Borel measure with `L²` increments.** If `L`
 is a tight finite Borel measure on `ℓ^∞(T)` whose increments `z ↦ z s - z t` lie in `L²(L)` and
-have a uniform lower tail at scale `ρ(s, t) = √(∫ (z s - z t)² dL)`, then `L (UC(T, ρ))ᶜ = 0`. -/
+have a uniform lower tail at scale `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`, then
+`L (UC(T, ρ))ᶜ = 0`. -/
 theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp
     {L : Measure (BoundedFn T)} [IsFiniteMeasure L] (hL : IsTightMeasureSet {L})
     (h2 : ∀ s t : T, MemLp (fun z : BoundedFn T ↦ z s - z t) 2 L)
-    (hlow : ∃ c > 0, ∀ s t, 0 < √(∫ z, (z s - z t) ^ 2 ∂L) →
-      c ≤ L {z | √(∫ z, (z s - z t) ^ 2 ∂L) ≤ |z s - z t|}) :
-    L (uniformContinuousSet fun s t ↦ √(∫ z, (z s - z t) ^ 2 ∂L))ᶜ = 0 :=
+    (hlow : ∃ c > 0, ∀ s t, 0 < canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t →
+      c ≤ L {z | canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t ≤ |z s - z t|}) :
+    L (uniformContinuousSet (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L))ᶜ = 0 :=
   measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet hL
-    (fun t ↦ by simp)
-    (fun s t ↦ by congr 1; exact integral_congr_ae (.of_forall fun z ↦ by ring))
-    (fun r s t ↦ sqrt_integral_sq_sub_triangle (h2 r s) (h2 s t))
+    (canonicalDist_self _ L)
+    (canonicalDist_comm _ L)
+    (fun r s t ↦ canonicalDist_triangle_of_memLp (h2 r s) (h2 s t))
     hlow
     (fun _ hε _ hη ↦ measure_abs_sub_le_of_memLp h2 hε hη)
 

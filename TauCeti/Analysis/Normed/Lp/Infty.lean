@@ -94,6 +94,14 @@ theorem infty_abs_apply_sub_le_norm (v w : lp (fun _ : ι ↦ ℝ) ∞) (i : ι)
     |v i - w i| ≤ ‖v - w‖ := by
   simpa using infty_abs_apply_le_norm (v - w) i
 
+/-- The oscillation of a bounded real function between `i` and `j` is bounded by the oscillation
+of another bounded real function plus twice the sup norm of their difference. -/
+theorem infty_abs_apply_sub_apply_le (v w : lp (fun _ : ι ↦ ℝ) ∞) (i j : ι) :
+    |v i - v j| ≤ |w i - w j| + 2 * ‖v - w‖ := by
+  have h1 : |v i - w i| ≤ ‖v - w‖ := infty_abs_apply_sub_le_norm v w i
+  have h2 : |w j - v j| ≤ ‖v - w‖ := by rw [abs_sub_comm]; exact infty_abs_apply_sub_le_norm v w j
+  linarith [abs_sub_le (v i) (w i) (v j), abs_sub_le (w i) (w j) (v j)]
+
 /-- The values of a bounded real function along a map `f` are bounded above. -/
 theorem infty_bddAbove_range_comp {κ : Type*} (v : lp (fun _ : ι ↦ ℝ) ∞) (f : κ → ι) :
     BddAbove (Set.range fun k ↦ v (f k)) :=
@@ -507,11 +515,7 @@ theorem isClosed_uniformContinuousSet (ρ : T → T → ℝ) : IsClosed (uniform
   rw [dist_eq_norm] at hzw
   obtain ⟨δ, hδ, hst⟩ := hw (ε / 3) (by positivity)
   refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
-  have h1 : |z s - w s| < ε / 3 := (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
-  have h2 : |w t - z t| < ε / 3 := by
-    rw [abs_sub_comm]
-    exact (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
-  linarith [abs_sub_le (z s) (w s) (z t), abs_sub_le (w s) (w t) (z t), hst s t hρ]
+  linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst s t hρ]
 
 /-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
 theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
@@ -577,11 +581,6 @@ theorem exists_finset_forall_abs_sub_lt_of_totallyBounded {K : Set (BoundedFn T)
   refine ⟨s, hsS, fun z hzK ↦ ?_⟩
   obtain ⟨w, hwt, hzw⟩ := mem_iUnion₂.1 (hF hzK)
   rw [Metric.mem_ball, dist_eq_norm] at hzw
-  have h1 : |z s - w s| < δ / 4 := (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
-  have h2 : |w t - z t| < δ / 4 := by
-    rw [abs_sub_comm]
-    exact (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
-  linarith [abs_sub_le (z s) (w s) (z t), abs_sub_le (w s) (w t) (z t),
-    hst w (htfin.mem_toFinset.2 hwt)]
+  linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst w (htfin.mem_toFinset.2 hwt)]
 
 end TauCeti.BoundedFn
