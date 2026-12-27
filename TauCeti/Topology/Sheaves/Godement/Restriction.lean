@@ -91,23 +91,6 @@ theorem godementFactorIso_naturality {F G : X.Sheaf C} (α : F ⟶ G) (y : Y) :
     ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h₃).trans (Category.assoc _ _ _).symm))
 
 open scoped Classical in
-/- The coordinate at `x` of a Godement sheaf, with source written as a value of `godement`. -/
-private def godementπ (X : TopCat.{u}) (F : X.Sheaf C) (x : X) :
-    (godement C X).obj F ⟶ (skyscraperSheafFunctor x).obj (F.presheaf.stalk x) :=
-  Pi.π (fun x ↦ (skyscraperSheafFunctor x).obj (F.presheaf.stalk x)) x
-
-private theorem godementπ_hom_ext {G : X.Sheaf C} {F : X.Sheaf C}
-    {a b : G ⟶ (godement C X).obj F} (h : ∀ x, a ≫ godementπ C X F x = b ≫ godementπ C X F x) :
-    a = b :=
-  Pi.hom_ext _ _ h
-
-open scoped Classical in
-private theorem godement_map_godementπ {F G : X.Sheaf C} (α : F ⟶ G) (x : X) :
-    (godement C X).map α ≫ godementπ C X G x = godementπ C X F x ≫
-      (skyscraperSheafFunctor x).map ((TopCat.Presheaf.stalkFunctor C x).map α.hom) :=
-  godement_map_π C X α x
-
-open scoped Classical in
 private def godementObjIso (F : X.Sheaf C) :
     (hf.sheafPullback C).obj ((godement C X).obj F) ≅
       (godement C Y).obj ((hf.sheafPullback C).obj F) :=
@@ -121,27 +104,32 @@ private def godementObjIso (F : X.Sheaf C) :
 open scoped Classical in
 @[reassoc]
 private theorem godementObjIso_hom_π (F : X.Sheaf C) (y : Y) :
-    (hf.godementObjIso C F).hom ≫ godementπ C Y ((hf.sheafPullback C).obj F) y =
-      (hf.sheafPullback C).map (godementπ C X F (f y)) ≫ (hf.godementFactorIso C F y).hom := by
-  -- `(godement C Y).obj _` must be seen as the product `∏ᶜ _` for `simp` to fire `Pi.mapIso` and
-  -- `PreservesProduct.iso` lemmas.
-  have h : ((PreservesProduct.iso (hf.sheafPullback C)
-      fun x ↦ (skyscraperSheafFunctor x).obj (F.presheaf.stalk x)) ≪≫
-    Pi.compIsoOfInjectiveOfIsTerminal
-      (fun x ↦ (hf.sheafPullback C).obj ((skyscraperSheafFunctor x).obj (F.presheaf.stalk x)))
-      hf.injective (fun _ hx ↦ hf.isTerminalSheafPullbackSkyscraperSheafOfNotMemRange C hx _) ≪≫
-    Pi.mapIso (hf.godementFactorIso C F)).hom ≫ Pi.π _ y =
-      (hf.sheafPullback C).map (Pi.π _ (f y)) ≫ (hf.godementFactorIso C F y).hom := by
-    simp
-  exact h
+    (hf.godementObjIso C F).hom ≫ Pi.π (fun y ↦ (skyscraperSheafFunctor y).obj
+        (((hf.sheafPullback C).obj F).presheaf.stalk y)) y =
+      (hf.sheafPullback C).map (Pi.π (fun x ↦ (skyscraperSheafFunctor x).obj
+        (F.presheaf.stalk x)) (f y)) ≫ (hf.godementFactorIso C F y).hom := by
+  simp [godementObjIso]
 
+open scoped Classical in
 /-- **The Godement sheaf commutes with restriction along an open embedding.** -/
 def godementCompSheafPullbackIso :
     godement C X ⋙ hf.sheafPullback C ≅ hf.sheafPullback C ⋙ godement C Y :=
-  NatIso.ofComponents (hf.godementObjIso C) fun {F G} α ↦ godementπ_hom_ext C fun y ↦ by
-    simp only [Functor.comp_map, Category.assoc, godementObjIso_hom_π, godement_map_godementπ,
-      godementObjIso_hom_π_assoc, ← godementFactorIso_naturality]
-    simp only [← Functor.map_comp_assoc, godement_map_godementπ]
+  NatIso.ofComponents (hf.godementObjIso C) fun {F G} α ↦ Pi.hom_ext _ _ fun y ↦
+    -- `godement` is semireducible, so `Eq.trans` avoids `simp`/`rw` implicit-transparency
+    -- mismatches across `Pi.hom_ext`.
+    (Category.assoc _ _ _).trans <|
+      (congrArg (_ ≫ ·) (hf.godementObjIso_hom_π C G y)).trans <|
+      (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ _) ((hf.sheafPullback C).map_comp _ _).symm).trans <|
+      (congrArg (fun u ↦ (hf.sheafPullback C).map u ≫ _) (godement_map_π C X α (f y))).trans <|
+      (congrArg (· ≫ _) ((hf.sheafPullback C).map_comp _ _)).trans <|
+      (Category.assoc _ _ _).trans <|
+      (congrArg (_ ≫ ·) (hf.godementFactorIso_naturality C α y)).trans <|
+      (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ _) (hf.godementObjIso_hom_π C F y).symm).trans <|
+      (Category.assoc _ _ _).trans <|
+      (congrArg (_ ≫ ·) (godement_map_π C Y ((hf.sheafPullback C).map α) y).symm).trans
+      (Category.assoc _ _ _).symm
 
 open scoped Classical in
 /-- The coordinate at `y` of `godementCompSheafPullbackIso` is the restriction of the coordinate at
@@ -193,15 +181,15 @@ theorem map_toGodement_app_comp_godementCompSheafPullbackIso_hom_app (F : X.Shea
         (hf.godementCompSheafPullbackIso C).hom.app F =
       (toGodement C Y).app ((hf.sheafPullback C).obj F) := by
   classical
-  refine godementπ_hom_ext C fun y ↦ ?_
-  have h : (toGodement C X).app F ≫ godementπ C X F (f y) =
-      (stalkSkyscraperSheafAdjunction (f y)).unit.app F := toGodement_app_π C X F (f y)
-  have h' : (toGodement C Y).app ((hf.sheafPullback C).obj F) ≫ godementπ C Y _ y =
-      (stalkSkyscraperSheafAdjunction y).unit.app _ := toGodement_app_π C Y _ y
-  have h'' : (hf.godementCompSheafPullbackIso C).hom.app F ≫ godementπ C Y _ y =
-      (hf.sheafPullback C).map (godementπ C X F (f y)) ≫ (hf.godementFactorIso C F y).hom :=
-    hf.godementObjIso_hom_π C F y
-  rw [Category.assoc, h', h'', ← Functor.map_comp_assoc, h]
-  exact hf.map_unit_comp_godementFactorIso_hom C F y
+  refine Pi.hom_ext _ _ fun y ↦ ?_
+  -- `godement` is semireducible, so `Eq.trans` avoids `rw` implicit-transparency mismatches
+  -- across `Pi.hom_ext`.
+  exact (Category.assoc _ _ _).trans <|
+    (congrArg (_ ≫ ·) (hf.godementCompSheafPullbackIso_hom_app_π C F y)).trans <|
+    (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) ((hf.sheafPullback C).map_comp _ _).symm).trans <|
+    (congrArg (fun u ↦ (hf.sheafPullback C).map u ≫ _) (toGodement_app_π C X F (f y))).trans <|
+    (hf.map_unit_comp_godementFactorIso_hom C F y).trans
+    (toGodement_app_π C Y ((hf.sheafPullback C).obj F) y).symm
 
 end Topology.IsOpenEmbedding
