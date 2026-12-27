@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.XPow.Regular
 public import TauCeti.RingTheory.Node.Coordinate.Quotient
 public import TauCeti.RingTheory.Node.ExtendedRees
 public import TauCeti.RingTheory.Node.PolynomialBase
@@ -19,10 +18,9 @@ the parameter of the extended Rees algebra and `β` is the element `q ^ m - 1`, 
 degree one. In the library this is `TauCeti.NodeAlgebra A[X] (X ^ m - 1)`, with `t` and `β` the
 coordinates `0` and `1`, and `q` the image of `X`.
 
-* The element `q ^ m - 1` is a nonzerodivisor for `m ≥ 1`, even if `A` has zero divisors
-  (`Polynomial.X_pow_sub_one_mem_nonZeroDivisors`). So the ring above is the extended Rees algebra,
-  and its quotient by `t` is the associated graded ring. For `m = 0` the comparison map is not
-  injective.
+* The element `q ^ m - 1` is monic for `m ≥ 1`, hence a nonzerodivisor, even if `A` has zero
+  divisors. So the ring above is the extended Rees algebra, and its quotient by `t` is the
+  associated graded ring. For `m = 0` the comparison map is not injective.
 * The quotient by `β` is `(A[q] ⧸ (q ^ m - 1))[t]`, the Rees ring of the trivial filtration.
 * For `m = 1` the ring is the polynomial ring `A[t, β]`, and `q = 1 + t β`. So `q` becomes `1`, and
   not `0`, modulo `β`.
@@ -67,13 +65,13 @@ example : MvPolynomial.eval ![2, 0, 0] (polynomialRelation (X ^ 0 - 1 : ℤ[X]))
 /-- For `m ≥ 1` the ring is the extended Rees algebra of `(q ^ m - 1)`. -/
 noncomputable example {m : ℕ} (hm : m ≠ 0) :
     NodeAlgebra A[X] (X ^ m - 1) ≃ₐ[A[X]] (Ideal.span {(X ^ m - 1 : A[X])}).extendedReesAlgebra :=
-  extendedReesEquiv (X_pow_sub_one_mem_nonZeroDivisors hm)
+  extendedReesEquiv (monic_X_pow_sub_one hm).mem_nonZeroDivisors
 
 /-- For `m ≥ 1` the quotient by `t` is the associated graded ring. -/
 noncomputable example {m : ℕ} (hm : m ≠ 0) :
     (NodeAlgebra A[X] (X ^ m - 1) ⧸ Ideal.span {coord (X ^ m - 1 : A[X]) 0}) ≃ₐ[A[X]]
       (Ideal.span {(X ^ m - 1 : A[X])}).AssociatedGraded :=
-  quotientCoordZeroEquivAssociatedGraded (X_pow_sub_one_mem_nonZeroDivisors hm)
+  quotientCoordZeroEquivAssociatedGraded (monic_X_pow_sub_one hm).mem_nonZeroDivisors
 
 /-- The quotient by `β` is the polynomial ring `(A[q] ⧸ (q ^ m - 1))[t]`, for every `m`. -/
 noncomputable example (m : ℕ) :
