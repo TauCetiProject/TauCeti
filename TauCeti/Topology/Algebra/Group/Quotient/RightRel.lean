@@ -101,13 +101,20 @@ variable {X G : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G] [IsTo
   (K : Subgroup G)
 
 /-- The continuous map `x ↦ (g x)⁻¹ K` to the coset space, for a continuous map `g` to `G`. -/
-@[expose, to_additive /-- The continuous map `x ↦ -(g x) + K` to the coset space, for a
-continuous map `g` to `G`. -/]
+@[to_additive /-- The continuous map `x ↦ -(g x) + K` to the coset space, for a continuous map `g`
+to `G`. -/]
 def invCoset (g : C(X, G)) : C(X, G ⧸ K) :=
   ⟨fun x ↦ ((g x)⁻¹ : G), QuotientGroup.isOpenQuotientMap_mk_inv.continuous.comp g.continuous⟩
 
 @[to_additive (attr := simp)]
 theorem invCoset_apply (g : C(X, G)) (x : X) : invCoset K g x = ((g x)⁻¹ : G) :=
+  (rfl)
+
+/-- The map `ContinuousMap.invCoset K` commutes with precomposition. -/
+@[to_additive (attr := simp) /-- The map `ContinuousMap.negCoset K` commutes with
+precomposition. -/]
+theorem invCoset_comp {Y : Type*} [TopologicalSpace Y] (g : C(X, G)) (f : C(Y, X)) :
+    invCoset K (g.comp f) = (invCoset K g).comp f :=
   (rfl)
 
 variable {K}

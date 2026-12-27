@@ -60,11 +60,14 @@ variable {K G : Sheaf J GrpCat.{w}} {i : K ⟶ G} {P : Torsor G} {U : C}
 /-- The lattice of differences between the sections of a lattice `L` and a section `p` of the
 torsor: the lattice in the trivial torsor whose sections are the `g` with `g • p ∈ L`. -/
 def sdiv (L : Lattice i P U) (p : P.sheaf.obj.obj (op U)) : Lattice i (trivial G) U where
+  -- The sections of `trivial G` are, by its exposed definition, those of `G`, and the binders `g`
+  -- below read them in this way.
   carrier V f := {g : G.obj.obj (op V) | g • P.sheaf.obj.map f.op p ∈ L.carrier f}
   map_mem := by
     intro V W f a (g : G.obj.obj (op V)) hg
-    have := L.map_mem f a hg
-    rwa [P.map_smul, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp] at this
+    have h : G.obj.map a.op g • P.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) := by
+      simpa [P.map_smul] using L.map_mem f a hg
+    exact h
   smul_mem := by
     intro V f k (g : G.obj.obj (op V)) hg
     have := L.smul_mem f k hg
@@ -81,10 +84,11 @@ def sdiv (L : Lattice i P U) (p : P.sheaf.obj.obj (op U)) : Lattice i (trivial G
   mem_of_locally := by
     intro V f (g : G.obj.obj (op V)) S hS h
     refine L.mem_of_locally f hS fun W a ha ↦ ?_
-    rw [P.map_smul, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-    exact h a ha
+    have h' : G.obj.map a.op g • P.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) := h a ha
+    simpa [P.map_smul] using h'
 
 /-- A section `g` of `G` belongs to `L.sdiv p` if and only if `g • p` belongs to `L`. -/
+@[simp]
 lemma mem_sdiv_carrier_iff {L : Lattice i P U} {p : P.sheaf.obj.obj (op U)} {V : C} {f : V ⟶ U}
     {g : G.obj.obj (op V)} :
     g ∈ (L.sdiv p).carrier f ↔ g • P.sheaf.obj.map f.op p ∈ L.carrier f :=
@@ -95,7 +99,7 @@ lemma mem_sdiv_carrier_iff {L : Lattice i P U} {p : P.sheaf.obj.obj (op U)} {V :
 lemma mem_sdiv_restrict_carrier_iff {L : Lattice i P U} {V W : C} {f : V ⟶ U}
     {p : P.sheaf.obj.obj (op V)} {a : W ⟶ V} {g : G.obj.obj (op W)} :
     g ∈ ((L.restrict f).sdiv p).carrier a ↔ g • P.sheaf.obj.map a.op p ∈ L.carrier (a ≫ f) := by
-  rw [mem_sdiv_carrier_iff, restrict_carrier]
+  simp
 
 end Lattice
 
@@ -137,7 +141,7 @@ theorem IsLatticeLimit.of_trivial (hG : IsLatticeLimit i r (trivial G)) (P : Tor
       (hL j j' hj (a ≫ f) (Lattice.mem_sdiv_restrict_carrier_iff.1 hg))
   have hmem ⦃V : C⦄ (f : V ⟶ U) (p : P.sheaf.obj.obj (op V)) (g : G.obj.obj (op V)) (j : ι) :
       g ∈ (((L j).restrict f).sdiv p).carrier (𝟙 V) ↔ g • p ∈ (L j).carrier f := by
-    simp [Lattice.mem_sdiv_restrict_carrier_iff]
+    simp
   -- A common section of the restrictions of the lattices to an object `V` over `U` is unique.
   have huniq ⦃V : C⦄ (f : V ⟶ U) {p q : P.sheaf.obj.obj (op V)}
       (hp : ∀ j, p ∈ (L j).carrier f) (hq : ∀ j, q ∈ (L j).carrier f) : p = q := by

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 /-!
-# Translations and automorphisms of an abelian torsor
+# Translations of a torsor and automorphisms of an abelian torsor
 
 For a torsor `P` under a sheaf of groups `G`, a compatible global section of `G` acts on the
 underlying sheaf of `P` by an automorphism (`Torsor.sheafTranslationIso`), which need not be
@@ -71,10 +71,19 @@ lemma sheafTranslationHom_naturality {Q : Torsor G} (f : P ⟶ Q)
   simp [f.map_smul]
 
 /-- Translation by a compatible global section, as an automorphism of the underlying sheaf. -/
-@[expose, simps]
 def sheafTranslationIso (s : (G.obj ⋙ forget GrpCat).sections) : P.sheaf ≅ P.sheaf where
   hom := P.sheafTranslationHom s
   inv := P.sheafTranslationHom s⁻¹
+
+/-- The isomorphism `P.sheafTranslationIso s` is translation by `s`. -/
+@[simp]
+lemma sheafTranslationIso_hom (s : (G.obj ⋙ forget GrpCat).sections) :
+    (P.sheafTranslationIso s).hom = P.sheafTranslationHom s := (rfl)
+
+/-- The inverse of `P.sheafTranslationIso s` is translation by `s⁻¹`. -/
+@[simp]
+lemma sheafTranslationIso_inv (s : (G.obj ⋙ forget GrpCat).sections) :
+    (P.sheafTranslationIso s).inv = P.sheafTranslationHom s⁻¹ := (rfl)
 
 variable [∀ U, IsMulCommutative (G.obj.obj U)]
 

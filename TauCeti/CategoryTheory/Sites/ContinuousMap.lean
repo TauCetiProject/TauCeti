@@ -131,7 +131,6 @@ variable {F G H}
 
 /-- The morphism of sheaves of groups from `X ↦ C(F X, G)` to `X ↦ C(F X, H)` given by composition
 with a continuous homomorphism `φ : G → H`. -/
-@[expose, simps]
 def yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
     (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) (φ : G →ₜ* H) :
     yonedaGrpSheaf F G hG ⟶ yonedaGrpSheaf F H hH where
@@ -139,11 +138,19 @@ def yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
     { app X := GrpCat.ofHom (MonoidHom.compLeftContinuous (F.obj X.unop) (φ : G →* H) φ.continuous)
       naturality _ _ _ := rfl }
 
+/-- The morphism `yonedaGrpSheafMap hG hH φ` is postcomposition with `φ` on sections. -/
+@[simp]
+theorem yonedaGrpSheafMap_hom_app_apply (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
+    (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) (φ : G →ₜ* H) (X : Cᵒᵖ)
+    (f : C(F.obj X.unop, G)) (x : F.obj X.unop) :
+    DFunLike.coe (F := C(F.obj X.unop, H)) ((yonedaGrpSheafMap hG hH φ).hom.app X f) x = φ (f x) :=
+  (rfl)
+
 /-- The identity homomorphism induces the identity morphism. -/
 @[simp]
 theorem yonedaGrpSheafMap_id (hG : Presheaf.IsSheaf J (yonedaPresheaf F G)) :
     yonedaGrpSheafMap hG hG (ContinuousMonoidHom.id G) = 𝟙 (yonedaGrpSheaf F G hG) :=
-  rfl
+  (rfl)
 
 /-- The morphism induced by a composite of homomorphisms is the composite of the induced
 morphisms. -/
@@ -153,7 +160,7 @@ theorem yonedaGrpSheafMap_comp {K : Type w'} [Group K] [TopologicalSpace K] [IsT
     (hK : Presheaf.IsSheaf J (yonedaPresheaf F K)) (φ : G →ₜ* H) (ψ : H →ₜ* K) :
     yonedaGrpSheafMap hG hK (ψ.comp φ) =
       yonedaGrpSheafMap hG hH φ ≫ yonedaGrpSheafMap hH hK ψ :=
-  rfl
+  (rfl)
 
 /-- Composition with an injective continuous homomorphism is a monomorphism of sheaves. -/
 theorem mono_yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
@@ -161,7 +168,9 @@ theorem mono_yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
     Mono (yonedaGrpSheafMap hG hH φ) := by
   have (X : Cᵒᵖ) : Mono (((sheafToPresheaf J _).map (yonedaGrpSheafMap hG hH φ)).app X) :=
     ConcreteCategory.mono_of_injective _ fun f g hfg ↦
-      ContinuousMap.ext fun x ↦ hφ (ContinuousMap.congr_fun hfg x)
+      ContinuousMap.ext fun x ↦ hφ <|
+        (yonedaGrpSheafMap_hom_app_apply hG hH φ X f x).symm.trans <|
+          (ContinuousMap.congr_fun hfg x).trans (yonedaGrpSheafMap_hom_app_apply hG hH φ X g x)
   exact (sheafToPresheaf J _).mono_of_mono_map (NatTrans.mono_of_mono_app _)
 
 end Group

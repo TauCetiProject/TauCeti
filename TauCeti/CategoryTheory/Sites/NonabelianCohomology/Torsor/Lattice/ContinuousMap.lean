@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.ContinuousMap
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.Limit
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Limit
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
@@ -71,10 +72,27 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {F : C ⥤ T
 a topological group `G`. -/
 abbrev subgroupInclusion (H : Subgroup G) :
     yonedaGrpSheaf F H (hF H) ⟶ yonedaGrpSheaf F G (hF G) :=
-  yonedaGrpSheafMap (hF H) (hF G) ⟨H.subtype, continuous_subtypeVal⟩
+  yonedaGrpSheafMap (hF H) (hF G) (TauCeti.ContinuousMonoidHom.subgroupSubtype H)
 
 instance mono_subgroupInclusion (H : Subgroup G) : Mono (subgroupInclusion hF H) :=
   mono_yonedaGrpSheafMap _ _ H.subtype_injective
+
+/-- A continuous map `k` to `H` acts on the trivial torsor by pointwise multiplication. The sections
+of the trivial torsor are, by the exposed definitions, the continuous maps to `G`. -/
+lemma subgroupInclusion_smul_apply (H : Subgroup G) {V : Cᵒᵖ} (k : C(F.obj V.unop, H))
+    (g : (trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.obj V) (x : F.obj V.unop) :
+    DFunLike.coe (F := C(F.obj V.unop, G)) ((subgroupInclusion hF H).hom.app V k • g) x =
+      k x * DFunLike.coe (F := C(F.obj V.unop, G)) g x :=
+  (congrArg (fun a : C(F.obj V.unop, G) ↦ a x) (trivial_smul _ g)).trans <|
+    (mul_apply (F := C(F.obj V.unop, G)) _ g x).trans <| congrArg (· * _) <|
+      yonedaGrpSheafMap_hom_app_apply _ _ (TauCeti.ContinuousMonoidHom.subgroupSubtype H) V k x
+
+/-- The map `ContinuousMap.invCoset H` commutes with restriction of sections of the trivial torsor,
+which is, by the exposed definitions, composition of continuous maps. -/
+lemma invCoset_trivial_map (H : Subgroup G) {V W : Cᵒᵖ} (a : V ⟶ W) (g : C(F.obj V.unop, G)) :
+    invCoset (X := F.obj W.unop) H ((trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.map a g) =
+      (invCoset H g).comp (F.map a.unop).hom :=
+  invCoset_comp H g (F.map a.unop).hom
 
 /-- Two continuous maps to `G` differ by the action of a continuous map to `H` on the trivial torsor
 if and only if they have the same image in `H \ G`. -/
@@ -82,7 +100,8 @@ lemma exists_subgroupInclusion_smul_eq_iff (H : Subgroup G) {V : Cᵒᵖ}
     {g g' : (trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.obj V} :
     (∃ k : (yonedaGrpSheaf F H (hF H)).obj.obj V, (subgroupInclusion hF H).hom.app V k • g = g') ↔
       invCoset (X := F.obj V.unop) H g = invCoset H g' :=
-  (exists_congr fun _ ↦ ContinuousMap.ext_iff).trans invCoset_eq_invCoset_iff.symm
+  (exists_congr fun k ↦ ContinuousMap.ext_iff.trans <| forall_congr' fun x ↦
+    (subgroupInclusion_smul_apply hF H k g x).congr_left).trans invCoset_eq_invCoset_iff.symm
 
 variable {hF} in
 /-- If `g` is a section of an `H`-lattice of the trivial torsor, the other sections are the
@@ -106,18 +125,21 @@ theorem existsUnique_mem_carrier_iff (H : Subgroup G) {V : C}
   choose g hg using hne
   obtain ⟨φ, hφ, hφ'⟩ := hsh S hS (fun W f hf ↦ invCoset H (g f hf)) <|
     (Presieve.compatible_iff_sieveCompatible _).2 fun W W' f a hf ↦
-      (mem_carrier_iff_invCoset_eq L (hg _ _)).1 (L.map_mem f a (hg f hf))
-  have hcomp ⦃W W' : C⦄ (f : W ⟶ V) (a : W' ⟶ W) :
-      φ.comp (F.map (a ≫ f)).hom = (φ.comp (F.map f).hom).comp (F.map a).hom := by
-    rw [F.map_comp]; rfl
+      ((mem_carrier_iff_invCoset_eq L (hg _ _)).1 (L.map_mem f a (hg f hf))).trans
+        (invCoset_trivial_map hF H a.op _)
+  have hcomp (ψ : C(F.obj V, G ⧸ H)) ⦃W W' : C⦄ (f : W ⟶ V) (a : W' ⟶ W) :
+      ψ.comp (F.map (a ≫ f)).hom = (ψ.comp (F.map f).hom).comp (F.map a).hom := by
+    rw [F.map_comp, TopCat.hom_comp, ContinuousMap.comp_assoc]
   refine ⟨φ, fun W f g' ↦ ⟨fun hg' ↦ ?_, fun hg' ↦ ?_⟩, fun ψ hψ ↦ hφ' ψ fun W f hf ↦
     (hψ f _).1 (hg f hf)⟩
   · refine (hsh.isSeparated _ (J.pullback_stable f hS)).ext fun W' a ha ↦ ?_
-    exact (hcomp f a).symm.trans <| (hφ (a ≫ f) ha).trans <|
-      (mem_carrier_iff_invCoset_eq L (hg _ ha)).1 (L.map_mem f a hg')
+    exact (hcomp φ f a).symm.trans <| (hφ (a ≫ f) ha).trans <|
+      ((mem_carrier_iff_invCoset_eq L (hg _ ha)).1 (L.map_mem f a hg')).trans
+        (invCoset_trivial_map hF H a.op g')
   · refine L.mem_of_locally f (J.pullback_stable f hS) fun W' a ha ↦ ?_
     refine (mem_carrier_iff_invCoset_eq L (hg _ ha)).2 ((hφ (a ≫ f) ha).symm.trans ?_)
-    exact (hcomp f a).trans (congrArg (fun ψ ↦ ψ.comp (F.map a).hom) hg')
+    exact (hcomp φ f a).trans <| (congrArg (fun ψ ↦ ψ.comp (F.map a).hom) hg').trans
+      (invCoset_trivial_map hF H a.op g').symm
 
 variable {hF} in
 /-- If a lattice of the trivial torsor for a subgroup `H` is contained in one for a subgroup `H'`,
@@ -135,12 +157,13 @@ lemma le_of_forall_carrier_subset {H H' : Subgroup G} {V : C} [Nonempty (F.obj V
       (((isSheaf_iff_isSheaf_of_type _ _).1 (hF (ULift.{w'} Bool))).isSeparated S hS).ext
         fun W f hf ↦ ContinuousMap.ext fun y ↦ ((hc W f hf).false y).elim
     simpa using ContinuousMap.congr_fun hsep (Classical.arbitrary _)
-  obtain ⟨(g : C(F.obj W, G)), hg⟩ := hne f hf
+  obtain ⟨g, hg⟩ := hne f hf
   -- Both `g` and `h * g` are sections of `L`, and hence of `L'`.
-  have hhg : ContinuousMap.const (F.obj W) h * g ∈ L'.carrier f :=
-    hL f (L.smul_mem f (ContinuousMap.const (F.obj W) (⟨h, hh⟩ : H)) hg)
+  have hhg := hL f (L.smul_mem f (ContinuousMap.const (F.obj W) (⟨h, hh⟩ : H)) hg)
   obtain ⟨k, hk⟩ := invCoset_eq_invCoset_iff.1 ((mem_carrier_iff_invCoset_eq L' (hL f hg)).1 hhg)
-  exact (mul_right_cancel (hk y) : (k y : G) = h) ▸ (k y).property
+  have hky : (k y : G) = h :=
+    mul_right_cancel ((hk y).trans (subgroupInclusion_smul_apply hF H _ g y))
+  exact hky ▸ (k y).property
 
 variable {ι : Type*} [Preorder ι] [IsCodirectedOrder ι] {H : ι → Subgroup G}
 
@@ -170,16 +193,21 @@ theorem isLatticeLimit_subgroupInclusion [T0Space G]
     refine ContinuousMap.congr_fun (f := q.comp (φ j)) (((isSheaf_iff_isSheaf_of_type _ _).1
       (hF (G ⧸ H j'))).isSeparated S hS |>.ext fun W f hf ↦ ?_) x
     obtain ⟨g, hg⟩ := hne f hf
-    exact (congrArg q.comp ((hφ j f g).1 hg)).trans ((hφ j' f g).1 (hL j j' hj f hg)).symm
+    have hq (g : C(F.obj W, G)) : q.comp (invCoset (H j) g) = invCoset (H j') g := by
+      ext y
+      simp [q]
+    exact (congrArg q.comp ((hφ j f g).1 hg)).trans <|
+      (hq g).trans ((hφ j' f g).1 (hL j j' hj f hg)).symm
   obtain ⟨g, hg, hg'⟩ := TauCeti.existsUnique_continuousMap_forall_quotientGroupMk_eq
     hmono hopen hcomp hbasis φ hφφ
-  refine ⟨(g⁻¹ : C(F.obj V, G)), fun j ↦ (hφ j (𝟙 V) g⁻¹).2 ?_, fun y hy ↦ ?_⟩
+  refine ⟨(g⁻¹ : C(F.obj V, G)), fun j ↦ (hφ j (𝟙 V) g⁻¹).2 ?_,
+    fun (y : C(F.obj V, G)) hy ↦ ?_⟩
   · ext x
     simp [hg]
-  · refine inv_eq_iff_eq_inv.1 (hg' (y⁻¹ : C(F.obj V, G)) fun j x ↦ ?_)
+  · refine inv_eq_iff_eq_inv.1 (hg' y⁻¹ fun j x ↦ ?_)
     have h := ContinuousMap.congr_fun ((hφ j (𝟙 V) y).1 (hy j)) x
     rw [F.map_id] at h
-    exact h.symm
+    simpa using h.symm
 
 section Small
 
@@ -192,8 +220,9 @@ variable {F : C ⥤ TopCat.{max u v w}}
 def subgroupLevels (hmono : Monotone H) : ι ⥤ MonoOver (yonedaGrpSheaf F G (hF G)) where
   obj j := .mk (subgroupInclusion hF (H j))
   map {j j'} a := MonoOver.homMk
-    (yonedaGrpSheafMap (hF _) (hF _) ⟨Subgroup.inclusion (hmono a.le),
-      continuous_inclusion (hmono a.le)⟩) rfl
+    (yonedaGrpSheafMap (hF _) (hF _)
+      (TauCeti.ContinuousMonoidHom.subgroupInclusion (hmono a.le))) <| by
+    simp [← yonedaGrpSheafMap_comp]
 
 /-- **A torsor under a topological group is the limit of its quotients by open subgroups.** Let `H`
 be a monotone codirected family of open subgroups of a T0 topological group `G`, at least one of
@@ -219,7 +248,8 @@ def trivialToCosetMapSheaf :
     (trivial (yonedaGrpSheaf F G (hF G))).sheaf ⟶ cosetMapSheaf hF H₀ where
   hom :=
     { app _ := ↾fun g ↦ invCoset H₀ g
-      naturality _ _ _ := rfl }
+      naturality _ _ a := ConcreteCategory.hom_ext _ _ fun g ↦
+        invCoset_comp H₀ g (F.map a.unop).hom }
 
 /-- The morphism `trivialToCosetMapSheaf hF H₀` is `ContinuousMap.invCoset H₀` on sections. -/
 @[simp]
@@ -239,8 +269,10 @@ def latticeSheafTrivialIso (hH : IsOpen (H₀ : Set G)) :
       cosetMapSheaf hF H₀ :=
   have := isLocallySurjective_trivialToCosetMapSheaf hF H₀ hH
   have := isIso_latticeDesc.{max w w'} (i := subgroupInclusion hF H₀)
-    (trivialToCosetMapSheaf hF H₀) fun _ _ _ ↦
-      (exists_subgroupInclusion_smul_eq_iff hF H₀).symm
+    (trivialToCosetMapSheaf hF H₀) fun _ g g' ↦
+      ((trivialToCosetMapSheaf_hom_app hF H₀ g).congr
+        (trivialToCosetMapSheaf_hom_app hF H₀ g')).trans
+          (exists_subgroupInclusion_smul_eq_iff hF H₀).symm
   asIso (latticeDesc.{max w w'} (trivialToCosetMapSheaf hF H₀) _)
 
 /-- The isomorphism `latticeSheafTrivialIso` is induced by `trivialToCosetMapSheaf`. -/
@@ -249,6 +281,23 @@ lemma toLatticeSheaf_latticeSheafTrivialIso_hom (hH : IsOpen (H₀ : Set G)) :
     toLatticeSheaf.{max w w'} (subgroupInclusion hF H₀) (trivial (yonedaGrpSheaf F G (hF G))) ≫
       (latticeSheafTrivialIso hF H₀ hH).hom = trivialToCosetMapSheaf hF H₀ :=
   toLatticeSheaf_latticeDesc.{max w w'} _ _
+
+/-- The inverse of `latticeSheafTrivialIso` is induced by the projection `toLatticeSheaf`. -/
+@[reassoc (attr := simp)]
+lemma trivialToCosetMapSheaf_latticeSheafTrivialIso_inv (hH : IsOpen (H₀ : Set G)) :
+    trivialToCosetMapSheaf hF H₀ ≫ (latticeSheafTrivialIso hF H₀ hH).inv =
+      toLatticeSheaf.{max w w'} (subgroupInclusion hF H₀)
+        (trivial (yonedaGrpSheaf F G (hF G))) := by
+  rw [Iso.comp_inv_eq, toLatticeSheaf_latticeSheafTrivialIso_hom]
+
+/-- The isomorphism `latticeSheafTrivialIso` sends the lattice generated by `g` to
+`x ↦ (g x)⁻¹ H₀`. -/
+@[simp]
+lemma latticeSheafTrivialIso_hom_hom_app_ofSection (hH : IsOpen (H₀ : Set G)) {V : Cᵒᵖ}
+    (g : C(F.obj V.unop, G)) :
+    (latticeSheafTrivialIso hF H₀ hH).hom.hom.app V
+      (Lattice.ofSection (subgroupInclusion hF H₀) g) = invCoset H₀ g :=
+  latticeDesc_hom_app_ofSection.{max w w'} (trivialToCosetMapSheaf hF H₀) _ g
 
 end Small
 

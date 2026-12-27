@@ -81,21 +81,24 @@ lemma continuousMapGroup_map_apply {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') (a : C
 homomorphism `φ : H →ₜ* G`. -/
 def continuousMapGroupMap (φ : H →ₜ* G) :
     continuousMapGroup S H ⟶ continuousMapGroup S G :=
-  ⟨{ app T := GrpCat.ofHom
-      (MonoidHom.compLeftContinuous T.unop.left (φ : H →* G) φ.continuous_toFun) }⟩
+  (Scheme.fppfTopology.overPullback GrpCat S).map
+    (ContinuousMap.yonedaGrpSheafMap (F := Scheme.forgetToTop)
+      (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf H))
+      (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf G)) φ)
 
 /-- The morphism `continuousMapGroupMap S φ` is postcomposition with `φ` on sections. -/
 @[simp]
 lemma continuousMapGroupMap_hom_app_apply (φ : H →ₜ* G) (T : (Over S)ᵒᵖ) (a : C(T.unop.left, H))
     (x : T.unop.left) :
     DFunLike.coe (F := C(T.unop.left, G)) ((continuousMapGroupMap S φ).hom.app T a) x = φ (a x) :=
-  (rfl)
+  ContinuousMap.yonedaGrpSheafMap_hom_app_apply (F := Scheme.forgetToTop) _ _ φ (op T.unop.left) a x
 
 /-- The identity homomorphism induces the identity morphism. -/
 @[simp]
 lemma continuousMapGroupMap_id :
-    continuousMapGroupMap S (ContinuousMonoidHom.id G) = 𝟙 (continuousMapGroup S G) :=
-  (rfl)
+    continuousMapGroupMap S (ContinuousMonoidHom.id G) = 𝟙 (continuousMapGroup S G) := by
+  rw [continuousMapGroupMap, ContinuousMap.yonedaGrpSheafMap_id]
+  exact CategoryTheory.Functor.map_id _ _
 
 /-- The morphism induced by a composite of homomorphisms is the composite of the induced
 morphisms. -/
@@ -103,8 +106,9 @@ morphisms. -/
 lemma continuousMapGroupMap_comp {K : Type u} [TopologicalSpace K] [Group K] [IsTopologicalGroup K]
     (ψ : H →ₜ* G) (φ : K →ₜ* H) :
     continuousMapGroupMap S (ψ.comp φ) =
-      continuousMapGroupMap S φ ≫ continuousMapGroupMap S ψ :=
-  (rfl)
+      continuousMapGroupMap S φ ≫ continuousMapGroupMap S ψ := by
+  rw [continuousMapGroupMap, ContinuousMap.yonedaGrpSheafMap_comp]
+  exact CategoryTheory.Functor.map_comp _ _ _
 
 end Scheme
 
