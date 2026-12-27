@@ -41,6 +41,9 @@ expansion of the same kind, with a sum over the powers of `ζ`.
   path from `w` to `exp (-ε s) w` stays in a fixed compact subset of `ℂ ∖ [1, ∞)`.
 * `TauCeti.exists_norm_logQPochhammerInf_radial_sub_sum_le`: the expansion at an `m`-th root of
   unity, as a double sum over the powers of the root of unity and the powers of `ε`.
+* `TauCeti.sum_range_two_bernoulli_mul_polylog`,
+  `TauCeti.sum_range_sum_range_two_bernoulli_mul_polylog`: the terms with `r ≤ 1` of these
+  expansions, in terms of `Li₂` and `Log`.
 
 ## References
 
@@ -176,6 +179,14 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
 
 /-! ### Complex shifts -/
 
+/-- The terms with `r ≤ 1` of `exists_norm_logQPochhammerInf_exp_neg_mul_sub_sum_le`. -/
+theorem sum_range_two_bernoulli_mul_polylog (ε : ℝ) (s w : ℂ) :
+    ∑ r ∈ range 2, (-ε : ℂ) ^ (r - 1 : ℤ) / r ! *
+        Polynomial.aeval s (Polynomial.bernoulli r) * polylog (2 - r) w =
+      -(polylog 2 w / ε) - (s - 1 / 2) * Complex.log (1 - w) := by
+  simp [sum_range_succ, polylog_one, Polynomial.bernoulli_one]
+  ring
+
 /-- The terms of order less than `n` in the expansion with a shift `s`, sorted by the Bernoulli
 numbers of the unshifted expansion. -/
 private theorem sum_range_bernoulli_eq (hε : ε ≠ 0) (s w : ℂ) (n : ℕ) :
@@ -275,16 +286,25 @@ private theorem logQPochhammerInf_radial_eq_sum (hζ : ζ ^ m = 1) (hm : m ≠ 0
         (Complex.exp (-(ε * ((a + 1 + ν) / m))) * (ζ ^ (a + 1) * w)) (Real.exp (-ε)) := by
   rw [logQPochhammerInf_eq_sum_range _ _ hm]
   refine sum_congr rfl fun a _ ↦ ?_
-  have hbase : (ζ * (Real.exp (-(ε / m)) : ℂ)) ^ m = Real.exp (-ε) := by
-    rw [mul_pow, hζ, one_mul, ← Complex.ofReal_pow, ← Real.exp_natCast_mul]
-    field_simp
   have harg : Complex.exp (-(ε * ((a + 1 + ν) / m))) =
       (Real.exp (-(ε / m)) : ℂ) ^ (a + 1) * Complex.exp (-(ν * ε / m)) := by
     rw [Complex.ofReal_exp, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     push_cast
     ring_nf
-  rw [hbase, harg]
+  rw [Complex.mul_exp_neg_div_pow_of_pow_eq_one hζ hm, harg]
   ring_nf
+
+/-- The terms with `r ≤ 1` of `exists_norm_logQPochhammerInf_radial_sub_sum_le`. -/
+theorem sum_range_sum_range_two_bernoulli_mul_polylog (m : ℕ) (ζ w ν : ℂ) (ε : ℝ) :
+    ∑ a ∈ range m, ∑ r ∈ range 2, (-ε : ℂ) ^ (r - 1 : ℤ) / r ! *
+        Polynomial.aeval ((a + 1 + ν) / m) (Polynomial.bernoulli r) *
+          polylog (2 - r) (ζ ^ (a + 1) * w) =
+      -((∑ a ∈ range m, polylog 2 (ζ ^ (a + 1) * w)) / ε) -
+        (∑ a ∈ range m, (a + 1 : ℂ) * Complex.log (1 - ζ ^ (a + 1) * w)) / m -
+        (ν / m - 1 / 2) * ∑ a ∈ range m, Complex.log (1 - ζ ^ (a + 1) * w) := by
+  simp only [sum_range_two_bernoulli_mul_polylog]
+  rw [sum_div, sum_div, mul_sum, ← sum_neg_distrib, ← sum_sub_distrib, ← sum_sub_distrib]
+  exact sum_congr rfl fun a _ ↦ by ring
 
 /-- **The expansion of `(q w exp (-ν ε / m); q)_∞` at a root of unity.** Let `ζ ^ m = 1` with
 `m ≠ 0` and `q = ζ exp (-ε / m)`. For every `J`, the logarithm of the product by factors is

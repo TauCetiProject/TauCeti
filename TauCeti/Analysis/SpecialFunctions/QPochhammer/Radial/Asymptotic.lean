@@ -96,9 +96,8 @@ theorem exists_tprod_one_sub_exp_neg_mul_eq (hK : IsCompact K)
   have hq : ‖(Real.exp (-ε) : ℂ)‖ < 1 := by
     simpa using Complex.norm_mul_exp_neg_lt_one norm_one.le hε
   rw [hexp, ← exp_logQPochhammerInf hq fun k hk ↦ ?_]
-  · congr 1
-    simp [sum_range_succ, polylog_one, Polynomial.bernoulli_one]
-    ring
+  · rw [sum_range_two_bernoulli_mul_polylog]
+    ring_nf
   · have hk' : Complex.exp (-(ε * a)) * w * (Real.exp (-ε) : ℂ) ^ k =
         (Real.exp (-ε * (a + k)) : ℂ) * w := by
       rw [← Complex.ofReal_pow, ← Real.exp_natCast_mul, mul_right_comm, ← hexp,
@@ -153,10 +152,8 @@ private theorem tprod_radial_eq_exp (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0)
       fun k hk ↦ ?_).symm
   refine Complex.slitPlane_ne_zero (Complex.one_sub_ofReal_mul_mem_slitPlane hx
     (Real.exp_neg_mul_mem_Icc hε.le k.cast_nonneg)) ?_
-  have hqn : (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ n = Real.exp (-ε) := by
-    rw [mul_pow, hζ.pow_eq_one, one_mul, ← Complex.ofReal_pow, ← Real.exp_natCast_mul]
-    field_simp
-  rw [mul_comm (-ε), Real.exp_natCast_mul, Complex.ofReal_pow, ← hqn, pow_right_comm, ← mul_pow,
+  rw [mul_comm (-ε), Real.exp_natCast_mul, Complex.ofReal_pow,
+    ← Complex.mul_exp_neg_div_pow_of_pow_eq_one hζ.pow_eq_one hn, pow_right_comm, ← mul_pow,
     mul_comm _ x, hk, one_pow, sub_self]
 
 /-- The terms with `r ≤ 1` of `exists_norm_logQPochhammerInf_radial_sub_sum_le` for `w = ζ⁻¹ x` and
@@ -167,13 +164,13 @@ private theorem sum_radial_eq (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0) (hx : 
           polylog (2 - r) (ζ ^ (a + 1) * (ζ⁻¹ * x)) =
       -(∑ r ∈ range n, polylog 2 (ζ ^ r * x)) / ε + Complex.log (1 - x ^ n) / 2 -
         (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x)) / n := by
-  have hlog : Complex.log (1 - x ^ n) = ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) := by
-    simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ hn (.inl (sub_ne_zero.mp hx).symm)
-  rw [hlog, neg_div, sum_div, sum_div, sum_div, ← sum_neg_distrib, ← sum_add_distrib,
-    ← sum_sub_distrib]
-  refine sum_congr rfl fun a _ ↦ ?_
-  simp [sum_range_succ, pow_succ_mul_inv_mul (hζ.ne_zero hn), polylog_one,
-    Polynomial.bernoulli_one]
+  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
+  rw [sum_range_sum_range_two_bernoulli_mul_polylog]
+  simp only [pow_succ_mul_inv_mul (hζ.ne_zero hn), add_mul, one_mul, sum_add_distrib,
+    ← log_one_sub_pow_of_isPrimitiveRoot hζ (sub_ne_zero.1 hx).symm]
+  generalize ∑ r ∈ range n, (r : ℂ) * Complex.log (1 - ζ ^ r * x) = D
+  generalize ∑ r ∈ range n, polylog 2 (ζ ^ r * x) = P
+  field_simp
   ring
 
 /-- **Radial asymptotics of the infinite q-Pochhammer product at a root of unity.** Let `ζ` be a

@@ -27,7 +27,7 @@ expansions of `(w; q)_∞` are stated.
 
 * `TauCeti.hasSum_logQPochhammerInf`: for `‖q‖ < 1` it is the sum of a convergent series.
 * `TauCeti.exp_logQPochhammerInf`: its exponential is `(w; q)_∞`.
-* `TauCeti.logQPochhammerInf_of_one_le_norm`: the value `0` for `1 ≤ ‖q‖`.
+* `TauCeti.logQPochhammerInf_eq_zero_of_one_le_norm`: the value `0` for `1 ≤ ‖q‖`.
 * `TauCeti.logQPochhammerInf_eq_add`: splitting off the first factor.
 * `TauCeti.logQPochhammerInf_eq_sum_range`: sorting the factors by exponent modulo `d`.
 
@@ -89,7 +89,8 @@ theorem logQPochhammerInf_eq_add (hq : ‖q‖ < 1) (w : ℂ) :
 
 /-- For `1 ≤ ‖q‖` the value of `logQPochhammerInf w q` is `0`: the logarithms of the factors are
 not summable, unless they all vanish. -/
-theorem logQPochhammerInf_of_one_le_norm (hq : 1 ≤ ‖q‖) (w : ℂ) : logQPochhammerInf w q = 0 := by
+theorem logQPochhammerInf_eq_zero_of_one_le_norm (hq : 1 ≤ ‖q‖) (w : ℂ) :
+    logQPochhammerInf w q = 0 := by
   rw [logQPochhammerInf_def]
   by_cases hs : Summable fun n : ℕ ↦ Complex.log (1 - w * q ^ n)
   swap
@@ -127,8 +128,8 @@ theorem logQPochhammerInf_eq_sum_range (w q : ℂ) {d : ℕ} (hd : d ≠ 0) :
     logQPochhammerInf w q = ∑ r ∈ range d, logQPochhammerInf (w * q ^ r) (q ^ d) := by
   rcases le_or_gt 1 ‖q‖ with hq | hq
   · have hqd : 1 ≤ ‖q ^ d‖ := by simpa using one_le_pow₀ hq
-    simp only [logQPochhammerInf_of_one_le_norm hq, logQPochhammerInf_of_one_le_norm hqd,
-      sum_const_zero]
+    simp only [logQPochhammerInf_eq_zero_of_one_le_norm hq,
+      logQPochhammerInf_eq_zero_of_one_le_norm hqd, sum_const_zero]
   have : NeZero d := ⟨hd⟩
   refine ((hasSum_logQPochhammerInf hq w).sum_fin_mul_add_nat d).unique ?_
   rw [sum_range]

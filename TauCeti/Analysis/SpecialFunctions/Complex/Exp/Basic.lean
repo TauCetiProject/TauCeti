@@ -23,7 +23,8 @@ second sum `∑ⱼ gⱼ` when the real parts of the terms are ordered except at 
 minor-arc bounds for partition generating functions.
 
 For `‖ζ‖ ≤ 1` and `x > 0` the point `ζ exp (-x)` lies in the open unit disc. If `ζ` is a root of
-unity, this is the base of a q-series that tends radially to `ζ` as `x → 0⁺`.
+unity, this is the base of a q-series that tends radially to `ζ` as `x → 0⁺`. If `ζ ^ m = 1`, the
+`m`-th power of `ζ exp (-x / m)` is `exp (-x)`.
 -/
 
 public section
@@ -53,5 +54,11 @@ theorem norm_mul_exp_neg_lt_one {ζ : ℂ} {x : ℝ} (hζ : ‖ζ‖ ≤ 1) (hx 
   rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   exact (mul_le_of_le_one_left (Real.exp_pos _).le hζ).trans_lt
     (Real.exp_lt_one_iff.2 (neg_neg_of_pos hx))
+
+/-- If `ζ ^ m = 1` and `m ≠ 0`, the `m`-th power of `ζ exp (-x / m)` is `exp (-x)`. -/
+theorem mul_exp_neg_div_pow_of_pow_eq_one {ζ : ℂ} {m : ℕ} (hζ : ζ ^ m = 1) (hm : m ≠ 0) (x : ℝ) :
+    (ζ * (Real.exp (-(x / m)) : ℂ)) ^ m = Real.exp (-x) := by
+  rw [mul_pow, hζ, one_mul, ← ofReal_pow, ← Real.exp_natCast_mul, mul_neg,
+    mul_div_cancel₀ x (Nat.cast_ne_zero.2 hm)]
 
 end Complex
