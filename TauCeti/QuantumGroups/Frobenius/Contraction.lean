@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.Contraction.Basic
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 import TauCeti.QuantumGroups.Frobenius.SerreRelation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
@@ -110,6 +110,15 @@ private theorem coe_sub_smul_modifiedRoot (ν : D.modifiedWeightLattice L) (i : 
       ν - (D.frobeniusOrder L i * n) • D.root i := by
   rw [Submodule.coe_sub, Submodule.coe_smul_of_tower, D.coe_modifiedRoot, smul_smul, mul_comm]
 
+omit [DecidableEq ι] in
+/-- `⟨ν, hᵢ⟩ = ℓᵢ ⟨ν, hᵢ*⟩` for `ν ∈ X*`. -/
+private theorem pairing_coroot_eq_frobeniusOrder_mul (hL : 0 < L) (ν : D.modifiedWeightLattice L)
+    (i : ι) : D.pairing (ν : X) (D.coroot i) = D.frobeniusOrder L i *
+      (D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) := by
+  rw [D.modifiedDatum_pairing, D.modifiedDatum_coroot, Module.Dual.eval_apply,
+    D.modifiedCoroot_apply,
+    Int.mul_ediv_cancel' ((D.mem_modifiedWeightLattice_iff L (ν : X)).1 ν.property i)]
+
 /-! ### The commutation relation -/
 
 /-- On a weight in `X*` the relation between `Eᵢ^(ℓᵢ a)` and `Fᵢ^(ℓᵢ b)` is that of the modified
@@ -129,7 +138,7 @@ theorem SatisfiesWeightLaws.dividedE_mul_smul_dividedF_mul_smul {w : X → Submo
   have hc : D.pairing (ν : X) (D.coroot i) + ((D.frobeniusOrder L i * a : ℕ) : ℤ) -
       ((D.frobeniusOrder L i * b : ℕ) : ℤ) = D.frobeniusOrder L i *
         ((D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) + a - b) := by
-    rw [D.pairing_coroot_eq_frobeniusOrder_mul hL]
+    rw [pairing_coroot_eq_frobeniusOrder_mul hL]
     push_cast
     ring
   rw [h.dividedE_smul_dividedF_smul hx, hc]
@@ -188,7 +197,7 @@ theorem SatisfiesWeightLaws.simpleToralBinomial_mul_smul {w : X → Submodule k 
       laurentEval (R := ℤ) (laurentParameterUnit k ^ (D.modifiedDatum L hL).symmetrizer i)
         (signedLaurentQuantumBinomial ((D.modifiedDatum L hL).pairing ν
           ((D.modifiedDatum L hL).coroot i)) n) • x := by
-  rw [h.simpleToralBinomial_smul hx, D.pairing_coroot_eq_frobeniusOrder_mul hL,
+  rw [h.simpleToralBinomial_smul hx, pairing_coroot_eq_frobeniusOrder_mul hL,
     laurentEval_signedLaurentQuantumBinomial_mul_frobeniusOrder hL hζ]
 
 /-! ### The contraction -/
