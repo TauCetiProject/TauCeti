@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.LastPassage.Semidiscrete
+import Mathlib.Data.Fintype.Fin
 import TauCeti.Order.SuccPred.Iterate
 
 /-!
@@ -32,14 +33,8 @@ theorem semidiscreteValue_affine (c b : ι → ℝ) (hxy : x ≤ y) (hlk : l ≤
   rw [semidiscreteValue_add_const (fun i t ↦ c i * t) b, semidiscreteValue_def,
     value_linear (fun j ↦ c (pred^[j] k)) hxy]
   congr 1
-  apply le_antisymm
-  · exact ciSup_le fun j ↦ Finset.le_sup' c (pred_iterate_mem_Icc hlk
-      (Nat.le_of_lt_succ j.isLt))
-  · refine Finset.sup'_le _ _ fun i hi ↦ ?_
-    rw [← image_pred_iterate_range hlk] at hi
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hi
-    exact le_ciSup (Set.finite_range (fun r : Fin ((Finset.Ioc l k).card + 1) ↦
-      c (pred^[r] k))).bddAbove ⟨j, Finset.mem_range.mp hj⟩
+  simp only [← image_pred_iterate_range hlk, ← Finset.image_fin_univ, Finset.sup'_image,
+    Finset.sup'_univ_eq_ciSup, Function.comp_def]
 
 /-- Equality in composition across affine lines. Each leg must have access to the global
 maximum slope unless it takes zero time. The two legs may use different maximizing lines. -/
