@@ -34,6 +34,11 @@ need not send the images of the critical points of `D₀` to `y₀`. A **direct 
 * a continuation chain system along the Morse–Smale map which represents the fundamental classes of
   the continuation spaces, and marked homotopies for the two changes of evaluation map.
 
+Direct map data are only defined with coefficients in a ring whose only unit is `1`, such as
+`ZMod 2`. Over a ring with other units, such as `ℤ`, the fundamental classes of the continuation
+spaces would have to be the ones induced by orientations of the unstable manifolds of `D₀` and `D₁`;
+arbitrary fundamental classes could change the signs of the direct map.
+
 Its **direct cocycle** (`TauCeti.DGMorseRegionDatum.DirectMapDatum.cocycle`) is the composite of the
 continuation cocycle along the Morse–Smale map with the continuation cocycles of the changes of
 evaluation maps before and after it. The first of these uses the composite of all the recorded
@@ -41,9 +46,9 @@ homotopies, `Hj` included. The homotopies are data because two homotopies betwee
 induce different maps in homology: a self-homotopy of `φ₀` acts on the homology of `W₀` with
 coefficients in `φ₀^* 𝓕`.
 
-With coefficients in a ring whose only unit is `1`, such as `ZMod 2`, direct map data exist for
-every smooth map `M → M'` sending `W₀` into `W₁`, if `W₁` is open and no critical point of the Morse
-function of `D₁` lies on its frontier (`TauCeti.DGMorseRegionDatum.nonempty_directMapDatum`).
+Direct map data exist for every smooth map `M → M'` sending `W₀` into `W₁`, if `W₁` is open and no
+critical point of the Morse function of `D₁` lies on its frontier
+(`TauCeti.DGMorseRegionDatum.nonempty_directMapDatum`).
 
 Finally, a sequence of DG Morse data and direct map data between consecutive ones has a
 **direct system** (`TauCeti.DGMorseRegionDatum.directSystem`), a continuation system over `ℕ`. The
@@ -118,8 +123,13 @@ theorem complexFunctor_eq_twistedCochainComplexFunctor (D : DGMorseRegionDatum E
 /-- **A direct map datum** between DG Morse data `D₀` and `D₁` of regions `W₀` and `W₁`, along a map
 `j : W₀ → W₁` and a homotopy `Hj` from `φ₀` to `φ₁ ∘ j`: a Morse–Smale map homotopic to `j`, a
 change of the evaluation map of `D₁` which sends the images of the critical points of `D₀` to `y₀`
-as well, and chain systems on the spaces of continuation trajectories and of marked trajectories. -/
-structure DirectMapDatum (D₀ : DGMorseRegionDatum E φ₀ y₀ k) (D₁ : DGMorseRegionDatum E' φ₁ y₀ k)
+as well, and chain systems on the spaces of continuation trajectories and of marked trajectories.
+
+The coefficient ring `k` is required to have `1` as its only unit, such as `ZMod 2`: the
+fundamental classes of the continuation spaces are then unique, and the direct map is determined by
+`j` and `Hj`. Over a ring with other units they would have to be induced by orientations. -/
+structure DirectMapDatum [Subsingleton kˣ] (D₀ : DGMorseRegionDatum E φ₀ y₀ k)
+    (D₁ : DGMorseRegionDatum E' φ₁ y₀ k)
     [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] (j : C(W₀, W₁))
     (Hj : φ₀.Homotopy (φ₁.comp j)) where
   /-- The Morse–Smale map. -/
@@ -179,7 +189,7 @@ structure DirectMapDatum (D₀ : DGMorseRegionDatum E φ₀ y₀ k) (D₁ : DGMo
 
 namespace DirectMapDatum
 
-variable {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k}
+variable [Subsingleton kˣ] {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k}
   [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] {j : C(W₀, W₁)}
   {Hj : φ₀.Homotopy (φ₁.comp j)} (T : D₀.DirectMapDatum D₁ j Hj)
 
@@ -320,7 +330,7 @@ section Sequence
 variable {F : ℕ → Type*} [∀ n, NormedAddCommGroup (F n)] [∀ n, NormedSpace ℝ (F n)]
   [∀ n, FiniteDimensional ℝ (F n)] {N : ℕ → Type} [∀ n, TopologicalSpace (N n)]
   [∀ n, ChartedSpace (F n) (N n)] [∀ n, IsManifold 𝓘(ℝ, F n) ∞ (N n)] [∀ n, CompactSpace (N n)]
-  [∀ n, T2Space (N n)] {W : ∀ n, Set (N n)} [∀ n, DecidablePred (· ∈ W n)]
+  [∀ n, T2Space (N n)] {W : ∀ n, Set (N n)} [∀ n, DecidablePred (· ∈ W n)] [Subsingleton kˣ]
   {φ : ∀ n, C(W n, Y)} (D : ∀ n, DGMorseRegionDatum (F n) (φ n) y₀ k)
   [∀ n, DecidableEq (criticalPoints 𝓘(ℝ, F n) (D n).morseFunction)]
   {j : ∀ n, C(W n, W (n + 1))} {Hj : ∀ n, (φ n).Homotopy ((φ (n + 1)).comp (j n))}

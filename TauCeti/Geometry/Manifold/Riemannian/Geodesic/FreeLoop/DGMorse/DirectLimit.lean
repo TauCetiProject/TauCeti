@@ -32,10 +32,12 @@ with coefficients in a DG local system `𝓕` on `(𝓛M, γ₀)`
 
 of the DG Morse homologies of the regions along the direct maps. This is the definition of Barraud,
 Damian, Humilière and Oancea of the Morse homology of `𝓛M` with DG coefficients, for the component
-of `γ₀`, with energy sublevels as approximations.
+of `γ₀`, with energy sublevels as approximations, with coefficients in a ring whose only unit is
+`1`, such as `ZMod 2`. Over a ring with other units, such as `ℤ`, the definition also needs
+orientations of the unstable manifolds, which are not recorded here, so DG Morse systems are only
+defined for rings whose only unit is `1`.
 
-With coefficients in a ring whose only unit is `1`, such as `ZMod 2`, DG Morse systems exist on
-every closed Riemannian manifold
+DG Morse systems exist on every closed Riemannian manifold
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty`). The map `ιⁿ` is smooth, and the cut-off is
 a regular value of the Morse functions, so that no critical point lies on the frontier of `Wₙ₊₁`;
 these are the hypotheses of the existence theorem for direct map data.
@@ -113,9 +115,13 @@ component of a free loop `γ₀`, with coefficients in `k`: a positive cut-off `
 for every `n`, a DG Morse datum of the region of closed broken geodesics with `n + 1` vertices and
 energy less than `c` in this component, whose Morse function has the energy carrier as strict
 sublevel at `c`; and direct map data between consecutive ones, along the maps repeating the base
-vertex. -/
+vertex.
+
+The coefficient ring `k` is required to have `1` as its only unit, such as `ZMod 2`, as for direct
+map data: over a ring with other units, the fundamental classes of the trajectory spaces would have
+to be induced by orientations of the unstable manifolds. -/
 structure FreeLoopDGMorseSystem (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) (k : Type)
-    [CommRing k] (γ₀ : MooreFreeLoopSpace M) where
+    [CommRing k] [Subsingleton kˣ] (γ₀ : MooreFreeLoopSpace M) where
   /-- The bound on the energy. -/
   cutoff : ℝ
   cutoff_pos : 0 < cutoff
@@ -131,14 +137,14 @@ structure FreeLoopDGMorseSystem (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)
 
 namespace FreeLoopDGMorseSystem
 
-variable {hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)} {k : Type} [CommRing k]
+variable {hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)} {k : Type} [CommRing k] [Subsingleton kˣ]
   {γ₀ : MooreFreeLoopSpace M}
 
 variable (hr k γ₀) in
 /-- **DG Morse systems for the free loop space exist** on every closed Riemannian manifold, for
 every radius `r` at which the tangent balls are normal domains and every free loop `γ₀`, with
 coefficients in a ring whose only unit is `1`, such as `ZMod 2`. -/
-protected theorem nonempty [Subsingleton kˣ] : Nonempty (FreeLoopDGMorseSystem hr k γ₀) := by
+protected theorem nonempty : Nonempty (FreeLoopDGMorseSystem hr k γ₀) := by
   classical
   have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
   obtain ⟨c, hc, hcr, h⟩ := exists_forall_exists_dgMorseRegionDatum_freeLoopRegion hr k γ₀
