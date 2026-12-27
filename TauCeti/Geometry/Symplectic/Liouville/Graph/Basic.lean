@@ -136,8 +136,6 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M} {�
 
 namespace IsLiouvilleDomain
 
-variable [I.Boundaryless]
-
 /-- **A graph over the boundary of a Liouville domain lies outside the domain.** If `ι s` is not an
 interior point of the Liouville domain `W` and `f s > 1`, then the Liouville graph of `f` at `s`,
 the point `ι s` flowed for the positive time `log f(s)`, is not in `W`. -/

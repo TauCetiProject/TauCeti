@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -18,6 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -45,6 +47,9 @@ Writing `L_s(z)` for the integral, integrating the derivative of `u ↦ u ^ s e^
 `(0, ∞)`, whose boundary values vanish, gives the three-term recurrence
 `2 b L_{s+2}(z) + z L_{s+1}(z) = s L_s(z)`. Since `L_s′ = -L_{s+1}` and hence `L_s′′ = L_{s+2}`,
 this is the second-order differential equation `2 b L_s′′(z) - z L_s′(z) = s L_s(z)`.
+
+As the quadratic rate `b` tends to `0` within `0 ≤ b.re`, the integral tends to Euler's integral
+`Γ(s) z ^ (-s)`, for `0 < s.re` and `0 < z.re`.
 
 At `b = 1 / 2` and `s = a + 1 / 2`, this integral is the half-line Laplace kernel of Weber's
 parabolic cylinder function `U(a, z)` (DLMF 12.5.1), providing both its differential-equation
@@ -77,6 +82,8 @@ derivative shifts and the termwise shifted integrals of the Laplace–Hermite ro
   `2 b L_{s+2}(z) + z L_{s+1}(z) = s L_s(z)` for `0 < b.re` and `0 < s.re`.
 * `TauCeti.deriv_deriv_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi`: the differential
   equation `2 b L_s′′(z) - z L_s′(z) = s L_s(z)`.
+* `TauCeti.tendsto_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi`: the limit `Γ(s) z ^ (-s)` as
+  `b → 0` within `0 ≤ b.re`, for `0 < s.re` and `0 < z.re`.
 
 ## References
 
@@ -382,5 +389,28 @@ theorem deriv_deriv_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi {b s : ℂ}
   rw [Function.iterate_succ_apply, Function.iterate_one, hd, hd₁.deriv]
   beta_reduce
   linear_combination integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_add_two hb hs z
+
+/-- As the quadratic rate `b` tends to `0` within the closed half-plane `0 ≤ b.re`, the
+Gaussian–Laplace integral `∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)`
+tends to Euler's integral `Γ(s) z ^ (-s)`, for `0 < s.re` and `0 < z.re`. -/
+theorem tendsto_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi {s z : ℂ} (hs : 0 < s.re)
+    (hz : 0 < z.re) :
+    Tendsto (fun b : ℂ => ∫ u in Ioi (0 : ℝ),
+        (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u))
+      (𝓝[{b | 0 ≤ b.re}] 0) (𝓝 (Complex.Gamma s * z ^ (-s))) := by
+  rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hz]
+  refine tendsto_integral_filter_of_dominated_convergence
+    (fun u : ℝ => ‖(u : ℂ) ^ (s - 1) * cexp (-(z * u))‖)
+    (Eventually.of_forall fun _ => Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    (integrableOn_cpow_mul_exp_neg_mul_Ioi hs hz).norm (Eventually.of_forall fun u => ?_)
+  · filter_upwards [self_mem_nhdsWithin] with b (hb : 0 ≤ b.re)
+    refine Eventually.of_forall fun u => ?_
+    rw [norm_mul, norm_mul, Complex.norm_exp, Complex.norm_exp, re_neg_mul_sq_sub_mul]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
+    simp only [neg_re, re_mul_ofReal]
+    nlinarith [mul_nonneg hb (sq_nonneg u)]
+  · have hc : Continuous fun b : ℂ =>
+        (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u) := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
 
 end TauCeti

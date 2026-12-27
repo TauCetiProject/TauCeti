@@ -51,8 +51,7 @@ theorem Polynomial.Monic.orbit_subset_rootSet [IsDomain B] {G : Type*} [Monoid G
     [MulSemiringAction G B] [SMulCommClass G A B] {p : A[X]} (hp : p.Monic) {x : B}
     (hx : aeval x p = 0) : orbit G x ⊆ p.rootSet B := by
   rintro _ ⟨g, rfl⟩
-  refine mem_rootSet'.mpr ⟨(hp.map _).ne_zero, ?_⟩
-  simpa [hx] using aeval_algHom_apply (MulSemiringAction.toAlgHom A B g) x p
+  exact smul_mem_rootSet g (hp.mem_rootSet.mpr hx)
 
 /-- **An integral element has a finite orbit** under every monoid acting by endomorphisms of the
 algebra: its orbit consists of roots of one monic polynomial. -/

@@ -27,7 +27,8 @@ of `f` along `V j`. Iterating along a word `w = [j₁, …, jₙ]` in `ι` gives
 * `ContMDiff.frameDeriv`, `ContMDiff.frameDerivWord`, `ContMDiffOn.frameDeriv`,
   `ContMDiffOn.frameDerivWord`: frame derivatives of smooth functions along smooth vector fields
   are smooth, globally or on an open set.
-* `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: compatibility with differences.
+* `TauCeti.frameDerivWord_append`, `TauCeti.frameDerivWord_map`: iterated derivatives along a
+  concatenated word and along the image of a word.
 * `TauCeti.fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv`: read in a chart, the frame
   derivative is the derivative along the inverse-chart pullback of the vector field.
 -/
@@ -82,6 +83,18 @@ theorem frameDerivWord_append (V : ι → Π x : M, TangentSpace I x) (w v : Lis
   | nil => rfl
   | cons j w ih => rw [List.cons_append, frameDerivWord_cons, frameDerivWord_cons, ih]
 
+/-- Differentiating along the image of a word under `b` is differentiating along the word for the
+reindexed family of vector fields `V ∘ b`. -/
+theorem frameDerivWord_map {ι' : Type*} (V : ι → Π x : M, TangentSpace I x) (b : ι' → ι)
+    (w : List ι') (f : M → F) :
+    frameDerivWord I V (w.map b) f = frameDerivWord I (fun j ↦ V (b j)) w f := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    funext x
+    rw [List.map_cons, frameDerivWord_cons, frameDerivWord_cons, ih, frameDeriv_apply,
+      frameDeriv_apply]
+
 variable [IsManifold I ∞ M]
 
 /-- The derivative of a smooth function along a smooth vector field is smooth. -/
@@ -91,15 +104,6 @@ theorem _root_.ContMDiff.frameDeriv {V : ι → Π x : M, TangentSpace I x}
     ContMDiff I 𝓘(𝕜, F) ∞ (TauCeti.frameDeriv I V j f) :=
   (hf.contMDiff_mvfderiv_apply (by simp)).comp (hV j)
 
-omit [IsManifold I ∞ M] in
-/-- The derivative along a vector field of a difference of differentiable functions. -/
-theorem frameDeriv_sub (V : ι → Π x : M, TangentSpace I x) (j : ι) {f g : M → F}
-    (hf : MDifferentiable I 𝓘(𝕜, F) f) (hg : MDifferentiable I 𝓘(𝕜, F) g) :
-    TauCeti.frameDeriv I V j (f - g) = TauCeti.frameDeriv I V j f - TauCeti.frameDeriv I V j g := by
-  funext x
-  rw [Pi.sub_apply, frameDeriv_apply, frameDeriv_apply, frameDeriv_apply,
-    mvfderiv_sub (hf x) (hg x), sub_apply]
-
 /-- Iterated derivatives of a smooth function along smooth vector fields are smooth. -/
 theorem _root_.ContMDiff.frameDerivWord {V : ι → Π x : M, TangentSpace I x}
     (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
@@ -108,20 +112,6 @@ theorem _root_.ContMDiff.frameDerivWord {V : ι → Π x : M, TangentSpace I x}
   induction w with
   | nil => exact hf
   | cons j w ih => exact ih.frameDeriv hV j
-
-/-- Iterated derivatives of a difference of smooth functions along smooth vector fields. -/
-theorem frameDerivWord_sub {V : ι → Π x : M, TangentSpace I x}
-    (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
-    {f g : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (hg : ContMDiff I 𝓘(𝕜, F) ∞ g) :
-    TauCeti.frameDerivWord I V w (f - g) =
-      TauCeti.frameDerivWord I V w f - TauCeti.frameDerivWord I V w g := by
-  induction w with
-  | nil => rfl
-  | cons j w ih =>
-    rw [frameDerivWord_cons, ih, frameDeriv_sub V j
-      ((hf.frameDerivWord hV w).mdifferentiable (by simp))
-      ((hg.frameDerivWord hV w).mdifferentiable (by simp)), frameDerivWord_cons,
-      frameDerivWord_cons]
 
 /-- The derivative of a function smooth on an open set along vector fields smooth there is smooth
 on that set. -/

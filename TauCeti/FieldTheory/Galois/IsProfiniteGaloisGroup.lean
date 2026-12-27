@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.FieldTheory.Galois.FiniteOrbit
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -145,7 +146,7 @@ theorem of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ] [I
   -- The orbits are finite, because the stabilizers are open in a compact group.
   have : IsGalois (FixedPoints.subfield Γ Ω) Ω := FixedPoints.isGalois_subfield fun x ↦ by
     have : Finite (Γ ⧸ stabilizer Γ x) := Subgroup.quotient_finite_of_isOpen _ (h x)
-    exact Set.finite_coe_iff.mp (Finite.of_equiv _ (orbitEquivQuotientStabilizer Γ x).symm)
+    exact (finite_orbit_iff_finiteIndex_stabilizer x).mpr Subgroup.finiteIndex_of_finite_quotient
   exact { isOpen_stabilizer := h }
 
 section Basic
