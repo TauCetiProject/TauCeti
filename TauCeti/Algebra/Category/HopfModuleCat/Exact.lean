@@ -35,6 +35,9 @@ Grothendieck groups.
 * `TauCeti.HopfModuleCat.shortExact_map_tensorLeft`,
   `TauCeti.HopfModuleCat.shortExact_map_tensorRight`: tensoring with a fixed module preserves
   short exact sequences.
+* `TauCeti.HopfModuleCat.preservesEpimorphisms_tensorLeft`,
+  `TauCeti.HopfModuleCat.preservesEpimorphisms_tensorRight`: tensoring with a fixed module preserves
+  epimorphisms.
 * `TauCeti.HopfModuleCat.isMonoidal_abelian`: the canonical exact structure on
   `HopfModuleCat k H` is monoidal.
 
@@ -110,6 +113,30 @@ theorem shortExact_map_tensorRight {S : ShortComplex (HopfModuleCat k H)} (hS : 
   · exact rTensor_exact M
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hS.exact)
       hS.moduleCat_surjective_g
+
+/-- Tensoring on the left with a module preserves epimorphisms. -/
+instance preservesEpimorphisms_tensorLeft (M : HopfModuleCat k H) :
+    (tensorLeft M).PreservesEpimorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.epi_iff_surjective] at hf ⊢
+    intro y
+    obtain ⟨x, hx⟩ := LinearMap.lTensor_surjective M (g := f.hom.restrictScalars k) hf
+      (tensorEquiv k H M Y y)
+    exact ⟨(tensorEquiv k H M X).symm x, (tensorEquiv k H M Y).injective
+      ((tensorEquiv_whiskerLeft_hom f _).trans
+        ((congrArg _ (LinearEquiv.apply_symm_apply _ x)).trans hx))⟩
+
+/-- Tensoring on the right with a module preserves epimorphisms. -/
+instance preservesEpimorphisms_tensorRight (M : HopfModuleCat k H) :
+    (tensorRight M).PreservesEpimorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.epi_iff_surjective] at hf ⊢
+    intro y
+    obtain ⟨x, hx⟩ := LinearMap.rTensor_surjective M (g := f.hom.restrictScalars k) hf
+      (tensorEquiv k H Y M y)
+    exact ⟨(tensorEquiv k H X M).symm x, (tensorEquiv k H Y M).injective
+      ((tensorEquiv_whiskerRight_hom f _).trans
+        ((congrArg _ (LinearEquiv.apply_symm_apply _ x)).trans hx))⟩
 
 /-- **The tensor product of all bialgebra modules is biexact.** The canonical exact structure on
 `HopfModuleCat k H` is monoidal. -/
