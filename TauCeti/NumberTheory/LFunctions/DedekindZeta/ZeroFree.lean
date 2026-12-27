@@ -96,7 +96,8 @@ open Filter
 /-- At any fixed point, eventual vanishing along the family detects a zero of a
 primitive Dirichlet L-function. Signed orders account for the pole at one.
 Restricting to primitive characters avoids the extra zeros of the imprimitive
-Euler factors on the imaginary axis. Only eventual nonvanishing of levels is needed. -/
+Euler factors on the imaginary axis. The levels must be eventually nonzero and
+eventually divisible by each positive integer. They need not be nonzero everywhere. -/
 theorem eventually_meromorphicOrderAt_dedekindZetaC_pos_iff
     {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → ℕ} (hne : ∀ᶠ i in l, u i ≠ 0)
     (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) (s : ℂ) :
