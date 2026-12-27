@@ -18,7 +18,8 @@ skeleton, where `ρ = 0`, and has no Lipschitz constant near it. Stretching with
 
 * agrees with the retraction where `ρ ≥ m` (`TauCeti.gridRetractionTrunc_of_le`);
 * is Lipschitz on all of `ℝⁿ` (`TauCeti.lipschitzWith_gridRetractionTrunc`);
-* near `x` has every Lipschitz constant above `√n ε / ρ(x)`, whatever `m` is
+* near `x` has every Lipschitz constant above `√n ε / ρ(x)`
+  (`TauCeti.gridLipschitzBound ε j x`), whatever `m` is
   (`TauCeti.exists_lipschitzOnWith_gridRetractionTrunc`);
 * moves points by at most `√n ε / 2` (`TauCeti.norm_gridRetractionTrunc_sub_self_le`).
 
@@ -49,8 +50,14 @@ private noncomputable def truncRadius (ε : ℝ) (j : Fin n) (m : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
   max (min m (ε / 2)) (gridDualDist ε j x)
 
+private theorem min_le_truncRadius : min m (ε / 2) ≤ truncRadius ε j m x :=
+  le_max_left _ _
+
+private theorem gridDualDist_le_truncRadius : gridDualDist ε j x ≤ truncRadius ε j m x :=
+  le_max_right _ _
+
 private theorem truncRadius_pos (hε : 0 < ε) (hm : 0 < m) : 0 < truncRadius ε j m x :=
-  lt_max_of_lt_left (lt_min hm (half_pos hε))
+  (lt_min hm (half_pos hε)).trans_le min_le_truncRadius
 
 private theorem truncRadius_le (hε : 0 < ε) : truncRadius ε j m x ≤ ε / 2 :=
   max_le (min_le_right _ _) (gridDualDist_le hε j x)
@@ -72,6 +79,11 @@ theorem gridRetractionTrunc_apply (ε : ℝ) (j : Fin n) (m : ℝ) (x : Euclidea
     (i : Fin n) : gridRetractionTrunc ε j m x i =
       gridStretch ε (max (min m (ε / 2)) (gridDualDist ε j x)) (x i) := (rfl)
 
+/-- The truncated retraction is the stretch with the radius `truncRadius ε j m x`. -/
+private theorem gridRetractionTrunc_eq_toLp (ε : ℝ) (j : Fin n) (m : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : gridRetractionTrunc ε j m x =
+      WithLp.toLp 2 fun i ↦ gridStretch ε (truncRadius ε j m x) (x i) := (rfl)
+
 /-- The truncated retraction agrees with the retraction at sup-norm distance at least `m` from the
 dual skeleton. -/
 theorem gridRetractionTrunc_of_le (h : m ≤ gridDualDist ε j x) :
@@ -82,14 +94,17 @@ theorem gridRetractionTrunc_of_le (h : m ≤ gridDualDist ε j x) :
 /-- The truncated retraction moves points by at most `√n ε / 2`. -/
 theorem norm_gridRetractionTrunc_sub_self_le (hε : 0 < ε) (m : ℝ) (j : Fin n)
     (x : EuclideanSpace ℝ (Fin n)) :
-    ‖gridRetractionTrunc ε j m x - x‖ ≤ √n * (ε / 2) :=
-  norm_toLp_gridStretch_sub_self_le hε ((gridDualDist_nonneg ε j x).trans (le_max_right _ _)) x
+    ‖gridRetractionTrunc ε j m x - x‖ ≤ √n * (ε / 2) := by
+  rw [gridRetractionTrunc_eq_toLp]
+  exact norm_toLp_gridStretch_sub_self_le hε
+    ((gridDualDist_nonneg ε j x).trans gridDualDist_le_truncRadius) x
 
 /-- The Lipschitz estimate for the truncated retraction where the radius is at least `c`. -/
 private theorem lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) {c : ℝ} (hc : 0 < c) :
     LipschitzOnWith (√n * (ε / c)).toNNReal (gridRetractionTrunc ε j m)
-      {x | c ≤ truncRadius ε j m x} :=
-  lipschitzOnWith_toLp_gridStretch hc lipschitzWith_truncRadius.lipschitzOnWith
+      {x | c ≤ truncRadius ε j m x} := by
+  rw [funext (gridRetractionTrunc_eq_toLp ε j m)]
+  exact lipschitzOnWith_toLp_gridStretch hc lipschitzWith_truncRadius.lipschitzOnWith
     fun _ hx ↦ ⟨hx, truncRadius_le hε⟩
 
 /-- **The truncated retraction is Lipschitz**, with constant `√n ε / m` for `m ≤ ε / 2`. -/
@@ -97,21 +112,43 @@ theorem lipschitzWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (j : Fin n
     LipschitzWith (√n * (ε / min m (ε / 2))).toNNReal (gridRetractionTrunc ε j m) := by
   rw [← lipschitzOnWith_univ]
   exact (lipschitzOnWith_gridRetractionTrunc hε (lt_min hm (half_pos hε))).mono
-    fun x _ ↦ le_max_left (min m (ε / 2)) (gridDualDist ε j x)
+    fun _ _ ↦ min_le_truncRadius
+
+/-- The bound `√n ε / ρ(x)` for the local Lipschitz constants of the retraction onto the
+`j`-skeleton of the cubical grid of side `ε` and of its truncations, where `ρ(x)` is the sup-norm
+distance `TauCeti.gridDualDist ε j x` to the dual skeleton. For `ε > 0` it is infinite on the dual
+skeleton. -/
+noncomputable def gridLipschitzBound (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
+  ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j x))
+
+theorem gridLipschitzBound_def (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    gridLipschitzBound ε j x =
+      ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j x)) := (rfl)
+
+/-- The bound for the local Lipschitz constants is at least one. -/
+theorem one_le_gridLipschitzBound (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    1 ≤ gridLipschitzBound ε j x := by
+  have hn : (1 : ℝ) ≤ √n := Real.one_le_sqrt.2 (mod_cast j.pos)
+  rw [gridLipschitzBound_def]
+  refine one_le_mul (ENNReal.one_le_ofReal.2 hn) ?_
+  rw [← ENNReal.div_self (ENNReal.ofReal_pos.2 hε).ne' ENNReal.ofReal_ne_top]
+  gcongr
+  exact (gridDualDist_le hε j _).trans (half_le_self hε.le)
 
 /-- **The local Lipschitz constants of the truncated retraction**: near `x` it has every Lipschitz
-constant above some `r ≤ √n ε / ρ(x)`, where `ρ(x)` is the sup-norm distance to the dual skeleton.
-The bound does not depend on the truncation; it is `∞` on the dual skeleton. -/
+constant above some `r ≤ √n ε / ρ(x)` (`TauCeti.gridLipschitzBound ε j x`), where `ρ(x)` is the
+sup-norm distance to the dual skeleton. The bound does not depend on the truncation; it is `∞` on
+the dual skeleton. -/
 theorem exists_lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (j : Fin n)
     (x : EuclideanSpace ℝ (Fin n)) :
-    ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ ENNReal.ofReal √n *
-        (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j x)) ∧
+    ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ gridLipschitzBound ε j x ∧
       ∀ K : ℝ≥0, r < K → ∃ V ∈ 𝓝 x, LipschitzOnWith K (gridRetractionTrunc ε j m) V := by
   have hx : 0 < truncRadius ε j m x := truncRadius_pos hε hm
   refine ⟨(√n * (ε / truncRadius ε j m x)).toNNReal, ?_, fun K hK ↦ ?_⟩
-  · rw [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_div_of_pos hx]
+  · rw [gridLipschitzBound_def, ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_div_of_pos hx]
     gcongr
-    exact le_max_right _ _
+    exact gridDualDist_le_truncRadius
   -- The bound with constant `√n ε / c` holds where the radius is at least `c`; let `c` increase to
   -- the radius at `x`.
   have hlim : Tendsto (fun c ↦ (√n * (ε / c)).toNNReal) (𝓝[<] truncRadius ε j m x)

@@ -359,8 +359,7 @@ theorem IsNormal.exists_eq_add_dsupport_subset (hT : IsNormal T) (hKc : IsCompac
       dsupport T₁ ⊆ dsupport T ∧ dsupport T₂ ⊆ dsupport T \ B ∧
       ∫⁻ x, h x ∂massMeasure T₁ ≤ ∫⁻ x in (↑) ⁻¹' B, h x ∂massMeasure T + δ := by
   have hTf := hT.isLocallyNormal.hasLocallyFiniteMass
-  have hfin : IsFiniteMeasure (massMeasure T) :=
-    ⟨by rw [massMeasure_univ hTf]; exact hT.mass_ne_top.lt_top⟩
+  have hfin := (isFiniteMeasure_massMeasure_iff hTf).2 hT.mass_ne_top
   have hνfin : IsFiniteMeasure ((massMeasure T).withDensity h) := isFiniteMeasure_withDensity hh
   -- An open neighbourhood `W` of `B` on which the integral of `h` is almost that over `B`.
   obtain ⟨W₀, hBW, hW₀, hW⟩ := ((↑) ⁻¹' B : Set Ω).exists_isOpen_lt_add

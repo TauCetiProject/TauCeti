@@ -56,27 +56,6 @@ variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {Ω : Opens E} {Ω' : Opens E'} {k : ℕ} {f g : E → E'} {K : Set E} {ρ : E → ℝ≥0}
 
-/-- Smooth approximations of a map with local Lipschitz constants `ρ` on a compact set, at distance
-at most one from it and with uniformly bounded derivatives. -/
-private theorem exists_seq_contDiff_of_local_lipschitz (hK : IsCompact K)
-    (hf : ∀ x ∈ K, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V) :
-    ContinuousOn f K ∧ ∃ (M : ℝ≥0) (fs : ℕ → E → E'), (∀ j, ContDiff ℝ (⊤ : ℕ∞) (fs j)) ∧
-      TendstoUniformlyOn fs f atTop K ∧ (∀ j, ∀ x ∈ K, ‖fderiv ℝ (fs j) x‖ ≤ M) ∧
-      (∀ j, ∀ x ∈ K, ‖fs j x - f x‖ ≤ 1) ∧
-      ∀ x ∈ K, ∀ L : ℝ≥0, ρ x < L → ∀ᶠ j in atTop, ‖fderiv ℝ (fs j) x‖ ≤ L := by
-  obtain ⟨M, U, hU, hfU⟩ := hK.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-    ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
-  obtain ⟨fs, hfs, hfsf, hfsM, hfsρ⟩ := hfU.exists_seq_contDiff_tendstoUniformlyOn hK hU
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hfsf 1 one_pos)
-  refine ⟨hfU.continuousOn.mono (subset_of_mem_nhdsSet hU), M, fun j ↦ fs (j + N),
-    fun j ↦ hfs _, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
-      (tendsto_add_atTop_nat N).eventually (Metric.tendstoUniformlyOn_iff.1 hfsf ε hε),
-    fun j ↦ hfsM _, fun j x hx ↦ ?_, fun x hx L hL ↦ ?_⟩
-  · rw [← dist_eq_norm, dist_comm]
-    exact (hN _ (Nat.le_add_left N j) x hx).le
-  · obtain ⟨V, hV, hfV⟩ := hf x hx L hL
-    exact (tendsto_add_atTop_nat N).eventually (hfsρ x hx L V hV hfV)
-
 omit [FiniteDimensional ℝ E] in
 /-- The integral bounds for the homotopy currents of smooth approximations of `f` and `g` are
 uniform, and pass to the limit. -/
@@ -174,9 +153,12 @@ theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace
   · exact ⟨0, 0, isNormal_zero, isNormal_zero, by simp [dsupport_zero], by simp [dsupport_zero],
       by simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK], by simp, by simp⟩
   obtain ⟨hT, hKc, hKΩ⟩ := hTK
-  obtain ⟨hfc, M, fs, hfs, hfsf, hfsM, hfs1, hfsρ⟩ := exists_seq_contDiff_of_local_lipschitz hKc hf
-  obtain ⟨hgc, M', gs, hgs, hgsg, hgsM, hgs1, hgsρ⟩ :=
-    exists_seq_contDiff_of_local_lipschitz hKc hg
+  obtain ⟨M, fs, hfs, hfsf, hfsM, hfs1, hfsρ⟩ :=
+    hKc.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith hf one_pos
+  obtain ⟨M', gs, hgs, hgsg, hgsM, hgs1, hgsρ⟩ :=
+    hKc.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith hg one_pos
+  have hfc := hfsf.continuousOn (.of_forall fun j ↦ (hfs j).continuous.continuousOn)
+  have hgc := hgsg.continuousOn (.of_forall fun j ↦ (hgs j).continuous.continuousOn)
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
   obtain ⟨C, hC, hRC, hRlim⟩ := exists_lintegral_le_and_limsup_lintegral_le
     hT.comp_extDerivCLM.mass_ne_top hKc (dsupport_comp_extDerivCLM_subset T) hfc hgc hfs hgs hfsf
@@ -226,12 +208,16 @@ theorem exists_lipschitzPushforward_sub_finZero_eq_comp_extDerivCLM [MeasurableS
   -- One Lipschitz constant serves near the whole support.
   obtain ⟨Lf, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hf
   obtain ⟨Lg, V, hV, hgV⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hg
-  obtain ⟨hfc, M, fs, hfs, hfsf, hfsM, hfs1, hfsρ⟩ := exists_seq_contDiff_of_local_lipschitz
-    (ρ := fun _ ↦ max Lf Lg) hKc fun x hx L hL ↦ ⟨U, mem_nhdsSet_iff_forall.1 hU x hx,
-      hfU.weaken ((le_max_left _ _).trans hL.le)⟩
-  obtain ⟨hgc, M', gs, hgs, hgsg, hgsM, hgs1, hgsρ⟩ := exists_seq_contDiff_of_local_lipschitz
-    (ρ := fun _ ↦ max Lf Lg) hKc fun x hx L hL ↦ ⟨V, mem_nhdsSet_iff_forall.1 hV x hx,
-      hgV.weaken ((le_max_right _ _).trans hL.le)⟩
+  obtain ⟨M, fs, hfs, hfsf, hfsM, hfs1, hfsρ⟩ :=
+    hKc.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith (ρ := fun _ ↦ max Lf Lg)
+      (fun x hx L hL ↦ ⟨U, mem_nhdsSet_iff_forall.1 hU x hx,
+        hfU.weaken ((le_max_left _ _).trans hL.le)⟩) one_pos
+  obtain ⟨M', gs, hgs, hgsg, hgsM, hgs1, hgsρ⟩ :=
+    hKc.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith (ρ := fun _ ↦ max Lf Lg)
+      (fun x hx L hL ↦ ⟨V, mem_nhdsSet_iff_forall.1 hV x hx,
+        hgV.weaken ((le_max_right _ _).trans hL.le)⟩) one_pos
+  have hfc := hfsf.continuousOn (.of_forall fun j ↦ (hfs j).continuous.continuousOn)
+  have hgc := hgsg.continuousOn (.of_forall fun j ↦ (hgs j).continuous.continuousOn)
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
   obtain ⟨C, hC, hSC, hSlim⟩ := exists_lintegral_le_and_limsup_lintegral_le
     hT.mass_ne_top hKc subset_rfl hfc hgc hfs hgs hfsf hgsg hfsM hgsM hfs1 hgs1 hfsρ hgsρ 0

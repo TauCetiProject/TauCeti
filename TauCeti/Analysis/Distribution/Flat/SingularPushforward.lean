@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 import TauCeti.Analysis.Distribution.Flat.Lipschitz.Homotopy
 import TauCeti.Analysis.Distribution.Flat.Lipschitz.Localization
 import TauCeti.Analysis.Distribution.Mass.Compactness
-import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel
+import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Basic
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
@@ -42,6 +42,8 @@ Two families of truncations of `f` with the same `u` and `σ` have the same limi
   `∂ (f_# T) = f_# (∂ T)`.
 * `Distribution.IsLipschitzTruncation.dsupport_singularPushforward_subset`: the support of `f_# T`
   lies in the closure of the image of the part of the support of `T` off the bad set.
+* `Distribution.singularPushforward_const`: for a constant family of truncations it is the Lipschitz
+  pushforward.
 * `Distribution.singularPushforward_zero`, `Distribution.singularPushforward_smul`,
   `Distribution.IsLipschitzTruncation.singularPushforward_add`: linearity in the current.
 * `Distribution.IsLipschitzTruncation.exists_singularPushforward_sub_eq_add_comp_extDerivCLM`: the
@@ -133,6 +135,15 @@ theorem singularPushforward_eq_zero_or_tendsto_mass_sub
   · obtain ⟨P, hP⟩ := h
     exact .inr (by rwa [singularPushforward_eq_of_tendsto hP])
   · exact .inl (by rw [singularPushforward, dite_eq_right h])
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The singular pushforward extends the Lipschitz pushforward: for the constant family of
+truncations `fs m = f` it is the pushforward along `f`. -/
+@[simp]
+theorem singularPushforward_const (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (f : E → E') :
+    (singularPushforward T fun _ ↦ f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+      lipschitzPushforward T f :=
+  singularPushforward_eq_of_tendsto (by simp)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The singular pushforward of the zero current is zero. -/
@@ -244,7 +255,8 @@ omit [FiniteDimensional ℝ E] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [
 private theorem tendsto_setLIntegral :
     Tendsto (fun m : ℝ ↦ ∫⁻ x in (↑) ⁻¹' {x : E | u x ≤ m}, σ x ^ k ∂massMeasure T)
       (𝓝[>] 0) (𝓝 0) :=
-  TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_zero hσ
+  TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_zero
+    ⟨1, one_pos, ne_top_of_le_ne_top hσ (setLIntegral_le_lintegral _ _)⟩
     (h.continuous.comp continuous_subtypeVal).measurable.aemeasurable h0
 
 /-- There is a limit in mass, with a rate. -/

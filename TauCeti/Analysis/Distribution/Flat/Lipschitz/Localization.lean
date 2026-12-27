@@ -52,6 +52,37 @@ private theorem lintegral_massMeasure_ne_top (hT : IsNormal T) {h : Ω → ℝ�
   ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hT.mass_ne_top)
     (lintegral_massMeasure_le_mul_mass hT.isLocallyNormal.hasLocallyFiniteMass hL)
 
+/-- The mass bound for the pushforward of a current `T₁` supported in the support of `T`, with the
+local Lipschitz constants capped by a Lipschitz constant `M` near the support of `T`. -/
+private theorem mass_lipschitzPushforward_le_lintegral_min
+    {T₁ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} (hs : dsupport T₁ ⊆ dsupport T)
+    (hf : ∀ x ∈ dsupport T, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V) {M : ℝ≥0}
+    {U : Set E} (hU : U ∈ 𝓝ˢ (dsupport T)) (hfU : LipschitzOnWith M f U) :
+    mass (lipschitzPushforward T₁ f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
+      ∫⁻ x, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T₁ :=
+  mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (ρ x) M) fun x hx _ ↦
+    hfU.exists_mem_nhds_of_min_lt (mem_nhdsSet_iff_forall.1 hU x (hs hx)) (hf x (hs hx))
+
+/-- Cutting a normal current near `B` as in `Distribution.IsNormal.exists_eq_add_dsupport_subset`,
+for a bounded function `h`: the pushforward along every map which is Lipschitz near the support is
+the sum of the pushforwards of the two parts. -/
+private theorem exists_lipschitzPushforward_eq_add (hT : IsNormal T) (hKc : IsCompact (dsupport T))
+    (hKΩ : dsupport T ⊆ Ω) (hB : IsClosed B) {h : Ω → ℝ≥0∞} {L : ℝ≥0} (hL : ∀ x, h x ≤ L)
+    {δ : ℝ≥0} (hδ : 0 < δ) :
+    ∃ T₁ T₂ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ, IsNormal T₂ ∧ dsupport T₁ ⊆ dsupport T ∧
+      dsupport T₂ ⊆ dsupport T \ B ∧
+      ∫⁻ x, h x ∂massMeasure T₁ ≤ ∫⁻ x in (↑) ⁻¹' B, h x ∂massMeasure T + δ ∧
+      ∀ (f : E → E') (M : ℝ≥0), ∀ U ∈ 𝓝ˢ (dsupport T), LipschitzOnWith M f U →
+        (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+          lipschitzPushforward T₁ f + lipschitzPushforward T₂ f := by
+  obtain ⟨T₁, T₂, hTT, hT₁, hT₂, hs₁, hs₂, hle⟩ := hT.exists_eq_add_dsupport_subset hKc hKΩ hB
+    (lintegral_massMeasure_ne_top hT hL) (ENNReal.coe_ne_zero.2 hδ.ne')
+  have hs₂' := hs₂.trans sdiff_subset
+  refine ⟨T₁, T₂, hT₂, hs₁, hs₂, hle, fun f M U hU hfU ↦ ?_⟩
+  rw [hTT, lipschitzPushforward_add hT₁ hT₂ (hKc.of_isClosed_subset isClosed_dsupport hs₁)
+    (hKc.of_isClosed_subset isClosed_dsupport hs₂') (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hfU
+    (nhdsSet_mono hs₁ hU) (nhdsSet_mono hs₂' hU)]
+
 /-- **Two Lipschitz pushforwards along maps which agree off a closed set**: let `ρ` and `σ` be such
 that, for every `x` in the support of `T`, every `L > ρ x` is a Lipschitz constant of `f` near `x`
 and every `L > σ x` is one of `g`. If `f = g` on the support of `T` off the closed set `B`, then
@@ -73,39 +104,26 @@ theorem mass_lipschitzPushforward_sub_le_setLIntegral
   obtain ⟨M', U', hU', hgU'⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
     ⟨σ x + 1, hg x hx _ (lt_add_one _)⟩
   let h (x : Ω) : ℝ≥0∞ := (min (ρ x) M : ℝ≥0) ^ k + (min (σ x) M' : ℝ≥0) ^ k
-  have hh : ∫⁻ x, h x ∂massMeasure T ≠ ⊤ := by
-    refine lintegral_massMeasure_ne_top hT (L := M ^ k + M' ^ k) fun x ↦ ?_
+  have hh (x : Ω) : h x ≤ (M ^ k + M' ^ k : ℝ≥0) := by
     push_cast
     dsimp only [h]
     gcongr <;> exact min_le_right _ _
   refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
-  obtain ⟨T₁, T₂, hTT, hT₁, hT₂, hs₁, hs₂, hle⟩ :=
-    hT.exists_eq_add_dsupport_subset hKc hKΩ hB hh (ENNReal.coe_ne_zero.2 hδ.ne')
-  have hs₂' := hs₂.trans sdiff_subset
-  have hc₁ := hKc.of_isClosed_subset isClosed_dsupport hs₁
-  have hc₂ := hKc.of_isClosed_subset isClosed_dsupport hs₂'
+  obtain ⟨T₁, T₂, -, hs₁, hs₂, hle, hadd⟩ :=
+    exists_lipschitzPushforward_eq_add (Ω' := Ω') (E' := E') hT hKc hKΩ hB hh hδ
   -- The two pushforwards of the part of `T` supported off `B` agree.
   have hsub : (lipschitzPushforward T f - lipschitzPushforward T g :
       𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
         lipschitzPushforward T₁ f - lipschitzPushforward T₁ g := by
-    rw [hTT, lipschitzPushforward_add hT₁ hT₂ hc₁ hc₂ (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hfU
-        (nhdsSet_mono hs₁ hU) (nhdsSet_mono hs₂' hU),
-      lipschitzPushforward_add hT₁ hT₂ hc₁ hc₂ (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hgU'
-        (nhdsSet_mono hs₁ hU') (nhdsSet_mono hs₂' hU'),
-      lipschitzPushforward_congr fun x hx ↦ hfg (hs₂ hx)]
-    abel
+    rw [hadd f M U hU hfU, hadd g M' U' hU' hgU',
+      lipschitzPushforward_congr (T := T₂) fun x hx ↦ hfg (hs₂ hx), add_sub_add_right_eq_sub]
   rw [hsub]
   calc mass (lipschitzPushforward T₁ f - lipschitzPushforward T₁ g :
         𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)
       ≤ ∫⁻ x, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T₁ +
           ∫⁻ x, (min (σ x) M' : ℝ≥0) ^ k ∂massMeasure T₁ :=
-        mass_sub_le.trans (add_le_add
-          (mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (ρ x) M)
-            fun x hx _ ↦ hfU.exists_mem_nhds_of_min_lt (mem_nhdsSet_iff_forall.1 hU x (hs₁ hx))
-              (hf x (hs₁ hx)))
-          (mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (σ x) M')
-            fun x hx _ ↦ hgU'.exists_mem_nhds_of_min_lt (mem_nhdsSet_iff_forall.1 hU' x (hs₁ hx))
-              (hg x (hs₁ hx))))
+        mass_sub_le.trans (add_le_add (mass_lipschitzPushforward_le_lintegral_min hs₁ hf hU hfU)
+          (mass_lipschitzPushforward_le_lintegral_min hs₁ hg hU' hgU'))
     _ ≤ ∫⁻ x, h x ∂massMeasure T₁ := le_lintegral_add _ _
     _ ≤ ∫⁻ x in (↑) ⁻¹' B, h x ∂massMeasure T + δ := hle
     _ ≤ _ := by
@@ -141,31 +159,24 @@ theorem enorm_lipschitzPushforward_apply_le_setLIntegral
       nhdsWithin_le_nhds
     simp
   refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ ?_)
-  obtain ⟨T₁, T₂, hTT, hT₁, hT₂, hs₁, hs₂, hle⟩ :=
-    hT.exists_eq_add_dsupport_subset hKc hKΩ hB (h := fun x ↦ (min (ρ x) M : ℝ≥0) ^ k)
-      (lintegral_massMeasure_ne_top hT (L := M ^ k)
-        fun x ↦ by push_cast; gcongr; exact min_le_right _ _)
-      (ENNReal.coe_ne_zero.2 hδ.ne')
+  obtain ⟨T₁, T₂, hT₂, hs₁, hs₂, hle, hadd⟩ :=
+    exists_lipschitzPushforward_eq_add (Ω' := Ω') (E' := E') hT hKc hKΩ hB
+      (h := fun x ↦ (min (ρ x) M : ℝ≥0) ^ k) (L := M ^ k)
+        (fun x ↦ by push_cast; gcongr; exact min_le_right _ _) hδ
   have hs₂' := hs₂.trans sdiff_subset
-  have hc₁ := hKc.of_isClosed_subset isClosed_dsupport hs₁
-  have hc₂ := hKc.of_isClosed_subset isClosed_dsupport hs₂'
   -- The pushforward of the part of `T` supported off `B` vanishes on `ω`.
   have h₂ : lipschitzPushforward T₂ f ω = 0 := by
     refine map_eq_zero_of_disjoint_dsupport _ (disjoint_left.2 fun y hy hyT ↦ ?_)
-    obtain ⟨x, hx, rfl⟩ := dsupport_lipschitzPushforward_subset hT₂ hc₂ (hs₂'.trans hKΩ) hfU
+    obtain ⟨x, hx, rfl⟩ := dsupport_lipschitzPushforward_subset hT₂
+      (hKc.of_isClosed_subset isClosed_dsupport hs₂') (hs₂'.trans hKΩ) hfU
       (nhdsSet_mono hs₂' hU) hyT
     exact hω x (hs₂ hx) hy
-  have hadd : lipschitzPushforward T f ω = lipschitzPushforward T₁ f ω := by
-    rw [hTT, lipschitzPushforward_add hT₁ hT₂ hc₁ hc₂ (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hfU
-      (nhdsSet_mono hs₁ hU) (nhdsSet_mono hs₂' hU), _root_.add_apply, h₂, add_zero]
-  rw [hadd]
+  rw [hadd f M U hU hfU, _root_.add_apply, h₂, add_zero]
   refine (enorm_apply_le_mass_mul _ ω).trans ?_
   gcongr
   calc mass (lipschitzPushforward T₁ f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)
       ≤ ∫⁻ x, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T₁ :=
-        mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (ρ x) M)
-          fun x hx _ ↦ hfU.exists_mem_nhds_of_min_lt (mem_nhdsSet_iff_forall.1 hU x (hs₁ hx))
-            (hf x (hs₁ hx))
+        mass_lipschitzPushforward_le_lintegral_min hs₁ hf hU hfU
     _ ≤ ∫⁻ x in (↑) ⁻¹' B, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T + δ := hle
     _ ≤ _ := by
         gcongr

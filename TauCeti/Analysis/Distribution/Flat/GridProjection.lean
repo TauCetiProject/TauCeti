@@ -37,10 +37,24 @@ boundary of `P` lies in the `k`-skeleton; the second step of the deformation the
 In degree zero there is no `R`, and the constants are `1`
 (`Distribution.IsNormal.exists_gridProjection_finZero`).
 
-For any other translation `a`, the results on singular pushforwards apply to the projection
-(`Distribution.gridProjection_def`) through
-`Distribution.isLipschitzTruncation_gridRetractionTrunc`, and
-`Distribution.dsupport_gridProjection_subset` gives its support.
+The estimates hold for every translation `a` for which the mass measures of `T` and `∂T` do not
+charge the translated dual skeleton and the integrals of the powers of `√n ε / ρ`
+(`TauCeti.gridLipschitzBound`) are finite, with these integrals as bounds:
+
+* `Distribution.dsupport_gridProjection_subset`,
+  `Distribution.dsupport_gridProjection_subset_cthickening`: the support of the projection;
+* `Distribution.mass_gridProjection_le`, `Distribution.mass_gridProjection_comp_extDerivCLM_le`: its
+  mass and the mass of its boundary;
+* `Distribution.gridProjection_comp_extDerivCLM`: it commutes with the boundary;
+* `Distribution.gridProjection_zero`, `Distribution.gridProjection_smul`,
+  `Distribution.gridProjection_add`: linearity in the current;
+* `Distribution.IsNormal.exists_gridProjection_sub_eq_add_comp_extDerivCLM`,
+  `Distribution.IsNormal.exists_gridProjection_sub_finZero_eq_comp_extDerivCLM`: the decomposition
+  of `P - T`.
+
+`Distribution.exists_gridTranslations_lintegral_gridLipschitzBound_pow_le` finds translations with
+these properties. All other results on singular pushforwards apply through
+`Distribution.gridProjection_def` and `Distribution.isLipschitzTruncation_gridRetractionTrunc`.
 
 ## References
 
@@ -59,23 +73,14 @@ namespace Distribution
 
 variable {n k : ℕ} {ε : ℝ} {a : EuclideanSpace ℝ (Fin n)}
 
-/-- The bound `√n ε / ρ(x - a)` for the local Lipschitz constants of the retraction onto the
-skeleton of the grid translated by `a`, where `ρ` is the sup-norm distance to the dual skeleton
-(`TauCeti.gridDualDist`). For `ε > 0` it is infinite on the translated dual skeleton. -/
-def gridLipschitzBound (ε : ℝ) (j : Fin n) (a x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
-  ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j (x - a)))
-
-theorem gridLipschitzBound_def (ε : ℝ) (j : Fin n) (a x : EuclideanSpace ℝ (Fin n)) :
-    gridLipschitzBound ε j a x =
-      ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j (x - a))) := (rfl)
-
 /-- The maps `x ↦ gridRetractionTrunc ε j m (x - a) + a` are Lipschitz truncations of the retraction
-onto the skeleton of the grid translated by `a`, with the bound `Distribution.gridLipschitzBound`
-for the local Lipschitz constants. So the results on `Distribution.singularPushforward` apply to
-`Distribution.gridProjection`. -/
+onto the skeleton of the grid translated by `a`, with the translate of the bound
+`TauCeti.gridLipschitzBound` for the local Lipschitz constants. So the results on
+`Distribution.singularPushforward` apply to `Distribution.gridProjection`. -/
 theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
     (a : EuclideanSpace ℝ (Fin n)) :
-    IsLipschitzTruncation (fun x ↦ gridDualDist ε j (x - a)) (gridLipschitzBound ε j a)
+    IsLipschitzTruncation (fun x ↦ gridDualDist ε j (x - a))
+      (fun x ↦ gridLipschitzBound ε j (x - a))
       (fun x ↦ gridRetraction ε j (x - a) + a) fun m x ↦ gridRetractionTrunc ε j m (x - a) + a where
   continuous := (continuous_gridDualDist ε j).comp (continuous_id.sub continuous_const)
   eqOn m _ x hx := by
@@ -88,15 +93,6 @@ theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
     refine ⟨(· - a) ⁻¹' V, (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds hV,
       fun x hx y hy ↦ ?_⟩
     simpa using hLV hx hy
-
-/-- The bound for the local Lipschitz constants is at least one. -/
-theorem one_le_gridLipschitzBound (hε : 0 < ε) (j : Fin n)
-    (a x : EuclideanSpace ℝ (Fin n)) : 1 ≤ gridLipschitzBound ε j a x := by
-  have hn : (1 : ℝ) ≤ √n := Real.one_le_sqrt.2 (mod_cast j.pos)
-  refine one_le_mul (ENNReal.one_le_ofReal.2 hn) ?_
-  rw [← ENNReal.div_self (ENNReal.ofReal_pos.2 hε).ne' ENNReal.ofReal_ne_top]
-  gcongr
-  exact (gridDualDist_le hε j _).trans (half_le_self hε.le)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
@@ -129,19 +125,67 @@ section Support
 
 variable {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {j : Fin n}
 
+/-- The projection of the zero current is zero. -/
+@[simp]
+theorem gridProjection_zero :
+    gridProjection ε j a (0 : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) = 0 := by
+  rw [gridProjection_def, singularPushforward_zero]
+
+/-- The projection commutes with scalar multiplication. -/
+theorem gridProjection_smul (c : ℝ) :
+    gridProjection ε j a (c • T) = c • gridProjection ε j a T := by
+  simp only [gridProjection_def, singularPushforward_smul]
+
+/-- The projection is additive, for normal currents with compact supports whose mass measures do not
+charge the translated dual skeleton and have finite integrals of the `k`-th power of
+`TauCeti.gridLipschitzBound`. -/
+theorem gridProjection_add (hε : 0 < ε)
+    {S : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
+    (hS : IsNormal S) (hTc : IsCompact (dsupport T)) (hSc : IsCompact (dsupport S))
+    (hT0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a))
+    (hTσ : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure T ≠ ⊤)
+    (hS0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure S, 0 < gridDualDist ε j (x - a))
+    (hSσ : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure S ≠ ⊤) :
+    gridProjection ε j a (T + S) = gridProjection ε j a T + gridProjection ε j a S := by
+  simp only [gridProjection_def]
+  exact (isLipschitzTruncation_gridRetractionTrunc hε j a).singularPushforward_add hT hS hTc hSc
+    (subset_univ _) (subset_univ _) hT0 hTσ hS0 hSσ
+
+/-- **The mass of the projection** is at most the integral of the `k`-th power of the bound
+`TauCeti.gridLipschitzBound` for the local Lipschitz constants of the retraction. -/
+theorem mass_gridProjection_le (hε : 0 < ε) :
+    mass (gridProjection ε j a T) ≤ ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure T := by
+  rw [gridProjection_def]
+  exact (isLipschitzTruncation_gridRetractionTrunc hε j a).mass_singularPushforward_le
+
 /-- **The projection is supported in the skeleton** of the translated grid, if the mass measure of
 `T` does not charge the translated dual skeleton and the `k`-th power of the bound
-`Distribution.gridLipschitzBound` for the local Lipschitz constants of the retraction has finite
+`TauCeti.gridLipschitzBound` for the local Lipschitz constants of the retraction has finite
 integral. -/
 theorem dsupport_gridProjection_subset (hε : 0 < ε)
     (h0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a))
-    (hσ : ∫⁻ x, gridLipschitzBound ε j a x ^ k ∂massMeasure T ≠ ⊤) :
+    (hσ : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure T ≠ ⊤) :
     dsupport (gridProjection ε j a T) ⊆ {y | y - a ∈ gridSkeleton ε j} := by
+  rw [gridProjection_def]
   refine ((isLipschitzTruncation_gridRetractionTrunc hε j a).dsupport_singularPushforward_subset
     h0 hσ).trans (closure_minimal ?_ ((isClosed_gridSkeleton ε j).preimage
       (continuous_id.sub continuous_const)))
   rintro _ ⟨x, ⟨-, hx⟩, rfl⟩
   simpa using gridRetraction_mem_gridSkeleton hx
+
+/-- The support of the projection is within `√n ε / 2` of the support of `T`, under the same
+conditions as in `Distribution.dsupport_gridProjection_subset`. -/
+theorem dsupport_gridProjection_subset_cthickening (hε : 0 < ε)
+    (h0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a))
+    (hσ : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure T ≠ ⊤) :
+    dsupport (gridProjection ε j a T) ⊆ Metric.cthickening (√n * (ε / 2)) (dsupport T) := by
+  rw [gridProjection_def]
+  refine ((isLipschitzTruncation_gridRetractionTrunc hε j a).dsupport_singularPushforward_subset
+    h0 hσ).trans (closure_minimal ?_ Metric.isClosed_cthickening)
+  rintro _ ⟨x, ⟨hx, -⟩, rfl⟩
+  refine Metric.closedBall_subset_cthickening hx _ ?_
+  rw [mem_closedBall_iff_norm, ← sub_sub_eq_add_sub]
+  exact norm_gridRetraction_sub_self_le hε j (x - a)
 
 /-- The straight-line homotopy from the identity to the truncated retractions moves points by at
 most `√n ε / 2`. -/
@@ -160,30 +204,37 @@ private theorem enorm_sub_le (hε : 0 < ε) (m : ℝ) (x : ℝ^n) :
   exact ENNReal.ofReal_le_ofReal (norm_gridRetractionTrunc_sub_self_le hε m j (x - a))
 
 private theorem exists_lipschitzOnWith_id (hε : 0 < ε) (x : ℝ^n) :
-    ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ gridLipschitzBound ε j a x ∧
+    ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ gridLipschitzBound ε j (x - a) ∧
       ∀ L : ℝ≥0, r < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L (id : (ℝ^n) → ℝ^n) V :=
-  ⟨1, by simpa using one_le_gridLipschitzBound hε j a x, fun _ hL ↦
+  ⟨1, by simpa using one_le_gridLipschitzBound hε j (x - a), fun _ hL ↦
     ⟨univ, univ_mem, (LipschitzWith.id.lipschitzOnWith (s := univ)).weaken hL.le⟩⟩
 
 end Support
 
 omit [CompleteSpace F] in
-/-- A translation of the grid which is good for a current and its boundary. -/
-private theorem exists_translate {i i' : ℕ} (hε : 0 < ε) (hk : k < n)
+/-- **A good translation of the grid for two currents** `T` and `T'` of finite mass, of any degrees:
+for some `a ∈ (0, ε]ⁿ` the mass measures of both do not charge the dual skeleton of the grid of side
+`ε` translated by `a`, and the integrals of the `k`-th power of the bound
+`TauCeti.gridLipschitzBound` for the local Lipschitz constants of the retraction onto the
+`k`-skeleton are at most `Distribution.gridProjectionConst n k` times the masses. For `T' = ∂T` this
+gives the hypotheses of the results on `Distribution.gridProjection`; the lower power for `∂T` is
+bounded by `TauCeti.one_le_gridLipschitzBound`. -/
+theorem exists_gridTranslations_lintegral_gridLipschitzBound_pow_le {i i' : ℕ} (hε : 0 < ε)
+    (hk : k < n)
     {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin i]→L[ℝ] F) →L[ℝ] ℝ}
     {T' : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin i']→L[ℝ] F) →L[ℝ] ℝ} (hT : mass T ≠ ⊤)
     (hT' : mass T' ≠ ⊤) :
     ∃ a ∈ gridTranslations ε n,
       ((∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε ⟨k, hk⟩ (x - a)) ∧
-        ∫⁻ x, gridLipschitzBound ε ⟨k, hk⟩ a x ^ k ∂massMeasure T ≤
+        ∫⁻ x, gridLipschitzBound ε ⟨k, hk⟩ (x - a) ^ k ∂massMeasure T ≤
           ENNReal.ofReal (gridProjectionConst n k) * mass T) ∧
       (∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T', 0 < gridDualDist ε ⟨k, hk⟩ (x - a)) ∧
-        ∫⁻ x, gridLipschitzBound ε ⟨k, hk⟩ a x ^ k ∂massMeasure T' ≤
+        ∫⁻ x, gridLipschitzBound ε ⟨k, hk⟩ (x - a) ^ k ∂massMeasure T' ≤
           ENNReal.ofReal (gridProjectionConst n k) * mass T' := by
   have hTf := hasLocallyFiniteMass_of_mass_ne_top T hT
   have hTf' := hasLocallyFiniteMass_of_mass_ne_top T' hT'
-  have : IsFiniteMeasure (massMeasure T) := ⟨by rw [massMeasure_univ hTf]; exact hT.lt_top⟩
-  have : IsFiniteMeasure (massMeasure T') := ⟨by rw [massMeasure_univ hTf']; exact hT'.lt_top⟩
+  have := (isFiniteMeasure_massMeasure_iff hTf).2 hT
+  have := (isFiniteMeasure_massMeasure_iff hTf').2 hT'
   -- The mass measures as measures on `ℝⁿ`.
   let μ (b : Bool) : Measure (ℝ^n) :=
     cond b ((massMeasure T).map Subtype.val) ((massMeasure T').map Subtype.val)
@@ -197,13 +248,13 @@ private theorem exists_translate {i i' : ℕ} (hε : 0 < ε) (hk : k < n)
           ∂ν.map Subtype.val ≤ Fintype.card Bool * ENNReal.ofReal (gridAverageConst n k k) *
             ν.map Subtype.val univ) :
       (∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂ν, 0 < gridDualDist ε ⟨k, hk⟩ (x - a)) ∧
-        ∫⁻ x, gridLipschitzBound ε ⟨k, hk⟩ a x ^ k ∂ν ≤
+        ∫⁻ x, gridLipschitzBound ε ⟨k, hk⟩ (x - a) ^ k ∂ν ≤
           ENNReal.ofReal (gridProjectionConst n k) * ν univ := by
     refine ⟨ae_of_ae_map measurable_subtypeVal.aemeasurable h.1, ?_⟩
     have h2 := h.2
     rw [lintegral_map (by fun_prop) measurable_subtypeVal,
       Measure.map_apply measurable_subtypeVal .univ, preimage_univ] at h2
-    simp only [gridLipschitzBound, mul_pow]
+    simp only [gridLipschitzBound_def, mul_pow]
     rw [lintegral_const_mul' _ _ (by finiteness), gridProjectionConst_def,
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_two,
       ENNReal.ofReal_pow (by positivity), mul_assoc]
@@ -212,6 +263,97 @@ private theorem exists_translate {i i' : ℕ} (hε : 0 < ε) (hk : k < n)
   refine ⟨a, ha, ?_, ?_⟩
   · simpa only [massMeasure_univ hTf] using key (h true)
   · simpa only [massMeasure_univ hTf'] using key (h false)
+
+section Decomposition
+
+variable {j : Fin n}
+
+/-- **The projection commutes with the boundary**: `∂ (gridProjection ε j a T)` is the projection of
+`∂T`, for a normal current `T` with compact support, if the mass measures of `T` and `∂T` do not
+charge the translated dual skeleton and have finite integrals of the powers of
+`TauCeti.gridLipschitzBound`. -/
+theorem gridProjection_comp_extDerivCLM (hε : 0 < ε)
+    {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
+    (hKc : IsCompact (dsupport T))
+    (h0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a))
+    (hσ : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ (k + 1) ∂massMeasure T ≠ ⊤)
+    (h0' : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure (T ∘L extDerivCLM),
+      0 < gridDualDist ε j (x - a))
+    (hσ' : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure (T ∘L extDerivCLM) ≠ ⊤) :
+    gridProjection ε j a T ∘L extDerivCLM = gridProjection ε j a (T ∘L extDerivCLM) := by
+  simp only [gridProjection_def]
+  exact (isLipschitzTruncation_gridRetractionTrunc hε j a).singularPushforward_comp_extDerivCLM hT
+    hKc (subset_univ _) h0 hσ h0' hσ'
+
+/-- **The mass of the boundary of the projection** of a `(k + 1)`-current is at most the integral of
+the `k`-th power of `TauCeti.gridLipschitzBound` for the mass measure of the boundary. -/
+theorem mass_gridProjection_comp_extDerivCLM_le (hε : 0 < ε)
+    {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} :
+    mass (gridProjection ε j a T ∘L extDerivCLM) ≤
+      ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure (T ∘L extDerivCLM) := by
+  rw [gridProjection_def]
+  exact (isLipschitzTruncation_gridRetractionTrunc hε
+    j a).mass_singularPushforward_comp_extDerivCLM_le
+
+/-- The projection of a `(k + 1)`-current is normal if the integral of the `k`-th power of
+`TauCeti.gridLipschitzBound` for the mass measure of the boundary is finite. -/
+theorem isNormal_gridProjection (hε : 0 < ε)
+    {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
+    (hσ' : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure (T ∘L extDerivCLM) ≠ ⊤) :
+    IsNormal (gridProjection ε j a T) := by
+  rw [gridProjection_def]
+  exact (isLipschitzTruncation_gridRetractionTrunc hε j a).isNormal_singularPushforward hσ'
+
+/-- **The homotopy decomposition for the projection**: let `T` be a normal `(k + 1)`-current with
+compact support whose mass measure does not charge the dual skeleton of the grid translated by `a`,
+and let the integrals of the powers of `TauCeti.gridLipschitzBound` for the mass measures of `T` and
+`∂T` be finite. Then the projection `P` of `T` satisfies `P - T = R + ∂ S` for normal currents `R`
+and `S` supported within `√n ε / 2` of the support of `T`, with masses at most `√n ε / 2` times
+these integrals. -/
+theorem IsNormal.exists_gridProjection_sub_eq_add_comp_extDerivCLM
+    {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
+    (hKc : IsCompact (dsupport T)) (hε : 0 < ε)
+    (h0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a))
+    (hσ : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ (k + 1) ∂massMeasure T ≠ ⊤)
+    (hσ' : ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure (T ∘L extDerivCLM) ≠ ⊤) :
+    ∃ (R : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
+      (S : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] ℝ),
+      IsNormal R ∧ IsNormal S ∧
+      dsupport R ⊆ Metric.cthickening (√n * (ε / 2)) (dsupport T) ∧
+      dsupport S ⊆ Metric.cthickening (√n * (ε / 2)) (dsupport T) ∧
+      gridProjection ε j a T - T = R + S ∘L extDerivCLM ∧
+      mass R ≤ ENNReal.ofReal (√n * (ε / 2)) *
+        ∫⁻ x, gridLipschitzBound ε j (x - a) ^ k ∂massMeasure (T ∘L extDerivCLM) ∧
+      mass S ≤ ENNReal.ofReal (√n * (ε / 2)) *
+        ∫⁻ x, gridLipschitzBound ε j (x - a) ^ (k + 1) ∂massMeasure T := by
+  have h := (isLipschitzTruncation_gridRetractionTrunc hε j
+    a).exists_singularPushforward_sub_eq_add_comp_extDerivCLM (Ω' := ⊤) h0 hσ hσ'
+      (f₀ := id) (fun x _ ↦ exists_lipschitzOnWith_id hε x) (fun m _ x _ ↦ enorm_sub_le hε m x)
+      Metric.isClosed_cthickening fun m _ x hx ↦ segment_subset_cthickening hε m hx
+  rwa [lipschitzPushforward_id hT hKc (subset_univ _), ← gridProjection_def,
+    ENNReal.ofNNReal_toNNReal] at h
+
+/-- **The homotopy decomposition for the projection of a `0`-current**: let `T` be a `0`-current of
+finite mass with compact support whose mass measure does not charge the dual skeleton of the grid
+translated by `a`. Then the projection `P` of `T` satisfies `P - T = ∂ S` for a normal current `S`
+supported within `√n ε / 2` of the support of `T`, with `M(S) ≤ (√n ε / 2) M(T)`. -/
+theorem IsNormal.exists_gridProjection_sub_finZero_eq_comp_extDerivCLM
+    {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
+    (hKc : IsCompact (dsupport T)) (hε : 0 < ε)
+    (h0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a)) :
+    ∃ S : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin 1]→L[ℝ] F) →L[ℝ] ℝ, IsNormal S ∧
+      dsupport S ⊆ Metric.cthickening (√n * (ε / 2)) (dsupport T) ∧
+      gridProjection ε j a T - T = S ∘L extDerivCLM ∧
+      mass S ≤ ENNReal.ofReal (√n * (ε / 2)) * mass T := by
+  have h := (isLipschitzTruncation_gridRetractionTrunc hε j
+    a).exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM (Ω' := ⊤) h0
+      (f₀ := id) (fun x _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩)
+      (fun m _ x _ ↦ enorm_sub_le hε m x)
+      Metric.isClosed_cthickening fun m _ x hx ↦ segment_subset_cthickening hε m hx
+  rwa [lipschitzPushforward_id hT hKc (subset_univ _), ← gridProjection_def,
+    ENNReal.ofNNReal_toNNReal] at h
+
+end Decomposition
 
 /-- **The projection of a normal current onto the skeleton of a cubical grid**: let `T` be a normal
 `(k + 1)`-current on `ℝⁿ` with compact support, `k + 1 < n`, and `ε > 0`. For some translation
@@ -246,35 +388,25 @@ theorem IsNormal.exists_gridProjection
           (ENNReal.ofReal (gridProjectionConst n (k + 1)) * mass (T ∘L extDerivCLM)) ∧
         mass S ≤ ENNReal.ofReal (√n * (ε / 2)) *
           (ENNReal.ofReal (gridProjectionConst n (k + 1)) * mass T) := by
-  have hKΩ : dsupport T ⊆ (⊤ : Opens (ℝ^n)) := subset_univ _
   have hT' := hT.comp_extDerivCLM
   obtain ⟨a, ha, ⟨h0, hσ⟩, -, hσ'⟩ :=
-    exists_translate hε hk hT.mass_ne_top hT'.mass_ne_top
+    exists_gridTranslations_lintegral_gridLipschitzBound_pow_le hε hk hT.mass_ne_top
+      hT'.mass_ne_top
   -- The Lipschitz bound is at least one, so its lower power against `∂T` is bounded too.
-  replace hσ' : ∫⁻ x, gridLipschitzBound ε ⟨k + 1, hk⟩ a x ^ k ∂massMeasure (T ∘L extDerivCLM) ≤
-      ENNReal.ofReal (gridProjectionConst n (k + 1)) * mass (T ∘L extDerivCLM) :=
+  replace hσ' :
+      ∫⁻ x, gridLipschitzBound ε ⟨k + 1, hk⟩ (x - a) ^ k ∂massMeasure (T ∘L extDerivCLM) ≤
+        ENNReal.ofReal (gridProjectionConst n (k + 1)) * mass (T ∘L extDerivCLM) :=
     (lintegral_mono fun x : (⊤ : Opens (ℝ^n)) ↦ pow_le_pow_right₀
-      (one_le_gridLipschitzBound hε _ a x) k.le_succ).trans hσ'
+      (one_le_gridLipschitzBound hε _ ((x : ℝ^n) - a)) k.le_succ).trans hσ'
   have hσfin := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hT.mass_ne_top) hσ
   have hσfin' :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hT'.mass_ne_top) hσ'
-  have h := isLipschitzTruncation_gridRetractionTrunc hε ⟨k + 1, hk⟩ a
   obtain ⟨R, S, hR, hS, hRs, hSs, heq, hRm, hSm⟩ :=
-    h.exists_singularPushforward_sub_eq_add_comp_extDerivCLM (Ω' := ⊤) h0 hσfin hσfin'
-      (f₀ := id) (fun x _ ↦ exists_lipschitzOnWith_id hε x) (fun m _ x _ ↦ enorm_sub_le hε m x)
-      Metric.isClosed_cthickening fun m _ x hx ↦ segment_subset_cthickening hε m hx
-  rw [lipschitzPushforward_id hT hKc hKΩ] at heq
-  rw [ENNReal.ofNNReal_toNNReal] at hRm hSm
-  refine ⟨a, ha, h.isNormal_singularPushforward hσfin',
-    dsupport_gridProjection_subset hε h0 hσfin, ?_,
-    h.mass_singularPushforward_le.trans hσ,
-    h.mass_singularPushforward_comp_extDerivCLM_le.trans hσ', R, S, hR, hS, hRs, hSs, heq,
+    hT.exists_gridProjection_sub_eq_add_comp_extDerivCLM hKc hε h0 hσfin hσfin'
+  exact ⟨a, ha, isNormal_gridProjection hε hσfin', dsupport_gridProjection_subset hε h0 hσfin,
+    dsupport_gridProjection_subset_cthickening hε h0 hσfin, (mass_gridProjection_le hε).trans hσ,
+    (mass_gridProjection_comp_extDerivCLM_le hε).trans hσ', R, S, hR, hS, hRs, hSs, heq,
     hRm.trans (mul_le_mul_right hσ' _), hSm.trans (mul_le_mul_right hσ _)⟩
-  rw [show gridProjection ε ⟨k + 1, hk⟩ a T = (R + S ∘L extDerivCLM) + T from
-    sub_eq_iff_eq_add.1 heq]
-  exact (dsupport_add_subset _ _).trans (union_subset ((dsupport_add_subset _ _).trans
-    (union_subset hRs ((dsupport_comp_extDerivCLM_subset S).trans hSs)))
-      (Metric.self_subset_cthickening _))
 
 /-- **The projection of a `0`-current onto the vertices of a cubical grid**: let `T` be a
 `0`-current of finite mass on `ℝⁿ` with compact support, `0 < n`, and `ε > 0`. For some translation
@@ -294,23 +426,13 @@ theorem IsNormal.exists_gridProjection_finZero
         dsupport S ⊆ Metric.cthickening (√n * (ε / 2)) (dsupport T) ∧
         gridProjection ε ⟨0, hn⟩ a T - T = S ∘L extDerivCLM ∧
         mass S ≤ ENNReal.ofReal (√n * (ε / 2)) * mass T := by
-  have hKΩ : dsupport T ⊆ (⊤ : Opens (ℝ^n)) := subset_univ _
-  obtain ⟨a, ha, ⟨h0, -⟩, -⟩ := exists_translate hε hn hT.mass_ne_top hT.mass_ne_top
-  have hσ : ∫⁻ x, gridLipschitzBound ε ⟨0, hn⟩ a x ^ 0 ∂massMeasure T = mass T := by
+  obtain ⟨a, ha, ⟨h0, -⟩, -⟩ := exists_gridTranslations_lintegral_gridLipschitzBound_pow_le hε hn
+    hT.mass_ne_top hT.mass_ne_top
+  have hσ : ∫⁻ x, gridLipschitzBound ε ⟨0, hn⟩ (x - a) ^ 0 ∂massMeasure T = mass T := by
     simp [massMeasure_univ hT.isLocallyNormal.hasLocallyFiniteMass]
   have hσfin := hσ.trans_ne hT.mass_ne_top
-  have h := isLipschitzTruncation_gridRetractionTrunc hε ⟨0, hn⟩ a
-  obtain ⟨S, hS, hSs, heq, hSm⟩ :=
-    h.exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM (Ω' := ⊤) h0
-      (f₀ := id) (fun x _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩)
-      (fun m _ x _ ↦ enorm_sub_le hε m x)
-      Metric.isClosed_cthickening fun m _ x hx ↦ segment_subset_cthickening hε m hx
-  rw [lipschitzPushforward_id hT hKc hKΩ] at heq
-  rw [ENNReal.ofNNReal_toNNReal] at hSm
-  refine ⟨a, ha, dsupport_gridProjection_subset hε h0 hσfin, ?_,
-    h.mass_singularPushforward_le.trans_eq hσ, S, hS, hSs, heq, hSm⟩
-  rw [show gridProjection ε ⟨0, hn⟩ a T = S ∘L extDerivCLM + T from sub_eq_iff_eq_add.1 heq]
-  exact (dsupport_add_subset _ _).trans (union_subset ((dsupport_comp_extDerivCLM_subset S).trans
-    hSs) (Metric.self_subset_cthickening _))
+  exact ⟨a, ha, dsupport_gridProjection_subset hε h0 hσfin,
+    dsupport_gridProjection_subset_cthickening hε h0 hσfin, (mass_gridProjection_le hε).trans_eq hσ,
+    hT.exists_gridProjection_sub_finZero_eq_comp_extDerivCLM hKc hε h0⟩
 
 end Distribution
