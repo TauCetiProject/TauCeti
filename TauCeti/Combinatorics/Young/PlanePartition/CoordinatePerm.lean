@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Group.Action
+public import TauCeti.Algebra.Order.Group.Action
 public import TauCeti.Combinatorics.Young.PlanePartition.Solid
-import Mathlib.Order.Fin.Tuple
-import TauCeti.Order.Pi
+public import TauCeti.Order.Fin.Tuple
 
 /-!
 # Coordinate permutations of plane partitions
@@ -27,9 +26,12 @@ entrywise order and the lattice operations.
 
 ## Main results
 
-* `TauCeti.PlanePartition.mem_solid_smul`: the solid diagram of `σ • π`.
-* `TauCeti.PlanePartition.size_smul`, `TauCeti.PlanePartition.smul_le_smul_iff`: the action
-  preserves the size and the entrywise order.
+* `TauCeti.PlanePartition.solid_smul`, `TauCeti.PlanePartition.mem_solid_smul`: the solid diagram of
+  `σ • π`.
+* `TauCeti.PlanePartition.size_smul`: the action preserves the size.
+* The instance `CovariantClass (Equiv.Perm (Fin 3)) TauCeti.PlanePartition (· • ·) (· ≤ ·)`: the
+  action preserves the entrywise order. Hence it also preserves the lattice operations, by
+  `TauCeti.smul_sup` and `TauCeti.smul_inf`.
 * `TauCeti.PlanePartition.swap_zero_one_smul`, `TauCeti.PlanePartition.swap_one_two_smul`: the
   transpose and the row conjugate as coordinate permutations.
 * `TauCeti.PlanePartition.rowConj_le_rowConj`: row conjugation preserves the entrywise order.
@@ -52,42 +54,24 @@ variable {π ρ : PlanePartition}
 
 /-! ### Permutations of the three coordinates -/
 
-/-- Functions on `Fin 3` as triples of natural numbers. -/
-private def tripleIso : (Fin 3 → ℕ) ≃o ℕ × ℕ × ℕ :=
-  (Fin.consOrderIso fun _ => ℕ).symm.trans <|
-    (OrderIso.refl ℕ).prodCongr (OrderIso.finTwoArrowIso ℕ)
-
-private theorem tripleIso_apply (x : Fin 3 → ℕ) : tripleIso x = (x 0, x 1, x 2) := rfl
-
-/-- The permutation of `ℕ × ℕ × ℕ` moving coordinate `t` to coordinate `σ t`. -/
-private def permCoords (σ : Perm (Fin 3)) : ℕ × ℕ × ℕ ≃o ℕ × ℕ × ℕ :=
-  tripleIso.symm.trans <| (OrderIso.piCongrLeft' (fun _ => ℕ) σ).trans tripleIso
-
-private theorem permCoords_symm_apply (σ : Perm (Fin 3)) (x : Fin 3 → ℕ) :
-    (permCoords σ).symm (x 0, x 1, x 2) = (x (σ 0), x (σ 1), x (σ 2)) := by
-  rw [OrderIso.symm_apply_eq, ← tripleIso_apply, ← tripleIso_apply (fun t => x (σ t))]
-  suffices x = OrderIso.piCongrLeft' (fun _ => ℕ) σ fun t => x (σ t) by
-    simpa [permCoords] using this
-  ext t
-  simp
-
 /-- A permutation `σ` of `Fin 3` acts on plane partitions through their solid diagrams, by sending
 the cube `x` to the cube whose coordinate `σ t` is the coordinate `t` of `x`. -/
 @[no_expose]
 noncomputable instance : SMul (Perm (Fin 3)) PlanePartition where
-  smul σ π := ofSolid (π.solid.map (permCoords σ).toEquiv.toEmbedding) <| by
-    simpa using π.isLowerSet_solid.image (permCoords σ)
+  smul σ π := ofSolid (π.solid.map (OrderIso.permTriple ℕ σ).toEquiv.toEmbedding) <| by
+    simpa using π.isLowerSet_solid.image (OrderIso.permTriple ℕ σ)
 
-private theorem solid_smul (σ : Perm (Fin 3)) (π : PlanePartition) :
-    (σ • π).solid = π.solid.map (permCoords σ).toEquiv.toEmbedding :=
+/-- The solid diagram of `σ • π` is that of `π` with its coordinates permuted by `σ`. -/
+theorem solid_smul (σ : Perm (Fin 3)) (π : PlanePartition) :
+    (σ • π).solid = π.solid.map (OrderIso.permTriple ℕ σ).toEquiv.toEmbedding :=
   solid_ofSolid _ _
 
 /-- The cube with coordinates `x` belongs to the solid diagram of `σ • π` exactly when the cube
 with coordinates `x ∘ σ` belongs to that of `π`. -/
 theorem mem_solid_smul (σ : Perm (Fin 3)) (π : PlanePartition) (x : Fin 3 → ℕ) :
     (x 0, x 1, x 2) ∈ (σ • π).solid ↔ (x (σ 0), x (σ 1), x (σ 2)) ∈ π.solid := by
-  rw [solid_smul, mem_map_equiv, ← permCoords_symm_apply, ← OrderIso.toEquiv_symm,
-    OrderIso.coe_toEquiv]
+  rw [solid_smul, mem_map_equiv, ← OrderIso.toEquiv_symm, OrderIso.coe_toEquiv,
+    OrderIso.permTriple_symm, OrderIso.permTriple_mk, symm_symm]
 
 /-- Permuting the coordinates preserves the size. -/
 @[simp]
@@ -102,36 +86,17 @@ private theorem ext_solid (h : ∀ x : Fin 3 → ℕ, (x 0, x 1, x 2) ∈ π.sol
 
 /-- The group of permutations of the three coordinates acts on plane partitions. -/
 noncomputable instance : MulAction (Perm (Fin 3)) PlanePartition where
-  one_smul π := by
-    refine ext_solid fun x => ?_
-    rw [mem_solid_smul]
-    simp only [Perm.one_apply]
-  mul_smul σ τ π := by
-    refine ext_solid fun x => ?_
-    have h := mem_solid_smul τ π (x ∘ σ)
-    simp only [Function.comp_apply] at h
-    rw [mem_solid_smul, mem_solid_smul σ, h]
-    simp only [Perm.mul_apply]
+  one_smul π := solid_injective <| by
+    simp [solid_smul, Perm.one_def]
+  mul_smul σ τ π := solid_injective <| by
+    simp only [solid_smul, Perm.mul_def, ← OrderIso.permTriple_trans, OrderIso.toEquiv_trans,
+      trans_toEmbedding, map_map]
 
 /-- Permuting the coordinates preserves the entrywise order. -/
 instance : CovariantClass (Perm (Fin 3)) PlanePartition (· • ·) (· ≤ ·) where
   elim σ π ρ h := solid_subset_solid.1 <| by
     rw [solid_smul, solid_smul, map_subset_map, solid_subset_solid]
     exact h
-
-/-- Two plane partitions are ordered entry by entry exactly when their images under a permutation of
-the coordinates are. -/
-@[simp]
-theorem smul_le_smul_iff (σ : Perm (Fin 3)) : σ • π ≤ σ • ρ ↔ π ≤ ρ :=
-  ⟨fun h => by simpa using smul_le_smul_left σ⁻¹ h, smul_le_smul_left σ⟩
-
-@[simp]
-theorem smul_sup (σ : Perm (Fin 3)) (π ρ : PlanePartition) : σ • (π ⊔ ρ) = σ • π ⊔ σ • ρ :=
-  solid_injective <| by simp only [solid_smul, solid_sup, map_union]
-
-@[simp]
-theorem smul_inf (σ : Perm (Fin 3)) (π ρ : PlanePartition) : σ • (π ⊓ ρ) = σ • π ⊓ σ • ρ :=
-  solid_injective <| by simp only [solid_smul, solid_inf, map_inter]
 
 noncomputable instance : SMulZeroClass (Perm (Fin 3)) PlanePartition where
   smul_zero σ := by rw [← size_eq_zero, size_smul, size_zero]
