@@ -324,9 +324,8 @@ instance instCharP {R : Type*} [CommSemiring R] {p : ℕ} [CharP R p] : CharP R[
 
 /-- An element of `R[ε]` is annihilated by `ε` if and only if it is divisible by `ε`. -/
 theorem eps_mul_eq_zero_iff_eps_dvd {R : Type*} [CommSemiring R] {a : R[ε]} :
-    (ε : R[ε]) * a = 0 ↔ ε ∣ a :=
-  ⟨fun ha ↦ DualNumber.fst_eq_zero_iff_eps_dvd.1
-      (by rw [← DualNumber.snd_eps_mul, ha, TrivSqZeroExt.snd_zero]),
-    fun ⟨b, hb⟩ ↦ by rw [hb, ← mul_assoc, DualNumber.eps_mul_eps, zero_mul]⟩
+    (ε : R[ε]) * a = 0 ↔ ε ∣ a := by
+  rw [mul_comm, dvd_iff_exists_eq_mul_left]
+  exact (TauCeti.dualNumber_mul_eps_exact a).trans (exists_congr fun _ ↦ eq_comm)
 
 end DualNumber
