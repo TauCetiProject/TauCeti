@@ -28,6 +28,8 @@ that do not descend to the original coefficient ring.
 ## Main results
 
 * `LieModule.baseChange_weightSpace_le`: extension preserves weight vectors.
+* `LieSubalgebra.baseChange_subtype_lie_one_tmul`: the same for one eigenvector of a subalgebra,
+  with the bracket taken in the extended Lie algebra.
 * `LieModule.weightSpace_baseChange`: flat scalar extension commutes with a specified weight space.
 * `LieModule.finrank_weightSpace_baseChange`: its dimension is unchanged by extension of fields.
 
@@ -66,6 +68,19 @@ theorem baseChange_weightSpace_le (χ : Module.Dual R L) :
   | add x y hx hy =>
     simpa only [TensorProduct.mk_apply, add_lie, map_add, add_smul] using
       congrArg₂ (· + ·) hx hy
+
+/-- Let `H` be a Lie subalgebra of `L`, and let `m : M` satisfy `⁅y, m⁆ = χ y • m` for all `y ∈ H`.
+Then `1 ⊗ m` in `A ⊗ M` is an eigenvector of the image of `A ⊗ H` in `A ⊗ L`, with eigenvalues given
+by the extension of `χ`. -/
+theorem _root_.LieSubalgebra.baseChange_subtype_lie_one_tmul (H : LieSubalgebra R L)
+    {χ : Module.Dual R H} {m : M} (hm : ∀ y : H, ⁅(y : L), m⁆ = χ y • m) (u : A ⊗[R] H) :
+    ⁅H.toSubmodule.subtype.baseChange A u, (1 : A) ⊗ₜ[R] m⁆ =
+      Module.Dual.baseChange A χ u • (1 : A) ⊗ₜ[R] m := by
+  induction u with
+  | tmul a y =>
+    simp [LieAlgebra.ExtendScalars.bracket_tmul, hm, Module.Dual.baseChange_apply_tmul, tmul_smul,
+      smul_tmul']
+  | add u u' hu hu' => rw [map_add, add_lie (M := A ⊗[R] M), hu, hu', map_add, add_smul]
 
 /-- Flat extension of scalars commutes with an ordinary weight space when the acting Lie algebra
 is finitely generated as a module. The represented module need not be finite or free. -/

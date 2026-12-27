@@ -53,6 +53,7 @@ its lattice of flats.
 
 * `Matroid.IsFlat.isFlat_restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
   `M ↾ R`.
+* `Matroid.IsFlat.nonempty_of_ne_loops`: a flat other than the set of loops is nonempty.
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
@@ -100,6 +101,12 @@ variable {α : Type*} {M : Matroid α} {X F G : Set α} {e : α}
 lemma IsFlat.inter (hF : M.IsFlat F) (hG : M.IsFlat G) : M.IsFlat (F ∩ G) := by
   rw [inter_eq_iInter]
   exact IsFlat.iInter fun b ↦ by cases b <;> assumption
+
+/-- A flat other than the minimal flat, the set of loops, is nonempty. -/
+lemma IsFlat.nonempty_of_ne_loops (hF : M.IsFlat F) (h : F ≠ M.loops) : F.Nonempty := by
+  rw [← Set.ne_empty_iff_nonempty]
+  rintro rfl
+  exact h (Set.subset_empty_iff.1 hF.loops_subset).symm
 
 /-- Intersecting a flat with a subset of the ground set gives a flat of the restriction. -/
 lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.E) :

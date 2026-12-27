@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass
-import TauCeti.Analysis.Complex.RiemannSurface.Genus
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.IncidenceSign
 
 /-!
 # The normal index of an embedded pseudoholomorphic curve is `A · A - κ · A`
@@ -30,7 +30,9 @@ An exceptional sphere has `A · A = κ · A = -1`
 (`TauCeti.SmoothAlmostComplexStructure.`
 `intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`),
 so its normal index is `0`. For a line in `CP²`, `A · A = 1` and `κ · A = -3`, so its normal index
-is `4`: two point constraints.
+is `4`: two point constraints. In general, if the incidence sign of `C` through finitely many points
+is nonzero, then `A · A - κ · A` is twice the number of the points
+(`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_card_eq_of_incidenceSign_ne_zero`).
 
 ## References
 
@@ -108,13 +110,23 @@ theorem index_sobolevL_normalCauchyRiemannOperator_eq_sub
           C.isPseudoholomorphic_toSmoothEmbedding)
         volume p).index =
       BJ C.homologyClass C.homologyClass - BJ (J.canonicalClass G' hE) C.homologyClass := by
-  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
-  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  have hχ := RiemannSurface.eulerChar_eq_two_sub_two_mul_genus C.carrier
-  have hself := C.intersectionForm_homologyClass_self_eq_normalChernNumber hE
   refine (SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq C.toSmoothEmbedding J hn
     hdim hJ C.isPseudoholomorphic_toSmoothEmbedding A hp hp_top).trans ?_
   rw [← C.normalChernNumber_def hE]
-  linarith
+  exact C.eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
+
+/-- **A curve with nonzero incidence sign has index twice its number of points.** If the incidence
+sign of an embedded pseudoholomorphic curve `C` through finitely many points `x i` is nonzero, then
+`[C] · [C] - κ · [C]` is twice the number of points, for the canonical class `κ` of the closed
+four-manifold oriented by its almost complex structure. -/
+theorem two_mul_card_eq_of_incidenceSign_ne_zero {ι : Type*} [Finite ι] {x : ι → C.carrier}
+    (h : C.incidenceSign hE x ≠ 0) :
+    2 * (Nat.card ι : ℤ) =
+      BJ C.homologyClass C.homologyClass - BJ (J.canonicalClass G' hE) C.homologyClass := by
+  rw [C.incidenceSign_def] at h
+  refine (SmoothEmbedding.eulerChar_add_two_mul_eq_two_mul_card_of_normalIncidenceSign_ne_zero
+    C.toSmoothEmbedding J _ _ _ _ h).symm.trans ?_
+  rw [← C.normalChernNumber_def hE]
+  exact C.eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
 
 end TauCeti.EmbeddedPseudoholomorphicCurve

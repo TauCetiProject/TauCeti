@@ -21,6 +21,10 @@ values of `g` at its vertices.
 This describes, for instance, the maps from a join to the nerve of a preorder, where a cone point
 is sent to an upper bound.
 
+The standard simplex `Δ[n]` is the nerve of the linear order `Fin (n + 1)`, up to a change of
+universe. So a functor `H : C ⥤ Fin (n + 1)` induces a map `nerve C ⟶ Δ[n]`, for a category `C` in
+any universes (`CategoryTheory.nerve.toStdSimplex`).
+
 ## Main declarations
 
 * `CategoryTheory.nerve.homOfVertex`: the map `X ⟶ nerve P` given by a map on vertices that is
@@ -39,13 +43,17 @@ is sent to an upper bound.
   embedding exactly when all its elements do.
 * `CategoryTheory.nerve.obj_le_of_isMax`: an element of a chain that is maximal in the preorder is
   the greatest element of the chain.
+* `CategoryTheory.nerve.toStdSimplex`: the map from the nerve of a category to `Δ[n]` given by a
+  functor to `Fin (n + 1)`.
+* `CategoryTheory.nerve.orderHomEquiv`: the `n`-simplices of the nerve of a preorder are the
+  monotone maps from `Fin (n + 1)`.
 -/
 
 public section
 
 open CategoryTheory Opposite Simplicial
 
-universe w u
+universe w v u
 
 namespace CategoryTheory.nerve
 
@@ -185,5 +193,69 @@ instance small_sigma [Small.{w} P] : Small.{w} (Σ n : ℕ, (nerve P) _⦋n⦌) 
       rw [representableBy_homEquiv_obj, Equiv.apply_symm_apply, nerveEquiv_symm_obj]
       rfl)
     (fun _ _ ↦ Subsingleton.elim _ _)
+
+section ToStdSimplex
+
+variable {C D : Type u} [Category.{v} C] [Category.{v} D] {n : ℕ}
+
+/-- The map from the nerve of `C` to the standard simplex given by a functor `H` to the linear order
+`Fin (n + 1)`: it sends a string of composable arrows to the monotone sequence of the values of `H`
+at its objects. The nerve of `C` may lie in any universe, so this is not a `nerveMap`. -/
+def toStdSimplex (H : C ⥤ Fin (n + 1)) : nerve C ⟶ Δ[n] where
+  app m := ↾fun s ↦ SSet.stdSimplex.objEquiv.symm
+    (SimplexCategory.Hom.mk ⟨fun i ↦ H.obj (s.obj i), (s ⋙ H).monotone⟩)
+
+@[simp]
+lemma toStdSimplex_app_apply {m : ℕ} (H : C ⥤ Fin (n + 1)) (s : (nerve C) _⦋m⦌)
+    (i : Fin (m + 1)) : dsimp% (toStdSimplex H).app (op ⦋m⦌) s i = H.obj (s.obj i) := (rfl)
+
+/-- The map `nerve C ⟶ Δ[n]` given by `H` is natural in `C`. -/
+@[reassoc (attr := simp)]
+lemma nerveMap_comp_toStdSimplex (K : C ⥤ D) (H : D ⥤ Fin (n + 1)) :
+    nerveMap K ≫ toStdSimplex H = toStdSimplex (K ⋙ H) := by
+  -- By definition the map of nerves given by `K` sends a string `s` to `s ⋙ K`.
+  rfl
+
+/-- The map `nerve C ⟶ Δ[n]` given by `H`, followed by the simplex of the nerve of `D` given by a
+string `G`, is the map of nerves given by `H ⋙ G`. -/
+@[reassoc]
+lemma toStdSimplex_comp_yonedaEquiv_symm (H : C ⥤ Fin (n + 1)) (G : ComposableArrows D n) :
+    toStdSimplex H ≫ (SSet.yonedaEquiv (X := nerve D)).symm G = nerveMap (H ⋙ G) := by
+  -- Both maps send a string `s` to `s ⋙ H ⋙ G`: the nerve reindexes strings, and maps of nerves act
+  -- on them, by definition through the composition of functors.
+  rfl
+
+end ToStdSimplex
+
+section OrderHom
+
+variable {n : ℕ} {Q : Type u} [Preorder Q]
+
+/-- The `n`-simplices of the nerve of a preorder are the monotone maps from `Fin (n + 1)`. -/
+def orderHomEquiv : (Fin (n + 1) →o P) ≃ (nerve P) _⦋n⦌ :=
+  OrderHom.equivFunctor.trans objEquiv.symm
+
+@[simp]
+lemma orderHomEquiv_obj (s : Fin (n + 1) →o P) (i : Fin (n + 1)) :
+    (orderHomEquiv s).obj i = s i := by
+  simp [orderHomEquiv, objEquiv_symm_eq]
+
+@[simp]
+lemma orderHomEquiv_symm_apply (x : (nerve P) _⦋n⦌) (i : Fin (n + 1)) :
+    orderHomEquiv.symm x i = x.obj i := by
+  rw [← orderHomEquiv_obj, Equiv.apply_symm_apply]
+
+/-- The `i`-th face of a chain omits its `i`-th element. -/
+@[simp]
+lemma δ_orderHomEquiv (s : Fin (n + 2) →o P) (i : Fin (n + 2)) :
+    (nerve P).δ i (orderHomEquiv s) = orderHomEquiv (s.comp i.succAboveOrderEmb.toOrderHom) :=
+  nerve.ext_of_isThin <| funext fun j ↦ (δ_obj i (orderHomEquiv s) j).trans (by simp)
+
+@[simp]
+lemma nerveMap_app_orderHomEquiv (f : P →o Q) (s : Fin (n + 1) →o P) :
+    (nerveMap f.monotone.functor).app _ (orderHomEquiv s) = orderHomEquiv (f.comp s) :=
+  nerve.ext_of_isThin <| funext fun i ↦ by simp [nerveMap_app_obj]
+
+end OrderHom
 
 end CategoryTheory.nerve

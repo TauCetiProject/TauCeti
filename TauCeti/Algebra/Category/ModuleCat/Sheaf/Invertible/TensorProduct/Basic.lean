@@ -21,7 +21,13 @@ that tensoring an invertible sheaf with a globally trivial rank-one sheaf preser
 
 * `SheafOfModules.tensorProductFreePUnitIsoLeft` and
   `SheafOfModules.tensorProductFreePUnitIsoRight` identify tensoring with that standard sheaf
-  with the identity;
+  with the identity. On sections they send the pure tensor `t ⊗ s`, or `s ⊗ t`, to `s` multiplied
+  by the coordinate of `t` in the basis `SheafOfModules.freeBasis PUnit`
+  (`SheafOfModules.tensorProductFreePUnitIsoLeft_hom_val_app_tensorProductTmul` and
+  `SheafOfModules.tensorProductFreePUnitIsoRight_hom_val_app_tensorProductTmul`), so on the
+  tensor square of the standard sheaf they multiply coordinates
+  (`SheafOfModules.coord_tensorProductFreePUnitIsoLeft_hom_val_app_tensorProductTmul` and
+  `SheafOfModules.coord_tensorProductFreePUnitIsoRight_hom_val_app_tensorProductTmul`);
 * `SheafOfModules.IsInvertible.tensorProduct_of_iso_unit_left` and
   `SheafOfModules.IsInvertible.tensorProduct_of_iso_unit_right` show that a tensor product is
   invertible when one factor is globally trivial and the other is invertible.
@@ -103,6 +109,81 @@ instance tensorProduct_freePUnit_right [IsInvertible M] :
 end IsInvertible
 
 end SheafOfModules
+
+section Coordinates
+
+open _root_.SheafOfModules (free)
+
+variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+variable [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+
+namespace SheafOfModules
+
+variable (R : Sheaf J CommRingCat.{u})
+
+/-- The isomorphism `O ⊗ M ≅ M`, for the free sheaf `O` on one generator, sends the pure
+tensor `t ⊗ s` of sections over `W` to `s` multiplied by the coordinate of `t` in the basis
+`freeBasis PUnit W`. -/
+theorem tensorProductFreePUnitIsoLeft_hom_val_app_tensorProductTmul
+    (M : SheafOfModules.{u} (ringCatSheaf R)) (W : Cᵒᵖ)
+    (t : (free (R := ringCatSheaf R) PUnit).val.obj W) (s : M.val.obj W) :
+    (tensorProductFreePUnitIsoLeft R M).hom.val.app W (tensorProductTmul R W t s) =
+      (freeBasis (R := R) PUnit W).coord PUnit.unit t • s := by
+  rw [tensorProductFreePUnitIsoLeft, Iso.trans_hom, _root_.SheafOfModules.comp_val,
+    PresheafOfModules.comp_app, ModuleCat.comp_apply,
+    tensorProductCongrLeft_hom_val_app_tensorProductTmul]
+  -- The scalar of the unitor formula is the image of `t` in the sections of the unit, which
+  -- `freePUnitIsoUnit_hom_val_app` identifies with the coordinate of `t`.
+  exact (tensorProductUnitIsoLeft_hom_val_app_tensorProductTmul R M W
+    ((freePUnitIsoUnit (ringCatSheaf R)).hom.val.app W t) s).trans
+    (congrArg (· • s) (freePUnitIsoUnit_hom_val_app W t))
+
+/-- The isomorphism `M ⊗ O ≅ M`, for the free sheaf `O` on one generator, sends the pure
+tensor `s ⊗ t` of sections over `W` to `s` multiplied by the coordinate of `t` in the basis
+`freeBasis PUnit W`. -/
+theorem tensorProductFreePUnitIsoRight_hom_val_app_tensorProductTmul
+    (M : SheafOfModules.{u} (ringCatSheaf R)) (W : Cᵒᵖ)
+    (s : M.val.obj W) (t : (free (R := ringCatSheaf R) PUnit).val.obj W) :
+    (tensorProductFreePUnitIsoRight R M).hom.val.app W (tensorProductTmul R W s t) =
+      (freeBasis (R := R) PUnit W).coord PUnit.unit t • s := by
+  rw [tensorProductFreePUnitIsoRight, Iso.trans_hom, _root_.SheafOfModules.comp_val,
+    PresheafOfModules.comp_app, ModuleCat.comp_apply,
+    tensorProductCongrRight_hom_val_app_tensorProductTmul]
+  -- The scalar of the unitor formula is the image of `t` in the sections of the unit, which
+  -- `freePUnitIsoUnit_hom_val_app` identifies with the coordinate of `t`.
+  exact (tensorProductUnitIsoRight_hom_val_app_tensorProductTmul R M W s
+    ((freePUnitIsoUnit (ringCatSheaf R)).hom.val.app W t)).trans
+    (congrArg (· • s) (freePUnitIsoUnit_hom_val_app W t))
+
+/-- On `O ⊗ O ≅ O`, for the free sheaf `O` on one generator, the tensor of two sections
+multiplies their coordinates: `t ⊗ t'` goes to the section with coordinate
+`coord t * coord t'`. -/
+theorem coord_tensorProductFreePUnitIsoLeft_hom_val_app_tensorProductTmul (W : Cᵒᵖ)
+    (t t' : (free (R := ringCatSheaf R) PUnit).val.obj W) :
+    (freeBasis (R := R) PUnit W).coord PUnit.unit
+        ((tensorProductFreePUnitIsoLeft R (free (R := ringCatSheaf R) PUnit)).hom.val.app W
+          (tensorProductTmul R W t t')) =
+      (freeBasis (R := R) PUnit W).coord PUnit.unit t *
+        (freeBasis (R := R) PUnit W).coord PUnit.unit t' := by
+  rw [tensorProductFreePUnitIsoLeft_hom_val_app_tensorProductTmul, LinearMap.map_smul, smul_eq_mul]
+
+/-- On `O ⊗ O ≅ O`, for the free sheaf `O` on one generator, the tensor of two sections
+multiplies their coordinates: `t ⊗ t'` goes to the section with coordinate
+`coord t * coord t'`. -/
+theorem coord_tensorProductFreePUnitIsoRight_hom_val_app_tensorProductTmul (W : Cᵒᵖ)
+    (t t' : (free (R := ringCatSheaf R) PUnit).val.obj W) :
+    (freeBasis (R := R) PUnit W).coord PUnit.unit
+        ((tensorProductFreePUnitIsoRight R (free (R := ringCatSheaf R) PUnit)).hom.val.app W
+          (tensorProductTmul R W t t')) =
+      (freeBasis (R := R) PUnit W).coord PUnit.unit t *
+        (freeBasis (R := R) PUnit W).coord PUnit.unit t' := by
+  rw [tensorProductFreePUnitIsoRight_hom_val_app_tensorProductTmul, LinearMap.map_smul,
+    smul_eq_mul, mul_comm]
+
+end SheafOfModules
+
+end Coordinates
 
 end
 

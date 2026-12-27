@@ -276,6 +276,17 @@ theorem restrictScalarsSemilinearEquiv_symm_apply (e : R ≃+* S) (M : ModuleCat
   (rfl)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- `RingEquiv.restrictScalarsSemilinearEquiv` is natural: the restriction of scalars of a morphism
+is the same map. -/
+theorem restrictScalarsSemilinearEquiv_map (e : R ≃+* S) {M₁ M₂ : ModuleCat.{v} S} (g : M₁ ⟶ M₂)
+    (m : (ModuleCat.restrictScalars (e : R →+* S)).obj M₁) :
+    e.restrictScalarsSemilinearEquiv M₂
+        (((ModuleCat.restrictScalars (e : R →+* S)).map g).hom m) =
+      g.hom (e.restrictScalarsSemilinearEquiv M₁ m) := by
+  rw [restrictScalarsSemilinearEquiv_apply, restrictScalarsSemilinearEquiv_apply,
+    ModuleCat.restrictScalars.map_apply]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Projectivity along a ring isomorphism.** Restricting scalars along a ring isomorphism
 preserves and reflects projectivity: the identity is a semilinear equivalence between the two
 module structures, and projectivity transports along semilinear equivalences. -/

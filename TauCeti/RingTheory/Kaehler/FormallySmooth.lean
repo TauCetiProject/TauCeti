@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Smooth
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.Derivation.Localization
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Scaling
+import TauCeti.Topology.UnitInterval.Distance
 
 /-!
 # Worked examples: scaling and the Gromov–Hausdorff–Prokhorov distance
@@ -78,12 +79,11 @@ example {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
   have hdist {c : ℝ} (hc : 0 ≤ c) (x x' : Icc (0 : ℝ) 1) :
       dist ((hm hc).restrict _ _ _ x) ((hm hc).restrict _ _ _ x') = c * dist x x' := by
     simp [Subtype.dist_eq, abs_of_nonneg hc]
-  have hdiam : Metric.diam (univ : Set (Icc (0 : ℝ) 1)) = 1 := by
-    rw [← isometry_subtypeVal.diam_range, Subtype.range_coe, Real.diam_Icc zero_le_one, sub_zero]
   have h := (hs ha).denseRange.ghpDist_map_map_le_abs_sub_mul_diam (hs hb).denseRange
     (μ := Measure.dirac ⟨0, left_mem_Icc.2 zero_le_one⟩) (hmeas ha).aemeasurable
     (hmeas hb).aemeasurable (hdist ha) (hdist hb)
-  rw [Measure.map_dirac' (hmeas ha), Measure.map_dirac' (hmeas hb), hdiam, mul_one] at h
+  rw [Measure.map_dirac' (hmeas ha), Measure.map_dirac' (hmeas hb), unitInterval.diam_univ,
+    mul_one] at h
   convert h using 3 <;> exact Subtype.ext (by simp)
 
 /-! ### The factor `1` -/
