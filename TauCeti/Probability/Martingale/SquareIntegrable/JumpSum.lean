@@ -59,7 +59,7 @@ variable {ι Ω E F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderB
   {A : ι → Ω → ℝ} {V : ι → Ω → E}
   (hM : IsSquareIntegrable M 𝓕 P) (hMA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) 𝓕 P)
   (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-  (hM' : ∀ᵐ ω ∂P, ∀ s, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω)))
+  (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi ⊥, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω)))
   (hV : IsStronglyPredictable 𝓕 V)
 
 include hM hMA hA_mono hA_rc hM' hV
@@ -73,7 +73,7 @@ theorem outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le :
   have := hM.isFiniteMeasure_doleansMeasureOfMono hMA hA_mono hA_rc
   TauCeti.outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le
     (fun t ↦ (hM.memLp_two t).aestronglyMeasurable)
-    (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous) hM'
+    (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM'
     (fun _ v huv _ hS ↦ (hM.martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono
       hA_rc huv (hM.memLp_two v) hS).ge) (fun _ ↦ measure_ne_top _ _) hV
 
@@ -94,7 +94,7 @@ theorem ae_forall_tsum_Ioc_eNorm_sq_mul_eNorm_sub_sq_lt_top
   have := hM.isFiniteMeasure_doleansMeasureOfMono hMA hA_mono hA_rc
   TauCeti.ae_forall_tsum_Ioc_eNorm_sq_mul_eNorm_sub_sq_lt_top
     (fun t ↦ (hM.memLp_two t).aestronglyMeasurable)
-    (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous) hM'
+    (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM'
     (fun _ v huv _ hS ↦ (hM.martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono
       hA_rc huv (hM.memLp_two v) hS).ge) (fun _ ↦ measure_ne_top _ _) hV hV_fin
 

@@ -385,13 +385,15 @@ theorem ae_tendstoUniformly_integral_stochasticIntegralL2 :
     ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ (W n ●[B] M) t ω)
       (stochasticIntegralL2 B hM ν (hV.toL2Predictable hV_mem) · ω) atTop := by
   set N := stochasticIntegralL2 B hM ν (hV.toL2Predictable hV_mem)
+  have hsub (n : ℕ) : uncurry (⇑(W n) - V) = uncurry ⇑(W n) - uncurry V := by
+    ext ⟨t, ω⟩
+    simp only [uncurry_apply_pair, Pi.sub_apply]
   have hle (n : ℕ) : ‖integralL2ₗ B hM (W n) - N‖ₑ ≤
       ‖stochasticIntegralL2 (E := E) B hM ν‖ₑ * eLpNorm (uncurry ⇑(W n) - uncurry V) 2 ν := by
     rw [← stochasticIntegralL2_toL2Predictable hM hν, ← map_sub]
     refine ((stochasticIntegralL2 B hM ν).le_opENorm _).trans_eq ?_
     rw [SimpleProcess.toL2Predictable_apply, ← IsStronglyPredictable.toL2Predictable_sub,
-      IsStronglyPredictable.eNorm_toL2Predictable]
-    rfl
+      IsStronglyPredictable.eNorm_toL2Predictable, hsub]
   have hsum : ∑' n, ‖integralL2ₗ B hM (W n) - N‖ₑ ≠ ∞ := by
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top
       (eNorm_ne_top (x := stochasticIntegralL2 (E := E) B hM ν)) hW) ?_
@@ -402,7 +404,7 @@ theorem ae_tendstoUniformly_integral_stochasticIntegralL2 :
   simpa only [hω' _ _] using hω
 
 variable {M' : ι → Ω → F}
-  (hM' : ∀ᵐ ω ∂P, ∀ s, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω)))
+  (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi ⊥, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω)))
 
 include hM'
 
@@ -421,7 +423,7 @@ private theorem ae_forall_tendsto_jump :
       (((W n).memLp 2 ν).aestronglyMeasurable.sub hV_mem.aestronglyMeasurable)]
     exact outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le (V := fun t ω ↦ W n t ω - V t ω)
       (fun t ↦ (hM.memLp_two t).aestronglyMeasurable)
-      (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous) hM' hν
+      (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM' hν
       (fun t ↦ measure_ne_top ν _) ((W n).isStronglyPredictable.sub hV)
   have hS_top : outerLIntegral P (fun ω ↦ ∑' n, S n ω) ≠ ∞ := by
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hW hW)
@@ -438,7 +440,11 @@ private theorem ae_forall_tendsto_jump :
         (ENNReal.tendsto_atTop_zero_of_tsum_ne_top hω.ne) (fun _ ↦ zero_le) fun n ↦ ?_
       rw [mul_pow]
       exact le_tsum (fun s : Ioi (⊥ : ι) ↦ ‖W n s ω - V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2) ⟨s, hs⟩
-    simpa [← ENNReal.rpow_natCast_mul] using h₁.ennrpow_const (2⁻¹ : ℝ)
+    have hsqrt (x : ℝ≥0∞) : (x ^ 2) ^ (2⁻¹ : ℝ) = x :=
+      mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero x
+    have h₂ := h₁.ennrpow_const (2⁻¹ : ℝ)
+    rw [ENNReal.zero_rpow_of_pos (by positivity)] at h₂
+    exact h₂.congr fun n ↦ hsqrt _
   refine tendsto_iff_eNorm_sub_tendsto_zero.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
     tendsto_const_nhds (by simpa using ENNReal.Tendsto.const_mul (a := ‖B‖ₑ) h₀ (.inr eNorm_ne_top))
     (fun _ ↦ zero_le) fun n ↦ ?_)
@@ -447,8 +453,8 @@ private theorem ae_forall_tendsto_jump :
 
 /-- **The jumps of the stochastic integral.** Let `V` be a predictable process which is square
 integrable for `ν` and let `N = ∫ B(V, dM)`. Almost surely, at every time `s`, the left value of `N`
-is `N s - B (V s) (M s - M' s)`, where `M' s` is the left value of `M`: the jump of `N` is
-`B(V, ΔM)`.
+is `N s - B (V s) (M s - M' s)`, where `M' s` is the left value of `M` at `s > ⊥`: the jump of `N`
+is `B(V, ΔM)`. At `s = ⊥` there are no times before `s`, and nothing is assumed about `M' ⊥`.
 
 Left values are limits along `atTop` on `Iio s`. They are left limits when `s` is not isolated on
 the left, and values at the predecessor of `s` when there is one, so that on `ℕ` this is the formula
@@ -474,7 +480,7 @@ theorem ae_forall_tendsto_coe_Iio_atTop_stochasticIntegralL2 :
   refine (h₁.comp ((↑) : Iio s → ι)).tendsto_of_eventually_tendsto (.of_forall fun n ↦ ?_)
     ((h₁.tendsto_at s).sub (h₂ s hs.bot_lt))
   refine Tendsto.congr' ?_ ((tendsto_const_nhds (x := (W n ●[B] M) s ω)).sub
-    (((B (W n s ω)).continuous.tendsto _).comp (tendsto_const_nhds.sub (h₃ s))))
+    (((B (W n s ω)).continuous.tendsto _).comp (tendsto_const_nhds.sub (h₃ s hs.bot_lt))))
   filter_upwards [(W n).eventually_integral_apply_sub_eq (B := B) M s ω] with x hx
   simp [← hx]
 

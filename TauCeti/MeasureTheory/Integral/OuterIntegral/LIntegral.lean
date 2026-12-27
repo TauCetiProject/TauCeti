@@ -195,6 +195,7 @@ theorem outerLIntegral_indicator_one (μ : Measure α) (s : Set α) :
 /-- The outer Lebesgue integral of a function extended by zero outside a measurable set `s` is its
 outer Lebesgue integral for the restriction of the measure to `s`. The function need not be
 measurable. -/
+@[simp]
 theorem outerLIntegral_indicator {μ : Measure α} {s : Set α} (hs : MeasurableSet s)
     (f : α → ℝ≥0∞) : outerLIntegral μ (s.indicator f) = outerLIntegral (μ.restrict s) f := by
   refine le_antisymm (le_outerLIntegral fun g hg hfg ↦ ?_) (le_outerLIntegral fun g hg hfg ↦ ?_)

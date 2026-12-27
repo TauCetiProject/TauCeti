@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
-public import TauCeti.Probability.Process.JumpSum
+public import TauCeti.Probability.Process.Jump.Sum
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.MeasureTheory.OuterMeasure.OfAddContent
 import TauCeti.Probability.Process.Predictable.Basic
@@ -16,17 +16,22 @@ import TauCeti.Probability.Process.Predictable.Basic
 # Sums of the jumps of a process with predictable weights
 
 Let `X` be a process with values in a pseudo-emetric space, indexed by a second countable linear
-order with a least element, with almost surely right-continuous paths and left values `X' s ω`. Let
-`ν` be a measure on `ι × Ω` which dominates the `p`-th powers of the increments of `X` on the
-predictable rectangles:
-`E[1_A d(X u, X v) ^ p] ≤ ν ((u, v] × A)` for `u ≤ v` and `A ∈ 𝓕 u`.
+order with a least element, such that each `X t` is almost everywhere strongly measurable and
+almost surely, at every time `s > ⊥`, the path is right-continuous and has a left value `X' s ω`.
+Let `ν` be a measure on `ι × Ω` which satisfies the following two conditions.
+
+* It is finite up to every time: `ν ([⊥, t] × Ω) < ∞` for all `t`.
+* It dominates the `p`-th powers of the increments of `X` on the predictable rectangles:
+  `E[1_A d(X u, X v) ^ p] ≤ ν ((u, v] × A)` for `u ≤ v` and `A ∈ 𝓕 u`.
+
 Then for every predictable function `f : ι × Ω → [0, ∞]`,
 `E[∑ s, f(s) d(X' s, X s) ^ p] ≤ ∫ f dν`,
 where the sum is over all times `s > ⊥`.
 
-For `p = 2` the hypothesis holds for a square-integrable martingale `X` and the Doléans measure `ν`
-of its predictable quadratic variation. It is the hypothesis on `ν` in the construction of the
-stochastic integral against `X`. Neither the martingale property nor an inner product is used here.
+For `p = 2` both conditions hold for a square-integrable martingale `X` and the Doléans measure `ν`
+of its predictable quadratic variation. The second one is the hypothesis on `ν` in the construction
+of the stochastic integral against `X`, where `ν` is finite. Neither the martingale property nor an
+inner product is used here.
 
 The sum over the times is not assumed to be measurable in `ω`, and the inequality holds for its
 outer expectation `TauCeti.outerLIntegral`. This gives the statement for the expectation, and the
@@ -34,7 +39,8 @@ almost sure finiteness of the sum when `∫ f dν` is finite. The outer expectat
 the proof work. For the indicator `f` of a set `D ⊆ ι × Ω`, the left-hand side is an outer measure
 of `D`. On a predictable rectangle it is at most `ν D`, by a bound of the sum of the jumps by sums
 of increments along finite grids. The predictable rectangles form a semiring of sets which generates
-the predictable σ-algebra, hence the same bound holds for all predictable sets.
+the predictable σ-algebra, and `ν` is finite up to every time, hence the same bound holds for all
+predictable sets.
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one.
@@ -70,8 +76,9 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
 section EDist
 
 variable [PseudoEMetricSpace E] {X X' : ι → Ω → E} {p : ℝ}
-  (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
-  (hX' : ∀ᵐ ω ∂P, ∀ s, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
+  (hX : ∀ t, AEStronglyMeasurable (X t) P)
+  (hX_rc : ∀ᵐ ω ∂P, IsRightContinuousOn (X · ω) (Ioi ⊥))
+  (hX' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi ⊥, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
   (hν : ∀ u v, u ≤ v → ∀ A, MeasurableSet[𝓕 u] A →
     ∫⁻ ω in A, edist (X u ω) (X v ω) ^ p ∂P ≤ ν (Ioc u v ×ˢ A))
 
@@ -99,9 +106,10 @@ private theorem outerLIntegral_tsum_indicator_Ioc_prod_le {u v : ι} (huv : u �
   rw [heq, outerLIntegral_indicator hAm]
   refine (isLeast_Icc huv).outerLIntegral_tsum_edist_rpow_le (J := Icc u v) (S := Ioc u v)
     (fun s hs ↦ ⟨Ioc_subset_Icc_self hs, hs.1⟩) (fun t _ ↦ (hX t).restrict)
-    (ae_restrict_of_ae <| hX_rc.mono fun ω h s _ ↦ ?_)
-    (ae_restrict_of_ae <| hX'.mono fun ω h s _ ↦ h s) fun N x hx hxJ _ ↦ ?_
-  · exact (continuousWithinAt_Ioi_iff_Ici.1 (h s)).mono inter_subset_right
+    (ae_restrict_of_ae <| hX_rc.mono fun ω h s hs ↦ ?_)
+    (ae_restrict_of_ae <| hX'.mono fun ω h s hs ↦ h s (bot_le.trans_lt hs.1)) fun N x hx hxJ _ ↦ ?_
+  · exact (continuousWithinAt_Ioi_iff_Ici.1
+      (isOpen_Ioi.isRightContinuousOn_iff.1 h s (bot_le.trans_lt hs.1))).mono inter_subset_right
   · calc ∫⁻ ω in A, ∑ i ∈ Finset.range N, edist (X (x i) ω) (X (x (i + 1)) ω) ^ p ∂P
       _ = ∑ i ∈ Finset.range N, ∫⁻ ω in A, edist (X (x i) ω) (X (x (i + 1)) ω) ^ p ∂P :=
         lintegral_finsetSum' _ fun i _ ↦ (((hX _).edist (hX _)).pow_const p).restrict
@@ -166,10 +174,11 @@ private theorem outerLIntegral_tsum_indicator_le {D : Set (ι × Ω)}
         exact zero_le
   exact (hle D).trans_eq (htrim hD)
 
-/-- **Jump sums with predictable weights.** Let `X` have almost surely right-continuous paths with
-left values `X' s ω`, and let `ν` dominate the expectations `E[1_A d(X u, X v) ^ p]` on the
-predictable rectangles `(u, v] × A`. For every predictable `f ≥ 0`, the outer expectation of the sum
-of `f(s) d(X' s, X s) ^ p` over the times `s > ⊥` is at most `∫ f dν`. -/
+/-- **Jump sums with predictable weights.** Let each `X t` be almost everywhere strongly measurable
+and let the paths of `X` be almost surely right-continuous with left values `X' s ω` at the times
+`s > ⊥`. Let `ν` dominate the expectations `E[1_A d(X u, X v) ^ p]` on the predictable rectangles
+`(u, v] × A`, and be finite on `[⊥, t] × Ω` for every `t`. For every predictable `f ≥ 0`, the outer
+expectation of the sum of `f(s) d(X' s, X s) ^ p` over the times `s > ⊥` is at most `∫ f dν`. -/
 theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioi (⊥ : ι), f (s.val, ω) * edist (X' s ω) (X s ω) ^ p) ≤
@@ -201,17 +210,19 @@ theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
     · exact iSup_mono hfJ
     · exact fun m n hmn ω ↦ tsum_le_tsum fun s ↦ mul_le_mul_left (hf_mono hmn _) _
 
-/-- **Jump sums with predictable weights**, for the expectation: the expected sum of
-`f(s) d(X' s, X s) ^ p` over the times `s > ⊥` is at most `∫ f dν`. See
-`TauCeti.outerLIntegral_tsum_mul_edist_rpow_le` for the outer expectation. -/
+/-- **Jump sums with predictable weights**, for the expectation. Let `X` and `ν` be as in
+`TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`, the version for the outer expectation; in
+particular `ν` is finite on `[⊥, t] × Ω` for every `t`. Then the expected sum of
+`f(s) d(X' s, X s) ^ p` over the times `s > ⊥` is at most `∫ f dν`. -/
 theorem lintegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f) :
     ∫⁻ ω, ∑' s : Ioi (⊥ : ι), f (s.val, ω) * edist (X' s ω) (X s ω) ^ p ∂P ≤ ∫⁻ q, f q ∂ν :=
   (lintegral_le_outerLIntegral _ _).trans
     (outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf)
 
-/-- **Jump sums with predictable weights**, over `(⊥, t]`: the outer expectation of the sum of
-`f(s) d(X' s, X s) ^ p` over the times `s` of `(⊥, t]` is at most the integral of `f` for `ν` on
-`(⊥, t] × Ω`. -/
+/-- **Jump sums with predictable weights**, over `(⊥, t]`. Let `X` and `ν` be as in
+`TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`; in particular `ν` is finite on `[⊥, r] × Ω` for
+every `r`. Then the outer expectation of the sum of `f(s) d(X' s, X s) ^ p` over the times `s` of
+`(⊥, t]` is at most the integral of `f` for `ν` on `(⊥, t] × Ω`. -/
 theorem outerLIntegral_tsum_Ioc_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f) (t : ι) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioc ⊥ t, f (s.val, ω) * edist (X' s ω) (X s ω) ^ p) ≤
@@ -228,16 +239,19 @@ theorem outerLIntegral_tsum_Ioc_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
   refine tsum_congr fun s ↦ ?_
   by_cases h0 : ⊥ < s <;> by_cases hs : s ≤ t <;> simp [h0, hs, indicator_apply]
 
-/-- If the predictable function `f ≥ 0` is integrable for `ν`, then the sum of
-`f(s) d(X' s, X s) ^ p` over all times `s > ⊥` is almost surely finite. -/
+/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`; in particular `ν` is
+finite on `[⊥, t] × Ω` for every `t`. If the predictable function `f ≥ 0` is integrable for `ν`,
+then the sum of `f(s) d(X' s, X s) ^ p` over all times `s > ⊥` is almost surely finite. -/
 theorem ae_tsum_mul_edist_rpow_lt_top {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f)
     (hf_fin : ∫⁻ q, f q ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∑' s : Ioi (⊥ : ι), f (s.val, ω) * edist (X' s ω) (X s ω) ^ p < ∞ :=
   ae_lt_top_of_outerLIntegral_ne_top
     ((outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf).trans_lt hf_fin.lt_top).ne
 
-/-- If the predictable function `f ≥ 0` is integrable for `ν` on `(⊥, t] × Ω` for every `t`, then
-almost surely the sum of `f(s) d(X' s, X s) ^ p` over `(⊥, t]` is finite for every `t`. -/
+/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`; in particular `ν` is
+finite on `[⊥, t] × Ω` for every `t`. If the predictable function `f ≥ 0` is integrable for `ν` on
+`(⊥, t] × Ω` for every `t`, then almost surely the sum of `f(s) d(X' s, X s) ^ p` over `(⊥, t]` is
+finite for every `t`. -/
 theorem ae_forall_tsum_Ioc_mul_edist_rpow_lt_top {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f)
     (hf_fin : ∀ t, ∫⁻ q in Ioc ⊥ t ×ˢ univ, f q ∂ν ≠ ∞) :
@@ -256,36 +270,41 @@ section Norm
 
 variable {F : Type*} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {X X' : ι → Ω → F}
   {V : ι → Ω → E}
-  (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
-  (hX' : ∀ᵐ ω ∂P, ∀ s, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
+  (hX : ∀ t, AEStronglyMeasurable (X t) P)
+  (hX_rc : ∀ᵐ ω ∂P, IsRightContinuousOn (X · ω) (Ioi ⊥))
+  (hX' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi ⊥, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
   (hν : ∀ u v, u ≤ v → ∀ A, MeasurableSet[𝓕 u] A →
     ∫⁻ ω in A, ‖X v ω - X u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A))
   (hν_fin : ∀ t, ν (Iic t ×ˢ univ) ≠ ∞)
 
-/-- The square of the norm of a difference, as a power of the distance. -/
-private theorem eNorm_sub_sq_eq_edist_rpow (x y : F) : ‖y - x‖ₑ ^ 2 = edist x y ^ (2 : ℝ) := by
-  rw [ENNReal.rpow_two, edist_comm, eDist_eq_eNorm_sub]
-
 include hX hX_rc hX' hν hν_fin
 
-/-- **Squared jumps with predictable weights.** Let `X` have almost surely right-continuous paths
-with left values `X' s ω`, and let `ν` dominate the expectations `E[1_A ‖X v - X u‖²]` on the
-predictable rectangles `(u, v] × A`. For every predictable process `V`, the outer expectation of the
-sum of `‖V s‖² ‖X s - X' s‖²` over the times `s > ⊥` is at most `∫ ‖V‖² dν`. -/
+/-- **Squared jumps with predictable weights.** Let each `X t` be almost everywhere strongly
+measurable and let the paths of `X` be almost surely right-continuous with left values `X' s ω` at
+the times `s > ⊥`. Let `ν` dominate the expectations `E[1_A ‖X v - X u‖²]` on the predictable
+rectangles `(u, v] × A`, and be finite on `[⊥, t] × Ω` for every `t`. For every predictable process
+`V`, the outer expectation of the sum of `‖V s‖² ‖X s - X' s‖²` over the times `s > ⊥` is at most
+`∫ ‖V‖² dν`. -/
 theorem outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le (hV : IsStronglyPredictable 𝓕 V) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioi (⊥ : ι), ‖V s ω‖ₑ ^ 2 * ‖X s ω - X' s ω‖ₑ ^ 2) ≤
       ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν := by
-  simp_rw [eNorm_sub_sq_eq_edist_rpow] at hν ⊢
-  exact outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin
+  simp_rw [← eDist_eq_eNorm_sub, ← ENNReal.rpow_two (edist _ _)] at hν ⊢
+  simp_rw [edist_comm (X _ _) (X' _ _)]
+  exact outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX'
+    (fun u v huv A hA ↦ by simpa only [edist_comm (X u _)] using hν u v huv A hA) hν_fin
     (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2)
 
-/-- If `‖V‖²` is integrable for `ν` on `(⊥, t] × Ω` for every `t`, then almost surely the sum of
-`‖V s‖² ‖X s - X' s‖²` over the times `s` of `(⊥, t]` is finite for every `t`. -/
+/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le`; in
+particular `ν` is finite on `[⊥, t] × Ω` for every `t`. If `‖V‖²` is integrable for `ν` on
+`(⊥, t] × Ω` for every `t`, then almost surely the sum of `‖V s‖² ‖X s - X' s‖²` over the times `s`
+of `(⊥, t]` is finite for every `t`. -/
 theorem ae_forall_tsum_Ioc_eNorm_sq_mul_eNorm_sub_sq_lt_top (hV : IsStronglyPredictable 𝓕 V)
     (hV_fin : ∀ t, ∫⁻ q in Ioc ⊥ t ×ˢ univ, ‖V q.1 q.2‖ₑ ^ 2 ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∀ t : ι, ∑' s : Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 * ‖X s ω - X' s ω‖ₑ ^ 2 < ∞ := by
-  simp_rw [eNorm_sub_sq_eq_edist_rpow] at hν ⊢
-  exact ae_forall_tsum_Ioc_mul_edist_rpow_lt_top hX hX_rc hX' hν hν_fin
+  simp_rw [← eDist_eq_eNorm_sub, ← ENNReal.rpow_two (edist _ _)] at hν ⊢
+  simp_rw [edist_comm (X _ _) (X' _ _)]
+  exact ae_forall_tsum_Ioc_mul_edist_rpow_lt_top hX hX_rc hX'
+    (fun u v huv A hA ↦ by simpa only [edist_comm (X u _)] using hν u v huv A hA) hν_fin
     (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2) hV_fin
 
 end Norm
