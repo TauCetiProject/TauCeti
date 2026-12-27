@@ -64,13 +64,14 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace HomogeneousIdeal
 
-variable {R : Type*} [CommRing R] {n : ℕ}
-  (I : HomogeneousIdeal (homogeneousSubmodule (Fin (n + 1)) R))
-
-/-- The class of each coordinate `Xⱼ` has degree one. -/
-theorem mk_X_mem_quotientGrading (j : Fin (n + 1)) :
+/-- The class of each coordinate `Xⱼ` has degree one, for any set of coordinates. -/
+theorem mk_X_mem_quotientGrading {σ R : Type*} [CommRing R]
+    (I : HomogeneousIdeal (homogeneousSubmodule σ R)) (j : σ) :
     Ideal.Quotient.mk I.toIdeal (X j) ∈ I.quotientGrading 1 :=
   TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ (isHomogeneous_X R j)
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+  (I : HomogeneousIdeal (homogeneousSubmodule (Fin (n + 1)) R))
 
 /-- The degree-zero part of the quotient is the image of the constants. -/
 theorem surjective_algebraMap_quotientGrading_zero :
