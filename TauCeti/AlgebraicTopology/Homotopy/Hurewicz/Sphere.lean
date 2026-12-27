@@ -9,7 +9,7 @@ public import Mathlib.Topology.LocalAtTarget
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 public import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
-import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # The Hurewicz class of the tautological loop of a sphere
@@ -437,7 +437,7 @@ theorem zmultiples_hurewiczIntHom_map_sphereGenLoop {X : Type} [TopologicalSpace
         (⟦sphereGenLoop (n + 1)⟧ : HomotopyGroup (Fin (n + 1)) _ _)))) = ⊤ := by
   -- By naturality, the class is the image of the generator of `Hₙ₊₁(Sⁿ⁺¹; ℤ)` under `e`.
   refine (congrArg AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom_map _ rfl _)).trans <|
-    zmultiples_apply_eq_top_of_surjective
+    AddSubgroup.zmultiples_apply_eq_top_of_surjective
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 1)).obj (ModuleCat.of ℤ ℤ)).mapIso
         (TopCat.isoOfHomeo e)).toLinearEquiv.surjective
       (zmultiples_hurewiczIntHom_sphereGenLoop n)

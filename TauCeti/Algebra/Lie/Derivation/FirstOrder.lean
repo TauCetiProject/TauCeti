@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Algebra.Ring.SquareZero
 
 /-!
 # First-order automorphisms of derivations
@@ -156,6 +157,17 @@ theorem firstOrderAlgEquiv_innerDerivation_apply (b x : B) :
     add_mul, mul_sub, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, smul_smul, he, zero_smul,
     smul_sub, smul_add]
   abel
+
+variable {e} {D E : derivationLieAlgebra K B} in
+/-- If `E = D + ad b`, multiplication by `1 + e • b` intertwines the first-order automorphisms
+of `D` and `E`. -/
+theorem firstOrderAlgEquiv_intertwine (b : B) (h : E = D + innerDerivation K b) (x : B) :
+    (1 + e • b) * firstOrderAlgEquiv e he D x =
+      firstOrderAlgEquiv e he E x * (1 + e • b) := by
+  rw [h, add_comm D, firstOrderAlgEquiv_add, AlgEquiv.mul_apply,
+    firstOrderAlgEquiv_innerDerivation_apply, mul_assoc]
+  rw [one_sub_mul_one_add_of_mul_self_eq_zero (by rw [smul_mul_smul_comm, he, zero_smul]),
+    mul_one]
 
 /-- **Inner derivations give inner automorphisms**: `1 + e • ad b` is conjugation by any unit
 whose value is `1 + e • b`. Such units exist, since `e • b` squares to zero

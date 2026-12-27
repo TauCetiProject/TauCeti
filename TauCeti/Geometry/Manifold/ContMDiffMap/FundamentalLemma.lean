@@ -28,6 +28,8 @@ by continuity (`MeasureTheory.Measure.eqOn_open_of_ae_eq`).
 * `TauCeti.apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero`: the fundamental lemma on
   an open set.
 * `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`: the fundamental lemma.
+* `TauCeti.tsupport_subset_prod_of_forall_integral_mul_eq_zero`: the support of a kernel on
+  `M × M` from its pairings with the compactly supported smooth functions.
 -/
 
 public section
@@ -74,5 +76,27 @@ theorem eq_of_forall_integral_contMDiffMap_mul_eq {h₁ h₂ : M → ℂ} (hh₁
     (g.contMDiff.continuous.mul hh).integrable_of_hasCompactSupport hg.mul_right
   simp only [Pi.sub_apply, mul_sub]
   rw [integral_sub (hint h₁ hh₁) (hint h₂ hh₂), H g hg, sub_self]
+
+/-- **The support of a kernel from its pairings.** A continuous function `k` on `M × M` is
+supported in `A ×ˢ B`, for closed sets `A` and `B`, if `∫ k(x, y) u(y) dμ(y) = 0` for every
+compactly supported smooth `u` when `x ∉ A`, and for every `x` when `u` is supported off `B`. -/
+theorem tsupport_subset_prod_of_forall_integral_mul_eq_zero {k : M × M → ℂ} (hk : Continuous k)
+    {A B : Set M} (hA : IsClosed A) (hB : IsClosed B)
+    (hkA : ∀ x ∉ A, ∀ u : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      ∫ y, k (x, y) * u y ∂μ = 0)
+    (hkB : ∀ x, ∀ u : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u → tsupport u ⊆ Bᶜ →
+      ∫ y, k (x, y) * u y ∂μ = 0) :
+    tsupport k ⊆ A ×ˢ B := by
+  refine closure_minimal (fun p hp ↦ ?_) (hA.prod hB)
+  by_contra hpAB
+  have hkp : Continuous fun y ↦ k (p.1, y) := hk.comp (continuous_const.prodMk continuous_id)
+  refine hp ?_
+  rcases not_and_or.1 hpAB with h | h
+  · exact apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (I := I) (μ := μ)
+      hkp.continuousOn isOpen_univ
+      (fun u hu _ ↦ by simpa only [mul_comm (u _)] using hkA p.1 h u hu) (mem_univ p.2)
+  · exact apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (I := I) (μ := μ)
+      hkp.continuousOn hB.isOpen_compl
+      (fun u hu huB ↦ by simpa only [mul_comm (u _)] using hkB p.1 u hu huB) h
 
 end TauCeti

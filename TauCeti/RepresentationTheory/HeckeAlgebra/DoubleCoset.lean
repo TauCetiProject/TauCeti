@@ -195,3 +195,16 @@ theorem support_pow_indicatorDoubleCoset_eq_doubleCoset_pow [CharZero A] {g : G}
 end HeckeFunctionAlgebra
 
 end Subgroup
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- The Hecke operator of the indicator of a single double coset is the double coset
+operator, on every vector of the representation. Simplify before the coercion of the
+indicator expands into a set indicator. -/
+@[simp↓]
+theorem Representation.heckeOp_indicatorDoubleCoset {G A V : Type*} [Group G] [CommSemiring A]
+    [AddCommMonoid V] [Module A V] (π : Representation A G V) (K : Subgroup G) (g : G)
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] (v : V) :
+    π.heckeOp K (indicatorDoubleCoset K A g) v = π.doubleCosetOperator K g v := by
+  rw [← π.heckeOperator_apply_eq_heckeOp
+    (indicatorDoubleCoset K A g).isHeckeFunction.finite_support, coe_indicatorDoubleCoset,
+    Representation.doubleCosetOperator_def]
