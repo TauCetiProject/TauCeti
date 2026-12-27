@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Yosida.Basic
 import TauCeti.Analysis.Semigroups.BoundedGenerator.Perturbation
 import TauCeti.Analysis.Semigroups.Group.Stone.Basic
-public import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 
 /-!

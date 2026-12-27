@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -25,6 +26,7 @@ consists of pure tensors.
 
 ## Main declarations
 
+* `Module.Basis.exists_linearEquiv_sum_smul`: coordinates for a bijective scalar extension.
 * `TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent`: the coordinates in a basis of
   the right factor are contractions against its coordinate functionals.
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
@@ -163,6 +165,28 @@ theorem tensor_eq_of_forall_dualDistrib_eq {P : Type*} [AddCommMonoid P] [Module
 end TensorProduct
 
 namespace Module.Basis
+
+/-- Let `F : N → W` be an `A`-linear map whose `L`-linear extension `L ⊗[K] N → W` is bijective.
+A basis `b` of `L/K` gives an `A`-linear equivalence `(ι → N) ≃ W`. -/
+theorem exists_linearEquiv_sum_smul {K L A N W ι : Type*} [Field K] [Field L] [Algebra K L]
+    [Ring A] [AddCommGroup N] [Module K N] [Module A N] [AddCommGroup W] [Module K W] [Module L W]
+    [IsScalarTower K L W] [Module A W] [SMulCommClass A L W] [Fintype ι]
+    (b : Module.Basis ι K L) (F : N →ₗ[A] W) (f : N →ₗ[K] W) (hf : ∀ n, f n = F n)
+    (hbij : Function.Bijective (f.liftBaseChange L)) :
+    ∃ e : (ι → N) ≃ₗ[A] W, ∀ m, e m = ∑ i, b i • F (m i) := by
+  classical
+  let T : (ι → N) →ₗ[A] W :=
+    LinearMap.lsum A (fun _ : ι ↦ N) L (fun i ↦ b i • F)
+  have hsum (m : ι → N) : T m = ∑ i, b i • F (m i) := by
+    simp [T, LinearMap.lsum_apply, LinearMap.sum_apply]
+  have hT : (T : (ι → N) → W) = f.liftBaseChange L ∘
+      (TensorProduct.equivFinsuppOfBasisLeft b).symm ∘
+        (Finsupp.linearEquivFunOnFinite K N ι).symm := by
+    funext m
+    simp [hsum, Finsupp.sum_fintype, hf]
+  refine ⟨LinearEquiv.ofBijective T ?_, hsum⟩
+  rw [hT]
+  exact hbij.comp ((LinearEquiv.bijective _).comp (LinearEquiv.bijective _))
 
 universe u v w
 

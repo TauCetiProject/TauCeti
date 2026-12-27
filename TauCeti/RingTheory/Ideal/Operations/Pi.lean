@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.Ideal.Operations
+public import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # Ideal multiples of the top submodule of a finite product
@@ -15,6 +16,8 @@ public import Mathlib.RingTheory.Ideal.Operations
 
 * `Submodule.smul_top_eq_pi`: in a finite product of modules, `I • ⊤` is the product of the
   `I • ⊤` of the factors.
+* `Ideal.quotientSMulTopPiEquiv`: `(∏ i, M i) ⧸ I (∏ i, M i)` is `∏ i, M i ⧸ I (M i)` for a finite
+  product of modules over a ring that can be noncommutative.
 -/
 
 public section
@@ -37,3 +40,33 @@ theorem smul_top_eq_pi [Finite ι] (I : Ideal R) :
     ((mem_pi (p := fun i ↦ I • (⊤ : Submodule R (M i)))).mp hx i (Set.mem_univ i))
 
 end Submodule
+
+namespace Ideal
+
+variable {R ι : Type*} [Ring R] [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+  [∀ i, Module R (M i)]
+
+variable (M) in
+/-- For a finite product of modules, the quotient by the multiples of an ideal `I` is the product
+of the quotients of the factors. -/
+noncomputable def quotientSMulTopPiEquiv (I : Ideal R) :
+    ((∀ i, M i) ⧸ I • (⊤ : Submodule R (∀ i, M i))) ≃ₗ[R]
+      ∀ i, M i ⧸ I • (⊤ : Submodule R (M i)) :=
+  Submodule.quotEquivOfEq _ _ (Submodule.smul_top_eq_pi I) ≪≫ₗ
+    Submodule.quotientPiEquiv fun i ↦ I • (⊤ : Submodule R (M i))
+
+/-- `Ideal.quotientSMulTopPiEquiv` sends the class of a family to the family of the classes. -/
+@[simp]
+theorem quotientSMulTopPiEquiv_mk (I : Ideal R) (v : ∀ i, M i) (i : ι) :
+    quotientSMulTopPiEquiv M I (Submodule.Quotient.mk v) i = Submodule.Quotient.mk (v i) := by
+  simp [quotientSMulTopPiEquiv]
+
+/-- The inverse sends a family of classes to the class of its representatives. -/
+@[simp]
+theorem quotientSMulTopPiEquiv_symm_mk (I : Ideal R) (v : ∀ i, M i) :
+    (quotientSMulTopPiEquiv M I).symm (fun i ↦ Submodule.Quotient.mk (v i)) =
+      Submodule.Quotient.mk v := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact (funext (quotientSMulTopPiEquiv_mk I v)).symm
+
+end Ideal

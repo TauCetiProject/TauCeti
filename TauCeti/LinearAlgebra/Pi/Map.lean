@@ -25,7 +25,8 @@ vanishes at every coordinate (`LinearMap.piMap_comp_piMap_eq_zero`), and the pow
 coordinatewise endomorphism are coordinatewise (`LinearMap.piMap_pow`). Its kernel and
 its range are therefore the products of the kernels and of the ranges of the `f i`
 (`LinearMap.ker_piMap`, `LinearMap.range_piMap`), and it maps a product of submodules onto the
-product of their images (`LinearMap.piMap_map_pi`). This gives the kernel splitting
+product of their images (`LinearMap.piMap_map_pi`). The quotient by a product splits coordinatewise
+(`Submodule.quotientPiEquiv`). This gives the kernel splitting
 `ker (piMap f) ≃ ∀ i, ker (f i)` (`LinearMap.kerPiMapEquiv`) and, over a ring, the cokernel
 splitting `(∀ i, N i) ⧸ range (piMap f) ≃ ∀ i, N i ⧸ range (f i)` (`LinearMap.cokerPiMapEquiv`),
 for any index type. In particular a finite family of maps with finite kernels and cokernels has a
@@ -251,6 +252,36 @@ theorem bijective_prod_piMap_iff {V : ι → Type*} [∀ i, AddCommMonoid (V i)]
 
 end Semiring
 
+end LinearMap
+
+namespace Submodule
+
+variable {R : Type*} [Ring R] {ι : Type*} {N : ι → Type*}
+  [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)] (p : ∀ i, Submodule R (N i))
+
+/-- The quotient by a product of submodules is the product of the quotients, for any index
+type and without a commutativity assumption on the ring. -/
+noncomputable def quotientPiEquiv :
+    ((∀ i, N i) ⧸ pi Set.univ p) ≃ₗ[R] ∀ i, N i ⧸ p i :=
+  quotEquivOfEq _ _ (by simp only [LinearMap.ker_piMap, ker_mkQ]) ≪≫ₗ
+    (LinearMap.piMap fun i ↦ (p i).mkQ).quotKerEquivOfSurjective
+      (by simpa using Function.Surjective.piMap fun i ↦ (p i).mkQ_surjective)
+
+@[simp]
+theorem quotientPiEquiv_mk (v : ∀ i, N i) :
+    quotientPiEquiv p (Quotient.mk v) = fun i ↦ Quotient.mk (v i) := by
+  funext i
+  simp [quotientPiEquiv]
+
+@[simp]
+theorem quotientPiEquiv_symm_mk (v : ∀ i, N i) :
+    (quotientPiEquiv p).symm (fun i ↦ Quotient.mk (v i)) = Quotient.mk v := by
+  rw [LinearEquiv.symm_apply_eq, quotientPiEquiv_mk]
+
+end Submodule
+
+namespace LinearMap
+
 section Ring
 
 variable {R : Type*} [Ring R] {ι : Type*} {M N : ι → Type*}
@@ -260,9 +291,8 @@ variable {R : Type*} [Ring R] {ι : Type*} {M N : ι → Type*}
 /-- **The cokernel of a coordinatewise map** is the product of the cokernels of its components:
 the class of `y` goes to the family of the classes of the `y i` (`LinearMap.cokerPiMapEquiv_mk`). -/
 noncomputable def cokerPiMapEquiv : ((∀ i, N i) ⧸ range (piMap f)) ≃ₗ[R] ∀ i, N i ⧸ range (f i) :=
-  Submodule.quotEquivOfEq _ _ (by simp only [range_piMap, ker_piMap, Submodule.ker_mkQ]) ≪≫ₗ
-    (piMap fun i ↦ (range (f i)).mkQ).quotKerEquivOfSurjective
-      (by simpa using Function.Surjective.piMap fun i ↦ (range (f i)).mkQ_surjective)
+  Submodule.quotEquivOfEq _ _ (range_piMap f) ≪≫ₗ
+    Submodule.quotientPiEquiv fun i ↦ range (f i)
 
 @[simp]
 theorem cokerPiMapEquiv_mk (y : ∀ i, N i) :

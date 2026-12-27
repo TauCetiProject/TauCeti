@@ -10,8 +10,8 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 public import TauCeti.RingTheory.Jacobson.Semilocal
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.Module.Projective.Reduction.Cancellation
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RepresentationTheory.GaloisDescent.Finite
 
 /-!
@@ -47,28 +47,6 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.ScalarAut
-
-/-- Let `F : N → W` be an `A`-linear map whose `L`-linear extension `L ⊗[K] N → W` is bijective.
-A basis `b` of `L/K` gives an `A`-linear equivalence `(ι → N) ≃ W`. -/
-private theorem exists_linearEquiv_sum_smul {K L A N W ι : Type*} [Field K] [Field L] [Algebra K L]
-    [Ring A] [AddCommGroup N] [Module K N] [Module A N] [AddCommGroup W] [Module K W] [Module L W]
-    [IsScalarTower K L W] [Module A W] [SMulCommClass A L W] [Fintype ι]
-    (b : Module.Basis ι K L) (F : N →ₗ[A] W) (f : N →ₗ[K] W) (hf : ∀ n, f n = F n)
-    (hbij : Function.Bijective (f.liftBaseChange L)) :
-    ∃ e : (ι → N) ≃ₗ[A] W, ∀ m, e m = ∑ i, b i • F (m i) := by
-  classical
-  let T : (ι → N) →ₗ[A] W :=
-    { toFun m := ∑ i, b i • F (m i)
-      map_add' m m' := by simp [Finset.sum_add_distrib]
-      map_smul' a m := by simp [Finset.smul_sum, smul_comm a] }
-  have hT : (T : (ι → N) → W) = f.liftBaseChange L ∘
-      (TensorProduct.equivFinsuppOfBasisLeft b).symm ∘
-        (Finsupp.linearEquivFunOnFinite K N ι).symm := by
-    funext m
-    simp [T, Finsupp.sum_fintype, hf]
-  refine ⟨LinearEquiv.ofBijective T ?_, fun m ↦ rfl⟩
-  rw [hT]
-  exact hbij.comp ((LinearEquiv.bijective _).comp (LinearEquiv.bijective _))
 
 variable {K L A : Type*} [Field K] [Field L] [Algebra K L] [Ring A] [Algebra K A]
 
@@ -134,9 +112,9 @@ theorem exists_eq_inv_mul_smul_of_units_cocycle [FiniteDimensional K L] [IsGaloi
         rw [hsmul, hmul, ha, hx σ, mul_assoc] }
   let b := Module.finBasis K L
   have : Nonempty (Fin (Module.finrank K L)) := Fin.pos_iff_nonempty.1 Module.finrank_pos
-  obtain ⟨eN, heN⟩ := exists_linearEquiv_sum_smul b N.subtype (N.restrictScalars K).subtype
+  obtain ⟨eN, heN⟩ := b.exists_linearEquiv_sum_smul N.subtype (N.restrictScalars K).subtype
     (fun _ ↦ rfl) (bijective_liftBaseChange_of_mem_iff hc fun _ ↦ Iff.rfl)
-  obtain ⟨eA, heA⟩ := exists_linearEquiv_sum_smul b (LinearMap.toSpanSingleton A (L ⊗[K] A) 1)
+  obtain ⟨eA, heA⟩ := b.exists_linearEquiv_sum_smul (LinearMap.toSpanSingleton A (L ⊗[K] A) 1)
     j.toLinearMap (fun a ↦ by simp [hsmul]) (by
       have : j.toLinearMap.liftBaseChange L = LinearMap.id := by ext; simp [j]
       rw [this]
@@ -159,9 +137,8 @@ theorem exists_eq_inv_mul_smul_of_units_cocycle [FiniteDimensional K L] [IsGaloi
       exact smul_mul_assoc (b i) (j (m i)) u
     rw [h]
     exact ψ.bijective
-  obtain ⟨v, hv⟩ := hu.2 1
-  have hv' : u * v = 1 := hu.1 (by simpa [mul_assoc] using congrArg (u * ·) hv)
-  refine ⟨⟨u, v, hv', hv⟩, fun σ ↦ eq_inv_mul_iff_mul_eq.2 (Units.ext ?_)⟩
+  refine ⟨(IsUnit.isUnit_iff_mulRight_bijective.mpr hu).unit,
+    fun σ ↦ eq_inv_mul_iff_mul_eq.2 (Units.ext ?_)⟩
   exact ((φ 1).property σ).symm
 
 /-- **`H¹(Gal(L/K), (L ⊗[K] A)ˣ)` is trivial** for a finite Galois extension `L/K` and a semilocal
