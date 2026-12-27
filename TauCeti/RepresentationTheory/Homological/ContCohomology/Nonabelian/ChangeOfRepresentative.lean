@@ -85,6 +85,7 @@ section Gauge
 variable [ContinuousSMul G A] (c : Cocycle G A) (b : A)
 
 /-- Translating a transported cocycle gives the gauge translate of the original translation. -/
+@[simp]
 theorem Cocycle.ofTwistEquiv_mapEquiv_gaugeEquiv (z : Cocycle G (Twist c)) :
     (b • c).ofTwistEquiv (mapEquiv (Twist.gaugeEquiv c b) (Twist.gaugeEquiv_smul c b) z) =
       b • c.ofTwistEquiv z := by
