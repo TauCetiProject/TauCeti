@@ -118,12 +118,19 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   Cauchy–Riemann equation for the same structure read in the chart.
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
-* `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
-  nonconstant curve is not constant near the chart image of any point.
+* `TauCeti.frequently_apply_ne_of_isPseudoholomorphic`: a nonconstant curve on a connected surface
+  is nowhere locally constant.
+* `TauCeti.exists_writtenInExtChartAt_ne_of_frequently_apply_ne`,
+  `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
+  map that is not constant near a point is not constant near the chart image of that point; in
+  particular this holds at every point for a nonconstant curve on a connected surface.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
   pseudoholomorphic map are discrete.
 * `TauCeti.eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic`: near a point where a `C¹`
   pseudoholomorphic map is not locally constant there are no other critical points.
+* `TauCeti.finite_setOf_mfderiv_eq_zero_of_forall_frequently_apply_ne`: a `C¹` pseudoholomorphic
+  map from a compact Riemann surface that is nowhere locally constant has finitely many critical
+  points.
 * `TauCeti.setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic`: the critical points of a
   nonconstant `C¹` pseudoholomorphic map are isolated.
 * `TauCeti.finite_preimage_singleton_of_isPseudoholomorphic`,
@@ -296,6 +303,30 @@ theorem eq_of_isPseudoholomorphic_of_eventually_eq [PreconnectedSpace S]
     exact hx
   exact hlc.apply_eq_of_preconnectedSpace x x₀
 
+/-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface is nowhere locally
+constant. -/
+theorem frequently_apply_ne_of_isPseudoholomorphic [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (x : S) : ∃ᶠ y in 𝓝 x, u y ≠ u x := by
+  intro h
+  simp only [not_not] at h
+  obtain ⟨x₁, x₂, h₁₂⟩ := hne
+  exact h₁₂ ((eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₁).trans
+    (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₂).symm)
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+/-- If `u` is not constant near `x`, then, in the charts at `x`, its coordinate expression is not
+constant on any open neighbourhood `B` of the chart image of `x` mapped into the target chart: it
+takes a value other than its value at `x` somewhere on `B`. -/
+theorem exists_writtenInExtChartAt_ne_of_frequently_apply_ne {x : S}
+    (hx : ∃ᶠ y in 𝓝 x, u y ≠ u x) {B : Set ℂ} (hB : IsOpen B)
+    (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
+    (hBs : ∀ z ∈ B, u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source) :
+    ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
+  by_contra! h
+  exact hx ((eventually_eq_of_writtenInExtChartAt (mem_extChartAt_source (u x)) hB hBs
+    (mem_extChartAt_source x) hxB h).mono fun _ hy ↦ not_not.2 hy)
+
 /-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface has, in the charts at
 any point `x`, a coordinate expression that is not constant on any open neighbourhood `B` of the
 chart image of `x` mapped into the target chart: it takes a value other than its value at `x`
@@ -305,13 +336,9 @@ theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace 
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : IsOpen B)
     (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
     (hBs : ∀ z ∈ B, u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source) :
-    ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
-  by_contra! h
-  have hux := eventually_eq_of_writtenInExtChartAt (mem_extChartAt_source (u x)) hB hBs
-    (mem_extChartAt_source x) hxB h
-  obtain ⟨x₁, x₂, h₁₂⟩ := hne
-  exact h₁₂ ((eq_of_isPseudoholomorphic_of_eventually_eq hu hJu hux x₁).trans
-    (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu hux x₂).symm)
+    ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) :=
+  exists_writtenInExtChartAt_ne_of_frequently_apply_ne
+    (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne x) hB hxB hBs
 
 /-! ### Immersed points -/
 
@@ -378,12 +405,7 @@ theorem eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic (hu : ContMDiff
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {x : S}
     (hx : ∃ᶠ y in 𝓝 x, u y ≠ u x) : ∀ᶠ y in 𝓝[≠] x, mfderiv 𝓘(ℝ, ℂ) I u y ≠ 0 := by
   obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
-  -- The coordinate expression is not constant on `B`, as `u` is not constant near `x`.
-  obtain ⟨z, hz, hzne⟩ : ∃ z ∈ B,
-      writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
-    by_contra! h
-    exact hx ((eventually_eq_of_writtenInExtChartAt (mem_extChartAt_source (u x)) hBo hBs
-      (mem_extChartAt_source x) hxB h).mono fun _ hy ↦ not_not.2 hy)
+  obtain ⟨z, hz, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne hx hBo hxB hBs
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
     (fun z hz ↦ (hJ z hz).1) (fun z hz ↦ (hJ z hz).2) hcd hCR
     ⟨z, hz, _, hxB, by rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]⟩
@@ -402,11 +424,8 @@ theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [Preconnecte
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦
-    eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic hu hJu fun h ↦ ?_
-  have hux : ∀ᶠ y in 𝓝 x, u y = u x := h.mono fun _ hy ↦ not_not.1 hy
-  obtain ⟨x₁, x₂, h₁₂⟩ := hne
-  exact h₁₂ ((eq_of_isPseudoholomorphic_of_eventually_eq hu hJu hux x₁).trans
-    (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu hux x₂).symm)
+    eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic hu hJu
+      (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne x)
 
 /-! ### Coincident branches -/
 
@@ -822,16 +841,25 @@ theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
     mem_interior_iff_mem_nhds.2 hC, fun y hy hyu ↦ by_contra fun h ↦ ?_⟩
   exact (hCW (closure_minimal interior_subset hCc hy)).2 ⟨hyu, h⟩
 
+/-- A `C¹` pseudoholomorphic map from a compact Riemann surface into an almost complex manifold
+that is nowhere locally constant has finitely many critical points. -/
+theorem finite_setOf_mfderiv_eq_zero_of_forall_frequently_apply_ne [CompactSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hx : ∀ x, ∃ᶠ y in 𝓝 x, u y ≠ u x) : {x | mfderiv 𝓘(ℝ, ℂ) I u x = 0}.Finite := by
+  have h := isCompact_univ.finite_sdiff_of_mem_codiscreteWithin
+    (mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦
+      eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic hu hJu (hx x))
+  convert h using 1
+  ext x
+  simp
+
 /-- **Finitely many critical points.** On a compact connected Riemann surface, a nonconstant `C¹`
 pseudoholomorphic map into an almost complex manifold has finitely many critical points. -/
 theorem finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x = 0}.Finite := by
-  have h := isCompact_univ.finite_sdiff_of_mem_codiscreteWithin
-    (setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic hu hJu hne)
-  convert h using 1
-  ext x
-  simp
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x = 0}.Finite :=
+  finite_setOf_mfderiv_eq_zero_of_forall_frequently_apply_ne hu hJu
+    (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne)
 
 /-- **The preimage of the critical values is finite.** On a compact connected Riemann surface, a
 nonconstant `C¹` pseudoholomorphic map `u` into an almost complex manifold has finitely many

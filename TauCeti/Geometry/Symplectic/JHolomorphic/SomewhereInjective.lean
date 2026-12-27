@@ -302,11 +302,9 @@ theorem countable_setOf_not_isInjectivePoint [CompactSpace S] [T2Space N]
     {z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z}.Countable := by
   have : SecondCountableTopology S := ChartedSpace.secondCountable_of_sigmaCompact ℂ S
   -- By compactness there are finitely many critical points.
-  have hcrit : (univ \ {z | mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0}).Finite :=
-    isCompact_univ.finite_sdiff_of_mem_codiscreteWithin <|
-      mem_codiscrete_iff_forall_mem_nhdsNE.2 fun z ↦
-        eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic (hu.of_le one_le_two) hJu
-          (frequently_apply_ne_of_forall_germFactorsThrough_imp_eq (hd z))
+  have hcrit : {z | mfderiv 𝓘(ℝ, ℂ) I u z = 0}.Finite :=
+    finite_setOf_mfderiv_eq_zero_of_forall_frequently_apply_ne (hu.of_le one_le_two) hJu
+      fun z ↦ frequently_apply_ne_of_forall_germFactorsThrough_imp_eq (hd z)
   -- Off these points, the noninjective points form a discrete set.
   have hdisc : IsDiscrete ({z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z} ∩
       {z | mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0}) :=
@@ -316,7 +314,7 @@ theorem countable_setOf_not_isInjectivePoint [CompactSpace S] [T2Space N]
   refine (((HereditarilyLindelofSpace.isLindelof _).countable_of_isDiscrete hdisc).union
     hcrit.countable).mono fun z hz ↦ ?_
   by_cases h0 : mfderiv 𝓘(ℝ, ℂ) I u z = 0
-  · exact Or.inr ⟨mem_univ z, not_not.2 h0⟩
+  · exact Or.inr h0
   · exact Or.inl ⟨hz, h0⟩
 
 /-- **The injective points of a closed curve of branch degree one are dense.** Let `u : S → N` be a
