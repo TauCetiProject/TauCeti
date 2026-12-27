@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import TauCeti.CategoryTheory.Filtration.Concentrated
-import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Additive invariants of finitely filtered objects
@@ -37,39 +36,31 @@ variable {C : Type u} [Category.{v} C] [Abelian C] (F : FilteredObject C ℤᵒ�
 
 include hzero
 
-/-- An exhaustive separated filtration whose graded pieces vanish outside a finite set `s` is the
-whole object at some step `a` and zero at some step `b`, with `s` contained in `[a, b)`. -/
-theorem exists_step_eq_top_and_step_eq_bot (hE : F.IsExhaustive) (hS : F.IsSeparated) :
-    ∃ a b, a ≤ b ∧ (∀ q ∈ s, a ≤ q ∧ q < b) ∧ F.step (op a) = ⊤ ∧ F.step (op b) = ⊥ := by
-  obtain ⟨a₀, ha₀⟩ := s.bddBelow
-  obtain ⟨b, hb⟩ := s.bddAbove
-  have ha (q : ℤ) (hq : q ∈ s) : min a₀ (b + 1) ≤ q := (min_le_left _ _).trans (ha₀ hq)
-  refine ⟨min a₀ (b + 1), b + 1, min_le_right _ _,
-    fun q hq ↦ ⟨ha q hq, Int.lt_add_one_of_le (hb hq)⟩,
-    hE.step_eq_top_of_forall_isZero_gr fun p hp ↦ hzero p fun hps ↦ ?_,
-    hS.step_eq_bot_of_forall_isZero_gr fun p hp ↦ hzero p fun hps ↦ ?_⟩
-  · have := ha p hps
-    lia
-  · have := hb hps
-    lia
-
 variable {N : Type*} [AddCommMonoid N] (φ : C → N) (hφ₀ : ∀ X, IsZero X → φ X = 0)
   (hφ : ∀ S : ShortComplex C, S.ShortExact → φ S.X₂ = φ S.X₁ + φ S.X₃)
 
 include hφ₀ hφ
 
-/-- If the step `F^b` is zero and every element of `s` is less than `b`, the value of `φ` on each
-step `F^p` with `p ≤ b` is the sum of its values on the graded pieces `gr^q` with `q ≥ p`. -/
-private lemma apply_step {b : ℤ} (hb : F.step (op b) = ⊥) (hsb : ∀ q ∈ s, q < b) (p : ℤ)
-    (hpb : p ≤ b) :
+/-- If some step `F^b` is zero, the value of `φ` on each step `F^p` is the sum of its values on the
+graded pieces `gr^q` with `q ≥ p`. -/
+private lemma apply_step {b : ℤ} (hb : F.step (op b) = ⊥) (p : ℤ) :
     φ (F.filtration.obj (op p)) = ∑ q ∈ s with p ≤ q, φ ((gr q).obj F) := by
-  induction p, hpb using Int.leInductionDown with
-  | base =>
-    rw [hφ₀ _ ((F.step_eq_bot_iff _).1 hb), Finset.sum_eq_zero]
+  have hz (q : ℤ) (hbq : b ≤ q) : IsZero (F.filtration.obj (op q)) :=
+    (F.step_eq_bot_iff _).1 (F.step_eq_bot_of_le hbq hb)
+  have hbase (p : ℤ) (hbp : b ≤ p) :
+      φ (F.filtration.obj (op p)) = ∑ q ∈ s with p ≤ q, φ ((gr q).obj F) := by
+    rw [hφ₀ _ (hz p hbp), Finset.sum_eq_zero]
     intro q hq
-    have := hsb q (Finset.mem_filter.1 hq).1
-    have := (Finset.mem_filter.1 hq).2
-    lia
+    have := (F.shortExact_grShortComplex q).epi_g
+    have hX₃ : IsZero ((grShortComplex q).obj F).X₃ := .of_epi ((grShortComplex q).obj F).g <| by
+      rw [grShortComplex_obj_X₂]
+      exact hz q (hbp.trans (Finset.mem_filter.1 hq).2)
+    rw [grShortComplex_obj_X₃, ← gr_obj] at hX₃
+    exact hφ₀ _ hX₃
+  obtain hbp | hpb := le_total b p
+  · exact hbase p hbp
+  induction p, hpb using Int.leInductionDown with
+  | base => exact hbase b le_rfl
   | pred p _ ih =>
     have hadd := hφ _ (F.shortExact_grShortComplex (p - 1))
     rw [grShortComplex_obj_X₁, grShortComplex_obj_X₂, grShortComplex_obj_X₃, ← gr_obj,
@@ -91,7 +82,7 @@ vanish for `p ∉ s`, the value of `φ` on the underlying object is the sum of i
 pieces. -/
 theorem apply_eq_sum_apply_gr (hE : F.IsExhaustive) (hS : F.IsSeparated) :
     φ F.X = ∑ p ∈ s, φ ((gr p).obj F) := by
-  obtain ⟨a, b, hab, hs, htop, hbot⟩ := F.exists_step_eq_top_and_step_eq_bot s hzero hE hS
+  obtain ⟨a, b, -, hs, htop, hbot⟩ := F.exists_step_eq_top_and_step_eq_bot s hzero hE hS
   have := (F.step_eq_top_iff _).1 htop
   -- `φ` is invariant under isomorphisms, as the sequence `F^a ⟶ X ⟶ 0` is exact
   have hX : φ F.X = φ (F.filtration.obj (op a)) := by
@@ -99,7 +90,7 @@ theorem apply_eq_sum_apply_gr (hE : F.IsExhaustive) (hS : F.IsSeparated) :
       .mk' ((ShortComplex.exact_iff_epi _ rfl).2 inferInstance) inferInstance
         ((isZero_zero C).epi _)
     simpa [hφ₀ _ (isZero_zero C)] using hφ _ h
-  rw [hX, F.apply_step s hzero φ hφ₀ hφ hbot (fun q hq ↦ (hs q hq).2) a hab,
+  rw [hX, F.apply_step s hzero φ hφ₀ hφ hbot a,
     Finset.filter_true_of_mem fun q hq ↦ (hs q hq).1]
 
 end CategoryTheory.FilteredObject
