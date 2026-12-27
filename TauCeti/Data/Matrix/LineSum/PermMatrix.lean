@@ -23,14 +23,15 @@ perfect matchings.
 For `r = 2` the matrix is `P_σ + P_τ` for two permutations `σ` and `τ`, and its components in the
 sense of `Matrix.IsLineSumComponent` can be read off the permutation `σ⁻¹ * τ`: they are the pairs
 `(S, σ(S))` for the nonempty sets `S` of rows with `σ(S) = τ(S)`, the irreducible ones being those
-for which `S` is a cycle of `σ⁻¹ * τ`. In particular `P_σ + P_τ` is irreducible exactly when
-`σ⁻¹ * τ` is a single cycle on all the rows, and then it determines the unordered pair `{σ, τ}`.
-This is what makes it possible to count the irreducible matrices with line sum two.
+for which `S` is a cycle of `σ⁻¹ * τ`. In particular, for a nonempty set of rows, `P_σ + P_τ` is
+irreducible exactly when `σ⁻¹ * τ` is a single cycle on all the rows, and then it determines the
+unordered pair `{σ, τ}`. This is what makes it possible to count the irreducible matrices with line
+sum two.
 
 ## Main results
 
-* `Matrix.HasMarginals.hasTotalSupport`: a matrix of natural numbers with constant nonzero line sums
-  has total support.
+* `Matrix.HasMarginals.hasTotalSupport`: a nonempty matrix of natural numbers with constant nonzero
+  line sums has total support.
 * `Matrix.hasMarginals_iff_exists_eq_sum_permMatrix`: the matrices of natural numbers with all line
   sums equal to `r` are the sums of `r` permutation matrices.
 * `Matrix.hasMarginals_two_iff_exists_eq_permMatrix_add_permMatrix`: the case `r = 2`.

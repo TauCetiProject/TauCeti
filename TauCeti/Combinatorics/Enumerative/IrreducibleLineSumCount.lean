@@ -9,17 +9,17 @@ public import Mathlib.Data.Nat.Factorial.Basic
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Matrix.LineSum.Component
 import TauCeti.Data.Matrix.LineSum.PermMatrix
-import TauCeti.GroupTheory.Perm.Partition
-import TauCeti.RepresentationTheory.Symmetric.ClassSize
+import TauCeti.GroupTheory.Perm.PrescribedCycles
 
 /-!
 # Counting irreducible matrices with constant line sums
 
-An `n × n` matrix of natural numbers with all row and column sums equal to `r` is irreducible when
-no proper submatrix has the same line sums, that is, when the whole matrix is an irreducible
-component in the sense of `Matrix.IsIrreducibleLineSumComponent`. Let `f_r(n)` be the number of
-these matrices. Every matrix with constant line sums `r ≠ 0` splits into irreducible ones, so the
-numbers `f_r(n)` determine the number of all such matrices.
+A nonempty `n × n` matrix of natural numbers with all row and column sums equal to `r` is
+irreducible when no proper nonempty square submatrix has the same line sums, that is, when the whole
+matrix is an irreducible component in the sense of `Matrix.IsIrreducibleLineSumComponent`. Let
+`f_r(n)` be the number of these matrices, so that `f_r(0) = 0`. Every matrix with constant line sums
+`r ≠ 0` splits into irreducible ones, so the numbers `f_r(n)` determine the number of all such
+matrices.
 
 For `r = 2` the irreducible matrices are the sums `P_σ + P_τ` of two permutation matrices such that
 `σ⁻¹ * τ` is a single cycle on all the rows. There are `n! (n - 1)!` such pairs `(σ, τ)`, and for
@@ -55,9 +55,9 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- The number `f_r(n)` of **irreducible matrices with line sum `r`**: the `n × n` matrices of
-natural numbers that have all row and column sums equal to `r` and contain no proper submatrix with
-this property. -/
+/-- The number `f_r(n)` of **irreducible matrices with line sum `r`**: the nonempty `n × n` matrices
+of natural numbers that have all row and column sums equal to `r` and contain no proper nonempty
+square submatrix with this property. In particular `f_r(0) = 0`. -/
 noncomputable def irreducibleLineSumCount (r n : ℕ) : ℕ :=
   Nat.card {A : Matrix (Fin n) (Fin n) ℕ // A.IsIrreducibleLineSumComponent r univ univ}
 
@@ -109,26 +109,6 @@ theorem irreducibleLineSumCount_one_right (r : ℕ) : irreducibleLineSumCount r 
     rw [Subsingleton.elim i default, Subsingleton.elim j default, A.property, B.property]⟩,
       ⟨of fun _ _ => r, rfl⟩⟩
 
-open scoped Classical in
-/-- For `n ≠ 0` there are `n! (n - 1)!` pairs `(σ, τ)` of permutations of `Fin n` such that
-`σ⁻¹ * τ` is a single cycle on all of `Fin n`. -/
-private theorem card_filter_isCycleOn_inv_mul {n : ℕ} (hn : n ≠ 0) :
-    #{p : Perm (Fin n) × Perm (Fin n) | (p.1⁻¹ * p.2).IsCycleOn Set.univ} = n ! * (n - 1)! := by
-  have : NeZero n := ⟨hn⟩
-  have hcycle : #{ρ : Perm (Fin n) | ρ.IsCycleOn Set.univ} = (n - 1)! := by
-    rw [← card_partition_parts_indiscrete_fin]
-    refine (Nat.subtype_card _ fun ρ => ?_).symm
-    rw [mem_filter_univ, ← Perm.fullCycleType_def, Nat.Partition.indiscrete_parts hn,
-      Perm.fullCycleType_eq_singleton_iff, Fintype.card_fin, and_iff_left rfl]
-    exact ⟨fun h => ⟨0, fun y => h.2 (Set.mem_univ _) (Set.mem_univ y)⟩,
-      fun ⟨x, hx⟩ => ⟨Set.bijOn_univ.2 ρ.bijective, fun y _ z _ => (hx y).symm.trans (hx z)⟩⟩
-  have hperm : #(univ : Finset (Perm (Fin n))) = n ! := by
-    rw [card_univ, Fintype.card_perm, Fintype.card_fin]
-  rw [← hperm, ← hcycle, ← card_product]
-  exact card_nbij' (fun p => (p.1, p.1⁻¹ * p.2)) (fun p => (p.1, p.1 * p.2))
-    (fun p hp => by simpa using hp) (fun p hp => by simpa using hp)
-    (fun p _ => by simp) (fun p _ => by simp)
-
 /-- **The number of irreducible matrices with line sum two**: `2 f_2(n) = n! (n - 1)!` for
 `n ≥ 2`. For `n ≤ 1` this fails, since `f_2(0) = 0` and `f_2(1) = 1`. -/
 theorem two_mul_irreducibleLineSumCount_two {n : ℕ} (hn : 2 ≤ n) :
@@ -139,7 +119,21 @@ theorem two_mul_irreducibleLineSumCount_two {n : ℕ} (hn : 2 ≤ n) :
       univ univ ↔ (σ⁻¹ * τ).IsCycleOn Set.univ :=
     isIrreducibleLineSumComponent_permMatrix_add_permMatrix_univ_iff.trans
       (and_iff_right inferInstance)
-  rw [← card_filter_isCycleOn_inv_mul (by omega), irreducibleLineSumCount_eq_card_filter, mul_comm]
+  -- Sending `(σ, τ)` to `(σ, σ⁻¹ * τ)` reduces the count of pairs to that of single cycles.
+  have hpairs : #{p : Perm (Fin n) × Perm (Fin n) | (p.1⁻¹ * p.2).IsCycleOn Set.univ} =
+      n ! * (n - 1)! := by
+    have hcycle : #{ρ : Perm (Fin n) | ρ.IsCycleOn Set.univ} = (n - 1)! := by
+      have h := natCard_perm_forall_sameCycle (Fin n)
+      rw [Nat.card_fin] at h
+      rw [← h]
+      exact (Nat.subtype_card _ fun ρ => by simp [Perm.IsCycleOn]).symm
+    have hperm : #(univ : Finset (Perm (Fin n))) = n ! := by
+      rw [card_univ, Fintype.card_perm, Fintype.card_fin]
+    rw [← hperm, ← hcycle, ← card_product]
+    exact card_nbij' (fun p => (p.1, p.1⁻¹ * p.2)) (fun p => (p.1, p.1 * p.2))
+      (fun p hp => by simpa using hp) (fun p hp => by simpa using hp)
+      (fun p _ => by simp) (fun p _ => by simp)
+  rw [← hpairs, irreducibleLineSumCount_eq_card_filter, mul_comm]
   -- Each irreducible matrix comes from exactly the two pairs `(σ, τ)` and `(τ, σ)`.
   refine ((card_eq_sum_card_fiberwise (f := fun p => p.1.permMatrix ℕ + p.2.permMatrix ℕ)
     fun p hp => ?_).trans (sum_const_nat fun A hA => ?_)).symm
