@@ -61,10 +61,10 @@ regularized hypergeometric function `₀F₁` and its (real) value at a real arg
 theorem besselJ_eq_rpow_mul (ν x : ℝ) :
     besselJ ν x =
       (x / 2) ^ ν * (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (-(x / 2) ^ 2 : ℝ)).re := by
-  have hF := Complex.regularizedHGFun_zero_singleton_ofReal_im (ν + 1) (-(x / 2) ^ 2)
-  rw [besselJ_def, Complex.besselJ_def, rpow_def]
-  push_cast at hF ⊢
-  rw [Complex.mul_re, hF, mul_zero, sub_zero]
+  rw [besselJ_def, Complex.besselJ_def]
+  have h := re_cpow_mul_regularizedHGFun ν (ν + 1) (x / 2) (-(x / 2) ^ 2)
+  push_cast at h ⊢
+  exact h
 
 /-- For `x ≥ 0` the complex value `J_ν(x)` is real, and `Real.besselJ ν x` is that value. -/
 @[simp, norm_cast]
@@ -120,17 +120,9 @@ theorem besselJ_sub_one_add_besselJ_add_one (ν : ℝ) {x : ℝ} (hx : x ≠ 0) 
 /-- The derivative `J_ν′(x) = (ν / x) J_ν(x) − J_{ν+1}(x)` for `x ≠ 0` (DLMF 10.6.2). -/
 theorem hasDerivAt_besselJ (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (besselJ ν) (ν / x * besselJ ν x - besselJ (ν + 1) x) x := by
-  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
-  have hpow := ((hasDerivAt_id' x).div_const 2).rpow_const (p := ν) (Or.inl hx2)
-  have hF := (Complex.hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (ν + 1)
-    (-(x / 2) ^ 2)).comp x (((hasDerivAt_id' x).div_const 2).fun_pow 2).fun_neg
-  refine ((hpow.mul hF).congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).congr_deriv ?_
-  · simp only [Pi.mul_apply, Function.comp_apply, besselJ_eq_rpow_mul]
-  rw [besselJ_eq_rpow_mul, besselJ_eq_rpow_mul, rpow_sub_one hx2, rpow_add_one hx2]
-  simp only [Function.comp_apply]
-  push_cast
-  field_simp
-  ring
+  simpa only [neg_one_mul, sub_eq_add_neg] using
+    hasDerivAt_of_eq_rpow_mul_regularizedHGFun besselJ (-1)
+      (by simpa only [neg_one_mul] using besselJ_eq_rpow_mul) ν hx
 
 /-- `J_ν′(x) = (ν / x) J_ν(x) − J_{ν+1}(x)` for `x ≠ 0`, as a value of `deriv`. -/
 theorem deriv_besselJ (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
