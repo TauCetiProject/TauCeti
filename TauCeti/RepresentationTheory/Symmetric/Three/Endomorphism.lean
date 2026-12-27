@@ -52,7 +52,7 @@ private theorem coeff_add_coeff_add_coeff
     (v : MonoidAlgebra k (Fin 3)).coeff 0 + (v : MonoidAlgebra k (Fin 3)).coeff 1 +
       (v : MonoidAlgebra k (Fin 3)).coeff 2 = 0 :=
   (Fin.sum_univ_three _).symm.trans
-    (sum_coeff_eq_zero_of_mem_augmentationSubrepresentation v.property)
+    (mem_augmentationSubrepresentation_iff_sum_coeff.mp v.property)
 
 /-- The vector `u = δ₀ - δ₁` of the standard representation of `S₃`. -/
 private noncomputable def diffZeroOne :

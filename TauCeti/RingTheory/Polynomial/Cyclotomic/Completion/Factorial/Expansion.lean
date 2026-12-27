@@ -32,6 +32,8 @@ digit of `x` is the `n`th digit of any polynomial representing `x` modulo `P_{n 
 
 * `TauCeti.CycloCompletion.factorialDigit_eq_of_proj_eq_mk`: the digits of `x` below `N` are those
   of any polynomial representing `x` modulo `P_N`.
+* `TauCeti.CycloCompletion.factorialDigit_eq_of_proj_eq_mk_sum`: if `x` is `∑_{n < N} a_n P_n`
+  modulo `P_N` with `deg a_n ≤ n`, its first `N` digits are the `a_n`.
 * `TauCeti.CycloCompletion.proj_factorialIndex`: modulo `P_N`, `x` is `∑_{n < N} a_n P_n`.
 * `TauCeti.CycloCompletion.tendsto_fromPoly_sum_factorialDigit`: the factorial partial sums
   converge to `x`.
@@ -114,6 +116,19 @@ theorem proj_factorialIndex (x : CycloCompletion R {n | 0 < n}) (N : ℕ) :
     rw [factorialDigit_eq_of_proj_eq_mk hp.symm (mem_range.mp hn)], AdjoinRoot.mk_eq_mk,
     factorialIndex_dvd_iff]
   exact p.factorialPoly_dvd_sub_sum_factorialDigit N
+
+/-- **Digits from a finite expansion.** If `x` is `∑_{n < N} a_n P_n` modulo `P_N`, with
+`deg a_n ≤ n`, then the `a_n` are the first `N` factorial digits of `x`. -/
+theorem factorialDigit_eq_of_proj_eq_mk_sum {x : CycloCompletion R {n | 0 < n}} {N : ℕ}
+    {a : Fin N → R[X]} (ha : ∀ n, (a n).degree ≤ n)
+    (h : proj (factorialIndex R N) x = AdjoinRoot.mk _ (∑ n, a n * factorialPoly R n))
+    (n : Fin N) : x.factorialDigit n = a n := by
+  -- Extend `a` by zero to all of `ℕ`.
+  obtain ⟨b, hb⟩ : ∃ b : ℕ → R[X], ∀ n : Fin N, b n = a n :=
+    ⟨fun n ↦ if hn : n < N then a ⟨n, hn⟩ else 0, fun n ↦ by simp⟩
+  simp only [← hb] at ha h ⊢
+  rw [factorialDigit_eq_of_proj_eq_mk h n.isLt, ← sum_range fun n ↦ b n * factorialPoly R n,
+    factorialDigit_sum_mul_factorialPoly fun m hm ↦ ha ⟨m, hm⟩, ite_eq_left n.isLt]
 
 /-- The factorial partial sums of `x` agree with `x` modulo every index, from some precision on. -/
 theorem eventually_mk_sum_factorialDigit_eq_proj (x : CycloCompletion R {n | 0 < n})

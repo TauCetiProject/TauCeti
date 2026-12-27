@@ -104,7 +104,7 @@ theorem reattachmentTime_of_norm_le {w : TopCat.disk.{u} k} (hw : ‖w.down.val�
 
 theorem coe_reattachmentTime_of_le_norm {w : TopCat.disk.{u} k} (hw : 1 / 2 ≤ ‖w.down.val‖) :
     (reattachmentTime w : ℝ) = 2 - 2 * ‖w.down.val‖ := by
-  have h := add_one_sub_mul_annulusParam (by norm_num : (1 / 2 : ℝ) ≤ 1) hw
+  have h := add_one_sub_mul_annulusParam hw
   rw [reattachmentTime, coe_symm_eq]
   linarith
 

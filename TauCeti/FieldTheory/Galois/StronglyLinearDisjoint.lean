@@ -53,6 +53,11 @@ classes in the lifting method of Fakhruddin, Khare and Patrikis.
 * `IntermediateField.stronglyLinearDisjoint_iff_finrank_eq`: finitely many finite Galois
   extensions are strongly linearly disjoint iff the degree of their compositum is the product of
   their degrees.
+* `IntermediateField.stronglyLinearDisjoint_iff_forall_inf_biSup_eq_bot`: finite Galois
+  extensions are strongly linearly disjoint iff each meets the compositum of the others in `k`.
+* `IntermediateField.inf_iSup_eq_bot_of_forall_inf_sup_biSup_eq_bot`: if each finite Galois member
+  meets the compositum of a fixed extension `B` and the other members in `k`, then `B` meets the
+  compositum of all the members in `k`.
 
 ## References
 
@@ -248,6 +253,63 @@ theorem stronglyLinearDisjoint_iff_finrank_eq [Fintype ι] [∀ i, FiniteDimensi
   simp_rw [stronglyLinearDisjoint_iff_bijective, Nat.bijective_iff_injective_and_card,
     Nat.card_pi, IsGalois.card_aut_eq_finrank]
   exact and_iff_right (restrictNormalHomISupPi_injective K)
+
+/-- The degree of `B ⊔ ⨆ i ∈ s, K i` is `[B : k] * ∏ i ∈ s, [K i : k]` when every member meets
+`B` and the other members only in `k`. -/
+private theorem finrank_sup_biSup_eq [∀ i, FiniteDimensional k (K i)] {B : IntermediateField k Ω}
+    [FiniteDimensional k B] (h : ∀ i, K i ⊓ (B ⊔ ⨆ j ∈ ({i}ᶜ : Set ι), K j) = ⊥)
+    (s : Finset ι) :
+    Module.finrank k ↥(B ⊔ ⨆ i ∈ s, K i) =
+      Module.finrank k B * ∏ i ∈ s, Module.finrank k (K i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [show ⨆ i ∈ (∅ : Finset ι), K i = ⊥ by simp, sup_bot_eq, Finset.prod_empty, mul_one]
+  | insert a s ha ih =>
+    have hbot : K a ⊓ (B ⊔ ⨆ j ∈ s, K j) = ⊥ :=
+      eq_bot_mono (inf_le_inf_left _ <| sup_le_sup_left (biSup_mono fun j hj ↦
+        Set.mem_compl_singleton_iff.2 (ne_of_mem_of_not_mem hj ha)) _) (h a)
+    rw [Finset.iSup_insert, sup_left_comm, (LinearDisjoint.of_inf_eq_bot hbot).finrank_sup, ih,
+      Finset.prod_insert ha, mul_left_comm]
+
+/-- **Strong linear disjointness from trivial intersections.** A family of finite Galois
+subextensions `K i` of `Ω / k`, possibly infinite, is strongly linearly disjoint iff each member
+meets the compositum of the others only in `k`. Pairwise trivial intersections do not suffice: the
+three quadratic subfields of a biquadratic extension meet pairwise in `k`. -/
+theorem stronglyLinearDisjoint_iff_forall_inf_biSup_eq_bot [∀ i, FiniteDimensional k (K i)] :
+    StronglyLinearDisjoint K ↔ ∀ i, K i ⊓ ⨆ j ∈ ({i}ᶜ : Set ι), K j = ⊥ := by
+  refine ⟨fun h i ↦ h.inf_biSup_eq_bot (Set.notMem_compl_iff.2 rfl), fun h ↦ ?_⟩
+  refine stronglyLinearDisjoint_iff_forall_finset.2 fun s ↦ ?_
+  have hs := finrank_sup_biSup_eq (B := ⊥) (by simpa using h) s
+  rw [bot_sup_eq, IntermediateField.finrank_bot, one_mul] at hs
+  rw [stronglyLinearDisjoint_iff_finrank_eq, iSup_subtype'' (s : Set ι) K, Finset.iSup_coe, hs]
+  exact (Finset.prod_coe_sort s fun i ↦ Module.finrank k (K i)).symm
+
+/-- **Disjointness of a compositum from a fixed extension.** If each member of a family of finite
+Galois subextensions `K i` of `Ω / k` meets the compositum of `B` with the other members only in
+`k`, then `B` meets the compositum of all the members only in `k`. Neither `B` nor the family need
+be finite. -/
+theorem inf_iSup_eq_bot_of_forall_inf_sup_biSup_eq_bot [∀ i, FiniteDimensional k (K i)]
+    {B : IntermediateField k Ω} (h : ∀ i, K i ⊓ (B ⊔ ⨆ j ∈ ({i}ᶜ : Set ι), K j) = ⊥) :
+    B ⊓ ⨆ i, K i = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ ?_
+  obtain ⟨s, hs⟩ := exists_finset_of_mem_iSup (mem_inf.1 hx).2
+  -- Replace `B` by its finite intersection `B'` with the compositum `M` of the `K i`, `i ∈ s`;
+  -- the degree formula gives `[M : k] = [B' : k] * [M : k]`.
+  set M : IntermediateField k Ω := ⨆ i ∈ s, K i
+  have hB' : B ⊓ M = ⊥ := by
+    have hle (B' : IntermediateField k Ω) (hB' : B' ≤ B) :
+        ∀ i, K i ⊓ (B' ⊔ ⨆ j ∈ ({i}ᶜ : Set ι), K j) = ⊥ := fun i ↦
+      eq_bot_mono (inf_le_inf_left _ <| sup_le_sup_right hB' _) (h i)
+    have : FiniteDimensional k ↥(B ⊓ M) := .of_injective
+      (inclusion (inf_le_right : B ⊓ M ≤ M)).toLinearMap (inclusion_injective inf_le_right)
+    have h₁ := finrank_sup_biSup_eq (B := B ⊓ M) (hle _ inf_le_left) s
+    have h₀ := finrank_sup_biSup_eq (B := ⊥) (hle _ bot_le) s
+    rw [bot_sup_eq, IntermediateField.finrank_bot, one_mul] at h₀
+    rw [sup_eq_right.2 inf_le_right, ← h₀] at h₁
+    exact IntermediateField.finrank_eq_one_iff.1
+      (Nat.eq_of_mul_eq_mul_right Module.finrank_pos (by rw [one_mul]; exact h₁.symm))
+  exact hB' ▸ mem_inf.2 ⟨(mem_inf.1 hx).1, hs⟩
 
 end Galois
 

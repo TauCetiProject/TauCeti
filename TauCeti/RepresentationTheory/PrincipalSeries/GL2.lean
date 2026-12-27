@@ -51,6 +51,8 @@ in Casselman's embedding of the discrete series.
 * `TauCeti.gl2Casimir_principalSeries`: its Casimir operator is `k (k - 2) / 4`.
 * `TauCeti.discreteSeries_le_principalSeries`: `D_k(μ)` is a Lie submodule of the principal series
   of parity `k`.
+* `TauCeti.principalSeriesWeights_natCast_eq_discreteSeriesWeights`: for `m ≤ 1` the weights of
+  the principal series of parity `m` are those of `D_m`.
 * `TauCeti.discreteSeries_one_eq_principalSeries`: at `k = 1` the odd principal series is
   `D₁(μ)`.
 * `TauCeti.eq_bot_or_eq_principalSeries`: when `k` is not an integer of parity `ε`, the principal
@@ -153,6 +155,12 @@ theorem weightVector_mem_principalSeries {ℓ : ℤ} (hℓ : ℓ ∈ principalSe
     weightVector k μ ℓ ∈ principalSeries ε k μ :=
   weightVector_mem_weightLieSubmodule hℓ
 
+/-- `v_ℓ` lies in the principal series exactly when `ℓ` is one of its weights. -/
+@[simp]
+theorem weightVector_mem_principalSeries_iff {ℓ : ℤ} :
+    weightVector k μ ℓ ∈ principalSeries ε k μ ↔ ℓ ∈ principalSeriesWeights ε :=
+  weightVector_mem_weightLieSubmodule_iff
+
 /-- The principal series is nonzero: it contains `v_ℓ` for any `ℓ ≡ ε mod 2`. -/
 instance nontrivial_principalSeries (ε : ZMod 2) (k μ : ℂ) :
     Nontrivial (principalSeries ε k μ) := by
@@ -164,6 +172,15 @@ instance nontrivial_principalSeries (ε : ZMod 2) (k μ : ℂ) :
 theorem one_lie_principalSeries (v : principalSeries ε k μ) :
     ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v :=
   one_lie_lieSubmodule _ v
+
+/-- The principal series is infinite-dimensional, since it has infinitely many weights. -/
+theorem not_finiteDimensional_principalSeries (ε : ZMod 2) (k μ : ℂ) :
+    ¬FiniteDimensional ℂ (principalSeries ε k μ) := fun _ ↦
+  Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ (ε.val : ℤ) + 2 * n)
+    (fun _ _ h ↦ by simpa using h)
+    (fun n ↦ weightVector_mem_principalSeries
+      (mem_principalSeriesWeights_of_two_dvd_sub (ℓ := ε.val) (by simp) ⟨n, by ring⟩))
+    (principalSeries ε k μ).finite_setOf_weightVector_mem
 
 /-- **The Casimir operator of the principal series is `k (k - 2) / 4`**, that is `(ν² - 1) / 4`
 with `ν = k - 1`. -/
@@ -188,6 +205,15 @@ theorem discreteSeries_le_principalSeries (k : ℕ) (μ : ℂ) :
     ZMod.intCast_eq_intCast_iff']
   exact_mod_cast hj
 
+/-- The weights of the principal series of parity `m ≤ 1` are those of `D_m`, the `ℓ ≡ m mod 2`
+with `|ℓ| ≥ m`. -/
+theorem principalSeriesWeights_natCast_eq_discreteSeriesWeights {m : ℕ} (hm : m ≤ 1) :
+    principalSeriesWeights (m : ZMod 2) = discreteSeriesWeights m := by
+  ext ℓ
+  rw [mem_principalSeriesWeights, mem_discreteSeriesWeights, ← Int.cast_natCast (R := ZMod 2),
+    ZMod.intCast_eq_intCast_iff']
+  rcases abs_cases ℓ with h | h <;> push_cast <;> omega
+
 /-- At `k = 1` the odd principal series is `D₁(μ)`, the sum of the limits of discrete series
 `D₁^±`: every odd weight `ℓ` has `|ℓ| ≥ 1`. -/
 theorem discreteSeries_one_eq_principalSeries (μ : ℂ) :
@@ -195,10 +221,7 @@ theorem discreteSeries_one_eq_principalSeries (μ : ℂ) :
   ext v
   rw [mem_discreteSeries_iff, mem_principalSeries_iff]
   congr! 2
-  ext ℓ
-  simp only [mem_discreteSeriesWeights, mem_principalSeriesWeights, Nat.cast_one]
-  rw [← Int.cast_one (R := ZMod 2), ZMod.intCast_eq_intCast_iff']
-  rcases abs_cases ℓ with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> omega
+  exact (principalSeriesWeights_natCast_eq_discreteSeriesWeights le_rfl).symm
 
 /-! ### Irreducibility -/
 

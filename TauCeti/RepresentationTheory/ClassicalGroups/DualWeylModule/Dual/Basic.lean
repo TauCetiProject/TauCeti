@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.Order.Hom.PowersetCard
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.Algebra.Ring.Int.Units
@@ -632,8 +632,8 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
     exact Finset.prod_congr rfl fun τ _ ↦
       congrFun (dualIsometryMatrix_mulVec_evalVector_perm (R := R) (hrow τ) (hcol τ) (p τ)) (U τ)
   · intro R _ g
-    rw [map_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
-    congr 1; funext τ
+    rw [map_kroneckerPi]
+    refine kroneckerPi_mul_kroneckerPi_eq_of_forall fun τ ↦ ?_
     rw [Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R)), Matrix.mul_smul, Matrix.smul_mul,
       schurMatrix_mul_dualIsometryMatrix]
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Refinement
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.StarImmersion
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Immersion
 
 /-!
 # Smooth triangulations under geometric refinement
@@ -18,9 +18,10 @@ an old one; its barycentric map is linear and injective on the directions of the
 This permits subdivisions chosen to agree with prescribed triangulations on overlaps in the
 construction of smooth triangulations.
 
-The same holds for star immersions into a normed space: composing a star immersion of `K` with
-the refinement homeomorphism gives a star immersion of the subdivision, since each closed simplex
-of the subdivision maps affinely into a closed simplex of `K`, carrying segments to segments.
+The same holds for star immersions into a manifold, and in particular into a normed space:
+composing a star immersion of `K` with the refinement homeomorphism gives a star immersion of the
+subdivision, since each closed simplex of the subdivision maps affinely into a closed simplex of
+`K`, carrying segments to segments (`exists_faceInclusion_eq_and_isSimplexImmersion_comp`).
 
 ## Main results
 
@@ -28,8 +29,10 @@ In the namespace `Geometry.SimplicialComplex.IsSubdivision`:
 
 * `isSmoothTriangulation_coordinateRealizationHomeomorph_trans`: a finite geometric refinement of
   a smooth triangulation is a smooth triangulation.
-* `isStarImmersion_comp_coordinateRealizationHomeomorph`: a finite geometric refinement of a star
-  immersion is a star immersion.
+* `isStarMImmersion_comp_coordinateRealizationHomeomorph`: a finite geometric refinement of a star
+  immersion into a manifold is a star immersion.
+* `isStarImmersion_comp_coordinateRealizationHomeomorph`: the same for star immersions into a
+  normed space.
 
 References: Munkres, *Elementary Differential Topology*, Chapter II, Sections 8 and 10;
 Rourke–Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2.
@@ -52,18 +55,25 @@ variable {ι : Type*} {K : AbstractSimplicialComplex ι}
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : WithTop ℕ∞}
 
-/-- A geometric refinement preserves simplexwise immersions, even for maps which are not
-globally injective. -/
-theorem isSimplexImmersion_comp_coordinateRealizationHomeomorph
+/-- On a closed simplex `ρ` of a finite geometric refinement, the refinement homeomorphism is the
+inclusion of a closed simplex `σ` of `K` read through a map `φ` of barycentric coordinates, which
+carries segments to segments and `Cⁿ` immersions of the closed simplex on `σ` to `Cⁿ` immersions
+of the closed simplex on `ρ`. -/
+theorem exists_faceInclusion_eq_and_isSimplexImmersion_comp
     (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
-    (hJ : J.faces.Finite) {f : Realization K → M}
-    (hf : ∀ σ : Face K, TauCeti.IsSimplexImmersion I n (f ∘ faceInclusion K σ))
-    (ρ : Face J.vertexScheme) :
-    TauCeti.IsSimplexImmersion I n
-      (f ∘ h.coordinateRealizationHomeomorph hJ ∘ faceInclusion J.vertexScheme ρ) := by
+    (hJ : J.faces.Finite) (ρ : Face J.vertexScheme) :
+    ∃ (σ : Face K) (φ : StandardSimplex ρ.val → StandardSimplex σ.val),
+      (∀ z, faceInclusion K σ (φ z) =
+        h.coordinateRealizationHomeomorph hJ (faceInclusion J.vertexScheme ρ z)) ∧
+      (∀ b x t, φ (StandardSimplex.lineMap b x t) = StandardSimplex.lineMap (φ b) (φ x) t) ∧
+      ∀ g : StandardSimplex σ.val → M, TauCeti.IsSimplexImmersion I n g →
+        TauCeti.IsSimplexImmersion I n (g ∘ φ) := by
   classical
-  obtain ⟨σ, φ, hφ, -⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ
+  obtain ⟨σ, φ, hφ, hline⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ
   let e := h.coordinateRealizationHomeomorph hJ
+  refine ⟨σ, φ, hφ, fun b x t => faceInclusion_injective K σ ?_, fun g hg => ?_⟩
+  · rw [hφ]
+    exact congrFun (hline b x) t
   have hφv (x : StandardSimplex ρ.val) :
       (φ x : ι →₀ ℝ) = (e (faceInclusion J.vertexScheme ρ x)).val := by
     rw [← faceInclusion_val K σ, hφ]
@@ -85,12 +95,7 @@ theorem isSimplexImmersion_comp_coordinateRealizationHomeomorph
     have he := congrFun (h.coe_coordinateRealizationHomeomorph_apply hJ
       (vertex J.vertexScheme a.val)) i
     simpa only [realizationToAmbient_vertex, p] using he.symm.trans hzero
-  have hfactor : f ∘ e ∘ faceInclusion J.vertexScheme ρ =
-      (f ∘ faceInclusion K σ) ∘ φ := by
-    funext x
-    simp only [comp_apply, hφ, e]
-  rw [hfactor]
-  refine (hf σ).comp_linear L (fun x => funext fun b => ?_) (fun v hv hv0 => ?_)
+  refine hg.comp_linear L (fun x => funext fun b => ?_) (fun v hv hv0 => ?_)
   · have he := congrFun (h.coe_coordinateRealizationHomeomorph_apply hJ
       (faceInclusion J.vertexScheme ρ x)) b
     rw [realizationToAmbient_faceInclusion, ← hφv] at he
@@ -107,6 +112,23 @@ theorem isSimplexImmersion_comp_coordinateRealizationHomeomorph
     exact funext fun a => (affineIndependent_vertexScheme_face ρ).eq_zero_of_sum_eq_zero
       (s := Finset.univ) hv hsum a (Finset.mem_univ a)
 
+/-- A geometric refinement preserves simplexwise immersions, even for maps which are not
+globally injective. -/
+theorem isSimplexImmersion_comp_coordinateRealizationHomeomorph
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {f : Realization K → M}
+    (hf : ∀ σ : Face K, TauCeti.IsSimplexImmersion I n (f ∘ faceInclusion K σ))
+    (ρ : Face J.vertexScheme) :
+    TauCeti.IsSimplexImmersion I n
+      (f ∘ h.coordinateRealizationHomeomorph hJ ∘ faceInclusion J.vertexScheme ρ) := by
+  obtain ⟨σ, φ, hφ, -, himm⟩ :=
+    h.exists_faceInclusion_eq_and_isSimplexImmersion_comp (I := I) (M := M) (n := n) hJ ρ
+  have hfactor : f ∘ h.coordinateRealizationHomeomorph hJ ∘ faceInclusion J.vertexScheme ρ =
+      (f ∘ faceInclusion K σ) ∘ φ :=
+    funext fun x => by simp only [comp_apply, hφ]
+  rw [hfactor]
+  exact himm _ (hf σ)
+
 /-- Every finite geometric subdivision of the coordinate complex of a smooth triangulation
 is a smooth triangulation of the same differentiability class. -/
 theorem isSmoothTriangulation_coordinateRealizationHomeomorph_trans
@@ -117,29 +139,27 @@ theorem isSmoothTriangulation_coordinateRealizationHomeomorph_trans
     h.isSimplexImmersion_comp_coordinateRealizationHomeomorph hJ
       (TauCeti.isSmoothTriangulation_iff.mp hf) ρ
 
+/-- A finite geometric refinement preserves star immersions into a manifold: composing a `Cⁿ`
+star immersion of `K` into `M` with the refinement homeomorphism gives a `Cⁿ` star immersion of
+the subdivision. -/
+theorem isStarMImmersion_comp_coordinateRealizationHomeomorph
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {f : Realization K → M} (hf : TauCeti.IsStarMImmersion I n f) :
+    TauCeti.IsStarMImmersion I n (f ∘ h.coordinateRealizationHomeomorph hJ) := by
+  choose σ φ hφ hseg himm using h.exists_faceInclusion_eq_and_isSimplexImmersion_comp (I := I)
+    (M := M) (n := n) hJ
+  exact hf.comp_of_forall_faceInclusion (h.coordinateRealizationHomeomorph hJ).injective σ φ
+    (fun ρ z => (hφ ρ z).symm) hseg himm
+
 /-- A finite geometric refinement preserves star immersions: composing a `Cⁿ` star immersion of
 `K` with the refinement homeomorphism gives a `Cⁿ` star immersion of the subdivision. -/
 theorem isStarImmersion_comp_coordinateRealizationHomeomorph {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F]
     (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
     (hJ : J.faces.Finite) {f : Realization K → F} (hf : TauCeti.IsStarImmersion n f) :
-    TauCeti.IsStarImmersion n (f ∘ h.coordinateRealizationHomeomorph hJ) := by
-  refine TauCeti.isStarImmersion_iff.mpr ⟨h.isSimplexImmersion_comp_coordinateRealizationHomeomorph
-    hJ hf.isSimplexImmersion, fun ρ ρ' b x b' y u hb hx hy => ?_⟩
-  set e := h.coordinateRealizationHomeomorph hJ
-  obtain ⟨σ, φ, hφ, hline⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ
-  obtain ⟨σ', φ', hφ', hline'⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ'
-  -- Read the two segments in closed simplices of `K`, and apply the star condition of `f`.
-  rw [comp_assoc, hline] at hx
-  rw [comp_assoc, hline'] at hy
-  have hbb : (φ b : ι →₀ ℝ) = φ' b' := by
-    rw [← faceInclusion_val K σ, ← faceInclusion_val K σ', hφ, hφ',
-      show faceInclusion J.vertexScheme ρ b = faceInclusion J.vertexScheme ρ' b' from
-        Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb])]
-  have hxy := (TauCeti.isStarImmersion_iff.mp hf).2 σ σ' _ _ _ _ u hbb hx hy
-  have hfx : faceInclusion J.vertexScheme ρ x = faceInclusion J.vertexScheme ρ' y :=
-    e.injective (by rw [← hφ, ← hφ']; exact Subtype.ext (by rw [faceInclusion_val,
-      faceInclusion_val, hxy]))
-  rw [← faceInclusion_val _ ρ x, ← faceInclusion_val _ ρ' y, hfx]
+    TauCeti.IsStarImmersion n (f ∘ h.coordinateRealizationHomeomorph hJ) :=
+  TauCeti.isStarMImmersion_modelWithCornersSelf_iff.mp
+    (h.isStarMImmersion_comp_coordinateRealizationHomeomorph hJ
+      (TauCeti.isStarMImmersion_modelWithCornersSelf_iff.mpr hf))
 
 end Geometry.SimplicialComplex.IsSubdivision

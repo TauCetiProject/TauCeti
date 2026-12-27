@@ -8,11 +8,12 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.LayerCake.ExponentialTail
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
 
 /-!
 # The John–Nirenberg inequality
@@ -294,43 +295,15 @@ private theorem volume_lt_norm_sub_setAverage_le [CompleteSpace E]
     volume {x ∈ dyadicCube q₀.1 q₀.2 | s < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖} ≤
       ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / (2 ^ (Fintype.card ι + 1) * M)))) *
         volume (dyadicCube q₀.1 q₀.2) := by
-  rcases eq_or_ne M 0 with rfl | hM0
-  · simp only [NNReal.coe_zero, mul_zero, div_zero, neg_zero, Real.exp_zero, mul_one,
-      ENNReal.ofReal_ofNat]
-    exact (measure_mono (sep_subset _ _)).trans (le_mul_of_one_le_left' one_le_two)
-  set a : ℝ := 2 ^ (Fintype.card ι + 1) * M
-  have ha : 0 < a := mul_pos (by positivity) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hM0))
-  set N := ⌊s / a⌋₊
-  -- The set lies in the superlevel set at `N 2ⁿ⁺¹ M ≤ s`, of measure at most `2⁻ᴺ |Q₀|`.
-  have hN : volume {x ∈ dyadicCube q₀.1 q₀.2 |
-      s < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖} ≤
-        2⁻¹ ^ N * volume (dyadicCube q₀.1 q₀.2) := by
-    rcases lt_or_ge s 0 with hs | hs
-    · have hN0 : N = 0 := Nat.floor_eq_zero.2 ((div_neg_of_neg_of_pos hs ha).trans one_pos)
-      rw [hN0, pow_zero, one_mul]
-      exact measure_mono (sep_subset _ _)
-    refine le_trans (measure_mono ?_) (volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N)
-    intro x hx
-    refine ⟨hx.1, ?_⟩
-    have hNa : N * a ≤ s := (le_div_iff₀ ha).1 (Nat.floor_le (div_nonneg hs ha.le))
-    rw [two_pow_mul_natCast_mul_coe_eq_ofReal, ← ofReal_norm,
-      ENNReal.ofReal_lt_ofReal_iff ((hNa.trans_lt hx.2).trans_le' (by positivity))]
-    exact hNa.trans_lt hx.2
-  refine hN.trans (mul_le_mul_left ?_ _)
-  -- Since `s / a < N + 1`, `2⁻ᴺ ≤ 2 exp (-(log 2) s / a)`.
-  have hlt : s / a < N + 1 := Nat.lt_floor_add_one _
-  have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
-  rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
-    ← ENNReal.ofReal_pow (by norm_num)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc (2 : ℝ)⁻¹ ^ N = Real.exp (-(N * Real.log 2)) := by
-        rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos, inv_pow]
-    _ ≤ Real.exp (Real.log 2 + -(Real.log 2 * s / a)) := by
-        refine Real.exp_le_exp.2 ?_
-        have := mul_lt_mul_of_pos_left hlt hlog
-        rw [mul_div_assoc]
-        nlinarith
-    _ = 2 * Real.exp (-(Real.log 2 * s / a)) := by rw [Real.exp_add, Real.exp_log two_pos]
+  have hcast : (2 ^ (Fintype.card ι + 1) * M : ℝ) = (2 ^ (Fintype.card ι + 1) * M : ℝ≥0) := by
+    simp
+  rw [hcast]
+  refine measure_lt_le_two_mul_exp_of_forall_measure_lt_le (fun N => ?_) s
+  refine (volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N).trans'
+    (measure_mono fun x hx => ⟨hx.1, ?_⟩)
+  rw [two_pow_mul_natCast_mul_coe_eq_ofReal, ← ofReal_norm,
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity), hcast]
+  exact hx.2
 
 omit [NormedSpace ℝ E] in
 /-- Pointwise, `exp (σ ‖v‖) ≤ 1 + ∑_N ρ^(N + 1)`, the sum running over the `N` with
@@ -542,6 +515,11 @@ private theorem map_cubeEquiv (hr : 0 < r) :
     Module.finrank_fintype_fun_eq_card, abs_of_pos (by positivity)]
   exact (measurable_add_const _).aemeasurable
 
+/-- Preimages under the affine bijection have `(2r)⁻ⁿ` times the Lebesgue measure. -/
+private theorem volume_preimage_cubeEquiv (hr : 0 < r) (S : Set (ι → ℝ)) :
+    volume (cubeEquiv c hr ⁻¹' S) = ENNReal.ofReal ((2 * r) ^ Fintype.card ι)⁻¹ * volume S := by
+  rw [← (cubeEquiv c hr).map_apply, map_cubeEquiv hr, _root_.smul_apply, smul_eq_mul]
+
 /-- The affine bijection multiplies sup distances by `2r`. -/
 private theorem preimage_cubeEquiv_closedBall (hr : 0 < r) (z : ι → ℝ) (ρ : ℝ) :
     cubeEquiv c hr ⁻¹' closedBall (cubeEquiv c hr z) (2 * r * ρ) = closedBall z ρ := by
@@ -580,6 +558,21 @@ private theorem integrableOn_comp_cubeEquiv (hr : 0 < r) (hf : IntegrableOn f (c
     exact hf.smul_measure ENNReal.ofReal_ne_top
   rw [integrableOn_map_equiv, preimage_cubeEquiv_closedBall_self hr] at h
   exact h.mono_set subset_closure
+
+/-- The preimage of the closed ball `closedBall c r` under `cubeEquiv c hr` is the unit dyadic cube,
+up to a null set. -/
+private theorem preimage_cubeEquiv_closedBall_ae_eq (hr : 0 < r) :
+    cubeEquiv c hr ⁻¹' closedBall c r =ᵐ[volume] dyadicCube 0 (0 : ι → ℤ) := by
+  rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
+  exact (dyadicCube_ae_eq_closedBall 0 0).symm
+
+/-- The average over the unit dyadic cube of `f ∘ cubeEquiv c hr` is the average of `f` over
+`closedBall c r`. -/
+private theorem setAverage_comp_cubeEquiv (hr : 0 < r) :
+    ⨍ y in dyadicCube 0 0, (f ∘ cubeEquiv c hr) y ∂volume = ⨍ y in closedBall c r, f y ∂volume := by
+  rw [← setAverage_congr (preimage_cubeEquiv_closedBall_ae_eq hr)]
+  exact setAverage_comp_preimage_of_map_eq_smul (map_cubeEquiv (c := c) hr)
+    (ofReal_inv_two_mul_pow_ne_zero hr) ENNReal.ofReal_ne_top f (closedBall c r)
 
 /-- Mean oscillation at most `M` on the closed balls inside `closedBall c r` pulls back to dyadic
 mean oscillation at most `M` on the unit dyadic cube. -/
@@ -623,9 +616,7 @@ private theorem volume_lt_norm_sub_setAverage_closedBall_le [CompleteSpace E]
   rcases isEmpty_or_nonempty ι with hι | hι
   · rcases lt_or_ge r 0 with hr | hr
     · simp [closedBall_eq_empty.2 hr]
-    have hQ (q : ℤ × (ι → ℤ)) : dyadicCube q.1 q.2 = closedBall c r := by
-      ext x
-      simp [mem_closedBall, Subsingleton.elim x c, hr]
+    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q.1 q.2
     simpa only [hQ (0, 0)] using volume_lt_norm_sub_setAverage_le (q₀ := (0, 0)) (f := f)
       (by simpa only [hQ (0, 0)] using hf)
       (fun q _ => by simpa only [hQ q] using hM c r subset_rfl) s
@@ -635,17 +626,10 @@ private theorem volume_lt_norm_sub_setAverage_closedBall_le [CompleteSpace E]
       ((subsingleton_closedBall c hr).measure_zero _)).le
   set e := cubeEquiv c hr
   set B := closedBall c r
-  have hmap := map_cubeEquiv (c := c) hr
   have ha := ofReal_inv_two_mul_pow_ne_zero (ι := ι) hr
-  have hvol (S : Set (ι → ℝ)) :
-      volume (e ⁻¹' S) = ENNReal.ofReal ((2 * r) ^ Fintype.card ι)⁻¹ * volume S := by
-    rw [← e.map_apply, hmap, _root_.smul_apply, smul_eq_mul]
-  have hB : e ⁻¹' B =ᵐ[volume] dyadicCube 0 0 := by
-    rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
-    exact (dyadicCube_ae_eq_closedBall 0 0).symm
-  have havg : ⨍ y in dyadicCube 0 0, (f ∘ e) y ∂volume = ⨍ y in B, f y ∂volume := by
-    rw [← setAverage_congr hB]
-    exact setAverage_comp_preimage_of_map_eq_smul hmap ha ENNReal.ofReal_ne_top f B
+  have hvol := volume_preimage_cubeEquiv (c := c) hr
+  have hB := preimage_cubeEquiv_closedBall_ae_eq (c := c) hr
+  have havg := setAverage_comp_cubeEquiv (f := f) (c := c) hr
   have hJN := volume_lt_norm_sub_setAverage_le (q₀ := (0, 0))
     (integrableOn_comp_cubeEquiv hr hf) (setLAverage_comp_cubeEquiv_le hr hM) s
   rw [havg] at hJN
@@ -674,9 +658,7 @@ private theorem setLIntegral_exp_mul_norm_sub_setAverage_closedBall_volume_le [C
   rcases isEmpty_or_nonempty ι with hι | hι
   · rcases lt_or_ge r 0 with hr | hr
     · simp [closedBall_eq_empty.2 hr]
-    have hQ (q : ℤ × (ι → ℤ)) : dyadicCube q.1 q.2 = closedBall c r := by
-      ext x
-      simp [mem_closedBall, Subsingleton.elim x c, hr]
+    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q.1 q.2
     simpa only [hQ (0, 0)] using setLIntegral_exp_mul_norm_sub_setAverage_volume_le
       (q₀ := (0, 0)) (f := f) (by simpa only [hQ (0, 0)] using hf)
       (fun q _ => by simpa only [hQ q] using hM c r subset_rfl) hρ
@@ -685,22 +667,16 @@ private theorem setLIntegral_exp_mul_norm_sub_setAverage_closedBall_volume_le [C
     exact zero_le
   set e := cubeEquiv c hr
   set B := closedBall c r
-  have hmap := map_cubeEquiv (c := c) hr
   have ha := ofReal_inv_two_mul_pow_ne_zero (ι := ι) hr
-  have hB : e ⁻¹' B =ᵐ[volume] dyadicCube 0 0 := by
-    rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
-    exact (dyadicCube_ae_eq_closedBall 0 0).symm
-  have havg : ⨍ y in dyadicCube 0 0, (f ∘ e) y ∂volume = ⨍ y in B, f y ∂volume := by
-    rw [← setAverage_congr hB]
-    exact setAverage_comp_preimage_of_map_eq_smul hmap ha ENNReal.ofReal_ne_top f B
+  have hB := preimage_cubeEquiv_closedBall_ae_eq (c := c) hr
+  have havg := setAverage_comp_cubeEquiv (f := f) (c := c) hr
   have hJN := setLIntegral_exp_mul_norm_sub_setAverage_volume_le (q₀ := (0, 0))
     (integrableOn_comp_cubeEquiv hr hf) (setLAverage_comp_cubeEquiv_le hr hM) hρ
   rw [havg] at hJN
-  have hint := setLIntegral_comp_preimage_of_map_eq_smul hmap
+  have hint := setLIntegral_comp_preimage_of_map_eq_smul (map_cubeEquiv (c := c) hr)
     (fun x => ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in B, f y ∂volume‖))) B
-  have hvol : volume (e ⁻¹' B) = ENNReal.ofReal ((2 * r) ^ Fintype.card ι)⁻¹ * volume B := by
-    rw [← e.map_apply, hmap, _root_.smul_apply, smul_eq_mul]
-  rw [← ENNReal.mul_le_mul_iff_right ha ENNReal.ofReal_ne_top, ← hint, mul_left_comm, ← hvol]
+  rw [← ENNReal.mul_le_mul_iff_right ha ENNReal.ofReal_ne_top, ← hint, mul_left_comm,
+    ← volume_preimage_cubeEquiv hr]
   calc ∫⁻ x in e ⁻¹' B, ENNReal.ofReal (Real.exp (σ * ‖f (e x) - ⨍ y in B, f y ∂volume‖))
       = ∫⁻ x in dyadicCube 0 0,
           ENNReal.ofReal (Real.exp (σ * ‖(f ∘ e) x - ⨍ y in B, f y ∂volume‖)) :=
@@ -1328,25 +1304,19 @@ private theorem exists_setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_l
       ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ ≤ (C₀ + 1 : ℝ≥0) * μ B :=
     (hJN hf hfM (div_mul_cancel₀ A (NNReal.coe_ne_zero.2 hM0.ne')).le x₀ r).trans
       (by gcongr; exact_mod_cast le_self_add)
-  -- Pointwise, `‖v‖ ^ p ≤ (p / σ) ^ p exp (σ ‖v‖) = K M ^ p exp (σ ‖v‖)`.
-  have hpt (x : EuclideanSpace ℝ ι) : ‖f x - c‖ₑ ^ p ≤
-      ENNReal.ofReal (K * (M : ℝ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖f x - c‖ hp.le hσ.ne'
-    rw [abs_norm, abs_of_pos hσ] at h
+  have hKM : (p / σ) ^ p = K * (M : ℝ) ^ p := by
     have hpσ : p / σ = p / A * M := by
       simp only [σ]
       field_simp [hA.ne', NNReal.coe_ne_zero.2 hM0.ne']
-    rwa [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg] at h
+    simp only [hpσ, K, Real.mul_rpow (div_pos hp hA).le M.coe_nonneg]
   rw [setLAverage_eq]
   refine ENNReal.div_le_of_le_mul ?_
   calc ∫⁻ x in B, ‖f x - c‖ₑ ^ p ∂μ
-      ≤ ∫⁻ x in B, ENNReal.ofReal (K * (M : ℝ) ^ p) *
-          ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ := lintegral_mono hpt
+      ≤ ENNReal.ofReal ((p / σ) ^ p) *
+          ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ :=
+        lintegral_enorm_rpow_le_ofReal_mul_lintegral_ofReal_exp (fun x ↦ f x - c) hp.le hσ
     _ ≤ ENNReal.ofReal (K * (M : ℝ) ^ p) * ((C₀ + 1 : ℝ≥0) * μ B) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        rw [hKM]
         gcongr
     _ = (K.toNNReal * (C₀ + 1) : ℝ≥0) * (M : ℝ≥0∞) ^ p * μ B := by
         rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le,

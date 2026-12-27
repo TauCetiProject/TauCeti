@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Units.Hom
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Analysis.Normed.Ring.WeightedLaurent
 
@@ -63,7 +64,6 @@ variable {A : Type*} [SeminormedCommRing A] {r : ℝ} [Fact (0 < r)]
 
 /-- **Values of Berkovich points at the powers of `T`.** Every point `y` of the Berkovich spectrum
 of `A((T))_r` satisfies `y(Tⁿ) = rⁿ` for all `n : ℤ`. -/
-@[simp]
 theorem spectrum_apply_T_zpow (y : Spectrum (WeightedLaurentCompletion A r)) (n : ℤ) :
     y ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) = r ^ n := by
   have hr : 0 < r := Fact.out

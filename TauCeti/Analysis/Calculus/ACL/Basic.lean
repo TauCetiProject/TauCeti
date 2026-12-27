@@ -190,9 +190,7 @@ theorem norm_formalDeriv_le (u : EuclideanSpace ℝ (Fin n) → F) (x : Euclidea
     ‖formalDeriv u x‖ ≤ ∑ i, ‖lineDeriv ℝ u x (EuclideanSpace.single i 1)‖ := by
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   rw [ContinuousLinearMap.norm_smulRight_apply]
-  refine mul_le_of_le_one_left (norm_nonneg _) ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-  simpa using PiLp.norm_apply_le v i
+  exact mul_le_of_le_one_left (norm_nonneg _) (PiLp.norm_proj_le_one i)
 
 /-- The formal derivative of a continuous map is strongly measurable. -/
 theorem _root_.Continuous.stronglyMeasurable_formalDeriv [CompleteSpace F]

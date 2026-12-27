@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.BoundedVariation.Ball
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.ContinuousNormal
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -31,14 +33,10 @@ the reduced boundary.
   the perimeter `|Dχ|(E)` (`TauCeti.perimeter_ball_eq_ofReal_div_mul`). On the sphere `φ` is the
   unit vector `(x - c) / r`, so `1 - ⟪φ, ν⟫ ≥ 0` there and integrates to zero: `ν = (x - c) / r`
   at `|Dχ|`-almost every point.
-* *The support.* Every ball `ball x ρ` around a point `x` of the sphere meets both the ball and the
-  exterior of the closed ball in open sets of positive measure, so by the Poincaré inequality on
-  `ball x ρ` the perimeter of the ball in `ball x ρ` is positive, and hence so is
-  `|Dχ| (closedBall x ρ)`
-  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
-* *The limit.* The averages of the polar density `-ν` over `closedBall x ρ` against `|Dχ|` are
-  averages of the continuous field `-(y - c) / r` over sets of positive finite measure, so they
-  converge to `-(x - c) / r` as `ρ → 0` (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`).
+* *Every point of the sphere.* Every point `x` of the sphere is an essential boundary point of
+  the ball (`TauCeti.essentialBoundary_ball`). The normal agrees `|Dχ|`-almost everywhere with the
+  continuous field `(y - c) / r`, so `x` is in the reduced boundary with normal `(x - c) / r`
+  (`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_continuousAt`).
 
 ## Main results
 
@@ -169,46 +167,22 @@ private theorem ae_outerNormal_ball_eq (hr : 0 < r) :
   rwa [norm_inv_smul_sub_eq_one hr hys.2, norm_outerNormal hys.1, one_smul, one_smul,
     eq_comm] at h2
 
-/-- Every closed ball around a point of the sphere has positive perimeter measure for the ball:
-the ball and the exterior of the closed ball both charge `ball x ρ`, so by the Poincaré
-inequality the perimeter of the ball in `ball x ρ` is positive. -/
-private theorem variationMeasure_closedBall_ne_zero (hr : 0 < r) (hx : x ∈ sphere c r) {ρ : ℝ}
-    (hρ : 0 < ρ) :
-    variationMeasure μ ⊤ ((ball c r).indicator 1) (((↑) : (⊤ : Opens E) → E) ⁻¹'
-      closedBall x ρ) ≠ 0 := by
-  -- `x` is on the frontier of the ball and of the exterior of the closed ball, so `ball x ρ`
-  -- meets both.
-  have hcl (s : Set E) (hs : frontier s = sphere c r) : (ball x ρ ∩ s).Nonempty :=
-    mem_closure_iff_nhds.1 (frontier_subset_closure (hs ▸ hx)) _ (ball_mem_nhds x hρ)
-  have hin : μ (ball c r ∩ ball x ρ) ≠ 0 :=
-    (isOpen_ball.inter isOpen_ball).measure_ne_zero μ
-      (inter_comm (ball x ρ) _ ▸ hcl _ (frontier_ball c hr.ne'))
-  have hsub : ball x ρ ∩ (closedBall c r)ᶜ ⊆ ball x ρ \ ball c r :=
-    fun y hy => ⟨hy.1, fun h => hy.2 (ball_subset_closedBall h)⟩
-  have hout : μ (ball x ρ \ ball c r) ≠ 0 := fun h =>
-    (isOpen_ball.inter isClosed_closedBall.isOpen_compl).measure_ne_zero μ
-      (hcl _ (by rw [frontier_compl, frontier_closedBall c hr.ne'])) (measure_mono_null hsub h)
-  exact variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+/-- Every point `x` of the sphere is in the reduced boundary of the ball, with outer normal
+`(x - c) / r`: the normal is `(y - c) / r` at `|Dχ|`-almost every point, a field continuous at
+`x`. -/
+private theorem mem_reducedBoundary_ball_and_outerNormal_eq (hr : 0 < r) (hx : x ∈ sphere c r) :
+    x ∈ reducedBoundary μ ⊤ (ball c r) ∧ outerNormal μ ⊤ (ball c r) x = r⁻¹ • (x - c) :=
+  mem_reducedBoundary_and_outerNormal_eq_of_continuousAt (N := fun y => r⁻¹ • (y - c))
     (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
-    forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top (by simp) hin hout
-
-/-- The polar density of the ball is `-(y - c) / r` at `|Dχ|`-almost every point, and its averages
-over closed balls around a point `x` of the sphere converge to `-(x - c) / r`. -/
-private theorem tendsto_setAverage_polarDensity_ball (hr : 0 < r) (hx : x ∈ sphere c r) :
-    Tendsto (fun ρ => ⨍ y in ((↑) : (⊤ : Opens E) → E) ⁻¹' closedBall x ρ,
-      polarDensity μ ⊤ ((ball c r).indicator 1) y ∂variationMeasure μ ⊤ ((ball c r).indicator 1))
-      (𝓝[>] 0) (𝓝 (-(r⁻¹ • (x - c)))) :=
-  tendsto_setAverage_polarDensity_of_ae_eq (N := fun y => -(r⁻¹ • (y - c))) (by simp)
-    ((ae_outerNormal_eq.and (ae_outerNormal_ball_eq hr)).mono fun y h => by
-      rw [← h.2, h.1, neg_neg])
-    (by fun_prop : Continuous fun y : E => -(r⁻¹ • (y - c))).continuousAt
-    (eventually_nhdsWithin_of_forall fun _ hρ => variationMeasure_closedBall_ne_zero hr hx hρ)
+    forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top (by simp)
+    (by rwa [essentialBoundary_ball hr.ne'])
+    (by fun_prop : Continuous fun y : E => r⁻¹ • (y - c)).continuousAt
+    ⟨univ, univ_mem, (ae_outerNormal_ball_eq hr).mono fun _ h _ => h⟩
 
 /-- Every point of the sphere is in the reduced boundary of the ball. -/
 theorem mem_reducedBoundary_ball (hr : 0 < r) (hx : x ∈ sphere c r) :
     x ∈ reducedBoundary μ ⊤ (ball c r) :=
-  mem_reducedBoundary.2 ⟨by simp, _, by rw [norm_neg, norm_inv_smul_sub_eq_one hr hx],
-    tendsto_setAverage_polarDensity_ball hr hx⟩
+  (mem_reducedBoundary_ball_and_outerNormal_eq hr hx).1
 
 /-- **The reduced boundary of a ball** of radius `r > 0` is its sphere. -/
 theorem reducedBoundary_ball (hr : 0 < r) : reducedBoundary μ ⊤ (ball c r) = sphere c r :=
@@ -218,8 +192,8 @@ theorem reducedBoundary_ball (hr : 0 < r) : reducedBoundary μ ⊤ (ball c r) = 
 /-- **The outer normal of a ball** of radius `r > 0` at a point `x` of its sphere is
 `(x - c) / r`. -/
 theorem outerNormal_ball (hr : 0 < r) (hx : x ∈ sphere c r) :
-    outerNormal μ ⊤ (ball c r) x = r⁻¹ • (x - c) := by
-  rw [outerNormal_eq_of_tendsto (tendsto_setAverage_polarDensity_ball hr hx), neg_neg]
+    outerNormal μ ⊤ (ball c r) x = r⁻¹ • (x - c) :=
+  (mem_reducedBoundary_ball_and_outerNormal_eq hr hx).2
 
 /-- The exterior of a closed ball agrees with the complement of the open ball up to the sphere,
 a null set. -/

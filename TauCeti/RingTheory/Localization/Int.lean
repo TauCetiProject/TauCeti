@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Ideal.Prime
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Defs
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.Tactic.Ring
@@ -32,7 +33,8 @@ The same file identifies the `ℚ`-subalgebra of a characteristic-zero field `K`
 image of `A` with the localization of `A` at the nonzero integers.
 
 For a natural number `Δ`, the localization away from `Δ` is `ℤ[1/Δ]`, in which `Δ` is a unit. For
-`Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`.
+`Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`. For a nonzero integer `Δ`,
+the ring `ℤ[1/Δ]` has characteristic zero.
 
 ## Main results
 
@@ -52,6 +54,7 @@ For a natural number `Δ`, the localization away from `Δ` is `ℤ[1/Δ]`, in wh
 * `TauCeti.isUnit_natCast_localizationAway_self`: `Δ` is a unit of `ℤ[1/Δ]`.
 * `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
   the prime factors of `Δ`.
+* `TauCeti.charZero_localizationAway`: for `Δ ≠ 0`, `ℤ[1/Δ]` has characteristic zero.
 -/
 
 public section
@@ -162,5 +165,11 @@ theorem isUnit_natCast_localizationAway_iff {Δ p : ℕ} (hΔ : Δ ≠ 0) (hp : 
     IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (Δ : ℤ) (Nat.prime_iff_prime_int.1 hp),
     Int.natCast_dvd_natCast, Nat.mem_primeFactors_of_ne_zero hΔ]
   exact (and_iff_right hp).symm
+
+/-- For `Δ ≠ 0`, the ring `ℤ[1/Δ]` has characteristic zero. -/
+theorem charZero_localizationAway {Δ : ℤ} (hΔ : Δ ≠ 0) (S : Type*) [CommRing S]
+    [Algebra ℤ S] [IsLocalization.Away Δ S] : CharZero S :=
+  charZero_of_injective_algebraMap
+    (IsLocalization.injective S (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ))
 
 end TauCeti

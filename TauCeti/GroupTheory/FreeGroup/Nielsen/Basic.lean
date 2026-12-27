@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.GroupTheory.FreeGroup.Basic
+import Mathlib.GroupTheory.FreeGroup.Reduce
 
 /-!
 # Elementary automorphisms of free groups
@@ -46,8 +47,13 @@ the transvection replaces `t a` by `t a * t b ^ n`.
   the inversion of all basis elements.
 * `TauCeti.FreeGroup.nielsenMul_eq_zpow`: `nielsenMul a b hab n = (nielsenMul a b hab 1) ^ n`.
 * `TauCeti.FreeGroup.nielsenMulLeft_eq_zpow`: the same for left multiplications.
-* `TauCeti.FreeGroup.nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut`: a left
-  multiplication is the conjugate of a transvection by two inversions.
+* `TauCeti.FreeGroup.not_commute_nielsenMul_nielsenMul`: the transvections `x_a ↦ x_a x_b` and
+  `x_b ↦ x_b x_a` do not commute.
+* `nielsenMulLeft_eq_invertAut_mul_invertAut_mul_nielsenMul_mul_invertAut_mul_invertAut`:
+  a left multiplication is the conjugate of a transvection by two inversions.
+* `TauCeti.FreeGroup.invertAut_mul_nielsenMul_mul_invertAut_eq_nielsenMulLeft_neg`: conjugating a
+  transvection by the inversion of the multiplied basis element alone gives the left
+  multiplication with the opposite exponent.
 * `TauCeti.FreeGroup.noncommProd_invertAut_of`,
   `TauCeti.FreeGroup.generatorInversion_eq_noncommProd`: products of inversions of single basis
   elements.
@@ -164,6 +170,16 @@ theorem nielsenMul_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
   | succ k ih => rw [nielsenMul_add, ih, zpow_add_one]
   | pred k ih =>
     rw [zpow_sub_one, ← ih, eq_mul_inv_iff_mul_eq, ← nielsenMul_add, sub_add_cancel]
+
+/-- **Transvections along opposite pairs do not commute**: on `x_a`, the two products of
+`x_a ↦ x_a x_b` and `x_b ↦ x_b x_a` give `x_a x_b` and `x_a x_b x_a`. -/
+theorem not_commute_nielsenMul_nielsenMul {a b : α} (hab : a ≠ b) :
+    ¬Commute (nielsenMul a b hab 1) (nielsenMul b a hab.symm 1) := by
+  intro h
+  have h' := congrArg (fun φ : MulAut (FreeGroup α) => φ (of a)) h.eq
+  simp only [MulAut.mul_apply, nielsenMul_of_ne b a a hab.symm 1 hab, nielsenMul_of_left,
+    zpow_one, _root_.map_mul] at h'
+  exact _root_.FreeGroup.of_ne_one a (by simpa [mul_assoc] using h'.symm)
 
 /-- The permutation automorphisms `x_a ↦ x_{σ a}` of a free group. -/
 def permAut : Equiv.Perm α →* MulAut (FreeGroup α) where
@@ -326,7 +342,8 @@ theorem commute_invertAut (a b : α) : Commute (invertAut a) (invertAut b) := by
 
 /-- **Left multiplications from right multiplications.** `x_a ↦ x_b ^ n x_a` is the conjugate of
 the transvection `x_a ↦ x_a x_b ^ n` by the inversion of `x_a` and `x_b`. -/
-theorem nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut {a b : α} (hab : a ≠ b) (n : ℤ) :
+theorem nielsenMulLeft_eq_invertAut_mul_invertAut_mul_nielsenMul_mul_invertAut_mul_invertAut
+    {a b : α} (hab : a ≠ b) (n : ℤ) :
     nielsenMulLeft a b hab n =
       (invertAut a * invertAut b) * nielsenMul a b hab n * (invertAut a * invertAut b) := by
   ext c
@@ -338,6 +355,18 @@ theorem nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut {a b : α} (hab
     · subst hcb
       simp [hab.symm]
     · simp [hca, hcb]
+
+/-- Conjugating the transvection `x_a ↦ x_a x_b ^ n` by the inversion of `x_a` alone gives the
+left multiplication `x_a ↦ x_b ^ (-n) x_a`, with the opposite exponent. -/
+theorem invertAut_mul_nielsenMul_mul_invertAut_eq_nielsenMulLeft_neg {a b : α} (hab : a ≠ b)
+    (n : ℤ) :
+    invertAut a * nielsenMul a b hab n * invertAut a = nielsenMulLeft a b hab (-n) := by
+  ext c
+  simp only [MulAut.mul_apply]
+  by_cases hca : c = a
+  · subst hca
+    simp [hab.symm, zpow_neg]
+  · simp [hca]
 
 /-- A product of inversions of the basis elements indexed by a finite set `s` inverts exactly
 these basis elements. -/

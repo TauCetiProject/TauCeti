@@ -114,8 +114,8 @@ private lemma sum_range_neg_one_pow_mul_finrank_eq (n : ℕ)
     (C := fun i ↦ ((outerPair.obj T).singularHomology V i : ModuleCat k))
     (f := fun i ↦ (TopPair.singularHomologyMap (innerToTotal.app T) V i).hom)
     (g := fun i ↦ (TopPair.singularHomologyMap (totalToOuter.app T) V i).hom)
-    (δ := fun i ↦ (T.singularHomologyδ V (i + 1) i rfl).hom) (T.exact_total V) hgδ hδf hg n
-    hinner houter
+    (δ := fun i ↦ (T.singularHomologyδ V (i + 1) i rfl).hom) (n := n)
+    (fun i _ ↦ T.exact_total V i) (fun i _ ↦ hgδ i) (fun i _ ↦ hδf i) hg hinner houter
 
 /-- **The rank count along the long exact sequence of a triple.** If the relative homology of
 `(A, B)` and of `(X, A)` is finitely generated through degree `n`, then the alternating sums

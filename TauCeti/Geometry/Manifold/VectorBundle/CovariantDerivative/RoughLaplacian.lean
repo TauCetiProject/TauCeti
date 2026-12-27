@@ -166,10 +166,14 @@ theorem roughLaplacian_sub {τ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hτ 
   rw [sub_eq_add_neg, roughLaplacian_add cov covT hσ hτ' x, roughLaplacian_neg cov covT x,
     sub_eq_add_neg]
 
-/-- The rough Laplacian of a smooth parallel section is zero: `∇σ = 0` implies `∇*∇ σ = 0`. -/
-theorem roughLaplacian_eq_zero_of_apply_eq_zero (hσ : CMDiff ∞ (T% σ)) (h : cov σ = 0) :
+/-- The rough Laplacian of a parallel section is zero: `∇σ = 0` implies `∇*∇ σ = 0`. For a section
+which is not smooth this is the junk value of the rough Laplacian. -/
+theorem roughLaplacian_eq_zero_of_apply_eq_zero (h : cov σ = 0) :
     cov.roughLaplacian covT σ = 0 := by
   funext x
+  by_cases hσ : CMDiff ∞ (T% σ)
+  swap
+  · exact cov.roughLaplacian_of_not_contMDiff covT hσ x
   rw [cov.roughLaplacian_eq_sum covT σ x (stdOrthonormalBasis ℝ _)]
   refine neg_eq_zero.2 (Finset.sum_eq_zero fun i _ ↦ ?_)
   obtain ⟨W, hW, hWx⟩ := exists_contMDiff_section_eq I E ∞ (stdOrthonormalBasis ℝ _ i)
@@ -291,7 +295,7 @@ theorem roughLaplacian_sub_smul_of_parallel (hcov : covT.IsLeviCivitaConnection)
   rw [roughLaplacian_eq_roughLaplacian_leviCivitaConnection cov covT (σ := B - f • G) hcov,
     roughLaplacian_eq_roughLaplacian_leviCivitaConnection cov covT (σ := B) hcov,
     roughLaplacian_sub _ _ hB (hf.smul_section hG), roughLaplacian_smul _ hf hG,
-    cov.roughLaplacian_eq_zero_of_apply_eq_zero (leviCivitaConnection I M) hG hpar, hpar]
+    cov.roughLaplacian_eq_zero_of_apply_eq_zero (leviCivitaConnection I M) hpar, hpar]
   simp only [Pi.zero_apply, zero_apply, smul_zero, sub_zero, zero_sub, sub_neg_eq_add]
 
 /-- If `∇_v σ = ⟪Y, v⟫ τ`, then, with the Levi-Civita connection on the tangent bundle, the

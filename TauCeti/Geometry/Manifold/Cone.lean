@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
@@ -136,14 +137,13 @@ theorem contMDiff_radialVector {k : ℕ∞ω} :
   rw [contMDiffAt_section_iff]
   apply (contMDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq
   let t := trivializationAt ℝ (TangentSpace 𝓘(ℝ) : radiusDomain → Type) r
-  filter_upwards [eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := 𝓘(ℝ)) r,
-    t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℝ _ r)] with s hs hst
+  filter_upwards [t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℝ _ r)] with s hst
   have hr : radialVector s = t.symmL ℝ s 1 := by
-    apply (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) s).injective
-    rw [radialVector, ContinuousLinearEquiv.apply_symm_apply, hs]
-    simp only [TangentBundle.symmL_model_space]
-    -- The model-space tangent equivalence and the identity linear map both act as identity.
-    rfl
+    refine Eq.trans ?_
+      (TauCeti.Manifold.trivializationAt_opens_model_space_symmL (𝕜 := ℝ) r s (1 : ℝ)).symm
+    rw [radialVector_def, tangentSpaceOpenEquiv_symm_apply]
+    -- `NormedSpace.fromTangentSpace` is the identity of the model space.
+    exact (rfl)
   rw [hr, ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem ℝ t hst]
   exact t.continuousLinearMapAt_symmL hst 1
 
@@ -269,6 +269,26 @@ theorem mvfderiv_parametrization_apply {f : M → F} {p : radiusDomain × M}
   simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply]
   simp only [Function.comp_def] at h₁ h₂
   rw [h₁, h₂, tangentSpaceProdEquiv_apply]
+
+/-- The differential of the cone parametrization `(r, x) ↦ r • φ x` of a curve `φ`. -/
+theorem mvfderiv_parametrization_apply_of_hasDerivAt {φ : ℝ → F} {φ' : F} {p : radiusDomain × ℝ}
+    (hφ : HasDerivAt φ φ' p.2) (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
+    mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (parametrization φ) p v =
+      NormedSpace.fromTangentSpace (p.1 : ℝ)
+          (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) • φ p.2 +
+        ((p.1 : ℝ) * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2) • φ' := by
+  have h (c : ℝ) : fderiv ℝ φ p.2 c = c • φ' := by
+    rw [hφ.hasFDerivAt.fderiv, ContinuousLinearMap.toSpanSingleton_apply]
+  -- In `e1` and `e2`, `NormedSpace.fromTangentSpace` is the identity on the model space `ℝ`.
+  have e1 : mvfderiv 𝓘(ℝ) φ p.2 (tangentSpaceProdEquiv p v).2 =
+      NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 • φ' :=
+    (mvfderiv_eq_fderiv_apply _ _ _).trans (h _)
+  have e2 : mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1 =
+      NormedSpace.fromTangentSpace (p.1 : ℝ)
+        (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) :=
+    (mvfderiv_subtype_val_apply _ _).trans (tangentSpaceOpenEquiv_apply _ _).symm
+  rw [mvfderiv_parametrization_apply
+    (mdifferentiableAt_iff_differentiableAt.mpr hφ.differentiableAt) v, e1, e2, smul_smul, add_comm]
 
 /-- The outward radial direction maps to the link's position vector. -/
 theorem mvfderiv_parametrization_radial {f : M → F} {p : radiusDomain × M}

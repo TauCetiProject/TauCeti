@@ -364,7 +364,7 @@ theorem integrable_and_integral_norm_cpow_div_ascPochhammer_le
     simp only [Complex.ofReal_zero, Complex.zero_cpow (hz _), zero_div, norm_zero,
       integral_zero, Real.zero_rpow hc, zero_mul]
     exact ⟨integrable_zero ℝ ℂ volume, le_rfl⟩
-  have hmajor := (integrable_one_div_sqrt_mul_sqrt ha hb).const_mul (x ^ c)
+  have hmajor := (integrable_one_div_sqrt_mul_sqrt_iff.2 ⟨ha.ne', hb.ne'⟩).const_mul (x ^ c)
   have hcont : Continuous (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
       (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) :=
     (Continuous.const_cpow (by fun_prop) (Or.inl (ofReal_ne_zero.mpr hx.ne'))).div

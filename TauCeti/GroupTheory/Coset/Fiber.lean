@@ -62,7 +62,8 @@ and the reindexing results therefore take a point in the fiber as an argument.
   `MonoidHom.prod_fiber_eq_prod_ker_mul_left`): summing an arbitrary function over a nonempty fiber
   is summing its values on `a + t` over the kernel.
 * `AddMonoidHom.sum_comp_of_surjective` (and `MonoidHom.prod_comp_of_surjective`): summing
-  `g ∘ f` along a surjective homomorphism counts each value of `g` as often as the kernel.
+  `g ∘ f` along a surjective homomorphism counts each value of `g` as often as the kernel;
+  `MonoidHom.sum_comp_of_surjective` is the same for a function with additive values.
 * `AddMonoidHom.natCard_preimage_of_surjective` (and `MonoidHom.natCard_preimage_of_surjective`):
   the preimage of a set under a surjective homomorphism has as many elements as the set times the
   kernel.
@@ -246,6 +247,16 @@ theorem MonoidHom.prod_comp_of_surjective {G H M : Type*} [Group G] [MulOneClass
   rw [← f.card_fiber_eq_card_ker ha, Nat.card_eq_fintype_card, ← Finset.card_univ,
     ← Finset.prod_const]
   exact Finset.prod_congr rfl fun x _ ↦ by rw [x.property]
+
+/-- **A sum along a surjective homomorphism of groups.** Every fiber of a surjective `f` is a copy
+of its kernel, so the sum of `g ∘ f` over `G` is the order of the kernel times the sum of `g` over
+`H`. This is `MonoidHom.prod_comp_of_surjective` for a function with additive values. -/
+theorem MonoidHom.sum_comp_of_surjective {G H M : Type*} [Group G] [MulOneClass H]
+    [AddCommMonoid M] [Fintype G] [Fintype H] (f : G →* H) (hf : Function.Surjective f)
+    (g : H → M) : ∑ x, g (f x) = Nat.card f.ker • ∑ y, g y :=
+  Multiplicative.ofAdd.injective <| by
+    simpa only [ofAdd_sum, ofAdd_nsmul] using
+      f.prod_comp_of_surjective hf fun y ↦ Multiplicative.ofAdd (g y)
 
 /-- **The preimage of a set under a surjective homomorphism** is as large as the set times the
 kernel: over each point of `t` the fiber is a copy of the kernel. As an identity of `Nat.card`s

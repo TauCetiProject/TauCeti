@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization
+
+/-!
+# Injectivity of the linearization at Taubes's canonical solution for large `r`
+
+Let `B` be a closed Riemannian four-manifold with an orthogonal almost complex structure `J`, and
+let `u₀` be the canonical spinor of its canonical `Spinᶜ` structure
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinor`). When the Kähler form is closed, Taubes's
+canonical connection `A₀` satisfies `D_(A₀)⁺ u₀ = 0`
+(`TauCeti.OrthonormalFrameBundle.`
+`halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`), so `(A₀, √r u₀)` solves the
+Seiberg–Witten equations with perturbation `F_(A₀)⁺ - q(√r u₀)`, for every `r ≥ 0`.
+
+This file proves that for large `r` the gauge-fixed linearization at `(A₀, √r u₀)`
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`) has trivial kernel on smooth variations
+(`TauCeti.OrthonormalFrameBundle.`
+`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`). The
+canonical spinor has constant norm, so this is `TauCeti.SpinCStructure.`
+`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero`. The argument uses neither the
+closedness of the Kähler form nor the choice of `A₀`, and the statement holds for every connection
+on the determinant circle bundle. This is the kernel half of the nondegeneracy of the solution; the
+surjectivity of the linearization is not proved here.
+
+## References
+
+* C. H. Taubes, *The Seiberg–Witten invariants and symplectic forms*, Math. Res. Lett. 1 (1994),
+  809–822.
+* C. H. Taubes, *SW ⇒ Gr: From the Seiberg–Witten equations to pseudo-holomorphic curves*,
+  J. Amer. Math. Soc. 9 (1996), 845–918, §1(c)–(d).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
+  TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
+open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap)
+open scoped ContDiff Manifold InnerProductSpace
+
+local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
+local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
+
+local notation "EuclideanOrthogonal" =>
+  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
+
+namespace TauCeti.OrthonormalFrameBundle
+
+open TauCeti.SeibergWitten Orientation.HalfSpinModel
+
+variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
+  [SigmaCompactSpace B] [IB.Boundaryless] [CompactSpace B]
+  [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  {J : ∀ x : B, TangentSpace IB x ≃ₗᵢ[ℝ] TangentSpace IB x}
+  {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hJ : Continuous fun v : TangentBundle IB B ↦ (⟨v.proj, J v.proj v.snd⟩ : TangentBundle IB B))
+  (hJ₂ : ∀ x v, J x (J x v) = -v)
+  (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+  (hF : finrank ℝ EB = 4) (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
+  (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
+  {Q : QuadraticForm ℝ V} (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  (b : OrthonormalBasis (Fin 4) ℝ V)
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
+  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+
+/-- The dimension `Fact` makes the oriented four-space finite-dimensional. -/
+local instance finiteDimensionalCanonicalNondegenerateModel : FiniteDimensional ℝ V :=
+  .of_fact_finrank_eq_succ 3
+
+variable {JV : AlmostComplexStructure V}
+  (hJV : ∀ w, JV (b.repr.symm w) =
+    b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
+  {u : o.HalfSpinModel hQ b ρ hρ 1}
+  (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
+    toPositiveHalfSpinors o hQ b ρ hρ u)
+  [ContMDiffFiberBundle ∞ SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P IB IC]
+  (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
+    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).frameFiber))
+  {A' : SmoothForm (IB.prod (𝓡 1))
+    (ManifoldTotalSpace Circle
+      (spinCDetCircleBundle 4 hpos (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P))
+    (EuclideanSpace ℝ (Fin 1)) 1}
+
+/-- The canonical `Spinᶜ` structure of `J`. -/
+local notation "s_J" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+
+/-- The canonical spinor `u₀`. -/
+local notation "u₀" => canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u
+
+include hJV hu in
+/-- **The linearization at Taubes's canonical solution is injective for large `r`.** On the
+canonical `Spinᶜ` structure of a closed almost Hermitian four-manifold let `u₀` be the canonical
+spinor of a nonzero model spinor `u` on the canonical line, and let `A` be a connection on the
+determinant circle bundle, for instance Taubes's `A₀`. For every sufficiently large `r`, the only
+smooth variation `(θ, φ)` with
+
+`2 div θ♯ + Re⟪i √r u₀, φ⟫ = 0`, `d⁺θ = q'(√r u₀, φ)` and `D_A⁺ φ + (i / 2) c(θ♯) (√r u₀) = 0`,
+
+the kernel of the gauge-fixed linearization at `(A, √r u₀)`
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`), is zero. -/
+theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
+    ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ 1 y),
+      ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+        (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) →
+      (∀ x, (s_J).gaugeFixedLinearization hs A' (√r • u₀) (θ, φ) x = 0) → θ = 0 ∧ φ = 0 :=
+  (s_J).exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero hs hW hA'
+    (contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
+    (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
+
+end TauCeti.OrthonormalFrameBundle

@@ -23,10 +23,13 @@ linear maps.
 ## Main results
 
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_trace`: `‖A‖_F² = tr (A† A)`.
+* `TauCeti.UnitarilyInvariantSeminorm.re_trace_sum_comp_adjoint_eq_sum_sq_frobenius`: for
+  `Q = ∑ A_i A_i†`, `re (tr Q) = ∑ ‖A_i‖_F²`.
 * `TauCeti.UnitarilyInvariantSeminorm.norm_trace_adjoint_comp_le`: Cauchy–Schwarz,
   `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection`: the orthogonal projection onto
   `U` has `‖pr_U‖_F² = dim U`.
+* `Submodule.frobenius_starProjection`: `‖pr_U‖_F = √(dim U)`.
 * `Submodule.norm_trace_starProjection_comp_le`: `‖tr (pr_U Q)‖ ≤ √(dim U) ‖Q‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_comp_starProjection` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection_comp`: `‖A pr_U‖_F²` and
@@ -68,6 +71,19 @@ theorem sq_frobenius_eq_re_trace (A : E →ₗ[𝕜] F) :
     frobenius 𝕜 E F A ^ 2 = RCLike.re (trace 𝕜 E (A.adjoint ∘ₗ A)) := by
   rw [← sq_frobenius_eq_trace, RCLike.ofReal_re]
 
+section Family
+
+variable {ι : Type*} {V : ι → Type*} [∀ i, NormedAddCommGroup (V i)]
+  [∀ i, InnerProductSpace 𝕜 (V i)] [∀ i, FiniteDimensional 𝕜 (V i)]
+
+/-- For `Q = ∑ i ∈ s, A i ∘ₗ (A i)†`, the real part of the trace of `Q` is `∑ i ∈ s, ‖A i‖_F²`. -/
+theorem re_trace_sum_comp_adjoint_eq_sum_sq_frobenius (A : ∀ i, V i →ₗ[𝕜] F) (s : Finset ι) :
+    RCLike.re (trace 𝕜 F (∑ i ∈ s, A i ∘ₗ (A i).adjoint)) =
+      ∑ i ∈ s, frobenius 𝕜 (V i) F (A i) ^ 2 := by
+  simp only [map_sum, sq_frobenius_eq_re_trace, trace_comp_comm' (A _) (adjoint (A _))]
+
+end Family
+
 /-- **Cauchy–Schwarz for the Hilbert–Schmidt inner product**: `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`. -/
 theorem norm_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
     ‖trace 𝕜 E (A.adjoint ∘ₗ B)‖ ≤ frobenius 𝕜 E F A * frobenius 𝕜 E F B := by
@@ -81,9 +97,7 @@ theorem norm_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
 square root of the dimension. -/
 theorem _root_.LinearMap.norm_trace_le_sqrt_finrank_mul_frobenius (A : End 𝕜 E) :
     ‖trace 𝕜 E A‖ ≤ √(finrank 𝕜 E : ℝ) * frobenius 𝕜 E E A := by
-  have hid : frobenius 𝕜 E E (.id : End 𝕜 E) = √(finrank 𝕜 E : ℝ) := by
-    simp [frobenius_apply (stdOrthonormalBasis 𝕜 E)]
-  simpa only [adjoint_id, id_comp, hid] using norm_trace_adjoint_comp_le (.id : End 𝕜 E) A
+  simpa only [adjoint_id, id_comp, frobenius_id] using norm_trace_adjoint_comp_le (.id : End 𝕜 E) A
 
 /-- The real part of the Hilbert–Schmidt inner product is at most `‖A‖_F ‖B‖_F`. -/
 theorem re_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
@@ -98,14 +112,21 @@ theorem sq_frobenius_starProjection (U : Submodule 𝕜 E) :
   rw [sq_frobenius_eq_trace, U.isSymmetricProjection_starProjection.isSymmetric.adjoint_eq,
     U.starProjection_toLinearMap_comp_self, U.trace_starProjection, RCLike.ofReal_natCast]
 
+-- The priority puts this rule before `frobenius_apply_eq_sqrt_sum_sq_singularValues`, a simp lemma
+-- that rewrites every `frobenius` as a sum over singular values.
+omit [FiniteDimensional 𝕜 F] in
+/-- The Frobenius seminorm of the orthogonal projection onto `U` is `√(dim U)`. -/
+@[simp high]
+theorem _root_.Submodule.frobenius_starProjection (U : Submodule 𝕜 E) :
+    frobenius 𝕜 E E (U.starProjection : E →ₗ[𝕜] E) = √(finrank 𝕜 U : ℝ) := by
+  rw [← sq_frobenius_starProjection U, Real.sqrt_sq (apply_nonneg ..)]
+
 /-- The trace pairing with the orthogonal projection onto `U` has norm at most
 `√(dim U)` times the Frobenius seminorm of the paired operator. -/
 theorem _root_.Submodule.norm_trace_starProjection_comp_le (U : Submodule 𝕜 E) (Q : E →ₗ[𝕜] E) :
     ‖trace 𝕜 E (U.starProjection.toLinearMap ∘ₗ Q)‖ ≤
       √(finrank 𝕜 U : ℝ) * frobenius 𝕜 E E Q := by
-  have hnorm : frobenius 𝕜 E E U.starProjection.toLinearMap = √(finrank 𝕜 U : ℝ) := by
-    rw [← sq_frobenius_starProjection U, Real.sqrt_sq (apply_nonneg ..)]
-  simpa only [U.starProjection_isSymmetric.adjoint_eq, hnorm] using
+  simpa only [U.starProjection_isSymmetric.adjoint_eq, Submodule.frobenius_starProjection] using
     norm_trace_adjoint_comp_le U.starProjection.toLinearMap Q
 
 /-- The squared Frobenius seminorm of `A pr_U` is the Hilbert–Schmidt inner product of `pr_U` with

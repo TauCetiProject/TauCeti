@@ -43,8 +43,10 @@ submonoid `v.dominantDiagSubmonoid m` of `GL_m(R)`; for instance `v.dominantDiag
   `H` is a commutative group.
 * `TauCeti.shiftedTorusChar_comp_equiv`, `TauCeti.shiftedTorusChar_comp_swap`: permutation and
   adjacent-swap (`i ⋖ j`) transformation laws.
-* `Valuation.dominantDiagChar`, `Valuation.dominantDiagChar_diagGL`: the restriction of a torus
-  character to `v.dominantDiagSubmonoid m`.
+* `Valuation.dominantDiagChar`, `Valuation.dominantDiagChar_eq_comp`,
+  `Valuation.dominantDiagChar_diagGL`: the restriction of a torus character to
+  `v.dominantDiagSubmonoid m`, which is the character composed with
+  `Valuation.dominantDiagEntries`.
 
 ## References
 
@@ -187,11 +189,12 @@ variable {R Γ₀ m H : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
 /-- The restriction of a character `χ` of the torus `m → Rˣ` to the dominant diagonal submonoid
 `v.dominantDiagSubmonoid m` of `GL_m(R)`, along `Matrix.GeneralLinearGroup.diagonal`. -/
 noncomputable def dominantDiagChar (χ : (m → Rˣ) →* H) : v.dominantDiagSubmonoid m →* H :=
-  (χ.comp (MonoidHom.ofInjective
-      Matrix.GeneralLinearGroup.diagonal_injective).symm.toMonoidHom).comp
-    (Submonoid.inclusion (fun _ hg ↦
-      let ⟨t, _, ht⟩ := v.mem_dominantDiagSubmonoid_iff.mp hg
-      ⟨t, ht⟩))
+  χ.comp (v.dominantDiagEntries m)
+
+/-- `v.dominantDiagChar χ` is `χ` applied to the tuple of diagonal entries. -/
+theorem dominantDiagChar_eq_comp (χ : (m → Rˣ) →* H) :
+    v.dominantDiagChar χ = χ.comp (v.dominantDiagEntries m) :=
+  (rfl)
 
 /-- On a dominant diagonal matrix `Matrix.GeneralLinearGroup.diagonal t`, `v.dominantDiagChar χ`
 takes the value `χ t`. -/
@@ -199,9 +202,6 @@ takes the value `χ t`. -/
 theorem dominantDiagChar_diagGL (χ : (m → Rˣ) →* H) {t : m → Rˣ}
     (ht : Matrix.GeneralLinearGroup.diagonal t ∈ v.dominantDiagSubmonoid m) :
     v.dominantDiagChar χ ⟨Matrix.GeneralLinearGroup.diagonal t, ht⟩ = χ t := by
-  rw [dominantDiagChar, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  congr 1
-  exact (MonoidHom.ofInjective Matrix.GeneralLinearGroup.diagonal_injective).symm_apply_eq.mpr
-    (Subtype.ext (MonoidHom.ofInjective_apply Matrix.GeneralLinearGroup.diagonal_injective).symm)
+  rw [dominantDiagChar_eq_comp, MonoidHom.comp_apply, dominantDiagEntries_mk]
 
 end Valuation

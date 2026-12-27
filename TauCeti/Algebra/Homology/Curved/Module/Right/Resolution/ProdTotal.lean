@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.Basic
+
+import TauCeti.Algebra.Homology.Curved.Module.Right.Sequential
 
 /-!
 # Product totalizations of left resolutions of curved right modules
@@ -24,10 +25,9 @@ The main theorem is that the mapping cone of `Tot^Π(r) ⟶ M` is contraacyclic.
 Positselski's Milnor-tower argument, we build inductively a sequence of partial totalizations
 `G_k` with closed maps `β_k : K_k[k] ⟶ G_k` and finite truncations `F_k = cone(β_k)` linked by
 degreewise-surjective transitions `t_k : F_{k+1} ⟶ F_k`. Each transition has contractible kernel
-`cone(𝟙 (K_{k+1}[k+1]))`, so every `F_k` is contraacyclic by induction on `k`. Assembling the
-tower into the Milnor short exact sequence `0 ⟶ cone(aug) ⟶ ∏ₖ F_k ⟶ ∏ₖ F_k ⟶ 0` in the closed
-abelian category yields contraacyclicity of `cone(aug)` from closure of `contraacyclic` under
-countable products and kernels of epimorphisms.
+`cone(𝟙 (K_{k+1}[k+1]))`, so every `F_k` is contraacyclic by induction on `k`. So the limit
+`cone(aug)` of the tower is contraacyclic, by the Milnor sequence argument of
+`TauCeti.CurvedDGRightModuleCat.prop_of_sequentialLimit`.
 
 ## Main definitions
 
@@ -758,192 +758,56 @@ private theorem coneToTrunc_succ_comp_transition (k : ℕ) :
   simp [closedHom_comp, r.closedHom_coneToTrunc_apply, r.closedHom_truncTransition_apply,
     r.partialFst_coneToPartial_succ, r.partialSnd_coneToPartial_succ]
 
-/-- Surjectivity of `truncTransition k` on degree-`p` homogeneous pieces. -/
-private theorem truncTransition_piece_surjective (k : ℕ) (p : ℤ)
-    (w : r.truncObj k) (hw : w ∈ (r.truncObj k).grading p) :
-    ∃ z : r.truncObj (k + 1), z ∈ (r.truncObj (k + 1)).grading p ∧
-      closedHom (r.truncTransition k) z = w := by
-  let g : toGradedModuleCat (r.truncObj (k + 1)) ⟶ toGradedModuleCat (r.truncObj k) :=
-    forgetDifferential.map (r.truncTransition k)
-  obtain ⟨z, hz, hzw⟩ := GradedModuleCat.exists_mem_piece_of_surjective g
-    (by
-      dsimp only [g]; rw [forgetDifferential_map_hom]
-      exact (shortExact_iff.1 (r.truncTransition_shortExact k)).2.1)
-    p (by simpa only [toGradedModuleCat_piece] using hw)
-  exact ⟨z, by simpa only [toGradedModuleCat_piece] using hz,
-    by simpa only [g, forgetDifferential_map_hom] using hzw⟩
+/-- An element of the cone is determined by its images in all truncations. -/
+private theorem eq_zero_of_forall_coneToTrunc_eq_zero (u : cone r.prodTotalAugZero)
+    (hu : ∀ k, closedHom (r.coneToTrunc k) u = 0) : u = 0 := by
+  have h2 (k : ℕ) : r.coneToPartial k u = 0 := by
+    have hk := congrArg Prod.snd (hu k)
+    rwa [r.closedHom_coneToTrunc_apply] at hk
+  refine Prod.ext (r.prodTotal_ext fun n ↦ ?_) ((r.coneToPartial_zero_apply u).symm.trans (h2 0))
+  rw [← r.partialFst_coneToPartial_succ, h2]
+  exact (map_zero _).trans (map_zero _).symm
 
-/-- The Milnor product `∏ₖ F_k` of all truncations in the tower. -/
-private noncomputable abbrev truncProd : CurvedDGRightModuleCat.{u, u, u} h :=
-  product fun k : ULift.{u} ℕ ↦ r.truncObj k.down
-
-/-- Coordinate evaluation `∏ₖ F_k → F_k` typed directly on the curved module carrier `F_k`. -/
-private noncomputable def truncProdEval (k : ℕ) (x : r.truncProd) : r.truncObj k :=
-  x.val ⟨k⟩
-
-/-- The closed inclusion `cone(prodTotalAugZero) ⟶ ∏ₖ F_k`. -/
-private noncomputable def milnorIncl :
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (cone r.prodTotalAugZero) ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) r.truncProd :=
-  closedProductLift (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) fun k ↦ r.coneToTrunc k.down
-
-/-- The closed product–difference endomorphism `1 - s : ∏ₖ F_k ⟶ ∏ₖ F_k`. -/
-private noncomputable def milnorDiff :
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) r.truncProd ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) r.truncProd :=
-  closedProductLift (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) fun k ↦
-    closedProductπ (fun j : ULift.{u} ℕ ↦ r.truncObj j.down) k -
-      closedProductπ (fun j : ULift.{u} ℕ ↦ r.truncObj j.down) (ULift.up (k.down + 1)) ≫
-        r.truncTransition k.down
-
-private theorem milnorIncl_comp_milnorDiff : r.milnorIncl ≫ r.milnorDiff = 0 := by
-  apply closedProduct_hom_ext; intro k
-  simp only [milnorIncl, milnorDiff, Category.assoc, closedProductLift_π, Preadditive.comp_sub,
-    closedProductLift_π_assoc, r.coneToTrunc_succ_comp_transition, sub_self, Limits.zero_comp]
-
-/-- Extracting the `P_n`-coordinates from an element of `∏ₖ F_k` produces an element of
-`r.prodTotal` with common finite degree support. -/
-private noncomputable def truncProdToProdTotal :
-    r.truncProd →ₗ[R] r.prodTotal :=
-  (r.prodTotalEquiv.symm.toLinearMap.restrictScalars R).comp
-    (InternalGrading.productLiftLinear
-      (fun n : ULift.{u} ℕ ↦ (toGradedModuleCat ((r.term n.down).shift (n.down : ℤ))).grading)
-      (GradedModuleCat.product fun k : ULift.{u} ℕ ↦ toGradedModuleCat (r.truncObj k.down)).grading
-      1
-      (fun n ↦
-        ((r.partialFst n.down).restrictScalars R).comp
-          (((LinearMap.snd Aᵐᵒᵖ ((r.syzygy (n.down + 1)).shift ((n.down + 1 : ℕ) : ℤ))
-              (r.partialObj (n.down + 1))).restrictScalars R).comp
-            (InternalGrading.productEval _ (ULift.up (n.down + 1)))))
-      (fun n ↦ by
-        rw [LinearMap.isHomogeneous_def]; intro p x hx
-        have hx' : x.val (ULift.up (n.down + 1)) ∈ (r.truncObj (n.down + 1)).grading p := by
-          simpa only [toGradedModuleCat_piece] using
-            (GradedModuleCat.mem_product_piece_iff _ p x).mp hx (ULift.up (n.down + 1))
-        rw [cone_grading, Submodule.mem_prod, r.mem_partialObj_succ_grading_iff] at hx'
-        simp only [toGradedModuleCat_piece, shift_grading, LinearMap.comp_apply,
-          LinearMap.restrictScalars_apply, LinearMap.snd_apply]
-        rw [InternalGrading.productEval_apply]
-        exact hx'.2.1))
-
-private theorem truncProdToProdTotal_apply (x : r.truncProd) (n : ℕ) :
-    r.prodTotalProj n (r.truncProdToProdTotal x) = r.partialFst n (x.val ⟨n + 1⟩).2 := by
-  simp only [prodTotalProj_eq_val, truncProdToProdTotal, LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  rw [InternalGrading.productLiftLinear_apply]
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.snd_apply]
-  rw [InternalGrading.productEval_apply]
-
-/-- The `R`-module tower of degree-`p` homogeneous pieces of the truncation tower. -/
-private noncomputable def truncPieceTower (p : ℤ) : ModuleTower.{u} R :=
-  Functor.ofOpSequence
-    (X := fun k ↦ ModuleCat.of R ((r.truncObj k).grading p))
-    (fun k ↦ ModuleCat.ofHom
-      (((closedHom (r.truncTransition k)).restrictScalars R).restrict fun _ hx ↦
-        closedHom_mem (r.truncTransition k) hx))
-
-private theorem truncPieceTower_transition_apply (p : ℤ) (k : ℕ)
-    (x : (r.truncPieceTower p).obj (Opposite.op (k + 1))) :
-    ((r.truncPieceTower p).transition k x).val = closedHom (r.truncTransition k) x.val := by
-  simp only [truncPieceTower, ModuleTower.transition_def, Functor.ofOpSequence_map_homOfLE_succ]
-  -- `ModuleCat.hom_ofHom` does not fire under `simp` because the carrier is `ModuleCat.of R _`.
-  rfl
-
-private theorem closedHom_milnorDiff_apply (a : r.truncProd) (k : ℕ) :
-    r.truncProdEval k (closedHom r.milnorDiff a) =
-      r.truncProdEval k a - closedHom (r.truncTransition k) (r.truncProdEval (k + 1) a) := by
-  simp [truncProdEval, milnorDiff]
-
-private theorem closedHom_milnorIncl_injective : Function.Injective (closedHom r.milnorIncl) := by
-  intro (u₁ : cone r.prodTotalAugZero) (u₂ : cone r.prodTotalAugZero) hu
-  have hcomp (k : ℕ) : closedHom (r.coneToTrunc k) u₁ = closedHom (r.coneToTrunc k) u₂ := by
-    have hk := congrArg (fun x : r.truncProd ↦ x.val ⟨k⟩) hu
-    dsimp only [milnorIncl] at hk
-    rwa [closedHom_closedProductLift_apply, closedHom_closedProductLift_apply] at hk
-  apply Prod.ext
-  · apply r.prodTotal_ext; intro n
-    have hn := congrArg (fun z : r.truncObj (n + 1) ↦ r.partialFst n z.2) (hcomp (n + 1))
-    simpa only [r.closedHom_coneToTrunc_apply, r.partialFst_coneToPartial_succ] using hn
-  · have h0 := congrArg Prod.snd (hcomp 0)
-    rwa [r.closedHom_coneToTrunc_apply, r.closedHom_coneToTrunc_apply] at h0
-
-private theorem exists_milnorDiff_eq_of_mem (p : ℤ) (bp : r.truncProd)
-    (hbp : bp ∈ r.truncProd.grading p) :
-    ∃ a : r.truncProd, closedHom r.milnorDiff a = bp := by
-  have hsurj : ∀ k : ℕ, Function.Surjective ((r.truncPieceTower p).transition k) :=
-    fun k ⟨w, hw⟩ ↦ by
-      obtain ⟨z, hz, hzw⟩ := r.truncTransition_piece_surjective k p w hw
-      let z' : (r.truncPieceTower p).obj (Opposite.op (k + 1)) := ⟨z, hz⟩
-      exact ⟨z', Subtype.ext ((r.truncPieceTower_transition_apply p k z').trans hzw)⟩
-  obtain ⟨x, hx⟩ := (r.truncPieceTower p).shift_surjective hsurj fun k ↦
-    ⟨r.truncProdEval k bp, (mem_product_grading_iff _ p bp).mp hbp ⟨k⟩⟩
-  let a : r.truncProd :=
-    ⟨fun k ↦ (x k.down).val,
-      InternalGrading.productPiece_le_productCarrier _ p
-        ((InternalGrading.mem_productPiece_iff _ p _).mpr fun k ↦ by
-          simpa only [toGradedModuleCat_piece] using (x k.down).property)⟩
-  refine ⟨a, Subtype.ext <| funext fun ⟨k⟩ ↦ ?_⟩
-  have hk : r.truncProdEval k (closedHom r.milnorDiff a) = r.truncProdEval k bp := by
-    rw [r.closedHom_milnorDiff_apply]
-    have hxk := congrArg (fun f : (r.truncPieceTower p).Product ↦ (f k).val) hx
-    rw [ModuleTower.shift_apply] at hxk
-    dsimp only [truncProdEval, a] at hxk ⊢
-    rw [← hxk, ← r.truncPieceTower_transition_apply p k (x (k + 1))]
-    exact (Submodule.coe_sub ((r.truncObj k).grading p) (x k) _).symm
-  exact hk
-
-private theorem closedHom_milnorDiff_surjective : Function.Surjective (closedHom r.milnorDiff) := by
-  intro (b : r.truncProd); rw [← LinearMap.mem_range]
-  induction b using DirectSum.Decomposition.inductionOn r.truncProd.grading with
-  | zero => exact Submodule.zero_mem _
-  | @homogeneous p bp => exact r.exists_milnorDiff_eq_of_mem p bp.val bp.property
-  | add _ _ hx hy => exact Submodule.add_mem _ hx hy
-
-private theorem exact_milnorIncl_milnorDiff :
-    Function.Exact (closedHom r.milnorIncl) (closedHom r.milnorDiff) := by
-  intro (x : r.truncProd); constructor
-  · intro hx
-    have htrans (k : ℕ) : closedHom (r.truncTransition k) (x.val ⟨k + 1⟩) = x.val ⟨k⟩ := by
-      have hk := congrArg (fun z : r.truncProd ↦ r.truncProdEval k z) hx
-      rw [r.closedHom_milnorDiff_apply] at hk
-      simp only [truncProdEval, Submodule.coe_zero, Pi.zero_apply] at hk
-      exact (sub_eq_zero.mp hk).symm
-    let u : cone r.prodTotalAugZero := (r.truncProdToProdTotal x, (x.val ⟨0⟩).2)
-    have hpartial (k : ℕ) : r.coneToPartial k u = (x.val ⟨k⟩).2 := by
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        have hk := congrArg Prod.snd (htrans k)
-        rw [r.closedHom_truncTransition_apply] at hk
-        apply r.partial_ext k
-        · rw [r.partialFst_coneToPartial_succ, r.truncProdToProdTotal_apply]
-        · rw [r.partialSnd_coneToPartial_succ, ih, ← hk]
-    refine ⟨u, Subtype.ext <| funext fun ⟨k⟩ ↦ ?_⟩
-    dsimp only [milnorIncl]
-    rw [closedHom_closedProductLift_apply, r.closedHom_coneToTrunc_apply,
-      r.truncProdToProdTotal_apply, hpartial k]
-    have hk := congrArg Prod.fst (htrans k)
-    rw [r.closedHom_truncTransition_apply] at hk
-    dsimp only at hk ⊢; rw [hk]; exact Prod.mk.eta
-  · rintro ⟨u, rfl⟩
-    exact closedHom_apply_eq_zero_of_comp_eq_zero r.milnorIncl_comp_milnorDiff u
-
-/-- The Milnor sequence `0 ⟶ cone(prodTotalAugZero) ⟶ ∏ₖ F_k ⟶ ∏ₖ F_k ⟶ 0` is short exact
-in the closed abelian category of curved right modules. -/
-private theorem milnor_shortExact :
-    (ShortComplex.mk r.milnorIncl r.milnorDiff r.milnorIncl_comp_milnorDiff).ShortExact :=
-  shortExact_iff.2 ⟨r.closedHom_milnorIncl_injective, r.closedHom_milnorDiff_surjective,
-    r.exact_milnorIncl_milnorDiff⟩
+/-- A compatible family of homogeneous elements of the truncations comes from the cone. -/
+private theorem exists_forall_coneToTrunc_eq (p : ℤ) (x : ∀ k, r.truncObj k)
+    (hx : ∀ k, x k ∈ (r.truncObj k).grading p)
+    (hxt : ∀ k, closedHom (r.truncTransition k) (x (k + 1)) = x k) :
+    ∃ u : cone r.prodTotalAugZero, ∀ k, closedHom (r.coneToTrunc k) u = x k := by
+  have hmem (n : ℕ) : r.partialFst n (x (n + 1)).2 ∈
+      ((r.term n).shift (n : ℤ)).grading (p + 1) := by
+    have hx' := hx (n + 1)
+    rw [cone_grading, Submodule.mem_prod, r.mem_partialObj_succ_grading_iff] at hx'
+    simpa only [shift_grading] using hx'.2.1
+  let y : r.prodTotal := r.prodTotalEquiv.symm
+    ⟨fun n ↦ r.partialFst n.down (x (n.down + 1)).2,
+      InternalGrading.productPiece_le_productCarrier _ (p + 1)
+        ((InternalGrading.mem_productPiece_iff _ (p + 1) _).mpr fun n ↦ by
+          simpa only [toGradedModuleCat_piece] using hmem n.down)⟩
+  have hy (n : ℕ) : r.prodTotalProj n y = r.partialFst n (x (n + 1)).2 := by
+    simp only [prodTotalProj_eq_val, y, LinearEquiv.apply_symm_apply]
+  have hpartial (k : ℕ) : r.coneToPartial k (y, (x 0).2) = (x k).2 := by
+    induction k with
+    | zero => exact r.coneToPartial_zero_apply _
+    | succ k ih =>
+      have hk := congrArg Prod.snd (hxt k)
+      rw [r.closedHom_truncTransition_apply] at hk
+      apply r.partial_ext k
+      · rw [r.partialFst_coneToPartial_succ, hy]
+      · rw [r.partialSnd_coneToPartial_succ, ih, ← hk]
+  refine ⟨(y, (x 0).2), fun k ↦ ?_⟩
+  have hk := congrArg Prod.fst (hxt k)
+  rw [r.closedHom_truncTransition_apply] at hk
+  rw [r.closedHom_coneToTrunc_apply, hpartial k]
+  exact Prod.ext ((congrArg _ (hy k)).trans hk) rfl
 
 /-- The mapping cone of `prodTotalAugZero : r.prodTotal ⟶ r.syzygy 0` is contraacyclic. -/
 private theorem contraacyclic_cone_prodTotalAugZero :
-    contraacyclic R h (DGHomotopyCategory.of R (cone r.prodTotalAugZero)) := by
-  have hProd : contraacyclic R h (DGHomotopyCategory.of R r.truncProd) :=
-    (contraacyclic R h).prop_of_isLimit
-      (homotopyProductFanIsLimit (fun k : ULift.{u} ℕ ↦ r.truncObj k.down))
-      (fun ⟨k⟩ ↦ r.contraacyclic_truncObj k.down)
-  exact prop_X₁_of_shortExact (contraacyclic R h) (totalizations_le_contraacyclic R h)
-    r.milnor_shortExact hProd hProd
+    contraacyclic R h (DGHomotopyCategory.of R (cone r.prodTotalAugZero)) :=
+  prop_of_sequentialLimit (contraacyclic R h) (totalizations_le_contraacyclic R h)
+    r.coneToTrunc_succ_comp_transition
+    (fun k ↦ (shortExact_iff.1 (r.truncTransition_shortExact k)).2.1)
+    r.eq_zero_of_forall_coneToTrunc_eq_zero r.exists_forall_coneToTrunc_eq
+    r.contraacyclic_truncObj
 
 end MilnorTower
 

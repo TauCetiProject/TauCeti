@@ -58,6 +58,8 @@ tangent bundle of the quotient of a vector bundle by a subbundle with local fram
   `C^n`.
 * `TauCeti.IsContMDiffDistribution.exists_contMDiffOn_mk_eq`: `C^n` sections of `TM ⧸ D` lift
   locally to `C^n` vector fields.
+* `TauCeti.IsContMDiffDistribution.exists_contMDiffAt_linearMap_mk_eq`: `TM ⧸ D` has `C^n`
+  fibrewise linear local lifts to `TM`.
 * `TauCeti.IsContMDiffDistribution.contMDiffAt_totalSpace_iff_exists_mk_eq`: a map into
   `TM ⧸ D` is `C^n` exactly when it is locally the class of a `C^n` map into `TM`.
 * `TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_mapQ_mfderiv`: the map of quotient bundles
@@ -161,6 +163,22 @@ theorem exists_contMDiffOn_mk_eq {W : Set M} (hW : IsOpen W)
       CMDiff[U] n (T% σ) ∧ ∀ x ∈ U, Submodule.Quotient.mk (σ x) = s x :=
   have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
   hD.hasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq (by simpa using hr) hW hs hx₀
+
+/-- **Linear local lifts of `TM ⧸ D`.** Near every point `x₀` there are linear maps
+`L x : T_x M ⧸ D x → T_x M`, right inverse to the quotient map at the points of an open
+neighbourhood `U` of `x₀`, whose map of total spaces `(x, w) ↦ (x, L x w)` is `C^n` at every point
+over `U`. -/
+theorem exists_contMDiffAt_linearMap_mk_eq (x₀ : M) :
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      ∃ L : Π x : M, (TangentSpace I x ⧸ D x) →ₗ[𝕜] TangentSpace I x,
+        (∀ x ∈ U, ∀ w, Submodule.Quotient.mk (L x w) = w) ∧
+        ∀ p : TotalSpace (Fin r → 𝕜) (fun x ↦ TangentSpace I x ⧸ D x), p.proj ∈ U →
+          ContMDiffAt (I.prod 𝓘(𝕜, Fin r → 𝕜)) (I.prod 𝓘(𝕜, E)) n
+            (fun p ↦ (⟨p.proj, L p.proj p.snd⟩ : TangentBundle I M)) p :=
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  hD.hasLocalContMDiffSubbundleFrames.exists_contMDiffAt_linearMap_mk_eq (by simpa using hr) x₀
 
 omit [CompleteSpace 𝕜] [IsManifold I (n + 1) M] in
 include hD hr in

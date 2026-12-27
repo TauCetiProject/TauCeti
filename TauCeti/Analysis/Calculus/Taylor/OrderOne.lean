@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Taylor's formula of order one with integral remainder
@@ -25,13 +25,12 @@ suffice, one-sided at the endpoints
 (`TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt`). It follows
 from the fundamental theorem of calculus and an integration by parts against `r ↦ t - r`.
 
-Conversely, the remainder term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a function `A` continuous on a
-compact interval `[a, b]` containing `t₀` has derivative `∫_{t₀}^τ A r dr` within `[a, b]` at
-every `τ ∈ [a, b]` (`TauCeti.intervalIntegral.hasDerivWithinAt_integral_sub_smul`), and that
-primitive in turn has derivative `A τ` within `[a, b]`
-(`TauCeti.intervalIntegral.hasDerivWithinAt_integral`, in
-`TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus`). So the remainder term is twice
-differentiable within `[a, b]` with second derivative `A`.
+Conversely, let `A` be continuous on an interval `s` containing `t₀`, with values in any
+real normed space. At every `τ ∈ s` the remainder term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr` has
+derivative `∫_{t₀}^τ A r dr` within `s` (`ContinuousOn.hasDerivWithinAt_integral_sub_smul`).
+When the codomain is complete, this primitive in turn has derivative `A τ` within `s`
+(`ContinuousOn.hasDerivWithinAt_integral`, in
+`TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus`).
 
 ## Main declarations
 
@@ -41,11 +40,12 @@ differentiable within `[a, b]` with second derivative `A`.
   with derivatives within `[t₀, t]`.
 * `TauCeti.intervalIntegral.intervalIntegrable_sub_smul`: the integrand of the remainder term is
   interval integrable.
-* `TauCeti.intervalIntegral.hasDerivWithinAt_integral_sub_smul`: the derivative of the remainder
+* `ContinuousOn.hasDerivWithinAt_integral_sub_smul`: the derivative of the remainder
   term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr`.
 * `ContDiff.contDiff_integral_sub_smul` and `Continuous.deriv_integral_sub_smul`: the second
-  primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a `Cⁿ` function `g` is `Cⁿ⁺²`, with derivative
-  `t ↦ ∫ s in T..t, g s`, so it vanishes with its derivative at `T` and has second derivative `g`.
+  primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a `Cⁿ` function `g` into any real normed space
+  is `Cⁿ⁺²`, with derivative `t ↦ ∫ s in T..t, g s`. Both vanish at `T`. When the codomain is
+  complete, the second derivative is `g`.
 -/
 
 public section
@@ -64,27 +64,33 @@ theorem intervalIntegrable_sub_smul {v : ℝ → X} {t₀ t : ℝ} (hv : Continu
     IntervalIntegrable (fun r ↦ (t - r) • v r) volume t₀ t :=
   ((continuous_const.sub continuous_id).continuousOn.smul hv).intervalIntegrable
 
-variable [CompleteSpace X]
-
-/-- Within a compact interval `[a, b]` containing the base point `t₀`, the remainder term
-`σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a continuous `A` has derivative `∫_{t₀}^τ A r dr` at `τ`. -/
-theorem hasDerivWithinAt_integral_sub_smul {A : ℝ → X} {a b t₀ τ : ℝ}
-    (hA : ContinuousOn A (Icc a b)) (ht₀ : t₀ ∈ Icc a b) (hτ : τ ∈ Icc a b) :
-    HasDerivWithinAt (fun σ ↦ ∫ r in t₀..σ, (σ - r) • A r) (∫ r in t₀..τ, A r) (Icc a b) τ := by
-  have hrA : ContinuousOn (fun r ↦ r • A r) (Icc a b) := continuousOn_id.smul hA
-  -- On `[a, b]`, `∫_{t₀}^σ (σ - r) A r dr = σ ∫_{t₀}^σ A r dr - ∫_{t₀}^σ r A r dr`.
-  have hsplit (σ : ℝ) (hσ : σ ∈ Icc a b) : ∫ r in t₀..σ, (σ - r) • A r =
+/-- Within any interval `s` containing the base point `t₀`, the remainder term
+`σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a continuous `A` has derivative `∫_{t₀}^τ A r dr` at each
+`τ ∈ s`. -/
+theorem _root_.ContinuousOn.hasDerivWithinAt_integral_sub_smul {A : ℝ → X} {s : Set ℝ}
+    [hs : s.OrdConnected] {t₀ τ : ℝ}
+    (hA : ContinuousOn A s) (ht₀ : t₀ ∈ s) (hτ : τ ∈ s) :
+    HasDerivWithinAt (fun σ ↦ ∫ r in t₀..σ, (σ - r) • A r) (∫ r in t₀..τ, A r) s τ := by
+  by_cases hX : CompleteSpace X
+  case neg =>
+    simp only [_root_.intervalIntegral.integral_of_not_completeSpace hX]
+    exact (hasDerivAt_const _ _).hasDerivWithinAt
+  have hrA : ContinuousOn (fun r ↦ r • A r) s := continuousOn_id.smul hA
+  -- On `s`, `∫_{t₀}^σ (σ - r) A r dr = σ ∫_{t₀}^σ A r dr - ∫_{t₀}^σ r A r dr`.
+  have hsplit (σ : ℝ) (hσ : σ ∈ s) : ∫ r in t₀..σ, (σ - r) • A r =
       σ • (∫ r in t₀..σ, A r) - ∫ r in t₀..σ, r • A r := by
     have h₁ : IntervalIntegrable (fun r ↦ σ • A r) volume t₀ σ :=
-      (continuousOn_const.smul (hA.mono (uIcc_subset_Icc ht₀ hσ))).intervalIntegrable
+      (continuousOn_const.smul (hA.mono (hs.uIcc_subset ht₀ hσ))).intervalIntegrable
     simp_rw [sub_smul]
     rw [_root_.intervalIntegral.integral_sub h₁
-      (hrA.mono (uIcc_subset_Icc ht₀ hσ)).intervalIntegrable,
+      (hrA.mono (hs.uIcc_subset ht₀ hσ)).intervalIntegrable,
       _root_.intervalIntegral.integral_smul]
-  have h := ((hasDerivWithinAt_id τ (Icc a b)).smul (hasDerivWithinAt_integral hA ht₀ hτ)).sub
-    (hasDerivWithinAt_integral hrA ht₀ hτ)
+  have h := ((hasDerivWithinAt_id τ s).smul (hA.hasDerivWithinAt_integral ht₀ hτ)).sub
+    (hrA.hasDerivWithinAt_integral ht₀ hτ)
   refine (h.congr hsplit (hsplit τ hτ)).congr_deriv ?_
   simp
+
+variable [CompleteSpace X]
 
 /-- **Taylor's formula of order one with one-sided derivatives**: if `a' = b` and `b' = c` within
 `[t₀, t]`, with `c` continuous there, then
@@ -125,7 +131,7 @@ end TauCeti
 
 section SecondPrimitive
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {g : ℝ → E}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℝ → E}
 
 /-- The second primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a continuous `g`, which vanishes with
 its derivative at `T`, has derivative `∫ s in T..t, g s`. -/
@@ -137,11 +143,8 @@ theorem Continuous.hasDerivAt_integral_sub_smul (hg : Continuous g) (T t : ℝ) 
     rw [intervalIntegral.integral_symm, ← intervalIntegral.integral_neg]
     simp_rw [← neg_smul, neg_sub]
   rw [heq]
-  exact (TauCeti.intervalIntegral.hasDerivWithinAt_integral_sub_smul (a := min T t - 1)
-    (b := max T t + 1) hg.continuousOn ⟨by linarith [min_le_left T t], by
-      linarith [le_max_left T t]⟩ ⟨by linarith [min_le_right T t], by
-      linarith [le_max_right T t]⟩).hasDerivAt
-    (Icc_mem_nhds (by linarith [min_le_right T t]) (by linarith [le_max_right T t]))
+  exact (hg.continuousOn.hasDerivWithinAt_integral_sub_smul (mem_univ T)
+    (mem_univ t)).hasDerivAt Filter.univ_mem
 
 /-- The derivative of the second primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a continuous `g`
 is the primitive `t ↦ ∫ s in T..t, g s`. -/
@@ -159,6 +162,6 @@ theorem ContDiff.contDiff_integral_sub_smul {n : ℕ∞} (hg : ContDiff ℝ n g)
   exact contDiff_succ_iff_deriv.2
     ⟨fun t ↦ (hg.continuous.hasDerivAt_integral_sub_smul T t).differentiableAt, by simp,
       hg.continuous.deriv_integral_sub_smul T ▸
-        intervalIntegral.contDiff_primitive_of_contDiff hg T⟩
+        hg.contDiff_add_one_integral T⟩
 
 end SecondPrimitive

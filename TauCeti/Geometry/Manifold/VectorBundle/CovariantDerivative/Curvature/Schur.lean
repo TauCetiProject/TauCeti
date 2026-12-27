@@ -46,8 +46,6 @@ public section
 open Bundle
 open scoped ContDiff InnerProductSpace Manifold Topology
 
-noncomputable section
-
 namespace CovariantDerivative
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

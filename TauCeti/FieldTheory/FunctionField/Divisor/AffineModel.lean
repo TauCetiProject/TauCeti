@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.ClassGroup
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+-- Proof-only: the multiplicity of a prime ideal in a different one is zero.
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The affine-model bridge at divisor level
@@ -58,6 +60,8 @@ of the model computes divisors on its chart.
 
 * `TauCeti.Divisor.fractionalIdealDivisor_finiteChartEquivFractionalIdeal`: the divisor of the
   associated fractional ideal is the restriction to the model.
+* `TauCeti.Divisor.coeff_ofPoint_ofPrime_eq_multiplicity`: the coefficients of the divisor of a
+  prime of the model are multiplicities of ideals.
 * `TauCeti.Divisor.restrict_principal`: restriction carries principal divisors to principal
   divisors.
 * `TauCeti.Divisor.classGroupHom_surjective`: the induced map on class groups is surjective.
@@ -180,6 +184,19 @@ theorem restrict_surjective : Function.Surjective (restrict (k := k) (F := F) R)
 theorem restrict_ofPoint_ofPrime (𝔭 : HeightOneSpectrum R) :
     restrict R (WeilDivisor.ofPoint (Place.ofPrime k F 𝔭)) = WeilDivisor.ofPoint 𝔭 :=
   WeilDivisor.pullback_ofPoint _ 𝔭
+
+/-- The coefficient of the divisor of a prime `𝔭` of the model at the place of a prime `𝔮` is the
+multiplicity of `𝔮` in `𝔭`: it is `1` if `𝔮 = 𝔭` and `0` otherwise. This reads the divisor of a
+product of prime ideals off its factorisation. -/
+theorem coeff_ofPoint_ofPrime_eq_multiplicity (𝔭 𝔮 : HeightOneSpectrum R) :
+    (WeilDivisor.ofPoint (Place.ofPrime k F 𝔭)).coeff (Place.ofPrime k F 𝔮) =
+      multiplicity 𝔮.asIdeal 𝔭.asIdeal := by
+  rcases eq_or_ne 𝔮 𝔭 with rfl | h
+  · rw [WeilDivisor.coeff_ofPoint_self, multiplicity_self
+      (FiniteMultiplicity.of_prime_left 𝔮.prime 𝔮.ne_bot), Nat.cast_one]
+  · rw [WeilDivisor.coeff_ofPoint_of_ne ((Place.ofPrime_injective k F).ne h),
+      Ideal.multiplicity_eq_zero_of_isPrime_ne 𝔭.ne_bot fun h' ↦ h (HeightOneSpectrum.ext h'),
+      Nat.cast_zero]
 
 /-- A place at which some element of the model has a pole contributes nothing to the finite
 chart. -/

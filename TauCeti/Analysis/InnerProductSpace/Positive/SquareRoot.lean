@@ -209,6 +209,10 @@ theorem IsPositive.eq_operatorAbs {A : E →ₗ[𝕜] F} {S : E →ₗ[𝕜] E} 
     (h : S ∘ₗ S = A.adjoint ∘ₗ A) : S = A.operatorAbs :=
   (isPositive_adjoint_comp_self A).sqrt_unique hS h
 
+/-- A positive endomorphism is its own modulus: `|S| = S`. -/
+theorem IsPositive.operatorAbs_eq {S : E →ₗ[𝕜] E} (hS : S.IsPositive) : S.operatorAbs = S :=
+  (hS.eq_operatorAbs (by rw [hS.isSymmetric.adjoint_eq])).symm
+
 /-- The modulus and the original map have the same pointwise norms. -/
 @[simp]
 theorem norm_operatorAbs_apply (A : E →ₗ[𝕜] F) (x : E) :

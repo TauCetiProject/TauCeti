@@ -182,26 +182,19 @@ theorem localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation [NormedAddC
   set w := (oV.toHomologicalOrientation hV 0).val
   set τc := h.tubeContinuousMap
   have hs := h.tubeContinuousMap_preimage_subset s
-  -- The product orientation at `(s, 0)` is the Koszul sign times the local cross product.
-  have hEV : finrank ℝ (E × V) = m + 1 + k + 1 := by rw [finrank_prod, hE, hV]; omega
+  -- The product of the local orientations at `(s, 0)` is the restricted local cross product, and
+  -- the tube carries it to the Koszul sign times the local orientation of `M` at `f s`.
   have hprod := HomologicalOrientation.coe_prod_apply hE (oS.toHomologicalOrientation hE)
     (oV.toHomologicalOrientation hV) (s, 0)
-  rw [Manifold.Orientation.coe_prod_toHomologicalOrientation_apply hE hV oS oV (s, 0)] at hprod
-  -- The tube carries the product orientation at `(s, 0)` to that of `M` at `f s`: its local index
-  -- there is its orientation sign, `1`.
   have hs' : τc ⁻¹' {f s} ⊆ {(s, 0)} := hs.trans singleton_prod_singleton.subset
-  have hloc := (HomologicalOrientation.localIndex_eq_iff_of_preimage_subset
-    ((oS.prod oV).toHomologicalOrientation hEV) (oM.toHomologicalOrientation hF) hF τc
-    (h.apply_zero s) hs').1
-    ((Manifold.Orientation.localIndex_toHomologicalOrientation hEV hF (oS.prod oV) oM τc
-      hτ.isInvertible_mfderiv).trans (Manifold.Orientation.orientationSign_eq_one_iff.2 hτ))
-  rw [one_smul] at hloc
   have hA : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) τc hs (m + 1 + (k + 1))
       (localHomologyCross {s} ({0} : Set V) (m + 1) (k + 1) (u ⊗ₜ w)) =
       ((-1 : ℤ) ^ ((m + 1) * (k + 1))) • (oM.toHomologicalOrientation hF (f s)).val := by
     rw [← localHomologyRestriction_comp_localHomologyMap _ τc singleton_prod_singleton.ge hs',
-      ConcreteCategory.comp_apply, ← hprod, map_zsmul]
-    exact congrArg _ hloc
+      ConcreteCategory.comp_apply, ← hprod]
+    open Manifold.Orientation in
+    exact localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt hE hV hF oS oV
+      oM τc (h.apply_zero s) hs' hτ
   -- The shuffle local cross product of the tube is the cubical one.
   have hB := singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross_zero s hV y w
   have hu : (TopPair.ofSubset ({s}ᶜ : Set (TopCat.of S))).singularHomologyπ

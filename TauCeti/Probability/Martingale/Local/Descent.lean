@@ -14,12 +14,16 @@ public import TauCeti.Probability.Process.CountableLevelLocalizer
 /-!
 # Descent of continuous local martingales to smaller filtrations
 
-On a finite measure space, an `ℝ≥0`-indexed process strongly adapted to a smaller filtration
-with almost surely continuous paths remains a native local martingale there if it is a native
-local martingale in a larger filtration on the same measure space. Neither filtration needs
-completeness or right continuity. The conclusion supplies
+On a finite measure space, consider a process strongly adapted to a smaller filtration whose paths
+are almost surely continuous, with the same value at a time as at any time it covers. It remains a
+native local martingale there if it is a native local martingale in a larger filtration on the same
+measure space. Neither filtration needs completeness or right continuity. The conclusion supplies
 actual stopping times of the smaller filtration, not just martingale versions of stopped paths.
 This allows constructions made with extra information to be used on the original filtration.
+
+The time index is any second-countable conditionally complete linear order with a least element and
+the order topology. The condition on covering pairs is void on a densely ordered index such as
+`ℝ≥0`. In general, together with continuity, it says that the paths are càdlàg without jumps.
 
 Centering at the initial value preserves native locality without any initial moment assumption.
 Countable-range level localizers constructed in the smaller filtration bound the centered
@@ -39,31 +43,36 @@ back unchanged.
 public section
 
 open Filter MeasureTheory ProbabilityTheory Set
-open scoped NNReal Topology
+open scoped Topology
 
 namespace MeasureTheory
 
-variable {Ω E : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {ℱ 𝒢 : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → E}
+variable {ι Ω E : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+  [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {ℱ 𝒢 : Filtration ι m} {X : ι → Ω → E}
 
-/-- On a finite measure space, an `ℝ≥0`-indexed process strongly adapted to a smaller
-filtration with almost surely continuous paths is a native local martingale there whenever
-it is one in a larger filtration on the same measure space. No usual conditions or
-integrability of the initial value are assumed. -/
+/-- On a finite measure space, a process strongly adapted to a smaller filtration whose paths are
+almost surely continuous, with the same value at a time as at any time it covers, is a native local
+martingale there whenever it is one in a larger filtration on the same measure space. No usual
+conditions or integrability of the initial value are assumed. On a densely ordered index, the
+condition `hcov` on covering pairs is void. -/
 theorem StronglyAdapted.locally_martingale_of_le (hX : StronglyAdapted ℱ X)
-    (hc : ∀ᵐ ω ∂P, Continuous (X · ω)) (hFG : ∀ t, ℱ t ≤ 𝒢 t)
+    (hc : ∀ᵐ ω ∂P, Continuous (X · ω)) (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → X t ω = X s ω)
+    (hFG : ∀ t, ℱ t ≤ 𝒢 t)
     (hlocal : Locally (fun Y ↦ Martingale Y 𝒢 P) 𝒢 X P) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
   classical
   -- The centering dictionary handles arbitrary initial values without extra cutoffs here.
-  apply ((hX 0).locally_martingale_sub_initialValue_iff (P := P) (ℱ := ℱ) (X := X)).mp
-  let Y (t : ℝ≥0) (ω : Ω) := X t ω - X 0 ω
-  have hY : StronglyAdapted ℱ Y := fun t ↦ (hX t).sub ((hX 0).mono (ℱ.mono bot_le))
+  apply ((hX ⊥).locally_martingale_sub_initialValue_iff (P := P) (ℱ := ℱ) (X := X)).mp
+  let Y (t : ι) (ω : Ω) := X t ω - X ⊥ ω
+  have hY : StronglyAdapted ℱ Y := fun t ↦ (hX t).sub ((hX ⊥).mono (ℱ.mono bot_le))
   have hcY : ∀ᵐ ω ∂P, Continuous (Y · ω) :=
     hc.mono fun ω hω ↦ hω.sub continuous_const
+  have hcovY : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω :=
+    hcov.mono fun ω hω s t hst ↦ by simp only [Y, hω s t hst]
   obtain ⟨η, hη, hcount, _, hbound⟩ :=
-    hY.exists_isLocalizingSequence_countable_range_level hcY
+    hY.exists_isLocalizingSequence_countable_range_level hcY hcovY
   let Z (n : ℕ) := stopIndicator (η n) Y
   have hZF (n : ℕ) : StronglyAdapted ℱ (Z n) := by
     intro t
@@ -90,20 +99,22 @@ theorem StronglyAdapted.locally_martingale_of_le (hX : StronglyAdapted ℱ X)
   exact ((hZF n).martingale_iff_setIntegral_eq (fun t ↦ hm.integrable t)).2
     (fun s t hst B hB ↦ hm.setIntegral_eq hst (hFG s _ hB))
 
-/-- On a finite measure space, an `ℝ≥0`-indexed process strongly adapted to `ℱ` with
-`P`-almost surely continuous paths is a native local martingale for `(ℱ, P)` if it is a
-native local martingale for a larger filtration `𝒢` on `(NullMeasurableSpace Ω P, P.completion)`.
+/-- On a finite measure space, a process strongly adapted to `ℱ` whose paths are `P`-almost surely
+continuous, with the same value at a time as at any time it covers, is a native local martingale for
+`(ℱ, P)` if it is a native local martingale for a larger filtration `𝒢` on
+`(NullMeasurableSpace Ω P, P.completion)`. On a densely ordered index, the condition `hcov` on
+covering pairs is void.
 The resulting localizing times are stopping times of the original raw filtration `ℱ`. -/
 theorem StronglyAdapted.locally_martingale_of_le_completion (hX : StronglyAdapted ℱ X)
-    (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
-    {𝒢 : Filtration ℝ≥0 (inferInstance : MeasurableSpace (NullMeasurableSpace Ω P))}
+    (hc : ∀ᵐ ω ∂P, Continuous (X · ω)) (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → X t ω = X s ω)
+    {𝒢 : Filtration ι (inferInstance : MeasurableSpace (NullMeasurableSpace Ω P))}
     (hFG : ∀ t, ℱ t ≤ 𝒢 t)
-    (hlocal : @Locally ℝ≥0 (NullMeasurableSpace Ω P) E _ _ _ _ _ _
+    (hlocal : @Locally ι (NullMeasurableSpace Ω P) E _ _ _ _ _ _
       (fun Y ↦ Martingale Y 𝒢 P.completion) 𝒢 X P.completion) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
   apply ProbabilityTheory.Locally.martingale_completion_iff.mp
   exact StronglyAdapted.locally_martingale_of_le (P := P.completion) (𝒢 := 𝒢)
     ((stronglyAdapted_monoAmbient_iff _).mpr hX)
-    (hc.filter_mono P.ae_completion.le) hFG hlocal
+    (hc.filter_mono P.ae_completion.le) (hcov.filter_mono P.ae_completion.le) hFG hlocal
 
 end MeasureTheory

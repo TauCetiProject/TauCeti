@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.CoeffAction
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
 import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 
@@ -44,6 +45,8 @@ construction of Galois conjugates of modular forms that controls their poles on 
 * `TauCeti.modularFunctionCoeffAction_mem_holomorphicSubalgebra_iff` and
   `TauCeti.forall_ne_infty_modularFunctionCoeffAction_iff`: the automorphisms of `ℂ`, acting
   through the Fourier coefficients, preserve `𝒪(Y(N))`.
+* `TauCeti.forall_ne_infty_unop_modularFunctionFieldGLAction_iff`: the action of `GL(2, ℤ/Nℤ)` on
+  the field `F_N` of modular functions with coefficients in `ℚ(ζ_N)` preserves holomorphy on `ℍ`.
 
 ## References
 
@@ -55,6 +58,7 @@ public noncomputable section
 
 open CongruenceSubgroup MulOpposite Subgroup.CompactifiedQuotient UpperHalfPlane
 open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction OnePoint
+open Matrix.GeneralLinearGroup (det)
 open scoped MatrixGroups ModularForm
 
 namespace TauCeti
@@ -146,16 +150,6 @@ theorem compactifiedQuotientComap_jMeromorphicFunction_mem_holomorphicSubalgebra
     ModularGroup.holomorphicSubalgebra_range_ofQuotient_eq_adjoin]
   exact Algebra.self_mem_adjoin_singleton ℂ _
 
-omit [NeZero N] in
-/-- A function on `X(N)` is holomorphic on `Y(N)` exactly when it has no pole at the orbit of any
-point of the upper half-plane. -/
-private theorem mem_holomorphicSubalgebra_range_ofQuotient_iff
-    {F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient} :
-    F ∈ holomorphicSubalgebra (Set.range ofQuotient) ↔
-      ∀ τ : ℍ, F (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range]
-  exact ⟨fun h τ ↦ h _, fun h p ↦ Quotient.inductionOn p h⟩
-
 /-- **The modular functions holomorphic on `Y(N)` are the integral closure of `ℂ[j]`.** A
 meromorphic function on `X(N)` is integral over the ring of polynomials in `j` exactly when it
 has no pole on `Y(N)`. -/
@@ -177,5 +171,23 @@ theorem modularFunctionCoeffAction_mem_holomorphicSubalgebra_iff (σ : ℂ ≃+*
   rw [mem_holomorphicSubalgebra_range_ofQuotient_iff,
     mem_holomorphicSubalgebra_range_ofQuotient_iff]
   exact forall_ne_infty_modularFunctionCoeffAction_iff σ F
+
+/-- **`GL(2, ℤ/Nℤ)` preserves holomorphy on `ℍ`.** For `γ ∈ GL(2, ℤ/Nℤ)` and `F ∈ F_N`, the function
+`F^γ` has no pole on the upper half-plane exactly when `F` has none. -/
+@[simp]
+theorem forall_ne_infty_unop_modularFunctionFieldGLAction_iff
+    (γ : GL (Fin 2) (ZMod N)) {F : modularFunctionField N} :
+    (∀ τ : ℍ, (unop (modularFunctionFieldGLAction N γ) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) ≠ ∞) ↔
+      ∀ τ : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
+  -- `γ` acts by the fractional linear map of its special linear factor, then by `diag(1, d)`.
+  obtain ⟨σ, hσ⟩ := (det γ).exists_ringEquiv_apply_stdAddChar_one
+  rw [unop_modularFunctionFieldGLAction_apply, coe_modularFunctionFieldDiagAction_apply (σ := σ) hσ,
+    forall_ne_infty_modularFunctionCoeffAction_iff, coe_unop_modularFunctionFieldActionZMod_apply,
+    ← mem_holomorphicSubalgebra_range_ofQuotient_iff,
+    unop_modularFunctionActionZMod_mem_holomorphicSubalgebra_iff,
+    mem_holomorphicSubalgebra_range_ofQuotient_iff]
 
 end TauCeti

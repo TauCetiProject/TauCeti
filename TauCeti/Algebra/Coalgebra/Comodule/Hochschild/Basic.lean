@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.RingTheory.Bialgebra.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 
 /-!
@@ -34,6 +35,7 @@ followed by the cofree coaction on the last factor and the map appending the uni
 ## Main declarations
 
 * `TauCeti.Comodule.hochschildCochains`: the module of Hochschild `n`-cochains.
+* `TauCeti.Comodule.flat_hochschildCochains`: the cochains are flat if `M` and `H` are flat.
 * `TauCeti.Comodule.hochschildCoface`: the cofaces.
 * `TauCeti.Comodule.hochschildCodegeneracy`: the codegeneracies.
 * `TauCeti.Comodule.hochschildCoface_comp_hochschildCoface`,
@@ -80,6 +82,23 @@ theorem hochschildCochains_zero : hochschildCochains R H M 0 = ModuleCat.of R M 
 theorem hochschildCochains_succ (n : ℕ) :
     hochschildCochains R H M (n + 1) = ModuleCat.of R (hochschildCochains R H M n ⊗[R] H) :=
   (rfl)
+
+/-- The cochains of a subsingleton comodule are subsingletons in every degree. -/
+instance [Subsingleton M] (n : ℕ) :
+    Subsingleton (hochschildCochains.{u, v, max v w} R H M n) := by
+  induction n with
+  | zero => exact inferInstanceAs (Subsingleton M)
+  | succ k ih =>
+    -- The successor cochain module is the tensor product bundled by `ModuleCat.of`.
+    exact inferInstanceAs (Subsingleton (hochschildCochains.{u, v, max v w} R H M k ⊗[R] H))
+
+/-- The Hochschild cochains of a flat module are flat if `H` is flat. -/
+instance flat_hochschildCochains [Module.Flat R H] [Module.Flat R M] :
+    ∀ n, Module.Flat R (hochschildCochains R H M n)
+  | 0 => inferInstanceAs (Module.Flat R M)
+  | n + 1 =>
+    have := flat_hochschildCochains n
+    inferInstanceAs (Module.Flat R (hochschildCochains R H M n ⊗[R] H))
 
 variable [Coalgebra R H]
 

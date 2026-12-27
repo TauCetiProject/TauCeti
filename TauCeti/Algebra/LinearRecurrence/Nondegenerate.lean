@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.GroupTheory.OrderOfElement.PowInjective
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -112,20 +113,12 @@ theorem isNondegenerate_iff_pow (E : LinearRecurrence K) :
         θ ∈ E.charPoly.rootSet (AlgebraicClosure K) →
         θ' ∈ E.charPoly.rootSet (AlgebraicClosure K) →
         θ ≠ θ' → ∀ n : ℕ, 0 < n → θ ^ n ≠ θ' ^ n := by
-  constructor
-  · intro h
-    refine ⟨h.1, fun {_ _} hθ hθ' hne n hn heq ↦ ?_⟩
-    apply h.2 hθ hθ' hne
-    exact isOfFinOrder_iff_pow_eq_one.mpr
-      ⟨n, hn, by rw [div_pow, heq, div_self (pow_ne_zero _ (h.root_ne_zero hθ'))]⟩
-  · rintro ⟨h0, h⟩
-    refine ⟨h0, fun {θ θ'} hθ hθ' hne hfin ↦ ?_⟩
-    obtain ⟨n, hn, heq⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-    rw [div_pow] at heq
-    have hden : θ' ^ n ≠ (0 : AlgebraicClosure K) := by
-      intro hz
-      simp [hz] at heq
-    exact h hθ hθ' hne n hn ((div_eq_one_iff_eq hden).mp heq)
+  have key := TauCeti.forall_injOn_pow_iff_pairwise_not_isOfFinOrder_div
+    (E.charPoly.rootSet (AlgebraicClosure K))
+  refine and_congr_right fun _ ↦ ⟨fun h θ θ' hθ hθ' hne n hn heq ↦ ?_, fun h ↦ ?_⟩
+  · exact hne (key.mpr (fun x hx y hy hxy ↦ h hx hy hxy) n hn hθ hθ' heq)
+  · intro θ θ' hθ hθ' hne
+    exact key.mp (fun n hn x hx y hy heq ↦ by_contra fun hxy ↦ h hx hy hxy n hn heq) hθ hθ' hne
 
 /-- When the characteristic polynomial splits over the coefficient field, nondegeneracy
 can be checked there. In particular this applies over an algebraically closed field without

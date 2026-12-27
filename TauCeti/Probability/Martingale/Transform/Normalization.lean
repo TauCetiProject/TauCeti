@@ -88,8 +88,8 @@ variable {Ω E Y : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- **Normalized coefficients of a martingale transform.** Let `ℱ` be a σ-finite filtration indexed
 by `ℤ` and let `v j : Ω → E →L[ℝ] Y` be predictable coefficient fields: `ω ↦ v j ω x` is strongly
-`ℱ (j - 1)`-measurable for every `x`. There are predictable fields `v' j`, each equal pointwise to
-`v j` or to `0`, such that
+`ℱ (j - 1)`-measurable for every `x`. There are predictable fields `v' j`, each the restriction
+`(N j).indicator (v j)` of `v j` to an `ℱ (j - 1)`-measurable set `N j`, such that
 
 * `v' j` vanishes almost everywhere on every `ℱ (j - 1)`-measurable set on which `ℱ j` adds no
   sets modulo null sets;
@@ -102,7 +102,8 @@ by `ℤ` and let `v j : Ω → E →L[ℝ] Y` be predictable coefficient fields:
 theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ → Ω → E →L[ℝ] Y)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x) :
     ∃ v' : ℤ → Ω → E →L[ℝ] Y, (∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v' j ω x) ∧
-      (∀ j ω, v' j ω = v j ω ∨ v' j ω = 0) ∧
+      (∃ N : ℤ → Set Ω, (∀ j, MeasurableSet[ℱ (j - 1)] (N j)) ∧
+        ∀ j, v' j = (N j).indicator (v j)) ∧
       (∀ j A, MeasurableSet[ℱ (j - 1)] A → IsNonsplitting (ℱ (j - 1)) (ℱ j) μ A →
         ∀ᵐ ω ∂μ.restrict A, v' j ω = 0) ∧
       (∀ f : ℤ → Ω → E, MartingaleOnCover f ℱ μ → ∀ j,
@@ -135,11 +136,11 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
         eLpNorm (fun ω ↦ d ω • x) p μ = eLpNorm d p μ * ‖x‖ₑ :=
     ⟨funext fun ω ↦ (v j ω).map_smul _ _,
       ((hd.mono (ℱ.le j)).aestronglyMeasurable).eLpNorm_smul_const x p⟩
-  refine ⟨fun j ↦ (N j)ᶜ.indicator (v j), fun j x ↦ ?_, fun j ω ↦ ?_, fun j A hA hAs ↦ ?_,
+  refine ⟨fun j ↦ (N j)ᶜ.indicator (v j), fun j x ↦ ?_, ⟨fun j ↦ (N j)ᶜ, fun j ↦ (hNm j).compl,
+    fun _ ↦ rfl⟩, fun j A hA hAs ↦ ?_,
     fun f hf j ↦ ?_, fun j x p K hp h ↦ hbound j x ?_, fun j x p K hp hptop h ↦ hbound j x ?_⟩
   · simp_rw [ContinuousLinearMap.indicator_apply]
     exact (hv j x).indicator (hNm j).compl
-  · by_cases hω : ω ∈ N j <;> simp [hω]
   · have hAN : ∀ᵐ ω ∂μ, ω ∉ A \ N j := measure_eq_zero_iff_ae_notMem.1 (hN j A hA hAs)
     filter_upwards [ae_restrict_of_ae hAN, ae_restrict_mem (ℱ.le (j - 1) _ hA)] with ω hω hωA
     exact indicator_of_notMem (fun h ↦ hω ⟨hωA, h⟩) _
@@ -162,7 +163,7 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
 /-- **Normalized tail coefficient of a martingale transform.** Let `ℱ` be a σ-finite filtration
 indexed by `ℤ` and let `z : Ω → E →L[ℝ] Y` be a coefficient field measurable for the tail
 σ-algebra: `ω ↦ z ω x` is strongly `⨅ j, ℱ j`-measurable for every `x`. There is such a field
-`z'`, equal pointwise to `z` or to `0`, such that
+`z'`, the restriction `S.indicator z` of `z` to a tail event `S`, such that
 
 * `z'` vanishes almost everywhere on every tail event all of whose tail-measurable subsets of finite
   measure are null;
@@ -173,7 +174,7 @@ indexed by `ℤ` and let `z : Ω → E →L[ℝ] Y` be a coefficient field measu
 theorem exists_normalized_tail_coefficient [SigmaFiniteFiltration μ ℱ] (z : Ω → E →L[ℝ] Y)
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x) :
     ∃ z' : Ω → E →L[ℝ] Y, (∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z' ω x) ∧
-      (∀ ω, z' ω = z ω ∨ z' ω = 0) ∧
+      (∃ S, MeasurableSet[⨅ j, ℱ j] S ∧ z' = S.indicator z) ∧
       (∀ A, MeasurableSet[⨅ j, ℱ j] A →
         (∀ B ⊆ A, MeasurableSet[⨅ j, ℱ j] B → μ B ≠ ∞ → μ B = 0) →
         ∀ᵐ ω ∂μ.restrict A, z' ω = 0) ∧
@@ -191,11 +192,10 @@ theorem exists_normalized_tail_coefficient [SigmaFiniteFiltration μ ℱ] (z : �
   set S := (μ.trim hle).sigmaFiniteSet
   have hS : MeasurableSet[⨅ j, ℱ j] S := measurableSet_sigmaFiniteSet
   have hS₀ : MeasurableSet S := hle S hS
-  refine ⟨S.indicator z, fun x ↦ ?_, fun ω ↦ ?_, fun A hA hAfin ↦ ?_,
+  refine ⟨S.indicator z, fun x ↦ ?_, ⟨S, hS, rfl⟩, fun A hA hAfin ↦ ?_,
     fun f hf p n hp hptop hn a ha ↦ ?_, fun x p K hp0 hptop h ↦ ?_⟩
   · simp_rw [ContinuousLinearMap.indicator_apply]
     exact (hz x).indicator hS
-  · by_cases hω : ω ∈ S <;> simp [hω]
   · -- `A ∩ S` is null, since every tail event in `A` has measure `0` or `∞`.
     have hAS : μ (A ∩ S) = 0 := by
       rw [← trim_measurableSet_eq hle (hA.inter hS)]
@@ -309,7 +309,8 @@ private theorem le_mul_eLpNorm_indicator_of_transform_le
 /-- **Normalized coefficients controlled by finite tests.** Let `ℱ` be a σ-finite filtration
 indexed by `ℤ`, `z : Ω → E →L[ℝ] Y` a coefficient field measurable for the tail σ-algebra
 `⨅ j, ℱ j` and `v j : Ω → E →L[ℝ] Y` predictable coefficient fields, on each vector. There are
-fields `z'` and `v'` of the same kind, equal pointwise to `z`, `v j` or to `0`, such that
+fields `z'` and `v'` of the same kind, the restrictions `S.indicator z` and `(N j).indicator (v j)`
+of `z` to a tail event `S` and of `v j` to an `ℱ (j - 1)`-measurable set `N j`, such that
 
 * `z'` vanishes almost everywhere on the purely infinite part of the tail, and `v' j` on every
   `ℱ (j - 1)`-measurable set on which `ℱ j` adds no sets modulo null sets;
@@ -332,7 +333,9 @@ theorem exists_normalized_transform_coefficients
     ∃ (z' : Ω → E →L[ℝ] Y) (v' : ℤ → Ω → E →L[ℝ] Y),
       (∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z' ω x) ∧
       (∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v' j ω x) ∧
-      (∀ ω, z' ω = z ω ∨ z' ω = 0) ∧ (∀ j ω, v' j ω = v j ω ∨ v' j ω = 0) ∧
+      (∃ S, MeasurableSet[⨅ j, ℱ j] S ∧ z' = S.indicator z) ∧
+      (∃ N : ℤ → Set Ω, (∀ j, MeasurableSet[ℱ (j - 1)] (N j)) ∧
+        ∀ j, v' j = (N j).indicator (v j)) ∧
       (∀ A, MeasurableSet[⨅ j, ℱ j] A →
         (∀ B ⊆ A, MeasurableSet[⨅ j, ℱ j] B → μ B ≠ ∞ → μ B = 0) →
         ∀ᵐ ω ∂μ.restrict A, z' ω = 0) ∧

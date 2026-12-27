@@ -15,7 +15,10 @@ Consider a Markov chain with finite initial law on a nonempty standard Borel spa
 At step `n < T` of the reversed path, write `t = T - n`. The kernel `reversedKernel μ P T n`
 is Mathlib's `ProbabilityTheory.posterior` of the transition from `t - 1` to `t` with the
 law at `t - 1` as prior. The joint law of these two states determines the reverse transition
-up to a null set for the law at `t` (`chainPath_map_pair_pred_eq_compProd_iff`).
+up to a null set for the law at `t` (`chainPath_map_pair_pred_eq_compProd_iff`). At a state `x`
+of positive mass at time `t`, Bayes' formula evaluates it: writing `q` for the forward marginals,
+the reverse transition from `x` gives `y` the mass `q (t - 1) {y} * P (t - 1) y {x} / q t {x}`
+(`reversedKernel_apply_singleton_eq_div`).
 
 The reverse Markov property `chainPath_map_reverseIndex` from
 `TauCeti.Probability.MarkovChain.ChainPath` gives the path law started from the terminal
@@ -62,6 +65,18 @@ theorem reversedKernel_def (T n : ℕ) :
 instance (T n : ℕ) : IsMarkovKernel (reversedKernel μ P T n) := by
   rw [reversedKernel_def]
   infer_instance
+
+/-- **Bayes' formula for the reversed chain.** For `n < T`, at a state `x` of positive mass at
+forward time `T - n`, the reverse transition gives `y` the forward joint mass of `y` at time
+`T - n - 1` and `x` at time `T - n`, divided by the mass of `x`. -/
+theorem reversedKernel_apply_singleton_eq_div {T n : ℕ} (hn : n < T) {x : E}
+    (hx : chainMarginal μ P (T - n) {x} ≠ 0) (y : E) :
+    reversedKernel μ P T n x {y} =
+      chainMarginal μ P (T - n - 1) {y} * P (T - n - 1) y {x} / chainMarginal μ P (T - n) {x} := by
+  have h : T - n - 1 + 1 = T - n := by omega
+  have hx' : (P (T - n - 1) ∘ₘ chainMarginal μ P (T - n - 1)) {x} ≠ 0 := by
+    rwa [← chainMarginal_succ, h]
+  rw [reversedKernel_def, posterior_apply_singleton_eq_div hx', ← chainMarginal_succ, h]
 
 end Finite
 

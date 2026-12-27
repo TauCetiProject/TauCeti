@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
@@ -58,6 +59,8 @@ vector bundles, as the fixed points of conjugation on the complex ones.
 * `TemperedDistribution.MemSobolev.ofReal_compLp`: so does a real-linear functional `ℓ`, read as a
   complex-valued function: `ℓ` is the real part of the complex-linear functional
   `StrongDual.extendRCLike ℓ`, and the real part of `z` is `(z + conj z) / 2`.
+* `TemperedDistribution.memSobolev_iff_ofReal_re_im`: a complex `Lᵖ` function lies in `H^{s,p}`
+  exactly when its real and imaginary parts do.
 -/
 
 public section
@@ -288,6 +291,19 @@ theorem MemSobolev.ofReal_compLp (hu : MemSobolev s p (u : 𝓢'(E, F))) (ℓ : 
     ring
   rw [heq, Lp.toTemperedDistribution_smul, Lp.toTemperedDistribution_add]
   exact (hL.add hc).smul _
+
+/-- A complex `Lᵖ` function lies in the Bessel-potential space `H^{s,p}` exactly when its real and
+imaginary parts, read as complex functions, do. -/
+theorem memSobolev_iff_ofReal_re_im {u : Lp ℂ p (volume : Measure E)} :
+    MemSobolev s p (u : 𝓢'(E, ℂ)) ↔
+      MemSobolev s p ((Complex.ofRealCLM.compLp (Complex.reCLM.compLp u) :
+        Lp ℂ p (volume : Measure E)) : 𝓢'(E, ℂ)) ∧
+      MemSobolev s p ((Complex.ofRealCLM.compLp (Complex.imCLM.compLp u) :
+        Lp ℂ p (volume : Measure E)) : 𝓢'(E, ℂ)) := by
+  refine ⟨fun hu ↦ ⟨hu.ofReal_compLp _, hu.ofReal_compLp _⟩, fun ⟨hre, him⟩ ↦ ?_⟩
+  rw [← Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM u,
+    Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul]
+  exact hre.add (him.smul _)
 
 /-- An `L²` function that agrees almost everywhere with `conj u` is `star u` in `Lp`. -/
 private theorem eq_star_of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}

@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 import TauCeti.Data.Finsupp.Antidiagonal
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
 
@@ -186,7 +186,7 @@ theorem mulAlphabet_eval_single_of (t : A) {n : ℕ} (f : stableSymmetricSubmodu
   have h := apply_eq_pow_mul_apply_of_stableEsymm
     (φ := (mulAlphabet (toConv (eval A ![t]))).ofConv.comp (omega A).toAlgHom)
     (ψ := (omega A).toAlgHom) (c := algebraMap A _ t)
-    (fun r => by simp [hh, Algebra.smul_def]) (stableOmega A n f)
+    (fun r _ => by simp [hh, Algebra.smul_def]) (stableOmega A n f)
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, omega_of, stableOmega_stableOmega] at h
   rw [h, ← map_pow, Algebra.smul_def]
 

@@ -61,7 +61,9 @@ namespace TauCeti
 
 attribute [local instance] Complex.finrank_real_complex_fact
 
-variable {ι : Type} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
+section MinimalArea
+
+variable {ι : Type*} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
   {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)))
     (OnePoint ℂ × ∀ i, AddCircle (p i))}
 
@@ -91,6 +93,12 @@ theorem le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm
     (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _)) hw hpos
   rwa [SmoothForm.smul_toRoughForm, integralTopForm_smul, OnePoint.integralTopForm_fubiniStudyForm,
     mul_one] at h
+
+end MinimalArea
+
+variable {ι : Type} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
+  {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)))
+    (OnePoint ℂ × ∀ i, AddCircle (p i))}
 
 /-- **A genus-zero `J`-holomorphic map in a class of area `a` of `S²(a) × T` has exactly one
 nonconstant component.** Let `a > 0`, let `J` be an almost complex structure on `S²(a) × T` tamed
