@@ -331,7 +331,7 @@ theorem vectorFrame_twist_inl (s : SpinCStructure F V 4) {x : X} (p : s.P x) (q 
     (s.twist Q).vectorFrame b (Extend.inl μ₄ hμ₄ (FiberProd.mk p q)) = s.vectorFrame b p := by
   have h := ((s.twist Q).toFrame_mk (Extend.inl μ₄ hμ₄ (FiberProd.mk p q))).symm.trans
     ((OrthonormalFrameLift.toFrame_twist_inl s (Q := Q) _ _ _ _ _ x p q).trans (s.toFrame_mk p))
-  exact vectorFrame_eq_of_frameAt_eq (OrthonormalFrameBundle.mk_eq_mk_iff.1 h)
+  exact OrthonormalFrameLift.vectorFrame_eq_of_frameAt_eq (OrthonormalFrameBundle.mk_eq_mk_iff.1 h)
 
 /-- The comparison of half-spinor bundles read in the frames `[(p₀, q₀), 1]`, `p₀` and `q₀`:
 `[[(p₀, q₀), 1], ψ] ↦ [p₀, ψ] ⊗ [q₀, 1]`. -/

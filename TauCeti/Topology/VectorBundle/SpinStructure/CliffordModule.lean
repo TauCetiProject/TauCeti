@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Neg
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
 public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Pullback
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinearMap
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 
@@ -31,24 +31,29 @@ the Spin group of the positive form `realCliffordForm n 0`, is compared with the
 along `b` (`OrthonormalBasis.realSpinGroupEquiv`); through this comparison it acts on `W` by
 `g ↦ ρ(g)` (`TauCeti.SpinorModel`). The action is continuous and unitary, since Spin elements
 satisfy `g* g = 1` for the Clifford conjugation, which `ρ` turns into the adjoint. In positive
-rank the central element `-1` of `Spin(n)` acts by `-1` (`TauCeti.SpinorModel.negOne_smul`), so the
-action does not factor through `SO(n)`. Clifford multiplication `c(v) = ρ(ι v)` by `v ∈ V` is
-equivariant when `Spin(n)` acts on `V` by the rotation `v ↦ g v g⁻¹` of its image in the Spin group
-of `Q` (`TauCeti.SpinorModel.smul_cliffordMul`).
+rank the central element `-1` of `Spin(n)` acts by `-1` (`TauCeti.SpinorModel.negOne_smul`), so for
+`W ≠ 0` the action does not factor through `SO(n)`. Clifford multiplication
+`c(v) = ρ(ι v)` by `v ∈ V` is equivariant when `Spin(n)` acts on `V` by the rotation `v ↦ g v g⁻¹`
+of its image in the Spin group of `Q` (`TauCeti.SpinorModel.smul_cliffordMul`).
 
 **The spinor bundle.** The associated bundle `S = P ×_{Spin(n)} W`
 (`TauCeti.SpinStructure.spinorBundle`) is a Hermitian vector bundle of complex rank `dim_ℂ W`.
 A point `p` of `P` over `x` gives an orthonormal frame `ℝⁿ ≃ E x`
-(`TauCeti.OrthonormalFrameLift.frameAt`), and Clifford multiplication
+(`TauCeti.OrthonormalFrameLift.frameAt`), hence through `b` a linear isometry `κ_p : E x ≃ V`
+(`TauCeti.OrthonormalFrameLift.vectorFrame`), and Clifford multiplication
 `c(v) : S_x → S_x` by `v ∈ E x` (`TauCeti.SpinStructure.cliffordMul`) is model Clifford
-multiplication by the vector of `V` with the coordinates of `v` in that frame:
-`c(v) [p, ψ] = [p, c(b(p⁻¹ v)) ψ]` (`TauCeti.SpinStructure.cliffordMul_mk`). This does not depend
-on `p`, because the frame of `p • g` is the frame of `p` precomposed with the rotation of `g`
-(`TauCeti.SpinStructure.toLp_spinVectorAction_frameAt_smul_symm`). It satisfies the Clifford
-relation `c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`, and each `c(v)` is skew-adjoint and scales norms
-by `‖v‖`.
-For the irreducible module `W` of the complexified Clifford algebra this is the complex spinor
-bundle of `s`; Lawson and Michelsohn associate such a spinor bundle to every Clifford module `W`.
+multiplication by `κ_p v`: `c(v) [p, ψ] = [p, c(κ_p v) ψ]`
+(`TauCeti.SpinStructure.cliffordMul_mk`). This does not depend on `p`, because model Clifford
+multiplication is equivariant and `κ_p` is `κ_{p • g}` followed by the rotation of `g`
+(`TauCeti.OrthonormalFrameLift.vectorFrame_smul`); it is the case of Clifford modules of the
+multiplication by vectors `TauCeti.OrthonormalFrameLift.vectorBilinearMap`, which also gives its
+naturality. It satisfies the Clifford relation `c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`, and each `c(v)`
+is skew-adjoint and scales norms by `‖v‖`.
+
+For an irreducible module `W` of the complexified Clifford algebra this is the complex spinor
+bundle of `s`. For even `n` such a `W` is unique up to isomorphism; for odd `n` there are two, which
+agree as representations of `Spin(n)` but have Clifford multiplications of opposite sign. Lawson
+and Michelsohn associate such a spinor bundle to every Clifford module `W`.
 
 **Naturality.** An equivalence `φ : s ≃ t` of Spin structures
 (`TauCeti.OrthonormalFrameLift.Equiv`) keeps the frames of `E`, so the unitary isomorphism
@@ -195,8 +200,8 @@ instance instIsIsometricSMul :
     IsIsometricSMul (realCliffordSpinGroupZero n) (SpinorModel hQ b ρ hρ) :=
   isIsometricSMul_iff_inner_smul_smul.2 inner_smul_smul
 
-/-- **The central element `-1` of `Spin(n)` acts by `-1`** on the model spinors, in positive rank:
-the action of `Spin(n)` does not factor through `SO(n)`. -/
+/-- **The central element `-1` of `Spin(n)` acts by `-1`** on the model spinors, in positive rank.
+So for `W ≠ 0` the action of `Spin(n)` does not factor through `SO(n)`. -/
 @[simp]
 theorem negOne_smul [NeZero n] (ψ : SpinorModel hQ b ρ hρ) :
     spinGroup.negOne (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0).ne_zero • ψ =
@@ -228,6 +233,22 @@ theorem smul_cliffordMul (g : realCliffordSpinGroupZero n) (v : V) (ψ : SpinorM
   rw [toModule_smul, toModule_cliffordMul, toModule_cliffordMul, toModule_smul,
     ← mul_apply_eq_comp, ← map_mul, ← ι_spinVectorAction_apply_mul, map_mul, mul_apply_eq_comp]
 
+/-- Clifford equivariance of the model spinors, with the rotation of `v ∈ V` by `g` read in the
+coordinates of `b`: the equivariance which descends Clifford multiplication to the spinor bundle
+(`TauCeti.OrthonormalFrameLift.vectorBilinearMap_mk`). -/
+theorem smul_cliffordMul_eq_repr_symm (g : realCliffordSpinGroupZero n) (v : V)
+    (ψ : SpinorModel hQ b ρ hρ) :
+    g • cliffordMul v ψ =
+      cliffordMul (b.repr.symm (WithLp.toLp 2
+        (((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
+          (spinToSpecialOrthogonal (realCliffordForm n 0))) g (b.repr v).ofLp))) (g • ψ) := by
+  have h := b.spinVectorAction_realSpinGroupEquiv hQ g (b.repr v).ofLp
+  rw [b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
+    b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp,
+    LinearIsometryEquiv.symm_apply_apply] at h
+  rw [smul_cliffordMul, h, MonoidHom.comp_apply, Subgroup.coe_subtype,
+    coe_spinToSpecialOrthogonal_apply]
+
 /-- **The polarized Clifford relation** on the model spinors:
 `c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`. -/
 theorem cliffordMul_cliffordMul_add_swap (v w : V)
@@ -249,10 +270,9 @@ theorem cliffordMul_cliffordMul (v : V) (ψ : SpinorModel hQ b ρ hρ) :
 
 /-- **Model Clifford multiplication is skew-adjoint**: `⟪c(v) ψ, φ⟫ = -⟪ψ, c(v) φ⟫`. -/
 theorem inner_cliffordMul_left (v : V) (ψ φ : SpinorModel hQ b ρ hρ) :
-    ⟪cliffordMul v ψ, φ⟫_ℂ = -⟪ψ, cliffordMul v φ⟫_ℂ := by
-  rw [← LinearIsometryEquiv.inner_map_map toModule, ← LinearIsometryEquiv.inner_map_map toModule ψ,
-    toModule_cliffordMul, toModule_cliffordMul, ← LinearMap.adjoint_inner_right, hρ,
-    LinearMap.neg_apply, inner_neg_right]
+    ⟪cliffordMul v ψ, φ⟫_ℂ = -⟪ψ, cliffordMul v φ⟫_ℂ :=
+  (AlgHom.isGeometricClifford_iff_adjoint.2 ⟨hQ, hρ⟩).inner_map_ι_apply_left v
+    (toModule ψ) (toModule φ)
 
 /-- Model Clifford multiplication scales norms by `‖v‖`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`. -/
 theorem norm_cliffordMul (v : V) (ψ : SpinorModel hQ b ρ hρ) :
@@ -273,8 +293,10 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
 /-- The **spinor bundle** `S = P ×_{Spin(n)} W` of a Spin structure of rank `n`: the Hermitian
 vector bundle associated to its principal `Spin(n)`-bundle by the action of `Spin(n)` on a model
 Hermitian Clifford module `W` of the negative form on a real inner product space `V` with
-orthonormal basis `b` (`TauCeti.SpinorModel`). For the irreducible module of the complexified
-Clifford algebra this is the complex spinor bundle. -/
+orthonormal basis `b` (`TauCeti.SpinorModel`). For an irreducible module of the complexified
+Clifford algebra this is the complex spinor bundle. Such a module is unique up to isomorphism for
+even `n`; for odd `n` there are two, which agree as representations of `Spin(n)` but have Clifford
+multiplications of opposite sign. -/
 abbrev spinorBundle (s : SpinStructure F E n) : X → Type _ :=
   AssociatedBundle (realCliffordSpinGroupZero n) s.P (SpinorModel hQ b ρ hρ)
 
@@ -298,47 +320,25 @@ theorem mk_negOne_smul_spinorBundle [NeZero n] (s : SpinStructure F E n) {x : X}
 /-! ### Clifford multiplication -/
 
 /-- **Clifford multiplication** `c(v) : S_x → S_x` on the spinor bundle of a Spin structure, for
-`v ∈ E x`: in a frame `p` it is model Clifford multiplication by the vector of `V` whose
-coordinates in `b` are those of `v` in the orthonormal frame of `E x` at `p`
-(`TauCeti.SpinStructure.cliffordMul_mk`), which does not depend on `p`. It is defined in a chosen
-frame. -/
+`v ∈ E x`: in a frame `p` it is model Clifford multiplication by `κ_p v`, for the vector frame `κ_p`
+of `p` (`TauCeti.SpinStructure.cliffordMul_mk`), which does not depend on `p`. It is the
+multiplication by vectors `TauCeti.OrthonormalFrameLift.vectorBilinearMap` induced by model Clifford
+multiplication. -/
 def cliffordMul (s : SpinStructure F E n) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
     (b : OrthonormalBasis (Fin n) ℝ V) (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (x : X) :
     E x →ₗ[ℝ] s.spinorBundle hQ b ρ hρ x →ₗ[ℂ] s.spinorBundle hQ b ρ hρ x :=
-  let p : s.P x := Classical.arbitrary _
-  ((LinearEquiv.arrowCongr
-      (AssociatedBundle.mkLinearIsometryEquiv ℂ (realCliffordSpinGroupZero n) p).toLinearEquiv
-      (AssociatedBundle.mkLinearIsometryEquiv ℂ (realCliffordSpinGroupZero n) p).toLinearEquiv
-      ).toLinearMap.restrictScalars ℝ) ∘ₗ SpinorModel.cliffordMul ∘ₗ
-    ((s.frameAt p).symm.trans b.repr.symm).toLinearEquiv.toLinearMap
+  s.vectorBilinearMap b SpinorModel.cliffordMul x
 
-/-- **Clifford multiplication in a frame**: `c(v) [p, ψ] = [p, c(b(p⁻¹ v)) ψ]` for every point `p`
-of the principal bundle over `x`, where `p⁻¹ v` are the coordinates of `v` in the orthonormal frame
-of `E x` at `p` and `b(p⁻¹ v)` is the vector of `V` with these coordinates in `b`. -/
+/-- **Clifford multiplication in a frame**: `c(v) [p, ψ] = [p, c(κ_p v) ψ]` for every point `p`
+of the principal bundle over `x`, where `κ_p : E x ≃ V` is the vector frame of `p`
+(`TauCeti.OrthonormalFrameLift.vectorFrame`). -/
 @[simp]
 theorem cliffordMul_mk (s : SpinStructure F E n) {x : X} (p : s.P x) (v : E x)
     (ψ : SpinorModel hQ b ρ hρ) :
     s.cliffordMul hQ b ρ hρ x v (AssociatedBundle.mk _ p ψ) =
-      AssociatedBundle.mk _ p (SpinorModel.cliffordMul (b.repr.symm ((s.frameAt p).symm v)) ψ) := by
-  simp only [cliffordMul, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply,
-    LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.trans_apply,
-    AssociatedBundle.mkLinearIsometryEquiv_apply]
-  -- Compare the chosen frame `p₀` with `p = p₀ • g`.
-  generalize (Classical.arbitrary (s.P x)) = p₀
-  set g := PrincipalBundle.division (realCliffordSpinGroupZero n) p₀ p
-  have hp : op g • p₀ = p := PrincipalBundle.smul_division p₀ p
-  -- Rotating by the image of `g` in the Spin group of `Q` rotates the coordinates in `b` by `g`.
-  have hv : spinVectorAction Q (b.realSpinGroupEquiv hQ g) (b.repr.symm ((s.frameAt p).symm v)) =
-      b.repr.symm ((s.frameAt p₀).symm v) := by
-    have h := b.spinVectorAction_realSpinGroupEquiv hQ g ((s.frameAt p).symm v).ofLp
-    rw [b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
-      b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp, ← hp,
-      s.toLp_spinVectorAction_frameAt_smul_symm] at h
-    rw [← hp, h]
-  conv_rhs => rw [← hp, AssociatedBundle.mk_smul, SpinorModel.smul_cliffordMul, hp, hv]
-  exact congrArg _ (congrArg _ (AssociatedBundle.mkLinearIsometryEquiv_symm_apply_mk p₀ p ψ))
+      AssociatedBundle.mk _ p (SpinorModel.cliffordMul (s.vectorFrame b p v) ψ) :=
+  s.vectorBilinearMap_mk SpinorModel.smul_cliffordMul_eq_repr_symm p v ψ
 
 /-- **The polarized Clifford relation** on the spinor bundle:
 `c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`. -/
@@ -350,7 +350,7 @@ theorem cliffordMul_cliffordMul_add_swap (s : SpinStructure F E n) {x : X}
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [cliffordMul_mk, cliffordMul_mk, cliffordMul_mk, cliffordMul_mk, ← AssociatedBundle.mk_add,
     SpinorModel.cliffordMul_cliffordMul_add_swap, LinearIsometryEquiv.inner_map_map,
-    LinearIsometryEquiv.inner_map_map, AssociatedBundle.mk_smul_scalar]
+    AssociatedBundle.mk_smul_scalar]
 
 /-- **The Clifford relation** `c(v) c(v) = -‖v‖²` on the spinor bundle. -/
 @[simp]
@@ -359,7 +359,7 @@ theorem cliffordMul_cliffordMul (s : SpinStructure F E n) {x : X} (v : E x)
     s.cliffordMul hQ b ρ hρ x v (s.cliffordMul hQ b ρ hρ x v ψ) = ((-‖v‖ ^ 2 : ℝ) : ℂ) • ψ := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [cliffordMul_mk, cliffordMul_mk, SpinorModel.cliffordMul_cliffordMul,
-    LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, AssociatedBundle.mk_smul_scalar]
+    LinearIsometryEquiv.norm_map, AssociatedBundle.mk_smul_scalar]
 
 /-- **Clifford multiplication is skew-adjoint**: `⟪c(v) ψ, φ⟫ = -⟪ψ, c(v) φ⟫`. -/
 theorem inner_cliffordMul_left (s : SpinStructure F E n) {x : X} (v : E x)
@@ -377,7 +377,7 @@ theorem norm_cliffordMul (s : SpinStructure F E n) {x : X} (v : E x)
     ‖s.cliffordMul hQ b ρ hρ x v ψ‖ = ‖v‖ * ‖ψ‖ := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [cliffordMul_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
-    SpinorModel.norm_cliffordMul, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
+    SpinorModel.norm_cliffordMul, LinearIsometryEquiv.norm_map]
 
 /-! ### Naturality -/
 
@@ -390,11 +390,8 @@ theorem cliffordMul_associatedContinuousLinearEquiv {s t : SpinStructure F E n} 
     {x : X} (v : E x) (ψ : s.spinorBundle hQ b ρ hρ x) :
     t.cliffordMul hQ b ρ hρ x v (φ.associatedContinuousLinearEquiv ℂ (SpinorModel hQ b ρ hρ) x ψ) =
       φ.associatedContinuousLinearEquiv ℂ (SpinorModel hQ b ρ hρ) x
-        (s.cliffordMul hQ b ρ hρ x v ψ) := by
-  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, cliffordMul_mk, cliffordMul_mk,
-    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
-    OrthonormalFrameLift.Equiv.frameAt_toEquiv]
+        (s.cliffordMul hQ b ρ hρ x v ψ) :=
+  φ.vectorBilinearMap_associatedContinuousLinearEquiv SpinorModel.smul_cliffordMul_eq_repr_symm v ψ
 
 section Pullback
 
@@ -409,16 +406,8 @@ theorem cliffordMul_pullbackLinearIsometryEquiv (s : SpinStructure F E n) (f : K
     (v : E (f y)) (ψ : spinorBundle hQ b ρ hρ (s.pullback f) y) :
     s.cliffordMul hQ b ρ hρ (f y) v (AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y ψ) =
       AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
-        (cliffordMul (s.pullback f) hQ b ρ hρ y v ψ) := by
-  obtain ⟨p⟩ := s.nonempty_P (f y)
-  obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := realCliffordSpinGroupZero n)
-    (P := (s.pullback f).P) (F := SpinorModel hQ b ρ hρ) p).2 ψ
-  rw [OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, cliffordMul_mk,
-    cliffordMul_mk (s.pullback f) (x := y) p v ψ,
-    OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback,
-    OrthonormalFrameLift.frameAt_pullback]
-  -- The two sides differ only in the instances of the pullback fibre `(f *ᵖ E) y`.
-  rfl
+        (cliffordMul (s.pullback f) hQ b ρ hρ y v ψ) :=
+  s.vectorBilinearMap_pullbackLinearIsometryEquiv f SpinorModel.smul_cliffordMul_eq_repr_symm v ψ
 
 end Pullback
 
@@ -435,15 +424,8 @@ multiplication by `Φ x v` is Clifford multiplication of `s` by `v`. -/
 @[simp]
 theorem cliffordMul_map (s : SpinStructure F E n) {x : X} (v : E x)
     (ψ : s.spinorBundle hQ b ρ hρ x) :
-    cliffordMul (s.map Φ hΦ) hQ b ρ hρ x (Φ x v) ψ = s.cliffordMul hQ b ρ hρ x v ψ := by
-  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  -- The principal bundle of `s.map Φ hΦ` is `s.P` only after unfolding `map`, so its frame
-  -- formula is applied by unification rather than by `rw`.
-  refine (cliffordMul_mk (s.map Φ hΦ) (x := x) p (Φ x v) ψ).trans ?_
-  rw [OrthonormalFrameLift.frameAt_map, LinearIsometryEquiv.symm_trans,
-    LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, cliffordMul_mk]
-  -- The two sides are the same class, read in `(s.map Φ hΦ).P` and in `s.P`.
-  rfl
+    cliffordMul (s.map Φ hΦ) hQ b ρ hρ x (Φ x v) ψ = s.cliffordMul hQ b ρ hρ x v ψ :=
+  s.vectorBilinearMap_map SpinorModel.smul_cliffordMul_eq_repr_symm v ψ
 
 end Map
 

@@ -437,7 +437,7 @@ is the vector frame `κ_p` of `p`. -/
 @[simp]
 theorem vectorFrame_chargeConjInl (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
     s.chargeConj.vectorFrame b (s.chargeConjInl x p) = s.vectorFrame b p :=
-  vectorFrame_eq_of_frameAt_eq (frameAt_chargeConjInl s p)
+  OrthonormalFrameLift.vectorFrame_eq_of_frameAt_eq (frameAt_chargeConjInl s p)
 
 /-- **Charge conjugation of spinors** `ψ ↦ j ψ`: the fibrewise conjugate-linear isometric
 isomorphism `W^ε(s)_x ≃ W'^ε'(s.chargeConj)_x` from the half-spinors of a `Spinᶜ` structure of rank
