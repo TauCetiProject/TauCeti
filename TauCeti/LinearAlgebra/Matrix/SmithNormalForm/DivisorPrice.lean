@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.AbsoluteValue.LogTwo
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.WithBot
 public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.AbsoluteValue
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -107,12 +108,11 @@ private structure IsForm (v : AbsoluteValue K ℝ) (M : Matrix ι κ K) (A : Mat
     (∀ i j, v (B i j) ≤ 1) ∧ (∀ i j, v (B' i j) ≤ 1) ∧ (∀ i j, v (C i j) ≤ 1) ∧
     (∀ i j, v (C' i j) ≤ 1) ∧ M = B * A * C ∧ B' * M * C' = A
 
-/-- The diagonal of a form `A`, on its entries of absolute value larger than `ε ≥ 0`, is the
-diagonal matrix `X * M * Y` for `X` and `Y` over the valuation ring. -/
+/-- The diagonal of a form `A`, on its nonzero entries, is the diagonal matrix `X * M * Y` for `X`
+and `Y` over the valuation ring. -/
 private theorem IsForm.exists_mul_mul_eq_diagonal [DecidableEq α] [DecidableEq β]
-    {M : Matrix ι κ K} {A : Matrix α β K} (hA : IsForm v M A) {ε : ℝ} (hε : 0 ≤ ε) :
-    ∃ (X : Matrix {p : α × β // ε < v (A p.1 p.2)} ι K)
-      (Y : Matrix κ {p : α × β // ε < v (A p.1 p.2)} K),
+    {M : Matrix ι κ K} {A : Matrix α β K} (hA : IsForm v M A) :
+    ∃ (X : Matrix {p : α × β // A p.1 p.2 ≠ 0} ι K) (Y : Matrix κ {p : α × β // A p.1 p.2 ≠ 0} K),
       (∀ t i, v (X t i) ≤ 1) ∧ (∀ j t, v (Y j t) ≤ 1) ∧
         X * M * Y = diagonal fun p => A p.val.1 p.val.2 := by
   obtain ⟨-, B', -, C', -, hB', -, hC', -, hA'⟩ := hA.exists_eq
@@ -126,8 +126,8 @@ private theorem IsForm.exists_mul_mul_eq_diagonal [DecidableEq α] [DecidableEq 
   · rw [hpq]
   · -- An entry of `A` in the row of `p` and the column of `q` would force `p = q`.
     by_contra hne
-    exact hpq (Subtype.ext (Prod.ext (hA.col _ _ _ hne (v.pos_iff.1 (hε.trans_lt q.property)))
-      (hA.row _ _ _ hne (v.pos_iff.1 (hε.trans_lt p.property))).symm))
+    exact hpq (Subtype.ext (Prod.ext (hA.col _ _ _ hne q.property)
+      (hA.row _ _ _ hne p.property).symm))
 
 /-- Every matrix `Z` whose entries are within `ε ≥ 0` of those of `M` has rank at least the number
 of entries of a form of `M` of absolute value larger than `ε`. -/
@@ -135,9 +135,11 @@ private theorem IsForm.card_lt_le_rank {M : Matrix ι κ K} {A : Matrix α β K}
     (hv : IsNonarchimedean v) {ε : ℝ} (hε : 0 ≤ ε) {Z : Matrix ι κ K}
     (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) : #{p : α × β | ε < v (A p.1 p.2)} ≤ Z.rank := by
   classical
-  obtain ⟨X, Y, hX, hY, hXY⟩ := hA.exists_mul_mul_eq_diagonal hε
-  have hcard := card_lt_abv_le_rank_of_mul_mul_eq_diagonal hv hX hY hXY hε hZ
-  rwa [filter_true_of_mem fun p _ => p.property, card_univ, Fintype.card_subtype] at hcard
+  obtain ⟨X, Y, hX, hY, hXY⟩ := hA.exists_mul_mul_eq_diagonal
+  refine (card_le_card_of_surjOn Subtype.val fun p hp => ?_).trans
+    (card_lt_abv_le_rank_of_mul_mul_eq_diagonal hv hX hY hXY hε hZ)
+  have hp' : ε < v (A p.1 p.2) := by simpa using hp
+  exact ⟨⟨p, v.pos_iff.1 (hε.trans_lt hp')⟩, by simpa using hp', rfl⟩
 
 /-- **Comparison of counts.** If `A` is a form of `M` and `A'` a form of `X * M * Y`, with `X` and
 `Y` over the valuation ring, then for `ε ≥ 0` at most as many entries of `A'` as of `A` have
@@ -156,15 +158,23 @@ private theorem IsForm.card_lt_le {M : Matrix ι κ K} {A : Matrix α β K} (hA 
 
 /-- The rank of a matrix is the number of nonzero entries of a form. -/
 private theorem IsForm.rank_eq_card_ne_zero [DecidableEq K] {M : Matrix ι κ K} {A : Matrix α β K}
-    (hA : IsForm v M A) (hv : IsNonarchimedean v) : M.rank = #{p : α × β | A p.1 p.2 ≠ 0} := by
+    (hA : IsForm v M A) : M.rank = #{p : α × β | A p.1 p.2 ≠ 0} := by
+  -- `A` is also a form of `M` for the trivial absolute value `w`, which is nonarchimedean
+  let w : AbsoluteValue K ℝ := AbsoluteValue.trivial
+  have hw : IsNonarchimedean w := AbsoluteValue.isNonarchimedean_trivial
+  have hw1 (x : K) : w x ≤ 1 := by
+    by_cases hx : x = 0 <;> simp [w, hx]
+  obtain ⟨B, B', C, C', -, -, -, -, hM, hA'⟩ := hA.exists_eq
+  have hAw : IsForm w M A := ⟨hA.row, hA.col, B, B', C, C', fun _ _ => hw1 _, fun _ _ => hw1 _,
+    fun _ _ => hw1 _, fun _ _ => hw1 _, hM, hA'⟩
   refine le_antisymm ?_ ?_
   · -- an approximation of `M` within `0` is `M`
-    obtain ⟨B, -, C, -, hB, -, hC, -, hM, -⟩ := hA.exists_eq
-    obtain ⟨Z, hZ, hMZ⟩ := exists_rank_le_card_lt_abv hv A hB hC le_rfl
+    obtain ⟨Z, hZ, hMZ⟩ := exists_rank_le_card_lt_abv hw A (fun i k => hw1 (B i k))
+      (fun l j => hw1 (C l j)) le_rfl
     have hZM : M = Z := Matrix.ext fun i j =>
-      sub_eq_zero.1 (v.eq_zero.1 ((hM ▸ hMZ i j).antisymm (v.nonneg _)))
-    simpa only [hZM, v.pos_iff] using hZ
-  · simpa only [v.pos_iff] using hA.card_lt_le_rank hv le_rfl (Z := M) fun i j => by simp
+      sub_eq_zero.1 (w.eq_zero.1 ((hM ▸ hMZ i j).antisymm (w.nonneg _)))
+    simpa only [hZM, w.pos_iff] using hZ
+  · simpa only [w.pos_iff] using hAw.card_lt_le_rank hw le_rfl (Z := M) fun i j => by simp
 
 /-- A rectangular diagonal matrix `D` is a form of `U * D * V` for `U` and `V` invertible over the
 valuation ring. -/
@@ -601,7 +611,7 @@ theorem divisorPrice_of_rank_le_one (hv : IsNonarchimedean v) {M : Matrix ι κ 
     divisorPrice v g M = univ.sup fun p : ι × κ => v.logTwo (M p.1 p.2) := by
   classical
   obtain ⟨A, hA⟩ := exists_isForm hv M
-  rw [hA.rank_eq_card_ne_zero hv] at hM
+  rw [hA.rank_eq_card_ne_zero] at hM
   rw [hA.divisorPrice_eq hv, softMax_eq_sup_of_subsingleton fun p hp q hq => ?_,
     hA.sup_logTwo_eq hv]
   exact card_le_one.1 hM p (by simpa using hp) q (by simpa using hq)
@@ -632,7 +642,7 @@ theorem divisorPrice_le_sup_add_mul_logb_rank (hg : 0 ≤ g) (M : Matrix ι κ K
   swap
   · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
-  rw [hA.divisorPrice_eq hv, hA.rank_eq_card_ne_zero hv, ← hA.sup_logTwo_eq hv,
+  rw [hA.divisorPrice_eq hv, hA.rank_eq_card_ne_zero, ← hA.sup_logTwo_eq hv,
     ← softMax_subtype (fun p : Fin _ × Fin _ => A p.1 p.2 ≠ 0)
       fun p hp => AbsoluteValue.logTwo_eq_bot_iff.2 (not_not.1 hp), ← Fintype.card_subtype]
   refine (softMax_le_sup_add_mul_logb_card hg _).trans (add_le_add_left ?_ _)
