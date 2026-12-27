@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 
 /-!
 # Connected components of simplicial sets
@@ -53,7 +52,7 @@ second. -/
 lemma Homotopy.mapπ₀_eq {f g : X ⟶ Y} (H : Homotopy f g) : mapπ₀ f = mapπ₀ g := by
   funext c
   obtain ⟨x, rfl⟩ := π₀.mk_surjective c
-  exact π₀.sound (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x)
+  exact π₀.sound (H.component x)
 
 /-- A map of simplicial sets with a simplicial homotopy inverse induces a bijection on connected
 components. No Kan complex assumptions are needed. -/

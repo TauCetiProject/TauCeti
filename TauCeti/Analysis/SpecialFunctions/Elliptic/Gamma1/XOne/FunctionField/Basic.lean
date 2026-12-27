@@ -65,7 +65,7 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-variable {N : ℕ} [NeZero N]
+variable {N : ℕ}
 
 /-- The pullback to `Y₁(N)` of a regular function `s` on `Spec ℤ[A, B][Δ⁻¹]` takes at the point
 `(E_z, 1 / N)` the value of the function `s(a, b)` on `X₁(N)` at the image of `z ∈ ℍ`. -/
@@ -125,6 +125,7 @@ meromorphic function on the compact Riemann surface `X₁(N)` is a rational func
 coefficients in the coefficients `a` and `b` of the Tate normal form of `(E_z, 1 / N)`. -/
 theorem adjoin_tateMeromorphicFunction_eq_top (hN : 4 ≤ N) :
     IntermediateField.adjoin ℂ {tateAMeromorphicFunction N, tateBMeromorphicFunction N} = ⊤ := by
+  have : NeZero N := ⟨by omega⟩
   set A := IntermediateField.adjoin ℂ {tateAMeromorphicFunction N, tateBMeromorphicFunction N}
   have haA : tateAMeromorphicFunction N ∈ A := IntermediateField.subset_adjoin _ _ (by simp)
   have hbA : tateBMeromorphicFunction N ∈ A := IntermediateField.subset_adjoin _ _ (by simp)

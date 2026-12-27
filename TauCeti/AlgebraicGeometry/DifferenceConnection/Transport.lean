@@ -63,10 +63,11 @@ lemma isoCompPullbackComp_enlarge_hom {I' : X.IdealSheafData}
       (pullbackComp (Scheme.Opens.ι I'.support.compl) σ).hom.app E.sheaf).hom = _
   simp only [isoCompPullbackComp_hom, enlargeIso_hom_eq_restrictOpenHom,
     FiniteLocallyFreeSheaf.restrictOpenHom_def, pullbackTransport_hom,
-    ObjectProperty.FullSubcategory.comp_hom, Iso.trans_hom, Iso.symm_hom, Iso.trans_inv,
-    Iso.symm_inv, eqToIso.hom, eqToIso.inv, eqToHom_app, ObjectProperty.eqToHom_hom,
+    ObjectProperty.FullSubcategory.comp_hom, Iso.symm_hom, Iso.symm_inv, eqToIso.hom, eqToIso.inv,
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_hom_app, eqToHom_app,
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_inv_app, ObjectProperty.eqToHom_hom,
     pullbackComp_app_hom_hom, pullbackComp_inv_app_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
-    Functor.map_comp, NatTrans.comp_app, Functor.comp_obj, Scheme.Modules.pullbackCongr,
+    Functor.map_comp, Functor.comp_obj, Scheme.Modules.pullbackCongr,
     eqToHom_map, CategoryTheory.Functor.map_id, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp, eqToHom_trans]
   rw [NatTrans.congr

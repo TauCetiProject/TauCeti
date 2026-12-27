@@ -8,9 +8,14 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+public import Mathlib.LinearAlgebra.AffineSpace.Slope
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.Group.Indicator
+import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.Slope
-import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
+import TauCeti.Algebra.BigOperators.Finset.Superset
 import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
@@ -20,7 +25,8 @@ An affine map between modules is both convex and concave on any convex set (`Aff
 `AffineMap.concaveOn`), complementing `LinearMap.convexOn` and `LinearMap.concaveOn`. Moreover, an
 injective affine pullback preserves strict convexity (`StrictConvexOn.comp_affineMap_of_injective`);
 this is used to restrict a strictly convex function to a line before applying the strict tangent
-inequality.
+inequality. The restriction `t ↦ f (x + t • v)` of a convex function to a line is convex
+(`ConvexOn.comp_add_smul`).
 
 The contact set of an affine minorant of a convex function is convex
 (`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
@@ -30,6 +36,8 @@ affine minorant of a strictly convex function touches it at most once
 
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
+Secant slopes of a convex function increase when both endpoints increase
+(`ConvexOn.slope_le_slope`).
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
 above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
@@ -40,7 +48,12 @@ A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
 most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a, b]` of an
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
-(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
+(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`). On the unit cube a
+convex function is at most the multilinear interpolation of its values at the vertices
+(`ConvexOn.map_le_sum_indicator_one`).
+
+If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
+`g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
 
 A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
 positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
@@ -137,6 +150,16 @@ theorem StrictConvexOn.comp_affineMap_of_injective
   simp only [Function.comp_apply, Convex.combo_affine_apply hpq]
   exact hv.2 ha hb (fun h => hab (hA h)) hp hq hpq
 
+/-- The restriction `t ↦ f (x + t • v)` of a convex function to a line is convex. -/
+theorem ConvexOn.comp_add_smul {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [AddCommMonoid β] [PartialOrder β] [SMul 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) (x v : E) :
+    ConvexOn 𝕜 ((fun t : 𝕜 ↦ x + t • v) ⁻¹' s) fun t ↦ f (x + t • v) := by
+  have hline : ⇑(AffineMap.lineMap x (x + v) : 𝕜 →ᵃ[𝕜] E) = fun t ↦ x + t • v := by
+    ext t
+    rw [AffineMap.lineMap_apply_module', add_sub_cancel_left, add_comm]
+  simpa only [hline, Function.comp_def] using hf.comp_affineMap (AffineMap.lineMap x (x + v))
+
 /-- A strictly convex function takes each value at most twice: if `f x = f y = c` with `x < y`,
 then every `z` with `f z = c` is `x` or `y`. -/
 theorem StrictConvexOn.eq_or_eq_of_apply_eq {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
@@ -158,6 +181,22 @@ theorem StrictConvexOn.eq_or_eq_of_apply_eq {𝕜 : Type*} [Field 𝕜] [LinearO
   · exact h.2 hzy
   · exact key hx hz hxy hyz hfx hfy hfz
 
+/-- Secant slopes of a convex function increase when both endpoints increase.
+The intervals may overlap; only the outer endpoints need to be assumed in the domain. -/
+theorem ConvexOn.slope_le_slope {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {s : Set 𝕜} {f : 𝕜 → 𝕜} (hf : ConvexOn 𝕜 s f)
+    {a b c d : 𝕜} (ha : a ∈ s) (hd : d ∈ s)
+    (hab : a < b) (hcd : c < d) (hac : a ≤ c) (hbd : b ≤ d) :
+    slope f a b ≤ slope f c d := by
+  have had : a < d := hab.trans_le hbd
+  have hb : b ∈ s := hf.1.ordConnected.out ha hd ⟨hab.le, hbd⟩
+  have hc : c ∈ s := hf.1.ordConnected.out ha hd ⟨hac, hcd.le⟩
+  have h₁ := hf.secant_mono ha hb hd hab.ne' had.ne' hbd
+  have h₂ := hf.secant_mono hd ha hc had.ne hcd.ne hac
+  rw [← slope_def_field, ← slope_def_field, slope_comm _ d a, slope_comm _ d c] at h₂
+  rw [← slope_def_field, ← slope_def_field] at h₁
+  exact h₁.trans h₂
+
 /-- For a convex function on `D ⊆ 𝕜`, increments over a fixed width `c ≥ 0` increase: if `s ≤ t`
 with `s ∈ D` and `t + c ∈ D`, then `f (s + c) - f s ≤ f (t + c) - f t`. -/
 theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
@@ -166,18 +205,8 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     f (s + c) - f s ≤ f (t + c) - f t := by
   rcases hc.eq_or_lt with rfl | hc
   · simp
-  have hsc : s + c ∈ D := hf.1.ordConnected.out hs htc ⟨by linarith, by linarith⟩
-  have ht : t ∈ D := hf.1.ordConnected.out hs htc ⟨hst, by linarith⟩
-  -- Both increments are compared with the common secant from `s` to `t + c`.
-  have key : slope f s (s + c) ≤ slope f t (t + c) := calc
-    slope f s (s + c) ≤ slope f s (t + c) := by
-      rw [slope_def_field, slope_def_field]
-      exact hf.secant_mono hs hsc htc (by linarith) (by linarith) (by linarith)
-    _ = slope f (t + c) s := slope_comm f s (t + c)
-    _ ≤ slope f (t + c) t := by
-      rw [slope_def_field, slope_def_field]
-      exact hf.secant_mono htc hs ht (by linarith) (by linarith) hst
-    _ = slope f t (t + c) := slope_comm f (t + c) t
+  have key := hf.slope_le_slope hs htc (lt_add_of_pos_right s hc) (lt_add_of_pos_right t hc)
+    hst (add_le_add hst (le_refl c))
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
 
@@ -261,6 +290,43 @@ theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder
   simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
   convert h using 3
   ring
+
+/-- If `g` is convex and monotone on `t` and `f` is convex on `s` and maps `s` into `t`, then
+`g ∘ f` is convex on `s`. In contrast to `ConvexOn.comp`, the image `f '' s` need not be convex. -/
+theorem ConvexOn.comp_of_mapsTo {𝕜 E α β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid α] [PartialOrder α] [SMul 𝕜 α] [AddCommMonoid β]
+    [PartialOrder β] [SMul 𝕜 β] {s : Set E} {t : Set α} {f : E → α} {g : α → β}
+    (hg : ConvexOn 𝕜 t g) (hf : ConvexOn 𝕜 s f) (hmono : MonotoneOn g t) (hmaps : MapsTo f s t) :
+    ConvexOn 𝕜 s (g ∘ f) :=
+  ⟨hf.1, fun _ hx _ hy _ _ ha hb hab ↦
+    (hmono (hmaps (hf.1 hx hy ha hb hab)) (hg.1 (hmaps hx) (hmaps hy) ha hb hab)
+      (hf.2 hx hy ha hb hab)).trans (hg.2 (hmaps hx) (hmaps hy) ha hb hab)⟩
+
+/-- **A convex function on the unit cube is at most its multilinear interpolation.** For `φ` convex
+on `[0, 1]^ι` and `x` in the cube, `φ x` is at most the sum over the vertices `1_s`, `s ⊆ ι`, of
+the values `φ 1_s` with the product weights `∏_{i ∈ s} x i · ∏_{i ∉ s} (1 - x i)`. -/
+theorem ConvexOn.map_le_sum_indicator_one {ι 𝕜 β : Type*} [Fintype ι] [DecidableEq ι]
+    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {φ : (ι → 𝕜) → β}
+    (hφ : ConvexOn 𝕜 (Icc 0 1) φ) {x : ι → 𝕜} (hx : x ∈ Icc 0 1) :
+    φ x ≤ ∑ s : Finset ι, ((∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i)) •
+      φ ((s : Set ι).indicator 1) := by
+  have hbary : ∑ s : Finset ι, ((∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i)) •
+      (s : Set ι).indicator (1 : ι → 𝕜) = x := by
+    ext j
+    -- The weights of the sets containing `j` sum to `x j`.
+    simpa [Finset.prod_mul_prod_compl_eq_prod_ite, indicator_apply, Finset.sum_filter,
+      sub_eq_add_neg] using Fintype.sum_superset_prod_ite_neg_add (fun _ ↦ 1) (fun i ↦ -x i) {j}
+  have : PosSMulStrictMono 𝕜 β := PosSMulMono.toPosSMulStrictMono
+  have : IsStrictOrderedModule 𝕜 β := {}
+  have h := hφ.map_sum_le (t := Finset.univ)
+    (w := fun s : Finset ι ↦ (∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i))
+    (p := fun s : Finset ι ↦ (s : Set ι).indicator 1)
+    (fun s _ ↦ mul_nonneg (Finset.prod_nonneg fun i _ ↦ hx.1 i)
+      (Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (hx.2 i)))
+    (by simp [← Fintype.prod_add]) fun s _ ↦
+      ⟨indicator_nonneg fun _ _ ↦ zero_le_one, indicator_le_self' fun _ _ ↦ zero_le_one⟩
+  rwa [hbary] at h
 
 namespace TauCeti
 

@@ -19,8 +19,12 @@ This file provides operations on an existing group extension.
 
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
   kernel term.
+* `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
+  when it comes from the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
   quotient term.
+* `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
+  term is surjective.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -50,6 +54,13 @@ universe u v w
 namespace GroupExtension
 
 variable {N : Type u} {E : Type v} {G : Type w} [Group N] [Group E] [Group G]
+
+/-- An element of the total group projects to `1` exactly when it comes from the kernel. -/
+@[to_additive /-- An element of the total group projects to `0` exactly when it comes from the
+kernel. -/]
+theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
+    S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
+  rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
 
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
@@ -83,6 +94,16 @@ term. -/
 theorem index_range_inl (S : GroupExtension N E G) : S.inl.range.index = Nat.card G := by
   rw [S.range_inl_eq_ker_rightHom, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective, Subgroup.card_top]
+
+/-- If the quotient term of a group extension is trivial, the inclusion of the kernel term is
+surjective. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is trivial, the inclusion of the kernel
+  term is surjective. -/]
+theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Surjective S.inl :=
+  fun w ↦ by
+    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive

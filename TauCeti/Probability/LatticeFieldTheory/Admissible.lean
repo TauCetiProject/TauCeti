@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+import TauCeti.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -34,6 +36,8 @@ facts about admissibility that the finite-volume Gibbs measures of φ⁴ and Isi
   in particular `exp (c φ² + h φ)`. It also integrates every power and every polynomial, and every
   a.e.-strongly measurable function dominated a.e. by `C exp (c φ²)`
   (`IsAdmissible.integrable_of_ae_norm_le`).
+* `IsAdmissible.differentiable_complexMGF`: the Laplace transform of an admissible measure is
+  entire.
 * Closure properties: admissibility passes to images under `φ ↦ s φ` and `φ ↦ φ + a`, to sums,
   finite scalar multiples and smaller measures (hence to finite convex combinations), and to tilts
   by functions bounded above by a quadratic, in particular by `φ ↦ a φ² + h φ`.
@@ -122,6 +126,11 @@ function of the coordinate is finite everywhere. -/
 theorem integrable_exp_mul (hρ : IsAdmissible ρ) (h : ℝ) :
     Integrable (fun φ : ℝ ↦ Real.exp (h * φ)) ρ := by
   simpa using hρ.integrable_exp_quadratic 0 h
+
+/-- The Laplace transform of an admissible measure is entire. -/
+theorem differentiable_complexMGF (hρ : IsAdmissible ρ) : Differentiable ℂ (complexMGF id ρ) :=
+  differentiable_complexMGF_of_integrableExpSet_eq_univ
+    (Set.eq_univ_of_forall hρ.integrable_exp_mul)
 
 /-- An admissible measure has moments of every order. -/
 theorem integrable_pow (hρ : IsAdmissible ρ) (n : ℕ) : Integrable (fun φ : ℝ ↦ φ ^ n) ρ :=

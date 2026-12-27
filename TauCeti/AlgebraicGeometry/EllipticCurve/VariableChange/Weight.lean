@@ -85,7 +85,8 @@ theorem HasWeight.sub (hs : HasWeight k s) (ht : HasWeight k t) : HasWeight k (s
   simpa only [sub_eq_add_neg] using hs.add ht.neg
 
 /-- Scalar multiplication preserves weight. -/
-theorem HasWeight.smul (hs : HasWeight k s) (a : R) : HasWeight k (a • s) :=
+theorem HasWeight.smul {S : Type*} [SMul S R] [SMulCommClass S R R] (hs : HasWeight k s) (a : S) :
+    HasWeight k (a • s) :=
   fun C X ↦ by simp only [Pi.smul_apply, hs.apply_smul, mul_smul_comm]
 
 /-- The weight of a product is the sum of the weights. -/

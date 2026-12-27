@@ -40,14 +40,12 @@ private theorem det_lastCoeff_powerBasis_reverse (hg : g.Monic) :
     (LinearMap.toMatrix₂ (powerBasisAux' hg)
       ((powerBasisAux' hg).reindex (Fin.revPerm : Equiv.Perm (Fin g.natDegree)))
       ((LinearMap.mul R (AdjoinRoot g)).compr₂ (lastCoeff hg))).det = 1 := by
-  have hpow (i : Fin g.natDegree) : powerBasisAux' hg i = root g ^ (i : ℕ) :=
-    (powerBasis' hg).basis_eq_pow i
   let M : Matrix (Fin g.natDegree) (Fin g.natDegree) R := LinearMap.toMatrix₂ (powerBasisAux' hg)
     ((powerBasisAux' hg).reindex (Fin.revPerm : Equiv.Perm (Fin g.natDegree)))
     ((LinearMap.mul R (AdjoinRoot g)).compr₂ (lastCoeff hg))
   have hm (i j : Fin g.natDegree) : M i j =
       lastCoeff hg (root g ^ (i : ℕ) * root g ^ (j.rev : ℕ)) := by
-    simp [M, LinearMap.toMatrix₂_apply, Module.Basis.reindex_apply, hpow]
+    simp [M, LinearMap.toMatrix₂_apply, Module.Basis.reindex_apply]
   have htri : M.IsLowerTriangular := by
     intro i j hij
     have hij' : (i : ℕ) < j := hij

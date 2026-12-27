@@ -226,16 +226,17 @@ theorem equivalent_iff_finrank_eq_and_arf_eq
       Module.finrank (ZMod 2) V₁ = Module.finrank (ZMod 2) V₂ ∧ Q₁.arf = Q₂.arf := by
   simpa only [traceArf_eq_arf] using equivalent_iff_finrank_eq_and_traceArf_eq hQ₁ hQ₂
 
-/-- **Quadratic Lagrangian criterion for `Q.arf = 0` (fixed half-dimension `m`).** For a
-finite-dimensional quadratic space over `ZMod 2` of dimension `2 * m` with nondegenerate polar
-form, `Q.arf = 0` if and only if `V` contains an `m`-dimensional `Q`-totally-isotropic subspace. -/
-theorem arf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq [FiniteDimensional (ZMod 2) V]
-    {Q : QuadraticForm (ZMod 2) V} (hQ : Q.polarBilin.Nondegenerate) {m : ℕ}
+/-- **Quadratic Lagrangian criterion for `Q.arf = 0` (fixed half-dimension `m`).** For a quadratic
+space over `ZMod 2` with `Module.finrank (ZMod 2) V = 2 * m`, `Q.arf = 0` if and only if `V`
+contains an `m`-dimensional `Q`-totally-isotropic subspace. If the polar form is degenerate, then
+`Q.arf = 0` by convention, and such a subspace exists. -/
+theorem arf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq
+    {Q : QuadraticForm (ZMod 2) V} {m : ℕ}
     (hdim : Module.finrank (ZMod 2) V = 2 * m) :
     Q.arf = 0 ↔
       ∃ U : Submodule (ZMod 2) V, Q.IsTotallyIsotropic U ∧ Module.finrank (ZMod 2) U = m := by
   rw [← traceArf_eq_arf]
-  exact traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq hQ hdim
+  exact traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq hdim
 
 /-- **Quadratic Lagrangian criterion for `Q.arf = 0` (self-orthogonal form).** For a
 finite-dimensional quadratic space over `ZMod 2` with nondegenerate polar form, `Q.arf = 0` if and
@@ -249,12 +250,12 @@ theorem arf_eq_zero_iff_exists_isTotallyIsotropic_orthogonal_eq [FiniteDimension
   rw [← traceArf_eq_arf]
   exact traceArf_eq_zero_iff_exists_isTotallyIsotropic_orthogonal_eq hQ
 
-/-- **Quadratic Lagrangian criterion for `Q.arf = 0` (ambient dimension form).** For a
-finite-dimensional quadratic space over `ZMod 2` with nondegenerate polar form, `Q.arf = 0` if and
-only if `V` contains a `Q`-totally-isotropic subspace of half the ambient dimension. -/
+/-- **Quadratic Lagrangian criterion for `Q.arf = 0` (ambient dimension form).** For a quadratic
+space over `ZMod 2` with nondegenerate polar form, `Q.arf = 0` if and only if `V` contains a
+`Q`-totally-isotropic subspace of half the ambient dimension. In infinite dimension both sides
+hold, by the values `0` of `Q.arf` and `Module.finrank (ZMod 2) V`. -/
 theorem arf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq
-    [FiniteDimensional (ZMod 2) V] {Q : QuadraticForm (ZMod 2) V}
-    (hQ : Q.polarBilin.Nondegenerate) :
+    {Q : QuadraticForm (ZMod 2) V} (hQ : Q.polarBilin.Nondegenerate) :
     Q.arf = 0 ↔
       ∃ U : Submodule (ZMod 2) V,
         Q.IsTotallyIsotropic U ∧ 2 * Module.finrank (ZMod 2) U = Module.finrank (ZMod 2) V := by

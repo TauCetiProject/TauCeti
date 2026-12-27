@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Shift
 
 /-!
 # The t-structures of a slicing
@@ -39,6 +41,9 @@ which is the identity of `E`. So the truncation triangles of
 ## Main results
 
 * `TauCeti.Slicing.tStructure_le`, `TauCeti.Slicing.tStructure_ge`: the aisles and coaisles.
+* `TauCeti.Slicing.isZero_homologyZero_obj_of_interval_Iic`,
+  `TauCeti.Slicing.isZero_homologyZero_obj_of_interval_Ioi`: the cohomology in degree zero vanishes
+  on `P((-∞, a])` and on `P((a + 1, ∞))`.
 * `TauCeti.Slicing.heart_tStructure`: the heart is `P((a, a + 1])`.
 * `TauCeti.Slicing.isLE_tStructure_iff_lt_phiMinus`,
   `TauCeti.Slicing.isGE_tStructure_iff_phiPlus_le`: the degrees of a nonzero object through its
@@ -126,12 +131,33 @@ lemma isGE_tStructure_iff (X : C) (n : ℤ) :
     (s.tStructure a).IsGE X n ↔ s.interval (Iic (a + 1 - n)) X := by
   rw [← TStructure.ge_iff_isGE, tStructure_ge]
 
+/-- An object with all its phases at most `a` has no cohomology in degree zero for
+`s.tStructure a`, whose heart is `P((a, a + 1])`. -/
+lemma isZero_homologyZero_obj_of_interval_Iic {E : C} (hE : s.interval (Iic a) E) :
+    IsZero ((s.tStructure a).homologyZero.obj E) :=
+  have := (s.isGE_tStructure_iff a E 1).2 (by simpa using hE)
+  ((s.tStructure a).isZero_homologyZero_shift_obj_of_isGE E 1 0 one_pos).of_iso
+    (((s.tStructure a).homologyZero.isoShiftZero ℤ).app E).symm
+
+/-- An object with all its phases above `a + 1` has no cohomology in degree zero for
+`s.tStructure a`, whose heart is `P((a, a + 1])`. -/
+lemma isZero_homologyZero_obj_of_interval_Ioi {E : C} (hE : s.interval (Ioi (a + 1)) E) :
+    IsZero ((s.tStructure a).homologyZero.obj E) :=
+  have := (s.isLE_tStructure_iff a E (-1)).2 (by simpa using hE)
+  ((s.tStructure a).isZero_homologyZero_shift_obj_of_isLE E (-1) 0 neg_one_lt_zero).of_iso
+    (((s.tStructure a).homologyZero.isoShiftZero ℤ).app E).symm
+
 /-- The heart of `s.tStructure a` is `P((a, a + 1])` (Bridgeland, the paragraph after
 Lemma 3.4). -/
 @[simp]
 theorem heart_tStructure : (s.tStructure a).heart = s.interval (Ioc a (a + 1)) := by
   ext X
   simp [TStructure.mem_heart_iff, ← Ioi_inter_Iic]
+
+/-- The objects of the heart of `s.tStructure a` lie in `P((a, a + 1])`. -/
+lemma interval_Ioc_obj {a : ℝ} (X : (s.tStructure a).heart.FullSubcategory) :
+    s.interval (Ioc a (a + 1)) X.obj := by
+  simpa using X.property
 
 /-- A nonzero object is `≤ n` for `s.tStructure a` exactly when `a - n < φ⁻(E)`. -/
 theorem isLE_tStructure_iff_lt_phiMinus {E : C} (hE : ¬ IsZero E) (n : ℤ) :

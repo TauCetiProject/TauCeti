@@ -16,7 +16,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Homology.PrincipalIdealRing
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 import TauCeti.Geometry.Manifold.Instances.TopCatSphere
 
@@ -155,6 +155,8 @@ so the cross product of two local orientations is a local orientation
 
 * `TauCeti.IsFundamentalClass.singularHomologyCross`: the cross product of fundamental classes of
   closed connected manifolds is a fundamental class of their product.
+* `TauCeti.isFundamentalClass_leftUnitor_singularHomologyCross`: the same with coefficients `k`,
+  for the cross product read through `k ⊗ k ≅ k`.
 * `TauCeti.IsFundamentalClass.singularHomologyTopCatSphereGenerator_singularHomologyCross`: the
   cross product of the standard generator of `Hᵈ⁺¹(Sᵈ⁺¹; k)` with a fundamental class of `N` is a
   fundamental class of `Sᵈ⁺¹ × N`.
@@ -284,6 +286,27 @@ theorem IsFundamentalClass.singularHomologyCross
   exact f.span_singleton_apply_eq_top_of_leftInverse eT
     (localHomologySingletonLinearEquiv (R ⊗ S) hmn eRS z) hgf
     (eT.span_singleton_eq_top_iff_isUnit.2 heT)
+
+/-- **The cross product of fundamental classes with coefficients `k`.** For fundamental classes
+`μ ∈ Hₘ(M; k)` and `ν ∈ Hₙ(N; k)` over a principal ideal domain `k`, the cross product
+`μ × ν ∈ Hₘ₊ₙ(M × N; k ⊗ k)` read with coefficients `k` through the left unitor `k ⊗ k ≅ k` is a
+fundamental class of `M × N`. This is the bilinear cross product
+`TopCat.singularHomologyCrossBilinear` (`TopCat.singularHomologyCrossBilinear_apply`). -/
+theorem isFundamentalClass_leftUnitor_singularHomologyCross
+    (hm : finrank ℝ E = m) (hn : finrank ℝ F = n) {d : ℕ} (h : m + n = d)
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (𝟙_ (ModuleCat.{w} k)) m : ModuleCat.{w} k)}
+    {ν : ((TopCat.toSSet.obj (TopCat.of N)).homology (𝟙_ (ModuleCat.{w} k)) n : ModuleCat.{w} k)}
+    (hμ : IsFundamentalClass μ) (hν : IsFundamentalClass ν) :
+    IsFundamentalClass (M := M × N)
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) d).map (λ_ (𝟙_ _)).hom).app
+        (TopCat.of M ⊗ TopCat.of N)
+        ((TopCat.singularHomologyCross (C := ModuleCat.{w} k) (TopCat.of M) (TopCat.of N) (𝟙_ _)
+          (𝟙_ _) m n d h).hom
+          (μ ⊗ₜ ν))) := by
+  subst h
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff (λ_ (𝟙_ _)) _).2
+    (IsFundamentalClass.singularHomologyCross (LinearEquiv.refl k k) (LinearEquiv.refl k k) hm hn
+      hμ hν)
 
 end Cross
 

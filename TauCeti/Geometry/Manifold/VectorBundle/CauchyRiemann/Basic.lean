@@ -76,6 +76,8 @@ differentiable.
 * `TauCeti.IsRealCauchyRiemannOperator.antilinearPart`: the remainder `D - D^ℂ` is a zeroth-order
   term, complex antilinear on `V`, with `D ξ = D^ℂ ξ + A (ξ x)`
   (`TauCeti.IsRealCauchyRiemannOperator.sectionComplexLinearPart_add_antilinearPart`).
+* `TauCeti.IsRealCauchyRiemannOperator.isComplexLinearOperator_of_contMDiffAt`: a real
+  Cauchy–Riemann operator commuting with multiplication by `i` on `C¹` sections is complex linear.
 * `TauCeti.sectionComplexLinearPart_eq_of_eq_add` and
   `TauCeti.IsRealCauchyRiemannOperator.antilinearPart_eq_of_eq_add`: the decomposition into a
   complex linear real Cauchy–Riemann operator and a complex antilinear zeroth-order term is unique
@@ -141,6 +143,20 @@ theorem IsComplexLinearOperator.sectionComplexLinearPart_eq (hD : IsComplexLinea
     sectionComplexLinearPart D σ x = D σ x := by
   rw [sectionComplexLinearPart_apply, hD.complex_I_smul hσ, Complex.I_smul_I_smul]
   module
+
+/-- On sections differentiable at a point, a complex linear operator commutes with multiplication by
+every complex number. -/
+theorem IsComplexLinearOperator.map_smul [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [VectorBundle ℂ F V] (hD : IsComplexLinearOperator F D) (c : ℂ) {σ : Π x : M, V x} {x : M}
+    (hσ : MDiffAt (T% σ) x) : D (c • σ) x = c • D σ x := by
+  have hI := hσ.const_smul_section Complex.I
+  have hre := hσ.const_smul_section (algebraMap ℝ ℂ c.re)
+  have him := hI.const_smul_section (algebraMap ℝ ℂ c.im)
+  rw [algebraMap_smul] at hre him
+  have hsplit : c • σ = c.re • σ + c.im • (Complex.I • σ) :=
+    funext fun y ↦ (Complex.re_smul_add_im_smul c (σ y)).symm
+  rw [hsplit, hD.add hre him, hD.smul_const _ hσ, hD.smul_const _ hI, hD.complex_I_smul hσ,
+    Complex.re_smul_add_im_smul]
 
 /-- Uniqueness of the complex linear part (McDuff–Salamon, Exercise C.1.7): if an operator is the
 sum of a complex linear operator and a complex antilinear zeroth-order term, then the complex
@@ -642,10 +658,8 @@ theorem leibniz_complex (hD : IsRealCauchyRiemannOperator F j D)
   have hdb (v : TangentSpace I x) : d% b x v = (d% f x v).im :=
     Complex.imCLM.mvfderiv_comp_apply hf v
   have hIσ := hσ.const_smul_section Complex.I
-  have hsplit : f • σ = a • σ + b • (Complex.I • σ) := by
-    ext y
-    simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, a, b, Function.comp_apply,
-      Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
+  have hsplit : f • σ = a • σ + b • (Complex.I • σ) :=
+    Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul f σ
   have hdf : (d% f x).smulRight (σ x) =
       (d% a x).smulRight (σ x) + Complex.I • (d% b x).smulRight (σ x) := by
     ext v
@@ -735,6 +749,29 @@ theorem antilinearPart_complex_I_smul (hD : IsRealCauchyRiemannOperator F j D) (
   rw [h₁, h₂, Complex.I_smul_I_smul, hD.neg hσ]
   simp only [smul_add, smul_neg, smul_comm Complex.I (2⁻¹ : ℝ), Complex.I_smul_I_smul]
   module
+
+/-- **Complex linearity can be tested on `C¹` sections.** A real Cauchy–Riemann operator which at
+every point `x` commutes with multiplication by `i` on the sections that are `C¹` near `x` is
+complex linear: it then commutes with `i` also on sections that are only differentiable at `x`,
+because its antilinear part is of order zero. -/
+theorem isComplexLinearOperator_of_contMDiffAt (hD : IsRealCauchyRiemannOperator F j D)
+    (hI : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄, (∀ᶠ y in 𝓝 x, CMDiffAt 1 (T% σ) y) →
+      D (Complex.I • σ) x = Complex.I • D σ x) :
+    IsComplexLinearOperator F D := by
+  refine hD.isComplexLinearOperator fun σ x hσ ↦ ?_
+  -- Compute the antilinear part at `σ x` on a section `C¹` near `x`.
+  obtain ⟨U, hU, hτU⟩ := exists_contMDiffOn_extend (k := 1) I F (σ x)
+  have hτ : ∀ᶠ y in 𝓝 x, CMDiffAt 1 (T% (extend F (σ x))) y := by
+    filter_upwards [eventually_mem_nhds_iff.2 hU] with y hy
+    exact hτU.contMDiffAt hy
+  have h₀ : hD.antilinearPart x (σ x) = 0 := by
+    have h := hD.antilinearPart_apply (hτ.self_of_nhds.mdifferentiableAt one_ne_zero)
+    rwa [hI hτ, Complex.I_smul_I_smul, add_neg_cancel, smul_zero, extend_apply_self] at h
+  -- So `D σ + i • D (i • σ) = 0` at `x`; multiply by `i`.
+  have h := (hD.antilinearPart_apply hσ).symm.trans h₀
+  have h' := congrArg (Complex.I • ·) ((smul_eq_zero_iff_right (by norm_num)).1 h)
+  simp only [smul_add, Complex.I_smul_I_smul, smul_zero] at h'
+  exact (add_neg_eq_zero.1 h').symm
 
 /-- Uniqueness of the antilinear part (McDuff–Salamon, Exercise C.1.7): if a real Cauchy–Riemann
 operator is the sum of a complex linear operator and a complex antilinear zeroth-order term, then

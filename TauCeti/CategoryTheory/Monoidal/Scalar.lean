@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.Linear
@@ -30,6 +31,14 @@ one, for a commutative semiring `R`, in which every scalar is a multiple of the 
 (`TauCeti.leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom_of_surjective`); by Schur's lemma
 (`TauCeti.bijective_algebraMap_end_of_simple`) this holds over an algebraically closed field when
 the unit is simple with finite-dimensional endomorphisms.
+
+The action from the right is the monoid homomorphism `TauCeti.scalarRightHom Y` from the
+endomorphisms of the unit to those of `Y`. It is natural in `Y`
+(`CategoryTheory.End.scalarRightHom_naturality`). On a tensor product it is the action on the
+right factor (`CategoryTheory.End.whiskerLeft_scalarRightHom`), and in a braided category also the
+action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`). Monoidal functors
+preserve it (`CategoryTheory.Functor.map_scalarRightHom`), and induce a homomorphism between the
+monoids of endomorphisms of the units (`CategoryTheory.Functor.mapEndTensorUnit`).
 
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
@@ -104,6 +113,107 @@ theorem leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom [BraidedCategory C]
   -- The braiding `𝟙_ C ⊗ Y ≅ Y ⊗ 𝟙_ C` is natural and identifies the two unitors.
   rw [← braiding_rightUnitor, BraidedCategory.braiding_naturality_left_assoc,
     leftUnitor_inv_braiding_assoc]
+
+/-- The action of the scalars on an object `X` from the right, as a monoid homomorphism: `r` acts as
+`X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ 𝟙_ C ≅ X`. In a preadditive category in which tensoring is additive, this is
+the component at `X` of `TauCeti.scalarRightRingHom`
+(`CategoryTheory.End.scalarRightRingHom_app_eq_scalarRightHom`). -/
+def scalarRightHom (X : C) : End (𝟙_ C) →* End X :=
+  (ρ_ X).conj.toMonoidHom.comp ((tensorLeft X).mapEnd (𝟙_ C))
+
+theorem scalarRightHom_apply_asHom (X : C) (r : End (𝟙_ C)) :
+    (scalarRightHom X r).asHom = (ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom := by
+  rw [scalarRightHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Iso.conj_apply_asHom,
+    Functor.mapEnd_apply_asHom, curriedTensor_obj_map]
+
+/-- A scalar acts on the unit as itself. -/
+@[simp]
+theorem scalarRightHom_tensorUnit : scalarRightHom (𝟙_ C) = MonoidHom.id (End (𝟙_ C)) := by
+  ext r
+  simp [scalarRightHom_apply_asHom, ← unitors_equal, ← unitors_inv_equal]
+
+end TauCeti
+
+namespace CategoryTheory.End
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+/-- The action of the scalars is natural. -/
+@[reassoc]
+theorem scalarRightHom_naturality (r : End (𝟙_ C)) {X Y : C} (f : X ⟶ Y) :
+    (scalarRightHom X r).asHom ≫ f = f ≫ (scalarRightHom Y r).asHom := by
+  simp only [scalarRightHom_apply_asHom, Category.assoc]
+  rw [← rightUnitor_naturality, whisker_exchange_assoc, rightUnitor_inv_naturality_assoc]
+
+/-- A scalar acts on a tensor product through its action on the right factor. -/
+@[simp, reassoc]
+theorem whiskerLeft_scalarRightHom (r : End (𝟙_ C)) (X Y : C) :
+    X ◁ (scalarRightHom Y r).asHom = (scalarRightHom (X ⊗ Y) r).asHom := by
+  simp [scalarRightHom_apply_asHom]
+
+/-- In a braided category, a scalar acts on a tensor product through its action on the left
+factor. -/
+@[simp, reassoc]
+theorem scalarRightHom_whiskerRight [BraidedCategory C] (r : End (𝟙_ C)) (X Y : C) :
+    (scalarRightHom X r).asHom ▷ Y = (scalarRightHom (X ⊗ Y) r).asHom := by
+  rw [← cancel_mono (β_ X Y).hom, BraidedCategory.braiding_naturality_left,
+    whiskerLeft_scalarRightHom, scalarRightHom_naturality]
+
+end CategoryTheory.End
+
+/-- A monoidal functor `F` takes the action of a scalar `r` on `X` to the action on `F.obj X` of the
+image of `r`, read through the unit comparisons of `F`. -/
+theorem CategoryTheory.Functor.map_scalarRightHom {C D : Type*} [Category* C] [MonoidalCategory C]
+    [Category* D] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal] (r : End (𝟙_ C)) (X : C) :
+    F.map (TauCeti.scalarRightHom X r).asHom =
+      (TauCeti.scalarRightHom (F.obj X)
+        (.of (LaxMonoidal.ε F ≫ F.map r.asHom ≫ OplaxMonoidal.η F))).asHom := by
+  simp only [TauCeti.scalarRightHom_apply_asHom, Functor.map_comp,
+    Functor.Monoidal.map_rightUnitor_inv, Functor.Monoidal.map_whiskerLeft,
+    Functor.Monoidal.map_rightUnitor, MonoidalCategory.whiskerLeft_comp, Category.assoc,
+    Functor.Monoidal.μ_δ_assoc]
+
+namespace CategoryTheory.Functor
+
+open LaxMonoidal OplaxMonoidal
+
+section Monoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The homomorphism of the endomorphisms of the unit objects that a monoidal functor induces. -/
+def mapEndTensorUnit : End (𝟙_ C) →* End (𝟙_ D) :=
+  (Monoidal.εIso F).symm.conj.toMonoidHom.comp (F.mapEnd (𝟙_ C))
+
+/-- The morphism underlying the image of an endomorphism of the unit under `F.mapEndTensorUnit`. -/
+@[simp]
+theorem mapEndTensorUnit_apply_asHom (e : End (𝟙_ C)) :
+    (F.mapEndTensorUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
+  simp [mapEndTensorUnit, mapEnd]
+
+/-- The identity functor induces the identity of the endomorphisms of the unit. -/
+@[simp]
+theorem mapEndTensorUnit_id : (𝟭 C).mapEndTensorUnit = MonoidHom.id (End (𝟙_ C)) := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+/-- A composite of monoidal functors induces the composite homomorphism. -/
+theorem mapEndTensorUnit_comp {E : Type*} [Category* E] [MonoidalCategory E]
+    (G : D ⥤ E) [G.Monoidal] :
+    (F ⋙ G).mapEndTensorUnit = G.mapEndTensorUnit.comp F.mapEndTensorUnit := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+end Monoidal
+
+end CategoryTheory.Functor
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- If every scalar is a multiple of the identity, that is if the structure map
 `R → End (𝟙_ C)` of an `R`-linear monoidal category is surjective, a scalar acts on every object

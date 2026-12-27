@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Affine.Simplex
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Integral.Simplex
@@ -33,7 +35,9 @@ with the integral on the left over the closed simplex, where `div u = tr (Du)` a
 `Hⁿ⁻¹ = μHE[n - 1]` is the normalized `(n - 1)`-dimensional Euclidean Hausdorff measure
 (`Affine.Simplex.setIntegral_trace_fderiv_eq_sum_setIntegral_inner`). This is the integration by
 parts on a cell behind the degrees of freedom of Raviart–Thomas elements and the conformity of
-finite element spaces in `H(div)`.
+finite element spaces in `H(div)`. Applied to `φ u` for a scalar `C¹` function `φ` it gives Green's
+formula `∫_K (div u) φ = ∑ᵢ ∫_{Fᵢ} ⟪u, nᵢ⟫ φ dHⁿ⁻¹ - ∫_K Dφ u`
+(`Affine.Simplex.setIntegral_trace_fderiv_mul_eq_sum_sub`).
 
 In dimension one the facets are the endpoints and `μHE[0]` is counting measure, so the result
 follows from the fundamental theorem of calculus along the segment. In dimension at least two
@@ -215,5 +219,37 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner [FiniteDimensional ℝ
   · exact absurd rfl (NeZero.ne 0)
   · exact K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_eq_one hF hu
   · exact K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le hF (by omega) hu
+
+/-- **Green's formula on a simplex.** Let `K` be a simplex of dimension `d ≥ 1` in a real inner
+product space `F` of dimension `d`, with outward unit facet normals `νᵢ = K.facetNormal i`. For a
+vector field `u` and a scalar function `φ`, both `C¹` at every point of the closed simplex,
+
+`∫_K (div u) φ = ∑ᵢ ∫_{Fᵢ} ⟪u, νᵢ⟫ φ dHᵈ⁻¹ - ∫_K Dφ u`. -/
+theorem setIntegral_trace_fderiv_mul_eq_sum_sub [FiniteDimensional ℝ F] {d : ℕ} [NeZero d]
+    (K : Simplex ℝ F d) (hF : finrank ℝ F = d) {u : F → F} {φ : F → ℝ}
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x)
+    (hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 φ x) :
+    ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) * φ x =
+      ∑ i, (∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ * φ x ∂μHE[d - 1]) -
+        ∫ x in K.closedInterior, fderiv ℝ φ x (u x) := by
+  have hK := K.isCompact_closedInterior
+  -- Both terms of the Leibniz rule are continuous on the closed simplex, hence integrable.
+  have h₁ : IntegrableOn (fun x ↦ φ x * LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F))
+      K.closedInterior := by
+    exact ContinuousOn.integrableOn_compact hK
+      (ContinuousOn.mul (fun x hx ↦ (hφ x hx).continuousAt.continuousWithinAt)
+        (continuousOn_trace_fderiv hu))
+  have h₂ : IntegrableOn (fun x ↦ fderiv ℝ φ x (u x)) K.closedInterior := by
+    refine ContinuousOn.integrableOn_compact hK fun x hx ↦ ContinuousAt.continuousWithinAt ?_
+    exact ((hφ x hx).fderiv_right (m := 0) le_rfl).continuousAt.clm_apply (hu x hx).continuousAt
+  have hdiv := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hF
+    (u := fun y ↦ φ y • u y) fun x hx ↦ (hφ x hx).smul (hu x hx)
+  rw [setIntegral_congr_fun hK.measurableSet (g := fun x ↦
+      φ x * LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) + fderiv ℝ φ x (u x))
+      fun x hx ↦ trace_fderiv_smul ((hφ x hx).differentiableAt one_ne_zero)
+        ((hu x hx).differentiableAt one_ne_zero),
+    integral_add h₁ h₂] at hdiv
+  simp only [real_inner_smul_left, mul_comm (φ _)] at hdiv
+  rw [← hdiv, add_sub_cancel_right]
 
 end Affine.Simplex

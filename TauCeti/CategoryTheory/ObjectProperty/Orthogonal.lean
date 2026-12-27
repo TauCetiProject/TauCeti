@@ -23,9 +23,11 @@ In a preadditive category with a shift by `ℤ`, the condition that every map fr
 shift `Y⟦n⟧` vanishes describes the left orthogonal of the shifts of `Y`
 (`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). The condition that
 every map from every shift `X⟦n⟧` to `Y` vanishes describes the right orthogonal of the shifts of
-`X` (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff`). Symmetrically,
-the right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
-map from such an object to every shift of `Y` vanishes
+`X` (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff`). In the full
+subcategory of a property stable under the shifts, these maps may be taken in the ambient category
+(`CategoryTheory.ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_iff`).
+Symmetrically, the right orthogonal of the shifts of the objects satisfying `P` consists of the `Y`
+such that every map from such an object to every shift of `Y` vanishes
 (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_iff`). In a pretriangulated category
 both are triangulated subcategories, by Mathlib's `CategoryTheory.Triangulated.Orthogonal`, and in
 a derived category they express the vanishing of derived `Hom` complexes, since `Hom(X, Y⟦n⟧)` is
@@ -35,7 +37,9 @@ Both descriptions rest on `CategoryTheory.forall_shift_hom_eq_zero_iff`: every m
 vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
 
 For an adjunction `F ⊣ G`, the right orthogonal of the image of `P` under `F` is the inverse image
-of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthogonal_map`). If `F`
+of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthogonal_map`). In
+particular, the right orthogonal of the essential image of `F` consists of the objects that `G`
+sends to zero (`CategoryTheory.Adjunction.rightOrthogonal_essImage_iff`). If `F`
 only carries `P` into some class `Q`, then `G` carries the right orthogonal of `Q` into that of `P`
 (`CategoryTheory.Adjunction.rightOrthogonal_le_inverseImage`), and dually for left orthogonals
 (`CategoryTheory.Adjunction.leftOrthogonal_le_inverseImage`). If only zero objects are right
@@ -175,6 +179,23 @@ theorem ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff {A : Type*} [A
   rw [← cancel_epi e.inv, comp_zero]
   exact h a _
 
+/-- In the full subcategory of a property `P` stable under the shifts, an object `Y` lies in the
+right orthogonal of the shifts of `X` if and only if every map in the ambient category from a shift
+of `X` to `Y` vanishes. -/
+theorem ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_iff {A : Type*}
+    [AddMonoid A] [HasShift C A] {P : ObjectProperty C} [P.IsStableUnderShift A]
+    (X Y : P.FullSubcategory) :
+    ((singleton X).shiftClosure A).rightOrthogonal Y ↔ ∀ (a : A) (φ : X.obj⟦a⟧ ⟶ Y.obj), φ = 0 := by
+  rw [ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff]
+  refine forall_congr' fun a ↦ ⟨fun h φ ↦ ?_, fun h φ ↦ ?_⟩
+  · -- `φ` corresponds to a map `X⟦a⟧ ⟶ Y` of the subcategory through `P.ι.commShiftIso a`.
+    let e := (P.ι.commShiftIso a).app X
+    rw [← cancel_epi e.hom, comp_zero]
+    simpa only [homMk_hom, zero_hom] using congrArg (·.hom) (h (homMk (e.hom ≫ φ)))
+  · ext
+    rw [zero_hom, ← cancel_epi ((P.ι.commShiftIso a).inv.app X), comp_zero]
+    exact h _
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
 include adj in
@@ -204,6 +225,14 @@ theorem Adjunction.rightOrthogonal_map (P : ObjectProperty C) :
     (subsingleton_of_forall_eq 0 fun g ↦ h g hX)
   rw [← cancel_epi e.hom]
   exact Subsingleton.elim _ _
+
+include adj in
+/-- For an adjunction between categories with zero morphisms, an object is right orthogonal to the
+essential image of the left adjoint if and only if the right adjoint sends it to zero. -/
+theorem Adjunction.rightOrthogonal_essImage_iff (X : D) :
+    F.essImage.rightOrthogonal X ↔ IsZero (G.obj X) := by
+  rw [← ObjectProperty.map_top, adj.rightOrthogonal_map, ObjectProperty.rightOrthogonal_top,
+    ObjectProperty.prop_inverseImage_iff]
 
 include adj in
 /-- Let `F ⊣ G` be an adjunction, and let `P` be a property of objects such that only zero objects

@@ -22,13 +22,19 @@ continuous mapping theorem requires when a sequence of processes converges in la
 And the transformed path is almost surely positive on `(0, 1)`
 (`TauCeti.IsBrownianBridge.ae_pos_vervaat`).
 
+The time reversal `t ↦ b (1 - t)` of a Brownian bridge `b` is a Brownian bridge, and the Vervaat
+transform almost surely commutes with time reversal, again because the minimum time is unique
+(`TauCeti.IsBrownianBridge.ae_vervaat_comp_symm`). So the law of the Vervaat transform of the bridge
+is invariant under time reversal (`TauCeti.IsBrownianBridge.identDistrib_vervaat_comp_symm`).
+
 The minima of the bridge over two intervals `[p, q]` and `[r, s]` with `q ≤ r < s` are almost
 surely different (`TauCeti.IsBrownianBridge.ae_iInf_Icc_ne`). For `s < 1` this holds because before
 time `s` the law of the bridge is absolutely continuous with respect to that of Brownian motion.
 With `q = r = 0` it shows that the bridge takes negative values just after time `0`, hence, by time
-reversal, just before time `1`. So its minimum over `[r, 1]` is attained before time `1`, which
-gives the case `s = 1`. Two different minimum times would be separated by a time `q < 1` in a
-countable dense set, and the minima over `[0, q]` and `[q, 1]` would agree.
+reversal, just before time `1` (`TauCeti.IsBrownianBridge.ae_exists_neg`). So its minimum over
+`[r, 1]` is attained before time `1`, which gives the case `s = 1`. Two different minimum times
+would be separated by a time `q < 1` in a countable dense set, and the minima over `[0, q]` and
+`[q, 1]` would agree.
 
 ## References
 
@@ -74,7 +80,7 @@ private theorem IsBrownianBridge.ae_iInf_Icc_ne_of_lt_one (hb : IsBrownianBridge
   rwa [Function.comp_apply, hstop _ (hqr.trans hrs.le), hstop _ le_rfl] at hω
 
 /-- Almost surely, a Brownian bridge takes negative values on `[r, 1]`, for `r < 1`. -/
-private theorem IsBrownianBridge.ae_exists_neg (hb : IsBrownianBridge b P) {r : I} (hr : r < 1) :
+theorem IsBrownianBridge.ae_exists_neg (hb : IsBrownianBridge b P) {r : I} (hr : r < 1) :
     ∀ᵐ ω ∂P, ∃ u ∈ Icc r 1, b ω u < 0 := by
   obtain ⟨c, hrc, hc1⟩ := exists_between hr
   filter_upwards [hb.comp_symm.ae_iInf_Icc_ne_of_lt_one (p := 0) le_rfl
@@ -151,5 +157,22 @@ theorem IsBrownianBridge.ae_pos_vervaat (hb : IsBrownianBridge b P) :
     ∀ᵐ ω ∂P, ∀ t : I, 0 < (t : ℝ) → (t : ℝ) < 1 → 0 < vervaat (b ω) t := by
   filter_upwards [hb.ae_subsingleton_argmin, hb.ae_driftCorrected_eq_self] with ω hω h t h0 h1
   exact vervaat_pos_of_unique_min (by rwa [h]) (coe_pos.1 h0) (coe_lt_one.1 h1)
+
+/-- Almost surely, the Vervaat transform of the time reversal `t ↦ b (1 - t)` of a Brownian bridge
+`b` is the time reversal of the Vervaat transform of `b`. -/
+theorem IsBrownianBridge.ae_vervaat_comp_symm (hb : IsBrownianBridge b P) :
+    ∀ᵐ ω ∂P, vervaat ((b ω).comp ⟨σ, continuous_symm⟩) =
+      (vervaat (b ω)).comp ⟨σ, continuous_symm⟩ := by
+  filter_upwards [hb.ae_subsingleton_argmin, hb.ae_driftCorrected_eq_self] with ω hω h
+  exact vervaat_comp_symm_of_unique_min (by rwa [h])
+
+/-- **The law of the Vervaat transform of a Brownian bridge is invariant under time reversal**: for
+a Brownian bridge `b`, the random paths `t ↦ vervaat b (1 - t)` and `vervaat b` have the same law
+on `C([0, 1])`. -/
+theorem IsBrownianBridge.identDistrib_vervaat_comp_symm (hb : IsBrownianBridge b P) :
+    IdentDistrib (fun ω ↦ (vervaat (b ω)).comp ⟨σ, continuous_symm⟩) (fun ω ↦ vervaat (b ω))
+      P P := by
+  have h := (hb.comp_symm.hasLaw.identDistrib hb.hasLaw).comp measurable_vervaat
+  exact (IdentDistrib.of_ae_eq h.aemeasurable_fst hb.ae_vervaat_comp_symm).symm.trans h
 
 end TauCeti

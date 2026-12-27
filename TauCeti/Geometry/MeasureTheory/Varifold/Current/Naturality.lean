@@ -83,13 +83,7 @@ theorem IsIntegerRectifiable.toVarifold_comp_monoCLM {T : C(Ω)} (hT : IsInteger
     hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf,
     ← frameVarifold_comap_inclusion _ hτ h]
   congr 1
-  -- The mass restriction theorem uses linear maps; the continuous compositions agree pointwise.
-  rw [massMeasure_congr
-    (S := (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] ℝ).comp
-      (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _).toLinearMap)
-    (by simp [ContinuousLinearMap.coe_comp]),
-    massMeasure_congr (T := T) (ContinuousLinearMap.coe_coe _).symm]
-  exact massMeasure_comp_monoCLM hT.hasLocallyFiniteMass h
+  exact massMeasure_clm_comp_monoCLM hT.hasLocallyFiniteMass h
 
 /-- Scaling the position measure scales its frame graph measure. -/
 theorem frameVarifold_smul (μ : Measure Ω) {τ : E → Fin k → E}

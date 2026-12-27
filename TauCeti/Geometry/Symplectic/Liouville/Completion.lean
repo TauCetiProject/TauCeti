@@ -61,6 +61,7 @@ point-set description of the end; the identification of the primitive on it with
   wherever it is defined.
 * `TauCeti.IsLiouvilleDomain.preimage_flowOf`: for a complete Liouville field, the images of a
   Liouville domain under the Liouville flow are Liouville domains.
+* `TauCeti.IsLiouvilleCompletion.finiteDimensional`: a nonempty completion is finite-dimensional.
 * `TauCeti.IsLiouvilleCompletion.existsUnique_flowOf_eq`: the cylindrical end of a completion,
   each point outside `W` lies on exactly one outgoing Liouville trajectory from `∂W`.
 * `TauCeti.IsLiouvilleCompletion.injOn_flowOf_prod_frontier`: the Liouville flow map
@@ -274,6 +275,14 @@ theorem exists_flowOf_mem (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.in
   rw [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
   exact hW x
 
+/-- **A nonempty completion of a Liouville domain is finite-dimensional**, since the Liouville
+domain is nonempty too (`TauCeti.IsLiouvilleDomain.finiteDimensional`). -/
+theorem finiteDimensional [T2Space M] [I.Boundaryless] (h : IsLiouvilleCompletion ω α W) (x : M) :
+    FiniteDimensional ℝ E := by
+  obtain ⟨_, -, -, hW⟩ := h.exists_isCompleteVectorField
+  obtain ⟨t, ht⟩ := hW x
+  exact h.toIsLiouvilleDomain.finiteDimensional ⟨_, ht⟩
+
 variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
 
 /-- Every point outside the Liouville domain of a completion lies on an outgoing Liouville
@@ -357,10 +366,9 @@ theorem mpullback_globalFlowDiffeomorph_eq_exp_smul (h : IsLiouvilleCompletion �
 omit [FiniteDimensional ℝ E] in
 /-- **The group law for the Liouville flow of a completion**: `ψ_s (ψ_t x) = ψ_{s + t} x`. -/
 theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-    (s t : ℝ) (x : M) : flowOf Z s (flowOf Z t x) = flowOf Z (s + t) x := by
-  have hc := h.isCompleteVectorField hZ
-  rw [add_comm, (flowOf_add ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-    (hc.mem_flowDomain t x) (hc.mem_flowDomain s _)).2]
+    (s t : ℝ) (x : M) : flowOf Z s (flowOf Z t x) = flowOf Z (s + t) x :=
+  TauCeti.flowOf_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
+    (h.isCompleteVectorField hZ) s t x
 
 omit [FiniteDimensional ℝ E] in
 /-- Once the backward Liouville flow of a completion has carried a point into the Liouville

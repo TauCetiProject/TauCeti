@@ -70,6 +70,8 @@ taken.
 
 * `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply`: strong
   continuity of the representation of `G × H`.
+* `TauCeti.IsometricBundleAction.withLpProdCongr_completedTensorProdEquiv_withLpProd_apply`: the
+  unitaries on two summands `L²(Va) ⊗̂ L²(Wa)` and `L²(Vb) ⊗̂ L²(Wb)` are equivariant.
 * `ContIntertwiningMap.equivariantIndex_lpSectionExternalProductBlock`: the equivariant index of
   the external product block is the external product of the equivariant indices.
 * `ContIntertwiningMap.lpSectionHermitianSumExternalProductBlock_hermitianSumEquiv_symm_prodTmul`:
@@ -192,6 +194,50 @@ theorem continuous_lpSectionRepresentation_externalTensor_apply [TopologicalSpac
       (Ψ.isUnitary_lpSectionRepresentation hν).exists_norm_le) f
 
 end Equiv
+
+section Transport
+
+variable {Fa : Type*} [NormedAddCommGroup Fa] [NormedSpace 𝕜 Fa] [FiniteDimensional 𝕜 Fa]
+  {Va : M → Type*} [∀ x, NormedAddCommGroup (Va x)] [∀ x, InnerProductSpace 𝕜 (Va x)]
+  [∀ x, FiniteDimensional 𝕜 (Va x)] [TopologicalSpace (TotalSpace Fa Va)] [FiberBundle Fa Va]
+  [VectorBundle 𝕜 Fa Va] [ContinuousFiberNorm Fa Va]
+  {Fb : Type*} [NormedAddCommGroup Fb] [NormedSpace 𝕜 Fb] [FiniteDimensional 𝕜 Fb]
+  {Vb : M → Type*} [∀ x, NormedAddCommGroup (Vb x)] [∀ x, InnerProductSpace 𝕜 (Vb x)]
+  [∀ x, FiniteDimensional 𝕜 (Vb x)] [TopologicalSpace (TotalSpace Fb Vb)] [FiberBundle Fb Vb]
+  [VectorBundle 𝕜 Fb Vb] [ContinuousFiberNorm Fb Vb]
+  {Fa' : Type*} [NormedAddCommGroup Fa'] [NormedSpace 𝕜 Fa'] [FiniteDimensional 𝕜 Fa']
+  {Wa : N → Type*} [∀ y, NormedAddCommGroup (Wa y)] [∀ y, InnerProductSpace 𝕜 (Wa y)]
+  [∀ y, FiniteDimensional 𝕜 (Wa y)] [TopologicalSpace (TotalSpace Fa' Wa)] [FiberBundle Fa' Wa]
+  [VectorBundle 𝕜 Fa' Wa] [ContinuousFiberNorm Fa' Wa]
+  {Fb' : Type*} [NormedAddCommGroup Fb'] [NormedSpace 𝕜 Fb'] [FiniteDimensional 𝕜 Fb']
+  {Wb : N → Type*} [∀ y, NormedAddCommGroup (Wb y)] [∀ y, InnerProductSpace 𝕜 (Wb y)]
+  [∀ y, FiniteDimensional 𝕜 (Wb y)] [TopologicalSpace (TotalSpace Fb' Wb)] [FiberBundle Fb' Wb]
+  [VectorBundle 𝕜 Fb' Wb] [ContinuousFiberNorm Fb' Wb]
+
+/-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands `L²(Va) ⊗̂ L²(Wa)` and
+`L²(Vb) ⊗̂ L²(Wb)` carry the external tensor products of the representations to the representations
+of `G × H`. -/
+theorem withLpProdCongr_completedTensorProdEquiv_withLpProd_apply
+    (Φa : IsometricBundleAction 𝕜 Fa Va G) (Ψa : IsometricBundleAction 𝕜 Fa' Wa H)
+    (Φb : IsometricBundleAction 𝕜 Fb Vb G) (Ψb : IsometricBundleAction 𝕜 Fb' Wb H) (g : G × H)
+    (x : WithLp 2 (Completion (LpSection 𝕜 Fa Va 2 μ ⊗[𝕜] LpSection 𝕜 Fa' Wa 2 ν) ×
+      Completion (LpSection 𝕜 Fb Vb 2 μ ⊗[𝕜] LpSection 𝕜 Fb' Wb 2 ν))) :
+    LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
+        LpSection.completedTensorProdEquiv
+        ((((Φa.lpSectionRepresentation hμ 2).externalTensorCompletion
+          (Ψa.lpSectionRepresentation hν 2)).withLpProd 2
+          ((Φb.lpSectionRepresentation hμ 2).externalTensorCompletion
+            (Ψb.lpSectionRepresentation hν 2))) g x) =
+      (((Φa.externalTensor Ψa).lpSectionRepresentation
+          (IndependentProd.measurePreserving_smul hμ hν) 2).withLpProd 2
+        ((Φb.externalTensor Ψb).lpSectionRepresentation
+          (IndependentProd.measurePreserving_smul hμ hν) 2)) g
+        (LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
+          LpSection.completedTensorProdEquiv x) := by
+  simpa using ((lpSectionExternalTensorEquiv hμ hν Φa Ψa).withLpProd 2
+    (lpSectionExternalTensorEquiv hμ hν Φb Ψb)).toContIntertwiningMap.isIntertwining g x
+
+end Transport
 
 end IsometricBundleAction
 

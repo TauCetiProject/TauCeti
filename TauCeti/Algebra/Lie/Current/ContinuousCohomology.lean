@@ -66,10 +66,12 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
   criterion for two-cochains on formal currents.
 * `TauCeti.CurrentAlgebra.d₁₂_mem_continuousTwoCocycle_of_isTrivial`: coboundaries of continuous
   one-cochains with trivial coefficients are continuous two-cocycles.
+* `TauCeti.CurrentAlgebra.continuous_residuePairing`: the residue pairing is jointly continuous.
 * `TauCeti.CurrentAlgebra.twoCochainOfBilinear_mem_continuousTwoCocycle`: the residue cocycle is
   continuous.
-* `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`: the residue product pairing
-  with a fixed current is locally constant.
+* `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`,
+  `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing_left`: the residue product pairing
+  is locally constant in each variable.
 * `TauCeti.CurrentAlgebra.residueClass`: its class in continuous second cohomology.
 * `TauCeti.CurrentAlgebra.residueClass_add`, `TauCeti.CurrentAlgebra.residueClass_smul`: the
   residue class is linear in the form.
@@ -126,6 +128,44 @@ theorem isLocallyConstant_residueProductPairing (R V : Type*) [CommRing R] [AddC
     (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
   filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with w hw
   exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hM hw (by omega)
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` is locally constant in its first variable: it
+vanishes on the currents of high order. -/
+theorem isLocallyConstant_residueProductPairing_left (R V : Type*) [CommRing R] [AddCommGroup V]
+    [Module R V] (Φ : LinearMap.BilinForm R V) (v : currentAlgebra R V) :
+    IsLocallyConstant fun u ↦ residueProductPairing R V Φ u v := by
+  obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V v
+  refine ((residueProductPairing R V Φ).flip v).toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+    (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
+  filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with u hu
+  exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hu hM (by omega)
+
+/-- The residue pairing of formal currents is jointly continuous, for any topology on the
+coefficient ring. -/
+theorem continuous_residuePairing (R V : Type*) [CommRing R] [tR : TopologicalSpace R]
+    [AddCommGroup V] [Module R V] (Φ : LinearMap.BilinForm R V) :
+    Continuous fun p : currentAlgebra R V × currentAlgebra R V ↦ residuePairing R V Φ p.1 p.2 := by
+  -- The pairing is continuous into the discrete topology, hence into any topology.
+  refine continuous_le_rng (bot_le : ⊥ ≤ tR) ?_
+  clear tR
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  have : ContinuousAdd R := ⟨continuous_of_discreteTopology⟩
+  have h0 := hasBasis_nhds_zero R V
+  let B : currentAlgebra R V →+ currentAlgebra R V →+ R :=
+    AddMonoidHom.mk' (fun u ↦ (residuePairing R V Φ u).toAddMonoidHom) fun _ _ ↦ by ext; simp
+  refine continuous_of_continuousAt_zero₂ B ?_ (fun u ↦ ?_) (fun v ↦ ?_)
+  · rw [ContinuousAt, nhds_prod_eq, map_zero, nhds_discrete R, tendsto_pure,
+      h0.prod_self.eventually_iff]
+    exact ⟨0, trivial, fun p hp ↦
+      residuePairing_eq_zero_of_mem_orderSubmodule_zero R V Φ hp.1 hp.2⟩
+  · obtain ⟨N, hN⟩ := exists_orderSubmodule_le_ker_residuePairing R V Φ u
+    rw [ContinuousAt, map_zero, nhds_discrete R, tendsto_pure, h0.eventually_iff]
+    exact ⟨N, trivial, fun v hv ↦ LinearMap.mem_ker.1 (hN hv)⟩
+  · obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V v
+    rw [ContinuousAt, map_zero, zero_apply, nhds_discrete R, tendsto_pure, h0.eventually_iff]
+    exact ⟨1 - M, trivial, fun u hu ↦
+      residuePairing_eq_zero_of_mem_orderSubmodule R V Φ hu hM (by omega)⟩
 
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
 

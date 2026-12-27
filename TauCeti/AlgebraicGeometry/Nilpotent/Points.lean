@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.ConePoints
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
 public import TauCeti.AlgebraicGeometry.Nilpotent.AdjointQuotient
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 

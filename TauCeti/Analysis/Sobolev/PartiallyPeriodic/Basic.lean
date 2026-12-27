@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.MultiIndex
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
+import TauCeti.Algebra.BigOperators.MultiIndexChoose
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
@@ -87,6 +88,32 @@ theorem sobolevNormSq_zero (F : Set (EuclideanSpace ℝ (Fin n)))
     .intro rfl fun _ _ h ↦ (Nat.not_lt_zero _ h).elim
   rw [hu.sobolevNormSq_eq]
   simp [derivativeFamilyNormSq, Finset.Nat.antidiagonalTuple_zero_right]
+
+/-- The squared norm of order one is the sum of the squared `L²` norms of the function and of its
+partial derivatives. -/
+theorem _root_.TauCeti.IsWeakDerivFamily.sobolevNormSq_one_eq {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} (hg : IsWeakDerivFamily 1 u g)
+    (F : Set (EuclideanSpace ℝ (Fin n))) :
+    sobolevNormSq F 1 u =
+      (∫⁻ x in F, ‖u x‖ₑ ^ 2) + ∑ i, ∫⁻ x in F, ‖g (Pi.single i 1) x‖ₑ ^ 2 := by
+  classical
+  have hset : Finset.Nat.antidiagonalTuple n 1 =
+      Finset.univ.image fun i : Fin n ↦ (Pi.single i 1 : Fin n → ℕ) := by
+    ext α
+    rw [Finset.Nat.mem_antidiagonalTuple, Finset.mem_image]
+    constructor
+    · intro hα
+      have h0 : α ≠ 0 := by rintro rfl; simp at hα
+      obtain ⟨β, i, rfl, hβ⟩ := exists_eq_add_single h0
+      have hβ0 : β = 0 := funext fun j ↦
+        (Finset.sum_eq_zero_iff.1 (by omega : ∑ j, β j = 0)) j (Finset.mem_univ j)
+      exact ⟨i, Finset.mem_univ i, by rw [hβ0, zero_add]⟩
+    · rintro ⟨i, -, rfl⟩
+      simp
+  rw [hg.sobolevNormSq_eq, derivativeFamilyNormSq_def, Finset.sum_range_succ,
+    Finset.sum_range_one, Finset.Nat.antidiagonalTuple_zero_right, Finset.sum_singleton, hset,
+    Finset.sum_image (Pi.single_left_injective one_ne_zero).injOn]
+  simp only [hg.zero_eq]
 
 /-- Finite mixed Sobolev norm is equivalent to a global weak derivative family of finite norm. -/
 theorem sobolevNormSq_lt_top_iff {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
