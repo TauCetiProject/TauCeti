@@ -261,8 +261,9 @@ theorem mapRingHom_comp (g : S →+* T) (f : R →+* S) :
 /-- Coefficient change commutes with pushforward along a continuous group homomorphism. -/
 theorem mapRingHom_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (φ : R →+* S)
     (f : Γ →* Δ) (hf : Continuous f) (x : completedGroupAlgebra R Γ) :
-    mapRingHom Δ φ (map R f hf x) = map S f hf (mapRingHom Γ φ x) :=
-  mapAddMonoidHom_map φ.toAddMonoidHom f hf x
+    mapRingHom Δ φ (map R f hf x) = map S f hf (mapRingHom Γ φ x) := by
+  simpa only [mapAddMonoidHom_toAddMonoidHom, AddMonoidHom.coe_ofClass] using
+    mapAddMonoidHom_map (φ : R →+ S) f hf x
 
 /-- Coefficient change along an injective ring homomorphism is injective. -/
 theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :

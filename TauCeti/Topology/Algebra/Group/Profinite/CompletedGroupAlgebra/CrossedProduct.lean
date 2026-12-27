@@ -83,44 +83,69 @@ private def crossedProductHom :
 
 variable (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
 
-include hH in
-private theorem crossedProductHom_bijective : Function.Bijective (crossedProductHom R s hs) := by
-  have hT := s.isComplement_range_quotientExtension
-  let e := Equiv.ofInjective s (Function.LeftInverse.injective s.mk_quotientExtension)
-  let _ := (map R H.subtype H.continuous_subtype).toRingHom.toModule
-  let E := (basis (crossedSystem R s hs)).equiv (basisRightTransversal R hH hT) e
-  suffices crossedProductHom R s hs = ⇑E by rw [this]; exact E.bijective
-  funext x
+private theorem crossedProductHom_eq_basis_equiv
+    (x : CrossedSystem.Algebra (crossedSystem R s hs)) :
+    let _ := (map R H.subtype H.continuous_subtype).toRingHom.toModule
+    crossedProductHom R s hs x = (basis (crossedSystem R s hs)).equiv
+      (basisRightTransversal R hH s.isComplement_range_quotientExtension)
+      (Equiv.ofInjective s (Function.LeftInverse.injective s.mk_quotientExtension)) x := by
+  intro _
   induction x using CrossedSystem.Algebra.induction_on with
   | zero => simp
   | add a b ha hb => rw [map_add, map_add, ha, hb]
   | smul_basis q d =>
-    rw [map_smul E, Module.Basis.equiv_apply, basisRightTransversal_apply,
+    rw [map_smul (Module.Basis.equiv _ _ _), Module.Basis.equiv_apply, basisRightTransversal_apply,
       crossedProductHom, lift_smul_basis, RingHom.toModule_smul]
-    simp only [e, Equiv.ofInjective_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    simp only [Equiv.ofInjective_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- The completed group algebra is the crossed product by the finite quotient. The map
 includes the subgroup algebra and sends the basis element at `q` to the chosen lift `s q`. -/
 def crossedProductEquiv :
     CrossedSystem.Algebra (crossedSystem R s hs) ≃ₐ[R] completedGroupAlgebra R Γ :=
-  AlgEquiv.ofBijective (crossedProductHom R s hs) (crossedProductHom_bijective R s hs hH)
+  AlgEquiv.ofBijective (crossedProductHom R s hs) (by
+    let _ := (map R H.subtype H.continuous_subtype).toRingHom.toModule
+    rw [funext (crossedProductHom_eq_basis_equiv R s hs hH)]
+    exact LinearEquiv.bijective _)
 
 @[simp]
 theorem crossedProductEquiv_basis (q : Γ ⧸ H) :
-    crossedProductEquiv R s hs hH (basis (crossedSystem R s hs) q) = of R Γ (s q) :=
-  lift_basis _ _
+    crossedProductEquiv R s hs hH (basis (crossedSystem R s hs) q) = of R Γ (s q) := by
+  rw [crossedProductEquiv, AlgEquiv.ofBijective_apply, crossedProductHom, lift_basis]
 
 @[simp]
 theorem crossedProductEquiv_inc (x : completedGroupAlgebra R H) :
     crossedProductEquiv R s hs hH (inc (crossedSystem R s hs) x) =
-      map R H.subtype H.continuous_subtype x :=
-  lift_inc _ _
+      map R H.subtype H.continuous_subtype x := by
+  rw [crossedProductEquiv, AlgEquiv.ofBijective_apply, crossedProductHom, lift_inc]
 
 @[simp]
 theorem crossedProductEquiv_smul_basis (q : Γ ⧸ H) (x : completedGroupAlgebra R H) :
     crossedProductEquiv R s hs hH (x • basis (crossedSystem R s hs) q) =
-      map R H.subtype H.continuous_subtype x * of R Γ (s q) :=
-  lift_smul_basis _ _ _
+      map R H.subtype H.continuous_subtype x * of R Γ (s q) := by
+  rw [crossedProductEquiv, AlgEquiv.ofBijective_apply, crossedProductHom, lift_smul_basis]
+
+@[simp]
+theorem crossedProductEquiv_symm_of_section (q : Γ ⧸ H) :
+    (crossedProductEquiv R s hs hH).symm (of R Γ (s q)) = basis (crossedSystem R s hs) q := by
+  rw [AlgEquiv.symm_apply_eq, crossedProductEquiv_basis]
+
+@[simp]
+theorem crossedProductEquiv_symm_map (x : completedGroupAlgebra R H) :
+    (crossedProductEquiv R s hs hH).symm (map R H.subtype H.continuous_subtype x) =
+      inc (crossedSystem R s hs) x := by
+  rw [AlgEquiv.symm_apply_eq, crossedProductEquiv_inc]
+
+/-- The coefficient at `q` is obtained by translating by the inverse lift and restricting to `H`. -/
+@[simp]
+theorem basis_repr_crossedProductEquiv_symm (x : completedGroupAlgebra R Γ) (q : Γ ⧸ H) :
+    (basis (crossedSystem R s hs)).repr ((crossedProductEquiv R s hs hH).symm x) q =
+      restrict R hH (x * of R Γ (s q)⁻¹) := by
+  let _ := (map R H.subtype H.continuous_subtype).toRingHom.toModule
+  have h := (crossedProductEquiv R s hs hH).apply_symm_apply x
+  rw [crossedProductEquiv, AlgEquiv.ofBijective_apply, crossedProductHom_eq_basis_equiv R s hs hH,
+    Module.Basis.equiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq] at h
+  rw [crossedProductEquiv, h, Module.Basis.repr_reindex_apply, Equiv.symm_symm,
+    basisRightTransversal_repr_apply, Equiv.ofInjective_apply]
 
 open scoped TensorProduct
 
