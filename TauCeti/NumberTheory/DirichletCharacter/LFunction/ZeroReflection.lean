@@ -181,19 +181,18 @@ the open strip, which does not contain the pole. -/
 theorem zeroFreeRightOf_LFunction_iff {σ : ℝ} (hσ : 0 ≤ σ) :
     ZeroFreeRightOf σ χ.LFunction ↔ ∀ ρ : ℂ, 0 < ρ.re → ρ.re < 1 → χ.LFunction ρ = 0 →
       1 - σ ≤ ρ.re ∧ ρ.re ≤ σ := by
-  rw [zeroFreeRightOf_iff]
-  refine ⟨fun h ρ hρ0 hρ1 hρ ↦ ?_, fun h s hs ↦ ?_⟩
-  · have hpos : 0 < meromorphicOrderAt χ.LFunction ρ :=
-      (χ.meromorphicOrderAt_LFunction_pos_iff).2 ⟨hρ, .inl fun h1 ↦ by simp [h1] at hρ1⟩
-    have hle (z : ℂ) (hz : 0 < meromorphicOrderAt χ.LFunction z) : z.re ≤ σ :=
-      not_lt.1 fun hσz ↦ (h z hσz).not_gt hz
-    have hconj := hle (1 - conj ρ)
-      (by simpa [hρ0, hρ1] using hpos)
-    have hre : (1 - conj ρ).re = 1 - ρ.re := by simp
-    exact ⟨by linarith, hle ρ hpos⟩
-  · refine not_lt.1 fun hpos ↦ ?_
-    obtain ⟨h0, h1⟩ := (χ.meromorphicOrderAt_LFunction_pos_iff).1 hpos
-    exact hs.not_ge (h s (hσ.trans_lt hs) (χ.re_lt_one_of_LFunction_eq_zero h1 h0) h0).2
+  rw [zeroFreeRightOf_iff_of_reflection hσ]
+  · refine forall_congr' fun s ↦ ?_
+    simp only [Set.mem_Ioo, and_imp]
+    refine forall₂_congr fun h₀ h₁ ↦ ?_
+    rw [χ.meromorphicOrderAt_LFunction_pos_iff,
+      and_iff_left (Or.inl (show s ≠ 1 from fun h ↦ by simp [h] at h₁))]
+  · intro s hs hp
+    exact ⟨1 - conj s, by simp, by simpa [hs.1, hs.2] using hp⟩
+  · intro s hs
+    refine le_of_not_gt fun hp ↦ ?_
+    obtain ⟨hz, h1⟩ := χ.meromorphicOrderAt_LFunction_pos_iff.mp hp
+    exact hs.not_gt (χ.re_lt_one_of_LFunction_eq_zero h1 hz)
 
 /-- **Critical-line form.** `χ.LFunction` is zero-free right of `1 / 2` exactly when every zero
 in the open strip `0 < re ρ < 1` lies on the critical line `re ρ = 1 / 2`. As in
