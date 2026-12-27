@@ -175,6 +175,17 @@ theorem eval_eq {x : Model N Y} {B : LabelledSimplex N Y}
     (h : ∀ A ∈ x.val.support, A ≤ B) : eval x = B.map ⟨point x, point_mem h⟩ :=
   evalFun_eq h
 
+/-! ### Labelled points -/
+
+/-- The point `y` as a singular `0`-simplex with label `v`. -/
+def pointSimplex (v : N) (y : Y) : LabelledSimplex N Y :=
+  ⟨{v}, Finset.singleton_nonempty v, .const _ y⟩
+
+/-- The vertex of the polyhedron of labelled simplices given by `y` and the label `v`. -/
+def basePoint (v : N) (y : Y) : Model N Y := vertex _ (pointSimplex v y)
+
+theorem pointSimplex_map (v : N) (y : Y) : (pointSimplex v y).map = .const _ y := rfl
+
 /-! ### Lifting maps of polyhedra -/
 
 section Lift
@@ -192,6 +203,10 @@ def faceSimplex (j : κ ↪ N) (ψ : C(Realization L, Y)) :
         (continuous_faceInclusion L s).comp (StandardSimplex.continuous_comap j)⟩ }
   monotone' s _ hst := ⟨Finset.image_subset_image hst, fun x ↦ congrArg ψ (Subtype.ext (by
     simp [StandardSimplex.comap_val]))⟩
+
+theorem faceSimplex_map_apply (j : κ ↪ N) (ψ : C(Realization L, Y))
+    (s : Face L.toPreAbstractSimplicialComplex) (x : StandardSimplex (s.val.image j)) :
+    (faceSimplex j ψ s).map x = ψ (faceInclusion L s (StandardSimplex.comap (f := j) x)) := rfl
 
 /-- The polyhedron of the barycentric subdivision of `L`, which is by definition the order complex
 of the poset of faces of `L`. -/
@@ -238,7 +253,7 @@ theorem eval_sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Sd L) :
     rw [AbstractSimplicialComplex.orderComplexMap_apply]
     exact (faceSimplex j ψ).monotone (hs.2 ht)
   rw [eval_eq h]
-  refine congrArg ψ (Subtype.ext ?_)
+  refine (faceSimplex_map_apply j ψ s _).trans (congrArg ψ (Subtype.ext ?_))
   refine (faceInclusion_val ..).trans ((StandardSimplex.comap_val _).trans ?_)
   simp only [point_sdLift]
   exact Finsupp.comapDomain_mapDomain j j.injective _
@@ -302,9 +317,16 @@ def joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
           (StandardSimplex.coe_linearExtension_apply _ (joinVertex_mem hj s) x).symm))).trans
         ((f.topVertex.monotone hst).2 _)⟩
 
+theorem joinSimplex_map_apply (hj : ∀ v w, j v ∉ (f w).verts)
+    (s : Face L.toPreAbstractSimplicialComplex)
+    (x : StandardSimplex ((f.topVertex s).verts ∪ s.val.image j)) :
+    (joinSimplex hj s).map x = (f.topVertex s).map
+      (StandardSimplex.linearExtension (joinVertex f j) (joinVertex_mem hj s) x) := rfl
+
 theorem topVertex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
     f.topVertex ≤ joinSimplex hj := fun s ↦
-  ⟨Finset.subset_union_left, fun x ↦ congrArg (f.topVertex s).map (Subtype.ext (by
+  ⟨Finset.subset_union_left, fun x ↦ (joinSimplex_map_apply hj s _).trans <|
+    congrArg (f.topVertex s).map (Subtype.ext (by
     refine (StandardSimplex.coe_linearExtension_apply ..).trans <|
       (Finsupp.linearCombination_apply ..).trans <|
         (Finsupp.sum_congr fun b hb ↦ ?_).trans x.val.sum_single
@@ -323,7 +345,9 @@ theorem faceSimplex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
       exact f.le_topVertex (StandardSimplex.support_subset _ hv)
     have hx : x'.val = Finsupp.mapDomain j y.val := by
       rw [faceInclusion_val, ← StandardSimplex.map_val, StandardSimplex.map_comap]
-    refine Eq.trans (congrArg (f.topVertex s).map (Subtype.ext ?_)) (eval_eq hle).symm
+    refine (joinSimplex_map_apply hj s _).trans <| Eq.trans ?_ (faceSimplex_map_apply j _ s x').symm
+    rw [ContinuousMap.comp_apply, eval_eq hle]
+    refine congrArg (f.topVertex s).map (Subtype.ext ?_)
     refine Eq.trans ?_ (linearExtension_realizationMap f bary y).symm
     refine (StandardSimplex.coe_linearExtension_apply ..).trans <|
       (congrArg (Finsupp.linearCombination ℝ (joinVertex f j)) hx).trans ?_
@@ -354,10 +378,12 @@ theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y
   have hF : faceSimplex j ψ = (faceSimplex j ψ').comp F :=
     -- Both simplices are labelled by `s.val.image j`, so only the maps are to be compared.
     OrderHom.ext _ _ (funext fun s ↦ congrArg (LabelledSimplex.mk (s.val.image j) _)
-      (ContinuousMap.ext fun x ↦ (congrFun hψ' _).symm.trans (congrArg ψ' (Subtype.ext (by
-        rw [AbstractSimplicialComplex.realizationMap_val]
-        exact (faceInclusion_val L s _).trans
-          (faceInclusion_val ⊤ (F s) (StandardSimplex.comap (f := j) x)).symm)))))
+      (ContinuousMap.ext fun x ↦ (faceSimplex_map_apply j ψ s x).trans <|
+        (congrFun hψ' _).symm.trans <| Eq.trans (congrArg ψ' (Subtype.ext (by
+          rw [AbstractSimplicialComplex.realizationMap_val]
+          exact (faceInclusion_val L s _).trans
+            (faceInclusion_val ⊤ (F s) (StandardSimplex.comap (f := j) x)).symm)))
+          (faceSimplex_map_apply j ψ' (F s) x).symm))
   have : ContractibleSpace (Sd (⊤ : AbstractSimplicialComplex κ)) := by
     have v : κ := Classical.arbitrary κ
     have := contractibleSpace_realization_of_isCone
@@ -377,19 +403,18 @@ end Lift
 
 /-- If `L` is finite, a map `g` from `|L|` to the polyhedron of labelled simplices is null-homotopic
 as soon as `eval ∘ g` is. -/
-theorem nullhomotopic_of_eval_comp {κ : Type v} [Finite κ] [Nonempty κ]
+theorem nullhomotopic_of_eval_comp {κ : Type v} [Finite κ]
     {L : AbstractSimplicialComplex κ} {g : C(Realization L, Model ℕ Y)}
     (hg : (eval.comp g).Nullhomotopic) : g.Nullhomotopic := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · -- The empty map is constant, with any value.
+    have : IsEmpty (Realization L) := ⟨fun x ↦ isEmptyElim (support_nonempty L x).choose⟩
+    obtain ⟨y, -⟩ := hg
+    exact ⟨basePoint 0 y, ContinuousMap.ext (f := g) isEmptyElim ▸ .refl _⟩
   obtain ⟨n, f, hf⟩ := (eventually_exists_isSimplicialApproximation (K := L) (toFinite _)
     g.continuous).exists
   let L' := (L.iteratedBarycentricSubdivision n).2
   let θ : Realization L' ≃ₜ Realization L := L.iteratedBarycentricSubdivisionRealizationHomeomorph n
-  have hfin : L'.faces.Finite := L.finite_faces_iteratedBarycentricSubdivision (toFinite _) n
-  -- The subdivision has finitely many vertices, since every vertex is a face.
-  have : Finite (L.iteratedBarycentricSubdivision n).1 :=
-    have := hfin.to_subtype
-    .of_injective (fun v ↦ (⟨{v}, L'.singleton_mem v⟩ : L'.faces)) fun v w h ↦
-      Finset.singleton_injective (congrArg Subtype.val h)
   have : Nonempty (L.iteratedBarycentricSubdivision n).1 :=
     let ⟨v, _⟩ := support_nonempty L' (θ.symm (vertex L (Classical.arbitrary κ))); ⟨v⟩
   -- Label its vertices by natural numbers which do not label any vertex of the simplices `f w`.
@@ -411,15 +436,6 @@ theorem nullhomotopic_of_eval_comp {κ : Type v} [Finite κ] [Nonempty κ]
   exact ⟨m, h₂⟩
 
 /-! ### Basepoints -/
-
-/-- The point `y` as a singular `0`-simplex with label `v`. -/
-def pointSimplex (v : N) (y : Y) : LabelledSimplex N Y :=
-  ⟨{v}, Finset.singleton_nonempty v, .const _ y⟩
-
-/-- The vertex of the polyhedron of labelled simplices given by `y` and the label `v`. -/
-def basePoint (v : N) (y : Y) : Model N Y := vertex _ (pointSimplex v y)
-
-theorem pointSimplex_map (v : N) (y : Y) : (pointSimplex v y).map = .const _ y := rfl
 
 @[simp]
 theorem eval_basePoint (v : N) (y : Y) : eval (basePoint v y) = y := by
@@ -446,8 +462,12 @@ theorem lift_vertex {κ : Type v} {L : AbstractSimplicialComplex κ} (j : κ ↪
     exact StandardSimplex.support_subset _
   have hv : (faceSimplex j ψ s).verts = {j v} := Finset.image_singleton j v
   have hA : faceSimplex j ψ s = pointSimplex (j v) (ψ (vertex L v)) := le_antisymm
-    (le_def.2 ⟨hv.subset, fun x ↦ congrArg ψ (hx x).symm⟩)
-    (le_def.2 ⟨hv.superset, fun x ↦ congrArg ψ (hx _)⟩)
+    (le_def.2 ⟨hv.subset, fun x ↦ by
+      rw [pointSimplex_map, ContinuousMap.const_apply]
+      exact ((faceSimplex_map_apply j ψ s x).trans (congrArg ψ (hx x))).symm⟩)
+    (le_def.2 ⟨hv.superset, fun x ↦ by
+      rw [pointSimplex_map, ContinuousMap.const_apply]
+      exact (faceSimplex_map_apply j ψ s _).trans (congrArg ψ (hx _))⟩)
   rw [lift_apply, hs, basePoint, ← hA]
   refine (PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex _ s).trans ?_
   rw [AbstractSimplicialComplex.orderComplexMap_apply]
