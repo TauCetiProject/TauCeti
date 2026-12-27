@@ -11,7 +11,8 @@ public import Mathlib.Topology.Algebra.Group.Neighborhood
 /-!
 # Approximation along dense maps into topological groups
 
-The range of a dense map into a topological group meets every coset of an open subgroup.
+The range of a dense map into a topological group meets every coset of an open subgroup, and a dense
+homomorphism restricts to a dense homomorphism into each open subgroup.
 
 Moreover, a dense map into a topological additive group approximates a finite set in both
 directions, while retaining prescribed small elements in the source. A separate element can be
@@ -35,6 +36,15 @@ theorem DenseRange.exists_mul_eq {G : Type*} [Group G] [TopologicalSpace G]
   obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, 1, U.one_mem, mul_one g⟩
   rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul] at hx
   exact ⟨x, (f x)⁻¹ * g, by simpa using U.inv_mem hx, mul_inv_cancel_left _ g⟩
+
+/-- If `f : D →* G` has dense range and `U` is an open subgroup of `G`, then the restriction
+`f ⁻¹ U → U` has dense range. -/
+theorem DenseRange.subgroupComap {G D : Type*} [Group G] [TopologicalSpace G] [Group D]
+    {f : D →* G} (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) :
+    DenseRange (f.subgroupComap U) := by
+  refine (hf.preimage hU.isOpenMap_subtypeVal).mono ?_
+  rintro u ⟨d, hd⟩
+  exact ⟨⟨d, by simp [hd]⟩, Subtype.ext hd⟩
 
 /-- A finite set containing zero and a separate element admit approximations along a dense map,
 within a neighbourhood of zero. The approximating finite set may be required to contain

@@ -56,8 +56,13 @@ vacuous, and the remaining conditions say that `Q` consists of places outside `S
 
 The Frobenius condition is imposed at every arithmetic Frobenius lift at every prime above `v`,
 that is, at every element of `TauCeti.GaloisRep.frobeniusSet {v}`. The characteristic polynomial
-of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`; that reduction to a
-single lift is not proved here.
+of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`
+(`TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`, in
+`TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification`): two lifts at the same prime
+differ by inertia, and a lift at one prime above `v` is conjugate to some lift at any other, so the
+images under `ρbar` of any two lifts are conjugate. A datum with a prescribed finite set of places
+therefore exists as soon as each place satisfies the conditions
+(`TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`).
 
 ## Main definitions
 
@@ -73,6 +78,8 @@ single lift is not proved here.
 
 ## Main results
 
+* `TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`: a finite set of places outside `S`
+  satisfying the conditions above is the set of places of a datum.
 * `TauCeti.GaloisRep.TaylorWilesDatum.natCast_notMem`: for `N ≠ 0`, the places of a datum do not
   lie above `p`.
 * `TauCeti.GaloisRep.TaylorWilesDatum.pow_dvd_natCard_units`: `p ^ N` divides `Nat.card k(v)ˣ`
@@ -161,6 +168,28 @@ namespace TaylorWilesDatum
 
 variable {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {S : Set (HeightOneSpectrum (𝓞 F))}
   {p N : ℕ}
+
+/-- **A datum with prescribed places.** A finite set `T` of places outside `S` is the set of places
+of a Taylor–Wiles datum of level `N` once every `v ∈ T` has residue ring of order `≡ 1` modulo
+`p ^ N`, `ρbar` is unramified at `v`, and `ρbar` has at the Frobenius lifts above `v` a
+characteristic polynomial with two distinct roots in `k`. -/
+theorem exists_places_eq (T : Finset (HeightOneSpectrum (𝓞 F))) (hS : ∀ v ∈ T, v ∉ S)
+    (hcard : ∀ v ∈ T, Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD p ^ N])
+    (hin : ∀ v ∈ T, ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
+      Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρbar.ker)
+    (hchar : ∀ v ∈ T, ∃ α β : k, β ≠ α ∧ ∀ σ ∈ frobeniusSet {v},
+      (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C α) * (X - C β)) :
+    ∃ D : TaylorWilesDatum ρbar S p N, D.places = T := by
+  classical
+  choose! α β hαβ hσ using hchar
+  exact ⟨{ places := T
+           eigenvalue := fun v ↦ if v ∈ T then α v else 0
+           eigenvalue_of_notMem := fun hv ↦ ite_eq_right_iff.2 fun h ↦ absurd h hv
+           notMem_of_mem := fun hv ↦ hS _ hv
+           natCard_modEq := fun hv ↦ hcard _ hv
+           inertiaGroup_le_ker := fun hv ↦ hin _ hv _
+           exists_charpoly_apply_eq := fun {v σ} hv h ↦
+             ⟨β v, by simpa [hv] using hαβ v hv, by simpa [hv] using hσ v hv σ h⟩ }, rfl⟩
 
 /-! ### The empty datum and change of level -/
 

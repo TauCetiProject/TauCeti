@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -58,6 +59,8 @@ trivial at complementary sets of places
   `GL_n(𝔸ᶠ)`, are determined by their components.
 * `IsDedekindDomain.FiniteAdeleRing.mulVec_apply_apply`: the component at `u` of `M z` is
   computed from the components of `M` and `z` at `u`.
+* `IsDedekindDomain.FiniteAdeleRing.map_proj_map_algebraMap`: the component at `v` of a rational
+  matrix in `GL_n(𝔸ᶠ)` is its entrywise image in `GL_n(K_v)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
@@ -68,6 +71,8 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionMatrix`,
   `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionGL`: the determinant of the matrix placed at
   `v` is the determinant placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_scalar`: a scalar matrix placed at `v` is
+  the scalar matrix of the finite idele placed at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.range_ofAdicCompletionGL`: its range is the set of elements
   of `GL_n(𝔸ᶠ)` whose components away from `v` are `1`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
@@ -148,6 +153,15 @@ theorem apply_eq_map_proj_apply (M : GL ι (FiniteAdeleRing R K)) (v : HeightOne
       (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) M :
         Matrix ι ι (v.adicCompletion K)) i j := by
   simp only [GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply]
+
+/-- The local component at `v` of a rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through
+the diagonal embedding, is the entrywise image of `γ` in `GL_ι(K_v)`. -/
+@[simp]
+theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
+        (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
+      Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
+  Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
@@ -320,6 +334,21 @@ theorem det_ofAdicCompletionGL (v : HeightOneSpectrum R) (g : GL ι (v.adicCompl
     GeneralLinearGroup.det (ofAdicCompletionGL K v g) =
       unitsOfAdicCompletion K v (GeneralLinearGroup.det g) :=
   Units.ext <| by simp
+
+/-- The scalar matrix `u` placed at `v` is the scalar matrix of the finite idele `u` placed at
+`v`. -/
+@[simp]
+theorem ofAdicCompletionGL_scalar (v : HeightOneSpectrum R) (u : (v.adicCompletion K)ˣ) :
+    ofAdicCompletionGL K v (GeneralLinearGroup.scalar ι u) =
+      GeneralLinearGroup.scalar ι (unitsOfAdicCompletion K v u) := by
+  refine Units.ext (matrix_ext fun w ↦ ?_)
+  rw [coe_ofAdicCompletionGL, GeneralLinearGroup.coe_scalar, GeneralLinearGroup.coe_scalar,
+    scalar_apply, scalar_apply, diagonal_map (map_zero _)]
+  obtain rfl | hw := eq_or_ne w v
+  · rw [map_proj_ofAdicCompletionMatrix_self]
+    simp
+  · rw [map_proj_ofAdicCompletionMatrix_of_ne hw, ← diagonal_one]
+    simp [ofAdicCompletion_apply_of_ne K hw]
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :

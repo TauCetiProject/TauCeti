@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Comparable
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Order.Extension.Fintype
 
 /-!
 # Linear extensions of a finite poset as words
@@ -32,6 +34,8 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 
 * `TauCeti.LinExt.comp_val_injective`: for an injective labelling `γ` of `P`, a linear extension
   `w` is determined by its label word `γ ∘ w`.
+* `TauCeti.LinExt.nonempty`: a finite preorder has a linear extension. For `n = Fintype.card P` this
+  is also an instance.
 
 ## References
 
@@ -120,6 +124,17 @@ theorem equivSurjectiveOrderHom_symm_symm_apply (hn : Nat.card P = n)
   rw [← equivSurjectiveOrderHom_apply hn, Equiv.apply_symm_apply]
 
 end OrderHom
+
+/-- **A finite preorder has a linear extension.** Only its strict order has to be respected. -/
+theorem nonempty [Preorder P] [Fintype P] (hn : Fintype.card P = n) :
+    Nonempty (LinExt P n) := by
+  -- in the opposite order, listing larger elements first lists smaller elements of `P` first
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_lt_of_lt (OrderDual.toDual : P → Pᵒᵈ) hn
+  exact ⟨⟨e, fun s t hst => he _ _ (by simpa using hst)⟩⟩
+
+/-- A finite preorder `P` has a linear extension, with positions in `Fin (Fintype.card P)`. -/
+instance [Preorder P] [Fintype P] : Nonempty (LinExt P (Fintype.card P)) :=
+  LinExt.nonempty rfl
 
 end LinExt
 

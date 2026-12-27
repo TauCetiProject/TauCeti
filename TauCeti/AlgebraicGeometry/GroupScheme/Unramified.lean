@@ -8,7 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 
 /-!
 # Formal unramifiedness of a group scheme homomorphism
@@ -19,6 +21,10 @@ is a point of the kernel. Its reduction is the unit, so uniqueness of the lift i
 forces the original lifts to be equal.
 For a commutative group scheme this identifies formal unramifiedness of integer
 multiplication with formal unramifiedness of the corresponding torsion scheme over the base.
+
+A group scheme locally of finite type is formally unramified over its base precisely when its unit
+section is an open immersion, since the diagonal is a base change of the unit section
+(`TauCeti.GroupScheme.formallyUnramified_hom_iff_isOpenImmersion_one`).
 -/
 
 public section
@@ -26,6 +32,22 @@ public section
 open AlgebraicGeometry CategoryTheory Limits MonObj
 
 universe u
+
+namespace TauCeti.GroupScheme
+
+/-- A group scheme locally of finite type is formally unramified over its base if and only if its
+unit section is an open immersion. -/
+theorem formallyUnramified_hom_iff_isOpenImmersion_one {S : Scheme.{u}} (G : Over S) [GrpObj G]
+    [LocallyOfFiniteType G.hom] : FormallyUnramified G.hom ↔ IsOpenImmersion η[G].left := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · have : TauCeti.AlgebraicGeometry.Unramified G.hom := ⟨⟩
+    exact η[G].left.isOpenImmersion_of_comp_eq_id ((Over.w η[G]).trans Over.tensorUnit_hom)
+  · -- The diagonal is the inverse image of the unit section under `(x, y) ↦ y⁻¹x`.
+    have : IsOpenImmersion (pullback.diagonal G.hom) :=
+      MorphismProperty.of_isPullback (isPullback_diagonal_one G).flip h
+    infer_instance
+
+end TauCeti.GroupScheme
 
 namespace CategoryTheory.Grp
 

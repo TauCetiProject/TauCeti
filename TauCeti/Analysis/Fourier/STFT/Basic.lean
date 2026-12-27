@@ -101,6 +101,13 @@ theorem centeredShift_apply (z : E × E) (f : H) :
   simp [lift, FactorSet.canonicalSection_apply, LinearMap.BilinMap.polarizationEquiv_apply,
     LinearMap.polarizedForm_apply, fourierChar_coe, invOf_eq_inv, div_eq_mul_inv, mul_comm]
 
+/-- Each polarized shift is onto, since it differs from a centered shift by a phase. -/
+theorem shift_surjective (z : E × E) : Function.Surjective (shift z) := by
+  intro f
+  obtain ⟨g, rfl⟩ := (centeredShift z).surjective f
+  rw [centeredShift_apply]
+  exact ⟨_, map_smul (shift z) _ g⟩
+
 /-- The shift modulates the translate of any representative almost everywhere. -/
 theorem coeFn_shift (z : E × E) (f : H) :
     ⇑(shift z f) =ᵐ[volume] fun t ↦ (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * f (t - z.1) := by

@@ -265,10 +265,13 @@ theorem greenOperator_eq_zero_iff : A.greenOperator hA h = 0 ↔ A.ker = ⊤ := 
   rw [← A.ker_greenOperator hA h, LinearMap.ker_eq_top, ← ContinuousLinearMap.toLinearMap_zero,
     ContinuousLinearMap.coe_inj]
 
-/-- The Green operator acts on an eigenvector of `A` for a nonzero eigenvalue `μ` as multiplication
-by `μ⁻¹`. -/
-theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ} (hμ : μ ≠ 0)
+/-- The Green operator acts on an eigenvector of `A` for the eigenvalue `μ` as multiplication by
+`μ⁻¹`, read as `0` when `μ = 0`. -/
+theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ}
     (hx : A x = μ • (x : H)) : A.greenOperator hA h x = μ⁻¹ • (x : H) := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · rw [inv_zero, zero_smul]
+    exact A.greenOperator_apply_of_mem_ker hA h (mem_ker_iff.2 ⟨x, rfl, by rw [hx, zero_smul]⟩)
   have := h.hasOrthogonalProjection_ker
   have hxK := hA.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul x hμ hx
   have hGA := A.greenOperator_apply_apply hA h x
