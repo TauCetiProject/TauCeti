@@ -227,82 +227,64 @@ variable {b J} {δ : P.Aut} (hδ : ∀ i, δ.indexEquiv i ∈ leviRoots P b J �
 
 /-- **The restriction to the Levi subgroup of `J`** of an automorphism of `P` which permutes the
 roots of this subgroup. It acts as before on the weight and coweight spaces. -/
-def leviAut : (b.leviPairing J).Aut where
-  weightMap := δ.weightMap
-  coweightMap := δ.coweightMap
-  indexEquiv := Equiv.Perm.subtypePerm δ.indexEquiv hδ
-  weight_coweight_transpose := LinearMap.ext₂ fun x y ↦ by
-    simpa using congr($(δ.weight_coweight_transpose) x y)
-  root_weightMap := funext fun i ↦ by simpa using congrFun δ.root_weightMap i
-  coroot_coweightMap := funext fun i ↦ by
-    simpa [← Equiv.Perm.inv_def, Equiv.Perm.inv_subtypePerm] using congrFun δ.coroot_coweightMap i
-  bijective_weightMap := δ.bijective_weightMap
-  bijective_coweightMap := δ.bijective_coweightMap
+def leviAut : (b.leviPairing J).Aut :=
+  Equiv.restrictIdx _ hδ
 
 @[simp]
 theorem weightMap_leviAut : (leviAut hδ).weightMap = δ.weightMap :=
-  (rfl)
+  Equiv.weightMap_restrictIdx _ hδ
 
 @[simp]
 theorem coweightMap_leviAut : (leviAut hδ).coweightMap = δ.coweightMap :=
-  (rfl)
+  Equiv.coweightMap_restrictIdx _ hδ
 
 @[simp]
 theorem weightEquiv_leviAut : (leviAut hδ).weightEquiv = δ.weightEquiv :=
-  LinearEquiv.ext fun _ ↦ (rfl)
+  Equiv.weightEquiv_restrictIdx _ hδ
 
 @[simp]
 theorem coweightEquiv_leviAut : (leviAut hδ).coweightEquiv = δ.coweightEquiv :=
-  LinearEquiv.ext fun _ ↦ (rfl)
+  Equiv.coweightEquiv_restrictIdx _ hδ
 
 @[simp]
 theorem coe_leviAut_indexEquiv (i : leviRoots P b J) :
     ((leviAut hδ).indexEquiv i : ι) = δ.indexEquiv i :=
-  (rfl)
+  Equiv.coe_restrictIdx_indexEquiv _ hδ i
 
 @[simp]
 theorem coe_leviAut_indexEquiv_symm (i : leviRoots P b J) :
     ((leviAut hδ).indexEquiv.symm i : ι) = δ.indexEquiv.symm i :=
-  (rfl)
-
-private theorem weightHom_leviAut :
-    Equiv.weightHom _ (leviAut hδ) = Equiv.weightHom P δ := by
-  rw [Equiv.weightHom_apply, weightEquiv_leviAut, Equiv.weightHom_apply]
+  Equiv.coe_restrictIdx_indexEquiv_symm _ hδ i
 
 variable (b J) in
 /-- The identity restricts to the identity. -/
 @[simp]
 theorem leviAut_one : leviAut (b := b) (J := J) (δ := 1) (fun _ ↦ by simp) = 1 :=
-  Equiv.weightHom_injective _ <| by rw [weightHom_leviAut, map_one, map_one]
+  Equiv.restrictIdx_one _
 
 /-- Restriction to the Levi subgroup is multiplicative. -/
 @[simp]
 theorem leviAut_mul {ε : P.Aut} (hε : ∀ i, ε.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) :
     leviAut hδ * leviAut hε = leviAut (δ := δ * ε) fun i ↦ by simpa using (hδ _).trans (hε i) :=
-  Equiv.weightHom_injective _ <| by
-    rw [map_mul, weightHom_leviAut, weightHom_leviAut, weightHom_leviAut, map_mul]
+  Equiv.restrictIdx_mul _ hδ hε
 
 /-- Restriction to the Levi subgroup is compatible with powers. -/
 @[simp]
 theorem leviAut_pow (n : ℕ) :
     leviAut hδ ^ n = leviAut (δ := δ ^ n) fun i ↦ by
       simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ n i :=
-  Equiv.weightHom_injective _ <| by
-    rw [map_pow, weightHom_leviAut, weightHom_leviAut, map_pow]
+  Equiv.restrictIdx_pow _ hδ n
 
 /-- Restriction to the Levi subgroup is compatible with inverses. -/
 @[simp]
 theorem leviAut_inv :
     (leviAut hδ)⁻¹ = leviAut (δ := δ⁻¹) fun i ↦ by
       simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ (-1) i :=
-  Equiv.weightHom_injective _ <| by
-    rw [map_inv, weightHom_leviAut, weightHom_leviAut, map_inv]
+  Equiv.restrictIdx_inv _ hδ
 
 /-- An automorphism of finite order restricts to one of finite order. -/
-theorem isOfFinOrder_leviAut (h : IsOfFinOrder δ) : IsOfFinOrder (leviAut hδ) := by
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp h
-  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
-  simp only [leviAut_pow, h, leviAut_one]
+theorem isOfFinOrder_leviAut (h : IsOfFinOrder δ) : IsOfFinOrder (leviAut hδ) :=
+  Equiv.isOfFinOrder_restrictIdx _ hδ h
 
 /-- **A based automorphism which permutes the roots of the Levi subgroup of `J`** restricts to a
 based automorphism of this subgroup. -/
@@ -313,7 +295,8 @@ theorem leviAut_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystall
   obtain ⟨j, -, hj⟩ := mem_support_leviBase.mp hi
   have hmem : δ.indexEquiv i ∈ b.support := hb i (hj ▸ j.property)
   exact mem_support_leviBase.mpr
-    ⟨⟨_, hmem⟩, coe_mem_leviRoots_iff.mp ((hδ i).mpr i.property), rfl⟩
+    ⟨⟨_, hmem⟩, coe_mem_leviRoots_iff.mp ((hδ i).mpr i.property),
+      (coe_leviAut_indexEquiv hδ i).symm⟩
 
 end Aut
 

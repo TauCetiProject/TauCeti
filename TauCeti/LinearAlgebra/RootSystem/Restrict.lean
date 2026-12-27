@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Restricting a root pairing to a reflection-stable set of roots
@@ -27,6 +30,13 @@ The definition and its lemmas were first written for the indivisible roots, in
 ## Main definitions
 
 * `RootPairing.restrictIdx`: the root pairing of the roots with `p`.
+* `RootPairing.Equiv.restrictIdx`: the restriction of an automorphism which permutes the roots with
+  `p`.
+
+## Main results
+
+* `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
+  `RootPairing.Equiv.restrictIdx_inv`: restriction is compatible with the group operations.
 -/
 
 public section
@@ -69,7 +79,7 @@ theorem coe_restrictIdx_reflectionPerm (i j : {i // p i}) :
   (rfl)
 
 /-- Restricting the roots commutes with exchanging roots and coroots. -/
-theorem restrictIdx_flip : (P.restrictIdx p hp).flip =
+theorem flip_restrictIdx : (P.restrictIdx p hp).flip =
     P.flip.restrictIdx p fun i hi j ↦ by simpa using hp i hi j :=
   (rfl)
 
@@ -111,7 +121,95 @@ instance [P.IsReduced] : (P.restrictIdx p hp).IsReduced :=
   ⟨fun i j hij ↦ IsReduced.eq_or_eq_neg (P := P) i j (by simpa using hij)⟩
 
 instance [P.flip.IsReduced] : (P.restrictIdx p hp).flip.IsReduced := by
-  rw [restrictIdx_flip]
+  rw [flip_restrictIdx]
   infer_instance
+
+/-! ### Automorphisms -/
+
+namespace Equiv
+
+variable {P p} {g : P.Aut} (hg : ∀ i, p (g.indexEquiv i) ↔ p i)
+
+/-- **The restriction of an automorphism** of `P` which permutes the roots with `p` to the root
+pairing of these roots. It acts as before on the weight and coweight spaces. -/
+def restrictIdx : (P.restrictIdx p hp).Aut where
+  weightMap := g.weightMap
+  coweightMap := g.coweightMap
+  indexEquiv := _root_.Equiv.Perm.subtypePerm g.indexEquiv hg
+  weight_coweight_transpose := LinearMap.ext₂ fun x y ↦ by
+    simpa using congr($(g.weight_coweight_transpose) x y)
+  root_weightMap := funext fun i ↦ by simpa using congrFun g.root_weightMap i
+  coroot_coweightMap := funext fun i ↦ by
+    simpa [← _root_.Equiv.Perm.inv_def, _root_.Equiv.Perm.inv_subtypePerm] using
+      congrFun g.coroot_coweightMap i
+  bijective_weightMap := g.bijective_weightMap
+  bijective_coweightMap := g.bijective_coweightMap
+
+@[simp]
+theorem weightMap_restrictIdx : (restrictIdx hp hg).weightMap = g.weightMap :=
+  (rfl)
+
+@[simp]
+theorem coweightMap_restrictIdx : (restrictIdx hp hg).coweightMap = g.coweightMap :=
+  (rfl)
+
+@[simp]
+theorem weightEquiv_restrictIdx : (restrictIdx hp hg).weightEquiv = g.weightEquiv :=
+  LinearEquiv.ext fun _ ↦ (rfl)
+
+@[simp]
+theorem coweightEquiv_restrictIdx : (restrictIdx hp hg).coweightEquiv = g.coweightEquiv :=
+  LinearEquiv.ext fun _ ↦ (rfl)
+
+@[simp]
+theorem coe_restrictIdx_indexEquiv (i : {i // p i}) :
+    ((restrictIdx hp hg).indexEquiv i : ι) = g.indexEquiv i :=
+  (rfl)
+
+@[simp]
+theorem coe_restrictIdx_indexEquiv_symm (i : {i // p i}) :
+    ((restrictIdx hp hg).indexEquiv.symm i : ι) = g.indexEquiv.symm i :=
+  (rfl)
+
+private theorem weightHom_restrictIdx :
+    weightHom _ (restrictIdx hp hg) = weightHom P g := by
+  rw [weightHom_apply, weightEquiv_restrictIdx, weightHom_apply]
+
+/-- The identity restricts to the identity. -/
+@[simp]
+theorem restrictIdx_one : restrictIdx (g := 1) hp (fun _ ↦ by simp) = 1 :=
+  weightHom_injective _ <| by rw [weightHom_restrictIdx, map_one, map_one]
+
+/-- Restriction to the roots with `p` is multiplicative. -/
+@[simp]
+theorem restrictIdx_mul {h : P.Aut} (hh : ∀ i, p (h.indexEquiv i) ↔ p i) :
+    restrictIdx hp hg * restrictIdx hp hh =
+      restrictIdx (g := g * h) hp fun i ↦ by simpa using (hg _).trans (hh i) :=
+  weightHom_injective _ <| by
+    rw [map_mul, weightHom_restrictIdx, weightHom_restrictIdx, weightHom_restrictIdx, map_mul]
+
+/-- Restriction to the roots with `p` is compatible with powers. -/
+@[simp]
+theorem restrictIdx_pow (n : ℕ) :
+    restrictIdx hp hg ^ n = restrictIdx (g := g ^ n) hp fun i ↦ by
+      simpa using _root_.Equiv.Perm.zpow_apply_iff_of_apply_iff g.indexEquiv hg n i :=
+  weightHom_injective _ <| by
+    rw [map_pow, weightHom_restrictIdx, weightHom_restrictIdx, map_pow]
+
+/-- Restriction to the roots with `p` is compatible with inverses. -/
+@[simp]
+theorem restrictIdx_inv :
+    (restrictIdx hp hg)⁻¹ = restrictIdx (g := g⁻¹) hp fun i ↦ by
+      simpa using _root_.Equiv.Perm.zpow_apply_iff_of_apply_iff g.indexEquiv hg (-1) i :=
+  weightHom_injective _ <| by
+    rw [map_inv, weightHom_restrictIdx, weightHom_restrictIdx, map_inv]
+
+/-- An automorphism of finite order restricts to one of finite order. -/
+theorem isOfFinOrder_restrictIdx (h : IsOfFinOrder g) : IsOfFinOrder (restrictIdx hp hg) := by
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
+  simp only [restrictIdx_pow, h, restrictIdx_one]
+
+end Equiv
 
 end RootPairing
