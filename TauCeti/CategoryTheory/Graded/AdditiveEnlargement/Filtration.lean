@@ -82,7 +82,7 @@ theorem mem_lowering_iff {i j : C} {f : X.obj i →ₗ[R] X.obj j} :
   exact ⟨fun h p _ hx ↦ h p hx, fun h p _ hx ↦ h p _ hx⟩
 
 /-- A composite of `n` lowering maps carries step `p + n` into step `p`. -/
-theorem compFin_mem {n : ℕ} (i : Fin (n + 1) → C)
+theorem compFin_apply_mem_step {n : ℕ} (i : Fin (n + 1) → C)
     (f : ∀ k : Fin n, X.obj (i k.succ) →ₗ[R] X.obj (i k.castSucc))
     (hf : ∀ k, f k ∈ F.lowering (i k.succ) (i k.castSucc))
     (p : ℕ) (x : X.obj (i (Fin.last n))) (hx : x ∈ F.step (p + n) (i (Fin.last n))) :
@@ -102,7 +102,7 @@ theorem compFin_eq_zero {n : ℕ} (hn : N ≤ n) (i : Fin (n + 1) → C)
     (hf : ∀ k, f k ∈ F.lowering (i k.succ) (i k.castSucc)) :
     LinearMap.compFin (fun k ↦ ↥(X.obj (i k))) f = 0 := by
   ext x
-  simpa using F.compFin_mem i f hf 0 x (by simp [hn])
+  simpa using F.compFin_apply_mem_step i f hf 0 x (by simp [hn])
 
 end Filtration
 
