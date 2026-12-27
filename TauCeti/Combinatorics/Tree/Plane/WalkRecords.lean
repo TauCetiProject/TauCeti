@@ -80,6 +80,13 @@ theorem forestWalkInf_def (x : ℕ → ℕ) (k : ℕ) :
 theorem forestWalkInf_le (x : ℕ → ℕ) {j : ℕ} (hj : j ≤ k) : forestWalkInf x k ≤ forestWalk x j :=
   le_forestWalkInf_iff.1 le_rfl j hj
 
+/-- The running minimum of the walk, read in an ordered ring `R`. -/
+theorem intCast_forestWalkInf {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (x : ℕ → ℕ) (k : ℕ) : (forestWalkInf x k : R) =
+      (range (k + 1)).inf' nonempty_range_add_one fun j ↦ (forestWalk x j : R) := by
+  rw [forestWalkInf_def]
+  exact apply_inf'_eq_inf'_comp _ (Int.cast : ℤ → R) fun _ _ ↦ Int.cast_mono.map_min
+
 @[simp] theorem forestWalkInf_zero (x : ℕ → ℕ) : forestWalkInf x 0 = 0 := by
   simp [forestWalkInf_def]
 

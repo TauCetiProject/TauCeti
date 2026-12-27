@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.Combinatorics.SimpleGraph.Unicyclic
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+import TauCeti.Probability.Concentration.SubsetSelection
 
 /-!
 # The weighted uniform spanning tree
@@ -50,6 +52,10 @@ the random walk.
   almost surely a spanning tree.
 * `TauCeti.ElectricalNetwork.integral_ust`, `TauCeti.ElectricalNetwork.lintegral_ust`:
   `∫ f ∂(N.ust) = ∑_T (w(T) / Z) • f T`, and the same formula for lower integrals.
+* `TauCeti.ElectricalNetwork.sum_ust_real_mem`: on a connected network on `n` vertices, the
+  probabilities that the tree contains the edges add up to `n - 1`.
+* `TauCeti.ElectricalNetwork.two_mul_sum_ust_real_mem`: Foster's sum `∑ₑ c(e) R(e)` is the expected
+  number of edges of the tree.
 * `TauCeti.ElectricalNetwork.isProbabilityMeasure_ust`: on a connected network the weighted
   uniform spanning tree is a probability measure.
 * `TauCeti.ElectricalNetwork.ust_eq_zero_iff`: it is the zero measure exactly on a disconnected
@@ -218,6 +224,46 @@ theorem lintegral_ust [DecidableRel N.graph.Adj] (f : Finset (Sym2 V) → ℝ≥
         ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) * f T := by
   rw [ust_eq_sum, lintegral_finsetSum_measure]
   simp
+
+/-- **The expected number of edges of the weighted uniform spanning tree.** On a connected network
+on `n` vertices, the probabilities that the weighted uniform spanning tree contains the edge `e`
+add up to `n - 1` over the edges `e`, since every spanning tree has `n - 1` edges. -/
+theorem sum_ust_real_mem [DecidableRel N.graph.Adj] (hN : N.graph.Connected) :
+    ∑ e ∈ N.graph.edgeFinset, N.ust.real {T | e ∈ T} = Fintype.card V - 1 := by
+  classical
+  have := N.isProbabilityMeasure_ust hN
+  have hcard : ∀ᵐ T ∂N.ust, (#{e ∈ N.graph.edgeFinset | e ∈ T} : ℝ) = Fintype.card V - 1 := by
+    refine N.ae_ust_mem_spanningTrees.mono fun T hT => ?_
+    rw [filter_mem_eq_inter, inter_eq_right.2 (mem_spanningTrees.1 hT).1,
+      ← card_add_one_of_mem_spanningTrees hT]
+    simp
+  have h := integral_card_filter_mem (μ := N.ust) (fun T => T) N.graph.edgeFinset
+    fun _ _ => (Set.toFinite _).measurableSet
+  rw [← h, integral_congr_ae hcard]
+  simp
+
+/-- **Foster's sum through the weighted uniform spanning tree.** The sum of `c(e) R(e)` over the
+edges `e`, written as a sum over ordered pairs of vertices in which every edge appears twice, is
+twice the sum of the probabilities that the weighted uniform spanning tree contains the edge `e`. On
+a connected network on `n` vertices the latter sum is `n - 1`
+(`TauCeti.ElectricalNetwork.sum_ust_real_mem`), which is Foster's theorem. No connectivity is needed
+here: on a disconnected network both sides are `0`. -/
+theorem two_mul_sum_ust_real_mem [DecidableEq V] [DecidableRel N.graph.Adj] :
+    2 * ∑ e ∈ N.graph.edgeFinset, N.ust.real {T | e ∈ T} =
+      ∑ x, ∑ y, N.cond x y * N.effResistance x y := by
+  classical
+  have hcond (x y : V) : N.cond x y * N.effResistance x y =
+      if N.graph.Adj x y then N.ust.real {T | s(x, y) ∈ T} else 0 := by
+    split_ifs with h
+    · simp only [ust_real_apply, Set.mem_ofPred_eq, sum_prod_edgeCond_mem_div]
+    · rcases eq_or_ne x y with rfl | hxy
+      · simp
+      · rw [N.cond_eq_zero_of_not_adj hxy h, zero_mul]
+  simp only [hcond]
+  rw [← N.graph.sum_sum_ite_adj_div_two_eq_sum_edgeFinset
+    (g := fun x y => N.ust.real {T | s(x, y) ∈ T}) (fun x y _ => by rw [Sym2.eq_swap])
+    fun _ _ _ => .inl rfl]
+  ring
 
 /-- The weighted uniform spanning tree is the zero measure exactly on a disconnected network. -/
 @[simp]

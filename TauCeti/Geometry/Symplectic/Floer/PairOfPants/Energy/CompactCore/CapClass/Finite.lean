@@ -66,7 +66,7 @@ variable {E HM : Type} {V ι P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup P] [NormedSpace ℝ P] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {δs δt : P → ℝ × ℝ → M → ℝ} {A : Set P} {D U : Set (ℝ × ℝ)} {T₀ : ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}

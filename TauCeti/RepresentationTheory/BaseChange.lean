@@ -310,6 +310,12 @@ def baseChangeTowerEquiv (ρ : Representation R G V) :
     ext
     simp
 
+/-- The underlying map of `Representation.baseChangeTowerEquiv` is Mathlib's
+`TensorProduct.AlgebraTensorModule.cancelBaseChange`. -/
+theorem baseChangeTowerEquiv_apply (ρ : Representation R G V) (x : B ⊗[A] (A ⊗[R] V)) :
+    baseChangeTowerEquiv ρ x = AlgebraTensorModule.cancelBaseChange R A B B V x :=
+  (rfl)
+
 /-- The equivalence `B ⊗[A] (A ⊗[R] V) ≃ B ⊗[R] V` moves the scalar `a` into the first factor. -/
 @[simp]
 theorem baseChangeTowerEquiv_tmul (ρ : Representation R G V) (b : B) (a : A) (v : V) :

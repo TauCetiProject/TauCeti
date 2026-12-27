@@ -41,7 +41,7 @@ constant function with that value. Evaluation at a point, `FunLike.evalRingHom`,
 of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 
-For a subring `S` of a topological ring `A`, the maps into `S` form the subring
+For a subring `S` of a possibly nonassociative topological ring `A`, maps into `S` form the subring
 `⨅ x, S.comap (FunLike.evalRingHom C(X, A) x)`. The lemma
 `ContinuousMap.mem_iInf_comap_evalRingHom` tests membership pointwise. When `X` is compact
 and `S` is open, this subring is open (`ContinuousMap.isOpen_iInf_comap_evalRingHom`).
@@ -162,7 +162,8 @@ end ConstRingHom
 
 section OpenSubring
 
-variable {X A : Type*} [TopologicalSpace X] [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
+variable {X A : Type*} [TopologicalSpace X] [NonAssocRing A] [TopologicalSpace A]
+  [IsTopologicalRing A]
 
 /-- Membership in the intersection of the inverse images under evaluation is pointwise. -/
 theorem mem_iInf_comap_evalRingHom {S : Subring A} {f : C(X, A)} :

@@ -65,10 +65,7 @@ example (M : CombinatorialMap (Fin 2)) (hM : M.IsPlanar) : M.quadrangulation.ver
 theorem vertexDegree_quadrangulation_singleEdge (d : Fin 2) (b : Bool) :
     singleEdge.quadrangulation.vertexDegree (d, b) = if b then 1 else 2 := by
   cases b
-  · rw [vertexDegree_quadrangulation_false, faceDegree_def, facePerm_def,
-      ← Perm.cycleLenOf_eq_minimalPeriod]
-    revert d
-    decide +kernel
+  · rw [vertexDegree_quadrangulation_false, faceDegree_singleEdge]; rfl
   · rw [vertexDegree_quadrangulation_true, vertexDegree_def, ← Perm.cycleLenOf_eq_minimalPeriod]
     revert d
     decide +kernel
