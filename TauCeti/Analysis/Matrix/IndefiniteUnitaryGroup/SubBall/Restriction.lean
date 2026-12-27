@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Frame
 import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -48,6 +49,8 @@ frame, and a change of frame of `W` changes the restriction homomorphism by a co
 * `TauCeti.SubBallFrame.isCompact_ker_restriction`: the kernel is compact.
 * `TauCeti.SubBallFrame.restriction_smul_conj`: compatibility with conjugation.
 * `TauCeti.SubBallFrame.exists_restriction_eq_conj`: the effect of a change of frame.
+* `TauCeti.IsSubBall.exists_continuous_surjective_isCompact_ker`: the restriction homomorphism of a
+  sub-ball, without a chosen frame.
 
 ## References
 
@@ -93,6 +96,14 @@ theorem toLinearEquiv_isometryGroupEquiv_mulVec (F : SubBallFrame r W)
   rw [← unitaryGroupOf.equivIsometryGroup_apply, isometryGroupEquiv, MulEquiv.trans_apply,
     MulEquiv.apply_symm_apply, LinearMap.coe_isometryGroupCongr_symm_apply,
     LinearEquiv.apply_symm_apply]
+
+/-- The isometry of `W` with matrix `h` in a frame corresponds to `h` under the frame. -/
+@[simp]
+theorem coe_isometryGroupEquiv_symm_apply_toLinearEquiv (F : SubBallFrame r W)
+    (h : indefiniteUnitaryGroup (Fin 1) r 𝕜) (x : Fin 1 ⊕ r → 𝕜) :
+    (F.isometryGroupEquiv.symm h : W ≃ₗ[𝕜] W) (F.toLinearEquiv x) =
+      F.toLinearEquiv ((h : GL (Fin 1 ⊕ r) 𝕜).val *ᵥ x) := by
+  rw [← toLinearEquiv_isometryGroupEquiv_mulVec, MulEquiv.apply_symm_apply]
 
 /-- A pair `(e, e')` of isometries of `W` and `Wᗮ` acts on `W` by the matrix of `e` in a frame. -/
 theorem unitaryProdHom_mulVec_toLinearEquiv (F : SubBallFrame r W)
@@ -376,9 +387,8 @@ theorem restriction_eq_conj_of_mulVec {W' : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜
     have h1 : (F'.toLinearEquiv x : Fin 1 ⊕ q → 𝕜) = (g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ
         (F.toLinearEquiv (((a⁻¹ : indefiniteUnitaryGroup (Fin 1) r 𝕜) :
           GL (Fin 1 ⊕ r) 𝕜).val *ᵥ x) : Fin 1 ⊕ q → 𝕜) := by
-      rw [hga, ← coe_subgroup_mul_mulVec, mul_inv_cancel, Subgroup.coe_one, Units.val_one,
-        one_mulVec]
-    rw [h1, ← coe_subgroup_mul_mulVec, inv_mul_cancel, Subgroup.coe_one, Units.val_one, one_mulVec]
+      rw [hga, Subgroup.coe_inv, mulVec_inv_mulVec]
+    rw [h1, Subgroup.coe_inv, inv_mulVec_mulVec]
   simp only [coe_subgroup_mul_mulVec, hga', hkh, hga]
 
 /-- **Compatibility of restriction with conjugation**: for `g ∈ U(1, q)`, the restriction of
@@ -413,12 +423,18 @@ theorem exists_restriction_eq_conj (F F' : SubBallFrame r W) :
 
 end SubBallFrame
 
-/-- **The stabilizer of a sub-ball of dimension `m` maps onto `PU(1, m)`** by a continuous
-homomorphism with compact kernel, the pointwise stabilizer of the sub-ball. -/
+/-- **The stabilizer of a sub-ball `S` of dimension `m` maps onto `PU(1, m)`** by a continuous
+homomorphism `ρ` with compact kernel, the pointwise stabilizer of the sub-ball. This `ρ` is the
+restriction homomorphism: for a homeomorphism `e` of the unit ball of dimension `m` with `S`, it is
+the action of the stabilizer on `S`. -/
 theorem IsSubBall.exists_continuous_surjective_isCompact_ker {m : ℕ}
     {S : Set (ball (0 : EuclideanSpace 𝕜 q) 1)} (hS : IsSubBall m S) :
-    ∃ ρ : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) S →*
-        ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin m) 𝕜,
+    ∃ (ρ : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) S →*
+        ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin m) 𝕜)
+      (e : ball (0 : EuclideanSpace 𝕜 (Fin m)) 1 ≃ₜ S),
+      (∀ γ w, (e (ρ γ • w) : ball (0 : EuclideanSpace 𝕜 q) 1) =
+        (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
+          (e w : ball (0 : EuclideanSpace 𝕜 q) 1)) ∧
       Continuous ρ ∧ Function.Surjective ρ ∧
         IsCompact (ρ.ker : Set (MulAction.stabilizer
           (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) S)) ∧
@@ -427,7 +443,8 @@ theorem IsSubBall.exists_continuous_surjective_isCompact_ker {m : ℕ}
   obtain ⟨hne, W, hW, rfl⟩ := isSubBall_iff.1 hS
   obtain ⟨F⟩ := nonempty_subBallFrame_iff.2
     (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.2 ⟨hne, hW⟩)
-  exact ⟨F.restriction, F.continuous_restriction, F.restriction_surjective,
-    F.isCompact_ker_restriction, fun _ ↦ F.mem_ker_restriction_iff⟩
+  exact ⟨F.restriction, F.homeomorphSubBall, F.coe_homeomorphSubBall_restriction_smul,
+    F.continuous_restriction, F.restriction_surjective, F.isCompact_ker_restriction,
+    fun _ ↦ F.mem_ker_restriction_iff⟩
 
 end TauCeti

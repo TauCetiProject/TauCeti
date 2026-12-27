@@ -69,6 +69,8 @@ structure SubBallFrame where
   indefiniteForm_toLinearEquiv (x y : Fin 1 ⊕ r → 𝕜) :
     indefiniteForm (Fin 1) q 𝕜 (toLinearEquiv x) (toLinearEquiv y) = indefiniteForm (Fin 1) r 𝕜 x y
 
+attribute [simp] SubBallFrame.indefiniteForm_toLinearEquiv
+
 /-- **Existence of frames**: a subspace has a frame indexed by `Fin m` exactly when the form of
 signature `(1, q)` has signature `(1, m)` on it. -/
 theorem nonempty_subBallFrame_iff {m : ℕ} :
@@ -87,13 +89,17 @@ theorem ext {F F' : SubBallFrame r W} (h : ∀ x, F.toLinearEquiv x = F'.toLinea
   congr
   exact LinearEquiv.ext h
 
-/-- The sub-ball of a subspace with a frame is nonempty. -/
-theorem subBall_nonempty (F : SubBallFrame r W) : (subBall W).Nonempty := by
-  let w : ball (0 : EuclideanSpace 𝕜 r) 1 := ⟨0, mem_ball_self one_pos⟩
-  refine subBall_nonempty_iff.2
-    ⟨_, (F.toLinearEquiv (Sum.elim 1 (w : EuclideanSpace 𝕜 r).ofLp)).property, ?_⟩
+private theorem re_toLinearEquiv_pos (F : SubBallFrame r W) (w : ball (0 : EuclideanSpace 𝕜 r) 1) :
+    0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
+      (F.toLinearEquiv (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 r).ofLp))
+      (F.toLinearEquiv (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 r).ofLp))) := by
   rw [F.indefiniteForm_toLinearEquiv]
   exact re_indefiniteForm_sumElim_one_self_pos w
+
+/-- The sub-ball of a subspace with a frame is nonempty. -/
+theorem subBall_nonempty (F : SubBallFrame r W) : (subBall W).Nonempty :=
+  subBall_nonempty_iff.2
+    ⟨_, Subtype.property _, F.re_toLinearEquiv_pos ⟨0, mem_ball_self one_pos⟩⟩
 
 /-- A subspace with a frame indexed by `r` has dimension `card r + 1`. -/
 theorem finrank_eq (F : SubBallFrame r W) : finrank 𝕜 W = Fintype.card r + 1 := by
@@ -126,13 +132,6 @@ theorem coe_smul_toLinearEquiv_apply (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
     GeneralLinearGroup.toLinearEquiv_toLin_apply]
 
 /-! ### The homeomorphism with the sub-ball -/
-
-private theorem re_toLinearEquiv_pos (F : SubBallFrame r W) (w : ball (0 : EuclideanSpace 𝕜 r) 1) :
-    0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
-      (F.toLinearEquiv (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 r).ofLp))
-      (F.toLinearEquiv (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 r).ofLp))) := by
-  rw [F.indefiniteForm_toLinearEquiv]
-  exact re_indefiniteForm_sumElim_one_self_pos w
 
 private theorem re_toLinearEquiv_symm_pos (F : SubBallFrame r W) (v : subBall W) :
     0 < RCLike.re (indefiniteForm (Fin 1) r 𝕜
