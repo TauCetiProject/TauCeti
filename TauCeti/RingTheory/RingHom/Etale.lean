@@ -40,6 +40,8 @@ Composition preserves étaleness also when the three rings live in different uni
   étale.
 * `RingHom.Etale.of_comp`: if `g ∘ f` is étale and `f` is unramified, then `g` is étale.
 * `RingHom.Etale.formallyEtale`: étale ring homomorphisms are formally étale.
+* `RingHom.FormallyEtale.formallyUnramified`: formally étale ring homomorphisms are formally
+  unramified.
 
 ## References
 
@@ -121,5 +123,11 @@ theorem Etale.formallyEtale {R S : Type*} [CommRing R] [CommRing S] {f : R →+*
     (hf : f.Etale) : f.FormallyEtale := by
   algebraize [f]
   exact Algebra.Etale.formallyEtale
+
+/-- A formally étale ring homomorphism is formally unramified. -/
+theorem FormallyEtale.formallyUnramified {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    (hf : f.FormallyEtale) : f.FormallyUnramified := by
+  algebraize [f]
+  exact formallyUnramified_algebraMap.2 inferInstance
 
 end RingHom
