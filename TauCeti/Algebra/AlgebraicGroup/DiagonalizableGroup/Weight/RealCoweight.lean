@@ -21,8 +21,10 @@ bialgebra morphism `π : C → k[X]`, for instance the inclusion of a split maxi
 *real coweight* is an additive map `ν : X → ℝ`; when `X` is free of finite rank, it is an element of
 `X_*(D(X)) ⊗ ℝ`. For a representation `V` of `G` and an integer `i`, this file defines the
 multiplicity `TauCeti.DiagonalizableGroup.realWeightMultiplicity V π ν i`. It is defined over every
-commutative semiring, as the sum of the ranks of the weight spaces of `V` for the weights `χ` with
-`2 ν(χ) = i`. Over a field and for finite-dimensional `V`, it is the number of these weights,
+commutative semiring, as the `finsum` of the `Module.finrank` of the weight spaces of `V` for the
+characters `χ` with `2 ν(χ) = i`. By the conventions of these two functions, a weight space of
+infinite rank contributes `0`, and the sum is `0` if infinitely many of its terms are nonzero. Over
+a field and for finite-dimensional `V`, it is the number of weights `χ` of `V` with `2 ν(χ) = i`,
 counted with multiplicity. If moreover `q > 1` is a real number and the field is `ℂ`, this is the
 number of eigenvalues of absolute value `q ^ (i / 2)` of the semisimple element `q ^ ν` on `V`.
 
@@ -47,9 +49,9 @@ the multiplicity function of the standard representation is zero.
 * `AddMonoidHom.isGeometric_iff_forall_weightSpace_ne_bot`: for a closed subgroup `D(X)` of an
   affine group `G` over a field, geometricity is tested on the weights of the finite-dimensional
   representations of `G`.
-* `TauCeti.DiagonalizableGroup.realWeightMultiplicity_eq_finrank_cocharacterWeightSpace`: for
-  finite-dimensional `V` over a field, the multiplicities as dimensions of cocharacter weight
-  spaces.
+* `TauCeti.DiagonalizableGroup.realWeightMultiplicity_eq_finrank_cocharacterWeightSpace`: if `2 ν`
+  is the pairing with a cocharacter `ψ`, the multiplicities of `ν` on a finite-dimensional `V` over
+  a field are the dimensions of the weight spaces of `V` for the cocharacter of `ψ`.
 * `TauCeti.DiagonalizableGroup.finite_support_realWeightMultiplicity`: finite support, for `V`
   finitely generated over a nontrivial base.
 * `TauCeti.DiagonalizableGroup.realWeightMultiplicity_dual`: duality changes the sign of the degree,
@@ -132,13 +134,15 @@ variable {R C X : Type*} [CommSemiring R] [CommGroup X] [Semiring C] [Bialgebra 
   (π : C →ₐc[R] MonoidAlgebra R X) (ν : Additive X →+ ℝ)
 
 /-- The **weight multiplicity function** `n_{ν,V}` of a real coweight `ν` on a representation `V`:
-`n_{ν,V}(i)` is the sum of the ranks of the weight spaces of `V` for the weights `χ` with
-`2 ν(χ) = i`. Over a field and for finite-dimensional `V`, this is the number of such weights,
-counted with multiplicity. -/
+`n_{ν,V}(i)` is the `finsum` of the `Module.finrank` of the weight spaces of `V` for the characters
+`χ` with `2 ν(χ) = i`. A weight space of infinite rank contributes `0`, and the value is `0` if
+infinitely many terms are nonzero. Over a field and for finite-dimensional `V`, this is the number
+of weights `χ` of `V` with `2 ν(χ) = i`, counted with multiplicity. -/
 noncomputable def realWeightMultiplicity (i : ℤ) : ℕ :=
   ∑ᶠ (χ : X) (_ : 2 * ν (.ofMul χ) = i), finrank R (weightSpace V π.toCoalgHom χ)
 
-/-- The multiplicity of `i` as a sum of ranks of weight spaces. -/
+/-- The multiplicity of `i`, unfolded: the `finsum` of the `Module.finrank` of the weight spaces for
+the characters `χ` with `2 ν(χ) = i`. -/
 theorem realWeightMultiplicity_def (i : ℤ) :
     realWeightMultiplicity V π ν i =
       ∑ᶠ (χ : X) (_ : 2 * ν (.ofMul χ) = i), finrank R (weightSpace V π.toCoalgHom χ) :=
