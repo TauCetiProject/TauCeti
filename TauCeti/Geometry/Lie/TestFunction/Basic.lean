@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -31,7 +32,8 @@ not an open subset of a normed space.
 ## Main definitions
 
 * `TauCeti.LieTestFunction I G`: the smooth complex functions on `G` with compact support.
-* `TauCeti.LieTestFunction.toContMDiffMap`: a test function as a bundled smooth map.
+* `TauCeti.LieTestFunction.toContMDiffMap`: a test function as a bundled smooth map, and
+  `TauCeti.LieTestFunction.toContMDiffMapₗ`, the same as a linear map.
 * `TauCeti.LieTestFunction.leftTranslate g`: the left translation `a ↦ (x ↦ a (g⁻¹ * x))`.
 * `TauCeti.LieTestFunction.rightTranslate g`: the right translation `a ↦ (x ↦ a (x * g))`.
 * `TauCeti.LieTestFunction.inversion`: `a ↦ (x ↦ a x⁻¹)`.
@@ -184,6 +186,16 @@ theorem toFunction_apply (a : LieTestFunction I G) : toFunction I G a = a :=
 
 theorem toFunction_injective : Injective (toFunction I G) :=
   DFunLike.coe_injective
+
+/-- The inclusion of the test functions into the smooth functions, a linear map. -/
+def toContMDiffMapₗ : LieTestFunction I G →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
+  toFun a := a.toContMDiffMap
+  map_add' a b := ContMDiffMap.ext fun g ↦ by simp
+  map_smul' c a := ContMDiffMap.ext fun g ↦ by simp
+
+@[simp]
+theorem toContMDiffMapₗ_apply (a : LieTestFunction I G) : toContMDiffMapₗ a = a.toContMDiffMap :=
+  (rfl)
 
 end Module
 

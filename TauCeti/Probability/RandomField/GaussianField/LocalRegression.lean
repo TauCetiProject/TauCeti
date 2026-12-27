@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import TauCeti.Probability.Moments.CrossCovariance
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.LinearAlgebra.Matrix.Bilinear
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
+import TauCeti.Probability.Distributions.Gaussian.Conditional.Process
+import TauCeti.Probability.Distributions.Gaussian.PathDerivative
+
+/-!
+# Local regression of a smooth Gaussian field on its value at a point
+
+Let `X : E → Ω → EuclideanSpace ℝ ι` be a Gaussian field on a normed space whose paths are almost
+surely differentiable at each point near `t₀`, and suppose that `X t₀` has a nonsingular covariance
+matrix. Regress the whole field on its value at `t₀`:
+
+`X t = R t (X t₀) + (X t - R t (X t₀))`,
+
+where the residual field is independent of `X t₀`, `R t₀ = 1`, and the regression operator `R t` is
+differentiable in `t`. Near `t₀` the operator `R t` is invertible, and with `A t = (R t)⁻¹`
+
+`A t (X t) = X t₀ + Y t`, with `Y` independent of `X t₀`.
+
+So, up to a differentiable invertible change of frame, a smooth Gaussian field is near `t₀` an
+independent Gaussian vector plus a smooth field, and `X t = u` holds if and only if the
+independent field `F t = A t u - Y t` takes the random level `X t₀` at `t`. The independent level
+`X t₀` has a density, so when `E` has dimension `card ι` the expected number of solutions of
+`F t = X t₀` follows from the area formula and Tonelli's theorem. This makes the decomposition a
+route to the Kac–Rice formula for the expected number of points of a Gaussian field at a given
+level. It uses no modulus of continuity of the derivative of `X`.
+
+## Main results
+
+* `ProbabilityTheory.IsGaussianProcess.exists_regression_differentiableAt`: the regression
+  operators, at all points of `E`, of a field on any jointly Gaussian vector with nonsingular
+  covariance matrix, differentiable wherever the paths are.
+* `ProbabilityTheory.IsGaussianProcess.exists_regression_apply_differentiableAt`: the case of the
+  vector `X t₀`, with the operators `R t` above.
+* `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`: the local decomposition
+  `A t (X t) = X t₀ + Y t`.
+* `ProbabilityTheory.IsGaussianProcess.exists_isOpen_measurable_eq_iff`: near `t₀`, the level sets
+  of `X` are the sets where the jointly measurable field `F t = A t u - Y t`, independent of
+  `X t₀`, takes the random level `X t₀`.
+
+## Implementation notes
+
+The field `X` need not be centred. The regression operator is `C t * S⁻¹`, where `S` is the
+covariance matrix of `X t₀` and `C t` the cross-covariance matrix of `X t` with `X t₀`. It is
+differentiable because the covariances of a Gaussian process with differentiable paths are
+(`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`).
+
+The residual field takes values in a space of functions on an uncountable set, for which evaluation
+is not jointly measurable. The last theorem therefore expresses independence through a sub-σ-algebra
+`m` of `Ω` and gives joint measurability for the product of the Borel σ-algebra with `m`.
+
+## References
+
+* R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007, §11.2, for the
+  Kac–Rice formula and Gaussian regression.
+* J.-M. Azaïs and M. Wschebor, *Level Sets and Extrema of Random Processes and Fields*, Wiley,
+  2009, Chapter 6, for Kac–Rice formulas by regression.
+-/
+
+public section
+
+open MeasureTheory Filter Topology Set Function TauCeti
+
+open scoped Ring
+
+namespace ProbabilityTheory.IsGaussianProcess
+
+variable {Ω E ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [Fintype ι]
+
+/-- **Differentiable regression of a Gaussian field on a Gaussian vector.** Let the field `X` and
+the vector `V` be jointly Gaussian, and let the covariance matrix `S` of `V` be nonsingular. There
+are operators `R t`, with matrix `C * S⁻¹` where `C` is the cross-covariance matrix of `X t` with
+`V`, such that the residual field `X t - R t V`, over all `t` at once, is independent of `V`. The
+operator `R t` is differentiable at every point where the paths of `X` are almost surely
+differentiable. -/
+theorem exists_regression_differentiableAt [Fintype κ] [DecidableEq κ]
+    {X : E → Ω → EuclideanSpace ℝ ι} {V : Ω → EuclideanSpace ℝ κ}
+    (h : IsGaussianProcess (fun t ω ↦ (X t ω, V ω)) P)
+    {S : Matrix κ κ ℝ} (hS : HasCrossCov P V V S) (hSu : IsUnit S) :
+    ∃ R : E → EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ ι,
+      (∀ t C, HasCrossCov P (X t) V C →
+        R t = LinearMap.toContinuousLinearMap (C * S⁻¹).toEuclideanLin) ∧
+      (∀ t, (∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) → DifferentiableAt ℝ R t) ∧
+      IndepFun (fun ω t ↦ X t ω - R t (V ω)) V P := by
+  have := h.isProbabilityMeasure
+  choose C hC using fun t ↦ exists_hasCrossCov (h.hasGaussianLaw_eval t).fst.memLp_two
+    (h.hasGaussianLaw_eval t).snd.memLp_two
+  rw [Matrix.isUnit_iff_isUnit_det] at hSu
+  -- The regression matrix is the cross-covariance matrix times the inverse of the covariance.
+  refine ⟨fun t ↦ LinearMap.toContinuousLinearMap (C t * S⁻¹).toEuclideanLin,
+    fun t C' hC' ↦ by simp only [(hC t).unique hC'], fun t ht ↦ ?_, ?_⟩
+  · have hSd : DifferentiableAt ℝ (fun s i j ↦ C s i j) t := by
+      refine differentiableAt_pi.2 fun i ↦ differentiableAt_pi.2 fun j ↦ ?_
+      have hij : IsGaussianProcess (fun s ω ↦ (X s ω i, V ω j)) P :=
+        h.comp_left fun _ ↦ ((EuclideanSpace.proj i).comp (.fst ℝ _ _)).prod
+          ((EuclideanSpace.proj j).comp (.snd ℝ _ _))
+      obtain ⟨D, -, hD⟩ := hij.exists_hasFDerivAt_covariance (t := t)
+        (X' := fun ω ↦ (EuclideanSpace.proj i).comp (fderiv ℝ (X · ω) t)) <| ht.mono fun ω hω ↦
+          (EuclideanSpace.proj i : _ →L[ℝ] ℝ).hasFDerivAt.comp t hω.hasFDerivAt
+      simpa only [(hC _).covariance_eval] using hD.differentiableAt
+    let L : (ι → κ → ℝ) →ₗ[ℝ] EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ ι :=
+      LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ Matrix.toEuclideanLin.toLinearMap ∘ₗ
+        mulRightLinearMap ι ℝ S⁻¹ ∘ₗ (Matrix.ofLinearEquiv ℝ).toLinearMap
+    exact L.toContinuousLinearMap.differentiableAt.comp t hSd
+  · simp only [LinearMap.coe_toContinuousLinearMap']
+    refine h.indepFun_sub_toEuclideanLin hS (R := fun t ↦ C t * S⁻¹) fun t ↦ ?_
+    rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hSu, Matrix.mul_one]
+    exact hC t
+
+variable [DecidableEq ι]
+
+/-- **Regression of a Gaussian field on its value at a point.** Let `X` be a Gaussian field and let
+the covariance matrix `S` of `X t₀` be nonsingular. There are operators `R t` with `R t₀ = 1` such
+that the residual field `X t - R t (X t₀)`, over all `t` at once, is independent of `X t₀`. The
+operator `R t` is differentiable at every point where the paths of `X` are almost surely
+differentiable. This is `ProbabilityTheory.IsGaussianProcess.exists_regression_differentiableAt`
+for the vector `X t₀`. -/
+theorem exists_regression_apply_differentiableAt {X : E → Ω → EuclideanSpace ℝ ι}
+    (hX : IsGaussianProcess X P) {t₀ : E}
+    {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S) :
+    ∃ R : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, R t₀ = 1 ∧
+      (∀ t, (∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) → DifferentiableAt ℝ R t) ∧
+      IndepFun (fun ω t ↦ X t ω - R t (X t₀ ω)) (X t₀) P := by
+  have hpair : IsGaussianProcess (fun t ω ↦ (X t ω, X t₀ ω)) P := by
+    classical
+    exact hX.of_isGaussianProcess fun t ↦ ⟨{t, t₀}, .prod (.proj ⟨t, by simp⟩)
+      (.proj ⟨t₀, by simp⟩), fun ω ↦ rfl⟩
+  obtain ⟨R, hR, hRd, hind⟩ := hpair.exists_regression_differentiableAt hS hSu
+  refine ⟨R, ?_, hRd, hind⟩
+  rw [hR t₀ S hS, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det S).1 hSu)]
+  ext x : 1
+  simp
+
+/-- **A smooth Gaussian field is locally an independent Gaussian vector plus a field.** Let the
+paths of the Gaussian field `X` be almost surely differentiable at each point near `t₀`, and let the
+covariance matrix `S` of `X t₀` be nonsingular. On a neighbourhood `V` of `t₀` there are invertible
+operators `A t`, differentiable in `t` and with `A t₀ = 1`, such that the field `A t (X t) - X t₀`
+on `V` is independent of `X t₀`. -/
+theorem exists_isOpen_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι}
+    (hX : IsGaussianProcess X P) {t₀ : E}
+    {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
+    (hd : ∀ᶠ t in 𝓝 t₀, ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) :
+    ∃ V : Set E, IsOpen V ∧ t₀ ∈ V ∧
+      ∃ A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, A t₀ = 1 ∧
+        DifferentiableOn ℝ A V ∧ (∀ t ∈ V, IsUnit (A t)) ∧
+        IndepFun (fun ω (t : V) ↦ A t (X t ω) - X t₀ ω) (X t₀) P := by
+  obtain ⟨R, hR₀, hRd, hind⟩ := hX.exists_regression_apply_differentiableAt hS hSu
+  have hcont : ContinuousAt R t₀ := (hRd t₀ hd.self_of_nhds).continuousAt
+  have hunit : ∀ᶠ t in 𝓝 t₀, IsUnit (R t) :=
+    hcont.eventually (Units.isOpen.mem_nhds (hR₀ ▸ isUnit_one))
+  obtain ⟨V, hV, hVo, ht₀⟩ := eventually_nhds_iff.1 (hd.and hunit)
+  refine ⟨V, hVo, ht₀, fun t ↦ (R t)⁻¹ʳ, by simp [hR₀],
+    fun t ht ↦ ((hRd t (hV t ht).1).inverse (hV t ht).2).differentiableWithinAt,
+    fun t ht ↦ (hV t ht).2.ringInverse, ?_⟩
+  have h := hind.comp (φ := fun z (t : V) ↦ (R t)⁻¹ʳ (z t)) (ψ := id) (by fun_prop) measurable_id
+  convert h using 1
+  swap
+  · rfl
+  ext ω t : 2
+  have hinv : (R t)⁻¹ʳ (R t (X t₀ ω)) = X t₀ ω :=
+    DFunLike.congr_fun (Ring.inverse_mul_cancel (R t) (hV t t.property).2) (X t₀ ω)
+  simp [hinv]
+
+/-- **Level sets of a Gaussian field at an independent random level.** Let the paths of the
+Gaussian field `X` be differentiable near `t₀`, and let the covariance matrix `S` of `X t₀` be
+nonsingular. There are a neighbourhood `V` of `t₀`, invertible operators `A t` for `t ∈ V`,
+differentiable in `t` and with `A t₀ = 1`, and a σ-algebra `m` independent of `X t₀` such that the
+following holds for every level `u`. The field `F t = A t u - (A t (X t) - X t₀)` on `V` extends to
+a field on `E` that is measurable for the product of the Borel σ-algebra with `m`, its paths are
+differentiable on `V`, and the points `t ∈ V` with `X t = u` are the points `t ∈ V` with
+`F t = X t₀`. -/
+theorem exists_isOpen_measurable_eq_iff [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {X : E → Ω → EuclideanSpace ℝ ι} (hX : IsGaussianProcess X P)
+    (hXm : ∀ t, Measurable (X t)) {t₀ : E}
+    {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
+    (hd : ∀ᶠ t in 𝓝 t₀, ∀ ω, DifferentiableAt ℝ (X · ω) t) :
+    ∃ V : Set E, IsOpen V ∧ t₀ ∈ V ∧
+      ∃ A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, A t₀ = 1 ∧
+        DifferentiableOn ℝ A V ∧ (∀ t ∈ V, IsUnit (A t)) ∧
+        ∃ m : MeasurableSpace Ω, m ≤ mΩ ∧ Indep m (.comap (X t₀) inferInstance) P ∧
+          ∀ u, ∃ F : E → Ω → EuclideanSpace ℝ ι, Measurable[.prod inferInstance m] (uncurry F) ∧
+            (∀ ω, DifferentiableOn ℝ (F · ω) V) ∧
+            (∀ t ∈ V, ∀ ω, F t ω = A t u - (A t (X t ω) - X t₀ ω)) ∧
+            ∀ t ∈ V, ∀ ω, F t ω = X t₀ ω ↔ X t ω = u := by
+  obtain ⟨W, hWo, ht₀W, A, hA₀, hAd, hAu, hind⟩ :=
+    hX.exists_isOpen_indepFun_apply_sub hS hSu (hd.mono fun t ht ↦ .of_forall ht)
+  obtain ⟨U, hU, hUo, ht₀U⟩ := eventually_nhds_iff.1 hd
+  let V := W ∩ U
+  have hVo : IsOpen V := hWo.inter hUo
+  have hXd (ω : Ω) : DifferentiableOn ℝ (X · ω) V := fun t ht ↦
+    (hU t ht.2 ω).differentiableWithinAt
+  have hAd' : DifferentiableOn ℝ A V := hAd.mono inter_subset_left
+  -- The σ-algebra generated by the residual field on `W`.
+  let Y (ω : Ω) (t : W) : EuclideanSpace ℝ ι := A t (X t ω) - X t₀ ω
+  have hYm (t : W) : Measurable[.comap Y inferInstance] fun ω ↦ Y ω t :=
+    (measurable_pi_apply t).comp (comap_measurable Y)
+  refine ⟨V, hVo, ⟨ht₀W, ht₀U⟩, A, hA₀, hAd', fun t ht ↦ hAu t ht.1, .comap Y inferInstance, ?_,
+    hind, fun u ↦ ?_⟩
+  · exact Measurable.comap_le (.of_eval fun t ↦
+      ((A t).measurable.comp (hXm t)).sub (hXm t₀))
+  let G (t : E) (ω : Ω) : EuclideanSpace ℝ ι := A t u - (A t (X t ω) - X t₀ ω)
+  have hGd (ω : Ω) : DifferentiableOn ℝ (G · ω) V :=
+    (hAd'.clm_apply (differentiableOn_const u)).sub
+      ((hAd'.clm_apply (hXd ω)).sub (differentiableOn_const _))
+  have hFG {t : E} (ht : t ∈ V) (ω : Ω) : (V ×ˢ univ).indicator (uncurry G) (t, ω) = G t ω :=
+    indicator_of_mem (s := V ×ˢ univ) ⟨ht, mem_univ ω⟩ _
+  refine ⟨fun t ω ↦ (V ×ˢ univ).indicator (uncurry G) (t, ω),
+    @measurable_indicator_uncurry_of_continuousOn _ _ _ _ _ _ _ _ (.comap Y inferInstance)
+      _ _ _ _ _ _ hVo.measurableSet _ (fun ω ↦ (hGd ω).continuousOn)
+      fun t ht ↦ (hYm ⟨t, ht.1⟩).const_sub _,
+    fun ω ↦ (hGd ω).congr fun t ht ↦ hFG ht ω, fun t ht ω ↦ hFG ht ω, fun t ht ω ↦ ?_⟩
+  have hinj : Function.Injective (A t) := ((A t).isUnit_iff_bijective.1 (hAu t ht.1)).1
+  simp only [hFG ht, G]
+  rw [sub_sub_eq_add_sub, sub_eq_iff_eq_add, add_comm, add_right_inj, hinj.eq_iff]
+  exact eq_comm
+
+end ProbabilityTheory.IsGaussianProcess
