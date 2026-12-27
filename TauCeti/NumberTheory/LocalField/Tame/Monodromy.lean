@@ -79,8 +79,8 @@ theorem toAdd_tameMonodromyCharacter_toContinuousAddEquiv
     (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃L[ℤ_[ℓ]] ℤ_[ℓ]) (σ : inertiaSubgroup K) :
     (tameMonodromyCharacter K hℓ T.toContinuousAddEquiv c σ).toAdd =
       c * ((inertiaTameCoordinate K hℓ T.toLinearEquiv σ).toAdd : ℚ_[ℓ]) := by
-  rw [toAdd_tameMonodromyCharacter, toAdd_inertiaTameCoordinate]
-  rfl
+  rw [toAdd_tameMonodromyCharacter, toAdd_inertiaTameCoordinate,
+    ContinuousLinearEquiv.toContinuousAddEquiv_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- The tame monodromy character is continuous. -/
 @[fun_prop]
