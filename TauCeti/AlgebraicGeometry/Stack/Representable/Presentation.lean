@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Bicategory.Functor.ModuliFunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 import TauCeti.CategoryTheory.Sites.Descent.Discrete.Moduli
 
 /-!
@@ -50,25 +51,6 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry TauCeti.Stack
 
 universe u
-
-/-- Replacing the first leg of a 2-fibre product by an isomorphic morphism gives an equivalent
-2-fibre product, compatibly with the first projections. -/
-lemma exists_isEquivalence_twoFiberProduct_of_iso {P Q R : SchPseudofunctor.{u}} {z z' : P ⟶ R}
-    (e : z ≅ z') (f : Q ⟶ R) :
-    ∃ ψ : twoFiberProduct.{u + 1, u} z f ⟶ twoFiberProduct.{u + 1, u} z' f,
-      (∀ S, (ψ.app S).toFunctor.IsEquivalence) ∧
-        Nonempty (ψ ≫ twoFiberProduct.fst.{u + 1, u} z' f ≅
-          twoFiberProduct.fst.{u + 1, u} z f) := by
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((𝟙 P : P ⟶ P).app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
-  let m := twoFiberProduct.mapRight.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm)
-  refine ⟨twoFiberProduct.swap.{u + 1, u} z f ≫ m ≫ twoFiberProduct.swap.{u + 1, u} f z',
-    fun S ↦ inferInstance, ⟨?_⟩⟩
-  exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
-    whiskerLeftIso m (twoFiberProduct.swapCompFst.{u + 1, u} f z') ≪≫
-      twoFiberProduct.mapRightCompSnd.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm) ≪≫ ρ_ _) ≪≫
-        twoFiberProduct.swapCompSnd.{u + 1, u} z f
 
 namespace StackInGroupoids
 
@@ -115,6 +97,10 @@ theorem exists_ofSheaf_twoFiberProduct (y : Hom (ofSheaf H) Y) (f : Hom (ofSheaf
       (φ : (ofSheaf F).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f) (α : F ⟶ H),
       (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
         φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y f = ofSheafMap α := by
+  -- The components of a morphism of the 2-fibre product are morphisms of the fibres of `ofSheaf H`
+  -- and `ofSheaf G`, which are thin. The projections `x.fst` and `x.snd` are typed as objects of
+  -- the fibres of the underlying pseudofunctors `ofPresheaf _`, for which instance search does not
+  -- find this, so they are ascribed to the fibres of `ofSheaf`.
   have (a : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       Quiver.IsThin ((twoFiberProduct y f).toSchPseudofunctor.obj a) := fun x x' ↦
     ⟨fun _ _ ↦ CategoricalPullback.hom_ext
@@ -158,11 +144,12 @@ theorem exists_presentation_pullback {X Y : SchPseudofunctor.{u}} {f : X ⟶ Y} 
   let r := Stack.twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} y f γ
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (r.app S).toFunctor.IsEquivalence :=
     Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app y f γ S
-  obtain ⟨ψ, hψ, ⟨eψ⟩⟩ := exists_isEquivalence_twoFiberProduct_of_iso e f
+  let ψ := Stack.twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 _) (e ≪≫ (λ_ z).symm)
   refine ⟨l ≫ m ≫ r ≫ ψ, fun _ ↦ inferInstance,
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ?_⟩
   exact α_ _ _ _ ≪≫ whiskerLeftIso l (α_ _ _ _ ≪≫ whiskerLeftIso m (α_ _ _ _ ≪≫
-    whiskerLeftIso r eψ ≪≫ Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _) ≪≫
+    whiskerLeftIso r (Stack.twoFiberProduct.mapLeftCompFst.{u + 1, u} f _ _ ≪≫ ρ_ _) ≪≫
+      Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _) ≪≫
       Stack.twoFiberProduct.mapRightCompFst.{u + 1, u} γ φ (eqToIso hα.symm)) ≪≫
         Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _
 

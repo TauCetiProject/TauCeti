@@ -86,7 +86,6 @@ lemma app_mk_eq_app_mk_iff {a : T.unop ⟶ S} {f g : G.R.obj (op (Over.mk a))} :
 
 /-- The composite of two composable arrows `f` and `g` of the extension: they lie over the same
 morphism to `S`, and are composed there in `G`. -/
-@[expose]
 def comp (f g : (sigmaPresheaf G.R).obj T)
     (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) :
     (sigmaPresheaf G.R).obj T :=

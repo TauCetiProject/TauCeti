@@ -119,6 +119,28 @@ def pullId {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op X))) 
   (Cat.Hom.toNatIso (F.mapId' e.op.toLoc (by rw [h]; rfl))).app x
 
 variable (F) in
+/-- The morphism `pullComp` is a component of the composition comparison of `F`. -/
+lemma pullComp_hom {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ)
+    (z : F.obj (.mk (op Z))) :
+    (pullComp F φ ψ χ h z).hom = (F.mapComp' ψ.op.toLoc φ.op.toLoc χ.op.toLoc
+      (by rw [← h]; rfl)).hom.toNatTrans.app z :=
+  F.compIso_hom _ _ _ _ z
+
+variable (F) in
+/-- The inverse of `pullComp` is a component of the composition comparison of `F`. -/
+lemma pullComp_inv {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ)
+    (z : F.obj (.mk (op Z))) :
+    (pullComp F φ ψ χ h z).inv = (F.mapComp' ψ.op.toLoc φ.op.toLoc χ.op.toLoc
+      (by rw [← h]; rfl)).inv.toNatTrans.app z :=
+  F.compIso_inv _ _ _ _ z
+
+variable (F) in
+/-- The morphism `pullId` is a component of the unit comparison of `F`. -/
+lemma pullId_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op X))) :
+    (pullId F e h x).hom = (F.mapId' e.op.toLoc (by rw [h]; rfl)).hom.toNatTrans.app x :=
+  (rfl)
+
+variable (F) in
 @[reassoc]
 lemma pullId_hom_naturality {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) {x y : F.obj (.mk (op X))}
     (f : x ⟶ y) : (pull F e).map f ≫ (pullId F e h y).hom = (pullId F e h x).hom ≫ f :=

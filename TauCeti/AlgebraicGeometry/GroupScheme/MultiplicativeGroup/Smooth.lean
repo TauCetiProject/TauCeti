@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
+import TauCeti.Algebra.Group.ULift.Torsion
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
 /-!
@@ -36,9 +37,6 @@ variable (S : Scheme.{u})
 
 /-- The multiplicative group scheme over `S` is smooth over `S`. -/
 instance smooth : Smooth (Gm S).X.hom :=
-  have : IsAddTorsionFree (Additive (ULift.{u} (Multiplicative ℤ))) :=
-    ⟨fun _ hn _ _ _ h ↦ congrArg ULift.up
-      (nsmul_right_injective (M := ℤ) hn (congrArg ULift.down h))⟩
   -- `Gm S` is by definition the diagonalizable group scheme with this character group.
   inferInstanceAs (Smooth (diagonalizable S (Additive (ULift.{u} (Multiplicative ℤ)))).X.hom)
 
