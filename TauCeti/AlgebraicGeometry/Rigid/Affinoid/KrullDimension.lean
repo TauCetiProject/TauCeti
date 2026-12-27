@@ -37,6 +37,7 @@ variable (K : Type*) [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 
 /-- At every classical point of an affinoid space the Krull dimension of the analytic stalk
 equals the height of the corresponding maximal ideal. -/
+@[simp]
 theorem ringKrullDim_stalk (x : MaximalSpectrum A) :
     ringKrullDim (stalk K x) = x.asIdeal.height := by
   have := hA.out.isNoetherianRing
