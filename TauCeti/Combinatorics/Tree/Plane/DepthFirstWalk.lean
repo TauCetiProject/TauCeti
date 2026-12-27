@@ -15,7 +15,7 @@ public import Mathlib.Order.Interval.Set.Defs
 import TauCeti.Combinatorics.Tree.Plane.ForestContour
 import TauCeti.Data.List.FindIdx
 import TauCeti.Data.List.GetD
-import TauCeti.Data.List.GetDMap
+import TauCeti.Data.List.GetD.Map
 import TauCeti.Data.List.Lex
 import TauCeti.Logic.Equiv.Fin.Rotate
 
@@ -593,6 +593,13 @@ end PlaneTree
 
 /-! ### The most recent common ancestor -/
 
+/-- An entry of a mapped block of addresses followed by a tail list is the mapped entry of the
+block at the same index. -/
+private theorem PlaneTree.getD_map_append {t : PlaneTree α} {i : ℕ} {R : List (List ℕ)} {l : ℕ}
+    (hl : l < t.contourAddresses.length) :
+    (t.contourAddresses.map (i :: ·) ++ R).getD l [] = i :: t.contourAddresses.getD l [] := by
+  rw [List.getD_append _ _ _ _ (by simpa using hl), List.getD_map_of_lt hl (i :: ·) [] []]
+
 /-- A vertex in a tree numbered `i` and a vertex visited by the walk around trees numbered from
 `i + 1` have the root as most recent common ancestor. -/
 private theorem PlaneForest.commonPrefixLength_cons_getD_childContourAddresses
@@ -633,9 +640,8 @@ private theorem PlaneForest.isLeast_length_nil_cons_childContourAddresses :
     set R := [] :: PlaneForest.childContourAddresses ts (i + 1) with hR
     have hget {l : ℕ} (hl : l < A.length) :
         (A ++ R).getD l [] = i :: t.contourAddresses.getD l [] := by
-      have hl' : l < t.contourAddresses.length := by simpa [hA] using hl
-      rw [List.getD_append _ _ _ _ hl, List.getD_eq_getElem _ _ hl, List.getD_eq_getElem _ _ hl']
-      simp [hA]
+      rw [hA]
+      exact PlaneTree.getD_map_append (by simpa [hA] using hl)
     rcases lt_or_ge k A.length with hk | hk
     · -- Both steps are in the walk around `t`.
       have hlt : ∀ l ∈ Set.Icc j k, l < t.contourAddresses.length := fun l hl ↦
@@ -717,8 +723,7 @@ private theorem childContourAddresses_getD_zero (ts : PlaneForest α) (h : ts �
   | cons t ts =>
     have ht : 0 < t.contourAddresses.length := by
       rw [PlaneTree.length_contourAddresses]; have := t.size_pos; omega
-    rw [childContourAddresses_cons, List.getD_append _ _ _ _ (by simpa using ht),
-      List.getD_map_of_lt ht (i :: ·) [] [], ← PlaneTree.contourAddr_def,
+    rw [childContourAddresses_cons, PlaneTree.getD_map_append ht, ← PlaneTree.contourAddr_def,
       PlaneTree.contourAddr_zero]
 
 end PlaneForest
@@ -765,9 +770,9 @@ private theorem childContourAddresses_getD_one (a : α) (ps ts : PlaneForest α)
           have hlt : v.size < (PlaneTree.node b (v :: vs)).size :=
             PlaneTree.size_lt_size_of_mem (by simp)
           have := v.size_pos; omega
-        rw [List.getD_append _ _ _ _
-            (by simp only [List.length_map, PlaneTree.length_contourAddresses]; omega),
-          List.getD_map_of_lt (by rw [PlaneTree.length_contourAddresses]; omega) (i :: ·) [] [],
+        rw [PlaneTree.getD_map_append (t := PlaneTree.node b (v :: vs)) (i := i)
+            (R := [] :: childContourAddresses ts (i + 1))
+            (by rw [PlaneTree.length_contourAddresses]; omega),
           ← PlaneTree.contourAddr_def,
           PlaneTree.contourAddr_one_eq_of_one_lt_size _ hsize]
         simp [PlaneTree.degreeAt_nil]
@@ -835,17 +840,14 @@ private theorem stepOK_map_last (t : PlaneTree α) (i : ℕ) {deg : List ℕ →
     (hT : WalkRule t.degreeAt t.contourAddresses) {m : ℕ}
     (hm : m + 2 = t.contourAddresses.length) :
     StepOK deg (i :: t.contourAddresses.getD m []) [i] [] := by
-  have hlast : t.contourAddresses.getD (t.contourAddresses.length - 1) [] = [] := by
-    rw [← PlaneTree.contourAddr_def]
-    refine t.contourAddr_eq_nil_of_le (by rw [t.length_contourAddresses]; omega)
-  have hy' : t.contourAddresses.getD (m + 1) [] = [] := by
-    rw [show m + 1 = t.contourAddresses.length - 1 by omega, hlast]
+  have hy' : t.contourAddresses.getD (m + 1) [] = [] :=
+    t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)
   unfold StepOK
   refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
   · simp at hj
   · simp only [List.cons_append, List.cons.injEq, true_and, List.nil_append] at hj
     have hT := (hT m).2 j (by rw [hy']; simpa)
-    rw [hy', List.getD_eq_default _ _ (show t.contourAddresses.length ≤ m + 2 by omega)] at hT
+    rw [hy', t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)] at hT
     have hnot : ¬ j < t.degreeAt [] := by
       by_contra hlt; rw [ite_eq_left hlt] at hT; simp at hT
     rw [hdeg [], ite_eq_right hnot]; simp
@@ -887,32 +889,30 @@ private theorem stepOK_append_block (t : PlaneTree α) (i : ℕ) (L' : List (Lis
     WalkRule deg (t.contourAddresses.map (i :: ·) ++ [] :: L') := by
   set B := t.contourAddresses.map (i :: ·) with hBdef
   have hBlen : B.length = t.contourAddresses.length := by rw [hBdef, List.length_map]
-  have hBget : ∀ {m : ℕ}, m < B.length →
-      B.getD m [] = i :: t.contourAddresses.getD m [] :=
-    fun hm ↦ by rw [hBdef, List.getD_map_of_lt (hBlen ▸ hm) (i :: ·) [] []]
   have hLget : ∀ {m : ℕ}, m < B.length → (B ++ [] :: L').getD m [] = B.getD m [] :=
     fun hm ↦ List.getD_append _ _ _ _ hm
-  have hlast : t.contourAddresses.getD (t.contourAddresses.length - 1) [] = [] := by
-    rw [← PlaneTree.contourAddr_def]
-    refine t.contourAddr_eq_nil_of_le (by rw [t.length_contourAddresses]; omega)
+  have hBL : ∀ {m : ℕ}, m < B.length →
+      (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] := fun hm ↦ by
+    rw [hBdef]
+    exact PlaneTree.getD_map_append (t := t) (i := i) (R := [] :: L') (hBlen ▸ hm)
   intro m; by_cases h1 : m + 2 < B.length
   · rw [hLget (by omega), hLget (by omega), hLget (by omega), hBdef]
     exact stepOK_map_block t i hdeg hT (by rwa [hBlen] at h1)
   · by_cases h2 : m + 2 = B.length
-    · have hm1 : m + 1 = t.contourAddresses.length - 1 := by omega
-      have hLm : (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] := by
-        rw [hLget (by omega), hBget (by omega)]
+    · have hLm : (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] :=
+        hBL (by omega)
       have hLm1 : (B ++ [] :: L').getD (m + 1) [] = [i] := by
-        rw [hLget (by omega), hBget (by omega), hm1, hlast]
+        rw [hBL (by omega),
+          t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)]
       have hLm2 : (B ++ [] :: L').getD (m + 2) [] = [] := by
         rw [h2, List.getD_append_right _ _ _ _ le_rfl]; simp
       rw [hLm, hLm1, hLm2]
       exact stepOK_map_last t i hdeg hT (by omega)
     · by_cases h3 : m + 1 = B.length
-      · have hm : m = t.contourAddresses.length - 1 := by omega
-        have hidx : m + 2 - B.length = 1 := by omega
+      · have hidx : m + 2 - B.length = 1 := by omega
         have hLm : (B ++ [] :: L').getD m [] = i :: [] := by
-          rw [hLget (by omega), hBget (by omega), hm, hlast]
+          rw [hBL (by omega),
+            t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)]
         have hLm1 : (B ++ [] :: L').getD (m + 1) [] = [] := by
           rw [h3, List.getD_append_right _ _ _ _ le_rfl]; simp
         have hLm2 : (B ++ [] :: L').getD (m + 2) [] = L'.getD 0 [] := by
