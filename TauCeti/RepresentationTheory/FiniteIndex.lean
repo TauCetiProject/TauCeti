@@ -45,6 +45,8 @@ form is behind the normalization of the transfer in group homology.
 * `Rep.coinvariantsMk_coindToInd_unit`: in the `G`-coinvariants of `Ind_S^G(Res_S A)`, the
   unit `A ⟶ Ind_S^G(Res_S A)` sends `a` to the class of `1 ⊗ ∑_{q ∈ G ⧸ S} q⁻¹ • a`, the relative
   transfer `Representation.relTransfer`.
+* `TauCeti.indToCoindAux_one_of_mem`, `TauCeti.indToCoindAux_one_of_notMem`: the value at `1` of
+  the function attached by `Rep.indToCoind` to a generator of the induced representation.
 * `Representation.indCoindEquiv`: for a finite-index subgroup, `Rep.indToCoind` as an equivalence
   of representations `ind S.subtype ρ ≃ coind S.subtype ρ`, with no universe constraint.
   `Representation.indCoindEquiv_mk_apply_of_mem` and
@@ -172,6 +174,23 @@ theorem indToCoind_mk {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subg
   simpa [indToCoind, Representation.IndV.mk] using
     (LinearMap.codRestrict_apply (Representation.coindV S.subtype A.ρ)
       (indToCoindAux A g) (h := fun _ _ _ ↦ by simp) a)
+
+/-- The function that Mathlib's induction-to-coinduction map attaches to a tensor generator with
+group coordinate `x` in the subgroup `S` takes the value `x⁻¹ • a` at `1`. -/
+theorem indToCoindAux_one_of_mem {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subgroup G}
+    [DecidableRel (QuotientGroup.rightRel S)] {A : _root_.Rep.{w} k S} (x : S) (a : A) :
+    indToCoindAux A (x : G) a 1 = A.ρ x⁻¹ a := by
+  have h := indToCoindAux_mul_fst (A := A) 1 1 (A.ρ x⁻¹ a) x
+  rwa [Representation.self_inv_apply, mul_one, indToCoindAux_self] at h
+
+/-- The function that Mathlib's induction-to-coinduction map attaches to a tensor generator with
+group coordinate `x` outside the subgroup `S` vanishes at `1`. -/
+theorem indToCoindAux_one_of_notMem {k : Type u} {G : Type v} [CommRing k] [Group G]
+    {S : Subgroup G} [DecidableRel (QuotientGroup.rightRel S)] {A : _root_.Rep.{w} k S} {x : G}
+    (hx : x ∉ S) (a : A) : indToCoindAux A x a 1 = 0 := by
+  refine indToCoindAux_of_not_rel _ _ _ ?_
+  rintro ⟨s, hs⟩
+  exact hx (eq_inv_of_mul_eq_one_right hs ▸ S.inv_mem s.property)
 
 end Generators
 
