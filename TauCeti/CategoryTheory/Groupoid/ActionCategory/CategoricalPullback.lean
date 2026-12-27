@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.GroupTheory.DoubleCoset.TwoSided
 
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+
 /-!
 # Two-sided action groupoids as categorical pullbacks
 
@@ -38,6 +40,7 @@ of scalars.
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VI.1,
   for the local Hecke stack as a double quotient.
+* The forward functor uses `CategoricalPullback.patchingFunctor` and `ObjectProperty.lift`.
 -/
 
 public section
@@ -76,21 +79,20 @@ private lemma smul_eq_iff (h : Aut Y × Aut X)
 def actionCategoryToIsoClassPullback :
     ActionCategory (Aut Y × Aut X)
         (TwoSidedAct (e.symm.conjAut.toMonoidHom.comp (G.mapAut Y)) (F.mapAut X)) ⥤
-      (isoClassPullback F G X Y).FullSubcategory where
-  obj g := ⟨⟨X, Y, g.back.val.asIso ≪≫ e⟩, ⟨Iso.refl X⟩, ⟨Iso.refl Y⟩⟩
-  map f := ObjectProperty.homMk
-    { fst := f.hom.2.asIso.hom
-      snd := f.hom.1.asIso.hom
-      w := (smul_eq_iff F G e _ _ _).mp f.map_val }
-  map_id x := by
-    ext <;> simp only [ObjectProperty.homMk_hom] <;> rw [ActionCategory.id_hom] <;> simp
-  map_comp f g := by
-    -- Composition in the action category and multiplication in `Aut` both reverse the order.
-    ext <;> simp only [ObjectProperty.homMk_hom] <;> rw [ActionCategory.comp_hom]
-    · rw [Prod.snd_mul, Aut.mul_asIso]
-      simp
-    · rw [Prod.fst_mul, Aut.mul_asIso]
-      simp
+      (isoClassPullback F G X Y).FullSubcategory := by
+  let P : ActionCategory (Aut Y × Aut X)
+      (TwoSidedAct (e.symm.conjAut.toMonoidHom.comp (G.mapAut Y)) (F.mapAut X)) ⥤ A :=
+    ActionCategory.π _ _ ⋙
+      SingleObj.functor ((Aut.toEnd (X := X)).comp (MonoidHom.snd (Aut Y) (Aut X)))
+  let Q : ActionCategory (Aut Y × Aut X)
+      (TwoSidedAct (e.symm.conjAut.toMonoidHom.comp (G.mapAut Y)) (F.mapAut X)) ⥤ B :=
+    ActionCategory.π _ _ ⋙
+      SingleObj.functor ((Aut.toEnd (X := Y)).comp (MonoidHom.fst (Aut Y) (Aut X)))
+  let α : P ⋙ F ≅ Q ⋙ G :=
+    NatIso.ofComponents (fun g ↦ g.back.val.asIso ≪≫ e)
+      (fun f ↦ (smul_eq_iff F G e _ _ _).mp f.map_val)
+  exact (isoClassPullback F G X Y).lift (CategoricalPullback.patchingFunctor α)
+    (fun _ ↦ ⟨⟨Iso.refl X⟩, ⟨Iso.refl Y⟩⟩)
 
 variable {a b : ActionCategory (Aut Y × Aut X)
   (TwoSidedAct (e.symm.conjAut.toMonoidHom.comp (G.mapAut Y)) (F.mapAut X))}

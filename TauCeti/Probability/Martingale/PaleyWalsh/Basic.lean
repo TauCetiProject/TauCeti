@@ -359,7 +359,7 @@ theorem condExp_comap_bitPrefix_succ_ae_eq [CompleteSpace E] [IsProbabilityMeasu
   have h := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep hr.comap_le
     (comap_measurable (bitPrefix r n)) hn hind.symm
     (f := fun p : (Fin n → Bool) × Bool ↦ φ (Fin.snoc p.1 p.2))
-    StronglyMeasurable.of_discrete
+    StronglyMeasurable.of_discrete.aestronglyMeasurable
     (by simpa only [Function.comp_def, bitPrefix_succ] using
       (Integrable.comp_measurable (μ := μ) (g := φ) Integrable.of_finite hnext))
   simp only [← bitPrefix_succ] at h

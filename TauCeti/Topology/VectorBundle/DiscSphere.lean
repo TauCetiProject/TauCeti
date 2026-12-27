@@ -77,6 +77,32 @@ theorem isCompact_setOf_norm_eq_bundle [CompactSpace B] [FiniteDimensional ℝ F
     (isClosed_eq (TauCeti.continuous_norm_bundle F V) (hr.comp (FiberBundle.continuous_proj F V)))
     fun _ hp => le_of_eq hp
 
+/-- A continuous, fibrewise degree-two homogeneous function attains its minimum on the unit
+sphere bundle over a compact base. Its minimum times the squared norm bounds the function
+below on every fibre. A nonzero vector in one fibre ensures the unit sphere is nonempty. -/
+theorem exists_unit_norm_mul_sq_le_bundle [CompactSpace B] [FiniteDimensional ℝ F]
+    {q : TotalSpace F V → ℝ} (hq : Continuous q)
+    (hsmul : ∀ (x : B) (v : V x) (t : ℝ),
+      q (TotalSpace.mk' F x (t • v)) = t ^ 2 * q (TotalSpace.mk' F x v))
+    {p : B} {u : V p} (hu : u ≠ 0) :
+    ∃ (x : B) (v : V x), ‖v‖ = 1 ∧ ∀ (y : B) (w : V y),
+      q (TotalSpace.mk' F x v) * ‖w‖ ^ 2 ≤ q (TotalSpace.mk' F y w) := by
+  let S := {z : TotalSpace F V | ‖z.snd‖ = 1}
+  have hS : IsCompact S := isCompact_setOf_norm_eq_bundle continuous_const
+  have hSnonempty : S.Nonempty :=
+    ⟨TotalSpace.mk' F p (‖u‖⁻¹ • u), by simp [S, norm_smul, norm_ne_zero_iff.mpr hu]⟩
+  obtain ⟨⟨x, v⟩, hv, hmin⟩ := hS.exists_isMinOn hSnonempty hq.continuousOn
+  refine ⟨x, v, hv, fun y w ↦ ?_⟩
+  rcases eq_or_ne w 0 with rfl | hw
+  · simpa using (hsmul y (0 : V y) 0).ge
+  have hnorm : ‖w‖ ≠ 0 := norm_ne_zero_iff.mpr hw
+  have h : q (TotalSpace.mk' F x v) ≤ q (TotalSpace.mk' F y (‖w‖⁻¹ • w)) :=
+    hmin (by simp [S, norm_smul, hnorm])
+  rw [hsmul] at h
+  calc
+    _ ≤ (‖w‖⁻¹ ^ 2 * q (TotalSpace.mk' F y w)) * ‖w‖ ^ 2 := by gcongr
+    _ = _ := by field_simp
+
 /-- The closed tube `‖u‖² + ‖v‖² ≤ r` of continuous radius of a Whitney sum `V₁ ×ᵇ V₂` of
 continuous Riemannian bundles with finite-dimensional model fibres over a compact base is
 compact. -/

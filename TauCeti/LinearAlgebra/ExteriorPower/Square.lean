@@ -47,6 +47,7 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
   zero factor vanishes.
 * `exteriorPower.ιMulti_two_swap_of_lt` and `exteriorPower.ιMulti_two_comp`: wedges of two
   vectors of a family, normalized to increasing order and written as vectors of length two.
+* `exteriorPower.ιMulti_two_rev`: the wedge of a family of two vectors, starting from either one.
 * `exteriorPower.linearMap_ext_ιMulti_two`: linear maps out of `⋀²M` are determined on pure wedges
   `u ∧ v`.
 
@@ -134,6 +135,16 @@ order. The order hypothesis lets `simp` use this rule only in that direction. -/
 theorem ιMulti_two_swap_of_lt {ι : Type*} [LinearOrder ι] (v : ι → M) {i j : ι} (_ : j < i) :
     ιMulti R 2 ![v i, v j] = -ιMulti R 2 ![v j, v i] :=
   ιMulti_two_swap _ _
+
+/-- The wedge of the two vectors of a family indexed by `Fin 2`, starting from the vector at `i`,
+is `(-1) ^ i` times the wedge in the given order. -/
+theorem ιMulti_two_rev (v : Fin 2 → M) (i : Fin 2) :
+    ιMulti R 2 ![v i, v i.rev] = (-1 : R) ^ (i : ℕ) • ιMulti R 2 ![v 0, v 1] := by
+  obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
+  · simp
+  · rw [Fin.val_one, pow_one, ← ιMulti_two_smul_left, neg_one_smul, ιMulti_two_neg_left,
+      ← ιMulti_two_swap]
+    simp
 
 /-- The wedge of the vectors `v (p 0)` and `v (p 1)` of a family `v`, indexed through
 `p : Fin 2 → ι`, written as a vector of length two. -/

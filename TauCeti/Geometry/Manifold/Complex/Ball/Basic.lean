@@ -38,6 +38,7 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
   σ-finite measures on `E` pull back to σ-finite measures on the ball.
 * `TauCeti.ComplexUnitBall.contMDiff_coe` and `TauCeti.ComplexUnitBall.contMDiff_coe_comp_iff`:
   the inclusion is smooth, and smoothness of maps into the ball is tested in `E`.
+* `TauCeti.ComplexUnitBall.homeomorphBall`: the homeomorphism with the subtype `Metric.ball 0 1`.
 * `TauCeti.ComplexUnitBall.mfderiv_apply`: the differential of a map of balls
   `ComplexUnitBall E → ComplexUnitBall F` which is the restriction of a map `A : E → F` is the
   derivative of `A`.
@@ -187,6 +188,25 @@ theorem isOpenEmbedding_coe : Topology.IsOpenEmbedding (coe : ComplexUnitBall E 
 @[fun_prop]
 theorem continuous_coe : Continuous (coe : ComplexUnitBall E → E) :=
   isOpenEmbedding_coe.continuous
+
+variable (E) in
+/-- The manifold `ComplexUnitBall E` is homeomorphic to the subtype `Metric.ball 0 1` of `E`. -/
+def homeomorphBall : ComplexUnitBall E ≃ₜ Metric.ball (0 : E) 1 where
+  toFun x := ⟨x, mem_ball_zero_iff.2 x.norm_coe_lt_one⟩
+  invFun w := mk w (mem_ball_zero_iff.1 w.property)
+  left_inv := mk_coe
+  right_inv w := Subtype.ext (coe_mk _ (mem_ball_zero_iff.1 w.property))
+  continuous_toFun := continuous_coe.subtype_mk _
+  continuous_invFun := isOpenEmbedding_coe.isInducing.continuous_iff.2 <|
+    continuous_subtypeVal.congr fun w ↦ (coe_mk _ (mem_ball_zero_iff.1 w.property)).symm
+
+@[simp]
+theorem coe_homeomorphBall (x : ComplexUnitBall E) : (homeomorphBall E x : E) = x :=
+  (rfl)
+
+@[simp]
+theorem coe_homeomorphBall_symm (w : Metric.ball (0 : E) 1) : ((homeomorphBall E).symm w : E) = w :=
+  coe_mk _ (mem_ball_zero_iff.1 w.property)
 
 /-- The inclusion of the ball into `E` is a measurable embedding. -/
 theorem measurableEmbedding_coe [MeasurableSpace E] [BorelSpace E] :

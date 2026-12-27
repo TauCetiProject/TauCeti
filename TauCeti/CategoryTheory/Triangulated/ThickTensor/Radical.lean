@@ -214,13 +214,10 @@ variable (P) in
 category contains the `n`-th tensor power of an object with a dual exactly when it contains the
 object. -/
 theorem prop_tensorPow_iff_of_exactPairing [P.IsThickTensorIdeal] {X : C} (Y : C)
-    [ExactPairing X Y] {n : ℕ} (hn : n ≠ 0) : P (tensorPow X n) ↔ P X := by
-  refine ⟨fun h ↦ ?_, fun h ↦ P.prop_tensorPow h hn⟩
-  induction n, Nat.one_le_iff_ne_zero.2 hn using Nat.le_induction with
-  | base => exact P.prop_of_iso (ρ_ X) h
-  | succ n h1 ih =>
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h1
-    exact ih n.succ_ne_zero (prop_tensor_of_prop_tensor_tensor_of_exactPairing Y h)
+    [ExactPairing X Y] {n : ℕ} (hn : n ≠ 0) : P (tensorPow X n) ↔ P X :=
+  P.prop_tensorPow_iff_of_prop_tensor_tensor (fun W h ↦ P.prop_of_iso (β_ X W) <|
+    prop_tensor_of_prop_tensor_tensor_of_exactPairing Y <|
+      P.prop_of_iso (β_ (W ⊗ X) X ≪≫ whiskerLeftIso X (β_ W X)) h) hn
 
 /-- **In a rigid braided category every thick tensor ideal is radical.** -/
 instance (priority := 100) [RightRigidCategory C] [P.IsThickTensorIdeal] :
