@@ -26,7 +26,7 @@ on the manifolds (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`)
 `f^* : 𝓓'_Γ(Y) →L[ℝ] 𝓓'_{f^* Γ}(X)`.
 
 This is the manifold version of the continuity of the pullback in the normal topology (Brouder,
-Dang and Hélein, Theorem 6.3; `TauCeti.WaveFrontSpace.pullbackCLM` on open subsets of Euclidean
+Dang and Hélein, Proposition 5.1; `TauCeti.WaveFrontSpace.pullbackCLM` on open subsets of Euclidean
 spaces), and the continuous form of Hörmander's Theorem 8.2.4 on a manifold.
 
 ## The argument
@@ -62,7 +62,7 @@ hypothesis on `f` read in charts, and it lands in the reading of `f^* Γ` by the
   on `𝓓'_Γ`) and §8.2 after it (the pullback on a manifold).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section

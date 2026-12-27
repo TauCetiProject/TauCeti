@@ -59,7 +59,7 @@ because `lim¹` of the towers `Hom_A(Tₙ⁻¹A, Jⁱ)` vanishes for the injecti
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, Paragraph
   B.1, for the Habiro completion as a limit of completions along single elements.
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), for derived
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), for derived
   completion.
 -/
 

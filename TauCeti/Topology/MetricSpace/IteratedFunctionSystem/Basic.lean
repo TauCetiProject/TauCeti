@@ -174,6 +174,11 @@ theorem wordMap_append (v w : List ι) : F.wordMap (v ++ w) = F.wordMap v ∘ F.
   | nil => simp
   | cons i v ih => simp [ih, comp_assoc]
 
+/-- Splitting a word after `m` letters splits its composite. -/
+theorem wordMap_take_wordMap_drop (m : ℕ) (w : List ι) (x : X) :
+    F.wordMap (w.take m) (F.wordMap (w.drop m) x) = F.wordMap w x := by
+  rw [← Function.comp_apply (f := F.wordMap _), ← wordMap_append, List.take_append_drop]
+
 /-- A set preserved by every map of the system is preserved by every word. -/
 theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
     MapsTo (F.wordMap w) s s := by

@@ -472,6 +472,11 @@ theorem mem_morseLatourCell {x : M} {yw : M × (c ⁻¹' Iio (f x) → M)} :
       yw ∈ hX.morseBrokenUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) :=
   Iff.rfl
 
+/-- A broken half-trajectory leaving `x` ends at a point of value at most `f x`. -/
+theorem apply_fst_morseLatourCell_le {x : M} (w : hX.morseLatourCell c x) :
+    f w.val.1 ≤ f x :=
+  hX.value_fst_le_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 w.property)
+
 variable (hX c) in
 /-- **The constant half-trajectory at a critical point lies in its Latour cell.** -/
 theorem mk_self_mem_morseLatourCell {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) :
@@ -614,6 +619,21 @@ theorem exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
       hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hq hqx.symm _ h₁⟩⟩,
     ⟨yw₂, mem_morseLatourCell.2 h₂⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 h₁,
     Subtype.ext (by rw [coe_morseLatourCellComp_apply]; exact heq)⟩
+
+variable {hX} in
+include hc in
+/-- **The boundary of a Latour cell ends below a lower critical value.** A broken half-trajectory
+leaving `x` that breaks ends at a point of value at most `a`, when every critical value below `f x`
+is at most `a`: after its first break, at a critical point `z` with `f z < f x`, the
+half-trajectory descends from `z`. -/
+theorem apply_fst_le_of_mem_morseLatourCellBoundary {x : criticalPoints 𝓘(ℝ, E) f} {a : ℝ}
+    (ha : ∀ z ∈ criticalPoints 𝓘(ℝ, E) f, f z < f x → f z ≤ a) {w : hX.morseLatourCell c x}
+    (hw : w ∈ hX.morseLatourCellBoundary c x) : f w.val.1 ≤ a := by
+  obtain ⟨z, u, v, -, rfl⟩ :=
+    hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+  rw [fst_morseLatourCellComp]
+  exact (apply_fst_morseLatourCell_le v).trans
+    (ha z z.property (value_lt_of_mem_morseBrokenTrajectorySpace u.property))
 
 variable {hX} in
 /-- **Induction on the first break of a half-trajectory.** A property of broken half-trajectories

@@ -82,9 +82,9 @@ exactly when it holds for `H`
 ## References
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §§9–10
-  (the twisted complex of a diagram with several basepoints, and its comparison with the diagram
-  of `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`).
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
+  (the twisted complex of a diagram with several basepoints, and the singly pointed diagram of
+  `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`).
 -/
 
 public section
