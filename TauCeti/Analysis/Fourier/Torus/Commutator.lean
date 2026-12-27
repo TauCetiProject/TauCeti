@@ -12,7 +12,6 @@ import TauCeti.Analysis.Fourier.Torus.Decay
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
 # Commutators of periodic Fourier multipliers with Lipschitz functions
@@ -116,11 +115,13 @@ theorem mFourierCoeff_integral_smul_sub_proj [CompleteSpace F] (hκ : Integrable
   rw [integral_integral_swap hint, Real.fourier_eq, ← integral_smul_const]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   -- The inner integral is a Fourier coefficient of the translate of `f` by `-π y`.
-  have h := mFourierCoeff_comp_add f (proj (-y)) n
-  simp only [mFourierCoeff_eq_integral_volume, map_neg, ← sub_eq_add_neg] at h
-  simp only [smul_comm _ (κ y), integral_smul, h]
-  rw [← map_neg, mFourier_proj, inner_neg_left, ← mFourierCoeff_eq_integral_volume, smul_smul,
-    Circle.smul_def, smul_eq_mul, mul_comm]
+  have htr : ∫ x, mFourier (-n) x • f (x - proj y) =
+      (𝐞 (-⟪y, latticePoint n⟫) : ℂ) • mFourierCoeff f n := by
+    have h := mFourierCoeff_comp_add f (proj (-y)) n
+    rw [mFourierCoeff_eq_integral_volume, mFourier_proj, inner_neg_left, map_neg] at h
+    simpa only [← sub_eq_add_neg] using h
+  simp only [smul_comm _ (κ y), integral_smul, htr]
+  rw [smul_smul, Circle.smul_def, smul_eq_mul, mul_comm (κ y)]
 
 /-- **Periodic multipliers as averages of translates over `ℝᵈ`.** Let `κ` be integrable on `ℝᵈ` and
 `f` on the torus. An integrable function `u` with the Fourier coefficients `𝓕 κ(n) f̂(n)` is almost
@@ -135,12 +136,6 @@ theorem ae_eq_integral_smul_sub_proj [CompleteSpace F] (hκ : Integrable κ)
 /-! ### The commutator estimate -/
 
 variable {a : UnitAddTorus d → ℂ} {K : ℝ≥0}
-
-omit [Fintype d] in
-/-- A function on the torus with a continuous lift to `EuclideanSpace ℝ d` is continuous. -/
-private theorem continuous_of_comp_proj (ha : Continuous fun x ↦ a (proj x)) : Continuous a :=
-  continuous_comp_coe_iff.1 <| by
-    simpa only [Function.comp_def, proj_eq_coe] using ha.comp (PiLp.continuous_toLp 2 _)
 
 /-- If the lift of `a` to `ℝᵈ` is `K`-Lipschitz, translating `a` by `π y` changes it by at most
 `K ‖y‖`. -/
@@ -159,7 +154,7 @@ theorem eLpNorm_integral_sub_smul_smul_sub_proj_le (ha : LipschitzWith K fun x �
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x ↦ ∫ y, (a (x - proj y) - a x) • κ y • g (x - proj y)) p volume ≤
       K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume := by
-  have hac : Continuous a := continuous_of_comp_proj ha.continuous
+  have hac : Continuous a := continuous_comp_proj_iff.1 ha.continuous
   have hsub : Continuous fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦ z.1 - proj z.2 :=
     continuous_fst.sub (proj.continuous_toFun.comp continuous_snd)
   have hg' : AEStronglyMeasurable (fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦
@@ -204,7 +199,7 @@ theorem eLpNorm_sub_smul_le_of_mFourierCoeff_eq [CompleteSpace F]
     eLpNorm (fun x ↦ w x - a x • u x) p volume ≤
       K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume := by
   -- The torus is compact, so the Lipschitz function `a` is bounded and `a g` is integrable.
-  have hac : Continuous a := continuous_of_comp_proj ha.continuous
+  have hac : Continuous a := continuous_comp_proj_iff.1 ha.continuous
   obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hac.continuousOn
   have hag : Integrable fun x ↦ a x • g x :=
     hg.bdd_smul M hac.aestronglyMeasurable (.of_forall fun x ↦ hM x (Set.mem_univ x))
