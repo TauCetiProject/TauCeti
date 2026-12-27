@@ -48,8 +48,9 @@ one of them takes it as an explicit hypothesis.
   `TauCeti.isSchinzelTuple_iff_exists_eval_map_ne_zero`: the local conditions in terms of the
   reductions modulo `p`.
 * `Polynomial.isBouniakowskyPolynomial_iff_exists_nat_lt`,
-  `TauCeti.isSchinzelTuple_iff_exists_nat_lt`: at each prime `p` the candidate arguments can be taken among `0, …, p - 1`; for a single
-  polynomial or a finite family this makes the local condition at `p` a finite check.
+  `TauCeti.isSchinzelTuple_iff_exists_nat_lt`: at each prime `p` the candidate arguments can be
+  taken among `0, …, p - 1`; for a single polynomial or a finite family this makes the local
+  condition at `p` a finite check.
 * `TauCeti.isSchinzelTuple_iff_prod`: for a finite family, the shared local condition is the local
   condition for the product.
 * `Polynomial.IsBouniakowskyPolynomial.isPrimitive`: a Bouniakowsky polynomial is primitive.
