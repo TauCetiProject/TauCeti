@@ -144,12 +144,13 @@ private theorem exists_length_getD_eq_of_perm_swap {ws : List (α × α)} {a b :
       exact hwsvs.trans ((hvsymm.cons _).trans (perm_append_singleton _ _).symm)
     rw [robinsonSchenstedKnuth_eq_swap_of_perm hvsa hws' h, Prod.fst_swap,
       robinsonSchenstedKnuth_append_singleton, ← hPQ]
-  have hTle : ∀ z ∈ T.flatten, z ≤ a := fun z hz =>
-    le_of_mem_flatten_robinsonSchenstedKnuth_snd hvsa (hPQ ▸ hz)
-  have hnot : ∀ i < r, a ∉ T.getD i [] := fun i hi =>
-    hPQ ▸ notMem_getD_robinsonSchenstedKnuth_snd_of_lt hvsa hi
+  have hTle {i : ℕ} : ∀ z ∈ T.getD i [], z ≤ a := fun z hz =>
+    le_of_mem_flatten_robinsonSchenstedKnuth_snd hvsa (hPQ ▸ mem_flatten_of_mem_getD hz)
+  have hTlt : ∀ i < r, ∀ z ∈ T.getD i [], z < a := fun i hi z hz =>
+    (hTle z hz).lt_of_ne fun hza =>
+      notMem_getD_robinsonSchenstedKnuth_snd_of_lt hvsa hi (hPQ ▸ hza ▸ hz)
   have hidx : rowInsertIndex b (appendToRow a r T) = r + 1 := by
-    rw [rowInsertIndex_appendToRow hba hTle hnot hle, ite_eq_left rfl]
+    rw [rowInsertIndex_appendToRow hba hTlt hTle hle, ite_eq_left rfl]
   have hlen : (robinsonSchenstedKnuth (ws ++ [(a, b)])).1.length =
       max (appendToRow a r T).length (r + 2) := by
     rw [robinsonSchenstedKnuth_append_singleton, hins, length_rowInsert, hidx]

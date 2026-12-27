@@ -144,13 +144,13 @@ private theorem forall_mem_flatten_growth_lt (w : List (Fin n)) (i : ℕ) (k : F
     ∀ z ∈ (growth w i k).flatten, z < k := fun _ hz =>
   Fin.lt_def.mpr (mem_flatten_growth_iff.mp hz).2
 
-private theorem forall_notMem_getD_growth (w : List (Fin n)) (i : ℕ) (k : Fin n) (s : ℕ) :
-    ∀ r < s, k ∉ (growth w i k).getD r [] := fun _ _ hk =>
-  lt_irrefl k (forall_mem_flatten_growth_lt w i k k (mem_flatten_of_mem_getD hk))
+private theorem forall_mem_getD_growth_lt (w : List (Fin n)) (i : ℕ) (k : Fin n) (r : ℕ) :
+    ∀ z ∈ (growth w i k).getD r [], z < k := fun z hz =>
+  forall_mem_flatten_growth_lt w i k z (mem_flatten_of_mem_getD hz)
 
 private theorem forall_mem_headD_growth_le (w : List (Fin n)) (i : ℕ) (k : Fin n) :
     ∀ z ∈ (growth w i k).headD [], z ≤ k := fun z hz =>
-  (forall_mem_flatten_growth_lt w i k z (by cases h : growth w i k <;> simp_all)).le
+  (forall_mem_getD_growth_lt w i k 0 z (headD_eq_getD ▸ hz)).le
 
 /-- Raising the threshold from `k` to `k + 1` adds the letter `k` at the end of some row, when
 the letter `k` occurs. -/
@@ -165,7 +165,7 @@ private theorem growth_succ (w : List (Fin n)) (hw : w.Nodup) (i : ℕ) (k : Fin
     · have htake : w.take (i + 1) = w.take i ++ [w[i]] := by simp
       have hnot : w[i] ∉ w.take i := fun h =>
         disjoint_take_drop hw le_rfl h (mem_drop_iff_getElem.mpr ⟨0, by simpa, by simp⟩)
-      have hA := fun z hz => (forall_mem_flatten_growth_lt w i k z hz).le
+      have hA := forall_mem_getD_growth_lt w i k
       rw [growth_succ_left w hi, growth_succ_left w hi, htake]
       simp only [mem_append, mem_singleton]
       rcases lt_trichotomy (w[i] : ℕ) k with hlt | heq | hgt
@@ -176,7 +176,8 @@ private theorem growth_succ (w : List (Fin n)) (hw : w.Nodup) (i : ℕ) (k : Fin
         refine ⟨if rowInsertIndex w[i] (growth w i k) = s then s + 1 else s, ?_, ?_⟩
         · exact le_length_rowInsert _ hs
         · rw [heq]
-          exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) hA (forall_notMem_getD_growth w i k s)
+          exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) (fun r _ => hA r)
+            fun z hz => (hA (s + 1) z hz).le
       · have hk : w[i] = k := Fin.ext heq
         simp only [heq, lt_irrefl, show (k : ℕ) < k + 1 by omega, ↓reduceIte]
         rw [hk] at hnot ⊢
@@ -257,7 +258,7 @@ private theorem growthRule_hLabel_vLabel (w : List (Fin n)) (hw : w.Nodup) {i : 
       growthRule (w[i] = k) (hLabel w i k) (vLabel w i k) := by
   have hnot : w[i] ∉ w.take i := fun h =>
     disjoint_take_drop hw le_rfl h (mem_drop_iff_getElem.mpr ⟨0, by simpa, by simp⟩)
-  have hA := fun z hz => (forall_mem_flatten_growth_lt w i k z hz).le
+  have hA := forall_mem_getD_growth_lt w i k
   have htake : w.take (i + 1) = w.take i ++ [w[i]] := by simp
   obtain ⟨G₁, G₂⟩ := growth_succ w hw i k
   rw [hLabel_eq w hi, hLabel_eq w hi]
@@ -275,11 +276,13 @@ private theorem growthRule_hLabel_vLabel (w : List (Fin n)) (hw : w.Nodup) {i : 
           appendToRow k (if rowInsertIndex w[i] (growth w i k) = s then s + 1 else s)
             (growth w (i + 1) k) := by
         simp only [growth_succ_left w hi, hlt, hlt', ↓reduceIte, hB]
-        exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) hA (forall_notMem_getD_growth w i k s)
+        exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) (fun r _ => hA r)
+          fun z hz => (hA (s + 1) z hz).le
       rw [vLabel_eq_some hs hB, vLabel_eq_some (by
           simp only [growth_succ_left w hi, hlt, ↓reduceIte]
           exact le_length_rowInsert _ hs) hB', hB,
-        rowInsertIndex_appendToRow (Fin.lt_def.mpr hlt) hA (forall_notMem_getD_growth w i k s) hs]
+        rowInsertIndex_appendToRow (Fin.lt_def.mpr hlt) (fun r _ => hA r)
+          (fun z hz => (hA (s + 1) z hz).le) hs]
       simp only [growthRule, Bool.false_eq_true, ↓reduceIte]
       split_ifs <;> simp_all
     · rw [vLabel_eq_none hk, vLabel_eq_none (by rwa [hk']), G₁ hk]
