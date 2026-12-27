@@ -74,6 +74,8 @@ set of absolutely continuous paths, which the action functional of a dynamic pla
   derivative.
 * `BoundedVariationOn.ae_metricDerivative_le_enorm_deriv_variationOnFromTo`: for a curve of bounded
   variation, the metric derivative is almost everywhere at most the derivative of the variation.
+* `BoundedVariationOn.intervalIntegrable_deriv_of_completeSpace`: the derivative of a curve of
+  bounded variation in a Banach space is interval integrable.
 * `BoundedVariationOn.ae_metricDerivative_eq_enorm_deriv`: in a finite-dimensional real normed
   space, the metric derivative of a curve of bounded variation is almost everywhere the norm of its
   derivative.
@@ -247,6 +249,22 @@ theorem _root_.BoundedVariationOn.ae_metricDerivative_le_enorm_deriv_variationOn
   · exact hV hs htab hst
   · rw [edist_comm, edist_comm (V s)]
     exact hV htab hs hts
+
+/-- The derivative of a curve of bounded variation on `[a, b]` in a Banach space is interval
+integrable. The curve need not be differentiable almost everywhere, and `deriv` is `0` where it is
+not differentiable. -/
+theorem _root_.BoundedVariationOn.intervalIntegrable_deriv_of_completeSpace {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {γ : ℝ → F}
+    (hγ : BoundedVariationOn γ (uIcc a b)) : IntervalIntegrable (deriv γ) volume a b := by
+  have hV : MonotoneOn (variationOnFromTo γ (uIcc a b) a) (uIcc a b) :=
+    variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn left_mem_uIcc
+  refine hV.intervalIntegrable_deriv.mono_fun (aestronglyMeasurable_deriv γ _) ?_
+  rw [EventuallyLE, ae_restrict_iff' measurableSet_uIoc]
+  filter_upwards [hγ.ae_metricDerivative_le_enorm_deriv_variationOnFromTo] with t ht htab
+  by_cases hd : DifferentiableAt ℝ γ t
+  · exact eNorm_le_iff_norm_le.1 (hd.hasDerivAt.metricDerivative_eq ▸ ht (uIoc_subset_uIcc htab))
+  · rw [deriv_zero_of_not_differentiableAt hd, norm_zero]
+    exact norm_nonneg _
 
 end BoundedVariation
 

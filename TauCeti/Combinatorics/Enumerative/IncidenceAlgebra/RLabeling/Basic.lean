@@ -17,8 +17,9 @@ import TauCeti.Order.Grade
 An **R-labeling** of a poset `P` is a labeling `lab` of pairs of elements of `P` by integers such
 that every interval `[s, t]` has exactly one saturated chain from `s` to `t` whose successive
 labels weakly increase (`IsRLabeling P lab`). This module defines R-labelings, the label word of a
-sequence, the count `numChainsWithDescents P lab S` of maximal chains with shifted descent set
-`S`, and the unique increasing chain `RLabeling.rChain` of an interval.
+sequence, the count `numChainsWithDescents P lab S` of maximal chains whose label word has
+descent set `S`, counted from `1` (`TauCeti.descentSubset`), and the unique increasing chain
+`RLabeling.rChain` of an interval.
 
 See `TauCeti.Order.Grade.FlagVector` for the flag f-vector and flag h-vector, and
 `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine` for the anchors of a set of
@@ -69,17 +70,18 @@ theorem isRLabeling_iff (lab : P → P → ℤ) :
   rw [IsRLabeling]
 
 /-- The number of maximal chains `⊥ = c₀ ⋖ c₁ ⋖ ⋯ ⋖ cₙ = ⊤` of `P` whose label word
-`lab (c₀, c₁), …, lab (c_(n-1), cₙ)` has descent set `S`, where descents are counted from `1`:
-the zero-based descent `i` of `TauCeti.descentSet` contributes the position `i + 1`. -/
+`lab (c₀, c₁), …, lab (c_(n-1), cₙ)` has descent set `S`, where descents are counted from `1`
+(`TauCeti.descentSubset`). -/
 noncomputable def numChainsWithDescents [BoundedOrder P] (lab : P → P → ℤ) (S : Finset ℕ) : ℕ :=
   Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
-    c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _)
+    c.head = ⊥ ∧ c.last = ⊤ ∧ descentSubset (chainLabels lab c) = S} : Set _)
 
-/-- `numChainsWithDescents P lab S` counts maximal chains with shifted descent set `S`. -/
+/-- `numChainsWithDescents P lab S` counts the maximal chains whose label word has descent set
+`S`, with positions counted from `1`. -/
 theorem numChainsWithDescents_eq_natCard [BoundedOrder P] (lab : P → P → ℤ) (S : Finset ℕ) :
     numChainsWithDescents P lab S =
       Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
-        c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _) := by
+        c.head = ⊥ ∧ c.last = ⊤ ∧ descentSubset (chainLabels lab c) = S} : Set _) := by
   rw [numChainsWithDescents]
 
 end RLabelingDefs

@@ -47,6 +47,8 @@ topology in the definition: the coefficients are characterized by congruences mo
 * `TauCeti.hasSum_coeff_cyclotomicReexpand`: the coefficients are the convergent sums above.
 * `TauCeti.pow_dvd_coeff_cyclotomicReexpand_sub_sum`: the coefficients modulo `p ^ k` are explicit
   finite sums.
+* `TauCeti.cyclotomicReexpand_adicTaylorAlgHom`: a re-expansion around `ζ_m` followed by the
+  re-expansion along `m → n` is a single re-expansion around `ζ_n`.
 * `TauCeti.map_cyclotomicReexpand`: naturality in the complete ring `B`. In particular the
   re-expansion commutes with every ring endomorphism of `B`, extended to `A_m(B)` and `A_n(B)`
   by fixing the roots.
@@ -166,6 +168,28 @@ theorem pow_dvd_coeff_cyclotomicReexpand_sub_sum (f : PowerSeries (AdjoinRoot (c
   simpa only [PowerSeries.coeff_map, RingHom.coe_coe] using
     PowerSeries.coeff_adicTaylorAlgHom_sub_sum_mem _ hc
       (PowerSeries.map (cyclotomicTransition B (Dvd.intro_left p h.symm) : _ →+* _) f) j k
+
+/-- **Successive re-expansions add their shifts.** Re-expanding around `ζ_m` a series at `ζ_l`, for
+`l ∣ m`, and then along the edge `m → n = p * m`, is re-expanding it around `ζ_n` in one step. -/
+theorem cyclotomicReexpand_adicTaylorAlgHom {l : ℕ} (hl : l ∣ m)
+    (hc : root (cyclotomic m B) - cyclotomicTransition B hl (root (cyclotomic l B)) ∈
+      (span {(p : AdjoinRoot (cyclotomic m B))}).radical)
+    (hc' : root (cyclotomic n B) - cyclotomicTransition B (hl.trans (Dvd.intro_left p h.symm))
+        (root (cyclotomic l B)) ∈ (span {(p : AdjoinRoot (cyclotomic n B))}).radical)
+    (f : PowerSeries (AdjoinRoot (cyclotomic l B))) :
+    cyclotomicReexpand B p h (PowerSeries.adicTaylorAlgHom _ hc
+        (PowerSeries.map (cyclotomicTransition B hl : _ →+* _) f)) =
+      PowerSeries.adicTaylorAlgHom _ hc'
+        (PowerSeries.map (cyclotomicTransition B (hl.trans (Dvd.intro_left p h.symm)) : _ →+* _)
+          f) := by
+  rw [cyclotomicReexpand_apply, PowerSeries.map_adicTaylorAlgHom
+    (J := span {(p : AdjoinRoot (cyclotomic n B))}) (k := 1) _
+    ((pow_one _).trans_le span_natCast_le_comap), PowerSeries.adicTaylorAlgHom_adicTaylorAlgHom]
+  congr 1
+  · simp only [RingHom.coe_coe, map_sub, cyclotomicTransition_cyclotomicTransition,
+      sub_add_sub_cancel]
+  · ext j
+    simp only [PowerSeries.coeff_map, RingHom.coe_coe, cyclotomicTransition_cyclotomicTransition]
 
 /-- **Naturality of the re-expansion** in the `p`-adically complete ring `B`. For `C = B` this says
 that the re-expansion commutes with every ring endomorphism of `B`, extended to the cyclotomic

@@ -13,22 +13,26 @@ import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 Mathlib's `Complex.isPrimitiveRoot_exp` says that `exp(2πi / m)` is a primitive `m`-th root of
 unity. This file records the orthogonality sum `∑_{b < q} exp(2πi bn / q) = q · 1_{q ∣ n}`,
-the `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
-(`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), the primitive `2n`-th root
-of unity `exp(πi / n)`, injectivity on natural numbers strictly less than `h`, and the form
-`exp(2πi * (a / N))`, `a < N`, of every `N`-th root of unity.
+the `e`-th power `exp(2πi * (e / d))`, the conjugate powers `exp(-2πikp / q)`, compatibility
+along divisibility (`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), the
+primitive `2n`-th root of unity `exp(πi / n)`, injectivity on natural numbers strictly less
+than `h`, and the form `exp(2πi * (a / N))`, `a < N`, of every `N`-th root of unity.
 
 ## Main results
 
 * `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete character sum is the modulus if it
   divides the frequency, and zero otherwise.
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
+* `TauCeti.exp_two_pi_I_div_pow_pow_sub`: `(exp(2πi / q) ^ k) ^ (q - p) = exp(-2πikp / q)` for
+  `p ≤ q`.
 * `TauCeti.exp_two_pi_I_div_pow_div`: `exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m`,
   `m ≠ 0`.
 * `TauCeti.isPrimitiveRoot_exp_pi_mul_I_div`: `exp(πi / n)` is a primitive `2n`-th root of
   unity.
 * `TauCeti.exists_lt_and_exp_two_pi_I_mul_div_eq`: every complex `N`-th root of unity, `N ≠ 0`, is
   `exp(2πi * (a / N))` for some `a < N`.
+* `TauCeti.coe_toRootsOfUnity_exp_zpow`: the integer powers of the root of unity `exp(2πi / N)` are
+  `exp(k * (2πi / N))`.
 * `TauCeti.injOn_exp_two_pi_I_div`: `e ↦ exp(2πi * (e / h))` is injective on `Set.Iio h`.
 * `TauCeti.nodup_map_exp_two_pi_I_div`: distinct natural numbers strictly below `h` map to
   distinct complex roots of unity `exp(2πi * (e / h))`.
@@ -46,6 +50,20 @@ namespace TauCeti
 theorem exp_two_pi_I_div_pow (d : ℂ) (e : ℕ) :
     exp (2 * π * I / d) ^ e = exp (2 * π * I * (e / d)) := by
   rw [← Complex.exp_natCast_mul, mul_div_left_comm]
+
+/-- The conjugate powers of `ω = exp(2πi / q)`: for `p ≤ q`,
+`(ωᵏ) ^ (q - p) = exp(-2πikp / q)`. -/
+theorem exp_two_pi_I_div_pow_pow_sub {p q : ℕ} (hpq : p ≤ q) (k : ℕ) :
+    (exp (2 * π * I / q) ^ k) ^ (q - p) = exp (-(2 * π * I * k * p / q)) := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · obtain rfl : p = 0 := by omega
+    simp
+  have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
+  rw [← pow_mul, exp_two_pi_I_div_pow, Complex.exp_eq_exp_iff_exists_int]
+  refine ⟨k, ?_⟩
+  push_cast [Nat.cast_sub hpq]
+  field_simp
+  ring
 
 /-- The complex numbers `exp(2πi / m)` are compatible along the power maps: for `n ∣ m` with
 `m ≠ 0`, `exp(2πi / m) ^ (m / n) = exp(2πi / n)`. -/
@@ -76,6 +94,14 @@ theorem exists_lt_and_exp_two_pi_I_mul_div_eq {N : ℕ} [NeZero N] {z : ℂ} (hz
   obtain ⟨a, ha, h⟩ :=
     (Complex.mem_rootsOfUnity N _).1 (rootsOfUnity.mkOfPowEq z hz).property
   exact ⟨a, ha, h.trans (rootsOfUnity.coe_mkOfPowEq hz)⟩
+
+/-- The `k`-th power of the root of unity `exp(2πi / N)` is `exp(k * (2πi / N))`, for an integer
+`k`. -/
+theorem coe_toRootsOfUnity_exp_zpow (N : ℕ) [NeZero N] (k : ℤ) :
+    ((((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity ^ k : rootsOfUnity N ℂ) :
+      ℂˣ) : ℂ) = exp (k * (2 * π * I / N)) := by
+  rw [Complex.exp_intCast_mul, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val,
+    IsPrimitiveRoot.val_toRootsOfUnity_coe]
 
 /-- The map `e ↦ exp(2πi * (e / h))` is injective on `{e : ℕ | e < h}`. -/
 theorem injOn_exp_two_pi_I_div (h : ℕ) :

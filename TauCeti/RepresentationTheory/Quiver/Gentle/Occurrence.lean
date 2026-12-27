@@ -155,11 +155,11 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
   apply card_incidence_le_two (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
     Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) (hb.incoming i) (hb.outgoing i)
   · intro a
-    simp [permitted_iff]
-    exact h.forbiddenSuccessor a.2
+    simpa only [permitted_iff, eq_self, true_and, not_not, Set.coe_ofPred] using
+      h.forbiddenSuccessor a.2
   · intro b
-    simp [permitted_iff]
-    exact h.forbiddenPredecessor b.2
+    simpa only [permitted_iff, eq_self, true_and, not_not, Set.coe_ofPred] using
+      h.forbiddenPredecessor b.2
 
 /-- Pair the two half-edges over each vertex of the quiver. -/
 noncomputable def flip (h : IsGentlePresentation I) (x : HalfEdge I) : HalfEdge I :=

@@ -16,10 +16,20 @@ and associativity laws, as equalities in the graded monoid `GradedMonoid A`, so 
 `0 + i`, `i + 0` and `i + j + k`, `i + (j + k)` need not agree definitionally. The remaining fields
 of Mathlib's `DirectSum.GRing` are determined by these: distributivity is the bi-additivity of
 `mul`, and the casts of integers are the multiples of `one`. This file builds the graded ring from
-the product and the unit alone, so that it depends only on them.
+the product and the unit alone, so that it depends only on them. If `A` already carries a graded
+multiplication, a unit for it gives a graded ring extending that multiplication
+(`TauCeti.DirectSum.gRingOfOne`).
+
+For products without a unit, Mathlib's `DirectSum.GNonUnitalNonAssocSemiring` gives the direct sum a
+multiplication, and no graded class records its associativity. It is enough to check it on
+homogeneous elements (`TauCeti.DirectSum.mul_assoc_of_gradedMonoid_mk`). Likewise a family of
+additive maps which preserves the homogeneous products preserves the product of the direct sum
+(`TauCeti.DirectSum.map_mul_of_forall_gMul`).
 
 ## Main definitions
 
+* `TauCeti.DirectSum.gRingOfOne`: the `DirectSum.GRing` structure extending an associative graded
+  multiplication on `A` with a two-sided unit `one`.
 * `TauCeti.DirectSum.gRingOfMul`: the `DirectSum.GRing` structure on `A` with homogeneous product
   `mul` and unit `one`.
 
@@ -27,13 +37,67 @@ the product and the unit alone, so that it depends only on them.
 
 * `TauCeti.DirectSum.gRingOfMul_congr`: `TauCeti.DirectSum.gRingOfMul` depends only on the product
   and the unit, not on the proofs of the laws.
+* `TauCeti.DirectSum.mul_assoc_of_gradedMonoid_mk`: the product of a direct sum is associative if
+  it is so on homogeneous elements.
+* `TauCeti.DirectSum.map_mul_of_forall_gMul`: `DirectSum.map` preserves products if its components
+  do.
 
-The structure is not an instance, since the product is data that is not determined by `A`.
+Neither structure is an instance, since the product and the unit are data that are not determined by
+`A`.
 -/
 
 public section
 
+open scoped DirectSum
+
 namespace TauCeti.DirectSum
+
+section OfOne
+
+variable {ι : Type*} [AddMonoid ι] {A : ι → Type*} [∀ i, AddCommGroup (A i)]
+  [_root_.DirectSum.GNonUnitalNonAssocSemiring A] (one : A 0)
+
+/-- **The graded ring of a unit.** If the homogeneous products of `A` are associative with a
+two-sided unit `one` in degree zero, as elements of the graded monoid, then `A` is a graded ring.
+Its products are the given ones, so that this graded ring extends the given
+`DirectSum.GNonUnitalNonAssocSemiring` structure. -/
+@[expose, instance_reducible]
+def gRingOfOne
+    (one_mul : ∀ {i : ι} (a : A i),
+      GradedMonoid.mk (A := A) (0 + i) (GradedMonoid.GMul.mul one a) = ⟨i, a⟩)
+    (mul_one : ∀ {i : ι} (a : A i),
+      GradedMonoid.mk (A := A) (i + 0) (GradedMonoid.GMul.mul a one) = ⟨i, a⟩)
+    (mul_assoc : ∀ {i j k : ι} (a : A i) (b : A j) (c : A k),
+      GradedMonoid.mk (A := A) (i + j + k) (GradedMonoid.GMul.mul (GradedMonoid.GMul.mul a b) c) =
+        ⟨i + (j + k), GradedMonoid.GMul.mul a (GradedMonoid.GMul.mul b c)⟩) :
+    _root_.DirectSum.GRing A :=
+  letI : GradedMonoid.GOne A := ⟨one⟩
+  { one_mul a := one_mul a.2
+    mul_one a := mul_one a.2
+    mul_assoc a b c := mul_assoc a.2 b.2 c.2
+    natCast n := n • one
+    natCast_zero := zero_smul _ _
+    natCast_succ n := succ_nsmul _ n
+    intCast n := n • one
+    intCast_ofNat n := natCast_zsmul _ n
+    intCast_negSucc_ofNat n := negSucc_zsmul _ n }
+
+/-- In `TauCeti.DirectSum.gRingOfOne`, the product of homogeneous elements is the given
+product. -/
+-- Not `@[simp]`: the two sides agree up to unfolding of instances.
+theorem gRingOfOne_gMul {one_mul mul_one mul_assoc} {i j : ι} (a : A i) (b : A j) :
+    (gRingOfOne (A := A) one one_mul mul_one mul_assoc).toGMul.mul a b =
+      GradedMonoid.GMul.mul a b :=
+  rfl
+
+/-- In `TauCeti.DirectSum.gRingOfOne`, the unit is the given unit. -/
+@[simp]
+theorem gRingOfOne_gOne {one_mul mul_one mul_assoc} :
+    letI := gRingOfOne (A := A) one one_mul mul_one mul_assoc
+    GradedMonoid.GOne.one (A := A) = one :=
+  rfl
+
+end OfOne
 
 variable {ι : Type*} [AddMonoid ι] {A : ι → Type*} [∀ i, AddCommGroup (A i)]
   (mul : ∀ i j, A i →+ A j →+ A (i + j)) (one : A 0)
@@ -50,21 +114,13 @@ def gRingOfMul
       GradedMonoid.mk (A := A) (i + j + k) (mul (i + j) k (mul i j a b) c) =
         ⟨i + (j + k), mul i (j + k) a (mul j k b c)⟩) :
     _root_.DirectSum.GRing A :=
-  letI : GradedMonoid.GMul A := ⟨fun a b ↦ mul _ _ a b⟩
-  letI : GradedMonoid.GOne A := ⟨one⟩
-  { mul_zero a := map_zero (mul _ _ a)
-    zero_mul b := DFunLike.congr_fun (map_zero (mul _ _)) b
-    mul_add a b c := map_add (mul _ _ a) b c
-    add_mul a b c := DFunLike.congr_fun (map_add (mul _ _) a b) c
-    one_mul a := one_mul a.2
-    mul_one a := mul_one a.2
-    mul_assoc a b c := mul_assoc a.2 b.2 c.2
-    natCast n := n • one
-    natCast_zero := zero_smul _ _
-    natCast_succ n := succ_nsmul _ n
-    intCast n := n • one
-    intCast_ofNat n := natCast_zsmul _ n
-    intCast_negSucc_ofNat n := negSucc_zsmul _ n }
+  letI : _root_.DirectSum.GNonUnitalNonAssocSemiring A :=
+    { mul a b := mul _ _ a b
+      mul_zero a := map_zero (mul _ _ a)
+      zero_mul b := DFunLike.congr_fun (map_zero (mul _ _)) b
+      mul_add a b c := map_add (mul _ _ a) b c
+      add_mul a b c := DFunLike.congr_fun (map_add (mul _ _) a b) c }
+  gRingOfOne one one_mul mul_one mul_assoc
 
 section
 
@@ -101,5 +157,53 @@ theorem gRingOfMul_congr {mul' : ∀ i j, A i →+ A j →+ A (i + j)} {one' : A
   rfl
 
 end
+
+section NonUnital
+
+variable {ι : Type*} [DecidableEq ι] {A : ι → Type*} [∀ i, AddCommMonoid (A i)]
+
+/-- **Associativity on homogeneous elements.** If the homogeneous products of a family `A` are
+associative, as elements of the graded monoid, then the product of `⨁ i, A i` is associative. No
+unit is required. -/
+theorem mul_assoc_of_gradedMonoid_mk [AddSemigroup ι]
+    [_root_.DirectSum.GNonUnitalNonAssocSemiring A]
+    (h : ∀ {i j k : ι} (a : A i) (b : A j) (c : A k),
+      GradedMonoid.mk (A := A) (i + j + k) (GradedMonoid.GMul.mul (GradedMonoid.GMul.mul a b) c) =
+        ⟨i + (j + k), GradedMonoid.GMul.mul a (GradedMonoid.GMul.mul b c)⟩)
+    (x y z : ⨁ i, A i) : x * y * z = x * (y * z) := by
+  induction x using _root_.DirectSum.induction_on with
+  | zero => simp only [zero_mul]
+  | add x x' hx hx' => simp only [add_mul, hx, hx']
+  | of i a =>
+    induction y using _root_.DirectSum.induction_on with
+    | zero => simp only [zero_mul, mul_zero]
+    | add y y' hy hy' => simp only [add_mul, mul_add, hy, hy']
+    | of j b =>
+      induction z using _root_.DirectSum.induction_on with
+      | zero => simp only [mul_zero]
+      | add z z' hz hz' => simp only [mul_add, hz, hz']
+      | of k c =>
+        simp only [_root_.DirectSum.of_mul_of]
+        exact _root_.DirectSum.of_eq_of_gradedMonoid_eq (h a b c)
+
+/-- **Multiplicativity on homogeneous elements.** A family of additive maps `f i : A i →+ B i` which
+preserves the homogeneous products induces a multiplicative map `⨁ i, A i → ⨁ i, B i`. -/
+theorem map_mul_of_forall_gMul [Add ι] [_root_.DirectSum.GNonUnitalNonAssocSemiring A]
+    {B : ι → Type*} [∀ i, AddCommMonoid (B i)] [_root_.DirectSum.GNonUnitalNonAssocSemiring B]
+    (f : ∀ i, A i →+ B i)
+    (h : ∀ {i j : ι} (a : A i) (b : A j),
+      f (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (f i a) (f j b))
+    (x y : ⨁ i, A i) :
+    _root_.DirectSum.map f (x * y) = _root_.DirectSum.map f x * _root_.DirectSum.map f y := by
+  induction x using _root_.DirectSum.induction_on with
+  | zero => simp only [zero_mul, map_zero]
+  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
+  | of i a =>
+    induction y using _root_.DirectSum.induction_on with
+    | zero => simp only [mul_zero, map_zero]
+    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
+    | of j b => simp only [_root_.DirectSum.of_mul_of, _root_.DirectSum.map_of, h]
+
+end NonUnital
 
 end TauCeti.DirectSum

@@ -60,9 +60,7 @@ namespace picardGroupoid
 
 /-- Every line bundle `L` has the tensor inverse `L^∨`: `L ⊗ L^∨ ≅ 𝒪_X`. -/
 instance (X : Scheme.{u}) : PicardGroupoid (picardGroupoid X) :=
-  picardGroupoid_core_iff.mpr fun L ↦
-    ⟨L.dual, ⟨(L.tensorProductIsoTensor L.dual).symm ≪≫ L.tensorDualIso ≪≫
-      InvertibleSheaf.trivialIsoTensorUnit X⟩⟩
+  picardGroupoid_core_iff.mpr fun L ↦ ⟨L.dual, ⟨L.tensorDualUnitIso⟩⟩
 
 /-- The group `π₀` of the Picard groupoid of `X` is the Picard group of `X`. -/
 def pi0Equiv (X : Scheme.{u}) : PicardGroupoid.pi0 (picardGroupoid X) ≃* LineBundleClass X :=

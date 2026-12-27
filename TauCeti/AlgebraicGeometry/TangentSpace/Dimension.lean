@@ -41,6 +41,11 @@ theorem finrank_kernelCotangent_eq_finrank_residueFieldCotangent :
         (ResidueField ((Spec (CommRingCat.of A)).presheaf.stalk (kernelPoint f)))
         (IsLocalRing.CotangentSpace
           ((Spec (CommRingCat.of A)).presheaf.stalk (kernelPoint f))) := by
+  -- `k` and `A` may lie in different universes, so `Spec A` need not be a scheme over `Spec k`.
+  let _ : Algebra k ((Spec (CommRingCat.of A)).presheaf.stalk (kernelPoint f)) :=
+    Algebra.restrictScalars k A _
+  have : IsScalarTower k A ((Spec (CommRingCat.of A)).presheaf.stalk (kernelPoint f)) :=
+    .of_algebraMap_eq' rfl
   have h := lift_rank_eq_of_equiv_equiv (kernelResidueFieldAlgEquiv f).toRingEquiv
     (kernelCotangentLinearEquivZariski f).toAddEquiv
     (kernelResidueFieldAlgEquiv f).bijective (fun r x ↦ by

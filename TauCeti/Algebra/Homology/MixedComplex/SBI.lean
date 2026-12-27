@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Connes' `SBI` exact sequence
@@ -43,10 +44,13 @@ isomorphism in degree `0` and an epimorphism in degree `1`.
   `TauCeti.MixedComplex.exact_cyclicHomologyS_cyclicHomologyB`,
   `TauCeti.MixedComplex.exact_cyclicHomologyB_homologyMap_toCyclic`: exactness of the `SBI`
   sequence at `HC_n(M)`, at `HC_{n - 2}(M)` and at `HH_{n - 1}(M)`.
-* `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyS`: `S` sends the class of a cycle `z`
-  to the class of `u z`.
+* `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyS`,
+  `TauCeti.MixedComplex.homologyπ_cyclicHomologyS`: `S` sends the class of a cycle `z` to the
+  class of `u z`.
 * `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyB`: the connecting map sends the class
-  of a cycle `z` to the class of `B z_0`.
+  of a cycle `z` to the class of `B z_0`, and
+  `TauCeti.MixedComplex.liftCycles_homologyπ_homologyMap_toCyclic_cyclicHomologyB`: preceded by `I`,
+  it sends the class of a `b`-cycle `z` to the class of `B z`.
 * `TauCeti.MixedComplex.cyclicS_naturality`, `TauCeti.MixedComplex.cyclicHomologyS_naturality`,
   `TauCeti.MixedComplex.cyclicHomologyB_naturality`: naturality.
 * `TauCeti.MixedComplex.isZero_cyclic_homology_of_neg`,
@@ -54,6 +58,9 @@ isomorphism in degree `0` and an epimorphism in degree `1`.
   `TauCeti.MixedComplex.epi_homologyMap_toCyclic_one`: when `M` vanishes in negative degrees, so
   does `HC(M)`, `I : HH_0(M) ⟶ HC_0(M)` is an isomorphism and `I : HH_1(M) ⟶ HC_1(M)` is an
   epimorphism.
+* `TauCeti.MixedComplex.mono_cyclicHomologyS`, `TauCeti.MixedComplex.epi_cyclicHomologyS`,
+  `TauCeti.MixedComplex.isIso_cyclicHomologyS`: `S` is a monomorphism, an epimorphism or an
+  isomorphism when the adjacent Hochschild homology vanishes.
 
 ## References
 
@@ -275,6 +282,17 @@ theorem liftCycles_homologyπ_cyclicHomologyS {n : ℤ} {A : C} (z : A ⟶ M.cyc
   -- the transport along `n + -2 = n - 2` is the identity by definition
   exact Category.comp_id _
 
+/-- The map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI` sequence, on the class of the universal
+cycle of `CC(M)_n`: it is the class of its image under multiplication by `u`. -/
+@[reassoc]
+theorem homologyπ_cyclicHomologyS (n : ℤ) :
+    M.cyclic.homologyπ n ≫ M.cyclicHomologyS n =
+      M.cyclic.liftCycles (M.cyclic.iCycles n ≫ M.cyclicS.f n) (n - 3) (by simp; omega)
+          (M.comp_cyclicS_f_d_eq_zero _ (by simp)) ≫
+        M.cyclic.homologyπ (n - 2) := by
+  have := M.liftCycles_homologyπ_cyclicHomologyS (M.cyclic.iCycles n) (by simp)
+  rwa [HomologicalComplex.liftCycles_iCycles, Category.id_comp] at this
+
 /-- If `M` vanishes in negative degrees, so does `HC(M)`. -/
 lemma isZero_cyclic_homology_of_neg (hM : ∀ n < 0, IsZero (M.complex.X n)) {n : ℤ}
     (hn : n < 0) : IsZero (M.cyclic.homology n) :=
@@ -377,6 +395,27 @@ theorem liftCycles_homologyπ_cyclicHomologyB {n : ℤ} {A : C} (z : A ⟶ M.cyc
   exact M.cyclicShortComplex_shortExact.δ_eq n (n - 1) (by simp) z _ _ hlift _ hd (n - 2)
     (by simp; omega)
 
+/-- The composite `HH_{n - 2}(M) ⟶ HC_{n - 2}(M) ⟶ HH_{n - 1}(M)` of `I` with the connecting map
+of Connes' `SBI` sequence is the map induced by `B`: it sends the class of a `b`-cycle `z` to the
+class of `B z`. -/
+theorem liftCycles_homologyπ_homologyMap_toCyclic_cyclicHomologyB {n : ℤ} {A : C}
+    (z : A ⟶ M.complex.X (n - 2)) (hz : z ≫ M.complex.d (n - 2) (n - 3) = 0) :
+    M.complex.liftCycles z (n - 3) (by simp; omega) hz ≫ M.complex.homologyπ (n - 2) ≫
+        HomologicalComplex.homologyMap M.toCyclic (n - 2) ≫ M.cyclicHomologyB n =
+      M.complex.liftCycles (z ≫ M.B (n - 2) (n - 1)) (n - 2) (by simp; omega)
+          (by
+            have h := M.d_B_add_B_d_of_eq (i := n - 2) (j := n - 3) (j' := n - 1) (k := n - 2)
+              (by omega) (by omega) rfl
+            simpa [reassoc_of% hz] using z ≫= h) ≫
+        M.complex.homologyπ (n - 1) := by
+  have hz' : (z ≫ M.toCyclic.f (n - 2)) ≫ M.cyclic.d (n - 2) (n - 3) = 0 := by
+    rw [Category.assoc, M.toCyclic.comm, reassoc_of% hz, zero_comp]
+  rw [HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
+    M.liftCycles_homologyπ_cyclicHomologyB _ hz']
+  congr 2
+  simp
+
 variable {M} {N : MixedComplex C}
 
 /-- The map `B` of Connes' `SBI` sequence is natural in `M`. -/
@@ -411,6 +450,24 @@ lemma epi_homologyMap_toCyclic_one (hM : ∀ n < 0, IsZero (M.complex.X n)) :
     Epi (HomologicalComplex.homologyMap M.toCyclic 1) :=
   (M.exact_homologyMap_toCyclic_cyclicHomologyS 1).epi_f
     ((M.isZero_cyclic_homology_of_neg hM (by omega)).eq_of_tgt _ _)
+
+/-- If `HH_n(M)` vanishes, then `S : HC_n(M) ⟶ HC_{n - 2}(M)` is a monomorphism. -/
+lemma mono_cyclicHomologyS {n : ℤ} (h : IsZero (M.complex.homology n)) :
+    Mono (M.cyclicHomologyS n) :=
+  (M.exact_homologyMap_toCyclic_cyclicHomologyS n).mono_g (h.eq_of_src _ _)
+
+/-- If `HH_{n - 1}(M)` vanishes, then `S : HC_n(M) ⟶ HC_{n - 2}(M)` is an epimorphism. -/
+lemma epi_cyclicHomologyS {n : ℤ} (h : IsZero (M.complex.homology (n - 1))) :
+    Epi (M.cyclicHomologyS n) :=
+  (M.exact_cyclicHomologyS_cyclicHomologyB n).epi_f (h.eq_of_tgt _ _)
+
+/-- If `HH_n(M)` and `HH_{n - 1}(M)` vanish, then `S : HC_n(M) ⟶ HC_{n - 2}(M)` is an
+isomorphism. -/
+lemma isIso_cyclicHomologyS {n : ℤ} (h₁ : IsZero (M.complex.homology n))
+    (h₂ : IsZero (M.complex.homology (n - 1))) : IsIso (M.cyclicHomologyS n) :=
+  have := M.mono_cyclicHomologyS h₁
+  have := M.epi_cyclicHomologyS h₂
+  isIso_of_mono_of_epi _
 
 end Abelian
 

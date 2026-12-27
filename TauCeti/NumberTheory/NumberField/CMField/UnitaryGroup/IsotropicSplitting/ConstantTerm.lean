@@ -42,6 +42,8 @@ so the two means do not depend on coset representatives.
   `TauCeti.IsotropicSplitting.constantTerm_neg`, `TauCeti.IsotropicSplitting.constantTerm_zero`:
   the constant term of a constant is that constant, and the constant term commutes with scalars
   and negation.
+* `TauCeti.IsotropicSplitting.constantTerm_eq_apply_adelicLevi_of_forall`: a function left
+  invariant under the unipotent radical equals its constant term at the Levi points.
 
 ## References
 
@@ -180,6 +182,15 @@ theorem constantTerm_zero
     (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
     D.constantTerm hj 0 x = 0 :=
   D.constantTerm_const hj 0 x
+
+/-- **The constant term of a function invariant under the unipotent radical.** If `f` is left
+invariant under every element `n(c, b)` of the unipotent radical, its constant term along `D` at
+the Levi point `m(a, g₀)` is `f(m(a, g₀))`. -/
+theorem constantTerm_eq_apply_adelicLevi_of_forall {f : adelicUnitaryGroup E s → ℂ}
+    (hf : ∀ c b g, f (D.adelicUnipotent hj c b * g) = f g)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    D.constantTerm hj f x = f (D.adelicLevi x) := by
+  simp only [constantTerm_def, hf, AddSubgroup.quotientMean_const]
 
 end IsotropicSplitting
 

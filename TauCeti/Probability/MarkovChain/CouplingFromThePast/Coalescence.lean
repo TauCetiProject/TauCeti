@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
 import TauCeti.MeasureTheory.Integral.Indicator
@@ -28,7 +30,9 @@ and `⊤` if there is none; the forward coalescence time is the same for `G_t`.
 Once `F_t` is constant, every `F_s` with `s ≥ t` is constant with the same value, since the
 later maps act first. So if `T < ⊤`, the value `F_T x` is the same for every starting state `x`.
 Once `G_t` is constant, every
-`G_s` with `s ≥ t` is constant, but its value can change.
+`G_s` with `s ≥ t` is constant, but its value can change. On a countable state space with
+measurable singletons, for a jointly measurable update driven by independent noise with a common
+law, the two coalescence times nevertheless have the same law, because `F_t` and `G_t` do.
 
 The exactness theorem of Propp and Wilson: if `f` is a jointly measurable random mapping
 representation of a kernel `κ`, the noise is independent and identically distributed, and the
@@ -36,7 +40,9 @@ backward coalescence time `T` is almost surely finite, then `F_T x` has law `π`
 for every invariant probability measure `π` of `κ`. Here
 `F_T x` is `backwardMap f u T.toNat x`, which is the junk value `x` on the event `T = ⊤`. Under
 the same hypotheses, without an invariant measure given in advance, the law of `F_T x` is itself
-invariant for `κ`. If the noise is independent and identically distributed and the events
+invariant for `κ`. Thus on a nonempty state space it is the unique invariant probability.
+
+If the noise is independent and identically distributed and the events
 `s < T` and `t < T` are null measurable for the product of copies of the noise law, then
 `P (s + t < T) ≤ P (s < T) P (t < T)`. If `T` is almost everywhere measurable for that product,
 then `T` is almost surely finite exactly when some `F_t` is constant with positive probability.
@@ -67,10 +73,17 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
 * `TauCeti.Probability.backwardCoalescenceTime_eq_zero_iff`,
   `TauCeti.Probability.forwardCoalescenceTime_eq_zero_iff`: the coalescence time is `0` exactly
   when `S` has at most one element.
+* `TauCeti.Probability.backwardCoalescenceTime_eq_top_of_injective`,
+  `TauCeti.Probability.forwardCoalescenceTime_eq_top_of_injective`: injective updates on a
+  nontrivial state space never coalesce in either direction.
 * `TauCeti.Probability.measurable_backwardCoalescenceTime`,
   `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
   measurable singletons, the coalescence times of a jointly measurable update depend measurably
   on the noise.
+* `TauCeti.Probability.map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime`: on a
+  countable state space with measurable singletons, for a jointly measurable update driven by
+  independent noise with a common law, the backward and forward coalescence times have the same
+  law.
 * `TauCeti.Probability.measurable_backwardMap_toNat_backwardCoalescenceTime`,
   `TauCeti.Probability.measurable_forwardMap_toNat_forwardCoalescenceTime`: if the update is
   jointly measurable and the coalescence time depends measurably on the noise, then the value of
@@ -94,6 +107,9 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
   Propp and Wilson.
 * `TauCeti.Probability.invariant_map_backwardMap_backwardCoalescenceTime`: the law of the value
   at the backward coalescence time is invariant.
+* `Measurable.existsUnique_invariant_probability_of_ae_backwardCoalescenceTime_lt_top`:
+  on a nonempty state space, almost sure coalescence of a jointly measurable representation
+  driven by independent noise with a common law implies uniqueness of the invariant probability.
 
 ## References
 
@@ -197,6 +213,24 @@ theorem backwardCoalescenceTime_eq_top_iff :
 theorem forwardCoalescenceTime_eq_top_iff :
     forwardCoalescenceTime f u = ⊤ ↔ ∀ t : ℕ, ¬∀ x y, forwardMap f u t x = forwardMap f u t y :=
   leastENatBound_eq_top_iff
+
+/-- On a nontrivial state space, injective updates never coalesce backward. -/
+theorem backwardCoalescenceTime_eq_top_of_injective [Nontrivial S]
+    (hf : ∀ a : ξ, Injective fun x => f x a) (u : ℕ → ξ) :
+    backwardCoalescenceTime f u = ⊤ := by
+  rw [backwardCoalescenceTime_eq_top_iff]
+  intro t
+  rw [← isConst_iff, (injective_backwardMap hf u t).isConst_iff]
+  exact not_subsingleton S
+
+/-- On a nontrivial state space, injective updates never coalesce forward. -/
+theorem forwardCoalescenceTime_eq_top_of_injective [Nontrivial S]
+    (hf : ∀ a : ξ, Injective fun x => f x a) (u : ℕ → ξ) :
+    forwardCoalescenceTime f u = ⊤ := by
+  rw [forwardCoalescenceTime_eq_top_iff]
+  intro t
+  rw [← isConst_iff, (injective_forwardMap hf u t).isConst_iff]
+  exact not_subsingleton S
 
 /-- The backward coalescence time is `0` exactly when `S` has at most one element, since `F_0`
 is the identity. -/
@@ -327,6 +361,60 @@ private theorem nullMeasurableSet_lt_backwardCoalescenceTime {μ : Measure (ℕ 
 
 end Measurable
 
+/-! ### The laws of the two coalescence times -/
+
+section LawOfTime
+
+variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
+  {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
+
+/-- **The backward and forward coalescence times have the same law.** On a countable state space
+with measurable singletons, for a jointly measurable update driven by independent noise with a
+common law, the backward coalescence time `T` and the forward coalescence time have the same law
+as random elements of `ℕ∞`. Indeed `T ≤ t` and its forward analogue are the events that `F_t`,
+respectively `G_t`, is constant, and `F_t` and `G_t` have the same law. The values of the two
+compositions at their coalescence times need not have the same law. -/
+theorem map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
+    (hlaw : ∀ i, HasLaw (U i) ρ P) :
+    P.map (fun ω => backwardCoalescenceTime f (fun i => U i ω)) =
+      P.map (fun ω => forwardCoalescenceTime f (fun i => U i ω)) := by
+  have := hindep.isProbabilityMeasure
+  have hU : AEMeasurable (fun ω i => U i ω) P :=
+    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hTb : AEMeasurable (fun ω => backwardCoalescenceTime f (fun i => U i ω)) P :=
+    (measurable_backwardCoalescenceTime hf).comp_aemeasurable hU
+  have hTf : AEMeasurable (fun ω => forwardCoalescenceTime f (fun i => U i ω)) P :=
+    (measurable_forwardCoalescenceTime hf).comp_aemeasurable hU
+  have := (Measure.isProbabilityMeasure_map_iff hTb).2 ‹_›
+  have := (Measure.isProbabilityMeasure_map_iff hTf).2 ‹_›
+  -- The set of constant self-maps of `S` is measurable.
+  have hC : MeasurableSet {g : S → S | ∀ x y, g x = g y} :=
+    measurableSet_forall_apply_eq measurable_id
+  refine Measure.ext_of_Iic _ _ fun a => ?_
+  induction a using ENat.recTopCoe with
+  | top => simp only [Set.Iic_top, measure_univ]
+  | coe t =>
+    rw [Measure.map_apply_of_aemeasurable hTb .of_discrete,
+      Measure.map_apply_of_aemeasurable hTf .of_discrete]
+    -- `T ≤ t` is the event that `F_t` is constant, and likewise for `G_t`.
+    have hb : (fun ω => backwardCoalescenceTime f (fun i => U i ω)) ⁻¹' Set.Iic (t : ℕ∞) =
+        (fun ω => backwardMap f (fun i => U i ω) t) ⁻¹' {g | ∀ x y, g x = g y} := by
+      ext ω
+      simp
+    have hg : (fun ω => forwardCoalescenceTime f (fun i => U i ω)) ⁻¹' Set.Iic (t : ℕ∞) =
+        (fun ω => forwardMap f (fun i => U i ω) t) ⁻¹' {g | ∀ x y, g x = g y} := by
+      ext ω
+      simp
+    have hFb : AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t) P :=
+      (measurable_backwardMap hf t).comp_aemeasurable hU
+    have hFf : AEMeasurable (fun ω => forwardMap f (fun i => U i ω) t) P :=
+      (measurable_forwardMap hf t).comp_aemeasurable hU
+    rw [hb, hg, ← Measure.map_apply_of_aemeasurable hFb hC,
+      map_backwardMap_eq_map_forwardMap hf hindep hlaw t, Measure.map_apply_of_aemeasurable hFf hC]
+
+end LawOfTime
+
 /-! ### The exactness theorem -/
 
 section Law
@@ -435,7 +523,7 @@ theorem measure_lt_backwardCoalescenceTime_add_le (hindep : iIndepFun U P)
     _ = _ := by
       rw [hindep.measure_preimage_eq_infinitePi hlaw
           (hs.inter (ht.preimage hshift.quasiMeasurePreserving)),
-        infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) ht,
+        infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)),
         ← hindep.measure_preimage_eq_infinitePi hlaw hs,
         ← hindep.measure_preimage_eq_infinitePi hlaw ht, Set.preimage_ofPred_eq,
         Set.preimage_ofPred_eq]
@@ -502,7 +590,7 @@ theorem measureReal_natCast_mul_lt_backwardCoalescenceTime_le_pow (hindep : iInd
       obtain ⟨B, hB, hsub, hμB⟩ := ih
       refine ⟨{u | (t : ℕ∞) < backwardCoalescenceTime f u} ∩ (fun u k => u (t + k)) ⁻¹' B,
         hlt.inter (hB.preimage hshift.quasiMeasurePreserving), fun u hu => ?_, by
-          rw [infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) hB,
+          rw [infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)),
             hμB, pow_succ']⟩
       rw [Set.mem_ofPred_eq, show (m + 1) * t = t + m * t by ring] at hu
       exact ⟨(ENat.natCast_le_natCast.2 (Nat.le_add_right t _)).trans_lt hu,
@@ -576,6 +664,22 @@ theorem invariant_map_backwardMap_backwardCoalescenceTime (hf : Measurable (uncu
   intro y
   rw [← hrep y]
   exact prob_le_one
+
+/-- A kernel on a nonempty state space has a unique invariant probability if it admits a
+jointly measurable random mapping representation whose backward compositions coalesce almost
+surely under independent noise with a common law. -/
+theorem _root_.Measurable.existsUnique_invariant_probability_of_ae_backwardCoalescenceTime_lt_top
+    [Nonempty S]
+    (hf : Measurable (uncurry f)) (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x)
+    (hT : ∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤) :
+    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
+  obtain ⟨x⟩ := ‹Nonempty S›
+  have := hindep.isProbabilityMeasure
+  refine ⟨_, ⟨?_, invariant_map_backwardMap_backwardCoalescenceTime hf hindep hlaw hrep hT x⟩, ?_⟩
+  · infer_instance
+  rintro π ⟨hπ, hinv⟩
+  exact (hasLaw_backwardMap_backwardCoalescenceTime hf hindep hlaw hrep hinv hT x).map_eq.symm
 
 end Invariance
 

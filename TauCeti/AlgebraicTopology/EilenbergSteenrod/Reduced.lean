@@ -17,7 +17,10 @@ Let `HP` be a homology pretheory with the long exact sequence of pairs. For a pa
 sequence `Hᵢ(A) ⟶ Hᵢ(X) ⟶ Hᵢ(X, A)` (`TopPair.HomologyPretheory.pairShortComplex`) is exact. When
 every `Hⱼ(A) ⟶ Hⱼ(X)` is a monomorphism the boundary maps of the pair vanish, and the sequence is
 short exact. A retraction `r : X ⟶ A` of the inclusion splits it, so that
-`Hᵢ(X) ≅ Hᵢ(A) ⊞ Hᵢ(X, A)`, with first component induced by `r`.
+`Hᵢ(X) ≅ Hᵢ(A) ⊞ Hᵢ(X, A)`, with first component induced by `r`. A section of
+`Hⱼ(X) ⟶ Hⱼ(X, A)` splits the sequence in degree `j` when the map `Hᵢ(X) ⟶ Hᵢ(X, A)` is an
+epimorphism in the degree `i` from which the boundary map `Hᵢ(X, A) ⟶ Hⱼ(A)` starts. For homology
+this is `i = j + 1`.
 
 The two main instances are the following.
 
@@ -44,6 +47,8 @@ cohomology; for instance `Eⁿ(X) ≅ Eⁿ(*) ⊞ E~ⁿ(X)`
   `pairShortComplex_shortExact`: monomorphic maps `Hⱼ(A) ⟶ Hⱼ(X)` give short exact sequences.
 * `TopPair.HomologyPretheory.pairSplittingOfRetraction` and `isoBiprodOfRetraction`: the splitting
   `Hᵢ(X) ≅ Hᵢ(A) ⊞ Hᵢ(X, A)` given by a retraction of the pair.
+* `TopPair.HomologyPretheory.pairSplittingOfSection`: the splitting given by a section of
+  `Hᵢ(X) ⟶ Hᵢ(X, A)`.
 * `TopPair.HomologyPretheory.reducedH` and `augmentationIso`: reduced homology of based spaces and
   the split augmentation `Hᵢ(X) ≅ Hᵢ(*) ⊞ H~ᵢ(X)`.
 * `TopPair.HomologyPretheory.isIso_map_inr_comp_hFstToHₚ` and `addBasepointIso`: the relative
@@ -113,6 +118,29 @@ lemma pairShortComplex_shortExact (i : ι) (X : TopPair.{u}) [Mono ((HP.H i).map
     mono_f := inferInstanceAs (Mono ((HP.H i).map X.map))
     epi_g := inferInstanceAs (Epi (HP.hFstToHₚ i X)) }
 
+/-- If `Hᵢ(X) ⟶ Hᵢ(X, A)` is an epimorphism, then `Hⱼ(A) ⟶ Hⱼ(X)` is a monomorphism in every degree
+`j` following `i`. -/
+lemma mono_map_of_epi_hFstToHₚ {i j : ι} (hij : c.Rel i j) (X : TopPair.{u})
+    [Epi (HP.hFstToHₚ i X)] : Mono ((HP.H j).map X.map) :=
+  ((HP.exact_snd X i j hij).exact 0).mono_g <| by
+    rw [← cancel_epi (HP.hFstToHₚ i X)]
+    exact ((HP.exact_pair X i j hij).toIsComplex.zero 0).trans comp_zero.symm
+
+/-- **The splitting of the homology of a pair by a section.** If `Hⱼ(X) ⟶ Hⱼ(X, A)` has a section
+`s`, and `Hᵢ(X) ⟶ Hᵢ(X, A)` is an epimorphism in a degree `i` followed by `j`, then `s` splits the
+short exact sequence `Hⱼ(A) ⟶ Hⱼ(X) ⟶ Hⱼ(X, A)`. -/
+def pairSplittingOfSection [Balanced C] {i j : ι} (hij : c.Rel i j) (X : TopPair.{u})
+    [Epi (HP.hFstToHₚ i X)] (s : (HP.Hₚ j).obj X ⟶ (HP.H j).obj X.fst)
+    (hs : s ≫ HP.hFstToHₚ j X = 𝟙 _) : (HP.pairShortComplex j X).Splitting :=
+  .ofExactOfSection _ (HP.pairShortComplex_exact j X) s hs (HP.mono_map_of_epi_hFstToHₚ hij X)
+
+/-- The section of `pairSplittingOfSection` is the given one. -/
+@[simp]
+lemma pairSplittingOfSection_s [Balanced C] {i j : ι} (hij : c.Rel i j) (X : TopPair.{u})
+    [Epi (HP.hFstToHₚ i X)] (s : (HP.Hₚ j).obj X ⟶ (HP.H j).obj X.fst)
+    (hs : s ≫ HP.hFstToHₚ j X = 𝟙 _) : (HP.pairSplittingOfSection hij X s hs).s = s :=
+  (rfl)
+
 /-! ### Pairs with a retraction -/
 
 section Retraction
@@ -145,6 +173,26 @@ def pairSplittingOfRetraction (i : ι) : (HP.pairShortComplex i X).Splitting :=
 lemma pairSplittingOfRetraction_r (i : ι) :
     (HP.pairSplittingOfRetraction r hr i).r = (HP.H i).map r :=
   (rfl)
+
+/-- The sections `Hᵢ(X, A) ⟶ Hᵢ(X)` of the splittings given by retractions are natural in maps of
+pairs that commute with the retractions. -/
+@[reassoc]
+lemma pairSplittingOfRetraction_s_naturality {Y : TopPair.{u}} (r' : Y.fst ⟶ Y.snd)
+    (hr' : Y.map ≫ r' = 𝟙 Y.snd) (f : X ⟶ Y) (hf : r ≫ Hom.snd f = Hom.fst f ≫ r') (i : ι) :
+    (HP.pairSplittingOfRetraction r hr i).s ≫ (HP.H i).map (Hom.fst f) =
+      (HP.Hₚ i).map f ≫ (HP.pairSplittingOfRetraction r' hr' i).s := by
+  have := HP.epi_hFstToHₚ_of_retraction r hr i
+  have h {Z : TopPair.{u}} (q : Z.fst ⟶ Z.snd) (hq : Z.map ≫ q = 𝟙 Z.snd) :
+      HP.hFstToHₚ i Z ≫ (HP.pairSplittingOfRetraction q hq i).s =
+        𝟙 _ - (HP.H i).map q ≫ (HP.H i).map Z.map := by
+    rw [← HP.pairSplittingOfRetraction_r q hq i]
+    exact (HP.pairSplittingOfRetraction q hq i).g_s
+  -- The endomorphism `r ≫ X.map` of the ambient space commutes with the maps of pairs.
+  have hc : r ≫ X.map ≫ Hom.fst f = Hom.fst f ≫ r' ≫ Y.map := by
+    rw [← TopPair.Hom.w, reassoc_of% hf]
+  rw [← cancel_epi (HP.hFstToHₚ i X), ← Category.assoc, h r hr, ← Category.assoc,
+    HP.hFstToHₚ_naturality, Category.assoc, h r' hr']
+  simp [Preadditive.sub_comp, Preadditive.comp_sub, ← Functor.map_comp, hc]
 
 /-- The decomposition `Hᵢ(X) ≅ Hᵢ(A) ⊞ Hᵢ(X, A)` of the homology of a pair `(X, A)` with a
 retraction `r : X ⟶ A` of the inclusion. The first component is induced by `r` and the second is

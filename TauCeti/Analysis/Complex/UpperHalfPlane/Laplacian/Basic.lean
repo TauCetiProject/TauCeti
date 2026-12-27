@@ -18,6 +18,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.Complex.Wirtinger.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Complex
 import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
@@ -65,6 +66,8 @@ reflection `J • τ = -conj τ`, which commutes with `Δ`.
   (`TauCeti.UpperHalfPlane.tsupport_hyperbolicLaplacian_subset`).
 * `TauCeti.UpperHalfPlane.weightLaplacian_im_cpow`: `Δ_k y^s = s (1 - k - s) y^s`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_im_cpow`: `Δ y^s = s (1 - s) y^s`.
+* `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_im`: `Δ f(y) = -y² f''(y)` for a function `f`
+  of the height `y`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_J_smul`: `Δ (f ∘ J) = (Δ f) ∘ J` for the
   reflection `J • τ = -conj τ`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_smul`: `Δ (f ∘ g) = (Δ f) ∘ g` for every
@@ -231,14 +234,6 @@ end Linear
 
 section Power
 
-/-- On `ℍ`, the function `τ ↦ (Im τ)^s`, read through `ofComplex`, is `w ↦ (Im w)^s` near every
-point of `ℍ`. -/
-private theorem im_cpow_comp_ofComplex_eventuallyEq (s : ℂ) (z : ℍ) :
-    (fun τ : ℍ ↦ (τ.im : ℂ) ^ s) ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] fun w ↦ (w.im : ℂ) ^ s := by
-  rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
-  filter_upwards with τ
-  simp [ofComplex_apply]
-
 /-- **The power law for the weight-`k` Laplacian**: `Δ_k y^s = s (1 - k - s) y^s` for every
 complex `s`. -/
 theorem weightLaplacian_im_cpow (k : ℝ) (s : ℂ) (z : ℍ) :
@@ -275,7 +270,7 @@ theorem weightLaplacian_im_cpow (k : ℝ) (s : ℂ) (z : ℍ) :
       ((hcont.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)),
       hD1.fderiv_eq, hDI.fderiv_eq, hφ'.hasFDerivAt_comp_im.fderiv]
     simp
-  have hev := im_cpow_comp_ofComplex_eventuallyEq s z
+  have hev := comp_im_comp_ofComplex_eventuallyEq (fun t : ℝ ↦ (t : ℂ) ^ s) z
   rw [weightLaplacian_eq_fderiv, hyperbolicLaplacian_apply,
     (laplacian_congr_nhds hev).self_of_nhds, hev.fderiv_eq, hΔ, hGev.self_of_nhds]
   simp only [ContinuousLinearMap.smulRight_apply, imCLM_apply, one_im, Complex.I_im,
@@ -289,6 +284,13 @@ theorem weightLaplacian_im_cpow (k : ℝ) (s : ℂ) (z : ℍ) :
 theorem hyperbolicLaplacian_im_cpow (s : ℂ) (z : ℍ) :
     hyperbolicLaplacian (fun τ ↦ (τ.im : ℂ) ^ s) z = s * (1 - s) * (z.im : ℂ) ^ s := by
   simpa using weightLaplacian_im_cpow 0 s z
+
+/-- **The hyperbolic Laplacian of a function of the height**: `Δ f(y) = -y² f''(y)`. -/
+theorem hyperbolicLaplacian_comp_im (f : ℝ → ℂ) (z : ℍ) :
+    hyperbolicLaplacian (fun τ ↦ f τ.im) z = -(z.im : ℂ) ^ 2 * deriv (deriv f) z.im := by
+  rw [hyperbolicLaplacian_apply,
+    (laplacian_congr_nhds (comp_im_comp_ofComplex_eventuallyEq f z)).self_of_nhds,
+    laplacian_comp_im, coe_im]
 
 end Power
 

@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.Homoclinic.Toral
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Worked example: the homoclinic group of the cat map
 
 The cat map `TauCeti.catMap = !![2, 1; 1, 1]` has determinant `1` and eigenvalues `(3 ± √5)/2`,
-none of modulus `1` (`TauCeti.norm_ne_one_of_mem_aroots_catMap`). So its homoclinic points, the
+none of modulus `1` (`TauCeti.isSpectrallyHyperbolic_catMap`). So its homoclinic points, the
 points of the two-torus whose orbits under the cat map and its inverse both converge to `0`, form a
 group isomorphic to `ℤ²` (`TauCeti.exists_injective_addMonoidHom_range_eq_homoclinicSet`); in
 particular there are infinitely many of them. They are the points where the stable and unstable
@@ -30,8 +29,8 @@ namespace TauCeti.HomoclinicToralExamples
 theorem exists_injective_addMonoidHom_range_eq_homoclinicSet_catMap :
     ∃ φ : (Fin 2 → ℤ) →+ UnitAddTorus (Fin 2), Injective φ ∧
       Set.range φ = homoclinicSet catMap :=
-  exists_injective_addMonoidHom_range_eq_homoclinicSet (det_catMap ▸ isUnit_one) fun z hz ↦
-    norm_ne_one_of_mem_aroots_catMap (by rwa [aroots_charpoly_map_intCast])
+  exists_injective_addMonoidHom_range_eq_homoclinicSet (det_catMap ▸ isUnit_one)
+    isSpectrallyHyperbolic_catMap
 
 /-- **Check.** The cat map has infinitely many homoclinic points. -/
 example : (homoclinicSet catMap).Infinite := by

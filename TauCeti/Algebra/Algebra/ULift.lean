@@ -13,6 +13,9 @@ public import Mathlib.Algebra.Algebra.Equiv
 Lift both the scalar ring and an algebra, using Mathlib's `ULift.algebra'` scalar action.
 If the structure map of an algebra is surjective, so is that of its universe lift. The
 structure map of any algebra over `ULift ℤ` is the integer cast.
+For an `R`-algebra `A`, the composite `R → ULift A → A` is the structure map of `A`
+(`ULift.ringEquiv_comp_algebraMap`), and the composite `ULift R → R → ULift R` is the identity
+(`ULift.algebraMap_comp_ringEquiv`).
 The automorphism group of the lifted algebra is identified with the original automorphism
 group by conjugating with the down/up equivalences. This identification allows cocycles
 indexed by algebra automorphisms to be transported to larger universes.
@@ -40,6 +43,24 @@ theorem algebraMap_comp_ringEquiv_symm :
       ((ULift.ringEquiv.symm : A ≃+* ULift.{t₁} A) : A →+* ULift.{t₁} A).comp
         (algebraMap R A) :=
   RingHom.ext fun _ ↦ rfl
+
+/-- For an `R`-algebra `A`, the composite `R → ULift A → A` of the canonical maps is the structure
+map of `A`. -/
+@[simp]
+theorem ringEquiv_comp_algebraMap :
+    ((ULift.ringEquiv : ULift.{t} A ≃+* A) : ULift.{t} A →+* A).comp
+      (algebraMap R (ULift.{t} A)) = algebraMap R A :=
+  -- `ULift.ringEquiv` is `ULift.down` by definition.
+  RingHom.ext fun r ↦ ULift.down_algebraMap.{u, v, t} r
+
+/-- The composite `ULift R → R → ULift R` of the canonical maps is the identity. -/
+@[simp]
+theorem algebraMap_comp_ringEquiv :
+    (algebraMap R (ULift.{t} R)).comp
+      ((ULift.ringEquiv : ULift.{t} R ≃+* R) : ULift.{t} R →+* R) = RingHom.id (ULift.{t} R) :=
+  -- `ULift.ringEquiv` is `ULift.down` by definition.
+  RingHom.ext fun x ↦
+    ULift.ext ((ULift.down_algebraMap x.down).trans (Algebra.algebraMap_self_apply x.down))
 
 /-- If `algebraMap R A` is surjective, then so is the structure map of the lifted algebra
 `ULift A` over the same scalar ring. -/

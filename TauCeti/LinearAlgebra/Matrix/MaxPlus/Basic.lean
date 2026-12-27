@@ -219,6 +219,13 @@ theorem mpPow_add (A : Matrix n n (WithBot R)) (k l : ℕ) :
   | zero => rw [Nat.add_zero, mpPow_zero, mpMul_mpOne]
   | succ l ih => rw [← Nat.add_assoc, mpPow_succ, ih, mpMul_assoc, ← mpPow_succ]
 
+/-- If the max-plus powers `mpPow A N` and `mpPow A (N + p)` agree, then `mpPow A k` and
+`mpPow A (k + p)` agree for every `k ≥ N`: the powers are periodic with period `p` from `N` on. -/
+theorem mpPow_add_eq_of_le (A : Matrix n n (WithBot R)) {N p : ℕ}
+    (h : mpPow A (N + p) = mpPow A N) {k : ℕ} (hk : N ≤ k) : mpPow A (k + p) = mpPow A k := by
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hk
+  rw [Nat.add_right_comm, mpPow_add, h, ← mpPow_add]
+
 /-- Concatenating two walks through `u` gives a lower bound for the maximum weight at
 the sum of their lengths. -/
 theorem mpPow_apply_add_mpPow_apply_le (A : Matrix n n (WithBot R)) (a b : ℕ) (i u j : n) :

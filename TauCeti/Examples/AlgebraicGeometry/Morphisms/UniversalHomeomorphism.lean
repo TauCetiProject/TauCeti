@@ -19,8 +19,9 @@ and non-examples, using the integral criterion (Stacks 04DF)
 criterion `AlgebraicGeometry.UniversallyInjective.SpecMap_iff`.
 
 * For a field extension `L / K`, the morphism `Spec L ⟶ Spec K` is always a homeomorphism (both
-  spaces are points), but it is a universal homeomorphism iff `L / K` is purely inseparable. In
-  particular `Spec 𝔽_{p²} ⟶ Spec 𝔽_p` is a homeomorphism that is not a universal one.
+  spaces are points, `isHomeomorph_Spec_algebraMap`), but it is a universal homeomorphism iff
+  `L / K` is purely inseparable (`isUniversalHomeomorphism_Spec_algebraMap_iff`). In particular
+  `Spec 𝔽_{p²} ⟶ Spec 𝔽_p` is a homeomorphism that is not a universal one.
 * For any commutative ring `k`, the morphism `Spec k[t] ⟶ Spec k[t², t³]` induced by the
   inclusion `k[t², t³] ⊆ k[t]` is a universal homeomorphism. When `k` is a field, this is the
   normalization of the cuspidal cubic. The setup (`Cusp.coordinateRing`, `Cusp.normalization`,
@@ -46,30 +47,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 section Field
-
-variable (K L : Type u) [Field K] [Field L] [Algebra K L]
-
-/-- For a field extension `L / K`, the morphism `Spec L ⟶ Spec K` is a homeomorphism: both
-spaces are points. -/
-theorem isHomeomorph_Spec_algebraMap :
-    IsHomeomorph (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
-  convert (Homeomorph.homeomorphOfUnique (Spec (.of L)) (Spec (.of K))).isHomeomorph
-  exact Subsingleton.elim _ _
-
-/-- For a field extension `L / K`, the morphism `Spec L ⟶ Spec K` is a universal homeomorphism
-iff `L / K` is purely inseparable. -/
-theorem isUniversalHomeomorphism_Spec_algebraMap_iff :
-    IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap K L))) ↔
-      IsPurelyInseparable K L := by
-  rw [isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective,
-    UniversallyInjective.SpecMap_iff, CommRingCat.hom_ofHom]
-  refine ⟨fun ⟨_, h, _⟩ ↦ ?_, fun _ ↦ ⟨?_, fun M _ ↦
-    IsPurelyInseparable.injective_comp_algebraMap K L M,
-    ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩⟩⟩
-  · have : Nonempty (L →+* AlgebraicClosure L) := ⟨algebraMap _ _⟩
-    exact IsPurelyInseparable.of_injective_comp_algebraMap K L (AlgebraicClosure L) (h _)
-  · rw [IsIntegralHom.SpecMap_iff, CommRingCat.hom_ofHom]
-    exact fun x ↦ Algebra.IsIntegral.isIntegral x
 
 /-- `Spec 𝔽_{p²} ⟶ Spec 𝔽_p` is a homeomorphism (see `isHomeomorph_Spec_algebraMap`) but not a
 universal homeomorphism: the extension `𝔽_{p²} / 𝔽_p` is separable of degree `2`, so it is not

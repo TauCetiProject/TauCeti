@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.AdeleMatrix
@@ -34,6 +35,9 @@ for a point `h` of `G(s ⊕ s′)`, then `diag(u, 1) h` has integral finite part
   `G(s) × G(s′)`.
 * `TauCeti.adelicUnitaryGroup.exists_finitePart_sumHom_mul_mem`: if the right columns of `h⁻¹` are
   integral, `diag(u, 1) h` has integral finite part for some `u`.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_sumHom_mul_mem_of_integral`: if the columns
+  `H⁻¹ (Y k; 0)` are integral, for `Y` unitary and `k ∈ GL_m(Ô)`, then `diag(u₁, u₂) H ∈ K₀` for
+  some block diagonal `diag(u₁, u₂)`.
 
 ## References
 
@@ -41,8 +45,10 @@ Adapted from `New.Exchange.exists_blockSumOne_mul_mem_stdLevel` in
 `src/New/Determinant/Exchange/LargeTriple.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There only the
-implication from integral columns is stated, for a matrix `a = Y k` with `k ∈ GL_m(Ô)`; here it is
-an equivalence, and the first block of the block-diagonal point is `a` itself.
+implication from integral columns is stated, for a matrix `a = Y k` with `k ∈ GL_m(Ô)`. This
+file has both the equivalence for a unitary `a`, with `a` itself as the first block of the
+block-diagonal point, and that implication for `Y k`
+(`finiteAdelicUnitaryGroup.exists_sumHom_mul_mem_of_integral`).
 
 The statement on the right columns is adapted from `New.SiegelWeil.exists_movedFrame_eq` in
 `src/Lib/Weil/Periods/DescentVanishing.lean` of the same repository and commit. There the spaces are
@@ -198,3 +204,52 @@ theorem adelicUnitaryGroup.exists_finitePart_sumHom_mul_mem {s : ι → ℤˣ} {
   exact inv_mem hk
 
 end TauCeti
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+section Integral
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] {ζ₄ ζ₇ : E}
+
+/-- If the columns `H⁻¹ (Y k; 0)` are integral, for `Y` unitary and `k ∈ GL_ι(Ô)`, then some
+block diagonal `diag(u₁, u₂)` moves `H` into `K₀`. -/
+theorem finiteAdelicUnitaryGroup.exists_sumHom_mul_mem_of_integral (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (H : finiteAdelicUnitaryGroup E (ι ⊕ κ))
+    (Y : finiteAdelicUnitaryGroup E ι) {k : GL ι 𝔸ᶠ[E]}
+    (hk : k ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hH : ∀ i j, ((((H : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows (((Y : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) * (k : Matrix ι ι 𝔸ᶠ[E]))
+          (0 : Matrix κ ι 𝔸ᶠ[E])) i j ∈ integralAdeles (𝓞 E) E) :
+    ∃ u₀ : finiteAdelicUnitaryGroup E ι × finiteAdelicUnitaryGroup E κ,
+      finiteAdelicUnitaryGroup.sumHom E ι κ u₀ * H ∈ integralAdelicUnitaryGroup E (ι ⊕ κ) := by
+  -- the columns `H⁻¹ (Y; 0)` are those of `H⁻¹ (Y k; 0)` times `k⁻¹`
+  have h_cols : ∀ i j, ((((H : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+      Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows ((Y : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E])) i j ∈
+          integralAdeles (𝓞 E) E :=
+    (FiniteAdeleRing.forall_mul_mem_integralAdeles_iff hk).1 (by
+      simpa only [Matrix.mul_assoc, fromRows_mul, Matrix.zero_mul] using hH)
+  obtain ⟨d, k₀, hk₀, hH_eq⟩ :=
+    (finiteAdelicUnitaryGroup.exists_eq_fromBlocksGL_mul_iff h₄ h₇ H Y).2 h_cols
+  refine ⟨(Y⁻¹, d⁻¹), ?_⟩
+  have h_mul : finiteAdelicUnitaryGroup.sumHom E ι κ (Y⁻¹, d⁻¹) * H = k₀ := by
+    refine Subtype.ext ?_
+    rw [Subgroup.coe_mul, finiteAdelicUnitaryGroup.coe_sumHom, hH_eq, ← mul_assoc,
+      ← map_mul]
+    simp only [InvMemClass.coe_inv, Prod.mk_mul_mk, inv_mul_cancel, mul_eq_right]
+    rw [← Prod.one_eq_mk, map_one]
+  exact h_mul ▸ hk₀
+
+end Integral
+
+end TauCeti
+
+end

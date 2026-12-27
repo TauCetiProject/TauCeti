@@ -63,23 +63,8 @@ theorem hasFDerivAt_chordLength_billiardLift {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
     HasFDerivAt (fun q : ℝ × ℝ => T.chordLength q.1 q.2)
       (Real.cos (T.billiardLift (s, δ)).2 • ContinuousLinearMap.snd ℝ ℝ ℝ -
         Real.cos δ • ContinuousLinearMap.fst ℝ ℝ ℝ) (s, (T.billiardLift (s, δ)).1) := by
-  set s₁ := (T.billiardLift (s, δ)).1
-  have hL := (T.differentiableAt_chordLength (p := (s, s₁))
-    (T.billiardLift_fst_mem_Ioo hδ)).hasFDerivAt
-  set L' := fderiv ℝ (fun q : ℝ × ℝ => T.chordLength q.1 q.2) (s, s₁)
-  -- The partial derivatives of `L` at `(s, s₁)` are `−cos δ` and `cos δ₁`.
-  have h₁ : L' (1, 0) = -Real.cos δ := by
-    have h := hL.comp_hasDerivAt s ((hasDerivAt_id s).prodMk (hasDerivAt_const s s₁))
-    exact h.unique (T.hasDerivAt_chordLength_left (s := s) hδ)
-  have h₂ : L' (0, 1) = Real.cos (T.billiardLift (s, δ)).2 := by
-    have h := hL.comp_hasDerivAt s₁ ((hasDerivAt_const s₁ s).prodMk (hasDerivAt_id s₁))
-    exact h.unique (T.hasDerivAt_chordLength_right (s := s) hδ)
-  convert hL using 1
-  refine ContinuousLinearMap.ext fun ⟨a, b⟩ => ?_
-  have hv : ((a, b) : ℝ × ℝ) = a • ((1 : ℝ), (0 : ℝ)) + b • ((0 : ℝ), (1 : ℝ)) := by simp
-  rw [hv]
-  simp only [map_add, map_smul, h₁, h₂]
-  simp
+  rw [← T.inner_deriv_chordDir_billiardLift_left hδ, ← T.inner_deriv_chordDir_billiardLift_right hδ]
+  exact T.hasFDerivAt_chordLength (T.apply_ne_of_mem_Ioo (T.billiardLift_fst_mem_Ioo hδ))
 
 /-- **Exactness in the angle.** `∂_δ (L(s, F₁(s, δ))) = cos δ₁ ∂_δ F₁` on the strip `0 < δ < π`,
 for every table of class `C¹`, where `∂_δ F₁ = |γ(s₁) − γ(s)| / sin δ₁`

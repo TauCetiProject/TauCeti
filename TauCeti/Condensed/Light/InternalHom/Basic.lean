@@ -17,8 +17,8 @@ import Mathlib.CategoryTheory.Adjunction.Additive
 The tensor–Hom adjunction and the free test-object equivalence identify maps
 `A ⊗ R[S] ⟶ B` additively with sections of the internal Hom on `S`. This refines the
 set-valued comparison `LightCondensed.ihomPoints` with the additivity needed to
-transport difference equations. The additive and linear tensor-product instances come from
-`TauCeti.Condensed.Light.Monoidal`.
+transport difference equations. The additive and linear tensor-product instances are those
+of `TauCeti.CategoryTheory.Sites.Monoidal.Exact`.
 -/
 
 public section

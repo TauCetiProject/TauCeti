@@ -71,15 +71,11 @@ theorem HasSmallRatios.heightLe_inv_rpow_mul_prod {M m : ℕ} {c : ℝ}
   choose p hp n hn hnm hFp using fun a ha ↦ isRamifiedRatio_iff.1 (hF a ha)
   -- the ratio of the lowered pair `(ν_a, y)` at `θ_ι ^ n_a`, indexed by `a ∈ A`
   let f (a : A) (y : ℕ) (ι : PrimePadicIso) : ℂ :=
-    ((if h : 0 < y ∧ y ≤ (p a a.property).point then
-      ((p a a.property).lowerPoint y h.1 h.2).ratio ϖ ((θ ι).toTameCharacter ^ n a a.property) 1
-    else 1 : ℝ) : ℂ)
-  have hf (a : A) (_ : a ∈ A.attach) (y : ℕ) (hy : y ∈ Finset.Icc 1 (p a a.property).point) :
+    (((p a a.property).atPoint y).ratio ϖ ((θ ι).toTameCharacter ^ n a a.property) 1 : ℂ)
+  have hf (a : A) (_ : a ∈ A.attach) (y : ℕ) (_ : y ∈ Finset.Icc 1 (p a a.property).point) :
       PrimePadicIso.HeightLe (fun ι ↦ (f a y ι)⁻¹) c := by
-    obtain ⟨hy1, hyp⟩ := Finset.mem_Icc.1 hy
-    have hy0 : 0 < y := hy1
-    have hpy := (isRamified_lowerPoint _ _ hy0 hyp).2 (hp a a.property)
-    simpa [f, hy0, hyp] using h.heightLe (hn a a.property) (hnm a a.property) _ hpy 1
+    have hpy := (isRamified_atPoint _ y).2 (hp a a.property)
+    simpa [f] using h.heightLe (hn a a.property) (hnm a a.property) _ hpy 1
   have hcard (a : A) (_ : a ∈ A.attach) : (Finset.Icc 1 (p a a.property).point).card ≤ t := by
     simpa using (p a a.property).point_le
   have hN (ι : PrimePadicIso) : ι.prime.Coprime (θ ι).modulusNorm :=

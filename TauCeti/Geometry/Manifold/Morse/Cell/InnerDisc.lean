@@ -169,7 +169,7 @@ private theorem discGlue_familyAnnulus (hε : 0 ≤ ε) {d : I} (hd : 0 < (d : �
     rw [hB, coe_familyAnnulus_apply]
     refine congrArg (fun v ↦ χ (p, v)) (ULift.ext (Subtype.ext ?_))
     exact (TopCat.coe_annulusPoint _ _ _ _).trans
-      (TopCat.add_one_sub_mul_annulusParam_smul_annulusDir hd d.property.2 ⟨w, hw⟩)
+      (TopCat.add_one_sub_mul_annulusParam_smul_annulusDir hd ⟨w, hw⟩)
 
 /-- When the deformation starts at a level `a` between `c` and `c + ε`, its domain contains
 both families. Push them into the lower sublevel, contract the discs there, and join the

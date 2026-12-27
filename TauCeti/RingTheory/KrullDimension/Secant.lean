@@ -39,6 +39,8 @@ sequences.
 * `TauCeti.isSecant_iff_supportDim_add_length_eq`: for a nonzero finite module over a Noetherian
   local ring, `rs` is secant if and only if its entries lie in `𝔪` and
   `dim Supp M ⧸ (rs) M + length rs = dim Supp M`.
+* `TauCeti.IsSecant.eq_nil_of_supportDim_nonpos`: when `dim Supp M ≤ 0`, only the empty list is
+  secant for a finite module.
 * `TauCeti.IsSecant.length_le_supportDim`: a secant list has length at most `dim Supp M`.
 * `TauCeti.IsSecant.perm`, `TauCeti.IsSecant.sublist`: permutations and sublists of secant lists
   are secant.
@@ -180,6 +182,19 @@ theorem isSecant_append_pow_cons_iff [Module.Finite R M] (rs qs : List R) (r : R
     (maximalIdeal.isMaximal R).isPrime.pow_mem_iff_mem n (Nat.pos_of_ne_zero hn),
     supportDim_eq_of_support_eq hsupp,
     isSecant_iff_of_support_eq hsupp]
+
+/-- A finite module whose support has dimension at most zero admits only the empty secant list:
+by Nakayama's lemma no element of `𝔪` can lower the dimension of the support further. -/
+theorem IsSecant.eq_nil_of_supportDim_nonpos [Module.Finite R M] {rs : List R} (h : IsSecant M rs)
+    (hM : supportDim R M ≤ 0) : rs = [] := by
+  cases rs with
+  | nil => rfl
+  | cons r rs =>
+    obtain ⟨hr, hlt, -⟩ := (isSecant_cons_iff r rs).1 h
+    rcases subsingleton_or_nontrivial M with _ | _
+    · simp [supportDim_eq_bot_of_subsingleton] at hlt
+    · exact absurd (WithBot.lt_zero_iff_eq_bot.1 (hlt.trans_le hM))
+        ((supportDim_ne_bot_iff_nontrivial R _).2 (nontrivial_quotSMulTop_of_mem_maximalIdeal M hr))
 
 section Noetherian
 

@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
-import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
@@ -106,12 +106,8 @@ theorem rightAnodyneExtensions.isFinal_comp_iff [Quasicategory L] {i : K ⟶ X}
     (hi : rightAnodyneExtensions i) (q : X ⟶ L) : IsFinal (i ≫ q) ↔ IsFinal q := by
   simp only [isFinal_iff]
   refine forall_congr' fun y ↦ ?_
-  have sq : IsPullback (comma.π (i ≫ q) y) (comma.map (b := y) i rfl) i (comma.π q y) := by
-    refine .of_bot ?_ (by simp) (comma.isPullback q y)
-    rw [comma.map_toCoslice]
-    exact comma.isPullback (i ≫ q) y
   have := (rightAnodyneExtensions_le_anodyneExtensions _
-    (rightAnodyneExtensions.of_isPullback sq hi)).isWeakHomotopyEquivalence
+    (comma.rightAnodyneExtensions_map (i := q) y hi rfl)).isWeakHomotopyEquivalence
   exact isWeaklyContractible_iff_of_isWeakHomotopyEquivalence (comma.map (b := y) i rfl)
 
 /-- A map into a quasicategory is final exactly when it is a right anodyne map followed by a

@@ -64,7 +64,10 @@ ambient covariant derivative.
   `CovariantDerivative.alongCurveWithin_comp`: parameter-set and field locality and
   reparametrization, with
   `CovariantDerivative.alongCurve_congr` and `CovariantDerivative.alongCurve_comp` their
-  unrestricted cases, and `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
+  unrestricted cases, `CovariantDerivative.alongCurve_comp_const_sub` and
+  `CovariantDerivative.alongCurve_comp_add_const` the reflections and translations of the
+  parameter, for which no regularity is needed, and
+  `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
   `CovariantDerivative.alongCurve_congr_covariantDerivative` for congruence in the connection.
 
 ## References
@@ -547,6 +550,22 @@ theorem alongCurve_comp_const_sub (d t : 𝕜) :
     alongCurveInChartWithin_apply, hcoord]
   simp only [derivWithin_univ, hchart, deriv_comp_const_sub, map_neg, ← neg_add]
 
+/-- Translating the parameter translates the covariant derivative of a transported field, without
+regularity assumptions on the curve or field. -/
+theorem alongCurve_comp_add_const (c t : 𝕜) :
+    alongCurve cov (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) t = alongCurve cov γ V (t + c) := by
+  have hcoord : sectionCoord 𝕜 (F := E) (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) (γ (t + c)) =
+      fun r ↦ sectionCoord 𝕜 (F := E) γ V (γ (t + c)) (r + c) := by
+    simpa only [Function.comp_def] using sectionCoord_comp (F := E) γ V
+      (fun r ↦ r + c) (γ (t + c))
+  have hchart : deriv (extChartAt I (γ (t + c)) ∘ fun r ↦ γ (r + c)) t =
+      deriv (extChartAt I (γ (t + c)) ∘ γ) (t + c) := by
+    simpa only [Function.comp_def] using
+      deriv_comp_add_const (extChartAt I (γ (t + c)) ∘ γ) c t
+  rw [alongCurve_apply, alongCurve_apply, alongCurveInChartWithin_apply,
+    alongCurveInChartWithin_apply, hcoord]
+  simp only [derivWithin_univ, hchart, deriv_comp_add_const]
+
 /-! ### Finite sums -/
 
 /-- Covariant differentiation within a parameter set commutes with finite sums of fields having
@@ -577,24 +596,25 @@ theorem alongCurve_sum {ι : Type*} (A : Finset ι) (W : ι → ∀ r, TangentSp
 /-! ### Frames along a curve -/
 
 /-- **Covariant product rule for linear maps applied to a moving vector.** Let `Φ r` be linear
-maps from the model fibre `E` to the tangent spaces along `γ`, such as a frame of the tangent
-bundle along the curve, whose fields `r ↦ Φ r v` have differentiable coordinate readings, and let
-`c` be a curve in `E` differentiable at `t`. The covariant derivative of the field
+maps from a finite-dimensional space `G` to the tangent spaces along `γ`, such as a frame of the
+tangent bundle along the curve, whose fields `r ↦ Φ r v` have differentiable coordinate readings,
+and let `c` be a curve in `G` differentiable at `t`. The covariant derivative of the field
 `r ↦ Φ r (c r)` at `t` is that of the field `r ↦ Φ r (c t)`, whose coefficient is frozen at its
 value at `t`, plus `Φ t` applied to the ordinary derivative of `c`. This is the covariant form of
 `deriv_clm_apply`. -/
-theorem alongCurve_apply_apply (Φ : ∀ r, E →L[𝕜] TangentSpace I (γ r)) (c : 𝕜 → E) {t : 𝕜}
+theorem alongCurve_apply_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [FiniteDimensional 𝕜 G] (Φ : ∀ r, G →L[𝕜] TangentSpace I (γ r)) (c : 𝕜 → G) {t : 𝕜}
     (hΦ : ∀ v, DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ (fun r ↦ Φ r v) (γ t)) t)
     (hc : DifferentiableAt 𝕜 c t) :
     alongCurve cov γ (fun r ↦ Φ r (c r)) t =
       alongCurve cov γ (fun r ↦ Φ r (c t)) t + Φ t (deriv c t) := by
   classical
-  set b := Module.finBasis 𝕜 E
-  -- Expand vectors of `E` in the basis `b`, with coefficients read by `b.equivFunL`.
-  have hexp (r : 𝕜) (v : E) : Φ r v = ∑ i, b.equivFunL v i • Φ r (b i) := by
+  set b := Module.finBasis 𝕜 G
+  -- Expand vectors of `G` in the basis `b`, with coefficients read by `b.equivFunL`.
+  have hexp (r : 𝕜) (v : G) : Φ r v = ∑ i, b.equivFunL v i • Φ r (b i) := by
     conv_lhs => rw [← b.sum_equivFun v]
     simp only [map_sum, map_smul, Module.Basis.equivFunL_apply, Module.Basis.equivFun_apply]
-  have hf (i : Fin (Module.finrank 𝕜 E)) :
+  have hf (i : Fin (Module.finrank 𝕜 G)) :
       HasDerivAt (fun r ↦ b.equivFunL (c r) i) (b.equivFunL (deriv c t) i) t :=
     ((ContinuousLinearMap.proj i).comp b.equivFunL.toContinuousLinearMap).hasFDerivAt
       |>.comp_hasDerivAt t hc.hasDerivAt

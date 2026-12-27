@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.Orientation
-import TauCeti.Analysis.Normed.Module.Orientation.KernelLine
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Curve
@@ -42,12 +41,10 @@ consumes an orientation. Write `A ⊇ P` for the set of pairs `(λ, y)` with `y 
   vector of the kernel at `y` is positive exactly when `dg ∘ (id × F_p)` is positive on it
   (`eventually_parametrizedPairIntersectionOrientation_eq_iff_mvfderiv_pos`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`). This is the reading of the orientations of a continuous
-  family of lines of kernels by a continuous family of linear forms
-  (`Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos`), applied to the
-  comparison maps (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_parametrizedPairComparison`)
-  and to
-  `dg ∘ (id × F_p)` along `A`
-  (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame`).
+  family of lines of kernels by the derivative along the unstable frame
+  (`eventually_basis_orientation_eq_shortExactLeft_iff_mvfderiv_pos`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`), applied to the comparison maps
+  (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_parametrizedPairComparison`).
 * **Functions increasing along the same tangent vector order `A` alike** near a point of `P`
   (`IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos`).
   In particular, at a point of `P` transverse to the levels of `λ`, as at the points over the
@@ -65,8 +62,11 @@ consumes an orientation. Write `A ⊇ P` for the set of pairs `(λ, y)` with `y 
 
 This is the parametrized counterpart of
 `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.OrientingCoordinates`, for the one-dimensional
-intersections of a single pair. On `ℝ × M` the slice-chart lemmas of curves are applied to the
-charts of `ℝ × M` read on the model vector space `ℝ × E`, across
+intersections of a single pair. On `ℝ × M` the slice-chart lemmas of curves are applied in their
+forms for the product model `𝓘(ℝ).prod 𝓘(ℝ, E)`
+(`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos_prod`,
+`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos_prod`), and the criterion for orienting
+coordinates to the charts of `ℝ × M` read on the model vector space `ℝ × E`, across
 `𝓘(ℝ, ℝ × E) = 𝓘(ℝ).prod 𝓘(ℝ, E)` (`modelWithCornersSelf_prod`).
 
 ## Main results
@@ -149,26 +149,14 @@ theorem eventually_parametrizedPairIntersectionOrientation_eq_iff_mvfderiv_pos
         (b.orientation = hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk y hC ↔
           0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) g y).comp
             ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp y.2)) (b 0)) := by
-  set A := univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q
-  -- Read on `A`, the comparison map and the derivative of `g` along the frame are continuous.
-  have hL := (continuousWithinAt_iff_continuousAt_domRestrict _ hx).1
-    (continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ hx)
-  have hl := (continuousWithinAt_iff_continuousAt_domRestrict _ hx).1
-    ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀ hg hx.1.2).mono
-      fun _ hz ↦ hz.1.2)
+  have hA : univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q ⊆
+      Prod.snd ⁻¹' hX₀.flow.unstableSet p := fun _ hz ↦ hz.1.2
   rw [parametrizedPairIntersectionOrientation_def] at hb₀
-  have h := Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos hL hl hC₀ _
-    φq.finrank_negativeWeight_fun _ _ b₀ hb₀ hpos
-  refine (eventually_nhds_subtype_iff A ⟨x, hx⟩ (fun y ↦
-    ∀ (hC : Surjective (hX₀.parametrizedPairComparison hX₁ φp φq Φ y))
-      (b : Basis (Fin 1) ℝ
-        (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ y).toLinearMap)),
-      (b.orientation = hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk y hC ↔
-        0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) g y).comp
-          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp y.2)) (b 0)))).1
-    (h.mono fun y hy hC b ↦ ?_)
+  filter_upwards [eventually_basis_orientation_eq_shortExactLeft_iff_mvfderiv_pos hφp hf₀ hA hx
+    (continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ hx) hC₀ _
+    φq.finrank_negativeWeight_fun _ _ hg b₀ hb₀ hpos] with y hy hC b
   rw [parametrizedPairIntersectionOrientation_def]
-  exact hy hC (finrank_ker_parametrizedPairComparison hC hk) b
+  exact hy hC _ b
 
 /-! ### Orienting coordinates -/
 
@@ -239,20 +227,10 @@ theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsParametrizedMorseSmalePair h
   obtain ⟨r, hzr, hr, hs⟩ := exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
     hX₀ hf₀ hΦ hz (h.map_sup_span_mtangentConeAt_eq_top hz)
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq h hf₀ hΦ hz hv
-  -- `hgv` and `hg'v` read on the tangent vector `(v.1, F v.2)`: `(L.comp (id.prodMap F)) v` unfolds
-  -- to `L (v.1, F v.2)`, and the tangent space of `ℝ × M` at `z` is `ℝ × E` by definition.
-  have hgv' : 0 < mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) g z
-      ((v.1, (hX₀.unstableFrame φp z.2 v.2 : E)) : ℝ × E) := hgv
-  have hg'v' : 0 < mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) g' z
-      ((v.1, (hX₀.unstableFrame φp z.2 v.2 : E)) : ℝ × E) := hg'v
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
-  -- curves need.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  rw [← modelWithCornersSelf_prod] at hr hg hg' hτ hgv' hg'v'
-  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos one_ne_zero hr
+  rw [mvfderiv_comp_prodMap_apply] at hgv hg'v
+  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos_prod one_ne_zero hr
     (finrank_parametrizedPairTangent_eq_one h hf₀ hk hz) hzr ⟨⟨mem_univ _, hzu⟩, hzs⟩ hg hg' hτ
-    hgv' hg'v'
+    hgv hg'v
 
 /-- **The orientation at a point transverse to the levels of the parameter, read by the
 parameter.** Let `z` be a point of the one-dimensional parametrized intersection from `p` to `q`
@@ -294,15 +272,11 @@ theorem eventually_lt_iff_mul_fst_lt (h : IsParametrizedMorseSmalePair hX₀ hX�
   -- sign `ε`.
   have hε : 0 < ε * (b 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1 :=
     (basis_orientation_eq_parametrizedPairIntersectionOrientation_iff hpq hL b).1 hb
-  have hfst (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) z) :
-      mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) ((fun l : ℝ ↦ ε * l) ∘ Prod.fst) z v = ε * v.1 := by
-    refine (mvfderiv_comp_fst_apply _ _ _).trans ((mvfderiv_eq_fderiv_apply _ _ _).trans ?_)
-    simp [mul_comm]
-  have hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) ((fun l : ℝ ↦ ε * l) ∘ Prod.fst) z :=
+  have hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) (fun y : ℝ × M ↦ ε * y.1) z :=
     ((contDiff_const.mul contDiff_id).contMDiff.mdifferentiableAt one_ne_zero).comp z
       mdifferentiableAt_fst
   exact eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq h hf₀ hΦ (congrArg (1 + ·) hpq) hz hg hd
-    (b 0).property (hgpos b hb) ((hfst _).trans_gt hε)
+    (b 0).property (hgpos b hb) ((mvfderiv_const_mul_fst_apply ε z _).trans_gt hε)
 
 /-- At each point `x` of a one-dimensional parametrized intersection there are a chart `r` of the
 maximal atlas of `ℝ × M`, a linear form `ℓ` and an open neighbourhood `V` of `x` in the source of
@@ -337,28 +311,13 @@ private theorem exists_orientingCoordinate (h : IsParametrizedMorseSmalePair hX�
   -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the intersection.
   obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq op oq hk hC₀
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq h hf₀ hΦ hx (b₀ 0).property
-  have hτ0 : (((b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1,
-      (hX₀.unstableFrame φp x.2 (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 : E)) : ℝ × E) ≠ 0 := by
-    intro h0
-    have h₁ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1 = 0 := congrArg Prod.fst h0
-    have h₂ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 = 0 :=
-      injective_unstableFrame_of_mem hφp hf₀ hxu ((congrArg Prod.snd h0).trans (map_zero _).symm)
-    exact b₀.ne_zero 0 (Submodule.coe_eq_zero.1
-      (Prod.ext h₁ h₂ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)) = 0))
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
-  -- curves need.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  have hr' := hr
-  rw [← modelWithCornersSelf_prod] at hr' hτ
-  obtain ⟨ℓ, hinj, hpos⟩ := hs.exists_injOn_comp_mvfderiv_pos one_ne_zero hr'
+  have hτ0 := prodMk_unstableFrame_ne_zero_of_mem hφp hf₀ hxu
+    fun h0 ↦ b₀.ne_zero 0 (Submodule.coe_eq_zero.1 h0)
+  obtain ⟨ℓ, hinj, hpos, hg⟩ := hs.exists_injOn_comp_mvfderiv_pos_prod one_ne_zero hr
     (finrank_parametrizedPairTangent_eq_one h hf₀ hk hx) hxr hxA hτ hτ0
-  have hg : ContMDiffAt 𝓘(ℝ, ℝ × E) 𝓘(ℝ) 1 (ℓ ∘ r) x :=
-    ℓ.contDiff.contMDiff.contMDiffAt.comp x (contMDiffAt_of_mem_maximalAtlas hr' hxr)
-  rw [modelWithCornersSelf_prod] at hg hpos
   obtain ⟨V, hV, hxV, hVS⟩ := mem_nhdsWithin.1
     (eventually_parametrizedPairIntersectionOrientation_eq_iff_mvfderiv_pos hφp hφq hf₀ hΦ op oq hk
-      hxA hC₀ hg b₀ hb₀ hpos)
+      hxA hC₀ (hg x hxr) b₀ hb₀ (by rw [mvfderiv_comp_prodMap_apply]; exact hpos))
   exact ⟨r, ℓ, V ∩ r.source, hr, hV.inter r.open_source, ⟨hxV, hxr⟩, inter_subset_right, hinj,
     fun z hz hC b ↦ hVS ⟨hz.1.1, hz.2⟩ hC b⟩
 

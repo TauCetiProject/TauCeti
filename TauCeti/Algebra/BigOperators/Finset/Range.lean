@@ -90,6 +90,12 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   over `range (2 * k + 1)` into its even and odd indices.
 * `Finset.prod_range_add_sub_eq`, `Finset.sum_range_add_sub_eq`: reverse the order of `k`
   consecutive factors or terms, `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`.
+* `Finset.prod_range_add_steps_eq`, `Finset.sum_range_add_steps_eq`: the product or sum of
+  `f (e k) (e (k + 1))` along a sequence `e` that follows `c` up to time `m` and then `d` splits
+  into the products or sums along the steps of `c` and of `d`.
+* `Finset.prod_range_reflect_steps`, `Finset.sum_range_reflect_steps`: the product or sum of `f`
+  along the steps of the reversed walk `k ↦ d (l - k)` is the product or sum of `f` with swapped
+  arguments along the steps of `d`.
 * `Finset.prod_range_two_mul_add_one_eq_prod_mul_mul`,
   `Finset.sum_range_two_mul_add_one_eq_sum_add_add`: split a product or sum over `range (2 * k + 1)`
   into the pairs of indices `i` and `2 * k - i` with `i < k`, and the middle index `k`.
@@ -122,6 +128,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `∑_{i < n} (2 i + 1 - n) aᵢ`.
 * `Finset.sum_range_succ_sum_range_add_one_add_one_add_sum_range`: shifting both indices of a
   triangular double sum over `j < i ≤ n` changes it only by terms with `j = 0` or `i = n + 1`.
+* `Finset.sum_range_succ_sum_range`: split a double sum over `i ≤ p` and `k < p` by the position
+  of `k` relative to `i`, collecting the terms with `k < i` at `i - 1` and the others at `i`.
 * `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
   `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
   `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
@@ -187,6 +195,35 @@ theorem prod_range_add_sub_eq {M : Type*} [CommMonoid M] (f : ℕ → M) (a k : 
   rw [mem_range] at hi
   congr 1
   omega
+
+/-- The product of `f` along the first `m + l` steps of a sequence `e` that agrees with `c` up to
+time `m` and then follows `d`, `e (m + k) = d k`, splits into the products of `f` along the steps
+of `c` and of `d`. -/
+@[to_additive /-- The sum of `f` along the first `m + l` steps of a sequence `e` that agrees with
+`c` up to time `m` and then follows `d`, `e (m + k) = d k`, splits into the sums of `f` along the
+steps of `c` and of `d`. -/]
+theorem prod_range_add_steps_eq {α M : Type*} [CommMonoid M] (f : α → α → M) {c d e : ℕ → α}
+    {m l : ℕ} (hc : ∀ k ≤ m, e k = c k) (hd : ∀ k ≤ l, e (m + k) = d k) :
+    ∏ k ∈ range (m + l), f (e k) (e (k + 1)) =
+      (∏ k ∈ range m, f (c k) (c (k + 1))) * ∏ k ∈ range l, f (d k) (d (k + 1)) := by
+  rw [prod_range_add]
+  congr 1
+  · refine prod_congr rfl fun k hk ↦ ?_
+    rw [mem_range] at hk
+    rw [hc k hk.le, hc (k + 1) hk]
+  · refine prod_congr rfl fun k hk ↦ ?_
+    rw [mem_range] at hk
+    rw [hd k hk.le, add_assoc, hd (k + 1) hk]
+
+/-- The product of `f` along the steps of the reversed walk `k ↦ d (l - k)` is the product of `f`
+with swapped arguments along the steps of `d`. -/
+@[to_additive /-- The sum of `f` along the steps of the reversed walk `k ↦ d (l - k)` is the sum
+of `f` with swapped arguments along the steps of `d`. -/]
+theorem prod_range_reflect_steps {α M : Type*} [CommMonoid M] (f : α → α → M) (d : ℕ → α)
+    (l : ℕ) :
+    ∏ k ∈ range l, f (d (l - k)) (d (l - (k + 1))) = ∏ k ∈ range l, f (d (k + 1)) (d k) := by
+  simpa only [zero_add, Nat.sub_sub, Nat.add_sub_cancel] using
+    prod_range_add_sub_eq (fun i ↦ f (d i) (d (i - 1))) 0 l
 
 /-- A product over `range (2 * k + 1)` splits into the products over the pairs of indices `i` and
 `2 * k - i` with `i < k`, and the factor at the middle index `k`. -/
@@ -937,6 +974,24 @@ theorem sum_range_succ_sum_range_add_one_add_one_add_sum_range {M : Type*} [AddC
     sum_range_succ' (fun i => ∑ j ∈ range i, G i j),
     sum_congr rfl fun i _ => sum_range_succ' (fun j => G (i + 1) j) i, sum_add_distrib]
   simp only [range_zero, sum_empty, add_zero]
+  abel
+
+/-- **Splitting a double sum by the position of the inner index relative to the outer one.** In
+the double sum of `c j k` over `j ≤ p` and `k < p`, the terms with `k < j` are collected at
+`i = j - 1`, so they appear as `c (i + 1) k` with `k ≤ i`; those with `k ≥ j` are collected at
+`i = j`, as `c i i` and `c i (i + 1 + t)`. -/
+theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ → M) (p : ℕ) :
+    ∑ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
+      ∑ i ∈ range p, (∑ k ∈ range i, c (i + 1) k + c (i + 1) i + c i i +
+        ∑ t ∈ range (p - 1 - i), c i (i + 1 + t)) := by
+  rw [sum_congr rfl fun i hi ↦ sum_range_eq_sum_add_sum_sub (c i) (mem_range_succ_iff.1 hi),
+    sum_add_distrib, sum_range_succ' (fun i ↦ ∑ k ∈ range i, c i k),
+    sum_range_succ (fun i ↦ ∑ t ∈ range (p - i), c i (i + t))]
+  simp only [range_zero, sum_empty, add_zero, Nat.sub_self, ← sum_add_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [sum_range_succ, show p - i = (p - 1 - i) + 1 by have := mem_range.1 hi; omega,
+    sum_range_succ']
+  simp only [add_zero, add_assoc, add_comm 1]
   abel
 
 end Finset
