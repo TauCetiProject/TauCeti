@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm.WeaklyHolomorp
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Universal.OverRing
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
@@ -18,12 +19,12 @@ Let `R` be a commutative ring. The functions on elliptic Weierstrass equations o
 the elements of `R[a₁, a₂, a₃, a₄, a₆][Δ⁻¹]`, which is written `R ⊗[ℤ] Universal.EllipticRing` here.
 The value of such a function `x` at an equation `W` over an `R`-algebra `S` is `W.evalElliptic R x`.
 A *modular function of level one over `R`* is a function `x` with `x(C • W) = x(W)` for every `W`
-and every change of variables `C` (`WeierstrassCurve.modularFunctions R`), that is, a function which
+and every change of variables `C` (`TauCeti.WeierstrassCurve.modularFunctions R`), that is, a function which
 only depends on the pointed isomorphism class of the elliptic curve.
 
 The main theorem is that the modular functions over `R` are the polynomials in the `j`-invariant,
-for every commutative ring `R` (`WeierstrassCurve.modularFunctions_eq_range_aeval_j`), and that `j`
-is algebraically independent over `R`
+for every commutative ring `R` (`TauCeti.WeierstrassCurve.modularFunctions_eq_range_aeval_j`), and
+that `j` is algebraically independent over `R`
 (`WeierstrassCurve.Universal.aeval_ellipticCurveOver_j_injective`). No integer has to be invertible
 or regular in `R`: the cases of residue characteristic `2` and `3`, and of rings with nilpotent
 elements, are included. For `R = ℤ` these are the weakly holomorphic modular forms of
@@ -45,8 +46,8 @@ commutes with every base change (`LinearMap.ker_baseChange_of_forall_isMaximal`)
 
 ## Main definitions
 
-* `WeierstrassCurve.modularFunctions R`: the `R`-algebra of modular functions of level one.
-* `WeierstrassCurve.polynomialEquivModularFunctions`: the isomorphism of `R[X]` with
+* `TauCeti.WeierstrassCurve.modularFunctions R`: the `R`-algebra of modular functions of level one.
+* `TauCeti.WeierstrassCurve.polynomialEquivModularFunctions`: the isomorphism of `R[X]` with
   `modularFunctions R` sending `X` to the `j`-invariant.
 
 ## References
@@ -69,9 +70,9 @@ universe u v
 -- one of a ring.
 attribute [local instance high] Ring.toIntAlgebra
 
-namespace WeierstrassCurve
+namespace TauCeti.WeierstrassCurve
 
-open Universal TauCeti.WeierstrassChange ChangeRing
+open _root_.WeierstrassCurve Universal TauCeti.WeierstrassChange ChangeRing
 
 /-! ### Modular functions -/
 
@@ -90,7 +91,7 @@ private theorem lift_comp_ellipticRightUnit {S : Type v} [CommRing S] (W : Weier
     (lift (W.specializeElliptic, C)).comp ellipticRightUnit = (C • W).specializeElliptic := by
   have h : (universalChange EllipticRing • ellipticCurve.map (algebraMap _ _)).map
       (lift (W.specializeElliptic, C)) = C • W := by
-    rw [← map_variableChange, map_lift, map_map, lift_comp_algebraMap, map_specializeElliptic]
+    rw [← map_variableChange, map_lift, WeierstrassCurve.map_map, lift_comp_algebraMap, map_specializeElliptic]
   rw [ellipticRightUnit, ← specializeElliptic_map]
   congr 1
 
@@ -113,9 +114,9 @@ private theorem mem_modularFunctions_iff_map_eq {x : R ⊗[ℤ] EllipticRing} : 
 variable {R}
 
 /-- The value of a modular function does not change under changes of variables. -/
-theorem evalElliptic_smul_of_mem {x : R ⊗[ℤ] EllipticRing} (hx : x ∈ modularFunctions R)
-    {S : Type v} [CommRing S] [Algebra R S] (W : WeierstrassCurve S) [W.IsElliptic]
-    (C : VariableChange S) : (C • W).evalElliptic R x = W.evalElliptic R x := by
+theorem _root_.WeierstrassCurve.evalElliptic_smul_of_mem {S : Type v} [CommRing S] [Algebra R S]
+    (W : WeierstrassCurve S) [W.IsElliptic] (C : VariableChange S) {x : R ⊗[ℤ] EllipticRing}
+    (hx : x ∈ modularFunctions R) : (C • W).evalElliptic R x = W.evalElliptic R x := by
   let ψ : R ⊗[ℤ] ChangeRing EllipticRing →ₐ[R] S :=
     Algebra.TensorProduct.lift (Algebra.ofId R S)
       (lift (W.specializeElliptic, C)).toIntAlgHom fun _ _ ↦ .all _ _
@@ -135,7 +136,7 @@ under all changes of variables, over all `R`-algebras in the universe of `R`. -/
 theorem mem_modularFunctions_iff {x : R ⊗[ℤ] EllipticRing} : x ∈ modularFunctions R ↔
     ∀ (S : Type u) [CommRing S] [Algebra R S] (W : WeierstrassCurve S) [W.IsElliptic]
       (C : VariableChange S), (C • W).evalElliptic R x = W.evalElliptic R x := by
-  refine ⟨fun hx S _ _ W _ C ↦ evalElliptic_smul_of_mem hx W C, fun h ↦ ?_⟩
+  refine ⟨fun hx S _ _ W _ C ↦ W.evalElliptic_smul_of_mem C hx, fun h ↦ ?_⟩
   -- test on the universal change of variables of the universal curve, over `R ⊗ Γ`
   let k : ChangeRing EllipticRing →+* R ⊗[ℤ] ChangeRing EllipticRing :=
     (Algebra.TensorProduct.includeRight : _ →ₐ[ℤ] R ⊗[ℤ] ChangeRing EllipticRing).toRingHom
@@ -186,7 +187,7 @@ private theorem exists_isElliptic_j_eq_algebraMap_X {q : R[X]} (hq : q = X * (X 
 variable (R) in
 /-- The `j`-invariant of the universal elliptic Weierstrass curve over `R` is algebraically
 independent over `R`. -/
-theorem Universal.aeval_ellipticCurveOver_j_injective : Function.Injective
+theorem _root_.WeierstrassCurve.Universal.aeval_ellipticCurveOver_j_injective : Function.Injective
     (aeval (ellipticCurveOver R).j : R[X] →ₐ[R] R ⊗[ℤ] EllipticRing) := by
   obtain ⟨E, _, hE⟩ := exists_isElliptic_j_eq_algebraMap_X (R := R) rfl
   have hq : (X * (X - C 1728) : R[X]).Monic := monic_X.mul (monic_X_sub_C _)
@@ -212,10 +213,12 @@ private theorem mem_range_of_sub_mul_mem_range (c : R) {y : R ⊗[ℤ] EllipticR
   -- evaluate at an elliptic curve with `j = c` over the fraction field
   have hc : p.IsRoot c := by
     let K := FractionRing R
-    have := congrArg ((ofJ (algebraMap R K c)).evalElliptic R) hp
-    rw [evalElliptic_aeval_j, ofJ_j, map_mul, map_sub, evalElliptic_j, ofJ_j, AlgHom.commutes,
-      sub_self, zero_mul, aeval_algebraMap_apply] at this
-    simpa using this
+    have h₀ : (ofJ (algebraMap R K c)).evalElliptic R
+        ((ellipticCurveOver R).j - algebraMap R _ c) = 0 := by
+      rw [map_sub, evalElliptic_j, ofJ_j, AlgHom.commutes, sub_self]
+    have h := congrArg ((ofJ (algebraMap R K c)).evalElliptic R) hp
+    rw [map_mul, h₀, zero_mul, evalElliptic_aeval_j, ofJ_j] at h
+    simpa [aeval_algebraMap_apply] using h
   obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr hc
   refine ⟨q, mul_left_cancel₀ (a := (ellipticCurveOver R).j - algebraMap R _ c) ?_ ?_⟩
   · have := (map_ne_zero_iff _ (aeval_ellipticCurveOver_j_injective R)).mpr (X_sub_C_ne_zero c)
@@ -258,7 +261,7 @@ private theorem exists_aeval_j_pow_mul_eq {x : R ⊗[ℤ] EllipticRing}
     rw [map_j, hE]
     simpa using hτ X)
   have hτx : τ (E.evalElliptic R x) = φ x := by
-    rw [← evalElliptic_map, ← evalElliptic_smul_of_mem hx _ C, ← hW]
+    rw [← evalElliptic_map, ← evalElliptic_smul_of_mem _ C hx, ← hW]
     simp only [hC]
   apply hφ
   rw [map_mul, map_pow, ← hj, ← hj, ← hτ, ← hτ, ← hp, map_mul, map_pow, hτx, mul_comm]
@@ -291,20 +294,13 @@ private def coboundary : EllipticRing →ₗ[ℤ] ChangeRing EllipticRing :=
   ellipticRightUnit.toIntAlgHom.toLinearMap -
     (algebraMap EllipticRing (ChangeRing EllipticRing)).toIntAlgHom.toLinearMap
 
-/-- The base change of a homomorphism of `ℤ`-algebras, as a linear map. -/
-private theorem toLinearMap_map_id (R : Type u) [CommRing R] {A B : Type*} [CommRing A]
-    [CommRing B] (g : A →ₐ[ℤ] B) :
-    (Algebra.TensorProduct.map (.id R R) g).toLinearMap = g.toLinearMap.baseChange R := by
-  ext
-  simp
-
 /-- The modular functions over `R` are the kernel of `coboundary ⊗ R`. -/
 private theorem mem_ker_baseChange_coboundary_iff {R : Type u} [CommRing R]
     {x : R ⊗[ℤ] EllipticRing} :
     x ∈ (coboundary.baseChange R).ker ↔ x ∈ modularFunctions R := by
   rw [coboundary, LinearMap.baseChange_sub, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero,
-    mem_modularFunctions_iff_map_eq, ← toLinearMap_map_id, ← toLinearMap_map_id,
-    AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply]
+    mem_modularFunctions_iff_map_eq, ← AlgHom.coe_tensorProduct_map_id (S := R),
+    ← AlgHom.coe_tensorProduct_map_id (S := R)]
 
 private theorem j_pow_mem_ker_coboundary (n : ℕ) : ellipticCurve.j ^ n ∈ coboundary.ker := by
   have h : ellipticRightUnit ellipticCurve.j = algebraMap _ _ ellipticCurve.j := by
@@ -368,7 +364,7 @@ theorem coe_polynomialEquivModularFunctions_apply (p : R[X]) :
 
 /-- **Weakly holomorphic modular forms of weight `0` are the integral polynomials in the
 `j`-invariant.** -/
-theorem isWeaklyHolomorphicModularForm_zero_iff {f : EllipticRing} :
+theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff {f : EllipticRing} :
     IsWeaklyHolomorphicModularForm 0 f ↔ ∃ p : ℤ[X], aeval ellipticCurve.j p = f := by
   let i := (Algebra.TensorProduct.lid ℤ EllipticRing).symm
   have hi (x : EllipticRing) : i x = 1 ⊗ₜ x := by simp [i]
@@ -379,4 +375,4 @@ theorem isWeaklyHolomorphicModularForm_zero_iff {f : EllipticRing} :
   rw [hf, modularFunctions_eq_range_aeval_j, AlgHom.mem_range, ellipticCurveOver_j, ← hi]
   exact exists_congr fun p ↦ by rw [aeval_algHom_apply i, i.injective.eq_iff]
 
-end WeierstrassCurve
+end TauCeti.WeierstrassCurve

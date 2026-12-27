@@ -30,7 +30,7 @@ moduli schemes does not commute with arbitrary base change.
 A *natural function* on elliptic curves assigns to every elliptic curve `E/S` over an `R`-scheme `S`
 a function on `S`, compatibly with base change. Its value at the universal Weierstrass equation over
 `R`-algebras is invariant under changes of variables, so it is a polynomial `p(j)` by
-`WeierstrassCurve.modularFunctions_eq_range_aeval_j`. Every elliptic curve is Zariski locally given
+`TauCeti.WeierstrassCurve.modularFunctions_eq_range_aeval_j`. Every elliptic curve is Zariski locally given
 by a Weierstrass equation, so the natural function is `p(j)` on all elliptic curves
 (`EllObj.existsUnique_toJLine_appTop_eq`).
 
@@ -66,7 +66,7 @@ structures or of Legendre curves. Here these enter only through the existence of
 public section
 
 open CategoryTheory MonoidalCategory Limits Opposite AlgebraicGeometry Polynomial TensorProduct
-open WeierstrassCurve WeierstrassCurve.Universal
+open WeierstrassCurve WeierstrassCurve.Universal TauCeti.WeierstrassCurve
 
 -- `Localization` carries a second `ℤ`-algebra structure; `modularFunctions` uses this one.
 attribute [local instance high] Ring.toIntAlgebra
@@ -253,7 +253,7 @@ variable {R : Type u} [CommRing R] (P : ModuliProblem (Spec (.of R))) [∀ X, Un
 `R`-schemes with exactly one level structure on every elliptic curve, for instance `[Γ(1)]`. Then
 the affine line `Spec R[X]` is a coarse moduli scheme for `P`, and the morphism classifying an
 elliptic curve is given by its `j`-invariant. -/
-@[expose, simps structureMap classify]
+@[expose, simps M structureMap classify]
 noncomputable def jLine : CoarseModuliData P where
   M := Spec (.of R[X])
   structureMap := Spec.map (CommRingCat.ofHom C)

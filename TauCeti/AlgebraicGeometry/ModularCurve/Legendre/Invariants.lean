@@ -112,14 +112,16 @@ theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] {T : Sc
     ∃! k : Spec (.of R[X]) ⟶ T,
       Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫ k = t L := by
   obtain ⟨k, hk, -⟩ := existsUnique_toJLine_desc R t ht
-  refine ⟨Spec.map (CommRingCat.ofHom (compRingHom (256 * X))) ≫ k, ?_, fun l hl ↦ ?_⟩
-  · exact (Category.assoc _ _ _).symm.trans (legendreCurve_toJLine R ▸ hk L)
-  · have := surjective_SpecMap_algebraMap_legendreRing R
-    have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) :=
-      Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
-    have := Flat.epi_of_flat_of_surjective (Spec.map (CommRingCat.ofHom (algebraMap R[X] A)))
-    rw [← cancel_epi (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))), hl]
-    exact ((Category.assoc _ _ _).symm.trans (legendreCurve_toJLine R ▸ hk L)).symm
+  have hL : Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫
+      Spec.map (CommRingCat.ofHom (compRingHom (256 * X))) ≫ k = t L := by
+    rw [← Category.assoc, ← legendreCurve_toJLine]
+    exact hk L
+  refine ⟨_, hL, fun l hl ↦ ?_⟩
+  have := surjective_SpecMap_algebraMap_legendreRing R
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have := Flat.epi_of_flat_of_surjective (Spec.map (CommRingCat.ofHom (algebraMap R[X] A)))
+  rw [← cancel_epi (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))), hl, hL]
 
 /-- Every geometric point of the `u`-line lifts to the Legendre line. -/
 theorem legendre_geometricPoints_surjective

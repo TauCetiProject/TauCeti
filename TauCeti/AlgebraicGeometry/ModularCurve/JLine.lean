@@ -137,8 +137,8 @@ private theorem isPullback_jLineToInt : IsPullback (jLineToInt R)
   refine (isPullback_SpecMap_polynomial (ULift.{u} ℤ) R).of_iso (.refl _)
     (Scheme.Spec.mapIso e.op) (.refl _) (.refl _) ?_ (by simp [Polynomial.algebraMap_eq])
     (specULiftZIsTerminal.hom_ext _ _) (specULiftZIsTerminal.hom_ext _ _)
-  rw [Iso.refl_hom, Category.id_comp, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map,
-    Quiver.Hom.unop_op, ← Spec.map_comp, jLineToInt]
+  simp only [Iso.refl_hom, Category.id_comp, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map,
+    Quiver.Hom.unop_op, ← Spec.map_comp]
   refine congrArg Spec.map (CommRingCat.hom_ext (MvPolynomial.ringHom_ext (fun n ↦ ?_) fun i ↦ ?_))
   · simp [e, MvPolynomial.uniqueAlgEquiv_apply, RingHom.algebraMap_toAlgebra]
   · simp [e, MvPolynomial.uniqueAlgEquiv_apply]

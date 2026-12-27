@@ -87,6 +87,7 @@ theorem map_evalElliptic_ellipticCurveOver :
   simp
 
 /-- The value at `W` of the `j`-invariant of the universal curve is the `j`-invariant of `W`. -/
+-- Not `@[simp]`: `simp` first rewrites `(ellipticCurveOver R).j` with `map_j`.
 theorem evalElliptic_j : W.evalElliptic R (ellipticCurveOver R).j = W.j := by
   have := map_j (ellipticCurveOver R) (W.evalElliptic R : _ →+* S)
   simp only [map_evalElliptic_ellipticCurveOver] at this
@@ -98,6 +99,7 @@ theorem evalElliptic_aeval_j (p : R[X]) :
   rw [← aeval_algHom_apply, evalElliptic_j]
 
 /-- Evaluation is compatible with homomorphisms of `R`-algebras. -/
+@[simp]
 theorem evalElliptic_map {T : Type*} [CommRing T] [Algebra R T] (φ : S →ₐ[R] T)
     (x : R ⊗[ℤ] EllipticRing) :
     (W.map (φ : S →+* T)).evalElliptic R x = φ (W.evalElliptic R x) := by
