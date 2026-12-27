@@ -8,18 +8,18 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafyRing
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.IsSheafFor
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.Topology
 import TauCeti.Topology.Homeomorph.Inducing
 
 /-!
 # Sheafiness of Tate rings: independence of the plus ring, and rational localisation
 
-A Huber ring `A` is sheafy (`TauCeti.Huber.IsSheafyRing`) when the structure presheaf of
-`Spa(A, A⁺)` is a sheaf for every ring of integral elements `A⁺`. For a Tate ring `A` one ring of
-integral elements is enough. Hence every completed rational localisation `A⟨T/s⟩` of a sheafy Tate
-ring is sheafy: for one choice of plus ring, `Spa(A⟨T/s⟩, A_U⁺)` is an open subspace of
-`Spa(A, A⁺)`.
+A Huber ring `A` with completion `Â` is sheafy (`TauCeti.Huber.IsSheafyRing`) when the structure
+presheaf of `Spa(Â, Â⁺)` is a sheaf for every ring of integral elements `Â⁺` of `Â`. For a Tate ring
+it is enough to test one ring of integral elements `A⁺` of `A` itself: `A` is sheafy as soon as the
+structure presheaf of `Spa(A, A⁺)` is a sheaf, also when `A` is not complete. Hence every
+completed rational localisation `A⟨T/s⟩` of a sheafy Tate ring is sheafy: for one choice of plus
+ring, `Spa(A⟨T/s⟩, A_U⁺)` is an open subspace of `Spa(A, A⁺)`.
 
 The proof uses the reduction of the sheaf condition to the two-piece Laurent covers
 `W ∩ {|f| ≤ 1}`, `W ∩ {|f| ≥ 1}` of rational subsets `W`
@@ -39,7 +39,7 @@ on the plus ring, so the sheaf condition for a Laurent cover does not depend on 
 
 ## References
 
-* [D. Hansen and K. S. Kedlaya, *Sheafiness criteria for Huber rings*], §4, Lemma 4.3.
+* D. Hansen and K. S. Kedlaya, *Sheafiness criteria for Huber rings*, §4, Lemma 4.3.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remark 8.4, Definition 8.26 and
   Lemma 8.34.
 -/
@@ -173,59 +173,6 @@ private theorem isInducing_presentationLimitMap_of_plusChange
 
 end PlusChange
 
-/-! ### Consequences of the sheaf property for a cover -/
-
-section Cover
-
-variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-  {P : PairOfDefinition A} {Aplus : Subring A}
-  (hF : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Aplus))
-    (presentationLimitPresheaf P Aplus))
-  {ι : Type*} {W : Opens ↥(spa Aplus)} {U : ι → Opens ↥(spa Aplus)} (hUW : ∀ i, U i ≤ W)
-  (hcov : ∀ x ∈ W, ∃ i, x ∈ U i)
-
-omit [IsTopologicalRing A] in
-include hcov in
-private theorem generate_ofArrows_mem :
-    Sieve.generate (Presieve.ofArrows U fun i ↦ homOfLE (hUW i)) ∈
-      Opens.grothendieckTopology ↥(spa Aplus) W := fun x hx ↦
-  have ⟨i, hi⟩ := hcov x hx
-  ⟨U i, homOfLE (hUW i), ⟨_, 𝟙 _, _, Presieve.ofArrows.mk i, Category.id_comp _⟩, hi⟩
-
-include hF hcov
-
-private theorem isSheafFor_forget_of_isSheaf :
-    (Presieve.ofArrows U fun i ↦ homOfLE (hUW i)).IsSheafFor
-      (presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι ⋙
-        forget _root_.TopCommRingCat) := by
-  have h : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Aplus))
-      (((presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι) ⋙
-        forget₂ _root_.TopCommRingCat CommRingCat) ⋙ forget CommRingCat) :=
-    Presheaf.isSheaf_comp_of_isSheaf _ _ _ <| Presheaf.isSheaf_comp_of_isSheaf _ _ _ <|
-      Presheaf.isSheaf_comp_of_isSheaf _ _ _ hF
-  exact ((isSheaf_iff_isSheaf_of_type _ _).mp h).isSheafFor _ (generate_ofArrows_mem hUW hcov)
-
-private theorem isInducing_presentationLimitMap_of_isSheaf :
-    IsInducing fun (x : presentationLimit (P := P) Aplus W) i ↦
-      (presentationLimitMap (P := P) (hUW i)).hom.val x := by
-  have h := TopCommRingCat.isInducing_restrictionMap_of_isSheafFor
-    (presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι)
-    (Presieve.ofArrows U fun i ↦ homOfLE (hUW i)) fun E ↦
-      (Presieve.isSheafFor_iff_generate _).mpr <|
-        Presheaf.isSheaf_comp_of_isSheaf _ _ TopCommRingCat.isCompleteSeparated.ι hF E _
-          (generate_ofArrows_mem hUW hcov)
-  refine (isInducing_restrictionMap_iff_isInducing_presentationLimitMap P hUW).mp
-    ⟨h.eq_induced.trans ?_⟩
-  -- every arrow of the presieve is one of the inclusions `U i ≤ W`
-  have hσ : Function.Surjective fun i ↦ (⟨U i, homOfLE (hUW i), .mk i⟩ : (V : Opens ↥(spa Aplus)) ×
-      { f : V ⟶ W // Presieve.ofArrows U (fun i ↦ homOfLE (hUW i)) f }) := by
-    rintro ⟨_, _, ⟨i⟩⟩
-    exact ⟨i, rfl⟩
-  simp only [Pi.topologicalSpace, induced_iInf, induced_compose]
-  exact (hσ.iInf_comp _).symm
-
-end Cover
-
 /-! ### Laurent gluing for sheafy Tate rings -/
 
 section Gluing
@@ -240,26 +187,35 @@ private theorem isSheafyForSome_completion {A : Type v} [CommRing A] [Topologica
     [IsTopologicalRing A] [IsTateRing A] (P : PairOfDefinition A) {Aplus : Subring A}
     (h : IsSheafyForEveryPresentation Aplus) (T : Finset A) (s : A) (S : Type v) [CommRing S]
     [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
-    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
+    (hT : IsOpen (Ideal.span (insert s (T : Set A)) : Set A)) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     letI := isTateRing_completion_locTopology_of_isTateRing P T s S hden
     IsSheafyForSome (UniformSpace.Completion S) := by
-  -- the localisation does not depend on the pair of definition, so take one inside `Aplus`
+  classical
+  -- the localisation does not depend on the pair of definition, so take one inside `Aplus`;
+  -- it does not change either when `s` is added to the numerators, because `s / s = 1`
   obtain ⟨Q, hQ, -⟩ := h.exists_compatible_isSheaf
-  have hdenQ := hasDenominatorPower_of_isOpen_span Q T s S hT
+  rw [← Finset.coe_insert] at hT
+  have hdenP := hasDenominatorPower_of_isOpen_span P (insert s T : Finset A) s S hT
+  have hdenQ := hasDenominatorPower_of_isOpen_span Q (insert s T : Finset A) s S hT
+  have hloc : locSubring P (insert s T : Finset A) s S = locSubring P T s S := by
+    rw [Finset.coe_insert, locSubring_insert_eq_of_divBy_mem]
+    exact (TauCeti.Localization.divBy_self (S := S) s).symm ▸ one_mem _
   have key (u : UniformSpace S) [IsUniformAddGroup S] [IsTopologicalRing S]
-      [IsTateRing (UniformSpace.Completion S)] (hu : u = locUniformSpace Q T s S hdenQ) :
+      [IsTateRing (UniformSpace.Completion S)]
+      (hu : u = locUniformSpace Q (insert s T : Finset A) s S hdenQ) :
       IsSheafyForSome (UniformSpace.Completion S) := by
     subst hu
     exact ⟨_, isSheafyForEveryPresentation_rationalLocalizationPair Q
-      ⟨Aplus, h.isRingOfIntegralElements⟩ hQ T s S hdenQ hT h⟩
+      ⟨Aplus, h.isRingOfIntegralElements⟩ hQ (insert s T) s S hdenQ hT h⟩
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   have _ := isTateRing_completion_locTopology_of_isTateRing P T s S hden
-  exact key _ (locUniformSpace_congr_pairOfDefinition P Q T s S hden hdenQ)
+  exact key _ ((locUniformSpace_congr P T _ s s S hden hdenP hloc).symm.trans
+    (locUniformSpace_congr_pairOfDefinition P Q _ s S hdenP hdenQ))
 
 variable {A : Type v} [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsTateRing A]
   (P : PairOfDefinition A) {A₁ A₂ : Subring A}
@@ -281,34 +237,27 @@ private theorem laurentCoverOpen_of_isSheafyForEveryPresentation
   have h₁ := h.isRingOfIntegralElements.isPowerBounded_of_mem
   let p : Presentation P := ⟨T, s, hasDenominatorPower_of_isOpen_span P T s _ hT⟩
   -- presentations of `{|f| ≤ 1}` and `{|f| ≥ 1}`, for both plus rings
-  have hl (b : Bool) : IsOpen
-      (Ideal.span ((cond b {f, 1} {1} : Finset A) : Set A) : Set A) := by
-    rw [(Ideal.eq_top_iff_one _).2 (Ideal.subset_span (by cases b <;> simp))]
-    exact isOpen_univ
-  let l (b : Bool) : Presentation P :=
-    ⟨cond b {f, 1} {1}, cond b 1 f, hasDenominatorPower_of_isOpen_span P _ _ _ (hl b)⟩
+  let l := laurentPresentation P f
   have hq (b : Bool) : IsOpen (Ideal.span ((p.commonRefinement (l b)).num : Set A) : Set A) := by
     simpa using (PresentationIndex.commonRefinement (V := (⊤ : Opens ↥(spa A₁)))
-      ⟨p, hT, le_top⟩ ⟨l b, hl b, le_top⟩).isOpen_span
+      ⟨p, hT, le_top⟩ ⟨l b, isOpen_span_laurentPresentation P f b, le_top⟩).isOpen_span
   have eU (B : Subring A) (b : Bool) : spaBasicOpen B T s ⊓ laurentCoverOpen B f b =
       spaBasicOpen B (p.commonRefinement (l b)).num (p.commonRefinement (l b)).den :=
     (spaBasicOpen_commonRefinement B p (l b)).symm
   have hcov : ∀ x ∈ spaBasicOpen A₁ T s, ∃ b, x ∈ spaBasicOpen A₁ T s ⊓ laurentCoverOpen A₁ f b :=
-    fun x hx ↦ by
-      rcases x.val.toValuativeRel.vle_total f 1 with hf | hf
-      · exact ⟨true, hx, by
-          simp [laurentCoverOpen, mem_spaBasicOpen, mem_rationalSubset_iff, hf, x.property]⟩
-      · exact ⟨false, hx, mem_spaBasicOpen.mpr
-          ((mem_rationalSubset_singleton_one_iff x.property f).mpr hf)⟩
+    fun x hx ↦
+      have ⟨b, hb⟩ := Set.mem_iUnion.mp (spa_subset_iUnion_laurentCover A₁ f x.property)
+      ⟨b, hx, mem_spaBasicOpen.mpr hb⟩
   have hle (b : Bool) := p.le_commonRefinement_left (l b)
   exact ⟨isSheafFor_ofArrows_of_plusChange h₁ h₂ hle hT hq rfl rfl (eU A₁) (eU A₂)
-      (fun _ ↦ inf_le_left) _ (isSheafFor_forget_of_isSheaf hF _ hcov),
+      (fun _ ↦ inf_le_left) _ (isSheafFor_ofArrows_of_isSheaf hF _ hcov),
     isInducing_presentationLimitMap_of_plusChange h₁ h₂ hle hT hq rfl rfl (eU A₁) (eU A₂)
       (fun _ ↦ inf_le_left) _ (isInducing_presentationLimitMap_of_isSheaf hF _ hcov)⟩
 
 private theorem continuousLaurentGluing_isSheafyForSome :
     ContinuousLaurentGluing.{v} fun A _ _ _ _ ↦ IsSheafyForSome A where
-  completion_localization P T s hT := fun ⟨_, h⟩ ↦ isSheafyForSome_completion P h T s _ _ hT
+  completion_localization P T s hT := fun ⟨_, h⟩ ↦ isSheafyForSome_completion P h T s _ _
+    (Ideal.isOpen_of_isOpen_subideal (Ideal.span_mono (Set.subset_insert _ _)) hT)
   isSheafFor_ofArrows_inf_laurentCoverOpen P _ := fun ⟨_, h⟩ h₂ _ hW f ↦
     (laurentCoverOpen_of_isSheafyForEveryPresentation P h h₂ hW f).1
   isInducing_inf_laurentCoverOpen P _ := fun ⟨_, h⟩ h₂ _ hW f ↦ by
@@ -352,13 +301,14 @@ theorem isSheafyRing_iff_isSheafyForEveryPresentation {A : Type v} [CommRing A] 
     h'.isRingOfIntegralElements hB).mp h'
 
 /-- **Rational localisation preserves sheafiness** of Tate rings: if `A` is a sheafy Tate ring and
-`T` spans an open ideal of `A`, then the completed rational localisation `A⟨T/s⟩` is sheafy, for
-every pair of definition `P` used to form its topology. `A` need not be complete or Hausdorff. -/
+`T ∪ {s}` spans an open ideal of `A`, then the completed rational localisation `A⟨T/s⟩` is sheafy,
+for every pair of definition `P` used to form its topology. `A` need not be complete or
+Hausdorff. -/
 theorem PairOfDefinition.isSheafyRing_completion_locTopology {A : Type v} [CommRing A]
     [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A]
     (P : PairOfDefinition A) (T : Finset A) (s : A) (S : Type v) [CommRing S] [Algebra A S]
     [IsLocalization.Away s S] (hden : P.HasDenominatorPower T s S)
-    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (hA : IsSheafyRing A) :
+    (hT : IsOpen (Ideal.span (insert s (T : Set A)) : Set A)) (hA : IsSheafyRing A) :
     letI := P.locUniformSpace T s S hden
     letI := P.isUniformAddGroup_locUniformSpace T s S hden
     letI := P.isTopologicalRing_locUniformSpace T s S hden
