@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
 import TauCeti.Analysis.Normed.Module.InfDist
+import TauCeti.MeasureTheory.Measure.Haar.BallDensity
 
 /-!
 # Reifenberg-flat domains
@@ -197,24 +198,13 @@ section Measure
 variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] (μ : Measure E)
   [μ.IsAddHaarMeasure]
 
-/-- A set `S` that contains a ball of radius `c r` when `r > 0` has measure at least `cⁿ` times that
-of any ball of radius `r`, for an additive Haar measure on a space of dimension `n`. -/
-private theorem ofReal_pow_mul_measure_ball_le {S : Set E} {c r : ℝ} {x : E} (hc : 0 < c)
-    (h : 0 < r → ∃ y, ball y (c * r) ⊆ S) :
-    ENNReal.ofReal (c ^ finrank ℝ E) * μ (ball x r) ≤ μ S := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  obtain ⟨y, hy⟩ := h hr
-  rw [Measure.addHaar_ball_center μ x, ← Measure.addHaar_ball_mul_of_pos μ y hc]
-  exact measure_mono hy
-
 /-- **The measure density of a Reifenberg-flat set.** For a `(δ, R)`-Reifenberg flat set with
 `δ < 1`, an additive Haar measure `μ` on a space of dimension `n`, a frontier point `x` and
 `r ≤ R`, `((1 - δ) / 2)ⁿ μ(B(x, r)) ≤ μ(B(x, r) ∩ Ω)`. -/
 theorem ofReal_mul_measure_ball_le_measure_ball_inter (h : Ω.IsReifenbergFlat δ R) (hδ : δ < 1)
     {x : E} (hx : x ∈ frontier Ω) {r : ℝ} (hrR : r ≤ R) :
     ENNReal.ofReal (((1 - δ) / 2) ^ finrank ℝ E) * μ (ball x r) ≤ μ (ball x r ∩ Ω) :=
-  ofReal_pow_mul_measure_ball_le μ (by linarith) fun hr => h.exists_ball_subset_inter_ball hx hr hrR
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr => h.exists_ball_subset_inter_ball hx hr hrR
 
 /-- **The exterior measure density of a Reifenberg-flat set at its frontier.** For a
 `(δ, R)`-Reifenberg flat set with `δ < 1`, an additive Haar measure `μ` on a space of dimension
@@ -222,7 +212,7 @@ theorem ofReal_mul_measure_ball_le_measure_ball_inter (h : Ω.IsReifenbergFlat �
 theorem ofReal_mul_measure_ball_le_measure_ball_diff (h : Ω.IsReifenbergFlat δ R) (hδ : δ < 1)
     {x : E} (hx : x ∈ frontier Ω) {r : ℝ} (hrR : r ≤ R) :
     ENNReal.ofReal (((1 - δ) / 2) ^ finrank ℝ E) * μ (ball x r) ≤ μ (ball x r \ Ω) :=
-  ofReal_pow_mul_measure_ball_le μ (by linarith) fun hr => h.exists_ball_subset_ball_diff hx hr hrR
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr => h.exists_ball_subset_ball_diff hx hr hrR
 
 /-- **The exterior measure density of a Reifenberg-flat set.** For a `(δ, R)`-Reifenberg flat set
 with `0 ≤ δ < 1` and an additive Haar measure `μ` on a space of dimension `n`, every ball `B(z, r)`
@@ -232,7 +222,7 @@ theorem ofReal_mul_measure_ball_le_measure_ball_diff_of_mem_closure_compl
     (h : Ω.IsReifenbergFlat δ R) (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∈ closure Ωᶜ) {r : ℝ}
     (hrR : r ≤ 2 * R) :
     ENNReal.ofReal (((1 - δ) / 4) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r \ Ω) :=
-  ofReal_pow_mul_measure_ball_le μ (by linarith) fun hr =>
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr =>
     h.exists_ball_subset_ball_diff_of_mem_closure_compl hδ₀ hz hr hrR
 
 /-- **The measure density of a Reifenberg-flat set on its closure.** For a `(δ, R)`-Reifenberg
@@ -246,7 +236,7 @@ up to `2 R`. -/
 theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure (h : Ω.IsReifenbergFlat δ R)
     (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∈ closure Ω) {r : ℝ} (hrR : r ≤ 2 * R) :
     ENNReal.ofReal (((1 - δ) / 4) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r ∩ Ω) :=
-  ofReal_pow_mul_measure_ball_le μ (by linarith) fun hr =>
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr =>
     h.exists_ball_subset_inter_ball_of_mem_closure hδ₀ hz hr hrR
 
 /-- **The measure density of a Reifenberg-flat set on its closure, uniformly in `δ ≤ 1/2`.** For a
