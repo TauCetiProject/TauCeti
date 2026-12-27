@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
+import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 
 /-!
 # Change of base field for the ideal-theoretic Artin map
 
 Let `F` be a number field, `H / F` a finite abelian extension and `K / F` a finite extension.
-Their compositum `L = H K` is presented abstractly: `L` is a Galois extension of `K` containing
-`H`, over `F`, such that restriction `σ ↦ σ|_H` is injective on `Gal(L/K)`. That restriction is
+For intermediate fields of a common overfield, the compositum is `L = H ⊔ K`. We first treat
+the compositum abstractly as a Galois extension `L` of `K` containing `H` over `F` such that
+restriction `σ ↦ σ|_H` is injective on `Gal(L/K)`. That restriction is
 Mathlib's `IntermediateField.restrictRestrictAlgEquivMapHom F H K L : Gal(L/K) →* Gal(H/F)`, and
 `IntermediateField.restrictRestrictAlgEquivMapHom_injective` gives its injectivity when `H` and
 `K` are intermediate fields of a common extension whose supremum is everything.
@@ -35,7 +38,8 @@ set of primes of `𝓞 K` containing every prime over a prime of `S`. Then:
   where `N_{K/F}` is the relative norm of fractional ideals `FractionalIdeal.relNorm`.
 
 Nothing is assumed of `K / F`: it need not be Galois, and primes of `K` outside `T` may ramify
-over `F`. Taking for `T` exactly the primes over `S` gives the classical statement.
+over `F`. For `L = H ⊔ K`, we take `T` to be exactly the primes over `S` and deduce both the
+Galois property of `L / K` and injectivity of restriction from the two inclusions.
 
 The identity reduces to a prime `𝔓` of `K` outside `T`, over `𝔭` in `F` with residue degree `f`,
 whose norm is `𝔭 ^ f`. An arithmetic Frobenius of `L / K` at a prime `Q` over `𝔓` acts on the
@@ -56,6 +60,9 @@ power, live in `TauCeti.NumberTheory.NumberField.Frobenius.Restriction`.
   of `L / K` restricts to the Artin map of `H / F` composed with the relative norm;
   `TauCeti.NumberFieldArithmetic.restrictRestrictAlgEquivMapHom_artinHomAway` is its pointwise
   form.
+* `IntermediateField.restrictRestrictAlgEquivMapHom_comp_artinHomAway_sup` gives the restriction
+  formula for `H ⊔ K` over `K` together with abelianity, injectivity of restriction and
+  unramifiedness outside the primes over `S`.
 
 ## References
 
@@ -139,3 +146,48 @@ theorem restrictRestrictAlgEquivMapHom_artinHomAway (I : idealsAway K T) :
   DFunLike.congr_fun (restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj hab hur hST) I
 
 end TauCeti.NumberFieldArithmetic
+
+namespace IntermediateField
+
+open TauCeti TauCeti.NumberFieldArithmetic
+
+/-- **Change of base field inside a common overfield.** Let `H / F` be a finite abelian
+extension of number fields unramified outside a finite set `S` and `K / F` any finite extension.
+Then `H ⊔ K` is abelian over `K`, restriction to `H` is injective, and every prime of `K` outside
+the primes above `S` is unramified in `H ⊔ K`. On fractional ideals away from those primes,
+restriction of the Artin map agrees with the Artin map of `H / F` after the relative norm. -/
+theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway_sup
+    {F Ω : Type*} [Field F] [NumberField F] [Field Ω] [Algebra F Ω]
+    (H K : IntermediateField F Ω) [FiniteDimensional F H] [FiniteDimensional F K]
+    [IsAbelianGalois F H] (S : Finset (HeightOneSpectrum (𝓞 F)))
+    (hur : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S →
+      ∀ (Q : Ideal (𝓞 H)) [Q.IsPrime] [Q.LiesOver v.asIdeal], Algebra.IsUnramifiedAt (𝓞 F) Q) :
+    let +zeta L := H ⊔ K
+    letI := (inclusion (le_sup_left : H ≤ L)).toAlgebra
+    letI := (inclusion (le_sup_right : K ≤ L)).toAlgebra
+    letI := NumberField.of_module_finite F H
+    letI := NumberField.of_module_finite F K
+    letI := NumberField.of_module_finite F L
+    let +zeta T := (primesAbove_finite (𝓞 F) (𝓞 K) S.finite_toSet).toFinset
+    ∃ _ : IsAbelianGalois K L,
+      Function.Injective (restrictRestrictAlgEquivMapHom F H K L) ∧
+      ∃ hL : ∀ w : HeightOneSpectrum (𝓞 K), w ∉ T →
+          ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver w.asIdeal], Algebra.IsUnramifiedAt (𝓞 K) Q,
+        (restrictRestrictAlgEquivMapHom F H K L).comp
+            (artinHomAway algEquiv_commute_of_isAbelianGalois T hL) =
+          (artinHomAway algEquiv_commute_of_isAbelianGalois S hur).comp
+            (idealsAwayRelNorm F (S := S) (T := T) (by simp [T])) := by
+  let L := H ⊔ K
+  let _ := (inclusion (le_sup_left : H ≤ L)).toAlgebra
+  let _ := (inclusion (le_sup_right : K ≤ L)).toAlgebra
+  have := NumberField.of_module_finite F H
+  have := NumberField.of_module_finite F K
+  have := NumberField.of_module_finite F L
+  have := isGalois_sup_right H K
+  have hinj := restrictRestrictAlgEquivMapHom_sup_injective H K
+  refine ⟨isAbelianGalois_sup_right H K, hinj,
+    isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur ?_,
+    restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj
+      algEquiv_commute_of_isAbelianGalois hur ?_⟩ <;> simp
+
+end IntermediateField

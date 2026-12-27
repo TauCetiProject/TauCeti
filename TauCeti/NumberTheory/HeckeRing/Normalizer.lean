@@ -55,7 +55,8 @@ For `Γ₁(N) ⊴ Γ₀(N)` it is the diamond direction of the `Γ₁(N)` Hecke 
   element of a normalizing `x ∈ Δ`, also when `x⁻¹ ∉ Δ`.
 * `HeckeCosetModule.unitOfMemNormalizer`: when `x ∈ Δ` normalizes `Γ` and `x⁻¹ ∈ Δ`, the basis
   elements `[ΓxΓ]` and `[Γx⁻¹Γ]` form a two-sided unit of `𝕋 Δ Γ R`, whose `k`-th power is the
-  basis element `[Γxᵏ Γ]` (`HeckeCosetModule.val_unitOfMemNormalizer_pow`).
+  basis element `[Γxᵏ Γ]` (`HeckeCosetModule.val_unitOfMemNormalizer_pow`), also for integer `k`
+  (`HeckeCosetModule.val_unitOfMemNormalizer_zpow`).
 
 ## References
 
@@ -316,6 +317,21 @@ theorem val_unitOfMemNormalizer_pow [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiri
       single R (HeckeCoset.mk Γ Γ ⟨x ^ k, pow_mem hx k⟩) 1 := by
   rw [Units.val_pow_eq_pow_val, val_unitOfMemNormalizer]
   simpa only [SubmonoidClass.mk_pow] using single_pow_of_mem_normalizer R (x := ⟨x, hx⟩) hnorm k
+
+/-- The `n`-th power of `unitOfMemNormalizer`, for an integer `n` with `xⁿ ∈ Δ`, has underlying
+element the basis element `[ΓxⁿΓ]`. -/
+theorem val_unitOfMemNormalizer_zpow [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiring R]
+    {x : G} (hx : x ∈ Δ) (hxi : x⁻¹ ∈ Δ) (hnorm : x ∈ Subgroup.normalizer (Γ : Set G)) (n : ℤ)
+    (hn : x ^ n ∈ Δ) :
+    (↑(unitOfMemNormalizer R hx hxi hnorm ^ n) : 𝕋 Δ Γ R) =
+      single R (HeckeCoset.mk Γ Γ ⟨x ^ n, hn⟩) 1 := by
+  obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, val_unitOfMemNormalizer_pow]
+    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (zpow_natCast x k).symm)
+  · have hinv : (unitOfMemNormalizer R hx hxi hnorm)⁻¹ =
+        unitOfMemNormalizer R hxi (by rwa [inv_inv]) (inv_mem hnorm) := Units.ext (by simp)
+    rw [zpow_neg, zpow_natCast, ← inv_pow, hinv, val_unitOfMemNormalizer_pow]
+    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp))
 
 end Units
 

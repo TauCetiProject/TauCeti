@@ -25,6 +25,9 @@ the compact interval `[a, b]` is the manifold form of uniform `C¹` convergence 
 loops `t ↦ u (s, t)` of a cylinder converge to an asymptotic loop at an end `s → ±∞`, along which
 the action `-∫_γ α - ∫₀¹ H(t, γ(t)) dt` of an exact symplectic form `dα` converges to the action of
 the asymptotic loop.
+
+If instead the integrals of `‖φ((γ i)')‖` tend to zero, as for loops shrinking to a point in `C¹`,
+then so do the line integrals of `φ` (`TauCeti.tendsto_pathIntegral_zero_of_tendsto_norm`).
 -/
 
 public section
@@ -35,8 +38,22 @@ open scoped Manifold Topology Interval
 namespace TauCeti
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- If the integrals over `a..b` of the norm of `φ` on the velocities of the curves `γ i` tend to
+zero, then so do the line integrals of `φ` along `γ i`. This applies to loops shrinking to a point
+in `C¹`. -/
+theorem tendsto_pathIntegral_zero_of_tendsto_norm {φ : RoughForm I M F 1} {ι : Type*}
+    {l : Filter ι} {γ : ι → ℝ → M} {a b : ℝ}
+    (h : Tendsto (fun i ↦ ∫ t in a..b, ‖φ (γ i t) fun _ ↦ Manifold.curveVelocity I (γ i) t‖) l
+      (𝓝 0)) :
+    Tendsto (fun i ↦ pathIntegral φ (γ i) a b) l (𝓝 0) := by
+  simp only [pathIntegral_def]
+  exact squeeze_zero_norm (fun i ↦ intervalIntegral.norm_integral_le_abs_integral_norm)
+    (by simpa using h.abs)
+
+variable [IsManifold I 1 M]
 
 /-- **Line integrals along curves converging in `C¹`.** Let `φ` be a continuous `1`-form, and let
 the curves `γ i` be eventually `C¹`. If, for every `t₀ ∈ [a, b]`, the tangent vectors `(γ i)' t`

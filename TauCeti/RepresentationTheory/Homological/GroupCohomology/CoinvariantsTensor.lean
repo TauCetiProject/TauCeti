@@ -213,9 +213,6 @@ theorem inhomogeneousCochainsIhomIso_hom_f_apply (n : ℕ)
       Finsupp.lsum k ℓ := by
     refine Finsupp.lhom_ext fun g a ↦ ?_
     let basisElt : (barComplex k G).X n := Finsupp.single g (MonoidAlgebra.single 1 1)
-    have hchain : (groupHomology.inhomogeneousChainsIso A).hom.f n (Finsupp.single g a) =
-        coinvariantsTensorMk A ((barComplex k G).X n) a basisElt :=
-      finsuppToCoinvariantsTensorFree_single g a
     have hcochain :
         ((groupCohomology.inhomogeneousCochainsIso
           ((Rep.ihom A).obj (Rep.trivial k G N))).hom.f n κ).hom basisElt = κ g := by
@@ -223,7 +220,7 @@ theorem inhomogeneousCochainsIhomIso_hom_f_apply (n : ℕ)
       exact (Representation.freeLift_single_single _ g (1 : G) (1 : k) κ).trans
         (by rw [one_smul, map_one, one_apply_eq_self])
     simp only [LinearMap.comp_apply, Finsupp.lsum_single]
-    rw [hchain]
+    rw [TauCeti.groupHomology.inhomogeneousChainsIso_hom_f_single]
     -- The component of the composite is the inverse tensor-coinvariants adjunction.
     have hf : f = (Rep.coinvariantsTensorHomLinearEquiv A N ((barComplex k G).X n)).symm
         ((groupCohomology.inhomogeneousCochainsIso

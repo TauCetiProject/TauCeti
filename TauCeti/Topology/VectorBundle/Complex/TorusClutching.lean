@@ -187,7 +187,6 @@ theorem IsTorusFrame.relativeClutchingNumber_eq {u : C(Fin 2 → I, X)}
   -- The transition from `τ` to `τ'` agrees on opposite edges, so its degree vanishes.
   rw [relativeClutchingNumber_eq_add_squareBoundaryDegree u hτ.continuousOn hτ'.continuousOn,
     squareBoundaryDegree_eq_zero_of_periodic
-      (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
       (fun t ↦ by
         rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.right_eq_left t) (hτ.right_eq_left t)])
       fun s ↦ by
@@ -295,17 +294,13 @@ theorem exists_boundary_automorphisms_eq_left_right {A₀ A₁ C : I → F ≃L[
     · by_cases h1 : y 0 = 1
       · simp [ψ, hy, h1, hP1, hA₁C]
       · simp [ψ, hy, h0, h1]
-  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
-  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
-  have hψc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ (ψ q.2 : F →L[ℂ] F))
-    ((hPc.comp h0).continuousOn.congr fun q hq ↦ by simp [hψB hq])
-    ((hA₀c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψL hq])
-    ((hA₁c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψR hq])
-    ((((hCc.comp h0).clm_comp (hPc.comp h0)).continuousOn).congr fun q hq ↦ by simp [hψT hq])
-  refine ⟨ψ, hψc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
-    fun y hy ↦ ⟨mem_univ _, hy⟩, fun t ↦ hψL (by simp), fun t ↦ hψR (by simp), fun s ↦ ?_⟩
-  rw [hψT (by simp : ![s, (1 : I)] 1 = 1), hψB (by simp : ![s, (0 : I)] 1 = 0)]
-  simp
+  have hB (s : I) : ψ ![s, 0] = P s := hψB (by simp)
+  have hL (t : I) : ψ ![0, t] = A₀ t := hψL (by simp)
+  have hR (t : I) : ψ ![1, t] = A₁ t := hψR (by simp)
+  have hT (s : I) : ψ ![s, 1] = (P s).trans (C s) := hψT (by simp)
+  exact ⟨ψ, continuousOn_boundary_of_continuous_edges (by simpa only [hB]) (by simpa only [hL])
+    (by simpa only [hR]) ((hCc.clm_comp hPc).congr fun s ↦ by simp [hT]), hL, hR,
+    fun s ↦ by rw [hT, hB]⟩
 
 /-- **Torus frames along homotopies.** Let `H : I × I² → X` be a homotopy through maps of the
 torus: each `H (r, ·)` agrees on opposite edges of the square. Then there is a family `T` of frames
@@ -511,7 +506,7 @@ private theorem squareBoundaryDegree_normalizedDet_mul_two_pi_eq {ψ : (Fin 2 �
   obtain ⟨θL, hθL⟩ := Circle.exists_lift (⟨⟨_, hL⟩, rfl, rfl⟩ : Path _ _)
   have hθL' (t : I) : Circle.exp (θL t) = (ψ ![0, t]).normalizedDet := hθL t
   have hθB' (s : I) : Circle.exp (θB s) = (ψ ![s, 0]).normalizedDet := hθB s
-  rw [squareBoundaryDegree_mul_two_pi_eq hΓc θB.continuous (θL.continuous.sub hθ) θB.continuous
+  rw [squareBoundaryDegree_mul_two_pi_eq θB.continuous (θL.continuous.sub hθ) θB.continuous
     θL.continuous hθB' (fun t ↦ ?_) (fun s ↦ ?_) hθL', Pi.sub_apply, Pi.sub_apply]
   · ring
   · rw [Pi.sub_apply, Circle.exp_sub, hθk, hθL', div_eq_mul_inv,

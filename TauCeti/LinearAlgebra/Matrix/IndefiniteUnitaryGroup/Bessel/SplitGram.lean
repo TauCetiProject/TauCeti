@@ -37,8 +37,9 @@ built on it are in `TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Bessel/B
 
 ## Main results
 
-* `TauCeti.isHermitian_hyperbolicGram`: the Gram matrix of hyperbolic planes and a hermitian `T`,
-  in particular the split form, is hermitian.
+* `TauCeti.conjTranspose_hyperbolicGram`, `TauCeti.isHermitian_hyperbolicGram`: the conjugate
+  transpose of the Gram matrix of hyperbolic planes and `T` is the one of `Tᴴ`; in particular it
+  is hermitian, and so is the split form, when `T` is hermitian.
 * `TauCeti.hyperbolicGram_mem_matrix`: it is integral when `T` is.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
@@ -120,12 +121,19 @@ variable {κ}
 
 end HyperbolicGram
 
+/-- The conjugate transpose of the Gram matrix of hyperbolic planes is the Gram matrix of
+hyperbolic planes with the conjugate transpose of the middle block. -/
+theorem conjTranspose_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R] (κ : Type*)
+    [DecidableEq κ] {μ : Type*} (T : Matrix μ μ R) :
+    (hyperbolicGram κ T)ᴴ = hyperbolicGram κ Tᴴ := by
+  ext (a | i | a) (b | j | b) <;> simp [(isHermitian_one (n := κ) (α := R)).apply]
+
 /-- The Gram matrix of hyperbolic planes and a hermitian matrix is hermitian. In particular, the
 split form `splitGram ϱ T` of a hermitian matrix `T` is hermitian. -/
 theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R] {κ : Type*}
     [DecidableEq κ] {μ : Type*} {T : Matrix μ μ R} (hT : T.IsHermitian) :
     (hyperbolicGram κ T).IsHermitian := by
-  ext (a | i | a) (b | j | b) <;> simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
+  rw [IsHermitian, conjTranspose_hyperbolicGram, hT.eq]
 
 /-- The Gram matrix of hyperbolic planes and an integral middle block is integral. -/
 theorem hyperbolicGram_mem_matrix {R : Type*} [Ring R] {𝒪 : Subring R} {κ μ : Type*} [Fintype κ]

@@ -85,6 +85,23 @@ abbrev CodimensionOnePoint (X : Scheme.{u}) : Type u :=
 
 namespace CodimensionOnePoint
 
+/-- On an open of dimension at most one, a property known at its generic points
+can be checked at the points of codimension one. -/
+theorem forall_mem_iff_of_coheight_le_one {X : Scheme.{u}} {U : X.Opens}
+    (hU : ∀ x ∈ U, coheight x ≤ 1) (P : X → Prop)
+    (h0 : ∀ x ∈ U, coheight x = 0 → P x) :
+    (∀ x ∈ U, P x) ↔ ∀ p : CodimensionOnePoint X, (p : X) ∈ U → P p := by
+  refine ⟨fun h p ↦ h p, fun h x hx ↦ ?_⟩
+  rcases eq_or_lt_of_le (hU x hx) with h1 | hlt
+  · exact h ⟨x, h1⟩ hx
+  · exact h0 x hx (Order.lt_one_iff.mp hlt)
+
+/-- The global form of the codimension-one test on a scheme of dimension at most one. -/
+theorem forall_iff_of_coheight_le_one {X : Scheme.{u}}
+    (hX : ∀ x : X, coheight x ≤ 1) (P : X → Prop) (h0 : ∀ x, coheight x = 0 → P x) :
+    (∀ x, P x) ↔ ∀ p : CodimensionOnePoint X, P p := by
+  simpa using forall_mem_iff_of_coheight_le_one (U := ⊤) (fun x _ ↦ hX x) P (fun x _ ↦ h0 x)
+
 /-- A codimension-one point admits no codimension-one generization other than itself. -/
 lemma eq_of_specializes {X : Scheme.{u}} {x y : CodimensionOnePoint X}
     (h : (y : X) ⤳ (x : X)) : y = x := by
@@ -183,6 +200,16 @@ lemma finite_setOfPred_notMem {X : Scheme.{u}} [IrreducibleSpace X]
     Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.property⟩
   rw [hU.closure_eq]
   exact fun h ↦ (Set.nonempty_coe_sort.mp ‹Nonempty U›).ne_empty (compl_eq_top.mp h)
+
+/-- An open condition true at the generic point fails in only finitely many
+codimension-one points. -/
+theorem finite_setOfPred_not_of_isOpen {X : Scheme.{u}} [IrreducibleSpace X]
+    [NoetherianSpace X] {p : X → Prop} (ho : IsOpen {x | p x})
+    (hp : p (genericPoint X)) :
+    {x : CodimensionOnePoint X | ¬ p x}.Finite := by
+  let U : X.Opens := ⟨_, ho⟩
+  have : Nonempty U := ⟨⟨_, hp⟩⟩
+  exact CodimensionOnePoint.finite_setOfPred_notMem U
 
 /-- Pushforward of a codimension-one point along an open immersion. -/
 def mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]

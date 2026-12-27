@@ -8,20 +8,24 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
 /-!
 # Root spaces of a reductive group are lines
 
-Let `T` be a split maximal torus of a reductive group `G` over an algebraically closed field of
-characteristic zero. The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
+Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero.
+The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
 proves that the weight space of the trivial character is `Lie T` and that every root space is
-one-dimensional.
+one-dimensional. The proofs pass to an algebraic closure, using scalar extension of weight spaces
+and of the Lie algebra of `T`.
 
 The Lie algebra of `G` is reductive, and `Lie T` is the sum of its centre and a Cartan subalgebra
 of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq_comap`: tangent
@@ -43,6 +47,7 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 public section
 
 open CategoryTheory Module TauCeti
+open scoped TensorProduct
 
 universe u
 
@@ -141,34 +146,51 @@ private theorem exists_cartan
     exact (T.mem_toral x).mpr
       (T.mem_lieSubalgebra_of_isSemisimple_differential V hV (he x hx) hss)
 
-/-- **The Lie algebra of a maximal torus of a reductive group is the zero weight space.** -/
+private theorem mem_lieSubalgebra_of_mem_adjointWeightSpace_one_of_isAlgClosed
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :
+    Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k) := by
+  have := hH.hasCentralRadical_dual_cotangentSpace
+  obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
+  rw [← mem_toral, hTC, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := C.comap _),
+    LieSubalgebra.mem_normalizer_iff']
+  intro y hy
+  rw [← hTC, mem_toral_iff] at hy
+  obtain ⟨d, rfl⟩ := hy
+  rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hx,
+    Derivation.algEquivSelf_apply_single_one, zero_smul]
+  exact zero_mem _
+
+open _root_.TauCeti.CommHopfAlgCat in
+omit [IsAlgClosed k] in
+/-- The Lie algebra of a split maximal torus of a reductive group over a field of
+characteristic zero is the zero weight space. -/
 theorem mem_adjointWeightSpace_one_iff
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)} :
     x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
       Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k) := by
-  have := hH.hasCentralRadical_dual_cotangentSpace
-  obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
-  have := T.isLieAbelian_toral
-  rw [← mem_toral]
   constructor
   · intro hx
-    rw [hTC, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := C.comap _),
-      LieSubalgebra.mem_normalizer_iff']
-    intro y hy
-    rw [← hTC, mem_toral_iff] at hy
-    obtain ⟨d, rfl⟩ := hy
-    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hx,
-      Derivation.algEquivSelf_apply_single_one, zero_smul]
-    exact zero_mem _
+    let K := AlgebraicClosure k
+    have hxK : Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ[k] x) ∈
+        Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom 1 := by
+      rw [T.adjointWeightSpace_baseChange K 1]
+      exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hx)
+    have h := (T.baseChange K).mem_lieSubalgebra_of_mem_adjointWeightSpace_one_of_isAlgClosed
+      (hH.baseChange (K := K)) hxK
+    rw [SplitMaximalTorus.definingIdeal_baseChange] at h
+    exact (cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+      T.definingIdeal x).mp h
   · intro hx
+    have := T.isLieAbelian_toral
     obtain ⟨e, he⟩ := T.exists_regular
     refine he x ?_
     have ht := (T.mem_toral_iff _).mpr ⟨e, rfl⟩
-    exact LieSubalgebra.lie_eq_zero_of_mem ht hx
+    exact LieSubalgebra.lie_eq_zero_of_mem ht ((T.mem_toral x).mpr hx)
 
-/-- **Root spaces of a reductive group are one-dimensional.** -/
-theorem finrank_adjointWeightSpace_eq_one
+private theorem finrank_adjointWeightSpace_eq_one_of_isAlgClosed
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
     (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
@@ -188,5 +210,19 @@ theorem finrank_adjointWeightSpace_eq_one
   · rw [← hTC, mem_toral_iff]
     exact ⟨e, rfl⟩
   · exact Submodule.one_le_finrank_iff.mpr hα.2
+
+omit [IsAlgClosed k] in
+/-- **Root spaces of a reductive group are one-dimensional**, for a split maximal torus over a
+field of characteristic zero. -/
+theorem finrank_adjointWeightSpace_eq_one
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    finrank k (Derivation.adjointWeightSpace T.coordinateMap.hom α) = 1 := by
+  let K := AlgebraicClosure k
+  rw [← T.finrank_adjointWeightSpace_baseChange K α]
+  refine (T.baseChange K).finrank_adjointWeightSpace_eq_one_of_isAlgClosed
+    (hH.baseChange (K := K)) ?_
+  rwa [T.nontrivialAdjointWeights_baseChange K]
 
 end TauCeti.SplitMaximalTorus

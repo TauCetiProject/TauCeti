@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.Yoneda
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange.Basic
 
 /-!
 # The functor of points of a scheme on rings

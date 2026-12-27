@@ -26,7 +26,11 @@ sum; Miermont takes the maximum, within a factor `2`. Points outside the support
 count through the Hausdorff term.
 
 * For Dirac measures, the measure term is the cross distance of the two atoms truncated at one
-  (`TauCeti.ghpCost_dirac_dirac`).
+  (`TauCeti.ghpCost_dirac_dirac`; `TauCeti.ghpCost_dirac_dirac_le` for the upper bound, without
+  measurability assumptions).
+* The cost bounds the cross distance from each point to the other space
+  (`TauCeti.IsMetricCoupling.iInf_right_le_ghpCost` and
+  `TauCeti.IsMetricCoupling.iInf_left_le_ghpCost`).
 * Between pseudometric spaces, a coupling of finite cost has only finite cross distances
   (`TauCeti.IsMetricCoupling.ne_top_of_ghpCost_ne_top`).
 * The Hausdorff term of a composite coupling is at most the sum of those for the two couplings
@@ -37,6 +41,8 @@ count through the Hausdorff term.
   coupling whose cost is the cost computed in that space
   (`TauCeti.ghpCost_of_isometry`), so allowing arbitrary common spaces would not lower the
   infimum of the costs (Abraham–Delmas–Hoscheit, Lemma 4.1).
+* A map moving almost every point by at most `δ` across a coupling moves the measure at cost at
+  most the Hausdorff term of the coupling plus `δ` (`TauCeti.IsMetricCoupling.ghpCost_map_le`).
 * For the coupling of a space with itself by its own distance, the cost is the Lévy–Prokhorov
   edistance (`TauCeti.ghpCost_isMetricCoupling_edist`).
 * Exchanging the two spaces does not change the cost (`TauCeti.ghpCost_swap`), and placing two
@@ -103,6 +109,19 @@ theorem ghpCost_def [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpa
         levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
   (rfl)
 
+/-- For Dirac laws the measure term in a metric coupling is at most the cross distance of the two
+atoms truncated at one, whatever the σ-algebras. -/
+theorem ghpCost_dirac_dirac_le [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
+    [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) (x : X) (y : Y) :
+    ghpCost hf (Measure.dirac x) (Measure.dirac y) ≤
+      letI := hf.pseudoEMetricSpace
+      hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) + min (f x y) 1 := by
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def, Measure.map_dirac' measurable_inl, Measure.map_dirac' measurable_inr,
+    ← hf.pseudoEMetricSpace_edist_inl_inr]
+  gcongr
+  exact levyProkhorovEDist_dirac_dirac_le _ _
+
 /-- For Dirac laws the measure term in a metric coupling is the cross distance of the two
 atoms truncated at one. -/
 theorem ghpCost_dirac_dirac [PseudoEMetricSpace X] [MeasurableSpace X] [MeasurableSingletonClass X]
@@ -115,15 +134,30 @@ theorem ghpCost_dirac_dirac [PseudoEMetricSpace X] [MeasurableSpace X] [Measurab
   rw [ghpCost_def, Measure.map_dirac, Measure.map_dirac, levyProkhorovEDist_dirac_dirac,
     hf.pseudoEMetricSpace_edist_inl_inr]
 
+/-- The cross distance from a point of `X` to `Y` is at most the cost: it is at most the Hausdorff
+term. -/
+theorem IsMetricCoupling.iInf_right_le_ghpCost [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
+    (μ : Measure X) (ν : Measure Y) (x : X) : ⨅ y, f x y ≤ ghpCost hf μ ν := by
+  rw [ghpCost_def]
+  exact (hf.iInf_right_le_hausdorffEDist x).trans le_self_add
+
+/-- The cross distance from a point of `Y` to `X` is at most the cost: it is at most the Hausdorff
+term. -/
+theorem IsMetricCoupling.iInf_left_le_ghpCost [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
+    (μ : Measure X) (ν : Measure Y) (y : Y) : ⨅ x, f x y ≤ ghpCost hf μ ν := by
+  rw [ghpCost_def]
+  exact (hf.iInf_left_le_hausdorffEDist y).trans le_self_add
+
 /-- **A coupling of finite cost has finite cross distances.** Between pseudometric spaces, a
 finite cost forces a finite Hausdorff term, hence a finite cross distance from each point of `X`,
 hence, by the triangle inequality, only finite cross distances. -/
 theorem IsMetricCoupling.ne_top_of_ghpCost_ne_top [PseudoMetricSpace X] [MeasurableSpace X]
     [PseudoMetricSpace Y] [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
     {μ : Measure X} {ν : Measure Y} (h : ghpCost hf μ ν ≠ ∞) (x : X) (y : Y) : f x y ≠ ∞ := by
-  rw [ghpCost_def, ENNReal.add_ne_top, hf.hausdorffEDist_range_inl_inr] at h
-  obtain ⟨y₀, hy₀⟩ := iInf_lt_iff.1 <| ((le_iSup (fun x ↦ ⨅ y, f x y) x).trans
-    (le_max_left _ _)).trans_lt (lt_top_iff_ne_top.2 h.1)
+  obtain ⟨y₀, hy₀⟩ := iInf_lt_iff.1 <|
+    (hf.iInf_right_le_ghpCost μ ν x).trans_lt (lt_top_iff_ne_top.2 h)
   exact (hf.ne_top_iff (edist_ne_top x x) (edist_ne_top y₀ y)).2 hy₀.ne
 
 /-- **Common isometric embeddings.** Isometric embeddings `T` and `S` into a common space whose
@@ -138,6 +172,22 @@ theorem ghpCost_of_isometry [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEM
       hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) := by
   rw [ghpCost_def, IsMetricCoupling.hausdorffEDist_range_inl_inr, hausdorffEDist_range_eq_max,
     levyProkhorovEDist_map_inl_inr_of_isometry hT hS hTm hSm]
+
+/-- If `T` sends almost every point to a point at cross distance at most `δ`, then the metric
+coupling compares a measure with its image under `T` at cost at most its Hausdorff term plus
+`δ`. -/
+theorem IsMetricCoupling.ghpCost_map_le [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
+    {μ : Measure X} {T : X → Y} (hT : AEMeasurable T μ) {δ : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, f x (T x) ≤ δ) :
+    ghpCost hf μ (μ.map T) ≤
+      @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) + δ := by
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def, AEMeasurable.map_map_of_aemeasurable measurable_inr.aemeasurable hT]
+  gcongr
+  refine μ.levyProkhorovEDist_map_le_of_edist_le measurable_inl.aemeasurable
+    (measurable_inr.comp_aemeasurable hT) ?_
+  simpa only [Function.comp_apply, hf.pseudoEMetricSpace_edist_inl_inr] using h
 
 /-- For the coupling of `X` with itself by its own distance, the Hausdorff term vanishes and the
 cost is the Lévy–Prokhorov edistance of the two measures. -/

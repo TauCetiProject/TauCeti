@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Exact preimages from approximate preimages
@@ -53,9 +55,6 @@ of more regular functions, then the solution is bounded in the smaller space by 
   `y` of `g y = f x` are bounded by a constant multiple of `‖x‖`.
 * `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq`: if moreover `f` is
   injective and the two ranges are equal, `g⁻¹ ∘ f` is a continuous linear equivalence.
-* `LinearMap.continuous_of_injective_comp_eq`: by the closed graph theorem, a linear map `e`
-  between Banach spaces is continuous when `g ∘ e = f` for continuous maps `f` and `g` into a
-  Hausdorff space with `g` injective.
 * `ContinuousLinearMap.spectrum_restrictScalars`: realification preserves the spectrum of an
   operator on a Banach space.
 
@@ -188,28 +187,6 @@ theorem isInvertible_iff_bijective {f : E →L[𝕜] F} : f.IsInvertible ↔ Bij
     (LinearMap.range_eq_top.2 h.2), ContinuousLinearEquiv.coe_ofBijective _ _ _⟩⟩
 
 end ContinuousLinearMap
-
-namespace LinearMap
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E G X : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] [TopologicalSpace X] [T2Space X]
-
-/-- **Continuity through an injective continuous map.** Let `e : E →ₗ[𝕜] G` be a linear map
-between Banach spaces, and let `f : E → X` and `g : G → X` be continuous maps into a Hausdorff
-space with `g` injective and `g ∘ e = f`. Then `e` is continuous: its graph is the closed set of
-pairs `(x, y)` with `g y = f x`, so the closed graph theorem applies. -/
-theorem continuous_of_injective_comp_eq (e : E →ₗ[𝕜] G) {f : E → X} {g : G → X}
-    (hf : Continuous f) (hg : Continuous g) (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) :
-    Continuous e := by
-  refine e.continuous_of_isClosed_graph ?_
-  have : (e.graph : Set (E × G)) = {q | g q.2 = f q.1} := by
-    ext q
-    simp only [SetLike.mem_coe, mem_graph_iff, mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
-  rw [this]
-  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
-
-end LinearMap
 
 namespace ContinuousLinearMap
 

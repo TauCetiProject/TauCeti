@@ -213,7 +213,6 @@ theorem fourierCoeffOn_tsum_mul_cexp {T : ℝ} (hT : 0 < T) {c : ℤ → ℂ}
     AddCircle.fourierCoeffOn hT
       (fun t : ℝ ↦ cexp (-(μ * t)) * ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * t)) m =
       c m := by
-  have : Fact (0 < T - 0) := ⟨by simpa using hT⟩
   have hT' : (T : ℂ) ≠ 0 := ofReal_ne_zero.2 hT.ne'
   -- The function is the lift of `∑ c_n e^{2πint/T}` from the circle of length `T`.
   have hf : (fun t : ℝ ↦ cexp (-(μ * t)) * ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * t)) =
@@ -226,9 +225,7 @@ theorem fourierCoeffOn_tsum_mul_cexp {T : ℝ} (hT : 0 < T) {c : ℤ → ℂ}
     push_cast
     field_simp
     ring
-  rw [hf, ← congrFun (AddCircle.fourierCoeff_tsum_fourier_smul (T := T - 0) hc) m,
-    AddCircle.fourierCoeffOn_eq_integral,
-    AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, add_sub_cancel]
+  rw [hf, fourierCoeffOn_tsum_fourier_smul hT hc]
 
 /-- `twistedFourierCoeff α s` are the Fourier coefficients on `[0, 1]` of `t ↦ exp (-μt) * s t`
 for `μ = 2πiα`. -/
