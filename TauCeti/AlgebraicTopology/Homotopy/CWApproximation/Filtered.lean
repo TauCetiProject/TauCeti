@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
-public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
+public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Pair
 public import TauCeti.AlgebraicTopology.Singular.CompactSupport
-public import TauCeti.Topology.CWComplex.Classical.CellularApproximation
 public import TauCeti.Topology.CWComplex.Classical.CompactSupport
-public import TauCeti.Topology.CWComplex.Classical.MappingCylinder
 public import TauCeti.Topology.CWComplex.Classical.SequentialColimit
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
@@ -48,8 +46,6 @@ relative to the source, and not a CW complex with the source as a subcomplex.
 
 ## Main results
 
-* `TauCeti.exists_cwComplex_isWeakHomotopyEquivalence_comp_eq`: a map from a CW complex to a space
-  is the inclusion of a subcomplex followed by a weak homotopy equivalence.
 * `TauCeti.exists_cwComplex_natTrans_isWeakHomotopyEquivalence`: CW approximation of a sequence
   of spaces.
 * `TauCeti.nonempty_filteredCWApproximation`: existence of filtered CW approximations.
@@ -74,51 +70,6 @@ open CategoryTheory Limits Set Topology Topology.RelCWComplex
 universe u
 
 namespace TauCeti
-
-/-- **Every map from a CW complex is a subcomplex inclusion followed by a weak homotopy
-equivalence** from a CW complex: the mapping cylinder of a cellular lift of the map to a CW
-approximation of the target. The map `i` carries the characteristic maps of `Z` to
-characteristic maps of `W`. -/
-theorem exists_cwComplex_isWeakHomotopyEquivalence_comp_eq {Z : Type u} [TopologicalSpace Z]
-    [T2Space Z] [CWComplex (univ : Set Z)] {X : TopCat.{u}} (f : C(Z, X)) :
-    ∃ (W : TopCat.{u}) (_ : T2Space W) (_ : CWComplex (univ : Set W)) (i : C(Z, W)) (φ : C(W, X))
-      (ι : ∀ n, cell (univ : Set Z) n → cell (univ : Set W) n),
-      IsClosedEmbedding i ∧ (∀ n c, ⇑(map n (ι n c)) = i ∘ map n c) ∧ φ.comp i = f ∧
-        φ.IsWeakHomotopyEquivalence := by
-  have hγ := isWeakHomotopyEquivalence_sigmaCWApproximationMap X
-  have := CWType.of_cwComplex_univ Z
-  -- Lift `f` to the CW approximation of `X`, and make the lift cellular.
-  obtain ⟨g₀, hg₀⟩ := hγ.exists_comp_homotopic f
-  obtain ⟨g, hg, hgg⟩ : ∃ g : C(Z, sigmaCWApproximation X), (∀ n : ℕ, MapsTo g
-      (skeletonLT (univ : Set Z) (n : ℕ∞))
-        (skeletonLT (univ : Set (sigmaCWApproximation X)) (n : ℕ∞))) ∧ g₀.Homotopic g := by
-    let j : C((univ : Set Z), Z) := .subtypeVal univ
-    let v : C((univ : Set (sigmaCWApproximation X)), sigmaCWApproximation X) := .subtypeVal univ
-    let j' : C(Z, (univ : Set Z)) := ⟨fun z ↦ ⟨z, trivial⟩, by fun_prop⟩
-    let v' : C(sigmaCWApproximation X, (univ : Set (sigmaCWApproximation X))) :=
-      ⟨fun z ↦ ⟨z, trivial⟩, by fun_prop⟩
-    obtain ⟨g, hg, hgg⟩ := exists_isCellular_homotopic (TopCat.ofHom ((v'.comp g₀).comp j))
-    exact ⟨(v.comp g.hom).comp j', fun n z hz ↦ hg n (x := ⟨z, trivial⟩) hz,
-      ((ContinuousMap.Homotopic.refl v).comp hgg).comp (.refl j')⟩
-  -- The mapping cylinder of `g` maps to `X` by a homotopy from `f` to the composite with `g`.
-  obtain ⟨H⟩ : f.Homotopic ((sigmaCWApproximationMap X).hom.comp g) :=
-    hg₀.symm.trans ((ContinuousMap.Homotopic.refl _).comp hgg)
-  let φ : C(MappingCylinder g, X) :=
-    MappingCylinder.lift H.toContinuousMap (sigmaCWApproximationMap X).hom H.apply_one
-  have hφ : φ.comp (MappingCylinder.mkBase g) = (sigmaCWApproximationMap X).hom :=
-    ContinuousMap.ext fun y ↦ MappingCylinder.lift_mkBase _ y
-  let := MappingCylinder.t2Space_of_cwComplex g
-  let := MappingCylinder.cwComplex g hg
-  refine ⟨TopCat.of (MappingCylinder g), inferInstance, MappingCylinder.cwComplex g hg,
-    MappingCylinder.incl g, φ, MappingCylinder.inclCell hg, MappingCylinder.isClosedEmbedding_incl,
-    MappingCylinder.coe_map_inclCell hg, ?_, ?_⟩
-  · ext x
-    exact (congrArg φ (MappingCylinder.incl_apply x)).trans <|
-      (MappingCylinder.lift_mkCyl (f := g) H.apply_one (0, x)).trans (H.apply_zero x)
-  · have h : (MappingCylinder.mkBase g).IsWeakHomotopyEquivalence := by
-      convert (MappingCylinder.homotopyEquiv g).symm.isWeakHomotopyEquivalence using 1
-      exact ContinuousMap.ext fun y ↦ (MappingCylinder.homotopyEquiv_symm_apply y).symm
-    exact h.of_precomp (hφ ▸ hγ)
 
 /-- A Hausdorff CW complex with a weak homotopy equivalence to `X`. -/
 private structure Approx (X : TopCat.{u}) where
