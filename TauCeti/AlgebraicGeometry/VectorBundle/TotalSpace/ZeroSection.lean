@@ -84,7 +84,8 @@ lemma totalSpaceZeroSection_comp_totalSpaceProj :
 
 /-- The zero point of the group scheme `𝕍(E)` over a scheme `T` over `X` is the structure morphism
 `T ⟶ X` followed by the zero section. -/
-lemma toUnit_comp_zero_left (T : Over X) :
+-- Not a `simp` lemma: `Over.comp_left` already simplifies its left-hand side.
+lemma toUnit_comp_zero_left_eq_comp_totalSpaceZeroSection (T : Over X) :
     (toUnit T ≫ (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj
       ((totalSpaceScheme X).obj E))).left = T.hom ≫ totalSpaceZeroSection E := by
   rw [Over.comp_left, Over.toUnit_left, totalSpaceZeroSection_def]
@@ -164,7 +165,7 @@ exactly when the pullback of `s` along `f` is zero. -/
 lemma comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff (f : Y ⟶ X) (s : Γ(E.obj, ⊤)) :
     f ≫ totalSpaceSection E s = f ≫ totalSpaceZeroSection E ↔ f.pullbackSections E.obj ⊤ s = 0 := by
   have h := left_eq_comp_totalSpaceSection_iff E f s (toUnit (Over.mk f) ≫ ζ)
-  rw [toUnit_comp_zero_left, totalSpaceHomEquiv_toUnit_comp_zero] at h
+  rw [toUnit_comp_zero_left_eq_comp_totalSpaceZeroSection, totalSpaceHomEquiv_toUnit_comp_zero] at h
   -- `rw` cannot continue: the zero in `h` is a morphism of `Y.Modules`, whereas `unitHomEquivTop`
   -- is stated for the underlying sheaves of modules.
   exact eq_comm.trans (h.trans (eq_comm.trans ((Equiv.symm_apply_eq _).trans
