@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Basis.AdaptedSubmodule
+public import TauCeti.LinearAlgebra.LinearMap.ScalarTower
+public import TauCeti.LinearAlgebra.Submodule.ScalarTower
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BarBasis
 import TauCeti.LinearAlgebra.Basis.LeftInverse
 import TauCeti.LinearAlgebra.LinearMap.Range
