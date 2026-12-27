@@ -34,6 +34,8 @@ The relative diagonal of a single morphism is treated in
 
 * `TauCeti.Stack.twoFiberProduct.fstCompπIsoSnd`: for `z : L ⟶ pi (fun _ : I ↦ H)`, the `i`-th
   component `fst ≫ z ≫ π i ≅ snd` of the `2`-cell of the 2-fibre product of `z` with the diagonal.
+* `TauCeti.Stack.twoFiberProduct.fstCompPairIso`: the `2`-cell `fst ≫ a ≅ fst ≫ b` over the 2-fibre
+  product of `(a, b) : K ⟶ H × H` with the diagonal.
 * `TauCeti.Stack.twoFiberProduct.ofPiDiagonal`: the comparison
   `K ×_{H × H} H ⟶ F ×_H G`.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app`: its components are equivalences
@@ -83,6 +85,49 @@ lemma fstCompπIsoSnd_inv_as_app_toNatTrans_app (i : I)
 
 end fstCompπIsoSnd
 
+section pair
+
+variable (a b : K ⟶ H)
+
+/-- The `2`-cell `fst ≫ a ≅ fst ≫ b` over the 2-fibre product of `(a, b) : K ⟶ H × H` with the
+diagonal of `H`: over `X`, its component at `(k, h, ψ)` is `ψ 0 ≫ (ψ 1)⁻¹ : a k ⟶ b k`
+(`fstCompPairIso_hom_as_app_toNatTrans_app`). -/
+def fstCompPairIso :
+    fst (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![a, b] i.down) (pi.lift.{v'} fun _ ↦ 𝟙 H) ≫ a ≅
+    fst (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![a, b] i.down) (pi.lift.{v'} fun _ ↦ 𝟙 H) ≫ b :=
+  whiskerLeftIso _ (pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![a, b] i.down)
+      (ULift.up 0)).symm ≪≫
+    fstCompπIsoSnd _ (ULift.up 0) ≪≫ (fstCompπIsoSnd _ (ULift.up 1)).symm ≪≫
+    whiskerLeftIso _ (pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![a, b] i.down) (ULift.up 1))
+
+variable {X : LocallyDiscrete Cᵒᵖ}
+  (k : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![a, b] i.down)
+    (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X)
+
+@[simp]
+lemma fstCompPairIso_hom_as_app_toNatTrans_app :
+    ((fstCompPairIso a b).hom.as.app X).toNatTrans.app k = k.iso.hom ⟨0⟩ ≫ k.iso.inv ⟨1⟩ := by
+  -- The components of `pi.liftCompπ` are identities; `change` evaluates the composite down to the
+  -- components of the two `fstCompπIsoSnd`.
+  change 𝟙 _ ≫ ((fstCompπIsoSnd _ ⟨0⟩).hom.as.app X).toNatTrans.app k ≫
+    ((fstCompπIsoSnd _ ⟨1⟩).inv.as.app X).toNatTrans.app k ≫ 𝟙 _ = _
+  rw [fstCompπIsoSnd_hom_as_app_toNatTrans_app, fstCompπIsoSnd_inv_as_app_toNatTrans_app,
+    Category.id_comp]
+  -- The last identity lives over an object of `H` that is only definitionally the target of
+  -- `k.iso.inv ⟨1⟩`.
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
+
+@[simp]
+lemma fstCompPairIso_inv_as_app_toNatTrans_app :
+    ((fstCompPairIso a b).inv.as.app X).toNatTrans.app k = k.iso.hom ⟨1⟩ ≫ k.iso.inv ⟨0⟩ := by
+  -- As for `fstCompPairIso_hom_as_app_toNatTrans_app`, with the composite in the inverse order.
+  change ((𝟙 _ ≫ ((fstCompπIsoSnd _ ⟨1⟩).hom.as.app X).toNatTrans.app k) ≫
+    ((fstCompπIsoSnd _ ⟨0⟩).inv.as.app X).toNatTrans.app k) ≫ 𝟙 _ = _
+  rw [fstCompπIsoSnd_hom_as_app_toNatTrans_app, fstCompπIsoSnd_inv_as_app_toNatTrans_app]
+  exact (Category.comp_id _).trans (congrArg (· ≫ _) (Category.id_comp _))
+
+end pair
+
 section ofPiDiagonal
 
 variable (α : F ⟶ H) (β : G ⟶ H) (p : K ⟶ F) (q : K ⟶ G)
@@ -95,28 +140,20 @@ def ofPiDiagonalIso :
       (pi.lift.{v'} fun _ ↦ 𝟙 H) ≫ p) ≫ α ≅
     (fst (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
       (pi.lift.{v'} fun _ ↦ 𝟙 H) ≫ q) ≫ β :=
-  α_ _ _ _ ≪≫
-    whiskerLeftIso _ (pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
-      (ULift.up 0)).symm ≪≫
-    fstCompπIsoSnd _ (ULift.up 0) ≪≫ (fstCompπIsoSnd _ (ULift.up 1)).symm ≪≫
-    whiskerLeftIso _ (pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
-      (ULift.up 1)) ≪≫
-    (α_ _ _ _).symm
+  α_ _ _ _ ≪≫ fstCompPairIso (p ≫ α) (q ≫ β) ≪≫ (α_ _ _ _).symm
 
 @[simp]
 lemma ofPiDiagonalIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
     (k : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
       (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X) :
     ((ofPiDiagonalIso α β p q).hom.as.app X).toNatTrans.app k = k.iso.hom ⟨0⟩ ≫ k.iso.inv ⟨1⟩ := by
-  -- The associators and the components of `pi.liftCompπ` are identities; `change` evaluates the
-  -- composite down to the components of the two `fstCompπIsoSnd`.
-  change 𝟙 _ ≫ 𝟙 _ ≫ ((fstCompπIsoSnd _ ⟨0⟩).hom.as.app X).toNatTrans.app k ≫
-    ((fstCompπIsoSnd _ ⟨1⟩).inv.as.app X).toNatTrans.app k ≫ 𝟙 _ ≫ 𝟙 _ = _
-  simp only [fstCompπIsoSnd_hom_as_app_toNatTrans_app, fstCompπIsoSnd_inv_as_app_toNatTrans_app,
-    Category.id_comp]
+  -- The components of the associators are identities; `change` evaluates the composite down to the
+  -- component of `fstCompPairIso`.
+  change 𝟙 _ ≫ ((fstCompPairIso (p ≫ α) (q ≫ β)).hom.as.app X).toNatTrans.app k ≫ 𝟙 _ = _
+  rw [fstCompPairIso_hom_as_app_toNatTrans_app, Category.id_comp]
   -- The last identity lives over an object of `H` that is only definitionally the target of
   -- `k.iso.inv ⟨1⟩`.
-  exact congrArg (_ ≫ ·) (Category.comp_id _)
+  exact Category.comp_id _
 
 /-- The comparison `K ×_{H × H} H ⟶ F ×_H G` from the base change of the diagonal of `H` along
 `(p ≫ α, q ≫ β) : K ⟶ H × H` to the 2-fibre product of `α` and `β`: over `X` it sends

@@ -104,13 +104,15 @@ the projection `T ×_S Y ⟶ Y`. -/
 lemma isPullback_fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
     IsPullback (((fiberProduct S).map f).app T) (fiberProductSnd X T) (fiberProductSnd Y T)
       f.left := by
-  rw [fiberProduct_map_app]
-  -- `fiberProductSnd` is the second projection by definition.
-  change IsPullback _ (pullback.snd T.hom X.hom) (pullback.snd T.hom Y.hom) _
-  refine .of_right (h₁₂ := pullback.fst T.hom Y.hom) (v₁₃ := T.hom) (h₂₂ := Y.hom) ?_ (by simp)
-    (.of_hasPullback _ _)
-  -- The pasted square is the one defining `T ×_S X`.
-  simpa using IsPullback.of_hasPullback T.hom X.hom
+  have h : IsPullback (pullback.map T.hom X.hom T.hom Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp))
+      (pullback.snd T.hom X.hom) (pullback.snd T.hom Y.hom) f.left := by
+    refine .of_right (h₁₂ := pullback.fst T.hom Y.hom) (v₁₃ := T.hom) (h₂₂ := Y.hom) ?_ (by simp)
+      (.of_hasPullback _ _)
+    -- The pasted square is the one defining `T ×_S X`.
+    simpa using IsPullback.of_hasPullback T.hom X.hom
+  rw [fiberProduct_map_app, fiberProductSnd_eq, fiberProductSnd_eq]
+  -- The two squares agree up to `fiberProduct_obj_obj`, which holds by definition.
+  exact h
 
 /-- Naturality in `X` of the projection `T ×_S X ⟶ X`, as a commutative square in the locally
 discrete bicategory of `Cᵒᵖ`. -/

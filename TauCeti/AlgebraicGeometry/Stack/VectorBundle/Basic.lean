@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor
 public import TauCeti.CategoryTheory.Core
@@ -294,35 +295,10 @@ section Opens
 
 variable {X : Over B} (T : Over B)
 
-/-- The inclusion of an open subscheme `V` of `X`, as a morphism over `B`. -/
-noncomputable abbrev opensHom (V : X.left.Opens) : Over.mk (V.ι ≫ X.hom) ⟶ X :=
-  Over.homMk V.ι
-
 /-- Restriction of vector bundles on `X` to an open subscheme `V`, as a morphism of stacks. -/
 noncomputable abbrev restrictOpens (V : X.left.Opens) :
     vectorBundleStack n X ⟶ vectorBundleStack n (Over.mk (V.ι ≫ X.hom)) :=
   Pseudofunctor.mappingRestrict _ (opensHom V)
-
-/-- The square exhibiting `T ×_B V` as the preimage of `V` in `T ×_B X`. -/
-private lemma isPullback_fiberProduct_map_app_opensHom (V : X.left.Opens) :
-    IsPullback (((Over.fiberProduct B).map (opensHom V)).app T)
-      (pullback.snd T.hom (V.ι ≫ X.hom)) (pullback.snd T.hom X.hom) V.ι := by
-  have h := Over.isPullback_fiberProduct_map_app (opensHom V) T
-  rwa [Over.fiberProductSnd_eq, Over.fiberProductSnd_eq] at h
-
-/-- For an open subscheme `V` of `X`, the preimage of `V` in `T ×_B X` is `T ×_B V`. -/
-noncomputable def preimageSndIso (V : X.left.Opens) :
-    (pullback.snd T.hom X.hom ⁻¹ᵁ V).toScheme ≅ pullback T.hom (V.ι ≫ X.hom) :=
-  (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback _ _
-    (isPullback_fiberProduct_map_app_opensHom T V)
-
-/-- The identification of the preimage of `V` with `T ×_B V` is compatible with the morphisms to
-`T ×_B X`. -/
-lemma preimageSndIso_hom_comp (V : X.left.Opens) :
-    (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (opensHom V)).app T =
-      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι :=
-  (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback_hom_fst _ _
-    (isPullback_fiberProduct_map_app_opensHom T V)
 
 /-- Over `T`, restriction to an open subscheme `V` of `X` is restriction of vector bundles on
 `T ×_B X` to the preimage of `V`, once this preimage is identified with `T ×_B V`. -/

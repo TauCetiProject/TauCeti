@@ -375,21 +375,26 @@ private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 
     pullback (n := n) g h ⋙ pullback f h' ≅ 𝟭 _ :=
   pullbackComp g f h h' ≪≫ pullbackCongr hfg _ ≪≫ pullbackId (fun j ↦ le_refl (U j)) ≪≫ restrictRefl
 
+/-- If an open `V` of `Y` is the preimage of an open `U` of `X` under an isomorphism `Y ≅ X`, then
+`U` is the preimage of `V` under its inverse. -/
+lemma _root_.AlgebraicGeometry.Scheme.eq_inv_preimage_of_eq_hom_preimage (e : Y ≅ X) {U : X.Opens}
+    {V : Y.Opens} (h : V = e.hom ⁻¹ᵁ U) : U = e.inv ⁻¹ᵁ V := by
+  rw [h, ← Scheme.Hom.comp_preimage, e.inv_hom_id, Scheme.Hom.id_preimage]
+
 /-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
 along `U_j` and the chains on `Y` modified along the preimages of the `U_j`. -/
 def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
     ModificationChain n U ≌ ModificationChain n W :=
-  have h' (j : Fin k) : U j = e.inv ⁻¹ᵁ W j := by
-    rw [h j, ← Scheme.Hom.comp_preimage, e.inv_hom_id, Scheme.Hom.id_preimage]
-  .mk (pullback e.hom fun j ↦ (h j).le) (pullback e.inv fun j ↦ (h' j).le)
+  .mk (pullback e.hom fun j ↦ (h j).le)
+    (pullback e.inv fun j ↦ (Scheme.eq_inv_preimage_of_eq_hom_preimage e (h j)).le)
     (pullbackCompIsoId e.inv_hom_id _ _).symm (pullbackCompIsoId e.hom_inv_id _ _)
 
 @[simp] lemma pullbackEquivOfIso_functor (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
     (pullbackEquivOfIso (n := n) e h).functor = pullback e.hom fun j ↦ (h j).le := (rfl)
 
 @[simp] lemma pullbackEquivOfIso_inverse (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
-    (pullbackEquivOfIso (n := n) e h).inverse = pullback e.inv fun j ↦ by
-      rw [h j, ← Scheme.Hom.comp_preimage, e.inv_hom_id, Scheme.Hom.id_preimage] := (rfl)
+    (pullbackEquivOfIso (n := n) e h).inverse =
+      pullback e.inv fun j ↦ (Scheme.eq_inv_preimage_of_eq_hom_preimage e (h j)).le := (rfl)
 
 end Pullback
 

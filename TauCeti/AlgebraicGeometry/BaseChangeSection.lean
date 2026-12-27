@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -19,6 +20,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 # Base change of a section of a scheme morphism
 
 A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X` (`baseChangeMap`).
+For an open subscheme `V` of `X`, the preimage of `V` in `T ×_S X` is `T ×_S V` (`preimageSndIso`).
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
@@ -134,6 +136,37 @@ theorem baseChangeMap_eq_whiskerRight_left (R : Over S) (φ : T' ⟶ T) :
   (baseChangeMap_def R.hom φ).trans (Over.pullback_map_left_eq_whiskerRight_left R φ)
 
 end BaseChangeMap
+
+section Opens
+
+variable {B : Scheme.{u}} {X : Over B} (T : Over B)
+
+/-- The inclusion of an open subscheme `V` of `X`, as a morphism over `B`. -/
+abbrev opensHom (V : X.left.Opens) : Over.mk (V.ι ≫ X.hom) ⟶ X :=
+  Over.homMk V.ι
+
+/-- The square exhibiting `T ×_B V` as the preimage of `V` in `T ×_B X`. -/
+private lemma isPullback_fiberProduct_map_app_opensHom (V : X.left.Opens) :
+    IsPullback (((Over.fiberProduct B).map (opensHom V)).app T)
+      (pullback.snd T.hom (V.ι ≫ X.hom)) (pullback.snd T.hom X.hom) V.ι := by
+  have h := Over.isPullback_fiberProduct_map_app (opensHom V) T
+  rwa [Over.fiberProductSnd_eq, Over.fiberProductSnd_eq] at h
+
+/-- For an open subscheme `V` of `X`, the preimage of `V` in `T ×_B X` is `T ×_B V`. -/
+def preimageSndIso (V : X.left.Opens) :
+    (pullback.snd T.hom X.hom ⁻¹ᵁ V).toScheme ≅ pullback T.hom (V.ι ≫ X.hom) :=
+  (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback _ _
+    (isPullback_fiberProduct_map_app_opensHom T V)
+
+/-- The identification of the preimage of `V` with `T ×_B V` is compatible with the morphisms to
+`T ×_B X`. -/
+lemma preimageSndIso_hom_comp (V : X.left.Opens) :
+    (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (opensHom V)).app T =
+      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι :=
+  (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback_hom_fst _ _
+    (isPullback_fiberProduct_map_app_opensHom T V)
+
+end Opens
 
 /-- The **graph** `T ⟶ T ×_S X` of a `T`-point `x : T ⟶ X` of `X` over `S`: the section of the
 projection `T ×_S X ⟶ T` whose second component is `x`. -/

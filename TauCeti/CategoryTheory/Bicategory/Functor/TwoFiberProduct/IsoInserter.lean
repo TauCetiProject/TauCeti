@@ -59,11 +59,7 @@ abbrev forget : isoInserter.{u', v'} α β ⟶ F :=
 
 /-- The universal `2`-cell `forget ≫ α ≅ forget ≫ β` of the iso-inserter. -/
 def iso : forget.{u', v'} α β ≫ α ≅ forget.{u', v'} α β ≫ β :=
-  let z : F ⟶ pi.{v'} fun _ : ULift.{v'} (Fin 2) ↦ H := pi.lift.{v'} fun i ↦ ![α, β] i.down
-  let e₀ : z ≫ pi.π _ ⟨0⟩ ≅ α := pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![α, β] i.down) ⟨0⟩
-  let e₁ : z ≫ pi.π _ ⟨1⟩ ≅ β := pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![α, β] i.down) ⟨1⟩
-  whiskerLeftIso (forget α β) e₀.symm ≪≫ twoFiberProduct.fstCompπIsoSnd z ⟨0⟩ ≪≫
-    (twoFiberProduct.fstCompπIsoSnd z ⟨1⟩).symm ≪≫ whiskerLeftIso (forget α β) e₁
+  twoFiberProduct.fstCompPairIso.{u', v'} α β
 
 variable {α β} {X : LocallyDiscrete Cᵒᵖ}
 
@@ -98,26 +94,17 @@ def structureIso (k : (isoInserter.{u', v'} α β).obj X) :
 /-- The components of the universal `2`-cell are the structure isomorphisms. -/
 @[simp]
 lemma iso_hom_as_app_toNatTrans_app (k : (isoInserter.{u', v'} α β).obj X) :
-    ((isoInserter.iso.{u', v'} α β).hom.as.app X).toNatTrans.app k = (structureIso k).hom := by
-  -- `change` evaluates the associators, the unitors and the components of `pi.liftCompπ`, which are
-  -- identities, down to the components of the two `fstCompπIsoSnd`.
-  change 𝟙 _ ≫ ((twoFiberProduct.fstCompπIsoSnd _ ⟨0⟩).hom.as.app X).toNatTrans.app k ≫
-    ((twoFiberProduct.fstCompπIsoSnd _ ⟨1⟩).inv.as.app X).toNatTrans.app k ≫ 𝟙 _ = _
-  rw [twoFiberProduct.fstCompπIsoSnd_hom_as_app_toNatTrans_app,
-    twoFiberProduct.fstCompπIsoSnd_inv_as_app_toNatTrans_app, Category.id_comp]
-  exact congrArg (_ ≫ ·) (Category.comp_id _)
+    ((isoInserter.iso.{u', v'} α β).hom.as.app X).toNatTrans.app k = (structureIso k).hom :=
+  -- `structureIso k` is composed of the components of `k.iso` by definition.
+  twoFiberProduct.fstCompPairIso_hom_as_app_toNatTrans_app α β k
 
 /-- The components of the inverse of the universal `2`-cell are the inverses of the structure
 isomorphisms. -/
 @[simp]
 lemma iso_inv_as_app_toNatTrans_app (k : (isoInserter.{u', v'} α β).obj X) :
-    ((isoInserter.iso.{u', v'} α β).inv.as.app X).toNatTrans.app k = (structureIso k).inv := by
-  -- As for `iso_hom_as_app_toNatTrans_app`, with the composite in the inverse order.
-  change ((𝟙 _ ≫ ((twoFiberProduct.fstCompπIsoSnd _ ⟨1⟩).hom.as.app X).toNatTrans.app k) ≫
-    ((twoFiberProduct.fstCompπIsoSnd _ ⟨0⟩).inv.as.app X).toNatTrans.app k) ≫ 𝟙 _ = _
-  rw [twoFiberProduct.fstCompπIsoSnd_hom_as_app_toNatTrans_app,
-    twoFiberProduct.fstCompπIsoSnd_inv_as_app_toNatTrans_app]
-  exact (Category.comp_id _).trans (congrArg (· ≫ _) (Category.id_comp _))
+    ((isoInserter.iso.{u', v'} α β).inv.as.app X).toNatTrans.app k = (structureIso k).inv :=
+  -- `structureIso k` is composed of the components of `k.iso` by definition.
+  twoFiberProduct.fstCompPairIso_inv_as_app_toNatTrans_app α β k
 
 -- The body is exposed because the statement of `structureIso_mk` compares isomorphisms whose source
 -- and target involve the object underlying `mk x φ`.
@@ -147,6 +134,8 @@ variable (α β X) in
 /-- A morphism of the iso-inserter is determined by the underlying morphism of `F`. -/
 instance faithful_forget_app : ((forget.{u', v'} α β).app X).toFunctor.Faithful := by
   refine ⟨fun {k l} m n h ↦ CategoricalPullback.hom_ext h ?_⟩
+  -- `forget` is the first projection of a 2-fibre product, which sends `m` to `m.fst` by
+  -- definition.
   have h' : m.fst = n.fst := h
   rw [snd_eq m, snd_eq n, h']
 
