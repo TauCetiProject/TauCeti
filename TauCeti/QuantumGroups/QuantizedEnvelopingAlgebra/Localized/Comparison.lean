@@ -165,18 +165,25 @@ theorem genericSpecializationEquiv_symm_specializedDividedF (i : ι) (n : ℕ) :
   apply genericSpecialization_injective D K hq
   simp
 
-/-- The inverse carries each shifted toral binomial at a positive power of the parameter
+/-- Specialization sends the shifted binomial at `q^d` and `K_(d y)` to its integral image. -/
+@[simp]
+theorem genericSpecialization_toralBinomial_pow_smul (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
+    genericSpecialization D K hq
+      (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c n) =
+        specializedToralBinomialPow D K d y c n := by
+  rw [genericSpecialization_toralBinomial_pow D K hq d _ _
+    (toralBinomial_pow_mem_integralForm D (isGenericQuantumParameter_laurentParameter Qv) d y c),
+    toSpecialized_apply, specializedToralBinomialPow_def]
+
+/-- The inverse carries each shifted toral binomial at a natural power of the parameter
 to the corresponding binomial in the presentation. -/
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedToralBinomialPow
-    {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (n : ℕ) :
+    (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
     (genericSpecializationEquiv D K hq).symm (specializedToralBinomialPow D K d y c n) =
       toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c n := by
   apply genericSpecialization_injective D K hq
-  rw [genericSpecialization_genericSpecializationEquiv_symm, specializedToralBinomialPow_def,
-    genericSpecialization_toralBinomial_pow D K hq hd _ _
-      (toralBinomial_pow_mem_integralForm D (isGenericQuantumParameter_laurentParameter Qv) d y c),
-    toSpecialized_apply]
+  simp
 
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
@@ -184,14 +191,14 @@ theorem genericSpecializationEquiv_symm_specializedSimpleToralBinomial (i : ι) 
       simpleToralBinomial D (laurentParameter K) i n := by
   simpa only [specializedToralBinomialPow_symmetrizer_coroot, simpleToralBinomial_def,
     D.simpleTorus_def] using genericSpecializationEquiv_symm_specializedToralBinomialPow
-      D K hq (D.symmetrizer_pos i) (D.coroot i) 0 n
+      D K hq (D.symmetrizer i) (D.coroot i) 0 n
 
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
     (genericSpecializationEquiv D K hq).symm (specializedToralBinomial D K y c n) =
       toralBinomial D (laurentParameter K) (laurentParameter K) y c n := by
   simpa only [specializedToralBinomialPow_one_left, pow_one, one_smul] using
-    genericSpecializationEquiv_symm_specializedToralBinomialPow D K hq one_pos y c n
+    genericSpecializationEquiv_symm_specializedToralBinomialPow D K hq 1 y c n
 
 /-! ### The Hopf comparison -/
 

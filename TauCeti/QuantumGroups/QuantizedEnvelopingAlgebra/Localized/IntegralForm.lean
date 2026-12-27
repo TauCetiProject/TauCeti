@@ -54,12 +54,15 @@ section Denominators
 variable [Algebra 𝓡 K]
 
 /-- The toral part over the localized coefficient ring contains all binomials taken at
-positive powers of `v`, for every torus index and integral shift. -/
-theorem toralBinomial_mem_localizedFormTorus {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (n : ℕ) :
+natural powers of `v`, for every torus index and integral shift. -/
+theorem toralBinomial_mem_localizedFormTorus (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
     toralBinomial D v (v ^ d) y c n ∈ localizedFormTorus D K := by
   induction n with
   | zero => simp
   | succ n ih =>
+    obtain rfl | hd := Nat.eq_zero_or_pos d
+    · rw [toralBinomial_eq_zero_of_lt D _ n.succ_pos (by simp)]
+      exact zero_mem _
     have hnum (a : ℤ) (z : Y) : (v ^ d) ^ a • k D v z ∈ localizedFormTorus D K := by
       rw [← zpow_natCast, ← zpow_mul, ← map_units_zpow, algebraMap_smul]
       exact Subalgebra.smul_mem _ (k_mem_localizedFormTorus D K z) _
@@ -87,13 +90,13 @@ instance (q : K) : IsScalarTower 𝓐 𝓡 (QuantizedEnvelopingAlgebra D q) :=
 identification of the two parameters. -/
 theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParameter K)}
     (hx : x ∈ integralForm D K) : φ x ∈ localizedForm D K := by
-  have ht (d : ℕ) (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
+  have ht (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
       φ (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c m) ∈
         localizedForm D K := by
     rw [mapAlg_apply, mapRingHom_toralBinomial, Algebra.algebraMap_self_apply,
       ← algebraMap_parameter_eq_laurentParameter K]
     exact localizedFormTorus_le_localizedForm D K
-      (toralBinomial_mem_localizedFormTorus D K hd y c m)
+      (toralBinomial_mem_localizedFormTorus D K d y c m)
   refine integralForm_le D K
     (S := ((localizedForm D K).restrictScalars 𝓐).comap ((φ).restrictScalars 𝓐))
     ((integralFormGenerators_subset_iff D K).mpr ?_) hx
@@ -113,8 +116,8 @@ theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParam
   · intro y; simp
   · intro i m
     rw [simpleToralBinomial_def]
-    exact ht _ (D.symmetrizer_pos i) _ _ _
-  · intro y c m; simpa only [pow_one] using ht 1 one_pos y c m
+    exact ht (D.symmetrizer i) _ _ _
+  · intro y c m; simpa only [pow_one] using ht 1 y c m
 
 /-! ### The inclusion and its scalar extension -/
 

@@ -221,7 +221,7 @@ private theorem algebraMap_smul_toralBinomial_succ {d : ℕ} (hd : 0 < d) (y : Y
 
 /-- The toral binomials in `q^d` formed in `U_q` map to the images of the toral binomials in `v^d`,
 as soon as the latter lie in `U_A`. -/
-theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ)
+theorem genericSpecialization_toralBinomial_pow (d : ℕ) (y : Y) (c : ℤ)
     (h : ∀ n, toralBinomial D (laurentParameter Qv) (laurentParameter Qv ^ d) y c n ∈
       integralForm D Qv) (n : ℕ) :
     genericSpecialization D K hq
@@ -232,6 +232,10 @@ theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (
     rw [toralBinomial_zero, map_one, ← map_one (toSpecialized D K)]
     exact congrArg _ (Subtype.ext (toralBinomial_zero D _ _ y c).symm)
   | succ m ih =>
+    obtain rfl | hd := Nat.eq_zero_or_pos d
+    · rw [toralBinomial_eq_zero_of_lt D _ m.succ_pos (by simp), map_zero,
+        ← map_zero (toSpecialized D K)]
+      exact congrArg _ (Subtype.ext (toralBinomial_eq_zero_of_lt D _ m.succ_pos (by simp) y c).symm)
     let a : ℤ[T;T⁻¹] := T (d * ((m : ℤ) + 1)) - T (d * (-((m : ℤ) + 1)))
     let b : ℤ[T;T⁻¹] := T (d * (c - m))
     let b' : ℤ[T;T⁻¹] := T (d * ((m : ℤ) - c))
@@ -263,7 +267,7 @@ theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (
     genericSpecialization D K hq
       (toralBinomial D (laurentParameter K) (laurentParameter K) y c n) =
         specializedToralBinomial D K y c n := by
-  have h := genericSpecialization_toralBinomial_pow D K hq one_pos y c
+  have h := genericSpecialization_toralBinomial_pow D K hq 1 y c
     (by simpa only [pow_one] using toralBinomial_mem_integralForm y c) n
   simpa only [pow_one, specializedToralBinomial_def,
     toSpecialized_apply] using h
@@ -272,7 +276,7 @@ theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (
 @[simp] theorem genericSpecialization_simpleToralBinomial (i : ι) (n : ℕ) :
     genericSpecialization D K hq (simpleToralBinomial D (laurentParameter K) i n) =
       specializedSimpleToralBinomial D K i n := by
-  have h := genericSpecialization_toralBinomial_pow D K hq (D.symmetrizer_pos i) (D.simpleTorus i) 0
+  have h := genericSpecialization_toralBinomial_pow D K hq (D.symmetrizer i) (D.simpleTorus i) 0
     (by simpa only [simpleToralBinomial_def] using simpleToralBinomial_mem_integralForm i) n
   simpa only [simpleToralBinomial_def, specializedSimpleToralBinomial_def,
     toSpecialized_apply] using h
