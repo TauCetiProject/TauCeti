@@ -15,7 +15,8 @@ import TauCeti.Analysis.Convex.Strong
 
 For a differentiable velocity-convex Lagrangian, a momentum is admissible precisely when
 the supremum defining the velocity conjugate is attained. The Hamiltonian on the image
-is the value of that maximum. A singular Hessian and multiple maximizers are allowed.
+is the value of that maximum. When the energy already descends, it suffices to have one
+differentiable lift of the chosen momentum. The density can have corners elsewhere.
 
 The comparison with `TauCeti.legendreTransformOn` only uses descent of the energy. It holds
 even for a nonconvex Lagrangian, where the stationary value need not be a supremum.
@@ -101,20 +102,24 @@ theorem legendreImageHamiltonian_eq_legendreTransformOn
   rw [legendreImageHamiltonian_eq_legendreHamiltonian h z (w := w) hw,
     legendreHamiltonian_apply, legendreTransformOn_def]
 
-/-- At an admissible point where the velocity density is convex and differentiable,
-the descended energy equals the Legendre–Fenchel conjugate. The energy may descend
-for a different reason at other configurations. -/
+/-- For a velocity-convex density, a single differentiable lift of the chosen momentum
+suffices to identify the descended energy with the Legendre–Fenchel conjugate.
+Other velocities at the same configuration need not be differentiability points. -/
 theorem legendreImageHamiltonian_eq_fenchelConjugate
     (h : FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (z : range (linearLegendreMap L))
     (hc : ConvexOn ℝ univ fun w ↦ L (z.val.1, w))
-    (hd : Differentiable ℝ fun w ↦ L (z.val.1, w)) :
+    (hd : ∃ v, linearLegendreMap L (z.val.1, v) = z.val ∧
+      DifferentiableAt ℝ (fun w ↦ L (z.val.1, w)) v) :
     (legendreImageHamiltonian h z : EReal) =
       fenchelConjugate (topDualPairing ℝ E).flip (fun v ↦ (L (z.val.1, v) : EReal)) z.val.2 := by
-  rw [legendreImageHamiltonian_eq_legendreTransformOn]
-  obtain ⟨_, ⟨q, v⟩, rfl⟩ := z
-  simp only [linearLegendreMap_fst, linearLegendreMap_snd] at hc hd ⊢
-  simpa using legendreTransformOn_fderiv_eq_fenchelConjugate hc
-    (fun u _ ↦ hd u) (mem_univ v)
+  obtain ⟨v, hv, hdv⟩ := hd
+  have hm := (linearLegendreMap_snd_eq_iff_isMaxOn hc hdv).mp (congrArg Prod.snd hv)
+  rw [legendreImageHamiltonian_eq_legendreHamiltonian h z (w := fun _ ↦ v) hv,
+    legendreHamiltonian_apply]
+  refine le_antisymm ?_ (fenchelConjugate_le (topDualPairing ℝ E).flip fun w ↦ ?_)
+  · simpa using sub_le_fenchelConjugate (topDualPairing ℝ E).flip
+      (fun w ↦ (L (z.val.1, w) : EReal)) v z.val.2
+  · exact_mod_cast isMaxOn_univ_iff.mp hm w
 
 end TauCeti

@@ -141,6 +141,7 @@ theorem norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian
     Pi.zero_apply, sub_zero]
 
 /-- At zero momentum the energy vanishes, even when the kinetic coefficient vanishes. -/
+@[simp]
 theorem legendreImageHamiltonian_quadraticInteractionLagrangian_eq_zero_iff
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
     legendreImageHamiltonian
@@ -171,13 +172,14 @@ theorem legendreImageHamiltonian_quadraticInteractionLagrangian_sub_eq_mul
 
 /-- At a nonzero admissible momentum the free substitution is correct only for zero
 coupling. -/
+@[simp]
 theorem legendreImageHamiltonian_quadraticInteractionLagrangian_eq_sub_iff
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
     legendreImageHamiltonian
         (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z =
         ‖z.val.2‖ ^ 2 / 2 - g * ‖z.val.2‖ ^ 2 ↔ g = 0 ∨ z.val.2 = 0 := by
   rw [← sub_eq_zero, legendreImageHamiltonian_quadraticInteractionLagrangian_sub_eq_mul]
-  simp [legendreImageHamiltonian_quadraticInteractionLagrangian_eq_zero_iff]
+  simp
 
 /-- The Riesz velocity solves the momentum equation when the effective mass is nonzero. -/
 theorem linearLegendreMap_quadraticInteractionLagrangian_toDual_symm [CompleteSpace E]
