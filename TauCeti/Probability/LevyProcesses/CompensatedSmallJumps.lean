@@ -11,6 +11,7 @@ public import TauCeti.Probability.LevyProcesses.ShellSum
 public import TauCeti.Probability.RandomMeasure.Filtration
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
+import TauCeti.Probability.LevyProcesses.Limit
 import TauCeti.Probability.Martingale.MaximalInequality.TwoParameter
 import TauCeti.Probability.PointProcess.Poisson.Covariance
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -31,7 +32,8 @@ be its shell sums (`TauCeti.Probability.compensatedShellSum`). Almost surely `M^
 marks `M` (`TauCeti.Probability.compensatedSmallJumps`), has càdlàg paths. In the Lévy–Itô
 decomposition `M` is the part of a Lévy process made of its jumps of size at most `1`. These jumps
 need not be summable, so `M` is in general not a sum of jumps with a separate compensator, and its
-path regularity comes from the uniform convergence.
+path regularity comes from the uniform convergence. So does the Lévy property: every shell sum is a
+Lévy process, and almost sure locally uniform limits of Lévy processes are Lévy processes.
 
 The whole sequence converges, not only a subsequence. The shell sums are martingales in the time
 `t` and, at every time at once, in the index `n`, since the shell `S_{n+1} \ S_n` contributes an
@@ -50,11 +52,13 @@ at a fixed time form a Cauchy sequence in `L²`, and Doob's inequality in both p
   surely the shell sums converge to `M` uniformly on every bounded time interval.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_isCadlag_compensatedSmallJumps`: almost every path
   of `M` is càdlàg.
+* `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_compensatedSmallJumps`: `M` is a Lévy
+  process.
 
 ## References
 
-* R. L. Schilling, *An introduction to Lévy and Feller processes*, arXiv:1603.00251v2, the proof
-  of Theorem 9.12.
+* R. L. Schilling, *An introduction to Lévy and Feller processes*, arXiv:1603.00251v2,
+  Corollary 9.10 and the proof of Theorem 9.12.
 * J. L. Bretagnolle, *Processus à accroissements indépendants*, École d'Été de Probabilités de
   Saint-Flour, Lecture Notes in Mathematics 307, Springer, 1973; translated with notes by
   P. Ouwehand as *The Lévy–Itô decomposition theorem*, arXiv:1506.06624, Section 3.
@@ -255,5 +259,18 @@ theorem IsPoissonRandomMeasure.ae_isCadlag_compensatedSmallJumps
   filter_upwards [hN.ae_tendstoUniformlyOn_compensatedShellSum hν, ae_all_iff.2 fun n ↦
     hN.ae_isCadlag_compensatedShellSum (measure_smallJumpShell_lt_top hν n)] with ω hω hc
   exact (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).isCadlag (.of_forall hc)
+
+/-- **The compensated sum of the small marks is a Lévy process.** For a Poisson random measure `N`
+of intensity `Leb ⊗ ν` with `∫_{|r| ≤ 1} r² dν < ∞`, the limit `M` of the shell sums is a Lévy
+process. The marks of size at most `1` need not be summable. -/
+theorem IsPoissonRandomMeasure.isLevyProcess_compensatedSmallJumps
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) :
+    IsLevyProcess (compensatedSmallJumps N ν) P :=
+  .of_ae_tendstoLocallyUniformly
+    (fun n ↦ hN.isLevyProcess_compensatedShellSum (measure_smallJumpShell_lt_top hν n))
+    (measurable_compensatedSmallJumps hN.measurable ν)
+    ((hN.ae_tendstoUniformlyOn_compensatedShellSum hν).mono fun _ ↦
+      tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic)
 
 end TauCeti.Probability
