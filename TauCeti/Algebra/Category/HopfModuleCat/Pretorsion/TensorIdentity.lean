@@ -86,6 +86,9 @@ abbrev hopfCoinductionAdjunction : hopfRestriction f h ⊣ hopfCoinduction f P Q
 
 /-- Coinduction is an additive functor. -/
 instance additive_hopfCoinduction : (hopfCoinduction f P Q).Additive :=
+  -- The instance for `pretorsionCoinduction` is stated for classes of objects of `ModuleCat`. The
+  -- category `HopfModuleCat k H` and its preadditive structure are those of `ModuleCat H` by
+  -- definition, but instance search does not unfold them, so `inferInstance` fails here.
   have h0 : Functor.Additive (C := FullSubcategory (C := ModuleCat.{u} S) Q)
     (D := FullSubcategory (C := ModuleCat.{u} H) P)
       (pretorsionCoinduction.{0} (f : S →+* H) P Q) := inferInstance

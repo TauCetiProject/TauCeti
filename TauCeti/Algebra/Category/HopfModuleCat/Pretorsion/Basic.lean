@@ -42,6 +42,10 @@ namespace TauCeti.HopfModuleCat
 
 variable {k : Type u}
 
+-- The category `HopfModuleCat k H` and its abelian structure are those of `ModuleCat H` by
+-- definition. In this file the general results are applied with `C := ModuleCat H`, and their
+-- conclusions are used for `HopfModuleCat k H` by this equality.
+
 section
 
 variable {H : Type v} [Ring H] {P : ObjectProperty (HopfModuleCat k H)}

@@ -288,6 +288,7 @@ instance preservesEpimorphisms_tensorLeft (M : HopfModuleCat k H) :
     intro y
     obtain ⟨x, hx⟩ := ((LinearMap.lTensor_surjective M (g := f.hom.restrictScalars k) hf).comp
       (tensorEquiv k H M X).surjective) (tensorEquiv k H M Y y)
+    -- `(tensorLeft M).map f` is `M ◁ f` by definition.
     exact ⟨x, (tensorEquiv k H M Y).injective ((tensorEquiv_whiskerLeft_hom f x).trans hx)⟩
 
 /-- Tensoring on the right with a module preserves epimorphisms. -/
@@ -298,6 +299,7 @@ instance preservesEpimorphisms_tensorRight (M : HopfModuleCat k H) :
     intro y
     obtain ⟨x, hx⟩ := ((LinearMap.rTensor_surjective M (g := f.hom.restrictScalars k) hf).comp
       (tensorEquiv k H X M).surjective) (tensorEquiv k H Y M y)
+    -- `(tensorRight M).map f` is `f ▷ M` by definition.
     exact ⟨x, (tensorEquiv k H Y M).injective ((tensorEquiv_whiskerRight_hom f x).trans hx)⟩
 
 end HopfModuleCat

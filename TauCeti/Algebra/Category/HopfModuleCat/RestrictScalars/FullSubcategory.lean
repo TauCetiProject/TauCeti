@@ -24,6 +24,7 @@ classes contain the trivial module and are closed under tensor products over `k`
 
 ## Main results
 
+* `BialgHom.hopfRestriction_eq_lift`: it is the lift to `Q` of restriction for all modules.
 * `BialgHom.ε_hopfRestriction_hom`, `BialgHom.η_hopfRestriction_hom`,
   `BialgHom.μ_hopfRestriction_hom`, `BialgHom.δ_hopfRestriction_hom`: the comparisons are those of
   restriction for all modules.
@@ -61,7 +62,18 @@ class `P` to the class `Q`. This is `fullSubcategoryRestrictScalars`, between cl
 abbrev hopfRestriction : P.FullSubcategory ⥤ Q.FullSubcategory :=
   fullSubcategoryRestrictScalars (P := P) (Q := Q) (f : S →+* H) h
 
+/-- Restriction from `P` to `Q` is the lift to `Q` of restriction for all modules, applied to the
+modules in `P`. -/
+theorem hopfRestriction_eq_lift :
+    hopfRestriction f h = Q.lift (P.ι ⋙ HopfModuleCat.restrictScalars (f : S →ₐ[k] H))
+      fun M => h M.obj M.property :=
+  rfl
+
 variable [P.IsMonoidal] [Q.IsMonoidal]
+
+-- The equality `hopfRestriction_eq_lift` holds by definition. The monoidal structure and the four
+-- lemmas on the comparisons use this: they are stated for `hopfRestriction f h`, and given by the
+-- monoidal structure `ObjectProperty.monoidalLift` on `Q.lift` and the lemmas about it.
 
 /-- Restriction of scalars along a homomorphism of bialgebras is a monoidal functor between classes
 of modules that contain the trivial module and are closed under tensor products. The structure is

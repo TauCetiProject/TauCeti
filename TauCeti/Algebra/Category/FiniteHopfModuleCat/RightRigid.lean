@@ -216,6 +216,8 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [HopfAlgebra k H] (M : Hop
 right dual. It is the image of the pairing in the category of finite-dimensional modules. -/
 @[no_expose]
 instance exactPairingDual : ExactPairing M (of (k := k) (H := H) (Dual k H M)) :=
+  -- By definition the inclusion sends `FiniteHopfModuleCat.of M` to `M`, and its contragredient to
+  -- the module `Dual k H M`.
   (FiniteHopfModuleCat.toHopfModuleCat k H).mapExactPairing (FiniteHopfModuleCat.of M)
     (FiniteHopfModuleCat.dual (FiniteHopfModuleCat.of M))
 

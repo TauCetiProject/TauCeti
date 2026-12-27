@@ -85,12 +85,13 @@ theorem shortExact_map_tensorLeft {S : ShortComplex (HopfModuleCat k H)} (hS : S
   -- The underlying maps of `M ◁ S.f` and `M ◁ S.g` are `lTensor M` of those of `S.f` and `S.g`.
   have h₁₂ : (S.f.hom.restrictScalars k).lTensor M ∘ₗ (tensorEquiv k H M S.X₁).toLinearMap =
       (tensorEquiv k H M S.X₂).toLinearMap ∘ₗ ((tensorLeft M).map S.f).hom.restrictScalars k :=
-    LinearMap.ext fun x ↦ (tensorEquiv_tensorMap k H LinearMap.id S.f.hom x).symm
+    LinearMap.ext fun x ↦ (tensorEquiv_whiskerLeft_hom S.f x).symm
   have h₂₃ : (S.g.hom.restrictScalars k).lTensor M ∘ₗ (tensorEquiv k H M S.X₂).toLinearMap =
       (tensorEquiv k H M S.X₃).toLinearMap ∘ₗ ((tensorLeft M).map S.g).hom.restrictScalars k :=
-    LinearMap.ext fun x ↦ (tensorEquiv_tensorMap k H LinearMap.id S.g.hom x).symm
+    LinearMap.ext fun x ↦ (tensorEquiv_whiskerLeft_hom S.g x).symm
   have := hS.mono_f
   have := hS.epi_g
+  -- The maps of `S.map F` are `F.map S.f` and `F.map S.g` by definition.
   exact
     { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact (R := H) _).2
         ((Function.Exact.iff_of_ladder_linearEquiv h₁₂ h₂₃).1 (lTensor_exact M
@@ -106,12 +107,13 @@ theorem shortExact_map_tensorRight {S : ShortComplex (HopfModuleCat k H)} (hS : 
   -- The underlying maps of `S.f ▷ M` and `S.g ▷ M` are `rTensor M` of those of `S.f` and `S.g`.
   have h₁₂ : (S.f.hom.restrictScalars k).rTensor M ∘ₗ (tensorEquiv k H S.X₁ M).toLinearMap =
       (tensorEquiv k H S.X₂ M).toLinearMap ∘ₗ ((tensorRight M).map S.f).hom.restrictScalars k :=
-    LinearMap.ext fun x ↦ (tensorEquiv_tensorMap k H S.f.hom LinearMap.id x).symm
+    LinearMap.ext fun x ↦ (tensorEquiv_whiskerRight_hom S.f x).symm
   have h₂₃ : (S.g.hom.restrictScalars k).rTensor M ∘ₗ (tensorEquiv k H S.X₂ M).toLinearMap =
       (tensorEquiv k H S.X₃ M).toLinearMap ∘ₗ ((tensorRight M).map S.g).hom.restrictScalars k :=
-    LinearMap.ext fun x ↦ (tensorEquiv_tensorMap k H S.g.hom LinearMap.id x).symm
+    LinearMap.ext fun x ↦ (tensorEquiv_whiskerRight_hom S.g x).symm
   have := hS.mono_f
   have := hS.epi_g
+  -- The maps of `S.map F` are `F.map S.f` and `F.map S.g` by definition.
   exact
     { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact (R := H) _).2
         ((Function.Exact.iff_of_ladder_linearEquiv h₁₂ h₂₃).1 (rTensor_exact M
