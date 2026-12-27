@@ -25,7 +25,7 @@ algebra (`ContRepresentation.wordAction_eq_lieSmoothVectorsEnvelopingAction`). B
 half of the Poincaré–Birkhoff–Witt theorem
 (`TauCeti.UniversalEnvelopingAlgebra.span_orderedPBWMonomials_eq_pbwFiltration`), `X_w` is a real
 linear combination of ordered monomials of degree at most `k`, and these are exactly the monomials
-`X^α` with `α` in `SobolevIndex m k`
+`X^α` with `α` in `MultiIndex m k`
 (`TauCeti.UniversalEnvelopingAlgebra.range_pbwMonomial_monomialWord_eq_orderedPBWMonomials`). So
 in any algebra receiving `U(L)`, the image of a word of length at most `k` is a combination of the
 images of the ordered monomials of degree at most `k`

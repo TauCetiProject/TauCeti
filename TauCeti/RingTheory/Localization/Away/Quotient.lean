@@ -47,7 +47,7 @@ a localization of `R` away from `f`.
 
 ## References
 
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), Lemma 15.92.3.
+* [The Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/0BNI), Lemma 15.93.3.
 -/
 
 public section
@@ -114,7 +114,7 @@ a prime ideal of `R'` or of a localization `R₂` of `R` away from `f`. If `f �
 `ker (π ∘ φ)` and lifts through `Q` to `R'`. Otherwise, `p` lifts to `R₂`.
 
 For commutative rings, this gives the joint surjectivity of `Spec R' → Spec R` and
-`Spec R_f → Spec R` in the setting of Stacks, Lemma 15.92.3. -/
+`Spec R_f → Spec R` in the setting of Stacks, Lemma 15.93.3. -/
 theorem exists_isPrime_comap_eq_of_surjective_comp {R R' Q R₂ : Type*} [CommRing R]
     [Semiring R'] [Semiring Q] [CommSemiring R₂] [Algebra R R₂]
     {φ : R →+* R'} {π : R' →+* Q} (f : R) [IsLocalization.Away f R₂]

@@ -219,6 +219,17 @@ theorem IsAdmissible.comp [IsAdmissible ρ] {H : Type*} [Group H] [TopologicalSp
   rw [invariants_comp_comp_subtype]
   exact this
 
+/-- Admissibility is unchanged by a topological isomorphism of acting groups. -/
+@[simp]
+theorem isAdmissible_comp_continuousMulEquiv_iff {H : Type*} [Group H] [TopologicalSpace H]
+    (e : H ≃ₜ* G) : IsAdmissible (ρ.comp ((e : H ≃* G) : H →* G)) ↔ IsAdmissible ρ := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ IsAdmissible.comp e.continuous e.toHomeomorph.isOpenMap⟩
+  have h := IsAdmissible.comp (ρ := ρ.comp ((e : H ≃* G) : H →* G)) (φ := e.symm.toMonoidHom)
+    e.symm.continuous e.symm.toHomeomorph.isOpenMap
+  have he : (ρ.comp ((e : H ≃* G) : H →* G)).comp e.symm.toMonoidHom = ρ :=
+    MonoidHom.ext fun x ↦ by simp
+  rwa [he] at h
+
 /-- Over a noetherian ring, the restriction of an admissible representation along a continuous
 homomorphism `φ : H →* G` is admissible when each compact open subgroup `J` of `H` acts through
 `ρ` by all the operators of some compact open subgroup `U` of `G`: then `V^J` is a submodule of

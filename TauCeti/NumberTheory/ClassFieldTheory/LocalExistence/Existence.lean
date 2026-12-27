@@ -7,12 +7,15 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.UpwardClosure
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
+public import Mathlib.FieldTheory.Galois.GaloisClosure
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.RootsOfUnity
 import TauCeti.NumberTheory.ClassFieldTheory.Local.HilbertPairing
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
+import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
 
 /-!
@@ -50,6 +53,9 @@ use Lubin–Tate theory.
 * `TauCeti.ClassFieldTheory.exists_abelianLayer_localNormSubgroup_eq_of_powerSubgroup_le`: for `n`
   invertible in `K`, a subgroup of `Kˣ` containing `(Kˣ)ⁿ` is the norm subgroup of an abelian
   layer.
+* `TauCeti.ClassFieldTheory.exists_finiteGalois_normGroup_le_powerSubgroup`: for `n` invertible in
+  `K`, a finite extension `E` of `K` lies in a finite Galois extension `L` of `K` such that all
+  norms from `L` to `E` are `n`-th powers.
 * `TauCeti.ClassFieldTheory.localAbelianExistence`: in characteristic zero, every subgroup of
   finite index of `Kˣ` is the norm subgroup of an abelian layer.
 * `TauCeti.ClassFieldTheory.localExistence`: its forgetful form.
@@ -147,6 +153,34 @@ theorem exists_abelianLayer_localNormSubgroup_eq_of_powerSubgroup_le {n : ℕ} (
   rw [← map_normUnits_normGroup K (A := K')]
   exact Subgroup.map_le_iff_le_comap.2 <|
     hE.trans (powerSubgroup_le_comap (G := K'ˣ) n (Algebra.normUnits K))
+
+/-- **Extensions with small norm groups.** For a nonarchimedean local field `K`, a natural number
+`n` invertible in `K` and a finite extension `E` of `K` inside a separably closed Galois extension
+`Ω`, there is a finite Galois extension `L` of `K` inside `Ω` which contains `E` and such that
+every norm from `L` to `E` is an `n`-th power. -/
+theorem exists_finiteGalois_normGroup_le_powerSubgroup {n : ℕ} (hn : (n : K) ≠ 0) (Ω : Type)
+    [Field Ω] [Algebra K Ω] [IsGalois K Ω] [IsSepClosed Ω] (E : IntermediateField K Ω)
+    [FiniteDimensional K E] :
+    ∃ (L : FiniteGaloisIntermediateField K Ω) (h : E ≤ L.toIntermediateField),
+      normGroup E (extendScalars h) ≤ powerSubgroup Eˣ n := by
+  let _ := finiteIntermediateFieldValuativeRel K Ω E
+  let _ := finiteIntermediateFieldTopology K Ω E
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω E
+  have hE : (n : E) ≠ 0 := by
+    rw [← map_natCast (algebraMap K E)]
+    exact (map_ne_zero _).2 hn
+  obtain ⟨W, -, hW⟩ := exists_abelianLayer_localNormSubgroup_eq_of_powerSubgroup_le hE le_rfl
+  let φ : classField E W →ₐ[E] Ω := IsSepClosed.lift
+  have : FiniteDimensional E φ.fieldRange := φ.toLinearMap.finiteDimensional_range
+  let M : IntermediateField K Ω := φ.fieldRange.restrictScalars K
+  have : FiniteDimensional K M := .trans K E φ.fieldRange
+  have hEM : E ≤ M := fun x hx => φ.fieldRange.algebraMap_mem ⟨x, hx⟩
+  have hM := FiniteGaloisIntermediateField.le_normalClosure K M
+  have hφ : φ.fieldRange ≤ extendScalars (hEM.trans hM) := fun _ hx =>
+    (mem_extendScalars _).2 (hM ((mem_restrictScalars K).2 hx))
+  refine ⟨.normalClosure K M, hEM.trans hM, ?_⟩
+  rw [← hW, localNormSubgroup_def]
+  exact ((inclusion hφ).comp φ.rangeRestrict).normGroup_le_normGroup
 
 /-- **Local existence in characteristic zero.** For a nonarchimedean local field `K` of
 characteristic zero, in particular a finite extension of `ℚ_p`, every subgroup of finite index of

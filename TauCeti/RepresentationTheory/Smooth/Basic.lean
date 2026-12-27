@@ -199,6 +199,21 @@ theorem IsSmooth.comp [IsSmooth ρ] {H : Type*} [Group H] [TopologicalSpace H] {
     (hφ : Continuous φ) : IsSmooth (ρ.comp φ) :=
   ⟨fun v ↦ (IsSmooth.isOpen_stabilizer (ρ := ρ) v).preimage hφ⟩
 
+/-- Smoothness descends through a homomorphism giving the target its coinduced topology.
+This applies in particular to quotient maps. -/
+theorem IsSmooth.of_comp_isCoinducing {H : Type*} [Group H] [TopologicalSpace H]
+    {φ : H →* G} (hφ : IsCoinducing φ) [IsSmooth (ρ.comp φ)] : IsSmooth ρ := by
+  refine ⟨fun v ↦ hφ.isOpen_preimage.mp ?_⟩
+  rw [← Subgroup.coe_comap, ← stabilizer_comp]
+  exact IsSmooth.isOpen_stabilizer _
+
+/-- A change of acting group by a topological isomorphism preserves and reflects smoothness. -/
+@[simp]
+theorem isSmooth_comp_continuousMulEquiv_iff {H : Type*} [Group H] [TopologicalSpace H]
+    (e : H ≃ₜ* G) : IsSmooth (ρ.comp ((e : H ≃* G) : H →* G)) ↔ IsSmooth ρ :=
+  ⟨fun _ ↦ IsSmooth.of_comp_isCoinducing (φ := ((e : H ≃* G) : H →* G))
+    e.toHomeomorph.isQuotientMap.isCoinducing, fun _ ↦ IsSmooth.comp e.continuous⟩
+
 /-- The restriction of a smooth representation to a subgroup is smooth. -/
 instance [IsSmooth ρ] (H : Subgroup G) : IsSmooth (ρ.comp H.subtype) :=
   IsSmooth.comp continuous_subtypeVal
