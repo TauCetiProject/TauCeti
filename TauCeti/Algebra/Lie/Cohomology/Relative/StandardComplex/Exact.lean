@@ -23,7 +23,7 @@ For a Borel subalgebra `𝔟` of a split semisimple Lie algebra over a field, th
 By the Poincaré–Birkhoff–Witt theorem, multiplication `U(N) ⊗ U(H) → U(L)` is bijective
 (`LieSubalgebra.isTensorProduct_mul`), so the induced module `U(L) ⊗_{U(H)} W` is `U(N) ⊗ W` as a
 `U(N)`-module, for every `U(H)`-module `W` (`LieSubalgebra.tensorEquivBalancedExtension`). The
-quotient map restricts to an isomorphism `N ≃ L/H` (`LieSubalgebra.quotientEquivOfIsCompl`), so the
+quotient map restricts to an isomorphism `N ≃ L/H` (`LieSubmodule.quotientEquivOfIsCompl`), so the
 term `U(L) ⊗_{U(H)} ⋀ᵏ(L/H)` of the relative standard complex is identified with the term
 `U(N) ⊗ ⋀ᵏ N` of the standard complex of `N`, by `u ⊗ x₁ ∧ ⋯ ∧ xₖ ↦ u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]`
 (`TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl`). Since `N` is a Lie subalgebra, the
@@ -90,8 +90,10 @@ noncomputable def equivOfIsCompl (hNH : IsCompl N.toSubmodule H.toSubmodule) (k 
       BalancedExtension (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R H.incl))
         (⋀[R]^k (Q H)) :=
   (LinearEquiv.baseChange R _ _ _
-      (LinearEquiv.ofBijective (exteriorPower.map k (H.quotientEquivOfIsCompl N hNH.symm).symm)
-        (exteriorPower.map_bijective (H.quotientEquivOfIsCompl N hNH.symm).symm.bijective))).trans
+      (LinearEquiv.ofBijective
+        (exteriorPower.map k (H.toLieSubmodule.quotientEquivOfIsCompl N hNH.symm).symm)
+        (exteriorPower.map_bijective
+          (H.toLieSubmodule.quotientEquivOfIsCompl N hNH.symm).symm.bijective))).trans
     (LieSubalgebra.tensorEquivBalancedExtension N H _ hNH)
 
 /-- The identification sends `u ⊗ x₁ ∧ ⋯ ∧ xₖ` to `u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]`. -/
@@ -106,10 +108,11 @@ theorem equivOfIsCompl_tmul_ιMulti (hNH : IsCompl N.toSubmodule H.toSubmodule) 
     LinearEquiv.ofBijective_apply, exteriorPower.map_apply_ιMulti,
     LieSubalgebra.tensorEquivBalancedExtension_tmul, LinearEquiv.coe_toLinearMap, Function.comp_def]
   -- `v i : N` is read as an element of the submodule `N.toSubmodule`, so the class of `v i` is
-  -- computed by `LieSubalgebra.quotientEquivOfIsCompl_symm_apply` with explicit arguments.
+  -- computed by `LieSubmodule.quotientEquivOfIsCompl_symm_apply` with explicit arguments.
   congr 2
   funext i
-  exact LieSubalgebra.quotientEquivOfIsCompl_symm_apply H N.toSubmodule hNH.symm (v i)
+  exact
+    LieSubmodule.quotientEquivOfIsCompl_symm_apply H.toLieSubmodule N.toSubmodule hNH.symm (v i)
 
 /-- **The identification commutes with the differentials.** Through `equivOfIsCompl`, the
 differential of the standard complex of a complement `N` of `H` is the differential of the relative
