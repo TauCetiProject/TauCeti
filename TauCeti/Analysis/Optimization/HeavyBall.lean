@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKind.OperatorNorm
+import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
 # The heavy-ball method on quadratic functions
@@ -223,6 +224,11 @@ theorem norm_heavyBall_sub_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hq : 0 �
         gcongr
     _ = ((1 + q) * k + 1) * q ^ k * ‖x₀ - xstar‖ := by ring
 
+private theorem heavyBall_upper_endpoint (hK : 0 < K) :
+    (1 + (√K - √μ) / (√K + √μ)) ^ 2 = 4 / (√K + √μ) ^ 2 * K := by
+  rw [one_add_div (by positivity), div_pow, div_mul_eq_mul_div]
+  linear_combination 4 / (√K + √μ) ^ 2 * Real.sq_sqrt hK.le
+
 /-- **Convergence rate of the heavy-ball method on quadratic functions** (Polyak). Let `f` be the
 quadratic function `x ↦ ⟪A x, x⟫ / 2 - ⟪b, x⟫` of a symmetric operator `A` with
 `μ ‖v‖² ≤ ⟪A v, v⟫ ≤ K ‖v‖²` and `0 < μ`, and let `A x⋆ = b`. With step size `4 / (√K + √μ)²` and
@@ -247,14 +253,11 @@ theorem heavyBall_quadratic_rate (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hμ :
   have hlow' : (1 - (√K - √μ) / (√K + √μ)) ^ 2 = 4 / (√K + √μ) ^ 2 * μ := by
     rw [one_sub_div (by positivity), div_pow, div_mul_eq_mul_div]
     linear_combination 4 / (√K + √μ) ^ 2 * Real.sq_sqrt hμ.le
-  have hup' : (1 + (√K - √μ) / (√K + √μ)) ^ 2 = 4 / (√K + √μ) ^ 2 * K := by
-    rw [one_add_div (by positivity), div_pow, div_mul_eq_mul_div]
-    linear_combination 4 / (√K + √μ) ^ 2 * Real.sq_sqrt (hμ.le.trans hμK)
   refine (norm_heavyBall_sub_le hA hq₀ (fun w ↦ ?_) (fun w ↦ ?_) hstar x₀ k).trans ?_
   · rw [hlow', mul_assoc]
     gcongr
     exact hlow w
-  · rw [hup', mul_assoc]
+  · rw [heavyBall_upper_endpoint (hμ.trans_le hμK), mul_assoc]
     gcongr
     exact hup w
   · gcongr
@@ -304,9 +307,8 @@ theorem exists_heavyBall_error_eq [Nontrivial E] (hK : 0 < K) (hμK : μ ≤ K) 
   let q := (√K - √μ) / (√K + √μ)
   have hq : 0 ≤ q := div_nonneg (sub_nonneg.mpr (Real.sqrt_le_sqrt hμK)) (by positivity)
   have hs : 4 / (√K + √μ) ^ 2 * K = (1 - -q) ^ 2 := by
-    dsimp [q]
-    field_simp
-    nlinarith [Real.sq_sqrt hK.le]
+    rw [sub_neg_eq_add]
+    exact (heavyBall_upper_endpoint hK).symm
   have hf (x : E) : ∇ (fun y ↦ ⟪A y, y⟫_ℝ / 2 - ⟪(0 : E), y⟫_ℝ) x = K • (x - (0 : E)) := by
     rw [hA.gradient_inner_apply_self_div_two_sub_inner]
     simp [A]
@@ -344,9 +346,7 @@ theorem le_of_heavyBall_quadratic_bound [Nontrivial E] {r c : ℝ} (hr : 0 ≤ r
       _ ≤ ((1 + q) * k + 1) * q ^ k := by gcongr; nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
       _ ≤ c * (k + 1) * r ^ k := le_of_mul_le_mul_right hk (norm_pos_iff.mpr (sub_ne_zero.mpr hx))
       _ = _ := by ring
-  have hc : 0 < c := zero_lt_one.trans_le (by simpa using hle 0)
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (inv_pos.mpr hc) ((div_lt_one hq).mpr h)
-  rw [div_pow, div_lt_iff₀ (pow_pos hq _), ← div_eq_inv_mul, lt_div_iff₀ hc] at hk
-  exact (hle k).not_gt (by rwa [mul_comm] at hk)
+  exact h.not_ge (Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := c) (k := 0) hr
+    (Filter.Eventually.of_forall fun n ↦ by simpa using hle n))
 
 end TauCeti
