@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
+public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.BaseChange.Hom
 
 /-!
 # Gauge transformations by exponentials in a Lie algebra with derivation
@@ -348,43 +350,6 @@ variable {K 𝔤 B : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlge
   [Algebra K B]
 
 variable {B' : Type*} [CommRing B'] [Algebra K B']
-
-omit [Algebra ℚ K] in
-/-- If `x ∈ B ⊗ 𝔤` is `ad`-nilpotent, then so is every multiple of its image in `B' ⊗ 𝔤` under a
-homomorphism `g : B → B'` of coefficient algebras. -/
-theorem _root_.LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map (g : B →ₐ[K] B') {x : B ⊗[K] 𝔤}
-    (hx : IsNilpotent (ad K (B ⊗[K] 𝔤) x)) (c : B') :
-    IsNilpotent (ad K (B' ⊗[K] 𝔤) (c • ExtendScalars.map g LieHom.id x)) := by
-  obtain ⟨N, hN⟩ := hx
-  have h (n : ℕ) (b : B') (u : B ⊗[K] 𝔤) :
-      (ad K (B' ⊗[K] 𝔤) (c • ExtendScalars.map g LieHom.id x) ^ n)
-        (b • ExtendScalars.map g LieHom.id u) =
-          (c ^ n * b) • ExtendScalars.map g LieHom.id ((ad K (B ⊗[K] 𝔤) x ^ n) u) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply_eq_comp, ih, ad_apply, smul_lie, lie_smul, smul_smul,
-        ← LieHom.map_lie, pow_succ' (ad K (B ⊗[K] 𝔤) x), mul_apply_eq_comp, ad_apply, pow_succ',
-        mul_assoc]
-  refine ⟨N, LinearMap.ext fun z ↦ ?_⟩
-  -- The multiples of the elements of the image span `B' ⊗ 𝔤`.
-  induction z with
-  | add z w hz hw => simpa using congr($hz + $hw)
-  | tmul b y =>
-    have hb : b ⊗ₜ[K] y = b • ExtendScalars.map g LieHom.id (1 ⊗ₜ[K] y) := by
-      simp [TensorProduct.smul_tmul']
-    rw [hb, h, hN, LinearMap.zero_apply, map_zero, smul_zero, LinearMap.zero_apply]
-
-omit [Algebra ℚ K] in
-/-- The derivations of the scalar extensions of `𝔤` which come from the coefficients are natural in
-the differential algebra. -/
-theorem _root_.Lie.Derivation.ofDerivation_map {δ : Derivation K B B} {δ' : Derivation K B' B'}
-    (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) (x : B ⊗[K] 𝔤) :
-    Lie.Derivation.ofDerivation 𝔤 δ' (ExtendScalars.map g LieHom.id x) =
-      ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation 𝔤 δ x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul b y => simp [hg]
 
 /-- **Gauge transformations are natural in the differential algebra.** A homomorphism `g : B → B'`
 of `K`-algebras with derivations carries the gauge transform of `A` by the exponential of an

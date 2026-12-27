@@ -94,8 +94,9 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
 * `IsSl2Triple.sliceConnection_normalFormCoordinates`, `IsSl2Triple.normalFormCoordinates_expGauge`
-  and `IsSl2Triple.normalFormCoordinates_map`: the coordinates determine the normal form, are gauge
-  invariant, and are natural in the differential algebra.
+  and `IsSl2Triple.normalFormCoordinates_map`: the coordinates determine the normal form, are
+  invariant under the gauge transformations by the exponentials of the elements of weight at least
+  `2`, and are natural in the differential algebra.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -560,16 +561,6 @@ section Coordinates
 
 variable {ν : Type*} [Fintype ν]
 
-omit [FiniteDimensional K 𝔤] in
-/-- Gauge transformations by the exponentials of the elements of weight at least `2` preserve the
-connections `δ + a` for which `a - f` has nonnegative weight. -/
-theorem expGauge_sub_mem_layer_zero_iff (t : IsSl2Triple h e f) (δ : Derivation K B B)
-    {a x : B ⊗[K] 𝔤} (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
-    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈
-        ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B ↔
-      a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B :=
-  expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two t.f_mem_ofEigenspaceAd_layer_neg_two δ hx
-
 /-- **The Drinfeld–Sokolov coordinates** of a connection `δ + a`, where `a - f` has nonnegative
 weight: the coefficients `q` of its normal form `δ + f + ∑ j, q j ⊗ p j` with respect to a basis
 `p` of `ker (ad e)`. They have the junk value `0` if `a - f` does not have nonnegative weight
@@ -596,7 +587,8 @@ theorem normalFormCoordinates_of_notMem (t : IsSl2Triple h e f) (δ : Derivation
     (ha : a - 1 ⊗ₜ f ∉ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     t.normalFormCoordinates δ p a = 0 := by
   refine dite_eq_right fun ⟨q, hq⟩ ↦ ha ?_
-  rw [← t.expGauge_sub_mem_layer_zero_iff δ (t.normalFormGauge_mem_layer_two δ a),
+  rw [← expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
+      t.f_mem_ofEigenspaceAd_layer_neg_two δ (t.normalFormGauge_mem_layer_two δ a),
     ← t.normalForm_def, hq]
   exact sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (p j).property) q
 
@@ -619,7 +611,8 @@ theorem normalFormCoordinates_sliceConnection (t : IsSl2Triple h e f) (δ : Deri
   t.normalFormCoordinates_eq δ p (t.normalForm_eq_self_of_sub_mem_ker_ad_e δ
     (sliceConnection_sub_mem_baseChange f (fun j ↦ (p j).property) q))
 
-/-- **The Drinfeld–Sokolov coordinates are gauge invariant.** -/
+/-- **Gauge invariance of the Drinfeld–Sokolov coordinates**: they do not change under the gauge
+transformations by the exponentials of the elements of weight at least `2`. -/
 theorem normalFormCoordinates_expGauge (t : IsSl2Triple h e f) (δ : Derivation K B B)
     (p : Module.Basis ν K (ad K 𝔤 e).ker) {a x : B ⊗[K] 𝔤}
     (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
@@ -629,7 +622,8 @@ theorem normalFormCoordinates_expGauge (t : IsSl2Triple h e f) (δ : Derivation 
   · refine t.normalFormCoordinates_eq δ p ?_
     rw [t.normalForm_expGauge δ ha hx, t.sliceConnection_normalFormCoordinates δ p ha]
   · rw [t.normalFormCoordinates_of_notMem δ p ha, t.normalFormCoordinates_of_notMem δ p
-      (mt (t.expGauge_sub_mem_layer_zero_iff δ hx).1 ha)]
+      (mt (expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
+        t.f_mem_ofEigenspaceAd_layer_neg_two δ hx).1 ha)]
 
 /-- The Drinfeld–Sokolov coordinates are natural in the differential algebra. -/
 theorem normalFormCoordinates_map (t : IsSl2Triple h e f) (p : Module.Basis ν K (ad K 𝔤 e).ker)

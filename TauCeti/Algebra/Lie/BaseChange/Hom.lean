@@ -56,6 +56,10 @@ complex Lie algebra.
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
   coefficient algebras is compatible with the extensions of submodules.
+* `LieAlgebra.ExtendScalars.map_map` and `LieAlgebra.ExtendScalars.map_linearMapBaseChange`: these
+  extensions compose, and a change of coefficients commutes with extended linear maps.
+* `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
+  `ad`-nilpotent elements, and so do scalar multiples.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -112,6 +116,50 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
   rw [LieAlgebra.ExtendScalars.map_apply]
   exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
+
+/-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
+theorem LieAlgebra.ExtendScalars.map_map {R A B C L L' L'' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [CommRing C] [Algebra R C] [LieRing L] [LieAlgebra R L]
+    [LieRing L'] [LieAlgebra R L'] [LieRing L''] [LieAlgebra R L''] (g' : B →ₐ[R] C)
+    (f' : L' →ₗ⁅R⁆ L'') (g : A →ₐ[R] B) (f : L →ₗ⁅R⁆ L') (x : A ⊗[R] L) :
+    map g' f' (map g f x) = map (g'.comp g) (f'.comp f) x := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a y => simp
+
+/-- A change of the coefficient algebra commutes with the extension of scalars of a linear map. -/
+theorem LieAlgebra.ExtendScalars.map_linearMapBaseChange {R A B L L' : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] (g : A →ₐ[R] B) (P : L →ₗ[R] L') (x : A ⊗[R] L) :
+    map g LieHom.id (P.baseChange A x) = P.baseChange B (map g LieHom.id x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a y => simp
+
+/-- If `x ∈ A ⊗ L` is `ad`-nilpotent, then so is every multiple of its image in `B ⊗ L` under a
+homomorphism `g : A → B` of coefficient algebras. -/
+theorem LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map {R A B L : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] (g : A →ₐ[R] B)
+    {x : A ⊗[R] L} (hx : IsNilpotent (ad R (A ⊗[R] L) x)) (c : B) :
+    IsNilpotent (ad R (B ⊗[R] L) (c • map g LieHom.id x)) := by
+  obtain ⟨N, hN⟩ := hx
+  have h (n : ℕ) (b : B) (u : A ⊗[R] L) :
+      (ad R (B ⊗[R] L) (c • map g LieHom.id x) ^ n) (b • map g LieHom.id u) =
+        (c ^ n * b) • map g LieHom.id ((ad R (A ⊗[R] L) x ^ n) u) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, ih, ad_apply, smul_lie, lie_smul, smul_smul,
+        ← LieHom.map_lie, pow_succ' (ad R (A ⊗[R] L) x), mul_apply_eq_comp, ad_apply, pow_succ',
+        mul_assoc]
+  refine ⟨N, LinearMap.ext fun z ↦ ?_⟩
+  -- The multiples of the elements of the image span `B ⊗ L`.
+  induction z with
+  | add z w hz hw => simpa using congr($hz + $hw)
+  | tmul b y =>
+    have hb : b ⊗ₜ[R] y = b • map g LieHom.id (1 ⊗ₜ[R] y) := by
+      simp [TensorProduct.smul_tmul']
+    rw [hb, h, hN, LinearMap.zero_apply, map_zero, smul_zero, LinearMap.zero_apply]
 
 namespace LieHom
 

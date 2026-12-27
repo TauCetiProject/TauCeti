@@ -39,11 +39,13 @@ values of functions at connections.
 * `TauCeti.CurrentAlgebra.mem_levelIdeal_iff_forall_evalConnection_eq_zero`: the ideal of the level
   set is its vanishing ideal.
 * `TauCeti.CurrentAlgebra.mem_normalizer_levelIdeal_iff_forall_evalFirstOrder`: the normalizer
-  consists of the infinitesimally gauge invariant functions.
+  consists of the functions which are invariant on the level set under the infinitesimal gauge
+  transformations by `𝔫((t))`.
 * `TauCeti.CurrentAlgebra.expGauge_mem_levelSet`: gauge transformations preserve a level set with
   coisotropic ideal.
 * `TauCeti.CurrentAlgebra.evalConnection_expGauge_of_mem_normalizer`: functions in the normalizer
-  are gauge invariant.
+  are invariant on a level set with coisotropic ideal under the gauge transformations by the
+  exponentials of the elements of `𝔫((t))`.
 
 ## References
 
@@ -203,14 +205,6 @@ variable (S) in
 private abbrev extendCurrent : currentAlgebra K L →ₗ⁅K⁆ S⸨X⸩ ⊗[K] L :=
   LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId K S)) LieHom.id
 
-omit [CharZero K] in
-private theorem map_extendCurrent (F : S →ₐ[K] T) (x : currentAlgebra K L) :
-    LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (extendCurrent S x) =
-      extendCurrent T x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul f y => simp [← AlgHom.comp_apply, ← HahnSeries.mapAlgHom_comp]
-
 /-- The connection obtained from `d + A dt` by the gauge transformation `exp (s x)`, over an algebra
 containing `s`. -/
 private def curve (A x : currentAlgebra K L) (s : S) : S⸨X⸩ ⊗[K] L :=
@@ -224,8 +218,9 @@ private theorem map_curve (F : S →ₐ[K] T) {A x : currentAlgebra K L}
       curve A x (F s) := by
   rw [curve, Derivation.map_expGauge_of_isNilpotent _ (relativeLaurentSeriesDerivation_mapAlgHom F)
     (LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map _ hx _),
-    LieAlgebra.ExtendScalars.map_smulₛₗ, map_extendCurrent, map_extendCurrent,
-    HahnSeries.mapAlgHom_single, curve]
+    LieAlgebra.ExtendScalars.map_smulₛₗ, LieAlgebra.ExtendScalars.map_map,
+    LieAlgebra.ExtendScalars.map_map, ← HahnSeries.mapAlgHom_comp, Algebra.comp_ofId,
+    LieHom.comp_id, HahnSeries.mapAlgHom_single, curve]
 
 /-- At a scalar the curve is a gauge transform over `K`. -/
 private theorem curve_algebraMap {A x : currentAlgebra K L}

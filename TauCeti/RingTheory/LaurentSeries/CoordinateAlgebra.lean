@@ -944,7 +944,7 @@ section Pullback
 variable (ι k) in
 /-- **The generic tuple** of Laurent series with poles of order at most `N`: the tuple over the
 stage `A_N` whose `i`-th member has the variables `q_(i,j)`, `j ≥ -N`, as coefficients. Every tuple
-with poles bounded by `N` is its image under a unique homomorphism from `A_N`, the evaluation
+with poles bounded by `N` is its image under the evaluation homomorphism from `A_N`
 (`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
 def genericTuple (N : ℕ) (i : ι) : LaurentSeries (Stage ι k N) :=
   HahnSeries.ofSuppBddBelow (fun j ↦ proj N (coord i j)) <|
@@ -982,8 +982,8 @@ variable {κ : Type*} [Finite κ] (η : ∀ N, κ → LaurentSeries (Stage ι k 
 series over the stages of the `ι`-tuples is a map from the ind-affine space of `ι`-tuples to that of
 `κ`-tuples: its value at a tuple `q` with poles bounded by `N` is the image of `η N` under
 evaluation at `q`. This is the homomorphism `f ↦ f ∘ η` of coordinate algebras
-(`TauCeti.LaurentCoordinateAlgebra.eval_pullback`). A map of tuples which is defined over every
-`k`-algebra and natural is given by its values at the generic tuples. -/
+(`TauCeti.LaurentCoordinateAlgebra.eval_pullback`). For a map of tuples which is defined over every
+`k`-algebra and natural, one takes as `η N` its value at the generic tuple. -/
 def pullback : LaurentCoordinateAlgebra κ k →ₐ[k] LaurentCoordinateAlgebra ι k :=
   (AlgHom.pi fun N ↦ eval (η N) (exists_isPoleBound (η N))).codRestrict
     (compatibleSubalgebra ι k) fun x ↦ mem_compatibleSubalgebra.2 fun N ↦ by

@@ -29,9 +29,9 @@ functions on opers on the punctured disc. The main result
 `d + (f + ker (ad e)((t))) dt` is an isomorphism of topological algebras from the reduced algebra to
 the functions on opers. It transports the reduced Poisson bracket to a jointly continuous Poisson
 bracket on the functions on opers, the **Drinfeld–Sokolov bracket**
-(`TauCeti.CurrentAlgebra.operPoisson`): to compute `{h₁, h₂}`, extend `h₁` and `h₂` to gauge
-invariant functions on the level set, take the affine Poisson bracket of the extensions, and
-restrict to the slice.
+(`TauCeti.CurrentAlgebra.completedOperPoisson`): to compute `{h₁, h₂}`, extend `h₁` and `h₂` to
+functions on the level set which are invariant under `𝔫((t))`, take the affine Poisson bracket of
+the extensions, and restrict to the slice.
 
 For `PGL₂` there is also the bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, which
 is defined by an explicit formula in the single coordinate. The two are not compared here.
@@ -41,7 +41,8 @@ Drinfeld–Sokolov coordinates of the connection. These coordinates are defined 
 `K`-algebra and are natural, so by evaluation at the generic connections they define a continuous
 homomorphism of coordinate algebras (`TauCeti.CurrentAlgebra.extendSlice`). Invariance of the normal
 form over the dual numbers shows that its values lie in the normalizer of the ideal of the level
-set. Conversely, a function in the normalizer is gauge invariant
+set. Conversely, a function in the normalizer is invariant on the level set under the gauge
+transformations by the exponentials of the elements of `𝔫((t))`
 (`TauCeti.CurrentAlgebra.evalConnection_expGauge_of_mem_normalizer`). If it vanishes on the slice,
 it vanishes on the level set, and then it lies in the ideal
 (`TauCeti.CurrentAlgebra.mem_levelIdeal_iff_forall_evalConnection_eq_zero`).
@@ -49,19 +50,20 @@ it vanishes on the level set, and then it lies in the ideal
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.restrictSlice`: restriction of functions on connections to a slice.
-* `TauCeti.CurrentAlgebra.extendSlice`: the gauge invariant extension of functions on the slice.
+* `TauCeti.CurrentAlgebra.extendSlice`: the invariant extension of functions on the slice.
 * `TauCeti.CurrentAlgebra.drinfeldSokolovEquiv`: the isomorphism of the Drinfeld–Sokolov reduced
   algebra with the algebra of functions on opers.
-* `TauCeti.CurrentAlgebra.operPoisson`: the Drinfeld–Sokolov bracket on functions on opers.
+* `TauCeti.CurrentAlgebra.completedOperPoisson`: the Drinfeld–Sokolov bracket on functions on opers.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovEquiv`: the value of a class at a connection in the
   level set is the value of the corresponding function at the Drinfeld–Sokolov coordinates.
-* `TauCeti.CurrentAlgebra.operPoisson_restrictSlice`, `TauCeti.CurrentAlgebra.eq_operPoisson`: the
-  bracket of the restrictions of invariant functions is the restriction of their bracket, and this
-  characterizes the Drinfeld–Sokolov bracket.
-* `TauCeti.CurrentAlgebra.continuous_operPoisson`: the bracket is jointly continuous.
+* `TauCeti.CurrentAlgebra.completedOperPoisson_restrictSlice`,
+  `TauCeti.CurrentAlgebra.eq_completedOperPoisson`: the bracket of the restrictions of invariant
+  functions is the restriction of their bracket, and this characterizes the Drinfeld–Sokolov
+  bracket.
+* `TauCeti.CurrentAlgebra.continuous_completedOperPoisson`: the bracket is jointly continuous.
 
 ## References
 
@@ -160,13 +162,7 @@ private theorem projSlice_eq_self {a : S⸨X⸩ ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ 
 private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
     ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (projSlice W f a) =
       projSlice W f (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id a) := by
-  have h (P : 𝔤 →ₗ[K] 𝔤) (u : S⸨X⸩ ⊗[K] 𝔤) :
-      ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ u) =
-        P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id u) := by
-    induction u using TensorProduct.inductionOn with
-    | add u v hu hv => simp only [map_add, hu, hv]
-    | tmul s x => simp
-  simp [projSlice, h]
+  simp [projSlice, ExtendScalars.map_linearMapBaseChange]
 
 end Projection
 
@@ -191,7 +187,7 @@ variable [CharZero K] [FiniteDimensional K 𝔤] {h e f : 𝔤} (t : IsSl2Triple
   (p : Basis ν K (ad K 𝔤 e).ker)
 
 variable (c) in
-/-- **The gauge invariant extension of functions on the slice.** Let `(h, e, f)` be an `sl₂` triple
+/-- **The invariant extension of functions on the slice.** Let `(h, e, f)` be an `sl₂` triple
 in `𝔤` and `p` a basis of `ker (ad e)`. The invariant extension of a function `u` of the
 Drinfeld–Sokolov coordinates is the function on connections whose value at `d + a dt`, where `a - f`
 has nonnegative weight for `ad h`, is the value of `u` at the Drinfeld–Sokolov coordinates of
@@ -292,7 +288,8 @@ theorem extendSlice_mem_normalizer (u : LaurentCoordinateAlgebra ν K) :
         (relativeLaurentSeriesDerivation_mapAlgHom (Algebra.ofId K R)) hA,
         HahnSeries.mapAlgHom_apply]
       exact AlgHom.congr_fun (eval_map _ (Algebra.ofId K R)) u
-    · exact (t.expGauge_sub_mem_layer_zero_iff _ hix).2 hiA
+    · exact (expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
+        t.f_mem_ofEigenspaceAd_layer_neg_two _ hix).2 hiA
   exact key (AlgHom.id K _)
 
 include t hκb in
@@ -381,6 +378,7 @@ theorem drinfeldSokolovEquiv_mk (g : (affinePoisson c hκ hκs).normalizer
   Ideal.Quotient.liftA_mk _ _ _ g
 
 /-- The inverse isomorphism sends a function to the class of its invariant extension. -/
+@[simp]
 theorem drinfeldSokolovEquiv_symm_apply (u : LaurentCoordinateAlgebra ν K) :
     (drinfeldSokolovEquiv c hκ hκs hκb t p).symm u =
       Ideal.Quotient.mk _
@@ -403,24 +401,24 @@ theorem eval_drinfeldSokolovEquiv {A : currentAlgebra K 𝔤}
 the Drinfeld–Sokolov coordinates which corresponds to the reduced bracket
 `TauCeti.CurrentAlgebra.drinfeldSokolovPoisson` under the isomorphism
 `TauCeti.CurrentAlgebra.drinfeldSokolovEquiv`. -/
-def operPoisson : PoissonBracket K (LaurentCoordinateAlgebra ν K) :=
+def completedOperPoisson : PoissonBracket K (LaurentCoordinateAlgebra ν K) :=
   PoissonBracket.congr (drinfeldSokolovEquiv c hκ hκs hκb t p).toAlgEquiv
     (drinfeldSokolovPoisson b c hκ hκs f)
 
 /-- The isomorphism of the reduced algebra with the functions on opers is a Poisson isomorphism. -/
 theorem isPoissonHom_drinfeldSokolovEquiv :
     PoissonBracket.IsPoissonHom (drinfeldSokolovPoisson b c hκ hκs f)
-      (operPoisson c hκ hκs hκb t p) (drinfeldSokolovEquiv c hκ hκs hκb t p).toAlgEquiv :=
+      (completedOperPoisson c hκ hκs hκb t p) (drinfeldSokolovEquiv c hκ hκs hκb t p).toAlgEquiv :=
   PoissonBracket.isPoissonHom_congr _ _
 
 /-- **The bracket of restrictions of invariant functions** is the restriction of their affine
 Poisson bracket. -/
-theorem operPoisson_restrictSlice {g₁ g₂ : LaurentCoordinateAlgebra ι K}
+theorem completedOperPoisson_restrictSlice {g₁ g₂ : LaurentCoordinateAlgebra ι K}
     (hg₁ : g₁ ∈ (affinePoisson c hκ hκs).normalizer
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
     (hg₂ : g₂ ∈ (affinePoisson c hκ hκs).normalizer
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
-    operPoisson c hκ hκs hκb t p (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g₁)
+    completedOperPoisson c hκ hκs hκb t p (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g₁)
         (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g₂) =
       restrictSlice c κ f (fun j ↦ (p j : 𝔤)) (affinePoisson c hκ hκs g₁ g₂) := by
   have h := isPoissonHom_drinfeldSokolovEquiv c hκ hκs hκb t p |>.map_apply
@@ -430,33 +428,34 @@ theorem operPoisson_restrictSlice {g₁ g₂ : LaurentCoordinateAlgebra ι K}
 
 /-- **The Drinfeld–Sokolov bracket in terms of invariant extensions**: extend the two functions,
 take the affine Poisson bracket, and restrict to the slice. -/
-theorem operPoisson_apply (u₁ u₂ : LaurentCoordinateAlgebra ν K) :
-    operPoisson c hκ hκs hκb t p u₁ u₂ = restrictSlice c κ f (fun j ↦ (p j : 𝔤))
+theorem completedOperPoisson_apply (u₁ u₂ : LaurentCoordinateAlgebra ν K) :
+    completedOperPoisson c hκ hκs hκb t p u₁ u₂ = restrictSlice c κ f (fun j ↦ (p j : 𝔤))
       (affinePoisson c hκ hκs (extendSlice c hκb t p u₁) (extendSlice c hκb t p u₂)) := by
-  rw [← operPoisson_restrictSlice c hκ hκs hκb t p (extendSlice_mem_normalizer c hκ hκs hκb t p u₁)
+  rw [← completedOperPoisson_restrictSlice c hκ hκs hκb t p
+    (extendSlice_mem_normalizer c hκ hκs hκb t p u₁)
     (extendSlice_mem_normalizer c hκ hκs hκb t p u₂), restrictSlice_extendSlice,
     restrictSlice_extendSlice]
 
 /-- The Drinfeld–Sokolov bracket is the only Poisson bracket for which the bracket of the
 restrictions of two invariant functions is the restriction of their affine Poisson bracket. -/
-theorem eq_operPoisson {π : PoissonBracket K (LaurentCoordinateAlgebra ν K)}
+theorem eq_completedOperPoisson {π : PoissonBracket K (LaurentCoordinateAlgebra ν K)}
     (hπ : ∀ g₁ ∈ (affinePoisson c hκ hκs).normalizer
         (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)),
       ∀ g₂ ∈ (affinePoisson c hκ hκs).normalizer
         (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)),
       π (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g₁) (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g₂) =
         restrictSlice c κ f (fun j ↦ (p j : 𝔤)) (affinePoisson c hκ hκs g₁ g₂)) :
-    π = operPoisson c hκ hκs hκb t p := by
+    π = completedOperPoisson c hκ hκs hκb t p := by
   refine PoissonBracket.ext fun u₁ u₂ ↦ ?_
-  rw [operPoisson_apply, ← hπ _ (extendSlice_mem_normalizer c hκ hκs hκb t p u₁) _
+  rw [completedOperPoisson_apply, ← hπ _ (extendSlice_mem_normalizer c hκ hκs hκb t p u₁) _
     (extendSlice_mem_normalizer c hκ hκs hκb t p u₂), restrictSlice_extendSlice,
     restrictSlice_extendSlice]
 
 /-- The Drinfeld–Sokolov bracket is jointly continuous. -/
-theorem continuous_operPoisson :
+theorem continuous_completedOperPoisson :
     Continuous fun u : LaurentCoordinateAlgebra ν K × LaurentCoordinateAlgebra ν K ↦
-      operPoisson c hκ hκs hκb t p u.1 u.2 := by
-  simp only [operPoisson_apply]
+      completedOperPoisson c hκ hκs hκb t p u.1 u.2 := by
+  simp only [completedOperPoisson_apply]
   exact (continuous_restrictSlice c κ f _).comp ((continuous_affinePoisson c hκ hκs).comp
     (((continuous_extendSlice c hκb t p).comp continuous_fst).prodMk
       ((continuous_extendSlice c hκb t p).comp continuous_snd)))
