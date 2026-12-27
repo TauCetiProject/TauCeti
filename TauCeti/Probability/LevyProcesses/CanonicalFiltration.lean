@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
-import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
 # The canonical filtration of a Lévy law on the Skorokhod space
 
 Let `Q` be a law on the space of real càdlàg paths under which the coordinate process is a Lévy
 process in law. The increment of the path over `[s, t]` is then independent of the canonical
-filtration at time `s` (`TauCeti.IsLevyProcessInLaw.indep_comap_sub_canonicalFiltration`). So the
-canonical filtration satisfies the hypotheses on the filtration in the strong Markov property
+filtration at time `s` (`TauCeti.IsLevyProcessInLaw.indep_comap_sub_canonicalFiltration`). This is
+a case of `ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`, which needs
+only independent increments and an almost sure start at `0`. So the canonical filtration satisfies
+the hypotheses on the filtration in the strong Markov property
 `TauCeti.IsLevyProcessInLaw.strongMarkov`, and by `TauCeti.Cadlag.isStoppingTime_firstPassageBelow`
 its right-continuous hull satisfies them too. First-passage times below a level are stopping times
 for the hull, although they need not be stopping times for the canonical filtration.
@@ -38,9 +39,7 @@ the increment of the path over `[s, t]` is independent of the canonical filtrati
 theorem indep_comap_sub_canonicalFiltration {Q : Measure (Cadlag ℝ)}
     (hQ : IsLevyProcessInLaw (fun t (x : Cadlag ℝ) ↦ x t) Q) {s t : ℝ≥0} (hst : s ≤ t) :
     Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (Cadlag.canonicalFiltration ℝ s)
-      Q := by
-  rw [Cadlag.canonicalFiltration_eq_comap,
-    ← Filtration.naturalOfMeasurable_eq_comap _ hQ.measurable]
-  exact hQ.hasIndepIncrements.indep_comap_sub_naturalOfMeasurable _ hQ.ae_eval_zero hst
+      Q :=
+  hQ.hasIndepIncrements.indep_comap_sub_canonicalFiltration hQ.ae_eval_zero hst
 
 end TauCeti.IsLevyProcessInLaw

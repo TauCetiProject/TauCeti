@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import TauCeti.Probability.Process.Filtration.Measurable
 public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
 # The canonical filtration of the Skorokhod space
@@ -16,7 +18,10 @@ On half-line càdlàg paths `Cadlag E` with their Borel σ-algebra, the canonica
 times `s ≤ t`, that is, by the restriction of the path to `[0, t]`
 (`TauCeti.Cadlag.canonicalFiltration_eq_comap`): it is the natural filtration of the coordinate
 process. It is the smallest filtration to which the coordinate process is adapted
-(`TauCeti.Cadlag.canonicalFiltration_le_iff`).
+(`TauCeti.Cadlag.canonicalFiltration_le_iff`). If the coordinate process has independent increments
+and starts at `0` almost surely, then its increment over `[s, t]` is independent of the canonical
+filtration at time `s`
+(`ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`).
 
 Strong Markov families of laws on path space are stated for one filtration serving every starting
 law, its right-continuous hull `(canonicalFiltration E).rightCont`. First entrance times of the
@@ -27,7 +32,7 @@ need not be stopping times for the raw filtration.
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 namespace TauCeti.Cadlag
@@ -68,5 +73,14 @@ variable (E) in
 theorem adapted_canonicalFiltration :
     Adapted (canonicalFiltration E) (fun t (x : Cadlag E) ↦ x t) :=
   canonicalFiltration_le_iff.1 le_rfl
+
+/-- If the coordinate process has independent increments and starts at `0` almost surely, then its
+increment over `[s, t]` is independent of the canonical filtration at time `s`. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration
+    [AddCommGroup E] [MeasurableSub₂ E] {Q : Measure (Cadlag E)}
+    (hQ : HasIndepIncrements (fun t (x : Cadlag E) ↦ x t) Q) (h0 : ∀ᵐ x ∂Q, x 0 = 0)
+    {s t : ℝ≥0} (hst : s ≤ t) :
+    Indep (.comap (fun x : Cadlag E ↦ x t - x s) inferInstance) (canonicalFiltration E s) Q :=
+  hQ.indep_comap_sub_naturalOfMeasurable measurable_eval h0 hst
 
 end TauCeti.Cadlag
