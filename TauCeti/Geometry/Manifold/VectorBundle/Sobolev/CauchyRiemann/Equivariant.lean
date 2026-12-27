@@ -59,7 +59,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold
+open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold ContIntertwiningMap
 
 namespace TauCeti
 
@@ -220,14 +220,6 @@ end Isotypic
 /-! ### Splitting by an involution -/
 
 section Involution
-
-/-- The additive group structure on an eigenspace of an operator on Sobolev sections, which
-unification does not find in the statements below. -/
-local instance instAddCommGroupEigenspaceSobolevSection {A : FiniteBundleAtlas ℂ M F V}
-    {μ : Measure ℂ} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
-    (f : Module.End ℝ (SobolevSection A μ p k)) (c : ℝ) :
-    AddCommGroup (Module.End.eigenspace f c) :=
-  Submodule.addCommGroup _
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (k : ℕ) {g : Γ} (hg : g * g = 1)
 

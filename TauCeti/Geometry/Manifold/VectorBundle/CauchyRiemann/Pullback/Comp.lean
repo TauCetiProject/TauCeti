@@ -115,12 +115,9 @@ theorem cauchyRiemannOperatorPullback_comp_apply (hD : IsRealCauchyRiemannOperat
         (mfderiv K I a x v) : V (φ (a x)))) ?_ hR'.symm))
   refine Finset.sum_congr (M := V (φ (a x))) rfl fun k hk ↦ ?_
   have h₁ : formPullback K J (φ.comp a) (D (e.localFrame b k)) x v =
-      formPullback I J φ (D (e.localFrame b k)) (a x) (mfderiv K I a x v) := by
-    refine (formPullback_apply _ x v).trans
-      (Eq.trans ?_ (formPullback_apply (D (e.localFrame b k)) (a x) _).symm)
-    exact congrArg (D (e.localFrame b k) (φ (a x))) (congrArg (fun T ↦ T v)
-      (mfderiv_comp x (φ.contMDiff.mdifferentiableAt (by simp))
-        (a.contMDiff.mdifferentiableAt (by simp))))
+      formPullback I J φ (D (e.localFrame b k)) (a x) (mfderiv K I a x v) :=
+    formPullback_comp_apply (φ.contMDiff.mdifferentiableAt (by simp))
+      (a.contMDiff.mdifferentiableAt (by simp)) _ v
   have h₂ := congrArg (fun T ↦ T v) (formPullback_dbarSMulRight (V := (φ : M → N) *ᵖ V)
     (ha.isPseudoholomorphicAt x) (c k) (sectionPullback φ (e.localFrame b k)) (hc k hk))
   have hsec : sectionPullback (φ.comp a) (e.localFrame b k) =

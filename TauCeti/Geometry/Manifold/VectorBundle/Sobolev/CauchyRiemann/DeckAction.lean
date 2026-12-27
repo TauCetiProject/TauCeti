@@ -36,8 +36,8 @@ to the index of `D'`.
   `TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_sum_isotypicMap_deckIntertwiningMap`:
   the isotypic blocks are Fredholm, and their indices add up.
 * `TauCeti.IsRealCauchyRiemannOperator.isFredholm_restrictEigenspace_deckIntertwiningMap`,
-  `TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_index_deckIntertwiningMap_add`: the
-  same for the invariant and the anti-invariant block of a deck involution.
+  `index_sobolevSuccL_eq_index_restrictEigenspace_deckIntertwiningMap_add`: the same for
+  the invariant and the anti-invariant block of a deck involution.
 
 ## References
 
@@ -50,7 +50,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold
+open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold ContIntertwiningMap
 
 namespace TauCeti
 
@@ -125,13 +125,27 @@ act on the closed Riemann surface `M` by biholomorphisms with `φ ∘ g = φ`, a
 operator on `W ≅ φ*V` which corresponds to `φ*D`. Its realization `W^{k+1,p} → W^{k,p}`,
 `1 ≤ p < ∞`, is a continuous intertwining map between the deck actions on Sobolev sections and on
 Sobolev `(0,1)`-forms. -/
-abbrev deckIntertwiningMap (μ : Measure ℂ) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ⊤) (k : ℕ) :=
+def deckIntertwiningMap (μ : Measure ℂ) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ⊤) (k : ℕ) :
+    ContIntertwiningMap
+      (SobolevSection.representation A (isSmoothSectionMap_deckSectionRepresentation hinv hΨ)
+        μ p (k + 1))
+      (zeroOneSobolevSections.representation A (isSmoothSectionMap_deckFormRepresentation hinv hΨ)
+        (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv Ψ (hg g⁻¹) (hθ (g⁻¹ • x)))
+        μ p k) :=
   sobolevIntertwiningMap A (isSmoothSectionMap_deckSectionRepresentation hinv hΨ)
     (isSmoothSectionMap_deckFormRepresentation hinv hΨ)
     (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv Ψ (hg g⁻¹) (hθ (g⁻¹ • x))) hD' hDs
-    (fun g s ↦ funext fun x ↦ hD.deckSectionRepresentation_apply hinv hΨ hφ hDD' (hg g⁻¹)
+    (fun g s ↦ funext fun x ↦ hD.apply_deckSectionRepresentation hinv hΨ hφ hDD' (hg g⁻¹)
       ((s.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp))) μ hp k
+
+/-- The continuous linear map underlying `deckIntertwiningMap` is the realization of `D'`. -/
+@[simp]
+theorem toContinuousLinearMap_deckIntertwiningMap (μ : Measure ℂ) [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ⊤) (k : ℕ) :
+    (deckIntertwiningMap hinv hΨ A hg hD hφ hD' hDD' hDs μ hp k).toContinuousLinearMap =
+      hD'.sobolevSuccL A hDs μ p k :=
+  toContinuousLinearMap_sobolevIntertwiningMap A _ _ _ hD' hDs _ μ hp k
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (k : ℕ)
 
@@ -166,14 +180,6 @@ theorem index_sobolevSuccL_eq_sum_isotypicMap_deckIntertwiningMap [Finite Γ] {�
 
 section Involution
 
-/-- The additive group structure on an eigenspace of an operator on Sobolev sections, which
-unification does not find in the statements below. -/
-local instance instAddCommGroupEigenspaceSobolevSectionDeck {A : FiniteBundleAtlas ℂ M F W}
-    {μ : Measure ℂ} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
-    (f : Module.End ℝ (SobolevSection A μ p k)) (c : ℝ) :
-    AddCommGroup (Module.End.eigenspace f c) :=
-  Submodule.addCommGroup _
-
 variable {g : Γ} (hgg : g * g = 1)
 
 include hgg
@@ -190,7 +196,7 @@ theorem isFredholm_restrictEigenspace_deckIntertwiningMap :
 /-- **The index splits along a deck involution**: `ind D' = ind D'_+ + ind D'_-`, for the
 restrictions of the pulled-back operator `D'` to the sections and forms with `g w = w` and to those
 with `g w = -w`, where `g * g = 1`. -/
-theorem index_sobolevSuccL_eq_index_deckIntertwiningMap_add :
+theorem index_sobolevSuccL_eq_index_restrictEigenspace_deckIntertwiningMap_add :
     letI T := deckIntertwiningMap hinv hΨ A hg hD hφ hD' hDD' hDs volume hp_top k
     (hD'.sobolevSuccL A hDs volume p k).index =
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).index +

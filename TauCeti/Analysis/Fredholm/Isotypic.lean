@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Involution
-public import TauCeti.RepresentationTheory.Continuous.Isotypic
+public import TauCeti.RepresentationTheory.Isotypic.Continuous
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.Pi
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -104,6 +104,13 @@ theorem isFredholm_isotypicMap {W : Type*} [AddCommGroup W] [Module 𝕜 W]
     ((T.isFredholm_iff_forall_isotypicMap hI).1 hT i)
 
 /-! ### Splitting by an element of order two -/
+
+/-- The additive group structure on an eigenspace, given directly. Under the local instances of a
+bundle, instance search for it, needed by `ContinuousLinearMap.index`, fails or exceeds the default
+budget; `open scoped ContIntertwiningMap` makes it available there. -/
+scoped instance instAddCommGroupEigenspace {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (f : Module.End R M) (c : R) : AddCommGroup (Module.End.eigenspace f c) :=
+  Submodule.addCommGroup _
 
 section Involution
 

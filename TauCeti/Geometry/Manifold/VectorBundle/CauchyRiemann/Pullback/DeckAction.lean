@@ -29,11 +29,11 @@ curve, `W` is the generalized normal bundle of `u` and `V` that of `v`. The fibr
 If `Γ` acts by pseudoholomorphic maps, `φ` is pseudoholomorphic, and `D'` is an operator on `W`
 which corresponds under `Ψ` to the pullback `φ*D` of a real Cauchy–Riemann operator `D` on `V`, then
 `D'` commutes with the two actions, on every section differentiable at the point
-(`TauCeti.IsRealCauchyRiemannOperator.deckSectionRepresentation_apply`).
+(`TauCeti.IsRealCauchyRiemannOperator.apply_deckSectionRepresentation`).
 
 The sections pulled back from `V` are invariant (`TauCeti.deckSectionRepresentation_symm_comp`).
-Conversely, when `φ` is surjective and `Γ` is transitive on its fibres, every invariant section is
-pulled back from a unique section of `V`
+Conversely, when `Γ` is transitive on the fibres of `φ`, every invariant section is pulled back from
+a section of `V`
 (`TauCeti.exists_forall_eq_symm_of_deckSectionRepresentation_eq`).
 
 ## Main definitions
@@ -47,7 +47,7 @@ pulled back from a unique section of `V`
 * `TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`,
   `TauCeti.mdifferentiableAt_deckSectionRepresentation`: the actions preserve smoothness.
 * `TauCeti.isZeroOneForm_deckFormRepresentation`: the action preserves forms of type `(0,1)`.
-* `TauCeti.IsRealCauchyRiemannOperator.deckSectionRepresentation_apply`: equivariance.
+* `TauCeti.IsRealCauchyRiemannOperator.apply_deckSectionRepresentation`: equivariance.
 
 ## References
 
@@ -89,19 +89,12 @@ theorem apply_deckFiberEquiv (g : Γ) (x : M) (w : W (g⁻¹ • x)) :
     Ψ x (deckFiberEquiv hφ Ψ g x w) = fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x) (Ψ (g⁻¹ • x) w) :=
   (Ψ x).apply_symm_apply _
 
-/-- The identification of the fibres of `V` over `φ y` and `φ x`, for equal points `y = x`, carries
-the values of a section of `φ*V` to each other. -/
-private theorem fiberCast_section {x y : M} (hxy : y = x) (h : φ y = φ x) (t : ∀ x, V (φ x)) :
-    fiberCast (R := ℂ) (E := V) h (t y) = t x := by
-  subst hxy
-  rw [fiberCast_rfl, ContinuousLinearEquiv.refl_apply]
-
 private theorem deckFiberEquiv_one (s : ∀ x, W x) (x : M) :
     deckFiberEquiv hφ Ψ 1 x (s ((1 : Γ)⁻¹ • x)) = s x := by
   apply (Ψ x).injective
   rw [apply_deckFiberEquiv]
   have hx : (1 : Γ)⁻¹ • x = x := by rw [inv_one, one_smul]
-  exact fiberCast_section (V := V) hx _ fun x ↦ Ψ x (s x)
+  exact fiberCast_apply_section_comp (E := V) (f := φ) hx _ fun x ↦ Ψ x (s x)
 
 private theorem deckFiberEquiv_mul (g h : Γ) (s : ∀ x, W x) (x : M) :
     deckFiberEquiv hφ Ψ (g * h) x (s ((g * h)⁻¹ • x)) =
@@ -110,7 +103,8 @@ private theorem deckFiberEquiv_mul (g h : Γ) (s : ∀ x, W x) (x : M) :
   rw [apply_deckFiberEquiv, apply_deckFiberEquiv, apply_deckFiberEquiv]
   have hx : (g * h)⁻¹ • x = h⁻¹ • g⁻¹ • x := by rw [mul_inv_rev, mul_smul]
   -- Both sides are the value at `h⁻¹ • g⁻¹ • x`, read in `V (φ x)`.
-  have h₁ := fiberCast_section (V := V) (φ := φ) hx (by rw [hx]) fun x ↦ Ψ x (s x)
+  have h₁ := fiberCast_apply_section_comp (R := ℂ) (E := V) (f := φ) hx (by rw [hx])
+    fun x ↦ Ψ x (s x)
   refine Eq.trans ?_ (congrArg (fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x))
     (congrArg (fiberCast (R := ℂ) (E := V) (hφ h⁻¹ (g⁻¹ • x))) h₁))
   exact ((DFunLike.congr_fun (fiberCast_trans _ _) _).trans
@@ -157,34 +151,31 @@ theorem deckSectionRepresentation_symm_comp (g : Γ) (t : ∀ y, V y) :
   funext x
   apply (Ψ x).injective
   rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
-  have key {a b : N} (h : a = b) : fiberCast (R := ℂ) (E := V) h (t a) = t b := by
-    subst h
-    rw [fiberCast_rfl, ContinuousLinearEquiv.refl_apply]
   exact ((congrArg (fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x))
-    ((Ψ (g⁻¹ • x)).apply_symm_apply _)).trans (key (hφ g⁻¹ x))).trans
+    ((Ψ (g⁻¹ • x)).apply_symm_apply _)).trans (fiberCast_apply_section (hφ g⁻¹ x) t)).trans
       ((Ψ x).apply_symm_apply _).symm
 
-/-- **Invariant sections descend.** If `φ` is surjective and `Γ` is transitive on the fibres of `φ`,
-a section of `W` fixed by the deck action is pulled back from a section of `V`. The section is
-unique, since `φ` is surjective. -/
-theorem exists_forall_eq_symm_of_deckSectionRepresentation_eq (hs : Function.Surjective φ)
+/-- **Invariant sections descend.** If `Γ` is transitive on the fibres of `φ`, a section of `W`
+fixed by the deck action is pulled back from a section of `V`. -/
+theorem exists_forall_eq_symm_of_deckSectionRepresentation_eq
     (hΓ : ∀ x y, φ x = φ y → ∃ g : Γ, g • x = y) {s : ∀ x, W x}
     (h : ∀ g : Γ, deckSectionRepresentation hφ Ψ g s = s) :
     ∃ t : ∀ y, V y, ∀ x, s x = (Ψ x).symm (t (φ x)) := by
-  choose f hf using hs
-  refine ⟨fun y ↦ fiberCast (R := ℂ) (E := V) (hf y) (Ψ (f y) (s (f y))), fun x ↦ ?_⟩
-  obtain ⟨g, hg⟩ := hΓ (f (φ x)) x (hf (φ x))
-  have hx : g⁻¹ • x = f (φ x) := inv_smul_eq_iff.2 hg.symm
+  classical
+  refine ⟨fun y ↦ if hy : ∃ x, φ x = y then
+    fiberCast (R := ℂ) (E := V) hy.choose_spec (Ψ hy.choose (s hy.choose)) else 0, fun x ↦ ?_⟩
+  have hy : ∃ x', φ x' = φ x := ⟨x, rfl⟩
+  obtain ⟨g, hg⟩ := hΓ hy.choose x hy.choose_spec
+  have hx : g⁻¹ • x = hy.choose := inv_smul_eq_iff.2 hg.symm
   have hsx := congrArg (Ψ x) (congrFun (h g) x)
   rw [deckSectionRepresentation_apply, apply_deckFiberEquiv] at hsx
-  -- The two vectors of `V (φ x)` are read from the values of `s` at the equal points `g⁻¹ • x` and
-  -- `f (φ x)`.
-  have key {a b : M} (hab : a = b) (ha : φ a = φ x) (hb : φ b = φ x) :
-      fiberCast (R := ℂ) (E := V) ha (Ψ a (s a)) = fiberCast (R := ℂ) (E := V) hb (Ψ b (s b)) := by
-    subst hab
-    rfl
-  exact (Ψ x).injective ((hsx.symm.trans (key hx _ (hf _))).trans
-    ((Ψ x).apply_symm_apply _).symm)
+  -- The values of `s` at the equal points `g⁻¹ • x` and `hy.choose` agree in `V (φ x)`.
+  have hc := fiberCast_apply_section_comp (R := ℂ) (E := V) (f := φ) hx (by rw [hx])
+    fun x ↦ Ψ x (s x)
+  refine (Ψ x).injective (hsx.symm.trans (Eq.trans ?_ ((Ψ x).apply_symm_apply _).symm))
+  beta_reduce
+  rw [dite_eq_left hy, ← hc]
+  exact (DFunLike.congr_fun (fiberCast_trans _ _) _).symm
 
 end Section
 
@@ -354,7 +345,7 @@ and let `D'` be an operator on `W ≅ φ*V` which corresponds to the pullback `�
 Cauchy–Riemann operator `D` on `V`. Then `D' (g η) = g (D' η)` at `x`, for the actions
 `g η = η ∘ g⁻¹` on sections and `g θ = θ ∘ d(g⁻¹)` on forms and every section `η` differentiable at
 `g⁻¹ • x`. -/
-theorem IsRealCauchyRiemannOperator.deckSectionRepresentation_apply
+theorem IsRealCauchyRiemannOperator.apply_deckSectionRepresentation
     [IsManifold I ∞ M] [∀ y, ContinuousSMul ℂ (V y)] [ContMDiffVectorBundle ∞ F V J]
     {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure J N}
     {D : (Π y : N, V y) → Π y : N, TangentSpace J y →L[ℝ] V y}

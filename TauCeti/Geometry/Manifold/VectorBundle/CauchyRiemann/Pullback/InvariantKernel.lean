@@ -117,7 +117,7 @@ theorem exists_mem_smoothKernel_of_mem_invariants {s : ∀ x, W x} (hs : s ∈ h
     (hsΓ : s ∈ (deckSectionRepresentation hinv Ψ).invariants) :
     ∃ t ∈ hD.smoothKernel, ∀ x, (Ψ x).symm (t (φ x)) = s x := by
   obtain ⟨hss, hs0⟩ := hD'.mem_smoothKernel_iff.1 hs
-  obtain ⟨t, ht⟩ := exists_forall_eq_symm_of_deckSectionRepresentation_eq hinv Ψ hφs hΓ
+  obtain ⟨t, ht⟩ := exists_forall_eq_symm_of_deckSectionRepresentation_eq hinv Ψ hΓ
     ((Representation.mem_invariants _ s).1 hsΓ)
   have hsec : (fun y ↦ Ψ y (s y)) = sectionPullback φ t := funext fun y ↦ by
     rw [ht y]
