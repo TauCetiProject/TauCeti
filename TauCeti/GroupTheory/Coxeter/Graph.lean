@@ -87,7 +87,7 @@ theorem coxeterMatrix_apply_of_not_adj {i j : V} (hij : i ≠ j) (h : ¬ G.Adj i
   classical
   simp [coxeterMatrix, hij, h]
 
-/-- The graph Coxeter matrix has only the labels one, two and three. -/
+/-- Every entry of the graph Coxeter matrix is at most three. -/
 theorem coxeterMatrix_le_three (i j : V) : G.coxeterMatrix i j ≤ 3 := by
   rcases eq_or_ne i j with rfl | hij
   · rw [CoxeterMatrix.diagonal]
