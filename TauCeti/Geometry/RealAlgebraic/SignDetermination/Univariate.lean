@@ -32,9 +32,9 @@ including non-squarefree polynomials, nonzero constants, for which the matrix is
 no roots, and `p = 0`, for which the matrix is empty and Mathlib's `roots 0` is empty. The same
 number is the signature of `Her(p, g)` over `R` (`Polynomial.sigPos_sub_sigNeg_hermiteMatrix`)
 and is computed by Sturm sequences (`TauCeti.Sturm.sum_sign_sturmSeq_univ`). Fed with these
-queries, the univariate recursive sign determination returns the numbers of distinct roots of `p`
-in `R` with every sign condition on the tests, from computations over `K` alone
-(`TauCeti.SignDetermination.determineSigns_hermiteMatrix`).
+queries, the univariate recursive sign determination returns, for `p ≠ 0`, the numbers of
+distinct roots of `p` in `R` with every sign condition on the tests, from computations over `K`
+alone, and the zero table for `p = 0` (`TauCeti.SignDetermination.determineSigns_hermiteMatrix`).
 
 In `MvPolynomial σ K` with a single variable, the quotient by `(f)` is
 `AdjoinRoot (uniqueAlgEquiv K σ f)`, so the Tarski queries and sign counts of polynomial quotients
@@ -47,8 +47,6 @@ of the tests are counted by the roots of `uniqueAlgEquiv K σ f`
 
 * `AdjoinRoot.weightedQuery_mk`: the Tarski query on `AdjoinRoot p` is the univariate Tarski query.
 * `AdjoinRoot.algHomSignCount_mk`: the sign counts on `AdjoinRoot p` count roots of `p`.
-* `Polynomial.hermiteMatrix_eq_weightedHermiteMatrix`: Hermite's matrix is the weighted Hermite
-  matrix in the power basis.
 * `Polynomial.charpolySignVariationsDiff_hermiteMatrix`: the sign variations of the characteristic
   polynomial of Hermite's matrix compute the Tarski query in a real closed extension.
 * `TauCeti.SignDetermination.determineSigns_hermiteMatrix`: the recursive sign determination with
@@ -130,18 +128,6 @@ end AdjoinRoot
 
 namespace Polynomial
 
-/-- **Hermite's matrix as a weighted Hermite matrix.** For `p ≠ 0`, Hermite's matrix `Her(p, g)`
-is the weighted Hermite matrix of the class of `g` in the power basis `1, x, …, xⁿ⁻¹` of
-`AdjoinRoot p`. -/
-theorem hermiteMatrix_eq_weightedHermiteMatrix {K : Type*} [Field K] {p : K[X]} (hp : p ≠ 0)
-    (g : K[X]) :
-    hermiteMatrix p g =
-      weightedHermiteMatrix (AdjoinRoot.powerBasis hp).basis (AdjoinRoot.mk p g) := by
-  -- The power basis is indexed by `Fin (powerBasis hp).dim`, which is `Fin p.natDegree` by
-  -- definition, so the Gram matrix identity is applied by unification rather than by rewriting.
-  rw [weightedHermiteMatrix_eq_toMatrix]
-  exact hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul hp g
-
 /-- **The univariate Tarski query by Hermite's method.** Let `R` be a real closed field containing
 the ordered field `K` as an ordered subfield. For polynomials `p` and `g` over `K`, the number of
 sign variations of the characteristic polynomial `P` of Hermite's matrix `Her(p, g)` minus that of
@@ -177,7 +163,8 @@ containing the ordered field `K` as an ordered subfield. Run the recursive sign 
 tests `Q j` over `K`, with the query of `q` given by the sign variations of the characteristic
 polynomial of Hermite's matrix `Her(p, q)`, which are computed over `K`. The result is the number
 of distinct roots of `p` in `R` at which the tests have the signs `τ j`. This needs no hypothesis
-on `p`: repeated roots are counted once, and a constant `p` has no roots. -/
+on `p`: repeated roots are counted once, and a nonzero constant `p` has no roots. For `p = 0` the
+result is the zero table, since Mathlib's `roots 0` is empty. -/
 theorem determineSigns_hermiteMatrix {K R : Type*} [Field K] [LinearOrder K] [Field R]
     [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] [Algebra K R]
     (hKR : StrictMono (algebraMap K R)) (p : K[X]) {n : ℕ} (Q : Fin n → K[X])
