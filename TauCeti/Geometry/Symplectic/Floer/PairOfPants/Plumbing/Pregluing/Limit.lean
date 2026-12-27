@@ -277,28 +277,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueCompositi
 
 section Bounds
 
-omit [FiniteDimensional ℝ V] in
-/-- If the derivative of a map of period one in the time `t` tends to that of a stationary cylinder
-over a `C¹` loop, uniformly for `t ∈ [0, 1]`, then it is eventually bounded, uniformly in `t`. -/
-private theorem exists_eventually_forall_norm_fderiv_le {f : ℝ × ℝ → V}
-    (hf : ∀ s t, f (s, t + 1) = f (s, t)) {X : ℝ → V} (hX : Continuous X) {g : ℝ → ℝ}
-    {l : Filter ℝ} (hg : Tendsto g l (𝓝 0)) (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ f (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ g s) :
-    ∃ C, ∀ᶠ s in l, ∀ t, ‖fderiv ℝ f (s, t)‖ ≤ C := by
-  obtain ⟨D, hD⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hX.continuousOn
-  refine ⟨1 + ‖snd ℝ ℝ ℝ‖ * D, (h.and (hg.eventually (ge_mem_nhds one_pos))).mono
-    fun s hs t ↦ ?_⟩
-  have hper : Periodic (fun t ↦ fderiv ℝ f (s, t)) 1 := TauCeti.fderiv_add_snd_of_periodic_snd hf s
-  have ht : Int.fract t ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-  have hfract : fderiv ℝ f (s, t) = fderiv ℝ f (s, Int.fract t) := by
-    simpa only [zsmul_one, Int.self_sub_floor] using (hper.sub_zsmul_eq ⌊t⌋ (x := t)).symm
-  rw [hfract]
-  refine (norm_le_norm_sub_add _ ((snd ℝ ℝ ℝ).smulRight (X (Int.fract t)))).trans
-    (add_le_add ((hs.1 _ ht).trans hs.2) ?_)
-  rw [norm_smulRight_apply]
-  exact mul_le_mul_of_nonneg_left (hD _ ht) (norm_nonneg _)
-
 /-- **Two pairs of pants broken at an orbit have bounded derivatives in the cylindrical metric.** If
 `u` and `u'` are `C¹` on the pair of pants and converge exponentially in `C¹` along all of their
 ends to orbits of the end Hamiltonians, the end at `∞` of `u'` being read in `φ_∞` as `s → -∞`, then
