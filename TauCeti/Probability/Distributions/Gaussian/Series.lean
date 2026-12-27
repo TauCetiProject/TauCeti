@@ -20,7 +20,6 @@ import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
-import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Variance
 
@@ -96,9 +95,10 @@ moment condition (`MeasureTheory.ae_tsum_mul_pow_eq_add_tsum_succ`,
 * `ProbabilityTheory.IsGaussianProcess.integral_tsum_mul_pow_succ` and
   `ProbabilityTheory.IsGaussianProcess.integral_deriv_tsum_mul_pow_succ`: if moreover these
   coefficients are centred, `G(t)` and `G'(t)` have means `0`;
-* `TauCeti.Probability.add_variance_tsum_mul_pow_succ` and
-  `TauCeti.Probability.covariance_tsum_mul_pow_succ_deriv`: for independent Gaussian
-  coefficients, `Var[a 0] + Var G(t) = Var F(t)` and `cov(G(t), G'(t)) = cov(F(t), F'(t))`.
+* `ProbabilityTheory.IsGaussianProcess.add_variance_tsum_mul_pow_succ` and
+  `ProbabilityTheory.IsGaussianProcess.covariance_tsum_mul_pow_succ_deriv`: if moreover `a 0` is
+  square-integrable and independent of the sequence of these coefficients,
+  `Var[a 0] + Var G(t) = Var F(t)` and `cov(G(t), G'(t)) = cov(F(t), F'(t))`.
 
 ## References
 
@@ -261,6 +261,69 @@ theorem integral_deriv_tsum_mul_pow_succ (ha : IsGaussianProcess (fun k ↦ a (k
   have h1 (k : ℕ) (hk : 1 ≤ k) : P[a k] = 0 := by
     simpa only [Nat.sub_add_cancel hk] using h0 (k - 1)
   simpa only [iteratedDeriv_one] using ha.integral_iteratedDeriv_tsum_mul_pow h1 hc ht
+
+/-- The derivative at `t` of the series without its constant coefficient is almost surely the sum of
+the termwise derivatives. -/
+private theorem ae_deriv_tsum_mul_pow_succ_eq_tsum (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
+    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
+    (fun ω ↦ deriv (fun s ↦ ∑' k, a (k + 1) ω * s ^ (k + 1)) t) =ᵐ[P]
+      fun ω ↦ ∑' k, a (k + 1) ω * ((k + 1 : ℕ) * t ^ k) := by
+  obtain ⟨a, ha, haa, hc⟩ := ha.exists_succ_eq hc
+  simp only [haa]
+  have hL (k : ℕ) : MemLp (a k) 2 P := (ha.hasGaussianLaw_eval k).memLp_two
+  filter_upwards [ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ hL (k + 1)) hc,
+    ae_hasSum_iteratedDeriv_tsum_mul_pow hL hc] with ω hω hω'
+  have h := hω' 1 t ht
+  rw [hω t ht, ← iteratedDeriv_one, ← h.tsum_eq, h.summable.tsum_eq_zero_add]
+  simp
+
+/-- **The constant coefficient carries variance `Var[a 0]`.** Let the `a (k + 1)` be jointly
+Gaussian, and let `a 0` be square-integrable and independent of the sequence of the `a (k + 1)`. For
+`|t| < R`, the variance of the constant coefficient plus the variance at `t` of the series without
+it is the variance at `t` of the whole series. -/
+theorem add_variance_tsum_mul_pow_succ (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
+    (h0 : MemLp (a 0) 2 P) (hind : IndepFun (a 0) (fun ω k ↦ a (k + 1) ω) P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
+    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
+    Var[a 0; P] + Var[fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1); P] =
+      Var[fun ω ↦ ∑' k, a k ω * t ^ k; P] := by
+  have hi : IndepFun (a 0) (fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1)) P :=
+    hind.comp (ψ := fun x : ℕ → ℝ ↦ ∑' k, x k * t ^ (k + 1)) measurable_id (by fun_prop)
+  have h : (fun ω ↦ ∑' k, a k ω * t ^ k) =ᵐ[P]
+      a 0 + fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1) := by
+    filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ
+      (fun k ↦ (ha.hasGaussianLaw_eval k).memLp_two) hc] with ω hω using hω t ht
+  rw [variance_congr h,
+    hi.variance_add h0 (ha.hasGaussianLaw_tsum_mul_pow_succ_deriv hc ht).fst.memLp_two]
+
+/-- Let the `a (k + 1)` be jointly Gaussian, and let `a 0` be square-integrable and independent of
+the sequence of the `a (k + 1)`. For `|t| < R`, the covariance of the value and the derivative at
+`t` is the same for the series without its constant coefficient as for the whole series. -/
+theorem covariance_tsum_mul_pow_succ_deriv (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
+    (h0 : MemLp (a 0) 2 P) (hind : IndepFun (a 0) (fun ω k ↦ a (k + 1) ω) P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
+    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
+    cov[fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1),
+        fun ω ↦ deriv (fun s ↦ ∑' k, a (k + 1) ω * s ^ (k + 1)) t; P] =
+      cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun s ↦ ∑' k, a k ω * s ^ k) t; P] := by
+  have := ha.isProbabilityMeasure
+  have hL (k : ℕ) : MemLp (a (k + 1)) 2 P := (ha.hasGaussianLaw_eval k).memLp_two
+  have hG := ha.hasGaussianLaw_tsum_mul_pow_succ_deriv hc ht
+  have hF : (fun ω ↦ ∑' k, a k ω * t ^ k) =ᵐ[P]
+      a 0 + fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1) :=
+    (ae_tsum_mul_pow_eq_add_tsum_succ hL hc).mono fun ω hω ↦ hω t ht
+  -- The derivative is a function of the `a (k + 1)`, so it is independent of `a 0`.
+  have hi : IndepFun (a 0) (fun ω ↦ deriv (fun s ↦ ∑' k, a (k + 1) ω * s ^ (k + 1)) t) P :=
+    (hind.comp (ψ := fun x : ℕ → ℝ ↦ ∑' k, x k * ((k + 1 : ℕ) * t ^ k)) measurable_id
+      (by fun_prop)).congr .rfl (ha.ae_deriv_tsum_mul_pow_succ_eq_tsum hc ht).symm
+  rw [← TauCeti.covariance_congr_ae hF.symm
+      ((ae_deriv_tsum_mul_pow_succ_eq hL hc).mono fun ω hω ↦ hω t ht),
+    covariance_add_left h0 hG.fst.memLp_two hG.snd.memLp_two,
+    hi.covariance_eq_zero h0 hG.snd.memLp_two, zero_add]
 
 end PowerSeries
 
@@ -434,63 +497,5 @@ theorem hasSum_covariance_iteratedDeriv_randomPowerSeries
     (h.mono fun ω hω ↦ (hω j t ht).summable)
 
 end PowerSeries
-
-/-! ### Splitting off the constant coefficient -/
-
-section ConstantCoefficient
-
-variable {a : ℕ → Ω → ℝ} {R : ℝ≥0∞}
-
-/-- **The constant coefficient carries variance `Var[a 0]`.** Let `a k` be independent Gaussian
-variables, not necessarily centred. For `|t| < R`, the variance of the constant coefficient plus the
-variance at `t` of the series without it is the variance at `t` of the whole series. -/
-theorem add_variance_tsum_mul_pow_succ (ha : ∀ k, HasGaussianLaw (a k) P) (hind : iIndepFun a P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
-      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
-    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
-    Var[a 0; P] + Var[fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1); P] =
-      Var[fun ω ↦ ∑' k, a k ω * t ^ k; P] := by
-  have hG := ((hind.isGaussianProcess_of_hasGaussianLaw ha).comp_right
-    Nat.succ).hasGaussianLaw_tsum_mul_pow_succ_deriv hc ht
-  have hφ : Measurable fun x : {j : ℕ // j ≠ 0} → ℝ ↦
-      ∑' k, x ⟨k + 1, k.succ_ne_zero⟩ * t ^ (k + 1) := by
-    fun_prop
-  have hi : IndepFun (a 0) (fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1)) P :=
-    ((hind.indepFun_compl_singleton (fun k ↦ (ha k).aemeasurable) 0).comp hφ measurable_id).symm
-  have h : (fun ω ↦ ∑' k, a k ω * t ^ k) =ᵐ[P]
-      a 0 + fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1) := by
-    filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ (fun k ↦ (ha (k + 1)).memLp_two) hc] with ω hω
-      using hω t ht
-  rw [variance_congr h, hi.variance_add (ha 0).memLp_two hG.fst.memLp_two]
-
-/-- Let `a k` be independent Gaussian variables, not necessarily centred. For `|t| < R`, the
-covariance of the value and the derivative at `t` is the same for the series without its constant
-coefficient as for the whole series. -/
-theorem covariance_tsum_mul_pow_succ_deriv (ha : ∀ k, HasGaussianLaw (a k) P)
-    (hind : iIndepFun a P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
-      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
-    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
-    cov[fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1),
-        fun ω ↦ deriv (fun s ↦ ∑' k, a (k + 1) ω * s ^ (k + 1)) t; P] =
-      cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun s ↦ ∑' k, a k ω * s ^ k) t; P] := by
-  have := hind.isProbabilityMeasure
-  have ha' := hind.isGaussianProcess_of_hasGaussianLaw ha
-  have hG := ha'.iteratedDeriv_tsum_mul_pow hc
-  have h0 : ENNReal.ofReal |(0 : ℝ)| < R := by simpa using zero_le.trans_lt ht
-  have hL (j : ℕ) {s : ℝ} (hs : ENNReal.ofReal |s| < R) :=
-    (hG.hasGaussianLaw_eval (j, ⟨s, hs⟩)).memLp_two
-  have hL0 := @hL 0
-  have hL1 := hL 1 ht
-  -- `F(0)` is uncorrelated with `F'(t)`: every term of the covariance series vanishes.
-  have hcov := (hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 1 h0 ht).unique
-    (hasSum_zero.congr_fun fun k ↦ by rcases k with _ | k <;> simp)
-  simp only [iteratedDeriv_zero, iteratedDeriv_one] at hL0 hL1 hcov
-  rw [covariance_congr_ae (ha'.ae_tsum_mul_pow_succ_eq_sub hc ht)
-    ((ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ (ha (k + 1)).memLp_two) hc).mono
-      fun ω hω ↦ hω t ht),
-    covariance_sub_left (hL0 ht) (hL0 h0) hL1, hcov, sub_zero]
-
-end ConstantCoefficient
 
 end TauCeti.Probability
