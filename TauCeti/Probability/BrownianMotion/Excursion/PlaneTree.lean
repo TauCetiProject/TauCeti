@@ -10,6 +10,8 @@ public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Contour
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.Probability.BrownianMotion.Excursion
 import Mathlib.Probability.HasLawExists
+import TauCeti.Analysis.SpecificLimits.NatMod
+import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.BrownianMotion.Excursion.Consistency
@@ -61,25 +63,14 @@ namespace PlaneTree
 
 variable {ι : Type*} {l : Filter ι} {n : ι → ℕ} {p : ℕ}
 
-/-- The time scales `2n` and `2n + 1` are equivalent. -/
-private theorem tendsto_two_mul_div_add_one (hn : Tendsto n l atTop) :
-    Tendsto (fun i ↦ (2 * n i : ℝ) / ((2 * n i + 1 : ℕ) : ℝ)) l (𝓝 1) := by
-  have h := (tendsto_natCast_div_add_atTop (1 : ℝ)).comp
-    (tendsto_id.const_mul_atTop' (two_pos (α := ℕ)) |>.comp hn)
-  exact h.congr fun i ↦ by simp
-
-private theorem tendsto_sqrt_two_mul_atTop : Tendsto (fun n : ℕ ↦ √(2 * n)) atTop atTop :=
-  Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
-
 /-- Times `k i r` at the proportions `t r < 1` of `2 n i` are eventually at most `2 n i`. -/
 private theorem eventually_forall_le_two_mul (hn : Tendsto n l atTop) {k : ι → Fin (p + 1) → ℕ}
     {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht1 : t (Fin.last p) < 1)
     (hk : ∀ r, Tendsto (fun i ↦ (k i r : ℝ) / (2 * n i)) l (𝓝 (t r))) :
-    ∀ᶠ i in l, ∀ r, k i r ≤ 2 * n i := by
-  refine eventually_all.2 fun r ↦ ?_
-  filter_upwards [(hk r).eventually_lt_const ((ht.monotone (Fin.le_last r)).trans_lt ht1),
-    hn.eventually_gt_atTop 0] with i hi hi0
-  exact_mod_cast ((div_lt_one (by positivity)).1 hi).le
+    ∀ᶠ i in l, ∀ r, k i r ≤ 2 * n i :=
+  eventually_all.2 fun r ↦ (Tendsto.eventually_lt_of_natCast_div (m := fun i ↦ 2 * n i)
+    (by simpa using hk r) ((ht.monotone (Fin.le_last r)).trans_lt ht1)
+    ((hn.eventually_gt_atTop 0).mono fun i hi ↦ by omega)).mono fun _ hi ↦ hi.le
 
 /-- **Local limits of the contour of a uniform plane tree.** Let `C` be the contour of a uniform
 plane tree with `n i + 1` vertices, where `n i → ∞`. Let `k i r / (2 n i) → t r` for times
@@ -99,7 +90,9 @@ theorem tendsto_pow_mul_uniformOn_real_contour_getD_eq (hn : Tendsto n l atTop)
   have h : Probability.IsSimpleRandomWalk P ξ := ⟨hξ, hind⟩
   have hn0 := hn.eventually_gt_atTop 0
   -- The time scale `2n` of the contour and the time scale `2n + 1` of the walk are equivalent.
-  have hratio := tendsto_two_mul_div_add_one hn
+  have hratio : Tendsto (fun i ↦ (2 * n i : ℝ) / ((2 * n i + 1 : ℕ) : ℝ)) l (𝓝 1) := by
+    simpa [Function.comp_def] using
+      (tendsto_natCast_div_add_atTop (1 : ℝ)).comp (hn.const_mul_atTop' two_pos)
   have hsqrt : Tendsto (fun i ↦ √(2 * n i) / √((2 * n i + 1 : ℕ) : ℝ)) l (𝓝 1) := by
     simpa only [Real.sqrt_div' _ (Nat.cast_nonneg _), Real.sqrt_one] using hratio.sqrt
   have hk' (r) : Tendsto (fun i ↦ (k i r : ℝ) / ((2 * n i + 1 : ℕ) : ℝ)) l (𝓝 (t r)) := by
@@ -121,12 +114,6 @@ theorem tendsto_pow_mul_uniformOn_real_contour_getD_eq (hn : Tendsto n l atTop)
   simp only [preimage_ofPred_eq, Nat.cast_inj] at hlaw
   rw [hlaw, ← mul_assoc, ← mul_pow, div_mul_div_cancel₀ (by positivity)]
 
-/-- The parities of the times are negligible at the scale `√(2n)`. -/
-private theorem tendsto_mod_two_div_sqrt (k : ℕ → ℕ) :
-    Tendsto (fun n : ℕ ↦ ((k n % 2 : ℕ) : ℝ) / √(2 * n)) atTop (𝓝 0) :=
-  tendsto_bdd_div_atTop_nhds_zero (b := 0) (B := 2) (.of_forall fun n ↦ Nat.cast_nonneg _)
-    (.of_forall fun n ↦ by exact_mod_cast (Nat.mod_lt _ two_pos).le) tendsto_sqrt_two_mul_atTop
-
 /-- The local limits of the halves of the heights, at the lattice points next to a point `x` with
 positive coordinates. -/
 private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos {k : ℕ → Fin (p + 1) → ℕ}
@@ -138,19 +125,21 @@ private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos {k : ℕ
         {T | (fun r ↦ ((T.contour.getD (k n r) 0 / 2 : ℕ) : ℤ)) =
           fun r ↦ ⌊(x r - (k n r % 2 : ℕ) / √(2 * n)) / (2 / √(2 * n))⌋}) atTop
       (𝓝 (excursionDensity t x)) := by
+  have hsqrt : Tendsto (fun n : ℕ ↦ √(2 * n)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
   set a : ℕ → Fin (p + 1) → ℝ := fun n r ↦ (k n r % 2 : ℕ) / √(2 * n)
   set L : ℕ → Fin (p + 1) → ℤ := fun n r ↦ ⌊(x r - a n r) / (2 / √(2 * n))⌋
   -- The lattice points next to `x` are heights `y n r / √(2n)` with the parity of `k n r`.
   set y : ℕ → Fin (p + 1) → ℕ := fun n r ↦ 2 * (L n r).toNat + k n r % 2
   have hL : ∀ᶠ n in atTop, ∀ r, ((L n r).toNat : ℤ) = L n r := by
-    refine eventually_all.2 fun r ↦
-      ((tendsto_mod_two_div_sqrt (k · r)).eventually_lt_const (hx r)).mono fun n hn ↦ ?_
+    refine eventually_all.2 fun r ↦ ((hsqrt.natCast_mod_div_nhds_zero (k · r)
+      two_ne_zero).eventually_lt_const (hx r)).mono fun n hn ↦ ?_
     exact Int.toNat_of_nonneg <|
       Int.floor_nonneg.2 (div_nonneg (sub_nonneg.2 hn.le) (by positivity))
   have hy (r) : Tendsto (fun n : ℕ ↦ (y n r : ℝ) / √(2 * n)) atTop (𝓝 (x r)) := by
     refine (tendsto_add_mul_floor_sub_div (a := fun n ↦ a n r)
-      ((tendsto_sqrt_two_mul_atTop.eventually_gt_atTop 0).mono fun n hn ↦ (div_pos two_pos hn).ne')
-      (tendsto_sqrt_two_mul_atTop.const_div_atTop 2) (x r)).congr' ?_
+      ((hsqrt.eventually_gt_atTop 0).mono fun n hn ↦ (div_pos two_pos hn).ne')
+      (hsqrt.const_div_atTop 2) (x r)).congr' ?_
     filter_upwards [hL] with n hn
     have hr : ((L n r).toNat : ℝ) = L n r := by exact_mod_cast hn r
     simp only [y, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, hr, a, L]
@@ -183,12 +172,14 @@ private theorem ae_tendsto_inv_prod_mul_uniformOn_real_contour_getD {k : ℕ →
   by_cases hpos : ∀ r, 0 < x r
   · rw [indicator_of_mem (mem_univ_pi.2 hpos)]
     exact tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos ht ht0 ht1 hk hpos
+  have hsqrt : Tendsto (fun n : ℕ ↦ √(2 * n)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
   obtain ⟨r, hr⟩ := not_forall.1 hpos
   rw [indicator_of_notMem fun h ↦ hr (mem_univ_pi.1 h r)]
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [tendsto_sqrt_two_mul_atTop.eventually_gt_atTop 0,
-    (tendsto_mod_two_div_sqrt (k · r)).eventually_const_lt ((hx r).lt_of_le (not_lt.1 hr))]
-    with n hn0 hn
+  filter_upwards [hsqrt.eventually_gt_atTop 0,
+    (hsqrt.natCast_mod_div_nhds_zero (k · r) two_ne_zero).eventually_const_lt
+      ((hx r).lt_of_le (not_lt.1 hr))] with n hn0 hn
   have hneg : ⌊(x r - (k n r % 2 : ℕ) / √(2 * n)) / (2 / √(2 * n))⌋ < 0 :=
     Int.floor_lt_zero.2 (div_neg_of_neg_of_pos (sub_neg.2 hn) (by positivity))
   have hempty : {T : PlaneTree Unit | (fun r ↦ ((T.contour.getD (k n r) 0 / 2 : ℕ) : ℤ)) =
@@ -216,11 +207,13 @@ private theorem tendstoInDistribution_contour_getD {k : ℕ → Fin (p + 1) → 
   -- As a law on `ℝ^(p + 1)`, the law of `Z` has a density that vanishes outside `(0, ∞)^(p + 1)`.
   rw [← withDensity_indicator (.univ_pi fun _ ↦ measurableSet_Ioi)] at hZ
   simp only [← Function.comp_def ENNReal.ofReal, indicator_comp_of_zero ENNReal.ofReal_zero] at hZ
+  have hsqrt : Tendsto (fun n : ℕ ↦ √(2 * n)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
   have h := Probability.tendstoInDistribution_of_localLimit_lattice
     (a := fun n r ↦ (k n r % 2 : ℕ) / √(2 * n)) (h := fun n _ ↦ 2 / √(2 * n))
     (Y := fun n (T : PlaneTree Unit) r ↦ (T.contour.getD (k n r) 0 / 2 : ℕ))
     (fun n ↦ Measurable.of_discrete.aemeasurable)
-    (fun _ ↦ tendsto_sqrt_two_mul_atTop.const_div_atTop 2)
+    (fun _ ↦ hsqrt.const_div_atTop 2)
     (ae_tendsto_inv_prod_mul_uniformOn_real_contour_getD ht ht0 ht1 hk) hZ
   refine h.congr' (fun n ↦ Measurable.of_discrete.aemeasurable) ?_ .rfl
   filter_upwards [eventually_forall_le_two_mul tendsto_id ht ht1 hk] with n hkn
@@ -248,7 +241,7 @@ private theorem tendstoInDistribution_uniformOn_contourFunction_apply {s : Fin (
   refine (tendstoInDistribution_contour_getD (k := fun n r ↦ ⌊(2 * n : ℝ) * s r⌋₊)
     (fun r ↦ ?_) hZ).of_dist_le (c := fun n ↦ (√(2 * n))⁻¹)
     (fun n ↦ Measurable.of_discrete.aemeasurable) (.of_forall fun n ↦ ?_)
-    (tendsto_inv_atTop_zero.comp tendsto_sqrt_two_mul_atTop)
+    (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp hn))
   · simpa only [mul_comm, Function.comp_def] using
       (tendsto_nat_floor_mul_div_atTop (s r).property.1).comp hn
   · filter_upwards [ae_size_eq_uniformOn (n + 1)] with T hT
