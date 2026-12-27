@@ -333,21 +333,17 @@ theorem wittPartialNorm_twistedConj (h : Fin (m + 1) → GL (Fin n) (Localizatio
       h 0 * wittPartialNorm r b i * (wittFrobeniusGL p (Fin n) (r * i) k
         (h ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i)))⁻¹ := by
   let σ : Monoid.End (GL (Fin n) (Localization.Away (p : 𝕎 k))) := wittFrobeniusGL p (Fin n) r k
-  -- Continue `h` by `h 0` and cut it off after the entry `i`, so that the factors telescope.
-  let ζ (j : Fin (i + 1)) : Fin (m + 1) :=
-    (Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) (j.castLE i.is_lt)
-  have hζ (j : Fin i) : ζ j.castSucc = j.castLE i.is_le :=
-    Fin.snoc_castSucc (α := fun _ ↦ Fin (m + 1)) 0 id (j.castLE i.is_le)
-  have hζ' (j : Fin i) : ζ j.succ = finRotate (m + 1) (j.castLE i.is_le) :=
-    (Fin.snoc_self_zero_succ id (j.castLE i.is_le)).trans (finRotate_apply _).symm
-  have hζ₀ : ζ 0 = 0 := Fin.snoc_apply_zero _ _
-  have key := familyTwistedProd_mul_mul_map_inv (fun _ ↦ σ) (h ∘ ζ) (Fin.take i i.is_le b)
-  simp only [Monoid.End.familyTwistedProd_const, Fin.partialProd_const, Function.comp_apply, hζ,
-    hζ', hζ₀, Fin.val_last, Monoid.End.coe_pow] at key
-  rw [← iterate_wittFrobeniusGL]
-  refine Eq.trans (congrArg σ.twistedProd (funext fun j ↦ ?_)) key
-  rw [Fin.take_apply, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply]
-  exact congrArg (_ * ·⁻¹) (cyclicShift_apply _ _ _)
+  have key := familyTwistedProd_take_mul_mul_cyclicShift_inv (fun _ ↦ σ) h b i
+  have hσ : Fin.take i i.is_le (fun _ : Fin (m + 1) ↦ σ) = fun _ ↦ σ :=
+    funext fun _ ↦ Fin.take_apply _ _ _ _
+  have hh : (Fin.snoc h (h 0) : Fin (m + 2) → _) i =
+      h ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i) :=
+    (congrFun (Fin.comp_snoc h id 0) i).symm
+  rw [hσ, Monoid.End.familyTwistedProd_const, Monoid.End.familyTwistedProd_const,
+    Fin.partialProd_const, Monoid.End.coe_pow, hh] at key
+  rw [wittPartialNorm, wittPartialNorm, ← iterate_wittFrobeniusGL]
+  -- `σ` is `wittFrobeniusGL`, regarded as an element of `Monoid.End`.
+  exact key
 
 /-- **Compatibility with changes of framing.** The norm chain carries the translation of `Λ_i` by
 `h_i`, for each `i`, to the translation of all the lattices of the chain by `h₀`. -/

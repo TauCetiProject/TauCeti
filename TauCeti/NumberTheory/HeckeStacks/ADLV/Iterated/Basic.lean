@@ -219,7 +219,9 @@ theorem wittIteratedSphericalLocusToBounded_comp_ι
       (wittIteratedSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0 :=
   Subfunctor.lift_ι _ _
 
-/-- The map to `X_{≤ Σ μ_i}(b)` sends a chain to its first lattice. -/
+/-- The map to `X_{≤ Σ μ_i}(b)` sends a chain to its first lattice. The lemma is tagged `simp↓`
+because `simp` otherwise first rewrites the type of the chain, and then the lemma does not apply. -/
+@[simp↓]
 theorem coe_wittIteratedSphericalLocusToBounded_app
     (hμ : Pairwise fun i j ↦ Monovary (μ i) (μ j))
     (Λ : (wittIteratedSphericalLocus r b μ).toFunctor.obj S) :

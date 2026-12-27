@@ -128,7 +128,6 @@ def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i
   app _ := ↾fun x ↦ x i
 
 /-- The entrywise map of tuples given by a family of morphisms of functors. -/
-@[expose]
 def piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) : pi F ⟶ pi G where
   app _ := ↾fun x i ↦ (α i).app _ (x i)
   naturality _ _ f := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.Tuple.Take
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Tuple
 public import TauCeti.Algebra.Group.Pi.Lemmas
 public import TauCeti.GroupTheory.TwistedConjClasses
@@ -56,7 +57,8 @@ conjugation on `H`, which can have more classes.
 * `Monoid.End.familyTwistedProd_const`: for a constant family `σ`, the twisted product is
   `MonoidHom.twistedProd`. The composite is then `σ ^ d` by `Fin.partialProd_const`.
 * `TauCeti.familyTwistedProd_mul_mul_cyclicShift_inv`: the twisted product carries
-  `F`-twisted conjugation by `g` to `τ`-twisted conjugation by `g 0`.
+  `F`-twisted conjugation by `g` to `τ`-twisted conjugation by `g 0`. For the twisted product of the
+  first `i` entries, see `TauCeti.familyTwistedProd_take_mul_mul_cyclicShift_inv`.
 * `TauCeti.existsUnique_mul_mul_cyclicShift_inv_eq`: each `h` which conjugates `N b` to `N c` is the
   entry `g 0` of exactly one `g` which conjugates `b` to `c`.
 * `TauCeti.map_cyclicShiftTwistedConjClassesEquiv`: the bijection of classes is natural for families
@@ -220,6 +222,25 @@ theorem familyTwistedProd_mul_mul_map_inv {n : ℕ} (θ : Fin n → Monoid.End H
 
 variable {n : ℕ} {θ : Fin (n + 1) → Monoid.End H} {τ : H →* H}
 
+variable (θ) in
+/-- The twisted product of the first `i` entries, after twisted conjugation by `g` for the cyclic
+shift: it changes by `g 0` on the left and by `g i` on the right, where `g (n + 1)` means `g 0`. -/
+theorem familyTwistedProd_take_mul_mul_cyclicShift_inv (g b : Fin (n + 1) → H) (i : Fin (n + 2)) :
+    familyTwistedProd (Fin.take i i.is_le θ) (Fin.take i i.is_le (g * b * (cyclicShift θ g)⁻¹)) =
+      g 0 * familyTwistedProd (Fin.take i i.is_le θ) (Fin.take i i.is_le b) *
+        (Fin.partialProd θ i ((Fin.snoc g (g 0) : Fin (n + 2) → H) i))⁻¹ := by
+  -- Continue `g` by `g 0` at the position `n + 1`, so that the factors telescope.
+  have h := familyTwistedProd_mul_mul_map_inv (Fin.take i i.is_le θ)
+    (Fin.take (i + 1) i.is_lt (Fin.snoc g (g 0) : Fin (n + 2) → H)) (Fin.take i i.is_le b)
+  have hθ : Fin.partialProd (Fin.take i i.is_le θ) (Fin.last i) = Fin.partialProd θ i := by
+    rw [Fin.partialProd_last_eq_prod_ofFn, Fin.ofFn_take_eq_take_ofFn, Fin.partialProd]
+  have hcast (j : Fin i) : j.castSucc.castLE i.is_lt = (j.castLE i.is_le).castSucc := Fin.ext rfl
+  have hlast : (Fin.last i).castLE i.is_lt = i := Fin.ext rfl
+  simp only [Fin.take_apply, hcast, Fin.castLE_succ, Fin.castLE_zero, hlast, hθ, Fin.snoc_castSucc,
+    Fin.snoc_self_zero_succ, Fin.snoc_apply_zero] at h
+  refine Eq.trans (congrArg _ (funext fun j ↦ ?_)) h
+  rw [Fin.take_apply, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply, finRotate_apply]
+
 /-- Let `τ` be the composite of the `θ i` around the cycle. The twisted product carries twisted
 conjugation by `g` for the cyclic shift to twisted conjugation by `g 0` for `τ`. -/
 theorem familyTwistedProd_mul_mul_cyclicShift_inv (hτ : Fin.partialProd θ (Fin.last (n + 1)) = τ)
@@ -227,11 +248,11 @@ theorem familyTwistedProd_mul_mul_cyclicShift_inv (hτ : Fin.partialProd θ (Fin
     familyTwistedProd θ (g * b * (cyclicShift θ g)⁻¹) =
       g 0 * familyTwistedProd θ b * (τ (g 0))⁻¹ := by
   subst hτ
-  -- Continue `g` by `g 0` at the position `n + 1`, so that the factors telescope.
-  have h := familyTwistedProd_mul_mul_map_inv θ (Fin.snoc g (g 0) : Fin (n + 2) → H) b
-  simp only [Fin.snoc_castSucc, Fin.snoc_self_zero_succ, Fin.snoc_last, Fin.snoc_apply_zero] at h
-  refine Eq.trans (congrArg _ (funext fun i ↦ ?_)) h
-  rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply, finRotate_apply]
+  have h := familyTwistedProd_take_mul_mul_cyclicShift_inv θ g b (Fin.last (n + 1))
+  rw [Fin.snoc_last] at h
+  simp only [Fin.val_last, Fin.take_eq_self] at h
+  -- The composite is an element of `Monoid.End H` in `h` and a homomorphism `H →* H` in the goal.
+  exact h
 
 /-- A tuple `u` which conjugates `b` to `c` step by step is determined by its last entry, and this
 entry is arbitrary. -/
