@@ -102,6 +102,19 @@ theorem inChart_smul (r : ℝ) (A : EndomorphismField I n M) (x : M) (z : E) :
   ext v
   simp [inChart, ContinuousLinearMap.inCoordinates]
 
+/-- On the chart target, the chart expression is multiplicative in the field. -/
+theorem inChart_mul (A B : EndomorphismField I n M) (x : M) {z : E}
+    (hz : z ∈ (extChartAt I x).target) :
+    (A * B).inChart x z = A.inChart x z * B.inChart x z :=
+  ContinuousLinearMap.inCoordinates_comp _ _
+    (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz)
+
+/-- On the chart target, the unit field reads as the identity. -/
+theorem inChart_one (x : M) {z : E} (hz : z ∈ (extChartAt I x).target) :
+    (1 : EndomorphismField I n M).inChart x z = 1 :=
+  ContinuousLinearMap.inCoordinates_id
+    (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz)
+
 /-- The chart expression of a `Cⁿ` endomorphism field is `Cⁿ` on the chart target. -/
 theorem contDiffOn_inChart (A : EndomorphismField I n M) (x : M) :
     ContDiffOn ℝ n (A.inChart x) (extChartAt I x).target := by
