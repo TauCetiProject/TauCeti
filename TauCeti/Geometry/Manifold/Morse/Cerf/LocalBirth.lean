@@ -17,6 +17,8 @@ level of the functions alone. Two functions `f₀` and `f₁` on a manifold `M` 
 (`TauCeti.IsLocalBirth`) when they agree outside a closed set `K`, both map `K` into a band
 `(a, b)`, `f₀` has no critical value in this band, and the critical points of `f₁` with value in it
 are two distinct points `r` and `s`. Read from `f₁` to `f₀`, this is the death of the pair.
+Local births at the transversally crossed birth–death points of a family are constructed in
+`TauCeti.Geometry.Manifold.Morse.Cerf.Splice`.
 
 The critical points of `f₀` are then those of `f₁` other than `r` and `s`
 (`TauCeti.IsLocalBirth.criticalPointsEquiv`), with the same values

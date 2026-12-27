@@ -44,10 +44,17 @@ So harmonicity at a vertex of `V_m` passes from level `m` to level `m + 1`
 (`harmonicAt_levelNetwork_succ_of_rule`), and the new vertices are harmonic
 (`harmonicAt_levelNetwork_succ_of_rule_of_notMem`). These are the two steps showing that a
 function following the rule at every level is harmonic at every level at the vertices outside `V_0`
-(Kigami, Lemma 4.5 and Corollary 6.14). For functions with a Laplacian, the limit of `E_m(u, v)` as
-`m → ∞` is the energy form `E(u, v)` that appears in the Gauss–Green formula, and
-`energyForm_succ_of_rule` is the consistency step of a level-by-level solution of Poisson's
-equation.
+(Kigami, Lemma 4.5 and Corollary 6.14).
+
+Extending `u` by the rule (`ruleExtension`) from level to level writes `E_m(u, v)` as a level form
+`E_n(h, v)` of any finer level `n`, where `h` agrees with `u` on `V_m` and has values between the
+least and the greatest value of `u` there (`exists_eqOn_mapsTo_energyForm_eq`). This expresses the
+Laplacian of level `m` at a vertex as a combination of the Laplacians of level `n` with weights in
+`[0, 1]`.
+
+For functions with a Laplacian, the limit of `E_m(u, v)` as `m → ∞` is the energy form `E(u, v)`
+that appears in the Gauss–Green formula, and `energyForm_succ_of_rule` is the consistency step of a
+level-by-level solution of Poisson's equation.
 
 ## Main definitions
 
@@ -59,9 +66,13 @@ equation.
 * `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
 * `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
   follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
+* `TauCeti.SierpinskiGasket.energy_succ_add_of_rule`: `E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)` for
+  such a `v` and every `g` vanishing on `V_m`.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
   `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
   of such a function at the old and at the new vertices.
+* `TauCeti.SierpinskiGasket.exists_eqOn_mapsTo_energyForm_eq`: a level form `E_m(u, ·)` is a level
+  form `E_n(h, ·)` at every level `n ≥ m`, with `h` an extension of `u` with no larger range.
 
 ## References
 
@@ -258,6 +269,16 @@ theorem energyForm_succ_of_rule_left (u : Plane → ℝ) :
     energyForm (m + 1) v u = energyForm m v u := by
   rw [energyForm_comm, energyForm_succ_of_rule hv, energyForm_comm]
 
+/-- **The energy added by leaving the rule at the new vertices.** If `v` follows the
+`(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1` and `g` vanishes on `V_m`, then
+`E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)`: `v` and `g` are orthogonal for the level form of level
+`m + 1`. -/
+theorem energy_succ_add_of_rule {g : Plane → ℝ} (hg : Set.EqOn g 0 (vertices m)) :
+    energy (m + 1) (v + g) = energy m v + energy (m + 1) g := by
+  rw [energy_add, ← energyForm_eq_sum_edges, (energy_succ_eq_iff m v).2 hv,
+    energyForm_succ_of_rule_left hv, energyForm_congr (Set.eqOn_refl v _) hg, map_zero, mul_zero,
+    add_zero]
+
 /-- **The rule preserves the Laplacian at the old vertices.** If `v` follows the
 `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`, then at every vertex `x` of level `m` its
 Laplacians in the level networks of levels `m + 1` and `m` agree. In terms of the level sums, the
@@ -310,5 +331,22 @@ level-`m` form of `u` against `v`. -/
 theorem energyForm_succ_ruleExtension_right (m : ℕ) (u v : Plane → ℝ) :
     energyForm (m + 1) u (ruleExtension m v) = energyForm m u v := by
   rw [energyForm_comm, energyForm_succ_ruleExtension_left, energyForm_comm]
+
+/-- **Level forms at a coarse level are level forms at every finer level.** For `m ≤ n`, the values
+of `u` on `V_m` extend to a function `h` with `E_n(h, v) = E_m(u, v)` for every `v`, whose values
+on `V_n` stay in any prescribed convex set containing the values of `u` on `V_m`. For the
+indicator of a vertex `x` of level `m` and the interval `[0, 1]`, `h` is on `V_n` the piecewise
+harmonic tent function at `x`. -/
+theorem exists_eqOn_mapsTo_energyForm_eq {m n : ℕ} (hmn : m ≤ n) {u : Plane → ℝ} {s : Set ℝ}
+    (hs : Convex ℝ s) (hu : Set.MapsTo u (vertices m) s) :
+    ∃ h : Plane → ℝ, Set.EqOn h u (vertices m) ∧ Set.MapsTo h (vertices n) s ∧
+      ∀ v, energyForm n h v = energyForm m u v := by
+  induction n, hmn using Nat.le_induction with
+  | base => exact ⟨u, Set.eqOn_refl u _, hu, fun _ ↦ rfl⟩
+  | succ n hmn ih =>
+    obtain ⟨h, hu, hs', hE⟩ := ih
+    exact ⟨ruleExtension n h,
+      ((eqOn_ruleExtension n h).mono (monotone_vertices hmn)).trans hu,
+      mapsTo_ruleExtension hs hs', fun v ↦ by rw [energyForm_succ_ruleExtension_left, hE]⟩
 
 end TauCeti.SierpinskiGasket

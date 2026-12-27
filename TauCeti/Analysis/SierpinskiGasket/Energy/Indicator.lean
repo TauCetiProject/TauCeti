@@ -26,7 +26,8 @@ Two consequences concern the theory of the energy `E(f) = lim E_m(f)`.
   continuously to the gasket when its energy is not finite.
 * Changing a function that follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1` by
   `t` at one new vertex adds exactly `4 (5/3)^(m+1) t^2` to its level-`(m + 1)` energy
-  (`energy_succ_add_single_of_rule`), because the function is harmonic there.
+  (`energy_succ_add_single_of_rule`), because the function is orthogonal to every function
+  vanishing at the old vertices (`energy_succ_add_of_rule`).
 
 ## References
 
@@ -142,13 +143,9 @@ theorem energy_succ_add_single_of_rule {v : Plane → ℝ}
         1 / 5 * v (sierpinskiIFS.wordMap (List.ofFn w) (corner i)))
     (hx₁ : x ∈ vertices (m + 1)) (hx : x ∉ vertices m) (t : ℝ) :
     energy (m + 1) (v + Pi.single x t) = energy m v + 4 * (5 / 3) ^ (m + 1) * t ^ 2 := by
-  have hs : (Pi.single x t : Plane → ℝ) = t • Pi.single x 1 := by
-    simp [← Pi.single_smul']
-  have h0 : energyForm (m + 1) (Pi.single x t) v = 0 := by
-    rw [hs, map_smul, LinearMap.smul_apply, energyForm_succ_of_rule hv,
-      energyForm_single_left_of_notMem hx, smul_zero]
-  rw [energy_add, ← energyForm_eq_sum_edges, energyForm_comm, h0, (energy_succ_eq_iff m v).2 hv,
+  have hg : EqOn (Pi.single x t : Plane → ℝ) 0 (vertices m) := fun y hy ↦ by
+    rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hy hx), Pi.zero_apply]
+  rw [energy_succ_add_of_rule hv hg,
     energy_single_of_notMem_vertices_zero hx₁ fun h ↦ hx (monotone_vertices (Nat.zero_le m) h)]
-  ring
 
 end TauCeti.SierpinskiGasket
