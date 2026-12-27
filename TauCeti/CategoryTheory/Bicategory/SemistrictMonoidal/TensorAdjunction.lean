@@ -22,7 +22,7 @@ Preservation of adjunctions by 2-functors is described in Lack, A 2-Categories C
 Section 2.1, printed pages 9–10. The formulas below are derived from the landed tensor API.
 -/
 
-@[expose] public section
+public section
 
 universe w v u
 
