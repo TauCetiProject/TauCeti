@@ -103,28 +103,31 @@ theorem primeCountAP_sub_eq_of_thetaAP (q : ℕ) (a : ZMod q) {A B D : ℝ → �
     (intervalIntegrable_div_mul_log_sq hu hx hAc.intervalIntegrable)]
   linarith
 
-/-- Exact centered Abel formula. The contribution of the possible prime at the lower
-cutoff cancels, leaving only the normalization of the logarithmic integral. -/
-theorem primeCountAP_sub_logIntegral_div_totient_sub_eq (q : ℕ) (a : ZMod q)
-    {x : ℝ} (hx : 1 < x) :
-    (primeCountAP q a x : ℝ) - logIntegral x / q.totient -
-      (thetaAP q a x - x / q.totient) / Real.log x =
-        2 / q.totient / Real.log 2 +
-          ∫ t in 2..x, (thetaAP q a t - t / q.totient) / (t * Real.log t ^ 2) := by
+/-- Center at any constant density. Keeping the term at `u` separates all
+dependence on primes below the starting point of a Chebyshev estimate. -/
+theorem primeCountAP_sub_mul_logIntegral_sub_eq (q : ℕ) (a : ZMod q) (d : ℝ)
+    {u x : ℝ} (hu : 1 < u) (hx : 1 < x) :
+    (primeCountAP q a x : ℝ) - d * logIntegral x - (thetaAP q a x - d * x) / log x =
+      (primeCountAP q a u : ℝ) - d * logIntegral u - (thetaAP q a u - d * u) / log u +
+        ∫ t in u..x, (thetaAP q a t - d * t) / (t * log t ^ 2) := by
   have hB {t : ℝ} (ht : 1 < t) :
-      HasDerivAt (fun y ↦ logIntegral y / q.totient) (1 / q.totient / Real.log t) t := by
-    convert (TauCeti.Real.hasDerivAt_logIntegral ht).div_const (q.totient : ℝ)
-      using 1
-    ring
-  have h := primeCountAP_sub_eq_of_thetaAP q a (A := fun t ↦ t / q.totient)
-    (B := fun t ↦ logIntegral t / q.totient) (D := fun _ ↦ 1 / q.totient)
-    one_lt_two hx (by fun_prop)
-    (fun _ ht ↦ (hB ((lt_min one_lt_two hx).trans_le ht.1)).continuousAt.continuousWithinAt)
-    (fun t _ ↦ (hasDerivAt_id' t).div_const _)
-    (fun _ ht ↦ hB ((lt_min one_lt_two hx).trans ht.1))
-  rw [TauCeti.Real.logIntegral_two, zero_div, thetaAP_two_eq_primeCountAP_mul_log,
-    sub_div _ _ (Real.log 2), mul_div_cancel_right₀ _ (Real.log_pos one_lt_two).ne'] at h
-  linarith
+      HasDerivAt (fun y ↦ d * logIntegral y) (d / log t) t := by
+    simpa [div_eq_mul_inv] using (TauCeti.Real.hasDerivAt_logIntegral ht).const_mul d
+  have h := primeCountAP_sub_eq_of_thetaAP q a (A := fun t ↦ d * t)
+    (B := fun t ↦ d * logIntegral t) (D := fun _ ↦ d)
+    hu hx (by fun_prop)
+    (fun _ ht ↦ (hB ((lt_min hu hx).trans_le ht.1)).continuousAt.continuousWithinAt)
+    (fun t _ ↦ by simpa using (hasDerivAt_id' t).const_mul d)
+    (fun _ ht ↦ hB ((lt_min hu hx).trans ht.1))
+  linarith only [h]
+
+/-- The contribution of the prime two cancels, even for a class containing two. -/
+theorem primeCountAP_sub_mul_logIntegral_sub_two (q : ℕ) (a : ZMod q) (d : ℝ) :
+    (primeCountAP q a 2 : ℝ) - d * logIntegral 2 - (thetaAP q a 2 - d * 2) / log 2 =
+      2 * d / log 2 := by
+  rw [TauCeti.Real.logIntegral_two, thetaAP_two_eq_primeCountAP_mul_log, sub_div,
+    mul_div_cancel_right₀ _ (Real.log_pos one_lt_two).ne']
+  ring
 
 /-- Transfer a Chebyshev error majorized by `ε A + δ` to an error for the prime count.
 If `A` and `B` are primitives of the same density before and after division by `log`, the
