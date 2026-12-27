@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Torsor.Defs
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import Mathlib.CategoryTheory.Endomorphism
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
 # Morphisms in a groupoid form a torsor under the vertex group
@@ -18,30 +18,59 @@ free and transitive: two morphisms `f g : X ⟶ Y` differ by the unique endomorp
 `f /ₛ g = g⁻¹ ≫ f` of `Y`. So whenever `X ⟶ Y` is nonempty it is a torsor under the vertex group
 `End Y` (`CategoryTheory.End.torsorRight`).
 
-## Main results
-
-* `torsorRight` gives the torsor on an inhabited hom type in a groupoid.
-* `precompEndHom` transports inverse frames by precomposition for each subgroup of the
-  vertex group, including on empty fibres.
-* `existsUnique_precomp_of_equivariant` recovers the unique comparison arrow from an
-  equivariant map on an inhabited fibre.
-* `nonempty_orbitRelQuotient_iff` identifies the support of the orbit spaces.
-
-## References
-
-P. Scholze and J. Weinstein, *Berkeley Lectures on p-adic Geometry* (2020),
-Proposition 23.3.3, for the trivialization torsor and its levels. Here we treat only
-the groupoid calculation on individual fibres.
-
 For the fundamental groupoid of a space this says that the homotopy classes of paths from `x` to
 `y` form a torsor under the fundamental group at `y`. Applied to the fundamental groupoid of a loop
 space, it says that the homotopy classes of null-homotopies of a contractible loop form a torsor
 under the second homotopy group.
+
+## Main results
+
+* `CategoryTheory.End.torsorRight` gives the torsor on a nonempty hom type in a groupoid.
+* `CategoryTheory.End.precompMulActionHom` bundles precomposition in any category.
+* `CategoryTheory.End.precompSubgroupMulActionHom_orbitRelQuotientMap_bijective`
+  identifies the orbits of morphisms into `Y` under a subgroup of `End Y` when the
+  source changes along an arrow of a groupoid.
+
+## References
+
+P. Scholze and J. Weinstein, *Berkeley Lectures on p-adic Geometry* (2020),
+Proposition 23.3.3, for the motivating example of trivializations modulo a subgroup.
 -/
 
 public section
 
 namespace CategoryTheory.End
+
+section Category
+
+variable {C : Type*} [Category C] {W X Y Z : C}
+
+/-- Precomposition by `a : Z ⟶ X` as an `End Y`-equivariant map `f ↦ a ≫ f`
+from `X ⟶ Y` to `Z ⟶ Y`. -/
+def precompMulActionHom (Y : C) (a : Z ⟶ X) : (X ⟶ Y) →[End Y] (Z ⟶ Y) where
+  toFun f := a ≫ f
+  map_smul' r f := by simp only [id_eq, End.smul_right, Category.assoc]
+
+@[simp]
+theorem precompMulActionHom_apply (a : Z ⟶ X) (f : X ⟶ Y) :
+    precompMulActionHom Y a f = a ≫ f := (rfl)
+
+/-- Precomposition by the identity is the identity equivariant map. -/
+@[simp]
+theorem precompMulActionHom_id (Y : C) :
+    precompMulActionHom Y (𝟙 X) = MulActionHom.id (End Y) := by
+  ext f
+  simp only [precompMulActionHom_apply, MulActionHom.id_apply, Category.id_comp]
+
+/-- Precomposition reverses the order of composition. -/
+@[simp]
+theorem precompMulActionHom_comp (Y : C) (b : W ⟶ Z) (a : Z ⟶ X) :
+    precompMulActionHom Y (b ≫ a) =
+      (precompMulActionHom Y b).comp (precompMulActionHom Y a) := by
+  ext f
+  simp only [precompMulActionHom_apply, MulActionHom.comp_apply, Category.assoc]
+
+end Category
 
 variable {C : Type*} [Groupoid C] {X Y : C}
 
@@ -60,58 +89,36 @@ instance torsorRight [Nonempty (X ⟶ Y)] : Torsor (End Y) (X ⟶ Y) where
   sdiv_smul' f g := by simp [End.smul_right]
   smul_sdiv' r f := by ext; simp [End.smul_right]
 
-variable {Z W : C}
+variable {Z : C}
 
-/-- Precomposition of inverse frames is equivariant for every subgroup of the vertex group. -/
-def precompEndHom (K : Subgroup (End Y)) (a : Z ⟶ X) :
-    (X ⟶ Y) →ₑ[(id : K → K)] (Z ⟶ Y) where
-  toFun f := a ≫ f
-  map_smul' k f := by
-    simp only [id_eq, Subgroup.smul_def, End.smul_right, Category.assoc]
+/-- Precomposition `f ↦ a ≫ f` from `X ⟶ Y` to `Z ⟶ Y`, with the action restricted
+to a subgroup `K` of the vertex group at `Y`. -/
+def precompSubgroupMulActionHom (K : Subgroup (End Y)) (a : Z ⟶ X) :
+    (X ⟶ Y) →[K] (Z ⟶ Y) where
+  toFun := precompMulActionHom Y a
+  map_smul' k f := (precompMulActionHom Y a).map_smul (k : End Y) f
 
-/-- Precomposition sends an inverse frame to its composite with the comparison arrow. -/
 @[simp]
-theorem precompEndHom_apply (K : Subgroup (End Y)) (a : Z ⟶ X) (f : X ⟶ Y) :
-    precompEndHom K a f = a ≫ f := (rfl)
+theorem precompSubgroupMulActionHom_apply (K : Subgroup (End Y)) (a : Z ⟶ X) (f : X ⟶ Y) :
+    precompSubgroupMulActionHom K a f = a ≫ f := (rfl)
 
-/-- The identity arrow acts by the identity on inverse frames. -/
-@[simp]
-theorem precompEndHom_id (K : Subgroup (End Y)) :
-    precompEndHom K (𝟙 X) = MulActionHom.id K := by
-  ext f
-  exact Category.id_comp f
-
-/-- Precomposition reverses the order of composition. -/
-@[simp]
-theorem precompEndHom_comp (K : Subgroup (End Y)) (b : W ⟶ Z) (a : Z ⟶ X) :
-    precompEndHom K (b ≫ a) = (precompEndHom K b).comp (precompEndHom K a) := by
-  ext f
-  exact Category.assoc b a f
-
-/-- On an inhabited fibre every equivariant map of inverse frames comes from a unique
-comparison arrow. The full vertex group acts here. -/
-theorem existsUnique_precomp_of_equivariant [Nonempty (X ⟶ Y)]
-    (φ : (X ⟶ Y) →ₑ[(id : End Y → End Y)] (Z ⟶ Y)) :
-    ∃! a : Z ⟶ X, ∀ f : X ⟶ Y, φ f = a ≫ f := by
-  obtain ⟨g⟩ := ‹Nonempty (X ⟶ Y)›
-  refine ⟨φ g ≫ inv g, ?_, ?_⟩
+/-- Precomposition by the inverse arrow inverts the map on morphisms. -/
+theorem precompSubgroupMulActionHom_bijective (K : Subgroup (End Y)) (a : Z ⟶ X) :
+    Function.Bijective (precompSubgroupMulActionHom K a) := by
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨precompSubgroupMulActionHom K (inv a), ?_, ?_⟩
   · intro f
-    calc
-      φ f = φ ((f /ₛ g) • g) := congrArg φ (sdiv_smul f g).symm
-      _ = (f /ₛ g) • φ g := map_smulₛₗ φ (f /ₛ g) g
-      _ = (φ g ≫ inv g) ≫ f := by simp only [smul_right, sdiv_asHom, Category.assoc]
-  · intro a ha
-    rw [ha g, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+    simp
+  · intro f
+    simp
 
-/-- At every subgroup level the orbit space is inhabited precisely when a frame exists. -/
-@[simp]
-theorem nonempty_orbitRelQuotient_iff (K : Subgroup (End Y)) :
-    Nonempty (MulAction.orbitRel.Quotient K (X ⟶ Y)) ↔ Nonempty (Y ≅ X) := by
-  constructor
-  · rintro ⟨q⟩
-    obtain ⟨f, _⟩ := Quotient.exists_rep q
-    exact ⟨(asIso f).symm⟩
-  · rintro ⟨e⟩
-    exact ⟨Quotient.mk _ e.inv⟩
+/-- An arrow `a : Z ⟶ X` in a groupoid identifies the `K`-orbits of morphisms
+`X ⟶ Y` with those of morphisms `Z ⟶ Y`, even when both hom types are empty. -/
+theorem precompSubgroupMulActionHom_orbitRelQuotientMap_bijective
+    (K : Subgroup (End Y)) (a : Z ⟶ X) :
+    Function.Bijective (precompSubgroupMulActionHom K a).orbitRelQuotientMap := by
+  have h := precompSubgroupMulActionHom_bijective K a
+  exact ⟨MulActionHom.orbitRelQuotientMap_injective _ h.1 (fun k ↦ ⟨k, rfl⟩),
+    MulActionHom.orbitRelQuotientMap_surjective _ h.2⟩
 
 end CategoryTheory.End
