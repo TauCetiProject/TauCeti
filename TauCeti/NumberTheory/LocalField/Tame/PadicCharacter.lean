@@ -288,16 +288,14 @@ theorem hasUnitProOrder_ker_inertiaPadicTameCharacter [Fact ℓ.Prime]
       (x := (τ ^ ℓ)⁻¹ * σ) (hker ▸ MonoidHom.mem_ker.2 ?_))
     rw [map_mul, map_inv, map_pow, inv_mul_eq_one]
     simpa using h
-  -- So an element of order `ℓ` would be in `W`, whose elements have `p`-power order.
-  have hx : ¬ ℓ ∣ Nat.card (D ⧸ N.toSubgroup) := fun hdvd ↦ by
-    obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' ℓ hdvd
-    have hxW : x ∈ W := by
-      refine (QuotientGroup.eq_one_iff x).1 (Finite.injective_iff_surjective.2 hsurj ?_)
-      simp only [one_pow, ← QuotientGroup.mk_pow, ← hx, pow_orderOf_eq_one, QuotientGroup.mk_one]
-    obtain ⟨n, hn⟩ := (hP.isPGroup_map_mk' N).exists_pow_pow_eq_one_map W.subtype ⟨x, hxW⟩
-    exact (Fact.out : ℓ.Prime).ne_one
-      (Nat.Coprime.eq_one_of_dvd (hℓ.pow_right n) (hx ▸ orderOf_dvd_of_pow_eq_one hn))
-  exact PadicInt.isUnit_natCast_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hx)
+  -- So the order of the quotient by `W` is prime to `ℓ`, and the order of `W` is a power of `p`.
+  have : Fact (ringChar 𝓀[K]).Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
+  rw [W.card_eq_card_quotient_mul_card_subgroup, Nat.cast_mul]
+  refine .mul (PadicInt.isUnit_natCast_of_coprime <| (Nat.Prime.coprime_iff_not_dvd Fact.out).2
+    fun hdvd ↦ ?_) ((hP.isPGroup_map_mk' N).isUnit_natCard (PadicInt.isUnit_natCast_of_coprime hℓ))
+  obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' ℓ hdvd
+  have hx1 : x = 1 := Finite.injective_iff_surjective.2 hsurj (by simp [← hx, pow_orderOf_eq_one])
+  exact (Fact.out : ℓ.Prime).ne_one (by rw [← hx, hx1, orderOf_one])
 
 /-! ### Tame inertia as a product of `ℓ`-adic integers -/
 
