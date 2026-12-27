@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.DiagonalAction
+public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -22,20 +26,31 @@ import TauCeti.LinearAlgebra.Submodule.EqOn
 An injective endomorphism has no generalized eigenvectors with eigenvalue `0`. The generalized
 eigenspaces of an endomorphism are independent (`Module.End.independent_maxGenEigenspace`), so
 whenever they span the space, for instance in finite dimension over an algebraically closed field
-(`Module.End.iSup_maxGenEigenspace_eq_top`), they form an internal direct sum and an endomorphism
-may be defined by prescribing a scalar on each of them. Spanning is all that is used, so the
-eigenspace projections are available whenever it holds, e.g. in finite dimension when the
+(`Module.End.iSup_maxGenEigenspace_eq_top`) or for a locally finite endomorphism over such a field
+(`LinearMap.IsLocallyFinite.iSup_maxGenEigenspace_eq_top`), they form an internal direct sum and an
+endomorphism may be defined by prescribing a scalar on each of them. Spanning is all that is used,
+so the eigenspace projections are available whenever it holds, e.g. in finite dimension when the
 characteristic (equivalently minimal) polynomial of the endomorphism splits over the base field.
 
 ## Main results
 
+* `Module.End.maxGenEigenspace_ne_bot_iff`: the scalars with a nonzero maximal generalized
+  eigenspace are the eigenvalues.
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
 * `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace`: an eigenvalue of the
   restriction of an endomorphism to the sum of its generalized eigenspaces for the scalars in a
   set `s` is an eigenvalue of the endomorphism lying in `s`.
+* `Module.End.isInternal_maxGenEigenspace_comp`: if the generalized eigenspaces span, then those for
+  the scalars `χ i` form an internal direct sum, for an injective family `χ` of scalars that
+  contains all eigenvalues.
+* `LinearMap.IsLocallyFinite.iSup_maxGenEigenspace_eq_top`: over an algebraically closed field, the
+  generalized eigenspaces of a locally finite endomorphism span.
 * `Module.End.isInternal_maxGenEigenspace`: over an algebraically closed field, the generalized
   eigenspaces form an internal direct sum.
+* `Module.End.finrank_iSup_maxGenEigenspace`: in finite dimension, the sum of the generalized
+  eigenspaces at the eigenvalues satisfying a predicate has as dimension the number of roots of the
+  characteristic polynomial satisfying it, counted with multiplicity.
 * `Module.End.scalarOn`: when the generalized eigenspaces of `F` span, the endomorphism acting on
   the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with
   `Module.End.scalarOn_of_iSup_eq_top`, `Module.End.scalarOn_apply`, `Module.End.scalarOn_one`,
@@ -51,6 +66,12 @@ public section
 namespace Module.End
 
 open Function
+
+/-- The maximal generalized eigenspace for `μ` is nonzero exactly when `μ` is an eigenvalue. -/
+theorem maxGenEigenspace_ne_bot_iff {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M]
+    {f : End K M} {μ : K} :
+    f.maxGenEigenspace μ ≠ ⊥ ↔ f.HasEigenvalue μ :=
+  hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos
 
 /-- An injective endomorphism has no generalized eigenvectors with eigenvalue `0`. -/
 theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [AddCommGroup M]
@@ -76,14 +97,63 @@ theorem HasEigenvalue.of_restrict_biSup_maxGenEigenspace {R M : Type*} [CommRing
   exact hasEigenvalue_iff.1 h <| eigenspace_restrict_eq_bot hf <|
     (f.independent_maxGenEigenspace.disjoint_biSup hν).mono_left eigenspace_le_maxGenEigenspace
 
+/-- Let the generalized eigenspaces of `f` span `M`, and let `χ` be an injective family of scalars
+whose range contains all eigenvalues of `f`. Then `M` is the internal direct sum of the generalized
+eigenspaces of `f` for the scalars `χ i`. -/
+theorem isInternal_maxGenEigenspace_comp {R M ι : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [IsTorsionFree R M] [DecidableEq ι] {f : End R M} {χ : ι → R}
+    (hχ : Injective χ) (hf : ⨆ μ, f.maxGenEigenspace μ = ⊤)
+    (h : ∀ μ, f.HasEigenvalue μ → μ ∈ Set.range χ) :
+    DirectSum.IsInternal fun i ↦ f.maxGenEigenspace (χ i) := by
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (f.independent_maxGenEigenspace.comp hχ) (eq_top_iff.2 (hf ▸ iSup_le fun μ ↦ ?_))
+  by_cases hμ : f.maxGenEigenspace μ = ⊥
+  · exact hμ.trans_le bot_le
+  · obtain ⟨i, rfl⟩ := h μ (maxGenEigenspace_ne_bot_iff.1 hμ)
+    exact le_iSup (fun i ↦ f.maxGenEigenspace (χ i)) i
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- Over an algebraically closed field, the generalized eigenspaces of a locally finite endomorphism
+span the space. -/
+theorem _root_.LinearMap.IsLocallyFinite.iSup_maxGenEigenspace_eq_top [IsAlgClosed K]
+    {f : End K V} (hf : LinearMap.IsLocallyFinite f) : ⨆ μ, f.maxGenEigenspace μ = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨W, hW, hWf, hv⟩ := LinearMap.isLocallyFinite_iff.1 hf v
+  have : Module.Finite K W := Module.Finite.iff_fg.2 hW
+  simpa using range_le_biSup_maxGenEigenspace_of_comp_eq (A := f.restrict hWf) (B := f)
+    (X := W.subtype) (S := Set.univ) (LinearMap.ext fun _ ↦ rfl) (fun _ _ ↦ Set.mem_univ _)
+    ⟨⟨v, hv⟩, rfl⟩
 
 /-- The generalized eigenspaces of an endomorphism of a finite-dimensional vector space over an
 algebraically closed field form an internal direct sum. -/
 theorem isInternal_maxGenEigenspace [IsAlgClosed K] [FiniteDimensional K V] [DecidableEq K]
     (F : End K V) : DirectSum.IsInternal fun μ ↦ F.maxGenEigenspace μ :=
-  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top F.independent_maxGenEigenspace
+  isInternal_maxGenEigenspace_comp (h := fun μ _ ↦ ⟨μ, rfl⟩) injective_id
     (iSup_maxGenEigenspace_eq_top F)
+
+/-- In finite dimension, the sum of the generalized eigenspaces of `F` at the eigenvalues
+satisfying `p` has as dimension the number of roots of the characteristic polynomial of `F`
+satisfying `p`, counted with multiplicity: the sum of the algebraic multiplicities of those
+eigenvalues. No splitting of the characteristic polynomial is needed. -/
+theorem finrank_iSup_maxGenEigenspace [FiniteDimensional K V] (F : End K V) (p : K → Prop)
+    [DecidablePred p] :
+    Module.finrank K ↥(⨆ (μ : K) (_ : p μ), F.maxGenEigenspace μ) =
+      Multiset.card (F.charpoly.roots.filter p) := by
+  classical
+  have hind : iSupIndep fun μ : K ↦ ⨆ (_ : p μ), F.maxGenEigenspace μ :=
+    F.independent_maxGenEigenspace.mono fun _ ↦ iSup_le fun _ ↦ le_rfl
+  have hcount (μ : K) : Module.finrank K ↥(⨆ (_ : p μ), F.maxGenEigenspace μ) =
+      (F.charpoly.roots.filter p).count μ := by
+    rw [Multiset.count_filter, Polynomial.count_roots]
+    split_ifs with h
+    · rw [iSup_pos h, LinearMap.finrank_maxGenEigenspace_eq]
+    · rw [iSup_neg h, finrank_bot]
+  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind,
+    finsum_congr hcount,
+    finsum_eq_sum_of_support_subset _ (s := (F.charpoly.roots.filter p).toFinset)
+      fun _ hμ ↦ Multiset.mem_toFinset.2 (Multiset.count_ne_zero.1 hμ),
+    Multiset.toFinset_sum_count_eq]
 
 open scoped Classical in
 /-- The endomorphism acting on the generalized `μ`-eigenspace of `F` by the scalar `s μ`, when the

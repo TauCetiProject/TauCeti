@@ -37,6 +37,8 @@ is an unbranched covering of it
 
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.eulerChar_eq_neg_ramificationDegree`:
   `χ(X) = -R(f)` over a target with `χ(Y) = 0`.
+* `TauCeti.RiemannSurface.FiniteHolomorphicMap.ramificationDegree_eq_zero_iff_eulerChar_eq_zero`:
+  `f` is unramified exactly when `χ(X) = 0`.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.one_le_genus`: the source has genus at least one.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.isCoveringMap_iff_eulerChar_eq_zero`: `f` is a
   covering map exactly when `χ(X) = 0`.
@@ -72,6 +74,13 @@ theorem eulerChar_eq_neg_ramificationDegree (hY : eulerChar Y = 0) :
     eulerChar X = -ramificationDegree f := by
   rw [f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree, hY, mul_zero, zero_sub]
 
+/-- A finite holomorphic map from a compact Riemann surface to a surface of Euler characteristic
+zero is unramified exactly when its source also has Euler characteristic zero. -/
+theorem ramificationDegree_eq_zero_iff_eulerChar_eq_zero (hY : eulerChar Y = 0) :
+    ramificationDegree f = 0 ↔ eulerChar X = 0 := by
+  rw [f.eulerChar_eq_neg_ramificationDegree hY]
+  omega
+
 include f in
 /-- A compact Riemann surface with a finite holomorphic map to a surface of Euler characteristic
 zero has genus at least one. -/
@@ -84,8 +93,8 @@ theorem one_le_genus (hY : eulerChar Y = 0) : 1 ≤ genus X := by
 zero is a covering map exactly when its source also has Euler characteristic zero. -/
 theorem isCoveringMap_iff_eulerChar_eq_zero (hY : eulerChar Y = 0) :
     IsCoveringMap f ↔ eulerChar X = 0 := by
-  rw [f.isCoveringMap_iff_ramificationDegree_eq_zero, f.eulerChar_eq_neg_ramificationDegree hY]
-  omega
+  rw [f.isCoveringMap_iff_ramificationDegree_eq_zero,
+    f.ramificationDegree_eq_zero_iff_eulerChar_eq_zero hY]
 
 /-- A finite holomorphic map from a compact connected Riemann surface to a surface of Euler
 characteristic zero is a covering map exactly when `X` has genus one. -/

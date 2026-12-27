@@ -14,6 +14,8 @@ import Mathlib.Topology.Perfect
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Function.Topology
+import TauCeti.Analysis.Convex.MinkowskiCaratheodory
+import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Convex.Straszewicz
 import TauCeti.Analysis.Normed.Module.Convex
@@ -60,10 +62,25 @@ limit of exposed points of `Γ ∩ closedBall ξ r` by Straszewicz's theorem
   theorem**: a contact set with an extreme point is that point;
 * `TauCeti.subsingleton_of_isBounded_of_smul_le_mongeAmpereMeasure` — **strict convexity**: a
   contact set compactly contained in `Ω` has at most one point;
+* `MeasureTheory.Measure.strictConvexOn_of_smul_le_mongeAmpereMeasure_of_eqOn_frontier` — **strict
+  convexity for the Dirichlet problem**: a solution on `Ω` that is continuous on the closure of `Ω`
+  and equal to an affine function on its frontier is strictly convex on `Ω`;
 * `TauCeti.eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure` — **strict convexity of
   global solutions**: if `MA_u ≤ Λ μ` on `E` and `λ μ ≤ MA_u` on an open set `X`, a plane
   supporting `u` at a point of `X` touches it only there; `u` is convex on `E`
   (`MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero`).
+
+## Affine boundary values
+
+Let `u` be continuous on the closure of `Ω` and equal to an affine function `a` on its frontier. If
+the contact set `Γ` of `ℓ + c` has a second point, its closure `K` has no extreme point in `Ω`. As
+sections are bounded, `K` is compact, so by Minkowski's theorem it is the convex hull of its extreme
+points. These lie on the frontier of `Ω`, where `ℓ + c = u = a`, hence `ℓ + c = a` on `K`. Now take
+`x ∈ Γ`. It lies in the convex hull of the frontier of `Ω`, whose trace on `Ω` is open
+(`Convex.isOpen_inter_convexHull_frontier`) and on which `u ≤ a` by convexity. So the convex
+function `u - a` is at most `0` near `x` and vanishes at `x`. By the strong maximum principle
+for convex functions (`ConvexOn.eq_of_isMaxOn_of_mem_interior`), it vanishes near `x`, where
+`MA_u` is then zero, contradicting the lower bound. The boundedness of `Ω` is unnecessary.
 
 ## Global solutions
 
@@ -82,7 +99,9 @@ a convex target (Caffarelli 1992), whose Monge–Ampère measure lives on the so
 
 The local argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
 `VarOpt/Regularity/Caffarelli.lean` at revision `b5be49e`. The global argument adapts
-`VarOpt/Regularity/BrenierRegularity.lean` at revision `842ae3b`.
+`VarOpt/Regularity/BrenierRegularity.lean` at revision `842ae3b`. The use of extreme points on the
+frontier for affine boundary values adapts `RP3/Regularity/DirichletExistence.lean` at revision
+`0019037`.
 
 ## References
 
@@ -95,6 +114,9 @@ The local argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
   Proposition 2.17 (arXiv p. 16).
 * A. Figalli, *The Monge–Ampère Equation and Its Applications*, Zurich Lectures in Advanced
   Mathematics, EMS, 2017, §4.2.
+* R. J. Berman and B. Berndtsson, *Real Monge–Ampère equations and Kähler–Ricci solitons on toric
+  log Fano varieties*, Ann. Fac. Sci. Toulouse Math. (6) 22 (2013), 649–711 (arXiv:1207.6128),
+  Theorem 2.24.
 -/
 
 public section
@@ -383,6 +405,105 @@ theorem subsingleton_of_isBounded_of_smul_le_mongeAmpereMeasure (hΩ : IsOpen Ω
   obtain ⟨ξ, hξ⟩ := hK.extremePoints_nonempty hne
   rw [eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure μ hΩ hlam hlo hhi hℓ hξ]
   exact subsingleton_singleton
+
+/-! ### Affine boundary values -/
+
+/-- An Aleksandrov solution of `MA_u ≥ λ μ` on `Ω`, `0 < λ`, on a space of positive dimension is not
+affine on any ball in `Ω`, since affine functions have zero Monge–Ampère measure. -/
+private lemma not_eqOn_affineMap_ball [Nontrivial E] (hΩ : IsOpen Ω) (hlam : 0 < lam)
+    (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤)) (a : E →ᵃ[ℝ] ℝ) {x : E}
+    {r : ℝ} (hr : 0 < r) (hrΩ : ball x r ⊆ Ω) : ¬EqOn u a (ball x r) := fun h => by
+  classical
+  have hu := μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
+  have h0 : mongeAmpereMeasure μ (fun y => if y ∈ ball x r then (u y : EReal) else ⊤) = 0 := by
+    rw [← mongeAmpereMeasure_ite_const μ (Ω := ball x r) 0,
+      ← mongeAmpereMeasure_ite_add_linearMap μ (fun _ => 0) a.linear (a 0)]
+    congr 1 with y
+    split_ifs with hy
+    · rw [h hy, zero_add, congrFun a.decomp y, Pi.add_apply]
+    · rfl
+  rw [mongeAmpereMeasure_ite_eq_restrict μ isOpen_ball (convex_ball x r) hrΩ hu] at h0
+  have h1 := Measure.measure_inter_eq_zero_of_smul_restrict_le (ENNReal.coe_pos.2 hlam) hlo
+    (Measure.restrict_eq_zero.1 h0)
+  rw [inter_eq_right.2 hrΩ] at h1
+  exact (measure_ball_pos μ x hr).ne' h1
+
+/-- **Contact sets of solutions with affine boundary values.** If `λ μ ≤ MA_u ≤ Λ μ` on `Ω`,
+`0 < λ`, and `u` is continuous on the closure of `Ω` and equal to an affine function on its
+frontier, then an affine function below `u` on `Ω` touches it at one point of `Ω` at most. -/
+private lemma subsingleton_of_eqOn_frontier (hΩ : IsOpen Ω) (hlam : 0 < lam)
+    (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
+    (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
+      (Lam : ℝ≥0∞) • μ.restrict Ω) (huc : ContinuousOn u (closure Ω)) {a : E →ᵃ[ℝ] ℝ}
+    (hbd : EqOn u a (frontier Ω)) (hℓ : ∀ y ∈ Ω, ℓ y + c ≤ u y) :
+    {y ∈ Ω | u y = ℓ y + c}.Subsingleton := by
+  have hu := μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
+  set Γ := {y ∈ Ω | u y = ℓ y + c}
+  by_contra hne
+  rw [not_subsingleton_iff] at hne
+  have := nontrivial_of_nontrivial hne
+  obtain ⟨x, hx⟩ := hne.nonempty
+  -- The closure `K` of the contact set is compact, since sections are bounded.
+  have hΓb : Bornology.IsBounded Γ :=
+    (μ.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure hΩ hlam hlo (x := x) (ℓ := ℓ)
+      (fun y hy => by linarith [hℓ y hy, hx.2]) 1).subset fun y hy =>
+        mem_convexSection_iff.2 ⟨hy.1, by rw [hy.2, hx.2, map_sub]; linarith⟩
+  have hK := hΓb.isCompact_closure
+  have hKΩ : closure Γ ⊆ closure Ω := closure_mono (sep_subset _ _)
+  have hKu : EqOn u (fun y => ℓ y + c) (closure Γ) := EqOn.of_subset_closure (s := Γ)
+    (fun y hy => hy.2) (huc.mono hKΩ)
+    (ℓ.continuous_of_finiteDimensional.add continuous_const).continuousOn subset_closure subset_rfl
+  -- By the localization theorem its extreme points lie on the frontier of `Ω`.
+  have hext : (closure Γ).extremePoints ℝ ⊆ frontier Ω := fun ξ hξ =>
+    ⟨hKΩ hξ.1, fun hξΩ => hne.ne_singleton <|
+      eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure μ hΩ hlam hlo hhi hℓ
+        (inter_extremePoints_subset_extremePoints_of_subset subset_closure
+          ⟨⟨interior_subset hξΩ, hKu hξ.1⟩, hξ⟩)⟩
+  have hxK : x ∈ convexHull ℝ ((closure Γ).extremePoints ℝ) := by
+    rw [hK.convexHull_extremePoints (hu.convex_contact hℓ).closure]
+    exact subset_closure hx
+  -- So `a ≤ ℓ + c` at `x`, while `u ≤ a` on the convex hull of the frontier, which contains a
+  -- neighbourhood of `x`.
+  have hax : a x - ℓ x ≤ c := by
+    refine (convexHull_min (t := {y ∈ univ | (a - ℓ : E → ℝ) y ≤ c}) (fun ξ hξ => ⟨mem_univ ξ, ?_⟩)
+      (((a.convexOn convex_univ).sub (ℓ.concaveOn convex_univ)).convex_le c) hxK).2
+    have h := (hbd (hext hξ)).symm.trans (hKu hξ.1)
+    simp only [Pi.sub_apply, h, add_sub_cancel_left, le_refl]
+  have hle : convexHull ℝ (frontier Ω) ⊆ {y ∈ closure Ω | (u - a) y ≤ 0} :=
+    convexHull_min (fun ξ hξ => ⟨frontier_subset_closure hξ, (sub_eq_zero.2 (hbd hξ)).le⟩)
+      (((hu.closure_of_continuousOn huc).sub (a.concaveOn hu.1.closure)).convex_le 0)
+  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 (hu.1.isOpen_inter_convexHull_frontier hΩ) x
+    ⟨hx.1, convexHull_mono hext hxK⟩
+  -- The convex function `u - a` is at most `0` near `x` and `0` at `x`, so it vanishes near `x`.
+  have hrΩ : ball x r ⊆ Ω := hrU.trans inter_subset_left
+  have hx0 : (u - a) x = 0 := (hle (hrU (mem_ball_self hr)).2).2.antisymm <|
+    sub_nonneg.2 (by linarith [hx.2])
+  refine not_eqOn_affineMap_ball μ hΩ hlam hlo a hr hrΩ fun y hy => sub_eq_zero.1 ?_
+  exact (((hu.subset hrΩ (convex_ball x r)).sub (a.concaveOn (convex_ball x r))
+    ).eq_of_isMaxOn_of_mem_interior (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)
+      (fun z hz => (hle (hrU hz).2).2.trans_eq hx0.symm) hy).trans hx0
+
+/-- **Caffarelli's strict convexity theorem for the Dirichlet problem** (Berman–Berndtsson,
+Theorem 2.24). Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with `0 < λ`, for the Monge–Ampère measure
+of `u` extended by `⊤` off `Ω`, and let `u` be continuous on the closure of `Ω` and equal to an
+affine function `a` on its frontier, for instance `a = 0`. Then `u` is strictly convex on `Ω`. The
+lower bound forces `Ω` to be convex; it need not be bounded. -/
+theorem _root_.MeasureTheory.Measure.strictConvexOn_of_smul_le_mongeAmpereMeasure_of_eqOn_frontier
+    (hΩ : IsOpen Ω) (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
+    (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
+      (Lam : ℝ≥0∞) • μ.restrict Ω) (huc : ContinuousOn u (closure Ω)) {a : E →ᵃ[ℝ] ℝ}
+    (hbd : EqOn u a (frontier Ω)) : StrictConvexOn ℝ Ω u := by
+  have hu := μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
+  refine hu.strictConvexOn_of_forall_add_inner_le_eq hΩ hu.1 subset_rfl fun x hx p hp y hy h => ?_
+  have hplane (z : E) : u x + ⟪z - x, p⟫ = innerₗ E p z + (u x - innerₗ E p x) := by
+    rw [inner_sub_left, innerₗ_apply_apply, innerₗ_apply_apply, real_inner_comm p z,
+      real_inner_comm p x]
+    ring
+  simp only [hplane] at hp h
+  exact subsingleton_of_eqOn_frontier μ hΩ hlam hlo hhi huc hbd hp ⟨hy, h⟩ ⟨hx, by ring⟩
 
 /-! ### Global solutions -/
 

@@ -41,6 +41,8 @@ The main results are the two preservation theorems and Robinson's test.
   passage from the second condition to the first proves elementarity by induction on formulas: at
   a quantifier, the embedding `M ↪ N` is completed to `M ↪ N ↪ K` with `K` a model of `T` and
   `M ↪ K` elementary, which exists by compactness because `M` is existentially closed in `N`.
+  The induction works for any family admitting such extensions
+  (`FirstOrder.Language.BoundedFormula.realize_embedding_of_exists_comp`).
 
 Model completeness does not depend on the universe in which models are taken: a model complete
 theory has existential and universal equivalents of every formula
@@ -59,6 +61,43 @@ and a model complete theory with a model embedding into every model is complete
 public section
 
 universe u v w
+
+namespace FirstOrder.Language.BoundedFormula
+
+/-- If every embedding within a family can be followed by another embedding in the family
+so that the composite preserves truth of formulas with parameters from its source, then every
+embedding within the family preserves and reflects all bounded formulas. This is the induction
+behind both Robinson's test and uniqueness of model companions. -/
+theorem realize_embedding_of_exists_comp {L : Language} {ι : Type*} {X : ι → Type w}
+    [∀ i, L.Structure (X i)]
+    (hext : ∀ {i j} (f : X i ↪[L] X j), ∃ (k : ι) (g : X j ↪[L] X k),
+      ∀ χ : L.Formula (X i), χ.Realize id → χ.Realize (g ∘ f))
+    {α : Type*} {n : ℕ} (φ : L.BoundedFormula α n) :
+    ∀ {i j} (f : X i ↪[L] X j) (v : α → X i) (xs : Fin n → X i),
+      φ.Realize (f ∘ v) (f ∘ xs) ↔ φ.Realize v xs := by
+  induction φ with
+  | falsum => exact fun _ _ _ => Iff.rfl
+  | equal t₁ t₂ => exact fun f _ _ => (IsAtomic.equal t₁ t₂).isQF.realize_embedding f
+  | rel R ts => exact fun f _ _ => (IsAtomic.rel R ts).isQF.realize_embedding f
+  | imp φ ψ ihφ ihψ => exact fun f v xs => imp_congr (ihφ f v xs) (ihψ f v xs)
+  | all φ ih =>
+    intro i j f v xs
+    simp only [realize_all]
+    refine ⟨fun h a => ?_, fun h b => by_contra fun hb => ?_⟩
+    · rw [← ih f, Fin.comp_snoc]
+      exact h (f a)
+    -- The universal formula transfers along the composite. Apply it at the image of `b`
+    -- and reflect its body along the second embedding by induction.
+    obtain ⟨K, g, hg⟩ := hext f
+    have hK := hg ((φ.all).toFormula.relabel (Sum.elim v xs)) <| by
+      rw [Formula.realize_relabel, realize_toFormula]
+      exact realize_all.2 h
+    rw [Formula.realize_relabel, realize_toFormula, realize_all] at hK
+    refine hb ((ih g _ _).1 ?_)
+    rw [Fin.comp_snoc]
+    simpa only [Function.comp_assoc, Sum.elim_comp_inl, Sum.elim_comp_inr] using hK (g b)
+
+end FirstOrder.Language.BoundedFormula
 
 namespace FirstOrder.Language.Theory
 
@@ -309,38 +348,6 @@ private theorem exists_embedding_realize_comp
   have := hz _ (Or.inr ⟨χ, hχ, rfl⟩)
   rwa [Formula.realize_relabel, ← hg] at this
 
-/-- Under the hypothesis of Robinson's test, every embedding between models of `T` in
-`Type (max u v)` preserves and reflects every bounded formula. -/
-private theorem realize_embedding_of_existentiallyClosed
-    (hT : ∀ {M N : Type (max u v)} [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T] [Nonempty M]
-      [Nonempty N] (f : M ↪[L] N) {n : ℕ} (φ : L.Formula (Fin n)), φ.IsExistential →
-      ∀ x : Fin n → M, φ.Realize (f ∘ x) → φ.Realize x)
-    {α : Type*} {n : ℕ} (φ : L.BoundedFormula α n) :
-    ∀ {M N : Type (max u v)} [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T] [Nonempty M]
-      [Nonempty N] (f : M ↪[L] N) (v : α → M) (xs : Fin n → M),
-      φ.Realize (f ∘ v) (f ∘ xs) ↔ φ.Realize v xs := by
-  induction φ with
-  | falsum => exact fun _ _ _ => Iff.rfl
-  | equal t₁ t₂ => exact fun f _ _ => (IsAtomic.equal t₁ t₂).isQF.realize_embedding f
-  | rel R ts => exact fun f _ _ => (IsAtomic.rel R ts).isQF.realize_embedding f
-  | imp φ ψ ihφ ihψ => exact fun f v xs => imp_congr (ihφ f v xs) (ihψ f v xs)
-  | all φ ih =>
-    intro M N _ _ _ _ _ _ f v xs
-    simp only [realize_all]
-    refine ⟨fun h a => ?_, fun h b => by_contra fun hb => ?_⟩
-    · rw [← ih f, Fin.comp_snoc]
-      exact h (f a)
-    -- If `φ` failed at `b`, it would fail at the image of `b` in an amalgam `K` in which `M` is
-    -- elementary, and so fail at some element of `M`.
-    obtain ⟨K, g, hg⟩ := exists_embedding_realize_comp @hT f
-    have hK := hg ((φ.all).toFormula.relabel (Sum.elim v xs)) <| by
-      rw [Formula.realize_relabel, realize_toFormula]
-      exact realize_all.2 h
-    rw [Formula.realize_relabel, realize_toFormula, realize_all] at hK
-    refine hb ((ih g _ _).1 ?_)
-    rw [Fin.comp_snoc]
-    simpa only [Function.comp_assoc, Sum.elim_comp_inl, Sum.elim_comp_inr] using hK (g b)
-
 /-- **Robinson's test** (Tent–Ziegler, *A Course in Model Theory*, Lemma 3.2.7; Marker, *Model
 Theory: An Introduction*, Exercise 3.4.12). The following are equivalent:
 1. `T` is model complete;
@@ -358,7 +365,11 @@ theorem isModelComplete_tfae : List.TFAE [
   tfae_have 1 → 2 := fun h => @fun _ _ _ _ _ _ _ _ f _ φ _ x => (h f φ x).1
   tfae_have 2 → 1 := by
     intro h M N _ _ _ _ _ _ f n φ x
-    have := realize_embedding_of_existentiallyClosed @h φ f x default
+    have : BoundedFormula.Realize φ (f ∘ x) (f ∘ default) ↔
+        BoundedFormula.Realize φ x default := realize_embedding_of_exists_comp
+      (X := fun M : ModelType.{u, v, max u v} T => M.Carrier)
+      (fun {_ _} g => exists_embedding_realize_comp @h g)
+      φ (i := ModelType.of T M) (j := ModelType.of T N) f x default
     rwa [Subsingleton.elim (f ∘ default) default] at this
   tfae_have 1 → 3 := fun h _ φ => (exists_isExistential_iff_realize_of_embeddings φ).2
     @fun _ _ _ _ _ _ _ _ f x => (h f φ x).2

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
 import TauCeti.Algebra.Lie.SpecialLinear.Killing
+import TauCeti.Algebra.Lie.SpecialLinear.Reindex
 import TauCeti.Algebra.Lie.Symplectic.Basic
+import TauCeti.Algebra.Lie.Symplectic.IsSimple
 import TauCeti.Algebra.Lie.Symplectic.Killing
 
 /-!
@@ -37,6 +40,8 @@ Killing form of `𝔰𝔭(4)` is `6 trace (X Y)`, whereas `𝔰𝔩(4)` restrict
 
 * `LieAlgebra.Symplectic.sp_le_sl`: `sp l R` is a Lie subalgebra of `sl (l ⊕ l) R`.
 * `LieAlgebra.Symplectic.sp_eq_sl`: in rank one they are equal.
+* `LieAlgebra.SpecialLinear.isSimple_sl_two`: so `𝔰𝔩(2, K) = 𝔰𝔭(2, K)` is simple over a field of
+  characteristic different from two.
 * `LieAlgebra.Symplectic.killingForm_sl_inclusion_apply`: the Killing form of `sl (l ⊕ l) R`
   restricted to `sp l R`.
 * `LieAlgebra.Symplectic.card_add_one_mul_killingForm_sl_inclusion`: its comparison with the
@@ -141,3 +146,15 @@ theorem killingForm_sl_compl₁₂_inclusion_eq_iff [CharZero K] :
 end Field
 
 end LieAlgebra.Symplectic
+
+namespace LieAlgebra.SpecialLinear
+
+/-- **`𝔰𝔩(2, K)` is simple** over a field of characteristic different from two, being
+`𝔰𝔭(2, K)` (`LieAlgebra.Symplectic.sp_eq_sl`). -/
+instance isSimple_sl_two (K : Type*) [Field K] [NeZero (2 : K)] :
+    IsSimple K (sl (Fin 2) K) :=
+  let e : Fin 1 ⊕ Fin 1 ≃ Fin 2 := finSumFinEquiv
+  (LieEquiv.ofSubalgebras (Symplectic.sp (Fin 1) K) _ (Matrix.reindexLieEquiv e)
+    (by rw [Symplectic.sp_eq_sl, map_reindexLieEquiv_sl])).isSimple_iff.mp inferInstance
+
+end LieAlgebra.SpecialLinear

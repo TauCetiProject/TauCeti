@@ -88,6 +88,16 @@ theorem sectionProductAlgHom_def (i : G ⟶ N) (s : G →ₐ[R] Q) :
   unfold sectionProductAlgHom
   rfl
 
+/-- The underlying linear map of `sectionProductAlgHom i s` is `(i ⊗ s) ∘ Δ`. -/
+theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
+    (sectionProductAlgHom i s).toLinearMap =
+      TensorProduct.map (i.hom.toCoalgHom : G →ₗ[R] N) s.toLinearMap ∘ₗ Coalgebra.comul := by
+  apply LinearMap.ext
+  intro x
+  simp [sectionProductAlgHom_def,
+    TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
+    BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
+
 section Points
 
 variable {A : Type w} [CommSemiring A] [Algebra R A]

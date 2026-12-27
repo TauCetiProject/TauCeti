@@ -23,6 +23,7 @@ For `c = 0` these are the `n`-th roots of unity, and for `c = 1` the `n`-th root
 
 ## Main statements
 
+* `TauCeti.twistedRoot_eq_exp`: `twistedRoot n c j = e^{iθ}` for the real angle `θ = π(2j + c)/n`.
 * `TauCeti.exp_pi_mul_I_mul_div_pow`: `e^{πic/n}` solves `z^n = (−1)^c`.
 * `TauCeti.twistedRoot_pow`, `TauCeti.twistedRoot_injective`, `TauCeti.range_twistedRoot`: the
   `twistedRoot n c j` are the `n` distinct solutions of `z^n = (−1)^c`.
@@ -49,6 +50,14 @@ noncomputable def twistedRoot (n : ℕ) (c : Fin 2) (j : Fin n) : ℂ :=
 theorem twistedRoot_def (n : ℕ) (c : Fin 2) (j : Fin n) :
     twistedRoot n c j = exp (π * I * (c : ℕ) / n) * exp (2 * π * I / n) ^ (j : ℕ) :=
   (rfl)
+
+/-- The `j`-th twisted root is `e^{iθ}` for the angle `θ = π(2j + c)/n`. -/
+theorem twistedRoot_eq_exp (n : ℕ) (c : Fin 2) (j : Fin n) :
+    twistedRoot n c j = exp ((π * (2 * (j : ℕ) + (c : ℕ)) / n : ℝ) * I) := by
+  rw [twistedRoot_def, ← Complex.exp_natCast_mul, ← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
 
 /-- **`twistedRoot n c j` solves `z^n = (−1)^c`.** -/
 @[simp]

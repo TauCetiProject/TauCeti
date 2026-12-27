@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Units
+
+/-!
+# Diamonds on weak arithmetic modular forms
+
+The diamond operator of a unit `d` modulo `N` evaluates a rule on the marking `α ∘ [d]`.
+This is the action of `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelDiamondHom`
+on the marking of a Weierstrass equation. It commutes with changes of variables and base
+change, so acts on weak arithmetic forms over any commutative ring. Over a field with a
+primitive root, `MuMarkedWeierstrassCurve.ofPoint_units_smul` identifies it with multiplication
+of the marked point by `d`. This fixes the convention for comparison with analytic diamonds.
+
+See Katz and Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry WeierstrassCurve
+open scoped MonObj
+open TauCeti.AlgebraicGeometry TauCeti.GroupScheme
+
+universe u
+
+namespace TauCeti
+namespace MuMarkedWeierstrassCurve
+
+variable {A B : Type u} [CommRing A] [CommRing B] {N : ℕ} [NeZero N]
+
+/-- A unit acts by precomposing the marking with its power map on `μ_N`. -/
+noncomputable instance instSMulUnits : SMul (ZMod N)ˣ (MuMarkedWeierstrassCurve A N) where
+  smul d X := ⟨X.curve, (muPow (Spec (.of A)) N d).hom.hom ≫ X.marking⟩
+
+variable (d : (ZMod N)ˣ) (X : MuMarkedWeierstrassCurve A N)
+
+/-- The diamond action on an equation with a multiplicative marking. -/
+theorem units_smul_def :
+    d • X = ⟨X.curve, (muPow (Spec (.of A)) N d).hom.hom ≫ X.marking⟩ := (rfl)
+
+@[simp]
+theorem units_smul_curve : (d • X).curve = X.curve := (rfl)
+
+@[simp]
+theorem units_smul_marking :
+    (d • X).marking = (muPow (Spec (.of A)) N d).hom.hom ≫ X.marking := (rfl)
+
+/-- The diamond action of the units modulo `N` on marked equations. -/
+noncomputable instance instMulActionUnits :
+    MulAction (ZMod N)ˣ (MuMarkedWeierstrassCurve A N) where
+  one_smul X := by simp [units_smul_def]
+  mul_smul a b X := by simp [units_smul_def, Units.val_mul, muPow_mul]
+
+/-- Pullback of marked equations commutes with diamonds. -/
+theorem pullback_units_smul (W : WeierstrassCurve B) [W.IsElliptic]
+    {g : W.toEllipticCurveGeom.carrier ⟶ X.curve.toEllipticCurveGeom.carrier}
+    {f : Spec (.of B) ⟶ Spec (.of A)}
+    (hg : IsPullback g W.toEllipticCurveGeom.structureMap
+      X.curve.toEllipticCurveGeom.structureMap f)
+    (h0 : W.toEllipticCurveGeom.zero ≫ g = f ≫ X.curve.toEllipticCurveGeom.zero) :
+    (d • X).pullback W hg h0 = d • X.pullback W hg h0 := by
+  -- Both pullbacks have curve W, so transport of their markings is the identity.
+  refine ext_eqToHom rfl ?_
+  exact (Category.comp_id _).trans (EllipticCurveGeom.muHomPullback_muPow N hg h0 X.marking d)
+
+/-- The diamond action commutes with changes of Weierstrass coordinates. -/
+instance instSMulCommClassVariableChangeUnits :
+    SMulCommClass (VariableChange A) (ZMod N)ˣ (MuMarkedWeierstrassCurve A N) where
+  smul_comm C a Y := by
+    rw [smul_def, smul_def C Y]
+    exact pullback_units_smul a Y _ _ _
+
+/-- Base change preserves the diamond action. -/
+@[simp]
+theorem map_units_smul (φ : A →+* B) : (d • X).map φ = d • X.map φ := by
+  rw [map_def, map_def X]
+  exact pullback_units_smul d X _ _ _
+
+/-- A diamond raises the distinguished section to any integer power representing the unit. -/
+theorem units_smul_ofSection
+    {ζ : 𝟙_ (Over (Spec (.of A))) ⟶ (mu (Spec (.of A)) N).X} (hζ : IsPrimitiveSection ζ)
+    (W : WeierstrassCurve A) [W.IsElliptic]
+    (P : 𝟙_ (Over (Spec (.of A))) ⟶ Over.mk W.toEllipticCurveGeom.structureMap)
+    (hP : W.toEllipticCurveGeom.IsOfExactOrder P N) {n : ℤ} (hn : (n : ZMod N) = d) :
+    d • ofSection hζ W P hP = ofSection hζ W (P ^ n) (hP.zpow (hn.symm ▸ d.isUnit)) := by
+  let α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X :=
+    (ofSection hζ W P hP).marking
+  have : IsMonHom α := (ofSection hζ W P hP).isMonHom
+  have : IsClosedImmersion α.left := (ofSection hζ W P hP).isClosedImmersion
+  refine (mk_eq_ofSection_iff hζ W _ _ ((muPow (Spec (.of A)) N d).hom.hom ≫ α)).mpr ?_
+  rw [Category.assoc, ← Category.assoc, comp_muPow, MonObj.pow_comp, ← zpow_natCast,
+    ← hn, ← ZMod.cast_eq_val, ZMod.coe_intCast, zpow_eq_zpow_emod' n hP.pow_eq_one]
+  exact congrArg (· ^ (n % N : ℤ)) (comp_ofSection_marking hζ W P hP)
+
+/-- With a primitive section fixed, multiplying the marked point by `d` corresponds to
+precomposition of the marking by `[d]`. -/
+@[simp]
+theorem ofPoint_units_smul {F : Type u} [Field F] [DecidableEq F]
+    {ζ : 𝟙_ (Over (Spec (.of F))) ⟶ (mu (Spec (.of F)) N).X} (hζ : IsPrimitiveSection ζ)
+    (Y : PointedWeierstrassCurve.exactOrder F N) :
+    ofPoint hζ (d • Y) = d • ofPoint hζ Y := by
+  have hd : (((d : ZMod N).val : ℤ) : ZMod N) = d := by simp
+  have he := PointedWeierstrassCurve.val_units_smul_of_intCast_eq d Y hd
+  obtain ⟨⟨W, P⟩, hP⟩ := Y
+  have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp hP).1
+  -- Project the subtype equality before substituting the new marked point.
+  generalize d • (⟨⟨W, P⟩, hP⟩ : PointedWeierstrassCurve.exactOrder F N) = Z at he ⊢
+  obtain ⟨Q, hQ⟩ := Z
+  dsimp only at he
+  subst Q
+  rw [ofPoint_mk hζ hP, ofPoint_mk hζ hQ, units_smul_ofSection d hζ W _ _ hd]
+  exact ofSection_congr _ rfl (by rw [ofAdd_zsmul, map_zpow])
+
+end MuMarkedWeierstrassCurve
+
+variable {K : Type u} [CommRing K] {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- Evaluating a weak arithmetic form on the diamond translate of its argument
+preserves the weight and base change laws. -/
+theorem IsWeakArithmeticForm.units_smul
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (d : (ZMod N)ˣ) :
+    IsWeakArithmeticForm k (fun A X ↦ f A (d • X)) where
+  hasWeight A := WeierstrassCurve.hasWeight_iff.mpr fun C X ↦ by
+    rw [← smul_comm C d, (hf.hasWeight A).apply_smul]
+  apply_map φ X := by rw [← MuMarkedWeierstrassCurve.map_units_smul, hf.apply_map]
+
+variable (K N k) in
+/-- The diamond representation on weak arithmetic forms, by precomposition on the marking. -/
+noncomputable def weakArithmeticDiamond :
+    (ZMod N)ˣ →* Module.End K (weakArithmeticForms K N k) where
+  toFun d :=
+    { toFun f := ⟨fun A X ↦ f.val A (d • X),
+        mem_weakArithmeticForms.mpr ((mem_weakArithmeticForms.mp f.property).units_smul d)⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  map_one' := by
+    ext f A X
+    simp
+  map_mul' d e := by
+    ext f A X
+    simp [mul_comm d e, mul_smul]
+
+/-- The value of a diamond translate at a marked equation. -/
+@[simp]
+theorem weakArithmeticDiamond_apply (d : (ZMod N)ˣ) (f : weakArithmeticForms K N k)
+    (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
+    (weakArithmeticDiamond K N k d f).val A X = f.val A (d • X) := (rfl)
+
+end TauCeti

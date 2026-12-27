@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 

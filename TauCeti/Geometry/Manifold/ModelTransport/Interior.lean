@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.Algebra.Monoid
+public import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -39,6 +40,11 @@ copy; the original manifold retains its atlas.
 * `TauCeti.BoundarylessModel.interiorExtChartAt_eq`: the preferred extended-chart comparison.
 * `TauCeti.BoundarylessModel.interiorDiffeomorph`, `coe_interiorDiffeomorph`, and
   `coe_interiorDiffeomorph_symm`: the identity diffeomorphism and its coercion laws.
+* `TauCeti.BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv`,
+  `coe_interiorDiffeomorphOfContinuousLinearEquiv`, and
+  `coe_interiorDiffeomorphOfContinuousLinearEquiv_symm`: the identity diffeomorphism to the copy
+  with charts in another vector space, through a linear isomorphism of models, and its coercion
+  laws.
 * `TauCeti.BoundarylessModel.interiorLieGroup` and `interiorLieAddGroup`: transport of
   smooth group operations at every regularity.
 * `TauCeti.BoundarylessModel.toInteriorModelHom`, `fromInteriorModelHom`,
@@ -49,6 +55,9 @@ copy; the original manifold retains its atlas.
   `toInteriorModelHom_comp_fromInteriorModelHom`,
   `fromInteriorModelAddHom_comp_toInteriorModelAddHom`, and
   `toInteriorModelAddHom_comp_fromInteriorModelAddHom`: the inverse composition identities.
+* `TauCeti.exists_diffeomorph_modelWithCornersSelf_of_finrank_eq`: a smooth boundaryless manifold
+  modelled on a finite-dimensional real space is diffeomorphic to a manifold with charts in any
+  real space of the same dimension, such as `ℝⁿ`.
 
 ## References
 
@@ -210,6 +219,35 @@ theorem coe_interiorDiffeomorph_symm (n : ℕ∞ω) :
     ⇑(interiorDiffeomorph I (M := M) n).symm = (homeomorph I M).symm :=
   coe_diffeomorphOfExtChartAtEq_symm I _ n
 
+section ContinuousLinearEquiv
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The identity diffeomorphism from a boundaryless manifold modelled through `I` to its copy
+with charts in `F`, obtained by composing the model with a linear isomorphism `e : E ≃L[𝕜] F`. -/
+def interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    Diffeomorph I 𝓘(𝕜, F) M (BoundarylessModel (I.transContinuousLinearEquiv e) M) n :=
+  (e.toTransContinuousLinearEquiv I M).trans (interiorDiffeomorph _ n)
+
+/-- The model-change diffeomorphism has the identity homeomorphism as its underlying map. -/
+@[simp]
+theorem coe_interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n) =
+      homeomorph (I.transContinuousLinearEquiv e) M := by
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.coe_trans, coe_interiorDiffeomorph,
+    e.coe_toTransContinuousLinearEquiv I M, Function.comp_id]
+
+/-- The inverse model-change diffeomorphism has the inverse identity homeomorphism as its map. -/
+@[simp]
+theorem coe_interiorDiffeomorphOfContinuousLinearEquiv_symm (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n).symm =
+      (homeomorph (I.transContinuousLinearEquiv e) M).symm := by
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.symm_trans',
+    Diffeomorph.coe_trans, coe_interiorDiffeomorph_symm,
+    e.coe_toTransContinuousLinearEquiv_symm I M, Function.id_comp]
+
+end ContinuousLinearEquiv
+
 section Monoids
 
 variable [Monoid M] {n : ℕ∞ω}
@@ -300,3 +338,27 @@ instance interiorLieGroup {n : ℕ∞ω} [LieGroup I n M] :
 end Groups
 
 end TauCeti.BoundarylessModel
+
+namespace TauCeti
+
+universe u
+
+/-- **A boundaryless manifold has charts in any real space of its dimension, up to
+diffeomorphism.** A smooth manifold `M` without boundary, modelled through `I` on a
+finite-dimensional real normed space `E`, is diffeomorphic to a smooth manifold with charts in any
+real normed space `F` of the same dimension, such as `ℝⁿ`: the copy `TauCeti.BoundarylessModel` of
+`M` whose charts are composed with a linear isomorphism `E ≃ F`. -/
+theorem exists_diffeomorph_modelWithCornersSelf_of_finrank_eq {E' H' F' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    (I' : ModelWithCorners ℝ E' H') (M' : Type u) [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold I' ∞ M'] [BoundarylessManifold I' M']
+    (h : Module.finrank ℝ E' = Module.finrank ℝ F') :
+    ∃ (N : Type u) (_ : TopologicalSpace N) (_ : ChartedSpace F' N),
+      IsManifold 𝓘(ℝ, F') ∞ N ∧ Nonempty (N ≃ₘ⟮𝓘(ℝ, F'), I'⟯ M') := by
+  let e : E' ≃L[ℝ] F' := ContinuousLinearEquiv.ofFinrankEq h
+  let _ := BoundarylessModel.interiorChartedSpace (I'.transContinuousLinearEquiv e) (M := M')
+  exact ⟨BoundarylessModel (I'.transContinuousLinearEquiv e) M', inferInstance, inferInstance,
+    inferInstance, ⟨(BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I' e ∞).symm⟩⟩
+
+end TauCeti

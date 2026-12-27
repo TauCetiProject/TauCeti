@@ -10,15 +10,18 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
-# Commutation with homotopy projectors, `1 - a • u` and finite sums
+# Commutation with homotopy projectors, `1 - a • u`, `1 - a * b` and finite sums
 
 An element of a ring commuting with `u` also commutes with `1 - a • u`, for any scalar `a` acting
-compatibly with the multiplication. For an operator `u`, `1 - a • u` is the operator whose
-generalised kernel at a zero `a` of the Fredholm determinant of `u` carries the Riesz projector.
+compatibly with the multiplication, and an element commuting with `a` and `b` commutes with
+`1 - a * b`. For an operator `u`, `1 - a • u` is the operator whose generalised kernel at a zero
+`a` of the Fredholm determinant of `u` carries the Riesz projector.
 Likewise an element commuting with `u` commutes with `1 - u ^ n`; in particular `u` commutes with
 `1 - u ^ n`, the operator whose kernel consists of the points of period `n` of `u`.
+Since `1 + x` and `1 - x` commute, `1 - x ^ 2` is a unit exactly when both of them are units.
 
 Each member of a pairwise commuting finite family commutes with the family's sum, so it preserves
 the eigenvalue equations of that sum.
@@ -39,7 +42,8 @@ Hasse derivative of the determinant at `a` is moreover a unit, so that `C ^ h d_
 normalised to `C ^ h`.
 
 If `a` commutes with `b` and `a * b = 0`, the cross terms of `(a + b) ^ m` vanish, so
-`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`.
+`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`. Similarly, if `e` commutes with `a` and `e * b = 0`,
+then `e * (a + b) ^ k = e * a ^ k`.
 
 A square-zero differential commutes with any element `e` satisfying a homotopy identity
 `d * h + h * d = 1 - e`.
@@ -50,16 +54,23 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 ## Main results
 
 * `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
+* `TauCeti.isUnit_one_sub_sq_iff`: `1 - x ^ 2` is a unit iff `1 + x` and `1 - x` are both units.
 * `TauCeti.pairwise_commute_smul_one`: scalar multiples `g i • 1` of the identity commute
   pairwise.
 * `Commute.of_smul_left` cancels a scalar acting injectively and compatibly with multiplication.
+* `Commute.of_mul_eq_one_sub`: if `C * w = 1 - E` and `w * C = 1 - E`, then `Commute C E`.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
+* `Commute.one_sub_mul_left`, `Commute.one_sub_mul_right`: commutation with `1 - a * b`.
+* `Commute.one_sub_mul_add_sub`: `1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c)` when `a`
+  commutes with `b`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
   for `k < h`, with `dⱼ = 0` for `j < h`.
 * `Commute.add_pow_eq_pow_add_pow_of_mul_eq_zero`: `(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`
   when `a` commutes with `b` and `a * b = 0`.
+* `Commute.mul_add_pow_of_mul_eq_zero`: `e * (a + b) ^ k = e * a ^ k` when `e` commutes with `a`
+  and `e * b = 0`.
 * `TauCeti.commute_of_sq_zero_of_homotopy`: commutation of a square-zero differential with its
   homotopy projector.
 * `TauCeti.commute_mul_of_mul_eq_neg_mul`: a product of two elements anticommuting with `b`
@@ -84,6 +95,11 @@ theorem of_smul_left {R A : Type*} [Mul A] [SMul R A] [IsScalarTower R A A]
     (hc : IsSMulRegular A c) : Commute r t :=
   hc ((smul_mul_assoc c r t).symm.trans (h.eq.trans (mul_smul_comm c t r)))
 
+/-- If `C * w = 1 - E` and `w * C = 1 - E` in a ring, then `C` commutes with `E`. -/
+theorem of_mul_eq_one_sub {A : Type*} [Ring A] {C E w : A}
+    (hw : C * w = 1 - E) (hw' : w * C = 1 - E) : Commute C E := by
+  simpa only [sub_sub_cancel] using (Commute.one_right C).sub_right (Commute.of_mul_eq hw hw')
+
 section OneSubSmul
 
 variable {R A : Type*} [Ring A] [SMul R A] [IsScalarTower R A A] [SMulCommClass R A A] {u x : A}
@@ -97,6 +113,30 @@ theorem one_sub_smul_right (h : Commute x u) (a : R) : Commute x (1 - a • u) :
   (h.symm.one_sub_smul_left a).symm
 
 end OneSubSmul
+
+section OneSubMul
+
+variable {A : Type*} [Ring A] {a b x : A}
+
+/-- An element commuting with `a` and `b` commutes with `1 - a * b`, on the left. -/
+theorem one_sub_mul_left (ha : Commute a x) (hb : Commute b x) : Commute (1 - a * b) x :=
+  (Commute.one_left x).sub_left (ha.mul_left hb)
+
+/-- An element commuting with `a` and `b` commutes with `1 - a * b`, on the right. -/
+theorem one_sub_mul_right (ha : Commute x a) (hb : Commute x b) : Commute x (1 - a * b) :=
+  (Commute.one_right x).sub_right (ha.mul_right hb)
+
+/-- If `a` commutes with `b`, then `1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c)`. In
+particular the left side is a unit when `1 - a * b` and `1 - a * c` are, which is what the
+Dennis–Stein relation D2 needs. -/
+theorem one_sub_mul_add_sub (hab : Commute a b) (c : A) :
+    1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c) := by
+  have h : a * b * (a * c) = a * (a * b * c) := by
+    rw [← mul_assoc, mul_assoc a b a, ← hab.eq, mul_assoc a]
+  rw [mul_sub, mul_add, sub_mul, one_mul, mul_sub, mul_one, h]
+  abel
+
+end OneSubMul
 
 section OneSubPow
 
@@ -146,6 +186,18 @@ theorem add_pow_eq_pow_add_pow_of_mul_eq_zero {A : Type*} [Semiring A] {a b : A}
       rw [pow_succ, ih hm', add_mul, mul_add, mul_add, ha, hb, add_zero, zero_add, ← pow_succ,
         ← pow_succ]
 
+/-- If `e` commutes with `a` and `e * b = 0`, then `e * (a + b) ^ k = e * a ^ k`. For instance,
+`ε * (a + ε * b) ^ k = ε * a ^ k` over the dual numbers. -/
+theorem mul_add_pow_of_mul_eq_zero {A : Type*} [Semiring A] {e a b : A}
+    (ha : Commute e a) (hb : e * b = 0) (k : ℕ) : e * (a + b) ^ k = e * a ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc e * (a + b) ^ (k + 1) = (e * a + e * b) * (a + b) ^ k := by
+          rw [pow_succ', ← mul_assoc, mul_add]
+      _ = a * (e * (a + b) ^ k) := by rw [hb, add_zero, ha.eq, mul_assoc]
+      _ = e * a ^ (k + 1) := by rw [ih, ← mul_assoc, ← ha.eq, mul_assoc, ← pow_succ']
+
 end Commute
 
 namespace TauCeti
@@ -155,6 +207,13 @@ theorem commute_of_add_eq_one {α : Type*} [NonAssocRing α] {r s : α} (h : r +
     Commute r s := by
   rw [eq_sub_of_add_eq' h]
   exact (Commute.one_right _).sub_right (Commute.refl _)
+
+/-- In any ring, `1 - x ^ 2` is a unit exactly when `1 + x` and `1 - x` are both units. -/
+theorem isUnit_one_sub_sq_iff {A : Type*} [Ring A] {x : A} :
+    IsUnit (1 - x ^ 2) ↔ IsUnit (1 + x) ∧ IsUnit (1 - x) := by
+  have h : Commute (1 + x) (1 - x) :=
+    (Commute.one_right _).sub_right ((Commute.one_left x).add_left (.refl x))
+  rw [← h.isUnit_mul_iff, ← (Commute.one_left x).sq_sub_sq, one_pow]
 
 /-- A square-zero differential commutes with an element satisfying its contracting homotopy
 identity. Thus contraction constructions can derive this compatibility rather than requiring

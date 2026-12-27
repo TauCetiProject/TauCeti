@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 
 /-!
@@ -21,7 +23,9 @@ In particular, dividing a function by a positive real number `c` divides its `L�
 For a scalar function `f` and a nonzero vector `c`, the function `x ↦ f x • c` lies in `Lᵖ(μ)`
 exactly when `f` does (`MeasureTheory.memLp_smul_const_iff`). This is the `Lᵖ` analogue of
 Mathlib's `MeasureTheory.integrable_smul_const`. It shows, for instance, that a path equal to
-`f • c` with `f` outside `Lᵖ` can only be in `Lᵖ` when `c = 0`.
+`f • c` with `f` outside `Lᵖ` can only be in `Lᵖ` when `c = 0`. If `f` lies in `L^∞(μ)`, so does
+`x ↦ a - f x • b` (`MeasureTheory.MemLp.const_sub_smul_const`), for instance a path of scalar
+shifts `s ↦ B - λ(s) ι` of operators.
 
 A finite multiple `x ↦ c * f x` of an `[0, ∞]`-valued function `f` of finite `Lᵖ` seminorm has
 finite `Lᵖ` seminorm (`MeasureTheory.eLpNorm_const_mul_lt_top`).
@@ -79,6 +83,13 @@ theorem memLp_smul_const_iff {f : α → 𝕜} {c : E} (hc : c ≠ 0) :
     exact (memLp_norm_iff hf).1 hnorm
   · refine h.of_le_mul (c := ‖c‖) (h.aestronglyMeasurable.smul_const c) (.of_forall fun x ↦ ?_)
     rw [norm_smul, mul_comm]
+
+omit [CompleteSpace 𝕜] in
+/-- **The `L^∞` class of a scalar path through a vector.** If a scalar function `f` is essentially
+bounded, so is `x ↦ a - f x • b` for all vectors `a` and `b` of a normed space. -/
+theorem MemLp.const_sub_smul_const {f : α → 𝕜} (hf : MemLp f ∞ μ) (a b : E) :
+    MemLp (fun x ↦ a - f x • b) ∞ μ :=
+  (memLp_top_const a).sub (hf.smul (memLp_top_const b))
 
 /-- A finite multiple of an `[0, ∞]`-valued function of finite `Lᵖ` seminorm has finite `Lᵖ`
 seminorm. -/

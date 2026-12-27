@@ -447,8 +447,10 @@ private theorem czUnion_subset_setOf_lt_two_pow_mul_maximalFunction (f : (ι →
 `∫₀ᴺ m(t) t^(p-1) dt` of the measures `m(t)` of the Calderón–Zygmund unions is finite, since
 `m(t) ≤ ‖f‖₁ / t`. -/
 private theorem setLIntegral_volume_czUnion_mul_rpow_ne_top_of_lintegral_enorm_ne_top
-    {f : (ι → ℝ) → F} {p : ℝ} (hp : 1 < p) (hf : ∫⁻ x, ‖f x‖ₑ ≠ ∞) {N : ℝ} (hN : 0 ≤ N) :
+    {f : (ι → ℝ) → F} {p : ℝ} (hp : 1 < p) (hf : ∫⁻ x, ‖f x‖ₑ ≠ ∞) {N : ℝ} :
     ∫⁻ t in Ioo 0 N, volume (czUnion f (ENNReal.ofReal t)) * ENNReal.ofReal (t ^ (p - 1)) ≠ ∞ := by
+  rcases lt_or_ge N 0 with hN | hN
+  · simp [Ioo_eq_empty hN.not_gt]
   refine ne_top_of_le_ne_top ?_ (setLIntegral_mono' (g := fun t =>
     (∫⁻ x, ‖f x‖ₑ) * ENNReal.ofReal (t ^ (p - 2))) measurableSet_Ioo fun t ht => ?_)
   · rw [lintegral_const_mul' _ _ hf, lintegral_ofReal_rpow_Ioo (by linarith) hN]
@@ -474,8 +476,10 @@ integral is at most `N^(p-p₀)` times the layer cake integral of `∫ (2ⁿ M f
 by the maximal theorem. -/
 private theorem setLIntegral_volume_czUnion_mul_rpow_ne_top_of_one_lt {f : (ι → ℝ) → F}
     (hf : AEStronglyMeasurable f) {p₀ p : ℝ} (hp₀ : 1 < p₀) (hp₀p : p₀ ≤ p)
-    (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ≠ ∞) {N : ℝ} (hN : 0 ≤ N) :
+    (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ≠ ∞) {N : ℝ} :
     ∫⁻ t in Ioo 0 N, volume (czUnion f (ENNReal.ofReal t)) * ENNReal.ofReal (t ^ (p - 1)) ≠ ∞ := by
+  rcases lt_or_ge N 0 with hN | hN
+  · simp [Ioo_eq_empty hN.not_gt]
   set g : (ι → ℝ) → ℝ≥0∞ := fun x => 2 ^ Fintype.card ι * maximalFunction volume f x
   have hMf := measurable_maximalFunction volume f
   have hgm : Measurable g := hMf.const_mul _
@@ -520,12 +524,12 @@ private theorem setLIntegral_volume_czUnion_mul_rpow_ne_top_of_one_lt {f : (ι �
 integral `∫₀ᴺ m(t) t^(p-1) dt` of the measures `m(t)` of the Calderón–Zygmund unions is finite. -/
 private theorem setLIntegral_volume_czUnion_mul_rpow_ne_top {f : (ι → ℝ) → F}
     (hf : AEStronglyMeasurable f) {p₀ p : ℝ} (hp₀ : 1 ≤ p₀) (hp₀p : p₀ ≤ p) (hp : 1 < p)
-    (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ≠ ∞) {N : ℝ} (hN : 0 ≤ N) :
+    (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ≠ ∞) {N : ℝ} :
     ∫⁻ t in Ioo 0 N, volume (czUnion f (ENNReal.ofReal t)) * ENNReal.ofReal (t ^ (p - 1)) ≠ ∞ := by
   rcases hp₀.eq_or_lt with rfl | hp₀'
   · exact setLIntegral_volume_czUnion_mul_rpow_ne_top_of_lintegral_enorm_ne_top hp
-      (by simpa only [ENNReal.rpow_one] using hfp₀) hN
-  · exact setLIntegral_volume_czUnion_mul_rpow_ne_top_of_one_lt hf hp₀' hp₀p hfp₀ hN
+      (by simpa only [ENNReal.rpow_one] using hfp₀)
+  · exact setLIntegral_volume_czUnion_mul_rpow_ne_top_of_one_lt hf hp₀' hp₀p hfp₀
 
 /-- The choice `γ = 2^(-(p + 2n + 2))` of the good-`λ` parameter makes the constant
 `2^p 2²ⁿ⁺¹ γ` of the rescaled good-`λ` inequality equal to `1 / 2`. -/
@@ -545,7 +549,7 @@ private theorem ofReal_two_rpow_mul_two_pow_mul_ofReal_two_rpow (n : ℕ) (p : �
 variable [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- **The truncated Fefferman–Stein estimate.** For `f` with `∫ ‖f‖ ^ p₀ < ∞`, where
-`1 ≤ p₀ ≤ p` and `1 < p`, for `N ≥ 0` and `γ = 2^(-(p + 2n + 2))`,
+`1 ≤ p₀ ≤ p` and `1 < p`, for every `N` and `γ = 2^(-(p + 2n + 2))`,
 
 `∫₀ᴺ m(t) t^(p-1) dt ≤ 2^(p + 1) γ^(-p) ∫₀^∞ |{f^# > t}| t^(p-1) dt`,
 
@@ -554,7 +558,7 @@ Substituting `t = 2s` and applying the good-`λ` inequality bounds the left side
 plus the right side, and the left side is finite, so the first term is absorbed. -/
 private theorem setLIntegral_volume_czUnion_mul_rpow_le {f : (ι → ℝ) → F}
     (hf : AEStronglyMeasurable f) {p₀ p : ℝ} (hp₀ : 1 ≤ p₀) (hp₀p : p₀ ≤ p) (hp : 1 < p)
-    (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ≠ ∞) {N : ℝ} (hN : 0 ≤ N) :
+    (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ≠ ∞) {N : ℝ} :
     ∫⁻ t in Ioo 0 N, volume (czUnion f (ENNReal.ofReal t)) * ENNReal.ofReal (t ^ (p - 1)) ≤
       2 * (ENNReal.ofReal (2 ^ p) *
         (ENNReal.ofReal (((2 : ℝ) ^ (-(p + 2 * Fintype.card ι + 2))) ^ (-p)) *
@@ -591,17 +595,18 @@ private theorem setLIntegral_volume_czUnion_mul_rpow_le {f : (ι → ℝ) → F}
     rwa [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_mul hγ.le]
   -- Integrated against `w`, the term `σ (γ s)` is `γ^(-p)` times the layer cake integral `J`.
   have hJ : ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * w s = ENNReal.ofReal (γ ^ (-p)) * J := by
-    rw [setLIntegral_comp_mul_left_mul_rpow σ hγ measurableSet_Ioi (S := Ioi 0)
-      (fun s => (mul_pos_iff_of_pos_left hγ).symm) Ioi_subset_Ici_self, sub_add_cancel]
+    rw [setLIntegral_comp_mul_left_mul_rpow σ hγ (S := Ioi 0)
+      (fun s => (mul_pos_iff_of_pos_left hγ).symm), sub_add_cancel]
   have hconst : ENNReal.ofReal (2 ^ p) * (K * ENNReal.ofReal γ) = 2⁻¹ :=
     ofReal_two_rpow_mul_two_pow_mul_ofReal_two_rpow n p
   -- Substituting `t = 2 s` and applying the good-`λ` inequality bounds `I N` by `I N / 2 + …`.
   have hstep : I N ≤ 2⁻¹ * I N + ENNReal.ofReal (2 ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J) :=
-    setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add hγ hN hσ.measurable hlevel hJ hconst
+    hJ ▸ setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
+      (hσ.measurable.comp (measurable_id.const_mul γ)) hlevel hconst.le
   -- Since `I N` is finite, the first term is absorbed.
   rw [mul_comm]
   refine ENNReal.le_mul_two_of_le_add_div_two
-    (setLIntegral_volume_czUnion_mul_rpow_ne_top hf hp₀ hp₀p hp hfp₀ hN) ?_
+    (setLIntegral_volume_czUnion_mul_rpow_ne_top hf hp₀ hp₀p hp hfp₀) ?_
   rwa [add_comm, ENNReal.div_eq_inv_mul]
 
 /-- **The Fefferman–Stein inequality**, as an inequality between the integrals `∫⁻ ‖·‖ₑ ^ p`.
@@ -644,7 +649,7 @@ theorem lintegral_enorm_rpow_le_lintegral_sharpMaximalFunction_rpow [Nonempty ι
         rw [hIoi, setLIntegral_iUnion_of_directed _ hdir]
         gcongr
         exact iSup_le fun N =>
-          setLIntegral_volume_czUnion_mul_rpow_le hf hp₀ hp₀p hp hfp₀ N.cast_nonneg
+          setLIntegral_volume_czUnion_mul_rpow_le hf hp₀ hp₀p hp hfp₀
     _ = ENNReal.ofReal (2 ^ (p + 1) * 2 ^ ((p + 2 * n + 2) * p)) * ∫⁻ x, f' x ^ p := by
         rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul volume
           (measurable_sharpMaximalFunction volume f).aemeasurable hp0]

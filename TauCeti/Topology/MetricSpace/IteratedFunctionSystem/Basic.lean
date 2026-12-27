@@ -22,6 +22,8 @@ such that `F i` is Lipschitz with constant `F.ratio i`. The ratio is data: it is
 bound for the Lipschitz constant, not the Lipschitz constant itself. An attractor of `F` is a
 nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`). A system restricts
 to every set that each of its maps sends into itself (`TauCeti.IFS.restrict`), keeping its ratios.
+A continuous map that intertwines the maps of two systems sends attractors of the first to
+attractors of the second (`TauCeti.IFS.IsAttractor.image`).
 
 A word `w = [i₁, …, iₙ]` has the composite `F.wordMap w = F i₁ ∘ ⋯ ∘ F iₙ` (the first letter is
 applied last) and the ratio `F.wordRatio w = F.ratio i₁ * ⋯ * F.ratio iₙ`; the empty word has the
@@ -174,12 +176,30 @@ theorem wordMap_append (v w : List ι) : F.wordMap (v ++ w) = F.wordMap v ∘ F.
   | nil => simp
   | cons i v ih => simp [ih, comp_assoc]
 
+/-- Splitting a word after `m` letters splits its composite. -/
+theorem wordMap_take_wordMap_drop (m : ℕ) (w : List ι) (x : X) :
+    F.wordMap (w.take m) (F.wordMap (w.drop m) x) = F.wordMap w x := by
+  rw [← Function.comp_apply (f := F.wordMap _), ← wordMap_append, List.take_append_drop]
+
 /-- A set preserved by every map of the system is preserved by every word. -/
 theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
     MapsTo (F.wordMap w) s s := by
   induction w with
   | nil => rw [wordMap_nil]; exact mapsTo_id _
   | cons i w ih => rw [wordMap_cons]; exact (hs i).comp ih
+
+/-- If every map of the system is injective, so is the composite along every word. -/
+theorem wordMap_injective (hF : ∀ i, Injective (F i)) (w : List ι) : Injective (F.wordMap w) := by
+  induction w with
+  | nil => exact injective_id
+  | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
+
+/-- If every map of the system is surjective, so is the composite along every word. -/
+theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
+    Surjective (F.wordMap w) := by
+  induction w with
+  | nil => exact surjective_id
+  | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
 
 /-- A fixed point of a map is fixed by every constant word in that map. -/
 theorem isFixedPt_wordMap_replicate {i : ι} {x : X} (hx : IsFixedPt (F i) x) (m : ℕ) :
@@ -321,6 +341,17 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
+
+/-- The image of an attractor of `F` under a continuous map `f` that intertwines the maps of `F`
+with those of a system `G` on another space, `f ∘ F i = G i ∘ f` for every `i`, is an attractor
+of `G`. -/
+theorem image {Y : Type*} [MetricSpace Y] {G : IFS ι Y} (hK : F.IsAttractor K) {f : X → Y}
+    (hf : Continuous f) (h : ∀ i, Semiconj f (F i) (G i)) : G.IsAttractor (f '' K) where
+  isCompact := hK.isCompact.image hf
+  nonempty := hK.nonempty.image f
+  iUnion_image_eq := calc
+    ⋃ i, G i '' (f '' K) = ⋃ i, f '' (F i '' K) := iUnion_congr fun i ↦ ((h i).set_image K).symm
+    _ = f '' K := by rw [← image_iUnion, hK.iUnion_image_eq]
 
 /-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
 then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/

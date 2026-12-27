@@ -169,10 +169,10 @@ theorem liesOver_alternatingGroupFourStandard_iff (W : FDRep k (Equiv.Perm (Fin 
       Nonempty (FDRep.of (standardRepresentation k (Fin 4)) ≅ W) ∨
         Nonempty (FDRep.of (Representation.charTwist (signLinearCharacter k (Fin 4))
           (standardRepresentation k (Fin 4))) ≅ W) := by
-  have hB : Simple (FDRep.of (standardRepresentation k (Fin 4))) := by
-    apply (FDRep.simple_iff_isIrreducible _).mpr
-    rw [of_ρ']
-    exact isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+  have hB : Simple (FDRep.of (standardRepresentation k (Fin 4))) :=
+    have : (standardRepresentation k (Fin 4)).IsIrreducible :=
+      isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+    simple_of_of_isIrreducible _
   simpa only [alternatingGroupFourStandard_def, of_ρ'] using
     liesOver_res_alternatingGroup_iff W (FDRep.of (standardRepresentation k (Fin 4)))
 
@@ -191,10 +191,8 @@ theorem liesOver_trivial_alternatingGroup_iff (W : FDRep k (Equiv.Perm α)) [Sim
         (FDRep.ofLinearCharacter (1 : alternatingGroup α →* kˣ)) ↔
       Nonempty (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ) ≅ W) ∨
         Nonempty (FDRep.ofLinearCharacter (signLinearCharacter k α) ≅ W) := by
-  have hB : Simple (FDRep.of (Representation.trivial k (Equiv.Perm α) k)) := by
-    apply (FDRep.simple_iff_isIrreducible _).mpr
-    rw [of_ρ']
-    infer_instance
+  have hB : Simple (FDRep.of (Representation.trivial k (Equiv.Perm α) k)) :=
+    simple_of_of_isIrreducible _
   have h := liesOver_res_alternatingGroup_iff W
     (FDRep.of (Representation.trivial k (Equiv.Perm α) k))
   -- Restricting the trivial action preserves its carrier and trivial action by definition.

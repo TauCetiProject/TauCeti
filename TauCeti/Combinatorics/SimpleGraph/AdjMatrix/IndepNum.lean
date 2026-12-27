@@ -11,7 +11,16 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Weighted
 
 /-!
-# Hoffman's ratio bound
+# Spectral bounds on the independence number
+
+**Cvetković's inertia bound** says that the independence number `α` of a finite simple graph `G`
+is at most the number of nonnegative adjacency eigenvalues of `G`, and at most the number of
+nonpositive ones, counted with multiplicity. It needs no hypothesis on `G`; on the empty vertex
+type all three numbers are `0`. Zero eigenvalues must be counted: the star `K_(1,4)` has
+eigenvalues `2, 0, 0, 0, -2` and `α = 4`, so both bounds are attained there, while it has only
+one positive eigenvalue. This is the adjacency-matrix case of the weighted inertia bound
+`SimpleGraph.IsWeightedAdjMatrix.indepNum_le`, read off the sorted list
+`SimpleGraph.adjEigenvalues`.
 
 Let `G` be a `d`-regular graph on `n` vertices with smallest adjacency eigenvalue `λₙ`
 (`SimpleGraph.smallestEigenvalue`). **Hoffman's ratio bound** says that the independence number
@@ -29,6 +38,8 @@ Paley graph of order `q`.
 
 ## Main statements
 
+* `SimpleGraph.indepNum_le_card_nonneg`, `SimpleGraph.indepNum_le_card_nonpos`: Cvetković's inertia
+  bound `α ≤ #{i | 0 ≤ λᵢ}` and `α ≤ #{i | λᵢ ≤ 0}`.
 * `SimpleGraph.indepNum_mul_le`: Hoffman's ratio bound `α (d - λₙ) ≤ n (-λₙ)`.
 * `SimpleGraph.card_neighbor_inter_eq_of_eq`: an independent set attaining the bound meets the
   neighbourhood of every vertex outside it in exactly `-λₙ` vertices.
@@ -36,7 +47,7 @@ Paley graph of order `q`.
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
-  Theorem 3.5.2, p. 39.
+  Theorems 3.5.1 and 3.5.2, p. 39.
 -/
 
 public section
@@ -46,6 +57,20 @@ open Finset Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+
+variable (G) in
+/-- **Cvetković's inertia bound**, nonnegative half. The independence number of `G` is at most
+the number of nonnegative adjacency eigenvalues of `G`, counted with multiplicity
+(Brouwer–Haemers, Theorem 3.5.1). -/
+theorem indepNum_le_card_nonneg : G.indepNum ≤ #{i | 0 ≤ G.adjEigenvalues i} := by
+  simpa only [adjEigenvalues_def] using (isWeightedAdjMatrix_adjMatrix G).indepNum_le.1
+
+variable (G) in
+/-- **Cvetković's inertia bound**, nonpositive half. The independence number of `G` is at most
+the number of nonpositive adjacency eigenvalues of `G`, counted with multiplicity
+(Brouwer–Haemers, Theorem 3.5.1). -/
+theorem indepNum_le_card_nonpos : G.indepNum ≤ #{i | G.adjEigenvalues i ≤ 0} := by
+  simpa only [adjEigenvalues_def] using (isWeightedAdjMatrix_adjMatrix G).indepNum_le.2
 
 /-- **Hoffman's ratio bound.** The independence number `α` of a `d`-regular graph on `n`
 vertices with smallest adjacency eigenvalue `λₙ` satisfies `α (d - λₙ) ≤ n (-λₙ)`

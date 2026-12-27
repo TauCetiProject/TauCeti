@@ -30,6 +30,10 @@ continuous linear equivalence descends to a continuous linear equivalence of the
 (`TauCeti.AssociatedBundle.continuousLinearEquiv`), given with its inverse in a frame by
 `TauCeti.AssociatedBundle.continuousLinearEquiv_symm_mk`.
 
+Multiplication by a scalar `c` of an extension of `𝕜` which commutes with the action of `G`, such as
+`i` on a complex representation regarded as a real one, descends to multiplication by `c`
+(`TauCeti.AssociatedBundle.continuousLinearMap_lsmul`).
+
 This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. It descends
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
 bundle of two-vectors of a `Spinᶜ` structure.
@@ -110,6 +114,31 @@ theorem continuousLinearMap_comp (L' : F₂ →L[𝕜] F₃) (hL' : ∀ (g : G) 
       (continuousLinearMap L' hL' b).comp (continuousLinearMap L hL b) := by
   ext v
   exact map_comp (⟨L, hL⟩ : F₁ →[G] F₂) ⟨L', hL'⟩ v
+
+section Scalar
+
+variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F₁]
+  [IsScalarTower 𝕜 𝕜' F₁] [SMulCommClass G 𝕜' F₁]
+
+omit [TopologicalSpace G] [SMulCommClass G 𝕜 F₁] [ContinuousSMul G F₁] in
+variable (𝕜) in
+/-- Multiplication by a scalar `c`, as a continuous linear map over a smaller field, commutes with
+an action of `G` that is linear over the field of `c`. -/
+theorem lsmul_apply_smul (c : 𝕜') (g : G) (v : F₁) :
+    ContinuousLinearMap.lsmul 𝕜 𝕜' c (g • v) = g • ContinuousLinearMap.lsmul 𝕜 𝕜' c v :=
+  (smul_comm g c v).symm
+
+/-- **Multiplication by a scalar of the model descends to multiplication by that scalar** on the
+associated fibres. For a complex representation regarded as a real one, multiplication by `i` on
+the model descends to multiplication by `i`. -/
+@[simp]
+theorem continuousLinearMap_lsmul (c : 𝕜') (b : B) (v : AssociatedBundle G P F₁ b) :
+    continuousLinearMap (P := P) (ContinuousLinearMap.lsmul 𝕜 𝕜' c) (lsmul_apply_smul 𝕜 c) b v =
+      c • v := by
+  obtain ⟨p, w, rfl⟩ := exists_mk v
+  rw [continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply, mk_smul_scalar]
+
+end Scalar
 
 /-- On total spaces, the descended map is the map `TauCeti.AssociatedBundle.totalSpaceMap`
 induced by `L`. -/
@@ -202,11 +231,23 @@ theorem inCoordinates_continuousLinearMap {b b' : B}
     trivializationAt_continuousLinearMap_snd L hL hb]
   simp [Trivialization.apply_mk_symm, hb, baseSet_trivializationAt]
 
+/-- The descended maps form a continuous section of the Hom bundle. -/
+theorem continuous_continuousLinearMap :
+    Continuous (fun b ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) b (continuousLinearMap (P := P) L hL b)) :=
+  TauCeti.continuous_hom_bundle_of_inCoordinates_eq_const
+    (c := fun _ ↦ L) fun _ _ hb _ ↦
+      inCoordinates_continuousLinearMap L hL (by simpa only [baseSet_trivializationAt] using hb)
+
+end Hom
+
 omit [SMulCommClass G 𝕜 F₁] in
 /-- **Hom-bundle coordinates in a principal frame.** Over a point `b` of the base set of the
 preferred chart at `b'`, the expression of a fibre map `φ` in the preferred charts at `b'` is `φ`
-read in the point `p` of `P` with coordinate `1` in that chart: `v ↦ [p, -]⁻¹ (φ [p, v])`. -/
-theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
+read in the point `p` of `P` with coordinate `1` in that chart: `v ↦ [p, -]⁻¹ (φ [p, v])`.
+On the source, any module structure making the bundle charts linear suffices. -/
+theorem inCoordinates_apply_eq [∀ b, Module 𝕜 (AssociatedBundle G P F₁ b)]
+    [VectorBundle 𝕜 F₁ (AssociatedBundle G P F₁)] [VectorBundle 𝕜 F₂ (AssociatedBundle G P F₂)]
+    [∀ b, Nonempty (P b)] {b' b : B}
     (hb : b ∈ (trivializationAt G P b').baseSet)
     (φ : AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₂ b) (v : F₁) :
     ContinuousLinearMap.inCoordinates F₁ (AssociatedBundle G P F₁) F₂
@@ -229,15 +270,6 @@ theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
     rwa [trivializationAt_mk_symm_one_snd hb] at h
   rw [h₁, ContinuousLinearEquiv.eq_symm_apply, mkContinuousLinearEquiv_apply]
   exact mk_symm_one_trivializationAt_snd hb _
-
-/-- The descended maps form a continuous section of the Hom bundle. -/
-theorem continuous_continuousLinearMap :
-    Continuous (fun b ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) b (continuousLinearMap (P := P) L hL b)) :=
-  TauCeti.continuous_hom_bundle_of_inCoordinates_eq_const
-    (c := fun _ ↦ L) fun _ _ hb _ ↦
-      inCoordinates_continuousLinearMap L hL (by simpa only [baseSet_trivializationAt] using hb)
-
-end Hom
 
 end TauCeti.AssociatedBundle
 

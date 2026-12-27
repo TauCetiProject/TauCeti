@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
@@ -37,6 +39,8 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
   `Spec A` inside `V(I)` is the height of its image in `A ⧸ I`.
 * `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`: the codimension of a point in its
   fibre over `Spec R` is the height of its image in `S ⧸ q S`.
+* `AlgebraicGeometry.Scheme.Hom.coheight_preimage_eq_zero_iff_isFiberGenericPoint`: a point has
+  codimension zero in its fibre exactly when it is a generic point of its fibre.
 * `Scheme.Hom.topologicalKrullDim_closure_singleton_asFiber_of_isFiberGenericPoint`:
   if the fibre of `f` over `f x` is pure-dimensional of dimension `n`, the closure in that fibre
   of a generic point `x` of the fibre has dimension `n`.
@@ -55,6 +59,12 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `TauCeti.AlgebraicGeometry.height_eq_height_add_of_isFiberGenericPoint`: if moreover `f` has
   pure relative dimension `n`, a generic point `x` of its fibre satisfies
   `dim {x}⁻ = dim {f x}⁻ + n`.
+* `TauCeti.AlgebraicGeometry.height_le_height_add_of_relativeDimensionLE`: over an arbitrary base,
+  if `X` is locally Noetherian and `f` has relative dimension at most `n`, every point `x`
+  satisfies `dim {x}⁻ ≤ dim {f x}⁻ + n`.
+* `TauCeti.AlgebraicGeometry.height_lt_height_add_of_not_isFiberGenericPoint`: if `f` has relative
+  dimension at most `n`, a point `x` that is not a generic point of its fibre satisfies
+  `dim {x}⁻ < dim {f x}⁻ + n`.
 * `TauCeti.AlgebraicGeometry.PureRelativeDimension.comp_of_generalizingMap`: if `f` is
   generalizing (for instance flat) of pure relative dimension `n` and `g` has pure relative
   dimension `n'`, then `f ≫ g` has pure relative dimension `n + n'`.
@@ -122,6 +132,14 @@ theorem coheight_fiber_asFiber {X S : Scheme.{u}} (f : X ⟶ S) (x : X) :
     Subtype.ext (f.fiberι_asFiber x)
   rwa [hx] at he
 
+/-- A point has codimension zero in its fibre exactly when it is the generic point of an irreducible
+component of its fibre. -/
+theorem coheight_preimage_eq_zero_iff_isFiberGenericPoint (f : X ⟶ Y) {x : X} :
+    coheight (⟨x, rfl⟩ : f ⁻¹' {f x}) = 0 ↔ f.IsFiberGenericPoint x := by
+  have : QuasiSober (f ⁻¹' {f x}) := (f.fiberHomeo (f x)).symm.isOpenEmbedding.quasiSober
+  rw [coheight_eq_zero, f.isFiberGenericPoint_iff, ← specializationPreorder_subtype,
+    isMax_iff_mem_genericPoints]
+
 /-- If the scheme-theoretic fibre of `f` over `f x` is pure-dimensional of dimension `n`, the
 closure of a generic point `x` of its fibre, taken in that fibre, has dimension `n`: it is an
 irreducible component of the fibre. -/
@@ -162,6 +180,32 @@ end AlgebraicGeometry.Scheme.Hom
 namespace TauCeti.AlgebraicGeometry
 
 open CategoryTheory.Limits
+
+/-- **Dimension bound for a point.** For a morphism `f` of relative dimension at most `n` from a
+locally Noetherian scheme, the closure of a point `x` has dimension at most that of the closure of
+`f x` plus `n`. -/
+theorem height_le_height_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocallyNoetherian X]
+    (f : X ⟶ Y) (n : ℕ) [RelativeDimensionLE n f] (x : X) : height x ≤ height (f x) + n := by
+  -- Base change `f` to the closure of `f x`; the point `x` lies in this closed subscheme of `X`.
+  let i := (Scheme.IdealSheafData.vanishingIdeal
+    ⟨closure {f x}, isClosed_closure⟩).subschemeι
+  obtain ⟨y, hy⟩ := (Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff
+    (f x) (f x)).mpr specializes_rfl
+  obtain ⟨z, hz, -⟩ :=
+    Scheme.exists_preimage_of_isPullback (IsPullback.of_hasPullback f i) x y hy.symm
+  have : IsLocallyNoetherian (pullback f i) :=
+    LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f i)
+  have : RelativeDimensionLE n (pullback.snd f i) := by
+    rw [← relativeDimensionLE_comp_iff_of_injective _ i i.isEmbedding.injective,
+      ← pullback.condition]
+    infer_instance
+  have h := (height_le_topologicalKrullDim z).trans
+    (topologicalKrullDim_le_add_of_relativeDimensionLE (d := n) (pullback.snd f i))
+  rw [← topologicalKrullDim_range_of_isPreimmersion i, Scheme.IdealSheafData.range_subschemeι,
+    Scheme.IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
+    ← height_eq_topologicalKrullDim_closure_singleton] at h
+  rw [(congrArg height hz).symm.trans ((pullback.fst f i).height_apply_eq_height z)]
+  exact_mod_cast h
 
 section GenericPointDimension
 
@@ -226,6 +270,28 @@ theorem height_eq_height_add_of_isFiberGenericPoint (f : X ⟶ Y) [f.IsOver (Spe
     exact_mod_cast this
   rw [height_eq_height_add_height_asFiber k f x, h]
 
+/-- **Dimension of a point that is not generic in its fibre.** Let `f : X ⟶ Y` be a morphism over
+a field `k`, of relative dimension at most `n`, between schemes locally of finite type over `k`. If
+`x` is not the generic point of an irreducible component of its fibre, then the closure of `x` has
+dimension less than that of the closure of `f x` plus `n`. -/
+theorem height_lt_height_add_of_not_isFiberGenericPoint (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    (n : ℕ) [RelativeDimensionLE n f] {x : X} (hx : ¬ f.IsFiberGenericPoint x) :
+    height x < height (f x) + n := by
+  rw [f.isFiberGenericPoint_iff_forall_specializes] at hx
+  push Not at hx
+  -- `x` has a proper generization `z` in its fibre, whose closure in the fibre has dimension at
+  -- most `n`.
+  obtain ⟨z, hfz, hzx, hne⟩ := hx
+  have hlt : x < z := lt_of_le_not_ge hzx fun hxz ↦ hne (hzx.antisymm hxz).eq
+  have hfib : height (f.asFiber z) ≤ n := by
+    have h := (height_le_topologicalKrullDim (f.asFiber z)).trans
+      (RelativeDimensionLE.topologicalKrullDim_fiber_le (d := n) (f := f) (f z))
+    exact_mod_cast h
+  calc height x < height z := height_strictMono hlt (height_ne_top k x).lt_top
+    _ = height (f x) + height (f.asFiber z) := by
+      rw [height_eq_height_add_height_asFiber k f z, ← hfz]
+    _ ≤ height (f x) + n := by gcongr
+
 /-- **Pure relative dimension of a composite.** Let `f : X ⟶ Y` and `g : Y ⟶ Z` be morphisms over
 a field `k` between schemes locally of finite type over `k`, of pure relative dimensions `n` and
 `n'`. If `f` is generalizing (for instance flat, `AlgebraicGeometry.Flat.generalizingMap`), then
@@ -249,12 +315,9 @@ theorem PureRelativeDimension.comp_of_generalizingMap {Z : Scheme.{u}} [Z.Over (
   rw [height_eq_height_add_of_isFiberGenericPoint k f n hfx,
     height_eq_height_add_of_isFiberGenericPoint k g n' hgx, ← Scheme.Hom.comp_apply,
     add_assoc] at h1
-  have hfin : height ((f ≫ g) x) ≠ ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_ne_top _
   have h2 : height ((f ≫ g).asFiber x) = ((n + n' : ℕ) : ℕ∞) := by
     rw [add_comm n n', Nat.cast_add]
-    exact ((WithTop.add_left_inj hfin).mp h1).symm
+    exact ((WithTop.add_left_inj (height_ne_top k _)).mp h1).symm
   rw [← height_eq_topologicalKrullDim_closure_singleton, h2]
   norm_cast
 

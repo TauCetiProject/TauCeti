@@ -34,7 +34,8 @@ an isomorphism of pairs (`TopPair.isIso_of_isIso_fst_of_surjective_snd`): the in
 subspaces is continuous because subspaces are embedded. Every pair `P = (X, A)` is isomorphic, by
 the identity of `X`, to the pair of `X` and the range of its embedding (`TopPair.isoOfSubsetRange`),
 and a map of pairs `P ⟶ (Y, B)` factors through this isomorphism as the map of pairs induced by its
-ambient map (`TopPair.isoOfSubsetRange_hom_comp_ofSubsetMap`).
+ambient map (`TopPair.isoOfSubsetRange_hom_comp_ofSubsetMap`). A homeomorphism of the ambient spaces
+that matches the subspaces is an isomorphism of pairs (`TopPair.isoOfHomeo`).
 
 Maps of pairs `f : P ⟶ Q` and `g : Q ⟶ P` that are inverse to each other up to homotopy of pairs
 give homotopy equivalences of the ambient spaces (`TopPair.homotopyEquivFst`) and of the subspaces
@@ -154,13 +155,18 @@ lemma isIso_ofSubset_map_of_eq_univ (h : B = Set.univ) : IsIso (ofSubset B).map 
     (h ▸ isOpen_univ : IsOpen B).isOpenEmbedding_subtypeVal.isOpenMap
   exact ⟨⟨y, h ▸ Set.mem_univ y⟩, rfl⟩
 
+/-- A map of pairs carries the subspace of its source, the range of its embedding, into the subspace
+of its target. -/
+lemma mapsTo_range_map {P Q : TopPair.{u}} (f : P ⟶ Q) :
+    Set.MapsTo (Hom.fst f) (Set.range P.map) (Set.range Q.map) := by
+  rintro _ ⟨s, rfl⟩
+  exact ⟨Hom.snd f s, Hom.w_apply f s⟩
+
 /-- The subspace of a pair is the range of its embedding, so a map of pairs `f : P ⟶ (X, B)`
 sends it into `B`. -/
 lemma mapsTo_range_map_of_hom {P : TopPair.{u}} (f : P ⟶ ofSubset B) :
-    Set.MapsTo (Hom.fst f) (Set.range P.map) B := by
-  rintro _ ⟨s, rfl⟩
-  rw [← Hom.w_apply f s]
-  exact (Hom.snd f s).property
+    Set.MapsTo (Hom.fst f) (Set.range P.map) B :=
+  (mapsTo_range_map f).mono_right range_ofSubset_map.subset
 
 /-- A continuous map `g : X ⟶ Y` carrying `B` into `B'` induces a map of pairs
 `(X, B) ⟶ (Y, B')`. -/
@@ -461,6 +467,22 @@ lemma isoOfSubsetRange_hom_comp_ofSubsetMap (φ : P ⟶ ofSubset B) :
     -- only after unfolding the abbreviation `TopPair.ofSubset`.
     exact ofSubsetMap_fst_apply _ _ x
 
+/-- A homeomorphism of the ambient spaces of two pairs that carries the subspace of the first onto
+the subspace of the second is an isomorphism of pairs. -/
+noncomputable def isoOfHomeo (e : P.fst ≃ₜ Q.fst)
+    (h : ∀ x, x ∈ Set.range P.map ↔ e x ∈ Set.range Q.map) : P ≅ Q :=
+  isoOfSubsetRange P ≪≫ ofSubsetIso e h ≪≫ (isoOfSubsetRange Q).symm
+
+@[simp]
+lemma isoOfHomeo_hom_fst_apply (e : P.fst ≃ₜ Q.fst)
+    (h : ∀ x, x ∈ Set.range P.map ↔ e x ∈ Set.range Q.map) (x : P.fst) :
+    Hom.fst (isoOfHomeo e h).hom x = e x := (rfl)
+
+@[simp]
+lemma isoOfHomeo_inv_fst_apply (e : P.fst ≃ₜ Q.fst)
+    (h : ∀ x, x ∈ Set.range P.map ↔ e x ∈ Set.range Q.map) (y : Q.fst) :
+    Hom.fst (isoOfHomeo e h).inv y = e.symm y := (rfl)
+
 end isIso
 
 section homotopyEquiv
@@ -606,6 +628,11 @@ topological pair `P = (Y, B)`. -/
 abbrev prodLeft (P : TopPair.{u}) (X : TopCat.{u}) : TopPair.{u} :=
   TopPair.of (X ◁ P.map) (Topology.IsEmbedding.id.prodMap P.isEmbedding_map)
 
+/-- A point of `X × Y` lies in the subspace `X × B` exactly when its second component is in `B`. -/
+lemma mem_range_prodLeft_map {P : TopPair.{u}} {X : TopCat.{u}} {x : ↑(X ⊗ P.fst : TopCat.{u})} :
+    x ∈ Set.range (P.prodLeft X).map ↔ x.2 ∈ Set.range P.map :=
+  ⟨fun ⟨y, hy⟩ ↦ ⟨y.2, congrArg Prod.snd hy⟩, fun ⟨b, hb⟩ ↦ ⟨(x.1, b), Prod.ext rfl hb⟩⟩
+
 /-- The map of products `X × (Y, B) ⟶ X' × (Y', B')` induced by a map of spaces `g : X ⟶ X'` and a
 map of pairs `f : (Y, B) ⟶ (Y', B')`. -/
 abbrev prodLeftMap {P P' : TopPair.{u}} {X X' : TopCat.{u}} (f : P ⟶ P') (g : X ⟶ X') :
@@ -713,6 +740,15 @@ projections. -/
 abbrev prodSubspace : Set ↑(P.fst ⊗ Q.fst : TopCat.{u}) :=
   CartesianMonoidalCategory.fst P.fst Q.fst ⁻¹' Set.range P.map ∪
     CartesianMonoidalCategory.snd P.fst Q.fst ⁻¹' Set.range Q.map
+
+/-- For the pairs of subsets `A ⊆ X` and `B ⊆ Y`, the subspace `A × Y ∪ X × B` is the union of the
+preimages of `A` and `B`. -/
+lemma prodSubspace_ofSubset {X Y : TopCat.{u}} (A : Set X) (B : Set Y) :
+    (ofSubset A).prodSubspace (ofSubset B) =
+      CartesianMonoidalCategory.fst X Y ⁻¹' A ∪ CartesianMonoidalCategory.snd X Y ⁻¹' B := by
+  rw [prodSubspace, range_ofSubset_map, range_ofSubset_map]
+  -- the ambient spaces `(ofSubset A).fst` and `(ofSubset B).fst` are `X` and `Y` by definition
+  rfl
 
 /-- The inclusion `A × Y ⟶ A × Y ∪ X × B`. -/
 def prodSubspaceInl : P.snd ⊗ Q.fst ⟶ TopCat.of (P.prodSubspace Q) :=

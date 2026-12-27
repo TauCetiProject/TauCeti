@@ -193,6 +193,20 @@ theorem charpoly_eq_X_pow_finrank_of_isNilpotent {f : Module.End R M} (hf : IsNi
   ext i
   simpa using (Polynomial.isNilpotent_iff.mp hP i).eq_zero
 
+/-- On a finite free module over a reduced ring, the rank bounds the nilpotence index. -/
+theorem pow_finrank_eq_zero_of_isNilpotent {f : Module.End R M} (hf : IsNilpotent f) :
+    f ^ finrank R M = 0 := by
+  simpa only [charpoly_eq_X_pow_finrank_of_isNilpotent hf, map_pow, aeval_X] using
+    f.aeval_self_charpoly
+
+/-- In a finite free algebra over a reduced ring, the rank bounds the nilpotence index. -/
+theorem _root_.IsNilpotent.pow_finrank_eq_zero (R : Type*) [CommRing R] [IsReduced R]
+    {A : Type*} [Ring A] [Algebra R A] [Module.Free R A] [Module.Finite R A]
+    {a : A} (ha : IsNilpotent a) : a ^ Module.finrank R A = 0 := by
+  apply Algebra.lmul_injective (R := R)
+  rw [map_pow, map_zero]
+  exact LinearMap.pow_finrank_eq_zero_of_isNilpotent (ha.map (Algebra.lmul R A))
+
 /-- A scalar plus a nilpotent endomorphism has only that scalar in its characteristic
 polynomial, counted with the full rank of the module. -/
 theorem charpoly_eq_pow_of_isNilpotent_sub_smul (f : Module.End R M) (μ : R)
@@ -210,14 +224,7 @@ theorem projectiveCharpolyRev_eq_pow_of_isNilpotent_sub_smul (f : Module.End R M
     f.projectiveCharpolyRev = (1 - C μ * X) ^ finrank R M := by
   nontriviality R
   rw [projectiveCharpolyRev_eq_reverse_charpoly, Polynomial.reverse, charpoly_natDegree,
-    charpoly_eq_pow_of_isNilpotent_sub_smul f μ hf]
-  have hlinear : (X - C μ : R[X]).reflect 1 = 1 - C μ * X := by
-    rw [reflect_sub, reflect_one_X, reflect_C, pow_one]
-  calc
-    _ = (X - C μ : R[X]).reflect 1 ^ finrank R M := by
-      simpa only [Nat.mul_one] using
-        reflect_pow (X - C μ) (N := 1) (by simp) (finrank R M)
-    _ = _ := congrArg (fun p : R[X] ↦ p ^ finrank R M) hlinear
+    charpoly_eq_pow_of_isNilpotent_sub_smul f μ hf, reflect_X_sub_C_pow]
 
 /-- Over a reduced commutative ring, adding a commuting nilpotent endomorphism of a finite free
 module does not change the characteristic polynomial. -/

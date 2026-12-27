@@ -28,8 +28,7 @@ namespace TauCeti.CharacterShiftedSturmComparison
 
 public noncomputable section
 
-/-- If the `t`-th power of an element lies in the kernel of a monoid-valued representation,
-then the `t`-th power of its monodromy is one. -/
+/-- If `ρ` is trivial on `Γ ∩ Γ(N)` and `Tw ^ t = T ^ N`, then `ρ Tw ^ t = 1`. -/
 theorem translation_monodromy_pow_eq_one
     {M : Type*} [Monoid M] {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
     (ρ : Γ →* M)
@@ -62,8 +61,9 @@ private theorem diagonal_entry_pow_eq_one
     Matrix.GeneralLinearGroup.diagonal_entry_pow_eq_one R P e n hD hpow j
   exact congrArg Units.val hepow
 
-/-- The independent congruence kernel and diagonalized width monodromy determine the unique
-normalized integral residue of every actual character. -/
+/-- If `ρ` is trivial on `Γ ∩ Γ(N)`, `Tw ^ t = T ^ N`, and `P` diagonalizes `ρ Tw` with entries
+`exp (2 π i r j)` where `0 ≤ r j < 1`, then there is a unique integer `u` with
+`t * r j = u` and `0 ≤ u < t`. -/
 theorem existsUnique_int_eq_mul_mem_Ico_of_kernel
     {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
     (ρ : Γ →* GL ι ℂ)
@@ -241,7 +241,7 @@ def mixedComponent {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ) (F
     (j : ι) (τ : ℍ) : ℂ :=
   ((P : Matrix ι ι ℂ) *ᵥ F τ) j
 
-/-- Remove the normalized translation character from a mixed coordinate at width `w`. -/
+/-- Remove the translation character from a mixed coordinate at width `w`. -/
 def characterGauge {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
     (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
@@ -371,47 +371,48 @@ theorem characterGauge_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
   funext τ
   simp [characterGauge, mixedComponent_smul, smul_eq_mul, mul_assoc, mul_left_comm]
 
-/-- Diagonalized translation covariance of an actual mixed coordinate. -/
+/-- If translation by `w` acts on `F` by `R` and `P` diagonalizes `R` with entries
+`exp (2 π i r j)`, then translation multiplies each mixed coordinate by that entry. -/
 theorem mixedComponent_vadd_width
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : Γ →* GL ι ℂ) (w : ℕ+) (Tw : Γ)
-    (hTw : (Tw : SL(2, ℤ)) = ModularGroup.T ^ (w : ℕ))
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ}
+    (R : GL ι ℂ) (w : ℕ+)
     (P : GL ι ℂ) (r : ι → ℝ)
-    (hdiag : (P : Matrix ι ι ℂ) * (ρ Tw).val *
+    (hdiag : (P : Matrix ι ι ℂ) * R.val *
         (P⁻¹ : GL ι ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
     (F : ℍ → ι → ℂ)
-    (haut : ∀ (γ : Γ) (τ : ℍ) (j : ι),
-      (((fun z ↦ F z j) ∣[k] (γ : SL(2, ℤ))) τ) =
-        ((ρ γ).val *ᵥ F τ) j)
+    (haut : ∀ (τ : ℍ) (j : ι),
+      (((fun z ↦ F z j) ∣[k] (ModularGroup.T ^ (w : ℕ))) τ) =
+        (R.val *ᵥ F τ) j)
     (j : ι) (τ : ℍ) :
     mixedComponent P F j ((w : ℝ) +ᵥ τ) =
       Complex.exp (2 * Real.pi * Complex.I * r j) * mixedComponent P F j τ := by
-  have hv : F ((w : ℝ) +ᵥ τ) = (ρ Tw).val *ᵥ F τ := by
+  have hv : F ((w : ℝ) +ᵥ τ) = R.val *ᵥ F τ := by
     funext i
-    have hi := haut Tw τ i
-    rw [hTw, ← zpow_natCast, TauCeti.ModularForm.slash_T_zpow_apply,
+    have hi := haut τ i
+    rw [← zpow_natCast, TauCeti.ModularForm.slash_T_zpow_apply,
       Int.cast_natCast] at hi
     exact hi
-  have hcomm : (P : Matrix ι ι ℂ) * (ρ Tw).val =
+  have hcomm : (P : Matrix ι ι ℂ) * R.val =
       Matrix.diagonal (fun i ↦ Complex.exp (2 * Real.pi * Complex.I * r i)) * P :=
     (Units.mul_inv_eq_iff_eq_mul P).mp hdiag
   rw [mixedComponent_apply, hv, Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec,
     Matrix.mulVec_diagonal, mixedComponent_apply]
 
-/-- The actual character gauge is periodic with the original translation width. -/
+/-- If translation by `w` multiplies the `j`-th mixed coordinate by `exp (2 π i r)`,
+then its character gauge is periodic with width `w`. -/
 theorem periodic_characterGauge_comp_ofComplex_of_vadd
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ι → ℝ) (P : GL ι ℂ)
-    (F : ℍ → ι → ℂ)
-    (hshift : ∀ (j : ι) (τ : ℍ), mixedComponent P F j ((w : ℝ) +ᵥ τ) =
-      Complex.exp (2 * Real.pi * Complex.I * r j) * mixedComponent P F j τ)
-    (j : ι) : Periodic (characterGauge w (r j) P F j ∘ ofComplex) (w : ℝ) := by
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι)
+    (hshift : ∀ (τ : ℍ), mixedComponent P F j ((w : ℝ) +ᵥ τ) =
+      Complex.exp (2 * Real.pi * Complex.I * r) * mixedComponent P F j τ)
+    : Periodic (characterGauge w r P F j ∘ ofComplex) (w : ℝ) := by
   have hw : (w : ℝ) ≠ 0 := by exact_mod_cast w.ne_zero
   have harg (τ : ℍ) :
-      -2 * Real.pi * Complex.I * ((r j / (w : ℝ) : ℝ) : ℂ) *
+      -2 * Real.pi * Complex.I * ((r / (w : ℝ) : ℝ) : ℂ) *
           (((w : ℝ) : ℂ) + (τ : ℂ)) +
-          2 * Real.pi * Complex.I * (r j : ℂ) =
-        -2 * Real.pi * Complex.I * ((r j / (w : ℝ) : ℝ) : ℂ) * (τ : ℂ) := by
+          2 * Real.pi * Complex.I * (r : ℂ) =
+        -2 * Real.pi * Complex.I * ((r / (w : ℝ) : ℝ) : ℂ) * (τ : ℂ) := by
     push_cast [div_eq_mul_inv]
     field_simp [hw]
     ring
@@ -463,7 +464,7 @@ private theorem isBigO_characterGauge_exp
   congr 2
   ring
 
-/-- Exponential growth of the actual mixed coordinate makes its periodic character gauge
+/-- Exponential growth of the mixed coordinate makes its periodic character gauge
 meromorphic in the native width-`w` local parameter. -/
 theorem meromorphicAt_cuspFunction_characterGauge
     {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
@@ -481,12 +482,12 @@ theorem meromorphicAt_cuspFunction_characterGauge
     (.of_forall fun τ ↦ mdifferentiable_characterGauge w r P F j hF.mdifferentiable τ)
     (isBigO_characterGauge_exp w r C P F j hmix)
 
-/-- The native width-`w` Laurent series of an actual character gauge. -/
+/-- The native width-`w` Laurent series of an character gauge. -/
 def characterGaugeSeries {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
     (F : ℍ → ι → ℂ) (j : ι) : LaurentSeries ℂ :=
   UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)
 
-/-- An actual character-shifted Laurent coefficient. -/
+/-- An character-shifted Laurent coefficient. -/
 def characterGaugeCoeff {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
     (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) : ℂ :=
   (characterGaugeSeries w r P F j).coeff n
@@ -597,7 +598,7 @@ theorem characterGaugeCoeff_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j)).coeff n := by
   rw [← characterGaugeSeries_coeff, characterGaugeSeries_zero_shift]
 
-/-- Undoing the gauge places the actual mixed coordinate in residue class `u` at width `t*w`. -/
+/-- Undoing the gauge places the mixed coordinate in residue class `u` at width `t*w`. -/
 theorem qParam_zpow_mul_characterGauge
     {ι : Type*} [Fintype ι] [DecidableEq ι] (w t : ℕ+) (r : ℝ) (u : ℤ)
     (hu : ((t : ℕ) : ℝ) * r = u) (P : GL ι ℂ)
@@ -620,7 +621,7 @@ theorem qParam_zpow_mul_characterGauge
   push_cast
   rw [harg, Complex.exp_zero, one_mul]
 
-/-- The actual mixed-coordinate Laurent expansion is the exact residue-class enlargement of its
+/-- The mixed-coordinate Laurent expansion is the exact residue-class enlargement of its
 native character-gauge series. -/
 theorem laurentQExpansion_mixedComponent_eq_single_mul_expand
     {ι : Type*} [Fintype ι] [DecidableEq ι] (w t : ℕ+) (r : ℝ) (u : ℤ)
@@ -641,9 +642,10 @@ theorem laurentQExpansion_mixedComponent_eq_single_mul_expand
   exact UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul
     (by exact_mod_cast w.pos) hper hmer t u
 
-/-- Two vector-valued functions are equal when their mixed components are weak forms with the
-given shifted Laurent expansions, their cusp poles are uniformly cleared by `Δ ^ m`, and their
-shifted coefficients agree throughout the explicit Sturm comparison window. -/
+/-- Let the mixed components of `F` and `G` be weak forms on `Γ(N)` with the supplied
+residue-class Laurent expansions. If each difference of mixed components has all-cusp Laurent
+pole bounds at most `m * N` and the supplied coefficients agree throughout the explicit shifted
+window for the Sturm bound of weight `k + 12 * m`, then `F = G`. -/
 theorem eq_of_isWeakForm_of_coeff_eq
     {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ} [NeZero N] (k : ℤ) (m B : ℕ)
     (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
@@ -698,10 +700,12 @@ theorem eq_of_isWeakForm_of_coeff_eq
     exact sub_eq_zero.mp hzero
   exact (mixedComponent_eq_iff P F G).mp hmixed
 
-/-- Two vector-valued weak modular forms are equal when their character-gauge coefficients agree
-throughout the explicit shifted Sturm windows.  The hypotheses derive weak modularity,
-periodicity, meromorphy, residue transport, and canonical integral shifts from the supplied
-automorphy, growth, pole bounds, and congruence-kernel data. -/
+/-- Let `F` and `G` have holomorphic components, weight-`k` automorphy under `ρ : Γ →* GL ι ℂ`,
+and at most exponential growth at every cusp. Suppose `Γ(N) ≤ Γ`, `ρ` is trivial on `Γ ∩ Γ(N)`,
+`N = t * w`, `Tw = T ^ w`, and `P` diagonalizes `ρ Tw` with entries `exp (2 π i r j)`.
+If each difference of mixed components has all-cusp Laurent pole bounds at most `m * N`,
+and the character-gauge coefficients agree between the explicit cutoffs for the canonical
+shifts and the Sturm bound of weight `k + 12 * m`, then `F = G`. -/
 theorem eq_of_characterGaugeCoeff_eq
     {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {N : ℕ} (k : ℤ) (m B : ℕ)
     (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
@@ -753,12 +757,14 @@ theorem eq_of_characterGaugeCoeff_eq
     isWeakForm_mixedComponent P F hFw
   have hGmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P G j) :=
     isWeakForm_mixedComponent P G hGw
-  have hFshift := mixedComponent_vadd_width ρ w Tw hTw P r hdiag F hFaut
-  have hGshift := mixedComponent_vadd_width ρ w Tw hTw P r hdiag G hGaut
+  have hFshift := mixedComponent_vadd_width (ρ Tw) w P r hdiag F
+    (fun τ j ↦ by simpa only [hTw] using hFaut Tw τ j)
+  have hGshift := mixedComponent_vadd_width (ρ Tw) w P r hdiag G
+    (fun τ j ↦ by simpa only [hTw] using hGaut Tw τ j)
   have hFper : ∀ j, Periodic (characterGauge w (r j) P F j ∘ ofComplex) (w : ℝ) :=
-    periodic_characterGauge_comp_ofComplex_of_vadd w r P F hFshift
+    fun j ↦ periodic_characterGauge_comp_ofComplex_of_vadd w (r j) P F j (hFshift j)
   have hGper : ∀ j, Periodic (characterGauge w (r j) P G j ∘ ofComplex) (w : ℝ) :=
-    periodic_characterGauge_comp_ofComplex_of_vadd w r P G hGshift
+    fun j ↦ periodic_characterGauge_comp_ofComplex_of_vadd w (r j) P G j (hGshift j)
   have hFmer : ∀ j, MeromorphicAt
       (cuspFunction (w : ℝ) (characterGauge w (r j) P F j)) 0 := fun j ↦
     meromorphicAt_cuspFunction_characterGauge w (r j) P F j (hFmixed j) (hFper j)

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 
@@ -29,6 +31,8 @@ dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whos
 `r ^ n * u` stay bounded is `0`. For `0 < a < 1` the half-open intervals `[a ^ (n + 1), a ^ n)`
 partition `(0, 1)`; for `a = 1 / 2` this splits integrals over `(0, 1)` into dyadic pieces.
 Similarly, for `s > 1` the intervals `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
+The integer powers of a single `0 < c < 1` separate `0 ≤ a < b` after raising `a` and `b` to a
+common positive power.
 A positive `ε` with `v₂ ε < v₁ ε` under two multiplicative maps `v₁ v₂` into the field acts on
 slopes `v₂ u / v₁ u` by a factor below `1`, so an integer power of `ε` moves any positive slope
 into a fundamental interval `[1, v₁ ε / v₂ ε)`.
@@ -49,6 +53,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.exists_mul_pow_lt`: for `r < 1` and `0 < ε` there is `m` with `w * r ^ m < ε`.
+* `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -59,6 +65,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
 * `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
   `0 < R`, then `a ≤ R`.
+* `TauCeti.exists_pow_lt_zpow_lt_pow`: for `0 ≤ a < b` and `0 < c < 1` there are `n > 0` and
+  `m : ℤ` with `a ^ n < c ^ m < b ^ n`.
 * `TauCeti.iUnion_Ico_pow_succ_pow`: for `0 < a < 1` the intervals `[a ^ (n + 1), a ^ n)`
   partition `(0, 1)`.
 * `TauCeti.iUnion_Ioc_div_pow_succ_div_pow`: for `s > 1` the intervals
@@ -70,6 +78,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
+* `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
+  supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 -/
 
 public section
@@ -128,13 +138,27 @@ theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε
   rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
   exact hm
 
+/-- For `r < 1` and `ε > 0`, multiplying any `w` by some power of `r` brings it below `ε`. -/
+theorem exists_mul_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : r < 1) (hε : 0 < ε) :
+    ∃ m : ℕ, w * r ^ m < ε := by
+  rcases le_or_gt w 0 with hw | hw
+  · exact ⟨0, by simpa using hw.trans_lt hε⟩
+  · obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (div_pos hε hw) hr
+    exact ⟨m, (lt_div_iff₀' hw).1 hm⟩
+
+/-- A geometric sequence with positive initial value and ratio greater than one is unbounded. -/
+theorem exists_lt_pow_mul [ExistsAddOfLE K] {r u : K} (hr : 1 < r) (hu : 0 < u) (w : K) :
+    ∃ n : ℕ, w < r ^ n * u := by
+  obtain ⟨n, hn⟩ := exists_div_pow_lt w hr hu
+  exact ⟨n, (div_lt_iff₀' (pow_pos (zero_lt_one.trans hr) n)).mp hn⟩
+
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
 theorem eq_zero_of_forall_pow_mul_le [ExistsAddOfLE K] {r u δ : K} (hr : 1 < r) (hu : 0 ≤ u)
     (h : ∀ n : ℕ, r ^ n * u ≤ δ) : u = 0 := by
   by_contra hu'
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / u) hr
-  exact (h n).not_gt ((div_lt_iff₀ (hu.lt_of_ne (Ne.symm hu'))).1 hn)
+  obtain ⟨n, hn⟩ := exists_lt_pow_mul hr (hu.lt_of_ne (Ne.symm hu')) δ
+  exact (h n).not_gt hn
 
 /-- For any `L` and `c > 0` there is a positive integer `n` with `L * n⁻¹ < c`. -/
 theorem exists_pos_nat_mul_inv_lt (L : K) {c : K} (hc : 0 < c) :
@@ -155,6 +179,16 @@ theorem exists_nat_ge_and_div_le {δ : K} (hδ : 0 < δ) (n₀ : ℕ) :
         one_div_le_one_div_of_le (Nat.cast_pos.2 hNpos) (le_add_of_nonneg_right zero_le_one)
     _ ≤ 2 * ((n₀ + 1 : ℕ) : K) / N := by gcongr; norm_cast; omega
     _ ≤ δ := h2.le
+
+/-- The integer powers of a single `0 < c < 1` separate two elements `0 ≤ a < b` after raising
+these to a common positive power. -/
+theorem exists_pow_lt_zpow_lt_pow [ExistsAddOfLE K] {a b c : K} (ha : 0 ≤ a) (hab : a < b)
+    (hc₀ : 0 < c) (hc₁ : c < 1) : ∃ (n : ℕ) (m : ℤ), 0 < n ∧ a ^ n < c ^ m ∧ c ^ m < b ^ n := by
+  have hb := ha.trans_lt hab
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hc₀ ((div_lt_one hb).mpr hab)
+  rw [div_pow, div_lt_iff₀' (pow_pos hb _)] at hn
+  obtain ⟨m, hl, hr⟩ := exists_zpow_btwn_of_lt_mul hn (pow_pos hb _) hc₀ hc₁
+  exact ⟨n, m, Nat.pos_of_ne_zero (by rintro rfl; simpa using hl.trans hr), hl, hr⟩
 
 section Field
 
@@ -301,5 +335,14 @@ theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedA
     exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
   · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
     exact ⟨n, by rwa [natCast_zsmul]⟩
+
+/-- For an antitone family on an Archimedean field, the supremum over the positive parameters
+`ε > 0` is the supremum over the parameters `1 / (m + 1)`. -/
+theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice α] {f : K → α}
+    (hf : Antitone f) : ⨆ (ε : K) (_ : 0 < ε), f ε = ⨆ m : ℕ, f (1 / (m + 1)) := by
+  refine le_antisymm (iSup₂_le fun ε hε ↦ ?_)
+    (iSup_le fun m ↦ le_iSup₂_of_le (1 / (m + 1)) Nat.one_div_pos_of_nat le_rfl)
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
+  exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti

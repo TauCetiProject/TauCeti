@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.CartierDuality.BaseChange
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Tower
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.FiniteLocallyFree
+import all TauCeti.Algebra.HopfAlgebra.FiniteDual.CartierDuality.BaseChange
 
 /-!
 # Cartier duality commutes with base change
@@ -28,12 +29,16 @@ Everything is transported from the coordinate Hopf algebras, where the correspon
   locally free commutative affine group schemes along `Spec S ⟶ Spec R`.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecBaseChangeNatIso`: base change of
   a Hopf spectrum is the Hopf spectrum of the scalar-extended coordinate Hopf algebra.
+  `hopfSpecBaseChangeNatIso_inv_app_hom` describes the inverse on affine group schemes.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.coordinateHopfAlgebraBaseChangeNatIso`: the
   coordinate Hopf algebra of a base change is the scalar extension of the coordinate Hopf
   algebra.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDualBaseChangeNatIso` and its
   objectwise form `cartierDualBaseChangeIso`: Cartier duality commutes with base change,
   identified with the Hopf-level `baseChangeDualIso` by `cartierDualBaseChangeIso_hom`.
+* `baseChangeFunctorTowerIso` identifies successive pullbacks with direct pullback.
+  `baseChangeFunctorTowerIso_inv_app_hom_hom` computes its inverse on group objects,
+  and `coordinateHopfAlgebraBaseChangeIso_hom_op` describes the coordinate map on spectra.
 
 ## References
 
@@ -93,6 +98,95 @@ noncomputable def baseChangeFunctor :
       AffineGroupSchemeCat.baseChangeFunctor (CommRingCat.ofHom (algebraMap R S)))
     (finiteLocallyFreeCommAffineGroupSchemeProperty_baseChange R S)
 
+/-- Forgetting the finiteness and commutativity conditions recovers affine pullback. -/
+@[simp]
+theorem baseChangeFunctor_obj_obj
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    ((baseChangeFunctor R S).obj G).obj =
+      AffineGroupSchemeCat.baseChange (CommRingCat.ofHom (algebraMap R S)) G.obj := by
+  simp only [baseChangeFunctor, ObjectProperty.lift_obj_obj, Functor.comp_obj,
+    ObjectProperty.ι_obj, AffineGroupSchemeCat.baseChangeFunctor_obj]
+
+/-- On group objects, scalar extension is pullback along the map of spectra. -/
+theorem baseChangeFunctor_obj_obj_obj
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    ((baseChangeFunctor R S).obj G).obj.obj =
+      (Over.pullback (Spec.algebraMap R S)).mapGrp.obj G.obj.obj := by
+  rw [baseChangeFunctor_obj_obj, AffineGroupSchemeCat.baseChange_obj]
+
+variable {R} in
+private theorem baseChangeFunctor_map_hom
+    {G H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
+    ((baseChangeFunctor R S).map f).hom =
+      (AffineGroupSchemeCat.baseChangeFunctor (CommRingCat.ofHom (algebraMap R S))).map f.hom := by
+  simp only [baseChangeFunctor, ObjectProperty.lift_map, ObjectProperty.homMk_hom,
+    Functor.comp_map, ObjectProperty.ι_map]
+
+/-- On group homomorphisms, scalar extension acts by pullback along the map of spectra. -/
+@[simp]
+theorem baseChangeFunctor_map_hom_hom
+    {G H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
+    ((baseChangeFunctor R S).map f).hom.hom =
+      eqToHom (baseChangeFunctor_obj_obj_obj R S G) ≫
+        (Over.pullback (Spec.algebraMap R S)).mapGrp.map f.hom.hom ≫
+        eqToHom (baseChangeFunctor_obj_obj_obj R S H).symm := by
+  rw [baseChangeFunctor_map_hom, AffineGroupSchemeCat.baseChangeFunctor_map,
+    AffineGroupSchemeCat.hom_baseChangeMap]
+  -- Both full subcategory lifts retain the chosen pullbacks, so the transports are reflexive.
+  exact eq_conj_eqToHom _
+
+section Tower
+
+variable (T : Type u) [CommRing T] [Algebra S T] [Algebra R T] [IsScalarTower R S T]
+
+omit [Algebra R T] [IsScalarTower R S T] in
+/-- The group object after two scalar extensions is the iterated pullback. -/
+theorem baseChangeFunctor_comp_obj_obj_obj
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    ((baseChangeFunctor R S ⋙ baseChangeFunctor S T).obj G).obj.obj =
+      (Over.pullback (Spec.algebraMap S T)).mapGrp.obj
+        ((Over.pullback (Spec.algebraMap R S)).mapGrp.obj G.obj.obj) := by
+  simp only [Functor.comp_obj, baseChangeFunctor_obj_obj_obj]
+
+/-- Pulling back in stages along a tower of rings agrees with direct pullback. -/
+noncomputable def baseChangeFunctorTowerIso :
+    baseChangeFunctor R S ⋙ baseChangeFunctor S T ≅ baseChangeFunctor R T :=
+  NatIso.ofComponents (fun G => ObjectProperty.isoMk _
+    ((AffineGroupSchemeCat.baseChangeFunctorTowerIso R S T).app G.obj))
+    -- The full subcategory lift retains the ambient pullback maps definitionally.
+    fun f => ObjectProperty.hom_ext _
+      ((AffineGroupSchemeCat.baseChangeFunctorTowerIso R S T).hom.naturality f.hom)
+
+/-- The forward component is the comparison of pullbacks of group objects. -/
+@[simp]
+theorem baseChangeFunctorTowerIso_hom_app_hom_hom
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    ((baseChangeFunctorTowerIso R S T).hom.app G).hom.hom =
+      eqToHom (baseChangeFunctor_comp_obj_obj_obj R S T G) ≫
+      (Over.mapGrpPullbackCompOfEq _ (Spec.algebraMap_comp_algebraMap R S T)).hom.app G.obj.obj ≫
+      eqToHom (baseChangeFunctor_obj_obj_obj R T G).symm := by
+  simp only [baseChangeFunctorTowerIso, NatIso.ofComponents_hom_app, ObjectProperty.isoMk,
+    ObjectProperty.homMk, Iso.app_hom]
+  -- The lift uses the same direct and iterated pullbacks, so both transports are reflexive.
+  exact (AffineGroupSchemeCat.baseChangeFunctorTowerIso_hom_app_hom R S T G.obj).trans
+    (eq_conj_eqToHom _)
+
+/-- The inverse component is the comparison of pullbacks of group objects. -/
+@[simp]
+theorem baseChangeFunctorTowerIso_inv_app_hom_hom
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    ((baseChangeFunctorTowerIso R S T).inv.app G).hom.hom =
+      eqToHom (baseChangeFunctor_obj_obj_obj R T G) ≫
+      (Over.mapGrpPullbackCompOfEq _ (Spec.algebraMap_comp_algebraMap R S T)).inv.app G.obj.obj ≫
+      eqToHom (baseChangeFunctor_comp_obj_obj_obj R S T G).symm := by
+  simp only [baseChangeFunctorTowerIso, NatIso.ofComponents_inv_app, ObjectProperty.isoMk,
+    ObjectProperty.homMk, Iso.app_inv]
+  -- The lift uses the same direct and iterated pullbacks, so both transports are reflexive.
+  exact (AffineGroupSchemeCat.baseChangeFunctorTowerIso_inv_app_hom R S T G.obj).trans
+    (eq_conj_eqToHom _)
+
+end Tower
+
 /-- Forgetting finite local freeness and commutativity turns the restricted base change into
 scheme-theoretic pullback. -/
 noncomputable def baseChangeFunctorCompιIso :
@@ -126,6 +220,36 @@ noncomputable def hopfSpecBaseChangeNatIso :
       (Functor.isoWhiskerLeft
         (FiniteLocallyFreeBicommutativeHopfAlgCat.baseChangeFunctor R S).op
         (functorCompFullSubcategoryιIso S)).symm
+
+variable {R} in
+/-- Forgetting the finite locally free and commutativity conditions recovers the inverse
+base change comparison in the ambient category of affine group schemes. -/
+@[simp]
+theorem hopfSpecBaseChangeNatIso_inv_app_hom
+    (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R) :
+    ((hopfSpecBaseChangeNatIso R S).inv.app (op H)).hom =
+      (functorCompFullSubcategoryιIso S).hom.app
+          (op (FiniteLocallyFreeBicommutativeHopfAlgCat.baseChange S H)) ≫
+        (AffineGroupSchemeCat.hopfSpecBaseChangeIso (S := S) H.obj).inv ≫
+        AffineGroupSchemeCat.baseChangeMap (CommRingCat.ofHom (algebraMap R S))
+          ((functorCompFullSubcategoryιIso R).inv.app (op H)) ≫
+        eqToHom (baseChangeFunctor_obj_obj R S _).symm := by
+  rw [← (finiteLocallyFreeCommAffineGroupSchemeProperty (CommRingCat.of S)).ι_map]
+  rw [hopfSpecBaseChangeNatIso, Functor.fullyFaithfulCancelRight_inv_app, Functor.map_preimage]
+  -- Project the inverse whiskerings, keeping the mapped identity for cancellation.
+  simp only [Iso.trans_inv, NatTrans.comp_app, Category.assoc]
+  dsimp
+  simp only [NatIso.op_inv, NatTrans.op_app, unop_op,
+    AffineGroupSchemeCat.hopfSpecBaseChangeNatIso_inv_app]
+  -- Both full subcategory lifts have identity inclusion comparisons.
+  simp only [FiniteLocallyFreeBicommutativeHopfAlgCat.baseChangeFunctorCompιIso,
+    baseChangeFunctorCompιIso, ObjectProperty.liftCompιIso, Iso.refl_inv,
+    NatTrans.id_app, AffineGroupSchemeCat.baseChangeFunctor_map]
+  -- The target transport is reflexive because the lift keeps the chosen affine pullback.
+  refine congrArg (_ ≫ ·) ?_
+  exact (congrArg (· ≫ _) ((commHopfAlgCatOpEquivAffineGroupSchemeCat
+    (CommRingCat.of S)).functor.map_id (op (CommHopfAlgCat.baseChange (K := S) H.obj)))).trans
+      (Category.id_comp _)
 
 /-- The `rightOp` form of `hopfSpecBaseChangeNatIso`, comparing the two ways of passing from a
 coordinate Hopf algebra over `R` to a group scheme over `S`. It exists only to transport
@@ -198,6 +322,25 @@ noncomputable abbrev coordinateHopfAlgebraBaseChangeIso
     coordinateHopfAlgebra S ((baseChangeFunctor R S).obj G) ≅
       FiniteLocallyFreeBicommutativeHopfAlgCat.baseChange S (coordinateHopfAlgebra R G) :=
   (coordinateHopfAlgebraBaseChangeNatIso R S).app (op G)
+
+open TauCeti renaming
+  finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat → E in
+/-- On spectra the coordinate comparison is obtained from the base change of the
+counit and the Hopf spectrum comparison. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_op
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    (E S).functor.map (coordinateHopfAlgebraBaseChangeIso S G).hom.op =
+      (hopfSpecBaseChangeNatIso R S).inv.app (op (coordinateHopfAlgebra R G)) ≫
+        (baseChangeFunctor R S).map ((E R).counit.app G) ≫
+        (E S).counitInv.app ((baseChangeFunctor R S).obj G) := by
+  rw [coordinateHopfAlgebraBaseChangeIso, Iso.app_hom, coordinateHopfAlgebraBaseChangeNatIso]
+  -- Project the whiskerings before passing back through the opposite equivalence.
+  dsimp [rightOpHopfSpecBaseChangeNatIso]
+  simp only [Equivalence.rightOp_unitIso_inv_app, Equivalence.rightOp_counitIso_inv_app,
+    ← unop_comp, Category.assoc]
+  refine ((E S).functor.congr_map (Quiver.Hom.op_unop _)).trans ?_
+  rw [Functor.map_comp, ← Functor.map_comp (E S).inverse, Equivalence.fun_inv_map]
+  exact ((E S).functor_unit_comp_assoc _ _).trans (Category.assoc _ _ _)
 
 /-- **Cartier duality commutes with base change**: the Cartier dual of a base-changed finite
 locally free commutative affine group scheme is the base change of its Cartier dual. -/

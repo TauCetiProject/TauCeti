@@ -65,7 +65,8 @@ the weighted incidence counts; the classes themselves are supported on the incid
 * `TauCeti.singularKronecker_singularSlant_firstChernClass_eq_sum_sectionIndex`:
   `⟨c₁(D) / f_*[K], g_*[N]⟩` is the sum of the local indices of `(k, n) ↦ α (f k, g n)` at its
   finitely many zeros.
-* `TauCeti.singularKronecker_singularSlant_addCircleFundamentalClass_firstChernClass_eq_sum_sectionIndex`:
+*
+  `TauCeti.singularKronecker_singularSlant_addCircleFundamentalClass_firstChernClass_eq_sum_sectionIndex`:
   the same for the loop class of a loop of `X` evaluated on a loop of parameters.
 
 ## References

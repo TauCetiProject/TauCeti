@@ -7,7 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Measure.AddContent.Variation
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Nat.Nth
@@ -16,19 +18,28 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.MeasureTheory.Measure.AddContent.Basic
+import TauCeti.MeasureTheory.Measure.AddContent.PointMass
 
 /-!
 # Rosenthal's lemma and Phillips' lemma
 
-The diagonal form of Phillips' lemma is used in the countable interpolation step of
-Kühn's theorem. Finitely additive set functions on `𝒫(ℕ)` are represented as
-`AddContent ℝ (univ : Set (Set ℕ))`.
+Finitely additive set functions on `𝒫(ℕ)` are represented as `AddContent ℝ (univ : Set (Set ℕ))`
+and `AddContent 𝕜 (univ : Set (Set ℕ))`, for `𝕜 = ℝ` or `ℂ`. The diagonal form of
+Phillips' lemma, for real values, is used in the countable interpolation step of Kühn's theorem. The
+summed form, for real or complex values, gives that `c₀` is not complemented in `ℓ^∞`
+(`lp.not_exists_projection_c0Ideal`).
 
 * `rosenthal_lemma`: for uniformly bounded nonnegative finitely additive `μₙ` and `ε > 0`, every
   infinite set (given as a strictly increasing sequence) contains an infinite `M` with
   `μₙ(M \ {n}) < ε` for `n ∈ M`.
 * `phillips_diag`: if uniformly bounded finitely additive `νₘ` converge pointwise to zero,
   then `νₘ({m}) → 0`.
+* `tendsto_tsum_norm_addContent_singleton`: if uniformly bounded finitely additive real or
+  complex `μₙ` converge pointwise to zero, then `∑ₖ |μₙ({k})| → 0`. Otherwise there are disjoint
+  finite sets `Eⱼ` and indices `nⱼ` with `|μₙⱼ(Eⱼ)|` bounded below, which contradicts the diagonal
+  form for the set functions `S ↦ μₙⱼ(⋃_{i ∈ S} Eᵢ)`.
 
 ## References
 
@@ -254,5 +265,86 @@ theorem phillips_diag (ν : ℕ → AddContent ℝ (univ : Set (Set ℕ))) {B : 
   obtain ⟨i, hi⟩ := ((hlim.abs).eventually (gt_mem_nhds (show |(0 : ℝ)| < γ / 2 by
     rw [abs_zero]; positivity))).exists
   exact absurd (hbig i) (not_le.2 hi)
+
+/-! ### The summed form of Phillips' lemma -/
+
+section Sum
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- For disjoint finite sets `E j`, the finitely additive set function
+`s ↦ f (μ (⋃ j ∈ s, E j))`. -/
+private noncomputable def blockContent (μ : AddContent 𝕜 (univ : Set (Set ℕ))) {E : ℕ → Finset ℕ}
+    (hE : Pairwise (Function.onFun Disjoint E)) (f : 𝕜 →ₗ[ℝ] ℝ) :
+    AddContent ℝ (univ : Set (Set ℕ)) :=
+  isSetRing_univ.addContent_of_union (fun s => f (μ (⋃ j ∈ s, (E j : Set ℕ)))) (by simp)
+    fun {s t} _ _ hst => by
+      have hd : Disjoint (⋃ j ∈ s, (E j : Set ℕ)) (⋃ j ∈ t, (E j : Set ℕ)) :=
+        disjoint_iUnion₂_left.mpr fun i hi => disjoint_iUnion₂_right.mpr fun j hj =>
+          Finset.disjoint_coe.mpr (hE (disjoint_left.mp hst hi |> fun h hij => h (hij ▸ hj)))
+      rw [biUnion_union, addContent_union isSetRing_univ (mem_univ _) (mem_univ _) hd, map_add]
+
+private theorem blockContent_apply (μ : AddContent 𝕜 (univ : Set (Set ℕ))) {E : ℕ → Finset ℕ}
+    (hE : Pairwise (Function.onFun Disjoint E)) (f : 𝕜 →ₗ[ℝ] ℝ) (s : Set ℕ) :
+    blockContent μ hE f s = f (μ (⋃ j ∈ s, (E j : Set ℕ))) := (rfl)
+
+/-- If the point masses of a finitely additive measure have total norm at least `ε`, and
+those in a finite set `Q` less than `ε / 4`, then some finite set disjoint from `Q` has measure of
+norm at least `ε / 8`. -/
+private theorem exists_disjoint_finset_le_norm (μ : AddContent 𝕜 (univ : Set (Set ℕ)))
+    {ε : ℝ} (Q : Finset ℕ) (h : ε ≤ ∑' k, ‖μ {k}‖)
+    (hQ : ∑ k ∈ Q, ‖μ {k}‖ < ε / 4) : ∃ E : Finset ℕ, Disjoint Q E ∧ ε / 8 ≤ ‖μ E‖ := by
+  have hε : 0 < ε := by linarith [Q.sum_nonneg fun k _ => norm_nonneg (μ {k})]
+  have hs : Summable fun k => ‖μ {k}‖ := by
+    by_contra hs
+    exact (hε.trans_le (h.trans_eq (tsum_eq_zero_of_not_summable hs))).false
+  obtain ⟨T, hT⟩ := (hs.hasSum.eventually_const_lt
+    (show ∑' k, ‖μ {k}‖ - ε / 4 < ∑' k, ‖μ {k}‖ by linarith)).exists
+  have hTQ : ∑ k ∈ T, ‖μ {k}‖ ≤ ∑ k ∈ T \ Q, ‖μ {k}‖ + ∑ k ∈ Q, ‖μ {k}‖ := by
+    rw [← Finset.sum_union Finset.sdiff_disjoint]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (by simp) fun _ _ _ => norm_nonneg _
+  by_contra! hE
+  linarith [sum_norm_addContent_singleton_le μ (T := T \ Q) (C := ε / 8) fun E hET =>
+    (hE E (Finset.disjoint_of_subset_right hET Finset.disjoint_sdiff)).le]
+
+/-- **Phillips' lemma.** If uniformly bounded finitely additive real or complex measures `μ n` on
+the subsets of `ℕ` converge to zero on every subset, then `∑ k, ‖μ n {k}‖ → 0`. -/
+theorem tendsto_tsum_norm_addContent_singleton (μ : ℕ → AddContent 𝕜 (univ : Set (Set ℕ)))
+    {B : ℝ} (hB : ∀ n S, ‖μ n S‖ ≤ B) (h0 : ∀ S, Tendsto (fun n => μ n S) atTop (𝓝 0)) :
+    Tendsto (fun n => ∑' k, ‖μ n {k}‖) atTop (𝓝 0) := by
+  refine tendsto_order.mpr ⟨fun a ha => .of_forall fun n =>
+    ha.trans_le (tsum_nonneg fun _ => norm_nonneg _), fun ε hε => ?_⟩
+  by_contra hcon
+  -- disjoint blocks `E` and indices `n` with `‖μ n E‖` bounded below
+  obtain ⟨f, hP, hr⟩ := exists_seq_of_forall_finset_exists
+    (fun x : ℕ × Finset ℕ => ε / 8 ≤ ‖μ x.1 x.2‖)
+    (fun x y => x.1 < y.1 ∧ Disjoint x.2 y.2) fun s _ => by
+      let Q : Finset ℕ := s.biUnion fun x => x.2
+      have hQ : Tendsto (fun n => ∑ k ∈ Q, ‖μ n {k}‖) atTop (𝓝 0) := by
+        simpa using tendsto_finsetSum Q fun k _ => (h0 {k}).norm
+      obtain ⟨n, hn, hnQ, hns⟩ := ((not_eventually.mp hcon).and_eventually ((hQ.eventually_lt_const
+        (show 0 < ε / 4 by positivity)).and (eventually_gt_atTop (s.sup fun x => x.1)))).exists
+      obtain ⟨E, hE, hE8⟩ := exists_disjoint_finset_le_norm (μ n) Q (not_lt.mp hn) hnQ
+      exact ⟨(n, E), hE8, fun x hx =>
+        ⟨(Finset.le_sup (f := fun x : ℕ × Finset ℕ => x.1) hx).trans_lt hns,
+          hE.mono_left (Finset.subset_biUnion_of_mem (fun x => x.2) hx)⟩⟩
+  have hE : Pairwise (Function.onFun Disjoint fun j => (f j).2) := fun i j hij =>
+    hij.lt_or_gt.elim (fun h => (hr i j h).2) fun h => (hr j i h).2.symm
+  have hn : StrictMono fun j => (f j).1 := fun i j h => (hr i j h).1
+  -- apply the diagonal form to the real and imaginary parts of the measures on the blocks
+  have key (g : 𝕜 →ₗ[ℝ] ℝ) (hg : ∀ z, |g z| ≤ ‖z‖) :
+      Tendsto (fun j => g (μ (f j).1 (f j).2)) atTop (𝓝 0) := by
+    have := phillips_diag (fun j => blockContent (μ (f j).1) hE g)
+      (fun j S => (hg _).trans (hB _ _))
+      fun S => squeeze_zero_norm (fun j => hg _) <| by
+        simpa using ((h0 (⋃ j ∈ S, ((f j).2 : Set ℕ))).comp hn.tendsto_atTop).norm
+    exact this.congr fun j => by simp [blockContent_apply]
+  have hsum := (key RCLike.reLm RCLike.abs_re_le_norm).abs.add
+    (key RCLike.imLm RCLike.abs_im_le_norm).abs
+  obtain ⟨j, hj⟩ := (hsum.eventually_lt_const
+    (show |(0 : ℝ)| + |0| < ε / 8 by simpa using by positivity)).exists
+  exact (((hP j).trans (RCLike.norm_le_abs_re_add_abs_im _)).trans_lt hj).false
+
+end Sum
 
 end TauCeti

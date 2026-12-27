@@ -59,7 +59,8 @@ the test functions supported there; its extension to `W_u` by density is not don
 dichotomy is read on a Banach space `X` identified with the
 orthogonal complement of `e` by a linear isometric equivalence. An estimate on a tail is one of the
 three pieces of the semi-Fredholm estimate of the linearized operator `∂_s + B : W_u → L_u`; the
-estimates on a compact piece of the line and at the other end are not treated here.
+estimate at the other end is in `TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd`, and
+`TauCeti.Analysis.ODE.CenterEquation.SemiFredholm` assembles the estimate on the whole line.
 
 `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_add_eLpNorm_deriv_proj_le`
 in `TauCeti.Analysis.ODE.CenterEquation.TailEstimate` proves the same estimate under a quantitative
@@ -74,6 +75,8 @@ dichotomy read for an operator on all of `E`. Here the direction `v / ‖v‖` o
   the linearized operator.
 * `TauCeti.norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul`: the limit `e` of the
   directions of the velocity is a unit vector in the kernel of `B₀`.
+* `TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul`: under the same hypotheses, a kernel of
+  `B₀` contained in the line of `e` is that line, of dimension one.
 
 ## References
 
@@ -633,6 +636,23 @@ theorem norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul {F : Type*}
     simp only [Function.comp_apply]
     rw [map_smul, ← neg_neg (B s (v s)), ← hsB, norm_smul, norm_neg, norm_inv, norm_norm,
       inv_mul_eq_div]
+
+/-- **The kernel of the limit is the line of the limit direction.** Let `v` be a velocity that
+eventually does not vanish, with `v' = -B v` eventually, whose relative velocity `‖v'‖ / ‖v‖` tends
+to `0` and whose directions `v / ‖v‖` tend to `e`, as at a fold point. If `B` tends to `B₀` and the
+kernel of `B₀` is contained in the line of `e`, then it is that line, of dimension one. -/
+theorem finrank_ker_eq_one_of_tendsto_inv_norm_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
+    (hne : ∀ᶠ s in atTop, v s ≠ 0) (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
+    (hrel : Tendsto (fun s ↦ ‖deriv v s‖ / ‖v s‖) atTop (𝓝 0))
+    (hBlim : Tendsto B atTop (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 := by
+  obtain ⟨hnorm, hBe⟩ :=
+    norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul hne hvB hrel hBlim he
+  have hk : LinearMap.ker (B₀ : F →ₗ[ℝ] F) = ℝ ∙ e :=
+    le_antisymm hker ((Submodule.span_singleton_le_iff_mem _ _).2 hBe)
+  rw [hk, finrank_span_singleton (norm_ne_zero_iff.1 (hnorm ▸ one_ne_zero))]
 
 /-- For nonnegative `κ` and `C` there is a tolerance `0 < ε ≤ 1/2` small enough for the
 absorption, `κ (2 C) ε ≤ 1/2` in `ℝ≥0∞`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Open base change for total direct images
@@ -26,9 +27,15 @@ to pass to unbounded right derived functors. This is the locality input for stud
 quasi-coherence of total direct images on affine opens of the target.
 
 `Scheme.Opens.restrictTotalDirectImageIsoInf` compares restriction of a total direct image from
-one open to another with the total direct image from their intersection. On a two-open cover,
+one open to another with the total direct image from their intersection. So the total direct image
+from `U` vanishes on `V` if and only if the object vanishes on `U ⊓ V`
+(`Scheme.Opens.isZero_derivedRestrict_totalDirectImage_obj_iff`). On a two-open cover,
 this implies that a derived object vanishing on one open is the total direct image of its
 restriction to the other.
+
+`Scheme.Hom.exists_totalDirectImage_two_opens_triangles` supplies the two distinguished
+triangles for a two-open cover after total direct image, with their common cone identified
+up to isomorphism. They support both quasi-coherence and cohomological amplitude arguments.
 
 ## References
 
@@ -141,6 +148,14 @@ lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Mod
             ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) := by
   simp [restrictTotalDirectImageIsoInf]
 
+/-- The total direct image of `K ∈ D(𝒪_U)` along `U.ι` vanishes on `V` if and only if `K` vanishes
+on `U ⊓ V`. -/
+theorem isZero_derivedRestrict_totalDirectImage_obj_iff (K : DerivedCategory U.toScheme.Modules) :
+    IsZero (V.ι.derivedRestrict.obj (U.ι.totalDirectImage.obj K)) ↔
+      IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K) :=
+  ((U.restrictTotalDirectImageIsoInf V).app K).isZero_iff.trans
+    ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage.isZero_obj_iff _)
+
 end AlgebraicGeometry.Scheme.Opens
 
 namespace AlgebraicGeometry.Scheme
@@ -156,14 +171,8 @@ theorem isIso_derivedRestrictAdjunction_unit_app_of_isZero
     {K : DerivedCategory X.Modules} (hK : IsZero (U.ι.derivedRestrict.obj K)) :
     IsIso (V.ι.derivedRestrictAdjunction.unit.app K) := by
   let := IsGrothendieckAbelian.hasDerivedCategory (V ⊓ U : X.Opens).toScheme.Modules
-  let l := X.homOfLE (inf_le_left : V ⊓ U ≤ V)
-  let r := X.homOfLE (inf_le_right : V ⊓ U ≤ U)
-  have h : IsZero (l.derivedRestrict.obj (V.ι.derivedRestrict.obj K)) :=
-    (r.derivedRestrict.map_isZero hK).of_iso
-      ((l.derivedRestrictComp V.ι (V ⊓ U).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
-        ((r.derivedRestrictComp U.ι (V ⊓ U).ι (X.homOfLE_ι inf_le_right)).app K).symm)
-  have h' := (r.totalDirectImage.map_isZero h).of_iso
-    ((V.restrictTotalDirectImageIsoInf U).app (V.ι.derivedRestrict.obj K))
+  have h' := (V.isZero_derivedRestrict_totalDirectImage_obj_iff U _).2
+    (V.isZero_derivedRestrict_derivedRestrict_of_isZero hK)
   let A : Bool → X.Opens := fun b ↦ bif b then U else V
   let (b : Bool) : HasDerivedCategory.{w₂} (A b).toScheme.Modules := by
     cases b <;> assumption
@@ -175,3 +184,45 @@ theorem isIso_derivedRestrictAdjunction_unit_app_of_isZero
   · exact hK.isIso h' _
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Limits Pretriangulated
+
+/-- The two distinguished triangles used for Mayer–Vietoris arguments on total direct images.
+The first has vertices `Rf_* K`, `R(U.ι ≫ f)_* (K|_U)` and a cone; the second has vertices
+`R(V.ι ≫ f)_* (K|_V)`, `R((U ⊓ V).ι ≫ f)_* ((K|_U)|_{U ⊓ V})` and an isomorphic cone.
+Vertices are identified up to isomorphism, so no choice of a functorial cone is needed. -/
+theorem exists_totalDirectImage_two_opens_triangles
+    {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules]
+    [HasDerivedCategory.{w₂} Y.Modules] (f : X ⟶ Y)
+    (U V : X.Opens) (hUV : U ⊔ V = ⊤)
+    [HasDerivedCategory.{w₃} U.toScheme.Modules] [HasDerivedCategory.{w₃} V.toScheme.Modules]
+    [HasDerivedCategory.{w₄} (U ⊓ V).toScheme.Modules] (K : DerivedCategory X.Modules) :
+    ∃ T₁ T₂ : Triangle (DerivedCategory Y.Modules),
+      T₁ ∈ distTriang _ ∧ T₂ ∈ distTriang _ ∧
+      Nonempty (f.totalDirectImage.obj K ≅ T₁.obj₁) ∧
+      Nonempty ((U.ι ≫ f).totalDirectImage.obj (U.ι.derivedRestrict.obj K) ≅ T₁.obj₂) ∧
+      Nonempty (T₂.obj₃ ≅ T₁.obj₃) ∧
+      Nonempty ((V.ι ≫ f).totalDirectImage.obj (V.ι.derivedRestrict.obj K) ≅ T₂.obj₁) ∧
+      Nonempty (((U ⊓ V).ι ≫ f).totalDirectImage.obj
+        ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj
+          (U.ι.derivedRestrict.obj K)) ≅ T₂.obj₂) := by
+  let η := U.ι.derivedRestrictAdjunction.unit.app K
+  obtain ⟨C, g, h, hT⟩ := distinguished_cocone_triangle η
+  have hz : IsZero (U.ι.derivedRestrict.obj C) :=
+    (Triangle.isZero₃_iff_isIso₁ _ (U.ι.derivedRestrict.map_distinguished _ hT)).2
+      (U.ι.isIso_derivedRestrict_map_unit K)
+  have := isIso_derivedRestrictAdjunction_unit_app_of_isZero hUV hz
+  let r := X.homOfLE (inf_le_right : U ⊓ V ≤ V)
+  let F := V.ι.derivedRestrict ⋙ (V.ι ≫ f).totalDirectImage
+  refine ⟨_, _, f.totalDirectImage.map_distinguished _ hT, F.map_distinguished _ hT,
+    ⟨Iso.refl _⟩, ⟨(U.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _⟩,
+    ⟨(V.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
+      f.totalDirectImage.mapIso (asIso (V.ι.derivedRestrictAdjunction.unit.app C)).symm⟩,
+    ⟨Iso.refl _⟩, ⟨?_⟩⟩
+  exact (r.totalDirectImageCompIsoOfIsOpenImmersionOfEq (V.ι ≫ f)
+    (by rw [← Category.assoc, X.homOfLE_ι inf_le_right])).app _ ≪≫
+      (V.ι ≫ f).totalDirectImage.mapIso ((U.restrictTotalDirectImageIsoInf V).symm.app _)
+
+end AlgebraicGeometry.Scheme.Hom

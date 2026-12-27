@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
 /-!
 # Weierstrass equations in the category of elliptic curves
@@ -16,7 +17,9 @@ An elliptic Weierstrass equation over `R` gives an object of `Ell/Spec R` over t
 (`toEllObj`). Changes of variables induce isomorphisms of these objects
 (`toEllObjVariableChangeIso`). Every arrow between them comes from a unique change of variables
 (`EllObj.Hom.existsUnique_variableChange_of_toEllObj_hom`). The formulas for the isomorphism and
-its inverse identify their maps on total spaces with the maps on projective models.
+its inverse identify their maps on total spaces with the maps on projective models. In particular a
+change of variables carrying an equation to itself induces the identity only if it is trivial
+(`eqToHom_comp_toEllObjVariableChangeIso_hom_eq_id_iff`).
 
 ## References
 
@@ -41,23 +44,23 @@ variable {R : Type u} [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic]
 noncomputable abbrev toEllObj : EllObj (Spec (.of R)) :=
   ⟨_, 𝟙 _, W.toEllipticCurveGeom⟩
 
+/-- Equal Weierstrass equations have equal objects of `Ell/Spec R`. -/
+theorem toEllObj_congr {V W : WeierstrassCurve R} [V.IsElliptic] [W.IsElliptic] (h : V = W) :
+    V.toEllObj = W.toEllObj := by
+  subst h
+  rfl
+
 variable (C : VariableChange R)
 
-/-- The pointed isomorphism from the transformed equation to the original in `Ell/Spec R`. -/
+/-- The pointed isomorphism from the transformed equation to the original in `Ell/Spec R`, given on
+total spaces by `toEllipticCurveGeomVariableChangeIso`. -/
 noncomputable def toEllObjVariableChangeIso : (C • W).toEllObj ≅ W.toEllObj :=
   let f : (C • W).toEllObj ⟶ W.toEllObj := {
     base := 𝟙 _
     base_structureMap := Category.id_comp _
-    total := (C • W).toEllipticCurveGeomIso.hom ≫ (W.projModelVariableChangeIso C).hom ≫
-      W.toEllipticCurveGeomIso.inv
-    isPullback := IsPullback.of_horiz_isIso ⟨by
-      simp only [toEllObj_curve, Category.assoc, Category.comp_id]
-      rw [← W.toEllipticCurveGeomIso_hom_projModelOver, Iso.inv_hom_id_assoc,
-        projModelVariableChangeIso_hom_projModelOver, toEllipticCurveGeomIso_hom_projModelOver]⟩
-    zero_total := by
-      simp only [toEllObj_curve, zero_toEllipticCurveGeomIso_hom_assoc,
-        projModelZero_projModelVariableChangeIso_hom_assoc, Category.id_comp]
-      rw [← W.zero_toEllipticCurveGeomIso_hom, Category.assoc, Iso.hom_inv_id, Category.comp_id] }
+    total := (toEllipticCurveGeomVariableChangeIso rfl).hom
+    isPullback := IsPullback.of_horiz_isIso ⟨by simp⟩
+    zero_total := by simp }
   have : IsIso f := (EllObj.isIso_iff_isIso_base _ f).mpr (by simp only [f]; infer_instance)
   asIso f
 
@@ -77,6 +80,23 @@ theorem toEllObjVariableChangeIso_inv_total :
   rw [Category.assoc, ← toEllObjVariableChangeIso_hom_total,
     ← Category.assoc, ← EllObj.comp_total]
   simp
+
+/-- On projective models, the identification of the objects of equal Weierstrass equations is the
+identification of their models. -/
+private theorem eqToHom_total_comp_toEllipticCurveGeomIso_hom {V W : WeierstrassCurve R}
+    [V.IsElliptic] [W.IsElliptic] (h : V = W) :
+    (eqToHom (toEllObj_congr h)).total ≫ W.toEllipticCurveGeomIso.hom =
+      V.toEllipticCurveGeomIso.hom ≫ eqToHom (congrArg projModel h) := by
+  subst h
+  simp
+
+/-- The identity change of variables induces the identity in `Ell/Spec R`, up to `1 • W = W`. -/
+@[simp]
+theorem toEllObjVariableChangeIso_one :
+    W.toEllObjVariableChangeIso 1 = eqToIso (toEllObj_congr (one_smul _ W)) := by
+  refine Iso.ext (EllObj.hom_ext ((cancel_mono W.toEllipticCurveGeomIso.hom).mp ?_))
+  rw [toEllObjVariableChangeIso_hom_total, projModelVariableChangeIso_one, eqToIso.hom,
+    eqToIso.hom, eqToHom_total_comp_toEllipticCurveGeomIso_hom (one_smul _ W)]
 
 end WeierstrassCurve
 
@@ -113,7 +133,7 @@ private theorem existsUnique_variableChange_of_toEllObj_hom_total (f : V.toEllOb
 is the isomorphism induced by a unique change of variables. -/
 theorem existsUnique_variableChange_of_toEllObj_hom (f : V.toEllObj ⟶ W.toEllObj) :
     ∃! C : VariableChange R, ∃ h : C • W = V,
-      f = eqToHom (by clear f; subst V; rfl) ≫ (W.toEllObjVariableChangeIso C).hom := by
+      f = eqToHom (toEllObj_congr h.symm) ≫ (W.toEllObjVariableChangeIso C).hom := by
   refine (existsUnique_congr ?_).mp f.existsUnique_variableChange_of_toEllObj_hom_total
   intro C
   apply exists_congr
@@ -129,3 +149,21 @@ theorem existsUnique_variableChange_of_toEllObj_hom (f : V.toEllObj ⟶ W.toEllO
     rw [toEllObjVariableChangeIso_hom_total, Iso.inv_hom_id_assoc]
 
 end TauCeti.AlgebraicGeometry.EllObj.Hom
+
+namespace WeierstrassCurve
+
+variable {R : Type u} [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic]
+
+/-- A change of variables `C` with `C • W = W` induces the identity of `W` in `Ell/Spec R` only if
+it is trivial. -/
+theorem eqToHom_comp_toEllObjVariableChangeIso_hom_eq_id_iff {C : VariableChange R}
+    (h : C • W = W) :
+    eqToHom (toEllObj_congr h.symm) ≫ (W.toEllObjVariableChangeIso C).hom = 𝟙 W.toEllObj ↔
+      C = 1 := by
+  refine ⟨fun hC ↦ ?_, ?_⟩
+  · exact (EllObj.Hom.existsUnique_variableChange_of_toEllObj_hom (𝟙 W.toEllObj)).unique
+      ⟨h, hC.symm⟩ ⟨one_smul _ W, by simp⟩
+  · rintro rfl
+    simp
+
+end WeierstrassCurve

@@ -16,7 +16,9 @@ If `M` is free as a right `A`-module with basis `b`, then `M ⊗[A] N` is the di
 sum of copies of `N` indexed by `b`. Right modules use left actions of `Aᵐᵒᵖ`.
 The coordinate at `i` of `m ⊗ n` is `unop (b.repr m i) • n`. The coordinates are natural in `N`
 (`Module.Basis.balancedTensorProductEquiv_map`,
-`Module.Basis.balancedTensorProductEquiv_comp_lTensor`).
+`Module.Basis.balancedTensorProductEquiv_comp_lTensor`). The free right module `ι →₀ A` has the
+standard basis `TauCeti.finsuppBasisSingleOneOp`, for which `(ι →₀ A) ⊗[A] N ≃ ι →₀ N` sends
+`g ⊗ n` to the vector of coordinates `g i • n`.
 
 This identifies extension of scalars along a right-free algebra inclusion with
 finite-support coefficient vectors, without commutativity of the balancing algebra
@@ -169,3 +171,29 @@ theorem balancedTensorProductEquiv_comp_lTensor (g : N →ₗ[A] N') :
 end Naturality
 
 end Module.Basis
+
+namespace TauCeti
+
+open MulOpposite
+
+variable {ι A : Type*} [Semiring A]
+
+variable (ι A) in
+/-- The standard basis of the free right `A`-module `ι →₀ A`, a left `Aᵐᵒᵖ`-module: the basis
+vector at `i` is `single i 1`, and the coordinate of `g` at `i` is `op (g i)`. It is the
+right-module form of Mathlib's `Finsupp.basisSingleOne`. -/
+def finsuppBasisSingleOneOp : Module.Basis ι Aᵐᵒᵖ (ι →₀ A) :=
+  .ofRepr (Finsupp.mapRange.linearEquiv (opLinearEquiv Aᵐᵒᵖ))
+
+@[simp]
+theorem finsuppBasisSingleOneOp_repr_apply (g : ι →₀ A) (i : ι) :
+    (finsuppBasisSingleOneOp ι A).repr g i = op (g i) := by
+  simp [finsuppBasisSingleOneOp]
+
+@[simp]
+theorem finsuppBasisSingleOneOp_apply (i : ι) :
+    finsuppBasisSingleOneOp ι A i = Finsupp.single i 1 := by
+  classical
+  simp [finsuppBasisSingleOneOp]
+
+end TauCeti

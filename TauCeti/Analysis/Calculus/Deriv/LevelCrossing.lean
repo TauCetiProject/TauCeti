@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Analysis.Calculus.Deriv.InjOn
+import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Darboux
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Topology.UniformSpace.UniformApproximation
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -31,6 +37,19 @@ A uniform derivative lower bound also gives a crossing inside an open interval f
 levels close to the value at an interior reference point. The absolute derivative version
 allows either direction.
 
+Transverse crossings also persist under pointwise convergence: if `g` crosses the level `g x₀` at
+`x₀` with nonzero derivative, then functions `f i` continuous on a fixed neighbourhood of `x₀` and
+converging to `g` pointwise near `x₀` also cross that level, at points `s i` with `s i → x₀`. No
+convergence of derivatives is needed, and the crossings of `f i` need not be transverse or unique.
+For maps into a normed space the same holds for the crossings of a hyperplane `m = c` along a line
+`s ↦ z₀ + s • e` on which the derivative of `m ∘ g` is nonzero.
+
+Conversely, locally uniform convergence of derivatives makes such a crossing unique nearby: if the
+derivatives of maps `w k` converge locally uniformly to a family of linear maps `D` that is
+continuous at `z` and with `l (D z e) ≠ 0` for a functional `l`, then `l ∘ w k` takes its value at
+`z` at no other nearby point of the line `b ↦ z + b • e`, for large `k`
+(`TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`).
+
 ## Main results
 
 * `TauCeti.lt_image_of_deriv_pos_boundary`: if `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`.
@@ -38,6 +57,12 @@ allows either direction.
 * `TauCeti.existsUnique_level_of_le_abs_deriv`: quantitative existence and uniqueness.
 * `TauCeti.surjective_of_le_abs_deriv`: a real function whose absolute derivative is bounded
   below by a positive constant is surjective.
+* `TauCeti.exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt`: transverse level crossings
+  persist under pointwise convergence.
+* `TauCeti.exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt`: the same for
+  crossings of a hyperplane along a line.
+* `TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`: under locally uniform
+  convergence of derivatives, such a crossing does not recur nearby.
 
 ## References
 
@@ -174,4 +199,107 @@ theorem surjective_of_le_abs_deriv {f : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
   obtain ⟨x, ⟨-, hx⟩, -⟩ := existsUnique_level_of_le_abs_deriv hc (fun t _ ↦ hf t) hcenter
   exact ⟨x, hx⟩
 
+/-- **Transverse level crossings persist.** Let `g` have a nonzero derivative at `x₀`, and let
+functions `f i`, continuous on a fixed neighbourhood `U` of `x₀`, converge to `g` at every point
+near `x₀`. Then there are points `s i`, tending to `x₀`, with `f i (s i) = g x₀` for all large
+`i`. -/
+theorem exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt {ι : Type*} {l : Filter ι}
+    {f : ι → ℝ → ℝ} {g : ℝ → ℝ} {g' x₀ : ℝ} {U : Set ℝ} (hU : U ∈ 𝓝 x₀)
+    (hf : ∀ᶠ i in l, ContinuousOn (f i) U)
+    (hfg : ∀ᶠ x in 𝓝 x₀, Tendsto (fun i ↦ f i x) l (𝓝 (g x))) (hg : HasDerivAt g g' x₀)
+    (hg' : g' ≠ 0) :
+    ∃ s : ι → ℝ, Tendsto s l (𝓝 x₀) ∧ ∀ᶠ i in l, f i (s i) = g x₀ := by
+  obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hU
+  obtain ⟨hlt, hgt⟩ := hg.frequently_lt_and_frequently_gt hg'
+  -- For every `ε ≤ r`, the functions `f i` eventually cross the level in the `ε`-ball.
+  have hcross (ε : ℝ) (hε : 0 < ε) (hεr : ε ≤ r) :
+      ∀ᶠ i in l, ∃ x ∈ Metric.ball x₀ ε, f i x = g x₀ := by
+    have hball := Metric.ball_mem_nhds x₀ hε
+    obtain ⟨a, hga, hfa, ha⟩ := (hlt.and_eventually (hfg.and hball)).exists
+    obtain ⟨b, hgb, hfb, hb⟩ := (hgt.and_eventually (hfg.and hball)).exists
+    have hsub : uIcc a b ⊆ Metric.ball x₀ ε :=
+      (convex_ball x₀ ε).ordConnected.uIcc_subset (Metric.mem_ball.2 ha) (Metric.mem_ball.2 hb)
+    filter_upwards [hf, hfa.eventually_lt_const hga, hfb.eventually_const_lt hgb]
+      with i hi hia hib
+    obtain ⟨x, hx, hxc⟩ := intermediate_value_uIcc
+      (hi.mono (hsub.trans ((Metric.ball_subset_closedBall.trans
+        (Metric.closedBall_subset_closedBall hεr)).trans hrU)))
+      (mem_uIcc.2 (Or.inl ⟨hia.le, hib.le⟩))
+    exact ⟨x, hsub hx, hxc⟩
+  -- Take the crossing in the closed `r`-ball closest to `x₀`.
+  have hclosest : ∀ᶠ i in l, ∃ x, f i x = g x₀ ∧
+      ∀ y ∈ Metric.closedBall x₀ r, f i y = g x₀ → dist x x₀ ≤ dist y x₀ := by
+    filter_upwards [hf, hcross r hr le_rfl] with i hi ⟨x, hx, hxc⟩
+    obtain ⟨y, hy, hyd⟩ := ((hi.mono hrU).preimage_isClosed_of_isClosed Metric.isClosed_closedBall
+      (isClosed_singleton (x := g x₀))).exists_infDist_eq_dist
+        ⟨x, Metric.ball_subset_closedBall hx, hxc⟩ x₀
+    refine ⟨y, hy.2, fun z hz hzc ↦ ?_⟩
+    rw [dist_comm y, dist_comm z, ← hyd]
+    exact Metric.infDist_le_dist_of_mem ⟨hz, hzc⟩
+  obtain ⟨s, hs⟩ := Filter.skolem.1 hclosest
+  refine ⟨s, Metric.tendsto_nhds.2 fun ε hε ↦ ?_, hs.mono fun _ h ↦ h.1⟩
+  filter_upwards [hs, hcross (min ε r) (lt_min hε hr) (min_le_right ε r)] with i hi ⟨x, hx, hxc⟩
+  have hx' := lt_min_iff.1 (Metric.mem_ball.1 hx)
+  exact (hi.2 x (Metric.mem_closedBall.2 hx'.2.le) hxc).trans_lt hx'.1
+
+/-- **Transverse crossings of a hyperplane persist.** Let `g` be a map into a normed space with
+derivative `g'` at `z₀` in the direction `e`, let `m` be a functional with `m g' ≠ 0`, and let
+maps `f i`, continuous on a fixed neighbourhood `U` of `z₀`, converge to `g` at every point near
+`z₀`. Then there are `s i → 0` for which `f i` meets the hyperplane `m = m (g z₀)` at
+`z₀ + s i • e`, for all large `i`. -/
+theorem exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt {ι E V : Type*}
+    {l : Filter ι} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V] {f : ι → E → V} {g : E → V}
+    {g' : V} {z₀ e : E} {U : Set E} (hU : U ∈ 𝓝 z₀) (hf : ∀ᶠ i in l, ContinuousOn (f i) U)
+    (hfg : ∀ᶠ z in 𝓝 z₀, Tendsto (fun i ↦ f i z) l (𝓝 (g z))) (hg : HasLineDerivAt ℝ g g' z₀ e)
+    {m : V →L[ℝ] ℝ} (hm : m g' ≠ 0) :
+    ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧ ∀ᶠ i in l, m (f i (z₀ + s i • e)) = m (g z₀) := by
+  have hline : Continuous fun s : ℝ ↦ z₀ + s • e := by fun_prop
+  have hz₀ : Tendsto (fun s : ℝ ↦ z₀ + s • e) (𝓝 0) (𝓝 z₀) := by simpa using hline.tendsto 0
+  simpa using exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt (l := l)
+    (f := fun i s ↦ m (f i (z₀ + s • e))) (g := fun s ↦ m (g (z₀ + s • e)))
+    (hz₀ hU) (hf.mono fun i hi ↦ m.continuous.comp_continuousOn
+      (hi.comp hline.continuousOn (mapsTo_preimage _ U)))
+    ((hz₀.eventually hfg).mono fun s hs ↦ (m.continuous.tendsto _).comp hs)
+    (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hg) hm
+
 end TauCeti
+
+/-- **A transverse crossing of a hyperplane cannot recur nearby.** Let `w k` be maps
+whose derivatives converge locally uniformly to a family of linear maps `D` continuous at `z`, for
+instance the derivative of a limit map, and let `l (D z e) ≠ 0` for a continuous linear functional
+`l`. If `a k → 0` and, eventually, `l ∘ w k` takes the same value at `z + a k • e` as at `z`, then
+`a k = 0` eventually. -/
+theorem TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq {E V ι : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {p : Filter ι} {w : ι → E → V} {D : E → E →L[ℝ] V}
+    (hwf : TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) D p)
+    {z e : E} (hf : ContinuousAt D z)
+    {l : V →L[ℝ] ℝ} (hl : l (D z e) ≠ 0) {a : ι → ℝ} (ha : Tendsto a p (𝓝 0))
+    (h : ∀ᶠ k in p, l (w k (z + a k • e)) = l (w k z)) : ∀ᶠ k in p, a k = 0 := by
+  -- For large `k` the derivative of `l ∘ w k` along `e` does not vanish near `z`.
+  have hlim : Tendsto (fun q : ι × E ↦ l (fderiv ℝ (w q.1) q.2 e)) (p ×ˢ 𝓝 z) (𝓝 (l (D z e))) := by
+    have hwf' : TendstoLocallyUniformly (fun q : ι × E ↦ fderiv ℝ (w q.1)) D (p ×ˢ 𝓝 z) :=
+      fun U hU y ↦ (hwf U hU y).imp fun _ ht ↦ ⟨ht.1, tendsto_fst.eventually ht.2⟩
+    exact (l.continuous.tendsto _).comp
+      (((ContinuousLinearMap.apply ℝ V e).continuous.tendsto _).comp
+        (hwf'.tendsto_comp hf tendsto_snd))
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 (hlim.eventually_ne hl)
+  have hline : Tendsto (fun b : ℝ ↦ z + b • e) (𝓝 0) (𝓝 z) := by
+    simpa using (by fun_prop : Continuous fun b : ℝ ↦ z + b • e).tendsto 0
+  obtain ⟨δ, hδ, hδQ⟩ := Metric.eventually_nhds_iff.1 (hline.eventually hQ)
+  filter_upwards [hP, h, Metric.tendsto_nhds.1 ha δ hδ] with k hPk hk hak
+  have hd (b : ℝ) (hb : |b| < δ) : HasDerivAt (fun b : ℝ ↦ l (w k (z + b • e)))
+      (l (fderiv ℝ (w k) (z + b • e) e)) b := by
+    have h₁ : HasDerivAt (fun b : ℝ ↦ z + b • e) e b := by
+      simpa using ((hasDerivAt_id b).smul_const e).const_add z
+    have h₂ : DifferentiableAt ℝ (w k) (z + b • e) := by
+      by_contra h0
+      exact hPQ hPk (hδQ (by simpa using hb)) (by simp [fderiv_zero_of_not_differentiableAt h0])
+    exact l.hasFDerivAt.comp_hasDerivAt b (h₂.hasFDerivAt.comp_hasDerivAt b h₁)
+  -- So `l ∘ w k` is injective on the line near `z`.
+  have hinj : InjOn (fun b : ℝ ↦ l (w k (z + b • e))) (Ioo (-δ) δ) :=
+    ordConnected_Ioo.injOn_of_deriv_ne_zero fun b hb ↦ by
+      rw [(hd b (abs_lt.2 hb)).deriv]
+      exact hPQ hPk (hδQ (by simpa using abs_lt.2 hb))
+  exact hinj (abs_lt.1 (by simpa using hak)) ⟨neg_lt_zero.2 hδ, hδ⟩ (by simpa using hk)

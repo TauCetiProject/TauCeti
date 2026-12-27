@@ -39,7 +39,9 @@ sequences as soon as the truncation degree is one past the last nonvanishing deg
 * `Scheme.Modules.eulerCharBelow_congr`, the invariance of the truncated Euler characteristic
   under isomorphism, and
   `Scheme.Modules.finrank_cohomology_zero_eq_finrank_globalSections`, the identification of
-  `dim H⁰(X, M)` with the dimension of the space of global sections.
+  `dim H⁰(X, M)` with the dimension of the space of global sections;
+* `Scheme.Modules.eulerCharBelow_eq_of_subsingleton_cohomology`: the truncation degree may be
+  lowered past degrees in which the cohomology vanishes.
 
 Over a commutative ring `R` that is not a field, the same count works with `R`-lengths in place
 of dimensions, and the defect formula is proved once, for lengths
@@ -174,6 +176,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.eulerCharBelow_congr {M N : X.Modu
     eulerCharBelow k X M n = eulerCharBelow k X N n :=
   Finset.sum_congr rfl fun i _ ↦ by rw [finrank_cohomology_congr k e i]
 
+/-- Truncations of the Euler characteristic below `m ≤ n` agree when the cohomology vanishes in the
+degrees `m ≤ i < n`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_subsingleton_cohomology
+    (M : X.Modules) {m n : ℕ} (hmn : m ≤ n)
+    (h : ∀ i, m ≤ i → i < n → Subsingleton (Cohomology M i)) :
+    eulerCharBelow k X M n = eulerCharBelow k X M m := by
+  rw [eulerCharBelow_def, eulerCharBelow_def]
+  refine (Finset.sum_subset (Finset.range_mono hmn) fun i hi him ↦ ?_).symm
+  have := h i (by simpa using him) (Finset.mem_range.1 hi)
+  rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero]
+
 section LengthDefect
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
@@ -189,8 +202,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLength_cohomology_X₃ (
     IsFiniteLength R (Cohomology S.X₃ n₀) := by
   subst h
   rw [← Module.length_ne_top_iff] at h₁ h₂ ⊢
-  exact ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨h₂, h₁⟩)
-    (length_le_add_of_exact (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS n₀))
+  exact length_ne_top_of_exact
+    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS n₀) h₂ h₁
 
 /-- In degree zero, `H⁰(X, M₁) → H⁰(X, M₂)` is injective, so its image has the length of
 `H⁰(X, M₁)`. -/
@@ -417,17 +430,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.length_cohomology_add_eq_add
       Module.length R (Cohomology S.X₂ 0) + Module.length R (Cohomology S.X₁ 1) +
         Module.length R (Cohomology S.X₃ 1) := by
   have := hS.mono_f
-  refine TauCeti.length_add_length_add_length_eq_of_exact
+  refine TauCeti.length_add_length_add_length_eq_of_cyclic_exact
     (f₀ := cohomologyMapBaseLinear R X S.f 0) (g₀ := cohomologyMapBaseLinear R X S.g 0)
-    (δ := cohomologyδBaseLinear R X hS 0 1 rfl) (f₁ := cohomologyMapBaseLinear R X S.f 1)
-    (g₁ := cohomologyMapBaseLinear R X S.g 1) ?_ ?_
-    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS 0) ?_ ?_ ?_ <;>
-  simp only [coe_cohomologyMapBaseLinear, coe_cohomologyδBaseLinear]
-  · exact cohomologyMap_injective S.f
-  · exact exact_cohomologyMap_cohomologyMap hS 0
-  · exact exact_cohomologyδ_cohomologyMap hS 0 1 rfl
-  · exact exact_cohomologyMap_cohomologyMap hS 1
-  · exact cohomologyMap_surjective hS 1 2 rfl hvan
+    (δ₀ := cohomologyδBaseLinear R X hS 0 1 rfl) (f₁ := cohomologyMapBaseLinear R X S.f 1)
+    (g₁ := cohomologyMapBaseLinear R X S.g 1) (δ₁ := 0) ?_
+    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS 0) ?_ ?_ ?_ ?_
+  · simpa only [coe_cohomologyMapBaseLinear] using exact_cohomologyMap_cohomologyMap hS 0
+  · simpa only [coe_cohomologyMapBaseLinear, coe_cohomologyδBaseLinear] using
+      exact_cohomologyδ_cohomologyMap hS 0 1 rfl
+  · simpa only [coe_cohomologyMapBaseLinear] using exact_cohomologyMap_cohomologyMap hS 1
+  · apply (LinearMap.exact_zero_iff_surjective _ _).2
+    simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_surjective hS 1 2 rfl hvan
+  · apply (LinearMap.exact_zero_iff_injective _ _).2
+    simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_injective S.f
 
 end Length
 

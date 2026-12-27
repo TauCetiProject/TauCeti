@@ -61,6 +61,7 @@ forcing the integral and real ranks to agree.
   independent over `ℤ` exactly when its image is linearly independent over `ℝ`.
 * `TauCeti.Toric.IsIntegralLattice.linearIndependent_basis`: the images of the vectors of an
   integral basis are linearly independent over the reals.
+* `TauCeti.Toric.IsIntegralLattice.extend_injective`: real extension preserves injectivity.
 * `TauCeti.Toric.IsIntegralLattice.extend` and `TauCeti.Toric.IsIntegralLattice.eq_extend`: a map
   of integral vectors extends to a unique real-linear map, so the real-linear map accompanying a
   map of lattices is determined by it rather than being extra data.
@@ -71,6 +72,8 @@ forcing the integral and real ranks to agree.
   function on the integral characters is evaluation at a point of `V`.
 * `TauCeti.Toric.IsIntegralLattice.finrank_span_image`: the real span of the image of a
   sublattice has dimension the integral rank of the sublattice.
+* `TauCeti.Toric.IsIntegralLattice.mem_span_singleton_iff_mem_zmultiples`: the lattice vectors on
+  the real line through a primitive lattice vector are its integer multiples.
 * `TauCeti.Toric.IsIntegralLattice.eq_of_isPrimitive_of_eq_smul`: two primitive lattice vectors
   whose images point in the same direction are equal.
 * `TauCeti.Toric.IsIntegralLattice.prod`: products of integral lattices are integral lattices for
@@ -333,6 +336,27 @@ theorem IsIntegralLattice.extend_comp (h : IsIntegralLattice i) (h' : IsIntegral
     (h'.extend i'' f').comp (h.extend i' f) = h.extend i'' (f'.comp f) :=
   h.eq_extend (i' := i'') (f := f'.comp f) fun n ↦ by simp
 
+/-- Real extension preserves injectivity even if the target lattice does not span,
+provided its scalar extension is injective. -/
+theorem IsIntegralLattice.extend_injective_of_liftBaseChange_injective (h : IsIntegralLattice i)
+    (h' : Function.Injective (i'.toIntLinearMap.liftBaseChange ℝ))
+    {f : N →+ N'} (hf : Function.Injective f) :
+    Function.Injective (h.extend i' f) := by
+  have := h.free
+  let b := Module.Free.chooseBasis ℤ N
+  have hli : LinearIndependent ℝ (i' ∘ (f ∘ b)) :=
+    (linearIndependent_comp_iff_of_liftBaseChange_injective h').2
+      (b.linearIndependent.map' f.toIntLinearMap (LinearMap.ker_eq_bot.2 hf))
+  apply LinearMap.injective_of_linearIndependent (h.isBaseChange.basis b).span_eq
+  simpa only [Function.comp_def, IsBaseChange.basis_apply,
+    AddMonoidHom.coe_toIntLinearMap, extend_apply] using hli
+
+/-- An injection of integral lattices stays injective after real extension. -/
+theorem IsIntegralLattice.extend_injective (h : IsIntegralLattice i)
+    (h' : IsIntegralLattice i') {f : N →+ N'} (hf : Function.Injective f) :
+    Function.Injective (h.extend i' f) :=
+  h.extend_injective_of_liftBaseChange_injective h'.isBaseChange.liftBaseChange_injective hf
+
 /-- The real-linear extension of an integral character. Extension is additive in the character,
 so this is bundled as an additive homomorphism into the real dual space. -/
 noncomputable def IsIntegralLattice.realCharacter (h : IsIntegralLattice i) :
@@ -408,19 +432,34 @@ theorem IsIntegralLattice.realCharacter_injective (h : IsIntegralLattice i) :
     simpa using DFunLike.congr_fun hm (i n)
   exact Int.cast_injective hc
 
+/-- A lattice vector whose image lies on the real line spanned by the image of a primitive lattice
+vector `v` is an integer multiple of `v`, and conversely. -/
+theorem IsIntegralLattice.mem_span_singleton_iff_mem_zmultiples (h : IsIntegralLattice i)
+    {v n : N} (hv : IsPrimitive v) : i n ∈ ℝ ∙ i v ↔ n ∈ AddSubgroup.zmultiples v := by
+  rw [Submodule.mem_span_singleton, AddSubgroup.mem_zmultiples_iff]
+  constructor
+  · rintro ⟨a, ha⟩
+    obtain ⟨f, hf⟩ := isPrimitive_def.1 hv
+    -- The real extension of an integral functional taking the value `1` at `v` shows that `a` is
+    -- the integer `f n`.
+    have haf : a = (f n : ℝ) := by
+      simpa [hf] using congrArg (h.realCharacter f.toAddMonoidHom) ha
+    exact ⟨f n, h.injective (by rw [map_zsmul, ← ha, haf, Int.cast_smul_eq_zsmul])⟩
+  · rintro ⟨k, rfl⟩
+    exact ⟨k, by rw [map_zsmul, Int.cast_smul_eq_zsmul]⟩
+
 /-- Two primitive lattice vectors whose images point in the same direction are equal: if
 `i w = a • i v` for some `a ≥ 0`, then `w = v`. -/
 theorem IsIntegralLattice.eq_of_isPrimitive_of_eq_smul (h : IsIntegralLattice i) {v w : N}
     (hv : IsPrimitive v) (hw : IsPrimitive w) {a : ℝ} (ha : 0 ≤ a) (hvw : i w = a • i v) :
     w = v := by
-  obtain ⟨f, hf⟩ := isPrimitive_def.1 hv
-  -- The real extension of an integral functional taking the value `1` at `v` shows that `a` is
-  -- the integer `f w`, so `w` is a natural multiple of `v`.
-  have haf : a = (f w : ℝ) := by
-    simpa [hf] using (congrArg (h.realCharacter f.toAddMonoidHom) hvw).symm
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.1 (haf ▸ ha))
-  have hwv : w = m • v := h.injective <| by
-    rw [hvw, haf, hm, map_nsmul, Int.cast_natCast, Nat.cast_smul_eq_nsmul]
+  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 <|
+    (h.mem_span_singleton_iff_mem_zmultiples hv).1 (Submodule.mem_span_singleton.2 ⟨a, hvw.symm⟩)
+  have hv0 : i v ≠ 0 := by simpa using h.injective.ne hv.ne_zero
+  have hak : a = (k : ℝ) := smul_left_injective ℝ hv0 <| by
+    simp only [← hvw, ← hk, map_zsmul, Int.cast_smul_eq_zsmul]
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.1 (hak ▸ ha))
+  have hwv : w = m • v := by rw [← hk, natCast_zsmul]
   rw [hwv, hw.eq_one_of_eq_nsmul hwv, one_nsmul]
 
 /-- Every additive real-valued function on the integral characters is evaluation at a point of
