@@ -12,8 +12,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
-import TauCeti.Data.ZMod.Five
-import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Diagonal automorphisms of projective special linear groups
@@ -47,6 +45,11 @@ variable [CommRing R] [Nonempty n]
 /-- The action of PGL on PSL by conjugation inside PGL. -/
 noncomputable def conjPSL : PGL(n, R) →* MulAut (ProjectiveSpecialLinearGroup n R) :=
   detExtension.conjAct
+
+/-- The conjugation action of the determinant extension is the PGL action on PSL. -/
+@[simp]
+theorem detExtension_conjAct : (detExtension (n := n) (R := R)).conjAct = conjPSL :=
+  (rfl)
 
 /-- The embedding of PSL into PGL intertwines the action with conjugation. -/
 @[simp]
@@ -86,7 +89,7 @@ theorem conjPSL_injective :
     intro x
     have hx := toPGL_conjPSL (mk A) (x : ProjectiveSpecialLinearGroup n F)
     rw [hg, MulAut.one_apply, toPGL_mk] at hx
-    change mk (toGL x) = mk (MulAut.conj A (toGL x))
+    simp only [SpecialLinearGroup.toPGL, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
     rwa [MulAut.conj_apply, map_mul, map_mul, map_inv]
   obtain ⟨χ, hχ, -⟩ := MonoidHom.existsUnique_eq_mul_of_comp_eq
     GeneralLinearGroup.scalar_injective GeneralLinearGroup.center_eq_range_scalar.ge
@@ -119,17 +122,5 @@ theorem _root_.Matrix.GeneralLinearGroup.outerAut_conjPSL_mk_eq_one_iff (g : GL 
     (conjPSL (mk g) : OuterAut (PSL(2, F))) = 1 ↔ IsSquare g.det := by
   rw [outerAut_conjPSL_eq_one_iff, range_toPGL, mk_mem_range_toPGL_iff]
   simp [isSquare_iff_exists_sq, eq_comm]
-
-/-- Conjugation by diag(2,1) gives a nontrivial outer class on PSL₂ over the field of five
-elements. -/
-theorem outerAut_conjPSL_diag_two_ne_one :
-    (conjPSL (mk (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime 2 (n := 5) (by decide), 1])) :
-      OuterAut (PSL(2, ZMod 5))) ≠ 1 := by
-  have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  rw [Ne, GeneralLinearGroup.outerAut_conjPSL_mk_eq_one_iff]
-  simp only [TauCeti.det_diagGL, Fin.prod_univ_two, cons_val_zero, cons_val_one,
-    cons_val_fin_one, mul_one]
-  rw [← Units.isSquare_coe_iff, ZMod.coe_unitOfCoprime, ZMod.isSquare_natCast_iff_mod_five]
-  decide
 
 end Matrix.ProjGenLinGroup
