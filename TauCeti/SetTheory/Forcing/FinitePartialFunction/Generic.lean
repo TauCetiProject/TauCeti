@@ -25,8 +25,8 @@ basic lemmas are transported from there.
 
 Conversely, the finite restrictions of a partial function `f`, the conditions all of whose values
 are values of `f`, form a filter `restrictionFilter f`. A filter contains exactly the finite
-restrictions of its union: a condition all of whose values are assigned by members of `G` lies
-below a single member of `G`, since `G` is downward directed and the condition has finitely many
+restrictions of its union: a condition all of whose values are assigned by members of `G` has a
+single member of `G` below it, since `G` is downward directed and the condition has finitely many
 values. So filters of finite partial functions correspond to partial functions
 (`TauCeti.Forcing.FinitePartialFunction.filterEquiv`), the filter `G` corresponding to its union.
 
@@ -40,12 +40,13 @@ taking every value, and a filter meeting the disagreement requirement of `f` has
 from `f` at a coordinate where it is defined.
 
 With the Rasiowa–Sikorski lemma these give total functions extending any condition: for a
-countable nonempty `A`, a surjection onto `A`, and for a countable family `F` of total functions, a
-function outside `F`. The coordinate set may be uncountable, in which case the coordinate
-requirements are too many for the Rasiowa–Sikorski lemma: only the countably many range or
-disagreement requirements are met, and the union is completed by an arbitrary value at the
-coordinates where it is undefined. Every value and disagreement witnessed by the union survives
-the completion. These statements concern the given family `F` only, not reals of a model.
+countable nonempty `A`, a surjection onto `A`, and for an `A` with two elements and a countable
+family `F` of total functions, a function outside `F`. The coordinate set may be uncountable, in
+which case the coordinate requirements are too many for the Rasiowa–Sikorski lemma: only the
+countably many range or disagreement requirements are met, and the union is completed by an
+arbitrary value at the coordinates where it is undefined. Every value and disagreement witnessed by
+the union survives the completion. These statements concern the given family `F` only, not reals of
+a model.
 
 On a product `I × J` of coordinate sets, the union of a filter has coordinate functions
 `n ↦ sUnion G (α, n)`, one for each `α : I`: for Cohen forcing `Fn(κ × ℕ, 2)`, the coordinate reals.
@@ -63,28 +64,33 @@ requirements, its coordinate functions are total and form an injective family `I
 * `TauCeti.Forcing.FinitePartialFunction.restrictionFilter`: the filter of finite restrictions of
   a partial function.
 * `TauCeti.Forcing.FinitePartialFunction.exists_mem_le_of_forall_mem_entries`: a condition whose
-  entries are entries of members of a downward directed set lies below one of its members.
+  entries are entries of members of a nonempty downward directed set has a member of the set below
+  it.
 * `TauCeti.Forcing.FinitePartialFunction.mem_iff_forall_lookup_eq_some`: a filter contains exactly
   the finite restrictions of its union.
 * `TauCeti.Forcing.FinitePartialFunction.filterEquiv`: filters of finite partial functions
   correspond to partial functions, and
   `TauCeti.Forcing.FinitePartialFunction.le_iff_forall_sUnion_eq_some` compares their orders.
 * `TauCeti.Forcing.FinitePartialFunction.isCoinitial_setOf_mem_keys`,
-  `TauCeti.Forcing.FinitePartialFunction.isGeneric_range_setOf_mem_keys_iff`: the coordinate
-  requirements are dense, and a filter meets them all exactly when its union is total.
+  `TauCeti.Forcing.FinitePartialFunction.isGeneric_range_setOf_mem_keys_iff`: for nonempty `β i`,
+  the coordinate requirements are dense, and a filter meets them all exactly when its union is
+  total.
 * `TauCeti.Forcing.FinitePartialFunction.isCoinitial_setOf_exists_lookup_eq_some`,
-  `TauCeti.Forcing.FinitePartialFunction.exists_sUnion_eq_some_of_isGeneric`: the range
-  requirements are dense, and a filter meeting them all has a union taking every value.
-* `TauCeti.Forcing.FinitePartialFunction.exists_surjective_forall_lookup_eq_some`: every condition
-  extends to a surjection onto a countable nonempty set of values.
+  `TauCeti.Forcing.FinitePartialFunction.exists_sUnion_eq_some_of_isGeneric`: over infinitely many
+  coordinates the range requirements are dense, and a filter meeting them all has a union taking
+  every value.
+* `TauCeti.Forcing.FinitePartialFunction.exists_surjective_forall_lookup_eq_some`: over
+  infinitely many coordinates, every condition extends to a surjection onto a countable nonempty set
+  of values.
 * `TauCeti.Forcing.FinitePartialFunction.isCoinitial_setOf_exists_lookup_eq_some_ne`,
-  `TauCeti.Forcing.FinitePartialFunction.exists_forall_ne_forall_lookup_eq_some`: the
-  disagreement requirements are dense, and every condition extends to a total function outside a
-  given countable family.
+  `TauCeti.Forcing.FinitePartialFunction.exists_forall_ne_forall_lookup_eq_some`: with at least two
+  values and infinitely many coordinates, the disagreement requirements are dense, and every
+  condition extends to a total function outside a given countable family.
 * `TauCeti.Forcing.FinitePartialFunction.isCoinitial_setOf_exists_lookup_eq_some_lookup_eq_some_ne`,
-  `TauCeti.Forcing.FinitePartialFunction.sUnion_comp_ne_sUnion_comp`: the separation requirements
-  of two families of coordinates are dense, and a linked set meeting one has a union differing
-  along the two families.
+  `TauCeti.Forcing.FinitePartialFunction.sUnion_comp_ne_sUnion_comp`: with at least
+  two values, the separation requirements of two families `f` and `g` of coordinates indexed by an
+  infinite type, with `g` injective and `f n ≠ g n` for every `n`, are dense, and a linked set
+  meeting one has a union differing along the two families.
 * `Order.PFilter.sUnion_comp_prodMk_injective_of_isGeneric`,
   `Order.PFilter.exists_injective_forall_sUnion_eq_some_of_isGeneric`: a
   filter on the coordinates `I × J` meeting the separation requirements has pairwise distinct
