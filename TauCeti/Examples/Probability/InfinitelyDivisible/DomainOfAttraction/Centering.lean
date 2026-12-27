@@ -10,7 +10,6 @@ public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Centeri
 public import TauCeti.Probability.LocalLimit.Stable.Lattice
 public import TauCeti.Probability.LocalLimit.Stable.Nonlattice
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Sum
 
 /-!
