@@ -172,12 +172,12 @@ private theorem div_exp_mem_slitPlane {X : Type*} {U : Set X} {L g : X → ℂ}
   rw [← hEq hz₀, Function.comp_apply, div_self (Complex.exp_ne_zero _)]
   exact Complex.one_mem_slitPlane
 
-/-- **The local upgrade.** A continuous branch `L` of `log ∘ g` on an open set is complex
-differentiable wherever `g` is, because near any point it coincides with an honest local branch of
-`log` composed with `g`. -/
-theorem differentiableAt_of_continuousOn_exp_comp {U : Set ℂ} (hU : IsOpen U)
-    {L g : ℂ → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
-    (hg : DifferentiableOn ℂ g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
+/-- **The local upgrade.** A continuous branch `L` of `log ∘ g` on an open subset of a complex
+normed space is complex differentiable wherever `g` is, because near any point it coincides with an
+honest local branch of `log` composed with `g`. -/
+theorem differentiableAt_of_continuousOn_exp_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {U : Set E} (hU : IsOpen U) {L g : E → ℂ} (hL : ContinuousOn L U)
+    (hEq : EqOn (Complex.exp ∘ L) g U) (hg : DifferentiableOn ℂ g U) {z₀ : E} (hz₀ : z₀ ∈ U) :
     DifferentiableAt ℂ L z₀ :=
   ((differentiableAt_logBranch (div_exp_mem_slitPlane hEq hz₀)).comp z₀
     ((hg z₀ hz₀).differentiableAt (hU.mem_nhds hz₀))).congr_of_eventuallyEq
