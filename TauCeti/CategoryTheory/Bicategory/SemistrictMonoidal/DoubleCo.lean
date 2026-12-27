@@ -117,16 +117,22 @@ theorem fromDoubleCo_map₂ {a b : Co (Co B)} {f g : a ⟶ b} (η : f ⟶ g) :
 theorem toDoubleCo_comp_fromDoubleCo :
     (toDoubleCo B).comp (fromDoubleCo B) = id B := by
   apply ext
-  simp only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor]
-  exact StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  apply StrictPseudofunctor.ext
+  change (toDoubleCo B).co.toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor =
+    (toDoubleCo (Co B)).toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor
+  simp only [co_toStrictPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
+  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Unwrapping and then wrapping is the identity, including strict comparison data. -/
 @[simp]
 theorem fromDoubleCo_comp_toDoubleCo :
     (fromDoubleCo B).comp (toDoubleCo B) = id (Co (Co B)) := by
   apply ext
-  simp only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor]
-  exact StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  apply StrictPseudofunctor.ext
+  change (fromDoubleCo B).co.toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor =
+    (fromDoubleCo (Co B)).toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor
+  simp only [co_toStrictPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
+  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 variable {B} {C : Type u₂} [Bicategory.{w₂, v₂} C] [SemistrictMonoidal C]
 
@@ -134,23 +140,23 @@ variable {B} {C : Type u₂} [Bicategory.{w₂, v₂} C] [SemistrictMonoidal C]
 theorem toDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
     F.comp (toDoubleCo C) = (toDoubleCo B).comp F.co.co := by
   apply ext
-  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor]
-  apply StrictPseudofunctor.hext <;> intros
-  all_goals
-    dsimp only [StrictPseudofunctor.comp]
-    rw [StrictPseudofunctor.co_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
-    rfl
+  apply StrictPseudofunctor.ext
+  change (F.comp (toDoubleCo C)).toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor =
+    ((toDoubleCo B).comp F.co.co).toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor
+  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor,
+    StrictPseudofunctor.comp_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
+  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Double unwrapping commutes with every structure-preserving map. -/
 theorem fromDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
     F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F := by
   apply ext
-  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor]
-  apply StrictPseudofunctor.hext <;> intros
-  all_goals
-    dsimp only [StrictPseudofunctor.comp]
-    rw [StrictPseudofunctor.co_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
-    rfl
+  apply StrictPseudofunctor.ext
+  change (F.co.co.comp (fromDoubleCo C)).toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor =
+    ((fromDoubleCo B).comp F).toStrictPseudofunctor.toPseudofunctor.toPrelaxFunctor
+  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor,
+    StrictPseudofunctor.comp_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
+  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 variable (B)
 
