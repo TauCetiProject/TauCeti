@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Chart
 import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -142,10 +143,9 @@ theorem inChart_chartSource (x : M)
 
 /-- The full coordinate field has the specified finite regularity on the full extended target.
 For a model with corners this is regularity within that target, not a claim that it is open in E. -/
-theorem contDiffOn_inChart : ContDiffOn ℝ n (J.inChart x) (extChartAt I x).target := by
-  apply contMDiffOn_iff_contDiffOn.1
-  exact (contMDiffOn_almostComplexCoordinates _ J).comp (contMDiffOn_extChartAt_symm x)
-    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
+theorem contDiffOn_inChart : ContDiffOn ℝ n (J.inChart x) (extChartAt I x).target :=
+  (EndomorphismField.contDiffOn_inChart J.toEndomorphism x).congr fun z _ ↦ by
+    rw [J.inChart_def, EndomorphismField.inChart_def]
 
 /-- On the actual chart target the model endomorphism squares to minus the identity. -/
 theorem inChart_inChart {z : E} (hz : z ∈ (extChartAt I x).target) (v : E) :
@@ -395,7 +395,9 @@ theorem inChart_ofLE (h : m ≤ n) : (J.ofLE h).inChart x = J.inChart x := by
 @[simp]
 theorem inChart_neg : (-J).inChart x = -J.inChart x := by
   funext z
-  simp [inChart]
+  rw [Pi.neg_apply, inChart_def, inChart_def, neg_toEndomorphism,
+    ← EndomorphismField.inChart_def, ← EndomorphismField.inChart_def,
+    EndomorphismField.inChart_neg]
 
 /-- On a normed space viewed as its own model, the chart expression of a structure is its own
 endomorphism field. -/
