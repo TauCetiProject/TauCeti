@@ -370,8 +370,9 @@ theorem pow_card_mul_det_lozengeKernel_eq_det_incompleteBetaKernel {ι : Type*} 
 /-- On the open triangle of slopes, the sine weights are liquid. -/
 theorem isLiquidWeights_sin {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
     IsLiquidWeights (Real.sin (π * s)) (Real.sin (π * t)) (Real.sin (π * (1 - s - t))) :=
-  have h := sin_eq_mul_norm_complexSlope hs ht hst
-  isLiquidWeights_of_eq_mul_norm (im_complexSlope_pos hs ht hst) h.1 h.2.1 h.2.2
+  isLiquidWeights_of_eq_mul_norm (im_complexSlope_pos hs ht hst)
+    (sin_pi_mul_one_sub_sub_pos hs ht hst) (sin_pi_mul_eq_mul_norm_one_sub_complexSlope hs ht hst)
+    (sin_pi_mul_eq_mul_norm_complexSlope hs ht hst)
 
 /-- The comparison at a slope `(s, t)` of the open triangle, for the sine weights `w` and the
 complex slope `ξ = ξ(s, t)`:
@@ -383,8 +384,9 @@ theorem sin_mul_lozengeKernel_eq_mul_incompleteBetaKernel {s t : ℝ} (hs : 0 < 
       (-1) ^ ((u.1 - v.1) + (u.2 - v.2)) * (‖complexSlope s t‖ : ℂ) ^ (v.1 - u.1) *
         (‖1 - complexSlope s t‖ : ℂ) ^ (u.2 - v.2) *
           incompleteBetaKernel (complexSlope s t) v u :=
-  have h := sin_eq_mul_norm_complexSlope hs ht hst
-  mul_lozengeKernel_eq_mul_incompleteBetaKernel (im_complexSlope_pos hs ht hst) h.1 h.2.1 h.2.2 u v
+  mul_lozengeKernel_eq_mul_incompleteBetaKernel (im_complexSlope_pos hs ht hst)
+    (sin_pi_mul_one_sub_sub_pos hs ht hst) (sin_pi_mul_eq_mul_norm_one_sub_complexSlope hs ht hst)
+    (sin_pi_mul_eq_mul_norm_complexSlope hs ht hst) u v
 
 /-- **Every liquid weight comes from a point of the upper half-plane**: if `θ₁`, `θ₂` are the angles
 opposite `w₁`, `w₂` in the triangle with sides `w₁, w₂, w₃`, then `ξ = ξ(θ₁/π, θ₂/π)` lies in the
