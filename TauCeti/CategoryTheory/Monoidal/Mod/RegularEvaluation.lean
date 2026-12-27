@@ -6,6 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
+-- `M ⊗_A V` and its quotient map are Mathlib's tensor product of bimodules and its coequalizer
+-- map, but `rightModTensorFunctor` and `tensorπ` are not exposed. Unfolding them identifies
+-- `A ⊗_A V` with `(regular A).tensorBimod V`, so that Mathlib's left unitor of bimodules
+-- `LeftUnitorBimod` gives the isomorphism `A ⊗_A V ≅ V`.
+import all TauCeti.CategoryTheory.Monoidal.Bimod
+import all TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
 
 /-!
 # Module functors evaluated at the regular module
@@ -390,22 +396,21 @@ private theorem whiskerRight_regularπ_hom_ext {X Z : C}
     (h : regularπ V ▷ X ≫ f = regularπ V ▷ X ≫ g) : f = g :=
   (cancel_epi (rightModTensorπ V (Mod.regular (mop A.X)) ▷ X)).1 h
 
-@[reassoc]
-private theorem whiskerLeft_actLeft_regularπ :
-    A.X ◁ V.actLeft ≫ regularπ V = (α_ A.X A.X V.X).inv ≫ μ[A.X] ▷ V.X ≫ regularπ V := by
-  have h : μ[A.X] ▷ V.X ≫ regularπ V = (α_ A.X A.X V.X).hom ≫ A.X ◁ V.actLeft ≫ regularπ V :=
-    rightModTensorπ_condition V (Mod.regular (mop A.X))
-  rw [h, Iso.inv_hom_id_assoc]
-
-/-- The action `A ⊗_A V ⟶ V` of `A` on `V`. -/
+/-- Mathlib's left unitor `A ⊗_A V ⟶ V` of bimodules, the action of `A` on `V`. -/
 private noncomputable def regularHom :
     letI := rightModTensorLaxLeftLinear V
     (ofRightModFunctor (rightModTensor V)).X ⟶ V.X :=
-  rightModTensorDesc V V.actLeft V.left_assoc
+  LeftUnitorBimod.hom V
+
+/-- Mathlib's inverse left unitor `V ⟶ A ⊗_A V` of bimodules, inserting the unit of `A`. -/
+private noncomputable def regularInv :
+    letI := rightModTensorLaxLeftLinear V
+    V.X ⟶ (ofRightModFunctor (rightModTensor V)).X :=
+  LeftUnitorBimod.inv V
 
 @[reassoc]
 private theorem regularπ_regularHom : regularπ V ≫ regularHom V = V.actLeft :=
-  rightModTensorπ_rightModTensorDesc V (M := Mod.regular (mop A.X)) _ _
+  coequalizer.π_desc _ _
 
 @[reassoc]
 private theorem whiskerLeft_regularπ_actLeft :
@@ -435,17 +440,9 @@ noncomputable def ofRightModFunctorRightModTensorIso :
   letI := rightModTensorLaxLeftLinear V
   isoOfIso
     { hom := regularHom V
-      inv := (λ_ V.X).inv ≫ η[A.X] ▷ V.X ≫ regularπ V
-      hom_inv_id := by
-        apply regularπ_hom_ext
-        rw [regularπ_regularHom_assoc, Category.comp_id, leftUnitor_inv_naturality_assoc,
-          whisker_exchange_assoc, whiskerLeft_actLeft_regularπ, leftUnitor_tensor_inv_assoc,
-          associator_inv_naturality_left_assoc, Iso.hom_inv_id_assoc, ← comp_whiskerRight_assoc,
-          ← comp_whiskerRight_assoc, Category.assoc, MonObj.one_mul, Iso.inv_hom_id,
-          id_whiskerRight, Category.id_comp]
-      inv_hom_id := by
-        rw [Category.assoc, Category.assoc, regularπ_regularHom, Bimod.one_actLeft,
-          Iso.inv_hom_id] }
+      inv := regularInv V
+      hom_inv_id := LeftUnitorBimod.hom_inv_id V
+      inv_hom_id := LeftUnitorBimod.inv_hom_id V }
     (by
       apply whiskerLeft_regularπ_hom_ext
       dsimp only
@@ -517,8 +514,8 @@ theorem isIso_rightModTensorOfRightModFunctorHom_app_regular
       rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom, ofRightModFunctor_actLeft]
     exact congrArg (fun s ↦ (μₗ F _ _ ≫ F.map s).hom.unmop) Mod.rightModSmulHom_regular
   have : IsIso (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom.hom :=
-    ⟨_, congrArg Hom.hom (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom_inv_id,
-      congrArg Hom.hom (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).inv_hom_id⟩
+    inferInstanceAs
+      (IsIso ((Bimod.forget A).map (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom))
   have : IsIso ((Mod.forget (mop B.X)).map
       ((rightModTensorOfRightModFunctorHom F).app (Mod.regular (mop A.X)))) := by
     rw [Mod.forget_map, h]
