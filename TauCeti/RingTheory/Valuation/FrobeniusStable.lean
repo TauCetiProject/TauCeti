@@ -54,8 +54,9 @@ variable {K Γ₀ ι : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ₀
 theorem map_mulVec_le {κ : Type*} (B : Matrix κ ι v.integer) {y : ι → K} {m : Γ₀}
     (hy : ∀ j, v (y j) ≤ m) (i : κ) : v ((B.map v.integer.subtype *ᵥ y) i) ≤ m := by
   rw [mulVec_apply_eq_sum, ← mem_leSubmodule_iff]
-  exact (v.leSubmodule m).sum_mem fun j _ ↦
-    (v.leSubmodule m).smul_mem (B i j) (mem_leSubmodule_iff.2 (hy j))
+  refine (v.leSubmodule m).sum_mem fun j _ ↦ ?_
+  rw [Matrix.map_apply, Subring.subtype_apply, ← smul_eq_mul, ← Subring.smul_def]
+  exact (v.leSubmodule m).smul_mem (B i j) (mem_leSubmodule_iff.2 (hy j))
 
 variable [DecidableEq ι]
 
