@@ -146,6 +146,7 @@ noncomputable def tensorProductIsoAmbient :
 theorem includeLeft_comp_tensorProductIsoAmbient_hom :
     CommHopfAlgCat.includeLeft (GeneralLinear.coordinateHopfAlgebra R n) (.of R R[T;T⁻¹]) ≫
       (tensorProductIsoAmbient R n).hom = inl R n :=
+  -- `tensorProductIsoAmbient` is an identity, and `inl` is `includeLeft` by definition.
   Category.comp_id _
 
 /-- On the right tensor factor `tensorProductIsoAmbient` is `inr`. -/
@@ -153,6 +154,7 @@ theorem includeLeft_comp_tensorProductIsoAmbient_hom :
 theorem includeRight_comp_tensorProductIsoAmbient_hom :
     CommHopfAlgCat.includeRight (GeneralLinear.coordinateHopfAlgebra R n) (.of R R[T;T⁻¹]) ≫
       (tensorProductIsoAmbient R n).hom = inr R n :=
+  -- `tensorProductIsoAmbient` is an identity, and `inr` is `includeRight` by definition.
   Category.comp_id _
 
 /-- The generic matrix of the `GLₙ` factor, read in the ambient product coordinate algebra. -/

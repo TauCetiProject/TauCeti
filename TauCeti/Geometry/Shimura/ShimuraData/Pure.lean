@@ -125,7 +125,7 @@ theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
 
 /-- The rational nontriviality condition holds as soon as every rational homomorphism which becomes
 trivial after composition with `h` is trivial. -/
-theorem IsNontrivialOnRationalQuotients.of_forall_eq
+theorem IsNontrivialOnRationalQuotients.of_forall_eq_unit_comp_counit
     {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
     (H : ∀ ⦃Q : FiniteTypeCommHopfAlgCat.{0, 0} ℚ⦄ (f : Q.obj ⟶ A),
       CommHopfAlgCat.baseChangeMap f ≫ h =

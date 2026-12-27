@@ -218,7 +218,7 @@ theorem eq_unit_comp_counit_of_comp_standardHomRat {Q : _root_.CommHopfAlgCat.{0
 /-- The rational nontriviality condition for the standard homomorphism. -/
 theorem isNontrivialOnRationalQuotients_standardHomRat :
     IsNontrivialOnRationalQuotients standardHomRat :=
-  .of_forall_eq fun _ f h ↦ eq_unit_comp_counit_of_comp_standardHomRat f h
+  .of_forall_eq_unit_comp_counit fun _ f h ↦ eq_unit_comp_counit_of_comp_standardHomRat f h
 
 namespace PureDatum
 

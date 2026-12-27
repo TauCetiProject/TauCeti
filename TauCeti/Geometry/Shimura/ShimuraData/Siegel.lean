@@ -125,7 +125,7 @@ theorem coe_pointsMulEquiv_siegelHom_real_snd (s : WithConv (S →ₐ[ℝ] ℝ))
 /-- The rational nontriviality condition for the Siegel homomorphism. -/
 theorem isNontrivialOnRationalQuotients_siegelHom :
     IsNontrivialOnRationalQuotients (siegelHom m) := by
-  refine .of_forall_eq fun Q f h ↦
+  refine .of_forall_eq_unit_comp_counit fun Q f h ↦
     SymplecticSimilitude.eq_unit_comp_counit_of_comp_blockScalarMap m f
       (eq_unit_comp_counit_of_comp_standardHomRat _ (Eq.trans ?_ h))
   rw [siegelHom, ← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
@@ -284,8 +284,9 @@ theorem coe_point : (point m).val = siegelHom m :=
 the homomorphism `GL₂ → GSp₂ₘ`, `g ↦ (g ⊗ 1, det g)`. -/
 def ofGL2 : gl2 ⟶ siegel m where
   comap := SymplecticSimilitude.blockScalarMap ℚ m
-  map_X := (ShimuraData.ConjugacyClass.map_ofHom _ _).trans
-    (congrArg ShimuraData.ConjugacyClass.ofHom (siegelHom_def m).symm)
+  map_X := by
+    rw [gl2_X, siegel_X, siegelHom_def, ← CommHopfAlgCat.baseChangeFunctor_map]
+    exact ShimuraData.ConjugacyClass.map_ofHom _ _
 
 /-- The coordinate morphism of `ofGL2` is `blockScalarMap`. -/
 @[simp]
@@ -304,8 +305,9 @@ theorem ofGL2_mapPoint : (ofGL2 m).mapPoint gl2.point = point m := by
 isomorphism for `m = 1`. -/
 instance isIso_ofGL2_one : IsIso (ofGL2 1) := by
   have h := (SymplecticSimilitude.coordinateIsoGLTwo ℚ).isIso_hom
-  rw [← SymplecticSimilitude.blockScalarMap_one] at h
-  exact (isIso_iff_isIso_comap _).2 h
+  rw [← SymplecticSimilitude.blockScalarMap_one_eq_coordinateIsoGLTwo_hom] at h
+  rw [isIso_iff_isIso_comap, ofGL2_comap]
+  exact h
 
 end siegel
 

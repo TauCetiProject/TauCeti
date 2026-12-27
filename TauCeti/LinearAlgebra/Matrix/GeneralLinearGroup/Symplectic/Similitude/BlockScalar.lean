@@ -130,7 +130,7 @@ theorem blockScalarMatrixFin_apply (g : Matrix (Fin 2) (Fin 2) R) :
   simp [blockScalarMatrixFin]
 
 /-- For `m = 1` the block-scalar matrix `g ⊗ 1` is `g`. -/
-theorem blockScalarMatrixFin_one (g : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
+theorem blockScalarMatrixFin_fin_one (g : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
     blockScalarMatrixFin 1 g = g := by
   have h₀ : finSumFinEquiv.symm (0 : Fin (1 + 1)) = .inl 0 := by decide
   have h₁ : finSumFinEquiv.symm (1 : Fin (1 + 1)) = .inr 0 := by decide
@@ -198,15 +198,16 @@ theorem map_blockScalarFin {S : Type*} [CommRing S] (f : R →+* S) (g : GL (Fin
     ← GeneralLinearGroup.reindex_map, Subgroup.coe_subtype, ← coe_map, map_blockScalar]
 
 /-- The block-scalar matrix of `diag(1, c)` is the value of the Siegel cocharacter at `c`. -/
-theorem blockScalarFin_diagonal_one (c : Rˣ) :
+theorem blockScalarFin_diagonal_eq_siegelCocharacterFin (c : Rˣ) :
     blockScalarFin m (GeneralLinearGroup.diagonal ![1, c]) = siegelCocharacterFin m c := by
   refine Units.ext ?_
   simp
 
 /-- For `m = 1` a block-scalar matrix is the given `2 × 2` matrix. -/
 @[simp]
-theorem blockScalarFin_one (g : GL (Fin (1 + 1)) R) : blockScalarFin 1 g = g :=
-  Units.ext ((coe_blockScalarFin_eq_blockScalarMatrixFin g).trans (blockScalarMatrixFin_one g.val))
+theorem blockScalarFin_fin_one (g : GL (Fin (1 + 1)) R) : blockScalarFin 1 g = g :=
+  Units.ext ((coe_blockScalarFin_eq_blockScalarMatrixFin g).trans
+    (blockScalarMatrixFin_fin_one g.val))
 
 end FinIndex
 

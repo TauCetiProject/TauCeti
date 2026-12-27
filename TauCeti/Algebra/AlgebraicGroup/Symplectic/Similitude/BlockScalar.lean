@@ -38,7 +38,7 @@ homomorphism from `GSp₂ₘ` over a field is trivial once it is trivial on the 
   generates `GSp₂ₘ(K)` as a normal subgroup, if `Sp₂ₘ(K)` is perfect.
 * `TauCeti.SymplecticSimilitude.eq_unit_comp_counit_of_comp_blockScalarMap`: a homomorphism from
   `GSp₂ₘ` which is trivial on `GL₂` is trivial.
-* `TauCeti.SymplecticSimilitude.blockScalarMap_one`: the case `m = 1`.
+* `TauCeti.SymplecticSimilitude.blockScalarMap_one_eq_coordinateIsoGLTwo_hom`: the case `m = 1`.
 
 ## References
 
@@ -78,11 +78,11 @@ theorem coe_blockScalarPoints (g : GL (Fin 2) A) :
 
 /-- The block-scalar homomorphism carries `diag(1, c)` to the value `(μ(c), c)` of the section of
 the multiplier. -/
-theorem blockScalarPoints_diagonal_one (c : Aˣ) :
+theorem blockScalarPoints_diagonal_eq_siegelCocharacterPoints (c : Aˣ) :
     blockScalarPoints R m A (GeneralLinearGroup.diagonal ![1, c]) =
       siegelCocharacterPoints R m A c := by
   refine Subtype.ext (Prod.ext ?_ (Units.ext ?_))
-  · simp [GSp.blockScalarFin_diagonal_one]
+  · simp [GSp.blockScalarFin_diagonal_eq_siegelCocharacterFin]
   · simp
 
 /-- The block-scalar homomorphism is natural in the value algebra. -/
@@ -133,7 +133,7 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebr
   refine eq_top_iff.2 fun p _ ↦ ?_
   -- Divide `p` by the image of `diag(1, c)`, where `c` is the multiplier of `p`.
   have hσ := multiplierPoints_siegelCocharacterPoints (R := R) (m := m) (multiplierPoints R m K p)
-  rw [← blockScalarPoints_diagonal_one] at hσ
+  rw [← blockScalarPoints_diagonal_eq_siegelCocharacterPoints] at hσ
   set σ := blockScalarPoints R m K (GeneralLinearGroup.diagonal ![1, multiplierPoints R m K p])
   have hker : p * σ⁻¹ ∈ (multiplierPoints R m K).ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, hσ, mul_inv_cancel]
@@ -209,7 +209,8 @@ theorem eq_unit_comp_counit_of_comp_blockScalarMap {k : Type u} [Field k]
   rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at hp
 
 /-- For `m = 1` the block-scalar homomorphism is the isomorphism `GL₂ ≅ GSp₂`. -/
-theorem blockScalarMap_one : blockScalarMap R 1 = (coordinateIsoGLTwo R).hom := by
+theorem blockScalarMap_one_eq_coordinateIsoGLTwo_hom :
+    blockScalarMap R 1 = (coordinateIsoGLTwo R).hom := by
   rw [← cancel_epi (coordinateIsoGLTwo R).inv, Iso.inv_hom_id, coordinateIsoGLTwo_inv]
   refine CommHopfAlgCat.hom_ext_of_apply_points (fun _ ↦ GeneralLinear.pointsMulEquiv 2)
     (fun _ ↦ (GeneralLinear.pointsMulEquiv 2).injective) fun A q ↦ ?_
@@ -217,8 +218,9 @@ theorem blockScalarMap_one : blockScalarMap R 1 = (coordinateIsoGLTwo R).hom := 
   have h := (ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R) A
     (BialgHom.mapDomain (blockScalarMap R 1).hom q)).trans
       ((congrArg (fun p ↦ p.val.1) (pointsMulEquiv_mapDomain_blockScalarMap R 1 q)).trans
-        ((congrArg Prod.fst (coe_blockScalarPoints _)).trans (GSp.blockScalarFin_one _)))
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, BialgHom.mapDomain_apply] at h
-  exact h
+        ((congrArg Prod.fst (coe_blockScalarPoints _)).trans (GSp.blockScalarFin_fin_one _)))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
+  rw [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, h, _root_.CommHopfAlgCat.hom_id, AlgHom.comp_id, toConv_ofConv]
 
 end TauCeti.SymplecticSimilitude
