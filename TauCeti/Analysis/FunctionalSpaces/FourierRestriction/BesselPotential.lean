@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.FourierRestriction.FreeEvolution
 public import TauCeti.Analysis.FunctionalSpaces.FourierRestriction.TimeTrace
 public import TauCeti.Analysis.Sobolev.BesselPotential.WeightedL2
+public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Basic

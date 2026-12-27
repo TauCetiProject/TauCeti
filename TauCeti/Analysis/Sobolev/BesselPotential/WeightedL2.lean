@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierWeight
-public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
@@ -64,19 +62,5 @@ theorem fourierFun_fourierFunₗᵢ_symm (g : Lp F 2
     ((fourierFunₗᵢ E F s).symm g).fourierFun =ᵐ[volume] g := by
   simpa only [LinearIsometryEquiv.apply_symm_apply] using
     (coeFn_fourierFunₗᵢ ((fourierFunₗᵢ E F s).symm g)).symm
-
-/-- The continuous representative above the embedding threshold is given everywhere by the
-inverse Fourier integral of the weighted-space representative. -/
-theorem toZeroAtInfty_eq_fourierInv_fourierFun (hs : Module.finrank ℝ E < 2 * s)
-    (u : H^{s}(E, F)) : ⇑(toZeroAtInfty hs u) = 𝓕⁻ u.fourierFun := by
-  have h0 := nonneg_of_finrank_lt_two_mul hs
-  have h₁ := integrable_fourierFun hs u
-  have h₂ := (Lp.memLp _).ae_eq (coeFn_fourier_inclusionLp h0 u)
-  refine (Continuous.ae_eq_iff_eq volume (toZeroAtInfty hs u).continuous
-    h₁.continuous_fourierInv).mp ?_
-  refine (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u).symm.trans ?_
-  have heq : h₂.toLp _ = 𝓕 (inclusionLp h0 u) :=
-    Lp.ext (h₂.coeFn_toLp.trans (coeFn_fourier_inclusionLp h0 u).symm)
-  simpa only [heq, FourierTransform.fourierInv_fourier_eq] using h₁.coeFn_fourierInv_toLp h₂
 
 end BesselPotentialSpace
