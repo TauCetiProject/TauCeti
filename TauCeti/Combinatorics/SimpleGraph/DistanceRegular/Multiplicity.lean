@@ -59,7 +59,7 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {R : T
 
 /-- The intersection matrix is the Jacobi matrix of order `diam + 1` with the entries `b_i`
 above the diagonal, the diagonal `a_i` and the entries `c_i` below the diagonal. -/
-theorem intersectionMatrix_eq_jacobiMatrix [CommRing R] :
+theorem intersectionMatrix_eq_jacobiMatrix [AddMonoidWithOne R] :
     G.intersectionMatrix R = jacobiMatrix (fun k ↦ (G.intersectionB k : R))
       (fun k ↦ (G.intersectionA k : R)) (fun k ↦ (G.intersectionC k : R)) (G.diam + 1) := by
   ext i j

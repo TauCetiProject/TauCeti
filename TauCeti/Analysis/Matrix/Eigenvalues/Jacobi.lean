@@ -68,11 +68,11 @@ open scoped Matrix
 
 namespace TauCeti
 
-/-- **The eigenspaces of a Jacobi matrix are at most one-dimensional** when the entries
-`a₀, …, a_{n-1}` above its diagonal do not vanish: evaluation at the first coordinate is
-injective on each eigenspace of `J_{n+1}`. -/
-theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : ℕ → K) {n : ℕ}
-    (ha : ∀ i < n, a i ≠ 0) (μ : K) :
+/-- Over an integral domain, **the eigenspaces of a Jacobi matrix have rank at most one**
+when the entries `a₀, …, a_{n-1}` above the diagonal do not vanish. Evaluation at the first
+coordinate is injective on each eigenspace of `J_{n+1}`. -/
+theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [CommRing K] [IsDomain K]
+    (a b c : ℕ → K) {n : ℕ} (ha : ∀ i < n, a i ≠ 0) (μ : K) :
     finrank K (End.eigenspace (jacobiMatrix a b c (n + 1)).mulVecLin μ) ≤ 1 := by
   set E := End.eigenspace (jacobiMatrix a b c (n + 1)).mulVecLin μ
   let f : E →ₗ[K] K := (LinearMap.proj (φ := fun _ : Fin (n + 1) ↦ K) 0).comp E.subtype
@@ -82,7 +82,7 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
     have hmem : (jacobiMatrix a b c (n + 1)).mulVecLin v = μ • (v : Fin (n + 1) → K) :=
       End.mem_eigenspace_iff.1 v.property
     exact Subtype.ext (eq_zero_of_jacobiMatrix_mulVec_eq_smul a b c
-      (fun i hi ↦ IsRegular.of_ne_zero (ha i hi)) hmem hv)
+      (fun i hi _ hx ↦ (mul_eq_zero.mp hx).resolve_right (ha i hi)) hmem hv)
   simpa using LinearMap.finrank_le_finrank_of_injective hf
 
 /-- **A solution of the recurrence vanishing at `n + 1` is an eigenvector** (compare Gautschi,

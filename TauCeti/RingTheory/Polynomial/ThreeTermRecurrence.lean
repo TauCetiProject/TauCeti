@@ -76,8 +76,9 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
 * `TauCeti.jacobiMatrix_mulVec_eq_smul_sub_single`: the truncated eigenvector relation
   `J_{n+1} v = x v - aₙ wₙ₊₁ eₙ` for `v = (w₀, …, wₙ)` and a solution `w` of the recurrence at `x`.
-* `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`: if the superdiagonal entries are regular,
-  a solution of `J v = θ v` with vanishing first coordinate is zero.
+* `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`: if multiplication by each
+  superdiagonal entry reflects zero, a solution of `J v = θ v` with
+  vanishing first coordinate is zero.
 * `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_U`,
   `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_T` and
   `Polynomial.monicThreeTerm_natCast_eq_map_hermite`: the constant recurrence `α = 0`,
@@ -431,6 +432,51 @@ theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 <
       hc i (by omega) i.isLt]
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
 
+/-- The transpose of a Jacobi matrix is the Jacobi matrix with the same diagonal and the
+off-diagonal entries exchanged: `c_{k+1}` at `(k, k + 1)` and `a_{k-1}` at `(k, k - 1)`. -/
+@[simp]
+theorem transpose_jacobiMatrix (n : ℕ) :
+    (jacobiMatrix a b c n).transpose =
+      jacobiMatrix (fun k ↦ c (k + 1)) b (fun k ↦ a (k - 1)) n := by
+  ext i j
+  rw [Matrix.transpose_apply]
+  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self]
+  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁, h₁]
+  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
+      Nat.add_sub_cancel]
+  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+/-- A Jacobi matrix `J_n` is symmetric exactly when `c_k = a_{k-1}` for `1 ≤ k < n`. -/
+theorem isSymm_jacobiMatrix_iff {n : ℕ} :
+    (jacobiMatrix a b c n).IsSymm ↔ ∀ k, 0 < k → k < n → c k = a (k - 1) := by
+  refine ⟨fun h k hk hkn ↦ ?_, fun h ↦ Matrix.IsSymm.ext fun i j ↦ ?_⟩
+  · have := h.apply (⟨k - 1, by omega⟩ : Fin n) ⟨k, hkn⟩
+    rwa [jacobiMatrix_apply_subdiag _ _ _ (by simp only; omega),
+      jacobiMatrix_apply_superdiag _ _ _ (by simp only; omega)] at this
+  · obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+        ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+    · rw [Fin.ext h₁]
+    · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁,
+        h _ (by omega) j.isLt, h₁, Nat.add_sub_cancel]
+    · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
+        h _ (by omega) i.isLt, h₁, Nat.add_sub_cancel]
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+/-- The Jacobi matrix with `d_{k+1}` at both `(k, k + 1)` and `(k + 1, k)`, that is with the
+entries `k ↦ d_{k+1}` above the diagonal and `d` below it, is symmetric. -/
+theorem isSymm_jacobiMatrix_shift (d : ℕ → R) (n : ℕ) :
+    (jacobiMatrix (fun k ↦ d (k + 1)) b d n).IsSymm :=
+  (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by rw [Nat.sub_add_cancel hk]
+
+/-- The leading principal `n × n` submatrix of `J_{n+1}` is `J_n`. -/
+@[simp]
+theorem submatrix_castSucc_jacobiMatrix (n : ℕ) :
+    (jacobiMatrix a b c (n + 1)).submatrix Fin.castSucc Fin.castSucc = jacobiMatrix a b c n := by
+  ext i j
+  simp [jacobiMatrix_apply]
+
 end Entries
 
 variable {R S : Type*} [CommRing R] [CommRing S] (a b c : ℕ → R)
@@ -480,44 +526,6 @@ theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
   simp only [Matrix.map_apply, jacobiMatrix_apply]
   split_ifs <;> simp
 
-/-- The transpose of a Jacobi matrix is the Jacobi matrix with the same diagonal and the
-off-diagonal entries exchanged: `c_{k+1}` at `(k, k + 1)` and `a_{k-1}` at `(k, k - 1)`. -/
-@[simp]
-theorem transpose_jacobiMatrix (n : ℕ) :
-    (jacobiMatrix a b c n).transpose =
-      jacobiMatrix (fun k ↦ c (k + 1)) b (fun k ↦ a (k - 1)) n := by
-  ext i j
-  rw [Matrix.transpose_apply]
-  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
-      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
-  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self]
-  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁, h₁]
-  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
-      Nat.add_sub_cancel]
-  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
-
-/-- A Jacobi matrix `J_n` is symmetric exactly when `c_k = a_{k-1}` for `1 ≤ k < n`. -/
-theorem isSymm_jacobiMatrix_iff {n : ℕ} :
-    (jacobiMatrix a b c n).IsSymm ↔ ∀ k, 0 < k → k < n → c k = a (k - 1) := by
-  refine ⟨fun h k hk hkn ↦ ?_, fun h ↦ Matrix.IsSymm.ext fun i j ↦ ?_⟩
-  · have := h.apply (⟨k - 1, by omega⟩ : Fin n) ⟨k, hkn⟩
-    rwa [jacobiMatrix_apply_subdiag _ _ _ (by simp only; omega),
-      jacobiMatrix_apply_superdiag _ _ _ (by simp only; omega)] at this
-  · obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
-        ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
-    · rw [Fin.ext h₁]
-    · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁,
-        h _ (by omega) j.isLt, h₁, Nat.add_sub_cancel]
-    · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
-        h _ (by omega) i.isLt, h₁, Nat.add_sub_cancel]
-    · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
-
-/-- The Jacobi matrix with `d_{k+1}` at both `(k, k + 1)` and `(k + 1, k)`, that is with the
-entries `k ↦ d_{k+1}` above the diagonal and `d` below it, is symmetric. -/
-theorem isSymm_jacobiMatrix_shift (d : ℕ → R) (n : ℕ) :
-    (jacobiMatrix (fun k ↦ d (k + 1)) b d n).IsSymm :=
-  (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by rw [Nat.sub_add_cancel hk]
-
 /-- Over a field, the conjugate `D⁻¹ J_n D` of the Jacobi matrix `J_n = jacobiMatrix a b c n` by
 `D = diag(d_0, ..., d_{n-1})` with `d_i ≠ 0` is the Jacobi matrix with the diagonal `b`, the
 entries `a_k d_{k+1} / d_k` at `(k, k + 1)` and the entries `c_k d_{k-1} / d_k` at `(k, k - 1)`. -/
@@ -539,13 +547,6 @@ theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal {K : Type*} [Field K] (a b c 
     ring
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁, mul_zero,
       zero_mul]
-
-/-- The leading principal `n × n` submatrix of `J_{n+1}` is `J_n`. -/
-@[simp]
-theorem submatrix_castSucc_jacobiMatrix (n : ℕ) :
-    (jacobiMatrix a b c (n + 1)).submatrix Fin.castSucc Fin.castSucc = jacobiMatrix a b c n := by
-  ext i j
-  simp [jacobiMatrix_apply]
 
 /-- The minor of `J_{n+2}` obtained by deleting the last row and the column `n` is
 `a_n det J_n`: expand it along its last column, whose only nonzero entry is `a_n`. -/
@@ -718,10 +719,10 @@ theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R} {n : ℕ}
         ↓reduceIte, mul_zero, add_zero]
       linear_combination -h₁ i (by omega)
 
-/-- If the superdiagonal entries of a Jacobi matrix are regular, a solution of
-`J v = θ v` with vanishing first coordinate is zero. -/
+/-- If multiplication by each superdiagonal entry of a Jacobi matrix reflects zero,
+a solution of `J v = θ v` with vanishing first coordinate is zero. -/
 theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {R : Type*} [NonUnitalCommSemiring R]
-    (a b c : ℕ → R) {n : ℕ} (ha : ∀ i < n, IsRegular (a i))
+    (a b c : ℕ → R) {n : ℕ} (ha : ∀ i < n, ∀ x : R, x * a i = 0 → x = 0)
     {v : Fin (n + 1) → R} {θ : R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = θ • v)
     (h₀ : v 0 = 0) : v = 0 := by
   have hJ : (jacobiMatrix a b c (n + 1))ᵀ.IsUpperHessenberg := by
@@ -730,7 +731,7 @@ theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {R : Type*} [NonUnitalCommSemirin
   refine hJ.eq_zero_of_vecMul_eq_smul (μ := θ) ?_ ?_ h₀
   · intro j
     rw [Matrix.transpose_apply, jacobiMatrix_apply_superdiag _ _ _ rfl]
-    exact fun _ hx ↦ (ha j j.isLt).right (hx.trans (zero_mul _).symm)
+    exact ha j j.isLt
   · rw [Matrix.vecMul_transpose, hv]
 
 end Eigenvector
