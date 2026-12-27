@@ -42,7 +42,8 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
 * V. G. Berkovich, *Spectral Theory and Analytic Geometry over Non-Archimedean Fields*,
   Mathematical Surveys and Monographs 33, AMS, 1990, §1.2 (Theorem 1.2.1) and §1.3 (Theorem 1.3.1).
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §2.3 (Definition 2.3.2, Theorem 2.3.4, Theorem 2.3.10, Remark 2.3.11(b)).
+  §2.3 (Definition 2.3.2, Theorem 2.3.4, Theorem 2.3.10, Remark 2.3.11(b)) and
+  §2.8 (Remark 2.8.3(a)).
 * S. Bosch, U. Güntzer, R. Remmert, *Non-Archimedean Analysis*, §1.3.2, Theorem 3 (and
   Proposition 2 for `seminormFromConst`).
 -/
@@ -169,7 +170,10 @@ variable {A B : Type*} [SeminormedCommRing A] [SeminormedCommRing B] {φ : A →
 
 /-- A bounded ring homomorphism `φ : A →+* B` preserves all Gelfand radii if and only if the points
 coming from `B` compute the same suprema as all points of the spectrum of `A`: for each `a`, the
-supremum of `y (φ a)` over `y : Spectrum B` is the supremum of `x a` over `x : Spectrum A`. -/
+supremum of `y (φ a)` over `y : Spectrum B` is the supremum of `x a` over `x : Spectrum A`.
+
+Kedlaya–Liu, Remark 2.8.3(a), asserts that isometry is equivalent to surjectivity on spectra.
+Only the implication from surjectivity holds in general. The criterion here compares suprema. -/
 theorem forall_gelfandRadius_map_eq_iff (hφ : φ.IsBounded) :
     (∀ a, gelfandRadius (φ a) = gelfandRadius a) ↔
       ∀ a, sSup (Set.range fun y : Spectrum B => comap φ hφ y a) =
@@ -177,7 +181,8 @@ theorem forall_gelfandRadius_map_eq_iff (hφ : φ.IsBounded) :
   simp only [gelfandRadius_eq_sSup, comap_apply]
 
 /-- If the map of Berkovich spectra induced by a bounded ring homomorphism `φ` is surjective, then
-`φ` preserves Gelfand radii. -/
+`φ` preserves Gelfand radii. This is the surjectivity-to-isometry implication of Kedlaya–Liu,
+Remark 2.8.3(a). The converse fails in general. -/
 theorem gelfandRadius_map_eq_of_surjective_comap (hφ : φ.IsBounded)
     (h : Function.Surjective (comap φ hφ)) (a : A) : gelfandRadius (φ a) = gelfandRadius a :=
   hφ.forall_gelfandRadius_map_eq_iff.2
