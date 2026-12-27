@@ -124,7 +124,7 @@ lemma isomGroupoidRepresentableBy_homEquiv {V : Scheme.{u}} (y : (ofScheme V).Ho
   (rfl)
 
 /-- The isomorphism between the image of the identity of `V` under `V ⟶ [V/R] ⟶ X` and the object
-of `X(V)` given by `x : V ⟶ X`, where `R` is `V ×_X V`: the component of the isomorphism
+of `X(V)` given by `x : V ⟶ X`, where `R` is `V ×_X V`: the evaluation of the isomorphism
 `TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
 def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
     ((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
@@ -132,9 +132,9 @@ def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
           Scheme.fppfTopology x).app (.mk (op V))).toFunctor.obj
             ((ofScheme.objEquiv V V).symm (𝟙 V)) ≅
       (x.app (.mk (op V))).toFunctor.obj ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
-  (Cat.Hom.toNatIso (StrongTrans.isoApp
+  (StrongTrans.evaluation X.toSchPseudofunctor ((ofScheme.objEquiv V V).symm (𝟙 V))).mapIso
     (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj V).obj)
-      Scheme.fppfTopology x) (.mk (op V)))).app _
+      Scheme.fppfTopology x)
 
 /-- The isomorphism `coverObjIso x` is the component of `TauCeti.Stack.quotient.πCompIsomDescIso` at
 the identity of `V`. -/
@@ -142,9 +142,7 @@ lemma coverObjIso_hom {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
     (coverObjIso x).hom = ((Stack.quotient.πCompIsomDescIso
       (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x).hom.as.app
         (.mk (op V))).toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
-  congrArg (fun m => m.toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)))
-    (StrongTrans.isoApp_hom (Stack.quotient.πCompIsomDescIso
-      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x) (.mk (op V)))
+  (rfl)
 
 /-- The inverse of `coverObjIso x` is the component of the inverse of
 `TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
@@ -152,8 +150,6 @@ lemma coverObjIso_inv {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
     (coverObjIso x).inv = ((Stack.quotient.πCompIsomDescIso
       (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x).inv.as.app
         (.mk (op V))).toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
-  congrArg (fun m => m.toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)))
-    (StrongTrans.isoApp_inv (Stack.quotient.πCompIsomDescIso
-      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x) (.mk (op V)))
+  (rfl)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom

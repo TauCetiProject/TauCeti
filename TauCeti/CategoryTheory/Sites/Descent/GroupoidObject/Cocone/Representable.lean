@@ -34,7 +34,9 @@ of cocones to the category of descent data.
 * `TauCeti.CategoryTheory.GroupoidObject.DescentDatum`: the category of descent data.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.toDescentDatum`: evaluation of cocones at the
   universal sections, an equivalence of categories by
-  `TauCeti.CategoryTheory.GroupoidObject.Cocone.isEquivalence_toDescentDatum`.
+  `TauCeti.CategoryTheory.GroupoidObject.Cocone.isEquivalence_toDescentDatum`. On the cocone of a
+  strong transformation its underlying object is the value at the universal object
+  (`Cocone.ofStrongTransFunctor_comp_toDescentDatum_comp_forget`).
 
 ## References
 
@@ -273,6 +275,8 @@ variable {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}}
 
 /-- **The descent datum of a cocone**: the value of the cocone at the universal object of `G`, with
 the component of its invertible modification at the universal arrow. -/
+-- The body is exposed because the statement of `toDescentDatumObj_iso` depends on it: the two sides
+-- have the same type only by `toDescentDatumObj_obj`.
 @[expose, simps]
 noncomputable def toDescentDatumObj (c : Cocone.{w'} G H) : DescentDatum hX hR H where
   obj := objApp c.hom (a := .mk (op U)) (hX.homEquiv (𝟙 U))
@@ -307,6 +311,8 @@ end Hom
 variable (H) in
 /-- Evaluation of cocones at the universal object and the universal arrow of a representable
 groupoid, as a functor to descent data. -/
+-- The body is exposed because the statement of `toDescentDatum_map_hom` depends on it: the two
+-- sides have the same type only by `toDescentDatum_obj` and `toDescentDatumObj_obj`.
 @[expose, simps]
 noncomputable def toDescentDatum : Cocone.{w'} G H ⥤ DescentDatum hX hR H where
   obj c := toDescentDatumObj hX hR c
@@ -315,6 +321,16 @@ noncomputable def toDescentDatum : Cocone.{w'} G H ⥤ DescentDatum hX hR H wher
       comm := (descentIso_comp_map_modApp_iff hX hR m.hom).2 (m.comm _) }
   map_id _ := DescentDatum.hom_ext rfl
   map_comp _ _ := DescentDatum.hom_ext rfl
+
+variable (H) in
+/-- The object of `H(U)` underlying the descent datum of the cocone of a strong transformation `ψ`
+is the value of `ψ` at the object of the pseudofunctor of `G` given by the universal object, and the
+morphism underlying the image of a modification is its component at this object. -/
+lemma ofStrongTransFunctor_comp_toDescentDatum_comp_forget :
+    ofStrongTransFunctor G H ⋙ toDescentDatum.{w'} hX hR H ⋙ DescentDatum.forget hX hR H =
+      StrongTrans.evaluation H (((ofObjects.{w'} G).app (.mk (op U))).toFunctor.obj
+        ((ofPresheaf.objEquiv.{w'} (op U)).symm (hX.homEquiv (𝟙 U)))) :=
+  (rfl)
 
 /-- Morphisms of cocones are determined by their values at the universal object. -/
 instance faithful_toDescentDatum : (toDescentDatum hX hR H).Faithful where

@@ -119,16 +119,10 @@ lemma presentationDescentDatumEquivalence_functor_comp_forget :
       StrongTrans.evaluation H (((π J G ≫ p).app (.mk (op U))).toFunctor.obj
         ((ofPresheaf.objEquiv.{max (v + 1) u} (op U)).symm (hP.homEquiv (𝟙 U)))) := by
   rw [presentationDescentDatumEquivalence_functor, presentationCoconeEquivalence_functor, π_def]
-  -- The cocone of `h` has the underlying strong transformation `ofObjects G ≫ h`, and the descent
-  -- datum of a cocone has its value at the universal section as underlying object, by definition.
-  have h : Cocone.ofStrongTransFunctor G H ⋙ Cocone.toDescentDatum.{max (v + 1) u} hP hR H ⋙
-      DescentDatum.forget hP hR H =
-        StrongTrans.evaluation H (((ofObjects.{max (v + 1) u} G).app (.mk (op U))).toFunctor.obj
-          ((ofPresheaf.objEquiv.{max (v + 1) u} (op U)).symm (hP.homEquiv (𝟙 U)))) :=
-    rfl
   -- Precomposition with `unit` and then with `p` applies them to the object of the evaluation. The
   -- components of `(ofObjects G ≫ unit) ≫ p` are the composites of the components by definition.
-  exact (congrArg (precomp H p ⋙ precomp H (unit J G) ⋙ ·) h).trans <|
+  exact (congrArg (precomp H p ⋙ precomp H (unit J G) ⋙ ·)
+      (Cocone.ofStrongTransFunctor_comp_toDescentDatum_comp_forget hP hR H)).trans <|
     (congrArg (precomp H p ⋙ ·) (StrongTrans.precomp_comp_evaluation _ _ _)).trans <|
       StrongTrans.precomp_comp_evaluation _ p _
 
