@@ -86,18 +86,16 @@ noncomputable def mackeyHomConjLinearEquiv
       e.toMonoidHom = mackeyToH s K H := by
     ext y
     simp [e]
-  -- Restriction does not change the underlying objects, so both comparisons are identities. The
-  -- compatibility is proved in term mode: the underlying objects agree only up to unfolding
-  -- `Action.res`, which keeps `simp` and `rw` from rewriting `𝟙 _ ≫ _` and `_ ≫ 𝟙 _` here.
+  -- Restriction does not change the underlying objects, so both comparisons are identities.
   let α : F.obj ((res C (mackeyToK s K H)).obj A) ≅
       (res C ((mackeySubgroup s K H).subgroupOf H).subtype).obj A :=
-    mkIso (Iso.refl _) fun y ↦ (Category.comp_id _).trans <|
-      (congrArg (fun x ↦ (A.ρ x).asHom) (DFunLike.congr_fun hA y)).trans (Category.id_comp _).symm
+    (resComp C e.toMonoidHom (mackeyToK s K H)).app A ≪≫ (resCongr C hA).app A
   let β : F.obj ((res C (mackeyToConjH s K H)).obj
         ((res C (conjSubgroupEquiv s K : _ →* _)).obj B)) ≅
       (res C (mackeyToH s K H)).obj B :=
-    mkIso (Iso.refl _) fun y ↦ (Category.comp_id _).trans <|
-      (congrArg (fun x ↦ (B.ρ x).asHom) (DFunLike.congr_fun hB y)).trans (Category.id_comp _).symm
+    F.mapIso
+        ((resComp C (mackeyToConjH s K H) (MonoidHom.ofClass (conjSubgroupEquiv s K))).app B) ≪≫
+      (resComp C e.toMonoidHom _).app B ≪≫ (resCongr C hB).app B
   ((F.homLinearEquiv k _ _).trans (Linear.homCongr k α β)).symm
 
 /-- The Mackey form of an intertwiner in conjugate-representation form has the same underlying
@@ -109,9 +107,11 @@ theorem mackeyHomConjLinearEquiv_symm_apply_hom (A : Action C H) (B : Action C K
     (((mackeyHomConjLinearEquiv k A B s).symm f).hom : A.V ⟶ B.V) = f.hom := by
   rw [mackeyHomConjLinearEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
     Functor.homLinearEquiv_apply, Linear.homCongr_apply]
-  simp only [Action.comp_hom]
-  -- As in the definition, the comparisons are identities only up to unfolding `Action.res`.
-  exact (congrArg (· ≫ _) (Category.id_comp _)).trans (Category.comp_id _)
+  simp only [Iso.trans_inv, Iso.app_inv, Category.assoc, Iso.trans_hom, Functor.mapIso_hom,
+    Iso.app_hom, comp_hom, resComp_inv_app_hom, res_map_hom, resComp_hom_app_hom]
+  -- The components of `Action.resCongr` are identities by definition, on objects that agree with
+  -- `A.V` and `B.V` only after unfolding `Action.res`.
+  exact (show ∀ g : A.V ⟶ B.V, 𝟙 A.V ≫ 𝟙 A.V ≫ g ≫ 𝟙 B.V ≫ 𝟙 B.V ≫ 𝟙 B.V = g by simp) f.hom
 
 /-- The conjugate-representation form of a Mackey intertwiner has the same underlying morphism. -/
 @[simp]
@@ -126,9 +126,11 @@ end Action
 
 namespace TauCeti
 
-universe u
+universe u v
 
-variable {k G : Type u} [Group G] {H K : Subgroup G}
+section CommRing
+
+variable {k : Type u} {G : Type v} [Group G] {H K : Subgroup G}
 
 /-- **A term of the intertwining-number formula in conjugate-representation form.** The Mackey
 intertwining space attached to `s` has the dimension of
@@ -142,7 +144,9 @@ theorem finrank_hom_res_mackeyToH_eq_finrank_hom_conjFDRep [CommRing k] (A : FDR
         (Action.res (FGModuleCat k) (mackeyToConjH s K H)).obj (conjFDRep s B)) :=
   (Action.mackeyHomConjLinearEquiv k A B s).finrank_eq
 
-variable [Field k]
+end CommRing
+
+variable {k G : Type u} [Field k] [Group G] {H : Subgroup G}
 
 /-- **Mackey disjointness in conjugate-representation form**, as a subsingleton: `V` is disjoint
 from its conjugate at `s` exactly when there is at most one intertwiner over the subgroup
