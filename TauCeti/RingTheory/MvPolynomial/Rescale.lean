@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Rescaling the variables of a multivariate polynomial
@@ -31,6 +34,7 @@ presentation by rescaled generators.
   `a i • x i`.
 * `MvPolynomial.IsHomogeneous.rescale_const`: rescaling every variable by the same `a` multiplies a
   homogeneous polynomial of degree `n` by `a ^ n`.
+* `MvPolynomial.pderiv_rescale`: the chain rule for a rescaling.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
 * `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
 * `MvPolynomial.eval_rescale_rename_map_rescale`: evaluating a polynomial after rescaling, a change
@@ -105,6 +109,16 @@ theorem IsHomogeneous.rescale_const {p : MvPolynomial σ R} {n : ℕ} (hp : p.Is
   have h : (fun i ↦ C a * X i : σ → MvPolynomial σ R) = a • X :=
     _root_.funext fun i ↦ (smul_eq_C_mul (X i) a).symm
   rw [rescale_eq_aeval, h, hp.aeval_smul, aeval_X_left_apply]
+
+/-- **The chain rule for a rescaling**: `∂/∂Xⱼ (p(a X)) = aⱼ · (∂p/∂Xⱼ)(a X)`. -/
+@[simp]
+theorem pderiv_rescale (a : σ → R) (j : σ) (p : MvPolynomial σ R) :
+    pderiv j (rescale a p) = C (a j) * rescale a (pderiv j p) := by
+  classical
+  rw [rescale_eq_aeval, pderiv_aeval_of_vars_subset _ _ (Finset.subset_insert j p.vars),
+    Finset.sum_eq_single_of_mem j (Finset.mem_insert_self j _) fun i _ hij ↦ by
+      rw [pderiv_C_mul, pderiv_X_of_ne hij, mul_zero, mul_zero],
+    pderiv_C_mul, pderiv_X_self, mul_one, mul_comm]
 
 @[simp]
 theorem rescale_one : rescale (1 : σ → R) = AlgHom.id R (MvPolynomial σ R) :=

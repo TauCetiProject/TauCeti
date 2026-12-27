@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
-public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.IdentDistrib
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
@@ -48,6 +48,8 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
   gap `H(X) + H(Y) - H((X, Y))` as a sum of cell terms `P_a Q_b klFun (p_ab / (P_a Q_b))`.
 * `TauCeti.labelEntropy_comp_of_injective`: relabeling by an injection, in particular enlarging
   the alphabet by unused values, leaves the entropy unchanged.
+* `ProbabilityTheory.IdentDistrib.labelEntropy_eq`: identically distributed labels on an
+  alphabet with measurable singletons have the same entropy.
 * `TauCeti.condLabelEntropy_self`: a label conditioned on itself has entropy zero.
 * `TauCeti.labelEntropy_pair_pair_add_le`: `H(X, Y, Z) + H(Y) ≤ H(X, Y) + H(Y, Z)`
   under a finite measure when `X` and `Z` have measurable fibres.
@@ -147,6 +149,14 @@ theorem labelEntropy_comp_of_injective [Fintype C] (X : Ω → A) {e : A → C}
   · have : (e ∘ X) ⁻¹' {c} = ∅ := Set.eq_empty_of_forall_notMem fun ω hω ↦
       hc (Finset.mem_map.mpr ⟨X ω, Finset.mem_univ _, hω⟩)
     simp [this]
+
+/-- Identically distributed labels on a finite alphabet with measurable singletons have the
+same entropy, even when they live on different measure spaces. -/
+theorem _root_.ProbabilityTheory.IdentDistrib.labelEntropy_eq [MeasurableSpace A]
+    [MeasurableSingletonClass A] {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
+    {X : Ω → A} {Y : Ω' → A} (h : IdentDistrib X Y μ ν) :
+    labelEntropy μ X = labelEntropy ν Y := by
+  simp only [labelEntropy_def, measureReal_def, h.measure_preimage_eq (measurableSet_singleton _)]
 
 /-- The entropy of the joint label is the double sum over cells. -/
 theorem labelEntropy_pair (μ : Measure Ω) (X : Ω → A) (Y : Ω → B) :

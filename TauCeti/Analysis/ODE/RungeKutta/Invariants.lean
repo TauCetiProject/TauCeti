@@ -42,6 +42,9 @@ that enter its symplecticity.
   `algStabMatrix = 0`, every step preserves every quadratic invariant `u ↦ B u u` of the field.
 * `TauCeti.ButcherTableau.norm_add_smul_sum_eq_of_isStage`: in particular, if
   `algStabMatrix = 0` and `⟪f t u, u⟫ = 0` for all `t`, `u`, every step preserves the norm.
+* `TauCeti.ButcherTableau.map_add_smul_increment` and
+  `TauCeti.ButcherTableau.bilin_add_smul_increment`: linear and quadratic invariants for the step
+  `y + h • T.increment f t y h`.
 * `TauCeti.ButcherTableau.algStabMatrix_eq_zero_iff`: Cooper's condition entrywise,
   `b i * A i j + b j * A j i = b i * b j`.
 
@@ -52,7 +55,8 @@ that enter its symplecticity.
 * E. Hairer, C. Lubich and G. Wanner, *Geometric Numerical Integration*, 2nd ed., Springer, 2006,
   Sections IV.1 and IV.2.
 * J. M. Sanz-Serna, *Symplectic Runge–Kutta schemes for adjoint equations, automatic
-  differentiation, optimal control and more*, arXiv:1503.04021, 2015, Theorem 2.1 and (2.8).
+  differentiation, optimal control, and more*, SIAM Review **58** (2016), 3–33, arXiv:1503.04021,
+  Theorem 2.1 and (2.8).
 -/
 
 public section
@@ -111,5 +115,27 @@ theorem norm_add_smul_sum_eq_of_isStage {F : Type*} [SeminormedAddCommGroup F]
   rw [innerₗ_apply_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq,
     real_inner_self_eq_norm_sq] at hnorm
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hnorm
+
+/-- The step `y + h • T.increment f t y h` preserves every linear invariant of the field. The stage
+equations need not be solvable: if they do not have exactly one solution, the increment is `0` by
+convention. -/
+theorem map_add_smul_increment {F : Type*} [FunLike F E P] [LinearMapClass F ℝ E P]
+    (ℓ : F) (hℓ : ∀ t u, ℓ (f t u) = 0) (t h : ℝ) (y : E) :
+    ℓ (y + h • T.increment f t y h) = ℓ y := by
+  by_cases hk : ∃! k, T.IsStage f t y h k
+  · rw [increment_def]
+    exact map_add_smul_sum_eq_of_isStage ℓ hℓ (isStage_stages hk)
+  · simp [increment_def, stages_of_not_existsUnique hk]
+
+/-- The step `y + h • T.increment f t y h` preserves every quadratic invariant of the field if the
+algebraic-stability matrix vanishes. The stage equations need not be solvable: if they do not have
+exactly one solution, the increment is `0` by convention. -/
+theorem bilin_add_smul_increment (hT : T.algStabMatrix = 0) (B : E →ₗ[ℝ] E →ₗ[ℝ] P)
+    (hB : ∀ t u, B (f t u) u + B u (f t u) = 0) (t h : ℝ) (y : E) :
+    B (y + h • T.increment f t y h) (y + h • T.increment f t y h) = B y y := by
+  by_cases hk : ∃! k, T.IsStage f t y h k
+  · rw [increment_def]
+    exact bilin_add_smul_sum_eq_of_isStage hT B hB (isStage_stages hk)
+  · simp [increment_def, stages_of_not_existsUnique hk]
 
 end TauCeti.ButcherTableau

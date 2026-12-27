@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Pi.Coordinates
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Functions that are polynomial of bounded degree on lines

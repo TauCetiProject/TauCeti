@@ -21,11 +21,14 @@ continuous derivation of `Û`
 
 This file connects those completed vector fields with the Segal--Sugawara construction.
 
-* **Degree of Segal--Sugawara modes.** By
-  `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_one_normalOrderedMode`,
-  the completed degree derivation `t d/dt` sends `:x y:_n` to `n • :x y:_n`. Over a field with
-  `[FiniteDimensional K L] [LieAlgebra.IsKilling K L]`, summing over Killing-dual bases shows that
-  `t d/dt` sends `Sₙ` to `n • Sₙ` at every level, including the critical level
+* **The Witt vector fields on the Segal--Sugawara modes.** Summing the formula for the action of
+  `t^{m+1} d/dt` on the normally ordered modes
+  (`CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_add_one_normalOrderedMode`)
+  over Killing-dual bases shows that `t^{m+1} d/dt` sends `Sₙ` to `(n - m) S_{m+n}` plus a scalar,
+  which is zero unless `m + n = 0`
+  (`TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_add_one_sugawaraMode`).
+  In particular the degree derivation `t d/dt` sends `Sₙ` to `n • Sₙ` at every level, including the
+  critical level
   (`TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraMode`).
 * **Innerness of the Witt derivations.** When `Φ = c • κ_L`, both `ad(Sₘ)` and
   `(1 - 2 a c) • (-t^{m+1} d/dt)` are continuous derivations of `Û` taking the same value
@@ -48,6 +51,8 @@ This file connects those completed vector fields with the Segal--Sugawara constr
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_add_one_sugawaraMode`:
+  the action of `t^{m+1} d/dt` on `Sₙ` at every level.
 * `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraMode`:
   `t d/dt` acts by `n` on `Sₙ` at every level.
 * `TauCeti.CurrentAlgebra.innerDerivation_sugawaraMode_of_eq_smul_killingForm`,
@@ -114,6 +119,32 @@ theorem sugawaraDegree_eq_zero_of_one_sub_two_mul_eq_zero {c : K} (hc : 1 - 2 * 
     sugawaraDegree Φ hΦ hΦs a c = 0 := by
   simp [sugawaraDegree_def, hc]
 
+/-- **The Witt vector fields on the Segal--Sugawara modes**, at every level and for every invariant
+symmetric form `Φ`:
+
+`t^{m+1} d/dt (Sₙ) = (n - m) S_{m+n} + δ_{m+n, 0} ((m ^ 3 - m) / 6) a ∑ᵢ Φ(xᵢ, yᵢ)`,
+
+where `(m ^ 3 - m) / 6` is computed in `ℤ` before casting to `K`, and `∑ᵢ Φ(xᵢ, yᵢ)` is the
+contraction of `Φ` with the Killing Casimir tensor. -/
+theorem vectorFieldCompletedEnvelopingDerivation_single_add_one_sugawaraMode (m n : ℤ) :
+    (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single (m + 1) 1) :
+        Module.End K Û) (sugawaraMode Φ hΦ hΦs a n) =
+      ((n - m : ℤ) : K) • sugawaraMode Φ hΦ hΦs a (m + n) +
+        algebraMap K Û (if m + n = 0 then
+          ((m ^ 3 - m) / 6 : ℤ) * a * TensorProduct.lift Φ (killingForm K L).casimir else 0) := by
+  set b := Module.finBasis K L
+  have hlie : ∑ i, ιK[⁅b i, killingDualBasis b i⁆, m + n] = 0 := by
+    simp only [← map_sum, ← TensorProduct.tmul_sum, sum_lie_killingDualBasis_eq_zero,
+      TensorProduct.tmul_zero, map_zero]
+  rw [sugawaraMode_eq_sum b, map_sum]
+  simp only [vectorFieldCompletedEnvelopingDerivation_single_add_one_normalOrderedMode,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.smul_sum, ← sugawaraMode_eq_sum b,
+    hlie, smul_zero, sub_zero, ← map_sum]
+  congr 2
+  split_ifs
+  · simp only [casimir_killingForm_eq_sum b, map_sum, TensorProduct.lift.tmul, Finset.mul_sum]
+  · exact Finset.sum_const_zero
+
 /-- **The completed degree derivation `t d/dt` multiplies `Sₙ` by `n`**, at every level (including
 the critical level and `a = 0`) and for every invariant symmetric form `Φ`. -/
 @[simp]
@@ -121,8 +152,9 @@ theorem vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraMode (n : �
     (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single 1 1) : Module.End K Û)
         (sugawaraMode Φ hΦ hΦs a n) =
       n • sugawaraMode Φ hΦ hΦs a n := by
-  rw [sugawaraMode_eq_sum (Module.finBasis K L), map_sum, Finset.smul_sum]
-  simp only [vectorFieldCompletedEnvelopingDerivation_single_one_normalOrderedMode]
+  simpa [Int.cast_smul_eq_zsmul] using
+    vectorFieldCompletedEnvelopingDerivation_single_add_one_sugawaraMode
+      (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) 0 n
 
 /-- **The completed degree derivation `t d/dt` multiplies `Lₙ` by `n`.** -/
 @[simp]

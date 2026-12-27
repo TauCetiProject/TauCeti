@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Topology
 
+import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 
 /-!
 # Units of cyclotomic completions
@@ -34,6 +37,16 @@ the comaximality of cyclotomic polynomials, this gives Habiro's examples of unit
   (`Odd.prod_cyclotomic_two_mul_eq_sum_neg_X_pow`). The order `2 d` has two distinct prime
   factors and is coprime to every order of `S`, so `Φ_{2 d}` is comaximal with every `Φ_n`, `n ∈ S`.
 
+For a finite set `S` of orders, with `Φ_S = ∏_{n ∈ S} Φ_n`, a polynomial `p` is a unit exactly when
+it is coprime to `Φ_S` (`TauCeti.CycloCompletion.isUnit_fromPoly_iff_isCoprime_cycloProd`), and its
+inverse is an explicit convergent series. If `p b + Φ_S g = 1` then `p⁻¹ = ∑ b (Φ_S g) ^ k` in
+`R[q]^S` (`TauCeti.CycloCompletion.hasSum_ringInverse_fromPoly`), and a partial sum gives the
+inverse modulo a power of `Φ_S` (`TauCeti.CycloCompletion.proj_ringInverse_fromPoly`). For `a : R`,
+the element `a - q` is a unit exactly when every value `Φ_n(a)`, `n ∈ S`, is a unit
+(`TauCeti.CycloCompletion.isUnit_fromPoly_C_sub_X_iff`), and for finite `S` its inverse is
+`∑ b Φ_S ^ k / Φ_S(a) ^ (k + 1)`, where `b` is the quotient of `Φ_S` by `q - a`
+(`TauCeti.CycloCompletion.hasSum_ringInverse_fromPoly_C_sub_X`).
+
 Conversely, a polynomial `p` that is not coprime to `Φ_m` for some order `m ∈ T` is not a unit of
 `R[q]^T`. So no ring map from a localization of `R[q]^S` away from `p` to `R[q]^T` keeps `p`
 (`TauCeti.CycloCompletion.apply_algebraMap_fromPoly_ne`): inverting such a `p` does not give the
@@ -48,6 +61,7 @@ restriction `R[q]^S → R[q]^T`.
 public section
 
 open Polynomial
+open scoped Ring
 
 namespace TauCeti.CycloCompletion
 
@@ -92,6 +106,65 @@ theorem isUnit_fromPoly_one_sub_X_iff [Nontrivial R] :
   · simp [h1]
   · simp [h1, hpp]
   · simp [h1, hpp]
+
+/-- For `a : R`, the element `a - q` is a unit of `R[q]^S` exactly when `Φ_n(a)` is a unit for every
+order `n ∈ S`. -/
+theorem isUnit_fromPoly_C_sub_X_iff {a : R} :
+    IsUnit (fromPoly R S (C a - X)) ↔ ∀ n ∈ S, IsUnit ((cyclotomic n R).eval a) := by
+  simp_rw [isUnit_fromPoly_iff_forall_isCoprime, ← neg_sub X (C a), IsCoprime.neg_right_iff,
+    isCoprime_comm (y := X - C a), isCoprime_X_sub_C_iff_isUnit_eval]
+
+/-- For a finite set `S` of orders, a polynomial `p` is a unit of `R[q]^S` exactly when it is
+coprime to `Φ_S = ∏_{n ∈ S} Φ_n`, that is, when `p b + Φ_S g = 1` for some polynomials `b` and `g`.
+-/
+theorem isUnit_fromPoly_iff_isCoprime_cycloProd (hS : S.Finite) {p : R[X]} :
+    IsUnit (fromPoly R S p) ↔ IsCoprime (cycloProd R hS) p := by
+  simp [isUnit_fromPoly_iff_forall_isCoprime, cycloProd_def, IsCoprime.prod_left_iff]
+
+/-- **Inverses as convergent series.** Let `S` be a finite set of orders and `Φ_S = ∏_{n ∈ S} Φ_n`.
+If `p b + Φ_S g = 1`, then the inverse of `p` in `R[q]^S` is `∑ b (Φ_S g) ^ k`. Such `b` and `g`
+exist for every unit `p` (`TauCeti.CycloCompletion.isUnit_fromPoly_iff_isCoprime_cycloProd`). -/
+theorem hasSum_ringInverse_fromPoly (hS : S.Finite) {p b g : R[X]}
+    (h : p * b + cycloProd R hS * g = 1) :
+    HasSum (fun k : ℕ ↦ fromPoly R S (b * (cycloProd R hS * g) ^ k)) (fromPoly R S p)⁻¹ʳ := by
+  have ht : IsTopologicallyNilpotent (fromPoly R S (cycloProd R hS * g)) := by
+    rw [map_mul]
+    exact ((isAdic_span_cycloProd hS).isTopologicallyNilpotent_of_mem
+      (Ideal.mem_span_singleton_self _)).mul_right _
+  have hp : fromPoly R S p * fromPoly R S b = 1 - fromPoly R S (cycloProd R hS * g) := by
+    rw [← map_mul, eq_sub_of_add_eq h, map_sub, map_one]
+  simpa only [map_mul, map_pow] using ht.hasSum_ringInverse_of_mul_eq_one_sub
+    (isUnit_of_mul_isUnit_left (hp ▸ ht.isUnit_one_sub)) hp
+
+/-- If `p` is a unit of `R[q]^S` and `p b + f g = 1` for an index `f`, then modulo `f ^ K` the
+inverse of `p` is the finite sum `∑_{k < K} b (f g) ^ k`. -/
+theorem proj_ringInverse_fromPoly {p b f g : R[X]} (hp : IsUnit (fromPoly R S p))
+    (hf : f ∈ cycloIndex R S) (h : p * b + f * g = 1) (K : ℕ) :
+    proj (⟨f ^ K, pow_mem hf K⟩ : cycloIndex R S) (fromPoly R S p)⁻¹ʳ =
+      AdjoinRoot.mk _ (∑ k ∈ Finset.range K, b * (f * g) ^ k) := by
+  have hinv := congrArg (proj (⟨f ^ K, pow_mem hf K⟩ : cycloIndex R S))
+    (Ring.inverse_mul_cancel _ hp)
+  rw [map_mul, map_one, proj_fromPoly] at hinv
+  refine left_inv_eq_right_inv hinv ?_
+  rw [← map_mul, ← Finset.mul_sum, ← mul_assoc, eq_sub_of_add_eq h, mul_neg_geom_sum, mul_pow,
+    map_sub, map_one, map_mul, AdjoinRoot.mk_self, zero_mul, sub_zero]
+
+/-- **The inverse of `a - q`.** Let `S` be a finite set of orders and `Φ_S = ∏_{n ∈ S} Φ_n`. If
+`Φ_S(a)` is a unit `u`, then the inverse of `a - q` in `R[q]^S` is `∑ b Φ_S ^ k / u ^ (k + 1)`,
+where `b` is the quotient of `Φ_S` by `q - a`. -/
+theorem hasSum_ringInverse_fromPoly_C_sub_X (hS : S.Finite) {a : R} {u : Rˣ}
+    (hu : (cycloProd R hS).eval a = u) :
+    HasSum (fun k : ℕ ↦ fromPoly R S
+        (C (↑u⁻¹ ^ (k + 1) : R) * (cycloProd R hS /ₘ (X - C a)) * cycloProd R hS ^ k))
+      (fromPoly R S (C a - X))⁻¹ʳ := by
+  have hC : C (u : R) * C (↑u⁻¹ : R) = 1 := by rw [← C_mul, u.mul_inv, C_1]
+  have hdiv := X_sub_C_mul_divByMonic_eq_sub_modByMonic (cycloProd R hS) a
+  rw [modByMonic_X_sub_C_eq_C_eval, hu] at hdiv
+  convert hasSum_ringInverse_fromPoly hS (p := C a - X)
+    (b := C (↑u⁻¹ : R) * (cycloProd R hS /ₘ (X - C a))) (g := C (↑u⁻¹ : R)) ?_ using 3 with k
+  · rw [C_pow]
+    ring
+  · linear_combination hC - C (↑u⁻¹ : R) * hdiv
 
 /-- For odd `m`, the alternating sum `∑_{i < m} (-q) ^ i` is a unit of `R[q]^S` whenever every
 order in `S` is coprime to `2 m`. -/

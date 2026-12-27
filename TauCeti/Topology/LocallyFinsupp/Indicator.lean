@@ -18,6 +18,11 @@ Unlike Mathlib's `Function.locallyFinsuppWithin.restrict`, which lands in the fu
 locally finite support *within* `s`, the indicator stays in `Function.locallyFinsupp X Y`. For
 algebraic cycles it keeps the components of a cycle lying in a given set, as an algebraic cycle on
 the whole scheme, for instance the part of a principal cycle lying off an open subscheme.
+
+The points of the support specializing to a given point all lie in each of its neighbourhoods, so
+there are finitely many of them (`Function.locallyFinsupp.finite_support_inter_setOf_specializes`),
+and the indicator on the set of these points is finitely supported
+(`Function.locallyFinsupp.finite_support_indicator_setOf_specializes`).
 -/
 
 public section
@@ -65,6 +70,19 @@ lemma indicator_eq_self_of_support_subset {D : locallyFinsupp X Y} {s : Set X}
     (h : D.support ⊆ s) : D.indicator s = D :=
   Function.locallyFinsuppWithin.ext fun x ↦ by
     rw [indicator_apply, Set.indicator_eq_self.mpr h]
+
+/-- Only finitely many points of the support of `D` specialize to a given point. -/
+lemma finite_support_inter_setOf_specializes (D : locallyFinsupp X Y) (x : X) :
+    (D.support ∩ {v | v ⤳ x}).Finite := by
+  obtain ⟨t, ht, hfin⟩ := D.supportLocallyFiniteWithinDomain' x (mem_univ x)
+  exact hfin.subset fun v hv ↦ ⟨mem_of_mem_nhds (hv.2 ht), hv.1⟩
+
+/-- The indicator of `D` on the set of points specializing to a given point is finitely
+supported. -/
+lemma finite_support_indicator_setOf_specializes (D : locallyFinsupp X Y) (x : X) :
+    (D.indicator {v | v ⤳ x}).support.Finite := by
+  rw [support_indicator, inter_comm]
+  exact D.finite_support_inter_setOf_specializes x
 
 end Zero
 
