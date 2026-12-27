@@ -318,6 +318,8 @@ instance isIso_derivedTorZeroHom
       obtain ⟨E', p', _, _⟩ := hepi (kernel p)
       exact ⟨E', E, p' ≫ kernel.ι p, p, by simp, hflat E' Y, hflat E Y,
         ⟨isCokernelEpiComp (ShortComplex.exact_kernel p).gIsCokernel p' rfl⟩⟩
+    -- flipping the arguments only exchanges them, so `τ.app X` is by definition the component of
+    -- `derivedTorZeroHom C` at `X` and `Y`
     exact inferInstanceAs (IsIso (τ.app X))
   have (X : C) : IsIso ((derivedTorZeroHom C).app X) := NatIso.isIso_of_isIso_app _
   exact NatIso.isIso_of_isIso_app _

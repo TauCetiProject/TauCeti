@@ -208,8 +208,8 @@ theorem _root_.SheafOfModules.exists_epi_free_restrictFunctor
   let σ := (q.generators i).map ((q.X i).sheafOfModulesEquivOver R).functor
     ((q.X i).sheafOfModulesEquivOverUnit R).symm
   have := hq.isFiniteType i
+  have he : Epi ((overFunctorCompEquivOverIso R (q.X i)).app M).hom := inferInstance
   exact ⟨q.X i, hi, σ.I, inferInstance,
-    σ.π ≫ ((overFunctorCompEquivOverIso R (q.X i)).app M).hom,
-      epi_comp' σ.epi (@IsIso.epi_of_iso _ _ _ _ _ (Iso.isIso_hom _))⟩
+    σ.π ≫ ((overFunctorCompEquivOverIso R (q.X i)).app M).hom, epi_comp' σ.epi he⟩
 
 end TauCeti.SheafOfModules

@@ -99,16 +99,15 @@ lemma Q_map_braiding_hom_comp_tensorSingleIso_hom :
     Q.map (β_ ((single C (.up ℤ) 0).obj M) ((single C (.up ℤ) 0).obj N)).hom ≫
       (tensorSingleIso N M 0 0).hom =
     (tensorSingleIso M N 0 0).hom ≫ (singleFunctor C (0 + 0)).map (β_ M N).hom := by
-  rw [← Iso.inv_comp_eq, tensorSingleIso_inv, tensorSingleIso_hom, ← Q_map_single_map,
-    ← Functor.map_comp, ← Functor.map_comp]
+  rw [← Iso.inv_comp_eq]
+  simp only [tensorSingleIso_inv, tensorSingleIso_hom, ← Q_map_single_map, ← Functor.map_comp]
   congr 1
   apply from_single_hom_ext
   have h := ιTensorObj_tensorBraiding_hom_f ((single C (.up ℤ) 0).obj M)
     ((single C (.up ℤ) 0).obj N) 0 0 (0 + 0) rfl
-  rw [ComplexShape.σ_up_ℤ, mul_zero, Int.negOnePow_zero, one_smul] at h
-  rw [comp_f, comp_f, Functor.mapBifunctorSingleIso_inv_f, braiding_eq_tensorBraiding]
-  simp only [Category.assoc]
-  rw [reassoc_of% h, Functor.ι_mapBifunctorSingleIso_hom_f]
+  simp only [ComplexShape.σ_up_ℤ, mul_zero, Int.negOnePow_zero, one_smul] at h
+  simp only [comp_f, Functor.mapBifunctorSingleIso_inv_f, braiding_eq_tensorBraiding,
+    Category.assoc, reassoc_of% h, Functor.ι_mapBifunctorSingleIso_hom_f]
   simp [single_map_f_self, MonoidalCategory.whisker_exchange_assoc]
 
 end Braided
