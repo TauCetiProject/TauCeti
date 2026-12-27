@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basic
 public import TauCeti.RepresentationTheory.Symplectic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -50,6 +51,10 @@ complements are those of `ω`; over a field this gives the dimension count throu
 * `TauCeti.EquivariantSymplecticModule.nondegenerate_compr₂` and
   `TauCeti.EquivariantSymplecticModule.isLagrangian_iff_orthogonal_compr₂_eq`: comparison with the
   bilinear form obtained by trivialising the line, or composing with any injective `L → A`.
+* `TauCeti.EquivariantSymplecticModule.isLagrangian_compr₂_iff`: the Lagrangians of the composed
+  bilinear form in the sense of `LinearMap.BilinForm.IsLagrangian` are the complemented
+  Lagrangians of the pairing; over a field, all of them
+  (`TauCeti.EquivariantSymplecticModule.isLagrangian_compr₂_iff_of_field`).
 * `TauCeti.EquivariantSymplecticModule.isLagrangian_standardPlane_span_single`: the coordinate
   lines of the standard symplectic plane are Lagrangian.
 * `TauCeti.EquivariantSymplecticModule.Hom.isLagrangian_comap_iff`: pulling back along a morphism
@@ -117,6 +122,7 @@ theorem isIsotropic_bot : M.IsIsotropic ⊥ :=
   bot_le
 
 /-- Every cyclic submodule is isotropic, since the pairing is alternating. -/
+@[simp]
 theorem isIsotropic_span_singleton (x : V) : M.IsIsotropic (A ∙ x) := by
   refine isIsotropic_iff.2 fun y hy z hz ↦ ?_
   obtain ⟨a, rfl⟩ := mem_span_singleton.1 hy
@@ -180,17 +186,19 @@ theorem nondegenerate_compr₂ : LinearMap.BilinForm.Nondegenerate (M.form.compr
   refine M.form_bijective.1 <| LinearMap.ext fun z ↦ he ?_
   simpa using LinearMap.congr_fun hxy z
 
-/-- The orthogonal of a submodule for the pairing is its orthogonal for the bilinear form
-obtained by composing with an injective map `e : L → A`. -/
-theorem orthogonal_compr₂ (W : Submodule A V) :
-    LinearMap.BilinForm.orthogonal (M.form.compr₂ e) W = W.orthogonalBilin M.form :=
-  orthogonalBilin_compr₂_of_injective he W
-
 /-- Being Lagrangian is being self-orthogonal for the bilinear form obtained by composing with an
 injective map `e : L → A`, for instance any trivialisation of the similitude line. -/
 theorem isLagrangian_iff_orthogonal_compr₂_eq {W : Submodule A V} :
     M.IsLagrangian W ↔ LinearMap.BilinForm.orthogonal (M.form.compr₂ e) W = W := by
-  rw [M.orthogonal_compr₂ he, isLagrangian_iff_orthogonalBilin_eq]
+  rw [LinearMap.BilinForm.orthogonal, orthogonalBilin_compr₂_of_injective he,
+    isLagrangian_iff_orthogonalBilin_eq]
+
+/-- A Lagrangian for the bilinear form obtained by composing with an injective map `e : L → A`,
+in the sense of `LinearMap.BilinForm.IsLagrangian`, is exactly a complemented Lagrangian of the
+pairing. -/
+theorem isLagrangian_compr₂_iff {W : Submodule A V} :
+    LinearMap.BilinForm.IsLagrangian (M.form.compr₂ e) W ↔ IsComplemented W ∧ M.IsLagrangian W := by
+  rw [LinearMap.BilinForm.isLagrangian_iff, M.isLagrangian_iff_orthogonal_compr₂_eq he]
 
 end Trivialisation
 
@@ -296,9 +304,8 @@ variable {M} in
 theorem IsIsotropic.two_mul_finrank_le (h : M.IsIsotropic W) :
     2 * finrank K W ≤ finrank K V := by
   have := M.finite
-  obtain ⟨e⟩ := M.nonempty_linearEquiv_self
-  exact LinearMap.BilinForm.two_mul_finrank_le_finrank_of_le_orthogonal
-    (M.nondegenerate_compr₂ e.injective) (by rwa [M.orthogonal_compr₂ e.injective])
+  exact LinearMap.two_mul_finrank_le_finrank_of_apply_eq_zero_of_injective M.form_bijective.1
+    (M.nonempty_linearEquiv_self.some.finrank_eq.trans (finrank_self K)) (isIsotropic_iff.1 h)
 
 /-- **Lagrangians are the isotropic subspaces of half the dimension.** Over a field, a subspace of
 a symplectic space is Lagrangian exactly when it is isotropic and has half the dimension of the
@@ -309,7 +316,7 @@ theorem isLagrangian_iff_isIsotropic_and_two_mul_finrank_eq :
   obtain ⟨e⟩ := M.nonempty_linearEquiv_self
   have key := LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq
     (M.nondegenerate_compr₂ e.injective) (U := W)
-  rw [M.orthogonal_compr₂ e.injective] at key
+  rw [LinearMap.BilinForm.orthogonal, orthogonalBilin_compr₂_of_injective e.injective] at key
   exact ⟨fun h ↦ ⟨h.isIsotropic, (key h.isIsotropic).1 h.symm⟩,
     fun ⟨h, hd⟩ ↦ ((key h).2 hd).symm⟩
 
@@ -318,6 +325,13 @@ variable {M} in
 theorem IsLagrangian.two_mul_finrank_eq (h : M.IsLagrangian W) :
     2 * finrank K W = finrank K V :=
   ((M.isLagrangian_iff_isIsotropic_and_two_mul_finrank_eq).1 h).2
+
+/-- Over a field every subspace is complemented, so a Lagrangian for the bilinear form obtained by
+composing with an injective map `e : L → K`, in the sense of `LinearMap.BilinForm.IsLagrangian`, is
+exactly a Lagrangian of the pairing. -/
+theorem isLagrangian_compr₂_iff_of_field {e : L →ₗ[K] K} (he : Function.Injective e) :
+    LinearMap.BilinForm.IsLagrangian (M.form.compr₂ e) W ↔ M.IsLagrangian W :=
+  (M.isLagrangian_compr₂_iff he).trans (and_iff_right (Submodule.exists_isCompl W))
 
 include M in
 /-- A symplectic space over a field has even dimension. -/
