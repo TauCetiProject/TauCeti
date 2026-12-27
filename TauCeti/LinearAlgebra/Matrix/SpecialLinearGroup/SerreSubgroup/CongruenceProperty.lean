@@ -111,7 +111,7 @@ private theorem exists_prime_and_shiftFst_fst_eq {ℓ : ℕ} (hℓ : ℓ.Prime) 
   have hak : ((4 * ℓ : ℕ) : A) ∣ -p.fst - ((-1 : ℤ) : A) := by
     rw [← dvd_neg, show -(-p.fst - ((-1 : ℤ) : A)) = p.fst - 1 by push_cast; ring]
     exact hℓj.trans (Ideal.mem_span_singleton.1 p.fst_sub_one_mem)
-  obtain ⟨q, -, hq, hqℓ, hqa⟩ := exists_prime_gt_and_modEq_and_sub_mem M (by simpa using hp) ha
+  obtain ⟨q, -, hq, hqℓ, hqa⟩ := exists_prime_gt_and_zmodEq_and_sub_mem M (by simpa using hp) ha
     (mul_ne_zero four_ne_zero hℓ.ne_zero) isCoprime_one_left.neg_left hak 0
   obtain ⟨t, ht⟩ := Ideal.mem_span_singleton.1 hqa
   obtain ⟨c, hc⟩ := hqℓ.dvd
@@ -265,7 +265,9 @@ theorem exists_ker_map_quotientMk_le_of_isLocalization_away {A : Type*} [CommRin
 end Subgroup
 
 /-- **The congruence kernel of `SL₂` over a localization of `ℤ` is trivial**, if the localization
-has a unit of infinite order (Serre). -/
+has a unit of infinite order (Serre). The instance `Ring.HasFiniteQuotients A` is an argument of
+`TauCeti.SpecialLinearGroup.congruenceKernel`, so that the statement needs it; for a localization
+of `ℤ` it is provided by `Ring.HasFiniteQuotients.of_isLocalization`. -/
 theorem TauCeti.SpecialLinearGroup.congruenceKernel_fin_two_eq_bot_of_isLocalization_int
     {A : Type*} [CommRing A] [Ring.HasFiniteQuotients A] (M : Submonoid ℤ) [IsLocalization M A]
     {u : Aˣ} (hu : ¬ IsOfFinOrder u) : congruenceKernel (Fin 2) A = ⊥ := by

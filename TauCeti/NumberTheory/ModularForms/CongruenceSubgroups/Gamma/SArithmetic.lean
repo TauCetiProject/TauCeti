@@ -58,7 +58,7 @@ theorem exists_subgroupOf_le_of_isLocalization_away (hp : ¬ IsUnit p)
     have : Subsingleton (GammaOver N R) := by rw [h]; infer_instance
     exact ⟨1, one_pos, by simpa using isCoprime_one_left, (Subsingleton.elim _ _).le⟩
   have := Ring.HasFiniteQuotients.of_isLocalization R (.powers p)
-  have := GammaOver.finiteIndex hN
+  have := finiteIndex_gammaOver hN
   have : (K.map (GammaOver N R).subtype).FiniteIndex :=
     ⟨by simpa only [Subgroup.index_map_subtype] using
       mul_ne_zero Subgroup.index_ne_zero_of_finite Subgroup.index_ne_zero_of_finite⟩
@@ -75,6 +75,6 @@ theorem exists_forall_map_eq_one_of_isLocalization_away (hp : ¬ IsUnit p) {G : 
     ∃ m : ℕ, 0 < m ∧ IsCoprime (m : ℤ) p ∧
       ∀ g : GammaOver N R, (g : Matrix.SpecialLinearGroup (Fin 2) R) ∈ GammaOver m R → f g = 1 := by
   obtain ⟨m, hm, hmp, h⟩ := exists_subgroupOf_le_of_isLocalization_away p hp f.ker
-  exact ⟨m, hm, hmp, fun g hg ↦ h hg⟩
+  exact ⟨m, hm, hmp, fun g hg ↦ MonoidHom.mem_ker.1 (h (Subgroup.mem_subgroupOf.2 hg))⟩
 
 end TauCeti.GammaOver

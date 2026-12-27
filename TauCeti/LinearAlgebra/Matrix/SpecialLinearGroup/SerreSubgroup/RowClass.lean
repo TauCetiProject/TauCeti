@@ -87,14 +87,20 @@ noncomputable def serreClass (p : MennickePair I) :
     SpecialLinearGroup (Fin 2) A ⧸ I.serreElementarySubgroup :=
   ((p.toSL : SpecialLinearGroup (Fin 2) A) : SpecialLinearGroup (Fin 2) A ⧸ _)
 
+/-- The class of a Mennicke pair is, by definition, the class of the matrix
+`Ideal.MennickePair.toSL`. -/
+theorem serreClass_def (p : MennickePair I) :
+    p.serreClass = ((p.toSL : SpecialLinearGroup (Fin 2) A) : SpecialLinearGroup (Fin 2) A ⧸
+      I.serreElementarySubgroup) :=
+  (rfl)
+
 /-- The class of the first row of a matrix in the principal congruence subgroup is the class of the
 matrix. -/
 @[simp]
 theorem serreClass_ofSL (x : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     (ofSL x).serreClass = ((x : SpecialLinearGroup (Fin 2) A) : SpecialLinearGroup (Fin 2) A ⧸
       I.serreElementarySubgroup) := by
-  refine QuotientGroup.eq_iff_div_mem.2 ?_
-  rw [div_eq_mul_inv]
+  rw [serreClass_def, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
   refine mul_inv_mem_serreElementarySubgroup_of_row_zero_eq x.property (ofSL x).toSL.property ?_
   ext j
   fin_cases j <;> simp
@@ -105,9 +111,8 @@ theorem forall_serreClass_eq_one_iff :
     (∀ p : MennickePair I, p.serreClass = 1) ↔
       (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker ≤
         I.serreElementarySubgroup := by
-  rw [ofSL_surjective.forall]
-  simp only [serreClass_ofSL, QuotientGroup.eq_one_iff, Subtype.forall]
-  exact Iff.rfl
+  simp only [ofSL_surjective.forall, serreClass_ofSL, QuotientGroup.eq_one_iff, Subtype.forall,
+    IsMemLE.le_iff_mem_imp_mem]
 
 /-- The class of `(1, 0)` is trivial. -/
 @[simp]
@@ -121,8 +126,8 @@ theorem serreClass_shiftSnd (p : MennickePair I) (t : A) (ht : t ∈ I) :
   have h : p.shiftSnd t ht = ofSL (p.toSL * transvectionKer zero_ne_one ht) := by
     ext <;> simp [Matrix.mul_apply, Fin.sum_univ_two, add_comm, mul_comm]
   rw [h, serreClass_ofSL, Subgroup.coe_mul, coe_transvectionKer,
-    QuotientGroup.mk_mul_of_mem _ (transvection_zero_one_mem_serreElementarySubgroup ht)]
-  rfl
+    QuotientGroup.mk_mul_of_mem _ (transvection_zero_one_mem_serreElementarySubgroup ht),
+    serreClass_def]
 
 /-- The class of `(a + t b, b)` is the conjugate of the class of `(a, b)` by the inverse of the
 lower triangular elementary matrix with entry `t`. -/
@@ -136,8 +141,7 @@ theorem serreClass_shiftFst (p : MennickePair I) (t : A) :
   have h : p.shiftFst t = ofSL ⟨_, hmem⟩ := by
     ext <;> simp [he, transvection_inv, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul,
       dotProduct, mul_comm t]
-  rw [h, serreClass_ofSL]
-  rfl
+  rw [h, serreClass_ofSL, serreClass_def, QuotientGroup.mk_mul, QuotientGroup.mk_mul]
 
 /-- If `b` divides `a - 1`, then the class of `(a, b)` is trivial. -/
 theorem serreClass_eq_one_of_snd_dvd {p : MennickePair I} (h : p.snd ∣ p.fst - 1) :
@@ -291,7 +295,7 @@ private theorem exists_mem_ker_of_apply_zero_one_eq_sq_mul {n b : A} (hb : b ∈
   have hdet : (!![y 0 0, b; n ^ 2 * y 1 0, y 1 1]).det = 1 := by
     rw [Matrix.det_fin_two_of]
     linear_combination y.fin_two_mul_sub_mul_eq_one + y 1 0 * hyb
-  refine ⟨⟨_, hdet⟩, mem_ker_map_quotientMk_iff.2 fun i j ↦ ?_, rfl⟩
+  refine ⟨⟨_, hdet⟩, mem_ker_map_quotientMk_iff.2 fun i j ↦ ?_, SpecialLinearGroup.coe_mk hdet⟩
   have h := mem_ker_map_quotientMk_iff.1 hy
   fin_cases i <;> fin_cases j
   · simpa using h 0 0

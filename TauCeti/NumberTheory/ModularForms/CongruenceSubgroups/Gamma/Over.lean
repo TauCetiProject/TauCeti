@@ -30,7 +30,7 @@ preserves it.
 * `TauCeti.mem_gammaOver_iff`: `Γ_N(R)` consists of the matrices congruent to the identity
   modulo `N`.
 * `TauCeti.gammaOver_int`: `Γ_N(ℤ) = Γ(N)`.
-* `TauCeti.GammaOver.finiteIndex`: `Γ_N(R)` has finite index in `SL₂(R)` if `R` has finite
+* `TauCeti.finiteIndex_gammaOver`: `Γ_N(R)` has finite index in `SL₂(R)` if `R` has finite
   quotients and `N ≠ 0` in `R`.
 * `TauCeti.GammaOver.ofGamma_injective`: `Γ(N) → Γ_N(R)` is injective in characteristic zero.
 -/
@@ -70,7 +70,7 @@ theorem gammaOver_int : GammaOver N ℤ = Gamma N := by
 
 /-- If `N` is not zero in `R` and `R` has finite quotients, then `Γ_N(R)` has finite index in
 `SL₂(R)`. -/
-theorem GammaOver.finiteIndex [Ring.HasFiniteQuotients R] (hN : (N : R) ≠ 0) :
+theorem finiteIndex_gammaOver [Ring.HasFiniteQuotients R] (hN : (N : R) ≠ 0) :
     (GammaOver N R).FiniteIndex := by
   have := Ring.HasFiniteQuotients.finiteQuotient (I := Ideal.span {(N : R)}) (by simpa using hN)
   exact Subgroup.finiteIndex_ker _

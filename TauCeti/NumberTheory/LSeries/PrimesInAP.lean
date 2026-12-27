@@ -30,7 +30,7 @@ classes modulo a nonzero ideal of a localization of `ℤ`, since they are repres
   for an odd prime `q` with `ℓ ∤ (q - 1) / 2`.
 * `Ideal.exists_prime_units_mul_sub_mem_and_not_dvd_half`: the same for an invertible residue class
   modulo a nonzero ideal of a localization of `ℤ`.
-* `Ideal.exists_prime_gt_and_modEq_and_sub_mem`: an invertible residue class modulo a nonzero ideal
+* `Ideal.exists_prime_gt_and_zmodEq_and_sub_mem`: an invertible residue class modulo a nonzero ideal
   of a localization of `ℤ` contains arbitrarily large primes that lie in a prescribed reduced
   residue class of integers modulo `k`, if the two classes are compatible modulo `k`.
 
@@ -159,7 +159,7 @@ theorem exists_prime_units_mul_sub_mem_and_not_dvd_half (hB : B ≠ ⊥) {a : A}
 `B`. Let `k` be a positive integer and `r` an integer prime to `k` such that `a ≡ r` modulo `k A`.
 There are arbitrarily large primes `q` such that `q ≡ a` modulo `B` and `q ≡ r` modulo `k`, the
 second congruence being one of integers. -/
-theorem exists_prime_gt_and_modEq_and_sub_mem (hB : B ≠ ⊥) {a : A}
+theorem exists_prime_gt_and_zmodEq_and_sub_mem (hB : B ≠ ⊥) {a : A}
     (ha : IsUnit (Ideal.Quotient.mk B a)) {k : ℕ} (hk : k ≠ 0) {r : ℤ} (hr : IsCoprime r k)
     (hak : (k : A) ∣ a - r) (n : ℕ) :
     ∃ q > n, q.Prime ∧ q ≡ r [ZMOD k] ∧ (q : A) - a ∈ B := by
