@@ -39,7 +39,7 @@ The construction is functorial in both variables: a morphism `f` of DG right mod
 
 ## References
 
-* B. Keller, *Deriving DG categories*, Section 3.1.
+* B. Keller, *Introduction to A-infinity algebras and modules*, Section 3.1.
 -/
 
 public section

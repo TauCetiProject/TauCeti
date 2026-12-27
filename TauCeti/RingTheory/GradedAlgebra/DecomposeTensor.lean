@@ -12,6 +12,8 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.TensorProduct.Basic
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Graded pieces of a module or algebra tensored on the right
 
@@ -148,18 +150,9 @@ lemma decompose_decomposeTensor_tmul [DecidableEq ι] (𝒜 : ι → Submodule R
     [Decomposition 𝒜] (a : A) (h : H) (i : ι) :
     (decompose (decomposeTensor 𝒜 H) (a ⊗ₜ[R] h) i : A ⊗[R] H) =
       (decompose 𝒜 a i : A) ⊗ₜ[R] h := by
-  induction a using Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous j a =>
-    by_cases hj : j = i
-    · subst j
-      rw [decompose_of_mem_same _ (tmul_mem_decomposeTensor a.property h),
-        decompose_of_mem_same _ a.property]
-    · rw [decompose_of_mem_ne _ (tmul_mem_decomposeTensor a.property h) hj,
-        decompose_of_mem_ne _ a.property hj, TensorProduct.zero_tmul]
-  | add x y hx hy =>
-    simp only [TensorProduct.add_tmul, decompose_add, DirectSum.add_apply, Submodule.coe_add,
-      hx, hy]
+  exact (_root_.DirectSum.map_decompose_shift 𝒜 (decomposeTensor 𝒜 H)
+    ((TensorProduct.mk R A H).flip h).toAddMonoidHom id Function.injective_id
+    (fun _ _ ha ↦ tmul_mem_decomposeTensor ha h) i a).symm
 
 end Decomposition
 

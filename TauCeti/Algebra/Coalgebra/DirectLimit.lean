@@ -31,11 +31,38 @@ proof of Proposition 2.14, and Huber–Müller-Stach, *Periods and Nori motives*
 * `Module.DirectLimit.ofCoalgHom`: the canonical map from a stage, as a coalgebra morphism.
 * `Module.DirectLimit.liftCoalgHom`: the coalgebra morphism out of the colimit induced by a
   compatible family of coalgebra morphisms.
+
+## Main results
+
+* `DirectedSystem.coalgHom_self`, `DirectedSystem.coalgHom_comp`: the transition maps of a directed
+  system of coalgebras satisfy the identity law and the composition law as coalgebra morphisms.
 -/
 
 public section
 
 open TensorProduct Coalgebra
+
+namespace DirectedSystem
+
+variable {R : Type*} [CommSemiring R] {ι : Type*} [Preorder ι]
+  {C : ι → Type*} [∀ i, AddCommMonoid (C i)] [∀ i, Module R (C i)] [∀ i, Coalgebra R (C i)]
+  (f : ∀ i j, i ≤ j → C i →ₗc[R] C j) [DirectedSystem C fun i j h ↦ (f i j h : C i →ₗ[R] C j)]
+
+-- `coalgHom_self` and `coalgHom_comp` are not `simp` lemmas: the transition map is a variable
+-- there, so the left sides have no fixed head symbol.
+include f in
+/-- The transition map of a directed system of coalgebras from a stage to itself is the identity
+coalgebra morphism. -/
+theorem coalgHom_self (i : ι) (h : i ≤ i) : f i i h = CoalgHom.id R (C i) :=
+  CoalgHom.ext fun x ↦ map_self (f := fun i j h ↦ (f i j h : C i →ₗ[R] C j)) x
+
+/-- The composite of two transition maps of a directed system of coalgebras is the transition map
+of the composite relation, as a coalgebra morphism. -/
+theorem coalgHom_comp {i j k : ι} (hij : i ≤ j) (hjk : j ≤ k) :
+    (f j k hjk).comp (f i j hij) = f i k (hij.trans hjk) :=
+  CoalgHom.ext fun x ↦ map_map (f := fun i j h ↦ (f i j h : C i →ₗ[R] C j)) hij hjk x
+
+end DirectedSystem
 
 namespace Module.DirectLimit
 

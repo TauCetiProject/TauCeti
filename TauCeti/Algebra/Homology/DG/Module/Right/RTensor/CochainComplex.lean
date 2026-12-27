@@ -31,7 +31,7 @@ commuting with the differentials, whether or not they are linear over the DG alg
 
 ## References
 
-* B. Keller, *Deriving DG categories*, Section 3.1.
+* B. Keller, *Introduction to A-infinity algebras and modules*, Section 3.1.
 -/
 
 public section
