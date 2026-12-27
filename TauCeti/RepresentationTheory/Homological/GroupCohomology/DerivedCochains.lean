@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 
 /-!
 # Derived group cohomology
@@ -20,8 +21,9 @@ the group cohomology `Hⁿ(G, A)`, naturally in `A`
 (`TauCeti.groupCohomology.derivedCochainsHomologyNatIso`).
 
 Let `S` be a normal subgroup of `G`. Inflation is a natural map `RΓ(G ⧸ S, A^S) → RΓ(G, A)`
-(`TauCeti.groupCohomology.derivedInflation`). It is an isomorphism if the order of `S` is invertible
-in `k` (`TauCeti.groupCohomology.derivedInflationIso`).
+(`TauCeti.groupCohomology.derivedInflation`). It is an isomorphism for each `A` with `Hⁱ(S, A) = 0`
+for all `i > 0` (`TauCeti.groupCohomology.isIso_derivedInflation_app`), and so for all `A` if the
+order of `S` is invertible in `k` (`TauCeti.groupCohomology.derivedInflationIso`).
 -/
 
 public section
@@ -85,20 +87,28 @@ theorem derivedInflation_app (A : Rep.{u} k G) :
   (rfl)
 
 variable {k S} in
+/-- **Inflation is an isomorphism `RΓ(G ⧸ S, A^S) ≅ RΓ(G, A)`** for each representation `A` with
+`Hⁱ(S, A) = 0` for all `i > 0`. -/
+theorem isIso_derivedInflation_app (A : Rep.{u} k G)
+    (hA : ∀ i, Limits.IsZero (groupCohomology (Rep.res S.subtype A) (i + 1))) :
+    IsIso ((derivedInflation k S).app A) := by
+  have := quasiIso_cochainsInfNatTrans_app A hA
+  have h : IsIso (Q.map (HomologicalComplex.extendMap ((cochainsInfNatTrans k S).app A)
+      embeddingUpNat)) := by
+    rw [isIso_Q_map_iff_quasiIso, HomologicalComplex.quasiIso_extendMap_iff]
+    infer_instance
+  -- The component of the whiskered transformation is this map by definition.
+  exact h
+
+variable {k S} in
 /-- **Inflation is an isomorphism `RΓ(G ⧸ S, A^S) ≅ RΓ(G, A)`** if the order of the normal subgroup
 `S` is invertible in `k`. -/
-theorem isIso_derivedInflation (hS : IsUnit (Nat.card S : k)) : IsIso (derivedInflation k S) := by
-  have (A : Rep.{u} k G) : IsIso ((derivedInflation k S).app A) := by
-    have hA : Function.Bijective fun a : A ↦ (Nat.card S : k) • a := hS.smul_bijective
-    have := quasiIso_cochainsInfNatTrans_app A (S := S)
-      (by simpa only [Nat.cast_smul_eq_nsmul] using hA)
-    have h : IsIso (Q.map (HomologicalComplex.extendMap ((cochainsInfNatTrans k S).app A)
-        embeddingUpNat)) := by
-      rw [isIso_Q_map_iff_quasiIso, HomologicalComplex.quasiIso_extendMap_iff]
-      infer_instance
-    -- The component of the whiskered transformation is this map by definition.
-    exact h
-  exact NatIso.isIso_of_isIso_app _
+theorem isIso_derivedInflation (hS : IsUnit (Nat.card S : k)) : IsIso (derivedInflation k S) :=
+  have (A : Rep.{u} k G) : IsIso ((derivedInflation k S).app A) :=
+    isIso_derivedInflation_app A fun i ↦
+      have := _root_.groupCohomology.subsingleton_of_isUnit_natCard (Rep.res S.subtype A) hS i
+      ModuleCat.isZero_of_subsingleton _
+  NatIso.isIso_of_isIso_app _
 
 variable {k S} in
 /-- The isomorphism `RΓ(G ⧸ S, A^S) ≅ RΓ(G, A)` given by inflation, natural in `A`, for a normal

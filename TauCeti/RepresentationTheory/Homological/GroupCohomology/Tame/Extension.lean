@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.DerivedDuality
 public import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 
 /-!
 # The cohomology of an extension of the tame group
@@ -37,6 +38,8 @@ The hypotheses on `P`, `k` and `A` are those above.
 * `TauCeti.TameCohomology.torAmplitude_derivedCochains_of_quotient`: it has Tor amplitude in
   `[0, 2]`.
 * `TauCeti.TameCohomology.isZero_groupCohomology_add_three_of_quotient`: `Hⁿ(W, A) = 0` for `n ≥ 3`.
+  This needs only `Hⁱ(P, A) = 0` for `0 < i ≤ n`, which holds if multiplication by the order of `P`
+  is bijective on `A` (`isZero_groupCohomology_add_three_of_quotient_of_bijective_nsmul`).
 * `TauCeti.TameCohomology.derivedDualityIsoOfQuotient`,
   `TauCeti.TameCohomology.derivedDualityIsoOfQuotient_hom_naturality`: the natural isomorphism
   `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]`.
@@ -69,15 +72,25 @@ variable {k W : Type u} [CommRing k] [Group W] {q : ℕ} {P : Subgroup W} [P.Nor
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P)
 
 include e in
+/-- **The cohomology of an extension of the tame group is zero in a degree `n + 3`** if
+`Hⁱ(P, A) = 0` for `0 < i ≤ n + 3`, where `P` is the kernel and `A` the coefficients. -/
+theorem isZero_groupCohomology_add_three_of_quotient (A : Rep.{u} k W) (n : ℕ)
+    (hA : ∀ i ≤ n + 2, Limits.IsZero (groupCohomology (Rep.res P.subtype A) (i + 1))) :
+    Limits.IsZero (groupCohomology A (n + 3)) :=
+  have := isIso_HInfRes_f A (n + 2) hA
+  (isZero_groupCohomology_add_three e (A.quotientToInvariants P) n).of_iso
+    (asIso (HInfRes A P (n + 3)).f).symm
+
+include e in
 /-- **The cohomology of an extension of the tame group is zero in degrees at least three**, if
 multiplication by the order of the kernel `P` is bijective on the coefficients `A`, for instance if
 this order is invertible in `k`. -/
-theorem isZero_groupCohomology_add_three_of_quotient (A : Rep.{u} k W)
+theorem isZero_groupCohomology_add_three_of_quotient_of_bijective_nsmul (A : Rep.{u} k W)
     (hA : Function.Bijective fun a : A ↦ Nat.card P • a) (n : ℕ) :
     Limits.IsZero (groupCohomology A (n + 3)) :=
-  have := isIso_HInfRes_f_of_bijective_nsmul A hA (n + 2)
-  (isZero_groupCohomology_add_three e (A.quotientToInvariants P) n).of_iso
-    (asIso (HInfRes A P (n + 3)).f).symm
+  isZero_groupCohomology_add_three_of_quotient e A n fun i _ ↦
+    have := subsingleton_of_bijective_nsmul (Rep.res P.subtype A) hA i
+    ModuleCat.isZero_of_subsingleton _
 
 variable (hP : IsUnit (Nat.card P : k)) (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
 

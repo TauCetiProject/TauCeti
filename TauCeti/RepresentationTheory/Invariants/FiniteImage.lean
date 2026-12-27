@@ -103,9 +103,8 @@ theorem dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range (ρ : Represen
   -- The action factors through the group `G ⧸ ker ρ`, whose order is the number of operators.
   let τ : Representation k (G ⧸ ρ.ker) V := ρ.ofQuotient ρ.ker
   have hdual : ρ.dual.invariants = τ.dual.invariants := by
-    ext ψ
-    simp only [TauCeti.Representation.mem_invariants_dual_iff,
-      QuotientGroup.forall_mk, τ, ofQuotient_coe_apply]
+    simpa only [τ, ← dual_comp, ofQuotient_comp_mk'] using
+      τ.dual.invariants_comp_of_surjective _ (QuotientGroup.mk'_surjective ρ.ker)
   rw [← Subgroup.index_ker_eq_ncard_range, Subgroup.index] at h
   rw [hdual, ← invariants_ofQuotient ρ ρ.ker]
   exact τ.dualRestrict_comp_subtype_bijective_of_isUnit_natCard h

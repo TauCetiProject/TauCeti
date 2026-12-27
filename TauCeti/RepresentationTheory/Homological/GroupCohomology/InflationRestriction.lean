@@ -63,7 +63,9 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
   for every normal subgroup `S`.
 * `TauCeti.groupCohomology.cochainsInfNatTrans`,
   `TauCeti.groupCohomology.quasiIso_cochainsInfNatTrans_app`: inflation of inhomogeneous cochains,
-  which is a quasi-isomorphism when multiplication by the order of `S` is bijective on `A`.
+  which is a quasi-isomorphism when `Hⁱ(S, A) = 0` for all `i > 0`.
+* `TauCeti.groupCohomology.quasiIso_cochainsInfNatTrans_app_of_bijective_nsmul`: the same when
+  multiplication by the order of `S` is bijective on `A`.
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
 * `TauCeti.groupCohomology.isZero_of_isZero_res_of_invariants_eq_bot`: `Hⁿ(G, A) = 0` when
@@ -249,10 +251,10 @@ theorem isIso_infNatTrans_zero_app : IsIso ((infNatTrans k S 0).app A) := by
   rw [h]
   infer_instance
 
-/-- **Inflation of cochains is a quasi-isomorphism** along a normal subgroup `S` when
-multiplication by the order of `S` is bijective on `A`, for instance when the order is a unit of
-`k`. -/
-theorem quasiIso_cochainsInfNatTrans_app (hS : Function.Bijective fun a : A ↦ Nat.card S • a) :
+/-- **Inflation of cochains is a quasi-isomorphism** along a normal subgroup `S` when `Hⁱ(S, A) = 0`
+for all `i > 0`. -/
+theorem quasiIso_cochainsInfNatTrans_app
+    (hA : ∀ i, IsZero (groupCohomology (res S.subtype A) (i + 1))) :
     QuasiIso ((cochainsInfNatTrans k S).app A) where
   quasiIsoAt n := by
     rw [quasiIsoAt_iff_isIso_homologyMap, homologyMap_cochainsInfNatTrans_app]
@@ -261,7 +263,17 @@ theorem quasiIso_cochainsInfNatTrans_app (hS : Function.Bijective fun a : A ↦ 
     | succ n =>
       -- By definition (`infNatTrans_app` and `HInfRes_f`), both maps are
       -- `map (QuotientGroup.mk' S) (ofHom (A.ρ.quotientToInvariants_lift S)) (n + 1)`.
-      exact isIso_HInfRes_f_of_bijective_nsmul A hS n
+      exact isIso_HInfRes_f A n fun i _ ↦ hA i
+
+/-- **Inflation of cochains is a quasi-isomorphism** along a normal subgroup `S` when
+multiplication by the order of `S` is bijective on `A`, for instance when the order is a unit of
+`k`. -/
+theorem quasiIso_cochainsInfNatTrans_app_of_bijective_nsmul
+    (h : Function.Bijective fun a : A ↦ Nat.card S • a) :
+    QuasiIso ((cochainsInfNatTrans k S).app A) :=
+  quasiIso_cochainsInfNatTrans_app A fun i ↦
+    have := subsingleton_of_bijective_nsmul (res S.subtype A) h i
+    ModuleCat.isZero_of_subsingleton _
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.

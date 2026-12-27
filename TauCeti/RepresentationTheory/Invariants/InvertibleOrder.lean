@@ -7,15 +7,18 @@ module
 
 public import TauCeti.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.LocalRing.Defs
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # The invariants of a group of invertible order are a direct summand
 
 Let `G` be a group whose order is invertible in a commutative ring `k`, and let `ρ` be a
 representation of `G` on a `k`-module `V`. The kernel of the averaging projection is a complement of
-the invariants `V^G`. So `V^G` is projective, flat or finite if `V` is.
+the invariants `V^G`. So `V^G` is projective, flat or finite if `V` is. If `k` is a local ring and
+`V` is finite and flat, then `V^G` is free.
 
 The group need not be assumed finite. The order `Nat.card G` of an infinite group is `0`, which is
 invertible only in the zero ring, and there the statements are trivial.
@@ -26,6 +29,8 @@ invertible only in the zero ring, and there the statements are trivial.
 * `Representation.projective_invariants_of_isUnit`, `Representation.flat_invariants_of_isUnit`,
   `Representation.finite_invariants_of_isUnit`: the invariants of a representation on a projective,
   flat or finite module are projective, flat or finite.
+* `Representation.free_invariants_of_isUnit`: over a local ring the invariants of a representation
+  on a finite flat module are free.
 -/
 
 public section
@@ -69,5 +74,12 @@ theorem finite_invariants_of_isUnit [Module.Finite k V] (hG : IsUnit (Nat.card G
     (ρ : Representation k G V) : Module.Finite k ρ.invariants :=
   have ⟨_, h⟩ := isComplemented_invariants_of_isUnit hG ρ
   .of_isCompl h
+
+/-- **The invariants are free.** Over a local ring in which `|G|` is invertible, the invariants of
+a representation on a finite flat module form a direct summand, hence a free module. -/
+theorem free_invariants_of_isUnit [IsLocalRing k] [Module.Finite k V] [Module.Flat k V]
+    (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) : Module.Free k ρ.invariants :=
+  have ⟨_, h⟩ := isComplemented_invariants_of_isUnit hG ρ
+  (ρ.invariants.finite_free_of_isCompl h).2
 
 end Representation
