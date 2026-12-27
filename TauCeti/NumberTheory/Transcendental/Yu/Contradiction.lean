@@ -81,18 +81,19 @@ private theorem auxiliary_arithmetic_log_le
     Real.log (d * ∑ i ∈ t with ∀ J' < J, ∀ j, (i.1.2.2 j : ℤ) / q ^ J' % q = v J' j,
       |(aI i.1 i.2 : ℝ)| * Λ i) ≤ Real.log (max 1 (d * ∑ i ∈ t, P * Λ i)) := by
   classical
-  dsimp only
-  have hlog (x y : ℝ) (hx : 0 ≤ x) (hy : 1 ≤ y) (hxy : x ≤ y) :
-      Real.log x ≤ Real.log y := by
-    rcases hx.eq_or_lt with hx | hx
-    · simpa only [← hx, Real.log_zero] using Real.log_nonneg hy
-    · exact Real.log_le_log hx hxy
-  refine hlog _ _ (by positivity) (le_max_left _ _) (le_trans ?_ (le_max_right _ _))
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  refine le_trans (sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right (hab i.1 i.2) (abs_nonneg _)) ?_
-  exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
-    (fun i _ _ ↦ mul_nonneg ((abs_nonneg _).trans (hab i.1 i.2)) (abs_nonneg _))
+  intro Λ d
+  -- `log X ≤ log⁺ X ≤ log⁺ Y = log (max 1 Y)` for `0 ≤ X ≤ Y`.
+  have hX : 0 ≤ d * ∑ i ∈ t with ∀ J' < J, ∀ j, (i.1.2.2 j : ℤ) / q ^ J' % q = v J' j,
+      |(aI i.1 i.2 : ℝ)| * Λ i := by positivity
+  have hXY : d * ∑ i ∈ t with ∀ J' < J, ∀ j, (i.1.2.2 j : ℤ) / q ^ J' % q = v J' j,
+      |(aI i.1 i.2 : ℝ)| * Λ i ≤ d * ∑ i ∈ t, P * Λ i := by
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    refine le_trans (sum_le_sum fun i _ ↦
+      mul_le_mul_of_nonneg_right (hab i.1 i.2) (abs_nonneg _)) ?_
+    exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+      (fun i _ _ ↦ mul_nonneg ((abs_nonneg _).trans (hab i.1 i.2)) (abs_nonneg _))
+  exact (le_max_right 0 _).trans ((Real.posLog_le_posLog (by linarith) hXY).trans_eq
+    (Real.posLog_eq_log_max_one (hX.trans hXY)))
 
 variable [Fintype D]
 
