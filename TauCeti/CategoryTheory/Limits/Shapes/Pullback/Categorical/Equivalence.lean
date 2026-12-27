@@ -24,8 +24,11 @@ Conversely, when `B` is a groupoid, full faithfulness of `π₁ F G` passes back
 objects `c` with `G c` in the essential image of `F`: for `F a ≅ G c`, morphisms out of `c` are
 compared through the objects `(a, c', F a ≅ G c ≅ G c')` of `F ⊡ G`. Applied to all base changes
 of a morphism of stacks along objects of its target, this checks full faithfulness of a morphism
-of stacks on its base changes. For faithfulness alone, the comparison works over any category
-`B` whenever the common image of the two arrows is invertible.
+of stacks on its base changes.
+
+For arbitrary `B`, suppose `G c` lies in the essential image of `F`. If the first projection is
+faithful, parallel arrows out of `c` with the same invertible image under `G` agree. If it is
+full, every invertible arrow from `G c` to `G c'` lifts along `G`.
 
 The explicit form `CategoricalPullback.sndEquiv` transports extra structure along an
 equivalence: when `e : A ≌ B` identifies objects of `A` with objects of `B`, the category of
@@ -54,9 +57,9 @@ objects of `A` whose image in `B` is equipped with a lift along `G` is equivalen
 * `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`: if `π₁ F G` is faithful
   and `G c` lies in the essential image of `F`, parallel arrows out of `c` with the same invertible
   image under `G` agree.
-* `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: over a groupoid, a full
-  first projection makes `G` full on morphisms out of objects whose image lies in the essential
-  image of `F`.
+* `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: if `π₁ F G` is full and
+  `G c` lies in the essential image of `F`, every invertible arrow from `G c` to `G c'` lifts
+  along `G`.
 
 ## References
 
@@ -192,11 +195,10 @@ theorem map_injective_of_faithful_π₁ [(π₁ F G).Faithful] {c c' : C} (hc : 
   let m' : x ⟶ x' := ⟨𝟙 a, g', by simp [x, x', h]⟩
   exact congrArg Hom.snd ((π₁ F G).map_injective (a₁ := m) (a₂ := m') rfl)
 
-/-- Over a groupoid, if the first projection out of `F ⊡ G` is full, then `G` is full on
-morphisms out of an object `c` with `G c` in the essential image of `F`. -/
-theorem map_surjective_of_full_π₁ [IsGroupoid B] [(π₁ F G).Full] {c c' : C}
-    (hc : F.essImage (G.obj c))
-    (φ : G.obj c ⟶ G.obj c') : ∃ g : c ⟶ c', G.map g = φ := by
+/-- If the first projection out of `F ⊡ G` is full and `G c` lies in the essential image
+of `F`, every invertible arrow from `G c` to `G c'` is the image of an arrow from `c` to `c'`. -/
+theorem map_surjective_of_full_π₁ [(π₁ F G).Full] {c c' : C} (hc : F.essImage (G.obj c))
+    (φ : G.obj c ⟶ G.obj c') [IsIso φ] : ∃ g : c ⟶ c', G.map g = φ := by
   -- For `e : F a ≅ G c`, `φ` is the image of the second component of a lift of `𝟙 a` to a
   -- morphism from `(a, c, e)` to `(a, c', e ≫ φ)`.
   obtain ⟨a, ⟨e⟩⟩ := hc
