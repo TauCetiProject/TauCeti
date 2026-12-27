@@ -168,6 +168,20 @@ abbrev strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
     simpa only [Linearization.strictLift_toPseudofunctor, Interpretation.strictLift_toPseudofunctor]
       using I.satisfies_iff_span_le.1 h)
 
+/-- The strict pseudofunctor induced on the presented `2`-category takes the value of the one
+induced on the free linear `2`-category on the class of a `2`-morphism. -/
+theorem strictPresentedLift_map₂_quotientFunctor_map₂ [Bicategory.Strict C]
+    (h : I.Satisfies rels) {x y : S.LinearFree R} {f g : x ⟶ y} (η : f ⟶ g) :
+    (strictPresentedLift h).map₂ ((Presented.quotientFunctor rels).map₂ η) =
+      (I.linearLift R).map₂ η :=
+  TwoIdeal.lift_map₂ _ _ (I.satisfies_iff_span_le.1 h) η
+
+/-- The strict pseudofunctor induced on the presented `2`-category restricts to the one induced on
+the free linear `2`-category. -/
+theorem quotientFunctor_comp_strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
+    (Presented.quotientFunctor rels).comp (strictPresentedLift h) = I.strictLinearLift R :=
+  TwoIdeal.quotientFunctor_comp_strictLift _ _ _
+
 end Interpretation
 
 variable (C) in
@@ -219,5 +233,17 @@ theorem Interpretation.satisfies_ofStrictPseudofunctor [Bicategory.Strict C]
       ((Presented.quotientFunctor rels).comp F))).Satisfies rels := by
   simpa only [presentedInterpretationEquiv_symm_apply_val] using
     ((presentedInterpretationEquiv C rels).symm ⟨F, inferInstance⟩).property
+
+/-- A locally `R`-linear strict pseudofunctor out of the presented `2`-category is the one induced
+by its values on the generators. -/
+@[simp]
+theorem Interpretation.strictPresentedLift_ofStrictPseudofunctor [Bicategory.Strict C]
+    {rels : S.LinearRelations R} (F : StrictPseudofunctor (S.Presented rels) C)
+    [F.toPrelaxFunctor.LocallyLinear R] :
+    strictPresentedLift (satisfies_ofStrictPseudofunctor F) = F := by
+  have h := congrArg Subtype.val
+    ((presentedInterpretationEquiv C rels).apply_symm_apply ⟨F, inferInstance⟩)
+  simpa only [presentedInterpretationEquiv_apply_val,
+    presentedInterpretationEquiv_symm_apply_val] using h
 
 end TauCeti.TwoComputad
