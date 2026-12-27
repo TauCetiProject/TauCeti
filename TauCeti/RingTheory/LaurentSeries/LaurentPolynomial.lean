@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Derivative
 public import TauCeti.RingTheory.LaurentSeries.Convergence
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -227,10 +228,9 @@ theorem ker_unitOrderHom :
       simpa using congrArg Units.val hv
     have hu' : HahnSeries.ofPowerSeries ℤ R ↑v⁻¹ = toLaurentSeries ↑u⁻¹ := by
       simpa using congrArg (fun x : R⸨X⸩ˣ ↦ (↑x⁻¹ : R⸨X⸩)) hv
-    obtain ⟨p, hp⟩ := toLaurentSeries_mem_range_ofPowerSeries_iff.mp ⟨_, hu⟩
-    obtain ⟨q, hq⟩ := toLaurentSeries_mem_range_ofPowerSeries_iff.mp ⟨_, hu'⟩
-    exact ⟨⟨p, q, Polynomial.toLaurent_injective (by simp [hp, hq]),
-      Polynomial.toLaurent_injective (by simp [hp, hq])⟩, Units.ext (by simp [hp])⟩
+    exact TauCeti.exists_units_map_eq_of_mem_range Polynomial.toLaurent_injective
+      (toLaurentSeries_mem_range_ofPowerSeries_iff.mp ⟨_, hu⟩)
+      (toLaurentSeries_mem_range_ofPowerSeries_iff.mp ⟨_, hu'⟩)
   · rintro ⟨v, rfl⟩
     refine ⟨Units.map (Polynomial.coeToPowerSeries.ringHom (R := R) : R[X] →* PowerSeries R) v,
       Units.ext ?_⟩

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
-import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 
 /-!
 # The action of the normalizer on characters, for points over an algebra
@@ -25,8 +24,7 @@ natural in `B`, whose kernel consists of the points over `B` of the centralizer 
 
 The image of this homomorphism can be larger than the Weyl group `BialgHom.weylGroup` of points
 over `R`. The two agree if `B` has an `R`-algebra homomorphism to `R`, for instance
-`B = R[t, t⁻¹]`, and also if `R` is an algebraically closed field, `B` is not zero and `G` is of
-finite type.
+`B = R[t, t⁻¹]`.
 
 ## Main definitions
 
@@ -40,9 +38,8 @@ finite type.
 * `BialgHom.universalNormalizerCharacterHom_eq_iff`: the characterization of its values.
 * `BialgHom.universalNormalizerCharacterHom_eq_one_iff`: its kernel is the centralizer.
 * `BialgHom.universalNormalizerCharacterHom_mapValue`: naturality in `B`.
-* `BialgHom.range_universalNormalizerCharacterHom_of_algHom` and
-  `BialgHom.range_universalNormalizerCharacterHom_of_isAlgClosed`: two cases in which the image
-  is the Weyl group.
+* `BialgHom.range_universalNormalizerCharacterHom_of_algHom`: the image is the Weyl group if `B`
+  has a homomorphism to `R`.
 
 ## References
 
@@ -265,28 +262,6 @@ theorem range_universalNormalizerCharacterHom_of_algHom (e : B →ₐ[R] R) :
     ⟨_, (conjugatesBy_inv_universalNormalizerCharacterHom hπ n).mapValue e⟩
 
 end WeylGroup
-
-/-- **The Weyl group for points over an algebra over an algebraically closed field.** If `G` is of
-finite type over an algebraically closed field, then the points of the normalizer over an algebra
-with connected spectrum act on the characters through the Weyl group: such a point has values in a
-finitely generated algebra, which has a point over the field. -/
-theorem range_universalNormalizerCharacterHom_of_isAlgClosed {k H X : Type u} [Field k]
-    [IsAlgClosed k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [CommGroup X]
-    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) (B : CommAlgCat.{u} k)
-    [ConnectedSpace (PrimeSpectrum B)] :
-    (universalNormalizerCharacterHom hπ B).range = weylGroup π hπ := by
-  have : Nontrivial B := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  refine le_antisymm ?_ (weylGroup_le_range_universalNormalizerCharacterHom hπ B)
-  rintro _ ⟨n, rfl⟩
-  let f : H →ₐ[k] B := ((n : WithConv (H →ₐ[k] B))⁻¹).ofConv
-  have : Algebra.FiniteType k f.range := .of_surjective f.rangeRestrict f.rangeRestrict_surjective
-  obtain ⟨e⟩ := nonempty_algHom_of_isAlgClosed (k := k) (A := f.range)
-  have hf : AlgHom.mapValue f.range.val (toConv f.rangeRestrict) =
-      (n : WithConv (H →ₐ[k] B))⁻¹ := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.val_comp_rangeRestrict, toConv_ofConv]
-  have h := conjugatesBy_inv_universalNormalizerCharacterHom hπ n
-  rw [← hf, conjugatesBy_mapValue_iff Subtype.val_injective] at h
-  exact (mem_weylGroup_iff_exists_conjugatesBy π hπ).mpr ⟨_, h.mapValue e⟩
 
 end
 

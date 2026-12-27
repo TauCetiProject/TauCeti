@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.PointCharacter
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.GroupTheory.SemidirectProduct
 

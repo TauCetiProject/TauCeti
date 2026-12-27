@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The algebra action, derivatives, and residues of `φⁿ dφ` for Laurent series
@@ -375,10 +376,9 @@ theorem ker_unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
   rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one, MonoidHom.mem_range]
   constructor
   · intro h
-    obtain ⟨p, hp⟩ := mem_range_ofPowerSeries_iff_zero_le_order.mpr h.ge
-    obtain ⟨q, hq⟩ := mem_range_ofPowerSeries_iff_zero_le_order.mpr (hinv.trans (by simp [h])).ge
-    exact ⟨⟨p, q, HahnSeries.ofPowerSeries_injective (Γ := ℤ) (by simp [hp, hq]),
-      HahnSeries.ofPowerSeries_injective (Γ := ℤ) (by simp [hp, hq])⟩, Units.ext (by simp [hp])⟩
+    exact exists_units_map_eq_of_mem_range HahnSeries.ofPowerSeries_injective
+      (mem_range_ofPowerSeries_iff_zero_le_order.mpr h.ge)
+      (mem_range_ofPowerSeries_iff_zero_le_order.mpr (hinv.trans (by simp [h])).ge)
   · rintro ⟨v, rfl⟩
     refine le_antisymm (neg_nonneg.mp (hinv ▸ ?_)) ?_
     · exact mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨v, by simp⟩
