@@ -121,6 +121,7 @@ theorem adjMat_eq_sum_eigenmatrix_smul {rel : X → X → Fin (d + 1)}
     Matrix.mul_one]
 
 /-- Right multiplication by `A_j` also acts on `E_i` by the eigenvalue `P_ij`. -/
+@[simp]
 theorem IsPrimitiveIdempotents.mul_adjMat_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i j : Fin (d + 1)) : E i * adjMat rel j = eigenmatrix rel E i j • E i := by
