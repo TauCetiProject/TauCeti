@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Morphisms out of tensor products of exterior powers of `𝒪_X`-modules
@@ -24,80 +22,27 @@ affine open.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPower_tensor_hom_ext`: morphisms out
+* `AlgebraicGeometry.Scheme.Modules.exteriorPower_tensor_hom_ext`: morphisms out
   of `⋀ᵃ A ⊗ ⋀ᵇ B` agreeing on tensors of wedges over the affine opens are equal;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullback_exteriorPower_tensor_hom_ext`:
+* `AlgebraicGeometry.Scheme.Modules.pullback_exteriorPower_tensor_hom_ext`:
   morphisms out of `g^* (⋀ᵃ A ⊗ ⋀ᵇ B)` agreeing on the pullbacks of these tensors are equal;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPower_tensor_tensor_hom_ext`: the
+* `AlgebraicGeometry.Scheme.Modules.exteriorPower_tensor_tensor_hom_ext`: the
   statement for `(⋀ᵃ A ⊗ ⋀ᵖ P) ⊗ ⋀^q Q`.
 -/
 
 public section
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules CategoryTheory MonoidalCategory
-  Opposite TopologicalSpace
+open CategoryTheory MonoidalCategory Opposite TopologicalSpace
 open scoped TensorProduct
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
-
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
 local notation "D[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
-
-/-- Finitely many elements of the stalk of `M` at `x` are the germs of sections over a common affine
-open contained in a given neighbourhood of `x`. -/
-private lemma exists_isAffineOpen_germ_eq (M : X.Modules) {x : X} {n : ℕ}
-    (t : Fin n → M.presheaf.stalk x) {V : X.Opens} (hxV : x ∈ V) :
-    ∃ U : X.Opens, IsAffineOpen U ∧ U ≤ V ∧ ∃ (hx : x ∈ U) (s : Fin n → Γ(M, U)),
-      t = fun i ↦ M.presheaf.germ U x hx (s i) := by
-  obtain ⟨W, hWV, hxW, s, hs⟩ := M.presheaf.exists_le_germ_eq_family t hxV
-  obtain ⟨_, ⟨U, rfl⟩, hxU, hUW⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_range_affineOpens hxW
-  refine ⟨U.val, U.property, hUW.trans hWV, hxU, fun i ↦ M.presheaf.map (homOfLE hUW).op (s i),
-    funext fun i ↦ ?_⟩
-  rw [TopCat.Presheaf.germ_res_apply, hs]
-
-/-- The germs of a family of sections do not change under restriction to a smaller neighbourhood. -/
-private lemma germ_restrict_family (M : X.Modules) {x : X} {n : ℕ} {U V : X.Opens} (hUV : U ≤ V)
-    (hx : x ∈ U) (s : Fin n → Γ(M, V)) :
-    (fun i ↦ M.presheaf.germ V x (hUV hx) (s i)) =
-      fun i ↦ M.presheaf.germ U x hx (M.presheaf.map (homOfLE hUV).op (s i)) :=
-  funext fun i ↦ (TopCat.Presheaf.germ_res_apply M.presheaf (homOfLE hUV) x hx (s i)).symm
-
-/-- The `n`-th exterior power of the stalk of `M` at `x` is the stalk of `⋀ⁿ M`, linearly over the
-local ring of `X` at `x`. -/
-private noncomputable def wedgeStalkEquiv (M : X.Modules) (x : X) (n : ℕ) :
-    ⋀[X.presheaf.stalk x]^n (M.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
-      (D[n,M]).presheaf.stalk x :=
-  (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) M x n).symm
-
-/-- The tensor product of the stalks of `M` and `N` at `x` is the stalk of `M ⊗ N`, linearly over
-the local ring of `X` at `x`. -/
-private noncomputable def tensorStalkEquiv (M N : X.Modules) (x : X) :
-    M.presheaf.stalk x ⊗[X.presheaf.stalk x] N.presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      (M ⊗ N).presheaf.stalk x :=
-  (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N x).symm
-
-/-- The wedge of the germs of sections `s₁, …, sₙ` over `U` is the germ of the section of `⋀ⁿ M`
-over `U` given by the wedge of the `sᵢ`. -/
-private lemma wedgeStalkEquiv_germ (M : X.Modules) {x : X} {n : ℕ} {U : X.Opens} (hx : x ∈ U)
-    (s : Fin n → Γ(M, U)) :
-    wedgeStalkEquiv M x n (_root_.exteriorPower.ιMulti (X.presheaf.stalk x) n
-        fun i ↦ M.presheaf.germ U x hx (s i)) =
-      (D[n,M]).presheaf.germ U x hx (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk s)) :=
-  (_root_.SheafOfModules.exteriorPowerStalkEquiv_symm_ιMulti_germ (R := X.sheaf) M x n U hx s).trans
-    (congrArg _ (M.exteriorPowerSections_mk U s).symm)
-
-/-- The tensor of the germs of `m` and `n` is the germ of the section `m ⊗ n`. -/
-private lemma tensorStalkEquiv_germ {M N : X.Modules} {x : X} {U : X.Opens} (hx : x ∈ U)
-    (m : Γ(M, U)) (n : Γ(N, U)) :
-    tensorStalkEquiv M N x (M.presheaf.germ U x hx m ⊗ₜ N.presheaf.germ U x hx n) =
-      (M ⊗ N).presheaf.germ U x hx (tmulRight M n m) :=
-  (LinearEquiv.symm_apply_eq _).2 (tensorStalkEquiv_germ_tmulRight M m n hx).symm
 
 /-- A morphism out of `⋀ᵃ A ⊗ ⋀ᵇ B` is determined by its values on the sections
 `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)` over the affine opens. -/
@@ -112,18 +57,29 @@ theorem exteriorPower_tensor_hom_ext {A B : X.Modules} {a b : ℕ}
         (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) :
     φ = ψ :=
   hom_ext_of_stalkₗ fun x ↦ by
-    let e := (TensorProduct.congr (wedgeStalkEquiv A x a) (wedgeStalkEquiv B x b)).trans
-      (tensorStalkEquiv D[a,A] D[b,B] x)
+    -- The types are written over the local ring of `X`, which acts on the stalks of `X.Modules`.
+    let eA : ⋀[X.presheaf.stalk x]^a (A.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+        (D[a,A]).presheaf.stalk x :=
+      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) A x a).symm
+    let eB : ⋀[X.presheaf.stalk x]^b (B.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+        (D[b,B]).presheaf.stalk x :=
+      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) B x b).symm
+    let t : (D[a,A]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[b,B]).presheaf.stalk x
+        ≃ₗ[X.presheaf.stalk x] (D[a,A] ⊗ D[b,B]).presheaf.stalk x :=
+      (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf D[a,A] D[b,B] x).symm
+    let e := (TensorProduct.congr eA eB).trans t
     refine (LinearMap.cancel_right e.surjective).1 (TensorProduct.ext ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ ?_)
     -- Represent the germs `v` and `w` by sections over a common affine open `U`.
-    obtain ⟨V, -, -, hxV, v, rfl⟩ := exists_isAffineOpen_germ_eq A v (Opens.mem_top x)
-    obtain ⟨U, hU, hUV, hx, w, rfl⟩ := exists_isAffineOpen_germ_eq B w hxV
-    rw [germ_restrict_family A hUV hx v]
-    have he := (congrArg₂ (fun s t ↦ tensorStalkEquiv D[a,A] D[b,B] x (s ⊗ₜ t))
-      (wedgeStalkEquiv_germ A hx fun i ↦ A.presheaf.map (homOfLE hUV).op (v i))
-      (wedgeStalkEquiv_germ B hx w)).trans (tensorStalkEquiv_germ hx _ _)
+    obtain ⟨V, -, -, hxV, v, hv⟩ := exists_isAffineOpen_germ_eq_family A x v (Opens.mem_top x)
+    obtain ⟨U, hU, hUV, hx, w, hw⟩ := exists_isAffineOpen_germ_eq_family B x w hxV
+    obtain rfl := funext hw
+    obtain rfl := funext fun i ↦ (A.presheaf.germ_res_apply (homOfLE hUV) x hx (v i)).trans (hv i)
+    have he := (congrArg₂ (fun y z ↦ t (y ⊗ₜ z))
+      (exteriorPowerStalkEquiv_symm_ιMulti_germ A hx fun i ↦ A.presheaf.map (homOfLE hUV).op (v i))
+      (exteriorPowerStalkEquiv_symm_ιMulti_germ B hx w)).trans
+        (tensorStalkEquiv_symm_tmul_germ _ _ _ hx)
     refine (congrArg (φ.stalkₗ x) he).trans (.trans ?_ (congrArg (ψ.stalkₗ x) he).symm)
     rw [Hom.stalkₗ_germ, Hom.stalkₗ_germ, h U hU]
 
@@ -163,26 +119,45 @@ theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} {a p q : ℕ}
           (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))))) :
     φ = ψ :=
   hom_ext_of_stalkₗ fun x ↦ by
-    let e₁ := (TensorProduct.congr (wedgeStalkEquiv A x a) (wedgeStalkEquiv P x p)).trans
-      (tensorStalkEquiv D[a,A] D[p,P] x)
-    let e := (TensorProduct.congr e₁ (wedgeStalkEquiv Q x q)).trans
-      (tensorStalkEquiv (D[a,A] ⊗ D[p,P]) D[q,Q] x)
+    -- As in `exteriorPower_tensor_hom_ext`, the types are written over the local ring of `X`.
+    let eA : ⋀[X.presheaf.stalk x]^a (A.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+        (D[a,A]).presheaf.stalk x :=
+      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) A x a).symm
+    let eP : ⋀[X.presheaf.stalk x]^p (P.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+        (D[p,P]).presheaf.stalk x :=
+      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) P x p).symm
+    let eQ : ⋀[X.presheaf.stalk x]^q (Q.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+        (D[q,Q]).presheaf.stalk x :=
+      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) Q x q).symm
+    let t₁ : (D[a,A]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[p,P]).presheaf.stalk x
+        ≃ₗ[X.presheaf.stalk x] (D[a,A] ⊗ D[p,P]).presheaf.stalk x :=
+      (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf D[a,A] D[p,P] x).symm
+    let t₂ : (D[a,A] ⊗ D[p,P]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[q,Q]).presheaf.stalk x
+        ≃ₗ[X.presheaf.stalk x] ((D[a,A] ⊗ D[p,P]) ⊗ D[q,Q]).presheaf.stalk x :=
+      (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf (D[a,A] ⊗ D[p,P]) D[q,Q] x).symm
+    let e := (TensorProduct.congr ((TensorProduct.congr eA eP).trans t₁) eQ).trans t₂
     refine (LinearMap.cancel_right e.surjective).1 (TensorProduct.ext (TensorProduct.ext ?_))
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w' ↦ ?_)
     -- Represent the germs `v`, `w` and `w'` by sections over a common affine open `U`.
-    obtain ⟨W, -, -, hxW, v, rfl⟩ := exists_isAffineOpen_germ_eq A v (Opens.mem_top x)
-    obtain ⟨V, -, hVW, hxV, w, rfl⟩ := exists_isAffineOpen_germ_eq P w hxW
-    obtain ⟨U, hU, hUV, hx, w', rfl⟩ := exists_isAffineOpen_germ_eq Q w' hxV
-    rw [germ_restrict_family A (hUV.trans hVW) hx v, germ_restrict_family P hUV hx w]
-    have he₁ := (congrArg₂ (fun s t ↦ tensorStalkEquiv D[a,A] D[p,P] x (s ⊗ₜ t))
-      (wedgeStalkEquiv_germ A hx fun i ↦ A.presheaf.map (homOfLE (hUV.trans hVW)).op (v i))
-      (wedgeStalkEquiv_germ P hx fun i ↦ P.presheaf.map (homOfLE hUV).op (w i))).trans
-        (tensorStalkEquiv_germ hx _ _)
-    have he := (congrArg₂ (fun s t ↦ tensorStalkEquiv (D[a,A] ⊗ D[p,P]) D[q,Q] x (s ⊗ₜ t)) he₁
-      (wedgeStalkEquiv_germ Q hx w')).trans (tensorStalkEquiv_germ hx _ _)
+    obtain ⟨W, -, -, hxW, v, hv⟩ := exists_isAffineOpen_germ_eq_family A x v (Opens.mem_top x)
+    obtain ⟨V, -, hVW, hxV, w, hw⟩ := exists_isAffineOpen_germ_eq_family P x w hxW
+    obtain ⟨U, hU, hUV, hx, w', hw'⟩ := exists_isAffineOpen_germ_eq_family Q x w' hxV
+    obtain rfl := funext hw'
+    obtain rfl := funext fun i ↦ (P.presheaf.germ_res_apply (homOfLE hUV) x hx (w i)).trans (hw i)
+    obtain rfl := funext fun i ↦
+      (A.presheaf.germ_res_apply (homOfLE (hUV.trans hVW)) x hx (v i)).trans (hv i)
+    have he₁ := (congrArg₂ (fun y z ↦ t₁ (y ⊗ₜ z))
+      (exteriorPowerStalkEquiv_symm_ιMulti_germ A hx fun i ↦
+        A.presheaf.map (homOfLE (hUV.trans hVW)).op (v i))
+      (exteriorPowerStalkEquiv_symm_ιMulti_germ P hx fun i ↦
+        P.presheaf.map (homOfLE hUV).op (w i))).trans
+        (tensorStalkEquiv_symm_tmul_germ _ _ _ hx)
+    have he := (congrArg₂ (fun y z ↦ t₂ (y ⊗ₜ z)) he₁
+      (exteriorPowerStalkEquiv_symm_ιMulti_germ Q hx w')).trans
+        (tensorStalkEquiv_symm_tmul_germ (D[a,A] ⊗ D[p,P]) _ _ hx)
     refine (congrArg (φ.stalkₗ x) he).trans (.trans ?_ (congrArg (ψ.stalkₗ x) he).symm)
     rw [Hom.stalkₗ_germ, Hom.stalkₗ_germ, h U hU]
 
-end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+end AlgebraicGeometry.Scheme.Modules

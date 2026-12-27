@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
+import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Tensor
 import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
-import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Tensor
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -63,18 +63,6 @@ local notation "D[" d "," A "]" =>
 local notation "D'[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower Y.sheaf d) A : Y.Modules)
 
-/-- For a commutative square `α ≫ b = g^* a ≫ β`, applying `a` to sections before pulling them back
-and applying `β` is pulling them back and applying `α` and `b`. -/
-private theorem app_comp_pullbackSections_comp {A B : X.Modules} {A' B' : Y.Modules} {a : A ⟶ B}
-    {b : A' ⟶ B'} {α : (Scheme.Modules.pullback g).obj A ⟶ A'}
-    {β : (Scheme.Modules.pullback g).obj B ⟶ B'} (h : α ≫ b = (Scheme.Modules.pullback g).map a ≫ β)
-    {U : X.Opens} {ι : Type*} (m : ι → Γ(A, U)) :
-    β.app (g ⁻¹ᵁ U) ∘ g.pullbackSections B U ∘ a.app U ∘ m =
-      b.app (g ⁻¹ᵁ U) ∘ α.app (g ⁻¹ᵁ U) ∘ g.pullbackSections A U ∘ m := funext fun k ↦ by
-  simp only [Function.comp_apply, ← ConcreteCategory.comp_apply (α.app (g ⁻¹ᵁ U)),
-    ← Hom.comp_app, h]
-  rw [Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Hom.pullbackSections_naturality]
-
 variable {n r : ℕ} {E : FixedRank X n} {G : FixedRank X r} {M : X.Modules}
   {f : E.obj.obj ⟶ M} {q : M ⟶ G.obj.obj} {hz : f ≫ q = 0}
   {E' : FixedRank Y n} {G' : FixedRank Y r} {M' : Y.Modules}
@@ -125,11 +113,11 @@ theorem pullback_map_exteriorPowerShortExactIso_hom
     (congrArg₂ (fun a b ↦ tmulRight D'[n,E'.obj.obj] a b)
       ((pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk φ₃ U _).trans (congrArg
         (fun u ↦ G'.obj.obj.exteriorPowerSections (g ⁻¹ᵁ U) r (ModuleCat.exteriorPower.mk u))
-          (app_comp_pullbackSections_comp g h₂₃ z)))
+          (g.app_comp_pullbackSections_comp h₂₃ z)))
       (pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk φ₁ U _)))
   have happ : φ₂.app (g ⁻¹ᵁ U) ∘ g.pullbackSections M U ∘ Fin.append (f.app U ∘ v) z =
       Fin.append (f'.app (g ⁻¹ᵁ U) ∘ v') z' := by
-    rw [Fin.comp_append, Fin.comp_append, app_comp_pullbackSections_comp g h₁₂ v]
+    rw [Fin.comp_append, Fin.comp_append, g.app_comp_pullbackSections_comp h₁₂ v]
   exact (hl.trans (congrArg (fun u ↦ M'.exteriorPowerSections (g ⁻¹ᵁ U) (n + r)
     (ModuleCat.exteriorPower.mk u)) happ)).trans
       ((congrArg ((exteriorPowerShortExactIso h').hom.app (g ⁻¹ᵁ U)) hr).trans
