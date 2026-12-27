@@ -30,9 +30,11 @@ open Set Filter Topology
 namespace TauCeti.CompressibleEuler.EquationOfState
 
 /-- **The boundary of a development is future causal.** Suppose the development is locally
-given by `φ < 0` at a boundary point after the initial time. If the sound speed and velocity
-have limits `c > 0` and `v` from inside, then `∂ₜφ + v · ∇φ ≥ c ‖∇φ‖` there. For a regular
-defining function this says that the outward conormal is future causal. -/
+given by `φ < 0` at a boundary point `q` after the initial time, and the sound speed and velocity
+have limits `c > 0` and `v` from inside. If `φ` is differentiable at `q`, then
+`∂ₜφ + v · ∇φ ≥ c ‖∇φ‖` there. For a regular defining function this says that the outward
+conormal is future causal. If `φ` is not differentiable at `q`, then `fderiv ℝ φ q` is zero
+and the formal inequality reduces to `0 ≤ 0`. -/
 theorem boundary_futureCausal {n : ℕ} (e : EquationOfState) {t₀ : ℝ}
     {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {S : Set (EuclideanSpace ℝ (Fin n))}
     {Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
