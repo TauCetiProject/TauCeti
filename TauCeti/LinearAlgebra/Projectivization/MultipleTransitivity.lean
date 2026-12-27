@@ -51,6 +51,8 @@ representatives, which such a group preserves (`Projectivization.independent_smu
 * `Projectivization.instIsMultiplyPretransitiveGLOne`,
   `Projectivization.instIsMultiplyPretransitiveGLTwo`: `GL ι K` acts `1`- and `2`-transitively on
   the projective space of `ι → K`.
+* `Projectivization.instIsPretransitiveGL`: `GL ι K` acts transitively on the projective space
+  of `ι → K`.
 * `TauCeti.Projectivization.stabilizer_zeroEmbedding`: the stabilizer of `(0)` is the Borel
   subgroup of upper triangular matrices.
 * `TauCeti.Projectivization.stabilizer_inftyZeroEmbedding`: the stabilizer of `(∞, 0)` is the
@@ -128,6 +130,12 @@ instance instIsMultiplyPretransitiveGLTwo {ι : Type*} [Fintype ι] [DecidableEq
 instance instIsMultiplyPretransitiveGLOne {ι : Type*} [Fintype ι] [DecidableEq ι] :
     MulAction.IsMultiplyPretransitive (GL ι K) (ℙ K (ι → K)) 1 :=
   MulAction.is_one_pretransitive_iff.2 MulAction.isPretransitive_of_is_two_pretransitive
+
+/-- **`GL ι K` acts transitively on projective space**: any point is carried to any other by an
+invertible matrix. -/
+instance instIsPretransitiveGL {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    MulAction.IsPretransitive (GL ι K) (ℙ K (ι → K)) :=
+  MulAction.isPretransitive_of_is_two_pretransitive
 
 /-- **The stabilizer of three distinct points is the centre**: an invertible matrix fixes an
 ordered triple of pairwise distinct points of the projective line exactly when it is scalar. -/

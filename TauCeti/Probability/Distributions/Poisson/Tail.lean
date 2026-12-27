@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 public import TauCeti.Probability.Cdf
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -72,20 +74,9 @@ smaller by the Poisson mass `exp (-r) * r ^ (n + 1) / (n + 1)!` of that atom. -/
 theorem poissonMeasure_real_tail_succ (r : ℝ≥0) (n : ℕ) :
     Po(r).real {k | n + 1 < k} =
       Po(r).real {k | n < k} - exp (-(r : ℝ)) * (r : ℝ) ^ (n + 1) / (n + 1)! := by
-  have hsplit : ({n + 1} : Set ℕ) ∪ {k | n + 1 < k} = {k | n < k} := by
-    ext k
-    simp only [mem_union, mem_singleton_iff, mem_ofPred_eq]
-    omega
-  have hdisj : Disjoint ({n + 1} : Set ℕ) {k | n + 1 < k} := by
-    rw [Set.disjoint_left]
-    intro k hk hk'
-    rw [mem_singleton_iff] at hk
-    rw [mem_ofPred_eq] at hk'
-    omega
-  have hunion := measureReal_union (μ := Po(r)) hdisj .of_discrete
-  rw [hsplit, poissonMeasure_real_singleton] at hunion
-  rw [hunion]
-  ring
+  have h := Measure.measureReal_Ici_eq_singleton_add_Ioi Po(r) (n + 1)
+  rw [Ici_add_one_eq_Ioi, poissonMeasure_real_singleton] at h
+  exact eq_sub_of_add_eq' h.symm
 
 /-- A Poisson law of rate `r` puts mass `1 - exp (-r)` on the positive integers: only the atom at
 `0` is left out. -/
