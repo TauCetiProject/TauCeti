@@ -11,6 +11,7 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -117,11 +118,11 @@ theorem _root_.Summable.seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜
     Summable (seriesHasseDerivTerm a α μ j) := by
   apply (summable_nat_add_iff (j + 1)).mp
   simp_rw [seriesHasseDerivTerm_succ_relation]
-  have hs := (((summable_nat_add_iff (j + 1)).mpr h).mul_left ((μ - α) * (j + 1 : 𝕜))).norm
-  refine (hs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun k ↦ ?_).of_norm
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  have hs := ((summable_nat_add_iff (j + 1)).mpr h).mul_left ((μ - α) * (j + 1 : 𝕜))
+  refine hs.smul_of_norm_bounded (M := 1) fun k ↦ ?_
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
   have hk : 1 ≤ (k : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg k)
-  exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ hk)
+  exact inv_le_one_of_one_le₀ hk
 
 /-- If the original series terms tend to zero at a point, its distance to the centre is at
 most the scalar radius of convergence. -/
@@ -132,21 +133,6 @@ theorem _root_.Filter.Tendsto.le_radius_ofScalars_of_seriesHasseDerivTerm_zero {
   apply (FormalMultilinearSeries.ofScalars 𝕜 a).le_radius_of_tendsto (l := 0)
   simpa only [seriesHasseDerivTerm_zero_order, FormalMultilinearSeries.ofScalars_norm, coe_nnNorm,
     norm_mul, norm_pow, norm_zero] using h.norm
-
-private theorem summable_conditional_nat_add_iff {G : Type*} [AddCommGroup G]
-    [TopologicalSpace G] [IsTopologicalAddGroup G] {f : ℕ → G} (k : ℕ) :
-    Summable (fun n ↦ f (n + k)) (conditional ℕ) ↔ Summable f (conditional ℕ) := by
-  have hsum (n : ℕ) : (∑ i ∈ Finset.range n, f (i + k)) =
-      (∑ i ∈ Finset.range (n + k), f i) - ∑ i ∈ Finset.range k, f i := by
-    simpa only [Nat.add_comm k] using (Finset.sum_range_add_sub_sum_range f k n).symm
-  simp_rw [summable_conditional_nat_iff, hsum]
-  constructor
-  · rintro ⟨v, hv⟩
-    refine ⟨v + ∑ i ∈ Finset.range k, f i, (tendsto_add_atTop_iff_nat k).mp ?_⟩
-    simpa only [sub_add_cancel] using hv.add_const (∑ i ∈ Finset.range k, f i)
-  · rintro ⟨v, hv⟩
-    exact ⟨v - ∑ i ∈ Finset.range k, f i,
-      ((tendsto_add_atTop_iff_nat k).mpr hv).sub_const _⟩
 
 /-- Convergence of ordinary partial sums of the termwise derivative of order `j + 1`
 implies convergence at order `j`. -/

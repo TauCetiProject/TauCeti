@@ -46,6 +46,8 @@ or sums over `ℕ` to ordinary ones.
   `TauCeti.multipliable_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
   multipliable (summable) for `SummationFilter.conditional ℕ` exactly when its partial products
   (sums) over `Finset.range N` converge, with the same limit.
+* `TauCeti.multipliable_conditional_nat_add_iff`, `TauCeti.summable_conditional_nat_add_iff`:
+  deleting a finite prefix preserves convergence of partial products (sums) over `ℕ`.
 * `TauCeti.tprod_Ioi_eq_tprod_nat_add`, `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail
   `∏_{m > n} f m` (`∑_{m > n} f m`) is the product (sum) of the family shifted by `n + 1`.
 * `Multipliable.prod_Icc_mul_tprod_nat_add`, `Summable.sum_Icc_add_tsum_nat_add`: a family over
@@ -152,6 +154,26 @@ theorem multipliable_conditional_nat_iff {α : Type*} [CommMonoid α] [Topologic
     {f : ℕ → α} : Multipliable f (SummationFilter.conditional ℕ) ↔
       ∃ a, Filter.Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
   exists_congr fun _ ↦ hasProd_conditional_nat_iff
+
+/-- A sequence in a topological commutative group is conditionally multipliable if and only if
+its tail starting at `k` is conditionally multipliable. -/
+@[to_additive /-- A sequence in a topological additive commutative group is conditionally summable
+if and only if its tail starting at `k` is conditionally summable. -/]
+theorem multipliable_conditional_nat_add_iff {G : Type*} [CommGroup G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {f : ℕ → G} (k : ℕ) :
+    Multipliable (fun n ↦ f (n + k)) (SummationFilter.conditional ℕ) ↔
+      Multipliable f (SummationFilter.conditional ℕ) := by
+  have hprod (n : ℕ) : (∏ i ∈ Finset.range n, f (i + k)) =
+      (∏ i ∈ Finset.range (n + k), f i) / ∏ i ∈ Finset.range k, f i := by
+    simpa only [Nat.add_comm k] using (Finset.prod_range_add_div_prod_range f k n).symm
+  simp_rw [multipliable_conditional_nat_iff, hprod]
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨v * ∏ i ∈ Finset.range k, f i, (Filter.tendsto_add_atTop_iff_nat k).mp ?_⟩
+    simpa only [div_mul_cancel] using hv.mul_const (∏ i ∈ Finset.range k, f i)
+  · rintro ⟨v, hv⟩
+    exact ⟨v / ∏ i ∈ Finset.range k, f i,
+      ((Filter.tendsto_add_atTop_iff_nat k).mpr hv).div_const' _⟩
 
 /-- A product over the natural numbers greater than `n` is the product of the family shifted by
 `n + 1`. -/
