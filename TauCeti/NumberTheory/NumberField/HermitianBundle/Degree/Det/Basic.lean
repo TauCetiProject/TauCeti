@@ -123,18 +123,15 @@ variable {K : Type u} [Field K] [NumberField K]
 /-- **Isometric bundles have the same degree**: an isometry `Ē ≅ F` induces an isometry
 `det Ē ≅ det F` of the determinant lines. -/
 theorem degree_eq {Ē : HermitianBundle.{u, v} K} {F : HermitianBundle.{u, w} K}
-    (e : IsometryEquiv Ē.metric F.metric) : Ē.degree = F.degree := by
-  have hrank : Ē.rank = F.rank := by
-    rw [HermitianBundle.rank_def, HermitianBundle.rank_def]
-    exact e.toLinearEquiv.finrank_eq
-  exact Ē.degree_eq_lineDegree_of_isometryEquiv
-    ((e.exteriorPower Ē.rank).trans (F.metric.isometryEquivExteriorPowerOfEq hrank))
+    (e : IsometryEquiv Ē.metric F.metric) : Ē.degree = F.degree :=
+  Ē.degree_eq_lineDegree_of_isometryEquiv
+    ((e.exteriorPower Ē.rank).trans (F.metric.isometryEquivExteriorPowerOfEq e.rank_eq))
 
 /-- **Isometric bundles have the same normalized slope**. -/
 theorem normalizedSlope_eq {Ē : HermitianBundle.{u, v} K} {F : HermitianBundle.{u, w} K}
     (e : IsometryEquiv Ē.metric F.metric) : Ē.normalizedSlope = F.normalizedSlope := by
   simp only [HermitianBundle.normalizedSlope_def, HermitianBundle.normalizedDegree_def,
-    HermitianBundle.rank_def, e.degree_eq, e.toLinearEquiv.finrank_eq]
+    e.degree_eq, e.rank_eq]
 
 end HermitianMetric.IsometryEquiv
 
