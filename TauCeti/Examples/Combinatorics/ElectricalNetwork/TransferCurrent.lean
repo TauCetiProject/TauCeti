@@ -250,7 +250,7 @@ theorem voltage_weightedTriangle_zero_two :
   · norm_num [Fin.sum_univ_three, weightedTriangle_cond]
 
 /-- The three edges `(0, 1)`, `(1, 2)` and `(0, 2)` of the triangle. -/
-def edgesTriangle : Fin 3 → Fin 3 × Fin 3 :=
+@[expose] def edgesTriangle : Fin 3 → Fin 3 × Fin 3 :=
   ![(0, 1), (1, 2), (0, 2)]
 
 /-- **The transfer-current matrix of the weighted triangle**: for the edges `(0, 1)`, `(1, 2)`

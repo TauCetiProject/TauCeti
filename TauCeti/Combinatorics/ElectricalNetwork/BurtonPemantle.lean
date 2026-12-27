@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
 import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
-import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker.Determinantal
 
@@ -43,8 +42,8 @@ it contains `S₂`.
 * `TauCeti.ElectricalNetwork.ust_real_mem`: the edge probabilities `P(e ∈ T) = Y(e, e)`.
 * `TauCeti.ElectricalNetwork.ust_real_mem_and_mem`: the case of two edges,
   `P(e, f ∈ T) = P(e ∈ T) P(f ∈ T) - Y(e, f) Y(f, e)`.
-* `TauCeti.ElectricalNetwork.two_mul_sum_ust_real_mem`: Foster's sum `∑ₑ c(e) R(e)` is the expected
-  number of edges of the tree.
+* `TauCeti.ElectricalNetwork.ust_real_mem_and_mem_and_mem`: the case of three edges, as a `3 × 3`
+  determinant.
 * `TauCeti.ElectricalNetwork.ust_real_union_subset_le`: disjoint edge sets are negatively
   correlated, on every network.
 
@@ -292,29 +291,6 @@ theorem ust_real_notMem (hN : N.graph.Connected) (e : V × V) :
   have := N.isProbabilityMeasure_ust hN
   rw [← ust_real_mem, ← probReal_compl_eq_one_sub (Set.toFinite _).measurableSet, Set.compl_ofPred]
 
-/-- **Foster's sum through the weighted uniform spanning tree.** The sum of `c(e) R(e)` over the
-edges `e`, written as a sum over ordered pairs of vertices in which every edge appears twice, is
-twice the sum of the probabilities that the weighted uniform spanning tree contains the edge `e`. On
-a connected network on `n` vertices the latter sum is `n - 1`
-(`TauCeti.ElectricalNetwork.sum_ust_real_mem`), which is Foster's theorem. No connectivity is needed
-here: on a disconnected network both sides are `0`. -/
-theorem two_mul_sum_ust_real_mem [DecidableRel N.graph.Adj] :
-    2 * ∑ e ∈ N.graph.edgeFinset, N.ust.real {T | e ∈ T} =
-      ∑ x, ∑ y, N.cond x y * N.effResistance x y := by
-  classical
-  have hcond (x y : V) : N.cond x y * N.effResistance x y =
-      if N.graph.Adj x y then N.ust.real {T | s(x, y) ∈ T} else 0 := by
-    split_ifs with h
-    · rw [N.ust_real_mem (x, y), transferCurrent_self]
-    · rcases eq_or_ne x y with rfl | hxy
-      · simp
-      · rw [N.cond_eq_zero_of_not_adj hxy h, zero_mul]
-  simp only [hcond]
-  rw [← N.graph.sum_sum_ite_adj_div_two_eq_sum_edgeFinset
-    (g := fun x y => N.ust.real {T | s(x, y) ∈ T}) (fun x y _ => by rw [Sym2.eq_swap])
-    fun _ _ _ => .inl rfl]
-  ring
-
 /-- **Two edges of the weighted uniform spanning tree.** For ordered pairs `e` and `f` with
 distinct underlying unordered pairs, `P(e, f ∈ T) = P(e ∈ T) P(f ∈ T) - Y(e, f) Y(f, e)`. No
 connectivity is needed: on a disconnected network both sides are `0`. -/
@@ -327,6 +303,21 @@ theorem ust_real_mem_and_mem {e f : V × V} (hef : s(e.1, e.2) ≠ s(f.1, f.2)) 
       fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
     simpa [Fin.forall_fin_two, det_fin_two, ust_real_mem] using h
   · simp [N.ust_eq_zero_of_not_connected hN, N.transferCurrent_eq_zero_of_not_connected hN]
+
+/-- **Three edges of the weighted uniform spanning tree.** For ordered pairs `e`, `f` and `g` with
+distinct underlying unordered pairs, the probability that the tree contains all three is the
+determinant of their transfer-current matrix. No connectivity is needed: on a disconnected network
+both sides are `0`. -/
+theorem ust_real_mem_and_mem_and_mem {e f g : V × V} (hef : s(e.1, e.2) ≠ s(f.1, f.2))
+    (heg : s(e.1, e.2) ≠ s(g.1, g.2)) (hfg : s(f.1, f.2) ≠ s(g.1, g.2)) :
+    N.ust.real {T | s(e.1, e.2) ∈ T ∧ s(f.1, f.2) ∈ T ∧ s(g.1, g.2) ∈ T} =
+      (Matrix.of fun i j => N.transferCurrent (![e, f, g] i) (![e, f, g] j)).det := by
+  by_cases hN : N.graph.Connected
+  · have h := N.ust_real_forall_mem_eq_det hN (e := ![e, f, g]) fun i j h => by
+      fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
+    simpa [Fin.forall_fin_succ] using h
+  · simp [N.ust_eq_zero_of_not_connected hN, N.transferCurrent_eq_zero_of_not_connected hN,
+      det_fin_three]
 
 /-- **Negative correlation of disjoint edge sets.** On every network, for disjoint finite sets `S₁`
 and `S₂` of unordered pairs, the probability that the weighted uniform spanning tree contains

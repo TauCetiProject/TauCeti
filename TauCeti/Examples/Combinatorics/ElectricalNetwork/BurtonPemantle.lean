@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.BurtonPemantle
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
 
@@ -42,16 +41,6 @@ namespace TauCeti.Examples.ElectricalNetworkBurtonPemantle
 open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkTransferCurrent
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- The transfer-current theorem for three distinct edges. -/
-private theorem ust_real_mem_and_mem_and_mem {N : ElectricalNetwork V} (hN : N.graph.Connected)
-    {e f g : V × V} (hef : s(e.1, e.2) ≠ s(f.1, f.2)) (heg : s(e.1, e.2) ≠ s(g.1, g.2))
-    (hfg : s(f.1, f.2) ≠ s(g.1, g.2)) :
-    N.ust.real {T | s(e.1, e.2) ∈ T ∧ s(f.1, f.2) ∈ T ∧ s(g.1, g.2) ∈ T} =
-      (Matrix.of fun i j => N.transferCurrent (![e, f, g] i) (![e, f, g] j)).det := by
-  have h := N.ust_real_forall_mem_eq_det hN (e := ![e, f, g]) fun i j h => by
-    fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
-  simpa [Fin.forall_fin_succ] using h
 
 /-! ### Unit complete graphs -/
 
@@ -154,7 +143,7 @@ theorem ust_complete_fin_four_disjoint :
 theorem ust_complete_fin_four_star :
     (⊤ : SimpleGraph (Fin 4)).unitNetwork.ust.real
         {T | s(0, 1) ∈ T ∧ s(0, 2) ∈ T ∧ s(0, 3) ∈ T} = 1 / 16 := by
-  rw [ust_real_mem_and_mem_and_mem (e := (0, 1)) (f := (0, 2)) (g := (0, 3)) (by simp)
+  rw [ust_real_mem_and_mem_and_mem _ (e := (0, 1)) (f := (0, 2)) (g := (0, 3))
     (by decide) (by decide) (by decide), Matrix.det_fin_three]
   norm_num [transferCurrent_complete]
 
@@ -162,7 +151,7 @@ theorem ust_complete_fin_four_star :
 theorem ust_complete_fin_four_path :
     (⊤ : SimpleGraph (Fin 4)).unitNetwork.ust.real
         {T | s(0, 1) ∈ T ∧ s(1, 2) ∈ T ∧ s(2, 3) ∈ T} = 1 / 16 := by
-  rw [ust_real_mem_and_mem_and_mem (e := (0, 1)) (f := (1, 2)) (g := (2, 3)) (by simp)
+  rw [ust_real_mem_and_mem_and_mem _ (e := (0, 1)) (f := (1, 2)) (g := (2, 3))
     (by decide) (by decide) (by decide), Matrix.det_fin_three]
   norm_num [transferCurrent_complete]
 
@@ -171,7 +160,7 @@ tree with probability `0`. -/
 theorem ust_complete_fin_four_triangle :
     (⊤ : SimpleGraph (Fin 4)).unitNetwork.ust.real
         {T | s(0, 1) ∈ T ∧ s(1, 2) ∈ T ∧ s(0, 2) ∈ T} = 0 := by
-  rw [ust_real_mem_and_mem_and_mem (e := (0, 1)) (f := (1, 2)) (g := (0, 2)) (by simp)
+  rw [ust_real_mem_and_mem_and_mem _ (e := (0, 1)) (f := (1, 2)) (g := (0, 2))
     (by decide) (by decide) (by decide), Matrix.det_fin_three]
   norm_num [transferCurrent_complete]
 
@@ -185,8 +174,9 @@ theorem ust_weightedTriangle_mem :
         weightedTriangle.ust.real {T | s(0, 2) ∈ T} = 9 / 11 := by
   rw [weightedTriangle.ust_real_mem (0, 1), weightedTriangle.ust_real_mem (1, 2),
     weightedTriangle.ust_real_mem (0, 2)]
-  norm_num [transferCurrent_apply, voltage_weightedTriangle_zero_one,
-    voltage_weightedTriangle_one_two, voltage_weightedTriangle_zero_two, weightedTriangle_cond]
+  have h := congrFun₂ transferCurrent_weightedTriangle
+  exact ⟨by simpa [edgesTriangle] using h 0 0, by simpa [edgesTriangle] using h 1 1,
+    by simpa [edgesTriangle] using h 2 2⟩
 
 /-- **Foster's theorem on the weighted triangle**: the edge probabilities `5/11`, `8/11` and `9/11`
 add up to `2`, the number of edges of a spanning tree. -/
@@ -202,19 +192,17 @@ probability `2/11`. -/
 theorem ust_weightedTriangle_zero_one_one_two :
     weightedTriangle.ust.real {T | s(0, 1) ∈ T ∧ s(1, 2) ∈ T} = 2 / 11 := by
   obtain ⟨h₁, h₂⟩ := transferCurrent_weightedTriangle_zero_one_one_two
-  rw [ust_real_mem_and_mem _ (e := (0, 1)) (f := (1, 2)) (by decide), ust_real_mem, ust_real_mem,
-    h₁, h₂]
-  norm_num [transferCurrent_apply, voltage_weightedTriangle_zero_one,
-    voltage_weightedTriangle_one_two, weightedTriangle_cond]
+  obtain ⟨p₁, p₂, -⟩ := ust_weightedTriangle_mem
+  rw [ust_real_mem_and_mem _ (e := (0, 1)) (f := (1, 2)) (by decide), p₁, p₂, h₁, h₂]
+  norm_num
 
 /-- The three edges of the weighted triangle form a cycle, and lie together in the weighted uniform
 spanning tree with probability `0`. -/
 theorem ust_weightedTriangle_cycle :
     weightedTriangle.ust.real {T | s(0, 1) ∈ T ∧ s(1, 2) ∈ T ∧ s(0, 2) ∈ T} = 0 := by
-  rw [ust_real_mem_and_mem_and_mem (e := (0, 1)) (f := (1, 2)) (g := (0, 2))
-    ⟨weightedTriangle_preconnected⟩ (by decide) (by decide) (by decide), Matrix.det_fin_three]
-  norm_num [transferCurrent_apply, voltage_weightedTriangle_zero_one,
-    voltage_weightedTriangle_one_two, voltage_weightedTriangle_zero_two, weightedTriangle_cond]
+  rw [ust_real_mem_and_mem_and_mem _ (e := (0, 1)) (f := (1, 2)) (g := (0, 2))
+    (by decide) (by decide) (by decide)]
+  simpa [edgesTriangle] using det_transferCurrent_weightedTriangle
 
 /-- The bridge `23` of the triangle with a pendant edge lies in the uniform spanning tree with
 probability `1`. -/
