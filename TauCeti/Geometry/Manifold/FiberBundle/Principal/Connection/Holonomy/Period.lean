@@ -21,11 +21,15 @@ line integral
 
 of `b` along the horizontal lift `L_p` of `γ` through `p`
 (`TauCeti.PrincipalBundle.horizontalPeriod`). If `p` lies outside the starting fibre, the lift
-is constant and the period vanishes. When `γ` is a loop and `b` is a tensorial one-form
+is constant and the period vanishes
+(`TauCeti.PrincipalBundle.horizontalPeriod_eq_zero_of_proj_ne`). Periods also vanish if the
+group model is incomplete (`TauCeti.PrincipalBundle.horizontalPeriod_eq_zero_of_not_completeSpace`).
+When `γ` is a loop and `b` is a tensorial one-form
 with `d_A b = 0`, a first-order deformation of a flat connection, these periods are how the de Rham
 class of `b` is compared with group cocycles of the holonomy representation, in the description of
 the first-order deformations of flat connections by their holonomies. This file proves the
-algebraic laws of the periods, which hold for every connection and every path.
+algebraic laws of the periods for `C²` paths, including the case of an incomplete group model,
+and evaluates periods of covariant derivatives when the model is complete.
 
 * **Change of the point of the fibre.** For an Ad-equivariant one-form `b` the period at `p · g` is
   `Ad(g⁻¹)` of the period based at `p`
@@ -39,8 +43,9 @@ algebraic laws of the periods, which hold for every connection and every path.
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_trans`). If `γ u = γ s` as well,
   the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`
   (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`).
-* **Covariant derivatives.** Along a horizontal curve `A` vanishes, so `d_A ξ = dξ + [A, ξ]`
-  integrates to the change of `ξ`: the period of `d_A ξ` is `ξ(L_p(t)) - ξ(p)`
+* **Covariant derivatives.** Suppose the group model is complete. Along a horizontal curve
+  `A` vanishes, so `d_A ξ = dξ + [A, ξ]` integrates to the change of `ξ`. The period of `d_A ξ`
+  is `ξ(L_p(t)) - ξ(p)`
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_gaugeCovariantDeriv`). For a
   tensorial zero-form `ξ`, a section of the adjoint bundle, and a loop, this is the group
   coboundary `Ad(hol⁻¹) ξ(p) - ξ(p)`
@@ -126,11 +131,22 @@ theorem horizontalPeriod_neg (A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace 
     horizontalPeriod A (-b) γ s t p = -horizontalPeriod A b γ s t p :=
   pathIntegral_neg b.val _ s t
 
+variable {A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+  {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
+
+/-- An incomplete target makes the horizontal period vanish, as for any interval integral. -/
+theorem horizontalPeriod_eq_zero_of_not_completeSpace (hc : ¬CompleteSpace EG) :
+    horizontalPeriod A b γ s t p = 0 := by
+  rw [horizontalPeriod_def, pathIntegral_def, intervalIntegral.integral_of_not_completeSpace hc]
+
+/-- Outside the prescribed initial fibre the lift is constant, so its period vanishes. -/
+theorem horizontalPeriod_eq_zero_of_proj_ne (hp : proj G P p ≠ γ s) :
+    horizontalPeriod A b γ s t p = 0 := by
+  rw [horizontalPeriod_def, horizontalLift_of_proj_ne A γ s p hp, pathIntegral_const_curve]
+
 namespace IsConnectionForm
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  {A b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B} {s t u : ℝ}
-  {p : ManifoldTotalSpace G P}
 
 /-- The horizontal lift of a `C²` path is `C¹`. -/
 private theorem contMDiff_one_horizontalLift [CompleteSpace EG] (hA : IsConnectionForm A)
@@ -138,8 +154,9 @@ private theorem contMDiff_one_horizontalLift [CompleteSpace EG] (hA : IsConnecti
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) 1 (horizontalLift A γ s p) :=
   hA.contMDiff_horizontalLift (n := 1) (hγ.of_le (by norm_cast))
 
-/-- A smooth one-form evaluated on the velocity of a horizontal lift is interval integrable. -/
-private theorem intervalIntegrable_apply_curveVelocity_horizontalLift [CompleteSpace EG]
+/-- When the group model is complete, a smooth one-form evaluated on the velocity of the
+horizontal lift of a `C²` path is interval integrable. -/
+theorem intervalIntegrable_apply_curveVelocity_horizontalLift [CompleteSpace EG]
     (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (t u : ℝ) :
@@ -156,9 +173,7 @@ theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff
     horizontalPeriod A b γ s t p + horizontalPeriod A b γ t u (horizontalLift A γ s p t) =
       horizontalPeriod A b γ s u p := by
   by_cases hc : CompleteSpace EG
-  case neg =>
-    simp [horizontalPeriod_def, pathIntegral_def,
-      intervalIntegral.integral_of_not_completeSpace hc]
+  case neg => simp [horizontalPeriod_eq_zero_of_not_completeSpace hc]
   rw [horizontalPeriod_def, horizontalPeriod_def, horizontalPeriod_def,
     hA.horizontalLift_horizontalLift hp t]
   exact pathIntegral_add_adjacent
@@ -185,8 +200,7 @@ theorem horizontalPeriod_op_smul (g : G) (t : ℝ) :
     hA.horizontalLift_op_smul, Lie.adjointContinuousLinearMap_eq_coe,
     ContinuousLinearEquiv.coe_coe]
   refine (intervalIntegral.integral_congr fun τ _ ↦ ?_).trans (e.intervalIntegral_comp_comm _)
-  have hd : MDifferentiable (IB.prod IG) (IB.prod IG) fun y : ManifoldTotalSpace G P ↦ op g • y :=
-    (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g)).mdifferentiable one_ne_zero
+  have hd := (hA.isEhresmannConnectionHom_op_smul g).mdifferentiable
   rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y),
     Manifold.curveVelocity_map (hd _) (mdifferentiable_horizontalLift A γ s p τ)]
   simpa only [Matrix.vec_single_eq_const, Lie.adjointContinuousLinearMap_eq_coe,
@@ -204,8 +218,8 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hts : �
         (horizontalPeriod A b γ t u p : EG) := by
   by_cases hp : proj G P p = γ s
   case neg =>
-    simp only [horizontalPeriod_def, horizontalLift_of_proj_ne A γ s p hp,
-      horizontalLift_of_proj_ne A γ t p (fun h ↦ hp (h.trans hts)), pathIntegral_const_curve,
+    have hp' : proj G P p ≠ γ t := fun h ↦ hp (h.trans hts)
+    simp only [horizontalPeriod_eq_zero_of_proj_ne hp, horizontalPeriod_eq_zero_of_proj_ne hp',
       sub_zero]
     exact (map_zero _).symm
   rw [← hA.horizontalPeriod_add_adjacent hγ hp b t u, add_sub_cancel_left,
@@ -225,8 +239,7 @@ def horizontalPeriodₗ (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ
     by_cases hc : CompleteSpace EG
     · simpa only [horizontalPeriod_def, pathIntegralₗ_apply] using
         map_add (pathIntegralₗ (hA.contMDiff_one_horizontalLift (s := s) (p := p) hγ) s t) b b'
-    · simp [horizontalPeriod_def, pathIntegral_def,
-        intervalIntegral.integral_of_not_completeSpace hc]
+    · simp [horizontalPeriod_eq_zero_of_not_completeSpace hc]
   map_smul' c b := horizontalPeriod_smul A b c γ s t p
 
 /-- The bundled horizontal period evaluates to the horizontal period of the form. -/
@@ -254,9 +267,10 @@ theorem horizontalPeriod_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ
 
 variable [CompleteSpace EG]
 
-/-- **Horizontal periods of covariant derivatives.** For a `C²` path and a `𝔤`-valued function
-`ξ` on the total space, the horizontal period of `d_A ξ = dξ + [A, ξ]` is the change of `ξ` along
-the horizontal lift, `ξ(L_p(t)) - ξ(p)`: the connection form vanishes along the lift. -/
+/-- **Horizontal periods of covariant derivatives.** Suppose the group model is complete.
+For a `C²` path and a `𝔤`-valued function `ξ` on the total space, the horizontal period of
+`d_A ξ = dξ + [A, ξ]` is the change of `ξ` along the horizontal lift, `ξ(L_p(t)) - ξ(p)`,
+since the connection form vanishes along the lift. -/
 theorem horizontalPeriod_gaugeCovariantDeriv (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (β : EG →L[ℝ] EG →L[ℝ] EG)
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (t : ℝ) :
@@ -271,9 +285,10 @@ theorem horizontalPeriod_gaugeCovariantDeriv (hA : IsConnectionForm A)
   rw [hd, pathIntegral_mextDeriv (ξ.isSmoothForm.of_le (by simp))
     (hA.contMDiff_one_horizontalLift hγ), horizontalLift_self]
 
-/-- **Horizontal periods of covariant derivatives along loops are group coboundaries.** For a
-`C²` path with `γ t = γ s` and a tensorial zero-form `ξ`, a section of the adjoint bundle, the
-horizontal period of `d_A ξ` based at `p` is `Ad(hol_p⁻¹) ξ(p) - ξ(p)`. -/
+/-- **Horizontal periods of covariant derivatives along loops are group coboundaries.**
+Suppose the group model is complete. For a `C²` path with `γ t = γ s` and a tensorial zero-form
+`ξ`, a section of the adjoint bundle, the horizontal period of `d_A ξ` based at `p` is
+`Ad(hol_p⁻¹) ξ(p) - ξ(p)`. -/
 theorem horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply
     (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hts : γ t = γ s) (β : EG →L[ℝ] EG →L[ℝ] EG)
