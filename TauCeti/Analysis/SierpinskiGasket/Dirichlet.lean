@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Data.Set.UnionLift
 import TauCeti.Analysis.SierpinskiGasket.Holder
 import TauCeti.Analysis.SierpinskiGasket.LevelForm
+import TauCeti.Analysis.SierpinskiGasket.PiecewiseHarmonic
 import TauCeti.Topology.UniformSpace.Extension
 
 /-!
@@ -158,8 +159,9 @@ theorem exists_isHarmonic (hK : sierpinskiIFS.IsAttractor K) (b : Fin 3 → ℝ)
     ∃ f : Plane → ℝ, IsHarmonic f ∧ ContinuousOn f K ∧ ∀ i, f (corner i) = b i := by
   obtain ⟨u, hu⟩ := corner_injective.surjective_comp_right b
   obtain ⟨f, hf, hb⟩ := exists_isHarmonic_eqOn u
-  obtain ⟨g, hc, hg⟩ := (isHarmonic_iff_followsRule.mp hf).uniformContinuousOn_vertexSet
-    |>.exists_continuousOn_closure_eqOn
+  obtain ⟨g, hc, hg⟩ :=
+    (followsRuleFrom_zero_iff.mpr (isHarmonic_iff_followsRule.mp hf)).uniformContinuousOn_vertexSet
+      |>.exists_continuousOn_closure_eqOn
   rw [closure_vertexSet hK] at hc
   refine ⟨g, hf.congr hg.symm, hc, fun i ↦ ?_⟩
   have hi := corner_mem_vertices 0 i
