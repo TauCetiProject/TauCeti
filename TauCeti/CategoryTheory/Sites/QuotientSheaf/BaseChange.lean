@@ -97,9 +97,9 @@ theorem quotientSheaf.epi_lift_of_isPullback {P : Sheaf J (Type (max v w))}
     Epi (pullback.lift (u ≫ quotientSheaf.π J s t) g ((Category.assoc _ _ _).trans hP.w)) :=
   (MorphismProperty.epimorphisms _).of_isPullback hP.pullback_lift.flip (.infer_property _)
 
-/-- **Kernel pair of a chart.** If `h_{U'} = h_U ×_Z F` and `R' = R ×_U U'` along `t`, with
-`s' : R' ⟶ U'` over `s` and with the same image in `F` as `t'`, then `h_{R'} ⇉ h_{U'}` is the
-kernel pair of `h_{U'} ⟶ (U/R) ×_Z F`. -/
+/-- **Kernel pair of a chart.** For an equivalence relation `(t, s)` on `U`, let
+`h_{U'} = h_U ×_Z F` and `R' = R ×_U U'` along `t`, with `s' : R' ⟶ U'` over `s` and with the same
+image in `F` as `t'`. Then `h_{R'} ⇉ h_{U'}` is the kernel pair of `h_{U'} ⟶ (U/R) ×_Z F`. -/
 theorem quotientSheaf.isKernelPair_lift_of_isPullback [IsEquivalenceRelation t s]
     (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
     (hR' : IsPullback ρ t' t u) (hs'u : s' ≫ u = ρ ≫ s)
@@ -115,9 +115,10 @@ theorem quotientSheaf.isKernelPair_lift_of_isPullback [IsEquivalenceRelation t s
     exact quotientSheaf.uliftYoneda_map_π_eq_of_factor ρ hR'.w hs'u.symm
   · simp only [Category.assoc, pullback.lift_snd, hg]
 
-/-- **Base change of a quotient sheaf over a sheaf.** If `h_{U'} = h_U ×_Z F` and `R' = R ×_U U'`
-along `t`, with projection `t' : R' ⟶ U'`, and if `s' : R' ⟶ U'` lies over `s` and has the same
-image in `F` as `t'`, then the quotient sheaf `U'/R'` is `(U/R) ×_Z F`. -/
+/-- **Base change of a quotient sheaf over a sheaf.** For an equivalence relation `(t, s)` on `U`,
+let `h_{U'} = h_U ×_Z F` and `R' = R ×_U U'` along `t`, with projection `t' : R' ⟶ U'`, and let
+`s' : R' ⟶ U'` lie over `s` and have the same image in `F` as `t'`. Then the quotient sheaf
+`U'/R'` is `(U/R) ×_Z F`. -/
 noncomputable def quotientSheaf.isoPullbackOfIsPullback [IsEquivalenceRelation t s]
     (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
     (hR' : IsPullback ρ t' t u) (hs'u : s' ≫ u = ρ ≫ s)
@@ -159,8 +160,9 @@ section QuotientBase
 
 variable {S V : C} {sV tV : S ⟶ V} {a : U ⟶ V} {r : R ⟶ S} {u : U' ⟶ U} {e : U' ⟶ S}
 
-/-- **The chart over a quotient base.** For a morphism `U/R ⟶ V/S` of quotient sheaves induced by
-`a : U ⟶ V`, the fibre product `U' = U ×_V S` along `a` and `sV` represents `h_U ×_{V/S} h_V`,
+/-- **The chart over a quotient base.** Let `(tV, sV)` be an equivalence relation on `V`. For the
+morphism `U/R ⟶ V/S` of quotient sheaves induced by compatible morphisms `a : U ⟶ V` and
+`r : R ⟶ S`, the fibre product `U' = U ×_V S` along `a` and `sV` represents `h_U ×_{V/S} h_V`,
 with projections `u : U' ⟶ U` and `e ≫ tV : U' ⟶ V`. -/
 theorem quotientSheaf.isPullback_uliftYoneda_map_π_map [IsEquivalenceRelation tV sV]
     (hs : r ≫ sV = s ≫ a) (ht : r ≫ tV = t ≫ a) (hU' : IsPullback u e a sV) :
