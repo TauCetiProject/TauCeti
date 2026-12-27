@@ -107,9 +107,9 @@ theorem ofLineBundleClass_surjective_of_finrank_eq_of_coprime [GeometricallyInte
   -- `X` is a proper curve over `k`, as a finite cover of the proper curve `Y`.
   subst hπ
   have : RelativeDimensionLE 1 (π ≫ g) := inferInstanceAs (RelativeDimensionLE (0 + 1) (π ≫ g))
-  exact ofLineBundleClass_surjective_of_curveIndex_eq_one _
-    (curveIndex_eq_one_of_finrank_eq_of_coprime _ g π rfl hn hg
-      ((nonempty_relativeEffectiveCartierDegreeSubfunctor_obj_id_iff _).2 ⟨I, hI, rfl⟩) hd)
+  refine ofLineBundleClass_surjective_of_curveIndex_eq_one _ (Nat.dvd_one.mp (hg ▸ ?_))
+  exact curveIndex_dvd_curveIndex_of_finrank_eq_of_coprime _ g π rfl hn
+    ((nonempty_relativeEffectiveCartierDegreeSubfunctor_obj_id_iff _).2 ⟨I, hI, rfl⟩) hd
 
 end
 

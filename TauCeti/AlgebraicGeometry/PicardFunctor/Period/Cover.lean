@@ -24,8 +24,10 @@ degrees of the `S`-rational effective divisors on `Y`, multiplied by `n`, are de
 
 In particular, a cover of degree `n` of a curve of index one, such as `ℙ¹_k` or any smooth curve
 with a rational point (`TauCeti.AlgebraicGeometry.curveIndex_eq_one_of_comp_eq_id`), has index
-dividing `n`. If such a cover also carries an `S`-rational effective divisor whose degree is prime
-to `n`, it has index one (`TauCeti.AlgebraicGeometry.curveIndex_eq_one_of_finrank_eq_of_coprime`).
+dividing `n`. If a cover of rank `n` carries an `S`-rational effective divisor whose degree is
+prime to `n`, its index divides that of the base
+(`TauCeti.AlgebraicGeometry.curveIndex_dvd_curveIndex_of_finrank_eq_of_coprime`), so a cover of a
+curve of index one with such a divisor has index one.
 For a hyperelliptic curve over a field `k`, a double cover `π : X ⟶ ℙ¹_k`, this says that an
 effective rational divisor of odd degree forces index one: the fibres of `π` over rational points
 are rational divisors of degree two.
@@ -91,18 +93,17 @@ theorem curveIndex_dvd_mul_curveIndex_of_finrank_eq (hπ : π ≫ g = f) {n : �
     ← curveIndex_dvd_iff] at h
   exact Int.natCast_dvd_natCast.mp h
 
-/-- **A cover with a divisor of degree prime to its rank has index one.** Let `π : X ⟶ Y` be a
-finite flat morphism of constant rank `n` between proper families of curves over `S`, where `Y`
-has index one, for instance `Y = ℙ¹_k` over a field `k`. If `X` carries a relative effective
-Cartier divisor over `S` whose degree is prime to `n`, then `X` has index one. For a double cover
-of `ℙ¹_k`, an effective rational divisor of odd degree suffices. -/
-theorem curveIndex_eq_one_of_finrank_eq_of_coprime (hπ : π ≫ g = f) {n : ℕ}
-    (hn : ∀ y, π.finrank y = n) (hg : curveIndex g = 1) {d : ℕ}
+/-- **A divisor of degree prime to the rank.** Let `π : X ⟶ Y` be a finite flat morphism of
+constant rank `n` between proper families of curves over `S`. If `X` carries a relative effective
+Cartier divisor over `S` whose degree is prime to `n`, then the index of `X` divides the index of
+`Y`. In particular, if `Y` has index one, for instance `Y = ℙ¹_k` over a field `k`, then so has
+`X`; for a double cover of `ℙ¹_k`, an effective rational divisor of odd degree suffices. -/
+theorem curveIndex_dvd_curveIndex_of_finrank_eq_of_coprime (hπ : π ≫ g = f) {n : ℕ}
+    (hn : ∀ y, π.finrank y = n) {d : ℕ}
     (h : ((relativeEffectiveCartierDegreeSubfunctor f d).obj (op (Over.mk (𝟙 S)))).Nonempty)
-    (hd : d.Coprime n) : curveIndex f = 1 := by
-  have hdvd := curveIndex_dvd_mul_curveIndex_of_finrank_eq f g π hπ hn
-  rw [hg, mul_one] at hdvd
-  exact Nat.dvd_one.mp (hd.gcd_eq_one ▸ Nat.dvd_gcd (curveIndex_dvd f h) hdvd)
+    (hd : d.Coprime n) : curveIndex f ∣ curveIndex g :=
+  (hd.coprime_dvd_left (curveIndex_dvd f h)).dvd_of_dvd_mul_left
+    (curveIndex_dvd_mul_curveIndex_of_finrank_eq f g π hπ hn)
 
 end
 
