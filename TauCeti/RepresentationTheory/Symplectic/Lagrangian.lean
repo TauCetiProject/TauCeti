@@ -48,9 +48,8 @@ complements are those of `ω`; over a field this gives the dimension count throu
   Lagrangian is an isotropic submodule containing its orthogonal.
 * `TauCeti.EquivariantSymplecticModule.IsIsotropic.exists_isLagrangian_le`: every isotropic
   submodule lies in a Lagrangian one.
-* `TauCeti.EquivariantSymplecticModule.nondegenerate_compr₂` and
-  `TauCeti.EquivariantSymplecticModule.isLagrangian_iff_orthogonal_compr₂_eq`: comparison with the
-  bilinear form obtained by trivialising the line, or composing with any injective `L → A`.
+* `TauCeti.EquivariantSymplecticModule.nondegenerate_compr₂`: the bilinear form obtained by
+  trivialising the line, or composing with any injective `L → A`, is nondegenerate.
 * `TauCeti.EquivariantSymplecticModule.isLagrangian_compr₂_iff`: the Lagrangians of the composed
   bilinear form in the sense of `LinearMap.BilinForm.IsLagrangian` are the complemented
   Lagrangians of the pairing; over a field, all of them
@@ -184,19 +183,13 @@ theorem nondegenerate_compr₂ : LinearMap.BilinForm.Nondegenerate (M.form.compr
   refine M.form_bijective.1 <| LinearMap.ext fun z ↦ he ?_
   simpa using LinearMap.congr_fun hxy z
 
-/-- Being Lagrangian is being self-orthogonal for the bilinear form obtained by composing with an
-injective map `e : L → A`, for instance any trivialisation of the similitude line. -/
-theorem isLagrangian_iff_orthogonal_compr₂_eq {W : Submodule A V} :
-    M.IsLagrangian W ↔ LinearMap.BilinForm.orthogonal (M.form.compr₂ e) W = W := by
-  rw [LinearMap.BilinForm.orthogonal, orthogonalBilin_compr₂_of_injective he,
-    isLagrangian_iff_orthogonalBilin_eq]
-
 /-- A Lagrangian for the bilinear form obtained by composing with an injective map `e : L → A`,
 in the sense of `LinearMap.BilinForm.IsLagrangian`, is exactly a complemented Lagrangian of the
 pairing. -/
 theorem isLagrangian_compr₂_iff {W : Submodule A V} :
     LinearMap.BilinForm.IsLagrangian (M.form.compr₂ e) W ↔ IsComplemented W ∧ M.IsLagrangian W := by
-  rw [LinearMap.BilinForm.isLagrangian_iff, M.isLagrangian_iff_orthogonal_compr₂_eq he]
+  rw [LinearMap.BilinForm.isLagrangian_iff, LinearMap.BilinForm.orthogonal,
+    orthogonalBilin_compr₂_of_injective he, isLagrangian_iff_orthogonalBilin_eq]
 
 end Trivialisation
 
