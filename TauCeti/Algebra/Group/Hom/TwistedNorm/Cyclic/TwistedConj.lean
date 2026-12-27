@@ -58,7 +58,8 @@ conjugation on `H`, which can have more classes.
   `MonoidHom.twistedProd`. The composite is then `σ ^ d` by `Fin.partialProd_const`.
 * `TauCeti.familyTwistedProd_mul_mul_cyclicShift_inv`: the twisted product carries
   `F`-twisted conjugation by `g` to `τ`-twisted conjugation by `g 0`. For the twisted product of the
-  first `i` entries, see `TauCeti.familyTwistedProd_take_mul_mul_cyclicShift_inv`.
+  first `i` entries, see `TauCeti.familyTwistedProd_take_mul_mul_cyclicShift_inv`, and for a
+  constant family `MonoidHom.twistedProd_take_mul_mul_cyclicShift_inv`.
 * `TauCeti.existsUnique_mul_mul_cyclicShift_inv_eq`: each `h` which conjugates `N b` to `N c` is the
   entry `g 0` of exactly one `g` which conjugates `b` to `c`.
 * `TauCeti.map_cyclicShiftTwistedConjClassesEquiv`: the bijection of classes is natural for families
@@ -223,8 +224,8 @@ theorem familyTwistedProd_mul_mul_map_inv {n : ℕ} (θ : Fin n → Monoid.End H
 variable {n : ℕ} {θ : Fin (n + 1) → Monoid.End H} {τ : H →* H}
 
 variable (θ) in
-/-- The twisted product of the first `i` entries, after twisted conjugation by `g` for the cyclic
-shift: it changes by `g 0` on the left and by `g i` on the right, where `g (n + 1)` means `g 0`. -/
+/-- Twisted conjugation by `g` for the cyclic shift changes the twisted product `N_i` of the first
+`i` entries to `g 0 * N_i * ((θ₀ ∘ ⋯ ∘ θ_{i-1}) (g i))⁻¹`, where `g (n + 1)` means `g 0`. -/
 theorem familyTwistedProd_take_mul_mul_cyclicShift_inv (g b : Fin (n + 1) → H) (i : Fin (n + 2)) :
     familyTwistedProd (Fin.take i i.is_le θ) (Fin.take i i.is_le (g * b * (cyclicShift θ g)⁻¹)) =
       g 0 * familyTwistedProd (Fin.take i i.is_le θ) (Fin.take i i.is_le b) *
@@ -240,6 +241,23 @@ theorem familyTwistedProd_take_mul_mul_cyclicShift_inv (g b : Fin (n + 1) → H)
     Fin.snoc_self_zero_succ, Fin.snoc_apply_zero] at h
   refine Eq.trans (congrArg _ (funext fun j ↦ ?_)) h
   rw [Fin.take_apply, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply, finRotate_apply]
+
+/-- For the cyclic shift along one endomorphism `σ`, twisted conjugation by `g` changes the twisted
+product `N_i` of the first `i` entries to `g 0 * N_i * (σ ^ i (g i))⁻¹`, where `g (n + 1)` means
+`g 0`. -/
+theorem _root_.MonoidHom.twistedProd_take_mul_mul_cyclicShift_inv (σ : H →* H)
+    (g b : Fin (n + 1) → H) (i : Fin (n + 2)) :
+    σ.twistedProd (Fin.take i i.is_le (g * b * (cyclicShift (fun _ ↦ σ) g)⁻¹)) =
+      g 0 * σ.twistedProd (Fin.take i i.is_le b) *
+        (σ^[i] ((Fin.snoc g (g 0) : Fin (n + 2) → H) i))⁻¹ := by
+  let σ' : Monoid.End H := σ
+  have h := familyTwistedProd_take_mul_mul_cyclicShift_inv (fun _ ↦ σ') g b i
+  have hσ : Fin.take i i.is_le (fun _ : Fin (n + 1) ↦ σ') = fun _ ↦ σ' :=
+    funext fun _ ↦ Fin.take_apply _ _ _ _
+  rw [hσ, Monoid.End.familyTwistedProd_const, Monoid.End.familyTwistedProd_const,
+    Fin.partialProd_const, Monoid.End.coe_pow] at h
+  -- `σ'` is `σ`, regarded as an element of `Monoid.End H`.
+  exact h
 
 /-- Let `τ` be the composite of the `θ i` around the cycle. The twisted product carries twisted
 conjugation by `g` for the cyclic shift to twisted conjugation by `g 0` for `τ`. -/

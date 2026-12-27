@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.BoundedChain
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
@@ -18,8 +20,9 @@ Let `k` be a commutative ring, `p` a prime, `σ = φ ^ r` a power of the Witt ve
 `b ∈ GL_n(W(k)[1/p])`, and `μ₀, …, μ_{d-1} : Fin n → ℤ` cocharacters of the diagonal torus. The
 *bounded chains* over a perfect `k`-algebra `S` of characteristic `p` are the chains
 `Λ₀, Λ₁, …, Λ_d` of `W(S)`-lattices in `W(S)[1/p]ⁿ` such that the relative position of `Λ_i` and
-`Λ_{i+1}` is at most `μ_i` at every perfect field point of `S`. The *iterated spherical locus*
-consists of the bounded chains which are closed up by the Frobenius, `Λ_d = bσ(Λ₀)`. A lattice `Λ₀`
+`Λ_{i+1}` is at most `μ_i` at every perfect field point of `S`
+(`TauCeti.AffineGrassmannian.wittBoundedChains`). The *iterated spherical locus* consists of the
+bounded chains which are closed up by the Frobenius, `Λ_d = bσ(Λ₀)`. A lattice `Λ₀`
 is a vector bundle `E₀` with a framing over `W(S)[1/p]`, and an iterated chain factors the
 modification from `σ^* E₀` to `E₀` given by `b` into `d` modifications bounded by the `μ_i`.
 
@@ -32,7 +35,6 @@ way, for example all dominant. For `d = 1` it is an isomorphism. Every perfect f
 
 ## Main definitions
 
-* `TauCeti.ADLV.wittBoundedChains`: the functor of bounded chains of lattices.
 * `TauCeti.ADLV.wittIteratedSphericalLocus`: the iterated spherical locus.
 * `TauCeti.ADLV.wittIteratedSphericalLocusToBounded`: the map `(Λ_i) ↦ Λ₀` to `X_{≤ Σ μ_i}(b)`.
 
@@ -71,52 +73,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {n r d : ℕ}
 
 local notation "𝕎" => WittVector p
 
-section Chains
-
-variable (k) in
-/-- The functor of *bounded chains* of lattices: chains `Λ₀, …, Λ_d` such that `Λ_i` and `Λ_{i+1}`
-are in relative position at most `μ i` at every perfect field point. -/
-noncomputable def wittBoundedChains (μ : Fin d → Fin n → ℤ) :
-    Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
-  obj S := {Λ | ∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ)}
-  map {S T} f Λ hΛ i := by
-    rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply,
-      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-    exact HasWittRelativePositionLE.awayNatCastBaseChange (hΛ i) _
-
-variable {μ μ' : Fin d → Fin n → ℤ}
-  {Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S}
-
-/-- Unfolds `TauCeti.ADLV.wittBoundedChains`. -/
-@[simp↓]
-theorem mem_wittBoundedChains : Λ ∈ (wittBoundedChains k μ).obj S ↔
-    ∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ) :=
-  Iff.rfl
-
-/-- Larger bounds on the steps allow more chains. -/
-theorem wittBoundedChains_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
-    wittBoundedChains.{w} (p := p) k μ ≤ wittBoundedChains k μ' :=
-  fun _ _ hΛ i ↦ (hΛ i).mono (h i)
-
-/-- The bounded chains are closed in the product of affine Grassmannians. -/
-theorem exists_ideal_map_mem_wittBoundedChains_iff (μ : Fin d → Fin n → ℤ)
-    (Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S) :
-    ∃ I : Ideal S.obj, ∀ {T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
-      (f : S ⟶ T), (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-          perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈ (wittBoundedChains k μ).obj T ↔
-        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) := by
-  choose I hI using fun i ↦
-    exists_ideal_hasWittRelativePositionLE_iff (μ i) (Λ i.castSucc) (Λ i.succ)
-  refine ⟨⨆ i, I i, fun {T} f ↦ ?_⟩
-  rw [iSup_le_iff, mem_wittBoundedChains]
-  refine forall_congr' fun i ↦ ?_
-  rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply,
-    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-  exact hI i T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj)
-
-end Chains
-
 variable {b : GL (Fin n) (Localization.Away (p : WittVector p k))} {μ μ' : Fin d → Fin n → ℤ}
 
 variable (r b μ) in
@@ -127,9 +83,8 @@ noncomputable def wittIteratedSphericalLocus :
       perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
   obj S := {Λ | Λ ∈ (wittBoundedChains k μ).obj S ∧
     wittFrobeniusTwist r (wittMapGL S.obj b) (Λ 0) = Λ (Fin.last d)}
-  map f Λ hΛ := ⟨(wittBoundedChains k μ).map f hΛ.1,
-    (map_wittFrobeniusTwist f (Λ 0)).symm.trans
-      (congrArg ((perfectAlgebraWittLatticeFunctor p n k).map f) hΛ.2)⟩
+  map f Λ hΛ := ⟨(wittBoundedChains k μ).map f hΛ.1, by
+    rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply, ← map_wittFrobeniusTwist, hΛ.2]⟩
 
 variable
   {Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S}
@@ -139,7 +94,7 @@ variable
 theorem mem_wittIteratedSphericalLocus : Λ ∈ (wittIteratedSphericalLocus r b μ).obj S ↔
     (∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ)) ∧
       wittFrobeniusTwist r (wittMapGL S.obj b) (Λ 0) = Λ (Fin.last d) :=
-  Iff.rfl
+  and_congr_left' mem_wittBoundedChains
 
 /-- An iterated chain is a bounded chain. -/
 theorem wittIteratedSphericalLocus_le_wittBoundedChains :
@@ -208,7 +163,7 @@ noncomputable def wittIteratedSphericalLocusToBounded
       (wittBoundedSphericalLocus r b (∑ i, μ i)).toFunctor :=
   Subfunctor.lift ((wittIteratedSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0) <| by
     rintro S _ ⟨Λ, rfl⟩
-    exact apply_zero_mem_wittBoundedSphericalLocus Λ.property hμ
+    simpa using apply_zero_mem_wittBoundedSphericalLocus Λ.property hμ
 
 /-- The map to `X_{≤ Σ μ_i}(b)` followed by the inclusion into the affine Grassmannian is the
 projection to the first lattice. -/
@@ -245,7 +200,9 @@ theorem isIso_wittIteratedSphericalLocusToBounded_of_one {μ : Fin 1 → Fin n �
     | cast i => rwa [Subsingleton.elim i 0]
   · have hΛ := mem_wittBoundedSphericalLocus.mp Λ.property
     refine ⟨⟨![Λ.val, wittFrobeniusTwist r (wittMapGL S.obj b) Λ.val],
-      mem_wittIteratedSphericalLocus.mpr ⟨fun i ↦ ?_, rfl⟩⟩, Subtype.ext rfl⟩
+      mem_wittIteratedSphericalLocus.mpr ⟨fun i ↦ ?_, by simp⟩⟩,
+      Subtype.ext ((coe_wittIteratedSphericalLocusToBounded_app hμ _).trans
+        (by simp))⟩
     rw [Subsingleton.elim i 0]
     simpa using hΛ
 
@@ -259,22 +216,24 @@ theorem isPullback_wittIteratedSphericalLocus :
       (FunctorToTypes.prod.lift ((wittBoundedChains k μ).ι ≫ FunctorToTypes.pi.π _ 0)
         ((wittBoundedChains k μ).ι ≫ FunctorToTypes.pi.π _ (Fin.last d)))
       (FunctorToTypes.prod.lift (𝟙 _) (wittFrobeniusTwistHom r b)) := by
-  refine IsPullback.of_forall_isPullback_app fun S ↦ (Types.isPullback_iff _ _ _ _).mpr
-    ⟨?_, fun Λ Λ' h ↦ ?_, fun Λ Λ₀ h ↦ ?_⟩
-  -- The components of the maps to the product are the pairs of values, by definition of
-  -- `FunctorToTypes.prod.lift`.
-  · apply ConcreteCategory.hom_ext
+  have : Mono (FunctorToTypes.prod.lift (𝟙 _) (wittFrobeniusTwistHom.{w, u} r b)) :=
+    mono_of_mono_fac (FunctorToTypes.prod.lift_fst _ _)
+  -- By definition of `FunctorToTypes.prod.lift`, `FunctorToTypes.pi.π` and `Subfunctor.homOfLe`,
+  -- both maps to the product send a chain or a lattice to a pair of its values.
+  refine (NatTrans.isPullback_of_preimage_range _ _ _ _ ?_ ?_).flip
+  · refine NatTrans.ext (funext fun S ↦ ?_)
+    apply ConcreteCategory.hom_ext
     exact fun Λ ↦ Prod.ext rfl
-      ((mem_wittIteratedSphericalLocus.mp Λ.property).2.symm.trans
-        (wittFrobeniusTwistHom_app_apply _).symm)
-  · have h₁ := h.1
-    simp only [Subfunctor.homOfLe_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] at h₁
-    exact Subtype.ext (Subtype.mk.inj h₁)
-  · have h₀ : Λ.val 0 = Λ₀ := congrArg Prod.fst h
-    have h₁ : Λ.val (Fin.last d) = wittFrobeniusTwist r (wittMapGL S.obj b) Λ₀ :=
-      (congrArg Prod.snd h).trans (wittFrobeniusTwistHom_app_apply Λ₀)
-    exact ⟨⟨Λ.val, mem_wittIteratedSphericalLocus.mpr ⟨mem_wittBoundedChains.mp Λ.property, by
-      rw [h₀, h₁]⟩⟩, rfl, h₀⟩
+      ((wittFrobeniusTwistHom_app_apply _).trans (mem_wittIteratedSphericalLocus.mp Λ.property).2)
+  · rw [Subfunctor.range_homOfLe]
+    ext S Λ
+    rw [Subfunctor.preimage_obj, Set.mem_preimage, Subfunctor.range_obj, Set.mem_range,
+      Subfunctor.preimage_obj, Set.mem_preimage, mem_wittIteratedSphericalLocus]
+    refine Iff.trans ⟨fun ⟨Λ₀, h⟩ ↦ ?_, fun h ↦ ⟨Λ.val 0, Prod.ext rfl
+      ((wittFrobeniusTwistHom_app_apply _).trans h)⟩⟩
+        (and_iff_right (mem_wittBoundedChains.mp Λ.property)).symm
+    obtain rfl : Λ₀ = Λ.val 0 := congrArg Prod.fst h
+    exact (wittFrobeniusTwistHom_app_apply _).symm.trans (congrArg Prod.snd h)
 
 section Field
 

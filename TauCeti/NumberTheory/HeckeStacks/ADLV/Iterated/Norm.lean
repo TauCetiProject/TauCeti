@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Take
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.TwistedConj
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iterated.Basic
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -258,6 +259,11 @@ theorem wittNormChainHom_app_injective :
   rw [wittNormChainHom_app_castSucc, wittNormChainHom_app_castSucc] at hi
   exact (wittFrobeniusTwist_bijective S.property.natCast_eq_zero _ _).1 hi
 
+/-- The norm chain is a monomorphism of functors. -/
+instance : Mono (wittNormChainHom.{w} r b) :=
+  (NatTrans.mono_iff_mono_app _).mpr fun _ ↦
+    (mono_iff_injective _).mpr wittNormChainHom_app_injective
+
 /-- Every iterated chain for the norm of `b` is the norm chain of a tuple. -/
 theorem wittIteratedSphericalLocus_le_range_wittNormChainHom :
     wittIteratedSphericalLocus.{w} (r * (m + 1)) ((wittFrobeniusGL p (Fin n) r k).twistedProd b) μ ≤
@@ -284,28 +290,18 @@ spherical locus for `b` and `σ` to the iterated spherical locus for the norm of
 noncomputable def wittCyclicSphericalLocusIso :
     (wittCyclicSphericalLocus.{w} r b μ).toFunctor ≅ (wittIteratedSphericalLocus (r * (m + 1))
       ((wittFrobeniusGL p (Fin n) r k).twistedProd b) μ).toFunctor :=
-  let f := Subfunctor.lift ((wittCyclicSphericalLocus.{w} r b μ).ι ≫ wittNormChainHom r b)
-    (G := wittIteratedSphericalLocus (r * (m + 1))
-      ((wittFrobeniusGL p (Fin n) r k).twistedProd b) μ) <| by
-    rw [Subfunctor.range_comp, Subfunctor.range_ι, Subfunctor.image_le_iff,
-      preimage_wittNormChainHom_wittIteratedSphericalLocus]
-  -- The component of `f` at `S` is the norm chain map, by definition of `Subfunctor.lift`.
-  have : IsIso f := (NatTrans.isIso_iff_isIso_app _).mpr fun S ↦ (isIso_iff_bijective _).mpr
-    ⟨fun Λ Λ' h ↦ Subtype.ext (wittNormChainHom_app_injective (congrArg Subtype.val h)),
-      fun Γ ↦ by
-        obtain ⟨Λ, hΛ⟩ := wittIteratedSphericalLocus_le_range_wittNormChainHom S Γ.property
-        refine ⟨⟨Λ, ?_⟩, Subtype.ext hΛ⟩
-        rw [← preimage_wittNormChainHom_wittIteratedSphericalLocus, Subfunctor.preimage_obj,
-          Set.mem_preimage, hΛ]
-        exact Γ.property⟩
-  asIso f
+  Subfunctor.isoOfRangeEq ((wittCyclicSphericalLocus r b μ).ι ≫ wittNormChainHom r b) <| by
+    rw [Subfunctor.range_comp, Subfunctor.range_ι,
+      ← preimage_wittNormChainHom_wittIteratedSphericalLocus,
+      Subfunctor.image_preimage_eq_range_inf,
+      inf_eq_right.mpr wittIteratedSphericalLocus_le_range_wittNormChainHom]
 
 /-- The isomorphism sends a tuple to its norm chain. -/
 @[reassoc (attr := simp)]
 theorem wittCyclicSphericalLocusIso_hom_comp_ι :
     (wittCyclicSphericalLocusIso.{w} r b μ).hom ≫ Subfunctor.ι _ =
       (wittCyclicSphericalLocus r b μ).ι ≫ wittNormChainHom r b := by
-  rw [wittCyclicSphericalLocusIso, asIso_hom, Subfunctor.lift_ι]
+  rw [wittCyclicSphericalLocusIso, Subfunctor.isoOfRangeEq_hom_ι]
 
 /-- The value of the isomorphism at a tuple is its norm chain. The lemma is tagged `simp↓` because
 `simp` otherwise first rewrites the type of the tuple, and then the lemma does not apply. -/
@@ -333,18 +329,11 @@ theorem wittPartialNorm_twistedConj (h : Fin (m + 1) → GL (Fin n) (Localizatio
     wittPartialNorm r (h * b * (cyclicShift (fun _ ↦ wittFrobeniusGL p (Fin n) r k) h)⁻¹) i =
       h 0 * wittPartialNorm r b i * (wittFrobeniusGL p (Fin n) (r * i) k
         (h ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i)))⁻¹ := by
-  let σ : Monoid.End (GL (Fin n) (Localization.Away (p : 𝕎 k))) := wittFrobeniusGL p (Fin n) r k
-  have key := familyTwistedProd_take_mul_mul_cyclicShift_inv (fun _ ↦ σ) h b i
-  have hσ : Fin.take i i.is_le (fun _ : Fin (m + 1) ↦ σ) = fun _ ↦ σ :=
-    funext fun _ ↦ Fin.take_apply _ _ _ _
   have hh : (Fin.snoc h (h 0) : Fin (m + 2) → _) i =
       h ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i) :=
     (congrFun (Fin.comp_snoc h id 0) i).symm
-  rw [hσ, Monoid.End.familyTwistedProd_const, Monoid.End.familyTwistedProd_const,
-    Fin.partialProd_const, Monoid.End.coe_pow, hh] at key
-  rw [wittPartialNorm, wittPartialNorm, ← iterate_wittFrobeniusGL]
-  -- `σ` is `wittFrobeniusGL`, regarded as an element of `Monoid.End`.
-  exact key
+  rw [wittPartialNorm, MonoidHom.twistedProd_take_mul_mul_cyclicShift_inv, hh, wittPartialNorm,
+    iterate_wittFrobeniusGL]
 
 /-- **Compatibility with changes of framing.** The norm chain carries the translation of `Λ_i` by
 `h_i`, for each `i`, to the translation of all the lattices of the chain by `h₀`. -/
