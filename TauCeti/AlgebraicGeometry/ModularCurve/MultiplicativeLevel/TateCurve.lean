@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
 /-!
@@ -28,7 +29,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 
 ## Main declarations
 
-* `TauCeti.tateMarkedCurve`: the marked Tate curve.
+* `TauCeti.tateMarkedCurve`, `TauCeti.tateMarkedCurve_def`: the marked Tate curve, and its
+  description by the point of `u`.
 * `TauCeti.tateMarkedCurve_curve`: its curve is the Tate curve over `L⸨q⸩`, base changed along
   `q ↦ X ^ M`.
 * `TauCeti.specialize_tateMarkedCurve_curve`: the values of integral polynomials in the coefficients
@@ -39,8 +41,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 * `TauCeti.exists_tateMarkedCurve_eq_map`: every marked Tate curve with `q = X ^ N` is the extension
   of one with parameter `ζ ^ d X ^ c`.
 * `TauCeti.tateCuspParameter`: the parameter `ζ ^ d X ^ b`.
-* `TauCeti.orderOf_mk_tateCuspParameter`: it has order `N` modulo `X ^ M` when `M c = N b` with `c`
-  and `d` coprime.
+* `TauCeti.orderOf_mk_tateCuspParameter_eq_iff`: for `M c = N b`, it has order `N` modulo `X ^ M`
+  exactly when `gcd (c, d)` is prime to `N`.
 * `TauCeti.exists_mk_eq_tateCuspParameter`: modulo `X ^ N`, every unit of order `N` is a parameter
   `ζ ^ d X ^ c` with `c` and `d` coprime.
 
@@ -79,6 +81,23 @@ theorem tateCuspParameter_pow (ζ : Lˣ) (d b : ℤ) (n : ℕ) :
     tateCuspParameter ζ d b ^ n = tateCuspParameter ζ (d * n) (b * n) := by
   simp only [tateCuspParameter_def, mul_pow, zpow_mul, zpow_natCast, map_pow]
 
+/-- The parameter with exponents `0` is `1`. -/
+@[simp]
+theorem tateCuspParameter_zero_zero (ζ : Lˣ) : tateCuspParameter ζ 0 0 = 1 := by
+  simp only [tateCuspParameter_def, zpow_zero, map_one, mul_one]
+
+/-- The products of the parameters. -/
+theorem tateCuspParameter_mul (ζ : Lˣ) (d b d' b' : ℤ) :
+    tateCuspParameter ζ d b * tateCuspParameter ζ d' b' =
+      tateCuspParameter ζ (d + d') (b + b') := by
+  simp only [tateCuspParameter_def, zpow_add, map_mul, mul_mul_mul_comm]
+
+/-- The inverses of the parameters. -/
+theorem tateCuspParameter_inv (ζ : Lˣ) (d b : ℤ) :
+    (tateCuspParameter ζ d b)⁻¹ = tateCuspParameter ζ (-d) (-b) := by
+  rw [inv_eq_iff_mul_eq_one, tateCuspParameter_mul, add_neg_cancel, add_neg_cancel,
+    tateCuspParameter_zero_zero]
+
 /-- Change of the coefficient ring on the parameters. -/
 @[simp]
 theorem map_tateCuspParameter {L' : Type*} [CommRing L'] (σ : L →+* L') (ζ : Lˣ) (d b : ℤ) :
@@ -91,41 +110,46 @@ theorem map_tateCuspParameter {L' : Type*} [CommRing L'] (σ : L →+* L') (ζ :
     Units.ext (by simp [algebraMap_eq_C])
   simp only [tateCuspParameter_def, map_mul, map_zpow, hζ, map_mapRingHom_unitX]
 
-/-- The powers of `ζ ^ d X ^ b` which are trivial modulo the powers of `X ^ M`. -/
-private theorem mk_tateCuspParameter_pow_eq_one_iff [Nontrivial L] {N M : ℕ} {ζ : Lˣ}
-    (hζ : IsPrimitiveRoot ζ N) {d b : ℤ} (n : ℕ) :
-    (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) ^ n = 1 ↔
-      (N : ℤ) ∣ d * n ∧ (M : ℤ) ∣ b * n := by
-  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, tateCuspParameter_pow,
-    tateCuspParameter_def, map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hζ.zpow_eq_one_iff_dvd]
+/-- The order of `ζ ^ d X ^ b` modulo the powers of `X ^ M`, through its multiples. -/
+private theorem orderOf_mk_tateCuspParameter_dvd_iff [Nontrivial L] {N M : ℕ} [NeZero N]
+    (hM : M ≠ 0) {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N) {b c d : ℤ} (h : M * c = N * b) (n : ℕ) :
+    orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) ∣ n ↔
+      N ∣ Int.gcd c d * n := by
+  have hb : (M : ℤ) ∣ b * n ↔ (N : ℤ) ∣ c * n := by
+    rw [← mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr (NeZero.ne N) : (N : ℤ) ≠ 0), ← mul_assoc,
+      ← h, mul_comm (N : ℤ), mul_assoc, mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr hM)]
+  rw [QuotientGroup.orderOf_mk_dvd_iff_pow_mem, tateCuspParameter_pow, tateCuspParameter_def,
+    map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hζ.zpow_eq_one_iff_dvd, hb, and_comm,
+    ← Int.dvd_coe_gcd_iff, Int.gcd_mul_right, Int.natAbs_natCast, Int.natCast_dvd_natCast]
 
-/-- **The order of the parameter of a cusp.** Let `ζ` be a primitive `N`-th root of unity, let `c`
-and `d` be coprime, and let `M ≠ 0` and `M c = N b`. Then `ζ ^ d X ^ b` has order `N` modulo the
-powers of `X ^ M`. -/
-theorem orderOf_mk_tateCuspParameter [Nontrivial L] {N M : ℕ} (hM : M ≠ 0) {ζ : Lˣ}
-    (hζ : IsPrimitiveRoot ζ N) {b c d : ℤ} (hcd : IsCoprime c d) (h : M * c = N * b) :
-    orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N := by
-  have key := mk_tateCuspParameter_pow_eq_one_iff (M := M) hζ (d := d) (b := b)
-  refine Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one ((key N).mpr ⟨⟨d, mul_comm _ _⟩,
-    ⟨c, by rw [mul_comm b, h]⟩⟩)) ?_
-  obtain ⟨hd, e, he⟩ := (key _).mp (pow_orderOf_eq_one _)
-  set n := orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ))
-  have hc : (N : ℤ) ∣ c * n :=
-    ⟨e, mul_left_cancel₀ (show (M : ℤ) ≠ 0 by exact_mod_cast hM) (by
-      rw [← mul_assoc, h, mul_assoc, he]; ring)⟩
-  obtain ⟨x, y, hxy⟩ := hcd
-  have := (hc.mul_left x).add (hd.mul_left y)
-  rw [← mul_assoc, ← mul_assoc, ← add_mul, hxy, one_mul] at this
-  exact_mod_cast this
+/-- **The order of the parameter of a cusp.** Let `ζ` be a primitive `N`-th root of unity with
+`N ≠ 0`, and let `M ≠ 0` and `M c = N b`. Then `ζ ^ d X ^ b` has order `N` modulo the powers of
+`X ^ M` exactly when `gcd (c, d)` is prime to `N`. -/
+theorem orderOf_mk_tateCuspParameter_eq_iff {N M : ℕ} [NeZero N] (hM : M ≠ 0) {ζ : Lˣ}
+    (hζ : IsPrimitiveRoot ζ N) {b c d : ℤ} (h : M * c = N * b) :
+    orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N ↔
+      Nat.Coprime (Int.gcd c d) N := by
+  cases subsingleton_or_nontrivial L
+  · obtain rfl : N = 1 := Nat.dvd_one.mp (hζ.dvd_of_pow_eq_one 1 (Subsingleton.elim _ _))
+    simp [Units.ext (Subsingleton.elim _ _ : (tateCuspParameter ζ d b : L⸨X⸩) = (1 : L⸨X⸩ˣ))]
+  have hord : orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) =
+      N / N.gcd (Int.gcd c d) := by
+    rw [← ZMod.addOrderOf_coe _ (NeZero.ne N)]
+    refine Nat.dvd_right_iff_eq.mp fun n ↦ ?_
+    rw [orderOf_mk_tateCuspParameter_dvd_iff hM hζ h, addOrderOf_dvd_iff_nsmul_eq_zero,
+      nsmul_eq_mul, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff, mul_comm]
+  rw [hord, Nat.div_eq_self, or_iff_right (NeZero.ne N), Nat.gcd_comm, Nat.Coprime]
 
 /-- For a primitive `N`-th root of unity `ζ` and the bottom row `(c, d)` of a matrix in `SL₂(ℤ)`,
 the parameter `ζ ^ d X ^ c` has order `N` modulo the powers of `X ^ N`. -/
-theorem orderOf_mk_tateCuspParameter_row [Nontrivial L] {N : ℕ} [NeZero N] {ζ : L}
+theorem orderOf_mk_tateCuspParameter_row {N : ℕ} [NeZero N] {ζ : L}
     (hζ : IsPrimitiveRoot ζ N) (γ : SL(2, ℤ)) :
     orderOf (tateCuspParameter (L := L) hζ.toRootsOfUnity (γ 1 1) (γ 1 0) :
       L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N :=
-  orderOf_mk_tateCuspParameter (NeZero.ne N) (IsPrimitiveRoot.coe_units_iff.mp hζ)
-    (Matrix.SpecialLinearGroup.isCoprime_row γ 1) rfl
+  (orderOf_mk_tateCuspParameter_eq_iff (NeZero.ne N) (IsPrimitiveRoot.coe_units_iff.mp hζ)
+    rfl).mpr (by
+      rw [Int.isCoprime_iff_gcd_eq_one.mp (Matrix.SpecialLinearGroup.isCoprime_row γ 1)]
+      exact Nat.coprime_one_left N)
 
 /-- Let `ζ ^ N = 1`. The parameters `ζ ^ d X ^ b` and `ζ ^ d' X ^ b'` have the same class modulo the
 powers of `X ^ M` if `d ≡ d'` modulo `N` and `b ≡ b'` modulo `M`. -/
@@ -134,32 +158,12 @@ theorem mk_tateCuspParameter_eq_of_intCast_eq {N M : ℕ} {ζ : Lˣ} (hζ : ζ ^
     (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) =
       tateCuspParameter ζ d' b' := by
   obtain ⟨m, hm⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hd
-  have h : (tateCuspParameter ζ d b)⁻¹ * tateCuspParameter ζ d' b' =
-      Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) (ζ ^ (d' - d)) * unitX ^ (b' - b) := by
-    simp only [tateCuspParameter_def, zpow_sub, map_mul, map_inv, mul_inv]
-    ac_rfl
   cases subsingleton_or_nontrivial L
   · exact congrArg _ (Units.ext (Subsingleton.elim _ _))
-  rw [QuotientGroup.eq, h, map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hm, zpow_mul,
-    zpow_natCast, hζ, one_zpow]
+  rw [QuotientGroup.eq, tateCuspParameter_inv, tateCuspParameter_mul, neg_add_eq_sub,
+    neg_add_eq_sub, tateCuspParameter_def, map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hm,
+    zpow_mul, zpow_natCast, hζ, one_zpow]
   exact ⟨rfl, (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hb⟩
-
-/-- If `ζ ^ d X ^ b` has order `N` modulo the powers of `X ^ N`, then `b`, `d` and `N` have no
-common prime divisor. -/
-private theorem coprime_gcd_of_orderOf_mk_tateCuspParameter [Nontrivial L] {N : ℕ} [NeZero N]
-    {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N) {d b : ℤ}
-    (h : orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
-    Nat.Coprime (Int.gcd b d) N := by
-  -- the order divides the quotient `n` of `N` by a common divisor
-  obtain ⟨n, hn⟩ := Nat.gcd_dvd_right (Int.gcd b d) N
-  have hdvd (x : ℤ) (hx : ((Int.gcd b d : ℕ) : ℤ) ∣ x) : (N : ℤ) ∣ x * n := by
-    obtain ⟨y, hy⟩ := (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left _ N)).trans hx
-    exact ⟨y, by rw [hy, congrArg (Nat.cast (R := ℤ)) hn]; push_cast; ring⟩
-  have hle : N ∣ n := h ▸ orderOf_dvd_of_pow_eq_one
-    ((mk_tateCuspParameter_pow_eq_one_iff hζ n).mpr
-      ⟨hdvd d (Int.gcd_dvd_right ..), hdvd b (Int.gcd_dvd_left ..)⟩)
-  have hnN : n = N := Nat.dvd_antisymm (hn ▸ dvd_mul_left _ _) hle
-  exact Nat.eq_of_mul_eq_mul_right (NeZero.pos N) (by rw [one_mul]; exact hnN ▸ hn.symm)
 
 /-- **The parameters of the cusps.** Let `ζ` be a primitive `N`-th root of unity in a domain `L`.
 Modulo the powers of `X ^ N`, every unit of `L⸨X⸩` of order `N` is `ζ ^ d X ^ c` for the bottom row
@@ -171,7 +175,7 @@ theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : L
       tateCuspParameter ζ (γ 1 1) (γ 1 0) := by
   -- modulo the powers of `X`, the class of `u` is that of a root of unity in `L`
   have huN : u ^ N ∈ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ) :=
-    (QuotientGroup.eq_one_iff _).mp (orderOf_dvd_iff_pow_eq_one.mp hu.dvd)
+    (QuotientGroup.orderOf_mk_dvd_iff_pow_mem _ _ _).mp hu.dvd
   have hpow : (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX : L⸨X⸩ˣ)) ^ N = 1 :=
     (QuotientGroup.eq_one_iff (u ^ N)).mpr
       (Subgroup.zpowers_le.mpr (pow_mem (Subgroup.mem_zpowers _) N) huN)
@@ -184,13 +188,9 @@ theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : L
   obtain rfl : u = tateCuspParameter ζ i a := by
     rw [tateCuspParameter_def, ha]
     simp [← hi]
-  have hcop := coprime_gcd_of_orderOf_mk_tateCuspParameter hζ hu
-  obtain ⟨y, hy, hy₁⟩ := (EisensteinSeries.nonempty_gammaSet_intCast_iff ![a, i]).mpr
-    (by simpa using hcop)
-  obtain ⟨γ, hγ₀, hγ₁⟩ := (Int.isCoprime_iff_gcd_eq_one.mpr hy₁).exists_SL2_row 1
-  refine ⟨γ, mk_tateCuspParameter_eq_of_intCast_eq hζ.pow_eq_one ?_ ?_⟩
-  · simpa [hγ₁] using (congrFun hy 1).symm
-  · simpa [hγ₀] using (congrFun hy 0).symm
+  obtain ⟨γ, hγ₀, hγ₁⟩ := EisensteinSeries.exists_SL2_row_intCast_eq_iff.mpr
+    ((orderOf_mk_tateCuspParameter_eq_iff (NeZero.ne N) hζ rfl).mp hu)
+  exact ⟨γ, mk_tateCuspParameter_eq_of_intCast_eq hζ.pow_eq_one hγ₁.symm hγ₀.symm⟩
 
 end Order
 
@@ -200,7 +200,7 @@ variable {L : Type u} [Field L] {N : ℕ} [NeZero N]
 omit [NeZero N] in
 open scoped Classical in
 /-- The point of a parameter of order `N` has exact order `N` on the Tate curve. -/
-private theorem mk_tateUniformization_mem_exactOrder (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
+theorem mk_tateUniformization_mem_exactOrder (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
     (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N) :
     letI := xAdicNormedField L
     letI := xAdicNormedField_completeSpace (K := L)
@@ -222,6 +222,14 @@ noncomputable def tateMarkedCurve (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZer
     MuMarkedWeierstrassCurve L⸨X⸩ N :=
   MuMarkedWeierstrassCurve.ofPoint hξ ⟨_, mk_tateUniformization_mem_exactOrder M hu⟩
 
+open scoped Classical in
+/-- The defining formula of the marked Tate curve: it is the marked curve given by the primitive
+section `ξ` and the point of `u` on the Tate curve with parameter `X ^ M`. -/
+theorem tateMarkedCurve_def (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
+    (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N) :
+    tateMarkedCurve hξ M u hu =
+      MuMarkedWeierstrassCurve.ofPoint hξ ⟨_, mk_tateUniformization_mem_exactOrder M hu⟩ := (rfl)
+
 variable (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
   (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N)
 
@@ -229,7 +237,7 @@ variable (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
 theorem tateMarkedCurve_congr {u' : L⸨X⸩ˣ}
     (h : (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = u') :
     tateMarkedCurve hξ M u hu = tateMarkedCurve hξ M u' (h ▸ hu) := by
-  simp only [tateMarkedCurve, h]
+  simp only [tateMarkedCurve_def, h]
 
 open scoped MonObj in
 /-- **Change of the primitive section.** The marking which carries `ξ'` to the point of `u'` carries
@@ -256,7 +264,7 @@ theorem tateMarkedCurve_curve_eq_tateCurveAt :
     (tateMarkedCurve hξ M u hu).curve =
       tateCurveAt (unitX ^ M) (xAdicNormedField_norm_unitX_pow_lt_one M) := by
   classical
-  rw [tateMarkedCurve, MuMarkedWeierstrassCurve.ofPoint_curve]
+  rw [tateMarkedCurve_def, MuMarkedWeierstrassCurve.ofPoint_curve]
 
 /-- The curve underlying the marked Tate curve is the Tate curve `Tate(q)` over `L⸨q⸩`, base changed
 along `q ↦ X ^ M`. -/
@@ -343,7 +351,8 @@ theorem map_tateMarkedCurve {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (
     rw [map_tateCurveAt_of_continuous _ hcont _ hq (by exact hX ▸ hq')]
     simp only [hX]
   obtain rfl | hN := eq_or_ne N 1
-  · exact MuMarkedWeierstrassCurve.eq_of_curve_eq (by simpa [tateMarkedCurve] using hW)
+  · exact MuMarkedWeierstrassCurve.eq_of_curve_eq (by
+      simpa only [MuMarkedWeierstrassCurve.map_curve, tateMarkedCurve_curve_eq_tateCurveAt] using hW)
   obtain ⟨h, hP, he⟩ := exists_tateMarkedCurve_eq_ofPoint hξ M hu hN
   obtain ⟨h', hP', he'⟩ := exists_tateMarkedCurve_eq_ofPoint hξ' M
     ((orderOf_mk_map_mapRingHom σ.injective M _).trans hu) hN

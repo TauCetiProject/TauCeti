@@ -100,6 +100,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   uniformizer `X`.
 * `PowerSeries.order_coe`, `PowerSeries.orderTop_coe` and `PowerSeries.orderTop_coe_of_ne_zero`:
   the order of a power series in `R⸨X⸩` agrees with its power series order.
+* `PowerSeries.zero_le_orderTop_coe` and `PowerSeries.zero_lt_orderTop_coe_iff`: this order is
+  nonnegative, and it is positive exactly when the constant coefficient vanishes.
 * `PowerSeries.coe_aeval_polynomial_powerSeries`: bivariate polynomial evaluation commutes with
   coercing `R⟦X⟧` into `R⸨X⸩`.
 * `PowerSeries.coe_derivative` and `PowerSeries.coe_hasseDeriv`: the derivative and the Hasse
@@ -166,6 +168,18 @@ theorem order_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
   · have hf' : (f : R⸨X⸩) ≠ 0 := (map_ne_zero_iff _ ofPowerSeries_injective).mpr hf
     exact WithTop.coe_inj.mp
       ((order_eq_orderTop_of_ne_zero hf').trans (orderTop_coe_of_ne_zero hf))
+
+/-- A power series has nonnegative order in `R⸨X⸩`. -/
+theorem zero_le_orderTop_coe {R : Type*} [Semiring R] (f : R⟦X⟧) : 0 ≤ (f : R⸨X⸩).orderTop :=
+  zero_le_orderTop_iff.mpr (by simp)
+
+/-- A power series has positive order in `R⸨X⸩` exactly when its constant coefficient vanishes. -/
+theorem zero_lt_orderTop_coe_iff {R : Type*} [Semiring R] {f : R⟦X⟧} :
+    0 < (f : R⸨X⸩).orderTop ↔ constantCoeff f = 0 := by
+  have h0 : (f : R⸨X⸩).coeff 0 = constantCoeff f := by simp [coeff_coe]
+  rw [← h0]
+  exact ⟨fun h ↦ coeff_eq_zero_of_lt_orderTop h,
+    fun h ↦ (zero_le_orderTop_coe f).lt_of_ne fun h' ↦ coeff_orderTop_ne h'.symm h⟩
 
 /-- Lifting bivariate evaluation `R[X][Y] → R⟦X⟧` into `R⸨X⸩`. -/
 @[simp]

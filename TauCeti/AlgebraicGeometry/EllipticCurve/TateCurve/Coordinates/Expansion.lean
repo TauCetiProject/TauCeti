@@ -134,8 +134,11 @@ private theorem hasExpansion_term :
     ring
 
 /-- If `R z = ∑ a(k) z ^ (k + 1)`, then `∑ₙ R (εˢ w ^ (M n + r))` has an expansion. -/
-private theorem hasExpansion_tsum {M : ℕ} (hM : M ≠ 0) :
+private theorem hasExpansion_tsum (M : ℕ) :
     HasExpansion ε fun L _ _ φ w ↦ ∑' n : ℕ, R L (φ ↑(ε ^ s) * (w : L) ^ (M * n + r)) := by
+  obtain rfl | hM := eq_or_ne M 0
+  · -- the sum of a constant over `ℕ` is `0` by convention
+    exact (hasExpansion_const ε 0).congr fun L _ _ φ w _ _ ↦ by simp [tsum_const]
   refine hasExpansion_of_hasSum (e := fun p : ℕ × ℕ ↦ (M * p.1 + r) * (p.2 + 1)) (fun n ↦ ?_)
     (fun p ↦ a p.2 * ((ε ^ s : Kˣ) : K) ^ (p.2 + 1)) fun L _ _ φ w hε hw ↦ ?_
   · refine ((Set.finite_Iio (n + 1)).prod (Set.finite_Iio (n + 1))).subset fun p hp ↦ ?_
@@ -178,18 +181,17 @@ private theorem hasExpansion_coordinate (ε : Kˣ) {M c : ℕ} (hc : c < M) {a a
     HasExpansion ε fun L _ _ φ w ↦ R L (φ ε * (w : L) ^ c) +
       ∑' n : ℕ, R L (((w : L) ^ M) ^ (n + 1) * (φ ε * (w : L) ^ c)) +
       φ t * ∑' n : ℕ, R' L (((w : L) ^ M) ^ (n + 1) * (φ ε * (w : L) ^ c)⁻¹) := by
-  have hM : M ≠ 0 := by omega
   have h₀ : HasExpansion ε fun L _ _ φ w ↦ R L (φ ε * (w : L) ^ c) := by
     rcases Nat.eq_zero_or_pos c with rfl | hc₀
     · simpa only [pow_zero, mul_one, hb] using hasExpansion_const ε b
     · simpa only [zpow_one] using hasExpansion_term ε 1 hc₀ m ha hR
   refine (h₀.add ?_).add (.const_mul ?_ t)
-  · refine (hasExpansion_tsum ε 1 (r := M + c) (by omega) m ha hR hM).congr
+  · refine (hasExpansion_tsum ε 1 (r := M + c) (by omega) m ha hR M).congr
       fun L _ _ φ w _ _ ↦ tsum_congr fun n ↦ ?_
     rw [zpow_one]
     congr 1
     ring
-  · refine (hasExpansion_tsum ε (-1) (r := M - c) (by omega) m' ha' hR' hM).congr
+  · refine (hasExpansion_tsum ε (-1) (r := M - c) (by omega) m' ha' hR' M).congr
       fun L _ _ φ w _ _ ↦ tsum_congr fun n ↦ ?_
     have hw : (w : L) ^ c ≠ 0 := pow_ne_zero _ w.ne_zero
     have hε : φ ε ≠ 0 := (map_ne_zero φ).mpr ε.ne_zero
@@ -200,10 +202,12 @@ private theorem hasExpansion_coordinate (ε : Kˣ) {M c : ℕ} (hc : c < M) {a a
     field_simp
 
 /-- The divisor sum `s₁(q)` has an expansion in `w`, where `q = w ^ M`. -/
-private theorem hasExpansion_divisorSumAt (ε : Kˣ) {M : ℕ} (hM : M ≠ 0) :
+private theorem hasExpansion_divisorSumAt (ε : Kˣ) (M : ℕ) :
     HasExpansion.{u, v} ε fun L _ _ _ w ↦ divisorSumAt 1 ((w : L) ^ M) := by
+  obtain rfl | hM := eq_or_ne M 0
+  · exact (hasExpansion_const ε 0).congr fun L _ _ φ w _ _ ↦ by simp
   refine (hasExpansion_tsum ε 0 (Nat.pos_of_ne_zero hM) (a := (· + 1)) 1 (fun k ↦ by simp)
-    (fun L _ _ ↦ tsum_natCast_succ_mul_pow_succ) hM).congr fun L _ _ φ w _ hw ↦ ?_
+    (fun L _ _ ↦ tsum_natCast_succ_mul_pow_succ) M).congr fun L _ _ φ w _ hw ↦ ?_
   rw [divisorSumAt_one_eq_tsum (by simpa using pow_lt_one₀ (norm_nonneg _) hw hM)]
   simp only [zpow_zero, Units.val_one, map_one, one_mul, ← pow_mul, mul_add, mul_one]
 
@@ -244,7 +248,7 @@ theorem exists_hasSum_tateUniformizationX_pow (ε : Kˣ) (M : ℕ) (c : ℤ) :
     (R := fun L _ z ↦ z / (1 - z) ^ 2) (R' := fun L _ z ↦ z / (1 - z) ^ 2) (b := ε / (1 - ε) ^ 2)
     (fun k ↦ by simp) (fun k ↦ by simp) (fun L _ _ ↦ tsum_natCast_succ_mul_pow_succ)
     (fun L _ _ ↦ tsum_natCast_succ_mul_pow_succ) (fun L _ φ ↦ by simp) 1).add
-    ((hasExpansion_divisorSumAt ε hM).const_mul (-2))).congr fun L _ _ φ w _ hw ↦ ?_
+    ((hasExpansion_divisorSumAt ε M).const_mul (-2))).congr fun L _ _ φ w _ hw ↦ ?_
   rw [tateUniformizationX_eq_tsum_nat _ (by simpa using pow_lt_one₀ (norm_nonneg _) hw hM)]
   simp [sub_eq_add_neg, map_ofNat φ 2]
 
@@ -265,7 +269,7 @@ theorem exists_hasSum_tateUniformizationY_pow (ε : Kˣ) (M : ℕ) (c : ℤ) :
     (R' := fun L _ z ↦ z / (1 - z) ^ 3) (b := ε ^ 2 / (1 - ε) ^ 3)
     (fun k ↦ Nat.choose_le_choose 2 (by omega)) (fun k ↦ le_rfl)
     (fun L _ _ ↦ tsum_choose_two_mul_pow_succ) (fun L _ _ z hz ↦ ?_) (fun L _ φ ↦ by simp)
-    (-1)).add (hasExpansion_divisorSumAt ε hM)).congr fun L _ _ φ w _ hw ↦ ?_
+    (-1)).add (hasExpansion_divisorSumAt ε M)).congr fun L _ _ φ w _ hw ↦ ?_
   · simpa [tsum_neg, neg_div] using tsum_neg_choose_two_mul_pow_succ z hz
   · rw [tateUniformizationY_eq_tsum_nat _ (by simpa using pow_lt_one₀ (norm_nonneg _) hw hM)]
     simp [neg_div, tsum_neg]

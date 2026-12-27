@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.TateCurve
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Arithmetic modular forms and cusp forms on `Γ₁(N)`
@@ -25,7 +26,8 @@ unity and `u ∈ 𝔾_m / q^ℤ` has order `N`. Every cusp occurs among them.
 
 They form the `K`-modules `TauCeti.arithmeticForms K N k` and `TauCeti.arithmeticCuspForms K N k`.
 A product of arithmetic modular forms is one, and it is a cusp form if one of the factors is.
-Integral modular forms are arithmetic modular forms, and `Δ` is an arithmetic cusp form.
+Integral modular forms are arithmetic modular forms, and those without constant term in their
+`q`-expansion, such as `Δ`, are arithmetic cusp forms.
 
 If `K` contains a primitive `N`-th root of unity `ζ`, it is enough to test the condition over
 `K⸨X⸩` and at the parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(ℤ)`
@@ -226,23 +228,24 @@ theorem _root_.WeierstrassCurve.IsIntegralModularForm.isArithmeticForm {m : ℕ}
   toIsWeakArithmeticForm := hp.isWeakArithmeticForm
   zero_le_orderTop L _ _ _ hξ u hu := by
     rw [specialize_tateMarkedCurve_curve, _root_.LaurentSeries.orderTop_expand]
-    refine nsmul_nonneg (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ ?_) _
-    rw [PowerSeries.coeff_coe, ite_eq_left (by exact_mod_cast hn)]
+    exact nsmul_nonneg (PowerSeries.zero_le_orderTop_coe _) _
+
+/-- **Integral modular forms whose `q`-expansion has no constant term in `K` are arithmetic cusp
+forms** of the same weight and of every level `N`. -/
+theorem _root_.WeierstrassCurve.IsIntegralModularForm.isArithmeticCuspForm {m : ℕ}
+    {p : MvPolynomial Coeff ℤ} (hp : IsIntegralModularForm m p)
+    (h0 : ((PowerSeries.constantCoeff (tateCurve.specialize p) : ℤ) : K) = 0) :
+    IsArithmeticCuspForm (K := K) (N := N) m fun _ X ↦ X.curve.specialize p where
+  toIsWeakArithmeticForm := hp.isWeakArithmeticForm
+  zero_lt_orderTop L _ _ _ hξ u hu := by
+    rw [specialize_tateMarkedCurve_curve, _root_.LaurentSeries.orderTop_expand,
+      PNat.toPNat'_coe (NeZero.pos N)]
+    refine nsmul_pos (PowerSeries.zero_lt_orderTop_coe_iff.mpr ?_) (NeZero.ne N)
+    simpa using congrArg (algebraMap K L) h0
 
 /-- The discriminant is an arithmetic cusp form of weight `12`. -/
 theorem isArithmeticCuspForm_Δ :
-    IsArithmeticCuspForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ where
-  toIsWeakArithmeticForm := isWeakArithmeticForm_Δ
-  zero_lt_orderTop L _ _ _ hξ u hu := by
-    rw [← specialize_Δ, specialize_tateMarkedCurve_curve, specialize_Δ,
-      _root_.LaurentSeries.orderTop_expand, PNat.toPNat'_coe (NeZero.pos N)]
-    refine nsmul_pos (lt_of_lt_of_le (b := ((1 : ℤ) : WithTop ℤ)) (by exact_mod_cast one_pos)
-      (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ ?_)) (NeZero.ne N)
-    have hn' : n < 1 := by exact_mod_cast hn
-    rw [PowerSeries.coeff_coe]
-    split_ifs with h0
-    · rfl
-    · obtain rfl : n = 0 := by omega
-      simp
+    IsArithmeticCuspForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ := by
+  simpa using isIntegralModularForm_Δ.isArithmeticCuspForm (K := K) (N := N) (by simp)
 
 end TauCeti
