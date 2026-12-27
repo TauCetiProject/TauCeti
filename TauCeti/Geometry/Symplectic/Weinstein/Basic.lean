@@ -249,8 +249,8 @@ theorem apply_lt_of_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ)
     (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) (hxp : x ≠ p) : φ x < φ p := by
   have hmono := h.strictMono_apply_flowOf fun hZ ↦
     hxp ((h.contMDiff.of_le (by simp) x).eq_of_tendsto_flowOf_of_eq_zero hZ hx)
-  simpa only [flowOf_zero] using (hmono zero_lt_one).trans_le
-    (hmono.monotone.ge_of_tendsto ((h.isProperMap.continuous.tendsto p).comp hx) 1)
+  simpa only [flowOf_zero] using
+    hmono.gt_of_tendsto ((h.isProperMap.continuous.tendsto p).comp hx) 0
 
 /-- On a Weinstein manifold, the points `x ≠ p` whose trajectory converges to `p` backward in time
 lie above `p`: the function `φ` strictly increases along their trajectories, from the limit `φ p` at
@@ -260,8 +260,7 @@ theorem apply_lt_of_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ)
   have hmono := h.strictMono_apply_flowOf fun hZ ↦
     hxp ((h.contMDiff.of_le (by simp) x).eq_of_tendsto_flowOf_of_eq_zero hZ hx)
   simpa only [flowOf_zero] using
-    (hmono.monotone.le_of_tendsto ((h.isProperMap.continuous.tendsto p).comp hx) (-1)).trans_lt
-      (hmono neg_one_lt_zero)
+    hmono.lt_of_tendsto ((h.isProperMap.continuous.tendsto p).comp hx) 0
 
 /-- **A Weinstein manifold has no homoclinic trajectories.** If the trajectory of `x` under the
 Liouville field converges to the same point `q` forward and backward in time, then `x = q`. -/
@@ -315,15 +314,15 @@ theorem closure_setOf_tendsto_subset (h : IsWeinstein σ α Z φ) (p : M) :
 the field, so only the zeros have a nonempty stable set. -/
 theorem eq_zero_of_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ)
     (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : Z p = 0 := by
-  obtain ⟨q, ⟨hq, -⟩, hxq⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p (subset_closure hx))
-  exact tendsto_nhds_unique hxq hx ▸ hq
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
+  exact Flow.eq_zero_of_tendsto_atTop (hcurve p) (hψ ▸ hx)
 
 /-- The limit of a backward trajectory of the Liouville field of a Weinstein manifold is a zero of
 the field, so only the zeros have a nonempty unstable set. -/
 theorem eq_zero_of_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ)
     (hx : Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 p)) : Z p = 0 := by
-  obtain ⟨q, hq, -, hxq⟩ := h.exists_tendsto_flowOf_atBot x
-  exact tendsto_nhds_unique hxq hx ▸ hq
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
+  exact Flow.eq_zero_of_tendsto_atBot (hcurve p) (hψ ▸ hx)
 
 end IsWeinstein
 
