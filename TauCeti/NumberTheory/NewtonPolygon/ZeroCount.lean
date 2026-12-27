@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.Weierstrass
 public import TauCeti.RingTheory.PowerSeries.Entire.Product
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
 import TauCeti.RingTheory.Polynomial.Roots
+import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # Counting zeros with multiplicity by Newton polygons
@@ -20,10 +21,11 @@ import TauCeti.RingTheory.Polynomial.Roots
 Let `K` be an ultrametric normed field whose norm comes from a real additive valuation `v`
 with base `b > 1`, so `‖x‖ = b ^ (-v x)` for `x ≠ 0`. Let `f` be a series restricted at `b ^ σ`,
 prepared there as `f = u * P` with `u` a unit of the ring of series restricted at `b ^ σ` and `P`
-a polynomial. The multiplicity of a zero `a` of `f` in the closed disc `‖a‖ ≤ b ^ σ`, the order of
-the good zero `PowerSeries.IsGoodZero f a h`, is the root multiplicity of `a` in `P`
-(`PowerSeries.isGoodZero_iff_rootMultiplicity_eq_of_isUnit_mul`), and every root of `P` lies in
-that closed disc (`TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`), so
+a polynomial. If `K` is complete, the multiplicity of a zero `a` of `f` in the closed disc
+`‖a‖ ≤ b ^ σ`, the order of the good zero `PowerSeries.IsGoodZero f a h`, is the root multiplicity
+of `a` in `P` (`PowerSeries.isGoodZero_iff_rootMultiplicity_eq_of_isUnit_mul`). If `P` has degree
+at most the degree in which `f` is distinguished, every root of `P` lies in that closed disc
+(`TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`), so
 over a complete algebraically closed `K` the zeros of `f` there number the degree in which `f` is
 distinguished (`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`), both proved with
 Strassmann's theorem. Reading the roots of `P` off its Newton polygon turns this into
@@ -226,7 +228,7 @@ namespace PowerSeries
 
 section ZeroMultiset
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+variable {K : Type*} [NormedField K]
   (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
   (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) (L : Type*) [NormedField L] [NormedAlgebra K L]
   [CompleteSpace L] [IsAlgClosed L] {f : K⟦X⟧}
@@ -240,6 +242,7 @@ multiplicity. The face itself makes `f` restricted at `b ^ σ`. -/
 theorem newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq {σ : ℝ} {l u : ℕ}
     (hface : IsFiniteFace (f.newtonPolygon v) σ l u) :
     f.newtonSlopeMultiplicity v σ = ((f.zeroMultiset (b ^ σ) L).filter (‖·‖ = b ^ σ)).card := by
+  have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
   obtain ⟨hl, hu⟩ := isLowestDominant_and_isDistinguished_of_isFiniteFace_newtonPolygon f v hb hv
     hface
   rw [newtonSlopeMultiplicity_eq_of_isFiniteFace hface,
@@ -247,13 +250,16 @@ theorem newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq {σ : ℝ} {
       (Real.rpow_nonneg (zero_le_one.trans hb.le) σ)
       (isRestricted_of_isFiniteFace_newtonPolygon f v hb hv hface)]
 
-/-- **Slope multiplicities of entire series count zeros.** For a nonzero entire series `f` and any
+/-- **Slope multiplicities of entire series count zeros.** For an entire series `f` and any
 algebraically closed complete normed field extension `L`, the multiplicity of every slope `σ` of
 the Newton polygon of `f` is the number of zeros of `f` in `L` with `‖x‖ = b ^ σ`, counted with
 multiplicity. -/
 theorem IsEntire.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq (hf : f.IsEntire)
-    (hf0 : f ≠ 0) (σ : ℝ) :
+    (σ : ℝ) :
     f.newtonSlopeMultiplicity v σ = ((f.zeroMultiset (b ^ σ) L).filter (‖·‖ = b ^ σ)).card := by
+  have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
   obtain ⟨l, u, hface⟩ := hf.exists_isFiniteFace_newtonPolygon v hb hv hf0 σ
   exact PowerSeries.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq v hb hv L hface
 

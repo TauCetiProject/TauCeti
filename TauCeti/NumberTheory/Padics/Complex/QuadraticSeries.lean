@@ -113,7 +113,7 @@ private theorem card_filter_zeroMultiset_mk_padic_pow_sq (σ : ℝ) :
   have hf : (mk fun k ↦ (p : ℚ_[p]) ^ (k ^ 2)).IsEntire := isEntire_mk_pow_sq Padic.norm_p_lt_one
   exact (hf.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq (padicRealValuation p)
     (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt) (fun _ ↦ norm_eq_rpow_neg_padicRealValuation)
-    ℂ_[p] (mk_padic_pow_sq_ne_zero p) σ).symm
+    ℂ_[p] σ).symm
 
 private theorem mem_filter_zeroMultiset_mk_padic_pow_sq (σ : ℝ) (β : ℂ_[p]) :
     β ∈ ((mk fun k ↦ (p : ℚ_[p]) ^ (k ^ 2)).zeroMultiset ((p : ℝ) ^ σ) ℂ_[p]).filter

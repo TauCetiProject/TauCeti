@@ -96,37 +96,26 @@ omit [CompleteSpace K] in
 series over an ultrametric normed field `K` and `L` a complete normed field extension of `K`. If a
 family `α : ι → L` repeats each value `α i` at most as often as its multiplicity as a zero of `f`
 (the order of the Taylor translate at `α i`), then only finitely many indices satisfy `‖α i‖ ≤ r`.
-Completeness of `K` is not needed, since the mapped series over `L` is itself entire and nonzero. -/
+Completeness of `K` is not needed. -/
 theorem finite_setOf_norm_le_of_encard_le_order_taylor {ι L : Type*} [NormedField L]
     [NormedAlgebra K L] [CompleteSpace L] (hf : f.IsEntire) (hf0 : f ≠ 0) {α : ι → L}
     (hα : ∀ i : ι, {j : ι | α j = α i}.encard ≤
       (_root_.PowerSeries.taylor (α i) (_root_.PowerSeries.map (algebraMap K L) f)).order)
     (r : ℝ) : {i : ι | ‖α i‖ ≤ r}.Finite := by
   classical
-  have : IsUltrametricDist L := .of_normedAlgebra K
-  set F : PowerSeries L := _root_.PowerSeries.map (algebraMap K L) f
-  have hF : F.IsEntire := hf.map (algebraMap K L) (C := 1) fun a ↦ by rw [norm_algebraMap', one_mul]
-  have hF0 : F ≠ 0 := fun h ↦ hf0 <| _root_.PowerSeries.ext fun n ↦
-    (map_eq_zero_iff (algebraMap K L) (algebraMap K L).injective).mp
-      (by simpa [F] using congrArg (_root_.PowerSeries.coeff n) h)
-  set R : ℝ := max r 1
-  have hcount : ∀ i, ‖α i‖ ≤ R → {j : ι | α j = α i}.encard ≤ (F.zeroMultiset R L).count (α i) := by
-    intro i hi
-    have ho := (hF.isRestricted R).order_taylor_eq_count_zeroMultiset (L := L) hF0 hi
-    simp only [Algebra.algebraMap_self, _root_.PowerSeries.map_id] at ho
-    exact (hα i).trans_eq ho
-  refine ((F.zeroMultiset R L).toFinset.finite_toSet.biUnion (t := fun x ↦ {j : ι | α j = x})
+  have hcount : ∀ i, ‖α i‖ ≤ r → {j : ι | α j = α i}.encard ≤ (f.zeroMultiset r L).count (α i) :=
+    fun i hi ↦ (hα i).trans_eq ((hf.isRestricted r).order_taylor_eq_count_zeroMultiset hf0 hi)
+  refine ((f.zeroMultiset r L).toFinset.finite_toSet.biUnion (t := fun x ↦ {j : ι | α j = x})
       fun x hx ↦ ?_).subset fun i hi ↦ ?_
   · rcases Set.eq_empty_or_nonempty {j : ι | α j = x} with he | ⟨i, rfl⟩
     · simp [he]
-    · have hiR : ‖α i‖ ≤ R :=
+    · have hir : ‖α i‖ ≤ r :=
         _root_.PowerSeries.norm_le_of_mem_zeroMultiset (Multiset.mem_toFinset.mp hx)
-      exact Set.encard_lt_top_iff.mp ((hcount i hiR).trans_lt (ENat.natCast_lt_top _))
-  · have hiR : ‖α i‖ ≤ R := hi.trans (le_max_left r 1)
-    have h1 : (1 : ℕ∞) ≤ {j : ι | α j = α i}.encard :=
+      exact Set.encard_lt_top_iff.mp ((hcount i hir).trans_lt (ENat.natCast_lt_top _))
+  · have h1 : (1 : ℕ∞) ≤ {j : ι | α j = α i}.encard :=
       Set.one_le_encard_iff_nonempty.mpr ⟨i, rfl⟩
-    have hc : 0 < (F.zeroMultiset R L).count (α i) := by
-      exact_mod_cast h1.trans (hcount i hiR)
+    have hc : 0 < (f.zeroMultiset r L).count (α i) := by
+      exact_mod_cast h1.trans (hcount i hi)
     exact Set.mem_biUnion (Multiset.mem_toFinset.mpr (Multiset.count_pos.mp hc)) rfl
 
 omit [CompleteSpace K] in
