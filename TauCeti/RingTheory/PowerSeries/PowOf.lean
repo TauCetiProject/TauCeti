@@ -41,6 +41,8 @@ except `powOf_zero`.
   `PowerSeries.powOf_add`, `PowerSeries.powOf_neg_mul_powOf`, `PowerSeries.powOf_mul`: the laws
   of exponents `f ^ 0 = 1`, `f ^ 1 = f`, `f ^ (n : A) = f ^ n`, `f ^ (a + b) = f ^ a f ^ b`,
   `f ^ (-a) f ^ a = 1` and `f ^ (a b) = (f ^ a) ^ b`.
+* `PowerSeries.powOf_intCast`: for a unit `u`, `u ^ (n : A)` is the power `u ^ n` in the group of
+  units, for every integer `n`.
 * `PowerSeries.one_powOf`, `PowerSeries.mul_powOf`: `1 ^ a = 1` and `(f g) ^ a = f ^ a g ^ a`.
 * `PowerSeries.derivative_powOf`: `f D(f ^ a) = a f ^ a D f`.
 * `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for substitutable `g`.
@@ -144,6 +146,18 @@ theorem powOf_natCast {f : A⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
 theorem powOf_neg_mul_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
     powOf f (-a) * powOf f a = 1 := by
   rw [← powOf_add hf, neg_add_cancel, powOf_zero]
+
+/-- For a unit `u` with constant coefficient `1`, `u ^ (n : A)` is the power `u ^ n` in the group
+of units, also for negative `n`. -/
+@[simp]
+theorem powOf_intCast {u : A⟦X⟧ˣ} (hu : constantCoeff (u : A⟦X⟧) = 1) (n : ℤ) :
+    powOf (u : A⟦X⟧) (n : A) = ↑(u ^ n) := by
+  cases n with
+  | ofNat n => simp [hu]
+  | negSucc n =>
+    rw [Int.cast_negSucc, zpow_negSucc, ← Units.mul_eq_one_iff_eq_inv, Units.val_pow_eq_pow_val,
+      ← powOf_natCast hu]
+    exact powOf_neg_mul_powOf hu _
 
 /-- `f ^ (a b) = (f ^ a) ^ b`. -/
 theorem powOf_mul {f : A⟦X⟧} (hf : constantCoeff f = 1) (a b : A) :

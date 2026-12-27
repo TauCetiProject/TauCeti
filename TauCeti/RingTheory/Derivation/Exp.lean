@@ -18,7 +18,9 @@ with the same vanishing-power bound. On an eigenvector of the original derivatio
 in the kernel of the derivation (in particular, a scalar or integer weight), the finite exponential
 of the scaled derivation acts as multiplication by the exponential of the weighted coefficient.
 This allows degree derivations, which need not be nilpotent themselves, to generate finite
-exponential automorphisms.
+exponential automorphisms. Likewise, if a nilpotent derivation multiplies an element by a nilpotent
+element of its kernel, its finite exponential multiplies that element by the exponential of that
+factor.
 
 References: T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
 Example 2.1(i), [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5); M. Gross, P. Hacking,
@@ -95,6 +97,25 @@ theorem exp_smul_toLinearMap_apply_of_mul (D : Derivation R A A) {x c a : A}
     IsNilpotent.exp_eq_sum (a := LinearMap.mulLeft R (c * x))
       (by rw [LinearMap.pow_mulLeft, hr]; simp)]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, ht]
+
+/-- If a nilpotent derivation multiplies `a` by a nilpotent element `y` of its kernel, then its
+finite exponential multiplies `a` by `exp y`. -/
+theorem exp_toLinearMap_apply_of_mul (D : Derivation R A A) (hD : IsNilpotent D.toLinearMap)
+    {y a : A} (hy : D y = 0) (hyn : IsNilpotent y) (ha : D a = y * a) :
+    IsNilpotent.exp D.toLinearMap a = IsNilpotent.exp y * a := by
+  obtain ⟨k, hk⟩ := hD
+  obtain ⟨l, hl⟩ := hyn
+  have hp (j : ℕ) : (D.toLinearMap ^ j) a = y ^ j * a := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      simp only [pow_succ', mul_apply_eq_comp, ih, coeFn_coe, Derivation.leibniz,
+        D.leibniz_pow, hy, ha, smul_eq_mul, smul_zero, mul_zero, add_zero]
+      ring
+  rw [IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hk, zero_mul]),
+    IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hl, mul_zero]), LinearMap.sum_apply,
+    Finset.sum_mul]
+  simp only [LinearMap.smul_apply, hp, smul_mul_assoc]
 
 /-- On a vector of scalar weight `r`, exponentiating a derivation with an invariant nilpotent
 coefficient multiplies by `exp (r • x)`. -/

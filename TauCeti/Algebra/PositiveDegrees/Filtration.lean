@@ -61,6 +61,14 @@ theorem single_mem_coefficientFiltration_ideal_iff {R : Type*} [Semiring R] {k :
   exact (d.monoid.comap Q.subtype).single_mem_monomialFiltration_ideal_iff
     (d.degree.comp Q.subtype)
 
+/-- A monomial whose exponent is a nonzero allowed degree lies in the first filtration ideal. -/
+theorem single_mem_coefficientFiltration_ideal_one {R : Type*} [Semiring R] {n : Q}
+    (hn : n.val ∈ d.monoid) (hn0 : n.val ≠ 0) (r : R) :
+    single n r ∈ (d.coefficientFiltration Q R).ideal 1 := by
+  have := d.degree_pos hn hn0
+  exact (d.single_mem_coefficientFiltration_ideal_iff Q).mpr
+    (Or.inr ⟨n, hn, by omega, 0, (zero_add n).symm⟩)
+
 /-- When `Q` is the positive monoid, filtration membership is equivalent to a lower bound
 on the degree of every supported exponent. -/
 theorem mem_coefficientFiltration_ideal_self_iff {R : Type*} [Semiring R] {k : ℕ}
