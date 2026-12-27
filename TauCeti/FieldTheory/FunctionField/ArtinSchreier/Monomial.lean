@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.FunctionField.Different.Tame
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.FunctionField.Different.ArtinSchreier.Basic
 import TauCeti.FieldTheory.RatFunc.Transcendental
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 
 /-!

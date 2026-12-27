@@ -7,8 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
--- Proof-only: the degree of a place in terms of its restriction and relative degree.
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 -- Proof-only: total ramification in a radical extension.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 -- Proof-only: every place of `k(x)` has a place of `F` above it.
