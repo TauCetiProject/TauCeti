@@ -131,8 +131,9 @@ places `i.castSucc` and `i.succ`, and `1` in the others. -/
   have h := ofConv_coefficientMatrix
     (Cocharacter.pointsHom _ (simpleCorootCocharacter r R i) (LaurentPolynomial.genericUnit R)) a b
   rw [pointsMulEquiv_pointsHom_simpleCorootCocharacter, ← Cocharacter.genericPoint_eq_pointsHom,
-    BialgHom.genericPoint_self, Matrix.SpecialLinearGroup.diag2nUnit_coe,
-    LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv] at h
+    BialgHom.genericPoint_self, ofConv_toConv, BialgHom.coe_toAlgHom,
+    Matrix.SpecialLinearGroup.diag2nUnit_coe, LaurentPolynomial.genericUnit_val,
+    LaurentPolynomial.genericUnit_inv] at h
   exact h
 
 /-- The points of the diagonal torus of `SL₂` are the values `diag(s, s⁻¹)` of the coroot
@@ -167,7 +168,8 @@ theorem mem_diagonalTorusDefiningIdeal_one_iff {x : coordinateHopfAlgebra R 2} :
     have h := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp
       (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom.mpr
         ⟨LaurentPolynomial.genericUnit R, rfl⟩) x hx
-    rwa [← Cocharacter.genericPoint_eq_pointsHom, BialgHom.genericPoint_self] at h
+    rwa [← Cocharacter.genericPoint_eq_pointsHom, BialgHom.genericPoint_self, ofConv_toConv,
+      BialgHom.coe_toAlgHom] at h
   · intro hx
     obtain ⟨s, hs⟩ :=
       mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom.mp

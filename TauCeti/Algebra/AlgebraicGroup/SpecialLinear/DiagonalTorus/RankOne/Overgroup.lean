@@ -156,31 +156,6 @@ private theorem le_diagonalTorusDefiningIdeal_iff_geometricPoints
     geometricPoints_borel, geometricPoints_conjugate_borel, geometricPoints_bot]
   exact SpecialLinearGroup.diagonalTorus_two_le_iff IsAlgClosed.isSquare
 
-/-- The normalizer of the diagonal torus is reduced. -/
-private instance isReduced_quotient_normalizer :
-    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
-      (diagonalTorusDefiningIdeal 1 k).normalizer) :=
-  isReduced_of_smoothCommHopfAlgProperty
-    (smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one k)
-
-/-- The upper-triangular subgroup is reduced. -/
-private instance isReduced_quotient_borel :
-    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) (Borel.definingHopfIdeal k)) :=
-  isReduced_of_smoothCommHopfAlgProperty
-    (UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2)
-
-/-- The lower-triangular subgroup is reduced. -/
-private instance isReduced_quotient_conjugate_borel :
-    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
-      ((Borel.definingHopfIdeal k).conjugate (weylPoint k))) :=
-  isReduced_of_smoothCommHopfAlgProperty
-    (UpperTriangular.smoothCommHopfAlgProperty_quotient_conjugate_weylPoint k)
-
-/-- `SL₂` is reduced. -/
-private instance isReduced_quotient_bot :
-    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
-  (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr inferInstance
-
 /-- **The reduced subgroup of a closed subgroup of `SL₂` containing the diagonal torus.** Over every
 field, a closed subgroup scheme of `SL₂`, reduced or not, contains the diagonal torus `T` exactly
 when the radical of its ideal cuts out `T`, the normalizer of `T`, the upper-triangular subgroup,
@@ -193,6 +168,8 @@ theorem le_diagonalTorusDefiningIdeal_one_iff_radical
         I.toIdeal.radical = (Borel.definingHopfIdeal k).toIdeal ∨
         I.toIdeal.radical = ((Borel.definingHopfIdeal k).conjugate (weylPoint k)).toIdeal ∨
         I.toIdeal.radical = (⊥ : HopfIdeal k (coordinateHopfAlgebra k 2)).toIdeal := by
+  have : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
+    (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr inferInstance
   have hrad {J : HopfIdeal k (coordinateHopfAlgebra k 2)}
       [hJ : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) J)]
       (h : geometricPoints I = geometricPoints J) : I.toIdeal.radical = J.toIdeal := by
@@ -224,6 +201,8 @@ theorem isReduced_and_le_diagonalTorusDefiningIdeal_one_iff
       I = diagonalTorusDefiningIdeal 1 k ∨ I = (diagonalTorusDefiningIdeal 1 k).normalizer ∨
         I = Borel.definingHopfIdeal k ∨ I = (Borel.definingHopfIdeal k).conjugate (weylPoint k) ∨
         I = ⊥ := by
+  have : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
+    (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr inferInstance
   constructor
   · rintro ⟨hred, hI⟩
     have heq {J : HopfIdeal k (coordinateHopfAlgebra k 2)} (h : I.toIdeal.radical = J.toIdeal) :

@@ -142,9 +142,8 @@ theorem baseChangeHom_coordinateHopfAlgebraBaseChangeIso_hom_tmul (s : K)
     (y : coordinateHopfAlgebra R n) :
     baseChangeHom K q ((coordinateHopfAlgebraBaseChangeIso R K n).hom.hom (s ⊗ₜ[R] y)) =
       s ⊗ₜ[R] q y := by
-  have h := Iso.hom_inv_id_apply (coordinateHopfAlgebraBaseChangeIso R K n) (s ⊗ₜ[R] y)
-  exact (congrArg (Bialgebra.TensorProduct.map (BialgHom.id K K) q) h).trans
-    (Bialgebra.TensorProduct.map_tmul _ _ _ _)
+  rw [baseChangeHom, BialgHom.comp_apply, Iso.hom_inv_id_apply, Bialgebra.TensorProduct.map_tmul,
+    BialgHom.id_apply]
 
 /-- The base change of a morphism to `SLₙ` is injective on coordinate rings exactly when the
 extension of scalars of the underlying linear map is. -/

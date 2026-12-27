@@ -62,7 +62,7 @@ about the equations of `N(T)` and does not follow from the rational points.
 * `TauCeti.SpecialLinear.normalizer_diagonalTorusDefiningIdeal_one_le_iff`,
   `TauCeti.SpecialLinear.torusNormalizerLift`: a closed subgroup of `SL₂` lies in `N(T)` exactly
   when `a b` and `c d` vanish on it, and a morphism to `SL₂` with this property factors through
-  `N(T)`.
+  `N(T)`, uniquely (`TauCeti.SpecialLinear.torusNormalizerLift_unique`).
 * `TauCeti.SpecialLinear.torusNormalizerCocharacter`,
   `TauCeti.SpecialLinear.torusNormalizerWeylPoint`: the cocharacter `t ↦ diag(t, t⁻¹)` and the Weyl
   point of `N(T)`.
@@ -304,6 +304,14 @@ theorem smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal
     mem_normalizer_diagonalTorusDefiningIdeal_one_iff.mpr
       ⟨(CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D).mp (hlift hT hyT), hlift hTw hyTw⟩
 
+/-- The coordinate algebra of the normalizer of the diagonal torus of `SL₂` is reduced, since it is
+smooth. -/
+instance instIsReducedQuotientNormalizerDiagonalTorusDefiningIdealOne :
+    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
+      (diagonalTorusDefiningIdeal 1 k).normalizer) :=
+  isReduced_of_smoothCommHopfAlgProperty
+    (smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one k)
+
 /-- **The normalizer of the diagonal torus of `SL₂` is not connected**, over every field. -/
 theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one
     (k : Type u) [Field k] :
@@ -430,7 +438,9 @@ theorem normalizer_diagonalTorusDefiningIdeal_one_le_iff
 attribute [local instance] standardComodule in
 /-- **The universal property of the normalizer of the diagonal torus of `SL₂`**: a morphism of
 affine groups to `SL₂` on which the functions `a b` and `c d` vanish, given on coordinate rings by
-`f`, factors through `N(T)`. -/
+`f`, factors through `N(T)`. The factorization extends `f`
+(`torusNormalizerLift_comp_torusNormalizerRestrict`) and is the only one that does
+(`torusNormalizerLift_unique`). -/
 noncomputable def torusNormalizerLift {B : Type w} [Ring B] [HopfAlgebra k B]
     (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
     (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
@@ -442,6 +452,21 @@ noncomputable def torusNormalizerLift {B : Type w} [Ring B] [HopfAlgebra k B]
       (fun i ↦ (HopfIdeal.mem_ker f).mpr (hf i)) (HopfIdeal.mem_toIdeal.mp hx)
 
 attribute [local instance] standardComodule in
+/-- The factorization through `N(T)`, composed with the restriction of functions to `N(T)`, is the
+given morphism. -/
+@[simp]
+theorem torusNormalizerLift_comp_torusNormalizerRestrict {B : Type w} [Ring B] [HopfAlgebra k B]
+    (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
+    (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+      (Pi.basisFun k (Fin 2)) i 0 * Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+        (Pi.basisFun k (Fin 2)) i 1) = 0) :
+    (torusNormalizerLift f hf).comp (torusNormalizerRestrict k) = f := by
+  rw [torusNormalizerLift, torusNormalizerRestrict, CommHopfAlgCat.hom_mkQuotient]
+  -- `rw` does not apply here: the source of the lift is the quotient only by definition of
+  -- `diagonalTorusNormalizerCoordinateHopfAlgebra`.
+  exact Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ f _
+
+attribute [local instance] standardComodule in
 -- `no_index`: as in `torusNormalizerCocharacter_torusNormalizerRestrict`.
 /-- The factorization through `N(T)` extends the given morphism. -/
 @[simp]
@@ -450,8 +475,21 @@ theorem torusNormalizerLift_torusNormalizerRestrict {B : Type w} [Ring B] [HopfA
     (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
       (Pi.basisFun k (Fin 2)) i 0 * Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
         (Pi.basisFun k (Fin 2)) i 1) = 0) (x : coordinateHopfAlgebra k 2) :
-    torusNormalizerLift f hf (no_index (torusNormalizerRestrict k x)) = f x :=
-  Bialgebra.Quotient.liftBialgHom_mk _ _ _ x
+    torusNormalizerLift f hf (no_index (torusNormalizerRestrict k x)) = f x := by
+  rw [← BialgHom.comp_apply, torusNormalizerLift_comp_torusNormalizerRestrict]
+
+attribute [local instance] standardComodule in
+/-- The factorization of a morphism through `N(T)` is unique. -/
+theorem torusNormalizerLift_unique {B : Type w} [Ring B] [HopfAlgebra k B]
+    (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
+    (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+      (Pi.basisFun k (Fin 2)) i 0 * Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+        (Pi.basisFun k (Fin 2)) i 1) = 0)
+    (g : diagonalTorusNormalizerCoordinateHopfAlgebra k →ₐc[k] B)
+    (hg : g.comp (torusNormalizerRestrict k) = f) : g = torusNormalizerLift f hf := by
+  ext y
+  obtain ⟨x, rfl⟩ := torusNormalizerRestrict_surjective k y
+  rw [torusNormalizerLift_torusNormalizerRestrict, ← hg, BialgHom.comp_apply]
 
 /-- **A point of `SL₂` factors through the normalizer of the diagonal torus** exactly when its
 matrix `[[a, b], [c, d]]` satisfies `a b = 0` and `c d = 0`. -/
