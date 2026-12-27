@@ -154,6 +154,11 @@ theorem massMeasure_compl_dsupport (hT : HasLocallyFiniteMass T) :
   rw [← support_massMeasure hT]
   exact Measure.measure_compl_support_of_regular
 
+/-- The mass measure is carried by the distributional support. -/
+theorem ae_mem_dsupport_massMeasure (hT : HasLocallyFiniteMass T) :
+    ∀ᵐ x : Ω ∂massMeasure T, (x : E) ∈ dsupport T :=
+  ae_iff.2 (massMeasure_compl_dsupport hT)
+
 /-- A test whose closed support has zero mass has zero evaluation. No openness of its support
 is required. -/
 theorem map_eq_zero_of_massMeasure_tsupport_eq_zero (hT : HasLocallyFiniteMass T)
@@ -172,9 +177,8 @@ theorem enorm_apply_le_mul_mass_of_forall_mem_dsupport (hT : HasLocallyFiniteMas
   calc ‖T φ‖ₑ ≤ ∫⁻ x, ‖φ x‖ₑ ∂massMeasure T := enorm_apply_le_lintegral_massMeasure hT φ
     _ ≤ ∫⁻ _, c ∂massMeasure T := by
         refine lintegral_mono_ae ?_
-        filter_upwards [measure_eq_zero_iff_ae_notMem.1 (massMeasure_compl_dsupport hT)]
-          with x hx
-        exact hφ x (not_not.1 hx)
+        filter_upwards [ae_mem_dsupport_massMeasure hT] with x hx
+        exact hφ x hx
     _ = c * mass T := by rw [lintegral_const, massMeasure_univ hT]
 
 end Measure
@@ -192,8 +196,8 @@ theorem HasLocallyFiniteMass.map_eq_map_of_eqOn_dsupport (hT : HasLocallyFiniteM
   borelize E
   have hzero : ∫⁻ x, ‖(φ - ψ) x‖ₑ ∂massMeasure T = 0 := by
     apply lintegral_eq_zero_of_ae_eq_zero
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (massMeasure_compl_dsupport hT)] with x hx
-    simp [h ⟨x.property, not_not.1 hx⟩]
+    filter_upwards [ae_mem_dsupport_massMeasure hT] with x hx
+    simp [h ⟨x.property, hx⟩]
   have hle := enorm_apply_le_lintegral_massMeasure hT (φ - ψ)
   rw [hzero, nonpos_iff_eq_zero, eNorm_eq_zero, map_sub, sub_eq_zero] at hle
   exact hle

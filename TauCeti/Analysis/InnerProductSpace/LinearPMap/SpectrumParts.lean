@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.ApproximatePointSpectrum
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts
 
 /-!
@@ -22,11 +23,14 @@ an eigenvalue `conj z` of `A†`
 For a self-adjoint `A` the spectrum is real (`IsSelfAdjoint.spectrum_subset_im_eq_zero`), so a
 point of the residual spectrum would be an eigenvalue of `A` itself. Hence the residual spectrum
 of a self-adjoint operator is empty (`IsSelfAdjoint.residualSpectrum_eq_empty`) and its spectrum
-is the union of its point and continuous spectra (`IsSelfAdjoint.spectrum_eq_union`).
+is the union of its point and continuous spectra (`IsSelfAdjoint.spectrum_eq_union`). Moreover
+every point of the spectrum has approximate eigenvectors: the spectrum of a self-adjoint operator
+is its approximate point spectrum (`IsSelfAdjoint.spectrum_eq_approximatePointSpectrum`).
 
 ## References
 
-* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2009, Chapter 2.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2009, Chapter 2; Lemma 2.16 for
+  approximate eigenvectors.
 * T. Kato, *Perturbation Theory for Linear Operators*, Section III.6.
 -/
 
@@ -77,5 +81,15 @@ continuous spectra. -/
 theorem spectrum_eq_union (hA : IsSelfAdjoint A) :
     A.spectrum = A.pointSpectrum ∪ A.continuousSpectrum := by
   rw [hA.isClosed.spectrum_eq_union, hA.residualSpectrum_eq_empty, union_empty]
+
+/-- **The spectrum of a self-adjoint operator is its approximate point spectrum**: `z` lies in the
+spectrum of `A` exactly when there are unit vectors `x n` in the domain of `A` with
+`A (x n) - z • x n → 0`. -/
+theorem spectrum_eq_approximatePointSpectrum (hA : IsSelfAdjoint A) :
+    A.spectrum = A.approximatePointSpectrum := by
+  refine Subset.antisymm (fun z hz ↦ ?_) approximatePointSpectrum_subset_spectrum
+  by_contra h
+  obtain ⟨c, hc, hle⟩ := notMem_approximatePointSpectrum_iff.1 h
+  exact (A.mem_spectrum_iff z).1 hz (hA.mem_continuousResolventSet_of_norm_le hc hle)
 
 end IsSelfAdjoint

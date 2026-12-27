@@ -757,6 +757,17 @@ theorem seminormalRep_cast_seminormalCentralIdempotent
   · have hd := mt (fun h => YoungDiagram.ofPartition_injective h) hp
     simp [hp, hd]
 
+open Classical in
+/-- A central shape idempotent acts on a shape block as the identity if the shapes agree and as
+zero otherwise. -/
+@[simp]
+theorem seminormalBlockRep_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ ν : n.Partition) :
+    seminormalBlockRep hn ν (seminormalCentralIdempotent hn μ) = if μ = ν then 1 else 0 := by
+  rw [seminormalBlockRep_apply_eq_seminormalRep, seminormalRep_cast_seminormalCentralIdempotent,
+    YoungDiagram.ofPartition_injective.eq_iff, eq_comm (a := ν)]
+  congr
 
 /-- **The split decomposition of the type-A Hecke algebra.** A nonzero quantum factorial gives
 an isomorphism to the product, over partitions of `n`, of full matrix algebras whose sizes are

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZMod
+public import Mathlib.Data.ZMod.Units
 
 /-!
 # Scaling an `N`-torsion group by representatives of residues modulo `N`
@@ -20,7 +21,11 @@ actions.
 
 ## Main results
 
+* `ZMod.val_nsmul_eq_cast_smul`: on a `ZMod n`-module, the representative of a residue modulo `N`
+  acts as its cast to `ZMod n`.
 * `ZMod.smul_eq_val_nsmul`: on a module, a residue acts by its natural representative.
+* `ZMod.val_nsmul_eq_unitsMap_smul`: on a `ZMod n`-module with `n ∣ N`, the representative of a unit
+  modulo `N` acts as its reduction modulo `n`.
 * `ZMod.val_nsmul_val_nsmul`: `a.val • b.val • x = (a * b).val • x`.
 * `ZMod.val_one_nsmul`: `(1 : ZMod N).val • x = x`.
 -/
@@ -31,10 +36,22 @@ namespace ZMod
 
 variable {N : ℕ} [NeZero N] {X : Type*}
 
+/-- The natural representative of a residue `a` modulo `N` acts on a `ZMod n`-module as the cast of
+`a` to `ZMod n`. -/
+theorem val_nsmul_eq_cast_smul (n : ℕ) [AddCommMonoid X] [Module (ZMod n) X] (a : ZMod N) (x : X) :
+    a.val • x = (a.cast : ZMod n) • x := by
+  rw [← natCast_val, Nat.cast_smul_eq_nsmul]
+
 /-- A residue modulo a positive integer acts on a module by its least natural representative. -/
 theorem smul_eq_val_nsmul [AddCommMonoid X] [Module (ZMod N) X] (a : ZMod N) (x : X) :
     a • x = a.val • x := by
-  rw [← Nat.cast_smul_eq_nsmul (ZMod N), ZMod.natCast_zmod_val]
+  rw [val_nsmul_eq_cast_smul N, cast_id]
+
+/-- For `n ∣ N`, the natural representative of a unit modulo `N` acts on a `ZMod n`-module as the
+reduction of the unit modulo `n`. -/
+theorem val_nsmul_eq_unitsMap_smul {n : ℕ} (hn : n ∣ N) [AddCommMonoid X] [Module (ZMod n) X]
+    (c : (ZMod N)ˣ) (x : X) : (c : ZMod N).val • x = unitsMap hn c • x := by
+  rw [Units.smul_def, unitsMap_val, val_nsmul_eq_cast_smul n]
 
 variable [AddCommGroup X]
 

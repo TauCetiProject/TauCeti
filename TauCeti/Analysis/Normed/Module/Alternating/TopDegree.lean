@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.Alternating.Topology
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
+import TauCeti.LinearAlgebra.Determinant.LinearIndependent
 
 /-!
 # Scalar coordinates for top-degree continuous alternating forms
@@ -21,7 +23,8 @@ Hausdorff topological vector space, with no choice of norm or inner product.
 For an operator `A : F₁ →L[𝕜] F'` between finite-dimensional normed spaces of equal rank,
 `ContinuousLinearMap.coordDet` is the determinant of its columns in the bases `Module.finBasis`.
 It is the continuous determinant form applied to those columns, hence continuous in `A`
-(`ContinuousLinearMap.continuous_coordDet`).
+(`ContinuousLinearMap.continuous_coordDet`). It is nonzero exactly when `A` is invertible
+(`ContinuousLinearMap.coordDet_ne_zero_iff`).
 -/
 
 public section
@@ -144,5 +147,18 @@ theorem continuous_coordDet (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 
   simp_rw [coordDet_eq_continuousDet]
   exact (map_continuous _).comp
     (continuous_pi fun j ↦ (ContinuousLinearMap.apply 𝕜 F' _).continuous)
+
+/-- The coordinate determinant `ContinuousLinearMap.coordDet` of an operator between
+finite-dimensional spaces of equal rank is nonzero exactly when the operator is invertible. -/
+theorem coordDet_ne_zero_iff {A : F₁ →L[𝕜] F'}
+    (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') : A.coordDet h ≠ 0 ↔ A.IsInvertible := by
+  rw [coordDet_apply, Module.Basis.det_ne_zero_iff]
+  let b := (Module.finBasis 𝕜 F₁).reindex (finCongr h)
+  refine ⟨fun hA ↦ ?_, fun hA ↦ ?_⟩
+  · let e := b.equiv (.mk hA (hA.span_eq_top_of_card_eq_finrank' (by simp)).ge) (Equiv.refl _)
+    exact ⟨e.toContinuousLinearEquiv, ContinuousLinearMap.coe_injective (b.ext fun j ↦
+      (b.equiv_apply j _ _).trans (by simp [b]))⟩
+  · simpa [b, Function.comp_def] using
+      b.linearIndependent.map' (A : F₁ →ₗ[𝕜] F') (LinearMap.ker_eq_bot.2 hA.injective)
 
 end ContinuousLinearMap

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-public import TauCeti.Analysis.Convex.Segment
+public import TauCeti.Analysis.Convex.Segment.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Logic.Function.Extend
 

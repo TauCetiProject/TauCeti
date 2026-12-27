@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunctio
 public import TauCeti.RepresentationTheory.Induction.Restriction
 public import Mathlib.RepresentationTheory.Character
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.Induction.Character
 
 /-!
 # Frobenius reciprocity as a character identity
@@ -42,6 +44,17 @@ representation is involved, so it also covers class functions that are not chara
   function form, `⟨Ind f, h⟩_G = ⟨f, Res h⟩_S`, for arbitrary class functions `f` on `S` and `h`
   on `G`.  `TauCeti.frobenius_reciprocity` is its special case for two characters and follows
   directly from the representation-theoretic reciprocity isomorphism.
+* `Representation.sum_indClassFun_character_inv_smul_eq_zero_iff`: over a field of characteristic
+  zero, the character sum `∑ g, (Ind χ)(g⁻¹) • ρ g` of an induced character vanishes in a
+  finite-dimensional `ρ` exactly when `∑ s, χ(s⁻¹) • ρ s` vanishes on `S`.
+* `FDRep.sum_indClassFun_character_inv_smul_apply_eq_zero_iff`: the same on the orbit of a vector
+  `v` under linear maps `A g` with `A g (A x v) = A (g * x) v`: the character sum of `Ind χ` kills
+  `v` exactly when the character sum of `χ` kills every `A y v`. The orbit is a quotient of the
+  regular representation, so no finiteness of the ambient space is needed; this is the form used
+  for functions on an adelic group, adapted from `New.sum_evalGL_prod_eq_zero_iff` in
+  `src/Lib/LocalGL/Shintani/LiftingGreenCharacters.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## Implementation notes
 
@@ -302,5 +315,109 @@ theorem characterPairing_ind [Fintype G] (hG : IsUnit (Nat.card G : k))
     Subgroup.coe_inv] using frobenius_reciprocity_classFunction hG f h
 
 end ClassFunctions
+
+section CharacterSums
+
+open Representation
+
+variable {k : Type*} {V : Type*} {G : Type v} [Field k] [CharZero k] [Group G] [Fintype G]
+  [AddCommGroup V] [Module k V]
+
+/-- **Frobenius reciprocity for character sums.** Over a field of characteristic zero, let `ρ` be a
+finite-dimensional representation of a finite group `G`. For a subgroup `S` and a
+finite-dimensional representation `τ` of `S`, the character sum of the induced character acting in
+`ρ` vanishes exactly when the character sum of `τ` acting in the restriction of `ρ` to `S` does. -/
+theorem _root_.Representation.sum_indClassFun_character_inv_smul_eq_zero_iff
+    [FiniteDimensional k V] (ρ : Representation k G V) {S : Subgroup G} [DecidablePred (· ∈ S)]
+    (τ : FDRep k S) :
+    ∑ g, Subgroup.indClassFun S τ.character g⁻¹ • ρ g = 0 ↔
+      ∑ s : S, τ.character s⁻¹ • ρ s = 0 := by
+  have hG : IsUnit (Nat.card G : k) := (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit
+  have hS : (Nat.card S : k) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  have hres := sum_character_inv_smul_eq_zero_iff (ρ.comp S.subtype) τ.ρ
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype] at hres
+  rw [Subgroup.indClassFun_ofFDRep_character]
+  refine (sum_character_inv_smul_eq_zero_iff ρ (indFDRep τ).ρ).trans (Iff.trans ?_ hres.symm)
+  -- Both sides are the two sides of Frobenius reciprocity, with `g` replaced by `g⁻¹`. It is
+  -- applied to class functions, as `FDRep.of ρ` would need `V` in the universe of `k`.
+  have hfr : (Nat.card G : k)⁻¹ * ∑ g, character (indFDRep τ).ρ g⁻¹ * ρ.character g =
+      (Nat.card S : k)⁻¹ * ∑ s : S, character τ.ρ s⁻¹ * character (ρ.comp S.subtype) s := by
+    have h := frobenius_reciprocity_classFunction hG (ClassFunction.ofCharacter τ.ρ)
+      (ClassFunction.ofCharacter ρ)
+    rw [show ((ClassFunction.ofCharacter τ.ρ : ClassFunction k S) : S → k) = τ.character from
+      funext fun s ↦ (ClassFunction.ofCharacter_apply τ.ρ s).trans (FDRep.character_ρ τ s)] at h
+    simp only [ClassFunction.ofCharacter_apply] at h
+    convert h using 2
+    · exact Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ by
+        simp [← Subgroup.indClassFun_ofFDRep_character]
+    -- The sum over `S` in `h` is for the classical `Fintype` instance.
+    · refine (Fintype.sum_equiv (Equiv.inv S) _
+        (fun s ↦ τ.character s * ρ.character ((s : G)⁻¹)) fun s ↦ by simp).trans ?_
+      congr!
+  constructor <;> intro h
+  · rw [h, mul_zero, eq_comm] at hfr
+    exact (mul_eq_zero.mp hfr).resolve_left (inv_ne_zero hS)
+  · rw [h, mul_zero] at hfr
+    exact (mul_eq_zero.mp hfr).resolve_left (inv_ne_zero hG.ne_zero)
+
+
+/-- **Frobenius reciprocity for character sums on an orbit.** Over a field of characteristic zero,
+let `G` be a finite group and `A g` linear maps that act on the orbit of `v` like a representation:
+`A g (A x v) = A (g * x) v`. For a subgroup `S` and a finite-dimensional representation `τ` of `S`,
+the character sum of the induced character kills `v` exactly when the character sum of `τ` kills
+every translate `A y v`. The space `V` need not be finite-dimensional. -/
+theorem _root_.FDRep.sum_indClassFun_character_inv_smul_apply_eq_zero_iff {S : Subgroup G}
+    [DecidablePred (· ∈ S)] (τ : FDRep k S)
+    (A : G → Module.End k V) {v : V} (hA : ∀ g x, A g (A x v) = A (g * x) v) :
+    ∑ g, Subgroup.indClassFun S τ.character g⁻¹ • A g v = 0 ↔
+      ∀ y, ∑ s : S, τ.character s⁻¹ • A (s * y) v = 0 := by
+  -- The orbit of `v` is a quotient `Q` of the regular representation, through `L`.
+  let L : MonoidAlgebra k G →ₗ[k] V := Finsupp.linearCombination k (fun g ↦ A g v) ∘ₗ
+    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+  have hLs (x : G) (c : k) : L (MonoidAlgebra.single x c) = c • A x v := by
+    simp [L, Finsupp.linearCombination_single]
+  have hL (g : G) (a : MonoidAlgebra k G) : L (leftRegular k G g a) = A g (L a) := by
+    induction a using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp [ha, hb]
+    | single x c => simp [hLs, ofMulAction_single, hA]
+  have h_ker (g : G) : LinearMap.ker L ≤ (LinearMap.ker L).comap (leftRegular k G g) :=
+    fun a ha ↦ by simp_all [LinearMap.mem_ker]
+  let ρQ := (leftRegular k G).quotient (LinearMap.ker L) h_ker
+  let Lb := (LinearMap.ker L).liftQ L le_rfl
+  have hLb : Function.Injective Lb :=
+    LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ le_rfl)
+  let e (y : G) : MonoidAlgebra k G ⧸ LinearMap.ker L :=
+    Submodule.Quotient.mk (MonoidAlgebra.single y 1)
+  have hsum {H : Type v} [Fintype H] (f : H → G) (c : H → k) (y : G) :
+      Lb ((∑ h, c h • ρQ (f h)) (e y)) = ∑ h, c h • A (f h * y) v := by
+    simp [ρQ, Lb, e, hLs, LinearMap.sum_apply, ofMulAction_single]
+  -- A map out of `Q` vanishes once it vanishes at the classes of the points.
+  have hext (T : Module.End k (MonoidAlgebra k G ⧸ LinearMap.ker L)) (hT : ∀ y, T (e y) = 0) :
+      T = 0 := by
+    refine Submodule.linearMap_qext _ (MonoidAlgebra.lhom_ext' fun y ↦ LinearMap.ext_ring ?_)
+    simpa [e] using hT y
+  have hzero {H : Type v} [Fintype H] (f : H → G) (c : H → k) :
+      ∑ h, c h • ρQ (f h) = 0 ↔ ∀ y, ∑ h, c h • A (f h * y) v = 0 := by
+    refine ⟨fun h y ↦ by rw [← hsum, h]; simp, fun h ↦ hext _ fun y ↦ hLb ?_⟩
+    rw [hsum, h, map_zero]
+  have hB := Representation.sum_indClassFun_character_inv_smul_eq_zero_iff ρQ τ
+  rw [hzero (H := G) (fun g ↦ g), hzero (H := S) Subtype.val] at hB
+  rw [← hB]
+  refine ⟨fun h y ↦ ?_, fun h ↦ by simpa using h 1⟩
+  -- The induced character is a class function, so the case `y = 1` gives every `y`.
+  have hcl (g : G) : Subgroup.indClassFun S τ.character (y * g * y⁻¹)⁻¹ =
+      Subgroup.indClassFun S τ.character g⁻¹ := by
+    rw [show (y * g * y⁻¹)⁻¹ = y * g⁻¹ * y⁻¹ by group]
+    exact Subgroup.indClassFun_conj S (fun a b ↦ τ.char_conj a b) _ _
+  calc ∑ g, Subgroup.indClassFun S τ.character g⁻¹ • A (g * y) v
+      = ∑ g, Subgroup.indClassFun S τ.character (y * g * y⁻¹)⁻¹ • A (y * g * y⁻¹ * y) v :=
+        (Fintype.sum_equiv (MulAut.conj y).toEquiv _ _ fun g ↦ by simp).symm
+    _ = ∑ g, Subgroup.indClassFun S τ.character g⁻¹ • A y (A g v) :=
+        Finset.sum_congr rfl fun g _ ↦ by rw [hcl, show y * g * y⁻¹ * y = y * g by group, hA]
+    _ = A y (∑ g, Subgroup.indClassFun S τ.character g⁻¹ • A g v) := by simp [map_sum]
+    _ = 0 := by rw [h, map_zero]
+
+end CharacterSums
 
 end TauCeti

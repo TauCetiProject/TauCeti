@@ -87,7 +87,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- `u` is a **viscosity subsolution** of the Monge–Ampère equation `det D²u = f` on `Ω`: whenever
 a function `φ`, of class `C²` at `x₀ ∈ Ω` and convex on a neighbourhood of `x₀`, touches `u` from
 above at `x₀` (that is, `u - φ` has a local maximum at `x₀`), the Hessian of `φ` satisfies
-`f x₀ ≤ det D²φ(x₀)`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. -/
+`f x₀ ≤ det D²φ(x₀)`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. The space `E` is
+meant to be finite-dimensional: otherwise `det` is identically `1` by convention. -/
 structure IsMongeAmpereViscositySubsolution (Ω : Set E) (u f : E → ℝ) : Prop where
   /-- The viscosity inequality `f x₀ ≤ det D²φ(x₀)` for a convex `C²` test function `φ`
   touching `u` from above at `x₀`. -/
@@ -98,7 +99,8 @@ structure IsMongeAmpereViscositySubsolution (Ω : Set E) (u f : E → ℝ) : Pro
 /-- `u` is a **viscosity supersolution** of the Monge–Ampère equation `det D²u = f` on `Ω`:
 whenever a function `φ`, of class `C²` at `x₀ ∈ Ω` and convex on a neighbourhood of `x₀`, touches
 `u` from below at `x₀` (that is, `u - φ` has a local minimum at `x₀`), the Hessian of `φ`
-satisfies `det D²φ(x₀) ≤ f x₀`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. -/
+satisfies `det D²φ(x₀) ≤ f x₀`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. The
+space `E` is meant to be finite-dimensional: otherwise `det` is identically `1` by convention. -/
 structure IsMongeAmpereViscositySupersolution (Ω : Set E) (u f : E → ℝ) : Prop where
   /-- The viscosity inequality `det D²φ(x₀) ≤ f x₀` for a convex `C²` test function `φ`
   touching `u` from below at `x₀`. -/
@@ -206,7 +208,7 @@ private theorem convexOn_mongeAmpereMeasure_add_mul_norm_sq {φ : E → ℝ} {x�
     refine HasFDerivAt.congr_of_eventuallyEq ?_ hloc
     exact (hd' x hx).hasFDerivAt.add (((hasFDerivAt_id x).sub_const x₀).const_smul t)
   have hconv : ConvexOn ℝ (ball x₀ r) ψ :=
-    convexOn_of_hasFDerivAt_gradient (convex_ball x₀ r) isOpen_ball
+    (convex_ball x₀ r).convexOn_of_hasFDerivAt_gradient
       (fun x hx => hψd x (hrB hx)) (fun x hx => hH x (hrB hx)) fun x hx => hpos x (hrB hx)
   refine ⟨hconv, fun x hx =>
     (hψd x (closedBall_subset_ball hrR hx)).continuousAt.continuousWithinAt, ?_⟩

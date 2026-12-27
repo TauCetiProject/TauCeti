@@ -82,6 +82,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
+* `Representation.IntertwiningMap.bijOn_invariants`: an injective intertwining map whose image
+  contains the invariants of a subgroup restricts to a bijection between these invariants.
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
   invariants.
 * `Representation.stabilizer_ofDistribMulAction`,
@@ -108,7 +110,7 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.invariantsTrivialEquiv`: the invariants of a trivial representation, restricted
   to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
-* `Representation.le_stabilizer_dual`
+* `Representation.mem_stabilizer_dual_iff`, `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
   `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
   `Representation.range_orbitMap_eq_singleton_of_forall`,
@@ -365,6 +367,13 @@ section CommSemiring
 variable {A G V : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
   {ρ : Representation A G V}
 
+/-- An element of the group fixes a linear form in the dual representation if and only if the linear
+form is invariant under that element. -/
+theorem mem_stabilizer_dual_iff {f : Module.Dual A V} {g : G} :
+    g ∈ ρ.dual.stabilizer f ↔ ∀ v, f (ρ g v) = f v := by
+  rw [← inv_mem_iff, mem_stabilizer, LinearMap.ext_iff]
+  simp only [dual_apply, inv_inv, Module.Dual.transpose_apply, LinearMap.comp_apply]
+
 /-- A subgroup fixing every vector fixes every linear form in the dual representation. -/
 theorem le_stabilizer_dual {U : Subgroup G} (h : ∀ v, U ≤ ρ.stabilizer v)
     (f : Module.Dual A V) : U ≤ ρ.dual.stabilizer f := fun g hg ↦
@@ -402,6 +411,20 @@ theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
     ρ.stabilizer v = ⊤ ↔ v ∈ ρ.invariants := by
   rw [eq_top_iff, mem_invariants]
   exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
+
+/-- An injective `G`-map whose image contains the `K`-invariants restricts to a bijection between
+the `K`-invariants. -/
+theorem IntertwiningMap.bijOn_invariants {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} {Φ : IntertwiningMap ρ τ}
+    (hΦ : Function.Injective Φ) {K : Subgroup G}
+    (h : ∀ w ∈ invariants (τ.comp K.subtype), ∃ v, Φ v = w) :
+    Set.BijOn Φ (invariants (ρ.comp K.subtype)) (invariants (τ.comp K.subtype)) := by
+  have hK (v : V) : Φ v ∈ invariants (τ.comp K.subtype) ↔ v ∈ invariants (ρ.comp K.subtype) := by
+    rw [mem_invariants_comp_subtype_iff, mem_invariants_comp_subtype_iff,
+      Φ.stabilizer_apply_of_injective hΦ]
+  refine ⟨fun v hv ↦ (hK v).2 hv, hΦ.injOn, fun w hw ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := h w hw
+  exact ⟨v, (hK v).1 hw, rfl⟩
 
 /-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when every
 element of `G` fixes it. -/

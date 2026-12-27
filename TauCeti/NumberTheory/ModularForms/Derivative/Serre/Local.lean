@@ -12,22 +12,20 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 
 /-!
 # Local changing-weight Serre calculus
 
-Pointwise derivative rules, local holomorphy and slash covariance for the normalized
-derivative and the changing-weight Serre iterates `TauCeti.serreIter`, on open subdomains of `ℍ`
-and at single points. The localized slash, product, addition and Serre-holomorphy proofs adapt
-Seewoo Lee's proofs in `Mathlib.NumberTheory.ModularForms.Derivative`.
+Pointwise derivative rules, local holomorphy, the slash transformation law for the normalized
+derivative, and slash equivariance of the changing-weight Serre iterates `TauCeti.serreIter`
+on open subdomains of `ℍ` and at single points. The localized slash, product, addition and
+Serre-holomorphy proofs adapt Seewoo Lee's work in `Mathlib.NumberTheory.ModularForms.Derivative`.
 
 The normalization and changing-weight convention agree with Terry Gannon,
 *The theory of vector-valued modular forms for the modular group*, arXiv:1310.4458v1,
-§2.4, equation (15), p. 7. This comparison does not attribute the open-domain calculus,
-Darboux operators, or companion reconstruction to that paper.
+§2.4, equation (15), p. 7.
 -/
 
 open Matrix UpperHalfPlane TauCeti.UpperHalfPlane
@@ -38,8 +36,10 @@ public noncomputable section
 
 namespace TauCeti
 
-/-- Pointwise normalized-derivative covariance only needs holomorphy at the transformed
-point. -/
+/-- For a matrix `g` of positive determinant and `F` holomorphic at `g • z`, the normalized
+derivative of `F ∣[k] g` at `z` is the weight-`k + 2` slash of the derivative of `F` scaled
+by `det(g)⁻¹`, minus the correction
+`(k : ℂ) * (2 * Real.pi * Complex.I)⁻¹ * (g 1 0 / denom g z) * (F ∣[k] g) z`. -/
 theorem normalizedDerivOfComplex_slash_at {k : ℤ} {F : ℍ → ℂ}
     {g : GL (Fin 2) ℝ} (hg : 0 < g.val.det) {z : ℍ} (hF : MDiffAt F (g • z)) :
     normalizedDerivOfComplex (F ∣[k] g) z =
@@ -69,7 +69,8 @@ theorem normalizedDerivOfComplex_slash_at {k : ℤ} {F : ℍ → ℂ}
     zpow_add₀ hdetℂ, zpow_add₀ hz, zpow_sub_one₀ hz]
   field
 
-/-- Pointwise Serre covariance only needs holomorphy at the transformed point. -/
+/-- At a point `z` where `F` is holomorphic at `γ • z`, the Serre derivative intertwines
+the weight-`k` and weight-`k + 2` slash actions of `γ`. -/
 theorem serreDerivative_slash_equivariant_at {k : ℤ} {F : ℍ → ℂ}
     {γ : SL(2, ℤ)} {z : ℍ} (hF : MDiffAt F (γ • z)) :
     (serreDerivative k F ∣[k + 2] γ) z =
@@ -260,17 +261,6 @@ theorem normalizedDerivOfComplex_serreIter_one (k : ℤ) (y : ℍ → ℂ)
     normalizedDerivOfComplex_mul_at hE hyz]
   dsimp only [c]
   ring
-
-/-- Holomorphy of a slash at a point gives holomorphy of the original function at the
-transformed point, by applying the inverse slash. -/
-theorem mdifferentiableAt_smul_of_slash {k : ℤ} {F : ℍ → ℂ} {γ : SL(2, ℤ)} {z : ℍ}
-    (hF : MDiffAt (F ∣[k] γ) z) : MDiffAt F (γ • z) := by
-  have hinv : MDiffAt ((F ∣[k] γ) ∣[k] γ⁻¹) (γ • z) := by
-    rw [ModularForm.SL_slash]
-    apply MDifferentiableAt.slash
-    rwa [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
-      Matrix.SpecialLinearGroup.mapGL_smul, inv_smul_smul]
-  simpa only [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one] using hinv
 
 /-- Changing-weight Serre iteration is slash-equivariant on an invariant open domain. -/
 theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}

@@ -20,6 +20,7 @@ turns the lattice sum `∑'_{m,n} (m τ + n)^(-k)` into an Eisenstein series wit
 
 * `TauCeti.neg_one_pow_mul_factorial_div_mul_riemannZeta`:
   `(-1)^k (k-1)! (2πi)^(-k) · 2 ζ(k) = -B_k / k` for even `k ≠ 0`.
+* `TauCeti.riemannZeta_neg_one` gives `ζ(1 - k) = -1 / 12` for `k = 2`.
 
 ## References
 
@@ -47,5 +48,12 @@ theorem neg_one_pow_mul_factorial_div_mul_riemannZeta {k : ℕ} (hk2 : Even k) (
   norm_cast
   simp [field]
   grind
+
+/-- The value of the Riemann zeta function at `-1`. -/
+theorem riemannZeta_neg_one : riemannZeta (-1) = -1 / 12 := by
+  have h := riemannZeta_neg_nat_eq_bernoulli 1
+  norm_num [bernoulli_two] at h
+  rw [h]
+  norm_num
 
 end TauCeti

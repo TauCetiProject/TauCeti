@@ -40,6 +40,9 @@ continuous, being recovered from it by fixing the other variable.
 * `TauCeti.continuous_and_continuous_of_continuous_div` /
   `TauCeti.continuous_and_continuous_of_continuous_sub`: maps whose quotient (or difference) on a
   product of nonempty spaces is continuous are continuous.
+* `MonoidHom.isOpenMap_of_isOpenMap_comp` / `AddMonoidHom.isOpenMap_of_isOpenMap_comp`: a
+  homomorphism of groups is open if its composite with some continuous map from a nonempty space
+  is open.
 * `TauCeti.tendsto_of_tendsto_map_nhds`: convergence `Filter.Tendsto a l (𝓝 (c x))` along an
   arbitrary filter `l` when `Filter.Tendsto frob l (Filter.map j (𝓝 x))`, `c` is continuous at `x`,
   and for each neighborhood `U` of `0`, eventually `c z - a y ∈ U` along `l` for every `z` with
@@ -54,6 +57,36 @@ continuous, being recovered from it by fixing the other variable.
 -/
 
 public section
+
+open scoped Topology in
+/-- **A homomorphism is open if it is open after some continuous map.** Let `g : L → M` be a
+homomorphism of groups with separately continuous multiplication, and `j : X → L` a continuous map
+from a nonempty space. If `g ∘ j` is open, then so is `g`: it is open at one point of `L`, and
+translations carry that point to any other. -/
+@[to_additive /-- **A homomorphism is open if it is open
+after some continuous map.** Let `g : L → M` be a homomorphism of additive groups with separately
+continuous addition, and `j : X → L` a continuous map from a nonempty space. If `g ∘ j` is open,
+then so is `g`: it is open at one point of `L`, and translations carry that point to any other. -/]
+theorem MonoidHom.isOpenMap_of_isOpenMap_comp {L M F X : Type*} [Group L] [TopologicalSpace L]
+    [SeparatelyContinuousMul L] [Group M] [TopologicalSpace M] [SeparatelyContinuousMul M]
+    [TopologicalSpace X] [Nonempty X] [FunLike F L M] [MonoidHomClass F L M] (g : F) {j : X → L}
+    (hj : Continuous j) (h : IsOpenMap (g ∘ j)) : IsOpenMap g := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  have hx : 𝓝 (g (j x)) ≤ Filter.map g (𝓝 (j x)) :=
+    (h.nhds_le x).trans (Filter.map_map.symm.trans_le (Filter.map_mono (hj.tendsto x)))
+  intro U hU
+  rw [isOpen_iff_mem_nhds]
+  rintro _ ⟨a, ha, rfl⟩
+  have hb : (fun y ↦ a * (j x)⁻¹ * y) ⁻¹' U ∈ 𝓝 (j x) :=
+    (continuous_const_mul _).continuousAt.preimage_mem_nhds (hU.mem_nhds (by simpa using ha))
+  have key : (fun z ↦ g (j x) * (g a)⁻¹ * z) ⁻¹' (g '' ((fun y ↦ a * (j x)⁻¹ * y) ⁻¹' U))
+      ∈ 𝓝 (g a) :=
+    (continuous_const_mul _).continuousAt.preimage_mem_nhds
+      (by simpa using hx (Filter.image_mem_map hb))
+  refine Filter.mem_of_superset key ?_
+  rintro z ⟨w, hw, hz⟩
+  refine ⟨_, hw, ?_⟩
+  simp [hz, mul_assoc]
 
 /-- In a Hausdorff magma with separately continuous multiplication, the center is closed. -/
 theorem Set.isClosed_center (M : Type*) [Mul M] [TopologicalSpace M]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 
@@ -15,7 +16,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 
 For a finite free representation of an affine group, the differential of its coordinate
 morphism is the differentiated comodule action. Consequently the Lie algebra of its
-scheme-theoretic kernel consists exactly of the tangent vectors acting by zero.
+scheme-theoretic kernel consists exactly of the tangent vectors acting by zero. In particular
+the differential of a faithful representation over a field is injective
+(`TauCeti.Comodule.IsFaithful.differential_injective`).
 
 The statements work over an arbitrary commutative base ring. A basis describes the coordinate
 morphism to the general linear group; the vanishing criterion is intrinsic to the comodule.
@@ -82,3 +85,24 @@ theorem mem_lieSubalgebra_kernel_coordinateBialgHom_iff
 end Kernel
 
 end Derivation
+
+namespace TauCeti.Comodule
+
+universe u
+
+variable {k H V : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  [AddCommGroup V] [Module k V] [Comodule k H V]
+
+/-- **The differential of a faithful representation is injective.** -/
+theorem IsFaithful.differential_injective (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    Function.Injective (differential (R := k) (H := H) (M := V)) := by
+  have := hV.finite
+  let b := Module.finBasis k V
+  refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ ?_
+  refine (injective_iff_map_eq_zero _).mp (derivationCompLieHom_injective_of_surjective _
+    ((coordinateBialgHom_surjective_iff_isFaithful b).mpr hV)) d ?_
+  rwa [← Derivation.mem_lieSubalgebra_kernel_coordinateBialgHom_iff d b,
+    CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, LieIdeal.mem_toLieSubalgebra,
+    LieHom.mem_ker] at hd
+
+end TauCeti.Comodule

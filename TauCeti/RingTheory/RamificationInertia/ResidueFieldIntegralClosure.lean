@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
-import TauCeti.RingTheory.RamificationInertia.Unramified
+import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 
 /-!
 # Ramification of residue fields over a localization
@@ -328,7 +328,8 @@ private theorem isSeparable_iff_maximalIdealOfLocalization :
         (integralClosure Rₚ L ⧸ maximalIdealOfLocalization P Rₚ Q hker hL) ↔
       letI := Localization.AtPrime.algebraOfLiesOver P Q
       Algebra.IsSeparable P.ResidueField Q.ResidueField := by
-  rw [Ideal.isSeparable_quotient_iff_residueField]
+  rw [Ideal.isSeparable_quotient_iff_residueField _
+    (Localization.AtPrime (maximalIdealOfLocalization P Rₚ Q hker hL))]
   have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := Rₚ)
     (maximalIdealOfLocalization P Rₚ Q hker hL)
   let := Localization.AtPrime.algebraOfLiesOver P Q

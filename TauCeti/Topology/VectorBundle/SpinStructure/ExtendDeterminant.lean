@@ -112,6 +112,11 @@ instance instSMulCommClass : SMulCommClass G ℂ (LiftDeterminantModel σ) where
   -- `DeterminantModel n`, of which `LiftDeterminantModel σ` is a synonym.
   smul_comm g c w := smul_comm (σ g) c (show DeterminantModel n from w)
 
+-- Real scalars act through `ℂ`. With this instance, the associated fibres take their real module
+-- structure from the model, like those of `TauCeti.CharacterLine`.
+instance instSMulCommClassReal : SMulCommClass G ℝ (LiftDeterminantModel σ) where
+  smul_comm g c w := by rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
+
 instance instContinuousSMul : ContinuousSMul G (LiftDeterminantModel σ) :=
   ⟨(continuous_smul (M := spinCGroup (realCliffordForm n 0) hQn)
     (X := LiftDeterminantModel σ)).comp ((σ.continuous.comp continuous_fst).prodMk

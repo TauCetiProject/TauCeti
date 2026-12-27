@@ -36,6 +36,8 @@ recorded in `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiSplit`.
 
 * `Matrix.blockDenom_mul_of_isUnit` and `Matrix.blockFractionalLinear_mul_of_isUnit`: the cocycle
   relation and compatibility with products, whenever `J(h, z)` is invertible.
+* `Matrix.isUnit_det_blockDenom_of_blockNum_eq_mul`: for invertible `g`, if `A z + B` is a left
+  multiple of `J(g, z)`, then `J(g, z)` is invertible.
 * `Matrix.blockConjDenom_eq_map_star_blockDenom`: `J'(g, z)` is the entrywise conjugate of
   `J(g, zᴴ)`.
 
@@ -143,6 +145,15 @@ whenever the denominator is invertible. -/
 theorem blockFractionalLinear_mul_blockDenom (hh : IsUnit (blockDenom h z).det) :
     blockFractionalLinear h z * blockDenom h z = blockNum h z := by
   rw [blockFractionalLinear_def, nonsing_inv_mul_cancel_right _ _ hh]
+
+/-- If `g` is invertible and its numerator at `z` is a left multiple `w J(g, z)` of its denominator,
+then `J(g, z)` is invertible. -/
+theorem isUnit_det_blockDenom_of_blockNum_eq_mul {w : Matrix n n R} (hg : IsUnit g.det)
+    (hw : blockNum g z = w * blockDenom g z) : IsUnit (blockDenom g z).det := by
+  -- For `g⁻¹ = [[A', B'], [C', D']]`, the factor `J(g⁻¹ g, z) = 1` is `(C' w + D') J(g, z)`.
+  have h := blockDenom_mul g⁻¹ g z
+  rw [nonsing_inv_mul g hg, blockDenom_one, hw, ← Matrix.mul_assoc, ← Matrix.add_mul] at h
+  exact isUnit_det_of_left_inverse h.symm
 
 /-- **The cocycle relation for the numerator**, `A_{g h} z + B_{g h} = (A_g (h · z) + B_g) J(h, z)`,
 whenever `J(h, z)` is invertible. -/

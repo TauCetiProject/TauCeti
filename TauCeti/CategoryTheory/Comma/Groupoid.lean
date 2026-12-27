@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Basic
+public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.Combinatorics.Quiver.Subquiver
 
@@ -15,8 +15,10 @@ public import Mathlib.Combinatorics.Quiver.Subquiver
 For functors `L : A ⥤ T` and `R : B ⥤ T`, an object of `CategoryTheory.Comma L R` is a triple
 `(a, h, b)` with `h : L a ⟶ R b`, and an arrow is a pair of arrows of `A` and `B` making the
 evident square commute. When `A` and `B` are groupoids, so is `Comma L R`
-(`CategoryTheory.Comma.isGroupoid`); when `T` is a groupoid as well, every structure arrow is
-invertible and `Comma L R` is the weak (iso-comma) fiber product of `L` and `R`.
+(`CategoryTheory.Comma.isGroupoid`), and in particular so are the categories of arrows from or to
+a fixed object of `T` (`CategoryTheory.StructuredArrow.isGroupoid`,
+`CategoryTheory.CostructuredArrow.isGroupoid`); when `T` is a groupoid as well, every structure
+arrow is invertible and `Comma L R` is the weak (iso-comma) fiber product of `L` and `R`.
 
 When only `A` is a groupoid, an arrow of `Comma L R` is freely and uniquely determined by its
 source `X` and its two components, an arrow of `A` out of `X.left` and an arrow of `B` out of
@@ -46,6 +48,20 @@ theorem isIso_of_isIso_left_of_isIso_right {X Y : Comma L R} (f : X ⟶ Y) [IsIs
 a groupoid too, it is their weak fiber product. -/
 instance isGroupoid [IsGroupoid A] [IsGroupoid B] : IsGroupoid (Comma L R) where
   all_isIso f := isIso_of_isIso_left_of_isIso_right f
+
+/-- The category of arrows from a fixed object to the values of a functor out of a groupoid is a
+groupoid. -/
+instance _root_.CategoryTheory.StructuredArrow.isGroupoid [IsGroupoid B] (t : T) :
+    IsGroupoid (StructuredArrow t R) :=
+  -- `StructuredArrow t R` is by definition a comma category.
+  inferInstanceAs (IsGroupoid (Comma _ R))
+
+/-- The category of arrows from the values of a functor out of a groupoid to a fixed object is a
+groupoid. -/
+instance _root_.CategoryTheory.CostructuredArrow.isGroupoid [IsGroupoid A] (t : T) :
+    IsGroupoid (CostructuredArrow L t) :=
+  -- `CostructuredArrow L t` is by definition a comma category.
+  inferInstanceAs (IsGroupoid (Comma L _))
 
 /-- Arrows of a comma category with the same source and equal targets are heterogeneously equal
 as soon as their components are. -/

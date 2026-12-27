@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -28,6 +29,9 @@ saturated lattices over a nonarchimedean field in `TauCeti.Analysis.Normed.Field
 * `NumberField.FiniteAdeleRing.saturatedLattice`: the saturated lattice of `U` for `H`.
 * `NumberField.FiniteAdeleRing.mem_saturatedLattice`: its membership criterion.
 * `NumberField.FiniteAdeleRing.saturatedLattice_mono`: it is monotone in `U`.
+* `NumberField.FiniteAdeleRing.exists_span_col_mul_eq_saturatedLattice`: when `H` has a left
+  inverse on `U ⊗ 𝔸_f`, it is spanned by the columns of `x a` for any matrix `x` whose columns are
+  a basis of `U` and some `a ∈ GL(𝔸_f)`.
 * `NumberField.FiniteAdeleRing.isLatticeOfRank_saturatedLattice`: it is a lattice of rank
   `dim U` when `H` has a left inverse.
 
@@ -157,15 +161,17 @@ private theorem relIndex_span_col_ne_zero {r : ℕ} {B : Matrix κ (Fin r) 𝔸�
   exact cardQuot_span_singleton_ne_zero hunit
 
 /-- The `Ô`-module of the vectors `u = X c` in the column space of `X`, the matrix `x` over `E`
-with independent columns read over `𝔸_f`, such that `H u` is integral, is a lattice of rank `r` if
-`H` has a left inverse. -/
-private theorem isLatticeOfRank_of_forall_mem_iff [Fintype ι] [DecidableEq κ] {r : ℕ}
+with independent columns read over `𝔸_f`, such that `H u` is integral, is the `Ô`-span of the
+columns of `X a` for some `a ∈ GL_r(𝔸_f)` if `H` has a left inverse on that column space. -/
+private theorem exists_span_col_mul_eq_of_forall_mem_iff [Fintype ι] {r : ℕ}
     {x : Matrix κ (Fin r) E} (hx : LinearIndependent E x.col) {H : Matrix ι κ 𝔸ᶠ[E]}
-    (hH : ∃ H' : Matrix κ ι 𝔸ᶠ[E], H' * H = 1)
+    (hH : ∃ H' : Matrix κ ι 𝔸ᶠ[E],
+      H' * (H * x.map (algebraMap E 𝔸ᶠ[E])) = x.map (algebraMap E 𝔸ᶠ[E]))
     {S : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])}
     (hS : ∀ u, u ∈ S ↔ (∃ c, x.map (algebraMap E 𝔸ᶠ[E]) *ᵥ c = u) ∧
       ∀ i, (H *ᵥ u) i ∈ integralAdeles (𝓞 E) E) :
-    IsLatticeOfRank r S := by
+    ∃ a : GL (Fin r) 𝔸ᶠ[E], Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col) = S := by
   classical
   obtain ⟨H', hH'⟩ := hH
   obtain ⟨y, hy⟩ := exists_mul_eq_one_of_linearIndependent_col hx
@@ -174,7 +180,7 @@ private theorem isLatticeOfRank_of_forall_mem_iff [Fintype ι] [DecidableEq κ] 
     rw [← Matrix.map_mul, hy]
     simp
   have hK : y.map (algebraMap E 𝔸ᶠ[E]) * H' * (H * X) = 1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc H', hH', Matrix.one_mul, hYX]
+    rw [Matrix.mul_assoc, hH', hYX]
   -- `b₂` clears the denominators of the left inverse `Y H'` of `H X`.
   obtain ⟨b₂, hb₂, hK'⟩ := exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles
     fun p : Fin r × ι ↦ (y.map (algebraMap E 𝔸ᶠ[E]) * H') p.1 p.2
@@ -182,24 +188,50 @@ private theorem isLatticeOfRank_of_forall_mem_iff [Fintype ι] [DecidableEq κ] 
   have hββ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ * algebraMap (𝓞 E) 𝔸ᶠ[E] b₂ = 1 := by
     rw [IsScalarTower.algebraMap_apply (𝓞 E) E 𝔸ᶠ[E], ← map_mul]
     simp [hβ]
-  have hX' : ((b₂ : E)⁻¹ • x).map (algebraMap E 𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X := by
-    ext k j
-    simp [X]
   -- `b₁` clears the denominators of `H X'`, for `X' = b₂⁻¹ X`.
   obtain ⟨b₁, hb₁, hG⟩ := exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles
     fun p : ι × Fin r ↦ (H * (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X)) p.1 p.2
-  have hL := isLatticeOfRank_span_col (x := (b₂ : E)⁻¹ • x)
-    (hx.units_smul fun _ ↦ Units.mk0 _ (inv_ne_zero hβ)) 1
-  rw [Units.val_one, Matrix.mul_one, hX'] at hL
-  refine hL.of_le (fun u hu ↦ ?_) (relIndex_span_col_ne_zero (nonZeroDivisors.ne_zero hb₁)
-    fun e ↦ (hS _).2 ⟨?_, fun i ↦ ?_⟩)
-  · obtain ⟨⟨c, rfl⟩, hint⟩ := (hS u).1 hu
+  -- `b₂⁻¹ X = X a₀` for the scalar matrix `a₀ = b₂⁻¹`. The span of its columns contains `S` with
+  -- finite index, so `S` is spanned by the columns of `X (a₀ u)` for some `u ∈ GL_r(𝔸_f)`.
+  have hc : IsUnit (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹) := (inv_ne_zero hβ).isUnit.map _
+  let a₀ : GL (Fin r) 𝔸ᶠ[E] := GeneralLinearGroup.scalar (Fin r) hc.unit
+  have ha₀ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X = X * (a₀ : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) := by
+    rw [GeneralLinearGroup.coe_scalar, scalar_apply, IsUnit.unit_spec, smul_eq_mul_diagonal]
+  have hle : S ≤ Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X).col) := fun u hu ↦ by
+    obtain ⟨⟨c, rfl⟩, hint⟩ := (hS u).1 hu
     exact mulVec_mem_span_col hK hββ (fun j i ↦ hK' (j, i)) hint
-  · exact ⟨_, by rw [smul_mulVec, ← mulVec_smul]⟩
-  · rw [mulVec_mulVec, mulVec, dotProduct]
-    exact sum_mem fun j _ ↦ by
-      rw [← mul_assoc, mul_right_comm]
-      exact mul_mem (hG (i, j)) (e j).property
+  have hidx := relIndex_span_col_ne_zero (S := S)
+    (B := algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X) (nonZeroDivisors.ne_zero hb₁)
+    fun e ↦ (hS _).2 ⟨⟨_, by rw [smul_mulVec, ← mulVec_smul]⟩, fun i ↦ by
+      rw [mulVec_mulVec, mulVec, dotProduct]
+      exact sum_mem fun j _ ↦ by
+        rw [← mul_assoc, mul_right_comm]
+        exact mul_mem (hG (i, j)) (e j).property⟩
+  rw [ha₀] at hle hidx
+  obtain ⟨u, hu, -⟩ := exists_span_col_mul_eq_of_le hle hidx
+  exact ⟨a₀ * u, hu⟩
+
+/-- **A basis of a saturated lattice from a basis of the subspace.** Let `x` be a `κ × r` matrix
+over `E` whose columns are a basis of `U ⊂ E^κ`. If `H` has a left inverse on `U ⊗ 𝔸_f`, that is
+`H' H x = x` over `𝔸_f` for some `H'`, the saturated lattice of `U` for `H` is the `Ô`-span of the
+columns of `x a` for some `a ∈ GL_r(𝔸_f)`. -/
+theorem exists_span_col_mul_eq_saturatedLattice [Fintype ι] {r : ℕ}
+    {x : Matrix κ (Fin r) E} (hx : LinearIndependent E x.col) {U : Submodule E (κ → E)}
+    (hxU : Submodule.span E (Set.range x.col) = U) {H : Matrix ι κ 𝔸ᶠ[E]}
+    (hH : ∃ H' : Matrix κ ι 𝔸ᶠ[E],
+      H' * (H * x.map (algebraMap E 𝔸ᶠ[E])) = x.map (algebraMap E 𝔸ᶠ[E])) :
+    ∃ a : GL (Fin r) 𝔸ᶠ[E], Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col) =
+        saturatedLattice U H := by
+  have hb : (Matrix.of fun k j ↦ (Module.Basis.ofSpanEq hx hxU j : κ → E) k) = x := by
+    ext k j
+    simp
+  refine exists_span_col_mul_eq_of_forall_mem_iff hx hH fun u ↦ ?_
+  rw [(Module.Basis.ofSpanEq hx
+    hxU).mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles, hb,
+    LinearMap.mem_range]
+  simp only [mulVecLin_apply]
 
 /-- **Saturated lattices are lattices.** If `H` has a left inverse, the saturated lattice of a
 subspace `U ⊂ E^κ` for `H` is a lattice of rank `dim U`. -/
@@ -207,11 +239,15 @@ theorem isLatticeOfRank_saturatedLattice [Fintype ι] [DecidableEq κ] {U : Subm
     {H : Matrix ι κ 𝔸ᶠ[E]} (hH : ∃ H' : Matrix κ ι 𝔸ᶠ[E], H' * H = 1) :
     IsLatticeOfRank (Module.finrank E U) (saturatedLattice U H) := by
   let b := Module.finBasis E U
-  refine isLatticeOfRank_of_forall_mem_iff (x := Matrix.of fun k j ↦ (b j : κ → E) k) ?_ hH
-    fun u ↦ ?_
-  · exact b.linearIndependent.map' U.subtype U.ker_subtype
-  · rw [b.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles,
-      LinearMap.mem_range]
-    simp only [mulVecLin_apply]
+  have hcol : (Matrix.of fun k j ↦ (b j : κ → E) k).col = fun j ↦ (b j : κ → E) := by
+    ext j k
+    rw [col_apply, of_apply]
+  have hx : LinearIndependent E (Matrix.of fun k j ↦ (b j : κ → E) k).col :=
+    hcol ▸ b.linearIndependent_coe_basis
+  obtain ⟨H', hH'⟩ := hH
+  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice (H := H) hx
+    (by rw [hcol, b.span_range_coe])
+    ⟨H', by rw [← Matrix.mul_assoc, hH', Matrix.one_mul]⟩
+  exact ha ▸ isLatticeOfRank_span_col hx a
 
 end NumberField.FiniteAdeleRing

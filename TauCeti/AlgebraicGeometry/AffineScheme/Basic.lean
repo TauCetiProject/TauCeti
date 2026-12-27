@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import TauCeti.AlgebraicGeometry.Restrict
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.AffineChart
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -104,6 +105,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.Scheme.isBasis_range_affineOpens`: affine opens form a basis.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage`: for
+  `h : S'' ⟶ S'` and `g : S' ⟶ S`, the affine opens of `S''` lying over an affine open of `S'`
+  which itself lies over an affine open of `S` form a basis.
 * `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
   preimage of an affine open `V` of `Y'` lying over an affine open `U` of `Y` is the base change of
   the preimage of `U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
@@ -247,6 +251,15 @@ theorem Scheme.toSpecΓ_SpecMap_eq_iff {Y : Scheme} {R : CommRingCat} {φ : R �
   · rintro rfl
     rw [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv,
       Category.comp_id]
+
+/-- A morphism `f : X ⟶ Spec R` from an affine scheme is the spectrum of its map of global
+sections, read through `X ≅ Spec Γ(X, ⊤)`, for the `R`-algebra structure of that map. -/
+theorem Scheme.Hom.isoSpec_hom_comp_specAlgebraMap {R : Type u} [CommRing R] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of R)) [IsAffine X] [Algebra R Γ(X, ⊤)]
+    (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom) :
+    X.isoSpec.hom ≫ Spec.algebraMap R Γ(X, ⊤) = f := by
+  rw [Scheme.isoSpec_hom]
+  exact Scheme.toSpecΓ_SpecMap_eq_iff.mpr (by rw [hf, CommRingCat.ofHom_hom])
 
 /-- If `j : P ⟶ Q` induces a monomorphism on global sections, morphisms from `Q` to an affine
 scheme are determined by their composites with `j`. -/
@@ -561,29 +574,11 @@ theorem Scheme.ΓSpecIso_appIso_hom_map_eq_restrict {X : Scheme.{u}} {A A' : Com
     φ ((Scheme.ΓSpecIso A).hom ((ι.appIso ⊤).hom a)) =
       (Scheme.ΓSpecIso A').hom ((j.appIso ⊤).hom
         (X.presheaf.map (eqToHom hV).op (X.presheaf.map (homOfLE hle).op a))) := by
-  subst h hV
-  have := IsOpenImmersion.of_comp (Spec.map φ) ι
-  simp only [← CommRingCat.comp_apply, Category.assoc]
-  congr 2
-  rw [← Scheme.ΓSpecIso_naturality, Scheme.Hom.comp_appIso]
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom, eqToIso.hom, Category.assoc,
-    ← Functor.map_comp_assoc]
-  -- The opens of `X` form a thin category, so whatever composite of restrictions `subst` and
-  -- `comp_appIso` leave here is the restriction along `ι ''ᵁ (Spec.map φ ''ᵁ ⊤) ≤ ι ''ᵁ ⊤`.
-  rw [show ∀ g : Opposite.op (ι ''ᵁ ⊤) ⟶ Opposite.op (ι ''ᵁ (Spec.map φ ''ᵁ ⊤)),
-      X.presheaf.map g = X.presheaf.map (ι.opensFunctor.map (homOfLE le_top)).op from
-    fun _ ↦ congrArg _ (Subsingleton.elim _ _)]
-  -- Restricting along `ι` commutes with the inclusion of the image of `Spec A'` into `⊤`.
-  have := Scheme.Hom.appIso_hom_naturality ι (homOfLE (le_top : Spec.map φ ''ᵁ ⊤ ≤ ⊤)).op
-  rw [Quiver.Hom.unop_op] at this
-  rw [reassoc_of% this]
-  congr 1
-  -- `appTop` abbreviates `app ⊤`, which is `appLE ⊤ (Spec.map φ ⁻¹ᵁ ⊤)` by `app_eq_appLE`;
-  -- rewriting that preimage to `⊤` with `preimage_top` matches the right-hand side, the two `appLE`
-  -- terms then differing only in their (irrelevant) proofs.
-  rw [Scheme.Hom.appIso_hom', ← Category.assoc, Scheme.Hom.map_appLE, Scheme.Hom.appTop,
-    Scheme.Hom.app_eq_appLE]
-  simp only [Scheme.Hom.preimage_top]
+  subst hV
+  have h' := Scheme.Hom.ΓSpecIso_appIso_hom_appLE_of_comp_eq (𝟙 X) j ι φ
+    (by simpa using h.symm) hle a
+  rw [Scheme.Hom.id_appLE] at h'
+  simpa only [eqToHom_refl, op_id, X.presheaf.map_id, CommRingCat.id_apply] using h'.symm
 
 /-- On an affine open chart `ι : Spec A ⟶ X` lying over `Spec R` through `φ : R ⟶ A`, a function on
 `Spec R` pulled back along `f : X ⟶ Spec R` and read as an element of `A` is its image under
@@ -593,22 +588,16 @@ theorem Scheme.ΓSpecIso_appIso_hom_appLE {X : Scheme.{u}} {R A : CommRingCat.{u
     (a : Γ(Spec R, ⊤)) :
     (Scheme.ΓSpecIso A).hom ((ι.appIso ⊤).hom (f.appLE ⊤ (ι ''ᵁ ⊤) le_top a)) =
       φ ((Scheme.ΓSpecIso R).hom a) := by
+  have hnat := Scheme.Hom.appLE_ΓSpecIso_hom_naturality (𝟙 (Spec R)) φ
+    (by simpa using h) (V := ⊤) le_top le_top
+  simp only [Scheme.Hom.id_appLE (Spec R) (le_refl ⊤), homOfLE_refl, op_id,
+    (Spec R).presheaf.map_id, Category.id_comp] at hnat
   suffices h' : f.appLE ⊤ (ι ''ᵁ ⊤) le_top ≫ (ι.appIso ⊤).hom ≫ (Scheme.ΓSpecIso A).hom =
       (Scheme.ΓSpecIso R).hom ≫ φ from congr($h' a)
   rw [← cancel_epi (Scheme.ΓSpecIso R).inv, Iso.inv_hom_id_assoc, Scheme.Hom.appIso_hom',
     reassoc_of% Scheme.Hom.appLE_comp_appLE ι f ⊤ (ι ''ᵁ ⊤) ⊤ le_top
     (Scheme.Hom.preimage_image_eq _ _).ge]
-  -- The proof that `⊤` lies over `⊤` has to be generalized before rewriting `ι ≫ f`.
-  generalize_proofs e
-  revert e
-  rw [h]
-  intro e
-  -- `Spec.map φ ⁻¹ᵁ ⊤ = ⊤` holds by `rfl` (`Scheme.Hom.preimage_top`), and `appTop` is an
-  -- abbreviation for `app ⊤`, so this `appLE` is `appTop` by `Scheme.Hom.appLE_eq_app`. A plain
-  -- `rw [Scheme.Hom.appLE_eq_app]` cannot match its `⊤` against the preimage, so the `show`
-  -- states the instance.
-  rw [show Scheme.Hom.appLE _ ⊤ ⊤ e = Scheme.Hom.appTop _ from Scheme.Hom.appLE_eq_app _,
-    Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
+  rw [hnat, Iso.inv_hom_id_assoc]
 
 /-- The opens underlying affine opens form a basis for the topology of a scheme. -/
 theorem Scheme.isBasis_range_affineOpens (X : Scheme.{u}) :
@@ -629,6 +618,26 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g 
     S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ g ⁻¹ᵁ V)
       (U ⊓ g ⁻¹ᵁ V).isOpen
   exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
+
+/-- For morphisms `h : S'' ⟶ S'` and `g : S' ⟶ S`, the affine opens `V'` of `S''` with
+`V' ≤ h⁻¹ V` for an affine open `V` of `S'` with `V ≤ g⁻¹ W` for an affine open `W` of `S` form a
+basis of the topology of `S''`. -/
+theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage {S S' S'' : Scheme.{u}}
+    (h : S'' ⟶ S') (g : S' ⟶ S) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun i :
+      {p : S''.affineOpens × S'.affineOpens × S.affineOpens //
+        (p.1 : S''.Opens) ≤ h ⁻¹ᵁ p.2.1 ∧ (p.2.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2.2} ↦
+        (i.val.1 : S''.Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {U x} hx ↦ ?_
+  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, -⟩ :=
+    S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g (h x))) isOpen_univ
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW⟩ :=
+    S'.isBasis_affineOpens.exists_subset_of_mem_open hxW (g ⁻¹ᵁ W).isOpen
+  obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'U⟩ :=
+    S''.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ h ⁻¹ᵁ V)
+      (U ⊓ h ⁻¹ᵁ V).isOpen
+  exact ⟨V', ⟨⟨(⟨V', hV'⟩, ⟨V, hV⟩, ⟨W, hW⟩), fun y hy ↦ (hV'U hy).2, hVW⟩, rfl⟩, hxV',
+    fun y hy ↦ (hV'U hy).1⟩
 
 /-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
 the target form a basis for the source. -/

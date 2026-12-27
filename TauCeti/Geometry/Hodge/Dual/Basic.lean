@@ -52,6 +52,9 @@ Hom of two pure Hodge structures is the tensor product of the dual of the source
 * `TauCeti.Hodge.HodgeStructure.dual`: the dual of an integral pure Hodge structure, on the dual
   lattice, with `TauCeti.Hodge.HodgeStructure.dual_F`, `…dual_piece` and `…dual_weilOperator`
   identifying its filtration, components and Weil operator with those of the complex dual.
+* `TauCeti.Hodge.HodgeStructureOn.dual_hodgeNumber` and
+  `TauCeti.Hodge.HodgeStructure.dual_hodgeNumber`: dualizing reflects the Hodge numbers, for
+  complex and for integral Hodge structures.
 * `TauCeti.Hodge.HodgeStructure.Hom.dualMap`: the transpose of a morphism of integral pure Hodge
   structures, with `TauCeti.Hodge.HodgeStructure.Hom.dualMap_id` and `…dualMap_comp` its
   contravariant functoriality.
@@ -171,6 +174,13 @@ theorem finrank_dual_piece [Module.Finite ℂ W] (p : ℤ) :
   have hrhs := finrank_inf_add_finrank_eq_finrank hcomp2.symm (hs.conjF_antitone hle)
   omega
 
+/-- **The Hodge numbers of the dual** of a complex Hodge structure are those of the original
+structure reflected: `h^{p,-n-p}` of the dual is `h^{-p,n+p}` of the original. -/
+@[simp]
+theorem dual_hodgeNumber [Module.Finite ℂ W] (p : ℤ) :
+    hs.dual.hodgeNumber p = hs.hodgeNumber (-p) := by
+  rw [hodgeNumber_def, finrank_dual_piece, hodgeNumber_def]
+
 end Dimension
 
 /-- A functional in the `p`-th component of the dual vanishes on every component whose index is
@@ -279,6 +289,14 @@ complex Hodge structure. -/
 @[simp]
 theorem dual_piece (p : ℤ) : hs.dual.piece p = (HodgeStructureOn.dual hs).piece p := by
   rw [dual, HodgeStructureOn.comap_piece, LinearEquiv.refl_toLinearMap, Submodule.comap_id]
+
+/-- **The Hodge numbers of the dual** of an integral Hodge structure are those of the original
+structure reflected: `h^{p,-n-p}` of the dual is `h^{-p,n+p}` of the original. -/
+@[simp]
+theorem dual_hodgeNumber (p : ℤ) : hs.dual.hodgeNumber p = hs.hodgeNumber (-p) := by
+  have := hℂ.finite
+  rw [← HodgeStructureOn.dual_hodgeNumber, HodgeStructureOn.hodgeNumber_def, dual_piece,
+    HodgeStructureOn.hodgeNumber_def]
 
 /-- The Weil operator of the dual of an integral Hodge structure is the transpose of the inverse
 Weil operator. -/

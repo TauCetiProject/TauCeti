@@ -122,19 +122,7 @@ theorem geometricallySemisimplePointsCommHopfAlgProperty_iff_forall_semisimplePa
   rw [geometricallySemisimplePointsCommHopfAlgProperty_iff]
   apply forall_congr'
   intro g
-  constructor
-  · intro hg
-    exact HopfAlgebra.Point.semisimplePart_eq_self k H (AlgebraicClosure k)
-      (fun M ↦ (HopfAlgebra.isSemisimplePoint_def g).mp hg M)
-  · intro hs
-    rw [HopfAlgebra.isSemisimplePoint_def]
-    intro M
-    have hdecomp := HopfAlgebra.Point.jordanDecomposition_spec k H (AlgebraicClosure k) g
-    have hsem := hdecomp.1 M
-    have h1 : (HopfAlgebra.Point.jordanDecomposition k H (AlgebraicClosure k) g).1 = g := by
-      rw [HopfAlgebra.Point.jordanDecomposition_fst, hs]
-    rw [h1] at hsem
-    exact hsem
+  exact HopfAlgebra.isSemisimplePoint_iff_semisimplePart_eq_self g
 
 end ObjectProperty
 

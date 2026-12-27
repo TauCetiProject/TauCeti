@@ -343,6 +343,13 @@ theorem extChartPartialDiffeomorph_source (x : M) :
   rw [extChartPartialDiffeomorph_toPartialEquiv,
     PartialEquiv.IsImage.restr_source]
 
+/-- On a boundaryless model, the restricted extended chart has the source of the extended chart. -/
+@[simp]
+theorem extChartPartialDiffeomorph_source_of_boundaryless [I.Boundaryless] (x : M) :
+    (extChartPartialDiffeomorph I n x).source = (extChartAt I x).source := by
+  rw [extChartPartialDiffeomorph_source, (isOpen_extChartAt_target x).interior_eq, inter_eq_left]
+  exact (extChartAt I x).source_subset_preimage_target
+
 /-- The center of the restricted extended chart belongs to its source exactly when it is an
 interior point of the manifold. -/
 @[simp]
@@ -365,6 +372,14 @@ theorem extChartPartialDiffeomorph_target (x : M) :
   rw [extChartPartialDiffeomorph_toPartialEquiv,
     PartialEquiv.IsImage.restr_target,
     inter_eq_right.2 interior_subset]
+
+/-- On a boundaryless model, the restricted extended chart has the target of the extended chart.
+This takes priority over `extChartPartialDiffeomorph_target`, so that `simp` puts the target in the
+same form as `extChartPartialDiffeomorph_source_of_boundaryless` puts the source. -/
+@[simp high]
+theorem extChartPartialDiffeomorph_target_of_boundaryless [I.Boundaryless] (x : M) :
+    (extChartPartialDiffeomorph I n x).target = (extChartAt I x).target := by
+  rw [extChartPartialDiffeomorph_target, (isOpen_extChartAt_target x).interior_eq]
 
 /-- The forward function of the restricted extended chart agrees with the original extended
 chart. -/
@@ -904,25 +919,11 @@ theorem isLocalDiffeomorphAt_of_mfderiv_eq (hf : ContMDiffOn I J n f s) (hs : Is
   have hJfx : J.IsInteriorPoint (f x) :=
     hmdiff.isInteriorPoint_of_surjective_mfderiv (he ▸ e.surjective) hIx
   refine isLocalDiffeomorphAt_of_writtenInExtChartAt hIx hJfx hmdiff.continuousAt ?_
-  -- The chart representative of `f` is `C^n` on an open neighbourhood `t` of `extChartAt I x x`.
-  let t : Set E := interior (extChartAt I x).target ∩
-    (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    ((continuousOn_extChartAt_symm x).mono interior_subset).isOpen_inter_preimage isOpen_interior
-      (hf.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (f x)))
-  have hxt : extChartAt I x x ∈ t := by
-    refine ⟨(ModelWithCorners.isInteriorPoint_iff (I := I)).mp hIx, ?_⟩
-    rw [mem_preimage, extChartAt_to_inv]
-    exact ⟨hx, mem_extChartAt_source (f x)⟩
-  have hgt : ContDiffOn 𝕂 n (writtenInExtChartAt I J x f) t := by
-    simp only [writtenInExtChartAt]
-    exact ((contMDiffOn_iff.1 hf).2 x (f x)).mono fun _ hy ↦ ⟨interior_subset hy.1, hy.2⟩
-  -- Its derivative there is `e`: the tangent spaces are the model spaces, and the model range is a
-  -- neighbourhood of the chart image of the interior point `x`.
-  have hfd : (e : TangentSpace I x →L[𝕂] TangentSpace J (f x)) =
-      fderiv 𝕂 (writtenInExtChartAt I J x f) (extChartAt I x x) := by
-    rw [he, hmdiff.mfderiv_abuse, fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.mp hIx)]
-  exact isLocalDiffeomorphAt_of_fderiv_eq hgt ht hxt hn hfd
+  -- The chart representative of `f` is `C^n` on an open neighbourhood `t` of `extChartAt I x x`,
+  -- and its derivative there is `mfderiv I J f x`, that is `e`.
+  obtain ⟨t, ht, hxt, -, hgt, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) hIx
+  exact isLocalDiffeomorphAt_of_fderiv_eq hgt ht hxt hn (he.trans hderiv.symm)
 
 /-- For a map which is `C^n` on an open set, with `1 ≤ n`, being a `C^n` local diffeomorphism at an
 interior point is exactly invertibility of the differential there. -/

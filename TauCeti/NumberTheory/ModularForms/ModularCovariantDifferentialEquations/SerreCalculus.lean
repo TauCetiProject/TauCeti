@@ -11,9 +11,9 @@ public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Local
 /-!
 # Finite Serre operators and coefficient covariance
 
-Finite operator evaluation, jets and coefficient covariance for multisolution Crum
-factorization. Derivative calculus is imported from the reusable Derivative module;
-companion systems and local lifting are provided by the downstream Companion module.
+This file defines finite changing-weight Serre operators, their evaluation, Serre jets,
+and coefficient conditions for slash equivariance. The derivative rules come from the local
+Serre calculus. Companion systems and local lifting are treated in the Companion module.
 
 The slash-equivariance results below consume the localized derivative calculus from
 `TauCeti.NumberTheory.ModularForms.Derivative.Serre.Local`, where its adaptation of Seewoo Lee's
@@ -28,7 +28,7 @@ namespace TauCeti
 
 public noncomputable section
 
-namespace MultisolutionCrum
+namespace ModularCovariantDifferentialEquations
 /-- A finite Serre differential operator in the changing-weight basis. -/
 structure SerreOperator (order : ℕ) where
   /-- The coefficient of `∂ₖ^[j]`; entries above `order` are definitionally absent. -/
@@ -112,7 +112,7 @@ theorem apply_sub {r : ℕ} (L : SerreOperator r) (k : ℤ) {f g : ℍ → ℂ}
 
 /-- Applying an operator whose coefficients are holomorphic on an open set `U` to a function
 holomorphic on `U` gives a function holomorphic on `U`. -/
-theorem apply_mdifferentiableOn {order : ℕ} (L : SerreOperator order) (k : ℤ)
+theorem mdifferentiableOn_apply {order : ℕ} (L : SerreOperator order) (k : ℤ)
     (f : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hL : ∀ j, MDiff[U] (L.coeff j)) (hf : MDiff[U] f) :
     MDiff[U] (fun z ↦ L.apply k f z) := by
@@ -124,11 +124,11 @@ theorem apply_mdifferentiableOn {order : ℕ} (L : SerreOperator order) (k : ℤ
 
 /-- Applying an operator with holomorphic coefficients to a holomorphic function remains
 holomorphic. -/
-theorem apply_mdifferentiable {order : ℕ} (L : SerreOperator order) (k : ℤ)
+theorem mdifferentiable_apply {order : ℕ} (L : SerreOperator order) (k : ℤ)
     (f : ℍ → ℂ) (hL : ∀ j, MDiff (L.coeff j)) (hf : MDiff f) :
     MDiff (fun z ↦ L.apply k f z) := by
   rw [← mdifferentiableOn_univ]
-  exact apply_mdifferentiableOn L k f isOpen_univ
+  exact mdifferentiableOn_apply L k f isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) (mdifferentiableOn_univ.mpr hf)
 
 /-- A Serre operator is monic when its top coefficient is identically one. -/
@@ -270,7 +270,7 @@ theorem apply_slash {r : ℕ} (L : SerreOperator r) (k t : ℤ)
 
 end SerreOperator
 
-end MultisolutionCrum
+end ModularCovariantDifferentialEquations
 
 end
 

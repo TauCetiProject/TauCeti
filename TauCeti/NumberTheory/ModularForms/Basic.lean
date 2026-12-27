@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.GroupTheory.Index.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -60,7 +61,8 @@ AINTLIB `LeanModularForms` project
 
 * `Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul`: the slash by `s⁻¹ ∈ SL(2, ℝ)`, read
   at `s • τ`, is `denom s τ ^ k * f τ`.
-* `MDifferentiableAt.slash`: the slash preserves holomorphy at a point.
+* `MDifferentiableAt.slash` and `TauCeti.mdifferentiableAt_smul_of_slash`: pointwise
+  holomorphy passes to the slash and back under an inverse modular-group action.
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.
@@ -81,8 +83,12 @@ AINTLIB `LeanModularForms` project
 * `TauCeti.ModularForm.SL_slash_neg`, `TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq`:
   for `A ∈ SL(2, ℤ)`, `f ∣[k] (-A) = (-1)^k • f ∣[k] A`, and invariance under `A` passes to
   every integer power of `A`.
+* `TauCeti.ModularForm.eq_neg_one_zpow_of_slash_neg_one_eq_smul`: if `-1` acts on a nonzero
+  function by a scalar in weight `k`, that scalar is `(-1)^k`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
   slash action of `-1` vanishes.
+* `TauCeti.ModularForm.slash_eq_zpow_signIndicator_smul`: a `Γ`-invariant function of weight `k`
+  transforms under `±Γ` by the `k`-th power of the sign character of `Γ` in `±Γ`.
 * `TauCeti.ModularForm.sum_slash_out_inv_slash_eq_self`: the trace to level one, the sum of the
   slashes of a `Γ`-invariant function over the cosets of `Γ` in `SL(2, ℤ)`, is invariant under
   `SL(2, ℤ)`.
@@ -225,19 +231,42 @@ theorem SL_slash_neg (k : ℤ) (f : ℍ → ℂ) (A : SL(2, ℤ)) :
   -- Mathlib states the `-I` law with the constant function `(-1) ^ k`; as a scalar it is `•`.
   exact ModularForm.SL_smul_slash k A f ((-1 : ℂ) ^ k)
 
+/-- **The central character on `±Γ`.** If `f` is invariant under the weight-`k` slash action of
+`Γ`, then every `γ ∈ ±Γ` acts on `f` by `ε(γ) ^ k`, where `ε = Subgroup.signIndicator Γ` is `1` on
+`Γ` and `-1` off it: `γ ∈ Γ` acts trivially and `γ ∈ -Γ ∖ Γ` acts by `(-1) ^ k`. On `±Γ` the sign
+indicator is a character (`Subgroup.index_subgroupOf_adjoinNegOne_dvd_two`), trivial when
+`-1 ∈ Γ` and with value `-1` at `-1` otherwise. So for `-1 ∉ Γ` and odd `k`, a form of weight `k`
+on `Γ` transforms under `±Γ` by this character, whose value `(-1) ^ k` at `-1` is the one the
+weight forces. For instance, if `-T ∈ Γ` and `k` is odd, `f` is skew-periodic,
+`f (τ + 1) = -f τ`, as in Diamond–Shurman, *A First Course in Modular Forms*, §3.2. -/
+theorem slash_eq_zpow_signIndicator_smul {Γ : Subgroup SL(2, ℤ)} (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) :
+    f ∣[k] γ = ((Γ.signIndicator γ : ℤ) : ℂ) ^ k • f := by
+  by_cases h : γ ∈ Γ
+  · simp [Γ.signIndicator_of_mem h, hf _ h]
+  · have h' : -γ ∈ Γ := (Subgroup.mem_adjoinNegOne_iff.mp hγ).resolve_left h
+    rw [Γ.signIndicator_of_notMem h, ← neg_neg γ, SL_slash_neg, hf _ h']
+    simp
+
 /-- At weight `0` the slash action of `SL(2, ℤ)` is composition with the Möbius action. -/
 theorem SL_slash_zero (f : ℍ → ℂ) (A : SL(2, ℤ)) : f ∣[(0 : ℤ)] A = fun τ ↦ f (A • τ) := by
   funext τ
   rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one]
 
+/-- **The eigenvalue of `-1`.** If `-1` acts on a nonzero function `f` in weight `k` by a scalar
+`c`, then `c = (-1)^k`: `-1` acts on every function by `(-1)^k`. -/
+theorem eq_neg_one_zpow_of_slash_neg_one_eq_smul {c : ℂ} (h : f ∣[k] (-1 : SL(2, ℤ)) = c • f)
+    (hf : f ≠ 0) : c = (-1) ^ k := by
+  rw [SL_slash_neg k f 1, SlashAction.slash_one] at h
+  exact (smul_left_injective ℂ hf h).symm
+
 /-- In odd weight, a function invariant under the weight-`k` slash action of `-1` vanishes,
 because `f ∣[k] (-1) = -f`. -/
 theorem eq_zero_of_slash_neg_one_eq (h : f ∣[k] (-1 : SL(2, ℤ)) = f) (hk : Odd k) : f = 0 := by
-  funext τ
-  have hneg : f ∣[k] (-1 : SL(2, ℤ)) = -f := by
-    rw [SL_slash_neg k f 1, SlashAction.slash_one, hk.neg_one_zpow, neg_one_smul]
-  have hτ : -f τ = f τ := congr_fun (hneg.symm.trans h) τ
-  simpa using (by linear_combination -hτ : (2 : ℂ) * f τ = 0)
+  by_contra hf
+  have hc := eq_neg_one_zpow_of_slash_neg_one_eq_smul (c := 1) (by rwa [one_smul]) hf
+  rw [hk.neg_one_zpow] at hc
+  norm_num at hc
 
 /-- The inversion `S` of `SL(2, ℤ)` acts twice by `S² = -I`, hence on the weight-`k` slash action
 by the scalar `(-1)^k`. -/
@@ -360,6 +389,18 @@ theorem _root_.MDifferentiableAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {�
       simpa using hg
     · rwa [← mul_smul, ← mul_assoc, ← sq, J_sq, one_mul]
   · exact mdifferentiableAt_slash_of_det_pos k hg hf
+
+/-- Holomorphy of a slash at a point gives holomorphy of the original function at the
+transformed point, by applying the inverse slash. -/
+theorem TauCeti.mdifferentiableAt_smul_of_slash {k : ℤ} {F : ℍ → ℂ} {γ : SL(2, ℤ)} {z : ℍ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (F ∣[k] γ) z) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) F (γ • z) := by
+  have hinv : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ((F ∣[k] γ) ∣[k] γ⁻¹) (γ • z) := by
+    rw [ModularForm.SL_slash]
+    apply MDifferentiableAt.slash
+    rwa [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+      Matrix.SpecialLinearGroup.mapGL_smul, inv_smul_smul]
+  simpa only [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one] using hinv
 
 /-- **The slash read through `ofComplex`**: near each point of `ℍ`, `(f ∣[k] g) ∘ ofComplex` is the
 product of the automorphy factor `|det g|^(k - 1) (cw + d)^(-k)` and `f ∘ ofComplex` composed with

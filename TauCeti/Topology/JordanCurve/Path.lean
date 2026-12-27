@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Subpath
 public import TauCeti.Topology.JordanCurve.Interval
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Jordan curves traced by paths
@@ -46,6 +48,9 @@ equal endpoints repeats the value at the two distinct parameters `0` and `1`.
   possible repetition is its pair of endpoints is a Jordan curve.
 * `TauCeti.isJordanCurve_range_union_range_of_inter_eq_pair` — two arcs with the same two
   endpoints, meeting exactly there, glue to a Jordan curve.
+* `Path.exists_isJordanCurve_range_subpath_union_range_subpath` — two injective paths
+  with common endpoints contain subarcs whose union is a Jordan curve whenever a point on the
+  first path lies outside the range of the second.
 * `TauCeti.IsJordanCurve.exists_injective_path_range_union_eq_and_inter_eq_pair` — split a
   Jordan curve into two injective paths between given distinct points.
 
@@ -160,6 +165,26 @@ theorem isJordanCurve_range_union_range_of_inter_eq_pair {y : X} {γ δ : Path x
     simp only [Path.symm_apply, Function.comp_apply] at hst
     have h : 1 - (2 * (s : ℝ) - 1) = 1 - (2 * (t : ℝ) - 1) := congrArg Subtype.val (hδ hst)
     exact Or.inl (Subtype.ext (show (s : ℝ) = (t : ℝ) by linarith))
+
+/-- Two injective paths with common endpoints and a point of the first outside the second
+contain a simple bigon: two subpaths with common distinct endpoints whose union is a Jordan
+curve. The first subpath contains the chosen point in its interior. -/
+theorem _root_.Path.exists_isJordanCurve_range_subpath_union_range_subpath
+    {y : X} (γ δ : Path x y)
+    (hγ : Function.Injective γ) (hδ : Function.Injective δ) {t : unitInterval}
+    (ht : γ t ∉ range δ) :
+    ∃ a b c d : unitInterval, a < t ∧ t < b ∧ γ a = δ c ∧ γ b = δ d ∧
+      IsJordanCurve (range (γ.subpath a b) ∪ range (δ.subpath c d)) := by
+  obtain ⟨a, b, c, d, hat, htb, hcd, hc, hd, hmeet⟩ :=
+    γ.exists_range_subpath_inter_range_subpath_eq_pair δ hγ ht
+  let β := (δ.subpath c d).cast hc hd
+  have hβ : (β : unitInterval → X) = δ.subpath c d := Path.cast_coe _ _ _
+  have hiβ : Function.Injective β := hβ ▸ Path.injective_subpath hδ hcd
+  have hmβ : range (γ.subpath a b) ∩ range β = {γ a, γ b} := hβ ▸ hmeet
+  refine ⟨a, b, c, d, hat, htb, hc, hd, ?_⟩
+  have hJ := isJordanCurve_range_union_range_of_inter_eq_pair
+    (Path.injective_subpath hγ (hat.trans htb).ne) hiβ hmβ
+  rwa [hβ] at hJ
 
 omit [T2Space X] in
 /-- For distinct points `x, y ∈ C` on a Jordan curve `C`, there exist two injective paths

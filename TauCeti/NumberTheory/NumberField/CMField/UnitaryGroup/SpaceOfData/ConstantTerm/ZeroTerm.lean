@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm
-import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Rational
 
 /-!
@@ -118,19 +117,7 @@ theorem subspaceMean_eq_kMean {Z : Submodule E (n → E)} (hZ : LinearMap.range 
     rw [← hZ] at ha
     obtain ⟨b, hb⟩ := D.mem_adelicPoints_range_k_iff.1 ha
     exact ⟨b, Subtype.ext hb⟩
-  let φ := QuotientAddGroup.map _ Z.rationalPoints (D.kVecHom hZ) hle
-  have hφ : Continuous φ := QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.1
-    (QuotientAddGroup.continuous_mk.comp hcont)
-  have hφs : Function.Surjective φ := QuotientAddGroup.map_surjective_of_surjective _ _ _
-    (QuotientAddGroup.mk_surjective.comp hsurj) hle
-  rw [FramedHermitianSpace.subspaceMean_apply, kMean_apply,
-    ← Measure.integral_comp_eq_of_isAddRightInvariant μ ν φ hφ.measurable hφs
-      (V.integrable_apply_dataHeisenbergRep_out W hiso hθZ ν f).aestronglyMeasurable]
-  congr with q
-  have hq : φ q = (D.kVecHom hZ q.out : Z.adelicPoints ⧸ Z.rationalPoints) := by
-    conv_lhs => rw [← QuotientAddGroup.out_eq' q]
-    exact QuotientAddGroup.map_mk _ _ _ hle _
-  rw [hq, V.apply_dataHeisenbergRep_out_mk W hiso hθZ]
+  rw [V.subspaceMean_eq_integral_comp W hiso hθZ ν μ hcont hsurj hle, kMean_apply]
   simp [kVecHom]
 
 /-! ### The constant term and the zero term -/
@@ -161,12 +148,8 @@ theorem constantTerm_eq_apply_zeroTerm (w : n → 𝔸[E]) (f : W.spaceOfData s)
     V.constantTerm W hdeg hθ ν w f =
       θ₀ (D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (V.frameCoords.symm w) f)) := by
   have hθ' := (W.isLatticeInvariant_rationalVectors_iff V).2 hθ
-  have h := D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ' h₄ h₇ hθ₀
-    (W.dataHeisenbergRep s (V.frameCoords.symm w) f) 0
-  rw [HeisenbergDatum.Representation.zero_apply, map_zero,
-    HeisenbergDatum.Representation.zero_apply] at h
-  rw [h, FramedHermitianSpace.constantTerm_eq_subspaceMean,
-    D.subspaceMean_eq_kMean W hD _ _ hθ' ν μ]
+  rw [D.apply_zeroTerm_eq_kMean W μ hθ' h₄ h₇ hθ₀,
+    FramedHermitianSpace.constantTerm_eq_subspaceMean, D.subspaceMean_eq_kMean W hD _ _ hθ' ν μ]
 
 include h₄ h₇ hθ₀ hD in
 /-- **The constant term at a rational vector is the theta value of a rational slice**: for

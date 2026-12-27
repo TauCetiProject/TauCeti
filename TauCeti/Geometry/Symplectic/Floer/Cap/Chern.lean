@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
-import TauCeti.Topology.Homotopy.Extension.Cube
+import TauCeti.Topology.Homotopy.Extension.Square
 import TauCeti.Topology.VectorBundle.Complex.RectangleTrans
 import TauCeti.Topology.VectorBundle.FiberCast
 
@@ -211,8 +211,7 @@ theorem clutchingNumber_mul_two_pi_eq_of_rectangleTrans {x : X} {u u' : ℝ × �
   -- Along the right edge `θc' - θ` lifts `c' * (det k)⁻¹`.
   obtain ⟨θc', hθc'⟩ := Circle.exp_surjective c'
   rw [squareBoundaryDegree_mul_two_pi_eq_of_edges
-    (continuousOn_clutchingFunction_boundary p hψc e hx) (fun s ↦ hhor s 0 (Or.inl rfl))
-    (fun s ↦ hhor s 1 (Or.inr rfl))
+    (fun s ↦ hhor s 0 (Or.inl rfl)) (fun s ↦ hhor s 1 (Or.inr rfl))
     (fun t ↦ clutchingFunction_eq_of_mk_eq e (hleft _ (by norm_num) (Or.inl (by simp))))
     (fun t ↦ by simpa using hR ![1, t] (by norm_num) (Or.inl (by simp)))
     (continuous_const.sub hθ) (θ := fun t ↦ θc' - θ t)
@@ -317,39 +316,33 @@ theorem IsSmoothBasedCap.firstChernHom_homotopyClass_vsub_homotopyClass_mul_two_
 /-! ### Frames over a cap that are constant on its edges at the base point -/
 
 /-- A retraction of the plane onto the three edges `s = 1`, `t = 0`, `t = 1` of the unit square:
-clamp to the square, then apply, in the coordinates `(1 - s, t)`, a retraction of the cylinder
-`I × I` onto `{0} × I ∪ I × {0, 1}` given by the homotopy extension property of `{0, 1}`. -/
+clamp to the square, then apply the retraction `TauCeti.exists_edgeRetraction` of the square onto
+these edges. -/
 private theorem exists_capEdgeRetraction :
     ∃ ρ : ℝ × ℝ → ℝ × ℝ, Continuous ρ ∧
       (∀ z, (ρ z).1 ∈ Icc (0 : ℝ) 1 ∧ (ρ z).2 ∈ Icc (0 : ℝ) 1 ∧
         ((ρ z).1 = 1 ∨ (ρ z).2 = 0 ∨ (ρ z).2 = 1)) ∧
       ∀ s t : ℝ, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → (s = 1 ∨ t = 0 ∨ t = 1) →
         ρ (s, t) = (s, t) := by
-  obtain ⟨r, hr, hr'⟩ := hasHomotopyExtensionProperty_zero_one.exists_retraction
-  -- The point of the cylinder `I × I` with coordinates `(1 - s, t)` after clamping.
+  obtain ⟨r, hr, hrmem, hreq⟩ := exists_edgeRetraction
+  -- The point of the square after clamping.
   let q : ℝ × ℝ → unitInterval × unitInterval := fun z ↦
-    (unitInterval.symm (projIcc 0 1 zero_le_one z.1), projIcc 0 1 zero_le_one z.2)
+    (projIcc 0 1 zero_le_one z.1, projIcc 0 1 zero_le_one z.2)
   have hq : Continuous q := by
     fun_prop (disch := exact zero_le_one)
-  refine ⟨fun z ↦ (1 - ((r (q z)).1 : ℝ), ((r (q z)).2 : ℝ)),
-    by fun_prop, fun z ↦ ?_, fun s t hs ht hst ↦ ?_⟩
-  · refine ⟨⟨by linarith [unitInterval.le_one (r (q z)).1],
-      by linarith [unitInterval.nonneg (r (q z)).1]⟩, (r (q z)).2.property, ?_⟩
-    obtain h | h | h : (r (q z)).1 = 0 ∨ (r (q z)).2 = 0 ∨ (r (q z)).2 = 1 :=
-      mem_cylinderExtensionDomain_iff.1 (hr (q z))
-    · exact Or.inl (by simp [h])
-    · exact Or.inr (Or.inl (by simp [h]))
-    · exact Or.inr (Or.inr (by simp [h]))
-  · have hqst : q (s, t) = (unitInterval.symm ⟨s, hs⟩, ⟨t, ht⟩) := by
+  refine ⟨fun z ↦ (((r (q z)).1 : ℝ), ((r (q z)).2 : ℝ)), by fun_prop,
+    fun z ↦ ⟨(r (q z)).1.property, (r (q z)).2.property, ?_⟩, fun s t hs ht hst ↦ ?_⟩
+  · rcases hrmem (q z) with h | h | h <;> simp [h]
+  · have hqst : q (s, t) = (⟨s, hs⟩, ⟨t, ht⟩) := by
       simp only [q, projIcc_of_mem _ hs, projIcc_of_mem _ ht]
+    have hedge : (q (s, t)).1 = 1 ∨ (q (s, t)).2 = 0 ∨ (q (s, t)).2 = 1 := by
+      rw [hqst]
+      rcases hst with rfl | rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
     beta_reduce
-    rw [hqst, hr' _ ?_]
-    · simp
-    rw [mem_cylinderExtensionDomain_iff]
-    rcases hst with rfl | rfl | rfl
-    · exact Or.inl (Subtype.ext (by simp))
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr rfl)
+    rw [hreq _ hedge, hqst]
 
 omit [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M]
   [SigmaCompactSpace M] in
@@ -377,31 +370,25 @@ private theorem IsSmoothBasedCap.exists_frame_eq_on_edges_of_frame (hu : IsSmoot
     obtain ⟨h₁, h₂, h₃⟩ := hρmem z
     exact (hu.apply_eq_of_edge h₁ h₂ h₃).trans
       (hu.apply_eq_of_edge hcorner.1 hcorner.2 (Or.inl rfl)).symm
-  -- The change of frame from `φ` at the retraction of `z` back to `φ` at the corner `(1, 0)`.
-  let A : ℝ × ℝ → G ≃L[ℝ] G := fun z ↦ (φ (1, 0)).trans (φ (ρ z)).symm
-  -- `A z` composes frames at the points `(1, 0)` and `ρ z`, whose tangent spaces are equal only
-  -- definitionally, so `ContinuousLinearEquiv.trans_apply` does not rewrite it.
-  have hA_apply (z : ℝ × ℝ) (v : G) : A z v = (φ (ρ z)).symm (φ (1, 0) v) := rfl
-  have hA : Continuous fun z ↦ (A z : G →L[ℝ] G) := by
-    refine continuous_trans_symm_of_continuous_frame (f := u ∘ ρ) (φ := fun _ ↦ φ (1, 0))
-      (ψ := fun z ↦ φ (ρ z)) ?_ (hφ.comp ((hρ.comp continuous_fst).prodMk continuous_snd))
-    refine (hφ.comp ((continuous_const (y := ((1, 0) : ℝ × ℝ))).prodMk
-      continuous_snd)).congr fun q ↦ ?_
-    exact TotalSpace.ext (hρx q.1).symm HEq.rfl
+  -- The change of frame `A z` from `φ` at the retraction of `z` to `φ` at the corner `(1, 0)`.
+  obtain ⟨A, hA, hAp⟩ := exists_continuous_frame_apply_eq_of_comp_eq_const hφ hρ hρx (φ (1, 0))
+  have hAp' (z : ℝ × ℝ) (v : G) : (φ (ρ z) (A z v) : E) = φ (1, 0) v :=
+    eq_of_heq (TotalSpace.ext_iff.1 (hAp z v)).2
   -- On the edges the retraction is the identity, so the frame is `φ (1, 0)`.
   have hfix {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1)
       (hst : s = 1 ∨ t = 0 ∨ t = 1) (w : G) : (A (s, t)).trans (φ (s, t)) w = φ (1, 0) w := by
-    rw [ContinuousLinearEquiv.trans_apply, hA_apply, hρeq s t hs ht hst]
-    exact (φ (s, t)).apply_symm_apply _
+    have h := hAp' (s, t) w
+    rw [hρeq s t hs ht hst] at h
+    exact h
   refine ⟨A, hφ.comp (continuous_fst.prodMk ((hA.comp continuous_fst).clm_apply continuous_snd)),
-    fun z v ↦ ?_, fun z ↦ ⟨ρ z, hρx z, fun v ↦ (φ (ρ z)).apply_symm_apply _⟩,
-    fun s t hs ht hst v ↦ ?_⟩
+    fun z v ↦ ?_, fun z ↦ ⟨ρ z, hρx z, hAp' z⟩, fun s t hs ht hst v ↦ ?_⟩
   · -- `A z` is complex linear: both frames are complex linear for `J` at the same point `x`.
     have hJ (w : E) : J (u (1, 0)) w = J (u (ρ z)) w := by
       rw [hρx]
-    have hAI : A z (Complex.I • v) = Complex.I • A z v :=
-      SmoothAlmostComplexStructure.trans_symm_I_smul (x := u (ρ z))
-        (fun w ↦ (hφJ (1, 0) w).trans (hJ _)) (hφJ (ρ z)) v
+    have hAI : A z (Complex.I • v) = Complex.I • A z v := by
+      refine (φ (ρ z)).injective ?_
+      rw [hφJ (ρ z), hAp' z, hAp' z, hφJ (1, 0)]
+      exact hJ _
     rw [ContinuousLinearEquiv.trans_apply, hAI, hφJ]
     -- Both sides are `J (u z)` applied to `φ z (A z v)`.
     rfl

@@ -61,15 +61,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {f' : E → E →L[𝕜] F} {xStar : E}
   {κ γ : ℝ}
 
-/-- The quadratic mean value inequality on the ball `B(x⋆, κ)`, for the real structure of `E`. -/
-private lemma norm_sub_sub_fderiv_le (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hLip : ∀ x ∈ ball xStar κ, ‖f' x - f' xStar‖ ≤ γ * ‖x - xStar‖) {x y : E}
-    (hx : x ∈ ball xStar κ) (hy : y ∈ ball xStar κ) :
-    ‖f y - f x - f' xStar (y - x)‖ ≤ γ / 2 * (‖x - xStar‖ + ‖y - xStar‖) * ‖y - x‖ := by
-  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
-  exact (convex_ball xStar κ).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
-    (fun w hw ↦ (hf w hw).hasFDerivWithinAt) hLip hx hy
-
 /-- **Bounded deterioration of Broyden's update** (after Kelley, Theorem 7.2.2). Let `f` have
 derivative `f' x` at every `x` of the ball `B(x⋆, κ)`, with `‖f' x - f' x⋆‖ ≤ γ ‖x - x⋆‖` there.
 For `x, x + s` in the ball and `y = f (x + s) - f x`, Broyden's update `B₊` of any `B` satisfies
@@ -81,7 +72,7 @@ theorem norm_broydenUpdate_sub_fderiv_le (hf : ∀ x ∈ ball xStar κ, HasFDeri
       ‖B - f' xStar‖ + γ / 2 * (‖x - xStar‖ + ‖x + s - xStar‖) := by
   rw [broydenUpdate_sub]
   refine (norm_broydenUpdate_le _ _ _).trans (add_le_add le_rfl ?_)
-  have h := norm_sub_sub_fderiv_le hf hLip hx hxs
+  have h := norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf hLip hx hxs
   rw [add_sub_cancel_left] at h
   rcases eq_or_ne s 0 with rfl | hs
   · -- For the zero step the left side is `0`, and `0 ≤ γ ‖x - x⋆‖` by the hypothesis on `f'`.
@@ -100,7 +91,8 @@ theorem norm_broydenStep_fst_sub_le (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f
     ‖(broydenStep f p).1 - xStar‖ ≤
       ‖p.2.inverse‖ * (‖p.2 - f' xStar‖ + γ / 2 * ‖p.1 - xStar‖) * ‖p.1 - xStar‖ := by
   obtain ⟨x, B⟩ := p
-  have hrem := norm_sub_sub_fderiv_le hf hLip (mem_ball_self (pos_of_mem_ball hx)) hx
+  have hrem := norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf hLip
+    (mem_ball_self (pos_of_mem_ball hx)) hx
   rw [sub_self, norm_zero, zero_add, hzero, sub_zero] at hrem
   -- `x₊ - x⋆ = B⁻¹ ((B - f' x⋆) (x - x⋆) - (f x - f' x⋆ (x - x⋆)))`.
   have heq : (broydenStep f (x, B)).1 - xStar =

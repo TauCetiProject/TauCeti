@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Geometry.Manifold.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 
@@ -28,6 +30,9 @@ smooth compactly supported maps whose values are bounded by `‖f x‖ + 1` and 
 bounded uniformly (`ContDiff.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv`). Such
 approximants have temperate growth, so this is how a statement proved for smooth functions of
 temperate growth passes, by dominated convergence, to `C¹` functions with bounded derivative.
+
+A map which is only continuous is still the pointwise limit of smooth compactly supported maps whose
+values are bounded by `‖f x‖ + 1` (`Continuous.exists_seq_contDiff_hasCompactSupport_tendsto`).
 
 The construction combines normalized-bump uniform approximation with
 `ContDiffBump.iteratedFDeriv_normed_convolution` and the compactly supported extension
@@ -209,6 +214,30 @@ private theorem norm_fderiv_cutoff_smul_le {χ : E → ℝ} {χ' : E → E →L[
     have hBA : 0 ≤ B + A := nonneg_of_mul_nonneg_left (by nlinarith [norm_nonneg (h 0),
       (Nat.cast_nonneg n : (0 : ℝ) ≤ n)] : 0 ≤ (B + A) * ((n : ℝ) + 1)) hn
     exact add_nonneg ((norm_nonneg _).trans hD) (mul_nonneg hc hBA)
+
+omit [CompleteSpace F] in
+/-- **Smooth compactly supported approximation of a continuous map.** A continuous map `f` on a
+finite-dimensional space is the pointwise limit of smooth compactly supported maps `g n` with
+`‖g n x‖ ≤ ‖f x‖ + 1`. -/
+theorem Continuous.exists_seq_contDiff_hasCompactSupport_tendsto (hf : Continuous f) :
+    ∃ g : ℕ → E → F, (∀ n, ContDiff ℝ ∞ (g n) ∧ HasCompactSupport (g n)) ∧
+      (∀ n x, ‖g n x‖ ≤ ‖f x‖ + 1) ∧ ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
+  choose h hh hfh _ using fun n : ℕ ↦ hf.exists_contDiff_approx (n := ⊤)
+    (ε := fun _ ↦ 1 / ((n : ℝ) + 1)) continuous_const fun _ ↦ by positivity
+  obtain ⟨χ, _, -, hχ, hχ1⟩ := TauCeti.exists_expanding_cutoff (E := E)
+  refine ⟨fun n x ↦ χ n x • h n x, fun n ↦ ⟨(hχ n).1.smul (hh n), (hχ n).2.1.smul_right⟩,
+    fun n x ↦ ?_, fun x ↦ ?_⟩
+  · have h1 : ‖h n x‖ ≤ ‖f x‖ + 1 := by
+      refine (norm_le_norm_add_norm_sub' (h n x) (f x)).trans (add_le_add_right ?_ _)
+      rw [← dist_eq_norm]
+      exact (hfh n x).le.trans
+        ((div_le_one (by positivity)).2 (le_add_of_nonneg_left n.cast_nonneg))
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) ((hχ n).2.2 x).1).trans h1
+  · have hlim : Tendsto (fun n ↦ h n x) atTop (𝓝 (f x)) :=
+      tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
+        (fun n ↦ (hfh n x).le) tendsto_one_div_add_atTop_nhds_zero_nat)
+    simpa using (hχ1 x).smul hlim
 
 /-- **Smooth compactly supported approximation of a `C¹` map with bounded derivative.** A `C¹`
 map `f` on a finite-dimensional space with `‖f′‖ ≤ C` is the pointwise limit, together with its

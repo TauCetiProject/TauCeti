@@ -12,7 +12,13 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Probability.Distributions.Levy.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # The normalized Brownian excursion
@@ -30,10 +36,12 @@ the density at time `t` of the first hitting time of `0` by Brownian motion star
 This file defines these densities and the predicate `TauCeti.IsNormalizedExcursion e P`, which
 says that the random path `e : Ω → C(I, ℝ)` has these marginals under `P`. It proves that the
 densities are positive on their domain, that the one-time marginal has total mass `1` (so a
-normalized excursion lives on a probability space), and that the
-marginals determine the law: two almost everywhere measurable normalized excursions have the
-same law on `C(I, ℝ)`. The excursion is the normalization used for the Brownian continuum random
-tree, which is the tree coded by `2 e`; Vervaat's theorem obtains it from the Brownian bridge.
+normalized excursion lives on a probability space) and no atoms (so a normalized excursion is almost
+everywhere measurable), that the time reversal of a normalized excursion is a normalized excursion,
+and that the marginals determine the law: two almost everywhere measurable normalized excursions
+have the same law on `C(I, ℝ)`. The excursion is the normalization used for the Brownian continuum
+random tree, which is the tree coded by `2 e`; Vervaat's theorem obtains it from the Brownian
+bridge.
 
 ## Main definitions
 
@@ -46,12 +54,24 @@ tree, which is the tree coded by `2 e`; Vervaat's theorem obtains it from the Br
 
 * `TauCeti.hittingDensity_eq_levyPDFReal`: for `x ≥ 0`, `q_t(x)` is the Lévy density of scale
   `x²` at `t`.
+* `TauCeti.hittingDensity_eq_div_mul_gaussianPDFReal`: `q_t(x) = (x / t) p_t(0, x)`.
 * `TauCeti.excursionDensity_pos`: the marginal density is positive on `(0, ∞)^(p+1)`.
+* `TauCeti.excursionDensity_fin_one`: the one-time marginal density; at time `1 / 2` it is
+  `(8 √2 / √π) x² exp (-2x²)` (`TauCeti.excursionDensity_half`).
+* `TauCeti.killedHeatKernel_comm`: the killed transition density is symmetric.
+* `TauCeti.excursionDensity_one_sub_rev`: the marginal densities are invariant under the time
+  reversal `t ↦ 1 - t`.
 * `TauCeti.integral_hittingDensity_mul_hittingDensity`:
   `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`.
 * `TauCeti.lintegral_excursionDensity_fin_one`: the one-time marginal density has mass `1`.
-* `TauCeti.IsNormalizedExcursion.isProbabilityMeasure`: a normalized excursion lives on a
-  probability space.
+* `TauCeti.killedHeatKernel_lt_gaussianPDFReal`: `p*_t < p_t` for `t > 0`.
+* `TauCeti.killedHeatKernel_neg_right`, `TauCeti.hittingDensity_neg`: `p*_t(x, ·)` and `q_t` are
+  odd.
+* `TauCeti.IsNormalizedExcursion.aemeasurable`,
+  `TauCeti.IsNormalizedExcursion.isProbabilityMeasure`: a normalized excursion is almost everywhere
+  measurable and lives on a probability space.
+* `TauCeti.IsNormalizedExcursion.comp_symm`: the time reversal `t ↦ e (1 - t)` of a normalized
+  excursion `e` is a normalized excursion.
 * `TauCeti.isNormalizedExcursion_id_map_iff`: `e` is a normalized excursion under `P` exactly
   when the coordinate process is one under the law of `e`.
 * `TauCeti.IsNormalizedExcursion.map_eq`: the law of a normalized excursion on `C(I, ℝ)` is
@@ -108,6 +128,20 @@ theorem killedHeatKernel_def (t x y : ℝ) :
     killedHeatKernel t x y = gaussianPDFReal x t.toNNReal y - gaussianPDFReal x t.toNNReal (-y) :=
   (rfl)
 
+/-- The killed transition density in terms of the centred Gaussian density:
+`p*_t(x, y) = p_t(0, y - x) - p_t(0, x + y)`. -/
+theorem killedHeatKernel_eq_sub (t x y : ℝ) :
+    killedHeatKernel t x y =
+      gaussianPDFReal 0 t.toNNReal (y - x) - gaussianPDFReal 0 t.toNNReal (x + y) := by
+  rw [killedHeatKernel, gaussianPDFReal_sub, zero_add,
+    ← Probability.gaussianPDFReal_zero_neg _ (x + y), show -(x + y) = -y - x by ring,
+    gaussianPDFReal_sub, zero_add]
+
+/-- The transition density of Brownian motion killed at `0` is symmetric. -/
+theorem killedHeatKernel_comm (t x y : ℝ) : killedHeatKernel t x y = killedHeatKernel t y x := by
+  rw [killedHeatKernel_eq_sub, killedHeatKernel_eq_sub,
+    ← Probability.gaussianPDFReal_zero_neg _ (y - x), neg_sub, add_comm]
+
 theorem hittingDensity_def (t x : ℝ) :
     hittingDensity t x = x / √(2 * π * t ^ 3) * exp (-x ^ 2 / (2 * t)) :=
   (rfl)
@@ -118,6 +152,13 @@ theorem excursionDensity_def {p : ℕ} (t x : Fin (p + 1) → ℝ) :
       hittingDensity (1 - t (Fin.last p)) (x (Fin.last p)) :=
   (rfl)
 
+/-- The hitting-time density vanishes for `t ≤ 0`. -/
+@[simp]
+theorem hittingDensity_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : ℝ) : hittingDensity t x = 0 := by
+  have : √(2 * π * t ^ 3) = 0 := sqrt_eq_zero'.2
+    (mul_nonpos_of_nonneg_of_nonpos (by positivity) (Odd.pow_nonpos (by decide) ht))
+  rw [hittingDensity, this, div_zero, zero_mul]
+
 /-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`. For
 `x > 0` this is the density of the law of the first time Brownian motion started at `x` hits `0`
 (`ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton`). At `x = 0` both sides vanish
@@ -126,9 +167,7 @@ density. Both sides also vanish for `t ≤ 0`. -/
 theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     hittingDensity t x = Probability.levyPDFReal 0 (x ^ 2) t := by
   rcases le_or_gt t 0 with ht | ht
-  · have : √(2 * π * t ^ 3) = 0 := sqrt_eq_zero'.2
-      (mul_nonpos_of_nonneg_of_nonpos (by positivity) (Odd.pow_nonpos (by decide) ht))
-    rw [Probability.levyPDFReal_of_le ht, hittingDensity, this, div_zero, zero_mul]
+  · rw [Probability.levyPDFReal_of_le ht, hittingDensity_of_nonpos ht]
   rcases hx.eq_or_lt with rfl | hx
   · rw [Probability.levyPDFReal_of_nonpos (by simp), hittingDensity, zero_div, zero_mul]
   have h3 : √(t ^ 3) = t ^ (3 / 2 : ℝ) := by
@@ -136,6 +175,17 @@ theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     norm_num
   rw [Probability.levyPDFReal_of_lt ht, sub_zero, hittingDensity, sqrt_div (sq_nonneg x),
     sqrt_sq hx.le, sqrt_mul (by positivity), h3, rpow_neg ht.le]
+  field_simp
+
+/-- `q_t(x) = (x / t) p_t(0, x)`, with `p_t(0, x)` the density at `x` of Brownian motion at time
+`t`. Both sides vanish for `t ≤ 0`. -/
+theorem hittingDensity_eq_div_mul_gaussianPDFReal (t x : ℝ) :
+    hittingDensity t x = x / t * gaussianPDFReal 0 t.toNNReal x := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [hittingDensity_of_nonpos ht, Real.toNNReal_of_nonpos ht]
+  have hsqrt : √(2 * π * t ^ 3) = t * √(2 * π * t) := by
+    rw [show 2 * π * t ^ 3 = t ^ 2 * (2 * π * t) by ring, sqrt_mul (sq_nonneg t), sqrt_sq ht.le]
+  rw [hittingDensity, gaussianPDFReal, hsqrt, coe_toNNReal t ht.le, sub_zero]
   field_simp
 
 theorem hittingDensity_pos {t x : ℝ} (ht : 0 < t) (hx : 0 < x) : 0 < hittingDensity t x := by
@@ -150,6 +200,13 @@ theorem killedHeatKernel_pos {t x y : ℝ} (ht : 0 < t) (hx : 0 < x) (hy : 0 < y
   rw [div_lt_div_iff_of_pos_right (by positivity)]
   nlinarith [mul_pos hx hy]
 
+/-- Killing at `0` strictly decreases the transition density at every starting point `x` and every
+end point `y`: `p*_t(x, y) < p_t(x, y)` for `t > 0`. -/
+theorem killedHeatKernel_lt_gaussianPDFReal {t : ℝ} (ht : 0 < t) (x y : ℝ) :
+    killedHeatKernel t x y < gaussianPDFReal x t.toNNReal y := by
+  rw [killedHeatKernel]
+  exact sub_lt_self _ (gaussianPDFReal_pos _ _ _ (toNNReal_pos.2 ht).ne')
+
 /-- The marginal density of the normalized excursion is positive on `(0, ∞)^(p+1)`. -/
 theorem excursionDensity_pos {p : ℕ} {t x : Fin (p + 1) → ℝ} (ht : StrictMono t)
     (ht0 : 0 < t 0) (ht1 : t (Fin.last p) < 1) (hx : ∀ i, 0 < x i) :
@@ -163,6 +220,36 @@ theorem excursionDensity_pos {p : ℕ} {t x : Fin (p + 1) → ℝ} (ht : StrictM
   unfold excursionDensity
   positivity
 
+/-- The transition density of Brownian motion killed at `0` is odd in its end point. -/
+@[simp]
+theorem killedHeatKernel_neg_right (t x y : ℝ) :
+    killedHeatKernel t x (-y) = -killedHeatKernel t x y := by
+  rw [killedHeatKernel, killedHeatKernel, neg_neg, neg_sub]
+
+/-- The hitting-time density is odd in the starting point. -/
+@[simp]
+theorem hittingDensity_neg (t x : ℝ) : hittingDensity t (-x) = -hittingDensity t x := by
+  rw [hittingDensity, hittingDensity, neg_sq, neg_div, neg_mul]
+
+/-- The transition density of Brownian motion killed at `0` is jointly measurable in its starting
+point and its end point. -/
+@[fun_prop]
+theorem measurable_uncurry_killedHeatKernel (t : ℝ) :
+    Measurable (Function.uncurry (killedHeatKernel t)) := by
+  unfold Function.uncurry killedHeatKernel gaussianPDFReal
+  fun_prop
+
+@[fun_prop]
+theorem measurable_hittingDensity (t : ℝ) : Measurable (hittingDensity t) := by
+  unfold hittingDensity
+  fun_prop
+
+@[fun_prop]
+theorem measurable_excursionDensity {p : ℕ} (t : Fin (p + 1) → ℝ) :
+    Measurable (excursionDensity t) := by
+  unfold excursionDensity
+  fun_prop
+
 /-- The product of two hitting densities as a Gaussian moment integrand:
 `q_s(x) q_u(x) = (2π s³)^(-1/2) (2π u³)^(-1/2) x² exp(-(s + u)/(2su) x²)`. -/
 private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) (x : ℝ) :
@@ -174,6 +261,62 @@ private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu :
     ring
   rw [hittingDensity, hittingDensity, ← this, exp_add]
   field_simp
+
+/-- The density of the one-time marginal of the normalized excursion at time `s`:
+`2 x² (2π s³ (1 - s)³)^(-1/2) exp (-x² / (2 s (1 - s)))`. Both sides vanish unless
+`0 < s < 1`. -/
+theorem excursionDensity_fin_one (s x : ℝ) :
+    excursionDensity (fun _ : Fin 1 ↦ s) (fun _ ↦ x) =
+      2 * x ^ 2 / √(2 * π * (s ^ 3 * (1 - s) ^ 3)) * exp (-x ^ 2 / (2 * (s * (1 - s)))) := by
+  rw [excursionDensity, Fin.prod_univ_zero, mul_one]
+  by_cases hs : 0 < s ∧ s < 1
+  · obtain ⟨hs0, hs1⟩ := hs
+    have hsqrt : √(2 * π * s ^ 3) * √(2 * π * (1 - s) ^ 3) =
+        √(2 * π) * √(2 * π * (s ^ 3 * (1 - s) ^ 3)) := by
+      rw [← sqrt_mul (by positivity), ← sqrt_mul (by positivity)]
+      ring_nf
+    have hne : √(2 * π) ≠ 0 := by positivity
+    rw [mul_assoc, hittingDensity_mul_hittingDensity hs0 (sub_pos.2 hs1), hsqrt, add_sub_cancel,
+      show -(1 / (2 * s * (1 - s))) * x ^ 2 = -x ^ 2 / (2 * (s * (1 - s))) by ring]
+    field_simp
+  · -- One of the two cubes is nonpositive and the other nonnegative.
+    have hcube : √(2 * π * (s ^ 3 * (1 - s) ^ 3)) = 0 := by
+      refine sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) ?_)
+      rw [← mul_pow]
+      refine Odd.pow_nonpos (by decide) ?_
+      rcases le_or_gt s 0 with h | h
+      · exact mul_nonpos_of_nonpos_of_nonneg h (by linarith)
+      · exact mul_nonpos_of_nonneg_of_nonpos h.le (by linarith [not_lt.1 fun h1 ↦ hs ⟨h, h1⟩])
+    rw [hcube, div_zero, zero_mul]
+    rcases le_or_gt s 0 with h | h
+    · rw [hittingDensity_of_nonpos h, mul_zero, zero_mul]
+    · rw [hittingDensity_of_nonpos (sub_nonpos.2 (not_lt.1 fun h1 ↦ hs ⟨h, h1⟩)), mul_zero]
+
+/-- The density of the normalized excursion at time `1 / 2`. -/
+theorem excursionDensity_half (x : ℝ) :
+    excursionDensity (fun _ : Fin 1 ↦ 1 / 2) (fun _ ↦ x) =
+      8 * √2 / √π * x ^ 2 * exp (-2 * x ^ 2) := by
+  have hsqrt : √(2 * π * ((1 / 2) ^ 3 * (1 - 1 / 2) ^ 3)) = √2 * √π / 8 := by
+    rw [show 2 * π * ((1 / 2 : ℝ) ^ 3 * (1 - 1 / 2) ^ 3) = 2 * π / 8 ^ 2 by ring,
+      sqrt_div' _ (by simp), sqrt_sq (by simp), sqrt_mul zero_le_two]
+  have h2 : √(2 : ℝ) ^ 2 = 2 := sq_sqrt zero_le_two
+  rw [excursionDensity_fin_one, hsqrt,
+    show -x ^ 2 / (2 * (1 / 2 * (1 - 1 / 2))) = -2 * x ^ 2 by ring]
+  field_simp
+  linear_combination -x ^ 2 * h2
+
+/-- The marginal densities of the normalized excursion are invariant under the time reversal
+`t ↦ 1 - t`. -/
+theorem excursionDensity_one_sub_rev {p : ℕ} (t x : Fin (p + 1) → ℝ) :
+    excursionDensity (fun i ↦ 1 - t i.rev) (fun i ↦ x i.rev) = excursionDensity t x := by
+  have hprod : ∏ i : Fin p, killedHeatKernel (1 - t i.succ.rev - (1 - t i.castSucc.rev))
+      (x i.castSucc.rev) (x i.succ.rev) =
+      ∏ i : Fin p, killedHeatKernel (t i.succ - t i.castSucc) (x i.castSucc) (x i.succ) := by
+    refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
+    rw [killedHeatKernel_comm, Fin.revPerm_apply, Fin.rev_castSucc, Fin.rev_succ]
+    ring_nf
+  rw [excursionDensity, excursionDensity, hprod, Fin.rev_zero, Fin.rev_last, sub_sub_cancel]
+  ring
 
 theorem integrableOn_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
     IntegrableOn (fun x ↦ hittingDensity s x * hittingDensity u x) (Ioi 0) := by
@@ -258,27 +401,59 @@ namespace IsNormalizedExcursion
 
 variable {Ω : Type*} [MeasurableSpace Ω] {e : Ω → C(I, ℝ)} {P : Measure Ω}
 
-/-- A normalized excursion lives on a probability space: its one-time marginal has total
-mass `1`. No measurability of `e` is needed: the image of `P` under a map that is not almost
-everywhere measurable is `0` or a Dirac mass, and the marginal is neither, since it has mass `1`
-and no atoms. -/
+/-- The one-time marginals of a normalized excursion. -/
+private theorem map_eval (he : IsNormalizedExcursion e P) {s : I} (h0 : 0 < s) (h1 : s < 1) :
+    P.map (fun ω (_ : Fin 1) ↦ e ω s) =
+      (volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
+        fun x ↦ ENNReal.ofReal (excursionDensity (fun _ ↦ (s : ℝ)) x) :=
+  he 0 (fun _ ↦ s) (Subsingleton.strictMono (α := Fin 1) _) (coe_pos.2 h0) (coe_lt_one.2 h1)
+
+/-- A normalized excursion is an almost everywhere measurable random path. This follows from the
+marginals: the image of `P` under a map that is not almost everywhere measurable is a Dirac mass,
+and the one-time marginals have no atoms. -/
+theorem aemeasurable (he : IsNormalizedExcursion e P) : AEMeasurable e P := by
+  refine (ContinuousMap.aemeasurable_iff_eval_of_dense dense_Ioo).2 fun s hs ↦ ?_
+  suffices h : AEMeasurable (fun ω (_ : Fin 1) ↦ e ω s) P from aemeasurable_pi_iff.1 h 0
+  refine Measure.aemeasurable_of_forall_map_ne_dirac fun x hx ↦ not_nullSingletonClass_dirac x ?_
+  rw [← hx, he.map_eval hs.1 hs.2]
+  infer_instance
+
+/-- A normalized excursion lives on a probability space: its one-time marginals have total
+mass `1`. No measurability of `e` is needed, since it follows from the marginals
+(`IsNormalizedExcursion.aemeasurable`). -/
 theorem isProbabilityMeasure (he : IsNormalizedExcursion e P) : IsProbabilityMeasure P := by
-  let t : Fin 1 → I := fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩
-  have h := he 0 t (Subsingleton.strictMono t) (by norm_num [t]) (by norm_num [t])
-  have hmass : P.map (fun ω i ↦ e ω (t i)) univ = 1 := by
-    rw [h, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    exact lintegral_excursionDensity_fin_one (s := 1 / 2) (by norm_num) (by norm_num)
-  have hmeas : AEMeasurable (fun ω i ↦ e ω (t i)) P := by
-    by_contra hnm
-    rcases eq_or_ne P 0 with rfl | hP
-    · simp at hmass
-    have hc := congrArg (fun μ : Measure (Fin 1 → ℝ) ↦ μ {Classical.ofNonempty})
-      ((Measure.map_of_not_aemeasurable_of_ne_zero hnm hP).symm.trans h)
-    have h0 : (volume.restrict (univ.pi fun _ : Fin 1 ↦ Ioi (0 : ℝ))) {Classical.ofNonempty} = 0 :=
-      le_antisymm ((Measure.restrict_apply_le _ _).trans_eq (measure_singleton _)) zero_le
-    simp only [Measure.dirac_apply_of_mem (mem_singleton _)] at hc
-    exact one_ne_zero (hc.trans (withDensity_absolutelyContinuous _ _ h0))
-  exact (Measure.isProbabilityMeasure_map_iff hmeas).1 ⟨hmass⟩
+  obtain ⟨s, h0, h1⟩ := exists_between (zero_lt_one (α := I))
+  refine (Measure.isProbabilityMeasure_map_iff (f := fun ω (_ : Fin 1) ↦ e ω s)
+    ((Measurable.of_eval fun _ ↦ ContinuousMap.measurable_eval s).comp_aemeasurable
+      he.aemeasurable)).1 ⟨?_⟩
+  rw [he.map_eval h0 h1, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+  exact lintegral_excursionDensity_fin_one (coe_pos.2 h0) (coe_lt_one.2 h1)
+
+/-- **The marginals of the normalized excursion are invariant under time reversal**: if `e` is a
+normalized excursion, then so is `t ↦ e (1 - t)`. -/
+theorem comp_symm (he : IsNormalizedExcursion e P) :
+    IsNormalizedExcursion (fun ω ↦ (e ω).comp ⟨σ, continuous_symm⟩) P := by
+  intro p t ht h0 h1
+  -- The marginal of `e` at the times `1 - t_p < ⋯ < 1 - t₀`.
+  have hmarg := he p (fun i ↦ σ (t i.rev))
+    (strictAnti_symm.comp (ht.comp_strictAnti Fin.rev_strictAnti))
+    (by simpa using h1) (by simpa using h0)
+  -- Reversing the order of the coordinates carries it to the marginal of the reversed path.
+  let g (x : Fin (p + 1) → ℝ) : ENNReal := .ofReal (excursionDensity (fun i ↦ (t i : ℝ)) x)
+  have hg : g ∘ (fun x i ↦ x (Fin.revPerm i)) =
+      fun x ↦ .ofReal (excursionDensity (fun i ↦ (σ (t i.rev) : ℝ)) x) := by
+    ext1 x
+    simpa [g] using congrArg ENNReal.ofReal
+      (excursionDensity_one_sub_rev (fun i ↦ (t i : ℝ)) fun i ↦ x i.rev).symm
+  have hT := (measurePreserving_pi_comp_equiv
+    (fun _ : Fin (p + 1) ↦ (volume : Measure ℝ).restrict (Ioi 0)) Fin.revPerm).withDensity_comp
+    (g := g) (measurable_excursionDensity _).ennreal_ofReal.aemeasurable
+  rw [← Measure.restrict_pi_pi, ← volume_pi, hg, ← hmarg] at hT
+  have hm : AEMeasurable (fun ω i ↦ e ω (σ (t (Fin.rev i)))) P :=
+    (Measurable.of_eval fun _ ↦ ContinuousMap.measurable_eval _).comp_aemeasurable he.aemeasurable
+  have h := hT.map_eq
+  rw [AEMeasurable.map_map_of_aemeasurable hT.measurable.aemeasurable hm] at h
+  simpa [Function.comp_def] using h
 
 /-- **Uniqueness of the law of the normalized excursion**: two almost everywhere measurable
 normalized excursions have the same law on `C(I, ℝ)`. The evaluations at the times of `(0, 1)`
@@ -292,10 +467,7 @@ theorem map_eq {Ω' : Type*} [MeasurableSpace Ω'] {e' : Ω' → C(I, ℝ)} {P' 
   have := he'.isProbabilityMeasure
   have h := (isNormalizedExcursion_id_map_iff hm).2 he
   have h' := (isNormalizedExcursion_id_map_iff hm').2 he'
-  have hD : Dense (Ioo (0 : I) 1) := by
-    rw [dense_iff_closure_eq, closure_Ioo zero_ne_one]
-    exact eq_univ_of_forall fun x ↦ ⟨nonneg x, le_one x⟩
-  refine TauCeti.continuousMap_measure_ext_of_dense hD fun J hJ ↦ ?_
+  refine TauCeti.continuousMap_measure_ext_of_dense dense_Ioo fun J hJ ↦ ?_
   rcases J.eq_empty_or_nonempty with rfl | hne
   · -- With no times, both marginals are the Dirac mass of total mass `1`.
     have hc : (fun γ : C(I, ℝ) ↦ (∅ : Finset I).restrict (γ : I → ℝ)) =

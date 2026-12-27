@@ -11,7 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
-public import TauCeti.Geometry.Manifold.SMulGroupoid
+public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The Riemannian metric of an `(Isom X, X)`-manifold
@@ -36,6 +37,8 @@ with `letI`. A `(G, X)`-manifold for a group `G` acting on `X` through Riemannia
 * `TauCeti.chartRiemannianMetric`: the metric of `X` read on `M` through the preferred charts.
 * `TauCeti.contMDiffChartRiemannianMetric`: the same metric, bundled with its smoothness: it is
   `C^n` whenever the metric of `X` is.
+* `TauCeti.chartRiemannianIsometryOfMemAtlas`: an atlas chart as a Riemannian isometry between
+  its open source and target.
 
 ## Main results
 
@@ -48,6 +51,8 @@ with `letI`. A `(G, X)`-manifold for a group `G` acting on `X` through Riemannia
   structure of `M`, the metric is `C^n` whenever the metric of `X` is.
 * `TauCeti.isLocalRiemannianIsometry_restrict_of_mem_atlas`: a chart of `M`, restricted to its
   source, is a local Riemannian isometry to `X`.
+* `TauCeti.coe_chartRiemannianIsometryOfMemAtlas`: the bundled chart isometry acts by the chart.
+* `TauCeti.coe_symm_chartRiemannianIsometryOfMemAtlas`: the inverse acts by the inverse chart.
 
 ## References
 
@@ -220,7 +225,7 @@ private theorem mfderiv_restrict_of_mem_atlas {e : OpenPartialHomeomorph M X}
       he).contMDiffAt (e.open_source.mem_nhds y.property)).mdifferentiableAt one_ne_zero)
     (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
 
-variable [IsManifold I ∞ X] [IsContMDiffRiemannianBundle I ∞ E (fun x : X ↦ TangentSpace I x)]
+variable [IsManifold I ∞ X]
 
 variable (I) in
 /-- A chart `e` of an `(Isom X, X)`-manifold, restricted to its source, is a local Riemannian
@@ -229,15 +234,11 @@ theorem isLocalRiemannianIsometry_restrict_of_mem_atlas {e : OpenPartialHomeomor
     (he : e ∈ atlas X M) :
     letI := ChartedSpace.comp H X M
     haveI := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
-    letI : RiemannianBundle (fun y : (⟨e.source, e.open_source⟩ : Opens M) ↦ TangentSpace I y) :=
-      ⟨((contMDiffChartRiemannianMetric I X M ∞).restrictOpenTangentSpace
-        ⟨e.source, e.open_source⟩).toRiemannianMetric⟩
+    letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨chartRiemannianMetric I X M⟩
     IsLocalRiemannianIsometry I I fun y : (⟨e.source, e.open_source⟩ : Opens M) ↦ e y := by
   let := ChartedSpace.comp H X M
   have := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
-  set U : Opens M := ⟨e.source, e.open_source⟩
-  let : RiemannianBundle (fun y : U ↦ TangentSpace I y) :=
-    ⟨((contMDiffChartRiemannianMetric I X M ∞).restrictOpenTangentSpace U).toRiemannianMetric⟩
+  let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨chartRiemannianMetric I X M⟩
   have hsmooth := contMDiffOn_of_mem_atlas_of_hasGroupoid_smulGroupoid (I := I) (n := ∞)
     (Isom I X) he
   have hderiv := mfderiv_restrict_of_mem_atlas (I := I) he
@@ -252,10 +253,129 @@ theorem isLocalRiemannianIsometry_restrict_of_mem_atlas {e : OpenPartialHomeomor
     exact ((γ.toDiffeomorph.isInvertible_mfderiv (by simp)).comp
       ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩).comp ContinuousLinearMap.isInvertible_equiv
   · rw [hderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      inner_mfderiv_of_mem_atlas he y.property, ContMDiffRiemannianMetric.inner_riemannianBundle,
-      ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner,
-      TauCeti.Manifold.mfderiv_subtype_val, contMDiffChartRiemannianMetric_inner,
+      inner_mfderiv_of_mem_atlas he y.property, Manifold.inner_tangentSpace_open,
+      TauCeti.Manifold.mfderiv_subtype_val,
       ContinuousLinearEquiv.coe_coe]
+    -- The installed bundle metric is `chartRiemannianMetric I X M`.
+    rfl
+
+variable (I) in
+/-- The restricted chart equivalence is a local Riemannian isometry. -/
+private theorem isLocalRiemannianIsometry_toHomeomorphSourceTarget_of_mem_atlas
+    {C : OpenPartialHomeomorph M X} (hC : C ∈ atlas X M) :
+    letI := ChartedSpace.comp H X M
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+    -- The bundled opens have the same carrier types as the set subtypes definitionally;
+    -- specifying the opens makes their restricted manifold instances available.
+    IsLocalRiemannianIsometry I I (show (⟨C.source, C.open_source⟩ : Opens M) →
+      (⟨C.target, C.open_target⟩ : Opens X) from C.toHomeomorphSourceTarget) := by
+  let := ChartedSpace.comp H X M
+  have := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+  let U : Opens M := ⟨C.source, C.open_source⟩
+  let V : Opens X := ⟨C.target, C.open_target⟩
+  let f : U → V := C.toHomeomorphSourceTarget
+  have hmap : (Subtype.val : V → X) ∘ f = fun x : U ↦ C x :=
+    funext C.toHomeomorphSourceTarget_apply_coe
+  have hf₀ := isLocalRiemannianIsometry_restrict_of_mem_atlas I hC
+  rw [← hmap] at hf₀
+  exact IsLocalRiemannianIsometry.of_comp_left hf₀ (IsLocalRiemannianIsometry.subtype_val V)
+    ((ContMDiff.subtypeVal_comp_iff V f).mp hf₀.contMDiff)
+
+variable (I) in
+/-- The inverse of the restricted chart equivalence is smooth. -/
+private theorem contMDiff_symm_toHomeomorphSourceTarget_of_mem_atlas
+    {C : OpenPartialHomeomorph M X} (hC : C ∈ atlas X M) :
+    letI := ChartedSpace.comp H X M
+    -- As for the forward chart, the set subtypes are definitionally the carriers of the
+    -- bundled opens, which supply the restricted manifold instances for the inverse.
+    ContMDiff I I ∞ (show (⟨C.target, C.open_target⟩ : Opens X) →
+      (⟨C.source, C.open_source⟩ : Opens M) from C.toHomeomorphSourceTarget.symm) := by
+  let := ChartedSpace.comp H X M
+  have := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
+  let U : Opens M := ⟨C.source, C.open_source⟩
+  let V : Opens X := ⟨C.target, C.open_target⟩
+  let g : V → U := C.toHomeomorphSourceTarget.symm
+  have hmap : (Subtype.val : U → M) ∘ g = fun w : V ↦ C.symm w :=
+    funext C.toHomeomorphSourceTarget_symm_apply_coe
+  apply (ContMDiff.subtypeVal_comp_iff U g).mp
+  rw [hmap]
+  have hback := contMDiffOn_symm_of_mem_atlas_of_hasGroupoid_contMDiffGroupoid
+    (smulGroupoid_le_contMDiffGroupoid I ∞ (Isom I X) X) hC
+  exact fun w ↦ (hback.contMDiffAt (C.open_target.mem_nhds w.property)).comp w
+    (contMDiff_subtypeVal (U := V)).contMDiffAt
+
+variable (I) in
+/-- An atlas chart of an `(Isom X, X)`-manifold is a Riemannian isometry between its source
+and target, with the source carrying the restricted chart metric. -/
+def chartRiemannianIsometryOfMemAtlas
+    {C : OpenPartialHomeomorph M X} (hC : C ∈ atlas X M) :
+    letI := ChartedSpace.comp H X M
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+    RiemannianIsometry I I (⟨C.source, C.open_source⟩ : Opens M)
+      (⟨C.target, C.open_target⟩ : Opens X) := by
+  let := ChartedSpace.comp H X M
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+  let U : Opens M := ⟨C.source, C.open_source⟩
+  let V : Opens X := ⟨C.target, C.open_target⟩
+  -- The restricted homeomorphism acts on the same carrier types as these bundled opens.
+  let e : U ≃ₜ V := C.toHomeomorphSourceTarget
+  have hf : ⇑e.toEquiv = ⇑e := Homeomorph.coe_toEquiv e
+  have hg : ⇑e.toEquiv.symm = ⇑e.symm := Homeomorph.coe_symm_toEquiv e
+  have hlocal := isLocalRiemannianIsometry_toHomeomorphSourceTarget_of_mem_atlas I hC
+  have hback := contMDiff_symm_toHomeomorphSourceTarget_of_mem_atlas I hC
+  refine
+    { toEquiv := e.toEquiv
+      contMDiff_toFun := ?_
+      contMDiff_invFun := ?_
+      inner_mfderiv' := ?_ }
+  · rw [hf]
+    exact hlocal.contMDiff
+  · rw [hg]
+    exact hback
+  · -- The tangent metric on each open subset is the restriction of the ambient metric.
+    change ∀ (x : U) (v w : TangentSpace I x),
+      inner ℝ (mfderiv I I (⇑e.toEquiv) x v) (mfderiv I I (⇑e.toEquiv) x w) = inner ℝ v w
+    rw [hf]
+    exact hlocal.inner_mfderiv
+
+variable (I) in
+/-- The bundled chart isometry evaluates to the original chart on its open source. -/
+@[simp]
+theorem coe_chartRiemannianIsometryOfMemAtlas
+    {C : OpenPartialHomeomorph M X} (hC : C ∈ atlas X M) :
+    letI := ChartedSpace.comp H X M
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+    ⇑(chartRiemannianIsometryOfMemAtlas I hC) =
+      fun x ↦ ⟨C x, C.map_source x.property⟩ := by
+  let := ChartedSpace.comp H X M
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+  rw [← RiemannianIsometry.coe_toDiffeomorph, ← Diffeomorph.coe_toEquiv]
+  -- The underlying equivalence is the restricted chart by construction.
+  change ⇑C.toHomeomorphSourceTarget.toEquiv = _
+  rw [Homeomorph.coe_toEquiv]
+  funext x
+  apply Subtype.ext
+  exact C.toHomeomorphSourceTarget_apply_coe x
+
+variable (I) in
+/-- The inverse of the bundled chart isometry evaluates to the inverse chart on its target. -/
+@[simp]
+theorem coe_symm_chartRiemannianIsometryOfMemAtlas
+    {C : OpenPartialHomeomorph M X} (hC : C ∈ atlas X M) :
+    letI := ChartedSpace.comp H X M
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+    ⇑(chartRiemannianIsometryOfMemAtlas I hC).symm =
+      fun w ↦ ⟨C.symm w, C.map_target w.property⟩ := by
+  let := ChartedSpace.comp H X M
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+  rw [RiemannianIsometry.coe_symm, ← Diffeomorph.coe_toEquiv, Diffeomorph.symm_toEquiv]
+  -- The inverse equivalence is the inverse of the restricted chart by construction.
+  change ⇑C.toHomeomorphSourceTarget.toEquiv.symm = _
+  rw [Homeomorph.coe_symm_toEquiv]
+  funext w
+  apply Subtype.ext
+  exact C.toHomeomorphSourceTarget_symm_apply_coe w
 
 end LocalIsometry
 

@@ -13,7 +13,7 @@ import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.GroupTheory.FreeGroup.Linear
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 
 /-!
 # Sanov's subgroup of `SL(2, ℤ)`

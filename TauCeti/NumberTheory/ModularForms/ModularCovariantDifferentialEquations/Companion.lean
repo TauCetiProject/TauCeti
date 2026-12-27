@@ -29,7 +29,7 @@ open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
 namespace TauCeti
 public noncomputable section
-namespace MultisolutionCrum
+namespace ModularCovariantDifferentialEquations
 namespace SerreOperator
 
 /-- The final companion row eliminates the highest Serre derivative using the monic equation. -/
@@ -100,7 +100,7 @@ theorem companionMatrix_last {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
   simp [companionMatrix, companionRow, companionLastRow]
 
 /-- Holomorphic scalar coefficients make the finite companion matrix holomorphic. -/
-theorem companionMatrix_differentiableOn {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
+theorem differentiableOn_companionMatrix {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
     {V : Set ℂ}
     (hR : ∀ j : Fin (r + 1),
       DifferentiableOn ℂ (R.coeff j.castSucc ∘ UpperHalfPlane.ofComplex) V)
@@ -124,7 +124,7 @@ theorem companionMatrix_differentiableOn {r : ℕ} (R : SerreOperator (r + 1)) (
     fun_prop
 
 /-- A holomorphic forcing term gives a holomorphic companion forcing vector. -/
-theorem companionForcing_differentiableOn {r : ℕ} (q : ℍ → ℂ) {V : Set ℂ}
+theorem differentiableOn_companionForcing {r : ℕ} (q : ℍ → ℂ) {V : Set ℂ}
     (hq : DifferentiableOn ℂ (q ∘ UpperHalfPlane.ofComplex) V) :
     DifferentiableOn ℂ (companionForcing (r := r) q) V := by
   rw [differentiableOn_pi]
@@ -269,14 +269,14 @@ theorem exists_jet_eq_and_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
   have hzV : (z₀ : ℂ) ∈ V := ⟨z₀, hz₀, rfl⟩
   obtain ⟨ρ, hρ, hball⟩ := EMetric.isOpen_iff.mp hV (z₀ : ℂ) hzV
   have hA : DifferentiableOn ℂ (companionMatrix R k) (Metric.eball (z₀ : ℂ) ρ) := by
-    apply companionMatrix_differentiableOn
+    apply differentiableOn_companionMatrix
     · intro j
       exact (differentiableOn_comp_ofComplex_image (hR j)).mono hball
     · exact (differentiableOn_comp_ofComplex_image
         E2_mdifferentiable.mdifferentiableOn).mono hball
   have hb : DifferentiableOn ℂ (companionForcing (r := r) q)
       (Metric.eball (z₀ : ℂ) ρ) :=
-    companionForcing_differentiableOn q
+    differentiableOn_companionForcing q
       ((differentiableOn_comp_ofComplex_image hq).mono hball)
   obtain ⟨v, hvps, hv₀, hv, _⟩ :=
     TauCeti.exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add hρ hA hb v₀
@@ -302,8 +302,9 @@ theorem exists_jet_eq_and_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
     exact hmonic w hu
   · exact hv
 
-/-- A monic positive-order Serre operator with holomorphic lower coefficients on an open
-domain is locally surjective on holomorphic inputs, with an arbitrary initial jet. -/
+/-- Near each point of an open set on which its lower coefficients and the forcing term
+`q` are holomorphic, a monic positive-order Serre operator `R` has a holomorphic solution
+of `R y = q` with any prescribed initial Serre jet. -/
 theorem exists_jet_eq_and_apply_eqOn_of_isMonic {r : ℕ}
     (R : SerreOperator (r + 1)) (hmonic : R.IsMonic)
     (k : ℤ) (q : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
@@ -380,6 +381,6 @@ theorem eqOn_of_jet_eq {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (q : ℍ 
   exact sub_eq_zero.mp h
 
 end SerreOperator
-end MultisolutionCrum
+end ModularCovariantDifferentialEquations
 end
 end TauCeti

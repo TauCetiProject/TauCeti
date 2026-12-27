@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.Stratification.Finite
+import TauCeti.Order.Disjoint
 
 /-!
 # Constructible stratifications of schemes
@@ -51,6 +52,11 @@ quasi-separated open:
   images of its strata.
 * `AlgebraicGeometry.Scheme.ConstructibleStratification.existsUnique_mem_range`: every point of `U`
   lies in exactly one stratum.
+* `AlgebraicGeometry.Scheme.ConstructibleStratification.isConstructible_range_of_top`: the strata
+  of a stratification of the whole scheme are constructible in it.
+* `AlgebraicGeometry.Scheme.ConstructibleStratification.exists_isReduced_subset_or_disjoint`: a
+  quasi-separated scheme has a constructible stratification with reduced strata adapted to any
+  finite set of quasi-compact opens.
 * `AlgebraicGeometry.Scheme.ConstructibleStratification.inf`: the common refinement of two
   stratifications of `U`, whose strata are the fibre products of their strata; `inf_refines_left`,
   `inf_refines_right` and `Refines.inf` say that it is their greatest common refinement, and
@@ -261,11 +267,10 @@ noncomputable def inf (T : X.ConstructibleStratification U) : X.ConstructibleStr
   pairwise_disjoint_range := by
     rintro ⟨i, j⟩ ⟨i', j'⟩ h
     simp only [Pullback.range_fst_comp]
-    by_cases hi : i = i'
-    · subst hi
-      have hj : j ≠ j' := fun hj ↦ h (by rw [hj])
-      exact (T.pairwise_disjoint_range hj).mono Set.inter_subset_right Set.inter_subset_right
-    · exact (S.pairwise_disjoint_range hi).mono Set.inter_subset_left Set.inter_subset_left
+    exact S.pairwise_disjoint_range.disjoint_uncurry
+      (fun _ _ _ hj ↦ (T.pairwise_disjoint_range hj).mono Set.inter_subset_right
+        Set.inter_subset_right)
+      (fun _ _ ↦ Set.inter_subset_left) h
   iUnion_range := by
     simp only [Pullback.range_fst_comp, Set.iUnion_prod']
     rw [← Set.iUnion_inter_iUnion (fun i ↦ Set.range (S.f i)) fun j ↦ Set.range (T.f j),
@@ -592,6 +597,64 @@ theorem exists_of_iSup_eq {κ : Type*} [Finite κ] {V : κ → X.Opens} (hVU : �
     iUnion_range := iUnion_range_glueι _ hVU'
     isConstructible_range := isConstructible_range_glueι _ hVU' fun m ↦ hV (e.symm m) },
     fun p ↦ ⟨e.symm p.1, p.2, _, Hom.subschemeι_comp_eq_sdiffι _ _⟩⟩
+
+section Top
+
+/-! ### Stratifications of the whole scheme -/
+
+/-- The strata of a stratification of the whole scheme are constructible. -/
+lemma isConstructible_range_of_top (S : X.ConstructibleStratification ⊤) (i : S.ι) :
+    IsConstructible (Set.range (S.f i)) :=
+  (isConstructible_preimage_iff_of_isOpenEmbedding (⊤ : X.Opens).isOpen.isOpenEmbedding_subtypeVal
+    (by simp) (by simp)).1 (S.isConstructible_range i)
+
+/-- **Stratifications adapted to finitely many opens.** For a finite set of quasi-compact opens of
+a quasi-separated scheme `X` there is a constructible stratification of `X` with
+reduced strata, each of which lies in or is disjoint from each of the opens. -/
+theorem exists_isReduced_subset_or_disjoint [QuasiSeparatedSpace X]
+    (t : Finset X.Opens) (ht : ∀ W ∈ t, IsCompact (W : Set X)) :
+    ∃ S : X.ConstructibleStratification ⊤, (∀ i, IsReduced (S.Z i)) ∧ ∀ i, ∀ W ∈ t,
+      Set.range (S.f i) ⊆ W ∨ Disjoint (Set.range (S.f i)) (W : Set X) := by
+  classical
+  suffices h : ∃ S : X.ConstructibleStratification ⊤, ∀ i, ∀ W ∈ t,
+      Set.range (S.f i) ⊆ W ∨ Disjoint (Set.range (S.f i)) (W : Set X) by
+    obtain ⟨S, hS⟩ := h
+    -- Replace the strata by their reductions.
+    have hrange (i : S.ι) : Set.range ((S.f i).sdiffι ⊥) = Set.range (S.f i) :=
+      (Hom.range_sdiffι _ _).trans (by simp)
+    exact ⟨{
+      ι := S.ι
+      Z i := _
+      f i := (S.f i).sdiffι ⊥
+      pairwise_disjoint_range i j hij := by
+        simpa only [hrange] using S.pairwise_disjoint_range hij
+      iUnion_range := by simpa only [hrange] using S.iUnion_range
+      isConstructible_range i := by simpa only [hrange] using S.isConstructible_range i },
+      fun i ↦ inferInstance, fun i ↦ by simpa only [hrange] using hS i⟩
+  induction t using Finset.induction_on with
+  | empty => exact ⟨.single ⊤, by simp⟩
+  | insert W t _ ih =>
+    obtain ⟨S, hS⟩ := ih fun V hV ↦ ht V (Finset.mem_insert_of_mem hV)
+    have hW : IsRetrocompact (((⊤ : X.Opens) : Set X) ↓∩ (W : Set X)) :=
+      IsRetrocompact.preimage_of_isOpenEmbedding (⊤ : X.Opens).isOpen.isOpenEmbedding_subtypeVal
+        ((ht W (Finset.mem_insert_self W t)).isRetrocompact W.isOpen)
+    let R := (single W).extend le_top hW
+    refine ⟨S.inf R, fun ⟨i, j⟩ V hV ↦ ?_⟩
+    rw [range_f_inf]
+    obtain rfl | hV := Finset.mem_insert.1 hV
+    · match j with
+      | none =>
+        refine .inr (Set.disjoint_left.2 fun x hx hx' ↦ ?_)
+        have := hx.2
+        rw [range_f_extend_none] at this
+        exact this.2 hx'
+      | some j =>
+        refine .inl (Set.inter_subset_right.trans ?_)
+        rw [range_f_extend_some, range_f_single]
+    · exact (hS i V hV).imp Set.inter_subset_left.trans
+        fun h ↦ h.mono_left Set.inter_subset_left
+
+end Top
 
 end ConstructibleStratification
 

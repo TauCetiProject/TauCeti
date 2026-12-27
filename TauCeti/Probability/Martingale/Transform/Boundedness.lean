@@ -22,6 +22,12 @@ The statements concern finite tests, including their initial values, on arbitrar
 They supply the boundedness criteria before extending transforms to infinite paths. No generation
 assumption on the filtration or separate uniform bound on the coefficient norms is needed.
 
+A strong bound `‖T g‖_q ≤ K ‖g b‖_q` on finite tests `g`, at one exponent `1 ≤ q < ∞`, is in
+particular a weak Hardy bound, so
+`TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le_of_finiteTest_bound` gives
+`‖T f‖_p ≤ 113 p (1 + p / q) p' K ‖f b‖_p`, where `p' = p / (p - 1)`, at every `1 < p < ∞`, for
+every martingale on a cover `f` that is almost everywhere constant up to its starting time.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I: Martingales
@@ -95,6 +101,50 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_eLpNorm_iSup
     (stronglyMeasurable_terminal_transform hz hv hf hab).aestronglyMeasurable fun ω ↦ ?_
   rw [eNorm_eq_self]
   exact le_iSup₂_of_le b (right_mem_Icc.2 hab) le_rfl
+
+/-- **Terminal bounds from a strong bound on finite tests.** A strong bound `K` at `1 ≤ q < ∞` on
+finite tests gives `‖T f‖_p ≤ 113 p (1 + p / q) p' K ‖f b‖_p`, where `p' = p / (p - 1)`, for every
+`1 < p < ∞` and every martingale on a cover `f` almost everywhere constant up to time `a`, with
+`f b ∈ Lᵖ`. No order between `a` and `b`, no bound on the coefficients and no measurability of
+their adjoints is assumed. -/
+theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_finiteTest_bound
+    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    {q : ℝ≥0∞} (hq : 1 ≤ q) (hq_top : q ≠ ∞) {K : ℝ≥0}
+    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
+      eLpNorm (martingaleTransform z v a g b) q μ ≤ K * eLpNorm (g b) q μ)
+    {p : ℝ} (hp : 1 < p) {a b : ℤ} {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfp : MemLp (f b) (.ofReal p) μ) :
+    eLpNorm (martingaleTransform z v a f b) (.ofReal p) μ ≤
+      ENNReal.ofReal (113 * p * (1 + p / q.toReal) * (p / (p - 1))) * K *
+        eLpNorm (f b) (.ofReal p) μ := by
+  -- The transform at time `b < a` is `z (f a) = z (f b)`, so the start can be moved to `min a b`.
+  rw [eLpNorm_congr_ae (martingaleTransform_ae_eq_of_constant_before (min_le_left a b)
+    fun j hj ↦ hfa j (mem_Icc.1 hj).2).symm]
+  have hab : min a b ≤ b := min_le_right a b
+  have hfa' (j : ℤ) (hj : j ≤ min a b) : f j =ᵐ[μ] f (min a b) :=
+    (hfa j (hj.trans (min_le_left a b))).trans (hfa _ (min_le_left a b)).symm
+  -- The strong bound is a weak Hardy bound.
+  have hweak : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
+      eLorentzNorm (martingaleTransform z v a g b) q ∞ μ ≤
+        K * eLpNorm (runningMax g b) q μ := fun a b hab g hg hga hgb hgq ↦
+    eLorentzNorm_top_le_eLpNorm.trans ((hK hab hg hga hgb hgq).trans (by
+      gcongr
+      exact eLpNorm_le_eLpNorm_runningMax le_rfl hgq.aestronglyMeasurable))
+  -- Stop `f` at time `b`, which does not change its transform up to time `b`.
+  have hf' := hf.min_const b
+  have h := (hf'.eLpNorm_martingaleTransform_le_eLpNorm_iSup hz hv hab _).trans
+    (hf'.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy hq hq_top hp hz
+      hv hweak hab
+      (fun j hj ↦ by simpa [min_eq_left (hj.trans hab), min_eq_left hab] using hfa' j hj)
+      (fun j hj ↦ .of_eq (by simp [min_eq_right hj])) (by simpa using hfp))
+  have heq : martingaleTransform z v (min a b) (fun n ↦ f (min n b)) b =ᵐ[μ]
+      martingaleTransform z v (min a b) f b :=
+    martingaleTransform_congr_ae (.of_eq (by simp))
+      fun j hj ↦ .of_eq (by simp [min_eq_left (mem_Ioc.1 hj).2])
+  simpa [eLpNorm_congr_ae heq] using h
 
 omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- The terminal weak norm is controlled by the strong finite-window maximum. -/

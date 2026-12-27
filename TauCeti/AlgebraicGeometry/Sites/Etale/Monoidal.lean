@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Sheafify
 public import TauCeti.CategoryTheory.Sites.LocallyConstant.Tensor
 public import TauCeti.CategoryTheory.Sites.Monoidal
+public import TauCeti.CategoryTheory.Sites.Point.Flat
 
 /-!
 # The tensor product of étale sheaves of modules and its stalks
@@ -45,6 +46,10 @@ the sheafification of the sectionwise extension of scalars, it is
   presheaves of `Λ`-modules on the small étale site is compatible with tensor products.
 * `TauCeti.AlgebraicGeometry.Scheme.monoidalEtaleStalk`: the stalk functor
   `TauCeti.AlgebraicGeometry.Scheme.etaleStalk Λ s` is monoidal.
+* `TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`:
+  an étale sheaf of `Λ`-modules is flat if and only if its geometric stalks are flat. In particular
+  every étale sheaf of `Λ`-modules is flat when every `Λ`-module is
+  (`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_of_forall_flat`).
 * `CategoryTheory.Sheaf.IsFiniteLisse.tensor`: the tensor product of two finite lisse sheaves is
   finite lisse.
 * `CategoryTheory.Sheaf.isFiniteLisse_tensorUnit`: the unit, the constant sheaf `Λ`
@@ -72,10 +77,6 @@ variable {S : Scheme.{u}} (Λ : Type u) [CommRing Λ]
 products, because the small étale site has enough points. -/
 instance isMonoidal_W_smallEtaleTopology :
     ((smallEtaleTopology S).W (A := ModuleCat.{u} Λ)).IsMonoidal :=
-  have : PreservesLimitsOfSize.{u + 1, u + 1} (forget (ModuleCat.{u} Λ)) :=
-    (ModuleCat.adj.{u} Λ).rightAdjoint_preservesLimits
-  have : (smallEtaleTopology S).HasSheafCompose (forget (ModuleCat.{u} Λ)) :=
-    hasSheafCompose_of_preservesMulticospan _ _
   instIsMonoidalFunctorOppositeWOfHasSheafComposeForgetOfHasEnoughPoints.{u}
     (C := S.Etale) (J := smallEtaleTopology S) (ModuleCat.{u} Λ)
 
@@ -94,6 +95,28 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ S)
 /-- The stalk functor at a geometric point is monoidal. -/
 noncomputable instance monoidalEtaleStalk : (etaleStalk Λ s).Monoidal :=
   inferInstanceAs (pointSmallEtale s).sheafFiber.Monoidal
+
+variable {Λ} in
+/-- **Flatness is tested on geometric stalks.** Tensoring with an étale sheaf of `Λ`-modules is
+exact if and only if its stalks at all geometric points are flat `Λ`-modules. -/
+theorem preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk
+    (F : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ)) :
+    PreservesFiniteLimits (MonoidalCategory.tensorLeft F) ↔
+      ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ S),
+        Module.Flat Λ ((etaleStalk Λ s).obj F) := by
+  refine ⟨fun _ Ω _ _ s ↦ (pointSmallEtale s).flat_sheafFiber_obj F, fun h ↦ ?_⟩
+  refine ((isConservativeFamilyOfPoints_pointSmallEtale' S).preservesFiniteLimits_tensorLeft_iff
+    F).2 ?_
+  rintro _ ⟨x⟩
+  exact h _ _
+
+variable {Λ} in
+/-- If every `Λ`-module is flat, for instance if `Λ` is a field, then every étale sheaf of
+`Λ`-modules is flat. -/
+lemma preservesFiniteLimits_tensorLeft_of_forall_flat [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M]
+    (F : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ)) :
+    PreservesFiniteLimits (MonoidalCategory.tensorLeft F) :=
+  (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk F).2 fun _ _ _ _ ↦ inferInstance
 
 end TauCeti.AlgebraicGeometry.Scheme
 

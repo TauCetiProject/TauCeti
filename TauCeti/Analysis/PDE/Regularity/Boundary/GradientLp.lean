@@ -497,10 +497,10 @@ private theorem conormalShearVector_spec {A : Matrix (Fin (n + 1)) (Fin (n + 1))
           η ξ := by
   have hq := (matrixBilinearForm_self_pos hA.pos hν (hA.lower_bound (mem_univ 0))).ne'
   have hκ : 1 + Lam / lam ≤ 1 + |Lam / lam| := by linarith [le_abs_self (Lam / lam)]
-  refine ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hν hq),
+  refine ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hq),
     (norm_transvectionL_neg_conormalShearVector_right_le hA.pos hν (hA.lower_bound (mem_univ 0))
       (hA.upper_bound (mem_univ 0))).trans hκ, ?_,
-    matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hν hq
+    matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hq
       (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hAs.eq])
       (by rw [ContinuousLinearMap.fderiv, neg_neg])⟩
   rw [neg_neg]

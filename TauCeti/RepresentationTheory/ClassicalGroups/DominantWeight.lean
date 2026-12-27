@@ -532,6 +532,14 @@ theorem weightOfShape_detShiftShape (l : DominantWeight n) :
     weightOfShape n l.detShiftShape = l.shift (-l.detShift) :=
   weightOfShape_shape (isPolynomial_shift_neg_detShift l)
 
+/-- Removing the determinant shift `λₙ` from a dominant weight `λ` leaves the weight of its
+polynomial part. -/
+theorem val_sub_detShift (l : DominantWeight n) :
+    l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
+  rw [weightOfShape_detShiftShape]
+  ext i
+  simp [shift_apply, sub_eq_add_neg]
+
 /-- **The determinant twist**: every dominant weight is the weight of a Young diagram, shifted by
 its last entry. -/
 theorem shift_weightOfShape_detShiftShape (l : DominantWeight n) :
@@ -687,5 +695,14 @@ theorem existsUnique_dominantWeight (l : Fin n → ℤ) :
   refine ⟨dominantWeightOf l, ⟨dominantSort l, rfl⟩, ?_⟩
   rintro ⟨d, hd⟩ ⟨σ, rfl⟩
   exact (dominantWeightOf_coe ⟨_, hd⟩).symm.trans (dominantWeightOf_comp l σ)
+
+/-- For `n ≥ 1` every integer `m` is the sum of the entries of a dominant weight, namely of the
+dominant rearrangement of `(m, 0, …, 0)`: this is `(m, 0, …, 0)` if `m ≥ 0` and `(0, …, 0, m)`
+if `m < 0`. -/
+theorem DominantWeight.exists_sum_eq [NeZero n] (m : ℤ) :
+    ∃ l : DominantWeight n, ∑ i, l.val i = m := by
+  refine ⟨dominantWeightOf (Pi.single 0 m), ?_⟩
+  rw [coe_dominantWeightOf]
+  exact (Equiv.sum_comp (dominantSort _) (Pi.single 0 m)).trans (by simp)
 
 end TauCeti

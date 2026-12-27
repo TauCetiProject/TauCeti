@@ -17,8 +17,10 @@ public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
+import Mathlib.Analysis.LocallyConvex.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Topology.DenseEmbedding
 
 /-!
 # Operator norms, finite rank, coercivity, and linear isometries on completions
@@ -89,6 +91,8 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 * `ContinuousLinearMap.ball_subset_image_completion_ball` and
   `ContinuousLinearMap.image_completion_ball`: the extension of a metric quotient map to the
   completions is a metric quotient map.
+* `IsCompactOperator.exists_coe_eq_completion_apply`: the extension of a compact operator to the
+  completions takes values in the uncompleted space.
 * `ContinuousLinearMap.rank_completion_le_of_le`: over a complete scalar field,
   `R.rank ≤ n → R.completion.rank ≤ n`.
 * `ContinuousLinearMap.exists_rank_le_norm_completion_sub_lt`: over a complete scalar field,
@@ -223,6 +227,31 @@ not change its operator `ℝ≥0∞`-norm. -/
 theorem eNorm_toComplL_comp (f : E →SL[σ₁₂] F) :
     ‖(Completion.toComplL : F →L[𝕜₂] Completion F) ∘SL f‖ₑ = ‖f‖ₑ := by
   rw [← ofReal_norm, ← ofReal_norm, norm_toComplL_comp]
+
+omit [RingHomIsometric σ₁₂] in
+/-- The extension of a compact operator to the completions takes values in `F`. -/
+theorem _root_.IsCompactOperator.exists_coe_eq_completion_apply {f : E →SL[σ₁₂] F}
+    (hf : IsCompactOperator f) (z : Completion E) :
+    ∃ y : F, (y : Completion F) = f.completion z := by
+  obtain ⟨K, hK, hKf⟩ := hf
+  -- The image of `K` in the completion is compact, hence closed, so the extension maps a
+  -- neighborhood of zero into it.
+  have hU : f.completion ⁻¹' ((↑) '' K) ∈ nhds ((0 : E) : Completion E) := by
+    refine Completion.isDenseInducing_coe.preimage_mem_nhds_of_isClosed f.completion.continuous
+      (hK.image (Completion.continuous_coe F)).isClosed (Filter.mem_of_superset hKf fun x hx ↦ ?_)
+    exact ⟨f x, hx, (f.completion_apply_coe x).symm⟩
+  rw [Completion.coe_zero] at hU
+  -- The vectors mapped into `F` form a submodule, which is absorbent and hence the whole space.
+  let V := (LinearMap.range (Completion.toComplL : F →L[𝕜₂] Completion F).toLinearMap).comap
+    f.completion.toLinearMap
+  have memV (w : Completion E) : w ∈ V ↔ ∃ y : F, (y : Completion F) = f.completion w := by
+    simp only [V, Submodule.mem_comap, LinearMap.mem_range, ContinuousLinearMap.coe_coe,
+      Completion.coe_toComplL]
+  have hV : Absorbent 𝕜 (V : Set (Completion E)) := by
+    refine (absorbent_nhds_zero hU).mono fun w hw ↦ ?_
+    obtain ⟨y, -, hy⟩ := hw
+    exact (memV w).2 ⟨y, hy⟩
+  exact (memV z).1 (Submodule.eq_top_iff'.1 hV.submodule_eq_top z)
 
 end Semilinear
 

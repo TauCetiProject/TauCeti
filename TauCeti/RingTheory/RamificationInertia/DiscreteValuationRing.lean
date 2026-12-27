@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.DiscreteValuationRing.Flat
+import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
 # Ramification and inertia over local rings and discrete valuation rings
@@ -25,6 +27,8 @@ exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit
 
 * `TauCeti.IsLocalRing.inertiaDeg_maximalIdeal`:
   `(maximalIdeal B).inertiaDeg A = Module.finrank (ResidueField A) (ResidueField B)`.
+* `TauCeti.IsLocalRing.ramificationIdx_maximalIdeal`: `(maximalIdeal B).ramificationIdx A` is the
+  length of the `B`-module `B ⧸ 𝔪_A B`, with no localization since `B` is already local.
 * `TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal` and `maximalIdeal_liesOver`: bridge from
   `IsDiscreteValuationRing.maximalIdeal` to `IsLocalRing.maximalIdeal`.
 * `TauCeti.IsDiscreteValuationRing.map_maximalIdeal_eq_pow_ramificationIdx`: `𝔪_S T = 𝔪_T ^ e` with
@@ -69,6 +73,23 @@ theorem inertiaDeg_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [Comm
   -- `ResidueField A → ResidueField B` as `Ideal.Quotient.algebraOfLiesOver`, so the right-hand
   -- side unfolds to the residue degree of `Ideal.inertiaDeg_eq_of_isMaximal`.
   exact Ideal.inertiaDeg_eq_of_isMaximal (maximalIdeal A) (maximalIdeal B)
+
+/-- For a local homomorphism `A → B` of local rings, `(maximalIdeal B).ramificationIdx A` is the
+length of the `B`-module `B ⧸ 𝔪_A B` (`0` when the length is infinite). Mathlib defines it through
+the localization of `B` at its maximal ideal, which is `B` itself. -/
+theorem ramificationIdx_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [CommRing B]
+    [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)] :
+    (maximalIdeal B).ramificationIdx A =
+      (Module.length B (B ⧸ (maximalIdeal A).map (algebraMap A B))).toNat := by
+  let Bq := Localization.AtPrime (maximalIdeal B)
+  -- `B` is already local, so its localization at the maximal ideal is `B` itself.
+  let f := algEquivLocalizationAtMaximalIdeal B B
+  have hf : (f : B →+* Bq) = algebraMap B Bq :=
+    RingHom.ext (algEquivLocalizationAtMaximalIdeal_apply B B)
+  -- Transport the length along `f`, whose kernel is trivial.
+  rw [Ideal.ramificationIdx_eq (maximalIdeal A), IsScalarTower.algebraMap_eq A B Bq,
+    ← Ideal.map_map, ← hf, Ideal.length_quotient_map_of_surjective _ f.surjective,
+    (RingHom.injective_iff_ker_eq_bot _).1 f.injective, sup_bot_eq]
 
 end TauCeti.IsLocalRing
 

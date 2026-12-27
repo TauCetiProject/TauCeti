@@ -6,22 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Normalize
+public import TauCeti.Topology.ContinuousMap.StableValue
 public import TauCeti.Topology.Dimension.Covering
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.ShrinkingLemma
 public import Mathlib.Topology.UrysohnsLemma
+import Mathlib.Analysis.Complex.Tietze
+import TauCeti.Topology.Dimension.PartitionOfUnity
 
 /-!
-# Covering dimension from extension of maps into spheres
+# Covering dimension and extension of maps into spheres
 
-This file proves the half of the sphere-extension characterization of covering dimension that
-bounds the dimension: if `X` is a compact space and every continuous map from a closed subset of
-`X` to the unit sphere `Sᵈ` of a real normed space of dimension `d + 1` extends to `X`, then `X`
-has covering dimension at most `d`. The obstruction to extending such maps is how lower bounds on
-the stable range of rings of continuous functions turn into upper bounds on the covering dimension
-(Vaserstein).
+This file proves the sphere-extension characterization of covering dimension: a compact normal
+space `X` has covering dimension at most `d` exactly when every continuous map from a closed subset
+of `X` to the unit sphere `Sᵈ` of a real normed space of dimension `d + 1` extends to `X`. The
+obstruction to extending such maps is how lower bounds on the stable range of rings of continuous
+functions turn into upper bounds on the covering dimension (Vaserstein).
 
-The route goes through Hemmingsen's characterization
+For a finite-dimensional real normed space `E`, the inequality `dim X < dim E` is moreover
+equivalent to two conditions on maps defined on all of `X`: no continuous map `X → E` has `0` as a
+stable value, and no continuous map from `X` to the closed unit ball of `E` is essential relative
+to the unit sphere (`TauCeti.tfae_coveringDimension_lt_finrank`).
+
+That a small dimension makes values unstable is the density of maps avoiding `0`
+(`TauCeti.HasCoveringDimensionLE.dense_setOf_forall_ne_zero`). The converse direction, from
+extension to dimension, goes through Hemmingsen's characterization
 (`TauCeti.hasCoveringDimensionLE_iff_forall_exists_shrinking_iInter_eq_empty`): a compact space has
 covering dimension at most `d` exactly when every open cover by `d + 2` sets has an open shrinking
 with empty intersection.
@@ -41,12 +50,17 @@ property also makes `X` normal, which the closed shrinking and the Urysohn funct
 * `TauCeti.hasCoveringDimensionLE_of_forall_exists_extension_sphere`: if every map from a closed
   subset to the unit sphere of a real normed space of dimension `d + 1` extends, then the
   covering dimension is at most `d`.
+* `TauCeti.tfae_coveringDimension_lt_finrank`: for a compact normal space, the equivalence of
+  `dim X < dim E`, the absence of stable zeros of maps `X → E`, the absence of essential maps to
+  the unit ball of `E`, and the extension of maps from closed subsets to the unit sphere of `E`.
+* `TauCeti.hasCoveringDimensionLE_iff_forall_exists_extension_sphere`: the sphere-extension
+  characterization of covering dimension.
 
 ## References
 
 * R. Engelking, *Dimension Theory*, North-Holland, 1978, §3.2 (Hemmingsen's characterization by
-  covers with `n + 2` members, the theorem on partitions, and Theorem 3.2.10 on extension of
-  maps into `Sⁿ`).
+  covers with `n + 2` members, the theorem on partitions, Theorem 3.2.10 on extension of
+  maps into `Sⁿ`, and Problem 3.2.E on essential maps into balls).
 * L. N. Vaserstein, *Stable rank of rings and dimensionality of topological spaces*, Funct. Anal.
   Appl. 5 (1971), 102–110.
 -/
@@ -229,5 +243,82 @@ theorem hasCoveringDimensionLE_of_forall_exists_extension_sphere [CompactSpace X
   have : NormalSpace X := normalSpace_of_forall_exists_extension_sphere h
   hasCoveringDimensionLE_of_forall_exists_shrinking_iInter_eq_empty fun _ hUo hU ↦
     exists_shrinking_iInter_eq_empty_of_forall_exists_extension_sphere hE h hUo hU
+
+/-! ### Extension, stable values and essential maps -/
+
+/-- If no continuous map from a normal space `X` to the closed unit ball of a finite-dimensional
+real normed space is essential relative to the unit sphere, then every continuous map from a closed
+subset of `X` to the unit sphere extends to `X`. -/
+private theorem exists_extension_sphere_of_forall_not_isEssentialRel [NormalSpace X]
+    [FiniteDimensional ℝ E]
+    (h : ∀ f : C(X, closedBall (0 : E) 1), ¬ f.IsEssentialRel ((↑) ⁻¹' sphere (0 : E) 1))
+    {A : Set X} (hA : IsClosed A) (f : C(A, sphere (0 : E) 1)) :
+    ∃ F : C(X, sphere (0 : E) 1), F.restrict A = f := by
+  -- Extend `f` to a map into the ball by Tietze, and then push it into the sphere.
+  obtain ⟨G, hG⟩ :=
+    ((ContinuousMap.inclusion sphere_subset_closedBall).comp f).exists_restrict_eq hA
+  have hGf (x : A) : (G x : E) = f x := congr(($hG x : E))
+  obtain ⟨g, hg, hgG⟩ := ContinuousMap.not_isEssentialRel_iff.1 (h G)
+  refine ⟨⟨fun x ↦ ⟨g x, hg x⟩, by fun_prop⟩, ContinuousMap.ext fun x ↦ Subtype.ext ?_⟩
+  simpa [hGf] using congr(($(hgG x (by simp [hGf])) : E))
+
+/-- **Covering dimension, stable values, essential maps and extension of maps into spheres.** For a
+compact normal space `X` and a finite-dimensional real normed space `E` the following are
+equivalent:
+
+* the covering dimension of `X` is less than the dimension of `E`;
+* no continuous map `X → E` has `0` as a stable value;
+* no continuous map from `X` to the closed unit ball of `E` is essential relative to the unit
+  sphere;
+* every continuous map from a closed subset of `X` to the unit sphere of `E` extends to `X`.
+
+For `E = 0` the sphere is empty, and all four conditions say that `X` is empty. -/
+theorem tfae_coveringDimension_lt_finrank (X : Type*) [TopologicalSpace X] [CompactSpace X]
+    [NormalSpace X] (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
+    List.TFAE [coveringDimension X < finrank ℝ E,
+      ∀ f : C(X, E), ¬ f.IsStableValue 0,
+      ∀ f : C(X, closedBall (0 : E) 1), ¬ f.IsEssentialRel ((↑) ⁻¹' sphere (0 : E) 1),
+      ∀ A : Set X, IsClosed A → ∀ f : C(A, sphere (0 : E) 1),
+        ∃ F : C(X, sphere (0 : E) 1), F.restrict A = f] := by
+  tfae_have 1 → 2 := by
+    intro h
+    rcases h0 : finrank ℝ E with _ | d
+    · rw [h0, Nat.cast_zero, coveringDimension_neg_iff] at h
+      exact fun f hf ↦ hf.exists_eq.elim fun x _ ↦ h.elim x
+    · rw [h0, coveringDimension_lt_add_one_iff] at h
+      exact ContinuousMap.forall_not_isStableValue_iff_dense.2
+        (h.dense_setOf_forall_ne_zero (by omega))
+  tfae_have 2 → 3 := by
+    -- A map into the unit ball is its own truncation to the unit ball.
+    intro h f hf
+    refine h ((ContinuousMap.mk _ continuous_subtypeVal).comp f)
+      (ContinuousMap.isStableValue_zero_iff_exists_isEssentialRel.2 ⟨1, one_pos, ?_⟩)
+    convert hf
+    ext x
+    simp [radialRetraction_of_norm_le (mem_closedBall_zero_iff.1 (f x).property)]
+  tfae_have 3 → 4 := fun h _ hA f ↦ exists_extension_sphere_of_forall_not_isEssentialRel h hA f
+  tfae_have 4 → 1 := by
+    intro h
+    rcases h0 : finrank ℝ E with _ | d
+    · -- The empty map extends to a map from `X` to the empty sphere.
+      have := finrank_zero_iff.1 h0
+      rw [Nat.cast_zero, coveringDimension_neg_iff]
+      obtain ⟨F, -⟩ := h ∅ isClosed_empty ⟨isEmptyElim, by fun_prop⟩
+      exact ⟨fun x ↦ ne_zero_of_mem_unit_sphere (F x) (Subsingleton.elim _ _)⟩
+    · rw [coveringDimension_lt_add_one_iff]
+      exact hasCoveringDimensionLE_of_forall_exists_extension_sphere h0 h
+  tfae_finish
+
+/-- **The sphere-extension characterization of covering dimension.** A compact normal space `X`
+has covering dimension at most `d` exactly when every continuous map from a closed subset of `X` to
+the unit sphere of a real normed space of dimension `d + 1`, a sphere `Sᵈ`, extends to `X`
+(Engelking, Theorem 3.2.10). -/
+theorem hasCoveringDimensionLE_iff_forall_exists_extension_sphere [CompactSpace X] [NormalSpace X]
+    {d : ℕ} (hE : finrank ℝ E = d + 1) :
+    HasCoveringDimensionLE X d ↔ ∀ A : Set X, IsClosed A → ∀ f : C(A, sphere (0 : E) 1),
+      ∃ F : C(X, sphere (0 : E) 1), F.restrict A = f := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  rw [← coveringDimension_lt_add_one_iff, ← hE]
+  exact (tfae_coveringDimension_lt_finrank X E).out 1 4
 
 end TauCeti
