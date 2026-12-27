@@ -9,10 +9,14 @@ public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 import Mathlib.Analysis.Convex.Quasiconvex
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.SymmetricConvexComparison
 import TauCeti.Probability.Distributions.Chi.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.HasLaw
 
 /-!
 # Negative moments of Brownian motion and the inverse radius
@@ -42,7 +46,8 @@ inequality the bound therefore reduces to the starting point zero, where it is B
 * `TauCeti.Probability.IsPreBrownian.integral_norm_add_rpow_neg_le`: the bound above, for
   `0 ≤ s < d` and `t > 0`.
 * `TauCeti.Probability.IsPreBrownian.integrable_norm_add_rpow`: every real power of the radius with
-  exponent greater than `-d` is integrable.
+  exponent greater than `-d` is integrable. At positive times and in positive dimension no other
+  power is, by `TauCeti.Probability.IsPreBrownian.integrable_norm_add_rpow_iff`.
 * `TauCeti.Probability.IsPreBrownian.tendstoUniformly_integral_norm_add_rpow_neg`: the negative
   moments of order less than `d` tend to zero, uniformly in the starting point.
 * `TauCeti.Probability.IsPreBrownian.integrable_inv_norm_add` and
@@ -59,7 +64,7 @@ inequality the bound therefore reduces to the starting point zero, where it is B
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory Metric ProbabilityTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability.IsPreBrownian
@@ -144,6 +149,32 @@ theorem integrable_norm_add_rpow (hW : IsPreBrownian W P) {q : ℝ}
     rw [neg_neg] at h
     simpa [← ENNReal.toReal_rpow] using
       integrable_toReal_of_lintegral_ne_top (hm.eNorm.pow_const q) h
+
+/-- **Integrability of the powers of the radius.** At a positive time, the real power
+`‖x + W t‖ ^ q` of the distance to the origin is integrable exactly if `q` is greater than `-d`,
+where `d` is the dimension of `E`, unless `E` is the zero space. -/
+theorem integrable_norm_add_rpow_iff [Nontrivial E] (hW : IsPreBrownian W P) {q : ℝ} (x : E)
+    {t : ℝ≥0} (ht : t ≠ 0) :
+    Integrable (fun ω ↦ ‖x + W t ω‖ ^ q) P ↔ -(Module.finrank ℝ E : ℝ) < q := by
+  refine ⟨fun h ↦ ?_, fun hq ↦ hW.integrable_norm_add_rpow hq x t⟩
+  have ht0 : (0 : ℝ) < t := by exact_mod_cast pos_iff_ne_zero.2 ht
+  have hm : Measurable fun z : E ↦ ‖x + z‖ ^ q := by fun_prop
+  have hK : Continuous (heatKernel (t / 2) : E → ℝ) := (contDiff_heatKernel _ (k := 0)).continuous
+  have h1 := ((hW.hasLaw_eval t).integrable_comp_iff hm.aestronglyMeasurable).1 h
+  rw [map_sqrt_smul_stdGaussian_eq_withDensity_heatKernel ht0,
+    MeasureTheory.integrable_withDensity_ofReal_iff hK.aemeasurable
+      (.of_forall fun z ↦ (heatKernel_pos (half_pos ht0) z).le)] at h1
+  -- the density is bounded below near `-x`, so the power is integrable there for Lebesgue measure
+  have h2 := (h1.integrableOn (s := closedBall (-x) 1)).continuousOn_mul
+    (hK.continuousOn.inv₀ fun z _ ↦ (heatKernel_pos (half_pos ht0) z).ne')
+    (isCompact_closedBall _ _)
+  have h3 : IntegrableOn (fun z : E ↦ ‖-x - z‖ ^ q) (ball (-x) 1) := by
+    refine (h2.mono_set ball_subset_closedBall).congr_fun (fun z _ ↦ ?_) measurableSet_ball
+    have hp := heatKernel_pos (half_pos ht0) z
+    simp only [smul_eq_mul, Pi.inv_apply]
+    rw [inv_mul_cancel_left₀ hp.ne', ← neg_add', norm_neg]
+  exact (integrableOn_norm_rpow_ball_iff one_pos).1
+    ((integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball _).1 h3)
 
 /-- **Decay of negative moments.** For `0 ≤ s < d`, where `d` is the dimension of `E`, and `t > 0`,
 the expectation of `‖x + W t‖ ^ (-s)` is at most `t ^ (-s / 2)` times the corresponding moment of a
