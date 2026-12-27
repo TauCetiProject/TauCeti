@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.CentralLimitTheorem.Gordin
+import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.Martingale.Difference.Series
 
