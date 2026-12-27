@@ -11,8 +11,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
-import Mathlib.CategoryTheory.Adjunction.Triple
-
 /-!
 # Pullback of sheaves of modules
 
@@ -29,8 +27,6 @@ a section `r` of `S` under the unit of the pullback--pushforward adjunction to `
 Along a final continuous functor of sites, pullback of sheaves of modules preserves the unit:
 `TauCeti.SheafOfModules.pullbackObjUnitIso φ` is the isomorphism `φ^* S ≅ R` given by Mathlib's
 comparison map `SheafOfModules.pullbackObjUnitToUnit φ`.
-
-An invertible counit for a right adjoint to pushforward yields an invertible pullback unit.
 -/
 
 public section
@@ -117,22 +113,3 @@ lemma pullbackObjUnitIso_hom :
 end TauCeti.SheafOfModules
 
 end
-
-namespace SheafOfModules
-
-universe v w u₁ v₁ u₂ v₂
-
-/-- If pushforward has a right adjoint with invertible counit, then the unit of
-the pullback-pushforward adjunction is invertible. -/
-theorem isIso_pullbackPushforwardAdjunction_unit_of_isIso_counit
-    {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
-    {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
-    [Functor.IsContinuous F J K] {S : Sheaf J RingCat.{w}} {R : Sheaf K RingCat.{w}}
-    {φ : S ⟶ (F.sheafPushforwardContinuous RingCat J K).obj R}
-    [(pushforward.{v} φ).IsRightAdjoint] {G : SheafOfModules.{v} S ⥤ SheafOfModules.{v} R}
-    (adj : pushforward.{v} φ ⊣ G) [IsIso adj.counit] :
-    IsIso (pullbackPushforwardAdjunction.{v} φ).unit :=
-  (Adjunction.Triple.mk (pullbackPushforwardAdjunction φ) adj).isIso_unit_iff_isIso_counit.mpr
-    inferInstance
-
-end SheafOfModules

@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExtensionByZero
 import TauCeti.CategoryTheory.Sites.LocallyBijective
+import Mathlib.CategoryTheory.Adjunction.Triple
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -46,7 +47,8 @@ from `HasWeakSheafify` and `WEqualsLocallyBijective`.
   semireducible presentation `SheafOfModules.overFunctor R U`.
 
 * `SheafOfModules.isIso_pullbackPushforwardAdjunction_unit_overMap`: for a monomorphism
-  of slice objects, extension by zero has invertible unit whenever it exists.
+  `i : X ⟶ Y` in `C`, extension by zero from `Over X` to `Over Y` has invertible unit
+  against restriction along `Over.map i` whenever the left adjoint exists.
 
 ## References
 
@@ -148,6 +150,8 @@ instance isIso_overMapPushforwardAdj_counit :
     IsIso (show overMap.{v} R i ⊣ overPullback R i from overMapPushforwardAdj R i).counit := by
   have : IsIso (Over.mapPullbackAdj i).unit :=
     (NatTrans.isIso_iff_isIso_app _).mpr fun _ ↦ inferInstance
+  -- This unfolds overMapPushforwardAdj to pushforwardPushforwardAdj, with overMap
+  -- and overPullback the corresponding pushforwards.
   exact isIso_pushforwardPushforwardAdj_counit (Over.mapPullbackAdj i) _ _ _ _
 
 /-- Restricting after extension by zero along a monomorphism recovers the original
@@ -156,10 +160,14 @@ instance isIso_pullbackPushforwardAdjunction_unit_overMap
     [(pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv).IsRightAdjoint] :
     IsIso (pullbackPushforwardAdjunction.{v} (F := Over.map i)
       (Sheaf.pushforwardOverMapIso R i).inv).unit := by
+  -- By definition overMap R i is this pushforward. We use its explicit type because
+  -- pullbackPushforwardAdjunction takes pushforward, and the counit instance transfers
+  -- by the same definitional equality.
   let adj : pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv ⊣
       overPullback R i := overMapPushforwardAdj R i
   have : IsIso adj.counit := isIso_overMapPushforwardAdj_counit R i
-  exact isIso_pullbackPushforwardAdjunction_unit_of_isIso_counit adj
+  exact (Adjunction.Triple.mk (pullbackPushforwardAdjunction _) adj).isIso_unit_iff_isIso_counit.mpr
+    inferInstance
 
 end OverMap
 
