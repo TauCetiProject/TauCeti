@@ -20,9 +20,9 @@ fixed-direction estimate for the Gram matrix of independent sub-Gaussian rows.
 
 The sum `S = ∑ i, X i ^ 2` also has an upper Chernoff bound with the rate function of `c` times
 a chi-squared variable with `k = card ι` degrees of freedom:
-`P(S ≥ β k c) ≤ exp (-k (β - 1 - log β) / 2)` for `β ≥ 1`: the Chernoff bound of `c χ²ₖ`, with
-the exponential moment `E exp (s X ^ 2) ≤ (1 - 2cs) ^ (-1/2)` of a `c`-sub-Gaussian variable in
-place of the exact moment generating function of `c χ²₁`.
+`P(S ≥ β k c) ≤ exp (-k (β - 1 - log β) / 2)` for `c ≠ 0` and `β ≥ 1`: the Chernoff bound of
+`c χ²ₖ`, with the exponential moment `E exp (s X ^ 2) ≤ (1 - 2cs) ^ (-1/2)` of a `c`-sub-Gaussian
+variable in place of the exact moment generating function of `c χ²₁`.
 
 The lower tail needs no sub-Gaussian hypothesis. It is in
 `TauCeti.Probability.Moments.SquaredSum`, with the exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
@@ -31,10 +31,10 @@ The lower tail needs no sub-Gaussian hypothesis. It is in
 
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_sq_sub_integral_gt_le`: the Bernstein tail.
 * `ProbabilityTheory.iIndepFun.measureReal_mul_card_le_sum_sq_le`: the upper Chernoff bound with
-  the chi-squared rate function, for `c`-sub-Gaussian `X i`:
+  the chi-squared rate function, for `c`-sub-Gaussian `X i` with `c ≠ 0`:
   `P(S ≥ β k c) ≤ exp (-k (β - 1 - log β) / 2)`.
-* `ProbabilityTheory.iIndepFun.measureReal_one_add_mul_card_le_sum_sq_le`: for `ε ≥ 0`,
-  `P(S ≥ (1 + ε) k c) ≤ exp (-k g(ε) / 2)`.
+* `ProbabilityTheory.iIndepFun.measureReal_one_add_mul_card_le_sum_sq_le`: for `c ≠ 0` and
+  `ε ≥ 0`, `P(S ≥ (1 + ε) k c) ≤ exp (-k g(ε) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le`: the two-sided
   Johnson-Lindenstrauss bound
   `P(|S / k - 1| > ε) ≤ 2 exp (-k g(ε) / 2)` for `1`-sub-Gaussian `X i` with
