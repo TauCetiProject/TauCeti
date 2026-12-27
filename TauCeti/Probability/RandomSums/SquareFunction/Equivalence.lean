@@ -9,17 +9,17 @@ public import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 public import TauCeti.Probability.RandomSums.Expansion
 public import TauCeti.Probability.RandomSums.Realization
 public import TauCeti.Probability.RandomSums.SquareFunction.MomentBound
-import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Operator.RangeClosure
-import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Probability.RandomSums.FirstChaos.Basic
+import TauCeti.Probability.RandomSums.SquareFunction.Lp
 
 /-!
 # The square-function isomorphism for random sums
 
-For independent centred scalar coordinates of a common law with second absolute moment one,
-the two finite square-function bounds identify the closed span of random sums with coefficients
-in `Lˢ(μ; H)` with `Lˢ(μ; ℓ²(ι; H))`. Here `H` is a Hilbert space, possibly the scalar field.
-The bounds on the isomorphism and its inverse are the original moment multipliers on `H`.
+Let `1 ≤ p ≤ ∞`, `1 ≤ s < ∞`, and let the independent scalar coordinates have a common centred
+law `ν` with second absolute moment one. Suppose that on the Hilbert space `H`, the law admits
+moment multipliers `a` from `min p s` to `2` and `b` from `2` to `max p s`. The square-function
+bounds then identify the closed span of random sums with coefficients in `Lˢ(μ; H)` with
+`Lˢ(μ; ℓ²(ι; H))`. The forward and inverse operator norms are at most `a` and `b`, respectively.
 
 `ProbabilityTheory.iIndepFun.exists_continuousLinearEquiv_lp_two` characterizes the image
 of every unconditional expansion coordinate by coordinate. Each coordinate has its own null
@@ -42,23 +42,6 @@ open scoped ENNReal NNReal
 
 variable {A ι 𝕜 H : Type*} [MeasurableSpace A] {μ : Measure A} {s : ℝ≥0∞}
   [Fact (1 ≤ s)] [NormedAddCommGroup H]
-
-/-- The norm of finitely many functions placed in distinct coordinates of `ℓ²` is their
-square-function norm. The ambient index type can be infinite. -/
-theorem Finset.eNorm_sum_compLp_single_eq_squareFunctionNorm
-    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 H] [DecidableEq ι]
-    (t : Finset ι) (x : ι → Lp H s μ) :
-    ‖∑ i ∈ t, (lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ H) 2 i).compLp (x i)‖ₑ =
-      TauCeti.squareFunctionNorm μ s (fun i : t ↦ x i) := by
-  let S := lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ H) 2
-  rw [Lp.eNorm_def, ← eLpNorm_norm _ (Lp.aestronglyMeasurable _), TauCeti.squareFunctionNorm_def]
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [Lp.coeFn_fun_finsetSum t (fun i ↦ (S i).compLp (x i)),
-    (Filter.eventually_all_finset t).2 (fun i _ ↦ (S i).coeFn_compLp (x i))] with a ha hi
-  rw [ha, Finset.sum_congr rfl hi]
-  simp only [S, lp.singleContinuousLinearMap_apply]
-  rw [Finset.sum_coe_sort t (fun i ↦ ‖x i a‖ ^ 2), ← lp.norm_sum_single_sq
-    (E := fun _ : ι ↦ H) (fun i ↦ x i a), Real.sqrt_sq (norm_nonneg _)]
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -84,8 +67,7 @@ private theorem squareFunction_bounds [DecidableEq ι]
   intro U V
   have hU : ‖U‖ₑ = ν.lawNorm p (fun i : t ↦ x i) := by
     rw [Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp t ξ x)]
-    simpa only [← Finset.sum_coe_sort t, Finset.restrict_def] using
-      (hi.restrict t).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ hξ i) p (fun i : t ↦ x i)
+    exact hi.eLpNorm_finsetSum_smul_eq_lawNorm hξ p x t
   have hV : ‖V‖ₑ = squareFunctionNorm μ s (fun i : t ↦ x i) :=
     t.eNorm_sum_compLp_single_eq_squareFunctionNorm x
   have h₁ : ‖V‖ₑ ≤ a * ‖U‖ₑ := by
@@ -130,11 +112,13 @@ private theorem hasSum_iff_evalCLM_compLp [DecidableEq ι]
     exact ht.symm.trans ht'
   rwa [hxy]
 
-/-- **Square-function isomorphism.** For independent scalar coordinates with a common centred
-law of second absolute moment one, the closed span `C` of finite random sums with coefficients
-in `Lˢ(μ; H)` is isomorphic to `Lˢ(μ; ℓ²(ι; H))`. The two moment multipliers bound the operator
-norms in the indicated directions. A family is an unconditional expansion of `F` exactly when
-each of its coefficients agrees almost everywhere with the corresponding coordinate of `T F`. -/
+/-- **Square-function isomorphism.** Let `1 ≤ p ≤ ∞` and `1 ≤ s < ∞`. Suppose the independent
+scalar coordinates have a common centred law `ν` with second absolute moment one, and that
+`a` and `b` are admissible moment multipliers for `ν` on `H` from `min p s` to `2` and from `2` to
+`max p s`, respectively. Then the closed span `C` of finite random sums with coefficients in
+`Lˢ(μ; H)` is isomorphic to `Lˢ(μ; ℓ²(ι; H))` via `T` with `‖T‖ ≤ a` and `‖T⁻¹‖ ≤ b`. A family is
+an unconditional expansion of `F` exactly when each coefficient agrees almost everywhere with
+the corresponding coordinate of `T F`. -/
 theorem exists_continuousLinearEquiv_lp_two [CompleteSpace H]
     (hi : iIndepFun (fun i ↦ ⇑(ξ i)) P) (hξ : ∀ i, HasLaw (ξ i) ν P)
     (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hs : s ≠ ∞)
@@ -147,42 +131,36 @@ theorem exists_continuousLinearEquiv_lp_two [CompleteSpace H]
         HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (ξ i)) F.val ↔
           ∀ i, ∀ᵐ t ∂μ, T F t i = x i t := by
   classical
-  let U (i : ι) : Lp H s μ →L[𝕜] Lp (Lp H s μ) p P :=
-    ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p P).flip (ξ i)
-  have hU (i : ι) (x : Lp H s μ) :
-      U i x = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (ξ i) := by
-    simp only [U, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
-      ContinuousLinearMap.lsmul_flip_apply]
-  let R := Finsupp.lsum 𝕜 fun i ↦ (U i).toLinearMap
-  have hR : C = R.rangeClosure := by
-    apply SetLike.coe_injective
-    rw [hC, LinearMap.rangeClosure, Submodule.topologicalClosure_coe, LinearMap.coe_range]
-    simp only [R, Finsupp.coe_lsum, ContinuousLinearMap.coe_coe, Finsupp.sum, hU]
+  have hR : C = firstChaos ξ (Lp H s μ) := by
+    ext f
+    rw [mem_firstChaos_iff, ← SetLike.mem_coe, hC, Metric.mem_closure_range_iff]
   subst C
+  let R := firstChaos.synthesis ξ (E := Lp H s μ)
+  have hR' : DenseRange R := firstChaos.denseRange_synthesis ξ
   let S := Finsupp.lsum 𝕜 fun i ↦
     ((lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ H) 2 i).compLpL s μ).toLinearMap
   have hd : DenseRange S := Lp.denseRange_lsum_compLpL_single hs ENNReal.ofNat_ne_top
   have h (u : ι →₀ Lp H s μ) :
-      ‖S u‖ ≤ a * ‖R.toRangeClosure u‖ ∧ ‖R.toRangeClosure u‖ ≤ b * ‖S u‖ := by
-    simp only [LinearMap.norm_toRangeClosure, S, R, Finsupp.lsum_apply, Finsupp.sum,
-      ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply, hU]
+      ‖S u‖ ≤ a * ‖R u‖ ∧ ‖R u‖ ≤ b * ‖S u‖ := by
+    simp only [← Submodule.norm_coe, R, firstChaos.coe_synthesis, S, Finsupp.lsum_apply,
+      Finsupp.sum, ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply]
     exact squareFunction_bounds hi hξ h0 h2 hs ha hb u.support u
   -- Extend the identity on the common space of finite coefficient families.
   let e := LinearEquiv.refl 𝕜 (ι →₀ Lp H s μ)
-  let T := e.extend R.toRangeClosure S R.denseRange_toRangeClosure ⟨a, fun u ↦ (h u).1⟩
+  let T := e.extend R S hR' ⟨a, fun u ↦ (h u).1⟩
     hd ⟨b, fun u ↦ (h u).2⟩
   refine ⟨T, NNReal.coe_le_coe.mp ?_, NNReal.coe_le_coe.mp ?_, fun F ↦ ?_⟩
   · apply ContinuousLinearMap.opNorm_le_bound _ a.coe_nonneg
-    exact e.norm_extend_le R.toRangeClosure S a R.denseRange_toRangeClosure
+    exact e.norm_extend_le R S a hR'
       (fun u ↦ (h u).1) hd ⟨b, fun u ↦ (h u).2⟩
   · apply ContinuousLinearMap.opNorm_le_bound _ b.coe_nonneg
-    exact e.norm_extend_symm_le R.toRangeClosure S b R.denseRange_toRangeClosure
+    exact e.norm_extend_symm_le R S b hR'
       ⟨a, fun u ↦ (h u).1⟩ hd (fun u ↦ (h u).2)
   · refine hasSum_iff_evalCLM_compLp T (ξ := ξ) ?_ F ?_
     · intro i x
-      have hTS (u) : T.symm (S u) = R.toRangeClosure u := by simp [T, e]
-      simpa only [LinearMap.coe_toRangeClosure, S, R, Finsupp.lsum_single,
-        ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply, hU] using
+      have hTS (u) : T.symm (S u) = R u := by simp [T, e]
+      simpa only [R, firstChaos.synthesis_single, coe_chaosTerm, S, Finsupp.lsum_single,
+        ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply] using
         congrArg Subtype.val (hTS (Finsupp.single i x))
     · -- The expansion theorem uses the canonical Borel structure on the scalar field.
       obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq

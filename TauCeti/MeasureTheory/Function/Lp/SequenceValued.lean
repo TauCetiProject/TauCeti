@@ -11,9 +11,8 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Operator.RangeClosure
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 
 /-!
 # Coordinate evaluation and finite families of operators in sequence-valued `Lᵖ`
@@ -30,8 +29,9 @@ applied to `f`, this is `MeasureTheory.Lp.evalCLM_compLp_lpPi` and
 `MeasureTheory.Lp.evalCLM_compLp_lpPi_of_notMem`. For `p = q = 2` between Hilbert spaces, the
 adjoint of `lpPi 2 s T` is `(gⱼ) ↦ ∑_{j ∈ s} Tⱼ† gⱼ` (`MeasureTheory.Lp.adjoint_lpPi`).
 
-For finite exponents, finite sums of single-coordinate functions are dense
-(`MeasureTheory.Lp.denseRange_lsum_compLpL_single`). In an unconditional expansion,
+For finite exponents, single-coordinate functions span a dense subspace even for varying
+fibres (`MeasureTheory.Lp.topologicalClosure_iSup_range_compLpL_single_eq_top`). For a constant
+fibre this gives `MeasureTheory.Lp.denseRange_lsum_compLpL_single`. In an unconditional expansion,
 coordinate evaluation recovers each summand
 (`HasSum.evalCLM_compLp_single`).
 
@@ -67,18 +67,23 @@ theorem lpPi_apply (s : Finset ι) (T : ∀ j, E →L[𝕜] Lp (F j) p μ) (f : 
     lpPi q s T f = ∑ j ∈ s, (lp.singleContinuousLinearMap 𝕜 F q j).compLpL p μ (T j f) := by
   simp [lpPi]
 
+omit [Fact (1 ≤ p)] in
+/-- A finite sum of single-coordinate functions is represented almost everywhere by the
+pointwise sum, for every outer exponent. -/
+theorem coeFn_sum_compLp_single (s : Finset ι) (x : ∀ i, Lp (F i) p μ) :
+    ⇑(∑ i ∈ s, (lp.singleContinuousLinearMap 𝕜 F q i).compLp (x i)) =ᵐ[μ]
+      fun a ↦ ∑ i ∈ s, lp.single q i (x i a) := by
+  let S := lp.singleContinuousLinearMap 𝕜 F q
+  filter_upwards [Lp.coeFn_fun_finsetSum s (fun i ↦ (S i).compLp (x i)),
+    (Filter.eventually_all_finset s).2 (fun i _ ↦ (S i).coeFn_compLp (x i))] with a ha hi
+  rw [ha, Finset.sum_congr rfl hi]
+  simp only [S, lp.singleContinuousLinearMap_apply]
+
 /-- Almost everywhere, `lpPi q s T f` is `x ↦ ∑_{j ∈ s} lp.single q j (Tⱼ f x)`. -/
 theorem coeFn_lpPi (s : Finset ι) (T : ∀ j, E →L[𝕜] Lp (F j) p μ) (f : E) :
     lpPi q s T f =ᵐ[μ] fun x ↦ ∑ j ∈ s, lp.single q j (T j f x) := by
-  have hj : ∀ j ∈ s, ∀ᵐ x ∂μ,
-      (lp.singleContinuousLinearMap 𝕜 F q j).compLpL p μ (T j f) x =
-        lp.single q j (T j f x) := fun j _ ↦
-    (lp.singleContinuousLinearMap 𝕜 F q j).coeFn_compLpL (T j f)
-  filter_upwards [Lp.coeFn_fun_finsetSum s fun j ↦
-    (lp.singleContinuousLinearMap 𝕜 F q j).compLpL p μ (T j f),
-    (Filter.eventually_all_finset s).2 hj] with x hx hjx
-  rw [lpPi_apply, hx]
-  exact Finset.sum_congr rfl hjx
+  rw [lpPi_apply]
+  exact coeFn_sum_compLp_single (𝕜 := 𝕜) (F := F) q s (fun j ↦ T j f)
 
 /-- Coordinate `j` of `lpPi q s T` is `Tⱼ` if `j ∈ s` and zero otherwise. -/
 @[simp]
@@ -144,28 +149,35 @@ variable {α 𝕜 ι E : Type*} [MeasurableSpace α] {μ : Measure α}
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [DecidableEq ι]
 
+/-- For finite exponents, the single-coordinate subspaces span a dense subspace of
+`Lᵖ(μ; ℓ^q(F))`, even when the fibres vary with the index. -/
+theorem topologicalClosure_iSup_range_compLpL_single_eq_top {F : ι → Type*}
+    [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] (hp : p ≠ ∞) (hq : q ≠ ∞) :
+    (⨆ i, LinearMap.range ((lp.singleContinuousLinearMap 𝕜 F q i).compLpL p μ).toLinearMap
+      ).topologicalClosure = ⊤ := by
+  let D := {c : lp F q | ∃ i v, lp.single q i v = c}
+  have hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤ := by
+    refine Submodule.eq_top_iff'.2 fun c ↦ ?_
+    rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
+    refine mem_closure_of_tendsto (lp.hasSum_single hq c) (.of_forall fun s ↦ ?_)
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span ⟨i, c i, rfl⟩
+  refine eq_top_of_forall_indicatorConstLp_mem hp hD (Submodule.isClosed_topologicalClosure _) ?_
+  rintro s hs hμs _ ⟨i, v, rfl⟩
+  refine Submodule.le_topologicalClosure _ (Submodule.mem_iSup_of_mem i ?_)
+  exact ⟨indicatorConstLp p hs hμs v, by simp [ContinuousLinearMap.compLp_indicatorConstLp]⟩
+
 /-- For finite exponents, finite sums of single-coordinate functions are dense in
 `Lᵖ(μ; ℓ^q(ι; E))`. Neither the measure nor the index set needs a countability hypothesis. -/
 theorem denseRange_lsum_compLpL_single (hp : p ≠ ∞) (hq : q ≠ ∞) :
     DenseRange (Finsupp.lsum 𝕜 fun i : ι ↦
       ((lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ E) q i).compLpL p μ).toLinearMap) := by
-  let S (i : ι) := ((lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ E) q i).compLpL p μ).toLinearMap
-  let R := Finsupp.lsum 𝕜 S
-  intro f
-  rw [← R.mem_rangeClosure_iff]
-  induction f using Lp.induction hp with
-  | indicatorConst c hs hμs =>
-    rw [Lp.simpleFunc.coe_indicatorConst]
-    have h := (lp.hasSum_single hq c).mapL (TauCeti.indicatorConstLpL 𝕜 p hs hμs.ne)
-    rw [TauCeti.indicatorConstLpL_apply] at h
-    refine R.isClosed_rangeClosure.mem_of_tendsto h (.of_forall fun s ↦ ?_)
-    refine R.rangeClosure.sum_mem fun i _ ↦ ?_
-    simpa only [R, S, Finsupp.lsum_single, ContinuousLinearMap.coe_coe,
-      ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp,
-      lp.singleContinuousLinearMap_apply, TauCeti.indicatorConstLpL_apply] using
-      R.apply_mem_rangeClosure (Finsupp.single i (indicatorConstLp p hs hμs.ne (c i)))
-  | add _ _ _ hf hg => exact R.rangeClosure.add_mem hf hg
-  | isClosed => exact R.isClosed_rangeClosure
+  rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top]
+  refine top_unique ?_
+  rw [← topologicalClosure_iSup_range_compLpL_single_eq_top (F := fun _ : ι ↦ E)
+    (𝕜 := 𝕜) (μ := μ) hp hq]
+  refine Submodule.topologicalClosure_mono (iSup_le fun i ↦ ?_)
+  rintro _ ⟨x, rfl⟩
+  exact ⟨Finsupp.single i x, Finsupp.lsum_single 𝕜 _ i x⟩
 
 /-- An unconditional sum of single-coordinate functions recovers its summands by evaluation
 in `Lᵖ`. This implication also holds at either infinite exponent. -/
