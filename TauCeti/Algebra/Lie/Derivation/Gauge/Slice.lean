@@ -59,7 +59,8 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
   extension of scalars to a differential algebra.
 * `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
-  layer and under a transversality condition of this kind, infinitesimal gauge transformations with
+  layer, if for `i < 0` every element of layer `i` is moved into layer `i + 1` by adding `⁅y, a⁆`
+  for some `y` in layer `i + 1`, then infinitesimal gauge transformations with
   coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
   ideal into layer `0`.
 * `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.

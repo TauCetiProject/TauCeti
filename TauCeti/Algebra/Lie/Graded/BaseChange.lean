@@ -27,14 +27,14 @@ finite-truncation Lie equivalence preserves homogeneous pieces and commutes with
 quotient projections and transitions between cutoffs. Its construction transports
 `LieIdeal.quotientBaseChangeEquiv` along the equality of degree ideals.
 
-For a decomposition `L = ⨁ W μ` that need not be a Lie grading,
-`TauCeti.exists_linearEquiv_lie_sum_tmul` rescales homogeneous elements: after extension of scalars,
-the bracket with a sum of homogeneous elements `gⱼ` is conjugate to the bracket with `∑ⱼ ψⱼ gⱼ` for
-suitable units `ψⱼ`, by an automorphism that preserves the decomposition.
-
-Adapted from `Mei/Algebra/Lie/Graded/BaseChange.lean` in
+The material above is adapted from `Mei/Algebra/Lie/Graded/BaseChange.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
+
+The last section is not from that source. For a decomposition `L = ⨁ W μ` that need not be a Lie
+grading, `TauCeti.exists_linearEquiv_lie_sum_tmul` rescales homogeneous elements: after extension of
+scalars, the bracket with a sum of homogeneous elements `gⱼ` is conjugate to the bracket with
+`∑ⱼ ψⱼ gⱼ` for suitable units `ψⱼ`, by an automorphism that preserves the decomposition.
 -/
 
 public section
@@ -161,6 +161,8 @@ theorem map_truncatedGrading_baseChange (k : ℕ) (n : N) :
     Submodule.baseChange_map]
 
 end TauCeti.PositiveDegrees
+
+/-! ### Rescaling homogeneous elements -/
 
 namespace TauCeti
 
