@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 
 /-!
