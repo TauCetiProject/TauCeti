@@ -202,7 +202,8 @@ theorem IsGaltonWatson.measureReal_le_totalProgeny_ne_top_le_of_poissonMeasure
 /-- **The tail of Borel's law and the survival probability.** For a Galton–Watson process with
 Poisson offspring of mean `c` and extinction probability `q`, the total progeny exceeds `t` with
 probability at most `1 - q + q e^{-t I_c}`, where `I_c = c - 1 - log c`: the process survives, with
-probability `1 - q`, or it dies out and is then a subcritical process with the same rate `I_c`. -/
+probability `1 - q`, or it dies out and is then a Poisson process with the same rate `I_c` and mean
+`c q ≤ 1`, which is strictly below `1` unless `c = 1`. -/
 theorem IsGaltonWatson.measureReal_lt_totalProgeny_le_of_poissonMeasure
     (h : IsGaltonWatson (poissonMeasure c) Z μ) (t : ℕ) :
     μ.real {ω | (t : ℕ∞) < totalProgeny (fun n => Z n ω)} ≤

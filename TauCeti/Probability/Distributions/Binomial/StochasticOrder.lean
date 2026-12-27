@@ -138,10 +138,11 @@ theorem stochasticLE_binomial_poissonMeasure (n : ℕ) {p : I} {r : ℝ≥0}
       ext k
       simp only [mem_compl_iff, mem_singleton_iff]
       exact ⟨fun hk hk0 ↦ h0 (hk0 ▸ hk), fun hk ↦ hu (Nat.one_le_iff_ne_zero.2 hk) h1⟩
-    rw [bernoulliMeasure_apply_of_mem_of_notMem p hs h1 h0, prob_compl_eq_one_sub (by simp),
-      ← ofReal_measureReal, poissonMeasure_real_singleton_zero, ← ENNReal.ofReal_one,
-      ← ENNReal.ofReal_sub _ (Real.exp_pos _).le, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal (by simpa using by linarith)
+    rw [← ofReal_measureReal, ← ofReal_measureReal]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [bernoulliMeasure_real_apply_of_mem_of_notMem p hs h1 h0,
+      probReal_compl_eq_one_sub (by simp), poissonMeasure_real_singleton_zero]
+    linarith
   · rw [bernoulliMeasure_apply_of_notMem_of_notMem p hs h1 h0]
     exact zero_le
 

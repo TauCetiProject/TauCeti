@@ -31,6 +31,8 @@ together with its exact domain of summability and truncated power-series remaind
   `1 ≤ s`, it is at most `y⁻²` (in particular `-log (1 - x⁻¹) - x⁻¹ ≤ (x ^ 2)⁻¹` for `2 ≤ x`).
 * `Real.neg_log_one_sub_le_add_two_mul_sq`: for `x ≤ 1/2`, `-log (1 - x)` is at most
   `x + 2 x ^ 2`.
+* `Real.abs_mul_neg_log_one_sub_sub_le`: for `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by
+  `-a log (1 - x)` changes the distance to any point by at most `2 a x ^ 2`.
 * `Real.neg_log_one_sub_le_two_mul`: for `0 ≤ x ≤ 1/2`, `-log (1 - x)` is at most `2 x`.
 * `Real.log_one_sub_neg`: `log (1 - x) < 0` for `0 < x < 1`.
 * `Real.neg_log_one_sub_nonneg`: `0 ≤ -log (1 - x)` for `0 ≤ x ≤ 1`.
@@ -158,6 +160,16 @@ theorem neg_log_one_sub_le_add_two_mul_sq {x : ℝ} (hx : x ≤ 1 / 2) :
   refine h.trans ?_
   rw [div_le_iff₀ h1]
   nlinarith [mul_nonneg (sq_nonneg x) (by linarith : 0 ≤ 1 - 2 * x)]
+
+/-- For `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by `-a log (1 - x)` changes the distance to `c` by
+at most `2 a x ^ 2`. -/
+theorem abs_mul_neg_log_one_sub_sub_le {a x : ℝ} (ha : 0 ≤ a) (hx : x ≤ 1 / 2) (c : ℝ) :
+    |a * -log (1 - x) - c| ≤ |a * x - c| + 2 * (a * x ^ 2) := by
+  have h1 := neg_log_one_sub_le_add_two_mul_sq hx
+  have h2 := neg_log_one_sub_sub_nonneg (x := x) (by linarith)
+  refine (abs_sub_le _ (a * x) _).trans ?_
+  rw [add_comm, ← mul_sub, abs_of_nonneg (mul_nonneg ha h2)]
+  linarith [mul_le_mul_of_nonneg_left h1 ha]
 
 /-- For `0 ≤ x ≤ 1/2`, `-log (1 - x) ≤ 2 x`, since `x + 2 x ^ 2 ≤ 2 x` there. -/
 theorem neg_log_one_sub_le_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) :
