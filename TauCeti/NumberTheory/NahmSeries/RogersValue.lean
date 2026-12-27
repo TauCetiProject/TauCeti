@@ -46,7 +46,8 @@ For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (
 * `TauCeti.card_mul_add_le_nahmRogersValue_add_nahmPotential`: the quadratic lower bound for the
   Nahm potential in terms of `Λ`.
 * `TauCeti.nahmLeadingConstant_pos`, `TauCeti.nahmLeadingConstant_reindex`: `K_{A,B} > 0` for
-  positive definite `A`, and `K_{A,B}` is invariant under permutations of the coordinates.
+  positive semidefinite `A` whose Nahm equations have exactly one solution, and `K_{A,B}` is
+  invariant under permutations of the coordinates.
 * `TauCeti.nahmLeadingConstant_fromBlocks`: `K_{A,B}` is multiplicative for block sums of positive
   semidefinite matrices.
 * `TauCeti.nahmRogersValue_one`, `TauCeti.nahmRogersValue_two`, `TauCeti.nahmRogersValue_half`: the
@@ -154,13 +155,15 @@ theorem nahmLeadingConstant_def (A : Matrix ι ι ℝ) (B : ι → ℝ) :
       ∏ i, nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ) :=
   (rfl)
 
-/-- The leading constant of a positive definite matrix is positive. -/
-theorem nahmLeadingConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosDef) (B : ι → ℝ) :
-    0 < nahmLeadingConstant A B := by
-  have hx := nahmEq_nahmSolution hA
+/-- The leading constant of a positive semidefinite matrix is positive if the Nahm equations have
+exactly one solution, as they do for a positive definite matrix
+(`TauCeti.existsUnique_nahmEq`). -/
+theorem nahmLeadingConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (h : ∃! x, NahmEq A x)
+    (B : ι → ℝ) : 0 < nahmLeadingConstant A B := by
+  have hx := nahmEq_nahmSolution_of_existsUnique h
   rw [nahmLeadingConstant_def]
-  exact mul_pos (Real.rpow_pos_of_pos (det_nahmHessian_pos hA fun i ↦
-    ⟨(hx.pos i).le, (hx.lt_one i).le⟩) _) <| Finset.prod_pos fun i _ ↦
+  exact mul_pos (Real.rpow_pos_of_pos (posDef_nahmHessian_of_posSemidef hA fun i ↦
+    ⟨hx.pos i, hx.lt_one i⟩).det_pos _) <| Finset.prod_pos fun i _ ↦
       mul_pos (Real.rpow_pos_of_pos (hx.pos i) _)
         (Real.rpow_pos_of_pos (sub_pos.2 (hx.lt_one i)) _)
 
