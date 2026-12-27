@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 # The Koszul filtration by exterior degree
 
 For a submodule `N` of an `R`-module `M`, the Koszul filtration
-`K^p = Submodule.N.koszulFiltration p` of the exterior algebra is compatible with the
+`K^p = N.koszulFiltration p` of the exterior algebra is compatible with the
 grading by exterior degree. Its degree-`n` piece `K^p ⊓ ⋀[R]^n M` is the extension filtration
 `N.exteriorPowerFiltration n p`, spanned by the wedges of `n` vectors at least `p` of which lie in
 `N`. So the results on graded pieces and kernels proved for the extension filtration apply to the
@@ -50,7 +50,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- The degree-`n` component of an element of `N.koszulFiltration p` lies in the `p`-th step of the
 extension filtration on `⋀[R]^n M`. -/
-theorem homogeneousProj_mem_exteriorPowerFiltration {N : Submodule R M} {p : ℕ}
+private theorem homogeneousProj_mem_exteriorPowerFiltration {N : Submodule R M} {p : ℕ}
     {x : _root_.ExteriorAlgebra R M} (hx : x ∈ N.koszulFiltration p) (n : ℕ) :
     homogeneousProj (fun k ↦ ⋀[R]^k M) n x ∈ N.exteriorPowerFiltration n p := by
   induction p generalizing x n with
