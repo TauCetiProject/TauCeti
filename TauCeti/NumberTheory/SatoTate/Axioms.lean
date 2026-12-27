@@ -119,13 +119,10 @@ of `G`, then `K` is self-dual exactly when `G` is. -/
 theorem isSelfDual_conj_iff {G K : ClosedSubgroup (U d)} {g : U d} (hg : g ∈ ambient w d)
     (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) : IsSelfDual w K ↔ IsSelfDual w G := by
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
-  · have hx' : g⁻¹ * (g * x * g⁻¹) * g ∈ G := by
-      rw [show g⁻¹ * (g * x * g⁻¹) * g = x by group]
-      exact hx
-    rw [show x = g⁻¹ * (g * x * g⁻¹) * g by group]
-    exact mul_mem (mul_mem (inv_mem hg) (h ((hK _).2 hx'))) hg
-  · rw [show x = g * (g⁻¹ * x * g) * g⁻¹ by group]
-    exact mul_mem (mul_mem hg (h ((hK x).1 hx))) (inv_mem hg)
+  · have := h ((hK (g * x * g⁻¹)).2 (by simpa [mul_assoc] using show x ∈ G from hx))
+    rwa [mul_mem_cancel_right (inv_mem hg), mul_mem_cancel_left hg] at this
+  · have := h ((hK x).1 hx)
+    rwa [mul_mem_cancel_right hg, mul_mem_cancel_left (inv_mem hg)] at this
 
 /-! ### The Sato–Tate predicate -/
 
@@ -209,19 +206,9 @@ def lefschetzGroup : Subgroup (U d) where
       G.toSubgroup.ambientConnectedComponentOfOne).centralizer.centralizer}
   mul_mem' hx hy := ⟨mul_mem hx.1 hy.1, Set.mul_mem_centralizer hx.2 hy.2⟩
   one_mem' := ⟨one_mem _, Set.one_mem_centralizer⟩
-  inv_mem' {x} hx := by
-    refine ⟨inv_mem hx.1, fun m hm ↦ ?_⟩
-    have hm' : m * (x : Matrix (Fin d) (Fin d) ℂ) = x * m := hx.2 m hm
-    have hxx : ((x⁻¹ : U d) : Matrix (Fin d) (Fin d) ℂ) * x = 1 := by
-      rw [← Submonoid.coe_mul, inv_mul_cancel, OneMemClass.coe_one]
-    have hxx' : (x : Matrix (Fin d) (Fin d) ℂ) * (x⁻¹ : U d) = 1 := by
-      rw [← Submonoid.coe_mul, mul_inv_cancel, OneMemClass.coe_one]
-    -- `m x⁻¹ = x⁻¹ (x m) x⁻¹ = x⁻¹ (m x) x⁻¹ = x⁻¹ m`.
-    calc m * ((x⁻¹ : U d) : Matrix (Fin d) (Fin d) ℂ)
-        = (x⁻¹ : U d) * (x * m) * (x⁻¹ : U d) := by
-          rw [← mul_assoc, hxx, one_mul]
-      _ = (x⁻¹ : U d) * m := by
-          rw [← hm', mul_assoc, mul_assoc, hxx', mul_one]
+  -- Centralizing `x` is `Commute m x`, and `x` is the unit `Unitary.toUnits x`, with inverse `x⁻¹`.
+  inv_mem' {x} hx :=
+    ⟨inv_mem hx.1, fun m hm ↦ Commute.units_inv_right (u := Unitary.toUnits x) (hx.2 m hm)⟩
 
 /-- An element of `U(d)` lies in the Lefschetz group of `G` exactly when it lies in `USp(d)` and in
 the double centralizer of `G⁰` in the matrix algebra. -/
@@ -264,6 +251,11 @@ variable (G) in
 def IsLefschetz : Prop :=
   lefschetzGroup G = G.toSubgroup.ambientConnectedComponentOfOne
 
+/-- The Lefschetz condition, unfolded as an equality of subgroups. -/
+theorem isLefschetz_def :
+    IsLefschetz G ↔ lefschetzGroup G = G.toSubgroup.ambientConnectedComponentOfOne :=
+  Iff.rfl
+
 /-- **The Lefschetz condition, unfolded**: `G` satisfies it exactly when `G⁰` lies in `USp(d)` and
 every element of `USp(d)` commuting with the commutant of `G⁰` lies in `G⁰`. -/
 theorem isLefschetz_iff :
@@ -275,7 +267,7 @@ theorem isLefschetz_iff :
 /-- **The Lefschetz condition forces `-1 ∈ G⁰`**, because `-1` lies in every Lefschetz group. -/
 theorem IsLefschetz.neg_one_mem (h : IsLefschetz G) :
     -1 ∈ G.toSubgroup.ambientConnectedComponentOfOne :=
-  h ▸ neg_one_mem_lefschetzGroup
+  isLefschetz_def.1 h ▸ neg_one_mem_lefschetzGroup
 
 /-- If `G⁰` is all of `USp(d)`, then `G` satisfies the Lefschetz condition. -/
 theorem isLefschetz_of_ambientConnectedComponentOfOne_eq_USp
@@ -309,16 +301,17 @@ theorem mem_lefschetzGroup_conj_iff {g : U d} (hg : g ∈ USp d)
     ext X
     constructor
     · rintro ⟨y, hy, rfl⟩
-      refine ⟨_, ⟨g⁻¹ * y * g, (mem_ambientConnectedComponentOfOne_conj_iff hK).1 hy, rfl⟩, ?_⟩
+      refine ⟨_, ⟨g⁻¹ * y * g, (Subgroup.mem_ambientConnectedComponentOfOne_conj_iff hK).1 hy,
+        rfl⟩, ?_⟩
       rw [he]
       congr 1
       group
     · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
-      refine ⟨g * y * g⁻¹, (mem_ambientConnectedComponentOfOne_conj_iff hK).2 ?_, (he y).symm⟩
+      refine ⟨g * y * g⁻¹, (Subgroup.mem_ambientConnectedComponentOfOne_conj_iff hK).2 ?_,
+        (he y).symm⟩
       rwa [show g⁻¹ * (g * y * g⁻¹) * g = y by group]
-  have hUSp : x ∈ USp d ↔ g⁻¹ * x * g ∈ USp d :=
-    ⟨fun hx ↦ mul_mem (mul_mem (inv_mem hg) hx) hg, fun hx ↦ by
-      simpa [mul_assoc] using mul_mem (mul_mem hg hx) (inv_mem hg)⟩
+  have hUSp : x ∈ USp d ↔ g⁻¹ * x * g ∈ USp d := by
+    rw [mul_mem_cancel_right hg, mul_mem_cancel_left (inv_mem hg)]
   rw [mem_lefschetzGroup_iff_mem_centralizer, mem_lefschetzGroup_iff_mem_centralizer, hS,
     Set.centralizer_image, Set.centralizer_image, ← hUSp, ← he_symm]
   exact and_congr_right fun _ ↦
@@ -338,8 +331,8 @@ theorem isLefschetz_conj_iff {g : U d} (hg : g ∈ USp d) (hK : ∀ x, x ∈ K �
   have h0 : K.toSubgroup.ambientConnectedComponentOfOne =
       G.toSubgroup.ambientConnectedComponentOfOne.comap (MulAut.conj g⁻¹).toMonoidHom :=
     SetLike.coe_injective <| (hconj _).symm ▸ Set.ext fun x ↦
-      mem_ambientConnectedComponentOfOne_conj_iff hK
-  rw [IsLefschetz, IsLefschetz, hL, h0]
+      Subgroup.mem_ambientConnectedComponentOfOne_conj_iff hK
+  rw [isLefschetz_def, isLefschetz_def, hL, h0]
   exact (Subgroup.comap_injective (MulAut.conj g⁻¹).surjective).eq_iff
 
 end TauCeti.SatoTate

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.SatoTate.Coefficients
 public import TauCeti.NumberTheory.SatoTate.ComponentMeasure
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Compact.Invariants
+import TauCeti.Topology.Algebra.Group.ContinuousAut.ClosedSubgroup
 import TauCeti.Topology.Instances.Matrix.Compound
 import TauCeti.Topology.Instances.Matrix.KroneckerPi
 
@@ -228,8 +229,8 @@ theorem _root_.ContinuousMulEquiv.isRational_congr {G K : ClosedSubgroup (U d)}
 conjugates `g x g⁻¹` of the members `x` of `G`, then `K` is rational exactly when `G` is. -/
 theorem isRational_conj_iff {G K : ClosedSubgroup (U d)} (g : U d)
     (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) : IsRational K ↔ IsRational G :=
-  ((conjEquiv g hK).isRational_congr fun x ↦ by
-    rw [coe_conjEquiv_apply, UnitaryGroup.charpoly_mul_mul_inv]).symm
+  ((ContinuousAut.conjOfSubgroups g hK).isRational_congr fun x ↦ by
+    rw [ContinuousAut.coe_conjOfSubgroups_apply, UnitaryGroup.charpoly_mul_mul_inv]).symm
 
 end TauCeti.SatoTate
 
