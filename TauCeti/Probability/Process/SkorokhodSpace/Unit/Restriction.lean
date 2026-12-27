@@ -47,9 +47,8 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 * `TauCeti.Cadlag.continuousAt_restrictUnit_concat`,
   `TauCeti.Cadlag.continuous_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
-* `TauCeti.Cadlag.freeze`: the path that stays at its left limit at `t` from time `t` on, which is
-  continuous at `t`; `TauCeti.Cadlag.restrictUnit_concat_freeze` recovers the restriction to
-  `[0, t]` from it and from the value at `t`.
+* `TauCeti.Cadlag.restrictUnit_concat_freeze`: the restriction to `[0, t]` is recovered from the
+  path frozen at its left limit at `t` (`TauCeti.Cadlag.freeze`) and from the value at `t`.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
 * `TauCeti.Cadlag.continuous_freeze_extendUnit`: continuity of the extension frozen at its left
   limit at `1`.
@@ -181,17 +180,6 @@ theorem timeChange_extendUnit_restrictUnit {t : ℝ≥0} (ht : 0 < t) (x : Cadla
     concat 1 (extendUnit f) (const (f 1)) = extendUnit f := by
   have h1 : extendUnit f 1 = f 1 := by simp
   rw [← h1, concat_const_eq_stop, ← extendUnit_restrictUnit_one, restrictUnit_one_extendUnit]
-
-/-- The path `x` frozen at its left limit at `t`: it follows `x` before time `t` and stays at the
-left limit of `x` at `t` from then on. This removes the jump at `t`, so it is an element of the
-subtype of the paths continuous at `t`. For `t = 0` it is the constant path at `x 0`. -/
-noncomputable def freeze (t : ℝ≥0) (x : Cadlag E) : {y : Cadlag E // ContinuousAt y t} :=
-  ⟨concat t x (const (Function.leftLim x t)), continuousAt_coe_concat_const_leftLim t x⟩
-
-/-- The frozen path is the concatenation at `t` of the path and of the constant path at its left
-limit. -/
-@[simp] theorem coe_freeze (t : ℝ≥0) (x : Cadlag E) :
-    (freeze t x : Cadlag E) = concat t x (const (Function.leftLim x t)) := (rfl)
 
 /-- The rescaled restriction to `[0, t]` is recovered from the frozen path and the value at `t`. -/
 theorem restrictUnit_concat_freeze (t : ℝ≥0) (x : Cadlag E) :

@@ -22,7 +22,7 @@ restarted at `s`. The three formulas are càdlàg for all inputs, so no junk val
 path is the concatenation of its stopped path and its shift (`TauCeti.Cadlag.concat_stop_shift`).
 A concatenation is continuous at its cut time `s` exactly when `x` tends to `y 0` from the left
 at `s` (`TauCeti.Cadlag.continuousAt_coe_concat_iff`), so freezing `x` at its left limit at `s`
-removes the jump there.
+removes the jump there (`TauCeti.Cadlag.freeze`).
 
 The three maps are Borel measurable for a second-countable state space, since each evaluation of an
 image is an evaluation of an input. They are continuous for the J1 topology at every path that is
@@ -46,6 +46,8 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_lt`,
   `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_gt`: its continuity before and after the cut time.
+* `TauCeti.Cadlag.freeze`: the path that stays at its left limit at `t` from time `t` on, which is
+  continuous at `t`.
 * `TauCeti.Cadlag.jumpSize_concat_of_lt`, `TauCeti.Cadlag.jumpSize_concat_of_tendsto`,
   `TauCeti.Cadlag.jumpSize_concat_of_gt`: the jumps of a concatenation before, at and after the cut
   time.
@@ -217,6 +219,17 @@ theorem continuousAt_coe_shift (hx : ContinuousAt x (s + t)) : ContinuousAt (shi
     ContinuousAt (concat s x (const (Function.leftLim x s))) s := by
   rw [continuousAt_coe_concat_iff, const_apply]
   exact x.isCadlag.tendsto_nhdsLT_leftLim s
+
+/-- The path `x` frozen at its left limit at `t`: it follows `x` before time `t` and stays at the
+left limit of `x` at `t` from then on. This removes the jump at `t`, so it is an element of the
+subtype of the paths continuous at `t`. For `t = 0` it is the constant path at `x 0`. -/
+noncomputable def freeze (t : ℝ≥0) (x : Cadlag E) : {y : Cadlag E // ContinuousAt y t} :=
+  ⟨concat t x (const (Function.leftLim x t)), continuousAt_coe_concat_const_leftLim t x⟩
+
+/-- The frozen path is the concatenation at `t` of the path and of the constant path at its left
+limit. -/
+@[simp] theorem coe_freeze (t : ℝ≥0) (x : Cadlag E) :
+    (freeze t x : Cadlag E) = concat t x (const (Function.leftLim x t)) := (rfl)
 
 /-- Continuing a path by the constant path at its value at `s` stops it at `s`. -/
 theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x s)) = stop s x := by
