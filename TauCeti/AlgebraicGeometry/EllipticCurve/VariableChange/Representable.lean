@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
+public import Mathlib.RingTheory.IsTensorProduct
+import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.Algebra.CharP.Algebra
 
 /-!
@@ -24,7 +26,8 @@ homomorphisms classify pairs of a homomorphism out of `B` and a change of variab
 (`ChangeRing.lift`, with universal change `ChangeRing.universalChange B`). The coefficient
 extension `ChangeRing.map` is functorial (`ChangeRing.map_id`, `ChangeRing.map_comp`), and
 `ChangeRing.pushoutLift` is the universal property of
-`B'[u, u⁻¹, r, s, t] = B' ⊗_B B[u, u⁻¹, r, s, t]` as a pushout. For `B = ℤ[a₁, ⋯, a₆]` it is the
+`B'[u, u⁻¹, r, s, t] = B' ⊗_B B[u, u⁻¹, r, s, t]` as a pushout. Hence `B ↦ ChangeRing B` commutes
+with extension of scalars (`ChangeRing.isBaseChange_mapAlgHom`). For `B = ℤ[a₁, ⋯, a₆]` it is the
 ring of arrows of the Weierstrass Hopf algebroid.
 
 For `B = ℤ` it is the coordinate algebra `Universal.CoordinateRing = ℤ[u,r,s,t][u⁻¹]`, which
@@ -323,6 +326,63 @@ theorem isPushout {B B' : Type u} [CommRing B] [CommRing B'] (f : B →+* B') :
         pushoutLift_comp_algebraMap] using congrArg CommRingCat.Hom.hom hm
     · simpa only [pushoutLift_symm_apply_snd, desc, CommRingCat.hom_ofHom, CommRingCat.hom_comp,
         pushoutLift_comp_map] using congrArg CommRingCat.Hom.hom hn
+
+section BaseChange
+
+variable {K : Type*} [CommRing K] [Algebra K B] [Algebra K B']
+
+/-- The coefficient extension `B[u, u⁻¹, r, s, t] → B'[u, u⁻¹, r, s, t]` of a homomorphism
+`f : B → B'` of `K`-algebras, as a homomorphism of `K`-algebras. -/
+def mapAlgHom (f : B →ₐ[K] B') : ChangeRing B →ₐ[K] ChangeRing B' where
+  toRingHom := map (f : B →+* B')
+  commutes' x := by
+    simp [IsScalarTower.algebraMap_apply K B (ChangeRing B),
+      IsScalarTower.algebraMap_apply K B' (ChangeRing B')]
+
+@[simp]
+theorem coe_mapAlgHom (f : B →ₐ[K] B') :
+    (mapAlgHom f : ChangeRing B →+* ChangeRing B') = map (f : B →+* B') :=
+  (rfl)
+
+@[simp]
+theorem mapAlgHom_apply (f : B →ₐ[K] B') (x : ChangeRing B) :
+    mapAlgHom f x = map (f : B →+* B') x :=
+  (rfl)
+
+variable (K B) in
+/-- Coefficient extension along the identity is the identity. -/
+@[simp]
+theorem mapAlgHom_id : mapAlgHom (AlgHom.id K B) = AlgHom.id K (ChangeRing B) :=
+  AlgHom.ext fun x ↦ (mapAlgHom_apply _ x).trans (RingHom.congr_fun (map_id B) x)
+
+/-- Coefficient extension is compatible with composition. -/
+@[simp]
+theorem mapAlgHom_comp {B'' : Type*} [CommRing B''] [Algebra K B''] (g : B' →ₐ[K] B'')
+    (f : B →ₐ[K] B') : mapAlgHom (g.comp f) = (mapAlgHom g).comp (mapAlgHom f) :=
+  AlgHom.ext fun x ↦ by simp [AlgHom.comp_toRingHom]
+
+/-- **`B[u, u⁻¹, r, s, t]` commutes with extension of scalars**: if `B'` is the base change of the
+`K`-algebra `B` to `K'`, then `B'[u, u⁻¹, r, s, t]` is the base change of `B[u, u⁻¹, r, s, t]`. -/
+theorem isBaseChange_mapAlgHom {K K' B B' : Type u} [CommRing K] [CommRing K'] [CommRing B]
+    [CommRing B'] [Algebra K B] [Algebra K B'] [Algebra K K'] [Algebra K' B']
+    [IsScalarTower K K' B'] {f : B →ₐ[K] B'} (hf : IsBaseChange K' f.toLinearMap) :
+    IsBaseChange K' (mapAlgHom f).toLinearMap := by
+  let : Algebra B B' := (f : B →+* B').toAlgebra
+  let : Algebra (ChangeRing B) (ChangeRing B') := (map (f : B →+* B')).toAlgebra
+  have : IsScalarTower B (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq'
+    ((IsScalarTower.algebraMap_eq B B' (ChangeRing B')).trans (map_comp_algebraMap _).symm)
+  have : IsScalarTower K B B' := .of_algebraMap_eq' f.comp_algebraMap.symm
+  have : IsScalarTower K (ChangeRing B) (ChangeRing B') :=
+    .of_algebraMap_eq' (mapAlgHom f).comp_algebraMap.symm
+  have : IsScalarTower K B (ChangeRing B') := .of_algebraMap_eq' (by
+    rw [IsScalarTower.algebraMap_eq B B' (ChangeRing B'), RingHom.comp_assoc,
+      ← IsScalarTower.algebraMap_eq K B B', ← IsScalarTower.algebraMap_eq])
+  have : Algebra.IsPushout K B K' B' := .symm ⟨hf⟩
+  have h : Algebra.IsPushout B B' (ChangeRing B) (ChangeRing B') :=
+    CommRingCat.isPushout_iff_isPushout.mp (isPushout (f : B →+* B'))
+  exact ((Algebra.IsPushout.comp_iff K B K' B').mpr h.symm).symm.out
+
+end BaseChange
 
 end ChangeRing
 
