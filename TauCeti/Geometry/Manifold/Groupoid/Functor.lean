@@ -16,10 +16,11 @@ A functor `F : C ⥤ D` between categories whose objects and total arrows carry 
 is `C^n` (`CategoryTheory.Functor.IsContMDiff`) when it is `C^n` on objects and on total arrows,
 the map `F.toPrefunctor.mapTotal : Quiver.Total C → Quiver.Total D`. This is the smooth
 counterpart of `CategoryTheory.Functor.IsTopologicallyContinuous`, and a `C^n` functor is
-continuous in that sense. A natural transformation `α : F ⟶ G` is `C^n` when its components
-`α.totalApp : C → Quiver.Total D` depend `C^n` on the object. Smooth functors and natural
-transformations are the morphisms and 2-morphisms of Lie groupoids, and the morphisms that the
-Lie functor differentiates to morphisms of Lie algebroids.
+continuous in that sense; its object map is a bundled `C^n` map
+(`CategoryTheory.Functor.IsContMDiff.objContMDiffMap`). A natural transformation `α : F ⟶ G` is
+`C^n` when its components `α.totalApp : C → Quiver.Total D` depend `C^n` on the object. Smooth
+functors and natural transformations are the morphisms and 2-morphisms of Lie groupoids, and the
+morphisms that the Lie functor differentiates to morphisms of Lie algebroids.
 
 ## Main results
 
@@ -106,6 +107,19 @@ theorem IsContMDiff.of_le {m : ℕ∞ω} {K : C ⥤ D} (hK : K.IsContMDiff I I' 
 theorem IsContMDiff.isTopologicallyContinuous {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
     K.IsTopologicallyContinuous :=
   ⟨hK.contMDiff_obj.continuous, hK.contMDiff_mapTotal.continuous⟩
+
+/-- The object map of a `C^n` functor, as a bundled `C^n` map. Its coercion is `K.obj` by
+definition, so the pullback of a bundle `V` along it has fibre `V (K.obj x)` over `x`. -/
+@[expose]
+def IsContMDiff.objContMDiffMap {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
+    C^n⟮I, C; I', D⟯ :=
+  ⟨K.obj, hK.contMDiff_obj⟩
+
+/-- The bundled object map of a `C^n` functor is its object map. -/
+@[simp]
+theorem IsContMDiff.coe_objContMDiffMap {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
+    ⇑hK.objContMDiffMap = K.obj :=
+  (rfl)
 
 variable {E'' H'' F'' G'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''} [NormedAddCommGroup F'']
