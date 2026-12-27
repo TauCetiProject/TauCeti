@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space
 import TauCeti.MeasureTheory.Measure.FrechetMean.Selection
 import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Existence
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FrechetMean
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 
 /-!
 # Wasserstein barycenters as a multi-marginal problem
@@ -187,7 +188,7 @@ private theorem exists_glue_wassersteinEDist_rpow_eq {J X : Type*} [Finite J]
     (ν : Measure X) [IsProbabilityMeasure ν] :
     ∃ Γ : Measure (X × (J → X)), Γ.fst = ν ∧ Measure.IsMultiCoupling Γ.snd μ ∧
       ∀ j, wassersteinEDist p ν (μ j) ^ p.toReal = ∫⁻ q, edist q.1 (q.2 j) ^ p.toReal ∂Γ := by
-  choose π hπ hπW using fun j ↦ exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp ν (μ j)
+  choose π hπ hπW using fun j ↦ exists_isCoupling_eLpNorm_eq_wassersteinEDist p ν (μ j)
     ⟨_, isCoupling_prod ν (μ j)⟩
   obtain ⟨Γ, hΓfst, hΓ⟩ := Measure.exists_glue_pi_of_fst_eq fun j ↦ (hπ j).fst_eq
   have he (j : J) : Measurable (Prod.map (id : X → X) (Function.eval j : (J → X) → X)) :=

@@ -110,22 +110,26 @@ theorem isingBlockMeasure_mixed_sign :
     add_smul]
   norm_num
 
+/-- The integral of a function against the block of two Ising spins with weights `1` and `-1` and
+coupling `(log 3) / 2`. -/
+theorem integral_isingBlockMeasure_mixed_sign {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : ℝ → E) :
+    ∫ φ, f φ ∂isingBlockMeasure (fun _ : Sym2 (Fin 2) ↦ Real.log 3 / 2) ![1, -1] =
+      (3 / 4 : ℝ) • f 0 + (1 / 8 : ℝ) • (f 2 + f (-2)) := by
+  have hint (a : ℝ) : Integrable f (Measure.dirac a) := integrable_dirac (by simp)
+  rw [isingBlockMeasure_mixed_sign, integral_add_measure
+    ((hint 0).smul_measure ENNReal.ofReal_ne_top)
+    (((hint 2).add_measure (hint (-2))).smul_measure ENNReal.ofReal_ne_top),
+    integral_smul_measure, integral_smul_measure, integral_add_measure (hint 2) (hint (-2)),
+    ENNReal.toReal_ofReal (by norm_num), ENNReal.toReal_ofReal (by norm_num)]
+  simp only [integral_dirac]
+
 /-- For the block with weights `1` and `-1` and coupling `(log 3) / 2`, the fourth moment exceeds
 three times the square of the second moment. -/
 theorem three_mul_sq_lt_integral_pow_four_mixed_sign :
     3 * (∫ φ, φ ^ 2 ∂isingBlockMeasure (fun _ : Sym2 (Fin 2) ↦ Real.log 3 / 2) ![1, -1]) ^ 2 <
       ∫ φ, φ ^ 4 ∂isingBlockMeasure (fun _ : Sym2 (Fin 2) ↦ Real.log 3 / 2) ![1, -1] := by
-  have hint (k : ℕ) (a : ℝ) : Integrable (fun φ : ℝ ↦ φ ^ k) (Measure.dirac a) :=
-    integrable_dirac (by simp)
-  have hmom (k : ℕ) (hk : k ≠ 0) :
-      ∫ φ, φ ^ k ∂isingBlockMeasure (fun _ : Sym2 (Fin 2) ↦ Real.log 3 / 2) ![1, -1] =
-        1 / 8 * (2 ^ k + (-2) ^ k) := by
-    rw [isingBlockMeasure_mixed_sign, integral_add_measure
-      ((hint k 0).smul_measure ENNReal.ofReal_ne_top)
-      (((hint k 2).add_measure (hint k (-2))).smul_measure ENNReal.ofReal_ne_top),
-      integral_smul_measure, integral_smul_measure, integral_add_measure (hint k 2) (hint k (-2))]
-    simp [hk]
-  rw [hmom 2 two_ne_zero, hmom 4 four_ne_zero]
+  rw [integral_isingBlockMeasure_mixed_sign, integral_isingBlockMeasure_mixed_sign]
   norm_num
 
 /-- For two sites with coupling `J` and the single-site measure `½ (δ_{-s} + δ_s)`, the

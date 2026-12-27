@@ -85,6 +85,96 @@ namespace AInfinity
 
 variable {R : Type*} {A : Type*}
 
+section CurvatureInsertions
+
+variable {N : Type*} [Ring R] [AddCommMonoid A] [Module R A]
+
+section AddCommMonoid
+
+variable [AddCommMonoid N] [Module R N]
+variable (m : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) N) (x : ℕ → A)
+
+/-- The **curvature insertions** of arity `n`: the sum over the positions `p ≤ n` of
+`(-1) ^ p m_{n + 1}(x₀, …, x_{p - 1}, c p, x_p, …, x_{n - 1})`, where the inserted element `c p`
+may depend on the position. The operations may take values in any module `N`, as do those of an
+`A∞` module with its module input fixed. With `c p = m₀` for every `p` these are the terms of inner
+arity zero of the curved Stasheff identity (`TauCeti.AInfinity.sum_stasheffTerm_inner_zero`). In an
+`A∞` category, the curvature inserted at position `p` is that of the object between the inputs
+`x_{p - 1}` and `x_p`. -/
+def curvatureInsertionSum (c : ℕ → A) (n : ℕ) : N :=
+  ∑ p ∈ Finset.range (n + 1),
+    negOnePowCast R (p : ℤ) • evalNat (m (n + 1)) (replaceBlock x p 0 (c p))
+
+/-- The defining sum for the curvature insertions. -/
+theorem curvatureInsertionSum_def (c : ℕ → A) (n : ℕ) : curvatureInsertionSum m x c n =
+    ∑ p ∈ Finset.range (n + 1),
+      negOnePowCast R (p : ℤ) • evalNat (m (n + 1)) (replaceBlock x p 0 (c p)) := (rfl)
+
+/-- Inserting zero at every position gives no curvature terms. -/
+@[simp]
+theorem curvatureInsertionSum_const_zero (n : ℕ) :
+    curvatureInsertionSum m x (fun _ ↦ 0) n = 0 :=
+  Finset.sum_eq_zero fun p hp ↦ by
+    rw [Finset.mem_range] at hp
+    rw [evalNat_def, (m _).map_coord_zero (⟨p, hp⟩ : Fin (n + 1)) (by simp), smul_zero]
+
+/-- The curvature insertion of arity zero is the unary operation on the inserted element. -/
+@[simp]
+theorem curvatureInsertionSum_zero (c : ℕ → A) : curvatureInsertionSum m x c 0 = m 1 ![c 0] := by
+  rw [curvatureInsertionSum_def, Finset.sum_range_one, Nat.cast_zero, negOnePowCast_zero, one_smul,
+    evalNat_def]
+  congr 1
+  ext i
+  fin_cases i
+  simp
+
+/-- The curvature insertions of arity `n` only read the operation of arity `n + 1`. -/
+theorem curvatureInsertionSum_congr
+    {m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) N} {n : ℕ}
+    (h : m (n + 1) = m' (n + 1)) (c : ℕ → A) :
+    curvatureInsertionSum m x c n = curvatureInsertionSum m' x c n := by
+  rw [curvatureInsertionSum_def, curvatureInsertionSum_def, h]
+
+/-- **Naturality of the curvature insertions.** Let the linear maps `f` on inputs and `g` on values
+intertwine two families of operations. Then `g` sends the curvature insertions of a family `c` to
+those of its image under `f`. -/
+theorem map_curvatureInsertionSum {B N' : Type*} [AddCommMonoid B] [Module R B]
+    [AddCommMonoid N'] [Module R N'] (f : A →ₗ[R] B) (g : N →ₗ[R] N')
+    (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ B) N')
+    (hf : ∀ (k : ℕ) (y : Fin k → A), g (m k y) = m' k fun i ↦ f (y i)) (c : ℕ → A) (n : ℕ) :
+    g (curvatureInsertionSum m x c n) =
+      curvatureInsertionSum m' (fun i ↦ f (x i)) (fun p ↦ f (c p)) n := by
+  simp only [curvatureInsertionSum_def, _root_.map_sum, map_smul, evalNat_def, hf,
+    apply_replaceBlock f]
+
+end AddCommMonoid
+
+section AddCommGroup
+
+variable [AddCommGroup N] [Module R N]
+variable (m : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) N) (x : ℕ → A)
+
+/-- The curvature insertions of arity one are `m₂(c₀, x₀) - m₂(x₀, c₁)`. -/
+theorem curvatureInsertionSum_one (c : ℕ → A) :
+    curvatureInsertionSum m x c 1 = m 2 ![c 0, x 0] - m 2 ![x 0, c 1] := by
+  rw [curvatureInsertionSum_def, Finset.sum_range_succ, Finset.sum_range_one, evalNat_def,
+    evalNat_def]
+  have h₀ : (fun i : Fin 2 ↦ replaceBlock x 0 0 (c 0) i.val) = ![c 0, x 0] := by
+    ext i
+    fin_cases i
+    · exact replaceBlock_self ..
+    · exact replaceBlock_of_gt _ _ _ _ Nat.zero_lt_one
+  have h₁ : (fun i : Fin 2 ↦ replaceBlock x 1 0 (c 1) i.val) = ![x 0, c 1] := by
+    ext i
+    fin_cases i
+    · exact replaceBlock_of_lt _ _ _ _ Nat.zero_lt_one
+    · exact replaceBlock_self ..
+  simp [h₀, h₁, sub_eq_add_neg]
+
+end AddCommGroup
+
+end CurvatureInsertions
+
 section CurvedStasheff
 
 variable [Ring R] [AddCommMonoid A] [Module R A]
@@ -95,10 +185,7 @@ variable (m : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A
 theorem stasheffTerm_inner_zero (p t : ℕ) :
     stasheffTerm m d x p 0 t =
       negOnePowCast R (p : ℤ) • evalNat (m (p + 1 + t)) (replaceBlock x p 0 (m 0 ![])) := by
-  have h₀ : evalNat (m 0) (fun j ↦ x (p + j)) = m 0 ![] := by
-    rw [evalNat_def]
-    exact congrArg (m 0) (funext fun i ↦ i.elim0)
-  rw [stasheffTerm_of_even m d x Even.zero, h₀]
+  rw [stasheffTerm_of_even m d x Even.zero, evalNat_zero]
 
 /-- The left-hand side `(CSIₙ)` of the arity-`n` curved Stasheff identity: the sum of
 `TauCeti.AInfinity.stasheffTerm` over all decompositions `n = p + s + t`, including the inner
@@ -120,21 +207,6 @@ theorem curvedStasheffSum_eq_stasheffSum_add (n : ℕ) :
   rw [Nat.range_succ_eq_Icc_zero, ← Finset.insert_Icc_add_one_left_eq_Icc (Nat.zero_le _),
     Finset.sum_insert (by simp), add_comm, Nat.sub_zero, zero_add]
 
-/-- The **curvature insertions** of arity `n`: the sum over the positions `p ≤ n` of
-`(-1) ^ p m_{n + 1}(x₀, …, x_{p - 1}, c p, x_p, …, x_{n - 1})`, where the inserted element `c p`
-may depend on the position. With `c p = m₀` for every `p` these are the terms of inner arity zero
-of the curved Stasheff identity (`TauCeti.AInfinity.sum_stasheffTerm_inner_zero`). In an `A∞`
-category, the curvature inserted at position `p` is that of the object between the inputs
-`x_{p - 1}` and `x_p`. -/
-def curvatureInsertionSum (c : ℕ → A) (n : ℕ) : A :=
-  ∑ p ∈ Finset.range (n + 1),
-    negOnePowCast R (p : ℤ) • evalNat (m (n + 1)) (replaceBlock x p 0 (c p))
-
-/-- The defining sum for the curvature insertions. -/
-theorem curvatureInsertionSum_def (c : ℕ → A) (n : ℕ) : curvatureInsertionSum m x c n =
-    ∑ p ∈ Finset.range (n + 1),
-      negOnePowCast R (p : ℤ) • evalNat (m (n + 1)) (replaceBlock x p 0 (c p)) := (rfl)
-
 /-- The terms of inner arity zero of the curved Stasheff identity are the curvature insertions of
 the constant family `m₀`. -/
 theorem sum_stasheffTerm_inner_zero (n : ℕ) :
@@ -145,24 +217,6 @@ theorem sum_stasheffTerm_inner_zero (n : ℕ) :
     rw [Finset.mem_range] at hp
     omega]
 
-/-- Inserting zero at every position gives no curvature terms. -/
-@[simp]
-theorem curvatureInsertionSum_const_zero (n : ℕ) :
-    curvatureInsertionSum m x (fun _ ↦ 0) n = 0 :=
-  Finset.sum_eq_zero fun p hp ↦ by
-    rw [Finset.mem_range] at hp
-    rw [evalNat_def, (m _).map_coord_zero (⟨p, hp⟩ : Fin (n + 1)) (by simp), smul_zero]
-
-/-- The curvature insertion of arity zero is the unary operation on the inserted element. -/
-@[simp]
-theorem curvatureInsertionSum_zero (c : ℕ → A) : curvatureInsertionSum m x c 0 = m 1 ![c 0] := by
-  rw [curvatureInsertionSum_def, Finset.sum_range_one, Nat.cast_zero, negOnePowCast_zero, one_smul,
-    evalNat_def]
-  congr 1
-  ext i
-  fin_cases i
-  simp
-
 /-- The uncurved Stasheff sum does not read the nullary operation: it only depends on the
 operations of positive arity. -/
 theorem stasheffSum_congr_of_pos
@@ -172,13 +226,6 @@ theorem stasheffSum_congr_of_pos
   refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun s hs ↦ ?_
   rw [Finset.mem_Icc] at hs
   rw [stasheffTerm_def, stasheffTerm_def, h s (by omega), h (p + 1 + (n - p - s)) (by omega)]
-
-/-- The curvature insertions of arity `n` only read the operation of arity `n + 1`. -/
-theorem curvatureInsertionSum_congr
-    {m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A} {n : ℕ}
-    (h : m (n + 1) = m' (n + 1)) (c : ℕ → A) :
-    curvatureInsertionSum m x c n = curvatureInsertionSum m' x c n := by
-  rw [curvatureInsertionSum_def, curvatureInsertionSum_def, h]
 
 /-- The arity-`n` curved Stasheff sum only reads the first `n` supplied degrees and inputs. -/
 theorem curvedStasheffSum_congr {e : ℕ → ℤ} {y : ℕ → A} (n : ℕ)
@@ -218,16 +265,6 @@ theorem map_curvedStasheffSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A 
   simp only [curvedStasheffSum_def, stasheffTerm_def, _root_.map_sum, map_smul, evalNat_def, hf,
     apply_replaceBlock f]
 
-/-- **Naturality of the curvature insertions.** A linear map which intertwines two families of
-operations sends the curvature insertions of a family `c` to those of its image. -/
-theorem map_curvatureInsertionSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A →ₗ[R] B)
-    (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ B) B)
-    (hf : ∀ (k : ℕ) (y : Fin k → A), f (m k y) = m' k fun i ↦ f (y i)) (c : ℕ → A) (n : ℕ) :
-    f (curvatureInsertionSum m x c n) =
-      curvatureInsertionSum m' (fun i ↦ f (x i)) (fun p ↦ f (c p)) n := by
-  simp only [curvatureInsertionSum_def, _root_.map_sum, map_smul, evalNat_def, hf,
-    apply_replaceBlock f]
-
 end CurvedStasheff
 
 section CurvedStasheffGroup
@@ -240,23 +277,6 @@ theorem curvedStasheffSum_one :
     curvedStasheffSum m d x 1 = m 1 ![m 1 ![x 0]] + m 2 ![m 0 ![], x 0] - m 2 ![x 0, m 0 ![]] := by
   simp [curvedStasheffSum_eq_stasheffSum_add, stasheffSum_one, stasheffTerm_inner_zero,
     Finset.sum_range_succ, sub_eq_add_neg, add_assoc]
-
-/-- The curvature insertions of arity one are `m₂(c₀, x₀) - m₂(x₀, c₁)`. -/
-theorem curvatureInsertionSum_one (c : ℕ → A) :
-    curvatureInsertionSum m x c 1 = m 2 ![c 0, x 0] - m 2 ![x 0, c 1] := by
-  rw [curvatureInsertionSum_def, Finset.sum_range_succ, Finset.sum_range_one, evalNat_def,
-    evalNat_def]
-  have h₀ : (fun i : Fin 2 ↦ replaceBlock x 0 0 (c 0) i.val) = ![c 0, x 0] := by
-    ext i
-    fin_cases i
-    · exact replaceBlock_self ..
-    · exact replaceBlock_of_gt _ _ _ _ Nat.zero_lt_one
-  have h₁ : (fun i : Fin 2 ↦ replaceBlock x 1 0 (c 1) i.val) = ![x 0, c 1] := by
-    ext i
-    fin_cases i
-    · exact replaceBlock_of_lt _ _ _ _ Nat.zero_lt_one
-    · exact replaceBlock_self ..
-  simp [h₀, h₁, sub_eq_add_neg]
 
 end CurvedStasheffGroup
 

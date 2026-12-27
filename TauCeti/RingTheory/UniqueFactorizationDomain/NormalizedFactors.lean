@@ -24,6 +24,9 @@ an element, with their multiplicities, to those of its image. Mathlib's
 
 ## Main results
 
+* `UniqueFactorizationMonoid.irreducible_of_mem_primeFactors`, `dvd_of_mem_primeFactors` and
+  `finiteMultiplicity_of_mem_primeFactors` in the same namespace: each `p ∈ primeFactors a` is
+  irreducible and divides `a`, with finite multiplicity.
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
   factor, counted with multiplicity, if and only if `a` is irreducible.
 * `UniqueFactorizationMonoid.isPrimePow_iff_card_primeFactors_eq_one`: a normalized
@@ -40,6 +43,19 @@ public section
 namespace UniqueFactorizationMonoid
 
 variable {α : Type*} [CommMonoidWithZero α] [NormalizationMonoid α] [UniqueFactorizationMonoid α]
+
+/-- Every element of `primeFactors a` is irreducible. -/
+theorem irreducible_of_mem_primeFactors {a p : α} (hp : p ∈ primeFactors a) : Irreducible p :=
+  irreducible_of_normalized_factor p (mem_primeFactors.mp hp)
+
+/-- Every element of `primeFactors a` divides `a`. -/
+theorem dvd_of_mem_primeFactors {a p : α} (hp : p ∈ primeFactors a) : p ∣ a :=
+  dvd_of_mem_normalizedFactors (mem_primeFactors.mp hp)
+
+/-- Every `p ∈ primeFactors a` has finite multiplicity in `a`. -/
+theorem finiteMultiplicity_of_mem_primeFactors {a p : α} (hp : p ∈ primeFactors a) :
+    FiniteMultiplicity p a :=
+  .of_prime_left (irreducible_of_mem_primeFactors hp).prime (by rintro rfl; simp at hp)
 
 /-- An element of a unique factorization monoid has exactly one normalized factor, counted with
 multiplicity, if and only if it is irreducible. -/

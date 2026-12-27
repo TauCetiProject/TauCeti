@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Multiplicity
 
 /-!
 # Group actions on the height-one spectrum
@@ -33,6 +34,8 @@ Mathlib's pointwise action on ideals and on valuation subrings, and records its 
   `image_equivOfRingEquiv_toRingEquiv`: the action of `σ` is Mathlib's transport
   `equivOfRingEquiv` along the ring automorphism `MulSemiringAction.toRingEquiv G R σ`.
 * `IsDedekindDomain.HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal`: stabilizers.
+* `IsDedekindDomain.HeightOneSpectrum.multiplicity_smul`: the multiplicity of `w` in `σ • I` is
+  the multiplicity of `σ⁻¹ • w` in `I`.
 * `IsDedekindDomain.HeightOneSpectrum.under_smul`: contraction is invariant.
 * `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq`,
   `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`,
@@ -113,6 +116,12 @@ theorem stabilizer_eq_stabilizer_asIdeal (w : HeightOneSpectrum R) :
     MulAction.stabilizer G w = MulAction.stabilizer G w.asIdeal := by
   ext σ
   simp [HeightOneSpectrum.ext_iff]
+
+/-- The multiplicity of the place `w` in the ideal `σ • I` is the multiplicity of `σ⁻¹ • w`
+in `I`. -/
+theorem multiplicity_smul (σ : G) (w : HeightOneSpectrum R) (I : Ideal R) :
+    multiplicity w.asIdeal (σ • I) = multiplicity (σ⁻¹ • w).asIdeal I := by
+  simpa using TauCeti.multiplicity_smul_right σ w.asIdeal I
 
 variable {A : Type*} [CommRing A] [Algebra A R]
 
