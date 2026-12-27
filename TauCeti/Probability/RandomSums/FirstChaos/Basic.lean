@@ -110,6 +110,14 @@ def chaosTerm (a : ι → Lp 𝕜 p μ) (i : ι) : E →L[𝕜] firstChaos a E :
 
 namespace firstChaos
 
+/-- An expansion in elementary tensors converges in the ambient space exactly when it
+converges in the closed span. -/
+theorem hasSum_coe_iff (a : ι → Lp 𝕜 p μ) (x : ι → E) (F : firstChaos a E) :
+    HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) (F : Lp E p μ) ↔
+      HasSum (fun i ↦ chaosTerm a i (x i)) F := by
+  rw [← Topology.IsInducing.subtypeVal.hasSum_iff (g := AddSubmonoidClass.subtype (firstChaos a E))]
+  simp [Function.comp_def]
+
 /-- Finite synthesis in the completed coefficient space. The source needs no norm. -/
 def synthesis (a : ι → Lp 𝕜 p μ) : (ι →₀ E) →ₗ[𝕜] firstChaos a E :=
   (ambientSynthesis a (E := E)).toRangeClosure
