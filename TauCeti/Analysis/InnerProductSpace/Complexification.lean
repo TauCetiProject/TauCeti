@@ -61,7 +61,8 @@ self-adjoint operator, to operators on real Hilbert spaces.
   spaces.
 * `LinearIsometryEquiv.complexifyL2`: the complexification of a real linear isometric equivalence,
   a complex linear isometric equivalence of the `L²` complexifications, with
-  `LinearIsometryEquiv.complexifyL2_symm` and `LinearIsometryEquiv.complexifyL2_trans`.
+  `LinearIsometryEquiv.complexifyL2_toLp_ofReal`, `LinearIsometryEquiv.complexifyL2_symm` and
+  `LinearIsometryEquiv.complexifyL2_trans`.
 * `ContinuousLinearMap.complexifyL2StarAlgHom`: complexification of the bounded operators on a
   real Hilbert space, as a `⋆`-algebra homomorphism over `ℝ`.
 * `ContinuousLinearMap.isClosedEmbedding_complexifyL2StarAlgHom`: complexification of bounded
@@ -585,9 +586,7 @@ is `ContinuousLinearMap.complexifyL2` of `e` (`LinearIsometryEquiv.coe_complexif
 inverse is the complexification of `e.symm` (`LinearIsometryEquiv.complexifyL2_symm`). -/
 def complexifyL2 (e : X ≃ₗᵢ[ℝ] Y) :
     WithLp 2 (Complexification X) ≃ₗᵢ[ℂ] WithLp 2 (Complexification Y) where
-  toLinearEquiv := (WithLp.linearEquiv 2 ℂ (Complexification X)).trans <|
-    e.toContinuousLinearEquiv.complexify.toLinearEquiv.trans
-      (WithLp.linearEquiv 2 ℂ (Complexification Y)).symm
+  toLinearEquiv := e.toContinuousLinearEquiv.complexify.toLinearEquiv.withLpCongr 2
   norm_map' z := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), complexification_norm_sq_eq,
       complexification_norm_sq_eq]
@@ -599,6 +598,13 @@ def complexifyL2 (e : X ≃ₗᵢ[ℝ] Y) :
 theorem ofLp_complexifyL2_apply (e : X ≃ₗᵢ[ℝ] Y) (z : WithLp 2 (Complexification X)) :
     (e.complexifyL2 z).ofLp = e.toContinuousLinearEquiv.complexify z.ofLp :=
   (rfl)
+
+/-- The complexification extends `e`: on a real vector `x + i 0` it is `e x + i 0`. -/
+@[simp]
+theorem complexifyL2_toLp_ofReal (e : X ≃ₗᵢ[ℝ] Y) (x : X) :
+    e.complexifyL2 (toLp 2 (ofReal x)) = toLp 2 (ofReal (e x)) := by
+  apply ofLp_injective 2
+  ext <;> simp
 
 /-- As a bounded operator, the complexification of `e` is the complexification
 `ContinuousLinearMap.complexifyL2` of `e` as a bounded operator. -/

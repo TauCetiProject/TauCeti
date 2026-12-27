@@ -64,7 +64,11 @@ theorem energy_dilate (hn : 2 < finrank ℝ E) (μ : ℝ) {r : ℝ} (hr : 0 < r)
     (f : HomogeneousH1 E) : energy hn μ (dilate E r hr f) = energy hn μ f := by
   rw [energy_def, energy_def, potentialEnergy_dilate, LinearIsometryEquiv.norm_map]
 
+/- The conjugation rules run before simplification of the implicit type argument of
+`complexificationConj`: otherwise the coercion of `⊤ : Opens E` in it is simplified first. -/
+
 /-- The potential energy is invariant under complex conjugation. -/
+@[simp↓]
 theorem potentialEnergy_complexificationConj (hn : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
     potentialEnergy hn (complexificationConj _ f) = potentialEnergy hn f := by
   let := Fact.mk (one_le_of_inv_add_eq_inv (inv_ofReal_criticalExponent_add_inv_eq_inv hn))
@@ -72,6 +76,7 @@ theorem potentialEnergy_complexificationConj (hn : 2 < finrank ℝ E) (f : Homog
     sobolevEmbeddingL_complexificationConj, norm_star]
 
 /-- The energy is invariant under complex conjugation. -/
+@[simp↓]
 theorem energy_complexificationConj (hn : 2 < finrank ℝ E) (μ : ℝ) (f : HomogeneousH1 E) :
     energy hn μ (complexificationConj _ f) = energy hn μ f := by
   rw [energy_def, energy_def, potentialEnergy_complexificationConj, norm_complexificationConj]
