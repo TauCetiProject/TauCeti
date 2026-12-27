@@ -41,6 +41,8 @@ Unless stated otherwise, the results are in the namespace `IsCyclotomicExtension
   `ℚ(ζ)` above `p`.
 * `exists_prime_forall_natCast_mem_iff`: the `p ^ n`-th cyclotomic field has exactly one prime above
   `p`, and it is principal, for every `n`.
+* `under_eq_under_of_natCast_mem`: the primes above `p` of an extension of the `p ^ n`-th cyclotomic
+  field lie over the same prime of that field.
 
 ## References
 
@@ -193,5 +195,15 @@ theorem exists_prime_forall_natCast_mem_iff (p n : ℕ) [hp : Fact p.Prime] (K :
         obtain ⟨_, h⟩ := hζ.mem_primesOver_span_zeta_sub_one_iff.2 ⟨h𝔭, h⟩
         exact h.over.symm, fun h ↦ h ▸ p_mem_span_zeta_sub_one p k hζ⟩
     exact ⟨_, hζ.zeta_sub_one_prime, h⟩
+
+/-- Two primes `P` and `Q` containing `p` of an extension `L` of the `p ^ n`-th cyclotomic field `K`
+lie over the same prime of `K`. -/
+theorem under_eq_under_of_natCast_mem (p n : ℕ) [Fact p.Prime] (K : Type*) [Field K]
+    [NumberField K] [IsCyclotomicExtension {p ^ n} ℚ K] {L : Type*} [Field L] [Algebra K L]
+    {P Q : Ideal (𝓞 L)} [P.IsPrime] [Q.IsPrime] (hP : (p : 𝓞 L) ∈ P) (hQ : (p : 𝓞 L) ∈ Q) :
+    P.under (𝓞 K) = Q.under (𝓞 K) := by
+  obtain ⟨π, -, h⟩ := exists_prime_forall_natCast_mem_iff p n K
+  rw [(h (P.under (𝓞 K)) inferInstance).1 (by simpa [Ideal.mem_comap] using hP),
+    (h (Q.under (𝓞 K)) inferInstance).1 (by simpa [Ideal.mem_comap] using hQ)]
 
 end IsCyclotomicExtension.Rat

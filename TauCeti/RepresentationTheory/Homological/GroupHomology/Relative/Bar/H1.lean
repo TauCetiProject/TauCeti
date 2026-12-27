@@ -153,6 +153,7 @@ lemma mk_eq_zero_of_commute {z g : G} (hz : z ∈ H) (h : Commute z g)
     obtain ⟨m, rfl⟩ := hM m
     simp [mk_apply_apply_of_commute hz h]
 
+variable (H) in
 /-- **The classes `[f n] ⊗ m` of a group acting trivially are additive in `n`.** If a group `N` acts
 trivially on `M` through a homomorphism `f : N →* G`, then `n ↦ ([f n] ⊗ ·)` is a homomorphism from
 `N` to the additive group of `k`-linear maps `M → H₁(G, H; M)`. -/
@@ -163,9 +164,10 @@ def mkHom {N : Type*} [Group N] (f : N →* G) (hf : ∀ n, M.ρ (f n) = 1) :
     refine congrArg _ (LinearMap.ext fun m ↦ ?_)
     rw [map_mul, mk_mul_apply, hf, one_apply_eq_self, LinearMap.add_apply]
 
+variable (H) in
 @[simp]
 lemma mkHom_apply {N : Type*} [Group N] (f : N →* G) (hf : ∀ n, M.ρ (f n) = 1) (n : N) :
-    mkHom f hf n = Multiplicative.ofAdd (mk H M (f n)) := (rfl)
+    mkHom H f hf n = Multiplicative.ofAdd (mk H M (f n)) := (rfl)
 
 /-- Two `k`-linear maps out of `H₁(G, H; M)` agree as soon as they agree on every class
 `[g] ⊗ m`. -/

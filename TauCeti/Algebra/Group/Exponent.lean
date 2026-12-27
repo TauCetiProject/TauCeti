@@ -8,17 +8,19 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.LinearAlgebra.FreeModule.ModN
-import Mathlib.GroupTheory.PGroup
+public import TauCeti.Algebra.Group.Coprime
 
 /-!
 # Multiplication by a natural number coprime to an exponent
 
 Let `M` be an additive group and `p` a natural number killing every element of `M`. Multiplication
 by a natural number `n` coprime to `p` is then **bijective**
-(`TauCeti.nsmul_right_bijective_of_coprime`), the case of Mathlib's `IsAddPGroup.nsmulEquiv` in
-which `p` itself kills every element. No finiteness and no commutativity are involved. Two coprime
-exponents therefore leave nothing (`TauCeti.subsingleton_of_forall_nsmul_eq_zero_of_coprime`), so a
-nontrivial group has at most one prime exponent (`TauCeti.eq_of_prime_forall_nsmul_eq_zero`).
+(`TauCeti.nsmul_right_bijective_of_coprime`): the Bézout decomposition
+`TauCeti.exists_zsmul_add_zsmul_eq_of_coprime` writes every `m` as `i • (n • m) + j • (p • m)`, the
+second summand vanishes, and the coefficient `i` is independent of `m`, so `m ↦ i • m` is a
+two-sided inverse. No finiteness and no commutativity are involved. Two coprime exponents therefore
+leave nothing (`TauCeti.subsingleton_of_forall_nsmul_eq_zero_of_coprime`), so a nontrivial group has
+at most one prime exponent (`TauCeti.eq_of_prime_forall_nsmul_eq_zero`).
 
 For a commutative `M` this computes the torsion subgroups and the reductions of `M` at every
 natural number at once. Away from the exponent, injectivity makes the torsion subgroup `M[n]` —
@@ -55,17 +57,22 @@ section AddGroup
 
 variable {M : Type*} [AddGroup M] {p q n : ℕ}
 
-/-- **Multiplication by a natural number coprime to an exponent is bijective**, for an exponent `p`
-killing every element of `M`. Mathlib's `IsAddPGroup.nsmulEquiv` is the version in which a power of
-`p` depending on the element kills it.
+/-- **Multiplication by a natural number coprime to an exponent is bijective.** If `p` kills every
+element of `M` and `n` is coprime to `p`, the Bézout decomposition
+`TauCeti.exists_zsmul_add_zsmul_eq_of_coprime` exhibits `m ↦ i • m` as a two-sided inverse of
+`m ↦ n • m`, because its `p`-multiple summand vanishes.
 
 Mathlib's `Nat.Coprime.nsmul_right_bijective` is the same conclusion from a different hypothesis,
 coprimality with `Nat.card M` for a finite `M`. The hypothesis here asks for no finiteness: an
 infinite `𝔽_p`-vector space is covered. -/
 theorem nsmul_right_bijective_of_coprime (hp : ∀ m : M, p • m = 0) (h : Nat.Coprime n p) :
-    Function.Bijective fun m : M ↦ n • m :=
-  have hM : IsAddPGroup p M := fun m ↦ ⟨1, by rw [pow_one, hp]⟩
-  (hM.nsmulEquiv h.symm).bijective
+    Function.Bijective fun m : M ↦ n • m := by
+  obtain ⟨i, j, hij⟩ := exists_zsmul_add_zsmul_eq_of_coprime (G := M) h
+  have key : ∀ m : M, i • (n • m) = m := fun m ↦ by
+    simpa only [hp m, smul_zero, add_zero] using hij m
+  refine ⟨fun x y hxy ↦ ?_, fun m ↦ ⟨i • m, ?_⟩⟩
+  · simpa only [key] using congrArg (fun z : M ↦ i • z) hxy
+  · simpa only [natCast_zsmul, key] using zsmul_comm m i (n : ℤ)
 
 /-- **Two coprime exponents leave nothing.** If coprime naturals `p` and `q` both kill every
 element of `M` then `M` is trivial: multiplication by `q` is bijective by

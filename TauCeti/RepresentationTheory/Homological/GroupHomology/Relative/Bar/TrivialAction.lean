@@ -83,7 +83,7 @@ lemma toTensor_mk (hH : H ≤ π.ker) (g : G) (m : M.V) :
 variable {π}
 
 private lemma ker_le_ker_mkHom (hker : π.ker = commutator G ⊔ H) :
-    π.ker ≤ (mkHom (H := H) (.id G) (isTrivial_def M.ρ)).ker :=
+    π.ker ≤ (mkHom H (.id G) (isTrivial_def M.ρ)).ker :=
   hker ▸ sup_le (Group.Abelianization.commutator_le_ker _) fun _ hh ↦
     by simp [MonoidHom.mem_ker, mk_eq_zero_of_mem hh]
 

@@ -10,11 +10,12 @@ public import Mathlib.RingTheory.ClassGroup.ExtendedHom
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Group.Primary.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimaryRay.Basic
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.Algebra.Group.Primary.Coprime
+import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Conjugation
-import TauCeti.NumberTheory.NumberField.AlgEquiv
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
+import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 
 /-!
 # The `p`-Hilbert class field
@@ -65,11 +66,14 @@ is `K` (`pHilbertClassField_zero`, `pHilbertClassField_one`).
   lies in `pHilbertClassField p K` exactly when its degree is a power of `p`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_pHilbertClassField`: every finite abelian
   `p`-extension of `K` unramified at every place embeds into `pHilbertClassField p K`.
+* `TauCeti.ClassFieldTheory.monoidHom_apply_eq_one_of_inertia_le_ker`: for odd `p`, a homomorphism
+  from `Gal(L/K)` to an abelian group, with values of `p`-power order and trivial on all inertia
+  groups, factors through the `p`-Hilbert class field.
 * `RingEquiv.apply_mem_pHilbertClassField_iff`: a ring automorphism of `H` restricting to an
   automorphism of `K` preserves `pHilbertClassField p K`, so every ring automorphism of `K` extends
   to it (`RingEquiv.exists_ringEquiv_pHilbertClassField_extends`).
-* `TauCeti.ClassFieldTheory.isGalois_pHilbertClassField`: if `K/F` is Galois, so is
-  `pHilbertClassField p K` over `F`.
+* `TauCeti.ClassFieldTheory.isGalois_of_algEquiv_pHilbertClassField`: if `K/F` is Galois, so is
+  the `p`-Hilbert class field of `K` over `F`.
 * `TauCeti.ClassFieldTheory.pHilbertClassArtinEquiv_conj`: the Artin isomorphism of the
   `p`-Hilbert class field carries the action of an automorphism of `K` on ideal classes to
   conjugation by any of its extensions to the `p`-Hilbert class field.
@@ -338,36 +342,68 @@ theorem nonempty_algHom_pHilbertClassField {L : Type*} [Field L] [NumberField L]
     (hfin : ∀ w : IsDedekindDomain.HeightOneSpectrum (𝓞 L),
       Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     [IsUnramifiedAtInfinitePlaces K L] : Nonempty (L →ₐ[K] pHilbertClassField p K) := by
-  let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  -- Replace `L` by its image in `Kˢ`, which lies in the Hilbert class field.
-  let g : L ≃ₐ[K] ι.fieldRange := ι.equivFieldRange
-  have hg : (algebraMap K ι.fieldRange).comp (RingEquiv.refl K : K →+* K) =
-      ((g : L ≃+* ι.fieldRange) : L →+* ι.fieldRange).comp (algebraMap K L) :=
-    RingHom.ext fun c ↦ (g.commutes c).symm
-  have : NumberField ι.fieldRange := .of_ringEquiv _ _ (g : L ≃+* ι.fieldRange)
-  have : IsAbelianGalois K ι.fieldRange := .of_algHom g.symm.toAlgHom
-  have hι : ι.fieldRange ≤ hilbertClassField K := by
-    simpa using (fieldRange_le_hilbertClassField_iff ι.fieldRange.val).2
-      ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff _ _ hg).1 hfin,
-        IsUnramifiedAtInfinitePlaces.of_equiv_equiv _ _ hg⟩
-  let j : L →ₐ[K] hilbertClassField K :=
-    (IntermediateField.inclusion hι).comp ι.equivFieldRange.toAlgHom
+  obtain ⟨j⟩ := nonempty_algHom_hilbertClassField hfin
   have hj : j.fieldRange ≤ pHilbertClassField p K :=
     le_pHilbertClassField_of_isPGroup (hL.of_equiv j.equivFieldRange.autCongr)
   exact ⟨(IntermediateField.inclusion hj).comp j.equivFieldRange.toAlgHom⟩
 
-variable (p K) in
-/-- **The `p`-Hilbert class field of a Galois extension `K/F` is Galois over `F`.** -/
-theorem isGalois_pHilbertClassField (F : Type*) [Field F] [Algebra F K] [IsGalois F K]
-    [Algebra F (pHilbertClassField p K)] [IsScalarTower F K (pHilbertClassField p K)] :
-    IsGalois F (pHilbertClassField p K) := by
-  refine (isGalois_iff_restrictNormalHom_surjective F K _).2 fun σ ↦ ?_
+/-- **Characters unramified at every place factor through the `p`-Hilbert class field.** Let `p` be
+an odd number and `L/K` a finite Galois extension containing the `p`-Hilbert class field `H` of `K`.
+A homomorphism from `Gal(L/K)` to an abelian group whose values have `p`-power order and which is
+trivial on every inertia group is trivial on `Gal(L/H)`. -/
+theorem monoidHom_apply_eq_one_of_inertia_le_ker {H L : Type*} [Field H] [Algebra K H]
+    (e : pHilbertClassField p K ≃ₐ[K] H) [Field L] [NumberField L] [Algebra K L] [Algebra H L]
+    [IsScalarTower K H L] [IsGalois K L] (hodd : Odd p) {A : Type*} [CommGroup A]
+    (φ : Gal(L/K) →* A) (hφ : ∀ σ, ∃ k, φ σ ^ p ^ k = 1)
+    (hinertia : ∀ w : IsDedekindDomain.HeightOneSpectrum (𝓞 L), w.asIdeal.inertia Gal(L/K) ≤ φ.ker)
+    {σ : Gal(L/K)} (hσ : ∀ x : H, σ (algebraMap H L x) = algebraMap H L x) : φ σ = 1 := by
+  -- `E` is the abelian extension of `K` cut out by `φ`.
+  let E := IntermediateField.fixedField φ.ker
+  have hE : (AlgEquiv.restrictNormalHom E : Gal(L/K) →* Gal(E/K)).ker = φ.ker := by
+    rw [IntermediateField.restrictNormalHom_ker, IntermediateField.fixingSubgroup_fixedField]
+  let e' : Gal(E/K) ≃* φ.range :=
+    (IsGalois.normalAutEquivQuotient φ.ker).symm.trans (QuotientGroup.quotientKerEquivRange φ)
+  have : IsAbelianGalois K E := IntermediateField.isAbelianGalois_fixedField_ker φ
+  have hpgroup : IsPGroup p Gal(E/K) := fun τ ↦ by
+    obtain ⟨σ, hσ⟩ := (e' τ).property
+    obtain ⟨k, hk⟩ := hφ σ
+    exact ⟨k, e'.injective (Subtype.ext (by simp [← hσ, hk]))⟩
+  have hoddE : Odd (Module.finrank K E) := by
+    obtain ⟨m, hm⟩ := hpgroup.exists_card_dvd_pow
+    rw [← IsGalois.card_aut_eq_finrank]
+    exact hodd.pow.of_dvd_nat hm
+  have : IsUnramifiedAtInfinitePlaces K E := IsUnramifiedAtInfinitePlaces_of_odd_finrank hoddE
+  obtain ⟨j⟩ := nonempty_algHom_pHilbertClassField hpgroup fun w ↦ by
+    -- The inertia groups of `E/K` are the images of those of `L/K`.
+    obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (w.asIdeal.primesOver (𝓞 L)))
+    have hQ := hinertia ⟨Q, inferInstance, Ideal.ne_bot_of_liesOver_of_ne_bot w.ne_bot Q⟩
+    rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot, Ideal.over_def Q w.asIdeal,
+      ← Ideal.map_inertia_restrictNormalHom, Subgroup.map_eq_bot_iff, hE]
+    exact hQ
+  -- `E` is the image of an embedding through `H`, so `σ` fixes it.
+  rw [← MonoidHom.mem_ker, ← hE, IntermediateField.restrictNormalHom_ker,
+    IntermediateField.mem_fixingSubgroup_iff]
+  intro x hx
+  rw [← AlgHom.fieldRange_of_normal
+    ((IsScalarTower.toAlgHom K H L).comp ((e : _ →ₐ[K] H).comp j))] at hx
+  obtain ⟨y, rfl⟩ := hx
+  exact hσ _
+
+/-- **The `p`-Hilbert class field of a Galois extension `K/F` is Galois over `F`**, for any
+realization `H` of it. -/
+theorem isGalois_of_algEquiv_pHilbertClassField {F H : Type*} [Field F] [Algebra F K] [IsGalois F K]
+    [Field H] [Algebra K H] [Algebra F H] [IsScalarTower F K H]
+    (e : pHilbertClassField p K ≃ₐ[K] H) : IsGalois F H := by
+  have : IsGalois K H := .of_algEquiv e
+  refine (isGalois_iff_restrictNormalHom_surjective F K H).2 fun σ ↦ ?_
   obtain ⟨τ, hτ⟩ := RingEquiv.exists_ringEquiv_pHilbertClassField_extends (σ : K ≃+* K) p
-  refine ⟨.ofCommutes τ fun x ↦ ?_, AlgEquiv.ext fun x ↦
-    (algebraMap K (pHilbertClassField p K)).injective ?_⟩
-  · rw [IsScalarTower.algebraMap_apply F K, hτ]
-    simp
-  · exact (AlgEquiv.restrictNormal_commutes _ K x).trans (hτ x)
+  have hτ' (x : K) : e (τ (e.symm (algebraMap K H x))) = algebraMap K H (σ x) := by
+    rw [e.symm.commutes, hτ, e.commutes, AlgEquiv.coe_toRingEquiv]
+  refine ⟨.ofCommutes (((e.symm : H ≃+* _).trans τ).trans (e : _ ≃+* H)) fun x ↦ ?_,
+    AlgEquiv.ext fun x ↦ (algebraMap K H).injective ?_⟩
+  · rw [IsScalarTower.algebraMap_apply F K H]
+    exact (hτ' _).trans (by rw [σ.commutes])
+  · exact (AlgEquiv.restrictNormal_commutes _ K x).trans (hτ' x)
 
 /-- **Equivariance of the Artin isomorphism of the `p`-Hilbert class field.** Let `σ` be a ring
 automorphism of the `p`-Hilbert class field restricting to a ring automorphism `τ` of `K`, which
