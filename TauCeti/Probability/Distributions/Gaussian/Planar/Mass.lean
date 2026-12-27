@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Cdf.Hypograph
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
-# Gaussian masses of planar hypographs
+# Gaussian masses of planar sets and hypographs
+
+The standard Gaussian mass of a measurable planar set is the integral of the Gaussian masses
+of its vertical sections against the standard normal density.
 
 For a Gaussian horizontal law and any vertical probability law, the mass below a profile
 is the integral of its vertical cdf against the horizontal Gaussian density. For a profile
@@ -35,6 +40,19 @@ open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
 
 namespace TauCeti.Probability
+
+/-- The Gaussian mass of a measurable planar set is the integral of the Gaussian masses
+of its vertical sections against the standard normal density. -/
+theorem _root_.MeasurableSet.stdGaussian_fin_two_eq_lintegral
+    {A : Set (EuclideanSpace ℝ (Fin 2))} (hA : MeasurableSet A) :
+    stdGaussian _ A = ∫⁻ x, gaussianPDF 0 1 x *
+      gaussianReal 0 1 {y | !₂[x, y] ∈ A} := by
+  have hp := measurePreserving_toLp_prod_gaussianReal
+  rw [← hp.measure_preimage hA.nullMeasurableSet, Measure.prod_apply (hp.measurable hA)]
+  nth_rw 1 [gaussianReal_of_var_ne_zero 0 one_ne_zero]
+  rw [lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _)
+    (measurable_measure_prodMk_left (hp.measurable hA))]
+  rfl
 
 /-- The mass of a hypograph over any measurable horizontal domain, for a Gaussian horizontal
 law with nonzero variance and any vertical probability law. The profile only needs to be
@@ -59,24 +77,8 @@ theorem measureReal_prod_gaussianReal_even_hypograph {v : ℝ≥0} (hv : v ≠ 0
     ((gaussianReal 0 v).prod ν).real {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} =
       2 * ∫ t in 0..w, cdf ν (f t) * gaussianPDFReal 0 v t := by
   rw [measureReal_prod_gaussianReal_hypograph hv measurableSet_Ioo hf]
-  calc
-    (∫ t in Ioo (-w) w, cdf ν (f t) * gaussianPDFReal 0 v t) =
-        ∫ t in Ioo (-w) w, cdf ν (f |t|) * gaussianPDFReal 0 v t := by
-      refine integral_congr_ae (heven.mono fun t ht ↦ ?_)
-      rcases le_total 0 t with ht0 | ht0
-      · simp only [abs_of_nonneg ht0]
-      · simp only [abs_of_nonpos ht0, ht]
-    _ = ∫ t in (-w)..w, cdf ν (f |t|) * gaussianPDFReal 0 v t := by
-      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
-    _ = 2 * ∫ t in 0..w, cdf ν (f |t|) * gaussianPDFReal 0 v t := by
-      simpa only [two_smul, two_mul] using intervalIntegral.integral_eq_two_smul_of_even
-        (ae_of_all _ fun t ↦ by rw [abs_neg, gaussianPDFReal_zero_neg]) w
-    _ = _ := by
-      congr 1
-      apply intervalIntegral.integral_congr
-      intro t ht
-      rw [uIcc_of_le hw] at ht
-      simp only [abs_of_nonneg ht.1]
+  exact setIntegral_Ioo_eq_two_smul_of_even hw
+    (heven.mono fun t ht ↦ by simp only [ht, gaussianPDFReal_zero_neg])
 
 /-- Filling all vertical lines over `(-x,x)` in an even hypograph over `(-w,w)`
 leaves the central strip mass and twice the outer profile integral, for a centered Gaussian
