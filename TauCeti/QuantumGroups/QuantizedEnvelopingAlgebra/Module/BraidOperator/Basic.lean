@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.QuantumGroups.QuantumInteger.Injective
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
@@ -238,10 +237,11 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
   have hbinom : quantumBinomial (q ^ D.symmetrizer i) (b + d) b =
       quantumBinomial (q ^ D.symmetrizer i) (a + m) d := by
     rw [← quantumBinomial_symm _ (show d ≤ a + m by omega), show a + m - d = b by omega, hb]
-  rw [hE, smul_comm _ (quantumBinomial _ (c + m) c), smul_comm _ (quantumBinomial _ (c + m) c),
-    quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul i (n := m)
+  rw [hE]
+  simp only [smul_comm (quantumDividedPower _ _ _) (_ : K)]
+  rw [quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul i (n := m)
       (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring) (by omega),
-    hbinom, smul_smul, mul_assoc]
+    hbinom, smul_smul (M := K), mul_assoc]
 
 include hgen in
 /-- The term `(a, c)` of `moduleBraidOperator_eq_sum` on a string vector `Fᵢ^(n) u` is a multiple of

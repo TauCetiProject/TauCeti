@@ -17,7 +17,8 @@ import Mathlib.Tactic
 This file develops the symmetric quantum integers associated to a generic nonzero parameter
 in a field.  Besides the quotient definition, it provides a denominator-free Laurent sum,
 the sign and three-term recurrence identities, and the nonvanishing result needed for the
-ladder coefficients of generic rank-one quantum-group representations.
+ladder coefficients of generic rank-one quantum-group representations.  At a generic parameter the
+quantum integers `[n]_q` with `n : ℕ` are pairwise distinct.
 
 The predicate `TauCeti.IsGenericQuantumParameter` (nonzero and not a root of unity) is defined in
 any monoid with zero, and each of its lemmas assumes only the cancellation, inverses or
@@ -381,6 +382,30 @@ theorem quantumInteger_ne_zero {q : K} (hq : IsGenericQuantumParameter q) {r : �
     (hr : r ≠ 0) : quantumInteger q r ≠ 0 := by
   rw [ne_eq, quantumInteger_eq_zero_iff hq.ne_zero]
   exact fun h => hr (by have := hq.zpow_injective (h.trans (zpow_zero q).symm); omega)
+
+/-- For generic `q`, the quantum integers `[n]_q` with `n : ℕ` are pairwise distinct, in every
+characteristic. For integers `r` this fails in characteristic two, where `[-r]_q = -[r]_q = [r]_q`.
+-/
+theorem IsGenericQuantumParameter.quantumInteger_natCast_injective {q : K}
+    (hq : IsGenericQuantumParameter q) :
+    Function.Injective fun n : ℕ => quantumInteger q n := by
+  intro a b h
+  have hq0 := hq.ne_zero
+  have h1 : q ^ a - q⁻¹ ^ a = q ^ b - q⁻¹ ^ b := by
+    rw [← sub_inv_mul_quantumInteger_natCast, ← sub_inv_mul_quantumInteger_natCast]
+    exact congrArg _ h
+  -- `(q ^ a - q ^ b) (q ^ (a + b) + 1) = 0`
+  have h2 : (q ^ a - q ^ b) * (q ^ (a + b) + 1) = 0 := by
+    have ha : q ^ a * q⁻¹ ^ a = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
+    have hb : q ^ b * q⁻¹ ^ b = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
+    rw [pow_add]
+    linear_combination q ^ a * q ^ b * h1 + q ^ b * ha - q ^ a * hb
+  rcases mul_eq_zero.mp h2 with h3 | h3
+  · exact hq.pow_injective (sub_eq_zero.mp h3)
+  · have h4 : q ^ ((a + b) * 2) = q ^ 0 := by
+      rw [pow_mul, eq_neg_of_add_eq_zero_left h3, neg_one_sq, pow_zero]
+    have := hq.pow_injective h4
+    omega
 
 section Map
 

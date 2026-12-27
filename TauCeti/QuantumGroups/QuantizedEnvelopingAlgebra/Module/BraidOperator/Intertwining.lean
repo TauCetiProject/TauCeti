@@ -93,24 +93,26 @@ theorem moduleBraidOperator_f_smul_self (m : M) :
   refine moduleBraidOperator_smul_eq_of_forall_string hM hgen (fun lam u n m hu he hnm => ?_) m
   -- `Fᵢ Fᵢ^(n) = [n + 1] Fᵢ^(n + 1)`
   rw [← mul_smul, mul_quantumDividedPower_self _ (quantumFactorial_ne_zero hgen _), smul_assoc,
-    map_smul]
-  rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he hnm, neg_smul, mul_smul,
-    smul_comm (e D q i)]
+    map_smul, moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he hnm, neg_smul, mul_smul]
   rcases m with _ | m
   · have h0 := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
       (hM.exists_pow_f_smul_eq_zero rfl u) (n := n + 1) (by omega) (q ^ D.symmetrizer i)
     simp [h0, he]
-  · have h1 : D.pairing lam (D.coroot i) - m = (n : ℤ) + 1 := by rw [hnm]; push_cast; ring
-    rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n + 1) (m := m)
-      (by rw [hnm]; push_cast; ring),
-      e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i hu he
-        (quantumFactorial_ne_zero hgen _), h1, smul_comm (simpleKInv D q i),
-      smul_comm (simpleKInv D q i), simpleKInv_smul_of_mem_weightSpace
-        (quantumDividedPower_f_smul_mem_weightSpace hu i m _),
-      D.pairing_sub_nsmul_root_coroot_self, hnm, smul_smul, smul_smul, smul_smul, ← neg_smul]
+  · -- `T Fᵢ^(n + 1) u`, `Eᵢ Fᵢ^(m + 1) u` and `Kᵢ⁻¹ Fᵢ^(m) u` are multiples of `Fᵢ^(m) u`.
+    have hT := moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n + 1) (m := m)
+      (by rw [hnm]; push_cast; ring)
+    have hE := e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i hu he
+      (quantumFactorial_ne_zero hgen (m + 1))
+    have hK := simpleKInv_smul_of_mem_weightSpace
+      (quantumDividedPower_f_smul_mem_weightSpace hu i m (q ^ D.symmetrizer i)) i
+    rw [show D.pairing lam (D.coroot i) - m = (n : ℤ) + 1 by rw [hnm]; push_cast; ring] at hE
+    rw [D.pairing_sub_nsmul_root_coroot_self, hnm,
+      show -((n : ℤ) + (m + 1 : ℕ) - 2 * m) = (m : ℤ) - (n + 1 : ℕ) by push_cast; ring] at hK
+    -- Collect the scalars.
+    simp only [hT, hE, hK, smul_comm (e D q i) (_ : K), smul_comm (simpleKInv D q i) (_ : K),
+      smul_smul (M := K), ← neg_smul]
     congr 1
-    rw [← zpow_sub_mul_pow_mul_add_one hgen.ne_zero m (n + 1),
-      show -((n : ℤ) + (m + 1 : ℕ) - 2 * m) = (m : ℤ) - (n + 1 : ℕ) by push_cast; ring]
+    rw [← zpow_sub_mul_pow_mul_add_one hgen.ne_zero m (n + 1)]
     ring
 
 /-- `Tᵢ (Eᵢ m) = -FᵢKᵢ Tᵢ m`, for `M` integrable along `i` and `qᵢ` generic. -/
@@ -119,22 +121,28 @@ theorem moduleBraidOperator_e_smul_self (m : M) :
     moduleBraidOperator D q M i hM hgen (e D q i • m) =
       -(f D q i * simpleK D q i) • moduleBraidOperator D q M i hM hgen m := by
   refine moduleBraidOperator_smul_eq_of_forall_string hM hgen (fun lam u n m hu he hnm => ?_) m
-  rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he hnm, neg_smul, mul_smul,
-    smul_comm (simpleK D q i), simpleK_smul_of_mem_weightSpace
-      (quantumDividedPower_f_smul_mem_weightSpace hu i m _),
-    D.pairing_sub_nsmul_root_coroot_self, hnm]
-  -- `Fᵢ Fᵢ^(m) = [m + 1] Fᵢ^(m + 1)`
-  rw [smul_comm (f D q i), smul_comm (f D q i), ← mul_smul (f D q i) (quantumDividedPower _ _ m),
-    mul_quantumDividedPower_self _ (quantumFactorial_ne_zero hgen _), smul_assoc]
+  -- `Kᵢ Fᵢ^(m) u` is a multiple of `Fᵢ^(m) u`, and `Fᵢ Fᵢ^(m) = [m + 1] Fᵢ^(m + 1)`.
+  have hK := simpleK_smul_of_mem_weightSpace
+    (quantumDividedPower_f_smul_mem_weightSpace hu i m (q ^ D.symmetrizer i)) i
+  have hF : f D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u =
+      quantumInteger (q ^ D.symmetrizer i) (m + 1) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m + 1) • u := by
+    rw [← mul_smul, mul_quantumDividedPower_self _ (quantumFactorial_ne_zero hgen _), smul_assoc]
+  rw [D.pairing_sub_nsmul_root_coroot_self, hnm] at hK
+  rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he hnm, neg_smul, mul_smul]
+  simp only [hK, hF, smul_comm (simpleK D q i) (_ : K), smul_comm (f D q i) (_ : K)]
   rcases n with _ | n
   · have h0 := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
       (hM.exists_pow_f_smul_eq_zero rfl u) (n := m + 1) (by omega) (q ^ D.symmetrizer i)
     simp [h0, he]
-  · have h1 : D.pairing lam (D.coroot i) - n = (m : ℤ) + 1 := by rw [hnm]; push_cast; ring
-    rw [e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i hu he
-      (quantumFactorial_ne_zero hgen _), h1, map_smul,
-      moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n) (m := m + 1)
-        (by rw [hnm]; push_cast; ring), smul_smul, smul_smul, smul_smul, ← neg_smul]
+  · -- `Eᵢ Fᵢ^(n + 1) u` is a multiple of `Fᵢ^(n) u`, and `T Fᵢ^(n) u` of `Fᵢ^(m + 1) u`.
+    have hT := moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n) (m := m + 1)
+      (by rw [hnm]; push_cast; ring)
+    have hE := e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i hu he
+      (quantumFactorial_ne_zero hgen (n + 1))
+    rw [show D.pairing lam (D.coroot i) - n = (m : ℤ) + 1 by rw [hnm]; push_cast; ring] at hE
+    -- Collect the scalars.
+    simp only [hE, map_smul, hT, smul_smul (M := K), ← neg_smul]
     congr 1
     rw [mul_comm (m + 1) (n + 1), ← zpow_sub_mul_pow_mul_add_one hgen.ne_zero (n + 1) m,
       show ((n + 1 : ℕ) : ℤ) + m - 2 * m = (n + 1 : ℕ) - m by ring]
@@ -246,7 +254,7 @@ private theorem moduleBraidOperator_e_smul_of_e_smul_eq_zero {j : ι} (hij : i �
       quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul i (n := m)
         (k := s) (quantumFactorial_ne_zero hgen _) (hws.mem_weightSpace s) (hws.e_smul_eq_zero s)
         (by rw [← hm, add_comm]) (by omega)]
-    simp only [smul_smul]
+    simp only [smul_smul (M := K)]
     congr 1
     rw [show (r : ℤ) * (D.cartan i j + N - 1) = -r by rw [hNc]; ring]
     ring
