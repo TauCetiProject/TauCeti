@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Kaehler.Pushout
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 
@@ -28,10 +29,8 @@ The proof reduces to the affine opens `p⁻¹ U ∩ q⁻¹ V` of `P`, for `U` an
 
 * `AlgebraicGeometry.Scheme.Modules.bijective_app_biprod_desc_iff`: sections of a morphism out of a
   direct sum.
-* `CategoryTheory.IsPullback.isAffineOpen_preimage_inf_preimage`: over an affine base,
-  `p⁻¹ U ∩ q⁻¹ V` is affine if `U` and `V` are.
-* `CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE`: its coordinate ring is
-  the pushout of the coordinate rings of `U` and `V`.
+* `CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE`: the coordinate ring of
+  `p⁻¹ U ∩ q⁻¹ V` is the pushout of the coordinate rings of `U` and `V`.
 * `CategoryTheory.IsPullback.isIso_biprod_desc_cotangentMap`: the decomposition of `Ω_{P/R}`.
 
 ## References
@@ -68,17 +67,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.bijective_app_biprod_desc_iff {X
 
 variable {X Y P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y}
 
-/-- In a fibre product over an affine scheme, the intersection of the inverse images of an affine
-open of each factor is affine. -/
-theorem _root_.CategoryTheory.IsPullback.isAffineOpen_preimage_inf_preimage {S : Scheme.{u}}
-    [IsAffine S] {f : X ⟶ S} {g : Y ⟶ S} (H : IsPullback p q f g) {U : X.Opens} {V : Y.Opens}
-    (hU : IsAffineOpen U) (hV : IsAffineOpen V) : IsAffineOpen (p ⁻¹ᵁ U ⊓ q ⁻¹ᵁ V) := by
-  have : IsAffine _ := hU
-  have : IsAffine _ := hV
-  have : IsAffine _ := isAffineOpen_top S
-  exact .of_isIso (Scheme.Hom.isPullback_resLE H (US := ⊤) (UT := V) (UX := U)
-    le_top le_top rfl).isoPullback.hom
-
 variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   (H : IsPullback p q (X ↘ Spec (.of R)) (Y ↘ Spec (.of R)))
 
@@ -104,7 +92,8 @@ theorem _root_.CategoryTheory.IsPullback.isIso_biprod_desc_cotangentMap [P.Over 
     IsIso (biprod.desc (cotangentMap R p) (cotangentMap R q)) := by
   let W (i : X.affineOpens × Y.affineOpens) : P.Opens := p ⁻¹ᵁ i.1.val ⊓ q ⁻¹ᵁ i.2.val
   have hW (i) : IsAffineOpen (W i) :=
-    H.isAffineOpen_preimage_inf_preimage i.1.property i.2.property
+    H.isAffineOpen_preimage_inf_preimage (isAffineOpen_top _) i.1.property i.2.property le_top
+      le_top
   have hcover : ⨆ i, W i = ⊤ := by
     refine top_le_iff.mp fun x _ ↦ ?_
     obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := p x) trivial
