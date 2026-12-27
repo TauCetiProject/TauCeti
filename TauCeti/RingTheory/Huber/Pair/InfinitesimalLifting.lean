@@ -14,6 +14,8 @@ import TauCeti.RingTheory.Huber.ClosedSubmodule
 import TauCeti.RingTheory.Huber.FiniteModuleTopology
 import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.RingTheory.Huber.Pair.Finite.MonicRelation
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Complete
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 import TauCeti.RingTheory.Unramified.Diagonal
 import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Ring.Ideal
@@ -53,7 +55,7 @@ finiteness condition (locally of finite type, respectively of finite presentatio
 * `TauCeti.Huber.Pair.Hom.isFormallyUnramified_of_formallyUnramified`: a morphism with formally
   unramified ring map is formally unramified.
 * `TauCeti.Huber.Pair.Hom.IsFinite.isFormallyUnramified_iff`: the converse holds for finite
-  morphisms of complete Hausdorff Huber pairs over a noetherian Tate ring.
+  morphisms from a complete Hausdorff noetherian Tate pair to a Hausdorff Huber pair.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.isFormallyEtale`: finite étale morphisms of Huber pairs are
   formally étale.
 * `TauCeti.Huber.Pair.Hom.isFormallyUnramified_ofDiscrete_iff`,
@@ -209,7 +211,7 @@ theorem isFormallyUnramified_quotientHom (J : Ideal B) : (quotientHom T J).IsFor
 unramified. -/
 theorem isFormallyUnramified_of_formallyUnramified (hφ : φ.toRingHom.FormallyUnramified) :
     φ.IsFormallyUnramified :=
-  fun _ _ _ _ _ _ _ _ _ _ _ hI _ _ ↦ eq_of_sqZero_quotient_of_formallyUnramified hφ hI
+  fun _ _ _ _ _ _ _ _ _ _ _ hI _ _ ↦ eq_of_isNilpotent_of_formallyUnramified hφ ⟨2, hI⟩
 
 section Comp
 
@@ -307,14 +309,19 @@ open KaehlerDifferential TensorProduct
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsTateRing A] [IsNoetherianRing A] [CompleteSpace A] [T2Space A]
-  {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-  [IsHuberRing B] [CompleteSpace B] [T2Space B] {S : Pair A} {T : Pair B} {φ : Hom S T}
+  {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [T2Space B]
+  {S : Pair A} {T : Pair B} {φ : Hom S T}
 
-/-- **The finite comparison.** A finite morphism of complete Hausdorff Huber pairs over a
-noetherian Tate ring is formally unramified if and only if its ring map is formally unramified. -/
+/-- **The finite comparison.** Let `A` be a complete Hausdorff noetherian Tate ring and `B` a
+Hausdorff Huber ring. A finite morphism `(A, A⁺) → (B, B⁺)` of Huber pairs is formally unramified if
+and only if its ring map is formally unramified. The completeness of `B` follows from finiteness. -/
 theorem IsFinite.isFormallyUnramified_iff (hφ : φ.IsFinite) :
     φ.IsFormallyUnramified ↔ φ.toRingHom.FormallyUnramified := by
   refine ⟨fun h ↦ ?_, isFormallyUnramified_of_formallyUnramified⟩
+  let _ : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
+  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace B :=
+    hφ.isTopologicallyFiniteType.isTopologicallyFiniteType_toRingHom.completeSpace
   let _ := φ.toRingHom.toAlgebra
   have : Module.Finite A B := hφ.finite
   have : ContinuousSMul A B := continuousSMul_of_algebraMap A B φ.continuous_toRingHom
@@ -333,7 +340,7 @@ theorem IsFinite.isFormallyUnramified_iff (hφ : φ.IsFinite) :
   have : T2Space C := IsTateRing.t2Space_moduleTopology (A := A) (M := C)
   have : IsNoetherianRing C := IsNoetherianRing.of_finite A C
   have hlift (f : B →ₐ[A] C) : ∃ g : Hom T (S.finiteAlgebra C), g.toRingHom = f.toRingHom :=
-    Hom.exists_hom_of_finite hφ.finite ‹_› hφ.isIntegral_plus (finiteAlgebra.algebraHom S C)
+    Hom.exists_hom_of_isModuleTopology ‹_› hφ.isIntegral_plus (finiteAlgebra.algebraHom S C)
       f.toRingHom (f.comp_algebraMap.trans (finiteAlgebra.algebraHom_toRingHom ..).symm)
   let f₁ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeLeft
   let f₂ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeRight

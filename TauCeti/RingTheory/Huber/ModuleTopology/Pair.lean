@@ -49,10 +49,10 @@ is `TauCeti.t2Space_moduleTopology_of_projective`.
 * `TauCeti.Huber.Pair.Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra`: a morphism of Huber pairs is
   finite étale exactly when it is the structure morphism of the Huber pair of a finite étale
   algebra.
-* `TauCeti.Huber.Pair.Hom.exists_hom_of_finite`: let `φ : (A, A⁺) → (B, B⁺)` be a morphism of
-  Huber pairs such that `B` is a finite `A`-module with its natural topology and `B⁺` is integral
-  over the image of `A⁺`. Then every ring map out of `B` that is compatible with morphisms of Huber
-  pairs out of `(A, A⁺)` is itself a morphism of Huber pairs.
+* `TauCeti.Huber.Pair.Hom.exists_hom_of_isModuleTopology`: let `φ : (A, A⁺) → (B, B⁺)` be a
+  morphism of Huber pairs such that `B` carries its natural topology as an `A`-module and `B⁺` is
+  integral over the image of `A⁺`. Then every ring map out of `B` that is compatible with morphisms
+  of Huber pairs out of `(A, A⁺)` is itself a morphism of Huber pairs.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.exists_hom`: every ring map out of the target of a finite
   étale morphism of Huber pairs that is compatible with morphisms of Huber pairs out of the source
   is itself a morphism of Huber pairs.
@@ -71,6 +71,33 @@ public section
 namespace TauCeti.Huber.Pair
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+
+section Under
+
+variable {S : Pair A} {B : Type*} [CommRing B] {D : Type*} [CommRing D] [TopologicalSpace D]
+  [IsTopologicalRing D] [IsHuberRing D] {V : Pair D}
+
+/-- If `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs and the `A`-algebra `B` carries its
+natural topology as an `A`-module, every ring map `ψ : B → D` that restricts to `χ` on `A` is
+continuous. -/
+theorem Hom.continuous_of_isModuleTopology [Algebra A B] [TopologicalSpace B]
+    [IsModuleTopology A B] (χ : Hom S V) (ψ : B →+* D)
+    (hψ : ψ.comp (algebraMap A B) = χ.toRingHom) : Continuous ψ := by
+  let _ : Algebra A D := χ.toRingHom.toAlgebra
+  have : ContinuousSMul A D := continuousSMul_of_algebraMap A D χ.continuous_toRingHom
+  let f : B →ₐ[A] D := { ψ with commutes' := RingHom.congr_fun hψ }
+  exact IsModuleTopology.continuous_of_linearMap f.toLinearMap
+
+/-- If `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs and `ψ ∘ g = χ` for ring maps
+`g : A → B` and `ψ : B → D`, then `ψ` sends the elements of `B` that are integral over `g(A⁺)` into
+`D⁺`, because `D⁺` is integrally closed in `D`. -/
+theorem Hom.map_mem_plus_of_isIntegral (χ : Hom S V) {g : A →+* B} (ψ : B →+* D)
+    (hψ : ψ.comp g = χ.toRingHom) {b : B} (hb : IsIntegral (S.plus.map g) b) : ψ b ∈ V.plus := by
+  refine χ.mem_plus_of_isIntegral (hb.map_of_comp_eq (ψ.restrict _ _ ?_) ψ rfl)
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨a, ha, (RingHom.congr_fun hψ a).symm⟩
+
+end Under
 
 section FiniteAlgebra
 
@@ -135,13 +162,9 @@ noncomputable def finiteAlgebra.lift (χ : Hom S V) (hχ : χ.toRingHom = algebr
     (f : B →ₐ[A] D) : Hom (S.finiteAlgebra B) V where
   toRingHom := f.toRingHom
   continuous_toRingHom :=
-    have : ContinuousSMul A D := continuousSMul_of_algebraMap A D (hχ ▸ χ.continuous_toRingHom)
-    IsModuleTopology.continuous_of_linearMap f.toLinearMap
-  map_mem_plus b hb := by
-    have := V.isRingOfIntegralElements.isIntegrallyClosedIn
-    refine (Subring.integralClosure_subring_le_iff (T := V.plus.comap f.toRingHom)).mpr ?_ hb
-    rintro _ ⟨a, ha, rfl⟩
-    simpa [← hχ] using χ.map_mem_plus a ha
+    χ.continuous_of_isModuleTopology f.toRingHom (f.comp_algebraMap.trans hχ.symm)
+  map_mem_plus _ hb :=
+    χ.map_mem_plus_of_isIntegral f.toRingHom (f.comp_algebraMap.trans hχ.symm) hb
 
 /-- The underlying map of `finiteAlgebra.lift χ hχ f` is `f`. -/
 @[simp]
@@ -241,29 +264,21 @@ theorem Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra [Algebra A B] {φ : Hom S 
       Hom.ext (h.trans (finiteAlgebra.algebraHom_toRingHom S B).symm)
     exact finiteAlgebra.isFiniteEtale_algebraHom S B
 
-/-- **Ring maps out of a finite algebra are morphisms of Huber pairs.** Let
-`φ : (A, A⁺) → (B, B⁺)` be a morphism of Huber pairs such that `B` is a finite `A`-module with its
-natural topology and every element of `B⁺` is integral over `φ(A⁺)`. If `χ : (A, A⁺) → (D, D⁺)` is
-a morphism of Huber pairs, every ring map `ψ : B → D` with `ψ ∘ φ = χ` is a morphism of Huber pairs
-`(B, B⁺) → (D, D⁺)`. -/
-theorem Hom.exists_hom_of_finite {φ : Hom S T} (hfin : φ.toRingHom.Finite)
+/-- **Ring maps out of an algebra with the module topology are morphisms of Huber pairs.** Let
+`φ : (A, A⁺) → (B, B⁺)` be a morphism of Huber pairs such that `B` carries its natural topology as
+an `A`-module and every element of `B⁺` is integral over `φ(A⁺)`. If `χ : (A, A⁺) → (D, D⁺)` is a
+morphism of Huber pairs, every ring map `ψ : B → D` with `ψ ∘ φ = χ` is a morphism of Huber pairs
+`(B, B⁺) → (D, D⁺)`. No finiteness of `B` is needed. -/
+theorem Hom.exists_hom_of_isModuleTopology {φ : Hom S T}
     (htop : letI := φ.toRingHom.toAlgebra; IsModuleTopology A B)
     (hplus : ∀ b ∈ T.plus, IsIntegral (S.plus.map φ.toRingHom) b) {D : Type*} [CommRing D]
     [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D] {V : Pair D} (χ : Hom S V)
     (ψ : B →+* D) (hψ : ψ.comp φ.toRingHom = χ.toRingHom) :
-    ∃ ψ' : Hom T V, ψ'.toRingHom = ψ := by
-  let := φ.toRingHom.toAlgebra
-  let := χ.toRingHom.toAlgebra
-  have hφA : algebraMap A B = φ.toRingHom := RingHom.algebraMap_toAlgebra _
-  have hχA : algebraMap A D = χ.toRingHom := RingHom.algebraMap_toAlgebra _
-  have : Module.Finite A B := hfin
-  have : IsModuleTopology A B := htop
-  -- `ψ` is a lift out of the Huber pair of the finite algebra `B`, whose plus ring contains `B⁺`
-  let ψ' := finiteAlgebra.lift (B := B) χ hχA.symm
-    { ψ with commutes' := fun a ↦ by simpa [hφA, hχA] using congrArg (· a) hψ }
-  refine ⟨⟨ψ, ψ'.continuous_toRingHom, fun b hb ↦ ψ'.map_mem_plus b ?_⟩, rfl⟩
-  rw [mem_finiteAlgebra_plus, hφA]
-  exact hplus b hb
+    ∃ ψ' : Hom T V, ψ'.toRingHom = ψ :=
+  letI := φ.toRingHom.toAlgebra
+  haveI := htop
+  ⟨⟨ψ, χ.continuous_of_isModuleTopology ψ hψ,
+    fun b hb ↦ χ.map_mem_plus_of_isIntegral ψ hψ (hplus b hb)⟩, rfl⟩
 
 /-- **Universal property of a finite étale morphism of Huber pairs.** If `φ : (A, A⁺) → (B, B⁺)` is
 finite étale and `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs, every ring map `ψ : B → D`
@@ -272,7 +287,7 @@ theorem Hom.IsFiniteEtale.exists_hom {φ : Hom S T} (hφ : φ.IsFiniteEtale) {D 
     [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D] {V : Pair D} (χ : Hom S V)
     (ψ : B →+* D) (hψ : ψ.comp φ.toRingHom = χ.toRingHom) :
     ∃ ψ' : Hom T V, ψ'.toRingHom = ψ :=
-  Hom.exists_hom_of_finite hφ.finite hφ.isModuleTopology
+  Hom.exists_hom_of_isModuleTopology hφ.isModuleTopology
     (fun b hb ↦ by rwa [hφ.plus_eq] at hb) χ ψ hψ
 
 end FiniteEtale
