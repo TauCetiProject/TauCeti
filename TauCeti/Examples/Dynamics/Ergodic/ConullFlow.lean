@@ -131,9 +131,12 @@ translation by exchanging the points `0` and `1`. -/
 theorem exists_conullFlow_ae_eq_translation_forall_exists_ne :
     ∃ Φ : ConullFlow (volume : Measure ℝ), Φ.carrier = univ ∧
       (∀ t, Φ.timeMap t =ᵐ[volume] (t + ·)) ∧ ∀ x, ∃ t, Φ.timeMap t x ≠ t + x := by
-  let σ : ℝ ≃ᵐ ℝ := MeasurableEquiv.ofInvolutive (Equiv.swap 0 1) (Equiv.swap_apply_self 0 1)
-    (Measurable.ite (measurableSet_singleton 0) measurable_const
-      (Measurable.ite (measurableSet_singleton 1) measurable_const measurable_id))
+  have hswap : Measurable (Equiv.swap (0 : ℝ) 1) := by
+    rw [funext (Equiv.swap_apply_def (0 : ℝ) 1)]
+    exact Measurable.ite (measurableSet_singleton 0) measurable_const
+      (Measurable.ite (measurableSet_singleton 1) measurable_const measurable_id)
+  let σ : ℝ ≃ᵐ ℝ :=
+    MeasurableEquiv.ofInvolutive (Equiv.swap 0 1) (Equiv.swap_apply_self 0 1) hswap
   have hσ₀ : σ 0 = 1 := Equiv.swap_apply_left 0 1
   have hσ₁ : σ 1 = 0 := Equiv.swap_apply_right 0 1
   have hσ {x : ℝ} (h₀ : x ≠ 0) (h₁ : x ≠ 1) : σ x = x := Equiv.swap_apply_of_ne_of_ne h₀ h₁

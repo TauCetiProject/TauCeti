@@ -99,7 +99,7 @@ private theorem measurable_matchingPoint (Φ Ψ : ConullFlow μ) :
     exact mem_preimage.2 (hv ▸ hvA)
   rw [h]
   exact measurable_subtypeVal
-    (measurableSet_ofPred_ae (measurable_timeMap_neg_timeMap Φ Ψ hA))
+    (measurableSet_setOfPred_ae (measurable_timeMap_neg_timeMap Φ Ψ hA))
 
 private theorem measurableSet_matched [MeasurableEq X] (Φ Ψ : ConullFlow μ) :
     MeasurableSet (matched Φ Ψ) := by
@@ -116,10 +116,10 @@ private theorem measurableSet_matched [MeasurableEq X] (Φ Ψ : ConullFlow μ) :
       exact ⟨hx, _, hu₁, hu₂⟩
   rw [h]
   have hm := measurable_timeMap_neg_timeMap Φ Ψ
-  refine (Φ.measurableSet_carrier.inter (measurableSet_ofPred_ae
-    (hm Ψ.measurableSet_carrier))).inter (measurableSet_ofPred_ae
+  refine (Φ.measurableSet_carrier.inter (measurableSet_setOfPred_ae
+    (hm Ψ.measurableSet_carrier))).inter (measurableSet_setOfPred_ae
       (P := fun x u ↦ SameOrbit Φ Ψ x (Ψ.timeMap (-u) (Φ.timeMap u x))) ?_)
-  exact measurableSet_ofPred_ae (α := X × ℝ) (measurableSet_eq_fun
+  exact measurableSet_setOfPred_ae (α := X × ℝ) (measurableSet_eq_fun
     (Φ.measurable_uncurry_timeMap.comp (measurable_snd.prodMk (measurable_fst.comp measurable_fst)))
     (Ψ.measurable_uncurry_timeMap.comp (measurable_snd.prodMk (hm.comp measurable_fst))))
 

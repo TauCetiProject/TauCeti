@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 
 For a measurable set `{p | P p.1 p.2}` in a product and an s-finite measure `ν` on the second
 factor, the set of `x` such that `P x y` holds for `ν`-almost every `y` is measurable
-(`TauCeti.measurableSet_ofPred_ae`).
+(`TauCeti.measurableSet_setOfPred_ae`).
 -/
 
 public section
@@ -21,9 +21,9 @@ open MeasureTheory
 
 namespace TauCeti
 
-/-- If `P x y` is jointly measurable, then the set of `x` such that `P x y` holds for almost every
-`y` is measurable. -/
-theorem measurableSet_ofPred_ae {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+/-- If `P x y` is jointly measurable and `ν` is s-finite, then the set of `x` such that `P x y`
+holds for `ν`-almost every `y` is measurable. -/
+theorem measurableSet_setOfPred_ae {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {ν : Measure β} [SFinite ν] {P : α → β → Prop}
     (hP : MeasurableSet {p : α × β | P p.1 p.2}) : MeasurableSet {x | ∀ᵐ y ∂ν, P x y} := by
   -- The set is the zero set of the measure of the sections of the complement.

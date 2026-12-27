@@ -315,14 +315,17 @@ variable {Y : Type*} [MeasurableSpace Y] {ν : Measure Y} [AddAction ℝ Y] [Mea
 under a measure-preserving measurable equivalence of `s` with `Y`. -/
 def ofMeasurableEquiv : ConullFlow μ :=
   letI : AddAction ℝ s := e.toEquiv.addAction ℝ
+  have hvadd (t : ℝ) (x : s) : t +ᵥ x = e.symm (t +ᵥ e x) := e.toEquiv.vadd_def t x
   { carrier := s
     measurableSet_carrier := hs
     measure_compl_carrier := h0
     addAction := this
-    measurableVAdd₂ :=
-      ⟨e.symm.measurable.comp (measurable_fst.vadd (e.measurable.comp measurable_snd))⟩
-    vaddInvariantMeasure := ⟨fun t _ hA ↦
-      ((he.symm e).comp ((measurePreserving_vadd t ν).comp he)).measure_preimage
+    measurableVAdd₂ := ⟨by
+      simp only [hvadd]
+      exact e.symm.measurable.comp (measurable_fst.vadd (e.measurable.comp measurable_snd))⟩
+    vaddInvariantMeasure := ⟨fun t _ hA ↦ by
+      simp only [hvadd]
+      exact ((he.symm e).comp ((measurePreserving_vadd t ν).comp he)).measure_preimage
         hA.nullMeasurableSet⟩ }
 
 @[simp]
@@ -332,7 +335,8 @@ theorem carrier_ofMeasurableEquiv : (ofMeasurableEquiv s hs h0 e he).carrier = s
 /-- On its carrier, the transported flow is given by the flow on `Y`. -/
 theorem timeMap_ofMeasurableEquiv (t : ℝ) {x : X} (hx : x ∈ s) :
     (ofMeasurableEquiv s hs h0 e he).timeMap t x = e.symm (t +ᵥ e ⟨x, hx⟩) :=
-  timeMap_of_mem (Φ := ofMeasurableEquiv s hs h0 e he) t hx
+  (timeMap_of_mem (Φ := ofMeasurableEquiv s hs h0 e he) t hx).trans
+    (congrArg Subtype.val (e.toEquiv.vadd_def t ⟨x, hx⟩))
 
 end OfMeasurableEquiv
 

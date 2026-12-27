@@ -37,11 +37,8 @@ theorem MeasurableSet.exists_subset_not_countable_measure_eq_zero (hs : Measurab
     ∃ N ⊆ s, MeasurableSet N ∧ ¬ N.Countable ∧ ν N = 0 := by
   have := hs.standardBorel
   -- `s` is Borel isomorphic to the plane, which is a union of uncountably many disjoint lines.
-  have hline : ¬ Countable ℝ := countable_univ_iff.not.1 Cardinal.not_countable_real
-  have hplane : ¬ Countable (ℝ × ℝ) := fun _ ↦
-    hline (Prod.mk_right_injective (0 : ℝ)).countable
   let e : ℝ × ℝ ≃ᵐ s :=
-    PolishSpace.measurableEquivOfNotCountable hplane (countable_coe_iff.not.2 hunc)
+    PolishSpace.measurableEquivOfNotCountable not_countable (countable_coe_iff.not.2 hunc)
   have he : MeasurableEmbedding fun p ↦ (e p : Y) :=
     (MeasurableEmbedding.subtypeVal hs).comp e.measurableEmbedding
   let L (a : ℝ) : Set Y := (fun p ↦ (e p : Y)) '' (Prod.fst ⁻¹' {a})
@@ -62,9 +59,9 @@ theorem MeasurableSet.exists_subset_not_countable_measure_eq_zero (hs : Measurab
     refine Cardinal.not_countable_real ((hc.preimage hinj).mono fun b _ ↦ ?_)
     exact mem_image_of_mem _ rfl
 
-/-- **Absorbing a null set.** If `s` is an uncountable measurable conull set in a standard Borel
-space `Y`, then there is a measurable equivalence between `Y` and `s` that fixes almost every
-point. -/
+/-- **Absorbing a null set.** If `s` is an uncountable measurable set in a standard Borel space
+`Y` which is conull for an s-finite measure `ν`, then there is a measurable equivalence between `Y`
+and `s` that fixes `ν`-almost every point. -/
 theorem MeasurableSet.exists_measurableEquiv_ae_eq (hs : MeasurableSet s) (hunc : ¬ s.Countable)
     (h0 : ν sᶜ = 0) : ∃ e : Y ≃ᵐ s, ∀ᵐ y ∂ν, (e y : Y) = y := by
   classical

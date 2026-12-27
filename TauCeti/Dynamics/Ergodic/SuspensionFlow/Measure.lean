@@ -273,7 +273,7 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
     · exact .inr (hs.mono fun u hu ↦ mt hu.1 hc)
   -- The lines almost contained in the preimage of `B` form a `T`-invariant set.
   set A : Set X := {x | ∀ᵐ s : ℝ, proj h (x, s) ∈ B}
-  have hA : MeasurableSet A := measurableSet_ofPred_ae hW
+  have hA : MeasurableSet A := measurableSet_setOfPred_ae hW
   have hTA : T ⁻¹' A = A := by
     ext x
     rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq,

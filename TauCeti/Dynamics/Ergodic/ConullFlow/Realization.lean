@@ -116,11 +116,11 @@ private theorem exists_conullFlow_comp_timeMap_ae_eq_of_not_countable [StandardB
   filter_upwards [mem_ae_iff.2 hB0, heJ, hρt] with x hxB hex hx
   rw [ConullFlow.timeMap_ofMeasurableEquiv _ _ _ _ _ t hxB, hex hxB, hJe, hx]
 
-/-- **Pulling back a flow along a map that is injective almost everywhere.** Let `ℝ` act measurably
-on a standard Borel space `C`, and let `J : X → C` be a measurable map that is injective on a
-measurable conull set, such that the action preserves the image of `μ`. Then there is a conull flow
-on `X` which `J` maps to the action on `C`, almost everywhere for each time. The image of the conull
-set need not be invariant. -/
+/-- **Pulling back a flow along a map that is injective almost everywhere.** Let `μ` be an s-finite
+measure on a standard Borel space `X`, let `ℝ` act measurably on a standard Borel space `C`, and let
+`J : X → C` be a measurable map that is injective on a measurable conull set, such that the action
+preserves the image of `μ`. Then there is a conull flow on `X` which `J` maps to the action on `C`,
+almost everywhere for each time. The image of the conull set need not be invariant. -/
 theorem exists_conullFlow_comp_timeMap_ae_eq [StandardBorelSpace X] [StandardBorelSpace C]
     [MeasurableVAdd₂ ℝ C] [VAddInvariantMeasure ℝ C (μ.map J)] (hJ : Measurable J)
     (hB : MeasurableSet B) (hB0 : μ Bᶜ = 0) (hinj : InjOn J B) :
@@ -185,7 +185,7 @@ theorem exists_conullFlow_realization [StandardBorelSpace X] {T : ℝ → X → 
       simpa only [add_zero] using (hJT y x 0).1 (hxy.trans (zero_vadd ℝ _).symm)
     obtain ⟨v, hv, hvx, hvy⟩ := (h.and (hx.and hy)).exists
     rw [← hvx, hv, hvy]
-  obtain ⟨Φ, hΦ⟩ := exists_conullFlow_comp_timeMap_ae_eq hJ (measurableSet_ofPred_ae hBm)
+  obtain ⟨Φ, hΦ⟩ := exists_conullFlow_comp_timeMap_ae_eq hJ (measurableSet_setOfPred_ae hBm)
     (mem_ae_iff.1 hB0) hJinj
   refine ⟨Φ, fun t ↦ ?_⟩
   filter_upwards [hΦ t, hJvadd t, (Φ.measurePreserving_timeMap t).quasiMeasurePreserving.ae hB0,
