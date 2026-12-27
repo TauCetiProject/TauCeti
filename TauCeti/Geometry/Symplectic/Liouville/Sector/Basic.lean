@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.BoundaryCharacteristic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.BoundaryCharacteristic
 public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
