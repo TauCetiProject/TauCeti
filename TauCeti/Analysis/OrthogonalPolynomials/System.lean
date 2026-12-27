@@ -36,23 +36,24 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 ## Main results
 
 * `IsOrthogonal.pairing_eq`: `⟨p m, p n⟩ = h_n δ_{mn}`, and `IsOrthogonal.tsum_sum_dirac_eq` its
-  form for weighted point masses; `normSq_pos_of_natDegree_lt`: `h_n > 0` when `p n ≠ 0` has
-  degree less than the number of points of the support, and `IsOrthogonalityMeasure.normSq_pos`
-  for an orthogonality measure.
-* `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: for `p n = monic μ n`, `h_n = 0` exactly
-  when the support has at most `n` points, and then `orthonormal μ n = 0`
+  form for weighted point masses; `normSq_pos_of_natDegree_lt`: for finite moments, `h_n > 0` when
+  `p n ≠ 0` has degree less than the number of points of the support, and
+  `IsOrthogonalityMeasure.normSq_pos` for an orthogonality measure.
+* `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: for finite moments and `p n = monic μ n`,
+  `h_n = 0` exactly when the support has at most `n` points, and then `orthonormal μ n = 0`
   (`orthonormal_eq_zero_of_encard_le`).
-* `normSq_orthonormal_of_lt_encard`, `monic_eq_C_sqrt_mul_orthonormal`: when the support has more
-  than `n` points, `orthonormal μ n` has squared norm `1` and `monic μ n = √h_n • orthonormal μ n`.
-* `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: `p n` is orthogonal to every polynomial of
-  degree `< n`.
+* `normSq_orthonormal_of_lt_encard`, `monic_eq_C_sqrt_mul_orthonormal`: for finite moments, when the
+  support has more than `n` points, `orthonormal μ n` has squared norm `1` and
+  `monic μ n = √h_n • orthonormal μ n`.
+* `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: for finite moments, `p n` is orthogonal to every
+  polynomial of degree `< n`.
 * `isOrthogonal_iff`: for an orthogonality measure, the orthogonal systems are the sequences of
-  nonzero multiples of `monic μ n`; `IsOrthogonal.eq_C_leadingCoeff_mul_monic` gives the
-  multiple, `k_n`, for every `n` up to the number of points of the support.
-* `isOrthogonal_monic`: the monic standardization is an orthogonal system.
+  nonzero multiples of `monic μ n`; `IsOrthogonal.eq_C_leadingCoeff_mul_monic` gives, for finite
+  moments, the multiple, `k_n`, for every `n` up to the number of points of the support.
+* `isOrthogonal_monic`: for finite moments, the monic standardization is an orthogonal system.
 * `orthonormal_spec`: the orthonormal standardization is an orthogonal system with `h_n = 1` and
   `k_n > 0`.
-* `eq_sum_pairing_of_natDegree_lt`: the finite orthogonal expansion
+* `eq_sum_pairing_of_natDegree_lt`: for finite moments, the finite orthogonal expansion
   `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` when `deg q` is less than the number of points of the
   support; `eq_sum_pairing` for an orthogonality measure.
 * `IsOrthogonal.nextCoeff_zero`, `IsOrthogonal.nextCoeff_succ`: `k'₀ = 0`, and `k'_{n+1}` is the
@@ -81,8 +82,9 @@ namespace TauCeti.OrthogonalPolynomials
 variable {μ : Measure ℝ} {p : ℕ → ℝ[X]} {q : ℝ[X]}
 
 /-- A sequence of real polynomials `p` is an *orthogonal system* for the measure `μ` if `p n` is
-a nonzero polynomial of degree exactly `n` and `⟨p m, p n⟩ = 0` whenever `m ≠ n`
-(DLMF 18.2.1–18.2.4_5). -/
+a nonzero polynomial of degree exactly `n` and `⟨p m, p n⟩ = 0` whenever `m ≠ n` (DLMF
+18.2.1–18.2.4_5). The definition is meant for measures with finite moments: the pairing is a Bochner
+integral, which is `0` when the product is not integrable. -/
 structure IsOrthogonal (μ : Measure ℝ) (p : ℕ → ℝ[X]) : Prop where
   /-- `p n` has degree `n`. -/
   natDegree_eq : ∀ n, (p n).natDegree = n
