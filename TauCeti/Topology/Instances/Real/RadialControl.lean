@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
-import TauCeti.Topology.Order.Interval.Interpolation
+import TauCeti.Order.Interval.Set.Interpolation
+import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -101,10 +102,9 @@ private theorem exists_imageRadii (hd : LowerSemicontinuousOn d (Ioi 0))
   rw [hdiff]
   exact (min_le_right _ _).trans (div_le_div_of_nonneg_right (hleast _ (hp n) ht) (by norm_num))
 
-/-- For a positive control on the positive half-line, one can partition `(0,R]` into
-intervals so that the combined width of three successive intervals is at most three
-sixteenths of the control anywhere in the middle interval. -/
-theorem exists_strictAnti_radialControl (hd : LowerSemicontinuousOn d (Ioi 0))
+/-- Choose radii so that the width of three successive intervals is at most
+three sixteenths of the control at every point of the closed middle interval. -/
+private theorem exists_strictAnti_tendsto_sub_le (hd : LowerSemicontinuousOn d (Ioi 0))
     (hd₀ : ∀ t > 0, 0 < d t) (hR : 0 < R) :
     ∃ r : ℕ → ℝ, r 0 = R ∧ StrictAnti r ∧ Tendsto r atTop (𝓝 0) ∧
       ∀ n, ∀ t ∈ Icc (r (n + 2)) (r (n + 1)), r n - r (n + 3) ≤ 3 * d t / 16 := by
@@ -175,15 +175,19 @@ theorem exists_orderIso_radialControl (hd : LowerSemicontinuousOn d (Ioi 0))
     (hc : Tendsto c (𝓝[>] 0) (𝓝 0)) (hR : 0 < R) :
     ∃ η ∈ Ioo 0 R, ∃ h : ℝ ≃o ℝ, EqOn h id (Ioo 0 R)ᶜ ∧
       ∀ t ∈ Ioc 0 η, max (a t) (h (c t) - h (b t)) < d (h t) := by
-  obtain ⟨r, hr₀, hr, lr, hwidth⟩ := hd.exists_strictAnti_radialControl hd₀ hR
+  obtain ⟨r, hr₀, hr, lr, hwidth⟩ := hd.exists_strictAnti_tendsto_sub_le hd₀ hR
   obtain ⟨γ, hγ₀, hγ, lγ, hstep⟩ := hd.exists_domainRadii hd₀ ha hb₀ hc hr lr
-  obtain ⟨h, hfix, hgrid, -⟩ := hγ.exists_orderIso_interpolate hr lγ lr hγ₀
+  obtain ⟨h, hfix, hgrid, -⟩ := hγ.exists_orderIso_interpolate hr
+    (isGLB_of_tendsto_atTop hγ.antitone lγ) (isGLB_of_tendsto_atTop hr.antitone lr) hγ₀
   have hstart := hγ₀.trans hr₀
   rw [hstart] at hfix
   refine ⟨γ 1, ⟨hγ.lt_of_tendsto lγ _, (hγ zero_lt_one).trans_eq hstart⟩, h, hfix, ?_⟩
   intro t ht
   -- Start one interval below the outer endpoint to leave room for the upper track.
-  obtain ⟨n, hn⟩ := ((tendsto_add_atTop_iff_nat 1).mpr lγ).exists_mem_Ioc_succ ht
+  have htail : IsGLB (range fun n ↦ γ (n + 1)) 0 := isGLB_of_tendsto_atTop
+    (fun _ _ h ↦ hγ.antitone (Nat.succ_le_succ h))
+    ((tendsto_add_atTop_iff_nat 1).mpr lγ)
+  obtain ⟨n, hn⟩ := htail.exists_mem_Ioc_succ ht
   have hband : h t ∈ Icc (r (n + 2)) (r (n + 1)) := by
     rw [← hgrid, ← hgrid]
     exact ⟨h.monotone hn.1.le, h.monotone hn.2⟩
