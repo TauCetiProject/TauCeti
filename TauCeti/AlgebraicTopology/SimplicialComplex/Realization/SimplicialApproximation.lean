@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Homotopy
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
+import Mathlib.Topology.Homotopy.Path
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
 
 /-!
@@ -71,6 +72,8 @@ Lefschetz fixed-point formula through traces on simplicial chains.
   condition.
 * `PreAbstractSimplicialComplex.SimplicialMap.exists_isSimplicialApproximation_iff`: existence
   of a simplicial approximation.
+* `AbstractSimplicialComplex.joined_of_support_union_mem`: two points of a common closed simplex
+  are joined by a path.
 * `PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.homotopic`: a
   continuous map is homotopic to the realization of each of its simplicial approximations.
 
@@ -156,6 +159,11 @@ theorem coe_affineHomotopy_apply (g₀ g₁ : C(Realization K, Realization L))
     (x : Realization K) :
     (affineHomotopy g₀ g₁ h (t, x) : κ →₀ ℝ) = AffineMap.lineMap (g₀ x).val (g₁ x).val (t : ℝ) :=
   (rfl)
+
+/-- Two points of `|L|` which lie in a common closed simplex are joined by a path. -/
+theorem joined_of_support_union_mem {x y : Realization L}
+    (h : x.val.support ∪ y.val.support ∈ L) : Joined x y :=
+  ⟨(affineHomotopy (.const (Realization L) x) (.const _ y) fun _ ↦ h).evalAt x⟩
 
 end AbstractSimplicialComplex
 
