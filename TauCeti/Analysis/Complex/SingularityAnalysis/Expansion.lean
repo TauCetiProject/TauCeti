@@ -34,8 +34,8 @@ with limit `1 / Γ(α)` and increments of order `O(n^(-N-1))`. Telescoping gives
 `TauCeti.tendsto_ringChoose_add_sub_one_div_cpow` for the limit and
 `TauCeti.isBigO_sub_of_tendsto_of_isBigO_succ_sub` for the rate.
 
-The result is available as `TauCeti.hasAsymptoticExpansion_ringChoose_add_sub_one` and with
-a real error bound as `TauCeti.isBigO_ringChoose_add_sub_one_sub_sum`.
+The result is available as `Complex.hasAsymptoticExpansion_ringChoose_add_sub_one` and with
+a real error bound as `Complex.isBigO_ringChoose_add_sub_one_sub_sum`.
 -/
 
 public section
@@ -136,7 +136,7 @@ private theorem isBigO_ringChoose_add_sub_one_div_cpow_sub_scaleSum (α : ℂ) (
     have he : (n : ℂ)⁻¹ / (1 + (n : ℂ)⁻¹) = ((n + 1 : ℕ) : ℂ)⁻¹ := by
       rw [Nat.cast_succ, inv_div_left, add_mul, one_mul, inv_mul_cancel₀ hn']
     have hr : v (n + 1) = v n * ((1 + (n : ℂ)⁻¹) ^ (-α) * (1 + α * (n : ℂ)⁻¹)) :=
-      ringChoose_add_sub_one_div_cpow_succ α hn
+      α.ringChoose_add_sub_one_div_cpow_succ hn
     simp only [Function.comp_apply, Pi.div_apply, he, hr]
     rw [div_sub_div _ _ hs' hs, div_div, div_mul_eq_mul_div, mul_comm (S n)]
     simp only [S]
@@ -149,7 +149,7 @@ private theorem isBigO_ringChoose_add_sub_one_div_cpow_sub_scaleSum (α : ℂ) (
 /-- **The full expansion of the coefficients of a complex power** in the scale
 `n ^ (α - 1) n⁻ᵏ`. The coefficient of index `k` is `eₖ(α) / Γ(α)`, where the polynomials
 `eₖ` are given by `standardScaleCoeff`. -/
-theorem hasAsymptoticExpansion_ringChoose_add_sub_one (α : ℂ) :
+theorem _root_.Complex.hasAsymptoticExpansion_ringChoose_add_sub_one (α : ℂ) :
     HasAsymptoticExpansion atTop (fun k (n : ℕ) ↦ (n : ℂ) ^ (α - 1) * (n : ℂ)⁻¹ ^ k)
       (fun k ↦ (Gamma α)⁻¹ * standardScaleCoeff α k) (fun n ↦ Ring.choose (α + n - 1) n) := by
   have h : HasAsymptoticExpansion atTop (fun k (n : ℕ) ↦ (n : ℂ)⁻¹ ^ k)
@@ -173,12 +173,12 @@ theorem hasAsymptoticExpansion_ringChoose_add_sub_one (α : ℂ) :
 /-- After `N` terms the remainder for `[zⁿ](1 - z)^(-α)` is `O(n ^ (Re α - 1 - N))`
 (Flajolet and Sedgewick, Theorem VI.1). This includes nonpositive integral `α`, where
 the expansion is zero and the coefficients eventually vanish. -/
-theorem isBigO_ringChoose_add_sub_one_sub_sum (α : ℂ) (N : ℕ) :
+theorem _root_.Complex.isBigO_ringChoose_add_sub_one_sub_sum (α : ℂ) (N : ℕ) :
     (fun n : ℕ ↦ Ring.choose (α + n - 1) n -
         (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ *
           ∑ k ∈ range N, standardScaleCoeff α k / (n : ℂ) ^ k)
       =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1 - N) := by
-  refine (((hasAsymptoticExpansion_ringChoose_add_sub_one α).isBigO N).trans
+  refine ((α.hasAsymptoticExpansion_ringChoose_add_sub_one.isBigO N).trans
     (IsBigO.of_bound 1 ?_)).congr_left fun n ↦ ?_
   · filter_upwards [eventually_ne_atTop 0] with n hn
     simpa [Real.norm_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ (α.re - 1 - N))] using

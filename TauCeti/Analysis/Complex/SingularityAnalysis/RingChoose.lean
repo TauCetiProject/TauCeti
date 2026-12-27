@@ -91,7 +91,7 @@ theorem isEquivalent_ringChoose_add_sub_one (α : ℂ) :
 /-- The recurrence for consecutive normalized coefficients of `(1 - z) ^ (-α)`:
 `vₙ₊₁ = vₙ (1 + 1/n) ^ (-α) (1 + α/n)` for `vₙ = Ring.choose (α + n - 1) n / n ^ (α - 1)`
 and `n ≠ 0`. -/
-theorem ringChoose_add_sub_one_div_cpow_succ (α : ℂ) {n : ℕ} (hn : n ≠ 0) :
+theorem _root_.Complex.ringChoose_add_sub_one_div_cpow_succ (α : ℂ) {n : ℕ} (hn : n ≠ 0) :
     Ring.choose (α + (n + 1 : ℕ) - 1) (n + 1) / ((n + 1 : ℕ) : ℂ) ^ (α - 1) =
       Ring.choose (α + n - 1) n / (n : ℂ) ^ (α - 1) *
         ((1 + (n : ℂ)⁻¹) ^ (-α) * (1 + α * (n : ℂ)⁻¹)) := by
