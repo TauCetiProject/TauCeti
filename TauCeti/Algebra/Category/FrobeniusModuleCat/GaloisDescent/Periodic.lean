@@ -36,6 +36,10 @@ condition `c ^ e F ^ (d e) = 1` says that `U ^ e = 1`, so that `U` is Galois des
 that commutes with `F` commutes with `U`, so every morphism of Frobenius modules between two scalar
 extensions is equivariant.
 
+The descent data and the equivariance need only commutative rings `K` and `L` and an action of a
+finite cyclic group on `L` that fixes the image of `K`. The equivalence needs a Galois extension of
+fields, as `TauCeti.FrobeniusModuleCat.galoisDescentEquivalence` does.
+
 ## Main declarations
 
 * `TauCeti.FrobeniusModuleCat.periodicDescentData`: the Galois descent data on a module over `L`
@@ -63,7 +67,9 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-variable {K L : Type u} [Field K] [Field L] [Algebra K L]
+section CommRing
+
+variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   {G : Type*} [Group G] [MulSemiringAction G L] {σ : K ≃+* K} {τ : L ≃+* L}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ a : L, g₀ • a = τ^[d] a)
@@ -96,7 +102,7 @@ private theorem coe_periodicSemilinearMap (c : K) :
     ⇑(periodicSemilinearMap hd M c) = algebraMap K L c • M.frobenius^[d] := by
   rw [periodicSemilinearMap, LinearMap.coe_smul, LinearMap.coe_semilinearIterate]
 
-variable [IsGaloisGroup G K L]
+variable [SMulCommClass G K L]
 
 /-- The operator `c F ^ d` as a linear map over `K`. -/
 private noncomputable def periodicOperator (c : K) :
@@ -112,7 +118,7 @@ private theorem coe_periodicOperator (c : K) :
 
 end Operator
 
-variable [IsGaloisGroup G K L]
+variable [SMulCommClass G K L]
 
 section DescentData
 
@@ -258,12 +264,23 @@ private theorem isEquivariant_of_isPeriodic
   exact fun g v ↦ (congrArg (E.representation g) (hr v)).symm.trans <|
     (hf.isIntertwining g v).symm.trans (hr _)
 
+end CommRing
+
+section Field
+
+variable {K L : Type u} [Field K] [Field L] [Algebra K L]
+  {G : Type*} [Group G] [Finite G] [MulSemiringAction G L] [IsGaloisGroup G K L]
+  {σ : K ≃+* K} {τ : L ≃+* L}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+  {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ a : L, g₀ • a = τ^[d] a)
+  {c : K} (hc : σ c = c)
+
 include hg hc in
 /-- **Change of the period.** Let `L/K` be a Galois extension of fields with cyclic Galois group of
 order `e`, let `σ` and `τ` be compatible automorphisms of `K` and `L`, and let `τ ^ d` generate the
 Galois group. If `σ c = c`, extension of scalars is an equivalence from the modules over `K` with
 `c F ^ d = 1` to the modules over `L` with `c ^ e F ^ (d e) = 1`. -/
-theorem isEquivalence_extendScalarsPeriodic [Finite G] :
+theorem isEquivalence_extendScalarsPeriodic :
     (extendScalarsPeriodic (algebraMap K L) h c
       (MulAction.iterate_mul_eq_id_of_smul_eq_iterate
         (f := (τ : L →+* L)) hd pow_card_eq_one')).IsEquivalence where
@@ -290,5 +307,7 @@ theorem isEquivalence_extendScalarsPeriodic [Finite G] :
     -- The isomorphism is one of the underlying modules, by `extendScalarsPeriodic_obj_obj`.
     ⟨fun M ↦ ⟨⟨_, isPeriodic_descend h hg hd hc M.property⟩,
       ⟨ObjectProperty.isoMk _ ((periodicDescentData h hg hd hc M.property).descendIso h)⟩⟩⟩
+
+end Field
 
 end TauCeti.FrobeniusModuleCat
