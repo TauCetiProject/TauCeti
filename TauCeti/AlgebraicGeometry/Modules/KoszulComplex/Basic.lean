@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Augmentation
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.RingTheory.KoszulComplex.Regular
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
 import TauCeti.AlgebraicGeometry.Modules.Epi
