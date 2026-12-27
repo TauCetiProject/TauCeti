@@ -59,9 +59,9 @@ linearization of a Hamiltonian vector field along a nondegenerate periodic orbit
 estimate which shows that loops near the orbit are controlled by their defect from Hamilton's
 equation.
 
-So the kernel and cokernel of `d/dt - M` on twisted loops are those of the finite complex
-`ε - P : X → X`, for an arbitrary continuous periodic coefficient `M`. When `X` is
-finite-dimensional the kernel and cokernel of `L` have the same dimension
+So for `d > 0` and `ε ≠ 0` the kernel and cokernel of `d/dt - M` on twisted loops are those of the
+finite complex `ε - P : X → X`, for an arbitrary continuous periodic coefficient `M`. When moreover
+`X` is finite-dimensional, the kernel and cokernel of `L` have the same dimension
 (`TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`), and `L` is surjective
 exactly when it is injective, exactly when `det (ε - P) ≠ 0`
 (`TauCeti.range_monodromyLinearOperator_eq_top_iff_det_ne_zero`): the Fredholm alternative for
@@ -76,7 +76,7 @@ and `ε` (`TauCeti.exists_forall_integral_norm_sq_le_mul_integral_norm_sq`). For
 linearized Hamiltonian equation along a nondegenerate orbit, this is the `L²` lower bound of the
 asymptotic operator of Floer theory.
 
-The two identifications together identify the determinant line
+For `d > 0` and `ε ≠ 0` the two identifications together identify the determinant line
 `det L = det (ker L) ⊗ (det (coker L))^*` with the determinant line of `ε - P`
 (`TauCeti.detLineTwistedLinearOperatorEquiv`), with no assumption on the kernel: when `ε - P` is
 not invertible the whole determinant line of its kernel and cokernel is retained. In finite
@@ -101,17 +101,18 @@ orbit is the `n`-th power of its return map.
   continuous maps twisted by `1` along `d`, are the continuous loops on `AddCircle d`.
 * `TauCeti.twistedLinearOperator hM hper ε`: the operator `w ↦ w' - M w` between them.
 * `TauCeti.twistedEndpoint hM d ε`: the endpoint map `f ↦ Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`.
-* `TauCeti.detLineTwistedLinearOperatorEquiv`: `det L ≃ det (ε - Ψ(d))`, computed on pure
-  tensors by `TauCeti.detLineMonodromyLinearOperatorEquiv_tmul`.
+* `TauCeti.detLineTwistedLinearOperatorEquiv`: `det L ≃ det (ε - Ψ(d))` for `d > 0` and
+  `ε ≠ 0`, computed on pure tensors by `TauCeti.detLineMonodromyLinearOperatorEquiv_tmul`.
 
 ## Main results
 
 * `TauCeti.exists_forall_norm_le_mul_integral_norm`: the a priori estimate
   `‖w t‖ ≤ C ∫₀ᵈ ‖f‖` for twisted solutions when `ε - Ψ(d)` is invertible.
 * `TauCeti.kerTwistedLinearOperatorEquiv`: `ker L ≃ ker (ε - Ψ(d))`.
-* `TauCeti.quotientRangeTwistedLinearOperatorEquiv`: `coker L ≃ coker (ε - Ψ(d))`.
-* `TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`: in finite dimension, `L`
-  has index zero.
+* `TauCeti.quotientRangeTwistedLinearOperatorEquiv`: `coker L ≃ coker (ε - Ψ(d))` for `d > 0`
+  and `ε ≠ 0`.
+* `TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`: in finite dimension, for
+  `d > 0` and `ε ≠ 0`, `L` has index zero.
 * `TauCeti.exists_forall_integral_norm_sq_le_mul_integral_norm_sq`: the `L²` estimate for twisted
   solutions when `ε - Ψ(d)` is invertible.
 * `TauCeti.dysonSeriesLeft_coverPullback`: the return map of a loop traversed `n` times is
