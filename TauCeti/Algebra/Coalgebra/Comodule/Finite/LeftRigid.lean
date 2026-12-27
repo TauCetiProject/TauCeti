@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Rigid
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Rigid
-public import TauCeti.Algebra.Coalgebra.Comodule.LeftDual
+public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 
 /-!
 # Left duals of finite projective comodules over a Hopf algebra with bijective antipode
 
 Let `H` be a Hopf algebra over a commutative semiring `k` whose antipode `S` is bijective. A finite
 projective comodule `M` then has a left dual in the monoidal category `FGComoduleCat k H`: the
-linear dual `leftDual hS M` with the coaction twisted by `S⁻¹`. The evaluation
+linear dual `leftDual hS M` with the coaction twisted by `S⁻¹`. This is the contravariant dual
+`TauCeti.Comodule.contravariantDual` for the coalgebra morphism `S⁻²`. The evaluation
 `M ⊗ ᘁM ⟶ 𝟙_` is `m ⊗ φ ↦ φ m`. With the right duals, which exist for each Hopf algebra, the
 finite projective comodules form a rigid category, and over a field all finite-dimensional
 comodules do. The algebra `H` need not be commutative.
@@ -63,12 +65,12 @@ variable {k : Type u} [CommSemiring k] {H : Type v} [Semiring H] [HopfAlgebra k 
 variable (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
 
 /-- The linear dual of a finite projective comodule, with the coaction twisted by the inverse of
-the antipode. -/
+the antipode. It is the contravariant dual for the coalgebra morphism `S⁻²`. -/
 -- Not an `abbrev`, so that instance search does not find the other coaction on the linear dual.
 -- `leftDualEquiv` reads its elements as functionals.
 def leftDual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
     FGComoduleCat.{u, v, u} k H :=
-  letI := Comodule.leftDual M hS
+  letI := Comodule.contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)
   of (R := k) (C := H) (Module.Dual k M)
 
 variable (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M]
@@ -86,9 +88,11 @@ theorem dualTensorHom_map_leftDualEquiv_coact (φ : leftDual hS M) (m : M) :
         (Comodule.matrixCoefficient (C := H) (leftDualEquiv hS M φ) m) := by
   have h (ψ : Module.Dual k M) :
       dualTensorHom k M H (TensorProduct.map LinearMap.id LinearMap.id
-          ((Comodule.leftDual M hS).coact ψ)) m =
+          ((Comodule.contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)).coact ψ)) m =
         HopfAlgebra.inverseAntipode hS (Comodule.matrixCoefficient (C := H) ψ m) := by
-    rw [TensorProduct.map_id, LinearMap.id_apply, Comodule.dualTensorHom_leftDual_coact_apply]
+    rw [TensorProduct.map_id, LinearMap.id_apply,
+      Comodule.dualTensorHom_contravariantDual_coact_apply, HopfAlgebra.inverseAntipodeSq_apply,
+      HopfAlgebra.inverseAntipode_antipode]
   exact h φ
 
 /-- The module underlying `leftDual hS M` is projective. -/
@@ -99,8 +103,14 @@ instance instProjectiveLeftDual : Module.Projective k (leftDual hS M) :=
 inverse-antipode-twisted dual. -/
 def leftDualEvalIso : M ≅ dual k H (leftDual hS M) :=
   isoOfLinearEquiv (N := dual k H (leftDual hS M)) (Module.evalEquiv k M) <| by
+    let _ : Comodule k H (Module.Dual k M) :=
+      Comodule.contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)
+    -- The outer dual is the contravariant dual for the identity.
+    have h := Comodule.map_eval_coact_contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)
+      (CoalgHom.id k H) fun a ↦ by simp
+    rw [Comodule.contravariantDual_id, Comodule.dual_coact] at h
     rw [dual_coact]
-    exact Comodule.map_eval_coact_leftDual M hS
+    exact h
 
 /-- The evaluation isomorphism sends a vector `m` to the functional `φ ↦ φ m`. -/
 @[simp]
@@ -197,10 +207,10 @@ def leftDualIsoDual (hinv : Function.Involutive (HopfAlgebra.antipode k : H →�
     leftDual hS M ≅ dual k H M :=
   isoOfLinearEquiv (N := dual k H M) (leftDualEquiv hS M) <| by
     have h : TensorProduct.map (LinearMap.id : Module.Dual k M →ₗ[k] _) LinearMap.id ∘ₗ
-          (Comodule.leftDual M hS).coact =
+          (Comodule.contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)).coact =
         (Comodule.dual k H M).coact ∘ₗ LinearMap.id := by
-      rw [Comodule.leftDual_eq_dual_of_involutive M hS hinv, TensorProduct.map_id,
-        LinearMap.id_comp, LinearMap.comp_id]
+      rw [HopfAlgebra.inverseAntipodeSq_eq_id_of_involutive hinv hS, Comodule.contravariantDual_id,
+        TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
     -- `leftDualEquiv` is the identity, by definition.
     exact h
 

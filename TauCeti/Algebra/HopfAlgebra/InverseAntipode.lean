@@ -225,18 +225,20 @@ def inverseAntipodeSq (hS : Function.Bijective (antipode R : H →ₗ[R] H)) : H
     simp only [LinearMap.comp_apply, comul_inverseAntipode, TensorProduct.map_comm,
       TensorProduct.comm_comm, TensorProduct.map_map]
 
-/-- The linear map underlying `inverseAntipodeSq` is the composite of the inverse antipode with
-itself. -/
--- Not a `simp` lemma: `CoalgHom.toLinearMap_eq_ofClass` rewrites the left side.
-theorem inverseAntipodeSq_toLinearMap (hS : Function.Bijective (antipode R : H →ₗ[R] H)) :
-    (inverseAntipodeSq hS).toLinearMap = inverseAntipode hS ∘ₗ inverseAntipode hS :=
-  (rfl)
-
 /-- `inverseAntipodeSq` applies the inverse antipode twice. -/
 @[simp]
 theorem inverseAntipodeSq_apply (hS : Function.Bijective (antipode R : H →ₗ[R] H)) (a : H) :
     inverseAntipodeSq hS a = inverseAntipode hS (inverseAntipode hS a) :=
   (rfl)
+
+/-- When the antipode is involutive, the square of its inverse is the identity. -/
+theorem inverseAntipodeSq_eq_id_of_involutive
+    (h : Function.Involutive (antipode R : H →ₗ[R] H))
+    (hS : Function.Bijective (antipode R : H →ₗ[R] H)) :
+    inverseAntipodeSq hS = CoalgHom.id R H :=
+  CoalgHom.ext fun a ↦ by
+    rw [inverseAntipodeSq_apply, inverseAntipode_eq_antipode_of_involutive h hS]
+    exact h a
 
 end TauCeti.HopfAlgebra
 
