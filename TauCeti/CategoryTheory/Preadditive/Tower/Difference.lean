@@ -43,8 +43,10 @@ products is needed for this.
 * `CategoryTheory.Functor.isLimitConeOfTowerDifference`,
   `CategoryTheory.Functor.isLimitKernelForkOfIsLimit`: a kernel of the product–difference map is a
   limit of the tower, and a limit of the tower is a kernel of the product–difference map.
-* `CategoryTheory.Limits.IsLimit.isIso_map_of_comp_eq_lift_π_app`: a criterion for a functor to
-  send a comparison morphism to a kernel of the product–difference map to an isomorphism.
+* `CategoryTheory.Limits.IsLimit.isIso_map_of_comp_eq_lift_π_app`: if `H` preserves the product
+  and sends a cone `c` over the tower to a limit cone, then `H` inverts any factorization of
+  `c.pt ⟶ ∏ₙ Fₙ` through a morphism `f` killed by the product–difference map with `H.map f`
+  a monomorphism.
 * `CategoryTheory.Functor.towerSum`: the finite sums `∑_{a ≤ k < b} πₖ ≫ (Fₖ ⟶ Fₙ)`, which the
   product–difference map telescopes (`CategoryTheory.Functor.towerDifference_comp_towerSum`).
 * `CategoryTheory.Functor.IsProZero.isIso_towerDifference`: the product–difference map of a
