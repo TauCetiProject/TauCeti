@@ -574,6 +574,13 @@ lemma constSmooth_apply (omegaForm : SymplecticForm V) (x v w : V) :
   exact (SmoothTwoForm.const_model_apply omegaForm.toBilinForm.toContinuousBilinearMap
     omegaForm.isAlt x v w).trans (by rfl)
 
+/-- The alternating map underlying a constant smooth symplectic form evaluates on a pair as the
+defining algebraic form. This is `TauCeti.SymplecticForm.constSmooth_apply` without
+`TauCeti.SmoothBundleForm.eval₂`. -/
+lemma constSmooth_val_apply_pair (omegaForm : SymplecticForm V) (x v w : V) :
+    omegaForm.constSmooth.val x ![v, w] = omegaForm v w :=
+  (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (omegaForm.constSmooth_apply x v w)
+
 /-- Under the canonical identification of a self-model tangent fiber with the model space,
 evaluating a constant smooth symplectic form is evaluating its defining bilinear form. -/
 lemma fromTangentSpace_constSmooth_apply (omegaForm : SymplecticForm V) (x : V)

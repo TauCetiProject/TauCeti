@@ -124,7 +124,7 @@ theorem constSmooth_interior_two_inv_smul :
     rfl
   refine (RoughForm.interior_apply _ _ x v).trans ?_
   rw [hv, radialPrimitive_apply]
-  refine ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (ω.constSmooth_apply _ _ _)).trans ?_
+  refine (ω.constSmooth_val_apply_pair _ _ _).trans ?_
   -- `v 0` lives in `TangentSpace 𝓘(ℝ, V) x`, which blocks `rw`/`simp` with `map_smul₂`.
   exact (LinearMap.map_smul₂ ω.toBilinForm _ x (v 0)).trans (smul_eq_mul _ _)
 

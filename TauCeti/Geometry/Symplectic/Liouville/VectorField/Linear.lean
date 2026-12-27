@@ -9,7 +9,6 @@ public import TauCeti.Analysis.ODE.Linear
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Exponential
@@ -113,8 +112,7 @@ theorem constSmooth_interior_continuousLinearMap (A : V →L[ℝ] V) :
   ext v
   have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
   rw [hv, linearPrimitive_apply]
-  exact (RoughForm.interior_apply _ _ x _).trans
-    ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (ω.constSmooth_apply _ _ _))
+  exact (RoughForm.interior_apply _ _ x _).trans (ω.constSmooth_val_apply_pair _ _ _)
 
 /-- The primitive of the field `x / 2` is the radial primitive `αₓ(v) = ω x v / 2`. -/
 @[simp]
@@ -173,14 +171,12 @@ theorem isLinearLiouvilleField_two_inv_smul_id :
 linear Liouville field. -/
 theorem mextDeriv_linearPrimitive_eq_iff :
     mextDeriv (ω.linearPrimitive A).val = ω.constSmooth.val ↔ ω.IsLinearLiouvilleField A := by
-  have hω (x v w : V) : ω.constSmooth.val x ![v, w] = ω v w :=
-    (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (ω.constSmooth_apply x v w)
   refine ⟨fun h v w ↦ ?_, fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
   · exact (ω.mextDeriv_linearPrimitive_apply A 0 v w).symm.trans
-      ((congrArg (fun β ↦ β 0 ![v, w]) h).trans (hω 0 v w))
+      ((congrArg (fun β ↦ β 0 ![v, w]) h).trans (ω.constSmooth_val_apply_pair 0 v w))
   · have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
     rw [hv, mextDeriv_linearPrimitive_apply]
-    exact (h _ _).trans (hω x _ _).symm
+    exact (h _ _).trans (ω.constSmooth_val_apply_pair x _ _).symm
 
 /-- **A linear field is a Liouville vector field of the constant form `ω` exactly when it is a
 linear Liouville field.** -/
@@ -216,8 +212,7 @@ theorem apply_exp_smul_apply_exp_smul (h : ω.IsLinearLiouvilleField A) (t : ℝ
   have hvw := congr($hscale ![v₀, w₀])
   rw [mpullback_apply_pair, ← SmoothBundleForm.eval₂_apply,
     eval₂_constSmooth_mfderiv_continuousLinearMap] at hvw
-  exact hvw.trans (congrArg (Real.exp t * ·)
-    ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (ω.constSmooth_apply 0 v w)))
+  exact hvw.trans (congrArg (Real.exp t * ·) (ω.constSmooth_val_apply_pair 0 v w))
 
 /-- The flow of a linear Liouville field moves across `ω` as `ω (exp (t • A) v) w =
 e ^ t * ω v (exp (-t • A) w)`. -/
