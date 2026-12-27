@@ -17,10 +17,9 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 
 Mathlib classifies real algebra homomorphisms of `ℂ` as the identity or conjugation. Here that
 classification is expressed as the generator condition used by cyclic group cohomology, and
-conjugation is a nontrivial automorphism (`conjAe_ne_one`). The quadratic-extension instance
-makes the Galois structure of `ℂ/ℝ` available to that API.
-
-The inverse identity `conjAe_inv` uses `Algebra.IsQuadraticExtension.algEquiv_mul_self`.
+conjugation is a nontrivial automorphism (`conjAe_ne_one`) and is its own inverse
+(`conjAe_inv`). The quadratic-extension instance makes the Galois structure of `ℂ/ℝ`
+available to that API.
 
 Since `ℂ` is an algebraic closure of `ℝ` of degree `2`, `AbsoluteGaloisGroup ℝ` is finite of
 order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`).
