@@ -109,13 +109,13 @@ variable {E HM : Type} {V ι P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
 compact family.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `K_p` and
 `J_p` be Floer data on the pair of pants `S`, for parameters `p` in a compact set `A`. The
 Hamiltonian vector fields of `K_p` and the structures `J_p(z, x)` are continuous in `(p, z, x)`,
-and `J_p(z, x)` is tamed by `ω` and `C²` in `(z, x)`, all in the charts of `M`. Beyond the height
-`T₀` of every end `q` the data are `H_q(t) dt` and `J_q(t)`, whatever the parameter, for `C³`
-Hamiltonians `H_q` of period one with isolated one-periodic orbits. Let `u_i` be smooth solutions
-of the Floer equation `(du - X_{K_{p_i}})^{0,1} = 0` for `J_{p_i}` on `S`, with `p_i ∈ A` and
-energy at most `E₀`, whose ends converge to contractible loops `γ₀`, `γ₁` and `γ`, in `C¹` through
-charts of `M`. Then for all cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁` only finitely many cap
-classes of `γ` are of the form `κ₀ ⊔_{u_i} κ₁`.
+in the charts of `M`, and `J_p(z, x)` is tamed by `ω`. Beyond the height `T₀` of every end `q` the
+data are `H_q(t) dt` and `J_q(t)`, whatever the parameter, for `C³` Hamiltonians `H_q` of period one
+with isolated one-periodic orbits and structures `J_q(t, x)` which are `C²` in `(t, x)`. Let `u_i`
+be smooth solutions of the Floer equation `(du - X_{K_{p_i}})^{0,1} = 0` for `J_{p_i}` on `S`, with
+`p_i ∈ A` and energy at most `E₀`, whose ends converge to contractible loops `γ₀`, `γ₁` and `γ`, in
+`C¹` through charts of `M`. Then for all cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁` only finitely
+many cap classes of `γ` are of the form `κ₀ ⊔_{u_i} κ₁`.
 
 The homomorphisms `a` and `c` on `H₂(M; ℤ)` that define the cap classes are arbitrary; in
 particular the periods of `a` may be dense, and `ω` need not be closed. -/
@@ -128,8 +128,8 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate) (hA : IsCompa
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
     (hJc : ∀ α, ContinuousOn (almostComplexInChartAt I α (uncurry J))
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
-    (hJ : ∀ p ∈ A, ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (J p))
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJq : ∀ q α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq q z.2)
+      (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ p ∈ A, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
     (hKH : ∀ p ∈ A, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -172,7 +172,7 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate) (hA : IsCompa
   -- Every closed two-form has bounded integrals over the solutions.
   choose C hC using fun φ : closedForms I M 2 ↦
     hω.exists_forall_norm_setIntegral_truncation_le_of_floer (φ.val.isSmoothForm.of_le (by simp))
-      ((mem_closedForms I _).mp φ.property) hA hXs hXt hJc hJ hJt hKH hH hHs hJe hiso E₀
+      ((mem_closedForms I _).mp φ.property) hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso E₀
   exact SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ hend
     hc₀ hc₁ h C (fun φ i ↦ hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
 
@@ -206,8 +206,8 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
     (hJc : ∀ α, ContinuousOn (almostComplexInChartAt I α (uncurry J))
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
-    (hJ : ∀ p ∈ A, ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (J p))
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJq : ∀ q α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq q z.2)
+      (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ p ∈ A, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
     (hKH : ∀ p ∈ A, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -299,7 +299,7 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer
   -- So the solutions of area less than `L` glue to finitely many cap classes.
   have hfin := (hω.finite_range_pantsGlue_of_floer (V := V)
     (p := fun i : {i // PeriodGroup.area _ _ (cl i) < L} ↦ p i) (u := fun i ↦ u i)
-    hA hXs hXt hJc hJ hJt hKH hH hHs hJe hiso (fun i ↦ hpA i) (fun i ↦ hu i) (fun i ↦ hfloer i) hE
+    hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso (hpA ·) (fun i ↦ hu i) (fun i ↦ hfloer i) hE
     (fun i ↦ hγ₀ i) (fun i ↦ hγ₁ i) (fun i ↦ hγ i) (fun i ↦ hend i) hc₀ hc₁ h κ₀ κ₁).image (· -ᵥ κ)
   exact hfin.subset (by rintro _ ⟨⟨i, rfl⟩, hi⟩; exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩)
 

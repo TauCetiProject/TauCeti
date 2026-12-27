@@ -52,8 +52,8 @@ symplectic vector space target is its specialization to the constant form
 * `exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the namespace
   `SmoothTwoForm.IsNondegenerate` for a manifold target and in `SymplecticForm` for a vector-space
   target: the uniform bound for a compact family of core perturbations.
-* `exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the namespace
-  `SmoothTwoForm.IsNondegenerate`: the resulting uniform bound on the integral of the curvature.
+* `exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the same two
+  namespaces: the resulting uniform bound on the integral of the curvature.
 
 ## References
 
@@ -331,6 +331,36 @@ theorem exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_
           δt p z x) z (u z)‖ₑ ≤ ENNReal.ofReal ((∑ q, B q) + C) := by
   simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
     |>.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hB
+      (contMDiff_prod_prod_modelWithCornersSelf_iff.2
+        (contMDiff_prod_modelWithCornersSelf_iff.2 hδs.contMDiff))
+      (contMDiff_prod_prod_modelWithCornersSelf_iff.2
+        (contMDiff_prod_modelWithCornersSelf_iff.2 hδt.contMDiff)) hA hD hQ hU hDU hcore hs ht
+
+/-- **The integrated curvature of core perturbations is bounded, uniformly over a compact family,
+for a symplectic vector space target.** Under the hypotheses of
+`exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le` there is a constant
+`C ≥ 0` such that, for every `p ∈ A` and every map `u` which sends `D` into `Q`, the integral over
+`S` of the curvature of the perturbed datum along `u` is at most `B₀ + B₁ + B_∞ + C` in absolute
+value. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
+    {δs δt : P → ℝ × ℝ → V → ℝ}
+    (hδs : ContDiff ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦ δs q.1.1 q.1.2 q.2))
+    (hδt : ContDiff ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦ δt q.1.1 q.1.2 q.2))
+    {A : Set P} {D U : Set (ℝ × ℝ)} {Q : Set V}
+    (hA : IsCompact A) (hD : IsCompact D) (hQ : IsCompact Q) (hU : IsOpen U) (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ A, ∀ u : ℝ × ℝ → V, (∀ z ∈ D, u z ∈ Q) →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
+          δt p z x) z (u z)| ≤ (∑ q, B q) + C := by
+  simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
+    |>.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH
       (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hB
       (contMDiff_prod_prod_modelWithCornersSelf_iff.2
         (contMDiff_prod_modelWithCornersSelf_iff.2 hδs.contMDiff))

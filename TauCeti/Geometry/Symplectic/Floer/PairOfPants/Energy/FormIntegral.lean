@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 
 /-!
@@ -128,14 +127,14 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer
 nondegenerate two-form on a closed manifold `M`. Let `K_p` be perturbation data on the pair of
 pants `S`, for parameters `p` in a compact subset `A` of a topological space, whose Hamiltonian
 vector fields are continuous in the parameter, the point of `S` and the point of `M`, and let
-`J_p(z, x)`, for `p ∈ A`, be almost complex structures tamed by `ω`, continuous in `(p, z, x)`, and
-`C²` in `(z, x)` for each `p`, all in the charts of `M`. Suppose that beyond the height `T₀` of
-every end `q` the perturbation is `H_q(t) dt` in the end chart and the structure is `J_q(t)` in the
-positive end chart, whatever the parameter, for `C³` Hamiltonians `H_q` of period one whose
-one-periodic orbits are isolated. Then for every closed `C¹` two-form `φ` on `M` and every `E₀`
-there is a constant `C` such that `‖∫_{S_R} u^* φ‖ ≤ C` for every `p ∈ A`, every `C³` solution `u`
-of the Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p` on `S` of energy at most `E₀` and every
-truncation `S_R`. -/
+`J_p(z, x)`, for `p ∈ A`, be almost complex structures tamed by `ω` and continuous in `(p, z, x)`,
+all in the charts of `M`. Suppose that beyond the height `T₀` of every end `q` the perturbation is
+`H_q(t) dt` in the end chart and the structure is `J_q(t)` in the positive end chart, whatever the
+parameter, for `C³` Hamiltonians `H_q` of period one whose one-periodic orbits are isolated and
+structures `J_q(t, x)` which are `C²` in `(t, x)` in the charts of `M`. Then for every closed `C¹`
+two-form `φ` on `M` and every `E₀` there is a constant `C` such that `‖∫_{S_R} u^* φ‖ ≤ C` for every
+`p ∈ A`, every `C³` solution `u` of the Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p` on `S`
+of energy at most `E₀` and every truncation `S_R`. -/
 theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer
     (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0) {A : Set P}
     (hA : IsCompact A)
@@ -147,8 +146,8 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
     (hJc : ∀ α, ContinuousOn (almostComplexInChartAt I α (uncurry J))
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
-    (hJ : ∀ p ∈ A, ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (J p))
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJq : ∀ q α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq q z.2)
+      (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ p ∈ A, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
     (hKH : ∀ p ∈ A, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -190,8 +189,7 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer
   have hJa (q : Puncture) (t : ℝ) (x : M) : J p₀ (positiveEndChart q (a, t)) x = Jq q t x :=
     hJe p₀ hp₀ q a t x (le_max_left _ _)
   choose C' hC' using fun q ↦ hω.exists_forall_norm_setIntegral_annulus_le_of_floer hφ hdφ q (hH q)
-    (hHs q) (contDiffOn_almostComplexInChartAt_of_contDiff_comp (hJ p₀ hp₀)
-      ((contDiff_positiveEndChart q 2).comp (contDiff_const.prodMk contDiff_id)) (hmem q) (hJa q))
+    (hHs q) (hJq q)
     (fun t ↦ funext fun x ↦ by rw [← hJa, ← hJa, positiveEndChart_add_one])
     (fun t x ↦ hJa q t x ▸ hJt p₀ hp₀ _ (hmem q t) x) (hiso q) E₀
   refine ⟨max C (C + ∑ q, C' q), fun p hp u hu hfl hE ↦ ?_⟩

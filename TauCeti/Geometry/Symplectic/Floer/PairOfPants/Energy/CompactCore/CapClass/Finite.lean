@@ -14,8 +14,10 @@ import TauCeti.Topology.Instances.Real.Periodic
 /-!
 # Finitely many classes of pairs of pants with core perturbations below every area level
 
-Transversality for the pair-of-pants product perturbs the canonical datum
-`K = TauCeti.Floer.pairOfPantsPerturbation H` on `S = ℂ ∖ {0, 1}` by Hamiltonian one-forms
+Let `M` be a closed manifold with a closed nondegenerate two-form `ω`, and let `H_q` be `C³`
+Hamiltonians on `M` of period one with isolated one-periodic orbits, one for each end `q` of the
+pair of pants `S = ℂ ∖ {0, 1}`. Transversality for the pair-of-pants product perturbs the canonical
+datum `K = TauCeti.Floer.pairOfPantsPerturbation H` on `S` by Hamiltonian one-forms
 `δ_p = δ_{s,p} ds + δ_{t,p} dt` supported in a compact set `D` of the core on which `K` vanishes.
 The product counts the solutions of `(du - X_{K + δ_p})^{0,1} = 0` for one regular choice `p` of the
 perturbation, by the class `(κ₀ ⊔_u κ₁) -ᵥ κ` of `u` relative to cap classes `κ₀`, `κ₁`, `κ` of its
@@ -23,12 +25,14 @@ asymptotic loops. Two choices are compared by counting the pairs `(p, u)` along 
 perturbations and of almost complex structures with fixed ends, and two paths by a family with two
 parameters.
 
-This file proves the support property of all these counts: for parameters `p` in a compact set `A`,
-only finitely many classes of area less than `L` are represented by solutions for `K + δ_p`, over
-all `p ∈ A` together, for every `L`
+This file proves the support property of all these counts. The solutions `u : S → M` are assumed to
+converge along the ends to their asymptotic loops, in `C¹` through charts of `M`, and to have
+integrable area density `u^* ω`. For parameters `p` in a compact set `A`, only finitely many classes
+of area less than `L` are represented by such solutions for `K + δ_p`, over all `p ∈ A` together,
+for every `L`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.finite_setOf_pantsGlue_vsub_area_lt_of_floer_pairOfPantsPerturbation_add`).
-So the generating series of the counts are Novikov series, also when the areas of the spherical
-classes are dense in `ℝ`.
+So, if all the solutions counted satisfy these two assumptions, the generating series of the counts
+are Novikov series, also when the areas of the spherical classes are dense in `ℝ`.
 
 This is the theorem on compact families of Floer data with fixed ends,
 `TauCeti.SmoothTwoForm.IsNondegenerate.finite_setOf_pantsGlue_vsub_area_lt_of_floer`. Its
@@ -81,9 +85,9 @@ base points of `γ₀`, `γ₁` and `γ`. Let `K` be the pair-of-pants perturbat
 `H_q` of period one with isolated one-periodic orbits, and `δ_p = δ_{s,p} ds + δ_{t,p} dt` a jointly
 `C¹` family of perturbations, supported for `p` in a compact set `A` in a common compact set `D` of
 the core: `D` lies in an open set `U` on which the signed longitudinal coordinate of every end is at
-most `1`. Let `J_p(z, x)`, for `p ∈ A`, be structures tamed by `ω`, continuous in `(p, z, x)` and
-`C²` in `(z, x)` in the charts of `M`, which beyond the height `T₀` of every end `q` are structures
-`J_q(t)` independent of `p`.
+most `1`. Let `J_p(z, x)`, for `p ∈ A`, be structures tamed by `ω` and continuous in `(p, z, x)` in
+the charts of `M`, which beyond the height `T₀` of every end `q` are structures `J_q(t)` independent
+of `p`, with `J_q(t, x)` of class `C²` in `(t, x)`.
 
 Let `u_i` be smooth solutions on `S` of the Floer equation `(du - X_{K + δ_{p_i}})^{0,1} = 0` for
 `J_{p_i}`, with `p_i ∈ A` and integrable area densities, whose ends converge to the contractible
@@ -108,8 +112,8 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer_pairOfPantsPerturbation_add
     (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0)
     (hJc : ∀ α, ContinuousOn (almostComplexInChartAt I α (uncurry J))
       ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
-    (hJ : ∀ p ∈ A, ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (J p))
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJq : ∀ q α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq q z.2)
+      (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ p ∈ A, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
     (hJe : ∀ p ∈ A, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
     (hpA : ∀ i, p i ∈ A)
@@ -175,7 +179,7 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer_pairOfPantsPerturbation_add
     (T₀ := max T₀ 2) (C := (∑ q, B q) + C) hA
     (fun r _ w x ↦ contMDiffAt_pairOfPantsPerturbation_add (δs := δs r) (δt := δt r) hH hHs₁
       (hδs.comp (hι r)) (hδt.comp (hι r)) w x)
-    (fun α ↦ ?_) (fun α ↦ ?_) hJc hJ hJt
+    (fun α ↦ ?_) (fun α ↦ ?_) hJc hJq hJt
     (fun r hr q w x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
       (fun z hz ↦ hcore z (hDU hz) q) (hs r hr) (ht r hr) ((le_max_right _ _).trans hw) x)
     hH hHs (fun r hr q s t x hsT ↦ hJe r hr q s t x ((le_max_left _ _).trans hsT)) hiso hpA hu

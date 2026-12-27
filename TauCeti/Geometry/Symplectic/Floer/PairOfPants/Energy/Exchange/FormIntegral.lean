@@ -29,7 +29,7 @@ constant `B` with `‖∫_{S_R} (u ∘ Φ_c)^* φ‖ ≤ B` for all `c ∈ C`, a
 equation of `K_c` of energy at most `E` and all truncations `S_R` of `S`.
 
 The map `u ∘ Φ_c` does not solve a Floer equation on `S`, since `Φ_c` is not holomorphic, so the
-bound for a single pair of pants
+bound for compact families of Floer data with fixed ends
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer`) does
 not apply to it. Instead the two parts of a truncation are treated separately.
 
