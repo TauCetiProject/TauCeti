@@ -165,7 +165,8 @@ theorem taubesCount_map (hv : IsPseudoholomorphic J K v) (hE : finrank ℝ E = 4
     obtain ⟨S, rfl⟩ := (Equiv.setCongr v.toEquiv).surjective S'
     rw [(Equiv.setCongr v.toEquiv).injective.mem_set_image, mem_ofPred_eq, mem_ofPred_eq, hσ]
     exact isEmbeddedPseudoholomorphicImage_image_iff hv
-  rw [taubesCount_def, taubesCount_def, himage]
+  rw [taubesCount_def, taubesCount_def, himage, ← hvStar A, ← LinearEquiv.coe_toLinearMap,
+    ← LinearMap.toAddMonoidHom_coe]
   refine (pointConfigurationCount_image_equiv (Equiv.setCongr v.toEquiv)
     (r := Disjoint) (cls := vStar.toLinearMap.toAddMonoidHom ∘ embeddedCurveClass J)
     (pts := fun S ↦ (toFinite {i | y i ∈ S}).toFinset)

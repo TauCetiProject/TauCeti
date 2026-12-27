@@ -93,6 +93,11 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
   let := VectorBundle.restrictScalars ℝ ℂ G' (KN).Fiber
   have hvJf (x : S) : IsPseudoholomorphicAt J K v (f x) := hvJ.isPseudoholomorphicAt (f x)
   let φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S := .refl _ _ _
+  -- `Φ` and `hΦ` are stated over the pullback along `φ`, but are given by terms stated over the
+  -- plain fibre and over `ContinuousMap.id S`. The coercions of `Diffeomorph.refl` and of
+  -- `ContinuousMap.id` are both the identity only by unfolding, and the fibres depend on the
+  -- point, so `Diffeomorph.coe_refl` cannot be rewritten inside them. The last step reads `φ y`
+  -- as `y` through the same identification.
   let Φ : ∀ x, (JN).Fiber x ≃L[ℂ] ((φ : S → S) *ᵖ (KN).Fiber) x :=
     normalEquivOfComp hn hn hdim hdim' hJ hK h hvi hvJf
   -- The isomorphism `Φ`, over the identity `φ` of `S`, depends smoothly on the point.

@@ -107,6 +107,9 @@ theorem frame_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
 theorem range_toSmoothEmbedding_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
     (hv : IsPseudoholomorphic J K v) :
     range (T.map v hv).toSmoothEmbedding = v '' range T.toSmoothEmbedding :=
+  -- The domain of `(T.map v hv).toSmoothEmbedding` is `ℂ ⧸ (T.map v hv).lattice`, which is
+  -- `ℂ ⧸ T.lattice` only by unfolding `map`: rewriting with `toSmoothEmbedding_map` gives a goal
+  -- that is not type correct, so the range lemma of `transDiffeomorph` is applied as a term.
   T.toSmoothEmbedding.range_transDiffeomorph v
 
 variable [I'.Boundaryless]
@@ -127,10 +130,14 @@ theorem normalOperator_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'
   have : IsContMDiffRiemannianBundle I' 1 W (fun y : X' ↦ TangentSpace I' y) :=
     .of_le (n := ∞) (by simp)
   rw [normalOperator_def, normalOperator_def]
+  -- The two operators live over `(T.map v hv).lattice` and `T.lattice`, and the embedding of
+  -- `T.map v hv` is `T.toSmoothEmbedding.transDiffeomorph v`; both agree only by unfolding `map`,
+  -- and the operators depend on them through their types, so the general lemma is applied as a
+  -- term rather than after a rewrite.
   exact SmoothEmbedding.lineFrameOperator_normalEquivOfComp (P := ℂ) (P' := ℂ) _ _ _ _ _ _
     (SmoothEmbedding.coe_transDiffeomorph _ v).symm (fun _ ↦ v.isInvertible_mfderiv (by simp))
     (by simp) (by simp) (v.contMDiff.of_le (by simp)) T.isPseudoholomorphic hv T.frame_ne_zero _
-    (fun _ ↦ rfl) (T.contMDiff_frame.mdifferentiable (by simp) x) hσ
+    (T.frame_map v hv) (T.contMDiff_frame.mdifferentiable (by simp) x) hσ
 
 /-- **The twisted signs of a framed torus are invariant under pseudoholomorphic
 diffeomorphisms**: the twisted signs of a framed torus and of its image agree. -/
