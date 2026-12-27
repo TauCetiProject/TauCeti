@@ -75,6 +75,8 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
 
 ## Main definitions
 
+* `TauCeti.PrincipalBundle.localPotential A x`: the pullback of a one-form `A` along the preferred
+  section of `P` at `x`, at the point `x`.
 * `TauCeti.PrincipalBundle.relCoord`: the fibre coordinate `h(x) = division G (σ (π x)) x` of `x`
   relative to a section `σ`.
 * `TauCeti.PrincipalBundle.roughSectionConnectionForm`: the rough one-form
@@ -131,6 +133,26 @@ variable {B G : Type*}
   {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+
+/-! ### The local potential along the preferred section -/
+
+/-- The local potential of a `𝔤`-valued one-form `A` along the preferred section of `P` at `x`,
+at the point `x`, as a linear map on the tangent space. -/
+def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
+    EB →L[ℝ] EG :=
+  (SmoothForm.degreeOneEquiv A (preferredSection G P x x)).comp
+    (mfderiv IB (IB.prod IG) (preferredSection G P x) x)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The local potential of `A` at `x` is the value at `x` of the pullback of `A` along the preferred
+section of `P` at `x`. -/
+theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (x : B) (v : TangentSpace IB x) :
+    localPotential A x v =
+      mpullback (F := EG) IB (IB.prod IG) (preferredSection G P x) A.val x
+        ![v] := by
+  rw [mpullback_apply_one]
+  exact SmoothForm.degreeOneEquiv_apply_apply_vec A _ _
 
 namespace IsConnectionForm
 

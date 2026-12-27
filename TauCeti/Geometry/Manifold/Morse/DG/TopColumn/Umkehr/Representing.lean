@@ -103,6 +103,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `f₁` and vanishes to every other critical point.
 * `IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: for the inclusion of a point, the
   shriek map vanishes on a class exactly when its component at the maximum does.
+* `IsMorseSmaleMap.bijective_shiftMap_dgMorseComplexUmkehrHom_iff`: it is bijective in a degree
+  exactly when the component at the maximum is.
 * `cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units`
   (in the namespace `IsMorseSmaleMap`): over a ring whose only unit is `1` and for coefficients
   mapped to a system on which the loops act through their augmentation, the Umkehr map keeps the
@@ -689,6 +691,40 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax hall _).symm.trans
     (h.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hT hμ hφ α)
+
+include h hxmax hzmax in
+/-- **The shriek map of the inclusion of a point is bijective exactly when the component at the
+maximum is.** Under the hypotheses of `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`, the shriek map
+`i_!` is bijective on DG Morse homology in degree `k` exactly when the component at the maximum
+`z_max` of `-f₁` is bijective there. -/
+theorem bijective_shiftMap_dgMorseComplexUmkehrHom_iff
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
+    (hμ : IsFundamentalClassRel
+      (μ (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)))
+    (hφ : φ xmax ∈ hX₁.flow.stableSet zmax) (k : ℤ) :
+    Function.Bijective ((HomologicalComplex.homologyFunctor _ _ 0).shiftMap
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+          hg H Tm T 𝓕) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom ↔
+      Function.Bijective ((hX₁.neg hf₁).dgMorseMaxComponent hf₁.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+          (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k) := by
+  obtain ⟨⟨u, c, hu, hc⟩, hz⟩ := h.exists_chain_eq_single_and_chain_eq_zero h₀ h₁ hf₀ hf₁ hc₀
+    hc₁ T hxmax hT hμ hφ
+  exact hX₀.bijective_shiftMap_dgMorseComplexUmkehrHom_iff_of_forall_eq φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
+    hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hall
+    (fun z _ hne ↦ morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
+      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
+      (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hz z hne))
+    (isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax hu hc) k
 
 end IsMorseSmaleMap
 

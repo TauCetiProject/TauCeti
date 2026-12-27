@@ -86,6 +86,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   takes values in any subsemiring containing the images of the original ring and of `1/x`.
 * `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
   fraction `a / x ^ m`.
+* `IsLocalization.Away.isInteger_algebraMap_mul_of_forall_pow_dvd`: if every power of `x` divides
+  `r`, then all multiples of `r` in a localization away from `x` come from the original ring.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
@@ -623,6 +625,15 @@ theorem exists_mk'_pow_eq {A S : Type*} [CommSemiring A] [CommSemiring S] [Algeb
     ∃ (a : A) (m : ℕ), mk' S a (Submonoid.pow x m) = z := by
   obtain ⟨a, ⟨_, m, rfl⟩, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers x) z
   exact ⟨a, m, rfl⟩
+
+/-- If every power of `x` divides `r`, then every multiple of `r` in a localization away from `x`
+lies in the image of the original ring. -/
+theorem isInteger_algebraMap_mul_of_forall_pow_dvd {A S : Type*} [CommSemiring A] [CommSemiring S]
+    [Algebra A S] {x r : A} [IsLocalization.Away x S] (hr : ∀ n, x ^ n ∣ r) (c : S) :
+    IsInteger A (algebraMap A S r * c) := by
+  obtain ⟨n, a, ha⟩ := surj x c
+  obtain ⟨s, rfl⟩ := hr n
+  exact ⟨s * a, by rw [map_mul, ← ha, map_mul, map_pow]; ring⟩
 
 section Map
 
