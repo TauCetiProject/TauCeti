@@ -34,9 +34,9 @@ planar maps with one edge more, and their root faces have the degrees `n + 1, n,
 
 * `TauCeti.CombinatorialMap.RootedClass.insertChord_inj`,
   `TauCeti.CombinatorialMap.RootedClass.exists_insertChord_eq`: for finitely many darts, every
-  rooted class whose root edge lies between two different faces, with another dart at the root
-  vertex, comes from exactly one rooted class and one number `k` at most the degree of its root
-  face, for a property of maps that passes to the map without the chord.
+  rooted class whose root edge lies between two different faces, with a dart outside the root edge
+  at the root vertex, comes from exactly one rooted class and one number `k` at most the degree of
+  its root face, for a property of maps that passes to the map without the chord.
 * `TauCeti.CombinatorialMap.RootedClass.insertChord_isPlanar_bijective`: the same for planar maps.
 * `TauCeti.CombinatorialMap.natCard_rootedClass_rootFaceDegree_eq_add_one`: the number of rooted
   planar maps whose root edge lies between two different faces, by the degree of the root face.
@@ -88,8 +88,9 @@ theorem insertChord_mk (M : {M // P M}) (k : ℕ) (hk : k ≤ (mk r M).rootFaceD
   exact mk_eq_mk_iff.2 ⟨τ.sumCongr (Equiv.refl Bool), by simp, by
     simp only [← hτ, smul_eq_transport, ← insertChord_transport, hr]⟩
 
-/-- The root face after the insertion of a chord consists of the new root and of the darts of the
-root face that are not cut off. -/
+/-- The degree of the root face after the insertion of a chord. If the root face is finite, then the
+new root face consists of the new root and of the darts of the root face that are not cut off. If it
+is infinite, then its degree is `0`, and the new root face consists of the new root alone. -/
 @[simp]
 theorem rootFaceDegree_insertChord (c : RootedClass P r) (k : ℕ) (hk : k ≤ c.rootFaceDegree)
     (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k)) :
@@ -97,8 +98,9 @@ theorem rootFaceDegree_insertChord (c : RootedClass P r) (k : ℕ) (hk : k ≤ c
   obtain ⟨M, rfl⟩ := mk_surjective c
   simp
 
-/-- The rooted class and the number of darts that are cut off, at most the degree of the root face,
-are determined by the rooted class with the chord. -/
+/-- The rooted class and the parameter `k` of the insertion, at most the degree of the root face,
+are determined by the rooted class with the chord. If the root face is infinite, then its degree is
+`0`, so `k = 0`. -/
 theorem insertChord_inj {c c' : RootedClass P r} {k k' : ℕ} (hk : k ≤ c.rootFaceDegree)
     (hk' : k' ≤ c'.rootFaceDegree) (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k))
     (hPQ' : ∀ M, P M → k' ≤ M.faceDegree r → Q (M.insertChord r k')) :

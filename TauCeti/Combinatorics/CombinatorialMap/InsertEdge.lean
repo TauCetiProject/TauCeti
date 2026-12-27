@@ -22,15 +22,19 @@ An end of the new edge is placed at a corner, given by the dart before which it 
 rotation, or at a new vertex (`TauCeti.CombinatorialMap.insertEdge`). All maps on `D ⊕ Bool` in
 which the two new darts form an edge are obtained in this way.
 
-If both ends are placed at corners of the same face, then the new edge is a chord that cuts this
-face into two (`TauCeti.CombinatorialMap.insertChord`). It is described by the dart `a` after the
-first corner and by a number `k`. If the face is finite of degree `n` and `k ≤ n`, then `k` is the
-number of darts of the face between the two corners, and the two parts have degrees `k + 1` and
+If both ends are placed at corners of the same finite face, then the new edge is a chord that cuts
+this face into two (`TauCeti.CombinatorialMap.insertChord`). It is described by the dart `a` after
+the first corner and by a number `k`. If the face has degree `n` and `k ≤ n`, then `k` is the number
+of darts of the face between the two corners, and the two parts have degrees `k + 1` and
 `n - k + 1`. The two extreme values `k = 0` and `k = n` insert a loop at the corner before `a`, with
-one or the other of its sides empty. Values `k > n` give the same map as `k = n`, and in an infinite
-face every `k` gives a loop at the corner before `a`. Inserting a chord does not change the vertices
-and the other faces, nor whether the map is connected. For finitely many darts it does not change
-the genus either.
+one or the other of its sides empty. Values `k > n` give the same map as `k = n`.
+
+If the face of `a` is infinite, then for every `k` the map `insertChord a k` has a loop at the
+corner before `a`, with nothing on the side of `inr true`. An edge between two different corners of
+an infinite face is not of this form.
+
+Inserting a chord does not change the vertices and the other faces, nor whether the map is
+connected. For finitely many darts it does not change the genus either.
 
 If there are finitely many darts and an old dart starts at the vertex of `inr true`, then the chords
 are the inserted edges that have different faces on their two sides. Hence such a map corresponds to
@@ -649,8 +653,8 @@ theorem isPlanar_insertChord_iff : (M.insertChord a k).IsPlanar ↔ M.IsPlanar :
 
 end Finite
 
-/-- For `k ≤ M.faceDegree a`, the map with the chord is bipartite iff the original map is and the
-chord cuts off an odd number `k` of darts. -/
+/-- For `k ≤ M.faceDegree a`, the map with the chord is bipartite iff the original map is and `k` is
+odd. -/
 theorem isBipartite_insertChord_iff (hk : k ≤ M.faceDegree a) :
     (M.insertChord a k).IsBipartite ↔ M.IsBipartite ∧ Odd k := by
   constructor
@@ -679,8 +683,9 @@ theorem isBipartite_insertChord_iff (hk : k ≤ M.faceDegree a) :
       exact M.apply_insertEdge_σ (by simpa using hσ) (by simp) (by simp [hck])
     · rintro (d | _ | _) <;> simp [hα]
 
-/-- The map, the corner and the number `k ≤ M.faceDegree a` of darts that are cut off are determined
-by the map with the chord. -/
+/-- The map, the dart `a` and the parameter `k` of the insertion are determined by the map with the
+chord, if `k` is at most the degree of the face of `a`. If this face is infinite, then its degree is
+`0`, so `k = 0`. -/
 theorem insertChord_inj {M M' : CombinatorialMap D} {a a' : D} {k k' : ℕ}
     (hk : k ≤ M.faceDegree a) (hk' : k' ≤ M'.faceDegree a') :
     M.insertChord a k = M'.insertChord a' k' ↔ M = M' ∧ a = a' ∧ k = k' := by
@@ -694,10 +699,10 @@ theorem insertChord_inj {M M' : CombinatorialMap D} {a a' : D} {k k' : ℕ}
   · omega
 
 /-- Let `D` be finite. If `inr true` and `inr false` form an edge that separates two different faces
-of `N`, and another dart starts at the vertex of `inr true`, then `N` is obtained from a map on `D`
-by inserting this edge as a chord. Here `k` is at most the degree of the face of `a`. Without the
-last condition, `inr true` and `inr false` could be the two ends of a loop at a vertex without other
-darts. -/
+of `N`, and an old dart `inl d` starts at the vertex of `inr true`, then `N` is obtained from a map
+on `D` by inserting this edge as a chord. Here `k` is at most the degree of the face of `a`. Without
+the condition on `inl d`, `inr true` and `inr false` could be the two ends of a loop at a vertex
+without other darts. -/
 theorem exists_insertChord_eq [Finite D] {N : CombinatorialMap (D ⊕ Bool)}
     (hα : N.α (inr true) = inr false) (hN : N.faceOf (inr true) ≠ N.faceOf (inr false))
     (hv : ∃ d : D, N.vertexOf (inl d) = N.vertexOf (inr true)) :

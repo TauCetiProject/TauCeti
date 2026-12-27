@@ -18,9 +18,9 @@ public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 * The digon is bipartite, and the single edge with a loop is not.
 * A disjoint loop lies between two different faces, but it is not a chord. A dart of the original
   map at the vertex of the inserted edge is needed for it to be a chord.
-* Every rooted bipartite map whose root edge lies between two different faces, with another dart at
-  the root vertex, comes from a rooted bipartite map by a chord that cuts off an odd number of
-  darts. The maps need not be connected.
+* Every rooted bipartite map with finitely many darts whose root edge lies between two different
+  faces, with a dart outside the root edge at the root vertex, comes from a rooted bipartite map by
+  a chord that cuts off an odd number of darts. The maps need not be connected.
 -/
 
 public section
@@ -112,8 +112,8 @@ example : (singleEdge.insertEdge (inr true) (inr true)).faceOf (inr true) ≠
 
 /-! ### Rooted bipartite maps -/
 
--- A property that is kept only by the chords that cut off an odd number of darts, for maps that
--- need not be connected.
+-- A property that is kept only by the chords that cut off an odd number of darts, for maps with
+-- finitely many darts that need not be connected.
 example {D : Type*} [DecidableEq D] [Finite D] (r : D)
     (c : RootedClass (fun N : CombinatorialMap (D ⊕ Bool) ↦ N.IsBipartite ∧
       N.faceOf (inr true) ≠ N.faceOf (N.α (inr true)) ∧
