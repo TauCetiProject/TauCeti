@@ -309,19 +309,6 @@ theorem restrictCLM_inner_eq_of_re_eq {F' : Type*} [NormedAddCommGroup F']
     innerSL_apply_apply, inner_smul_left] at h₁ h₂ ⊢
   exact Complex.ext h₁ (by simpa using h₂)
 
-omit [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℂ F] [∀ x, Module ℂ (V x)]
-  [VectorBundle ℂ F V] in
-/-- Multiplying a functional by a smooth function `ρ` commutes with composing it with a continuous
-linear map. -/
-theorem smulLeftDualCLM_postcomp {G G' : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [ContinuousConstSMul ℝ G] [AddCommGroup G'] [Module ℝ G']
-    [TopologicalSpace G'] [IsTopologicalAddGroup G'] [ContinuousConstSMul ℝ G']
-    (ρ : C^∞⟮I, M; ℝ⟯) (L : G →L[ℝ] G') (T : BundleTest I F V →L_c[ℝ] G) :
-    smulLeftDualCLM ρ (L.postcompCompactConvergenceCLM _ T) =
-      L.postcompCompactConvergenceCLM _ (smulLeftDualCLM ρ T) := by
-  ext s
-  simp only [smulLeftDualCLM_apply, ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
-
 /-- **Real parts determine the reading of `ρ T` for a conjugate-linear `T`.** Let `T` be a
 conjugate-linear functional, `ρ` a smooth real function and `S` a distribution on the model space
 with values in a complex inner product space `F'`, mapped to the model fibre by a complex-linear

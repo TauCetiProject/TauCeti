@@ -85,7 +85,7 @@ public section
 
 noncomputable section
 
-open Bundle Set TopologicalSpace Complex InnerProductSpace
+open Bundle Set TopologicalSpace Complex
 open scoped ContDiff Manifold Distributions CompactConvergenceCLM Topology
 
 namespace TauCeti
@@ -236,11 +236,8 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_conjLinear
       ((isMicrolocallySmoothAt_def.2 hS).sectionPseudodifferentialDualCLM hP hξ)) hT hξ hPξ h
   refine Distribution.isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hη fun hp ↦
     (Symbol.vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet hb U
-      (Distribution.waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ U hp)).elim (fun hYp ↦ ?_) hc
-  -- Every component of `Op(b) U` is `⟪v, Op(b) U⟫` for the vector `v` representing it.
-  obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorWaveFrontSet_iff.1 hYp
-  obtain ⟨v, rfl⟩ := (toDual ℂ _).surjective ℓ
-  exact (Distribution.mem_waveFrontSet_iff.1 hℓ).2.2 (hY v)
+      (Distribution.waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ U hp)).elim
+        (Distribution.notMem_vectorWaveFrontSet_of_forall_inner hY) hc
 
 /-- **Microlocal Sobolev elliptic regularity for conjugate-linear functionals** (Hörmander III,
 §18.1). Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m`, `T` a
@@ -262,11 +259,8 @@ theorem IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_conjLinea
   · refine not_not.1 fun hn ↦
       (Symbol.vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet hb s U
         (Distribution.sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ U
-          (Distribution.mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hη, hn⟩))).elim (fun hYp ↦ ?_) hc
-    -- Every component of `Op(b) U` is `⟪v, Op(b) U⟫` for the vector `v` representing it.
-    obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorSobolevWaveFrontSet_iff.1 hYp
-    obtain ⟨v, rfl⟩ := (toDual ℂ _).surjective ℓ
-    exact (Distribution.mem_sobolevWaveFrontSet_iff.1 hℓ).2.2 (hY v)
+          (Distribution.mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hη, hn⟩))).elim
+        (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_inner hY) hc
   · have hS' := (isMicrolocallySobolevAt_def.2 hS).sectionPseudodifferentialDualCLM hP hξ
     rw [add_sub_cancel_right] at hS'
     exact isMicrolocallySobolevAt_def.1 hS'
@@ -379,10 +373,7 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet_of_conjLi
     -- `U` is smooth on some `U₀ × Γ`, so an `S` singular only there and where `U` is, is smooth.
     obtain ⟨U₀, Γ, hU₀, hy, -, hΓ, hηΓ, hΓc, hU₀Γ⟩ :=
       Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet (T := U) (x := y) trivial hη
-        fun hp ↦ by
-          obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorWaveFrontSet_iff.1 hp
-          obtain ⟨w, rfl⟩ := (toDual ℂ _).surjective ℓ
-          exact (Distribution.mem_waveFrontSet_iff.1 hℓ).2.2 (hU w)
+        (Distribution.notMem_vectorWaveFrontSet_of_forall_inner hU)
     refine ⟨U₀, Γ, hU₀, hy, hΓ, hηΓ, hΓc, fun S hS _ v z ζ hζ ↦ ?_⟩
     have hS0 (p) : p ∉ S.vectorWaveFrontSet := fun hp ↦
       hU₀Γ p.1 (hS hp).1.1 p.2 (hS hp).1.2 (hS hp).2
@@ -418,10 +409,8 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet_of
     -- `H^s` where `U` is, is microlocally `H^s` everywhere.
     obtain ⟨U₀, Γ, hU₀, hy, -, hΓ, hηΓ, hΓc, hU₀Γ⟩ :=
       Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet (s := s) (T := U)
-        (x := y) trivial hη fun hp ↦ by
-          obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorSobolevWaveFrontSet_iff.1 hp
-          obtain ⟨w, rfl⟩ := (toDual ℂ _).surjective ℓ
-          exact (Distribution.mem_sobolevWaveFrontSet_iff.1 hℓ).2.2 (hU w)
+        (x := y) trivial hη
+        (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_inner hU)
     refine ⟨U₀, Γ, hU₀, hy, hΓ, hηΓ, hΓc, fun S hS hSs v z ζ hζ ↦ ?_⟩
     have hS0 (p) : p ∉ S.vectorSobolevWaveFrontSet s := fun hp ↦ by
       have hp' := (hS (Distribution.vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet s S hp)).1
