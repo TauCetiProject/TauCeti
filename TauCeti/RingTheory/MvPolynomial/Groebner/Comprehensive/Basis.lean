@@ -20,10 +20,9 @@ simultaneously, at the price of being non-reduced in general. Equivalently, its 
 ring map `φ : A →+* K` to a field is a Gröbner basis of the specialized ideal `I.map (map φ)`.
 
 Finiteness of `G` is not part of the definition here, as it is not part of
-`MonomialOrder.IsGroebnerBasis`. Wibmer's Definition 11 and §2.3 of the roadmap
-*Comprehensive Gröbner systems and Gröbner covers* require `G` to be finite. Over a Noetherian ring
-and in finitely many variables, `MonomialOrder.exists_isComprehensiveGroebnerBasis` gives a finite
-`G`.
+`MonomialOrder.IsGroebnerBasis`. Wibmer's Definition 11 requires `G` to be finite. Over a
+Noetherian ring and in finitely many variables,
+`MonomialOrder.exists_isComprehensiveGroebnerBasis` gives a finite `G`.
 
 The polynomial sets of a comprehensive Gröbner system have union a comprehensive Gröbner basis:
 at each prime, one branch already specializes to a Gröbner basis of the fibre ideal, and the
