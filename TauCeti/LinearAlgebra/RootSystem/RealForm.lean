@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
-public import TauCeti.LinearAlgebra.RootSystem.Empty
 public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
@@ -35,9 +34,10 @@ Everything is stated for a root pairing `P` over a commutative ring `R` and its 
 scalars to an `R`-algebra `S` in which `2` is invertible; a root datum is the case `R = ℤ`, with
 `S = ℝ` giving the real Cartan dual. The automorphism `ϑ₀` is an arbitrary automorphism of `P`.
 
-The facts proved about `Y_ϑ` are the ones that make it an affine lattice in the `-1`-eigenspace:
-it lies in that eigenspace when `ϑ² = 1`, it is a coset of the subgroup `pr_{-ϑ}(X*)`, and that
-subgroup lies in `½ X*`, because `2 pr_{-ϑ}(1 ⊗ λ) = 1 ⊗ (λ - ϑ λ)`. Changing the base does not
+About `Y_ϑ` it is proved that it lies in the `-1`-eigenspace when `ϑ² = 1` and that it is a
+coset of the subgroup `pr_{-ϑ}(X*)`, which lies in `½ X*` because
+`2 pr_{-ϑ}(1 ⊗ λ) = 1 ⊗ (λ - ϑ λ)`. That `pr_{-ϑ}(X*)` is discrete and spans the eigenspace, which
+would make `Y_ϑ` an affine lattice there, is not proved here. Changing the base does not
 change `Y_ϑ`, since two Weyl vectors differ by a sum of roots
 (`TauCeti.weylVector_sub_weylVector`). An automorphism `g` carries `ρ + X*` onto itself
 (`TauCeti.weylVector_map`), so `Y_{g ϑ g⁻¹} = g Y_ϑ`: different identifications of the abstract
@@ -87,8 +87,9 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 /-- The **real-form involution set** `θ = {w ϑ₀ | w ∈ W, (w ϑ₀)² = 1}` of an automorphism `ϑ₀`:
 the involutions in the coset of `ϑ₀` modulo the Weyl group. For the action `ϑ₀` of a real form on
-the root datum of a reductive group, these are the involutions attached to its real Cartan
-subgroups. -/
+the root datum of a reductive group, each real Cartan subgroup of the real form gives an element of
+this set; the elements that arise this way form a subset `θ_G`, which in general is smaller than
+`θ`. -/
 def realFormInvolutions (ϑ₀ : P.Aut) : Set P.Aut :=
   {ϑ | ϑ * ϑ₀⁻¹ ∈ P.weylGroup ∧ ϑ * ϑ = 1}
 
@@ -175,11 +176,18 @@ theorem negEigenProjection_apply (ϑ : P.Aut) (x : S ⊗[R] M) :
     P.negEigenProjection S ϑ x = (⅟2 : S) • (x - Equiv.baseChangeHom P S ϑ • x) := by
   simp [negEigenProjection, TauCeti.halfOneAdd_def, sub_eq_add_neg]
 
+omit [Invertible (2 : S)] in
+/-- The extension of scalars of an involution `ϑ` squares to `1` as an endomorphism. -/
+private theorem toLinearMap_baseChangeHom_mul_self (h : ϑ * ϑ = 1) :
+    DistribSMul.toLinearMap S (S ⊗[R] M) (Equiv.baseChangeHom P S ϑ) *
+      DistribSMul.toLinearMap S (S ⊗[R] M) (Equiv.baseChangeHom P S ϑ) = 1 :=
+  LinearMap.ext fun x ↦ by simp [← mul_smul, ← map_mul, h]
+
 /-- **`pr_{-ϑ}` lands in the `-1`-eigenspace** of an involution `ϑ`. -/
 theorem smul_negEigenProjection (h : ϑ * ϑ = 1) (x : S ⊗[R] M) :
-    Equiv.baseChangeHom P S ϑ • P.negEigenProjection S ϑ x = -P.negEigenProjection S ϑ x := by
-  rw [negEigenProjection_apply, smul_comm, smul_sub, ← mul_smul, ← map_mul, h, map_one, one_smul,
-    smul_sub, smul_sub, neg_sub]
+    Equiv.baseChangeHom P S ϑ • P.negEigenProjection S ϑ x = -P.negEigenProjection S ϑ x :=
+  LinearMap.congr_fun (TauCeti.mul_halfOneAdd_neg (A := Module.End S (S ⊗[R] M)) S
+    (toLinearMap_baseChangeHom_mul_self S h)) x
 
 /-- The vectors fixed by `pr_{-ϑ}` are the `-1`-eigenvectors of `ϑ`. -/
 theorem negEigenProjection_eq_self_iff {x : S ⊗[R] M} :
@@ -194,9 +202,10 @@ theorem negEigenProjection_eq_zero_iff {x : S ⊗[R] M} :
     Module.End.smul_def, LinearMap.neg_apply, DistribSMul.toLinearMap_apply, neg_inj]
 
 /-- **`pr_{-ϑ}` is idempotent** for an involution `ϑ`. -/
-theorem negEigenProjection_negEigenProjection (h : ϑ * ϑ = 1) (x : S ⊗[R] M) :
-    P.negEigenProjection S ϑ (P.negEigenProjection S ϑ x) = P.negEigenProjection S ϑ x :=
-  (negEigenProjection_eq_self_iff S).mpr (smul_negEigenProjection S h x)
+theorem isIdempotentElem_negEigenProjection (h : ϑ * ϑ = 1) :
+    IsIdempotentElem (P.negEigenProjection S ϑ) :=
+  TauCeti.isIdempotentElem_halfOneAdd_neg (A := Module.End S (S ⊗[R] M)) S
+    (toLinearMap_baseChangeHom_mul_self S h)
 
 /-- **Twice `pr_{-ϑ}` maps `X*` into `X*`**: `2 pr_{-ϑ}(1 ⊗ λ) = 1 ⊗ (λ - ϑ λ)`. So
 `pr_{-ϑ}(X*) ⊆ ½ X*`. -/
