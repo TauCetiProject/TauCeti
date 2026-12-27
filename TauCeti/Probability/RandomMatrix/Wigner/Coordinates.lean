@@ -179,12 +179,12 @@ theorem l2_opNorm_wignerCoordinateMatrix_le (k : WignerCoordinateIndex n) (z : �
   have h0 : 0 ≤ (Real.sqrt n)⁻¹ * ‖z‖ := by positivity
   cases k with
   | inl u =>
-    rw [wignerCoordinateMatrix_inl, norm_smul, norm_inv_ofReal_sqrt_natCast]
+    rw [wignerCoordinateMatrix_inl, norm_smul, Complex.norm_inv_ofReal_sqrt]
     have h := norm_add_le (single u.val.1 u.val.2 z) (single u.val.2 u.val.1 (star z))
     rw [l2_opNorm_single, l2_opNorm_single, norm_star] at h
     nlinarith [inv_nonneg.2 (Real.sqrt_nonneg n)]
   | inr i =>
-    rw [wignerCoordinateMatrix_inr, norm_smul, norm_inv_ofReal_sqrt_natCast, l2_opNorm_single]
+    rw [wignerCoordinateMatrix_inr, norm_smul, Complex.norm_inv_ofReal_sqrt, l2_opNorm_single]
     linarith
 
 /-- The trace of a product with the matrix of one coordinate is at most
@@ -195,7 +195,7 @@ theorem norm_trace_wignerCoordinateMatrix_mul_le (k : WignerCoordinateIndex n) (
   have hc0 : 0 ≤ (Real.sqrt n)⁻¹ := by positivity
   cases k with
   | inl u =>
-    rw [trace_wignerCoordinateMatrix_inl_mul, norm_mul, norm_inv_ofReal_sqrt_natCast]
+    rw [trace_wignerCoordinateMatrix_inl_mul, norm_mul, Complex.norm_inv_ofReal_sqrt]
     calc _ ≤ (Real.sqrt n)⁻¹ * (‖z‖ * ‖A‖ + ‖z‖ * ‖A‖) := by
           gcongr
           refine (norm_add_le _ _).trans ?_
@@ -203,7 +203,7 @@ theorem norm_trace_wignerCoordinateMatrix_mul_le (k : WignerCoordinateIndex n) (
           gcongr <;> exact A.norm_apply_le_l2_opNorm _ _
       _ = _ := by ring
   | inr i =>
-    rw [trace_wignerCoordinateMatrix_inr_mul, norm_mul, norm_inv_ofReal_sqrt_natCast, norm_mul]
+    rw [trace_wignerCoordinateMatrix_inr_mul, norm_mul, Complex.norm_inv_ofReal_sqrt, norm_mul]
     calc _ ≤ (Real.sqrt n)⁻¹ * (‖z‖ * ‖A‖) := by
           gcongr
           exact A.norm_apply_le_l2_opNorm _ _
@@ -216,7 +216,7 @@ theorem sum_norm_trace_wignerCoordinateMatrix_mul_sq_le {z : WignerCoordinateInd
     (hz : ∀ k, ‖z k‖ ≤ r) (A : Matrix (Fin n) (Fin n) ℂ) :
     ∑ k, ‖(wignerCoordinateMatrix k (z k) * A).trace‖ ^ 2 ≤ 2 * r ^ 2 * ‖A‖ ^ 2 := by
   have hc : ‖((Real.sqrt n)⁻¹ : ℂ)‖ ^ 2 = (n : ℝ)⁻¹ := by
-    rw [norm_inv_ofReal_sqrt_natCast, inv_pow, Real.sq_sqrt n.cast_nonneg]
+    rw [Complex.norm_inv_ofReal_sqrt, inv_pow, Real.sq_sqrt n.cast_nonneg]
   have hn : 0 ≤ (n : ℝ)⁻¹ := by positivity
   have hu (u : FinStrictUpper n) : ‖(wignerCoordinateMatrix (.inl u) (z (.inl u)) * A).trace‖ ^ 2 ≤
       2 * (n : ℝ)⁻¹ * r ^ 2 * (‖A u.val.1 u.val.2‖ ^ 2 + ‖A u.val.2 u.val.1‖ ^ 2) := by

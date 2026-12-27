@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -357,17 +358,11 @@ theorem wignerMatrix_eq_add_diagonal (ξ : StrictUpper → Ω → ℂ) (η : ℕ
     simp [div_eq_mul_inv, mul_comm]
   · simp [wignerMatrix_apply_of_gt _ _ _ hij, Fin.ne_of_val_ne hij.ne']
 
-/-- The normalization factor `1 / √n` of a Wigner matrix of size `n`, as a complex number, has norm
-`1 / √n`. -/
-theorem norm_inv_ofReal_sqrt_natCast (n : ℕ) :
-    ‖(Real.sqrt n : ℂ)⁻¹‖ = (Real.sqrt n)⁻¹ := by
-  rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-
 /-- The squared absolute value of a diagonal entry is the corresponding diagonal
 coordinate's square divided by the matrix size. -/
 theorem norm_wignerMatrix_apply_self_sq (i : Fin n) :
     ‖wignerMatrix ξ η n ω i i‖ ^ 2 = (n : ℝ)⁻¹ * η i.val ω ^ 2 := by
-  simp only [wignerMatrix_apply_self, norm_mul, mul_pow, norm_inv_ofReal_sqrt_natCast, inv_pow,
+  simp only [wignerMatrix_apply_self, norm_mul, mul_pow, Complex.norm_inv_ofReal_sqrt, inv_pow,
     Real.sq_sqrt (Nat.cast_nonneg n), Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
 /-- The norm of an off-diagonal Wigner entry is the norm of the corresponding upper
@@ -376,10 +371,10 @@ theorem norm_wignerMatrix_apply_of_ne {i j : Fin n} (h : i ≠ j) :
     ‖wignerMatrix ξ η n ω i j‖ = (Real.sqrt n)⁻¹ *
       ‖ξ ⟨(min i.val j.val, max i.val j.val), min_lt_max.mpr (Fin.val_ne_of_ne h)⟩ ω‖ := by
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne h) with hij | hij
-  · simp only [wignerMatrix_apply_of_lt _ _ _ hij, norm_mul, norm_inv_ofReal_sqrt_natCast,
+  · simp only [wignerMatrix_apply_of_lt _ _ _ hij, norm_mul, Complex.norm_inv_ofReal_sqrt,
       min_eq_left hij.le, max_eq_right hij.le]
   · simp only [wignerMatrix_apply_of_gt _ _ _ hij, norm_mul, norm_star,
-      norm_inv_ofReal_sqrt_natCast, min_eq_right hij.le, max_eq_left hij.le]
+      Complex.norm_inv_ofReal_sqrt, min_eq_right hij.le, max_eq_left hij.le]
 
 /-- An off-diagonal Wigner entry exceeds the normalized cutoff in norm exactly when
 its corresponding upper coordinate exceeds the unnormalized cutoff in norm. -/
@@ -896,7 +891,7 @@ theorem integral_norm_wignerMatrix_apply_pow_le {k n : ℕ} {B : ℝ}
     ∫ ω, ‖wignerMatrix ξ η n ω i j‖ ^ k ∂P ≤ (Real.sqrt n)⁻¹ ^ k * B := by
   by_cases h : i = j
   · subst j
-    simp only [wignerMatrix_apply_self, norm_mul, mul_pow, norm_inv_ofReal_sqrt_natCast,
+    simp only [wignerMatrix_apply_self, norm_mul, mul_pow, Complex.norm_inv_ofReal_sqrt,
       Complex.norm_real, integral_const_mul]
     exact mul_le_mul_of_nonneg_left (hη _ i.isLt) (by positivity)
   · simp only [norm_wignerMatrix_apply_of_ne _ _ _ h, mul_pow, integral_const_mul]
