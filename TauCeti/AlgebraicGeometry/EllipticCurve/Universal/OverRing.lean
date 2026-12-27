@@ -49,8 +49,9 @@ universe u v
 namespace WeierstrassCurve
 
 /-- The `ℤ`-algebra structure on `ℤ[a₁, ⋯, a₆][Δ⁻¹]` used in `R ⊗[ℤ] EllipticRing` is the canonical
-one of a ring. Where the namespace `WeierstrassCurve.Universal` is open, it takes precedence over
-the structure which `Localization` carries. -/
+one of a ring. With the structure which `Localization` carries, instance search finds no ring
+structure on `R ⊗[ℤ] EllipticRing`, so open the namespace `WeierstrassCurve.Universal` to work with
+this ring. The instance is scoped because `EllipticRing` is an abbreviation for a `Localization`. -/
 scoped instance (priority := high) Universal.instAlgebraIntEllipticRing : Algebra ℤ EllipticRing :=
   Ring.toIntAlgebra _
 

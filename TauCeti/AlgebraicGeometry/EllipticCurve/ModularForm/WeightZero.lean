@@ -66,15 +66,18 @@ open Polynomial TensorProduct
 
 universe u v
 
--- `ChangeRing EllipticRing` is a localization, with its own `ℤ`-algebra structure; the tensor
--- products below use the canonical one of a ring.
-attribute [local instance high] Ring.toIntAlgebra
-
 namespace TauCeti.WeierstrassCurve
 
 open _root_.WeierstrassCurve Universal TauCeti.WeierstrassChange ChangeRing
 
 /-! ### Modular functions -/
+
+/-- As for `EllipticRing` (`Universal.instAlgebraIntEllipticRing`), the tensor products with the
+localization `ChangeRing EllipticRing` in this file use the canonical `ℤ`-algebra structure
+of a ring. -/
+private local instance (priority := high) instAlgebraIntChangeRing :
+    Algebra ℤ (ChangeRing EllipticRing) :=
+  Ring.toIntAlgebra _
 
 variable (R : Type u) [CommRing R]
 
