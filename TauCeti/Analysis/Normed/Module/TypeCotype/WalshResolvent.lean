@@ -188,7 +188,7 @@ private theorem norm_toLp_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
     exact (norm_toLp_le_mul_norm_toLp_iff hr₀).2
       (cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise hp hpr hT (Real.exp_pos _).le
         (Real.exp_le_one_iff.2 (neg_nonpos.2 ht)) g)
-  have h := Semigroups.norm_sum_le_of_gap hS hv (by positivity) hgap
+  have h := Semigroups.norm_sum_le_of_gap hS (fun t _ ↦ hv t) (by positivity) hgap
   simpa only [hg, hAg, ← hL, ← WithLp.toLp_smul, ← WithLp.toLp_sub] using h
 
 /-- **The Walsh resolvent on the imaginary axis.** Let `E` be a complex normed space of real
@@ -204,7 +204,7 @@ theorem cubeNorm_norm_walshMultiplier_inv_mul_I_sub_card_le (hp : 1 < p) (hpr : 
   have hz (n : ℕ) : (s * Complex.I : ℂ) ≠ n := fun h ↦ hs (by simpa using congrArg Complex.im h)
   have h := (norm_toLp_le_of_tau_le hp hpr hT
     (walshMultiplier (fun S ↦ (s * Complex.I - #S : ℂ)⁻¹) f)).1 s
-  rw [smul_sub_walshMultiplier_card (fun S ↦ hz #S)] at h
+  rw [smul_sub_walshMultiplier (a := fun S ↦ (#S : ℂ)) (fun S ↦ hz #S)] at h
   refine (norm_toLp_le_mul_norm_toLp_iff (one_pos.trans_le (hp.le.trans hpr))).1 ?_
   rwa [div_mul_eq_mul_div, le_div_iff₀' (abs_pos.2 hs)]
 
@@ -245,7 +245,7 @@ theorem cubeNorm_norm_walshMultiplier_inv_sub_card_le (hp : 1 < p) (hpr : p ≤ 
     Real.sin_arctan_pos.2 (by positivity)
   have h := (norm_toLp_le_of_tau_le hp hpr hT
     (walshMultiplier (fun S ↦ (z - #S : ℂ)⁻¹) f)).2 z hz
-  rw [smul_sub_walshMultiplier_card (fun S ↦ hzn #S)] at h
+  rw [smul_sub_walshMultiplier (a := fun S ↦ (#S : ℂ)) (fun S ↦ hzn #S)] at h
   refine (norm_toLp_le_mul_norm_toLp_iff (one_pos.trans_le (hp.le.trans hpr))).1 ?_
   rwa [div_mul_eq_mul_div, le_div_iff₀' (mul_pos hsin (norm_pos_iff.2 hz₀))]
 

@@ -31,6 +31,8 @@ axis.
 * `sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add`: with `L = π M`
   and `θ = arctan (2 L)`, the estimate `sin θ * ‖z‖ * ‖x‖ ≤ 2 L ‖z x - y‖` holds for
   `θ ≤ |arg z|`.
+* `norm_sum_le_of_gap` gives the imaginary-axis and sector bounds for a finite sum of
+  eigenvectors of `A`.
 
 The gap estimate thus makes `A` sectorial of angle less than `π / 2`, which is how analyticity of
 the semigroup is obtained. The two bounds on the half-plane and on the imaginary axis fit
@@ -189,29 +191,35 @@ theorem sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add
         _ = L * ‖z • x - y‖ + Real.sin θ * ‖z‖ * ‖x‖ / 2 := by rw [hsin]; ring
     linarith
 
-/-- The sectorial bounds for a finite sum of eigenvectors `v k` of the generator, with eigenvalues
-`a k`, when `S t` multiplies `v k` by `exp (-t a k)`. -/
+/-- Suppose that for `t ≥ 0` the contractions `S t` multiply each `v k` by `exp (-t a k)`.
+For `S t = exp (-t A)` this corresponds to `A (v k) = a k • v k`. If `x = ∑ k, v k` satisfies
+`‖x‖ ≤ M ‖x + S t x‖` for all `t ≥ 0` with `M ≥ 0`, then the imaginary-axis and sector bounds
+hold for `x` with `y = ∑ k, a k • v k`. -/
 theorem norm_sum_le_of_gap {κ : Type*} [Fintype κ] {a : κ → ℂ} {v : κ → F}
     (hS : ∀ t, 0 ≤ t → ∀ w, ‖S t w‖ ≤ ‖w‖)
-    (hv : ∀ t k, S t (v k) = Complex.exp (-(t * a k)) • v k) {M : ℝ} (hM : 0 ≤ M)
+    (hv : ∀ t, 0 ≤ t → ∀ k, S t (v k) = Complex.exp (-(t * a k)) • v k)
+    {M : ℝ} (hM : 0 ≤ M)
     (hgap : ∀ t, 0 ≤ t → ‖∑ k, v k‖ ≤ M * ‖∑ k, v k + S t (∑ k, v k)‖) :
     (∀ s : ℝ, |s| * ‖∑ k, v k‖ ≤
       π * M * ‖(s * Complex.I) • ∑ k, v k - ∑ k, a k • v k‖) ∧
     ∀ z : ℂ, Real.arctan (2 * (π * M)) ≤ |z.arg| →
       Real.sin (Real.arctan (2 * (π * M))) * ‖z‖ * ‖∑ k, v k‖ ≤
         2 * (π * M) * ‖z • ∑ k, v k - ∑ k, a k • v k‖ := by
-  have hS₀ : S 0 (∑ k, v k) = ∑ k, v k := by simp [map_sum, hv]
-  have hd (t : ℝ) (_ : 0 ≤ t) :
+  have hS₀ : S 0 (∑ k, v k) = ∑ k, v k := by simp [map_sum, hv 0 le_rfl]
+  have hd (t : ℝ) (ht : 0 ≤ t) :
       HasDerivWithinAt (fun u ↦ S u (∑ k, v k)) (-S t (∑ k, a k • v k)) (Set.Ici 0) t := by
     have hk (k : κ) : HasDerivAt (fun u : ℝ ↦ Complex.exp (-(u * a k)) • v k)
         (-(Complex.exp (-(t * a k)) • a k • v k)) t := by
       have h := (((hasDerivAt_id' t).ofReal_comp.mul_const (a k)).fun_neg.cexp).smul_const (v k)
       refine h.congr_deriv ?_
       simp [smul_smul]
-    simp only [map_sum, map_smul, hv]
-    refine ((HasDerivAt.fun_sum fun k (_ : k ∈ Finset.univ) ↦ hk k).congr_deriv ?_).hasDerivWithinAt
-    rw [Finset.sum_neg_distrib]
-    exact congrArg Neg.neg (Finset.sum_congr rfl fun k _ ↦ smul_comm _ _ _)
+    have h := HasDerivAt.fun_sum fun k (_ : k ∈ Finset.univ) ↦ hk k
+    refine (h.hasDerivWithinAt.congr_of_mem ?_ ht).congr_deriv ?_
+    · intro u hu
+      rw [map_sum]
+      exact Finset.sum_congr rfl fun k _ ↦ hv u hu k
+    · simp only [map_sum, map_smul, hv t ht, Finset.sum_neg_distrib]
+      exact congrArg Neg.neg (Finset.sum_congr rfl fun k _ ↦ smul_comm _ _ _)
   exact ⟨abs_mul_norm_le_of_forall_norm_le_mul_norm_add hS hS₀ hd hM hgap,
     fun _ ↦ sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add
       hS hS₀ hd hM hgap⟩

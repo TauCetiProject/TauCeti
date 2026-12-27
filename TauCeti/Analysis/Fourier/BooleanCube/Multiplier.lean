@@ -112,13 +112,13 @@ theorem walshMultiplier_exp_neg_mul_card {E : Type*} [AddCommMonoid E] [Module �
   rw [Complex.coe_algebraMap, Complex.ofReal_exp, ← Complex.exp_natCast_mul]
   simp only [Complex.ofReal_neg, mul_neg, mul_comm]
 
-/-- The multiplier with symbol `(z - #S)⁻¹` is a right inverse of `z - A`, where `A` is the Walsh
-degree operator, whenever `z` avoids all degrees on the cube. -/
-theorem smul_sub_walshMultiplier_card {K E : Type*} [Field K] [AddCommGroup E] [Module ℝ E]
-    [Module K E] [SMulCommClass ℝ K E] {z : K} (hz : ∀ S : Finset ι, z ≠ #S)
+/-- If `z` avoids the values of the symbol `a`, the multiplier with symbol `S ↦ (z - a S)⁻¹`
+is a right inverse of `z - walshMultiplier a`. -/
+theorem smul_sub_walshMultiplier {K E : Type*} [Field K] [AddCommGroup E] [Module ℝ E]
+    [Module K E] [SMulCommClass ℝ K E] {a : Finset ι → K} {z : K} (hz : ∀ S, z ≠ a S)
     (f : (ι → ZMod 2) → E) :
-    z • walshMultiplier (fun S ↦ (z - #S)⁻¹) f -
-      walshMultiplier (fun S ↦ (#S : K)) (walshMultiplier (fun S ↦ (z - #S)⁻¹) f) = f := by
+    z • walshMultiplier (fun S ↦ (z - a S)⁻¹) f -
+      walshMultiplier a (walshMultiplier (fun S ↦ (z - a S)⁻¹) f) = f := by
   apply walshCoeff_injective
   funext S
   simp only [walshCoeff_sub, walshCoeff_smul, walshCoeff_walshMultiplier]
