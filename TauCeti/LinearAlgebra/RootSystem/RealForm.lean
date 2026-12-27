@@ -61,7 +61,7 @@ Cartan subspace, which differ by the Weyl group, give corresponding lattices.
   `RootPairing.exists_sub_eq_negEigenProjection_tmul`: `Y_ϑ` is a coset of `pr_{-ϑ}(X*)`.
 * `RootPairing.two_smul_negEigenProjection_tmul`: `2 pr_{-ϑ}(1 ⊗ λ) = 1 ⊗ (λ - ϑ λ)`, so
   `pr_{-ϑ}(X*) ⊆ ½ X*`.
-* `RootPairing.shiftedLattice_eq_of_base`: `Y_ϑ` does not depend on the base.
+* `RootPairing.shiftedLattice_eq_shiftedLattice`: `Y_ϑ` does not depend on the base.
 * `RootPairing.shiftedLattice_mul_mul_inv`: `Y_{g ϑ g⁻¹} = g Y_ϑ` for every automorphism `g`.
 * `RootPairing.shiftedLattice_one` and `RootPairing.shiftedLattice_neg`: `Y_1 = {0}` and
   `Y_{-1} = ρ + X*`. For the split torus `G_m`, `θ = {1}` and `Y_1 = {0}`; for the anisotropic
@@ -250,7 +250,7 @@ variable (P) in
 /-- The **shifted lattice** `Y_ϑ = pr_{-ϑ}(ρ + X*)` of an automorphism `ϑ`: the image of the coset
 of `X* = 1 ⊗ M` through the Weyl vector `ρ` of a base `b` of the extension of scalars, under the
 projection onto the `-1`-eigenspace of `ϑ`. It does not depend on the base
-(`RootPairing.shiftedLattice_eq_of_base`). -/
+(`RootPairing.shiftedLattice_eq_shiftedLattice`). -/
 noncomputable def shiftedLattice (b : (P.baseChange S).Base) (ϑ : P.Aut) : Set (S ⊗[R] M) :=
   Set.range fun m : M ↦
     P.negEigenProjection S ϑ (TauCeti.weylVector (P.baseChange S) b + 1 ⊗ₜ m)
@@ -299,7 +299,7 @@ theorem exists_weylVector_add_tmul_eq (b' : (P.baseChange S).Base) (m : M) :
 
 /-- **`Y_ϑ` does not depend on the base**: changing the positive roots changes `ρ` by an element of
 the root lattice, which lies in `X*`. -/
-theorem shiftedLattice_eq_of_base (b b' : (P.baseChange S).Base) (ϑ : P.Aut) :
+theorem shiftedLattice_eq_shiftedLattice (b b' : (P.baseChange S).Base) (ϑ : P.Aut) :
     P.shiftedLattice S b ϑ = P.shiftedLattice S b' ϑ := by
   refine Set.Subset.antisymm ?_ ?_ <;> rintro _ ⟨m, rfl⟩
   · obtain ⟨m', hm'⟩ := exists_weylVector_add_tmul_eq b' m

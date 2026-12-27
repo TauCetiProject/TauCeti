@@ -343,6 +343,7 @@ theorem twoWeylVector_sub_twoWeylVector (b' : P.Base) :
 
 /-- **An equivalence of root pairings carries `2ρ` to `2ρ`**: the sum of the positive roots of the
 transported base `b.map e` is the image of the sum of the positive roots of `b`. -/
+@[simp]
 theorem twoWeylVector_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (e : P.Equiv P₂) :
     twoWeylVector P₂ (b.map e) = e.weightEquiv (twoWeylVector P b) := by
@@ -444,6 +445,7 @@ theorem weylVector_sub_weylVector (b' : P.Base) :
 
 /-- **An equivalence of root pairings carries `ρ` to `ρ`**: the Weyl vector of the transported
 base `b.map e` is the image of the Weyl vector of `b`. -/
+@[simp]
 theorem weylVector_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (e : P.Equiv P₂) :
     weylVector P₂ (b.map e) = e.weightEquiv (weylVector P b) := by
