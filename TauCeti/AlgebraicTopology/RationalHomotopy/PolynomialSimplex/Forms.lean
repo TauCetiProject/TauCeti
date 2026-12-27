@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
-public import TauCeti.RingTheory.Kaehler.DeRham.PoincareLemma
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.RingTheory.Kaehler.DeRham.FreeGradedCommutative
 
@@ -32,9 +31,9 @@ arbitrary commutative ring `K`, so that the API of `TauCeti.IsFreeGradedCommutat
 degrees above `n`. Both are the corresponding facts about the de Rham algebra of a polynomial ring
 (`TauCeti.KaehlerDeRham.isFreeGradedCommutative_mvPolynomial`,
 `TauCeti.KaehlerDeRham.restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt`), read in the
-coordinates `tᵢ`. In characteristic zero the forms on each simplex have the cohomology of a point,
+coordinates `tᵢ`. Over a `ℚ`-algebra `K` the forms on each simplex have the cohomology of a point,
 by the algebraic Poincaré lemma for polynomial algebras
-(`TauCeti.KaehlerDeRham.unitHom_cohomologyMap_bijective_mvPolynomial`).
+(`TauCeti.KaehlerDeRham.unitHom_cohomologyMap_bijective_mvPolynomial` with `σ := Fin n`).
 
 ## Main definitions
 
@@ -62,8 +61,6 @@ by the algebraic Poincaré lemma for polynomial algebras
 * `TauCeti.PolynomialSimplex.restrictScalarsIntegerGrading_eq_bot_of_lt`: there are no forms of
   degree above `n`.
 * `TauCeti.PolynomialSimplex.bijective_algebraMap_forms_zero`: `A_PL(Δ⁰) = K`.
-* `TauCeti.PolynomialSimplex.unitHom_cohomologyMap_bijective`: the polynomial Poincaré lemma,
-  `H(A_PL(Δⁿ)) = K` concentrated in degree `0`, over a `ℚ`-algebra `K`.
 
 ## References
 
@@ -284,15 +281,5 @@ theorem bijective_algebraMap_forms_zero : Function.Bijective (algebraMap K (Form
   isFreeGradedCommutative.bijective_algebraMap_of_isEmpty
 
 end Free
-
-/-! ### The Poincaré lemma -/
-
-/-- **The polynomial Poincaré lemma**: over a `ℚ`-algebra `K`, the polynomial forms on the
-`n`-simplex have the cohomology of a point, `H(A_PL(Δⁿ)) = K` concentrated in degree `0`. That is,
-the unit `K → A_PL(Δⁿ)` is a quasi-isomorphism. -/
-theorem unitHom_cohomologyMap_bijective [Algebra ℚ K] :
-    Function.Bijective
-      (KaehlerDeRham.isDGAlgebra K (MvPolynomial (Fin n) K)).unitHom.cohomologyMap :=
-  KaehlerDeRham.unitHom_cohomologyMap_bijective_mvPolynomial
 
 end TauCeti.PolynomialSimplex

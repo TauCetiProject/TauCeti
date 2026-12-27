@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
 import Mathlib.Algebra.MvPolynomial.Derivation
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 
 /-!
@@ -21,8 +22,8 @@ differential graded algebras.
 
 Applied to `S = K[t₁, …, tₙ]`, this is the Poincaré lemma for the polynomial differential forms
 `A_PL(Δⁿ)` on the standard simplices, which is one of the two inputs to the polynomial de Rham
-theorem. Characteristic zero is needed: over `𝔽_p` the form `t ^ (p - 1) dt` on the line is closed
-and not exact.
+theorem. The `ℚ`-algebra hypothesis is needed: over `ℤ` the form `t dt` on the line is closed and
+not exact, and over `𝔽_p` so is `t ^ (p - 1) dt`.
 
 ## Main results
 
@@ -67,15 +68,6 @@ private noncomputable abbrev eulerOp :
     Module.End R (ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]) :=
   (euler (R := R) (σ := σ)).deRhamLieDeriv euler.D_apply_algebraMap_eq_zero
 
-private theorem euler_monomial (a : σ →₀ ℕ) :
-    euler (monomial a (1 : R)) = (a.degree : R) • monomial a (1 : R) := by
-  classical
-  rw [mkDerivation_monomial, one_smul, Finsupp.sum, Finsupp.degree_apply, Nat.cast_sum,
-    Finset.sum_smul]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [smul_eq_mul, X, monomial_mul_monomial, mul_one, Finsupp.sub_add_single_one_cancel
-    (Finsupp.mem_support_iff.mp hi), smul_monomial, smul_eq_mul, mul_one]
-
 private theorem eulerOp_ι_D_X (j : σ) :
     eulerOp (R := R) (ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))) =
       ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j)) := by
@@ -102,15 +94,12 @@ section Basis
 
 variable [LinearOrder σ]
 
-private theorem mvPolynomialFormBasis_zero : mvPolynomialFormBasis R σ (0, ∅) = 1 := by
-  simp [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort]
-
 /-- The monomial forms are eigenvectors of `L_E`, with their total weights as eigenvalues. -/
 private theorem eulerOp_formBasis (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp (mvPolynomialFormBasis R σ x) = (weight x : R) • mvPolynomialFormBasis R σ x := by
   rw [mvPolynomialFormBasis_eq_smul_prod, Derivation.deRhamLieDeriv_smul, eulerOp_prod,
-    euler_monomial, Finset.length_sort, weight, Nat.cast_add, add_smul, smul_assoc,
-    smul_comm (monomial x.1 (1 : R))]
+    mkDerivation_X_monomial, Finset.length_sort, weight, Nat.cast_add, add_smul, smul_assoc]
+  module
 
 /-- The scalar part of a form: its coefficient on `1` in the monomial basis, times `1`. -/
 private noncomputable def scalarPart :
@@ -152,22 +141,24 @@ private noncomputable def weightInv :
     Module.End R (ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]) :=
   (mvPolynomialFormBasis R σ).constr R fun x ↦ (invWeight x : R) • mvPolynomialFormBasis R σ x
 
+private theorem weightInv_formBasis (x : (σ →₀ ℕ) × Finset σ) :
+    weightInv (mvPolynomialFormBasis R σ x) = (invWeight x : R) • mvPolynomialFormBasis R σ x :=
+  Module.Basis.constr_basis ..
+
 private theorem eulerOp_comp_weightInv :
     eulerOp ∘ₗ weightInv = (1 - scalarPart :
       Module.End R (ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R])) := by
   refine (mvPolynomialFormBasis R σ).ext fun x ↦ ?_
-  rw [LinearMap.comp_apply, weightInv, Module.Basis.constr_basis, LinearMap.map_smul,
-    eulerOp_formBasis, smul_smul, invWeight_mul_weight, LinearMap.sub_apply, one_apply_eq_self,
-    scalarPart_formBasis]
+  rw [LinearMap.comp_apply, weightInv_formBasis, LinearMap.map_smul, eulerOp_formBasis, smul_smul,
+    invWeight_mul_weight, LinearMap.sub_apply, one_apply_eq_self, scalarPart_formBasis]
   split_ifs <;> simp
 
 private theorem weightInv_comp_eulerOp :
     weightInv ∘ₗ eulerOp = (1 - scalarPart :
       Module.End R (ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R])) := by
   refine (mvPolynomialFormBasis R σ).ext fun x ↦ ?_
-  rw [LinearMap.comp_apply, eulerOp_formBasis, LinearMap.map_smul, weightInv,
-    Module.Basis.constr_basis, smul_smul, mul_comm, invWeight_mul_weight, LinearMap.sub_apply,
-    one_apply_eq_self, scalarPart_formBasis]
+  rw [LinearMap.comp_apply, eulerOp_formBasis, LinearMap.map_smul, weightInv_formBasis, smul_smul,
+    mul_comm, invWeight_mul_weight, LinearMap.sub_apply, one_apply_eq_self, scalarPart_formBasis]
   split_ifs <;> simp
 
 /-- A form killed by `L_E` is a scalar. -/

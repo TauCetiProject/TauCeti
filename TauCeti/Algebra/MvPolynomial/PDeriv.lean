@@ -68,6 +68,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.pderiv_X_mul_of_ne`: multiplication by `Xᵢ` commutes with `∂/∂Xⱼ` for `j ≠ i`.
 * `MvPolynomial.pderiv_pderiv_pderiv_eq_zero`: a vanishing second derivative still vanishes after
   any further partial derivative.
+* `MvPolynomial.mkDerivation_X_monomial`: the Euler derivation `∑ᵢ Xᵢ ∂/∂Xᵢ` multiplies a
+  monomial by its total degree.
 * `MvPolynomial.pderiv_aeval`: the chain rule, summed over all variables of a finite type.
 * `MvPolynomial.derivative_aeval`: the chain rule for a substitution of univariate polynomials.
 * `MvPolynomial.pderiv_aeval_of_vars_subset`: the chain rule, summed over a finite set containing
@@ -298,6 +300,17 @@ theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
 theorem X_pow_succ_mul_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (r : R) :
     X i ^ (k + 1) * pderiv i (monomial m r) = m i • monomial (Finsupp.single i k + m) r := by
   rw [pow_succ, mul_assoc, X_mul_pderiv_monomial, mul_smul_comm, monomial_single_add]
+
+/-- The Euler derivation `∑ᵢ Xᵢ ∂/∂Xᵢ`, written `mkDerivation R X`, multiplies the monomial
+`r X^a` by its total degree `|a|`. -/
+theorem mkDerivation_X_monomial (a : σ →₀ ℕ) (r : R) :
+    mkDerivation R X (monomial a r) = (a.degree : R) • monomial a r := by
+  classical
+  rw [mkDerivation_monomial, Finsupp.smul_sum, Finsupp.sum, Finsupp.degree_apply, Nat.cast_sum,
+    Finset.sum_smul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_eq_mul, mul_comm, ← mul_smul_comm, smul_monomial, smul_eq_mul, ← pderiv_monomial,
+    X_mul_pderiv_monomial, Nat.cast_smul_eq_nsmul]
 
 /-- Expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of `P`. -/
 theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ R) (x : σ → R) (j : σ) :

@@ -40,6 +40,7 @@ It also records the monomial `R`-basis of that exterior algebra.
   `σ`, there are no forms of degree above the number of variables.
 * `TauCeti.KaehlerDeRham.mvPolynomialFormBasis_eq_smul_prod`: the monomial basis form of index
   `(a, s)` as `X ^ a` times a product of coordinate differentials.
+* `TauCeti.KaehlerDeRham.mvPolynomialFormBasis_zero`: the basis form of index `(0, ∅)` is `1`.
 -/
 
 public section
@@ -127,5 +128,9 @@ theorem mvPolynomialFormBasis_eq_smul_prod (x : (σ →₀ ℕ) × Finset σ) :
         (KaehlerDifferential.D R (MvPolynomial σ R) (MvPolynomial.X j))).prod := by
   rw [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort, List.map_map]
   simp [Function.comp_def]
+
+/-- The basis vector of `mvPolynomialFormBasis` of index `(0, ∅)` is the unit form `1`. -/
+theorem mvPolynomialFormBasis_zero : mvPolynomialFormBasis R σ (0, ∅) = 1 := by
+  simp [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort]
 
 end TauCeti.KaehlerDeRham
