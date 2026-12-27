@@ -20,7 +20,7 @@ of the relative algebraic de Rham cohomology `(TauCeti.KaehlerDeRham.isDGAlgebra
 
 For a compatible derivation pair `P : Derivation.couple k R S` in a ring tower `k → R → S`, this
 gives the single-chart affine Gauss–Manin action on relative de Rham cohomology along the lift
-`P`, satisfying the connection Leibniz rule over `R`.
+`P`, satisfying the connection Leibniz rule over `R`. It depends only on the derivation of `R`.
 
 ## Main definitions
 
@@ -30,6 +30,9 @@ gives the single-chart affine Gauss–Manin action on relative de Rham cohomolog
 ## Main results
 
 * `Derivation.deRhamCohomologyLieDeriv_mk`: action on the cohomology class of a cycle.
+* `Derivation.deRhamCohomologyLieDeriv_eq_of_algebraMap_eq`,
+  `Derivation.Compatible.deRhamCohomologyLieDeriv_eq_of_snd_eq`: the action depends only on the
+  values of `δ` on `R`, so two lifts of the same derivation of `R` act in the same way.
 * `Derivation.deRhamCohomologyLieDeriv_mem_cohomologyGrading`: `deRhamCohomologyLieDeriv` preserves
   each degree of de Rham cohomology.
 * `Derivation.algebraMap_smul_deRhamCohomologyLieDeriv`: `R`-linearity in the derivation,
@@ -95,13 +98,19 @@ theorem deRhamCohomologyLieDeriv_mk (δ : Derivation k S S)
             simpa only [LinearMap.toAddMonoidHom_coe] using extDeriv_deRhamLieDeriv δ hδ a) ω) :=
   (isDGAlgebra R S).cohomologyMap_mk (isDGAlgebra R S) _ _ ω
 
-/-- `deRhamCohomologyLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
-theorem deRhamCohomologyLieDeriv_congr {δ₁ δ₂ : Derivation k S S}
+/-- **Independence of the lift**: two `k`-derivations of `S` that agree on the image of `R` act in
+the same way on relative de Rham cohomology. -/
+theorem deRhamCohomologyLieDeriv_eq_of_algebraMap_eq {δ₁ δ₂ : Derivation k S S}
     (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
-    (h₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0) (h : δ₁ = δ₂) :
+    (h₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
     δ₁.deRhamCohomologyLieDeriv h₁ = δ₂.deRhamCohomologyLieDeriv h₂ := by
-  subst h
-  rfl
+  rw [deRhamCohomologyLieDeriv_eq_cohomologyMap δ₁, deRhamCohomologyLieDeriv_eq_cohomologyMap δ₂,
+    TauCeti.IsDGAlgebra.cohomologyMap_eq_iff]
+  intro z hz
+  simpa only [LinearMap.toAddMonoidHom_coe] using
+    deRhamLieDeriv_sub_deRhamLieDeriv_mem_range_extDeriv (ε := subRelative δ₁ δ₂ h) h₁
+      (fun s ↦ (subRelative_apply δ₁ δ₂ h s).symm) ((TauCeti.IsDGAlgebra.mem_cycles _).mp hz)
 
 /-- `deRhamCohomologyLieDeriv` preserves each graded piece of relative de Rham cohomology. -/
 theorem deRhamCohomologyLieDeriv_mem_cohomologyGrading (δ : Derivation k S S)
@@ -116,7 +125,7 @@ theorem deRhamCohomologyLieDeriv_mem_cohomologyGrading (δ : Derivation k S S)
 theorem deRhamCohomologyLieDeriv_one (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
     δ.deRhamCohomologyLieDeriv hδ 1 = 0 :=
-  (isDGAlgebra R S).cohomologyMap_one _ _ (by simp)
+  (isDGAlgebra R S).cohomologyMap_one (isDGAlgebra R S) _ _ (by simp)
 
 /-- `deRhamCohomologyLieDeriv` is a derivation for the product on de Rham cohomology. -/
 @[simp]
@@ -170,11 +179,11 @@ theorem deRhamCohomologyLieDeriv_sum {ι : Type*} (t : Finset ι) (δ : ι → D
     (hδ : ∀ i ∈ t, ∀ r : R, KaehlerDifferential.D R S (δ i (algebraMap R S r)) = 0) :
     (∑ i ∈ t, δ i).deRhamCohomologyLieDeriv (D_sum_algebraMap_eq_zero t δ hδ) =
       ∑ i ∈ t.attach, (δ i.val).deRhamCohomologyLieDeriv (hδ i.val i.property) :=
-  Ideal.Quotient.addMonoidHom_ext fun ω ↦ by
-    simp only [deRhamCohomologyLieDeriv_mk, FunLike.coe_sum, Finset.sum_apply, ← map_sum]
-    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
-    simp only [TauCeti.IsDGAlgebra.coe_cyclesMap, AddSubmonoidClass.coe_finsetSum,
-      LinearMap.toAddMonoidHom_coe, deRhamLieDeriv_sum t δ hδ, LinearMap.sum_apply]
+  ((isDGAlgebra R S).cohomologyMap_congr (isDGAlgebra R S) _ _
+    (AddMonoidHom.ext fun _ ↦ by simp [deRhamLieDeriv_sum t δ hδ])).trans
+    ((isDGAlgebra R S).cohomologyMap_sum (isDGAlgebra R S) t.attach
+      (fun i ↦ ((δ i.val).deRhamLieDeriv (hδ i.val i.property)).toAddMonoidHom)
+      (fun i ↦ extDeriv_deRhamLieDeriv (δ i.val) (hδ i.val i.property)))
 
 /-- The Lie bracket of derivations maps to the commutator of their actions on de Rham
 cohomology. -/
@@ -239,12 +248,18 @@ theorem smul_deRhamCohomologyLieDeriv (c : k) {δ : Derivation k S S}
     (x : (isDGAlgebra R S).Cohomology) :
     (c • δ).deRhamCohomologyLieDeriv (D_smul_algebraMap_eq_zero c hδ) x =
       (algebraMap k R c) • δ.deRhamCohomologyLieDeriv hδ x := by
-  have h : c • δ = algebraMap R S (algebraMap k R c) • δ := by
-    ext s
-    simp [← IsScalarTower.algebraMap_apply k R S, algebraMap_smul S]
-  rw [deRhamCohomologyLieDeriv_congr _
-    (D_algebraMap_smul_algebraMap_eq_zero (algebraMap k R c) hδ) h]
+  rw [deRhamCohomologyLieDeriv_eq_of_algebraMap_eq _
+    (D_algebraMap_smul_algebraMap_eq_zero (algebraMap k R c) hδ)
+    (fun r ↦ by simp [← IsScalarTower.algebraMap_apply k R S, algebraMap_smul S])]
   exact algebraMap_smul_deRhamCohomologyLieDeriv (algebraMap k R c) hδ x
+
+/-- **Independence of the lift for compatible pairs**: if `P` and `Q` lift the same derivation of
+`R`, then they act in the same way on relative de Rham cohomology. -/
+theorem Compatible.deRhamCohomologyLieDeriv_eq_of_snd_eq (P Q : Derivation.couple k R S)
+    (h : P.val.2 = Q.val.2) :
+    P.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) =
+      Q.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero Q) :=
+  deRhamCohomologyLieDeriv_eq_of_algebraMap_eq _ _ (Compatible.apply_algebraMap_eq P Q h)
 
 -- The high priority makes `simp` try this rule before the generic `map_smul`, whose search for a
 -- semilinear structure on this additive map runs out of heartbeats.

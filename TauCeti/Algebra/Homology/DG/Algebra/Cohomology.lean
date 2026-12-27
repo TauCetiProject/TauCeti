@@ -61,6 +61,8 @@ cycles; its underlying ideal is two-sided, so the cohomology algebra uses Mathli
   degreewise.
 * `TauCeti.IsDGAlgebra.cohomologyMap_eq_iff`, `TauCeti.IsDGAlgebra.cohomologyMap_eq_of_homotopy`:
   chain-homotopic additive chain maps induce the same map on cohomology.
+* `TauCeti.IsDGAlgebra.cohomologyMap_sum`: the map induced by a finite sum of additive chain maps
+  is the sum of the induced maps.
 * `TauCeti.IsDGAlgebra.cohomologyMap_comp`, `TauCeti.IsDGAlgebra.cohomologyMap_iterate`: the
   maps induced on cohomology by a composite and by an iterate.
 
@@ -443,6 +445,16 @@ theorem cohomologyMap_sub (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f
     refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
     simp only [coe_cyclesMap, _root_.sub_apply, Subalgebra.coe_sub]
 
+/-- `hA.cohomologyMap hB` respects finite sums of chain maps. -/
+theorem cohomologyMap_sum (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) {ι : Type*}
+    (t : Finset ι) (f : ι → A →+ B) (hf : ∀ i a, dB (f i a) = f i (d a)) :
+    hA.cohomologyMap hB (∑ i ∈ t, f i) (fun a ↦ by simp [hf]) =
+      ∑ i ∈ t, hA.cohomologyMap hB (f i) (hf i) :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [cohomologyMap_mk, FunLike.coe_sum, Finset.sum_apply, ← map_sum]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, AddSubmonoidClass.coe_finsetSum, FunLike.coe_sum, Finset.sum_apply]
+
 /-- `hA.cohomologyMap hB` respects scalar multiplication by `c : R`. -/
 theorem cohomologyMap_smul (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (c : R) (f : A →+ B)
     (hf : ∀ a, dB (f a) = f (d a)) :
@@ -465,11 +477,11 @@ theorem cohomologyMap_comp {C : Type*} [Ring C] [Algebra R C] {𝒞 : ℤ → Su
     refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
     simp only [coe_cyclesMap, AddMonoidHom.comp_apply]
 
-/-- If `f 1 = 0`, then `h.cohomologyMap h f hf 1 = 0`. -/
-theorem cohomologyMap_one (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a))
-    (h1 : f 1 = 0) : h.cohomologyMap h f hf 1 = 0 := by
-  rw [← map_one (Ideal.Quotient.mk h.boundaries.asIdeal), h.cohomologyMap_mk,
-    ← map_zero (Ideal.Quotient.mk h.boundaries.asIdeal)]
+/-- If `f 1 = 0`, then `hA.cohomologyMap hB f hf 1 = 0`. -/
+theorem cohomologyMap_one (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) (h1 : f 1 = 0) : hA.cohomologyMap hB f hf 1 = 0 := by
+  rw [← map_one (Ideal.Quotient.mk hA.boundaries.asIdeal), hA.cohomologyMap_mk,
+    ← map_zero (Ideal.Quotient.mk hB.boundaries.asIdeal)]
   refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   simp only [coe_cyclesMap, OneMemClass.coe_one, ZeroMemClass.coe_zero, h1]
 

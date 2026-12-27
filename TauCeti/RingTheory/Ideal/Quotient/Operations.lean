@@ -539,7 +539,6 @@ theorem algHomEquivOfLeKer_symm_apply_mk (R : Type*) {A B : Type*} [CommSemiring
     (algHomEquivOfLeKer R I h).symm f (Ideal.Quotient.mk I x) = f x := by
   simp [algHomEquivOfLeKer]
 
-
 /-- Extensionality for additive maps out of `A ⧸ I`: two additive maps agreeing on every residue
 class `Ideal.Quotient.mk I a` are equal. -/
 @[ext]
