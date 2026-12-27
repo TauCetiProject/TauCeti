@@ -45,8 +45,9 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
   contradicts the linear estimate unless `v = u`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_eq_of_integral_inner_eq_zero`).
 
-The quadratic estimate also shows, for `2 < q < ∞` and without a condition on the dimension of the
-kernel, that trajectories uniformly close to `u` are close to `u` in `W^{1,q}`
+The quadratic estimate also shows, for `2 < q < ∞`, when `D_u : W^{1,q} → L^q` has closed range
+and a kernel of any finite dimension, not only the line spanned by `∂_s u`, that trajectories
+uniformly close to `u` are close to `u` in `W^{1,q}`
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_exists_ae_eq_jet_and_norm_le`).
 
 ## References

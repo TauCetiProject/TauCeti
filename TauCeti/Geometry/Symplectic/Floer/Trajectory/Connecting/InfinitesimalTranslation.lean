@@ -22,7 +22,7 @@ when it is onto with a finite-dimensional kernel
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.memLp_jet_fderiv_apply_one_zero`). This is the
 integrability of the kernel element `∂_s u` that the gluing theorem asks of the two trajectories. So
 `∂_s u` represents an element of the kernel of `D_u` (`TauCeti.SymplecticForm.`
-`IsConnectingTrajectory.exists_mem_ker_floerSobolevOperator_continuousValue_eq`).
+`IsConnectingTrajectory.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv`).
 
 The proof is by difference quotients. The differences `ξ_h = u(· + h, ·) - u` lie in `W^{1,q}`,
 and `‖D_u ξ_h‖ ≤ A ε_h ‖ξ_h‖`, where `ε_h = sup ‖ξ_h‖ ≤ C |h|`, since `u` and its translate solve
@@ -159,7 +159,7 @@ the hypotheses of
 `TauCeti.SymplecticForm.IsConnectingTrajectory.memLp_jet_fderiv_apply_one_zero`, the kernel of the
 linearized operator `D_u : W^{1,q} → L^q` has an element whose continuous representative is
 `∂_s u`. -/
-theorem exists_mem_ker_floerSobolevOperator_continuousValue_eq (hq : 2 < q) (hqt : q ≠ ∞)
+theorem exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv (hq : 2 < q) (hqt : q ≠ ∞)
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))

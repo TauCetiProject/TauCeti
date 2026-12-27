@@ -38,16 +38,16 @@ a connecting trajectory from `x₀` to `x₁` in the interior of `K` which is *r
 `2 < q < ∞` its linearized operator `D_w : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` is onto. This file
 shows that near the class of `w` the moduli space of connecting trajectories in `K` modulo
 translation is homeomorphic to an open subset of `ℝ^d`, where `d + 1` is the dimension of the kernel
-of `D_w` (`TauCeti.SymplecticForm.exists_openPartialHomeomorph_connectingModuliSpace`). If this
-holds at every trajectory, the moduli space, which is Hausdorff
-(`TauCeti.SymplecticForm.t2Space_connectingModuliSpace`) and second countable, is a topological
-manifold of dimension `d`
+of `D_w` (`TauCeti.SymplecticForm.exists_openPartialHomeomorph_connectingModuliSpace`). If every
+trajectory lies in the interior of `K`, more precisely in a compact set of which `K` is a
+neighbourhood, and every trajectory is regular with a kernel of the same dimension `d + 1`, the
+moduli space, which is Hausdorff (`TauCeti.SymplecticForm.t2Space_connectingModuliSpace`) and
+second countable, is a topological manifold of dimension `d`
 (`TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace`).
 
 For `d = 1` this is the one-dimensional moduli space in which each broken trajectory is one end
-(`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`). That there are no other
-ends, by compactness up to breaking, is not treated here. Together these facts give the relation
-`∂² = 0` for the Floer differential.
+(`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`). This file does not show
+that there are no other ends, nor count the ends.
 
 The proof takes a slice of the translation action.
 
@@ -85,35 +85,6 @@ namespace TauCeti.SymplecticForm
 open CylinderSobolev
 open StripSobolev (stripMeasure)
 
-/-- Maps `w + ξ`, for `w` with values in a compact set `K₀` and `ξ` small in `W^{1,q}`, take values
-in a given neighbourhood of `K₀`. -/
-private theorem eventually_forall_add_continuousValue_mem {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] {q : ℝ≥0∞} [Fact (1 ≤ q)] {w : ℝ × ℝ → V} {K₀ U : Set V}
-    (hK₀ : IsCompact K₀) (hw : ∀ z, w z ∈ K₀) (hU : U ∈ 𝓝ˢ K₀) :
-    ∀ᶠ ξ : CylinderSobolev.W1p V q in 𝓝 0, ∀ z, w z + continuousValue q ξ z ∈ U := by
-  obtain ⟨δ, hδ, hδU⟩ := (Metric.hasBasis_nhdsSet_thickening hK₀).mem_iff.1 hU
-  have h : Tendsto (fun ξ : CylinderSobolev.W1p V q ↦ ‖continuousValue q ξ‖) (𝓝 0) (𝓝 0) := by
-    simpa using ((continuousValue (V := V) q).continuous.tendsto 0).norm
-  filter_upwards [h.eventually_lt_const hδ] with ξ hξ z
-  refine hδU (Metric.mem_thickening_iff.2 ⟨w z, hw z, ?_⟩)
-  rw [dist_eq_norm, add_sub_cancel_left]
-  exact ((continuousValue q ξ).norm_coe_le_norm z).trans_lt hξ
-
-/-- The Sobolev embedding bounds the values of an element of `W^{1,q}` by its norm. -/
-private theorem norm_continuousValue_apply_le_of_norm_le {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] {q : ℝ≥0∞} [Fact (1 ≤ q)] {ξ : CylinderSobolev.W1p V q}
-    {r : ℝ} (hξ : ‖ξ‖ ≤ r) (z : ℝ × ℝ) :
-    ‖continuousValue q ξ z‖ ≤ ‖continuousValue (V := V) q‖ * r :=
-  ((continuousValue q ξ).norm_coe_le_norm z).trans ((continuousValue q).le_opNorm_of_le hξ)
-
-/-- An operator on `W^{1,q}` with a kernel of positive finite rank has a finite-dimensional kernel.
-It is stated for a general operator, so that the linearized Floer operator is not unfolded. -/
-private theorem finiteDimensional_ker_of_finrank_eq_succ {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    {T : CylinderSobolev.W1p V q →L[ℝ] Lp V q stripMeasure} {d : ℕ}
-    (h : Module.finrank ℝ T.ker = d + 1) : FiniteDimensional ℝ T.ker :=
-  .of_finrank_eq_succ h
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K K₀ : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
@@ -121,41 +92,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 namespace IsConnectingTrajectory
 
 variable {w : ℝ × ℝ → V}
-
-/-- **Trajectories near a trajectory are weak solutions.** If `w` is a connecting trajectory in `K`
-between orbits and `w + ξ` takes values in `K`, for `ξ ∈ W^{1,q}(ℝ × S¹, V)`, then `w + ξ` is a
-connecting trajectory with the same ends exactly when it solves the Floer equation almost
-everywhere. -/
-theorem add_continuousValue_iff_ae_floer (hq : 2 < q) (hqt : q ≠ ∞)
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hw : ω.IsConnectingTrajectory H J K x₀ x₁ w) {ξ : CylinderSobolev.W1p V q}
-    (hmem : ∀ z, w z + continuousValue q ξ z ∈ K) :
-    ω.IsConnectingTrajectory H J K x₀ x₁ (fun z ↦ w z + continuousValue q ξ z) ↔
-      ∀ᵐ z ∂stripMeasure,
-        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
-            (J z.2 (w z + continuousValue q ξ z)).toLinearMap.toContinuousLinearMap
-              (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
-                ω.hamiltonianVectorField (H z.2) (w z + continuousValue q ξ z)) = 0 := by
-  have h2 : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
-  refine ⟨fun h ↦ ?_, fun hξ ↦ ?_⟩
-  · have hsub : (fun z ↦ w z + continuousValue q ξ z) - w = continuousValue q ξ :=
-      funext fun z ↦ add_sub_cancel_left _ _
-    have hξ1 : ContDiff ℝ 1 (continuousValue q ξ) :=
-      hsub ▸ (h.contDiff_nat 1).sub (hw.contDiff_nat 1)
-    have := ω.ae_floer_add_of_floerOperator_eq_zero hq hqt
-      ((hw.contDiff_nat 1).differentiable one_ne_zero)
-      ((h.contDiff_nat 1).differentiable one_ne_zero) hw.periodic h.periodic
-      (fun z _ ↦ h.floerOperator_eq_zero z) (hsub ▸ ae_eq_jet_continuousValue hq hqt ξ hξ1)
-    simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using this
-  · obtain ⟨M, hM⟩ := hw.exists_forall_norm_fderiv_le (hH.of_le h2) hHper (hJ.of_le h2) hK hJt
-    exact isConnectingTrajectory_add_continuousValue hq hqt hH hHper hJ hJper hK hJt hx₀ hx₁
-      hw.contDiff hw.periodic hw.tendstoUniformly_atBot hw.tendstoUniformly_atTop
-      (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM z)) hmem hξ
 
 /-- **Trajectories near a trajectory are the zeros of a section.** Let `w` be a connecting
 trajectory between orbits in a compact set `K₀` of which `K` is a neighbourhood, where `K` is
@@ -245,8 +181,11 @@ theorem eventually_isCompact_and_exists_isOpenEmbedding_slice (hq : 2 < q) (hqt 
   have hle (n : ℕ) : (n : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := mod_cast le_top
   obtain ⟨S, hS0, hS, hSiff⟩ := hw.exists_hasStrictFDerivAt_eventually_eq_zero_iff hq hqt hH hHper
     hJ hJper hK hJt hK₀ hK₀K hx₀ hx₁
-  have := finiteDimensional_ker_of_finrank_eq_succ hd
-  obtain ⟨x, hx, hxw⟩ := hw.exists_mem_ker_floerSobolevOperator_continuousValue_eq hq hqt
+  have : FiniteDimensional ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+        w).ker :=
+    .of_finrank_eq_succ hd
+  obtain ⟨x, hx, hxw⟩ := hw.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
     (hH.of_le (hle 3)) hHper (hJ.of_le (hle 2)) hJper hK₀
     (fun t y hy ↦ hJt t y (subset_of_mem_nhdsSet hK₀K hy)) hL hx₀ hnd₀ hx₁ hnd₁
     ((LinearMap.range_eq_top.2 hs).symm ▸ isClosed_univ)
@@ -525,7 +464,10 @@ theorem exists_openPartialHomeomorph_connectingModuliSpace (hq : 2 < q) (hqt : q
     simpa using hz₀
   have := t2Space_connectingModuliSpace (hH.of_le (hle 3)) hHper (hJ.of_le (hle 2)) hJper hK hJt hL
     hnd hx₀ hx₁ hne
-  have := finiteDimensional_ker_of_finrank_eq_succ hd
+  have : FiniteDimensional ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+        w.val).ker :=
+    .of_finrank_eq_succ hd
   exact exists_openPartialHomeomorph_of_slice w
     (IsConnectingTrajectory.eventually_isCompact_and_exists_isOpenEmbedding_slice hq hqt hH hHper hJ
       hJper hK hJt hL hK₀ hK₀K hx₀ hnd₀ hx₁ hnd₁ { hwK with mem := hw } hs hd hl)
@@ -540,9 +482,10 @@ theorem exists_openPartialHomeomorph_connectingModuliSpace (hq : 2 < q) (hqt : q
 /-- **A regular moduli space of connecting trajectories is a manifold.** Let `H` and `J` be smooth
 of period one in `t`, with a globally Lipschitz suspended Hamiltonian vector field, let `K` be a
 compact set on which `ω` tames `J` and in which all one-periodic orbits are nondegenerate, and let
-`x₀ ≠ x₁` be orbits. Suppose that the connecting trajectories in `K` from `x₀` to `x₁` take values
-in a compact set `K₀` of which `K` is a neighbourhood and that, for some `2 < q < ∞`, their
-linearized operators on `W^{1,q}(ℝ × S¹, V)` are onto with kernels of dimension `d + 1`. Then the
+`x₀ ≠ x₁` be orbits. Suppose that each connecting trajectory in `K` from `x₀` to `x₁` takes values
+in a compact set of which `K` is a neighbourhood, and that, for some `2 < q < ∞` and `d`, their
+linearized operators on `W^{1,q}(ℝ × S¹, V)` are onto with kernels of the same dimension `d + 1`.
+Then the
 moduli space `TauCeti.SymplecticForm.ConnectingModuliSpace`, which is Hausdorff by
 `TauCeti.SymplecticForm.t2Space_connectingModuliSpace` and second countable, is a topological
 manifold modelled on `ℝ^d`. -/
@@ -555,10 +498,10 @@ theorem nonempty_chartedSpace_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hK₀ : IsCompact K₀) (hK₀K : K ∈ 𝓝ˢ K₀)
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (hne : x₀ ≠ x₁)
-    (hconf : ∀ w, ω.IsConnectingTrajectory H J K x₀ x₁ w → ∀ z, w z ∈ K₀) {d : ℕ}
+    (hconf : ∀ w, ω.IsConnectingTrajectory H J K x₀ x₁ w →
+      ∃ K₀, IsCompact K₀ ∧ K ∈ 𝓝ˢ K₀ ∧ ∀ z, w z ∈ K₀) {d : ℕ}
     (hreg : ∀ w, ω.IsConnectingTrajectory H J K x₀ x₁ w →
       Surjective (ω.floerSobolevOperator q
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) w) ∧
@@ -571,8 +514,9 @@ theorem nonempty_chartedSpace_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
         (EuclideanSpace ℝ (Fin d)), m ∈ φ.source := by
     obtain ⟨w, rfl⟩ := Quotient.mk_surjective m
     have hw := isConnectingTrajectory_val w
+    obtain ⟨K₀, hK₀, hK₀K, hwK₀⟩ := hconf _ hw
     exact exists_openPartialHomeomorph_connectingModuliSpace hq hqt hH hHper hJ hJper hK hJt hL hnd
-      hK₀ hK₀K hx₀ hx₁ hne w (hconf _ hw) (hreg _ hw).1 (hreg _ hw).2
+      hK₀ hK₀K hx₀ hx₁ hne w hwK₀ (hreg _ hw).1 (hreg _ hw).2
   choose φ hφ using h
   exact ⟨{ atlas := range φ
            chartAt := φ

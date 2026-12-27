@@ -227,8 +227,7 @@ theorem exists_pos_eventually_preglue_add_continuousValue_mem {K : Set V} (hK : 
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 h₂
   filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)] with R hR₁ hR₂ ξ hξ z
   have hval : ‖continuousValue q ξ z‖ < δ / 2 := by
-    calc ‖continuousValue q ξ z‖ ≤ ‖continuousValue q ξ‖ := (continuousValue q ξ).norm_coe_le_norm z
-      _ ≤ c * ‖ξ‖ := (continuousValue q).le_opNorm ξ
+    calc ‖continuousValue q ξ z‖ ≤ c * ‖ξ‖ := norm_continuousValue_apply_le_of_norm_le le_rfl z
       _ ≤ c * (δ / 2 / (c + 1)) := by gcongr
       _ < (c + 1) * (δ / 2 / (c + 1)) := by gcongr; linarith
       _ = δ / 2 := by field_simp

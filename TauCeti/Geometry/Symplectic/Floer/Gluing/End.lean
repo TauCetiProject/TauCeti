@@ -37,9 +37,10 @@ exactly one end of the moduli space of connecting trajectories from `x₀` to `x
 
 This is the gluing theorem behind `∂² = 0` for the Floer differential, which counts rigid
 trajectories: the pairs `(u, v)` through all intermediate orbits `x` correspond to ends of the
-one-dimensional moduli space of trajectories from `x₀` to `x₁`. If the trajectories from `x₀` to
-`x₁` are regular, that moduli space is a manifold, by
-`TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace` in
+one-dimensional moduli space of trajectories from `x₀` to `x₁`. If each trajectory from `x₀` to
+`x₁` in `K` lies in a compact set of which `K` is a neighbourhood, and all of them are regular,
+with linearized operators that are onto and kernels of the same dimension, that moduli space is a
+manifold, by `TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace` in
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart`. That it has finitely many ends, all
 of this form, uses in addition compactness up to breaking, which is not treated here.
 

@@ -30,7 +30,10 @@ of period one in `t` and of a function in `L^q` for some `2 ≤ q < ∞`
 (`TauCeti.SymplecticForm.isConnectingTrajectory_of_memLp_fderiv_sub`). In particular a weak solution
 `w + ξ` with values in the compact set is a connecting trajectory, when `w` is smooth with bounded
 `∂_s w` and has the right ends and `ξ ∈ W^{1,q}(ℝ × S¹, V)`
-(`TauCeti.SymplecticForm.isConnectingTrajectory_add_continuousValue`).
+(`TauCeti.SymplecticForm.isConnectingTrajectory_add_continuousValue`). Conversely, if `w` is a
+connecting trajectory, then `w + ξ` with values in the compact set is a connecting trajectory with
+the same ends exactly when it is such a weak solution
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.add_continuousValue_iff_ae_floer`).
 
 The energy of `u` over a window `|s - s₀| < 1` is bounded by a multiple of the square of the `L²`
 norm of `∂_s u` over the window, which Hölder's inequality bounds independently of `s₀`. As no
@@ -224,5 +227,44 @@ theorem isConnectingTrajectory_add_continuousValue [Fact (1 ≤ q)] (hq : 2 < q)
     simp only
     rw [fderiv_fun_add ((hw.differentiable (by simp)) z) ((hξs.differentiable (by simp)) z),
       add_apply, add_sub_cancel_left]
+
+namespace IsConnectingTrajectory
+
+/-- **Trajectories near a trajectory are weak solutions.** If `w` is a connecting trajectory in `K`
+between orbits and `w + ξ` takes values in `K`, for `ξ ∈ W^{1,q}(ℝ × S¹, V)`, then `w + ξ` is a
+connecting trajectory with the same ends exactly when it solves the Floer equation almost
+everywhere. -/
+theorem add_continuousValue_iff_ae_floer [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    {w : ℝ × ℝ → V} (hw : ω.IsConnectingTrajectory H J K x₀ x₁ w) {ξ : CylinderSobolev.W1p V q}
+    (hmem : ∀ z, w z + continuousValue q ξ z ∈ K) :
+    ω.IsConnectingTrajectory H J K x₀ x₁ (fun z ↦ w z + continuousValue q ξ z) ↔
+      ∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
+            (J z.2 (w z + continuousValue q ξ z)).toLinearMap.toContinuousLinearMap
+              (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (H z.2) (w z + continuousValue q ξ z)) = 0 := by
+  have h2 : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
+  refine ⟨fun h ↦ ?_, fun hξ ↦ ?_⟩
+  · have hsub : (fun z ↦ w z + continuousValue q ξ z) - w = continuousValue q ξ :=
+      funext fun z ↦ add_sub_cancel_left _ _
+    have hξ1 : ContDiff ℝ 1 (continuousValue q ξ) :=
+      hsub ▸ (h.contDiff_nat 1).sub (hw.contDiff_nat 1)
+    have := ω.ae_floer_add_of_floerOperator_eq_zero hq hqt
+      ((hw.contDiff_nat 1).differentiable one_ne_zero)
+      ((h.contDiff_nat 1).differentiable one_ne_zero) hw.periodic h.periodic
+      (fun z _ ↦ h.floerOperator_eq_zero z) (hsub ▸ ae_eq_jet_continuousValue hq hqt ξ hξ1)
+    simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using this
+  · obtain ⟨M, hM⟩ := hw.exists_forall_norm_fderiv_le (hH.of_le h2) hHper (hJ.of_le h2) hK hJt
+    exact isConnectingTrajectory_add_continuousValue hq hqt hH hHper hJ hJper hK hJt hx₀ hx₁
+      hw.contDiff hw.periodic hw.tendstoUniformly_atBot hw.tendstoUniformly_atTop
+      (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM z)) hmem hξ
+
+end IsConnectingTrajectory
 
 end TauCeti.SymplecticForm
