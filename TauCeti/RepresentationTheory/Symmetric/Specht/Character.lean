@@ -84,7 +84,7 @@ variable {n : ℕ} {R : Type*} [CommRing R]
 `TauCeti.spechtSubrepresentation (YoungDiagram.ofPartition μ)`, read through the identification of
 `Sₙ` with the permutations of the `(YoungDiagram.ofPartition μ).card = n` cells. -/
 theorem character_spechtModule_apply (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
-    (spechtModule (R := R) μ).ρ.character σ =
+    Representation.character (spechtModule (R := R) μ).ρ σ =
       (spechtSubrepresentation (R := R) (YoungDiagram.ofPartition μ)).toRepresentation.character
         ((finCongr (YoungDiagram.card_ofPartition μ).symm).permCongr σ) :=
   (rfl)
@@ -130,7 +130,7 @@ private theorem intCast_character_spechtSubrepresentation (D : YoungDiagram)
 explicit rewrite rather than a `simp` lemma so that casts of ordinary character formulas
 are not expanded into traces over arbitrary rings. -/
 theorem spechtChar_cast (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
-    (spechtChar μ σ : R) = (spechtModule (R := R) μ).ρ.character σ := by
+    (spechtChar μ σ : R) = Representation.character (spechtModule (R := R) μ).ρ σ := by
   rw [character_spechtModule_apply, ← intCast_character_spechtSubrepresentation]
   refine congrArg (Int.cast : ℤ → R) (Int.cast_injective (α := ℚ) ?_)
   rw [spechtChar_def, FDRep.intCharacter_cast]
@@ -256,7 +256,7 @@ the entry for the cycle type of the permutation. -/
 theorem intCast_symmetricCharacterTable_apply (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     ((symmetricCharacterTable n μ
         ((partitionEquivConjClasses n).symm (ConjClasses.mk σ)) : ℤ) : R) =
-      (spechtModule (R := R) μ).ρ.character σ := by
+      Representation.character (spechtModule (R := R) μ).ρ σ := by
   rw [symmetricCharacterTable_apply, ← spechtChar_eq_value, spechtChar_cast]
 
 /-- **The column of the identity holds the degrees** `dim_ℚ S^μ`. -/
