@@ -1,0 +1,292 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
+public import TauCeti.AlgebraicGeometry.Stack.Quotient
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.SigmaOver
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
+public import TauCeti.CategoryTheory.Sites.Over.Sigma.Representable
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.AlgebraicGeometry.Stack.Algebraic.OfSmoothAtlas
+import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
+import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Equivalence
+
+/-!
+# Quotient stacks of group scheme actions
+
+Let `G` be a group scheme over `S` acting on a scheme `X` over `S`. This file defines the quotient
+stack `[X/G]` as a stack in groupoids on the big fppf site of all schemes
+(`TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient`), and proves that it is an algebraic
+stack if `G` is smooth and affine over `S`
+(`TauCeti.AlgebraicGeometry.IsAlgebraicStack.actionQuotient`), with the smooth atlas `X ⟶ [X/G]`
+(`TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient.smoothAtlas_π`). For `X = S` this is the
+classifying stack `BG`.
+
+The stack `[X/G]` is the quotient stack of the action groupoid `G ×_S X ⇉ X`. The points of this
+groupoid scheme with values in schemes over `S` form the action groupoid of sheaves on the big fppf
+site of `S`; its points with values in all schemes are obtained from it by
+`TauCeti.CategoryTheory.GroupoidObject.sigmaOver`. An object of `[X/G]` over a scheme `T` is thus
+fppf locally on `T` a morphism `T ⟶ X`, and the isomorphisms between two morphisms `x y : T ⟶ X`
+over the same morphism `T ⟶ S` are the points `g : T ⟶ G` over `S` with `g • x = y`.
+
+The construction applies to a sheaf of sets on the big site of `S` with an action of a sheaf of
+groups (`TauCeti.AlgebraicGeometry.StackInGroupoids.sheafActionQuotient`). The quotient is algebraic
+for a smooth affine group scheme acting on an algebraic space over `S`
+(`TauCeti.AlgebraicGeometry.IsAlgebraicStack.sheafActionQuotient`).
+
+The quotient stack `CategoryTheory.Over.actionQuotient G X` on the big fppf site of `S` is the
+analogous construction on schemes over `S`.
+
+## Main declarations
+
+In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
+
+* `sheafActionQuotient`: the quotient stack of an action of a sheaf of groups on a sheaf of sets on
+  the big fppf site of `S`, as a stack over all schemes.
+* `actionQuotient`: the quotient stack `[X/G]` of an action of a group scheme.
+* `actionQuotient.π`: the projection `X ⟶ [X/G]`.
+* `actionQuotient.representableProperty_presheaf_π`: if `G` is affine over `S` with a further
+  property which satisfies fppf descent, so is `X ⟶ [X/G]`.
+* `actionQuotient.smoothAtlas_π`: `X ⟶ [X/G]` is a smooth atlas if `G` is smooth and affine.
+* `actionQuotient.isEquivalence_π_app`: `X ⟶ [X/G]` is an equivalence if `G` is trivial.
+
+In the namespace `TauCeti.AlgebraicGeometry`:
+
+* `presheaf_sigmaOver_actionGroupoid_s`: the source map of the action groupoid has the properties
+  of `G ⟶ S`.
+* `IsAlgebraicStack.sheafActionQuotient`, `IsAlgebraicStack.actionQuotient`: the quotient stacks by
+  smooth affine group schemes are algebraic.
+
+## References
+
+* [Stacks Project, Definition 78.20.1](https://stacks.math.columbia.edu/tag/044Q)
+* [Stacks Project, Theorem 94.17.3](https://stacks.math.columbia.edu/tag/04TK)
+-/
+
+public section
+
+open CategoryTheory Bicategory Limits Opposite MonoidalCategory
+open scoped Pseudofunctor.StrongTrans MonObj
+open TauCeti.CategoryTheory (GroupoidObject)
+open TauCeti.CategoryTheory.GroupoidObject (toPseudofunctor)
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+variable {S : Scheme.{u}}
+
+namespace StackInGroupoids
+
+section Sheaf
+
+variable {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}} (𝒳 : Sheaf.MulActionSheaf 𝒢)
+
+/-- The presheaf of objects of the action groupoid, on all schemes, is an fppf sheaf. -/
+lemma isSheaf_sigmaOver_actionGroupoid_X :
+    Presheaf.IsSheaf Scheme.fppfTopology 𝒳.actionGroupoid.sigmaOver.X :=
+  (isSheaf_iff_isSheaf_of_type _ _).2 (GroupoidObject.isSheaf_sigmaOver_X
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+      ((isSheaf_iff_isSheaf_of_type _ _).1 𝒳.sheaf.property))
+
+/-- The presheaf of arrows of the action groupoid, on all schemes, is an fppf sheaf. -/
+lemma isSheaf_sigmaOver_actionGroupoid_R :
+    Presheaf.IsSheaf Scheme.fppfTopology 𝒳.actionGroupoid.sigmaOver.R :=
+  (isSheaf_iff_isSheaf_of_type _ _).2 (GroupoidObject.isSheaf_sigmaOver_R
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+      (Sheaf.MulActionSheaf.actionGroupoid.isSheaf_R 𝒳))
+
+/-- The pseudofunctor of the action groupoid, on all schemes, is a prestack. -/
+instance isPrestack_sigmaOver_actionGroupoid :
+    (toPseudofunctor.{u + 1} 𝒳.actionGroupoid.sigmaOver).IsPrestack Scheme.fppfTopology :=
+  GroupoidObject.isPrestack_toPseudofunctor
+    ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_sigmaOver_actionGroupoid_R 𝒳))
+
+/-- The quotient stack of an action of a sheaf of groups `𝒢` on a sheaf of sets `𝒳`, both on the big
+fppf site of a scheme `S`, as a stack in groupoids on the big fppf site of all schemes: the quotient
+stack of the action groupoid, extended to all schemes. -/
+@[expose]
+noncomputable def sheafActionQuotient : StackInGroupoids.{u} :=
+  quotient 𝒳.actionGroupoid.sigmaOver
+
+/-- The definition of `sheafActionQuotient`. -/
+lemma sheafActionQuotient_def : sheafActionQuotient 𝒳 = quotient 𝒳.actionGroupoid.sigmaOver :=
+  rfl
+
+end Sheaf
+
+section Scheme
+
+variable (G : Grp (Over S)) (X : Over S) [ModObj G.X X]
+
+/-- **The quotient stack** `[X/G]` of an action of a group scheme `G` over `S` on a scheme `X` over
+`S`, as a stack in groupoids on the big fppf site of all schemes: the quotient stack of the action
+groupoid `G ×_S X ⇉ X` (Stacks, Definition 78.20.1 (044Q)). -/
+@[expose]
+noncomputable def actionQuotient : StackInGroupoids.{u} :=
+  sheafActionQuotient ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X)
+
+/-- The definition of `actionQuotient`. -/
+lemma actionQuotient_def : actionQuotient G X =
+    sheafActionQuotient ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X) :=
+  rfl
+
+end Scheme
+
+end StackInGroupoids
+
+/-- If `G` is a group scheme over `S` whose structure morphism has a property `Q` which is stable
+under base change, then the source map `(g, x) ↦ x` of the action groupoid of any sheaf with an
+action of the points of `G` is representable by morphisms of schemes with `Q`. -/
+theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
+    [Q.IsStableUnderBaseChange] {G : Grp (Over S)} (hG : Q G.X.hom)
+    (𝒳 : Sheaf.MulActionSheaf ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G)) :
+    Q.presheaf 𝒳.actionGroupoid.sigmaOver.s := by
+  -- The arrows are the product of the points of `G` and `𝒳`, so their total presheaf is the fibre
+  -- product over `S`. The presheaf `T ↦ (T ⟶ S)` is terminal on schemes over `S`.
+  let 𝒢 : (Over S)ᵒᵖ ⥤ Type u :=
+    ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G).obj ⋙ forget GrpCat
+  let e : 𝒢.RepresentableBy G.X := GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G
+  let t : IsTerminal (yoneda.obj (Over.mk (𝟙 S))) := Over.mkIdTerminal.isTerminalObj yoneda _
+  let p : 𝒳.actionGroupoid.R ⟶ 𝒢 := { app T := ↾fun a ↦ a.1 }
+  have hsq : IsPullback p 𝒳.actionGroupoid.s (t.from _) (t.from _) :=
+    .of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2
+      ⟨NatTrans.congr_app (t.hom_ext (p ≫ t.from _) (𝒳.actionGroupoid.s ≫ t.from _)) T,
+        fun _ _ h ↦ Prod.ext h.1 h.2, fun a b _ ↦ ⟨(a, b), rfl, rfl⟩⟩
+  refine (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
+    (Over.isPullback_sigmaPresheafMap hsq) ?_
+  rw [← Q.presheaf.cancel_right_of_respectsIso _
+      (Over.sigmaPresheafIsoYoneda (.yoneda (Over.mk (𝟙 S)))).hom,
+    Over.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom e, Q.presheaf.cancel_left_of_respectsIso]
+  refine MorphismProperty.relative_map ?_
+  -- The structure morphism of `G` is the only morphism over `S` from `G` to `S`.
+  rwa [Over.mkIdTerminal.hom_ext (_ : G.X ⟶ Over.mk (𝟙 S)) (Over.homMk G.X.hom), Over.homMk_left]
+
+/-- **Quotient stacks by smooth affine group schemes are algebraic.** Let `G` be a group scheme,
+smooth and affine over `S`, whose sheaf of points acts on a sheaf `𝒳` on the big fppf site of `S`.
+If `𝒳` is an algebraic space over `S`, that is, if its total sheaf `T ↦ Σ (h : T ⟶ S), 𝒳 (T, h)` is
+an algebraic space, then the quotient stack `[𝒳/G]` is an algebraic stack (the case of a smooth
+affine group scheme of Stacks, Theorem 94.17.3 (04TK)). -/
+theorem IsAlgebraicStack.sheafActionQuotient {G : Grp (Over S)} [Smooth G.X.hom]
+    [IsAffineHom G.X.hom]
+    (𝒳 : Sheaf.MulActionSheaf ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G))
+    (h𝒳 : Spaces.IsAlgebraicSpace (Over.sigmaPresheaf 𝒳.sheaf.obj)) :
+    IsAlgebraicStack (StackInGroupoids.sheafActionQuotient 𝒳) :=
+  have : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  .quotient _ h𝒳 (StackInGroupoids.isSheaf_sigmaOver_actionGroupoid_R 𝒳)
+    (presheaf_sigmaOver_actionGroupoid_s ⟨inferInstance, inferInstance⟩ 𝒳)
+
+variable (G : Grp (Over S)) (X : Over S) [ModObj G.X X]
+
+namespace StackInGroupoids.actionQuotient
+
+/-- The functor of points of `X` on all schemes is the presheaf of objects of the action groupoid
+of the functors of points of `G` and `X`: a morphism `T ⟶ X` corresponds to the pair of its
+composite `T ⟶ S` and the point of `X` over it. -/
+noncomputable def yonedaIsoX : yoneda.obj X.left ≅
+    ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X).actionGroupoid.sigmaOver.X :=
+  (Over.sigmaPresheafIsoYoneda
+    (GrothendieckTopology.uliftYonedaMulActionSheafRepresentableBy G X)).symm
+
+/-- The definition of `yonedaIsoX`. -/
+lemma yonedaIsoX_def : yonedaIsoX G X = (Over.sigmaPresheafIsoYoneda
+    (GrothendieckTopology.uliftYonedaMulActionSheafRepresentableBy G X)).symm := by
+  rw [yonedaIsoX]
+
+/-- The identification `yonedaIsoX` induces an equivalence of stacks in setoids. -/
+private lemma isEquivalence_yonedaIsoX_app (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    ((ofSheafMap (F := Scheme.fppfTopology.yoneda.obj X.left)
+      (G := ⟨_, isSheaf_sigmaOver_actionGroupoid_X _⟩) ⟨(yonedaIsoX G X).hom⟩).app
+        T).toFunctor.IsEquivalence := by
+  let i : Scheme.fppfTopology.yoneda.obj X.left ⟶
+      ⟨_, isSheaf_sigmaOver_actionGroupoid_X _⟩ := ⟨(yonedaIsoX G X).hom⟩
+  have : IsIso ((sheafToPresheaf _ _).map i) := inferInstanceAs (IsIso (yonedaIsoX G X).hom)
+  have : IsIso i := isIso_of_reflects_iso i (sheafToPresheaf _ _)
+  exact isEquivalence_ofSheafMap_app i T
+
+/-- The projection `X ⟶ [X/G]`. -/
+noncomputable def π :
+    (ofScheme X.left).toSchPseudofunctor ⟶ (actionQuotient G X).toSchPseudofunctor :=
+  (ofSheafMap (F := Scheme.fppfTopology.yoneda.obj X.left)
+      (G := ⟨_, isSheaf_sigmaOver_actionGroupoid_X _⟩) ⟨(yonedaIsoX G X).hom⟩ :
+    (ofScheme X.left).toSchPseudofunctor ⟶ _) ≫
+      quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _)
+
+/-- The projection `X ⟶ [X/G]` is that of the quotient of the action groupoid, on the functor of
+points of `X`. -/
+lemma π_def : π G X =
+    (ofSheafMap (F := Scheme.fppfTopology.yoneda.obj X.left)
+      (G := ⟨_, isSheaf_sigmaOver_actionGroupoid_X _⟩) ⟨(yonedaIsoX G X).hom⟩ :
+      (ofScheme X.left).toSchPseudofunctor ⟶ _) ≫
+        quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _) := by
+  rw [π]
+
+/-- **Properties of `X ⟶ [X/G]`.** Let `Q` be a property of affine morphisms of schemes which is
+stable under base change, local on the target and satisfies fppf descent. If `G ⟶ S` has `Q`, then
+the projection `X ⟶ [X/G]` is representable by morphisms of schemes with `Q`. -/
+theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
+    [Q.IsStableUnderBaseChange] [IsZariskiLocalAtTarget Q]
+    [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hQ : Q ≤ @IsAffineHom)
+    (hG : Q G.X.hom) : RepresentableProperty Q.presheaf (π G X) := by
+  let 𝒳 := (Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X
+  let κ : (ofScheme X.left).toSchPseudofunctor ⟶
+      (ofSheaf ⟨_, isSheaf_sigmaOver_actionGroupoid_X 𝒳⟩).toSchPseudofunctor :=
+    ofSheafMap (F := Scheme.fppfTopology.yoneda.obj X.left) ⟨(yonedaIsoX G X).hom⟩
+  have hκ (T : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app T).toFunctor.IsEquivalence :=
+    isEquivalence_yonedaIsoX_app G X T
+  refine (representableProperty_iff_of_sourceEquiv κ (Iso.refl _)).2 ?_
+  exact quotient.representableProperty_presheaf_π (isSheaf_sigmaOver_actionGroupoid_X _) hQ
+    (isSheaf_sigmaOver_actionGroupoid_R _) (presheaf_sigmaOver_actionGroupoid_s hG
+      ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X))
+
+/-- **The smooth atlas of a quotient stack.** If `G` is smooth and affine over `S`, the projection
+`X ⟶ [X/G]` is a smooth atlas. -/
+theorem smoothAtlas_π [Smooth G.X.hom] [IsAffineHom G.X.hom] : SmoothAtlas (π G X) :=
+  have : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  quotient.smoothAtlas_comp_π (isSheaf_sigmaOver_actionGroupoid_X _)
+    (isSheaf_sigmaOver_actionGroupoid_R _)
+    (presheaf_sigmaOver_actionGroupoid_s ⟨inferInstance, inferInstance⟩ _)
+    (.of_isIso (yonedaIsoX G X).hom)
+
+/-- **The quotient by the trivial group.** If the structure morphism of the group scheme `G` is an
+isomorphism, that is, if `G` is trivial, then the projection `X ⟶ [X/G]` is an equivalence on
+fibres. -/
+theorem isEquivalence_π_app [IsIso G.X.hom] (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    ((π G X).app T).toFunctor.IsEquivalence := by
+  let 𝒳 := (Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X
+  let κ : (ofScheme X.left).toSchPseudofunctor ⟶
+      (ofSheaf ⟨_, isSheaf_sigmaOver_actionGroupoid_X 𝒳⟩).toSchPseudofunctor :=
+    ofSheafMap (F := Scheme.fppfTopology.yoneda.obj X.left) ⟨(yonedaIsoX G X).hom⟩
+  have : (κ.app T).toFunctor.IsEquivalence := isEquivalence_yonedaIsoX_app G X T
+  have : ((quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳)).app T).toFunctor.IsEquivalence := by
+    refine Stack.quotient.isEquivalence_π_app Scheme.fppfTopology 𝒳.actionGroupoid.sigmaOver
+      ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_sigmaOver_actionGroupoid_X 𝒳)) ?_ T.as.unop
+    -- All sections of the trivial group are equal, so every arrow `(g, x)` is the identity of `x`.
+    rintro U ⟨a, g, x⟩
+    have hg : g = 1 := (GrothendieckTopology.uliftYonedaGrpObjEquiv G _).injective
+      (Over.OverMorphism.ext ((cancel_mono G.X.hom).1 (by rw [Over.w, Over.w])))
+    subst hg
+    let e := 𝒳.actionGroupoid.e
+    let s := 𝒳.actionGroupoid.s
+    exact ((congrArg ((Over.sigmaPresheafMap e).app U)
+      (Over.sigmaPresheafMap_app_apply s U ⟨a, (1, x)⟩)).trans
+        (Over.sigmaPresheafMap_app_apply e U ⟨a, x⟩)).symm
+  exact Pseudofunctor.StrongTrans.isEquivalence_comp_app κ
+    (quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳)) T
+
+end StackInGroupoids.actionQuotient
+
+/-- **The quotient stack** `[X/G]` **is algebraic** for an action of a smooth affine group scheme
+`G` over `S` on a scheme `X` over `S`. -/
+theorem IsAlgebraicStack.actionQuotient [Smooth G.X.hom] [IsAffineHom G.X.hom] :
+    IsAlgebraicStack (StackInGroupoids.actionQuotient G X) :=
+  .of_smoothAtlas (StackInGroupoids.actionQuotient.smoothAtlas_π G X)
+
+end TauCeti.AlgebraicGeometry

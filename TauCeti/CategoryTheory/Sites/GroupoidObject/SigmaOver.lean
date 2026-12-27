@@ -1,0 +1,206 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Sites.GroupoidObject
+public import TauCeti.CategoryTheory.Sites.Over.Basic
+
+/-!
+# Extending a groupoid object from a slice to the whole category
+
+Let `G = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on the slice category
+`Over S` of a category `C`. This file constructs the groupoid object `G.sigmaOver` on `C` whose
+presheaf of objects is `T ↦ Σ (h : T ⟶ S), X (T, h)` and whose presheaf of arrows is
+`T ↦ Σ (h : T ⟶ S), R (T, h)`: an object over `T` is a morphism `h : T ⟶ S` with an object of `G`
+over `(T, h)`, and there are arrows only between objects with the same `h`, those of `G` over
+`(T, h)`. This is the effect on groupoid objects of the construction
+`CategoryTheory.Pseudofunctor.sigmaOver` for pseudofunctors.
+
+If `G` is a groupoid scheme over `S`, given by its functor of points on schemes over `S`, then
+`G.sigmaOver` is the same groupoid scheme without its structure morphism, given by its functor of
+points on all schemes.
+
+## Main declarations
+
+* `TauCeti.CategoryTheory.GroupoidObject.sigmaOver`: the extension of a groupoid object from
+  `Over S` to `C`.
+* `TauCeti.CategoryTheory.GroupoidObject.isSheaf_sigmaOver_X`,
+  `TauCeti.CategoryTheory.GroupoidObject.isSheaf_sigmaOver_R`: its presheaves of objects and arrows
+  are sheaves for `J` if those of the given groupoid object are sheaves for `J.over S` and `S`
+  represents a sheaf.
+
+## References
+
+* [Stacks Project, Definition 39.13.1](https://stacks.math.columbia.edu/tag/0231)
+-/
+
+public section
+
+universe w v u
+
+open CategoryTheory Opposite Over
+
+namespace TauCeti.CategoryTheory.GroupoidObject
+
+variable {C : Type u} [Category.{v} C] {S : C} (G : GroupoidObject.{w} (Over S))
+
+namespace sigmaOver
+
+variable {G} {T : Cᵒᵖ}
+
+/-- Pairs with the same first component are equal if their second components are. -/
+private lemma mk_eq_mk {P : (Over S)ᵒᵖ ⥤ Type w} {a : T.unop ⟶ S} {x y : P.obj (op (Over.mk a))}
+    (h : x = y) : (⟨a, x⟩ : (sigmaPresheaf P).obj T) = ⟨a, y⟩ :=
+  h ▸ rfl
+
+/-- The image of an explicit pair under an induced morphism. -/
+private lemma app_mk {P Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (a : T.unop ⟶ S)
+    (x : P.obj (op (Over.mk a))) :
+    (sigmaPresheafMap φ).app T ⟨a, x⟩ = ⟨a, φ.app _ x⟩ :=
+  sigmaPresheafMap_app_apply φ T ⟨a, x⟩
+
+/-- The images of an explicit pair under two morphisms. -/
+private lemma app_app_mk {P Q W : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (ψ : Q ⟶ W) (a : T.unop ⟶ S)
+    (x : P.obj (op (Over.mk a))) :
+    (sigmaPresheafMap ψ).app T ((sigmaPresheafMap φ).app T ⟨a, x⟩) =
+      ⟨a, ψ.app _ (φ.app _ x)⟩ :=
+  (congrArg _ (sigmaPresheafMap_app_apply φ T ⟨a, x⟩)).trans (sigmaPresheafMap_app_apply ψ T _)
+
+/-- Composable arrows of the extension lie over the same morphism to `S`. -/
+lemma fst_eq {f g : (sigmaPresheaf G.R).obj T}
+    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) : f.1 = g.1 := by
+  simpa using congrArg Sigma.fst h
+
+/-- Two arrows of the extension over the same morphism to `S` are composable exactly when the
+arrows of `G` are. -/
+lemma app_mk_eq_app_mk_iff {a : T.unop ⟶ S} {f g : G.R.obj (op (Over.mk a))} :
+    (sigmaPresheafMap G.t).app T ⟨a, f⟩ = (sigmaPresheafMap G.s).app T ⟨a, g⟩ ↔
+      G.t.app _ f = G.s.app _ g := by
+  refine ⟨fun h ↦ eq_of_heq (Sigma.mk.inj_iff.1 ((app_mk G.t a f).symm.trans
+    (h.trans (app_mk G.s a g)))).2, fun h ↦ ?_⟩
+  exact (app_mk G.t a f).trans ((mk_eq_mk h).trans
+    (app_mk G.s a g).symm)
+
+/-- The composite of two composable arrows `f` and `g` of the extension: they lie over the same
+morphism to `S`, and are composed there in `G`. -/
+@[expose]
+def comp (f g : (sigmaPresheaf G.R).obj T)
+    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) :
+    (sigmaPresheaf G.R).obj T :=
+  -- The arrow `g` is transported to the morphism `f.1`, over which `f` lies.
+  ⟨f.1, G.c f.2 (fst_eq h ▸ g.2) (by
+    obtain ⟨a, f⟩ := f
+    obtain ⟨b, g⟩ := g
+    obtain rfl : a = b := fst_eq h
+    exact app_mk_eq_app_mk_iff.1 h)⟩
+
+/-- Arrows over the same morphism to `S` are composed in `G`. -/
+lemma comp_eq_mk {f g : (sigmaPresheaf G.R).obj T}
+    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) {a : T.unop ⟶ S}
+    {f' g' : G.R.obj (op (Over.mk a))} (hf : f = ⟨a, f'⟩) (hg : g = ⟨a, g'⟩)
+    (h' : G.t.app _ f' = G.s.app _ g') : comp f g h = ⟨a, G.c f' g' h'⟩ := by
+  subst hf hg
+  rfl
+
+end sigmaOver
+
+open sigmaOver
+
+/-- The extension to `C` of a groupoid object `G = (X, R, s, t, e, c, i)` in presheaves on `Over S`.
+Its objects over `T` are the pairs of a morphism `h : T ⟶ S` and an object of `G` over `(T, h)`, and
+its arrows over `T` are the pairs of a morphism `h : T ⟶ S` and an arrow of `G` over `(T, h)`. -/
+@[expose, simps X R s t e i]
+def sigmaOver : GroupoidObject.{max v w} C where
+  X := sigmaPresheaf G.X
+  R := sigmaPresheaf G.R
+  s := sigmaPresheafMap G.s
+  t := sigmaPresheafMap G.t
+  e := sigmaPresheafMap G.e
+  i := sigmaPresheafMap G.i
+  c _ f g h := sigmaOver.comp f g h
+  map_c T T' φ := by
+    rintro ⟨a, f⟩ ⟨b, g⟩ h
+    obtain rfl : a = b := fst_eq h
+    have h' := app_mk_eq_app_mk_iff.1 h
+    refine (congrArg _ (comp_eq_mk h rfl rfl h')).trans ?_
+    refine Eq.trans ?_ (comp_eq_mk _ (sigmaPresheaf_map φ a f) (sigmaPresheaf_map φ a g)
+      (by simp only [NatTrans.naturality_apply, h'])).symm
+    exact (sigmaPresheaf_map φ a _).trans (mk_eq_mk (G.map_c _ f g h'))
+  s_e T := by
+    rintro ⟨a, x⟩
+    exact (app_app_mk _ _ a x).trans (mk_eq_mk (G.s_e x))
+  t_e T := by
+    rintro ⟨a, x⟩
+    exact (app_app_mk _ _ a x).trans (mk_eq_mk (G.t_e x))
+  s_c T := by
+    rintro ⟨a, f⟩ ⟨b, g⟩ h
+    obtain rfl : a = b := fst_eq h
+    refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
+    exact (app_mk G.s a _).trans ((mk_eq_mk (G.s_c f g _)).trans
+      (app_mk G.s a f).symm)
+  t_c T := by
+    rintro ⟨a, f⟩ ⟨b, g⟩ h
+    obtain rfl : a = b := fst_eq h
+    refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
+    exact (app_mk G.t a _).trans ((mk_eq_mk (G.t_c f g _)).trans
+      (app_mk G.t a g).symm)
+  e_c T := by
+    rintro ⟨a, f⟩
+    exact (comp_eq_mk _ (app_app_mk _ _ a f) rfl (G.t_e _)).trans
+      (mk_eq_mk (G.e_c f))
+  c_e T := by
+    rintro ⟨a, f⟩
+    exact (comp_eq_mk _ rfl (app_app_mk _ _ a f) (G.s_e _).symm).trans
+      (mk_eq_mk (G.c_e f))
+  c_assoc T := by
+    rintro ⟨a, f⟩ ⟨b, g⟩ ⟨d, k⟩ h₁ h₂
+    obtain rfl : a = b := fst_eq h₁
+    obtain rfl : a = d := fst_eq h₂
+    have h₁' := app_mk_eq_app_mk_iff.1 h₁
+    have h₂' := app_mk_eq_app_mk_iff.1 h₂
+    refine (comp_eq_mk _ (comp_eq_mk h₁ rfl rfl h₁') rfl (by simp [h₂'])).trans ?_
+    refine Eq.trans ?_ (comp_eq_mk _ rfl (comp_eq_mk h₂ rfl rfl h₂') (by simp [h₁'])).symm
+    exact mk_eq_mk (G.c_assoc f g k h₁' h₂')
+  s_i T := by
+    rintro ⟨a, f⟩
+    exact (app_app_mk _ _ a f).trans ((mk_eq_mk (G.s_i f)).trans
+      (app_mk G.t a f).symm)
+  t_i T := by
+    rintro ⟨a, f⟩
+    exact (app_app_mk _ _ a f).trans ((mk_eq_mk (G.t_i f)).trans
+      (app_mk G.s a f).symm)
+  c_i T := by
+    rintro ⟨a, f⟩
+    exact (comp_eq_mk _ rfl (app_mk G.i a f) (G.s_i f).symm).trans
+      ((mk_eq_mk (G.c_i f)).trans (app_app_mk _ _ a f).symm)
+  i_c T := by
+    rintro ⟨a, f⟩
+    exact (comp_eq_mk _ (app_mk G.i a f) rfl (G.t_i f)).trans
+      ((mk_eq_mk (G.i_c f)).trans (app_app_mk _ _ a f).symm)
+
+/-- Arrows of `G.sigmaOver` over the same morphism `h : T ⟶ S` are composed in `G`. -/
+@[simp]
+lemma sigmaOver_c_mk {T : Cᵒᵖ} (h : T.unop ⟶ S) (f g : G.R.obj (op (Over.mk h)))
+    (hfg : G.t.app _ f = G.s.app _ g) :
+    G.sigmaOver.c (U := T) ⟨h, f⟩ ⟨h, g⟩
+      (app_mk_eq_app_mk_iff.2 hfg) = ⟨h, G.c f g hfg⟩ :=
+  (rfl)
+
+variable {G} {J : GrothendieckTopology C}
+
+/-- If the presheaf of objects of `G` is a sheaf on `Over S` and `S` represents a sheaf, then the
+presheaf of objects of `G.sigmaOver` is a sheaf. -/
+lemma isSheaf_sigmaOver_X (hS : Presieve.IsSheaf J (yoneda.obj S))
+    (hG : Presieve.IsSheaf (J.over S) G.X) : Presieve.IsSheaf J G.sigmaOver.X :=
+  (isSheaf_over_iff_isSheaf_sigmaPresheaf J hS).1 hG
+
+/-- If the presheaf of arrows of `G` is a sheaf on `Over S` and `S` represents a sheaf, then the
+presheaf of arrows of `G.sigmaOver` is a sheaf. -/
+lemma isSheaf_sigmaOver_R (hS : Presieve.IsSheaf J (yoneda.obj S))
+    (hG : Presieve.IsSheaf (J.over S) G.R) : Presieve.IsSheaf J G.sigmaOver.R :=
+  (isSheaf_over_iff_isSheaf_sigmaPresheaf J hS).1 hG
+
+end TauCeti.CategoryTheory.GroupoidObject
