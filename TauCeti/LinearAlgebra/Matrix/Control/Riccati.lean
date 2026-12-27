@@ -370,15 +370,18 @@ end Positivity
 
 For one real observation `x ⬝ᵥ z` of the state `z`, with noise variance `v`, the innovation
 covariance is the number `s = v + x ⬝ᵥ P *ᵥ x`, and the update subtracts a matrix of rank at most
-one. The observations are indexed by `Unit`. -/
+one. The observations are indexed by any type `κ` with one element. -/
 
 section ScalarObservation
 
 variable {P : Matrix ι ι ℝ}
 
-/-- The innovation covariance of a scalar observation is `v + x ⬝ᵥ P *ᵥ x`. -/
+omit [Fintype κ] [DecidableEq κ] in
+/-- The innovation covariance of a scalar observation is `v + x ⬝ᵥ P *ᵥ x`. For an arbitrary index
+type `κ`, this is the covariance of copies of one observation, with every entry of the noise
+covariance equal to `v`. -/
 theorem innovationCov_replicateRow (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι ℝ) :
-    innovationCov (replicateRow Unit x) (of fun _ _ ↦ v) P =
+    innovationCov (replicateRow κ x) (of fun _ _ ↦ v) P =
       of fun _ _ ↦ v + x ⬝ᵥ P *ᵥ x := by
   rw [innovationCov_def, Matrix.mul_assoc, transpose_replicateRow, ← replicateCol_mulVec,
     replicateRow_mul_replicateCol, of_add_of]
@@ -386,20 +389,22 @@ theorem innovationCov_replicateRow (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι 
 
 /-- The Kalman gain of a scalar observation is `s⁻¹ • P *ᵥ x`, with `s` the innovation
 covariance. -/
-theorem kalmanGain_replicateRow (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι ℝ) :
-    kalmanGain (replicateRow Unit x) (of fun _ _ ↦ v) P =
-      replicateCol Unit ((v + x ⬝ᵥ P *ᵥ x)⁻¹ • P *ᵥ x) := by
+theorem kalmanGain_replicateRow [Unique κ] (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι ℝ) :
+    kalmanGain (replicateRow κ x) (of fun _ _ ↦ v) P =
+      replicateCol κ ((v + x ⬝ᵥ P *ᵥ x)⁻¹ • P *ᵥ x) := by
   rw [kalmanGain_def, innovationCov_replicateRow, transpose_replicateRow, ← replicateCol_mulVec]
   ext i j
-  simp [Matrix.mul_apply, mul_comm]
+  simp [Matrix.mul_apply, Subsingleton.elim j default, mul_comm]
 
 /-- The measurement update of a symmetric covariance `P` by a scalar observation subtracts a
 matrix of rank at most one. -/
-theorem IsSymm.measurementUpdate_replicateRow (hP : P.IsSymm) (x : ι → ℝ) (v : ℝ) :
-    Matrix.measurementUpdate (replicateRow Unit x) (of fun _ _ ↦ v) P =
+theorem IsSymm.measurementUpdate_replicateRow [Unique κ] (hP : P.IsSymm) (x : ι → ℝ) (v : ℝ) :
+    Matrix.measurementUpdate (replicateRow κ x) (of fun _ _ ↦ v) P =
       P - (v + x ⬝ᵥ P *ᵥ x)⁻¹ • vecMulVec (P *ᵥ x) (P *ᵥ x) := by
   rw [measurementUpdate_def, kalmanGain_replicateRow, Matrix.mul_assoc, ← replicateRow_vecMul,
-    ← mulVec_transpose, hP.eq, ← vecMulVec_eq Unit, smul_vecMulVec]
+    ← mulVec_transpose, hP.eq, ← smul_vecMulVec]
+  ext i j
+  simp [Matrix.mul_apply, vecMulVec_apply]
 
 /-- The updated covariance `P - (P x) (P x)ᵀ / (v + x ⬝ P x)` after a scalar observation with noise
 variance `v ≥ 0` is positive semidefinite. -/
@@ -409,7 +414,7 @@ theorem PosSemidef.sub_inv_smul_vecMulVec_mulVec (hP : P.PosSemidef) (x : ι →
   have hR : (of fun _ _ ↦ v : Matrix Unit Unit ℝ).PosSemidef := by
     rw [← diagonal_unique fun _ : Unit ↦ v]
     exact PosSemidef.diagonal fun _ ↦ hv
-  rw [← hP.isHermitian.isSymm.measurementUpdate_replicateRow x v]
+  rw [← hP.isHermitian.isSymm.measurementUpdate_replicateRow (κ := Unit) x v]
   exact hP.measurementUpdate hR _
 
 end ScalarObservation
