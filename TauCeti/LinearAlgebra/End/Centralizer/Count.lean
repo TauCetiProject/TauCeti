@@ -22,7 +22,7 @@ import TauCeti.Algebra.Module.Equiv.AutCongr
 import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
 import TauCeti.Algebra.Module.Torsion.Coprime
 import TauCeti.Data.Fintype.Fiber.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
@@ -201,8 +201,8 @@ theorem natCard_linearEquiv_directSum_eq_finprod_centralizerCount
   have h0 (f : MonicIrreducible K) (hf : f ∉ hΦ.toFinset) : (Φ f).1 = 0 := by simpa using hf
   have hsub (f : MonicIrreducible K) (hf : f ∉ hΦ.toFinset) :
       Subsingleton (⨁ m : (Φ f).2.parts, K[X] ⧸ Ideal.span {f.val ^ (m : ℕ)}) :=
-    ⟨fun x y ↦ DFinsupp.ext fun m ↦ absurd ((Φ f).2.parts_pos (Multiset.coe_mem (x := m)))
-      (((Φ f).2.le_of_mem_parts Multiset.coe_mem).trans_eq (h0 f hf)).not_gt⟩
+    ⟨fun x y ↦ DFinsupp.ext fun m ↦ absurd (h0 f hf)
+      (Nat.Partition.ne_zero_of_mem_parts (Multiset.coe_mem (x := m)))⟩
   rw [Nat.card_congr (LinearEquiv.autCongr (DirectSum.restrictLinearEquiv (R := K[X])
       (fun f : MonicIrreducible K ↦ ⨁ m : (Φ f).2.parts, K[X] ⧸ Ideal.span {f.val ^ (m : ℕ)})
       hΦ.toFinset hsub)).toEquiv,
@@ -221,8 +221,7 @@ private theorem finite_setOf_fst_ne_zero {Φ : MonicIrreducible K → Σ m : ℕ
       K[X] ⧸ Ideal.span {f.val ^ (m : ℕ)})) : {f | (Φ f).1 ≠ 0}.Finite := by
   classical
   refine (DirectSum.finite_setOf_nontrivial_of_finite _ h).subset fun f hf ↦ ?_
-  obtain ⟨m, hm⟩ : ∃ m, m ∈ (Φ f).2.parts := Multiset.exists_mem_of_ne_zero fun h0 ↦
-    hf (by rw [← (Φ f).2.parts_sum, h0, Multiset.sum_zero])
+  obtain ⟨m, hm⟩ := Multiset.exists_mem_of_ne_zero ((Φ f).2.parts_ne_zero hf)
   let i : (Φ f).2.parts := (Φ f).2.parts.mkToType m ⟨0, Multiset.count_pos.2 hm⟩
   have : Nontrivial (K[X] ⧸ Ideal.span {f.val ^ (i : ℕ)}) := Ideal.Quotient.nontrivial_iff.2 <| by
     rw [Ne, Ideal.span_singleton_eq_top, isUnit_pow_iff ((Φ f).2.parts_pos hm).ne']
@@ -278,12 +277,13 @@ theorem natCard_stabilizer_conjAct_eq_finprod (A : Matrix n n K)
     Nat.card (stabilizer (ConjAct (GL n K)) A) =
       ∏ᶠ f : MonicIrreducible K, f.centralizerCount (Φ f) := by
   rw [← Module.End.natCard_stabilizer_conjAct_eq_finprod (toLin' A) e]
-  refine Nat.card_congr <| (ConjAct.ofConjAct.toEquiv.trans <|
-    (Units.mapEquiv (toLinAlgEquiv' (R := K) (n := n)).toMulEquiv).toEquiv.trans
-      ConjAct.toConjAct.toEquiv).subtypeEquiv fun u ↦ ?_
-  rw [mem_stabilizer_iff, mem_stabilizer_iff, ConjAct.units_smul_eq_self_iff,
-    ConjAct.units_smul_eq_self_iff]
-  exact (commute_map_iff (toLinAlgEquiv' (R := K) (n := n)).injective).symm
+  have hequiv (u : ConjAct (GL n K)) : toLin' (u • A) =
+      ConjAct.toConjAct (GeneralLinearGroup.toLin (ConjAct.ofConjAct u)) • toLin' A := by
+    simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv,
+      GeneralLinearGroup.coe_toLin, toLin'_apply', mulVecLin_mul, Module.End.mul_eq_comp]
+  exact (TauCeti.card_stabilizer_congr
+    (ConjAct.ofConjAct.trans (GeneralLinearGroup.toLin.trans ConjAct.toConjAct)) A hequiv
+    fun _ h ↦ toLin'.injective h).symm
 
 /-- **The size of the conjugacy class of a matrix.** If the `K[X]`-module defined by a square
 matrix `A` is `⨁ f, ⨁ m ∈ Φ f, K[X] ⧸ (f ^ m)`, then the number of matrices similar to `A` times
