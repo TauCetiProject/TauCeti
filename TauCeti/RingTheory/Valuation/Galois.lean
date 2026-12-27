@@ -185,8 +185,9 @@ theorem Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot {K L Γ
   choose f hf using hσ
   refine ⟨f, ⟨?_, ?_⟩, hf⟩
   · intro σ τ hστ
-    exact algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap hj
-      (.of_eq (by rw [hf, hf, hστ]))
+    have he : (w j).comap (σ : L →+* L) = (w j).comap (τ : L →+* L) := by rw [hf, hf, hστ]
+    exact eq_of_decompositionGroup_eq_bot_of_isEquiv_comap hj
+      (.of_eq (Valuation.ext fun y ↦ by simpa using DFunLike.congr_fun he y))
   · intro i
     obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
       ((hcomap j).trans (hcomap i).symm)

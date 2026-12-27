@@ -151,16 +151,6 @@ theorem towerTransfer_nil_degreeMap_algebraMap (h : adjoin F {b | b ∈ ([] : Li
     simp
   rw [towerTransfer, towerTransferAux, degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
 
-/-- For the empty list `E = F`, and `N_[]` is a right inverse of the restriction
-`K_nᴹ(F) → K_nᴹ(E)`: every `x ∈ K_nᴹ(E)` is the restriction of `N_[](x)`. -/
-@[simp]
-theorem degreeMap_algebraMap_towerTransfer_nil (h : adjoin F {b | b ∈ ([] : List E)} = ⊤) {n : ℕ}
-    (x : degree E n) : degreeMap (algebraMap F E) n (towerTransfer h n x) = x := by
-  have he : (algebraMap F E).comp ((algEquivOfNil h).symm : E →+* F) = RingHom.id E := by
-    ext
-    simp [algebraMap_algEquivOfNil_symm_apply]
-  rw [towerTransfer, towerTransferAux, degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
-
 /-- **The recursion for the tower transfer**: `N_{a :: l} = N_{a/F} ∘ N_l`, where on the right `l`
 generates `E` over `F⟮a⟯` (`IntermediateField.adjoin_list_cons_eq_top_iff`). -/
 theorem towerTransfer_cons (h : adjoin F {b | b ∈ a :: l} = ⊤) (h' : adjoin F⟮a⟯ {b | b ∈ l} = ⊤)
@@ -206,6 +196,14 @@ theorem degreeMap_algebraMap_towerTransfer_of_surjective (h : adjoin F {b | b �
     rw [degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
   rw [← hx, towerTransfer_degreeMap_algebraMap,
     Algebra.finrank_eq_one_iff_bijective_algebraMap.2 hb, one_smul]
+
+/-- For the empty list `E = F`, and `N_[]` is a right inverse of the restriction
+`K_nᴹ(F) → K_nᴹ(E)`: every `x ∈ K_nᴹ(E)` is the restriction of `N_[](x)`. -/
+@[simp]
+theorem degreeMap_algebraMap_towerTransfer_nil (h : adjoin F {b | b ∈ ([] : List E)} = ⊤) {n : ℕ}
+    (x : degree E n) : degreeMap (algebraMap F E) n (towerTransfer h n x) = x :=
+  degreeMap_algebraMap_towerTransfer_of_surjective h
+    (fun y ↦ by simpa [mem_bot] using h.ge (mem_top (x := y))) x
 
 omit [FiniteDimensional F E] in
 /-- **Descent of divisibility through a coprime degree.** If `m` is prime to `[E : F]` and the image

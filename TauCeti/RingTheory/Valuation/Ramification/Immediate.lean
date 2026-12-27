@@ -244,13 +244,13 @@ theorem ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompo
       by_contra hx1
       exact hw ⟨x, w.ne_zero_iff.2 hx, hx1⟩
     obtain ⟨a, ha⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) c).2 fun σ ↦ by
-      rw [algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h (σ := σ) (τ := 1)
+      rw [eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h (σ := σ) (τ := 1)
         (.of_eq (Valuation.ext fun y ↦ ?_)), AlgEquiv.one_apply]
       by_cases hy : y = 0 <;> simp [hy, h1]
     exact ⟨a, by simpa [ha] using w.pos_iff.2 hc⟩
-  let u (σ : Gal(L/K)) : Valuation L ℤᵐ⁰ := w.comap (σ : L →+* L)
+  let u (σ : Gal(L/K)) : Valuation L ℤᵐ⁰ := w.comap (MulSemiringAction.toRingHom Gal(L/K) L σ)
   have hu : Pairwise fun σ τ ↦ ¬ (u σ).IsEquiv (u τ) := fun σ τ hστ he ↦
-    hστ (algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h he)
+    hστ (eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h he)
   have hnt (σ : Gal(L/K)) : (u σ).IsNontrivial := by
     obtain ⟨x, hx0, hx1⟩ := IsNontrivial.exists_val_nontrivial (v := w)
     exact ⟨σ.symm x, by simpa [u] using hx0, by simpa [u] using hx1⟩
