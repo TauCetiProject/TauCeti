@@ -36,6 +36,9 @@ The relative diagonal of a single morphism is treated in
   component `fst ≫ z ≫ π i ≅ snd` of the `2`-cell of the 2-fibre product of `z` with the diagonal.
 * `TauCeti.Stack.twoFiberProduct.fstCompPairIso`: the `2`-cell `fst ≫ a ≅ fst ≫ b` over the 2-fibre
   product of `(a, b) : K ⟶ H × H` with the diagonal.
+* `TauCeti.Stack.twoFiberProduct.pair_hom_ext`,
+  `TauCeti.Stack.twoFiberProduct.exists_pair_hom_fst_eq_iff`: morphisms of this 2-fibre product are
+  the morphisms of `K` that are compatible with this `2`-cell.
 * `TauCeti.Stack.twoFiberProduct.ofPiDiagonal`: the comparison
   `K ×_{H × H} H ⟶ F ×_H G`.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app`: its components are equivalences
@@ -126,6 +129,65 @@ lemma fstCompPairIso_inv_as_app_toNatTrans_app :
   rw [fstCompπIsoSnd_hom_as_app_toNatTrans_app, fstCompπIsoSnd_inv_as_app_toNatTrans_app]
   exact (Category.comp_id _).trans (congrArg (· ≫ _) (Category.id_comp _))
 
+variable {a b}
+
+/-- The isomorphism `a x ≅ h` of an object `(x, h, ψ)` of the 2-fibre product of `(a, b)` with the
+diagonal of `H`: the `0`-th component of `ψ`, with its source and target written through `a` and `h`
+so that it can be rewritten with. -/
+abbrev pairIsoZero : (a.app X).toFunctor.obj k.fst ≅ k.snd :=
+  Pi.isoApp k.iso ⟨0⟩
+
+/-- The isomorphism `b x ≅ h` of an object `(x, h, ψ)` of the 2-fibre product of `(a, b)` with the
+diagonal of `H`: the `1`-st component of `ψ`, with its source and target written through `b` and `h`
+so that it can be rewritten with. -/
+abbrev pairIsoOne : (b.app X).toFunctor.obj k.fst ≅ k.snd :=
+  Pi.isoApp k.iso ⟨1⟩
+
+variable {k} {l : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![a, b] i.down)
+  (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X}
+
+/-- A morphism `f` of the 2-fibre product of `(a, b)` with the diagonal of `H` is compatible with
+the isomorphisms `pairIsoZero`. -/
+@[reassoc]
+lemma map_fst_comp_pairIsoZero_hom (f : k ⟶ l) :
+    (a.app X).toFunctor.map f.fst ≫ (pairIsoZero l).hom = (pairIsoZero k).hom ≫ f.snd :=
+  -- The `0`-th component of the compatibility of `f` with the structure isomorphisms: the image of
+  -- `f.snd` under the diagonal has `f.snd` as components, by definition.
+  congrFun f.w ⟨0⟩
+
+/-- A morphism `f` of the 2-fibre product of `(a, b)` with the diagonal of `H` is compatible with
+the isomorphisms `pairIsoOne`. -/
+@[reassoc]
+lemma map_fst_comp_pairIsoOne_hom (f : k ⟶ l) :
+    (b.app X).toFunctor.map f.fst ≫ (pairIsoOne l).hom = (pairIsoOne k).hom ≫ f.snd :=
+  -- As for `map_fst_comp_pairIsoZero_hom`, with the `1`-st component.
+  congrFun f.w ⟨1⟩
+
+/-- A morphism of the 2-fibre product of `(a, b) : K ⟶ H × H` with the diagonal of `H` is determined
+by its component in `K`. -/
+lemma pair_hom_ext {f g : k ⟶ l} (h : f.fst = g.fst) : f = g := by
+  refine CategoricalPullback.hom_ext h ((cancel_epi (pairIsoZero k).hom).mp ?_)
+  rw [← map_fst_comp_pairIsoZero_hom, ← map_fst_comp_pairIsoZero_hom, h]
+
+/-- A morphism `m` of `K` comes from a morphism of the 2-fibre product of `(a, b) : K ⟶ H × H` with
+the diagonal of `H` if and only if it is compatible with the isomorphisms `ψ 0 ≫ (ψ 1)⁻¹` between
+the images under `a` and `b`. -/
+lemma exists_pair_hom_fst_eq_iff (m : k.fst ⟶ l.fst) :
+    (∃ f : k ⟶ l, f.fst = m) ↔
+      (a.app X).toFunctor.map m ≫ (pairIsoZero l).hom ≫ (pairIsoOne l).inv =
+        ((pairIsoZero k).hom ≫ (pairIsoOne k).inv) ≫ (b.app X).toFunctor.map m := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    rw [← Category.assoc, Iso.comp_inv_eq, map_fst_comp_pairIsoZero_hom, Category.assoc,
+      Category.assoc, map_fst_comp_pairIsoOne_hom, Iso.inv_hom_id_assoc]
+  · intro h
+    rw [← Category.assoc, Iso.comp_inv_eq, Category.assoc, Category.assoc] at h
+    -- The components of the compatibility condition are these equations by definition, as for
+    -- `map_fst_comp_pairIsoZero_hom`.
+    exact ⟨⟨m, (pairIsoOne k).inv ≫ (b.app X).toFunctor.map m ≫ (pairIsoOne l).hom, funext fun
+      | ⟨0⟩ => h
+      | ⟨1⟩ => (Iso.hom_inv_id_assoc (pairIsoOne k) _).symm⟩, rfl⟩
+
 end pair
 
 section ofPiDiagonal
@@ -200,51 +262,21 @@ lemma ofPiDiagonal_map_snd
 
 /-! ### The comparison is an equivalence on fibres -/
 
-/-- The `0`-th component `α (p k) ≅ h` of the structure isomorphism of an object `(k, h, ψ)` of
-`K ×_{H × H} H`: `Pi.isoApp k.iso ⟨0⟩`, with its source and target written through `α`, `p` and
-`h` so that it can be rewritten with. -/
-private abbrev isoZero :
-    (α.app X).toFunctor.obj ((p.app X).toFunctor.obj k.fst) ≅ k.snd :=
-  Pi.isoApp k.iso ⟨0⟩
-
-/-- The `1`-st component `β (q k) ≅ h` of the structure isomorphism of an object `(k, h, ψ)` of
-`K ×_{H × H} H`: `Pi.isoApp k.iso ⟨1⟩`, with its source and target written through `β`, `q` and
-`h` so that it can be rewritten with. -/
-private abbrev isoOne :
-    (β.app X).toFunctor.obj ((q.app X).toFunctor.obj k.fst) ≅ k.snd :=
-  Pi.isoApp k.iso ⟨1⟩
-
 /-- The structure isomorphism of the image of `(k, h, ψ)` under `ofPiDiagonal α β p q` is
 `ψ 0 ≫ (ψ 1)⁻¹`. -/
 private lemma ofPiDiagonal_obj_iso_hom' :
     (((ofPiDiagonal α β p q).app X).toFunctor.obj k).iso.hom =
-      (isoZero k).hom ≫ (isoOne k).inv :=
+      (pairIsoZero k).hom ≫ (pairIsoOne k).inv :=
   ofPiDiagonal_obj_iso_hom k
-
-/-- The faithful part: a morphism `(m, n)` of `K ×_{H × H} H` has
-`n = (ψ 0)⁻¹ ≫ α (p m) ≫ ψ' 0`. -/
-private lemma snd_eq {l : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦
-      ![p ≫ α, q ≫ β] i.down) (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X} (m : k ⟶ l) :
-    m.snd = (isoZero k).inv ≫ (α.app X).toFunctor.map ((p.app X).toFunctor.map m.fst) ≫
-      (isoZero l).hom := by
-  -- The `0`-th component of the compatibility of `(m, n)` with the structure isomorphisms; the
-  -- image of `n` under the diagonal has `n` as components, definitionally.
-  have hm : (α.app X).toFunctor.map ((p.app X).toFunctor.map m.fst) ≫ (isoZero l).hom =
-      (isoZero k).hom ≫ m.snd := congrFun m.w ⟨0⟩
-  rw [hm, Iso.inv_hom_id_assoc]
 
 /-- The component of `ofPiDiagonal α β p q` over `X` is faithful when `(p, q)` is faithful on the
 fibre over `X`. -/
 instance faithful_ofPiDiagonal_app
     [((p.app X).toFunctor.prod' (q.app X).toFunctor).Faithful] :
     ((ofPiDiagonal α β p q).app X).toFunctor.Faithful where
-  map_injective {k l} m n h := by
-    -- A morphism `(m, n)` of the source has `n = (ψ 0)⁻¹ ≫ α (p m) ≫ ψ' 0` (`snd_eq`), so it is
-    -- determined by `m`.
-    have hfst : m.fst = n.fst := ((p.app X).toFunctor.prod' (q.app X).toFunctor).map_injective
+  map_injective {_ _} _ _ h :=
+    pair_hom_ext <| ((p.app X).toFunctor.prod' (q.app X).toFunctor).map_injective
       (Prod.ext (congrArg CategoricalPullback.Hom.fst h) (congrArg CategoricalPullback.Hom.snd h))
-    refine CategoricalPullback.hom_ext hfst ?_
-    rw [snd_eq k m, snd_eq k n, hfst]
 
 /-- The component of `ofPiDiagonal α β p q` over `X` is full when `(p, q)` is full on the fibre
 over `X`. -/
@@ -258,30 +290,16 @@ instance full_ofPiDiagonal_app [((p.app X).toFunctor.prod' (q.app X).toFunctor).
       (X := k.fst) (Y := l.fst) (u, v)
     have h₁ : (p.app X).toFunctor.map m = u := congrArg Prod.fst hm
     have h₂ : (q.app X).toFunctor.map m = v := congrArg Prod.snd hm
-    -- The compatibility of `φ` with the structure isomorphisms `ψ 0 ≫ (ψ 1)⁻¹`, composed with
-    -- `ψ' 1`.
-    have hw : (α.app X).toFunctor.map u ≫ (isoZero l).hom =
-        (isoZero k).hom ≫ (isoOne k).inv ≫ (β.app X).toFunctor.map v ≫ (isoOne l).hom := by
-      have h : (α.app X).toFunctor.map u ≫ (isoZero l).hom ≫ (isoOne l).inv =
-          ((isoZero k).hom ≫ (isoOne k).inv) ≫ (β.app X).toFunctor.map v := by
-        have := φ.w
-        rw [ofPiDiagonal_obj_iso_hom', ofPiDiagonal_obj_iso_hom'] at this
-        exact this
-      simpa only [Category.assoc, Iso.inv_hom_id, Category.comp_id] using h =≫ (isoOne l).hom
-    refine ⟨⟨m, (isoZero k).inv ≫ (α.app X).toFunctor.map u ≫ (isoZero l).hom, ?_⟩,
-      CategoricalPullback.hom_ext h₁ h₂⟩
-    funext ⟨i⟩
-    -- The components of the images of `m` and `n` under `(p ≫ α, q ≫ β)` and the diagonal are
-    -- `α (p m)`, `β (q m)` and `n`, definitionally.
-    match i with
-    | 0 =>
-      change (α.app X).toFunctor.map ((p.app X).toFunctor.map m) ≫ (isoZero l).hom =
-        (isoZero k).hom ≫ (isoZero k).inv ≫ (α.app X).toFunctor.map u ≫ (isoZero l).hom
-      rw [h₁, Iso.hom_inv_id_assoc]
-    | 1 =>
-      change (β.app X).toFunctor.map ((q.app X).toFunctor.map m) ≫ (isoOne l).hom =
-        (isoOne k).hom ≫ (isoZero k).inv ≫ (α.app X).toFunctor.map u ≫ (isoZero l).hom
-      rw [h₂, hw, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
+    -- The compatibility of `φ` with the structure isomorphisms `ψ 0 ≫ (ψ 1)⁻¹`.
+    have h : (α.app X).toFunctor.map u ≫ (pairIsoZero l).hom ≫ (pairIsoOne l).inv =
+        ((pairIsoZero k).hom ≫ (pairIsoOne k).inv) ≫ (β.app X).toFunctor.map v := by
+      have := φ.w
+      rw [ofPiDiagonal_obj_iso_hom', ofPiDiagonal_obj_iso_hom'] at this
+      exact this
+    rw [← h₁, ← h₂] at h
+    -- The images of `m` under `p ≫ α` and `q ≫ β` are `α (p m)` and `β (q m)`, definitionally.
+    obtain ⟨f, rfl⟩ := (exists_pair_hom_fst_eq_iff m).mpr h
+    exact ⟨f, CategoricalPullback.hom_ext h₁ h₂⟩
 
 /-- The component of `ofPiDiagonal α β p q` over `X` is essentially surjective when `(p, q)` is
 essentially surjective on the fibre over `X`. -/

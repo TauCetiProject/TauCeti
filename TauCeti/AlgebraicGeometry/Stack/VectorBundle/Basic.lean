@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Core
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Basic
 import TauCeti.CategoryTheory.Sites.Descent.Core
@@ -297,8 +298,8 @@ variable {X : Over B} (T : Over B)
 
 /-- Restriction of vector bundles on `X` to an open subscheme `V`, as a morphism of stacks. -/
 noncomputable abbrev restrictOpens (V : X.left.Opens) :
-    vectorBundleStack n X ⟶ vectorBundleStack n (Over.mk (V.ι ≫ X.hom)) :=
-  Pseudofunctor.mappingRestrict _ (opensHom V)
+    vectorBundleStack n X ⟶ vectorBundleStack n (Scheme.overOpens X V) :=
+  Pseudofunctor.mappingRestrict _ (Scheme.overOpensι X V)
 
 /-- Over `T`, restriction to an open subscheme `V` of `X` is restriction of vector bundles on
 `T ×_B X` to the preimage of `V`, once this preimage is identified with `T ×_B V`. -/
@@ -308,7 +309,7 @@ noncomputable def restrictOpensObjEquivIso (V : X.left.Opens) :
       (objEquiv n X T).functor ⋙
         (FiniteLocallyFreeSheaf.FixedRank.pullback (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι).core :=
   (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (mappingRestrictObjEquivIso n (opensHom V) T) _ ≪≫
+    Functor.isoWhiskerRight (mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T) _ ≪≫
     Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ ((Functor.coreComp _ _).symm ≪≫
       (FiniteLocallyFreeSheaf.FixedRank.pullbackComp _ _ ≪≫
         eqToIso (congrArg _ (preimageSndIso_hom_comp T V))).core)
@@ -319,9 +320,9 @@ lemma restrictOpensObjEquivIso_hom_app_iso_hom (V : X.left.Opens)
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     ((restrictOpensObjEquivIso n T V).hom.app E).iso.hom =
       (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).map
-          ((mappingRestrictObjEquivIso n (opensHom V) T).hom.app E).iso.hom ≫
+          ((mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T).hom.app E).iso.hom ≫
         (FiniteLocallyFreeSheaf.FixedRank.pullbackComp (preimageSndIso T V).hom
-          (((Over.fiberProduct B).map (opensHom V)).app T)).hom.app
+          (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)).hom.app
             ((objEquiv n X T).functor.obj E).of ≫
         eqToHom (congrArg (fun q ↦ (FiniteLocallyFreeSheaf.FixedRank.pullback q).obj
           ((objEquiv n X T).functor.obj E).of) (preimageSndIso_hom_comp T V)) := by
@@ -341,10 +342,10 @@ lemma restrictOpensObjEquivIso_inv_app_iso_hom (V : X.left.Opens)
       eqToHom (congrArg (fun q ↦ (FiniteLocallyFreeSheaf.FixedRank.pullback q).obj
           ((objEquiv n X T).functor.obj E).of) (preimageSndIso_hom_comp T V).symm) ≫
         (FiniteLocallyFreeSheaf.FixedRank.pullbackComp (preimageSndIso T V).hom
-          (((Over.fiberProduct B).map (opensHom V)).app T)).inv.app
+          (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)).inv.app
             ((objEquiv n X T).functor.obj E).of ≫
         (FiniteLocallyFreeSheaf.FixedRank.pullback (preimageSndIso T V).hom).map
-          ((mappingRestrictObjEquivIso n (opensHom V) T).inv.app E).iso.hom := by
+          ((mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T).inv.app E).iso.hom := by
   -- The omitted factors are components of associators and of `Functor.coreComp`, which are
   -- identities by definition.
   have h := eqToHom_app (congrArg (FiniteLocallyFreeSheaf.FixedRank.pullback (r := n))

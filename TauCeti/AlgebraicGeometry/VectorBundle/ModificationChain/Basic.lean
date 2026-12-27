@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 
@@ -374,12 +375,6 @@ private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 
     (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) :
     pullback (n := n) g h ⋙ pullback f h' ≅ 𝟭 _ :=
   pullbackComp g f h h' ≪≫ pullbackCongr hfg _ ≪≫ pullbackId (fun j ↦ le_refl (U j)) ≪≫ restrictRefl
-
-/-- If an open `V` of `Y` is the preimage of an open `U` of `X` under an isomorphism `Y ≅ X`, then
-`U` is the preimage of `V` under its inverse. -/
-lemma _root_.AlgebraicGeometry.Scheme.eq_inv_preimage_of_eq_hom_preimage (e : Y ≅ X) {U : X.Opens}
-    {V : Y.Opens} (h : V = e.hom ⁻¹ᵁ U) : U = e.inv ⁻¹ᵁ V := by
-  rw [h, ← Scheme.Hom.comp_preimage, e.inv_hom_id, Scheme.Hom.id_preimage]
 
 /-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
 along `U_j` and the chains on `Y` modified along the preimages of the `U_j`. -/

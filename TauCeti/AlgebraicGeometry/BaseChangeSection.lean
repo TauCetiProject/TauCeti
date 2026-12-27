@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
@@ -141,13 +142,9 @@ section Opens
 
 variable {B : Scheme.{u}} {X : Over B} (T : Over B)
 
-/-- The inclusion of an open subscheme `V` of `X`, as a morphism over `B`. -/
-abbrev opensHom (V : X.left.Opens) : Over.mk (V.ι ≫ X.hom) ⟶ X :=
-  Over.homMk V.ι
-
 /-- The square exhibiting `T ×_B V` as the preimage of `V` in `T ×_B X`. -/
-private lemma isPullback_fiberProduct_map_app_opensHom (V : X.left.Opens) :
-    IsPullback (((Over.fiberProduct B).map (opensHom V)).app T)
+private lemma isPullback_fiberProduct_map_app_overOpensι (V : X.left.Opens) :
+    IsPullback (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)
       (pullback.snd T.hom (V.ι ≫ X.hom)) (pullback.snd T.hom X.hom) V.ι := by
   have h := isPullback_mapSnd_snd V.ι X.hom rfl T.hom
   rw [pullback.mapSnd_def] at h
@@ -159,16 +156,16 @@ private lemma isPullback_fiberProduct_map_app_opensHom (V : X.left.Opens) :
 def preimageSndIso (V : X.left.Opens) :
     (pullback.snd T.hom X.hom ⁻¹ᵁ V).toScheme ≅ pullback T.hom (V.ι ≫ X.hom) :=
   (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback _ _
-    (isPullback_fiberProduct_map_app_opensHom T V)
+    (isPullback_fiberProduct_map_app_overOpensι T V)
 
 /-- The identification of the preimage of `V` with `T ×_B V` is compatible with the morphisms to
 `T ×_B X`. -/
 @[reassoc]
 lemma preimageSndIso_hom_comp (V : X.left.Opens) :
-    (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (opensHom V)).app T =
+    (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T =
       (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι :=
   (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback_hom_fst _ _
-    (isPullback_fiberProduct_map_app_opensHom T V)
+    (isPullback_fiberProduct_map_app_overOpensι T V)
 
 end Opens
 
@@ -531,6 +528,12 @@ include hσ in
 /-- A section `σ` of `g` pulls `g⁻¹ U` back to `U`. -/
 theorem preimage_preimage_of_comp_eq_id (U : S.Opens) : σ ⁻¹ᵁ g ⁻¹ᵁ U = U := by
   rw [← Scheme.Hom.comp_preimage, hσ, Scheme.Hom.id_preimage]
+
+/-- If an open `V` of `Y` is the preimage of an open `U` of `X` under an isomorphism `Y ≅ X`, then
+`U` is the preimage of `V` under its inverse. -/
+lemma _root_.AlgebraicGeometry.Scheme.eq_inv_preimage_of_eq_hom_preimage {X Y : Scheme.{u}}
+    (e : Y ≅ X) {U : X.Opens} {V : Y.Opens} (h : V = e.hom ⁻¹ᵁ U) : U = e.inv ⁻¹ᵁ V := by
+  rw [h, preimage_preimage_of_comp_eq_id e.hom e.inv_hom_id]
 
 /-- Restriction of the structure presheaf along a section of a scheme morphism. -/
 noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction

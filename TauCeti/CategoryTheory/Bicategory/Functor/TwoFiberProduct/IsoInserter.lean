@@ -63,33 +63,11 @@ def iso : forget.{u', v'} α β ≫ α ≅ forget.{u', v'} α β ≫ β :=
 
 variable {α β} {X : LocallyDiscrete Cᵒᵖ}
 
-/-- The isomorphism `α x ≅ h` of an object `(x, h)` of the iso-inserter, with its source and target
-written through `α` and `h`. -/
-private abbrev isoZero (k : (isoInserter.{u', v'} α β).obj X) :
-    (α.app X).toFunctor.obj k.fst ≅ k.snd :=
-  Pi.isoApp k.iso ⟨0⟩
-
-/-- The isomorphism `β x ≅ h` of an object `(x, h)` of the iso-inserter, with its source and target
-written through `β` and `h`. -/
-private abbrev isoOne (k : (isoInserter.{u', v'} α β).obj X) :
-    (β.app X).toFunctor.obj k.fst ≅ k.snd :=
-  Pi.isoApp k.iso ⟨1⟩
-
--- This is a component of the compatibility of `f` with the isomorphisms: the image of `f.snd` under
--- the diagonal has `f.snd` as components, by definition.
-private lemma fst_comp_isoZero_hom {k l : (isoInserter.{u', v'} α β).obj X} (f : k ⟶ l) :
-    (α.app X).toFunctor.map f.fst ≫ (isoZero l).hom = (isoZero k).hom ≫ f.snd :=
-  congrFun f.w ⟨0⟩
-
-private lemma snd_eq {k l : (isoInserter.{u', v'} α β).obj X} (f : k ⟶ l) :
-    f.snd = (isoZero k).inv ≫ (α.app X).toFunctor.map f.fst ≫ (isoZero l).hom := by
-  rw [fst_comp_isoZero_hom, Iso.inv_hom_id_assoc]
-
 /-- The isomorphism `α x ≅ β x` of an object of the iso-inserter with underlying object `x`. -/
 def structureIso (k : (isoInserter.{u', v'} α β).obj X) :
     (α.app X).toFunctor.obj (((forget.{u', v'} α β).app X).toFunctor.obj k) ≅
       (β.app X).toFunctor.obj (((forget.{u', v'} α β).app X).toFunctor.obj k) :=
-  isoZero k ≪≫ (isoOne k).symm
+  twoFiberProduct.pairIsoZero k ≪≫ (twoFiberProduct.pairIsoOne k).symm
 
 /-- The components of the universal `2`-cell are the structure isomorphisms. -/
 @[simp]
@@ -134,20 +112,10 @@ lemma structureIso_mk (x : F.obj X)
 
 variable (α β X) in
 /-- A morphism of the iso-inserter is determined by the underlying morphism of `F`. -/
-instance faithful_forget_app : ((forget.{u', v'} α β).app X).toFunctor.Faithful := by
-  refine ⟨fun {k l} m n h ↦ CategoricalPullback.hom_ext h ?_⟩
-  -- `forget` is the first projection of a 2-fibre product, which sends `m` to `m.fst` by
+instance faithful_forget_app : ((forget.{u', v'} α β).app X).toFunctor.Faithful where
+  -- `forget` is the first projection of a 2-fibre product, which sends `f` to `f.fst` by
   -- definition.
-  have h' : m.fst = n.fst := h
-  rw [snd_eq m, snd_eq n, h']
-
-private lemma comp_hom_eq_of_comp_eq {D : Type*} [Category* D] {a b c a' b' c' : D}
-    (p : a ≅ c) (q : b ≅ c) (p' : a' ≅ c') (q' : b' ≅ c') (s : a ⟶ a') (t : b ⟶ b')
-    (h : s ≫ p'.hom ≫ q'.inv = (p.hom ≫ q.inv) ≫ t) :
-    t ≫ q'.hom = q.hom ≫ p.inv ≫ s ≫ p'.hom := by
-  have h' := h =≫ q'.hom
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id] at h'
-  simp [h']
+  map_injective h := twoFiberProduct.pair_hom_ext h
 
 /-- A morphism between the underlying objects comes from a morphism of the iso-inserter if and only
 if it is compatible with the structure isomorphisms. -/
@@ -156,18 +124,10 @@ lemma exists_map_forget_eq_iff {k l : (isoInserter.{u', v'} α β).obj X}
       ((forget.{u', v'} α β).app X).toFunctor.obj l) :
     (∃ f : k ⟶ l, ((forget.{u', v'} α β).app X).toFunctor.map f = a) ↔
       (α.app X).toFunctor.map a ≫ (structureIso l).hom =
-        (structureIso k).hom ≫ (β.app X).toFunctor.map a := by
-  constructor
-  · rintro ⟨f, rfl⟩
-    exact ((congrArg (_ ≫ ·) (iso_hom_as_app_toNatTrans_app l)).symm.trans
-      (((isoInserter.iso α β).hom.as.app X).toNatTrans.naturality f)).trans
-        (congrArg (· ≫ _) (iso_hom_as_app_toNatTrans_app k))
-  · intro h
-    -- The components of the compatibility condition are these equations by definition, as for
-    -- `fst_comp_isoZero_hom`.
-    exact ⟨⟨a, (isoZero k).inv ≫ (α.app X).toFunctor.map a ≫ (isoZero l).hom, funext fun
-      | ⟨0⟩ => (Iso.hom_inv_id_assoc (isoZero k) _).symm
-      | ⟨1⟩ => comp_hom_eq_of_comp_eq _ _ _ _ _ _ h⟩, rfl⟩
+        (structureIso k).hom ≫ (β.app X).toFunctor.map a :=
+  -- As in `faithful_forget_app`, `forget` sends `f` to `f.fst` by definition, and `structureIso` is
+  -- composed of `pairIsoZero` and `pairIsoOne`.
+  twoFiberProduct.exists_pair_hom_fst_eq_iff a
 
 section lift
 
