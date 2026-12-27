@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.Padics.Complex.IntegralAway
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.PadicNorm
 
@@ -137,31 +138,23 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn {κ : Type*}
         (W.finHeisenbergOp s x (a • W.dataVacuum s))) := by
   have hA : ∀ z ∈ piIntegralAdeles (𝓞 E) E n,
       ∀ i, d * (g • (x + z)) i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
+    have hgM : ∀ i j, (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) ∈
+        sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := fun i j ↦
+      mem_sIntegralAdeles.2 fun _ hw ↦
+        finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hg hw i j
     intro z hz i
-    have hsmul : (g • (x + z)) i =
-        ∑ j, (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) * (x j + z j) := by
-      rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec_apply_eq_sum]
-      simp only [Pi.add_apply]
-    rw [hsmul, Finset.mul_sum]
-    refine sum_mem fun j _ ↦ mem_sIntegralAdeles.mpr fun w hw ↦ ?_
-    have hw' : (q : 𝓞 E) ∉ w.asIdeal := hw
-    have hgj : (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) w ∈ w.adicCompletionIntegers E :=
-      finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hg hw' i j
-    have hxz : (d * (x j + z j)) w ∈ w.adicCompletionIntegers E := by
-      rw [mul_add]
-      exact add_mem (mem_sIntegralAdeles.mp (hx j) w hw)
-        (mul_mem (mem_sIntegralAdeles.mp hd w hw)
-          (mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz j) w))
-    have hterm : d * ((((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) * (x j + z j)) =
-        (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) * (d * (x j + z j)) := by ring
-    rw [hterm]
-    exact mul_mem hgj hxz
+    rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, ← smul_eq_mul, ← Pi.smul_apply,
+      ← Matrix.mulVec_smul]
+    refine Matrix.mulVec_apply_mem hgM (fun j ↦ ?_) i
+    rw [Pi.smul_apply, smul_eq_mul, Pi.add_apply, mul_add]
+    exact add_mem (hx j) (mul_mem hd (sIntegralAdeles_mono (𝓞 E) E (Set.empty_subset _)
+      (by rw [sIntegralAdeles_empty]; exact mem_piIntegralAdeles.mp hz j)))
   have hden : (1 : ℂ) * (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
       finiteAdelicUnitaryGroup.relIndexLattice g) ∈ integralAway q := by
     rw [one_mul, ← W.inv_finMultiplier_coe_inv, mem_integralAway_iff]
     intro l _ hl ι
     have hginv : g⁻¹ ∈ finiteAdelicUnitaryGroup.integralOn E n {w | (l : 𝓞 E) ∈ w.asIdeal} :=
-      finiteAdelicUnitaryGroup.integralOn_coprime_le hl (inv_mem hg)
+      finiteAdelicUnitaryGroup.integralOn_le_integralOn_of_coprime hl (inv_mem hg)
     have hnorm : ‖ι (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)‖ = 1 :=
       W.norm_map_finMultiplier_eq_one l ι fun w hw i j ↦
         finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hginv hw i j

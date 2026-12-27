@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.PadicUnit
 public import TauCeti.NumberTheory.Padics.Complex.IntegralAway
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Character
 
 /-!
 # Moved and joined named data as bounded combinations of translates of the vacuum
@@ -140,18 +141,6 @@ theorem isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResid
   have hg_hom : g_hom ∈
       finiteAdelicUnitaryGroup.integralOn E (n' × n) {w | (q : 𝓞 E) ∉ w.asIdeal} :=
     adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralOn hk hk'
-  have hact :
-      W.pairWeilRep s s' a b h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k')
-        (W.schrodingerOp (pairSigns s' s) hc
-          (W.integralBoxResidueLiftRange hc hN Ψ) (W.dataVacuum (pairSigns s' s))) =
-      (pairCharacter s s' a b
-          (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') : ℂ) •
-        W.dataWeilRep (pairSigns s' s) h₄ h₇
-          (adelicUnitaryGroup.ofFinite E (pairSigns s' s) g_hom)
-          (W.schrodingerOp (pairSigns s' s) hc
-            (W.integralBoxResidueLiftRange hc hN Ψ) (W.dataVacuum (pairSigns s' s))) := by
-    rw [pairWeilRep_apply, adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite]
   have hchar_int :
       (pairCharacter s s' a b
         (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') : ℂ) ∈
@@ -159,8 +148,8 @@ theorem isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResid
     rw [mem_integralAway_iff]
     intro l _ hl ι
     exact (norm_map_pairCharacter_ofFinite_eq_one s s' ha hb l ι
-      (finiteAdelicUnitaryGroup.integralOn_coprime_le hl hk)
-      (finiteAdelicUnitaryGroup.integralOn_coprime_le hl hk')).le
+      (finiteAdelicUnitaryGroup.integralOn_le_integralOn_of_coprime hl hk)
+      (finiteAdelicUnitaryGroup.integralOn_le_integralOn_of_coprime hl hk')).le
   have hchar_size : ∀ i : κ,
       (Complex.autSeminorm ∘ τ) i
         (pairCharacter s s' a b
@@ -186,7 +175,7 @@ theorem isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResid
         simpa only [one_smul] using
           W.isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn (s := pairSigns s' s)
             h₄ h₇ τ hκ hg_hom hd_mem hy 1
-  rw [hact]
+  rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite]
   exact hmoved.smul hchar_int hchar_size
 
 /-- **Joining two moved named data.** Under the hypotheses of

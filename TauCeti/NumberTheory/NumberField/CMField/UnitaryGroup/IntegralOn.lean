@@ -177,7 +177,7 @@ theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦
 
 /-- If `l` and `q` are coprime, every finite point integral away from `q` is integral at all places
 dividing `l`. -/
-theorem integralOn_coprime_le {l q : ℕ} (hl : l.Coprime q) :
+theorem integralOn_le_integralOn_of_coprime {l q : ℕ} (hl : l.Coprime q) :
     integralOn E ι {w | (q : 𝓞 E) ∉ w.asIdeal} ≤
       integralOn E ι {w | (l : 𝓞 E) ∈ w.asIdeal} :=
   integralOn_antitone fun w hw ↦

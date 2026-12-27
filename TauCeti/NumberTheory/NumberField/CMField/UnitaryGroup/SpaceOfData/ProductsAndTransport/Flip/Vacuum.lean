@@ -41,7 +41,7 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti.WeilData
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' n'' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   [Fintype n''] [DecidableEq n''] {s : n → ℤˣ} {s' : n' → ℤˣ} {s'' : n'' → ℤˣ}
 
@@ -73,13 +73,7 @@ theorem exists_boxProd_pairFlip_finHeisenbergOp_eq_smul
     funext p
     rw [W.pairFlip_finEquiv_apply hc s s' z₁ p]
     simp only [z₁, Prod.swap_swap, star_mul', star_neg, star_star]
-    have hcc : ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
-        star ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = -1 := by
-      rw [mul_comm]
-      have h := congrArg
-        (fun u : (integralAdeles (𝓞 E) E)ˣ ↦ ((u : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E])) hc
-      simpa using h
-    linear_combination -t₁ p * hcc
+    linear_combination -t₁ p * IsCMField.coe_star_mul_self_eq_neg_one hc
   let e := (Equiv.sumProdDistrib n n'' n').symm.trans ((Equiv.refl (n ⊕ n'')).prodCongr (.refl n'))
   let z : (n ⊕ n'') × n' → 𝔸ᶠ[E] := Sum.elim z₁ t₂ ∘ e.symm
   have hz : ∀ r, Sum.elim (fun _ : n ↦ d) (fun _ : n'' ↦ star d) r.1 * z r ∈

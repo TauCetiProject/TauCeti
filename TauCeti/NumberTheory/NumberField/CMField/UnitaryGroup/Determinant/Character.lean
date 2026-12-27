@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AlgebraicValues
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 
 /-!
@@ -20,7 +21,9 @@ factor of `Y`:
 
 * `TauCeti.GlobalNumberFields.ofInfiniteIdele_det_mul_ofFiniteIdele_det_eq_mul`,
 * `TauCeti.GlobalNumberFields.ideleNorm_det_eq_mul`,
-* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_det_eq_mul`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_det_eq_mul`,
+* `TauCeti.adelicUnitaryGroup.norm_map_apply_det_ofFinite_eq_one_complex`: for a character `a` of
+  weight `e`, every complex conjugate `σ(a(det (1, k)))` has absolute value `1`.
 
 These identities compare theta terms at block points `i(y, y′) g` of an orthogonal sum through the
 characters and idele norms of their determinants.
@@ -142,3 +145,29 @@ theorem ofNormOneHom_det_eq_mul (χ : normOneAutomorphicCharacters E) {s : ι �
   simp only [QuotientGroup.mk_mul, map_mul, Units.val_mul]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
+
+namespace TauCeti.adelicUnitaryGroup
+
+open NumberField.InfinitePlace NumberField.InfinitePlace.Completion
+open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
+  [DecidableEq n]
+
+/-- **Complex absolute value of a character of weight `e` at the determinant of a finite point.**
+Let the automorphic character `a` of `U(1)` be `u ↦ ∏_w w.embedding(u_w)^{e(w)}` at norm-one
+ideles with trivial finite part. Then `‖σ (a(det (1, k)))‖ = 1` for every ring homomorphism
+`σ : ℂ →+* ℂ` and every finite point `k`. -/
+theorem norm_map_apply_det_ofFinite_eq_one_complex (s : n → ℤˣ)
+    (a : normOneAutomorphicCharacters E) {e : InfinitePlace E → ℤ}
+    (he : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+      (a.val x : ℂ) = ∏ w, extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^ e w)
+    (σ : ℂ →+* ℂ) (k : finiteAdelicUnitaryGroup E n) :
+    ‖σ (a.val (det E s (ofFinite E s k)) : ℂ)‖ = 1 := by
+  obtain ⟨y, -, hdet⟩ := exists_det_ofFinite_eq_ideleDivConj s k
+  rw [hdet, ← ofNormOne_apply_mk a.val (mem_normOneAutomorphicCharacters_iff.1 a.property),
+    ← finitePart_apply]
+  exact norm_map_finitePart_ofNormOne_eq_one _ he σ y
+
+end TauCeti.adelicUnitaryGroup

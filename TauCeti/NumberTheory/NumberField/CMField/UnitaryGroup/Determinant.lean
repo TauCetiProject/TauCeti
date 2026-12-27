@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # The determinant of the adelic unitary groups as a norm-one idele
@@ -47,6 +48,7 @@ determinant.
 * `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
   on `G_f` the determinant is `detNormOne`, and on `G_∞(s)` it is `det g_∞` at the infinite places.
 * `TauCeti.adelicUnitaryGroup.det_ofFinite`: on `G_f` the determinant is `detNormOneIdele`.
+* `TauCeti.adelicUnitaryGroup.exists_det_ofFinite_eq_ideleDivConj`: Hilbert 90 for `det (1, k)`.
 * `TauCeti.finiteAdelicUnitaryGroup.det_mul_mem_integralUnits`: if `g k` is integral, for `g ∈ G_f`
   and `k ∈ GL_n(Ô)`, then `det (g k)` is an integral unit.
 * `TauCeti.adelicUnitaryGroup.continuous_det`: the determinant of `G(s)` is continuous.
@@ -252,6 +254,24 @@ norm-one idele: `det (1, g) = (1, det g)`. -/
 theorem det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
     det E s (ofFinite E s g) = finiteAdelicUnitaryGroup.detNormOneIdele E g :=
   Subtype.ext <| by rw [coe_det_ofFinite, finiteAdelicUnitaryGroup.coe_detNormOneIdele]
+
+/-- By Hilbert 90 for finite ideles, the determinant of a finite point `(1, k)` of an adelic
+unitary group is `ideleDivConj (ofFiniteIdele y)` for a finite idele `y` with
+`y / star y = det k`. -/
+theorem exists_det_ofFinite_eq_ideleDivConj (s : n → ℤˣ) (k : finiteAdelicUnitaryGroup E n) :
+    ∃ y : (FiniteAdeleRing (𝓞 E) E)ˣ,
+      y / star y = Matrix.GeneralLinearGroup.det (k : GL n 𝔸ᶠ[E]) ∧
+        det E s (ofFinite E s k) = ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y) := by
+  have hz : Matrix.GeneralLinearGroup.det (k : GL n 𝔸ᶠ[E]) ∈ unitarySubgroup (𝔸ᶠ[E])ˣ := by
+    rw [mem_unitarySubgroup_iff, TauCeti.mem_unitary_units_iff,
+      Matrix.GeneralLinearGroup.val_det_apply]
+    exact Matrix.det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 k.property)
+  obtain ⟨y, hy⟩ := finiteIdeleDivConj_surjective (E := E) ⟨_, hz⟩
+  have hy' : y / star y = Matrix.GeneralLinearGroup.det (k : GL n 𝔸ᶠ[E]) := by
+    rw [← coe_finiteIdeleDivConj_apply, hy]
+  exact ⟨y, hy', Subtype.ext (by
+    rw [coe_det_ofFinite, finiteAdelicUnitaryGroup.coe_detNormOne,
+      coe_ideleDivConj_ofFiniteIdele, hy'])⟩
 
 /-- On the archimedean unitary group `G_∞(s) ⊆ G(s)`, the determinant of `(g, 1)` is the idele
 with infinite component `det g` and finite components `1`. -/
