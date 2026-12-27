@@ -37,10 +37,8 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
   value `y` by time `t` with probability `P(|y| ≤ |Z|)`, where `Z` is centred Gaussian of variance
   `t`.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge_le_ofReal_exp`: the Gaussian bound
-  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`.
-* `ProbabilityTheory.IsBrownianReal.measure_exists_le_abs_sub_ge_le_two_mul_ofReal_exp`: the bound
-  `2 exp (-a² / (2 r))` on the probability that the increments after a time `t₀` reach absolute
-  value `a > 0` within time `r`.
+  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`, and
+  `measure_exists_le_abs_ge_le_ofReal_exp`: twice this bound for the running maximum of `|B|`.
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_zero_ae_eq_zero` and
   `hittingAfter_Iio_zero_ae_eq_zero`: immediate positive and negative crossings after `0`.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_map_abs` and `hasLaw_iSup_Iic`: the running
@@ -340,26 +338,22 @@ theorem measure_exists_le_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥
   refine ENNReal.ofReal_le_ofReal ?_
   linarith [TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two hr]
 
-/-- **Gaussian tail of the oscillation.** The increments of a standard real Brownian motion after
-a time `t₀` reach absolute value `a > 0` within time `r` with probability at most
-`2 exp (-a² / (2 r))`. -/
-theorem measure_exists_le_abs_sub_ge_le_two_mul_ofReal_exp (hB : IsBrownianReal B P) (t₀ r : ℝ≥0)
-    {a : ℝ} (ha : 0 < a) :
-    P {ω | ∃ u ≤ r, a ≤ |B (t₀ + u) ω - B t₀ ω|} ≤
-      2 * ENNReal.ofReal (exp (-a ^ 2 / (2 * r))) := by
-  have hsub : {ω | ∃ u ≤ r, a ≤ |B (t₀ + u) ω - B t₀ ω|} ⊆
-      {ω | ∃ u ≤ r, a ≤ B (t₀ + u) ω - B t₀ ω} ∪
-        {ω | ∃ u ≤ r, a ≤ (-fun t ω ↦ B (t₀ + t) ω - B t₀ ω) u ω} := by
-    rintro ω ⟨u, hu, hau⟩
-    rcases le_abs'.1 hau with h | h
-    · exact Or.inr ⟨u, hu, by simp only [Pi.neg_apply]; linarith⟩
-    · exact Or.inl ⟨u, hu, h⟩
-  calc _ ≤ _ := measure_mono hsub
-    _ ≤ _ := measure_union_le _ _
-    _ ≤ ENNReal.ofReal (exp (-a ^ 2 / (2 * r))) + ENNReal.ofReal (exp (-a ^ 2 / (2 * r))) :=
-      add_le_add ((hB.shift t₀).measure_exists_le_ge_le_ofReal_exp r ha)
-        ((hB.shift t₀).neg.measure_exists_le_ge_le_ofReal_exp r ha)
-    _ = _ := (two_mul _).symm
+/-- **Two-sided Gaussian maximal tail bound.** The absolute value of a standard real Brownian motion
+reaches a level `a ≥ 0` by time `t` with probability at most `2 exp (-a² / (2 t))`. -/
+theorem measure_exists_le_abs_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ}
+    (ha : 0 ≤ a) :
+    P {ω | ∃ s ≤ t, a ≤ |B s ω|} ≤ ENNReal.ofReal (2 * exp (-a ^ 2 / (2 * t))) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    exact prob_le_one.trans (by simp)
+  have hsub : {ω | ∃ s ≤ t, a ≤ |B s ω|} ⊆
+      {ω | ∃ s ≤ t, a ≤ B s ω} ∪ {ω | ∃ s ≤ t, a ≤ (-B) s ω} := by
+    rintro ω ⟨s, hs, h⟩
+    exact (le_abs.1 h).imp (⟨s, hs, ·⟩) (⟨s, hs, ·⟩)
+  refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
+  rw [two_mul, ENNReal.ofReal_add (by positivity) (by positivity)]
+  exact add_le_add (hB.measure_exists_le_ge_le_ofReal_exp t ha)
+    (hB.neg.measure_exists_le_ge_le_ofReal_exp t ha)
 
 /-- Real-valued form of the Brownian reflection principle for `a > 0`. -/
 theorem measureReal_exists_le_ge (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (ha : 0 < a) :

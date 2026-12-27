@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.TimeInversion
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.BorelCantelli
 
@@ -202,7 +202,7 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     tendsto_log_atTop.comp <| (tendsto_atTop_add_const_right _ 1
       tendsto_natCast_atTop_atTop).atTop_mul_const hlogθ
   filter_upwards [hL.eventually_ge_atTop 0,
-    hL.eventually_ge_atTop ((max 1 (4 * q / (1 - q))) ^ 2 / (2 * q))] with n hL0 hLR
+    hL.eventually_ge_atTop ((2 * q / (1 - q)) ^ 2 / (2 * q))] with n hL0 hLR
   set L := log (((n : ℝ) + 1) * log θ)
   set T : ℝ := (θ : ℝ) ^ (n + 1)
   have hT : 0 < T := by positivity
@@ -216,13 +216,13 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     rw [div_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
     simp only [q]
     field_simp
-  have hrR : max 1 (4 * q / (1 - q)) ≤ r := by
+  have hrR : 2 * q / (1 - q) ≤ r := by
     refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
     rw [hr2]
     rw [div_le_iff₀ (by positivity)] at hLR
     linarith
-  refine le_trans (le_of_eq ?_) (TauCeti.Probability.exp_div_sqrt_le_one_sub_cdf hq0 hq
-    ((le_max_left _ _).trans hrR) ((le_max_right _ _).trans hrR))
+  refine le_trans (le_of_eq ?_)
+    (TauCeti.Probability.exp_div_sqrt_two_mul_pi_le_one_sub_cdf hq0 hq hrR)
   rw [hr2, show -(2 * q * L) / (2 * q) = -L by field_simp, exp_neg,
     exp_log (mul_pos (by positivity) hlogθ)]
   field_simp

@@ -10,8 +10,9 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
-public import Mathlib.Topology.Algebra.Algebra
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import TauCeti.RingTheory.TowerLimit.Topology
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.RingTheory.Derivation.Topology
@@ -76,6 +77,11 @@ define a continuous homomorphism `lim_N A_N → S` with `q_(i,j) ↦ s i j`
 (`TauCeti.LaurentCoordinateAlgebra.lift`), and only one, since the polynomials in the coordinates
 are dense (`TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`).
 
+**Rescaling.** Multiplying a Laurent tuple by a unit `c` of `k` is an automorphism of the
+ind-affine space. On the coordinate algebra it is the automorphism `q_(i,j) ↦ c q_(i,j)` of
+topological algebras (`TauCeti.LaurentCoordinateAlgebra.scaleEquiv`), which preserves the kernel of
+each projection.
+
 For opers on the punctured disc in Drinfeld–Sokolov coordinates, with `ι` indexing the
 coordinates, this is the topological algebra of functions on opers, and evaluation at an oper is
 the character of this algebra attached to that oper.
@@ -101,6 +107,8 @@ the character of this algebra attached to that oper.
   topologized algebra with prescribed values on the coordinates.
 * `TauCeti.LaurentCoordinateAlgebra.extendLinear`: the continuous extension of a linear map from the
   polynomials in the coordinates to a complete Hausdorff module.
+* `TauCeti.LaurentCoordinateAlgebra.scaleEquiv`: the automorphism multiplying every coordinate by
+  a unit of `k`.
 
 ## Main results
 
@@ -877,6 +885,75 @@ theorem derivation_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M]
     (h₂ : Continuous D₂) (h : ∀ i j, D₁ (coord i j) = D₂ (coord i j)) : D₁ = D₂ :=
   Derivation.ext_of_dense_adjoin dense_adjoin_range_coord h₁ h₂ <|
     Set.forall_mem_range.2 fun p ↦ h p.1 p.2
+
+/-! ### Rescaling the coordinates -/
+
+private theorem exists_smul_coord_mem (c : k) (U : Set (LaurentCoordinateAlgebra ι k))
+    (hU : U ∈ 𝓝 0) : ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), c • coord i j ∈ U := by
+  obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.mem_iff.1 hU
+  exact ⟨N, fun i j hj ↦ hN (by simp [proj_coord_of_lt i hj])⟩
+
+/-- The endomorphism of the coordinate algebra multiplying every coordinate by `c`. -/
+private def scaleHom (c : k) : LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra ι k :=
+  lift (fun i j ↦ c • coord i j) (exists_smul_coord_mem c)
+
+private theorem scaleHom_coord (c : k) (i : ι) (j : ℤ) :
+    scaleHom c (coord i j) = c • coord i j :=
+  lift_coord _ i j
+
+private theorem continuous_scaleHom (c : k) : Continuous (scaleHom (ι := ι) c) :=
+  continuous_lift _
+
+private theorem scaleHom_comp_scaleHom {c d : k} (h : d * c = 1) :
+    (scaleHom (ι := ι) c).comp (scaleHom d) = AlgHom.id k _ := by
+  refine algHom_ext_of_continuous ((continuous_scaleHom c).comp (continuous_scaleHom d))
+    continuous_id fun i j ↦ ?_
+  rw [AlgHom.comp_apply, scaleHom_coord, map_smul, scaleHom_coord, smul_smul, h, one_smul,
+    AlgHom.id_apply]
+
+/-- **Rescaling the Laurent series by a unit** `c` of `k`: the automorphism of the coordinate
+algebra, as a topological algebra, sending every coordinate `q_(i,j)` to `c q_(i,j)`. -/
+def scaleEquiv (c : kˣ) : LaurentCoordinateAlgebra ι k ≃A[k] LaurentCoordinateAlgebra ι k where
+  toAlgEquiv := AlgEquiv.ofAlgHom (scaleHom c) (scaleHom ↑c⁻¹) (scaleHom_comp_scaleHom c.inv_mul)
+    (scaleHom_comp_scaleHom c.mul_inv)
+  -- the underlying functions of `AlgEquiv.ofAlgHom f g _ _` are `f` and `g` by construction
+  continuous_toFun := continuous_scaleHom _
+  continuous_invFun := continuous_scaleHom _
+
+@[simp]
+theorem scaleEquiv_coord (c : kˣ) (i : ι) (j : ℤ) :
+    scaleEquiv c (coord i j) = (c : k) • coord i j :=
+  -- `scaleEquiv c` is `scaleHom c` by construction
+  scaleHom_coord (c : k) i j
+
+@[simp]
+theorem scaleEquiv_symm (c : kˣ) : (scaleEquiv (ι := ι) c).symm = scaleEquiv c⁻¹ :=
+  -- both sides are `scaleHom ↑c⁻¹` by construction
+  ContinuousAlgEquiv.ext (funext fun _ ↦ rfl)
+
+/-- Rescaling the coordinates on a stage multiplies its variables by `c`. -/
+theorem proj_scaleEquiv (c : kˣ) (N : ℕ) (x : LaurentCoordinateAlgebra ι k) :
+    proj N (scaleEquiv c x) = rescale (fun _ ↦ (c : k)) (proj N x) := by
+  let _ : TopologicalSpace (Stage ι k N) := ⊥
+  have : DiscreteTopology (Stage ι k N) := ⟨rfl⟩
+  have hproj : Continuous (proj (ι := ι) (k := k) N) :=
+    (continuous_iff_exists_proj_eq_zero _).2 ⟨N, fun _ ↦ id⟩
+  have hrescale : Continuous (rescale (fun _ ↦ (c : k)) : Stage ι k N →ₐ[k] Stage ι k N) :=
+    continuous_of_discreteTopology
+  let σ : LaurentCoordinateAlgebra ι k →A[k] LaurentCoordinateAlgebra ι k := scaleEquiv (ι := ι) c
+  refine DFunLike.congr_fun (algHom_ext_of_continuous (φ := (proj N).comp σ.toAlgHom)
+    (ψ := (rescale fun _ ↦ (c : k)).comp (proj N)) (hproj.comp σ.continuous)
+    (hrescale.comp hproj) fun i j ↦ ?_) x
+  by_cases h : -(N : ℤ) ≤ j
+  · simp [σ, proj_coord_of_le i h, smul_eq_C_mul]
+  · simp [σ, proj_coord_of_lt i (not_le.1 h)]
+
+/-- Rescaling the coordinates preserves the kernels of the projections. -/
+@[simp]
+theorem proj_scaleEquiv_eq_zero_iff (c : kˣ) {N : ℕ} {x : LaurentCoordinateAlgebra ι k} :
+    proj N (scaleEquiv c x) = 0 ↔ proj N x = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [proj_scaleEquiv, h, map_zero]⟩
+  rw [← (scaleEquiv c).symm_apply_apply x, scaleEquiv_symm, proj_scaleEquiv, h, map_zero]
 
 /-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for any topology on
 the coefficient algebra. -/

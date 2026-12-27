@@ -92,8 +92,6 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   `1 − Φ(r) ≤ e^{−r²/2}/2` for `r ≥ 0`, strict for `r > 0`; at `r = 0` both sides are `1/2`.
 * `TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf` — the tail lower bound
   `φ(r)/(2r) ≤ 1 − Φ(r)` for `r ≥ 1`.
-* `TauCeti.Probability.exp_div_sqrt_le_one_sub_cdf` — the tail lower bound
-  `e^{−r²/(2q)}/√(2π) ≤ 1 − Φ(r)` for `0 < q < 1` and `r ≥ max 1 (4q / (1 - q))`.
 * `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le` and
   `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le` — the Gaussian tail ratio
   satisfies `(1 − Φ(|w|))/φ(w) ≤ √(π/2)` and `|w| (1 − Φ(|w|))/φ(w) ≤ 1`.
@@ -579,33 +577,6 @@ theorem gaussianPDFReal_div_two_mul_le_one_sub_cdf {r : ℝ} (hr : 1 ≤ r) :
   rw [div_le_iff₀ (by positivity)]
   refine le_of_mul_le_mul_left (hM.trans ?_) hr0
   nlinarith [mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 2) hr) hF]
-
-/-- A lower bound for the standard Gaussian upper tail with a slightly weakened exponent: for
-`0 < q < 1` and `r ≥ max 1 (4q / (1 - q))`, `e^{−r²/(2q)}/√(2π) ≤ 1 − Φ(r)`. Unlike
-`gaussianPDFReal_div_two_mul_le_one_sub_cdf`, it carries no factor `1 / r`. -/
-theorem exp_div_sqrt_le_one_sub_cdf {q r : ℝ} (hq0 : 0 < q) (hq : q < 1)
-    (hr1 : 1 ≤ r) (hr : 4 * q / (1 - q) ≤ r) :
-    exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
-  refine le_trans ?_ (gaussianPDFReal_div_two_mul_le_one_sub_cdf hr1)
-  set δ := (1 - q) / (2 * q)
-  have hδr : 2 ≤ δ * r := by
-    have h := (div_le_iff₀ (by linarith : (0 : ℝ) < 1 - q)).1 hr
-    rw [show δ * r = (1 - q) * r / (2 * q) by ring, le_div_iff₀ (by positivity)]
-    linarith
-  -- `2 r ≤ exp (δ r²)`, and `exp (-r² / 2) = exp (δ r²) * exp (-r² / (2q))`.
-  have h2r : 2 * r ≤ exp (δ * r ^ 2) := by
-    nlinarith [add_one_le_exp (δ * r ^ 2)]
-  have hsplit : exp (-(r ^ 2 / 2)) = exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q)) := by
-    rw [← exp_add]
-    congr 1
-    simp only [δ]
-    field_simp
-    ring
-  have hr0 : 0 < r := by linarith
-  rw [gaussianPDFReal_zero_one, hsplit]
-  calc exp (-r ^ 2 / (2 * q)) / √(2 * π)
-      = (√(2 * π))⁻¹ * (2 * r * exp (-r ^ 2 / (2 * q))) / (2 * r) := by field_simp [hr0.ne']
-    _ ≤ (√(2 * π))⁻¹ * (exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q))) / (2 * r) := by gcongr
 
 /-- **Mills' ratio bound at the mode.** The standard Gaussian tail ratio satisfies
 `(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`, with equality at `w = 0`. -/
