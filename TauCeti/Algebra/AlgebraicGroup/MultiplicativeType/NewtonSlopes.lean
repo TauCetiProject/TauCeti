@@ -180,33 +180,34 @@ theorem IsSlopeCocharacter.exists_hasNewtonSlopes {σ : L ≃ₐ[k] L} {π : L}
 
 variable {V} (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
 
-/-- Let `Spec H` split over `L`, with finitely generated group of characters over `L`, and let
-`o : Lˣ → ℤ` be a `σ`-invariant homomorphism. Then some power `σⁿ` with `n ≠ 0` fixes all characters
-over `L`, and `L ⊗[k] V` has a basis of weight vectors `eᵢ` which are fixed by `σⁿ`. On the weight
-space of the weight `χᵢ` of `eᵢ`, the `n`-th iterate of `b ∘ (σ ⊗ id)` is `w ↦ Nᵢ • σⁿ w` for a
-scalar `Nᵢ`, and `o Nᵢ` is `n` times the pairing of the average of the cocharacter of `b` with
-`χᵢ`. -/
-theorem exists_basis_iterate_endOfPoint_semilinearMap_eq_smul [Group.FG (CharacterGroup k L H)]
+/-- Let `Spec H` split over `L`, let `σⁿ` fix all characters over `L`, and let `o : Lˣ → ℤ` be a
+`σ`-invariant homomorphism. Then `L ⊗[k] V` has a basis of weight vectors `eᵢ` which are fixed by
+`σⁿ`. On the weight space of the weight `χᵢ` of `eᵢ`, the `n`-th iterate of `b ∘ (σ ⊗ id)` is
+`w ↦ Nᵢ • σⁿ w` for a scalar `Nᵢ`, and `o Nᵢ` is `n` times the pairing of the average of the
+cocharacter of `b` with `χᵢ`. If the group of characters is finitely generated, there is such an
+`n ≠ 0` by `exists_isPeriodicPt_groupLike`. -/
+theorem exists_basis_iterate_endOfPoint_semilinearMap_eq_smul {n : ℕ}
+    (hσ : ∀ χ : CharacterGroup k L H,
+      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ)
     (ho : o.comp (Units.map (σ : L →* L)) = o) (b : WithConv (H →ₐ[k] L)) :
     letI := Comodule.baseChange (R := k) (H := H) (M := V) L
-    ∃ n ≠ 0, (∀ χ : CharacterGroup k L H,
-        IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ) ∧
-      ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
-        (N : s → Lˣ), ∀ i,
-          (e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i) ∧ σ ^ n • e i = e i) ∧
-          ((o (N i)).toAdd : ℚ) = n * dualTensorHom ℤ _ ℚ
-            (cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd) (.ofMul (χ i)) ∧
-          ∀ w ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i),
-            (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] w =
-              (N i : L) • σ ^ n • w := by
+    ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
+      (N : s → Lˣ), ∀ i,
+        (e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i) ∧ σ ^ n • e i = e i) ∧
+        ((o (N i)).toAdd : ℚ) = n * dualTensorHom ℤ _ ℚ
+          (cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd) (.ofMul (χ i)) ∧
+        ∀ w ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i),
+          (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] w =
+            (N i : L) • σ ^ n • w := by
   let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
-  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
   obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
     fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
   choose N hN h using fun i ↦
     exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b (χ i) n
-  refine ⟨n, hn, hσ, s, e, χ, N, fun i ↦ ⟨he i, ?_, h i⟩⟩
+  refine ⟨s, e, χ, N, fun i ↦ ⟨he i, ?_, h i⟩⟩
+  obtain rfl | hn := eq_or_ne n 0
+  · simp [hN]
   rw [← dualTensorHom_cocharacterAverage_smul, dualTensorHom_cocharacterAverage_apply hn
     (isPeriodicPt_cocharacterAut hσ _), mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn), hN]
   simp only [pow_succ, mul_smul]
@@ -222,8 +223,9 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
     {π : Lˣ} (hπ : o π = .ofAdd 1) (b : WithConv (H →ₐ[k] L)) :
     IsSlopeCocharacter V σ (π : L) b (newtonCocharacter hsplit ho (.mk _ b)) := by
   let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
-  obtain ⟨n, hn, -, s, e, χ, N, hN⟩ :=
-    exists_basis_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b
+  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
+  obtain ⟨s, e, χ, N, hN⟩ :=
+    exists_basis_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit hσ ho b
   let a (i : s) : ℤ := (o (N i)).toAdd
   -- rescale `e i` by `z i`, where `N i / π ^ a i = z i / σⁿ (z i)`
   have hker (i : s) : N i / π ^ a i ∈ o.ker := by

@@ -20,11 +20,13 @@ import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
 /-!
 # Weakly admissible pairs for tori
 
-Let `T = Spec H` be an affine group over a field `E` which splits over an extension `L / E`, with
-finitely generated group `X` of characters over `L`. Let `σ` be an automorphism of `L` over `E`
-which preserves a valuation `v` of `L` with values in `ℤᵐ⁰`. In the motivating case `E` is a
-nonarchimedean local field, `L` is the completion of its maximal unramified extension and `σ` is the
-Frobenius.
+Let `T = Spec H` be an affine group over a field `E` which splits over an extension `L / E`, and let
+`X` be its group of characters over `L`. Let `σ` be an automorphism of `L` over `E` which preserves
+a valuation `v` of `L` with values in `ℤᵐ⁰`, such that some power `σⁿ` with `n ≠ 0` fixes `X`. This
+is the case if `X` is finitely generated
+(`TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`), so for all tori. In the motivating
+case `E` is a nonarchimedean local field, `L` is the completion of its maximal unramified extension
+and `σ` is the Frobenius.
 
 A point `b ∈ T(L)` has the cocharacter `χ ↦ v(χ(b))`, with `v` written additively, and a cocharacter
 `l` of `T` over an extension `K / L` has the pairings `χ ↦ ⟨χ, l⟩`. Both are elements of
@@ -42,11 +44,11 @@ compares the sums of the two cocharacters over the orbit of `χ`. The inequality
 opposite one, so the sums are equal. The fixed field of `σ` need not be `E`, so characters over `E`
 do not suffice here.
 
-For the sufficiency, let `σⁿ` fix `X`. Then `L ⊗[E] V` has a basis of weight vectors on which the
-iterate `Φⁿ` is diagonal. The average of the cocharacter of `b` gives the valuations of its
-eigenvalues, divided by `n`. As `Φ` maps the weight space of `χ` to that of `σ χ`, the condition
-says that the average over `m < n` of the weights of `Φᵐ e` for `l` is the slope of `e`, for every
-member `e` of the basis. So `LinearMap.isWeaklyAdmissible_of_forall_eq_span` applies.
+For the sufficiency, note that `L ⊗[E] V` has a basis of weight vectors on which the iterate `Φⁿ` is
+diagonal. The average of the cocharacter of `b` gives the valuations of its eigenvalues, divided by
+`n`. As `Φ` maps the weight space of `χ` to that of `σ χ`, the condition says that the average over
+`m < n` of the weights of `Φᵐ e` for `l` is the slope of `e`, for every member `e` of the basis. So
+`LinearMap.isWeaklyAdmissible_of_forall_eq_span` applies.
 
 ## Main results
 
@@ -77,18 +79,20 @@ namespace TauCeti.MultiplicativeType
 
 variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K]
   [Algebra E K] [Algebra L K] [IsScalarTower E L K] [CommRing H] [HopfAlgebra E H]
-  [Group.FG (CharacterGroup E L H)]
   {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
   {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
 
-variable (hsplit : SplitsOver E L H) (hv : ∀ x, v (σ x) = v x) {o : Lˣ →* Multiplicative ℤ}
-  (ho : ∀ u : Lˣ, (o u).toAdd = v.ord u)
-include hv ho
+variable (hsplit : SplitsOver E L H) {n : ℕ} (hn : n ≠ 0)
+  (hσ : ∀ χ : CharacterGroup E L H,
+    IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) n χ)
+  (hv : ∀ x, v (σ x) = v x) {o : Lˣ →* Multiplicative ℤ} (ho : ∀ u : Lˣ, (o u).toAdd = v.ord u)
 
-/-- **Sufficiency, for one representation.** Let `σ` preserve the valuation `v`, and let `o` be `v`
-written additively on `Lˣ`. Let `V` be a finite-dimensional representation of `T`. If the
-cocharacters of `b` and of `l` have the same average over the powers of `σ`, the filtration of
-`K ⊗[L] (L ⊗[E] V)` by the weights of `l` is weakly admissible for `b ∘ (σ ⊗ id)`. -/
+include hn hσ hv ho in
+/-- **Sufficiency, for one representation.** Let `σ` preserve the valuation `v`, let `σⁿ` with
+`n ≠ 0` fix the characters over `L`, and let `o` be `v` written additively on `Lˣ`. Let `V` be a
+finite-dimensional representation of `T`. If the cocharacters of `b` and of `l` have the same
+average over the powers of `σ`, the filtration of `K ⊗[L] (L ⊗[E] V)` by the weights of `l` is
+weakly admissible for `b ∘ (σ ⊗ id)`. -/
 theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     (h : cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd =
       cocharacterAverage σ (cocharacterOfBialgHom L l))
@@ -96,8 +100,8 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).IsWeaklyAdmissible v
       (l.towerWeightFiltration L V) := by
   -- On a basis of weight vectors fixed by `σ ^ n`, the iterate `Φ ^ n` is diagonal.
-  obtain ⟨n, hn, hσ, s, e, χ, N, hN⟩ := exists_basis_iterate_endOfPoint_semilinearMap_eq_smul
-    (V := V) hsplit (Valuation.comp_unitsMap_eq_self ho hv) b
+  obtain ⟨s, e, χ, N, hN⟩ := exists_basis_iterate_endOfPoint_semilinearMap_eq_smul
+    (V := V) hsplit hσ (Valuation.comp_unitsMap_eq_self ho hv) b
   have hΦ (j : s) : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] (e j) =
       (N j : L) • e j := by rw [(hN j).2.2 _ (hN j).1.1, (hN j).1.2]
   have hfun := Comodule.coe_semilinearEndOfPoint V σ b
@@ -115,15 +119,24 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
         Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv (hN j).1.1 m]
     simp only [hfun, Basis.baseChange_apply, he']
 
-omit [Group.FG (CharacterGroup E L H)] in
+include hv ho in
 /-- **Necessity, along the orbit of a character.** Let `σ` preserve the valuation `v`, let `(b, l)`
-be weakly admissible, and let `χ` have an orbit under `σ` with `p` elements. Then the sum of the
-cocharacter of `l` over this orbit is at most that of the cocharacter of `b`. -/
+be weakly admissible, and let `p` be the minimal period of `χ` under `σ`. Then the sum of the
+cocharacter of `l` over the `σⁱ χ` with `i < p` is at most that of the cocharacter of `b`. -/
 private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l)
-    {p : ℕ} (hp : p ≠ 0) {χ : CharacterGroup E L H} (hχ : σ ^ p • χ = χ)
-    (hinj : Set.InjOn (fun i : ℕ ↦ σ ^ i • χ) (Set.Iio p)) :
+    (χ : CharacterGroup E L H) :
+    letI p := minimalPeriod (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) χ
     ∑ i ∈ Finset.range p, cocharacterOfBialgHom L l (.ofMul (σ ^ i • χ)) ≤
       ∑ i ∈ Finset.range p, (cocharacterOfPoint hsplit o b).toAdd (.ofMul (σ ^ i • χ)) := by
+  have hχ := MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.1
+    (isPeriodicPt_minimalPeriod (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) χ)
+  have hinj := iterate_injOn_Iio_minimalPeriod
+    (f := MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) (x := χ)
+  simp only [MulDistribMulAction.iterate_toMulEquiv_apply] at hinj
+  generalize minimalPeriod (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) χ = p
+    at hχ hinj ⊢
+  obtain rfl | hp := eq_or_ne p 0
+  · simp
   obtain ⟨N, hN, y, hy, hy0, hσy⟩ :=
     Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq hχ
   obtain ⟨D, hD, hΦ⟩ := exists_iterate_endOfPoint_semilinearMap_eq_smul (V := N) hsplit
@@ -152,18 +165,19 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
     rw [Finset.sum_range_succ', hχ, pow_zero, one_smul] at h₁
     rw [← Valuation.ord_def, ← ho, hD, add_right_cancel h₁]
 
+include hn hσ hv ho in
 /-- **Weak admissibility for tori.** Let `T = Spec H` be an affine group over `E` which splits over
-`L`, with finitely generated group of characters over `L`. Let `σ` be an automorphism of `L` over
-`E` which preserves the valuation `v`, and let `o` be `v` written additively on `Lˣ`. Then `(b, l)`
-is weakly admissible if and only if the cocharacters of `b` and of `l` have the same average over
-the powers of `σ`. -/
+`L`. Let `σ` be an automorphism of `L` over `E` which preserves the valuation `v`, let `σⁿ` with
+`n ≠ 0` fix the characters over `L`, and let `o` be `v` written additively on `Lˣ`. Then `(b, l)` is
+weakly admissible if and only if the cocharacters of `b` and of `l` have the same average over the
+powers of `σ`. If the group of characters is finitely generated, there is such an `n` by
+`exists_isPeriodicPt_groupLike`. -/
 theorem isWeaklyAdmissiblePair_iff_cocharacterAverage_eq :
     IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l ↔
       cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd =
         cocharacterAverage σ (cocharacterOfBialgHom L l) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ TauCeti.isWeaklyAdmissiblePair_iff.2 fun n _ ↦
-    isWeaklyAdmissible_of_cocharacterAverage_eq hsplit hv ho h _⟩
-  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
+  refine ⟨fun h ↦ ?_, fun h ↦ TauCeti.isWeaklyAdmissiblePair_iff.2 fun _ _ ↦
+    isWeaklyAdmissible_of_cocharacterAverage_eq hsplit hn hσ hv ho h _⟩
   -- A sum over a period is a multiple of the sum over the orbit.
   have hle (χ : CharacterGroup E L H) :
       ∑ i ∈ Finset.range n, cocharacterOfBialgHom L l (.ofMul (σ ^ i • χ)) ≤
@@ -178,10 +192,7 @@ theorem isWeaklyAdmissiblePair_iff_cocharacterAverage_eq :
       simpa only [zero_add] using Finset.sum_range_mul_eq_nsmul_of_periodic
         (f := fun i ↦ c (.ofMul (σ ^ i • χ))) (fun i ↦ by simp only [pow_add, mul_smul, hpχ]) 0 k
     rw [hk, hsum, hsum]
-    refine nsmul_le_nsmul_right (sum_cocharacterOfBialgHom_le hsplit hv ho h
-      (fun h0 ↦ hn (by rw [hk, h0, zero_mul])) hpχ fun i hi j hj hij ↦ ?_) k
-    refine iterate_injOn_Iio_minimalPeriod hi hj ?_
-    simpa only [MulDistribMulAction.iterate_toMulEquiv_apply] using hij
+    exact nsmul_le_nsmul_right (sum_cocharacterOfBialgHom_le hsplit hv ho h χ) k
   refine dualTensorHom_injective_of_isFractionRing _ _ _ (LinearMap.ext fun x ↦ ?_)
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
   rw [dualTensorHom_cocharacterAverage_apply hn (isPeriodicPt_cocharacterAut hσ _),
@@ -191,15 +202,16 @@ theorem isWeaklyAdmissiblePair_iff_cocharacterAverage_eq :
   simp only [smul_inv', ofMul_inv, map_neg, Finset.sum_neg_distrib, neg_le_neg_iff] at hinv
   rw [hinv.antisymm (hle χ)]
 
-omit ho in
-include hsplit in
+include hsplit hv in
 /-- **Tori on which `σ` acts by inversion.** If `σ` preserves the valuation `v` and acts on the
 characters by inversion, every pair `(b, l)` is weakly admissible, since all averages are `0`. -/
 theorem isWeaklyAdmissiblePair_of_smul_eq_inv
     (hinv : ∀ χ : CharacterGroup E L H, σ • χ = χ⁻¹) :
     IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l := by
-  rw [isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit hv (o := v.powChar (.ofAdd (-1)))
-      fun u ↦ by simp [Valuation.ord_def],
+  rw [isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit two_ne_zero
+      (fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.2 <| by
+        rw [pow_two, mul_smul, hinv, hinv, inv_inv]) hv
+      (o := v.powChar (.ofAdd (-1))) fun u ↦ by simp [Valuation.ord_def],
     cocharacterAverage_eq_zero_of_smul_eq_inv hinv, cocharacterAverage_eq_zero_of_smul_eq_inv hinv]
 
 end TauCeti.MultiplicativeType

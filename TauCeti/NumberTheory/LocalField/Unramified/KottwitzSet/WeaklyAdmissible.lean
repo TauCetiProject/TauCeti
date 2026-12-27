@@ -75,9 +75,10 @@ theorem isWeaklyAdmissiblePair_iff_torusNewtonPoint_eq :
         (frobenius E : Breve E →ₐ[E] Breve E) b l ↔
       torusNewtonPoint hsplit (.mk _ b) =
         cocharacterAverage (frobenius E) (cocharacterOfBialgHom (Breve E) l) := by
+  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H (frobenius E)
   rw [torusNewtonPoint_mk]
-  exact isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit (discreteNormalization_frobenius E)
-    (Valuation.toAdd_normalizedValuation_apply _)
+  exact isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit hn hσ
+    (discreteNormalization_frobenius E) (Valuation.toAdd_normalizedValuation_apply _)
 
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 

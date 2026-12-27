@@ -24,10 +24,10 @@ import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
 
 Let `T = Spec H` be an affine group over a commutative ring `k`, let `L` be a `k`-algebra and let
 `X` be the group of characters of `T` over `L`. There are two descriptions of a cocharacter of `T`:
-a morphism of groups `𝔾ₘ → T` over an `L`-algebra `K` which is a domain, that is, a morphism of
-bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`, and an element of `Hom(X, ℤ)`. This file defines the map from
-the first to the second. It sends `l` to the homomorphism `χ ↦ n` with `l χ = Tⁿ`, where `χ` is
-extended to a character over `K`.
+a morphism of groups `𝔾ₘ → T` over an `L`-algebra `K` with connected spectrum, for instance a domain,
+that is, a morphism of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`, and an element of `Hom(X, ℤ)`. This
+file defines the map from the first to the second. It sends `l` to the homomorphism `χ ↦ n` with
+`l χ = Tⁿ`, where `χ` is extended to a character over `K`.
 
 If `T` splits over `L`, that is, if the characters over `L` span `L ⊗[k] H`, the map is injective,
 so `l` is determined by its pairings with the characters over `L`. If also `L` has no zero divisors
@@ -62,8 +62,8 @@ open scoped TensorProduct
 namespace TauCeti.MultiplicativeType
 
 variable {k : Type*} (L : Type*) {K H : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
-  [CommRing K] [IsDomain K] [Algebra k K] [Algebra L K] [IsScalarTower k L K] [CommSemiring H]
-  [HopfAlgebra k H]
+  [CommRing K] [ConnectedSpace (PrimeSpectrum K)] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
+  [CommSemiring H] [HopfAlgebra k H]
 
 /-- The homomorphism `X → ℤ` attached to a morphism `𝔾ₘ → Spec H` over `K`, given by the morphism
 of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`. Here `X` is the group of characters of `Spec H` over `L`,
