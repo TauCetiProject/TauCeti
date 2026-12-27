@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
-public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Generation
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 

@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
 public import Mathlib.Data.Fintype.Perm
 import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
-import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 
 /-!
