@@ -22,7 +22,9 @@ cusp germ determine the later cusp germs. Their leading coefficients give the in
 of a monic Serre equation at the full-group cusp. Representations use the canonical cusp function.
 The monic Euler expansion on the slit disc has analytic lower coefficients at zero and an
 explicit next-to-leading coefficient, given by
-`HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion`.
+`HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion`. The normalized-derivative
+expansion uses `TauCeti.serreIter_eq_sum_range` to put all Serre iterates in a common summation
+range.
 -/
 
 public section
@@ -459,17 +461,6 @@ private theorem sum_mul_serreIterCoeff_last (k : ℂ) (n : ℕ)
     congrFun (serreIterCoeff_eq_zero_of_lt k j.isLt) τ
   simp [hzero]
 
-open scoped Derivative in
-private theorem serreIter_apply_eq_sum_range (k : ℂ) {f : ℍ → ℂ} (hf : MDiff f)
-    (τ : ℍ) {j m : ℕ} (hj : j < m) :
-    serreIter k j f τ = ∑ t ∈ Finset.range m, serreIterCoeff k j t τ * D^[t] f τ := by
-  rw [serreIter_eq_sum hf, Finset.sum_apply]
-  simp only [Pi.mul_apply]
-  apply Finset.sum_subset (Finset.range_mono hj)
-  intro t _ ht
-  have hjt : j < t := by simpa [Finset.mem_range, Nat.lt_succ_iff] using ht
-  rw [serreIterCoeff_eq_zero_of_lt k hjt, Pi.zero_apply, zero_mul]
-
 private theorem sum_monicEuler_terms {n : ℕ} (a v : ℕ → ℂ) (b : Fin (n + 1) → ℂ)
     (c : Fin (n + 1) → ℕ → ℂ) :
     (∑ t ∈ Finset.range (n + 1), a t * v t) +
@@ -527,7 +518,7 @@ theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
         (h := 1) one_pos.le hf t hs hq).symm
     have hsum {j m : ℕ} (hj : j < m) : serreIter k j f τ =
         ∑ t ∈ Finset.range m, c j t q * v t := by
-      simpa only [← hcq, hD] using serreIter_apply_eq_sum_range k hf τ hj
+      simpa only [← hcq, hD] using serreIter_eq_sum_range k hf τ hj
     have htop : serreIter k (n + 1) f τ =
         v (n + 1) + ∑ t ∈ Finset.range (n + 1), c (n + 1) t q * v t := by
       rw [hsum (Nat.lt_succ_self (n + 1)), Finset.sum_range_succ,
