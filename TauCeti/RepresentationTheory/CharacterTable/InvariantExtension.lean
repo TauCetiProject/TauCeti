@@ -151,7 +151,6 @@ private theorem exists_characterPairing_eq_intCast_ne_zero [N.Normal]
       fun h0 => hY₀ ?_⟩
     rw [characterPairing_symm, characterPairing_apply]
     simp [comap_apply, hc, h0]
-  have : NeZero (Nat.card G : k) := ⟨Invertible.ne_zero _⟩
   obtain ⟨e, -, he⟩ :=
     exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver hY hinv hmem
   have hcN : comap N.subtype (c i) = (e : k) • Y :=
