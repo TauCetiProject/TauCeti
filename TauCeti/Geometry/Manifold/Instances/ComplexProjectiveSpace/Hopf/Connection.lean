@@ -10,9 +10,12 @@ public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Principal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Geometry.Lie.Adjoint.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
+import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 /-!
 # The connection of the Hopf bundle
@@ -52,68 +55,84 @@ def hopfConnectionForm :
     (hopfTotalSpaceDiffeomorph n ∞).contMDiff
       ((2 : ℝ) • (imInnerSymplecticForm Eₙ).sphereContactForm (2 * n + 1)))
 
+/-- The Hopf connection form is twice the sphere contact form pulled back along the total-space
+diffeomorphism and read in the Lie algebra of the circle. -/
+theorem hopfConnectionForm_def :
+    hopfConnectionForm n =
+      SmoothForm.mapCoeff ι₁ (SmoothForm.mpullback (hopfTotalSpaceDiffeomorph n ∞)
+        (hopfTotalSpaceDiffeomorph n ∞).contMDiff
+          ((2 : ℝ) • (imInnerSymplecticForm Eₙ).sphereContactForm (2 * n + 1))) :=
+  (rfl)
+
 /-- The Hopf connection form is `A(v) = Im ⟪z, v⟫`, read on the sphere. -/
+@[simp]
 theorem hopfConnectionForm_apply (p : Hopf) (v : TangentSpace ((ℙI).prod (𝓡 1)) p) :
     (hopfConnectionForm n).val p ![v] =
       ι₁ (⟪(hopfTotalSpaceDiffeomorph n ∞ p : Eₙ),
         mvfderiv SI ((↑) : Sph → Eₙ) (hopfTotalSpaceDiffeomorph n ∞ p)
           (mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v)⟫_ℂ).im := by
-  rw [hopfConnectionForm, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  rw [hopfConnectionForm_def, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
   refine congrArg ι₁ ?_
-  rw [SmoothForm.mpullback_apply_one]
-  change (2 : ℝ) * ((imInnerSymplecticForm Eₙ).sphereContactForm (2 * n + 1)).val _ ![_] = _
-  rw [SymplecticForm.sphereContactForm_apply, imInnerSymplecticForm_apply]
+  rw [SmoothForm.mpullback_apply_one, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
+    smul_eq_mul, SymplecticForm.sphereContactForm_apply, imInnerSymplecticForm_apply]
   ring
 
-/-- The total-space diffeomorphism carries the fundamental vector fields of the right action on
-the Hopf bundle to those of the circle action on the sphere. -/
-private theorem mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField (p : Hopf)
-    (ξ : GroupLieAlgebra (𝓡 1) Circle) :
-    mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p
-        (rightFundamentalVectorField ((ℙI).prod (𝓡 1)) ξ p) =
-      fundamentalVectorField SI ξ (hopfTotalSpaceDiffeomorph n ∞ p) := by
-  have hfun : (hopfTotalSpaceDiffeomorph n ∞ ∘ fun u : Circle ↦ op u • p) =
-      fun u : Circle ↦ u • hopfTotalSpaceDiffeomorph n ∞ p :=
-    funext fun u ↦ hopfTotalSpaceDiffeomorph_op_smul u p
-  rw [rightFundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : Circle)
-    ((hopfTotalSpaceDiffeomorph n ∞).contMDiff.mdifferentiable (by simp) p)
-    (PrincipalBundle.mdifferentiableAt_orbit (n := ∞) (by simp) p 1) (by simp), hfun,
-    fundamentalVectorField_apply]
+/-- A tangent vector is horizontal for the Hopf connection exactly when its image in the
+ambient complex space is Hermitian-orthogonal to the point of the unit sphere. -/
+theorem hopfConnectionForm_apply_eq_zero_iff (p : Hopf)
+    (v : TangentSpace ((ℙI).prod (𝓡 1)) p) :
+    (hopfConnectionForm n).val p ![v] = 0 ↔
+      ⟪(hopfTotalSpaceDiffeomorph n ∞ p : Eₙ),
+        mvfderiv SI ((↑) : Sph → Eₙ) (hopfTotalSpaceDiffeomorph n ∞ p)
+          (mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v)⟫_ℂ = 0 := by
+  let z := hopfTotalSpaceDiffeomorph n ∞ p
+  let w := mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v
+  have hre : (⟪(z : Eₙ), mvfderiv SI ((↑) : Sph → Eₙ) z w⟫_ℂ).re = 0 := by
+    rw [← EuclideanSpace.real_inner_eq_re_inner, inner_coe_mvfderiv_subtypeVal_sphere]
+  rw [hopfConnectionForm_apply]
+  constructor
+  · intro h
+    have him : (⟪(z : Eₙ), mvfderiv SI ((↑) : Sph → Eₙ) z w⟫_ℂ).im = 0 :=
+      circleGroupLieAlgebraEquiv.symm.injective (h.trans (map_zero ι₁).symm)
+    exact Complex.ext (hre.trans Complex.zero_re.symm) (him.trans Complex.zero_im.symm)
+  · intro h
+    rw [h, Complex.zero_im, map_zero]
 
 /-- **The Hopf connection form is a connection form.** -/
 theorem isConnectionForm_hopfConnectionForm :
     PrincipalBundle.IsConnectionForm (hopfConnectionForm n) := by
   refine ⟨fun p ξ ↦ ?_, fun u p v ↦ ?_⟩
-  · rw [hopfConnectionForm_apply, mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField,
-      mvfderiv_coe_fundamentalVectorField_sphere, inner_smul_right, inner_self_eq_norm_sq_to_K,
-      norm_eq_of_mem_sphere]
-    have h := imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv ξ
-    rw [imCircleLieAlgebra_apply] at h
-    simp only [RCLike.ofReal_one, one_pow, mul_one, h]
-    exact circleGroupLieAlgebraEquiv.symm_apply_apply ξ
+  · rw [hopfConnectionForm_def, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+      SmoothForm.mpullback_apply_one, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
+      smul_eq_mul, mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField,
+      SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul
+        imInnerSymplecticForm_apply (mvfderiv_coe_fundamentalVectorField_sphere ξ _)]
+    have hx : (2 : ℝ) *
+        ((mvfderiv (𝓡 1) (fun u : Circle ↦ (u : ℂ)) 1 ξ).im / 2) =
+          circleGroupLieAlgebraEquiv ξ := by
+      rw [← imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv, imCircleLieAlgebra_apply]
+      ring
+    -- The form coefficient and Lie algebra use definitionally equal model spaces. Compose the
+    -- equalities as proof terms rather than asking calc to synthesize Trans between those types.
+    exact (congrArg ι₁ hx).trans (circleGroupLieAlgebraEquiv.symm_apply_apply ξ)
   · have hfun : (hopfTotalSpaceDiffeomorph n ∞ ∘ fun q : Hopf ↦ op u • q) =
         (fun z : Sph ↦ u • z) ∘ hopfTotalSpaceDiffeomorph n ∞ :=
       funext fun q ↦ hopfTotalSpaceDiffeomorph_op_smul u q
-    have hD := (hopfTotalSpaceDiffeomorph n ∞).contMDiff.mdifferentiable (by simp)
-    have hu : MDifferentiable SI SI fun z : Sph ↦ u • z :=
-      (ContMDiffSMul.contMDiff_const_smul (I := 𝓡 1) (n := ∞) u).mdifferentiable (by simp)
-    have hv : mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) (op u • p)
-        (mfderiv ((ℙI).prod (𝓡 1)) ((ℙI).prod (𝓡 1)) (fun q ↦ op u • q) p v) =
-          mfderiv SI SI (fun z : Sph ↦ u • z) (hopfTotalSpaceDiffeomorph n ∞ p)
-            (mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v) := by
-      rw [← mfderiv_comp_apply_of_eq p (hD _)
-        ((contMDiff_const_smul (I := (ℙI).prod (𝓡 1)) (n := ∞) (op u) p).mdifferentiableAt
-          (by simp)) rfl, mfderiv_congr hfun]
-      exact mfderiv_comp_apply p (hu _) (hD p) v
-    have hinv := congrArg (fun α : SmoothForm SI Sph ℝ 1 ↦ α.val (hopfTotalSpaceDiffeomorph n ∞ p)
-      ![mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v])
-        (SymplecticForm.mpullback_smul_sphereContactForm
-          (Ω := imInnerSymplecticForm Eₙ) (d := 2 * n + 1) imInnerSymplecticForm_apply u)
-    rw [SmoothForm.mpullback_apply_one, SymplecticForm.sphereContactForm_apply,
-      SymplecticForm.sphereContactForm_apply, imInnerSymplecticForm_apply,
-      imInnerSymplecticForm_apply] at hinv
-    rw [Lie.adjointContinuousLinearMap_eq_id, hopfConnectionForm_apply, hopfConnectionForm_apply,
-      hv, hopfTotalSpaceDiffeomorph_op_smul]
-    exact congrArg ι₁ (mul_left_cancel₀ (by norm_num) hinv)
+    have hpull : SmoothForm.mpullback (fun q : Hopf ↦ op u • q)
+        (contMDiff_const_smul (op u)) (hopfConnectionForm n) = hopfConnectionForm n := by
+      rw [hopfConnectionForm_def, SmoothForm.mpullback_mapCoeff,
+        SmoothForm.mpullback_mpullback_of_comp_eq _ _
+          (hopfTotalSpaceDiffeomorph n ∞).contMDiff
+          (ContMDiffSMul.contMDiff_const_smul (I := 𝓡 1) u) hfun,
+        map_smul, SymplecticForm.mpullback_smul_sphereContactForm imInnerSymplecticForm_apply u]
+    have h := congrArg
+      (fun A : SmoothForm ((ℙI).prod (𝓡 1)) Hopf (EuclideanSpace ℝ (Fin 1)) 1 ↦ A.val p ![v])
+      hpull
+    rw [SmoothForm.mpullback_apply_one] at h
+    rw [Lie.adjointContinuousLinearMap_eq_id]
+    -- The target carries a Lie-algebra coefficient, definitionally the trivial fibre. The
+    -- identity evaluation lemma is applied as a term since rewriting sees distinct wrappers.
+    exact h.trans (ContinuousLinearMap.id_apply (R₁ := ℝ)
+      (M₁ := GroupLieAlgebra (𝓡 1) Circle) ((hopfConnectionForm n).val p ![v])).symm
 
 end TauCeti.ComplexProjectiveSpace

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -152,6 +153,21 @@ theorem hopfTotalSpaceDiffeomorph_op_smul (u : Circle)
     hopfTotalSpaceDiffeomorph n r (op u • p) = u • hopfTotalSpaceDiffeomorph n r p := by
   rw [← hopfRightAction_op_smul u]
   exact (hopfAtlas n).totalSpaceDiffeomorph_smul _ mk_hopfRightAction_smul (op u) p
+
+/-- The total-space diffeomorphism carries the fundamental vector fields of the right action on
+the Hopf bundle to those of the circle action on the sphere. -/
+theorem mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField
+    (p : ManifoldTotalSpace Circle (MapFiber (mk n))) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p
+        (rightFundamentalVectorField ((ℙI).prod (𝓡 1)) ξ p) =
+      fundamentalVectorField SI ξ (hopfTotalSpaceDiffeomorph n ∞ p) := by
+  have hfun : (hopfTotalSpaceDiffeomorph n ∞ ∘ fun u : Circle ↦ op u • p) =
+      fun u : Circle ↦ u • hopfTotalSpaceDiffeomorph n ∞ p :=
+    funext fun u ↦ hopfTotalSpaceDiffeomorph_op_smul u p
+  rw [rightFundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : Circle)
+    ((hopfTotalSpaceDiffeomorph n ∞).contMDiff.mdifferentiable (by simp) p)
+    (PrincipalBundle.mdifferentiableAt_orbit (n := ∞) (by simp) p 1) (by simp), hfun,
+    fundamentalVectorField_apply]
 
 /-- Hopf transitions are smooth on the intersections of the corresponding affine opens. -/
 theorem contMDiffOn_hopfTransition (i j : Fin (n + 1)) :
