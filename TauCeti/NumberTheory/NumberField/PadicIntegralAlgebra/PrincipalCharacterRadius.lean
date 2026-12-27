@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Basic
+import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -54,6 +55,9 @@ with `‖f x‖ ≤ C ‖x‖` multiplies it by at most `C`. The trivial charact
   the supremum is attained.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalCharacterRadius_le_iff`: the
   characterisation of `T(κ)` as the least upper bound of `‖κ(u) - 1‖` on `H_depth`.
+* `principalCharacterRadius_le_iff_of_generators` and
+  `principalCharacterRadius_lt_iff_of_generators`:
+  closed and strict bounds in the unit interval can be checked on topological generators.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalCharacterRadius_mul_of_forall_eq_one`:
   invariance under characters trivial on `H_depth`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalCharacterRadius_le_mul_of_norm_le`: the
@@ -173,6 +177,39 @@ theorem exists_norm_sub_one_eq_principalCharacterRadius
   obtain ⟨u, hu, hmax⟩ := exists_isMaxOn_norm_sub_one (principalCharacterDepth p) κ
   exact ⟨u, hu, le_antisymm (norm_sub_one_le_principalCharacterRadius κ hu)
     (principalCharacterRadius_le_iff.mpr fun v hv ↦ hmax hv)⟩
+
+section Generators
+
+variable [IsUltrametricDist R] {ι : Type*}
+  {u : ι → principalUnits K p (principalCharacterDepth p)}
+
+/-- A closed bound in the unit interval on a topologically generating family controls the
+principal radius, even for an infinite family. -/
+theorem principalCharacterRadius_le_iff_of_generators
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    {κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ} {B : ℝ} (hB : 0 ≤ B) (hB' : B ≤ 1) :
+    principalCharacterRadius κ ≤ B ↔ ∀ i, ‖(κ (u i) : R) - 1‖ ≤ B := by
+  rw [principalCharacterRadius_le_iff]
+  have h := MonoidHom.forall_norm_sub_one_le_iff_of_generators _
+    κ.continuous_unitsVal_comp_subtype hu hB hB'
+  rw [Subtype.forall] at h
+  exact h
+
+/-- For `0 < B ≤ 1`, the principal character radius of `κ` is less than `B` if and only if
+`‖κ (u i) - 1‖ < B` for every member of a topologically generating family of principal units
+at the prescribed depth. -/
+theorem principalCharacterRadius_lt_iff_of_generators
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    {κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ} {B : ℝ} (hB : 0 < B) (hB' : B ≤ 1) :
+    principalCharacterRadius κ < B ↔ ∀ i, ‖(κ (u i) : R) - 1‖ < B := by
+  refine ⟨fun h i ↦ (norm_sub_one_le_principalCharacterRadius κ (u i).property).trans_lt h,
+    fun h ↦ ?_⟩
+  obtain ⟨v, hv, he⟩ := exists_norm_sub_one_eq_principalCharacterRadius κ
+  rw [← he]
+  exact (MonoidHom.forall_norm_sub_one_lt_iff_of_generators _
+    κ.continuous_unitsVal_comp_subtype hu hB hB').mpr h ⟨v, hv⟩
+
+end Generators
 
 /-- The principal character radius is nonnegative. -/
 theorem principalCharacterRadius_nonneg (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
