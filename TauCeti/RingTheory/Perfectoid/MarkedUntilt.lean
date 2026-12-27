@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Plus
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
+import TauCeti.Data.Setoid.Basic
 import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.HomOfTilt
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Kernel
 
@@ -166,7 +167,7 @@ instance (X : MarkedUntilt p P) : IsTateRing (uniformTilt p X) :=
   (RingHom.id X).isTateRing_uniformTilt (p := p) continuous_id
 
 /-- The underlying ring of a marked untilt of a nonzero ring is nonzero. -/
-instance [Nontrivial R] (X : MarkedUntilt p P) : Nontrivial X := by
+instance instNontrivialCarrier [Nontrivial R] (X : MarkedUntilt p P) : Nontrivial X := by
   have : Nontrivial (uniformTilt p X) := X.marking.hom.hom.toRingHom.domain_nontrivial
   refine (subsingleton_or_nontrivial X).resolve_left fun h ↦ ?_
   exact false_of_nontrivial_of_subsingleton (uniformTilt p X)
@@ -315,22 +316,6 @@ section PrimitiveIdeal
 variable {R : Type u} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [IsHuberRing R]
   [Nontrivial R] {P : Pair R} {X Y : MarkedUntilt p P}
 
-omit [Nontrivial R] in
-/-- The marking after its inverse is the identity, on elements. -/
-private theorem marking_inv_hom (X : MarkedUntilt p P) (a : R) :
-    X.marking.hom.hom.toRingHom (X.marking.inv.hom.toRingHom a) = a := by
-  have h := congrArg (fun φ ↦ φ.hom.toRingHom a) X.marking.inv_hom_id
-  simpa only [HuberPairCat.hom_comp, HuberPairCat.hom_id, Pair.Hom.toRingHom_comp,
-    Pair.Hom.toRingHom_id, RingHom.comp_apply, RingHom.id_apply] using h
-
-omit [Nontrivial R] in
-/-- The inverse of the marking after the marking is the identity, on elements. -/
-private theorem marking_hom_inv (X : MarkedUntilt p P) (a : uniformTilt p X) :
-    X.marking.inv.hom.toRingHom (X.marking.hom.hom.toRingHom a) = a := by
-  have h := congrArg (fun φ ↦ φ.hom.toRingHom a) X.marking.hom_inv_id
-  simpa only [HuberPairCat.hom_comp, HuberPairCat.hom_id, Pair.Hom.toRingHom_comp,
-    Pair.Hom.toRingHom_id, RingHom.comp_apply, RingHom.id_apply] using h
-
 /-- The **primitive ideal** `W(ι)(ker θ_S)` of a marked untilt `(S, S⁺, ι)`: the elements of
 `W(R⁺)` which the inverse of the marking carries into the kernel of Fontaine's map
 `θ_S : W(S♭⁺) → S⁺`. -/
@@ -349,55 +334,45 @@ private noncomputable def plusEquivOfMarking (X : MarkedUntilt p P) :
     P.plus ≃+* (X.pair.tilt (p := p)).plus :=
   { X.marking.inv.hom.toRingHom.restrict _ _ X.marking.inv.hom.map_mem_plus with
     invFun := X.marking.hom.hom.toRingHom.restrict _ _ X.marking.hom.hom.map_mem_plus
-    left_inv := fun a ↦ Subtype.ext (marking_inv_hom X a)
-    right_inv := fun a ↦ Subtype.ext (marking_hom_inv X a) }
+    left_inv := fun a : P.plus ↦ Subtype.ext (Iso.inv_hom_id_apply X.marking (a : R) :)
+    right_inv := fun a : (X.pair.tilt (p := p)).plus ↦
+      Subtype.ext (Iso.hom_inv_id_apply X.marking (a : uniformTilt p X) :) }
 
 /-- `primitiveIdeal`, written with `plusEquivOfMarking`. -/
 private theorem primitiveIdeal_eq_comap (X : MarkedUntilt p P) :
     X.primitiveIdeal = (RingHom.ker (X.pair.tiltTheta p)).comap
-      (WittVector.mapEquiv (p := p) (plusEquivOfMarking X)) := by
-  refine Ideal.ext fun w ↦ ?_
-  rw [primitiveIdeal_def, Ideal.mem_comap, Ideal.mem_comap]
+      (WittVector.mapEquiv (p := p) (plusEquivOfMarking X) :
+        WittVector p P.plus →+* WittVector p (X.pair.tilt (p := p)).plus) := by
+  rw [primitiveIdeal_def, WittVector.toRingHom_mapEquiv]
   -- The restricted inverse of the marking is the underlying map of `plusEquivOfMarking`.
-  exact Iff.of_eq (congrArg (· ∈ RingHom.ker (X.pair.tiltTheta p))
-    (WittVector.mapEquiv_apply (plusEquivOfMarking X) w).symm)
+  rfl
 
 /-- Carrying `I` along `b ∘ a⁻¹` gives `J` exactly when `I` and `J` have the same preimage. -/
 private theorem map_symm_trans_eq_iff {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
     (a : C ≃+* A) (b : C ≃+* B) (I : Ideal A) (J : Ideal B) :
     I.map ((a.symm.trans b : A ≃+* B) : A →+* B) = J ↔
       I.comap (a : C →+* A) = J.comap (b : C →+* B) := by
-  have h₁ : I.comap (a : C →+* A) = I.map (a.symm : A →+* C) := (Ideal.map_symm a).symm
-  have h₂ : I.map ((a.symm.trans b : A ≃+* B) : A →+* B) =
-      (I.map (a.symm : A →+* C)).map (b : C →+* B) :=
-    (Ideal.map_map (a.symm : A →+* C) (b : C →+* B)).symm
-  rw [h₁, h₂]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← h]
-    exact (Ideal.comap_map_of_bijective (b : C →+* B) b.bijective).symm
-  · rw [h]
-    exact Ideal.map_comap_of_surjective (b : C →+* B) b.surjective J
+  rw [RingEquiv.toRingHom_trans, ← Ideal.map_map, Ideal.map_symm]
+  exact b.idealComapOrderIso.symm_apply_eq
 
 /-- A morphism `g` of tilts which respects the markings carries `ker θ` onto `ker θ` exactly when
 the two primitive ideals agree. -/
 private theorem map_ker_tiltTheta_eq_iff
     (g : Pair.Hom (X.pair.tilt (p := p)) (Y.pair.tilt (p := p)))
-    (hg : ∀ a, Y.marking.hom.hom.toRingHom (g.toRingHom a) = X.marking.hom.hom.toRingHom a) :
+    (hg : HuberPairCat.ofHom g ≫ Y.marking.hom = X.marking.hom) :
     (RingHom.ker (X.pair.tiltTheta p)).map
         (WittVector.map (g.toRingHom.restrict _ _ g.map_mem_plus)) =
       RingHom.ker (Y.pair.tiltTheta p) ↔ X.primitiveIdeal = Y.primitiveIdeal := by
   have h : WittVector.map (g.toRingHom.restrict _ _ g.map_mem_plus) =
       ((WittVector.mapEquiv (p := p) (plusEquivOfMarking X)).symm.trans
-        (WittVector.mapEquiv (p := p) (plusEquivOfMarking Y))).toRingHom := by
-    refine RingHom.ext fun w ↦ ?_
-    change WittVector.map (g.toRingHom.restrict _ _ g.map_mem_plus) w =
-      WittVector.mapEquiv (p := p) (plusEquivOfMarking Y)
-        ((WittVector.mapEquiv (p := p) (plusEquivOfMarking X)).symm w)
-    rw [WittVector.mapEquiv_symm, WittVector.mapEquiv_apply, WittVector.mapEquiv_apply]
-    refine WittVector.ext fun n ↦ Subtype.ext ?_
-    rw [WittVector.map_coeff, WittVector.map_coeff, WittVector.map_coeff]
-    exact (marking_hom_inv Y (g.toRingHom (w.coeff n : uniformTilt p X))).symm.trans
-      (congrArg Y.marking.inv.hom.toRingHom (hg (w.coeff n : uniformTilt p X)))
+        (WittVector.mapEquiv (p := p) (plusEquivOfMarking Y)) :
+          WittVector p (X.pair.tilt (p := p)).plus →+*
+            WittVector p (Y.pair.tilt (p := p)).plus) := by
+    rw [RingEquiv.toRingHom_trans, WittVector.mapEquiv_symm, WittVector.toRingHom_mapEquiv,
+      WittVector.toRingHom_mapEquiv, ← WittVector.map_comp]
+    refine congrArg WittVector.map (RingHom.ext fun a ↦ Subtype.ext ?_)
+    exact (ConcreteCategory.congr_hom ((Iso.eq_comp_inv _).mpr hg) (a : uniformTilt p X)).trans
+      (ConcreteCategory.comp_apply _ _ _)
   rw [h, primitiveIdeal_eq_comap, primitiveIdeal_eq_comap]
   exact map_symm_trans_eq_iff _ _ _ _
 
@@ -418,23 +393,17 @@ equal**, when `R` is nonzero. -/
 theorem nonempty_hom_iff :
     Nonempty (X ⟶ Y) ↔ X.primitiveIdeal = Y.primitiveIdeal := by
   refine ⟨fun ⟨f⟩ ↦ ?_, fun h ↦ ?_⟩
-  · refine (map_ker_tiltTheta_eq_iff (f.hom.tilt (p := p)) fun a ↦ ?_).mp
+  · exact (map_ker_tiltTheta_eq_iff _ f.ofHom_tilt_comp_marking_hom).mp
       (f.hom.map_ker_tiltTheta (p := p))
-    have h := congrArg (fun φ ↦ φ.hom.toRingHom a) f.ofHom_tilt_comp_marking_hom
-    simpa only [HuberPairCat.hom_comp, HuberPairCat.hom_ofHom, Pair.Hom.toRingHom_comp,
-      RingHom.comp_apply] using h
   · let g := (X.marking.hom ≫ Y.marking.inv).hom
-    have hg : ∀ a, Y.marking.hom.hom.toRingHom (g.toRingHom a) =
-        X.marking.hom.hom.toRingHom a := fun a ↦ by
-      simp only [g, HuberPairCat.hom_comp, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
-      exact marking_inv_hom Y _
+    have hg : HuberPairCat.ofHom g ≫ Y.marking.hom = X.marking.hom := by
+      rw [HuberPairCat.ofHom_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
     have hmap := (map_ker_tiltTheta_eq_iff g hg).mpr h
     obtain ⟨f, hf⟩ := (Pair.Hom.exists_tilt_eq_iff (p := p)
       (X.pair.isRingOfIntegralElements.exists_natCast_dvd_sub_pow (p := p))
       (Y.pair.isRingOfIntegralElements.exists_natCast_dvd_sub_pow (p := p)) g).mpr
       (Ideal.map_le_iff_le_comap.mp hmap.le)
-    refine ⟨⟨f, ?_⟩⟩
-    rw [hf, HuberPairCat.ofHom_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    exact ⟨⟨f, hf ▸ hg⟩⟩
 
 /-- **Two marked untilts are isomorphic exactly when their primitive ideals are equal**, when `R`
 is nonzero. The isomorphism is then unique, by `subsingleton_hom`. -/
@@ -443,7 +412,7 @@ theorem nonempty_iso_iff :
   refine ⟨fun ⟨e⟩ ↦ nonempty_hom_iff.mp ⟨e.hom⟩, fun h ↦ ?_⟩
   obtain ⟨f⟩ := nonempty_hom_iff.mpr h
   obtain ⟨g⟩ := nonempty_hom_iff.mpr h.symm
-  exact ⟨⟨f, g, Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
+  exact ⟨iso_of_both_ways f g⟩
 
 end PrimitiveIdeal
 
@@ -471,11 +440,8 @@ variable {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTop
 @[simp]
 theorem primitiveIdeal_ofPrimitive (ξ : WittVector p P.plus) [hξ : Fact ξ.IsPrimitive] :
     (ofPrimitive ξ).primitiveIdeal = Ideal.span {ξ} := by
-  have : Nontrivial (untilt p P (Ideal.span {ξ})) := by
-    have : Nontrivial (uniformTilt p (untilt p P (Ideal.span {ξ}))) :=
-      (untilt.tiltPairHom (p := p) (P := P) (ξ := ξ)).toRingHom.domain_nontrivial
-    refine (subsingleton_or_nontrivial _).resolve_left fun _ ↦ ?_
-    exact false_of_nontrivial_of_subsingleton (uniformTilt p (untilt p P (Ideal.span {ξ})))
+  have : Nontrivial (untilt p P (Ideal.span {ξ})) :=
+    instNontrivialCarrier (ofPrimitive ξ)
   have h : (ofPrimitive ξ).marking.inv.hom = untilt.tiltPairHomSymm (p := p) (ξ := ξ) :=
     HuberPairCat.hom_ofHom _
   rw [primitiveIdeal_def, RingHom.comap_ker,
@@ -498,29 +464,27 @@ by a primitive element (Scholze–Weinstein, *Berkeley lectures*, Lemma 6.2.8). 
 noncomputable def isomorphismClassesEquiv :
     Quotient (isIsomorphicSetoid (MarkedUntilt p P)) ≃
       {J : Ideal (WittVector p P.plus) // ∃ ξ, ξ.IsPrimitive ∧ J = Ideal.span {ξ}} :=
-  Equiv.ofBijective
-    (Quotient.lift (fun X ↦ ⟨X.primitiveIdeal, X.exists_isPrimitive_primitiveIdeal_eq_span⟩)
-      fun _ _ h ↦ Subtype.ext (nonempty_iso_iff.mp h))
-    ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ h ↦
-        Quotient.sound (nonempty_iso_iff.mpr (Subtype.ext_iff.mp h)),
+  Setoid.surjectiveKerEqEquiv _
+    ⟨fun X ↦ ⟨X.primitiveIdeal, X.exists_isPrimitive_primitiveIdeal_eq_span⟩,
       fun ⟨_, ξ, hξ, h⟩ ↦
         have : Fact ξ.IsPrimitive := ⟨hξ⟩
-        ⟨Quotient.mk _ (ofPrimitive ξ),
-          Subtype.ext ((primitiveIdeal_ofPrimitive ξ).trans h.symm)⟩⟩
+        ⟨ofPrimitive ξ, Subtype.ext ((primitiveIdeal_ofPrimitive ξ).trans h.symm)⟩,
+      Setoid.ext fun _ _ ↦ Subtype.ext_iff.trans nonempty_iso_iff.symm⟩
 
 /-- `isomorphismClassesEquiv` sends the class of `X` to the primitive ideal of `X`. -/
 @[simp]
 theorem coe_isomorphismClassesEquiv_mk (X : MarkedUntilt p P) :
     (isomorphismClassesEquiv p P (Quotient.mk _ X) : Ideal (WittVector p P.plus)) =
       X.primitiveIdeal :=
-  (rfl)
+  congrArg Subtype.val (Setoid.surjectiveKerEqEquiv_apply_mk _ _ X)
 
 /-- The inverse of `isomorphismClassesEquiv` sends `(ξ)` to the class of `ofPrimitive ξ`. -/
 @[simp]
 theorem isomorphismClassesEquiv_symm_span (ξ : WittVector p P.plus) [hξ : Fact ξ.IsPrimitive] :
     (isomorphismClassesEquiv p P).symm ⟨Ideal.span {ξ}, ξ, hξ.out, rfl⟩ =
       Quotient.mk _ (ofPrimitive ξ) :=
-  (Equiv.symm_apply_eq _).mpr <| Subtype.ext (primitiveIdeal_ofPrimitive ξ).symm
+  (Equiv.symm_apply_eq _).mpr <| Subtype.ext
+    ((coe_isomorphismClassesEquiv_mk _).trans (primitiveIdeal_ofPrimitive ξ)).symm
 
 end Classification
 
