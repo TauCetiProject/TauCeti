@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Pullback.MayerVietoris.Basic
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Exact
 import TauCeti.Analysis.CStarAlgebra.Pullback.Unitization
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # The Mayer–Vietoris boundary maps on representatives
@@ -66,7 +66,7 @@ theorem exists_units_map_fstHom_eq_exp {n : Type*} [Fintype n] [DecidableEq n]
   obtain ⟨g, hg⟩ := Matrix.isUnit_exp ((2 * Real.pi * Complex.I) • x)
   rw [← hg]
   exact exists_units_matrix_unitization_map_eq (v := 1) <| by
-    rw [hg, UnitizationKZero.map_starMap_exp_eq_one hx, Units.val_one,
+    rw [hg, map_exp_two_pi_I_smul_eq_one hx, Units.val_one,
       Matrix.map_one _ (map_zero _) (map_one _)]
 
 /-- **The boundary map `∂₀` on representatives.** Let `e` be a projection over `C⁺`, let `x` be a
@@ -111,8 +111,7 @@ theorem exists_isStarProjection_map_fstHom_eq {n m : Type*} [Fintype n] [Decidab
   refine exists_isStarProjection_matrix_unitization_map_eq
     (IsStarProjection.fromBlocks_one_zero.isMurrayVonNeumannEquivalent_mul_mul_star
       hW).isStarProjection_right IsStarProjection.fromBlocks_one_zero ?_
-  rw [UnitizationKOne.map_mul_fromBlocks_mul_star
-    (UnitizationKOne.mem_unitary_of_map_starMap_eq_fromBlocks hW hWu) hWu]
+  rw [map_mul_fromBlocks_mul_star (mem_unitary_of_map_eq_fromBlocks hW hWu) hWu]
   simp [fromBlocks_map, Matrix.map_one]
 
 /-- **The boundary map `∂₁` on representatives.** Let `W` be a unitary over `A⁺` which lifts
@@ -135,7 +134,7 @@ theorem coe_indexBoundary (hφ : Function.Surjective φ) {y : Additive (Unitizat
           (1 : Matrix (Fin k) (Fin k) (Unitization ℂ (CStarPullback φ ψ))) (.one _)) := by
   have hι := TwoSidedIdeal.starAlgHom_injective (TwoSidedIdeal.ker φ)
   have h := φ.exact_starAlgHom_ker
-  have hu := UnitizationKOne.mem_unitary_of_map_starMap_eq_fromBlocks hW hWu
+  have hu := mem_unitary_of_map_eq_fromBlocks hW hWu
   -- `W diag(1, 0) W⋆` is scalar modulo `ker φ`, so it is the image of a projection `E`.
   obtain ⟨E, hE, hEW⟩ := UnitizationKOne.exists_isStarProjection_map_eq_of_map_eq_map_algebraMap
     hι h (hP.matrix_map (starMap (fstHom φ ψ))) (N := fromBlocks 1 0 0 0)
