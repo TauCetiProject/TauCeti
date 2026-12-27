@@ -17,7 +17,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 # Semisimple vector-valued Laurent expansions at a cusp
 
 For a vector-valued function satisfying the cusp translation law, the chosen product
-coordinates give scalar components (eigenbasis components when the index type is finite). Multiplying the `j`-th component by `exp (-2π i r_j τ / w)`, where
+coordinates give scalar components (eigenbasis components when the index type is finite).
+Multiplying the `j`-th component by `exp (-2π i r_j τ / w)`, where
 `r_j` is its normalized logarithmic shift and `w` is the cusp width, gives a periodic gauge.
 If the component is holomorphic sufficiently high in the upper half-plane and the gauge
 has exponential growth there, its descended cusp function is meromorphic at zero and its
