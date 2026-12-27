@@ -20,9 +20,13 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
--- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof, and the
--- splitting of a module over a finite product of rings (`TensorProduct.equivPiOfBijective`) only
--- in the proof of `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
+-- Non-public: flat extension of vectors cut out by finitely many linear maps
+-- (`TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero`) is used only in the proof
+-- of `Representation.mem_range_lTensor_subtype_of_finite`.
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+-- Non-public: the splitting of a module over a finite product of rings
+-- (`TensorProduct.equivPiOfBijective`) is used only in the proof of
+-- `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
@@ -425,25 +429,13 @@ theorem mem_range_lTensor_subtype_of_finite [Module.Flat R A] (ρ : Representati
     (hxQ : x ∈ LinearMap.range (Q.subtype.lTensor A)) (hx : ∀ t ∈ T, baseChange A ρ t x = x) :
     x ∈ LinearMap.range (P.subtype.lTensor A) := by
   have : Finite T := hT
-  obtain ⟨y, rfl⟩ := hxQ
-  -- The vectors of `Q` fixed by `T` are the kernel of `defect`, and flatness preserves kernels.
-  let defect : Q →ₗ[R] T → V := LinearMap.pi fun t ↦ (ρ t - LinearMap.id) ∘ₗ Q.subtype
-  have hy : y ∈ LinearMap.ker (defect.lTensor A) := by
-    have h := TensorProduct.lTensor_pi_eq_tmul_iff
-      (fun t : T ↦ (ρ t - LinearMap.id) ∘ₗ Q.subtype) y (0 : A) (0 : T → V)
-    rw [zero_tmul] at h
-    refine LinearMap.mem_ker.2 (h.2 fun t ↦ ?_)
-    have ht := hx t t.property
-    rw [baseChange_apply, LinearMap.baseChange_eq_lTensor] at ht
-    simp [LinearMap.lTensor_comp_apply, LinearMap.lTensor_sub, ht]
-  have hker : LinearMap.ker defect ≤ P.comap Q.subtype := fun v hv ↦
-    hP v v.property fun t ht ↦ sub_eq_zero.1 (congrFun hv ⟨t, ht⟩)
-  rw [LinearMap.exact_iff.1
-    (Module.Flat.lTensor_exact A (LinearMap.exact_subtype_ker_map defect))] at hy
-  obtain ⟨z, rfl⟩ := hy
-  refine ⟨(Q.subtype.restrict hker).lTensor A z, ?_⟩
-  rw [← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply]
-  rfl
+  refine TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero
+    (fun t : T ↦ ρ t - LinearMap.id)
+    (fun v hv h ↦ hP v hv fun t ht ↦ by simpa [sub_eq_zero] using h ⟨t, ht⟩) hxQ fun t ↦ ?_
+  have ht := hx t t.property
+  rw [baseChange_apply, LinearMap.baseChange_eq_lTensor] at ht
+  rw [LinearMap.lTensor_sub, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply, ht,
+    sub_self]
 
 /-- If membership in a submodule is characterized by fixedness under a finitely generated monoid
 action, then after flat scalar extension to a possibly noncommutative algebra, the range of the
@@ -459,7 +451,8 @@ theorem mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg [Module.Flat R A] [
   · obtain ⟨T, hT, hfinite⟩ := Monoid.fg_iff.mp (inferInstance : Monoid.FG G)
     exact ρ.mem_range_lTensor_subtype_of_finite (Q := ⊤) hfinite
       (fun v _ hv ↦ (hP v).2 ((ρ.fixed_iff_of_closure_eq_top hT v).1 fun g ↦ hv g g.property))
-      (LinearMap.lTensor_surjective A (fun v ↦ ⟨⟨v, Submodule.mem_top⟩, rfl⟩) x) fun t _ ↦ hx t
+      (LinearMap.lTensor_surjective A (LinearMap.range_eq_top.1 (Submodule.range_subtype ⊤)) x)
+      fun t _ ↦ hx t
 
 end FixedVectors
 
@@ -526,7 +519,7 @@ theorem invariantsBaseChangeMap_bijective_of_finite (ρ : Representation R G V) 
     Function.Bijective (ρ.invariantsBaseChangeMap (A := A)) := by
   refine ⟨ρ.invariantsBaseChangeMap_injective, fun y ↦ ?_⟩
   obtain ⟨x, hx⟩ := ρ.mem_range_lTensor_subtype_of_finite (Q := ⊤) hT (fun v _ ↦ h v)
-    (LinearMap.lTensor_surjective A (fun v ↦ ⟨⟨v, Submodule.mem_top⟩, rfl⟩) (y : A ⊗[R] V))
+    (LinearMap.lTensor_surjective A (LinearMap.range_eq_top.1 (Submodule.range_subtype ⊤)) y.val)
     fun t _ ↦ (mem_invariants _ _).1 y.property t
   exact ⟨x, Subtype.ext ((ρ.coe_invariantsBaseChangeMap x).trans hx)⟩
 
@@ -536,7 +529,7 @@ theorem invariantsBaseChangeMap_bijective [Monoid.FG G] (ρ : Representation R G
     Function.Bijective (ρ.invariantsBaseChangeMap (A := A)) := by
   obtain ⟨T, hT, hfinite⟩ := Monoid.fg_iff.mp (inferInstance : Monoid.FG G)
   exact ρ.invariantsBaseChangeMap_bijective_of_finite hfinite fun v hv ↦
-    (ρ.fixed_iff_of_closure_eq_top hT v).1 fun g ↦ hv g g.property
+    (mem_invariants _ _).2 ((ρ.fixed_iff_of_closure_eq_top hT v).1 fun g ↦ hv g g.property)
 
 /-- For a flat extension of commutative rings `R → A` and a group `G` finitely generated as a
 monoid, the canonical comparison identifies the scalar extension of the invariant submodule

@@ -116,10 +116,11 @@ theorem invariantsBaseChangeMap_surjective_of_compactSpace [CompactSpace G] :
   have := Subgroup.quotient_finite_of_isOpen W hW
   -- A vector fixed by `W` and by representatives of the finitely many cosets of `W` is invariant.
   obtain ⟨y, hy⟩ := ρ.mem_range_lTensor_subtype_of_finite (P := ρ.invariants)
-    (Set.finite_range (Quotient.out : G ⧸ W → G)) (fun v hv h g ↦ by
+    (Set.finite_range (Quotient.out : G ⧸ W → G)) (fun v hv h ↦ (mem_invariants _ _).2 fun g ↦ by
       obtain ⟨w, hw⟩ := QuotientGroup.mk_out_eq_mul W g
       have hg : ρ (g * w) v = v := hw ▸ h _ ⟨(g : G ⧸ W), rfl⟩
-      rwa [map_mul, mul_apply_eq_comp, show ρ w v = v from hv w] at hg)
+      have hwv : ρ w v = v := by simpa using (mem_invariants _ _).1 hv w
+      rwa [map_mul, mul_apply_eq_comp, hwv] at hg)
     hx fun t _ ↦ (mem_invariants _ _).1 x.property t
   exact ⟨y, Subtype.ext ((ρ.coe_invariantsBaseChangeMap y).trans hy)⟩
 
