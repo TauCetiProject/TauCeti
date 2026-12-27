@@ -249,8 +249,8 @@ variable {E F G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   [NormedAddCommGroup V] {Ω : Opens E} {n : ℕ∞}
 
-/-- Precompose a distribution with the inverse of the pointwise linear equivalence defining
-the comass, giving a distribution on `G`-valued test functions. -/
+/-- Precompose a distribution on `F`-valued test functions with a smooth field of inverse
+linear equivalences, giving a distribution on `G`-valued test functions. -/
 def mapLinearEquivField [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
     (𝓓^{n}(Ω, F) →L[ℝ] V) →L[ℝ] (𝓓^{n}(Ω, G) →L[ℝ] V) :=
