@@ -45,6 +45,8 @@ depends only on `art_E(s)` and not on the finite idele `s`.
 
 * `TauCeti.Shimura.reciprocity_finite_action`: there is exactly one action of `G_E^ab` on
   `Sh_K(T, h)` in which `art_E(s)` acts by `r_h(s)`, and an open subgroup acts trivially.
+* `TauCeti.Shimura.torusGaloisAction_eq_translationHom`: `σ` acts as the translation by any
+  representative of its image under the reciprocity homomorphism.
 * `TauCeti.Shimura.torusGaloisAction_absoluteGlobalArtinMap_mk`: the action in terms of full ideles.
 * `TauCeti.Shimura.finite_range_torusGaloisAction`: the action factors through a finite group.
 * `TauCeti.Shimura.levelMap_torusGaloisAction`,
@@ -121,6 +123,15 @@ def torusGaloisAction (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelic
     (torusReciprocity T h).toMonoidHom
 
 variable (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints))
+
+/-- **The reciprocity action through the reciprocity homomorphism.** If `g ∈ T(𝔸_f)` represents the
+image of `σ` under `G_E^ab → T(𝔸_f) / closure(T(ℚ))`, then `σ` acts on `Sh_K(T, h)` as the
+translation by `g`. -/
+theorem torusGaloisAction_eq_translationHom {σ : Field.absoluteGaloisGroupAbelianization E}
+    {g : (PureDatum.ofTorus T h).FiniteAdelicPoints}
+    (hg : torusReciprocity T h σ = (g : _ ⧸ _)) :
+    torusGaloisAction hK σ = AnalyticPoints.translationHom K g := by
+  simp [torusGaloisAction, hg]
 
 /-- The element `art_E(s)` sends `[x, a]_K` to `[x, r_h(s) a]_K`. -/
 @[simp]

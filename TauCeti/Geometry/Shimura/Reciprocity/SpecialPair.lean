@@ -40,6 +40,8 @@ depends only on the point `[h, a]_K` of `Sh_K(G, X)`.
 
 ## Main results
 
+* `TauCeti.Shimura.PureDatum.SpecialPair.galoisConj_eq_mk`: the conjugate in terms of the
+  reciprocity homomorphism of `(T, h)`.
 * `TauCeti.Shimura.PureDatum.SpecialPair.galoisConj_finiteIdeleArtinMap`: the reciprocity law.
 * `TauCeti.Shimura.PureDatum.SpecialPair.mk_finiteIdelicReflexNorm_mul_eq`: independence of the
   idele.
@@ -121,6 +123,14 @@ subgroup `K` of `G(𝔸_f)`: the image of `σ[h, 1]` under the map `Sh_{K_a}(T, 
 def galoisConj (σ : Field.absoluteGaloisGroupAbelianization E) (a : D.FiniteAdelicPoints) :
     AnalyticPoints D K :=
   P.torusMap K a (torusGaloisAction (P.isOpen_torusLevel hK a) σ (.mk _ default 1))
+
+/-- **Conjugation through the reciprocity homomorphism.** If `g ∈ T(𝔸_f)` represents the image of `σ`
+under `G_E^ab → T(𝔸_f) / closure(T(ℚ))`, then `σ[h, a]_K = [h, i(g) a]_K`. -/
+theorem galoisConj_eq_mk {σ : Field.absoluteGaloisGroupAbelianization E}
+    {g : P.datum.FiniteAdelicPoints} (hg : torusReciprocity P.torus P.lift σ = (g : _ ⧸ _))
+    (a : D.FiniteAdelicPoints) :
+    P.galoisConj hK σ a = .mk K P.point (P.inclusion.mapFiniteAdelicPoints g * a) := by
+  simp [galoisConj, torusGaloisAction_eq_translationHom _ hg]
 
 /-- **The reciprocity law at a special point**: `art_E(s)[h, a]_K = [h, i(r_h(s)) a]_K`. -/
 @[simp]
