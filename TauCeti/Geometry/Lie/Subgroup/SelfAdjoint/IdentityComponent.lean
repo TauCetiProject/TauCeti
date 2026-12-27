@@ -72,10 +72,10 @@ theorem ambientConnectedComponentOfOne_inf_unitarySubgroup (hstar : ∀ g ∈ G,
     rw [TauCeti.cartanHomeomorph_symm_apply_fst] at h
     exact mem_inf.2 ⟨h, TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2
       g.polarUnitary.property⟩
-  have h := (hf.continuousOn.mapsTo_connectedComponentIn G.one_mem).mono_right
-    (connectedComponentIn_mono _ (Set.mapsTo_iff_image_subset.1 hfG))
-  rw [hf1 (one_mem _), ← coe_ambientConnectedComponentOfOne,
-    ← coe_ambientConnectedComponentOfOne] at h
-  simpa only [hf1 (mem_inf.1 hk).2, SetLike.mem_coe] using h (mem_inf.1 hk).1
+  have h := mem_ambientConnectedComponentOfOne_of_continuous
+    (X := G.ambientConnectedComponentOfOne) (f := fun g ↦ f g) (hf.comp continuous_subtypeVal)
+    (fun g ↦ hfG (ambientConnectedComponentOfOne_le _ g.property)) (x₀ := 1) (hf1 (one_mem _))
+    ⟨k, (mem_inf.1 hk).1⟩
+  rwa [hf1 (mem_inf.1 hk).2] at h
 
 end Subgroup

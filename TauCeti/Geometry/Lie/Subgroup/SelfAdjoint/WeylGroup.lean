@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
-public import TauCeti.LinearAlgebra.BilinearForm.Coroot.ReflectionGroup
 import TauCeti.Analysis.InnerProductSpace.Projection.FixedPoint
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RegularCentralizer
+import TauCeti.LinearAlgebra.BilinearForm.Coroot.ReflectionGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -43,8 +43,6 @@ and `H` is regular, so
 
 ## Main results
 
-* `Subgroup.restrictedWeylGroup_eq_reflectionGroup`: `W(Σ)` is the group
-  `LinearMap.BilinForm.reflectionGroup` of the restricted roots.
 * `Subgroup.IsMaximalAbelianSymmetric.finite_restrictedWeylGroup`: `W(Σ)` is finite.
 * `Subgroup.IsMaximalAbelianSymmetric.comp_restrictedWeylGroup_mem_restrictedRoots_iff` and
   `Subgroup.IsMaximalAbelianSymmetric.isRegularElement_restrictedWeylGroup_apply`: `W(Σ)` permutes
@@ -83,21 +81,6 @@ namespace Subgroup
 variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
   {𝔞 : Submodule ℝ (Matrix m m ℝ)}
 
-/-- **The restricted Weyl group is the reflection group of the restricted roots**, for the trace
-form on `𝔞`. -/
-theorem restrictedWeylGroup_eq_reflectionGroup (G : Subgroup (GL m ℝ))
-    (𝔞 : Submodule ℝ (Matrix m m ℝ)) : G.restrictedWeylGroup 𝔞 =
-      LinearMap.BilinForm.reflectionGroup (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic
-        (G.restrictedRoots 𝔞) := by
-  refine le_antisymm (restrictedWeylGroup_le_iff.2 ?_)
-    (LinearMap.BilinForm.reflectionGroup_le_iff.2 fun μ hμ hμR ↦ ?_)
-  · rintro μ hμ ⟨Z, hZ, hZ0, hZμ⟩
-    exact LinearMap.BilinForm.reflection_mem_reflectionGroup hμ (mem_restrictedRoots_iff_exists.2
-      ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩)
-  · obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμR
-    obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-    exact reflection_mem_restrictedWeylGroup hμ hZG hZ0 hZμ
-
 namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
@@ -110,7 +93,7 @@ transposition: it is determined by its permutation of the finitely many restrict
 theorem finite_restrictedWeylGroup
     (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) :
     Finite (G.restrictedWeylGroup 𝔞) := by
-  rw [restrictedWeylGroup_eq_reflectionGroup]
+  rw [restrictedWeylGroup_def]
   refine LinearMap.BilinForm.finite_reflectionGroup (G.finite_restrictedRoots 𝔞)
     fun γ hγ hγ0 δ hδ ↦ ?_
   -- The reflection in `γ` is the action of an element of `N_K(𝔞)`, which permutes the roots.
@@ -159,7 +142,7 @@ theorem exists_mem_restrictedWeylGroup_forall_pos_iff
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hγ0,
         fun _ ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero
           (TauCeti.isSymm_reTraceForm ℝ m m),
-        ⟨_, (restrictedWeylGroup_eq_reflectionGroup G 𝔞).ge
+        ⟨_, (restrictedWeylGroup_def G 𝔞).ge
           (LinearMap.BilinForm.reflection_mem_reflectionGroup hγ0 hγ)⟩, by simp⟩) y x
   have hreg := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra

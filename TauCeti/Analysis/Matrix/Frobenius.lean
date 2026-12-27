@@ -1096,6 +1096,7 @@ theorem posDef_reTraceForm_restrict (t : Submodule ℝ (Matrix m n 𝕜)) :
   posDef_reTraceForm 𝕜 m n X (Submodule.coe_eq_zero.not.mpr hX)
 
 /-- Unitary conjugation preserves `Re tr(X Yᴴ)`. -/
+@[simp↓]
 theorem reTraceForm_unitary_conj [DecidableEq n] (U : unitaryGroup n 𝕜) (X Y : Matrix n n 𝕜) :
     reTraceForm 𝕜 n n ((U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ)
       ((U : Matrix n n 𝕜) * Y * (U : Matrix n n 𝕜)ᴴ) = reTraceForm 𝕜 n n X Y := by
