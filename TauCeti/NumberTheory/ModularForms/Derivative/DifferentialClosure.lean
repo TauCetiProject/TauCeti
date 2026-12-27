@@ -61,17 +61,21 @@ def normalizedDifferentialClosure (A : Subalgebra ℂ (ℍ → ℂ)) :
     Subalgebra ℂ (ℍ → ℂ) :=
   sInf {B | A ≤ B ∧ IsNormalizedDerivativeClosed B}
 
+/-- Every element of an algebra belongs to its normalized differential closure. -/
 theorem le_normalizedDifferentialClosure (A : Subalgebra ℂ (ℍ → ℂ)) :
     A ≤ normalizedDifferentialClosure A := by
   intro f hf
   rw [normalizedDifferentialClosure, Algebra.mem_sInf]
   exact fun B hB ↦ hB.1 hf
 
+/-- The normalized differential closure is contained in every `D`-closed algebra containing the
+original algebra. -/
 theorem normalizedDifferentialClosure_minimal (A B : Subalgebra ℂ (ℍ → ℂ))
     (hAB : A ≤ B) (hB : IsNormalizedDerivativeClosed B) :
     normalizedDifferentialClosure A ≤ B :=
   sInf_le ⟨hAB, hB⟩
 
+/-- The normalized differential closure is itself closed under the normalized derivative. -/
 theorem isNormalizedDerivativeClosed_normalizedDifferentialClosure
     (A : Subalgebra ℂ (ℍ → ℂ)) :
     IsNormalizedDerivativeClosed (normalizedDifferentialClosure A) := by
@@ -111,6 +115,8 @@ theorem IsThetaQClosed.mem {A : Subalgebra ℂ (ℍ → ℂ)} (hA : IsThetaQClos
     {f : ℍ → ℂ} (hf : f ∈ A) : thetaQ f ∈ A :=
   isThetaQClosed_iff.mp hA f hf
 
+/-- Closure under the period-two operator `thetaQ` is equivalent to closure under the normalized
+derivative `D`. -/
 theorem isThetaQClosed_iff_isNormalizedDerivativeClosed (A : Subalgebra ℂ (ℍ → ℂ)) :
     IsThetaQClosed A ↔ IsNormalizedDerivativeClosed A := by
   constructor
@@ -122,15 +128,22 @@ theorem isThetaQClosed_iff_isNormalizedDerivativeClosed (A : Subalgebra ℂ (ℍ
     rw [thetaQ_eq_two_smul_normalizedDerivOfComplex]
     exact A.smul_mem (h.mem hf) (2 : ℂ)
 
+/-- The period-two derivative satisfies `θ_q Δ = 2 E₂ Δ`. The factor `2` comes from the
+period-two normalization; the cited source instead prints `θΔ = E₂Δ`. -/
 theorem thetaQ_discriminant : thetaQ discriminant = (2 : ℂ) • (E2 * discriminant) := by
   rw [thetaQ_eq_two_smul_normalizedDerivOfComplex,
     ModularForm.normalizedDerivOfComplex_discriminant]
 
+/-- Multiplying `f Δ ^ m` by `Δ⁻¹ ^ m` recovers `f`. -/
+theorem mul_discriminant_pow_mul_inv_discriminant_pow (f : ℍ → ℂ) (m : ℕ) :
+    (f * discriminant ^ m) * (discriminant⁻¹) ^ m = f := by
+  ext τ
+  simp [discriminant_ne_zero τ]
+
 /-- Multiplying `E₂ Δ` by `Δ⁻¹` recovers `E₂`. -/
 theorem E2_mul_discriminant_mul_inv :
     E2 * discriminant * discriminant⁻¹ = E2 := by
-  ext τ
-  simp [discriminant_ne_zero τ]
+  simpa using mul_discriminant_pow_mul_inv_discriminant_pow E2 1
 
 /-- A normalized-derivative-closed algebra containing `Δ` and `Δ⁻¹` contains `E₂`. -/
 theorem E2_mem_of_isNormalizedDerivativeClosed

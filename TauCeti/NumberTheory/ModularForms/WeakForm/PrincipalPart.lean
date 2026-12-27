@@ -12,7 +12,8 @@ public import TauCeti.LinearAlgebra.LinearMap.Fiber
 /-!
 # Inclusive principal maps on scalar weak forms
 
-The carrier uses the existing `IsWeakForm Γ k` predicate and its linear closure API. When the
+The carrier is `TauCeti.weakFormCarrier` from `WeakForm.Basic`, built from the existing
+`IsWeakForm Γ k` predicate and its linear closure API. When the
 strict level of Γ is positive, in particular for finite-index Γ, the cusp function at that level is
 the actual cusp germ, and it is meromorphic. At strict level `0` the cusp function is constant near
 `0` and carries no information about the behaviour at `i∞`.

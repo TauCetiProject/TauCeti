@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -441,18 +442,14 @@ theorem sq_smul_smul_eq_vadd_S_smul_vadd (g : SL(2, ℤ)) (hc : g 1 0 ≠ 0) (τ
 /-- The lower-left entry of `(S T S⁻¹) ^ r` is `-r`. -/
 theorem STS_inv_pow_apply_one_zero (r : ℕ) :
     ((S * T * S⁻¹ : SL(2, ℤ)) ^ r) 1 0 = -(r : ℤ) := by
-  rw [conj_pow, ← zpow_natCast]
-  simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-    Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-  norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+  rw [conj_pow, ← zpow_natCast, Matrix.SpecialLinearGroup.coe_conj_T_zpow]
+  simp [ModularGroup.coe_S]
 
 /-- The lower-right entry of `(S T S⁻¹) ^ r` is `1`. -/
 theorem STS_inv_pow_apply_one_one (r : ℕ) :
     ((S * T * S⁻¹ : SL(2, ℤ)) ^ r) 1 1 = 1 := by
-  rw [conj_pow, ← zpow_natCast]
-  simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-    Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-  norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+  rw [conj_pow, ← zpow_natCast, Matrix.SpecialLinearGroup.coe_conj_T_zpow]
+  simp [ModularGroup.coe_S]
 
 open Matrix.SpecialLinearGroup in
 /-- The automorphy factor of `(S T S⁻¹) ^ r` at `z` is `-r z + 1`. -/

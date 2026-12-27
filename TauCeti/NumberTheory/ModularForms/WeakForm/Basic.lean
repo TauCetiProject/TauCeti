@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import Mathlib.Algebra.GradedMonoid
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
@@ -53,6 +52,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 ## Main declarations
 
 * `TauCeti.IsWeakForm`: the predicate.
+* `TauCeti.weakFormCarrier`: the submodule of weak forms of a fixed integral weight; its
+  `SetLike.GradedMonoid` instance gives the graded multiplication of weak forms.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
   `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`, `TauCeti.IsWeakForm.aeval`: closure
   properties.
@@ -61,6 +62,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   suffices; `TauCeti.IsWeakForm.adjoinNegOne`: in even weight, a weak form on `Γ` is one on `±Γ`.
 * `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`;
   `TauCeti.IsWeakForm.slash_of_normal`: on a normal subgroup, a weak form on `Γ` itself.
+* `TauCeti.IsWeakForm.apply_T_zpow_smul`: translation invariance for every power of `T` that
+  belongs to the subgroup.
 * `TauCeti.IsWeakForm.Gamma_of_isCongruenceSubgroup`: a weak form on a congruence subgroup and on a
   subgroup containing every conjugate of `T ^ N` is a weak form on `Γ(N)`.
 * `ModularFormClass.isWeakForm`, `TauCeti.exists_modularForm_coe_eq_iff`: modular forms are the

@@ -757,11 +757,8 @@ theorem exists_mem_lowerLeft_ne_zero [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ] :
   have hu : mapGL ℝ u ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) := ⟨u, rfl⟩
   obtain ⟨n, hn, _, hmem⟩ := Γ.exists_pow_mem_of_relIndex_ne_zero Γ.relIndex_ne_zero hu
   refine ⟨mapGL ℝ u ^ n, hmem, ?_⟩
-  have hp : u ^ n = S * T ^ n * S⁻¹ := by simp [u, conj_pow]
-  have he : (u ^ n : SL(2, ℤ)) 1 0 = -(n : ℤ) := by
-    rw [hp, ← zpow_natCast]
-    simp only [coe_mul, ModularGroup.S_inv, coe_neg, coe_S, coe_T_zpow]
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+  have he : (u ^ n : SL(2, ℤ)) 1 0 = -(n : ℤ) :=
+    ModularGroup.STS_inv_pow_apply_one_zero n
   rw [← map_pow, mapGL_coe_matrix, map_apply_coe]
   simp only [Matrix.map_apply, he]
   simp [algebraMap_int_eq, hn.ne']
