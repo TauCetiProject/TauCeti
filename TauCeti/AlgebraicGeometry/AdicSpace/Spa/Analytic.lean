@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Valuation.SpanPow
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedHomeomorph
@@ -442,14 +441,9 @@ theorem spaAnalytic_subset_biUnion_rationalSubset (Aplus : Subring A) (T : Finse
     fun h ↦ hvAnalytic (Submodule.isOpen_mono h hT)
   obtain ⟨a, ha, haSupp⟩ := Set.not_subset.mp hnot
   have ha0 := (mem_supp_iff_valuation_eq_zero v a).not.mp haSupp
-  obtain ⟨t, htT, ht0, hmax⟩ :=
-    Valuation.exists_mem_max_restrict_ne_zero (T := T) (Ideal.le_radical ha) ha0
-  refine Set.mem_iUnion₂_of_mem htT
-    ((mem_rationalSubset_iff Aplus T t v).mpr ⟨hvSpa, ?_, ?_⟩)
-  · intro u huT
-    exact (valuation_le_iff v u t).mp (v.valuation.restrict_le_iff.mp (hmax u huT))
-  · intro hzero
-    exact ht0 (by simpa using (valuation_le_iff v t 0).mpr hzero)
+  obtain ⟨t, htT, ht⟩ :=
+    mem_rationalSubset_of_mem_span_of_valuation_ne_zero Aplus hvSpa ha ha0
+  exact Set.mem_iUnion₂_of_mem htT ht
 
 open scoped Classical in
 /-- **A finite rational cover of the analytic locus.** If `T` generates the extended ideal of
