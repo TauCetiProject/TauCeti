@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.CechNerve
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
 
 /-!
 # Base change of Čech nerves
 
-The map of Čech nerves induced by a pullback square is a pullback over the map of bases
-in every degree. The lift is obtained by lifting each vertex along the original square.
+The Čech nerve of the base change of a cover `U ⟶ X` along `X' ⟶ X` is the base change
+of the Čech nerve in each degree. This compares Čech descent data before and after pullback.
+`CategoryTheory.Arrow.isPullback_mapCechNerve_app` gives the pullback square for
+`Arrow.mapCechNerve`.
 -/
 
 public section
@@ -33,18 +35,7 @@ theorem isPullback_mapCechNerve_app (F : f ⟶ g)
     IsPullback ((mapCechNerve F).app (op ⦋n⦌))
       (WidePullback.base (fun _ : Fin (n + 1) ↦ f.hom))
       (WidePullback.base (fun _ : Fin (n + 1) ↦ g.hom)) F.right := by
-  refine IsPullback.mk' (WidePullback.lift_base ..) ?_ ?_
-  · intro T a b hab hbase
-    refine WidePullback.hom_ext _ a b (fun i ↦ h.hom_ext ?_ ?_) hbase
-    · simpa [mapCechNerve, Category.assoc] using
-        congrArg (· ≫ WidePullback.π _ i) hab
-    · simpa [Category.assoc] using hbase
-  · intro T a b hab
-    have w (i : Fin (n + 1)) : (a ≫ WidePullback.π _ i) ≫ g.hom = b ≫ F.right := by
-      simpa [Category.assoc] using hab
-    refine ⟨WidePullback.lift b (fun i ↦ h.lift _ _ (w i)) (fun i ↦ h.lift_snd ..),
-      WidePullback.hom_ext _ _ _ (fun i ↦ ?_) ?_, WidePullback.lift_base ..⟩
-    · simp [mapCechNerve, Category.assoc]
-    · simpa [mapCechNerve, Category.assoc] using hab.symm
+  exact TauCeti.CategoryTheory.Limits.isPullback_widePullback_lift
+    (fun _ : Fin (n + 1) ↦ f.hom) (fun _ ↦ g.hom) F.right (fun _ ↦ F.left) (fun _ ↦ h)
 
 end CategoryTheory.Arrow
