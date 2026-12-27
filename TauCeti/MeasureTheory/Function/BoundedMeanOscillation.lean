@@ -27,20 +27,21 @@ supremum of its mean oscillations over all open balls,
 
 `‖f‖_{BMO} = sup_B ⨍_B ‖f - f_B‖`, where `f_B = ⨍_B f`,
 
-taken in `ℝ≥0∞` (`TauCeti.bmoSeminorm`). A locally integrable `f` has **bounded mean
-oscillation** (`TauCeti.MemBMO`) when this is finite. The seminorm is the supremum of the sharp
-maximal function `f^#` (`TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`) and is homogeneous. On
-a.e. strongly measurable functions it is subadditive; for complete `F` it also ignores constants,
-and when all balls have finite measure it vanishes exactly on the a.e. constant functions
+taken in `ℝ≥0∞` (`TauCeti.bmoSeminorm`). A locally integrable `f` has **bounded mean oscillation**
+(`TauCeti.MemBMO`) when this is finite. The seminorm is the supremum of the sharp maximal function
+`f^#` (`TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`) and is homogeneous. On a.e. strongly
+measurable functions it is subadditive; for complete `F` it also ignores constants, and when all
+balls have finite measure it vanishes exactly on the a.e. constant functions
 (`TauCeti.bmoSeminorm_eq_zero_iff_of_measure_ball_ne_top`); then every exponential average
 `⨍_B exp (ε ‖f - f_B‖)` over a ball of positive finite measure equals `1`. The seminorm satisfies
 `‖f‖_{BMO} ≤ 2 ‖f‖_∞` (`TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top`), so for locally finite `μ` the
 a.e. strongly measurable essentially bounded functions have bounded mean oscillation
-(`MeasureTheory.MemLp.memBMO`). On a seminormed group with a right-invariant measure the seminorm is
-invariant under translation, and on a finite-dimensional real normed space with an additive Haar
-measure it is invariant under dilation (`TauCeti.bmoSeminorm_comp_add_right`,
-`TauCeti.bmoSeminorm_comp_smul`). The John–Nirenberg inequality for functions of bounded mean
-oscillation on `ℝⁿ` is in `TauCeti.MeasureTheory.Integral.JohnNirenberg`.
+(`MeasureTheory.MemLp.memBMO`). On a seminormed additive commutative group with measurable addition
+and a right-invariant measure the seminorm is invariant under translation, and on a
+finite-dimensional real normed space with an additive Haar measure it is invariant under dilation
+(`TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`). The John–Nirenberg
+inequality for functions of bounded mean oscillation on `ℝⁿ` is in
+`TauCeti.MeasureTheory.Integral.JohnNirenberg`.
 
 The **VMO modulus** of `f` is the supremum of its mean oscillations over the balls of radius at
 most `r`,
@@ -88,11 +89,11 @@ following; each statement gives its own:
   that `μ` is finite on compact sets.
 
 In the section `Invariance`, translations are taken for a right-invariant measure on a seminormed
-group with measurable addition, and dilations and linear maps for an additive Haar measure on a
-finite-dimensional real normed space with its Borel σ-algebra, as in the results on closed balls and
-in the section `ConcentricBalls`; the linear maps take values in a complete `F`. The section
-`NestedBalls` is about any measure on a pseudometric space, and its results on dyadic balls assume
-that the measure is doubling.
+additive commutative group with measurable addition, and dilations and linear maps for an additive
+Haar measure on a finite-dimensional real normed space with its Borel σ-algebra, as in the results
+on closed balls and in the section `ConcentricBalls`; the linear maps take values in a complete `F`.
+The section `NestedBalls` is about any measure on a pseudometric space, and its results on dyadic
+balls assume that the measure is doubling.
 
 ## Main declarations
 
@@ -534,9 +535,9 @@ theorem vmoModulus_sub_le (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasu
     (r : ℝ) : vmoModulus (f - g) μ r ≤ vmoModulus f μ r + vmoModulus g μ r := by
   simpa [sub_eq_add_neg] using vmoModulus_add_le hf hg.neg r
 
-/-- Lipschitz postcomposition increases the VMO modulus of an a.e. strongly measurable function by
-at most twice the Lipschitz constant. No normalization of the outer map at zero is needed. The
-target is assumed complete. -/
+/-- Lipschitz postcomposition with Lipschitz constant `K` multiplies the VMO modulus of an a.e.
+strongly measurable function by at most `2 K`. No normalization of the outer map at zero is needed.
+The target is assumed complete. -/
 theorem _root_.LipschitzWith.vmoModulus_comp_le
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     {φ : F → G} {K : ℝ≥0} (hφ : LipschitzWith K φ) (hf : AEStronglyMeasurable f μ) (r : ℝ) :
@@ -559,9 +560,9 @@ theorem _root_.LipschitzWith.vmoModulus_comp_le
       rw [mul_left_comm, ← mul_assoc]
       exact mul_le_mul_right (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c hs) _
 
-/-- Lipschitz postcomposition increases the BMO seminorm of an a.e. strongly measurable function by
-at most twice the Lipschitz constant. No normalization of the outer map at zero is needed. The
-target is assumed complete. -/
+/-- Lipschitz postcomposition with Lipschitz constant `K` multiplies the BMO seminorm of an a.e.
+strongly measurable function by at most `2 K`. No normalization of the outer map at zero is needed.
+The target is assumed complete. -/
 theorem _root_.LipschitzWith.bmoSeminorm_comp_le
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     {φ : F → G} {K : ℝ≥0} (hφ : LipschitzWith K φ) (hf : AEStronglyMeasurable f μ) :
@@ -813,7 +814,8 @@ private theorem bmoSeminorm_comp_of_map_eq_smul {e : X ≃ᵐ Y} (he : μ.map e 
       setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul he ha ha'] at this
     exact this
 
-/-- The BMO seminorm is invariant under translation for a right-invariant measure. -/
+/-- The BMO seminorm is invariant under translation for a right-invariant measure on a seminormed
+additive commutative group with measurable addition. -/
 @[simp]
 theorem bmoSeminorm_comp_add_right {G : Type*} [SeminormedAddCommGroup G] [MeasurableSpace G]
     [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] (f : G → F) (b : G) :
@@ -823,7 +825,8 @@ theorem bmoSeminorm_comp_add_right {G : Type*} [SeminormedAddCommGroup G] [Measu
     (fun c r => ⟨c + b, r, by simp [preimage_add_right_ball]⟩)
     (fun c' r' => ⟨c' - b, r', by simp [preimage_add_right_ball]⟩) f
 
-/-- The VMO modulus is invariant under translation for a right-invariant measure. -/
+/-- The VMO modulus is invariant under translation for a right-invariant measure on a seminormed
+additive commutative group with measurable addition. -/
 @[simp]
 theorem vmoModulus_comp_add_right {G : Type*} [SeminormedAddCommGroup G] [MeasurableSpace G]
     [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] (f : G → F) (b : G) (r : ℝ) :
