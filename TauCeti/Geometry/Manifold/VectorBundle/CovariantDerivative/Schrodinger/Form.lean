@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Module.NegativeDefinite
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
 import TauCeti.MeasureTheory.Function.LpSection.ContinuousHom
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.VectorBundle.Riemannian.OpNorm
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
 /-!
 # The quadratic form of a Schrödinger operator on a vector bundle

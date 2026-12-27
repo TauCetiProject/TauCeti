@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 import TauCeti.Topology.VectorBundle.BundleMap.Hom
-import TauCeti.Topology.VectorBundle.Riemannian.OpNorm
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
 /-!
 # The action of a continuous section of `Hom(E, E')` on `Lᵖ` sections
