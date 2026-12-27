@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
@@ -287,6 +288,7 @@ end Field
 
 section Twist
 
+omit [NeZero m] in
 include hy hgen hm hσ in
 /-- If `a ≠ -1` and `m ≠ 1`, then `y` is not a multiple of `y⁻¹` by a constant of `F`. -/
 private theorem gen_notMem_span_inv_gen (ha : a ≠ -1) (hm1 : m ≠ 1) :
@@ -302,6 +304,9 @@ private theorem gen_notMem_span_inv_gen (ha : a ≠ -1) (hm1 : m ≠ 1) :
     rw [← IsScalarTower.algebraMap_apply, sq]
     nth_rw 1 [← hc]
     rw [Algebra.smul_def, inv_mul_cancel_right₀ hy0]
+  -- In particular `L / K` is finite, so `m ≠ 0`.
+  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top two_ne_zero hy2 hgen
+  have : NeZero m := ⟨hm ▸ Module.finrank_pos.ne'⟩
   -- So `m = 2`, and `a` is a constant, which `σ` both fixes and inverts.
   have hm2 : m = 2 := by
     have hdvd := minpoly.dvd K y (p := .X ^ 2 - .C (algebraMap F K c)) (by simp [hy2])

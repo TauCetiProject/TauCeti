@@ -350,11 +350,18 @@ theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase
     ord_coverReflectionTwistOriginPlace_genericX hgen hy hS hR hnegR hξ hN htrace e hm ht hB] at hX
   omega
 
+omit [IsScalarTower F (W.quadraticTwistOf t 1).toAffine.FunctionField E]
+  [Algebra.IsIntegral (W.quadraticTwistOf t 1).toAffine.FunctionField E] in
 include hB in
 /-- **The reflection twist is unramified over the twisted curve at the point `(O, 1)`.** -/
 theorem ramificationIdx_coverReflectionTwistOriginPlace :
     (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).ramificationIdx
       (W.quadraticTwistOf t 1).toAffine.FunctionField = 1 := by
+  have : IsScalarTower F (W.quadraticTwistOf t 1).toAffine.FunctionField E :=
+    .of_algebraMap_eq fun c ↦ e.injective (by rw [hB, AlgHom.commutes, AlgEquiv.commutes])
+  -- Both are function fields over `F`, so the extension is algebraic.
+  have := (W.quadraticTwistOf t 1).toAffine.isFunctionField.isAlgebraic_of_isFunctionField
+    (isFunctionField_of_algEquiv_coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace e)
   -- The `x`-coordinate has order `-2` both at the origin and at `(O, 1)`.
   have h := Place.ord_algebraMap_restrict F (W.quadraticTwistOf t 1).toAffine.FunctionField
     (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm)
