@@ -189,11 +189,12 @@ theorem PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff {K : T
   refine ⟨fun h ↦ ?_, fun ⟨w, hw, hr⟩ v ↦ ?_⟩
   · -- `b` is orthogonal to the kernel of `M`, along which the function is linear.
     obtain ⟨w, hw⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero M b).2 fun k hk ↦ by
+      have hquad : k ⬝ᵥ M *ᵥ k = 0 := by rw [dotProduct_mulVec, hk, zero_dotProduct]
       by_contra hne
-      have hk' := h (((r + 1) / (k ⬝ᵥ b)) • k)
-      rw [mulVec_smul, smul_dotProduct, dotProduct_smul, dotProduct_smul, dotProduct_mulVec, hk,
-        zero_dotProduct, dotProduct_comm b k, smul_eq_mul, div_mul_cancel₀ _ hne] at hk'
-      simp only [smul_zero, zero_div, sub_zero] at hk'
+      have hbound := h (((r + 1) / (k ⬝ᵥ b)) • k)
+      simp only [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, hquad,
+        mul_zero, zero_div, sub_zero, dotProduct_comm b k] at hbound
+      have hcancel : (r + 1) / (k ⬝ᵥ b) * (k ⬝ᵥ b) = r + 1 := div_mul_cancel₀ _ hne
       linarith
     rw [mulVecLin_apply] at hw
     exact ⟨w, hw, by linarith [h w, hself hw]⟩
