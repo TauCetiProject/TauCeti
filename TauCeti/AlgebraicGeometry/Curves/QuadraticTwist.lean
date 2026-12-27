@@ -216,9 +216,9 @@ private noncomputable def twistFieldEquiv :
   .refl
 
 /-- **The quadratic twist `X^δ` of a curve `X` with an involution `w`** along a sign character `δ`
-of the finite separable extension `M / k`: the regular proper curve over `k` whose function field is the
-quadratic twist of `k(X)` by `w` along `δ` (`quadraticTwistFunctionFieldEquiv`). When `k` is perfect
-and `M / k` is Galois it is characterized by `existsUnique_iso_quadraticTwist`. -/
+of the finite separable extension `M / k`: the regular proper curve over `k` whose function field is
+the quadratic twist of `k(X)` by `w` along `δ` (`quadraticTwistFunctionFieldEquiv`). When `k` is
+perfect and `M / k` is Galois it is characterized by `existsUnique_iso_quadraticTwist`. -/
 noncomputable def quadraticTwist : RegularProperCurveCat k :=
   (twoChartModelFunctor k).obj (op (twistField w hw δ))
 

@@ -21,16 +21,16 @@ integer, and put `S = n • R`, assumed distinct from `-S`, `R` and `-R`. Let `f
 cover function and `L = F(W)(y)`, `y ^ m = f`, the function field of the cyclic cover `C_m`. This
 file constructs `C_m` as a regular proper curve over `F`, with its reflection
 `w(P, Y) = (-P, Y⁻¹)`. If `m` is invertible in `F`, it has the rational point `(O, 1)`, which the
-reflection fixes, and it has genus `m` if moreover `m ∣ n`. If in addition `F` is perfect, then `C_m`
-is smooth and geometrically integral.
+reflection fixes, and it has genus `m` if moreover `m ∣ n`. If in addition `F` is perfect, then
+`C_m` is smooth and geometrically integral.
 
 Suppose moreover that `F` is perfect, that `m` is invertible in `F`, and that `F` contains `ξ + ξ⁻¹`
 for a primitive `N`-th root of unity `ξ` of a finite Galois extension `M / F`, with `N > 2`. The
 *reflection twist* `C_m^δ` is the quadratic twist of `C_m` by `w` along the character `δ` of `M / F`
 recording whether an automorphism fixes or inverts `ξ`. It is a smooth proper geometrically integral
-curve over `F`, of genus `m` if `m ∣ n`, with an isomorphism `φ : C_m^δ ⊗ M ≅ C_m ⊗ M`. On `C_m^δ ⊗
-M` the conjugation by `g` corresponds under `φ` to the conjugation by `g` on `C_m ⊗ M`, preceded by
-`w` if `g` inverts `ξ`. The function field of `C_m^δ` is
+curve over `F`, of genus `m` if `m ∣ n`, with an isomorphism `φ : C_m^δ ⊗ M ≅ C_m ⊗ M`. On
+`C_m^δ ⊗ M` the conjugation by `g` corresponds under `φ` to the conjugation by `g` on `C_m ⊗ M`,
+preceded by `w` if `g` inverts `ξ`. The function field of `C_m^δ` is
 `WeierstrassCurve.Affine.coverReflectionTwist`, and the point `(O, 1)` of `C_m` gives a rational
 point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
 `TauCeti.AlgebraicGeometry.Curves.QuadraticTwist`.
