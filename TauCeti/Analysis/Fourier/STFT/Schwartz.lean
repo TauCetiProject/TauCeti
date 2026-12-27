@@ -17,6 +17,8 @@ import Mathlib.Tactic.Module
 Multiplying the signal and the conjugate window in separate variables produces a
 Schwartz kernel. The STFT, ambiguity and Wigner distributions are its partial Fourier
 transforms in three different coordinates. We use the Hilbert product on phase space.
+With a fixed window the ambiguity function is continuous linear in the signal
+(`TauCeti.TimeFrequencyAnalysis.ambiguitySchwartzRightCLM`).
 -/
 
 public section
@@ -37,14 +39,18 @@ section Kernels
 
 variable [NormedSpace ℝ E]
 
-private def sliceKernel (c : ℝ) (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
+/-- The slice kernel `sliceKernel c f g` as a continuous linear map of `f`. -/
+private def sliceKernelCLM (c : ℝ) (g : 𝓢(E, ℂ)) : 𝓢(E, ℂ) →L[ℂ] 𝓢(Z, ℂ) :=
   compCLMOfContinuousLinearEquiv ℂ ((WithLp.prodContinuousLinearEquiv 2 ℝ E E).trans
-    (c • ContinuousLinearMap.id ℝ E).prodSliceCoords) (prodSMul f (conjCLM g))
+    (c • ContinuousLinearMap.id ℝ E).prodSliceCoords) ∘L prodSMulRightCLM (conjCLM g)
+
+private def sliceKernel (c : ℝ) (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
+  sliceKernelCLM c g f
 
 private theorem sliceKernel_apply (c : ℝ) (f g : 𝓢(E, ℂ)) (x t : E) :
     sliceKernel c f g (WithLp.toLp 2 (x, t)) =
       f (t + c • x) * conj (g (t + c • x - x)) := by
-  simp [sliceKernel, compCLMOfContinuousLinearEquiv_apply, conjCLM_apply]
+  simp [sliceKernel, sliceKernelCLM, compCLMOfContinuousLinearEquiv_apply, conjCLM_apply]
 
 private def wignerKernel (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
   compCLMOfContinuousLinearEquiv ℂ
@@ -94,6 +100,18 @@ theorem ambiguitySchwartz_apply (f g : 𝓢(E, ℂ)) (x ω : E) :
   simp only [Function.comp_apply] at hf hg
   simp only [WithLp.toLp_fst, sliceKernel_apply]
   rw [he, hf, hg]
+
+/-- The Schwartz cross-ambiguity function `f ↦ ambiguitySchwartz f g` with a fixed window `g`, the
+right argument, as a continuous linear map of the signal `f`. -/
+def ambiguitySchwartzRightCLM (g : 𝓢(E, ℂ)) : 𝓢(E, ℂ) →L[ℂ] 𝓢(Z, ℂ) :=
+  partialFourierSnd ∘L sliceKernelCLM 2⁻¹ g
+
+/-- The value of `ambiguitySchwartzRightCLM g` at `f` is `ambiguitySchwartz f g`: both are the
+partial Fourier transform of the kernel `sliceKernel 2⁻¹ f g`. -/
+@[simp]
+theorem ambiguitySchwartzRightCLM_apply (g f : 𝓢(E, ℂ)) :
+    ambiguitySchwartzRightCLM g f = ambiguitySchwartz f g := by
+  rw [ambiguitySchwartzRightCLM, ambiguitySchwartz, sliceKernel, ContinuousLinearMap.comp_apply]
 
 /-- The cross-Wigner distribution in Schwartz space. -/
 def wignerSchwartz (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=

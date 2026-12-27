@@ -20,7 +20,8 @@ import TauCeti.Probability.ProductMeasure
 If every member of a countable family of random variables is identically distributed with a
 random variable that is almost surely equal to a constant, then almost surely every member of the
 family equals that constant, on one event for all indices at once. Likewise, if the common law
-is carried by a set, then almost surely every member of the family takes values in it.
+is carried by a set, then almost surely every member of the family takes values in it. For integer
+variables carried by a coset `c + dℤ`, this places the `n`-th partial sum in `n c + dℤ`.
 
 Two identically distributed variables, possibly defined on different spaces, have equal
 integrals after each is kept only where its norm is at most a common real level `R`. In
@@ -38,12 +39,17 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.finsetSum` — families with the same joint law have identically
+  distributed finite subsums when the selected coordinates are a.e. strongly measurable.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
   each identically distributed with an almost surely constant random variable, is almost surely
   equal to that constant at every index simultaneously.
 * `TauCeti.Probability.ae_forall_mem_of_identDistrib` — a countable family of random variables,
   each identically distributed with a random variable whose law is carried by a set `S`, almost
   surely takes values in `S` at every index simultaneously.
+* `TauCeti.Probability.ae_dvd_sum_range_sub_of_identDistrib` — if the common law of integer
+  random variables is carried by `c + dℤ`, their `n`-th partial sum lies in `n c + dℤ` almost
+  surely.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
 * `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
@@ -54,8 +60,10 @@ sample of an infinite product measure.
   integrable law are almost surely eventually at most their index.
 * `TauCeti.Probability.ae_eventually_forall_lt_norm_le_mul_of_identDistrib` — for variables with a
   common law of finite `p`-th absolute moment, if the prefix length is eventually at most the
-  `p`-th power of a divergent scale, the maximal norm over the prefix divided by that scale tends
-  to zero almost surely.
+  `p`-th power of a divergent scale, then almost surely, for every `ε > 0`, all norms over the
+  prefix are eventually at most `ε` times that scale.
+* `TauCeti.Probability.ae_tendsto_iSup_norm_div_of_identDistrib` — under the same hypotheses, the
+  maximal norm over the prefix divided by that scale tends to zero almost surely.
 * `TauCeti.Probability.ae_tendsto_div_add_one_of_identDistrib` — for real variables with a common
   law of finite `p`-th absolute moment and a normaliser with `n ≤ |a n| ^ p` eventually,
   `X n / a (n + 1)` tends to zero almost surely.
@@ -100,6 +108,18 @@ theorem ae_forall_mem_of_identDistrib {ι : Sort*} [Countable ι] {Ω Ω' Z : Ty
     ∀ᵐ ω ∂P, ∀ i, T i ω ∈ S :=
   ae_all_iff.2 fun i ↦ ae_of_ae_map (hid i).aemeasurable_fst ((hid i).map_eq ▸ ae_iff.2 hS)
 
+/-- If the integer random variables `X i` are identically distributed and the law of `X 0` is
+carried by `c + dℤ`, then `X 0 + ⋯ + X (n - 1)` lies in `n c + dℤ` almost surely. -/
+theorem ae_dvd_sum_range_sub_of_identDistrib {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : ℕ → Ω → ℤ} (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c d : ℤ}
+    (hc : ∀ᵐ k ∂P.map (X 0), d ∣ k - c) (n : ℕ) :
+    ∀ᵐ ω ∂P, d ∣ ∑ i ∈ Finset.range n, X i ω - n * c := by
+  filter_upwards [ae_forall_mem_of_identDistrib hident (S := {k | d ∣ k - c})
+    (ae_iff.1 hc)] with ω hω
+  rw [show ∑ i ∈ Finset.range n, X i ω - n * c = ∑ i ∈ Finset.range n, (X i ω - c) by
+    simp [Finset.sum_sub_distrib]]
+  exact Finset.dvd_sum fun i _ ↦ hω i
+
 open Filter Set
 open scoped ENNReal NNReal
 
@@ -123,7 +143,7 @@ theorem ae_eventually_le_natCast_of_identDistrib {Ω Ω' : Type*}
 section PrefixMaxima
 
 variable {Ω Ω' E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [NormedAddCommGroup E]
-  [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {Q : Measure Ω'}
+  [MeasurableSpace E] [OpensMeasurableSpace E] {P : Measure Ω} {Q : Measure Ω'}
   {X : ℕ → Ω → E} {Y : Ω' → E}
 
 /-- If the prefix length is at most the `p`-th power of a divergent scale, its maximal
@@ -175,6 +195,22 @@ theorem ae_eventually_forall_lt_norm_le_mul_of_identDistrib
   exact ((div_le_iff₀ hδ).1 hle).trans (by
     rw [mul_comm (s n) δ]
     exact mul_le_mul_of_nonneg_right hk.le hs₀)
+
+open scoped Topology in
+/-- If variables have a common law of finite `p`-th absolute moment and the prefix length `m n` is
+eventually at most the `p`-th power of a divergent scale `s n`, then the maximal norm over the
+prefix divided by `s n` tends to `0` almost surely. The maximum over an empty prefix is `0`, and the
+variables may be dependent. -/
+theorem ae_tendsto_iSup_norm_div_of_identDistrib
+    (hX : ∀ i, IdentDistrib (X i) Y P Q) {p : ℝ≥0} (hY : MemLp Y p Q)
+    {m : ℕ → ℕ} {s : ℕ → ℝ} (hs : Tendsto s atTop atTop)
+    (hm : ∀ᶠ n in atTop, (m n : ℝ) ≤ s n ^ (p : ℝ)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ (⨆ i : Fin (m n), ‖X i ω‖) / s n) atTop (𝓝 0) := by
+  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX hY hs hm] with ω hω
+  refine (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_).tendsto_div_nhds_zero
+  filter_upwards [hω ε hε, hs.eventually_ge_atTop 0] with n hn hsn
+  rw [Real.norm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), Real.norm_of_nonneg hsn]
+  exact Real.iSup_le (fun i : Fin (m n) ↦ hn i i.isLt) (by positivity)
 
 end PrefixMaxima
 
@@ -297,6 +333,21 @@ end ConvergenceInProbability
 end TauCeti.Probability
 
 namespace ProbabilityTheory.IdentDistrib
+
+/-- A common joint law gives identically distributed finite subsums. A.e. strong measurability
+of the selected coordinates of the first family suffices, even when addition is not jointly
+measurable on the ambient space. -/
+theorem finsetSum {Ω Ω' ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+    [AddCommMonoid E] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    [ContinuousAdd E] [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω} {ν : Measure Ω'}
+    {X : Ω → ι → E} {Y : Ω' → ι → E} (h : IdentDistrib X Y μ ν) (s : Finset ι)
+    (hX : ∀ i ∈ s, AEStronglyMeasurable (fun ω ↦ X ω i) μ) :
+    IdentDistrib (fun ω ↦ ∑ i ∈ s, X ω i) (fun ω ↦ ∑ i ∈ s, Y ω i) μ ν := by
+  have hcoord (i : ι) (hi : i ∈ s) :
+      AEStronglyMeasurable (fun z : ι → E ↦ z i) (μ.map X) :=
+    (((hasLaw_map h.aemeasurable_fst).identDistrib HasLaw.id).comp
+      (measurable_pi_apply i)).aestronglyMeasurable_snd (hX i hi)
+  exact h.comp_of_aemeasurable (Finset.aestronglyMeasurable_fun_sum s hcoord).aemeasurable
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]

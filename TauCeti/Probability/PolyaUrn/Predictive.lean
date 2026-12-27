@@ -32,6 +32,12 @@ is a Pólya urn. The proportion of each colour is a martingale for the filtratio
 
 ## Main results
 
+* `TauCeti.Probability.exists_abs_urnProportion_le`: the proportions of a colour are bounded
+  uniformly in the number of draws, for any real weights.
+* `TauCeti.Probability.urnProportion_add`: the proportions after `n` draws are those of the urn
+  restarted from the weights reached at time `n`.
+* `TauCeti.Probability.tendsto_urnProportion_iff`: the proportion of a colour and its frequency
+  among the draws have the same limits.
 * `TauCeti.Probability.IsPolyaUrn.condExp_indicator_eq`: the predictive rule
   `P(X n = c | X 0, …, X (n - 1)) = urnProportion a X c n` almost surely.
 * `TauCeti.Probability.isPolyaUrn_of_condExp_indicator`: recognition of a Pólya urn from its
@@ -90,6 +96,31 @@ theorem urnProportion_le_one {a : ι → ℝ} (ha : ∀ j, 0 ≤ a j) (X : ℕ �
     (add_nonneg (sum_nonneg fun j _ => ha j) n.cast_nonneg)
   exact_mod_cast (card_filter_le _ _).trans (card_range n).le
 
+/-- The proportions are bounded by `(|a c| + n) / |∑ j, a j + n|`, whatever the signs of the
+weights. -/
+theorem abs_urnProportion_le (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n : ℕ) (ω : Ω) :
+    |urnProportion a X c n ω| ≤ (|a c| + n) / |∑ j, a j + n| := by
+  rw [urnProportion_def, abs_div]
+  refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
+  rw [Nat.abs_cast]
+  gcongr
+  exact (card_filter_le _ _).trans (card_range n).le
+
+open Filter Topology in
+/-- The proportions of a colour are bounded uniformly in the number of draws and the outcome,
+whatever the signs of the weights. -/
+theorem exists_abs_urnProportion_le (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) :
+    ∃ B : ℝ, ∀ n ω, |urnProportion a X c n ω| ≤ B := by
+  -- The bound `(|a c| + n) / |∑ j, a j + n|` of `abs_urnProportion_le` tends to `1`.
+  have hlim : Tendsto (fun n : ℕ => (|a c| + n) / |∑ j, a j + n|) atTop (𝓝 1) := by
+    have h := tendsto_add_mul_div_add_mul_atTop_nhds |a c| (∑ j, a j) 1 one_ne_zero
+    simp only [one_mul, div_one] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop ⌈-∑ j, a j⌉₊] with n hn
+    rw [abs_of_nonneg (a := ∑ j, a j + (n : ℝ)) (by linarith [Nat.ceil_le.1 hn])]
+  obtain ⟨B, hB⟩ := hlim.bddAbove_range
+  exact ⟨B, fun n ω => (abs_urnProportion_le a X c n ω).trans (hB ⟨n, rfl⟩)⟩
+
 /-- The proportions of all colours sum to `1`, provided the total weight `∑ j, a j + n` is
 nonzero. -/
 theorem sum_urnProportion (a : ι → ℝ) (X : ℕ → Ω → ι) {n : ℕ} (hn : ∑ j, a j + (n : ℝ) ≠ 0)
@@ -118,6 +149,50 @@ theorem urnProportion_succ (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) {n 
   by_cases hc : X n ω = c
   · simp [hc, Set.indicator_of_mem, add_assoc]
   · simp [hc, add_assoc]
+
+/-- **Restarting the proportions.** The proportions after `n + m` draws are those of the urn
+restarted after `n` draws: its initial weights are the weights reached after `n` draws, and its
+draws are the later draws `X (n + i)`. -/
+theorem urnProportion_add (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n m : ℕ) (ω : Ω) :
+    urnProportion a X c (n + m) ω =
+      urnProportion (fun j => a j + (#{i ∈ range n | X i ω = j} : ℕ)) (fun i => X (n + i)) c m
+        ω := by
+  have hcount : #{i ∈ range (n + m) | X i ω = c} =
+      #{i ∈ range n | X i ω = c} + #{i ∈ range m | X (n + i) ω = c} := by
+    simp only [card_filter, sum_range_add]
+  have htotal : ∑ j, (a j + (#{i ∈ range n | X i ω = j} : ℕ)) = ∑ j, a j + (n : ℝ) := by
+    rw [sum_add_distrib, ← Nat.cast_sum, ← card_eq_sum_card_fiberwise fun i _ => mem_univ (X i ω),
+      card_range]
+  rw [urnProportion_def, urnProportion_def, hcount, htotal]
+  push_cast
+  simp only [add_assoc]
+
+open Filter Topology in
+/-- The proportion of a colour and its frequency `#{i < n | X i = c} / n` among the draws have the
+same limits as `n → ∞`, whatever the initial weights. -/
+theorem tendsto_urnProportion_iff (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (ω : Ω) {l : ℝ} :
+    Tendsto (fun n => urnProportion a X c n ω) atTop (𝓝 l) ↔
+      Tendsto (fun n : ℕ => (#{i ∈ range n | X i ω = c} : ℝ) / n) atTop (𝓝 l) := by
+  have hc := tendsto_const_div_atTop_nhds_zero_nat (a c)
+  have hA := (tendsto_const_div_atTop_nhds_zero_nat (∑ j, a j)).add_const 1
+  rw [zero_add] at hA
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < (n : ℝ) ∧ 0 < ∑ j, a j + (n : ℝ) :=
+    (tendsto_natCast_atTop_atTop.eventually_gt_atTop 0).and
+      ((tendsto_const_nhds.add_atTop tendsto_natCast_atTop_atTop).eventually_gt_atTop 0)
+  constructor <;> intro h
+  · have h' := (h.mul hA).sub hc
+    rw [mul_one, sub_zero] at h'
+    refine h'.congr' ?_
+    filter_upwards [hpos] with n ⟨hn, hAn⟩
+    rw [urnProportion_def]
+    field_simp
+    ring
+  · have h' := (hc.add h).div hA one_ne_zero
+    rw [zero_add, div_one] at h'
+    refine h'.congr' ?_
+    filter_upwards [hpos] with n ⟨hn, hAn⟩
+    rw [urnProportion_def, Pi.div_apply]
+    field_simp
 
 end Proportion
 
@@ -168,11 +243,8 @@ theorem integrable_urnProportion [IsFiniteMeasure μ] (a : ι → ℝ) (c : ι) 
     (hg.comp_aemeasurable (AEMeasurable.of_eval hX)).aestronglyMeasurable.congr
       (ae_of_all _ fun ω => (urnProportion_eq_of_forall_eq a c fun _ => rfl).symm)
   refine Integrable.of_bound hm ((|a c| + n) / |∑ j, a j + n|) (ae_of_all _ fun ω => ?_)
-  rw [urnProportion_def, Real.norm_eq_abs, abs_div]
-  refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
-  rw [Nat.abs_cast]
-  gcongr
-  exact (card_filter_le _ _).trans (card_range n).le
+  rw [Real.norm_eq_abs]
+  exact abs_urnProportion_le a X c n ω
 
 /-- **The predictive rule of a Pólya urn.** Given the first `n` draws, the next draw has colour
 `c` with conditional probability `urnProportion a X c n = (a c + #{i < n | X i = c}) /

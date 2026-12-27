@@ -475,7 +475,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [RigidCategory D]
 
 /-- The interpretation of a formal morphism, given interpretations of the generating objects
 and coupons. Auxiliary definition for `FreeRigid.liftMap`. -/
-private def liftMapAux :
+def liftMapAux :
     ∀ {X Y : RigidObject S.Obj}, Hom X Y → (RigidObject.eval fo X ⟶ RigidObject.eval fo Y)
   | _, _, Hom.id _ => 𝟙 _
   | _, _, Hom.α_hom _ _ _ => (α_ _ _ _).hom
@@ -493,6 +493,90 @@ private def liftMapAux :
   | _, _, Hom.whiskerLeft X p => RigidObject.eval fo X ◁ liftMapAux p
   | _, _, Hom.whiskerRight p X => liftMapAux p ▷ RigidObject.eval fo X
   | _, _, Hom.tensor f g => liftMapAux f ⊗ₘ liftMapAux g
+
+/-- `liftMapAux` sends the formal identity to the categorical identity. -/
+@[simp]
+theorem liftMapAux_id (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.id X) = 𝟙 (RigidObject.eval fo X) := (rfl)
+
+/-- `liftMapAux` sends the formal forward associator to the forward associator of `D`. -/
+@[simp]
+theorem liftMapAux_α_hom (X Y Z : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.α_hom X Y Z) =
+      (α_ (RigidObject.eval fo X) (RigidObject.eval fo Y) (RigidObject.eval fo Z)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse associator to the inverse associator of `D`. -/
+@[simp]
+theorem liftMapAux_α_inv (X Y Z : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.α_inv X Y Z) =
+      (α_ (RigidObject.eval fo X) (RigidObject.eval fo Y) (RigidObject.eval fo Z)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward left unitor to the forward left unitor of `D`. -/
+@[simp]
+theorem liftMapAux_l_hom (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.l_hom X) = (λ_ (RigidObject.eval fo X)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse left unitor to the inverse left unitor of `D`. -/
+@[simp]
+theorem liftMapAux_l_inv (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.l_inv X) = (λ_ (RigidObject.eval fo X)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward right unitor to the forward right unitor of `D`. -/
+@[simp]
+theorem liftMapAux_ρ_hom (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.ρ_hom X) = (ρ_ (RigidObject.eval fo X)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse right unitor to the inverse right unitor of `D`. -/
+@[simp]
+theorem liftMapAux_ρ_inv (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.ρ_inv X) = (ρ_ (RigidObject.eval fo X)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal right-dual evaluation to the evaluation in `D`. -/
+@[simp]
+theorem liftMapAux_ε_right (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.ε_right X) = ε_ (RigidObject.eval fo X) (RigidObject.eval fo X)ᘁ := (rfl)
+
+/-- `liftMapAux` sends the formal right-dual coevaluation to the coevaluation in `D`. -/
+@[simp]
+theorem liftMapAux_η_right (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.η_right X) = η_ (RigidObject.eval fo X) (RigidObject.eval fo X)ᘁ := (rfl)
+
+/-- `liftMapAux` sends the formal left-dual evaluation to the evaluation in `D`. -/
+@[simp]
+theorem liftMapAux_ε_left (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.ε_left X) = ε_ (ᘁ(RigidObject.eval fo X)) (RigidObject.eval fo X) := (rfl)
+
+/-- `liftMapAux` sends the formal left-dual coevaluation to the coevaluation in `D`. -/
+@[simp]
+theorem liftMapAux_η_left (X : RigidObject S.Obj) :
+    liftMapAux fo fc (Hom.η_left X) = η_ (ᘁ(RigidObject.eval fo X)) (RigidObject.eval fo X) := (rfl)
+
+/-- `liftMapAux` sends a formal coupon `g` to `fc g`. -/
+@[simp]
+theorem liftMapAux_coupon (g : S.Coupon) :
+    liftMapAux fo fc (Hom.coupon g) = fc g := (rfl)
+
+/-- `liftMapAux` preserves formal composition. -/
+@[simp]
+theorem liftMapAux_comp {X Y Z : RigidObject S.Obj} (f : Hom X Y) (g : Hom Y Z) :
+    liftMapAux fo fc (f.comp g) = liftMapAux fo fc f ≫ liftMapAux fo fc g := (rfl)
+
+/-- `liftMapAux` preserves formal left whiskering. -/
+@[simp]
+theorem liftMapAux_whiskerLeft (X : RigidObject S.Obj) {Y₁ Y₂ : RigidObject S.Obj}
+    (f : Hom Y₁ Y₂) :
+    liftMapAux fo fc (f.whiskerLeft X) = RigidObject.eval fo X ◁ liftMapAux fo fc f := (rfl)
+
+/-- `liftMapAux` preserves formal right whiskering. -/
+@[simp]
+theorem liftMapAux_whiskerRight {X₁ X₂ : RigidObject S.Obj} (f : Hom X₁ X₂)
+    (Y : RigidObject S.Obj) :
+    liftMapAux fo fc (f.whiskerRight Y) = liftMapAux fo fc f ▷ RigidObject.eval fo Y := (rfl)
+
+/-- `liftMapAux` preserves formal tensor products of morphisms. -/
+@[simp]
+theorem liftMapAux_tensor {X₁ Y₁ X₂ Y₂ : RigidObject S.Obj} (f : Hom X₁ Y₁) (g : Hom X₂ Y₂) :
+    liftMapAux fo fc (f.tensor g) = liftMapAux fo fc f ⊗ₘ liftMapAux fo fc g := (rfl)
 
 /-- The interpretation of formal morphisms respects the axioms of a monoidal category and the
 zigzag identities. -/
@@ -587,6 +671,11 @@ theorem lift_obj_rightDual (X : S.FreeRigid) : (lift fo fc).obj Xᘁ = ((lift fo
 @[simp]
 theorem lift_obj_leftDual (X : S.FreeRigid) :
     (lift fo fc).obj (ᘁX : S.FreeRigid) = (ᘁ((lift fo fc).obj X) : D) := rfl
+
+/-- `lift fo fc` sends the equivalence class of a formal morphism `f` to `liftMapAux fo fc f`. -/
+@[simp]
+theorem lift_map_homMk {X Y : RigidObject S.Obj} (f : Hom X Y) :
+    (lift fo fc).map (homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) = liftMapAux fo fc f := (rfl)
 
 /-- `lift fo fc` sends each coupon `g` to `fc g`. -/
 @[simp]

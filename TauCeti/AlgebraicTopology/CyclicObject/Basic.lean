@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
+public import TauCeti.AlgebraicTopology.SimplicialObject.Augment
 
 /-!
 # Cyclic objects via operators
@@ -20,6 +20,7 @@ Connes' cyclic category `Λ` is `TauCeti.ConnesCyclicObject.cyclicObjectEquivale
 A morphism of cyclic objects is a morphism of the underlying simplicial objects commuting with the
 cyclic operators; `TauCeti.CyclicObject.forget` is the functor to simplicial objects.
 
+`TauCeti.CyclicObject.const` is the constant cyclic object on an object of `C`.
 `TauCeti.CyclicObject.map` postcomposes a cyclic object with a functor;
 `TauCeti.CyclicObject.map_id` and `TauCeti.CyclicObject.map_comp` give the identity and
 composition laws, and `TauCeti.CyclicObject.whiskering` is postcomposition as a functor in both the
@@ -73,6 +74,17 @@ theorem ext {X Y : CyclicObject C} (h : X.toSimplicial = Y.toSimplicial)
   cases h
   cases eq_of_heq ht
   rfl
+
+/-- The constant cyclic object on `A`, with all structure maps the identity. -/
+@[expose, implicit_reducible, simps]
+def const (A : C) : CyclicObject C where
+  toSimplicial := (SimplicialObject.const C).obj A
+  t _ := 1
+  t_pow _ := one_pow _
+  t_comp_δ_zero _ := by simp
+  t_comp_δ_succ _ := by simp
+  t_comp_σ_zero _ := by simp
+  t_comp_σ_succ _ := by simp
 
 /-- A morphism of cyclic objects: a morphism of the underlying simplicial objects commuting with
 the cyclic operators. -/

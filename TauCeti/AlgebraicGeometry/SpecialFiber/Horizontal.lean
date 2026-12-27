@@ -36,6 +36,8 @@ over `R`, whose degree is the same on every fibre
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.flat_of_base_genericPoint_ne_closedPoint`: an integral scheme
+  whose generic point lies over the generic point of a discrete valuation ring is flat over it.
 * `AlgebraicGeometry.Scheme.Hom.flat_subschemeι_vanishingIdeal_closure_singleton_comp`: the
   closure of a point outside the special fibre is flat over a discrete valuation ring.
 * `AlgebraicGeometry.Scheme.Hom.isFinite_subschemeι_vanishingIdeal_closure_singleton_comp`: a
@@ -109,18 +111,25 @@ theorem isFinite_subschemeι_vanishingIdeal_closure_singleton_comp [IsLocalRing 
 
 variable [IsDomain R] [IsDiscreteValuationRing R]
 
+/-- **An integral scheme dominating a discrete valuation ring is flat over it.** An integral scheme
+over a discrete valuation ring `R` whose generic point does not lie over the closed point, such as
+a model of a curve over the fraction field of `R`, is flat over `R`. -/
+theorem flat_of_base_genericPoint_ne_closedPoint [IsIntegral X]
+    (hη : toBase (genericPoint X) ≠ closedPoint R) : Flat toBase := by
+  have : IsDominant toBase := by
+    rw [isDominant_iff_genericPoint_eq, genericPoint_eq_bot_of_affine]
+    -- Over a discrete valuation ring, a point other than the closed point is the generic point.
+    exact (IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top _).resolve_right hη
+  exact Scheme.Hom.flat_of_isDominant_of_valuationRing _
+
 /-- **The closure of a point outside the special fibre is flat over a discrete valuation ring.**
 For a point `x` of a scheme over a discrete valuation ring `R` not lying over the closed point,
 the reduced closure of `x` is flat over `R`. -/
 theorem flat_subschemeι_vanishingIdeal_closure_singleton_comp {x : X}
     (hx : toBase x ≠ closedPoint R) :
     Flat ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ toBase) := by
-  have : IsDominant ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ toBase) := by
-    rw [isDominant_iff_genericPoint_eq, Scheme.Hom.comp_apply,
-      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton,
-      genericPoint_eq_bot_of_affine]
-    -- Over a discrete valuation ring, a point other than the closed point is the generic point.
-    exact (IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top _).resolve_right hx
-  exact Scheme.Hom.flat_of_isDominant_of_valuationRing _
+  refine flat_of_base_genericPoint_ne_closedPoint _ ?_
+  rwa [Scheme.Hom.comp_apply,
+    Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton]
 
 end AlgebraicGeometry.Scheme.Hom

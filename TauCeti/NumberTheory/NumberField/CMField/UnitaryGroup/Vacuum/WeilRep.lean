@@ -41,6 +41,11 @@ multiple of `ω_V(g) vac`.
 
 * `TauCeti.WeilData.dataWeilRep_projOn`: `ω_V(g) P^S = P^S ω_V(g)` if `g_w ∈ GL_n(𝒪_w)` for
   every `w ∈ S`.
+* `TauCeti.WeilData.finHeisenbergOp_projectPlaces_smul_dataWeilRep`: if `P^S f = f`, then
+  `ω_V(g) f` is fixed by `ϱ_f` of `g_f y` cut to `S ∪ conj S`, for every `y ∈ Ôⁿ`.
+* `TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero`: for vacua `f`, `f′`
+  above `A` with `⟨ϱ_f(e) ω_V(γ) f, ω_V(γ′) f′⟩ ≠ 0`, `ψ₀(e* y′) = 1` for the cut `y′` to
+  `A ∪ conj A` of every `y` with `γ_f⁻¹ y` and `γ′_f⁻¹ y` integral.
 * `TauCeti.WeilData.projOn_dataWeilRep_ofFinite`: if `g ∈ G_f` is `1` outside `S ∪ conj S` and
   `P^S f = f`, then `P^S ω_V(g) f = (conj Δ_f(g))⁻¹ · f`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_eq_self`: if moreover `g ∈ K₀`, then `ω_V(g) f = f`.
@@ -74,6 +79,12 @@ through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` al
 `dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul` is adapted from
 `New.Space.finsum_finHeisenbergOp_unit_smul` in `src/Lib/Weil/DualPair/GaloisLaw.lean` of the
 community Riemann Hypothesis repository at the same commit.
+
+`finHeisenbergOp_projectPlaces_smul_dataWeilRep` is adapted from
+`New.SiegelWeil.finHeisenbergOp_omega_of_projOn` in `src/Lib/SiegelWeil/RallisInner/DualDatum.lean`
+of the community Riemann Hypothesis repository at the same commit, and
+`selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero` from a step of
+`New.SiegelWeil.exists_dualDatum` in the same file, generalized to two vacua.
 
 `dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum` is adapted from
 `New.Parameters.omega_finHeisenbergOp_intVacuum` in
@@ -110,18 +121,10 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
     (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n S)
     (f : W.spaceOfData s) :
     W.dataWeilRep s h₄ h₇ g (W.projOn s S f) = W.projOn s S (W.dataWeilRep s h₄ h₇ g f) := by
+  -- on the vectors above `T = S ∪ conj S`, `g_f` acts as an element `k` of `K₀`
+  obtain ⟨k, hk, hmove⟩ :=
+    finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn hg
   set T := S ∪ conjPlace ⁻¹' S with hTdef
-  have hT : conjPlace ⁻¹' T = T := Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
-  -- on the vectors above `T`, `g_f` acts as its cut `k` along `T`, which lies in `K₀`
-  set k := finiteAdelicUnitaryGroup.cut E n T hT (adelicUnitaryGroup.finitePart E s g)
-  have hk : k ∈ integralAdelicUnitaryGroup E n :=
-    (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hT).2
-      (by rwa [finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace])
-  have he := isIdempotentElem_indicatorOne (K := E) T
-  have hmove (y : n → 𝔸ᶠ[E]) :
-      adelicUnitaryGroup.finitePart E s g • projectPlaces T y = projectPlaces T (k • y) := by
-    simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, k,
-      finiteAdelicUnitaryGroup.coe_cut, ← mulVec_smul, he.val_cutGL_mulVec_smul]
   -- `k` preserves `Ôⁿ` and the measure
   have hpre : (k • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) ⁻¹' (Ôⁿ : Set (n → 𝔸ᶠ[E])) = Ôⁿ := by
     ext y
@@ -137,6 +140,38 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
   exact hmp.setIntegral_preimage_emb
     (Homeomorph.smul (α := n → 𝔸ᶠ[E]) (k : GL n 𝔸ᶠ[E])).measurableEmbedding
     (fun y ↦ W.finHeisenbergOp s (projectPlaces T y) (W.dataWeilRep s h₄ h₇ g f)) _
+
+/-- **Moved vacua are fixed by moved integral vectors**: if `P^S f = f`, then for every `g ∈ G(s)`
+and every integral vector `y`, `ω_V(g) f` is fixed by `ϱ_f` of `g_f y` cut to `S ∪ conj S`. -/
+theorem finHeisenbergOp_projectPlaces_smul_dataWeilRep {S : Set (HeightOneSpectrum (𝓞 E))}
+    {f : W.spaceOfData s} (hf : W.projOn s S f = f) (g : adelicUnitaryGroup E s) {y : n → 𝔸ᶠ[E]}
+    (hy : y ∈ Ôⁿ) :
+    W.finHeisenbergOp s
+        (projectPlaces (S ∪ conjPlace ⁻¹' S) (adelicUnitaryGroup.finitePart E s g • y))
+        (W.dataWeilRep s h₄ h₇ g f) =
+      W.dataWeilRep s h₄ h₇ g f := by
+  have h_fix : W.finHeisenbergOp s (projectPlaces (S ∪ conjPlace ⁻¹' S) y) f = f := by
+    rw [← hf, W.finHeisenbergOp_projOn hy]
+  conv_rhs => rw [← h_fix]
+  rw [dataWeilRep_finHeisenbergOp, projectPlaces_eq_smul, projectPlaces_eq_smul,
+    Subgroup.smul_def, Subgroup.smul_def, Units.smul_def, Units.smul_def, Matrix.smul_eq_mulVec,
+    Matrix.smul_eq_mulVec, Matrix.mulVec_smul]
+
+/-- **Heisenberg characters at a nonzero coefficient of moved vacua.** Let `P^A f = f`,
+`P^A f′ = f′` and `⟨ϱ_f(e) ω_V(γ) f, ω_V(γ′) f′⟩ ≠ 0`. If `γ_f⁻¹ y` and `γ′_f⁻¹ y` are integral,
+then `ψ₀(e* y′) = 1` for `y′` the vector `y` cut to `A ∪ conj A`. -/
+theorem selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero
+    {A : Set (HeightOneSpectrum (𝓞 E))} {f f' : W.spaceOfData s} (hf : W.projOn s A f = f)
+    (hf' : W.projOn s A f' = f') {γ γ' : adelicUnitaryGroup E s} {e : n → 𝔸ᶠ[E]}
+    (h_ne : ReproducingModel.innerSL (W.finHeisenbergOp s e (W.dataWeilRep s h₄ h₇ γ f))
+      (W.dataWeilRep s h₄ h₇ γ' f') ≠ 0)
+    {y : n → 𝔸ᶠ[E]} (hy : (adelicUnitaryGroup.finitePart E s γ)⁻¹ • y ∈ Ôⁿ)
+    (hy' : (adelicUnitaryGroup.finitePart E s γ')⁻¹ • y ∈ Ôⁿ) :
+    W.selfDualAddChar (star e ⬝ᵥ projectPlaces (A ∪ conjPlace ⁻¹' A) y) = 1 := by
+  have h := W.finHeisenbergOp_projectPlaces_smul_dataWeilRep h₄ h₇ hf γ hy
+  have h' := W.finHeisenbergOp_projectPlaces_smul_dataWeilRep h₄ h₇ hf' γ' hy'
+  rw [smul_inv_smul] at h h'
+  exact W.selfDualAddChar_eq_one_of_innerSL_ne_zero h h' h_ne
 
 /-- If `g ∈ G_f` is `1` outside `S ∪ conj S`, then `P^S ω_V(g) vac = (conj Δ_f(g))⁻¹ · vac`. -/
 theorem projOn_dataWeilRep_ofFinite_dataVacuum {S : Set (HeightOneSpectrum (𝓞 E))}

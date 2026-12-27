@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-public import TauCeti.AlgebraicGeometry.DifferentialOperator.Basic
-public import TauCeti.RingTheory.Derivation.Localization
+public import TauCeti.AlgebraicGeometry.DifferentialOperator.Affine
 
 /-!
 # Derivations as differential operators on an affine scheme
@@ -19,11 +17,13 @@ the structure sheaf, a locally constant fraction `r / t`, gives the section loca
 `(t δ r - r δ t) / t ^ 2`. This defines a derivation `Derivation.specSections δ V` of the
 sections over every open `V` of `Spec R`, compatible with restriction, hence a global section
 `Derivation.toStructureEnd δ` of the sheaf of differential operators of `Spec R`, of order at
-most one, which acts on global sections as `δ`.
+most one, which acts on global sections as `δ`. The affine comparison
+`Scheme.Opens.differentialOperatorsEquiv` recovers `δ` under the canonical identification of
+`R` with the global sections (`Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply`).
 
-For `R = k[X]` and `δ` the derivative this gives the checks of the sheaf of differential
-operators of `Spec k[X]`: the derivative has order at most one, and not zero unless `k` is the
-zero ring; its square has order at most two, and not one when `2 ≠ 0` in `k`.
+For `R = k[X]` and `δ` the derivative, `δ.toStructureEnd` is the operator
+`TauCeti.derivativeEnd k` on the affine line. It has order at most one, and not zero unless `k`
+is the zero ring; its square has order at most two, and not one when `2 ≠ 0` in `k`.
 -/
 
 public section
@@ -139,6 +139,15 @@ theorem _root_.Derivation.endApp_toStructureEnd_algebraMap (r : R) :
       algebraMap R Γ(Spec R, ⊤) (δ r) := by
   rw [Derivation.endApp_toStructureEnd]
   exact δ.specSections_algebraMap ⊤ r
+
+/-- Under the canonical map from `R` to global sections, the affine comparison sends the
+sheaf differential operator induced by `δ` to the derivation `δ`. -/
+theorem _root_.Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply (r : R) :
+    (Scheme.Opens.differentialOperatorsEquiv (⊤ : (Spec R).Opens) 1
+      ⟨δ.toStructureEnd, Scheme.mem_differentialOperatorsSubmodule.mpr
+        δ.toStructureEnd_mem_differentialOperators_one⟩).val ((Scheme.ΓSpecIso R).inv r) =
+    (Scheme.ΓSpecIso R).inv (δ r) := by
+  simpa [IsAffineOpen.algebraMap_Spec_obj] using δ.endApp_toStructureEnd_algebraMap r
 
 /-- An endomorphism of the structure sheaf of `Spec R` of order at most `m`, acting on global
 sections as `P`, makes `P` an operator of order at most `m` on `R`. -/

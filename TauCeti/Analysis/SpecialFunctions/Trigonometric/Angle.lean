@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
+public import Mathlib.Topology.Instances.AddCircle.Real
 
 import Mathlib.Algebra.Field.Periodic
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -35,6 +36,10 @@ the order of the rank-two rotations in the geometric representation of a Coxeter
 Finally, it records polar coordinates with the angle in an interval of length `2π`: they are
 injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a representation.
 
+The circle of angles is compact and has more than one point, as `AddCircle (2π)` does; recorded
+as instances, these make `C(Real.Angle, ℝ)` a space of continuous functions on a compact space,
+with the supremum norm.
+
 ## Main results
 
 * `Real.injOn_cos_sin_Ico`, `Real.injOn_mul_cos_mul_sin`: `φ ↦ (cos φ, sin φ)` is injective on
@@ -61,9 +66,21 @@ injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a 
   nonpositive (`Real.Angle.toReal_add_toReal_eq_sub_pi_iff`).
 * `Real.Angle.eq_two_mul_of_abs_toReal_eq`: if `θ + α = β ∈ (0, 2π)` with `|θ| = α`, then
   `β = 2α`.
+* `Real.Angle.instCompactSpace`, `Real.Angle.instNontrivial`: the circle of angles is compact
+  and has more than one point, as `AddCircle (2π)` does.
 -/
 
 public section
+
+/-- The circle of angles is compact, as `AddCircle (2π)` is. -/
+instance Real.Angle.instCompactSpace : CompactSpace Real.Angle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  inferInstanceAs (CompactSpace (AddCircle (2 * Real.pi)))
+
+/-- The circle of angles has more than one point, as `AddCircle (2π)` does. -/
+instance Real.Angle.instNontrivial : Nontrivial Real.Angle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  inferInstanceAs (Nontrivial (AddCircle (2 * Real.pi)))
 
 /-- **Equal angles are exactly equal normalisations.** Two reals agree in `Real.Angle` — that is,
 differ by an integer multiple of `2π` — exactly when their representatives in `[0, 2π)` agree,

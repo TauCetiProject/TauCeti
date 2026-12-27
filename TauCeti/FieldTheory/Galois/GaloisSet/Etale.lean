@@ -57,14 +57,13 @@ variable (A : Type*) [CommRing A] [Algebra K A] [Algebra.Etale K A]
 
 /-- The labelled Galois set of an étale algebra `A`: the action of the absolute Galois group on
 the points `A →ₐ[K] SeparableClosure K` by postcomposition, transported to `Fin n` along a
-labelling `ℓ` of the points. Its kernel is open because the stabilizer of each of the finitely many
-points is open (`AlgHom.stabilizer_isOpen`). -/
+labelling `ℓ` of the points. Its kernel is that of the action on the points, which is open
+(`AlgHom.isOpen_ker_toPermHom`). -/
 def ofAlgebra (ℓ : Fin n ≃ (A →ₐ[K] SeparableClosure K)) : GaloisSet K n :=
   ⟨ℓ.symm.permCongrHom.toMonoidHom.comp (MulAction.toPermHom _ _), by
     have : Module.Finite K A := Algebra.FormallyUnramified.finite_of_free K A
-    rw [MonoidHom.ker_comp_of_injective _ _ ℓ.symm.permCongrHom.injective,
-      ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
-    exact isOpen_iInter_of_finite fun φ ↦ φ.stabilizer_isOpen⟩
+    rw [MonoidHom.ker_comp_of_injective _ _ ℓ.symm.permCongrHom.injective]
+    exact AlgHom.isOpen_ker_toPermHom⟩
 
 /-- The Galois set of `A` moves the label of a point `φ` to the label of `σ • φ`. -/
 @[simp]

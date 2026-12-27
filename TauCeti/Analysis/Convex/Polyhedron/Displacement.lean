@@ -1,0 +1,164 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Convex.Polyhedron.Extreme
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.Analysis.Convex.Polyhedron.QuadraticMinimum
+import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
+import TauCeti.LinearAlgebra.AffineSpace.Displacement
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+
+/-!
+# Reduction of affine isometries to minimal displacement in a polyhedron
+
+Let `h` be an affine map from a space to itself whose linear part `L` preserves a positive definite
+quadratic form `Q`. The *displacement* of a point `p` is the vector `h p - p`. If `L` fixes the
+displacement of `p`, then `Q (h x - x)` is minimal at `x = p`
+(`TauCeti.apply_vsub_self_le_of_linear_apply_vsub_eq`).
+
+The main result finds such a point in a prescribed polyhedron `C`, after conjugating `h` by the
+reflections in the walls of `C`. The conjugations that are used satisfy a condition on signs. For
+the alcoves of an affine Weyl group, the condition ensures that they do not increase the length.
+This follows the argument by which He and Nie reduce elements of affine Weyl groups to elements of
+minimal length in their conjugacy class.
+
+Write `w = (h p - p) + (h⁻¹ p - p)`. For the scalar product given by `Q`, the gradient of
+`x ↦ Q (h x - x)` at `p` is a negative multiple of `w`, so `w` is the direction of steepest descent.
+He and Nie follow the gradient flow. Here the flow is replaced by a choice of `h` and `p ∈ C` with
+the least displacement among finitely many conjugates of `h`, so the argument works over every
+linearly ordered field.
+
+## Main results
+
+* `TauCeti.exists_mem_polyhedron_linear_apply_sub_eq`: a finite set `X` of affine isometries,
+  closed under those conjugations by a reflection in a wall `H` of `C` for which `w` points out of
+  `C` at some `p ∈ C ∩ H`, contains an isometry `h` whose linear part fixes the displacement of a
+  point of `C`.
+
+## References
+
+* X. He and S. Nie, *Minimal length elements of finite Coxeter groups*, Duke Math. J. 161 (2012),
+  §2.
+* X. He and S. Nie, *Minimal length elements of extended affine Weyl groups*, Compositio Math. 150
+  (2014), §2.
+-/
+
+public section
+
+namespace TauCeti
+
+variable {R V κ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
+  [Module R V] {B : LinearMap.BilinForm R V}
+
+/-- At a point of a polyhedron where the direction of steepest descent of the displacement of `h`
+points into the polyhedron, that direction is zero if the displacement is minimal. -/
+private lemma eq_zero_of_isMinOn [Finite κ] (hB : LinearMap.IsSymm B)
+    (hpos : B.toQuadraticMap.PosDef) {f : κ → Module.Dual R V} {c : κ → R} {h : V ≃ᵃ[R] V}
+    (hh : B.IsOrthogonal h.linear) {p : V} (hp : p ∈ polyhedron f c)
+    (hmin : ∀ q ∈ polyhedron f c, B (h p - p) (h p - p) ≤ B (h q - q) (h q - q))
+    (hact : ∀ k ∈ activeSet f c p, 0 ≤ f k ((h p - p) + (h⁻¹ p - p))) :
+    (h p - p) + (h⁻¹ p - p) = 0 := by
+  set w := (h p - p) + (h⁻¹ p - p) with hw
+  by_contra hne
+  have hww : 0 < B w w := by simpa using hpos w hne
+  obtain ⟨t, ht, hslack⟩ := exists_pos_forall_add_smul_mem_polyhedron hp w
+  set e := h.linear w - w with he
+  have hee : 0 ≤ B e e := by simpa using hpos.nonneg e
+  -- The derivative of half the squared displacement in the direction `w` is `-B(w, w)`.
+  have hdw : p - h⁻¹ p = (h p - p) - w := by
+    rw [hw]
+    abel
+  have hde : B (h p - p) e = -B w w :=
+    calc B (h p - p) e
+      _ = B (h.linear (p - h⁻¹ p)) (h.linear w) - B (h p - p) w := by
+        rw [he, map_sub, ← vsub_eq_sub p, h.linear_vsub_inv_apply, vsub_eq_sub]
+      _ = B ((h p - p) - w) w - B (h p - p) w := by rw [hh, hdw]
+      _ = -B w w := by rw [map_sub, LinearMap.sub_apply, sub_sub_cancel_left]
+  -- Take a step `s` in the direction `w` that is short enough.
+  set s := min t (B w w / (B e e + 1)) with hs
+  have hs0 : 0 < s := lt_min ht (by positivity)
+  have hse : s * B e e ≤ B w w := by
+    have := (le_div_iff₀ (by positivity)).mp (min_le_right t (B w w / (B e e + 1)))
+    rw [← hs] at this
+    linarith
+  have hle := hmin _ (hslack s (by rw [abs_of_pos hs0]; exact min_le_left _ _)
+    fun k hk ↦ mul_nonneg hs0.le (hact k hk))
+  have hstep : h (p + s • w) - (p + s • w) = (h p - p) + s • e := by
+    rw [h.map_add_eq_add_linear, map_smul, he, smul_sub, add_sub_add_comm]
+  have hsymm : B e (h p - p) = B (h p - p) e := by simpa using hB.eq e (h p - p)
+  rw [hstep] at hle
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hsymm,
+    hde] at hle
+  nlinarith
+
+/-- **Reduction to minimal displacement.** Let `C = {x | ∀ k, c k ≤ f k x}` be a polyhedron with an
+interior point `z`, let `Q` be a positive definite quadratic form, and let `s k` be the orthogonal
+reflection in the wall `f k = c k`, with normal vector `v k`. Let `X` be a nonempty finite set of
+affine isometries. Suppose that `X` contains `s k * h * (s k)⁻¹` whenever `h ∈ X` and there is a
+point `p ∈ C` on the wall `f k = c k` with `f k (h p) + f k (h⁻¹ p) < 2 c k`. Then there are `h ∈ X`
+and `p ∈ C` such that the linear part of `h` fixes the displacement `h p - p`. -/
+theorem exists_mem_polyhedron_linear_apply_sub_eq [FiniteDimensional R V] [Finite κ]
+    {Q : QuadraticForm R V} (hQ : Q.PosDef) {f : κ → Module.Dual R V} {c : κ → R} {v : κ → V}
+    {s : κ → V ≃ᵃ[R] V} (hv₀ : ∀ k, v k ≠ 0)
+    (hv : ∀ k x, QuadraticMap.polar Q (v k) x = Q (v k) * f k x)
+    (hs : ∀ k x, s k x = x - (f k x - c k) • v k) {z : V} (hz : ∀ k, c k < f k z)
+    {X : Set (V ≃ᵃ[R] V)} (hX : X.Finite) (hne : X.Nonempty)
+    (hiso : ∀ h ∈ X, ∀ x, Q (h.linear x) = Q x)
+    (hconj : ∀ h ∈ X, ∀ p ∈ polyhedron f c, ∀ k ∈ activeSet f c p,
+      f k (h p) + f k (h⁻¹ p) < 2 * c k → s k * h * (s k)⁻¹ ∈ X) :
+    ∃ h ∈ X, ∃ p ∈ polyhedron f c, h.linear (h p - p) = h p - p := by
+  obtain ⟨B, hB, rfl⟩ := Q.exists_isSymm_toQuadraticMap_eq two_ne_zero.isUnit
+  have hv' (k : κ) (x : V) : 2 * B (v k) x = B (v k) (v k) * f k x := by
+    have h : B x (v k) = B (v k) x := by simpa using hB.eq x (v k)
+    simpa [LinearMap.BilinMap.polar_toQuadraticMap, h, two_mul] using hv k x
+  simp only [LinearMap.BilinMap.toQuadraticMap_apply] at hiso
+  have hzC : z ∈ polyhedron f c := mem_polyhedron.mpr fun k ↦ (hz k).le
+  -- Choose `p ∈ C` such that some `h₀ ∈ X` has the least displacement on `C` at `p`, over all `X`.
+  choose q hq hqmin using fun h : V ≃ᵃ[R] V ↦ exists_isMinOn_polyhedron hQ.nonneg
+    (h.toAffineMap - AffineMap.id R V) (f := f) (c := c) ⟨z, hzC⟩
+  simp only [isMinOn_iff, FunLike.coe_sub, Pi.sub_apply, AffineEquiv.coe_toAffineMap,
+    AffineMap.id_apply, LinearMap.BilinMap.toQuadraticMap_apply] at hqmin
+  obtain ⟨h₀, hh₀, hmin₀⟩ := Set.exists_min_image X
+    (fun h ↦ B (h (q h) - q h) (h (q h) - q h)) hX hne
+  set p := q h₀
+  have hpC : p ∈ polyhedron f c := hq h₀
+  -- Among the elements of `X` with this displacement at `p`, take the one whose direction of
+  -- descent `w` points most towards `z`.
+  let w (h : V ≃ᵃ[R] V) : V := (h p - p) + (h⁻¹ p - p)
+  obtain ⟨h, ⟨hhX, hhp⟩, hmax⟩ := Set.exists_max_image
+    {h ∈ X | B (h p - p) (h p - p) = B (h₀ p - p) (h₀ p - p)} (fun h ↦ B (w h) (z - p))
+    (hX.subset (Set.sep_subset _ _)) ⟨h₀, hh₀, rfl⟩
+  have hmin (r : V) (hr : r ∈ polyhedron f c) : B (h p - p) (h p - p) ≤ B (h r - r) (h r - r) :=
+    hhp.trans_le ((hmin₀ h hhX).trans (hqmin h r hr))
+  -- Then `w` points into `C`: otherwise conjugate by the reflection in a wall.
+  have hact (k : κ) (hk : k ∈ activeSet f c p) : 0 ≤ f k (w h) := by
+    rw [mem_activeSet] at hk
+    by_contra! hlt
+    have hmem : s k * h * (s k)⁻¹ ∈ X := hconj h hhX p hpC k (mem_activeSet.mpr hk) <| by
+      simp only [w, map_add, map_sub, hk] at hlt
+      linarith
+    have hw' : w (s k * h * (s k)⁻¹) = w h - f k (w h) • v k := by
+      simp only [w, conj_inv, AffineEquiv.conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk,
+        map_add, add_smul]
+      abel
+    have hle := hmax _ ⟨hmem, by
+      rw [AffineEquiv.conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk,
+        ← LinearMap.BilinMap.toQuadraticMap_apply, QuadraticMap.apply_sub_smul_of_polar_eq_smul
+          (by rw [QuadraticMap.polar_comm, hv, smul_eq_mul, mul_comm]),
+        LinearMap.BilinMap.toQuadraticMap_apply, hhp]⟩
+    have hvz := mul_pos (hQ _ (hv₀ k)) (sub_pos.mpr (hz k))
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, ← hk, ← map_sub, ← hv'] at hvz
+    rw [hw', map_sub B, map_smul B, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul] at hle
+    nlinarith
+  refine ⟨h, hhX, p, hpC, ?_⟩
+  have hw := eq_zero_of_isMinOn hB hQ (LinearMap.isOrthogonal_of_forall_apply_same _
+    (IsRegular.of_ne_zero two_ne_zero).left hB (hiso h hhX)) hpC hmin hact
+  have hd : h p - p = p - h⁻¹ p := by rw [← sub_eq_zero, ← hw]; abel
+  conv_lhs => rw [hd]
+  exact h.linear_vsub_inv_apply p
+
+end TauCeti

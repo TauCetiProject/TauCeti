@@ -109,8 +109,8 @@ theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u z).toLinearMap) ∧
       IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u) (Ici 1 ×ˢ Ico 0 1) ∧
       ∫ z in Ici 1 ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u z ≤ E₀ := by
-  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω hJt MeasurableSet.univ
-    (subset_univ (Ici 1)) (fun z _ ↦ hfl z) hint hE
+  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω
+    (fun z _ ↦ hJt z _) MeasurableSet.univ (subset_univ (Ici 1)) (fun z _ ↦ hfl z) hint hE
   -- On the half-cylinder `s ≥ 1` the continuation homotopy is `H₁`.
   have hK (z : ℝ × ℝ) (hz : 1 ≤ z.1) : continuationHomotopy H₀ H₁ z = H₁ z.2 :=
     funext (continuationHomotopy_of_one_le hz)
@@ -159,7 +159,7 @@ theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_
         (fun w ↦ u (-w)) z).toLinearMap :=
     (ω.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z _ hs ht).2 (by simpa using hfl (-z))
   have hKper := continuationHomotopy_add_one hH₀per hH₁per
-  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω (fun z ↦ hJt (-z))
+  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω (fun z _ ↦ hJt (-z) _)
     MeasurableSet.univ (subset_univ (Ici 0)) (fun z _ ↦ hfl' z)
     ((ω.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff u hs ht hper
       (fun _ _ ↦ rfl) hKper).2 hint)

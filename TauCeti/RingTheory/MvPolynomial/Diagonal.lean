@@ -28,6 +28,14 @@ The same statements are proved for `P ⊗[R] P` and the elements `Xᵢ ⊗ 1 - 1
 for the enveloping algebra follow. There `P ⊗[R] P` is the polynomial algebra on two copies of
 `σ`, and the elements are the differences of corresponding variables.
 
+A homomorphism `f : R → R'` of ground rings induces a homomorphism of enveloping algebras
+`MvPolynomial.mapEnveloping σ f`, compatible with the multiplication maps
+(`MvPolynomial.lmulOp_mapEnveloping`).
+
+## Main definitions
+
+* `MvPolynomial.mapEnveloping`: the map of enveloping algebras induced by a map of ground rings.
+
 ## Main results
 
 * `MvPolynomial.kaehlerDifferential_ideal_eq_span`: the elements `Xᵢ ⊗ 1 - 1 ⊗ Xᵢ` generate the
@@ -122,5 +130,34 @@ theorem isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X (m : ℕ) :
         MvPolynomial (Fin m) R ⊗[R] (MvPolynomial (Fin m) R)ᵐᵒᵖ)) := by
   rw [List.ofFn_eq_map]
   exact isWeaklyRegular_map_X_tmul_one_sub_one_tmul_op_X R _ (List.nodup_finRange m)
+
+section MapEnveloping
+
+variable (σ) {R} {R' : Type*} [CommRing R'] (f : R →+* R')
+
+/-- The homomorphism of enveloping algebras of polynomial algebras induced by a homomorphism `f` of
+ground rings, `p ⊗ op q ↦ f(p) ⊗ op f(q)`. -/
+noncomputable def mapEnveloping : MvPolynomial σ R ⊗[R] (MvPolynomial σ R)ᵐᵒᵖ →+*
+    MvPolynomial σ R' ⊗[R'] (MvPolynomial σ R')ᵐᵒᵖ :=
+  Algebra.TensorProduct.mapRingHom f (map f) (RingHom.op (map f))
+    (RingHom.ext fun r ↦ by simp [algebraMap_eq])
+    (RingHom.ext fun r ↦ by simp [algebraMap_eq, MulOpposite.algebraMap_apply])
+
+/-- `mapEnveloping` on a pure tensor. -/
+@[simp]
+theorem mapEnveloping_tmul (p : MvPolynomial σ R) (q : (MvPolynomial σ R)ᵐᵒᵖ) :
+    mapEnveloping σ f (p ⊗ₜ q) = map f p ⊗ₜ op (map f q.unop) :=
+  Algebra.TensorProduct.mapRingHom_tmul ..
+
+/-- The multiplication of the enveloping algebra is natural in the ground ring. -/
+@[simp]
+theorem lmulOp_mapEnveloping (x : MvPolynomial σ R ⊗[R] (MvPolynomial σ R)ᵐᵒᵖ) :
+    Algebra.TensorProduct.lmulOp R' _ (mapEnveloping σ f x) =
+      map f (Algebra.TensorProduct.lmulOp R _ x) := by
+  induction x with
+  | tmul p q => simp
+  | add x y hx hy => simp [hx, hy]
+
+end MapEnveloping
 
 end MvPolynomial

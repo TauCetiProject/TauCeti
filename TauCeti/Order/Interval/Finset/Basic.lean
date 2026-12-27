@@ -27,6 +27,8 @@ and records that a locally finite order with a top and a bottom element is finit
   from the intervening half-open interval.
 * `Finset.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq`: lower-cut counts distinguish
   points in different complementary intervals.
+* `Finset.Iio_one_eq_empty`, `Finset.Iio_zero_eq_empty`: there is nothing below a least element
+  `1` or `0`.
 * `Finset.Iio_disjoint_Icc`: `Finset.Iio a` and `Finset.Icc b c` are disjoint when `a ≤ b`.
 * `Finset.Iio_union_Icc_eq_Iic`: `Finset.Iio a ∪ Finset.Icc a b = Finset.Iic b` when `a ≤ b`.
 * `Finset.Icc_self_succ`: `Finset.Icc a (Order.succ a) = {a, Order.succ a}`.
@@ -45,6 +47,14 @@ public section
 namespace Finset
 
 variable {α : Type*}
+
+/-- If `1` is a least element, there is nothing below it.
+Without `IsBotOneClass`, the interval can be nonempty, as `Iio (1 : ℕ) = {0}`. -/
+@[to_additive (attr := simp) /-- If `0` is a least element, there is nothing below it.
+Without `IsBotZeroClass`, `Iio 0` can contain `1`, as in `Fin 2` with the order reversed. -/]
+theorem Iio_one_eq_empty [Preorder α] [LocallyFiniteOrderBot α] [One α] [IsBotOneClass α] :
+    Iio (1 : α) = ∅ :=
+  Iio_eq_empty.mpr isBot_one.isMin
 
 /-- If `s` has equally many elements below `x` and below `y`, then `Set.Ico x y`
 contains no element of `s`. -/

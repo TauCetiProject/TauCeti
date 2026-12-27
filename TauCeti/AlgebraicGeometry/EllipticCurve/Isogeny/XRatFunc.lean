@@ -219,23 +219,9 @@ private theorem valuation_fieldPullback_genericX_le_one (hd : φ.xRatFunc.denom.
 private theorem valuation_fieldPullback_genericX_sub_lt_one (hd : φ.xRatFunc.denom.eval x ≠ 0) :
     (CoordinateRing.pointPlace h).valuation W₁.FunctionField (φ.fieldPullback (genericX W₂) -
       algebraMap F W₁.FunctionField (φ.xRatFunc.num.eval x / φ.xRatFunc.denom.eval x)) < 1 := by
-  set c := φ.xRatFunc.num.eval x / φ.xRatFunc.denom.eval x
-  have hD : algebraMap W₁.CoordinateRing W₁.FunctionField
-      (CoordinateRing.mk W₁ (C φ.xRatFunc.denom)) ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective W₁.CoordinateRing
-      W₁.FunctionField)).mpr (mk_C_denom_ne_zero φ)
-  have heq : φ.fieldPullback (genericX W₂) - algebraMap F W₁.FunctionField c =
-      algebraMap W₁.CoordinateRing W₁.FunctionField
-          (CoordinateRing.mk W₁ (C (φ.xRatFunc.num - Polynomial.C c * φ.xRatFunc.denom))) /
-        algebraMap W₁.CoordinateRing W₁.FunctionField
-          (CoordinateRing.mk W₁ (C φ.xRatFunc.denom)) := by
-    rw [fieldPullback_genericX_eq_div, eq_div_iff hD, sub_mul, div_mul_cancel₀ _ hD, C_sub, C_mul,
-      map_sub, map_sub, map_mul, map_mul, IsScalarTower.algebraMap_apply F W₁.CoordinateRing,
-      CoordinateRing.mk_C_eq_algebraMap (W := W₁) (Polynomial.C c),
-      IsScalarTower.algebraMap_apply F F[X] W₁.CoordinateRing, Polynomial.algebraMap_eq]
-  rw [heq]
-  refine CoordinateRing.valuation_pointPlace_div_lt_one _ h (by rwa [evalEval_C]) ?_
-  rw [evalEval_C, eval_sub, eval_mul, eval_C, div_mul_cancel₀ _ hd, sub_self]
+  rw [fieldPullback_genericX_eq_div]
+  simpa only [evalEval_C] using CoordinateRing.valuation_pointPlace_div_sub_lt_one
+    W₁.FunctionField h (p := C φ.xRatFunc.num) (q := C φ.xRatFunc.denom) (by rwa [evalEval_C])
 
 /-- Where the denominator vanishes, `x ∘ φ` has a pole. -/
 private theorem one_lt_valuation_fieldPullback_genericX (hd : φ.xRatFunc.denom.eval x = 0) :

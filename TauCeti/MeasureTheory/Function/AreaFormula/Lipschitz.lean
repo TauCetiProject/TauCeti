@@ -70,6 +70,7 @@ and the regular injective area formula applies.
   for a Lipschitz map injective on a measurable set.
 * `LipschitzWith.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image`: the area formula
   for a Lipschitz map injective on a measurable set.
+* `LipschitzWith.map_withDensity_normDet_fderiv`: the same as an equality of measures on `f '' s`.
 
 ## References
 
@@ -290,6 +291,32 @@ theorem lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image (hf : Lipsch
     ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet = μHE[finrank ℝ U] (f '' s) := by
   simpa using (hf.lintegral_image_eq_lintegral_normDet_fderiv_mul hs hinj 1).symm
 
+/-- **The area formula for measures.** If `f` is Lipschitz and injective on a measurable set `s`,
+the image under `f` of the volume on `s` with the Jacobian of `f` as density is the Hausdorff
+measure of dimension `dim U` on `f '' s`. -/
+theorem map_withDensity_normDet_fderiv (hf : LipschitzWith K f) (hs : MeasurableSet s)
+    (hinj : InjOn f s) :
+    ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (fderiv ℝ f x).normDet).map f =
+      μHE[finrank ℝ U].restrict (f '' s) :=
+  Measure.map_withDensity_eq_restrict_image volume (μHE[finrank ℝ U]) hs
+    (hf.continuous.continuousOn.measurableEmbedding hs hinj).measurable
+    fun _ ht hsub ↦ (hf.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image
+      ht (hinj.mono hsub)).symm
+
+/-- Integrability on the image of a measurable set under a Lipschitz map injective on it can be
+checked on the parameter side, with the Jacobian as a factor. No differentiability hypothesis is
+needed. -/
+theorem integrableOn_image_iff_integrableOn_normDet_fderiv_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hf : LipschitzWith K f) (hs : MeasurableSet s) (hinj : InjOn f s) (g : V → F) :
+    IntegrableOn g (f '' s) μHE[finrank ℝ U] ↔
+      IntegrableOn (fun x ↦ (fderiv ℝ f x).normDet • g (f x)) s := by
+  simpa only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)] using
+    integrableOn_image_iff_of_map_withDensity hs
+      (hf.continuous.continuousOn.measurableEmbedding hs hinj)
+      (measurable_normDet_fderiv f).ennreal_ofReal.aemeasurable
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) (hf.map_withDensity_normDet_fderiv hs hinj) g
+
 /-- Bochner area integration for a Lipschitz map injective on a measurable set. The integrand
 may take values in any real normed space, and no differentiability hypothesis is needed. -/
 theorem integral_image_eq_integral_normDet_fderiv_smul
@@ -297,13 +324,10 @@ theorem integral_image_eq_integral_normDet_fderiv_smul
     (hf : LipschitzWith K f) (hs : MeasurableSet s) (hinj : InjOn f s) (g : V → F) :
     ∫ y in f '' s, g y ∂μHE[finrank ℝ U] =
       ∫ x in s, (fderiv ℝ f x).normDet • g (f x) := by
-  have he := hf.continuous.continuousOn.measurableEmbedding hs hinj
-  have hmap := Measure.map_withDensity_eq_restrict_image volume (μHE[finrank ℝ U]) hs he.measurable
-    (fun t ht hsub ↦ (hf.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image
-      ht (hinj.mono hsub)).symm)
   simpa only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)] using
-    setIntegral_image_eq_of_map_withDensity hs he
+    setIntegral_image_eq_of_map_withDensity hs
+      (hf.continuous.continuousOn.measurableEmbedding hs hinj)
       (measurable_normDet_fderiv f).ennreal_ofReal.aemeasurable
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) hmap g
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) (hf.map_withDensity_normDet_fderiv hs hinj) g
 
 end LipschitzWith

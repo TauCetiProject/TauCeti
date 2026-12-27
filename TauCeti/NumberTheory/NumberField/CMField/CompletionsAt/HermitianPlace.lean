@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
@@ -66,6 +67,11 @@ skew unit of the place.
 * `NumberField.IsCMField.CompletionsAt.ae_isUnit`: almost every element of `E_T` is a unit.
 * `NumberField.IsCMField.CompletionsAt.forall_extendByZero_mul_eq_one_iff`: `O_T` is self-dual for
   the character induced by a character for which the integral finite adeles are self-dual.
+* `NumberField.IsCMField.CompletionsAt.ψ_add_star_eq_one`: the character `x ↦ ψ_f(-x/ϖ)`, for a
+  purely imaginary `ϖ`, is trivial on the traces `x + conj x`.
+* `NumberField.IsCMField.CompletionsAt.finiteAdeleAddChar_inv_two_smul_mul_eq`: for this character
+  `ψ_T`, an element `τ` of trace one, a skew `b ∈ E_T` and a self-adjoint `y ∈ 𝔸_f`,
+  `ψ_f((-b/ϖ) y / 2) = ψ_T(τ b y_T)`.
 * `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace`: `E_T` is a finite place, given the
   character and the elements that a finite place needs.
 * `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace_of_isPrimitiveRoot`: if `E` contains
@@ -84,7 +90,9 @@ skew unit of the place.
 The statement follows `New.Filling.exists_integralPlace` in
 `src/New/Spanning/MainTerm/FillingLevel.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). `finiteAdeleAddChar_inv_two_smul_mul_eq` is
+adapted from `New.Filling.ψf_adelicFrequency_mul` in
+`src/New/Spanning/MainTerm/SiegelTopBound.lean` there.
 -/
 
 public section
@@ -223,6 +231,46 @@ theorem forall_extendByZero_mul_eq_one_iff {ψ : AddChar 𝔸ᶠ[E] Circle}
   simp only [h, mul_comm _ a]
   exact (readsAt_restrict S).forall_addChar_mul_eq_one_iff ψ hψ a
 
+/-- If the character of the place `P` on `E_T` is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary
+`ϖ ∈ E`, `x` extended by zero, then `ψ_T` is trivial on the traces `x + conj x`. -/
+theorem ψ_add_star_eq_one [MeasureSpace (CompletionsAt E S)]
+    {P : HermitianPlace (CompletionsAt E S)} {ϖ : E} (hϖ : star ϖ = -ϖ)
+    (hψ : ∀ x, P.ψ x =
+      GlobalNumberFields.finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
+    (x : CompletionsAt E S) : P.ψ (x + star x) = 1 := by
+  rw [hψ]
+  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
+  rw [map_add, extendByZero_star, star_mul', star_neg, star_add, star_star,
+    star_algebraMap_inv_of_star_eq_neg hϖ, add_comm (star _)]
+  ring
+
+/-- **The adelic frequency of a skew element.** Let `P` be a place structure on `E_T` whose
+character is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary `ϖ ∈ E`, `x` extended by zero. For a skew
+`b ∈ E_T` and a self-adjoint `y ∈ 𝔸_f`, `ψ_f((-b/ϖ) y / 2) = ψ_T(τ b y_T)`, where `-b/ϖ` is
+extended by zero and `τ = P.τ` has trace one. -/
+theorem finiteAdeleAddChar_inv_two_smul_mul_eq [MeasureSpace (CompletionsAt E S)]
+    {P : HermitianPlace (CompletionsAt E S)} {ϖ : E} (hϖ : star ϖ = -ϖ)
+    (hψ : ∀ x, P.ψ x =
+      GlobalNumberFields.finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
+    {b : CompletionsAt E S} (hb : star b = -b) {y : 𝔸ᶠ[E]} (hy : star y = y) :
+    GlobalNumberFields.finiteAdeleAddChar E
+        ((2 : E)⁻¹ • (-extendByZero S b * algebraMap E _ ϖ⁻¹ * y)) =
+      P.ψ (P.τ * b * restrict S y) := by
+  have key : extendByZero S (P.τ * b * restrict S y) +
+      extendByZero S (star P.τ * b * restrict S y) = extendByZero S b * y := by
+    rw [← map_add, ← add_mul, ← add_mul, P.τ_add_star, one_mul, extendByZero_mul_restrict]
+  have hs : star (-extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹) =
+      -extendByZero S (star P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹ := by
+    rw [star_mul', star_neg, ← extendByZero_star, star_mul', star_mul', hb, ← restrict_star, hy,
+      star_algebraMap_inv_of_star_eq_neg hϖ]
+    simp only [mul_neg, neg_mul, map_neg, neg_neg]
+  have hsum : -extendByZero S b * algebraMap E _ ϖ⁻¹ * y =
+      -extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹ +
+        star (-extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹) := by
+    rw [hs]
+    linear_combination algebraMap E 𝔸ᶠ[E] ϖ⁻¹ * key
+  rw [hsum, GlobalNumberFields.finiteAdeleAddChar_inv_two_smul_add_star, hψ]
+
 /-! ### The finite place -/
 
 section Place
@@ -318,15 +366,13 @@ theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ�
     (by rw [algebraMap_def]; exact restrict_mem_integers W.algebraMap_traceOne_mem_integralAdeles)
     (by simpa only [hψ] using
       GlobalNumberFields.forall_finiteAdeleAddChar_neg_mul_inv_eq_one_iff h_diff)
-  refine ⟨P, hP, fun x ↦ by rw [hPψ, hψ], fun x ↦ ?_, hPτ, hPδ⟩
-  -- a trace divided by the purely imaginary `ϖ` is skew, and `ψ_f` is trivial on skew elements
   have hϖ' : star (ϖ : E) = -ϖ := by
     rw [star_eq_complexConj, ← coe_ringOfIntegersComplexConj, hϖ, RingOfIntegers.coe_eq_algebraMap,
       map_neg]
-  rw [hPψ, hψ, map_add, extendByZero_star]
-  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
-  rw [star_mul', ← algebraMap_star_comm, star_inv₀, hϖ', inv_neg, map_neg, star_neg, star_add,
-    star_star, add_comm (star _), mul_neg]
+  have hPϖ (x : CompletionsAt E S) : P.ψ x =
+      GlobalNumberFields.finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ (ϖ : E)⁻¹) := by
+    rw [hPψ, hψ]
+  exact ⟨P, hP, hPϖ, ψ_add_star_eq_one hϖ' hPϖ, hPτ, hPδ⟩
 
 end Place
 

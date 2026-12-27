@@ -143,14 +143,12 @@ theorem hamiltonianFlow_conserves (hX : LipschitzWith K (ω.hamiltonianVectorFie
       (fun s ↦ (hd s).deriv) t 0
     simpa using hc
 
-/-- The time maps of a globally Lipschitz Hamiltonian flow are `C^(n+1)` when the
-Hamiltonian is `C^(n+2)`. -/
-theorem contDiff_hamiltonianFlow_apply (n : ℕ)
-    (hX : LipschitzWith K (ω.hamiltonianVectorField H)) (hH : ContDiff ℝ (n + 2) H)
-    (t : ℝ) : ContDiff ℝ (n + 1) (ω.hamiltonianFlow H hX t) :=
-  contDiff_flowOfLipschitz_apply n _ hX
-    (ω.contDiff_hamiltonianVectorField
-      (by simpa only [add_assoc, one_add_one_eq_two] using hH)) t
+/-- The time maps of a globally Lipschitz Hamiltonian flow are `C^n` when the Hamiltonian is
+`C^(n+1)`, for every `n : ℕ∞`. -/
+theorem contDiff_hamiltonianFlow_apply (n : ℕ∞)
+    (hX : LipschitzWith K (ω.hamiltonianVectorField H)) (hH : ContDiff ℝ (n + 1) H)
+    (t : ℝ) : ContDiff ℝ n (ω.hamiltonianFlow H hX t) :=
+  contDiff_flowOfLipschitz_apply n _ hX (ω.contDiff_hamiltonianVectorField hH) t
 
 /-- Each time map of a `C²` Hamiltonian flow preserves the symplectic form on tangent
 vectors. No nondegeneracy of the Hessian is required. -/
@@ -220,8 +218,8 @@ theorem norm_fderiv_hamiltonianFlow_sub_id_le
     ‖fderiv ℝ (ω.hamiltonianFlow H hX t) x - ContinuousLinearMap.id ℝ V‖ ≤
       Real.exp (K * |t|) - 1 :=
   norm_fderiv_flowOfLipschitz_sub_id_le hX
-    ((ω.contDiff_hamiltonianFlow_apply H 0 hX (by simpa using hH) t).differentiable
-      (by simp) x)
+    ((ω.contDiff_hamiltonianFlow_apply H 1 hX
+      (by simpa [one_add_one_eq_two] using hH) t).differentiable (by simp) x)
 
 /-- **Linear symplectomorphisms conjugate Hamiltonian flows.** If `e : (V, ω₁) → (W, ω₂)` is a
 linear symplectomorphism, then `e` carries the flow of `G ∘ e` for `ω₁` to the flow of `G` for
@@ -232,14 +230,11 @@ theorem IsSymplectomorphism.map_hamiltonianFlow {W : Type*} [NormedAddCommGroup 
     (hX₁ : LipschitzWith K₁ (ω₁.hamiltonianVectorField (G ∘ e)))
     (hX₂ : LipschitzWith K₂ (ω₂.hamiltonianVectorField G)) (t : ℝ) (x : V) :
     e (ω₁.hamiltonianFlow (G ∘ e) hX₁ t x) = ω₂.hamiltonianFlow G hX₂ t (e x) := by
-  -- The image under `e` of an orbit for `G ∘ e` solves Hamilton's equation for `G`.
-  have hγ (s : ℝ) : HasDerivAt (fun s ↦ e (ω₁.hamiltonianFlow (G ∘ e) hX₁ s x))
-      (ω₂.hamiltonianVectorField G (e (ω₁.hamiltonianFlow (G ∘ e) hX₁ s x))) s := by
-    rw [← e.apply_symm_apply (ω₂.hamiltonianVectorField G _), ← he.hamiltonianVectorField_comp]
-    exact ((e.toContinuousLinearEquiv : V →L[ℝ] W).hasFDerivAt.comp_hasDerivAt s
-      (ω₁.hasDerivAt_hamiltonianFlow (G ∘ e) hX₁ x s))
-  have h := eq_flowOfLipschitz hX₂ hγ t
-  simpa [hamiltonianFlow_eq] using h
+  -- `e` intertwines the two Hamiltonian vector fields.
+  have h (y : V) : ω₂.hamiltonianVectorField G (e y) = e (ω₁.hamiltonianVectorField (G ∘ e) y) := by
+    rw [he.hamiltonianVectorField_comp, e.apply_symm_apply]
+  simpa [hamiltonianFlow_eq, flowOfLipschitz_apply] using
+    ODE.map_globalSolution (e.toContinuousLinearEquiv : V →L[ℝ] W) hX₁ hX₂ h x t
 
 /-- **Linear symplectomorphisms conjugate linearized Hamiltonian flows.** If
 `e : (V, ω₁) → (W, ω₂)` is a linear symplectomorphism, the linearized flow of `G` for `ω₂` at
