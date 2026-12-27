@@ -29,6 +29,8 @@ the right vine with `n + 1` leaves onto those of a tree `T` is `x 0 ^ b₀ * ⋯
 ## Main results
 
 * `BinaryTree.numLeaves_rightVine`: the right vine `rightVine n` has `n + 1` leaves.
+* `BinaryTree.leafExponents_rightVine`: every leaf of the right vine has exponent `0`.
+* `BinaryTree.getLast_leafExponents`: the last leaf of a tree has exponent `0`.
 * `BinaryTree.leafExponents_node_node`: moving the left subtree of a left child to the root, as in
   `(A △ B) △ C ↦ A △ (B △ C)`, lowers the exponent of the first leaf by one and keeps the others.
 
@@ -122,6 +124,22 @@ theorem length_leafExponents (T : BinaryTree α) : T.leafExponents.length = T.nu
 @[simp]
 theorem leafExponents_ne_nil (T : BinaryTree α) : T.leafExponents ≠ [] :=
   List.ne_nil_of_length_pos (T.length_leafExponents ▸ T.numLeaves_pos)
+
+/-- The last leaf, on the right spine, has exponent `0`. -/
+@[simp]
+theorem getLast_leafExponents (T : BinaryTree α) :
+    T.leafExponents.getLast T.leafExponents_ne_nil = 0 := by
+  induction T with
+  | nil => simp
+  | node v l r _ ihr => simp [List.getLast_append_of_ne_nil _ r.leafExponents_ne_nil, ihr]
+
+/-- Every leaf of the right vine has exponent `0`. -/
+@[simp]
+theorem leafExponents_rightVine (n : ℕ) :
+    (rightVine n).leafExponents = List.replicate (n + 1) 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [rightVine_succ, ih, List.replicate_succ]
 
 /-- Moving the left subtree of a left child to the root, as in `(A △ B) △ C ↦ A △ (B △ C)`, lowers
 the exponent of the first leaf by one and keeps the other exponents. -/
