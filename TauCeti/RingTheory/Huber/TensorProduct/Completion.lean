@@ -9,9 +9,9 @@ public import TauCeti.RingTheory.Huber.TensorProduct.UniversalProperty
 public import TauCeti.RingTheory.Huber.Pair
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Topology.Algebra.UniformRing
-import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import TauCeti.RingTheory.Huber.Completion.Basic
 import TauCeti.RingTheory.Huber.AdicHom.Completion
+import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.UniformRing
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
 
@@ -280,22 +280,13 @@ theorem dense_adjoin_range_inl :
 /-- For base change of an affinoid chart in a tilde-limit, let `S i` be the stage image
 in the completed tensor product. If these subalgebras are directed, contain the fixed factor
 and collectively contain the image of a dense set in the varying factor, their union is dense. -/
-theorem dense_iUnion_of_dense_inl {ι : Type*} [Nonempty ι]
+theorem dense_iUnion_of_dense_inl {ι : Type*}
     (S : ι → Subalgebra C (CompletedTensor A B C)) (hS : Directed (· ≤ ·) S)
     {s : Set B} (hs : Dense s)
     (hl : ∀ b ∈ s, ∃ i, inl A B C b ∈ S i) :
-    Dense (⋃ i, (S i : Set (CompletedTensor A B C))) := by
-  rw [← Subalgebra.coe_iSup_of_directed hS]
-  let R := (⨆ i, S i).topologicalClosure
-  have h : Algebra.adjoin C (Set.range (inl A B C)) ≤ R := by
-    apply Algebra.adjoin_le
-    rintro _ ⟨b, rfl⟩
-    refine closure_mono ?_ (mem_closure_image (continuous_inl A B C).continuousAt (hs b))
-    rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨i, hi⟩ := hl x hx
-    exact (le_iSup S i) hi
-  intro x
-  exact closure_minimal h isClosed_closure (dense_adjoin_range_inl A B C x)
+    Dense (⋃ i, (S i : Set (CompletedTensor A B C))) :=
+  Subalgebra.dense_iUnion_of_dense_adjoin S hS (continuous_inl A B C)
+    (dense_adjoin_range_inl A B C) hs hl
 
 end
 
