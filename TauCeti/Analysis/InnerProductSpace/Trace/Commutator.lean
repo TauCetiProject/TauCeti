@@ -68,10 +68,9 @@ theorem LinearMap.trace_restrict_commutator_pos {T S : E →ₗ[𝕜] E}
   let b := stdOrthonormalBasis 𝕜 W
   have hterm (i) : RCLike.re ⟪b i, (T ∘ₗ S - S ∘ₗ T).restrict hW (b i)⟫_𝕜 =
       ‖S (b i)‖ ^ 2 - ‖T (b i)‖ ^ 2 := by
-    rw [Submodule.coe_inner, LinearMap.coe_restrict_apply, LinearMap.sub_apply,
-      LinearMap.comp_apply, LinearMap.comp_apply, inner_sub_right, map_sub, ← hTS,
-      inner_self_eq_norm_sq, ← inner_conj_symm (𝕜 := 𝕜) (b i : E) (T (S (b i))), hTS,
-      RCLike.conj_re, inner_self_eq_norm_sq]
+    have hST (x y : E) : ⟪x, T y⟫_𝕜 = ⟪S x, y⟫_𝕜 := by
+      rw [← inner_conj_symm, hTS, inner_conj_symm]
+    simp [inner_sub_right, hST, ← hTS]
   rw [LinearMap.trace_eq_sum_inner _ b, map_sum]
   simp only [hterm]
   rw [Finset.sum_sub_distrib, sub_pos, b.sum_norm_sq_apply_eq_sum_norm_sq_starProjection hTS hT]

@@ -422,10 +422,10 @@ theorem coe_unipotentElt : (unipotentElt : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 1
 @[simp]
 theorem coe_rotationElt : (rotationElt : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0] := (rfl)
 
-theorem unipotentElt_mem : unipotentElt ∈ (upperIwasawaData I).N :=
+theorem unipotentElt_mem_upperIwasawaData_N : unipotentElt ∈ (upperIwasawaData I).N :=
   (mem_upperIwasawaData_N_iff I).2 ⟨1, coe_unipotentElt⟩
 
-theorem rotationElt_mem : rotationElt ∈ (upperIwasawaData I).K := by
+theorem rotationElt_mem_K : rotationElt ∈ (upperIwasawaData I).K := by
   rw [mem_K_iff, mem_orthogonalGroup_iff, coe_rotationElt,
     eta_fin_two !![0, -1; 1, 0]ᵀ]
   simp [one_fin_two]
@@ -433,14 +433,14 @@ theorem rotationElt_mem : rotationElt ∈ (upperIwasawaData I).K := by
 /-- For `N₊`, the factors of `[[1, 1], [0, 1]]` are `k = a = 1`. -/
 theorem upperIwasawaData_iwasawaHomeomorph_symm_unipotentElt :
     (upperIwasawaData I).iwasawaHomeomorph.symm unipotentElt =
-      (1, 1, ⟨unipotentElt, unipotentElt_mem I⟩) := by
+      (1, 1, ⟨unipotentElt, unipotentElt_mem_upperIwasawaData_N I⟩) := by
   rw [Homeomorph.symm_apply_eq]
   simp
 
 /-- For `N₊`, the factors of the rotation `[[0, -1], [1, 0]]` are `a = n = 1`. -/
 theorem upperIwasawaData_iwasawaHomeomorph_symm_rotationElt :
     (upperIwasawaData I).iwasawaHomeomorph.symm rotationElt =
-      (⟨rotationElt, rotationElt_mem I⟩, 1, 1) := by
+      (⟨rotationElt, rotationElt_mem_K I⟩, 1, 1) := by
   rw [Homeomorph.symm_apply_eq]
   simp
 
@@ -452,17 +452,19 @@ theorem lowerIwasawaData_iwasawaHomeomorph_symm_unipotentElt_fst_ne_one :
   intro h
   have hu : (lowerIwasawaData I).iwasawaHomeomorph p = unipotentElt := by simp [hp]
   rw [IwasawaData.iwasawaHomeomorph_apply, h, OneMemClass.coe_one, one_mul] at hu
-  obtain ⟨t, ht⟩ := (mem_A_iff I).1 ((lowerIwasawaData_A I).le p.2.1.property)
+  have hA : (p.2.1 : SL₂) ∈ (upperIwasawaData I).A := by
+    rw [← lowerIwasawaData_A]
+    exact p.2.1.property
+  obtain ⟨t, ht⟩ := (mem_A_iff I).1 hA
   obtain ⟨x, hx⟩ := (mem_lowerIwasawaData_N_iff I).1 p.2.2.property
   have h01 := congrArg (fun g : SL₂ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 0 1) hu
-  have ht' : ((p.2.1 : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = _ := ht
-  simp [ht', hx] at h01
+  simp [ht, hx] at h01
 
 /-- `N⁻ ≠ N₊`. -/
 theorem lowerIwasawaData_N_ne_upperIwasawaData_N :
     (lowerIwasawaData I).N ≠ (upperIwasawaData I).N := by
   intro h
-  obtain ⟨x, hx⟩ := (mem_lowerIwasawaData_N_iff I).1 (h ▸ unipotentElt_mem I)
+  obtain ⟨x, hx⟩ := (mem_lowerIwasawaData_N_iff I).1 (h ▸ unipotentElt_mem_upperIwasawaData_N I)
   simpa using congrFun₂ hx 0 1
 
 /-- The group `N⁻` is not the group `N₊` of its own data, whose positive restricted root is `α`. -/

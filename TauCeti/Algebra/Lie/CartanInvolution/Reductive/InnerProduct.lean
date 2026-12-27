@@ -55,15 +55,14 @@ theorem twistedKillingForm_apply_self_pos {K L : Type*} [Field K] [LinearOrder K
       map_zero]
   have hκ : killingForm K L x (θ x) =
       killingForm K (derivedSeries K L 1) d (θ.derivedSeriesCongr 1 d) := by
-    have h1 : killingForm K L (x - z) (θ z) = 0 := by
+    have h1 : killingForm K L x (θ z) = 0 := by
       rw [LieModule.traceForm_comm, ← killingForm_of_equiv_apply θ, hθ.involutive, hzy]
     -- a restricted bilinear form is evaluated in `L`, by definition
     have h2 (y : derivedSeries K L 1) : killingForm K (derivedSeries K L 1) d y =
         killingForm K L (x - z) y := by
       rw [LieIdeal.killingForm_eq]
       rfl
-    rw [h2, coe_derivedSeriesCongr, map_sub θ, map_sub (killingForm K L (x - z)), h1, sub_zero,
-      map_sub, LinearMap.sub_apply, hzy, sub_zero]
+    simp only [h2, coe_derivedSeriesCongr, d, map_sub, LinearMap.sub_apply, h1, hzy, sub_zero]
   rw [twistedKillingForm_apply, hκ]
   exact neg_pos.2 (hθ.isCartanInvolution_derivedSeries.killingForm_apply_apply_neg hd)
 
@@ -81,8 +80,8 @@ theorem exists_posDef_forall_apply_lie {L : Type*} [LieRing L] [LieAlgebra ℝ L
   -- the sum of the twisted Killing form, which vanishes on the centre, and an inner product of the
   -- central components
   refine ⟨θ.twistedKillingForm + q, ⟨fun x y ↦ ?_⟩, fun x hx ↦ ?_, fun x y z ↦ ?_⟩
-  · rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, hq, hq,
-      real_inner_comm, (θ.isSymm_twistedKillingForm hθ.involutive).eq]
+  · simp only [LinearMap.add_apply, hq]
+    rw [real_inner_comm, (θ.isSymm_twistedKillingForm hθ.involutive).eq]
   · rw [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.add_apply, LinearMap.add_apply, hq]
     by_cases hz : x ∈ center ℝ L
     · -- at a central element only the second summand contributes
@@ -95,7 +94,7 @@ theorem exists_posDef_forall_apply_lie {L : Type*} [LieRing L] [LieAlgebra ℝ L
     · exact add_pos_of_pos_of_nonneg (hθ.twistedKillingForm_apply_self_pos hz)
         real_inner_self_nonneg
   · have h0 (x y : L) : f ⁅x, y⁆ = 0 := by simp [f]
-    rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, hq, hq,
-      h0, h0, inner_zero_left, inner_zero_right, twistedKillingForm_lie_apply hθ.involutive]
+    simp only [LinearMap.add_apply, hq, h0, inner_zero_left, inner_zero_right,
+      twistedKillingForm_lie_apply hθ.involutive]
 
 end LieEquiv.IsReductiveCartanInvolution
