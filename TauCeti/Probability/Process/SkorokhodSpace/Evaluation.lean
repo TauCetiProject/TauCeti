@@ -51,9 +51,9 @@ of a set `S`, then every cluster point is the right limit along `S` of the limit
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
   the limiting values.
 
-* `Filter.Tendsto.cadlag_apply_eq_of_forall`: if a continuous function of the values of two
-  convergent families of paths gives a convergent family of paths, then the limits satisfy the same
-  relation.
+* `Filter.Tendsto.cadlag_apply_eq_of_eventually`: if the values of three convergent families of
+  paths satisfy a relation `z = φ x y`, with `φ` continuous, eventually at every time, then so do
+  the values of the limits.
 
 ## References
 
@@ -276,14 +276,15 @@ theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) 
 
 omit [PseudoEMetricSpace E] in
 /-- **Relations between paths pass to J1 limits.** Let `u a → w`, `u' a → w'` and `v a → z` in the
-J1 topology, with `v a s = φ (u a s) (u' a s)` at every time `s`, for a continuous `φ`. Then
-`z t = φ (w t) (w' t)` at every time `t`, even though the paths `s ↦ (u a s, u' a s)` need not
-converge. The space of values of `φ` has to be separated and the filter nontrivial. -/
-theorem _root_.Filter.Tendsto.cadlag_apply_eq_of_forall [l.NeBot] {F G : Type*}
+J1 topology. Suppose that, at every time `s`, eventually `v a s = φ (u a s) (u' a s)`, for a
+continuous `φ`. Then `z t = φ (w t) (w' t)` at every time `t`, even though the paths
+`s ↦ (u a s, u' a s)` need not converge. The space of values of `φ` has to be separated and the
+filter nontrivial. -/
+theorem _root_.Filter.Tendsto.cadlag_apply_eq_of_eventually [l.NeBot] {F G : Type*}
     [PseudoEMetricSpace E] [PseudoEMetricSpace F] [EMetricSpace G] {φ : E → F → G}
     {u : ι → Cadlag E} {u' : ι → Cadlag F} {v : ι → Cadlag G} {w : Cadlag E} {w' : Cadlag F}
     {z : Cadlag G} (hu : Tendsto u l (𝓝 w)) (hu' : Tendsto u' l (𝓝 w')) (hv : Tendsto v l (𝓝 z))
-    (hφ : Continuous φ.uncurry) (h : ∀ a s, v a s = φ (u a s) (u' a s)) (t : ℝ≥0) :
+    (hφ : Continuous φ.uncurry) (h : ∀ s, ∀ᶠ a in l, v a s = φ (u a s) (u' a s)) (t : ℝ≥0) :
     z t = φ (w t) (w' t) := by
   -- The evaluations converge at the times where the three limits are continuous.
   have hp : IsCadlag fun s ↦ (w s, w' s, z s) := w.isCadlag.continuous_comp₂
@@ -295,7 +296,7 @@ theorem _root_.Filter.Tendsto.cadlag_apply_eq_of_forall [l.NeBot] {F G : Type*}
     have hw := (continuousAt_eval_iff.2 hs.fst).tendsto.comp hu
     have hw' := (continuousAt_eval_iff.2 hs.snd.fst).tendsto.comp hu'
     have hz := (continuousAt_eval_iff.2 hs.snd.snd).tendsto.comp hv
-    exact tendsto_nhds_unique (hz.congr fun a ↦ h a s)
+    exact tendsto_nhds_unique (hz.congr' (h s))
       ((hφ.tendsto (w s, w' s)).comp (hw.prodMk_nhds hw'))
   rw [hz, coe_mk]
 

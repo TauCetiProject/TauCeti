@@ -94,8 +94,9 @@ private theorem exists_forall_tendstoJump [IsCancelAdd G] [l.NeBot] (hf : ∀ i,
   rcases eq_or_ne i j with rfl | hij
   · exact hs i
   have hc : Continuous (f i + f j) := (hf i).add (hf j)
-  have hsum : ⇑(z i j) = w i + w j := funext <| (hw i).cadlag_apply_eq_of_forall (hw j) (hz hij)
-    continuous_add fun a ↦ congrFun ((x a).coe_map_add (hf i) (hf j))
+  have hsum : ⇑(z i j) = w i + w j := funext <| (hw i).cadlag_apply_eq_of_eventually (hw j)
+    (hz hij) continuous_add fun u ↦ .of_forall fun a ↦
+      congrFun ((x a).coe_map_add (hf i) (hf j)) u
   obtain ⟨r, hr⟩ := Cadlag.tendsto_iff_forall_exists_tendstoJump.1 (hz hij) t
   have hleft : leftLim (⇑(w i) + ⇑(w j)) t = leftLim (w i) t + leftLim (w j) t :=
     leftLim_add ((w i).isCadlag.tendsto_nhdsLT t) ((w j).isCadlag.tendsto_nhdsLT t)
@@ -153,8 +154,8 @@ theorem exists_tendsto_cadlag_of_cadlagMap_add [IsCancelAdd G] [l.NeBot]
   have hsum {i j : ι} (hij : i ≠ j) : Cadlag.map (f i + f j) ⟨y, hyc⟩ = z i j := by
     refine DFunLike.coe_injective ?_
     rw [Cadlag.coe_map_add _ (hfc i) (hfc j), hwy i, hwy j]
-    exact funext fun t ↦ ((hw i).cadlag_apply_eq_of_forall (hw j) (hz hij) continuous_add
-      (fun a ↦ congrFun ((x a).coe_map_add (hfc i) (hfc j))) t).symm
+    exact funext fun t ↦ ((hw i).cadlag_apply_eq_of_eventually (hw j) (hz hij) continuous_add
+      (fun u ↦ .of_forall fun a ↦ congrFun ((x a).coe_map_add (hfc i) (hfc j)) u) t).symm
   exact ⟨⟨y, hyc⟩, hf.tendsto_cadlag_iff_cadlagMap_add.2
     ⟨by simpa only [hwy] using hw, fun i j hij ↦ by simpa only [hsum hij] using hz hij⟩⟩
 

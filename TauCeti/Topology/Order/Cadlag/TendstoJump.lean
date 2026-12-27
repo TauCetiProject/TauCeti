@@ -35,8 +35,9 @@ themselves.
   to `t` can only converge to `a` or to `b`.
 * `Topology.IsInducing.tendstoJump_iff` and `TauCeti.tendstoJump_pi_iff`: inducing maps and
   products.
-* `TauCeti.TendstoJump.eventuallyEq_of_add`: two families of functions converging to genuine
-  jumps, whose sums converge to a single jump, eventually jump at the same times.
+* `TauCeti.TendstoJump.eventuallyEq_of_mul` and `TauCeti.TendstoJump.eventuallyEq_of_add`: two
+  families of functions converging to genuine jumps, whose products or sums converge to a single
+  jump, eventually jump at the same times.
 
 ## References
 
@@ -161,24 +162,29 @@ private theorem TendstoJump.eq_or_eq_of_frequently_lt {F G : Type*} [Topological
   exact (hφx.mono inf_le_left).eq_or_eq_of_tendsto_apply hs
     ((hφ.tendsto (b, a')).comp (hb.prodMk_nhds ha'))
 
-/-- **Jumps of a sum determine whether the summands jump together.** Let `x i` and `x' i` converge
-to genuine jumps at `t`, taking place at the times `s i` and `s' i`. If their sums converge to a
-single jump between the sums of the limits, then eventually `s i = s' i`. Otherwise the sums would
-take, between the two times, values close to `b + a'` or to `a + b'`. -/
-theorem TendstoJump.eventuallyEq_of_add {G : Type*} [TopologicalSpace G] [T2Space G] [Add G]
-    [IsCancelAdd G] [ContinuousAdd G] {x x' : ι → X → G} {s'' : ι → X} {a b a' b' : G}
+/-- **Jumps of a product determine whether the factors jump together.** Let `x i` and `x' i`
+converge to genuine jumps at `t`, taking place at the times `s i` and `s' i`. If their products
+converge to a single jump between the products of the limits, then eventually `s i = s' i`.
+Otherwise the products would take, between the two times, values close to `b * a'` or to
+`a * b'`. -/
+@[to_additive /-- **Jumps of a sum determine whether the summands jump together.** Let `x i` and
+`x' i` converge to genuine jumps at `t`, taking place at the times `s i` and `s' i`. If their sums
+converge to a single jump between the sums of the limits, then eventually `s i = s' i`. Otherwise
+the sums would take, between the two times, values close to `b + a'` or to `a + b'`. -/]
+theorem TendstoJump.eventuallyEq_of_mul {G : Type*} [TopologicalSpace G] [T2Space G] [Mul G]
+    [IsCancelMul G] [ContinuousMul G] {x x' : ι → X → G} {s'' : ι → X} {a b a' b' : G}
     (h : TendstoJump x l s t a b) (h' : TendstoJump x' l s' t a' b')
-    (hadd : TendstoJump (fun i u ↦ x i u + x' i u) l s'' t (a + a') (b + b'))
+    (hmul : TendstoJump (fun i u ↦ x i u * x' i u) l s'' t (a * a') (b * b'))
     (hab : a ≠ b) (hab' : a' ≠ b') : s =ᶠ[l] s' := by
   by_contra hne
   rcases frequently_or_distrib.1 ((not_eventually.1 hne).mono fun _ ↦ lt_or_gt_of_ne) with hlt | hlt
-  · rcases h.eq_or_eq_of_frequently_lt continuous_add h' hadd hlt with h | h
-    · exact hab (add_right_cancel h).symm
-    · exact hab' (add_left_cancel h)
-  · rcases h'.eq_or_eq_of_frequently_lt (φ := fun v u ↦ u + v) (continuous_snd.add continuous_fst) h
-      hadd hlt with h | h
-    · exact hab' (add_left_cancel h).symm
-    · exact hab (add_right_cancel h)
+  · rcases h.eq_or_eq_of_frequently_lt continuous_mul h' hmul hlt with h | h
+    · exact hab (mul_right_cancel h).symm
+    · exact hab' (mul_left_cancel h)
+  · rcases h'.eq_or_eq_of_frequently_lt (φ := fun v u ↦ u * v) (continuous_snd.mul continuous_fst) h
+      hmul hlt with h | h
+    · exact hab' (mul_left_cancel h).symm
+    · exact hab (mul_right_cancel h)
 
 end LinearOrder
 

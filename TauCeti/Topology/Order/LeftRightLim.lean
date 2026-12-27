@@ -35,7 +35,8 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
   precomposition by an order isomorphism.
 * `ContinuousAt.leftLim_comp` and `ContinuousAt.rightLim_comp`: existing one-sided limits commute
   with post-composition by a map continuous at them.
-* `TauCeti.leftLim_add` and `TauCeti.rightLim_add`: existing one-sided limits are additive.
+* `TauCeti.leftLim_mul` and `TauCeti.rightLim_mul`: existing one-sided limits are multiplicative,
+  with the additive versions `TauCeti.leftLim_add` and `TauCeti.rightLim_add`.
 * `Homeomorph.leftLim_comp` and `Homeomorph.rightLim_comp`: one-sided limits commute with
   post-composition by a homeomorphism.
 * `TauCeti.leftLim_comp_neg` and `TauCeti.rightLim_comp_neg`: reflecting the variable exchanges
@@ -119,17 +120,22 @@ theorem ContinuousAt.leftLim_comp [T2Space γ] {g : β → γ} {f : α → β} {
   · rw [leftLim_eq_of_eq_bot _ h, leftLim_eq_of_eq_bot _ h, comp_apply]
   · exact leftLim_eq_of_tendsto (hg.tendsto.comp (tendsto_leftLim_of_tendsto hf))
 
-/-- The left limit of a sum is the sum of the left limits, if these exist. If `a` is isolated on the
-left, both sides are `f a + g a`. -/
-@[to_dual /-- The right limit of a sum is the sum of the right limits, if these exist. If `a` is
-isolated on the right, both sides are `f a + g a`. -/]
-theorem TauCeti.leftLim_add [T2Space β] [Add β] [ContinuousAdd β] {f g : α → β} {a : α}
+/-- The left limit of a product is the product of the left limits, if these exist. If `a` is
+isolated on the left, both sides are `f a * g a`. -/
+@[to_dual /-- The right limit of a product is the product of the right limits, if these exist. If
+`a` is isolated on the right, both sides are `f a * g a`. -/,
+to_additive /-- The left limit of a sum is the sum of the left limits, if these exist. If `a` is
+isolated on the left, both sides are `f a + g a`. -/]
+theorem TauCeti.leftLim_mul [T2Space β] [Mul β] [ContinuousMul β] {f g : α → β} {a : α}
     (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) (hg : ∃ y, Tendsto g (𝓝[<] a) (𝓝 y)) :
-    leftLim (f + g) a = leftLim f a + leftLim g a := by
+    leftLim (f * g) a = leftLim f a * leftLim g a := by
   rcases eq_or_neBot (𝓝[<] a) with h | h
-  · simp only [leftLim_eq_of_eq_bot _ h, Pi.add_apply]
+  · simp only [leftLim_eq_of_eq_bot _ h, Pi.mul_apply]
   · exact leftLim_eq_of_tendsto
-      ((tendsto_leftLim_of_tendsto hf).add (tendsto_leftLim_of_tendsto hg))
+      ((tendsto_leftLim_of_tendsto hf).mul (tendsto_leftLim_of_tendsto hg))
+
+attribute [to_additive /-- The right limit of a sum is the sum of the right limits, if these exist.
+If `a` is isolated on the right, both sides are `f a + g a`. -/] TauCeti.rightLim_mul
 
 namespace Homeomorph
 
