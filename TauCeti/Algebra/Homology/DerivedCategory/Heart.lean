@@ -130,12 +130,8 @@ noncomputable def heartEquivalence :
       (NatIso.ofComponents (F := t.heart.ι)
           (G := t.heart.ι ⋙ homologyFunctor C 0 ⋙ singleFunctor C 0)
         (fun Y ↦
-          have := ((t.mem_heart_iff Y.obj).1 Y.property).1
-          have := ((t.mem_heart_iff Y.obj).1 Y.property).2
           isoSingleFunctorHomology Y.obj 0)
         fun {Y Y'} f ↦ by
-          obtain ⟨_, _⟩ := (t.mem_heart_iff Y.obj).1 Y.property
-          obtain ⟨_, _⟩ := (t.mem_heart_iff Y'.obj).1 Y'.property
           exact isoSingleFunctorHomology_hom_naturality f.hom)
   functor_unitIso_comp A := by
     ext

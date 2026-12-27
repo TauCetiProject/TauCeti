@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.RealChart
@@ -38,7 +39,12 @@ apply to all three ends.
   preserving with onto derivative, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in
   `t`, so loops read far out in it have period one
   (`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq`,
-  `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+  `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`), as smooth as the data they are
+  read off (`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq`). In particular end
+  structures `J_e(t, x)` read off almost complex structures `J(z, x)` are as smooth as `J`, and
+  tamed by `ω` on `ℝ × B` if `J` is on `S × B`
+  (`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`,
+  `TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -47,6 +53,10 @@ apply to all three ends.
 * `TauCeti.Floer.positiveEndChart_endSign_mul_endCoord`,
   `TauCeti.Floer.exists_endCoord_positiveEndChart`: the signed end coordinates `(±Re ζ_q, ±Im ζ_q)`
   invert the positive end chart, up to an integer shift of the angular coordinate.
+* `TauCeti.Floer.le_fst_positiveEndCoord_of_norm_sub_endCenter_le`,
+  `TauCeti.Floer.norm_sub_endCenter_lt_of_lt_fst_positiveEndCoord`: on an input end, the height
+  `s ≥ r` is reached on the punctured disc of radius `exp (-2πr) / 2` about the center, and the
+  points beyond the height `r` lie in that disc.
 * `TauCeti.Floer.positiveEndChart_positiveEndCoord`,
   `TauCeti.Floer.exists_positiveEndCoord_positiveEndChart`,
   `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`,
@@ -453,6 +463,51 @@ theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ 
   hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
     (positiveEndChart_mem_thricePuncturedSphereReal hζ))
 
+/-- **End data read off data regular on `S` are as regular.** If `J(z, y)` is `Cⁿ` jointly in
+`(z, y)` on `S × E`, and beyond the height `T₀` its readings in the positive end chart of the end
+`q` are the end data `J_e(t)`, `J(φ'_q(s, t)) = J_e(t)` for `s ≥ T₀`, then `J_e` is `Cⁿ` jointly in
+`(t, y)`. -/
+theorem contDiff_uncurry_of_forall_positiveEndChart_eq {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {J : ℝ × ℝ → E → F}
+    {Je : ℝ → E → F} {q : Puncture} {T₀ : ℝ} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ContDiff ℝ n (uncurry Je) :=
+  contDiff_uncurry_of_comp_eq hJ ((contDiff_positiveEndChart q n).comp
+    (contDiff_const.prodMk contDiff_id))
+    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal (z := (max T₀ 1, t))
+      (zero_lt_one.trans_le (le_max_right _ _)))
+    fun t ↦ hJeq (max T₀ 1, t) (le_max_left _ _)
+
+/-- **End structures read off smooth structures are as smooth.** If the almost complex structures
+`J(z, x)` are `Cⁿ` jointly in `(z, x)` on `S × V`, and beyond `T₀` their readings in the positive
+end chart `φ'_q` are `J_e(t, x)`, then `J_e` is `Cⁿ` jointly in `(t, x)`. This is
+`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq` for almost complex structures. -/
+theorem contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq [FiniteDimensional ℝ V]
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {q : Puncture} {T₀ : ℝ} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ContDiff ℝ n (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_forall_positiveEndChart_eq
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (Je := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJ
+    fun ζ hζ ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ hζ)
+
+/-- **End structures read off tame structures are tame.** If the almost complex structures `J(z, x)`
+are tamed by `ω` for `z ∈ S` and `x ∈ B`, and beyond `T₀` their readings in the positive end chart
+`φ'_q` are `J_e(t, x)`, then `J_e(t, x)` is tamed by `ω` for every `t` and every `x ∈ B`. -/
+theorem _root_.TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {B : Set V}
+    {q : Puncture}
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ∀ t, ∀ x ∈ B, ω.Tames (Je t x) := fun t x hx ↦ by
+  have h := hJt _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (max T₀ 1, t))
+    (zero_lt_one.trans_le (le_max_right _ _))) x hx
+  rwa [hJeq (max T₀ 1, t) (le_max_left _ _)] at h
+
 /-- The positive end chart inverts the signed end coordinates `(±Re ζ_q, ±Im ζ_q)` at every point
 `z` other than the center of the end `q`. -/
 theorem positiveEndChart_endSign_mul_endCoord {q : Puncture} {z : ℝ × ℝ}
@@ -497,6 +552,28 @@ theorem injOn_positiveEndChart (q : Puncture) (t₀ : ℝ) :
     (min (q.endSign * a.2) (q.endSign * b.2)) ⟨mem_univ _, ?_, ?_⟩ ⟨mem_univ _, ?_, ?_⟩ hab) <;>
     simp only [Prod.smul_snd, smul_eq_mul] <;>
     rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1, h.2]
+
+/-! ### Heights of the input ends near their centers -/
+
+/-- On the punctured disc `0 < ‖w - c_q‖ ≤ exp (-2πr) / 2` about the center of an input end `q`,
+the height of that end is at least `r`. -/
+theorem le_fst_positiveEndCoord_of_norm_sub_endCenter_le {q : Puncture} (hq : q ≠ inf) {r : ℝ}
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ≤ exp (-(2 * π * r)) / 2) :
+    r ≤ (positiveEndCoord q z).1 := by
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+  exact le_re_endCoord_of_norm_sub_endCenter_le hq hz h
+
+/-- Beyond the height `r` of an input end `q`, a point lies in the open disc
+`‖w - c_q‖ < exp (-2πr) / 2` about its center. -/
+theorem norm_sub_endCenter_lt_of_lt_fst_positiveEndCoord {q : Puncture} (hq : q ≠ inf) {r : ℝ}
+    {z : ℝ × ℝ} (h : r < (positiveEndCoord q z).1) :
+    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ < exp (-(2 * π * r)) / 2 := by
+  by_cases hz : Complex.equivRealProdCLM.symm z = q.endCenter
+  · rw [hz, sub_self, norm_zero]
+    positivity
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+  exact not_le.1 fun h' ↦ h.not_ge ((re_endCoord_le_iff hq hz).2 h')
 
 /-! ### The positive end coordinates invert the positive end chart -/
 
@@ -814,6 +891,42 @@ theorem differentiableAt_perturbation_positiveEndChart {K : ℂ → V → ℂ �
       y := by
   simp only [perturbation_positiveEndChart_eq_mul_of_le hKH hζ]
   exact ((hHd _) y).const_mul _
+
+/-- **End Hamiltonians read off a perturbation regular on `S` are as regular.** If `K` is
+`H_q(t) dt` beyond `T₀` on the end `q`, with `H_q` of period one in `t`, and the two components of
+`K` are `Cⁿ` jointly on `S × X`, then `H_q` is `Cⁿ` jointly in `(t, x)`. -/
+theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ} {T₀ : ℝ} {q : Puncture}
+    {n : WithTop ℕ∞}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1)
+    (hKs : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ)) :
+    ContDiff ℝ n (uncurry (H q)) := by
+  -- Far out on the end, `H'_q(t)` is the `dt` component of the pullback of `K` along `φ'_q`, at
+  -- the height `max T₀ 1`, where the chart lands in `S`.
+  have hχ : ContDiff ℝ n fun p : ℝ × X ↦ ((max T₀ 1, p.1) : ℝ × ℝ) :=
+    contDiff_const.prodMk contDiff_fst
+  have hφ := (contDiff_positiveEndChart q n).comp hχ
+  have hdφ : ContDiff ℝ n fun p : ℝ × X ↦
+      fderiv ℝ (positiveEndChart q) (max T₀ 1, p.1) stdComplexLineImag :=
+    (((contDiff_positiveEndChart q ⊤).fderiv_right le_top).clm_apply contDiff_const).comp hχ
+  have hmem (p : ℝ × X) : (positiveEndChart q (max T₀ 1, p.1), p.2) ∈
+      thricePuncturedSphereReal ×ˢ (univ : Set X) :=
+    ⟨positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le (le_max_right _ _)),
+      mem_univ _⟩
+  have hH' : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) := by
+    convert (hdφ.fst.mul (hKs.comp_contDiff (hφ.prodMk contDiff_snd) hmem)).add
+      (hdφ.snd.mul (hKt.comp_contDiff (hφ.prodMk contDiff_snd) hmem)) using 1
+    funext ⟨t, x⟩
+    rw [uncurry_apply_pair, ← perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
+      (ζ := (max T₀ 1, t)) (le_max_left _ _) x, perturbationPullback_apply]
+    rfl
+  -- Passing to the positive end chart twice gives back `H_q`.
+  simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
 
 end Floer
 

@@ -50,6 +50,8 @@ derivative `0`, so its isolated zero is degenerate.
 
 * `TauCeti.mpullback_extChartAt_symm_apply_eq_tangentCoordChange`: the coordinate fields in two
   charts are related by the derivative of the transition map.
+* `TauCeti.hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq`: the coordinate field in the chart at
+  `x` has the chart derivative as derivative at the chart image of `x`.
 * `TauCeti.hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero`,
   `TauCeti.fderiv_mpullback_extChartAt_symm_of_eq_zero`: at a zero of `V`, the derivative of the
   coordinate field in another chart is the chart derivative conjugated by the derivative of the
@@ -119,6 +121,18 @@ theorem mpullback_extChartAt_symm_apply_eq_tangentCoordChange (V : (x : M) → T
 
 variable {V : (x : M) → TangentSpace I x} {x x' : M}
 
+/-- The coordinate field of a vector field `V` differentiable at `x`, in the extended chart at `x`,
+has at the chart image of `x` the derivative `A`, where `A` is the chart derivative of `V` at `x`
+given as a continuous linear map. -/
+theorem hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq
+    (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x) {A : E →L[𝕜] E}
+    (hA : (A : E →ₗ[𝕜] E) = vectorFieldChartDerivative I V x) :
+    HasFDerivAt (mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V) A (extChartAt I x x) := by
+  have h := hV.differentiableAt_mpullbackWithin_extChartAt_symm
+  rw [I.range_eq_univ, mpullbackWithin_univ] at h
+  rw [ContinuousLinearMap.coe_injective (hA.trans (vectorFieldChartDerivative_def V x))]
+  exact h.hasFDerivAt
+
 /-- **Chart change at a zero of a vector field.** Let `V` be differentiable at a zero `x`, and let
 `ψ` be the extended chart at `x'`, whose source contains `x`. Then the coordinate field of `V` in
 `ψ` has, at `ψ x`, the derivative of the coordinate field in the chart at `x` conjugated by the
@@ -135,13 +149,11 @@ theorem hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero
   -- The coordinate field in the chart at `x` is differentiable at the chart image of `x`, where it
   -- vanishes.
   have hU : DifferentiableAt 𝕜 (mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V)
-      (extChartAt I x x) := by
-    have h := hV.differentiableAt_mpullbackWithin_extChartAt_symm
-    rwa [I.range_eq_univ, mpullbackWithin_univ] at h
-  have hU₀ : mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V (extChartAt I x x) = 0 := by
-    rw [mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source x)
-      (by simp [I.range_eq_univ]), hV₀]
-    exact map_zero _
+      (extChartAt I x x) :=
+    (hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq hV
+      (vectorFieldChartDerivative_def V x).symm).differentiableAt
+  have hU₀ : mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V (extChartAt I x x) = 0 :=
+    mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source x) hV₀
   -- The transition map to the chart at `x'` is `C¹` near the chart image of `x`, so its derivative
   -- is continuous there.
   have hB : ContinuousAt (fderiv 𝕜 (extChartAt I x' ∘ (extChartAt I x).symm))

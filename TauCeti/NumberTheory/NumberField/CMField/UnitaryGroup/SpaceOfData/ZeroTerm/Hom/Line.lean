@@ -8,9 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Plane
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
+import TauCeti.Algebra.Group.Hom.SplittingTwist
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Twist
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 
 /-!
 # The terms along a line, and Poisson's formula between them
@@ -478,8 +479,8 @@ theorem lineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × GL p 
   have htwist : ofNormOneHom (b * normOneAutomorphicRestriction W.υ ^ Fintype.card q) *
       W.υ⁻¹ ^ Fintype.card m' = ofNormOneHom b * W.υ⁻¹ ^ Fintype.card m := by
     rw [X.card_eq]
-    exact ofNormOneHom_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_add_two_mul
-      W.isSplitting.apply_conj b _ _
+    exact MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul _
+      (ofNormOneHom_normOneAutomorphicRestriction W.isSplitting.apply_conj) b _ _
   rw [lineTerm_eq_zeroTerm_comp_homSlice, ContinuousLinearMap.comp_apply,
     homSlice_pairWeilRep_adelicLevi A T' W μ hθ h₄ h₇ hθ₁ a, map_smul,
     zeroTerm_homTarget_pairWeilRep_of_smul_kVec X S W μ' hθ₁.isLatticeInvariant h₄ h₇ hθ₀ a b
@@ -577,8 +578,8 @@ theorem dualLineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × G
   have htwist : ofNormOneHom (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) *
       W.υ⁻¹ ^ Fintype.card n' = ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n := by
     rw [A.card_eq]
-    exact ofNormOneHom_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_add_two_mul
-      W.isSplitting.apply_conj a _ _
+    exact MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul _
+      (ofNormOneHom_normOneAutomorphicRestriction W.isSplitting.apply_conj) a _ _
   rw [dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply,
     ← onHom_adelicLevi_smul_homTarget_lVec A X u g v h α, ← pairWeilRep_dataHeisenbergRep,
     zeroTerm_homTarget_pairWeilRep_of_smul_kVec X S' W μ hθ h₄ h₇ hθ₂ _ b (m := v) (g₀ := h)

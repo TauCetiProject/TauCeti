@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.AlgHom
-public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
-public import TauCeti.RingTheory.GradedAlgebra.Coarsen
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 
 /-!
 # The grading of an algebra by the generalized eigenvalues of an endomorphism
@@ -24,21 +21,27 @@ The index of the grading is a monoid `Γ`, written additively, with an injective
 `χ : Γ → K` to the multiplicative monoid of `K` whose image contains all eigenvalues of `f`. For
 injective `f` one can take `Γ = Kˣ`. A smaller `Γ` is useful for weights: a homomorphism `v : Γ → ℤ`
 that is only defined on `Γ`, such as the weight of Weil numbers, gives the weight grading of `A`,
-which is `TauCeti.coarsenGrading (f.eigenvalueGrading χ) v`. It is a graded algebra by the instance
-for coarsened gradings.
+which is `TauCeti.coarsenGrading (f.eigenvalueGrading χ) v` of the module
+`TauCeti.RingTheory.GradedAlgebra.Coarsen`. It is a graded algebra by the instance of that module.
 
 ## Main definitions
 
 * `AlgHom.eigenvalueGrading f χ`: the family of the generalized eigenspaces of `f` for the
   scalars `χ γ`.
-* `AlgHom.gradedAlgebraEigenvalueGrading`: the structure of a graded algebra on this family.
-* `AlgHom.gradedAlgebraUnits`: the grading by `Kˣ` for an injective endomorphism.
+* `AlgHom.gradedAlgebraEigenvalueGrading`: the structure of a graded algebra on this family, if the
+  generalized eigenspaces of `f` span `A` and `χ` is injective with image containing all
+  eigenvalues of `f`.
+* `AlgHom.eigenvalueGradingUnits f`: the family of the generalized eigenspaces of `f` for all units
+  of `K`.
+* `AlgHom.gradedAlgebraEigenvalueGradingUnits`: the structure of a graded algebra on this family,
+  for an injective locally finite `f` over an algebraically closed field.
 
 ## Main results
 
-* `Module.End.iSup_maxGenEigenspace_eq_top_of_isLocallyFinite`: the generalized eigenspaces of a
-  locally finite endomorphism span.
-* `AlgHom.isInternal_eigenvalueGrading`: the direct sum decomposition.
+* `AlgHom.mapsTo_eigenvalueGrading_of_commute`: a linear map that commutes with `f` preserves each
+  degree.
+* `AlgHom.isInternal_eigenvalueGrading`: the direct sum decomposition, under the hypotheses of
+  `AlgHom.gradedAlgebraEigenvalueGrading`.
 
 ## References
 
@@ -48,22 +51,6 @@ for coarsened gradings.
 public section
 
 open Module
-
-/-- Over an algebraically closed field, the generalized eigenspaces of a locally finite
-endomorphism span the space. -/
-theorem Module.End.iSup_maxGenEigenspace_eq_top_of_isLocallyFinite {K V : Type*} [Field K]
-    [IsAlgClosed K] [AddCommGroup V] [Module K V] {f : End K V}
-    (hf : LinearMap.IsLocallyFinite f) : ⨆ μ, f.maxGenEigenspace μ = ⊤ := by
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  obtain ⟨W, hW, hWf, hv⟩ := LinearMap.isLocallyFinite_iff.1 hf v
-  have : Module.Finite K W := Module.Finite.iff_fg.2 hW
-  have h : (⟨v, hv⟩ : W) ∈ ⨆ μ, maxGenEigenspace (LinearMap.restrict f hWf) μ := by
-    rw [iSup_maxGenEigenspace_eq_top]
-    exact Submodule.mem_top
-  have h' := Submodule.mem_map_of_mem (f := W.subtype) h
-  rw [Submodule.map_iSup] at h'
-  exact iSup_mono (fun μ ↦ Submodule.map_le_iff_le_comap.2
-    (genEigenspace_restrict f W ⊤ μ hWf).le) h'
 
 namespace AlgHom
 
@@ -78,17 +65,32 @@ def eigenvalueGrading (f : A →ₐ[K] A) (χ : Multiplicative Γ →* K) (γ : 
 
 variable (f : A →ₐ[K] A) (χ : Multiplicative Γ →* K)
 
+/-- The part of degree `γ` is the generalized eigenspace for the scalar `χ γ`. -/
 theorem eigenvalueGrading_apply (γ : Γ) :
     f.eigenvalueGrading χ γ = Module.End.maxGenEigenspace f.toLinearMap (χ (.ofAdd γ)) :=
   (rfl)
 
-/-- An element of degree `γ` is killed by a power of `f - χ γ`. -/
+/-- An element has degree `γ` if and only if it is killed by a power of `f - χ γ`. -/
+@[simp]
 theorem mem_eigenvalueGrading_iff {γ : Γ} {x : A} :
     x ∈ f.eigenvalueGrading χ γ ↔
       ∃ n : ℕ, ((f.toLinearMap - χ (.ofAdd γ) • (1 : Module.End K A)) ^ n) x = 0 :=
   Module.End.mem_maxGenEigenspace _ _ _
 
-/-- Generalized eigenvalues multiply. -/
+/-- A linear endomorphism `g` that commutes with `f` preserves each degree. -/
+theorem mapsTo_eigenvalueGrading_of_commute {g : Module.End K A} (h : Commute f.toLinearMap g)
+    (γ : Γ) : Set.MapsTo g (f.eigenvalueGrading χ γ) (f.eigenvalueGrading χ γ) := by
+  rw [eigenvalueGrading_apply]
+  exact Module.End.mapsTo_maxGenEigenspace_of_comm h _
+
+variable {f χ} in
+/-- The endomorphism `f` preserves each degree. -/
+theorem apply_mem_eigenvalueGrading {γ : Γ} {x : A} (hx : x ∈ f.eigenvalueGrading χ γ) :
+    f x ∈ f.eigenvalueGrading χ γ :=
+  f.mapsTo_eigenvalueGrading_of_commute χ (Commute.refl _) γ hx
+
+/-- The generalized eigenspaces form a graded monoid: `1` has degree `0`, and the product of
+elements of degrees `a` and `b` has degree `a + b`. This needs no hypothesis on `f` or `χ`. -/
 instance : SetLike.GradedMonoid (f.eigenvalueGrading χ) where
   one_mem := Module.End.eigenspace_le_maxGenEigenspace <| by
     rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_one, ofAdd_zero, map_one, one_smul]
@@ -98,42 +100,56 @@ instance : SetLike.GradedMonoid (f.eigenvalueGrading χ) where
 
 variable {f χ}
 
-/-- If the generalized eigenspaces of `f` span `A` and `Γ` contains all eigenvalues, then `A` is the
-direct sum of the generalized eigenspaces for the elements of `Γ`. -/
+/-- If the generalized eigenspaces of `f` span `A`, and `χ` is injective with image containing all
+eigenvalues of `f`, then `A` is the direct sum of the submodules `f.eigenvalueGrading χ γ`. -/
 theorem isInternal_eigenvalueGrading [IsDomain K] [IsTorsionFree K A] [DecidableEq Γ]
     (hχ : Function.Injective χ) (hf : ⨆ μ, Module.End.maxGenEigenspace f.toLinearMap μ = ⊤)
     (h : ∀ μ, Module.End.HasEigenvalue f.toLinearMap μ → μ ∈ Set.range χ) :
     DirectSum.IsInternal (f.eigenvalueGrading χ) := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    ((Module.End.independent_maxGenEigenspace f.toLinearMap).comp
-      (hχ.comp Multiplicative.ofAdd.injective)) (eq_top_iff.2 (hf ▸ iSup_le fun μ ↦ ?_))
-  by_cases hμ : Module.End.maxGenEigenspace f.toLinearMap μ = ⊥
-  · exact hμ.trans_le bot_le
-  · obtain ⟨γ, rfl⟩ := h μ (Module.End.maxGenEigenspace_ne_bot_iff.1 hμ)
-    exact le_iSup (f.eigenvalueGrading χ) γ.toAdd
+  rw [funext (f.eigenvalueGrading_apply χ)]
+  refine Module.End.isInternal_maxGenEigenspace_comp (hχ.comp Multiplicative.ofAdd.injective) hf
+    fun μ hμ ↦ ?_
+  obtain ⟨γ, rfl⟩ := h μ hμ
+  exact ⟨γ.toAdd, by simp⟩
 
-/-- **The grading of an algebra by generalized eigenvalues.** -/
+/-- **The grading of an algebra by generalized eigenvalues.** If the generalized eigenspaces of `f`
+span `A`, and `χ` is injective with image containing all eigenvalues of `f`, then the family
+`f.eigenvalueGrading χ` makes `A` a graded algebra. -/
+-- An abbreviation, because it is used as a local instance and its data must unfold in instances.
 noncomputable abbrev gradedAlgebraEigenvalueGrading [IsDomain K] [IsTorsionFree K A]
     [DecidableEq Γ] (hχ : Function.Injective χ)
     (hf : ⨆ μ, Module.End.maxGenEigenspace f.toLinearMap μ = ⊤)
     (h : ∀ μ, Module.End.HasEigenvalue f.toLinearMap μ → μ ∈ Set.range χ) :
     GradedAlgebra (f.eigenvalueGrading χ) :=
-  { (inferInstance : SetLike.GradedMonoid (f.eigenvalueGrading χ)),
-    (isInternal_eigenvalueGrading hχ hf h).chooseDecomposition with }
+  (isInternal_eigenvalueGrading hχ hf h).gradedAlgebra
+
+variable (f) in
+/-- The family of the generalized eigenspaces of an algebra endomorphism `f` for all units of `K`.
+It is `f.eigenvalueGrading χ` for the inclusion `χ` of `Kˣ` into `K`. It is an abbreviation, so the
+instance and the lemmas for `eigenvalueGrading` apply to it. -/
+abbrev eigenvalueGradingUnits : Additive Kˣ → Submodule K A :=
+  f.eigenvalueGrading ((Units.coeHom K).comp (MulEquiv.multiplicativeAdditive Kˣ).toMonoidHom)
+
+variable (f) in
+/-- The part of degree `γ` is the generalized eigenspace for the unit `γ`. -/
+@[simp]
+theorem eigenvalueGradingUnits_apply (γ : Additive Kˣ) :
+    f.eigenvalueGradingUnits γ = Module.End.maxGenEigenspace f.toLinearMap (γ.toMul : K) :=
+  f.eigenvalueGrading_apply _ γ
 
 end CommRing
 
 variable {K A : Type*} [Field K] [IsAlgClosed K] [Ring A] [Algebra K A] {f : A →ₐ[K] A}
 
-/-- **The grading by `Kˣ`** of an algebra over an algebraically closed field, given by the
-generalized eigenvalues of an injective locally finite endomorphism. -/
-noncomputable abbrev gradedAlgebraUnits [DecidableEq (Additive Kˣ)] (hf : Function.Injective f)
-    (hlf : LinearMap.IsLocallyFinite f.toLinearMap) :
-    GradedAlgebra (f.eigenvalueGrading
-      ((Units.coeHom K).comp (MulEquiv.multiplicativeAdditive Kˣ).toMonoidHom)) :=
+/-- **The grading by `Kˣ`** of an algebra over an algebraically closed field: if `f` is injective
+and locally finite, then the family `f.eigenvalueGradingUnits` makes `A` a graded algebra. -/
+-- An abbreviation for the same reason as `gradedAlgebraEigenvalueGrading`.
+noncomputable abbrev gradedAlgebraEigenvalueGradingUnits [DecidableEq (Additive Kˣ)]
+    (hf : Function.Injective f) (hlf : LinearMap.IsLocallyFinite f.toLinearMap) :
+    GradedAlgebra f.eigenvalueGradingUnits :=
   gradedAlgebraEigenvalueGrading
     (Units.val_injective.comp (MulEquiv.multiplicativeAdditive Kˣ).injective)
-    (Module.End.iSup_maxGenEigenspace_eq_top_of_isLocallyFinite hlf) fun μ hμ ↦ by
+    hlf.iSup_maxGenEigenspace_eq_top fun μ hμ ↦ by
       have hμ0 : μ ≠ 0 := by
         rintro rfl
         exact Module.End.maxGenEigenspace_ne_bot_iff.2 hμ

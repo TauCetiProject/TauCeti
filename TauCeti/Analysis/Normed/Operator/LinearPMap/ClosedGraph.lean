@@ -7,13 +7,22 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 
 /-!
-# Closed partial linear maps with full domain
+# Closed partial linear maps between Banach spaces
 
-A closed partial linear map between Banach spaces whose domain is the whole source
-is the entire partial map of a continuous linear map. Equality retains both the
-original domain and action, so the result applies to spectral integrals and generators.
+The graph of a closed partial linear map between Banach spaces is a Banach space. This file
+records two consequences.
+
+* A closed partial linear map whose domain is the whole source is the entire partial map of a
+  continuous linear map
+  (`LinearPMap.IsClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top`). Equality retains
+  both the original domain and action, so the result applies to spectral integrals and generators.
+* If continuous linear maps converge to a closed partial linear map `T` at every point of its
+  domain, along a countably generated filter, then they converge uniformly on the compact subsets
+  of the graph of `T` (`LinearPMap.IsClosed.tendstoUniformlyOn_of_tendsto_pointwise`). This applies
+  to difference quotients approximating a differential operator or the generator of a semigroup.
 
 ## References
 
@@ -21,6 +30,8 @@ original domain and action, so the result applies to spectral integrals and gene
 -/
 
 public noncomputable section
+
+open Filter Topology
 
 namespace LinearPMap
 
@@ -44,5 +55,25 @@ theorem IsClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E �
   refine ⟨ContinuousLinearMap.ofIsClosedGraph hclosed, ?_⟩
   rw [ContinuousLinearMap.coe_ofIsClosedGraph]
   exact heq
+
+/-- **Pointwise approximation of a closed operator is uniform on compact subsets of its graph.**
+Let `T` be a closed partial linear map between Banach spaces and let the continuous linear maps
+`B i` satisfy `B i x → T x` for every `x` in the domain of `T`, along a countably generated filter.
+Then `B i x → T x` uniformly for `(x, T x)` in a compact subset `K` of the graph of `T`. -/
+theorem IsClosed.tendstoUniformlyOn_of_tendsto_pointwise {T : E →ₗ.[𝕜] F} (hT : T.IsClosed)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {B : ι → E →L[𝕜] F}
+    (hB : ∀ x : T.domain, Tendsto (fun i ↦ B i x) l (𝓝 (T x))) {K : Set (E × F)}
+    (hK : IsCompact K) (hKT : K ⊆ T.graph) :
+    TendstoUniformlyOn (fun i p ↦ B i p.1) Prod.snd l K := by
+  -- On the graph, a Banach space, the maps `(x, T x) ↦ B i x` converge pointwise to the second
+  -- projection.
+  have : CompleteSpace T.graph := hT.isComplete.completeSpace_coe
+  have h := ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise (l := l)
+    (A := fun i ↦ (B i ∘L .fst 𝕜 E F) ∘L T.graph.subtypeL) (f := fun p ↦ (p : E × F).2)
+    (fun p ↦ ?_) (hT.isClosedEmbedding_subtypeVal.isCompact_preimage hK)
+  · intro u hu
+    filter_upwards [h u hu] with i hi p hp using hi ⟨p, hKT hp⟩ hp
+  · obtain ⟨x, hx, hTx⟩ := T.mem_graph_iff.1 p.property
+    simpa [← hx, ← hTx] using hB x
 
 end LinearPMap

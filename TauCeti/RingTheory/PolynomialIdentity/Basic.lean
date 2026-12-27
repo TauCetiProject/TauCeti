@@ -23,7 +23,9 @@ The coefficients of an identity lie in the base ring `R` of `A`: over a ring of 
 The identities of `A` form an `R`-submodule of the free algebra, and they are stable under
 substitution: if `f` is an identity of `A`, so is the image of `f` under any `R`-algebra map
 `FreeAlgebra R X →ₐ[R] FreeAlgebra R Y`, that is, the polynomial obtained by replacing each letter
-by a polynomial in the letters `Y` (`FreeAlgebra.IsPolynomialIdentity.map`).
+by a polynomial in the letters `Y` (`FreeAlgebra.IsPolynomialIdentity.map`). An identity of `A` is
+also an identity of the subalgebras of `A` (`FreeAlgebra.IsPolynomialIdentity.of_injective`) and of
+its homomorphic images (`FreeAlgebra.IsPolynomialIdentity.of_surjective`).
 -/
 
 public section
@@ -76,6 +78,28 @@ theorem map (hf : f.IsPolynomialIdentity A) (φ : FreeAlgebra R X →ₐ[R] Free
     (φ f).IsPolynomialIdentity A := fun y => by
   rw [← lift_comp_ι φ, hom_map_lift, hf]
 
+variable {B : Type*} [Ring B] [Algebra R B]
+
+/-- Polynomial identities pass to subalgebras: an identity of `B` is an identity of every algebra
+which embeds in `B`. -/
+theorem of_injective (hf : f.IsPolynomialIdentity B) (φ : A →ₐ[R] B)
+    (hφ : Function.Injective φ) : f.IsPolynomialIdentity A := fun x =>
+  hφ <| by rw [hom_map_lift, hf, map_zero]
+
+/-- Polynomial identities pass to quotients: an identity of `A` is an identity of every
+homomorphic image of `A`. -/
+theorem of_surjective (hf : f.IsPolynomialIdentity A) (φ : A →ₐ[R] B)
+    (hφ : Function.Surjective φ) : f.IsPolynomialIdentity B := fun y => by
+  obtain ⟨x, rfl⟩ := hφ.comp_left y
+  exact (hom_map_lift φ x f).symm.trans (by rw [hf, map_zero])
+
 end IsPolynomialIdentity
+
+/-- Isomorphic algebras have the same polynomial identities. -/
+theorem _root_.AlgEquiv.isPolynomialIdentity_iff {B : Type*} [Ring B] [Algebra R B]
+    (e : A ≃ₐ[R] B) {f : FreeAlgebra R X} :
+    f.IsPolynomialIdentity A ↔ f.IsPolynomialIdentity B :=
+  ⟨fun h => h.of_injective e.symm.toAlgHom e.symm.injective,
+    fun h => h.of_injective e.toAlgHom e.injective⟩
 
 end FreeAlgebra
