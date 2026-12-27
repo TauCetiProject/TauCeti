@@ -81,7 +81,9 @@ theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
     (hst : Set.MapsTo (update y i) t s) :
     DifferentiableWithinAt 𝕜 (fun x => f (update y i x)) t (y i) := by
   have hu : update y i = fun x ↦ y - Pi.single i (y i) + ContinuousLinearMap.single 𝕜 E i x :=
-    funext fun x ↦ Pi.update_eq_sub_add_single i y x
+    funext fun x ↦ by
+      rw [ContinuousLinearMap.single_apply]
+      exact Pi.update_eq_sub_add_single i y x
   refine DifferentiableWithinAt.comp (y i) (by rwa [update_eq_self]) ?_ hst
   rw [hu]
   exact ((ContinuousLinearMap.single 𝕜 E i).hasFDerivAt.const_add _).differentiableAt
@@ -210,14 +212,14 @@ theorem fderiv_comp_perm_apply_single {f : (ι → E) → F} {σ : Equiv.Perm ι
   have hL (v : ι → E) : L v = v ∘ σ :=
     funext (ContinuousLinearEquiv.piCongrLeft_symm_apply 𝕜 (fun _ ↦ E) σ v)
   -- A topological vector space is a topological additive group: negation is scaling by `-1`.
-  have : IsTopologicalAddGroup E :=
-    { continuous_neg := by simpa using continuous_const_smul (T := E) (-1 : 𝕜) }
-  have : IsTopologicalAddGroup F :=
-    { continuous_neg := by simpa using continuous_const_smul (T := F) (-1 : 𝕜) }
+  have : IsTopologicalAddGroup E := { toContinuousNeg := .of_continuousConstSMul 𝕜 E }
+  have : IsTopologicalAddGroup F := { toContinuousNeg := .of_continuousConstSMul 𝕜 F }
   have h := (L : (ι → E) →L[𝕜] ι → E).fderiv_comp_right_of_rightInverse
-    (L.symm : (ι → E) →L[𝕜] ι → E) L.apply_symm_apply f μ
-  rw [show f ∘ (L : (ι → E) →L[𝕜] ι → E) = fun ν ↦ f (ν ∘ σ) from
-      funext fun v ↦ congrArg f (hL v), hf.fderiv_eq, ContinuousLinearEquiv.coe_coe, hL] at h
+    (L.symm : (ι → E) →L[𝕜] ι → E)
+    (fun v ↦ by simp only [ContinuousLinearEquiv.coe_coe, L.apply_symm_apply]) f μ
+  have hcomp : f ∘ (L : (ι → E) →L[𝕜] ι → E) = fun ν ↦ f (ν ∘ σ) :=
+    funext fun v ↦ by rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe, hL]
+  rw [hcomp, hf.fderiv_eq, ContinuousLinearEquiv.coe_coe, hL] at h
   rw [h, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hL]
   congr 1
   funext k

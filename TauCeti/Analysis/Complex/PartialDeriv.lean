@@ -119,17 +119,17 @@ theorem partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i : ι) :
 @[simp]
 theorem iterate_partialDeriv_const_smul (c : ℂ) (i : ι) (k : ℕ) :
     (partialDeriv i)^[k] (c • f) = c • (partialDeriv i)^[k] f := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [iterate_succ_apply', iterate_succ_apply', ih, partialDeriv_const_smul]
+  have h : Function.Commute (partialDeriv i) (fun g : (ι → ℂ) → E ↦ c • g) :=
+    fun _ ↦ partialDeriv_const_smul c i
+  exact h.iterate_left k f
 
 /-- `∂ᵢ^k` commutes with multiplication by a constant. -/
 @[simp]
 theorem iterate_partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i : ι) (k : ℕ) :
     (partialDeriv i)^[k] (fun z ↦ c * f z) = fun z ↦ c * (partialDeriv i)^[k] f z := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [iterate_succ_apply', iterate_succ_apply', ih, partialDeriv_const_mul]
+  have h : Function.Commute (partialDeriv i) (fun (g : (ι → ℂ) → ℂ) z ↦ c * g z) :=
+    fun _ ↦ partialDeriv_const_mul c i
+  exact h.iterate_left k f
 
 /-- Replacing the `i`-th variable by a constant kills the partial derivative `∂ᵢ`. This needs no
 differentiability of `f`, as `∂ᵢ` vanishes by convention where a function is not differentiable. -/
@@ -209,10 +209,9 @@ theorem iterate_partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : Differentiab
     (f : (ι → ℂ) → E) {i j : ι} (hji : j ≠ i) (m : ℕ) :
     (partialDeriv j)^[m] (fun z ↦ c (z i) • f z) =
       fun z ↦ c (z i) • (partialDeriv j)^[m] f z := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    rw [iterate_succ_apply', iterate_succ_apply', ih, partialDeriv_fun_smul_of_ne hc _ hji]
+  have h : Function.Commute (partialDeriv j) (fun (g : (ι → ℂ) → E) z ↦ c (z i) • g z) :=
+    fun g ↦ partialDeriv_fun_smul_of_ne hc g hji
+  exact h.iterate_left m f
 
 /-! ### Entire functions -/
 

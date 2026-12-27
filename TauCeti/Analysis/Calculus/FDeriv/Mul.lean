@@ -50,7 +50,9 @@ theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedFiel
   -- Pair the remainders, since `HasFDerivAt.prodMk` needs a normed domain.
   have hp : HasFDerivAt (fun y ↦ (c y, f y)) (c'.prod f') x :=
     .of_isLittleOTVS (hc.isLittleOTVS.prodMk hf.isLittleOTVS)
-  exact (isBoundedBilinearMap_smul.hasFDerivAt (𝕜 := 𝕜) (c x, f x)).comp x hp
+  refine ((isBoundedBilinearMap_smul.hasFDerivAt (𝕜 := 𝕜) (c x, f x)).comp x hp).congr_fderiv ?_
+  ext v
+  simp [IsBoundedBilinearMap.deriv_apply]
 
 /-- The product rule for functions on a topological vector space, without a norm on the domain. -/
 theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
