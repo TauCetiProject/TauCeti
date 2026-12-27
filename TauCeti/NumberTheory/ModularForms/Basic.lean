@@ -400,7 +400,8 @@ theorem _root_.MeromorphicNFAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {τ 
     (zpow_ne_zero _ (by exact_mod_cast abs_ne_zero.mpr g.det_ne_zero))
     (zpow_ne_zero _ (denom_ne_zero g τ))
   exact (meromorphicNFAt_congr
-    (ModularForm.slash_comp_ofComplex_eventuallyEq hg k f τ)).mpr ((meromorphicNFAt_mul_iff_right hJ hJ0).mpr hfm)
+    (ModularForm.slash_comp_ofComplex_eventuallyEq hg k f τ)).mpr
+      ((meromorphicNFAt_mul_iff_right hJ hJ0).mpr hfm)
 
 /-- **The identity theorem for modular forms.** A modular form whose slash by some `g` vanishes on
 a nonempty open subset of the upper half-plane is zero. -/
