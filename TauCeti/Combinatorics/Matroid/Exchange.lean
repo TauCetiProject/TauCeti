@@ -16,11 +16,11 @@ This gives a way to construct matroids from an almost complete list of bases.
 
 open Set
 
-namespace Matroid
+namespace TauCeti
 
 /-- The sets of size `n` other than `S` satisfy the basis exchange axiom. -/
 public theorem exchangeProperty_encard_eq_and_ne {α : Type*} {n : ℕ} {S : Set α} :
-    ExchangeProperty (fun B ↦ B.encard = n ∧ B ≠ S) := by
+    Matroid.ExchangeProperty (fun B ↦ B.encard = n ∧ B ≠ S) := by
   rintro X Y ⟨hX, -⟩ ⟨hY, hYS⟩ a ⟨haX, haY⟩
   have outside {Z : Set α} (hZ : Z.encard = n) (hne : Y ≠ Z) : ∃ b ∈ Y, b ∉ Z :=
     not_subset.mp fun h ↦ hne <|
@@ -36,4 +36,4 @@ public theorem exchangeProperty_encard_eq_and_ne {α : Type*} {n : ℕ} {S : Set
       fun he ↦ hc (he.subset (mem_insert c _))⟩
   exact ⟨b, ⟨hbY, hbX⟩, hb, h⟩
 
-end Matroid
+end TauCeti

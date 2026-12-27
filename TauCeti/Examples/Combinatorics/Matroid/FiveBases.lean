@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Combinatorics.Matroid.MaxWeightBase
-import Mathlib.Combinatorics.Matroid.IndepAxioms
 import TauCeti.Combinatorics.Matroid.Exchange
 
 /-!
@@ -28,7 +27,7 @@ def matroid : Matroid (Fin 4) :=
   Matroid.ofIsBaseOfFinite finite_univ (fun B ↦ B.encard = 2 ∧ B ≠ {0, 1})
     ⟨{0, 2}, encard_pair (by decide), by simp [pair_eq_pair_iff]⟩
     (by
-      simpa using Matroid.exchangeProperty_encard_eq_and_ne
+      simpa using exchangeProperty_encard_eq_and_ne
         (n := 2) (S := ({0, 1} : Set (Fin 4))))
     (fun _ _ ↦ subset_univ _)
 
@@ -57,7 +56,8 @@ theorem isBase_iff : matroid.IsBase B ↔
 /-- Starting with the bases `{0, 2}` and `{1, 3}`, either element of the second can replace
 `0` in the first. Only `1` also admits the reverse exchange, since replacing `3` with `0`
 would create the forbidden pair. -/
-theorem exchange_zero {f : Fin 4} (hf : f ∈ ({1, 3} : Set (Fin 4))) :
+theorem isBase_exchange_zero_and_symm_exchange_iff {f : Fin 4}
+    (hf : f ∈ ({1, 3} : Set (Fin 4))) :
     matroid.IsBase (insert f ({0, 2} \ {0})) ∧
       (matroid.IsBase (insert 0 ({1, 3} \ {f})) ↔ f = 1) := by
   simp only [mem_insert_iff, mem_singleton_iff] at hf
