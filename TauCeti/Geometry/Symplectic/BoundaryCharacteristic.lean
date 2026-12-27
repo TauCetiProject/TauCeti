@@ -38,9 +38,9 @@ exactly where `X_F` points into `M`
   normal coordinate.
 * `TauCeti.SmoothTwoForm.isPositiveCharacteristic_iff_of_isOutwardPointing_neg`: positivity can be
   tested on a single inward vector.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isPositiveCharacteristic`,
-  `TauCeti.SmoothTwoForm.IsNondegenerate.isPositiveCharacteristic_iff_exists_eq_smul`: existence,
-  and uniqueness up to positive multiples.
+* `TauCeti.SmoothTwoForm.exists_isPositiveCharacteristic`,
+  `TauCeti.SmoothTwoForm.isPositiveCharacteristic_iff_exists_eq_smul`: existence, and uniqueness
+  up to positive multiples, at a point where the form is nondegenerate.
 * `TauCeti.SmoothTwoForm.IsPositiveCharacteristic.mvfderiv_comp_subtypeVal_pos_iff`: a function
   increases along the oriented characteristic direction exactly where its Hamiltonian vector field
   points inwards.
@@ -168,15 +168,13 @@ theorem mvfderiv_comp_subtypeVal_pos_iff (hu : σ.IsPositiveCharacteristic q u) 
 
 end IsPositiveCharacteristic
 
-namespace IsNondegenerate
-
-/-- **The oriented characteristic direction exists**: for a nondegenerate form, every boundary
-point carries a positive characteristic vector. -/
-theorem exists_isPositiveCharacteristic (hσ : σ.IsNondegenerate) (q : (𝓡∂ (n + 1)).boundary M) :
+/-- **The oriented characteristic direction exists**: a boundary point at which the form is
+nondegenerate, that is, its flat map is invertible, carries a positive characteristic vector. -/
+theorem exists_isPositiveCharacteristic (hσ : (σ.flat (q : M)).IsInvertible) :
     ∃ u : TangentSpace (𝓡 n) q, σ.IsPositiveCharacteristic q u := by
   let π : TangentSpace (𝓡∂ (n + 1)) (q : M) →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin (n + 1))
   -- The vector `C` with `σ(C, ·) = -π` has `π C = -σ(C, C) = 0`, so it is tangent to the boundary.
-  obtain ⟨C, hC⟩ := (hσ.isInvertible_flat (q : M)).surjective (-π)
+  obtain ⟨C, hC⟩ := hσ.surjective (-π)
   have hCv (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) : σ.eval₂ (q : M) v C = π v := by
     rw [SmoothBundleForm.eval₂_swap, ← flat_apply, hC, _root_.neg_apply, neg_neg]
   have hmem : C ∈ boundaryTangentSpace q :=
@@ -187,21 +185,20 @@ theorem exists_isPositiveCharacteristic (hσ : σ.IsNondegenerate) (q : (𝓡∂
   rw [one_mul]
   exact (congrArg (σ.eval₂ (q : M) v) hu).trans (hCv v)
 
-/-- **The oriented characteristic direction is unique**: for a nondegenerate form, the positive
-characteristic vectors at a boundary point are the positive multiples of any one of them. -/
-theorem isPositiveCharacteristic_iff_exists_eq_smul (hσ : σ.IsNondegenerate)
+/-- **The oriented characteristic direction is unique**: at a boundary point where the form is
+nondegenerate, that is, its flat map is invertible, the positive characteristic vectors are the
+positive multiples of any one of them. -/
+theorem isPositiveCharacteristic_iff_exists_eq_smul (hσ : (σ.flat (q : M)).IsInvertible)
     (hu : σ.IsPositiveCharacteristic q u) :
     σ.IsPositiveCharacteristic q u' ↔ ∃ c : ℝ, 0 < c ∧ u' = c • u := by
   refine ⟨fun hu' ↦ ?_, fun ⟨c, hc, h⟩ ↦ h ▸ hu.smul_pos hc⟩
   obtain ⟨a, ha, h⟩ := isPositiveCharacteristic_iff_exists_eval₂_eq.1 hu
   obtain ⟨b, hb, h'⟩ := isPositiveCharacteristic_iff_exists_eval₂_eq.1 hu'
   refine ⟨b / a, div_pos hb ha, injective_mfderiv_subtypeVal_boundary q ?_⟩
-  refine (hσ.isInvertible_flat (q : M)).injective (ContinuousLinearMap.ext fun v ↦ ?_)
+  refine hσ.injective (ContinuousLinearMap.ext fun v ↦ ?_)
   rw [flat_apply, flat_apply, map_smul, SmoothBundleForm.eval₂_swap, h',
     SmoothBundleForm.eval₂_smul_left, SmoothBundleForm.eval₂_swap, h, smul_eq_mul]
   field_simp
-
-end IsNondegenerate
 
 end SmoothTwoForm
 

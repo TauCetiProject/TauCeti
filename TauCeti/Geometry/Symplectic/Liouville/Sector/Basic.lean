@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.BoundaryCharacteristic
 public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
-import TauCeti.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Liouville sectors
@@ -125,10 +125,8 @@ theorem isSymplectic (h : IsLiouvilleManifoldWithBoundary ω α) : ω.IsSymplect
 /-- The Liouville field of a Liouville manifold-with-boundary is smooth. -/
 theorem contMDiff_of_interior_eq (h : IsLiouvilleManifoldWithBoundary ω α)
     (hZ : RoughForm.interior Z ω.val = α.val) :
-    ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)).tangent (⊤ : ℕ∞) (T% Z) := by
-  rw [h.isNondegenerate.interior_injective
-    (hZ.trans (h.isNondegenerate.interior_interiorEquiv_symm α).symm)]
-  exact (h.isNondegenerate.interiorEquiv.symm α).contMDiff
+    ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)).tangent (⊤ : ℕ∞) (T% Z) :=
+  h.isNondegenerate.contMDiff_of_interior_eq hZ
 
 /-- The Liouville field of a Liouville manifold-with-boundary is a Liouville vector field,
 `L_Z ω = ω`. -/
@@ -234,7 +232,7 @@ theorem isEmpty_boundary [CompactSpace ((𝓡∂ (n + 1)).boundary M)]
   by_contra! _
   obtain ⟨q, -, hq⟩ :=
     isCompact_univ.exists_isMaxOn univ_nonempty hF.contMDiff.continuous.continuousOn
-  obtain ⟨u, hu⟩ := hω.exists_isPositiveCharacteristic q
+  obtain ⟨u, hu⟩ := exists_isPositiveCharacteristic (hω.isInvertible_flat (q : M))
   have h0 : mvfderiv (𝓡 n) F q = 0 := mem_criticalPoints.1
     ((hq.isLocalMax univ_mem).mem_criticalPoints BoundarylessManifold.isInteriorPoint)
   simpa [h0] using hF.mvfderiv_pos q u hu
@@ -243,7 +241,8 @@ theorem isEmpty_boundary [CompactSpace ((𝓡∂ (n + 1)).boundary M)]
 function is not a defining function, of any degree. -/
 theorem not_neg [Nonempty ((𝓡∂ (n + 1)).boundary M)] (hF : ω.IsSectorDefiningFunction Z a F)
     (hω : ω.IsNondegenerate) (b : ℝ) : ¬ω.IsSectorDefiningFunction Z b (-F) := fun hF' ↦ by
-  obtain ⟨u, hu⟩ := hω.exists_isPositiveCharacteristic (Classical.arbitrary _)
+  obtain ⟨u, hu⟩ := exists_isPositiveCharacteristic
+    (hω.isInvertible_flat (Classical.arbitrary ((𝓡∂ (n + 1)).boundary M) : M))
   have h := hF'.mvfderiv_pos _ u hu
   rw [mvfderiv_neg, _root_.neg_apply] at h
   exact (hF.mvfderiv_pos _ u hu).not_gt (neg_pos.1 h)
@@ -301,7 +300,7 @@ theorem isSectorDefiningFunction_comp_subtypeVal_iff (hω : ω.IsNondegenerate)
     ⟨fun q ↦ (hF q q.property).comp q (hι q), hlin.2 h.1, fun q u hu ↦
       (hu.mvfderiv_comp_subtypeVal_pos_iff (hFd q) (hω.isInvertible_flat _)).2
         (h.2 q q.property)⟩⟩
-  obtain ⟨u, hu⟩ := hω.exists_isPositiveCharacteristic ⟨x, hx⟩
+  obtain ⟨u, hu⟩ := exists_isPositiveCharacteristic (q := ⟨x, hx⟩) (hω.isInvertible_flat x)
   exact (hu.mvfderiv_comp_subtypeVal_pos_iff (hFd ⟨x, hx⟩) (hω.isInvertible_flat _)).1
     (h.mvfderiv_pos _ u hu)
 
@@ -340,11 +339,10 @@ theorem IsLiouvilleManifoldWithBoundary.isLiouvilleSector
     let ⟨Z, hZ, _⟩ := h.exists_cylindricalEnd
     ⟨Z, hZ, 1, one_pos, 0, SmoothTwoForm.isSectorDefiningFunction_of_isEmpty ω Z 1 0⟩
 
-/-- **A compact Liouville sector has empty boundary.** -/
-theorem IsLiouvilleSector.boundary_eq_empty [CompactSpace M] (h : IsLiouvilleSector ω α) :
-    (𝓡∂ (n + 1)).boundary M = ∅ := by
-  have : CompactSpace ((𝓡∂ (n + 1)).boundary M) := isCompact_iff_compactSpace.1
-    ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).isCompact
+/-- **A Liouville sector with compact boundary has empty boundary.** In particular a compact
+Liouville sector has empty boundary. -/
+theorem IsLiouvilleSector.boundary_eq_empty [CompactSpace ((𝓡∂ (n + 1)).boundary M)]
+    (h : IsLiouvilleSector ω α) : (𝓡∂ (n + 1)).boundary M = ∅ := by
   obtain ⟨_, -, _, -, _, hF⟩ := h.exists_isSectorDefiningFunction
   exact isEmpty_coe_sort.1 (hF.isEmpty_boundary h.isNondegenerate)
 

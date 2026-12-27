@@ -74,15 +74,13 @@ theorem isLiouvilleManifoldWithBoundary_mpullback (h : IsLiouvilleCompletion σ 
       mfderiv (𝓡∂ (n + 1)) I φ x v = Y (φ x) → v ∈ boundaryTangentSpace ⟨x, hx⟩) :
     IsLiouvilleManifoldWithBoundary (SmoothForm.mpullback φ hφ σ)
       (SmoothForm.mpullback φ hφ β) where
-  isNondegenerate := SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x v hv ↦ by
-    refine (map_eq_zero_iff _ (hφd x).injective).1
-      (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 h.isNondegenerate (φ x) _ fun w ↦ ?_)
-    obtain ⟨w, rfl⟩ := (hφd x).surjective w
-    exact (SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm.trans (hv w)
+  isNondegenerate := SmoothTwoForm.isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot.2 fun x ↦
+    (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot _ x).1 <|
+      (SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff hφ σ (hφd x)).2
+        (h.isNondegenerate.nondegenerate_bilinFormAt (φ x))
   mextDeriv_eq := by
-    rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ← h.mextDeriv_eq]
-    exact (mpullback_mextDeriv (hφ.of_le (by simp))
-      ((isSmoothBundleForm_def 1 β.val).2 (β.contMDiff.of_le (by simp)))).symm
+    rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback,
+      mextDerivₗ_apply, h.mextDeriv_eq, SmoothForm.coe_mpullback]
   exists_cylindricalEnd := by
     choose Z hZ using fun x ↦ (hφd x).surjective (Y (φ x))
     have hr : ∀ᶠ x in cocompact M, φ x ∉ W := hφc.eventually h.isCompact.compl_mem_cocompact
