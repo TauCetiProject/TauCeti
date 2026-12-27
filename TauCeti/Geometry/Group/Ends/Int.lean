@@ -69,6 +69,7 @@ private theorem encard_infiniteComponentCompls_Icc (n : ℕ) :
   · exact mem_infiniteComponentCompls_iff.2 <| (Iic_infinite (-n - 1 : ℤ)).mono fun x hx ↦ hleft hx
 
 /-- **The additive group `ℤ` with the generator `1` has two ends.** -/
+@[simp]
 theorem numberOfEnds_ofSet_int_singleton_one :
     (ofSet Int.addSubgroupClosure_one).numberOfEnds = 2 := by
   have (n : ℕ) : Finite ((addCayley ({1} : Set ℤ)).ComponentCompl (Icc (-n : ℤ) n)) :=
@@ -82,6 +83,7 @@ theorem numberOfEnds_ofSet_int_singleton_one :
     grind
 
 /-- **The additive group `ℤ²` with its standard basis has one end.** -/
+@[simp]
 theorem numberOfEnds_ofSet_int_prod_int :
     (ofSet Int.addSubgroupClosure_one_zero_zero_one).numberOfEnds = 1 := by
   rw [numberOfEnds_ofSet, insert_eq, ← singleton_prod_singleton, ← singleton_prod_singleton]
