@@ -45,7 +45,8 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
   coordinatewise image of the lattice.
 * `TauCeti.ProjectiveLattice.toSubmodule_awayNatCastBaseChange_le_iff`: it lies in a submodule
   exactly when the coordinatewise image of every vector of the lattice does.
-* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv`: it is isomorphic to `B' ⊗[B] Λ`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv`: it is isomorphic to `B' ⊗[B] Λ`,
+  naturally in `B'` (`TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv_rTensor`).
 * `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff`: whether it contains the image
   of a vector is detected by the linear functionals on the lattice.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_mono`: inclusions are preserved.
@@ -207,6 +208,33 @@ theorem awayNatCastBaseChangeEquiv_tmul
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   refine (baseChangeEquiv_tmul _ _ _ b x).trans (congrArg (b • ·) (funext fun i ↦ ?_))
   simp [RingHom.algebraMap_toAlgebra]
+
+/-- **The comparison is natural.** Let `f : B →+* B'` and `f' : B →+* B''` be ring maps and
+`φ : B' → B''` a map of `B`-algebras for the algebra structures they define. The comparison for `f'`
+composed with `φ ⊗ Λ` is the comparison for `f` followed by the coordinatewise map
+`B'[1/n]^ι → B''[1/n]^ι` induced by `φ`. -/
+theorem awayNatCastBaseChangeEquiv_rTensor {B'' : Type*} [CommRing B'']
+    [FaithfulSMul B'' (Localization.Away (n : B''))] (f' : B →+* B'')
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    letI := f.toAlgebra
+    letI := f'.toAlgebra
+    ∀ (φ : B' →ₐ[B] B'') (z : B' ⊗[B] Λ.toSubmodule),
+      (Λ.awayNatCastBaseChangeEquiv f' (φ.toLinearMap.rTensor _ z) :
+          ι → Localization.Away (n : B'')) =
+        (Localization.awayNatCastMap n (φ : B' →+* B'')).compLeft ι
+          (Λ.awayNatCastBaseChangeEquiv f z) := by
+  let := f.toAlgebra
+  let := f'.toAlgebra
+  intro φ z
+  have hφ : (φ : B' →+* B'').comp f = f' := φ.comp_algebraMap
+  induction z with
+  | add z w hz hw => simp only [map_add, Submodule.coe_add, hz, hw]
+  | tmul b x =>
+    rw [LinearMap.rTensor_tmul, awayNatCastBaseChangeEquiv_tmul, awayNatCastBaseChangeEquiv_tmul,
+      Localization.compLeft_awayNatCastMap_smul]
+    refine congrArg (φ b • ·) (funext fun i ↦ ?_)
+    simp only [← hφ, Localization.awayNatCastMap_comp, RingHom.compLeft_apply,
+      Function.comp_apply, RingHom.comp_apply]
 
 /-- **Membership in a base change is detected by linear functionals.** Let `v` be a vector with
 `n ^ m • v ∈ Λ`. The coordinatewise image of `v` lies in the base change of `Λ` along `f` exactly

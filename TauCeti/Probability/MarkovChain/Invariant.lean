@@ -14,10 +14,10 @@ import TauCeti.Probability.Kernel.Invariance
 /-!
 # Positive recurrence, cycle occupation measures, and Kac's theorem
 
-Let `κ : Kernel α α` be a Markov transition kernel, write `ℙ_x = markovChainLaw (dirac x) κ` for the
-path law of the chain started at `x`, and write
-`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the
-first positive return time to `x`, with extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
+Let `κ : Kernel α α` be a Markov transition kernel on a space with measurable singletons, write
+`ℙ_x = markovChainLaw (dirac x) κ` for the path law of the chain started at `x`, and write
+`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the first positive return time to `x`, with
+extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
 
 * A state `x` is *positive recurrent* (`κ.IsPositiveRecurrent x`) when `κ.meanReturnTime x < ∞`.
   Since transient states have infinite mean return time, every positive recurrent state is
@@ -160,9 +160,10 @@ private noncomputable def cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x :
   ((markovChainLaw (Measure.dirac x) κ).restrict
     {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w n
 
-/-- **Expected occupation measure in one return cycle** started at `x`: for a measurable set `s`,
-`κ.cycleOccupation x s` is the expected number of times `n < T_x⁺` before the first positive return
-to `x` at which the chain started at `x` visits `s`. -/
+/-- **Expected occupation measure in one return cycle** started at `x`: when `{x}` is measurable,
+for a measurable set `s`, `κ.cycleOccupation x s` is the expected number of times `n < T_x⁺` before
+the first positive return to `x` at which the chain started at `x` visits `s`. In general it is the
+sum of outer measures in `ProbabilityTheory.Kernel.cycleOccupation_apply`. -/
 noncomputable def cycleOccupation (κ : Kernel α α) [IsMarkovKernel κ] (x : α) : Measure α :=
   (markovChainLaw (Measure.dirac x) κ).occupationMeasure (fun n w => w n)
     (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1)
@@ -193,8 +194,9 @@ theorem cycleOccupation_congr {κ η : Kernel α α} [IsMarkovKernel κ] [IsMark
   subst h
   rfl
 
-/-- On any measurable set `s`, `κ.cycleOccupation x s` sums the pre-return visit probabilities
-`ℙ_x(X_n ∈ s ∧ n < T_x⁺)`. -/
+/-- On any measurable set `s`, `κ.cycleOccupation x s` sums the measures `ℙ_x(X_n ∈ s ∧ n < T_x⁺)`
+of the pre-return visits. For measurable `{x}` these are the visit probabilities; in general they
+are outer measures. -/
 theorem cycleOccupation_apply (κ : Kernel α α) [IsMarkovKernel κ] (x : α) {s : Set α}
     (hs : MeasurableSet s) :
     κ.cycleOccupation x s =

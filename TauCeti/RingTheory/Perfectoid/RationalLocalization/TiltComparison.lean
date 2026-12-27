@@ -65,8 +65,8 @@ variable (S g) in
 /-- The fraction `f⁽ᵐ⁾ / g⁽ᵐ⁾` in a localization away from `g♯`, for `f` and `g` in the tilt. It is
 a `p ^ m`-th root of `f♯ / g♯`. -/
 private noncomputable def rootFrac (m : ℕ) (f : uniformTilt p B) : S :=
-  algebraMap B S (uniformTilt.coeff p B m f * uniformTilt.coeff p B m g ^ (p ^ m - 1)) *
-    IsLocalization.Away.invSelf (uniformTilt.coeff p B 0 g)
+  divBy (uniformTilt.coeff p B m f * uniformTilt.coeff p B m g ^ (p ^ m - 1))
+    (uniformTilt.coeff p B 0 g)
 
 omit [IsUniformAddGroup B] [CompleteSpace B] [T2Space B] [IsUniform B] in
 -- the algebra structure over a subring is by definition the restriction of the one over the ring
@@ -87,15 +87,11 @@ private theorem isUnit_algebraMap_coeff (m : ℕ) :
 private theorem rootFrac_mul (m : ℕ) (f : uniformTilt p B) :
     rootFrac S g m f * algebraMap B S (uniformTilt.coeff p B m g) =
       algebraMap B S (uniformTilt.coeff p B m f) := by
-  have h := IsLocalization.Away.mul_invSelf (S := S) (uniformTilt.coeff p B 0 g)
-  have hpow : algebraMap B S (uniformTilt.coeff p B m g) ^ (p ^ m - 1) *
-      algebraMap B S (uniformTilt.coeff p B m g) = algebraMap B S (uniformTilt.coeff p B 0 g) := by
-    rw [← pow_succ, Nat.sub_add_cancel (pow_pos (Fact.out : p.Prime).pos m), ← map_pow,
-      coeff_pow_eq]
-  rw [rootFrac, map_mul, map_pow]
-  linear_combination algebraMap B S (uniformTilt.coeff p B m f) *
-    IsLocalization.Away.invSelf (S := S) (uniformTilt.coeff p B 0 g) * hpow +
-    algebraMap B S (uniformTilt.coeff p B m f) * h
+  have h : uniformTilt.coeff p B m g *
+      (uniformTilt.coeff p B m f * uniformTilt.coeff p B m g ^ (p ^ m - 1)) =
+      uniformTilt.coeff p B m f * uniformTilt.coeff p B 0 g := by
+    rw [mul_left_comm, mul_pow_sub_one (pow_ne_zero m (Fact.out : p.Prime).ne_zero), coeff_pow_eq]
+  rw [rootFrac, mul_comm, ← divBy_mul, h, divBy_mul_cancel_right]
 
 private theorem rootFrac_succ_pow (m : ℕ) (f : uniformTilt p B) :
     rootFrac S g (m + 1) f ^ p = rootFrac S g m f := by
@@ -172,15 +168,13 @@ private theorem isBounded_rootModel [TopologicalSpace S] [IsTopologicalRing S]
           (pow_mem (mem_powerBoundedSubring.mpr (hroot (hT f f.property) m)) _)
           (pow_mem (mem_powerBoundedSubring.mpr (hroot hg m)) _), rfl⟩, _, rfl, ?_⟩
     refine (isUnit_algebraMap_coeff S g 0).mul_right_cancel ?_
-    have h := IsLocalization.Away.mul_invSelf (S := S) (uniformTilt.coeff p B 0 g)
     calc algebraMap B S (uniformTilt.coeff p B m (f : uniformTilt p B) ^ (e % p ^ m) *
           uniformTilt.coeff p B m g ^ (p ^ m - e % p ^ m)) *
           IsLocalization.Away.invSelf (uniformTilt.coeff p B 0 g) *
           algebraMap B S (uniformTilt.coeff p B 0 g)
         = algebraMap B S (uniformTilt.coeff p B m (f : uniformTilt p B)) ^ (e % p ^ m) *
           algebraMap B S (uniformTilt.coeff p B m g) ^ (p ^ m - e % p ^ m) := by
-          rw [mul_assoc, mul_comm (IsLocalization.Away.invSelf _), h, mul_one, map_mul, map_pow,
-            map_pow]
+          rw [algebraMap_mul_invSelf, divBy_mul_algebraMap, map_mul, map_pow, map_pow]
       _ = rootFrac S g m (f : uniformTilt p B) ^ (e % p ^ m) *
           (algebraMap B S (uniformTilt.coeff p B m g) ^ (e % p ^ m) *
             algebraMap B S (uniformTilt.coeff p B m g) ^ (p ^ m - e % p ^ m)) := by
@@ -746,19 +740,14 @@ theorem denseRange_of_denseRange_uniformTilt (h : DenseRange ψ') : DenseRange �
     refine map_mem_closure (uniformTilt.continuous_coeff 0) (h y) ?_
     rintro _ ⟨s, rfl⟩
     obtain ⟨⟨x, _, k, rfl⟩, hx⟩ := IsLocalization.surj (Submonoid.powers g) s
-    have hg : IsUnit (ψ (algebraMap B S (uniformTilt.coeff p B 0 g))) :=
-      (IsLocalization.Away.algebraMap_isUnit _).map ψ
-    refine ⟨algebraMap B S (uniformTilt.coeff p B 0 x) *
-      IsLocalization.Away.invSelf (uniformTilt.coeff p B 0 g) ^ k, (hg.pow k).mul_right_cancel ?_⟩
-    have h1 := IsLocalization.Away.mul_invSelf (S := S) (uniformTilt.coeff p B 0 g)
+    have hg : IsUnit (φ (uniformTilt.coeff p B 0 g)) :=
+      isUnit_of_comp_algebraMap (uniformTilt.coeff p B 0 g) hψ
+    have h1 := congrArg ψ (IsLocalization.mk'_spec S (uniformTilt.coeff p B 0 x)
+      (⟨uniformTilt.coeff p B 0 g ^ k, k, rfl⟩ : Submonoid.powers (uniformTilt.coeff p B 0 g)))
+    rw [map_mul, hψ, hψ, map_pow] at h1
     have h2 := congrArg (fun z ↦ uniformTilt.coeff p D 0 (ψ' z)) hx
     simp only [map_mul, map_pow, hψ', uniformTilt.coeff_map] at h2
-    have h3 : ψ (algebraMap B S (uniformTilt.coeff p B 0 g)) *
-        ψ (IsLocalization.Away.invSelf (uniformTilt.coeff p B 0 g)) = 1 := by
-      rw [← map_mul, h1, map_one]
-    rw [← hψ, ← hψ] at h2
-    rw [h2, map_mul, map_pow, mul_assoc, ← mul_pow, mul_comm (ψ (IsLocalization.Away.invSelf _)),
-      h3, one_pow, mul_one]
+    exact ⟨_, (hg.pow k).mul_right_cancel (h1.trans h2.symm)⟩
   have hE : E = ⊤ :=
     uniformTilt.eq_top_of_forall_coeff_zero_mem ψ.range.isClosed_topologicalClosure hsharp
   exact fun d ↦ (hE ▸ Subring.mem_top d : d ∈ E)

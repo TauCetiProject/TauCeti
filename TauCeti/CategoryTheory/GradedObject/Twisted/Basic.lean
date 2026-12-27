@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.GradedObject
+public import TauCeti.CategoryTheory.GradedObject.Bilinear
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThree
 
 /-!
@@ -44,6 +45,8 @@ pointed category `Vec^ω_G`.
   Mathlib's tensor product and unitors of graded objects, forms a monoidal category.
 * `TauCeti.TwistedGradedObject.ιTensorObj₃'_associator_hom`: the twisted associator acts on the
   summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` as `ω i₁ i₂ i₃` times the associator of `C`.
+* `TauCeti.TwistedGradedObject.instMonoidalPreadditive` and
+  `TauCeti.TwistedGradedObject.instMonoidalLinear`: the tensor product is bilinear on morphisms.
 
 ## References
 
@@ -624,6 +627,25 @@ lemma ιTensorObj₃_associator_inv {X₁ X₂ X₃ : GradedObject I C} (i₁ i�
       (((c.ω i₁ i₂ i₃)⁻¹ : Rˣ) : R) •
         ((α_ _ _ _).inv ≫ ιTensorObj₃' X₁ X₂ X₃ i₁ i₂ i₃ j h) :=
   ιTensorObj₃_twistedAssociator_inv c.ω X₁ X₂ X₃ i₁ i₂ i₃ j h
+
+/-- The tensor product of cocycle-twisted graded objects is additive in each variable, as for
+graded objects: the cocycle only affects the associator. -/
+instance instMonoidalPreadditive : MonoidalPreadditive (TwistedGradedObject c C) where
+  whiskerLeft_zero {X Y Z : GradedObject I C} := Monoidal.whiskerLeft_zero (C := C) X Y Z
+  zero_whiskerRight {X Y Z : GradedObject I C} := Monoidal.zero_whiskerRight (C := C) Y Z X
+  whiskerLeft_add {X Y Z : GradedObject I C} f g :=
+    Monoidal.whiskerLeft_add (C := C) X (Y₁ := Y) (Y₂ := Z) f g
+  add_whiskerRight {X Y Z : GradedObject I C} f g :=
+    Monoidal.add_whiskerRight (C := C) (X₁ := Y) (X₂ := Z) f g X
+
+/-- The tensor product of cocycle-twisted graded objects is linear in each variable, over every
+semiring over which the tensor product of `C` is linear. -/
+instance instMonoidalLinear {S : Type*} [Semiring S] [Linear S C] [MonoidalLinear S C] :
+    MonoidalLinear S (TwistedGradedObject c C) where
+  whiskerLeft_smul (X : GradedObject I C) {Y Z : GradedObject I C} r f :=
+    Monoidal.whiskerLeft_smul (C := C) X (Y₁ := Y) (Y₂ := Z) r f
+  smul_whiskerRight r {Y Z : GradedObject I C} f (X : GradedObject I C) :=
+    Monoidal.smul_whiskerRight (C := C) (X₁ := Y) (X₂ := Z) r f X
 
 end TwistedGradedObject
 

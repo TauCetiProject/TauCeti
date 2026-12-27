@@ -12,7 +12,7 @@ import TauCeti.RingTheory.Perfectoid.RationalLocalization.CharP
 import TauCeti.RingTheory.Perfectoid.RationalLocalization.TiltComparison
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Equiv
 import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
-import TauCeti.Topology.UniformSpace.Completion
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Rational localizations at sharps of perfectoid Tate rings and their tilts
@@ -73,8 +73,8 @@ private theorem isUnit_map_coeff_zero {g : uniformTilt p B} {S' : Type*} [CommRi
     {ψ' : S' →+* uniformTilt p D}
     (hψ' : ∀ x, ψ' (algebraMap (uniformTilt p B) S' x) = uniformTilt.map φ hφ x) :
     IsUnit (φ (uniformTilt.coeff p B 0 g)) := by
-  rw [← uniformTilt.coeff_map φ hφ, ← uniformTilt.isUnit_iff_coeff_zero, ← hψ']
-  exact (IsLocalization.Away.algebraMap_isUnit g).map ψ'
+  rw [← uniformTilt.coeff_map φ hφ, ← uniformTilt.isUnit_iff_coeff_zero]
+  exact isUnit_of_comp_algebraMap g hψ'
 
 omit [IsPerfectoidTateRing p B] [IsPerfectoidTateRing p D] [IsTateRing (uniformTilt p B)]
   [IsTateRing (uniformTilt p D)] in

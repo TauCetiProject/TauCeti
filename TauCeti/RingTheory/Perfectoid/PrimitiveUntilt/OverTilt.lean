@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
 import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.RingTheory.Perfectoid.Plus
 import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.OfTilt
 import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Perfectoid
 import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
@@ -59,11 +60,7 @@ private theorem exists_untilt_of_charP [IsPerfectoidTateRing p B] [IsTateRing (u
       IsHomeomorph e ∧ ∀ x, e (uniformTilt.map φ hφ x) = f x := by
   let P₀ := Pair.powerBounded B
   let Q := Pair.powerBounded C
-  have hF' (A : Subring B) (hA : A = powerBoundedSubring B) (x : A) :
-      ∃ y, (p : A) ∣ x - y ^ p := by
-    subst hA
-    exact IsPerfectoidTateRing.exists_natCast_dvd_sub_pow x
-  have hF := hF' P₀.plus Pair.powerBounded_plus
+  have hF := P₀.isRingOfIntegralElements.exists_natCast_dvd_sub_pow (p := p)
   have hfplus : ∀ x ∈ (P₀.tilt (p := p)).plus, f x ∈ Q.plus := fun x hx ↦ by
     rw [Pair.powerBounded_plus]
     exact mem_powerBoundedSubring.mpr (((P₀.tilt (p := p)).isRingOfIntegralElements
@@ -125,13 +122,9 @@ theorem exists_untilt [IsPerfectoidTateRing p B]
     have _ : Fact (IsTopologicallyNilpotent (p : C)) :=
       ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
     have hφ : Continuous φ := continuous_const
-    let e : uniformTilt p C ≃+* C :=
-      { toFun := fun _ ↦ 0
-        invFun := fun _ ↦ 0
-        left_inv := fun _ ↦ Subsingleton.elim _ _
-        right_inv := fun _ ↦ Subsingleton.elim _ _
-        map_mul' := fun _ _ ↦ Subsingleton.elim _ _
-        map_add' := fun _ _ ↦ Subsingleton.elim _ _ }
+    let _ : Unique C := uniqueOfSubsingleton 0
+    let _ : Unique (uniformTilt p C) := uniqueOfSubsingleton 0
+    let e : uniformTilt p C ≃+* C := RingEquiv.ofUnique
     exact ⟨C, _, _, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
       inferInstance, inferInstance, hperf, RingHom.isTateRing_uniformTilt φ hφ, φ, hφ, e,
       ⟨continuous_of_const fun _ _ ↦ Subsingleton.elim _ _, fun U _ ↦ isOpen_discrete _,

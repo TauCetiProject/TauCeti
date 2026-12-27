@@ -223,7 +223,8 @@ instance isNormalScheme_Spec (R : CommRingCat.{u}) [IsDomain R] [IsIntegrallyClo
   (isNormalScheme_Spec_iff R).mpr ‹_›
 
 /-- On a normal scheme, the domain of sections over an affine open is integrally closed.
-For an integral scheme, `IsIntegral.component_integral` supplies the domain instance. -/
+For an integral scheme and nonempty `U`, `IsIntegral.component_integral` supplies the domain
+instance. -/
 theorem IsNormalScheme.isIntegrallyClosed_of_isAffineOpen [IsNormalScheme X]
     {U : X.Opens} [IsDomain Γ(X, U)] (hU : IsAffineOpen U) :
     IsIntegrallyClosed Γ(X, U) :=
