@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
-import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!

@@ -15,23 +15,26 @@ Let `H` be a ring and `P` a hereditary pretorsion class of `H`-modules, that is,
 under submodules, quotients and direct sums. This file transfers the general results on such classes
 to classes of objects of `HopfModuleCat k H`, the category in which modules over a bialgebra `H`
 over a field `k` have a tensor product over `k`. The class `P` is an abelian category with enough
-injectives, and its inclusion preserves epimorphisms and monomorphisms.
+injectives, and its inclusion preserves epimorphisms and monomorphisms. Except for the enough
+injectives, this needs only that `P` is closed under kernels, cokernels and finite products.
 
 ## Main results
 
 The results are in the namespace `TauCeti.HopfModuleCat`.
 
-* `abelianFullSubcategory`: a hereditary pretorsion class is an abelian category.
-* `enoughInjectives_fullSubcategory`: it has enough injectives.
-* `preservesEpimorphisms_ι`, `preservesMonomorphisms_ι`: its inclusion into the category of all
-  modules preserves epimorphisms and monomorphisms.
+* `abelianFullSubcategory`: a class closed under kernels, cokernels and finite products is an
+  abelian category.
+* `enoughInjectives_fullSubcategory`: a hereditary pretorsion class has enough injectives.
+* `preservesEpimorphisms_ι`, `preservesMonomorphisms_ι`: the inclusion of a class into the category
+  of all modules preserves epimorphisms if the class is closed under cokernels, and monomorphisms if
+  it is closed under kernels.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory ObjectProperty
+open CategoryTheory Limits ObjectProperty
 
 universe u v
 
@@ -42,21 +45,39 @@ variable {k : Type u}
 section
 
 variable {H : Type v} [Ring H] {P : ObjectProperty (HopfModuleCat k H)}
-  [IsHereditaryPretorsionClass (A := H) P]
 
-/-- A hereditary pretorsion class of modules is an abelian category. -/
-instance abelianFullSubcategory : Abelian P.FullSubcategory :=
+/-- A class of modules that is closed under kernels, cokernels and finite products is an abelian
+category. -/
+instance abelianFullSubcategory [IsClosedUnderKernels (C := ModuleCat.{u} H) P]
+    [IsClosedUnderCokernels (C := ModuleCat.{u} H) P]
+    [IsClosedUnderFiniteProducts (C := ModuleCat.{u} H) P] : Abelian P.FullSubcategory :=
+  -- The class contains zero, the empty product.
+  have : ContainsZero (C := ModuleCat.{u} H) P :=
+    ⟨_, isZero_zero (ModuleCat.{u} H),
+      prop_of_isTerminal (C := ModuleCat.{u} H) P _ (isZero_zero (ModuleCat.{u} H)).isTerminal⟩
   inferInstanceAs (Abelian (FullSubcategory (C := ModuleCat.{u} H) P))
 
-/-- The inclusion of a hereditary pretorsion class preserves epimorphisms: the epimorphisms in the
-class are the surjective maps. -/
-instance preservesEpimorphisms_ι : P.ι.PreservesEpimorphisms :=
-  preservesEpimorphisms_ι_of_isNormalMonoCategory (C := ModuleCat.{u} H) P
+/-- The inclusion of a class of modules that is closed under cokernels preserves epimorphisms: the
+epimorphisms in the class are the surjective maps. -/
+instance preservesEpimorphisms_ι [IsClosedUnderCokernels (C := ModuleCat.{u} H) P] :
+    P.ι.PreservesEpimorphisms where
+  preserves {X} _ f _ :=
+    -- The class contains zero, the cokernel of the identity of `X`.
+    have : ContainsZero (C := ModuleCat.{u} H) P :=
+      ⟨_, isZero_cokernel_of_epi (C := ModuleCat.{u} H) (𝟙 X.obj),
+        prop_cokernel (C := ModuleCat.{u} H) P (𝟙 X.obj) X.property X.property⟩
+    (preservesEpimorphisms_ι_of_isNormalMonoCategory (C := ModuleCat.{u} H) P).preserves f
 
-/-- The inclusion of a hereditary pretorsion class preserves monomorphisms: the monomorphisms in the
-class are the injective maps. -/
-instance preservesMonomorphisms_ι : P.ι.PreservesMonomorphisms :=
-  preservesMonomorphisms_ι_of_isNormalEpiCategory (C := ModuleCat.{u} H) P
+/-- The inclusion of a class of modules that is closed under kernels preserves monomorphisms: the
+monomorphisms in the class are the injective maps. -/
+instance preservesMonomorphisms_ι [IsClosedUnderKernels (C := ModuleCat.{u} H) P] :
+    P.ι.PreservesMonomorphisms where
+  preserves {X} _ f _ :=
+    -- The class contains zero, the kernel of the identity of `X`.
+    have : ContainsZero (C := ModuleCat.{u} H) P :=
+      ⟨_, isZero_kernel_of_mono (C := ModuleCat.{u} H) (𝟙 X.obj),
+        prop_kernel (C := ModuleCat.{u} H) P (𝟙 X.obj) X.property X.property⟩
+    (preservesMonomorphisms_ι_of_isNormalEpiCategory (C := ModuleCat.{u} H) P).preserves f
 
 end
 

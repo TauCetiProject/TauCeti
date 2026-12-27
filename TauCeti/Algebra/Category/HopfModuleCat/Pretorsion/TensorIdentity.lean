@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
 public import TauCeti.Algebra.Category.HopfModuleCat.Pretorsion.Basic
-public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.Monoidal
-public import TauCeti.Algebra.Category.ModuleCat.Smooth.Pretorsion.Coinduction
+public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.FullSubcategory
 public import TauCeti.CategoryTheory.Abelian.RightDerived.TensorIdentity
-public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Subcategory.EpiMono
 
 /-!
@@ -19,10 +17,10 @@ public import TauCeti.CategoryTheory.Monoidal.Subcategory.EpiMono
 Let `f : S → H` be a homomorphism of bialgebras over a field `k`, let `P` be a hereditary pretorsion
 class of `H`-modules, and let `Q` be a class of `S`-modules that contains the restrictions of the
 modules in `P`. Suppose that both classes contain the trivial module and are closed under tensor
-products over `k`. Then restriction `P ⥤ Q` is a monoidal functor. So the tensor identity
-`V ⊗ R N ≅ R (V ⊗ N)` holds for its right adjoint `R`, the coinduction, and for every `V` in `P`
-with a right dual in `P`. If `Q` is also a hereditary pretorsion class, it holds for the right
-derived functors of `R`.
+products over `k`. Then restriction `P ⥤ Q` is a monoidal functor
+(`BialgHom.monoidalHopfRestriction`). So the tensor identity `V ⊗ R N ≅ R (V ⊗ N)` holds for its
+right adjoint `R`, the coinduction, and for every `V` in `P` with a right dual in `P`. If `Q` is
+also a hereditary pretorsion class, it holds for the right derived functors of `R`.
 
 If `H` is a Hopf algebra, `V` is finite-dimensional and the contragredient dual of `V` is in `P`,
 then this dual is a right dual of `V` in `P`, by `HopfModuleCat.exactPairingDual` and
@@ -33,24 +31,21 @@ adjoint is quantum induction.
 
 ## Main definitions
 
-* `TauCeti.hopfRestriction`, `TauCeti.hopfCoinduction`: restriction and coinduction between classes
-  of modules over bialgebras.
-* `TauCeti.monoidalHopfRestriction`: the monoidal structure of restriction.
-* `TauCeti.hopfCoinductionTensorIdentityIso`: the tensor identity.
-* `TauCeti.hopfCoinductionRightDerivedTensorIdentityIso`: the tensor identity for the right derived
+* `BialgHom.hopfCoinduction`: coinduction between classes of modules over bialgebras.
+* `BialgHom.hopfCoinductionAdjunction`: it is right adjoint to `BialgHom.hopfRestriction`.
+* `BialgHom.hopfCoinductionTensorIdentityIso`: the tensor identity.
+* `BialgHom.hopfCoinductionRightDerivedTensorIdentityIso`: the tensor identity for the right derived
   functors.
 
 ## Main results
 
-* `TauCeti.μ_hopfRestriction_tmul`, `TauCeti.δ_hopfRestriction_tmul`: the comparisons between
-  `Res M ⊗ Res N` and `Res (M ⊗ N)` are the identity on pure tensors.
-* `TauCeti.hopfCoinductionTensorIdentityIso_hom_app_tmul_apply_one`: the tensor identity in
+* `BialgHom.hopfCoinductionTensorIdentityIso_hom_app_tmul_apply_one`: the tensor identity in
   formulas.
 * `whiskerLeft_toRightDerivedZero_app_comp_hopfCoinductionRightDerivedTensorIdentityIso_hom_app`,
-  in the namespace `TauCeti`: in degree zero the tensor identity for the derived functors is the one
-  for coinduction.
-* `TauCeti.hopfCoinductionTensorIdentityIso_def`,
-  `TauCeti.hopfCoinductionRightDerivedTensorIdentityIso_def`: the two isomorphisms are those of
+  in the namespace `BialgHom`: in degree zero the tensor identity for the derived functors is the
+  one for coinduction.
+* `BialgHom.hopfCoinductionTensorIdentityIso_def`,
+  `BialgHom.hopfCoinductionRightDerivedTensorIdentityIso_def`: the two isomorphisms are those of
   the adjunction between restriction and coinduction.
 
 ## References
@@ -64,93 +59,13 @@ public section
 
 noncomputable section
 
-namespace TauCeti
+namespace BialgHom
 
-open CategoryTheory MonoidalCategory ObjectProperty BialgebraModule
+open CategoryTheory MonoidalCategory ObjectProperty TauCeti TauCeti.BialgebraModule
 
 universe u v w
 
 variable {k : Type u} [Field k]
-
-section Restriction
-
-variable {S : Type v} {H : Type w} [Ring S] [Ring H] [Bialgebra k S] [Bialgebra k H]
-  (f : S →ₐc[k] H)
-
-variable {P : ObjectProperty (HopfModuleCat k H)} {Q : ObjectProperty (HopfModuleCat k S)}
-  (h : ∀ M : ModuleCat.{u} H, P M →
-    Q ((ModuleCat.restrictScalars (f : S →+* H)).obj M))
-
-/-- Restriction of scalars along a homomorphism `f : S → H` of bialgebras, as a functor from the
-class `P` to the class `Q`. This is `fullSubcategoryRestrictScalars`, between classes of objects of
-`HopfModuleCat`, where the tensor product over `k` is available. -/
-abbrev hopfRestriction : P.FullSubcategory ⥤ Q.FullSubcategory :=
-  fullSubcategoryRestrictScalars (P := P) (Q := Q) (f : S →+* H) h
-
-variable [P.IsMonoidal] [Q.IsMonoidal]
-
-/-- Restriction of scalars along a homomorphism of bialgebras is a monoidal functor between classes
-of modules that contain the trivial module and are closed under tensor products. The structure is
-the lift of the one for all modules, `HopfModuleCat.restrictScalarsMonoidal`. -/
-@[no_expose]
-instance monoidalHopfRestriction : (hopfRestriction f h).Monoidal :=
-  Q.monoidalLift (P.ι ⋙ HopfModuleCat.restrictScalars (f : S →ₐ[k] H))
-    fun M => h M.obj M.property
-
-/-- The unit comparison of restriction from `P` to `Q` is that of restriction for all modules. -/
-theorem ε_hopfRestriction_hom : (Functor.LaxMonoidal.ε (hopfRestriction f h)).hom =
-    Functor.LaxMonoidal.ε (HopfModuleCat.restrictScalars (f : S →ₐ[k] H)) :=
-  Q.lift_ι_comp_ε_hom P (HopfModuleCat.restrictScalars (f : S →ₐ[k] H))
-    fun M => h M.obj M.property
-
-/-- The inverse unit comparison of restriction from `P` to `Q` is that of restriction for all
-modules. -/
-theorem η_hopfRestriction_hom : (Functor.OplaxMonoidal.η (hopfRestriction f h)).hom =
-    Functor.OplaxMonoidal.η (HopfModuleCat.restrictScalars (f : S →ₐ[k] H)) :=
-  Q.lift_ι_comp_η_hom P (HopfModuleCat.restrictScalars (f : S →ₐ[k] H))
-    fun M => h M.obj M.property
-
-/-- The tensor comparison of restriction from `P` to `Q` is that of restriction for all modules. -/
-theorem μ_hopfRestriction_hom (M N : P.FullSubcategory) :
-    (Functor.LaxMonoidal.μ (hopfRestriction f h) M N).hom =
-      Functor.LaxMonoidal.μ (HopfModuleCat.restrictScalars (f : S →ₐ[k] H)) M.obj N.obj :=
-  Q.lift_ι_comp_μ_hom P (HopfModuleCat.restrictScalars (f : S →ₐ[k] H))
-    (fun M => h M.obj M.property) M N
-
-/-- The inverse tensor comparison of restriction from `P` to `Q` is that of restriction for all
-modules. -/
-theorem δ_hopfRestriction_hom (M N : P.FullSubcategory) :
-    (Functor.OplaxMonoidal.δ (hopfRestriction f h) M N).hom =
-      Functor.OplaxMonoidal.δ (HopfModuleCat.restrictScalars (f : S →ₐ[k] H)) M.obj N.obj :=
-  Q.lift_ι_comp_δ_hom P (HopfModuleCat.restrictScalars (f : S →ₐ[k] H))
-    (fun M => h M.obj M.property) M N
-
--- The next two lemmas are not `simp` lemmas: `simp` unfolds `(hopfRestriction f h).obj M` in the
--- implicit types on the left-hand side, so they are not in simp normal form.
-/-- The comparison `Res M ⊗ Res N → Res (M ⊗ N)` is the identity on pure tensors. -/
-theorem μ_hopfRestriction_tmul (M N : P.FullSubcategory) (m : M.obj) (n : N.obj) :
-    (Functor.LaxMonoidal.μ (hopfRestriction f h) M N).hom.hom
-      (tmul k S (M := ((hopfRestriction f h).obj M).obj) (N := ((hopfRestriction f h).obj N).obj)
-        m n) = tmul k H m n := by
-  rw [μ_hopfRestriction_hom]
-  -- The casts between a module and its restriction are along an equality that holds by definition.
-  exact (HopfModuleCat.restrictScalarsEquiv_apply (f : S →ₐ[k] H) (M.obj ⊗ N.obj) _).symm.trans
-    ((HopfModuleCat.restrictScalarsEquiv_μ_tmul f M.obj N.obj m n).trans
-      (congrArg₂ (tmul k H) (HopfModuleCat.restrictScalarsEquiv_apply (f : S →ₐ[k] H) M.obj m)
-        (HopfModuleCat.restrictScalarsEquiv_apply (f : S →ₐ[k] H) N.obj n)))
-
-/-- The comparison `Res (M ⊗ N) → Res M ⊗ Res N` is the identity on pure tensors. -/
-theorem δ_hopfRestriction_tmul (M N : P.FullSubcategory) (m : M.obj) (n : N.obj) :
-    (Functor.OplaxMonoidal.δ (hopfRestriction f h) M N).hom.hom (tmul k H m n) =
-      tmul k S (M := ((hopfRestriction f h).obj M).obj) (N := ((hopfRestriction f h).obj N).obj)
-        m n := by
-  rw [δ_hopfRestriction_hom]
-  have e := HopfModuleCat.δ_restrictScalarsEquiv_symm_tmul f M.obj N.obj m n
-  -- As above, the casts are along an equality that holds by definition.
-  simp only [HopfModuleCat.restrictScalarsEquiv_symm_apply] at e
-  exact e
-
-end Restriction
 
 section TensorIdentity
 
@@ -256,4 +171,4 @@ theorem whiskerLeft_toRightDerivedZero_app_comp_hopfCoinductionRightDerivedTenso
 
 end RightDerived
 
-end TauCeti
+end BialgHom

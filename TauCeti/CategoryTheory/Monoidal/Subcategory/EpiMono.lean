@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 
 /-!
@@ -24,7 +23,7 @@ closed under kernels and cokernels, by
 
 ## Main results
 
-The results are in the namespace `CategoryTheory.ObjectProperty`.
+The results are in the namespace `CategoryTheory.ObjectProperty.FullSubcategory`.
 
 * `preservesEpimorphisms_tensorLeft`, `preservesEpimorphisms_tensorRight`: tensoring with an object
   of the full subcategory preserves epimorphisms.
@@ -34,7 +33,7 @@ The results are in the namespace `CategoryTheory.ObjectProperty`.
 
 public section
 
-namespace CategoryTheory.ObjectProperty
+namespace CategoryTheory.ObjectProperty.FullSubcategory
 
 open MonoidalCategory
 
@@ -71,4 +70,4 @@ instance preservesMonomorphisms_tensorRight [P.ι.PreservesMonomorphisms]
   preserves f _ :=
     P.ι.mono_of_mono_map (inferInstanceAs (Mono ((tensorRight V.obj).map (P.ι.map f))))
 
-end CategoryTheory.ObjectProperty
+end CategoryTheory.ObjectProperty.FullSubcategory
