@@ -97,25 +97,15 @@ theorem forall_norm_sub_one_lt_iff_of_generators (χ : G →* R) (hχ : Continuo
     (hB : 0 < B) (hB' : B ≤ 1) :
     (∀ g, ‖χ g - 1‖ < B) ↔ ∀ i, ‖χ (u i) - 1‖ < B := by
   refine ⟨fun h i ↦ h _, fun h g ↦ ?_⟩
-  have hinv (x : G) (hx : ‖χ x - 1‖ < B) : ‖χ x⁻¹ - 1‖ < B := by
-    have he := TauCeti.norm_one_add_mul_of_norm_lt_one (hx.trans_le hB') (χ x⁻¹ - 1)
-    simp only [add_comm 1 (χ x - 1), sub_add_cancel, mul_sub,
-      map_mul_eq_one χ (mul_inv_cancel x), mul_one] at he
-    rw [← he, norm_sub_rev]
-    exact hx
-  let S : Subgroup G :=
-    { carrier := {x | ‖χ x - 1‖ < B}
-      one_mem' := by simpa using hB
-      mul_mem' := fun {x y} hx hy ↦ by
-        simpa only [Set.mem_ofPred_eq, map_mul] using
-          TauCeti.norm_mul_sub_one_lt hB' (a := χ x) (b := χ y) hx hy
-      inv_mem' := fun {x} ↦ hinv x }
-  have hc : IsClosed (S : Set G) := by
-    simp only [S, Subgroup.coe_set_mk, Submonoid.coe_set_mk, Subsemigroup.coe_set_mk,
-      ← dist_eq_norm]
-    exact (IsUltrametricDist.isClosed_ball 1 B).preimage hχ
-  exact (MonoidHom.range_le_iff_of_topologicalClosure_closure_eq_top
-    (f := MonoidHom.id G) hu continuous_id hc).mpr (Set.forall_mem_range.mpr h) ⟨g, rfl⟩
+  have hc : IsClosed (TauCeti.unitsBallSubgroup R hB hB' : Set Rˣ) := by
+    convert (IsUltrametricDist.isClosed_ball (1 : R) B).preimage Units.continuous_val using 1
+    ext x
+    simp [Metric.mem_ball, dist_eq_norm]
+  have hr := (MonoidHom.range_le_iff_of_topologicalClosure_closure_eq_top
+    (f := χ.toHomUnits) hu (.of_coeHom_comp hχ) hc).mpr (by
+      simpa only [Set.forall_mem_range, TauCeti.mem_unitsBallSubgroup, coe_toHomUnits] using h)
+  simpa only [TauCeti.mem_unitsBallSubgroup, coe_toHomUnits] using
+    hr (show χ.toHomUnits g ∈ χ.toHomUnits.range from ⟨g, rfl⟩)
 
 end MonoidHom
 

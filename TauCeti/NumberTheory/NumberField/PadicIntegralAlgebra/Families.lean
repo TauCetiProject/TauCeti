@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Transitio
 # Common analytic levels for families of weights
 
 To find a common analytic level it suffices to control the values of the weights on
-finitely many topological generators of the principal units. We use the depth convention
+any topologically generating family of principal units. The finite Frattini quotient
+lets us select a finite generating subfamily. We use the depth convention
 of Andreatta–Iovita–Pilloni, *The adic, cuspidal, Hilbert eigenvarieties*, Proposition 2.8.
 
 * `exists_forall_principalCharacterRadius_lt_amiceRadius` gives a single level on a compact
@@ -32,15 +33,27 @@ variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [Fact p.Prime]
 /-- A compact family with continuous generator distances strictly below one has a common
 Amice bound. Neither completeness nor power multiplicativity is needed for this estimate. -/
 theorem exists_forall_principalCharacterRadius_lt_amiceRadius
-    {R : Type*} [SeminormedRing R] [IsUltrametricDist R] [Finite ι]
+    {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
     {X : Type*} [TopologicalSpace X] [CompactSpace X]
     (κ : X → (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ)
     (hc : ∀ i, Continuous fun x ↦ ‖(κ x (u i) : R) - 1‖)
     (hlt : ∀ i x, ‖(κ x (u i) : R) - 1‖ < 1) :
     ∃ h, ∀ x, principalCharacterRadius (κ x) < amiceRadius p h := by
+  have hU := isUniform_principalUnits (K := K)
+    (one_lt_sub_one_mul_of_principalCharacterDepth_le (p := p) Fact.out le_rfl)
+  let := hU.isTopologicallyFinitelyGenerated.finite_quotient_proPFrattini p
+  let q := QuotientGroup.mk' (proPFrattini p (principalUnits K p (principalCharacterDepth p)))
+  obtain ⟨s, hs, hfin, he⟩ := (Set.toFinite (q '' Set.range u)).exists_subset_finite_image_eq
+    (f := q) (s := Set.range u) (Set.Subset.refl _)
+  let := hfin.to_subtype
+  have hgen : (Subgroup.closure (Set.range (Subtype.val : s → _))).topologicalClosure = ⊤ := by
+    rw [Subtype.range_coe, topologicallyGenerates_iff_frattiniQuotient hU.isProP, he]
+    exact (topologicallyGenerates_iff_frattiniQuotient hU.isProP _).mp hu
   obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius_of_generators
-    (p := p) hu _ (fun x ↦ (κ x).continuous_unitsVal_comp_subtype) hc hlt
+    (p := p) hgen _ (fun x ↦ (κ x).continuous_unitsVal_comp_subtype)
+    (fun ⟨v, hv⟩ ↦ by obtain ⟨i, rfl⟩ := hs hv; exact hc i)
+    (fun ⟨v, hv⟩ ↦ by obtain ⟨i, rfl⟩ := hs hv; exact hlt i)
   refine ⟨h, fun x ↦ ?_⟩
   obtain ⟨v, hv, he⟩ := exists_norm_sub_one_eq_principalCharacterRadius (κ x)
   rw [← he]
@@ -48,7 +61,7 @@ theorem exists_forall_principalCharacterRadius_lt_amiceRadius
 
 open MvAnalyticStage
 
-/-- A compact family satisfying the finite generator test admits a common analytic level
+/-- A compact family satisfying the generator test admits a common analytic level
 in every principal unit chart of depth at least `principalCharacterDepth p`.
 Each expansion restricts to finer levels with norm exactly one and unchanged values. -/
 theorem exists_forall_eval_transitionLE_eq_apply_padicPowProdHomeomorph
@@ -56,7 +69,7 @@ theorem exists_forall_eval_transitionLE_eq_apply_padicPowProdHomeomorph
     [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R] [IsUltrametricDist R] [CompleteSpace R]
     [NormOneClass R]
     (S : Type*) [Semiring S] [Module S R] [ContinuousConstSMul S R] [SMulCommClass ℤ_[p] S R]
-    [Finite ι] (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
     {X : Type*} [TopologicalSpace X] [CompactSpace X]
     (κ : X → (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ)
     (hc : ∀ i, Continuous fun x ↦ ‖(κ x (u i) : R) - 1‖)
