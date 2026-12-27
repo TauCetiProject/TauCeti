@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
-public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
-public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
+public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -45,10 +44,17 @@ So harmonicity at a vertex of `V_m` passes from level `m` to level `m + 1`
 (`harmonicAt_levelNetwork_succ_of_rule`), and the new vertices are harmonic
 (`harmonicAt_levelNetwork_succ_of_rule_of_notMem`). These are the two steps showing that a
 function following the rule at every level is harmonic at every level at the vertices outside `V_0`
-(Kigami, Lemma 4.5 and Corollary 6.14). For functions with a Laplacian, the limit of `E_m(u, v)` as
-`m → ∞` is the energy form `E(u, v)` that appears in the Gauss–Green formula, and
-`energyForm_succ_of_rule` is the consistency step of a level-by-level solution of Poisson's
-equation.
+(Kigami, Lemma 4.5 and Corollary 6.14).
+
+Extending `u` by the rule (`ruleExtension`) from level to level writes `E_m(u, v)` as a level form
+`E_n(h, v)` of any finer level `n`, where `h` agrees with `u` on `V_m` and has values between the
+least and the greatest value of `u` there (`exists_eqOn_mapsTo_energyForm_eq`). This expresses the
+Laplacian of level `m` at a vertex as a combination of the Laplacians of level `n` with weights in
+`[0, 1]`.
+
+For functions with a Laplacian, the limit of `E_m(u, v)` as `m → ∞` is the energy form `E(u, v)`
+that appears in the Gauss–Green formula, and `energyForm_succ_of_rule` is the consistency step of a
+level-by-level solution of Poisson's equation.
 
 ## Main definitions
 
@@ -63,6 +69,8 @@ equation.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
   `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
   of such a function at the old and at the new vertices.
+* `TauCeti.SierpinskiGasket.exists_eqOn_mapsTo_energyForm_eq`: a level form `E_m(u, ·)` is a level
+  form `E_n(h, ·)` at every level `n ≥ m`, with `h` an extension of `u` with no larger range.
 
 ## References
 
@@ -283,5 +291,32 @@ theorem harmonicAt_levelNetwork_succ_of_rule_of_notMem {x : Plane}
   exact levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem hv hx₁ hx
 
 end Rule
+
+/-- **Extending the first argument by the rule preserves the level forms.** The rule extension of
+`u` from `V_m` to `V_(m+1)` satisfies `E_(m+1)(ruleExtension m u, v) = E_m(u, v)` for every
+`v`. -/
+theorem energyForm_succ_ruleExtension_left (m : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + 1) (ruleExtension m u) v = energyForm m u v := by
+  have h : energy (m + 1) (ruleExtension m u) = energy m (ruleExtension m u) := by
+    rw [energy_succ_ruleExtension, energy_congr (eqOn_ruleExtension m u)]
+  rw [energyForm_succ_of_rule_left ((energy_succ_eq_iff m _).1 h)]
+  exact energyForm_congr (eqOn_ruleExtension m u) fun _ _ ↦ rfl
+
+/-- **Level forms at a coarse level are level forms at every finer level.** For `m ≤ n`, the values
+of `u` on `V_m` extend to a function `h` with `E_n(h, v) = E_m(u, v)` for every `v`, whose values
+on `V_n` stay in any prescribed convex set containing the values of `u` on `V_m`. For the
+indicator of a vertex `x` of level `m` and the interval `[0, 1]`, `h` is on `V_n` the piecewise
+harmonic tent function at `x`. -/
+theorem exists_eqOn_mapsTo_energyForm_eq {m n : ℕ} (hmn : m ≤ n) {u : Plane → ℝ} {s : Set ℝ}
+    (hs : Convex ℝ s) (hu : Set.MapsTo u (vertices m) s) :
+    ∃ h : Plane → ℝ, Set.EqOn h u (vertices m) ∧ Set.MapsTo h (vertices n) s ∧
+      ∀ v, energyForm n h v = energyForm m u v := by
+  induction n, hmn using Nat.le_induction with
+  | base => exact ⟨u, Set.eqOn_refl u _, hu, fun _ ↦ rfl⟩
+  | succ n hmn ih =>
+    obtain ⟨h, hu, hs', hE⟩ := ih
+    exact ⟨ruleExtension n h,
+      ((eqOn_ruleExtension n h).mono (monotone_vertices hmn)).trans hu,
+      mapsTo_ruleExtension hs hs', fun v ↦ by rw [energyForm_succ_ruleExtension_left, hE]⟩
 
 end TauCeti.SierpinskiGasket

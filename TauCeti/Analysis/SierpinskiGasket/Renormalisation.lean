@@ -315,6 +315,26 @@ theorem ruleExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (v
       h (mem_vertices.2 ⟨w, j, rfl⟩)
     simp only [ruleExtension_wordMap_midpoint, hc]
 
+/-- The rule extension stays in every convex set containing the values of `f` on the vertices of
+level `m`, because the weights `2/5`, `2/5`, `1/5` are nonnegative with sum `1`. -/
+theorem mapsTo_ruleExtension {m : ℕ} {f : Plane → ℝ} {s : Set ℝ} (hs : Convex ℝ s)
+    (hf : Set.MapsTo f (vertices m) s) :
+    Set.MapsTo (ruleExtension m f) (vertices (m + 1)) s := by
+  intro x hx
+  obtain hx | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+  · rw [eqOn_ruleExtension m f hx]
+    exact hf hx
+  · have hc (j : Fin 3) : f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) ∈ s :=
+      hf (mem_vertices.2 ⟨w, j, rfl⟩)
+    have h := hs.sum_mem (t := univ) (w := ![1 / 5, 2 / 5, 2 / 5])
+      (z := fun j ↦ f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + j))))
+      (fun j _ ↦ by fin_cases j <;> norm_num) (by norm_num [Fin.sum_univ_three])
+      fun j _ ↦ hc (i + j)
+    rw [ruleExtension_wordMap_midpoint]
+    convert h using 1
+    simp only [Fin.sum_univ_three, Matrix.cons_val, smul_eq_mul, add_zero]
+    ring
+
 /-- The rule extension of `f` has level-`(m+1)` energy `E_m(f)`. -/
 @[simp]
 theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
