@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.WithBot
 public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.AbsoluteValue
 import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
-import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -53,7 +51,8 @@ tensor is the value of `divisorPrice` at its flattening across the cut.
 ## Main definitions
 
 * `Matrix.divisorPrice`: the soft maximum of the logarithms of the absolute values of the
-  elementary divisors.
+  elementary divisors. By convention it is `⊥` when `v` is not nonarchimedean
+  (`Matrix.divisorPrice_of_not_isNonarchimedean`).
 
 ## Main results
 
@@ -120,79 +119,7 @@ private theorem logbAbv_le_logbAbv {x y : K} (h : v x ≤ v y) : logbAbv v x ≤
   rw [logbAbv_of_ne_zero hx, logbAbv_of_ne_zero hy, WithBot.coe_le_coe]
   exact Real.logb_le_logb_of_le one_lt_two (v.pos hx) h
 
-/-- The product of two elements of absolute value at most `1` has absolute value at most `1`. -/
-private theorem abv_mul_le_one {a b : K} (ha : v a ≤ 1) (hb : v b ≤ 1) : v (a * b) ≤ 1 := by
-  rw [map_mul]
-  exact (mul_le_of_le_one_left (v.nonneg b) ha).trans hb
-
 variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
-
-section Witness
-
-/-- **A lower bound on ranks of approximations.** If `X * M * Y` is the diagonal matrix of `d`, with
-`X` and `Y` over the valuation ring of the nonarchimedean absolute value `v` and every `d t` of
-absolute value larger than `ε ≥ 0`, then every matrix whose entries are within `ε` of those of `M`
-has rank at least the number of indices `t`. -/
-private theorem card_le_rank_of_mul_mul_eq_diagonal (hv : IsNonarchimedean v) {τ : Type*}
-    [Fintype τ] [DecidableEq τ] {M Z : Matrix ι κ K} {X : Matrix τ ι K} {Y : Matrix κ τ K}
-    {d : τ → K} {ε : ℝ} (hε : 0 ≤ ε) (hX : ∀ t i, v (X t i) ≤ 1) (hY : ∀ j t, v (Y j t) ≤ 1)
-    (hXY : X * M * Y = diagonal d) (hd : ∀ t, ε < v (d t)) (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) :
-    Fintype.card τ ≤ Z.rank := by
-  let : LinearOrder τ := LinearOrder.lift' (Fintype.equivFin τ) (Fintype.equivFin τ).injective
-  set N := X * Z * Y
-  -- `N` is entrywise within `ε` of the diagonal matrix of `d`.
-  have hN (t u : τ) : v (diagonal d t u - N t u) ≤ ε := by
-    rw [← Matrix.sub_apply, ← hXY, ← Matrix.sub_mul, ← Matrix.mul_sub]
-    exact abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hX t) (fun i j => hZ i j) fun j => hY j u
-  have hdiag (t : τ) : v (N t t) = v (d t) := by
-    have h := hN t t
-    rw [diagonal_apply_eq] at h
-    have hlt : v (N t t - d t) < v (d t) := by rw [v.map_sub]; exact h.trans_lt (hd t)
-    simpa using IsNonarchimedean.add_eq_left_of_lt (fun a => v.map_neg a) hlt hv
-  have hoff (t u : τ) (htu : t ≠ u) : v (N t u) < v (N t t) := by
-    have h := hN t u
-    rw [diagonal_apply_ne _ htu, zero_sub, v.map_neg] at h
-    exact hdiag t ▸ h.trans_lt (hd t)
-  -- Through the valuation of the valuation ring, `N` has a dominant diagonal, so it is invertible.
-  set w := (v.valuationSubring hv).valuation
-  have hw {x y : K} (h : v x < v y) : w x < w y :=
-    (lt_iff_lt_of_le_iff_le (v.valuation_valuationSubring_le_iff hv)).2 h
-  have hdet : N.det ≠ 0 := det_ne_zero_of_valuation_row N w
-    (fun t => w.ne_zero_iff.2 (v.pos_iff.1 (hε.trans_lt ((hd t).trans_eq (hdiag t).symm))))
-    (fun t u hut => (hw (hoff t u hut.ne')).le) fun t u htu => hw (hoff t u htu.ne)
-  calc Fintype.card τ = N.rank := (rank_of_isUnit N ((isUnit_iff_isUnit_det N).2
-        (isUnit_iff_ne_zero.2 hdet))).symm
-    _ ≤ (X * Z).rank := rank_mul_le_left _ _
-    _ ≤ Z.rank := rank_mul_le_right _ _
-
-omit [Fintype ι] [Fintype κ] in
-/-- With at most `#s` nonzero entries, all at positions in `s`, a matrix has rank at most `#s`. -/
-private theorem rank_le_card_of_forall_ne_zero_mem [Finite κ] {A : Matrix ι κ K}
-    (s : Finset (ι × κ)) (hs : ∀ i j, A i j ≠ 0 → (i, j) ∈ s) : A.rank ≤ #s := by
-  classical
-  refine (A.rank_le_card_of_support_subset (s.image Prod.fst) fun i hi => ?_).trans card_image_le
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hi
-  exact mem_image.2 ⟨(i, j), hs i j hj, rfl⟩
-
-omit [Fintype ι] [Fintype κ] in
-/-- The rank of a finite sum of matrices is at most the sum of their ranks. -/
-private theorem rank_sum_le [Finite κ] {τ : Type*} (s : Finset τ) (M : τ → Matrix ι κ K) :
-    (∑ t ∈ s, M t).rank ≤ ∑ t ∈ s, (M t).rank := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert t s ht ih =>
-    rw [sum_insert ht, sum_insert ht]
-    exact (rank_add_le _ _).trans (Nat.add_le_add_left ih _)
-
-/-- The ultrametric inequality for a finite sum, with a bound `ε ≥ 0` on every summand. -/
-private theorem abv_sum_le (hv : IsNonarchimedean v) {τ : Type*} {s : Finset τ} {f : τ → K}
-    {ε : ℝ} (hε : 0 ≤ ε) (h : ∀ t ∈ s, v (f t) ≤ ε) : v (∑ t ∈ s, f t) ≤ ε := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simpa using hε
-  exact (hv.apply_sum_le_sup hs).trans (sup'_le hs _ h)
-
-end Witness
 
 section Form
 
@@ -215,16 +142,22 @@ private theorem IsForm.exists_rank_le {M A : Matrix ι κ K} (hA : IsForm v M A)
   classical
   obtain ⟨B, -, C, -, hB, -, hC, -, hM, -⟩ := hA.exists_eq
   let A' : Matrix ι κ K := of fun i j => if ε < v (A i j) then A i j else 0
-  refine ⟨B * A' * C, (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans
-    (rank_le_card_of_forall_ne_zero_mem _ fun i j hij => ?_)), fun i j => ?_⟩
-  · simp only [A', of_apply, ne_eq, ite_eq_right_iff, Classical.not_imp] at hij
-    simpa using hij.1
-  · rw [hM, ← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
-    refine abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hB i) (fun k l => ?_) fun l => hC l j
-    simp only [A', Matrix.sub_apply, of_apply]
-    split_ifs with h
-    · simpa using hε
-    · simpa using le_of_not_gt h
+  let s : Finset (ι × κ) := {p | ε < v (A p.1 p.2)}
+  -- the nonzero rows of `A'` are among the rows of the remaining entries
+  have hA' : A'.rank ≤ #s := by
+    refine (A'.rank_le_card_of_support_subset (s.image Prod.fst) fun i hi => ?_).trans card_image_le
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 hi
+    simp only [A', row_apply, of_apply, Pi.zero_apply, ne_eq, ite_eq_right_iff,
+      Classical.not_imp] at hj
+    exact mem_coe.2 (mem_image.2 ⟨(i, j), (mem_filter_univ _).2 hj.1, rfl⟩)
+  refine ⟨B * A' * C, (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans hA'),
+    fun i j => ?_⟩
+  rw [hM, ← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
+  refine abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hB i) (fun k l => ?_) fun l => hC l j
+  simp only [A', Matrix.sub_apply, of_apply]
+  split_ifs with h
+  · simpa using hε
+  · simpa using le_of_not_gt h
 
 /-- The diagonal of a form `A`, on its entries of absolute value larger than `ε ≥ 0`, is the
 diagonal matrix `X * M * Y` for `X` and `Y` over the valuation ring. -/
@@ -235,21 +168,32 @@ private theorem IsForm.exists_mul_mul_eq_diagonal [DecidableEq ι] [DecidableEq 
       (∀ t i, v (X t i) ≤ 1) ∧ (∀ j t, v (Y j t) ≤ 1) ∧
         X * M * Y = diagonal fun p => A p.val.1 p.val.2 := by
   obtain ⟨-, B', -, C', -, hB', -, hC', -, hA'⟩ := hA.exists_eq
-  refine ⟨B'.submatrix (fun p => p.val.1) id, C'.submatrix id fun p => p.val.2,
-    fun t i => hB' _ _, fun j t => hC' _ _, ?_⟩
+  let r (p : {p : ι × κ // ε < v (A p.1 p.2)}) : ι := p.val.1
+  let c (p : {p : ι × κ // ε < v (A p.1 p.2)}) : κ := p.val.2
+  have h : B'.submatrix r id * M * C'.submatrix id c = (B' * M * C').submatrix r c := by
+    rw [submatrix_mul _ _ _ id _ Function.bijective_id,
+      submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
+  refine ⟨B'.submatrix r id, C'.submatrix id c, fun t i => by rw [submatrix_apply]; exact hB' _ _,
+    fun j t => by rw [submatrix_apply]; exact hC' _ _, ?_⟩
+  rw [h, hA']
   ext p q
-  have h : (B'.submatrix (fun p : {p : ι × κ // ε < v (A p.1 p.2)} => p.val.1) id * M *
-      C'.submatrix id fun p => p.val.2) p q = (B' * M * C') p.val.1 q.val.2 :=
-    -- the two sides are the same sums, as `submatrix` only reindexes the entries
-    rfl
-  rw [hA'] at h
-  rw [h, diagonal_apply]
+  rw [submatrix_apply, diagonal_apply]
   split_ifs with hpq
   · rw [hpq]
   · -- An entry of `A` in the row of `p` and the column of `q` would force `p = q`.
     by_contra hne
     exact hpq (Subtype.ext (Prod.ext (hA.col _ _ _ hne (v.pos_iff.1 (hε.trans_lt q.property)))
       (hA.row _ _ _ hne (v.pos_iff.1 (hε.trans_lt p.property))).symm))
+
+/-- Every matrix `Z` whose entries are within `ε ≥ 0` of those of `M` has rank at least the number
+of entries of a form of `M` of absolute value larger than `ε`. -/
+private theorem IsForm.card_lt_le_rank {M A : Matrix ι κ K} (hA : IsForm v M A)
+    (hv : IsNonarchimedean v) {ε : ℝ} (hε : 0 ≤ ε) {Z : Matrix ι κ K}
+    (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) : #{p : ι × κ | ε < v (A p.1 p.2)} ≤ Z.rank := by
+  classical
+  obtain ⟨X, Y, hX, hY, hXY⟩ := hA.exists_mul_mul_eq_diagonal hε
+  have hcard := card_lt_abv_le_rank_of_mul_mul_eq_diagonal hv hX hY hXY hε hZ
+  rwa [filter_true_of_mem fun p _ => p.property, card_univ, Fintype.card_subtype] at hcard
 
 /-- **Comparison of counts.** If `A` is a form of `M` and `A'` a form of `X * M * Y`, with `X` and
 `Y` over the valuation ring, then for `ε ≥ 0` at most as many entries of `A'` as of `A` have
@@ -259,16 +203,12 @@ private theorem IsForm.card_lt_le {M A : Matrix ι κ K} (hA : IsForm v M A)
     {X : Matrix ι' ι K} {Y : Matrix κ κ' K} (hX : ∀ i j, v (X i j) ≤ 1) (hY : ∀ i j, v (Y i j) ≤ 1)
     (hM : M' = X * M * Y) {ε : ℝ} (hε : 0 ≤ ε) :
     #{p : ι' × κ' | ε < v (A' p.1 p.2)} ≤ #{p : ι × κ | ε < v (A p.1 p.2)} := by
-  classical
   obtain ⟨Z, hZ, hMZ⟩ := hA.exists_rank_le hv hε
-  obtain ⟨X', Y', hX', hY', hXY⟩ := hA'.exists_mul_mul_eq_diagonal hε
-  rw [← Fintype.card_subtype]
-  refine (card_le_rank_of_mul_mul_eq_diagonal hv hε hX' hY' hXY (fun p => p.property)
-    (Z := X * Z * Y) fun i j => ?_).trans ((rank_mul_le_left _ _).trans
-    ((rank_mul_le_right _ _).trans hZ))
+  refine (hA'.card_lt_le_rank hv hε (Z := X * Z * Y) fun i j => ?_).trans
+    ((rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans hZ))
   rw [hM, ← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
-  exact abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hX i) (fun k l => by
-    simpa using hMZ k l) fun l => hY l j
+  exact abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hX i)
+    (fun k l => by rw [Matrix.sub_apply]; exact hMZ k l) fun l => hY l j
 
 /-- Every matrix over `K` has a form: its elementary divisors over the valuation ring. -/
 private theorem exists_isForm (hv : IsNonarchimedean v) (M : Matrix ι κ K) :
@@ -293,11 +233,15 @@ private theorem exists_isForm (hv : IsNonarchimedean v) (M : Matrix ι κ K) :
   set V₁ := (GeneralLinearGroup.map O.subtype V⁻¹).val
   refine ⟨D.submatrix e f, fun i j j' hj hj' => ?_, fun i i' j hi hi' => ?_,
     U₀.submatrix e e, U₁.submatrix e e, V₀.submatrix f f, V₁.submatrix f f,
-    fun i j => hint U _ _, fun i j => hint U⁻¹ _ _, fun i j => hint V _ _,
-    fun i j => hint V⁻¹ _ _, ?_, ?_⟩
-  · exact f.injective (Fin.ext ((not_imp_comm.1 (@hD _ _) hj).symm.trans (not_imp_comm.1
+    fun i j => by rw [submatrix_apply]; exact hint U _ _,
+    fun i j => by rw [submatrix_apply]; exact hint U⁻¹ _ _,
+    fun i j => by rw [submatrix_apply]; exact hint V _ _,
+    fun i j => by rw [submatrix_apply]; exact hint V⁻¹ _ _, ?_, ?_⟩
+  · rw [submatrix_apply] at hj hj'
+    exact f.injective (Fin.ext ((not_imp_comm.1 (@hD _ _) hj).symm.trans (not_imp_comm.1
       (@hD _ _) hj')))
-  · exact e.injective (Fin.ext ((not_imp_comm.1 (@hD _ _) hi).trans (not_imp_comm.1
+  · rw [submatrix_apply] at hi hi'
+    exact e.injective (Fin.ext ((not_imp_comm.1 (@hD _ _) hi).trans (not_imp_comm.1
       (@hD _ _) hi').symm))
   · rw [submatrix_mul_equiv, submatrix_mul_equiv, ← hM]
     simp
@@ -321,24 +265,29 @@ end Form
 /-- The soft maximum `soft_g(log₂ v(d₁), log₂ v(d₂), …)` of the logarithms of the absolute values of
 the elementary divisors `d₁, d₂, …` of `M` over the valuation ring of the nonarchimedean absolute
 value `v`, a zero divisor contributing `-∞`. For `g > 0` it is `g · log₂ ∑_i v(d_i) ^ (1 / g)`. It
-is `⊥` exactly at the zero matrix. The definition is meant for a nonarchimedean `v`; for other
-absolute values its value carries no meaning. -/
+is then `⊥` exactly at the zero matrix. For an absolute value that is not nonarchimedean the value
+is `⊥` by convention, so that most of the laws below need no hypothesis on `v`. -/
 def divisorPrice (v : AbsoluteValue K ℝ) (g : ℝ) (M : Matrix ι κ K) : WithBot ℝ := by
   classical exact
-    if h : ∃ A, IsForm v M A then softMax g fun p : ι × κ => logbAbv v (h.choose p.1 p.2) else ⊥
+    if hv : IsNonarchimedean v then
+      softMax g fun p : ι × κ => logbAbv v ((exists_isForm hv M).choose p.1 p.2)
+    else ⊥
 
 variable {g : ℝ}
+
+/-- By convention, `divisorPrice` is `⊥` for an absolute value that is not nonarchimedean. -/
+theorem divisorPrice_of_not_isNonarchimedean (hv : ¬ IsNonarchimedean v) (M : Matrix ι κ K) :
+    divisorPrice v g M = ⊥ := by
+  simp [divisorPrice, hv]
 
 /-- The value through a form, as a soft maximum over all its entries. -/
 private theorem IsForm.divisorPrice_eq {M A : Matrix ι κ K} (hA : IsForm v M A)
     (hv : IsNonarchimedean v) :
     divisorPrice v g M = softMax g fun p : ι × κ => logbAbv v (A p.1 p.2) := by
-  unfold divisorPrice
-  split_ifs with h
-  · refine softMax_eq_softMax_of_card_lt_eq fun t => ?_
-    simp only [coe_lt_logbAbv_iff]
-    exact hA.card_lt_eq h.choose_spec hv (Real.rpow_pos_of_pos two_pos t).le
-  · exact absurd ⟨A, hA⟩ h
+  rw [divisorPrice, dite_eq_left hv]
+  refine softMax_eq_softMax_of_card_lt_eq fun t => ?_
+  simp only [coe_lt_logbAbv_iff]
+  exact hA.card_lt_eq (exists_isForm hv M).choose_spec hv (Real.rpow_pos_of_pos two_pos t).le
 
 /-- **The value through a factorization.** If `M = B * A * C` and `A = B' * M * C'`, with `B`,
 `B'`, `C`, `C'` over the valuation ring of the nonarchimedean absolute value `v`, and `A` has at
@@ -350,15 +299,19 @@ theorem divisorPrice_eq_softMax (hv : IsNonarchimedean v) {M A : Matrix ι κ K}
     (hB : ∀ i j, v (B i j) ≤ 1) (hB' : ∀ i j, v (B' i j) ≤ 1) (hC : ∀ i j, v (C i j) ≤ 1)
     (hC' : ∀ i j, v (C' i j) ≤ 1) (hM : M = B * A * C) (hA : B' * M * C' = A) :
     divisorPrice v g M = softMax g fun p : ι × κ =>
-      if v (A p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (A p.1 p.2)) : ℝ) : WithBot ℝ) :=
-  IsForm.divisorPrice_eq ⟨hrow, hcol, B, B', C, C', hB, hB', hC, hC', hM, hA⟩ hv
+      if v (A p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (A p.1 p.2)) : ℝ) : WithBot ℝ) := by
+  simpa only [logbAbv] using
+    IsForm.divisorPrice_eq ⟨hrow, hcol, B, B', C, C', hB, hB', hC, hC', hM, hA⟩ hv
 
 /-- **Monotonicity under integral multiplication.** Multiplying a matrix on either side by
-matrices over the valuation ring of the nonarchimedean absolute value `v`, of any sizes, does not
-increase `divisorPrice`. -/
-theorem divisorPrice_mul_mul_le (hv : IsNonarchimedean v) (M : Matrix ι κ K) {X : Matrix ι' ι K}
+matrices with entries of absolute value at most `1`, of any sizes, does not increase
+`divisorPrice`. -/
+theorem divisorPrice_mul_mul_le (M : Matrix ι κ K) {X : Matrix ι' ι K}
     {Y : Matrix κ κ' K} (hX : ∀ i j, v (X i j) ≤ 1) (hY : ∀ i j, v (Y i j) ≤ 1) :
     divisorPrice v g (X * M * Y) ≤ divisorPrice v g M := by
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
   obtain ⟨A', hA'⟩ := exists_isForm hv (X * M * Y)
   rw [hA.divisorPrice_eq hv, hA'.divisorPrice_eq hv]
@@ -368,20 +321,31 @@ theorem divisorPrice_mul_mul_le (hv : IsNonarchimedean v) (M : Matrix ι κ K) {
 
 /-- Reindexing the rows and the columns along bijections does not change `divisorPrice`. -/
 @[simp]
-theorem divisorPrice_submatrix (hv : IsNonarchimedean v) (M : Matrix ι κ K) (e : ι' ≃ ι)
-    (f : κ' ≃ κ) : divisorPrice v g (M.submatrix e f) = divisorPrice v g M := by
+theorem divisorPrice_submatrix (M : Matrix ι κ K) (e : ι' ≃ ι) (f : κ' ≃ κ) :
+    divisorPrice v g (M.submatrix e f) = divisorPrice v g M := by
   classical
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
   obtain ⟨B, B', C, C', hB, hB', hC, hC', hM, hA'⟩ := hA.exists_eq
   have hform : IsForm v (M.submatrix e f) (A.submatrix e f) :=
-    ⟨fun i j j' hj hj' => f.injective (hA.row _ _ _ hj hj'),
-      fun i i' j hi hi' => e.injective (hA.col _ _ _ hi hi'), B.submatrix e e, B'.submatrix e e,
-      C.submatrix f f, C'.submatrix f f, fun i j => hB _ _, fun i j => hB' _ _,
-      fun i j => hC _ _, fun i j => hC' _ _,
+    ⟨fun i j j' hj hj' => by
+        rw [submatrix_apply] at hj hj'
+        exact f.injective (hA.row _ _ _ hj hj'),
+      fun i i' j hi hi' => by
+        rw [submatrix_apply] at hi hi'
+        exact e.injective (hA.col _ _ _ hi hi'),
+      B.submatrix e e, B'.submatrix e e, C.submatrix f f, C'.submatrix f f,
+      fun i j => by rw [submatrix_apply]; exact hB _ _,
+      fun i j => by rw [submatrix_apply]; exact hB' _ _,
+      fun i j => by rw [submatrix_apply]; exact hC _ _,
+      fun i j => by rw [submatrix_apply]; exact hC' _ _,
       by rw [hM, submatrix_mul_equiv, submatrix_mul_equiv],
       by rw [submatrix_mul_equiv, submatrix_mul_equiv, hA']⟩
   rw [hform.divisorPrice_eq hv, hA.divisorPrice_eq hv]
-  exact softMax_comp_equiv (e.prodCongr f) fun p => logbAbv v (A p.1 p.2)
+  simpa only [Function.comp_def, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
+    submatrix_apply] using softMax_comp_equiv (e.prodCongr f) fun p => logbAbv v (A p.1 p.2)
 
 /-- `divisorPrice` is `⊥` exactly at the zero matrix. -/
 @[simp]
@@ -394,53 +358,62 @@ theorem divisorPrice_eq_bot_iff (hv : IsNonarchimedean v) {M : Matrix ι κ K} :
   refine ⟨fun h => ?_, fun h => ?_⟩
   · rw [hM, show A = 0 from Matrix.ext h, Matrix.mul_zero, Matrix.zero_mul]
   · rw [← hA', h, Matrix.mul_zero, Matrix.zero_mul]
-    exact fun _ _ => rfl
+    exact Matrix.zero_apply
 
 /-- `divisorPrice` of the zero matrix is `⊥`. -/
 @[simp]
-theorem divisorPrice_zero (hv : IsNonarchimedean v) :
-    divisorPrice v g (0 : Matrix ι κ K) = ⊥ :=
-  (divisorPrice_eq_bot_iff hv).2 rfl
+theorem divisorPrice_zero : divisorPrice v g (0 : Matrix ι κ K) = ⊥ := by
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
+  exact (divisorPrice_eq_bot_iff hv).2 rfl
 
 /-- **Scaling.** Multiplying a matrix by `c ≠ 0` adds `log₂ v(c)` to `divisorPrice`. -/
-theorem divisorPrice_smul (hv : IsNonarchimedean v) (M : Matrix ι κ K) {c : K} (hc : c ≠ 0) :
+theorem divisorPrice_smul (M : Matrix ι κ K) {c : K} (hc : c ≠ 0) :
     divisorPrice v g (c • M) = ((Real.logb 2 (v c) : ℝ) : WithBot ℝ) + divisorPrice v g M := by
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
   obtain ⟨B, B', C, C', hB, hB', hC, hC', hM, hA'⟩ := hA.exists_eq
   have hform : IsForm v (c • M) (c • A) :=
-    ⟨fun i j j' hj hj' => hA.row i j j' (right_ne_zero_of_mul hj) (right_ne_zero_of_mul hj'),
-      fun i i' j hi hi' => hA.col i i' j (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hi'),
+    ⟨fun i j j' hj hj' => by
+        rw [Matrix.smul_apply] at hj hj'
+        exact hA.row i j j' (right_ne_zero_of_smul hj) (right_ne_zero_of_smul hj'),
+      fun i i' j hi hi' => by
+        rw [Matrix.smul_apply] at hi hi'
+        exact hA.col i i' j (right_ne_zero_of_smul hi) (right_ne_zero_of_smul hi'),
       B, B', C, C', hB, hB', hC, hC', by rw [hM, Matrix.mul_smul, Matrix.smul_mul],
       by rw [Matrix.mul_smul, Matrix.smul_mul, hA']⟩
   rw [hform.divisorPrice_eq hv, hA.divisorPrice_eq hv, add_comm, ← logbAbv_of_ne_zero hc,
     ← softMax_add_const]
   simp only [Matrix.smul_apply, smul_eq_mul, logbAbv_mul, add_comm (logbAbv v c)]
 
-omit [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ'] in
-private theorem abv_kronecker_apply_le_one {m n : Type*} {P : Matrix ι κ K} {Q : Matrix m n K}
-    (hP : ∀ i j, v (P i j) ≤ 1) (hQ : ∀ i j, v (Q i j) ≤ 1) (i : ι × m) (j : κ × n) :
-    v ((P ⊗ₖ Q) i j) ≤ 1 := by
-  exact abv_mul_le_one (hP _ _) (hQ _ _)
-
 /-- **Kronecker products.** `divisorPrice` is additive under the Kronecker product: the elementary
 divisors of `M ⊗ₖ M'` are the products of those of `M` and of `M'`. -/
-theorem divisorPrice_kronecker (hv : IsNonarchimedean v) (M : Matrix ι κ K)
-    (M' : Matrix ι' κ' K) :
+theorem divisorPrice_kronecker (M : Matrix ι κ K) (M' : Matrix ι' κ' K) :
     divisorPrice v g (M ⊗ₖ M') = divisorPrice v g M + divisorPrice v g M' := by
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
   obtain ⟨B, B', C, C', hB, hB', hC, hC', hM, hAM⟩ := hA.exists_eq
   obtain ⟨A₁, hA₁⟩ := exists_isForm hv M'
   obtain ⟨B₁, B₁', C₁, C₁', hB₁, hB₁', hC₁, hC₁', hM₁, hAM₁⟩ := hA₁.exists_eq
   have hform : IsForm v (M ⊗ₖ M') (A ⊗ₖ A₁) :=
-    ⟨fun i j j' hj hj' => Prod.ext (hA.row _ _ _ (left_ne_zero_of_mul hj)
-        (left_ne_zero_of_mul hj')) (hA₁.row _ _ _ (right_ne_zero_of_mul hj)
-        (right_ne_zero_of_mul hj')),
-      fun i i' j hi hi' => Prod.ext (hA.col _ _ _ (left_ne_zero_of_mul hi)
-        (left_ne_zero_of_mul hi')) (hA₁.col _ _ _ (right_ne_zero_of_mul hi)
-        (right_ne_zero_of_mul hi')),
-      B ⊗ₖ B₁, B' ⊗ₖ B₁', C ⊗ₖ C₁, C' ⊗ₖ C₁', abv_kronecker_apply_le_one hB hB₁,
-      abv_kronecker_apply_le_one hB' hB₁', abv_kronecker_apply_le_one hC hC₁,
-      abv_kronecker_apply_le_one hC' hC₁',
+    ⟨fun i j j' hj hj' => by
+        rw [kroneckerMap_apply] at hj hj'
+        exact Prod.ext (hA.row _ _ _ (left_ne_zero_of_mul hj) (left_ne_zero_of_mul hj'))
+          (hA₁.row _ _ _ (right_ne_zero_of_mul hj) (right_ne_zero_of_mul hj')),
+      fun i i' j hi hi' => by
+        rw [kroneckerMap_apply] at hi hi'
+        exact Prod.ext (hA.col _ _ _ (left_ne_zero_of_mul hi) (left_ne_zero_of_mul hi'))
+          (hA₁.col _ _ _ (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hi')),
+      B ⊗ₖ B₁, B' ⊗ₖ B₁', C ⊗ₖ C₁, C' ⊗ₖ C₁',
+      fun _ _ => (abv_kronecker_apply_le (hB _ _) (hB₁ _ _)).trans_eq (mul_one 1),
+      fun _ _ => (abv_kronecker_apply_le (hB' _ _) (hB₁' _ _)).trans_eq (mul_one 1),
+      fun _ _ => (abv_kronecker_apply_le (hC _ _) (hC₁ _ _)).trans_eq (mul_one 1),
+      fun _ _ => (abv_kronecker_apply_le (hC' _ _) (hC₁' _ _)).trans_eq (mul_one 1),
       by rw [hM, hM₁, mul_kronecker_mul, mul_kronecker_mul],
       by rw [← mul_kronecker_mul, ← mul_kronecker_mul, hAM, hAM₁]⟩
   rw [hform.divisorPrice_eq hv, hA.divisorPrice_eq hv, hA₁.divisorPrice_eq hv,
@@ -456,12 +429,12 @@ private theorem IsForm.card_lt_le_sum (hv : IsNonarchimedean v) {τ : Type*} [Fi
     #{p : ι × κ | ε < v (A₀ p.1 p.2)} ≤ ∑ t, #{p : ι × κ | ε < v (A t p.1 p.2)} := by
   classical
   choose Z hZ hMZ using fun t => (hA t).exists_rank_le hv hε
-  obtain ⟨X, Y, hX, hY, hXY⟩ := hA₀.exists_mul_mul_eq_diagonal hε
-  rw [← Fintype.card_subtype]
-  refine (card_le_rank_of_mul_mul_eq_diagonal hv hε hX hY hXY (fun p => p.property)
-    (Z := ∑ t, Z t) fun i j => ?_).trans ((rank_sum_le _ _).trans (sum_le_sum fun t _ => hZ t))
+  refine (hA₀.card_lt_le_rank hv hε (Z := ∑ t, Z t) fun i j => ?_).trans
+    ((le_sum_of_subadditive (rank : Matrix ι κ K → ℕ) rank_zero.le (fun P Q => rank_add_le P Q)
+      univ Z).trans (sum_le_sum fun t _ => hZ t))
   rw [Matrix.sum_apply, Matrix.sum_apply, ← sum_sub_distrib]
-  exact abv_sum_le hv hε fun t _ => hMZ t i j
+  exact sum_induction _ (fun x => v x ≤ ε) (fun a b ha hb => (hv a b).trans (max_le ha hb))
+    (by simpa using hε) fun t _ => hMZ t i j
 
 omit [Fintype κ] in
 /-- Multiplying on the left by the projection onto the nonzero rows of `M t` keeps `M t` and kills
@@ -477,19 +450,13 @@ private theorem diagonal_indicator_mul_of_pairwise_disjoint [DecidableEq ι] {τ
   · rw [Set.indicator_of_mem hi, Pi.one_apply, one_mul]
     split_ifs with htu
     · rfl
-    · rw [Matrix.zero_apply]
-      by_contra hij
-      exact Set.disjoint_left.1 (hrow htu) hi (Function.ne_iff.2 ⟨j, hij⟩)
+    · have hij := congrFun (Function.notMem_support.1 (Set.disjoint_left.1 (hrow htu) hi)) j
+      rwa [row_apply, Pi.zero_apply] at hij
   · rw [Set.indicator_of_notMem hi, zero_mul]
     split_ifs with htu
-    · subst htu
-      exact (congrFun (Function.notMem_support.1 hi) j).symm
-    · rfl
-
-omit [Fintype ι] [Fintype κ] in
-private theorem abv_indicator_one_le_one {α : Type*} (S : Set α) (a : α) :
-    v (S.indicator 1 a) ≤ 1 := by
-  by_cases ha : a ∈ S <;> simp [ha]
+    · have hij := congrFun (Function.notMem_support.1 hi) j
+      rwa [row_apply, Pi.zero_apply, htu, eq_comm] at hij
+    · rw [Matrix.zero_apply]
 
 /-- For summands with pairwise disjoint sets of nonzero rows and of nonzero columns, the diagonals
 of forms of the summands, cut down to their own rows and columns, make a diagonal of the sum: for
@@ -511,9 +478,11 @@ private theorem IsForm.sum_card_lt_le (hv : IsNonarchimedean v) {τ : Type*} [Fi
     have hPM (u : τ) : P t * M u = if t = u then M u else 0 :=
       diagonal_indicator_mul_of_pairwise_disjoint hrow t u
     have hMQ : M t * Q s = if s = t then M t else 0 := by
-      have h := diagonal_indicator_mul_of_pairwise_disjoint (M := fun t => (M t)ᵀ) hcol s t
-      rw [← transpose_transpose (M t * Q s), transpose_mul, diagonal_transpose]
-      exact (congrArg transpose h).trans (by split_ifs <;> rfl)
+      have h := diagonal_indicator_mul_of_pairwise_disjoint (M := fun t => (M t)ᵀ)
+        (by simpa only [row_transpose] using hcol) s t
+      rw [row_transpose] at h
+      rw [← transpose_inj, transpose_mul, diagonal_transpose, h]
+      split_ifs <;> simp
     rw [sum_eq_single t (fun u _ hu => by rw [hPM, ite_eq_right hu.symm, Matrix.zero_mul])
       (fun h => absurd (mem_univ t) h), hPM, ite_eq_left rfl, hMQ]
     exact if_congr eq_comm rfl rfl
@@ -523,15 +492,17 @@ private theorem IsForm.sum_card_lt_le (hv : IsNonarchimedean v) {τ : Type*} [Fi
   let Y' : Matrix κ (Σ t, {p : ι × κ // ε < v (A t p.1 p.2)}) K :=
     of fun j x => (Q x.1 * Y x.1) j x.2
   have hX' (x i) : v (X' x i) ≤ 1 := by
-    simp only [X', of_apply, P, mul_diagonal]
-    exact abv_mul_le_one (hX _ _ _) (abv_indicator_one_le_one _ _)
+    simp only [X', of_apply, P, mul_diagonal, Set.indicator_apply]
+    split_ifs <;> simp [hX]
   have hY' (j x) : v (Y' j x) ≤ 1 := by
-    simp only [Y', of_apply, Q, diagonal_mul]
-    exact abv_mul_le_one (abv_indicator_one_le_one _ _) (hY _ _ _)
+    simp only [Y', of_apply, Q, diagonal_mul, Set.indicator_apply]
+    split_ifs <;> simp [hY]
   have hXY' : X' * (∑ t, M t) * Y' = diagonal fun x => A x.1 x.2.val.1 x.2.val.2 := by
     ext ⟨t, p⟩ ⟨s, q⟩
     have h : (X' * (∑ u, M u) * Y') ⟨t, p⟩ ⟨s, q⟩ =
-        (X t * P t * (∑ u, M u) * (Q s * Y s)) p q := rfl
+        (X t * P t * (∑ u, M u) * (Q s * Y s)) p q := by
+      simp only [Matrix.mul_apply (M := _ * ∑ u, M u), Matrix.mul_apply (N := ∑ u, M u), X', Y',
+        of_apply]
     have h' : X t * P t * (∑ u, M u) * (Q s * Y s) = X t * (∑ u, P t * M u * Q s) * Y s := by
       simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_assoc]
     rw [h, h', hPMQ]
@@ -540,22 +511,24 @@ private theorem IsForm.sum_card_lt_le (hv : IsNonarchimedean v) {τ : Type*} [Fi
       rw [ite_eq_left rfl, hXY t]
       simp [diagonal_apply]
     · rw [ite_eq_right hts, Matrix.mul_zero, Matrix.zero_mul,
-        diagonal_apply_ne _ (fun h => hts (Sigma.mk.inj_iff.1 h).1)]
-      rfl
-  simp_rw [← Fintype.card_subtype]
-  rw [← Fintype.card_sigma]
-  exact (card_le_rank_of_mul_mul_eq_diagonal hv hε hX' hY' hXY' (fun x => x.2.property)
-    hMZ).trans (hZ.trans_eq (Fintype.card_subtype _).symm)
+        diagonal_apply_ne _ (fun h => hts (Sigma.mk.inj_iff.1 h).1), Matrix.zero_apply]
+  have hcard := card_lt_abv_le_rank_of_mul_mul_eq_diagonal hv hX' hY' hXY' hε hMZ
+  rw [filter_true_of_mem fun x _ => x.2.property, card_univ, Fintype.card_sigma] at hcard
+  simp_rw [Fintype.card_subtype] at hcard
+  exact hcard.trans hZ
 
 /-- **Disjoint blocks.** If the matrices `M t` have pairwise disjoint sets of nonzero rows and
 pairwise disjoint sets of nonzero columns, then `divisorPrice` of their sum is the soft maximum of
 their values: the elementary divisors of the sum are those of the summands together. -/
-theorem divisorPrice_sum_of_pairwise_disjoint (hv : IsNonarchimedean v) {τ : Type*} [Fintype τ]
-    (M : τ → Matrix ι κ K)
+theorem divisorPrice_sum_of_pairwise_disjoint {τ : Type*} [Fintype τ] (M : τ → Matrix ι κ K)
     (hrow : Pairwise (Function.onFun Disjoint fun t => Function.support (M t).row))
     (hcol : Pairwise (Function.onFun Disjoint fun t => Function.support (M t).col)) :
     divisorPrice v g (∑ t, M t) = softMax g fun t => divisorPrice v g (M t) := by
   classical
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp only [divisorPrice_of_not_isNonarchimedean hv]
+    exact (softMax_eq_bot_iff.2 fun _ => rfl).symm
   choose A hA using fun t => exists_isForm hv (M t)
   obtain ⟨A₀, hA₀⟩ := exists_isForm hv (∑ t, M t)
   simp_rw [hA₀.divisorPrice_eq hv, (hA _).divisorPrice_eq hv]
@@ -574,17 +547,29 @@ theorem divisorPrice_sum_of_pairwise_disjoint (hv : IsNonarchimedean v) {τ : Ty
 
 /-- Transposing does not change `divisorPrice`. -/
 @[simp]
-theorem divisorPrice_transpose (hv : IsNonarchimedean v) (M : Matrix ι κ K) :
+theorem divisorPrice_transpose (M : Matrix ι κ K) :
     divisorPrice v g Mᵀ = divisorPrice v g M := by
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
   obtain ⟨B, B', C, C', hB, hB', hC, hC', hM, hA'⟩ := hA.exists_eq
   have hform : IsForm v Mᵀ Aᵀ :=
-    ⟨fun j i i' hi hi' => hA.col i i' j hi hi', fun j j' i hj hj' => hA.row i j j' hj hj',
-      Cᵀ, C'ᵀ, Bᵀ, B'ᵀ, fun i j => hC j i, fun i j => hC' j i, fun i j => hB j i,
-      fun i j => hB' j i, by rw [hM, transpose_mul, transpose_mul, Matrix.mul_assoc],
+    ⟨fun j i i' hi hi' => by
+        rw [transpose_apply] at hi hi'
+        exact hA.col i i' j hi hi',
+      fun j j' i hj hj' => by
+        rw [transpose_apply] at hj hj'
+        exact hA.row i j j' hj hj',
+      Cᵀ, C'ᵀ, Bᵀ, B'ᵀ, fun i j => by rw [transpose_apply]; exact hC j i,
+      fun i j => by rw [transpose_apply]; exact hC' j i,
+      fun i j => by rw [transpose_apply]; exact hB j i,
+      fun i j => by rw [transpose_apply]; exact hB' j i,
+      by rw [hM, transpose_mul, transpose_mul, Matrix.mul_assoc],
       by rw [← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc, hA']⟩
   rw [hform.divisorPrice_eq hv, hA.divisorPrice_eq hv]
-  exact softMax_comp_equiv (Equiv.prodComm κ ι) fun p => logbAbv v (A p.1 p.2)
+  simpa only [Function.comp_def, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+    transpose_apply] using softMax_comp_equiv (Equiv.prodComm κ ι) fun p => logbAbv v (A p.1 p.2)
 
 /-- The largest `log₂ v(x)` over the entries `x` of `P * N * Q`, for `P` and `Q` over the valuation
 ring, is at most the largest over the entries of `N`. -/
@@ -624,7 +609,7 @@ theorem divisorPrice_of_nonpos (hv : IsNonarchimedean v) (hg : g ≤ 0) (M : Mat
       if v (M p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (M p.1 p.2)) : ℝ) : WithBot ℝ) := by
   obtain ⟨A, hA⟩ := exists_isForm hv M
   rw [hA.divisorPrice_eq hv, softMax_of_nonpos hg]
-  exact hA.sup_logbAbv_eq hv
+  simpa only [logbAbv] using hA.sup_logbAbv_eq hv
 
 /-- **A single column.** For a matrix with at most one column, `divisorPrice v g M` is `log₂` of
 the largest absolute value of an entry of `M`, and `⊥` for the zero matrix. -/
@@ -634,7 +619,7 @@ theorem divisorPrice_of_subsingleton_right [Subsingleton κ] (hv : IsNonarchimed
       if v (M p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (M p.1 p.2)) : ℝ) : WithBot ℝ) := by
   obtain ⟨A, hA⟩ := exists_isForm hv M
   rw [hA.divisorPrice_eq hv, softMax_eq_sup_of_subsingleton fun p hp q hq => ?_]
-  · exact hA.sup_logbAbv_eq hv
+  · simpa only [logbAbv] using hA.sup_logbAbv_eq hv
   -- a form with one column has at most one nonzero entry
   have hp' : A p.1 p.2 ≠ 0 := mt logbAbv_eq_bot_iff.2 hp
   have hq' : A q.1 q.2 ≠ 0 := mt logbAbv_eq_bot_iff.2 hq
@@ -647,29 +632,33 @@ theorem divisorPrice_of_subsingleton_left [Subsingleton ι] (hv : IsNonarchimede
     (M : Matrix ι κ K) :
     divisorPrice v g M = univ.sup fun p : ι × κ =>
       if v (M p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (M p.1 p.2)) : ℝ) : WithBot ℝ) := by
-  rw [← divisorPrice_transpose hv, divisorPrice_of_subsingleton_right hv, ← softMax_zero,
+  rw [← divisorPrice_transpose, divisorPrice_of_subsingleton_right hv, ← softMax_zero,
     ← softMax_zero]
-  exact softMax_comp_equiv (Equiv.prodComm κ ι) fun p : ι × κ =>
-    if v (M p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (M p.1 p.2)) : ℝ) : WithBot ℝ)
+  refine (congrArg (softMax 0) (funext fun p => ?_)).trans
+    (softMax_comp_equiv (Equiv.prodComm κ ι) fun p : ι × κ =>
+      if v (M p.1 p.2) = 0 then ⊥ else ((Real.logb 2 (v (M p.1 p.2)) : ℝ) : WithBot ℝ))
+  rw [transpose_apply, Function.comp_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
 
 /-- **The rank bound.** For `g ≥ 0` and a matrix with entries in the valuation ring,
 `divisorPrice v g M ≤ g · log₂ rank M`. -/
-theorem divisorPrice_le_mul_logb_rank (hv : IsNonarchimedean v) (hg : 0 ≤ g) {M : Matrix ι κ K}
+theorem divisorPrice_le_mul_logb_rank (hg : 0 ≤ g) {M : Matrix ι κ K}
     (hM : ∀ i j, v (M i j) ≤ 1) :
     divisorPrice v g M ≤ ((g * Real.logb 2 M.rank : ℝ) : WithBot ℝ) := by
   classical
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
   obtain ⟨A, hA⟩ := exists_isForm hv M
-  obtain ⟨B, B', C, C', -, hB', -, hC', hMA, hA'⟩ := hA.exists_eq
+  obtain ⟨-, B', -, C', -, hB', -, hC', -, hA'⟩ := hA.exists_eq
   -- the rank of `M` is the number of nonzero entries of `A`
   have hrank : M.rank = #{p : ι × κ | A p.1 p.2 ≠ 0} := by
     refine le_antisymm ?_ ?_
-    · rw [hMA]
-      exact (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans
-        (rank_le_card_of_forall_ne_zero_mem _ fun i j hij => by simpa using hij))
-    · obtain ⟨X, Y, hX, hY, hXY⟩ := hA.exists_mul_mul_eq_diagonal le_rfl
-      have h := card_le_rank_of_mul_mul_eq_diagonal hv le_rfl hX hY hXY (fun p => p.property)
-        (Z := M) fun i j => by simp
-      simpa only [Fintype.card_subtype, v.pos_iff] using h
+    · -- an approximation of `M` within `0` is `M`
+      obtain ⟨Z, hZ, hMZ⟩ := hA.exists_rank_le hv le_rfl
+      have hZM : M = Z := Matrix.ext fun i j =>
+        sub_eq_zero.1 (v.eq_zero.1 ((hMZ i j).antisymm (v.nonneg _)))
+      simpa only [hZM, v.pos_iff] using hZ
+    · simpa only [v.pos_iff] using hA.card_lt_le_rank hv le_rfl (Z := M) fun i j => by simp
   have hA1 (p : ι × κ) : v (A p.1 p.2) ≤ 1 := by
     rw [← hA']
     exact abv_mul_mul_apply_le_of_isNonarchimedean hv zero_le_one (hB' p.1)

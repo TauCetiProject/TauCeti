@@ -114,11 +114,15 @@ private lemma twoPow_mono {w : ℝ} (hw : 0 < w) : Monotone (twoPow w) := by
       exact Real.rpow_le_rpow_of_exponent_le one_le_two
         (div_le_div_of_nonneg_right (WithBot.coe_le_coe.1 hab) hw.le)
 
-private lemma twoPow_add_coe (w : ℝ) (a : WithBot ℝ) (t : ℝ) :
-    twoPow w (a + t) = twoPow w a * 2 ^ (t / w) := by
+private lemma twoPow_add (w : ℝ) (a b : WithBot ℝ) :
+    twoPow w (a + b) = twoPow w a * twoPow w b := by
   induction a using WithBot.recBotCoe with
   | bot => simp
-  | coe x => rw [← WithBot.coe_add, twoPow_coe, twoPow_coe, add_div, Real.rpow_add two_pos]
+  | coe x =>
+    induction b using WithBot.recBotCoe with
+    | bot => simp
+    | coe y =>
+      rw [← WithBot.coe_add, twoPow_coe, twoPow_coe, twoPow_coe, add_div, Real.rpow_add two_pos]
 
 private lemma twoPow_rpow_div {w w' : ℝ} (hw : 0 < w) (hw' : 0 < w') (a : WithBot ℝ) :
     twoPow w a ^ (w / w') = twoPow w' a := by
@@ -304,7 +308,7 @@ theorem softMax_le_sup_add_mul_logb_card (hw : 0 ≤ w) (c : ι → WithBot ℝ)
   | bot => simp
   | coe t =>
     rw [softMax_of_pos' hw, softMax_of_pos' hw]
-    simp_rw [twoPow_add_coe, ← Finset.sum_mul]
+    simp_rw [twoPow_add, twoPow_coe, ← Finset.sum_mul]
     have h2 : (0 : ℝ) < 2 ^ (t / w) := by positivity
     by_cases h : ∑ i, twoPow w (c i) = 0
     · simp [h]
@@ -411,16 +415,6 @@ theorem softMax_eq_softMax_of_card_lt_eq {κ : Type*} [Fintype κ] {c : ι → W
     softMax w c' = softMax w c :=
   le_antisymm (softMax_le_softMax_of_card_lt_le fun t => (h t).le)
     (softMax_le_softMax_of_card_lt_le fun t => (h t).ge)
-
-private lemma twoPow_add (w : ℝ) (a b : WithBot ℝ) :
-    twoPow w (a + b) = twoPow w a * twoPow w b := by
-  induction a using WithBot.recBotCoe with
-  | bot => simp
-  | coe x =>
-    induction b using WithBot.recBotCoe with
-    | bot => simp
-    | coe y =>
-      rw [← WithBot.coe_add, twoPow_coe, twoPow_coe, twoPow_coe, add_div, Real.rpow_add two_pos]
 
 /-- **Soft maxima of sums.** The soft maximum of the family of all sums `c i + c' j` is the sum of
 the soft maxima of `c` and `c'`. -/

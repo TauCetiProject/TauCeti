@@ -55,7 +55,10 @@ any linearly ordered semifield.
   invertible or not.
 * `Matrix.rectDiag_ne_zero_iff_lt_rank_of_isNonarchimedean`: the nonzero diagonal entries are the
   first `rank M`.
-* `Matrix.card_lt_abv_rectDiag_le_rank`: the perturbation bound.
+* `Matrix.card_lt_abv_rectDiag_le_rank`: the perturbation bound. More generally,
+  `Matrix.card_lt_abv_rectDiag_le_rank_of_mul_mul_eq` and
+  `Matrix.card_lt_abv_le_rank_of_mul_mul_eq_diagonal` bound the number of large diagonal entries of
+  a rectangular diagonal or diagonal product `X * M * Y`, for all matrices `X` and `Y` over `O_v`.
 
 ## References
 
@@ -223,6 +226,43 @@ theorem rectDiag_ne_zero_iff_lt_rank_of_isNonarchimedean (hD : D.IsRectDiag)
   rw [hi, map_zero] at hj
   exact v.eq_zero.1 (hj.antisymm (v.nonneg _))
 
+include hv in
+/-- **Perturbation of a rectangular diagonal product.** If `X * M * Y = D` is rectangular diagonal,
+with `X` and `Y` over the valuation ring but not necessarily invertible or square, and every entry
+of `M - Z` has absolute value at most `ε ≥ 0`, then at most `rank Z` diagonal entries of `D` have
+absolute value larger than `ε`. -/
+theorem card_lt_abv_rectDiag_le_rank_of_mul_mul_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {X : Matrix (Fin m) ι K} {M Z : Matrix ι κ K} {Y : Matrix κ (Fin n) K} (hD : D.IsRectDiag)
+    (hX : ∀ i k, v (X i k) ≤ 1) (hY : ∀ l j, v (Y l j) ≤ 1) (h : X * M * Y = D) {ε : S}
+    (hε : 0 ≤ ε) (hZ : ∀ k l, v (M k l - Z k l) ≤ ε) :
+    #{i | ε < v (D.rectDiag i)} ≤ Z.rank := by
+  refine (hD.card_lt_abv_rectDiag_le_rank_of_abv_sub_le hv hε (Z := X * Z * Y)
+    fun i j ↦ ?_).trans ((rank_mul_le_left _ _).trans (rank_mul_le_right _ _))
+  rw [← h, ← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
+  exact abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hX i)
+    (fun k l ↦ (congrArg v (Matrix.sub_apply M Z k l)).trans_le (hZ k l)) fun l ↦ hY l j
+
+include hv in
+/-- **Perturbation of a diagonal product.** If `X * M * Y` is the diagonal matrix of `d`, with `X`
+and `Y` over the valuation ring, and every entry of `M - Z` has absolute value at most `ε ≥ 0`, then
+at most `rank Z` of the `d t` have absolute value larger than `ε`. -/
+theorem card_lt_abv_le_rank_of_mul_mul_eq_diagonal {ι κ τ : Type*} [Fintype ι] [Fintype κ]
+    [Fintype τ] [DecidableEq τ] {X : Matrix τ ι K} {M Z : Matrix ι κ K} {Y : Matrix κ τ K}
+    {d : τ → K} (hX : ∀ t k, v (X t k) ≤ 1) (hY : ∀ l t, v (Y l t) ≤ 1)
+    (h : X * M * Y = diagonal d) {ε : S} (hε : 0 ≤ ε) (hZ : ∀ k l, v (M k l - Z k l) ≤ ε) :
+    #{t | ε < v (d t)} ≤ Z.rank := by
+  let e := (Fintype.equivFin τ).symm
+  have h' : X.submatrix e id * M * Y.submatrix id e = diagonal (d ∘ e) := by
+    rw [← submatrix_diagonal_equiv, ← h, submatrix_mul _ _ _ id _ Function.bijective_id,
+      submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
+  have hcard := card_lt_abv_rectDiag_le_rank_of_mul_mul_eq hv
+    (isRectDiag_iff_isDiag.2 (isDiag_diagonal _))
+    (fun i k ↦ by rw [submatrix_apply]; exact hX _ _)
+    (fun l j ↦ by rw [submatrix_apply]; exact hY _ _) h' hε hZ
+  rw [rectDiag_eq_diag, diag_diagonal] at hcard
+  refine (card_equiv e fun i ↦ ?_).symm.trans_le hcard
+  simp
+
 /-- **Perturbation of the elementary divisors.** If `M = U * D * V` with `U`, `V` invertible over
 the valuation ring and `D` rectangular diagonal, and every entry of `M - Z` has absolute value at
 most `ε ≥ 0`, then at most `rank Z` diagonal entries of `D` have absolute value larger than `ε`. -/
@@ -231,22 +271,11 @@ theorem card_lt_abv_rectDiag_le_rank (hD : D.IsRectDiag)
       (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val)
     {Z : Matrix (Fin m) (Fin n) K} {ε : S} (hε : 0 ≤ ε) (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) :
     #{i | ε < v (D.rectDiag i)} ≤ Z.rank := by
-  set φ := GeneralLinearGroup.map (n := Fin m) (v.valuationSubring hv).subtype
-  set ψ := GeneralLinearGroup.map (n := Fin n) (v.valuationSubring hv).subtype
-  -- move `Z` along with `M`; the rank does not change
-  have hrank : ((φ U⁻¹).val * Z * (ψ V⁻¹).val).rank = Z.rank := by
-    rw [rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units _),
-      rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units _)]
-  have hDZ : (φ U⁻¹).val * (M - Z) * (ψ V⁻¹).val = D - (φ U⁻¹).val * Z * (ψ V⁻¹).val := by
-    rw [Matrix.mul_sub, Matrix.sub_mul, map_inv, map_inv,
-      (GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq (φ U) (ψ V)).2 h.symm]
-  rw [← hrank]
-  refine hD.card_lt_abv_rectDiag_le_rank_of_abv_sub_le hv hε fun i j ↦ ?_
-  rw [← Matrix.sub_apply, ← hDZ]
-  refine abv_mul_mul_apply_le_of_isNonarchimedean hv hε (fun a ↦ ?_) (fun a b ↦ hZ a b) fun b ↦ ?_
-  · rw [GeneralLinearGroup.map_apply]
-    exact (v.mem_valuationSubring_iff hv).1 (U⁻¹.val i a).property
-  · rw [GeneralLinearGroup.map_apply]
-    exact (v.mem_valuationSubring_iff hv).1 (V⁻¹.val b j).property
+  refine card_lt_abv_rectDiag_le_rank_of_mul_mul_eq hv hD (fun i k ↦ ?_) (fun l j ↦ ?_)
+    ((GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq _ _).2 h.symm) hε hZ
+  · rw [← map_inv, GeneralLinearGroup.map_apply]
+    exact (v.mem_valuationSubring_iff hv).1 (U⁻¹.val i k).property
+  · rw [← map_inv, GeneralLinearGroup.map_apply]
+    exact (v.mem_valuationSubring_iff hv).1 (V⁻¹.val l j).property
 
 end Matrix

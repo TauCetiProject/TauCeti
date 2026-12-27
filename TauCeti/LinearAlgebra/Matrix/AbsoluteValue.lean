@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Int
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import TauCeti.Analysis.AbsoluteValue.LinearForms
@@ -72,6 +73,8 @@ factors with entries in the unit ball preserve the entrywise bound itself.
   product of two matrices and for the adjugate of a square matrix.
 * `Matrix.abv_mul_mul_apply_le_of_isNonarchimedean`: for nonarchimedean `abv`, multiplying on both
   sides by matrices with entries in the unit ball preserves an entrywise bound.
+* `Matrix.abv_kronecker_apply_le`: entrywise bounds for two matrices multiply to one for their
+  Kronecker product.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
 * `Matrix.abs_mul_apply_le_mul_apply`: entrywise bounds `|A| ≤ P` and `|B| ≤ Q` along a row and
   a column give `|(A * B) i j| ≤ (P * Q) i j`.
@@ -279,6 +282,16 @@ theorem abv_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Semiring
   rw [Matrix.mul_apply']
   exact (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv zero_le_one hε hP
     fun k' ↦ hA k' k).trans_eq (one_mul ε)
+
+open scoped Kronecker in
+/-- Bounds `a` and `b` on the absolute values of an entry of `P` and an entry of `Q` give the bound
+`a * b` for their product, an entry of the Kronecker product `P ⊗ₖ Q`. -/
+theorem abv_kronecker_apply_le {R S l m o p : Type*} [Semiring R] [Semiring S] [PartialOrder S]
+    [IsOrderedRing S] {abv : AbsoluteValue R S} {P : Matrix l m R} {Q : Matrix o p R} {a b : S}
+    {i : l × o} {j : m × p} (hP : abv (P i.1 j.1) ≤ a) (hQ : abv (Q i.2 j.2) ≤ b) :
+    abv ((P ⊗ₖ Q) i j) ≤ a * b := by
+  rw [kroneckerMap_apply, map_mul]
+  exact mul_le_mul hP hQ (abv.nonneg _) ((abv.nonneg _).trans hP)
 
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
 theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]
