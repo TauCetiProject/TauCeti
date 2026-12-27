@@ -645,6 +645,20 @@ theorem affineFaceNormal_ne_zero (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ))
   rw [hz, inner_zero_left, Pi.one_apply, mul_one] at h
   exact L.toLinearEquiv.isUnit_det'.ne_zero h.symm
 
+/-- The oriented tangent coefficient of an affine front face is the corresponding row
+of the cofactor transform. The inverse is not transposed: its entry here is `(j,i)`. -/
+theorem Dq_map_succAbove (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ)) (j : Fin 4) :
+    (-1 : ℝ) ^ (j : ℕ) • Dq (fun r ↦ L (Pi.single (j.succAbove r) 1)) =
+      LinearMap.det L.toLinearMap • dq (fun i ↦ L.symm (Pi.single i 1) j) := by
+  have h (i : Fin 4) := L.toContinuousLinearMap.inner_affineFaceNormal_dq j
+    (L.symm (Pi.single i 1))
+  simp only [affineFaceNormal_eq, coe_coe, apply_symm_apply, toLinearMap_toContinuousLinearMap] at h
+  ext
+  · simpa [Quaternion.inner_def, dq_apply] using h 0
+  · simpa [Quaternion.inner_def, dq_apply] using h 1
+  · simpa [Quaternion.inner_def, dq_apply] using h 2
+  · simpa [Quaternion.inner_def, dq_apply] using h 3
+
 /-- Evaluation of a weighted surface coefficient on an affine face is precisely the
 cofactor pullback of its four coordinate fluxes. No continuity of the coefficient is needed. -/
 theorem affineFaceNormal_cofactor (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ))
