@@ -439,7 +439,7 @@ theorem map_ι_sigmaι_δ (X Y : FinitelySupported T A) (i j n : T) (h : i + j =
 
 /-- The comparison of the unit objects is that of `J`, followed by the inclusion of the summand of
 degree `0`. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem sigma_ε : ε (sigma J) =
     ε J ≫ J.map (Prod.mkHom (tensorUnit₀ T A).inv (𝟙 (Discrete.mk 0))) ≫
       sigmaι J (𝟙_ (FinitelySupported T A)) 0 :=
