@@ -19,6 +19,8 @@ coordinatewise comparison. In particular, it is not the order obtained by satura
 monoid: a fraction of a simple root need not be an allowed increment. A coweight, or any
 additive map to an ordered group, that is positive on the simple roots is strictly increasing along
 it (`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`, `RootPairing.map_lt_map_of_rootLE_of_ne`).
+Such a map is also positive on every root on which some dominant additive map is positive
+(`RootPairing.map_root_pos_of_map_root_pos`).
 In a nonempty finite family of vectors, some member does not become another by adding a positive
 root (`RootPairing.exists_forall_ne_add_root`).
 Two weights have a common upper bound exactly when their difference lies in the root lattice
@@ -185,6 +187,22 @@ theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R]
     (by simpa [root'] using hc) h hne
 
 variable [CharZero R]
+
+/-- **A root on which a dominant additive map is positive is a positive root**: if `f` is
+nonnegative on the simple roots and `g` is positive on them, then `g` is positive on every root on
+which `f` is positive. -/
+theorem map_root_pos_of_map_root_pos {A B : Type*} [AddCommGroup A] [Preorder A]
+    [IsOrderedAddMonoid A] [AddCommGroup B] [Preorder B] [IsOrderedAddMonoid B]
+    {f : M →+ A} (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i))
+    {g : M →+ B} (hg : ∀ i ∈ b.support, 0 < g (P.root i)) {i : ι} (h : 0 < f (P.root i)) :
+    0 < g (P.root i) := by
+  by_cases hi : b.IsPos i
+  · simpa using P.map_lt_map_of_rootLE_of_ne b g hg ((P.rootLE_zero_left_iff b _).mpr
+      (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi))) (P.ne_zero i).symm
+  · -- On a negative root `f` is not positive.
+    have h' := map_nonneg_of_mem_posRootCone f hf (neg_root_mem_posRootCone_iff.mpr hi)
+    rw [map_neg, neg_nonneg] at h'
+    exact absurd h h'.not_gt
 
 /-- Pointedness of the integral root monoid makes integral dominance antisymmetric. -/
 theorem rootLE_antisymm {x y : M} (hxy : P.rootLE b x y) (hyx : P.rootLE b y x) :

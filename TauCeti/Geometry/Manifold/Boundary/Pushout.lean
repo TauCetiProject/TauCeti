@@ -56,6 +56,7 @@ diffeomorphisms of glued smooth manifolds.
 * `TauCeti.BoundaryPushout.range_inl_union_range_inr`, `TauCeti.BoundaryPushout.inl_eq_inr_iff`:
   the two pieces cover the pushout, and a point of one equals a point of the other exactly when
   they are identified along the seam.
+* `TauCeti.BoundaryPushout.ind`: a property holds on the pushout when it holds on the two pieces.
 * The `IsEmpty` instance: gluing empty pieces gives an empty space.
 * The `ConnectedSpace` instance: gluing connected pieces along nonempty boundaries gives a
   connected space.
@@ -257,6 +258,13 @@ theorem range_inl_union_range_inr :
       univ :=
   TauCeti.TopCat.range_union_range_of_isPushout (IsPushout.of_hasPushout (seamInl M) (seamInr e))
 
+/-- Every point of the boundary pushout comes from the first or from the second piece. -/
+@[elab_as_elim, induction_eliminator]
+theorem ind {P : BoundaryPushout e → Prop} (hl : ∀ x, P (pushout.inl (seamInl M) (seamInr e) x))
+    (hr : ∀ y, P (pushout.inr (seamInl M) (seamInr e) y)) (z : BoundaryPushout e) : P z := by
+  obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := (range_inl_union_range_inr e).symm ▸ mem_univ z
+  exacts [hl x, hr y]
+
 /-- A point of the first piece equals a point of the second piece exactly when the first point
 lies on the boundary of `M` and the seam map `e` sends it to the second point. -/
 theorem inl_eq_inr_iff {x : M} {y : N} :
@@ -275,8 +283,9 @@ theorem inl_eq_inr_iff {x : M} {y : N} :
 /-- Gluing two empty manifolds gives an empty space. -/
 instance [IsEmpty M] [IsEmpty N] : IsEmpty (BoundaryPushout e) := by
   refine ⟨fun z ↦ ?_⟩
-  obtain ⟨x, -⟩ | ⟨x, -⟩ := (range_inl_union_range_inr e).symm ▸ mem_univ z
-  exacts [IsEmpty.false x, IsEmpty.false x]
+  induction z with
+  | hl x => exact IsEmpty.false x
+  | hr y => exact IsEmpty.false y
 
 /-- Gluing two connected manifolds along nonempty boundaries gives a connected space. -/
 instance [Nonempty ((𝓡∂ (n + 1)).boundary M)] [PreconnectedSpace M] [PreconnectedSpace N] :
