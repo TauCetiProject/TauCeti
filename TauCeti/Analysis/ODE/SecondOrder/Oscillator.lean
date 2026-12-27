@@ -134,10 +134,10 @@ private lemma eq_and_deriv_eq_cos_add_sin {θ : ℝ} (hθ : θ ∈ Icc a b) :
   have hs2 : ContDiff ℝ 2 s := (contDiff_csin_mul_sub lam a).div_const lam
   have hφq : ∀ t ∈ Ioo a b, deriv (deriv φ) t = (fun _ ↦ -lam ^ 2) t * φ t :=
     fun t ht ↦ by linear_combination h t ht
-  have h1 := eqOn_of_fundamental_pair hc2 hs2 hφ hc'' hs'' hφq (by simp [c]) (by simp [hc'])
-    (by simp [s]) (by simp [hs', c]) hθ
-  have h2 := eqOn_deriv_of_fundamental_pair hc2 hs2 hφ hc'' hs'' hφq (by simp [c]) (by simp [hc'])
-    (by simp [s]) (by simp [hs', c]) hθ
+  have h1 := eqOn_of_fundamental_pair hc2 hs2 hφ (fun t _ ↦ hc'' t) (fun t _ ↦ hs'' t) hφq
+    (by simp [c]) (by simp [hc']) (by simp [s]) (by simp [hs', c]) hθ
+  have h2 := eqOn_deriv_of_fundamental_pair hc2 hs2 hφ (fun t _ ↦ hc'' t) (fun t _ ↦ hs'' t) hφq
+    (by simp [c]) (by simp [hc']) (by simp [s]) (by simp [hs', c]) hθ
   refine ⟨h1.trans ?_, h2.trans ?_⟩
   · simp only [c, s]
     ring

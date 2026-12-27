@@ -52,7 +52,8 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
   `f'' = q f` on `(a, b)`, the Wronskian is constant on the closed interval `[a, b]`.
 * `TauCeti.eqOn_of_fundamental_pair`, `TauCeti.eqOn_deriv_of_fundamental_pair`: such a solution
   is `φ a c + φ' a s` on `[a, b]`, with Cauchy data at the endpoint `a`, for a fundamental pair
-  `c`, `s` of global solutions with data `(1, 0)` and `(0, 1)` at `a`; so is its derivative.
+  `c`, `s` of such solutions with data `(1, 0)` and `(0, 1)` at `a`; its derivative is
+  `φ a c' + φ' a s'` there.
 * `HasDerivAt.mul_wronskian`: Lagrange's identity `(p (f g' - f' g))' = f (p g')' - (p f')' g` at a
   point, for arbitrary twice differentiable `f` and `g`.
 * `TauCeti.hasDerivAt_mul_wronskian_of_sturmLiouville`: Lagrange's identity
@@ -242,16 +243,16 @@ theorem wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc (hf : ContDiff ℝ 2 f) (h
 /-- The two identities of `TauCeti.eqOn_of_fundamental_pair` and
 `TauCeti.eqOn_deriv_of_fundamental_pair` at one point, proved together. -/
 private lemma eq_and_deriv_eq_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : ContDiff ℝ 2 s)
-    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ, deriv (deriv c) θ = q θ * c θ)
-    (hsq : ∀ θ, deriv (deriv s) θ = q θ * s θ) (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
+    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ ∈ Ioo a b, deriv (deriv c) θ = q θ * c θ)
+    (hsq : ∀ θ ∈ Ioo a b, deriv (deriv s) θ = q θ * s θ)
+    (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
     (hc0 : c a = 1) (hc1 : deriv c a = 0) (hs0 : s a = 0) (hs1 : deriv s a = 1) {θ : ℝ}
     (hθ : θ ∈ Icc a b) :
     φ θ = φ a * c θ + deriv φ a * s θ ∧
       deriv φ θ = φ a * deriv c θ + deriv φ a * deriv s θ := by
-  have e1 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hc hs (fun t _ ↦ hcq t)
-    (fun t _ ↦ hsq t) hθ
-  have e2 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hφ hs hφq (fun t _ ↦ hsq t) hθ
-  have e3 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hφ hc hφq (fun t _ ↦ hcq t) hθ
+  have e1 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hc hs hcq hsq hθ
+  have e2 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hφ hs hφq hsq hθ
+  have e3 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hφ hc hφq hcq hθ
   rw [hc0, hc1, hs0, hs1] at e1
   rw [hs0, hs1] at e2
   rw [hc0, hc1] at e3
@@ -259,22 +260,25 @@ private lemma eq_and_deriv_eq_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : 
   · linear_combination (-φ θ) * e1 + c θ * e2 - s θ * e3
   · linear_combination (-deriv φ θ) * e1 + deriv c θ * e2 - deriv s θ * e3
 
-/-- **Solutions through a fundamental pair.** Let `c`, `s` be `C²` solutions of `φ'' = q φ` on
-`ℝ` with Cauchy data `(1, 0)` and `(0, 1)` at `a`. Every function `φ`, `C²` on `ℝ`, that solves
-the equation on `(a, b)` equals `φ a c + φ' a s` on `[a, b]`. -/
+/-- **Solutions through a fundamental pair.** Let `c`, `s` be functions, `C²` on `ℝ`, that solve
+`φ'' = q φ` on `(a, b)` and have Cauchy data `(1, 0)` and `(0, 1)` at `a`. Every function `φ`,
+`C²` on `ℝ`, that solves the equation on `(a, b)` equals `φ a c + φ' a s` on `[a, b]`. -/
 theorem eqOn_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : ContDiff ℝ 2 s)
-    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ, deriv (deriv c) θ = q θ * c θ)
-    (hsq : ∀ θ, deriv (deriv s) θ = q θ * s θ) (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
+    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ ∈ Ioo a b, deriv (deriv c) θ = q θ * c θ)
+    (hsq : ∀ θ ∈ Ioo a b, deriv (deriv s) θ = q θ * s θ)
+    (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
     (hc0 : c a = 1) (hc1 : deriv c a = 0) (hs0 : s a = 0) (hs1 : deriv s a = 1) :
     EqOn φ (fun θ ↦ φ a * c θ + deriv φ a * s θ) (Icc a b) := fun _ hθ ↦
   (eq_and_deriv_eq_of_fundamental_pair hc hs hφ hcq hsq hφq hc0 hc1 hs0 hs1 hθ).1
 
-/-- **Derivatives of solutions through a fundamental pair.** Let `c`, `s` be `C²` solutions of
-`φ'' = q φ` on `ℝ` with Cauchy data `(1, 0)` and `(0, 1)` at `a`. Every function `φ`, `C²` on
-`ℝ`, that solves the equation on `(a, b)` has `φ' = φ a c' + φ' a s'` on `[a, b]`. -/
+/-- **Derivatives of solutions through a fundamental pair.** Let `c`, `s` be functions, `C²` on
+`ℝ`, that solve `φ'' = q φ` on `(a, b)` and have Cauchy data `(1, 0)` and `(0, 1)` at `a`. Every
+function `φ`, `C²` on `ℝ`, that solves the equation on `(a, b)` has `φ' = φ a c' + φ' a s'` on
+`[a, b]`. -/
 theorem eqOn_deriv_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : ContDiff ℝ 2 s)
-    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ, deriv (deriv c) θ = q θ * c θ)
-    (hsq : ∀ θ, deriv (deriv s) θ = q θ * s θ) (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
+    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ ∈ Ioo a b, deriv (deriv c) θ = q θ * c θ)
+    (hsq : ∀ θ ∈ Ioo a b, deriv (deriv s) θ = q θ * s θ)
+    (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
     (hc0 : c a = 1) (hc1 : deriv c a = 0) (hs0 : s a = 0) (hs1 : deriv s a = 1) :
     EqOn (deriv φ) (fun θ ↦ φ a * deriv c θ + deriv φ a * deriv s θ) (Icc a b) := fun _ hθ ↦
   (eq_and_deriv_eq_of_fundamental_pair hc hs hφ hcq hsq hφq hc0 hc1 hs0 hs1 hθ).2
