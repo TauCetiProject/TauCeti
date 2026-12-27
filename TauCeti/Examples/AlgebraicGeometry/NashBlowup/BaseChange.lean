@@ -17,9 +17,9 @@ public import TauCeti.AlgebraicGeometry.NashBlowup.UniversalProperty
 * The lift of the projection `ν` of the Nash blowup defined by the Nash cotangent bundle is the
   identity.
 * For `X` smooth of relative dimension `d` and any `h : Z ⟶ X`, the lift defined by a quotient of
-  `h^* Ω_{X/R}` is `h` under the identification of `X` with its Nash blowup. For the blowup `h` of a
-  plane at a point it is not an isomorphism, so a projective birational morphism with a locally free
-  quotient of the differentials is not in general the Nash blowup.
+  `h^* Ω_{X/R}` is `h` under the identification of `X` with its Nash blowup.
+* For `X` pure of dimension `d` over a field and reduced `Z`, density of the inverse image of the
+  smooth locus is enough for the universal property.
 -/
 
 public section
@@ -55,6 +55,22 @@ example [IsSchemeTheoreticallyDominant (nashBlowupHom R X d ⁻¹ᵁ smoothLocus
   (Scheme.Modules.eq_nashModificationLift _ _ _ _ _ _ _ _ _ (Category.id_comp _)).symm
 
 end Smooth
+
+-- **Check.** The universal property for `X` pure of dimension `d` over a field and a reduced scheme
+-- `Z` over `X` in which the inverse image of the smooth locus is dense.
+example (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] {d : ℕ} (hd : IsPureDimensional d X) {Z : Scheme.{u}}
+    [IsReduced Z] (h : Z ⟶ X) (hZ : Dense (h ⁻¹ᵁ (X ↘ Spec (.of k)).smoothLocus : Set Z))
+    {Q : FiniteLocallyFreeSheaf Z}
+    (q : (Scheme.Modules.pullback h).obj (X.relativeDifferentials k) ⟶ Q.obj) [Epi q]
+    (hq : ∀ x, Q.rank x = d) :
+    ∃! l : Z ⟶ nashBlowup k X d, ∃ hl : l ≫ nashBlowupHom k X d = h,
+      ∃ e : Q.obj ≅ (Scheme.Modules.pullback l).obj (nashCotangent k X d).obj,
+        q ≫ e.hom = (Scheme.Modules.pullbackCongr hl.symm).hom.app _ ≫
+          (Scheme.Modules.pullbackComp l (nashBlowupHom k X d)).inv.app _ ≫
+          (Scheme.Modules.pullback l).map (nashCotangentπ k X d) :=
+  have := isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim_ι k hd h hZ
+  existsUnique_comp_nashBlowupHom_eq k d h q hq
 
 -- **Check.** The Nash blowup commutes with every extension of the ground field.
 example {k K : Type u} [Field k] [Field K] [Algebra k K] {X' X : Scheme.{u}}

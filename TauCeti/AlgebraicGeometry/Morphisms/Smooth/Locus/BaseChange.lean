@@ -82,7 +82,7 @@ theorem preimage_smoothLocus_eq_of_isPullback_of_flat (H : IsPullback g' f' f g)
     have hq := IsAffineOpen.comap_primeIdealOf_appLE V hV P hP inf_le_left ⟨hxV, hxW⟩
     have : q.asIdeal.LiesOver (hV.primeIdealOf ⟨g' x, hxV⟩).asIdeal :=
       ⟨congr($(hq).asIdeal).symm⟩
-    have : Algebra.IsSmoothAt Γ(T, W) q.asIdeal := hx
+    simp only [Algebra.smoothLocus, Set.mem_ofPred_eq] at hx ⊢
     exact Algebra.IsSmoothAt.of_isPushout Γ(S, U) Γ(T, W) _ q.asIdeal
 
 end AlgebraicGeometry.Scheme.Hom

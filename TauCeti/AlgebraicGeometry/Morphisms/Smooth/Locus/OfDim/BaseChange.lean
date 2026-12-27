@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Noetherian
 
@@ -27,9 +26,9 @@ other because smoothness descends along the étale surjection onto the open imag
 Along the projection `g : X' ⟶ X` of a base change `X' = X ×_{Spec R} Spec S`, the inverse image of
 `X_sm^{(d)}` lies in `X'_sm^{(d)}`, and equals it if `S` is flat over `R`. For flat `S` and
 Noetherian `R`, density of `X_sm^{(d)}` in `X` therefore gives density of `X'_sm^{(d)}` in `X'`. In
-particular, for an extension `k'/k` of fields, if `X` is reduced and pure of dimension `d` with
-dense smooth locus, then so is `X_{k'}`. Density of the smooth locus is needed for the reducedness:
-for an inseparable extension `K/k` of degree `p` the base change of `Spec K` to `K` is not reduced.
+particular, for an extension `k'/k` of fields, if `X` is pure of dimension `d` with dense smooth
+locus, then so is `X_{k'}`. If `X` is moreover reduced, then so is `X_{k'}`
+(`AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`).
 
 ## Main results
 
@@ -40,8 +39,6 @@ for an inseparable extension `K/k` of degree `p` the base change of `Spec K` to 
   change.
 * `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback`: density passes to flat base
   changes.
-* `TauCeti.AlgebraicGeometry.isReduced_of_isPullback_of_dense_smoothLocusOfDim`: a reduced scheme
-  over a field with dense smooth locus of dimension `d` stays reduced under extension of the field.
 -/
 
 public section
@@ -150,18 +147,5 @@ theorem dense_smoothLocusOfDim_of_isPullback [IsNoetherianRing R] {d}
   exact g.dense_preimage_of_flat hX
 
 end BaseChange
-
-/-- **Reducedness under extension of the ground field.** A reduced scheme `X` locally of finite type
-over a field `k`, with dense smooth locus of dimension `d`, stays reduced after base change to any
-extension of `k`. -/
-theorem isReduced_of_isPullback_of_dense_smoothLocusOfDim {k K : Type u} [Field k] [Field K]
-    [Algebra k K] {X' X : Scheme.{u}} [X.Over (Spec (.of k))] [X'.Over (Spec (.of K))]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] {g : X' ⟶ X}
-    (H : IsPullback g (X' ↘ Spec (.of K)) (X ↘ Spec (.of k))
-      (Spec.map (CommRingCat.ofHom (algebraMap k K)))) [IsReduced X] {d : ℕ}
-    (hX : Dense (smoothLocusOfDim k X d : Set X)) : IsReduced X' :=
-  have := (X ↘ Spec (.of k)).geometricallyReduced_of_dense_smoothLocus
-    (hX.mono (smoothLocusOfDim_le_smoothLocus k X d))
-  GeometricallyReduced.geometrically_isReduced (f := X ↘ Spec (.of k)) _ _ _ H
 
 end TauCeti.AlgebraicGeometry

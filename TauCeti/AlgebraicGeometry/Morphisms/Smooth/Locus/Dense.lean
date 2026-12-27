@@ -39,6 +39,8 @@ So `W ×_k k' ≅ W'` is smooth over `k'`, and smoothness descends along `Spec k
 * `AlgebraicGeometry.Scheme.Hom.geometricallyReduced_of_dense_smoothLocus` and
   `AlgebraicGeometry.Scheme.Hom.dense_smoothLocus_of_geometricallyReduced`: the two directions,
   combined in `AlgebraicGeometry.Scheme.Hom.dense_smoothLocus_iff_geometricallyReduced`.
+* `AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`: a reduced scheme over
+  a field with dense smooth locus stays reduced under extension of the field.
 
 ## References
 
@@ -75,6 +77,16 @@ theorem geometricallyReduced_of_dense_smoothLocus [IsReduced X]
     GeometricallyReduced.geometrically_isReduced (f := f.smoothLocus.ι ≫ f) y _ _
       (H'.paste_vert H)
   exact IsSchemeTheoreticallyDominant.isReduced (fst ⁻¹ᵁ f.smoothLocus).ι
+
+/-- **Reducedness under extension of the ground field.** A reduced scheme `X` locally of finite type
+over a field `k`, with dense smooth locus, stays reduced after base change to any extension of `k`.
+Density is needed: for an inseparable extension `K/k` of degree `p`, the base change of `Spec K` to
+`K` is not reduced. -/
+theorem isReduced_of_isPullback_of_dense_smoothLocus [IsReduced X] {K : Type u} [Field K]
+    {X' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ Spec (.of K)} {i : Spec (.of K) ⟶ Spec (.of k)}
+    (H : IsPullback g f' f i) (h : Dense (f.smoothLocus : Set X)) : IsReduced X' :=
+  have := f.geometricallyReduced_of_dense_smoothLocus h
+  GeometricallyReduced.geometrically_isReduced (f := f) _ _ _ H
 
 /-- If `X` is geometrically reduced over `k` and `Spec K ⟶ Spec k` is a universal homeomorphism
 with `K` perfect, the smooth locus of `X ⟶ Spec k` is dense. -/

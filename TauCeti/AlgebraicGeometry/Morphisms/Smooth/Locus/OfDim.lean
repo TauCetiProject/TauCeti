@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
+public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
@@ -30,8 +31,6 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim`: the smooth locus of dimension `d`.
-* `TauCeti.AlgebraicGeometry.locallyOfFinitePresentation_opens_over`: opens of a scheme locally of
-  finite presentation over `Spec R` are again locally of finite presentation.
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim_eq_top_iff`: `X_sm^{(d)}` is all of `X` exactly
   when `X` is smooth of relative dimension `d` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_smoothLocusOfDim` and
@@ -83,13 +82,6 @@ noncomputable section
 variable (R : Type u) [CommRing R]
 
 variable (X : Scheme.{u}) [X.Over (Spec (.of R))] [LocallyOfFinitePresentation (X ↘ Spec (.of R))]
-
-/-- An open subscheme of a scheme locally of finite presentation over `Spec R` is locally of finite
-presentation over `Spec R`. -/
-instance locallyOfFinitePresentation_opens_over (U : X.Opens) :
-    LocallyOfFinitePresentation (U.toScheme ↘ Spec (.of R)) := by
-  rw [← HomIsOver.comp_over (f := U.ι) (S := Spec (.of R))]
-  infer_instance
 
 /-- The **smooth locus of dimension `d`** of a scheme `X` locally of finite presentation over
 `Spec R`: the open subscheme of points of the smooth locus of `X ⟶ Spec R` at which the finite

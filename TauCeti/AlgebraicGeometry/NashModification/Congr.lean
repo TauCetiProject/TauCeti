@@ -134,13 +134,13 @@ theorem nashModificationQuotientπ_nashModificationCongrQuotientIso_hom :
         (pullback (nashModificationCongr r hF hr e hle hF' hr').hom).map
           (nashModificationQuotientπ F' r U' hF' hr') := by
   have := isSchemeTheoreticallyDominant_preimage_nashModificationToBase F r U hF hr hle
-  rw [← comp_nashModificationQuotientPullbackIso_hom F' r U' hF' hr'
+  rw [nashModificationCongrQuotientIso,
+    ← comp_nashModificationQuotientPullbackIso_hom F' r U' hF' hr'
     (nashModificationToBase F r U hF hr)
     ((pullback _).map e.inv ≫ nashModificationQuotientπ F r U hF hr)
     (rank_nashModificationQuotient F r U hF hr) _
     (nashModificationCongr_hom_toBase r hF hr e hle hF' hr'), Category.assoc,
     ← Functor.map_comp_assoc, e.hom_inv_id, CategoryTheory.Functor.map_id, Category.id_comp]
-  rfl
 
 end
 

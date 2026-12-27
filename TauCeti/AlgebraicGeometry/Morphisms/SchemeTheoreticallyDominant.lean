@@ -131,6 +131,13 @@ theorem _root_.AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE {U 
   have := (Opens.isDominant_homOfLE_iff hVU).mpr hV
   IsSchemeTheoreticallyDominant.of_isDominant _
 
+/-- For equal opens `U` and `V`, the inclusion of `U` into `V` is an isomorphism, hence
+scheme-theoretically dominant. -/
+theorem _root_.AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE_of_eq {U V : X.Opens}
+    (h : U = V) : IsSchemeTheoreticallyDominant (X.homOfLE h.le) := by
+  rw [← X.isoOfEq_hom h]
+  infer_instance
+
 /-- If `a : X ⟶ T` precomposed with a scheme-theoretically dominant `i : W ⟶ X` factors as
 `m ≫ b`, then `ker b ≤ ker a`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq {T A : Scheme.{u}}

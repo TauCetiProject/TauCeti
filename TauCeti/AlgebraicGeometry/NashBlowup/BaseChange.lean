@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.NashModification.BaseChange
 public import TauCeti.AlgebraicGeometry.NashModification.Congr
 
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Étale localization and base change of the Nash blowup
@@ -28,7 +29,7 @@ cases.
   dimension `d` with dense smooth locus (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_iff`),
   then `X'` has the same properties
   (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback`), and it is reduced if `X` is
-  (`TauCeti.AlgebraicGeometry.isReduced_of_isPullback_of_dense_smoothLocusOfDim`).
+  (`AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`).
 
 In both cases the isomorphism identifies the Nash cotangent bundles. The common reason is that the
 differentials and the smooth locus of `X` pull back to those of `X'`, and that the Nash modification
@@ -41,7 +42,8 @@ commutes with flat base change.
 * `TauCeti.AlgebraicGeometry.nashBlowupMapCotangentIso`: the Nash cotangent bundle of `X` pulls back
   to that of `X'` along `X'* ⟶ X*`.
 * `TauCeti.AlgebraicGeometry.nashBlowupMapOfEtale`: the case of an étale morphism.
-* `TauCeti.AlgebraicGeometry.nashBlowupRestrictIso`: the isomorphism `V* ≅ ν⁻¹(V)` for an open `V`.
+* `TauCeti.AlgebraicGeometry.nashBlowupRestrictOpenIso`: the isomorphism `V* ≅ ν⁻¹(V)` for an open
+  `V`.
 * `TauCeti.AlgebraicGeometry.nashBlowupBaseChangeMap`: the case of a flat base change.
 * `TauCeti.AlgebraicGeometry.nashBlowupBaseChangeIso`: the isomorphism of the Nash blowup of
   `X ×_{Spec R} Spec S` with `X* ×_{Spec R} Spec S`.
@@ -79,15 +81,6 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {X' X : Scheme.{
   [IsIso (relativeDifferentialsPullbackHom C)] (d : ℕ)
   (hU : f ⁻¹ᵁ smoothLocusOfDim R X d = smoothLocusOfDim S X' d)
 
-omit [Algebra R S] in
-include hU in
-/-- The inclusion of the inverse image of the smooth locus is an isomorphism, hence
-scheme-theoretically dominant. -/
-private theorem isSchemeTheoreticallyDominant_homOfLE_preimage_smoothLocusOfDim :
-    IsSchemeTheoreticallyDominant (X'.homOfLE hU.le) := by
-  rw [← X'.isoOfEq_hom hU]
-  infer_instance
-
 /-- The Nash modification of `f^* Ω_{X/R}` along the inverse image of the smooth locus of dimension
 `d` of `X` is the Nash blowup of `X'`. -/
 private abbrev nashBlowupCongr :
@@ -99,7 +92,7 @@ private abbrev nashBlowupCongr :
           (isFiniteLocallyFree_pullback_relativeDifferentials R _)
           (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)) ≅
       nashBlowup S X' d :=
-  have := isSchemeTheoreticallyDominant_homOfLE_preimage_smoothLocusOfDim d hU
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE_of_eq hU
   Scheme.Modules.nashModificationCongr d _ _ (asIso (relativeDifferentialsPullbackHom C)) hU.le
     (isFiniteLocallyFree_pullback_relativeDifferentials S _)
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim S X' d _)
@@ -143,7 +136,7 @@ private theorem isSchemeTheoreticallyDominant_preimage_nashBlowupHom_comp :
 /-- **The Nash cotangent bundles correspond.** The Nash cotangent bundle of `X'` is the pullback of
 that of `X` along the morphism of Nash blowups, compatibly with the projections from the
 differentials
-(`TauCeti.AlgebraicGeometry.nashCotangentπ_nashBlowupMapCotangentIso_hom`). -/
+(`pullback_map_relativeDifferentialsPullbackHom_nashCotangentπ_nashBlowupMapCotangentIso_hom`). -/
 def nashBlowupMapCotangentIso :
     (nashCotangent S X' d).obj ≅
       (Scheme.Modules.pullback (nashBlowupMap C d hU)).obj (nashCotangent R X d).obj :=
@@ -161,7 +154,8 @@ def nashBlowupMapCotangentIso :
 /-- The identification of the Nash cotangent bundles is compatible with the projections and with the
 identification `f^* Ω_{X/R} ≅ Ω_{X'/S}`. -/
 @[reassoc]
-theorem nashCotangentπ_nashBlowupMapCotangentIso_hom :
+theorem
+    pullback_map_relativeDifferentialsPullbackHom_nashCotangentπ_nashBlowupMapCotangentIso_hom :
     (Scheme.Modules.pullback (nashBlowupHom S X' d)).map (relativeDifferentialsPullbackHom C) ≫
         nashCotangentπ S X' d ≫ (nashBlowupMapCotangentIso C d hU).hom =
       (Scheme.Modules.pullbackComp (nashBlowupHom S X' d) f).hom.app (X.relativeDifferentials R) ≫
@@ -191,17 +185,8 @@ variable (R : Type u) [CommRing R] {X' X : Scheme.{u}} [X'.Over (Spec (.of R))]
   [LocallyOfFinitePresentation (X ↘ Spec (.of R))] (f : X' ⟶ X) [Etale f]
   [f.IsOver (Spec (.of R))] (d : ℕ)
 
-omit [LocallyOfFinitePresentation (X' ↘ Spec (.of R))]
-  [LocallyOfFinitePresentation (X ↘ Spec (.of R))] in
-/-- Differentials pull back to differentials along an étale morphism. -/
-private theorem isIso_relativeDifferentialsPullbackHom_of_etale :
-    IsIso (relativeDifferentialsPullbackHom (f.commSq_specMap_algebraMap_self R)) := by
-  rw [← cotangentMap_eq_relativeDifferentialsPullbackHom]
-  infer_instance
-
 /-- **The morphism of Nash blowups over an étale morphism.** -/
 def nashBlowupMapOfEtale : nashBlowup R X' d ⟶ nashBlowup R X d :=
-  have := isIso_relativeDifferentialsPullbackHom_of_etale R f
   nashBlowupMap (f.commSq_specMap_algebraMap_self R) d
     (preimage_smoothLocusOfDim_eq_of_etale R f d)
 
@@ -209,7 +194,6 @@ def nashBlowupMapOfEtale : nashBlowup R X' d ⟶ nashBlowup R X d :=
 @[reassoc (attr := simp)]
 theorem nashBlowupMapOfEtale_nashBlowupHom :
     nashBlowupMapOfEtale R f d ≫ nashBlowupHom R X d = nashBlowupHom R X' d ≫ f :=
-  have := isIso_relativeDifferentialsPullbackHom_of_etale R f
   nashBlowupMap_nashBlowupHom _ d _
 
 /-- **The Nash blowup commutes with étale localization.** For an étale morphism `f : X' ⟶ X` over a
@@ -217,7 +201,6 @@ Noetherian ring, the Nash blowup of `X'` is the fibre product of `X'` and the Na
 over `X`. -/
 theorem isPullback_nashBlowupMapOfEtale [IsNoetherianRing R] :
     IsPullback (nashBlowupMapOfEtale R f d) (nashBlowupHom R X' d) (nashBlowupHom R X d) f :=
-  have := isIso_relativeDifferentialsPullbackHom_of_etale R f
   isPullback_nashBlowupMap _ d _
 
 /-- Along the morphism of Nash blowups over an étale morphism, the Nash cotangent bundle of `X`
@@ -225,22 +208,22 @@ pulls back to that of `X'`. -/
 def nashBlowupMapOfEtaleCotangentIso :
     (nashCotangent R X' d).obj ≅
       (Scheme.Modules.pullback (nashBlowupMapOfEtale R f d)).obj (nashCotangent R X d).obj :=
-  have := isIso_relativeDifferentialsPullbackHom_of_etale R f
   nashBlowupMapCotangentIso _ d _
 
 /-- The identification of the Nash cotangent bundles over an étale morphism `f` is compatible with
 the projections and the cotangent map `f^* Ω_{X/R} ≅ Ω_{X'/R}`. -/
 @[reassoc]
-theorem nashCotangentπ_nashBlowupMapOfEtaleCotangentIso_hom :
+theorem pullback_map_cotangentMap_nashCotangentπ_nashBlowupMapOfEtaleCotangentIso_hom :
     (Scheme.Modules.pullback (nashBlowupHom R X' d)).map (cotangentMap R f) ≫
         nashCotangentπ R X' d ≫ (nashBlowupMapOfEtaleCotangentIso R f d).hom =
       (Scheme.Modules.pullbackComp (nashBlowupHom R X' d) f).hom.app (X.relativeDifferentials R) ≫
         (Scheme.Modules.pullbackCongr (nashBlowupMapOfEtale_nashBlowupHom R f d).symm).hom.app _ ≫
         (Scheme.Modules.pullbackComp (nashBlowupMapOfEtale R f d) (nashBlowupHom R X d)).inv.app _ ≫
         (Scheme.Modules.pullback (nashBlowupMapOfEtale R f d)).map (nashCotangentπ R X d) := by
-  have := isIso_relativeDifferentialsPullbackHom_of_etale R f
   rw [cotangentMap_eq_relativeDifferentialsPullbackHom R f (f.commSq_specMap_algebraMap_self R)]
-  exact nashCotangentπ_nashBlowupMapCotangentIso_hom _ d _
+  exact
+    pullback_map_relativeDifferentialsPullbackHom_nashCotangentπ_nashBlowupMapCotangentIso_hom
+      _ d _
 
 end Etale
 
@@ -251,35 +234,35 @@ variable (R : Type u) [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over
 
 /-- **The Nash blowup is local.** For an open `V` of a scheme `X` locally of finite type over a
 Noetherian ring, the Nash blowup of `V` is the part `ν⁻¹(V)` of the Nash blowup of `X`. -/
-def nashBlowupRestrictIso : nashBlowup R V d ≅ (nashBlowupHom R X d ⁻¹ᵁ V).toScheme :=
+def nashBlowupRestrictOpenIso : nashBlowup R V d ≅ (nashBlowupHom R X d ⁻¹ᵁ V).toScheme :=
   (isPullback_nashBlowupMapOfEtale R V.ι d).isoIsPullback _ _
     (isPullback_morphismRestrict (nashBlowupHom R X d) V).flip
 
 /-- The isomorphism `V* ≅ ν⁻¹(V)`, followed by the inclusion of `ν⁻¹(V)`, is the morphism of Nash
 blowups over the inclusion of `V`. -/
 @[reassoc (attr := simp)]
-theorem nashBlowupRestrictIso_hom_ι :
-    (nashBlowupRestrictIso R V d).hom ≫ (nashBlowupHom R X d ⁻¹ᵁ V).ι =
+theorem nashBlowupRestrictOpenIso_hom_ι :
+    (nashBlowupRestrictOpenIso R V d).hom ≫ (nashBlowupHom R X d ⁻¹ᵁ V).ι =
       nashBlowupMapOfEtale R V.ι d :=
   IsPullback.isoIsPullback_hom_fst _ _ _ _
 
 /-- The isomorphism `V* ≅ ν⁻¹(V)` lies over `V`. -/
 @[reassoc (attr := simp)]
-theorem nashBlowupRestrictIso_hom_morphismRestrict :
-    (nashBlowupRestrictIso R V d).hom ≫ nashBlowupHom R X d ∣_ V = nashBlowupHom R V d :=
+theorem nashBlowupRestrictOpenIso_hom_morphismRestrict :
+    (nashBlowupRestrictOpenIso R V d).hom ≫ nashBlowupHom R X d ∣_ V = nashBlowupHom R V d :=
   IsPullback.isoIsPullback_hom_snd _ _ _ _
 
 /-- The isomorphism `ν⁻¹(V) ≅ V*` lies over `V`. -/
 @[reassoc (attr := simp)]
-theorem nashBlowupRestrictIso_inv_nashBlowupHom :
-    (nashBlowupRestrictIso R V d).inv ≫ nashBlowupHom R V d = nashBlowupHom R X d ∣_ V :=
+theorem nashBlowupRestrictOpenIso_inv_nashBlowupHom :
+    (nashBlowupRestrictOpenIso R V d).inv ≫ nashBlowupHom R V d = nashBlowupHom R X d ∣_ V :=
   IsPullback.isoIsPullback_inv_snd _ _ _ _
 
 /-- The isomorphism `ν⁻¹(V) ≅ V*`, followed by the morphism of Nash blowups over the inclusion of
 `V`, is the inclusion of `ν⁻¹(V)`. -/
 @[reassoc (attr := simp)]
-theorem nashBlowupRestrictIso_inv_nashBlowupMapOfEtale :
-    (nashBlowupRestrictIso R V d).inv ≫ nashBlowupMapOfEtale R V.ι d =
+theorem nashBlowupRestrictOpenIso_inv_nashBlowupMapOfEtale :
+    (nashBlowupRestrictOpenIso R V d).inv ≫ nashBlowupMapOfEtale R V.ι d =
       (nashBlowupHom R X d ⁻¹ᵁ V).ι :=
   IsPullback.isoIsPullback_inv_fst _ _ _ _
 
@@ -358,7 +341,7 @@ def nashBlowupBaseChangeMapCotangentIso :
 /-- The identification of the Nash cotangent bundles over a base change `g : X' ⟶ X` is compatible
 with the projections and the base change isomorphism `g^* Ω_{X/R} ≅ Ω_{X'/S}`. -/
 @[reassoc]
-theorem nashCotangentπ_nashBlowupBaseChangeMapCotangentIso_hom :
+theorem pullback_map_relativeDifferentialsBaseChangeIso_hom_nashCotangentπ_mapCotangentIso_hom :
     (Scheme.Modules.pullback (nashBlowupHom S X' d)).map
           (relativeDifferentialsBaseChangeIso H).hom ≫
         nashCotangentπ S X' d ≫ (nashBlowupBaseChangeMapCotangentIso H d).hom =
@@ -370,7 +353,9 @@ theorem nashCotangentπ_nashBlowupBaseChangeMapCotangentIso_hom :
         (Scheme.Modules.pullback (nashBlowupBaseChangeMap H d)).map (nashCotangentπ R X d) := by
   have := isIso_relativeDifferentialsPullbackHom H
   rw [relativeDifferentialsBaseChangeIso_hom]
-  exact nashCotangentπ_nashBlowupMapCotangentIso_hom _ d _
+  exact
+    pullback_map_relativeDifferentialsPullbackHom_nashCotangentπ_nashBlowupMapCotangentIso_hom
+      _ d _
 
 end BaseChange
 
