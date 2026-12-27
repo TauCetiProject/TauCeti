@@ -70,17 +70,6 @@ theorem flagPolynomial_mem_range_cdSubst_of_mem_eulerianFlagHVectors {n : ℕ}
     (isUnit_iff_ne_zero.2 (by norm_num)) (isEulerian_def.1 hP)
   exact ⟨Φ, by simpa only [cdSubst_def, AlgHom.toLinearMap_apply] using hΦ⟩
 
-/-- The encoding of the span of Eulerian flag h-vectors is contained in the homogeneous
-part of the image of cd-substitution. -/
-theorem map_flagPolynomial_span_eulerianFlagHVectors_le (n : ℕ) :
-    (Submodule.span ℚ (eulerianFlagHVectors n)).map (flagPolynomial ℚ n) ≤
-      (cdSubst ℚ).toLinearMap.range ⊓ wordSpan ℚ (ι ℚ) (fun _ => 1) (n - 1) := by
-  rw [Submodule.map_span]
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨v, hv, rfl⟩
-  exact ⟨flagPolynomial_mem_range_cdSubst_of_mem_eulerianFlagHVectors hv,
-    flagPolynomial_mem_wordSpan ℚ n v⟩
-
 /-- Encoding flag vectors as ab-polynomials preserves the dimension of the span of the Eulerian
 flag h-vectors: the encoding is injective on vectors extended by zero. -/
 theorem finrank_map_flagPolynomial_span_eulerianFlagHVectors (n : ℕ) :
@@ -103,10 +92,12 @@ private theorem abIndex_mem_abSpan {P : Type*} [PartialOrder P] [DecidableEq P]
     abIndex P ℚ ∈ abSpan (grade ℕ (⊤ : P)) :=
   ⟨_, Submodule.subset_span (flagH_mem_eulerianFlagHVectors hP), flagPolynomial_ite_flagH P ℚ⟩
 
-/-- The products of the ab-indices of Eulerian posets of ranks `p` and `q` are ab-indices of
-Eulerian posets of rank `p - 1 + q`, namely of their joins. -/
+/-- For `p, q ≥ 1`, the product of an element of `abSpan p` and an element of `abSpan q` is in
+`abSpan (p - 1 + q)`. -/
 private theorem mul_mem_abSpan {p q : ℕ} (hp : 0 < p) (hq : 0 < q) {x y : FreeAlgebra ℚ (Fin 2)}
     (hx : x ∈ abSpan p) (hy : y ∈ abSpan q) : x * y ∈ abSpan (p - 1 + q) := by
+  -- By bilinearity it suffices to multiply the ab-indices of two Eulerian posets, and their
+  -- product is the ab-index of the join.
   rw [abSpan, Submodule.map_span] at hx hy
   have hxy := Submodule.mul_mem_mul hx hy
   rw [Submodule.span_mul_span] at hxy
@@ -116,19 +107,18 @@ private theorem mul_mem_abSpan {p q : ℕ} (hp : 0 < p) (hq : 0 < q) {x y : Free
   obtain ⟨Q, _, _, _, _, _, _, hQ, rfl, rfl⟩ := mem_eulerianFlagHVectors_iff.1 hw
   have : Nontrivial P := ⟨⊥, ⊤, fun h => by simp [← h] at hp⟩
   have : Nontrivial Q := ⟨⊥, ⊤, fun h => by simp [← h] at hq⟩
-  have hJ : IsEulerian (PosetJoin P Q) := isEulerian_def.2 fun _ _ hst =>
-    PosetJoin.mu_eq_neg_one_pow (fun _ _ h => isEulerian_def.1 hP h)
-      (fun _ _ h => isEulerian_def.1 hQ h) hst
   have hrank : grade ℕ (⊤ : PosetJoin P Q) = grade ℕ (⊤ : P) - 1 + grade ℕ (⊤ : Q) := by
     rw [PosetJoin.top_eq_inr, PosetJoin.grade_inr]
   rw [SetLike.mem_coe, flagPolynomial_ite_flagH, flagPolynomial_ite_flagH]
   dsimp only
   rw [← PosetJoin.abIndex_eq_mul, ← hrank]
-  exact abIndex_mem_abSpan hJ
+  exact abIndex_mem_abSpan (PosetJoin.isEulerian hP hQ)
 
-/-- In ranks `n ≤ 2` the flag h-vector is constant `1`, and its encoding is `(a + b) ^ (n - 1)`. -/
+/-- For `n ≤ 2`, the power `(a + b) ^ (n - 1)` is in `abSpan n`. -/
 private theorem add_pow_mem_abSpan {n : ℕ} (hn : n ≤ 2) :
     (ι ℚ 0 + ι ℚ 1) ^ (n - 1) ∈ abSpan n := by
+  -- In these ranks the only Eulerian flag h-vector is constant `1` on the interior rank sets, and
+  -- it encodes `(a + b) ^ (n - 1)`.
   obtain ⟨v, hv⟩ := eulerianFlagHVectors_nonempty n
   refine ⟨v, Submodule.subset_span hv, ?_⟩
   rw [eulerianFlagHVectors_of_le_two hn, Set.mem_singleton_iff] at hv
@@ -136,8 +126,9 @@ private theorem add_pow_mem_abSpan {n : ℕ} (hn : n ≤ 2) :
     abWord_add_self_left _ _ (empty_subset _), ← Iic_eq_powerset]
   exact sum_congr rfl fun S hS => by simp [mem_Iic.1 hS]
 
-/-- The image of `d` is the difference of the ab-indices of the triangle and the digon. -/
+/-- The image `ab + ba` of `d` under the cd-substitution is in `abSpan 3`. -/
 private theorem cdSubst_ι_one_mem_abSpan : cdSubst ℚ (ι ℚ 1) ∈ abSpan 3 := by
+  -- It is the difference of the ab-indices of the triangle and the digon.
   have h2 := abIndex_mem_abSpan (PolygonFace.isEulerian (m := 2) le_rfl)
   have h3 := abIndex_mem_abSpan (PolygonFace.isEulerian (m := 3) (by norm_num))
   rw [PolygonFace.grade_top, PolygonFace.abIndex_eq le_rfl] at h2
@@ -171,7 +162,11 @@ that are homogeneous of degree `n - 1` in `a` and `b`. -/
 theorem map_flagPolynomial_span_eulerianFlagHVectors (n : ℕ) :
     (Submodule.span ℚ (eulerianFlagHVectors n)).map (flagPolynomial ℚ n) =
       (cdSubst ℚ).toLinearMap.range ⊓ wordSpan ℚ (ι ℚ) (fun _ => 1) (n - 1) := by
-  refine le_antisymm (map_flagPolynomial_span_eulerianFlagHVectors_le n) ?_
+  refine le_antisymm ?_ ?_
+  · rw [Submodule.map_span, Submodule.span_le]
+    rintro _ ⟨v, hv, rfl⟩
+    exact ⟨flagPolynomial_mem_range_cdSubst_of_mem_eulerianFlagHVectors hv,
+      flagPolynomial_mem_wordSpan ℚ n v⟩
   rw [← map_cdSubst_wordSpan, Submodule.map_le_iff_le_comap, wordSpan_le_iff]
   intro l hl
   obtain rfl | hn := n.eq_zero_or_pos

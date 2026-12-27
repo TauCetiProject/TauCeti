@@ -22,8 +22,8 @@ rank `q ≥ 1`. Their join `P * Q` (`TauCeti.PosetJoin`) is `P \ {⊤}` followed
 Since the substitution `c ↦ a + b`, `d ↦ ab + ba` is an algebra map, the cd-index of a join of two
 Eulerian posets is the product of their cd-indices. The cd-indices of joins of the boolean algebra
 of rank `2` (cd-index `c`) and of polygons (cd-index `c² + (m - 2) d`) therefore span all
-cd-polynomials of a given degree, which is what gives the flag h-vectors of Eulerian posets of
-rank `n` a span of dimension `Nat.fib n`.
+cd-polynomials of a given positive degree, which is what gives the flag h-vectors of Eulerian
+posets of rank `n ≥ 1` a span of dimension `Nat.fib n`.
 
 ## Main results
 

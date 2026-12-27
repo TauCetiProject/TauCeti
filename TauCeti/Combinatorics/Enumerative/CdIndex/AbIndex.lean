@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Image
 
 /-!
 # The ab-index of a graded poset
@@ -155,10 +156,10 @@ theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) 
   simp [abWord_def, hIco, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
     Nat.sub_sub, -mem_insert, mem_insert_self]
 
-/-- **Words of joined rank sets.** If every element of `S₁` is less than `p` and `0 ∉ S₂`, then
-the word of length `p - 1 + q - 1` of `S₁ ∪ (S₂ + (p - 1))` is the word of length `p - 1` of `S₁`
-followed by the word of length `q - 1` of `S₂`. The grade sets of a join of posets of ranks `p`
-and `q` have this form. -/
+/-- **Words of joined rank sets.** If `q ≥ 1`, every element of `S₁` is less than `p`, and
+`0 ∉ S₂`, then the word of length `p - 1 + q - 1` of `S₁ ∪ (S₂ + (p - 1))` is the word of length
+`p - 1` of `S₁` followed by the word of length `q - 1` of `S₂`. The grade sets of a join of posets
+of ranks `p` and `q` have this form. -/
 theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : Finset ℕ}
     (h₁ : ∀ i ∈ S₁, i < p) (h₂ : 0 ∉ S₂) :
     abWord a b (p - 1 + q) (S₁ ∪ S₂.image (· + (p - 1))) = abWord a b p S₁ * abWord a b q S₂ := by
@@ -172,19 +173,11 @@ theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : F
   congr 1
   · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
     have hi := List.Ico.mem.1 hi
-    have : i ∉ S₂.image (· + (p - 1)) := by
-      simp only [mem_image, not_exists, not_and]
-      intro j hj hji
-      have : j ≠ 0 := fun h => h₂ (h ▸ hj)
-      omega
-    simp [this]
+    simp only [mem_union_image_add_iff_of_le h₂ (Nat.le_sub_one_of_lt hi.2)]
   · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
     have hi := List.Ico.mem.1 hi
-    have h1 : p - 1 + i ∉ S₁ := fun h => by have := h₁ _ h; omega
-    have h2 : p - 1 + i ∈ S₂.image (· + (p - 1)) ↔ i ∈ S₂ := by
-      simp only [mem_image]
-      exact ⟨fun ⟨j, hj, hji⟩ => (show j = i by omega) ▸ hj, fun h => ⟨i, h, by omega⟩⟩
-    simp only [Function.comp_apply, mem_union, h1, false_or, h2]
+    simp only [Function.comp_apply, add_comm (p - 1) i,
+      add_mem_union_image_add_iff (fun j hj => Nat.le_sub_one_of_lt (h₁ j hj)) hi.1]
 
 end Monoid
 
@@ -336,6 +329,7 @@ theorem flagPolynomial_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
 
 /-- Encoding the flag h-vector of a graded poset, extended by zero outside the interior rank sets,
 gives its ab-index. -/
+@[simp]
 theorem flagPolynomial_ite_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] [CommRing R] :
     flagPolynomial R (grade ℕ (⊤ : P))
