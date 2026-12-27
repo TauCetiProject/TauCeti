@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
+import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 
 /-!
@@ -63,8 +64,7 @@ theorem transcendental_iff_exists_algHom_order_neg {a : A} :
   have hg : Transcendental k (g a) := by
     have hX : algebraMap k[X] A X = a := aeval_X a
     rw [← hX, g.commutes, IsScalarTower.algebraMap_apply k[X] (RatFunc k) F, RatFunc.algebraMap_X]
-    exact (transcendental_algebraMap_iff (algebraMap (RatFunc k) F).injective).mpr
-      RatFunc.transcendental_X
+    exact transcendental_algebraMap_X
   -- Expand at a pole. Its leading coefficient witnesses a negative exponent.
   obtain ⟨P, hP⟩ := Place.exists_ord_neg hF hg
   obtain ⟨t, -, ht⟩ := P.exists_ne_zero_ord_eq 1
