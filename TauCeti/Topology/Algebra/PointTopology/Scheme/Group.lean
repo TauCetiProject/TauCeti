@@ -148,9 +148,12 @@ theorem homEquivAlgHom_symm_ofId_comp_counitAlgHom {H : Type u} [CommRing H] [Bi
     Spec.homEquivAlgHom.symm ((Algebra.ofId k R).comp (Bialgebra.counitAlgHom k H)) =
       (1 : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom) := by
   refine Subtype.ext ?_
-  rw [one_val, one_spec_asOver_spec_left, Spec.homEquivAlgHom_symm_apply_val]
-  exact Spec.map_comp (CommRingCat.ofHom (Bialgebra.counitAlgHom k H : H →+* k))
-    (CommRingCat.ofHom (algebraMap k R))
+  rw [one_val, one_spec_asOver_spec_left, Spec.homEquivAlgHom_symm_apply_val,
+    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, Algebra.toRingHom_ofId, CommRingCat.ofHom_comp,
+    Spec.map_comp]
+  -- the two sides differ only in writing `H` and `k` as the carriers of `CommRingCat.of H` and
+  -- `CommRingCat.of k`, which they are by definition
+  rfl
 
 /-- The unit of the monoid of `k`-points of `Spec H`, for a bialgebra `H` over `k`, is the point of
 the counit of `H`. -/

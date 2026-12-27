@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 public import TauCeti.Topology.Algebra.PointTopology.AnalyticChart
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Group
-import Mathlib.RingTheory.RingHom.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Chart
 import TauCeti.Topology.Algebra.PointTopology.Smooth.TangentSpace
 
@@ -60,13 +60,6 @@ namespace TauCeti.SchemePointTopology
 variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {n : ℕ}
   {A : Type u} [CommRing A] [Algebra K A]
 
-omit [CompleteSpace K] in
-/-- An algebra is smooth if its spectrum is. -/
-private theorem algebraSmooth_of_smooth_specAlgebraMap [Smooth (Spec.algebraMap K A)] :
-    Algebra.Smooth K A :=
-  RingHom.smooth_algebraMap.1
-    ((HasRingHomProperty.Spec_iff (P := @Smooth)).1 ‹Smooth (Spec.algebraMap K A)›)
-
 /-- **Étale charts are analytic charts of the space of algebra homomorphisms.** Let `Spec A` be
 smooth over `K`. An étale chart of its manifold of points, read on the space of homomorphisms
 `A →ₐ[K] K`, is an analytic chart. -/
@@ -82,7 +75,7 @@ theorem IsEtaleChart.isAnalyticChart_affineHomeomorph_trans [Smooth (Spec.algebr
     simp
   exists_eventually_eq {x} hx := by
     have hx' : affineHomeomorph (k := K) (R := K) A x ∈ e.source := by simpa using hx
-    have : Algebra.Smooth K A := algebraSmooth_of_smooth_specAlgebraMap
+    have : Algebra.Smooth K A := smooth_Spec_algebraMap_iff.1 ‹_›
     -- compare with a chart that is known to be analytic
     obtain ⟨e₀, -, -, hx₀, -, -, -, he₀⟩ := Algebra.Smooth.exists_openPartialHomeomorph_points x
     obtain ⟨J, hJ, a, Φ, hΦ, heΦ⟩ := he₀.exists_eventually_eq hx₀
@@ -112,7 +105,7 @@ noncomputable def tangentSpaceEquiv (hp : Spec.homEquivAlgHom.symm p = x) :
     TangentSpace 𝓘(K, Fin n → K) x ≃ₗ[K]
       Module.Dual K (RingHom.ker (p : A →+* K)).Cotangent :=
   have : Smooth (Spec.algebraMap K A) := SmoothOfRelativeDimension.smooth n _
-  have : Algebra.Smooth K A := algebraSmooth_of_smooth_specAlgebraMap
+  have : Algebra.Smooth K A := smooth_Spec_algebraMap_iff.1 ‹_›
   -- the tangent space is the model space `Fin n → K` by definition, read in the preferred chart
   (isEtaleChart_chartAt (n := n) x).isAnalyticChart_affineHomeomorph_trans.tangentEquiv
     (x := p) (by simp [hp])
@@ -126,7 +119,7 @@ theorem tangentSpaceEquiv_kerCotangentMap (hp : Spec.homEquivAlgHom.symm p = x)
       mvfderiv 𝓘(K, Fin n → K)
         (fun y : Points (R := K) (Spec.algebraMap K A) ↦ Spec.homEquivAlgHom y a) x v := by
   have : Smooth (Spec.algebraMap K A) := SmoothOfRelativeDimension.smooth n _
-  have : Algebra.Smooth K A := algebraSmooth_of_smooth_specAlgebraMap
+  have : Algebra.Smooth K A := smooth_Spec_algebraMap_iff.1 ‹_›
   have hd := (contMDiff_homEquivAlgHom_apply (n := n) a).mdifferentiable (by simp) x
   subst hp
   let e := (affineHomeomorph (k := K) (R := K) A).toOpenPartialHomeomorph.trans

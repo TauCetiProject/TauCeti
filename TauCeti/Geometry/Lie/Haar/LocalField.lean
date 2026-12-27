@@ -13,7 +13,7 @@ import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
-import TauCeti.NumberTheory.LocalField.Haar.LinearEquiv
+import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.Topology.Algebra.ValuativeRel.Norm
 
 /-!
