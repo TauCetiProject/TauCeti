@@ -136,11 +136,8 @@ open AddMonoidAlgebra in
 theorem mapDomain_pairing_weylGroup {f : AddMonoidAlgebra ℤ X}
     (hf : IsWeylInvariant hD.toRootPairing f) (w : D.weylGroup) (y : Y) :
     mapDomain (D.pairing.flip ((w : Y ≃ₗ[ℤ] Y) y)) f = mapDomain (D.pairing.flip y) f := by
-  have hw := FixedPoints.mem_subring.mp hf (hD.weylGroupEquiv w)
-  rw [comapSMul_eq_mapDomain] at hw
-  conv_lhs => rw [← hw, mapDomain_mapDomain]
-  refine congrArg (mapDomain · f) (funext fun x => ?_)
-  rw [Function.comp_apply, hD.weylGroupEquiv_smul, LinearMap.flip_apply,
-    D.pairing_weightAction, LinearMap.flip_apply]
+  simpa only [weylGroupFlipEquiv_smul, hD.coweightEquiv_symm_weylGroupEquiv,
+    CartanMatrix.Realisation.toRootPairing_toLinearMap, hD.toRealisation_pairing] using
+    hf.mapDomain_toLinearMap_flip (hD.weylGroupEquiv w) y
 
 end TauCeti.CartanDatum.IsFiniteType

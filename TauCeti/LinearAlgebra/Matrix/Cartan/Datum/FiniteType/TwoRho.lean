@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Symmetrizer
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.TwoRho
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.WeightForm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # The coweight representing twice the Weyl vector in finite type
@@ -38,31 +37,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι 
 namespace IsFiniteType
 
 variable (hD : D.IsFiniteType) {d : hD.toRealisation.idx → ℕ}
-
-/-- A root `β` and its weighted coroot `d_β β^∨` have the same coefficients on the simple
-roots and the simple toral directions, respectively. -/
-theorem exists_linearCombination_root_simpleTorus (hd : hD.toRootPairing.IsSymmetrizer d)
-    (hs : ∀ i, d (hD.baseIdx i) = D.symmetrizer i) (j : hD.toRealisation.idx) :
-    ∃ c : ι →₀ ℤ, Finsupp.linearCombination ℤ D.root c = hD.toRootPairing.root j ∧
-      Finsupp.linearCombination ℤ D.simpleTorus c = d j • hD.toRootPairing.coroot j := by
-  induction j using hD.base.induction_simple_reflect with
-  | h₁ j hj =>
-    obtain ⟨i, rfl⟩ := hD.mem_support_base_iff.mp hj
-    refine ⟨Finsupp.single i 1, ?_, ?_⟩
-    · simp
-    · rw [hs]
-      simp [simpleTorus_def]
-  | h₂ j k ih hk =>
-    obtain ⟨i, rfl⟩ := hD.mem_support_base_iff.mp hk
-    obtain ⟨c, hc, hc'⟩ := ih
-    refine ⟨D.rootLatticeReflection i c, ?_, ?_⟩
-    · rw [RootPairing.root_reflectionPerm, toRootPairing_reflection_baseIdx, ← hc,
-        D.reflection_linearCombination_root, rootLatticeReflection_apply]
-    · rw [hd.apply_reflectionPerm, RootPairing.coroot_reflectionPerm,
-        toRootPairing_coreflection_baseIdx, ← map_nsmul, ← hc']
-      rw [coreflection_apply, pairing_root_linearCombination_eq_symmetrizer_mul,
-        pairing_linearCombination_root_coroot, mul_smul, smul_comm]
-      simp [rootLatticeReflection_apply, simpleTorus_def]
 
 private theorem exists_linearCombination_twoWeylVector (hd : hD.toRootPairing.IsSymmetrizer d)
     (hs : ∀ i, d (hD.baseIdx i) = D.symmetrizer i) :

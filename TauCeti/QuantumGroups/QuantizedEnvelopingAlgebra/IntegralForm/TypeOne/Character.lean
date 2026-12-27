@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.GradedModule.FormalCharacter
 public import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
@@ -96,16 +95,10 @@ at `e^μ ↦ q^⟨μ,y⟩` over every field and for every specialization. -/
 theorem SatisfiesWeightLaws.trace_specializedK (h : SatisfiesWeightLaws D M G.piece) (y : Y) :
     LinearMap.trace k M (Algebra.lsmul k k M (specializedK D k y)) =
       algebraMap ℤ[T;T⁻¹] k (mapDomain (D.pairing.flip y) G.formalCharacter) := by
-  classical
-  let b := G.isInternal.collectedBasis fun μ => Module.finBasis k (G.piece μ)
-  have := Module.Finite.finite_basis b
-  have := Fintype.ofFinite (Σ μ, Fin (Module.finrank k (G.piece μ)))
-  have hb (a) : b a ∈ G.piece a.1 := G.isInternal.collectedBasis_mem _ a
-  rw [LinearMap.trace_eq_matrix_trace k b, Matrix.trace,
-    G.formalCharacter_eq_sum_of_basis b Sigma.fst hb]
-  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, Algebra.lsmul_apply, h.k_smul (hb a) y]
+  refine G.trace_eq_map_formalCharacter _ ((algebraMap ℤ[T;T⁻¹] k).toAddMonoidHom.comp
+    (mapDomainRingHom ℤ (D.pairing.flip y).toAddMonoidHom).toAddMonoidHom) ?_
+  intro μ m hm
+  rw [Algebra.lsmul_apply, h.k_smul hm y]
   simp [single_eq_C_mul_T]
 
 /-- For a Weyl-invariant character the trace of `K_y` is constant on the Weyl orbit of `y`. -/
