@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.RingTheory.Huber.Pair
 import TauCeti.Algebra.Ring.Subgroup
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Adjoin
 
 /-!
 # The plus ring `A_U⁺` of a rational localisation
@@ -105,51 +106,6 @@ open Pointwise Topology TauCeti.Localization
 namespace TauCeti.Huber
 
 namespace PairOfDefinition
-
-/-- An element integral over `B[X]`, for a subring `B` of `A`, is integral over `ℤ[β ∪ X]` for
-some finite subset `β` of `B`. -/
-private theorem exists_finset_isIntegral_adjoin {A S : Type*} [CommRing A] [CommRing S]
-    [Algebra A S] (B : Subring A) (X : Set S) {z : S} (hz : IsIntegral (Algebra.adjoin B X) z) :
-    ∃ β : Finset A, (β : Set A) ⊆ B ∧
-      IsIntegral (Algebra.adjoin ℤ (algebraMap A S '' β ∪ X)) z := by
-  classical
-  have mono : ∀ {β γ : Finset A}, β ⊆ γ → Algebra.adjoin ℤ (algebraMap A S '' β ∪ X) ≤
-      Algebra.adjoin ℤ (algebraMap A S '' γ ∪ X) := fun h ↦
-    Algebra.adjoin_mono (Set.union_subset_union_left _ (Set.image_mono (Finset.coe_subset.2 h)))
-  have key : ∀ x ∈ Algebra.adjoin B X, ∃ β : Finset A, (β : Set A) ⊆ B ∧
-      x ∈ Algebra.adjoin ℤ (algebraMap A S '' β ∪ X) := by
-    intro x hx
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx => exact ⟨∅, by simp, Algebra.subset_adjoin (.inr hx)⟩
-    | algebraMap b =>
-      exact ⟨{(b : A)}, by simp, Algebra.subset_adjoin (.inl ⟨b, by simp, rfl⟩)⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨β, hβ, hx⟩ := hx
-      obtain ⟨γ, hγ, hy⟩ := hy
-      exact ⟨β ∪ γ, by simp [hβ, hγ],
-        add_mem (mono Finset.subset_union_left hx) (mono Finset.subset_union_right hy)⟩
-    | mul x y _ _ hx hy =>
-      obtain ⟨β, hβ, hx⟩ := hx
-      obtain ⟨γ, hγ, hy⟩ := hy
-      exact ⟨β ∪ γ, by simp [hβ, hγ],
-        mul_mem (mono Finset.subset_union_left hx) (mono Finset.subset_union_right hy)⟩
-  obtain ⟨Q, hQ, hroot⟩ := hz
-  choose β hβ hmem using fun c : Algebra.adjoin B X ↦ key c c.prop
-  set γ := Q.coeffs.biUnion β with hγ
-  set R := (Algebra.adjoin ℤ (algebraMap A S '' γ ∪ X)).toSubring
-  have hcoeffs : (↑(Q.map (algebraMap (Algebra.adjoin B X) S)).coeffs : Set S) ⊆ R := by
-    intro y hy
-    obtain ⟨n, hn, rfl⟩ := Polynomial.mem_coeffs_iff.1 hy
-    rw [Polynomial.coeff_map]
-    have h0 : Q.coeff n ≠ 0 := fun h ↦ by
-      rw [Polynomial.mem_support_iff, Polynomial.coeff_map, h, map_zero] at hn
-      exact hn rfl
-    exact mono (Finset.subset_biUnion_of_mem β (Polynomial.coeff_mem_coeffs h0)) (hmem _)
-  refine ⟨γ, ?_, (Q.map (algebraMap (Algebra.adjoin B X) S)).toSubring R hcoeffs,
-    (Polynomial.monic_toSubring _ _ _).2 (hQ.map _), ?_⟩
-  · simpa [hγ] using fun c _ ↦ hβ c
-  · change Polynomial.eval₂ R.subtype z _ = 0
-    rwa [Polynomial.eval₂_eq_eval_map, Polynomial.map_toSubring, ← Polynomial.eval₂_eq_eval_map]
 
 section Topological
 
@@ -734,10 +690,8 @@ theorem exists_integral_approx (P : PairOfDefinition A) (Aplus : Subring A)
     (f := fun x ↦ ↑π⁻¹ * (x - u)) (by fun_prop)
   obtain ⟨_, hx, z, hz, rfl⟩ := mem_closure_iff.1
     ((mem_completedPlusSubring_iff P Aplus T s S hden u).1 hu) _ hopen (by simp)
-  obtain ⟨β, hβ, hint⟩ := exists_finset_isIntegral_adjoin Aplus _ hz
-  refine ⟨β, z, hβ, hint,
-    (mem_completedPlusSubring_iff P Aplus T s S hden _).2 (subset_closure ⟨z, hz, rfl⟩),
-    _, hx, ?_⟩
+  obtain ⟨β, hβ, hint⟩ := Aplus.exists_finset_isIntegral_adjoin _ hz
+  refine ⟨β, z, hβ, hint, coeRingHom_mem_completedPlusSubring P Aplus T s S hden hz, _, hx, ?_⟩
   rw [← hπ, Units.mul_inv_cancel_left]
 
 end Topological
