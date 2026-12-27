@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.LinearIndependent.GeneralPosition
 public import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Vojta
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.NumberField.AdjoinPair
@@ -17,22 +18,23 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 /-!
 # The Subspace Theorem for integer points
 
-Schmidt's and Schlickewei's inequalities use products of values of linear forms on integer
-vectors and the ordinary sup norm. We derive them from the projective Subspace Theorem
-`TauCeti.NumberField.exists_finset_submodule_of_generalProd_le` over the rationals.
+Schmidt's and Schlickewei's Subspace Theorems put the integer solutions of a product
+inequality in finitely many proper rational subspaces. In `n ≥ 2` variables, let `r` be the
+number of forms at infinity. The product of the local absolute values of the forms at `x`
+must be at most `C * ‖x‖ ^ (r - n - δ)` for a fixed real `C` and `δ > 0`.
 
-At infinity each form contributes one power of the sup norm to the denominator. At a prime
-there are two ways to account for the denominator. For a primitive tuple the local sup norm
-is one. For a square system the local sup norms combine with the archimedean norm to give
-an upper bound for the projective height, even on nonprimitive tuples.
-
-The constant `C` in each inequality can be any real number. A power of the height absorbs
-its positive part outside a bounded-height set, which projective Northcott covers by
-finitely many rational lines. The covers also include the zero vector.
+* At infinity alone, use `subspace_theorem_general_position` for `r ≥ n` algebraic forms,
+  every `n` of them independent, or `subspace_theorem` for exactly `n` independent forms.
+* With additional primes, `padic_subspace_theorem_general_position` allows the number of
+  forms in general position to vary by place (at least `n`) and covers primitive integer vectors.
+  For exactly `n` independent forms at every place, `padic_subspace_theorem` applies to
+  all integer vectors without a primitivity assumption.
 
 ## References
 
 * J.-H. Evertse, *Diophantine Approximation* (2019), Theorems 7.1, 7.4, 8.7 and 8.8.
+* The projective form over `ℚ` used here is
+  `TauCeti.NumberField.exists_finset_submodule_of_generalProd_le`.
 * The indexing of places by rational primes follows
   `Rat.finite_setOfPred_mul_prod_onePointApprox_le` in the proof of Roth's theorem.
 -/
@@ -65,42 +67,16 @@ private theorem exists_forms_on_range {r : ℕ} (hr : n ≤ r) (L : Fin r → Fi
   simpa only [Equiv.refl_symm, Equiv.refl_apply, hcoeff, Function.comp_def] using
     hL.comp_injective e he
 
--- X is the sup norm at infinity and Y the product of the finite local sup norms.
--- The extra forms at infinity contribute the factor X ^ (r - n) on both sides.
-private theorem le_mul_height_rpow_of_mul_le {r : ℕ} {G H X Y C δ : ℝ}
-    (hG : 0 ≤ G) (hH : 0 < H) (hHX : H ≤ X * Y) (hle : X * Y ≤ X)
-    (hδ : 0 < δ)
-    (h : G * (X ^ r * Y ^ n) ≤ C * X ^ ((r : ℝ) - n - δ)) :
-    G ≤ C * H ^ (-(n : ℝ) - δ) := by
-  have hXH : H ≤ X := hHX.trans hle
-  have hX := hH.trans_le hXH
-  have hY := pos_of_mul_pos_right (hH.trans_le hHX) hX.le
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (le_trans (by positivity) h) (by positivity)
-  apply le_of_mul_le_mul_right _ (mul_pos (pow_pos hH n)
-    (Real.rpow_pos_of_pos hX ((r : ℝ) - n)))
-  calc
-    _ ≤ G * ((X * Y) ^ n * X ^ ((r : ℝ) - n)) := by gcongr
-    _ = G * (X ^ r * Y ^ n) := by
-      rw [mul_pow, mul_right_comm, ← Real.rpow_natCast X n, ← Real.rpow_add hX,
-        add_sub_cancel, Real.rpow_natCast]
-    _ ≤ C * X ^ ((r : ℝ) - n - δ) := h
-    _ = C * X ^ (-δ) * X ^ ((r : ℝ) - n) := by
-      rw [mul_assoc, ← Real.rpow_add hX, sub_eq_add_neg _ δ, add_comm (-δ)]
-    _ ≤ C * H ^ (-δ) * X ^ ((r : ℝ) - n) := by
-      refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hC) (by positivity)
-      exact Real.rpow_le_rpow_of_nonpos hH hXH (neg_nonpos.mpr hδ.le)
-    _ = _ := by
-      rw [← mul_assoc, mul_assoc C _ (H ^ n), ← Real.rpow_natCast H n, ← Real.rpow_add hH]
-      ring_nf
-
 variable [NumberField K]
 
--- Clear the local denominators before comparing the raw product with the height bound.
+-- To apply the projective Subspace Theorem over ℚ, clear one sup norm per form at infinity.
+-- At each prime the local sup norm is one for primitive tuples. With exactly n forms its
+-- nth power combines with the archimedean factor to bound the nth power of the height.
 private theorem generalProd_le_of_prod_le [Nonempty (Fin n)] (T : Finset (FinitePlace ℚ))
     (w : AbsoluteValue ℚ ℝ → AbsoluteValue K ℝ) (d : AbsoluteValue ℚ ℝ → ℕ)
     (F : AbsoluteValue ℚ ℝ → ℕ → Dual K (Fin n → K)) (x : Fin n → ℤ)
     (hx : ∀ v ∈ T, d v.val = n ∨ univ.gcd x = 1) (hx₀ : (fun j ↦ (x j : ℚ)) ≠ 0)
-    {C δ : ℝ} (hδ : 0 < δ)
+    {C δ : ℝ} (hδ : 0 ≤ δ)
     (hprod : (∏ i ∈ range (d Rat.infinitePlace.val),
         w Rat.infinitePlace.val (F Rat.infinitePlace.val i fun j ↦ (x j : K))) *
       (∏ v ∈ T, ∏ i ∈ range (d v.val), w v.val (F v.val i fun j ↦ (x j : K))) ≤
@@ -122,8 +98,9 @@ private theorem generalProd_le_of_prod_le [Nonempty (Fin n)] (T : Finset (Finite
   have hb := mulHeight_le_prod_of_forall_le_one T hx₀ fun v _ ↦ hle v
   rw [Fintype.prod_subsingleton _ Rat.infinitePlace, Rat.isReal_infinitePlace.mult_eq_one,
     pow_one, hinf] at hb
-  refine le_mul_height_rpow_of_mul_le (r := d Rat.infinitePlace.val) (generalProd_nonneg _)
-    (mulHeight_pos _) hb ?_ hδ ?_
+  -- Here X is the sup norm at infinity and Y is the product of the finite local sup norms.
+  refine Real.le_mul_rpow_of_mul_pow_mul_pow_le (r := d Rat.infinitePlace.val)
+    (generalProd_nonneg _) (mulHeight_pos _) hb ?_ hδ ?_
   · exact mul_le_of_le_one_right (norm_nonneg _)
       (prod_le_one₀ (fun v _ ↦ Real.iSup_nonneg fun i ↦ apply_nonneg v _)
         fun v _ ↦ ciSup_le (hle v))
@@ -159,7 +136,7 @@ private theorem exists_cover_of_prod_le (hn : 2 ≤ n) (T : Finset (FinitePlace 
   by_cases hy : y = 0
   · exact ⟨⊥, mem_insert_self .., (Submodule.mem_bot ℚ).mpr hy⟩
   rw [Fintype.card_fin] at hcover
-  obtain ⟨V, hV, hyV⟩ := hcover y hy (generalProd_le_of_prod_le T w d F x hx hy hδ hprod)
+  obtain ⟨V, hV, hyV⟩ := hcover y hy (generalProd_le_of_prod_le T w d F x hx hy hδ.le hprod)
   exact ⟨V, mem_insert_of_mem hV, hyV⟩
 
 -- At a finite place with exactly n forms one can dispense with primitivity.

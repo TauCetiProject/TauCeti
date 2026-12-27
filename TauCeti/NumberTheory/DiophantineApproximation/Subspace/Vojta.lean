@@ -14,13 +14,13 @@ import TauCeti.NumberTheory.Height.Northcott
 /-!
 # The Subspace Theorem for forms in general position
 
-Vojta's form of the Subspace Theorem allows a finite family of forms in general position at
-each of the chosen infinite and finite places. The reduction
-`NumberField.exists_finset_forall_approxProd_le_mul_generalProd` produces finitely many systems
-of independent forms and a single comparison constant. Above a height bound, half the excess
-exponent absorbs both the comparison constant and the factor `C` in the inequality. The
-algebraic-coefficient Subspace Theorem then applies to each system. Below the bound,
-projective Northcott puts the solutions on finitely many lines.
+For a number field `K` and `n ≥ 2`, Vojta's Subspace Theorem covers the nonzero points
+`x ∈ Kⁿ` satisfying `generalProd Sinf Sfin w B L x ≤ C * mulHeight x ^ (-n - ε)` by finitely
+many proper `K`-subspaces, for any real `C` and `ε > 0`.
+
+At each chosen infinite or finite place the linear forms must be in general position.
+Their number can vary from place to place. In particular, when there are more forms than
+variables, the inequality can use all the forms at once without choosing a basis in advance.
 
 ## References
 
@@ -38,6 +38,9 @@ namespace TauCeti.NumberField
 variable {K F ι κ : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Algebra K F]
   [Fintype ι] [Nontrivial ι]
 
+-- Reduce to finitely many independent systems. At large heights, half the excess exponent
+-- absorbs both the comparison constant and C. Projective Northcott covers the remaining
+-- points by finitely many lines.
 /-- **The Subspace Theorem for forms in general position.** At each chosen infinite or finite
 place `v` of `K`, let `w v` be an absolute value of `F` lying over `v` and let the forms indexed
 by `B v` be in general position. For any real `C` and `ε > 0`, finitely many proper subspaces of
