@@ -103,6 +103,8 @@ abbrev euclideanJacobian (p : grassmannBundle E (TangentSpace I : M → Type _) 
 private theorem jacobian_fiberDeriv (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
     jacobian (toTop φ) (fiberDeriv I φ) p = euclideanJacobian I φ p := by
   rw [euclideanJacobian, jacobian_def, jacobian_def]
+  -- The fibre `Trivial (⊤ : Opens F) F (toTop φ y)` is `F`, and `fiberDeriv I φ y` is
+  -- `mvfderiv I φ y`, both by definition.
   rfl
 
 /-- Subtracting a constant from `φ` does not change its Jacobian. -/
@@ -194,11 +196,15 @@ private theorem jacobian_restrictDeriv
     (p : grassmannBundle E (ContinuousMap.subtypeVal O *ᵖ (TangentSpace I : M → Type _)) k) :
     jacobian (fun y : O ↦ toTop φ y) (restrictDeriv I φ O) p =
       euclideanJacobian I φ (inclusion E (TangentSpace I : M → Type _) k O p) := by
+  -- `coe_inclusion_apply` gives the pair underlying `inclusion p`. The type of its second component
+  -- depends on the first, so instead of rewriting, replace `inclusion p` by any `q` with this pair.
   have h : ∀ q : grassmannBundle E (TangentSpace I : M → Type _) k,
       q.val = ⟨(p.val.proj : M), p.val.snd⟩ →
       euclideanJacobian I φ q = jacobian (fun y : O ↦ toTop φ y) (restrictDeriv I φ O) p := by
     rintro ⟨q, hq⟩ rfl
     rw [euclideanJacobian, jacobian_def, jacobian_def]
+    -- The fibre of the restricted tangent bundle at `y` is `TangentSpace I (y : M)`, and
+    -- `restrictDeriv I φ O y` is `mvfderiv I φ y`, both by definition.
     rfl
   exact (h _ (coe_inclusion_apply O p)).symm
 
@@ -209,6 +215,7 @@ private theorem trivialHomeomorph_imagePlane_restrictDeriv
         (imagePlane F (fun y : O ↦ toTop φ y) (restrictDeriv I φ O) p) =
       euclideanImage I φ ⟨inclusion E (TangentSpace I : M → Type _) k O p.val,
         (jacobian_restrictDeriv p.val).symm.trans_ne p.property⟩ := by
+  -- As in `jacobian_restrictDeriv`, replace `inclusion p` by any `q` with the same underlying pair.
   have h : ∀ (q : grassmannBundle E (TangentSpace I : M → Type _) k)
       (hq : euclideanJacobian I φ q ≠ 0), q.val = ⟨(p.val.val.proj : M), p.val.val.snd⟩ →
       trivialHomeomorph (⊤ : Opens F) F k
@@ -219,6 +226,8 @@ private theorem trivialHomeomorph_imagePlane_restrictDeriv
     congr 1
     refine Subtype.ext ?_
     rw [coe_imagePlane_apply, coe_imagePlane_apply]
+    -- The fibre of the restricted tangent bundle at `y` is `TangentSpace I (y : M)`, and
+    -- `restrictDeriv I φ O y` is `fiberDeriv I φ y`, both by definition.
     rfl
   exact h _ _ (coe_inclusion_apply O p.val)
 
@@ -234,7 +243,9 @@ private theorem continuousAt_inCoordinates_fiberDeriv {y₀ : M} (hφ : ContMDif
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     Trivial.continuousLinearMapAt_trivializationAt_apply]
   rw [TangentBundle.continuousLinearMapAt_model_space]
-  rfl
+  -- What remains of the coordinates of the tangent bundle of `F` is the identity of `F`, and
+  -- `fiberDeriv I φ y` is `mfderiv I 𝓘(ℝ, F) φ y` by definition.
+  exact ContinuousLinearMap.id_apply _
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle fun x : M ↦ TangentSpace I x]
   [FiniteDimensional ℝ F] in
@@ -396,8 +407,8 @@ theorem euclideanPushforward_add : euclideanPushforward I φ O (V₁ + V₂) =
     euclideanPushforward I φ O V₁ + euclideanPushforward I φ O V₂ := by
   rw [euclideanPushforward, restrictOpens_add _ _ hO, pushforward_add (A := restrictDeriv I φ O)
     (continuous_toTop_comp_val hφ) (continuousAt_inCoordinates_restrictDeriv hO hφ),
-    Measure.map_add _ _ (trivialHomeomorph (⊤ : Opens F) F k).measurable]
-  rfl
+    Measure.map_add _ _ (trivialHomeomorph (⊤ : Opens F) F k).measurable,
+    ← euclideanPushforward, ← euclideanPushforward]
 
 omit [T2Space M] in
 /-- The push-forward commutes with multiplication by a constant. -/
@@ -406,8 +417,8 @@ theorem euclideanPushforward_smul (c : ℝ≥0∞) :
     euclideanPushforward I φ O (c • V) = c • euclideanPushforward I φ O V := by
   rw [euclideanPushforward, restrictOpens_smul, pushforward_smul (A := restrictDeriv I φ O)
     (continuous_toTop_comp_val hφ) (continuousAt_inCoordinates_restrictDeriv hO hφ),
-    Measure.map_smul _ (trivialHomeomorph (⊤ : Opens F) F k).measurable.aemeasurable]
-  rfl
+    Measure.map_smul _ (trivialHomeomorph (⊤ : Opens F) F k).measurable.aemeasurable,
+    ← euclideanPushforward]
 
 /-- **Restriction**: `(φ_# (V⌞O))⌞s = φ_# ((V⌞φ⁻¹ s)⌞O)`. -/
 theorem euclideanPushforward_restrict {s : Set F} (hs : MeasurableSet s) :
@@ -447,15 +458,29 @@ theorem weight_euclideanPushforward_apply {s : Set F} (hs : MeasurableSet s) :
       proj ⁻¹' (Subtype.val ⁻¹' s) := by
     ext p
     simp only [mem_preimage, trivialHomeomorph_apply_fst]
-  rw [Euclidean.weight_apply hs, euclideanPushforward,
-    (trivialHomeomorph (⊤ : Opens F) F k).measurableEmbedding.map_apply, hpre, ← weight_apply hs',
-    weight_pushforward_apply (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
-      (continuousAt_inCoordinates_restrictDeriv hO hφ) hs', inter_comm, preimage_inter,
-    ← Measure.restrict_restrict' (hO.preimage continuous_proj).measurableSet,
-    ← map_inclusion_restrictOpens V hO, (measurableEmbedding_inclusion hO).restrict_map,
-    (measurableEmbedding_inclusion hO).lintegral_map, preimage_inclusion_preimage_proj]
-  simp only [jacobian_restrictDeriv]
-  rfl
+  have hset : inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)) =
+      proj ⁻¹' ((fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s)) := by
+    ext p
+    simp only [mem_preimage, proj_inclusion, coe_toTop]
+  -- The weight as an integral over the restricted bundle, from the formula for bundle maps.
+  have hweight : Euclidean.weight (euclideanPushforward I φ O V) s =
+      ∫⁻ p in inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)),
+        ENNReal.ofReal (euclideanJacobian I φ (inclusion E (TangentSpace I : M → Type _) k O p))
+          ∂restrictOpens O V := by
+    rw [Euclidean.weight_apply hs, euclideanPushforward,
+      (trivialHomeomorph (⊤ : Opens F) F k).measurableEmbedding.map_apply, hpre,
+      ← weight_apply hs', weight_pushforward_apply (A := restrictDeriv I φ O)
+        (continuous_toTop_comp_val hφ) (continuousAt_inCoordinates_restrictDeriv hO hφ) hs', hset]
+    simp only [jacobian_restrictDeriv]
+  -- The inclusion of the restricted bundle carries this to an integral over the planes over `O`.
+  have hrestrict : V.restrict (proj ⁻¹' (O ∩ φ ⁻¹' s)) =
+      ((restrictOpens O V).map (inclusion E (TangentSpace I : M → Type _) k O)).restrict
+        (proj ⁻¹' (φ ⁻¹' s)) := by
+    rw [map_inclusion_restrictOpens V hO,
+      Measure.restrict_restrict' (hO.preimage continuous_proj).measurableSet,
+      inter_comm (proj ⁻¹' (φ ⁻¹' s)) (proj ⁻¹' O), preimage_inter]
+  rw [hweight, hrestrict, (measurableEmbedding_inclusion hO).restrict_map,
+    (measurableEmbedding_inclusion hO).lintegral_map]
 
 /-! ### Dilations -/
 
