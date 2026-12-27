@@ -282,7 +282,7 @@ def cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ
         (waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward hχ
           u.waveFrontSet_toFunctional_subset)
       map_add' u v := ChartWaveFrontSpace.ext (by simp)
-      map_smul' a u := ChartWaveFrontSpace.ext (by simp [cutoffPushforwardCLM_smul]) }
+      map_smul' a u := ChartWaveFrontSpace.ext (by simp) }
   ⟨A, ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM fun α z hz ↦ by
     obtain ⟨B, hzB, hB, P, hP⟩ :=
       exists_continuous_restrictCLM_densityReading_cutoffPushforwardCLM (𝕜 := 𝕜) hΓ hcone

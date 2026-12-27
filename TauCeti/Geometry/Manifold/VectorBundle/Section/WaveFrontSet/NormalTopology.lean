@@ -593,7 +593,7 @@ def scalarChartReadings :
   read α :=
     { toFun T := chartReading T α
       map_add' S T := chartReading_add S T α
-      map_smul' a T := chartReading_smul a T α }
+      map_smul' a T := by rw [chartReading_smul, Complex.coe_algebraMap] }
   waveFrontSet_read_subset T α := waveFrontSet_chartReading_subset_chartCone T α
   eq_of_forall_read_eq h := ext_restrictCLM_chartReading (W := fun α ↦
     ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩) (fun _ ↦ le_rfl)

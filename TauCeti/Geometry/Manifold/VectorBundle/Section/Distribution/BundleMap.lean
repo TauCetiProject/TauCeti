@@ -245,12 +245,12 @@ theorem smulSectionDualCLM_apply (s : Cₛ^∞⟮I; F, V⟯) (T : BundleTest I F
 omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 /-- The contraction with a smooth section commutes with every scalar multiplication on the values,
 for instance by complex numbers for complex-valued functionals. -/
+@[simp]
 theorem smulSectionDualCLM_smul {R : Type*} [Monoid R] [DistribMulAction R U]
     [SMulCommClass ℝ R U] [ContinuousConstSMul R U] (s : Cₛ^∞⟮I; F, V⟯) (c : R)
     (T : BundleTest I F V →L_c[ℝ] U) :
-    smulSectionDualCLM s (c • T) = c • smulSectionDualCLM s T := by
-  ext φ
-  simp
+    smulSectionDualCLM s (c • T) = c • smulSectionDualCLM s T :=
+  ContinuousLinearMap.precompCompactConvergenceCLM_smul _ c T
 
 /-- The contraction with a smooth section is the transpose of the local operator `r ↦ r • s`. -/
 theorem smulSectionDualCLM_eq_localOperatorDualCLM (s : Cₛ^∞⟮I; F, V⟯) :

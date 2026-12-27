@@ -107,9 +107,20 @@ instance {S : Type*} [Semiring S] [SMul S 𝕜] [Module S (BundleTest I F V →L
     Module S (BundleDensityWaveFrontSpace F V 𝕜 Γ) :=
   inferInstanceAs (Module S (waveFrontSubmodule I F V 𝕜 Γ))
 
+/-- The scalar actions of `ℝ` and of the field of values `𝕜` on `𝓓'_Γ` are compatible. -/
+instance : IsScalarTower ℝ 𝕜 (BundleDensityWaveFrontSpace F V 𝕜 Γ) :=
+  inferInstanceAs (IsScalarTower ℝ 𝕜 (waveFrontSubmodule I F V 𝕜 Γ))
+
 /-- The underlying functional of an element of `𝓓'_Γ`. -/
 def toFunctional : BundleDensityWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜] BundleTest I F V →L_c[ℝ] 𝕜 :=
   (waveFrontSubmodule I F V 𝕜 Γ).subtype
+
+@[simp]
+theorem toFunctional_smul {S : Type*} [Semiring S] [SMul S 𝕜]
+    [Module S (BundleTest I F V →L_c[ℝ] 𝕜)] [IsScalarTower S 𝕜 (BundleTest I F V →L_c[ℝ] 𝕜)]
+    (a : S) (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) :
+    (a • u).toFunctional = a • u.toFunctional :=
+  (rfl)
 
 theorem toFunctional_injective :
     Injective (toFunctional : BundleDensityWaveFrontSpace F V 𝕜 Γ → _) :=
@@ -160,7 +171,7 @@ def contractₗ (s : Cₛ^∞⟮I; F, V⟯) :
   toFun u := ChartWaveFrontSpace.mk (smulSectionDualCLM s u.toFunctional)
     ((waveFrontSet_smulSectionDualCLM_subset s _).trans u.waveFrontSet_toFunctional_subset)
   map_add' u v := ChartWaveFrontSpace.ext (by simp)
-  map_smul' a u := ChartWaveFrontSpace.ext (by simp [smulSectionDualCLM_smul])
+  map_smul' a u := ChartWaveFrontSpace.ext (by simp)
 
 /-- The **normal topology** on `𝓓'_Γ`: the coarsest topology for which the contractions with the
 smooth sections of `V` are continuous for the normal topology of `𝓓'_Γ(M)`. -/
@@ -208,6 +219,10 @@ instance : IsTopologicalAddGroup (BundleDensityWaveFrontSpace F V 𝕜 Γ) :=
 /-- `𝓓'_Γ` is a topological vector space over the field of values `𝕜`. -/
 instance : ContinuousSMul 𝕜 (BundleDensityWaveFrontSpace F V 𝕜 Γ) :=
   continuousSMul_iInf fun s ↦ continuousSMul_induced (contractₗ (Γ := Γ) s)
+
+/-- `𝓓'_Γ` is also a real topological vector space. -/
+instance : ContinuousSMul ℝ (BundleDensityWaveFrontSpace F V 𝕜 Γ) :=
+  continuousSMul_iInf fun s ↦ continuousSMul_induced ((contractₗ (Γ := Γ) s).restrictScalars ℝ)
 
 /-- A functional on the tests of `V` is determined by its contractions, so `𝓓'_Γ` is Hausdorff. -/
 instance : T2Space (BundleDensityWaveFrontSpace F V 𝕜 Γ) := by
