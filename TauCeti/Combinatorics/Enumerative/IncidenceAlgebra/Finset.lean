@@ -33,7 +33,8 @@ The number of `m`-step multichains from `s` to `t ⊇ s` is `m ^ #(t \ s)`
 its `m` steps. Hence the zeta polynomial of the pair is `X ^ #(t \ s)`
 (`Finset.zetaPoly_eq_X_pow_card_sdiff`). In any preorder, an interval `[a, b]` isomorphic
 to the lattice of subsets of a finite type `α` has `m ^ #α` multichains with `m` steps from `a` to
-`b` (`OrderIso.numMultichains_eq_pow_card`).
+`b` (`OrderIso.numMultichains_eq_pow_card`), and in a partial order the zeta polynomial of the pair
+is `X ^ #α` (`OrderIso.zetaPoly_eq_X_pow_card`).
 
 ## Main results
 
@@ -45,6 +46,8 @@ to the lattice of subsets of a finite type `α` has `m ^ #α` multichains with `
   `X ^ #(t \ s)`.
 * `OrderIso.numMultichains_eq_pow_card`: the number of `m`-step multichains in an interval
   isomorphic to the lattice of subsets of a finite type.
+* `OrderIso.zetaPoly_eq_X_pow_card`: the zeta polynomial of an interval isomorphic to the lattice
+  of subsets of a finite type `α` is `X ^ #α`.
 
 ## References
 
@@ -137,3 +140,13 @@ theorem OrderIso.numMultichains_eq_pow_card {α P : Type*} [Fintype α] [Preorde
   rw [f.numMultichains_map (hf ▸ Set.ordConnected_Icc),
     Finset.numMultichains_eq_pow_card_sdiff bot_le]
   simp
+
+/-- If the interval `[a, b]` of a locally finite partial order is isomorphic to the lattice of
+subsets of a finite type `α`, then the zeta polynomial of the pair `a, b` is `X ^ #α`. -/
+theorem OrderIso.zetaPoly_eq_X_pow_card {α P : Type*} [Fintype α] [PartialOrder P]
+    [LocallyFiniteOrder P] [DecidableEq P] {a b : P} (e : Set.Icc a b ≃o Finset α) :
+    zetaPoly a b = X ^ Fintype.card α := by
+  refine eq_of_infinite_eval_eq _ _ <| (Set.infinite_range_of_injective
+    (Nat.cast_injective (R := ℚ))).mono ?_
+  rintro _ ⟨m, rfl⟩
+  simp [eval_natCast_zetaPoly_eq_numMultichains, e.numMultichains_eq_pow_card]
