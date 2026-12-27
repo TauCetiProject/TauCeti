@@ -42,7 +42,8 @@ proved along sequences `t n ↓ 0`, as convergence of measures away from the ori
 * `TauCeti.IsLevyProcessInLaw.tendstoAwayFromZero_smul_map`: along every sequence `t n ↓ 0`,
   `t n⁻¹ μ_{t n} → ν` away from the origin.
 * `TauCeti.IsLevyProcessInLaw.tendsto_integral_div`: `t⁻¹ E f(X t) → ∫ f dν` as `t ↓ 0`, for
-  every bounded continuous `f` vanishing on a neighbourhood of `0`.
+  every bounded continuous `f` vanishing on a neighbourhood of `0`, with the version
+  `TauCeti.IsLevyProcessInLaw.tendsto_integral_div_complex` for complex-valued `f`.
 * `TauCeti.IsLevyProcessInLaw.tendsto_measureReal_preimage_div`: `t⁻¹ P(X t ∈ s) → ν s` as
   `t ↓ 0`, for every set `s` bounded away from the origin whose frontier is `ν`-null.
 * `TauCeti.IsLevyProcessInLaw.tendsto_measureReal_forall_sub_notMem`: for such `s`, the
@@ -96,6 +97,42 @@ theorem tendsto_integral_div (hX : IsLevyProcessInLaw X P)
   rw [integral_smul_nnreal_measure,
     integral_map (hX.measurable _).aemeasurable f.continuous.aestronglyMeasurable,
     NNReal.smul_def, smul_eq_mul, NNReal.coe_inv, inv_mul_eq_div, Function.comp_apply]
+
+/-- **Small-time behaviour, for complex-valued functions.** If the law of `X 1` has the triplet `T`,
+then for every bounded continuous `f : ℝ → ℂ` vanishing on a neighbourhood of `0`, `t⁻¹ E f(X t)`
+tends to the integral of `f` against the Lévy measure of `T` as `t ↓ 0`. -/
+theorem tendsto_integral_div_complex (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (f : ℝ →ᵇ ℂ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) :
+    Tendsto (fun t : ℝ≥0 ↦ (∫ ω, f (X t ω) ∂P) / (t : ℝ)) (𝓝[>] 0)
+      (𝓝 (∫ x, f x ∂T.levyMeasure)) := by
+  have := hX.isProbabilityMeasure
+  obtain ⟨ε, hε, h0⟩ := hf
+  let fr : ℝ →ᵇ ℝ := .ofNormedAddCommGroup (fun x ↦ (f x).re) (by fun_prop) ‖f‖
+    fun x ↦ (Complex.abs_re_le_norm _).trans (f.norm_coe_le_norm x)
+  let fi : ℝ →ᵇ ℝ := .ofNormedAddCommGroup (fun x ↦ (f x).im) (by fun_prop) ‖f‖
+    fun x ↦ (Complex.abs_im_le_norm _).trans (f.norm_coe_le_norm x)
+  have hlr := hX.tendsto_integral_div hT fr ⟨ε, hε, fun x hx ↦ by simp [fr, h0 x hx]⟩
+  have hli := hX.tendsto_integral_div hT fi ⟨ε, hε, fun x hx ↦ by simp [fi, h0 x hx]⟩
+  have hlim := (Complex.continuous_ofReal.tendsto _ |>.comp hlr).add
+    ((Complex.continuous_ofReal.tendsto _ |>.comp hli).mul_const Complex.I)
+  have hintν : Integrable f T.levyMeasure :=
+    T.integrable_of_norm_le f.continuous.aestronglyMeasurable (ae_of_all _ f.norm_coe_le_norm)
+      (NormedAddGroup.nhds_zero_basis_norm_lt.eventually_iff.2 ⟨ε, hε, fun x hx ↦ h0 x hx⟩)
+  have hintP (t : ℝ≥0) : Integrable (fun ω ↦ f (X t ω)) P :=
+    .of_bound (f.continuous.measurable.comp (hX.measurable t)).aestronglyMeasurable ‖f‖
+      (ae_of_all _ fun ω ↦ f.norm_coe_le_norm _)
+  have hν := integral_re_add_im hintν
+  simp only [Complex.coe_algebraMap, RCLike.re_eq_complex_re, RCLike.im_eq_complex_im,
+    RCLike.I_to_complex] at hν
+  rw [← hν]
+  refine hlim.congr fun t ↦ ?_
+  have hP := integral_re_add_im (hintP t)
+  simp only [Complex.coe_algebraMap, RCLike.re_eq_complex_re, RCLike.im_eq_complex_im,
+    RCLike.I_to_complex] at hP
+  rw [← hP]
+  simp only [Function.comp_apply, fr, fi, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
+  push_cast
+  ring
 
 /-- A set `s` that stays away from the origin and whose frontier is `ν`-null lies between two
 measurable sets with the same properties and the same `ν`-measure: its interior and its closure. -/

@@ -590,7 +590,7 @@ theorem IsJordanSplitting.degree_ranks_eq_finrank [IsLocalRing R] [Module.Flat R
     [Module.Finite R M] (h : B.IsJordanSplitting π N) : h.ranks.degree = finrank R M := by
   classical
   have := h.free; have := h.finite
-  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal h.isInternal h.hasFiniteSupport,
+  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal h.isInternal,
     finsum_eq_sum_of_support_subset _ (s := h.ranks.support) fun i hi ↦ by simpa using hi,
     Finsupp.degree_apply]
   simp only [ranks_apply]

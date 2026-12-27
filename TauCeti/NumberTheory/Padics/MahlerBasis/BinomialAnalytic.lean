@@ -106,10 +106,8 @@ theorem mvMahlerCoeff_mul_mem_closure (f g : (ι → ℤ_[p]) → R) (γ : ι �
   set γ' := update γ i 0
   have hγ'i : γ' i = 0 := by simp [γ']
   -- Lowering the `i`-th entry to `0` strictly decreases `|γ|`.
-  have hlt : ∑ j, γ' j < n := hn ▸ sum_lt_sum (fun j _ ↦ by
-      simp only [γ', update_apply]
-      split_ifs <;> omega)
-    ⟨i, mem_univ i, by simp only [hγ'i]; omega⟩
+  have hlt : ∑ j, γ' j < n :=
+    hn ▸ Fintype.sum_strictMono (update_lt_self_iff.2 (Nat.pos_of_ne_zero hi))
   -- The Mahler coefficient at `γ'` as an additive map, to pass it through the Leibniz sum.
   let L : ((ι → ℤ_[p]) → R) →+ R := AddMonoidHom.mk' (mvMahlerCoeff · γ') fun F G ↦
     mvMahlerCoeff_add F G γ'
@@ -165,12 +163,17 @@ section Weight
 variable {E : Type*} [SeminormedAddCommGroup E] {ρ σ : ι → ℝ}
 
 omit [DecidableEq ι] in
+/-- The weight `ρ ^ α` is positive for radii `ρᵢ ≥ 1`. -/
+theorem prod_radius_pow_pos (hρ : ∀ i, 1 ≤ ρ i) (α : ι → ℕ) : 0 < ∏ i, ρ i ^ α i :=
+  prod_pos fun i _ ↦ pow_pos (zero_lt_one.trans_le (hρ i)) _
+
+omit [DecidableEq ι] in
 /-- The weight `ρ ^ α` is nonnegative for radii `ρᵢ ≥ 1`. -/
-private theorem prod_radius_pow_nonneg (hρ : ∀ i, 1 ≤ ρ i) (α : ι → ℕ) : 0 ≤ ∏ i, ρ i ^ α i :=
+theorem prod_radius_pow_nonneg (hρ : ∀ i, 1 ≤ ρ i) (α : ι → ℕ) : 0 ≤ ∏ i, ρ i ^ α i :=
   prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α
 
 /-- The weighted Mahler coefficients `‖a_α(f)‖ ρ ^ α` are nonnegative for radii `ρᵢ ≥ 1`. -/
-private theorem norm_mvMahlerCoeff_mul_prod_pow_nonneg (hρ : ∀ i, 1 ≤ ρ i)
+theorem norm_mvMahlerCoeff_mul_prod_pow_nonneg (hρ : ∀ i, 1 ≤ ρ i)
     (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) : 0 ≤ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i :=
   mul_nonneg (norm_nonneg _) (prod_radius_pow_nonneg hρ α)
 
@@ -208,7 +211,7 @@ theorem norm_mvMahlerCoeff_mul_mul_prod_pow_le {ρ : ι → ℝ} (hρ : ∀ i, 1
     (h : ∀ α β, α ≤ γ → β ≤ γ → γ ≤ α + β →
       ‖mvMahlerCoeff f α‖ * (∏ i, ρ i ^ α i) * (‖mvMahlerCoeff g β‖ * ∏ i, ρ i ^ β i) ≤ c) :
     ‖mvMahlerCoeff (f * g) γ‖ * ∏ i, ρ i ^ γ i ≤ c := by
-  have hw : 0 < ∏ i, ρ i ^ γ i := prod_pos fun i _ ↦ pow_pos (zero_lt_one.trans_le (hρ i)) _
+  have hw := prod_radius_pow_pos hρ γ
   rw [← le_div_iff₀ hw]
   refine norm_mvMahlerCoeff_mul_le fun α β hα hβ hγ ↦ ?_
   rw [le_div_iff₀ hw]

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Martingale.Upcrossing
 public import TauCeti.Probability.Process.Alternation
 import TauCeti.Data.Finset.Sort
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CountableDiscontinuity
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Crossings.Alternating
@@ -35,6 +37,12 @@ each side of every time before `t` (`TauCeti.isRegularityFamily_regularitySet`).
 along a countable dense set of times, are what the construction of modifications with càdlàg paths
 starts from.
 
+If the mean gains are bounded between any two times, for a second countable time set, `X` is
+continuous in probability outside a countable set of times. The limits from the right along a
+countable dense set of times thus agree almost surely with `X` at all times outside a countable set.
+No condition on the filtration is needed. The countable set cannot be avoided: a deterministic
+increasing process is a submartingale, and need not be right-continuous.
+
 The inequalities along a sequence of times only need a preordered time set, and those along a set
 of times a linearly ordered one.
 
@@ -50,7 +58,20 @@ of times a linearly ordered one.
   boundedness of the paths along a countable set of times.
 * `MeasureTheory.StronglyAdapted.ae_mem_regularitySet`: regularity of the paths along a countable
   set of times.
-* `MeasureTheory.Submartingale.ae_mem_regularitySet`: the case of a submartingale.
+* `MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsGT`,
+  `MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT`: along any countable set of times,
+  the paths have one-sided limits at all times, if the mean gains are bounded between any two times.
+* `MeasureTheory.StronglyAdapted.countable_not_tendstoInMeasure_nhds`: continuity in probability
+  outside a countable set of times.
+* `MeasureTheory.StronglyAdapted.countable_not_ae_eq_of_ae_tendsto_nhdsGT`: the limits from the
+  right along a countable dense set of times agree with the process outside a countable set of
+  times.
+* `MeasureTheory.Submartingale.ae_mem_regularitySet`,
+  `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT`,
+  `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT`,
+  `MeasureTheory.Submartingale.countable_not_tendstoInMeasure_nhds`,
+  `MeasureTheory.Submartingale.countable_not_ae_eq_of_ae_tendsto_nhdsGT`: the case of a
+  submartingale.
 
 ## References
 
@@ -62,7 +83,7 @@ of times a linearly ordered one.
 public section
 
 open Filter Finset MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -411,5 +432,178 @@ theorem _root_.MeasureTheory.Submartingale.ae_mem_regularitySet [LinearOrder ι]
     (t : ι) : ∀ᵐ ω ∂P, ω ∈ regularitySet T X t :=
   hX.stronglyAdapted.ae_mem_regularitySet hX.integrable
     (fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA) hT hTr
+
+section OneSidedLimits
+
+/-! ### One-sided limits at all times
+
+In this section, the mean gains between times `r` and `t` of the strategies which hold one unit of
+`X` or nothing are bounded for all `r < t`, by a constant which depends on `r` and `t`. -/
+
+variable [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
+
+section BoundedMeanGains
+
+variable (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+  (hC : ∀ r t, r < t → ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
+    s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+    ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
+
+include hX hint hC
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- Almost every path is regular along a countable set of times after `r`. If `t ≤ r`, there are no
+gains between `r` and `t`, so that no bound is needed. -/
+private theorem ae_mem_regularitySet_inter_Ici (hT : T.Countable) (r t : ι) :
+    ∀ᵐ ω ∂P, ω ∈ regularitySet (T ∩ Set.Ici r) X t := by
+  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
+      s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+      ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C := by
+    obtain hrt | htr := lt_or_ge r t
+    · exact hC r t hrt
+    · refine ⟨0, fun n s A hs hr ht _ ↦ (integral_eq_zero_of_ae (.of_forall fun ω ↦ ?_)).le⟩
+      refine sum_eq_zero fun k hk ↦ ?_
+      have h : s (k + 1) = s k := le_antisymm
+        ((hs (mem_range.1 hk)).trans (ht.trans (htr.trans (hr.trans (hs k.zero_le)))))
+        (hs k.le_succ)
+      simp [h]
+  exact hX.ae_mem_regularitySet hint hC (hT.mono Set.inter_subset_left) Set.inter_subset_right
+
+/-- Let `X` be a real adapted integrable process such that the strategies holding one unit of
+`X` or nothing have bounded mean gains between any two times. Along any countable set of times,
+almost every path of `X` has a limit from the right at all times simultaneously. -/
+theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsGT (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) := by
+  -- The times of `T` after `x` are also after a time of `T`, or after a fixed lower bound of `T`.
+  have hbd : ∃ L : Set ι, L.Countable ∧ ∀ x, (T ∩ Set.Ioi x).Nonempty →
+      ∃ r ∈ L, T ∩ Set.Ioi x ⊆ Set.Ici r := by
+    by_cases hb : BddBelow T
+    · obtain ⟨r, hr⟩ := hb
+      exact ⟨{r}, Set.countable_singleton r, fun x _ ↦ ⟨r, rfl, fun s hs ↦ hr hs.1⟩⟩
+    · refine ⟨T, hT, fun x _ ↦ ?_⟩
+      obtain ⟨r, hr, hrx⟩ := not_bddBelow_iff.1 hb x
+      exact ⟨r, hr, fun s hs ↦ (hrx.trans hs.2).le⟩
+  obtain ⟨L, hL, hTL⟩ := hbd
+  have hreg : ∀ᵐ ω ∂P, ∀ r ∈ L, ∀ d ∈ T, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
+    (ae_ball_iff hL).2 fun r _ ↦ (ae_ball_iff hT).2 fun d _ ↦
+      ae_mem_regularitySet_inter_Ici hX hint hC hT r d
+  filter_upwards [hreg] with ω hω x
+  obtain h | ⟨d, hdT, hxd⟩ := (T ∩ Set.Ioi x).eq_empty_or_nonempty
+  · simp [h]
+  obtain ⟨r, hr, hrT⟩ := hTL x ⟨d, hdT, hxd⟩
+  obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsGT hxd (hω r hr d hdT)
+  exact ⟨y, hy.mono_left <| nhdsWithin_mono _ fun s hs ↦ ⟨⟨hs.1, hrT hs⟩, hs.2⟩⟩
+
+/-- Let `X` be a real adapted integrable process such that the strategies holding one unit of
+`X` or nothing have bounded mean gains between any two times. Along any countable set of times,
+almost every path of `X` has a limit from the left at all times simultaneously. -/
+theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) := by
+  -- If `x` is a limit of earlier times of `T`, it is before a time of `T`, or before a fixed upper
+  -- bound of `T`.
+  have hbd : ∃ U : Set ι, U.Countable ∧ ∀ x, (𝓝[T ∩ Set.Iio x] x).NeBot → ∃ d ∈ U, x ≤ d := by
+    by_cases hb : BddAbove T
+    · obtain ⟨d, hd⟩ := hb
+      refine ⟨{d}, Set.countable_singleton d, fun x _ ↦ ⟨d, rfl, ?_⟩⟩
+      exact le_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds) <|
+        eventually_mem_nhdsWithin.mono fun s (hs : s ∈ T ∩ Set.Iio x) ↦ hd hs.1
+    · refine ⟨T, hT, fun x _ ↦ ?_⟩
+      obtain ⟨d, hd, hxd⟩ := not_bddAbove_iff.1 hb x
+      exact ⟨d, hd, hxd.le⟩
+  obtain ⟨U, hU, hTU⟩ := hbd
+  have hreg : ∀ᵐ ω ∂P, ∀ r ∈ T, ∀ d ∈ U, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
+    (ae_ball_iff hT).2 fun r _ ↦ (ae_ball_iff hU).2 fun d _ ↦
+      ae_mem_regularitySet_inter_Ici hX hint hC hT r d
+  filter_upwards [hreg] with ω hω x
+  obtain h | hx := (𝓝[T ∩ Set.Iio x] x).eq_or_neBot
+  · simp [h]
+  obtain ⟨d, hd, hxd⟩ := hTU x hx
+  obtain ⟨r, hrT, hrx⟩ := nonempty_of_mem (self_mem_nhdsWithin : _ ∈ 𝓝[T ∩ Set.Iio x] x)
+  obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsLT hxd (hω r hrT d hd)
+  refine ⟨y, hy.mono_left (le_inf nhdsWithin_le_nhds (le_principal_iff.2 ?_))⟩
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx)]
+    with s hs hrs using ⟨⟨hs.1, hrs.le⟩, hs.2⟩
+
+end BoundedMeanGains
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+right at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) :=
+  hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsGT hX.integrable
+    (fun _ _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩) hT
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+left at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) :=
+  hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsLT hX.integrable
+    (fun _ _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩) hT
+
+end OneSidedLimits
+
+section ExceptionalTimes
+
+/-! ### Right limits agree with the process outside a countable set of times
+
+In this section, the mean gains between times `r` and `t` of the strategies which hold one unit of
+`X` or nothing are bounded for all `r < t`, by a constant which depends on `r` and `t`. -/
+
+variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+  {𝓕 : Filtration ι mΩ}
+
+/-- **Continuity in probability outside a countable set of times.** Let `X` be a real adapted
+integrable process such that the strategies holding one unit of `X` or nothing have bounded mean
+gains between any two times. Then `X s → X t` in measure as `s → t`, from both sides, for all `t`
+outside a countable set. -/
+theorem _root_.MeasureTheory.StronglyAdapted.countable_not_tendstoInMeasure_nhds
+    (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+    (hC : ∀ r t, r < t → ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
+      s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+      ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C) :
+    {t | ¬TendstoInMeasure P X (𝓝 t) (X t)}.Countable :=
+  countable_not_tendstoInMeasure_nhds_of_forall_countable (fun t ↦ (hint t).aestronglyMeasurable)
+    fun p _ hT ↦ (hX.ae_forall_exists_tendsto_nhdsGT hint hC hT).mono fun _ h ↦ h p
+
+/-- **Right limits agree with the process outside a countable set of times.** Let `X` be a real
+adapted integrable process such that the strategies holding one unit of `X` or nothing have bounded
+mean gains between any two times. Let `T` be a countable dense set of times, and let `Y t` be almost
+surely the limit of `X` from the right at `t` along `T`, for every `t`. Then `Y t = X t` almost
+surely, for all `t` outside a countable set. -/
+theorem _root_.MeasureTheory.StronglyAdapted.countable_not_ae_eq_of_ae_tendsto_nhdsGT
+    (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+    (hC : ∀ r t, r < t → ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 →
+      s n ≤ t → (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+      ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
+    (hT : T.Countable) (hTd : Dense T) {Y : ι → Ω → ℝ}
+    (hY : ∀ t, ∀ᵐ ω ∂P, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi t] t) (𝓝 (Y t ω))) :
+    {t | ¬Y t =ᵐ[P] X t}.Countable :=
+  MeasureTheory.countable_not_ae_eq_of_ae_tendsto_nhdsGT
+    (fun t ↦ (hint t).aestronglyMeasurable)
+    (fun p _ hS ↦ (hX.ae_forall_exists_tendsto_nhdsGT hint hC hS).mono fun _ h ↦ h p) hT hTd hY
+
+/-- **A submartingale is continuous in probability outside a countable set of times**: for all `t`
+outside a countable set, `X s → X t` in measure as `s → t`, from both sides. No regularity of the
+filtration or of `s ↦ E[X s]` is assumed. -/
+theorem _root_.MeasureTheory.Submartingale.countable_not_tendstoInMeasure_nhds
+    (hX : Submartingale X 𝓕 P) : {t | ¬TendstoInMeasure P X (𝓝 t) (X t)}.Countable :=
+  hX.stronglyAdapted.countable_not_tendstoInMeasure_nhds hX.integrable fun _ _ _ ↦
+    ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩
+
+/-- **The right limits of a submartingale agree with it outside a countable set of times.** Let `T`
+be a countable dense set of times, and let `Y t` be almost surely the limit of the submartingale `X`
+from the right at `t` along `T`, for every `t`. Then `Y t = X t` almost surely, for all `t` outside
+a countable set. -/
+theorem _root_.MeasureTheory.Submartingale.countable_not_ae_eq_of_ae_tendsto_nhdsGT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) (hTd : Dense T) {Y : ι → Ω → ℝ}
+    (hY : ∀ t, ∀ᵐ ω ∂P, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi t] t) (𝓝 (Y t ω))) :
+    {t | ¬Y t =ᵐ[P] X t}.Countable :=
+  hX.stronglyAdapted.countable_not_ae_eq_of_ae_tendsto_nhdsGT hX.integrable
+    (fun _ _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩)
+    hT hTd hY
+
+end ExceptionalTimes
 
 end TauCeti

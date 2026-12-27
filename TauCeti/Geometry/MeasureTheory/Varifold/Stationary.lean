@@ -11,6 +11,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Algebra.Order.Module.Field
 import TauCeti.Analysis.Distribution.TestFunction.SmoothDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -51,6 +52,8 @@ vector fields, through the Riesz representation for vector fields, is in
   convergence (Simon, 40.7(1)), and its consequences
   `Euclidean.hasLocallyBoundedFirstVariation_of_varifoldTendsto` and
   `Euclidean.IsStationary.of_varifoldTendsto`: limits of stationary varifolds are stationary.
+* `Euclidean.weight_le_liminf_of_varifoldTendsto`: lower semicontinuity of `‖V‖(U)` on open sets
+  under varifold convergence.
 * `Euclidean.limsup_weight_le_of_varifoldTendsto`: upper semicontinuity of `‖V‖(K)` on compact
   sets `K ⊆ W` under varifold convergence, and its consequence
   `Euclidean.firstVariationMass_ball_le_of_varifoldTendsto`: a bound `‖δV_j‖ ≤ Λ ‖V_j‖` on the
@@ -171,26 +174,15 @@ theorem abs_firstVariation_le_mul_firstVariationMass (hU : firstVariationMass V 
       ext x
       exact norm_le_zero_iff.1 (hX x)
     simp [hX0]
-  -- Normalise `X` to `Y = c⁻¹ X` with `|Y| ≤ 1`, and test with `Y` and `-Y`.
-  set Y : 𝓓^{1}(W, E) := c⁻¹ • X
-  have hY (x : E) : ‖Y x‖ ≤ 1 := by
-    rw [smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le)]
-    exact (inv_mul_le_one₀ hc).2 (hX x)
-  have hYU : tsupport Y ⊆ U := by
-    rw [FunLike.coe_smul]
+  -- Test with the two multiples `± c⁻¹ X`, of norm at most one.
+  rw [mul_comm]
+  refine (firstVariation V : 𝓓^{1}(W, E) →ₗ[ℝ] ℝ).abs_apply_le_mul_of_forall_smul_le hc
+    fun s hs ↦ (ENNReal.ofReal_le_iff_le_toReal hU).1
+      (ofReal_firstVariation_le_firstVariationMass ?_ fun x ↦ ?_)
+  · rw [FunLike.coe_smul]
     exact (tsupport_smul_subset_right _ _).trans hXU
-  have hnY : tsupport (-Y) ⊆ U := by
-    rw [FunLike.coe_neg, tsupport_neg]
-    exact hYU
-  have h₁ := (ENNReal.ofReal_le_iff_le_toReal hU).1
-    (ofReal_firstVariation_le_firstVariationMass hYU hY)
-  have h₂ := (ENNReal.ofReal_le_iff_le_toReal hU).1
-    (ofReal_firstVariation_le_firstVariationMass (V := V) hnY fun x ↦ by
-      simpa using hY x)
-  rw [map_neg] at h₂
-  have hXY : X = c • Y := by simp [Y, smul_smul, hc.ne']
-  rw [hXY, map_smul, smul_eq_mul, abs_mul, abs_of_pos hc]
-  exact mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith, h₁⟩) hc.le
+  · rw [smul_apply, norm_smul, Real.norm_eq_abs, hs]
+    exact (inv_mul_le_one₀ hc).2 (hX x)
 
 /-- If `‖δV‖(U) = 0`, then `δV(X) = 0` for every `X` supported in `U`: `V` is stationary in `U`. -/
 theorem firstVariation_eq_zero_of_firstVariationMass_eq_zero (hU : firstVariationMass V U = 0)
@@ -336,6 +328,15 @@ theorem limsup_weight_le_of_varifoldTendsto {V : ℕ → Measure (W × grassmann
     limsup (fun j ↦ weight (V j) K) atTop ≤ weight V₀ K := by
   simp only [weight_apply hK.measurableSet]
   exact h.limsup_measure_le (isCompact_setOf_coe_fst_mem hK hKW)
+
+/-- **Lower semicontinuity of the weight on open sets.** If `V_j → V` as varifolds, then
+`‖V‖(U) ≤ lim inf_j ‖V_j‖(U)` for every open `U`. -/
+theorem weight_le_liminf_of_varifoldTendsto {V : ℕ → Measure (W × grassmannian ℝ E k)}
+    {V₀ : Measure (W × grassmannian ℝ E k)} [IsFiniteMeasureOnCompacts V₀]
+    (h : TauCeti.VarifoldTendsto V V₀) {U : Set E} (hU : IsOpen U) :
+    weight V₀ U ≤ liminf (fun j ↦ weight (V j) U) atTop := by
+  simp only [weight_apply hU.measurableSet]
+  exact h.le_liminf_measure (hU.preimage (continuous_subtypeVal.comp continuous_fst))
 
 /-- **The bound `‖δV‖ ≤ Λ ‖V‖` on balls passes to varifold limits.** Let `V_j → V` and
 `B_t(y) ⊆ W`. If `‖δV_j‖(B_s(y)) ≤ Λ ‖V_j‖(B_s(y))` for every `j` and every `0 < s < t`, then

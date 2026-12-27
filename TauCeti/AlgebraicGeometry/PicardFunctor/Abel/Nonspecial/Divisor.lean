@@ -199,7 +199,7 @@ private theorem eq_of_abelClass_eq {T : Over (Spec (.of k))} {D D' : (Div).obj (
   refine Subtype.ext (Subtype.ext (baseChangeIdealSheaf_ext_of_forall_exists f fun t ↦ ?_))
   obtain ⟨U, W, c, D₀, htU, hc, -, huniq⟩ := exists_chart (abelClass D) (hD.ge (Set.mem_univ t))
   let j : Over.mk (U.ι ≫ T.hom) ⟶ T := Over.homMk U.ι
-  refine ⟨_, j, inferInstanceAs (IsOpenImmersion U.ι), U.range_ι.ge htU, ?_⟩
+  refine ⟨_, j, inferInstanceAs (Flat U.ι), U.range_ι.ge htU, ?_⟩
   have h₁ := huniq c ((Div).map j.op D)
     ((relativePicardPresheaf_map_abelMap_app f j D.val).symm.trans hc)
   have h₂ := huniq c ((Div).map j.op D')

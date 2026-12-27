@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.T
 import Mathlib.Tactic.Abel
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.Discrete
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # The explicit low-degree complex of continuous cochains
@@ -53,6 +54,10 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
   the kernel of `d⁰` is the group of vectors fixed by `G ⧸ U`.
 * `TauCeti.ContCohomology.continuous_d0_of_isOpen`: the coboundary of a vector fixed by an open
   subgroup is continuous, whatever the topology of `M`.
+* `TauCeti.ContCohomology.exists_continuous_d0_eq`: for `G` compact and `M` discrete, a continuous
+  family of `1`-coboundaries is the family of coboundaries of a continuous family in `M`.
+* `TauCeti.ContCohomology.continuous_mk_discreteH1`: for `G` compact and `M` discrete, the class in
+  `DiscreteH1 G M` of a continuous family of `1`-cocycles is continuous.
 * `TauCeti.ContCohomology.B1_le_Z1` and `TauCeti.ContCohomology.B2_le_Z2`: the form of `d ∘ d = 0`
   that the two quotients need, coboundaries being continuous.
 * `TauCeti.ContCohomology.B1_le_Z1_of_continuous_smul`: `B¹ ≤ Z¹` as soon as every orbit map
@@ -62,6 +67,8 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
   continuous cocycles descend along an injective equivariant map into a discrete module, whatever
   the topology of the source, with `mem_Z1_of_injective_comp_eq_d0` and
   `mem_Z2_of_injective_comp_eq_d1` their forms over a coboundary.
+  `TauCeti.ContCohomology.mem_Z2_of_continuous_of_injective_comp_mem_Z2` is the version for a
+  continuous `2`-cochain and arbitrary topological coefficients.
 * `TauCeti.ContCohomology.subsingleton_H1_of_subsingleton` and
   `subsingleton_H2_of_subsingleton`: a trivial group has vanishing `H¹` and `H²`.
 * `TauCeti.ContCohomology.subsingleton_H1_of_subsingleton_coefficients` and
@@ -74,6 +81,9 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 * `TauCeti.ContCohomology.H1EquivOfSmulEqSelf`: for a trivial action, `H¹(G, M)` is the group of
   continuous homomorphisms `G →ₜ* Multiplicative M`. This is the statement that makes `H¹` of a
   profinite group computable, and it is false without continuity.
+* `TauCeti.ContCohomology.subsingleton_H1_of_isAddTorsionFree` and
+  `subsingleton_H1_of_finite_of_isAddTorsionFree`: for a trivial action on a torsion-free `M`,
+  `H¹(G, M) = 0` if `G` is compact and `M` discrete, or if `G` is finite.
 
 ## Implementation notes
 
@@ -219,6 +229,19 @@ This is deliberately not `@[simp]`: `mem_B1_iff` already rewrites the left-hand 
 `groupCohomology.IsCoboundary₁ (d0 G M m)`. -/
 theorem d0_mem_B1 (m : M) : d0 G M m ∈ B1 G M :=
   AddMonoidHom.mem_range.2 ⟨m, rfl⟩
+
+/-- **A continuous family of `1`-coboundaries has continuous primitives.** Let `G` be compact and
+`M` discrete. If `φ x` is a `1`-coboundary for every `x` in a space `X`, and `φ x g` is continuous
+in `(x, g)`, then `φ x = d⁰ (F x)` for a continuous `F : X → M`: the cochain `φ x` is locally
+constant in `x`, and `F x` can be chosen as a function of it. -/
+theorem exists_continuous_d0_eq [TopologicalSpace G] [CompactSpace G] [TopologicalSpace M]
+    [DiscreteTopology M] {X : Type*} [TopologicalSpace X] {φ : X → G → M}
+    (hφ : Continuous (Function.uncurry φ)) (h : ∀ x, φ x ∈ B1 G M) :
+    ∃ F : X → M, Continuous F ∧ ∀ x, d0 G M (F x) = φ x := by
+  choose A hA using fun ψ : B1 G M => AddMonoidHom.mem_range.1 ψ.property
+  have hloc : IsLocallyConstant fun x => (⟨φ x, h x⟩ : B1 G M) := .desc _ Subtype.val
+    (.of_uncurry ((IsLocallyConstant.iff_continuous _).2 hφ)) Subtype.val_injective
+  exact ⟨_, (hloc.comp A).continuous, fun x => hA ⟨φ x, h x⟩⟩
 
 section TrivialAction
 
@@ -803,6 +826,18 @@ theorem B2_le_Z2 : B2 G M ≤ Z2 G M := by
 
 end ContinuityMulAction
 
+/-- **A continuous `2`-cochain on `A` lying over a `2`-cocycle on `B` along an injective equivariant
+map is a cocycle.** If `B` is discrete, the continuity of the cochain is automatic
+(`TauCeti.ContCohomology.mem_Z2_of_injective_comp_mem_Z2`). -/
+theorem mem_Z2_of_continuous_of_injective_comp_mem_Z2 {G : Type u} [TopologicalSpace G] [Mul G]
+    {A : Type*} [AddCommGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A] [DistribSMul G A]
+    {B : Type*} [AddCommGroup B] [TopologicalSpace B] [IsTopologicalAddGroup B] [DistribSMul G B]
+    {φ : A →+ B} (hφ : Function.Injective φ) (heq : ∀ (g : G) (a : A), φ (g • a) = g • φ a)
+    {a : G × G → A} (ha : Continuous a) {z : G × G → B} (haz : ∀ p : G × G, φ (a p) = z p)
+    (hz : z ∈ Z2 G B) : a ∈ Z2 G A :=
+  mem_Z2_iff.2 ⟨ha, fun g h j => hφ <| by
+    simpa only [map_add, heq, haz] using (mem_Z2_iff.1 hz).2 g h j⟩
+
 section InjectiveDescent
 
 /-! An injection into a discrete space reflects continuity, whatever the topology of its source
@@ -837,13 +872,9 @@ equivariant map is one**, the degree-`2` counterpart of
 `TauCeti.ContCohomology.mem_Z1_of_injective_comp_mem_Z1`. -/
 theorem mem_Z2_of_injective_comp_mem_Z2 (hφ : Function.Injective φ)
     (heq : ∀ (g : G) (a : A), φ (g • a) = g • φ a) {a : G × G → A} {z : G × G → B}
-    (haz : ∀ p : G × G, φ (a p) = z p) (hz : z ∈ Z2 G B) : a ∈ Z2 G A := by
-  obtain ⟨hcont, hcocycle⟩ := mem_Z2_iff.1 hz
-  refine mem_Z2_iff.2 ⟨continuous_of_injective_comp hφ ?_, fun g h j => ?_⟩
-  · simpa only [haz] using hcont
-  · refine hφ ?_
-    simp only [map_add, heq, haz]
-    exact hcocycle g h j
+    (haz : ∀ p : G × G, φ (a p) = z p) (hz : z ∈ Z2 G B) : a ∈ Z2 G A :=
+  mem_Z2_of_continuous_of_injective_comp_mem_Z2 hφ heq
+    (continuous_of_injective_comp hφ (by simpa only [haz] using (mem_Z2_iff.1 hz).1)) haz hz
 
 end Mul
 
@@ -933,6 +964,16 @@ def discreteH1Equiv : DiscreteH1 G M ≃+ H1 G M :=
 
 variable {G M}
 
+/-- **The class of a continuous family of cocycles is locally constant.** Let `G` be compact and `M`
+discrete. If `F x` is a `1`-cocycle on `G` for every `x` in a space `X`, and `F x g` is continuous
+in `(x, g)`, then the class of `F x` in the discrete group `H¹(G, M)` is continuous in `x`. -/
+theorem continuous_mk_discreteH1 [CompactSpace G] [DiscreteTopology M] {X : Type*}
+    [TopologicalSpace X] {F : X → Z1 G M} (hF : Continuous fun p : X × G => (F p.1 : G → M) p.2) :
+    Continuous fun x => (discreteH1Equiv G M).symm (F x : H1 G M) := by
+  have hF' : IsLocallyConstant F := .desc F Subtype.val
+    (.of_uncurry ((IsLocallyConstant.iff_continuous _).2 hF)) Subtype.val_injective
+  exact (hF'.comp fun z : Z1 G M => (discreteH1Equiv G M).symm (z : H1 G M)).continuous
+
 omit hcont in
 /-- A continuous `1`-cocycle has trivial class exactly when it is a coboundary. -/
 theorem H1pi_eq_zero_iff {f : Z1 G M} :
@@ -1015,6 +1056,14 @@ omit hcontMul hcontSmul in
 theorem H2pi_eq_iff {f f' : Z2 G M} :
     (f : H2 G M) = (f' : H2 G M) ↔ (f : G × G → M) - f' ∈ B2 G M := by
   rw [QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_addSubgroupOf, AddSubgroup.coe_sub]
+
+/-- Subtracting the coboundary of a continuous `1`-cochain `a` from a continuous `2`-cocycle gives a
+continuous `2`-cocycle of the same class. -/
+theorem exists_coe_eq_sub_d1_and_mk_eq (f : Z2 G M) {a : G → M} (ha : Continuous a) :
+    ∃ f' : Z2 G M, (f' : G × G → M) = f - d1 G M a ∧ (f' : H2 G M) = f := by
+  have hB : d1 G M a ∈ B2 G M := mem_B2_iff.2 ⟨a, ha, rfl⟩
+  refine ⟨f - ⟨_, B2_le_Z2 G M hB⟩, AddSubgroup.coe_sub _ _ _, H2pi_eq_iff.2 ?_⟩
+  simpa using hB
 
 /-- **`H²` inherits the exponent of its coefficients.** If `n` kills the coefficient module `M`,
 then it kills every class in `H²(G, M)`. -/
@@ -1249,6 +1298,20 @@ theorem subsingleton_H1_of_isAddTorsionFree [CompactSpace G] [DiscreteTopology M
   refine subsingleton_of_forall_eq 0 fun x ↦ (H1EquivOfSmulEqSelf htriv).injective ?_
   apply Additive.toMul.injective
   exact (Additive.toMul ((H1EquivOfSmulEqSelf htriv) x)).eq_one_of_isMulTorsionFree
+
+/-- A finite monoid has vanishing first continuous cohomology with trivial torsion-free
+coefficients. In contrast to `subsingleton_H1_of_isAddTorsionFree`, the topology on the
+coefficients is arbitrary. -/
+theorem subsingleton_H1_of_finite_of_isAddTorsionFree [Finite G] [IsAddTorsionFree M] :
+    Subsingleton (H1 G M) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ (H1EquivOfSmulEqSelf htriv).injective <|
+    Additive.toMul.injective <| ContinuousMonoidHom.ext fun g ↦ ?_
+  let φ := Additive.toMul (H1EquivOfSmulEqSelf htriv x)
+  -- the powers of `φ g` lie in the finite range of `φ`
+  have hφ : IsOfFinOrder (φ g) := finite_powers.1 <| (Set.finite_range φ).subset <| by
+    rintro _ ⟨n, rfl⟩
+    exact ⟨g ^ n, map_pow φ g n⟩
+  simpa using hφ.eq_one'
 
 end TrivialCohomology
 

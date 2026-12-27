@@ -44,6 +44,12 @@ of this action (Hörmander III, §18.1), for every distributional section `u` of
   identifies the Fourier-decay definition of the wave front set of a distributional section with
   the definition by elliptic test operators.
 
+Distributional sections are real functionals, so `WF(u)` is symmetric under `ξ ↦ -ξ` and the
+reflected set `-Char(P)` is needed. It is not needed for the complex-linear functionals with real
+parts `u` and `P u`
+(`waveFrontSet_extendComplexCLM_subset_union_sectionClassicalCharacteristicSet`, in the namespace
+`TauCeti.BundleTest`).
+
 The corresponding statements for the transpose action `T ↦ T ∘ P` on functionals on the bundle
 tests of `F` are `TauCeti.BundleTest.waveFrontSet_sectionPseudodifferentialDualCLM_subset`,
 `TauCeti.BundleTest.sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_subset` and
@@ -178,7 +184,7 @@ private theorem exists_waveFrontSet_extendBundleDistributionCLM_eq
             ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) =
           sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
             (sectionPseudodifferentialDualCLM Q hQ (e u)) := by
-  obtain ⟨Q, hQ, hσ, ϕ, hϕ, ψ, hψ, hPu⟩ :=
+  obtain ⟨Q, hQ, hσ, ϕ, hϕ, ψ, hψ, -, -, hPu⟩ :=
     exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq hP
   obtain ⟨he, he', hPQ⟩ := waveFrontSet_localOperatorDualCLM_dualDensity hϕ hψ
   exact ⟨Q, hQ, by ext; simp [hσ], _, he, he', hPQ P hP Q hQ hPu⟩
