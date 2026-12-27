@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.OrientedGraphWithLegs.Monodromy
 public import TauCeti.LinearAlgebra.Finsupp.TendstoCofinite
+import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -97,32 +98,48 @@ theorem subdivision_legEndpoint (e : (↑G.compactEdgesᶜ : Type _)) :
     G.subdivision.legEndpoint ⟨.inl e.val, e.property⟩ =
       (G.legEndpoint e).map Sum.inl Sum.inl := (rfl)
 
+/-- The two copies of each relatively compact edge label its source and target incidences.
+To assign independent values on the two sides, compose `Sum.elim` with the inverse. -/
+def subdivisionCompactEdgesEquiv :
+    G.compactEdges ⊕ G.compactEdges ≃ G.subdivision.compactEdges :=
+  ((Equiv.subtypeSum (p := fun a : G.subdivision.Edge ↦ a ∈ G.subdivision.compactEdges)).trans
+    (Equiv.sumCongr (Equiv.refl _) (Equiv.subtypeUnivEquiv fun _ ↦ trivial))).symm
+
+@[simp]
+theorem subdivisionCompactEdgesEquiv_inl (e : G.compactEdges) :
+    G.subdivisionCompactEdgesEquiv (.inl e) = G.srcIncidence e := (rfl)
+
+@[simp]
+theorem subdivisionCompactEdgesEquiv_inr (e : G.compactEdges) :
+    G.subdivisionCompactEdgesEquiv (.inr e) = G.tgtIncidence e := (rfl)
+
+@[simp]
+theorem subdivisionCompactEdgesEquiv_symm_srcIncidence (e : G.compactEdges) :
+    G.subdivisionCompactEdgesEquiv.symm (G.srcIncidence e) = .inl e := (rfl)
+
+@[simp]
+theorem subdivisionCompactEdgesEquiv_symm_tgtIncidence (e : G.compactEdges) :
+    G.subdivisionCompactEdgesEquiv.symm (G.tgtIncidence e) = .inr e := (rfl)
+
+theorem srcIncidence_injective : Function.Injective G.srcIncidence :=
+  G.subdivisionCompactEdgesEquiv.injective.comp Sum.inl_injective
+
 /-- A compact incidence is determined by its original edge and its side. -/
 @[elab_as_elim]
-theorem subdivision_induction {P : G.subdivision.compactEdges → Prop}
-    (a : G.subdivision.compactEdges) (hs : ∀ e, P (G.srcIncidence e))
-    (ht : ∀ e, P (G.tgtIncidence e)) : P a := by
+theorem subdivision_induction_on {motive : G.subdivision.compactEdges → Prop}
+    (a : G.subdivision.compactEdges) (hs : ∀ e, motive (G.srcIncidence e))
+    (ht : ∀ e, motive (G.tgtIncidence e)) : motive a := by
   rcases a with ⟨e | e, h⟩
   · exact hs ⟨e, h⟩
   · exact ht e
 
-/-- Each vertex meets only finitely many edges, including loops and legs. -/
-def LocallyFinite : Prop :=
-  ∀ v, {e | G.src? e = some v ∨ G.tgt? e = some v}.Finite
-
-theorem locallyFinite_iff :
-    G.LocallyFinite ↔ ∀ v, {e | G.src? e = some v ∨ G.tgt? e = some v}.Finite := Iff.rfl
-
 variable {G}
-
-theorem LocallyFinite.nonLoop (h : G.LocallyFinite) : G.LocallyFiniteNonLoop :=
-  G.locallyFiniteNonLoop_iff.mpr fun v ↦ (h v).subset fun _ he ↦ he.2
 
 /-- Only finitely many compact edges end at any given vertex. -/
 theorem LocallyFinite.tendstoCofinite_tgt (h : G.LocallyFinite) :
     Filter.TendstoCofinite G.tgt := by
   refine (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr fun v ↦
-    ((h v).preimage Subtype.val_injective.injOn).subset ?_
+    ((G.locallyFinite_iff.mp h v).preimage Subtype.val_injective.injOn).subset ?_
   intro e he
   exact Or.inr ((G.tgt?_of_mem e.property).trans (congrArg some he))
 
@@ -161,17 +178,11 @@ theorem subdivision_tgt?_inr (e : G.compactEdges) :
     G.subdivision.tgt? (.inr e) = some (.inr e) :=
   G.subdivision.tgt?_of_mem (G.inr_mem_subdivision_compactEdges e)
 
-private theorem leg_incident_iff (e : (↑G.compactEdgesᶜ : Type _)) (v : G.Vertex) :
-    (G.src? e = some v ∨ G.tgt? e = some v) ↔
-      (G.legEndpoint e).elim id id = v := by
-  rw [src?_leg, tgt?_leg]
-  cases G.legEndpoint e <;> simp
-
 /-- Subdivision turns loops into pairs of non-loop edges. Thus local finiteness away from
 loops on the subdivision requires local finiteness including loops on the original graph. -/
 theorem subdivision_locallyFiniteNonLoop_iff :
     G.subdivision.LocallyFiniteNonLoop ↔ G.LocallyFinite := by
-  rw [locallyFiniteNonLoop_iff]
+  rw [locallyFiniteNonLoop_iff, locallyFinite_iff]
   let sides (v : G.Vertex ⊕ G.compactEdges) : Set (G.Edge ⊕ G.compactEdges) :=
     {e | G.subdivision.src? e ≠ G.subdivision.tgt? e ∧
       (G.subdivision.src? e = some v ∨ G.subdivision.tgt? e = some v)}
@@ -232,7 +243,7 @@ private theorem mem_subdivision_H0_iff (x : G.subdivision.Vertex → M) :
     have ht (e) : x (.inr e) = x (.inl (G.tgt e)) := h (G.tgtIncidence e)
     exact ⟨fun e ↦ (ht e).symm.trans (hs e), ht⟩
   · rintro ⟨h, ht⟩ a
-    exact G.subdivision_induction a (fun e ↦ (ht e).trans (h e)) ht
+    exact G.subdivision_induction_on a (fun e ↦ (ht e).trans (h e)) ht
 
 /-- A vertex cochain constant on each component restricts to the old vertices.
 Its inverse extends the common endpoint value to each inserted vertex. -/
@@ -274,19 +285,28 @@ theorem subdivisionRestrict_coboundary (x : G.subdivision.Vertex → M) :
   ext e
   simp
 
+section
+
+variable (N : Type*) [AddCommMonoid N] [Module R N]
+
 /-- Extend a cochain by placing each jump on the source incidence alone. -/
-def subdivisionExtend : (G.compactEdges → M) →ₗ[R] G.subdivision.compactEdges → M :=
-  LinearMap.pi fun a ↦ match a with
-    | ⟨.inl e, h⟩ => LinearMap.proj ⟨e, h⟩
-    | ⟨.inr _, _⟩ => 0
+noncomputable def subdivisionExtend :
+    (G.compactEdges → N) →ₗ[R] G.subdivision.compactEdges → N :=
+  Function.ExtendByZero.linearMap R N G.srcIncidence
 
 @[simp]
-theorem subdivisionExtend_srcIncidence (c : G.compactEdges → M) (e : G.compactEdges) :
-    G.subdivisionExtend R M c (G.srcIncidence e) = c e := (rfl)
+theorem subdivisionExtend_srcIncidence (c : G.compactEdges → N) (e : G.compactEdges) :
+    G.subdivisionExtend R N c (G.srcIncidence e) = c e :=
+  Function.ExtendByZero.linearMap_apply_of_injective R G.srcIncidence_injective c e
 
 @[simp]
-theorem subdivisionExtend_tgtIncidence (c : G.compactEdges → M) (e : G.compactEdges) :
-    G.subdivisionExtend R M c (G.tgtIncidence e) = 0 := (rfl)
+theorem subdivisionExtend_tgtIncidence (c : G.compactEdges → N) (e : G.compactEdges) :
+    G.subdivisionExtend R N c (G.tgtIncidence e) = 0 := by
+  apply Function.ExtendByZero.linearMap_apply_of_notMem_range
+  rintro ⟨a, ha⟩
+  simpa using congrArg G.subdivisionCompactEdgesEquiv.symm ha
+
+end
 
 @[simp]
 theorem subdivisionRestrict_subdivisionExtend (c : G.compactEdges → M) :
@@ -310,7 +330,7 @@ theorem range_subdivision_coboundary :
     refine (G.subdivision.mem_range_coboundary_iff R M).mpr
       ⟨Sum.elim x (fun e ↦ c (G.tgtIncidence e) + x (G.tgt e)), ?_⟩
     intro a
-    induction a using G.subdivision_induction with
+    induction a using G.subdivision_induction_on with
     | hs e =>
       rw [src_srcIncidence, tgt_srcIncidence, Sum.elim_inr, Sum.elim_inl,
         add_sub_assoc, hx, subdivisionRestrict_apply, add_sub_cancel]
@@ -351,38 +371,39 @@ variable (R M : Type*) [Semiring R] [AddCommGroup M] [Module R M]
 
 /-- Integration along subdivided edges on compactly supported cochains. Each leg keeps
 its original value. -/
-noncomputable def subdivisionRestrictCompact :
+noncomputable def subdivisionRestrictCompactlySupported :
     (G.subdivision.Edge →₀ M) →ₗ[R] G.Edge →₀ M :=
   Finsupp.lcomapDomain Sum.inl Sum.inl_injective -
     Finsupp.lmapDomain M R (Subtype.val : G.compactEdges → G.Edge) ∘ₗ
       Finsupp.lcomapDomain Sum.inr Sum.inr_injective
 
 @[simp]
-theorem subdivisionRestrictCompact_apply (c : G.subdivision.Edge →₀ M) (e : G.compactEdges) :
-    G.subdivisionRestrictCompact R M c e = c (.inl e.val) - c (.inr e) := by
-  unfold subdivisionRestrictCompact
+theorem subdivisionRestrictCompactlySupported_apply (c : G.subdivision.Edge →₀ M)
+    (e : G.compactEdges) :
+    G.subdivisionRestrictCompactlySupported R M c e = c (.inl e.val) - c (.inr e) := by
+  unfold subdivisionRestrictCompactlySupported
   rw [LinearMap.sub_apply, LinearMap.comp_apply, sub_apply,
     Finsupp.lmapDomain_apply, Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
   rfl
 
 @[simp]
-theorem subdivisionRestrictCompact_leg (c : G.subdivision.Edge →₀ M)
+theorem subdivisionRestrictCompactlySupported_leg (c : G.subdivision.Edge →₀ M)
     (e : (↑G.compactEdgesᶜ : Type _)) :
-    G.subdivisionRestrictCompact R M c e = c (.inl e.val) := by
-  unfold subdivisionRestrictCompact
+    G.subdivisionRestrictCompactlySupported R M c e = c (.inl e.val) := by
+  unfold subdivisionRestrictCompactlySupported
   rw [LinearMap.sub_apply, LinearMap.comp_apply, sub_apply,
     Finsupp.lmapDomain_apply, Finsupp.mapDomain_of_notMem_range _ _
       (by rw [Subtype.range_coe]; exact e.property), sub_zero]
   rfl
 
 @[simp]
-theorem subdivisionRestrictCompact_sumElim (c : G.Edge →₀ M) :
-    G.subdivisionRestrictCompact R M (Finsupp.sumElim c 0) = c := by
+theorem subdivisionRestrictCompactlySupported_sumElim (c : G.Edge →₀ M) :
+    G.subdivisionRestrictCompactlySupported R M (Finsupp.sumElim c 0) = c := by
   ext e
   by_cases he : e ∈ G.compactEdges
-  · rw [G.subdivisionRestrictCompact_apply R M _ ⟨e, he⟩]
+  · rw [G.subdivisionRestrictCompactlySupported_apply R M _ ⟨e, he⟩]
     rw [Finsupp.sumElim_inl, Finsupp.sumElim_inr, zero_apply, sub_zero]
-  · rw [G.subdivisionRestrictCompact_leg R M _ ⟨e, he⟩]
+  · rw [G.subdivisionRestrictCompactlySupported_leg R M _ ⟨e, he⟩]
     rfl
 
 variable (h : G.LocallyFinite)
@@ -390,36 +411,37 @@ variable (h : G.LocallyFinite)
 /-- Integration of a compactly supported coboundary gives the coboundary of the
 restriction to the old vertices, including at the legs. -/
 @[simp]
-theorem subdivisionRestrictCompact_compactlySupportedCoboundary
+theorem subdivisionRestrictCompactlySupported_compactlySupportedCoboundary
     (x : G.subdivision.Vertex →₀ M) :
-    G.subdivisionRestrictCompact R M
+    G.subdivisionRestrictCompactlySupported R M
       (G.subdivision.compactlySupportedCoboundary R M
         (G.subdivision_locallyFiniteNonLoop_iff.mpr h) x) =
-      G.compactlySupportedCoboundary R M h.nonLoop
+      G.compactlySupportedCoboundary R M h.locallyFiniteNonLoop
         (x.comapDomain Sum.inl Sum.inl_injective.injOn) := by
   ext e
   by_cases he : e ∈ G.compactEdges
-  · rw [G.subdivisionRestrictCompact_apply R M _ ⟨e, he⟩,
+  · rw [G.subdivisionRestrictCompactlySupported_apply R M _ ⟨e, he⟩,
       compactlySupportedCoboundary_apply, compactlySupportedCoboundary_apply,
       compactlySupportedCoboundary_apply, G.subdivision_tgt?_inl ⟨e, he⟩]
     simp [G.src?_of_mem he, G.tgt?_of_mem he]
-  · rw [G.subdivisionRestrictCompact_leg R M _ ⟨e, he⟩,
+  · rw [G.subdivisionRestrictCompactlySupported_leg R M _ ⟨e, he⟩,
       compactlySupportedCoboundary_apply, compactlySupportedCoboundary_apply,
       G.subdivision_tgt?_inl_leg ⟨e, he⟩, subdivision_src?_inl]
     cases G.src? e <;> cases G.tgt? e <;> simp
 
 /-- The restriction and the values at target incidences determine the whole cochain. -/
-theorem subdivisionRestrictCompact_ext {c d : G.subdivision.Edge →₀ M}
-    (hr : G.subdivisionRestrictCompact R M c = G.subdivisionRestrictCompact R M d)
+theorem subdivisionRestrictCompactlySupported_ext {c d : G.subdivision.Edge →₀ M}
+    (hr : G.subdivisionRestrictCompactlySupported R M c =
+      G.subdivisionRestrictCompactlySupported R M d)
     (ht : ∀ e, c (.inr e) = d (.inr e)) : c = d := by
   ext (e | e)
   · have he := DFunLike.congr_fun hr e
     by_cases hc : e ∈ G.compactEdges
-    · rw [G.subdivisionRestrictCompact_apply R M c ⟨e, hc⟩,
-        G.subdivisionRestrictCompact_apply R M d ⟨e, hc⟩, ht, sub_left_inj] at he
+    · rw [G.subdivisionRestrictCompactlySupported_apply R M c ⟨e, hc⟩,
+        G.subdivisionRestrictCompactlySupported_apply R M d ⟨e, hc⟩, ht, sub_left_inj] at he
       exact he
-    · rw [G.subdivisionRestrictCompact_leg R M c ⟨e, hc⟩,
-        G.subdivisionRestrictCompact_leg R M d ⟨e, hc⟩] at he
+    · rw [G.subdivisionRestrictCompactlySupported_leg R M c ⟨e, hc⟩,
+        G.subdivisionRestrictCompactlySupported_leg R M d ⟨e, hc⟩] at he
       exact he
   · exact ht e
 
@@ -427,8 +449,8 @@ theorem subdivisionRestrictCompact_ext {c d : G.subdivision.Edge →₀ M}
 and the jump on the target incidence. Local finiteness ensures finite support. -/
 private theorem exists_subdivision_potential (c : G.subdivision.Edge →₀ M)
     (x : G.Vertex →₀ M)
-    (hx : G.compactlySupportedCoboundary R M h.nonLoop x =
-      G.subdivisionRestrictCompact R M c) :
+    (hx : G.compactlySupportedCoboundary R M h.locallyFiniteNonLoop x =
+      G.subdivisionRestrictCompactlySupported R M c) :
     ∃ y : G.subdivision.Vertex →₀ M,
       G.subdivision.compactlySupportedCoboundary R M
         (G.subdivision_locallyFiniteNonLoop_iff.mpr h) y = c ∧
@@ -437,8 +459,8 @@ private theorem exists_subdivision_potential (c : G.subdivision.Edge →₀ M)
   let z := c.comapDomain Sum.inr Sum.inr_injective.injOn +
     Filter.TendstoCofinite.lcomapDomain R M G.tgt x
   refine ⟨Finsupp.sumElim x z, ?_, fun _ ↦ rfl, ?_⟩
-  · apply G.subdivisionRestrictCompact_ext R M
-    · rw [G.subdivisionRestrictCompact_compactlySupportedCoboundary R M h,
+  · apply G.subdivisionRestrictCompactlySupported_ext R M
+    · rw [G.subdivisionRestrictCompactlySupported_compactlySupportedCoboundary R M h,
         Finsupp.comapDomain_inl_sumElim, hx]
     · intro e
       rw [compactlySupportedCoboundary_apply]
@@ -453,7 +475,7 @@ private theorem exists_subdivision_potential (c : G.subdivision.Edge →₀ M)
 cohomology. -/
 noncomputable def subdivisionH0cEquiv :
     G.subdivision.H0c R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h) ≃ₗ[R]
-      G.H0c R M h.nonLoop := by
+      G.H0c R M h.locallyFiniteNonLoop := by
   letI := h.tendstoCofinite_tgt
   refine
     { toFun := fun y ↦ ⟨y.val.comapDomain Sum.inl Sum.inl_injective.injOn, ?_⟩
@@ -465,7 +487,8 @@ noncomputable def subdivisionH0cEquiv :
         Subtype.ext (Finsupp.comapDomain_add_of_injective Sum.inl_injective x.val y.val)
       map_smul' := fun r x ↦
         Subtype.ext (Finsupp.comapDomain_smul_of_injective Sum.inl_injective r x.val) }
-  · rw [LinearMap.mem_ker, ← G.subdivisionRestrictCompact_compactlySupportedCoboundary R M h,
+  · rw [LinearMap.mem_ker,
+      ← G.subdivisionRestrictCompactlySupported_compactlySupportedCoboundary R M h,
       LinearMap.mem_ker.mp y.property, map_zero]
   · obtain ⟨y, hy, hl, hr⟩ := G.exists_subdivision_potential R M h 0 x.val
       ((LinearMap.mem_ker.mp x.property).trans (map_zero _).symm)
@@ -490,11 +513,12 @@ theorem subdivisionH0cEquiv_apply
     (G.subdivisionH0cEquiv R M h y).val v = y.val (.inl v) := (rfl)
 
 @[simp]
-theorem subdivisionH0cEquiv_symm_apply_inl (x : G.H0c R M h.nonLoop) (v : G.Vertex) :
+theorem subdivisionH0cEquiv_symm_apply_inl (x : G.H0c R M h.locallyFiniteNonLoop) (v : G.Vertex) :
     ((G.subdivisionH0cEquiv R M h).symm x).val (.inl v) = x.val v := (rfl)
 
 @[simp]
-theorem subdivisionH0cEquiv_symm_apply_inr (x : G.H0c R M h.nonLoop) (e : G.compactEdges) :
+theorem subdivisionH0cEquiv_symm_apply_inr (x : G.H0c R M h.locallyFiniteNonLoop)
+    (e : G.compactEdges) :
     ((G.subdivisionH0cEquiv R M h).symm x).val (.inr e) = x.val (G.tgt e) := by
   simp only [subdivisionH0cEquiv, LinearEquiv.coe_symm_mk]
   rw [Finsupp.sumElim_inr, Filter.TendstoCofinite.lcomapDomain_apply]
@@ -504,13 +528,13 @@ exactly when its restriction does. -/
 theorem range_subdivision_compactlySupportedCoboundary :
     (G.subdivision.compactlySupportedCoboundary R M
       (G.subdivision_locallyFiniteNonLoop_iff.mpr h)).range =
-      (G.compactlySupportedCoboundary R M h.nonLoop).range.comap
-        (G.subdivisionRestrictCompact R M) := by
+      (G.compactlySupportedCoboundary R M h.locallyFiniteNonLoop).range.comap
+        (G.subdivisionRestrictCompactlySupported R M) := by
   ext c
   rw [Submodule.mem_comap]
   constructor
   · rintro ⟨y, rfl⟩
-    rw [G.subdivisionRestrictCompact_compactlySupportedCoboundary R M h]
+    rw [G.subdivisionRestrictCompactlySupported_compactlySupportedCoboundary R M h]
     exact LinearMap.mem_range_self _ _
   · rintro ⟨x, hx⟩
     obtain ⟨y, hy, _⟩ := G.exists_subdivision_potential R M h c x hx
@@ -525,17 +549,17 @@ variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M] (h : G.LocallyFini
 /-- Integration along subdivided edges identifies compactly supported first cohomology. -/
 noncomputable def subdivisionH1cEquiv :
     G.subdivision.H1c R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h) ≃ₗ[R]
-      G.H1c R M h.nonLoop :=
+      G.H1c R M h.locallyFiniteNonLoop :=
   (Submodule.quotEquivOfEq _ _ (G.range_subdivision_compactlySupportedCoboundary R M h)).trans
-    ((G.subdivisionRestrictCompact R M).quotientComapEquivOfSupEqTop _ (by
+    ((G.subdivisionRestrictCompactlySupported R M).quotientComapEquivOfSupEqTop _ (by
       rw [LinearMap.range_eq_top.mpr (Function.RightInverse.surjective
-        (g := fun c ↦ Finsupp.sumElim c 0) (G.subdivisionRestrictCompact_sumElim R M)),
+        (g := fun c ↦ Finsupp.sumElim c 0) (G.subdivisionRestrictCompactlySupported_sumElim R M)),
         top_sup_eq]))
 
 @[simp]
 theorem subdivisionH1cEquiv_mk (c : G.subdivision.Edge →₀ M) :
     G.subdivisionH1cEquiv R M h (Submodule.Quotient.mk c) =
-      Submodule.Quotient.mk (G.subdivisionRestrictCompact R M c) := by
+      Submodule.Quotient.mk (G.subdivisionRestrictCompactlySupported R M c) := by
   simp [subdivisionH1cEquiv]
 
 @[simp]
@@ -543,80 +567,132 @@ theorem subdivisionH1cEquiv_symm_mk (c : G.Edge →₀ M) :
     (G.subdivisionH1cEquiv R M h).symm (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk (Finsupp.sumElim c 0) := by
   apply (G.subdivisionH1cEquiv R M h).injective
-  rw [LinearEquiv.apply_symm_apply, subdivisionH1cEquiv_mk, subdivisionRestrictCompact_sumElim]
+  rw [LinearEquiv.apply_symm_apply, subdivisionH1cEquiv_mk,
+    subdivisionRestrictCompactlySupported_sumElim]
 
 end CompactQuotient
 
-section Dual
+section Duality
 
 variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M] (h : G.LocallyFinite)
 
-/-- Extend a divergence-free cochain to the subdivision by duality with compactly supported
-first cohomology. It has opposite values on the two branches at each inserted vertex. -/
-noncomputable def subdivisionH1cDualEquiv :
-    G.H1cDual R M h.nonLoop ≃ₗ[R]
+-- Transpose integration over a commutative ring. Taking R = ℤ below detects zero
+-- divergence for any choice of scalars on M.
+private noncomputable def subdivisionDual :
+    G.H1cDual R M h.locallyFiniteNonLoop ≃ₗ[R]
       G.subdivision.H1cDual R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h) :=
-  (G.H1cDualEquivLinearMap R M h.nonLoop).trans
+  (G.H1cDualEquivLinearMap R M h.locallyFiniteNonLoop).trans
     (((G.subdivisionH1cEquiv R R h).symm.arrowCongr (LinearEquiv.refl R M)).trans
       (G.subdivision.H1cDualEquivLinearMap R M _).symm)
 
-/-- The dual equivalence is adjoint to integration along the subdivided edges. -/
-@[simp]
-theorem H1cDualEquivLinearMap_subdivisionH1cDualEquiv (φ : G.H1cDual R M h.nonLoop)
-    (x : G.subdivision.H1c R R (G.subdivision_locallyFiniteNonLoop_iff.mpr h)) :
-    G.subdivision.H1cDualEquivLinearMap R M _ (G.subdivisionH1cDualEquiv R M h φ) x =
-      G.H1cDualEquivLinearMap R M h.nonLoop φ (G.subdivisionH1cEquiv R R h x) := by
-  simp [subdivisionH1cDualEquiv]
-
-private theorem subdivisionH1cDualEquiv_eval (φ : G.H1cDual R M h.nonLoop)
-    (a : G.subdivision.Edge) :
-    (G.subdivisionH1cDualEquiv R M h φ).val a =
-      Finsupp.linearCombination R φ.val
-        (G.subdivisionRestrictCompact R R (Finsupp.single a 1)) := by
-  have hv := G.H1cDualEquivLinearMap_subdivisionH1cDualEquiv R M h φ
-    (Submodule.Quotient.mk (Finsupp.single a 1))
-  rw [subdivisionH1cEquiv_mk, H1cDualEquivLinearMap_apply_mk,
-    H1cDualEquivLinearMap_apply_mk] at hv
-  simpa using hv
-
-@[simp]
-theorem subdivisionH1cDualEquiv_apply_inl (φ : G.H1cDual R M h.nonLoop) (e : G.Edge) :
-    (G.subdivisionH1cDualEquiv R M h φ).val (.inl e) = φ.val e := by
-  have hs : G.subdivisionRestrictCompact R R (Finsupp.single (.inl e) 1) =
-      Finsupp.single e 1 := by
-    simpa using G.subdivisionRestrictCompact_sumElim R R (Finsupp.single e 1)
-  rw [subdivisionH1cDualEquiv_eval, hs]
-  simp
-
-@[simp]
-theorem subdivisionH1cDualEquiv_apply_inr (φ : G.H1cDual R M h.nonLoop) (e : G.compactEdges) :
-    (G.subdivisionH1cDualEquiv R M h φ).val (.inr e) = -φ.val e := by
-  have hs : G.subdivisionRestrictCompact R R (Finsupp.single (.inr e) 1) =
-      -Finsupp.single e.val 1 := by
-    rw [← Finsupp.sumElim_zero_single, subdivisionRestrictCompact, LinearMap.sub_apply,
-      LinearMap.comp_apply, Finsupp.lmapDomain_apply]
+private theorem subdivisionDual_apply (φ : G.H1cDual R M h.locallyFiniteNonLoop) :
+    (G.subdivisionDual R M h φ).val = Sum.elim φ.val (fun e ↦ -φ.val e.val) := by
+  funext a
+  simp only [subdivisionDual, LinearEquiv.trans_apply, H1cDualEquivLinearMap_symm_apply_coe,
+    LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, LinearEquiv.refl_apply,
+    subdivisionH1cEquiv_mk, H1cDualEquivLinearMap_apply_mk]
+  rcases a with e | e
+  · have hs : G.subdivisionRestrictCompactlySupported R R (Finsupp.single (.inl e) 1) =
+        Finsupp.single e 1 := by
+      simpa using G.subdivisionRestrictCompactlySupported_sumElim R R (Finsupp.single e 1)
+    simp [hs]
+  · rw [← Finsupp.sumElim_zero_single, subdivisionRestrictCompactlySupported,
+      LinearMap.sub_apply, LinearMap.comp_apply, Finsupp.lmapDomain_apply]
     simp [Finsupp.lcomapDomain]
-  rw [subdivisionH1cDualEquiv_eval, hs]
-  simp
+
+end Duality
+
+section Dual
+
+variable (R M : Type*) [Semiring R] [AddCommGroup M] [Module R M] (h : G.LocallyFinite)
+
+private theorem mem_subdivision_H1cDual_iff (ψ : G.subdivision.Edge → M) :
+    ψ ∈ G.subdivision.H1cDual R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h) ↔
+      ψ ∘ Sum.inl ∈ G.H1cDual R M h.locallyFiniteNonLoop ∧
+        ∀ e : G.compactEdges, ψ (.inr e) = -ψ (.inl e.val) := by
+  rw [LinearMap.mem_ker, dualCoboundary_eq_int, LinearMap.mem_ker, G.dualCoboundary_eq_int]
+  constructor
+  · intro hψ
+    obtain ⟨φ, hφ⟩ := (G.subdivisionDual ℤ M h).surjective ⟨ψ, hψ⟩
+    have he : (G.subdivisionDual ℤ M h φ).val = ψ := congrArg Subtype.val hφ
+    rw [subdivisionDual_apply] at he
+    rw [← he]
+    exact ⟨φ.property, fun _ ↦ rfl⟩
+  · rintro ⟨hψ, hneg⟩
+    let φ : G.H1cDual ℤ M h.locallyFiniteNonLoop := ⟨ψ ∘ Sum.inl, hψ⟩
+    have he : (G.subdivisionDual ℤ M h φ).val = ψ := by
+      rw [subdivisionDual_apply]
+      funext a
+      rcases a with e | e
+      · rfl
+      · exact (hneg e).symm
+    rw [← he]
+    exact (G.subdivisionDual ℤ M h φ).property
+
+/-- Extend a divergence-free cochain by taking opposite values on the two branches at
+each inserted vertex and preserving the values on legs. -/
+def subdivisionH1cDualEquiv :
+    G.H1cDual R M h.locallyFiniteNonLoop ≃ₗ[R]
+      G.subdivision.H1cDual R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h) where
+  toFun φ := ⟨Sum.elim φ.val (fun e ↦ -φ.val e.val),
+    (G.mem_subdivision_H1cDual_iff R M h _).mpr ⟨φ.property, fun _ ↦ rfl⟩⟩
+  invFun ψ := ⟨ψ.val ∘ Sum.inl, ((G.mem_subdivision_H1cDual_iff R M h _).mp ψ.property).1⟩
+  left_inv _ := rfl
+  right_inv ψ := by
+    refine Subtype.ext (funext ?_)
+    rintro (e | e)
+    · rfl
+    · exact (((G.mem_subdivision_H1cDual_iff R M h _).mp ψ.property).2 e).symm
+  map_add' φ ψ := by
+    refine Subtype.ext (funext ?_)
+    rintro (e | e) <;> simp [add_comm]
+  map_smul' r φ := by
+    refine Subtype.ext (funext ?_)
+    rintro (e | e) <;> simp
+
+@[simp]
+theorem subdivisionH1cDualEquiv_apply_inl (φ : G.H1cDual R M h.locallyFiniteNonLoop)
+    (e : G.Edge) :
+    (G.subdivisionH1cDualEquiv R M h φ).val (.inl e) = φ.val e := (rfl)
+
+@[simp]
+theorem subdivisionH1cDualEquiv_apply_inr (φ : G.H1cDual R M h.locallyFiniteNonLoop)
+    (e : G.compactEdges) :
+    (G.subdivisionH1cDualEquiv R M h φ).val (.inr e) = -φ.val e := (rfl)
 
 @[simp]
 theorem subdivisionH1cDualEquiv_symm_apply
     (ψ : G.subdivision.H1cDual R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h))
-    (e : G.Edge) : ((G.subdivisionH1cDualEquiv R M h).symm ψ).val e = ψ.val (.inl e) := by
-  rw [← G.subdivisionH1cDualEquiv_apply_inl R M h, LinearEquiv.apply_symm_apply]
+    (e : G.Edge) : ((G.subdivisionH1cDualEquiv R M h).symm ψ).val e = ψ.val (.inl e) := (rfl)
+
+end Dual
+
+section Monodromy
+
+variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M] (h : G.LocallyFinite)
+
+/-- The dual equivalence is adjoint to integration along the subdivided edges. -/
+@[simp]
+theorem H1cDualEquivLinearMap_subdivisionH1cDualEquiv (φ : G.H1cDual R M h.locallyFiniteNonLoop)
+    (x : G.subdivision.H1c R R (G.subdivision_locallyFiniteNonLoop_iff.mpr h)) :
+    G.subdivision.H1cDualEquivLinearMap R M _ (G.subdivisionH1cDualEquiv R M h φ) x =
+      G.H1cDualEquivLinearMap R M h.locallyFiniteNonLoop φ (G.subdivisionH1cEquiv R R h x) := by
+  have he : G.subdivisionH1cDualEquiv R M h φ = G.subdivisionDual R M h φ :=
+    Subtype.ext (G.subdivisionDual_apply R M h φ).symm
+  simp [he, subdivisionDual]
 
 /-- Monodromy is unchanged by bipartite subdivision provided the two incidence lengths
 sum to the original length on each relatively compact edge. -/
 theorem subdivisionH1Equiv_monodromy (μ : G.compactEdges → R)
     (ν : G.subdivision.compactEdges → R)
     (hμ : ∀ e, ν (G.srcIncidence e) + ν (G.tgtIncidence e) = μ e)
-    (φ : G.H1cDual R M h.nonLoop) :
+    (φ : G.H1cDual R M h.locallyFiniteNonLoop) :
     G.subdivisionH1Equiv R M (G.subdivision.monodromy R M _
-      ν (G.subdivisionH1cDualEquiv R M h φ)) = G.monodromy R M h.nonLoop μ φ := by
+      ν (G.subdivisionH1cDualEquiv R M h φ)) = G.monodromy R M h.locallyFiniteNonLoop μ φ := by
   rw [monodromy_apply, monodromy_apply, subdivisionH1Equiv_mk]
   refine congrArg Submodule.Quotient.mk (funext fun e ↦ ?_)
   simp [← add_smul, hμ]
 
-end Dual
+end Monodromy
 
 end TauCeti.OrientedGraphWithLegs
