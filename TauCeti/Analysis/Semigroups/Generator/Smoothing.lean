@@ -14,6 +14,7 @@ import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
 import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The smoothing effect of symmetric semigroups
@@ -146,13 +147,8 @@ private theorem norm_apply_generator_le_div
     ‖S t (S.generator x)‖ ≤ ‖(x : H)‖ / t := by
   have ht' : (0 : ℝ) < t := ht
   -- The form `(x, y) ↦ -⟪S t (A x), y⟫` on the domain of `A` is symmetric and nonnegative.
-  let B : LinearMap.BilinForm ℝ S.generator.domain := LinearMap.mk₂ ℝ
-    (fun x y ↦ -⟪S t (S.generator x), (y : H)⟫_ℝ)
-    (fun x x' y ↦ by rw [S.generator.map_add, (S t).map_add, inner_add_left, neg_add])
-    (fun c x y ↦ by
-      rw [S.generator.map_smul, (S t).map_smul, real_inner_smul_left, smul_eq_mul, mul_neg])
-    (fun x y y' ↦ by simp [inner_add_right, add_comm])
-    (fun c x y ↦ by simp [real_inner_smul_right])
+  let B : LinearMap.BilinForm ℝ S.generator.domain :=
+    -((innerₗ H).compl₁₂ ((S t).toLinearMap.comp S.generator.toFun) S.generator.domain.subtype)
   have hB (x y : S.generator.domain) : B x y = -⟪S t (S.generator x), (y : H)⟫_ℝ := rfl
   have hBsymm : LinearMap.IsSymm B := ⟨fun x y ↦ by
     have h : ⟪S t (S.generator x), (y : H)⟫_ℝ = ⟪S t (S.generator y), (x : H)⟫_ℝ := by
@@ -197,9 +193,8 @@ private theorem exists_mem_generator_domain_and_norm_le
   -- The images `A (S t (u n)) = S t (A (u n))` form a Cauchy sequence by the bound on the domain.
   have hcauchy : CauchySeq fun n ↦ S t (S.generator ⟨u n, hu n⟩) := by
     have hlim : CauchySeq fun n ↦ (t : ℝ)⁻¹ • u n := (hux.const_smul _).cauchySeq
-    rw [cauchySeq_iff_tendsto_dist_atTop_0] at hlim ⊢
-    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ ?_) hlim
-    have h := norm_apply_generator_le_div hS hneg ht (⟨u p.1, hu p.1⟩ - ⟨u p.2, hu p.2⟩)
+    refine hlim.map_of_dist_le fun m n ↦ ?_
+    have h := norm_apply_generator_le_div hS hneg ht (⟨u m, hu m⟩ - ⟨u n, hu n⟩)
     rw [S.generator.map_sub, map_sub] at h
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, norm_inv, NNReal.norm_eq,
       inv_mul_eq_div]

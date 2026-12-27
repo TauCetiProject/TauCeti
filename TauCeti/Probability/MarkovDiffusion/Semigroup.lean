@@ -98,18 +98,15 @@ theorem generator_def :
 
 /-- The domain `𝒟(L)` of the generator lies in the domain `𝒟(ℰ)` of the closed Dirichlet form. -/
 theorem domain_generator_le : T.generator.domain ≤ T.closedDirichletForm.domain :=
-  T.closedDirichletForm.domain_operator_le _
+  SemiboundedForm.domain_le_of_eq_neg_operator T.generator_def
 
 /-- **Integration by parts on the generator domain**: `ℰ(u, v) = -⟪L u, v⟫` for `u ∈ 𝒟(L)` and
 `v ∈ 𝒟(ℰ)`. -/
 theorem closedDirichletForm_form_eq_neg_inner_generator (u : T.generator.domain)
     (v : T.closedDirichletForm.domain) :
     T.closedDirichletForm.form ⟨u, domain_generator_le u.property⟩ v =
-      -⟪T.generator u, (v : Lp ℝ 2 T.μ)⟫_ℝ := by
-  have h : T.generator u = -T.closedDirichletForm.operator dense_domain_closedDirichletForm u :=
-    LinearPMap.neg_apply _ u
-  rw [h, inner_neg_left, neg_neg]
-  exact T.closedDirichletForm.form_eq_inner_operator _ u v
+      -⟪T.generator u, (v : Lp ℝ 2 T.μ)⟫_ℝ :=
+  SemiboundedForm.form_eq_neg_inner_of_eq_neg_operator T.generator_def u v
 
 /-- The generator is nonpositive: `⟪L u, u⟫ = -ℰ(u, u) ≤ 0`. -/
 theorem inner_generator_self_nonpos (u : T.generator.domain) :
@@ -119,13 +116,8 @@ theorem inner_generator_self_nonpos (u : T.generator.domain) :
   exact neg_nonneg.1 h
 
 /-- The generator is symmetric: `⟪L u, v⟫ = ⟪u, L v⟫` on its domain. -/
-theorem isFormalAdjoint_generator : T.generator.IsFormalAdjoint T.generator := by
-  intro u v
-  have h := T.closedDirichletForm.form_apply_eq_star ⟨u, domain_generator_le u.property⟩
-    ⟨v, domain_generator_le v.property⟩
-  rw [closedDirichletForm_form_eq_neg_inner_generator,
-    closedDirichletForm_form_eq_neg_inner_generator, star_trivial] at h
-  linarith [real_inner_comm (u : Lp ℝ 2 T.μ) (T.generator v)]
+theorem isFormalAdjoint_generator : T.generator.IsFormalAdjoint T.generator :=
+  SemiboundedForm.isFormalAdjoint_of_eq_neg_operator T.generator_def
 
 /-- `1` lies in the resolvent set of the generator: `1 - L = 1 + 𝐄` is invertible. -/
 private theorem one_mem_continuousResolventSet_generator :
