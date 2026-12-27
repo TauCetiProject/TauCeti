@@ -186,10 +186,9 @@ theorem exists_mapIncl_inf_eigenspace_eq_projection {V W : Type*} [AddCommGroup 
   have : Module.Flat k ↥(p ⊓ f.eigenspace α) := by
     refine Module.Flat.of_retract (Submodule.inclusion inf_le_left) P' ?_
     refine LinearMap.ext fun x ↦ Subtype.ext ?_
-    have hx : f x = α • (x : V) := mem_eigenspace_iff.1 x.property.2
-    change (eigenProjOfInvolutive hf hα (x : V) : V) = x
-    rw [coe_eigenProjOfInvolutive_apply, hx, smul_smul α α, hα, one_smul, ← two_smul k,
-      invOf_smul_smul]
+    simp only [P', hP, LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
+      Submodule.coe_inclusion, LinearMap.id_apply]
+    exact congrArg Subtype.val (eigenProjOfInvolutive_apply_of_mem hf hα ⟨x, x.property.2⟩)
   have hP' : mapIncl _ q (P'.rTensor q s) =
       TensorProduct.map P LinearMap.id (mapIncl p q s) := by
     rw [mapIncl, mapIncl, ← LinearMap.comp_apply, LinearMap.map_comp_rTensor,
