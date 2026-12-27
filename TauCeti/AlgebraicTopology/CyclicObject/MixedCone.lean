@@ -522,6 +522,7 @@ lemma mixedComplexHomologyIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y
 noncomputable def homologyB :
     ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology n ⟶
       ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 1) :=
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   (X.mixedComplexHomologyIso n).inv ≫ X.mixedComplex.homologyB n (n + 1) ≫
     (X.mixedComplexHomologyIso (n + 1)).hom
 
@@ -530,6 +531,7 @@ noncomputable def homologyB :
 lemma mixedComplexHomologyIso_hom_homologyB :
     (X.mixedComplexHomologyIso n).hom ≫ X.homologyB n =
       X.mixedComplex.homologyB n (n + 1) ≫ (X.mixedComplexHomologyIso (n + 1)).hom :=
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   Iso.hom_inv_id_assoc _ _
 
 /-- Connes' operator on the homology of cyclic objects is natural. -/

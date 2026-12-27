@@ -68,9 +68,9 @@ variable [HasBinaryBiproducts C]
 complex `cyclicOperatorDouble`. -/
 noncomputable def doubleToMixedCone (h : ∀ m, m + 1 = n → IsZero (X.obj m)) :
     X.cyclicOperatorDouble n ⟶ X.mixedCone :=
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   MixedComplex.doubleDesc _ _ (X.inHochschild n) (X.inBar n)
     (by
-      -- The casts `((m + 1 : ℕ) : ℤ)` and `(m : ℤ) + 1` agree by definition.
       obtain _ | m := n
       · exact X.inBar_zero_d
       · refine (X.inBar_succ_d m).trans ?_
@@ -97,6 +97,7 @@ lemma doubleToMixedCone_hom_f (h : ∀ m, m + 1 = n → IsZero (X.obj m)) :
 lemma doubleToMixedCone_hom_f_succ (h : ∀ m, m + 1 = n → IsZero (X.obj m)) :
     (X.doubleToMixedCone n h).hom.f (n + 1) =
       (MixedComplex.doubleXSuccIso ..).hom ≫ X.inBar n :=
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   MixedComplex.doubleDesc_hom_f_succ ..
 
 end PrecyclicObject
@@ -127,6 +128,7 @@ lemma doubleToMixedComplex_hom_f_succ (h : ∀ m, m + 1 = n → IsZero (X.toPrec
     (X.doubleToMixedComplex n h).hom.f (n + 1) = (MixedComplex.doubleXSuccIso ..).hom ≫
       X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫
         (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   rw [doubleToMixedComplex, MixedComplex.comp_hom, comp_f,
     PrecyclicObject.doubleToMixedCone_hom_f_succ, Category.assoc, inBar_mixedConeComparison]
 

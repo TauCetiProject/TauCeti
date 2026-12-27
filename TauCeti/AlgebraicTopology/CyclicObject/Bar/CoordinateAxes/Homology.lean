@@ -184,7 +184,7 @@ lemma exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq (hω : ω.Chain (· ≠ 
   · exact .inr ⟨0, Pointed.point _, (Pointed.Hom.map_point _).trans hz.symm⟩
   obtain ⟨w, rfl⟩ : ∃ w, ((wordPartCyclic ω).t (n + 1)).asHom.toFun w = z :=
     ⟨_, (Function.iterate_succ_apply' _ (n + 1) z).symm.trans
-      (congrFun ((wordPartCyclic ω).iterate_t_toFun_succ (n + 1)) z)⟩
+      (congrFun ((wordPartCyclic ω).iterate_t_toFun_eq_id (n + 1)) z)⟩
   have hw : w ≠ ((wordPartCyclic ω).toSimplicial _⦋n + 1⦌).point := by
     rintro rfl
     exact hz ((wordPartCyclic ω).t (n + 1)).asHom.map_point
@@ -336,6 +336,7 @@ lemma wordPartHom_hom_f_succ :
             (((wordPartCyclic (w : Cycle ι)).map
               (ModuleCat.reducedFree k)).toPrecyclic.hochschildComplex.extendXIso _
                 (ComplexShape.embeddingDownNatDownInt_f (n + 1))).inv :=
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   CyclicObject.orbitCellHom_hom_f_succ ..
 
 /-- **The mixed complex of `B(ω)`.** For a word without cyclic repetitions, the morphism
@@ -411,6 +412,7 @@ def wordPartHomologySuccEquiv :
     (SimplicialObject.reducedHomology k (n + 1)).obj
       (wordPartCyclic (w : Cycle ι)).toSimplicial ≃ₗ[k]
       Submodule.torsionBy k k (1 - (-1 : k) ^ (n * s)) :=
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   (wordPartHomologyIso w hn k hω hs (succ_eq_mul_div w hn hs) (n + 1)).symm.toLinearEquiv ≪≫ₗ
     MixedComplex.scalarDoubleHomologySuccEquiv n _
 
@@ -438,6 +440,7 @@ lemma wordPartHomologySuccEquiv_wordPartHomologyIso_hom
         (n + 1 : ℕ)) :
     wordPartHomologySuccEquiv w hn k hω hs ((wordPartHomologyIso w hn k hω hs hi (n + 1)).hom z) =
       MixedComplex.scalarDoubleHomologySuccEquiv n _ z := by
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   obtain rfl := eq_length_div w hn hs hi
   rw [wordPartHomologySuccEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Iso.symm_hom,
     Iso.hom_inv_id_apply]

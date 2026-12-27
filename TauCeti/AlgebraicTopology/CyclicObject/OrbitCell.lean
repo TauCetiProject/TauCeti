@@ -107,7 +107,7 @@ lemma isCyclicVector_reducedFreeMk {y : X.toSimplicial _⦋n⦌}
       (Function.minimalPeriod (X.t n).asHom.toFun y)
       (reducedFreeMk y : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) := by
   let t := (X.t n).asHom.toFun
-  have htn : t^[n + 1] = id := X.iterate_t_toFun_succ n
+  have htn : t^[n + 1] = id := X.iterate_t_toFun_eq_id n
   have ht : Function.Injective t := .of_comp (f := t^[n])
     (by rw [← Function.iterate_succ, htn]; exact Function.injective_id)
   have hper : y ∈ Function.periodicPts t :=
@@ -219,7 +219,8 @@ lemma orbitCellHom_hom_f_succ :
           (1 - (X.map (reducedFree k)).toPrecyclic.cyclicOperator (n + 1)).asHom ≫
             ((X.map (reducedFree k)).toPrecyclic.hochschildComplex.extendXIso _
               (ComplexShape.embeddingDownNatDownInt_f (n + 1))).inv := by
-  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
+  -- The terms of `X.map (reducedFree k)` are the reduced free modules, and the casts
+  -- `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree, by definition.
   exact (congrArg₂ (CategoryStruct.comp (obj := ModuleCat.{u} k))
     (MixedComplex.doubleMap_hom_f_succ ..) (doubleToMixedComplex_hom_f_succ ..)).trans
       (comp_inv_comp_hom_comp ..)

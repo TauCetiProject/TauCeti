@@ -234,6 +234,8 @@ lemma exists_doubleXIso_hom_iCycles_eq (x : X₀) :
 /-- The homology of `double n d β` in degree `n` is the cokernel of `d`. -/
 noncomputable def doubleHomologyEquiv :
     (double n d β hdβ hβd).complex.homology n ≃ₗ[R] X₀ ⧸ LinearMap.range d.hom :=
+  -- The complex of `double n d β` is `HomologicalComplex.double d`, and the point of
+  -- `ModuleCat.cokernelCocone d` is the quotient by the range of `d`, by definition.
   (HomologicalComplex.doubleHomologyIso₁ (hi₀₁ := down_rel n) (by simp)
     (ModuleCat.cokernelIsColimit d)).toLinearEquiv
 
@@ -244,12 +246,16 @@ lemma doubleHomologyEquiv_homologyπ (z : (double n d β hdβ hβd).complex.cycl
     doubleHomologyEquiv n d β hdβ hβd ((double n d β hdβ hβd).complex.homologyπ n z) =
       Submodule.Quotient.mk
         ((doubleXIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.iCycles n z)) :=
+  -- By definition, `doubleHomologyEquiv` is the linear map of `doubleHomologyIso₁`, `doubleXIso` is
+  -- `doubleXIso₁`, and the projection of `ModuleCat.cokernelCocone d` is the quotient map.
   ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_doubleHomologyIso₁_hom
     (hi₀₁ := down_rel n) (by simp) (ModuleCat.cokernelIsColimit d)) z
 
 /-- The homology of `double n d β` in degree `n + 1` is the kernel of `d`. -/
 noncomputable def doubleHomologySuccEquiv :
     (double n d β hdβ hβd).complex.homology (n + 1) ≃ₗ[R] LinearMap.ker d.hom :=
+  -- The complex of `double n d β` is `HomologicalComplex.double d`, and the point of
+  -- `ModuleCat.kernelCone d` is the kernel of `d`, by definition.
   (HomologicalComplex.doubleHomologyIso₀ (hi₀₁ := down_rel n) (by simp)
     (ModuleCat.kernelIsLimit d)).toLinearEquiv
 
@@ -261,6 +267,9 @@ lemma coe_doubleHomologySuccEquiv_homologyπ
     (doubleHomologySuccEquiv n d β hdβ hβd
         ((double n d β hdβ hβd).complex.homologyπ (n + 1) z) : X₁) =
       (doubleXSuccIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.iCycles (n + 1) z) :=
+  -- By definition, `doubleHomologySuccEquiv` is the linear map of `doubleHomologyIso₀`,
+  -- `doubleXSuccIso` is `doubleXIso₀`, and the inclusion of `ModuleCat.kernelCone d` is that of the
+  -- kernel of `d`.
   ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι
     (hi₀₁ := down_rel n) (by simp) (ModuleCat.kernelIsLimit d)) z
 
@@ -423,7 +432,7 @@ lemma coe_scalarDoubleHomologySuccEquiv_homologyπ
 @[simp]
 theorem coe_scalarDoubleHomologySuccEquiv_homologyB (x : k) :
     (scalarDoubleHomologySuccEquiv n h ((scalarDouble n h).homologyB n (n + 1)
-      ((scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x))) : k) = b * x:= by
+      ((scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x))) : k) = b * x := by
   have hx : (scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x) =
       (doubleHomologyEquiv ..).symm (Submodule.Quotient.mk x) := by
     rw [LinearEquiv.symm_apply_eq, scalarDoubleHomologyEquiv, LinearEquiv.trans_apply,

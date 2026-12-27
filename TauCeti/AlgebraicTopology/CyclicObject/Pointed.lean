@@ -21,6 +21,12 @@ operator `T = (-1)ⁿ t`, the norm `1 + T + ⋯ + Tⁿ`, and Connes' operator on
 * `TauCeti.CyclicObject.reducedCyclicOperator`: the signed cyclic operator on reduced chains.
 * `TauCeti.CyclicObject.reducedHomologyB`: Connes' operator on the reduced homology of a cyclic
   pointed set.
+
+## Main results
+
+* `TauCeti.CyclicObject.reducedHomologyB_naturality`,
+  `TauCeti.CyclicObject.reducedHomologyB_reducedHomologyB`: Connes' operator on reduced homology is
+  natural and squares to zero.
 -/
 
 public section
@@ -43,7 +49,7 @@ lemma iterate_t_toFun (X : CyclicObject Pointed.{u}) (n j : ℕ) :
     rw [Function.iterate_succ, ih, pow_succ, End.mul_asHom, Pointed.Hom.comp_toFun']
 
 /-- The `(n + 1)`-st iterate of the cyclic operator in degree `n` is the identity. -/
-lemma iterate_t_toFun_succ (X : CyclicObject Pointed.{u}) (n : ℕ) :
+lemma iterate_t_toFun_eq_id (X : CyclicObject Pointed.{u}) (n : ℕ) :
     (X.t n).asHom.toFun^[n + 1] = id := by
   rw [X.iterate_t_toFun, X.t_pow, End.one_asHom, Pointed.Hom.id_toFun']
 
@@ -120,6 +126,22 @@ noncomputable abbrev reducedHomologyB (n : ℕ) :
     (SimplicialObject.reducedHomology k n).obj X.toSimplicial ⟶
       (SimplicialObject.reducedHomology k (n + 1)).obj X.toSimplicial :=
   (X.map (reducedFree k)).homologyB n
+
+/-- Connes' operator on reduced homology is natural in the cyclic pointed set. -/
+@[reassoc]
+lemma reducedHomologyB_naturality {Y : CyclicObject Pointed.{u}} (f : X ⟶ Y) (n : ℕ) :
+    (SimplicialObject.reducedHomology k n).map f.toSimplicial ≫ Y.reducedHomologyB k n =
+      X.reducedHomologyB k n ≫ (SimplicialObject.reducedHomology k (n + 1)).map f.toSimplicial :=
+  -- Reduced homology sends `f` to the map induced by its image under `whiskering`, by definition.
+  homologyB_naturality (((whiskering _ _).obj (reducedFree k)).map f) n
+
+variable (X) in
+/-- Connes' operator on reduced homology squares to zero. -/
+@[reassoc (attr := simp)]
+lemma reducedHomologyB_reducedHomologyB (n : ℕ) :
+    X.reducedHomologyB k n ≫ X.reducedHomologyB k (n + 1) = 0 :=
+  -- The reduced homology is that of the reduced free cyclic module by definition.
+  (X.map (reducedFree k)).homologyB_homologyB n
 
 end Operator
 
