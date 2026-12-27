@@ -48,12 +48,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 
 /-- For any vector, including zero, the line integrand is `Integrable` almost everywhere
 and the output satisfies `MemLp`. If `X` is complete, the Bochner integral exists a.e. -/
-theorem Integrable.ae_integrable_and_memLp_integral_sub_smul [NormedSpace ℝ X]
-    {K : ℝ → ℝ} (hK : Integrable K) (hf : MemLp f p μ) (hp : 1 ≤ p) (v : E) :
+theorem Integrable.ae_integrable_and_memLp_integral_smul_comp_sub_smul [NormedSpace ℝ X]
+    {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X]
+    {K : ℝ → 𝕜} (hK : Integrable K) (hf : MemLp f p μ) (hp : 1 ≤ p) (v : E) :
     (∀ᵐ x ∂μ, Integrable fun t : ℝ ↦ K t • f (x - t • v)) ∧
       MemLp (fun x ↦ ∫ t : ℝ, K t • f (x - t • v)) p μ := by
   have hp₀ := (zero_lt_one.trans_le hp).ne'
-  have hg := hf.aestronglyMeasurable.comp_sub_smul_prod (ν := volume) v
+  -- Joint continuity on E × ℝ suffices even when subtraction on E × E is not measurable.
+  have hg : AEStronglyMeasurable (fun z : E × ℝ ↦ f (z.1 - z.2 • v)) (μ.prod volume) :=
+    hf.aestronglyMeasurable.comp_quasiMeasurePreserving (QuasiMeasurePreserving.prod_of_left
+      (f := fun z : E × ℝ ↦ z.1 - z.2 • v)
+      (continuous_fst.sub (continuous_snd.smul continuous_const)).measurable.aemeasurable
+      (.of_forall fun t ↦ (measurePreserving_sub_right μ (t • v)).quasiMeasurePreserving))
   have hm : AEStronglyMeasurable (fun z : E × ℝ ↦ K z.2 • f (z.1 - z.2 • v))
       (μ.prod volume) := hK.aestronglyMeasurable.comp_snd.smul hg
   have hbound : eLpNorm (fun x ↦ ∫⁻ t : ℝ, ‖K t‖ₑ * ‖f (x - t • v)‖ₑ) p μ < ∞ := by
@@ -86,7 +92,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- A randomized convolution estimate on the line holds along every unit direction
 with the same constant. This includes the infinite exponent. -/
-theorem eLpNorm_sum_smul_integral_sub_smul_le_of_convolution
+theorem eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution
     {K : ι → ℝ → ℝ} (hK : ∀ i, AEStronglyMeasurable (K i) volume)
     {r : ι → Ω → 𝕜} (hr : ∀ i, AEStronglyMeasurable (r i) μ)
     {C : ℝ≥0∞}
@@ -96,9 +102,11 @@ theorem eLpNorm_sum_smul_integral_sub_smul_le_of_convolution
     {v : E} (hv : ‖v‖ = 1) (hf : MemLp f p volume) :
     eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
       ∫ t : ℝ, K i t • f (z.1 - t • v)) p (volume.prod μ) ≤ C * eLpNorm f p volume := by
+  have hg := (hf.aestronglyMeasurable.comp_prod_sub (μ := volume)
+    (c := fun t : ℝ ↦ t • v) (by fun_prop)).prod_swap
   have hm (i : ι) : AEStronglyMeasurable
       (fun x ↦ ∫ t : ℝ, K i t • f (x - t • v)) volume :=
-    ((hK i).comp_snd.smul (hf.aestronglyMeasurable.comp_sub_smul_prod v)).integral_prod_right'
+    ((hK i).comp_snd.smul hg).integral_prod_right'
   have hs : AEStronglyMeasurable (fun z : E × Ω ↦ ∑ i, r i z.2 •
       ∫ t : ℝ, K i t • f (z.1 - t • v)) (volume.prod μ) :=
     Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hr i).comp_snd.smul (hm i).comp_fst

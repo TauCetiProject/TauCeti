@@ -18,7 +18,7 @@ The input need only belong to the inverse Fourier core. Neither the input nor it
 directional convolutions need to be spatially integrable.
 
 The bound combines `MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul` with
-`TauCeti.eLpNorm_sum_smul_integral_sub_smul_le_of_convolution` on the spatial side.
+`TauCeti.eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution` on the spatial side.
 
 ## References
 
@@ -33,12 +33,21 @@ open scoped ENNReal Convolution FourierTransform RealInnerProductSpace
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup X] [NormedSpace ℂ X] {g : E → X}
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] {g : E → X}
+
+/-- A directional Fourier multiplier given by an integrable line kernel preserves
+`Lᵖ` membership of inverse transforms for `1 ≤ p ≤ ∞`, along any vector `v`. -/
+theorem MeasureTheory.Integrable.memLp_fourierInv_fourier_inner_smul
+    {K : ℝ → ℂ} (hK : Integrable K) (hg : Integrable g) {p : ℝ≥0∞}
+    (hgp : MemLp (𝓕⁻ g) p volume) (hp : 1 ≤ p) (v : E) :
+    MemLp (𝓕⁻ fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) p volume :=
+  MemLp.ae_eq (.of_forall fun x ↦ hK.integral_smul_fourierInv_sub_smul hg v x)
+    (hK.ae_integrable_and_memLp_integral_smul_comp_sub_smul hgp hp v).2
 
 namespace TauCeti
 
 variable {ι Ω 𝕜 : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
-  [TopologicalSpace 𝕜] [SMul 𝕜 X] [ContinuousSMul 𝕜 X] [CompleteSpace X] {p : ℝ≥0∞}
+  [TopologicalSpace 𝕜] [SMul 𝕜 X] [ContinuousSMul 𝕜 X] {p : ℝ≥0∞}
 
 /-- A randomized convolution estimate with real kernels on the line transfers to their
 directional Fourier multipliers, with no change in the constant. -/
@@ -58,7 +67,7 @@ theorem eLpNorm_sum_smul_fourierInv_inner_le_of_convolution
     have hi : Integrable (fun t ↦ (K i t : ℂ)) := (hK i).ofReal
     simpa only [Complex.coe_smul] using hi.integral_smul_fourierInv_sub_smul hg v x
   simp_rw [← heq]
-  exact eLpNorm_sum_smul_integral_sub_smul_le_of_convolution
+  exact eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution
     (fun i ↦ (hK i).aestronglyMeasurable) hr h hv hgp
 
 end TauCeti

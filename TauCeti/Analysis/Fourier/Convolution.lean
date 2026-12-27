@@ -28,7 +28,7 @@ For an integrable real kernel `k` and an integrable function `f` with values in 
 space, the plain convolution `k ⋆ f` has Fourier transform `𝓕 k • 𝓕 f`, with `k` viewed as complex
 valued (`Real.fourier_convolution_eq`).
 
-Finally, the inverse Fourier image of `L¹` is stable under convolution with integrable functions:
+The inverse Fourier image of `L¹` is stable under convolution with integrable functions:
 for a bounded complex bilinear map `B` and integrable `u` and `v`,
 
 `u ⋆[B] 𝓕⁻ v = 𝓕⁻ (ξ ↦ B (𝓕 u ξ) (v ξ))`
@@ -36,6 +36,14 @@ for a bounded complex bilinear map `B` and integrable `u` and `v`,
 (`Real.convolution_fourierInv_eq`), and the datum on the right is again integrable. This is the
 form in which Fourier multipliers act on inverse Fourier transforms of integrable functions, for
 instance when a frequency cutoff is removed by subtracting a convolution.
+
+For translations along a continuous linear map,
+`MeasureTheory.Integrable.integral_smul_fourierInv_sub_clm` gives the corresponding
+Fourier–Stieltjes symbol. For an integrable line kernel `K` and integrable datum `g`,
+`MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul` identifies the directional
+multiplier along `v` by the formula
+
+`∫ t, K t • 𝓕⁻ g (x - t • v) = 𝓕⁻ (ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) x`.
 -/
 
 public section
@@ -101,31 +109,45 @@ end Bilinear
 
 end Real
 
-/-- Convolution of an inverse Fourier transform along `v` has the line symbol evaluated
-at the frequency component `⟪ξ, v⟫`. No normalization of `v` is necessary. -/
-theorem MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul
-    {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    {g : E → X} {K : ℝ → ℂ} (hK : Integrable K) (hg : Integrable g) (v x : E) :
-    (∫ t : ℝ, K t • 𝓕⁻ g (x - t • v)) = 𝓕⁻ (fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) x := by
-  let L := (innerₗ E).flip ∘ₗ LinearMap.toSpanSingleton ℝ E v
+namespace MeasureTheory.Integrable
+
+variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X]
+  [CompleteSpace X] {g : E → X}
+
+/-- Averaging translates by `A w` against a complex density multiplies the frequency
+datum by the Fourier–Stieltjes symbol for the pairing `⟪A w, ξ⟫`. -/
+theorem integral_smul_fourierInv_sub_clm
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W] [BorelSpace W]
+    {μ : Measure W} [SigmaFinite μ] {K : W → ℂ}
+    (hK : Integrable K μ) (hg : Integrable g) (A : W →L[ℝ] E) (x : E) :
+    (∫ w, K w • 𝓕⁻ g (x - A w) ∂μ) =
+      𝓕⁻ (fun ξ ↦ (∫ w, 𝐞 (-⟪A w, ξ⟫) • K w ∂μ) • g ξ) x := by
+  let L := (innerₗ E).flip ∘ₗ A.toLinearMap
   let u := fun ξ ↦ 𝐞 ⟪ξ, x⟫ • g ξ
   have hu : Integrable u := hg.fourierChar_smul (by fun_prop)
-  have hL : Continuous fun z : ℝ × E ↦ L z.1 z.2 :=
-    continuous_snd.inner (𝕜 := ℝ) (continuous_fst.smul (continuous_const (y := v)))
-  have hline (t : ℝ) : VectorFourier.fourierIntegral 𝐞 volume L.flip u t =
-      𝓕⁻ g (x - t • v) := by
+  have hL : Continuous fun z : W × E ↦ L z.1 z.2 :=
+    continuous_snd.inner (𝕜 := ℝ) (A.continuous.comp continuous_fst)
+  have hline (w : W) : VectorFourier.fourierIntegral 𝐞 volume L.flip u w =
+      𝓕⁻ g (x - A w) := by
     unfold L
     rw [VectorFourier.fourierIntegral_flip_comp, LinearMap.flip_flip,
-      LinearMap.toSpanSingleton_apply, Real.fourierInv_eq_fourier_neg, neg_sub]
-    exact TauCeti.fourier_fourierChar_smul g x (t • v)
-  have hsymbol (ξ : E) : VectorFourier.fourierIntegral 𝐞 volume L K ξ = 𝓕 K ⟪ξ, v⟫ := by
-    simp only [VectorFourier.fourierIntegral, L, LinearMap.comp_apply, LinearMap.flip_apply,
-      LinearMap.toSpanSingleton_apply, innerₗ_apply_apply, real_inner_smul_right,
-      Real.fourier_real_eq]
+      Real.fourierInv_eq_fourier_neg, neg_sub]
+    exact TauCeti.fourier_fourierChar_smul g x (A w)
   simp_rw [← hline]
   rw [← VectorFourier.integral_fourierIntegral_smul_eq_flip Real.continuous_fourierChar hL hK hu,
     Real.fourierInv_eq]
-  exact integral_congr_ae (.of_forall fun ξ ↦ by
-    simp only [hsymbol, u, Circle.smul_def]
-    exact smul_comm _ _ _)
+  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+  simp only [VectorFourier.fourierIntegral, L, LinearMap.comp_apply, LinearMap.flip_apply,
+    innerₗ_apply_apply, ContinuousLinearMap.coe_coe, real_inner_comm ξ, u, Circle.smul_def]
+  exact smul_comm _ _ _
+
+/-- Convolution of an inverse Fourier transform along `v` has the line symbol evaluated
+at the frequency component `⟪ξ, v⟫`. No normalization of `v` is necessary. -/
+theorem integral_smul_fourierInv_sub_smul {K : ℝ → ℂ}
+    (hK : Integrable K) (hg : Integrable g) (v x : E) :
+    (∫ t : ℝ, K t • 𝓕⁻ g (x - t • v)) = 𝓕⁻ (fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) x := by
+  simpa only [toSpanSingleton_apply, real_inner_smul_left, real_inner_comm v,
+    Real.fourier_real_eq] using hK.integral_smul_fourierInv_sub_clm hg (toSpanSingleton ℝ v) x
+
+end MeasureTheory.Integrable

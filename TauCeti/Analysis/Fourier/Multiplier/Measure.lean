@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Fourier.ComplexMeasure.Basic
 public import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Fourier.Multiplier.ScalarL1
 import TauCeti.Analysis.Fourier.Multiplier.Duality
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
@@ -60,30 +61,8 @@ namespace TauCeti
 on inverse transforms of integrable frequency data. -/
 theorem integral_smul_fourierInv_eq (hk : Integrable k μ) (hv : Integrable v) (x : V) :
     (∫ y, k y • 𝓕⁻ v (x - y) ∂μ) =
-      𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x := by
-  let g : V → F := fun ξ ↦ 𝐞 ⟪ξ, x⟫ • v ξ
-  have hg : Integrable g := hv.fourierChar_smul (by fun_prop)
-  have hinner (y : V) :
-      VectorFourier.fourierIntegral 𝐞 volume (innerₗ V).flip g y = 𝓕⁻ v (x - y) := by
-    simp only [VectorFourier.fourierIntegral, LinearMap.flip_apply, innerₗ_apply_apply,
-      Real.fourierInv_eq, g]
-    apply MeasureTheory.integral_congr_ae
-    filter_upwards [] with ξ
-    rw [← mul_smul, ← Real.fourierChar.map_add_eq_mul]
-    rw [inner_sub_right]
-    simp only [sub_eq_neg_add, real_inner_comm]
-  calc
-    _ = ∫ y, k y • VectorFourier.fourierIntegral 𝐞 volume (innerₗ V).flip g y ∂μ := by
-      simp_rw [hinner]
-    _ = ∫ ξ, VectorFourier.fourierIntegral 𝐞 μ (innerₗ V) k ξ • g ξ :=
-      (VectorFourier.integral_fourierIntegral_smul_eq_flip Real.continuous_fourierChar
-        (innerSL ℝ).continuous₂ hk hg).symm
-    _ = _ := by
-      simp only [VectorFourier.fourierIntegral, innerₗ_apply_apply, Real.fourierInv_eq, g,
-        Circle.smul_def]
-      apply MeasureTheory.integral_congr_ae
-      filter_upwards [] with ξ
-      exact smul_comm _ _ _
+      𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x :=
+  hk.integral_smul_fourierInv_sub_clm hv (ContinuousLinearMap.id ℝ V) x
 
 omit [CompleteSpace F] in
 /-- **Averaging over translates.** For a finite measure `μ`, the average over `y` of the translates
