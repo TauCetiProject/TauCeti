@@ -90,10 +90,9 @@ variable {M} {N : Type*} [AddCommGroup N] [Module R N]
       Ideal.primaryComponent.map I (dual g) (hI.adicCharacterEquiv N χ) := by
   apply Subtype.ext
   ext m
-  rw [adicCharacterEquiv_apply, Ideal.primaryComponent.map_apply_coe,
-    Ideal.primaryComponent.map_apply_coe]
-  rw [coe_dual_eq_opDual, opDual_apply, coe_dual_eq_opDual, opDual_apply,
-    LinearMap.restrictScalars_apply, AdicCompletion.map_of, adicCharacterEquiv_apply]
+  simp only [adicCharacterEquiv_apply, Ideal.primaryComponent.map_apply_coe,
+    coe_dual_eq_opDual, opDual_apply, LinearMap.restrictScalars_apply]
+  rw [AdicCompletion.map_of]
 
 variable (M) [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))]
 
@@ -138,8 +137,9 @@ variable {M} [∀ n : ℕ, Finite (N ⧸ (I ^ n • ⊤ : Submodule R N))]
       hI.adicCompletionEquivCharacterBidual M x (Ideal.primaryComponent.map I (dual g) χ) := by
   have h := hI.adicCharacterEquiv_map g ((hI.adicCharacterEquiv N).symm χ)
   rw [LinearEquiv.apply_symm_apply] at h
-  rw [adicCompletionEquivCharacterBidual_apply, adicCompletionEquivCharacterBidual_apply,
-    ← h, LinearEquiv.symm_apply_apply, Ideal.primaryComponent.map_apply_coe]
-  rw [coe_dual_eq_opDual, opDual_apply, LinearMap.restrictScalars_apply]
+  rw [← h]
+  simp only [adicCompletionEquivCharacterBidual_apply, LinearEquiv.symm_apply_apply,
+    Ideal.primaryComponent.map_apply_coe, coe_dual_eq_opDual, opDual_apply,
+    LinearMap.restrictScalars_apply]
 
 end Ideal.FG

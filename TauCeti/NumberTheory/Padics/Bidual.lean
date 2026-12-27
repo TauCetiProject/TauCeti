@@ -53,10 +53,10 @@ def padicCompletionEquivBidual :
 /-- Transporting a bidual value to the rational circle gives the general adic bidual
 evaluated at the corresponding primary character. -/
 theorem coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply
-    (h : (𝔭).FG)
     (x : PadicCompletion p A) (f : A →+ D) :
     ((ratCirclePrimaryEquivPadicQuotient p).symm (padicCompletionEquivBidual p A x f)).val =
-      h.adicCompletionEquivCharacterBidual A x (padicCharacterEquiv p A f) := by
+      Ideal.FG.adicCompletionEquivCharacterBidual (I := 𝔭) (Submodule.fg_span_singleton _)
+        A x (padicCharacterEquiv p A f) := by
   simp [padicCompletionEquivBidual, AddEquiv.addMonoidHomCongrLeft_apply]
 
 /-- The completion map corresponds to evaluation on all characters. -/
@@ -65,7 +65,7 @@ theorem coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_a
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
-  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,
+  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A,
     h.adicCompletionEquivCharacterBidual_of A x, padicCharacterEquiv_apply]
 
 /-- A character killed by `p ^ n` reads just the `n`th residue of the completed element. -/
@@ -74,14 +74,16 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
     (ha : AdicCompletion.eval 𝔭 A n x = Submodule.Quotient.mk a) :
     padicCompletionEquivBidual p A x f = f a := by
   let h : (𝔭).FG := Submodule.fg_span_singleton _
+  have hkill : p ^ n • padicCharacterEquiv p A f = 0 := by
+    rw [← map_nsmul, hf, map_zero]
   have hχ : (padicCharacterEquiv p A f).val ∈
       Submodule.torsionBySet ℤ (CharacterModule A) ↑(𝔭 ^ n) := by
-    rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
-      Submodule.mem_torsionBy_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ,
-      ← Submodule.coe_smul_of_tower, ← map_nsmul, hf, map_zero, Submodule.coe_zero]
+    simp only [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
+      Submodule.mem_torsionBy_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ]
+    exact congrArg Subtype.val hkill
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
-  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,
+  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A,
     h.adicCompletionEquivCharacterBidual_apply_of_eval_eq A x _ hχ ha,
     padicCharacterEquiv_apply]
 
@@ -107,8 +109,8 @@ variable {A} {B : Type*} [AddCommGroup B] [Module.Finite ℤ B]
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
-  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p B h,
-    coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,
+  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p B,
+    coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A,
     h.adicCompletionEquivCharacterBidual_map,
     padicCharacterEquiv_comp]
 
