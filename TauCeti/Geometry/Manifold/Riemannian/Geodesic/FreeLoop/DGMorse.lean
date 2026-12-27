@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region
+public import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Morse
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Sublevel
+public import TauCeti.Topology.Connected.SublevelSaturated
 import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.ModelTransport
-import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.PathComponent
 
