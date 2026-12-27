@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Finite filtrations with projective graded pieces
