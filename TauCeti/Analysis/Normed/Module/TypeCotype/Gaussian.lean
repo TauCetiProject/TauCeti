@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Sixfold
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Symmetric
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.Normed.Module.TypeCotype.Comparison
 import TauCeti.Probability.RandomSums.Gaussian.Moments
 
 /-!
@@ -27,9 +28,9 @@ The same factor compares the optimal cotype constants.
 * `TauCeti.TypeCotype.cot_le_sqrt_log_mul_of_isStandardGaussianLaw` bounds unit cotype by
   Gaussian cotype. For the reverse comparison see `TauCeti.TypeCotype.eLpNorm_mul_cot_le_cot`.
 
-The threshold comparison `TauCeti.TypeCotype.lawNorm_le_add_excess_mul_of_sixfold` charges the
-cotype constant only to the excess above a cutoff. The Gaussian excess has exponentially smaller
-moments, so a cutoff proportional to `√(q log (80 √q C))` suffices.
+The first bound is the comparison for general symmetric laws
+`TauCeti.TypeCotype.lawNorm_le_six_mul_eLpNorm_mul_of_cot_le`, evaluated with the Gaussian moment
+bound `‖g‖ₚ ≤ √(p - 1)` for `p ≥ 2`.
 
 ## References
 
@@ -47,41 +48,21 @@ namespace TauCeti.TypeCotype
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {g u : Measure 𝕜} [IsProbabilityMeasure u] {q : ℝ} {C : ℝ≥0}
 
-/-- Splitting a Gaussian sum at `t` costs `t` for the bounded part and an exponentially
-decaying multiple of the Gaussian cotype bound for the excess. -/
-theorem lawNorm_le_add_exp_mul_of_isStandardGaussianLaw (hg : IsStandardGaussianLaw g)
-    (hu : IsUnitLaw u) (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C)
-    (x : ι → E) {t : ℝ} (ht : 0 ≤ t) :
-    lawNorm g (.ofReal q) x ≤
-      ENNReal.ofReal (t + 144 * C * q * exp (-t ^ 2 / (12 * q))) * lawNorm u (.ofReal q) x := by
-  have := hg.isProbabilityMeasure
-  have hM : eLpNorm id (.ofReal (6 * q)) g ≤ ENNReal.ofReal √(6 * q) :=
-    (hg.eLpNorm_id_le_sqrt_sub_one (by linarith)).trans
-      (ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (by linarith)))
-  have he : eLpNorm (fun z ↦ max (‖z‖ - t) 0) (.ofReal (6 * q)) g ≤
-      ENNReal.ofReal (exp (-t ^ 2 / (12 * q)) * √(6 * q)) := by
-    rw [ENNReal.ofReal_mul (exp_nonneg _), show 12 * q = 2 * (6 * q) by ring]
-    exact (hg.eLpNorm_excess_le (by positivity) ht).trans (mul_le_mul' le_rfl hM)
-  refine (lawNorm_le_add_excess_mul_of_sixfold hg.symmetricLaw hu hq
-    (hg.memLp_id ENNReal.ofReal_ne_top) hC x ht).trans (mul_le_mul' ?_ le_rfl)
-  rw [ENNReal.ofReal_add ht (by positivity)]
-  refine add_le_add le_rfl ((mul_le_mul' (mul_le_mul' le_rfl hM) he).trans_eq ?_)
-  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  linear_combination 24 * C * exp (-t ^ 2 / (12 * q)) * sq_sqrt (by positivity : 0 ≤ 6 * q)
+/-- The Gaussian moment of order `9q / 2` is at most `5 / 2 √q`. This turns the logarithm in the
+comparison for general symmetric laws into `log (80 √q C)`. -/
+private theorem eLpNorm_id_le_five_halves_mul_sqrt (hg : IsStandardGaussianLaw g) (hq : 1 ≤ q) :
+    eLpNorm id (.ofReal (9 * q / 2)) g ≤ ENNReal.ofReal (5 / 2 * √q) := by
+  refine (hg.eLpNorm_id_le_sqrt_sub_one (by linarith)).trans (ENNReal.ofReal_le_ofReal ?_)
+  rw [Real.sqrt_le_iff]
+  exact ⟨by positivity, by rw [mul_pow, sq_sqrt (by linarith)]; linarith⟩
 
 private theorem one_le_log_of_cot_gaussian_le [Nontrivial E] (hg : IsStandardGaussianLaw g)
     (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C) :
     1 ≤ log (80 * √q * C) := by
   have := hg.isProbabilityMeasure
-  have hq₀ : 0 < q := by linarith
-  have hm : eLpNorm id (.ofReal q) g ≤ ENNReal.ofReal (3 * √q) := by
-    refine (eLpNorm_le_eLpNorm_of_exponent_le
-      (ENNReal.ofReal_le_ofReal (by linarith : q ≤ 6 * q))).trans
-      ((hg.eLpNorm_id_le_sqrt_sub_one (by linarith)).trans (ENNReal.ofReal_le_ofReal ?_))
-    rw [Real.sqrt_le_iff]
-    exact ⟨by positivity, by rw [mul_pow, sq_sqrt hq₀.le]; linarith⟩
+  have hm := (eLpNorm_le_eLpNorm_of_exponent_le
+    (ENNReal.ofReal_le_ofReal (by linarith : q ≤ 9 * q / 2))).trans
+      (eLpNorm_id_le_five_halves_mul_sqrt hg hq)
   have hq' : ENNReal.ofReal q ≠ 0 := by positivity
   have hi := (ENNReal.inv_le_inv.mpr hm).trans ((inv_eLpNorm_le_cot hq').trans hC)
   rw [← one_div, ENNReal.div_le_iff_le_mul (Or.inl (by positivity))
@@ -89,30 +70,6 @@ private theorem one_le_log_of_cot_gaussian_le [Nontrivial E] (hg : IsStandardGau
     ← ENNReal.ofReal_mul C.coe_nonneg, ENNReal.one_le_ofReal] at hi
   have h : exp 1 ≤ 80 * √q * C := by nlinarith [exp_one_lt_three]
   exact (Real.le_log_iff_exp_le ((exp_pos _).trans_le h)).mpr h
-
-private theorem gaussian_cutoff_le (hq : 1 ≤ q) (h : 1 ≤ log (80 * √q * C)) :
-    let b := √(q * log (80 * √q * C))
-    6 * b + 144 * C * q * exp (-(6 * b) ^ 2 / (12 * q)) ≤ 12 * b := by
-  let L := 80 * √q * C
-  have hq₀ : 0 < q := by linarith
-  have hlog : 1 ≤ log L := h
-  have hL : 0 < L := zero_lt_one.trans
-    ((Real.log_pos_iff (by unfold L; positivity)).mp (zero_lt_one.trans_le hlog))
-  have hb : √q ≤ √(q * log L) := sqrt_le_sqrt (le_mul_of_one_le_right hq₀.le h)
-  have he : exp (-(6 * √(q * log L)) ^ 2 / (12 * q)) ≤ L⁻¹ := by
-    have hlog₀ : 0 ≤ log L := zero_le_one.trans hlog
-    rw [← show exp (-log L) = L⁻¹ by rw [Real.exp_neg, Real.exp_log hL],
-      Real.exp_le_exp, mul_pow, sq_sqrt (by positivity), div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hq₀.le hlog₀]
-  have he' : 144 * C * q * exp (-(6 * √(q * log L)) ^ 2 / (12 * q)) ≤ 6 * √q := by
-    refine (mul_le_mul_of_nonneg_left he (by positivity)).trans ?_
-    rw [← div_eq_mul_inv, div_le_iff₀ hL]
-    unfold L
-    nlinarith [mul_nonneg C.coe_nonneg hq₀.le,
-      congrArg (fun x : ℝ ↦ (C : ℝ) * x) (Real.sq_sqrt hq₀.le)]
-  dsimp only
-  unfold L at he' hb
-  linarith only [he', hb]
 
 /-- **Gaussian comparison at finite cotype.** A Gaussian cotype bound `C` at exponent and
 moment `q ≥ 1` controls Gaussian sums by unit sums at that moment with logarithmic dependence
@@ -123,10 +80,22 @@ theorem lawNorm_le_sqrt_log_mul_of_isStandardGaussianLaw (hg : IsStandardGaussia
       ENNReal.ofReal (12 * √(q * log (80 * √q * C))) * lawNorm u (.ofReal q) x := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim x 0]
-  have h := gaussian_cutoff_le hq (one_le_log_of_cot_gaussian_le hg hq hC)
-  exact (lawNorm_le_add_exp_mul_of_isStandardGaussianLaw hg hu hq hC x
-    (mul_nonneg (by norm_num) (sqrt_nonneg _))).trans
-      (mul_le_mul' (ENNReal.ofReal_le_ofReal h) le_rfl)
+  have := hg.isProbabilityMeasure
+  have hlog := one_le_log_of_cot_gaussian_le hg hq hC
+  have h := lawNorm_le_six_mul_eLpNorm_mul_of_cot_le hg.symmetricLaw hu hq
+    (eLpNorm_id_le_five_halves_mul_sqrt hg hq) hC x
+  rw [Real.coe_toNNReal _ (by positivity),
+    show 32 * (C : ℝ) * (5 / 2 * √q) = 80 * √q * C by ring] at h
+  refine h.trans (mul_le_mul' ?_ le_rfl)
+  calc 6 * eLpNorm id (.ofReal (4 * q * log (80 * √q * C))) g
+      ≤ 6 * ENNReal.ofReal √(2 ^ 2 * (q * log (80 * √q * C))) := by
+        refine mul_le_mul' le_rfl ((hg.eLpNorm_id_le_sqrt_sub_one (by nlinarith)).trans
+          (ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (by linarith))))
+    _ = _ := by
+        rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num),
+          ← ENNReal.ofReal_ofNat (n := 6), ← ENNReal.ofReal_mul (by norm_num)]
+        congr 1
+        ring
 
 /-- **Gaussian comparison at another moment.** The extra factors are the Gaussian multiplier
 from `q` to `s` and the unit multiplier from `s` to `q`. This includes moments below one. -/

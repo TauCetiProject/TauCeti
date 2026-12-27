@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.RandomizedSynthesis
 public import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulExpLtOne
-import TauCeti.Probability.RandomSums.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Excess
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
@@ -52,10 +52,7 @@ theorem HasGaussianCotype.gaussianSecondMoment_le_of_excess
     gaussianSecondMoment x ≤ 2 * t * rademacherSecondMoment x := by
   let A := (eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1)).toNNReal
   have hfin : eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1) ≠ ∞ :=
-    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (by
-      simpa only [ENNReal.ofReal_ofNat, Real.norm_eq_abs, mul_one,
-        Measure.isStandardGaussianLaw_gaussianReal.eLpNorm_id_two] using
-          Measure.isStandardGaussianLaw_gaussianReal.eLpNorm_excess_le two_pos ht)
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (Probability.eLpNorm_excess_gaussianReal_two_le ht)
   have hA (i : ι) : eLpNorm (fun z : ι → ℝ ↦ max (|z i| - t) 0) 2
       (Measure.pi fun _ ↦ gaussianReal 0 1) ≤ A := by
     rw [ENNReal.coe_toNNReal hfin]
@@ -103,12 +100,7 @@ theorem HasGaussianCotype.gaussianSecondMoment_le_sqrt_log
     calc
       _ ≤ C * ENNReal.ofReal
           (Real.exp (-(2 * Real.sqrt (Real.log (2 * C))) ^ 2 / 4)) :=
-        mul_le_mul' le_rfl (by
-          simpa only [ENNReal.ofReal_ofNat, Real.norm_eq_abs, mul_one,
-            Measure.isStandardGaussianLaw_gaussianReal.eLpNorm_id_two,
-            show (2 : ℝ) * 2 = 4 by norm_num] using
-              Measure.isStandardGaussianLaw_gaussianReal.eLpNorm_excess_le two_pos
-                (t := 2 * Real.sqrt (Real.log (2 * C))) (by positivity))
+        mul_le_mul' le_rfl (Probability.eLpNorm_excess_gaussianReal_two_le (by positivity))
       _ ≤ _ := by
         rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
         simpa only [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2),
