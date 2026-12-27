@@ -57,9 +57,9 @@ theorem sphericalCategory_iff [CommSemiring R] {P : FSymbols R N} (h : P.IsDuali
     refine ⟨fun hrs ↦ Units.ext (hS.injective_algebraMap_end_tensorUnit a (End.ext ?_)),
       fun hrs ↦ by rw [hrs]⟩
     rwa [End.algebraMap_asHom, End.algebraMap_asHom]
-  rw [h.leftDim_eq_smul φ hS hP, h.rightDim_eq_smul φ hS hP, hsmul, inv_eq_iff_mul_eq_one,
-    eq_div_iff_mul_eq', mul_mul_mul_comm, ← sq, ← div_eq_mul_inv, mul_div_assoc', div_eq_one,
-    mul_comm]
+  rw [h.leftDim_eq_smul φ hS hP, h.rightDim_eq_smul φ hS hP, hsmul]
+  rw [eq_mul_inv_iff_mul_eq, inv_mul_eq_iff_eq_mul, eq_div_iff_mul_eq']
+  simp only [sq, mul_comm, mul_left_comm, eq_comm]
 
 /-- **Spherical structures on the model of F-symbols.** The pivotal structure with scalars `t` is
 spherical if and only if `t_a² = s_a / s_ā` for every label `a`. -/

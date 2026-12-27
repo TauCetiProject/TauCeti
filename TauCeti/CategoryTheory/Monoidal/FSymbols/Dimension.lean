@@ -64,8 +64,8 @@ private theorem coevaluation_comp_doubleDualIso_hom (a : ι) :
     η_ (S a) (S a)ᘁ ≫ (h.doubleDualIso φ hS hP a).hom ▷ (S a)ᘁ ≫
       ε_ ((S a)ᘁ : C) (((S a)ᘁ : C)ᘁ : C) = (↑(h.scalar a)⁻¹ : R) • 𝟙 (𝟙_ C) := by
   rw [doubleDualIso_hom, doubleRightMate_eq, rightMate_comp_evaluation,
-    coevaluation_comp_rightMate_assoc, id_whiskerRight, Category.id_comp]
-  exact h.pairing_coevaluation_comp_evaluation φ hS hP rfl (h.involutive a)
+    coevaluation_comp_rightMate_assoc]
+  simpa using h.pairing_coevaluation_comp_evaluation φ hS hP rfl (h.involutive a)
 
 /-- The loop of `(S a)ᘁ` and `S a` through the inverse of `doubleDualIso` has the value
 `s_ā⁻¹`. -/
@@ -73,8 +73,8 @@ private theorem coevaluation_comp_doubleDualIso_inv (a : ι) :
     η_ ((S a)ᘁ : C) (((S a)ᘁ : C)ᘁ : C) ≫ (S a)ᘁ ◁ (h.doubleDualIso φ hS hP a).inv ≫
       ε_ (S a) (S a)ᘁ = (↑(h.scalar (bar a))⁻¹ : R) • 𝟙 (𝟙_ C) := by
   rw [doubleDualIso_inv, doubleRightMate_eq, coevaluation_comp_rightMate_assoc,
-    rightMate_comp_evaluation, whiskerLeft_id, Category.id_comp]
-  exact h.pairing_coevaluation_comp_evaluation φ hS hP (h.involutive a) rfl
+    rightMate_comp_evaluation]
+  simpa using h.pairing_coevaluation_comp_evaluation φ hS hP (h.involutive a) rfl
 
 end RightRigidCategory
 
@@ -84,9 +84,8 @@ variable [RigidCategory C] [Q : PivotalCategory C]
 theorem rightDim_eq_smul (a : ι) :
     rightDim (S a) =
       (↑((h.pivotalEquiv φ hS hP Q).val a * (h.scalar a)⁻¹) : R) • 𝟙 (𝟙_ C) := by
-  rw [← rightTrace_id, rightTrace_eq_pivotalIsoApp, id_whiskerRight, Category.id_comp,
-    h.pivotalIsoApp_hom_eq_smul φ hS hP Q a, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
-    Linear.comp_smul, h.coevaluation_comp_doubleDualIso_hom φ hS hP, smul_smul, Units.val_mul]
+  rw [← rightTrace_id, rightTrace_eq_pivotalIsoApp, h.pivotalIsoApp_hom_eq_smul φ hS hP]
+  simp [h.coevaluation_comp_doubleDualIso_hom φ hS hP, smul_smul]
 
 /-- **The left dimension of a simple object** is `(t_a s_ā)⁻¹`. -/
 theorem leftDim_eq_smul (a : ι) :
@@ -94,12 +93,10 @@ theorem leftDim_eq_smul (a : ι) :
       (↑((h.pivotalEquiv φ hS hP Q).val a * h.scalar (bar a))⁻¹ : R) • 𝟙 (𝟙_ C) := by
   have hinv : (pivotalIsoApp (S a)).inv = (↑((h.pivotalEquiv φ hS hP Q).val a)⁻¹ : R) •
       (h.doubleDualIso φ hS hP a).inv := by
-    rw [← cancel_epi (pivotalIsoApp (S a)).hom, Iso.hom_inv_id,
-      h.pivotalIsoApp_hom_eq_smul φ hS hP Q a, Linear.smul_comp, Linear.comp_smul, smul_smul,
-      Units.mul_inv, one_smul, Iso.hom_inv_id]
-  rw [← leftTrace_id, leftTrace_eq_pivotalIsoApp, whiskerLeft_id, Category.id_comp, hinv,
-    MonoidalLinear.whiskerLeft_smul, Linear.smul_comp, Linear.comp_smul,
-    h.coevaluation_comp_doubleDualIso_inv φ hS hP, smul_smul, mul_inv, Units.val_mul]
+    rw [← cancel_epi (pivotalIsoApp (S a)).hom, Iso.hom_inv_id, h.pivotalIsoApp_hom_eq_smul φ hS hP]
+    simp [smul_smul]
+  rw [← leftTrace_id, leftTrace_eq_pivotalIsoApp, hinv]
+  simp [h.coevaluation_comp_doubleDualIso_inv φ hS hP, smul_smul, mul_comm]
 
 end FusionBasis
 

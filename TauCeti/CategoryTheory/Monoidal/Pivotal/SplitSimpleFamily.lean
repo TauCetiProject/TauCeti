@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.ScalarTrace
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
 
 /-!
 # Pivotal structures and split simple families
