@@ -425,7 +425,6 @@ section Applied
 variable (k : Type u) [CommRing k]
 
 /-- The identity `k(X) ⟶ X` acts as the identity on classes of `X`. -/
-@[simp]
 theorem singularHomologyMapOfGeneratedBy_counit_apply (X : TopCat.{u}) (n : ℕ)
     (x : ((singularChains k).obj X).homology n) :
     singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G
@@ -434,7 +433,6 @@ theorem singularHomologyMapOfGeneratedBy_counit_apply (X : TopCat.{u}) (n : ℕ)
 
 /-- For a map `f` that is continuous on `X`, the map induced on classes by `k(X) ⟶ X ⟶ Y` is
 `f_*`. -/
-@[simp]
 theorem singularHomologyMapOfGeneratedBy_counit_comp_apply {X Y : TopCat.{u}} (f : X ⟶ Y) (n : ℕ)
     (x : ((singularChains k).obj X).homology n) :
     singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G
