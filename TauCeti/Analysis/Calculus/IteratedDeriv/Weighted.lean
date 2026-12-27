@@ -15,9 +15,6 @@ For a weight `w : 𝕜 → 𝕜`, this file treats the iterates of the first-ord
 `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`. Classical derivative formulas for hypergeometric functions
 are stated with the weights `w x = x` and `w x = 1 - x`.
 
-The agreement and tower proofs are transferred from `TauCeti.Analysis.Calculus.IteratedDeriv.Basic`
-and generalized from the identity weight to an arbitrary weight.
-
 ## Main results
 
 * `Set.EqOn.iterate_smul_deriv_smul_of_isOpen`: the iterates of
@@ -31,6 +28,8 @@ and generalized from the identity weight to an arbitrary weight.
 * `TauCeti.iterate_weight_mul_deriv_mul_const_mul` gives the pointwise field-valued formula.
 -/
 
+-- The agreement and tower proofs generalize the identity-weight proofs from
+-- TauCeti.Analysis.Calculus.IteratedDeriv.Basic at revision 5d07c806703.
 public section
 
 open scoped Topology
