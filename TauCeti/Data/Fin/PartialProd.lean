@@ -27,11 +27,23 @@ index.
 * `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
   partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
   step multiplies by (adds) the corresponding value of `f`.
+* `Fin.eq_partialProd_iff`, `Fin.eq_partialSum_iff`: a tuple is the tuple of partial products (sums)
+  of `f` exactly when it starts at `1` (`0`) and its `i`-th step multiplies by (adds) `f i` on the
+  right, in any monoid.
+* `Fin.partialProd_succ_div_partialProd_castSucc`, `Fin.partialSum_succ_sub_partialSum_castSucc`:
+  in a commutative group, the quotient (difference) of consecutive partial products (sums) is the
+  corresponding entry.
 * `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
   monoid is its first entry.
 * `Fin.cons_one_partialProd_succ`, `Fin.partialProd_inv_cons_one_mul`: a tuple with `1` in front
   as the tuple of partial products of its successive quotients (`Fin.cons_zero_partialSum_succ`,
   `Fin.partialSum_neg_cons_zero_add` for sums and differences).
+* `Fin.partialProd_fin_zero`, `Fin.partialSum_fin_zero`: the partial products (sums) of the empty
+  tuple are constantly `1` (`0`).
+* `Fin.partialProd_snoc`, `Fin.partialSum_snoc`: appending an entry to a tuple appends one partial
+  product (sum).
+* `Fin.partialProd_eq_prod_range`, `Fin.partialSum_eq_sum_range`: the partial products (sums) of
+  the first terms of a sequence are products (sums) over `Finset.range`.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
   are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
@@ -56,6 +68,27 @@ public section
 
 namespace Fin
 
+/-- A tuple `p` is the tuple of partial products of `f` exactly when it starts at `1` and each
+successive term is the previous one times the corresponding entry of `f`. -/
+@[to_additive /-- A tuple `p` is the tuple of partial sums of `f` exactly when it starts at `0` and
+each successive term is the previous one plus the corresponding entry of `f`. -/]
+theorem eq_partialProd_iff {M : Type*} [Monoid M] {n : ℕ} {p : Fin (n + 1) → M} {f : Fin n → M} :
+    p = partialProd f ↔ p 0 = 1 ∧ ∀ i : Fin n, p i.succ = p i.castSucc * f i := by
+  refine ⟨?_, fun ⟨h0, hs⟩ ↦ funext fun i ↦ ?_⟩
+  · rintro rfl
+    exact ⟨partialProd_zero f, partialProd_succ f⟩
+  · induction i using Fin.induction with
+    | zero => rw [h0, partialProd_zero]
+    | succ i ih => rw [hs, ih, partialProd_succ]
+
+/-- In a commutative group, the quotient of consecutive partial products of a tuple is its
+corresponding entry. -/
+@[to_additive (attr := simp) /-- In a commutative additive group, the difference of consecutive
+partial sums of a tuple is its corresponding entry. -/]
+theorem partialProd_succ_div_partialProd_castSucc {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G)
+    (i : Fin n) : partialProd f i.succ / partialProd f i.castSucc = f i := by
+  rw [partialProd_succ, mul_div_cancel_left]
+
 /-- The partial products of a constant tuple are the powers of its value. -/
 @[to_additive (attr := simp) /-- The partial sums of a constant tuple are the multiples of its
 value. -/]
@@ -64,6 +97,36 @@ theorem partialProd_const {M : Type*} [Monoid M] {n : ℕ} (x : M) (i : Fin (n +
   induction i using Fin.induction with
   | zero => simp
   | succ i ih => rw [partialProd_succ, ih, val_castSucc, val_succ, pow_succ]
+
+/-- The only partial product of the empty tuple is the empty product. -/
+@[to_additive (attr := simp) /-- The only partial sum of the empty tuple is the empty sum. -/]
+theorem partialProd_fin_zero {M : Type*} [Monoid M] (f : Fin 0 → M) : partialProd f = 1 := by
+  ext i
+  simp [fin_one_eq_zero i]
+
+/-- The partial products of a tuple with one more entry appended are those of the tuple, followed
+by the product of the last of them with the new entry. -/
+@[to_additive (attr := simp) /-- The partial sums of a tuple with one more entry appended are
+those of the tuple, followed by the sum of the last of them and the new entry. -/]
+theorem partialProd_snoc {M : Type*} [Monoid M] {n : ℕ} (f : Fin n → M) (x : M) :
+    partialProd (snoc f x : Fin (n + 1) → M) =
+      snoc (partialProd f) (partialProd f (last n) * x) := by
+  have hinit (i : Fin (n + 1)) :
+      partialProd (snoc f x : Fin (n + 1) → M) i.castSucc = partialProd f i := by
+    rw [← partialProd_init, init_snoc]
+  refine funext fun i ↦ lastCases ?_ (fun i ↦ ?_) i
+  · rw [snoc_last, ← succ_last, partialProd_succ, hinit, snoc_last]
+  · rw [snoc_castSucc, hinit]
+
+/-- The partial products of the first `n` terms of a sequence are the products over
+`Finset.range`. -/
+@[to_additive /-- The partial sums of the first `n` terms of a sequence are the sums over
+`Finset.range`. -/]
+theorem partialProd_eq_prod_range {M : Type*} [CommMonoid M] {n : ℕ} (f : ℕ → M)
+    (i : Fin (n + 1)) : partialProd (fun j : Fin n ↦ f j) i = ∏ j ∈ Finset.range i, f j := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [partialProd_succ, ih, val_succ, Finset.prod_range_succ, val_castSucc]
 
 /-- The final partial product is the ordered product of all the entries. -/
 @[to_additive /-- The final partial sum is the ordered sum of all the entries. -/]

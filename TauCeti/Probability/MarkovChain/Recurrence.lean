@@ -16,38 +16,40 @@ import TauCeti.Probability.Process.HittingTime.Basic
 /-!
 # Recurrence and communicating classes
 
-A state of a Markov kernel is recurrent if the chain started there returns at a positive
-time almost surely, and transient otherwise. Recurrence is equivalent to divergence of
-the diagonal Green function, to almost surely infinitely many positive-time visits from the
-state, and to an infinite mean number of such visits; in particular a transient state is
-revisited finitely often on average. Recurrence is constant on communicating classes, and implies
-strictly positive period (`ProbabilityTheory.Kernel.IsRecurrent.period_pos`) without measurable
-singletons. The mean
-return time is the extended nonnegative expectation of the first return time; it is at least one,
-is exactly one at a state the chain stays at for one step almost surely, equals the sum of the
-pre-return tail probabilities when singletons are measurable, and is infinite at a transient
-state. A measurable state-space map intertwining two Markov kernels
-projects recurrence and bounds the target mean return time from above whenever target singletons
-are measurable.
+A state of a Markov kernel is recurrent if the chain started there returns at a positive time almost
+surely, and transient otherwise. This reading, like that of the mean return time below, is for
+measurable singletons: in general the definitions use the outer measure of the event of return and
+the lower integral of the return time. Recurrence is equivalent to divergence of the diagonal Green
+function, to almost surely infinitely many positive-time visits from the state, and to an infinite
+mean number of such visits; in particular a transient state is revisited finitely often on average.
+Recurrence is constant on communicating classes, and implies strictly positive period
+(`ProbabilityTheory.Kernel.IsRecurrent.period_pos`) without measurable singletons. The mean return
+time is the extended nonnegative expectation of the first return time; it is at least one, is
+exactly one at a state the chain stays at for one step almost surely, equals the sum of the
+pre-return tail probabilities when singletons are measurable, and is infinite at a transient state.
+A measurable state-space map intertwining two Markov kernels projects recurrence and bounds the
+target mean return time from above whenever target singletons are measurable.
 
 Every state reachable from a recurrent state is recurrent and hits the original state
 almost surely. Consequently a recurrent communicating class is closed. In an irreducible
 chain with a recurrent state, every state is hit almost surely from every initial law, and almost
 every path visits every state infinitely often; countability of the state space follows from
-irreducibility with measurable singletons. These results
+irreducibility with measurable singletons. In an irreducible chain with a transient state, almost
+every path from every initial law is in each finite set only finitely often
+(`ProbabilityTheory.Kernel.IsTransient.ae_forall_finite_setOf_mem`). These results
 supply the state-classification input to coupling arguments.
 
 On a finite nonempty state space some state is recurrent: the chain spends its infinitely many
 time steps among finitely many states, so some diagonal Green function diverges. Hence every
 state of a finite irreducible chain is recurrent.
 
-As checks on the definitions, for a deterministic kernel `deterministic f hf` the first positive
-return time to `x` is almost surely `Function.minimalPeriod f x` on `Function.periodicPts f` and
-`⊤` off it, the mean return time is `Function.minimalPeriod f x` on `Function.periodicPts f` and
-`∞` off it, and recurrence (respectively transience) coincides with membership (respectively
-non-membership) in `Function.periodicPts f`; for a constant point-mass kernel `const S (dirac a)`
-the mean return time is `1` at `a` and `∞` away from `a`, distinguishing positive return times
-from time-zero entrance.
+As checks on the definitions, when singletons are measurable, for a deterministic kernel
+`deterministic f hf` the first positive return time to `x` is almost surely
+`Function.minimalPeriod f x` on `Function.periodicPts f` and `⊤` off it, the mean return time is
+`Function.minimalPeriod f x` on `Function.periodicPts f` and `∞` off it, and recurrence
+(respectively transience) coincides with membership (respectively non-membership) in
+`Function.periodicPts f`; for a constant point-mass kernel `const S (dirac a)` the mean return time
+is `1` at `a` and `∞` away from `a`, distinguishing positive return times from time-zero entrance.
 
 The first entrance and first return use `hittingAfter` starting at zero and one,
 respectively. The class-property and hitting results need only measurable singletons;
@@ -70,7 +72,9 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [MeasurableSpace S]
   {κ : Kernel S S} [IsMarkovKernel κ] {x y : S}
 
-/-- A state is recurrent if the chain started there returns at a positive time almost surely. -/
+/-- A state is recurrent if the chain started there returns at a positive time almost surely. This
+is the meaning when `{x}` is measurable; in general the definition asks that the event of return
+have outer measure `1`. -/
 def IsRecurrent (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : Prop :=
   markovChainLaw (Measure.dirac x) κ
     {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} = 1
@@ -91,7 +95,8 @@ theorem isRecurrent_congr {κ η : Kernel S S} [IsMarkovKernel κ] [IsMarkovKern
 def IsTransient (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : Prop :=
   ¬ κ.IsRecurrent x
 
-/-- Transience is the failure of almost-sure return. -/
+/-- Transience is the failure of recurrence; for measurable `{x}` this is the failure of almost-sure
+return. -/
 theorem isTransient_iff : κ.IsTransient x ↔ ¬ κ.IsRecurrent x := Iff.rfl
 
 /-- Congruence in the kernel argument of `Kernel.IsTransient`. -/
@@ -101,7 +106,8 @@ theorem isTransient_congr {κ η : Kernel S S} [IsMarkovKernel κ] [IsMarkovKern
   subst h
   rfl
 
-/-- The return probability of a transient state is strictly less than one. -/
+/-- A state is transient exactly when the event of return has measure strictly less than one. For
+measurable `{x}` this measure is the return probability; in general it is an outer measure. -/
 theorem isTransient_iff_return_probability_lt_one : κ.IsTransient x ↔
     markovChainLaw (Measure.dirac x) κ
       {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} < 1 := by
@@ -110,8 +116,8 @@ theorem isTransient_iff_return_probability_lt_one : κ.IsTransient x ↔
 
 /-- The mean return time `m_x = 𝔼_x[T_x⁺]` of a state: the expected first return time at a
 positive time of the chain started at `x`, as an extended nonnegative integral. A missing return
-counts as infinity, so `m_x = ∞` as soon as the chain fails to return with positive
-probability. -/
+counts as infinity, so, for measurable `{x}`, `m_x = ∞` as soon as the chain fails to return with
+positive probability. -/
 noncomputable def meanReturnTime (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : ℝ≥0∞ :=
   ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {x} 1)
     ∂markovChainLaw (Measure.dirac x) κ
@@ -164,8 +170,9 @@ theorem meanReturnTime_ne_zero (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
     κ.meanReturnTime x ≠ 0 :=
   (κ.meanReturnTime_pos x).ne'
 
-/-- **A transient state has infinite mean return time.** The chain started there fails to return
-with positive probability, and the first return time is infinite on that event. -/
+/-- **A transient state has infinite mean return time.** The paths that never return contain a
+measurable event of positive probability, and the first return time is infinite on that event.
+Measurability of `{x}` is not needed. -/
 theorem IsTransient.meanReturnTime_eq_top (hx : κ.IsTransient x) : κ.meanReturnTime x = ∞ := by
   set μ := markovChainLaw (Measure.dirac x) κ
   set A := {ω : ℕ → S | Function.hittingAfter ω {x} 1 ≠ ⊤}
@@ -254,7 +261,8 @@ theorem meanReturnTime_le_of_map_eq {γ : Type*} [MeasurableSpace γ] [Measurabl
 variable [MeasurableSingletonClass S]
 
 omit [MeasurableSingletonClass S] in
-/-- Finite extended mean return time implies almost-sure return. -/
+/-- A state with finite extended mean return time is recurrent; for measurable `{x}` this means
+almost-sure return. -/
 theorem isRecurrent_of_meanReturnTime_ne_top (h : κ.meanReturnTime x ≠ ∞) :
     κ.IsRecurrent x := by
   by_contra hx
@@ -450,6 +458,15 @@ theorem IsRecurrent.ae_forall_infinite_setOf_eq [IsIrreducible Measure.count κ]
     Measure.ae_infinite_setOf_eq_of_hittingAfter_ne_top (Measure.dirac w) κ
       ((isRecurrent_iff_isRecurrent x y).mp hx)] with ω hH hω
   exact hω hH
+
+/-- In an irreducible chain with a transient state, from any initial measure, almost every path is
+in each finite set only finitely often. -/
+theorem IsTransient.ae_forall_finite_setOf_mem [IsIrreducible Measure.count κ]
+    (hx : κ.IsTransient x) (ν : Measure S) :
+    ∀ᵐ ω ∂markovChainLaw ν κ, ∀ F : Finset S, {n | ω n ∈ F}.Finite := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  exact ae_all_iff.2 fun F => Measure.ae_finite_setOf_mem_markovChainLaw ν κ F.finite_toSet
+    fun y _ => isTransient_iff_return_probability_lt_one.1 ((isTransient_iff_isTransient x y).1 hx)
 
 section Finite
 

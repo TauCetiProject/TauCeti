@@ -41,7 +41,8 @@ of closed subgroups against a geometric radical.
   is a localization of `H` at an idempotent.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isReduced_identityComponent`: the identity component of a
   reduced group is reduced.
-* `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentSpec`: its affine group scheme.
+* `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentSpec`: its affine group scheme, the Hopf
+  spectrum of its coordinate algebra (`identityComponentSpec_eq_hopfSpec`).
 * `TauCeti.FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponentSpec`: geometric
   connectedness of its structural morphism.
 * `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentSpecι`: the canonical closed immersion into
@@ -172,6 +173,13 @@ noncomputable def identityComponentSpec
     Grp (Over (Spec (CommRingCat.of k))) :=
   CommHopfAlgCat.quotientSpec H.obj
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
+
+/-- The identity-component affine group scheme is the Hopf spectrum of the identity-component
+coordinate Hopf algebra. -/
+theorem identityComponentSpec_eq_hopfSpec (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    identityComponentSpec H =
+      (hopfSpec (CommRingCat.of k)).obj (op (identityComponent H).obj) :=
+  (rfl)
 
 /-- The structural morphism of the identity-component affine group scheme is geometrically
 connected. -/
