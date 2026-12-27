@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import TauCeti.Analysis.Convex.Jensen
+import TauCeti.Analysis.Convex.Jensen.Basic
 import TauCeti.Probability.StrongLaw
 
 /-!
