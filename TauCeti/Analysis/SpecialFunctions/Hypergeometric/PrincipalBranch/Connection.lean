@@ -91,15 +91,6 @@ private theorem tendsto_regularizedGaussHGFun_one_sub (a b c : ℂ) :
     (hasDerivAt_regularizedGaussHGFun_one_sub a b c (by simp)).continuousAt
   simpa [ContinuousAt] using h
 
-/-- The factor `(1 - z) ^ s` vanishes at `z = 1` for `0 < re s`. -/
-private theorem tendsto_one_sub_cpow {s : ℂ} (hs : 0 < s.re) :
-    Tendsto (fun z : ℂ => (1 - z) ^ s) (𝓝 1) (𝓝 0) := by
-  have h : ContinuousAt (fun w : ℂ => w ^ s) (1 - 1) :=
-    continuousAt_cpow_const_of_re_pos (by simp) hs
-  have hs₀ : s ≠ 0 := fun h => by simp [h] at hs
-  have h' := h.comp (f := fun z : ℂ => 1 - z) (continuousAt_const.sub continuousAt_id)
-  simpa [ContinuousAt, Function.comp_def, zero_cpow hs₀] using h'
-
 /-- The lens where both unit disks about `0` and `1` overlap. -/
 private noncomputable abbrev lens : Set ℂ := Metric.ball 0 1 ∩ Metric.ball 1 1
 
@@ -129,15 +120,17 @@ private theorem IsConnection.left {A B : ℂ} (h : IsConnection a b c A B)
   have hF := tendsto_regularizedGaussHGFun_nhdsWithin_ball_one (a := a) (b := b) (c := c)
     (by simp only [sub_re, add_re] at h₀ ⊢; linarith)
   rw [← nhdsWithin_lens] at hF
+  have h1z : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 0) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub (tendsto_id (α := ℂ) (x := 𝓝 1))
   have hR := (((tendsto_regularizedGaussHGFun_one_sub a b (a + b - c + 1)).const_mul A).add
-    (((tendsto_one_sub_cpow h₀).mul
+    ((((tendsto_cpow_nhds_zero h₀).comp h1z).mul
       (tendsto_regularizedGaussHGFun_one_sub (c - a) (c - b) (c - a - b + 1))).const_mul
         B)).mono_left (nhdsWithin_le_nhds (s := lens))
   have hparam : a + b - c + 1 = 1 - (c - a - b) := by ring
   rw [zero_mul, mul_zero, add_zero, hparam] at hR
   refine tendsto_nhds_unique (hR.congr' ?_) hF
   filter_upwards [self_mem_nhdsWithin] with z hz
-  rw [h z hz, hparam]
+  rw [h z hz, hparam, Function.comp_apply]
 
 /-- The derivative of the representation, multiplied by `(1 - z) ^ (1 - (c - a - b))`. -/
 private theorem IsConnection.deriv {A B : ℂ} (h : IsConnection a b c A B) (hz : z ∈ lens) :
@@ -180,8 +173,8 @@ private theorem IsConnection.right {A B : ℂ} (h : IsConnection a b c A B)
     show c + 1 - (c - a) = a + 1 by ring, show c + 1 - (c - b) = b + 1 by ring] at hF
   have h1z : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 0) := by
     simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub (tendsto_id (α := ℂ) (x := 𝓝 1))
-  have hR := ((((tendsto_one_sub_cpow (s := 1 - (c - a - b))
-    (by simpa using h₁)).mul ((tendsto_regularizedGaussHGFun_one_sub (a + 1) (b + 1)
+  have hp := (tendsto_cpow_nhds_zero (s := 1 - (c - a - b)) (by simpa using h₁)).comp h1z
+  have hR := (((hp.mul ((tendsto_regularizedGaussHGFun_one_sub (a + 1) (b + 1)
       (a + b - c + 1 + 1)).const_mul (a * b)).neg).const_mul A).add
     ((((tendsto_regularizedGaussHGFun_one_sub (c - a) (c - b) (c - a - b + 1)).const_mul
       (c - a - b)).neg.add (h1z.mul ((tendsto_regularizedGaussHGFun_one_sub (c - a + 1) (c - b + 1)
@@ -416,7 +409,8 @@ private theorem jump_self (hs : sin (π * (c - a - b)) ≠ 0) (w : ℂ) :
     regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w) *
     (exp (-((c - a - b) * π * I)) - exp ((c - a - b) * π * I))) * I_sq
 
-/-- The jump is jointly continuous in `c` and in the distance `ε` from the cut. -/
+/-- For `y > 0`, the jump at `y ± ε i` is jointly continuous in `c` and `ε` where
+`c - a - b` is not an integer. -/
 private theorem continuousOn_jump (a b : ℂ) {y : ℝ} (hy : 0 < y) :
     ContinuousOn (fun p : ℝ × ℂ => jump a b p.2 (y + p.1 * I) (y - p.1 * I))
       {p | sin (π * (p.2 - a - b)) ≠ 0} := by
@@ -457,7 +451,8 @@ private theorem continuousOn_jump (a b : ℂ) {y : ℝ} (hy : 0 < y) :
       (continuousAt_const.mul (((he₁.continuousAt.mul (hpow hc₁ hr₁)).mul (hQ hc₁ hr₁)).sub
         ((he₂.continuousAt.mul (hpow hc₂ hr₂)).mul (hQ hc₂ hr₂)))))).continuousWithinAt
 
-/-- There are arbitrarily small circles about every `c` on which `c - a - b` is no integer. -/
+/-- About every `c` there is a circle of positive radius on which `c' - a - b` is never
+an integer. -/
 private theorem exists_sphere_sin_ne_zero (a b c : ℂ) :
     ∃ r > 0, ∀ c' ∈ Metric.sphere c r, sin (π * (c' - a - b)) ≠ 0 := by
   obtain ⟨r, hr, hr₀, -⟩ := ((Set.countable_range fun n : ℤ => dist (a + b + n) c).dense_compl
