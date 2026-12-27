@@ -87,8 +87,8 @@ theorem quasiArithMean_eq_of_apply_eq (hφi : InjOn φ I) {m : ℝ} (hm : m ∈ 
   rw [quasiArithMean_def, ← h]
   exact hφi.leftInvOn_invFunOn hm
 
-/-- The quasi-arithmetic mean of a constant family in `I` with weights of sum `1` is the
-constant. -/
+/-- For `φ` injective on `I`, the quasi-arithmetic mean of a constant family in `I` with weights of
+sum `1` is the constant. -/
 theorem quasiArithMean_const (hφi : InjOn φ I) {c : ℝ} (hc : c ∈ I) (hw1 : ∑ i, w i = 1) :
     quasiArithMean φ I w (fun _ ↦ c) = c :=
   quasiArithMean_eq_of_apply_eq hφi hc (by rw [← sum_mul, hw1, one_mul])
@@ -209,8 +209,9 @@ private theorem pair_weights_data {a b y z : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) 
       ∀ i, (![y, z] : Fin 2 → ℝ) i ∈ I :=
   ⟨by simp [Fin.forall_fin_two, ha, hb], by simpa using hab, by simp [Fin.forall_fin_two, hy, hz]⟩
 
-/-- For two points `y, z ∈ I` with weights `a, b ≥ 0` of sum `1`, `ψ` maps `M_ψ` to the weighted
-average of the values of `ψ ∘ φ⁻¹` at `φ y` and `φ z`. -/
+/-- For `φ` injective and `ψ` continuous on an order-connected set `I`, and two points `y, z ∈ I`
+with weights `a, b ≥ 0` of sum `1`, `ψ` maps `M_ψ` to the weighted average of the values of
+`ψ ∘ φ⁻¹` at `φ y` and `φ z`. -/
 private theorem apply_quasiArithMean_pair (hI : I.OrdConnected) (hφi : InjOn φ I)
     (hψc : ContinuousOn ψ I) {y z a b : ℝ} (hy : y ∈ I) (hz : z ∈ I) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) :
