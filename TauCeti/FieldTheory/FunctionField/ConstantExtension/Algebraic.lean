@@ -100,8 +100,9 @@ theorem restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn [Norma
   congr 1
   refine eq_bot_iff.2 fun c hc ↦ ?_
   -- A constant that lies in `F` is integral over `k`, so it lies in `k`.
+  rw [IntermediateField.mem_comap, AlgHom.mem_fieldRange] at hc
   obtain ⟨a, ha⟩ := hc
-  replace ha : algebraMap F F' a = algebraMap k' F' c := ha
+  rw [IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply] at ha
   have hint : IsIntegral k a := by
     rw [← isIntegral_algebraMap_iff (A := F) (B := F'), ha]
     exact (Algebra.IsIntegral.isIntegral (R := k) c).algebraMap

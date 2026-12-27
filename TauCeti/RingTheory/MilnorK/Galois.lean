@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
+import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # The Galois action on Milnor K-theory
@@ -24,6 +26,8 @@ in its invariants.
 
 * `TauCeti.MilnorK.degreeMap_algebraMap_mem_invariants`: the image of `K_nᴹ(F)` in `K_nᴹ(E)` is
   invariant.
+* `TauCeti.MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom`: an automorphism
+  acts on the image of `K_nᴹ` of a normal extension of a smaller field through its restriction.
 
 ## References
 
@@ -61,5 +65,18 @@ theorem degreeMap_algebraMap_mem_invariants {F : Type*} [CommRing F] [Algebra F 
   (Representation.mem_invariants _ _).2 fun σ ↦ by
     rw [degreeRepresentation_apply, degreeMap_degreeMap]
     exact congrArg (degreeMap · n x) (AlgHom.comp_algebraMap (σ : E →ₐ[F] E))
+
+/-- **An automorphism of `L / K` acts on the image of `K_nᴹ(H)` through its restriction to `H`**, if
+`H` is a normal extension of a subfield `F` of `K`. -/
+theorem degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom {F K H L : Type*} [Field F]
+    [Field K] [Field H] [Field L] [Algebra F K] [Algebra F H] [Algebra F L] [Algebra K L]
+    [Algebra H L] [IsScalarTower F K L] [IsScalarTower F H L] [Normal F H] {n : ℕ}
+    (σ : L ≃ₐ[K] L) (x : degree H n) :
+    degreeMap (algebraMap H L) n
+        (degreeMap (IntermediateField.restrictRestrictAlgEquivMapHom F H K L σ : H →+* H) n x) =
+      degreeMap (σ : L →+* L) n (degreeMap (algebraMap H L) n x) := by
+  rw [degreeMap_degreeMap, degreeMap_degreeMap]
+  exact congrArg (degreeMap · n x) <| RingHom.ext fun c ↦
+    IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (F := F) σ c
 
 end TauCeti.MilnorK

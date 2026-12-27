@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.FunctionField.TameKernel.Extension
 public import TauCeti.RepresentationTheory.NormInvariants
 public import TauCeti.RingTheory.MilnorK.Transfer.Galois
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.GroupTheory.Coset.Fiber
 
@@ -216,17 +215,12 @@ theorem transfer_apply_mem_constantsSupTorsion [Normal k k'] [FiniteDimensional 
   have h₂ := LinearMap.congr_fun (MilnorK.degreeMap_algebraMap_comp_towerTransfer h₀ 2) y
   simp only [LinearMap.comp_apply, Representation.norm, LinearMap.sum_apply,
     MilnorK.degreeRepresentation_apply] at h₁ h₂
-  have hσ (σ : F' ≃ₐ[F] F') : MilnorK.degreeMap (σ : F' →+* F') 2
-      (MilnorK.degreeMap (algebraMap k' F') 2 y) =
-        MilnorK.degreeMap (algebraMap k' F') 2 (MilnorK.degreeMap (f σ : k' →+* k') 2 y) := by
-    have : (σ : F' →+* F').comp (algebraMap k' F') = (algebraMap k' F').comp (f σ : k' →+* k') :=
-      RingHom.ext fun c ↦ (algebraMap_restrictRestrictAlgEquivMapHom_apply (F := k) σ c).symm
-    rw [MilnorK.degreeMap_degreeMap, MilnorK.degreeMap_degreeMap, this]
   -- `Gal(F'/F)` maps onto `Gal(k'/k)`, so each conjugate of `y` occurs `#ker f` times.
   have hsum := f.sum_comp_of_surjective
     (restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn hex) fun τ ↦
       MilnorK.degreeMap (algebraMap k' F') 2 (MilnorK.degreeMap (τ : k' →+* k') 2 y)
-  rw [map_sub, sub_eq_zero, h₁, Finset.sum_congr rfl fun σ _ ↦ hσ σ, hsum, ← map_sum, ← h₂,
+  simp only [f, MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom] at hsum
+  rw [map_sub, sub_eq_zero, h₁, hsum, ← map_sum, ← h₂,
     MilnorK.degreeMap_algebraMap_degreeMap_algebraMap, map_nsmul, map_nsmul,
     MilnorK.degreeMap_algebraMap_degreeMap_algebraMap]
 

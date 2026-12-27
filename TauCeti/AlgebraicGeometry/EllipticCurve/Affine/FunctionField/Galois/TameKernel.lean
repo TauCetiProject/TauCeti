@@ -43,6 +43,9 @@ The inverse isomorphisms are the transfer divided by `[k' : k]`.
 * `WeierstrassCurve.finrank_nsmul_eq_zero_of_tameKernelRestriction_eq_zero`,
   `WeierstrassCurve.finrank_nsmul_mem_range_tameKernelRestriction`: integrally, the kernel of
   restriction, and its cokernel in the invariants, are killed by `[k' : k]`.
+* `WeierstrassCurve.tameKernelRestriction_comp_tameKernelTransfer`,
+  `WeierstrassCurve.tameKernelQuotientRestriction_comp_tameKernelQuotientTransfer`: transfer
+  followed by restriction is the norm of the action of `Gal(k'/k)`.
 * `WeierstrassCurve.finrank_nsmul_tameKernelGaloisDescent_symm_apply`,
   `WeierstrassCurve.finrank_nsmul_tameKernelQuotientGaloisDescent_symm_apply`: the inverse of
   descent is the transfer divided by `[k' : k]`.
@@ -91,6 +94,22 @@ noncomputable def tameKernelQuotientGaloisRepresentation :
   (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
     (W⁄k').toAffine.FunctionField).comp (functionFieldGaloisEquiv W).toMonoidHom
 
+/-- The action of `Gal(k'/k)` on the tame kernel is that of the automorphisms of `k'(W) / k(W)`,
+along `WeierstrassCurve.functionFieldGaloisEquiv`. -/
+theorem tameKernelGaloisRepresentation_def :
+    tameKernelGaloisRepresentation k' W =
+      (tameKernel.galoisRepresentation k k' W.toAffine.FunctionField
+        (W⁄k').toAffine.FunctionField).comp (functionFieldGaloisEquiv W).toMonoidHom :=
+  (rfl)
+
+/-- The action of `Gal(k'/k)` on the tame kernel modulo constants and torsion is that of the
+automorphisms of `k'(W) / k(W)`, along `WeierstrassCurve.functionFieldGaloisEquiv`. -/
+theorem tameKernelQuotientGaloisRepresentation_def :
+    tameKernelQuotientGaloisRepresentation k' W =
+      (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
+        (W⁄k').toAffine.FunctionField).comp (functionFieldGaloisEquiv W).toMonoidHom :=
+  (rfl)
+
 variable {k'} in
 /-- An element of `Gal(k'/k)` acts on the tame kernel through its action on the coefficients of
 functions. -/
@@ -99,11 +118,11 @@ theorem coe_tameKernelGaloisRepresentation_apply (σ : k' ≃ₐ[k] k')
     (x : tameKernel k' (W⁄k').toAffine.FunctionField) :
     (tameKernelGaloisRepresentation k' W σ x : MilnorK.degree (W⁄k').toAffine.FunctionField 2) =
       MilnorK.degreeMap (functionFieldGaloisAction W σ :
-        (W⁄k').toAffine.FunctionField →+* (W⁄k').toAffine.FunctionField) 2 x :=
-  -- The representation is by definition the general one at `functionFieldGaloisEquiv W σ`.
-  (tameKernel.coe_galoisRepresentation_apply k k' (functionFieldGaloisEquiv W σ) x).trans <|
-    congrArg (MilnorK.degreeMap · 2 x.val) <|
-      RingHom.ext fun z ↦ functionFieldGaloisEquiv_apply W σ z
+        (W⁄k').toAffine.FunctionField →+* (W⁄k').toAffine.FunctionField) 2 x := by
+  rw [tameKernelGaloisRepresentation_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, tameKernel.coe_galoisRepresentation_apply]
+  exact congrArg (MilnorK.degreeMap · 2 x.val) <|
+    RingHom.ext fun z ↦ functionFieldGaloisEquiv_apply W σ z
 
 variable {k'} in
 /-- The action modulo constants and torsion is induced by the action on the tame kernel. -/
@@ -113,25 +132,27 @@ theorem tameKernelQuotientGaloisRepresentation_mk (σ : k' ≃ₐ[k] k')
     tameKernelQuotientGaloisRepresentation k' W σ (x : tameKernel k' (W⁄k').toAffine.FunctionField ⧸
       tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) =
         (tameKernelGaloisRepresentation k' W σ x : tameKernel k' (W⁄k').toAffine.FunctionField ⧸
-          tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) :=
-  -- Both representations are by definition the general ones at `functionFieldGaloisEquiv W σ`.
-  tameKernel.quotientGaloisRepresentation_mk k k' (functionFieldGaloisEquiv W σ) x
+          tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) := by
+  rw [tameKernelQuotientGaloisRepresentation_def, tameKernelGaloisRepresentation_def,
+    MonoidHom.comp_apply, MonoidHom.comp_apply, tameKernel.quotientGaloisRepresentation_mk]
 
 /-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` as that
 of `k'(W) / k(W)`. -/
 theorem invariants_tameKernelGaloisRepresentation :
     (tameKernelGaloisRepresentation k' W).invariants =
       (tameKernel.galoisRepresentation k k' W.toAffine.FunctionField
-        (W⁄k').toAffine.FunctionField).invariants :=
-  Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective
+        (W⁄k').toAffine.FunctionField).invariants := by
+  rw [tameKernelGaloisRepresentation_def,
+    Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective]
 
 /-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` modulo
 constants and torsion as that of `k'(W) / k(W)`. -/
 theorem invariants_tameKernelQuotientGaloisRepresentation :
     (tameKernelQuotientGaloisRepresentation k' W).invariants =
       (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
-        (W⁄k').toAffine.FunctionField).invariants :=
-  Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective
+        (W⁄k').toAffine.FunctionField).invariants := by
+  rw [tameKernelQuotientGaloisRepresentation_def,
+    Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective]
 
 end Action
 
@@ -164,6 +185,32 @@ theorem finrank_nsmul_mem_range_tameKernelRestriction
       (constantCompositum_functionField_eq_top k' W))
     (invariants_tameKernelGaloisRepresentation k' W ▸ hy)
 
+/-- **Transfer followed by restriction** is the norm of the action of `Gal(k'/k)` on the tame kernel
+of `k'(W) / k'`, for every list `l` that generates `k'(W)` over `k(W)`. -/
+theorem tameKernelRestriction_comp_tameKernelTransfer {l : List (W⁄k').toAffine.FunctionField}
+    (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
+    tameKernel.restriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField ∘ₗ
+        tameKernel.transfer k h (W⁄k').toAffine.isFunctionField
+          (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+            (constantCompositum_functionField_eq_top k' W)) =
+      (tameKernelGaloisRepresentation k' W).norm := by
+  rw [tameKernel.restriction_comp_transfer, tameKernelGaloisRepresentation_def,
+    Representation.norm_comp_mulEquiv]
+
+/-- **Transfer followed by restriction** modulo constants and torsion is the norm of the action of
+`Gal(k'/k)`, for every list `l` that generates `k'(W)` over `k(W)`. -/
+theorem tameKernelQuotientRestriction_comp_tameKernelQuotientTransfer
+    {l : List (W⁄k').toAffine.FunctionField}
+    (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
+    tameKernel.quotientRestriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField ∘ₗ
+        tameKernel.quotientTransfer h (W⁄k').toAffine.isFunctionField
+          (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+            (constantCompositum_functionField_eq_top k' W))
+          W.toAffine.isIntegrallyClosedIn_functionField =
+      (tameKernelQuotientGaloisRepresentation k' W).norm := by
+  rw [tameKernel.quotientRestriction_comp_quotientTransfer,
+    tameKernelQuotientGaloisRepresentation_def, Representation.norm_comp_mulEquiv]
+
 variable (R : Type*) [CommRing R] (hR : IsUnit (finrank k k' : R))
 
 /-- **Galois descent for the tame kernel of a Weierstrass curve.** Let `k' / k` be a finite Galois
@@ -179,7 +226,7 @@ noncomputable def tameKernelGaloisDescent :
       (constantCompositum_functionField_eq_top k' W)) R
     (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
-        rw [tameKernelGaloisRepresentation, Representation.baseChange_comp,
+        rw [tameKernelGaloisRepresentation_def, Representation.baseChange_comp,
           Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective]
 
 /-- `WeierstrassCurve.tameKernelGaloisDescent` is the base change of restriction. -/
@@ -222,7 +269,7 @@ noncomputable def tameKernelQuotientGaloisDescent :
     W.toAffine.isIntegrallyClosedIn_functionField R
     (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
-        rw [tameKernelQuotientGaloisRepresentation, Representation.baseChange_comp,
+        rw [tameKernelQuotientGaloisRepresentation_def, Representation.baseChange_comp,
           Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective]
 
 /-- `WeierstrassCurve.tameKernelQuotientGaloisDescent` is the base change of restriction. -/

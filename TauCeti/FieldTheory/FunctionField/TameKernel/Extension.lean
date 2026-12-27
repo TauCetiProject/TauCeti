@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 public import TauCeti.FieldTheory.FunctionField.TameKernel.ConstantSymbols
 public import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 
 /-!
@@ -166,20 +165,13 @@ noncomputable def restriction [Algebra.IsIntegral F F'] :
 /-- **The action of the automorphisms of `F' / F` on the tame kernel of `F' / k'`**, for constants
 `k'` integral over a subfield `k` of `F`. An automorphism need not fix `k'`. -/
 noncomputable def galoisRepresentation [Algebra.IsIntegral k k'] :
-    Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F') where
-  toFun σ := (((MilnorK.degreeRepresentation F F' 2 σ).toAddMonoidHom.comp
-    (tameKernel k' F').subtype).codRestrict (tameKernel k' F') fun x ↦ by
+    Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F') :=
+  -- By definition `AddSubgroup.toIntSubmodule` does not change the elements of a subgroup.
+  (MilnorK.degreeRepresentation F F' 2).subrepresentation (tameKernel k' F').toIntSubmodule
+    fun σ x hx ↦ by
       have hσ : (σ.restrictScalars k : F' →+* F') = σ := by ext; simp
-      simpa [hσ] using (degreeMap_mem_tameKernel_iff_of_isIntegral (σ.restrictScalars k)).2
-        x.property).toIntLinearMap
-  map_one' := LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.codRestrict_apply, map_one,
-      AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, AddSubgroup.coe_subtype,
-      one_apply_eq_self]
-  map_mul' σ τ := LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.codRestrict_apply, map_mul,
-      AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, AddSubgroup.coe_subtype,
-      mul_apply_eq_comp]
+      rw [Submodule.mem_comap, MilnorK.degreeRepresentation_apply, ← hσ]
+      exact (degreeMap_mem_tameKernel_iff_of_isIntegral (σ.restrictScalars k)).2 hx
 
 variable {k F F'}
 
@@ -236,16 +228,12 @@ variable {k' F F'} in
 stable under automorphisms. -/
 theorem galoisRepresentation_apply_mem_constantsSupTorsion [Normal k k'] (σ : F' ≃ₐ[F] F')
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
-    galoisRepresentation k k' F F' σ x ∈ constantsSupTorsion k' F' := by
-  let τ : k' ≃ₐ[k] k' := IntermediateField.restrictRestrictAlgEquivMapHom k k' F F' σ
-  have hτ : (σ : F' →+* F').comp (algebraMap k' F') = (algebraMap k' F').comp (τ : k' →+* k') :=
-    RingHom.ext fun c ↦
-      (IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (F := k) σ c).symm
-  refine mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (σ : F' →+* F') 2)
-    (fun y ↦ ⟨MilnorK.degreeMap (τ : k' →+* k') 2 y, ?_⟩) hx
-    (coe_galoisRepresentation_apply k k' σ x)
-  rw [MilnorK.degreeMap_degreeMap, hτ, ← MilnorK.degreeMap_degreeMap, sub_self]
-  exact .zero
+    galoisRepresentation k k' F F' σ x ∈ constantsSupTorsion k' F' :=
+  mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (σ : F' →+* F') 2)
+    (fun y ↦ ⟨MilnorK.degreeMap
+      (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F' σ : k' →+* k') 2 y, by
+        rw [MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom, sub_self]
+        exact .zero⟩) hx (coe_galoisRepresentation_apply k k' σ x)
 
 /-- **Restriction modulo constants and torsion.** -/
 noncomputable def quotientRestriction [Algebra.IsIntegral F F'] :
@@ -257,18 +245,10 @@ noncomputable def quotientRestriction [Algebra.IsIntegral F F'] :
 /-- **The Galois action modulo constants and torsion**, for a normal extension `k' / k` of the
 constants. -/
 noncomputable def quotientGaloisRepresentation [Normal k k'] :
-    Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F' ⧸ constantsSupTorsion k' F') where
-  toFun σ := (QuotientAddGroup.map _ _ (galoisRepresentation k k' F F' σ).toAddMonoidHom <|
-    le_iff_mem_imp_mem.2 fun _ hx ↦ AddSubgroup.mem_comap.2 <|
-      galoisRepresentation_apply_mem_constantsSupTorsion k σ hx).toIntLinearMap
-  map_one' := LinearMap.ext fun x ↦ by
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-    simp only [AddMonoidHom.coe_toIntLinearMap, QuotientAddGroup.map_mk, map_one,
-      LinearMap.toAddMonoidHom_coe, one_apply_eq_self]
-  map_mul' σ τ := LinearMap.ext fun x ↦ by
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-    simp only [AddMonoidHom.coe_toIntLinearMap, QuotientAddGroup.map_mk, map_mul,
-      LinearMap.toAddMonoidHom_coe, mul_apply_eq_comp]
+    Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F' ⧸ constantsSupTorsion k' F') :=
+  -- By definition the quotient by a subgroup is that by the corresponding `ℤ`-submodule.
+  (galoisRepresentation k k' F F').quotient (constantsSupTorsion k' F').toIntSubmodule
+    fun σ _ hx ↦ galoisRepresentation_apply_mem_constantsSupTorsion k σ hx
 
 variable {k F F'}
 
