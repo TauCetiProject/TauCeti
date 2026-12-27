@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Polynomial.BestApproximation
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Interpolation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.Tactic.FinCases
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Nodal
 
 /-!
 # Exact errors of best polynomial approximation on `[-1, 1]`
@@ -31,8 +32,8 @@ namespace TauCeti.Examples.BestApproximation
 
 open Polynomial Polynomial.Chebyshev Set Real
 
-/-- The interpolant of `x ↦ x ^ (n + 1)` at the `n + 1` Chebyshev roots is a best approximation
-of degree at most `n`. Its error alternates between `±2⁻ⁿ` at the `n + 2` Chebyshev extrema. -/
+/-- On `[-1, 1]`, `Eₙ(x ^ (n + 1)) = 2⁻ⁿ`. The interpolant at the `n + 1` Chebyshev roots
+attains this error. -/
 theorem norm_sub_interpolate_and_bestApproxError_X_pow_succ (n : ℕ) :
     ‖(X ^ (n + 1) : ℝ[X]).toContinuousMapOn (Icc (-1) 1) -
       (Lagrange.interpolate (Finset.range (n + 1)) (chebyshevRoot (n + 1))
@@ -51,12 +52,9 @@ theorem norm_sub_interpolate_and_bestApproxError_X_pow_succ (n : ℕ) :
     simpa only [Finset.card_range, Nat.add_sub_cancel] using Lagrange.degree_interpolate_le
       (fun i ↦ chebyshevRoot (n + 1) i ^ (n + 1)) (chebyshevRoot_injOn (n + 1))
   · intro t
-    simp only [toContinuousMapOn_apply, toContinuousMap_apply, eval_pow, eval_X,
-      sub_eval_interpolate_chebyshevRoot_pow, abs_div, abs_pow,
-      abs_of_pos (zero_lt_two : (0 : ℝ) < 2)]
-    rw [← one_div]
-    exact div_le_div_of_nonneg_right (abs_eval_T_real_le_one _ (abs_le.mpr t.property))
-      (by positivity)
+    simpa only [toContinuousMapOn_apply, toContinuousMap_apply, eval_pow, eval_X,
+      sub_eval_interpolate_chebyshevRoot_pow, nodal_chebyshevRoot, eval_mul, eval_C,
+      div_eq_inv_mul] using abs_eval_nodal_chebyshevRoot_le n t.property
   · intro i
     have hi : i.val ∈ Finset.Iic (n + 1) := Finset.mem_Iic.mpr (Nat.le_of_lt_succ i.isLt)
     simp only [x, toContinuousMapOn_apply, toContinuousMap_apply, eval_pow, eval_X,
@@ -64,8 +62,7 @@ theorem norm_sub_interpolate_and_bestApproxError_X_pow_succ (n : ℕ) :
     rw [← Nat.cast_succ, T_eval_neg, Int.cast_negOnePow_natCast,
       eval_T_real_node hi, div_eq_mul_inv]
 
-/-- The best affine approximation to the square is the constant `1 / 2`, with errors
-`1 / 2, -1 / 2, 1 / 2` at `-1, 0, 1`. -/
+/-- On `[-1, 1]`, `E₁(x²) = 1 / 2`. The constant `1 / 2` attains this error. -/
 theorem norm_sub_C_and_bestApproxError_X_sq :
     ‖(X ^ 2 : ℝ[X]).toContinuousMapOn (Icc (-1) 1) -
       (C (1 / 2 : ℝ)).toContinuousMapOn (Icc (-1) 1)‖ = 1 / 2 ∧
@@ -80,18 +77,14 @@ theorem norm_sub_C_and_bestApproxError_X_sq :
   simpa only [one_add_one_eq_two, h, pow_one, one_div] using
     norm_sub_interpolate_and_bestApproxError_X_pow_succ 1
 
-/-- The best constant approximation to the exponential is `cosh 1`, with error `sinh 1`
-attained with opposite signs at the endpoints. -/
+/-- On `[-1, 1]`, `E₀(exp) = sinh 1`. The constant `cosh 1` attains this error. -/
 theorem norm_sub_C_and_bestApproxError_exp :
     ‖(⟨fun t ↦ exp t, by fun_prop⟩ : C(Icc (-1 : ℝ) 1, ℝ)) -
       (C (cosh 1)).toContinuousMapOn (Icc (-1) 1)‖ = sinh 1 ∧
     bestApproxError (-1) 1 0 ⟨fun t ↦ exp t, by fun_prop⟩ = sinh 1 := by
   let x : Fin 2 → Icc (-1 : ℝ) 1 := ![⟨-1, by simp⟩, ⟨1, by simp⟩]
-  have hx : StrictMono x := by
-    rw [Fin.strictMono_iff_lt_succ]
-    intro i
-    fin_cases i
-    norm_num [x, Subtype.mk_lt_mk]
+  have hx : StrictMono x :=
+    strictMono_vecCons.2 ⟨by norm_num [Subtype.mk_lt_mk], strictMono_vecEmpty⟩
   refine norm_sub_eq_and_bestApproxError_eq_of_alternating (by simp) ?_ hx
     (σ := -1) (Or.inr rfl) ?_
   · intro t

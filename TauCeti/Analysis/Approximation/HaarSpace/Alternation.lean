@@ -73,6 +73,19 @@ theorem equioscillates_iff {g : C(Icc a b, ℝ)} {k : ℕ} :
       ∀ i, g (x i) = σ * (-1) ^ (i : ℕ) * ‖g‖ :=
   Iff.rfl
 
+/-- If `|g| ≤ E` on `[a, b]` and `g` takes the values `±E` with alternating signs at `k + 1`
+strictly increasing points, then `‖g‖ = E` and `g` equioscillates between `k + 1` extreme points. -/
+theorem norm_eq_and_equioscillates_of_forall_abs_le {g : C(Icc a b, ℝ)} {k : ℕ} {E : ℝ}
+    (hE : ∀ t, |g t| ≤ E) {x : Fin (k + 1) → Icc a b} (hx : StrictMono x)
+    {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (halt : ∀ i, g (x i) = σ * (-1) ^ (i : ℕ) * E) :
+    ‖g‖ = E ∧ Equioscillates g (k + 1) := by
+  have hE₀ := (abs_nonneg _).trans (hE (x 0))
+  have hnorm : ‖g‖ = E := by
+    refine le_antisymm ((g.norm_le hE₀).mpr fun t ↦ ?_) ?_
+    · simpa using hE t
+    · rcases hσ with rfl | rfl <;> simpa [halt, abs_of_nonneg hE₀] using g.abs_apply_le_norm (x 0)
+  exact ⟨hnorm, x, hx, σ, hσ, by rwa [hnorm]⟩
+
 /-- On a nondegenerate interval the zero function equioscillates between any number of extreme
 points. -/
 theorem equioscillates_zero (hab : a < b) (k : ℕ) : Equioscillates (0 : C(Icc a b, ℝ)) k := by
