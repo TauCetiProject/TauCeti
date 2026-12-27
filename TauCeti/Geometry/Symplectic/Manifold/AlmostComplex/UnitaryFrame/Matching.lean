@@ -28,7 +28,9 @@ only on `f y`. A **unitary frame** along `f` is a family of real-linear isomorph
 The second statement is used on a surface with a cylindrical end `V`, with `r` the retraction of the
 end which moves every point beyond a certain height down to that height. The frame then differs from
 `ψ` far out by a loop of unitary automorphisms, depending only on the angular coordinate. The loop
-cannot be avoided: the winding number of its determinant is the obstruction to extending `ψ`.
+cannot be avoided in general: the winding number of its determinant is the obstruction to joining
+`ψ` far out to `φ` outside `V`. On the plane, whose only end is `V`, it is the obstruction to
+extending `ψ` over the whole plane.
 
 ## References
 

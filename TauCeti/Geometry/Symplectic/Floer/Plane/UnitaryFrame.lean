@@ -110,12 +110,10 @@ private theorem exists_retraction_endPart (p : PSSPlane) {T T' : ℝ} (hTT' : T 
   obtain ⟨c, hbc, hcT'⟩ := exists_between hbT'
   obtain ⟨P, hP, hPm, -, hPT', hPid⟩ := exists_contDiff_monotone_truncation hTb hbc.le hcT'
   -- The height of a point, and the retraction, which rescales it to the height `P`.
-  let h (z : ℝ × ℝ) : ℝ := Real.log ‖Complex.equivRealProdCLM.symm z‖ / (2 * π)
+  let h (z : ℝ × ℝ) : ℝ := p.endSign * (p.endCoord (Complex.equivRealProdCLM.symm z)).re
   let r (z : ℝ × ℝ) : ℝ × ℝ := Real.exp (2 * π * (P (h z) - h z)) • z
   have hlift (ζ : ℝ × ℝ) : h (realChart p.cylindricalEndLift ζ) = p.endSign * ζ.1 := by
-    simp only [h]
-    rw [p.norm_symm_realChart_cylindricalEndLift, Real.log_exp,
-      mul_div_cancel_left₀ _ Real.two_pi_pos.ne']
+    simp only [h, p.re_endCoord_realChart_cylindricalEndLift]
   have hr (ζ : ℝ × ℝ) : r (realChart p.cylindricalEndLift ζ) =
       realChart p.cylindricalEndLift (p.endSign * P (p.endSign * ζ.1), ζ.2) := by
     simp only [r, hlift]
@@ -131,8 +129,8 @@ private theorem exists_retraction_endPart (p : PSSPlane) {T T' : ℝ} (hTT' : T 
   · have hz₀ : Complex.equivRealProdCLM.symm z ≠ 0 :=
       norm_pos_iff.1 ((Real.exp_pos _).trans (mem_endPart.1 hz))
     have hh : ContDiffAt ℝ ∞ h z :=
-      ((Complex.equivRealProdCLM.symm.contDiff.contDiffAt.norm ℝ hz₀).log
-        (norm_ne_zero_iff.2 hz₀)).div_const _
+      contDiffAt_const.mul
+        ((p.contDiffAt_re_endCoord hz₀).comp z Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
     exact ((contDiffAt_const.mul ((hP.contDiffAt.comp z hh).sub hh)).exp).smul contDiffAt_id
   · obtain ⟨ζ, hζ, rfl⟩ := p.exists_eq_realChart_of_mem_endPart hz
     rw [hr, realChart_mem_endPart, ← mul_assoc, endSign_mul_endSign, one_mul]
@@ -189,18 +187,17 @@ theorem exists_contMDiff_unitary_frame_eq_comp_loop [T2Space M] [SigmaCompactSpa
   obtain ⟨b, c, hTb, hbc, hcT', r, hr, hrb, hrc, hrT'⟩ := p.exists_retraction_endPart hTT'
   have hbT {z : ℝ × ℝ} (hz : z ∈ endPart b) : z ∈ endPart T := endPart_mono hTb.le hz
   -- The points of height at least `c` are closed, and `r` is the identity below them.
-  obtain ⟨d, hbd, hdc⟩ := exists_between hbc
-  have hC : IsClosed {z : ℝ × ℝ | Real.exp (2 * π * d) ≤ ‖Complex.equivRealProdCLM.symm z‖} :=
+  have hC : IsClosed {z : ℝ × ℝ | Real.exp (2 * π * c) ≤ ‖Complex.equivRealProdCLM.symm z‖} :=
     isClosed_le continuous_const Complex.equivRealProdCLM.symm.continuous.norm
   obtain ⟨χ, k, hχ, hχJ, hχσ, -, hkn, -, hχψ⟩ :=
     SmoothTwoForm.exists_contMDiffOn_unitary_frame_eq_comp (Ω := univ) (isOpen_endPart b)
       (subset_univ _) (fun z hz ↦ mem_endPart.2 <| (Real.exp_lt_exp.2
-        (mul_lt_mul_of_pos_left hbd Real.two_pi_pos)).trans_le hz) (isOpen_univ.sdiff hC)
+        (mul_lt_mul_of_pos_left hbc Real.two_pi_pos)).trans_le hz) (isOpen_univ.sdiff hC)
       hφ.contMDiffOn (fun z _ ↦ hφJ z) (fun z _ ↦ hφσ z)
       (hψ.mono (prod_mono_left fun _ hz ↦ mem_endPart.1 (hbT hz)))
       (fun z hz ↦ hψJ z (mem_endPart.1 (hbT hz))) (fun z hz ↦ hψσ z (mem_endPart.1 (hbT hz)))
       (hr.of_le (mod_cast le_top)).contMDiffOn hrb
-      fun z hz ↦ hrc z hz.1 fun hzc ↦ hz.2 (le_of_lt (mem_endPart.1 (endPart_mono hdc.le hzc)))
+      fun z hz ↦ hrc z hz.1 fun hzc ↦ hz.2 (le_of_lt (mem_endPart.1 hzc))
   have hbT' : b < p.endSign * (p.endSign * T') := by
     rw [← mul_assoc, endSign_mul_endSign, one_mul]
     exact hbc.trans hcT'
