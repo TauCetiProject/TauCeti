@@ -77,10 +77,8 @@ instance (ν : Measure ℕ) [IsProbabilityMeasure ν] : IsProbabilityMeasure (bg
 
 /-- For an arbitrary measure `ν`, the law `bgwLaw ν` is zero or a probability measure. -/
 instance (ν : Measure ℕ) : IsZeroOrProbabilityMeasure (bgwLaw ν) := by
-  by_cases hν : IsProbabilityMeasure ν
-  · infer_instance
-  · rw [bgwLaw_of_not_isProbabilityMeasure hν]
-    infer_instance
+  rw [bgwLaw]
+  infer_instance
 
 /-- **Cylinder formula.** For a finite plane tree `t` of height at most `h`, the truncation of the
 BGW tree at height `h` is `t` with probability `∏ ν {k_u(t)}`, the product over the vertices `u` of

@@ -168,13 +168,8 @@ theorem bgwForestLaw_of_not_isProbabilityMeasure (hν : ¬ IsProbabilityMeasure 
 omit [IsProbabilityMeasure ν] in
 /-- For an arbitrary measure `ν`, the law `bgwForestLaw ν r` is zero or a probability measure. -/
 instance (r : ℕ) : IsZeroOrProbabilityMeasure (bgwForestLaw ν r) := by
-  by_cases hν : IsProbabilityMeasure ν
-  · infer_instance
-  · rcases eq_or_ne r 0 with rfl | hr
-    · rw [bgwForestLaw, pi_of_empty]
-      infer_instance
-    · rw [bgwForestLaw_of_not_isProbabilityMeasure ν hν hr]
-      infer_instance
+  rw [bgwForestLaw]
+  infer_instance
 
 /-- A finite plane forest `f` is the forest of `f.length` independent BGW trees with probability
 `∏_{u ∈ f} ν {k_u(f)}`, the product over the depth-first word of `f`. -/
@@ -444,15 +439,14 @@ theorem tsum_bgwForestLaw_real_sum_vertexCount_eq_one
   have hae : ∀ᵐ F : Fin r → LocallyFiniteTree ∂bgwForestLaw ν r,
       ∃ n : ℕ, ∑ i, (F i).vertexCount = n := by
     rw [bgwForestLaw_def]
-    filter_upwards [ae_all_iff.2 fun i ↦
-      (measurePreserving_eval (fun _ : Fin r ↦ bgwLaw ν) i).quasiMeasurePreserving.ae hfin]
-      with F hF
+    filter_upwards [ae_pi_of_ae fun _ : Fin r ↦ hfin] with F hF
     have hsum : ∑ i, (F i).vertexCount ≠ ⊤ := WithTop.sum_ne_top.2 fun i _ ↦ hF i
     obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hsum
     exact ⟨n, hn.symm⟩
   have hdisj : Pairwise (Function.onFun Disjoint fun n : ℕ ↦
-      {F : Fin r → LocallyFiniteTree | ∑ i, (F i).vertexCount = n}) := fun i j hij ↦
-    Set.disjoint_left.2 fun F hi hj ↦ hij (Nat.cast_injective (hi.out.symm.trans hj))
+      {F : Fin r → LocallyFiniteTree | ∑ i, (F i).vertexCount = n}) :=
+    (pairwise_disjoint_fiber fun F : Fin r → LocallyFiniteTree ↦
+      ∑ i, (F i).vertexCount).comp_of_injective Nat.cast_injective
   rw [← measureReal_iUnion hdisj fun n ↦ hm (measurableSet_singleton _)]
   exact (measureReal_congr (Filter.eventuallyEqSet_univ.2 <|
     hae.mono fun F hF ↦ Set.mem_iUnion.2 hF)).trans probReal_univ

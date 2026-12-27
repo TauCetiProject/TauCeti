@@ -323,9 +323,8 @@ theorem _root_.Filter.Tendsto.tendsto_atTop_of_natCeil_div {c : ℝ}
   have h1 : Tendsto (fun r : ℕ ↦ |a ⌈A r⌉₊|) atTop atTop :=
     tendsto_natCast_atTop_atTop.num (abs_pos.2 hc) (by simpa [abs_div] using hA.abs)
   have h2 : Tendsto (fun r ↦ ⌈A r⌉₊) atTop atTop :=
-    (le_cofinite_iff_eventually_ne.2 fun k ↦ eventually_map.2 <|
-      (h1.eventually_ne_atTop |a k|).mono fun r hr h ↦ hr (by rw [h])).trans_eq
-        Nat.cofinite_eq_atTop
+    (h1.mono_right atTop_le_cofinite).of_tendsto_comp (g := fun k ↦ |a k|)
+      ((comap_cofinite_le _).trans_eq Nat.cofinite_eq_atTop)
   exact tendsto_atTop.2 fun b ↦ (h2.eventually_gt_atTop ⌈b⌉₊).mono fun r hr ↦
     (Nat.ceil_mono.reflect_lt hr).le
 
@@ -364,12 +363,10 @@ theorem IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div
   refine (tendsto_iff_ultrafilter _ _ _).2 fun U hU ↦ ?_
   replace hn := hn.mono_left hU
   replace hs := hs.mono_left hU
-  by_cases hr : Tendsto r U atTop
-  · exact h.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop hρ hA hr hn hs
-  -- Otherwise `r` is constant along `U`.
-  simp only [Filter.tendsto_atTop, not_forall, ← Ultrafilter.eventually_not, not_le] at hr
-  obtain ⟨N, hN⟩ := hr
-  obtain ⟨k, -, hk⟩ := (U.map r).eq_pure_of_finite_mem (Set.finite_Iio N) hN
+  -- Along `U`, either `r` tends to infinity or it is constant.
+  rcases (U.map r).le_cofinite_or_eq_pure with hr | ⟨k, hk⟩
+  · exact h.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop hρ hA
+      (hr.trans_eq Nat.cofinite_eq_atTop) hn hs
   replace hk : ∀ᶠ i in (U : Filter ι), r i = k := by
     have : {k} ∈ U.map r := by simp [hk]
     exact this
@@ -394,11 +391,8 @@ theorem IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div
     refine (hs.atTop_mul_atTop₀ (tendsto_natCast_atTop_atTop.comp hn)).congr' ?_
     filter_upwards [hn.eventually_ne_atTop 0] with i hi
     exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hi)
-  have hr : Tendsto r l atTop := by
-    refine Filter.tendsto_atTop.2 fun N ↦ ?_
-    obtain ⟨B, hB⟩ := ((Set.finite_Iio N).image A).bddAbove
-    filter_upwards [hAr.eventually_gt_atTop B] with i hi
-    exact not_lt.1 fun hiN ↦ (hB (Set.mem_image_of_mem A hiN)).not_gt hi
+  have hr : Tendsto r l atTop := (hAr.mono_right atTop_le_cofinite).of_tendsto_comp (g := A)
+    ((comap_cofinite_le _).trans_eq Nat.cofinite_eq_atTop)
   -- Replace `A r` by `⌈A r⌉₊`, and apply Potter's bound to the indices `n ≤ ⌈A r⌉₊`.
   have hceil : Tendsto (fun i ↦ (A (r i) / ⌈A (r i)⌉₊) ^ τ) l (𝓝 1) := by
     simpa using (((tendsto_nat_ceil_div_atTop (R := ℝ)).comp hAr).inv₀ one_ne_zero).rpow_const

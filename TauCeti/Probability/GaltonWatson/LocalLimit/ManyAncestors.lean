@@ -501,9 +501,8 @@ private theorem tendsto_mul_of_tendsto_div_atTop
   simp only [Function.comp_apply, Nat.ceil_natCast] at h4 ⊢
   set w := (r i : ℝ) / a (n i) with hw'
   have hsw : A (r i) / n i ≤ w ^ (2 / ρ) := by
-    have h7 := Real.rpow_le_rpow (by positivity) h1 (by positivity : 0 ≤ 2 / ρ)
-    rwa [← Real.rpow_mul (by positivity), show ρ / 2 * (2 / ρ) = 1 by field_simp,
-      Real.rpow_one] at h7
+    rw [← inv_div ρ 2]
+    exact (Real.le_rpow_inv_iff_of_pos (by positivity) hw0.le (half_pos hρ)).2 h1
   have hp := hp0 (r i) (n i)
   calc A (r i) / d * p (r i) (n i)
       = A (r i) / n i / d * ((n i * a (n i) * p (r i) (n i)) / a (n i)) := by field_simp
@@ -517,7 +516,7 @@ private theorem tendsto_mul_of_tendsto_div_atTop
 /-- A function `F r n` with `F r n = 0` for `n < r` is close to `H (A r / n)` for large `r`,
 uniformly over the `n ≡ r (mod d)`, if it has the limit `H s` whenever `r → ∞`, `n → ∞` and
 `A r / n → s`, and the limit `0` whenever `r → ∞`, `n → ∞` and `A r / n → ∞`. The proof is by
-compactness: along an ultrafilter, one of these cases holds, or `n` is bounded. -/
+compactness: along an ultrafilter, one of these cases holds, or `n` is constant. -/
 private theorem eventually_forall_abs_sub_le_of_tendsto {F : ℕ → ℕ → ℝ} {H : ℝ → ℝ}
     (hH : Continuous H) (hH0 : H 0 = 0) (hHtop : Tendsto H atTop (𝓝 0))
     (hA : Tendsto A atTop atTop) (hF0 : ∀ r n, n < r → F r n = 0)
@@ -551,25 +550,23 @@ private theorem eventually_forall_abs_sub_le_of_tendsto {F : ℕ → ℕ → ℝ
     obtain ⟨s, -, hs⟩ := isCompact_Icc.ultrafilter_le_nhds'
       (U.map fun q : ℕ × ℕ ↦ A q.1 / q.2) hmem
     exact ⟨s, hs⟩
-  by_cases hn : Tendsto Prod.snd (U : Filter (ℕ × ℕ)) atTop
-  · rcases hs with ⟨s, hs⟩ | hs
+  -- Along `U`, either `n` tends to infinity or it is constant.
+  rcases (U.map Prod.snd).le_cofinite_or_eq_pure with hn | ⟨k, hk⟩
+  · replace hn : Tendsto Prod.snd (U : Filter (ℕ × ℕ)) atTop := hn.trans_eq Nat.cofinite_eq_atTop
+    rcases hs with ⟨s, hs⟩ | hs
     · simpa using (hfin U s hr hn hmod hs).sub ((hH.tendsto s).comp hs)
     · simpa using (hinf U hr hn hs).sub (hHtop.comp hs)
-  -- If `n` stays bounded, both terms vanish or tend to `0`.
-  simp only [tendsto_atTop, not_forall, ← Ultrafilter.eventually_not, not_le] at hn
-  obtain ⟨N, hN⟩ := hn
+  -- If `n` is constant, both terms vanish or tend to `0`.
+  replace hk : ∀ᶠ q in (U : Filter (ℕ × ℕ)), q.2 = k := by
+    have : {k} ∈ U.map Prod.snd := by simp [hk]
+    exact this
   have hF : ∀ᶠ q in (U : Filter (ℕ × ℕ)), F q.1 q.2 = 0 := by
-    filter_upwards [hN, hr.eventually_ge_atTop N] with q h1 h2 using hF0 _ _ (h1.trans_le h2)
+    filter_upwards [hk, hr.eventually_gt_atTop k] with q h1 h2 using hF0 _ _ (h1.trans_lt h2)
   have hHlim : Tendsto (fun q : ℕ × ℕ ↦ H (A q.1 / q.2)) U (𝓝 0) := by
-    rcases U.em fun q ↦ q.2 = 0 with h0 | h0
-    · exact tendsto_const_nhds.congr' (h0.mono fun q hq ↦ by simp [hq, hH0])
-    · refine hHtop.comp (tendsto_atTop_mono' _ ?_ (hAr.atTop_div_const (r := (N : ℝ) + 1)
-        (by positivity)))
-      filter_upwards [hN, h0, hAr.eventually_ge_atTop 0] with q h1 h2 h3
-      simp only [Function.comp_apply] at h3 ⊢
-      have : (0 : ℝ) < q.2 := Nat.cast_pos.2 (Nat.pos_of_ne_zero h2)
-      have : (q.2 : ℝ) ≤ N + 1 := by exact_mod_cast (h1.trans N.lt_succ_self).le
-      gcongr
+    rcases k.eq_zero_or_pos with rfl | hk0
+    · exact tendsto_const_nhds.congr' (hk.mono fun q hq ↦ by simp [hq, hH0])
+    · exact (hHtop.comp (hAr.atTop_div_const (Nat.cast_pos.2 hk0))).congr'
+        (hk.mono fun q hq ↦ by simp [hq])
   simpa using (tendsto_const_nhds.congr' (hF.mono fun _ h ↦ h.symm)).sub hHlim
 
 end Transfer
