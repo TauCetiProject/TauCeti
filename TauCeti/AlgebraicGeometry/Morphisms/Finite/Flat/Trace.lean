@@ -13,8 +13,7 @@ public import TauCeti.RingTheory.Trace.Projective
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
 /-!
 # The trace of a finite locally free morphism of schemes
@@ -56,48 +55,35 @@ private noncomputable def affineTrace {V : Y.Opens} (hV : IsAffineOpen V) :
   letI := (π.app V).hom.toAlgebra
   haveI : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
   haveI := π.projective_app ⟨V, hV⟩
-  { toFun := Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V)
-    map_add' := map_add _
-    map_smul' r s := by
-      -- `r` acts on sections of the pushforward through `π.app V r`, which acts on sections of
-      -- `𝒪_X` by multiplication. This is the action of the algebra structure given by `π.app V`.
-      let x : Γ(X, π ⁻¹ᵁ V) := s
-      have h : r • s = algebraMap Γ(Y, V) Γ(X, π ⁻¹ᵁ V) r * x :=
-        TauCeti.AlgebraicGeometry.pushforward_obj_smul π _ r s
-      exact (congrArg (Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V))
-        (h.trans (Algebra.smul_def r x).symm)).trans (map_smul _ r x) }
+  Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) ∘ₗ
+    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv π V).toLinearMap
 
 private theorem affineTrace_apply {V : Y.Opens} (hV : IsAffineOpen V) (s : Γ(X, π ⁻¹ᵁ V)) :
     letI := (π.app V).hom.toAlgebra
     haveI : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
     haveI := π.projective_app ⟨V, hV⟩
     π.affineTrace hV s = Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) s :=
-  rfl
+  letI := (π.app V).hom.toAlgebra
+  haveI : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
+  haveI := π.projective_app ⟨V, hV⟩
+  congrArg (Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V))
+    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv_apply π V s)
 
 private theorem affineTrace_restrict {V V' : Y.Opens} (hV : IsAffineOpen V) (hV' : IsAffineOpen V')
-    (i : V' ⟶ V) (s : Γ(X, π ⁻¹ᵁ V)) :
-    π.affineTrace hV' (X.presheaf.map ((Opens.map π.base).map i).op s) =
-      Y.presheaf.map i.op (π.affineTrace hV s) := by
-  have P := π.isPushout_app_restrict hV hV' i.le
+    (h : V' ≤ V) (s : Γ(X, π ⁻¹ᵁ V)) :
+    π.affineTrace hV' (X.presheaf.map (homOfLE (π.preimage_mono h)).op s) =
+      Y.presheaf.map (homOfLE h).op (π.affineTrace hV s) := by
   let := (π.app V).hom.toAlgebra
   let := (π.app V').hom.toAlgebra
-  let := (Y.presheaf.map i.op).hom.toAlgebra
-  let := (X.presheaf.map ((Opens.map π.base).map i).op).hom.toAlgebra
-  let := ((π.app V').hom.comp (Y.presheaf.map i.op).hom).toAlgebra
-  have : IsScalarTower Γ(Y, V) Γ(Y, V') Γ(X, π ⁻¹ᵁ V') := .of_algebraMap_eq' rfl
-  have : IsScalarTower Γ(Y, V) Γ(X, π ⁻¹ᵁ V) Γ(X, π ⁻¹ᵁ V') :=
-    .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom P.w)
-  have : Algebra.IsPushout Γ(Y, V) Γ(Y, V') Γ(X, π ⁻¹ᵁ V) Γ(X, π ⁻¹ᵁ V') :=
-    (CommRingCat.isPushout_iff_isPushout ..).mp P
-  have : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
-  have := π.projective_app ⟨V, hV⟩
-  have : Module.Finite Γ(Y, V') Γ(X, π ⁻¹ᵁ V') := π.finite_app V' hV'
-  have := π.projective_app ⟨V', hV'⟩
+  let := (Y.presheaf.map (homOfLE h).op).hom.toAlgebra
+  let := (X.presheaf.map (homOfLE (π.preimage_mono h)).op).hom.toAlgebra
+  let := (Y.presheaf.map (homOfLE h).op ≫ π.app V').hom.toAlgebra
+  obtain ⟨_, _, _, ⟨_, _⟩, _, _⟩ := π.isPushout_and_projective_app_restrict hV hV' h
   -- The algebra maps in the pushout lemma are the two restriction maps, by the definition of the
   -- algebra structures above.
   exact (π.affineTrace_apply hV' _).trans <|
     (Algebra.projectiveTrace_algebraMap_of_isPushout Γ(Y, V') Γ(X, π ⁻¹ᵁ V') s).trans
-      (congrArg (Y.presheaf.map i.op) (π.affineTrace_apply hV s).symm)
+      (congrArg (Y.presheaf.map (homOfLE h).op) (π.affineTrace_apply hV s).symm)
 
 /-- **The trace `π_* 𝒪_X ⟶ 𝒪_Y` of a finite locally free morphism `π : X ⟶ Y`**, the morphism of
 `𝒪_Y`-modules which over every affine open `V` of `Y` is the trace of the finite projective algebra
@@ -107,7 +93,7 @@ noncomputable def trace :
       (SheafOfModules.unit Y.ringCatSheaf : Y.Modules) :=
   TauCeti.SheafOfModules.homOfIsBasis Y.isBasis_range_affineOpens
     (fun V ↦ π.affineTrace V.property)
-    (fun {V V'} i s ↦ π.affineTrace_restrict V'.property V.property i s)
+    (fun {V V'} i s ↦ π.affineTrace_restrict V'.property V.property i.le s)
 
 /-- Over an affine open `V` of `Y`, the trace of a finite locally free morphism is the trace of the
 finite projective algebra `Γ(X, π ⁻¹ᵁ V)` over `Γ(Y, V)`. -/
@@ -119,7 +105,7 @@ theorem trace_app_apply {V : Y.Opens} (hV : IsAffineOpen V) (s : Γ(X, π ⁻¹�
   (TauCeti.SheafOfModules.homOfIsBasis_app Y.isBasis_range_affineOpens
     (M := (Scheme.Modules.pushforward π).obj (SheafOfModules.unit X.ringCatSheaf))
     (N := SheafOfModules.unit Y.ringCatSheaf) (fun V ↦ π.affineTrace V.property)
-    (fun {V V'} i s ↦ π.affineTrace_restrict V'.property V.property i s) ⟨V, hV⟩ s).trans
+    (fun {V V'} i s ↦ π.affineTrace_restrict V'.property V.property i.le s) ⟨V, hV⟩ s).trans
     (π.affineTrace_apply hV s)
 
 end AlgebraicGeometry.Scheme.Hom
