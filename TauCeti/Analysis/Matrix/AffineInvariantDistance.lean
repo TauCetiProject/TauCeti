@@ -21,6 +21,7 @@ import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.WeightedGeometricMean
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 
@@ -95,7 +96,7 @@ public section
 noncomputable section
 
 open NormedSpace
-open scoped Matrix.Norms.Frobenius MatrixOrder ComplexOrder
+open scoped Matrix.Norms.Frobenius MatrixOrder ComplexOrder Topology
 
 namespace Matrix
 
@@ -305,51 +306,86 @@ theorem IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDeriv
     simpa only [hcfc] using hline.deriv
   simpa only [hderiv] using hH.frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul hK
 
-/-- The invariant speed of `t ↦ S e^(t L) S` at time `t` is `‖L‖_F`: if `e^H = S e^(t L) S` with
-`H` Hermitian, then `‖e^(-H/2) (S e^(t L) L S) e^(-H/2)‖_F = ‖L‖_F`. -/
-private theorem norm_cfc_mul_mul_exp_smul_mul_mul_cfc_eq {S L H : Matrix n n 𝕜}
-    (hS : S.IsHermitian) (hL : L.IsHermitian) (hH : H.IsHermitian) (t : ℝ)
-    (hexp : exp H = S * exp (t • L) * S) :
-    ‖cfc (fun x ↦ Real.exp (-x / 2)) H * (S * (exp (t • L) * L) * S) *
-      cfc (fun x ↦ Real.exp (-x / 2)) H‖ = ‖L‖ := by
-  set R := cfc (fun x ↦ Real.exp (-x / 2)) H
-  have hR : R.IsHermitian := isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)
-  -- `R (S e^(t L) S) R = e^(-H/2) e^H e^(-H/2) = 1`.
-  have h : R * (S * exp (t • L) * S) * R = 1 := by
-    have hfin := H.finite_real_spectrum
-    have hγ : S * exp (t • L) * S = cfc Real.exp H := by
-      open scoped Matrix.Norms.L2Operator in
+/-- The Frobenius speed of the logarithm of a curve in the positive definite cone is bounded
+by its affine-invariant speed. It suffices that the curve stay in the cone near `t`.
+If its logarithm is not differentiable there, the left side vanishes by convention. -/
+theorem frobenius_norm_deriv_cfc_log_le (γ : ℝ → Matrix n n 𝕜) {t : ℝ}
+    (hp : ∀ᶠ s in 𝓝 t, (γ s).PosDef) :
+    ‖deriv (fun s ↦ cfc Real.log (γ s)) t‖ ≤
+      ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ := by
+  let η := fun s ↦ cfc Real.log (γ s)
+  by_cases hd : DifferentiableAt ℝ η t
+  case neg =>
+    exact (congrArg norm (deriv_zero_of_not_differentiableAt hd)).trans_le
+      (norm_zero.trans_le (norm_nonneg _))
+  have hη : ∀ s, (η s).IsHermitian := fun s ↦
+    isHermitian_iff_isSelfAdjoint.mpr (cfc_predicate Real.log (γ s))
+  have hK : (deriv η t).IsHermitian := by
+    apply isHermitian_iff_isSelfAdjoint.mpr
+    refine (deriv.star (f := η) (x := t)).symm.trans ?_
+    exact congrArg (fun f ↦ deriv f t) (funext fun s ↦ (hη s).isSelfAdjoint.star_eq)
+  have hexp_eq {M : Matrix n n 𝕜} (h : M.IsHermitian) : cfc Real.exp M = exp M := by
+    open scoped Matrix.Norms.L2Operator in
       let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-      rw [CFC.real_exp_eq_normedSpace_exp hH.isSelfAdjoint, hexp]
-    rw [hγ, ← cfc_mul (fun x ↦ Real.exp (-x / 2)) Real.exp H (hfin.continuousOn _)
-      (hfin.continuousOn _), ← cfc_mul _ (fun x ↦ Real.exp (-x / 2)) H (hfin.continuousOn _)
-      (hfin.continuousOn _), ← cfc_one ℝ H hH.isSelfAdjoint]
-    refine cfc_congr fun x _ ↦ ?_
-    rw [← Real.exp_add, ← Real.exp_add, Pi.one_apply, Real.exp_eq_one_iff]
-    ring
-  have hcL (c : ℝ) : (c • L).IsHermitian :=
-    isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all c).smul hL.isSelfAdjoint)
-  -- With `F = e^((t/2) L)`, the matrix `U = R S F` is unitary and the speed is `‖U L Uᴴ‖_F`.
-  set F := exp ((t / 2) • L)
-  have hFF : F * F = exp (t • L) := by
-    rw [← Matrix.exp_add_of_commute _ _ (Commute.refl _), ← add_smul, add_halves]
-  have hLF : L * F = F * L :=
-    ((hcL (t / 2)).commute_exp_iff.2 ((Commute.refl L).smul_right _)).eq
-  have hF : F.IsHermitian := (hcL (t / 2)).posDef_exp.isHermitian
-  set U := R * S * F
-  have hUstar : star U = F * S * R := by
-    simp only [U, star_mul, star_eq_conjTranspose, hR.eq, hS.eq, hF.eq, Matrix.mul_assoc]
+      exact CFC.real_exp_eq_normedSpace_exp h.isSelfAdjoint
+  have ht := hp.self_of_nhds
+  have he : cfc (fun x ↦ Real.exp (-x / 2)) (η t) = (CFC.sqrt (γ t))⁻¹ := by
+    have hs := (hη t).smul (IsSelfAdjoint.all (-(1 / 2) : ℝ))
+    rw [CFC.sqrt_eq_rpow, ht.rpow_eq_exp_smul_cfc_log, ← Matrix.exp_neg, ← neg_smul]
+    refine Eq.trans ?_ (hexp_eq hs)
+    refine Eq.trans ?_ (cfc_comp_const_mul (-(1 / 2)) Real.exp (η t)
+      (ha := (hη t).isSelfAdjoint))
+    exact cfc_congr fun x _ ↦ congrArg Real.exp (by ring)
+  have hγ : HasDerivAt (fun s ↦ exp (η s)) (deriv γ t) t := by
+    have hexp := (exp_analytic (𝕂 := ℝ) (η t)).differentiableAt.hasFDerivAt
+    have h := hexp.comp_hasDerivAt t hd.hasDerivAt
+    have hdγ := h.congr_of_eventuallyEq (hp.mono fun s hs ↦ hs.exp_cfc_log.symm)
+    exact h.congr_deriv hdγ.deriv.symm
+  rw [← he]
+  exact (hη t).frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp hK
+    hd.hasDerivAt hγ
+
+/-- Congruence by an invertible matrix preserves the affine-invariant speed at a positive
+definite matrix, for any velocity matrix `V`. -/
+theorem PosDef.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt
+    {A X : Matrix n n 𝕜} (hA : A.PosDef) (hX : IsUnit X) (V : Matrix n n 𝕜) :
+    ‖(CFC.sqrt (Xᴴ * A * X))⁻¹ * (Xᴴ * V * X) * (CFC.sqrt (Xᴴ * A * X))⁻¹‖ =
+      ‖(CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹‖ := by
+  let P := Xᴴ * A * X
+  have hP : P.PosDef := hA.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit hX)
+  have hstar := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq
+  -- The normalized factor is unitary since P is the Gram matrix of √A X.
+  let U := (CFC.sqrt P)⁻¹ * Xᴴ * CFC.sqrt A
   have hU : U ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff, hUstar]
-    calc R * S * F * (F * S * R) = R * (S * (F * F) * S) * R := by simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hFF, h]
-  have heq : R * (S * (exp (t • L) * L) * S) * R = U * L * star U := by
-    rw [hUstar, ← hFF]
-    calc R * (S * (F * F * L) * S) * R = R * S * F * (F * L) * S * R := by
-          simp only [Matrix.mul_assoc]
-      _ = U * L * (F * S * R) := by rw [← hLF]; simp only [U, Matrix.mul_assoc]
-  rw [heq, star_eq_conjTranspose]
-  exact UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ L
+    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
+    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      ← Matrix.mul_assoc (CFC.sqrt A) (CFC.sqrt A), CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
+    simpa only [P, Matrix.mul_assoc] using hP.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
+  have hvel : (CFC.sqrt P)⁻¹ * (Xᴴ * V * X) * (CFC.sqrt P)⁻¹ =
+      U * ((CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹) * Uᴴ := by
+    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose,
+      (isHermitian_inv_sqrt P).eq, Matrix.mul_assoc,
+      mul_nonsing_inv_cancel_left _ _ hA.isUnit_det_sqrt,
+      nonsing_inv_mul_cancel_left _ _ hA.isUnit_det_sqrt]
+  exact (congrArg norm hvel).trans (UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ _)
+
+/-- The curve `γ(t) = Xᴴ exp(tH) X` has constant affine-invariant speed `‖H‖` for
+Hermitian `H` and invertible `X`. -/
+theorem IsHermitian.frobenius_norm_inv_sqrt_mul_deriv_conjTranspose_mul_exp_smul_mul_mul_inv_sqrt
+    {H X : Matrix n n 𝕜} (hH : H.IsHermitian) (hX : IsUnit X) (t : ℝ) :
+    let γ := fun s : ℝ ↦ Xᴴ * NormedSpace.exp (s • H) * X
+    ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ = ‖H‖ := by
+  intro γ
+  have hd : HasDerivAt γ (Xᴴ * (NormedSpace.exp (t • H) * H) * X) t :=
+    ((hasDerivAt_exp_smul_const H t).const_mul Xᴴ).mul_const X
+  let P := NormedSpace.exp (t • H)
+  have hP : P.PosDef := (hH.smul (IsSelfAdjoint.all t)).posDef_exp
+  have hcomm : Commute (CFC.sqrt P) H := ((Commute.refl H).smul_right t).exp_right.symm.cfcSqrt
+  have hvel : P * H = CFC.sqrt P * (H * CFC.sqrt P) := by
+    rw [← hcomm.eq, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg]
+  rw [hd.deriv, hP.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt hX,
+    hvel, nonsing_inv_mul_cancel_left _ _ hP.isUnit_det_sqrt,
+    mul_nonsing_inv_cancel_right _ _ hP.isUnit_det_sqrt]
 
 /-- **The exponential metric increasing property**: `‖log A - log B‖_F ≤ δ(A, B)` for positive
 definite `A` and `B`. -/
@@ -369,8 +405,6 @@ theorem frobenius_norm_cfc_log_sub_cfc_log_le_riemDist {A B : Matrix n n 𝕜} (
   have hγ (t : ℝ) : HasDerivAt γ (S * (exp (t • L) * L) * S) t :=
     ((hasDerivAt_exp_smul_const L t).const_mul S).mul_const S
   set η : ℝ → Matrix n n 𝕜 := fun t ↦ cfc Real.log (γ t)
-  have hηH (t : ℝ) : (η t).IsHermitian := isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)
-  have hexpη (t : ℝ) : exp (η t) = γ t := (hγpos t).exp_cfc_log
   -- `η` is differentiable, since the logarithm is smooth on the positive definite matrices.
   have hη (t : ℝ) : HasDerivAt η (deriv η t) t := by
     open scoped Matrix.Norms.L2Operator in
@@ -379,18 +413,11 @@ theorem frobenius_norm_cfc_log_sub_cfc_log_le_riemDist {A B : Matrix n n 𝕜} (
       |>.differentiableOn one_ne_zero (γ t) (hγpos t)
     exact (hlog.hasFDerivWithinAt.comp_hasDerivWithinAt t (hγ t).hasDerivWithinAt
       (fun s _ ↦ hγpos s) |>.hasDerivAt Filter.univ_mem).differentiableAt.hasDerivAt
-  -- The derivative of the Hermitian path `η` is Hermitian.
-  have hη'H (t : ℝ) : (deriv η t).IsHermitian := by
-    have h := HasDerivAt.star (hη t)
-    simp only [star_eq_conjTranspose, fun s ↦ (hηH s).eq] at h
-    exact ((hη t).unique h).symm
   -- The speed of `η` is at most the invariant speed `‖L‖_F = δ(A, B)` of `γ`.
   have hbound (t : ℝ) : ‖deriv η t‖ ≤ ‖L‖ := by
-    have hdγ : HasDerivAt (fun s ↦ exp (η s)) (S * (exp (t • L) * L) * S) t := by
-      simpa only [hexpη] using hγ t
-    exact ((hηH t).frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp (hη'H t)
-      (hη t) hdγ).trans_eq
-      (norm_cfc_mul_mul_exp_smul_mul_mul_cfc_eq hS.isHermitian hL (hηH t) t (hexpη t))
+    refine (frobenius_norm_deriv_cfc_log_le γ (.of_forall hγpos)).trans_eq ?_
+    simpa only [hS.isHermitian.eq] using
+      hL.frobenius_norm_inv_sqrt_mul_deriv_conjTranspose_mul_exp_smul_mul_mul_inv_sqrt hS.isUnit t
   have hmvt := norm_image_sub_le_of_norm_deriv_le_segment' (f := η) (a := 0) (b := 1)
     (fun t _ ↦ (hη t).hasDerivWithinAt) (fun t _ ↦ hbound t) 1 ⟨zero_le_one, le_rfl⟩
   -- The endpoints: `γ 0 = A` and `γ 1 = B`.

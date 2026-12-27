@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.AffineInvariantDistance
-import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.Exponential.Log
-import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # Metric inequalities on the positive definite cone
@@ -21,10 +17,6 @@ The matrix logarithm contracts the affine-invariant distance to the Frobenius di
 property gives separation and the triangle inequality for `Matrix.riemDist`. Indeed, after a
 congruence moving the first vertex to the identity, the two incident distances are exactly
 the norms of the logarithms of the other vertices.
-
-For path length estimates, we bound the Frobenius speed of the logarithm by the
-affine-invariant speed. We also prove that congruence by an invertible matrix preserves
-the latter speed, so the curve `Xᴴ exp(tH) X` has constant speed `‖H‖`.
 
 ## References
 
@@ -36,95 +28,14 @@ the latter speed, so the curve `Xᴴ exp(tH) X` has constant speed `‖H‖`.
 public section
 
 open NormedSpace
-open scoped MatrixOrder ComplexOrder Topology
+open scoped MatrixOrder ComplexOrder
 
 namespace Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
-variable {A B C H X : Matrix n n 𝕜}
+variable {A B C : Matrix n n 𝕜}
 
 open scoped Matrix.Norms.Frobenius
-
-/-- The Frobenius speed of the logarithm of a curve in the positive definite cone is bounded
-by its affine-invariant speed. It suffices that the curve stay in the cone near `t`.
-If its logarithm is not differentiable there, the left side vanishes by convention. -/
-theorem frobenius_norm_deriv_cfc_log_le (γ : ℝ → Matrix n n 𝕜) {t : ℝ}
-    (hp : ∀ᶠ s in 𝓝 t, (γ s).PosDef) :
-    ‖deriv (fun s ↦ cfc Real.log (γ s)) t‖ ≤
-      ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ := by
-  let η := fun s ↦ cfc Real.log (γ s)
-  by_cases hd : DifferentiableAt ℝ η t
-  case neg =>
-    exact (congrArg norm (deriv_zero_of_not_differentiableAt hd)).trans_le
-      (norm_zero.trans_le (norm_nonneg _))
-  have hη : ∀ s, (η s).IsHermitian := fun s ↦
-    isHermitian_iff_isSelfAdjoint.mpr (cfc_predicate Real.log (γ s))
-  have hK : (deriv η t).IsHermitian := by
-    apply isHermitian_iff_isSelfAdjoint.mpr
-    refine (deriv.star (f := η) (x := t)).symm.trans ?_
-    exact congrArg (fun f ↦ deriv f t) (funext fun s ↦ (hη s).isSelfAdjoint.star_eq)
-  have hexp_eq {M : Matrix n n 𝕜} (h : M.IsHermitian) : cfc Real.exp M = exp M := by
-    open scoped Matrix.Norms.L2Operator in
-      let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-      exact CFC.real_exp_eq_normedSpace_exp h.isSelfAdjoint
-  have ht := hp.self_of_nhds
-  have he : cfc (fun x ↦ Real.exp (-x / 2)) (η t) = (CFC.sqrt (γ t))⁻¹ := by
-    have hs := (hη t).smul (IsSelfAdjoint.all (-(1 / 2) : ℝ))
-    rw [CFC.sqrt_eq_rpow, ht.rpow_eq_exp_smul_cfc_log, ← Matrix.exp_neg, ← neg_smul]
-    refine Eq.trans ?_ (hexp_eq hs)
-    refine Eq.trans ?_ (cfc_comp_const_mul (-(1 / 2)) Real.exp (η t)
-      (ha := (hη t).isSelfAdjoint))
-    exact cfc_congr fun x _ ↦ congrArg Real.exp (by ring)
-  have hγ : HasDerivAt (fun s ↦ exp (η s)) (deriv γ t) t := by
-    have hexp := (exp_analytic (𝕂 := ℝ) (η t)).differentiableAt.hasFDerivAt
-    have h := hexp.comp_hasDerivAt t hd.hasDerivAt
-    have hdγ := h.congr_of_eventuallyEq (hp.mono fun s hs ↦ hs.exp_cfc_log.symm)
-    exact h.congr_deriv hdγ.deriv.symm
-  rw [← he]
-  exact (hη t).frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp hK
-    hd.hasDerivAt hγ
-
-/-- Congruence by an invertible matrix preserves the affine-invariant speed at a positive
-definite matrix, for any velocity matrix `V`. -/
-theorem PosDef.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt
-    (hA : A.PosDef) (hX : IsUnit X) (V : Matrix n n 𝕜) :
-    ‖(CFC.sqrt (Xᴴ * A * X))⁻¹ * (Xᴴ * V * X) * (CFC.sqrt (Xᴴ * A * X))⁻¹‖ =
-      ‖(CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹‖ := by
-  let P := Xᴴ * A * X
-  have hP : P.PosDef := hA.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit hX)
-  have hstar := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq
-  -- The normalized factor is unitary since P is the Gram matrix of √A X.
-  let U := (CFC.sqrt P)⁻¹ * Xᴴ * CFC.sqrt A
-  have hU : U ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
-    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (CFC.sqrt A) (CFC.sqrt A), CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-    simpa only [P, Matrix.mul_assoc] using hP.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
-  have hvel : (CFC.sqrt P)⁻¹ * (Xᴴ * V * X) * (CFC.sqrt P)⁻¹ =
-      U * ((CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹) * Uᴴ := by
-    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose,
-      (isHermitian_inv_sqrt P).eq, Matrix.mul_assoc,
-      mul_nonsing_inv_cancel_left _ _ hA.isUnit_det_sqrt,
-      nonsing_inv_mul_cancel_left _ _ hA.isUnit_det_sqrt]
-  exact (congrArg norm hvel).trans (UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ _)
-
-/-- The curve `γ(t) = Xᴴ exp(tH) X` has constant affine-invariant speed `‖H‖` for
-Hermitian `H` and invertible `X`. -/
-theorem IsHermitian.frobenius_norm_inv_sqrt_mul_deriv_conjTranspose_mul_exp_smul_mul_mul_inv_sqrt
-    (hH : H.IsHermitian) (hX : IsUnit X) (t : ℝ) :
-    let γ := fun s : ℝ ↦ Xᴴ * NormedSpace.exp (s • H) * X
-    ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ = ‖H‖ := by
-  intro γ
-  have hd : HasDerivAt γ (Xᴴ * (NormedSpace.exp (t • H) * H) * X) t :=
-    ((hasDerivAt_exp_smul_const H t).const_mul Xᴴ).mul_const X
-  let P := NormedSpace.exp (t • H)
-  have hP : P.PosDef := (hH.smul (IsSelfAdjoint.all t)).posDef_exp
-  have hcomm : Commute (CFC.sqrt P) H := ((Commute.refl H).smul_right t).exp_right.symm.cfcSqrt
-  have hvel : P * H = CFC.sqrt P * (H * CFC.sqrt P) := by
-    rw [← hcomm.eq, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg]
-  rw [hd.deriv, hP.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt hX,
-    hvel, nonsing_inv_mul_cancel_left _ _ hP.isUnit_det_sqrt,
-    mul_nonsing_inv_cancel_right _ _ hP.isUnit_det_sqrt]
 
 /-- **Separation** for the affine-invariant distance on positive definite matrices. -/
 @[simp]
