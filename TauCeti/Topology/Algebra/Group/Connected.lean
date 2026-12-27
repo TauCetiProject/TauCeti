@@ -177,6 +177,7 @@ instance _root_.Subgroup.isClosed_connectedComponentOfOne :
   isClosed_connectedComponent
 
 /-- The identity component of a topological group is normal. -/
+@[to_additive /-- The identity component of an additive topological group is normal. -/]
 instance _root_.Subgroup.normal_connectedComponentOfOne :
     (Subgroup.connectedComponentOfOne G).Normal where
   conj_mem n hn g := by
@@ -218,6 +219,8 @@ def _root_.Subgroup.ambientConnectedComponentOfOne (H : Subgroup G) : Subgroup G
   (Subgroup.connectedComponentOfOne H).map H.subtype
 
 /-- Unfold the ambient identity component as the image under the inclusion. -/
+@[to_additive /-- Unfold the ambient connected component of zero as the image under the
+inclusion. -/]
 theorem _root_.Subgroup.ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
     H.ambientConnectedComponentOfOne = (Subgroup.connectedComponentOfOne H).map H.subtype := (rfl)
 
@@ -326,6 +329,7 @@ theorem _root_.Subgroup.mem_connectedComponentIn_iff {H : Subgroup G} {x y : G} 
     (mul_right_injective x⁻¹).mem_set_image]
 
 /-- A subgroup normalizes its identity component. -/
+@[to_additive /-- An additive subgroup normalizes its identity component. -/]
 theorem _root_.Subgroup.le_normalizer_ambientConnectedComponentOfOne (H : Subgroup G) :
     H ≤ Subgroup.normalizer (H.ambientConnectedComponentOfOne : Set G) := by
   have h := Subgroup.le_normalizer_map (H := Subgroup.connectedComponentOfOne H) H.subtype

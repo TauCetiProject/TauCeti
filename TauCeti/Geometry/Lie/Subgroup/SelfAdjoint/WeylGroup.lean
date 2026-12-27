@@ -94,7 +94,7 @@ theorem finite_restrictedWeylGroup
     (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) :
     Finite (G.restrictedWeylGroup 𝔞) := by
   rw [restrictedWeylGroup_def]
-  refine LinearMap.BilinForm.finite_reflectionGroup (G.finite_restrictedRoots 𝔞)
+  refine LinearMap.BilinForm.finite_reflectionSubgroup_image_coroot (G.finite_restrictedRoots 𝔞)
     fun γ hγ hγ0 δ hδ ↦ ?_
   -- The reflection in `γ` is the action of an element of `N_K(𝔞)`, which permutes the roots.
   obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hγ
@@ -132,6 +132,8 @@ theorem exists_mem_restrictedWeylGroup_forall_pos_iff
     ∃ w ∈ G.restrictedWeylGroup 𝔞, ∀ μ ∈ G.restrictedRoots 𝔞, (0 < μ (w x) ↔ 0 < μ y) := by
   have := h𝔞.finite_restrictedWeylGroup hstar
   -- `W(Σ)` is finite and contains the reflections, so it moves `x` into the closed chamber of `y`.
+  have hle := LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1
+    (restrictedWeylGroup_def G 𝔞).ge
   obtain ⟨⟨w, hw⟩, h⟩ := Representation.exists_apply_mem_closedChamber
     (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (G.restrictedWeylGroup 𝔞).subtype)
     (α := fun γ : G.restrictedRoots 𝔞 ↦ (γ : Dual ℝ 𝔞))
@@ -142,8 +144,7 @@ theorem exists_mem_restrictedWeylGroup_forall_pos_iff
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hγ0,
         fun _ ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero
           (TauCeti.isSymm_reTraceForm ℝ m m),
-        ⟨_, (restrictedWeylGroup_def G 𝔞).ge
-          (LinearMap.BilinForm.reflection_mem_reflectionGroup hγ0 hγ)⟩, by simp⟩) y x
+        ⟨_, hle γ hγ0 hγ⟩, by simp⟩) y x
   have hreg := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra
   refine ⟨w, hw, fun μ hμ ↦ ?_⟩
