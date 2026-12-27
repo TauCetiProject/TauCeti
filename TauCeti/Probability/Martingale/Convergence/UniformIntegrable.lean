@@ -11,7 +11,6 @@ public import Mathlib.Probability.Process.LimitProcess
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Convergence
@@ -339,15 +338,10 @@ theorem lintegral_iSup_eNorm_rpow_le_limitProcess_of_ae_eq_condExp (hX : Marting
       ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ ω, ‖𝓕.limitProcess X P ω‖ₑ ^ p ∂P := by
   refine (hX.lintegral_iSup_eNorm_rpow_le_iSup hRC hp).trans
     (mul_le_mul_right (iSup_le fun t ↦ ?_) _)
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have hint {Y : Ω → E} (hY : Integrable Y P) :
-      ∫⁻ ω, ‖Y ω‖ₑ ^ p ∂P = eLpNorm Y (ENNReal.ofReal p) P ^ p := by
-    simpa only [ENNReal.toReal_ofReal hp0.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
-      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hY.aestronglyMeasurable
-  rw [hint (hX.integrable t), hint (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ),
-    ← eLpNorm_congr_ae (hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ t)]
-  gcongr
-  exact eLpNorm_condExp_le_eLpNorm _ (ENNReal.one_le_ofReal.2 hp.le)
+  refine (lintegral_congr_ae ?_).trans_le
+    (TauCeti.MeasureTheory.lintegral_enorm_condExp_rpow_le (m := 𝓕 t) _ hp.le)
+  filter_upwards [hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ t] with ω hω
+  rw [hω]
 
 /-- A closed martingale with almost surely right-continuous paths whose terminal value is in `Lᵖ`,
 `p < ∞`, converges to it in `Lᵖ`. If `p ≥ 1`, the terminal value is in `Lᵖ` as soon as the

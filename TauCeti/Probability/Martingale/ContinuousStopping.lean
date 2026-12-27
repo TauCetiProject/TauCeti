@@ -31,6 +31,7 @@ gives the following, with no progressivity assumption:
   `MeasureTheory.Martingale.eLpNorm_stoppedProcess_le`: `‖M_τ‖_p ≤ ‖M_t‖_p` and
   `‖M^τ_s‖_p ≤ ‖M_s‖_p`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.memLp_stoppedValue`: `M_τ ∈ Lᵖ` when `M_t ∈ Lᵖ`, for `1 ≤ p ≤ ∞`;
+* `MeasureTheory.Martingale.integrable_stoppedProcess`: `M^τ_s` is integrable at every time `s`;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
   the past of `τ`;
 * `MeasureTheory.Martingale.condExp_stoppedValue_ae_eq_stoppedProcess`: `E[M_τ | ℱ_s] = M^τ_s`
@@ -152,6 +153,15 @@ theorem integrable_stoppedValue (hM : Martingale M ℱ μ)
   memLp_one_iff_integrable.1 (hM.memLp_stoppedValue hcont hτ hb le_rfl
     (memLp_one_iff_integrable.2 (hM.integrable t)))
 
+/-- A martingale with almost surely right-continuous paths, stopped at any stopping time, is
+integrable at every time. No progressivity is needed. -/
+theorem integrable_stoppedProcess (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι) :
+    Integrable (MeasureTheory.stoppedProcess M τ t) μ := by
+  rw [stoppedProcess_eq_stoppedValue]
+  exact hM.integrable_stoppedValue hcont ((isStoppingTime_const ℱ t).min hτ)
+    fun _ ↦ min_le_left _ _
+
 /-- For a martingale with almost surely right-continuous paths and a stopping time `τ ≤ t`, the
 values at `τ` and at `t` have the same integral over every event of the past of `τ`. No
 progressivity is needed. -/
@@ -246,9 +256,7 @@ theorem integral_stoppedValue_eq_of_norm_stoppedProcess_le [OrderBot ι]
       (𝓝 (∫ ω, stoppedValue M τ ω ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence g (.of_forall fun t ↦ ?_)
       (.of_forall hle) hg (hfin.mono fun ω hω ↦ ?_)
-    · rw [stoppedProcess_eq_stoppedValue]
-      exact (hM.integrable_stoppedValue hcont ((isStoppingTime_const ℱ t).min hτ)
-        fun _ ↦ min_le_left _ _).aestronglyMeasurable
+    · exact (hM.integrable_stoppedProcess hcont hτ t).aestronglyMeasurable
     · obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hω
       refine tendsto_nhds_of_eventually_eq ((eventually_ge_atTop k).mono fun t ht ↦ ?_)
       rw [stoppedProcess_eq_of_ge (hk ▸ WithTop.coe_le_coe.2 ht), stoppedValue]
