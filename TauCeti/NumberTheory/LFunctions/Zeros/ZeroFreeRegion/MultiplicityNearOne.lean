@@ -59,7 +59,7 @@ open Metric
 
 namespace TauCeti.LFunctions
 
-/-- At `σ = 1 + δ`, a point `ρ` with `‖ρ - 1‖ ≤ η δ`, where `η ≤ 1`, has
+/-- At `σ = 1 + δ` with `δ > 0`, a point `ρ` with `‖ρ - 1‖ ≤ η δ`, where `η ≤ 1`, has
 `Re (σ - ρ)⁻¹ ≥ (1 - η) / ((1 + η) ^ 2 δ)`. -/
 private lemma div_le_re_inv_one_add_sub {δ η : ℝ} {ρ : ℂ} (hδ : 0 < δ) (hη : η ≤ 1)
     (hρ : ‖ρ - 1‖ ≤ η * δ) :
@@ -86,6 +86,32 @@ private lemma div_le_re_inv_one_add_sub {δ η : ℝ} {ρ : ℂ} (hδ : 0 < δ) 
       div_le_div₀ ((mul_nonneg (by linarith) hδ.le).trans hw_re) hw_re
         (by positivity) (pow_le_pow_left₀ (norm_nonneg _) hw_norm 2)
 
+/-- At `σ = 1 + δ`, a point `ρ` with `‖ρ - 1‖ ≤ δ / (10 (k + 1))` and a natural number `m > k`
+satisfy `(k + 1 / 2) / δ ≤ m Re (σ - ρ)⁻¹`. This is the contribution of a zero of order `m` at
+`ρ`. -/
+private lemma add_half_div_le_mul_re_inv {k m : ℕ} {δ : ℝ} {ρ : ℂ} (hkm : k < m)
+    (hρ : ‖ρ - 1‖ ≤ δ / (10 * (k + 1))) :
+    ((k : ℝ) + 1 / 2) / δ ≤ m * ((((1 + δ : ℝ) : ℂ) - ρ)⁻¹).re := by
+  have hδ0 : 0 ≤ δ := by
+    simpa using (le_div_iff₀ (by positivity)).1 ((norm_nonneg _).trans hρ)
+  rcases hδ0.eq_or_lt with rfl | hδ
+  · rw [zero_div, norm_le_zero_iff, sub_eq_zero] at hρ
+    simp [hρ]
+  set η : ℝ := 1 / (10 * (k + 1)) with hη_def
+  have hη0 : 0 < η := by positivity
+  have hηk : η * k + η = 1 / 10 := by rw [hη_def]; field_simp
+  have hη1 : η ≤ 1 / 10 := by nlinarith [Nat.cast_nonneg (α := ℝ) k]
+  have hre := div_le_re_inv_one_add_sub (ρ := ρ) (η := η) hδ (by linarith)
+    (by rwa [hη_def, one_div_mul_eq_div])
+  have hm : (k : ℝ) + 1 ≤ m := by exact_mod_cast hkm
+  have hpoly : ((k : ℝ) + 1 / 2) * (1 + η) ^ 2 ≤ ((k : ℝ) + 1) * (1 - η) := by
+    have hη2 : η ^ 2 * k + η ^ 2 = η / 10 := by linear_combination η * hηk
+    nlinarith
+  have hcoef : ((k : ℝ) + 1 / 2) / δ ≤ ((k : ℝ) + 1) * ((1 - η) / ((1 + η) ^ 2 * δ)) := by
+    rw [mul_div_assoc', div_le_div_iff₀ hδ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hpoly hδ.le]
+  exact hcoef.trans (mul_le_mul hm hre (div_nonneg (by linarith) (by positivity)) (by positivity))
+
 /-- **Multiplicities of zeros near one.** Fix a real `B` and a natural number `k`. There is
 `c > 0`, depending only on `B` and `k`, with the following property. Let `K ≥ 3`, and let `H` be
 analytic on `closedBall 2 (3 / 2)` with `‖H w‖ ≤ K ^ B ‖H 2‖` on `sphere 2 (3 / 2)`. Suppose `H`
@@ -104,11 +130,7 @@ theorem exists_analyticOrderNatAt_le (B : ℝ) (k : ℕ) :
   obtain ⟨a, ha, -, hcut⟩ := TauCeti.exists_pos_le_mul_and_mul_lt_mul_inv
     (cutoff := (1 : ℝ)) (L₀ := 1) (weight := 1 / 2) (M := |A * B| + 1)
     one_pos one_pos (by norm_num) (by positivity)
-  set η : ℝ := 1 / (10 * (k + 1)) with hη_def
-  have hη0 : 0 < η := by positivity
-  have hηk : η * k + η = 1 / 10 := by rw [hη_def]; field_simp
-  have hη1 : η ≤ 1 / 10 := by nlinarith [Nat.cast_nonneg (α := ℝ) k]
-  refine ⟨η * a, by positivity, fun {H K} hK hH hM hzero hlog ρ hρ ↦ ?_⟩
+  refine ⟨a / (10 * (k + 1)), by positivity, fun {H K} hK hH hM hzero hlog ρ hρ ↦ ?_⟩
   set L := Real.log K with hL_def
   have hL : 1 ≤ L := by
     rw [hL_def, Real.le_log_iff_exp_le (by linarith)]
@@ -116,11 +138,12 @@ theorem exists_analyticOrderNatAt_le (B : ℝ) (k : ℕ) :
   set δ := a / L with hδ_def
   have hδ : 0 < δ := by positivity
   obtain ⟨hδ1, hAB⟩ := hcut hδ hL le_rfl
-  have hρ' : ‖ρ - 1‖ ≤ η * δ := by rwa [hδ_def, ← mul_div_assoc]
-  have hηδ : η * δ ≤ 1 / 10 := by nlinarith
+  have hρ' : ‖ρ - 1‖ ≤ δ / (10 * (k + 1)) := by rwa [hδ_def, div_right_comm]
   have hρ2 : ‖ρ - 2‖ ≤ 5 / 4 := by
     have := norm_sub_le (ρ - 1) 1
     rw [show ρ - 1 - 1 = ρ - 2 by ring, norm_one] at this
+    have : δ / (10 * (k + 1)) ≤ δ / 10 :=
+      div_le_div_of_nonneg_left hδ.le (by norm_num) (by linarith [Nat.cast_nonneg (α := ℝ) k])
     linarith
   have hσ2 : ‖((1 + δ : ℝ) : ℂ) - 2‖ ≤ 1 := by
     rw [show ((1 + δ : ℝ) : ℂ) - 2 = ((δ - 1 : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
@@ -135,19 +158,8 @@ theorem exists_analyticOrderNatAt_le (B : ℝ) (k : ℕ) :
   rw [Real.log_rpow (by linarith), ← hL_def] at key
   have hpole := hlog (1 + δ) (by linarith) (by linarith)
   rw [add_sub_cancel_left] at hpole
-  have hre := div_le_re_inv_one_add_sub hδ (by linarith) hρ'
   by_contra hm
-  have hm' : (k : ℝ) + 1 ≤ analyticOrderNatAt H ρ := by
-    exact_mod_cast (Nat.lt_of_not_le hm : k < analyticOrderNatAt H ρ)
-  have hpoly : ((k : ℝ) + 1 / 2) * (1 + η) ^ 2 ≤ ((k : ℝ) + 1) * (1 - η) := by
-    have hη2 : η ^ 2 * k + η ^ 2 = η / 10 := by linear_combination η * hηk
-    nlinarith
-  have hcoef : ((k : ℝ) + 1 / 2) / δ ≤ ((k : ℝ) + 1) * ((1 - η) / ((1 + η) ^ 2 * δ)) := by
-    rw [mul_div_assoc', div_le_div_iff₀ hδ (by positivity)]
-    nlinarith [mul_le_mul_of_nonneg_right hpoly hδ.le]
-  have hlower : ((k : ℝ) + 1 / 2) / δ ≤
-      analyticOrderNatAt H ρ * ((((1 + δ : ℝ) : ℂ) - ρ)⁻¹).re :=
-    hcoef.trans (mul_le_mul hm' hre (div_nonneg (by linarith) (by positivity)) (by positivity))
+  have hlower := add_half_div_le_mul_re_inv (Nat.lt_of_not_le hm) hρ'
   have hABL : A * (B * L) ≤ (|A * B| + 1) * L := by
     rw [← mul_assoc]
     nlinarith [le_abs_self (A * B)]
