@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Invariant.AdicCompletion
 import TauCeti.RingTheory.Invariant.Finite
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.RegularLocalRing.RingEquiv
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -26,7 +25,8 @@ algebra, such that `R → A` is injective and its image is the ring of invariant
 the completions of `R` and `A` along their maximal ideals. Then `G` acts on `Â`, and `R̂ → Â` has
 values in the invariants of `Â`. If `R` is Noetherian and `A` is finite over `R`, then completion
 commutes with taking invariants, that is, `R̂` is the ring of invariants of `Â`; and `Â` is
-`A ⊗[R] R̂`, equivariantly for the action of `G` on `A` (`AdicCompletion.smul_ofTensorProductₐ`).
+`A ⊗[R] R̂` (`AdicCompletion.ofTensorProductₐEquivOfIsLocalRing`), equivariantly for the action of
+`G` on `A` (`AdicCompletion.smul_ofTensorProductₐ`).
 Injectivity of `R → A` is not needed for `R̂` to map onto the invariants of `Â`.
 
 If `A` is Noetherian and the order of `G` is invertible in `A`, or equivalently in the residue field
@@ -133,6 +133,13 @@ theorem completionEquivFixedPoints_apply (x : AdicCompletion (maximalIdeal R) R)
     completionEquivFixedPoints R A G x = completionToFixedPoints R A G x :=
   (rfl)
 
+/-- `completionEquivFixedPoints` is inverse to the canonical map `completionToFixedPoints`. -/
+@[simp]
+theorem completionEquivFixedPoints_symm_completionToFixedPoints
+    (x : AdicCompletion (maximalIdeal R) R) :
+    (completionEquivFixedPoints R A G).symm (completionToFixedPoints R A G x) = x := by
+  rw [← completionEquivFixedPoints_apply, AlgEquiv.symm_apply_apply]
+
 /-- The completion of `R → A`, applied to the element of the completion of `R` corresponding to an
 invariant `y` of the completion of `A`, is `y`. -/
 @[simp]
@@ -180,8 +187,9 @@ theorem ofTensorProductₐ_bijective_of_isUnit_card (hG : IsUnit (Nat.card G : A
       (maximalIdeal_le_comap_ofId R A)) := by
   have := isNoetherian_of_isUnit_card R A G hG
   have := isNoetherianRing_of_isUnit_card R A G hG
-  obtain ⟨N, -, hN⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := A)
-  exact AdicCompletion.ofTensorProductₐ_bijective _ _ _ ⟨N, hN⟩
+  rw [← funext (AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian_apply _ _ _ _)]
+  exact (AdicCompletion.ofTensorProductₐEquivOfIsLocalRing
+    (maximalIdeal_le_comap_ofId R A)).bijective
 
 end Tame
 
