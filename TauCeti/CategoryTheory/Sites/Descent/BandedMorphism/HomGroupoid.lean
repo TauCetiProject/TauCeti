@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Banding
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.BandEquivalence
@@ -43,7 +44,8 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
   `groupoid_comp_inv`, `groupoid_inv_comp`.
 * `componentIso`, `componentIso_hom`, `componentIso_inv`, `componentIso_id`, `componentIso_comp`,
   `componentIso_homIso_inv`.
-* `componentFunctor bF bG U x`: evaluation `X ↦ X_U x` of band-preserving transformations.
+* `componentFunctor bF bG U x`: evaluation `X ↦ X_U x` of band-preserving transformations,
+  the restriction of `Pseudofunctor.StrongTrans.evaluation` to them.
 
 ## References
 
@@ -272,13 +274,11 @@ variable (bF bG) in
 omit hG in
 /-- **Evaluation at `x`**: the functor from band-preserving transformations to the fibre of `G`
 over `U` sending `X` to `X_U x` and an arrow `m` to its component `m_U x`, the forward arrow of
-`componentIso m U x` when the fibres of `G` are groupoids. -/
-@[expose, simps]
+`componentIso m U x` when the fibres of `G` are groupoids. It is the restriction of
+`StrongTrans.evaluation G x` to the band-preserving transformations. -/
+@[expose, simps!]
 def componentFunctor (U : C) (x : F.obj (.mk (op U))) :
-    HomCategory bF bG ⥤ G.obj (.mk (op U)) where
-  obj X := (X.obj.app (.mk (op U))).toFunctor.obj x
-  map m := (m.hom.as.app (.mk (op U))).toNatTrans.app x
-  map_id _ := rfl
-  map_comp _ _ := rfl
+    HomCategory bF bG ⥤ G.obj (.mk (op U)) :=
+  ObjectProperty.ι _ ⋙ StrongTrans.evaluation G x
 
 end CategoryTheory.Pseudofunctor.BandedMorphism

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 
 /-!
 # Postcomposition with a fully faithful strong transformation
@@ -43,9 +43,10 @@ private lemma map_preimageApp_app {a : B} (x : E.obj a) :
   NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).map_preimage _) x
 
 private lemma preimageApp_comp_naturality {a b : B} (f : a ⟶ b) (x : E.obj a) :
-    (preimageApp hβ Γ b).app ((E.map f).toFunctor.obj x) ≫ (φ'.naturality f).hom.toNatTrans.app x =
-      (φ.naturality f).hom.toNatTrans.app x ≫
+    (preimageApp hβ Γ b).app ((E.map f).toFunctor.obj x) ≫ (φ'.naturalityObjIso f x).hom =
+      (φ.naturalityObjIso f x).hom ≫
         (F.map f).toFunctor.map ((preimageApp hβ Γ a).app x) := by
+  rw [naturalityObjIso_hom, naturalityObjIso_hom]
   -- after composition with the naturality isomorphism of `β` at `φ' x`, this is the compatibility
   -- of `Γ` with the naturality isomorphisms of `φ ≫ β` and `φ' ≫ β`
   refine (hβ b).map_injective
@@ -70,16 +71,15 @@ components of `β : F ⟶ G` are fully faithful, then every modification `φ ≫
 whiskering with `β` of a unique modification `φ ⟶ φ'`. -/
 def fullyFaithfulPostcomp (hβ : ∀ a, (β.app a).toFunctor.FullyFaithful) :
     (postcomp E β).FullyFaithful where
-  preimage {φ φ'} Γ :=
-    { as :=
-      { app a := NatTrans.toCatHom₂ (preimageApp hβ Γ a)
-        naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _
-          (preimageApp_comp_naturality hβ Γ f) } }
+  preimage Γ := homOfNatTrans (preimageApp hβ Γ) fun _ _ f x ↦ preimageApp_comp_naturality hβ Γ f x
   map_preimage {φ φ'} Γ := by
     ext a x
-    exact map_preimageApp_app hβ (φ := φ) (φ' := φ') Γ x
+    exact (congrArg (β.app a).toFunctor.map
+      (NatTrans.congr_app (homOfNatTrans_as_app _ _ a) x)).trans
+        (map_preimageApp_app hβ (φ := φ) (φ' := φ') Γ x)
   preimage_map {φ φ'} Γ := by
     ext a x
-    exact NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).preimage_map _) x
+    exact (NatTrans.congr_app (homOfNatTrans_as_app _ _ a) x).trans <|
+      NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).preimage_map _) x
 
 end CategoryTheory.Pseudofunctor.StrongTrans

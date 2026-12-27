@@ -149,12 +149,13 @@ def homNatTrans (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') (a : LocallyDiscret
       (congrArg (_ ≫ ·) (arrowApp_whiskerArrowIso_hom ψ' φ))
 
 /-- The components of `homNatTrans` are compatible with restriction. -/
-lemma homNatTrans_app_comp_naturality_hom_app (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ')
+lemma homNatTrans_app_comp_naturalityObjIso_hom (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ')
     {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : (toPseudofunctor.{w'} G).obj a) :
     (homNatTrans m b).app (((toPseudofunctor.{w'} G).map f).toFunctor.obj x) ≫
-        (ψ'.naturality f).hom.toNatTrans.app x =
-      (ψ.naturality f).hom.toNatTrans.app x ≫
+        (ψ'.naturalityObjIso f x).hom =
+      (ψ.naturalityObjIso f x).hom ≫
         (H.map f).toFunctor.map ((homNatTrans m a).app x) := by
+  rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom]
   have aux {D : Type _} [Category D] {x₁ x₂ x₃ x₄ x₅ x₆ : D} {A : x₁ ⟶ x₂} (_ : IsIso A)
       {n₂ : x₂ ⟶ x₃} {n₁ : x₁ ⟶ x₄} {A' : x₄ ⟶ x₃} {N' : x₃ ⟶ x₅} {N : x₂ ⟶ x₆} {M : x₆ ⟶ x₅}
       (h : A ≫ n₂ = n₁ ≫ A') (h' : n₁ ≫ A' ≫ N' = (A ≫ N) ≫ M) : n₂ ≫ N' = N ≫ M := by
@@ -172,11 +173,9 @@ lemma homNatTrans_app_comp_naturality_hom_app (m : ofStrongTrans ψ ⟶ ofStrong
     ((congrArg (_ ≫ ·) (e ψ')).symm.trans (hm.trans (congrArg (· ≫ _) (e ψ))))
 
 /-- The modification attached to a morphism of cocones. -/
-def strongTransHom (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') : ψ ⟶ ψ' where
-  as :=
-    { app a := (homNatTrans m a).toCatHom₂
-      naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _
-        (homNatTrans_app_comp_naturality_hom_app m f) }
+def strongTransHom (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') : ψ ⟶ ψ' :=
+  StrongTrans.homOfNatTrans (homNatTrans m) fun _ _ f x ↦
+    homNatTrans_app_comp_naturalityObjIso_hom m f x
 
 variable (G H) in
 /-- Modifications between strong transformations from the pseudofunctor of `G` are the morphisms
@@ -184,8 +183,12 @@ between their cocones. -/
 def fullyFaithfulOfStrongTransFunctor :
     (ofStrongTransFunctor.{w'} G H).FullyFaithful where
   preimage m := strongTransHom m
-  map_preimage m := hom_ext (by ext a x; rfl)
-  preimage_map m := by ext a x; rfl
+  map_preimage m := hom_ext <| by
+    ext a x
+    exact NatTrans.congr_app (StrongTrans.homOfNatTrans_as_app _ _ a) _
+  preimage_map m := by
+    ext a x
+    exact NatTrans.congr_app (StrongTrans.homOfNatTrans_as_app _ _ a) x
 
 end ofStrongTrans
 

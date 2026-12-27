@@ -112,9 +112,8 @@ def isoMk {D D' : DescentDatum hX hR H} (e : D.obj ≅ D'.obj)
     (comm : D.iso.hom ≫ (H.map (targetHom hX hR).op.toLoc).toFunctor.map e.hom =
       (H.map (sourceHom hX hR).op.toLoc).toFunctor.map e.hom ≫ D'.iso.hom) : D ≅ D' where
   hom := ⟨e.hom, comm⟩
-  inv := ⟨e.inv, by
-    rw [← cancel_epi ((H.map (sourceHom hX hR).op.toLoc).toFunctor.map e.hom), ← reassoc_of% comm]
-    simp [← Functor.map_comp, ← Functor.map_comp_assoc]⟩
+  inv := ⟨e.inv, (CommSq.vert_inv (g := (H.map (sourceHom hX hR).op.toLoc).toFunctor.mapIso e)
+    (h := (H.map (targetHom hX hR).op.toLoc).toFunctor.mapIso e) ⟨comm⟩).w⟩
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
@@ -358,9 +357,6 @@ instance essSurj_toDescentDatum : (toDescentDatum hX hR H).EssSurj where
       (cellApp_def β.hom _).trans
         ((sectionEvaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).map_preimage
           (X := ofPresheafMap.{w'} G.s ≫ h) (Y := ofPresheafMap.{w'} G.t ≫ h) ε.hom)
-    have he {T : C} (y : T ⟶ U) : (H.map y.op.toLoc).toFunctor.map e.inv ≫
-        (H.map y.op.toLoc).toFunctor.map e.hom = 𝟙 _ := by
-      rw [← Functor.map_comp, e.inv_hom_id, CategoryTheory.Functor.map_id]
     have aux {D : Type _} [Category D] {X₁ X₂ X₃ X₄ : D} (k₁ : X₁ ⟶ X₂) (k₂ : X₂ ⟶ X₃)
         {k₃ : X₃ ⟶ X₄} {k₄ : X₄ ⟶ X₃} (hk : k₃ ≫ k₄ = 𝟙 _) :
         (k₁ ≫ k₂ ≫ k₃) ≫ k₄ = k₁ ≫ k₂ := by
@@ -384,8 +380,8 @@ instance essSurj_toDescentDatum : (toDescentDatum hX hR H).EssSurj where
           pullHom_map]
       rw [hφ', hφ', hφ', D.pullHom_compHom f g hfg]
       simp only [Category.assoc]
-      rw [reassoc_of% (he (f ≫ targetHom hX hR))]
-    · exact (congrArg (· ≫ _) hφ).trans (aux _ _ (he _))
+      rw [Iso.inv_hom_id_map_assoc]
+    · exact (congrArg (· ≫ _) hφ).trans (aux _ _ (e.inv_hom_id_map _))
 
 /-- **Cocones under a representable groupoid are descent data**: evaluation at the universal object
 and the universal arrow is an equivalence from the category of cocones under `G` with values in

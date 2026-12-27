@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Category.ULift
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 public import TauCeti.CategoryTheory.Category.Cat
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Basic
@@ -246,17 +246,17 @@ lemma Hom.app_comp_baseChange_inv {M N : Module F} (f : M ⟶ N) {A B : CommAlgC
 /-- The modification between strong transformations induced by a morphism of modules. -/
 noncomputable def toStrongTransMap {M N : Module F} (f : M ⟶ N) :
     M.toStrongTrans ⟶ N.toStrongTrans :=
-  ⟨{ app X := (IsDiscrete.natTrans fun x ↦ f.app x.down.as).toCatHom₂
-     naturality g := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
-       rw [toStrongTrans_naturality_hom_app, toStrongTrans_naturality_hom_app]
-       exact Hom.app_comp_baseChange_inv f g.as.unop.unop x.down.as }⟩
+  homOfNatTrans (fun _ ↦ IsDiscrete.natTrans fun x ↦ f.app x.down.as) fun _ _ g x ↦ by
+    rw [naturalityObjIso_hom, naturalityObjIso_hom, toStrongTrans_naturality_hom_app,
+      toStrongTrans_naturality_hom_app]
+    exact Hom.app_comp_baseChange_inv f g.as.unop.unop x.down.as
 
 @[simp]
 lemma toStrongTransMap_as_app_toNatTrans_app {M N : Module F} (f : M ⟶ N)
     (X : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
     ((toStrongTransMap f).as.app X).toNatTrans.app x = f.app x.down.as :=
-  (rfl)
+  NatTrans.congr_app (homOfNatTrans_as_app _ _ X) x
 
 variable (F) in
 /-- Modules over `F` as strong transformations from `Pseudofunctor.ofPresheaf F` to the module
@@ -268,6 +268,13 @@ noncomputable def toStrongTransFunctor :
     Module F ⥤ (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) where
   obj := toStrongTrans
   map := toStrongTransMap
+  map_id M := Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
+    Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦ toStrongTransMap_as_app_toNatTrans_app (𝟙 M) X x))
+  map_comp f g := Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
+    Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦
+      (toStrongTransMap_as_app_toNatTrans_app (f ≫ g) X x).trans
+        (congrArg₂ (· ≫ ·) (toStrongTransMap_as_app_toNatTrans_app f X x)
+          (toStrongTransMap_as_app_toNatTrans_app g X x)).symm))
 
 /-- The morphism of modules induced by a modification of strong transformations. -/
 noncomputable def ofStrongTransMap
@@ -307,7 +314,9 @@ noncomputable def strongTransUnitIso :
   NatIso.ofComponents (fun M ↦ isoMk (fun _ ↦ Iso.refl _) (fun _ _ ↦ by
     -- `erw`: the objects of the two modules agree only up to unfolding.
     erw [CategoryTheory.Functor.map_id, Category.id_comp]))
-    (fun f ↦ hom_ext fun x ↦ (Category.comp_id (f.app x)).trans (Category.id_comp (f.app x)).symm)
+    (fun f ↦ hom_ext fun x ↦ (Category.comp_id (f.app x)).trans <|
+      ((Category.id_comp _).trans ((ofStrongTransMap_app _ x).trans
+        (toStrongTransMap_as_app_toNatTrans_app f _ _))).symm)
 
 variable (F) in
 /-- The counit isomorphism: a strong transformation is recovered from its module. -/
@@ -324,7 +333,8 @@ noncomputable def strongTransCounitIso :
       rfl))
     (fun Γ ↦ Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
       Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦
-        (Category.comp_id _).trans (Category.id_comp _).symm)))
+        (Category.comp_id _).trans <| (toStrongTransMap_as_app_toNatTrans_app _ X x).trans
+          (Category.id_comp _).symm)))
 
 variable (F) in
 /-- Modules over `F` are equivalent to strong transformations from `F`, viewed as a pseudofunctor
