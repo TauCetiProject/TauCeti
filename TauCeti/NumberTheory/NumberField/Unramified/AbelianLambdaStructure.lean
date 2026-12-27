@@ -18,6 +18,7 @@ import TauCeti.NumberTheory.NumberField.Unramified.LocalizationAway
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
+import TauCeti.RingTheory.Localization.Action
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -70,31 +71,16 @@ section Aut
 variable (Δ : ℤ) (R : Type*) [CommRing R] [Algebra (𝓞 K) R]
   [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R]
 
-/-- The automorphism of `R` that extends the action of `σ` on `𝓞 K`. -/
-private noncomputable def localizationEquiv (σ : K ≃ₐ[ℚ] K) : R ≃+* R :=
-  IsLocalization.ringEquivOfRingEquiv (M := .powers (algebraMap ℤ (𝓞 K) Δ))
-    (T := .powers (algebraMap ℤ (𝓞 K) Δ)) R R (RingOfIntegers.mapRingEquiv (σ : K ≃+* K))
-    (by rw [Submonoid.map_powers]; congr 1; simp)
-
-private theorem localizationEquiv_algebraMap (σ : K ≃ₐ[ℚ] K) (x : 𝓞 K) :
-    localizationEquiv Δ R σ (algebraMap _ R x) = algebraMap _ R (σ • x) :=
-  IsLocalization.ringEquivOfRingEquiv_eq ..
-
 /-- The action of the automorphisms of `K` on a localization `R` of `𝓞 K` away from an integer
 `Δ`. -/
-noncomputable def localizationAut : (K ≃ₐ[ℚ] K) →* (R ≃+* R) where
-  toFun := localizationEquiv Δ R
-  map_one' := RingEquiv.toRingHom_injective <|
-    IsLocalization.ringHom_ext (.powers (algebraMap ℤ (𝓞 K) Δ)) <| RingHom.ext fun x ↦ by
-      simpa using localizationEquiv_algebraMap Δ R 1 x
-  map_mul' σ τ := RingEquiv.toRingHom_injective <|
-    IsLocalization.ringHom_ext (.powers (algebraMap ℤ (𝓞 K) Δ)) <| RingHom.ext fun x ↦ by
-      simp [localizationEquiv_algebraMap, mul_smul]
+noncomputable def localizationAut : (K ≃ₐ[ℚ] K) →* (R ≃+* R) :=
+  IsLocalization.localizationRingAut (S := Algebra.algebraMapSubmonoid (𝓞 K) (.powers Δ)) R
+    (IsLocalization.isUnit_algebraMap_smul R)
 
 @[simp]
 theorem localizationAut_algebraMap (σ : K ≃ₐ[ℚ] K) (x : 𝓞 K) :
     localizationAut Δ R σ (algebraMap _ R x) = algebraMap _ R (σ • x) :=
-  localizationEquiv_algebraMap Δ R σ x
+  IsLocalization.localizationRingAut_algebraMap ..
 
 /-- The automorphisms of `K` fix the image in `R` of a ring that is epi over `ℤ`, for instance of
 `ℤ[1/Δ]`. -/
@@ -137,7 +123,8 @@ theorem localizationAut_sub_pow_mem_span (hΔ : discr K ∣ Δ) {p : ℕ} (hp : 
   have : (P.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
     ⟨hmax.eq_of_le IsPrime.ne_top' (by simpa [span_le] using hpP)⟩
   have hx := hσ (P.under (𝓞 K)) x
-  rwa [natCard_quotient_under_of_liesOver (n := p)] at hx
+  rw [natCard_quotient_under_of_liesOver (n := p)] at hx
+  simpa [mem_under] using hx
 
 end Aut
 

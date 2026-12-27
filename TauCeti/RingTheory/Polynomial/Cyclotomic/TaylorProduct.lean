@@ -246,7 +246,7 @@ theorem constants_apply (r : ℕ+ → R) (m : ℕ+) : constants R r m = algebraM
   (rfl)
 
 @[simp]
-theorem constants_const (r : R) : constants R (Function.const _ r) = algebraMap R _ r :=
+theorem constants_const (r : R) : constants R (fun _ ↦ r) = algebraMap R _ r :=
   (rfl)
 
 /-- Multiplication by a collection of constants multiplies the reduced coordinates of order `m` by
@@ -268,7 +268,7 @@ coordinates vanish. -/
 @[simp]
 theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
     coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
-  rw [← constants_const, coord_constants, Function.const_apply]
+  rw [← constants_const, coord_constants]
 
 variable (R) in
 /-- A collection of constants determines the constants. -/
@@ -317,7 +317,7 @@ theorem map_constants (f : R →+* S) (r : ℕ+ → R) :
 @[simp]
 theorem map_algebraMap (f : R →+* S) (r : R) :
     map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) := by
-  rw [← constants_const, map_constants, Function.comp_const, constants_const]
+  rw [← constants_const, map_constants, ← constants_const, Function.comp_def]
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=

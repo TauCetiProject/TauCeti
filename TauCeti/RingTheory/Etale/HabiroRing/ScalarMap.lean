@@ -125,8 +125,7 @@ omit [Algebra.FormallyEtale ℤ A] in
 families. -/
 theorem coe_scalarMap_algebraMap (a : A) :
     (scalarMap h (algebraMap A R a) : TaylorProduct R) = algebraMap R _ (algebraMap A R a) := by
-  simp only [coe_scalarMap, ArithmeticLambdaStructure.IsPerfect.adamsEquiv_symm_algebraMap]
-  exact TaylorProduct.constants_const _
+  simp
 
 /-- The difference of the two sides of the gluing equation of a family at `m → n = p * m`. -/
 private noncomputable def defect (R : Type*) [CommRing R] [Algebra.FormallyEtale ℤ R]
@@ -228,8 +227,8 @@ private theorem mem_of_sum_mem {ι : Type*} [Fintype ι] (b : Module.Basis ι A 
     simpa using TaylorProduct.coeff_eq_zero_iff_coord_eq_zero.mpr
       fun j _ ↦ congr_fun (this p hmn k j) i
   intro p _ m n hmn k j
-  -- The defects are single components of order `n`. Reduced coordinates are defined for families, so
-  -- we extend each defect by zero to a family. Then the basis `ψ_m⁻¹ (b i)`, which is linearly
+  -- The defects are single components of order `n`. Reduced coordinates are defined for families,
+  -- so we extend each defect by zero to a family. Then the basis `ψ_m⁻¹ (b i)`, which is linearly
   -- independent over the completion, separates the coordinates of the combination `y`.
   have h0 := mem_iff_defect.mp hx p hmn
   simp only [map_sum, defect_scalarMap_mul, defect_map] at h0

@@ -120,10 +120,8 @@ include R in
 /-- A flat epimorphic extension of a principal ideal ring is a principal ideal ring. -/
 theorem isPrincipalIdealRing_of_flat [IsPrincipalIdealRing R] : IsPrincipalIdealRing S where
   principal I := by
-    obtain ⟨r, hr⟩ := (IsPrincipalIdealRing.principal (I.comap (algebraMap R S))).principal
-    refine ⟨algebraMap R S r, ?_⟩
-    rw [← map_comap_eq R I, hr, Ideal.submodule_span_eq, Ideal.submodule_span_eq, Ideal.map_span,
-      Set.image_singleton]
+    rw [← map_comap_eq R I]
+    exact (IsPrincipalIdealRing.principal _).map_ringHom _
 
 section IsDomain
 

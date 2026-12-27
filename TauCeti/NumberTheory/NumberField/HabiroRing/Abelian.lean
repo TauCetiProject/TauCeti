@@ -86,8 +86,8 @@ theorem coe_abelianScalarMap_algebraMap {A : Type*} [CommRing A] [Algebra A R] [
     (hΔ : discr K ∣ Δ) (a : A) :
     (abelianScalarMap R hΔ (algebraMap A R a) : TaylorProduct R) =
       algebraMap R _ (algebraMap A R a) := by
-  simp only [coe_abelianScalarMap, localizationAut_algebraMap_of_isEpi]
-  exact TaylorProduct.constants_const _
+  simp only [coe_abelianScalarMap, localizationAut_algebraMap_of_isEpi,
+    TaylorProduct.constants_const]
 
 /-- Multiplication by the image of `a` multiplies the coordinates of order `m` by `φ_m⁻¹ a`. -/
 theorem coord_abelianScalarMap_mul (hΔ : discr K ∣ Δ) (a : R) (f : habiroRing R hΔ) (m : ℕ+)
@@ -100,9 +100,8 @@ theorem coord_abelianScalarMap_mul (hΔ : discr K ∣ Δ) (a : R) (f : habiroRin
 variable (R) in
 /-- The scalar embedding is injective. -/
 theorem abelianScalarMap_injective (hΔ : discr K ∣ Δ) :
-    Function.Injective (abelianScalarMap R hΔ) :=
-  haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  (RingEquiv.subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm).injective.comp (arithmeticHabiroRing.scalarMap_injective _)
+    Function.Injective (abelianScalarMap R hΔ) := fun a b hab ↦ by
+  simpa using congr(TaylorProduct.coord 1 0 0 ($hab : TaylorProduct R))
 
 variable (R) in
 /-- The `R`-algebra structure on the Habiro ring of an abelian number field given by the scalar

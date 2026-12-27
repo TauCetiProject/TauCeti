@@ -155,9 +155,6 @@ theorem finite_localizationLocalization (Δ : ℤ) [IsLocalization.Away Δ A]
   -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
   obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
   have := IsIntegralClosure.finite ℤ ℚ K 𝒪
-  have : IsLocalization (Algebra.algebraMapSubmonoid 𝒪 (.powers Δ)) R := by
-    rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers]
-    infer_instance
   exact .of_isLocalization ℤ 𝒪 (.powers Δ)
 
 variable (K 𝒪) in
