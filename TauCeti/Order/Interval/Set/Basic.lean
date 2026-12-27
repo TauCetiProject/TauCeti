@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Interval.Set.Basic
 
 /-!
@@ -16,6 +17,8 @@ membership in the preimage of an `Ioo`, extending `Mathlib.Order.Interval.Set.Ba
 * `Set.Ioi_inter_Icc_of_le`: when `b ≤ a`, the part of `Ioi a` inside `Icc b c` is `Ioc a c`.
 * `Set.ne_of_mem_preimage_Ioo`: a level `c i` strictly between `f y` and `f x` separates `x`
   and `y`.
+* `Set.Finite.toFinset_inter_Iic_inf`: the points of a set up to `a ⊓ b`, when those up to `b` are
+  finitely many, are obtained by filtering the latter.
 -/
 
 public section
@@ -31,5 +34,14 @@ theorem Ioi_inter_Icc_of_le {α : Type*} [Preorder α] {a b c : α} (h : b ≤ a
 theorem ne_of_mem_preimage_Ioo {α β ι : Type*} [Preorder β] {f : α → β} {c : ι → β} {x y : α}
     (i : c ⁻¹' Ioo (f y) (f x)) : x ≠ y :=
   ne_of_apply_ne f (i.property.1.trans i.property.2).ne'
+
+/-- If a set `s` has finitely many points up to `b`, then its points up to `a ⊓ b` are those up to
+`b` which are at most `a`. -/
+theorem Finite.toFinset_inter_Iic_inf {α : Type*} [SemilatticeInf α] {s : Set α} {a b : α}
+    [DecidablePred (· ≤ a)] (hb : (s ∩ Iic b).Finite) (hab : (s ∩ Iic (a ⊓ b)).Finite) :
+    hab.toFinset = hb.toFinset.filter (· ≤ a) := by
+  ext x
+  simp only [Finite.mem_toFinset, mem_inter_iff, mem_Iic, le_inf_iff, Finset.mem_filter]
+  tauto
 
 end Set

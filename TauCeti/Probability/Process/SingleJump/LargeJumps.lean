@@ -11,12 +11,11 @@ public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.SingleJump.ThinSet
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Removing the large jumps of a process
 
-Let `X` be an adapted càdlàg process and `X₋` its left-limit process
+Let `X` be a strongly adapted càdlàg process and `X₋` its left-limit process
 (`MeasureTheory.leftLimProcess`), whose value at `t ≠ ⊥` is the left limit of the path at `t`, or
 the value at the predecessor of `t` when there is one. The jump of `X` at `t` is
 `ΔX t = X t - X₋ t`, which is `0` at `t = ⊥`.
@@ -30,12 +29,12 @@ the jumps (`MeasureTheory.StronglyAdapted.exists_jump_eq_ite_mem_and_lintegral_l
 `X` of norm larger than `c > 0` are finitely many up to any time, so that they form such a process
 (`MeasureTheory.StronglyAdapted.exists_jump_eq_ite_lt_norm_jump`).
 
-The main result is `MeasureTheory.StronglyAdapted.exists_jump_le`. Let `V` be a progressive process,
-for instance a predictable integrand, and `L` a continuous bilinear map, such that almost surely
-the times `t` with `‖L (V t) (ΔX t)‖ > d` are finitely many up to any time. Then there is an adapted
-càdlàg process `B` of finite variation, against which `V` is integrable, such that the jumps of
-`X - B` satisfy `‖Δ(X - B)‖ ≤ c` everywhere and `‖L V Δ(X - B)‖ ≤ d` almost surely. The process `V`
-need not be bounded.
+The main result is `MeasureTheory.StronglyAdapted.exists_jump_le`. Let `V` be a strongly progressive
+process, for instance a strongly predictable integrand, and `L` a continuous bilinear map, such that
+almost surely the times `t` with `‖L (V t) (ΔX t)‖ > d` are finitely many up to any time. Then there
+is an adapted càdlàg process `B` of finite variation, against which `V` is integrable, such that the
+jumps of `X - B` satisfy `‖Δ(X - B)‖ ≤ c` everywhere and `‖L V Δ(X - B)‖ ≤ d` almost surely. The
+process `V` need not be bounded.
 
 ## References
 
@@ -65,21 +64,8 @@ namespace MeasureTheory
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [NormedAddCommGroup E] {X : ι → Ω → E}
 
-/-- Up to any time, a càdlàg path has only finitely many jumps of norm larger than `c > 0`. -/
-private theorem finite_setOf_lt_norm_jump {ω : Ω} (hX : IsCadlag (X · ω)) {c : ℝ} (hc : 0 < c)
-    (t : ι) : ({s | c < ‖X s ω - leftLimProcess X s ω‖} ∩ Iic t).Finite := by
-  simpa only [dist_eq_norm_sub'] using hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
-    (fun s ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc t
-
 variable [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
-
-/-- The jumps of a strongly adapted càdlàg process form a strongly progressive process. -/
-private theorem StronglyAdapted.isStronglyProgressive_jump (hX : StronglyAdapted 𝓕 X)
-    (hXc : ∀ ω, IsCadlag (X · ω)) :
-    IsStronglyProgressive 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω := fun t ↦
-  (hX.isStronglyProgressive_of_isRightContinuous (fun ω ↦ (hXc ω).isRightContinuous) t).sub
-    ((hX.isStronglyPredictable_leftLimProcess_of_isCadlag hXc).isStronglyProgressive t)
 
 variable [StandardBorelSpace ι]
 
@@ -160,14 +146,14 @@ theorem StronglyAdapted.exists_jump_eq_ite_lt_norm_jump
   classical
   obtain ⟨B, hB, hBc, hBv, hB₀, hBJ, -⟩ := hX.exists_jump_eq_ite_mem hXc P
     ((hX.isStronglyProgressive_jump hXc).measurableSet_progressive_lt_norm c)
-    fun ω ↦ finite_setOf_lt_norm_jump (hXc ω) hc
+    fun ω ↦ (hXc ω).finite_setOf_lt_norm_jump hc
   exact ⟨B, hB, hBc, hBv, hB₀, fun ω t ↦ by simpa using hBJ ω t⟩
 
 /-- **Removing the large jumps** (Mémin, Jacod). Let `X` be strongly adapted with càdlàg paths, `V`
-a progressive process and `L` a continuous bilinear map. Suppose that almost surely, only finitely
-many times `s` up to any time satisfy `‖L (V s) (ΔX s)‖ > d`. Under the usual conditions, for
-`c > 0` and `d ≥ 0` there is an adapted càdlàg process `B` with locally bounded variation, starting
-at `0`, such that
+a strongly progressive process and `L` a continuous bilinear map. Suppose that almost surely, only
+finitely many times `s` up to any time satisfy `‖L (V s) (ΔX s)‖ > d`. Under the usual conditions,
+for `c > 0` and `d ≥ 0` there is an adapted càdlàg process `B` with locally bounded variation,
+starting at `0`, such that
 
 * the paths of `V` are integrable up to any time against the paths of `B`;
 * the jumps of `X - B` have norm at most `c`;
@@ -201,10 +187,10 @@ theorem StronglyAdapted.exists_jump_le [NormedSpace ℝ E] [CompleteSpace E]
     exact (hY.measurableSet_progressive_lt_norm c).union
       ((hLV.indicator hN).measurableSet_progressive_lt_norm d)
   have hJ_fin (ω : Ω) (t : ι) : ({s | (s, ω) ∈ J₁ ∪ J₂} ∩ Iic t).Finite := by
-    have h₁ : ({s | (s, ω) ∈ J₁} ∩ Iic t).Finite := finite_setOf_lt_norm_jump (hXc ω) hc t
+    have h₁ : ({s | (s, ω) ∈ J₁} ∩ Iic t).Finite := (hXc ω).finite_setOf_lt_norm_jump hc t
     have h₂ : ({s | (s, ω) ∈ J₂} ∩ Iic t).Finite := by
       by_cases hω : ω ∈ N
-      · simpa [J₂, hω] using hω t
+      · simpa [J₂, hω] using mem_ofPred.1 hω t
       · simp [J₂, hω, hd.not_gt]
     refine (h₁.union h₂).subset ?_
     rintro s ⟨hs | hs, hst⟩
@@ -223,9 +209,10 @@ theorem StronglyAdapted.exists_jump_le [NormedSpace ℝ E] [CompleteSpace E]
     · simpa using hc.le
     · exact not_lt.1 fun h' ↦ h (.inl h')
   · filter_upwards [hfin] with ω hω t
+    have hωN : ω ∈ N := mem_ofPred.2 hω
     rw [hjump ω t]
     split_ifs with h
     · simpa using hd
-    · exact not_lt.1 fun h' ↦ h (.inr (by simpa [J₂, show ω ∈ N from hω] using h'))
+    · exact not_lt.1 fun h' ↦ h (.inr (by simpa [J₂, hωN] using h'))
 
 end MeasureTheory

@@ -7,16 +7,21 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
+import TauCeti.Order.Interval.Set.Basic
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Stieltjes vector measures of step functions
 
-Let `f s = ∑ k ∈ S with τ k ≤ s, y k` be the right-continuous step function which jumps by `y k` at
-the point `τ k`, for `k` in a finite set `S`. Its Stieltjes vector measure is the sum of the Dirac
-vector measures `y k δ_{τ k}` over the points `τ k` which are not a bottom element
-(`BoundedVariationOn.stieltjesMeasure_eq_sum_dirac`). Its variation is therefore at most
-`∑ k, ‖y k‖ δ_{τ k}` (`BoundedVariationOn.variation_stieltjesMeasure_le_sum_dirac`), with a strict
-inequality possible when several `τ k` are equal, and every function is integrable against it
+Let `f s = ∑ k ∈ S with τ k ≤ s, y k` be the right-continuous step function to which each `k` in a
+finite set `S` contributes `y k` from the point `τ k` on. Its jump at a point `t` which is not a
+bottom element is the sum of the `y k` over the `k` with `τ k = t`, in which contributions may
+cancel; the contributions at a bottom element are part of the initial value of `f`. The Stieltjes
+vector measure of `f` is the sum of the Dirac vector measures `y k δ_{τ k}` over the points `τ k`
+which are not a bottom element (`BoundedVariationOn.stieltjesMeasure_eq_sum_dirac`). Its variation
+is therefore at most `∑ k, ‖y k‖ δ_{τ k}`
+(`BoundedVariationOn.variation_stieltjesMeasure_le_sum_dirac`), with a strict inequality possible
+when several `τ k` are equal, and every function is integrable against it
 (`BoundedVariationOn.integrable_stieltjesMeasure_of_eq_sum`).
 
 A function `b s = ∑ u ∈ A with u ≤ s, y u`, for a set `A` with finitely many points up to any point,
@@ -32,19 +37,6 @@ open scoped ENNReal Topology
 
 namespace BoundedVariationOn
 
-/-- Once stopped at `t`, a function which jumps by `y u` at the points `u` of a set `A` with
-finitely many points up to any point is a step function. -/
-private theorem comp_min_eq_sum {α E : Type*} [LinearOrder α] [AddCommMonoid E]
-    {b y : α → E} {A : Set α} {t : α} (hA : ∀ s, (A ∩ Iic s).Finite)
-    (hb : ∀ s, b s = ∑ u ∈ (hA s).toFinset, y u) (s : α) :
-    b (min s t) = ∑ u ∈ (hA t).toFinset with id u ≤ s, y u := by
-  rw [hb]
-  refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-  ext u
-  simp only [Finite.mem_toFinset, mem_inter_iff, mem_Iic, le_min_iff,
-    Finset.mem_filter, id]
-  tauto
-
 variable {α κ E F : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [SecondCountableTopology α] [CompactIccSpace α] [MeasurableSpace α] [BorelSpace α]
   [NormedAddCommGroup E] [CompleteSpace E] {f : α → E}
@@ -53,21 +45,18 @@ section Finset
 
 variable {S : Finset κ} {τ : κ → α} {y : κ → E}
 
-/-- The Stieltjes vector measure of the step function which jumps by `y k` at `τ k`, for `k` in a
+/-- The Stieltjes vector measure of the step function `f s = ∑ k ∈ S with τ k ≤ s, y k`, for a
 finite set `S`, is the sum of the Dirac vector measures `y k δ_{τ k}` over the points `τ k` which
-are not a bottom element. -/
+are not a bottom element. The contributions `y k` at a bottom element belong to the initial value of
+`f`, which the measure does not see. -/
 theorem stieltjesMeasure_eq_sum_dirac [DecidablePred fun k ↦ IsBot (τ k)]
     (hf : BoundedVariationOn f univ) (h : ∀ s, f s = ∑ k ∈ S with τ k ≤ s, y k) :
     hf.stieltjesMeasure = ∑ k ∈ S with ¬ IsBot (τ k), VectorMeasure.dirac (τ k) (y k) := by
   have hrc : IsRightContinuous f := fun a ↦ by
     refine tendsto_const_nhds.congr' ?_
     have hev : ∀ᶠ x in 𝓝[>] a, ∀ k ∈ S, (τ k ≤ x ↔ τ k ≤ a) := by
-      refine (Finset.eventually_all S).2 fun k _ ↦ ?_
-      rcases le_or_gt (τ k) a with hk | hk
-      · filter_upwards [self_mem_nhdsWithin] with x hx
-        simp [hk, hk.trans (le_of_lt hx)]
-      · filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hk)] with x hx
-        simp [hk.not_ge, not_le.2 (mem_Iio.1 hx)]
+      simpa only [mem_Iic] using
+        (Finset.eventually_all S).2 fun k _ ↦ TauCeti.eventually_nhdsGT_mem_Iic_iff a (τ k)
     filter_upwards [hev] with x hx
     rw [h, h, Finset.filter_congr hx]
   have hlim (a : α) : f.rightLim a = f a := (continuousWithinAt_Ioi_iff_Ici.1 (hrc a)).rightLim_eq
@@ -90,9 +79,10 @@ theorem stieltjesMeasure_eq_sum_dirac [DecidablePred fun k ↦ IsBot (τ k)]
     refine Finset.sum_eq_zero fun k hk ↦ ite_eq_right fun hka ↦ ?_
     exact absurd ((mem_singleton_iff.1 hka).symm ▸ ha) (Finset.mem_filter.1 hk).2
 
-/-- The variation of the Stieltjes vector measure of the step function which jumps by `y k` at
-`τ k` is at most the sum of the point masses `‖y k‖` at the points `τ k` which are not a bottom
-element. -/
+/-- The variation of the Stieltjes vector measure of the step function
+`f s = ∑ k ∈ S with τ k ≤ s, y k` is at most the sum of the point masses `‖y k‖` at the points `τ k`
+which are not a bottom element. It can be smaller, since contributions `y k` at the same point may
+cancel. -/
 theorem variation_stieltjesMeasure_le_sum_dirac [DecidablePred fun k ↦ IsBot (τ k)]
     (hf : BoundedVariationOn f univ) (h : ∀ s, f s = ∑ k ∈ S with τ k ≤ s, y k) :
     hf.stieltjesMeasure.variation ≤ ∑ k ∈ S with ¬ IsBot (τ k), ‖y k‖ₑ • Measure.dirac (τ k) := by
@@ -124,10 +114,11 @@ theorem lintegral_variation_stieltjesMeasure_le_of_eq_sum_inter_Iic
     (hb : ∀ s, b s = ∑ u ∈ (hA s).toFinset, y u) (f : α → ℝ≥0∞) :
     ∫⁻ s, f s ∂hv.stieltjesMeasure.variation ≤ ∑ u ∈ (hA t).toFinset, f u * ‖y u‖ₑ := by
   classical
-  refine (lintegral_mono' (hv.variation_stieltjesMeasure_le_sum_dirac (comp_min_eq_sum hA hb))
-    le_rfl).trans ?_
+  have h (s : α) : b (min s t) = ∑ u ∈ (hA t).toFinset with u ≤ s, y u := by
+    rw [hb, (hA t).toFinset_inter_Iic_inf]
+  refine (lintegral_mono' (hv.variation_stieltjesMeasure_le_sum_dirac h) le_rfl).trans ?_
   simp only [lintegral_finsetSum_measure, lintegral_smul_measure, lintegral_dirac, smul_eq_mul,
-    id, mul_comm ‖_‖ₑ]
+    mul_comm ‖_‖ₑ]
   exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
 
 /-- Let `b s = ∑ u ∈ A with u ≤ s, y u`, for a set `A` with finitely many points up to any
@@ -137,7 +128,8 @@ theorem integrable_stieltjesMeasure_of_eq_sum_inter_Iic [NormedAddCommGroup F]
     (hv : BoundedVariationOn (fun s ↦ b (min s t)) univ) (hA : ∀ s, (A ∩ Iic s).Finite)
     (hb : ∀ s, b s = ∑ u ∈ (hA s).toFinset, y u) (g : α → F) :
     hv.stieltjesMeasure.Integrable g :=
-  hv.integrable_stieltjesMeasure_of_eq_sum (comp_min_eq_sum hA hb) g
+  hv.integrable_stieltjesMeasure_of_eq_sum
+    (fun s ↦ by rw [hb, (hA t).toFinset_inter_Iic_inf]) g
 
 end InterIic
 
