@@ -25,7 +25,8 @@ smooth locus contains the generic fibre. Here `f` need not be closed.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.exists_dense_smooth_restrict_of_smooth_fiberToSpecResidueField_genericPoint`:
+*
+  `AlgebraicGeometry.Scheme.Hom.exists_dense_smooth_restrict_of_smooth_fiberToSpecResidueField_genericPoint`:
   a morphism with smooth generic fibre is smooth over a dense open.
 
 ## References

@@ -33,7 +33,8 @@ apply to any model of `C ×ₖ T` and `C ×ₖ T'`.
   locally free sheaf on `C ×ₖ T` lifts to `C ×ₖ T'`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.exists_lift_of_curve_baseChange`: the
   same for bundles of constant rank `r`.
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.exists_lift_of_smooth_curve_baseChange`:
+*
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.exists_lift_of_smooth_curve_baseChange`:
   the case of a smooth proper connected curve over any field.
 
 ## References

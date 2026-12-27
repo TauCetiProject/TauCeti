@@ -64,7 +64,8 @@ on the function fields, and the image of a place by its restriction.
   `WeierstrassCurve.Affine.restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuotient`:
   the quotient maps between the covers, and between their reflection twists, send `(O, 1)` to
   `(O, 1)`.
-* `WeierstrassCurve.Affine.restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase`:
+*
+  `WeierstrassCurve.Affine.restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase`:
   the projection to the twisted curve sends `(O, 1)` to the origin.
 * `WeierstrassCurve.Affine.ramificationIdx_coverOriginPlace` and
   `WeierstrassCurve.Affine.ramificationIdx_coverReflectionTwistOriginPlace`: the cover and its

@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.RatioDegree
 import TauCeti.AlgebraicGeometry.Curves.Finite
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 
 /-!
 # The cubic morphism on the closed fibre of a genus-one family

@@ -68,7 +68,8 @@ The two steps concern functions on `M` only, and are stated in this form in
 * `TauCeti.SeibergWitten.exists_forall_le_mul_sqrt_mul_one_sub_add`: the bound
   `q ≤ C √r (1 - s) + C'` for subsolutions whose potential `(r / 2) s` may degenerate on a set of
   volume `O(1 / r)`.
-* `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_le`:
+*
+  `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_le`:
   the coarse bound on `|F⁻|`.
 
 ## References

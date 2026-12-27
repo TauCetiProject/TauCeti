@@ -71,7 +71,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom`:
   over `ℤ`, for oriented closed manifolds, if the homotopy groups of `Y` detect the degree of `φ`,
   then `ker i_* ⊄ ker φ_!` in some degree.
-* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom_zmod_two`:
+*
+  `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom_zmod_two`:
   over `ℤ/2`, with no orientation, the same for a map of nonzero mod 2 degree if `π₂(Y)` is
   nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`.
 

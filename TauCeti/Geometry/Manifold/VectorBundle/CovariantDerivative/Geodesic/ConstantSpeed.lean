@@ -18,7 +18,8 @@ geodesic `γ_v` with initial velocity `v ∈ T_p M` it is `g_p(v, v)`.
 
 ## Main results
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self`:
+*
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self`:
   `g(γ_v', γ_v') = g_p(v, v)`.
 
 ## References

@@ -47,10 +47,12 @@ the virtual knot it represents (Goussarov, Polyak and Viro, Section 1.5).
   effects on the crossing slots, arcs, and half-edge directions of the converted PD-code.
 * `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_reverse`: the PD-code of the
   reversed Gauss code is Reidemeister equivalent to the reversed PD-code.
-* `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_or_reverse_of_forgetOrientation_eq`:
+*
+  `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_or_reverse_of_forgetOrientation_eq`:
   oriented Gauss codes with the same unoriented class have PD-codes that are Reidemeister
   equivalent up to reversing the orientation.
-* `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_reverse_of_forgetBasepoint_eq_relabel`:
+*
+  `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_reverse_of_forgetBasepoint_eq_relabel`:
   basepoint rotation and crossing relabelling give a criterion for reversibility.
 * `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_positiveKink_reverse`: the
   kink diagram is Reidemeister equivalent to its reverse.

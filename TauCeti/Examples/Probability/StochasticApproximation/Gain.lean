@@ -43,7 +43,8 @@ All matrix norms are `L²` operator norms.
   their Cesàro bound.
 * `TauCeti.Examples.StochasticApproximation.gainMatrix_one_two_div_add_one`: the gains of the
   harmonic steps `2 / (t + 1)`.
-* `TauCeti.Examples.StochasticApproximation.tendsto_inv_mul_sum_norm_gainMatrix_one_two_div_add_one_sub_inv`:
+*
+  `TauCeti.Examples.StochasticApproximation.tendsto_inv_mul_sum_norm_gainMatrix_one_two_div_add_one_sub_inv`:
   their Cesàro means of the gain errors tend to `1 / 2`.
 * `TauCeti.Examples.StochasticApproximation.not_exists_norm_gainMatrix_diagonal_one_ten_one_le`:
   the gains of `diag(1, 10)` with the step `1` are unbounded.

@@ -61,7 +61,8 @@ algebra, `LinearMap.liftBaseChangeEquiv` and `LinearMap.homTransferEquiv`, for t
   `TauCeti.FiniteIsocrystal.hasNewtonSlopes_restrictScalars_of_eq_mul_pow`: restriction of scalars
   repeats the Newton slopes with respect to `π ∈ L` `[L' : L]` times; for slopes with respect to `ϖ`
   with `π = u * ϖ ^ e` it also divides them by `e`.
-* `TauCeti.FiniteIsocrystal.extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app`:
+*
+  `TauCeti.FiniteIsocrystal.extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app`:
   the composite `D ⟶ L' ⊗[L] D ⟶ D` is multiplication by `[L' : L]`.
 
 ## References

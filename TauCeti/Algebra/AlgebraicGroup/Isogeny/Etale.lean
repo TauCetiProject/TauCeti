@@ -29,7 +29,8 @@ the characteristic of a field, such as `SL_n → PGL_n` for `n` nonzero in the f
 
 * `TauCeti.CommHopfAlgCat.IsIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_charZero`: in
   characteristic zero the kernel of an isogeny is étale.
-* `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk`,
+*
+  `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk`,
   `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_natCast_finrank_ne_zero`:
   the kernel of a central isogeny is étale if it has constant rank invertible in the base ring,
   respectively if its rank is nonzero in the base field.

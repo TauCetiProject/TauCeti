@@ -25,7 +25,8 @@ the scalar extension to `B` of the part of nonnegative weight.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`:
+*
+  `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`:
   the Lie algebra of `P(2ρ^∨)` consists of the tangent vectors of upper triangular matrices.
 
 ## References
