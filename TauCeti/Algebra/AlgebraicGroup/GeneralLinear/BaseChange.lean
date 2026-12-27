@@ -62,10 +62,10 @@ theorem pointsMulEquiv_baseChangePointsMulEquiv_symm {A : Type*} [CommRing A] [A
         (A := coordinateHopfAlgebra R n) (R := A)).symm f) =
       pointsMulEquiv (R := S) n
         (BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso R S n).inv.hom f) := by
-  ext i j
-  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
-    pointToGeneralLinear_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
-    BialgHom.mapDomain_apply_apply, coordinateHopfAlgebraBaseChangeIso_inv_hom_X]
+  have h := pointToGeneralLinear_baseChangeMap R S n _ (𝟙 _) f
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, CategoryTheory.Functor.map_id, Category.comp_id] at h
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, BialgHom.mapDomain_apply]
+  exact h.symm
 
 /-! ## Closed subgroups under base change -/
 

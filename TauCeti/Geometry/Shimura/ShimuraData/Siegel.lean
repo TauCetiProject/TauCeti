@@ -53,6 +53,9 @@ a pure Shimura datum, the Siegel datum. The three axioms are checked on `h`.
 
 * J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, §6.
 * P. Deligne, *Travaux de Shimura*, Séminaire Bourbaki 389 (1971), §1.
+
+The proof of SV2, including the argument that a lift of a twisted real point is unitary, follows
+that of `TauCeti.ProjectiveGeneralLinear.isCartanInvolution_innerConjugationIso_S_inv` for `PGL₂`.
 -/
 
 public section

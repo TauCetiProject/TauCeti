@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
@@ -101,9 +101,10 @@ the fppf quotient statement is then the first isomorphism theorem for affine gro
   by a constant form, and Chapter 5 for the isomorphism theorems.
 
 The coordinate morphism is recovered from its natural action on points through
-`TauCeti.CommHopfAlgCat.homOfPointsMap`, as for
-`TauCeti.GeneralLinear.inverseTransposeCoordinateIso`; the isogeny statements follow the pattern
-of `TauCeti.SpecialLinear.isCentralIsogeny_conjugationMap` for `SLₙ → PGLₙ`.
+`TauCeti.CommHopfAlgCat.homOfPoints`, in the way
+`TauCeti.GeneralLinear.inverseTransposeCoordinateIso` is recovered from its own; the isogeny
+statements follow the pattern of `TauCeti.SpecialLinear.isCentralIsogeny_conjugationMap` for
+`SLₙ → PGLₙ`.
 -/
 
 public section
@@ -321,52 +322,29 @@ end Points
 
 section CoordinateMap
 
-/-- Multiplication by scalars on the points of `𝔾_m × G_C` with values in a fixed algebra. -/
-private noncomputable def scalarMulPointsHom (A : Type w) [CommRing A] [Algebra R A] :
-    HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A) →*
-      HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A) :=
-  (pointsMulEquiv R n C (A := A)).symm.toMonoidHom.comp
-    ((scalarMulPoints R n C A).comp (scalarProductPointsMulEquiv R n C A).toMonoidHom)
-
-/-- Under the points identifications, `scalarMulPointsHom` is `scalarMulPoints`. -/
-private theorem pointsMulEquiv_scalarMulPointsHom (A : Type w) [CommRing A] [Algebra R A]
-    (q : HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A)) :
-    pointsMulEquiv R n C (A := A) (scalarMulPointsHom R n C A q) =
-      scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q) :=
-  (pointsMulEquiv R n C (A := A)).apply_symm_apply _
-
-/-- Multiplication by scalars on Hopf-algebra points commutes with change of the value algebra. -/
-private theorem mapValue_scalarMulPointsHom {A : Type w} [CommRing A] [Algebra R A]
+/-- Multiplication by scalars is natural in the value algebra, in the form used by
+`CommHopfAlgCat.homOfPoints`. -/
+private theorem scalarMulPoints_mapValue_eq {A : Type w} [CommRing A] [Algebra R A]
     {B : Type*} [CommRing B] [Algebra R B] (phi : A →ₐ[R] B)
-    (q : HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A)) :
-    AlgHom.mapValue (H := coordinateHopfAlgebra R n C) phi (scalarMulPointsHom R n C A q) =
-      scalarMulPointsHom R n C B
-        (AlgHom.mapValue (H := scalarProductHopfAlgebra R n C) phi q) := by
-  apply (pointsMulEquiv R n C (A := B)).injective
-  rw [pointsMulEquiv_mapValue, pointsMulEquiv_scalarMulPointsHom,
-    pointsMulEquiv_scalarMulPointsHom, pointsSubgroupMap_scalarMulPoints]
-
-/-- Multiplication by scalars, naturally on the functor of points of `𝔾_m × G_C`. -/
-private noncomputable def scalarMulPointsMap :
-    HopfAlgebra.pointsFunctor.{u, u, u} (R := R) (H := scalarProductHopfAlgebra R n C) ⟶
-      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R n C) where
-  app A := GrpCat.ofHom (scalarMulPointsHom R n C A)
-  naturality {A B} f := by
-    ext q
-    -- Evaluate categorical composition before rewriting the functor's action on points.
-    change scalarMulPointsHom R n C B ((HopfAlgebra.pointsFunctor.map f) q) =
-      (HopfAlgebra.pointsFunctor.map f) (scalarMulPointsHom R n C A q)
-    exact (congrArg (scalarMulPointsHom R n C B)
-      (HopfAlgebra.pointsFunctor_map_eq_mapValue f q)).trans
-      ((mapValue_scalarMulPointsHom R n C f.hom q).symm.trans
-        (HopfAlgebra.pointsFunctor_map_eq_mapValue f (scalarMulPointsHom R n C A q)).symm)
+    (q : HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A))
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A))
+    (h : scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q) =
+      pointsMulEquiv R n C (A := A) p) :
+    scalarMulPoints R n C B (scalarProductPointsMulEquiv R n C B
+        (AlgHom.mapValue (H := scalarProductHopfAlgebra R n C) phi q)) =
+      pointsMulEquiv R n C (A := B) (AlgHom.mapValue (H := coordinateHopfAlgebra R n C) phi p) := by
+  rw [pointsMulEquiv_mapValue, ← h, pointsSubgroupMap_scalarMulPoints]
 
 /-- **Multiplication by scalars, in coordinates.** The morphism of coordinate Hopf algebras
 `O(GSim(C)) ⟶ O(𝔾_m × G_C)` of the homomorphism `𝔾_m × G_C → GSim(C)`, `(c, h) ↦ (c • h, c²)`,
 from the product of the scalars and the group scheme of matrices preserving `C` to the group
 scheme of similitudes of `C`. -/
 noncomputable def scalarMulMap : coordinateHopfAlgebra R n C ⟶ scalarProductHopfAlgebra R n C :=
-  CommHopfAlgCat.homOfPointsMap (scalarMulPointsMap R n C)
+  CommHopfAlgCat.homOfPoints (fun A ↦ pointsSubgroup R n C A)
+    (fun A ↦ ((scalarMulPoints R n C A).comp
+      (scalarProductPointsMulEquiv R n C A).toMonoidHom).toMulHom)
+    (fun A ↦ pointsMulEquiv R n C (A := A))
+    fun f ↦ scalarMulPoints_mapValue_eq R n C f.hom
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
@@ -379,23 +357,11 @@ theorem pointsMulEquiv_toConv_comp_scalarMulMap
         (toConv (q.ofConv.comp ((scalarMulMap R n C).hom :
           coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C))) =
       scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q) := by
-  -- Every point is the image of the universal point `AlgHom.id` under its own value map, so the
-  -- formula follows from the natural transformation at the universal point.
-  have h := CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app (scalarMulPointsMap R n C)
-    (CommAlgCat.of R A) q
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  -- The component of `scalarMulPointsMap` is `GrpCat.ofHom (scalarMulPointsHom R n C _)`. The
-  -- lemma `GrpCat.ofHom_apply` is given as a term: neither `rw` nor `simp` finds its left-hand
-  -- side, because the goal spells the source and target groups as
-  -- `HopfAlgebra.pointsFunctor.obj _` rather than as `GrpCat.of _`.
-  have happ : (scalarMulPointsMap R n C).app
-      (CommAlgCat.of R (scalarProductHopfAlgebra R n C))
-      (toConv (AlgHom.id R (scalarProductHopfAlgebra R n C))) =
-      scalarMulPointsHom R n C (scalarProductHopfAlgebra R n C)
-        (toConv (AlgHom.id R (scalarProductHopfAlgebra R n C))) :=
-    GrpCat.ofHom_apply (scalarMulPointsHom R n C (scalarProductHopfAlgebra R n C)) _
-  rw [scalarMulMap, h, happ, mapValue_scalarMulPointsHom, pointsMulEquiv_scalarMulPointsHom]
-  simp
+  unfold scalarMulMap
+  exact CommHopfAlgCat.apply_comp_homOfPoints _ _ _
+    (fun f ↦ scalarMulPoints_mapValue_eq R n C f.hom)
+    (fun q ↦ scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q))
+    (pointsMulEquiv R n C (A := A)) (fun _ φ ↦ scalarMulPoints_mapValue_eq R n C φ) q
 
 end CoordinateMap
 

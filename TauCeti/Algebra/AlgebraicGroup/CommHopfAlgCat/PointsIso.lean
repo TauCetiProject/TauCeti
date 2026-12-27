@@ -9,7 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.Category.Grp.Functor
 
 /-!
-# Isomorphisms of commutative Hopf algebras with the same points
+# Morphisms of commutative Hopf algebras from their points
+
+If the groups of `A`-valued points of a commutative Hopf algebra `K` over `R` are identified with
+groups `P A`, then homomorphisms from the points of `H` to the groups `P A` that are compatible with
+change of the value algebra `A` come from a morphism `K ⟶ H`
+(`TauCeti.CommHopfAlgCat.homOfPoints`).
 
 Two commutative Hopf algebras `H` and `K` over `R` whose groups of `A`-valued points are both
 identified with a group `P A`, compatibly with change of the value algebra `A`, are isomorphic. The
@@ -17,12 +22,14 @@ isomorphism is the one given by the Yoneda lemma: precomposition with it matches
 and `K` that have the same image in `P A`.
 
 The identifications are only needed for value algebras in the universe of `R`. If they are natural
-for value algebras in a further universe, the isomorphism matches the points there too
-(`TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom`), because every point is the image of the
+for value algebras in a further universe, the morphisms have the expected effect on the points there
+too (`TauCeti.CommHopfAlgCat.apply_comp_homOfPoints`), because every point is the image of the
 generic point `H →ₐ[R] H`.
 
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.homOfPoints`: the morphism with a given effect on points, and
+  `TauCeti.CommHopfAlgCat.apply_comp_homOfPoints`: its effect on points.
 * `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism.
 * `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
@@ -54,6 +61,45 @@ theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}
   WithConv.ofConv_injective <| AlgHom.ext fun x ↦
     congrArg y.ofConv (ConcreteCategory.congr_hom i.hom_inv_id x)
 
+section Hom
+
+variable (P : CommAlgCat.{u} R → Type*) [∀ A, Mul (P A)]
+  (e : ∀ A, HopfAlgebra.points (R := R) (H := H) A →ₙ* P A)
+  (d : ∀ A, HopfAlgebra.points (R := R) (H := K) A ≃* P A)
+  (h : ∀ {A B : CommAlgCat.{u} R} (f : A ⟶ B) (x : HopfAlgebra.points (R := R) (H := H) A)
+    (y : HopfAlgebra.points (R := R) (H := K) A), e A x = d A y →
+      e B (AlgHom.mapValue (H := H) f.hom x) = d B (AlgHom.mapValue (H := K) f.hom y))
+
+/-- **The morphism of commutative Hopf algebras with a given effect on points.** If the groups of
+points of `K` are identified with groups `P A`, then homomorphisms from the points of `H` to `P A`,
+natural in `A`, come from a morphism `K ⟶ H`. -/
+noncomputable def homOfPoints : K ⟶ H :=
+  homOfPointsMap (GrpCat.homOfPoints P e d h)
+
+/-- **Precomposition with `homOfPoints`, for value algebras in any universe.** Let `E` and `D` be
+functions on the points of `H` and of `K` over `A`, and suppose that points of `H` and `K` over an
+algebra `B` in the universe of `R` that have the same image in `P B` have the same value under `E`
+and `D` after transport along any `φ : B →ₐ[R] A`. Then `D` sends the point of `K` induced by a
+point `x` of `H` to `E x`. -/
+theorem apply_comp_homOfPoints {A : CommAlgCat.{w} R} {G : Type*}
+    (E : HopfAlgebra.points (R := R) (H := H) A → G)
+    (D : HopfAlgebra.points (R := R) (H := K) A → G)
+    (hED : ∀ (B : CommAlgCat.{u} R) (φ : B →ₐ[R] A) (x : HopfAlgebra.points (R := R) (H := H) B)
+      (y : HopfAlgebra.points (R := R) (H := K) B), e B x = d B y →
+        E (AlgHom.mapValue (H := H) φ x) = D (AlgHom.mapValue (H := K) φ y))
+    (x : HopfAlgebra.points (R := R) (H := H) A) :
+    D (toConv (x.ofConv.comp ((homOfPoints P e d h).hom : K →ₐ[R] H))) = E x := by
+  have hy := (GrpCat.homOfPoints_app (F := HopfAlgebra.pointsFunctor (R := R) (H := H))
+    (G := HopfAlgebra.pointsFunctor (R := R) (H := K)) P e d h (CommAlgCat.of R H)
+    (toConv (AlgHom.id R H))).symm
+  have hx : AlgHom.mapValue (H := H) x.ofConv (toConv (AlgHom.id R H)) = x := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, homOfPoints,
+    mapPointsFunctor_homOfPointsMap_app]
+  exact (hED (CommAlgCat.of R H) x.ofConv _ _ hy).symm.trans (congrArg E hx)
+
+end Hom
+
 section Points
 
 variable (P : CommAlgCat.{u} R → Type*) [∀ A, Mul (P A)]
@@ -73,6 +119,13 @@ noncomputable def isoOfPoints : K ≅ H where
   hom_inv_id := by rw [← homOfPointsMap_comp, Iso.inv_hom_id, homOfPointsMap_id]
   inv_hom_id := by rw [← homOfPointsMap_comp, Iso.hom_inv_id, homOfPointsMap_id]
 
+/-- The forward direction of `isoOfPoints` is `homOfPoints`. -/
+theorem isoOfPoints_hom :
+    (isoOfPoints P e d h).hom = homOfPoints P (fun A ↦ (e A).toMulHom) d h :=
+  congrArg homOfPointsMap (GrpCat.isoOfPoints_hom
+    (F := HopfAlgebra.pointsFunctor (R := R) (H := H))
+    (G := HopfAlgebra.pointsFunctor (R := R) (H := K)) P e d h)
+
 /-- **Precomposition with `isoOfPoints`, for value algebras in any universe.** Let `E` and `D` be
 functions on the points of `H` and of `K` over `A`, and suppose that points of `H` and `K` over an
 algebra `B` in the universe of `R` that are matched by the given identifications have the same value
@@ -87,14 +140,8 @@ theorem apply_comp_isoOfPoints_hom {A : CommAlgCat.{w} R} {G : Type*}
         E (AlgHom.mapValue (H := H) φ x) = D (AlgHom.mapValue (H := K) φ y))
     (x : HopfAlgebra.points (R := R) (H := H) A) :
     D (toConv (x.ofConv.comp ((isoOfPoints P e d h).hom.hom : K →ₐ[R] H))) = E x := by
-  have hy := (GrpCat.isoOfPoints_hom_app (F := HopfAlgebra.pointsFunctor (R := R) (H := H))
-    (G := HopfAlgebra.pointsFunctor (R := R) (H := K)) P e d h (CommAlgCat.of R H)
-    (toConv (AlgHom.id R H))).symm
-  have hx : AlgHom.mapValue (H := H) x.ofConv (toConv (AlgHom.id R H)) = x := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, isoOfPoints,
-    mapPointsFunctor_homOfPointsMap_app]
-  exact (hED (CommAlgCat.of R H) x.ofConv _ _ hy).symm.trans (congrArg E hx)
+  rw [isoOfPoints_hom]
+  exact apply_comp_homOfPoints P (fun A ↦ (e A).toMulHom) d h E D hED x
 
 /-- The points of `H` and `K` that have the same image in `P A` are matched by precomposition with
 `isoOfPoints`. -/

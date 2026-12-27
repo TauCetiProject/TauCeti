@@ -32,6 +32,9 @@ is the compact group `Sp₂ₘ(ℂ) ∩ U(2m)`.
 ## References
 
 * J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, §§1 and 6.
+
+The construction and its proofs follow the case of the special linear group in
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CartanInvolution`.
 -/
 
 public section

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RankOne
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.BlockScalar
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -38,6 +37,13 @@ So a homomorphism from `GSp₂ₘ` over a field is trivial once it is trivial on
 * `TauCeti.SymplecticSimilitude.eq_unit_comp_counit_of_comp_blockScalarMap`: a homomorphism from
   `GSp₂ₘ` which is trivial on `GL₂` is trivial.
 * `TauCeti.SymplecticSimilitude.blockScalarMap_one`: the case `m = 1`.
+
+## References
+
+The coordinate morphism and the proof of its action on points follow
+`TauCeti.ConstantFormSimilitude.scalarMulMap` and
+`TauCeti.ConstantFormSimilitude.pointsMulEquiv_toConv_comp_scalarMulMap`, the case of multiplication
+by scalars.
 -/
 
 public section
@@ -131,53 +137,28 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Infini
 
 end Points
 
-/-- The block-scalar homomorphism on the points of `GL₂` with values in a fixed algebra. -/
-private noncomputable def blockScalarPointsHom (A : Type w) [CommRing A] [Algebra R A] :
-    HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R 2)
-        (CommAlgCat.of R A) →*
-      HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A) :=
-  (pointsMulEquiv R m A).symm.toMonoidHom.comp
-    ((blockScalarPoints R m A).comp (GeneralLinear.pointsMulEquiv 2).toMonoidHom)
-
-private theorem pointsMulEquiv_blockScalarPointsHom (A : Type w) [CommRing A] [Algebra R A]
-    (q : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R 2)
-      (CommAlgCat.of R A)) :
-    pointsMulEquiv R m A (blockScalarPointsHom R m A q) =
-      blockScalarPoints R m A (GeneralLinear.pointsMulEquiv 2 q) :=
-  (pointsMulEquiv R m A).apply_symm_apply _
-
-private theorem mapValue_blockScalarPointsHom {A : Type w} [CommRing A] [Algebra R A]
+/-- The block-scalar homomorphism is natural in the value algebra, in the form used by
+`CommHopfAlgCat.homOfPoints`. -/
+private theorem blockScalarPoints_mapValue_eq {A : Type w} [CommRing A] [Algebra R A]
     {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (q : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R 2)
-      (CommAlgCat.of R A)) :
-    AlgHom.mapValue (H := coordinateHopfAlgebra R m) φ (blockScalarPointsHom R m A q) =
-      blockScalarPointsHom R m B
-        (AlgHom.mapValue (H := GeneralLinear.coordinateHopfAlgebra R 2) φ q) := by
-  apply (pointsMulEquiv R m B).injective
-  rw [pointsMulEquiv_mapValue, pointsMulEquiv_blockScalarPointsHom,
-    pointsMulEquiv_blockScalarPointsHom, pointsSubgroupMap_blockScalarPoints,
+      (CommAlgCat.of R A))
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A))
+    (h : blockScalarPoints R m A (GeneralLinear.pointsMulEquiv 2 q) = pointsMulEquiv R m A p) :
+    blockScalarPoints R m B (GeneralLinear.pointsMulEquiv 2
+        (AlgHom.mapValue (H := GeneralLinear.coordinateHopfAlgebra R 2) φ q)) =
+      pointsMulEquiv R m B (AlgHom.mapValue (H := coordinateHopfAlgebra R m) φ p) := by
+  rw [pointsMulEquiv_mapValue, ← h, pointsSubgroupMap_blockScalarPoints,
     GeneralLinear.pointsMulEquiv_mapValue]
-
-/-- The block-scalar homomorphism, naturally on the functor of points of `GL₂`. -/
-private noncomputable def blockScalarPointsMap :
-    HopfAlgebra.pointsFunctor.{u, u, u} (R := R) (H := GeneralLinear.coordinateHopfAlgebra R 2) ⟶
-      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R m) where
-  app A := GrpCat.ofHom (blockScalarPointsHom R m A)
-  naturality {A B} f := by
-    ext q
-    -- Evaluate categorical composition before rewriting the functor's action on points.
-    change blockScalarPointsHom R m B ((HopfAlgebra.pointsFunctor.map f) q) =
-      (HopfAlgebra.pointsFunctor.map f) (blockScalarPointsHom R m A q)
-    exact (congrArg (blockScalarPointsHom R m B)
-      (HopfAlgebra.pointsFunctor_map_eq_mapValue f q)).trans
-      ((mapValue_blockScalarPointsHom R m f.hom q).symm.trans
-        (HopfAlgebra.pointsFunctor_map_eq_mapValue f (blockScalarPointsHom R m A q)).symm)
 
 /-- **The block-scalar homomorphism `GL₂ → GSp₂ₘ`, in coordinates**: the morphism of coordinate Hopf
 algebras `O(GSp₂ₘ) ⟶ O(GL₂)` of `g ↦ (g ⊗ 1, det g)`. -/
 noncomputable def blockScalarMap :
     coordinateHopfAlgebra R m ⟶ GeneralLinear.coordinateHopfAlgebra R 2 :=
-  CommHopfAlgCat.homOfPointsMap (blockScalarPointsMap R m)
+  CommHopfAlgCat.homOfPoints (fun A ↦ pointsSubgroup R m A)
+    (fun A ↦ ((blockScalarPoints R m A).comp (GeneralLinear.pointsMulEquiv 2).toMonoidHom).toMulHom)
+    (fun A ↦ pointsMulEquiv R m A)
+    fun f ↦ blockScalarPoints_mapValue_eq R m f.hom
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
@@ -187,20 +168,12 @@ theorem pointsMulEquiv_mapDomain_blockScalarMap
       (CommAlgCat.of R A)) :
     pointsMulEquiv R m A (BialgHom.mapDomain (blockScalarMap R m).hom q) =
       blockScalarPoints R m A (GeneralLinear.pointsMulEquiv 2 q) := by
-  have h := CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app (blockScalarPointsMap R m)
-    (CommAlgCat.of R A) q
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
-  -- The component of `blockScalarPointsMap` is `GrpCat.ofHom (blockScalarPointsHom R m _)`; its
-  -- source and target are spelled as values of `HopfAlgebra.pointsFunctor`, so the lemma is given
-  -- as a term.
-  have happ : (blockScalarPointsMap R m).app
-      (CommAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R 2))
-      (toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R 2))) =
-      blockScalarPointsHom R m (GeneralLinear.coordinateHopfAlgebra R 2)
-        (toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R 2))) :=
-    GrpCat.ofHom_apply (blockScalarPointsHom R m (GeneralLinear.coordinateHopfAlgebra R 2)) _
-  rw [blockScalarMap, h, happ, mapValue_blockScalarPointsHom, pointsMulEquiv_blockScalarPointsHom]
-  simp
+  rw [BialgHom.mapDomain_apply]
+  unfold blockScalarMap
+  exact CommHopfAlgCat.apply_comp_homOfPoints (A := CommAlgCat.of R A) _ _ _
+    (fun f ↦ blockScalarPoints_mapValue_eq R m f.hom)
+    (fun q ↦ blockScalarPoints R m A (GeneralLinear.pointsMulEquiv 2 q))
+    (pointsMulEquiv R m A) (fun _ φ ↦ blockScalarPoints_mapValue_eq R m φ) q
 
 /-- **`GL₂` generates `GSp₂ₘ` as a normal subgroup**: over a field, a homomorphism from `GSp₂ₘ`
 which is trivial on the block-scalar similitudes is trivial. -/

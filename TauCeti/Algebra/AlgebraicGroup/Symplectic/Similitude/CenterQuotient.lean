@@ -108,22 +108,18 @@ theorem mapDomain_symplecticCenterQuotientMap_surjective (L : Type u) [Field L] 
   intro p
   obtain ⟨g, rfl⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective L G.centerQuotientι
     G.faithfullyFlat_centerQuotientι.injective p
-  obtain ⟨r, hr⟩ := IsAlgClosed.exists_pow_nat_eq
-    (multiplierPoints k m L (pointsMulEquiv k m L g) : L) two_pos
-  have hr0 : r ≠ 0 := by
-    rintro rfl
-    exact Units.ne_zero _ (hr.symm.trans (zero_pow two_ne_zero))
-  obtain ⟨h, hh⟩ := ConstantFormSimilitude.exists_scalarMulPoints_eq k (m + m) (JFin m k)
-    (pointsMulEquiv k m L g) (r := Units.mk0 r hr0) (Units.ext hr)
+  obtain ⟨⟨r, h⟩, hh⟩ :=
+    (ConstantFormSimilitude.scalarMulPoints_surjective_iff k (m + m) (JFin m k)).2
+      (fun _ ↦ Units.isSquare_coe_iff.1 (IsAlgClosed.isSquare _)) (pointsMulEquiv k m L g)
   have hmem : (h : GL (Fin (m + m)) L) ∈ GLSymplecticFin m L :=
     GLSymplecticFin.mem_iff.2 (by simpa using (ConstantForm.mem_pointsSubgroup_iff _).1 h.property)
   -- The similitude `g` is the product of the scalar `r` and the symplectic matrix `h`.
   let z := (pointsMulEquiv k m L).symm
-    (ConstantFormSimilitude.scalarMulPoints k (m + m) (JFin m k) L (Units.mk0 r hr0, 1))
+    (ConstantFormSimilitude.scalarMulPoints k (m + m) (JFin m k) L (r, 1))
   let q := (Symplectic.pointsMulEquiv k m (A := L)).symm ⟨h, hmem⟩
   have hz : HopfAlgebra.IsCentralPoint z :=
     ConstantFormSimilitude.isCentralPoint_of_pointsMulEquiv_fst_eq_scalar
-      (c := Units.mk0 r hr0) (by simp [z])
+      (c := r) (by simp [z])
   have hg : g =
       z * BialgHom.mapDomain (kernelInclusionCoordinateMap k (m + m) (JFin m k)).hom q := by
     apply (pointsMulEquiv k m L).injective
