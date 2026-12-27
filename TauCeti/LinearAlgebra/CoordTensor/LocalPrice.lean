@@ -24,6 +24,13 @@ with the exact direct-sum law
 for every block family `T₁, …, T_m` (`TauCeti.CoordTensor.IsBlockFamily`) of tensors on every
 nonempty finite set `S` of sites, where `soft_w` is the soft maximum `TauCeti.softMax`. The law
 holds for block families indexed by any finite type (`TauCeti.IsLocalPrice.map_sum_of_fintype`).
+For an arbitrary finite family it becomes an inequality, the *sum bound*
+`F(T₁ + ⋯ + T_m) ≤ soft_(W S)(F T₁, …, F T_m)` (`TauCeti.IsLocalPrice.apply_sum_le_softMax`), and
+on a nonempty `S` the right side is at most `max_i F T_i + W S · log₂ m`: tagged by `⊗_s e_i` on an
+extra leg at every site, the members form a block family whose sum restricts to `T₁ + ⋯ + T_m`.
+For the trivial absolute value and a nonempty `S`, writing a tensor as a sum of `R` simple tensors
+gives `F(T) ≤ W S · log₂ R` with `R` the tensor rank
+(`TauCeti.IsLocalPrice.apply_le_mul_logb_tensorRank`).
 
 The *cut prices* are the basic examples. For `A ⊆ X` and `g ≥ 0`, the cut price
 `TauCeti.cutPrice A g` gives a nonzero tensor on `S` the value `g · log₂` of its flattening rank
@@ -55,6 +62,11 @@ at every site of `S`, has entry size `0`, and so do its two terms, which form a 
 
 * `TauCeti.IsLocalPrice.map_sum_of_fintype`: the direct-sum law for block families indexed by any
   finite type.
+* `TauCeti.IsLocalPrice.apply_sum_le_softMax`,
+  `TauCeti.IsLocalPrice.apply_sum_le_sup_add_mul_logb_card`: the sum bound for every finite family
+  of tensors of one format.
+* `TauCeti.IsLocalPrice.apply_le_mul_logb_tensorRank`: for the trivial absolute value, a local price
+  is at most `W S · log₂` of the tensor rank.
 * `TauCeti.cutWidth_of_mem_of_notMem`, `TauCeti.cutWidth_of_forall`: the two values of the cut
   width.
 * `TauCeti.cutPrice_of_coeff_eq_zero`, `TauCeti.cutPrice_of_coeff_ne_zero`,
@@ -318,6 +330,89 @@ theorem IsLocalPrice.map_sum_of_fintype {v : AbsoluteValue K ℝ} {W : Finset X 
   have h := hF.map_sum S hS d _ (f ∘ e.symm) (hf.comp e.symm.injective)
   rw [Function.comp_def, e.symm.sum_comp] at h
   rw [h, ← softMax_comp_equiv e.symm, Function.comp_def]
+
+/-- **The sum bound.** A local price at the width `W` gives the ordinary sum of any finite family of
+tensors of one format on `S` at most the soft maximum, at the width `W S`, of the values of the
+members. The members need not form a block family: tagged by `⊗_s e_i` on an extra leg at every
+site they do, and their sum is an integral restriction of the tagged sum
+(`TauCeti.CoordTensor.isIntegralRestriction_sum_tag`). With no sites, the tensors are scalars and
+the bound is the ultrametric inequality. -/
+theorem IsLocalPrice.apply_sum_le_softMax {v : AbsoluteValue K ℝ} {W : Finset X → ℝ}
+    {F : (S : Finset X) → CoordTensor K S → WithBot ℝ} (hF : IsLocalPrice v W F) (S : Finset X)
+    (d : S → ℕ) {κ : Type*} [Fintype κ] (f : κ → (∀ s, Fin (d s)) → K) :
+    F S ⟨d, ∑ i, f i⟩ ≤ softMax (W S) fun i => F S ⟨d, f i⟩ := by
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · -- With no sites, `F` is the entry size `log₂ v(T_x)` of the one coordinate.
+    rw [hF.apply_eq_entrySize_of_subsingleton]
+    refine entrySize_le_iff.2 fun x hx => ?_
+    dsimp only at hx ⊢
+    rw [Finset.sum_apply] at hx ⊢
+    obtain ⟨i, -, hi⟩ := hF.nonarchimedean.finset_image_add_of_nonempty (s := univ)
+      (g := fun i => f i x) (univ_nonempty_iff.2 ⟨(exists_ne_zero_of_sum_ne_zero hx).choose⟩)
+    have hpos : 0 < v (∑ i, f i x) := v.pos hx
+    have hfi : f i x ≠ 0 := v.ne_zero_iff.1 (hpos.trans_le hi).ne'
+    refine (WithBot.coe_le_coe.2 (Real.logb_le_logb_of_le one_lt_two hpos hi)).trans ?_
+    refine (logb_abv_coeff_le_entrySize (T := ⟨d, f i⟩) hfi).trans ?_
+    rw [← hF.apply_eq_entrySize_of_subsingleton]
+    exact le_softMax _ (fun i => F ∅ ⟨d, f i⟩) i
+  -- Tag `f i` by the simple tensor `⊗_s e_(e i)` with `m = card κ` indices at every site.
+  let m := Fintype.card κ
+  let e := Fintype.equivFin κ
+  let tag (i : κ) : CoordTensor K S := ⟨fun _ => m, fun z => if ∀ s, z s = e i then 1 else 0⟩
+  have htag (i : κ) : F S (tag i) = 0 := by
+    have h := hF.apply_eq_of_coeff_eq_mul_prod S (tag i) one_ne_zero
+      (fun _ k => if k = e i then 1 else 0) (fun _ k => by split_ifs <;> simp)
+      (fun z => by simp [tag, Finset.prod_boole]) (x₀ := fun _ => e i) (by simp [tag])
+    rw [h, map_one, Real.logb_one, WithBot.coe_zero]
+  have htagBlock : IsBlockFamily (d := fun _ : S => m) fun i => (tag i).coeff := by
+    simpa only [tag, Function.comp_def, Fin.val_inj] using
+      (isBlockFamily_diagonal (ι := S) (d := fun _ => m) fun _ : Fin m => (1 : K)).comp e.injective
+  have hblock : IsBlockFamily (d := fun s => d s * m) fun i =>
+      ((⟨d, f i⟩ : CoordTensor K S) * tag i).coeff := htagBlock.mul_left f
+  calc F S ⟨d, ∑ i, f i⟩
+      ≤ F S ⟨fun s => d s * m, ∑ i, ((⟨d, f i⟩ : CoordTensor K S) * tag i).coeff⟩ :=
+        hF.mono _ _ _ (isIntegralRestriction_sum_tag v e f)
+    _ = softMax (W S) fun i => F S ((⟨d, f i⟩ : CoordTensor K S) * tag i) :=
+        hF.map_sum_of_fintype hS _ hblock
+    _ = softMax (W S) fun i => F S ⟨d, f i⟩ := by
+        simp only [hF.map_mul, htag, add_zero]
+
+/-- **The sum bound with the number of terms.** On a nonempty set `S` of sites, a local price gives
+the ordinary sum of `m` tensors of one format at most the largest value of a member plus
+`W S · log₂ m`. -/
+theorem IsLocalPrice.apply_sum_le_sup_add_mul_logb_card {v : AbsoluteValue K ℝ}
+    {W : Finset X → ℝ} {F : (S : Finset X) → CoordTensor K S → WithBot ℝ}
+    (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty) (d : S → ℕ) {κ : Type*}
+    [Fintype κ] (f : κ → (∀ s, Fin (d s)) → K) :
+    F S ⟨d, ∑ i, f i⟩ ≤
+      (univ.sup fun i => F S ⟨d, f i⟩) + ((W S * Real.logb 2 (Fintype.card κ) : ℝ) : WithBot ℝ) :=
+  (hF.apply_sum_le_softMax S d f).trans
+    (softMax_le_sup_add_mul_logb_card (hF.width_nonneg S hS) _)
+
+/-- **The tensor-rank bound.** On a nonempty set `S` of sites, a local price for the trivial
+absolute value at the width `W` gives every tensor `T` at most `W S · log₂` of its tensor rank:
+`T` is the sum of `tensorRank T` simple tensors, each a restriction of the scalar `1`. Together
+with `TauCeti.IsFlexiblePrice.nonneg_of_trivial`, `0 ≤ F(T) ≤ W(S) · log₂ R_S(T)` for nonzero
+`T`. -/
+theorem IsLocalPrice.apply_le_mul_logb_tensorRank [DecidableEq K] {W : Finset X → ℝ}
+    {F : (S : Finset X) → CoordTensor K S → WithBot ℝ}
+    (hF : IsLocalPrice (AbsoluteValue.trivial : AbsoluteValue K ℝ) W F) {S : Finset X}
+    (hS : S.Nonempty) (T : CoordTensor K S) :
+    F S T ≤ ((W S * Real.logb 2 T.tensorRank : ℝ) : WithBot ℝ) := by
+  have : Nonempty S := hS.to_subtype
+  obtain ⟨A, hA⟩ := hasDecomposition_iff.1 (tensorRank_le_iff.1 (le_refl T.tensorRank))
+  -- Each term `⊗_p A p · i` of a decomposition is an integral restriction of the scalar `1`.
+  have hterm (i : Fin T.tensorRank) : F S ⟨T.dim, fun x => ∏ p, A p (x p) i⟩ ≤ 0 := by
+    have h := hF.mono S _ _ (isIntegralRestriction_of_coeff_eq_mul_prod
+      (⟨T.dim, fun x => ∏ p, A p (x p) i⟩ : CoordTensor K S) 1 (fun p k => A p k i)
+      (fun p k => by by_cases hk : A p k i = 0 <;> simp [hk]) fun x => (one_mul _).symm)
+    rwa [hF.apply_smul_one S one_ne_zero, map_one, Real.logb_one, WithBot.coe_zero] at h
+  have hT : T = ⟨T.dim, ∑ i, fun x => ∏ p, A p (x p) i⟩ := by
+    rw [Finset.sum_fn, ← hA]
+  refine (congrArg (F S) hT).trans_le
+    ((hF.apply_sum_le_sup_add_mul_logb_card hS _ _).trans ?_)
+  rw [Fintype.card_fin]
+  exact (add_le_add_left (Finset.sup_le fun i _ => hterm i) _).trans_eq (zero_add _)
 
 section EntrySize
 

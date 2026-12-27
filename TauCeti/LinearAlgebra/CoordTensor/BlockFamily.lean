@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
 public import TauCeti.LinearAlgebra.CoordTensor.IntegralRestriction
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Block families of coordinate tensors
@@ -62,6 +64,8 @@ any finite family into a block family.
   at most one member is nonzero.
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
+* `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
+  restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
@@ -239,6 +243,43 @@ theorem coeff_diagonal_eq_zero [Fintype ι] {q : ℕ} (c : Fin q → K)
   simp only [coeff_diagonal, hx, ↓reduceIte, Finset.sum_const_zero]
 
 end AddCommMonoid
+
+section Tag
+
+/-- **Sums as restrictions of tagged sums.** Tag each array `f i`, `i : κ`, by multiplying it in
+the Kronecker product by the simple tensor `⊗_s e_(t i)` of dimension `m` at every site. Then the
+ordinary sum of the `f i` is an integral restriction, for every absolute value, of the sum of the
+tagged arrays: the matrices contract the extra legs with all-ones covectors, and have entries `0`
+and `1`. For injective `t` the tagged arrays form a block family
+(`TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`). -/
+theorem isIntegralRestriction_sum_tag [CommSemiring K] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : AbsoluteValue K ℝ) {m : ℕ} (t : κ → Fin m) (f : κ → (∀ s, Fin (d s)) → K) :
+    IsIntegralRestriction v (⟨d, ∑ i, f i⟩ : CoordTensor K ι)
+      ⟨fun s => d s * m, ∑ i, ((⟨d, f i⟩ : CoordTensor K ι) *
+        ⟨fun _ => m, fun z => if ∀ s, z s = t i then 1 else 0⟩).coeff⟩ := by
+  rw [isIntegralRestriction_iff]
+  dsimp only
+  refine ⟨fun s => Matrix.of fun a b => if b.divNat = a then 1 else 0, fun s a b => ?_, ?_⟩
+  · simp only [Matrix.of_apply]
+    split_ifs
+    · rcases subsingleton_or_nontrivial K with hK | hK
+      · simp [Subsingleton.elim (1 : K) 0]
+      · simp
+    · simp
+  -- The restriction is linear, so it suffices to recover each `f i` from its tagged array. In the
+  -- coordinate at `x`, only the index tuple `y` with `y s = (x s, t i)` for all `s` contributes.
+  rw [Matrix.mulVec_sum]
+  refine Finset.sum_congr rfl fun i _ => funext fun x => ?_
+  rw [Matrix.mulVec_apply_eq_sum, Fintype.sum_eq_single fun s => finProdFinEquiv (x s, t i)]
+  · simp [Matrix.kroneckerPi_apply]
+  · intro y hy
+    have h : ¬((∀ s, (y s).divNat = x s) ∧ ∀ s, (y s).modNat = t i) := fun h =>
+      hy (funext fun s => finProdFinEquiv.symm.injective (by simp [h.1 s, h.2 s]))
+    simp only [Matrix.kroneckerPi_apply, Matrix.of_apply, Finset.prod_boole, Finset.mem_univ,
+      forall_const, coeff_mul]
+    split_ifs <;> simp_all
+
+end Tag
 
 section EntrySize
 
