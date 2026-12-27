@@ -8,9 +8,10 @@ module
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Module.Projective
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.Projection
 import Mathlib.LinearAlgebra.Quotient.Bilinear
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.Schanuel
 
 /-!
@@ -19,7 +20,7 @@ import TauCeti.Algebra.Module.Projective.Schanuel
 Over a ring, when `W ⧸ B` is projective (for instance over a division ring), a map `B → A`
 between submodules together with a map `W ⧸ B → V ⧸ A` between the quotients is induced by a
 single linear map `W → V` taking `B` into `A` (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend
-the first map to `W` along a splitting of `W → W ⧸ B`, lift the second through `V → V ⧸ A`, and
+the first map to `W` along a complement of `B`, lift the second through `V → V ⧸ A`, and
 add.
 
 Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
@@ -100,17 +101,9 @@ variable {K V W : Type*} [Ring K] [AddCommGroup V] [Module K V] [AddCommGroup W]
 theorem Submodule.exists_restrict_eq_and_mapQ_eq {A : Submodule K V} {B : Submodule K W}
     [Module.Projective K (W ⧸ B)] (α : B →ₗ[K] A) (β : W ⧸ B →ₗ[K] V ⧸ A) :
     ∃ (y : W →ₗ[K] V) (hy : B ≤ A.comap y), y.restrict hy = α ∧ B.mapQ A y hy = β := by
-  -- Extend `α` to `c : W → A` along a splitting `s` of `W → W ⧸ B`, lift `β` to
-  -- `r : W ⧸ B → V`, and add.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property B.mkQ LinearMap.id B.mkQ_surjective
-  have hp (w : W) : w - s (B.mkQ w) ∈ B := by
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub]
-    simpa using sub_eq_zero.2 (LinearMap.congr_fun hs (B.mkQ w)).symm
+  -- Extend `α` to `c : W → A` along a complement of `B`, lift `β` to `r : W ⧸ B → V`, and add.
   obtain ⟨c, rfl⟩ : ∃ c : W →ₗ[K] A, c ∘ₗ B.subtype = α :=
-    ⟨α ∘ₗ (LinearMap.id - s ∘ₗ B.mkQ).codRestrict B hp, by
-      ext ⟨w, hw⟩
-      refine congrArg (fun v ↦ (α v : V)) (Subtype.ext ?_)
-      simp [(Submodule.Quotient.mk_eq_zero B).2 hw]⟩
+    LinearMap.surjective_comp_subtype_of_isComplemented B.isComplemented_of_projective_quotient α
   obtain ⟨r, rfl⟩ := Module.projective_lifting_property _ β A.mkQ_surjective
   refine ⟨A.subtype ∘ₗ c + r ∘ₗ B.mkQ, fun w hw ↦ ?_, ?_, ?_⟩
   · simp [(Submodule.Quotient.mk_eq_zero B).2 hw]
