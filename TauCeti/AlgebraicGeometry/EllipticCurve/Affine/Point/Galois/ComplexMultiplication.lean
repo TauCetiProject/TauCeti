@@ -19,6 +19,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.ComplexMultiplication
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 -- Proof-only: commutators in the kernel of a homomorphism.
 import TauCeti.GroupTheory.Commutator.Basic
+-- Proof-only: commuting with a power prime to the order.
+import TauCeti.GroupTheory.OrderOfElement.Commute
 -- Proof-only: opposite transvections commute exactly when their coefficients multiply to zero.
 import TauCeti.LinearAlgebra.Matrix.Transvection.Pow
 
@@ -117,8 +119,7 @@ theorem commute_torsionGaloisRepresentation_of_galoisConj_eq_self [IsSepClosed K
       rwa [Submodule.mem_torsionBy_iff, natCast_zsmul] at hQ
   refine (hmem P).mp (hle ((Submodule.mem_torsionBy_iff _ _).mpr ?_))
   have hn0 : n ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
-  rw [← Nat.cast_prod, natCast_zsmul, ← Nat.prod_factorization_eq_prod_primeFactors,
-    Nat.prod_factorization_pow_eq_self hn0, hP]
+  rw [← Nat.cast_prod, natCast_zsmul, ← Nat.prod_primeFactors_pow_factorization hn0, hP]
 
 section CharZero
 
@@ -165,10 +166,10 @@ commute. -/
 theorem commute_map_of_odd_orderOf (hW : W.HasGeometricCM) (hn : n ≠ 0) (Φ : (K ≃ₐ[F] K) →* M)
     (hΦ : (W.torsionGaloisRepresentation K n).ker ≤ Φ.ker) {σ τ : K ≃ₐ[F] K}
     (hσ : Odd (orderOf (Φ σ))) (hτ : Odd (orderOf (Φ τ))) : Commute (Φ σ) (Φ τ) := by
-  -- an element of odd order is a power of its square
-  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime (Nat.coprime_two_left.mpr hσ)
-  obtain ⟨l, hl⟩ := exists_pow_eq_self_of_coprime (Nat.coprime_two_left.mpr hτ)
-  exact hk ▸ hl ▸ (hW.commute_map_sq hn Φ hΦ σ τ).pow_pow k l
+  -- commuting with an element of odd order is the same as commuting with its square
+  have h := (TauCeti.commute_pow_right_iff_of_coprime (Nat.coprime_two_left.mpr hτ)).mp
+    (hW.commute_map_sq hn Φ hΦ σ τ)
+  exact ((TauCeti.commute_pow_right_iff_of_coprime (Nat.coprime_two_left.mpr hσ)).mp h.symm).symm
 
 end HasGeometricCM
 

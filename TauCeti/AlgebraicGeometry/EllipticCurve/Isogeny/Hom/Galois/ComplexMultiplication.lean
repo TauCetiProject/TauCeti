@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomo
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 -- Proof-only: a subgroup is of index two when products of outside elements lie in it.
 import TauCeti.GroupTheory.Index.Two
+-- Proof-only: a normal subgroup of index dividing two contains every square.
+import TauCeti.GroupTheory.Index.CommutePow
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
 
@@ -163,10 +165,8 @@ theorem index_ker_galoisAction_dvd_two : (galoisAction K W).ker.index ∣ 2 :=
   Subgroup.index_dvd_two_of_mul_mem fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W
 
 /-- **The square of an automorphism fixes every endomorphism**, in characteristic zero. -/
-theorem sq_mem_ker_galoisAction (σ : K ≃ₐ[F] K) : σ ^ 2 ∈ (galoisAction K W).ker := by
-  by_cases hσ : σ ∈ (galoisAction K W).ker
-  · exact pow_mem hσ 2
-  · exact sq σ ▸ mul_mem_ker_galoisAction_of_notMem W hσ hσ
+theorem sq_mem_ker_galoisAction (σ : K ≃ₐ[F] K) : σ ^ 2 ∈ (galoisAction K W).ker :=
+  (galoisAction K W).ker.pow_mem_of_index_dvd (index_ker_galoisAction_dvd_two K W) σ
 
 /-- **The automorphisms fixing every endomorphism form a subgroup of index two**, in characteristic
 zero, if `F` is the fixed field of `Aut(K / F)`, for instance if `K / F` is Galois, and some
