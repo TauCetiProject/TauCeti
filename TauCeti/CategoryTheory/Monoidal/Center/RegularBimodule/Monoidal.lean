@@ -197,11 +197,11 @@ private noncomputable def forgetInducingData : Monoidal.InducingFunctorData (for
 
 /-- Regular-bimodule endofunctors are monoidal under ordinary composition. -/
 noncomputable instance monoidalCategory : MonoidalCategory (RegularBimoduleFunctor C) :=
-  Monoidal.induced (forget C) forgetInducingData
+  by exact Monoidal.induced (forget C) forgetInducingData
 
 /-- Forgetting the module structures is strict monoidal. -/
 noncomputable instance forgetMonoidal : (forget C).Monoidal :=
-  Monoidal.fromInducedMonoidal (forget C) forgetInducingData
+  by exact Monoidal.fromInducedMonoidal (forget C) forgetInducingData
 
 @[simp]
 theorem monoidal_whiskerLeft_hom (F : RegularBimoduleFunctor C)
@@ -214,44 +214,78 @@ theorem monoidal_whiskerRight_hom {F G : RegularBimoduleFunctor C} (f : F ⟶ G)
 
 @[simp]
 theorem monoidal_associator_hom (F G H : RegularBimoduleFunctor C) :
-    Hom.hom (α_ F G H).hom = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).hom := rfl
+    Hom.hom (α_ F G H).hom = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).hom := by
+  -- The induced structure copies this associator or unitor before projecting through `isoMk`.
+  change (associator F G H).hom.hom = _
+  simp [associator]
 
 @[simp]
 theorem monoidal_leftUnitor_hom (F : RegularBimoduleFunctor C) :
-    Hom.hom (λ_ F).hom = (Functor.leftUnitor F.toFunctor).hom := rfl
+    Hom.hom (λ_ F).hom = (Functor.leftUnitor F.toFunctor).hom := by
+  -- The induced structure copies this associator or unitor before projecting through `isoMk`.
+  change (leftUnitor F).hom.hom = _
+  simp [leftUnitor]
 
 @[simp]
 theorem monoidal_rightUnitor_hom (F : RegularBimoduleFunctor C) :
-    Hom.hom (ρ_ F).hom = (Functor.rightUnitor F.toFunctor).hom := rfl
+    Hom.hom (ρ_ F).hom = (Functor.rightUnitor F.toFunctor).hom := by
+  -- The induced structure copies this associator or unitor before projecting through `isoMk`.
+  change (rightUnitor F).hom.hom = _
+  simp [rightUnitor]
 
 @[simp]
-theorem forget_ε : Functor.LaxMonoidal.ε (forget C) = 𝟙 _ := rfl
+theorem forget_ε : Functor.LaxMonoidal.ε (forget C) = 𝟙 _ := by
+  -- Compute the inducing core's identity comparison before exporting its public projection law.
+  dsimp only [Functor.LaxMonoidal.ε,
+    forgetMonoidal, Monoidal.fromInducedMonoidal, Monoidal.fromInducedCoreMonoidal,
+    Functor.CoreMonoidal.toMonoidal, Functor.CoreMonoidal.toLaxMonoidal, forgetInducingData]
 
 @[simp]
 theorem forget_μ (F G : RegularBimoduleFunctor C) :
-    Functor.LaxMonoidal.μ (forget C) F G = 𝟙 _ := rfl
+    Functor.LaxMonoidal.μ (forget C) F G = 𝟙 _ := by
+  -- Compute the inducing core's identity comparison before exporting its public projection law.
+  dsimp only [Functor.LaxMonoidal.μ,
+    forgetMonoidal, Monoidal.fromInducedMonoidal, Monoidal.fromInducedCoreMonoidal,
+    Functor.CoreMonoidal.toMonoidal, Functor.CoreMonoidal.toLaxMonoidal, forgetInducingData]
 
 @[simp]
-theorem forget_η : Functor.OplaxMonoidal.η (forget C) = 𝟙 _ := rfl
+theorem forget_η : Functor.OplaxMonoidal.η (forget C) = 𝟙 _ := by
+  -- Compute the inducing core's identity comparison before exporting its public projection law.
+  dsimp only [Functor.OplaxMonoidal.η,
+    forgetMonoidal, Monoidal.fromInducedMonoidal, Monoidal.fromInducedCoreMonoidal,
+    Functor.CoreMonoidal.toMonoidal, Functor.CoreMonoidal.toOplaxMonoidal, forgetInducingData]
 
 @[simp]
 theorem forget_δ (F G : RegularBimoduleFunctor C) :
-    Functor.OplaxMonoidal.δ (forget C) F G = 𝟙 _ := rfl
+    Functor.OplaxMonoidal.δ (forget C) F G = 𝟙 _ := by
+  -- Compute the inducing core's identity comparison before exporting its public projection law.
+  dsimp only [Functor.OplaxMonoidal.δ,
+    forgetMonoidal, Monoidal.fromInducedMonoidal, Monoidal.fromInducedCoreMonoidal,
+    Functor.CoreMonoidal.toMonoidal, Functor.CoreMonoidal.toOplaxMonoidal, forgetInducingData]
 
 @[simp]
 theorem monoidal_associator_inv (F G H : RegularBimoduleFunctor C) :
-    Hom.hom (α_ F G H).inv = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).inv :=
-  rfl
+    Hom.hom (α_ F G H).inv = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).inv := by
+  -- The induced structure copies this associator or unitor before projecting through `isoMk`.
+  change (associator F G H).inv.hom = _
+  simp [associator]
 
 @[simp]
 theorem monoidal_leftUnitor_inv (F : RegularBimoduleFunctor C) :
-    Hom.hom (λ_ F).inv = (Functor.leftUnitor F.toFunctor).inv := rfl
+    Hom.hom (λ_ F).inv = (Functor.leftUnitor F.toFunctor).inv := by
+  -- The induced structure copies this associator or unitor before projecting through `isoMk`.
+  change (leftUnitor F).inv.hom = _
+  simp [leftUnitor]
 
 @[simp]
 theorem monoidal_rightUnitor_inv (F : RegularBimoduleFunctor C) :
-    Hom.hom (ρ_ F).inv = (Functor.rightUnitor F.toFunctor).inv := rfl
+    Hom.hom (ρ_ F).inv = (Functor.rightUnitor F.toFunctor).inv := by
+  -- The induced structure copies this associator or unitor before projecting through `isoMk`.
+  change (rightUnitor F).inv.hom = _
+  simp [rightUnitor]
 
 /-- The underlying endofunctor of `ofCenter` is tensoring on the right. -/
+@[expose]
 noncomputable def ofCenterForgetIso :
     ofCenter C ⋙ forget C ≅ Center.forget C ⋙ tensoringRight C :=
   Iso.refl _
@@ -323,19 +357,23 @@ theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
 
 @[simp]
 theorem ofCenterUnitIso_hom_hom_app (m : C) :
-    (ofCenterUnitIso (C := C)).hom.hom.app m = (ρ_ m).inv := rfl
+    (ofCenterUnitIso (C := by
+  simp [ofCenterUnitIso, rightUnitorNatIso]
 
 @[simp]
 theorem ofCenterUnitIso_inv_hom_app (m : C) :
-    (ofCenterUnitIso (C := C)).inv.hom.app m = (ρ_ m).hom := rfl
+    (ofCenterUnitIso (C := by
+  simp [ofCenterUnitIso, rightUnitorNatIso]
 
 @[simp]
 theorem ofCenterTensorIso_hom_hom_app (X Y : Center C) (m : C) :
-    (ofCenterTensorIso X Y).hom.hom.app m = (α_ m X.1 Y.1).hom := rfl
+    (ofCenterTensorIso X Y).hom.hom.app m = (α_ m X.1 Y.1).hom := by
+  simp [ofCenterTensorIso, rightUnitorNatIso]
 
 @[simp]
 theorem ofCenterTensorIso_inv_hom_app (X Y : Center C) (m : C) :
-    (ofCenterTensorIso X Y).inv.hom.app m = (α_ m X.1 Y.1).inv := rfl
+    (ofCenterTensorIso X Y).inv.hom.app m = (α_ m X.1 Y.1).inv := by
+  simp [ofCenterTensorIso, rightUnitorNatIso]
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
@@ -345,7 +383,7 @@ private theorem ofCenterUnitIso_image :
         (ofCenterForgetIso (C := C)).hom.app (𝟙_ (Center C)) =
       ε (Center.forget C ⋙ tensoringRight C) := by
   ext m
-  simp [Functor.LaxMonoidal.comp_ε, ofCenterForgetIso]
+  simp [Functor.LaxMonoidal.comp_ε, NatTrans.comp_app, ofCenterForgetIso]
 
 /-- The forgetful image of the tensor comparison is the tensor comparison of tensoring right. -/
 private theorem ofCenterTensorIso_image (X Y : Center C) :
@@ -355,37 +393,52 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
         (ofCenterForgetIso (C := C)).hom.app Y) ≫
         μ (Center.forget C ⋙ tensoringRight C) X Y := by
   ext m
-  simp [Functor.LaxMonoidal.comp_μ, ofCenterForgetIso]
+  simp [Functor.LaxMonoidal.comp_μ, NatTrans.comp_app, ofCenterForgetIso]
 
 /-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
 functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
 noncomputable instance ofCenterMonoidal : (ofCenter C).Monoidal :=
-  (Functor.CoreMonoidal.ofFaithful (ofCenterForgetIso (C := C))
+  by exact (Functor.CoreMonoidal.ofFaithful (ofCenterForgetIso (C := C))
     (ofCenterUnitIso (C := C)) (ofCenterTensorIso (C := C))
     ofCenterUnitIso_image ofCenterTensorIso_image).toMonoidal
 
 @[simp]
 theorem ofCenter_ε_hom_app (m : C) :
-    (Hom.hom (ε (ofCenter C))).app m = (ρ_ m).inv := rfl
+    (Hom.hom (ε (ofCenter C))).app m = (ρ_ m).inv := by
+  simp only [Functor.LaxMonoidal.ε, ofCenterMonoidal,
+    Functor.CoreMonoidal.toMonoidal_toLaxMonoidal, Functor.CoreMonoidal.toLaxMonoidal_ε,
+    Functor.CoreMonoidal.ofFaithful_εIso]
+  exact ofCenterUnitIso_hom_hom_app m
 
 @[simp]
 theorem ofCenter_η_hom_app (m : C) :
-    (Hom.hom (η (ofCenter C))).app m = (ρ_ m).hom := rfl
+    (Hom.hom (η (ofCenter C))).app m = (ρ_ m).hom := by
+  simp only [Functor.OplaxMonoidal.η, ofCenterMonoidal,
+    Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal, Functor.CoreMonoidal.toOplaxMonoidal_η,
+    Functor.CoreMonoidal.ofFaithful_εIso]
+  exact ofCenterUnitIso_inv_hom_app m
 
 @[simp]
 theorem ofCenter_μ_hom_app (X Y : Center C) (m : C) :
-    (Hom.hom (μ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).hom := rfl
+    (Hom.hom (μ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).hom := by
+  simp only [Functor.LaxMonoidal.μ, ofCenterMonoidal,
+    Functor.CoreMonoidal.toMonoidal_toLaxMonoidal, Functor.CoreMonoidal.toLaxMonoidal_μ,
+    Functor.CoreMonoidal.ofFaithful_μIso]
+  exact ofCenterTensorIso_hom_hom_app X Y m
 
 @[simp]
 theorem ofCenter_δ_hom_app (X Y : Center C) (m : C) :
-    (Hom.hom (δ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).inv := rfl
+    (Hom.hom (δ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).inv := by
+  simp only [Functor.OplaxMonoidal.δ, ofCenterMonoidal,
+    Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal, Functor.CoreMonoidal.toOplaxMonoidal_δ,
+    Functor.CoreMonoidal.ofFaithful_μIso]
+  exact ofCenterTensorIso_inv_hom_app X Y m
 
 noncomputable instance centerEquivalenceFunctorMonoidal :
     (centerEquivalence C).functor.Monoidal := ofCenterMonoidal
 
 /-- The inverse of the centre equivalence carries the monoidal structure induced by its functor. -/
-noncomputable instance centerEquivalenceInverseMonoidal :
-    (centerEquivalence C).inverse.Monoidal :=
+noncomputable instance toCenterMonoidal : (toCenter C).Monoidal :=
   (centerEquivalence C).inverseMonoidal
 
 /-- The equivalence between the Drinfeld centre and regular-bimodule endofunctors is monoidal. -/
@@ -393,6 +446,7 @@ example : (centerEquivalence C).IsMonoidal := inferInstance
 
 /-- The group isomorphism between invertible isomorphism classes in the centre and invertible
 regular-bimodule endofunctors under composition. -/
+@[expose]
 noncomputable def invertibleClassMulEquiv :
     (Skeleton (Center C))ˣ ≃* (Skeleton (RegularBimoduleFunctor C))ˣ :=
   Units.mapEquiv (Skeleton.mulEquiv (centerEquivalence C))
