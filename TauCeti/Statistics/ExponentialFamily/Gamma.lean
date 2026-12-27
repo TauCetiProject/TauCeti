@@ -25,12 +25,13 @@ import TauCeti.Statistics.ExponentialFamily.Sufficiency
 For a fixed positive shape `a` and a positive reference rate `r`, the Gamma law
 `gammaMeasure a r` generates a minimal, regular one-parameter natural exponential family on `ℝ`.
 Its natural parameter space is the proper open half-line `Iio r = (-∞, r)`, on which tilting by
-`η` lowers the rate from `r` to `r - η`, with log partition function `-a * log (1 - η / r)`.
+`η` shifts the rate from `r` to `r - η`, with log partition function `-a * log (1 - η / r)`.
 The mean map `η ↦ a / (r - η)` is a bijection from `Iio r` onto `Ioi 0`, the interior of the
-convex hull of the support `[0, ∞)`, with inverse `t ↦ r - a / t`. Consequently, the
-log likelihood `ζ ↦ ζ * t - logPartition (gammaMeasure a r) id ζ` attains its maximum on `Iio r`
-if and only if `0 < t`, at the unique natural parameter `η = r - a / t` (corresponding to the
-fitted rate `r - η = a / t`).
+convex hull of the support `[0, ∞)`
+(`TauCeti.Probability.interior_convexHull_support_gammaMeasure`), with inverse `t ↦ r - a / t`.
+Consequently, the log likelihood `ζ ↦ ζ * t - logPartition (gammaMeasure a r) id ζ` attains its
+maximum on `Iio r` if and only if `0 < t`, at the unique natural parameter `η = r - a / t`
+(corresponding to the fitted rate `r - η = a / t`).
 
 For a finite sample of independent Gamma observations with known positive shapes `a : ι → ℝ` and
 a common unknown positive rate, the coordinate sum `x ↦ ∑ i, x i` is the canonical statistic:
@@ -46,7 +47,6 @@ of the rate parametrization has nonempty interior (when nonempty).
   `TauCeti.exponentialFamilyMeasure_gammaMeasure`: the natural parameter space `Iio r`, log
   partition function `-a * log (1 - η / r)`, and tilted law `gammaMeasure a (r - η)`.
 * `TauCeti.integral_exponentialFamilyMeasure_gammaMeasure`,
-  `TauCeti.interior_convexHull_support_gammaMeasure`,
   `TauCeti.bijOn_integral_exponentialFamilyMeasure_gammaMeasure`, and
   `TauCeti.invFunOn_integral_exponentialFamilyMeasure_gammaMeasure`: the classical mean map
   `η ↦ a / (r - η)` and its inverse `t ↦ r - a / t` between `Iio r` and `Ioi 0`.
@@ -69,6 +69,9 @@ of the rate parametrization has nonempty interior (when nonempty).
 
 * L. D. Brown, *Fundamentals of Statistical Exponential Families*, IMS Lecture Notes 9, 1986,
   Chapter 1 and Theorem 5.5.
+
+The single-observation development and its likelihood characterization follow the structure of
+`TauCeti.Statistics.ExponentialFamily.Poisson`.
 -/
 
 public section
@@ -120,12 +123,6 @@ theorem exponentialFamilyMeasure_gammaMeasure (ha : 0 < a) (hr : 0 < r) (hη : �
 theorem integral_exponentialFamilyMeasure_gammaMeasure (ha : 0 < a) (hr : 0 < r) (hη : η < r) :
     ∫ x, x ∂exponentialFamilyMeasure (gammaMeasure a r) id η = a / (r - η) := by
   rw [exponentialFamilyMeasure_gammaMeasure ha hr hη, integral_id_gammaMeasure ha (sub_pos.mpr hη)]
-
-/-- The interior of the convex hull of the support of a positive-parameter Gamma law is the open
-positive half-line `Ioi 0`. -/
-theorem interior_convexHull_support_gammaMeasure (ha : 0 < a) (hr : 0 < r) :
-    interior (convexHull ℝ (gammaMeasure a r).support) = Ioi 0 := by
-  rw [support_gammaMeasure ha hr, (convex_Ici (0 : ℝ)).convexHull_eq, interior_Ici]
 
 /-- The mean map of `gammaMeasure a r` is a bijection from its natural parameter space `Iio r`
 onto the open positive half-line `Ioi 0`. -/
@@ -208,8 +205,8 @@ section Pi
 
 variable {ι : Type*} [Fintype ι] {a : ι → ℝ} {r η t : ℝ}
 
-/-- Tilting a finite product of positive-parameter Gamma laws along the coordinate sum by `η < r`
-lowers every coordinate rate from `r` to `r - η`. -/
+/-- Tilting a finite product of positive-parameter Gamma laws of common rate `r` along the
+coordinate sum by `η < r` shifts every coordinate rate from `r` to `r - η`. -/
 @[simp]
 theorem exponentialFamilyMeasure_pi_gammaMeasure (ha : ∀ i, 0 < a i) (hr : 0 < r) (hη : η < r) :
     exponentialFamilyMeasure (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) η =
@@ -294,7 +291,7 @@ theorem exists_isMaxOn_logLikelihood_pi_gammaMeasure_iff [Nonempty ι] (ha : ∀
     (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr
 
 /-- The coordinate sum is sufficient for any family of finite products of known-shape Gamma laws
-with positive rates. -/
+in which each product has a common positive rate `r θ`. -/
 theorem isSufficientStatistic_sum_pi_gammaMeasure {Θ : Type*} (ha : ∀ i, 0 < a i) (r : Θ → ℝ)
     (hr : ∀ θ, 0 < r θ) :
     IsSufficientStatistic (fun θ ↦ Measure.pi fun i ↦ gammaMeasure (a i) (r θ))
@@ -312,7 +309,8 @@ theorem isSufficientStatistic_sum_pi_gammaMeasure {Θ : Type*} (ha : ∀ i, 0 < 
     simp [exponentialFamilyMeasure_pi_gammaMeasure ha one_pos hlt]
 
 /-- The coordinate sum is complete for any family of finite products of known-shape Gamma laws
-whose positive rate set has nonempty interior whenever it is nonempty. -/
+in which each product has a common positive rate `r θ`, provided the range of the common rate has
+nonempty interior whenever it is nonempty. -/
 theorem isCompleteStatistic_sum_pi_gammaMeasure {Θ : Type*} (ha : ∀ i, 0 < a i) (r : Θ → ℝ)
     (hr : ∀ θ, 0 < r θ) (hint : (range r).Nonempty → (interior (range r)).Nonempty) :
     IsCompleteStatistic (fun θ ↦ Measure.pi fun i ↦ gammaMeasure (a i) (r θ))

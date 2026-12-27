@@ -136,14 +136,7 @@ theorem _root_.MeasureTheory.Measure.isCompleteStatistic_of_eq_exponentialFamily
     IsCompleteStatistic P T := by
   have hcomp := isCompleteStatistic_exponentialFamilyMeasure (ν := ν) T (Set.range η) hint
     (Set.range_subset_iff.mpr hηN)
-  rw [isCompleteStatistic_iff] at hcomp ⊢
-  intro g hg hzero θ
-  have hzero' : ∀ ζ : Set.range η,
-      Integrable (g ∘ T) (exponentialFamilyMeasure ν T ζ.val) ∧
-        ∫ x, g (T x) ∂exponentialFamilyMeasure ν T ζ.val = 0 := by
-    rintro ⟨_, θ', rfl⟩
-    simpa only [hP θ'] using hzero θ'
-  simpa only [hP θ] using hcomp g hg hzero' ⟨η θ, Set.mem_range_self θ⟩
+  simpa only [isCompleteStatistic_iff, Set.forall_subtype_range_iff, hP] using hcomp
 
 /-! ### Neyman structure -/
 
