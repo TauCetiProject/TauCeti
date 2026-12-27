@@ -86,7 +86,7 @@ private theorem two_cpow_one_half_sub_natCast_div_two (n : ℕ) :
 /-- `√2 / √2ⁿ · p / (√2 z) = 2⁻ⁿ z⁻¹ (√2ⁿ p)`: the scaling of 13.6.18 from `He_n` to `H_n`. -/
 private theorem sqrt_two_div_pow_mul_div (n : ℕ) (p z : ℂ) :
     √2 / (√2 : ℂ) ^ n * p / (√2 * z) = 2⁻¹ ^ n * z⁻¹ * ((√2 : ℂ) ^ n * p) := by
-  have h2 : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
+  have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   have hs : ((√2 : ℂ) ^ n) ^ 2 = 2 ^ n := by rw [← pow_mul, mul_comm, pow_mul, sq_ofReal_sqrt_two]
   rcases eq_or_ne z 0 with rfl | hz
   · simp
@@ -128,7 +128,7 @@ private theorem kummerULog_neg_natCast_one_half_eq_hermite (m : ℕ) (w : ℂ) :
 `e^{2 log (√2 z) - log 2} = z²`. -/
 private theorem exp_two_mul_log_sqrt_two_mul_sub_log_two {z : ℂ} (hz : z ≠ 0) :
     exp (2 * log (√2 * z) - log 2) = z ^ 2 := by
-  have h2 : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
+  have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   rw [exp_two_mul_sub_log_two, exp_log (mul_ne_zero h2 hz), sq_ofReal_sqrt_two_mul_div_two]
 
 /-! ### Tricomi's function -/
@@ -142,7 +142,7 @@ theorem kummerU_three_halves_eq_hermite (n : ℕ) {z : ℂ} (hz : z ≠ 0)
     (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
     kummerU (1 / 2 - n / 2) (3 / 2) (z ^ 2) =
       2⁻¹ ^ n * z⁻¹ * ((√2 : ℂ) ^ n * aeval (√2 * z) (hermite n)) := by
-  have h2 : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
+  have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   have harg : arg (√2 * z) = arg z := arg_ofReal_mul (Real.sqrt_pos.2 two_pos) z
   rw [← sqrt_two_div_pow_mul_div, ← two_cpow_mul_exp_mul_parabolicCylinderU_div,
     ← kummerU_three_halves_eq_parabolicCylinderU _ (mul_ne_zero h2 hz) (harg ▸ h₁) (harg ▸ h₂),
@@ -155,7 +155,7 @@ theorem kummerU_three_halves_eq_hermite (n : ℕ) {z : ℂ} (hz : z ≠ 0)
 theorem kummerU_neg_natCast_three_halves_eq_hermite (m : ℕ) {z : ℂ} (hz : z ≠ 0) :
     kummerU (-m) (3 / 2) (z ^ 2) = 2⁻¹ ^ (2 * m + 1) * z⁻¹ *
       ((√2 : ℂ) ^ (2 * m + 1) * aeval (√2 * z) (hermite (2 * m + 1))) := by
-  have h2 : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
+  have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   rw [kummerU_def, kummerULog_neg_natCast_left_congr m _
       (w' := 2 * log (√2 * z) - log 2) (by
         rw [exp_log (pow_ne_zero 2 hz), exp_two_mul_log_sqrt_two_mul_sub_log_two hz]),
@@ -168,7 +168,7 @@ with `H_n(z) = √2ⁿ He_n(√2 z)`. This is DLMF 13.6.16 through the polynomia
 theorem kummerU_neg_natCast_one_half_eq_hermite (m : ℕ) {z : ℂ} (hz : z ≠ 0) :
     kummerU (-m) (1 / 2) (z ^ 2) =
       2⁻¹ ^ (2 * m) * ((√2 : ℂ) ^ (2 * m) * aeval (√2 * z) (hermite (2 * m))) := by
-  have h2 : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
+  have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   have hs : (√2 : ℂ) ^ (2 * m) = 2 ^ m := by rw [pow_mul, sq_ofReal_sqrt_two]
   rw [kummerU_def, kummerULog_neg_natCast_left_congr m _
       (w' := 2 * log (√2 * z) - log 2) (by
@@ -188,10 +188,11 @@ private theorem Gamma_mul_regularizedHGFun_neg_natCast_eq (n : ℕ) {b x N : ℂ
   have hP := ascPochhammer_eval_ne_zero hb n
   have hf : (n ! : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
   have hsq : (-1 : ℂ) ^ n * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
-  rw [(kummerU_neg_nat n b hx).2 hb, ← hN]
-  field_simp
-  -- what is left is the square of the sign `(-1)ⁿ`
-  rw [sq, hsq, mul_one]
+  rw [(kummerU_neg_nat n b hx).2 hb, ← hN, eq_comm, div_mul_eq_mul_div,
+    div_eq_iff (mul_ne_zero hP (mul_ne_zero (pow_ne_zero n (by norm_num)) hf))]
+  -- the two signs `(-1)ⁿ` cancel
+  linear_combination
+    (Gamma b * regularizedHGFun {-(n : ℂ)} {b} x * (ascPochhammer ℂ n).eval b * 4 ^ n * n !) * hsq
 
 /-- **DLMF 13.6.16**: `M(-n, ½, z²) = (-1)ⁿ n! / (2n)! · H_{2n}(z)` for every `z`, with Kummer's
 function `M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `H_n(z) = √2ⁿ He_n(√2 z)`. -/
@@ -208,7 +209,7 @@ theorem Gamma_one_half_mul_regularizedHGFun_neg_natCast_eq_hermite (n : ℕ) (z 
       ((Polynomial.continuous_aeval _).comp (continuous_const.mul continuous_id)))
   -- both sides are continuous, so it suffices to prove the identity for `z ≠ 0`
   refine congrFun (hL.ext_on (dense_compl_singleton 0) hR fun z hz => ?_) z
-  have hz : z ≠ 0 := hz
+  have hz : z ≠ 0 := Set.mem_compl_singleton_iff.mp hz
   beta_reduce
   have h4 : (2⁻¹ : ℂ) ^ (2 * n) = (4 ^ n)⁻¹ := by rw [pow_mul, ← inv_pow]; norm_num
   rw [Gamma_mul_regularizedHGFun_neg_natCast_eq n (pow_ne_zero 2 hz)
