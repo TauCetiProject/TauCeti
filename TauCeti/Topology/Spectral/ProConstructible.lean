@@ -500,6 +500,34 @@ open Set Topology
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
+/-- The image of the intersection of two quasi-compact opens is pro-constructible.
+Quasi-separatedness supplies compactness of the intersection even when the source is not
+quasi-compact. -/
+theorem isProConstructible_image_inter [T0Space X] [QuasiSober X] [PrespectralSpace X]
+    [QuasiSeparatedSpace X] [T0Space Y] [PrespectralSpace Y] {f : X → Y}
+    (hf : IsSpectralMap f) {U V : Set X} (hU : IsCompact U) (hV : IsCompact V)
+    (hoU : IsOpen U) (hoV : IsOpen V) : TauCeti.IsProConstructible (f '' (U ∩ V)) := by
+  have hc := hU.inter_of_isOpen hV hoU hoV
+  have hp := hc.isProConstructible (hoU.inter hoV)
+  let : SpectralSpace ↥(U ∩ V) := hp.spectralSpace_of_isCompact hc
+  rw [Set.image_eq_range, ← Set.image_univ]
+  exact TauCeti.isProConstructible_univ.image (hf.comp hp.isSpectralMap_subtypeVal)
+
+/-- The image relation of a spectral pair, restricted to a rectangle of quasi-compact opens,
+is pro-constructible. For the descent relation in Scholze, *Étale cohomology of diamonds*,
+Proposition 9.6, take both opens to be `W`. The two inverse images are the two pullbacks
+of `W`, and separatedness is used through the quasi-separatedness of the relation space. -/
+theorem isProConstructible_range_inter_prod {Z : Type*} [TopologicalSpace Z]
+    [T0Space X] [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X]
+    [T0Space (Y × Z)] [PrespectralSpace (Y × Z)] {p : X → Y} {q : X → Z}
+    (hf : IsSpectralMap fun x ↦ (p x, q x)) (hp : IsSpectralMap p) (hq : IsSpectralMap q)
+    {U : Set Y} {V : Set Z} (hU : IsCompact U) (hV : IsCompact V)
+    (hoU : IsOpen U) (hoV : IsOpen V) :
+    TauCeti.IsProConstructible (Set.range (fun x ↦ (p x, q x)) ∩ U ×ˢ V) := by
+  rw [Set.inter_comm, ← Set.image_preimage_eq_inter_range, Set.mk_preimage_prod]
+  exact hf.isProConstructible_image_inter (hU.preimage_of_isOpen hp hoU)
+    (hV.preimage_of_isOpen hq hoV) (hoU.preimage hp.continuous) (hoV.preimage hq.continuous)
+
 /-- The equalizer of two spectral maps into a T₀ prespectral space is pro-constructible.
 The source need not be spectral or compact. -/
 theorem isProConstructible_eq [T0Space Y] [PrespectralSpace Y] {f g : X → Y}
