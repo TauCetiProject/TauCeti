@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.Linear
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
-public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
+public import TauCeti.Geometry.Symplectic.Liouville.LinearPrimitive
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
@@ -37,12 +37,6 @@ subspace, of the `v` with `exp (t • A) v → 0` as `t → ∞`, which is there
 subspace, of the `v` with `exp (t • A) v → 0` as `t → -∞`, is coisotropic. Each of them is
 Lagrangian when it has half the dimension of `V`, and then the primitive vanishes on it. These are
 the linear models of the core and the cocore of a Weinstein handle.
-
-## Main definitions
-
-* `TauCeti.SymplecticForm.linearPrimitive`: the one-form `αₓ(v) = ω (A x) v`.
-* `TauCeti.SymplecticForm.IsLinearLiouvilleField`: the operator `A` is an infinitesimal conformal
-  symplectic map of rate `1`.
 
 ## Main results
 
@@ -74,109 +68,13 @@ namespace TauCeti
 namespace SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  (ω : SymplecticForm V) {A : V →L[ℝ] V}
+  {ω : SymplecticForm V} {A : V →L[ℝ] V}
 
-/-! ### The primitive of a linear field -/
-
-/-- The one-form `αₓ(v) = ω (A x) v` obtained by contracting the constant form `ω` with the linear
-vector field `x ↦ A x`, as a smooth one-form on `V`. When `A` is a linear Liouville field, it is a
-primitive of `ω` (`TauCeti.SymplecticForm.IsLinearLiouvilleField.mextDeriv_linearPrimitive`). -/
-noncomputable def linearPrimitive (A : V →L[ℝ] V) : SmoothForm 𝓘(ℝ, V) V ℝ 1 :=
-  ⟨fun x ↦ ContinuousLinearMap.liouvilleFormCLM
-      ((2 : ℝ) • ω.toBilinForm.toContinuousBilinearMap ∘L A) x,
-    (isSmoothForm_modelSpace_iff.mpr
-      (ContinuousLinearMap.liouvilleFormCLM _).contDiff).mem_smoothBundleForms⟩
-
-private theorem linearPrimitive_toRoughForm (A : V →L[ℝ] V) :
-    (ω.linearPrimitive A).val = fun x ↦ ContinuousLinearMap.liouvilleFormCLM
-      ((2 : ℝ) • ω.toBilinForm.toContinuousBilinearMap ∘L A) x :=
-  (rfl)
-
-/-- The one-form of a linear field evaluates as `αₓ(v) = ω (A x) v`. -/
-@[simp]
-theorem linearPrimitive_apply (A : V →L[ℝ] V) (x : V) (v : TangentSpace 𝓘(ℝ, V) x) :
-    (ω.linearPrimitive A).val x ![v] = ω (A x) v := by
-  rw [linearPrimitive_toRoughForm]
-  refine (ContinuousLinearMap.liouvilleFormCLM_apply _ x ![v]).trans ?_
-  simp only [smul_apply, ContinuousLinearMap.comp_apply,
-    LinearMap.toContinuousBilinearMap_apply, smul_eq_mul, inv_mul_cancel_left₀ (two_ne_zero' ℝ)]
-  -- `![v] 0` is `v` by `Matrix.cons_val_zero`, which cannot rewrite here because `![v]` is typed
-  -- in `V` while `v` lives in `TangentSpace 𝓘(ℝ, V) x`.
-  rfl
-
-/-- The one-form of the linear field `x ↦ A x` is its contraction with the constant form `ω`. -/
-theorem constSmooth_interior_continuousLinearMap (A : V →L[ℝ] V) :
-    RoughForm.interior (I := 𝓘(ℝ, V)) (fun x : V ↦ A x) ω.constSmooth.val =
-      (ω.linearPrimitive A).val := by
-  funext x
-  ext v
-  have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
-  rw [hv, linearPrimitive_apply]
-  exact (RoughForm.interior_apply _ _ x _).trans (ω.constSmooth_val_apply_pair _ _ _)
-
-/-- The primitive of the field `x / 2` is the radial primitive `αₓ(v) = ω x v / 2`. -/
-@[simp]
-theorem linearPrimitive_two_inv_smul_id :
-    ω.linearPrimitive ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ V) = ω.radialPrimitive :=
-  Subtype.ext <| (ω.constSmooth_interior_continuousLinearMap _).symm.trans
-    ω.constSmooth_interior_two_inv_smul
-
-variable {ω} in
 /-- The one-form `αₓ(v) = ω (A x) v` vanishes on every isotropic subspace invariant under `A`. -/
 theorem IsIsotropic.linearPrimitive_apply_eq_zero {L : Submodule ℝ V} (hL : ω.IsIsotropic L)
     (hAL : ∀ x ∈ L, A x ∈ L) {x v : V} (hx : x ∈ L) (hv : v ∈ L) :
     (ω.linearPrimitive A).val x ![v] = 0 :=
   (ω.linearPrimitive_apply A x v).trans (isIsotropic_iff.1 hL _ (hAL x hx) v hv)
-
-/-- The exterior derivative of the one-form `αₓ(v) = ω (A x) v` is the constant two-form
-`(v, w) ↦ ω (A v) w + ω v (A w)`. -/
-@[simp]
-theorem mextDeriv_linearPrimitive_apply (A : V →L[ℝ] V) (x : V)
-    (v w : TangentSpace 𝓘(ℝ, V) x) :
-    mextDeriv (ω.linearPrimitive A).val x ![v, w] = ω (A v) w + ω v (A w) := by
-  rw [mextDeriv_eq_extDeriv]
-  refine (ContinuousLinearMap.extDeriv_liouvilleFormCLM_apply _ x ![v, w]).trans ?_
-  have h := ω.neg_eq (A w) v
-  simp only [smul_apply, ContinuousLinearMap.comp_apply,
-    LinearMap.toContinuousBilinearMap_apply, smul_eq_mul]
-  -- As above, `![v, w] 0` and `![v, w] 1` are `v` and `w`, read in `V`.
-  change 2⁻¹ * (2 * ω (A v) w - 2 * ω (A w) v) = _
-  linear_combination h
-
-/-! ### Linear Liouville fields -/
-
-/-- The linear vector field `x ↦ A x` is a **linear Liouville field** of the linear symplectic form
-`ω` when `ω (A v) w + ω v (A w) = ω v w` for all `v` and `w`. Equivalently, it is a Liouville vector
-field of the constant form `ω`
-(`TauCeti.SymplecticForm.isLiouvilleVectorField_iff_isLinearLiouvilleField`). -/
-def IsLinearLiouvilleField (ω : SymplecticForm V) (A : V →L[ℝ] V) : Prop :=
-  ∀ v w, ω (A v) w + ω v (A w) = ω v w
-
-variable {ω}
-
-omit [FiniteDimensional ℝ V] in
-/-- Unfolding `TauCeti.SymplecticForm.IsLinearLiouvilleField`. -/
-theorem isLinearLiouvilleField_iff :
-    ω.IsLinearLiouvilleField A ↔ ∀ v w, ω (A v) w + ω v (A w) = ω v w :=
-  Iff.rfl
-
-omit [FiniteDimensional ℝ V] in
-/-- Half the position field is a linear Liouville field of every linear symplectic form. -/
-theorem isLinearLiouvilleField_two_inv_smul_id :
-    ω.IsLinearLiouvilleField ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ V) := fun v w ↦ by
-  simp only [smul_apply, ContinuousLinearMap.id_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
-  ring
-
-/-- The one-form `αₓ(v) = ω (A x) v` is a primitive of the constant form `ω` exactly when `A` is a
-linear Liouville field. -/
-theorem mextDeriv_linearPrimitive_eq_iff :
-    mextDeriv (ω.linearPrimitive A).val = ω.constSmooth.val ↔ ω.IsLinearLiouvilleField A := by
-  refine ⟨fun h v w ↦ ?_, fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
-  · exact (ω.mextDeriv_linearPrimitive_apply A 0 v w).symm.trans
-      ((congrArg (fun β ↦ β 0 ![v, w]) h).trans (ω.constSmooth_val_apply_pair 0 v w))
-  · have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-    rw [hv, mextDeriv_linearPrimitive_apply]
-    exact (h _ _).trans (ω.constSmooth_val_apply_pair x _ _).symm
 
 /-- **A linear field is a Liouville vector field of the constant form `ω` exactly when it is a
 linear Liouville field.** -/
@@ -189,11 +87,6 @@ theorem isLiouvilleVectorField_iff_isLinearLiouvilleField :
     constSmooth_interior_continuousLinearMap, mextDeriv_linearPrimitive_eq_iff]
 
 namespace IsLinearLiouvilleField
-
-/-- **The one-form of a linear Liouville field is a primitive** of the constant form `ω`. -/
-theorem mextDeriv_linearPrimitive (h : ω.IsLinearLiouvilleField A) :
-    mextDeriv (ω.linearPrimitive A).val = ω.constSmooth.val :=
-  mextDeriv_linearPrimitive_eq_iff.2 h
 
 /-! ### The flow, and the stable and unstable subspaces -/
 
@@ -256,27 +149,20 @@ theorem isCoisotropic_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
   obtain ⟨δ, ⟨hδ0, hδ1⟩, hB⟩ :=
     A.exists_mem_Ioo_isCompl_stableSubspace_unstableSubspace_sub_smul_id one_pos
   set B := A - δ • ContinuousLinearMap.id ℝ V
-  have hexp (t : ℝ) (w : V) : exp (t • A) w = Real.exp (δ * t) • exp (t • B) w := by
-    have hAB : t • A = t • B + (δ * t) • (1 : V →L[ℝ] V) := by
-      simp only [B, smul_sub, smul_smul, ContinuousLinearMap.one_def, mul_comm δ t, sub_add_cancel]
-    rw [hAB, exp_add_real_smul_one, smul_apply]
   -- The orbit of `v` pairs to `0` with the unstable subspace of `B`, which lies in that of `A`. Its
   -- pairing with a stable vector `s` of `B` is `e ^ ((1 - δ) t) * ω v (exp (-t • B) s)`.
   have hlim (w : V) : Tendsto (fun t : ℝ ↦ ω (exp (t • A) v) w) atBot (𝓝 0) := by
     obtain ⟨s, hs, u, hu, rfl⟩ := Submodule.mem_sup.1 (hB.sup_eq_top ▸ Submodule.mem_top (x := w))
     have hs' : Tendsto (fun t : ℝ ↦ exp (-t • B) s) atBot (𝓝 0) :=
       (ContinuousLinearMap.mem_stableSubspace.1 hs).comp tendsto_neg_atBot_atTop
-    have hu' : u ∈ A.unstableSubspace := by
-      rw [ContinuousLinearMap.mem_unstableSubspace] at hu ⊢
-      simpa [hexp] using
-        (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hδ0)).smul hu
+    have hu' : u ∈ A.unstableSubspace := A.unstableSubspace_sub_smul_id_le hδ0.le hu
     have hsu (t : ℝ) :
         ω (exp (t • A) v) (s + u) = Real.exp ((1 - δ) * t) * ω v (exp (-t • B) s) := by
       rw [h.apply_exp_smul_apply, map_add]
       beta_reduce
       rw [map_add, hv _ (ContinuousLinearMap.exp_smul_apply_mem_unstableSubspace_iff.2 hu'),
-        add_zero, hexp, map_smul, smul_eq_mul, ← mul_assoc, ← Real.exp_add]
-      rw [show t + δ * -t = (1 - δ) * t by ring]
+        add_zero, ContinuousLinearMap.exp_smul_sub_smul_id, smul_apply, map_smul, smul_eq_mul,
+        ← mul_assoc, ← Real.exp_add, show (1 - δ) * t + -(δ * -t) = t by ring]
     simpa only [hsu, map_zero, mul_zero, Function.comp_def, id_eq,
       LinearMap.toContinuousBilinearMap_apply] using
         (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot (sub_pos.2 hδ1))).mul
@@ -287,6 +173,11 @@ theorem isCoisotropic_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
     simpa using hlim (ω.rightDualEquiv.symm f.toLinearMap)
   simpa [Function.comp_def] using
     ((toWeakSpaceContinuousLinearEquiv ℝ V).symm.continuous.tendsto _).comp hweak
+
+/-- The unstable subspace of a linear Liouville field has at least half the dimension. -/
+theorem finrank_le_two_mul_finrank_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
+    finrank ℝ V ≤ 2 * finrank ℝ A.unstableSubspace :=
+  h.isCoisotropic_unstableSubspace.finrank_le_two_mul_finrank
 
 /-- The stable subspace of a linear Liouville field is Lagrangian when it has half the
 dimension. -/

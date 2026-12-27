@@ -26,10 +26,9 @@ On a Hausdorff manifold without boundary, the index is at most half the dimensio
 (`TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`). For `U` small, the local core and cocore meet
 only at `p`: no trajectory that stays in `U` for all time, but the constant one, converges to `p` in
 both directions of time
-(`TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`). Trajectories
-that leave `U` and return are not excluded. Every zero of the
-Liouville field of a Weinstein manifold is such a handle
-(`TauCeti.IsWeinstein.isWeinsteinHandleAt`).
+(`TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`). Trajectories that leave
+`U` and return are not excluded. Every zero of the Liouville field of a Weinstein manifold is such a
+handle (`TauCeti.IsWeinstein.isWeinsteinHandleAt`).
 
 As for `TauCeti.IsWeinstein`, the Riemannian metric is a `Bundle.RiemannianBundle` instance and is
 not assumed continuous. For a continuous metric the inequality also makes the zero hyperbolic.
@@ -130,9 +129,9 @@ theorem two_mul_le_finrank [I.Boundaryless] [T2Space M] (h : IsWeinsteinHandleAt
     rw [finrank_of_not_finite hE] at this ⊢
     omega
 
-/-- **The local core and the local cocore of a Weinstein handle meet only at the zero.** The zero `p` has a
-neighbourhood `U` such that the only trajectory of the Liouville field which stays in `U` for all time
-and converges to `p` both forward and backward in time is the constant one. -/
+/-- **The local core and the local cocore of a Weinstein handle meet only at the zero.** The zero
+`p` has a neighbourhood `U` such that the only trajectory of the Liouville field which stays in `U`
+for all time and converges to `p` both forward and backward in time is the constant one. -/
 theorem exists_mem_nhds_forall_isMIntegralCurve_eq (h : IsWeinsteinHandleAt σ α Z p k) :
     ∃ U ∈ 𝓝 p, ∀ γ : ℝ → M, IsMIntegralCurve γ Z → (∀ t, γ t ∈ U) →
       Tendsto γ atTop (𝓝 p) → Tendsto γ atBot (𝓝 p) → ∀ t, γ t = p := by

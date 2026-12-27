@@ -36,7 +36,12 @@ negative-gradient convention used by Morse theory is recovered by applying these
 * `ContinuousLinearMap.flow`: the flow `exp (t A)` of a bounded linear operator.
 * `ContinuousLinearMap.stableSubspace`, `ContinuousLinearMap.unstableSubspace`: the stable and
   unstable sets of `0` for this flow, as linear subspaces; negating `A` exchanges them
-  (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow and under `A`.
+  (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow and under `A`,
+  and more generally preserved by operators intertwining two generators
+  (`ContinuousLinearMap.apply_mem_stableSubspace_of_comp_eq`).
+* `ContinuousLinearMap.stableSubspace_le_stableSubspace_sub_smul_id`,
+  `ContinuousLinearMap.unstableSubspace_sub_smul_id_le`: passing from `A` to `A - δ` with `0 ≤ δ`
+  enlarges the stable subspace and shrinks the unstable one.
 * `ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul`,
   `ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul`: a nonzero eigenvector is stable
   exactly when its eigenvalue is negative, and unstable exactly when it is positive.
@@ -180,19 +185,56 @@ theorem exp_smul_apply_mem_unstableSubspace_iff {A : X →L[ℝ] X} {t : ℝ} {v
   rw [← SetLike.mem_coe, ← SetLike.mem_coe, coe_unstableSubspace, ← flow_apply,
     _root_.Flow.apply_mem_unstableSet_iff]
 
-/-- A bounded operator maps its stable subspace into itself. -/
-theorem apply_mem_stableSubspace {A : X →L[ℝ] X} {v : X} (hv : v ∈ A.stableSubspace) :
-    A v ∈ A.stableSubspace := by
+section Intertwining
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] {T : X →L[ℝ] Y}
+  {A : X →L[ℝ] X} {B : Y →L[ℝ] Y} {v : X}
+
+private theorem apply_exp_smul_apply_of_comp_eq (h : T ∘L A = B ∘L T) (t : ℝ) (v : X) :
+    T (exp (t • A) v) = exp (t • B) (T v) :=
+  congr($(T.comp_exp_of_comp_eq (A := t • A) (B := t • B)
+    (by rw [comp_smul, h, smul_comp])) v)
+
+/-- A bounded operator `T` intertwining `A` with `B`, for instance an operator commuting with
+`A = B`, maps the stable subspace of `A` into that of `B`. -/
+theorem apply_mem_stableSubspace_of_comp_eq (h : T ∘L A = B ∘L T) (hv : v ∈ A.stableSubspace) :
+    T v ∈ B.stableSubspace := by
   rw [mem_stableSubspace] at hv ⊢
-  simpa only [apply_exp_smul_apply, map_zero, Function.comp_def] using
-    (A.continuous.tendsto 0).comp hv
+  simpa only [apply_exp_smul_apply_of_comp_eq h, map_zero, Function.comp_def] using
+    (T.continuous.tendsto 0).comp hv
+
+/-- A bounded operator `T` intertwining `A` with `B`, for instance an operator commuting with
+`A = B`, maps the unstable subspace of `A` into that of `B`. -/
+theorem apply_mem_unstableSubspace_of_comp_eq (h : T ∘L A = B ∘L T)
+    (hv : v ∈ A.unstableSubspace) : T v ∈ B.unstableSubspace := by
+  rw [← stableSubspace_neg] at hv ⊢
+  exact apply_mem_stableSubspace_of_comp_eq (by rw [comp_neg, h, neg_comp]) hv
+
+/-- A bounded operator maps its stable subspace into itself. -/
+theorem apply_mem_stableSubspace (hv : v ∈ A.stableSubspace) : A v ∈ A.stableSubspace :=
+  apply_mem_stableSubspace_of_comp_eq rfl hv
 
 /-- A bounded operator maps its unstable subspace into itself. -/
-theorem apply_mem_unstableSubspace {A : X →L[ℝ] X} {v : X} (hv : v ∈ A.unstableSubspace) :
-    A v ∈ A.unstableSubspace := by
-  rw [mem_unstableSubspace] at hv ⊢
-  simpa only [apply_exp_smul_apply, map_zero, Function.comp_def] using
-    (A.continuous.tendsto 0).comp hv
+theorem apply_mem_unstableSubspace (hv : v ∈ A.unstableSubspace) : A v ∈ A.unstableSubspace :=
+  apply_mem_unstableSubspace_of_comp_eq rfl hv
+
+end Intertwining
+
+/-- Shifting an operator by `-δ`, with `0 ≤ δ`, enlarges its stable subspace. -/
+theorem stableSubspace_le_stableSubspace_sub_smul_id (A : X →L[ℝ] X) {δ : ℝ} (hδ : 0 ≤ δ) :
+    A.stableSubspace ≤ (A - δ • ContinuousLinearMap.id ℝ X).stableSubspace := fun v hv ↦ by
+  rw [mem_stableSubspace] at hv ⊢
+  refine squeeze_zero_norm' ?_ (tendsto_zero_iff_norm_tendsto_zero.1 hv)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  rw [exp_smul_sub_smul_id, smul_apply, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hδ ht)))
+
+/-- Shifting an operator by `-δ`, with `0 ≤ δ`, shrinks its unstable subspace. -/
+theorem unstableSubspace_sub_smul_id_le (A : X →L[ℝ] X) {δ : ℝ} (hδ : 0 ≤ δ) :
+    (A - δ • ContinuousLinearMap.id ℝ X).unstableSubspace ≤ A.unstableSubspace := by
+  have h := (-(A - δ • ContinuousLinearMap.id ℝ X)).stableSubspace_le_stableSubspace_sub_smul_id hδ
+  rwa [neg_sub, sub_sub_cancel_left, stableSubspace_neg, ← neg_sub A, stableSubspace_neg] at h
 
 /-- An eigenvector lies in the stable subspace exactly when it is `0` or its eigenvalue is
 negative. -/

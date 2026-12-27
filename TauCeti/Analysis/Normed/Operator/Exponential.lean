@@ -49,6 +49,8 @@ space. The norm bounds for exponentials in a general normed algebra live in
   eigenvector by the scalar exponential of the eigenvalue, and
   `ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul`: if `A v = μ v`, then
   `exp (t A) v = e ^ (μ t) v`.
+* `ContinuousLinearMap.exp_smul_sub_smul_id`: shifting `A` by `δ` rescales `exp (t A)` by
+  `e ^ (-δ t)`.
 * `ContinuousLinearMap.exp_withLpProdMap`: the exponential of a block sum on an `L^p` product is
   the block sum of the exponentials.
 * `ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul`: the exponential of a real operator
@@ -272,6 +274,13 @@ theorem exp_smul_apply_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ} (
     (t : ℝ) : exp (t • A) v = Real.exp (μ * t) • v := by
   rw [Real.exp_eq_exp_ℝ]
   exact (t • A).exp_apply_of_apply_eq_smul (by rw [smul_apply, hv, smul_smul, mul_comm])
+
+/-- Shifting the generator by a scalar `δ` rescales the linear flow by `e ^ (-δ t)`. -/
+theorem exp_smul_sub_smul_id (A : X →L[ℝ] X) (δ t : ℝ) :
+    exp (t • (A - δ • ContinuousLinearMap.id ℝ X)) = Real.exp (-(δ * t)) • exp (t • A) := by
+  rw [← exp_add_real_smul_one]
+  congr 1
+  rw [smul_sub, smul_smul, neg_smul, ← sub_eq_add_neg, one_def, mul_comm t]
 
 /-- **The exponential of an operator rotating a pair of vectors.** If `B x = a • y` and
 `B y = -(a • x)`, so that `B` acts on the span of `x` and `y` as `a` times a quarter turn, then

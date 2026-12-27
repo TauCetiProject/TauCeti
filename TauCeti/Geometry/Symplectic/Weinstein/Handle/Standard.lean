@@ -273,12 +273,14 @@ theorem finrank_unstableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] 
 /-! ### The symplectic form -/
 
 /-- **The core of the standard Weinstein handle is isotropic.** -/
-theorem isIsotropic_stableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] (τ : SymplecticForm U) (a : ℝ) :
+theorem isIsotropic_stableSubspace_weinsteinHandleField [FiniteDimensional ℝ U]
+    (τ : SymplecticForm U) (a : ℝ) :
     (stdSymplecticFormL2.prodL2 τ).IsIsotropic (weinsteinHandleField V U a).stableSubspace :=
   (isLinearLiouvilleField_weinsteinHandleField τ a).isIsotropic_stableSubspace
 
 /-- **The cocore of the standard Weinstein handle is coisotropic.** -/
-theorem isCoisotropic_unstableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] (τ : SymplecticForm U) (a : ℝ) :
+theorem isCoisotropic_unstableSubspace_weinsteinHandleField [FiniteDimensional ℝ U]
+    (τ : SymplecticForm U) (a : ℝ) :
     (stdSymplecticFormL2.prodL2 τ).IsCoisotropic (weinsteinHandleField V U a).unstableSubspace :=
   (isLinearLiouvilleField_weinsteinHandleField τ a).isCoisotropic_unstableSubspace
 

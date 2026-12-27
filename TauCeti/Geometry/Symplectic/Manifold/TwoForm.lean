@@ -577,6 +577,7 @@ lemma constSmooth_apply (omegaForm : SymplecticForm V) (x v w : V) :
 /-- The alternating map underlying a constant smooth symplectic form evaluates on a pair as the
 defining algebraic form. This is `TauCeti.SymplecticForm.constSmooth_apply` without
 `TauCeti.SmoothBundleForm.eval₂`. -/
+@[simp]
 lemma constSmooth_val_apply_pair (omegaForm : SymplecticForm V) (x v w : V) :
     omegaForm.constSmooth.val x ![v, w] = omegaForm v w :=
   (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (omegaForm.constSmooth_apply x v w)

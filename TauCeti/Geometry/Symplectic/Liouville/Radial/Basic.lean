@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
-public import TauCeti.Geometry.Symplectic.Liouville.Linear
+public import TauCeti.Geometry.Symplectic.Liouville.LinearPrimitive
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 /-!
@@ -18,8 +18,9 @@ constant symplectic form `TauCeti.SymplecticForm.constSmooth ω` on `V`. Its **r
 
 `λₓ(v) = ω(x, v) / 2`,
 
-with `dλ = ω` (`TauCeti.SymplecticForm.mextDeriv_radialPrimitive`). Its Liouville field is half
-the position field, `ι_Z ω = λ` for `Z(x) = x / 2`
+the one-form `TauCeti.SymplecticForm.linearPrimitive` of the linear field `x / 2`, with `dλ = ω`
+(`TauCeti.SymplecticForm.mextDeriv_radialPrimitive`). Its Liouville field is half the position
+field, `ι_Z ω = λ` for `Z(x) = x / 2`
 (`TauCeti.SymplecticForm.constSmooth_interior_two_inv_smul`).
 
 ## Main definitions
@@ -56,41 +57,27 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 one-form on `V`. Its exterior derivative is the constant form `ω`
 (`TauCeti.SymplecticForm.mextDeriv_radialPrimitive`). -/
 def radialPrimitive : SmoothForm 𝓘(ℝ, V) V ℝ 1 :=
-  ⟨fun x ↦ ContinuousLinearMap.liouvilleFormCLM ω.toBilinForm.toContinuousBilinearMap x,
-    (isSmoothForm_modelSpace_iff.mpr
-      (ContinuousLinearMap.liouvilleFormCLM _).contDiff).mem_smoothBundleForms⟩
+  ω.linearPrimitive ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ V)
 
-private theorem radialPrimitive_toRoughForm :
-    ω.radialPrimitive.val =
-      fun x ↦ ContinuousLinearMap.liouvilleFormCLM ω.toBilinForm.toContinuousBilinearMap x :=
+/-- The one-form of the linear field `x / 2` is the radial primitive. -/
+@[simp]
+theorem linearPrimitive_two_inv_smul_id :
+    ω.linearPrimitive ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ V) = ω.radialPrimitive :=
   (rfl)
 
 /-- The radial primitive evaluates as `λₓ(v) = ω(x, v) / 2`. -/
 @[simp]
 theorem radialPrimitive_apply (x : V) (v : TangentSpace 𝓘(ℝ, V) x) :
     ω.radialPrimitive.val x ![v] = 2⁻¹ * ω x v := by
-  rw [radialPrimitive_toRoughForm]
-  refine (ContinuousLinearMap.liouvilleFormCLM_apply _ x ![v]).trans ?_
-  simp only [LinearMap.toContinuousBilinearMap_apply, smul_eq_mul]
-  -- `![v] 0` is `v` by `Matrix.cons_val_zero`, which cannot rewrite here because `![v]` is typed
-  -- in `V` while `v` lives in `TangentSpace 𝓘(ℝ, V) x`.
-  rfl
+  rw [← linearPrimitive_two_inv_smul_id, linearPrimitive_apply]
+  -- `v` lives in `TangentSpace 𝓘(ℝ, V) x`, which blocks `rw`/`simp` with `map_smul₂`.
+  exact (LinearMap.map_smul₂ ω.toBilinForm _ x v).trans (smul_eq_mul _ _)
 
 /-- **The radial primitive is a primitive**: `dλ = ω`. -/
 @[simp]
 theorem mextDeriv_radialPrimitive : mextDeriv ω.radialPrimitive.val = ω.constSmooth.val := by
-  funext x
-  ext v
-  rw [mextDeriv_eq_extDeriv]
-  refine (ContinuousLinearMap.extDeriv_liouvilleFormCLM_apply_of_skew _ two_ne_zero
-    (fun u w ↦ by simpa using (ω.neg_eq w u).symm) x v).trans ?_
-  have h := ω.constSmooth_apply x (v 0) (v 1)
-  rw [SmoothBundleForm.eval₂_apply] at h
-  have hv : v = ![v 0, v 1] := by
-    funext i
-    fin_cases i <;> rfl
-  conv_rhs => rw [hv]
-  exact h.symm
+  rw [← linearPrimitive_two_inv_smul_id]
+  exact isLinearLiouvilleField_two_inv_smul_id.mextDeriv_linearPrimitive
 
 /-- **The radial primitive is a primitive**, as smooth forms: `dλ = ω`. -/
 @[simp]
@@ -116,17 +103,8 @@ theorem mpullback_radialPrimitive (R : V →L[ℝ] V) (hR : ∀ v w, ω (R v) (R
 theorem constSmooth_interior_two_inv_smul :
     RoughForm.interior (I := 𝓘(ℝ, V)) (fun x : V ↦ (2⁻¹ : ℝ) • x) ω.constSmooth.val =
       ω.radialPrimitive.val := by
-  funext x
-  ext v
-  have hv : v = ![v 0] := by
-    funext i
-    fin_cases i
-    rfl
-  refine (RoughForm.interior_apply _ _ x v).trans ?_
-  rw [hv, radialPrimitive_apply]
-  refine (ω.constSmooth_val_apply_pair _ _ _).trans ?_
-  -- `v 0` lives in `TangentSpace 𝓘(ℝ, V) x`, which blocks `rw`/`simp` with `map_smul₂`.
-  exact (LinearMap.map_smul₂ ω.toBilinForm _ x (v 0)).trans (smul_eq_mul _ _)
+  simpa only [smul_apply, ContinuousLinearMap.id_apply, linearPrimitive_two_inv_smul_id] using
+    ω.constSmooth_interior_continuousLinearMap ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ V)
 
 end SymplecticForm
 
