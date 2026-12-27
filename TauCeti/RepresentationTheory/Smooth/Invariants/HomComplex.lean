@@ -54,21 +54,23 @@ noncomputable def linearHomComplexOfMulActionQuotientIso :
 /-- In degree `n`, the isomorphism `Hom^•(A[G ⧸ U][0], X) ≅ X^U` sends a cochain to the invariant
 vector that represents the morphism `A[G ⧸ U] ⟶ X.X n` of which it consists. By
 `coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply` this is the value at the coset `U`. -/
+@[simp]
 theorem linearHomComplexOfMulActionQuotientIso_hom_app_f_apply
     (X : CochainComplex (SmoothRep.{max u v} A G) ℤ) (n : ℤ)
     (α : Cochain ((CochainComplex.singleFunctor _ 0).obj
       (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))))) X n) :
-    ((linearHomComplexOfMulActionQuotientIso A U).hom.app X).f n α =
+    (dsimp% (((linearHomComplexOfMulActionQuotientIso A U).hom.app X).f n).hom α) =
       ((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app (X.X n)).hom
         (Cochain.fromSingleEquiv (zero_add n) α) :=
   congrArg ((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app (X.X n)).hom
     (TauCeti.linearHomComplexSingleSourceIso_hom_app_f_apply _ X n α)
 
 /-- The inverse sends an invariant vector to the cochain given by its representing morphism. -/
+@[simp]
 theorem linearHomComplexOfMulActionQuotientIso_inv_app_f_apply
     (X : CochainComplex (SmoothRep.{max u v} A G) ℤ) (n : ℤ)
     (x : (invariantsFunctor A (U : Subgroup G)).obj (X.X n)) :
-    ((linearHomComplexOfMulActionQuotientIso A U).inv.app X).f n x =
+    (dsimp% (((linearHomComplexOfMulActionQuotientIso A U).inv.app X).f n).hom x) =
       Cochain.fromSingleMk
         (((linearCoyonedaObjIsoInvariantsFunctor A U).inv.app (X.X n)).hom x) (zero_add n) :=
   TauCeti.linearHomComplexSingleSourceIso_inv_app_f_apply _ X n _
