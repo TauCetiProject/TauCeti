@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Free.CircleCentral
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.CupCapWord
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual.CupCapWord
 import TauCeti.CategoryTheory.Monoidal.Category
 
 /-!
