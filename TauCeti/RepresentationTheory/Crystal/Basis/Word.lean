@@ -21,10 +21,13 @@ Let `Fᵢ` be endomorphisms of a `K`-module `V` and let `u ∈ V`. A word is a v
 congruent to such a word modulo the maximal ideal.
 
 If the `Fᵢ` are Kashiwara's lowering operators and `A` is the ring of rational functions regular at
-`q = 0`, then these are the homogeneous parts of his crystal lattices and the preimages in them of
-the crystal bases, both for the negative half of a quantized enveloping algebra (with `u = 1`) and
-for a highest-weight module. The content plays the role of a grading, so no grading of `V` is
-assumed.
+`q = 0`, then the spans are the homogeneous parts of his crystal lattices `L(∞)`, for the negative
+half of a quantized enveloping algebra with `u = 1`, and `L(λ)`, for a highest-weight module with
+highest-weight vector `u`. For the negative half, the vectors congruent to a word form the preimage
+of the crystal basis `B(∞)`. In a highest-weight module a word can be zero modulo the maximal ideal.
+There these vectors form the preimage of the classes of the words, which lie in `B(λ) ∪ {0}`, and
+the class zero has to be removed to obtain `B(λ)`. The content plays the role of a grading, so no
+grading of `V` is assumed.
 
 ## Main definitions
 
@@ -191,7 +194,9 @@ section Classes
 variable [Semiring K] [AddCommGroup V] [Module K V] {F : I → Module.End K V} {u : V}
   {A : Type*} [CommSemiring A] [IsLocalRing A] [Module A V]
 
-/-- The vectors congruent to a word of content `β` modulo the maximal ideal. -/
+/-- The vectors congruent to a word of content `β` modulo the maximal ideal. If such a word is
+itself zero modulo the maximal ideal, then these include all of
+`maximalIdeal A • wordLattice A F u β`. -/
 def wordClasses (A : Type*) [CommSemiring A] [IsLocalRing A] [Module A V]
     (F : I → Module.End K V) (u : V) (β : I →₀ ℕ) : Set V :=
   {x | ∃ w, IsOperatorWord F u β w ∧ x - w ∈ maximalIdeal A • wordLattice A F u β}
