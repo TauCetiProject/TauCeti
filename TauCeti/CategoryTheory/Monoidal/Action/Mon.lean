@@ -52,7 +52,7 @@ instance isMonHom_actionAssocIso_hom (s t : S) (A : Mon C) :
 
 /-- The unitor of the action is a morphism of monoid objects, if the action functors transport the
 monoid structure. -/
-instance isMonHom_actionUnitIso_hom (A : Mon C) :
+instance _root_.CategoryTheory.Mon.isMonHom_actionUnitIso_hom (A : Mon C) :
     IsMonHom (M := ((actionLeft C (𝟙_ S)).mapMon.obj A).X) (N := A.X) (λₗ[S] A.X).hom := by
   rw [← Category.comp_id (λₗ[S] A.X).hom]
   exact ((mapMonNatIso (actionUnitNatIso S C) ≪≫ mapMonIdIso).app A).hom.isMonHom_hom
@@ -128,12 +128,12 @@ theorem actionAssocIso_mon_inv_hom (s t : S) (A : Mon C) :
 
 /-- The underlying morphism of the unitor of the action on monoid objects. -/
 @[simp]
-theorem actionUnitIso_mon_hom_hom (A : Mon C) :
+theorem _root_.CategoryTheory.Mon.actionUnitIso_hom_hom (A : Mon C) :
     (λₗ[S] A).hom.hom = (λₗ[S] A.X).hom := rfl
 
 /-- The underlying morphism of the inverse of the unitor of the action on monoid objects. -/
 @[simp]
-theorem actionUnitIso_mon_inv_hom (A : Mon C) :
+theorem _root_.CategoryTheory.Mon.actionUnitIso_inv_hom (A : Mon C) :
     (λₗ[S] A).inv.hom = (λₗ[S] A.X).inv := rfl
 
 /-- The forgetful functor from monoid objects commutes with the actions of `S`. -/
@@ -154,5 +154,17 @@ instance instLeftLinearMonForget : (Mon.forget C).LeftLinear S where
   δₗ_unitality_inv _ := (Category.comp_id _).symm
   μₗ_comp_δₗ _ _ := Category.comp_id _
   δₗ_comp_μₗ _ _ := Category.comp_id _
+
+/-- The comparison `s ⊙ₗ (Mon.forget C).obj A ⟶ (Mon.forget C).obj (s ⊙ₗ A)` is the identity. -/
+@[simp]
+theorem μₗ_monForget (s : S) (A : Mon C) :
+    LaxLeftLinear.μₗ (Mon.forget C) s A = 𝟙 (s ⊙ₗ A.X) :=
+  (rfl)
+
+/-- The comparison `(Mon.forget C).obj (s ⊙ₗ A) ⟶ s ⊙ₗ (Mon.forget C).obj A` is the identity. -/
+@[simp]
+theorem δₗ_monForget (s : S) (A : Mon C) :
+    OplaxLeftLinear.δₗ (Mon.forget C) s A = 𝟙 (s ⊙ₗ A.X) :=
+  (rfl)
 
 end TauCeti.TensorAction
