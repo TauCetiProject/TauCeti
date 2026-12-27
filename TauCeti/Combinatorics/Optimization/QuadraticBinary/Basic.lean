@@ -262,6 +262,11 @@ theorem spin_xor (x y : ι → Bool) (i : ι) :
 theorem spin_comp {κ : Type*} (x : ι → Bool) (f : κ → ι) (k : κ) : spin (x ∘ f) k = spin x (f k) :=
   (rfl)
 
+/-- Reading a configuration along a map of sites reads its bits along that map. -/
+@[simp]
+theorem bit_comp {κ : Type*} (x : ι → Bool) (f : κ → ι) (k : κ) : bit (x ∘ f) k = bit x (f k) :=
+  (rfl)
+
 @[simp]
 theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :
     spin (bitFlip i x) i = -spin x i := by
@@ -354,6 +359,18 @@ theorem qubo_transpose (Q : Matrix ι ι ℝ) (x : ι → Bool) : qubo Qᵀ x = 
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
+
+/-- Reindexing the coefficient matrix of a QUBO along a bijection evaluates the original QUBO at
+the reindexed configuration. -/
+@[simp]
+theorem qubo_submatrix_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (Q : Matrix ι ι ℝ)
+    (x : κ → Bool) : qubo (Q.submatrix e e) x = qubo Q (x ∘ e.symm) := by
+  simp only [qubo_def, Matrix.submatrix_apply]
+  rw [← e.sum_comp]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← e.sum_comp]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp
 
 @[simp]
 theorem qubo_diagonal [DecidableEq ι] (d : ι → ℝ) (x : ι → Bool) :
