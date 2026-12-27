@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
@@ -64,6 +65,8 @@ The following assume that `σ` preserves a valuation `v` with `v π` neither `0`
   Newton slopes are equal to that slope.
 * `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
   multiplicities.
+* `LinearMap.HasNewtonSlopes.den_dvd_of_forall_iterate_eq`: if `Φ ^ m` is diagonal on some basis,
+  with powers of `π` on the diagonal, then the denominator of every Newton slope divides `m`.
 * `LinearMap.HasNewtonSlopes.of_forall_mem_slopeSpace`: if `Φ` has Newton slopes, then the slopes of
   any basis of vectors with a slope are Newton slopes.
 * `LinearMap.HasNewtonSlopes.eq_of_antitone`: two decreasing tuples of Newton slopes are equal.
@@ -415,6 +418,28 @@ theorem HasNewtonSlopes.card_filter_eq [Fintype ι] {κ : Type*} [Fintype κ]
     (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t) (q : ℚ) :
     Finset.card {i | s i = q} = Finset.card {j | t j = q} :=
   (hs.finrank_slopeSpace hv hπ hvπ q).symm.trans (ht.finrank_slopeSpace hv hπ hvπ q)
+
+/-- **Newton slopes become integral at every decent period.** Suppose that `σ` preserves a valuation
+`v`, and that `v π` is neither `0` nor `1`. If `Φ ^ m` is diagonal on some basis, with powers of `π`
+on the diagonal, then the denominator of every Newton slope `s i` of `Φ` divides `m`; that is,
+`m * s i` is an integer. The basis need not be the one that defines the Newton slopes `s`. -/
+theorem HasNewtonSlopes.den_dvd_of_forall_iterate_eq {κ : Type*} (hv : ∀ x, v (σ x) = v x)
+    (hπ : π ≠ 0) (hvπ : v π ≠ 1) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (e : Basis κ L V) {m : ℕ}
+    {a : κ → ℤ} (he : ∀ j, Φ^[m] (e j) = π ^ a j • e j) (i : ι) : (s i).den ∣ m := by
+  obtain rfl | hm := m.eq_zero_or_pos
+  · exact dvd_zero _
+  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
+  obtain ⟨f, r, b, hr, hb, hf⟩ := hasNewtonSlopes_iff.1 hs
+  -- The slope space of `s i` contains `f i ≠ 0`, and it is spanned by the `e j` of this slope.
+  have hfi : f i ∈ Φ.slopeSpace π (s i) := mem_slopeSpace_of_iterate_eq hr (hb i) (hf i)
+  rw [slopeSpace_eq_span_image hv hπ hvπ e (s := fun j ↦ (a j : ℚ) / m)
+    fun j ↦ ⟨m, a j, hm, (mul_div_cancel₀ _ hm').symm, he j⟩] at hfi
+  obtain ⟨j, hj⟩ : {j | (a j : ℚ) / m = s i}.Nonempty := by
+    by_contra h
+    rw [Set.not_nonempty_iff_eq_empty.1 h, Set.image_empty, Submodule.span_empty,
+      Submodule.mem_bot] at hfi
+    exact f.ne_zero i hfi
+  exact (Rat.den_dvd_iff_exists_eq_intCast_div hm.ne').2 ⟨a j, hj.symm⟩
 
 /-- **The slopes of a homogeneous basis are the Newton slopes.** Suppose that `σ` preserves a
 valuation `v`, that `v π` is neither `0` nor `1`, and that `Φ` has Newton slopes. If `e` is a basis

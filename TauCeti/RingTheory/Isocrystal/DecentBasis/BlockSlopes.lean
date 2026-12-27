@@ -74,9 +74,9 @@ multiset of their slopes is unique.
   valuation `v` with `v π ≠ 1`. Then the multiplicity of `q` among the Newton slopes is `q.den`
   times its multiplicity among the block slopes, the multiset of block slopes is determined by `Φ`,
   and direct sums of blocks are isomorphic exactly when they have the same block slopes.
-* `LinearMap.HasBlockSlopes.exists_basis_iterate_eq_iff_lcm_den_dvd`: the periods of the bases
-  which are diagonal for an iterate are the multiples of the least common multiple of the
-  denominators of the block slopes.
+* `LinearMap.HasBlockSlopes.exists_basis_iterate_eq`: if `σ` fixes `π` and the denominator of every
+  block slope divides `m`, there is a basis on which `Φ ^ m` is diagonal with powers of `π` on the
+  diagonal.
 * `TauCeti.exists_hasBlockSlopes`: every finite multiset of rational numbers is the multiset of
   block slopes of some `σ`-semilinear map.
 * `LinearMap.HasNewtonSlopes.exists_hasBlockSlopes`: if `σ` fixes `π ≠ 0` and has elements of every
@@ -261,6 +261,23 @@ theorem HasBlockSlopes.hasNewtonSlopes (hσπ : σ π = π) (h : Φ.HasBlockSlop
       (by rw [map_zpow₀, hσπ]) (he q) j
   simpa only [Rat.num_div_den] using this
 
+/-- **Periods of a sum of blocks.** Let `σ` fix `π`, and let `Φ` have block slopes `S`. If the
+denominator of every element of `S` divides `m`, there is a basis on which `Φ ^ m` is diagonal with
+powers of `π` on the diagonal. The divisibility is also necessary if `π ≠ 0` and `σ` preserves a
+valuation `v` with `v π ≠ 1`, by `LinearMap.HasNewtonSlopes.den_dvd_of_forall_iterate_eq`. -/
+theorem HasBlockSlopes.exists_basis_iterate_eq (hσπ : σ π = π) (h : Φ.HasBlockSlopes π S) {m : ℕ}
+    (hm : ∀ q ∈ S, q.den ∣ m) :
+    ∃ (e : Basis (Σ q : S, Fin (q : ℚ).den) L V) (a : (Σ q : S, Fin (q : ℚ).den) → ℤ),
+      ∀ i, Φ^[m] (e i) = π ^ a i • e i := by
+  obtain ⟨e, he⟩ := h
+  choose k hk using fun x : Σ q : S, Fin (q : ℚ).den => hm x.1 Multiset.coe_mem
+  refine ⟨e, fun x => (x.1 : ℚ).num * k x, fun x => ?_⟩
+  have hx : Φ^[(x.1 : ℚ).den] (e x) = π ^ (x.1 : ℚ).num • e x :=
+    TauCeti.iterate_apply_eq_smul_of_finRotate Φ (v := fun j => e ⟨x.1, j⟩)
+      (c := π ^ (x.1 : ℚ).num) (by rw [map_zpow₀, hσπ]) (he x.1) x.2
+  conv_lhs => rw [hk x]
+  exact iterate_mul_apply_eq_zpow_smul hσπ hx (k x)
+
 /-- **Newton slopes and block slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation `v` with
 `v π ≠ 1`. If `Φ` has block slopes `S`, then the multiplicity of `q` in any tuple of Newton slopes
 of `Φ` is `q.den` times its multiplicity in `S`. -/
@@ -271,37 +288,6 @@ theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWit
   rw [ht.card_filter_eq hv hπ hvπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
     occCount_sigma_fst (f := fun a : S => (a : ℚ)) fun a ha => by rw [Nat.card_fin, ha],
     occCount_multiset_coe]
-
-/-- **Periods of decent bases.** Let `σ` fix `π ≠ 0` and preserve a valuation `v` with
-`v π ≠ 1`, and let `Φ` have block slopes `S`. Then some basis is diagonal for `Φ ^ m`, with
-powers of `π` on the diagonal, exactly when every denominator of a slope divides `m`. Hence the
-least positive period of such a basis is the least common multiple of these denominators. -/
-theorem HasBlockSlopes.exists_basis_iterate_eq_iff_lcm_den_dvd {Γ₀ : Type*}
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
-    (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) (h : Φ.HasBlockSlopes π S) {m : ℕ} :
-    (∃ (e : Basis (Σ q : S, Fin (q : ℚ).den) L V) (a : (Σ q : S, Fin (q : ℚ).den) → ℤ),
-      ∀ i, Φ^[m] (e i) = π ^ a i • e i) ↔ (S.map Rat.den).lcm ∣ m := by
-  simp only [Multiset.lcm_dvd, Multiset.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂]
-  refine ⟨fun ⟨e, a, he⟩ q hq => ?_, fun hm => ?_⟩
-  · obtain rfl | hm := Nat.eq_zero_or_pos m
-    · exact dvd_zero _
-    have ht := hasNewtonSlopes_of_forall_iterate_eq hσπ e (fun _ => hm) he
-    have hcard := h.card_filter_eq hv hπ hvπ hσπ ht q
-    have hpos : 0 < #{j | (a j : ℚ) / m = q} :=
-      hcard ▸ Nat.mul_pos q.den_pos (Multiset.count_pos.2 hq)
-    obtain ⟨j, hj⟩ := card_pos.1 hpos
-    have := Rat.den_dvd (a j) m
-    rw [Rat.divInt_eq_div, Int.cast_natCast, (mem_filter.1 hj).2] at this
-    exact_mod_cast this
-  · obtain ⟨e, he⟩ := h
-    choose k hk using fun x : Σ q : S, Fin (q : ℚ).den => hm x.1 Multiset.coe_mem
-    refine ⟨e, fun x => (x.1 : ℚ).num * k x, fun x => ?_⟩
-    have hx : Φ^[(x.1 : ℚ).den] (e x) = π ^ (x.1 : ℚ).num • e x :=
-      TauCeti.iterate_apply_eq_smul_of_finRotate Φ (v := fun j => e ⟨x.1, j⟩)
-        (c := π ^ (x.1 : ℚ).num) (by rw [map_zpow₀, hσπ]) (he x.1) x.2
-    conv_lhs => rw [hk x]
-    exact iterate_mul_apply_eq_zpow_smul hσπ hx (k x)
 
 /-- **Uniqueness of the block slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation `v` with
 `v π ≠ 1`, the multiset of block slopes is determined by `Φ`. -/
