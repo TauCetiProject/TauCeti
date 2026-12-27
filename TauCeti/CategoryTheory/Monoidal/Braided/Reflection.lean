@@ -17,9 +17,10 @@ faithful, for example the inclusion of a reflective subcategory to which the mon
 comparisons become isomorphisms after applying `L` (`CategoryTheory.Adjunction.isIso_map_ε`,
 `CategoryTheory.Adjunction.isIso_map_μ`).
 
-Let `H : C ⥤ E` be a braided strong monoidal functor that inverts the unit `X ⟶ R (L X)`, such as
-the reflector to a smaller reflective subcategory. If `R` is lax braided, then `R ⋙ H` is braided
-strong monoidal (`CategoryTheory.Adjunction.rightAdjointCompBraided`).
+Let `H : C ⥤ E` be a strong monoidal functor that inverts the unit `X ⟶ R (L X)`, such as the
+reflector to a smaller reflective subcategory. Then `R ⋙ H` is strong monoidal
+(`CategoryTheory.Adjunction.rightAdjointCompMonoidal`). If `H` is braided and `R` is lax braided,
+then `R ⋙ H` is braided (`CategoryTheory.Adjunction.rightAdjointCompBraided`).
 -/
 
 public section
@@ -51,18 +52,18 @@ theorem isIso_map_μ (M N : D) : IsIso (L.map (μ R M N)) :=
 
 end Monoidal
 
-section Braided
+section Composite
 
 variable [R.Full] [R.Faithful] [MonoidalCategory C] [MonoidalCategory D] [MonoidalCategory E]
-  [BraidedCategory C] [BraidedCategory D] [BraidedCategory E] [L.Monoidal] [R.LaxBraided]
-  [adj.IsMonoidal] (H : C ⥤ E) [H.Braided] [∀ X, IsIso (H.map (adj.unit.app X))]
+  [L.Monoidal]
 
 /-- Let `L ⊣ R` be a monoidal adjunction with `L` strong monoidal and `R` fully faithful and lax
-braided. If a braided monoidal functor `H` inverts the unit `X ⟶ R (L X)`, then `R ⋙ H` is braided
+monoidal. If a strong monoidal functor `H` inverts the unit `X ⟶ R (L X)`, then `R ⋙ H` is strong
 monoidal. Its comparison maps are those of the composite of lax monoidal functors
-(`CategoryTheory.Adjunction.rightAdjointCompBraided_toLaxMonoidal`). -/
-@[instance_reducible]
-noncomputable def rightAdjointCompBraided : (R ⋙ H).Braided :=
+(`CategoryTheory.Adjunction.rightAdjointCompMonoidal_toLaxMonoidal`). -/
+@[expose, instance_reducible]
+noncomputable def rightAdjointCompMonoidal [R.LaxMonoidal] [adj.IsMonoidal] (H : C ⥤ E)
+    [H.Monoidal] [∀ X, IsIso (H.map (adj.unit.app X))] : (R ⋙ H).Monoidal :=
   -- By naturality of the unit, `H` inverts every morphism that `L` inverts.
   have hH {X Y : C} (f : X ⟶ Y) (_ : IsIso (L.map f)) : IsIso (H.map f) := by
     have h : H.map f ≫ H.map (adj.unit.app Y) =
@@ -78,16 +79,32 @@ noncomputable def rightAdjointCompBraided : (R ⋙ H).Braided :=
     have := hH (μ R M N) (adj.isIso_map_μ M N)
     rw [comp_μ]
     infer_instance
-  { Monoidal.ofLaxMonoidal (R ⋙ H) with
-    braided := LaxBraided.braided }
+  Monoidal.ofLaxMonoidal (R ⋙ H)
 
-/-- The lax monoidal structure underlying `rightAdjointCompBraided` is that of the composite of the
+/-- The lax monoidal structure underlying `rightAdjointCompMonoidal` is that of the composite of the
 lax monoidal functors `R` and `H`. -/
-@[simp]
-theorem rightAdjointCompBraided_toLaxMonoidal :
-    (adj.rightAdjointCompBraided H).toLaxMonoidal = LaxMonoidal.comp R H :=
+theorem rightAdjointCompMonoidal_toLaxMonoidal [R.LaxMonoidal] [adj.IsMonoidal] (H : C ⥤ E)
+    [H.Monoidal] [∀ X, IsIso (H.map (adj.unit.app X))] :
+    (adj.rightAdjointCompMonoidal H).toLaxMonoidal = LaxMonoidal.comp R H :=
   (rfl)
 
-end Braided
+variable [BraidedCategory C] [BraidedCategory D] [BraidedCategory E] [R.LaxBraided]
+  [adj.IsMonoidal] (H : C ⥤ E) [H.Braided] [∀ X, IsIso (H.map (adj.unit.app X))]
+
+/-- If moreover `R` is lax braided and `H` is braided, then `R ⋙ H` is braided, with the strong
+monoidal structure `rightAdjointCompMonoidal`. -/
+@[expose, instance_reducible]
+noncomputable def rightAdjointCompBraided : (R ⋙ H).Braided where
+  toMonoidal := adj.rightAdjointCompMonoidal H
+  braided := LaxBraided.braided
+
+/-- The strong monoidal structure underlying `rightAdjointCompBraided` is
+`rightAdjointCompMonoidal`. -/
+@[simp]
+theorem rightAdjointCompBraided_toMonoidal :
+    (adj.rightAdjointCompBraided H).toMonoidal = adj.rightAdjointCompMonoidal H :=
+  (rfl)
+
+end Composite
 
 end CategoryTheory.Adjunction

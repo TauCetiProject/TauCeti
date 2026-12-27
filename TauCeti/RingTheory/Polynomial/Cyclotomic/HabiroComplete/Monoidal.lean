@@ -93,7 +93,7 @@ theorem tensorUnit_eq : 𝟙_ (habiroComplete.{w} R).FullSubcategory =
 /-- The unit comparison of the Habiro completion is the identity of the Habiro completion of
 `R[X]`. -/
 @[simp]
-theorem ε_reflector :
+theorem reflector_ε :
     Functor.LaxMonoidal.ε (reflector (habiroComplete.{w} R).ι) = 𝟙 _ := (rfl)
 
 /-- The inclusion of the Habiro-complete objects into `D(R[X])` is lax symmetric monoidal. -/

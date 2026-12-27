@@ -107,7 +107,7 @@ theorem tensorUnit_eq : 𝟙_ (derivedCompleteAt.{w} S).FullSubcategory =
 /-- The unit comparison of the derived completion is the identity of the derived completion of
 `A`. -/
 @[simp]
-theorem ε_reflector :
+theorem reflector_ε :
     Functor.LaxMonoidal.ε (reflector (derivedCompleteAt.{w} S).ι) = 𝟙 _ := (rfl)
 
 /-- The inclusion of the derived `S`-complete objects into `D(A)` is lax monoidal, as the right
@@ -120,21 +120,6 @@ instance instLaxBraidedι : (derivedCompleteAt.{w} S).ι.LaxBraided :=
   (reflectorAdjunction (derivedCompleteAt.{w} S).ι).rightAdjointLaxBraided
 
 end derivedCompleteAt
-
-/-- The unit comparison `A ⟶ L_S(A)` of the inclusion of the derived `S`-complete objects induces
-bijections into all derived `S`-complete objects. -/
-theorem isLocal_ε_ι_derivedCompleteAt :
-    (derivedCompleteAt.{w} S).isLocal (Functor.LaxMonoidal.ε (derivedCompleteAt.{w} S).ι) :=
-  (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).2
-    (reflectorAdjunction _).isIso_map_ε
-
-/-- The tensor comparison `M ⊗^L N ⟶ M ⊗̂ N` of the inclusion of the derived `S`-complete objects
-induces bijections into all derived `S`-complete objects. -/
-theorem isLocal_μ_ι_derivedCompleteAt (M N : (derivedCompleteAt.{w} S).FullSubcategory) :
-    (derivedCompleteAt.{w} S).isLocal
-      (Functor.LaxMonoidal.μ (derivedCompleteAt.{w} S).ι M N) :=
-  (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).2
-    ((reflectorAdjunction _).isIso_map_μ M N)
 
 /-- The completed derived tensor product of the derived completions of `M` and `N` is the derived
 completion of the tensor product of `M` and `N` in the monoidal category `D(A)`. -/
@@ -207,7 +192,7 @@ theorem derivedCompleteAtTensorIsoCurriedTensor_leftUnitor
   refine Localization.Monoidal.isoCurriedTensor_leftUnitor _ _
     (reflectorDerivedCompleteAtTensorIso S)
     (derivedCompleteAtTensorLeftUnitor S).hom (fun X ↦ ?_) M
-  rw [derivedCompleteAt.ε_reflector, (derivedCompleteAtTensor S).map_id, NatTrans.id_app,
+  rw [derivedCompleteAt.reflector_ε, (derivedCompleteAtTensor S).map_id, NatTrans.id_app,
     Category.id_comp,
     ← cancel_epi (((derivedTensorCompReflectorIso S).hom.app _).app X),
     derivedTensorCompReflectorIso_hom_comp_reflectorDerivedCompleteAtTensorIso_hom_assoc,
@@ -224,7 +209,7 @@ theorem derivedCompleteAtTensorIsoCurriedTensor_rightUnitor
   refine Localization.Monoidal.isoCurriedTensor_rightUnitor _ _
     (reflectorDerivedCompleteAtTensorIso S)
     (derivedCompleteAtTensorRightUnitor S).hom (fun X ↦ ?_) M
-  rw [derivedCompleteAt.ε_reflector, ((derivedCompleteAtTensor S).obj _).map_id, Category.id_comp,
+  rw [derivedCompleteAt.reflector_ε, ((derivedCompleteAtTensor S).obj _).map_id, Category.id_comp,
     ← cancel_epi (((derivedTensorCompReflectorIso S).hom.app X).app _),
     derivedTensorCompReflectorIso_hom_comp_reflectorDerivedCompleteAtTensorIso_hom_assoc,
     ← Functor.map_comp, derivedTensorIsoCurriedTensor_rightUnitor]
@@ -298,6 +283,7 @@ theorem derivedCompletionAtBraidedOfLESaturation_toLaxMonoidal {S T : Submonoid 
     (derivedCompletionAtBraidedOfLESaturation.{w} h).toLaxMonoidal =
       Functor.LaxMonoidal.comp (derivedCompleteAt.{w} S).ι
         (reflector (derivedCompleteAt.{w} T).ι) := by
-  rw [derivedCompletionAtBraidedOfLESaturation, Adjunction.rightAdjointCompBraided_toLaxMonoidal]
+  rw [derivedCompletionAtBraidedOfLESaturation, Adjunction.rightAdjointCompBraided_toMonoidal,
+    Adjunction.rightAdjointCompMonoidal_toLaxMonoidal]
 
 end TauCeti
