@@ -35,6 +35,8 @@ symmetric trace-zero matrices.
   the trace-zero matrices as its range.
 * `TauCeti.Lie.coe_realSpecialLinearLieEquiv_apply`: `TauCeti.Lie.realSpecialLinearLieEquiv` is this
   differential.
+* `TauCeti.Lie.mem_realSpecialLinearDiagonal_iff`: membership in `realSpecialLinearDiagonal` is
+  diagonality of the matrix.
 * `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_realSpecialLinearDiagonal`: the trace-zero
   diagonal matrices form a maximal abelian subspace of `𝔭`.
 * `TauCeti.Lie.mem_restrictedRoots_realSpecialLinearDiagonal_iff`: the restricted roots are the
@@ -146,10 +148,22 @@ variable (r : ℕ) [ChartedSpace HE (SpecialLinearGroup (Fin (r + 1)) ℝ)]
   [LieGroup I ∞ (SpecialLinearGroup (Fin (r + 1)) ℝ)]
 
 /-- The space `𝔞` of the trace-zero diagonal matrices, in the Lie algebra of `SL(r + 1, ℝ)`. -/
-abbrev realSpecialLinearDiagonal :
+def realSpecialLinearDiagonal :
     Submodule ℝ (LeftInvariantDerivation I (SpecialLinearGroup (Fin (r + 1)) ℝ)) :=
   (specialLinearDiagonal r ℝ).comap
     (realSpecialLinearLieEquiv I (Fin (r + 1))).toLinearEquiv.toLinearMap
+
+variable {I r} in
+/-- An element of the Lie algebra of `SL(r + 1, ℝ)` lies in `𝔞` exactly when its matrix is
+diagonal. -/
+@[simp]
+theorem mem_realSpecialLinearDiagonal_iff
+    {X : LeftInvariantDerivation I (SpecialLinearGroup (Fin (r + 1)) ℝ)} :
+    X ∈ realSpecialLinearDiagonal I r ↔
+      (realSpecialLinearLieEquiv I (Fin (r + 1)) X :
+        Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).IsDiag := by
+  rw [realSpecialLinearDiagonal, Submodule.mem_comap, mem_specialLinearDiagonal_iff,
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- `𝔞` is the space of the trace-zero diagonal matrices. -/
 def realSpecialLinearDiagonalEquiv :
@@ -157,6 +171,7 @@ def realSpecialLinearDiagonalEquiv :
   (realSpecialLinearLieEquiv I (Fin (r + 1))).toLinearEquiv.ofSubmodule' _
 
 /-- `realSpecialLinearDiagonalEquiv` is the restriction of `realSpecialLinearLieEquiv` to `𝔞`. -/
+@[simp]
 theorem coe_realSpecialLinearDiagonalEquiv (X : realSpecialLinearDiagonal I r) :
     (realSpecialLinearDiagonalEquiv I r X : LieAlgebra.SpecialLinear.sl (Fin (r + 1)) ℝ) =
       realSpecialLinearLieEquiv I (Fin (r + 1)) X := (rfl)

@@ -106,7 +106,7 @@ theorem IwasawaData.mem_chamber_specialLinear_iff
         Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).diag := by
   refine (CartanInvolution.mem_positiveIwasawaData_chamber _ _ _).trans ⟨?_, ?_⟩
   · rintro ⟨hX, h⟩
-    refine ⟨(mem_specialLinearDiagonal_iff r ℝ _).1 hX, fun i j hij ↦ ?_⟩
+    refine ⟨mem_realSpecialLinearDiagonal_iff.1 hX, fun i j hij ↦ ?_⟩
     rcases hij.eq_or_lt with rfl | hij
     · exact le_rfl
     have h' := h _ (mem_restrictedRoots_realSpecialLinearDiagonal_iff.2 ⟨i, j, hij.ne, rfl⟩) (by
@@ -117,7 +117,7 @@ theorem IwasawaData.mem_chamber_specialLinear_iff
       coe_realSpecialLinearDiagonalEquiv] at h'
     exact sub_nonneg.1 h'
   · rintro ⟨hX, h⟩
-    refine ⟨(mem_specialLinearDiagonal_iff r ℝ _).2 hX, fun μ hμ hpos ↦ ?_⟩
+    refine ⟨mem_realSpecialLinearDiagonal_iff.2 hX, fun μ hμ hpos ↦ ?_⟩
     obtain ⟨i, j, -, rfl⟩ := mem_restrictedRoots_realSpecialLinearDiagonal_iff.1 hμ
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       specialLinearRestrictedRoot_realSpecialLinearRegularElt] at hpos
