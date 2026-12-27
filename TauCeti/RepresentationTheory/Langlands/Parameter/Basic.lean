@@ -42,7 +42,10 @@ imposed.
 
 These parameters differ from `TauCeti.LParameter`, the L-parameters of Fargues and Scholze. Those
 are defined on the Weil group alone, for coefficients that carry no topology, and without a
-condition of semisimplicity.
+condition of semisimplicity. The parameters `TauCeti.Langlands.AdmissibleParameter` are the case
+`S = SL₂` with a condition of finiteness on a subgroup of `W`. For the inertia group of a
+nonarchimedean local field and `K = ℂ` this condition is automatic, and the two notions agree, by
+`TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`.
 
 ## Main definitions
 
