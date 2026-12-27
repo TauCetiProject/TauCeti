@@ -10,7 +10,6 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.BlowUp
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Pushforward.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Restrict
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Trivial
-import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Convergence
@@ -40,7 +39,12 @@ role.
 * `TauCeti.grassmannBundle.euclideanJacobian`: the Jacobian `J_S φ(y)` at a point `(y, S)` of
   `G_k(M)`, and `TauCeti.grassmannBundle.euclideanImage`, the pair `(φ y, dφ_y S)`. Both are
   continuous at the planes over `O` (`TauCeti.grassmannBundle.continuousAt_euclideanJacobian`,
-  `TauCeti.grassmannBundle.continuousAt_euclideanImage`).
+  `TauCeti.grassmannBundle.continuousAt_euclideanImage`). The Jacobian is an abbreviation for
+  `TauCeti.grassmannBundle.jacobian`, whose lemmas apply to it.
+* `TauCeti.grassmannBundle.euclideanJacobian_const_smul`,
+  `TauCeti.grassmannBundle.euclideanImage_const_smul`: composing `φ` with a dilation; the lemmas
+  `TauCeti.grassmannBundle.euclideanJacobian_sub_const` and
+  `TauCeti.grassmannBundle.euclideanImage_sub_const` are the same for a translation.
 * `TauCeti.grassmannBundle.eventually_abs_euclideanJacobian_sub_one_lt`: near a point where `dφ` is
   an isometry the Jacobian is close to `1`, uniformly in the plane.
 * `TauCeti.grassmannBundle.euclideanPushforward`: the push-forward `φ_# (V⌞O)`.
@@ -92,46 +96,28 @@ private def fiberDeriv (y : M) : TangentSpace I y →L[ℝ] Trivial (⊤ : Opens
 variable (I φ) in
 /-- The **Jacobian** `J_S φ(y)` of a map `φ` from a Riemannian manifold to a Euclidean space along a
 `k`-plane `S` of `T_y M`: the factor by which `dφ_y` multiplies `k`-dimensional volume on `S`. -/
-def euclideanJacobian (p : grassmannBundle E (TangentSpace I : M → Type _) k) : ℝ :=
-  Euclidean.grassmannian.jacobian (mvfderiv I φ p.val.proj)
-    ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩
-
-/-- The defining formula of the Jacobian. -/
-theorem euclideanJacobian_def (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
-    euclideanJacobian I φ p = Euclidean.grassmannian.jacobian (mvfderiv I φ p.val.proj)
-      ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩ :=
-  (rfl)
+abbrev euclideanJacobian (p : grassmannBundle E (TangentSpace I : M → Type _) k) : ℝ :=
+  jacobian (E' := Trivial F F) φ (fun y ↦ mvfderiv I φ y) p
 
 private theorem jacobian_fiberDeriv (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
-    jacobian (toTop φ) (fiberDeriv I φ) p = euclideanJacobian I φ p :=
-  jacobian_def _ _ p
+    jacobian (toTop φ) (fiberDeriv I φ) p = euclideanJacobian I φ p := by
+  rw [euclideanJacobian, jacobian_def, jacobian_def]
+  rfl
 
-/-- The Jacobian is nonnegative. -/
-theorem euclideanJacobian_nonneg (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
-    0 ≤ euclideanJacobian I φ p :=
-  Euclidean.grassmannian.jacobian_nonneg _ _
+/-- Subtracting a constant from `φ` does not change its Jacobian. -/
+theorem euclideanJacobian_sub_const (a : F)
+    (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
+    euclideanJacobian I (fun y ↦ φ y - a) p = euclideanJacobian I φ p := by
+  simp only [jacobian_def, mvfderiv_sub_const]
 
-/-- The Jacobian is positive along every plane at a point where the differential is injective. -/
-theorem euclideanJacobian_pos {p : grassmannBundle E (TangentSpace I : M → Type _) k}
-    (h : Injective (mvfderiv I φ (proj p))) : 0 < euclideanJacobian I φ p := by
-  rw [proj_apply] at h
-  exact Euclidean.grassmannian.jacobian_pos h _
-
-/-- The Jacobian is `1` along a plane on which the differential preserves the norm. -/
-theorem euclideanJacobian_eq_one_of_norm_eq
-    {p : grassmannBundle E (TangentSpace I : M → Type _) k}
-    (h : ∀ w ∈ p.val.snd.range, ‖mvfderiv I φ p.val.proj w‖ = ‖w‖) :
-    euclideanJacobian I φ p = 1 := by
-  rw [euclideanJacobian_def, Euclidean.grassmannian.jacobian_def,
-    LinearMap.normDet_eq_pow_finrank_of_norm_eq (c := 1) _ fun w ↦ by
-      simpa using h w w.property, one_pow]
-
-/-- The Jacobian is `1` along every plane at a point where the differential is an isometry. -/
-theorem euclideanJacobian_eq_one_of_isometry
-    {p : grassmannBundle E (TangentSpace I : M → Type _) k}
-    (h : Isometry (mvfderiv I φ (proj p))) : euclideanJacobian I φ p = 1 := by
-  rw [proj_apply] at h
-  exact Euclidean.grassmannian.jacobian_eq_one_of_isometry h _
+/-- Composing `φ` with the dilation by `c` multiplies its Jacobian along `k`-planes by `|c| ^ k`. -/
+theorem euclideanJacobian_const_smul (c : ℝ)
+    (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
+    euclideanJacobian I (fun y ↦ c • φ y) p = |c| ^ k * euclideanJacobian I φ p := by
+  have hd : mvfderiv I (fun y ↦ c • φ y) p.val.proj = c • mvfderiv I φ p.val.proj :=
+    mvfderiv_const_smul_field φ p.val.proj c
+  rw [euclideanJacobian, euclideanJacobian, jacobian_def, jacobian_def, hd]
+  exact Euclidean.grassmannian.jacobian_smul c _ _
 
 variable [FiniteDimensional ℝ F]
 
@@ -158,6 +144,36 @@ theorem coe_euclideanImage_snd (p : {p : grassmannBundle E (TangentSpace I : M �
   -- The fibre component of the image plane is this projection by definition.
   exact eq_of_heq (TotalSpace.mk.inj (coe_imagePlane_apply _ _ _)).2
 
+/-- Subtracting `a` from `φ` translates the base point of the image of a plane by `-a` and does not
+change its direction. -/
+theorem euclideanImage_sub_const (a : F)
+    (p : {p : grassmannBundle E (TangentSpace I : M → Type _) k //
+      euclideanJacobian I (fun y ↦ φ y - a) p ≠ 0}) :
+    euclideanImage I (fun y ↦ φ y - a) p =
+      (⟨φ (proj p.val) - a, Opens.mem_top _⟩,
+        (euclideanImage I φ ⟨p.val, (euclideanJacobian_sub_const a p.val).symm.trans_ne
+          p.property⟩).2) := by
+  refine Prod.ext (Subtype.ext (euclideanImage_fst p)) (Subtype.ext ?_)
+  simp only [coe_euclideanImage_snd, mvfderiv_sub_const]
+
+/-- Composing `φ` with the dilation by `c ≠ 0` dilates the base point of the image of a plane and
+does not change its direction. -/
+theorem euclideanImage_const_smul {c : ℝ} (hc : c ≠ 0)
+    (p : {p : grassmannBundle E (TangentSpace I : M → Type _) k //
+      euclideanJacobian I (fun y ↦ c • φ y) p ≠ 0}) :
+    euclideanImage I (fun y ↦ c • φ y) p =
+      (⟨c • φ (proj p.val), Opens.mem_top _⟩,
+        (euclideanImage I φ ⟨p.val, right_ne_zero_of_mul
+          ((euclideanJacobian_const_smul c p.val).symm.trans_ne p.property)⟩).2) := by
+  refine Prod.ext (Subtype.ext (euclideanImage_fst p)) (Subtype.ext ?_)
+  have hd : mvfderiv I (fun y ↦ c • φ y) p.val.val.proj = c • mvfderiv I φ p.val.val.proj :=
+    mvfderiv_const_smul_field φ p.val.val.proj c
+  have hrange : ((c • mvfderiv I φ p.val.val.proj) ∘L p.val.val.snd).range =
+      (mvfderiv I φ p.val.val.proj ∘L p.val.val.snd).range := by
+    rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.toLinearMap_smul,
+      LinearMap.range_smul _ _ hc]
+  simp only [coe_euclideanImage_snd, hd, hrange]
+
 /-! ### The restriction of the differentials to an open set -/
 
 /-- The fibres of the restricted tangent bundle are the tangent spaces, of finite dimension. -/
@@ -181,7 +197,7 @@ private theorem jacobian_restrictDeriv
       q.val = ⟨(p.val.proj : M), p.val.snd⟩ →
       euclideanJacobian I φ q = jacobian (fun y : O ↦ toTop φ y) (restrictDeriv I φ O) p := by
     rintro ⟨q, hq⟩ rfl
-    rw [euclideanJacobian_def, jacobian_def]
+    rw [euclideanJacobian, jacobian_def, jacobian_def]
     rfl
   exact (h _ (coe_inclusion_apply O p)).symm
 
@@ -296,7 +312,8 @@ theorem eventually_abs_euclideanJacobian_sub_one_lt {x : M} (hφ : ContMDiffAt I
   have hpx : proj p = x := hp
   have hc := continuousAt_euclideanJacobian (φ := φ) hO
     (fun y hy ↦ (hOφ y hy).contMDiffWithinAt) (p := p) (by rwa [hpx])
-  have h₁ := euclideanJacobian_eq_one_of_isometry (φ := φ) (p := p) (by rwa [hpx])
+  have h₁ : euclideanJacobian I φ p = 1 :=
+    jacobian_eq_one_of_isometry (by rwa [← proj_apply, hpx])
   have := hc.tendsto
   rw [h₁] at this
   simpa only [Real.dist_eq] using Metric.tendsto_nhds.1 this ε hε
@@ -452,9 +469,6 @@ theorem blowUp_euclideanPushforward (x : F) {r : ℝ} (hr : 0 < r) :
       euclideanPushforward I (fun y ↦ r⁻¹ • (φ y - x)) O V := by
   have hφ' : ContMDiffOn I 𝓘(ℝ, F) 1 (fun y ↦ r⁻¹ • (φ y - x)) O :=
     (contDiff_id.sub contDiff_const |>.const_smul r⁻¹).contMDiff.comp_contMDiffOn hφ
-  have hd (y : M) : mvfderiv I (fun y ↦ r⁻¹ • (φ y - x)) y = r⁻¹ • mvfderiv I φ y :=
-    (mvfderiv_const_smul_field (fun y ↦ φ y - x) y r⁻¹).trans
-      (congrArg (r⁻¹ • ·) (mvfderiv_sub_const φ x y))
   refine Measure.ext_of_lintegral _ fun Φ hΦ ↦ ?_
   have hr' := inv_ne_zero hr.ne'
   have hm : Measurable fun q : (⊤ : Opens F) × Euclidean.grassmannian ℝ F k ↦
@@ -467,8 +481,7 @@ theorem blowUp_euclideanPushforward (x : F) {r : ℝ} (hr : 0 < r) :
   refine setLIntegral_congr_fun (hO.preimage continuous_proj).measurableSet fun p _ ↦ ?_
   have hJ : euclideanJacobian I (fun y ↦ r⁻¹ • (φ y - x)) p =
       r⁻¹ ^ k * euclideanJacobian I φ p := by
-    rw [euclideanJacobian_def, euclideanJacobian_def, hd, Euclidean.grassmannian.jacobian_smul,
-      abs_of_pos (inv_pos.2 hr)]
+    rw [euclideanJacobian_const_smul, euclideanJacobian_sub_const, abs_of_pos (inv_pos.2 hr)]
   by_cases h : euclideanJacobian I φ p = 0
   · simp [hJ, h]
   have h' : euclideanJacobian I (fun y ↦ r⁻¹ • (φ y - x)) p ≠ 0 := by
@@ -477,13 +490,7 @@ theorem blowUp_euclideanPushforward (x : F) {r : ℝ} (hr : 0 < r) :
   have himage : euclideanImage I (fun y ↦ r⁻¹ • (φ y - x)) ⟨p, h'⟩ =
       (⟨r⁻¹ • (((euclideanImage I φ ⟨p, h⟩).1 : F) - x), Opens.mem_top _⟩,
         (euclideanImage I φ ⟨p, h⟩).2) := by
-    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    · simp only [euclideanImage_fst]
-    · have hrange : ((r⁻¹ • mvfderiv I φ p.val.proj) ∘L p.val.snd).range =
-          (mvfderiv I φ p.val.proj ∘L p.val.snd).range := by
-        rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.toLinearMap_smul,
-          LinearMap.range_smul _ _ hr']
-      simp only [coe_euclideanImage_snd, hd, hrange]
+    rw [euclideanImage_const_smul hr', euclideanImage_sub_const, euclideanImage_fst]
   rw [dite_eq_left h, dite_eq_left h', himage, hJ, ENNReal.ofReal_mul (by positivity), mul_assoc,
     ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos hr]
 
@@ -500,7 +507,7 @@ theorem euclideanPushforward_congr (hO : IsOpen O) (hφ : ContMDiffOn I 𝓘(ℝ
   have hd : mvfderiv I φ p.val.proj = mvfderiv I ψ p.val.proj :=
     (h.eventuallyEq_of_mem (hO.mem_nhds hp')).mvfderiv_eq
   have hJ : euclideanJacobian I φ p = euclideanJacobian I ψ p := by
-    rw [euclideanJacobian_def, euclideanJacobian_def, hd]
+    rw [euclideanJacobian, euclideanJacobian, jacobian_def, jacobian_def, hd]
   by_cases h₀ : euclideanJacobian I φ p = 0
   · simp [h₀, hJ.symm.trans h₀]
   have h₀' := hJ.symm.trans_ne h₀

@@ -99,7 +99,7 @@ private theorem euclideanJacobian_riemannianLog_lift {t : ℝ} (ht : |t| < Real.
     (injective_mfderiv_sphereGreatCircle p q hpq t) = P at hval ⊢
   obtain ⟨P, hP⟩ := P
   subst hval
-  refine euclideanJacobian_eq_one_of_norm_eq fun w hw ↦ ?_
+  refine jacobian_eq_one_of_norm_eq fun w hw ↦ ?_
   obtain ⟨s, rfl⟩ := (Submodule.range_starProjection _).le hw
   exact key s
 
