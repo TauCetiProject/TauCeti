@@ -21,6 +21,7 @@ import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.WeightedGeometricMean
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
@@ -351,23 +352,11 @@ theorem PosDef.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt
     {A X : Matrix n n 𝕜} (hA : A.PosDef) (hX : IsUnit X) (V : Matrix n n 𝕜) :
     ‖(CFC.sqrt (Xᴴ * A * X))⁻¹ * (Xᴴ * V * X) * (CFC.sqrt (Xᴴ * A * X))⁻¹‖ =
       ‖(CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹‖ := by
-  let P := Xᴴ * A * X
-  have hP : P.PosDef := hA.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit hX)
-  have hstar := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq
-  -- The normalized factor is unitary since P is the Gram matrix of √A X.
-  let U := (CFC.sqrt P)⁻¹ * Xᴴ * CFC.sqrt A
-  have hU : U ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
-    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (CFC.sqrt A) (CFC.sqrt A), CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-    simpa only [P, Matrix.mul_assoc] using hP.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
-  have hvel : (CFC.sqrt P)⁻¹ * (Xᴴ * V * X) * (CFC.sqrt P)⁻¹ =
-      U * ((CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹) * Uᴴ := by
-    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose,
-      (isHermitian_inv_sqrt P).eq, Matrix.mul_assoc,
-      mul_nonsing_inv_cancel_left _ _ hA.isUnit_det_sqrt,
-      nonsing_inv_mul_cancel_left _ _ hA.isUnit_det_sqrt]
-  exact (congrArg norm hvel).trans (UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ _)
+  obtain ⟨u, hu⟩ := hX.exists_unitary_mul_sqrt_star_left_conjugate hA.isStrictlyPositive
+  have hvel := hX.ringInverse_sqrt_mul_star_left_conjugate_mul_ringInverse_sqrt
+    hA.isStrictlyPositive hu V
+  simp only [star_eq_conjTranspose, ← nonsing_inv_eq_ringInverse] at hvel
+  rw [hvel, frobenius_norm_conj_unitary _ _ u.property]
 
 /-- The curve `γ(t) = Xᴴ exp(tH) X` has constant affine-invariant speed `‖H‖` for
 Hermitian `H` and invertible `X`. -/
