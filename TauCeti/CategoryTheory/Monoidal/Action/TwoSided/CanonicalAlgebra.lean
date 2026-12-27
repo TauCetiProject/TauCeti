@@ -301,6 +301,13 @@ theorem ι_biproductIso_hom (hS : IsSplitSimpleFamily k S) (i : ι) :
       ofLeftDual k (S i) :=
   biproduct.ι_desc _ _
 
+/-- The inverse of the decomposition takes `ofLeftDual` to the inclusion of the summand. -/
+@[reassoc (attr := simp)]
+theorem ofLeftDual_biproductIso_inv (hS : IsSplitSimpleFamily k S) (i : ι) :
+    ofLeftDual k (S i) ≫ (biproductIso hS).inv =
+      biproduct.ι (fun i ↦ S i ⊠[k] mop (ᘁ(S i) : C)) i := by
+  rw [Iso.comp_inv_eq, ι_biproductIso_hom]
+
 end Decomposition
 
 end canonicalAlgebra

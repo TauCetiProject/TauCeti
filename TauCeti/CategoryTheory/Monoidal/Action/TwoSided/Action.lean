@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Deligne
+import TauCeti.CategoryTheory.Monoidal.Action.Pentagon
 
 /-!
 # The two-sided action of `C ⊠ Cᴹᵒᵖ` on `C`
@@ -43,110 +44,6 @@ open CategoryTheory MonoidalCategory MonoidalOpposite Limits
 open scoped MonoidalLeftAction
 
 namespace TauCeti.DeligneProduct
-
-section Pentagon
-
-/-! ### The pentagon identity for a comparison with composition
-
-Here `F : B ⥤ C ⥤ C` is a functor to endofunctors and `A` is a natural comparison of `F (M ⊗ N)`
-with the composite of `F N` and `F M`. The lemmas reduce the pentagon identity for `A` to objects in
-the image of a functor, for the proof below only. -/
-
-universe v₁ v₂ v₃ u₁ u₂ u₃
-
-variable {B : Type u₂} [Category.{v₂} B] [MonoidalCategory B]
-  {C : Type u₃} [Category.{v₃} C] (F : B ⥤ C ⥤ C)
-  (A : ∀ (M N : B) (Z : C), (F.obj (M ⊗ N)).obj Z ⟶ (F.obj M).obj ((F.obj N).obj Z))
-
-/-- The pentagon identity for the comparison `A` of tensor products with composites. -/
-private def Pentagon (M N K : B) (Z : C) : Prop :=
-  (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
-    A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z)
-
-variable
-  (hA₁ : ∀ {M M' : B} (f : M ⟶ M') (N : B) (Z : C),
-    (F.map (f ▷ N)).app Z ≫ A M' N Z = A M N Z ≫ (F.map f).app _)
-  (hA₂ : ∀ (M : B) {N N' : B} (g : N ⟶ N') (Z : C),
-    (F.map (M ◁ g)).app Z ≫ A M N' Z = A M N Z ≫ (F.obj M).map ((F.map g).app Z))
-  (hA₃ : ∀ (M N : B) {Z Z' : C} (h : Z ⟶ Z'),
-    (F.obj (M ⊗ N)).map h ≫ A M N Z' = A M N Z ≫ (F.obj M).map ((F.obj N).map h))
-
-include hA₁ in
-/-- The pentagon identity at `M'` implies the one at `M` after composition with `u : M' ⟶ M`. -/
-private theorem Pentagon.comp_left {M M' N K : B} {Z : C} (h : Pentagon F A M' N K Z)
-    (u : M' ⟶ M) :
-    (F.map (u ▷ N ▷ K)).app Z ≫
-        (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
-      (F.map (u ▷ N ▷ K)).app Z ≫ A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) := by
-  rw [reassoc_of% (hA₁ (u ▷ N) K Z), hA₁, ← reassoc_of% h, ← NatTrans.comp_app_assoc,
-    ← F.map_comp, associator_naturality_left, F.map_comp, NatTrans.comp_app_assoc,
-    reassoc_of% (hA₁ u (N ⊗ K) Z), NatTrans.naturality]
-
-include hA₁ hA₂ in
-/-- The pentagon identity at `N'` implies the one at `N` after composition with `u : N' ⟶ N`. -/
-private theorem Pentagon.comp_middle {M N N' K : B} {Z : C} (h : Pentagon F A M N' K Z)
-    (u : N' ⟶ N) :
-    (F.map ((M ◁ u) ▷ K)).app Z ≫
-        (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
-      (F.map ((M ◁ u) ▷ K)).app Z ≫ A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) := by
-  rw [reassoc_of% (hA₁ (M ◁ u) K Z), hA₂, ← reassoc_of% h, ← NatTrans.comp_app_assoc,
-    ← F.map_comp, associator_naturality_middle, F.map_comp, NatTrans.comp_app_assoc,
-    reassoc_of% (hA₂ M (u ▷ K) Z), ← Functor.map_comp, ← Functor.map_comp, hA₁]
-
-include hA₂ hA₃ in
-/-- The pentagon identity at `K'` implies the one at `K` after composition with `u : K' ⟶ K`. -/
-private theorem Pentagon.comp_right {M N K K' : B} {Z : C} (h : Pentagon F A M N K' Z)
-    (u : K' ⟶ K) :
-    (F.map ((M ⊗ N) ◁ u)).app Z ≫
-        (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
-      (F.map ((M ⊗ N) ◁ u)).app Z ≫ A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) := by
-  rw [reassoc_of% (hA₂ (M ⊗ N) u Z), hA₃, ← reassoc_of% h, ← NatTrans.comp_app_assoc,
-    ← F.map_comp, associator_naturality_right, F.map_comp, NatTrans.comp_app_assoc,
-    reassoc_of% (hA₂ M (N ◁ u) Z), ← Functor.map_comp, ← Functor.map_comp, hA₂]
-
-variable {D : Type u₁} [Category.{v₁} D] [MonoidalCategory D] [MonoidalLeftAction D C]
-
-include hA₁ hA₂ in
-/-- If `F` restricts along a monoidal functor `E` to an action of `D`, and `A` restricts to the
-associator of the action, then `A` satisfies the pentagon identity on the image of `E`. -/
-private theorem pentagon_of_restriction (E : D ⥤ B) [E.Monoidal]
-    (e : ∀ (P : D) (Z : C), (F.obj (E.obj P)).obj Z ≅ P ⊙ₗ Z)
-    (he₁ : ∀ {P P' : D} (f : P ⟶ P') (Z : C),
-      (F.map (E.map f)).app Z ≫ (e P' Z).hom = (e P Z).hom ≫ f ⊵ₗ Z)
-    (he₂ : ∀ (P : D) {Z Z' : C} (h : Z ⟶ Z'),
-      (F.obj (E.obj P)).map h ≫ (e P Z').hom = (e P Z).hom ≫ P ⊴ₗ h)
-    (hA : ∀ (P Q : D) (Z : C),
-      (F.map (Functor.OplaxMonoidal.δ E P Q)).app Z ≫ A (E.obj P) (E.obj Q) Z =
-        (e (P ⊗ Q) Z).hom ≫ (αₗ P Q Z).hom ≫
-          (e P (Q ⊙ₗ Z)).inv ≫ (F.obj (E.obj P)).map (e Q Z).inv)
-    (P Q R : D) (Z : C) : Pentagon F A (E.obj P) (E.obj Q) (E.obj R) Z := by
-  have he₂' (P : D) {Z Z' : C} (h : Z ⟶ Z') :
-      (e P Z).inv ≫ (F.obj (E.obj P)).map h = P ⊴ₗ h ≫ (e P Z').inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, ← he₂, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  have hl : (F.map (Functor.OplaxMonoidal.δ E (P ⊗ Q) R ≫
-      Functor.OplaxMonoidal.δ E P Q ▷ E.obj R)).app Z ≫
-        (F.map (α_ (E.obj P) (E.obj Q) (E.obj R)).hom).app Z =
-      (F.map (E.map (α_ P Q R).hom)).app Z ≫ (F.map (Functor.OplaxMonoidal.δ E P (Q ⊗ R))).app Z ≫
-        (F.map (E.obj P ◁ Functor.OplaxMonoidal.δ E Q R)).app Z := by
-    simp only [← NatTrans.comp_app, ← F.map_comp, Category.assoc,
-      Functor.OplaxMonoidal.associativity E P Q R]
-  -- Precomposing with the comparison from `E.obj ((P ⊗ Q) ⊗ R)` turns both sides into composites
-  -- of action associators of `D`, conjugated by `e`.
-  rw [Pentagon, ← cancel_epi ((F.map (Functor.OplaxMonoidal.δ E (P ⊗ Q) R ≫
-      Functor.OplaxMonoidal.δ E P Q ▷ E.obj R)).app Z), reassoc_of% hl,
-    reassoc_of% (hA₂ (E.obj P) (Functor.OplaxMonoidal.δ E Q R) Z), ← Functor.map_comp, hA,
-    reassoc_of% (hA P (Q ⊗ R) Z), F.map_comp, NatTrans.comp_app, Category.assoc,
-    reassoc_of% (hA₁ (Functor.OplaxMonoidal.δ E P Q) (E.obj R) Z), hA,
-    reassoc_of% (hA (P ⊗ Q) R Z), reassoc_of% (he₁ (α_ P Q R).hom Z)]
-  -- What remains is the pentagon identity of the action, after moving `e` past the action maps.
-  simp only [← Functor.map_comp, Iso.inv_hom_id_assoc]
-  rw [he₂', reassoc_of% (he₂' (P ⊗ Q) (e R Z).inv), Iso.inv_hom_id_assoc, he₂' P,
-    he₂' Q (e R Z).inv]
-  simp only [MonoidalLeftAction.actionHomRight_comp, Category.assoc,
-    MonoidalLeftAction.associator_actionHom_assoc, MonoidalLeftAction.tensor_actionHomRight,
-    Iso.inv_hom_id_assoc]
-
-end Pentagon
 
 universe w u
 
@@ -202,10 +99,10 @@ attribute [local instance] twoSidedLinearTensorAction
 
 /-- The pentagon identity on pairs is that of the action of the linear tensor product. -/
 private theorem pentagon_embedding (P Q R : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
-    Pentagon (twoSidedTensorFunctor k C) assocHom
+    (twoSidedTensorFunctor k C).ActionPentagon assocHom
       ((Mat_.embedding _).obj P) ((Mat_.embedding _).obj Q) ((Mat_.embedding _).obj R) Z :=
-  pentagon_of_restriction (twoSidedTensorFunctor k C) assocHom assocHom_naturality_left
-    assocHom_naturality_middle (Mat_.embedding _)
+  Functor.actionPentagon_of_restriction assocHom_naturality_left assocHom_naturality_middle
+    (Mat_.embedding _)
     (fun P Z ↦ ((tensorEmbeddingIso k C).app P).app Z)
     (fun f Z ↦ congr(($((tensorEmbeddingIso k C).hom.naturality f)).app Z))
     (fun P _ _ h ↦ ((tensorEmbeddingIso k C).hom.app P).naturality h)
@@ -222,25 +119,24 @@ end
 /-- The pentagon identity extends from pairs to all objects of `C ⊠ Cᴹᵒᵖ`, one variable at a
 time. -/
 private theorem pentagon_assocHom (M N K : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
-    Pentagon (twoSidedTensorFunctor k C) assocHom M N K Z := by
+    (twoSidedTensorFunctor k C).ActionPentagon assocHom M N K Z := by
   have h₁ (P Q : LinearTensor k C Cᴹᵒᵖ) (K : DeligneProduct k C Cᴹᵒᵖ) :
-      Pentagon (twoSidedTensorFunctor k C) assocHom
+      (twoSidedTensorFunctor k C).ActionPentagon assocHom
         ((Mat_.embedding _).obj P) ((Mat_.embedding _).obj Q) K Z :=
-    Mat_.map_hom_ext_on_embedding
+    (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
       (tensorLeft ((Mat_.embedding _).obj P ⊗ (Mat_.embedding _).obj Q) ⋙
-      twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun R u ↦
-        (pentagon_embedding P Q R Z).comp_right _ _ assocHom_naturality_middle
-          assocHom_naturality_right u
+        twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun R u ↦
+          (pentagon_embedding P Q R Z).comp_right assocHom_naturality_middle
+            assocHom_naturality_right u
   have h₂ (P : LinearTensor k C Cᴹᵒᵖ) (N K : DeligneProduct k C Cᴹᵒᵖ) :
-      Pentagon (twoSidedTensorFunctor k C) assocHom
-        ((Mat_.embedding _).obj P) N K Z :=
-    Mat_.map_hom_ext_on_embedding (tensorLeft ((Mat_.embedding _).obj P) ⋙ tensorRight K ⋙
-      twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun Q u ↦
-        (h₁ P Q K).comp_middle _ _ assocHom_naturality_left
-          assocHom_naturality_middle u
-  exact Mat_.map_hom_ext_on_embedding (tensorRight N ⋙ tensorRight K ⋙
-    twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun P u ↦
-      (h₂ P N K).comp_left _ _ assocHom_naturality_left u
+      (twoSidedTensorFunctor k C).ActionPentagon assocHom ((Mat_.embedding _).obj P) N K Z :=
+    (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
+      (tensorLeft ((Mat_.embedding _).obj P) ⋙ tensorRight K ⋙
+        twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun Q u ↦
+          (h₁ P Q K).comp_middle assocHom_naturality_left assocHom_naturality_middle u
+  exact (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
+    (tensorRight N ⋙ tensorRight K ⋙ twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z)
+      fun P u ↦ (h₂ P N K).comp_left assocHom_naturality_left u
 
 end Naturality
 
@@ -264,7 +160,8 @@ noncomputable instance twoSidedTensorAction : MonoidalLeftAction (DeligneProduct
   whiskerRight_actionHomLeft {M M'} N f Z := by
     exact (Iso.eq_comp_inv ((((twoSidedTensorAssocNatIso k C).app M').app N).app Z)).2
       (assocHom_naturality_left f N Z) |>.trans (Category.assoc _ _ _)
-  associator_actionHom M N K Z := by exact pentagon_assocHom M N K Z
+  associator_actionHom M N K Z := by
+    exact (Functor.actionPentagon_iff ..).1 (pentagon_assocHom M N K Z)
   leftUnitor_actionHom M Z := twoSidedTensorFunctor_map_leftUnitor k C M Z
   rightUnitor_actionHom M Z := twoSidedTensorFunctor_map_rightUnitor k C M Z
 
