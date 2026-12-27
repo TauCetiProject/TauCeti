@@ -351,28 +351,19 @@ variable [Algebra ℚ S] {y : ι → S}
 `TauCeti.QFraming.ofDerivations` for the partial derivatives in the coordinates `y i`, the
 derivations dual to the basis `d (y i)` of `Ω[S⁄A]`. So the results on the latter, such as
 `TauCeti.QFraming.ofDerivationsKoszulIso`, apply to it. -/
-theorem ofFormallyEtale_eq_ofDerivations
-    (hd : Pairwise fun i j ↦ Commute (hy.kaehlerBasis.dualDerivation i : Module.End A S)
-      (hy.kaehlerBasis.dualDerivation j))
-    (hself : ∀ i, hy.kaehlerBasis.dualDerivation i (y i) = 1)
-    (hne : Pairwise fun i j ↦ hy.kaehlerBasis.dualDerivation i (y j) = 0) :
-    ofFormallyEtale hy hy₀ = ofDerivations y hy.kaehlerBasis.dualDerivation hd hself hne hy₀ :=
-  (eq_ofFormallyEtale hy hy₀ (ofDerivations_coord y _ hd hself hne hy₀)).symm
-
-private theorem exists_ofFormallyEtale_eq_ofDerivations : ∃ hd hself hne,
-    ofFormallyEtale hy hy₀ = ofDerivations y hy.kaehlerBasis.dualDerivation hd hself hne hy₀ :=
-  have hb i := (hy.kaehlerBasis_apply i).symm
-  ⟨_, _, _, ofFormallyEtale_eq_ofDerivations hy hy₀
-    (Module.Basis.pairwise_commute_dualDerivation hb)
-    (Module.Basis.dualDerivation_apply_self_of_kaehlerD_eq hb)
-    (Module.Basis.pairwise_dualDerivation_apply_eq_zero hb)⟩
+theorem ofFormallyEtale_eq_ofDerivations :
+    ofFormallyEtale hy hy₀ = ofDerivations y hy.kaehlerBasis.dualDerivation
+      (Module.Basis.pairwise_commute_dualDerivation fun i ↦ (hy.kaehlerBasis_apply i).symm)
+      (Module.Basis.dualDerivation_apply_self_of_kaehlerD_eq fun i ↦ (hy.kaehlerBasis_apply i).symm)
+      (Module.Basis.pairwise_dualDerivation_apply_eq_zero fun i ↦ (hy.kaehlerBasis_apply i).symm)
+      hy₀ :=
+  (eq_ofFormallyEtale hy hy₀ (ofDerivations_coord y _ _ _ _ hy₀)).symm
 
 /-- Over a `ℚ`-algebra, the automorphism `γ_i` is the Taylor expansion
 `f ↦ ∑ₙ Xⁿ (y i)ⁿ ∂_iⁿ f / n!` along the partial derivative `∂_i` in the coordinate `y i`. -/
 theorem ofFormallyEtale_gamma_eq_qScaling (i : ι) :
     (ofFormallyEtale hy hy₀).gamma i = (hy.kaehlerBasis.dualDerivation i).qScaling (y i) := by
-  obtain ⟨_, _, _, h⟩ := exists_ofFormallyEtale_eq_ofDerivations hy hy₀
-  rw [h, ofDerivations_gamma]
+  rw [ofFormallyEtale_eq_ofDerivations, ofDerivations_gamma]
 
 /-- **The framed `q`-derivatives in formally étale coordinates over `ℚ`**: `∇_i = u_i ∂_i`, where
 `∂_i` is the partial derivative in the coordinate `y i`, extended coefficientwise to `S⟦X⟧`, and
@@ -383,8 +374,7 @@ theorem ofFormallyEtale_qDeriv_apply_eq_qDerivUnit (i : ι) (f : S⟦X⟧) :
     (ofFormallyEtale hy hy₀).qDeriv i f =
       ((hy.kaehlerBasis.dualDerivation i).qDerivUnit (y i) : Module.End A⟦X⟧ S⟦X⟧)
         ((hy.kaehlerBasis.dualDerivation i).mapCoeffsPowerSeries f) := by
-  obtain ⟨_, _, _, h⟩ := exists_ofFormallyEtale_eq_ofDerivations hy hy₀
-  rw [h, ofDerivations_qDeriv_apply]
+  rw [ofFormallyEtale_eq_ofDerivations, ofDerivations_qDeriv_apply]
 
 end Rational
 
