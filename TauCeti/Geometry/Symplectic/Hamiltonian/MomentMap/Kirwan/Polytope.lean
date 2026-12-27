@@ -59,8 +59,9 @@ By Minkowski's theorem (`IsCompact.convexHull_extremePoints`) the compact convex
 convex hull of its extreme points. The finiteness does not use that `M` is connected; for
 disconnected `M` the set `Δ` need not be convex.
 
-The rationality of the polytope with respect to the weight lattice of `T` and the description of
-its local cones are not treated here.
+The local cones of `Δ` are described in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.LocalCone`. The rationality of the
+polytope with respect to the weight lattice of `T` is not treated here.
 
 ## Main results
 
@@ -152,17 +153,14 @@ theorem eventually_add_smul_mem_closedChamber_and_apply_mem_range
   have hBL := lieInvariant_of_isInvariantForm_adjointRepresentation hB
   have hstab : stabilizer G m ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) :=
     hm ▸ h.stabilizer_le_stabilizer_coadjointRepresentation m
-  let 𝔮 : Subrepresentation ((adjointRepresentation ℝ I G).comp (stabilizer G m).subtype) :=
-    { toSubmodule := LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)
-      apply_mem_toSubmodule := fun g _ hv ↦ by
-        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, adjointRepresentation_apply]
-        exact forall_adjointContinuousLinearMap_mem_range_ad hB hsep p g (hstab g.property) _ hv }
   obtain ⟨s, -, -, hs⟩ := h.exists_continuousAt_apply_eq_add_smul hσ
-    (fun g ↦ h.toIsMomentMap.mpullback_smul_of_mem_connectedComponent hσ.isClosed
-      (PreconnectedSpace.connectedComponent_eq_univ (1 : G) ▸ mem_univ g)) (p := m) (𝔮 := 𝔮)
-    (by rw [hm]; exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) hqm fun ξ hξ ↦
+    (h.toIsMomentMap.mpullback_smul hσ.isClosed) (p := m)
+    (𝔮 := rangeAdSubrepresentation hB hsep p hstab)
+    (by rw [toSubmodule_rangeAdSubrepresentation, hm]
+        exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) hqm fun ξ hξ ↦
       (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator_biSup hBL
-        (s := {i | α i p ≠ 0}) (fun i hi h0 ↦ hi (by simp [h0])) q) ξ (hD.range_ad_eq_biSup p ▸ hξ)
+        (s := {i | α i p ≠ 0}) (fun i hi h0 ↦ hi (by simp [h0])) q) ξ
+          (hD.range_ad_eq_biSup p ▸ mem_rangeAdSubrepresentation_iff.1 hξ)
   filter_upwards [hs] with r hr
   exact ⟨s r, by rw [hr, hm]; simp⟩
 

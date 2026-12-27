@@ -79,4 +79,12 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
   -- The identity component subgroup has carrier connectedComponent 1.
   exact (mem g).mp (hle hg)
 
+/-- **A connected group preserves a closed two-form admitting a moment map.** -/
+theorem SmoothTwoForm.IsMomentMap.mpullback_smul [ConnectedSpace G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsClosed) (g : G) :
+    SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ :=
+  h.mpullback_smul_of_mem_connectedComponent hσ
+    (PreconnectedSpace.connectedComponent_eq_univ (1 : G) ▸ Set.mem_univ g)
+
 end TauCeti
