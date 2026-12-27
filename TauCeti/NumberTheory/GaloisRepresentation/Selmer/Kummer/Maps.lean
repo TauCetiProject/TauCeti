@@ -47,9 +47,8 @@ places.
 
 ## Main results
 
-* `TauCeti.GaloisRep.IsKummerMap.hasKummerType`: a Kummer map has Kummer type, if `Gal(Ω/E)`
-  acts through a power of the cyclotomic character and `c` fixes the module, inverts the root of
-  unity of `D` and acts on `E` by a ring automorphism `τ`.
+* `TauCeti.GaloisRep.IsKummerMap.hasKummerType`: a Kummer map has Kummer type, under the
+  hypotheses stated there.
 * `TauCeti.GaloisRep.IsKummerMap.sum_mul_eq_zero`: the reciprocity law at split primes, in terms
   of the Kummer map.
 
@@ -92,6 +91,16 @@ theorem isKummerMap_def {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ ν
     IsKummerMap D T ψ ↔ ∃ y ∈ D.relations T, ∀ (g : Gal(Ω/E)) (a : ZMod (ℓ ^ ν)),
       y (AlgEquiv.restrictScalarsHom K g) a = ZMod.toRatAddCircle (ℓ ^ ν) (a * ψ g) :=
   (Iff.rfl)
+
+omit [NumberField K] in
+/-- Restricting to `K` the conjugate of `a ∈ Gal(Ω/E)` along `c ∈ Gal(Ω/K)`, which maps `E` to
+itself through `τ`, gives `c a c⁻¹`. -/
+private theorem restrictScalarsHom_algAutCongr (c : Gal(Ω/K)) {τ : E ≃+* E}
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (a : Gal(Ω/E)) :
+    AlgEquiv.restrictScalarsHom K (τ.algAutCongr c.toRingEquiv hc a) =
+      c * AlgEquiv.restrictScalarsHom K a * c⁻¹ := by
+  ext x
+  simp [RingEquiv.algAutCongr_apply]
 
 namespace IsKummerMap
 
@@ -139,12 +148,8 @@ theorem hasKummerType [Fact ℓ.Prime] (hψ : IsKummerMap D T ψ) (e : ℕ)
     have hk : c D.root = D.root ^ (ℓ ^ ν - 1) := by
       rw [hcζ, eq_comm, ← mul_eq_one_iff_eq_inv₀ (D.isPrimitiveRoot_root.ne_zero (NeZero.ne _)),
         pow_sub_one_mul (NeZero.ne _), D.isPrimitiveRoot_root.pow_eq_one]
-    have h_restr : AlgEquiv.restrictScalarsHom K (τ.algAutCongr c.toRingEquiv hc a) =
-        c * AlgEquiv.restrictScalarsHom K a * c⁻¹ := by
-      ext x
-      simp [RingEquiv.algAutCongr_apply]
     apply ZMod.toRatAddCircle_injective
-    rw [h_val, h_restr, h_conj c _ hk ha,
+    rw [h_val, restrictScalarsHom_algAutCongr c hc, h_conj c _ hk ha,
       inv_smul_eq_iff.2 (hcM 1).symm, Nat.cast_sub h_pos, ZMod.natCast_self]
     simp
   by_cases H : ∀ i, ∃ ζ : Ω, IsPrimitiveRoot ζ (ℓ ^ i)
