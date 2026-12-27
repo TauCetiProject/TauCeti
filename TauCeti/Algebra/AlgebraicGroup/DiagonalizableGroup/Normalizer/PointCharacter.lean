@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 
 /-!
 # The action of the normalizer on characters, for points over an algebra
@@ -37,6 +38,8 @@ over `R`. The two agree if `B` has an `R`-algebra homomorphism to `R`, for insta
   `D(X)` if and only if it acts through an automorphism of `X`.
 * `BialgHom.universalNormalizerCharacterHom_eq_iff`: the characterization of its values.
 * `BialgHom.universalNormalizerCharacterHom_eq_one_iff`: its kernel is the centralizer.
+* `BialgHom.exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one`: if `D(X)` is its own
+  centralizer, then the kernel consists of the points of `D(X)`.
 * `BialgHom.universalNormalizerCharacterHom_mapValue`: naturality in `B`.
 * `BialgHom.range_universalNormalizerCharacterHom_of_algHom`: the image is the Weyl group if `B`
   has a homomorphism to `R`.
@@ -215,6 +218,16 @@ theorem universalNormalizerCharacterHom_eq_one_iff {n : π.universalNormalizerPo
   rw [universalNormalizerCharacterHom_eq_iff, ← inv_mem_iff,
     ← conjugatesBy_id_iff_mem_centralizerPointsSubgroup, MulAut.one_def,
     MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl]
+
+/-- If `D(X)` is its own centralizer, then a point of the normalizer acting trivially on the characters
+is a point of `D(X)`. -/
+theorem exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one
+    (hZ : centralizerHopfIdeal π = HopfIdeal.kerOfSurjective π hπ)
+    {n : π.universalNormalizerPoints B} (hn : universalNormalizerCharacterHom hπ B n = 1) :
+    ∃ t : WithConv (MonoidAlgebra R X →ₐ[R] B), π.mapDomain t = n := by
+  rw [universalNormalizerCharacterHom_eq_one_iff, centralizerPointsSubgroup, hZ,
+    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ, MonoidHom.mem_range] at hn
+  exact hn
 
 /-- **Naturality in the coefficients.** The action on the characters of a normalizing point does not
 change under a homomorphism of the algebra of values. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.PointCharacter
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -200,9 +201,8 @@ theorem constantNormalizerPoint_mul_cocharacterPoint (g : normalizerPoints π h�
       cocharacterPoint π u
           ((normalizerCharacterHom π hπ).dualAction (Multiplicative ℤ) g ψ) *
         constantNormalizerPoint hπ B g := by
-  have h := ((conjugatesBy_normalizerCharacterHom hπ g).mapValue (Algebra.ofId R B)).mul_mapDomain
-    (cocharPoints ψ ((pointsMulEquiv (R := R)).symm (zpowersHom Bˣ u)))
-  rw [pointsMap_cocharPoints, ← pointsHom_cocharacter, ← pointsHom_cocharacter] at h
+  have h := ((conjugatesBy_normalizerCharacterHom hπ g).mapValue
+    (Algebra.ofId R B)).mul_pointsHom_cocharacter ψ u
   have hψ : (normalizerCharacterHom π hπ).dualAction (Multiplicative ℤ) g ψ =
       ψ.comp (normalizerCharacterHom π hπ g⁻¹).toMonoidHom := by
     ext χ
@@ -217,16 +217,6 @@ section Quotient
 
 variable [ConnectedSpace (PrimeSpectrum B)]
   (hZ : centralizerHopfIdeal π = HopfIdeal.kerOfSurjective π hπ)
-
-include hZ in
-/-- If `T` is its own centralizer, then a point of the normalizer acting trivially on the characters
-is a point of `T`. -/
-theorem exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one
-    {n : π.universalNormalizerPoints B} (hn : universalNormalizerCharacterHom hπ B n = 1) :
-    ∃ t : WithConv (MonoidAlgebra R X →ₐ[R] B), π.mapDomain t = n := by
-  rw [universalNormalizerCharacterHom_eq_one_iff, centralizerPointsSubgroup, hZ,
-    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ, MonoidHom.mem_range] at hn
-  exact hn
 
 variable (i) in
 /-- The action on the characters of the classes modulo the integral points of `T`. -/
@@ -381,6 +371,10 @@ private theorem translationHom_surjective : Function.Surjective (translationHom 
   rw [translationHom_mk hπ hZ u _ hg, QuotientGroup.mk_mul, QuotientGroup.eq.mpr h,
     ← QuotientGroup.mk_mul, inv_mul_cancel_right]
 
+include hi hord hu hW in
+private theorem translationHom_bijective : Function.Bijective (translationHom hπ i hZ u) :=
+  ⟨translationHom_injective hπ hi hord hZ hu, translationHom_surjective hπ hi hord hZ hu hW⟩
+
 /-- **The normalizer of a torus modulo integral points is `Y ⋊ W`.** Let `T = D(X)` be a closed
 diagonalizable subgroup of `G` which is its own centralizer (`hZ`). Let `i : B₀ → B` be injective
 and let `ord : Bˣ →* Multiplicative ℤ` be a homomorphism whose kernel is the image of the units of
@@ -393,8 +387,14 @@ def normalizerQuotientTranslationEquiv :
       (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
         weylGroup π hπ :=
   (MulEquiv.ofBijective (translationHom hπ i hZ u)
-    ⟨translationHom_injective hπ hi hord hZ hu,
-      translationHom_surjective hπ hi hord hZ hu hW⟩).symm
+    (translationHom_bijective hπ hi hord hZ hu hW)).symm
+
+private theorem normalizerQuotientTranslationEquiv_symm_eq_translationHom
+    (x : (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
+      weylGroup π hπ) :
+    (normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW).symm x =
+      translationHom hπ i hZ u x := by
+  rw [normalizerQuotientTranslationEquiv, MulEquiv.symm_symm, MulEquiv.ofBijective_apply]
 
 /-- The element `(λ, w)` corresponds to the class of `λ(u) n`, for every constant point `n` which
 acts on the characters by `w`. -/
@@ -402,8 +402,8 @@ theorem normalizerQuotientTranslationEquiv_symm_apply (ψ : X →* Multiplicativ
     {w : weylGroup π hπ} {g : normalizerPoints π hπ} (hg : normalizerCharacterHom π hπ g = w) :
     (normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW).symm ⟨ψ, w⟩ =
       ((cocharacterPoint π u ψ * constantNormalizerPoint hπ B g :
-        π.universalNormalizerPoints B) : _ ⧸ _) :=
-  translationHom_mk hπ hZ u ψ hg
+        π.universalNormalizerPoints B) : _ ⧸ _) := by
+  rw [normalizerQuotientTranslationEquiv_symm_eq_translationHom, translationHom_mk hπ hZ u ψ hg]
 
 /-- The class of `λ(u) n` corresponds to `(λ, w)`, if the constant point `n` acts on the characters
 by `w`. -/
@@ -423,6 +423,16 @@ theorem normalizerQuotientTranslationEquiv_cocharacterPoint (ψ : X →* Multipl
   simpa using normalizerQuotientTranslationEquiv_mk hπ hi hord hZ hu hW ψ (g := 1) (w := 1)
     (by simp)
 
+/-- The class of a constant point `n` corresponds to its action on the characters, as an element of
+the Weyl group. -/
+@[simp]
+theorem normalizerQuotientTranslationEquiv_constantNormalizerPoint (g : normalizerPoints π hπ) :
+    normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW
+        (constantNormalizerPoint hπ B g : _ ⧸ _) =
+      SemidirectProduct.inr ⟨normalizerCharacterHom π hπ g,
+        (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mpr ⟨g, rfl⟩⟩ := by
+  simpa using normalizerQuotientTranslationEquiv_mk hπ hi hord hZ hu hW 1 (g := g) rfl
+
 /-- The component in the Weyl group is the action on the characters. -/
 @[simp]
 theorem coe_right_normalizerQuotientTranslationEquiv
@@ -430,8 +440,8 @@ theorem coe_right_normalizerQuotientTranslationEquiv
     ((normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW q).right : MulAut X) =
       quotientCharacterHom hπ i q := by
   obtain ⟨x, rfl⟩ := (normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW).symm.surjective q
-  rw [MulEquiv.apply_symm_apply]
-  exact (quotientCharacterHom_translationHom hπ hZ u x).symm
+  rw [MulEquiv.apply_symm_apply, normalizerQuotientTranslationEquiv_symm_eq_translationHom,
+    quotientCharacterHom_translationHom]
 
 /-- **The class of a point of the torus.** A point `t` of `T` over `B` corresponds to the
 translation by the cocharacter `χ ↦ ord (t χ)`. -/
