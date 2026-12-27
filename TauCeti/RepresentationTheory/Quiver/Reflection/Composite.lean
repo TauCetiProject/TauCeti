@@ -80,14 +80,16 @@ equality of `Quiver` structures; `TauCeti.coxeterFunctor_def` exposes this chara
 the auxiliary transport construction remains private.
 
 The sink-admissible ordering is an argument of `TauCeti.coxeterFunctor` rather than something
-chosen from `TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`: the Coxeter transformation the
-functor realizes depends on the ordering, so a consumer that needs to name it must be able to name
-the ordering too.
+chosen from `TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`, because the composite is written
+along it. The functor does not depend on the choice of the sink-admissible ordering, up to
+isomorphism (Wolf, Section 5); this is not proved here.
 
 ## References
 
 See Bernstein--Gelfand--Ponomarev, *Coxeter functors and Gabriel's theorem*, and
 Assem--Simson--Skowroński, *Elements of the Representation Theory of Associative Algebras* I, VII.5.
+For the independence of the ordering, see S. Wolf, *A geometric version of BGP reflection functors*,
+arXiv:0908.4244, Section 5.
 -/
 
 public section
@@ -350,9 +352,11 @@ every vertex restores the quiver structure (`TauCeti.Quiver.reflectList_eq_self`
 general composite of reflection functors this is an *endo*functor of the representations of `q`.
 
 Every finite acyclic quiver has such an ordering, by
-`TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`; the ordering is an argument rather than a
-choice, since the Coxeter transformation it realizes on dimension vectors,
-`TauCeti.vertexPreReflectionList`, depends on it. -/
+`TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`; the ordering is an argument because the
+composite is written along it. Up to isomorphism, the functor is the same for every sink-admissible
+ordering (Wolf, arXiv:0908.4244, Section 5), which is not proved here. On dimension vectors of
+indecomposable representations that it does not annihilate, it realizes the Coxeter transformation
+`TauCeti.vertexPreReflectionList` of the ordering. -/
 noncomputable def coxeterFunctor (k : Type u) {V : Type v} [Field k] [Fintype V]
     (q : _root_.Quiver.{w} V) (hq : ∀ a b : V, Fintype (@_root_.Quiver.Hom V q a b))
     {l : List V} (hnd : l.Nodup) (hall : ∀ v : V, v ∈ l)
