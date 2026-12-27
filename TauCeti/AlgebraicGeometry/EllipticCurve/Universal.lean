@@ -56,6 +56,8 @@ elliptic Weierstrass curves over algebras over a commutative ring `K`
   ring `R`, the classifying homomorphism `ℤ[A₁,⋯,A₆][Δ⁻¹] →+* R` extending `W.specialize`.
 * `WeierstrassCurve.Universal.EllipticRingOver K`, `WeierstrassCurve.Universal.ellipticCurveOver K`:
   the flat `K`-algebra `K[A₁,⋯,A₆][Δ⁻¹]` and the universal elliptic curve over it.
+* `WeierstrassCurve.specializeOver`: for a Weierstrass curve over a `K`-algebra `A`, the
+  classifying homomorphism `K[A₁,⋯,A₆] →ₐ[K] A`.
 * `WeierstrassCurve.specializeEllipticOver`: for an elliptic Weierstrass curve over a `K`-algebra
   `A`, the classifying homomorphism `K[A₁,⋯,A₆][Δ⁻¹] →ₐ[K] A`.
 
@@ -92,6 +94,9 @@ elliptic Weierstrass curves over algebras over a commutative ring `K`
   extensionality behind it: the images of the five indeterminates determine the homomorphism.
 * `WeierstrassCurve.specializeElliptic_map`: the classifying homomorphism is natural in the base
   ring.
+* `WeierstrassCurve.map_specializeOver`, `WeierstrassCurve.specializeOver_map_curveOver`: every
+  Weierstrass curve over a `K`-algebra is the base change of `Universal.curveOver K` along exactly
+  one homomorphism of `K`-algebras.
 * `WeierstrassCurve.map_specializeEllipticOver`,
   `WeierstrassCurve.specializeEllipticOver_map_ellipticCurveOver`: every elliptic Weierstrass curve
   over a `K`-algebra is the base change of `Universal.ellipticCurveOver K` along exactly one
@@ -686,7 +691,8 @@ namespace Universal
 variable (K : Type*) [CommRing K]
 
 /-- The universal Weierstrass curve with coefficients in `K`: the base change of `Universal.curve`
-to `K[A₁,⋯,A₆]`. -/
+to `K[A₁,⋯,A₆]`. Every Weierstrass curve over a `K`-algebra is its base change along exactly one
+homomorphism of `K`-algebras (`map_specializeOver`, `specializeOver_map_curveOver`). -/
 abbrev curveOver : WeierstrassCurve (MvPolynomial Coeff K) :=
   WeierstrassCurve.map curve (MvPolynomial.map (Int.castRingHom K))
 
@@ -707,16 +713,22 @@ homomorphism of `K`-algebras (`map_specializeEllipticOver`,
 abbrev ellipticCurveOver : WeierstrassCurve (EllipticRingOver K) :=
   (curveOver K).baseChange (EllipticRingOver K)
 
+/-- The discriminant of `ellipticCurveOver K` is the image of that of `curveOver K`. -/
+@[simp]
+theorem ellipticCurveOver_Δ :
+    (ellipticCurveOver K).Δ = algebraMap _ (EllipticRingOver K) (curveOver K).Δ := by
+  simp only [baseChange, map_Δ]
+
 /-- The universal elliptic Weierstrass curve over `K`-algebras is an elliptic curve. -/
 instance : (ellipticCurveOver K).IsElliptic where
-  isUnit := by
-    simpa only [baseChange, map_Δ] using
-      IsLocalization.Away.algebraMap_isUnit (S := EllipticRingOver K) (curveOver K).Δ
+  isUnit := ellipticCurveOver_Δ K ▸ IsLocalization.Away.algebraMap_isUnit _
 
 variable {K} in
 open MvPolynomial (X) in
 /-- Two homomorphisms of `K`-algebras out of `K[A₁,⋯,A₆][Δ⁻¹]` are equal if they agree on the
 indeterminates. -/
+-- `high`, as for `EllipticRing.ringHom_ext`
+@[ext high]
 theorem EllipticRingOver.algHom_ext {A : Type*} [CommRing A] [Algebra K A]
     {f g : EllipticRingOver K →ₐ[K] A}
     (h : ∀ i, f (algebraMap (MvPolynomial Coeff K) _ (X i)) =
@@ -725,24 +737,56 @@ theorem EllipticRingOver.algHom_ext {A : Type*} [CommRing A] [Algebra K A]
 
 end Universal
 
-section SpecializeEllipticOver
+section SpecializeOver
 
 variable (K : Type*) [CommRing K] {A B : Type*} [CommRing A] [Algebra K A] [CommRing B]
   [Algebra K B] (W : WeierstrassCurve A)
 
-/-- The homomorphism `K[A₁,⋯,A₆] → A` which substitutes the coefficients of `W`. -/
-private def specializeOver : MvPolynomial Coeff K →ₐ[K] A :=
+/-- The **classifying homomorphism** of a Weierstrass curve `W` over a `K`-algebra `A`: the
+homomorphism `K[A₁,⋯,A₆] → A` of `K`-algebras which substitutes the coefficients of `W`. -/
+def specializeOver : MvPolynomial Coeff K →ₐ[K] A :=
   MvPolynomial.aeval fun i ↦ W.specialize (.X i)
 
-private theorem map_specializeOver :
+open MvPolynomial (X) in
+/-- The classifying homomorphism of `W` sends the indeterminates to the coefficients of `W`. -/
+@[simp]
+theorem specializeOver_X (i : Coeff) : W.specializeOver K (X i) = W.specialize (X i) :=
+  MvPolynomial.aeval_X _ i
+
+/-- Every Weierstrass curve over a `K`-algebra is the base change of the universal one along its
+classifying homomorphism. -/
+@[simp]
+theorem map_specializeOver :
     (Universal.curveOver K).map (W.specializeOver K : MvPolynomial Coeff K →+* A) = W := by
-  ext <;> simp [specializeOver]
+  ext <;> simp
+
+variable {K} in
+/-- A homomorphism of `K`-algebras out of `K[A₁,⋯,A₆]` is the classifying homomorphism of the curve
+which it produces. So the classifying homomorphism is unique. -/
+@[simp]
+theorem specializeOver_map_curveOver (φ : MvPolynomial Coeff K →ₐ[K] A) :
+    ((Universal.curveOver K).map (φ : _ →+* A)).specializeOver K = φ := by
+  ext i
+  cases i <;> simp
+
+variable {K} in
+/-- The classifying homomorphism is natural in the `K`-algebra. -/
+theorem specializeOver_map (φ : A →ₐ[K] B) :
+    (W.map (φ : A →+* B)).specializeOver K = φ.comp (W.specializeOver K) := by
+  rw [← specializeOver_map_curveOver (φ.comp (W.specializeOver K))]
+  simp only [AlgHom.comp_toRingHom, ← map_map, map_specializeOver]
+
+/-- The universal Weierstrass curve over `K`-algebras is classified by the identity. -/
+@[simp]
+theorem specializeOver_curveOver :
+    (Universal.curveOver K).specializeOver K = AlgHom.id K _ := by
+  simpa only [AlgHom.id_toRingHom, map_id] using
+    specializeOver_map_curveOver (AlgHom.id K (MvPolynomial Coeff K))
 
 variable [W.IsElliptic]
 
 /-- The **classifying homomorphism** of an elliptic Weierstrass curve `W` over a `K`-algebra `A`:
-the homomorphism `K[A₁,⋯,A₆][Δ⁻¹] → A` of `K`-algebras which substitutes the coefficients of
-`W`. -/
+the homomorphism `K[A₁,⋯,A₆][Δ⁻¹] → A` of `K`-algebras which extends `W.specializeOver K`. -/
 def specializeEllipticOver : Universal.EllipticRingOver K →ₐ[K] A :=
   IsLocalization.liftAlgHom (M := .powers (Universal.curveOver K).Δ) (f := W.specializeOver K) <| by
     rintro ⟨_, n, rfl⟩
@@ -751,13 +795,18 @@ def specializeEllipticOver : Universal.EllipticRingOver K →ₐ[K] A :=
       exact (map_Δ _ _).symm
     simpa only [map_pow, h] using W.isUnit_Δ.pow n
 
-open MvPolynomial (X) in
-/-- The classifying homomorphism of `W` sends the indeterminates to the coefficients of `W`. -/
+/-- The classifying homomorphism of `W` agrees with `W.specializeOver K` on `K[A₁,⋯,A₆]`. -/
 @[simp]
-theorem specializeEllipticOver_algebraMap_X (i : Coeff) :
-    W.specializeEllipticOver K (algebraMap (MvPolynomial Coeff K) _ (X i)) =
-      W.specialize (X i) := by
-  simp [specializeEllipticOver, specializeOver, IsLocalization.liftAlgHom_apply]
+theorem specializeEllipticOver_algebraMap (p : MvPolynomial Coeff K) :
+    W.specializeEllipticOver K (algebraMap _ _ p) = W.specializeOver K p := by
+  simp [specializeEllipticOver, IsLocalization.liftAlgHom_apply]
+
+/-- Restricted to `K[A₁,⋯,A₆]`, the classifying homomorphism of `W` is `W.specializeOver K`. -/
+@[simp]
+theorem specializeEllipticOver_comp_toAlgHom :
+    (W.specializeEllipticOver K).comp (IsScalarTower.toAlgHom K (MvPolynomial Coeff K) _) =
+      W.specializeOver K :=
+  AlgHom.ext fun p ↦ by simp
 
 /-- Every elliptic Weierstrass curve over a `K`-algebra is the base change of the universal one
 along its classifying homomorphism. -/
@@ -773,7 +822,7 @@ curve which it produces. So the classifying homomorphism is unique. -/
 @[simp]
 theorem specializeEllipticOver_map_ellipticCurveOver (φ : Universal.EllipticRingOver K →ₐ[K] A) :
     ((Universal.ellipticCurveOver K).map (φ : _ →+* A)).specializeEllipticOver K = φ := by
-  refine Universal.EllipticRingOver.algHom_ext fun i ↦ ?_
+  ext i
   cases i <;> simp
 
 /-- The classifying homomorphism is natural in the `K`-algebra. -/
@@ -782,7 +831,15 @@ theorem specializeEllipticOver_map (φ : A →ₐ[K] B) :
   rw [← specializeEllipticOver_map_ellipticCurveOver (φ.comp (W.specializeEllipticOver K))]
   simp only [AlgHom.comp_toRingHom, ← map_map, map_specializeEllipticOver]
 
-end SpecializeEllipticOver
+variable (K) in
+/-- The universal elliptic Weierstrass curve over `K`-algebras is classified by the identity. -/
+@[simp]
+theorem specializeEllipticOver_ellipticCurveOver :
+    (Universal.ellipticCurveOver K).specializeEllipticOver K = AlgHom.id K _ := by
+  simpa only [AlgHom.id_toRingHom, map_id] using
+    specializeEllipticOver_map_ellipticCurveOver (AlgHom.id K (Universal.EllipticRingOver K))
+
+end SpecializeOver
 
 section Universe
 

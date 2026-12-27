@@ -139,6 +139,7 @@ noncomputable def extendScalarsRule :
 
 variable {K'} in
 /-- The defining equation of extension of scalars. -/
+@[simp]
 theorem extendScalarsRule_apply (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
     (A : CommAlgCat.{u} K') (X : MuMarkedWeierstrassCurve A N) :
     extendScalarsRule K' f A X = f (CommAlgCat.restrictScalarsObj (algebraMap K K') A) X :=
@@ -157,6 +158,8 @@ include hf
 
 /-- Extension of scalars preserves weak arithmetic modular forms and their weight. -/
 theorem extendScalars : IsWeakArithmeticForm k (extendScalarsRule K' f) where
+  -- by definition, `extendScalarsRule K' f` is `f` on restrictions of scalars, and these change
+  -- neither the ring `A` nor the function underlying `φ`
   hasWeight A := hf.hasWeight (CommAlgCat.restrictScalarsObj (algebraMap K K') A)
   apply_map φ X := hf.apply_map
     (CommAlgCat.restrictScalarsMap (algebraMap K K') (CommAlgCat.ofHom φ)).hom X
@@ -173,6 +176,7 @@ theorem extendScalarsRule_of {A : Type u} [CommRing A] [Algebra K A] [Algebra K'
   have hφ (a : A) : φ.hom a = a :=
     CommAlgCat.restrictScalarsHomMk_hom_apply (A := .of K' A) (D := .of K A) (algebraMap K K')
       (RingHom.id A) (IsScalarTower.algebraMap_eq K K' A).symm a
+  rw [extendScalarsRule_apply]
   have h := hf.apply_map φ.hom X
   rw [show (φ.hom : A →+* A) = RingHom.id A from RingHom.ext hφ, X.map_id] at h
   exact (h.trans (hφ _)).symm
@@ -339,6 +343,12 @@ theorem baseChangeEquiv_tmul (a : K') (f : weakArithmeticForms K N k) :
     baseChangeEquiv K' hN k (a ⊗ₜ f) = a • extendScalars K' k f := by
   rw [baseChangeEquiv, IsBaseChange.equiv_tmul, coe_extendScalarsLinearMap]
 
+/-- The inverse of `baseChangeEquiv` sends the forms which come from `K` to `1 ⊗ f`. -/
+@[simp]
+theorem baseChangeEquiv_symm_extendScalars (f : weakArithmeticForms K N k) :
+    (baseChangeEquiv K' hN k).symm (extendScalars K' k f) = 1 ⊗ₜ f := by
+  rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_tmul, one_smul]
+
 include hN in
 /-- If `N` is invertible in `K` and `K'` is flat over `K`, the weak arithmetic modular forms over
 `K'` are spanned by those which come from `K`. -/
@@ -360,8 +370,9 @@ weight `k` is determined by its value, and let `φ : A → B` be a homomorphism 
 such that `K' ⊗ A → B` is injective. Then a form over `K'` comes from `K` if and only if its value
 at the base change of `X` to `B` lies in the image of `A`.
 
-This is Katz's argument that the coefficients of the `q`-expansion of a modular form detect where it
-is defined; there `X` is a Tate curve. -/
+This is a faithfully flat analogue of the `q`-expansion principle (Katz, §1.6), in which `X` is a
+Tate curve. That principle also covers extensions such as `ℤ[1/N] ⊂ ℂ`, which are not faithfully flat
+and are not covered here. -/
 theorem mem_range_extendScalars_iff {A B : Type u} [CommRing A] [Algebra K A] [CommRing B]
     [Algebra K B] [Algebra K' B] [IsScalarTower K K' B] {X : MuMarkedWeierstrassCurve A N}
     (hX : Function.Injective (X.eval K k)) (φ : A →ₐ[K] B)

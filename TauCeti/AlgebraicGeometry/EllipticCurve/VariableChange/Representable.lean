@@ -14,8 +14,9 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import Mathlib.RingTheory.IsTensorProduct
-import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # The coordinate algebra of Weierstrass changes of variables
@@ -354,7 +355,7 @@ def mapAlgHom (f : B →ₐ[K] B') : ChangeRing B →ₐ[K] ChangeRing B' where
       IsScalarTower.algebraMap_apply K B' (ChangeRing B')]
 
 @[simp]
-theorem coe_mapAlgHom (f : B →ₐ[K] B') :
+theorem toRingHom_mapAlgHom (f : B →ₐ[K] B') :
     (mapAlgHom f : ChangeRing B →+* ChangeRing B') = map (f : B →+* B') :=
   (rfl)
 
@@ -377,26 +378,41 @@ theorem mapAlgHom_comp {B'' : Type*} [CommRing B''] [Algebra K B''] (g : B' →�
 
 /-- **`B[u, u⁻¹, r, s, t]` commutes with extension of scalars**: if `B'` is the base change of the
 `K`-algebra `B` to `K'`, then `B'[u, u⁻¹, r, s, t]` is the base change of `B[u, u⁻¹, r, s, t]`. -/
-theorem isBaseChange_mapAlgHom {K K' B B' : Type u} [CommRing K] [CommRing K'] [CommRing B]
-    [CommRing B'] [Algebra K B] [Algebra K B'] [Algebra K K'] [Algebra K' B']
+theorem isBaseChange_mapAlgHom {K' : Type*} [CommRing K'] [Algebra K K'] [Algebra K' B']
     [IsScalarTower K K' B'] {f : B →ₐ[K] B'} (hf : IsBaseChange K' f.toLinearMap) :
     IsBaseChange K' (mapAlgHom f).toLinearMap := by
+  let P := MvPolynomial (Fin 4) B
+  let P' := MvPolynomial (Fin 4) B'
+  have hmap : (algebraMap P' (ChangeRing B')).comp (MvPolynomial.map (f : B →+* B')) =
+      (map (f : B →+* B')).comp (algebraMap P (ChangeRing B)) :=
+    MvPolynomial.ringHom_ext (fun b ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, map_C, ← algebraMap_eq, ← algebraMap_eq,
+        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, map_algebraMap])
+      fun i ↦ by simp [P, P']
   -- below, `algebraMap B B'` is `f` and `algebraMap (ChangeRing B) (ChangeRing B')` is `map f`, by
   -- definition of `RingHom.toAlgebra`
   let : Algebra B B' := (f : B →+* B').toAlgebra
   let : Algebra (ChangeRing B) (ChangeRing B') := (map (f : B →+* B')).toAlgebra
+  let : Algebra P P' := algebraMvPolynomial
+  have hP : algebraMap P P' = MvPolynomial.map (f : B →+* B') := algebraMap_def
   have : IsScalarTower B (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq'
     ((IsScalarTower.algebraMap_eq B B' (ChangeRing B')).trans (map_comp_algebraMap _).symm)
+  have : IsScalarTower P (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq' <| by
+    rw [IsScalarTower.algebraMap_eq P P' (ChangeRing B'), hP, hmap]
+    rfl
   have : IsScalarTower K B B' := .of_algebraMap_eq' f.comp_algebraMap.symm
   have : IsScalarTower K (ChangeRing B) (ChangeRing B') :=
     .of_algebraMap_eq' (mapAlgHom f).comp_algebraMap.symm
-  have : IsScalarTower K B (ChangeRing B') := .of_algebraMap_eq' (by
-    rw [IsScalarTower.algebraMap_eq B B' (ChangeRing B'), RingHom.comp_assoc,
-      ← IsScalarTower.algebraMap_eq K B B', ← IsScalarTower.algebraMap_eq])
+  -- paste the base changes of `B`, of `B[u, r, s, t]` and of its localization
   have : Algebra.IsPushout K B K' B' := .symm ⟨hf⟩
-  have h : Algebra.IsPushout B B' (ChangeRing B) (ChangeRing B') :=
-    CommRingCat.isPushout_iff_isPushout.mp (isPushout (f : B →+* B'))
-  exact ((Algebra.IsPushout.comp_iff K B K' B').mpr h.symm).symm.out
+  have : IsLocalization (Algebra.algebraMapSubmonoid P' (.powers (X 0 : P))) (ChangeRing B') := by
+    rw [Algebra.algebraMapSubmonoid_powers, hP, map_X]
+    infer_instance
+  have hX : Algebra.IsPushout P (ChangeRing B) P' (ChangeRing B') :=
+    (Algebra.isPushout_of_isLocalization (.powers (X 0)) _ _ _).symm
+  have hB : Algebra.IsPushout B (ChangeRing B) B' (ChangeRing B') :=
+    (Algebra.IsPushout.comp_iff B P B' P').mpr hX
+  exact ((Algebra.IsPushout.comp_iff K B K' B').mpr hB).symm.out
 
 end BaseChange
 

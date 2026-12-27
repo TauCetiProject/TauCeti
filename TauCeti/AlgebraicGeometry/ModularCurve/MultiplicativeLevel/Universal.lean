@@ -252,11 +252,12 @@ theorem map_lift (X : MuMarkedWeierstrassCurve A N) : U.map (hU.lift X : R →+*
 include hU in
 /-- Homomorphisms out of `R` are equal if they carry the universal marked curve to the same
 curve. -/
-theorem algHom_ext {φ ψ : R →ₐ[K] A} (h : U.map (φ : R →+* A) = U.map (ψ : R →+* A)) : φ = ψ :=
-  congrArg CommAlgCat.Hom.hom <| hU.corepresentableBy.homEquiv.injective
-    (a₁ := CommAlgCat.ofHom φ) (a₂ := CommAlgCat.ofHom ψ) <|
-      (hU.corepresentableBy_homEquiv_apply (CommAlgCat.ofHom φ)).trans
-        (h.trans (hU.corepresentableBy_homEquiv_apply (CommAlgCat.ofHom ψ)).symm)
+theorem algHom_ext {φ ψ : R →ₐ[K] A} (h : U.map (φ : R →+* A) = U.map (ψ : R →+* A)) :
+    φ = ψ := by
+  have h' : CommAlgCat.ofHom φ = CommAlgCat.ofHom ψ := hU.corepresentableBy.homEquiv.injective <| by
+    rw [corepresentableBy_homEquiv_apply, corepresentableBy_homEquiv_apply, CommAlgCat.hom_ofHom,
+      CommAlgCat.hom_ofHom, h]
+  simpa only [CommAlgCat.hom_ofHom] using congrArg CommAlgCat.Hom.hom h'
 
 /-- The classifying homomorphism is the only one which carries the universal marked curve to `X`. -/
 theorem eq_lift {X : MuMarkedWeierstrassCurve A N} {φ : R →ₐ[K] A} (h : U.map (φ : R →+* A) = X) :
@@ -271,7 +272,7 @@ theorem lift_map (φ : R →ₐ[K] A) : hU.lift (U.map (φ : R →+* A)) = φ :=
 /-- The universal marked curve is classified by the identity. -/
 @[simp]
 theorem lift_self : hU.lift U = AlgHom.id K R :=
-  (hU.eq_lift U.map_id).symm
+  (hU.eq_lift (by rw [AlgHom.id_toRingHom, map_id])).symm
 
 /-- Classifying homomorphisms commute with base change. -/
 @[simp]
@@ -342,17 +343,20 @@ noncomputable def algEquiv : R ≃ₐ[K] R' :=
 @[simp]
 theorem map_algEquiv : U.map (hU.algEquiv hU' : R →+* R') = U' := by
   have h := hU.corepresentableBy.homEquiv_uniqueUpToIso_hom hU'.corepresentableBy
-  rw [corepresentableBy_homEquiv_apply, corepresentableBy_homEquiv_apply] at h
-  exact h.trans U'.map_id
+  rw [corepresentableBy_homEquiv_apply, corepresentableBy_homEquiv_apply, CommAlgCat.hom_id,
+    AlgHom.id_toRingHom, map_id] at h
+  -- the isomorphism `CommAlgCat.algEquivOfIso i` is `i.hom` as a homomorphism, by definition
+  exact h
 
 /-- The isomorphism `algEquiv` is the classifying homomorphism. -/
 @[simp]
-theorem coe_algEquiv : (hU.algEquiv hU' : R →ₐ[K] R') = hU.lift U' :=
-  hU.eq_lift (hU.map_algEquiv hU')
+theorem toAlgHom_algEquiv : (hU.algEquiv hU' : R →ₐ[K] R') = hU.lift U' :=
+  hU.eq_lift (by rw [AlgEquiv.toAlgHom_toRingHom, map_algEquiv])
 
 /-- An isomorphism of `K`-algebras which carries `U` to `U'` is `algEquiv`. -/
 theorem eq_algEquiv {e : R ≃ₐ[K] R'} (h : U.map (e : R →+* R') = U') : e = hU.algEquiv hU' :=
-  AlgEquiv.coe_toAlgHom_injective ((hU.eq_lift h).trans (hU.coe_algEquiv hU').symm)
+  AlgEquiv.coe_toAlgHom_injective <| by
+    rw [toAlgHom_algEquiv, hU.eq_lift (φ := (e : R →ₐ[K] R')) (by rw [AlgEquiv.toAlgHom_toRingHom, h])]
 
 /-- The inverse of `algEquiv` is `algEquiv` with the two universal marked curves exchanged. -/
 @[simp]
@@ -398,7 +402,7 @@ theorem coaction_baseChange (K' : Type u) [CommRing K'] [Algebra K K'] (r : R) :
   rw [map_map] at h
   refine h.trans ?_
   rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, map_map,
-    ChangeRing.coe_mapAlgHom, ChangeRing.universalChange_map_map, ChangeRing.map_comp_algebraMap]
+    ChangeRing.toRingHom_mapAlgHom, ChangeRing.universalChange_map_map, ChangeRing.map_comp_algebraMap]
 
 end IsUniversal
 
