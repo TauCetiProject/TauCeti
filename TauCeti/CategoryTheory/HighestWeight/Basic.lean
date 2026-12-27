@@ -58,6 +58,8 @@ for all `ν ∈ S`, for example zero, and `Ext¹(M, ∇(λ))` if `Ext¹(Δ(ν), 
 * `TauCeti.HighestWeightSystem.exists_hom_simple_ne_zero`: a nonzero map to an object with labels in
   `S` gives a nonzero map to some `L(ν)` with `ν ∈ S`.
 * `TauCeti.HighestWeightSystem.endSimpleEquiv`: `End(L(λ)) ≃ Hom(Δ(λ), ∇(λ))`.
+* `TauCeti.HighestWeightSystem.ext_simple_eq_zero`: `Ext¹(M, L(ν)) = 0` if `Ext¹(M, ∇(ν)) = 0`
+  and `M` has no nonzero maps to `L(κ)` for `κ < ν`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_standard_simple_ne_zero`: `Ext¹(Δ(λ), L(μ)) ≠ 0` implies
   `λ < μ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_simple_costandard_ne_zero`: `Ext¹(L(λ), ∇(μ)) ≠ 0` implies
@@ -219,13 +221,10 @@ theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f
 /-- If `Δ(λ)` has a nonzero map to `M`, then `λ` is among the labels of `M`. -/
 theorem mem_of_standard_hom_ne_zero (hM : H.HasLabelsIn S M) {f : H.standard lam ⟶ M}
     (hf : f ≠ 0) : lam ∈ S := by
-  by_contra hlam
-  refine hf (hM.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
-  by_contra hg
-  obtain ⟨i⟩ := ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr
-    ⟨g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
-  exact hlam (H.eq_of_iso i ▸ hnu)
+  obtain ⟨nu, hnu, g, hg⟩ := H.exists_hom_simple_ne_zero hM hf
+  obtain ⟨i⟩ :=
+    ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr ⟨g, hg⟩
+  exact H.eq_of_iso i ▸ hnu
 
 /-- The object `L(λ)` has a finite filtration with factors `L(ν)`, `ν ∈ S`, exactly when `λ ∈ S`. -/
 @[simp]
@@ -349,17 +348,34 @@ section Ext
 
 variable [HasExt.{t} C]
 
+/-- If `Ext¹(M, ∇(ν)) = 0` and `M` has no nonzero maps to `L(κ)` for `κ < ν`, then
+`Ext¹(M, L(ν)) = 0`. -/
+theorem ext_simple_eq_zero {nu : Λ}
+    (h : ∀ x : Ext.{t} M (H.costandard nu) 1, x = 0)
+    (hlt : ∀ kap < nu, ∀ f : M ⟶ H.simple kap, f = 0) (x : Ext.{t} M (H.simple nu) 1) :
+    x = 0 := by
+  -- The complex `cokernelSequence (H.socle nu)` is this one, by definition.
+  have hS : (ShortComplex.mk (H.socle nu) (cokernel.π _) (cokernel.condition _)).ShortExact :=
+    cokernelSequence_shortExact _
+  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hS x (h _) (zero_add 1)
+  obtain ⟨f, rfl⟩ := Ext.homEquiv₀.symm.surjective y
+  have hf : f = 0 := by
+    by_contra hf
+    obtain ⟨kap, hkap, g, hg⟩ := H.exists_hom_simple_ne_zero (H.hasFiniteFlag_cokernel_socle nu) hf
+    exact hg (hlt kap hkap g)
+  subst hf
+  simp
+
 /-- If `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(Δ(λ), L(μ)) ≠ 0` implies `λ < μ`. -/
 theorem lt_of_ext_standard_simple_ne_zero
     (h : ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 1, x = 0)
     {x : Ext.{t} (H.standard lam) (H.simple mu) 1} (hx : x ≠ 0) : lam < mu := by
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _
-    (S := .mk _ _ (cokernel.condition (H.socle mu))) (cokernelSequence_shortExact _) x (h _)
-    (zero_add 1)
-  obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective _ _).surjective y
-  refine H.mem_of_standard_hom_ne_zero (H.hasFiniteFlag_cokernel_socle mu) (f := f) ?_
-  rintro rfl
-  simp at hx
+  by_contra hlt
+  refine hx (H.ext_simple_eq_zero h (fun kap hkap f => ?_) x)
+  by_contra hf
+  have hlam : lam = kap :=
+    H.mem_of_standard_hom_ne_zero (H.hasLabelsIn_simple (Set.mem_singleton kap)) hf
+  exact hlt (hlam ▸ hkap)
 
 /-- If `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(L(λ), ∇(μ)) ≠ 0` implies `μ < λ`. -/
 theorem lt_of_ext_simple_costandard_ne_zero

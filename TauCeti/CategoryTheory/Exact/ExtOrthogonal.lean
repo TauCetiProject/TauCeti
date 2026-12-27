@@ -384,7 +384,8 @@ last term in degree `n + 1` implies left orthogonality of the first term in degr
 theorem extLeftOrthogonal_prop_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     {n : ℕ} (h₂ : P.extLeftOrthogonal n S.X₂) (h₃ : P.extLeftOrthogonal (n + 1) S.X₃) :
     P.extLeftOrthogonal n S.X₁ :=
-  fun _ hY ↦ hS.ext_X₁_eq_zero (h₂ hY) (h₃ hY)
+  extLeftOrthogonal_iff.mpr fun _ hY ↦
+    hS.ext_X₁_eq_zero (extLeftOrthogonal_iff.mp h₂ hY) (extLeftOrthogonal_iff.mp h₃ hY)
 
 variable {P} in
 /-- In a short exact sequence, right orthogonality of the middle term in degree `n` and of the

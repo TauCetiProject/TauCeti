@@ -69,6 +69,7 @@ theorem eq_zero_of_forall_exists_epi
     (x : Ext.{w} X Y (n + 1)) : x = 0 := by
   obtain ⟨E, p, _, hx⟩ := exists_epi_mk₀_comp_eq_zero x
   obtain ⟨P, q, _, hK⟩ := h E p
+  -- The complex `kernelSequence (q ≫ p)` is this one, by definition.
   have hS : (ShortComplex.mk (kernel.ι (q ≫ p)) (q ≫ p) (kernel.condition _)).ShortExact :=
     TauCeti.kernelSequence_shortExact _
   have hx' : (Ext.mk₀ (q ≫ p)).comp x (zero_add _) = 0 := by

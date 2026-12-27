@@ -69,7 +69,8 @@ theorem _root_.TauCeti.ExactStructure.hasFiniteFlag.exists_finite_labels {S : Se
   obtain ⟨l, hl⟩ := F.exists_labeling
   let a : Fin n → ι := fun i ↦ l i
   refine ⟨Set.range a, Set.range_subset_iff.mpr fun i ↦ (l i).property, Set.finite_range a, ?_⟩
-  have ha : F.IsLabeling (fun j : Set.range a ↦ Θ j) (Set.rangeFactorization a) := hl
+  have ha : F.IsLabeling (fun j : Set.range a ↦ Θ j) (Set.rangeFactorization a) := by
+    simpa only [isLabeling_iff, Set.rangeFactorization, a] using hl
   exact ha.hasFiniteFlag
 
 section

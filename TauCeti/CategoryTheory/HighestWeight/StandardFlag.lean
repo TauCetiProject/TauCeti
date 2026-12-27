@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.HighestWeight.Basic
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Efface
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
-import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 /-!
 # Donkin's criterion for filtrations by standard objects
@@ -67,6 +65,7 @@ abbrev HasStandardFlag : ObjectProperty C :=
 /-! ### Labels of filtered objects -/
 
 /-- The standard object `Δ(λ)` has a finite filtration with factors `Δ(ν)`. -/
+@[simp]
 theorem hasStandardFlag_standard (lam : Λ) : H.HasStandardFlag (H.standard lam) :=
   ExactStructure.hasFiniteFlag.of_label _ H.standard lam
 
@@ -81,23 +80,6 @@ variable [HasExt.{t} C]
 
 /-! ### Donkin's criterion -/
 
-/-- If `Ext¹(M, ∇(ν)) = 0` and `M` has no nonzero maps to `L(κ)` for `κ < ν`, then
-`Ext¹(M, L(ν)) = 0`. -/
-private theorem ext_simple_eq_zero {nu : Λ}
-    (h : ∀ x : Ext.{t} M (H.costandard nu) 1, x = 0)
-    (hlt : ∀ kap < nu, ∀ f : M ⟶ H.simple kap, f = 0) (x : Ext.{t} M (H.simple nu) 1) :
-    x = 0 := by
-  have hS : (ShortComplex.mk (H.socle nu) (cokernel.π _) (cokernel.condition _)).ShortExact :=
-    cokernelSequence_shortExact _
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hS x (h _) (zero_add 1)
-  obtain ⟨f, rfl⟩ := Ext.homEquiv₀.symm.surjective y
-  have hf : f = 0 := by
-    by_contra hf
-    obtain ⟨kap, hkap, g, hg⟩ := H.exists_hom_simple_ne_zero (H.hasFiniteFlag_cokernel_socle nu) hf
-    exact hg (hlt kap hkap g)
-  subst hf
-  simp
-
 /-- If `λ` is minimal among the labels `ν` with `Hom(M, L(ν)) ≠ 0`, and `Ext¹(M, ∇(ν)) = 0` for
 all `ν`, then `M` has an epimorphism onto `Δ(λ)`. -/
 private theorem exists_epi_standard (h : ∀ nu, ∀ x : Ext.{t} M (H.costandard nu) 1, x = 0)
@@ -111,6 +93,7 @@ private theorem exists_epi_standard (h : ∀ nu, ∀ x : Ext.{t} M (H.costandard
     obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff H.simple).mp hY
     exact ext_eq_zero_of_iso_right e
       (H.ext_simple_eq_zero (h nu) fun kap hkap => hlt kap (hkap.trans hnu))
+  -- The complex `kernelSequence (H.head lam)` is this one, by definition.
   have hS : (ShortComplex.mk (kernel.ι (H.head lam)) (H.head lam)
       (kernel.condition _)).ShortExact := kernelSequence_shortExact _
   obtain ⟨q, hq : q ≫ H.head lam = p⟩ := (hS.mk₀_comp_extClass_eq_zero_iff p).mp (hrad _)
@@ -159,6 +142,7 @@ theorem hasStandardFlag_of_ext_eq_zero
     have hmn : m < n := by
       have : n = m + d := by exact_mod_cast hlen
       lia
+    -- The first object of `kernelSequence q` is `kernel q`, by definition.
     exact (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
       (ExactStructure.abelian_conflation_of_epi q)
       (ih m hmn hK (fun mu => (kernelSequence_shortExact q).ext_X₁_eq_zero (h mu) (h₂ lam mu)) hm)
@@ -190,6 +174,7 @@ theorem HasStandardFlag.kernel
     (h₂ : ∀ lam mu, ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 2, x = 0)
     (hM : H.HasStandardFlag M) (hN : H.HasStandardFlag N) (q : M ⟶ N) [Epi q] :
     H.HasStandardFlag (kernel q) :=
+  -- The first object of `kernelSequence q` is `kernel q`, by definition.
   H.hasStandardFlag_of_ext_eq_zero h₂
     (H.hasLabelsIn_of_mono (HasStandardFlag.hasLabelsIn H hM) (kernel.ι q))
     fun mu => (kernelSequence_shortExact q).ext_X₁_eq_zero
