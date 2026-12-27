@@ -32,7 +32,7 @@ variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Finite
 
 /-- A cocharacter of a connected affine group is central if its value at a unit of infinite
 order fixes every vector in the adjoint representation. -/
-theorem isCentralPoint_of_basePointsAdjointLieEquiv_eq_self
+theorem isCentralPoint_of_forall_basePointsAdjointLieEquiv_eq_self
     (l : H →ₐc[k] LaurentPolynomial k) (t : kˣ)
     (ht : Function.Injective fun n : ℤ ↦ t ^ n)
     (h : ∀ x, Derivation.basePointsAdjointLieEquiv (Cocharacter.pointsHom k l t) x = x) :
