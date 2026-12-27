@@ -29,9 +29,10 @@ result for continuous sections.
 
 ## References
 
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459][fargues-scholze2021], proof of Lemma VII.1.7
-* [A. M. Gleason, *Projective topological spaces*][gleason1958], Lemma 2.2 and
+* L. Fargues, P. Scholze,
+  [*Geometrization of the local Langlands correspondence*](https://arxiv.org/abs/2102.13459),
+  proof of Lemma VII.1.7
+* A. M. Gleason, *Projective topological spaces*, Illinois J. Math. 2 (1958), 482–489, Lemma 2.2 and
   Theorem 2.5
 -/
 
@@ -88,9 +89,8 @@ theorem exists_continuous_rightInverse {S : Type u} {E : Type v} [TopologicalSpa
     [CompactSpace S] [T2Space S] [ExtremallyDisconnected S] [TopologicalSpace E] [CompactSpace E]
     [T2Space E] {p : E → S} (hp : Continuous p) (hs : p.Surjective) :
     ∃ s : S → E, Continuous s ∧ ∀ x, p (s x) = x := by
-  have : ExtremallyDisconnected (ULift.{v} S) := ⟨fun U hU ↦ by
-    rw [← Homeomorph.ulift.symm.isOpen_preimage, Homeomorph.preimage_closure]
-    exact ExtremallyDisconnected.open_closure _ (hU.preimage Homeomorph.ulift.symm.continuous)⟩
+  have : ExtremallyDisconnected (ULift.{v} S) :=
+    extremallyDisconnected_of_homeo Homeomorph.ulift.symm
   obtain ⟨h, hh, hph⟩ := CompactT2.ExtremallyDisconnected.projective (A := ULift.{v} S)
     (Y := ULift.{u} E) (Z := ULift.{v} S) continuous_id
     (g := fun e ↦ ULift.up (p e.down)) (by fun_prop)

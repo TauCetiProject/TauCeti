@@ -32,11 +32,11 @@ sheaf of abelian groups on `S`, and it is already injective as a presheaf.
 
 ## References
 
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459][fargues-scholze2021], Lemma VII.1.7, for `A = ℝ/ℤ`. The source extends a map of
-  sheaves by Zorn's lemma; here all sections are extended at once, because `S` is projective among
-  compact Hausdorff spaces.
-* [A. M. Gleason, *Projective topological spaces*][gleason1958], Theorem 2.5
+* L. Fargues, P. Scholze,
+  [*Geometrization of the local Langlands correspondence*](https://arxiv.org/abs/2102.13459),
+  Lemma VII.1.7, for `A = ℝ/ℤ`. The source extends a map of sheaves by Zorn's lemma; here all
+  sections are extended at once, because `S` is projective among compact Hausdorff spaces.
+* A. M. Gleason, *Projective topological spaces*, Illinois J. Math. 2 (1958), 482–489, Theorem 2.5
 -/
 
 public section
@@ -108,11 +108,11 @@ private theorem exists_forall_apply_eq [IsDivisibleBy A ℤ] {R : Opens S → Ad
   let E : Set (S × (M → A)) := {p | (∀ m n, p.2 (m + n) = p.2 m + p.2 n) ∧
     ∀ W (r : R W), p.1 ∈ closure (W : Set S) → p.2 r = g W r p.1}
   have hE : IsClosed E := by
-    simp only [E, ofPred_and, ofPred_forall]
-    refine (isClosed_iInter fun m ↦ isClosed_iInter fun n ↦
-      isClosed_eq (by fun_prop) (by fun_prop)).inter
-      (isClosed_iInter fun W ↦ isClosed_iInter fun r ↦ isClosed_imp ?_
-        (isClosed_eq (by fun_prop) (by fun_prop)))
+    simp only [E, ofPred_and]
+    refine ((isClosed_setOfPred_map_add M A).preimage continuous_snd).inter ?_
+    simp only [ofPred_forall]
+    refine isClosed_iInter fun W ↦ isClosed_iInter fun r ↦ isClosed_imp ?_
+      (isClosed_eq (by fun_prop) (by fun_prop))
     exact (ExtremallyDisconnected.open_closure _ W.isOpen).preimage continuous_fst
   have : CompactSpace E := isCompact_iff_compactSpace.mp hE.isCompact
   have hsurj : Function.Surjective fun p : E ↦ p.val.1 := fun x ↦ by
@@ -160,8 +160,8 @@ private theorem sumRestrict_of {W U : Opens S} (h : W ≤ U) (s : G.obj (op U)) 
 open scoped Classical in
 private theorem sumRestrict_of_self {W : Opens S} (s : G.obj (op W)) :
     sumRestrict G W (DirectSum.of (fun U : Opens S ↦ G.obj (op U)) W s) = s := by
-  rw [sumRestrict_of G le_rfl, Subsingleton.elim (homOfLE (le_refl W)) (𝟙 W), op_id, G.map_id]
-  rfl
+  rw [sumRestrict_of G le_rfl, Subsingleton.elim (homOfLE (le_refl W)) (𝟙 W), op_id, G.map_id,
+    ConcreteCategory.id_apply]
 
 private theorem sumRestrict_of_le {V W : Opens S} (h : V ≤ W)
     {r : ⨁ U : Opens S, G.obj (op U)} (hr : ∀ U, ¬ W ≤ U → r U = 0) :
@@ -172,8 +172,7 @@ private theorem sumRestrict_of_le {V W : Opens S} (h : V ≤ W)
   refine Finset.sum_congr rfl fun U hU ↦ ?_
   have hW : W ≤ U := by_contra fun hW ↦ DFinsupp.mem_support_iff.mp hU (hr U hW)
   rw [sumRestrict_of G hW, sumRestrict_of G (h.trans hW), ← ConcreteCategory.comp_apply,
-    ← G.map_comp]
-  rfl
+    ← G.map_comp, ← op_comp, homOfLE_comp]
 
 end Relations
 
@@ -223,7 +222,8 @@ private theorem exists_directSum_hom {F G : S.Presheaf AddCommGrpCat.{max u v}} 
     congrArg (g.app (op W)) (hf W ((hy W r).trans hz.symm))
   obtain ⟨a, ha⟩ := exists_forall_apply_eq hR Φ fun {V W} h r x ↦ by
     rw [hΦ _ _ (hres h r _ (hy W r)), hΦ r _ (hy W r)]
-    exact DFunLike.congr_fun (F := C(V, A)) (NatTrans.naturality_apply g (homOfLE h).op _) x
+    exact DFunLike.congr_fun (F := C(V, A)) ((NatTrans.naturality_apply g (homOfLE h).op _).trans
+      (continuousMapAddCommGrpPresheaf_map_apply (homOfLE h).op (g.app (op W) (y W r)))) x
   let ι (U : Opens S) := DirectSum.of (fun U : Opens S ↦ G.obj (op U)) U
   have hι {U : Opens S} (s : G.obj (op U)) {V : Opens S} (h : V ≤ U) (W) (hW : ¬ V ≤ W) :
       ι U s W = 0 := DirectSum.of_eq_of_ne _ _ _ fun e ↦ hW (e ▸ h)
@@ -254,6 +254,8 @@ instance injective_continuousMapAddCommGrpPresheaf :
                   (a.comp (DirectSum.of (fun U : Opens S ↦ G.obj (op U)) U.unop)))
               naturality U V i := ?_ }, ?_⟩
     · ext s
+      refine Eq.trans ?_ (continuousMapAddCommGrpPresheaf_map_apply i _).symm
+      -- both sides are now restrictions of the maps `a (of U s)`; compare them at each point
       exact ContinuousMap.ext fun x ↦ hres i.unop.le s x
     · ext U s
       exact haf U.unop s
