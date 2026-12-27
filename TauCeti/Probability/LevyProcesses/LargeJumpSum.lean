@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.NNReal
+public import TauCeti.Probability.InfinitelyDivisible.Poisson
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
@@ -13,6 +14,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Probability.PointProcess.Poisson.CharacteristicFunctional
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -62,6 +64,9 @@ Since every Lévy measure gives finite mass to `{r | 1 < |r|}`
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod`: the sum of `f`
   over the marks in `B` is a Lévy process.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_largeJumpSum`: `L` is a Lévy process.
+* `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_setIntegral_Ioc_prod` and
+  `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_largeJumpSum`: the laws of these
+  processes at time `t` are compound Poisson, with their Lévy–Khintchine triplets.
 
 ## References
 
@@ -250,6 +255,26 @@ theorem IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod
   tendstoInMeasure := hN.tendstoInMeasure_setIntegral_Ioc_prod hf hB hν
   ae_isCadlag := hN.ae_isCadlag_setIntegral_Ioc_prod hf hB hν
 
+/-- **The law of the sum of a function of the marks is compound Poisson.** For a Poisson random
+measure `N` on `ℝ≥0 × M` of intensity `ds ⊗ ν`, a measurable set `B` with `ν B < ∞` and a
+measurable `f : M → ℝ`, the law of `∫_{(0,t] × B} f(z) N(ds, dz)` has `t` times the compound Poisson
+triplet whose jump measure is the image of `ν|_B` under `f`. -/
+theorem IsPoissonRandomMeasure.hasLevyTriplet_map_setIntegral_Ioc_prod
+    [IsFiniteMeasure (ν.restrict B)] (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hf : Measurable f) (hB : MeasurableSet B) (t : ℝ≥0) :
+    HasLevyTriplet (P.map fun ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω)
+      (t • LevyTriplet.compoundPoisson ((ν.restrict B).map f)) := hasLevyTriplet_iff.2 fun u ↦ by
+  have hν : nnvolume.prod ν (Ioc 0 t ×ˢ B) < ∞ := by
+    rw [Measure.nnvolume_prod_Ioc]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top (isFiniteMeasure_restrict.1 ‹_›).lt_top
+  rw [hN.charFun_map_setIntegral (f := fun p ↦ f p.2)
+      (hf.comp measurable_snd).aestronglyMeasurable (measurableSet_Ioc.prod hB) hν,
+    LevyTriplet.exponent_smul, LevyTriplet.exponent_compoundPoisson,
+    integral_map hf.aemeasurable (by fun_prop), Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν
+    (fun z ↦ Complex.exp ((u * f z : ℝ) * Complex.I) - 1), tsub_zero, Complex.real_smul]
+  push_cast
+  rfl
+
 end Marks
 
 /-- **The large-jump sum is a Lévy process.** For a Poisson random measure `N` on `ℝ≥0 × ℝ` of
@@ -260,5 +285,16 @@ theorem IsPoissonRandomMeasure.isLevyProcess_largeJumpSum {N : Ω → Measure (�
     (hν : ν {r : ℝ | 1 < |r|} < ∞) :
     IsLevyProcess (largeJumpSum N) P :=
   hN.isLevyProcess_setIntegral_Ioc_prod measurable_id measurableSet_one_lt_abs hν
+
+/-- **The law of the large-jump sum is compound Poisson.** For a Poisson random measure `N` on
+`ℝ≥0 × ℝ` of intensity `ds ⊗ ν` with `ν {r | 1 < |r|} < ∞`, the law of `L_t` has `t` times the
+compound Poisson triplet with jump measure the restriction of `ν` to `{r | 1 < |r|}`. -/
+theorem IsPoissonRandomMeasure.hasLevyTriplet_map_largeJumpSum {N : Ω → Measure (ℝ≥0 × ℝ)}
+    {ν : Measure ℝ} [SFinite ν] [IsFiniteMeasure (ν.restrict {r : ℝ | 1 < |r|})]
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (t : ℝ≥0) :
+    HasLevyTriplet (P.map (largeJumpSum N t))
+      (t • LevyTriplet.compoundPoisson (ν.restrict {r : ℝ | 1 < |r|})) := by
+  simpa only [Measure.map_id, id_eq, ← largeJumpSum_def] using
+    hN.hasLevyTriplet_map_setIntegral_Ioc_prod measurable_id measurableSet_one_lt_abs t
 
 end TauCeti.Probability
