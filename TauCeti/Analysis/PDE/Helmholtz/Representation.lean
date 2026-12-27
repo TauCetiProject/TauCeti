@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Helmholtz.Kernel
 public import TauCeti.Analysis.PDE.Helmholtz.Radiation
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.InnerProductSpace.Laplacian.GreenShell
 import TauCeti.Analysis.PDE.Helmholtz.Distribution
 import TauCeti.Analysis.PDE.Helmholtz.Infinity
 
@@ -33,10 +31,10 @@ Since `−DΦ_k(x − y) n(y)` is the derivative of `y ↦ Φ_k(x − y)` along 
 representation `u(x) = ∫ (u ∂_n Φ_k(x − ·) − ∂_n u Φ_k(x − ·)) ds` for the exterior of the sphere.
 It recovers `u` outside a sphere from its values and normal derivatives on that sphere. In
 particular a radiating solution on the whole space is zero
-(`TauCeti.IsHelmholtzOn.eq_zero_of_isRadiating`). Inserting the far-field asymptotics of the kernel
-(`TauCeti.isBigO_helmholtzKernel_sub_sub_farFieldConst_mul`) into the formula gives the far-field
-pattern of `u`, and expanding the kernel by addition theorems gives the expansion of `u` in
-spherical waves.
+(`TauCeti.IsHelmholtzOn.eq_zero_of_isRadiating`). Combined with far-field asymptotics of `Φ_k` and
+of its derivative, the formula is the route to the far-field pattern of `u`; combined with
+addition theorems for the kernel, it is the route to an expansion of `u` in spherical waves.
+Neither is proved here.
 
 ## The argument
 
@@ -46,7 +44,7 @@ supported `C²` function with `φ(x) = u(x)`. Since `Φ_k(· − x)` is a fundam
 `−(Δ + k²)` (`TauCeti.integral_helmholtzKernel_sub_mul_helmholtz`),
 `−u(x) = ∫ Φ_k(y − x) (Δφ + k²φ)(y) dy`. The integrand vanishes off the two shells where `χ` is not
 locally constant. On each of them Green's second identity
-(`TauCeti.setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian`) leaves only the flux
+(`TauCeti.setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz`) leaves only the flux
 `∫ (Φ_k(· − x) ∂_r u − u ∂_r Φ_k(· − x)) ds` through the bounding sphere on which `χ = 1`. Hence
 `−u(x)` is the flux through `|y| = r` minus the flux through `|y| = |x| + 1`. The latter vanishes,
 because `u` and `Φ_k(· − x)` are both radiating solutions on `|y| > |x|`
@@ -72,16 +70,6 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {k R₀ r : ℝ} {u : V → ℂ}
 
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The derivative in `y` of the kernel `Φ_k(y − x)` is `−DΦ_k(x − y)`, since `Φ_k` is even. -/
-private theorem fderiv_helmholtzKernel_sub_apply (x y v : V) :
-    fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y v =
-      -fderiv ℝ (helmholtzKernel V k) (x - y) v := by
-  have h := fderiv_comp_neg (𝕜 := ℝ) (helmholtzKernel V k) (x - y)
-  simp only [helmholtzKernel_neg, neg_sub] at h
-  rw [fderiv_comp_sub, h]
-  simp
-
 /-- The flux `∫_{|y| = s} (K ∂_r φ − φ ∂_r K)` of the kernel `K = Φ_k(· − x)` with pole `x` and of
 `φ` through the sphere of radius `s`, against the surface measure. -/
 private noncomputable def kernelFlux (k : ℝ) (x : V) (φ : V → ℂ) (s : ℝ) : ℂ :=
@@ -106,25 +94,15 @@ private theorem kernelFlux_radius_zero (x : V) (φ : V → ℂ) : kernelFlux k x
     rw [sphere_zero, mem_singleton_iff] at hy
     simp [hy]
 
-/-- Green's second identity for the kernel `Φ_k(· − x)` and a function `φ` that is `C²` on a closed
-shell `s₁ ≤ |y| ≤ s₂` not containing the pole `x`. -/
-private theorem setIntegral_shell_eq_kernelFlux_sub (hk : 0 < k) {x : V} {φ : V → ℂ}
-    {s₁ s₂ : ℝ} (hs₁ : 0 ≤ s₁) (hs : s₁ ≤ s₂) (hx : x ∉ closedBall (0 : V) s₂ \ ball 0 s₁)
-    (hφ : ∀ y ∈ closedBall (0 : V) s₂ \ ball 0 s₁, ContDiffAt ℝ 2 φ y) :
-    ∫ y in ball (0 : V) s₂ \ closedBall 0 s₁,
-        helmholtzKernel V k (y - x) * (Δ φ y + (k : ℂ) ^ 2 * φ y) =
-      kernelFlux k x φ s₂ - kernelFlux k x φ s₁ := by
-  have hK := isHelmholtzOn_helmholtzKernel_sub hk x
-  have hne {y : V} (hy : y ∈ closedBall (0 : V) s₂ \ ball 0 s₁) : y ≠ x :=
-    fun h ↦ hx (h ▸ hy)
-  have h := setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian (c := (0 : V))
-    (u := fun y ↦ helmholtzKernel V k (y - x)) (w := φ) hs₁ hs
-    (fun y hy ↦ hK.contDiffAt isOpen_compl_singleton (hne hy)) hφ
-  simp only [sub_zero] at h
-  rw [kernelFlux, kernelFlux, ← h]
-  refine setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun y hy ↦ ?_
-  have hy' : y ≠ x := hne ⟨ball_subset_closedBall hy.1, fun h' ↦ hy.2 (ball_subset_closedBall h')⟩
-  simp only [hK.laplacian y hy']
+omit [FiniteDimensional ℝ V] in
+/-- For `s > 0`, the flux is minus the integral of Green's representation formula against the
+boundary measure of the ball of radius `s`, since `D_y Φ_k(y − x) = −DΦ_k(x − y)`. -/
+private theorem kernelFlux_eq_neg_integral {x : V} {s : ℝ} (hs : 0 < s) (φ : V → ℂ) :
+    kernelFlux k x φ s = -∫ y, (-(φ y * fderiv ℝ (helmholtzKernel V k) (x - y) (‖y‖⁻¹ • y)) -
+      fderiv ℝ φ y (‖y‖⁻¹ • y) * helmholtzKernel V k (x - y)) ∂boundaryMeasure (ball 0 s) := by
+  rw [kernelFlux, boundaryMeasure_ball _ hs.ne', ← integral_neg]
+  refine setIntegral_congr_fun isClosed_sphere.measurableSet fun y _ ↦ ?_
+  simp only [fderiv_helmholtzKernel_sub_apply, ← neg_sub x y, helmholtzKernel_neg]
   ring
 
 /-- Let `φ` be a compactly supported `C²` function, and `ρ ≤ r < |x| < s ≤ S`. If `Δφ + k²φ`
@@ -137,6 +115,7 @@ private theorem neg_eq_kernelFlux_add (hd : 2 ≤ finrank ℝ V) (hk : 0 < k) {x
       Δ φ y + (k : ℂ) ^ 2 * φ y = 0) :
     -φ x = (kernelFlux k x φ r - kernelFlux k x φ ρ) +
       (kernelFlux k x φ S - kernelFlux k x φ s) := by
+  unfold kernelFlux
   set F : V → ℂ := fun y ↦ helmholtzKernel V k (y - x) * (Δ φ y + (k : ℂ) ^ 2 * φ y)
   have hF {a b : ℝ} (hx : x ∉ closedBall (0 : V) b \ ball 0 a) :
       IntegrableOn F (ball 0 b \ closedBall 0 a) := by
@@ -154,9 +133,10 @@ private theorem neg_eq_kernelFlux_add (hd : 2 ≤ finrank ℝ V) (hk : 0 < k) {x
   rw [← integral_helmholtzKernel_sub_mul_helmholtz hd hk hφ hc x,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by simp [hz y hy],
     setIntegral_union hdisj (measurableSet_ball.diff measurableSet_closedBall) (hF hxi) (hF hxo),
-    setIntegral_shell_eq_kernelFlux_sub hk hρ hρr hxi fun y _ ↦ hφ.contDiffAt,
-    setIntegral_shell_eq_kernelFlux_sub hk (hρ.trans (hρr.trans (hrx.trans hxs).le)) hsS hxo
-      fun y _ ↦ hφ.contDiffAt]
+    setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz hk hρ hρr hxi
+      fun y _ ↦ hφ.contDiffAt,
+    setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz hk
+      (hρ.trans (hρr.trans (hrx.trans hxs).le)) hsS hxo fun y _ ↦ hφ.contDiffAt]
 
 omit [MeasurableSpace V] [BorelSpace V] in
 /-- Cutting off a solution outside a ball: for `max R₀ 0 < a < b < c < e` there is a compactly
@@ -199,6 +179,27 @@ private theorem IsHelmholtzOn.exists_cutoff (hu : IsHelmholtzOn k u {y | R₀ < 
   · exact (Complex.ofRealCLM.contDiff.comp (fo.contDiff.sub fi.contDiff)).contDiffAt.mul
       (hu.contDiffAt hU (hR₀a.trans_le hy))
 
+/-- **Green's formula inside a sphere.** Let `k > 0` and let `u` be a radiating solution of the
+Helmholtz equation on `|y| > R₀`. For `R₀ < r` and `|x| < r`,
+`∫_{|y| = r} (−u(y) DΦ_k(x − y) n(y) − ∂_r u(y) Φ_k(x − y)) ds(y) = 0`, with `n(y) = y/|y|`: the
+integral of `TauCeti.IsHelmholtzOn.eq_integral_sphere_helmholtzKernel` vanishes inside the
+sphere. -/
+theorem IsHelmholtzOn.integral_sphere_helmholtzKernel_eq_zero (hk : 0 < k)
+    (hu : IsHelmholtzOn k u {y | R₀ < ‖y‖}) (hrad : IsRadiating k u) (hr : R₀ < r) {x : V}
+    (hx : ‖x‖ < r) :
+    ∫ y, (-(u y * fderiv ℝ (helmholtzKernel V k) (x - y) (‖y‖⁻¹ • y)) -
+      fderiv ℝ u y (‖y‖⁻¹ • y) * helmholtzKernel V k (x - y)) ∂boundaryMeasure (ball 0 r) = 0 := by
+  have hK := (isHelmholtzOn_helmholtzKernel_sub hk x).mono (W := {y : V | max R₀ ‖x‖ < ‖y‖})
+    fun y (hy : max R₀ ‖x‖ < ‖y‖) (h : y = x) ↦ by
+      subst h
+      exact lt_irrefl _ ((le_max_right _ _).trans_lt hy)
+  rw [← (hu.mono (W := {y : V | max R₀ ‖x‖ < ‖y‖}) fun y (hy : max R₀ ‖x‖ < ‖y‖) ↦
+    (le_max_left _ _).trans_lt hy).integral_mul_radialDeriv_sub_mul_radialDeriv_eq_zero hK hrad
+      (isRadiating_helmholtzKernel_sub hk x) hk.ne' (max_lt hr hx)]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [fderiv_helmholtzKernel_sub_apply, ← neg_sub x y, helmholtzKernel_neg]
+  ring
+
 /-- Green's representation formula as an identity of fluxes: for `max R₀ 0 < r < |x|`, `−u(x)` is
 the flux of `Φ_k(· − x)` and `u` through the sphere of radius `r`. -/
 private theorem neg_eq_kernelFlux (hd : 2 ≤ finrank ℝ V) (hk : 0 < k)
@@ -239,17 +240,9 @@ private theorem neg_eq_kernelFlux (hd : 2 ≤ finrank ℝ V) (hk : 0 < k)
     kernelFlux_congr (s := ‖x‖ + 1) fun y hy ↦ h1 y (by rw [hsph hy]; linarith)
       (by rw [hsph hy]; linarith), kernelFlux_zero, kernelFlux_zero] at hcore
   -- The flux through `|y| = |x| + 1` vanishes, since `u` and `Φ_k(· − x)` both radiate.
-  have hK := (isHelmholtzOn_helmholtzKernel_sub hk x).mono (W := {y : V | max R₀ ‖x‖ < ‖y‖})
-    fun y (hy : max R₀ ‖x‖ < ‖y‖) (h : y = x) ↦ by
-      subst h
-      exact lt_irrefl _ ((le_max_right _ _).trans_lt hy)
-  have hflux := hK.integral_mul_radialDeriv_sub_mul_radialDeriv_eq_zero
-    (hu.mono (W := {y : V | max R₀ ‖x‖ < ‖y‖}) fun y (hy : max R₀ ‖x‖ < ‖y‖) ↦
-      (le_max_left _ _).trans_lt hy)
-    (isRadiating_helmholtzKernel_sub hk x) hrad hk.ne' (max_lt (by linarith) (lt_add_one ‖x‖))
-  rw [boundaryMeasure_ball _ (by positivity : ‖x‖ + 1 ≠ 0)] at hflux
-  have hflux' : kernelFlux k x u (‖x‖ + 1) = 0 := hflux
-  rw [hcore, hflux']
+  rw [kernelFlux_eq_neg_integral (by positivity : 0 < ‖x‖ + 1),
+    hu.integral_sphere_helmholtzKernel_eq_zero hk hrad (by linarith) (lt_add_one ‖x‖)] at hcore
+  rw [hcore]
   ring
 
 /-- **A radiating solution on the whole space is zero.** If `d ≥ 2`, `k > 0`, and `u` solves the
@@ -264,12 +257,12 @@ theorem IsHelmholtzOn.eq_zero_of_isRadiating (hd : 2 ≤ finrank ℝ V) (hk : 0 
     (by linarith [half_pos hx']) (half_pos hx') (half_lt_self hx')
   -- The flux through `|y| = |x|/2` vanishes: on that ball `u` and `Φ_k(· − x)` both solve the
   -- equation, so Green's identity has no volume term.
-  have hz := setIntegral_shell_eq_kernelFlux_sub hk le_rfl (half_pos hx').le (φ := u)
-    (fun h ↦ (mem_closedBall_zero_iff.1 h.1).not_gt (half_lt_self hx'))
+  have hz := setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz hk le_rfl
+    (half_pos hx').le (φ := u) (fun h ↦ (mem_closedBall_zero_iff.1 h.1).not_gt (half_lt_self hx'))
     fun y _ ↦ hu.contDiffAt isOpen_univ (mem_univ y)
   rw [setIntegral_eq_zero_of_forall_eq_zero fun y _ ↦ by
     rw [hu.laplacian y (mem_univ y)]
-    ring, kernelFlux_radius_zero, sub_zero] at hz
+    ring, ← kernelFlux, ← kernelFlux, kernelFlux_radius_zero, sub_zero] at hz
   rw [← hz, neg_eq_zero] at h
   exact h
 
@@ -288,31 +281,7 @@ theorem IsHelmholtzOn.eq_integral_sphere_helmholtzKernel (hd : 2 ≤ finrank ℝ
     rw [boundaryMeasure_ball_of_nonpos _ h, integral_zero_measure,
       (hu.mono fun y _ ↦ (hr.trans_le h).trans_le (norm_nonneg y)).eq_zero_of_isRadiating hd hk
         hrad, Pi.zero_apply]
-  rw [← neg_neg (u x), neg_eq_kernelFlux hd hk hu hrad hr h hx, kernelFlux,
-    boundaryMeasure_ball _ h.ne', ← integral_neg]
-  refine setIntegral_congr_fun isClosed_sphere.measurableSet fun y _ ↦ ?_
-  simp only [fderiv_helmholtzKernel_sub_apply, ← neg_sub x y, helmholtzKernel_neg]
-  ring
-
-/-- **Green's formula inside a sphere.** Let `k > 0` and let `u` be a radiating solution of the
-Helmholtz equation on `|y| > R₀`. For `R₀ < r` and `|x| < r`,
-`∫_{|y| = r} (−u(y) DΦ_k(x − y) n(y) − ∂_r u(y) Φ_k(x − y)) ds(y) = 0`, with `n(y) = y/|y|`: the
-integral of `TauCeti.IsHelmholtzOn.eq_integral_sphere_helmholtzKernel` vanishes inside the
-sphere. -/
-theorem IsHelmholtzOn.integral_sphere_helmholtzKernel_eq_zero (hk : 0 < k)
-    (hu : IsHelmholtzOn k u {y | R₀ < ‖y‖}) (hrad : IsRadiating k u) (hr : R₀ < r) {x : V}
-    (hx : ‖x‖ < r) :
-    ∫ y, (-(u y * fderiv ℝ (helmholtzKernel V k) (x - y) (‖y‖⁻¹ • y)) -
-      fderiv ℝ u y (‖y‖⁻¹ • y) * helmholtzKernel V k (x - y)) ∂boundaryMeasure (ball 0 r) = 0 := by
-  have hK := (isHelmholtzOn_helmholtzKernel_sub hk x).mono (W := {y : V | max R₀ ‖x‖ < ‖y‖})
-    fun y (hy : max R₀ ‖x‖ < ‖y‖) (h : y = x) ↦ by
-      subst h
-      exact lt_irrefl _ ((le_max_right _ _).trans_lt hy)
-  rw [← (hu.mono (W := {y : V | max R₀ ‖x‖ < ‖y‖}) fun y (hy : max R₀ ‖x‖ < ‖y‖) ↦
-    (le_max_left _ _).trans_lt hy).integral_mul_radialDeriv_sub_mul_radialDeriv_eq_zero hK hrad
-      (isRadiating_helmholtzKernel_sub hk x) hk.ne' (max_lt hr hx)]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  simp only [fderiv_helmholtzKernel_sub_apply, ← neg_sub x y, helmholtzKernel_neg]
-  ring
+  rw [← neg_neg (u x), neg_eq_kernelFlux hd hk hu hrad hr h hx, kernelFlux_eq_neg_integral h,
+    neg_neg]
 
 end TauCeti

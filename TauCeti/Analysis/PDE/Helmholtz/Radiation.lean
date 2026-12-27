@@ -284,6 +284,20 @@ theorem IsHelmholtzOn.exists_bound_integral_norm_sq
   have ib := hb.integrableOn_sphere_euclideanHausdorffMeasure.const_mul (k ^ 2)
   exact integral_mono ib (ia.add ib) fun x ↦ le_add_of_nonneg_left (sq_nonneg _)
 
+/-- **Cauchy–Schwarz on a sphere.** For `f`, `g` continuous on the sphere of radius `r`,
+`(∫ |f| |g|)² ≤ (∫ |f|²) (∫ |g|²)` against the surface measure. -/
+private theorem sq_integral_sphere_norm_mul_le {f g : V → ℂ} (hf : ContinuousOn f (sphere 0 r))
+    (hg : ContinuousOn g (sphere 0 r)) :
+    (∫ x in sphere 0 r, ‖f x‖ * ‖g x‖ ∂μHE[finrank ℝ V - 1]) ^ 2 ≤
+      (∫ x in sphere 0 r, ‖f x‖ ^ 2 ∂μHE[finrank ℝ V - 1]) *
+        ∫ x in sphere 0 r, ‖g x‖ ^ 2 ∂μHE[finrank ℝ V - 1] := by
+  have h {f : V → ℂ} (hf : ContinuousOn f (sphere 0 r)) :
+      MemLp f 2 ((μHE[finrank ℝ V - 1] : Measure V).restrict (sphere 0 r)) :=
+    (memLp_two_iff_integrable_sq_norm
+      hf.integrableOn_sphere_euclideanHausdorffMeasure.aestronglyMeasurable).2
+        (hf.norm.pow 2).integrableOn_sphere_euclideanHausdorffMeasure
+  exact sq_integral_mul_le_integral_sq_mul_integral_sq (h hf).norm (h hg).norm
+
 /-- The error in replacing the imaginary flux by `k ∫ |u|²` is bounded by the
 product of the surface `L²` norms of the field and the Sommerfeld residual. -/
 private theorem IsHelmholtzOn.sq_im_integral_sub_le
@@ -306,11 +320,6 @@ private theorem IsHelmholtzOn.sq_im_integral_sub_le
     (ha.conj.mul hb).integrableOn_sphere_euclideanHausdorffMeasure
   have hj : Integrable (fun x ↦ ‖u x‖ ^ 2) μ :=
     (ha.norm.pow 2).integrableOn_sphere_euclideanHausdorffMeasure
-  have hu₂ : MemLp u 2 μ := (memLp_two_iff_integrable_sq_norm
-    ha.integrableOn_sphere_euclideanHausdorffMeasure.aestronglyMeasurable).2 hj
-  have hw₂ : MemLp w 2 μ := (memLp_two_iff_integrable_sq_norm
-    hw.integrableOn_sphere_euclideanHausdorffMeasure.aestronglyMeasurable).2
-      (hw.norm.pow 2).integrableOn_sphere_euclideanHausdorffMeasure
   have he : (∫ x, conj (u x) * v x ∂μ).im - k * (∫ x, ‖u x‖ ^ 2 ∂μ) =
       (∫ x, conj (u x) * w x ∂μ).im := by
     rw [← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hi, ← integral_const_mul,
@@ -327,7 +336,25 @@ private theorem IsHelmholtzOn.sq_im_integral_sub_le
   refine le_trans (pow_le_pow_left₀ (abs_nonneg _) ((Complex.abs_im_le_norm _).trans
     (norm_integral_le_integral_norm _)) 2) ?_
   simp only [norm_mul, Complex.norm_conj]
-  exact sq_integral_mul_le_integral_sq_mul_integral_sq hu₂.norm hw₂.norm
+  exact sq_integral_sphere_norm_mul_le ha hw
+
+/-- A squeeze for radiating fields at nonzero wave number: if `a r ^ 2` is eventually bounded by
+the mean square of a radiating solution `u` times the mean square of the Sommerfeld residual of a
+radiating field `v` on the sphere of radius `r`, then `a r → 0`. The first factor is bounded and
+the second tends to zero. -/
+private theorem IsHelmholtzOn.tendsto_zero_of_sq_le
+    (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖}) (hur : IsRadiating k u) (hk : k ≠ 0)
+    (hvr : IsRadiating k v) {a : ℝ → ℝ}
+    (ha : ∀ᶠ r in atTop, a r ^ 2 ≤ (∫ x, ‖u x‖ ^ 2 ∂boundaryMeasure (ball 0 r)) *
+      ∫ x, ‖fderiv ℝ v x (‖x‖⁻¹ • x) - Complex.I * k * v x‖ ^ 2 ∂boundaryMeasure (ball 0 r)) :
+    Tendsto a atTop (𝓝 0) := by
+  obtain ⟨C, hC⟩ := hu.exists_bound_integral_norm_sq hur hk (lt_add_one R₀)
+  have h := hvr.tendsto_integral_norm_radialDeriv_sub_sq.const_mul C
+  rw [mul_zero] at h
+  refine Real.tendsto_sq_nhds_zero_iff.1 (tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    tendsto_const_nhds h (Eventually.of_forall fun _ ↦ sq_nonneg _) ?_)
+  filter_upwards [ha, eventually_ge_atTop (R₀ + 1)] with r hr hr₁
+  exact hr.trans (mul_le_mul_of_nonneg_right (hC r hr₁) (integral_nonneg fun _ ↦ sq_nonneg _))
 
 /-- **The limiting mean square.** For a radiating Helmholtz solution at nonzero wave number
 `k`, the surface integral of `|u|²` tends to the imaginary flux through any exterior sphere
@@ -339,19 +366,13 @@ theorem IsHelmholtzOn.tendsto_integral_norm_sq
     Tendsto (fun r ↦ ∫ x, ‖u x‖ ^ 2 ∂boundaryMeasure (ball 0 r)) atTop
       (𝓝 ((∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 s)).im / k)) := by
   let F := (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 s)).im
-  obtain ⟨C, hC⟩ := hu.exists_bound_integral_norm_sq hrad hk hs
   have ht : Tendsto (fun r ↦ F - k * (∫ x, ‖u x‖ ^ 2 ∂boundaryMeasure (ball 0 r)))
       atTop (𝓝 0) := by
-    have h := hrad.tendsto_integral_norm_radialDeriv_sub_sq.const_mul C
-    rw [mul_zero] at h
-    refine Real.tendsto_sq_nhds_zero_iff.mp
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-        (Eventually.of_forall fun _ ↦ sq_nonneg _) ?_)
+    refine hu.tendsto_zero_of_sq_le hrad hk hrad ?_
     filter_upwards [eventually_ge_atTop s] with r hr
     dsimp only [F]
     rw [hu.im_integral_conj_mul_radialDeriv_eq hs (hs.trans_le hr)]
-    exact (hu.sq_im_integral_sub_le (hs.trans_le hr)).trans
-      (mul_le_mul_of_nonneg_right (hC r hr) (integral_nonneg fun _ ↦ sq_nonneg _))
+    exact hu.sq_im_integral_sub_le (hs.trans_le hr)
   have ht' := (ht.const_sub F).div_const k
   rw [sub_zero] at ht'
   exact ht'.congr fun r ↦ by rw [sub_sub_cancel, mul_div_cancel_left₀ _ hk]
@@ -363,40 +384,15 @@ private theorem IsHelmholtzOn.tendsto_integral_mul_radialDeriv_sub
     (hv : IsHelmholtzOn k v {x | R₀ < ‖x‖}) (hvr : IsRadiating k v) :
     Tendsto (fun r ↦ ∫ x, u x * (fderiv ℝ v x (‖x‖⁻¹ • x) - Complex.I * k * v x)
       ∂boundaryMeasure (ball 0 r)) atTop (𝓝 0) := by
-  obtain ⟨C, hC⟩ := hu.exists_bound_integral_norm_sq hur hk (lt_add_one R₀)
-  have h := hvr.tendsto_integral_norm_radialDeriv_sub_sq.const_mul C
-  rw [mul_zero] at h
-  refine tendsto_zero_iff_norm_tendsto_zero.2 (Real.tendsto_sq_nhds_zero_iff.1
-    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-      (Eventually.of_forall fun _ ↦ sq_nonneg _) ?_))
-  filter_upwards [eventually_ge_atTop (max (R₀ + 1) 1)] with r hr
-  have hr₁ : R₀ + 1 ≤ r := (le_max_left _ _).trans hr
-  have hr' : R₀ < r := (lt_add_one R₀).trans_le hr₁
-  have hCr := hC r hr₁
-  rw [boundaryMeasure_ball _ (one_pos.trans_le ((le_max_right _ _).trans hr)).ne'] at hCr ⊢
-  have ha := hu.continuousOn_sphere hr'
-  have hw : ContinuousOn (fun x ↦ fderiv ℝ v x (‖x‖⁻¹ • x) - Complex.I * k * v x)
-      (sphere 0 r) :=
-    (hv.continuousOn_sphere_radialDeriv hr').sub
-      (continuousOn_const.mul (hv.continuousOn_sphere hr'))
-  have hu₂ := ((memLp_two_iff_integrable_sq_norm
-    ha.integrableOn_sphere_euclideanHausdorffMeasure.aestronglyMeasurable).2
-      (ha.norm.pow 2).integrableOn_sphere_euclideanHausdorffMeasure).norm
-  have hw₂ := ((memLp_two_iff_integrable_sq_norm
-    hw.integrableOn_sphere_euclideanHausdorffMeasure.aestronglyMeasurable).2
-      (hw.norm.pow 2).integrableOn_sphere_euclideanHausdorffMeasure).norm
-  calc ‖∫ x in sphere 0 r, u x * (fderiv ℝ v x (‖x‖⁻¹ • x) - Complex.I * k * v x)
-          ∂μHE[finrank ℝ V - 1]‖ ^ 2
-      ≤ (∫ x in sphere 0 r, ‖u x‖ * ‖fderiv ℝ v x (‖x‖⁻¹ • x) - Complex.I * k * v x‖
-          ∂μHE[finrank ℝ V - 1]) ^ 2 := by
-        gcongr
-        exact (norm_integral_le_integral_norm _).trans_eq (by simp only [norm_mul])
-    _ ≤ (∫ x in sphere 0 r, ‖u x‖ ^ 2 ∂μHE[finrank ℝ V - 1]) *
-        ∫ x in sphere 0 r, ‖fderiv ℝ v x (‖x‖⁻¹ • x) - Complex.I * k * v x‖ ^ 2
-          ∂μHE[finrank ℝ V - 1] := by
-      simpa only [Real.norm_eq_abs, sq_abs] using
-        sq_integral_mul_le_integral_sq_mul_integral_sq hu₂ hw₂
-    _ ≤ _ :=       mul_le_mul_of_nonneg_right hCr (integral_nonneg fun _ ↦ sq_nonneg _)
+  refine tendsto_zero_iff_norm_tendsto_zero.2 (hu.tendsto_zero_of_sq_le hur hk hvr ?_)
+  filter_upwards [eventually_gt_atTop (max R₀ 0)] with r hr
+  have hr' : R₀ < r := (le_max_left _ _).trans_lt hr
+  rw [boundaryMeasure_ball _ ((le_max_right _ _).trans_lt hr).ne']
+  refine le_trans ?_ (sq_integral_sphere_norm_mul_le (hu.continuousOn_sphere hr')
+    ((hv.continuousOn_sphere_radialDeriv hr').sub
+      (continuousOn_const.mul (hv.continuousOn_sphere hr'))))
+  gcongr
+  exact (norm_integral_le_integral_norm _).trans_eq (by simp only [norm_mul])
 
 /-- **The flux of two radiating solutions vanishes.** For two radiating solutions `u`, `v` outside
 a ball at nonzero wave number, `∫ (u ∂ᵣv - v ∂ᵣu) = 0` on every exterior sphere: the flux does not

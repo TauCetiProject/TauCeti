@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -49,6 +50,8 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
   away from the origin.
 * `TauCeti.hasFDerivAt_helmholtzKernel`, `TauCeti.fderiv_helmholtzKernel_apply`: the derivative
   of `Φ_k` away from the origin, in terms of `H⁽¹⁾_{ν+1}(k|x|)`.
+* `TauCeti.fderiv_helmholtzKernel_sub_apply`: the derivative in `y` of `Φ_k(y − x)` is
+  `−DΦ_k(x − y)`.
 * `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin, and
   `TauCeti.isHelmholtzOn_helmholtzKernel_sub`: every translate `Φ_k(· − y)` is a classical
   solution away from its pole `y`.
@@ -199,6 +202,16 @@ theorem fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq (k : ℝ) {x y : V} (
     fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
       fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
   fderiv_inv_norm_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
+
+/-- The derivative in `y` of the kernel `Φ_k(y − x)` with pole `x` is `−DΦ_k(x − y)`, since `Φ_k`
+is even. This holds for every real `k`, also at the pole. -/
+theorem fderiv_helmholtzKernel_sub_apply (k : ℝ) (x y v : V) :
+    fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y v =
+      -fderiv ℝ (helmholtzKernel V k) (x - y) v := by
+  have h := fderiv_comp_neg (𝕜 := ℝ) (helmholtzKernel V k) (x - y)
+  simp only [helmholtzKernel_neg, neg_sub] at h
+  rw [fderiv_comp_sub, h]
+  simp
 
 variable [FiniteDimensional ℝ V]
 
