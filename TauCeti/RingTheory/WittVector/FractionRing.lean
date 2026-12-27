@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
-public import TauCeti.RingTheory.Localization.Away.Basic
 import Mathlib.Algebra.Algebra.Operations
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Span.Basic

@@ -181,7 +181,8 @@ private theorem exists_isDomain_isLocalization_away_fractionRing :
     ∃ _ : IsDomain R, IsLocalization.Away (algebraMap O R π) (FractionRing R) :=
   have hπ := NeZero.ne (algebraMap O R π)
   have := nontrivial_of_ne _ _ hπ
-  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
+  have := IsIntegralPerfectoid.isReduced p (A := R)
+  have := PreValuationRing.isDomain_of_isReduced R
   ⟨this, PreValuationRing.isLocalization_away_of_isFractionRing hπ (FractionRing R)⟩
 
 /-- `B_dR⁺` is a domain if `R` is a valuation ring in which `π` is not zero. -/

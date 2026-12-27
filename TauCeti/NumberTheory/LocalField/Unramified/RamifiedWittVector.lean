@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.PTypical
 public import TauCeti.RingTheory.WittVector.ResidueField

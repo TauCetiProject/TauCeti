@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.IntegralPerfectoid
 
+import Mathlib.Algebra.Group.Submonoid.Saturation
 import Mathlib.RingTheory.AdicCompletion.LocalRing
-import Mathlib.RingTheory.Localization.Saturation
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.RegularPrincipal

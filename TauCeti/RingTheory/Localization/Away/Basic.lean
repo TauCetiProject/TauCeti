@@ -664,8 +664,8 @@ end Map
 
 /-- A localization of `B` away from `n : ℕ` is one away from the image in `B` of `n : A`. -/
 instance _root_.IsLocalization.isLocalizationAway_algebraMap_natCast {A B S : Type*}
-    [CommSemiring A] [CommSemiring B] [Algebra A B] [CommSemiring S] [Algebra B S] (n : ℕ) [IsLocalization.Away (n : B) S] :
-    IsLocalization.Away (algebraMap A B n) S := by
+    [CommSemiring A] [CommSemiring B] [Algebra A B] [CommSemiring S] [Algebra B S] (n : ℕ)
+    [IsLocalization.Away (n : B) S] : IsLocalization.Away (algebraMap A B n) S := by
   rwa [map_natCast]
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
