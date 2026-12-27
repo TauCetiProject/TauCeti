@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.RestrictedProduct
 import TauCeti.Topology.Algebra.RestrictedProduct.Commute
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
