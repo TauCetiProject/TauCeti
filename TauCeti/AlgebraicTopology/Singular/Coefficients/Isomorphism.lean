@@ -23,6 +23,7 @@ import TauCeti.Algebra.Exact.Ladder
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Module.Torsion.Domain
 import TauCeti.AlgebraicTopology.Singular.Coefficients.FlatBaseChange
+import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -39,20 +40,19 @@ quasi-isomorphism of complexes of projective objects, so a homotopy equivalence,
 homotopy equivalences. In particular isomorphisms on `H_*(-; R)` give isomorphisms on `H_*(-; S)`
 for every ring homomorphism `R → S` (`RingHom.isIso_singularHomologyMap`).
 
-**From fields to the integers.** Let `R` be a unique factorization domain with fraction field `K`,
-or more generally a commutative ring with unique factorization and its total ring of fractions. Then
-`f` induces isomorphisms on `H_*(-; R)` if and only if it does so on `H_*(-; K)` and on
+**From fields to the integers.** Let `R` be a unique factorization domain with fraction field `K`.
+Then `f` induces isomorphisms on `H_*(-; R)` if and only if it does so on `H_*(-; K)` and on
 `H_*(-; R/(p))` for every prime element `p`
-(`TopCat.isIso_singularHomologyMap_iff_isFractionRing_and_quotient_prime`). For `R = ℤ` the fields
+(`TauCeti.isIso_singularHomologyMap_iff_isFractionRing_and_quotient_prime`). For `R = ℤ` the fields
 `ℚ` and `𝔽_p` can be replaced by any commutative ring of characteristic zero and any commutative
 rings of characteristic `p`, one for each prime `p`
-(`TopCat.isIso_singularHomologyMap_iff_charZero_and_charP`). So the homology of a space with field
+(`TauCeti.isIso_singularHomologyMap_iff_charZero_and_charP`). So the homology of a space with field
 coefficients, which is often easier to compute because the Künneth formula has no `Tor` term,
 detects integral homology isomorphisms.
 
 An isomorphism on `Hₙ(-; R)` needs only a range of degrees: isomorphisms on `H_m(-; K)` for
 `m = n, n + 1` and on `H_m(-; R/(p))` for `m = n, n + 1, n + 2` suffice
-(`TopCat.isIso_singularHomologyMap_of_isFractionRing_of_quotient_prime`).
+(`TauCeti.isIso_singularHomologyMap_of_isFractionRing_of_quotient_prime`).
 
 ## Proof
 
@@ -75,10 +75,10 @@ second chase shows that `p` is regular on the kernel of `Hₙ(f; R)`
 
 * `CategoryTheory.Functor.isIso_singularHomologyMap_obj`, `RingHom.isIso_singularHomologyMap`:
   isomorphisms on homology are preserved by changes of coefficients.
-* `TopCat.isIso_singularHomologyMap_iff_isFractionRing_and_quotient_prime`: detection of
+* `TauCeti.isIso_singularHomologyMap_iff_isFractionRing_and_quotient_prime`: detection of
   isomorphisms on `H_*(-; R)` by the fraction field and the quotients by prime elements.
-* `TopCat.isIso_singularHomologyMap_iff_charZero_and_charP`,
-  `TopCat.isIso_singularHomologyMap_iff_forall_field`: **homology with field coefficients detects
+* `TauCeti.isIso_singularHomologyMap_iff_charZero_and_charP`,
+  `TauCeti.isIso_singularHomologyMap_iff_forall_field`: **homology with field coefficients detects
   integral homology isomorphisms**.
 
 ## References
@@ -156,9 +156,13 @@ theorem IsSMulRegular.mem_range_singularHomologyMap_of_smul_mem (hr : IsSMulRegu
     {y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj Y}
     (hy : r • y ∈
       LinearMap.range (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f).hom) :
-    y ∈ LinearMap.range (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f).hom :=
+    y ∈ LinearMap.range (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f).hom := by
   let φ := (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f).hom
-  Function.Exact.mem_range_of_surjective_of_injective
+  obtain ⟨x, hx⟩ := LinearMap.mem_range.1 hy
+  -- the hypotheses are stated for linear maps, whose underlying functions are by definition those
+  -- of the additive homomorphisms of the ladder
+  rw [LinearMap.mem_range, ← Set.mem_range]
+  refine Function.Exact.mem_range_of_surjective_of_injective
     (f := (X.singularHomologyBocksteinOfRegular hr (n + 1) n rfl).toAddMonoidHom)
     (f' := (Y.singularHomologyBocksteinOfRegular hr (n + 1) n rfl).toAddMonoidHom)
     (g := (LinearMap.lsmul k _ r).toAddMonoidHom) (g' := (LinearMap.lsmul k _ r).toAddMonoidHom)
@@ -173,7 +177,10 @@ theorem IsSMulRegular.mem_range_singularHomologyMap_of_smul_mem (hr : IsSMulRegu
     (Y.exact_singularHomologyBocksteinOfRegular_lsmul hr (n + 1) n rfl)
     (Y.exact_lsmul_singularHomologyReduction hr n).apply_apply_eq_zero h₁ h₀
     (TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular hr f (n + 1) n rfl)
-    (φ.map_smul r) (TopCat.singularHomologyFunctor_map_singularHomologyReduction f M r n) hy
+    (fun x ↦ ?_) (TopCat.singularHomologyFunctor_map_singularHomologyReduction f M r n)
+    (Set.mem_range.2 ⟨x, ?_⟩)
+  · simp
+  · simpa using hx
 
 /-- Let `r` be regular on `M`, and let `f` be injective on `Hₙ₊₁(-; M/rM)` and onto on
 `Hₙ₊₁(-; M)`. Then `r` is regular on the kernel of `Hₙ(f; M)`: a class of the kernel that is killed
@@ -184,6 +191,8 @@ theorem IsSMulRegular.eq_zero_of_singularHomologyMap_eq_zero (hr : IsSMulRegular
     (h₀ : Function.Surjective (((singularHomologyFunctor (ModuleCat.{w} k) (n + 1)).obj M).map f))
     {x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X} (hx : r • x = 0)
     (hfx : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f x = 0) : x = 0 :=
+  -- the hypotheses are stated for linear maps, whose underlying functions are by definition those
+  -- of the additive homomorphisms of the ladder
   Function.Exact.eq_zero_of_surjective_of_injective
     (f := (X.singularHomologyReduction M r (n + 1)).toAddMonoidHom)
     (f' := (Y.singularHomologyReduction M r (n + 1)).toAddMonoidHom)
@@ -196,28 +205,15 @@ theorem IsSMulRegular.eq_zero_of_singularHomologyMap_eq_zero (hr : IsSMulRegular
     (γ := (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f).hom.toAddMonoidHom)
     (X.exact_singularHomologyBocksteinOfRegular_lsmul hr (n + 1) n rfl)
     (X.singularHomologyBocksteinOfRegular_singularHomologyReduction_eq_zero hr (n + 1) n rfl)
-    (Y.singularHomologyBocksteinOfRegular_eq_zero_iff hr (n + 1) n rfl) h₀ h₁
+    (fun y ↦ (Y.singularHomologyBocksteinOfRegular_eq_zero_iff hr (n + 1) n rfl y).trans
+      Set.mem_range.symm) h₀ h₁
     (TopCat.singularHomologyFunctor_map_singularHomologyReduction f M r (n + 1))
     (TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular hr f (n + 1) n rfl)
-    hx hfx
+    (by simpa using hx) hfx
 
 end Regular
 
-namespace TopCat
-
-/-- Let `R → S` be a ring homomorphism. A continuous map induces an isomorphism on homology with
-coefficients in the `R`-module `S`, or an `R`-module isomorphic to it, if and only if it induces one
-on homology with coefficients in the ring `S`. -/
-theorem isIso_singularHomologyMap_iff_of_iso_restrictScalars {R : Type u} {S : Type w} [Ring R]
-    [Ring S] {φ : R →+* S} {M : ModuleCat.{w} R}
-    (e : M ≅ (ModuleCat.restrictScalars φ).obj (ModuleCat.of S S))
-    {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ) :
-    IsIso (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f) ↔
-      IsIso (((singularHomologyFunctor (ModuleCat.{w} S) n).obj (ModuleCat.of S S)).map f) := by
-  rw [NatIso.isIso_map_iff ((singularHomologyFunctor (ModuleCat.{w} R) n).mapIso e) f,
-    ← NatIso.isIso_map_iff ((ModuleCat.restrictScalars φ).singularHomologyFunctorObjCompIso
-      (ModuleCat.of S S) n) f]
-  exact isIso_iff_of_reflects_iso _ (ModuleCat.restrictScalars _)
+namespace TauCeti
 
 /-- A continuous map induces an isomorphism on homology with coefficients in the `R`-module `R/rR`
 if and only if it induces one on homology with coefficients in the ring `R/(r)`. -/
@@ -240,10 +236,9 @@ variable {R : Type u} [CommRing R] [UniqueFactorizationMonoid R] (K : Type u) [C
 
 include K
 
-/-- Let `R` be a unique factorization domain with fraction field `K`, or more generally a ring with
-unique factorization and its total ring of fractions. If `f` induces an isomorphism on `Hₙ(-; K)`,
-and isomorphisms on `Hₙ(-; R/(p))` and `Hₙ₊₁(-; R/(p))` for every prime element `p`, then it is onto
-on `Hₙ(-; R)`. -/
+/-- Let `R` be a unique factorization domain with fraction field `K`. If `f` induces an isomorphism
+on `Hₙ(-; K)`, and isomorphisms on `Hₙ(-; R/(p))` and `Hₙ₊₁(-; R/(p))` for every prime element `p`,
+then it is onto on `Hₙ(-; R)`. -/
 theorem surjective_singularHomologyMap_of_isFractionRing_of_quotient_prime (n : ℕ)
     (hK : IsIso (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).map f))
     (h : ∀ p : R, Prime p → ∀ m, n ≤ m → m ≤ n + 1 →
@@ -254,28 +249,25 @@ theorem surjective_singularHomologyMap_of_isFractionRing_of_quotient_prime (n : 
   let φ := (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f).hom
   -- the cokernel of `Hₙ(f; R)` is torsion-free by the chase in the coefficient sequence
   have : Module.IsTorsionFree R (_ ⧸ LinearMap.range φ) :=
-    Module.isTorsionFree_of_forall_prime_isSMulRegular fun p hp hpr ↦
+    Module.isTorsionFree_of_forall_prime_isSMulRegular fun p hp ↦
       (isSMulRegular_quotient_iff_mem_of_smul_mem _ p).2 fun y hy ↦ by
         have h₀ := (isIso_singularHomologyMap_quotSMulTop_iff p f n).2 (h p hp n le_rfl n.le_succ)
         have h₁ := (isIso_singularHomologyMap_quotSMulTop_iff p f (n + 1)).2
           (h p hp (n + 1) n.le_succ le_rfl)
         exact IsSMulRegular.mem_range_singularHomologyMap_of_smul_mem (M := ModuleCat.of R R)
-          hpr.left.isSMulRegular ((ConcreteCategory.isIso_iff_bijective _).1 h₁).2
+          (IsRegular.of_ne_zero hp.ne_zero).left.isSMulRegular
+          ((ConcreteCategory.isIso_iff_bijective _).1 h₁).2
           ((ConcreteCategory.isIso_iff_bijective _).1 h₀).1 hy
   -- and it is torsion because `Hₙ(f; K)` is onto; `Hₙ(f; R)` is by definition the map induced on
   -- homology by the map of singular chains
-  have htors : Module.IsTorsion' (_ ⧸ LinearMap.range φ) (nonZeroDivisors R) :=
-    ((TauCeti.isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).2
-  intro y
-  obtain ⟨a, ha⟩ := @htors (Submodule.Quotient.mk y)
-  rw [Submonoid.smul_def, (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right]
-    at ha
-  exact (Submodule.Quotient.mk_eq_zero _).1 ha
+  have htors : Module.IsTorsion R (_ ⧸ LinearMap.range φ) :=
+    ((isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).2
+  exact LinearMap.range_eq_top.1 <|
+    Submodule.Quotient.subsingleton_iff.1 htors.subsingleton_of_isTorsionFree
 
-/-- Let `R` be a unique factorization domain with fraction field `K`, or more generally a ring with
-unique factorization and its total ring of fractions. If `f` induces an isomorphism on `Hₙ(-; K)`,
-an isomorphism on `Hₙ₊₁(-; R/(p))` for every prime element `p`, and a surjection on `Hₙ₊₁(-; R)`,
-then it is injective on `Hₙ(-; R)`. -/
+/-- Let `R` be a unique factorization domain with fraction field `K`. If `f` induces an isomorphism
+on `Hₙ(-; K)`, an isomorphism on `Hₙ₊₁(-; R/(p))` for every prime element `p`, and a surjection on
+`Hₙ₊₁(-; R)`, then it is injective on `Hₙ(-; R)`. -/
 theorem injective_singularHomologyMap_of_isFractionRing_of_quotient_prime (n : ℕ)
     (hK : IsIso (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).map f))
     (h : ∀ p : R, Prime p →
@@ -288,21 +280,19 @@ theorem injective_singularHomologyMap_of_isFractionRing_of_quotient_prime (n : �
   let φ := (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f).hom
   -- the kernel of `Hₙ(f; R)` is torsion-free by the chase in the coefficient sequence
   have : Module.IsTorsionFree R (LinearMap.ker φ) :=
-    Module.isTorsionFree_of_forall_prime_isSMulRegular fun p hp hpr ↦
+    Module.isTorsionFree_of_forall_prime_isSMulRegular fun p hp ↦
       isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ Subtype.ext <|
         IsSMulRegular.eq_zero_of_singularHomologyMap_eq_zero (M := ModuleCat.of R R)
-          hpr.left.isSMulRegular ((ConcreteCategory.isIso_iff_bijective _).1
+          (IsRegular.of_ne_zero hp.ne_zero).left.isSMulRegular
+          ((ConcreteCategory.isIso_iff_bijective _).1
             ((isIso_singularHomologyMap_quotSMulTop_iff p f (n + 1)).2 (h p hp))).1 hs
-          (congrArg Subtype.val hx) x.property
+          (by simpa using congrArg Subtype.val hx) (LinearMap.mem_ker.1 x.property)
   -- and it is torsion because `Hₙ(f; K)` is injective; `Hₙ(f; R)` is by definition the map induced
   -- on homology by the map of singular chains
-  have htors : Module.IsTorsion' (LinearMap.ker φ) (nonZeroDivisors R) :=
-    ((TauCeti.isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).1
-  refine LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 fun x hx ↦ ?_)
-  obtain ⟨a, ha⟩ := @htors ⟨x, hx⟩
-  rw [Submonoid.smul_def, (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right]
-    at ha
-  exact congrArg Subtype.val ha
+  have htors : Module.IsTorsion R (LinearMap.ker φ) :=
+    ((isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).1
+  exact LinearMap.ker_eq_bot.1 <|
+    Submodule.subsingleton_iff_eq_bot.1 htors.subsingleton_of_isTorsionFree
 
 /-- **Detection of isomorphisms in a range.** Let `R` be a unique factorization domain with fraction
 field `K`. If `f` induces isomorphisms on `H_m(-; K)` for `m = n, n + 1`, and on `H_m(-; R/(p))` for
@@ -363,7 +353,7 @@ private theorem isIso_singularHomologyMap_fractionRing_of_charZero (Q : Type u) 
   -- `Frac k ⊗ Q` is a nonzero algebra over `Frac k` and an algebra over `Q`
   have : Nontrivial (FractionRing k ⊗[k] Q) :=
     (Algebra.TensorProduct.includeLeft_injective (S := k) hQ).nontrivial
-  exact (TauCeti.isIso_singularHomologyMap_iff_of_faithfullyFlat (FractionRing k)
+  exact (isIso_singularHomologyMap_iff_of_faithfullyFlat (FractionRing k)
     (FractionRing k ⊗[k] Q) f n).1 <| RingHom.isIso_singularHomologyMap
       (Algebra.TensorProduct.includeRight : Q →ₐ[k] FractionRing k ⊗[k] Q).toRingHom h n
 
@@ -385,7 +375,7 @@ private theorem isIso_singularHomologyMap_quotient_of_charP {p : k} (hp : Prime 
   have hφ : φ p = 0 := (CharP.intCast_eq_zero_iff F (e p).natAbs (e p)).2 (Int.natAbs_dvd.2 dvd_rfl)
   let : Algebra (k ⧸ Ideal.span {p}) F :=
     (Ideal.Quotient.lift _ φ ((Ideal.span_singleton_le_iff_mem (RingHom.ker φ)).2 hφ)).toAlgebra
-  exact (TauCeti.isIso_singularHomologyMap_iff_of_faithfullyFlat _ F f n).1 h
+  exact (isIso_singularHomologyMap_iff_of_faithfullyFlat _ F f n).1 h
 
 /-- **Homology with field coefficients detects integral homology isomorphisms.** Let `Q` be a
 commutative ring of characteristic zero and, for every prime number `p`, let `F p` be a commutative
@@ -411,8 +401,8 @@ theorem isIso_singularHomologyMap_iff_charZero_and_charP (Q : Type u) [CommRing 
 
 /-- **Homology with all field coefficients detects integral homology isomorphisms.** A continuous
 map induces isomorphisms on integral singular homology if and only if it does so on homology with
-coefficients in every field. By `TopCat.isIso_singularHomologyMap_iff_charZero_and_charP`, one field
-of each characteristic is enough. -/
+coefficients in every field. By `TauCeti.isIso_singularHomologyMap_iff_charZero_and_charP`, one
+field of each characteristic is enough. -/
 theorem isIso_singularHomologyMap_iff_forall_field :
     (∀ n, IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f)) ↔
       ∀ (F : Type u) [Field F] (n : ℕ),
@@ -426,4 +416,4 @@ theorem isIso_singularHomologyMap_iff_forall_field :
 
 end Int
 
-end TopCat
+end TauCeti

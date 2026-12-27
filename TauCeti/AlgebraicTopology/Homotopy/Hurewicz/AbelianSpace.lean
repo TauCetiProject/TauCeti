@@ -166,7 +166,7 @@ theorem isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap_charZero_and_cha
       ∀ p m, IsIso (((singularHomologyFunctor (ModuleCat.{u} (F p)) m).obj
         (ModuleCat.of (F p) (F p))).map (TopCat.ofHom f)) :=
   (isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap ULift.ringEquiv).trans
-    (TopCat.isIso_singularHomologyMap_iff_charZero_and_charP ULift.ringEquiv _ Q F)
+    (TauCeti.isIso_singularHomologyMap_iff_charZero_and_charP ULift.ringEquiv _ Q F)
 
 /-- **Whitehead's theorem for abelian spaces of CW type** (Hatcher, Proposition 4.74). A map of
 abelian spaces of CW type is a homotopy equivalence exactly when it induces isomorphisms on integral
