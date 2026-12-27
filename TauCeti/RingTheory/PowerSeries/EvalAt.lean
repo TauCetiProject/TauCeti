@@ -133,8 +133,10 @@ coefficient rings here may have nilpotents.
 * `PowerSeries.IsRestricted.evalAtHomOfBound`: evaluation at such `b` along a structure map
   bounded by `C` as a ring homomorphism on the restricted series; its special case
   `PowerSeries.IsRestricted.evalAtHom` for a bounded scalar action, where `C = ‖1‖`
-  (`PowerSeries.IsRestricted.evalAtHom_eq_evalAtHomOfBound`), and
-  `PowerSeries.IsRestricted.evalAt_pow`, which evaluates powers.
+  (`PowerSeries.IsRestricted.evalAtHom_eq_evalAtHomOfBound`),
+  `PowerSeries.IsRestricted.evalAt_pow`, which evaluates powers, and
+  `PowerSeries.IsRestricted.evalAtHom_surjective`: evaluation at a point of the closed disc in
+  the coefficient ring is surjective onto it.
 * `PowerSeries.evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq`: zeros in the closed disc of a
   series factored as `u * (X ^ a * ∏ᶠ m, g m)` with `u` a restricted unit.
 * `PowerSeries.evalScalar_monomial`, `PowerSeries.evalScalar_at_zero`,
@@ -1045,6 +1047,13 @@ theorem IsRestricted.evalAtHom_eq_evalAtHomOfBound (hb : ‖b‖ ≤ c) :
 theorem IsRestricted.evalAtHom_apply (hb : ‖b‖ ≤ c) (f : IsRestricted.subring (R := R) c) :
     IsRestricted.evalAtHom R hb f = (f : R⟦X⟧).evalAt b :=
   (rfl)
+
+/-- Evaluation at a point `a` of the closed disc of radius `c` is surjective from the series
+restricted at `c` onto the coefficient ring: a constant evaluates to itself. -/
+theorem IsRestricted.evalAtHom_surjective [CompleteSpace R] {a : R} (ha : ‖a‖ ≤ c) :
+    Function.Surjective (IsRestricted.evalAtHom R ha) := fun x ↦
+  ⟨TauCeti.PowerSeries.polynomialToRestricted c (Polynomial.C x), by
+    simp [TauCeti.PowerSeries.coe_polynomialToRestricted]⟩
 
 /-- Evaluation at a point of norm at most `c` commutes with powers of a series restricted at `c`. -/
 theorem IsRestricted.evalAt_pow (hf : f.IsRestricted c) (n : ℕ) (hb : ‖b‖ ≤ c) :
