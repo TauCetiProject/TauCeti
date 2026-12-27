@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
+import TauCeti.NumberTheory.ModularForms.Derivative.Serre.ShiftedQExpansion
 
 /-!
 # Normalized derivatives of raw cusp functions
@@ -180,37 +181,16 @@ theorem normalizedDerivOfComplex_qParam_pow (h : ℝ) (k : ℕ) :
     Derivative.normalizedDerivOfComplex
         (fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ k) =
       ((k : ℂ) / h) • fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ k := by
-  by_cases hh : h = 0
-  · simp [hh, Function.Periodic.qParam, Derivative.normalizedDerivOfComplex_const]
-  have hhC : (h : ℂ) ≠ 0 := by exact_mod_cast hh
-  have hq : MDiff (fun τ : ℍ ↦ Function.Periodic.qParam h τ) :=
-    (Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe)
-  rw [← Pi.pow_def, Derivative.normalizedDerivOfComplex_pow _ k hq]
-  have hDq : Derivative.normalizedDerivOfComplex
-      (fun τ : ℍ ↦ Function.Periodic.qParam h τ) =
-      (h : ℂ)⁻¹ • fun τ : ℍ ↦ Function.Periodic.qParam h τ := by
+  have hpow : (fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ k) =
+      fun τ : ℍ ↦ Function.Periodic.qParam h ((k : ℂ) * τ) := by
     funext τ
-    rw [Derivative.normalizedDerivOfComplex]
-    have heq : ((fun z : ℍ ↦ Function.Periodic.qParam h z) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-        Function.Periodic.qParam h := by
-      filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
-      simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
-    rw [heq.deriv_eq, TauCeti.Periodic.deriv_qParam]
-    simp only [Pi.smul_apply, smul_eq_mul]
-    field_simp [hhC]
-  rw [hDq]
+    rw [← zpow_natCast, TauCeti.Periodic.qParam_zpow, Int.cast_natCast,
+      Function.Periodic.qParam]
+    congr 1
+    ring_nf
+  rw [hpow, normalizedDerivOfComplex_qParam_mul h k]
   ext τ
-  simp only [Pi.mul_apply, Pi.pow_apply, Pi.smul_apply, Pi.natCast_apply, smul_eq_mul]
-  by_cases hk : k = 0
-  · simp [hk]
-  have hp : Function.Periodic.qParam h τ ^ (k - 1) * Function.Periodic.qParam h τ =
-      Function.Periodic.qParam h τ ^ k := by
-    rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
-  simp only [div_eq_mul_inv]
-  calc
-    _ = (k : ℂ) * (h : ℂ)⁻¹ *
-        (Function.Periodic.qParam h τ ^ (k - 1) * Function.Periodic.qParam h τ) := by ring
-    _ = _ := by rw [hp]
+  simp only [Pi.smul_apply, smul_eq_mul]
 
 private def qParamPowMul (h : ℝ) (k : ℕ) (f : ℍ → ℂ) : ℍ → ℂ :=
   fun τ ↦ Function.Periodic.qParam h τ ^ k * f τ
