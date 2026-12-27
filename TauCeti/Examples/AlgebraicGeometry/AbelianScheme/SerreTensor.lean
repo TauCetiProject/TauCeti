@@ -57,7 +57,7 @@ example : serreTensor ρ R₀ ≅ B :=
 
 /-- `0 ⊗_R B` is the identity abelian scheme. -/
 example : serreTensor ρ PUnit.{v + 1} ≅ identity S :=
-  serreTensorIsoIdentity ρ
+  serreTensorIdentityIso ρ
 
 /-- `Rⁿ ⊗_R B ≅ Bⁿ`. -/
 example (n : ℕ) : serreTensor ρ (Fin n → R₀) ≅ B.pow n :=
@@ -65,7 +65,7 @@ example (n : ℕ) : serreTensor ρ (Fin n → R₀) ≅ B.pow n :=
 
 /-- For `n = 0`, the free module gives the identity abelian scheme. -/
 example : serreTensor ρ (Fin 0 → R₀) ≅ identity S :=
-  serreTensorIsoIdentity ρ
+  serreTensorIdentityIso ρ
 
 /-- `R ⊗_R (B ×_S B) ≅ (R ⊗_R B) ×_S (R ⊗_R B)` for the diagonal action. -/
 example : serreTensor (prodAction ρ ρ) R₀ ≅ (serreTensor ρ R₀).prod (serreTensor ρ R₀) :=

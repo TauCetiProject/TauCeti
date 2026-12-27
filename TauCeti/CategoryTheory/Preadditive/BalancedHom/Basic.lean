@@ -240,7 +240,8 @@ noncomputable def uniqueUpToIso (h : β.IsUniversal) {γ : BalancedHom ρ M B'} 
 @[simp] theorem uniqueUpToIso_inv (h : β.IsUniversal) {γ : BalancedHom ρ M B'}
     (h' : γ.IsUniversal) : (h.uniqueUpToIso h').inv = h'.desc β := (rfl)
 
-/-- The comparison isomorphism is the only morphism compatible with the universal balanced maps. -/
+/-- There is a unique isomorphism `B ≅ B'` compatible with two universal balanced maps for the same
+action and the same module. It is `uniqueUpToIso`. -/
 theorem existsUnique_iso (h : β.IsUniversal) {γ : BalancedHom ρ M B'} (h' : γ.IsUniversal) :
     ∃! e : B ≅ B', ∀ m, β.val m ≫ e.hom = γ.val m :=
   ⟨h.uniqueUpToIso h', fun m ↦ by simp, fun e he ↦ Iso.ext (h.hom_ext fun m ↦ by simp [he m])⟩

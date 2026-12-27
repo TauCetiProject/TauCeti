@@ -72,8 +72,8 @@ theorem pointsPostcomp_comp {T : C} (g : G ⟶ H) (h : H ⟶ K) (x : Additive (T
 
 /-- Two homomorphisms of commutative group objects agree if they agree on all points. -/
 theorem hom_ext_of_pointsPostcomp {g h : G ⟶ H}
-    (H : ∀ (T : Cᵒᵖ) x, pointsPostcomp T.unop g x = pointsPostcomp T.unop h x) : g = h :=
-  CommGrp.hom_ext _ _ <| by simpa using congrArg Additive.toMul (H (op G.X) (.ofMul (𝟙 G.X)))
+    (hgh : ∀ (T : Cᵒᵖ) x, pointsPostcomp T.unop g x = pointsPostcomp T.unop h x) : g = h :=
+  CommGrp.hom_ext _ _ <| by simpa using congrArg Additive.toMul (hgh (op G.X) (.ofMul (𝟙 G.X)))
 
 end CategoryTheory.CommGrp
 

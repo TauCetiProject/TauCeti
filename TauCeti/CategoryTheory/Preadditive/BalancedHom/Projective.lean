@@ -34,7 +34,7 @@ every additive functor.
 * `TauCeti.BalancedHom.IsUniversal.functorMap`: additive functors preserve
   universal balanced maps out of finite projective modules.
 * `TauCeti.BalancedHom.isUniversal_ofLinearForm_id` and
-  `TauCeti.BalancedHom.isUniversal_pi`: the cases `M = R`, with tensor product
+  `TauCeti.BalancedHom.isUniversal_ofSplitting_proj`: the cases `M = R`, with tensor product
   `X`, and `M = Rⁿ`, with tensor product `Xⁿ`.
 * `TauCeti.BalancedHom.isUniversal_ofLinearForm_postcomp`: the case of the
   right ideal `e R` of an idempotent `e`, with tensor product the splitting of `ρ e`.
@@ -152,10 +152,12 @@ theorem isUniversal_ofSplitting (h : ∀ x, ∑ i, op (f i x) • v i = x) (hb :
       (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom := by
     rw [Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom, Finset.sum_comm]
     simp [Preadditive.comp_sum]
-  simp only [ofSplitting_val_apply, Category.assoc, ← Preadditive.comp_sum]
-  rw [← hsr]
-  simp only [← Category.assoc, ← Preadditive.sum_comp, hs, ← hrs]
-  rw [Category.assoc, hsr, Category.comp_id]
+  calc ∑ i, (s ≫ b.π i) ≫ (ofSplitting ρ f b r).val (v i)
+      = s ≫ (∑ i, b.π i ≫ ∑ j, (ρ (f j (v i))).asHom ≫ b.ι j) ≫ r := by
+        simp only [ofSplitting_val_apply, Category.assoc, Preadditive.sum_comp,
+          Preadditive.comp_sum]
+    _ = (s ≫ r) ≫ s ≫ r := by simp only [hs, ← hrs, Category.assoc]
+    _ = 𝟙 P := by rw [hsr, Category.comp_id]
 
 end Splitting
 
@@ -167,7 +169,7 @@ theorem isUniversal_ofLinearForm_id : (ofLinearForm ρ (.id : R →ₗ[Rᵐᵒ�
     (fun _ ↦ 𝟙 X) (by simp) (by simp)
 
 /-- **`Rⁿ ⊗_R X = Xⁿ`**: the balanced map `m ↦ ∑ i, ρ (m i) ≫ b.ι i` is universal. -/
-theorem isUniversal_pi {b : Bicone fun _ : ι ↦ X} (hb : b.IsBilimit) :
+theorem isUniversal_ofSplitting_proj {b : Bicone fun _ : ι ↦ X} (hb : b.IsBilimit) :
     (ofSplitting ρ (fun i ↦ (.proj i : (ι → R) →ₗ[Rᵐᵒᵖ] R)) b (𝟙 b.pt)).IsUniversal := by
   classical
   have h (x : ι → R) : ∑ i, op (x i) • (Pi.single i 1 : ι → R) = x := by

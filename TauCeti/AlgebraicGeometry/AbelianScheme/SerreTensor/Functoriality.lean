@@ -33,7 +33,7 @@ equivariant, for example `TauCeti.AlgebraicGeometry.AbelianScheme.prodAction`.
   `M` on `M ⊗_R A`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensorRegularIso`: `R ⊗_R A ≅ A`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensorPiIso`: `Rⁿ ⊗_R A ≅ Aⁿ`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensorIsoIdentity`: `0 ⊗_R A ≅ S`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensorIdentityIso`: `0 ⊗_R A ≅ S`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensorProdModuleIso`:
   `(M × M') ⊗_R A ≅ (M ⊗_R A) ×_S (M' ⊗_R A)`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensorProdIso`:
@@ -215,7 +215,8 @@ theorem serreTensorBalancedHom_comp_serreTensorRegularIso_hom (r : R) :
 
 /-- **`Rⁿ ⊗_R A ≅ Aⁿ`**, including `n = 0`. -/
 def serreTensorPiIso (n : ℕ) : serreTensor ρ (Fin n → R) ≅ A.pow n :=
-  serreTensorIsoOfIsUniversal (BalancedHom.isUniversal_pi (ρ := ρ) (A.powBiconeIsBilimit n))
+  serreTensorIsoOfIsUniversal
+    (BalancedHom.isUniversal_ofSplitting_proj (ρ := ρ) (A.powBiconeIsBilimit n))
 
 /-- The isomorphism `Rⁿ ⊗_R A ≅ Aⁿ` sends `m ⊗ x` to the point with coordinates `m i · x`. -/
 @[reassoc (attr := simp)]
@@ -240,7 +241,7 @@ theorem serreTensorPiIso_hom_powProj {n : ℕ} (i : Fin n) :
     simp
 
 /-- **`0 ⊗_R A` is the identity abelian scheme `S`.** -/
-def serreTensorIsoIdentity [Subsingleton M] : serreTensor ρ M ≅ identity S :=
+def serreTensorIdentityIso [Subsingleton M] : serreTensor ρ M ≅ identity S :=
   serreTensorIsoOfIsUniversal
     (BalancedHom.isUniversal_of_subsingleton (ρ := ρ) (isZero_commGrpMk_identity S) (0 : _))
 
