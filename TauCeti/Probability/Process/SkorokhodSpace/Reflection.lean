@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
+import TauCeti.Topology.Order.Monotone.OneSidedLimit
 
 /-!
 # The Skorokhod reflection map
@@ -82,6 +83,12 @@ theorem eq_of_forall_pos (h : IsSkorokhodReflection x z l) (hst : s ≤ t)
     sub_nonpos] at h0
   exact (h.monotone hst).antisymm h0
 
+/-- The regulator has no jump at a time at which the reflected path is positive. -/
+theorem le_leftLim_of_pos (h : IsSkorokhodReflection x z l) (hz : 0 < z t) : l t ≤ leftLim l t := by
+  have h0 := measure_mono_null (singleton_subset_iff.2 hz) h.measure_setOf_pos_eq_zero
+  rwa [StieltjesFunction.measure_singleton, StieltjesFunction.coe_ofMonotone,
+    ENNReal.ofReal_eq_zero, sub_nonpos] at h0
+
 /-- **The regulator is minimal.** Every nonnegative nondecreasing function `k` that keeps `x + k`
 nonnegative lies above the regulator. -/
 theorem le_of_forall_nonneg_add (h : IsSkorokhodReflection x z l) {k : ℝ≥0 → ℝ}
@@ -97,22 +104,13 @@ theorem le_of_forall_nonneg_add (h : IsSkorokhodReflection x z l) {k : ℝ≥0 �
   have hst : sSup A ≤ t := csSup_le ⟨0, hA0⟩ fun u hu ↦ hu.1
   have hafter {u : ℝ≥0} (hu : sSup A < u) (hut : u ≤ t) : k u < l u :=
     not_le.1 fun hle ↦ hu.not_ge (le_csSup hAt ⟨hut, hle⟩)
+  rw [← h.eq_of_forall_pos hst fun u hu ↦ hpos (hafter hu.1 hu.2)] at hlt
   rcases le_or_gt (l (sSup A)) (k (sSup A)) with hs | hs
-  · rw [← h.eq_of_forall_pos hst fun u hu ↦ hpos (hafter hu.1 hu.2)] at hlt
-    exact hlt.not_ge (hs.trans (hk hst))
+  · exact hlt.not_ge (hs.trans (hk hst))
   · -- Here `l` has no jump at `s`, and times with `l ≤ k` accumulate at `s` from the left.
-    have hsub : Icc (sSup A) t ⊆ {u | 0 < z u} := fun u hu ↦
-      hpos (hu.1.eq_or_lt.elim (fun he ↦ he ▸ hs) fun hlt ↦ hafter hlt hu.2)
-    have hle := measure_mono_null hsub h.measure_setOf_pos_eq_zero
-    rw [StieltjesFunction.measure_Icc, StieltjesFunction.coe_ofMonotone, ENNReal.ofReal_eq_zero,
-      sub_nonpos] at hle
-    have hs0 : 0 < sSup A := pos_iff_ne_zero.2 fun he ↦
-      hs.not_ge (he.symm ▸ hA0.2)
-    have : (𝓝[<] sSup A).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs0⟩
-    refine (hle.trans (le_of_tendsto (h.monotone.tendsto_leftLim _) ?_)).not_gt hlt
-    filter_upwards [self_mem_nhdsWithin] with u hu
-    obtain ⟨a, ha, hua⟩ := exists_lt_of_lt_csSup ⟨0, hA0⟩ hu
-    exact (h.monotone hua.le).trans (ha.2.trans (hk ha.1))
+    have hlim := h.monotone.leftLim_le_of_isLUB (isLUB_csSup ⟨0, hA0⟩ hAt) ⟨0, hA0⟩ fun u hu ↦
+      hu.2.trans (hk hu.1)
+    exact ((h.le_leftLim_of_pos (hpos hs)).trans hlim).not_gt hlt
 
 /-- **Uniqueness in the Skorokhod reflection problem**, for the regulator. -/
 theorem regulator_unique (h : IsSkorokhodReflection x z l) {z' l' : Cadlag ℝ}

@@ -10,8 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.Topology.Instances.RealVectorSpace
-import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Operator.Dense.Range
 
 /-!
 # Almost-everywhere additive families as dual-valued functions
@@ -27,6 +26,13 @@ in the dual of `X`.
 * `TauCeti.exists_strongDual_ae_eq_apply`: if `X` is separable and the functions `g x` are
   measurable, there is a dual-valued function `φ` with measurable evaluations and `‖φ s‖ ≤ C`
   everywhere whose evaluations are almost everywhere equal to the `g x`.
+* `TauCeti.exists_strongDual_ae_forall_apply_eq`: the pointwise extension step, for a family of
+  normed spaces `W s`: for countably many functions, almost everywhere additive and bounded by `C`
+  times the norms of a dense additive family of vectors, there is a field of functionals on `W s`
+  which, for almost every `s`, has norm at most `C` and takes these functions as its values.
+* `TauCeti.aemeasurable_eNorm_of_denseRange`: the norm of a field of functionals is almost
+  everywhere measurable if the norms of its values on countably many fields of vectors with dense
+  values, and the norms of these vectors, are.
 
 For the second statement, a countable dense additive subgroup of `X` gives a single null set
 off which `x ↦ g x s` is additive and bounded on that subgroup. There it extends by continuity to
@@ -110,16 +116,11 @@ theorem exists_strongDual_ae_eq_apply [SeparableSpace X] {ν : Measure S}
     · simpa [F, indicator_of_mem hs, Real.norm_eq_abs] using mem_iInter.1 hs.2 l
     · simp only [F, AddMonoidHom.mk'_apply, indicator_of_notMem hs, norm_zero]
       positivity
-  -- Extend by continuity and upgrade the resulting continuous additive map to a real-linear one.
-  let Φ (s : S) : X →L[ℤ] ℝ := (F s).toIntLinearMap.extendOfBound e C (hF s)
-  let φ (s : S) : StrongDual ℝ X :=
-    (Φ s).toLinearMap.toAddMonoidHom.toRealLinearMap (Φ s).continuous
-  have hφe (s : S) (l : ℕ →₀ ℤ) : φ s (e l) = G.indicator (g (e l)) s :=
-    LinearMap.extendOfBound_apply _ _ _ _ he l
-  have hφle (s : S) (x : X) : ‖φ s x‖ ≤ C * ‖x‖ :=
-    LinearMap.norm_extendOfBound_apply_le _ _ _ _ he x
-  refine ⟨φ, fun x ↦ ?_, fun s ↦ (φ s).opNorm_le_bound C.coe_nonneg (hφle s),
-    ae_eq_apply_of_denseRange hadd hbound he ?_⟩
+  -- Extend by continuity to a continuous real-linear map.
+  choose φ hφle hφF using fun s ↦ AddMonoidHom.exists_continuousLinearMap_of_denseRange
+    (e := e.toAddMonoidHom) he (F s) C.coe_nonneg (hF s)
+  have hφe (s : S) (l : ℕ →₀ ℤ) : φ s (e l) = G.indicator (g (e l)) s := hφF s l
+  refine ⟨φ, fun x ↦ ?_, hφle, ae_eq_apply_of_denseRange hadd hbound he ?_⟩
   · -- Measurability holds on the dense subgroup and passes to pointwise limits.
     refine he.induction_on x (IsSeqClosed.isClosed fun y x hy hyx ↦ ?_) fun l ↦ ?_
     · exact measurable_of_tendsto_metrizable hy
@@ -127,5 +128,37 @@ theorem exists_strongDual_ae_eq_apply [SeparableSpace X] {ν : Measure S}
     · simpa only [hφe] using (hg _).indicator hGm
   · filter_upwards [hG] with s hs l
     rw [hφe, indicator_of_mem hs]
+
+section Field
+
+variable {ν : Measure S} {W : S → Type*} [∀ s, NormedAddCommGroup (W s)]
+  [∀ s, NormedSpace ℝ (W s)]
+
+/-- Let `u d` be countably many functions which are almost everywhere additive in `d` and bounded by
+`C` times the norms of a dense additive family of vectors `e d s`. Then there is a field `τ` of
+functionals such that, for almost every `s`, `‖τ s‖ ≤ C` and `τ s (e d s) = u d s` for all `d`. -/
+theorem exists_strongDual_ae_forall_apply_eq {D : Type*} [AddCommGroup D] [Countable D]
+    {e : D → ∀ s, W s} (he : ∀ s, DenseRange fun d ↦ e d s)
+    (hadd : ∀ d d' s, e (d + d') s = e d s + e d' s) {u : D → S → ℝ}
+    (hu : ∀ d d', ∀ᵐ s ∂ν, u (d + d') s = u d s + u d' s) {C : ℝ≥0}
+    (hle : ∀ d, ∀ᵐ s ∂ν, |u d s| ≤ C * ‖e d s‖) :
+    ∃ τ : ∀ s, StrongDual ℝ (W s), ∀ᵐ s ∂ν, ‖τ s‖ ≤ C ∧ ∀ d, τ s (e d s) = u d s := by
+  refine Filter.skolem (P := fun s (τ : StrongDual ℝ (W s)) ↦ ‖τ‖ ≤ C ∧ ∀ d, τ (e d s) = u d s).1 ?_
+  filter_upwards [ae_all_iff.2 fun d ↦ ae_all_iff.2 (hu d), ae_all_iff.2 hle] with s hs hsle
+  exact AddMonoidHom.exists_continuousLinearMap_of_denseRange
+    (e := AddMonoidHom.mk' (e · s) (hadd · · s)) (he s) (AddMonoidHom.mk' (u · s) hs)
+    C.coe_nonneg hsle
+
+/-- The norm of a field of functionals is almost everywhere measurable if, for countably many fields
+of vectors with dense values, the norms of its values on these vectors and the norms of the vectors
+are almost everywhere measurable. -/
+theorem aemeasurable_eNorm_of_denseRange {ι : Type*} [Countable ι]
+    {σ : ∀ s, StrongDual ℝ (W s)} {e : ι → ∀ s, W s} (he : ∀ s, DenseRange fun i ↦ e i s)
+    (hσ : ∀ i, AEMeasurable (fun s ↦ ‖σ s (e i s)‖ₑ) ν)
+    (hnorm : ∀ i, AEMeasurable (fun s ↦ ‖e i s‖ₑ) ν) : AEMeasurable (fun s ↦ ‖σ s‖ₑ) ν := by
+  simp only [fun s ↦ (σ s).opENorm_eq_iSup_of_denseRange (he s)]
+  exact .iSup fun i ↦ (hσ i).div (hnorm i)
+
+end Field
 
 end TauCeti

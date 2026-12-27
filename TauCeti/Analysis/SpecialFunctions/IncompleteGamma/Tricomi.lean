@@ -307,7 +307,7 @@ theorem hasSum_tricomiIncompleteGamma_of_ne_neg_natCast {a : ℂ} (ha : ∀ n : 
     Gamma_ne_zero fun n h => ha (n + k) (by push_cast; linear_combination h)
   -- `(a)ₖ / Γ(a + k + 1) = 1 / (Γ(a) (a + k))`, by `Γ(a + k + 1) = (a + k) Γ(a + k)`.
   rw [regularizedHGFunCoeff_singleton, add_right_comm, Gamma_add_one _ hak,
-    inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast a k]
+    inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add a k]
   field_simp
 
 /-- The real form of the series DLMF 8.7.1 in powers of `−x`: for real `a ∉ −ℕ` and real `x`,

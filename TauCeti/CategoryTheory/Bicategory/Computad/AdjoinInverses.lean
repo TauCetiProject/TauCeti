@@ -38,6 +38,8 @@ inverting matrices such as `E F 1_λ ⟶ F E 1_λ ⊕ 1_λ ⊕ ⋯ ⊕ 1_λ`.
 * `TauCeti.TwoComputad.adjoinInversesInterpretationEquiv`,
   `TauCeti.TwoComputad.adjoinInversesEquiv`: the universal property, for interpretations in an
   arbitrary locally linear bicategory and for strict pseudofunctors.
+* `TauCeti.TwoComputad.adjoinInversesPresentedInterpretationEquiv`: the universal property for
+  strict pseudofunctors, in terms of generators.
 
 ## Main results
 
@@ -187,6 +189,12 @@ abbrev targetObj (M : CellMatrix R S) :
 /-- A matrix of `2`-morphisms, as a morphism between formal direct sums of paths. -/
 abbrev hom (M : CellMatrix R S) : M.sourceObj ⟶ M.targetObj :=
   M.entry
+
+/-- The image of a matrix under a locally additive prelax functor is given by the functor which
+`CategoryTheory.PrelaxFunctor.mapMat_` induces between categories of matrices. -/
+theorem map_eq_mapMat_map (M : CellMatrix R S) {C : Type u₂} [Bicategory.{w₂, v₂} C]
+    [∀ a b : C, Preadditive (a ⟶ b)] (F : PrelaxFunctor (S.LinearFree R) C) [F.LocallyAdditive] :
+    M.map F = (F.mapMat_ _ _).map M.hom := (rfl)
 
 /-- A matrix of `2`-morphisms over `S`, as one over the `2`-computad with further generating
 `2`-morphisms. -/
@@ -589,5 +597,37 @@ theorem adjoinInversesEquiv_symm_map₂_cell_inr_heq [Bicategory.Strict C]
   have := G.property
   rw [Equiv.symm_apply_apply]
   exact heq_of_eq (Presented.map₂_cell_inr M rels G.val j k i)
+
+variable (C) in
+/-- **Universal property of adjoining inverses, in terms of generators.** Locally `R`-linear strict
+pseudofunctors on the presented `2`-category with inverses adjoined are the same as interpretations
+of `S` which satisfy the original relations and send each matrix `M j` to an invertible matrix. -/
+def adjoinInversesPresentedInterpretationEquiv [Bicategory.Strict C] (rels : S.LinearRelations R) :
+    {G : StrictPseudofunctor ((adjoinInverses M).Presented (adjoinInversesRelations M rels)) C //
+      G.toPrelaxFunctor.LocallyLinear R} ≃
+    {I : S.Interpretation C // I.Satisfies rels ∧
+      ∀ j, IsIso ((M j).map (I.linearLift R).toPrelaxFunctor)} :=
+  (presentedInterpretationEquiv C _).symm.trans (adjoinInversesInterpretationEquiv M C rels)
+
+@[simp]
+theorem adjoinInversesPresentedInterpretationEquiv_apply_val [Bicategory.Strict C]
+    (G : {G : StrictPseudofunctor
+      ((adjoinInverses M).Presented (adjoinInversesRelations M rels)) C //
+        G.toPrelaxFunctor.LocallyLinear R}) :
+    (adjoinInversesPresentedInterpretationEquiv M C rels G).val =
+      (Interpretation.ofStrictPseudofunctor ((Linearization.embedding R).comp
+        ((Presented.quotientFunctor _).comp G.val))).restrict := by
+  rw [adjoinInversesPresentedInterpretationEquiv, Equiv.trans_apply,
+    adjoinInversesInterpretationEquiv_apply_val, presentedInterpretationEquiv_symm_apply_val]
+
+@[simp]
+theorem adjoinInversesPresentedInterpretationEquiv_symm_apply_val [Bicategory.Strict C]
+    (I : {I : S.Interpretation C // I.Satisfies rels ∧
+      ∀ j, IsIso ((M j).map (I.linearLift R).toPrelaxFunctor)}) :
+    ((adjoinInversesPresentedInterpretationEquiv M C rels).symm I).val =
+      Interpretation.strictPresentedLift
+        ((adjoinInversesInterpretationEquiv M C rels).symm I).property := by
+  rw [adjoinInversesPresentedInterpretationEquiv, Equiv.symm_trans_apply, Equiv.symm_symm,
+    presentedInterpretationEquiv_apply_val]
 
 end TauCeti.TwoComputad

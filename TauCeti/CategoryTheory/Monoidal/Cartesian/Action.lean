@@ -42,6 +42,11 @@ A group object acts on itself from the left by right translation, `g • x = x *
 (`TauCeti.ModObj.rightRegular`). Restricted to a subgroup object, this is the action whose
 quotient is the space of left cosets.
 
+The points `(g, x)` of `G ⊗ X` are the arrows, from `x` to `g • x`, of the action groupoid. Their
+composition `TauCeti.ModObj.actionComp`, identities `TauCeti.ModObj.actionUnit` and inverses
+`TauCeti.ModObj.actionInv` satisfy the laws of a groupoid, also for additive actions
+(`TauCeti.AddModObj.actionComp`).
+
 These constructions apply in particular to group schemes acting on schemes over a
 base. All identities are identities of morphisms, rather than only of global points.
 They use Mathlib's `Hom.mulAction` and the existing group-object `TauCeti.leftTranslation`.
@@ -236,6 +241,117 @@ theorem isModHom_orbitMap [ModObj G G] (h : γ[G,G] = μ[G]) (x : 𝟙_ C ⟶ X)
   smul_hom := by rw [h, mul_orbitMap, selfLeftAction_actionHomRight]
 
 end Monoid
+
+/-! ### Points of the action groupoid
+
+A point `(g, x)` of `G ⊗ X` is regarded as an arrow from `x` to `g • x`. -/
+
+section ActionGroupoid
+
+variable {G X T : C}
+
+namespace ModObj
+
+/-- The point `(h * g, x)` of `G ⊗ X`, for `f = (g, x)` and `f' = (h, y)`. If `y = g • x`, it is the
+composite of `f` followed by `f'` in the action groupoid. -/
+@[to_additive AddModObj.actionComp
+/-- The point `(h + g, x)` of `G ⊗ X`, for `f = (g, x)` and `f' = (h, y)`. If `y = g +ᵥ x`, it is
+the composite of `f` followed by `f'` in the action groupoid. -/]
+abbrev actionComp [MonObj G] (f f' : T ⟶ G ⊗ X) : T ⟶ G ⊗ X :=
+  lift ((f' ≫ fst G X) * (f ≫ fst G X)) (f ≫ snd G X)
+
+/-- The morphism `x ↦ (1, x)`, which gives the identities of the action groupoid. -/
+@[to_additive AddModObj.actionUnit
+/-- The morphism `x ↦ (0, x)`, which gives the identities of the action groupoid. -/]
+abbrev actionUnit (G X : C) [MonObj G] : X ⟶ G ⊗ X :=
+  lift 1 (𝟙 X)
+
+section Monoid
+
+variable [MonObj G] [ModObj G X]
+
+/-- The composite of `f` followed by `f'` has the same target as `f'`. -/
+@[to_additive AddModObj.actionComp_vadd
+/-- The composite of `f` followed by `f'` has the same target as `f'`. -/]
+theorem actionComp_smul (f f' : T ⟶ G ⊗ X) (h : f ≫ γ[G,X] = f' ≫ snd G X) :
+    actionComp f f' ≫ γ[G,X] = f' ≫ γ[G,X] := by
+  rw [comp_smul_eq_fst_smul_snd, lift_fst, lift_snd, SemigroupAction.mul_smul,
+    ← comp_smul_eq_fst_smul_snd f, h, ← comp_smul_eq_fst_smul_snd]
+
+omit [ModObj G X] in
+/-- Composition of points of the action groupoid is associative. -/
+@[to_additive AddModObj.actionComp_assoc
+/-- Composition of points of the action groupoid is associative. -/]
+theorem actionComp_assoc (f f' f'' : T ⟶ G ⊗ X) :
+    actionComp (actionComp f f') f'' = actionComp f (actionComp f' f'') := by
+  simp only [actionComp, lift_fst, lift_snd, _root_.mul_assoc]
+
+omit [ModObj G X] in
+/-- Composition of points of the action groupoid commutes with base change. -/
+@[to_additive AddModObj.comp_actionComp
+/-- Composition of points of the action groupoid commutes with base change. -/]
+theorem comp_actionComp {T' : C} (k : T' ⟶ T) (f f' : T ⟶ G ⊗ X) :
+    k ≫ actionComp f f' = actionComp (k ≫ f) (k ≫ f') := by
+  simp only [actionComp, comp_lift, MonObj.comp_mul, Category.assoc]
+
+/-- The target of the identity of `x` is `x`. -/
+@[to_additive AddModObj.actionUnit_vadd /-- The target of the identity of `x` is `x`. -/]
+theorem actionUnit_smul : actionUnit G X ≫ γ[G,X] = 𝟙 X := by
+  rw [comp_smul_eq_fst_smul_snd, lift_fst, lift_snd, MulAction.one_smul]
+
+omit [ModObj G X] in
+/-- The identity of the source of `f` followed by `f` is `f`. -/
+@[to_additive AddModObj.actionUnit_actionComp
+/-- The identity of the source of `f` followed by `f` is `f`. -/]
+theorem actionUnit_actionComp (f : T ⟶ G ⊗ X) :
+    actionComp ((f ≫ snd G X) ≫ actionUnit G X) f = f := by
+  ext <;> simp [MonObj.comp_one]
+
+/-- `f` followed by the identity of its target is `f`. -/
+@[to_additive AddModObj.actionComp_actionUnit
+/-- `f` followed by the identity of its target is `f`. -/]
+theorem actionComp_actionUnit (f : T ⟶ G ⊗ X) :
+    actionComp f ((f ≫ γ[G,X]) ≫ actionUnit G X) = f := by
+  ext <;> simp [MonObj.comp_one]
+
+end Monoid
+
+section Group
+
+variable [GrpObj G] [ModObj G X]
+
+/-- The morphism `(g, x) ↦ (g⁻¹, g • x)`, which gives the inverses of the action groupoid. -/
+@[to_additive AddModObj.actionInv
+/-- The morphism `(g, x) ↦ (-g, g +ᵥ x)`, which gives the inverses of the action groupoid. -/]
+abbrev actionInv (G X : C) [GrpObj G] [ModObj G X] : G ⊗ X ⟶ G ⊗ X :=
+  lift (fst G X)⁻¹ γ[G,X]
+
+/-- The target of the inverse of `(g, x)` is `x`. -/
+@[to_additive AddModObj.actionInv_vadd /-- The target of the inverse of `(g, x)` is `x`. -/]
+theorem actionInv_smul : actionInv G X ≫ γ[G,X] = snd G X := by
+  have h := comp_smul_eq_fst_smul_snd (𝟙 (G ⊗ X))
+  simp only [Category.id_comp] at h
+  rw [comp_smul_eq_fst_smul_snd, lift_fst, lift_snd, h, inv_smul_smul]
+
+/-- `f` followed by its inverse is the identity of its source. -/
+@[to_additive AddModObj.actionComp_actionInv
+/-- `f` followed by its inverse is the identity of its source. -/]
+theorem actionComp_actionInv (f : T ⟶ G ⊗ X) :
+    actionComp f (f ≫ actionInv G X) = (f ≫ snd G X) ≫ actionUnit G X := by
+  ext <;> simp [MonObj.comp_one, GrpObj.comp_inv]
+
+/-- The inverse of `f` followed by `f` is the identity of the target of `f`. -/
+@[to_additive AddModObj.actionInv_actionComp
+/-- The inverse of `f` followed by `f` is the identity of the target of `f`. -/]
+theorem actionInv_actionComp (f : T ⟶ G ⊗ X) :
+    actionComp (f ≫ actionInv G X) f = (f ≫ γ[G,X]) ≫ actionUnit G X := by
+  ext <;> simp [MonObj.comp_one, GrpObj.comp_inv]
+
+end Group
+
+end ModObj
+
+end ActionGroupoid
 
 variable {G X Y : C} [GrpObj G] [ModObj G X] [ModObj G Y]
 
