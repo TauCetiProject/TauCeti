@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Robba.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Algebra.Algebra.TransferInstance
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Topology.UniformSpace.UniformConvergence.Weighted
 
 /-!
@@ -28,6 +29,11 @@ endpoint maximum norm. For commutative coefficients, the range of
 Restriction to a smaller closed annulus has dense range, preserves coefficients and decreases
 the norm. For a compact window `[α, β]` with `max 0 r < α ≤ β < 1`,
 `RobbaRing.annulusToClosedAnnulus` also preserves coefficients and has dense range.
+
+Over a complete ultrametric normed field `K`, the closed annulus has a universal property:
+continuous `K`-algebra homomorphisms to a complete ultrametric `K`-algebra `B` are determined by the
+image of `t`, and every unit `w` of `B` with `‖w‖ ≤ s` and `‖w⁻¹‖ ≤ r⁻¹` is the image of `t` under
+the evaluation `ClosedAnnulusRing.lift`.
 
 The convolution estimates come from `TauCeti.RingTheory.Robba.Basic`. Completeness uses the
 weighted uniform coefficient limit of `TauCeti.exists_uniform_weighted_error_le`.
@@ -709,6 +715,111 @@ noncomputable instance instNormedAlgebra : NormedAlgebra K (ClosedAnnulusRing K 
     exact max_le_max
       (laurentGaussNorm_smul_le hr.out.le f.coeff_mem.1.bddAbove c)
       (laurentGaussNorm_smul_le hs.out.le f.coeff_mem.2.bddAbove c)
+
+/-! ### Evaluation at units of Banach algebras -/
+
+section Lift
+
+variable {B : Type*} [NormedRing B] [NormOneClass B] [NormedAlgebra K B] [IsUltrametricDist B]
+  [CompleteSpace B]
+
+omit hr hs [IsUltrametricDist K] [CompleteSpace K] [CompleteSpace B] [IsUltrametricDist B] in
+/-- If `‖w‖ ≤ s` and `‖w⁻¹‖ ≤ r⁻¹`, then evaluating a term `c tⁿ` at `w` does not increase its
+norm on the closed annulus. -/
+private theorem norm_smul_units_zpow_le {w : Bˣ} (hw : ‖(w : B)‖ ≤ s) (hw' : ‖(↑w⁻¹ : B)‖ ≤ r⁻¹)
+    (c : K) (n : ℤ) : ‖c • (↑(w ^ n) : B)‖ ≤ max (‖c‖ * r ^ n) (‖c‖ * s ^ n) := by
+  rw [norm_smul, ← mul_max_of_nonneg _ _ (norm_nonneg c)]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg c)
+  obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
+  · refine le_max_of_le_right ?_
+    simpa using (norm_pow_le _ k).trans (pow_le_pow_left₀ (norm_nonneg _) hw k)
+  · refine le_max_of_le_left ?_
+    simpa using (norm_pow_le _ k).trans (pow_le_pow_left₀ (norm_nonneg _) hw' k)
+
+omit hr hs [IsUltrametricDist K] [CompleteSpace K] in
+private theorem summable_smul_units_zpow {w : Bˣ} (hw : ‖(w : B)‖ ≤ s) (hw' : ‖(↑w⁻¹ : B)‖ ≤ r⁻¹)
+    (f : ClosedAnnulusRing K r s) : Summable fun n : ℤ ↦ (f : ℤ → K) n • (↑(w ^ n) : B) := by
+  refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
+    squeeze_zero_norm (fun n ↦ norm_smul_units_zpow_le hw hw' _ n) ?_
+  simpa only [max_self] using
+    (laurentConvergesAt_iff.1 f.coeff_mem.1).max (laurentConvergesAt_iff.1 f.coeff_mem.2)
+
+/-- Evaluation at a unit, as a bounded linear map. -/
+private noncomputable def liftCLM (w : Bˣ) (hw : ‖(w : B)‖ ≤ s) (hw' : ‖(↑w⁻¹ : B)‖ ≤ r⁻¹) :
+    ClosedAnnulusRing K r s →L[K] B :=
+  LinearMap.mkContinuous
+    { toFun f := ∑' n : ℤ, (f : ℤ → K) n • (↑(w ^ n) : B)
+      map_add' f g := by
+        simp only [coe_add, Pi.add_apply, add_smul]
+        exact (summable_smul_units_zpow hw hw' f).tsum_add (summable_smul_units_zpow hw hw' g)
+      map_smul' c f := by
+        simp only [coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+        exact (summable_smul_units_zpow hw hw' f).tsum_const_smul c } 1 fun f ↦ by
+    rw [one_mul]
+    exact IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg f) fun n ↦
+      (norm_smul_units_zpow_le hw hw' _ n).trans (max_le_iff.2 (norm_coeff_mul_zpow_le f n))
+
+private theorem liftCLM_ofLaurentPolynomial (w : Bˣ) (hw : ‖(w : B)‖ ≤ s)
+    (hw' : ‖(↑w⁻¹ : B)‖ ≤ r⁻¹) (p : LaurentPolynomial K) :
+    liftCLM w hw hw' (ofLaurentPolynomial (r := r) (s := s) p) = laurentEval w p := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n c =>
+    have h : liftCLM w hw hw' (ofLaurentPolynomial (r := r) (s := s)
+        (LaurentPolynomial.C c * LaurentPolynomial.T n)) = c • (↑(w ^ n) : B) := by
+      refine (tsum_eq_single n fun m hm ↦ ?_).trans ?_ <;>
+        simp_all
+    rw [h, map_mul, laurentEval_T, AlgHom.apply_laurentPolynomial_C, Algebra.smul_def]
+
+/-- **The universal property of the closed annulus.** A unit `w` of a complete ultrametric
+`K`-algebra `B` with `‖w‖ ≤ s` and `‖w⁻¹‖ ≤ r⁻¹` defines the evaluation `∑ₙ aₙ tⁿ ↦ ∑ₙ aₙ wⁿ` on
+Laurent series converging on `r ≤ |t| ≤ s`. It is the unique continuous homomorphism of
+`K`-algebras with `t ↦ w` (`TauCeti.ClosedAnnulusRing.algHom_ext`). -/
+noncomputable def lift (w : Bˣ) (hw : ‖(w : B)‖ ≤ s) (hw' : ‖(↑w⁻¹ : B)‖ ≤ r⁻¹) :
+    ClosedAnnulusRing K r s →ₐ[K] B :=
+  AlgHom.ofLinearMap (liftCLM w hw hw').toLinearMap
+    (by simpa using liftCLM_ofLaurentPolynomial (K := K) w hw hw' 1) fun f g ↦ by
+      refine denseRange_ofLaurentPolynomial.induction_on₂
+        (p := fun f g : ClosedAnnulusRing K r s ↦
+          liftCLM w hw hw' (f * g) = liftCLM w hw hw' f * liftCLM w hw hw' g)
+        (isClosed_eq (by fun_prop) (by fun_prop)) (fun p q ↦ ?_) f g
+      rw [← map_mul (ofLaurentPolynomial (R := K) (r := r) (s := s)),
+        liftCLM_ofLaurentPolynomial, liftCLM_ofLaurentPolynomial, liftCLM_ofLaurentPolynomial,
+        map_mul]
+
+variable (w : Bˣ) (hw : ‖(w : B)‖ ≤ s) (hw' : ‖(↑w⁻¹ : B)‖ ≤ r⁻¹)
+
+/-- The value of a series at a unit is the sum of the values of its terms. -/
+theorem hasSum_lift (f : ClosedAnnulusRing K r s) :
+    HasSum (fun n : ℤ ↦ (f : ℤ → K) n • (↑(w ^ n) : B)) (lift w hw hw' f) :=
+  (summable_smul_units_zpow hw hw' f).hasSum
+
+/-- Evaluation at a unit sends `c tⁿ` to `c wⁿ`. -/
+@[simp]
+theorem lift_monomial (n : ℤ) (c : K) : lift w hw hw' (monomial n c) = c • (↑(w ^ n) : B) :=
+  (hasSum_lift w hw hw' _).unique <| by
+    simpa using hasSum_single (f := fun m : ℤ ↦
+      ((monomial n c : ClosedAnnulusRing K r s) : ℤ → K) m • (↑(w ^ m) : B)) n
+      fun m hm ↦ by simp [Pi.single_eq_of_ne hm]
+
+/-- Evaluation at a unit does not increase the norm. -/
+theorem norm_lift_le (f : ClosedAnnulusRing K r s) : ‖lift w hw hw' f‖ ≤ ‖f‖ :=
+  IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg f) fun n ↦
+    (norm_smul_units_zpow_le hw hw' _ n).trans (max_le_iff.2 (norm_coeff_mul_zpow_le f n))
+
+theorem continuous_lift : Continuous (lift (K := K) w hw hw') :=
+  (liftCLM w hw hw').continuous
+
+omit [NormOneClass B] [IsUltrametricDist B] [CompleteSpace B] in
+/-- Continuous `K`-algebra homomorphisms on a closed annulus agree when they agree at `t`. -/
+theorem algHom_ext {F G : ClosedAnnulusRing K r s →ₐ[K] B} (hF : Continuous F) (hG : Continuous G)
+    (h : F (monomial 1 1) = G (monomial 1 1)) : F = G := by
+  have hp : F.comp ofLaurentPolynomial = G.comp ofLaurentPolynomial :=
+    LaurentPolynomial.algHom_ext (by simpa using h)
+  exact DFunLike.coe_injective <| denseRange_ofLaurentPolynomial.equalizer hF hG
+    (congrArg DFunLike.coe hp)
+
+end Lift
 
 end ClosedAnnulusRing
 
