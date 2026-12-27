@@ -35,7 +35,9 @@ nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conv
 Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
 (`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
 the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
-open set `D(f)` is the whole spectrum exactly when `f` is a unit.
+open set `D(f)` is the whole spectrum exactly when `f` is a unit. More generally, the map on prime
+spectra of a ring homomorphism `f` has its image in `D(a)` exactly when `f a` is a unit
+(`PrimeSpectrum.range_comap_subset_basicOpen_iff`).
 
 Since `D(a)` is dense for a nonzerodivisor `a`, its preimage under an open map of spectra is
 dense. If the source spectrum is reduced, the image of `a` under the corresponding ring map
@@ -50,6 +52,9 @@ When there are finitely many minimal primes, every dense open contains them all 
 nonempty after any nontrivial localization. Dually, a zero locus `V(s)` is then nowhere dense
 exactly when `s` lies in no minimal prime (`PrimeSpectrum.isNowhereDense_zeroLocus_iff`).
 
+The irreducible components of a closed subset `V(I)` correspond to the minimal primes over `I`.
+This is `PrimeSpectrum.vanishingIdeal_image_mem_minimalPrimes_iff`, the relative version of
+Mathlib's `PrimeSpectrum.vanishingIdeal_mem_minimalPrimes`.
 A bijection on minimal primes induces a bijection on irreducible components by taking closures
 of images under the spectral map.
 
@@ -180,6 +185,40 @@ theorem iSup_basicOpen_eq_compl_zeroLocus (s : Set R) :
   simp only [basicOpen_eq_zeroLocus_compl, ← Set.compl_iInter, ← zeroLocus_iUnion,
     Set.iUnion_of_singleton_coe]
   rfl
+
+/-- The closure of `C` in `Y = V(I)` is an irreducible component of `Y` if and only if
+the vanishing ideal of its image in the ambient spectrum is minimal over `I`. -/
+theorem vanishingIdeal_image_mem_minimalPrimes_iff
+    {I : Ideal R} {Y : Set (PrimeSpectrum R)} (hY : zeroLocus (I : Set R) = Y) {C : Set Y} :
+    vanishingIdeal (Subtype.val '' C) ∈ I.minimalPrimes ↔ closure C ∈ irreducibleComponents Y := by
+  subst Y
+  have he := (isClosed_zeroLocus (I : Set R)).isClosedEmbedding_subtypeVal
+  rw [← vanishingIdeal_closure, he.closure_image_eq]
+  have hprime {D : Set (zeroLocus (I : Set R))} (hD : IsIrreducible D) :
+      (vanishingIdeal (Subtype.val '' D)).IsPrime ∧ I ≤ vanishingIdeal (Subtype.val '' D) :=
+    ⟨isIrreducible_iff_vanishingIdeal_isPrime.mp (hD.image _ continuous_subtypeVal.continuousOn),
+      (subset_zeroLocus_iff_le_vanishingIdeal _ _).mp (Subtype.coe_image_subset _ _)⟩
+  constructor
+  · intro h
+    have hirr := isIrreducible_iff_vanishingIdeal_isPrime.mpr h.isPrime
+    rw [isIrreducible_iff_irreducibleSpace,
+      ← (he.isEmbedding.homeomorphImage _).irreducibleSpace_iff,
+      ← isIrreducible_iff_irreducibleSpace] at hirr
+    refine ⟨hirr, fun D hD hCD ↦ ?_⟩
+    rw [← Set.image_subset_image_iff he.injective, vanishingIdeal_anti_mono_iff
+      (he.isClosedMap _ isClosed_closure)]
+    exact h.2 (hprime hD) (vanishingIdeal_anti_mono (Set.image_mono hCD))
+  · intro h
+    refine ⟨hprime h.1, ?_⟩
+    rintro P ⟨hP, hIP⟩ hle
+    -- The closure of this point of V(I) contains the component, so they coincide.
+    let p : zeroLocus (I : Set R) := ⟨⟨P, hP⟩, hIP⟩
+    have hsub : closure C ⊆ closure {p} := by
+      intro q hq
+      rw [← specializes_iff_mem_closure, subtype_specializes_iff, ← le_iff_specializes]
+      exact hle.trans (iInf₂_le q.val (Set.mem_image_of_mem _ hq))
+    have hp := h.2 isIrreducible_singleton.closure hsub (subset_closure (Set.mem_singleton p))
+    exact iInf₂_le p.val (Set.mem_image_of_mem _ hp)
 
 /-- Every point of an open subset of the prime spectrum is a specialization of the generic point
 of an irreducible component, that is, of a minimal prime, lying in the same open subset. -/
@@ -316,6 +355,13 @@ theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem 
 theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
   simpa only [ciSup_const, Set.range_const, Ideal.span_singleton_eq_top] using
     iSup_basicOpen_eq_top_iff (f := fun _ : Unit ↦ f)
+
+/-- The map on prime spectra of a ring homomorphism `f` has its image in the basic open set `D(a)`
+if and only if `f a` is a unit. -/
+theorem range_comap_subset_basicOpen_iff {S : Type*} [CommSemiring S] (f : R →+* S) (a : R) :
+    Set.range (comap f) ⊆ basicOpen a ↔ IsUnit (f a) := by
+  rw [← basicOpen_eq_top_iff, ← comap_basicOpen, ← top_le_iff, Set.range_subset_iff]
+  exact ⟨fun h x _ ↦ h x, fun h x ↦ h trivial⟩
 
 /-- **Specialization into the locus over the Jacobson radical.** Let `f : X → Spec S` be a closed
 map and `J` an ideal of `S` contained in the Jacobson radical. Every point of `X` specializes to a

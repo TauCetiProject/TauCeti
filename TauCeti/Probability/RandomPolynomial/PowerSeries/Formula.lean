@@ -9,7 +9,8 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Probability.RandomPolynomial.PowerSeries
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
-import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
@@ -55,111 +56,6 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {a : ℕ → Ω → ℝ} {c : ℕ → ℝ≥0}
   {R : ℝ≥0∞}
 
-/-! ### The value and the derivative of the series -/
-
-/-- Almost surely, the values and the derivatives of the random power series at all `|t| < R` are
-the sums of the termwise series. -/
-private theorem ae_hasSum_and_hasSum_deriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
-    ∀ᵐ ω ∂P, ∀ t : ℝ, ENNReal.ofReal |t| < R →
-      HasSum (fun k ↦ a k ω * t ^ k) (∑' k, a k ω * t ^ k) ∧
-      HasSum (fun k ↦ a k ω * (k * t ^ (k - 1))) (deriv (fun s ↦ ∑' k, a k ω * s ^ k) t) := by
-  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
-  filter_upwards [ae_hasSum_iteratedDeriv_tsum_mul_pow (fun k ↦ (ha k).hasGaussianLaw.memLp_two)
-    (by simpa only [hsq] using hc)] with ω hω t ht
-  exact ⟨by simpa using hω 0 t ht, by simpa using hω 1 t ht⟩
-
-/-- For almost every sequence of coefficients the sum is analytic on `{t | |t| < R}`. -/
-private theorem ae_map_analyticOnNhd (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
-    ∀ᵐ x ∂P.map fun ω k ↦ a k ω,
-      AnalyticOnNhd ℝ (fun t ↦ ∑' k, x k * t ^ k) {t | ENNReal.ofReal |t| < R} := by
-  have hy (k : ℕ) : HasLaw (fun x : ℕ → ℝ ↦ x k) (gaussianReal 0 (c k))
-      (P.map fun ω k ↦ a k ω) :=
-    ⟨(measurable_pi_apply k).aemeasurable, by
-      rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply k).aemeasurable
-        (.of_eval fun k ↦ (ha k).aemeasurable)]
-      exact (ha k).map_eq⟩
-  have hsq (k : ℕ) : ∫ x : ℕ → ℝ, x k ^ 2 ∂P.map (fun ω k ↦ a k ω) = c k := by
-    simpa using (hy k).integral_sq_gaussianReal
-  exact ae_analyticOnNhd_tsum_mul_pow (fun k ↦ (hy k).hasGaussianLaw.memLp_two)
-    (by simpa only [hsq] using hc)
-
-/-- The value and the derivative at `t` are jointly Gaussian and centred. -/
-private theorem hasGaussianLaw_valueDeriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hind : iIndepFun a P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
-    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
-    HasGaussianLaw
-        (fun ω ↦ (∑' k, a k ω * t ^ k, deriv (fun s ↦ ∑' k, a k ω * s ^ k) t)) P ∧
-      ∫ ω, ∑' k, a k ω * t ^ k ∂P = 0 ∧
-      ∫ ω, deriv (fun s ↦ ∑' k, a k ω * s ^ k) t ∂P = 0 := by
-  refine ⟨?_, integral_tsum_mul_eq_zero ha hind _, ?_⟩
-  · simpa only [iteratedDeriv_zero, iteratedDeriv_one] using
-      (isGaussianProcess_iteratedDeriv_randomPowerSeries ha hind hc).hasGaussianLaw_prodMk
-        (s := (0, ⟨t, ht⟩)) (t := (1, ⟨t, ht⟩))
-  · rw [← integral_congr_ae ((ae_hasSum_and_hasSum_deriv ha hc).mono
-      fun ω hω ↦ (hω t ht).2.tsum_eq)]
-    exact integral_tsum_mul_eq_zero ha hind _
-
-/-! ### The series without its constant coefficient
-
-It is the series with coefficients `update a 0 0`, which are again independent and centred
-Gaussian, of variances `update c 0 0`. -/
-
-private theorem hasLaw_update_zero (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    [IsProbabilityMeasure P] (k : ℕ) :
-    HasLaw (update a 0 0 k) (gaussianReal 0 (update c 0 0 k)) P := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · have h : HasLaw (0 : Ω → ℝ) (Measure.dirac 0) P := hasLaw_dirac_of_ae_eq .rfl
-    simpa using h
-  · simpa [hk] using ha k
-
-private theorem summable_update_zero
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
-    (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
-    Summable fun k ↦ ((update c 0 0 k : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) :=
-  (hc r hr).of_nonneg_of_le (fun k ↦ by positivity) fun k ↦ by
-    rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
-
-/-- Almost surely, the constant coefficient splits off the sum. -/
-private theorem ae_tsum_eq_add_tsum_update_zero
-    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
-    ∀ᵐ ω ∂P, ∀ t : ℝ, ENNReal.ofReal |t| < R →
-      ∑' k, a k ω * t ^ k = a 0 ω + ∑' k, update a 0 0 k ω * t ^ k := by
-  filter_upwards [ae_hasSum_and_hasSum_deriv ha hc] with ω hω t ht
-  rw [(hω t ht).1.summable.tsum_eq_add_tsum_ite 0, pow_zero, mul_one]
-  refine congrArg _ (tsum_congr fun k ↦ ?_)
-  rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
-
-/-- Removing the constant coefficient lowers the variance of the value by `c 0`, and changes neither
-the variance of the derivative nor its covariance with the value. -/
-private theorem covariance_valueDeriv_update_zero
-    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
-    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
-    (c 0 : ℝ) + cov[fun ω ↦ ∑' k, update a 0 0 k ω * t ^ k,
-        fun ω ↦ ∑' k, update a 0 0 k ω * t ^ k; P] =
-      cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] ∧
-    cov[fun ω ↦ ∑' k, update a 0 0 k ω * t ^ k,
-        fun ω ↦ deriv (fun s ↦ ∑' k, update a 0 0 k ω * s ^ k) t; P] =
-      cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun s ↦ ∑' k, a k ω * s ^ k) t; P] ∧
-    cov[fun ω ↦ deriv (fun s ↦ ∑' k, update a 0 0 k ω * s ^ k) t,
-        fun ω ↦ deriv (fun s ↦ ∑' k, update a 0 0 k ω * s ^ k) t; P] =
-      cov[fun ω ↦ deriv (fun s ↦ ∑' k, a k ω * s ^ k) t,
-        fun ω ↦ deriv (fun s ↦ ∑' k, a k ω * s ^ k) t; P] := by
-  have := hind.isProbabilityMeasure
-  obtain ⟨h00, h01, h11⟩ := hasSum_covariance_valueDeriv_randomPowerSeries ha hind hc ht ht
-  obtain ⟨h00', h01', h11'⟩ := hasSum_covariance_valueDeriv_randomPowerSeries
-    (hasLaw_update_zero ha) (hind.update_const 0 0) (summable_update_zero hc) ht ht
-  -- Only the series of `Var F(t)` has a nonzero term of index `0`.
-  refine ⟨((hasSum_ite_eq 0 (c 0 : ℝ)).add h00').unique (h00.congr_fun fun k ↦ ?_),
-    h01'.unique (h01.congr_fun fun k ↦ ?_), h11'.unique (h11.congr_fun fun k ↦ ?_)⟩ <;>
-    rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
-
-/-! ### The mean number of zeros -/
-
 /-- **The mean number of zeros of a Gaussian random power series.** Let `a k` be independent with
 laws `N(0, c k)`, where `c 0 ≠ 0`, let `R ∈ [0, ∞]` be such that `∑ k, c k r ^ (2 k) < ∞` for every
 `r < R`, and let `F(x) = ∑' k, a k x ^ k`. Then the mean number of zeros of `F` in a Borel set `B`
@@ -177,29 +73,45 @@ theorem lintegral_encard_zeros_randomPowerSeries
             cov[fun ω ↦ ∑' k, a k ω * t ^ k,
               fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ^ 2) /
           (π * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P])) := by
-  have := hind.isProbabilityMeasure
-  have hb := hasLaw_update_zero ha
-  have hbind : iIndepFun (update a 0 0) P := hind.update_const 0 0
-  have hd := summable_update_zero hc
+  have hA : IsGaussianProcess a P :=
+    hind.isGaussianProcess_of_hasGaussianLaw fun k ↦ (ha k).hasGaussianLaw
+  have hG : IsGaussianProcess (fun k ↦ a (k + 1)) P := hA.comp_right Nat.succ
+  have hmean (k : ℕ) : P[a (k + 1)] = 0 := (ha (k + 1)).integral_gaussianReal
+  have hL (k : ℕ) : MemLp (a k) 2 P := (ha k).hasGaussianLaw.memLp_two
+  have hc' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k) :=
+    (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)
+  have hi : IndepFun (fun ω k ↦ a (k + 1) ω) (a 0) P :=
+    (hind.indepFun_compl_singleton (fun k ↦ (ha k).aemeasurable) 0).comp
+      (φ := fun (x : {j : ℕ // j ≠ 0} → ℝ) (k : ℕ) ↦ x ⟨k + 1, k.succ_ne_zero⟩)
+      (by fun_prop) measurable_id
+  -- The zeros of the series are the points where the rest of it attains the level `-a 0`.
   have hset : ∀ᵐ ω ∂P, ({t ∈ B | ∑' k, a k ω * t ^ k = 0}.encard : ℝ≥0∞) =
-      {t ∈ B | a 0 ω + ∑' k, update a 0 0 k ω * t ^ k = 0}.encard := by
-    filter_upwards [ae_tsum_eq_add_tsum_update_zero ha hc] with ω hω
+      {t ∈ B | a 0 ω + ∑' k, a (k + 1) ω * t ^ (k + 1) = 0}.encard := by
+    filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ (fun k ↦ hL (k + 1)) hc'] with ω hω
     congr 2
     ext t
     exact and_congr_right fun ht ↦ by rw [hω t (hBR t ht)]
   rw [lintegral_congr_ae hset,
-    lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal (X := fun ω k ↦ update a 0 0 k ω)
-      (G := fun t x ↦ ∑' k, x k * t ^ k) hc0 (ha 0) (.of_eval fun k ↦ (hb k).aemeasurable)
-      (hind.indepFun_update_const (fun k ↦ (ha k).aemeasurable) 0 0) (by fun_prop) hB
-      ((ae_map_analyticOnNhd hb hd).mono fun x hx t ht ↦ (hx t (hBR t ht)).differentiableAt)
-      (fun t ht ↦ (hasGaussianLaw_valueDeriv hb hbind hd (hBR t ht)).1)
-      (fun t ht ↦ (hasGaussianLaw_valueDeriv hb hbind hd (hBR t ht)).2.1)
-      fun t ht ↦ (hasGaussianLaw_valueDeriv hb hbind hd (hBR t ht)).2.2]
+    lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal (X := fun ω k ↦ a (k + 1) ω)
+      (G := fun t x ↦ ∑' k, x k * t ^ (k + 1)) hc0 (ha 0)
+      (.of_eval fun k ↦ (ha (k + 1)).aemeasurable) hi (by fun_prop) hB
+      ((ae_map_analyticOnNhd_tsum_mul_pow_succ (fun k ↦ hL (k + 1)) hc').mono
+        fun x hx t ht ↦ (hx t (hBR t ht)).differentiableAt)
+      (fun t ht ↦ hG.hasGaussianLaw_tsum_mul_pow_succ_deriv hc' (hBR t ht))
+      (fun t ht ↦ hG.integral_tsum_mul_pow_succ hmean hc' (hBR t ht))
+      fun t ht ↦ hG.integral_deriv_tsum_mul_pow_succ hmean hc' (hBR t ht)]
   refine setLIntegral_congr_fun hB fun t ht ↦ ?_
-  have hG := (hasGaussianLaw_valueDeriv hb hbind hd (hBR t ht)).1
-  obtain ⟨h00, h01, h11⟩ := covariance_valueDeriv_update_zero ha hind hc (hBR t ht)
+  have hF := hA.iteratedDeriv_tsum_mul_pow hc'
+  have hF0 := (hF.hasGaussianLaw_eval (0, ⟨t, hBR t ht⟩)).aemeasurable
+  have hF1 := (hF.hasGaussianLaw_eval (1, ⟨t, hBR t ht⟩)).aemeasurable
+  simp only [iteratedDeriv_zero, iteratedDeriv_one] at hF0 hF1
   dsimp only
-  rw [← covariance_self hG.fst.aemeasurable, ← covariance_self hG.snd.aemeasurable, h00, h01, h11]
+  rw [covariance_self hF0, covariance_self hF1,
+    ← hG.add_variance_tsum_mul_pow_succ (hL 0) hi.symm hc' (hBR t ht), (ha 0).variance_gaussianReal,
+    hG.covariance_tsum_mul_pow_succ_deriv (hL 0) hi.symm hc' (hBR t ht),
+    variance_congr ((ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ hL (k + 1)) hc').mono
+      fun ω hω ↦ hω t (hBR t ht))]
 
 open scoped Nat in
 /-- **The zeros of the random entire series with variances `1 / k!`.** Let `a k` be independent
