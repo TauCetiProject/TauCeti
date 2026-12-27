@@ -38,7 +38,8 @@ inverse; and a scalar matrix `c • 1` preserves a left-regular `J` exactly when
 
 * `Matrix.isSkewAdjoint_iff_inv_mul_transpose_mul_eq_neg`: for invertible `J`, a matrix `A` is
   skew-adjoint for `J` exactly when `J⁻¹ * Aᵀ * J = -A`.
-* `Matrix.transposeConj_mul`: the operator `Matrix.transposeConj J` reverses products.
+* `Matrix.transposeConj_mul`: the operator `Matrix.transposeConj J` reverses products;
+  `Matrix.transposeConjAlgHom` is the resulting algebra homomorphism to the opposite algebra.
 * `Matrix.transposeConj_transposeConj`: for invertible `J` with `Jᵀ = ε • J`, the operator
   `Matrix.transposeConj J` is an involution.
 * `Matrix.trace_transposeConj_comp_mulLeft_comp_mulRight`: the trace of `Z ↦ J⁻¹ (A Z B)ᵀ J` is
@@ -110,6 +111,19 @@ theorem transposeConj_mul (J A B : Matrix n n R) :
   rw [transposeConj_apply, transposeConj_apply, transposeConj_apply, transpose_mul]
   simp only [Matrix.mul_assoc]
   rw [← Matrix.mul_assoc J J⁻¹, mul_nonsing_inv _ hJ, Matrix.one_mul]
+
+/-- For an invertible `J`, the operator `Z ↦ J⁻¹ Zᵀ J` as an algebra homomorphism from the square
+matrices to the opposite algebra. -/
+noncomputable def transposeConjAlgHom (J : Matrix n n R) (hJ : IsUnit J) :
+    Matrix n n R →ₐ[R] (Matrix n n R)ᵐᵒᵖ :=
+  .ofLinearMap ((MulOpposite.opLinearEquiv R).toLinearMap ∘ₗ J.transposeConj)
+    (by simp [transposeConj_apply, nonsing_inv_mul _ ((isUnit_iff_isUnit_det J).mp hJ)])
+    (by simp)
+
+@[simp]
+theorem transposeConjAlgHom_apply (J : Matrix n n R) (hJ : IsUnit J) (Z : Matrix n n R) :
+    J.transposeConjAlgHom hJ Z = MulOpposite.op (J.transposeConj Z) :=
+  (rfl)
 
 /-- **The operator `Z ↦ J⁻¹ Zᵀ J` is an involution** for an invertible `J` with `Jᵀ = ε • J`. -/
 theorem transposeConj_transposeConj {J : Matrix n n R} {ε : R} (hJ : Jᵀ = ε • J)
