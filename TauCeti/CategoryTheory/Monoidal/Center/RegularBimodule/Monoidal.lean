@@ -530,4 +530,3 @@ theorem invertibleClassMulEquiv_symm_val (F : (Skeleton (RegularBimoduleFunctor 
       Skeleton.monoidHom (toCenter C) (↑F) := rfl
 
 end TauCeti.RegularBimoduleFunctor
-
