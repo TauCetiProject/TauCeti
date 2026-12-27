@@ -63,21 +63,19 @@ theorem semiconj_smul_iterate_frobenius {M N : FrobeniusModuleCat σ} (f : M ⟶
 /-- The condition `a F ^ d = 1` is invariant under isomorphisms. -/
 instance (a : S) (d : ℕ) : (isPeriodic σ a d).IsClosedUnderIsomorphisms where
   of_iso {M N} i hM := isPeriodic_iff.2 fun n ↦ by
-    obtain ⟨m, rfl⟩ : ∃ m, i.hom.hom.f m = n := ⟨i.inv.hom.f n, by
-      rw [← ModuleCat.comp_apply, ← comp_hom_f, i.inv_hom_id, id_hom_f, ModuleCat.id_apply]⟩
-    calc a • N.frobenius^[d] (i.hom.hom.f m)
-      _ = i.hom.hom.f (a • M.frobenius^[d] m) :=
-        (semiconj_smul_iterate_frobenius i.hom a d m).symm
-      _ = i.hom.hom.f m := by rw [isPeriodic_iff.1 hM m]
+    have hi : Function.Surjective ((forget σ).map i.hom) :=
+      (ConcreteCategory.bijective_of_isIso ((forget σ).map i.hom)).surjective
+    rw [forget_map] at hi
+    obtain ⟨m, rfl⟩ : ∃ m : M.carrier, i.hom.hom.f m = n := hi n
+    exact (semiconj_smul_iterate_frobenius i.hom a d m).symm.trans
+      (congrArg i.hom.hom.f (isPeriodic_iff.1 hM m))
 
 /-- If `a F ^ d = 1`, then `a ^ e F ^ (d e) = 1`. The scalar `a` need not be fixed by `σ ^ d`,
-because `a F ^ d = 1` holds on every element. -/
+because `a F ^ d = 1` says that multiplication by `a` is a left inverse of `F ^ d`. -/
 theorem isPeriodic_le_isPeriodic_pow (a : S) (d e : ℕ) :
     isPeriodic σ a d ≤ isPeriodic σ (a ^ e) (d * e) := fun M hM ↦ isPeriodic_iff.2 fun m ↦ by
-  induction e generalizing m with
-  | zero => rw [pow_zero, one_smul, Nat.mul_zero, Function.iterate_zero_apply]
-  | succ e ih =>
-    rw [pow_succ', mul_smul, Nat.mul_succ, Function.iterate_add_apply, ih, isPeriodic_iff.1 hM m]
+  have hL : Function.LeftInverse (a • ·) M.frobenius^[d] := isPeriodic_iff.1 hM
+  simpa only [smul_iterate_apply, ← Function.iterate_mul] using hL.iterate e m
 
 variable (M : FrobeniusModuleCat σ) {a : S}
 

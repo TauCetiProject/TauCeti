@@ -11,6 +11,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Finiteness
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
 # The period of a group element along its orbit
@@ -30,7 +31,9 @@ point off the parity of the exponent. The product version
 its translate by the first factor, whose square fixes the point.
 
 If `g` acts as the iterate `f^[d]` of a map `f` and `g ^ n = 1`, then `f^[d * n]` is the identity
-(`MulAction.iterate_mul_eq_id_of_smul_eq_iterate`).
+(`MulAction.iterate_mul_eq_id_of_smul_eq_iterate`). If `g` acts as `f^[d]` on a set with a group
+action, then `f` commutes with the action of every power of `g`
+(`MulAction.apply_smul_eq_of_smul_eq_iterate_of_mem_zpowers`).
 
 Every period is positive at a point with finite orbit (`MulAction.period_pos_of_finite_orbit`). If
 `G` acts by automorphisms on a finitely generated group with finite orbits, then every `g : G` has a
@@ -104,6 +107,16 @@ theorem period_pos_of_finite_orbit {G α : Type*} [Group G] [MulAction G α] {a 
 theorem iterate_mul_eq_id_of_smul_eq_iterate {M α : Type*} [Monoid M] [MulAction M α] {g : M}
     {f : α → α} {d n : ℕ} (h : ∀ a, g • a = f^[d] a) (hn : g ^ n = 1) : f^[d * n] = id := by
   rw [Function.iterate_mul, ← funext h, smul_iterate, hn, one_smul_eq_id]
+
+/-- If `g₀` acts as the iterate `f^[d]`, then `f` commutes with the action of every power of
+`g₀`. -/
+theorem apply_smul_eq_of_smul_eq_iterate_of_mem_zpowers {G α : Type*} [Group G] [MulAction G α]
+    {g₀ : G} {f : α → α} {d : ℕ} (h : ∀ a, g₀ • a = f^[d] a) {g : G}
+    (hg : g ∈ Subgroup.zpowers g₀) (a : α) : f (g • a) = g • f a := by
+  rw [Subgroup.zpowers_eq_closure] at hg
+  refine TauCeti.apply_smul_eq_of_mem_closure (fun g' hg' b ↦ ?_) hg a
+  rw [Set.mem_singleton_iff.1 hg', h, h]
+  exact (Function.Commute.iterate_self f d b).symm
 
 end MulAction
 

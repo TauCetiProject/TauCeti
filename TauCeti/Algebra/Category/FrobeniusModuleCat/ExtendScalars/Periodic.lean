@@ -42,17 +42,6 @@ namespace TauCeti.FrobeniusModuleCat
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
   (f : R →+* S) (h : f.comp σ = τ.comp f)
 
-/-- On the scalar extension, the operator `f a F ^ n` sends `1 ⊗ m` to `1 ⊗ a F ^ n m`. -/
-theorem smul_extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ) (a : R) (n : ℕ)
-    (m : M.carrier) :
-    f a • ((extendScalars f h).obj M).frobenius^[n] ((1 : S) ⊗ₜ[R,f] m) =
-      (1 : S) ⊗ₜ[R,f] (a • M.frobenius^[n] m) := by
-  -- The scalar `f a` moves across the tensor sign. As in `extendScalars_frobenius_tmul`, the goal
-  -- is not type-correct at reducible transparency, so the steps are chained with `Eq.trans`.
-  refine (congrArg (f a • ·) (extendScalars_frobenius_iterate_tmul_one f h M n m)).trans ?_
-  exact (ModuleCat.ExtendScalars.smul_one_tmul f _ _).trans
-    (ModuleCat.ExtendScalars.one_tmul_smul f _ a _).symm
-
 /-- If `τ ^ n = 1`, scalar extension sends the modules with `a F ^ n = 1` to modules with
 `f a F ^ n = 1`. -/
 theorem isPeriodic_extendScalars (a : R) {n : ℕ} (hτ : τ^[n] = id) :
