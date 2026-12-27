@@ -52,7 +52,7 @@ The first-passage time below a level is a stopping time for the right-continuous
 (`MeasureTheory.Adapted.isStoppingTime_firstPassageBelow`). It need not be one for `ℱ` itself.
 If moreover every increment `x t - x s`, `s ≤ t`, is independent of `ℱ s`, the hull inherits these
 properties of `ℱ`, so results on processes with increments independent of the past apply to the
-hull and its stopping times (`TauCeti.Cadlag.isStoppingTime_firstPassageBelow`).
+hull and its stopping times (`MeasureTheory.Filtration.isStoppingTime_firstPassageBelow`).
 
 ## References
 
@@ -370,7 +370,8 @@ adapted to a filtration `ℱ`, and let every increment `x t - x s`, `s ≤ t`, b
 under a probability measure `Q`. Then both properties hold for the right-continuous hull
 `ℱ.rightCont`, and for every real `a` the first-passage time below `-a` is a stopping time for
 `ℱ.rightCont`. The zero measure is allowed as well. -/
-theorem isStoppingTime_firstPassageBelow {Q : Measure (Cadlag ℝ)} [IsZeroOrProbabilityMeasure Q]
+theorem _root_.MeasureTheory.Filtration.isStoppingTime_firstPassageBelow
+    {Q : Measure (Cadlag ℝ)} [IsZeroOrProbabilityMeasure Q]
     (ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ)))
     (hℱ : StronglyAdapted ℱ fun t (x : Cadlag ℝ) ↦ x t)
     (hind : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →

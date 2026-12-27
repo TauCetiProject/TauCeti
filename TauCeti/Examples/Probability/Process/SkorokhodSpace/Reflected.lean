@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
 # Examples: first passage below a level and reflection at the infimum
@@ -76,12 +77,13 @@ example : IsStoppingTime (canonicalFiltration ℝ).rightCont (firstPassageBelow 
 /-- If the coordinate process has independent increments and starts at `0` almost surely, then its
 increment over `[s, t]` is independent of the right-continuous hull of the canonical filtration at
 time `s`. -/
-example {Q : Measure (Cadlag ℝ)} [IsProbabilityMeasure Q]
+example {Q : Measure (Cadlag ℝ)}
     (hQ : HasIndepIncrements (fun t (x : Cadlag ℝ) ↦ x t) Q) (h0 : ∀ᵐ x ∂Q, x 0 = 0)
     {s t : ℝ≥0} (hst : s ≤ t) :
     Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance)
-      ((canonicalFiltration ℝ).rightCont s) Q :=
-  (isStoppingTime_firstPassageBelow (canonicalFiltration ℝ)
+      ((canonicalFiltration ℝ).rightCont s) Q := by
+  have : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
+  exact ((canonicalFiltration ℝ).isStoppingTime_firstPassageBelow
     (fun t ↦ (adapted_canonicalFiltration ℝ t).stronglyMeasurable)
     fun _ _ h ↦ hQ.indep_comap_sub_canonicalFiltration h0 h).2.1 hst
 
