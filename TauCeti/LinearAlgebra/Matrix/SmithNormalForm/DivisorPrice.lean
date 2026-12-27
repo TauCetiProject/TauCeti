@@ -178,12 +178,11 @@ private theorem isForm_of_eq_mul_mul (hv : IsNonarchimedean v) {m n : ℕ}
     {V : GL (Fin n) (v.valuationSubring hv)}
     (h : M = (GeneralLinearGroup.map (v.valuationSubring hv).subtype U).val * D *
       (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val) : IsForm v M D := by
-  have hint {n : ℕ} (W : GL (Fin n) (v.valuationSubring hv)) (i j : Fin n) :
-      v ((GeneralLinearGroup.map (v.valuationSubring hv).subtype W).val i j) ≤ 1 := by
-    rw [GeneralLinearGroup.map_apply]
-    exact (v.mem_valuationSubring_iff hv).1 (W.val i j).property
-  refine ⟨fun i j j' hj hj' => Fin.ext ?_, fun i i' j hi hi' => Fin.ext ?_, _, _, _, _, hint U,
-    hint U⁻¹, hint V, hint V⁻¹, h, ?_⟩
+  refine ⟨fun i j j' hj hj' => Fin.ext ?_, fun i i' j hi hi' => Fin.ext ?_, _, _, _, _,
+    abv_map_valuationSubring_subtype_apply_le_one hv U,
+    abv_map_valuationSubring_subtype_apply_le_one hv U⁻¹,
+    abv_map_valuationSubring_subtype_apply_le_one hv V,
+    abv_map_valuationSubring_subtype_apply_le_one hv V⁻¹, h, ?_⟩
   · exact (not_imp_comm.1 (@hD i j) hj).symm.trans (not_imp_comm.1 (@hD i j') hj')
   · exact (not_imp_comm.1 (@hD i j) hi).trans (not_imp_comm.1 (@hD i' j) hi').symm
   · rw [map_inv, map_inv]
@@ -541,24 +540,6 @@ theorem divisorPrice_transpose (M : Matrix ι κ K) :
   simpa only [Function.comp_def, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
     transpose_apply] using softMax_comp_equiv (Equiv.prodComm _ _) fun p => v.logTwo (A p.1 p.2)
 
-/-- The largest `log₂ w(x)` over the entries `x` of `P * N * Q`, for `P` and `Q` with entries in the
-unit ball of `w`, is at most the largest over the entries of `N`. -/
-private theorem sup_logTwo_mul_mul_le {R : Type*} [Semiring R] {w : AbsoluteValue R ℝ}
-    (hw : IsNonarchimedean w) {P : Matrix ι' ι R} {N : Matrix ι κ R} {Q : Matrix κ κ' R}
-    (hP : ∀ i j, w (P i j) ≤ 1) (hQ : ∀ i j, w (Q i j) ≤ 1) :
-    univ.sup (fun p : ι' × κ' => w.logTwo ((P * N * Q) p.1 p.2)) ≤
-      univ.sup fun p : ι × κ => w.logTwo (N p.1 p.2) := by
-  refine Finset.sup_le fun p _ => ?_
-  rcases isEmpty_or_nonempty (ι × κ) with h | h
-  · -- without entries, `N` and so `P * N * Q` vanish
-    have hN : N = 0 := Matrix.ext fun i j => (h.false (i, j)).elim
-    simp [hN]
-  obtain ⟨q, -, hq⟩ := univ.exists_max_image (fun q : ι × κ => w (N q.1 q.2)) univ_nonempty
-  refine (AbsoluteValue.logTwo_le_logTwo_iff.2 ?_).trans
-    (le_sup (f := fun p : ι × κ => w.logTwo (N p.1 p.2)) (mem_univ q))
-  exact abv_mul_mul_apply_le_of_isNonarchimedean hw (w.nonneg _) (hP p.1)
-    (fun i j => hq (i, j) (mem_univ _)) fun j => hQ j p.2
-
 /-- The largest `log₂ v(x)` over the entries of a form is the largest over the entries of the
 matrix. -/
 private theorem IsForm.sup_logTwo_eq {α β : Type*} [Fintype α] [Fintype β] {M : Matrix ι κ K}
@@ -568,9 +549,9 @@ private theorem IsForm.sup_logTwo_eq {α β : Type*} [Fintype α] [Fintype β] {
   obtain ⟨B, B', C, C', hB, hB', hC, hC', hM, hA'⟩ := hA.exists_eq
   refine le_antisymm ?_ ?_
   · conv_lhs => rw [← hA']
-    exact sup_logTwo_mul_mul_le hv hB' hC'
+    exact sup_logTwo_mul_mul_le_of_isNonarchimedean hv hB' hC'
   · conv_lhs => rw [hM]
-    exact sup_logTwo_mul_mul_le hv hB hC
+    exact sup_logTwo_mul_mul_le_of_isNonarchimedean hv hB hC
 
 /-- **The largest divisor.** For `g ≤ 0`, `divisorPrice v g M` is `log₂` of the largest absolute
 value of an entry of `M`, and `⊥` for the zero matrix. -/

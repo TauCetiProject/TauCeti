@@ -50,6 +50,8 @@ any linearly ordered semifield.
 ## Main results
 
 * `Matrix.exists_isRectDiag_eq_mul_mul_of_isNonarchimedean`: the factorization `M = U * D * V`.
+* `Matrix.abv_map_valuationSubring_subtype_apply_le_one`: the matrices `U` and `V` have entries of
+  absolute value at most `1`.
 * `Matrix.abv_det_submatrix_le_prod_abv_rectDiag`,
   `Matrix.exists_abv_det_submatrix_eq_prod_abv_rectDiag`: `v d₀ ⋯ v dₖ₋₁` is the largest absolute
   value of a `k × k` minor of `M`. The upper bound holds for all matrices `U` and `V` over `O_v`,
@@ -78,6 +80,14 @@ variable {K S : Type*} [Field K] [Semifield S] [LinearOrder S] [IsStrictOrderedR
   {v : AbsoluteValue K S} {m n : ℕ}
 
 variable (hv : IsNonarchimedean v)
+
+/-- The entries of the image in `GL n K` of an invertible matrix over the valuation ring have
+absolute value at most `1`. -/
+theorem abv_map_valuationSubring_subtype_apply_le_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (W : GL ι (v.valuationSubring hv)) (i j : ι) :
+    v ((GeneralLinearGroup.map (v.valuationSubring hv).subtype W).val i j) ≤ 1 := by
+  rw [GeneralLinearGroup.map_apply]
+  exact (v.mem_valuationSubring_iff hv).1 (W.val i j).property
 
 /-- Clearing denominators: some nonzero multiple `c • M` of a matrix over `K`, with `c` in the
 valuation ring, is the image of a matrix over the valuation ring. -/
@@ -302,9 +312,9 @@ theorem card_lt_abv_rectDiag_le_rank (hD : D.IsRectDiag)
     #{i | ε < v (D.rectDiag i)} ≤ Z.rank := by
   refine card_lt_abv_rectDiag_le_rank_of_mul_mul_eq hv hD (fun i k ↦ ?_) (fun l j ↦ ?_)
     ((GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq _ _).2 h.symm) hε hZ
-  · rw [← map_inv, GeneralLinearGroup.map_apply]
-    exact (v.mem_valuationSubring_iff hv).1 (U⁻¹.val i k).property
-  · rw [← map_inv, GeneralLinearGroup.map_apply]
-    exact (v.mem_valuationSubring_iff hv).1 (V⁻¹.val l j).property
+  · rw [← map_inv]
+    exact abv_map_valuationSubring_subtype_apply_le_one hv U⁻¹ i k
+  · rw [← map_inv]
+    exact abv_map_valuationSubring_subtype_apply_le_one hv V⁻¹ l j
 
 end Matrix

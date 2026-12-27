@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.Analysis.AbsoluteValue.LogTwo
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import TauCeti.Analysis.AbsoluteValue.LinearForms
@@ -75,6 +76,8 @@ factors with entries in the unit ball preserve the entrywise bound itself.
   sides by matrices with entries in the unit ball preserves an entrywise bound.
   Multiplying by such matrices also preserves an entrywise bound on the difference of two matrices
   (`Matrix.abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean`).
+* `Matrix.sup_logTwo_mul_mul_le_of_isNonarchimedean`: for nonarchimedean `abv`, such
+  multiplications do not increase the largest `log₂ (abv x)` over the entries `x`.
 * `Matrix.abv_one_apply_le_one`: the entries of the identity matrix are in the unit ball.
 * `Matrix.abv_kronecker_apply_le`: entrywise bounds for two matrices multiply to one for their
   Kronecker product.
@@ -287,6 +290,26 @@ theorem abv_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Semiring
   rw [Matrix.mul_apply']
   exact (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv zero_le_one hε hP
     fun k' ↦ hA k' k).trans_eq (one_mul ε)
+
+/-- **Integral factors do not increase the largest entry.** For a nonarchimedean absolute value
+`abv`, if the entries of `P` and `Q` are in the unit ball, the largest `log₂ (abv x)` over the
+entries `x` of `P * A * Q` is at most the largest over the entries of `A`. -/
+theorem sup_logTwo_mul_mul_le_of_isNonarchimedean {R l m o p : Type*} [Semiring R] [Fintype l]
+    [Fintype m] [Fintype o] [Fintype p] {abv : AbsoluteValue R ℝ} (habv : IsNonarchimedean abv)
+    {P : Matrix l m R} {A : Matrix m o R} {Q : Matrix o p R} (hP : ∀ i k, abv (P i k) ≤ 1)
+    (hQ : ∀ k j, abv (Q k j) ≤ 1) :
+    univ.sup (fun x : l × p ↦ abv.logTwo ((P * A * Q) x.1 x.2)) ≤
+      univ.sup fun x : m × o ↦ abv.logTwo (A x.1 x.2) := by
+  refine Finset.sup_le fun x _ ↦ ?_
+  rcases isEmpty_or_nonempty (m × o) with h | h
+  · -- without entries, `A` and so `P * A * Q` vanish
+    have hA : A = 0 := Matrix.ext fun i j ↦ (h.false (i, j)).elim
+    simp [hA]
+  obtain ⟨q, -, hq⟩ := univ.exists_max_image (fun q : m × o ↦ abv (A q.1 q.2)) univ_nonempty
+  refine (AbsoluteValue.logTwo_le_logTwo_iff.2 ?_).trans
+    (le_sup (f := fun x : m × o ↦ abv.logTwo (A x.1 x.2)) (mem_univ q))
+  exact abv_mul_mul_apply_le_of_isNonarchimedean habv (abv.nonneg _) (hP x.1)
+    (fun i j ↦ hq (i, j) (mem_univ _)) fun j ↦ hQ j x.2
 
 /-- The entries of the identity matrix have absolute value at most `1`. -/
 theorem abv_one_apply_le_one {R S m : Type*} [Semiring R] [Semiring S] [LinearOrder S]
