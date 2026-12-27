@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The operator-norm unit ball of real matrices
@@ -24,7 +26,8 @@ unit ball (`TauCeti.mem_opUnitBall_of_frobenius_norm_le_one`).
 
 The operator norm of a matrix `A` is `‖(toEuclideanLin A).toContinuousLinearMap‖`, the right side
 of Mathlib's `Matrix.l2_opNorm_def`; no operator-norm instance on matrices is opened, so the ball
-can be used together with the scoped Frobenius norm.
+can be used together with the scoped Frobenius norm. Multiplication on either side
+by a matrix in the ball does not increase the Frobenius norm.
 -/
 
 public section
@@ -82,3 +85,35 @@ theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : X
   exact (toEuclideanLinearIsometry hX').norm_toContinuousLinearMap_le
 
 end TauCeti
+
+namespace Matrix
+
+open TauCeti
+open scoped Matrix.Norms.Frobenius
+
+variable {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+  [DecidableEq n] {Y : Matrix m n ℝ}
+
+/-- A contraction on the left does not increase the Frobenius norm. -/
+theorem frobenius_norm_mul_le_of_mem_opUnitBall (hY : Y ∈ opUnitBall m n)
+    (X : Matrix n p ℝ) : ‖Y * X‖ ≤ ‖X‖ := by
+  have hy := mem_opUnitBall.mp hY
+  have hs : ‖(toEuclideanLin Y).toContinuousLinearMap‖ ^ 2 ≤ 1 := by
+    simpa using pow_le_pow_left₀ (norm_nonneg _) hy 2
+  have h : ((1 : Matrix n n ℝ)ᴴ * 1 - Yᴴ * Y).PosSemidef := by
+    simpa using (norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef
+      (by norm_num)).mp hs
+  simpa using frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub X h
+
+/-- A contraction on the right does not increase the Frobenius norm. -/
+theorem frobenius_norm_mul_le_of_mem_opUnitBall_right (hY : Y ∈ opUnitBall m n)
+    (X : Matrix p m ℝ) : ‖X * Y‖ ≤ ‖X‖ := by
+  classical
+  have ht : Yᵀ ∈ opUnitBall n m := by
+    rw [mem_opUnitBall, norm_toContinuousLinearMap_toEuclideanLin, l2_opNorm_transpose,
+      ← norm_toContinuousLinearMap_toEuclideanLin]
+    exact mem_opUnitBall.mp hY
+  simpa only [← transpose_mul, frobenius_norm_transpose] using
+    frobenius_norm_mul_le_of_mem_opUnitBall ht Xᵀ
+
+end Matrix
