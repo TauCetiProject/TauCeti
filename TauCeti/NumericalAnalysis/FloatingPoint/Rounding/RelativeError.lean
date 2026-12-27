@@ -142,6 +142,19 @@ theorem IsRounding.relativeError (h : F.IsRounding mode rnd) (hx : x ∈ F.norma
       mul_comm]
     exact (hsharp hmode).trans (mul_le_mul_of_nonneg_left hmx hu.le)
 
+/-- Rounding to nearest has relative error at most `u / (1 + u)` on the normal range
+and on all representable inputs, including zero and subnormals. -/
+theorem IsRoundToNearest.hasRelativeError {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd)
+    (hx : x ∈ F.normalRange ∪ F.numbers) :
+    HasRelativeError (F.unitRoundoff .nearest / (1 + F.unitRoundoff .nearest)) x (rnd x) := by
+  rcases hx with hn | he
+  · obtain ⟨y, hy, -, -, hsharp⟩ := (F.isRounding_nearest_coe h).relativeError hn
+    rw [EReal.coe_eq_coe_iff.mp hy]
+    exact hsharp rfl
+  · rw [h.eq_of_mem he]
+    have hu := F.unitRoundoff_pos .nearest
+    exact hasRelativeError_self (div_pos hu (by linarith)).le
+
 /-- **The bound `u / (1 + u)` is attained at `1 + u`.** If `emin < p` and `0 ≤ emax`, so that
 `1` is a number of the format, every round-to-nearest function has relative error exactly
 `u / (1 + u)` at `1 + u`, where `u` is the unit roundoff of rounding to nearest. For `emin ≤ 0`
