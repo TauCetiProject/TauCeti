@@ -156,13 +156,14 @@ section Degenerate
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- **The Shub–Smale theorem when some degree is `0`.** If the polynomial `i` of the system is a
-Kostlan polynomial of degree `d i = 0`, then in every set both the mean number of common zeros and
-the integral of the Shub–Smale intensity are `0`. Nothing is assumed about the other
-polynomials. -/
+/-- **The Shub–Smale theorem when some degree is `0`.** If the polynomial `i` of the system has
+degree `d i = 0` and its coefficient vector has law `N(μ, diag w)`, `w` the Kostlan weights (a
+Kostlan polynomial has `μ = 0`), then in every set both the mean number of common zeros and the
+integral of the Shub–Smale intensity are `0`. Nothing is assumed about the other polynomials. -/
 theorem lintegral_encard_commonZeros_kostlan_of_degree_eq_zero {d : Fin m → ℕ}
     {a : (i : Fin m) → Ω → EuclideanSpace ℝ (MultiIndex m (d i))} {i : Fin m} (hi : d i = 0)
-    (ha : HasLaw (a i) (multivariateGaussian 0 (diagonal kostlanWeight)) P)
+    {μ : EuclideanSpace ℝ (MultiIndex m (d i))}
+    (ha : HasLaw (a i) (multivariateGaussian μ (diagonal kostlanWeight)) P)
     (B : Set (EuclideanSpace ℝ (Fin m))) :
     ∫⁻ ω, {t ∈ B | ∀ i, ∑ j, a i ω j * j.monomial t = 0}.encard ∂P =
       ∫⁻ t in B, ENNReal.ofReal (shubSmaleIntensity d t) := by
