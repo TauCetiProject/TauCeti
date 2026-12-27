@@ -193,7 +193,8 @@ theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
     refine iSup_le fun x y hy ↦ ?_
     let z : periodPDEnvelope p A x := ⟨y, hy⟩
     obtain ⟨a, ha⟩ := periodPDEnvelope.exists_sub_algebraMap_mem_xiIdeal p A x z
-    refine Subalgebra.mem_map.mpr ⟨inclusion p I x z, Algebra.mem_bot.mpr ⟨a, ?_⟩, rfl⟩
+    refine Subalgebra.mem_map.mpr ⟨inclusion p I x z,
+      (Subalgebra.mem_comap _ q _).mpr (Algebra.mem_bot.mpr ⟨a, ?_⟩), rfl⟩
     rw [← q.commutes]
     apply Eq.symm
     apply Ideal.Quotient.eq.mpr
@@ -202,7 +203,7 @@ theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
       (inclusion p I t).toRingHom) x (by simpa using hm)
   obtain ⟨e, he, hed⟩ := Subalgebra.mem_map.mp (h d.property)
   obtain rfl : e = d := Subtype.ext hed
-  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp (show q e ∈ (⊥ : Subalgebra A _) from he)
+  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp ((Subalgebra.mem_comap _ q _).mp he)
   exact ⟨a, Ideal.Quotient.eq.mp (ha.symm.trans (q.commutes a).symm)⟩
 
 theorem augmentationIdeal_le_pdIdeal : augmentationIdeal p I ≤ pdIdeal p I :=

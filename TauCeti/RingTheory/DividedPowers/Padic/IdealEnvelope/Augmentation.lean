@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
-import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.KernelClosure
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 
 /-!
@@ -86,48 +86,18 @@ theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
   have hm := algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr hz)
   simpa using add_mem ha hm
 
-open Topology in
 /-- For a surjection with kernel `I`, the completed augmentation kernel is the
 p-adic closure of the extended ideal of positive divided powers. -/
 theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
     RingHom.ker (augment p f hf hp) =
       ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure := by
-  ext x
-  change augment p f hf hp x = 0 ↔
-    x ∈ closure ((augmentationIdeal p I).map (algebraMap D Dhat) : Set Dhat)
-  rw [mem_closure_iff_nhds_basis ((isAdic p I).hasBasis_nhds x)]
-  constructor
-  · intro hx n _
-    obtain ⟨d, hd⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-      (Submodule.fg_span_singleton (p : D)) n x
-    rw [Ideal.map_pow, Ideal.map_span_natCast] at hd
-    have ht : augment p f hf hp (algebraMap D Dhat d) ∈ span {(p : T)} ^ n := by
-      simpa [hx] using neg_mem (Ideal.map_mem_pow_of_le_comap
-        (augment p f hf hp) Ideal.span_natCast_le_comap hd)
-    rw [span_singleton_pow, mem_span_singleton] at ht
-    obtain ⟨t, ht⟩ := ht
+  have hsurj : Function.Surjective ((augment p f hf hp).comp (algebraMap D Dhat)) := by
+    intro t
     obtain ⟨a, rfl⟩ := hs t
-    let y := d - (p : D) ^ n * algebraMap A D a
-    have hy : y ∈ augmentationIdeal p I := by
-      rw [← ker_augment_comp_algebraMap p f hf hp hker, RingHom.mem_ker]
-      simp only [y, RingHom.comp_apply, map_sub, map_mul, map_pow, map_natCast,
-        ← IsScalarTower.algebraMap_apply A D Dhat, augment_algebraMap, ht, sub_self]
-    have hxy : x - algebraMap D Dhat y ∈ span {(p : Dhat)} ^ n := by
-      unfold y
-      rw [map_sub, sub_sub_eq_add_sub, add_sub_right_comm,
-        map_mul, map_pow, map_natCast]
-      exact add_mem hd (Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (subset_span (by simp)) n))
-    exact ⟨_, Ideal.mem_map_of_mem _ hy, _, neg_mem hxy, by simp only [neg_sub, add_sub_cancel]⟩
-  · intro hx
-    apply IsHausdorff.haus' (I := span {(p : T)})
-    intro n
-    obtain ⟨y, hy, d, hd, he⟩ := hx n trivial
-    have hz := RingHom.mem_ker.mp (map_augmentationIdeal_le_ker_augment p f hf hp hy)
-    have hxy : x - y ∈ span {(p : Dhat)} ^ n := by
-      rw [← he]
-      simpa using neg_mem hd
-    simpa [SModEq.sub_mem, hz] using
-      Ideal.map_mem_pow_of_le_comap (augment p f hf hp) Ideal.span_natCast_le_comap hxy
+    exact ⟨algebraMap A D a, by
+      rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply A D Dhat, augment_algebraMap]⟩
+  rw [(augment p f hf hp).ker_eq_topologicalClosure_map_ker_comp (isAdic p I) hsurj,
+    ker_augment_comp_algebraMap p f hf hp hker]
 
 /-- The augmentation is determined by its values on the base ring. -/
 theorem augment_unique (g : Dhat →+* T) (hg : ∀ a, g (algebraMap A Dhat a) = f a) :
