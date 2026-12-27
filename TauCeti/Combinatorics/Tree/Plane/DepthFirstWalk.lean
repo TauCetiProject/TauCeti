@@ -876,6 +876,21 @@ private theorem stepOK_after_block {deg : List ℕ → ℕ} {L : List (List ℕ)
   · exact hL j (by simpa using hj)
   · simp at hj
 
+/-- Prefixing a walk by the empty address preserves the walk rule when the first two entries
+satisfy the rule at a separator. -/
+private theorem walkRule_cons_nil {deg : List ℕ → ℕ} {L : List (List ℕ)}
+    (hL : WalkRule deg L)
+    (hbound : ∀ j, L.getD 0 [] = [j] →
+      L.getD 1 [] = if deg (L.getD 0 []) = 0 then [] else L.getD 0 [] ++ [1]) :
+    WalkRule deg ([] :: L) := by
+  intro i
+  cases i with
+  | zero =>
+    simp only [Nat.zero_add, List.getD_cons_zero, List.getD_cons_succ]
+    exact stepOK_after_block hbound
+  | succ k =>
+    simpa only [Nat.add_succ, List.getD_cons_succ] using hL k
+
 /-- The walk rule on a block of addresses followed by the separator and the rest of the walk. -/
 private theorem stepOK_append_block (t : PlaneTree α) (i : ℕ) (L' : List (List ℕ))
     {deg : List ℕ → ℕ} {k : ℕ}
@@ -919,21 +934,8 @@ private theorem stepOK_append_block (t : PlaneTree α) (i : ℕ) (L' : List (Lis
           rw [List.getD_append_right _ _ _ _ (by omega), hidx, List.getD_cons_succ]
         rw [hLm, hLm1, hLm2]
         exact stepOK_map_cross i k hroot hL'0
-      · by_cases h4 : m = B.length
-        · have hidx1 : m + 1 - B.length = 1 := by omega
-          have hidx2 : m + 2 - B.length = 2 := by omega
-          have hLm : (B ++ [] :: L').getD m [] = [] := by
-            rw [h4, List.getD_append_right _ _ _ _ le_rfl]; simp
-          have hLm1 : (B ++ [] :: L').getD (m + 1) [] = L'.getD 0 [] := by
-            rw [List.getD_append_right _ _ _ _ (by omega), hidx1, List.getD_cons_succ]
-          have hLm2 : (B ++ [] :: L').getD (m + 2) [] = L'.getD 1 [] := by
-            rw [List.getD_append_right _ _ _ _ (by omega), hidx2, List.getD_cons_succ]
-          rw [hLm, hLm1, hLm2]
-          exact stepOK_after_block hL'bound
-        · have hLP : B ++ [] :: L' = (B ++ [[]]) ++ L' := by simp [List.append_assoc]
-          rw [hLP]
-          refine stepOK_append_right (h := hL'rule) (P := B ++ [[]]) (m := m) ?_
-          simp only [List.length_append, List.length_singleton]; omega
+      · have hcons := walkRule_cons_nil hL'rule hL'bound
+        exact stepOK_append_right (h := hcons) (P := B) (m := m) (by omega)
 
 mutual
 private theorem PlaneTree.walkRule_contourAddresses : ∀ t : PlaneTree α,
@@ -944,18 +946,7 @@ private theorem PlaneTree.walkRule_contourAddresses : ∀ t : PlaneTree α,
         (PlaneForest.childContourAddresses ts 1) := by
       simpa using PlaneForest.walkRule_childContourAddresses a [] ts
     have hb := PlaneForest.childContourAddresses_getD_one a [] ts
-    intro i
-    cases i with
-    | zero =>
-      simp only [Nat.zero_add, List.getD_cons_zero, List.getD_cons_succ]
-      unfold StepOK
-      refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-      · have hj' : (PlaneForest.childContourAddresses ts 1).getD 0 [] = [j] := by
-          simpa using hj
-        simpa [hj'] using hb j hj'
-      · simp at hj
-    | succ k =>
-      simpa only [Nat.add_succ, List.getD_cons_succ] using hL k
+    exact walkRule_cons_nil hL (by simpa using hb)
 private theorem PlaneForest.walkRule_childContourAddresses (a : α) :
     ∀ (ps ts : PlaneForest α),
       WalkRule (PlaneTree.node a (ps ++ ts)).degreeAt
