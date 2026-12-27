@@ -45,7 +45,9 @@ covered.
   local martingale, and being locally a local martingale is being a local martingale. Here the index
   is conditionally complete.
 
-No completeness of the filtration or integrability of the initial value is required.
+No completeness of the filtration or integrability of the initial value is required. The stability
+of the classes of martingales and the statements on sums and differences hold on a σ-finite
+filtration; the other results are for a finite measure.
 
 The proofs use the raw-filtration optional sampling theorem in
 `TauCeti.Probability.Martingale.ContinuousStopping` and Mathlib's `ProbabilityTheory.IsStable`
@@ -65,7 +67,8 @@ namespace MeasureTheory.Filtration
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  (ℱ : Filtration ι mΩ) [SigmaFiniteFiltration P ℱ]
 
 section Progressive
 
@@ -73,8 +76,7 @@ variable [MeasurableSpace ι] [BorelSpace ι]
 
 /-- Let `q` be a stable class of processes whose paths are almost surely right-continuous. The
 strongly progressive martingales in `q` are stable under indicator-stopping, on a raw filtration. -/
-theorem isStable_martingale_isStronglyProgressive_and (ℱ : Filtration ι mΩ)
-    {q : (ι → Ω → E) → Prop} (hq : IsStable ℱ q)
+theorem isStable_martingale_isStronglyProgressive_and {q : (ι → Ω → E) → Prop} (hq : IsStable ℱ q)
     (hc : ∀ X, q X → ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :
     IsStable ℱ (fun X ↦ Martingale X ℱ P ∧ IsStronglyProgressive ℱ X ∧ q X) := by
   refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hX⟩ τ hτ ↦ ?_
@@ -83,7 +85,7 @@ theorem isStable_martingale_isStronglyProgressive_and (ℱ : Filtration ι mΩ)
 
 /-- Strongly progressive, almost-surely right-continuous martingales are stable under native
 indicator-stopping on a raw filtration. -/
-theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :=
   ℱ.isStable_martingale_isStronglyProgressive_and (ℱ.isStable_ae_isRightContinuous P) fun _ ↦ id
@@ -91,7 +93,7 @@ theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous (ℱ : Fi
 /-- Strongly progressive, almost-surely continuous martingales are stable under native
 indicator-stopping on a raw filtration. Almost-sure continuity refers to one common event
 for the whole path. -/
-theorem isStable_martingale_isStronglyProgressive_ae_continuous (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isStronglyProgressive_ae_continuous :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, Continuous (X · ω)) :=
   ℱ.isStable_martingale_isStronglyProgressive_and (ℱ.isStable_ae_continuous P)
@@ -101,7 +103,7 @@ theorem isStable_martingale_isStronglyProgressive_ae_continuous (ℱ : Filtratio
 indicator-stopping on a raw filtration. A path without jumps is continuous and takes the same value
 at two consecutive times `s ⋖ t`. The second condition is void on a densely ordered index, and on
 `ℕ` it says that the path is constant. -/
-theorem isStable_martingale_isStronglyProgressive_ae_continuous_and_covBy (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isStronglyProgressive_ae_continuous_and_covBy :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧ IsStronglyProgressive ℱ X ∧
       ∀ᵐ ω ∂P, Continuous (X · ω) ∧ ∀ s t, s ⋖ t → X t ω = X s ω) := by
   refine ℱ.isStable_martingale_isStronglyProgressive_and
@@ -117,7 +119,7 @@ end Progressive
 
 /-- The martingales whose every path is càdlàg are stable under indicator-stopping, on a raw
 filtration. They are strongly progressive, since they are adapted and right-continuous. -/
-theorem isStable_martingale_isCadlag (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isCadlag :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧ ∀ ω, IsCadlag (X · ω)) := by
   borelize ι
   refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hc⟩ τ hτ ↦ ?_
@@ -131,9 +133,9 @@ end MeasureTheory.Filtration
 namespace ProbabilityTheory.IsLocalMartingale
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι mΩ}
-  {X Y : ι → Ω → E}
+  [SigmaFiniteFiltration P ℱ] {X Y : ι → Ω → E}
 
 /-- The sum of two local martingales is a local martingale. No usual conditions are needed. -/
 protected theorem add (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :

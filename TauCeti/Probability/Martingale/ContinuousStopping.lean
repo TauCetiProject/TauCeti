@@ -47,7 +47,8 @@ optional sampling theorem hold, for stopping times of arbitrary range:
   bounded and `σ` arbitrary;
 * `MeasureTheory.Martingale.stoppedProcess`: the stopped process `M^τ` is a martingale for every
   stopping time `τ`, and so is `1_{⊥ < τ} M^τ`
-  (`MeasureTheory.Martingale.stopIndicator`), the form used in localization.
+  (`MeasureTheory.Martingale.stopIndicator`), the form used in localization. The latter holds more
+  generally when the measure is σ-finite on the initial σ-algebra.
 
 Strong progressivity cannot be omitted from the last statement: on a raw filtration, almost sure
 regularity of the paths does not make the stopped process adapted. It is automatic for a strongly
@@ -294,15 +295,49 @@ protected theorem stoppedProcess (hM : Martingale M ℱ μ) (hprog : IsStronglyP
 
 end Nonempty
 
+omit [IsFiniteMeasure μ] in
 /-- The process obtained from a strongly progressive martingale with almost surely right-continuous
 paths by stopping it at `τ` and replacing it by zero where `τ = ⊥` is a martingale. This is the form
-of stopping used by `ProbabilityTheory.Locally`. -/
-protected theorem stopIndicator [OrderBot ι] (hM : Martingale M ℱ μ)
+of stopping used by `ProbabilityTheory.Locally`. The measure may be infinite, provided that it is
+σ-finite on the initial σ-algebra. -/
+protected theorem stopIndicator [OrderBot ι] [SigmaFiniteFiltration μ ℱ] (hM : Martingale M ℱ μ)
     (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     (hτ : IsStoppingTime ℱ τ) : Martingale (MeasureTheory.stopIndicator τ M) ℱ μ := by
+  -- On an initial event of finite measure, the statement for finite measures applies.
+  have hfin {A : Set Ω} (hA : MeasurableSet[ℱ ⊥] A) (hμA : μ A ≠ ∞) :
+      Martingale (MeasureTheory.stoppedProcess M τ) ℱ (μ.restrict A) ∧
+        ∀ t, ∫⁻ ω in A, ‖MeasureTheory.stoppedProcess M τ t ω‖ₑ ∂μ ≤ eLpNorm (M t) 1 μ := by
+    have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
+    have hMA : Martingale M ℱ (μ.restrict A) := hM.restrict fun t ↦ ℱ.mono bot_le _ hA
+    refine ⟨hMA.stoppedProcess hprog (ae_restrict_of_ae hcont) hτ, fun t ↦ ?_⟩
+    have h := hMA.stoppedValue_ae_eq_condExp_of_le_const' hprog (ae_restrict_of_ae hcont)
+      ((isStoppingTime_const ℱ t).min hτ) fun _ ↦ min_le_left _ _
+    rw [stoppedProcess_eq_stoppedValue]
+    calc ∫⁻ ω in A, ‖stoppedValue M (fun ω ↦ min (t : WithTop ι) (τ ω)) ω‖ₑ ∂μ
+        ≤ eLpNorm (stoppedValue M fun ω ↦ min (t : WithTop ι) (τ ω)) 1 (μ.restrict A) :=
+          lintegral_eNorm_le_eLpNorm_one
+      _ ≤ eLpNorm (M t) 1 (μ.restrict A) :=
+          (eLpNorm_congr_ae h).trans_le (eLpNorm_condExp_le_eLpNorm _ le_rfl)
+      _ ≤ eLpNorm (M t) 1 μ := eLpNorm_mono_measure _ Measure.restrict_le_self
+  have hadp := (hprog.stoppedProcess hτ).stronglyAdapted
+  have hint (t : ι) : Integrable (MeasureTheory.stoppedProcess M τ t) μ :=
+    integrable_of_forall_fin_meas_le' (ℱ.le ⊥) _
+      (memLp_one_iff_integrable.2 (hM.integrable t)).eLpNorm_lt_top
+      ((hadp t).mono (ℱ.le t)).aestronglyMeasurable fun A hA hμA ↦ (hfin hA hμA).2 t
+  have hstop : Martingale (MeasureTheory.stoppedProcess M τ) ℱ μ := by
+    refine ⟨hadp, fun {s t} hst ↦ ?_⟩
+    let S := spanningSets (μ.trim (ℱ.le ⊥))
+    have hS (n : ℕ) : MeasurableSet[ℱ ⊥] (S n) := measurableSet_spanningSets _ n
+    have hμS (n : ℕ) : μ (S n) ≠ ∞ :=
+      trim_measurableSet_eq (ℱ.le ⊥) (hS n) ▸ (measure_spanningSets_lt_top _ n).ne
+    have h (n : ℕ) : μ[MeasureTheory.stoppedProcess M τ t | ℱ s] =ᵐ[μ.restrict (S n)]
+        MeasureTheory.stoppedProcess M τ s :=
+      (condExp_restrict_ae_eq_restrict (ℱ.le s) (ℱ.mono bot_le _ (hS n)) (hint t)).symm.trans
+        ((hfin (hS n) (hμS n)).1.condExp_ae_eq hst)
+    have hS' := (ae_restrict_iUnion_iff S _).2 h
+    rwa [iUnion_spanningSets, Measure.restrict_univ] at hS'
   rw [stopIndicator_eq_indicator']
-  exact (hM.stoppedProcess hprog hcont hτ).indicator
-    fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
+  exact hstop.indicator fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
 
 end Progressive
 
