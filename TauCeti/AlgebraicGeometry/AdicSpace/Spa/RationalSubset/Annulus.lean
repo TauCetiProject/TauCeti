@@ -11,7 +11,8 @@ import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 /-!
 # Rational annuli between two units
 
-For two topologically nilpotent units of a Huber ring, `spa_pow_annuli` gives the
+For two topologically nilpotent units in a commutative ring,
+`iUnion_spa_pow_annuli_eq_univ` gives the
 increasing rational cover of the adic spectrum by their mutual power bounds.
 
 ## References
@@ -23,47 +24,50 @@ public section
 
 namespace TauCeti.ValuationSpectrum
 
-open TauCeti.Huber
-
-/-- For topologically nilpotent units `t` and `ϖ` in a Huber ring, the loci
+/-- For topologically nilpotent units `t` and `ϖ` in a commutative ring, the loci
 `v(tⁿ) ≤ v(ϖ)` and `v(ϖⁿ) ≤ v(t)` taken together define rational subsets of
 `Spa(A,A⁺)` that increase with `n ≥ 1` and cover the spectrum. -/
-theorem spa_pow_annuli {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-    [IsHuberRing A] (Aplus : Subring A) {t ϖ : A} (ht : IsUnit t) (hϖ : IsUnit ϖ)
+theorem iUnion_spa_pow_annuli_eq_univ {A : Type*} [CommRing A] [TopologicalSpace A]
+    (Aplus : Subring A) {t ϖ : A} (ht : IsUnit t) (hϖ : IsUnit ϖ)
     (htn : IsTopologicallyNilpotent t) (hϖn : IsTopologicallyNilpotent ϖ) :
     let U : ℕ → Set (spa Aplus) := fun n ↦
       {v | v.val.valuation (t ^ n) ≤ v.val.valuation ϖ ∧
         v.val.valuation (ϖ ^ n) ≤ v.val.valuation t}
     (∀ n, U n ∈ spaRationalFamily Aplus) ∧ Monotone U ∧ (⋃ n ≥ 1, U n) = Set.univ := by
   intro U
-  have hrat (a : A) {b : A} (hb : IsUnit b) :
-      {v : spa Aplus | v.val.valuation a ≤ v.val.valuation b} ∈ spaRationalFamily Aplus := by
-    have he : {v : spa Aplus | v.val.valuation a ≤ v.val.valuation b} =
-        Subtype.val ⁻¹' rationalSubset Aplus {a} b := by
-      ext v
-      simp [← valuation_le_iff, (hb.map v.val.valuation).ne_zero]
-    rw [he]
-    exact val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit Aplus {a} hb
-  -- The two power bounds are treated together to use one common exponent.
-  have hmono : Monotone U := by
+  let B (a b : A) (n : ℕ) := {v : spa Aplus | v.val.valuation (a ^ n) ≤ v.val.valuation b}
+  have mono {a : A} (ha : IsTopologicallyNilpotent a) (b : A) : Monotone (B a b) := by
     intro n m hnm v hv
     have hc := (isContinuous_def v.val).mp ((mem_spa_iff _ _).mp v.property).1
-    simp only [U, Set.mem_ofPred_eq, map_pow] at hv ⊢
-    exact ⟨(pow_le_pow_of_le_one zero_le (hc.lt_one_of_isTopologicallyNilpotent htn).le
-      hnm).trans hv.1, (pow_le_pow_of_le_one zero_le
-      (hc.lt_one_of_isTopologicallyNilpotent hϖn).le hnm).trans hv.2⟩
-  refine ⟨fun n ↦ inter_mem_spaRationalFamily (hrat (t ^ n) hϖ) (hrat (ϖ ^ n) ht),
-    hmono, Set.eq_univ_of_forall fun v ↦ ?_⟩
-  have hc := (isContinuous_def v.val).mp ((mem_spa_iff _ _).mp v.property).1
-  obtain ⟨n, hn⟩ := (hc.cofinalValue_of_isTopologicallyNilpotent htn).exists_pow_lt
-    (hϖ.map v.val.valuation).ne_zero
-  obtain ⟨m, hm⟩ := (hc.cofinalValue_of_isTopologicallyNilpotent hϖn).exists_pow_lt
-    (ht.map v.val.valuation).ne_zero
-  refine Set.mem_iUnion₂.mpr ⟨max n m + 1, Nat.succ_pos _, ?_⟩
-  simp only [U, Set.mem_ofPred_eq, map_pow]
-  exact ⟨(pow_le_pow_of_le_one zero_le (hc.lt_one_of_isTopologicallyNilpotent htn).le
-    ((le_max_left n m).trans (Nat.le_succ _))).trans hn.le,
-    (pow_le_pow_of_le_one zero_le (hc.lt_one_of_isTopologicallyNilpotent hϖn).le
-    ((le_max_right n m).trans (Nat.le_succ _))).trans hm.le⟩
+    simp only [B, Set.mem_ofPred_eq, map_pow] at hv ⊢
+    exact (pow_le_pow_of_le_one zero_le
+      (hc.lt_one_of_isTopologicallyNilpotent ha).le hnm).trans hv
+  have hmono : Monotone U := (mono htn ϖ).inter (mono hϖn t)
+  refine ⟨fun n ↦ ?_, hmono, Set.eq_univ_of_forall fun v ↦ ?_⟩
+  · have he (a : A) {b : A} (hb : IsUnit b) :
+        B a b n = Subtype.val ⁻¹' rationalSubset Aplus {a ^ n} b := by
+      ext v
+      simp [B, ← valuation_le_iff, (hb.map v.val.valuation).ne_zero]
+    -- The conjunction defining U is definitionally the intersection of the two bounds.
+    change B t ϖ n ∩ B ϖ t n ∈ spaRationalFamily Aplus
+    rw [he t hϖ, he ϖ ht, ← Set.preimage_inter, rationalSubset_inter]
+    exact val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit Aplus _ (hϖ.mul ht)
+  · have exists_mem {a b : A} (ha : IsTopologicallyNilpotent a) (hb : IsUnit b) :
+        ∃ n, v ∈ B a b n := by
+      have hc := (isContinuous_def v.val).mp ((mem_spa_iff _ _).mp v.property).1
+      have hopen := Valuation.isContinuous_def.mp hc b
+      have h0 : v.val.valuation 0 < v.val.valuation b := by
+        rw [map_zero]
+        exact pos_iff_ne_zero.mpr (hb.map v.val.valuation).ne_zero
+      obtain ⟨n, hn⟩ := Valuation.exists_pow_lt_of_isTopologicallyNilpotent
+        (hopen.mem_nhds h0) ha
+      exact ⟨n, by simpa only [B, Set.mem_ofPred_eq, map_pow] using hn.le⟩
+    have mem_mono {a : A} (ha : IsTopologicallyNilpotent a) (b : A) :
+        Monotone fun n ↦ v ∈ B a b n := fun _ _ h hv ↦ mono ha b h hv
+    simp only [Set.mem_iUnion, exists_prop]
+    apply (exists_ge_and_iff_exists (x₀ := 1) (P := fun n ↦ v ∈ U n)
+      (fun _ _ h hv ↦ hmono h hv)).mpr
+    exact (exists_and_iff_of_monotone (mem_mono htn ϖ) (mem_mono hϖn t)).mp
+      ⟨exists_mem htn hϖ, exists_mem hϖn ht⟩
 
 end TauCeti.ValuationSpectrum
