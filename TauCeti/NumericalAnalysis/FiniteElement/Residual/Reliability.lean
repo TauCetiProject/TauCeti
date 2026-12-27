@@ -9,10 +9,6 @@ public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
-import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -76,77 +72,6 @@ namespace TauCeti.SimplicialMesh
 
 variable {n k : ℕ}
 
-/-- The diameter of a shape-regular cell of dimension `d = n + 1` is at most a multiple of
-`|K| ^ (1 / d)`. -/
-private theorem exists_cellDiam_le_mul_rpow_volume (n : ℕ) (σ : ℝ) :
-    ∃ C : ℝ, 1 ≤ C ∧ ∀ K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1),
-      K.cellDiam ≤ σ * K.cellInball →
-        K.cellDiam ≤ C * volume.real K.closedInterior ^ ((n + 1 : ℕ) : ℝ)⁻¹ := by
-  obtain ⟨m, hm, hV⟩ : ∃ m : ℝ, 0 < m ∧ m = volume.real (fullSimplex (n + 1)) :=
-    ⟨_, ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
-      (nonempty_interior_fullSimplex (n + 1))).ne'
-      (isCompact_fullSimplex (n + 1)).measure_lt_top.ne, rfl⟩
-  set c := 4 * Metric.diam (fullSimplex (n + 1)) * σ
-  refine ⟨max 1 ((c ^ (n + 1) / m) ^ ((n + 1 : ℕ) : ℝ)⁻¹), le_max_left _ _, fun K hK ↦ ?_⟩
-  have hc : 0 < c := mul_pos (mul_pos four_pos (diam_fullSimplex_pos (n + 1)))
-    (K.pos_of_cellDiam_le_mul_cellInball hK)
-  have hvol := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
-  simp only [setIntegral_const, smul_eq_mul, mul_one, ← hV] at hvol
-  have hpow : K.cellDiam ^ (n + 1) ≤ c ^ (n + 1) / m * volume.real K.closedInterior := by
-    rw [hvol, div_mul_eq_mul_div, mul_comm _ m, mul_left_comm, mul_div_cancel_left₀ _ hm.ne']
-    exact K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
-  calc K.cellDiam = (K.cellDiam ^ (n + 1)) ^ ((n + 1 : ℕ) : ℝ)⁻¹ :=
-        (Real.pow_rpow_inv_natCast K.cellDiam_nonneg n.succ_ne_zero).symm
-    _ ≤ (c ^ (n + 1) / m * volume.real K.closedInterior) ^ ((n + 1 : ℕ) : ℝ)⁻¹ := by
-        gcongr
-        exact pow_nonneg K.cellDiam_nonneg (n + 1)
-    _ = (c ^ (n + 1) / m) ^ ((n + 1 : ℕ) : ℝ)⁻¹ *
-          volume.real K.closedInterior ^ ((n + 1 : ℕ) : ℝ)⁻¹ :=
-        Real.mul_rpow (by positivity) measureReal_nonneg
-    _ ≤ _ := by gcongr; exact le_max_right _ _
-
-/-- The Cauchy–Schwarz inequality for the contribution of one cell to the residual: if `v` and the
-`t a` have squared `L²` norms at most `B s² G` and `B s G`, the pairing of `(r, -j / 2)` with
-`(v, t)` is controlled by the weighted norm of `(r, j)`. -/
-private theorem sq_integral_sub_half_sum_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {m : ℕ}
-    {ν : Fin m → Measure X} {r v : X → ℝ} {j t : Fin m → X → ℝ} {s B G : ℝ}
-    (hr : MemLp r 2 μ) (hv : MemLp v 2 μ) (hj : ∀ a, MemLp (j a) 2 (ν a))
-    (ht : ∀ a, MemLp (t a) 2 (ν a)) (hvB : ∫ x, v x ^ 2 ∂μ ≤ B * s ^ 2 * G)
-    (htB : ∀ a, ∫ x, t a x ^ 2 ∂(ν a) ≤ B * s * G) :
-    (∫ x, r x * v x ∂μ - 1 / 2 * ∑ a, ∫ x, j a x * t a x ∂(ν a)) ^ 2 ≤
-      (s ^ 2 * ∫ x, r x ^ 2 ∂μ + s * ∑ a, ∫ x, j a x ^ 2 ∂(ν a)) * ((m + 2) * B * G) := by
-  set P := ∫ x, r x * v x ∂μ
-  set Q := fun a ↦ ∫ x, j a x * t a x ∂(ν a)
-  have hP : P ^ 2 ≤ (∫ x, r x ^ 2 ∂μ) * (B * s ^ 2 * G) :=
-    (sq_integral_mul_le_integral_sq_mul_integral_sq hr hv).trans
-      (mul_le_mul_of_nonneg_left hvB (integral_nonneg fun _ ↦ sq_nonneg _))
-  have hQ : ∑ a, Q a ^ 2 ≤ (∑ a, ∫ x, j a x ^ 2 ∂(ν a)) * (B * s * G) := by
-    rw [Finset.sum_mul]
-    exact Finset.sum_le_sum fun a _ ↦
-      (sq_integral_mul_le_integral_sq_mul_integral_sq (hj a) (ht a)).trans
-        (mul_le_mul_of_nonneg_left (htB a) (integral_nonneg fun _ ↦ sq_nonneg _))
-  have hS : (∑ a, Q a) ^ 2 ≤ m * ∑ a, Q a ^ 2 := by
-    simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := Q)
-  have hQ₀ : 0 ≤ ∑ a, Q a ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hm : (0 : ℝ) ≤ m := m.cast_nonneg
-  calc (P - 1 / 2 * ∑ a, Q a) ^ 2 ≤ (m + 2) * (P ^ 2 + ∑ a, Q a ^ 2) := by
-        nlinarith [sq_nonneg (P + 1 / 2 * ∑ a, Q a), mul_nonneg hm (sq_nonneg P),
-          mul_nonneg hm hQ₀]
-    _ ≤ (m + 2) * ((∫ x, r x ^ 2 ∂μ) * (B * s ^ 2 * G) +
-          (∑ a, ∫ x, j a x ^ 2 ∂(ν a)) * (B * s * G)) := by gcongr
-    _ = _ := by ring
-
-/-- The integral of `w²` over a closed cell is the squared `L²` norm of the restriction of `w`. -/
-private theorem setIntegral_value_sq_eq_norm_sq (M : SimplicialMesh (n + 1))
-    (w : W1p volume M.domainOpens 2) (i : Fin M.numCells) :
-    ∫ x in (M.cell i).closedInterior, W1p.value w x ^ 2 =
-      ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) w)‖ ^ 2 := by
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← Affine.Simplex.coe_cellOpen, ← Lp.integral_norm_sq_eq_norm_sq]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) w] with x hx
-  rw [hx, Real.norm_eq_abs, sq_abs]
-
 open scoped Classical in
 /-- Every `v ∈ H¹₀` has a Lagrange approximation `v_h ∈ H¹₀` such that the squared `L²` norms of
 `v - v_h` on a cell `K` and on its facets are at most `C |K| ^ (2 / d) G²` and `C |K| ^ (1 / d) G²`,
@@ -170,7 +95,7 @@ private theorem exists_mem_lagrangeSubmoduleW1p0_integral_sq_le (hk : 0 < k) (σ
               ∂μHE[n] ≤ C * s * G ^ 2 := by
   obtain ⟨C, -, happrox⟩ := exists_norm_value_sub_le_and_norm_facetTrace_sub_le
     (n := n) (p := 2) ENNReal.ofNat_ne_top hk σ
-  obtain ⟨c, hc, hsize⟩ := exists_cellDiam_le_mul_rpow_volume n σ
+  obtain ⟨c, hc, hsize⟩ := Affine.Simplex.exists_cellDiam_le_mul_rpow_volume (n + 1) σ
   refine ⟨C ^ 2 * c ^ 2, by positivity, fun M hσ hM v ↦ ?_⟩
   obtain ⟨I, L, hL, hIL, -, -, hzero⟩ :=
     M.exists_scottZhangProjection (p := 2) hk ENNReal.ofNat_ne_top
@@ -219,10 +144,9 @@ private theorem memLp_elim_neighbor_inner (M : SimplicialMesh (n + 1))
   refine ((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
     (Continuous.continuousOn ?_) 2
   have hflux (j : Fin M.numCells) : Continuous fun x ↦
-      Matrix.toEuclideanCLM (𝕜 := ℝ) (D j) (∇ (polynomialEvalₗ (Fin (n + 1)) (q j)) x) := by
-    rw [toEuclideanCLM_gradient_polynomialEvalₗ]
-    exact (contDiff_piLp' 2 (n := 0) fun l ↦
-      (((D j).map MvPolynomial.C *ᵥ polyGradient (q j)) l).contDiff_polynomialEvalₗ).continuous
+      Matrix.toEuclideanCLM (𝕜 := ℝ) (D j) (∇ (polynomialEvalₗ (Fin (n + 1)) (q j)) x) :=
+    (Matrix.toEuclideanCLM (𝕜 := ℝ) (D j)).continuous.comp
+      (((q j).contDiff_polynomialEvalₗ (n := 1)).continuous_gradient one_ne_zero)
   cases M.neighbor i a with
   | none => exact continuous_const
   | some j => exact ((hflux i).sub (hflux j)).inner continuous_const
@@ -255,27 +179,53 @@ private theorem sq_energyFormH1_sub_le_sum_mul_sum (M : SimplicialMesh (n + 1))
             ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (D i) (∇ (polynomialEvalₗ (Fin (n + 1)) (q i)) x) -
               Matrix.toEuclideanCLM (𝕜 := ℝ) (D j) (∇ (polynomialEvalₗ (Fin (n + 1)) (q j)) x),
               (M.cell i).facetNormal a⟫) ^ 2 ∂μHE[n])) *
-        ∑ i, (((n + 2 : ℕ) : ℝ) + 2) * B * g i := by
-  have hcell (i : Fin M.numCells) {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-      (hg : MemLp g 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
+        ∑ i, (((n + 2 : ℕ) : ℝ) + 1) * B * g i := by
+  have hcell (i : Fin M.numCells)
+      (g : Lp ℝ 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
       MemLp g 2 (volume.restrict (M.cell i).closedInterior) :=
-    hg.mono_measure (Measure.restrict_mono
+    (Lp.memLp g).mono_measure (Measure.restrict_mono
       (M.closedInterior_subset_domain i) le_rfl |>.trans_eq M.restrict_domainOpens.symm)
-  have hdiv (i : Fin M.numCells) : MemLp (polynomialEvalₗ (Fin (n + 1))
-      (polyDivergence ((D i).map MvPolynomial.C *ᵥ polyGradient (q i)))) 2
-      (volume.restrict (M.cell i).closedInterior) :=
-    ((polyDivergence ((D i).map MvPolynomial.C *ᵥ polyGradient (q i))).contDiff_polynomialEvalₗ
-      (n := 0)).continuous.continuousOn.memLp_restrict_of_subset_isCompact
-        (M.cell i).isCompact_closedInterior (M.cell i).isClosed_closedInterior.measurableSet
-        subset_rfl _
-  rw [M.energyFormH1_sub_eq_sum_sub_of_ae_eq_polynomialEvalₗ hAD hu huh w, Finset.mul_sum,
-    ← Finset.sum_sub_distrib]
-  refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ (fun i _ ↦ ?_)
-    (fun i _ ↦ mul_nonneg (by positivity) (hg i)) fun i _ ↦
-      sq_integral_sub_half_sum_le ((hcell i (Lp.memLp f)).add (hdiv i)) (hcell i (Lp.memLp _))
-        (M.memLp_elim_neighbor_inner D q i) (fun a ↦ Lp.memLp _) (hw i) (hwF i)
-  exact add_nonneg (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
-    (mul_nonneg (hs i) (Finset.sum_nonneg fun a _ ↦ integral_nonneg fun _ ↦ sq_nonneg _))
+  -- The Cauchy–Schwarz inequality over all cells `i` and all oriented facets `(i, a)`.
+  have h := sq_sum_integral_mul_le_sum_mul_sum
+    (Finset.univ : Finset (Fin M.numCells ⊕ Fin M.numCells × Fin (n + 2)))
+    (X := fun _ ↦ EuclideanSpace ℝ (Fin (n + 1)))
+    (μ := Sum.elim (fun i ↦ volume.restrict (M.cell i).closedInterior)
+      fun p ↦ μHE[n].restrict ((M.cell p.1).faceOpposite p.2).closedInterior)
+    (f := Sum.elim (fun i x ↦ f x + polynomialEvalₗ (Fin (n + 1))
+        (polyDivergence ((D i).map MvPolynomial.C *ᵥ polyGradient (q i))) x)
+      fun p x ↦ (M.neighbor p.1 p.2).elim 0 fun j ↦
+        ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (D p.1) (∇ (polynomialEvalₗ (Fin (n + 1)) (q p.1)) x) -
+          Matrix.toEuclideanCLM (𝕜 := ℝ) (D j) (∇ (polynomialEvalₗ (Fin (n + 1)) (q j)) x),
+          (M.cell p.1).facetNormal p.2⟫)
+    (g := Sum.elim (fun _ ↦ W1p.value (w : W1p volume M.domainOpens 2)) fun p x ↦
+      -(1 / 2) * (M.cell p.1).facetTrace finrank_euclideanSpace_fin ENNReal.ofNat_ne_top p.2
+        (W1p.restrictL (M.cellOpen_le_domainOpens p.1) (w : W1p volume M.domainOpens 2)) x)
+    (w := Sum.elim (fun i ↦ s i ^ 2) fun p ↦ s p.1)
+    (b := Sum.elim (fun i ↦ B * g i) fun p ↦ B * g p.1)
+    (by
+      rintro (i | p) -
+      · refine (hcell i f).add ?_
+        simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
+          (M.cell i).memLp_euclideanHausdorffMeasure_polynomialEvalₗ
+            (polyDivergence ((D i).map MvPolynomial.C *ᵥ polyGradient (q i))) 2
+      · exact M.memLp_elim_neighbor_inner D q p.1 p.2)
+    (by rintro (i | p) -; exacts [hcell i _, (Lp.memLp _).const_mul _])
+    (by rintro (i | p) -; exacts [sq_nonneg _, hs _])
+    (by rintro (i | p) - <;> exact mul_nonneg hB (hg _))
+    (by
+      rintro (i | p) -
+      · exact (hw i).trans_eq (by simp only [Sum.elim_inl]; ring)
+      · simp only [Sum.elim_inr, mul_pow, integral_const_mul]
+        linarith [hwF p.1 p.2, mul_nonneg (mul_nonneg hB (hs p.1)) (hg p.1)])
+  simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Sum.elim_inl, Sum.elim_inr,
+    mul_left_comm _ (-(1 / 2) : ℝ), integral_const_mul, ← Finset.mul_sum] at h
+  rw [M.energyFormH1_sub_eq_sum_sub_of_ae_eq_polynomialEvalₗ hAD hu huh w, sub_eq_add_neg,
+    ← neg_mul]
+  refine h.trans_eq ?_
+  rw [Finset.sum_add_distrib]
+  congr 1
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
+  ring
 
 /-- **The residual bound.** Let `0 < k` and `σ` be given. There is `C ≥ 0` such that on every mesh
 with open mesh domain `Ω`, connected stars and cells satisfying `h ≤ σ ρ` the following holds. Let
@@ -318,7 +268,7 @@ theorem exists_sq_energyFormH1_sub_le_mul_sum (hk : 0 < k) (σ : ℝ) :
   classical
   obtain ⟨C, hC, happrox⟩ := exists_mem_lagrangeSubmoduleW1p0_integral_sq_le (n := n) hk σ
   set N : ℝ := (((n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊ : ℕ) : ℝ)
-  refine ⟨(((n + 2 : ℕ) : ℝ) + 2) * C * (N * N), by positivity,
+  refine ⟨(((n + 2 : ℕ) : ℝ) + 1) * C * (N * N), by positivity,
     fun M hσ hM A D hAD f u uh q hu huh v ↦ ?_⟩
   obtain ⟨vh, hvh, hloc⟩ := happrox M hσ hM v
   refine ⟨vh, hvh, ?_⟩

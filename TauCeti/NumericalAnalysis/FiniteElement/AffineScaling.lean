@@ -52,8 +52,9 @@ Under shape regularity `h_K ≤ σ ρ_K` the Jacobian bounds give `‖J_K‖ ≲
 and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 (`Affine.Simplex.norm_cellJacobian_symm_le_of_cellDiam_le`,
 `Affine.Simplex.cellDiam_pow_le_mul_abs_det_cellJacobian`,
-`Affine.Simplex.inv_abs_det_cellJacobian_le`). The values of a linear map on spanning edges of the
-cell then control `h_K` times its norm
+`Affine.Simplex.inv_abs_det_cellJacobian_le`), and `h_K ≲ |K|^(1/n)`
+(`Affine.Simplex.exists_cellDiam_le_mul_rpow_volume`). The values of a linear map on spanning edges
+of the cell then control `h_K` times its norm
 (`Affine.Simplex.exists_sq_cellDiam_mul_sq_opNorm_le_mul_sum_sq`). This is how local estimates
 on the reference simplex become estimates on a cell with explicit powers of `h_K`.
 
@@ -433,6 +434,34 @@ theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [Normed
   rw [← K.cellMap_image_fullSimplex, hmap, ← integral_smul]
   exact LinearMap.integral_image_affine (K.cellJacobian.toLinearEquiv : _ →ₗ[ℝ] _) (K.points 0) g
     (fullSimplex n) volume
+
+/-- **The diameter is bounded by the volume under shape regularity.** For every real `σ` there is
+`C ≥ 1` such that every `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, with `h_K ≤ σ ρ_K` satisfies
+`h_K ≤ C |K| ^ (1 / n)`. -/
+theorem exists_cellDiam_le_mul_rpow_volume (n : ℕ) [NeZero n] (σ : ℝ) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
+      K.cellDiam ≤ σ * K.cellInball →
+        K.cellDiam ≤ C * volume.real K.closedInterior ^ (n : ℝ)⁻¹ := by
+  obtain ⟨m, hm, hV⟩ : ∃ m : ℝ, 0 < m ∧ m = volume.real (fullSimplex n) :=
+    ⟨_, ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
+      (nonempty_interior_fullSimplex n)).ne' (isCompact_fullSimplex n).measure_lt_top.ne, rfl⟩
+  set c := 4 * diam (fullSimplex n) * σ
+  refine ⟨max 1 ((c ^ n / m) ^ (n : ℝ)⁻¹), le_max_left _ _, fun K hK ↦ ?_⟩
+  have hc : 0 < c := mul_pos (mul_pos four_pos (diam_fullSimplex_pos n))
+    (K.pos_of_cellDiam_le_mul_cellInball hK)
+  have hvol := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
+  simp only [setIntegral_const, smul_eq_mul, mul_one, ← hV] at hvol
+  have hpow : K.cellDiam ^ n ≤ c ^ n / m * volume.real K.closedInterior := by
+    rw [hvol, div_mul_eq_mul_div, mul_comm _ m, mul_left_comm, mul_div_cancel_left₀ _ hm.ne']
+    exact K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
+  calc K.cellDiam = (K.cellDiam ^ n) ^ (n : ℝ)⁻¹ :=
+        (Real.pow_rpow_inv_natCast K.cellDiam_nonneg (NeZero.ne n)).symm
+    _ ≤ (c ^ n / m * volume.real K.closedInterior) ^ (n : ℝ)⁻¹ := by
+        gcongr
+        exact pow_nonneg K.cellDiam_nonneg n
+    _ = (c ^ n / m) ^ (n : ℝ)⁻¹ * volume.real K.closedInterior ^ (n : ℝ)⁻¹ :=
+        Real.mul_rpow (by positivity) measureReal_nonneg
+    _ ≤ _ := by gcongr; exact le_max_right _ _
 
 /-- The integral over a cell of a product of two barycentric coordinates is at least a multiple of
 the volume of the cell, with a positive factor depending only on the dimension. -/

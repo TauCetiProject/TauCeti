@@ -24,7 +24,9 @@ this for a family of local representatives (`TauCeti.SimplicialMesh.norm_sq_eq_s
 for the value and the weak gradient of a function in `W^{1,2}`
 (`TauCeti.SimplicialMesh.norm_value_sq_eq_sum`, `TauCeti.SimplicialMesh.norm_gradient_sq_eq_sum`).
 In dimension zero a mesh may repeat a cell, and the first two identities fail. The identity for the
-gradient holds in every dimension, because in dimension zero all gradients are zero.
+gradient holds in every dimension, because in dimension zero all gradients are zero. On one cell,
+the squared `L²` norm of the value is the integral of its square over the closed cell
+(`TauCeti.SimplicialMesh.setIntegral_value_sq_eq_norm_sq`).
 
 As a consequence, the energy of a sum of functions `u_j`, of which at most `N` have a nonzero
 gradient on each cell, satisfies `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²`
@@ -34,9 +36,7 @@ subdomains this is the colouring estimate of domain decomposition methods.
 If a coefficient matrix field `A` is the constant matrix `D_i` on each open cell `K_i`, the energy
 form `a(w, v) = ∫_Ω ⟪A ∇w, ∇v⟫` is the sum over the cells of `∫_{K_i} ⟪D_i ∇w, ∇v⟫`
 (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_eq_sum_setIntegral`), and it is then subtractive
-in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`). Such a field is
-measurable on the open mesh domain
-(`TauCeti.SimplicialMesh.aestronglyMeasurable_of_forall_mem_cellOpen_eq`).
+in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`).
 
 ## References
 
@@ -73,6 +73,17 @@ theorem norm_sq_eq_sum_of_ae_eq [NeZero d] {F : Type*} [NormedAddCommGroup F]
   rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
     ← (M.cell i).coe_cellOpen, ← Lp.integral_norm_sq_eq_norm_sq]
   exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ 2)
+
+/-- The integral of the squared value of a function in `W^{1,2}` of the open mesh domain over a
+closed cell is the squared `L²` norm of the value of its restriction to the open cell. -/
+theorem setIntegral_value_sq_eq_norm_sq (u : W1p volume M.domainOpens 2) (i : Fin M.numCells) :
+    ∫ x in (M.cell i).closedInterior, W1p.value u x ^ 2 =
+      ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
+    W1p.setIntegral_norm_value_rpow_eq_norm_value_restrictL_rpow (M.cellOpen_le_domainOpens i)
+      ENNReal.ofNat_ne_top u
 
 /-- On a mesh of positive dimension, the squared `L²` norm of the value of a function in
 `W^{1,2}` of the open mesh domain is the sum of those of its restrictions to the open cells. -/
@@ -119,28 +130,6 @@ theorem norm_gradient_sum_sq_le {ι : Type*} [Fintype ι] {S : ι → Set (Fin M
     _ ≤ N * ∑ j, ‖g j‖ ^ 2 := by
         gcongr
         exact Finset.subset_univ _
-
-/-- A function that is constant on every open cell of a mesh is almost everywhere strongly
-measurable on the open mesh domain. -/
-theorem aestronglyMeasurable_of_forall_mem_cellOpen_eq {β : Type*} [TopologicalSpace β]
-    {g : EuclideanSpace ℝ (Fin d) → β} {c : Fin M.numCells → β}
-    (hg : ∀ i, ∀ x ∈ (M.cell i).cellOpen, g x = c i) :
-    AEStronglyMeasurable g
-      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) := by
-  classical
-  -- Almost everywhere `g x` is a function of the set of open cells containing `x`.
-  let idx (x : EuclideanSpace ℝ (Fin d)) : Set (Fin M.numCells) := {i | x ∈ (M.cell i).cellOpen}
-  have hidx : Measurable idx :=
-    measurable_set_iff.2 fun i ↦ (M.cell i).cellOpen.isOpen.measurableSet.mem
-  let φ (s : Set (Fin M.numCells)) : β := if h : s.Nonempty then c h.some else g 0
-  refine ⟨φ ∘ idx, StronglyMeasurable.of_discrete.comp_measurable hidx,
-    M.ae_restrict_domainOpens_iff.2 fun i ↦ ?_⟩
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← Affine.Simplex.coe_cellOpen]
-  filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
-  have h : (idx x).Nonempty := ⟨i, hx⟩
-  simp only [Function.comp_apply, φ, dite_eq_left h]
-  exact hg _ x h.some_mem
 
 section ConstantCoefficients
 
