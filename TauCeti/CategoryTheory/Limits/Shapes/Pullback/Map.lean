@@ -20,12 +20,12 @@ changes along `f : S' ⟶ S`. Then the fibre product `X' ×_{S'} Y'` is the base
 (`CategoryTheory.IsPullback.pullback_map`). In other words, base change preserves fibre
 products over the base. The first step needs only `Y' ⟶ S'` to be a base change: for any
 `X' ⟶ X` over `f`, `X' ×_{S'} Y'` is the base change of the first projection `X ×_S Y ⟶ X` along
-`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`), and symmetrically if only `X' ⟶ S'` is
-a base change (`CategoryTheory.IsPullback.pullback_map_snd`). Likewise a morphism `X' ⟶ Y'` over `S'`
-lying over a morphism `X ⟶ Y` over `S` is its base change
-(`CategoryTheory.IsPullback.of_bot_of_comp_eq`). The canonical comparison isomorphism
-`CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
-in both objects over the base.
+`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). Symmetrically, if only `X' ⟶ S'` is a base
+change, it is that of the second projection `X ×_S Y ⟶ Y` along `Y' ⟶ Y`
+(`CategoryTheory.IsPullback.pullback_map_snd`). Likewise a morphism `X' ⟶ Y'` over `S'` lying over a
+morphism `X ⟶ Y` over `S` is its base change (`CategoryTheory.IsPullback.of_bot_of_comp_eq`). The
+canonical comparison isomorphism `CategoryTheory.Limits.pullbackBaseChangeIso` has explicit
+projection formulas and is natural in both objects over the base.
 
 The map of pullbacks induced by monomorphisms on the two factors is a monomorphism
 (`CategoryTheory.Limits.pullback.map_mono`), including a change of just the second factor
