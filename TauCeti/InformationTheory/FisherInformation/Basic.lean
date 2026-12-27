@@ -30,10 +30,11 @@ moment `∫ ‖∇ log p‖² p` of the score `∇ log p` of the law with densit
 Fisher information at `θ = 0` of the location family `p(· - θ)`. This is a different object from
 `TauCeti.fisherInformation`, the Fisher information of a real-parameter family of laws.
 
-The definition is meant for positive differentiable densities. On other functions the junk values
-of `gradient` and of division make it meaningless: the indicator function of `[0, 1]` gets the
-value `0`, although the uniform law on `[0, 1]` has infinite Fisher information in the sense of
-absolutely continuous densities.
+The definition is meant for nonnegative differentiable densities. A zero of such a density is a
+minimum, where the gradient vanishes, so the integrand is `0` there. On non-differentiable or
+signed functions the junk values of `gradient` and of division make it meaningless: the indicator
+function of `[0, 1]` gets the value `0`, although the uniform law on `[0, 1]` has infinite Fisher
+information in the sense of absolutely continuous densities.
 
 The Fisher information is the derivative of the differential entropy along the heat flow
 (de Bruijn's identity), and Stam's inequality for it is the core of Stam's proof of the entropy
@@ -80,10 +81,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteS
   [MeasureSpace F]
 
 /-- The **location Fisher information** `J(p) = ∫⁻ ‖∇p(y)‖² / p(y) dy` of a function `p`, in
-`[0, ∞]`. It is meant for positive differentiable densities, for which it is the second moment of
-the score `∇ log p` (`TauCeti.locationFisherInformation_eq_lintegral_gradient_log` in
-`TauCeti.InformationTheory.FisherInformation.Relative`); on other
-functions the junk values of `gradient` and of division make it meaningless. -/
+`[0, ∞]`. It is meant for nonnegative differentiable densities: at a zero of such a density, a
+minimum, the gradient vanishes and the integrand is `0`. For positive differentiable densities it
+is the second moment of the score `∇ log p`
+(`TauCeti.locationFisherInformation_eq_lintegral_gradient_log` in
+`TauCeti.InformationTheory.FisherInformation.Relative`). On non-differentiable or signed functions
+the junk values of `gradient` and of division make it meaningless. -/
 def locationFisherInformation (p : F → ℝ) : ℝ≥0∞ :=
   ∫⁻ y, ENNReal.ofReal (‖∇ p y‖ ^ 2 / p y)
 

@@ -717,7 +717,7 @@ theorem gradient_smoothedDensity_conv (hs : 0 < s) (hu : 0 < u) (y : EuclideanSp
   obtain ⟨M, C, hM, hC⟩ := exists_bound_smoothedDensity ν c √u
   rw [smoothedDensity_conv_eq_convolution hs hu]
   exact (integrable_smoothedDensity hs').gradient_convolution_mul_eq_integral_right
-    ((contDiff_smoothedDensity hu').of_le (by simp))
+    ((contDiff_smoothedDensity hu').differentiable (by simp))
     (fun x ↦ (Real.norm_eq_abs _).symm.trans_le (hM x))
     (fun x ↦ (norm_gradient_eq_norm_fderiv _ _).trans_le (hC x)) y
 
@@ -736,8 +736,8 @@ theorem gradient_smoothedDensity_conv_eq_integral (hs : 0 < s) (hu : 0 < u) (θ 
   obtain ⟨Mq, Cq, hMq, hCq⟩ := exists_bound_smoothedDensity ν c √u
   rw [smoothedDensity_conv_eq_convolution hs hu]
   exact (integrable_smoothedDensity hs').gradient_convolution_mul_eq_integral_smul_add_smul
-    (integrable_smoothedDensity hu') ((contDiff_smoothedDensity hs').of_le (by simp))
-    ((contDiff_smoothedDensity hu').of_le (by simp))
+    (integrable_smoothedDensity hu') ((contDiff_smoothedDensity hs').differentiable (by simp))
+    ((contDiff_smoothedDensity hu').differentiable (by simp))
     (fun x ↦ (Real.norm_eq_abs _).symm.trans_le (hMp x))
     (fun x ↦ (norm_gradient_eq_norm_fderiv _ _).trans_le (hCp x))
     (fun x ↦ (Real.norm_eq_abs _).symm.trans_le (hMq x))
