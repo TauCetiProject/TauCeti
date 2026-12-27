@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Ext.TorEquivalence
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Graded
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Tor
 
 /-!
@@ -71,7 +72,8 @@ private instance : Nontrivial trivialRightModule.{v} :=
 private theorem op_smul_trivialRightModule_eq_zero (a : ModTwoSteenrodAlgebra)
     (ha : a ∈ positivePart ModTwoSteenrodAlgebra.grading) (x : trivialRightModule.{v}) :
     op a • x = 0 :=
-  op_smul_restrictScalars_counit_eq_zero (mem_positivePart_grading_iff.1 ha) _ x
+  ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
+    (by simp [mem_positivePart_grading_iff.1 ha]) x
 
 private theorem isIso_balancedTor_map_gradedAugmentation {R : Type*} [CommRing R]
     [Algebra R ModTwoSteenrodAlgebra] (M : GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading)
