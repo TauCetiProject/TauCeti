@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.FieldTheory.Separable.FractionRing.Basic
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -82,21 +83,10 @@ theorem apply_eq_zero_of_isSeparable [Module.IsTorsionFree S N] (D : Derivation 
     {x : S} (hx : IsSeparable K (algebraMap S L x)) : D x = 0 := by
   have hinj : Function.Injective (algebraMap S L) := FaithfulSMul.algebraMap_injective S L
   have : IsDomain S := hinj.isDomain (algebraMap S L)
-  -- Clear denominators in the minimal polynomial of `x` over `K`.
-  obtain ⟨b, hb, hq⟩ :=
-    IsLocalization.integerNormalization_spec (nonZeroDivisors B) (minpoly K (algebraMap S L x))
-  set q := IsLocalization.integerNormalization (nonZeroDivisors B) (minpoly K (algebraMap S L x))
-  rw [← algebraMap_smul K b, smul_eq_C_mul] at hq
-  have hbL : algebraMap K L (algebraMap B K b) ≠ 0 := by
-    rw [Ne, map_eq_zero]
-    exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
-  refine D.apply_eq_zero_of_isSMulRegular_aeval_derivative hD (p := q)
-    ((aeval_algebraMap_eq_zero_iff_of_injective hinj).1 ?_)
-    (IsRegular.of_ne_zero fun h ↦ ?_).isSMulRegular
-  · exact IsLocalization.integerNormalization_aeval_eq_zero _ _ (minpoly.aeval _ _)
-  · rw [← aeval_algebraMap_eq_zero_iff_of_injective hinj, ← aeval_map_algebraMap K,
-      ← derivative_map, hq] at h
-    simp [hbL, hx.aeval_derivative_ne_zero (minpoly.aeval K (algebraMap S L x))] at h
+  obtain ⟨p, hp, hp'⟩ := hx.exists_aeval_eq_zero_aeval_derivative_ne_zero B
+  simp only [ne_eq, aeval_algebraMap_eq_zero_iff_of_injective hinj] at hp hp'
+  exact D.apply_eq_zero_of_isSMulRegular_aeval_derivative hD hp
+    (IsRegular.of_ne_zero hp').isSMulRegular
 
 attribute [local instance] FractionRing.liftAlgebra in
 /-- In a domain of characteristic zero, a derivation into a torsion-free module vanishing on a
@@ -105,11 +95,9 @@ over the fraction field of `B`. -/
 theorem apply_eq_zero_of_isAlgebraic [IsDomain S] [CharZero S] [Module.IsTorsionFree S N]
     (D : Derivation R S N) {B : Subalgebra R S} (hD : ∀ b ∈ B, D b = 0) {x : S}
     (hx : IsAlgebraic B x) : D x = 0 := by
-  have : CharZero (FractionRing S) := IsFractionRing.charZero_of_isFractionRing S
-  have : CharZero (FractionRing B) := (algebraMap (FractionRing B) (FractionRing S)).charZero
   have halg := (IsFractionRing.isAlgebraic_iff B (FractionRing B) (FractionRing S)).1
     (hx.algebraMap (A := FractionRing S))
   exact D.apply_eq_zero_of_isSeparable hD (FractionRing B) (FractionRing S)
-    (minpoly.irreducible halg.isIntegral).separable
+    (IsSeparable.of_isIntegral halg.isIntegral)
 
 end Derivation
