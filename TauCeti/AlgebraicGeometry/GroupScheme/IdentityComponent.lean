@@ -95,7 +95,7 @@ private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.le
 
 /-- Over a field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
 `G × T ⟶ G`: it is the first projection after the automorphism `TauCeti.leftTranslationProd σ`. -/
-private theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
+theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
     IsOpenMap ((snd G.X T ≫ σ) * fst G.X T).left := by
   have : UniversallyOpen (fst G.X T).left := by
     rw [Over.fst_left]
