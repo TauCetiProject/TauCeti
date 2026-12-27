@@ -18,9 +18,9 @@ with Weil group `W`, with inertia group `I` and wild inertia group `P`. An *enha
 `(φ, χ)` is an admissible parameter `φ` with an irreducible representation `χ` of its enhancement
 group `S_φ`.
 
-Let `ρ` be the restriction of `φ` to `P`. If `W` has trivial centre, as the Weil group of a local
-field does (`TauCeti.ClassFieldTheory.center_weilGroup_eq_bot`), there is a homomorphism
-`S_ρ →* S_φ` from the wild enhancement group of `ρ`
+Let `ρ` be the restriction of `φ` to `P`. If `W` has trivial centre, as the Weil group of a
+nonarchimedean local field does (`TauCeti.ClassFieldTheory.center_weilGroup_eq_bot`), there is a
+homomorphism `S_ρ →* S_φ` from the wild enhancement group of `ρ`
 (`TauCeti.WildInertialParameter.toEnhancementGroup`). An *extended wild parameter* `(ρ, χ_ρ)` is a
 wild inertial parameter `ρ` with a representation `χ_ρ` of `S_ρ` obtained in this way from an
 enhancement of some admissible extension `φ` of `ρ`. In general not every representation of `S_ρ`
@@ -60,8 +60,9 @@ one-dimensional, by `TauCeti.Langlands.ExtendedWildParameter.finrank_rep_eq_one`
   commutes.
 * `TauCeti.Langlands.ExtendedWildParameterClass.paramClass_surjective`: every admissible wild
   parameter underlies an extended one.
-* `TauCeti.Langlands.ExtendedWildParameter.isTrivial_rep_of_param_eq_ofSection_inr`: for the
-  parameter `p ↦ (1, p)` the representation of the wild enhancement group is trivial.
+* `TauCeti.Langlands.ExtendedWildParameter.isTrivial_rep_of_param_eq_ofSection_inr`: if `P`
+  acts trivially on `G(k)`, then for the parameter `p ↦ (1, p)` the representation of the wild
+  enhancement group is trivial.
 
 ## References
 
@@ -305,13 +306,13 @@ theorem ExtendedWildParameter.exists_isConjugate_toExtendedWildParameter
 
 variable (σ I E) in
 /-- The conjugacy classes of enhanced parameters. For the L-group of a reductive group `G` over a
-local field and `E = ℂ` this is the set `Lang(G)`. -/
+nonarchimedean local field and `E = ℂ` this is the set `Lang(G)`. -/
 abbrev EnhancedParameterClass : Type _ :=
   Quotient (EnhancedParameter.setoid.{u, v, w} σ I E)
 
 variable (σ I E P hW) in
 /-- The conjugacy classes of extended wild parameters. For the L-group of a reductive group `G` over
-a local field and `E = ℂ` this is the set `Wild(G)`. -/
+a nonarchimedean local field and `E = ℂ` this is the set `Wild(G)`. -/
 abbrev ExtendedWildParameterClass : Type _ :=
   Quotient (ExtendedWildParameter.setoid.{u, v, w} σ I E P hW)
 
@@ -320,7 +321,7 @@ namespace EnhancedParameterClass
 /-- The conjugacy class of the admissible parameter underlying an enhanced parameter. -/
 def paramClass : EnhancedParameterClass.{u, v, w} σ I E →
     MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) :=
-  Quotient.map' EnhancedParameter.param fun _ _ ⟨x, h, _⟩ ↦
+  Quotient.map EnhancedParameter.param fun _ _ ⟨x, h, _⟩ ↦
     (MulAction.orbitRel _ _).symm (MulAction.orbitRel_apply.mpr ⟨x, h⟩)
 
 @[simp]
@@ -392,11 +393,16 @@ theorem AdmissibleParameter.param_trivialEnhancement (φ : AdmissibleParameter �
     (φ.trivialEnhancement E).param = φ :=
   (rfl)
 
+/-- The representation in the trivial enhancement is the trivial one-dimensional representation. -/
+@[simp]
+theorem AdmissibleParameter.rep_trivialEnhancement (φ : AdmissibleParameter σ I) :
+    (φ.trivialEnhancement E).rep = Rep.trivial E _ E :=
+  (rfl)
+
 /-- Every conjugacy class of admissible parameters comes from an enhanced parameter. -/
 theorem EnhancedParameterClass.paramClass_surjective :
-    Function.Surjective (paramClass.{u, v, e} (σ := σ) (I := I) (E := E)) := by
-  refine Quotient.ind fun φ ↦ ⟨Quotient.mk _ (φ.trivialEnhancement E), ?_⟩
-  rw [paramClass_mk, AdmissibleParameter.param_trivialEnhancement]
+    Function.Surjective (paramClass.{u, v, e} (σ := σ) (I := I) (E := E)) :=
+  Quotient.map_surjective _ fun φ ↦ ⟨φ.trivialEnhancement E, φ.param_trivialEnhancement⟩
 
 /-- Every conjugacy class of admissible wild parameters comes from an extended wild parameter. -/
 theorem ExtendedWildParameterClass.paramClass_surjective :
@@ -410,14 +416,13 @@ end Trivial
 
 /-! ### Trivial dual-group component -/
 
-/-- Let `P` act trivially on `G`. For an extended wild parameter whose underlying parameter is
+/-- Let `P` act trivially on `G(k)`. For an extended wild parameter whose underlying parameter is
 `p ↦ (1, p)`, the wild enhancement group is trivial, so its representation is trivial. -/
 theorem ExtendedWildParameter.isTrivial_rep_of_param_eq_ofSection_inr
-    (ω : ExtendedWildParameter.{u, v, w} σ I E P hW) (hP : P ≤ σ.ker)
+    (ω : ExtendedWildParameter.{u, v, w} σ I E P hW) (hP : P ≤ (pointsAction σ k).ker)
     (h : ω.param = .ofSection inr rightHom_comp_inr) : ω.rep.ρ.IsTrivial := by
   have : Subsingleton ω.param.WildEnhancementGroup := h ▸
-    WildInertialParameter.subsingleton_wildEnhancementGroup_ofSection_inr
-      (hP.trans (ker_le_ker_pointsAction σ k)) hW
+    WildInertialParameter.subsingleton_wildEnhancementGroup_ofSection_inr hP hW
   exact ⟨fun s ↦ by rw [Subsingleton.elim s 1, map_one, Module.End.one_eq_id]⟩
 
 end TauCeti.Langlands

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.GroupTheory.WildInertialParameter.TwistedCentralizer
 public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Basic
 
@@ -12,10 +14,11 @@ public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Basic
 # Restriction of admissible parameters to wild inertia
 
 Let `φ : W × SL₂(k) →* G(k) ⋊ W` be an admissible parameter and `i : P →* W` a homomorphism, in the
-main example the inclusion of the wild inertia group in the Weil group of a local field. The
-restriction `p ↦ φ (i p, 1)` is a wild inertial parameter (`TauCeti.WildInertialParameter`): it
-extends to a section of the L-group, namely to the restriction of `φ` to `W`. Restriction commutes
-with conjugation by `G(k)`, so it induces a map on conjugacy classes.
+main example the inclusion of the wild inertia group in the Weil group of a nonarchimedean local
+field. The restriction `p ↦ φ (i p, 1)` is a wild inertial parameter
+(`TauCeti.WildInertialParameter`): it extends to a section of the L-group, namely to the restriction
+of `φ` to `W`. Restriction commutes with conjugation by `G(k)`, so it induces a map on conjugacy
+classes.
 
 A wild inertial parameter is only required to extend to some homomorphic section of the L-group.
 The *admissible* wild parameters are those that extend to an admissible parameter, that is, the
@@ -26,6 +29,7 @@ Skodlerack and Stevens the extension is required to be admissible.
 
 * `TauCeti.Langlands.AdmissibleParameter.toWildInertialParameter`: the restriction of an admissible
   parameter to wild inertia.
+* `TauCeti.Langlands.AdmissibleParameter.wildRestriction`: restriction as an equivariant map.
 * `TauCeti.Langlands.admissibleWildParameters`: the wild inertial parameters with an admissible
   extension, as a subset stable under conjugation.
 * `TauCeti.Langlands.AdmissibleParameter.wildClass`: restriction on conjugacy classes.
@@ -99,6 +103,21 @@ theorem range_le_twistedCentralizer {P : Subgroup W} [P.Normal] {φ : Admissible
     rw [← h, toMonoidHom_toWildInertialParameter]
     exact MonoidHom.ext fun p ↦ by simp)
 
+variable [SeparatelyContinuousMul (LGroup σ k)]
+
+variable (σ I) in
+/-- **Restriction to wild inertia as an equivariant map** for conjugation by the kernel of the
+projection to `W`. -/
+def wildRestriction (i : P →* W) : AdmissibleParameter σ I →[(rightHom : LGroup σ k →* W).ker]
+    WildInertialParameter (rightHom : LGroup σ k →* W) i where
+  toFun φ := φ.toWildInertialParameter i
+  map_smul' x φ := φ.toWildInertialParameter_smul x i
+
+@[simp]
+theorem wildRestriction_apply (φ : AdmissibleParameter σ I) (i : P →* W) :
+    wildRestriction σ I i φ = φ.toWildInertialParameter i :=
+  (rfl)
+
 end AdmissibleParameter
 
 variable [SeparatelyContinuousMul (LGroup σ k)]
@@ -108,24 +127,21 @@ variable (σ I) in
 parameter. They are stable under conjugation by the kernel of the projection to `W`. -/
 def admissibleWildParameters (i : P →* W) :
     SubMulAction (rightHom : LGroup σ k →* W).ker
-      (WildInertialParameter (rightHom : LGroup σ k →* W) i) where
-  carrier := Set.range fun φ : AdmissibleParameter σ I ↦ φ.toWildInertialParameter i
-  smul_mem' := by
-    rintro x _ ⟨φ, rfl⟩
-    exact ⟨x • φ, φ.toWildInertialParameter_smul x i⟩
+      (WildInertialParameter (rightHom : LGroup σ k →* W) i) :=
+  (AdmissibleParameter.wildRestriction σ I i).range
 
 theorem mem_admissibleWildParameters {i : P →* W}
     {ρ : WildInertialParameter (rightHom : LGroup σ k →* W) i} :
     ρ ∈ admissibleWildParameters σ I i ↔
       ∃ φ : AdmissibleParameter σ I, φ.toWildInertialParameter i = ρ :=
-  Iff.rfl
+  MulActionHom.mem_range _
 
 namespace AdmissibleParameter
 
 @[simp]
 theorem toWildInertialParameter_mem (φ : AdmissibleParameter σ I) (i : P →* W) :
     φ.toWildInertialParameter i ∈ admissibleWildParameters σ I i :=
-  ⟨φ, rfl⟩
+  mem_admissibleWildParameters.mpr ⟨φ, rfl⟩
 
 /-- **Restriction to wild inertia on conjugacy classes**, from conjugacy classes of admissible
 parameters to conjugacy classes of admissible wild parameters. -/
@@ -133,22 +149,22 @@ def wildClass (i : P →* W) :
     MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) →
       MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker
         (admissibleWildParameters σ I i) :=
-  Quotient.map (fun φ ↦ ⟨φ.toWildInertialParameter i, φ.toWildInertialParameter_mem i⟩) <| by
-    rintro _ φ ⟨x, rfl⟩
-    exact ⟨x, Subtype.ext (φ.toWildInertialParameter_smul x i).symm⟩
+  MulActionHom.orbitRelQuotientMap (σ := id)
+    ⟨fun φ ↦ ⟨φ.toWildInertialParameter i, φ.toWildInertialParameter_mem i⟩,
+      fun x φ ↦ Subtype.ext (φ.toWildInertialParameter_smul x i)⟩
 
 @[simp]
 theorem wildClass_mk (φ : AdmissibleParameter σ I) (i : P →* W) :
     wildClass i (Quotient.mk _ φ) =
       Quotient.mk _ ⟨φ.toWildInertialParameter i, φ.toWildInertialParameter_mem i⟩ :=
-  (rfl)
+  MulActionHom.orbitRelQuotientMap_mk _ φ
 
 /-- Every conjugacy class of admissible wild parameters is the restriction of a conjugacy class of
 admissible parameters. -/
 theorem wildClass_surjective (i : P →* W) :
-    Function.Surjective (wildClass (σ := σ) (I := I) i) := by
-  rintro ⟨⟨_, φ, rfl⟩⟩
-  exact ⟨Quotient.mk _ φ, wildClass_mk φ i⟩
+    Function.Surjective (wildClass (σ := σ) (I := I) i) :=
+  MulActionHom.orbitRelQuotientMap_surjective _ fun ⟨_, hρ⟩ ↦
+    (mem_admissibleWildParameters.mp hρ).imp fun _ h ↦ Subtype.ext h
 
 end AdmissibleParameter
 

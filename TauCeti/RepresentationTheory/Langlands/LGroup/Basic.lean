@@ -210,32 +210,15 @@ theorem finite_image_toFiniteForm_iff {S : Set (LGroup σ K)} :
     have (B : Type u) [CommRing B] [Algebra k B] : Subsingleton (WithConv (B →ₐ[k] K)) :=
       ⟨fun x y ↦ WithConv.ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
     exact iff_of_true (Set.toFinite _) (Set.toFinite _)
-  have hinj : Function.Injective fun x : WithConv (H →ₐ[k] K) × Q ↦
-      ConstantGroup.semidirectPoint ρ K ⟨x.1, x.2⟩ := fun x y hxy ↦
-    Prod.ext_iff.mpr (SemidirectProduct.ext_iff.mp (ConstantGroup.semidirectPoint_injective ρ hxy))
-  have himage : toFiniteForm h '' S = (fun x : WithConv (H →ₐ[k] K) × Q ↦
-      ConstantGroup.semidirectPoint ρ K ⟨x.1, x.2⟩) ''
+  have himage : toFiniteForm h '' S =
+      (ConstantGroup.semidirectPoint ρ K ∘ SemidirectProduct.equivProd.symm) ''
         ((fun x : LGroup σ K ↦ (x.left, η x.right)) '' S) := by
-    simp only [Set.image_image, toFiniteForm_apply]
-  rw [himage, Set.finite_image_iff hinj.injOn]
-  refine ⟨fun hS ↦ ?_, fun hS ↦ (hS.prod Set.finite_univ).subset ?_⟩
-  · simpa only [Set.image_image] using hS.image Prod.fst
-  · rintro _ ⟨x, hx, rfl⟩
-    exact ⟨⟨x, hx, rfl⟩, Set.mem_univ _⟩
-
-omit [Finite Q] h in
-/-- If `W` acts through a finite group of automorphisms, conjugation in the L-group preserves the
-sets of elements with finitely many `G(K)`-coordinates. -/
-@[simp]
-theorem finite_image_left_image_conj_iff [Finite σ.range] {S : Set (LGroup σ K)}
-    (x : LGroup σ K) : (SemidirectProduct.left '' (MulAut.conj x '' S)).Finite ↔
-      (SemidirectProduct.left '' S).Finite := by
-  have himage : toFiniteForm σ.subtype_comp_rangeRestrict '' (MulAut.conj x '' S) =
-      MulAut.conj (toFiniteForm σ.subtype_comp_rangeRestrict x) ''
-        (toFiniteForm σ.subtype_comp_rangeRestrict '' S) := by
-    simp only [Set.image_image, MulAut.conj_apply, map_mul, map_inv]
-  rw [← finite_image_toFiniteForm_iff σ.subtype_comp_rangeRestrict, himage,
-    Set.finite_image_iff (MulEquiv.injective _).injOn, finite_image_toFiniteForm_iff]
+    rw [Set.image_image]
+    exact Set.image_congr fun x _ ↦ (toFiniteForm_apply h x).trans <|
+      congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+  rw [himage, Set.finite_image_iff ((ConstantGroup.semidirectPoint_injective ρ).comp
+      SemidirectProduct.equivProd.symm.injective).injOn, ← Set.finite_image_fst_and_snd_iff,
+    and_iff_left (Set.toFinite _), Set.image_image]
 
 /-- The comparison of the L-group with a finite form is continuous if the kernel of `W → Q` is
 open. -/

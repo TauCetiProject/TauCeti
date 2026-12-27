@@ -52,9 +52,9 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
 * `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`: the element `(1, w)` is semisimple exactly when
   the order of the automorphism by which `w` acts is nonzero in `K`.
-* `TauCeti.Langlands.LGroup.forall_isSemisimple_iff_of_finite_image_ker`: for a homomorphism to the
-  L-group with finite image on the elements of degree zero, semisimplicity of all values can be
-  tested at one element of nonzero degree.
+* `MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`: in characteristic zero, for a
+  homomorphism to the L-group that takes finitely many `G(K)`-coordinates on the elements of degree
+  zero, semisimplicity of all values can be tested at one element of nonzero degree.
 * `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if the order of `σ(W)` is nonzero in `K`, then
   every element of the L-group is semisimple exactly when every point of `G` is, for example if `G`
   is a torus.
@@ -182,10 +182,12 @@ theorem isSemisimple_of_finite_image_left [CharZero K] {S : Subgroup (LGroup σ 
 /-- **Frobenius semisimplicity can be tested on one element.** Let `f` be a homomorphism from a
 group `Γ` to the L-group and `d` a degree on `Γ`, such that `f` takes finitely many
 `G(K)`-coordinates on the elements of degree zero. In characteristic zero, all values of `f` are
-semisimple as soon as its value at one element of nonzero degree is. For the Weil group of a local
-field and its degree, the element can be any lift of Frobenius. -/
-theorem forall_isSemisimple_iff_of_finite_image_ker [CharZero K] {Γ : Type*} [Group Γ]
-    (f : Γ →* LGroup σ K) (d : Γ →* Multiplicative ℤ)
+semisimple as soon as its value at one element of nonzero degree is. For the Weil group of a
+nonarchimedean local field and its degree, the element can be any lift of Frobenius. The proof
+follows that of `TauCeti.WeilDeligneParameter.isFrobeniusSemisimple_iff_isSemisimple_r`, the
+analogous criterion for Weil–Deligne parameters. -/
+theorem _root_.MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker [CharZero K]
+    {Γ : Type*} [Group Γ] (f : Γ →* LGroup σ K) (d : Γ →* Multiplicative ℤ)
     (hd : ((fun γ ↦ (f γ).left) '' (d.ker : Set Γ)).Finite) {γ₀ : Γ} (hγ₀ : d γ₀ ≠ 1) :
     (∀ γ, IsSemisimple (f γ)) ↔ IsSemisimple (f γ₀) := by
   refine ⟨fun h ↦ h γ₀, fun h γ ↦ ?_⟩

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+import TauCeti.GroupTheory.SemidirectProduct.Coordinates
 
 /-!
 # Admissible Langlands parameters
@@ -30,11 +31,11 @@ any finite group `Q` through which `W` acts
 (`TauCeti.Langlands.AdmissibleParameter.finite_image_toFiniteForm`). If `I` is the kernel of a
 degree `W →* ℤ` and `k` has characteristic zero, the second condition can be tested on one element
 of nonzero degree, for example on a lift of Frobenius, by
-`TauCeti.Langlands.LGroup.forall_isSemisimple_iff_of_finite_image_ker`. This is the usual condition
-that `φ` is Frobenius semisimple.
+`MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`. This is the usual condition that `φ`
+is Frobenius semisimple.
 
 The kernel of the projection to `W`, which is `G(k)`, acts on admissible parameters by
-conjugation. Conjugation by other elements of the L-group would change the projection to `W`.
+conjugation. Conjugation by other elements of the L-group can change the projection to `W`.
 
 These parameters are different from the L-parameters `TauCeti.LParameter` of Fargues and Scholze,
 whose coefficients have no topology and which involve neither `SL₂` nor a semisimplicity condition.
@@ -48,9 +49,9 @@ whose coefficients have no topology and which involve neither `SL₂` nor a semi
 
 ## Main results
 
-* `TauCeti.Langlands.AdmissibleParameter.exists_eq_comp_fst_of_finite`: in characteristic zero, a
-  continuous section of the L-group with finitely many `G(k)`-coordinates is an admissible
-  parameter trivial on `SL₂(k)`.
+* `MonoidHom.exists_admissibleParameter_eq_comp_fst_of_finite`: in characteristic zero, a continuous
+  section of the L-group with finitely many `G(k)`-coordinates is an admissible parameter trivial on
+  `SL₂(k)`.
 
 ## References
 
@@ -184,7 +185,11 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) w
       continuous_toMonoidHom :=
         (continuous_mul_const _).comp ((continuous_const_mul _).comp φ.continuous_toMonoidHom)
       finite_image_left := by
-        have h := (LGroup.finite_image_left_image_conj_iff (x : LGroup σ k)
+        have : Finite (pointsAction σ k).range := by
+          have hσ := (σ.range : Set (Aut H)).toFinite
+          rw [MonoidHom.coe_range] at hσ
+          exact (finite_range_pointsAction hσ k).to_subtype
+        have h := (finite_image_left_image_conj_iff (x : LGroup σ k)
           (S := φ.weil '' (I : Set W))).mpr (by
             rw [Set.image_image]
             exact φ.finite_image_left)
@@ -269,8 +274,8 @@ end OfWeil
 /-- **Sections with finite image are admissible.** In characteristic zero, let `f` be a continuous
 section of the L-group with finitely many `G(k)`-coordinates. Then `(w, s) ↦ f w` is an admissible
 parameter. -/
-theorem exists_eq_comp_fst_of_finite [CharZero k] (f : W →* LGroup σ k)
-    (hf : rightHom.comp f = MonoidHom.id W) (hc : Continuous f)
+theorem _root_.MonoidHom.exists_admissibleParameter_eq_comp_fst_of_finite [CharZero k]
+    (f : W →* LGroup σ k) (hf : rightHom.comp f = MonoidHom.id W) (hc : Continuous f)
     (hfin : (Set.range fun w ↦ (f w).left).Finite) :
     ∃ φ : AdmissibleParameter σ I, φ.toMonoidHom = f.comp (MonoidHom.fst W SL(2, k)) := by
   refine ⟨ofWeil f hf hc (hfin.subset (Set.image_subset_range _ _)) fun w ↦ ?_,
@@ -279,8 +284,9 @@ theorem exists_eq_comp_fst_of_finite [CharZero k] (f : W →* LGroup σ k)
   rwa [MonoidHom.coe_range, ← Set.range_comp]
 
 variable (σ I) in
-/-- The **standard parameter** `(w, s) ↦ (1, w)`. For the Weil group of a local field and the dual
-group of an unramified group it is the unramified parameter with trivial dual-group component. -/
+/-- The **standard parameter** `(w, s) ↦ (1, w)`. For the Weil group of a nonarchimedean local field
+and the dual group of an unramified group it is the unramified parameter with trivial dual-group
+component. -/
 def standard [NeZero (Nat.card σ.range : k)] : AdmissibleParameter σ I :=
   ofWeil inr rightHom_comp_inr continuous_inr
     ((Set.finite_singleton 1).subset (by rintro _ ⟨w, -, rfl⟩; simp)) fun w ↦ by simp
