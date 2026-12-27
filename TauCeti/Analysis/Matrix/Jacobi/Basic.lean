@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Lagrange
 public import TauCeti.LinearAlgebra.Matrix.SymmJacobi
@@ -251,7 +250,8 @@ private theorem aeval_symmJacobi_zero_zero (a : Fin (n + 1) → ℝ) (b : Fin n 
     (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin (n + 1))))).symm.trans
       (finCongr (Fintype.card_fin (n + 1)))
   have hval (i : Fin (n + 1)) : jacobiEigenvalues a b (e i) = hJ.eigenvalues i := by
-    simp [e, jacobiEigenvalues, Matrix.IsHermitian.eigenvalues]
+    rw [jacobiEigenvalues_apply]
+    simp [e, Matrix.IsHermitian.eigenvalues]
   have hvec (i : Fin (n + 1)) : jacobiEigenvectorBasis a b (e i) = hJ.eigenvectorBasis i := by
     simp [e, jacobiEigenvectorBasis]
   calc
@@ -507,13 +507,19 @@ theorem prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde {a : Fin (n +
   have hdetU : |Uᵀ.det| = 1 := by
     have h := (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).det_to_matrix_orthonormalBasis v
     rw [Module.Basis.det_apply, Real.norm_eq_abs] at h
+    have hmatrix :
+        (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix v = U := by
+      ext i k
+      simp [Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
+        EuclideanSpace.basisFun_repr, U]
     rw [Matrix.det_transpose]
+    rw [← hmatrix]
     exact h
   have hdet : |(Uᵀ * krylovMatrix (symmJacobi a b) (Pi.single 0 1)).det| =
       |(Matrix.diagonal (fun k => v k 0) * Matrix.vandermonde (jacobiEigenvalues a b)).det| :=
     congrArg (fun M : Matrix _ _ ℝ => |M.det|) (eigenvectorMatrix_transpose_mul_krylov a b)
   simp only [Matrix.det_mul, abs_mul, hdetU, one_mul, Matrix.det_diagonal,
-    Matrix.det_vandermonde, det_jacobiKrylovMatrix] at hdet
+    Matrix.det_vandermonde, det_krylovMatrix_symmJacobi] at hdet
   rw [abs_of_pos (Finset.prod_pos fun j _ => pow_pos (hb j) _)] at hdet
   rw [hdet]
   congr 1

@@ -237,7 +237,7 @@ theorem toMatrix'_fderiv_jacobiSpectralMomentMap_apply_lam (n : ℕ) (lam : Fin 
       (jacobiSpectralCoordEquiv n (lam, q'))) r c =
       dirichletChart (Fin.last n) q' ⟨c.val, hc⟩ * ((r.val + 1 : ℕ) : ℝ) *
         lam ⟨c.val, hc⟩ ^ r.val := by
-  rw [toMatrix'_fderiv_apply
+  rw [DifferentiableAt.toMatrix'_fderiv_apply
     (differentiable_jacobiSpectralMomentMap n (jacobiSpectralCoordEquiv n (lam, q'))) r c]
   exact deriv_jacobiSpectralMomentMap_lam n lam q' r c hc
 
@@ -248,7 +248,7 @@ theorem toMatrix'_fderiv_jacobiSpectralMomentMap_apply_weight (n : ℕ) (lam : F
     LinearMap.toMatrix' (fderiv ℝ (jacobiSpectralMomentMap n)
       (jacobiSpectralCoordEquiv n (lam, q'))) r c =
       lam ⟨c.val - (n + 1), by omega⟩ ^ (r.val + 1) - lam (Fin.last n) ^ (r.val + 1) := by
-  rw [toMatrix'_fderiv_apply
+  rw [DifferentiableAt.toMatrix'_fderiv_apply
     (differentiable_jacobiSpectralMomentMap n (jacobiSpectralCoordEquiv n (lam, q'))) r c]
   exact deriv_jacobiSpectralMomentMap_weight n lam q' r c hc
 

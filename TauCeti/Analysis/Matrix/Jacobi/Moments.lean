@@ -84,26 +84,21 @@ def jacobiSpectralCoordWeightIndex (n : ℕ)
     have hj : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
     omega⟩
 
-@[simp]
-theorem jacobiSpectralCoordWeightIndex_val (n : ℕ)
+@[simp] theorem jacobiSpectralCoordWeightIndex_val (n : ℕ)
     (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
     (jacobiSpectralCoordWeightIndex n j).val = n + 1 + j.val.val := by
   simp [jacobiSpectralCoordWeightIndex]
 
 /-- The left block of `jacobiSpectralCoordIndexEquiv` indexes eigenvalue coordinates. -/
-@[simp]
-theorem jacobiSpectralCoordIndexEquiv_inl (n : ℕ) (k : Fin (n + 1)) :
+@[simp] theorem jacobiSpectralCoordIndexEquiv_inl (n : ℕ) (k : Fin (n + 1)) :
     jacobiSpectralCoordIndexEquiv n (.inl k) = ⟨k.val, by omega⟩ := by
-  ext
-  simp [jacobiSpectralCoordIndexEquiv, finSumFinEquiv]
+  ext; simp [jacobiSpectralCoordIndexEquiv, finSumFinEquiv]
 
 /-- The right block of `jacobiSpectralCoordIndexEquiv` indexes spectral weights. -/
-@[simp]
-theorem jacobiSpectralCoordIndexEquiv_inr (n : ℕ)
+@[simp] theorem jacobiSpectralCoordIndexEquiv_inr (n : ℕ)
     (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
     jacobiSpectralCoordIndexEquiv n (.inr j) = jacobiSpectralCoordWeightIndex n j := by
-  ext
-  simp [jacobiSpectralCoordIndexEquiv, jacobiSpectralCoordWeightIndex, finSumFinEquiv,
+  ext; simp [jacobiSpectralCoordIndexEquiv, jacobiSpectralCoordWeightIndex, finSumFinEquiv,
     finSuccAboveEquiv_symm_apply_last]
 
 /-- Volume-preserving measurable equivalence interleaving `(a, b)` into `Fin (2 * n + 1) → ℝ`. -/
@@ -122,8 +117,7 @@ def jacobiSpectralCoordEquiv (n : ℕ) :
     (MeasurableEquiv.piCongrLeft (fun _ : Fin (2 * n + 1) => ℝ) (jacobiSpectralCoordIndexEquiv n))
 
 /-- Even coordinates of `jacobiCoordEquiv n (a, b)` recover the diagonal entries `a`. -/
-@[simp]
-theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+@[simp] theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val, by omega⟩ = a k := by
   have hindex : finSuccSumFinInterleaveEquiv n (.inl k) = ⟨2 * k.val, by omega⟩ :=
@@ -133,8 +127,7 @@ theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin
     MeasurableEquiv.sumPiEquivProdPi]
 
 /-- Odd coordinates of `jacobiCoordEquiv n (a, b)` recover the subdiagonal entries `b`. -/
-@[simp]
-theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin n) :
+@[simp] theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin n) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val + 1, by omega⟩ = b k := by
   have hindex : finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
@@ -143,24 +136,19 @@ theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
     MeasurableEquiv.sumPiEquivProdPi]
 
 /-- The diagonal component of `(jacobiCoordEquiv n).symm x` reads the even entries of `x`. -/
-@[simp]
-theorem jacobiCoordEquiv_symm_fst (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : Fin (n + 1)) :
+@[simp] theorem jacobiCoordEquiv_symm_fst (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : Fin (n + 1)) :
     ((jacobiCoordEquiv n).symm x).1 k = x ⟨2 * k.val, by omega⟩ := by
-  have hx := congrFun ((jacobiCoordEquiv n).apply_symm_apply x) ⟨2 * k.val, by omega⟩
-  rw [← hx]
-  exact (jacobiCoordEquiv_apply_even n _ _ k).symm
+  exact (jacobiCoordEquiv_apply_even n _ _ k).symm.trans
+    (congrFun ((jacobiCoordEquiv n).apply_symm_apply x) _)
 
 /-- The subdiagonal component of `(jacobiCoordEquiv n).symm x` reads the odd entries of `x`. -/
-@[simp]
-theorem jacobiCoordEquiv_symm_snd (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : Fin n) :
+@[simp] theorem jacobiCoordEquiv_symm_snd (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : Fin n) :
     ((jacobiCoordEquiv n).symm x).2 k = x ⟨2 * k.val + 1, by omega⟩ := by
-  have hx := congrFun ((jacobiCoordEquiv n).apply_symm_apply x) ⟨2 * k.val + 1, by omega⟩
-  rw [← hx]
-  exact (jacobiCoordEquiv_apply_odd n _ _ k).symm
+  exact (jacobiCoordEquiv_apply_odd n _ _ k).symm.trans
+    (congrFun ((jacobiCoordEquiv n).apply_symm_apply x) _)
 
 /-- The first `n + 1` coordinates of `jacobiSpectralCoordEquiv n (lam, q')` recover `lam`. -/
-@[simp]
-theorem jacobiSpectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ)
+@[simp] theorem jacobiSpectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (k : Fin (n + 1)) :
     jacobiSpectralCoordEquiv n (lam, q') ⟨k.val, by omega⟩ = lam k := by
   simpa [jacobiSpectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
@@ -169,8 +157,7 @@ theorem jacobiSpectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ
       (jacobiSpectralCoordIndexEquiv n) lam q' k
 
 /-- The last `n` coordinates of `jacobiSpectralCoordEquiv n (lam, q')` recover `q'`. -/
-@[simp]
-theorem jacobiSpectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → ℝ)
+@[simp] theorem jacobiSpectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
     jacobiSpectralCoordEquiv n (lam, q') (jacobiSpectralCoordWeightIndex n j) = q' j := by
   simpa [jacobiSpectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
@@ -180,23 +167,18 @@ theorem jacobiSpectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → �
 
 /-- The eigenvalue component of `(jacobiSpectralCoordEquiv n).symm y`
 reads the first `n + 1` entries. -/
-@[simp]
-theorem jacobiSpectralCoordEquiv_symm_fst (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (k : Fin (n + 1)) :
+@[simp] theorem jacobiSpectralCoordEquiv_symm_fst (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (k : Fin (n + 1)) :
     ((jacobiSpectralCoordEquiv n).symm y).1 k = y ⟨k.val, by omega⟩ := by
-  have hy := congrFun ((jacobiSpectralCoordEquiv n).apply_symm_apply y) ⟨k.val, by omega⟩
-  rw [← hy]
-  exact (jacobiSpectralCoordEquiv_apply_left n _ _ k).symm
+  exact (jacobiSpectralCoordEquiv_apply_left n _ _ k).symm.trans
+    (congrFun ((jacobiSpectralCoordEquiv n).apply_symm_apply y) _)
 
 /-- The spectral-weight chart component of `(jacobiSpectralCoordEquiv n).symm y` reads the last `n`
 entries. -/
-@[simp]
-theorem jacobiSpectralCoordEquiv_symm_snd (n : ℕ) (y : Fin (2 * n + 1) → ℝ)
+@[simp] theorem jacobiSpectralCoordEquiv_symm_snd (n : ℕ) (y : Fin (2 * n + 1) → ℝ)
     (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
     ((jacobiSpectralCoordEquiv n).symm y).2 j = y (jacobiSpectralCoordWeightIndex n j) := by
-  have hy := congrFun ((jacobiSpectralCoordEquiv n).apply_symm_apply y)
-    (jacobiSpectralCoordWeightIndex n j)
-  rw [← hy]
-  exact (jacobiSpectralCoordEquiv_apply_right n _ _ j).symm
+  exact (jacobiSpectralCoordEquiv_apply_right n _ _ j).symm.trans
+    (congrFun ((jacobiSpectralCoordEquiv n).apply_symm_apply y) _)
 
 /-- `jacobiCoordEquiv` preserves Lebesgue measure. -/
 theorem measurePreserving_jacobiCoordEquiv (n : ℕ) :
@@ -220,8 +202,7 @@ def jacobiDomain (n : ℕ) : Set ((Fin (n + 1) → ℝ) × (Fin n → ℝ)) :=
   {p | ∀ j, 0 < p.2 j}
 
 /-- Membership in `jacobiDomain n`, unfolded. -/
-@[simp]
-theorem mem_jacobiDomain_iff {n : ℕ} {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)} :
+@[simp] theorem mem_jacobiDomain_iff {n : ℕ} {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)} :
     p ∈ jacobiDomain n ↔ ∀ j, 0 < p.2 j := Iff.rfl
 
 /-- The open spectral chart domain: strictly decreasing eigenvalues and spectral weights in the
@@ -231,8 +212,7 @@ def jacobiSpectralDomain (n : ℕ) :
   {p | StrictAnti p.1 ∧ p.2 ∈ dirichletChartRegion (Fin.last n)}
 
 /-- Membership in `jacobiSpectralDomain n`, unfolded. -/
-@[simp]
-theorem mem_jacobiSpectralDomain_iff {n : ℕ}
+@[simp] theorem mem_jacobiSpectralDomain_iff {n : ℕ}
     {p : (Fin (n + 1) → ℝ) × ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ)} :
     p ∈ jacobiSpectralDomain n ↔ StrictAnti p.1 ∧ p.2 ∈ dirichletChartRegion (Fin.last n) := Iff.rfl
 
@@ -264,13 +244,11 @@ def jacobiSpectralChart (n : ℕ) (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ))
   (jacobiEigenvalues p.1 p.2, fun j => jacobiSpectralWeight p.1 p.2 j.val)
 
 /-- The first component of `jacobiSpectralChart` is the ordered eigenvalue vector. -/
-@[simp]
-theorem jacobiSpectralChart_fst (n : ℕ) (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) :
+@[simp] theorem jacobiSpectralChart_fst (n : ℕ) (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) :
     (jacobiSpectralChart n p).1 = jacobiEigenvalues p.1 p.2 := by rfl
 
 /-- The second component of `jacobiSpectralChart` records the non-last spectral weights. -/
-@[simp]
-theorem jacobiSpectralChart_snd (n : ℕ) (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ))
+@[simp] theorem jacobiSpectralChart_snd (n : ℕ) (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ))
     (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
     (jacobiSpectralChart n p).2 j = jacobiSpectralWeight p.1 p.2 j.val := by rfl
 
@@ -319,8 +297,7 @@ theorem jacobiMomentMap_apply (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (
 
 /-- Evaluating the moment map on interleaved Jacobi coordinates gives the corresponding matrix
 moment. -/
-@[simp]
-theorem jacobiMomentMap_jacobiCoordEquiv_apply (n : ℕ) (a : Fin (n + 1) → ℝ)
+@[simp] theorem jacobiMomentMap_jacobiCoordEquiv_apply (n : ℕ) (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) (r : Fin (2 * n + 1)) :
     jacobiMomentMap n (jacobiCoordEquiv n (a, b)) r =
       (symmJacobi a b ^ (r.val + 1)) 0 0 := by
@@ -339,8 +316,7 @@ theorem jacobiSpectralMomentMap_apply (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r
         ((jacobiSpectralCoordEquiv n).symm y).1 k ^ (r.val + 1) := by rfl
 
 /-- Evaluating the spectral moment map on spectral coordinates gives the corresponding moment. -/
-@[simp]
-theorem jacobiSpectralMomentMap_jacobiSpectralCoordEquiv_apply (n : ℕ) (lam : Fin (n + 1) → ℝ)
+@[simp] theorem jacobiSpectralMomentMap_jacobiSpectralCoordEquiv_apply (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r : Fin (2 * n + 1)) :
     jacobiSpectralMomentMap n (jacobiSpectralCoordEquiv n (lam, q')) r =
       ∑ k : Fin (n + 1), dirichletChart (Fin.last n) q' k * lam k ^ (r.val + 1) := by
@@ -660,7 +636,7 @@ theorem isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n
   let x := jacobiCoordEquiv n (a, b)
   intro r j hrj
   have hrj' : r.val < j.val := hrj
-  rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
+  rw [DifferentiableAt.toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
   have hconst : ∀ t, jacobiMomentMap n (Function.update x j t) r = jacobiMomentMap n x r := by
     intro t
     exact (symmJacobi_pow_eq_of_eq_lt (r.val + 1) 0
@@ -692,7 +668,7 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_even (n : ℕ) (a : Fin (n + 1) �
         ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ =
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 := by
   let x := jacobiCoordEquiv n (a, b)
-  rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
+  rw [DifferentiableAt.toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
   have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val, by omega⟩ t)
       ⟨2 * k.val, by omega⟩) =
       fun t => jacobiMomentMap n x ⟨2 * k.val, by omega⟩ +
@@ -716,7 +692,7 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) �
         ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ =
       2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k := by
   let x := jacobiCoordEquiv n (a, b)
-  rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
+  rw [DifferentiableAt.toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
   have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val + 1, by omega⟩ t)
       ⟨2 * k.val + 1, by omega⟩) =
       fun t => jacobiMomentMap n x ⟨2 * k.val + 1, by omega⟩ +
@@ -761,8 +737,7 @@ private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
         omega
 
 /-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
-Fréchet derivative has determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. Its matrix is lower
-triangular by `isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap`. -/
+Fréchet derivative has determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b))).det =
       2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by

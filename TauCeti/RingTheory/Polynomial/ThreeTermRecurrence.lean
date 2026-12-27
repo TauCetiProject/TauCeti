@@ -414,11 +414,11 @@ theorem jacobiMatrix_congr {a' b' c' : ℕ → T} {n : ℕ} (ha : ∀ k, k + 1 <
       hc i (by omega) i.isLt]
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
 
-variable (a b c : ℕ → R)
+variable {T : Type*} (a b c : ℕ → T)
 
 /-- The sum of two Jacobi matrices is the Jacobi matrix of the sums of their entries. -/
 @[simp]
-theorem jacobiMatrix_add (a' b' c' : ℕ → R) (n : ℕ) :
+theorem jacobiMatrix_add [AddZeroClass T] (a' b' c' : ℕ → T) (n : ℕ) :
     jacobiMatrix a b c n + jacobiMatrix a' b' c' n = jacobiMatrix (a + a') (b + b') (c + c') n := by
   ext i j
   simp only [Matrix.add_apply, jacobiMatrix_apply]
@@ -427,7 +427,7 @@ theorem jacobiMatrix_add (a' b' c' : ℕ → R) (n : ℕ) :
 /-- The difference of two Jacobi matrices is the Jacobi matrix of the differences of their
 entries. -/
 @[simp]
-theorem jacobiMatrix_sub (a' b' c' : ℕ → R) (n : ℕ) :
+theorem jacobiMatrix_sub [SubNegZeroMonoid T] (a' b' c' : ℕ → T) (n : ℕ) :
     jacobiMatrix a b c n - jacobiMatrix a' b' c' n = jacobiMatrix (a - a') (b - b') (c - c') n := by
   ext i j
   simp only [Matrix.sub_apply, jacobiMatrix_apply]
@@ -435,7 +435,7 @@ theorem jacobiMatrix_sub (a' b' c' : ℕ → R) (n : ℕ) :
 
 /-- A scalar multiple of a Jacobi matrix is the Jacobi matrix of the scaled entries. -/
 @[simp]
-theorem smul_jacobiMatrix {M : Type*} [SMulZeroClass M R] (x : M) (n : ℕ) :
+theorem smul_jacobiMatrix [Zero T] {M : Type*} [SMulZeroClass M T] (x : M) (n : ℕ) :
     x • jacobiMatrix a b c n = jacobiMatrix (x • a) (x • b) (x • c) n := by
   ext i j
   simp only [Matrix.smul_apply, jacobiMatrix_apply]
@@ -473,17 +473,18 @@ theorem isSymm_jacobiMatrix_iff {n : ℕ} :
 
 /-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
 @[simp]
-theorem jacobiMatrix_map (a b c : ℕ → R) (f : R →+* S) (n : ℕ) :
+theorem jacobiMatrix_map {R S F : Type*} [Zero R] [Zero S] [FunLike F R S]
+    [ZeroHomClass F R S] (a b c : ℕ → R) (f : F) (n : ℕ) :
     (jacobiMatrix a b c n).map f = jacobiMatrix (f ∘ a) (f ∘ b) (f ∘ c) n := by
   ext i j
   simp only [Matrix.map_apply, jacobiMatrix_apply]
   split_ifs <;> simp
 
-variable (a b c : ℕ → R)
+variable {R : Type*} [CommRing R] (a b c : ℕ → R)
 
 /-- The Jacobi matrix with `d_{k+1}` at both `(k, k + 1)` and `(k + 1, k)`, that is with the
 entries `k ↦ d_{k+1}` above the diagonal and `d` below it, is symmetric. -/
-theorem isSymm_jacobiMatrix_shift (d : ℕ → R) (n : ℕ) :
+theorem isSymm_jacobiMatrix_shift (b d : ℕ → T) (n : ℕ) :
     (jacobiMatrix (fun k ↦ d (k + 1)) b d n).IsSymm :=
   (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by rw [Nat.sub_add_cancel hk]
 
@@ -511,7 +512,7 @@ theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal {K : Type*} [Field K] (a b c 
 
 /-- The leading principal `n × n` submatrix of `J_{n+1}` is `J_n`. -/
 @[simp]
-theorem submatrix_castSucc_jacobiMatrix (n : ℕ) :
+theorem submatrix_castSucc_jacobiMatrix (a b c : ℕ → T) (n : ℕ) :
     (jacobiMatrix a b c (n + 1)).submatrix Fin.castSucc Fin.castSucc = jacobiMatrix a b c n := by
   ext i j
   simp [jacobiMatrix_apply]

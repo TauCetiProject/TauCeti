@@ -159,8 +159,7 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
       rw [map_sub, diagMul_spectralVandermondeVec]
     have h0 : ⟪e k.succ, w k.succ - T (gramSchmidt ℝ w k.castSucc)⟫ = 0 := by
       rw [hdiff]
-      -- Expose the normalized Gram-Schmidt vector named by `e`.
-      change ⟪gramSchmidtNormed ℝ w k.succ, _⟫ = 0
+      simp only [e]
       rw [gramSchmidtNormed, inner_smul_left,
         Submodule.inner_left_of_mem_orthogonal hTrem
           (gramSchmidt_mem_orthogonal_span_Iio w k.succ), mul_zero]
@@ -169,8 +168,8 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
     exact InnerProductSpace.inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ
   have hval : ⟪e k.succ, T (e k.castSucc)⟫ =
       ‖gramSchmidt ℝ w k.castSucc‖⁻¹ * ‖gramSchmidt ℝ w k.succ‖ := by
-    -- Expand the normalized Gram-Schmidt vector so linearity can pull out its norm factor.
-    change ⟪e k.succ, T (‖gramSchmidt ℝ w k.castSucc‖⁻¹ • gramSchmidt ℝ w k.castSucc)⟫ = _
+    rw [show e k.castSucc =
+      ‖gramSchmidt ℝ w k.castSucc‖⁻¹ • gramSchmidt ℝ w k.castSucc from rfl]
     rw [map_smul, inner_smul_right, hstep1, hstep2]
   rw [hval]
   exact mul_pos (inv_pos.mpr (norm_pos_iff.mpr hgne)) (norm_pos_iff.mpr hgne')
@@ -308,7 +307,8 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
       exact (congrFun hvk_col i).symm
     have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQQT
-    simpa only [hvk_eq] using Matrix.norm_toLp_col_eq_one_of_conjTranspose_mul_self horth k
+    have hcols := (Matrix.orthonormal_toLp_col_iff (S := Qᵀ)).mpr horth
+    simpa only [hvk_eq] using hcols.1 k
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]

@@ -31,7 +31,7 @@ stay close to `u`.
 
 ## Main results
 
-* `TauCeti.toMatrix'_fderiv_apply`: a matrix entry of a Fréchet derivative is the
+* `DifferentiableAt.toMatrix'_fderiv_apply`: a matrix entry of a Fréchet derivative is the
   corresponding one-coordinate derivative.
 * `TauCeti.hasStrictFDerivAt_of_hasDerivAt_piSingle` and
   `TauCeti.contDiffOn_one_of_hasDerivAt_piSingle`: strict differentiability at a point from
@@ -62,7 +62,7 @@ namespace TauCeti
 
 /-- The matrix entry of a Fréchet derivative on a finite coordinate space is the
 corresponding one-coordinate directional derivative. -/
-theorem toMatrix'_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+theorem _root_.DifferentiableAt.toMatrix'_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
     {f : (ι → 𝕜) → (κ → 𝕜)} {x : ι → 𝕜}
     (hf : DifferentiableAt 𝕜 f x) (r : κ) (j : ι) :

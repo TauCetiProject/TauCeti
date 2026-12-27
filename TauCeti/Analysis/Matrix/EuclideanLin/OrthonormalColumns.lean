@@ -17,13 +17,19 @@ public section
 
 namespace Matrix
 
-/-- Every column of a matrix with orthonormal columns has Euclidean norm one. -/
-theorem norm_toLp_col_eq_one_of_conjTranspose_mul_self
-    {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [DecidableEq ι] [Fintype κ]
-    {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) (j : ι) :
-    ‖WithLp.toLp 2 (S.col j)‖ = 1 := by
-  classical
-  exact (EuclideanSpace.orthonormal_toLp_iff_star_dotProduct (u := S.col) |>.2
-    (fun a b => (congrFun (congrFun hS a) b).trans Matrix.one_apply)).1 j
+/-- The columns of a matrix are orthonormal exactly when their Gram matrix is the identity. -/
+theorem orthonormal_toLp_col_iff {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*}
+    [DecidableEq ι] [Fintype κ] {S : Matrix κ ι 𝕜} :
+    Orthonormal 𝕜 (fun j => WithLp.toLp 2 (S.col j)) ↔ Sᴴ * S = 1 := by
+  rw [EuclideanSpace.orthonormal_toLp_iff_star_dotProduct]
+  constructor
+  · intro h
+    ext i j
+    simpa only [Matrix.mul_apply, Matrix.conjTranspose_apply, dotProduct, Pi.star_apply,
+      Matrix.col_apply, Matrix.one_apply] using h i j
+  · intro h i j
+    simpa only [Matrix.mul_apply, Matrix.conjTranspose_apply, dotProduct, Pi.star_apply,
+      Matrix.col_apply, Matrix.one_apply] using
+      congrFun (congrFun h i) j
 
 end Matrix

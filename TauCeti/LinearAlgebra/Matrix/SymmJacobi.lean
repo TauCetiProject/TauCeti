@@ -20,7 +20,7 @@ first-coordinate properties of its eigenvectors over a domain.
 ## Main definitions and results
 
 * `TauCeti.symmJacobi`: the symmetric tridiagonal matrix with prescribed diagonals.
-* `TauCeti.det_jacobiKrylovMatrix`: the product formula for the Krylov determinant.
+* `TauCeti.det_krylovMatrix_symmJacobi`: the product formula for the Krylov determinant.
 * `TauCeti.trace_symmJacobi_sq`: the trace of the square in terms of the entries.
 * `TauCeti.apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul`: a nonzero eigenvector has nonzero
   first coordinate when the subdiagonal is nonzero.
@@ -193,7 +193,7 @@ theorem symmJacobi_pow_val_apply_self_zero [CommSemiring R] (a : Fin (n + 1) →
   by_cases hj : j.val < i.val <;> simp [hj]
 
 /-- The determinant of the Krylov matrix is `∏ j : Fin n, b j ^ (n - j.val)`. -/
-theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
+theorem det_krylovMatrix_symmJacobi [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     (krylovMatrix (symmJacobi a b) (Pi.single 0 1)).det =
       ∏ j : Fin n, b j ^ (n - j.val) := by
   rw [Matrix.det_of_isUpperTriangular
