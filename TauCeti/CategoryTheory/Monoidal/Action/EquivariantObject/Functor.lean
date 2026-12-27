@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Functor
+
+/-!
+# Tensor functors between categories of equivariant objects
+
+Let a monoid `H` act on monoidal categories `C` and `D` by monoidal functors, and let `F : C ⥤ D`
+be a monoidal functor that commutes with the actions as a monoidal functor. The functor
+`(X, u) ↦ (F X, F u)` on equivariant objects, `CategoryTheory.Functor.mapEquivariantObject`, is then
+monoidal for the tensor product `(X, u) ⊗ (Y, v)` of equivariant objects. Its comparisons are those
+of `F`. So each tensor functor or tensor equivalence that commutes with the actions gives one on the
+categories of equivariant objects.
+
+## Main definitions
+
+* `CategoryTheory.Functor.instMonoidalMapEquivariantObject`: the monoidal structure on
+  `F.mapEquivariantObject H`.
+
+## Main results
+
+* `CategoryTheory.Functor.mapEquivariantObject_ε_hom`, `mapEquivariantObject_η_hom`,
+  `mapEquivariantObject_μ_hom` and `mapEquivariantObject_δ_hom`: the comparisons are those of `F`.
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
+  Monographs 205 (2015), Definitions 2.7.1 and 2.7.2, and §4.15.
+-/
+
+public section
+
+namespace CategoryTheory.Functor
+
+open TauCeti TauCeti.TensorAction MonoidalCategory MonoidalLeftAction
+
+variable {H C D : Type*} [Monoid H] [Category* C] [MonoidalCategory C] [Category* D]
+  [MonoidalCategory D] [MonoidalLeftAction (Discrete H) C] [MonoidalLeftAction (Discrete H) D]
+  [TensorAction (Discrete H) C] [TensorAction (Discrete H) D]
+  (F : C ⥤ D) [F.Monoidal] [F.LeftLinear (Discrete H)] [IsTensorLinear (Discrete H) F]
+
+/-- The tensor comparison of `F` commutes with the equivariant structures. -/
+private theorem μ_comm (X Y : EquivariantObject H C) (c : Discrete H) :
+    c ⊴ₗ LaxMonoidal.μ F X.obj Y.obj ≫ LaxLeftLinear.μₗ F c (X.obj ⊗ Y.obj) ≫
+        F.map ((actionTensorObjIso c X.obj Y.obj).hom ≫ ((X.iso c).hom ⊗ₘ (Y.iso c).hom)) =
+      ((actionTensorObjIso c (F.obj X.obj) (F.obj Y.obj)).hom ≫
+        ((LaxLeftLinear.μₗ F c X.obj ≫ F.map (X.iso c).hom) ⊗ₘ
+          (LaxLeftLinear.μₗ F c Y.obj ≫ F.map (Y.iso c).hom))) ≫
+        LaxMonoidal.μ F X.obj Y.obj := by
+  rw [F.map_comp, IsTensorLinear.actionHomRight_μ_comp_μₗ_assoc, Category.assoc,
+    ← tensorHom_comp_tensorHom, Category.assoc, LaxMonoidal.μ_natural]
+
+/-- **A tensor functor that commutes with the actions gives a tensor functor on equivariant
+objects.** The comparisons are those of `F`. -/
+instance instMonoidalMapEquivariantObject : (F.mapEquivariantObject H).Monoidal :=
+  CoreMonoidal.toMonoidal
+    { εIso := EquivariantObject.isoMk
+        (Y := (F.mapEquivariantObject H).obj (𝟙_ (EquivariantObject H C)))
+        (Monoidal.εIso F) fun c ↦ IsTensorLinear.actionHomRight_ε_comp_μₗ F c
+      μIso X Y := EquivariantObject.isoMk
+        (X := (F.mapEquivariantObject H).obj X ⊗ (F.mapEquivariantObject H).obj Y)
+        (Y := (F.mapEquivariantObject H).obj (X ⊗ Y))
+        (Monoidal.μIso F X.obj Y.obj) fun c ↦ by exact μ_comm F X Y c
+      μIso_hom_natural_left f X' :=
+        EquivariantObject.hom_ext (LaxMonoidal.μ_natural_left F f.hom X'.obj)
+      μIso_hom_natural_right X' f :=
+        EquivariantObject.hom_ext (LaxMonoidal.μ_natural_right F X'.obj f.hom)
+      associativity X Y Z :=
+        EquivariantObject.hom_ext (LaxMonoidal.associativity F X.obj Y.obj Z.obj)
+      left_unitality X := EquivariantObject.hom_ext (LaxMonoidal.left_unitality F X.obj)
+      right_unitality X := EquivariantObject.hom_ext (LaxMonoidal.right_unitality F X.obj) }
+
+variable (H) in
+/-- The unit comparison of `F.mapEquivariantObject H` is that of `F`. -/
+@[simp]
+theorem mapEquivariantObject_ε_hom :
+    (LaxMonoidal.ε (F.mapEquivariantObject H)).hom = LaxMonoidal.ε F :=
+  (rfl)
+
+variable (H) in
+/-- The inverse unit comparison of `F.mapEquivariantObject H` is that of `F`. -/
+@[simp]
+theorem mapEquivariantObject_η_hom :
+    (OplaxMonoidal.η (F.mapEquivariantObject H)).hom = OplaxMonoidal.η F :=
+  (rfl)
+
+/-- The tensor comparison of `F.mapEquivariantObject H` is that of `F`. -/
+@[simp]
+theorem mapEquivariantObject_μ_hom (X Y : EquivariantObject H C) :
+    (LaxMonoidal.μ (F.mapEquivariantObject H) X Y).hom = LaxMonoidal.μ F X.obj Y.obj :=
+  (rfl)
+
+/-- The inverse tensor comparison of `F.mapEquivariantObject H` is that of `F`. -/
+@[simp]
+theorem mapEquivariantObject_δ_hom (X Y : EquivariantObject H C) :
+    (OplaxMonoidal.δ (F.mapEquivariantObject H) X Y).hom = OplaxMonoidal.δ F X.obj Y.obj :=
+  (rfl)
+
+end CategoryTheory.Functor
