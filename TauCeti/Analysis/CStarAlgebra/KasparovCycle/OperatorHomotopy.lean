@@ -19,10 +19,9 @@ perturbations and the replacement of `F` by `(F + F*) / 2`, give operator homoto
 
 If two cycles `(E, φ, F)` and `(E, φ, F')` have the same grading and representation, and `F` and
 `F'` anticommute modulo module-compact operators on the range of `φ`, then the two cycles are
-operator homotopic; the proof uses the rotation `cos (π t / 2) F + sin (π t / 2) F'`. For the
-direct sum of a cycle and its opposite the exchange of the two copies of the module anticommutes
-with the operator and gives a degenerate cycle: so the sum of `(E, φ, F)` and `(Eᵒᵖ, φ ∘ α, -F)` is
-operator homotopic to a degenerate cycle.
+operator homotopic. For the direct sum of a cycle and its opposite the exchange of the two copies
+of the module anticommutes with the operator and gives a degenerate cycle: so the sum of
+`(E, φ, F)` and `(Eᵒᵖ, φ ∘ α, -F)` is operator homotopic to a degenerate cycle.
 
 ## Main declarations
 
@@ -213,10 +212,11 @@ private noncomputable def rotate (hS : P.grading = Q.grading) (hφ : P.rep = Q.r
 
 /-- **The rotation homotopy.** Let `(E, φ, F)` and `(E, φ, F')` be cycles with the same grading and
 representation such that `(F F' + F' F) φ(a)` is module-compact for all `a`. Then the two cycles
-are operator homotopic. The proof uses the path `cos (π t / 2) F + sin (π t / 2) F'`. -/
+are operator homotopic. -/
 theorem isOperatorHomotopic_of_anticommute (hS : P.grading = Q.grading) (hφ : P.rep = Q.rep)
     (h : ∀ a, (P.op * Q.op + Q.op * P.op) * P.rep a ∈ compactOperator B E E) :
     P.IsOperatorHomotopic Q := by
+  -- The path is `cos (π t / 2) F + sin (π t / 2) F'`.
   refine ⟨fun t ↦ rotate hS hφ h (Real.cos (Real.pi / 2 * t)) (Real.sin (Real.pi / 2 * t))
     (Real.cos_sq_add_sin_sq _), ?_, fun _ ↦ rfl, fun _ ↦ rfl, ?_, ?_⟩
   · simp only [rotate]
