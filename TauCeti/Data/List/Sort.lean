@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.List.Sort
@@ -30,6 +32,11 @@ every subpermutation of itself (`List.SortedGE.lex_le_of_subperm`).
 In a strictly increasing list the next entry is the least entry above the current one
 (`List.SortedLT.isLeast_inter_Ioi_getElem_succ`), and in a weakly increasing list the last
 entry is the greatest (`List.SortedLE.isGreatest_getElem_of_not_succ_lt`).
+
+## Prefix sums of a decreasing list
+
+The first `k` entries of a weakly decreasing list have the largest sum among all choices of `k`
+of its entries (`List.SortedGE.sum_le_sum_take`).
 
 ## Lists of weakly increasing rows
 
@@ -139,6 +146,37 @@ theorem SortedLE.isGreatest_getElem_of_not_succ_lt (hl : l.SortedLE) {i : ℕ} (
   exact hl.getElem_le_getElem_of_le (by omega)
 
 end Entries
+
+section Sum
+
+variable {α : Type*} [AddCommMonoid α] [Preorder α] [AddLeftMono α]
+
+/-- Along a weakly decreasing list `l`, the sum of a submultiset `t` of the entries is at most the
+sum of the first `card t` entries. -/
+theorem SortedGE.sum_le_sum_take {l : List α} (hl : l.SortedGE) {t : Multiset α} (ht : t ≤ l) :
+    t.sum ≤ (l.take (Multiset.card t)).sum := by
+  classical
+  induction l generalizing t with
+  | nil => simp [Multiset.le_zero.1 ht]
+  | cons a l ih =>
+    rw [sortedGE_iff_pairwise, pairwise_cons, ← sortedGE_iff_pairwise] at hl
+    rw [← Multiset.cons_coe] at ht
+    by_cases ha : a ∈ t
+    · -- The largest entry `a` is used: remove it from both sides.
+      have ht' : t.erase a ≤ l := by simpa using Multiset.erase_le_erase a ht
+      rw [← Multiset.cons_erase ha, Multiset.sum_cons, Multiset.card_cons, take_succ_cons,
+        sum_cons]
+      exact add_le_add le_rfl (ih hl.2 ht')
+    · -- Otherwise any entry `b` of `t` is at most `a`, which takes its place.
+      rw [Multiset.le_cons_of_notMem ha] at ht
+      rcases Multiset.empty_or_exists_mem t with rfl | ⟨b, hb⟩
+      · simp
+      have ht' : t.erase b ≤ l := (Multiset.erase_le b t).trans ht
+      rw [← Multiset.cons_erase hb, Multiset.sum_cons, Multiset.card_cons, take_succ_cons,
+        sum_cons]
+      exact add_le_add (hl.1 b (Multiset.mem_coe.1 (Multiset.mem_of_le ht hb))) (ih hl.2 ht')
+
+end Sum
 
 section Rows
 

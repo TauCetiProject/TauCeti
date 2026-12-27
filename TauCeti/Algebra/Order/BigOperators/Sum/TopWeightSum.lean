@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Algebra.Order.Group.Multiset
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Data.List.Sort
 import TauCeti.Data.Multiset.Sort
 
 /-!
@@ -29,8 +30,8 @@ proofs use that `T` is continuous, strictly increasing up to `A = #{a ∈ s | 0 
 
 The definition is the sum `∑ⱼ wⱼ · clamp(x - j)`, where `clamp(y) = max 0 (min 1 y)` is the
 ramp from `0` to `1` on `[0, 1]`; this makes continuity evident and agrees with the formula above
-on `[0, D]` (`Multiset.topWeightSum_eq_sum_take_floor_add`). At integer arguments `T(m)` is the
-largest sum of `m` of the weights, the multiset counterpart of the largest subset sum
+on `[0, D]` (`Multiset.topWeightSum_eq_sum_take_floor_add`). At a natural number `m ≤ D`, `T(m)`
+is the largest sum of `m` of the weights, the multiset counterpart of the largest subset sum
 `TauCeti.maxSubsetSum` of a vector indexed by a finite type.
 
 ## Main definitions
@@ -40,8 +41,9 @@ largest sum of `m` of the weights, the multiset counterpart of the largest subse
 ## Main results
 
 * `Multiset.topWeightSum_natCast`: `T(m)` is the sum of the first `m` weights in nonincreasing
-  order; `Multiset.sum_le_topWeightSum_natCast` and `Multiset.exists_le_sum_eq_topWeightSum`
-  identify it with the largest sum of a submultiset of `m` weights.
+  order; for `m ≤ card s`, `Multiset.sum_le_topWeightSum_natCast` and
+  `Multiset.exists_le_sum_eq_topWeightSum` identify it with the largest sum of a submultiset of
+  `m` weights.
 * `Multiset.topWeightSum_natCast_add` and `Multiset.topWeightSum_eq_sum_take_floor_add`: `T` is
   affine with slope `w_m` on `[m, m + 1]`.
 * `Multiset.topWeightSum_of_nonpos`, `Multiset.topWeightSum_of_card_le`,
@@ -159,7 +161,8 @@ private theorem rampSum_append (l₁ l₂ : List ℤ) (x : ℝ) :
     rw [List.cons_append, rampSum_cons, rampSum_cons, ih, List.length_cons, Nat.cast_succ,
       sub_sub, add_comm (1 : ℝ), add_assoc]
 
-/-- The ramps `clamp(y - k)` for `k < d` add up to the ramp from `0` to `d` on `[0, d]`. -/
+/-- The unit ramp `max 0 (min 1 y)` on `[0, 1]` plus the ramp from `0` to `d`, shifted by one, is
+the ramp from `0` to `d + 1`. -/
 private theorem ramp_add_clamp (d : ℕ) (y : ℝ) :
     max 0 (min 1 y) + max 0 (min (d : ℝ) (y - 1)) = max 0 (min ((d : ℝ) + 1) y) := by
   have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
@@ -289,28 +292,6 @@ private theorem rampSum_countP_nonneg {l : List ℤ} (hl : l.Pairwise (· ≥ ·
       rw [filter_pos_eq_nil hl (not_le.1 ha).le, h0, Nat.cast_zero, rampSum_of_nonpos _ le_rfl,
         List.sum_nil, Int.cast_zero]
 
-/-- Along a nonincreasing list `l`, a submultiset of `k` entries sums to at most the first `k`
-entries. -/
-private theorem sum_le_sum_take {l : List ℤ} (hl : l.Pairwise (· ≥ ·)) {t : Multiset ℤ}
-    (ht : t ≤ l) : t.sum ≤ (l.take (card t)).sum := by
-  induction l generalizing t with
-  | nil => simp [le_zero.1 ht]
-  | cons a l ih =>
-    rw [List.pairwise_cons] at hl
-    rw [← cons_coe] at ht
-    by_cases ha : a ∈ t
-    · -- The largest entry `a` is used: remove it from both sides.
-      have ht' : t.erase a ≤ l := by simpa using erase_le_erase a ht
-      rw [← cons_erase ha, sum_cons, card_cons, List.take_succ_cons, List.sum_cons]
-      exact add_le_add le_rfl (ih hl.2 ht')
-    · -- Otherwise any entry `b` of `t` is at most `a`, which takes its place.
-      rw [le_cons_of_notMem ha] at ht
-      rcases empty_or_exists_mem t with rfl | ⟨b, hb⟩
-      · simp
-      have ht' : t.erase b ≤ l := (erase_le b t).trans ht
-      rw [← cons_erase hb, sum_cons, card_cons, List.take_succ_cons, List.sum_cons]
-      exact add_le_add (hl.1 b (mem_coe.1 (mem_of_le ht hb))) (ih hl.2 ht')
-
 end Ramp
 
 /-! ### The top-weight sum -/
@@ -339,7 +320,8 @@ private theorem countP_eq_countP_sort (p : ℤ → Prop) [DecidablePred p] :
   conv_lhs => rw [← sort_eq s (· ≥ ·)]
   rw [coe_countP]
 
-/-- The positive weights of a multiset are those of its sorted list. -/
+/-- The sum of the entries satisfying a predicate `p` is the same for a multiset and for its
+sorted list. -/
 private theorem sum_filter_eq_sum_filter_sort (p : ℤ → Prop) [DecidablePred p] :
     (s.filter p).sum = ((s.sort (· ≥ ·)).filter (p ·)).sum := by
   conv_lhs => rw [← sort_eq s (· ≥ ·)]
@@ -380,7 +362,7 @@ theorem topWeightSum_natCast (m : ℕ) :
 theorem sum_le_topWeightSum_natCast {t : Multiset ℤ} (ht : t ≤ s) :
     (t.sum : ℝ) ≤ s.topWeightSum (card t) := by
   rw [topWeightSum_natCast]
-  exact_mod_cast sum_le_sum_take (pairwise_sort s (· ≥ ·)) (by rwa [sort_eq])
+  exact_mod_cast (pairwise_sort s (· ≥ ·)).sortedGE.sum_le_sum_take (by rwa [sort_eq])
 
 /-- For `m ≤ card s`, the top-weight sum at `m` is the sum of a submultiset of `m` weights. With
 `Multiset.sum_le_topWeightSum_natCast`, it is the largest sum of `m` of the weights. -/
