@@ -18,14 +18,17 @@ from a property of morphisms representable by algebraic spaces, which is defined
 schemes, to a property of base changes to algebraic spaces.
 
 The étale-local extension of a property of morphisms of schemes stable under base change is tested
-on schemes, so smooth and étale morphisms are; so is surjectivity on points, and the conjunction of
-two such properties.
+on schemes, so smooth and étale morphisms are; so are representability by schemes with a property
+stable under base change, surjectivity on points, and the conjunction of two such properties.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes`: properties of morphisms tested on schemes
   over the target.
+* `TauCeti.AlgebraicGeometry.Spaces.presheaf_iff_forall_pullback_snd`: being representable by
+  schemes with a property is tested on schemes, for a morphism of arbitrary presheaves.
 * `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.etaleLocal`,
+  `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.presheaf`,
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.surjectiveOnPoints`,
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.inf`: the instances.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.surjectiveOnPoints`: étale atlases are surjective on
@@ -50,6 +53,20 @@ class IsTestedOnSchemes (P : MorphismProperty SchemePresheaf.{u}) : Prop where
   iff_forall_pullback_snd (P) {F G : SchemePresheaf.{u}} (f : F ⟶ G) (hG : IsAlgebraicSpace G) :
     P f ↔ ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), P (pullback.snd f t)
 
+/-- Let `P` be a property of morphisms of schemes stable under base change. A morphism `f : F ⟶ G`
+of presheaves is representable by schemes with base changes satisfying `P` exactly when its base
+changes `F ×_G T ⟶ T` to all schemes `T` over `G` are. -/
+theorem presheaf_iff_forall_pullback_snd {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] {F G : SchemePresheaf.{u}} {f : F ⟶ G} :
+    P.presheaf f ↔ ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), P.presheaf (pullback.snd f t) := by
+  refine ⟨fun h _ t ↦ (relative_isStableUnderBaseChange P).of_isPullback
+    (.of_hasPullback f t) h, fun h ↦ relative.of_exists fun T t ↦ ?_⟩
+  -- The scheme representing `F ×_G T` is its base change along the identity of `T`.
+  have hP := h t
+  exact ⟨_, hP.rep.fst (𝟙 (yoneda.obj T)) ≫ pullback.fst f t, hP.rep.snd (𝟙 (yoneda.obj T)),
+    by simpa using (hP.rep.isPullback (𝟙 (yoneda.obj T))).paste_horiz (.of_hasPullback f t),
+    hP.property_snd _⟩
+
 namespace IsTestedOnSchemes
 
 /-- For a property `P` of morphisms of schemes stable under base change, having `P` étale locally is
@@ -65,6 +82,12 @@ instance smoothSpace : IsTestedOnSchemes SmoothSpace.{u} :=
 /-- Being étale is tested on schemes over the target. -/
 instance isEtaleSpace : IsTestedOnSchemes IsEtaleSpace.{u} :=
   isEtaleSpace_def ▸ etaleLocal _
+
+/-- For a property `P` of morphisms of schemes stable under base change, being representable by
+schemes with base changes satisfying `P` is tested on schemes over the target. -/
+instance presheaf (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] :
+    IsTestedOnSchemes P.presheaf :=
+  ⟨fun _ _ ↦ presheaf_iff_forall_pullback_snd⟩
 
 /-- Being surjective on points is tested on schemes over the target. -/
 instance surjectiveOnPoints : IsTestedOnSchemes SurjectiveOnPoints.{u} :=

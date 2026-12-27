@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Equivalence
 
 /-!
 # Composites of morphisms with a property representable by algebraic spaces
@@ -53,17 +54,11 @@ variable {P Q : MorphismProperty SchemePresheaf.{u}} {X Y Z : SchPseudofunctor.{
 /-- Representable properties are invariant under isomorphism of morphisms. -/
 theorem representableProperty_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
     RepresentableProperty P f ↔ RepresentableProperty P f' :=
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((𝟙 X : X ⟶ X).app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
   representableProperty_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
 
 /-- Representability by algebraic spaces is invariant under isomorphism of morphisms. -/
 theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
     IsRepresentableBySpaces f ↔ IsRepresentableBySpaces f' :=
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((𝟙 X : X ⟶ X).app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
   isRepresentableBySpaces_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
 
 /-- A morphism has the representable property `P ⊓ Q` exactly when it has both `P` and `Q`. -/
@@ -84,18 +79,10 @@ theorem RepresentableProperty.comp_of_isEquivalence {Y' : SchPseudofunctor.{u}} 
   let κ : X ⟶ twoFiberProduct.{u + 1, u} E.inv f :=
     twoFiberProduct.lift.{u + 1, u} E.inv f (f ≫ ψ) (𝟙 X)
       (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f ≪≫ (λ_ f).symm)
-  let i : κ ≫ twoFiberProduct.snd.{u + 1, u} E.inv f ≅ 𝟙 X :=
-    twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _
-  have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence := by
-    have hE := E.isEquivalence_inv_app S
-    have hs := twoFiberProduct.isEquivalence_snd_app.{u + 1, u} E.inv f S
-    let j : (κ.app S).toFunctor ⋙ ((twoFiberProduct.snd.{u + 1, u} E.inv f).app S).toFunctor ≅
-        𝟭 _ := Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp i S)
-    have : ((κ.app S).toFunctor ⋙
-        ((twoFiberProduct.snd.{u + 1, u} E.inv f).app S).toFunctor).IsEquivalence :=
-      Functor.isEquivalence_of_iso j.symm
-    exact Functor.isEquivalence_of_comp_right _
-      ((twoFiberProduct.snd.{u + 1, u} E.inv f).app S).toFunctor
+  have hE := E.isEquivalence_inv_app
+  have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
+    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso κ (twoFiberProduct.snd.{u + 1, u} E.inv f)
+      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
   exact (representableProperty_iff_of_sourceEquiv κ
     (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm).2 (hf.baseChange E.inv)
 
@@ -109,10 +96,10 @@ theorem representableProperty_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{
   exact (representableProperty_iff_of_iso
     (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f)).1 (h.comp_of_isEquivalence E.inv)
 
-/-- **Representable properties are tested on schemes over the target.** For `P` respecting
-isomorphisms, `f : X ⟶ Y` has the representable property `P` exactly when the projection
-`T ×_Y X ⟶ T` has it for every scheme `T` over `Y`. -/
-theorem representableProperty_iff_forall_fst [P.RespectsIso] {f : X ⟶ Y} :
+/-- **Representable properties are tested on schemes over the target.** A morphism `f : X ⟶ Y` has
+the representable property `P` exactly when the projection `T ×_Y X ⟶ T` has it for every scheme
+`T` over `Y`. -/
+theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
     RepresentableProperty P f ↔
       ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y),
         RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} y f) := by
@@ -120,13 +107,16 @@ theorem representableProperty_iff_forall_fst [P.RespectsIso] {f : X ⟶ Y} :
     ⟨(isRepresentableBySpaces_iff _).2 fun T y ↦
       (h y).isRepresentableBySpaces.isRepresentableBySpace (isRepresentableBySpace_ofScheme T),
     fun T y F φ α hφ hα ↦ ?_⟩⟩
-  -- The morphism of sheaves `α` has the representable property `P`, so its base change along the
-  -- identity of `T` has `P`.
-  have hP : RepresentableProperty P (StackInGroupoids.ofSheafMap α) :=
-    hα ▸ (representableProperty_iff_of_sourceEquiv φ (Iso.refl _)).2 (h y)
-  have := ((StackInGroupoids.representableProperty_ofSheafMap_iff α).1 hP (𝟙 _)).2
-  rwa [← Category.comp_id (Limits.pullback.snd _ _), ← Limits.pullback.condition,
-    P.cancel_left_of_respectsIso] at this
+  -- A presentation `φ` of `T ×_Y X` gives the presentation `s` of its base change along `𝟙 T`,
+  -- with the same projection to `T`.
+  let q := twoFiberProduct.fst.{u + 1, u} y f
+  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q (φ ≫ q) φ (ρ_ _)
+  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
+    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
+      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
+  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
+  exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
 
 /-- The base change of a morphism with the representable property `P`, as the second projection of a
 2-fibre product: if `f : X ⟶ Z` has `P`, so does `X ×_Z Y ⟶ Y`. -/

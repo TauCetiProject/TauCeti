@@ -49,7 +49,6 @@ theorem IsRepresentableBySpace.isRepresentableBySpaces (hX : IsRepresentableBySp
   obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 hX
   obtain ⟨G, γ, hG, hγ⟩ := (isRepresentableBySpace_iff _).1 hY
   let E := γ.equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
   -- In the presentations `F` of `X` and `G` of `Y`, the morphism `f` is a morphism of sheaves `η`.
   obtain ⟨η, hη⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ f ≫ E.inv)
   have h : IsRepresentableBySpaces (StackInGroupoids.ofSheafMap η ≫ γ) :=
