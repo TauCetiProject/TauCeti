@@ -49,6 +49,9 @@ variable {A L}
 @[simp]
 theorem toMul_pointsEquiv_val (P : A.toAbelianVariety.Points L) :
     (A.pointsEquiv L P).toMul.val = P.toMul.left :=
+  -- By definition of `pointsEquiv`, `(A.pointsEquiv L P).toMul` is
+  -- `overHomMulEquiv L A.toOver P.toMul`. The proof is a term because `rw` does not unfold the
+  -- adapter `toAbelianVariety` in the type of `P`.
   (congrArg (fun φ ↦ (φ P.toMul).val)
     (SchemePointTopology.coe_overHomMulEquiv (R := L) (A := A.toOver))).trans
       (SchemePointTopology.overHomEquiv_apply_val P.toMul)

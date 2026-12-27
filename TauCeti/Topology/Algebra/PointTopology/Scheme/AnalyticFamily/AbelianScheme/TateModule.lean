@@ -82,6 +82,10 @@ killed by `n` is `Λ / nΛ`, for `Λ` the period lattice: the class of `l` corre
 `exp (l / n)`. -/
 noncomputable def torsionPeriodLatticeEquiv (hn : n ≠ 0) :
     AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n ≃+ QuotSMulTop n A.periodLattice :=
+  -- The torsion here is `AddSubgroup.torsionBy M n`, and that of `torsionEquiv` is
+  -- `Submodule.torsionBy ℤ M n`. Mathlib defines the former as the additive subgroup underlying the
+  -- latter, so the two have the same elements and the same addition by definition. The composite
+  -- below relies on this, as do the lemmas of this section that apply results on `torsionEquiv`.
   ((A.pointsEquiv ℂ).torsionByCongr n).trans
     (A.isUniformization_uniformization.torsionEquiv hn).toAddEquiv
 
@@ -93,6 +97,8 @@ private theorem torsionPeriodLatticeEquiv_apply (hn : n ≠ 0)
     (x : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n) :
     A.torsionPeriodLatticeEquiv hn x = A.isUniformization_uniformization.torsionEquiv hn
       ((A.pointsEquiv ℂ).torsionByCongr n x) :=
+  -- The two forms of the torsion agree by definition: see the comment in
+  -- `torsionPeriodLatticeEquiv`.
   rfl
 
 /-- If the point `x` killed by `n` is `exp v`, it corresponds to the class of the period `n • v`. -/
