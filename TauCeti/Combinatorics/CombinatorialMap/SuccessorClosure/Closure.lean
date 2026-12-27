@@ -170,8 +170,9 @@ theorem closureTarget_of_ne {j : D} (hj : j ∈ A) (x : T.closureCornerSet ℓ A
           (inducedMap_mem_closureArrivals_of_ne T ℓ A hy)⟩, false) := by
   simp [closureTarget, hy]
 
-/-- The first-return map of `φ⁻¹` to the closure corner set of `j` sends `x` to the corner of
-the closure target of `x`. -/
+/-- The first-return map of `φ⁻¹` to the closure corner set of `j` sends `x` to the first component
+of the closure target of `x`, that is to `j` for the target `(j, true)` and to `y` for a target
+`(y, false)`. -/
 theorem inducedMap_eq_closureTarget_fst {j : D} (hj : j ∈ A) (x : T.closureCornerSet ℓ A j) :
     inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x.val =
       (closureTarget T ℓ A j hj x).1.val := by
@@ -366,7 +367,7 @@ theorem edgeCount_closureMap (h : Bijective (T.closureRotation ℓ A)) :
 /-! ### Bijectivity of the closure rotation -/
 
 /-- The rotation at a departing end sits at the corner `σ d`, and the first-return map of `φ⁻¹` to
-the closure corner set of `σ d` sends `σ d` to the corner of the image dart. -/
+the closure corner set of `σ d` sends `σ d` to the first component of the image dart. -/
 private theorem closureRotation_true_data {d : A} (hσ : T.σ d.val ∈ A) :
     T.closureCorner ℓ A (T.closureRotation ℓ A (d, true)) = some (T.σ d.val) ∧
       inducedMap T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d.val)) (T.σ d.val) =
@@ -377,8 +378,7 @@ private theorem closureRotation_true_data {d : A} (hσ : T.σ d.val ∈ A) :
       ⟨T.σ d.val, self_mem_closureCornerSet T ℓ A (T.σ d.val)⟩⟩
 
 /-- The rotation at an arriving end with successor `j` sits at `j`, and the first-return map of
-`φ⁻¹` to the closure corner set of `j` sends the corner of the dart to the corner of the image
-dart. -/
+`φ⁻¹` to the closure corner set of `j` sends `i` to the first component of the image dart. -/
 private theorem closureRotation_false_some_data {i : A} {j : D}
     (hsucc : T.closureSucc ℓ A i.val = some j) :
     T.closureCorner ℓ A (T.closureRotation ℓ A (i, false)) = some j ∧
@@ -410,8 +410,7 @@ private theorem closureRotation_data_inj [Finite D]
   have hval : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x =
       inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) y := by
     rw [hp.2, hout, ← hq.2]
-  exact ⟨rfl, injOn_inducedMap_of_injective (T := (T.facePerm.symm : D → D))
-    (A := T.closureCornerSet ℓ A j) T.facePerm.symm.injective hx hy hval⟩
+  exact ⟨rfl, T.facePerm.symm.injective.injOn_inducedMap hx hy hval⟩
 
 /-- On a finite map with `σ`-stable active corners, an arriving end never has the same image as a
 departing end under the closure rotation. -/
@@ -441,8 +440,8 @@ private theorem closureRotation_false_false_injective [Finite D]
       have hout := congrArg (fun r : A × Bool => r.1.val) h
       rw [closureRotation_false_of_closureSucc_eq_none T ℓ A hs,
         closureRotation_false_of_closureSucc_eq_none T ℓ A hse] at hout
-      exact Subtype.ext <| injOn_inducedMap_of_injective (T := (T.facePerm.symm : D → D))
-        (A := {x | x ∈ A ∧ T.closureSucc ℓ A x = none}) T.facePerm.symm.injective
+      exact Subtype.ext <| T.facePerm.symm.injective.injOn_inducedMap
+        (A := {x | x ∈ A ∧ T.closureSucc ℓ A x = none})
         ⟨d.property, hs⟩ ⟨e.property, hse⟩ hout
   | some j =>
       have hse : T.closureSucc ℓ A e.val = some j := by rw [← hsucc]; exact hs
