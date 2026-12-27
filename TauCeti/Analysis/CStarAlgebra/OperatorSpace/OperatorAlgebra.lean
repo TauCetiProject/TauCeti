@@ -234,20 +234,13 @@ theorem apply_mem_ofFaithful_iff {a : A} : π a ∈ ofFaithful π hπ B hB ↔ a
 
 /-- The operator algebra of `B` is self-adjoint exactly when `B` is. -/
 @[simp]
-theorem isSelfAdjoint_ofFaithful_iff : IsSelfAdjoint (ofFaithful π hπ B hB) ↔ IsSelfAdjoint B := by
-  simp only [isSelfAdjoint_iff, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_ofFaithful,
-    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← map_star, hπ.eq_iff,
-    exists_eq_right]
+theorem isSelfAdjoint_ofFaithful_iff : IsSelfAdjoint (ofFaithful π hπ B hB) ↔ IsSelfAdjoint B :=
+  isSelfAdjoint_toNonUnitalSubalgebra_iff.symm.trans (NonUnitalSubalgebra.isSelfAdjoint_map_iff hπ)
 
 variable (π hπ B hB) in
 /-- The representation `π`, as a linear equivalence from `B` to its operator algebra. -/
 noncomputable def equivOfFaithful : B.toSubmodule ≃ₗ[ℂ] ofFaithful π hπ B hB :=
-  .ofBijective
-    { toFun (b : B.toSubmodule) := ⟨π b, apply_mem_ofFaithful_iff.2 b.property⟩
-      map_add' a b := Subtype.ext (map_add π (a : A) b)
-      map_smul' c b := Subtype.ext (map_smul π c (b : A)) }
-    ⟨fun _ _ h ↦ Subtype.ext (hπ (congrArg Subtype.val h)),
-      fun ⟨_, b, hb, h⟩ ↦ ⟨⟨b, hb⟩, Subtype.ext h⟩⟩
+  Submodule.equivMapOfInjective (π : A →ₗ[ℂ] H →L[ℂ] H) hπ B.toSubmodule
 
 @[simp]
 theorem coe_equivOfFaithful (b : B.toSubmodule) :
