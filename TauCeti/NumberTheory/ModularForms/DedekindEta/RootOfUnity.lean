@@ -138,8 +138,7 @@ theorem sum_mul_log_one_sub_exp_pow {a : ℤ} {m : ℕ} (ha : IsCoprime a m) :
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   have hprim : IsPrimitiveRoot (cexp (2 * π * I * a / m)) m := by
-    have h := (isPrimitiveRoot_exp m hm).zpow_of_gcd_eq_one a (Int.isCoprime_iff_gcd_eq_one.1 ha)
-    rwa [← exp_intCast_mul, show (a : ℂ) * (2 * π * I / m) = 2 * π * I * a / m by ring] at h
+    simpa only [mul_div_assoc] using isPrimitiveRoot_exp_of_isCoprime a m hm ha
   -- The fractional part of `a r / m` is not zero for `0 < r < m`.
   have hfract (r : ℕ) (hr0 : r ≠ 0) (hrm : r < m) : Int.fract ((a * r : ℤ) / m : ℝ) ≠ 0 := by
     have h := ha.fract_mul_div_ne_zero (K := ℝ) (r := r) (by omega) (by exact_mod_cast hrm)
