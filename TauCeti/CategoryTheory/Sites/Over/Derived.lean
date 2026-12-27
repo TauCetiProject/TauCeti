@@ -57,17 +57,17 @@ lemma overMapPullbackDerivedComp_def (f : X ⟶ Y) (g : Y ⟶ Z)
         NatIso.mapDerivedCategory (J.overMapPullbackComp A f g) := by
   rw [overMapPullbackDerivedComp]
 
-/-- If every restriction of `K` to a test object belongs to the corresponding essential image,
-the same holds after restricting along `g`. -/
+/-- If restrictions of `K` along test maps admitting pullbacks belong to the corresponding
+essential images, the same holds after restricting along `g`. -/
 theorem essImage_overMapPullbackDerived {ι : Type*} (T : ι → C)
     [∀ t, HasSheafify (J.over (T t)) A]
     [∀ t, HasDerivedCategory.{wT} (Sheaf (J.over (T t)) A)]
     {D : ι → Type*} [∀ t, Category* (D t)]
     (i : ∀ t, D t ⥤ DerivedCategory (Sheaf (J.over (T t)) A))
     (g : Y ⟶ Z) [HasPullbacksAlong g]
-    [∀ t (h : T t ⟶ Z), HasPullbacksAlong h]
     {K : DerivedCategory (Sheaf (J.over Z) A)}
-    (hK : ∀ t (h : T t ⟶ Z), (i t).essImage ((J.overMapPullbackDerived A h).obj K))
+    (hK : ∀ t (k : T t ⟶ Z) [HasPullbacksAlong k],
+      (i t).essImage ((J.overMapPullbackDerived A k).obj K))
     (t : ι) (h : T t ⟶ Y) [HasPullbacksAlong h] :
     (i t).essImage ((J.overMapPullbackDerived A h).obj ((J.overMapPullbackDerived A g).obj K)) :=
   Functor.essImage.ofIso ((J.overMapPullbackDerivedComp A h g).app K).symm (hK t (h ≫ g))
