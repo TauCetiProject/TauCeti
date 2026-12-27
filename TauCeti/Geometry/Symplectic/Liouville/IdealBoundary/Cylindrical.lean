@@ -11,8 +11,11 @@ public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Basic
 /-!
 # The ideal boundary of a cylindrical set
 
-A direction belongs to the boundary at infinity of a set if its trajectory eventually stays
-in the set. On a Liouville completion, this boundary determines a cylindrical set up to
+For a complete C¹ field, a direction belongs to the boundary at infinity of a set when its
+trajectory eventually stays in the set. For incomplete fields the test includes the default
+values of `flowOf` outside the maximal flow domain.
+
+On a Liouville completion, this boundary determines a cylindrical set up to
 modification on a compact set. It is the quotient image of the cylindrical part outside
 any compact set witnessing cylindricality.
 -/
@@ -28,21 +31,25 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {Z : (x : M) → TangentSpace I x} {s u : Set M}
 
-/-- The boundary at infinity of a subset consists of the classes of trajectories off the
-skeleton with a forward tail contained in the subset. -/
+/-- The boundary at infinity of `s` consists of the classes with some representative `x` off
+the skeleton such that `flowOf Z t x ∈ s` for all sufficiently large `t`.
+
+The intended setting is a complete field. Outside the maximal flow domain, `flowOf Z t x`
+defaults to `x`. Thus after finite forward blowup the test reduces to `x ∈ s`, even if the
+trajectory immediately leaves `s`. The test can then depend on the representative. -/
 def liouvilleBoundaryAtInfinity (Z : (x : M) → TangentSpace I x) (s : Set M) :
     Set (IdealContactBoundary Z) :=
   IdealContactBoundary.mk '' {x : ↥(liouvilleSkeleton Z)ᶜ | ∀ᶠ t in atTop, flowOf Z t x ∈ s}
 
-/-- The boundary is the image of the points whose forward trajectories eventually stay in
-the set. -/
+/-- The boundary is the quotient image of the points off the skeleton for which
+`flowOf` eventually takes values in the set. -/
 theorem liouvilleBoundaryAtInfinity_def :
     liouvilleBoundaryAtInfinity Z s =
       IdealContactBoundary.mk '' {x : ↥(liouvilleSkeleton Z)ᶜ |
         ∀ᶠ t in atTop, flowOf Z t x ∈ s} := by
   rw [liouvilleBoundaryAtInfinity]
 
-/-- A direction belongs to the boundary if some representative has a forward tail in the set. -/
+/-- A direction belongs to the boundary if some representative passes the eventual `flowOf` test. -/
 theorem mem_liouvilleBoundaryAtInfinity_iff {q : IdealContactBoundary Z} :
     q ∈ liouvilleBoundaryAtInfinity Z s ↔
       ∃ x : ↥(liouvilleSkeleton Z)ᶜ, (∀ᶠ t in atTop, flowOf Z t x ∈ s) ∧
@@ -158,8 +165,9 @@ variable [IsManifold I 1 M] [T2Space M]
 include hZ hc
 
 omit hc in
-/-- Along a trajectory off the skeleton, membership in a cylindrical set eventually
-agrees with membership at a fixed time, even for an incomplete field. -/
+/-- For a point off the skeleton, membership of `flowOf` in a cylindrical set eventually
+agrees with membership at a fixed time. After finite forward blowup both values of `flowOf`
+can be taken to be the starting point. -/
 theorem IsCylindricalAtInfinity.exists_eventually_mem_flowOf_iff
     (hs : IsCylindricalAtInfinity Z s) (x : ↥(liouvilleSkeleton Z)ᶜ) :
     ∃ a : ℝ, ∀ᶠ t in atTop, flowOf Z t x ∈ s ↔ flowOf Z a x ∈ s := by
@@ -203,8 +211,8 @@ theorem liouvilleBoundaryAtInfinity_compl (hs : IsCylindricalAtInfinity Z s) :
     fun _ ht ↦ not_congr ht)).trans eventually_const
 
 omit hc in
-/-- Even for an incomplete C¹ field, the boundary at infinity distributes over a union
-if the first set is cylindrical. -/
+/-- The boundary at infinity distributes over a union if the first set is cylindrical.
+This holds even when the eventual membership test uses the default values of `flowOf`. -/
 theorem liouvilleBoundaryAtInfinity_union (hs : IsCylindricalAtInfinity Z s) :
     liouvilleBoundaryAtInfinity Z (s ∪ u) =
       liouvilleBoundaryAtInfinity Z s ∪ liouvilleBoundaryAtInfinity Z u := by
