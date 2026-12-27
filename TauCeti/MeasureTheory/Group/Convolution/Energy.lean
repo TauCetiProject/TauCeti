@@ -216,8 +216,7 @@ theorem mulEnergy_inv_inv [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (A B : Set
     μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B := by
   have h (x : G) : (B⁻¹.indicator (1 : G → ℝ) ⋆ₘ[μ] A⁻¹.indicator 1) x =
       (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x⁻¹ := by
-    simp_rw [mconvolution_apply_inv, ← indicator_comp_right]
-    rfl
+    simp_rw [mconvolution_apply_inv, ← indicator_comp_right, Set.inv_preimage, Pi.one_comp]
   simp only [mulEnergy_def, h]
   exact integral_inv_eq_self (fun x ↦ (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ^ 2) μ
 
