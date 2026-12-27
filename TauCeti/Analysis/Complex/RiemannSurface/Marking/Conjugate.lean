@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Conjugate
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
+public import TauCeti.Geometry.Manifold.Orientation.Reversing
 import TauCeti.Geometry.Diffeomorphism.Composition
 import TauCeti.Geometry.Manifold.Complex.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Composition
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Negation
+import Mathlib.Tactic.TypeStar
 
 /-!
 # Orientation-reversing change of reference for marked Riemann surfaces
@@ -229,7 +232,7 @@ def _root_.Diffeomorph.changeReferenceReversing (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) :
     Quotient (setoid.{v} o) ≃ Quotient (setoid.{v} o') :=
   let hφ_symm : ∀ x, o.IsOrientationReversingAt o' φ.symm x :=
-    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm
+    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
   { toFun := changeReferenceReversingMap φ hφ
     invFun := changeReferenceReversingMap φ.symm hφ_symm
     left_inv := fun q ↦ by
@@ -255,7 +258,7 @@ theorem _root_.Diffeomorph.changeReferenceReversing_mk (φ : S' ≃ₘ⟮I', I�
 theorem _root_.Diffeomorph.changeReferenceReversing_symm (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) :
     (Diffeomorph.changeReferenceReversing.{v} φ hφ).symm =
-      φ.symm.changeReferenceReversing (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm) :=
+      φ.symm.changeReferenceReversing (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) :=
   Equiv.ext fun _ ↦ rfl
 
 /-- A common reversing change of reference preserves and reflects smooth marked equivalence. -/
