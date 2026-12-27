@@ -201,15 +201,16 @@ variable {R F E : Type*} [CommRing R] [Field F] [Ring E]
 /-- **Every order lies in a maximal order.** Let `R` be an integrally closed noetherian domain with
 fraction field `F` and `E` an `F`-algebra whose regular trace form
 `(x, y) ↦ Tr_F (x * y)` is nondegenerate. Every `R`-order in `E` is contained in a maximal `R`-order
-in `E`. In characteristic zero, `TauCeti.nondegenerate_regularTraceForm` supplies the
-nondegeneracy for every semisimple `E`. -/
+in `E`. The algebra `E` is finite-dimensional because it has an order
+(`TauCeti.IntegralOrder.IsOrder.finiteDimensional`), so in characteristic zero
+`TauCeti.nondegenerate_regularTraceForm` supplies the nondegeneracy when `E` is semisimple. -/
 theorem IsOrder.exists_le_isMaximalOrder (hB : (Algebra.regularTraceForm F E).Nondegenerate)
     {Λ : Subalgebra R E} (hΛ : IsOrder F Λ) : ∃ Γ, Λ ≤ Γ ∧ IsMaximalOrder F Γ := by
-  -- a maximal order among the overorders of `Λ` is a maximal order, as its overorders contain `Λ`
-  have := hΛ.wellFoundedGT_overorder hB
-  obtain ⟨⟨Γ, hΛΓ, hΓ⟩, -, hmax⟩ := exists_maximal_of_wellFoundedGT
-    (fun _ : {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ} => True) ⟨⟨Λ, le_rfl, hΛ⟩, trivial⟩
-  exact ⟨Γ, hΛΓ, hΓ, fun Γ' hΓ' hle => hmax (y := ⟨Γ', hΛΓ.trans hle, hΓ'⟩) trivial hle⟩
+  -- a maximal order among the orders containing `Λ` is a maximal order
+  have := wellFoundedGT_isOrder (R := R) hB
+  obtain ⟨⟨Γ, hΓ⟩, hΛΓ, hmax⟩ := exists_maximal_of_wellFoundedGT
+    (fun Γ : {Γ : Subalgebra R E // IsOrder F Γ} => Λ ≤ Γ.val) ⟨⟨Λ, hΛ⟩, le_rfl⟩
+  exact ⟨Γ, hΛΓ, hΓ, fun Γ' hΓ' hle => hmax (y := ⟨Γ', hΓ'⟩) (hΛΓ.trans hle) hle⟩
 
 omit [Ring E] [Algebra F E] [Algebra R E] [IsScalarTower R F E] in
 variable (R F) in
@@ -286,8 +287,7 @@ theorem groupRing_int_not_isMaximalOrder [Nontrivial G] :
     ¬IsMaximalOrder ℚ (groupRingSubalgebra ℤ ℚ G) := by
   intro hmax
   have := hmax.isOrder.finiteDimensional
-  have : Finite G := Module.Finite.finite_basis (MonoidAlgebra.basis G ℚ)
-  have := Fintype.ofFinite G
+  have : Fintype G := FiniteDimensional.fintypeBasisIndex (MonoidAlgebra.basis G ℚ)
   have : Invertible (Fintype.card G : ℚ) :=
     invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
   refine groupRing_not_isMaximalOrder (fun h => ?_) hmax

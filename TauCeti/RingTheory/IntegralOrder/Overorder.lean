@@ -39,6 +39,7 @@ extracts the corresponding coefficient multiplied by the group order.
   every such `Γ` lies in `r⁻¹ • span R e`.
 * `TauCeti.IntegralOrder.IsOrder.wellFoundedGT_overorder`: over a noetherian integrally closed `R`,
   the orders containing a given order satisfy the ascending chain condition.
+* `TauCeti.IntegralOrder.wellFoundedGT_isOrder`: in the same setting, so do all the orders.
 * `TauCeti.IntegralOrder.IsOrder.isOrder_iff_le_integralClosure`: over a noetherian `R` whose
   integral closure in `E` is a finite `R`-module, a subalgebra containing an order is an order
   exactly when it lies in the integral closure.
@@ -153,6 +154,22 @@ theorem IsOrder.wellFoundedGT_overorder [IsNoetherianRing R]
     simp only [f, map_comap_subtype, inf_eq_right.2 (hle Γ₁), inf_eq_right.2 (hle Γ₂)] at h'
     exact Subtype.ext (Subalgebra.toSubmodule_injective h')
   exact hf.wellFoundedGT
+
+/-- **Ascending chain condition for orders.** Let `R` be an integrally closed noetherian domain and
+let the regular trace form of `E` be nondegenerate. The `R`-orders in `E` satisfy the ascending
+chain condition: a chain of orders starting at `Λ` consists of overorders of `Λ`. -/
+theorem wellFoundedGT_isOrder [IsNoetherianRing R]
+    (hB : (Algebra.regularTraceForm F E).Nondegenerate) :
+    WellFoundedGT {Γ : Subalgebra R E // IsOrder F Γ} := by
+  refine ⟨fun Λ => ?_⟩
+  have h := Λ.property.wellFoundedGT_overorder hB
+  have key (Γ : {Γ : Subalgebra R E // Λ.val ≤ Γ ∧ IsOrder F Γ}) :
+      Acc (· > ·) (⟨Γ.val, Γ.property.2⟩ : {Γ : Subalgebra R E // IsOrder F Γ}) := by
+    induction Γ using h.induction with
+    | _ Γ ih =>
+      exact Acc.intro _ fun Γ' hlt =>
+        ih ⟨Γ'.val, Γ.property.1.trans (le_of_lt hlt), Γ'.property⟩ hlt
+  exact key ⟨Λ.val, le_rfl, Λ.property⟩
 
 /-- Multiplication by `Nat.card G` takes every integral overorder of `R[G]` into `R[G]`,
 where `R` is integrally closed in its fraction field. For infinite `G` this scalar is zero. -/
