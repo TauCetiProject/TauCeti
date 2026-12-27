@@ -14,9 +14,10 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.LinearAlgebra.Basis.Card
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.DirectSum.Basis
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.Finite
+import TauCeti.LinearAlgebra.Eigenspace.Scale
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
@@ -41,8 +42,6 @@ they reduce to identities between `0` and `1`.
 
 ## Main results
 
-* `Module.End.iSup_eigenspace_eq_top_iff_sum_finrank_eq`: the eigenspaces for finitely many distinct
-  scalars span `V` exactly when their dimensions add up to `dim V`.
 * `TauCeti.natCard_finrank_eigenspace_eq_mul_prod_natCard_GL`: the endomorphisms whose eigenspaces
   for the distinct scalars `a i` have dimensions `k i` with `∑ i, k i = dim V` number
   `|GL_{dim V}| / ∏ i, |GL_{k i}|`.
@@ -77,33 +76,14 @@ namespace TauCeti
 
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- For distinct scalars `a i`, finite in number, the eigenspaces of an endomorphism `f` of a
-finite-dimensional space `V` for the `a i` span `V` if and only if their dimensions add up to
-`dim V`. -/
-theorem _root_.Module.End.iSup_eigenspace_eq_top_iff_sum_finrank_eq [Fintype ι]
-    [FiniteDimensional K V] (f : Module.End K V) {a : ι → K} (ha : Function.Injective a) :
-    ⨆ i, f.eigenspace (a i) = ⊤ ↔ ∑ i, finrank K (f.eigenspace (a i)) = finrank K V := by
-  have hind : iSupIndep fun i ↦ f.eigenspace (a i) := f.eigenspaces_iSupIndep.comp ha
-  rw [← finrank_iSup_eq_sum_finrank_of_iSupIndep hind]
-  exact ⟨fun htop ↦ by rw [htop, finrank_top], Submodule.eq_top_of_finrank_eq⟩
-
 section Frames
 
 variable {a : ι → K} {k : ι → ℕ}
 
-/-- The endomorphism of `V` acting on the basis vector `b ⟨i, j⟩` as the scalar `a i`. -/
-private noncomputable def diagonalEnd (a : ι → K) (b : Basis (Σ i, Fin (k i)) K V) :
-    Module.End K V :=
-  b.constr K fun x ↦ a x.1 • b x
-
-private theorem diagonalEnd_apply_basis (b : Basis (Σ i, Fin (k i)) K V) (x : Σ i, Fin (k i)) :
-    diagonalEnd a b (b x) = a x.1 • b x := by
-  simp [diagonalEnd]
-
-private theorem finrank_eigenspace_diagonalEnd (ha : Function.Injective a)
+private theorem finrank_eigenspace_scale (ha : Function.Injective a)
     (b : Basis (Σ i, Fin (k i)) K V) (i : ι) :
-    finrank K ((diagonalEnd a b).eigenspace (a i)) = k i := by
-  rw [b.finrank_eigenspace_eq_card (diagonalEnd_apply_basis b)]
+    finrank K (eigenspace (b.scale (fun x ↦ a x.1) id) (a i)) = k i := by
+  rw [b.finrank_eigenspace_eq_card (a := fun x ↦ a x.1) (by simp)]
   simp only [ha.eq_iff]
   rw [Nat.card_congr (Equiv.sigmaSubtype i), Nat.card_fin]
 
@@ -114,14 +94,14 @@ private noncomputable def basisEquivSigma (ha : Function.Injective a) :
     Basis (Σ i, Fin (k i)) K V ≃
       Σ f : {f : Module.End K V // ∀ i, finrank K (f.eigenspace (a i)) = k i},
         {b : Basis (Σ i, Fin (k i)) K V // ∀ x, b x ∈ f.val.eigenspace (a x.1)} where
-  toFun b := ⟨⟨diagonalEnd a b, finrank_eigenspace_diagonalEnd ha b⟩, b,
-    fun x ↦ mem_eigenspace_iff.2 (diagonalEnd_apply_basis b x)⟩
+  toFun b := ⟨⟨b.scale (fun x ↦ a x.1) id, finrank_eigenspace_scale ha b⟩, b,
+    fun x ↦ mem_eigenspace_iff.2 (by simp)⟩
   invFun p := p.2.val
   left_inv _ := rfl
   right_inv := by
     rintro ⟨⟨f, hf⟩, b, hb⟩
-    obtain rfl : diagonalEnd a b = f := b.ext fun x ↦ by
-      rw [diagonalEnd_apply_basis, mem_eigenspace_iff.1 (hb x)]
+    obtain rfl : b.scale (fun x ↦ a x.1) id = f :=
+      b.ext fun x ↦ by simp [mem_eigenspace_iff.1 (hb x)]
     rfl
 
 /-- **Endomorphisms with eigenspaces of given dimensions.** Let `a i` be distinct scalars and `k i`
@@ -145,7 +125,7 @@ theorem natCard_finrank_eigenspace_eq_mul_prod_natCard_GL [Fintype ι] [FiniteDi
         ((f.val.iSup_eigenspace_eq_top_iff_sum_finrank_eq ha).2 (by simp [f.property, hk]))
     ⟨hint.collectedBasisEquiv.symm.trans <| .piCongrRight fun i ↦
       let b := finBasisOfFinrankEq K _ (f.property i)
-      b.linearAutEquiv.symm.trans b.toGL.toEquiv⟩
+      b.linearEquivEquiv.symm.trans b.toGL.toEquiv⟩
   calc
     _ = Nat.card (Basis (Σ i, Fin (k i)) K V) := by
       rw [← Nat.card_pi, ← Nat.card_prod]
@@ -184,11 +164,6 @@ private theorem natCard_iSup_eigenspace_eq_top_eq_sum [Finite V] [Fintype ι] [D
   rw [Finset.mem_filter_univ, Finset.mem_filter_univ, ← hf, hdims, and_iff_right_iff_imp]
   exact fun h ↦ h ▸ hk
 
-/-- Over an infinite field, `Nat.card (GL (Fin n) K)` is `1` for `n = 0` and `0` otherwise. -/
-private theorem natCast_natCard_GL_eq_ite [Infinite K] (n : ℕ) :
-    (Nat.card (GL (Fin n) K) : ℚ) = if n = 0 then 1 else 0 := by
-  split_ifs with hn <;> simp [natCard_GL, hn]
-
 /-- **Diagonalizable endomorphisms with eigenvalues among given scalars.** For distinct scalars
 `a i`, the number of endomorphisms of `V` whose eigenspaces for the `a i` span `V`, divided by
 `|GL_{dim V}|`, is the sum of `∏ i, 1 / |GL_{k i}|` over the families `k` of natural numbers with
@@ -218,11 +193,12 @@ theorem natCard_iSup_eigenspace_eq_top_div_natCard_GL [Fintype ι] [DecidableEq 
       exact hV (Module.finite_of_finite K)
     have hn : finrank K V ≠ 0 := fun h ↦
       hV (have := finrank_zero_iff.1 h; inferInstance)
-    rw [natCast_natCard_GL_eq_ite, ite_eq_right hn, div_zero]
+    rw [natCard_GL_eq_ite, Fintype.card_fin, ite_eq_right hn, Nat.cast_zero, div_zero]
     refine (Finset.sum_eq_zero fun k hk ↦ ?_).symm
     obtain ⟨i, hi, hki⟩ := Finset.exists_ne_zero_of_sum_ne_zero
       ((Finset.mem_finsuppAntidiag.1 hk).1.trans_ne hn)
-    exact Finset.prod_eq_zero hi (by rw [natCast_natCard_GL_eq_ite, ite_eq_right hki, div_zero])
+    exact Finset.prod_eq_zero hi (by
+      rw [natCard_GL_eq_ite, Fintype.card_fin, ite_eq_right hki, Nat.cast_zero, div_zero])
 
 open Matrix PowerSeries
 
@@ -251,12 +227,12 @@ theorem mk_natCard_iSup_eigenspace_toLin'_eq_top_div_natCard_GL (S : Set K) :
     simp only [coeff_mk]
   · have hone : (PowerSeries.mk fun k ↦ 1 / (Nat.card (GL (Fin k) K) : ℚ)) = 1 := by
       ext n
-      by_cases hn : n = 0 <;> simp [natCast_natCard_GL_eq_ite, coeff_one, hn]
+      by_cases hn : n = 0 <;> simp [natCard_GL_eq_ite, coeff_one, hn]
     rw [hone, one_pow]
     ext n
     rcases eq_or_ne n 0 with rfl | hn
     · simp [Subsingleton.elim _ (⊤ : Submodule K (Fin 0 → K))]
-    · simp [natCast_natCard_GL_eq_ite, coeff_one, hn]
+    · simp [natCard_GL_eq_ite, coeff_one, hn]
 
 /-- **The generating function of diagonalizable matrices.** With `dₙ` the number of `n × n`
 matrices `M` over a field with `q` elements such that `Kⁿ` is spanned by eigenvectors of `M`,
