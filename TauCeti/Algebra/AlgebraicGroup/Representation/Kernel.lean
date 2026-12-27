@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # The Lie algebra of a representation kernel
@@ -18,7 +20,9 @@ For a finite free representation of an affine group, the differential of its coo
 morphism is the differentiated comodule action. Consequently the Lie algebra of its
 scheme-theoretic kernel consists exactly of the tangent vectors acting by zero. In particular
 the differential of a faithful representation over a field is injective
-(`TauCeti.Comodule.IsFaithful.differential_injective`).
+(`TauCeti.Comodule.IsFaithful.differential_injective`). Without a faithful representation, a tangent
+vector is still zero as soon as it acts by zero on every finite-dimensional representation
+(`TauCeti.Comodule.eq_zero_iff_forall_differential_eq_zero`).
 
 The statements work over an arbitrary commutative base ring. A basis describes the coordinate
 morphism to the general linear group; the vanishing criterion is intrinsic to the comodule.
@@ -88,7 +92,24 @@ end Derivation
 
 namespace TauCeti.Comodule
 
-universe u
+universe u v
+
+/-- **The finite-dimensional representations separate tangent vectors.** A tangent vector at the
+identity of an affine group over a field is zero exactly when it acts by zero on every
+finite-dimensional representation. The group need not be of finite type, so it need not have a
+faithful finite-dimensional representation. -/
+theorem eq_zero_iff_forall_differential_eq_zero {k : Type u} {H : Type v} [Field k] [CommRing H]
+    [HopfAlgebra k H] {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} :
+    d = 0 ↔ ∀ (V : Type v) [AddCommGroup V] [Module k V] [Comodule k H V] [Module.Finite k V],
+      differential (R := k) (H := H) (M := V) d = 0 := by
+  refine ⟨fun h _ ↦ by simp [h], fun h ↦ Derivation.ext fun a ↦ ?_⟩
+  obtain ⟨N, hN, ha⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) a
+  have : Module.Finite k N := hN
+  apply (Bialgebra.CounitAlgebra.algEquivSelf k H k).injective
+  have hc := matrixCoefficient_counit_comp_subtype (R := k) (C := H) N ⟨a, ha⟩
+  have hd := d.apply_matrixCoefficient (Coalgebra.counit.comp (SMulMemClass.subtype N)) ⟨a, ha⟩
+  rwa [hc, h N, LinearMap.zero_apply, map_zero,
+    ← map_zero (Bialgebra.CounitAlgebra.algEquivSelf k H k)] at hd
 
 variable {k H V : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [AddCommGroup V] [Module k V] [Comodule k H V]

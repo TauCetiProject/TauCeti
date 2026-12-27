@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Intertwining
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.RepresentationTheory.Basic
 
 /-!
@@ -38,6 +42,8 @@ that this fails for operators that are not diagonalizable.
   subrepresentations and quotients of bounded representations are bounded.
 * `Representation.IsIotaBounded.norm_eq_one_of_hasEigenvalue`: the eigenvalues of a bounded
   representation of a group have absolute value `1` at `ι`.
+* `Representation.IsIotaBounded.isSemisimple`: the elements of a group act semisimply in a
+  finite-dimensional bounded representation over an algebraically closed field.
 * `Representation.isIotaBounded_iff_forall_hasEigenvalue`: the criterion in terms of the eigenvalues
   of one element.
 
@@ -111,6 +117,61 @@ theorem IsIotaBounded.norm_eq_one_of_hasEigenvalue (h : ρ.IsIotaBounded ι) {w 
   obtain ⟨C, hC⟩ := h ξ v
   exact TauCeti.norm_eq_one_of_forall_norm_zpow_le (C := C) (by simp) fun n ↦ by
     simpa [zpow_apply_of_mem_eigenspace ρ hv.1 n, hξ, Units.smul_def] using hC (w ^ n)
+
+/-- In a representation bounded at `ι` there is no Jordan block of size two: if `ρ(w) v = α v + u`
+and `ρ(w) u = α u`, then `u = 0`. Otherwise the coefficients of `ρ(w ^ n) v` would grow like `n`. -/
+private theorem IsIotaBounded.eq_zero_of_apply_eq_smul_add (h : ρ.IsIotaBounded ι) {w : W} {α : E}
+    {v u : V} (hv : ρ w v = α • v + u) (hu : ρ w u = α • u) : u = 0 := by
+  by_contra hu0
+  have hα := h.norm_eq_one_of_hasEigenvalue
+    (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hu, hu0⟩)
+  obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one E hu0
+  obtain ⟨C, hC⟩ := isIotaBounded_iff.mp h ξ v
+  have key (n : ℕ) : α • ρ (w ^ n) v = α ^ (n + 1) • v + (n * α ^ n) • u := by
+    have hun (n : ℕ) : ρ (w ^ n) u = α ^ n • u := by
+      induction n with
+      | zero => simp
+      | succ n ih => 
+        rw [pow_succ', map_mul, mul_apply_eq_comp, ih, map_smul, hu, smul_smul, pow_succ]
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, map_mul, mul_apply_eq_comp, hv, map_add, map_smul, smul_add, ih, hun]
+      push_cast
+      module
+  obtain ⟨n, hn⟩ := exists_nat_gt (C + ‖ι (ξ v)‖)
+  have hn' := congr_arg (fun x ↦ ι (ξ x)) (key n)
+  simp only [map_smul, map_add, smul_eq_mul, map_mul, map_pow, hξ, mul_one, map_natCast] at hn'
+  have hle : (n : ℝ) ≤ C + ‖ι (ξ v)‖ := by
+    calc (n : ℝ) = ‖(n : ℂ) * ι α ^ n‖ := by simp [hα]
+      _ = ‖ι α * ι (ξ (ρ (w ^ n) v)) - ι α ^ (n + 1) * ι (ξ v)‖ := by
+        rw [map_pow, hn', add_sub_cancel_left]
+      _ ≤ _ := (norm_sub_le _ _).trans (by simpa [hα] using hC (w ^ n))
+  exact absurd hle hn.not_ge
+
+/-- The generalized eigenspaces of the elements of a group in a representation bounded at `ι` are
+eigenspaces. -/
+theorem IsIotaBounded.maxGenEigenspace_eq_eigenspace (h : ρ.IsIotaBounded ι) (w : W) (α : E) :
+    Module.End.maxGenEigenspace (ρ w) α = Module.End.eigenspace (ρ w) α := by
+  refine le_antisymm (fun v hv ↦ ?_) (Module.End.genEigenspace_le_maximal _ _ 1)
+  obtain ⟨m, hm⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hv
+  rw [Module.End.eigenspace_def, LinearMap.mem_ker]
+  clear hv
+  induction m generalizing v with
+  | zero => simp [show v = 0 by simpa using hm]
+  | succ m ih =>
+    have hu := ih (v := (ρ w - α • 1) v) (by rwa [pow_succ] at hm)
+    exact h.eq_zero_of_apply_eq_smul_add (w := w) (v := v) (α := α) (by simp)
+      (by simpa only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
+        sub_eq_zero] using hu)
+
+/-- **Boundedness implies semisimplicity.** Over an algebraically closed field, every element of a
+group acts semisimply in a finite-dimensional representation bounded at `ι`. -/
+theorem IsIotaBounded.isSemisimple [IsAlgClosed E] [FiniteDimensional E V]
+    (h : ρ.IsIotaBounded ι) (w : W) : Module.End.IsSemisimple (ρ w) := by
+  refine TauCeti.isSemisimple_of_iSup_eigenspace_eq_top ?_
+  simp only [← h.maxGenEigenspace_eq_eigenspace w]
+  exact Module.End.iSup_maxGenEigenspace_eq_top _
 
 /-- Let the image under `ρ` of the kernel of `d` be finite, and let `d x` generate the image of `d`.
 If `V` is spanned by eigenvectors of `ρ(x)` whose eigenvalues have absolute value `1` at `ι`, then
