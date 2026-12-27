@@ -56,6 +56,8 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   product of two endomorphisms.
 * `ContinuousLinearMap.det_fst_prod_smul_snd`: the map `(x, y) ↦ (x, c • y)` on `M × M'` has
   determinant `c ^ finrank R M'`.
+* `ContinuousLinearMap.abs_det_neg`, `ContinuousLinearMap.abs_det_sub_comm`: the absolute value of
+  the determinant does not change under negation, so `|det (f - g)| = |det (g - f)|`.
 * `ContinuousLinearMap.det_conj`: conjugating by a continuous linear equivalence preserves the
   determinant.
 * `ContinuousLinearMap.det_one_sub_comp_comm`: Sylvester's identity
@@ -91,6 +93,8 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   determinants if one of them is positive; for instance the Jacobian determinants of a continuous
   path of diffeomorphisms starting at the identity are positive.
 * `ContinuousLinearEquiv.det_symm_comp_mul_det_symm_comp`: relative determinants multiply.
+* `ContinuousLinearEquiv.det_mul_det_symm_comp`: `det T * det (T⁻¹ ∘ S) = det S` for a continuous
+  linear automorphism `T`.
 * `ContinuousLinearEquiv.det_symm_comp_comp_comp`: composing with endomorphisms on either side
   multiplies the relative determinant by their determinants.
 * `ContinuousLinearEquiv.sum_cofactor_comp_apply_single`: the cofactor contraction identity.
@@ -127,6 +131,21 @@ theorem det_mul (f g : M →L[R] M) : (f * g).det = f.det * g.det :=
 theorem det_smul [ContinuousConstSMul R M] [Module.Free R M] (c : R) (f : M →L[R] M) :
     (c • f).det = c ^ Module.finrank R M * f.det :=
   LinearMap.det_smul c (f : M →ₗ[R] M)
+
+/-- Negation does not change the absolute value of the determinant. -/
+@[simp]
+theorem abs_det_neg {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace M] [AddCommGroup M] [Module R M] [Module.Free R M] [IsTopologicalAddGroup M]
+    (f : M →L[R] M) : |(-f).det| = |f.det| := by
+  have h : (-f).det = (-1) ^ Module.finrank R M * f.det := by
+    simpa [det] using LinearMap.det_smul (-1 : R) (f : M →ₗ[R] M)
+  rw [h, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+
+/-- The absolute value of the determinant of a difference is symmetric in the two maps. -/
+theorem abs_det_sub_comm {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace M] [AddCommGroup M] [Module R M] [Module.Free R M] [IsTopologicalAddGroup M]
+    (f g : M →L[R] M) : |(f - g).det| = |(g - f).det| := by
+  rw [← neg_sub, abs_det_neg]
 
 /-- The determinant of a coordinatewise continuous linear endomorphism of a finite dependent
 product of finite free modules is the product of the component determinants. -/
@@ -369,6 +388,13 @@ theorem det_symm_comp_mul_det_symm_comp (T U : M ≃L[R] N) (S : M →L[R] N) :
       U.coe_comp_coe_symm, ContinuousLinearMap.id_comp]
   rw [← h]
   simp only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp]
+
+/-- The determinant of an endomorphism `S` is that of an automorphism `T` times the determinant of
+`S` relative to `T`. -/
+theorem det_mul_det_symm_comp (T : M ≃L[R] M) (S : M →L[R] M) :
+    (T : M →L[R] M).det * ((T.symm : M →L[R] M).comp S).det = S.det := by
+  rw [← ContinuousLinearMap.det_comp, ← ContinuousLinearMap.comp_assoc, T.coe_comp_coe_symm,
+    ContinuousLinearMap.id_comp]
 
 /-- The determinant of `S : M → N` relative to `T : M ≃L[R] N` is multiplicative under composition
 with endomorphisms on either side: for `A : M →L[R] M` and `B : N →L[R] N`, the determinant of

@@ -10,7 +10,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
-import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
+import TauCeti.MeasureTheory.Measure.Disintegration.Weighted
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Probability.Independence.Integration
 
@@ -43,110 +43,14 @@ the Kac–Rice formula at a fixed level, where a statement for almost every leve
 public section
 
 open Function MeasureTheory ProbabilityTheory
-open scoped CompactlySupported ENNReal NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
-variable {Ω 𝓧 E F : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝓧]
+variable {Ω 𝓧 E F : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝓧] [MeasurableSpace F]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E]
 
-/-- Bounded weights `W u`, measurable in `ω` and continuous in `u`. -/
-private structure IsWeight (P : Measure Ω) (W : E → Ω → ℝ≥0∞) (C : ℝ≥0∞) : Prop where
-  ne_top : C ≠ ∞
-  aemeasurable (u : E) : AEMeasurable (W u) P
-  le (u : E) (ω : Ω) : W u ω ≤ C
-  continuous (ω : Ω) : Continuous (W · ω)
-
-section Fiber
-
-variable [NormedAddCommGroup F] [MeasurableSpace F] {P : Measure Ω} {W : E → Ω → ℝ≥0∞}
-  {Φ : E → Ω → F} {C : ℝ≥0∞}
-
-/-- The image of `W u • P` under `Φ u`, on the fibre `{u} × F` of `E × F`. -/
-private noncomputable def fiberMeasure (P : Measure Ω) (W : E → Ω → ℝ≥0∞) (Φ : E → Ω → F) (u : E) :
-    Measure (E × F) :=
-  (P.withDensity (W u)).map fun ω ↦ (u, Φ u ω)
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] in
-private theorem lintegral_fiberMeasure (hW : IsWeight P W C) (hΦ : ∀ u, AEMeasurable (Φ u) P)
-    (u : E) {H : E × F → ℝ≥0∞} (hH : Measurable H) :
-    ∫⁻ z, H z ∂fiberMeasure P W Φ u = ∫⁻ ω, W u ω * H (u, Φ u ω) ∂P := by
-  have h : AEMeasurable (fun ω ↦ (u, Φ u ω)) P := aemeasurable_const.prodMk (hΦ u)
-  rw [fiberMeasure,
-    lintegral_map' hH.aemeasurable (h.mono_ac (withDensity_absolutelyContinuous _ _))]
-  exact lintegral_withDensity_eq_lintegral_mul₀ (hW.aemeasurable u) (hH.comp_aemeasurable h)
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] in
-private theorem isFiniteMeasure_fiberMeasure [IsFiniteMeasure P] (hW : IsWeight P W C) (u : E) :
-    IsFiniteMeasure (fiberMeasure P W Φ u) := by
-  have : IsFiniteMeasure (P.withDensity (W u)) := isFiniteMeasure_withDensity
-    ((lintegral_mono (hW.le u)).trans_lt
-      (by simpa using ENNReal.mul_lt_top hW.ne_top.lt_top (measure_lt_top P _))).ne
-  unfold fiberMeasure
-  infer_instance
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem continuous_lintegral_fiberMeasure [SecondCountableTopology E] [BorelSpace F]
-    [IsFiniteMeasure P] (hW : IsWeight P W C) (hΦ : ∀ u, AEMeasurable (Φ u) P)
-    (hΦc : ∀ ω, Continuous (Φ · ω)) (f : C_c(E × F, ℝ≥0)) :
-    Continuous fun u ↦ ∫⁻ z, f z ∂fiberMeasure P W Φ u := by
-  have hf : Measurable fun z ↦ (f z : ℝ≥0∞) := f.continuous.measurable.coe_nnreal_ennreal
-  simp only [lintegral_fiberMeasure hW hΦ _ hf]
-  have hb (z : E × F) : (f z : ℝ≥0∞) ≤ nnDist f.toBoundedContinuousFunction 0 :=
-    ENNReal.coe_le_coe.2
-      (BoundedContinuousFunction.NNReal.upper_bound f.toBoundedContinuousFunction z)
-  refine continuous_lintegral_of_dominated
-    (bound := fun _ ↦ C * nnDist f.toBoundedContinuousFunction 0)
-    (fun u ↦ (hW.aemeasurable u).mul (hf.comp_aemeasurable (aemeasurable_const.prodMk (hΦ u))))
-    (fun u ↦ .of_forall fun ω ↦ mul_le_mul' (hW.le u ω) (hb _))
-    (lintegral_const_lt_top (ENNReal.mul_ne_top hW.ne_top ENNReal.coe_ne_top)).ne
-    (.of_forall fun ω ↦ ?_)
-  refine continuous_iff_continuousAt.2 fun u ↦ ENNReal.Tendsto.mul ((hW.continuous ω).tendsto u)
-    (.inr ENNReal.coe_ne_top) ?_ (.inr ((hW.le u ω).trans_lt hW.ne_top.lt_top).ne)
-  exact (ENNReal.continuous_coe.comp
-    (f.continuous.comp (continuous_id.prodMk (hΦc ω)))).tendsto u
-
-/-- Two continuous families of weighted laws which disintegrate the same measure on `E × F` agree
-at every point. -/
-private theorem lintegral_mul_comp_eq_of_disintegration [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    [BorelSpace F] [IsFiniteMeasure P] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : Measure (E × F)}
-    {W' : E → Ω → ℝ≥0∞} {Φ' : E → Ω → F} {C' : ℝ≥0∞} (hW : IsWeight P W C)
-    (hW' : IsWeight P W' C') (hΦ : ∀ u, AEMeasurable (Φ u) P) (hΦ' : ∀ u, AEMeasurable (Φ' u) P)
-    (hΦc : ∀ ω, Continuous (Φ · ω)) (hΦc' : ∀ ω, Continuous (Φ' · ω))
-    (hρ : ∀ H : E × F → ℝ≥0∞, Measurable H →
-      ∫⁻ z, H z ∂ρ = ∫⁻ u, ∫⁻ ω, W u ω * H (u, Φ u ω) ∂P ∂μ)
-    (hρ' : ∀ H : E × F → ℝ≥0∞, Measurable H →
-      ∫⁻ z, H z ∂ρ = ∫⁻ u, ∫⁻ ω, W' u ω * H (u, Φ' u ω) ∂P ∂μ)
-    (u : E) {h : F → ℝ≥0∞} (hh : Measurable h) :
-    ∫⁻ ω, W u ω * h (Φ u ω) ∂P = ∫⁻ ω, W' u ω * h (Φ' u ω) ∂P := by
-  have := FiniteDimensional.proper ℝ E
-  have := FiniteDimensional.proper ℝ F
-  have := isFiniteMeasure_fiberMeasure (Φ := Φ) hW
-  have := isFiniteMeasure_fiberMeasure (Φ := Φ') hW'
-  have key : fiberMeasure P W Φ = fiberMeasure P W' Φ' := by
-    refine eq_of_continuous_lintegral_of_disintegration (μ := ρ) (ν := μ) (π := Prod.fst)
-      (continuous_lintegral_fiberMeasure hW hΦ hΦc)
-      (continuous_lintegral_fiberMeasure hW' hΦ' hΦc') (fun H hH ↦ ?_) fun H hH ↦ ?_
-    · have hH' : Measurable fun z : E × F ↦ H (z.1, z) := by fun_prop
-      rw [hρ _ hH']
-      refine lintegral_congr fun u ↦ ?_
-      exact (lintegral_fiberMeasure hW hΦ u (H := fun z ↦ H (u, z)) (by fun_prop)).symm
-    · have hH' : Measurable fun z : E × F ↦ H (z.1, z) := by fun_prop
-      rw [hρ' _ hH']
-      refine lintegral_congr fun u ↦ ?_
-      exact (lintegral_fiberMeasure hW' hΦ' u (H := fun z ↦ H (u, z)) (by fun_prop)).symm
-  rw [← lintegral_fiberMeasure hW hΦ u (H := fun z ↦ h z.2) (by fun_prop), key,
-    lintegral_fiberMeasure hW' hΦ' u (H := fun z ↦ h z.2) (by fun_prop)]
-
-end Fiber
-
-section Families
-
-variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
-  [BorelSpace F]
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
 /-- The joint law of `U` and `D = Ψ U V`, when `a U = ξ + y V` for `ξ` of density `p`
 independent of `V`: given `V`, the vector `U` has density `u ↦ |det a| p(a u - y V)`, so
 `E[H(U, D)] = ∫ E[|det a| p(a u - y V) H(u, Ψ u V)] dμ(u)`. -/
@@ -198,8 +102,9 @@ density `p` and be independent of `V`, let `a U = ξ + y V` for a linear automor
 every measurable `h ≥ 0`,
 `E[|det a| p(a u - y V) h(Ψ u V)] = q(u) E[h(D - R U + R u)]`.
 Both sides are the density of `U` at `u` times the conditional mean of `h D` given `U = u`. -/
-theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral {P : Measure Ω} [IsFiniteMeasure P]
-    {μ : Measure E} [μ.IsAddHaarMeasure] {ξ U : Ω → E} {V : Ω → 𝓧} {D : Ω → F}
+theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral [NormedAddCommGroup F] [ProperSpace F]
+    [BorelSpace F] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {ξ U : Ω → E} {V : Ω → 𝓧} {D : Ω → F}
     (hV : AEMeasurable V P) {p : E → ℝ≥0∞} (hp : Continuous p) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (hpC : ∀ x, p x ≤ C) (hξ : HasLaw ξ (μ.withDensity p) P) (hind : IndepFun V ξ P)
     {a : E ≃L[ℝ] E} {y : 𝓧 → E} (hy : Measurable y) (hU : ∀ᵐ ω ∂P, a (U ω) = ξ ω + y (V ω))
@@ -210,56 +115,50 @@ theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral {P : Measure Ω} [Is
     ∫⁻ ω, ENNReal.ofReal |(a : E →L[ℝ] E).det| * p (a u - y (V ω)) * h (Ψ u (V ω)) ∂P =
       q u * ∫⁻ ω, h (D ω - R (U ω) + R u) ∂P := by
   have := FiniteDimensional.proper ℝ E
-  have := FiniteDimensional.proper ℝ F
   have hΨm : Measurable (uncurry Ψ) := measurable_uncurry_of_continuous_of_measurable hΨc hΨ
   have hDm : AEMeasurable D P := AEMeasurable.congr
     (hΨm.comp_aemeasurable (hUq.aemeasurable.prodMk hV)) (hD.mono fun ω hω ↦ hω.symm)
   have hZ : AEMeasurable (fun ω ↦ D ω - R (U ω)) P :=
     hDm.sub (hR.measurable.comp_aemeasurable hUq.aemeasurable)
-  let W : E → Ω → ℝ≥0∞ := fun u ω ↦ ENNReal.ofReal |(a : E →L[ℝ] E).det| * p (a u - y (V ω))
-  have hW : IsWeight P W (ENNReal.ofReal |(a : E →L[ℝ] E).det| * C) :=
-    { ne_top := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hC
-      aemeasurable u := (hp.measurable.comp_aemeasurable (by fun_prop)).const_mul _
-      le u ω := mul_le_mul_right (hpC _) _
-      continuous ω :=
-        (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp (hp.comp (by fun_prop)) }
+  let c := ENNReal.ofReal |(a : E →L[ℝ] E).det|
+  let W : E → Ω → ℝ≥0∞ := fun u ω ↦ c * p (a u - y (V ω))
+  have hW (u : E) : AEMeasurable (W u) P :=
+    (hp.measurable.comp_aemeasurable (by fun_prop)).const_mul _
+  have hWC (u : E) : ∀ᵐ ω ∂P, W u ω ≤ c * C := .of_forall fun ω ↦ mul_le_mul_right (hpC _) _
+  have hWc : ∀ᵐ ω ∂P, Continuous (W · ω) := .of_forall fun ω ↦
+    (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp (hp.comp (by fun_prop))
+  have hCfin : ∫⁻ _, c * C ∂P ≠ ∞ :=
+    (lintegral_const_lt_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hC)).ne
   have hlevel {H : E × F → ℝ≥0∞} (hH : Measurable H) :=
     lintegral_comp_prodMk_eq_lintegral_abs_det_mul_comp_sub_mul (μ := μ) hV hp.measurable hξ hind hy
       hU hΨm hD hH
   -- The density of `U` is the mean of the weights: the continuous versions agree.
   have hqW : q = fun u ↦ ∫⁻ ω, W u ω ∂P := by
-    have hWcont := continuous_lintegral_of_dominated hW.aemeasurable
-      (fun u ↦ .of_forall (hW.le u)) (lintegral_const_lt_top hW.ne_top).ne
-      (.of_forall hW.continuous)
+    have hWcont := continuous_lintegral_of_dominated hW hWC hCfin hWc
     refine Measure.eq_of_ae_eq (μ := μ) (ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite
       hq.measurable hWcont.measurable fun s hs _ ↦ ?_) hq hWcont
     have h₂ : ∫⁻ ω, s.indicator (1 : E → ℝ≥0∞) (U ω) ∂P = ∫⁻ u in s, q u ∂μ := by
       rw [hUq.lintegral_comp (by fun_prop), lintegral_indicator_one hs, withDensity_apply _ hs]
     rw [← h₂, hlevel (H := fun z ↦ s.indicator 1 z.1) (by fun_prop), ← lintegral_indicator hs]
     refine lintegral_congr fun u ↦ ?_
-    by_cases hu : u ∈ s <;> simp [hu, W]
-  have hq' : IsWeight P (fun u _ ↦ q u) (ENNReal.ofReal |(a : E →L[ℝ] E).det| * C * P Set.univ) :=
-    { ne_top := ENNReal.mul_ne_top hW.ne_top (measure_ne_top P _)
-      aemeasurable u := aemeasurable_const
-      le u _ := by
-        rw [hqW, ← lintegral_const]
-        exact lintegral_mono (hW.le u)
-      continuous _ := hq }
+    by_cases hu : u ∈ s <;> simp [hu, W, c]
+  have hqC (u : E) : q u ≤ ∫⁻ _, c * C ∂P := by
+    rw [hqW]
+    exact lintegral_mono_ae (hWC u)
   have hUD := hUq.aemeasurable.prodMk hDm
   have hconst (u : E) (g : Ω → ℝ≥0∞) : ∫⁻ ω, q u * g ω ∂P = q u * ∫⁻ ω, g ω ∂P :=
-    lintegral_const_mul' _ _ (ne_top_of_le_ne_top hq'.ne_top
-      (hqW ▸ (lintegral_mono (hW.le u)).trans_eq (lintegral_const _)))
+    lintegral_const_mul' _ _ (ne_top_of_le_ne_top hCfin (hqC u))
   rw [← hconst]
-  refine lintegral_mul_comp_eq_of_disintegration (μ := μ) (ρ := P.map fun ω ↦ (U ω, D ω)) hW hq'
-    (Φ := fun u ω ↦ Ψ u (V ω)) (Φ' := fun u ω ↦ D ω - R (U ω) + R u)
-    (fun u ↦ (hΨ u).comp_aemeasurable hV) (fun u ↦ hZ.add_const _) (fun ω ↦ hΨc _)
-    (fun ω ↦ by fun_prop) (fun H hH ↦ ?_) (fun H hH ↦ ?_) u hh
+  refine lintegral_mul_comp_eq_of_disintegration (μ := μ) (ρ := P.map fun ω ↦ (U ω, D ω))
+    (Φ := fun u ω ↦ Ψ u (V ω)) (W' := fun u _ ↦ q u) (Φ' := fun u ω ↦ D ω - R (U ω) + R u)
+    hW hWC hCfin hWc (fun u ↦ (hΨ u).comp_aemeasurable hV) (.of_forall fun ω ↦ hΨc _)
+    (fun u ↦ aemeasurable_const) (fun u ↦ .of_forall fun _ ↦ hqC u)
+    (lintegral_const_lt_top hCfin).ne (.of_forall fun _ ↦ hq) (fun u ↦ hZ.add_const _)
+    (.of_forall fun ω ↦ by fun_prop) (fun H hH ↦ ?_) (fun H hH ↦ ?_) u hh
   · rw [lintegral_map' hH.aemeasurable hUD, hlevel hH]
   · rw [lintegral_map' hH.aemeasurable hUD,
-      hres.lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add hDm hq.measurable hUq
-        hR.measurable hH]
+      hres.lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add hDm
+        hq.measurable.aemeasurable hUq hR.measurable hH]
     simp only [hconst]
-
-end Families
 
 end TauCeti

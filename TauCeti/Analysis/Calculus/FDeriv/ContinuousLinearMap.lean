@@ -44,6 +44,8 @@ affine expression vanish.
   `u`, assuming only continuity of `c`, on seminormed spaces.
 * `TauCeti.hasFDerivAt_pairing`: the derivative of the evaluation pairing `(x, φ) ↦ φ x` of a
   seminormed space with its continuous linear maps, in particular with its continuous dual.
+* `HasFDerivAt.of_clm_apply_eq_const_add`: the derivative of `y` when `c s (u s) = z + y s` near a
+  point, for a varying operator `c` and a constant `z`.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
   `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
@@ -343,6 +345,16 @@ variable {𝕜 E F G F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+
+/-- If a varying continuous linear map `c` applied to a varying vector `u` is `z + y` near `x`, for
+a constant `z`, then the derivative of `y` at `x` is that of `s ↦ c s (u s)`, which is
+`v ↦ c x (Du(x) v) + (Dc(x) v) (u x)`. -/
+theorem _root_.HasFDerivAt.of_clm_apply_eq_const_add {c : E → F →L[𝕜] G}
+    {c' : E →L[𝕜] F →L[𝕜] G} {u : E → F} {u' : E →L[𝕜] F} {y : E → G} {z : G} {x : E}
+    (hc : HasFDerivAt c c' x) (hu : HasFDerivAt u u' x) (h : ∀ᶠ s in 𝓝 x, c s (u s) = z + y s) :
+    HasFDerivAt y ((c x).comp u' + c'.flip (u x)) x := by
+  refine ((hc.clm_apply hu).sub_const z).congr_of_eventuallyEq (h.mono fun s hs ↦ ?_)
+  simp only [hs, add_sub_cancel_left]
 
 /-- The derivative of `y ↦ c y (A y) (B y)` for a field `c` of bilinear maps: the product rule. -/
 theorem fderiv_bilin_apply {c : E → F →L[𝕜] G →L[𝕜] F'} {A : E → F} {B : E → G} {x : E}

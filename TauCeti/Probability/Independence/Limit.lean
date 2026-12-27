@@ -23,6 +23,12 @@ second countability of the target spaces, and without `HasOuterApproxClosed` on 
 particular, it allows future increments of a right-continuous process to remain independent after
 right-continuation of its filtration.
 
+If the limit is taken of measurable functions of a random variable `Y`, no measurability or
+normalisation is needed: the limit is a measurable function of `Y` on the set where the limit
+exists, so whatever is independent of `Y`, jointly with a further random variable `Z` with values in
+any measurable space, is independent of the limit, jointly with `Z`
+(`ProbabilityTheory.IndepFun.prodMk_of_ae_tendsto`).
+
 Mutual independence of a finite family passes to joint limits in distribution
 (`ProbabilityTheory.iIndepFun.of_tendstoInDistribution`), even on varying probability spaces: the
 joint laws are product measures, and a product measure depends continuously on its factors.
@@ -108,6 +114,38 @@ theorem indep_comap_of_ae_tendsto {E : Type*} [TopologicalSpace E] [MeasurableSp
   rw [hcomp, ← MeasurableSpace.comap_comp]
   exact indep_of_indep_of_le_right hpi
     (MeasurableSpace.comap_mono (measurable_pi_apply ()).comap_le)
+
+/-- Let `(Z, Y)` be independent of `X`, and let `D` be the almost sure limit of measurable functions
+`G i Y` of `Y`. Then `(Z, D)` is independent of `X`. The space of values of `Z` is an arbitrary
+measurable space, and neither the random variables nor the measure are restricted. -/
+theorem IndepFun.prodMk_of_ae_tendsto {Ω ι 𝓧 𝓨 𝓩 E : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [MeasurableSpace 𝓧] [MeasurableSpace 𝓨] [MeasurableSpace 𝓩]
+    [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [MeasurableSpace E]
+    [BorelSpace E] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → 𝓧} {Y : Ω → 𝓨}
+    {Z : Ω → 𝓩} {D : Ω → E} {G : ι → 𝓨 → E} (hind : IndepFun (fun ω ↦ (Z ω, Y ω)) X P)
+    (hG : ∀ i, Measurable (G i)) (hlim : ∀ᵐ ω ∂P, Tendsto (fun i ↦ G i (Y ω)) l (𝓝 (D ω))) :
+    IndepFun (fun ω ↦ (Z ω, D ω)) X P := by
+  -- On the set `C` where the limit exists it is a measurable function `L`.
+  let C : Set 𝓨 := {y | ∃ d, Tendsto (G · y) l (𝓝 d)}
+  choose L hL using fun y : C ↦ y.property
+  have hLm : Measurable L := measurable_of_tendsto_metrizable' l
+    (fun i ↦ (hG i).comp measurable_subtypeVal) (tendsto_pi_nhds.2 hL)
+  rw [indepFun_iff_measure_inter_preimage_eq_mul] at hind ⊢
+  intro s t hs ht
+  -- An event of `(Z, L)` is the trace of an event `s'` of `(Z, Y)`.
+  obtain ⟨s', hs', hss'⟩ : MeasurableSet[MeasurableSpace.comap
+      (Prod.map id Subtype.val : 𝓩 × C → 𝓩 × 𝓨) Prod.instMeasurableSpace]
+      (Prod.map id L ⁻¹' s) := by
+    rw [Prod.instMeasurableSpace, MeasurableSpace.comap_prodMap, MeasurableSpace.comap_id]
+    exact (measurable_id.prodMap hLm) hs
+  have hae : (fun ω ↦ (Z ω, D ω)) ⁻¹' s =ᵐ[P] (fun ω ↦ (Z ω, Y ω)) ⁻¹' s' := by
+    filter_upwards [hlim] with ω hω
+    let y : C := ⟨Y ω, D ω, hω⟩
+    have h₁ : (Z ω, Y ω) ∈ s' ↔ (Z ω, L y) ∈ s := Set.ext_iff.1 hss' (Z ω, y)
+    have h₂ : D ω ∈ Prod.mk (Z ω) ⁻¹' s ↔ L y ∈ Prod.mk (Z ω) ⁻¹' s :=
+      (tendsto_nhds_unique_inseparable hω (hL y)).mem_measurableSet_iff (measurable_prodMk_left hs)
+    exact h₂.trans h₁.symm
+  rw [measure_congr hae, measure_congr (hae.inter .rfl), hind s' t hs' ht]
 
 /-- **Independence passes to limits in distribution.** If the finite families `(X i k)_k` of
 independent random variables converge jointly in distribution to `(Y k)_k`, then the `Y k` are

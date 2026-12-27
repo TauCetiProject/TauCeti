@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Independence.PointwiseConditioning
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Probability.Independence.FDeriv
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -70,28 +69,6 @@ variable {Ω E K : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E → E →L[ℝ] E} {X Y : E → Ω → E}
   {ξ : Ω → E} {t : E}
 
-/-- The derivatives in the frame `A`: if `A s (x s) = z + y s` near `t`, then
-`Dy(t) = A(t) Dx(t) + DA(t)(x t)`. -/
-private theorem hasFDerivAt_of_apply_eq_add (hA : DifferentiableAt ℝ A t) {x y : E → E} {z : E}
-    (hx : DifferentiableAt ℝ x t) (h : ∀ᶠ s in 𝓝 t, A s (x s) = z + y s) :
-    HasFDerivAt y ((A t).comp (fderiv ℝ x t) + (fderiv ℝ A t).flip (x t)) t := by
-  refine ((hA.hasFDerivAt.clm_apply hx.hasFDerivAt).sub_const z).congr_of_eventuallyEq ?_
-  filter_upwards [h] with s hs
-  rw [hs, add_sub_cancel_left]
-
-/-- For a linear automorphism `a`, `|det a| |det (a⁻¹ (L - M))| = |det (M - L)|`. -/
-private theorem ofReal_abs_det_mul_ofReal_abs_det_symm_comp_sub (a : E ≃L[ℝ] E)
-    (L M : E →L[ℝ] E) :
-    ENNReal.ofReal |(a : E →L[ℝ] E).det| *
-        ENNReal.ofReal |((a.symm : E →L[ℝ] E).comp (L - M)).det| =
-      ENNReal.ofReal |(M - L).det| := by
-  have h : (a : E →L[ℝ] E).det * ((a.symm : E →L[ℝ] E).comp (L - M)).det = (L - M).det := by
-    rw [← ContinuousLinearMap.det_comp, ← ContinuousLinearMap.comp_assoc,
-      ContinuousLinearEquiv.coe_comp_coe_symm, ContinuousLinearMap.id_comp]
-  rw [← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul, h, ← neg_sub M L, ← neg_one_smul ℝ (M - L),
-    ContinuousLinearMap.det_smul]
-  simp [abs_mul]
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure] {p q : E → ℝ≥0∞} {C : ℝ≥0∞}
 
@@ -109,8 +86,8 @@ with `W = (DX(t), c ξ + Z) - R (X t) + R u`, which has the conditional law of `
 given `X t = u`. On the left, `-(A t)⁻¹ DF(t)` and `c (F t) + Z` are the derivative of `X` and the
 mark when `F t = ξ`. -/
 theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral [IsFiniteMeasure P]
-    [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K] [MeasurableSpace K]
-    [BorelSpace K] (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
+    [NormedAddCommGroup K] [ProperSpace K] [MeasurableSpace K] [BorelSpace K]
+    (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
     (hXd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t)
     (hAX : ∀ᵐ ω ∂P, ∀ᶠ s in 𝓝 t, A s (X s ω) = ξ ω + Y s ω) {Z : Ω → K} {c : E → K}
     (hc : Continuous c) (hV : AEMeasurable (fun ω ↦ (Y t ω, fderiv ℝ (Y · ω) t, Z ω)) P)
@@ -134,7 +111,8 @@ theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral [IsFiniteMeasure 
     ((a.symm : E →L[ℝ] E).comp (v.2.1 - B x), c (a x - v.1) + v.2.2)
   have hΨc : Continuous (uncurry Ψ) := by fun_prop
   have hY : ∀ᵐ ω ∂P, HasFDerivAt (Y · ω) ((A t).comp (fderiv ℝ (X · ω) t) + B (X t ω)) t := by
-    filter_upwards [hXd, hAX] with ω h₁ h₂ using hasFDerivAt_of_apply_eq_add hA h₁ h₂
+    filter_upwards [hXd, hAX] with ω h₁ h₂
+    exact hA.hasFDerivAt.of_clm_apply_eq_const_add h₁.hasFDerivAt h₂
   have hD : ∀ᵐ ω ∂P, (fderiv ℝ (X · ω) t, c (ξ ω) + Z ω) =
       Ψ (X t ω) (Y t ω, fderiv ℝ (Y · ω) t, Z ω) := by
     filter_upwards [hY, hAX] with ω h₁ h₂
@@ -161,7 +139,12 @@ theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral [IsFiniteMeasure 
   have hΨ₁ : -((A t)⁻¹ʳ.comp (fderiv ℝ (fun s ↦ A s u - Y s ω) t)) =
       (a.symm : E →L[ℝ] E).comp (fderiv ℝ (Y · ω) t - B u) := by
     rw [hF, hainv, ← ContinuousLinearMap.comp_neg, neg_sub]
-  rw [hΨ₁, hF, ← ofReal_abs_det_mul_ofReal_abs_det_symm_comp_sub a, hax]
+  have hdet : ENNReal.ofReal |(B u - fderiv ℝ (Y · ω) t).det| =
+      ENNReal.ofReal |(a : E →L[ℝ] E).det| *
+        ENNReal.ofReal |((a.symm : E →L[ℝ] E).comp (fderiv ℝ (Y · ω) t - B u)).det| := by
+    rw [ContinuousLinearMap.abs_det_sub_comm, ← a.det_mul_det_symm_comp, abs_mul,
+      ENNReal.ofReal_mul (abs_nonneg _)]
+  rw [hΨ₁, hF, hdet, hax]
   simp only [Ψ]
   ring
 
@@ -169,9 +152,9 @@ theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral [IsFiniteMeasure 
 This is `lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral` with the independence of `ξ` and
 `(Y t, DY(t), Z)` derived from that of `ξ` and `Z` together with the values of `Y` on a
 neighbourhood `V` of `t`. -/
-theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral_of_mem_nhds [IsProbabilityMeasure P]
-    [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K] [MeasurableSpace K]
-    [BorelSpace K] (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
+theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral_of_mem_nhds [IsFiniteMeasure P]
+    [NormedAddCommGroup K] [ProperSpace K] [MeasurableSpace K] [BorelSpace K]
+    (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
     (hXd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t)
     (hAX : ∀ᵐ ω ∂P, ∀ᶠ s in 𝓝 t, A s (X s ω) = ξ ω + Y s ω) {Z : Ω → K} {c : E → K}
     (hc : Continuous c) (hZ : AEMeasurable Z P) {V : Set E} (hV : V ∈ 𝓝 t)
@@ -187,13 +170,12 @@ theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral_of_mem_nhds [IsPr
       q u * ∫⁻ ω, (let W := (fderiv ℝ (X · ω) t, c (ξ ω) + Z ω) - R (X t ω) + R u
         ENNReal.ofReal |W.1.det| * h W) ∂P := by
   have := FiniteDimensional.proper ℝ E
-  have := FiniteDimensional.proper ℝ K
   have ht := mem_of_mem_nhds hV
   have hYd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (Y · ω) t := by
     filter_upwards [hXd, hAX] with ω h₁ h₂
-    exact (hasFDerivAt_of_apply_eq_add hA h₁ h₂).differentiableAt
+    exact (hA.hasFDerivAt.of_clm_apply_eq_const_add h₁.hasFDerivAt h₂).differentiableAt
   have hY : IndepFun (fun ω ↦ ((Z ω, Y t ω), fderiv ℝ (Y · ω) t)) ξ P :=
-    IndepFun.prodMk_fderiv hV hYm (hZ.prodMk (hYm t ht)) hξ.aemeasurable hYd
+    IndepFun.prodMk_fderiv hV hYd
       (hind.comp (φ := fun z : K × (V → E) ↦ ((z.1, z.2 ⟨t, ht⟩), z.2)) (by fun_prop) measurable_id)
   have hDY : AEMeasurable (fun ω ↦ fderiv ℝ (Y · ω) t) P :=
     (aestronglyMeasurable_fderiv_of_ae_differentiableAt (f := fun ω s ↦ Y s ω)
@@ -214,8 +196,8 @@ Then, for the field `F s = A s u - Y s`, every level `u` and every measurable `h
 of `X t` at `u` times the mean of `|det W.1| h(W)`, where
 `W = (DX(t), c ξ + Z) - R (X t) + R u`. -/
 theorem lintegral_abs_det_fderiv_mul_multivariateGaussianPDF_mul_eq {ι : Type*} [Fintype ι]
-    [DecidableEq ι] [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K]
-    [MeasurableSpace K] [BorelSpace K]
+    [DecidableEq ι] [NormedAddCommGroup K] [ProperSpace K] [MeasurableSpace K]
+    [BorelSpace K]
     {A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
     {X Y : EuclideanSpace ℝ ι → Ω → EuclideanSpace ℝ ι} {ξ : Ω → EuclideanSpace ℝ ι}
     {t : EuclideanSpace ℝ ι} (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))

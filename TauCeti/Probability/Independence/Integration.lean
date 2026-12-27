@@ -10,7 +10,6 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
-public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Algebra.BigOperators.Finset.ProductWeight
@@ -385,7 +384,7 @@ theorem lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add {Ω α G : Type
     [MeasurableSpace Ω] [MeasurableSpace α] [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
     [MeasurableSub₂ G] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} {U : Ω → α} {D : Ω → G}
     {R : α → G} (hres : IndepFun (fun ω ↦ D ω - R (U ω)) U P) (hD : AEMeasurable D P)
-    {q : α → ℝ≥0∞} (hq : Measurable q) (hU : HasLaw U (μ.withDensity q) P) (hR : Measurable R)
+    {q : α → ℝ≥0∞} (hq : AEMeasurable q μ) (hU : HasLaw U (μ.withDensity q) P) (hR : Measurable R)
     {H : α × G → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ ω, H (U ω, D ω) ∂P = ∫⁻ u, q u * ∫⁻ ω, H (u, D ω - R (U ω) + R u) ∂P ∂μ := by
   have hZ : AEMeasurable (fun ω ↦ D ω - R (U ω)) P :=
@@ -395,7 +394,7 @@ theorem lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add {Ω α G : Type
     _ = ∫⁻ ω, H (U ω, D ω - R (U ω) + R (U ω)) ∂P := by simp only [sub_add_cancel]
     _ = ∫⁻ u, q u * ∫⁻ z, H (u, z + R u) ∂(P.map fun ω ↦ D ω - R (U ω)) ∂μ := by
       rw [hres.symm.lintegral_comp_prodMk_eq_lintegral_lintegral hU.aemeasurable hZ hG, hU.map_eq]
-      exact lintegral_withDensity_eq_lintegral_mul _ hq hG.lintegral_prod_right'
+      exact lintegral_withDensity_eq_lintegral_mul₀ hq hG.lintegral_prod_right'.aemeasurable
     _ = _ := by
       refine lintegral_congr fun u ↦ ?_
       rw [lintegral_map' (f := fun z ↦ H (u, z + R u))

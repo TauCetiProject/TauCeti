@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -26,7 +25,7 @@ not obviously be.
 At a point of differentiability they converge to `Df(x) v`: this is Mathlib's
 `HasFDerivAt.lim_real` composed with `n ↦ n + 1`. On a finite-dimensional space, over any complete
 nontrivially normed field, the difference quotients along the vectors of a basis thus determine
-operators which converge to `Df(x)` in norm.
+operators which converge to `Df(x)`, for functions between topological vector spaces.
 
 Inequalities between functions that vanish at `x` pass to their derivatives at `x` through the
 one-sided quotients `t⁻¹ • (f (x + t • v) - f x)`, `t ↓ 0`. This file records the quadratic case of
@@ -47,12 +46,15 @@ public section
 open Filter
 open scoped NNReal Topology
 
-/-- The derivative of `f` at `x` is the limit in operator norm of the operators whose values on the
-vectors `b i` of a basis are the difference quotients `c n • (f (x + (c n)⁻¹ • b i) - f x)`, for
-scalars `c n` with `‖c n‖ → ∞`. -/
+/-- The derivative of `f` at `x` is the limit, in the topology of bounded convergence (that of the
+operator norm, for normed spaces), of the operators whose values on the vectors `b i` of a basis are
+the difference quotients `c n • (f (x + (c n)⁻¹ • b i) - f x)`, for scalars `c n` with
+`‖c n‖ → ∞`. -/
 theorem HasFDerivAt.tendsto_sum_coord_smulRight_smul_sub {𝕜 E F ι α : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι] {f : E → F}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
+    [FiniteDimensional 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [Fintype ι] {f : E → F}
     {f' : E →L[𝕜] F} {x : E} (hf : HasFDerivAt f f' x) (b : Module.Basis ι 𝕜 E) {c : α → 𝕜}
     {l : Filter α} (hc : Tendsto (fun n ↦ ‖c n‖) l atTop) :
     Tendsto (fun n ↦ ∑ i, (LinearMap.toContinuousLinearMap (b.coord i)).smulRight
