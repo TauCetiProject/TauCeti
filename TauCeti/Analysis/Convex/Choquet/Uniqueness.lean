@@ -88,9 +88,7 @@ theorem _root_.IsCompact.exists_mk_mem_coneOver_forall_apply_eq_integral (hK : I
   · exact ⟨0, by rw [measureReal_zero_apply]; exact zero_mem_coneOver_iff.2 hne, by simp⟩
   obtain ⟨x, hxK, hx⟩ := hK.exists_forall_apply_eq_integral hKc ((μ univ)⁻¹ • μ)
   refine ⟨μ.real univ • x, smul_mk_mem_coneOver hxK measureReal_nonneg, fun φ ↦ ?_⟩
-  have h0 : μ.real univ ≠ 0 := measureReal_univ_ne_zero
-  rw [map_smul, hx φ, integral_smul_measure, ENNReal.toReal_inv, ← measureReal_def, smul_smul,
-    mul_inv_cancel₀ h0, one_smul]
+  rw [map_smul, hx φ, ← average_eq', measure_smul_average]
 
 /-- For a measurable partition of a compact convex set `K` into the fibres of `p`, the integrals of
 the continuous affine functions over the pieces are given by points of the cone over `K`, which add
@@ -110,10 +108,8 @@ private theorem exists_cone_partition [SeparatingDual ℝ V] (hK : IsCompact K) 
         (fun i ↦ hp (measurableSet_singleton i))
         fun _ ↦ (hK.integrable_strongDual μ φ).integrableOn]
     exact Finset.sum_congr rfl fun i _ ↦ huφ i φ
-  · have h := integral_apply_eq_sum_setIntegral_preimage_singleton (μ := μ)
-      (F := fun _ _ ↦ (1 : ℝ)) (fun i ↦ hp (measurableSet_singleton i))
-      fun _ ↦ (integrable_const _).integrableOn
-    simpa [Prod.snd_sum] using h.symm
+  · simpa [Prod.snd_sum] using sum_measureReal_preimage_singleton (μ := μ) Finset.univ
+      fun i _ ↦ hp (measurableSet_singleton i)
   · rw [integral_add (hK.integrable_strongDual _ φ) (integrable_const c), huφ i φ,
       integral_const, smul_eq_mul, mul_comm]
 
