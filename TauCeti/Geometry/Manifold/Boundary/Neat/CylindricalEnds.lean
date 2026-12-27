@@ -173,14 +173,10 @@ cylinder over the image of `∂f`. -/
 theorem range_collarExtensionMap :
     range hf.collarExtensionMap = CollarExtension.inl '' range f ∪
       CollarExtension.inr '' (range (hf.mapsTo_boundary.restrict f _ _) ×ˢ univ) := by
-  refine Subset.antisymm ?_ ?_
-  · rintro _ ⟨z, rfl⟩
-    rcases CollarExtension.exists_inl_eq_or_inr_eq z with ⟨x, rfl⟩ | ⟨p, -, rfl⟩
-    · exact .inl ⟨f x, mem_range_self x, (hf.collarExtensionMap_inl x).symm⟩
-    · exact .inr ⟨_, ⟨mem_range_self p.1, mem_univ _⟩, (hf.collarExtensionMap_inr p).symm⟩
-  · rintro _ (⟨_, ⟨x, rfl⟩, rfl⟩ | ⟨⟨_, t⟩, ⟨⟨x, rfl⟩, -⟩, rfl⟩)
-    · exact ⟨_, hf.collarExtensionMap_inl x⟩
-    · exact ⟨_, hf.collarExtensionMap_inr (x, t)⟩
+  rw [← image_univ, image_of_range_union_range_eq_univ (h := hf.collarExtensionMap)
+    (g₂ := Prod.map (hf.mapsTo_boundary.restrict f _ _) id) (funext hf.collarExtensionMap_inl)
+    (funext hf.collarExtensionMap_inr) CollarExtension.range_inl_union_range_inr, preimage_univ,
+    preimage_univ, image_univ, image_univ, range_prodMap, range_id]
 
 /-- A point of `W` lies in the image of the extension by cylindrical ends exactly when it lies in
 the image of `f`. -/
@@ -217,10 +213,7 @@ theorem isClosed_range_collarExtensionMap_iff :
       ext fun _ ↦ hf.inl_mem_range_collarExtensionMap_iff] at h'
   · -- The image of `∂f` is the part of the image of `f` in `∂W`, since `f ⁻¹' ∂W = ∂S`.
     have hb : range (hf.mapsTo_boundary.restrict f _ _) = Subtype.val ⁻¹' range f := by
-      refine Subset.antisymm (fun _ ⟨x, hx⟩ ↦ ⟨x, congrArg Subtype.val hx⟩) ?_
-      rintro y ⟨x, hx⟩
-      have hxb : x ∈ (𝓡∂ (k + 1)).boundary S := hf.mem_boundary_iff.1 (hx ▸ y.property)
-      exact ⟨⟨x, hxb⟩, Subtype.ext hx⟩
+      rw [MapsTo.range_restrict, hf.image_boundary, Subtype.preimage_coe_inter_self]
     rw [range_collarExtensionMap]
     refine (CollarExtension.isClosedEmbedding_inl.isClosedMap _ h).union
       (CollarExtension.isClosedEmbedding_inr.isClosedMap _ ?_)
@@ -285,8 +278,10 @@ end IsNeatEmbedding
 
 namespace IsCollaredNeatEmbedding
 
-variable [IsManifold (𝓡∂ (k + 1)) ∞ S] [IsManifold (𝓡∂ (n + 1)) ∞ W]
-  {cS : SmoothCollar k ∞ S} {cW : SmoothCollar n ∞ W} {f : S → W}
+section
+
+variable {m m' : ℕ∞ω} [IsManifold (𝓡∂ (k + 1)) m S] [IsManifold (𝓡∂ (n + 1)) m' W]
+  {cS : SmoothCollar k m S} {cW : SmoothCollar n m' W} {f : S → W}
   (hf : IsCollaredNeatEmbedding cS cW f)
 
 /-- **The extension by cylindrical ends in the bicollars.** For a collared neat embedding `f`,
@@ -304,6 +299,12 @@ theorem exists_pos_collarExtensionMap_bicollar_eq :
     simpa only [BoundaryPushout.coe_depthPos, normalRay_coe_apply, max_eq_left h0] using hp
   · rw [cS.bicollar_of_nonpos h0, IsNeatEmbedding.collarExtensionMap_inr,
       cW.bicollar_of_nonpos (p := (_, p.2)) h0]
+
+end
+
+variable [IsManifold (𝓡∂ (k + 1)) ∞ S] [IsManifold (𝓡∂ (n + 1)) ∞ W]
+  {cS : SmoothCollar k ∞ S} {cW : SmoothCollar n ∞ W} {f : S → W}
+  (hf : IsCollaredNeatEmbedding cS cW f)
 
 omit [IsManifold (𝓡∂ (k + 1)) ∞ S] [IsManifold (𝓡∂ (n + 1)) ∞ W] in
 /-- On the interior of `S`, the extension by cylindrical ends is `f` followed by the inclusion of
