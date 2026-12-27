@@ -52,6 +52,8 @@ nontrivially normed field and a normed space.
 * `Submodule.exists_linearMap_comp_subtype_eq_norm_le`: any continuous linear map `φ` from a closed
   subspace `D` into a seminormed space extends to a linear map `ψ` on `E` satisfying
   `‖ψ x‖ ≤ c * ‖φ‖ * ‖x‖` on `D ⊔ G` for any finite-dimensional subspace `G` and `c > 1`.
+* `TauCeti.exists_retraction_norm_le`: a closed embedding `i` has linear retractions that are
+  bounded on `range i ⊔ G`, for all finite-dimensional subspaces `G`, with a common constant.
 * `TauCeti.exists_isTOrthogonalBasis_nat_of_dense_span`: an infinite-dimensional ultrametric
   seminormed space of countable type over any complete normed field has a `t`-orthogonal basis
   indexed by `ℕ`; in a seminormed space that is not `T0Space`, the family may repeat a nonzero
@@ -359,6 +361,33 @@ theorem _root_.Submodule.exists_linearMap_comp_subtype_eq_norm_le
       _ = ‖φ‖ * ‖p ⟨x, hxE'⟩‖ := by rw [hnorm_e]
       _ ≤ ‖φ‖ * (c * ‖x‖) := mul_le_mul_of_nonneg_left hpx (norm_nonneg φ)
       _ = c * ‖φ‖ * ‖x‖ := by ring
+
+/-- For a closed embedding `i : F → E` of normed spaces into an ultrametric one there is a constant
+`C > 0` such that, for each finite-dimensional subspace `G` of `E`, some linear retraction
+`ψ : E → F` of `i` satisfies `‖ψ x‖ ≤ C * ‖x‖` for all `x ∈ range i ⊔ G`. The retraction depends on
+`G`, and it need not be bounded on `E`. -/
+theorem exists_retraction_norm_le {F : Type*} [NormedAddCommGroup F] [NormedSpace K F]
+    {i : F →L[K] E} (hi : Topology.IsClosedEmbedding i) :
+    ∃ C : ℝ, 0 < C ∧ ∀ G : Submodule K E, FiniteDimensional K G →
+      ∃ ψ : E →ₗ[K] F, ψ ∘ₗ (i : F →ₗ[K] E) = .id ∧
+        ∀ x ∈ LinearMap.range (i : F →ₗ[K] E) ⊔ G, ‖ψ x‖ ≤ C * ‖x‖ := by
+  obtain ⟨c, hc⟩ := i.antilipschitz_of_isEmbedding hi.isEmbedding
+  let e := LinearEquiv.ofInjective (i : F →ₗ[K] E) hi.injective
+  let φ : LinearMap.range (i : F →ₗ[K] E) →L[K] F :=
+    e.symm.toLinearMap.mkContinuous c fun y ↦ by
+      obtain ⟨v, rfl⟩ := e.surjective y
+      simpa [e] using i.bound_of_antilipschitz hc v
+  have hD : IsClosed (LinearMap.range (i : F →ₗ[K] E) : Set E) := by
+    rw [LinearMap.coe_range]
+    exact hi.isClosed_range
+  refine ⟨2 * ‖φ‖ + 1, by positivity, fun G _ ↦ ?_⟩
+  obtain ⟨ψ, hψ, hb⟩ :=
+    Submodule.exists_linearMap_comp_subtype_eq_norm_le _ G hD φ one_lt_two
+  refine ⟨ψ, LinearMap.ext fun v ↦ ?_, fun x hx ↦ (hb x hx).trans ?_⟩
+  · calc ψ (i v) = φ (e v) := DFunLike.congr_fun hψ (e v)
+      _ = v := by simp [φ]
+  · gcongr
+    linarith
 
 end NontriviallyNormed
 

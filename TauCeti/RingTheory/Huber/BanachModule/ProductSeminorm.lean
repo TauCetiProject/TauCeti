@@ -58,6 +58,9 @@ to `CompletedTensor A V W` and the resulting definite completed product norm are
   universal bound for `productSeminorm`.
 * `TauCeti.Huber.BanachModule.productSeminorm_eq_norm_lid` and `productSeminorm_eq_norm_rid`:
   compatibility with the algebraic unit maps `A ⊗[A] W ≃ W` and `W ⊗[A] A ≃ W`.
+* `TauCeti.Huber.BanachModule.exists_productSeminorm_le_mul_tensorProduct_map`: a closed embedding
+  `V → V'` into an ultrametric space over a complete nontrivially normed field bounds the product
+  seminorm on `V ⊗ W` by a multiple of the one on `V' ⊗ W`.
 * `TauCeti.Huber.hasBasis_banachTensorTopology_of_norm_smul_le` and
   `TauCeti.Huber.hasBasis_banachTensorTopology`: positive-radius balls of `productSeminorm` form a
   neighbourhood basis of `0` in `banachTensorTopology A V W` over a Tate seminormed ring.
@@ -784,6 +787,42 @@ theorem productSeminorm_eq_zero_iff {u : V ⊗[L] W} :
   simp [← hu₀_map, u₀, hz0]
 
 end CompleteField
+
+section ClosedEmbedding
+
+variable {L V V' W : Type*} [NontriviallyNormedField L] [CompleteSpace L]
+  [NormedAddCommGroup V] [NormedSpace L V]
+  [NormedAddCommGroup V'] [NormedSpace L V'] [IsUltrametricDist V']
+  [SeminormedAddCommGroup W] [NormedSpace L W]
+
+/-- For a closed embedding `i : V → V'` into an ultrametric space, the product seminorm on `V ⊗ W`
+is bounded by a multiple of the product seminorm on `V' ⊗ W`. -/
+theorem exists_productSeminorm_le_mul_tensorProduct_map {i : V →L[L] V'}
+    (hi : Topology.IsClosedEmbedding i) :
+    ∃ C : ℝ, 0 < C ∧ ∀ u : V ⊗[L] W, productSeminorm L V W u ≤
+      C * productSeminorm L V' W (TensorProduct.map (i : V →ₗ[L] V') (.id : W →ₗ[L] W) u) := by
+  obtain ⟨C, hC, hψ⟩ := exists_retraction_norm_le hi
+  refine ⟨C, hC, fun u ↦ ?_⟩
+  by_contra! h
+  obtain ⟨n, v, w, hu, hlt⟩ := productSeminorm_lt_iff.1 ((lt_div_iff₀' hC).2 h)
+  obtain ⟨ψ, hψi, hb⟩ :=
+    hψ (Submodule.span L (Set.range v)) (.span_of_finite L (Set.finite_range v))
+  have hu' : ∑ j, ψ (v j) ⊗ₜ[L] w j = u := by
+    have := congrArg (TensorProduct.map ψ (.id : W →ₗ[L] W)) hu
+    rwa [← LinearMap.comp_apply, ← TensorProduct.map_comp, hψi, LinearMap.id_comp,
+      TensorProduct.map_id, LinearMap.id_apply, map_sum] at this
+  refine ((lt_div_iff₀' hC).1 hlt).not_ge ?_
+  conv_lhs => rw [← hu']
+  refine productSeminorm_sum_tmul_le_of_le _ _ _ (by positivity) fun j hj ↦ ?_
+  calc ‖ψ (v j)‖ * ‖w j‖ ≤ C * ‖v j‖ * ‖w j‖ := by
+        gcongr
+        exact hb _ (Submodule.mem_sup_right (Submodule.subset_span (Set.mem_range_self j)))
+    _ = C * (‖v j‖₊ * ‖w j‖₊ : ℝ≥0) := by simp [mul_assoc]
+    _ ≤ _ := by
+        gcongr
+        exact Finset.le_sup (f := fun j ↦ ‖v j‖₊ * ‖w j‖₊) hj
+
+end ClosedEmbedding
 
 end BanachModule
 
