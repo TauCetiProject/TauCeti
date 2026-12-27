@@ -90,7 +90,9 @@ def isLimitFanDirectSubspaceCochainComplex :
   -- is the pullback along it followed by the coefficient comparison.
   simp only [Cone.postcompose_obj_π, NatTrans.comp_app, Fan.mk_π_app, e, Discrete.natIso_hom_app,
     Iso.refl_hom, Category.id_comp]
-  exact (directSubspaceCochainComplexMap_def (sigmaι P i.as) L).symm
+  rw [directSubspaceCochainComplexMap_def, cochainComplexPullbackMap_def]
+  -- The map of the inverse comparison is the hom of the mapped symmetric isomorphism.
+  rfl
 
 /-- **Additivity of relative cochains with values in a local system.** The relative cochains of a
 disjoint union of pairs with values in `L` are the product of the relative cochains of the

@@ -81,6 +81,8 @@ lemma π_cokernelOfLEMkIso_hom {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] 
     cokernel.π _ ≫ (cokernelOfLEMkIso i j f hf hg).hom = (underlyingIso j).hom ≫ g :=
   by
     rw [cokernelOfLEMkIso, CokernelCofork.mapIsoOfIsColimit_hom]
+    -- The right component of (ofLEMkArrowIso i j f hf).hom reduces to (underlyingIso j).hom.
+    -- The two ofπ projections reduce to cokernel.π _ and g.
     exact CokernelCofork.π_mapOfIsColimit (CokernelCofork.ofπ g w) (cokernelIsCokernel _)
       (ofLEMkArrowIso i j f hf).hom
 

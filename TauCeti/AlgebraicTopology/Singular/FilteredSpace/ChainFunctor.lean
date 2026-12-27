@@ -15,6 +15,7 @@ public import TauCeti.Topology.Category.TopPair
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The spectral sequence of a filtered space for a chain functor
@@ -511,13 +512,8 @@ lemma factors_chainFiltration (q : ℤ) :
     (chainFiltration G X' q).Factors
       ((chainFiltration F X q).arrow ≫
         extendMap (F.map g ≫ α.app Y') ComplexShape.embeddingDownNat) :=
-  (Subobject.mk_factors_iff _ _).2
-    ⟨(chainFiltrationIso F X q).hom ≫
-      extendMap (F.map (TopPair.Hom.snd (TopPair.ofSubsetMap g (hg q))) ≫ α.app _)
-        ComplexShape.embeddingDownNat,
-    (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (chainFiltrationι_comp_extendMap α g hg q).symm).trans
-        (chainFiltrationIso_hom_comp_chainFiltrationι_assoc _ X q _)⟩
+  Subobject.factors_mk_of_comm
+    (chainFiltrationι_comp_extendMap α g hg q)
 
 include g hg in
 /-- **The morphism of filtrations of chains induced by a map of filtered spaces.** A natural

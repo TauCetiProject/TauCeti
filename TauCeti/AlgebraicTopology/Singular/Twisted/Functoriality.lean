@@ -75,14 +75,7 @@ lemma subspaceSystemPullbackIso_hom_app (x : FundamentalGroupoid P.snd) :
     (subspaceSystemPullbackIso f L).hom.app x =
       eqToHom (Functor.congr_obj (congrArg (fun g : P.snd ⟶ Q.fst ↦
         (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f).symm) x) := by
-  simp only [subspaceSystemPullbackIso, LocalCoefficientSystem.pullbackSquareIso_def,
-    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-    eqToIso.hom, eqToHom_app, Iso.app_hom, Iso.app_inv,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_inv_app_app]
-  -- The identities are stated on composites of whiskered functors, which match the `eqToHom`
-  -- only up to unfolding.
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  exact LocalCoefficientSystem.pullbackSquareIso_hom_app (Hom.w f) L x
 
 /-- On every fibre, the inverse of the comparison `TopPair.subspaceSystemPullbackIso` is the
 identification of the fibres of `L` over the two equal images of a point. -/
@@ -91,14 +84,7 @@ lemma subspaceSystemPullbackIso_inv_app (x : FundamentalGroupoid P.snd) :
     (subspaceSystemPullbackIso f L).inv.app x =
       eqToHom (Functor.congr_obj (congrArg (fun g : P.snd ⟶ Q.fst ↦
         (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f)) x) := by
-  simp only [subspaceSystemPullbackIso, LocalCoefficientSystem.pullbackSquareIso_def,
-    Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
-    eqToIso.inv, eqToHom_app, Iso.app_hom, Iso.app_inv,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_inv_app_app]
-  -- The identities are stated on composites of whiskered functors, which match the `eqToHom`
-  -- only up to unfolding.
-  exact (Category.comp_id _).trans (Category.id_comp _)
+  exact LocalCoefficientSystem.pullbackSquareIso_inv_app (Hom.w f) L x
 
 /-- The map on twisted chains of the subspaces induced by a map of pairs.  Its source is first
 identified with the pullback of the target subspace system. -/

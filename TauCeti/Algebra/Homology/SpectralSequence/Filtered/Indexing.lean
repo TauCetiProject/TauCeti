@@ -409,7 +409,6 @@ lemma decreasingFiltrationSpectralSequenceMap_comp_eq_id (f : K ⟶ L) (g : L �
 variable (hF hG) in
 /-- An isomorphism preserving the decreasing filtrations in both directions identifies their
 spectral sequences. -/
-@[expose, simps]
 noncomputable def decreasingFiltrationSpectralSequenceIso (e : K ≅ L)
     (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
     (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
@@ -418,6 +417,22 @@ noncomputable def decreasingFiltrationSpectralSequenceIso (e : K ≅ L)
   inv := decreasingFiltrationSpectralSequenceMap hG hF e.inv h'
   hom_inv_id := decreasingFiltrationSpectralSequenceMap_comp_eq_id _ _ h h' e.hom_inv_id
   inv_hom_id := decreasingFiltrationSpectralSequenceMap_comp_eq_id _ _ h' h e.inv_hom_id
+
+variable (hF hG) in
+@[simp]
+lemma decreasingFiltrationSpectralSequenceIso_hom (e : K ≅ L)
+    (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
+    (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
+    (decreasingFiltrationSpectralSequenceIso hF hG e h h').hom =
+      decreasingFiltrationSpectralSequenceMap hF hG e.hom h := (rfl)
+
+variable (hF hG) in
+@[simp]
+lemma decreasingFiltrationSpectralSequenceIso_inv (e : K ≅ L)
+    (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
+    (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
+    (decreasingFiltrationSpectralSequenceIso hF hG e h h').inv =
+      decreasingFiltrationSpectralSequenceMap hG hF e.inv h' := (rfl)
 
 /-- A map of decreasing filtrations inducing quasi-isomorphisms on graded pieces gives an
 isomorphism at every position on every page from the first onwards. -/

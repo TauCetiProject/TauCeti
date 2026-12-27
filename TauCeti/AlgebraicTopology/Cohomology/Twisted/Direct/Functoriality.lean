@@ -82,15 +82,13 @@ restriction to `A` of `f*L`. -/
 def directSubspaceCochainComplexMap :
     (Q.subspaceSystem L).cochainComplex ⟶
       (P.subspaceSystem ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L)).cochainComplex :=
-  cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L) ≫
-    cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).inv
+  cochainComplexPullbackMap (Hom.snd f) (subspaceSystemPullbackIso f L).inv
 
 /-- The pullback of cochains of the subspaces is pullback along `A ⟶ B` followed by the
 identification of the coefficient systems. -/
 lemma directSubspaceCochainComplexMap_def :
     directSubspaceCochainComplexMap f L =
-      cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L) ≫
-        cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).inv := (rfl)
+      cochainComplexPullbackMap (Hom.snd f) (subspaceSystemPullbackIso f L).inv := (rfl)
 
 /-- Restricting to `B` and pulling back along `A ⟶ B` is pulling back along `X ⟶ Y` and
 restricting to `A`. -/
@@ -101,8 +99,7 @@ lemma cochainComplexPullback_comp_directSubspaceCochainComplexMap :
         cochainComplexPullback P.map ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L) := by
   have h := cochainComplexPullback_comp_cochainComplexPullbackMap_pullbackSquareMap
     (Hom.w f) (𝟙 ((pullback (Hom.fst f).hom).obj L))
-  rw [pullbackSquareMap_id, cochainComplexPullbackMap_id_right,
-    cochainComplexPullbackMap_def] at h
+  rw [pullbackSquareMap_id, cochainComplexPullbackMap_id_right] at h
   rw [directSubspaceCochainComplexMap_def, subspaceSystemPullbackIso_def]
   exact h
 
@@ -182,7 +179,8 @@ lemma homologyMap_directSubspaceCochainComplexMap (n : ℕ) :
     HomologicalComplex.homologyMap (directSubspaceCochainComplexMap f L) n =
       cohomologyPullback (Hom.snd f) (Q.subspaceSystem L) n ≫
         cohomologyCoefficientMap (subspaceSystemPullbackIso f L).inv n := by
-  rw [directSubspaceCochainComplexMap_def, HomologicalComplex.homologyMap_comp,
+  rw [directSubspaceCochainComplexMap_def, cochainComplexPullbackMap_def,
+    HomologicalComplex.homologyMap_comp,
     cohomologyPullback_eq, cohomologyCoefficientMap_eq]
 
 /-- The connecting morphism of the long exact sequence of a pair is natural in maps of pairs. -/

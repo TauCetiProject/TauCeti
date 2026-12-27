@@ -161,14 +161,14 @@ lemma mono_toSSetPair_map_ofInclusionMap_inclusion_right :
 
 end ofInclusionMap
 
-section ofInclusionMapRestrict
+section ofInclusionRestrictMap
 
 variable {X Y : TopCat.{w}} (f : X ⟶ Y) {A₁ C₁ : Set X} {A₂ C₂ : Set Y} (h₁ : C₁ ⊆ A₁)
   (h₂ : C₂ ⊆ A₂) (hfA : Set.MapsTo f A₁ A₂) (hfC : Set.MapsTo f C₁ C₂)
 
 /-- On the singular simplicial sets of the subspaces, the map of pairs `(A₁, C₁) ⟶ (A₂, C₂)`
 induced by the restriction of `f` is the map induced by the restriction of `f` to `C₁`. -/
-lemma toSSetPair_map_ofInclusionMap_restrict_left :
+lemma toSSetPair_map_ofInclusionRestrictMap_left :
     (toSSetPair.map (ofInclusionRestrictMap h₁ h₂ f hfC hfA)).left =
       TopCat.toSSet.map (TopCat.ofHom ⟨hfC.restrict, f.hom.continuous.restrict hfC⟩) := by
   rw [toSSetPair_map_left]
@@ -178,7 +178,7 @@ lemma toSSetPair_map_ofInclusionMap_restrict_left :
 
 /-- On the ambient singular simplicial sets, the map of pairs `(A₁, C₁) ⟶ (A₂, C₂)` induced by
 the restriction of `f` is the map induced by that restriction. -/
-lemma toSSetPair_map_ofInclusionMap_restrict_right :
+lemma toSSetPair_map_ofInclusionRestrictMap_right :
     (toSSetPair.map (ofInclusionRestrictMap h₁ h₂ f hfC hfA)).right =
       TopCat.toSSet.map (TopCat.ofHom ⟨hfA.restrict, f.hom.continuous.restrict hfA⟩) := by
   rw [toSSetPair_map_right]
@@ -186,7 +186,7 @@ lemma toSSetPair_map_ofInclusionMap_restrict_right :
   ext x
   exact Subtype.ext (ofInclusionRestrictMap_fst_apply h₁ h₂ f hfC hfA x)
 
-end ofInclusionMapRestrict
+end ofInclusionRestrictMap
 
 variable (C : Type u) [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 

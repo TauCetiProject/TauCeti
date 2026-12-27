@@ -116,7 +116,7 @@ private lemma homology_transition_skeletonCocone (k j : ℕ) :
       (cochainComplexTower (skeletonCocone C) L).obj (Opposite.op j) ↦
         ModuleCat.Hom.hom (HomologicalComplex.homologyMap φ k))
     (cochainComplexTower_map_succ (skeletonCocone C) L j)).trans ?_
-  rw [cohomologyPullback_eq, cohomologyCoefficientMap_eq]
+  rw [cochainComplexPullbackMap_def, cohomologyPullback_eq, cohomologyCoefficientMap_eq]
   exact congrArg ModuleCat.Hom.hom (HomologicalComplex.homologyMap_comp _ _ k)
 
 /-- The transition `Hᵏ(skeletonLT C (j + 1); L) ⟶ Hᵏ(skeletonLT C j; L)` is injective for

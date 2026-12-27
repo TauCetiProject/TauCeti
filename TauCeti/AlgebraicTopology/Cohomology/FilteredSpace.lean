@@ -803,11 +803,9 @@ pulls back along a map `g : Y ⟶ Y'` carrying `X q` into `X' q` to a cochain of
 `X q`. -/
 lemma factors_singularCochainFiltration (q : ℤ) :
     (singularCochainFiltration R k M X q).Factors ((singularCochainFiltration R k M X' q).arrow ≫
-      extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat) := by
-  rw [← singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι, Category.assoc,
-    singularCochainFiltrationι_comp_extendMap_singularCochainComplexMap R k M g hg q,
-    ← Category.assoc]
-  exact Subobject.factors_of_factors_right _ (Subobject.mk_factors_self _)
+      extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat) :=
+  Subobject.factors_mk_of_comm
+    (singularCochainFiltrationι_comp_extendMap_singularCochainComplexMap R k M g hg q)
 
 variable (hX : Monotone X) (hX' : Monotone X') (hX'' : Monotone X'')
 
@@ -1092,10 +1090,10 @@ on `X q`, postcomposed with `φ : M ⟶ M'`, is a cochain with values in `M'` va
 lemma factors_singularCochainFiltration_linearYonedaObjMap (q : ℤ) :
     (singularCochainFiltration R k M' X q).Factors ((singularCochainFiltration R k M X q).arrow ≫
       extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
-        ComplexShape.embeddingUpNat) := by
-  rw [← singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι, Category.assoc,
-    singularCochainFiltrationι_comp_extendMap_linearYonedaObjMap, ← Category.assoc]
-  exact Subobject.factors_of_factors_right _ (Subobject.mk_factors_self _)
+        ComplexShape.embeddingUpNat) :=
+  Subobject.factors_mk_of_comm
+    (singularCochainFiltrationι_comp_extendMap_linearYonedaObjMap
+      (φ := φ) (X := X) (R := R) (k := k) q)
 
 variable (hX : Monotone X)
 

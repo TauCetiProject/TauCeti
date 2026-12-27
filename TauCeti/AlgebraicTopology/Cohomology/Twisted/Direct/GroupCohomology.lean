@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Coefficients
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Trivialization
 public import TauCeti.AlgebraicTopology.Singular.Coinvariants
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Resolution
@@ -94,8 +95,7 @@ trivialization into the constant coefficient system with fibre `A`. -/
 private def pullbackTrivialize :
     (hG.associatedLocalSystem k A).cochainComplex ⟶
       ((constantFunctor E).obj (ModuleCat.of k A)).cochainComplex :=
-  cochainComplexPullback p (hG.associatedLocalSystem k A) ≫
-    cochainComplexCoefficientMap (hG.associatedLocalSystemPullbackIso k A).hom
+  cochainComplexPullbackMap p (hG.associatedLocalSystemPullbackIso k A).hom
 
 /-- Evaluating a pulled-back and trivialized cochain on a simplex `τ` of `E`, typed directly in the
 underlying module `A`. -/
@@ -123,8 +123,7 @@ private lemma pullbackTrivializeAt_apply (n : ℕ)
         (cochainComplexEval (hG.associatedLocalSystem k A) n
           ((_root_.TopCat.toSSet.map p).app _ τ) c) := by
   simp only [pullbackTrivializeAt, LinearMap.coe_mk, pullbackTrivialize,
-    HomologicalComplex.comp_f, ModuleCat.comp_apply, cochainComplexCoefficientMap_eval.{u, u, u},
-    associatedLocalSystemPullbackIso_hom_app, cochainComplexPullback_eval.{u, u, u}]
+    cochainComplexPullbackMap_eval.{u, u, u}, associatedLocalSystemPullbackIso_hom_app]
   -- The fibre of `constantFunctor` is `A` and `⟨(initialVertex τ).as, rfl⟩` is `initialSheet τ` by
   -- definition.
   rfl

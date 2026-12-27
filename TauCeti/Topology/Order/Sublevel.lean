@@ -540,6 +540,7 @@ theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f
 @[simp]
 theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
     sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
+  -- In the dependent restriction, TopCat.ofHom (ContinuousMap.id X) reduces to 𝟙 _ .
   TopPair.ofInclusionRestrictMap_id _
 
 /-- A composite of maps which do not raise values induces the composite of the maps of sublevel
@@ -550,6 +551,7 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
     {a b : β} (hab : a ≤ b) :
     sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
       sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab :=
+  -- TopCat.ofHom (g'.comp g) reduces to TopCat.ofHom g ≫ TopCat.ofHom g'.
   TopPair.ofInclusionRestrictMap_comp _ _ _ (TopCat.ofHom g)
     (fun x hx ↦ (hg x).trans hx) (fun x hx ↦ (hg x).trans hx) (TopCat.ofHom g')
     (fun x hx ↦ (hg' x).trans hx) (fun x hx ↦ (hg' x).trans hx)

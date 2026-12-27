@@ -240,6 +240,50 @@ lemma cohomologyPullback_comp (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, v, w
   simp only [cohomologyPullback, cohomologyCoefficientMap_eq,
     ← HomologicalComplex.homologyMap_comp, cochainComplexPullback_comp]
 
+end TauCeti.LocalCoefficientSystem
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {Y Y' Y'' : TopCat.{v}} (g : Y ⟶ Y') (g' : Y' ⟶ Y'')
+  {K J : LocalCoefficientSystem.{u, v, w} R Y} {L N : LocalCoefficientSystem.{u, v, w} R Y'}
+  {P : LocalCoefficientSystem.{u, v, w} R Y''}
+
+/-- The map `C*(Y'; L) ⟶ C*(Y; K)` of cochains with local coefficients induced by a continuous map
+`g : Y ⟶ Y'` and a morphism of local systems `η : g*L ⟶ K`: pull a cochain back along `g` and apply
+`η` to its values. -/
+def cochainComplexPullbackMap (η : (pullback g.hom).obj L ⟶ K) :
+    L.cochainComplex ⟶ K.cochainComplex :=
+  cochainComplexPullback g L ≫ cochainComplexCoefficientMap η
+
+/-- The map of cochains over `g` and `η` is pullback along `g` followed by the change of
+coefficients along `η`. -/
+lemma cochainComplexPullbackMap_def (η : (pullback g.hom).obj L ⟶ K) :
+    cochainComplexPullbackMap g η = cochainComplexPullback g L ≫ cochainComplexCoefficientMap η :=
+  (rfl)
+
+/-- For the identity of `g*L`, the map of cochains is pullback along `g`. -/
+@[simp]
+lemma cochainComplexPullbackMap_id_right :
+    cochainComplexPullbackMap g (𝟙 ((pullback g.hom).obj L)) = cochainComplexPullback g L := by
+  simp [cochainComplexPullbackMap_def]
+
+/-- The value on a simplex `σ` of the image of a cochain `c` is the image under `η` of the value of
+`c` on `g ∘ σ`. -/
+@[simp↓]
+lemma cochainComplexPullbackMap_eval (η : (pullback g.hom).obj L ⟶ K) (n : ℕ)
+    (c : L.cochainComplex.X n) (σ : (TopCat.toSSet.obj Y) _⦋n⦌) :
+    cochainComplexEval K n σ ((cochainComplexPullbackMap g η).f n c) =
+      η.app (initialVertex σ) (cochainComplexEval L n ((TopCat.toSSet.map g).app _ σ) c) := by
+  rw [cochainComplexPullbackMap_def, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+    cochainComplexCoefficientMap_eval, cochainComplexPullback_eval]
+
+end TauCeti.LocalCoefficientSystem
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {X Y Z : TopCat.{v}}
+  (f : X ⟶ Y) (L : LocalCoefficientSystem.{u, v, w} R Y)
+
 section Subset
 
 variable {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, w} R X) {A B : Set X}
@@ -250,8 +294,7 @@ the identification of the two restrictions of `L` to `A`. -/
 def subsetCochainComplexPullback (h : A ⊆ B) :
     ((pullback (X := TopCat.of ↥B) (ContinuousMap.subtypeVal B)).obj L).cochainComplex ⟶
       ((pullback (X := TopCat.of ↥A) (ContinuousMap.subtypeVal A)).obj L).cochainComplex :=
-  cochainComplexPullback (TopCat.ofHom (ContinuousMap.inclusion h)) _ ≫
-    cochainComplexCoefficientMap
+  cochainComplexPullbackMap (TopCat.ofHom (ContinuousMap.inclusion h))
       ((pullbackCompIso (TopCat.ofHom (ContinuousMap.inclusion h)).hom
         (TopCat.ofHom (ContinuousMap.subtypeVal B)).hom).inv.app L)
 
@@ -263,10 +306,8 @@ lemma subsetCochainComplexPullback_eval (h : A ⊆ B) (n : ℕ)
     cochainComplexEval _ n σ ((subsetCochainComplexPullback L h).f n c) =
       cochainComplexEval _ n
         ((TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.inclusion h))).app _ σ) c := by
-  rw [subsetCochainComplexPullback, HomologicalComplex.comp_f, ModuleCat.comp_apply]
-  refine (cochainComplexCoefficientMap_eval _ n _ σ).trans ?_
-  rw [pullbackCompIso_inv_app_app]
-  exact cochainComplexPullback_eval _ _ n c σ
+  erw [subsetCochainComplexPullback, cochainComplexPullbackMap_eval, pullbackCompIso_inv_app_app]
+  rfl
 
 /-- Restricting cochains from `X` to `B` and then to `A ⊆ B` is restricting them to `A`. -/
 @[reassoc (attr := simp)]
@@ -333,8 +374,9 @@ theorem cochainComplexPullback_f_eq_zero_iff_of_subset (h : A ⊆ B) {n : ℕ}
   · intro hc
     -- Restricting to `A` is restricting to `B` and then along the inclusion of `A`, which lands in
     -- the trace of `A`.
-    rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L h, HomologicalComplex.comp_f,
-      ConcreteCategory.comp_apply, subsetCochainComplexPullback, HomologicalComplex.comp_f,
+    erw [← cochainComplexPullback_comp_subsetCochainComplexPullback L h, HomologicalComplex.comp_f,
+      ConcreteCategory.comp_apply, subsetCochainComplexPullback, cochainComplexPullbackMap_def,
+      HomologicalComplex.comp_f,
       ConcreteCategory.comp_apply, cochainComplexPullback_f_eq_zero_of_range_subset _
         (by rintro _ ⟨x, rfl⟩; exact x.property) hc, map_zero]
 
@@ -372,35 +414,6 @@ namespace TauCeti.LocalCoefficientSystem
 variable {R : Type u} [Ring R] {Y Y' Y'' : TopCat.{v}} (g : Y ⟶ Y') (g' : Y' ⟶ Y'')
   {K J : LocalCoefficientSystem.{u, v, w} R Y} {L N : LocalCoefficientSystem.{u, v, w} R Y'}
   {P : LocalCoefficientSystem.{u, v, w} R Y''}
-
-/-- The map `C*(Y'; L) ⟶ C*(Y; K)` of cochains with local coefficients induced by a continuous map
-`g : Y ⟶ Y'` and a morphism of local systems `η : g*L ⟶ K`: pull a cochain back along `g` and apply
-`η` to its values. -/
-def cochainComplexPullbackMap (η : (pullback g.hom).obj L ⟶ K) :
-    L.cochainComplex ⟶ K.cochainComplex :=
-  cochainComplexPullback g L ≫ cochainComplexCoefficientMap η
-
-/-- The map of cochains over `g` and `η` is pullback along `g` followed by the change of
-coefficients along `η`. -/
-lemma cochainComplexPullbackMap_def (η : (pullback g.hom).obj L ⟶ K) :
-    cochainComplexPullbackMap g η = cochainComplexPullback g L ≫ cochainComplexCoefficientMap η :=
-  (rfl)
-
-/-- For the identity of `g*L`, the map of cochains is pullback along `g`. -/
-@[simp]
-lemma cochainComplexPullbackMap_id_right :
-    cochainComplexPullbackMap g (𝟙 ((pullback g.hom).obj L)) = cochainComplexPullback g L := by
-  simp [cochainComplexPullbackMap_def]
-
-/-- The value on a simplex `σ` of the image of a cochain `c` is the image under `η` of the value of
-`c` on `g ∘ σ`. -/
-@[simp↓]
-lemma cochainComplexPullbackMap_eval (η : (pullback g.hom).obj L ⟶ K) (n : ℕ)
-    (c : L.cochainComplex.X n) (σ : (TopCat.toSSet.obj Y) _⦋n⦌) :
-    cochainComplexEval K n σ ((cochainComplexPullbackMap g η).f n c) =
-      η.app (initialVertex σ) (cochainComplexEval L n ((TopCat.toSSet.map g).app _ σ) c) := by
-  rw [cochainComplexPullbackMap_def, HomologicalComplex.comp_f, ModuleCat.comp_apply,
-    cochainComplexCoefficientMap_eval, cochainComplexPullback_eval]
 
 /-- Over the identity of `Y`, the map of cochains is the change of coefficients. -/
 @[simp]

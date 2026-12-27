@@ -98,8 +98,8 @@ of spaces, with values in the pullbacks of `L`, whose transitions restrict cocha
 @[expose]
 def cochainComplexTower : ComplexTower.{max v w} R (ComplexShape.up ℕ) :=
   Functor.ofOpSequence (X := fun n ↦ cochainComplex ((pullback (c.ι.app n).hom).obj L))
-    fun n ↦ cochainComplexPullback (F.map (homOfLE (Nat.le_succ n))) _ ≫
-      cochainComplexCoefficientMap (eqToHom (pullback_obj_pullback_obj_map_succ c L n))
+    fun n ↦ cochainComplexPullbackMap (F.map (homOfLE (Nat.le_succ n)))
+        (eqToHom (pullback_obj_pullback_obj_map_succ c L n))
 
 /-- The terms of the tower are the cochain complexes of the stages. -/
 lemma cochainComplexTower_obj (n : ℕ) :
@@ -110,8 +110,8 @@ lemma cochainComplexTower_obj (n : ℕ) :
 @[simp]
 lemma cochainComplexTower_map_succ (n : ℕ) :
     (cochainComplexTower c L).map (homOfLE (Nat.le_succ n)).op =
-      cochainComplexPullback (F.map (homOfLE (Nat.le_succ n))) _ ≫
-        cochainComplexCoefficientMap (eqToHom (pullback_obj_pullback_obj_map_succ c L n)) :=
+      cochainComplexPullbackMap (F.map (homOfLE (Nat.le_succ n)))
+        (eqToHom (pullback_obj_pullback_obj_map_succ c L n)) :=
   Functor.ofOpSequence_map_homOfLE_succ _ n
 
 /-- Restricting cochains from `X` to `F (n + 1)` and then to `F n` is restricting them to `F n`. -/
@@ -120,7 +120,7 @@ lemma cochainComplexPullback_comp_cochainComplexTower_map_succ (n : ℕ) :
         (cochainComplexTower c L).map (homOfLE (Nat.le_succ n)).op =
       cochainComplexPullback (c.ι.app n) L :=
   (congrArg (_ ≫ ·) (cochainComplexTower_map_succ c L n)).trans
-    (cochainComplexPullback_comp_eqToHom (c.w _) L _)
+    (by rw [cochainComplexPullbackMap_def]; exact cochainComplexPullback_comp_eqToHom (c.w _) L _)
 
 /-- The restrictions of cochains from `X` to the stages, as a cone over the tower. -/
 -- The body is exposed so that the point and legs of the cone are visible to its consumers.
@@ -175,7 +175,7 @@ lemma cochainComplexTower_transition_surjective
     Function.Surjective (((cochainComplexTower c L).term k).transition n) := by
   have : Mono (F.map (homOfLE (Nat.le_succ n))) := (TopCat.mono_iff_injective _).2 (hF n)
   rw [ModuleTower.transition_def, Functor.comp_map, HomologicalComplex.eval_map,
-    cochainComplexTower_map_succ]
+    cochainComplexTower_map_succ, cochainComplexPullbackMap_def]
   -- The transition is a restriction followed by an identification of coefficients; the latter
   -- is an isomorphism.
   exact (ConcreteCategory.bijective_of_isIso

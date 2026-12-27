@@ -767,7 +767,7 @@ lemma singularCohomologyPairMayerVietorisδ_naturality (n m : ℕ) (h : n + 1 = 
           (M := M) (smallSingularPairToUnion hCA hDB)) m) := by
     rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv]
     simp only [← HomologicalComplex.homologyMap_comp, ← SSetPair.cochainComplexMap_comp]
-    rw [smallSingularPairToUnion_comp_ofInclusionMap]
+    rw [smallSingularPairToUnion_comp_ofInclusionRestrictMap]
   simp only [singularCohomologyPairMayerVietorisδ, TopPair.singularCohomologyMap_eq,
     Category.assoc, hsmall, reassoc_of% hnat]
 
@@ -829,6 +829,7 @@ lemma singularCohomologyPairMayerVietorisδ_naturality_of_subset (n m : ℕ)
   have hnat := singularCohomologyPairMayerVietorisδ_naturality R k M hCA hDB hA hB hC hD
     hCA' hDB' hA' hB' hC'
     hD' (𝟙 X) hAA' hBB' hCC' hDD' n m h
+  -- Restricting 𝟙 X to nested subsets gives ContinuousMap.inclusion definitionally.
   simp only [TopPair.ofInclusionRestrictMap_def] at hnat
   exact hnat
 

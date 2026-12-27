@@ -927,6 +927,56 @@ lemma pullbackSquareMap_app (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj 
   -- The two iterated pullbacks have definitionally equal fibres at a.
   exact congrArg (_ ≫ ·) (Category.id_comp _)
 
+@[simp]
+lemma pullbackSquareIso_hom_app (w : r ≫ i' = i ≫ g) (L : LocalCoefficientSystem.{u, v, w} R Y')
+    (a : FundamentalGroupoid A) :
+    (pullbackSquareIso w L).hom.app a =
+      eqToHom (Functor.congr_obj (congrArg (fun h : A ⟶ Y' ↦
+        (pullback h.hom).obj L) w.symm) a) := by
+  simp only [pullbackSquareIso_def,
+    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    eqToIso.hom, eqToHom_app, Iso.app_hom, Iso.app_inv,
+    pullbackCompIso_hom_app_app,
+    pullbackCompIso_inv_app_app]
+  -- The identities are stated on composites of whiskered functors, which match the `eqToHom`
+  -- only up to unfolding.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+@[simp]
+lemma pullbackSquareIso_inv_app (w : r ≫ i' = i ≫ g) (L : LocalCoefficientSystem.{u, v, w} R Y')
+    (a : FundamentalGroupoid A) :
+    (pullbackSquareIso w L).inv.app a =
+      eqToHom (Functor.congr_obj (congrArg (fun h : A ⟶ Y' ↦
+        (pullback h.hom).obj L) w) a) := by
+  simp only [pullbackSquareIso_def,
+    Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    eqToIso.inv, eqToHom_app, Iso.app_hom, Iso.app_inv,
+    pullbackCompIso_hom_app_app,
+    pullbackCompIso_inv_app_app]
+  -- The identities are stated on composites of whiskered functors, which match the `eqToHom`
+  -- only up to unfolding.
+  exact (Category.comp_id _).trans (Category.id_comp _)
+
+
+@[reassoc]
+lemma pullbackSquareMap_comp (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K)
+    (θ : K ⟶ J) :
+    pullbackSquareMap w η ≫ (pullback i.hom).map θ = pullbackSquareMap w (η ≫ θ) := by
+  rw [pullbackSquareMap, pullbackSquareMap, Functor.map_comp, Category.assoc]
+
+@[reassoc]
+lemma comp_pullbackSquareMap (w : r ≫ i' = i ≫ g) (θ : N ⟶ L)
+    (η : (pullback g.hom).obj L ⟶ K) :
+    (pullback r.hom).map ((pullback i'.hom).map θ) ≫ pullbackSquareMap w η =
+      pullbackSquareMap w ((pullback g.hom).map θ ≫ η) := by
+  ext a : 2
+  simp only [NatTrans.comp_app, pullbackSquareMap, pullbackSquareIso_inv_app, pullback_map_app,
+    ← Category.assoc]
+  have h := θ.naturality (eqToHom
+    (congrArg (fun h : A ⟶ Y' ↦ (FundamentalGroupoid.map h.hom).obj a) w))
+  rw [eqToHom_map, eqToHom_map] at h
+  exact congrArg (· ≫ η.app ((FundamentalGroupoid.map i.hom).obj a)) h.symm
+
 /-- The restriction of an isomorphism `g*L ⟶ K` along a square is an isomorphism. -/
 instance (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) [IsIso η] :
     IsIso (pullbackSquareMap w η) := by
