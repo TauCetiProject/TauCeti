@@ -88,6 +88,9 @@ least the number of points in which `C` and `D` meet.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `range_eq_of_abs_intersectionForm_homologyClass_le_one`: embedded curves with `|[C] · [D]| ≤ 1`
   and two distinct common points have the same image, as two lines of `CP²` through two points do.
+* `TauCeti.SmoothAlmostComplexStructure.ncard_inter_le_intersectionForm_embeddedCurveClass`: if `X`
+  is oriented by `J`, distinct embedded pseudoholomorphic images `S` and `T` meet in at most
+  `[S] · [T]` points.
 * `TauCeti.SmoothAlmostComplexStructure.intersectionForm_embeddedCurveClass_nonneg`: hence, if
   `X` is oriented by `J`, distinct subsets `S` and `T` of `X` have `0 ≤ [S] · [T]` for their
   embedded curve classes.
@@ -617,6 +620,18 @@ local notation "BJ" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
 
+/-- **Embedded images meet in at most `[S] · [T]` points.** On a closed four-manifold oriented by
+its almost complex structure, two distinct embedded pseudoholomorphic images `S` and `T` meet in at
+most `[S] · [T]` points. -/
+theorem ncard_inter_le_intersectionForm_embeddedCurveClass {S T : Set X}
+    (hS : IsEmbeddedPseudoholomorphicImage J S) (hT : IsEmbeddedPseudoholomorphicImage J T)
+    (hST : S ≠ T) :
+    ((S ∩ T).ncard : ℤ) ≤ BJ (embeddedCurveClass J S) (embeddedCurveClass J T) := by
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+  obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+  rw [embeddedCurveClass_range, embeddedCurveClass_range]
+  exact C.ncard_range_inter_range_le_intersectionForm_homologyClass hE D hST
+
 /-- **Positivity of intersections for images.** On a closed four-manifold oriented by its almost
 complex structure, `0 ≤ [S] · [T]` for distinct subsets `S` and `T`: two embedded pseudoholomorphic
 images meet in at most `[S] · [T]` points, and any other subset has class `0`. -/
@@ -624,11 +639,8 @@ theorem intersectionForm_embeddedCurveClass_nonneg {S T : Set X} (hST : S ≠ T)
     0 ≤ BJ (embeddedCurveClass J S) (embeddedCurveClass J T) := by
   by_cases hS : IsEmbeddedPseudoholomorphicImage J S
   · by_cases hT : IsEmbeddedPseudoholomorphicImage J T
-    · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-      obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
-      rw [embeddedCurveClass_range, embeddedCurveClass_range]
-      exact (Nat.cast_nonneg _).trans
-        (C.ncard_range_inter_range_le_intersectionForm_homologyClass hE D hST)
+    · exact (Nat.cast_nonneg _).trans
+        (J.ncard_inter_le_intersectionForm_embeddedCurveClass hE hS hT hST)
     · rw [embeddedCurveClass_of_not hT]
       exact (HomologicalOrientation.intersectionForm_eq_zero_of_isOfFinAddOrder_right _ hE rfl
         IsOfFinAddOrder.zero).ge

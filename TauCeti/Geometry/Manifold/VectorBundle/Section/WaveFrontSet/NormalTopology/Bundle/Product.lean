@@ -75,7 +75,7 @@ the scalar statements, and multiplication by a smooth function, continuous by
   trivializations).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (hypocontinuity of the product in the normal topology).
+  (2016), arXiv:1409.7662v2, Theorem 6.1 (hypocontinuity of the product in the normal topology).
 -/
 
 public section
@@ -313,7 +313,7 @@ continuous from `𝓓'_{Γ₁}(M; V)` to the continuous linear maps
 sets: as `u` tends to `0`, `u v` tends to `0` uniformly for `v` in a bounded set of
 `𝓓'_{Γ₂}(M; W)`. Together with
 `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_bundleProductRightCLM`, the product is
-hypocontinuous (Brouder, Dang and Hélein, Theorem 6.3). -/
+hypocontinuous (Brouder, Dang and Hélein, Theorem 6.1). -/
 theorem continuous_bundleProductLeftCLM :
     Continuous (bundleProductLeftCLM (F := F) (V := V) (F' := F') (W := W)
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
