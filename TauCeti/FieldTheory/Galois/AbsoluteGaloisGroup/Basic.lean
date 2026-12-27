@@ -410,6 +410,7 @@ theorem absoluteGaloisGroupRestrictEquiv_apply (σ : Gal(AlgebraicClosure K/K)) 
 /-- For a Galois intermediate field `M` of `AlgebraicClosure K / K`, restricting the image of `σ` in
 `AbsoluteGaloisGroup K` along the inclusion of `M` in the separable closure is restricting `σ` to
 `M`. -/
+@[simp]
 theorem restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv
     (M : IntermediateField K (AlgebraicClosure K)) [IsGalois K M]
     (σ : Gal(AlgebraicClosure K/K)) :
