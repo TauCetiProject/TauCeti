@@ -15,6 +15,7 @@ import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.Independence.Process.AppendIncrement
 import TauCeti.Probability.Independence.Sup
 import TauCeti.Probability.Process.FiniteDimensionalLaws
@@ -52,8 +53,11 @@ monotonicity hypothesis.
 
 The sum of two independent processes with independent increments has independent increments
 (`HasIndepIncrements.add`, and `HasIndepIncrements.add_nat` for natural-valued processes with
-pairwise almost surely nondecreasing values). Independent increments of a natural-valued process can
-be checked after casting to an ordered ring (`HasIndepIncrements.of_natCast`).
+pairwise almost surely nondecreasing values). Conversely, if a pair of processes started at zero has
+independent increments, and their increments over each interval are independent of each other, then
+the two processes are independent (`HasIndepIncrements.indepFun_of_indepFun_sub`). Independent
+increments of a natural-valued process can be checked after casting to an ordered ring
+(`HasIndepIncrements.of_natCast`).
 -/
 
 public section
@@ -246,6 +250,44 @@ theorem HasIndepIncrements.indepFun_finset_sub (hX : HasIndepIncrements X P)
       congrArg (fun v ↦ X v ω) hval
   refine (h_ind.comp hf (measurable_pi_apply ⟨I.card + 1, by simp⟩)).congr hrec ?_
   exact ae_of_all _ fun ω ↦ by simp [τ]
+
+/-- Let `Y` and `J` start at `0` and have jointly independent increments. If over every interval
+the increment of `Y` is independent of that of `J`, then the paths of `Y` and `J` are
+independent. -/
+theorem HasIndepIncrements.indepFun_of_indepFun_sub {F : Type*} [MeasurableSpace F]
+    [AddCommGroup F] [MeasurableSub₂ F] {Y : T → Ω → E} {J : T → Ω → F}
+    (hYJ : HasIndepIncrements (fun t ω ↦ (Y t ω, J t ω)) P) (hY : ∀ t, Measurable (Y t))
+    (hJ : ∀ t, Measurable (J t)) (hY0 : ∀ᵐ ω ∂P, Y ⊥ ω = 0) (hJ0 : ∀ᵐ ω ∂P, J ⊥ ω = 0)
+    (h : ∀ s t, s ≤ t → IndepFun (fun ω ↦ Y t ω - Y s ω) (fun ω ↦ J t ω - J s ω) P) :
+    IndepFun (fun ω t ↦ Y t ω) (fun ω t ↦ J t ω) P := by
+  classical
+  have := hYJ.isProbabilityMeasure
+  refine IndepFun.process_indepFun_process hY hJ fun I I' ↦ ?_
+  -- Sort `⊥` and the finitely many times involved into one monotone sequence `τ`.
+  let K : Finset T := insert ⊥ (I ∪ I')
+  obtain ⟨τ, hτ, -, -, hτK, -, -⟩ := K.exists_strictMonoOn_Iic_surj ⟨⊥, Finset.mem_insert_self _ _⟩
+  have hex (x : T) (hx : x ∈ K) : ∃ k, τ k = x :=
+    let ⟨k, _, hk⟩ := hτK.superset (Finset.mem_coe.2 hx); ⟨k, hk⟩
+  choose! k hk using hex
+  have hτ0 : τ 0 = ⊥ := le_bot_iff.1 <|
+    (hτ (Nat.zero_le (k ⊥))).trans_eq (hk _ (Finset.mem_insert_self _ _))
+  -- The two families of increments along `τ` are independent, and the values are partial sums.
+  have hsub := iIndepFun.indepFun_pi_of_indepFun (fun i ↦ ((hY _).sub (hY _)).aemeasurable)
+    (fun i ↦ ((hJ _).sub (hJ _)).aemeasurable) (hYJ.nat hτ)
+    fun i ↦ h (τ i) (τ (i + 1)) (hτ i.le_succ)
+  refine (hsub.comp (φ := fun z (i : I) ↦ ∑ j ∈ Finset.range (k i), z j)
+    (ψ := fun z (i : I') ↦ ∑ j ∈ Finset.range (k i), z j)
+    (Measurable.of_eval fun _ ↦ Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
+    (Measurable.of_eval fun _ ↦ Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)).congr
+      ?_ ?_
+  · filter_upwards [hY0] with ω hω
+    ext i
+    have hi : (i : T) ∈ K := Finset.mem_insert_of_mem (Finset.mem_union_left _ i.property)
+    simp [Finset.sum_range_sub fun j ↦ Y (τ j) ω, hk _ hi, hτ0, hω]
+  · filter_upwards [hJ0] with ω hω
+    ext i
+    have hi : (i : T) ∈ K := Finset.mem_insert_of_mem (Finset.mem_union_right _ i.property)
+    simp [Finset.sum_range_sub fun j ↦ J (τ j) ω, hk _ hi, hτ0, hω]
 
 /-- A later increment is independent of the entire natural history through its starting time. -/
 theorem HasIndepIncrements.indepFun_past_sub (hX : HasIndepIncrements X P)

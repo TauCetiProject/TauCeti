@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Jump.PointMeasure
 import TauCeti.MeasureTheory.Integral.Cadlag
-import TauCeti.MeasureTheory.Measure.Count.Enumeration
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.LeftRightLim
@@ -18,26 +18,29 @@ import TauCeti.Topology.Order.LeftRightLim
 /-!
 # Restricting the jump point measure of a càdlàg path
 
-Let `x` be a càdlàg path with values in a normed group `E`, with jumps `Δx_s = x s - x (s-)`. A
+Let `x` be a càdlàg path with values in a topological group `E`, with jumps `Δx_s = x s - x (s-)`. A
 path whose jumps are those jumps of `x` for which `(s, Δx_s)` lies in a set `S`, and which has no
 other jump, has as jump point measure that of `x` restricted to `S`
 (`TauCeti.Cadlag.jumpPointMeasure_eq_restrict`). Stopping `x` at a time `t` keeps the jumps up to
 time `t`, and shifting `x` by `t` keeps the jumps after `t`, moved to the left by `t`.
 
-If `U ⊆ E` stays at a positive distance from `0`, then `x` has finitely many jumps in `U` up to
-any time, and their sum `t ↦ ∑_{0 < s ≤ t, Δx_s ∈ U} Δx_s`, written as the integral
-`∫_{(0,t] × U} r` against the jump point measure, is a càdlàg path whose jumps are exactly the
-jumps of `x` in `U`. Subtracting it from `x` therefore leaves the jumps off `U`.
+If `E` is a normed group and `U ⊆ E` stays at a positive distance from `0`, then `x` has finitely
+many jumps in `U` up to any time, so every function is integrable against the jump point measure
+over `(0,t] × U`. When `E` is a real Banach space, the integral `∫_{(0,t] × U} r` is therefore the
+sum `∑_{0 < s ≤ t, Δx_s ∈ U} Δx_s`, and as a function of `t` it is a càdlàg path whose jumps are
+exactly the jumps of `x` in `U`. Subtracting it from `x` leaves the jumps off `U`.
 
 ## Main results
 
 * `TauCeti.Cadlag.jumpPointMeasure_eq_restrict`: paths carrying a part of the jumps.
 * `TauCeti.Cadlag.jumpPointMeasure_stop`, `TauCeti.Cadlag.jumpPointMeasure_shift`: the jumps of
   the stopped and of the shifted path.
-* `TauCeti.Cadlag.integrableOn_snd_jumpPointMeasure`: up to a fixed time, the jumps in a set at
-  positive distance from `0` are summable.
+* `TauCeti.Cadlag.integrableOn_jumpPointMeasure`: up to a fixed time, every function is integrable
+  over the jumps in a set at positive distance from `0`.
 * `TauCeti.Cadlag.setIntegral_jumpPointMeasure_sub_leftLim`: the jumps of an integral of a function
   of the jumps.
+* `TauCeti.Cadlag.stronglyMeasurable_setIntegral_jumpPointMeasure`: such an integral is a measurable
+  function of the path.
 
 ## References
 
@@ -52,7 +55,15 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Cadlag
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+variable {E : Type*} [MeasurableSpace E]
+
+section Topological
+
+variable [TopologicalSpace E]
+
+section AddGroup
+
+variable [AddGroup E]
 
 /-- If the jumps of `y` are the jumps `Δx_s` of `x` with `(s, Δx_s) ∈ S`, then the jump point
 measure of `y` is that of `x` restricted to `S`. -/
@@ -80,15 +91,15 @@ theorem jumpPointMeasure_congr {x y : Cadlag E}
     Measure.restrict_univ]
 
 /-- Subtracting a constant from a path does not change its jumps. -/
-theorem jumpPointMeasure_of_forall_eq_sub_const {x y : Cadlag E} {c : E} (h : ∀ s, y s = x s - c) :
-    y.jumpPointMeasure = x.jumpPointMeasure := by
+theorem jumpPointMeasure_of_forall_eq_sub_const [T2Space E] [ContinuousSub E] {x y : Cadlag E}
+    {c : E} (h : ∀ s, y s = x s - c) : y.jumpPointMeasure = x.jumpPointMeasure := by
   refine jumpPointMeasure_congr fun s ↦ ?_
   have hy : ⇑y = fun s ↦ x s - c := funext h
   rw [hy, x.isCadlag.leftLim_continuous_comp₂ (g := fun _ ↦ c) .const (φ := (· - ·)) (by fun_prop),
     (continuous_const.continuousWithinAt (s := Iic s)).leftLim_eq, sub_sub_sub_cancel_right]
 
 /-- The jumps of the path stopped at time `t` are the jumps up to time `t`. -/
-theorem jumpPointMeasure_stop (t : ℝ≥0) (x : Cadlag E) :
+@[simp] theorem jumpPointMeasure_stop [T2Space E] (t : ℝ≥0) (x : Cadlag E) :
     (stop t x).jumpPointMeasure = x.jumpPointMeasure.restrict (Iic t ×ˢ univ) := by
   refine jumpPointMeasure_eq_restrict (measurableSet_Iic.prod .univ) (fun s hs ↦ ?_) fun s hs ↦ ?_
   · have hst : s ≤ t := (mem_prod.1 hs).1
@@ -101,8 +112,10 @@ theorem jumpPointMeasure_stop (t : ℝ≥0) (x : Cadlag E) :
     filter_upwards [Ioi_mem_nhds hts] with u (hu : t < u)
     simp [hu.le]
 
+end AddGroup
+
 /-- The jumps of the path shifted by `t` are the jumps after time `t`, moved to the left by `t`. -/
-theorem jumpPointMeasure_shift (t : ℝ≥0) (x : Cadlag E) :
+@[simp] theorem jumpPointMeasure_shift [T2Space E] [Sub E] (t : ℝ≥0) (x : Cadlag E) :
     (shift t x).jumpPointMeasure =
       (x.jumpPointMeasure.restrict (Ioi t ×ˢ univ)).map (Prod.map (· - t) id) := by
   have hσ : Measurable (Prod.map (· - t) id : ℝ≥0 × E → ℝ≥0 × E) :=
@@ -128,11 +141,11 @@ theorem jumpPointMeasure_shift (t : ℝ≥0) (x : Cadlag E) :
 
 section Integral
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Set E} {f : E → F}
+variable [T2Space E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Set E} {f : E → F}
 
-/-- The sum of `f` over the jumps in `U` of the shifted path `shift a x` up to time `t` is the sum
-over those of `x` in the window `(a, a + t]`. -/
-theorem setIntegral_jumpPointMeasure_shift (x : Cadlag E) (hU : MeasurableSet U)
+/-- The integral of a function `f` of the jump against the jump point measure of the shifted path
+`shift a x` over `(0, t] × U` is the integral against that of `x` over `(a, a + t] × U`. -/
+theorem setIntegral_jumpPointMeasure_shift [Sub E] (x : Cadlag E) (hU : MeasurableSet U)
     (hf : StronglyMeasurable f) (a t : ℝ≥0) :
     ∫ p in Ioc 0 t ×ˢ U, f p.2 ∂(shift a x).jumpPointMeasure =
       ∫ p in Ioc a (a + t) ×ˢ U, f p.2 ∂x.jumpPointMeasure := by
@@ -149,8 +162,9 @@ theorem setIntegral_jumpPointMeasure_shift (x : Cadlag E) (hU : MeasurableSet U)
     Measure.restrict_restrict (hσ hS), hpre]
   simp only [Prod.map_snd, id_eq]
 
-/-- Up to time `b`, the jumps of the path stopped at `b` are those of the path. -/
-theorem setIntegral_jumpPointMeasure_stop (x : Cadlag E) (hU : MeasurableSet U)
+/-- Integrals over `(a, b] × U` against the jump point measures of a path and of the path stopped at
+a time `c ≥ b` agree. -/
+theorem setIntegral_jumpPointMeasure_stop [AddGroup E] (x : Cadlag E) (hU : MeasurableSet U)
     (g : ℝ≥0 × E → F) (a : ℝ≥0) {b c : ℝ≥0} (hbc : b ≤ c) :
     ∫ p in Ioc a b ×ˢ U, g p ∂(stop c x).jumpPointMeasure =
       ∫ p in Ioc a b ×ˢ U, g p ∂x.jumpPointMeasure := by
@@ -160,33 +174,9 @@ theorem setIntegral_jumpPointMeasure_stop (x : Cadlag E) (hU : MeasurableSet U)
 
 end Integral
 
-section Away
+section Slice
 
-variable {U : Set E} {ε : ℝ}
-
-/-- The jumps of a càdlàg path up to time `t`, in a set at positive distance from `0`, are
-summable. -/
-theorem integrableOn_snd_jumpPointMeasure [BorelSpace E] [SecondCountableTopology E] (x : Cadlag E)
-    (hU : MeasurableSet U) (hε : 0 < ε) (hU0 : ∀ r ∈ U, ε ≤ ‖r‖) (t : ℝ≥0) :
-    IntegrableOn Prod.snd (Ioc 0 t ×ˢ U) x.jumpPointMeasure := by
-  -- There are finitely many jumps in `U` up to time `t`.
-  have hfin : x.jumpPointMeasure (Ioc 0 t ×ˢ U) ≠ ∞ := by
-    rw [jumpPointMeasure_apply _ (measurableSet_Ioc.prod hU), ENat.toENNReal_ne_top,
-      encard_ne_top_iff]
-    refine (x.isCadlag.finite_setOf_dist_leftLim_gt (half_pos hε) t).subset fun s hs ↦
-      ⟨hs.2.1.2, ?_⟩
-    rw [dist_eq_norm']
-    exact (half_lt_self hε).trans_le (hU0 _ hs.2.2)
-  obtain ⟨C, hC⟩ := x.isCadlag.exists_forall_dist_leftLim_le t
-  refine Measure.integrableOn_of_bounded (M := C) hfin measurable_snd.aestronglyMeasurable ?_
-  -- No jump up to time `t` is larger than `C`.
-  have hB : MeasurableSet {p : ℝ≥0 × E | ¬ ‖p.2‖ ≤ C} :=
-    (measurableSet_le measurable_snd.norm measurable_const).compl
-  rw [ae_iff, Measure.restrict_apply hB, jumpPointMeasure_apply _
-    (hB.inter (measurableSet_Ioc.prod hU)), ENat.toENNReal_eq_zero, encard_eq_zero]
-  refine eq_empty_iff_forall_notMem.2 fun s hs ↦ hs.2.1 ?_
-  rw [← dist_eq_norm']
-  exact hC s hs.2.2.1.2
+variable [AddGroup E] {U : Set E}
 
 /-- On the slice at time `s` over a set `U` that does not contain `0`, the jump point measure is the
 Dirac mass at `(s, Δx_s)` if `Δx_s ∈ U`, and vanishes otherwise. -/
@@ -215,26 +205,70 @@ theorem jumpPointMeasure_restrict_singleton_prod (x : Cadlag E) (hU : Measurable
     obtain rfl : u = s := hu.2.2.1
     exact hu.2.2.2
 
-/-- Let `U` be a measurable set not containing `0`, and `g` a function integrable against the jump
-point measure of `x` on every `(0, t] × U`. The jump at time `s` of `t ↦ ∫_{(0,t] × U} g`, the sum
-of `g (u, Δx_u)` over the jumps `Δx_u ∈ U` with `u ≤ t`, is `g (s, Δx_s)` if `Δx_s ∈ U`, and `0`
-otherwise. -/
+/-- Let `U` be a measurable set not containing `0`, and `g` a function with values in a real Banach
+space, integrable against the jump point measure of `x` over `(0, s] × U`. The jump at time `s` of
+`t ↦ ∫_{(0,t] × U} g` is `g (s, Δx_s)` if `Δx_s ∈ U`, and `0` otherwise. -/
 theorem setIntegral_jumpPointMeasure_sub_leftLim [MeasurableSingletonClass E] {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (x : Cadlag E)
-    (hU : MeasurableSet U) (h0 : (0 : E) ∉ U) {g : ℝ≥0 × E → F}
-    (hg : ∀ t, IntegrableOn g (Ioc 0 t ×ˢ U) x.jumpPointMeasure) (s : ℝ≥0) :
+    (hU : MeasurableSet U) (h0 : (0 : E) ∉ U) {g : ℝ≥0 × E → F} {s : ℝ≥0}
+    (hg : IntegrableOn g (Ioc 0 s ×ˢ U) x.jumpPointMeasure) :
     ∫ p in Ioc 0 s ×ˢ U, g p ∂x.jumpPointMeasure -
         leftLim (fun t ↦ ∫ p in Ioc 0 t ×ˢ U, g p ∂x.jumpPointMeasure) s =
       U.indicator (fun r ↦ g (s, r)) (x s - leftLim x s) := by
   classical
   rcases eq_zero_or_pos s with rfl | hs
   · simp only [leftLim_eq_of_isBot isBot_zero, sub_self, indicator_of_notMem h0]
-  · rw [setIntegral_Ioc_prod_sub_leftLim hU hs (hg s),
+  · rw [setIntegral_Ioc_prod_sub_leftLim hU hs hg,
       x.jumpPointMeasure_restrict_singleton_prod hU h0 s]
     split_ifs with h
     · rw [integral_dirac, indicator_of_mem h]
     · rw [integral_zero_measure, indicator_of_notMem h]
 
-end Away
+end Slice
+
+end Topological
+
+section Normed
+
+variable {F : Type*} [NormedAddCommGroup F]
+
+/-- Up to time `t`, a càdlàg path has finitely many jumps in a set at positive distance from `0`, so
+every function is integrable over them. -/
+theorem integrableOn_jumpPointMeasure [SeminormedAddCommGroup E] [MeasurableSingletonClass E]
+    (x : Cadlag E) {U : Set E} (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) (t : ℝ≥0)
+    (g : ℝ≥0 × E → F) : IntegrableOn g (Ioc 0 t ×ˢ U) x.jumpPointMeasure := by
+  classical
+  obtain ⟨ε, hε, hU0⟩ := hU0
+  have h0 : (0 : E) ∉ U := fun h ↦ (hU0 0 h).not_gt (by simpa using hε)
+  set T : Set ℝ≥0 := {s | s ≤ t ∧ ε / 2 < dist (leftLim x s) (x s)}
+  have hT : T.Finite := x.isCadlag.finite_setOf_dist_leftLim_gt (half_pos hε) t
+  -- The jumps in `U` up to time `t` occur at the times of `T`.
+  have hnull : x.jumpPointMeasure ((Ioc 0 t \ T) ×ˢ U) = 0 := by
+    rw [jumpPointMeasure_apply _ ((measurableSet_Ioc.diff hT.measurableSet).prod hU),
+      ENat.toENNReal_eq_zero, encard_eq_zero]
+    refine eq_empty_iff_forall_notMem.2 fun s ⟨_, ⟨hs, hsT⟩, hsU⟩ ↦ hsT ⟨hs.2, ?_⟩
+    rw [dist_eq_norm']
+    exact (half_lt_self hε).trans_le (hU0 _ hsU)
+  -- On the slice at each of them, the jump point measure is a Dirac mass or vanishes.
+  have hslice : IntegrableOn g (⋃ s ∈ T, {s} ×ˢ U) x.jumpPointMeasure := by
+    refine (integrableOn_finite_biUnion hT).2 fun s _ ↦ ?_
+    rw [IntegrableOn, x.jumpPointMeasure_restrict_singleton_prod hU h0 s]
+    split_ifs
+    · exact integrable_dirac eNorm_lt_top
+    · exact integrable_zero_measure
+  refine (hslice.union (.of_measure_zero hnull)).mono_set fun p hp ↦ ?_
+  by_cases hpT : p.1 ∈ T
+  · exact .inl (mem_biUnion hpT ⟨rfl, hp.2⟩)
+  · exact .inr ⟨⟨hp.1, hpT⟩, hp.2⟩
+
+/-- The integral of a strongly measurable function over a measurable set against the jump point
+measure is a strongly measurable function of the path. -/
+theorem stronglyMeasurable_setIntegral_jumpPointMeasure [NormedAddCommGroup E] [BorelSpace E]
+    [SecondCountableTopology E] [NormedSpace ℝ F] {g : ℝ≥0 × E → F} (hg : StronglyMeasurable g)
+    {S : Set (ℝ≥0 × E)} (hS : MeasurableSet S) :
+    StronglyMeasurable fun x : Cadlag E ↦ ∫ p in S, g p ∂x.jumpPointMeasure :=
+  hg.setIntegral_measure measurable_jumpPointMeasure hS
+
+end Normed
 
 end TauCeti.Cadlag
