@@ -12,6 +12,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.Windows
+import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Jump.Exponential
 import TauCeti.Probability.LevyProcesses.Jump.PiSystem
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
@@ -27,7 +28,11 @@ import TauCeti.Topology.Order.Cadlag.Jumps
 Let `X` be a Lévy process with càdlàg paths whose law at time `1` has the Lévy–Khintchine triplet
 `T`, with Lévy measure `ν`. The random measure `N = ∑ δ_{(s, ΔX_s)}` of its jumps is a Poisson
 random measure on `ℝ≥0 × ℝ` of intensity `ds ⊗ ν`
-(`TauCeti.IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure`).
+(`TauCeti.IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure`). If the paths are only almost
+surely càdlàg, `N` is almost surely equal to such a random measure
+(`TauCeti.IsLevyProcess.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure`). In particular, `ν` is
+finite if `X` almost surely has finitely many jumps up to some time `t > 0`
+(`TauCeti.IsLevyProcess.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top`).
 
 The proof compares `N` with a Poisson random measure `M` of intensity `ds ⊗ ν`.
 
@@ -255,5 +260,29 @@ theorem IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure (hX : IsLevyProcess
       exact ENNReal.mul_lt_top ENNReal.coe_lt_top (T.measure_lt_top_of_eventually_notMem hB0)))
     fun _ _ hB hB0 ↦ hX.identDistrib_levyJumpMeasure_real hc hT hM hB hB0
   exact hM.of_identDistrib hN ⟨hM.measurable.aemeasurable, hN.aemeasurable, hlaw.symm⟩
+
+/-- The jump measure of any Lévy process, whose paths need only be càdlàg almost surely, is almost
+surely equal to a Poisson random measure of intensity `ds ⊗ ν`. -/
+theorem IsLevyProcess.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) :
+    ∃ N, IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure) ∧ levyJumpMeasure X =ᵐ[P] N := by
+  obtain ⟨Y, -, hY, hXY⟩ := hX.exists_cadlag_ae_forall_eq
+  refine ⟨_, hY.isPoissonRandomMeasure_levyJumpMeasure (fun ω ↦ (Y ω).isCadlag)
+    (Measure.map_congr (hXY.mono fun ω hω ↦ hω 1) ▸ hT), ?_⟩
+  filter_upwards [hXY] with ω hω
+  simp only [levyJumpMeasure_def, hω]
+
+/-- **Finitely many jumps.** If almost surely a Lévy process has finitely many jumps up to some time
+`t > 0`, its Lévy measure is finite. -/
+theorem IsLevyProcess.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) {t : ℝ≥0} (ht : 0 < t)
+    (h : ∀ᵐ ω ∂P, levyJumpMeasure X ω (Iic t ×ˢ univ) < ∞) : T.levyMeasure univ < ∞ := by
+  have := hX.isProbabilityMeasure
+  obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT
+  by_contra! hinf
+  have htop := hN.ae_eq_top (A := Iic t ×ˢ univ) (measurableSet_Iic.prod .univ)
+    (by simp [Measure.prod_prod, top_le_iff.1 hinf, ht.ne'])
+  obtain ⟨ω, hω, hXω, htopω⟩ := (h.and (hXN.and htop)).exists
+  exact hω.ne (hXω ▸ htopω)
 
 end TauCeti
