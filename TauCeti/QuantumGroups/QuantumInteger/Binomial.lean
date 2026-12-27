@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Polynomial.Coeff
+public import Mathlib.Algebra.Ring.Subsemiring.Defs
 
 import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Tactic
@@ -45,6 +46,9 @@ comparisons of quantum divided-power relations at opposite parameters.
   `[n choose k + 1]_q [k + 1]_q = [n choose k]_q [n - k]_q`.
 * `TauCeti.quantumBinomial_inv` and `TauCeti.quantumBinomial_symm`: invariance under `q ↦ q⁻¹`,
   and under `k ↦ n - k` for `k ≤ n`.
+* `TauCeti.quantumBinomial_mem` and `TauCeti.pow_mul_quantumBinomial_mem`: `[n choose k]_q` lies in
+  every subsemiring that contains `q` and `q⁻¹`, and `q^m [n choose k]_q` with `m ≥ k (n - k)` in
+  every subsemiring that contains `q`.
 * `TauCeti.quantumBinomial_neg_left`: the sign change
   `[n choose k]_{-q} = (-1)^{k(n-k)} [n choose k]_q`.
 * `TauCeti.quantumBinomial_one_right`: `[n choose 1]_q = [n]_q` when `q - q⁻¹ ≠ 0`.
@@ -129,11 +133,49 @@ theorem quantumBinomial_succ_succ (q : K) (n k : ℕ) :
     rw [quantumBinomial_succ_succ, ih, quantumBinomial_eq_zero_of_lt q (Nat.lt_succ_self n)]
     simp
 
+/-- A subsemiring that contains `q` and `q⁻¹` contains the quantum binomial coefficients. -/
+theorem quantumBinomial_mem {S : Type*} [SetLike S K] [SubsemiringClass S K] {R : S} {q : K}
+    (h : q ∈ R) (h' : q⁻¹ ∈ R) (n k : ℕ) : quantumBinomial q n k ∈ R := by
+  induction n generalizing k with
+  | zero => cases k <;> simp [zero_mem, one_mem]
+  | succ n ih =>
+    cases k with
+    | zero => simp [one_mem]
+    | succ k =>
+      rw [quantumBinomial_succ_succ]
+      exact add_mem (mul_mem (pow_mem h _) (ih _)) (mul_mem (pow_mem h' _) (ih _))
+
 end
 
 section
 
 variable [Semifield K]
+
+/-- A subsemiring that contains `q` contains `q^m [n choose k]_q` for `m ≥ k (n - k)`. It need not
+contain `q⁻¹`. -/
+theorem pow_mul_quantumBinomial_mem {S : Type*} [SetLike S K] [SubsemiringClass S K] {R : S} {q : K}
+    (h : q ∈ R) {m n k : ℕ} (hm : k * (n - k) ≤ m) : q ^ m * quantumBinomial q n k ∈ R := by
+  induction n generalizing m k with
+  | zero => cases k <;> simp [pow_mem h, zero_mem]
+  | succ n ih =>
+    cases k with
+    | zero => simpa using pow_mem h m
+    | succ k =>
+      rw [Nat.add_sub_add_right] at hm
+      rw [quantumBinomial_succ_succ, mul_add, ← mul_assoc, ← mul_assoc, ← pow_add]
+      refine add_mem (ih ?_) ?_
+      · rw [Nat.succ_mul] at hm
+        omega
+      rcases le_or_gt n k with hk | hk
+      · simp [quantumBinomial_eq_zero_of_lt q (Nat.lt_succ_of_le hk), zero_mem]
+      rcases eq_or_ne q 0 with rfl | hq
+      · simp [zero_mem]
+      -- The factor `q^(-(k + 1))` cancels against `q^m`.
+      obtain ⟨r, hr⟩ : ∃ r, n - k = r + 1 := ⟨n - k - 1, by omega⟩
+      rw [hr, Nat.mul_succ] at hm
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hm)
+      rw [pow_add, mul_assoc (q ^ m), ← mul_pow, mul_inv_cancel₀ hq, one_pow, mul_one]
+      exact ih (by rw [show n - (k + 1) = r by omega]; omega)
 
 /-- The defining Pascal rule with integer exponents. This form holds for all indices,
 including `k > n`, because the corresponding quantum binomial coefficients vanish. -/
