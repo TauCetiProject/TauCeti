@@ -297,7 +297,6 @@ theorem coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom (t : Kˣ × Kˣ) :
   fin_cases i <;> fin_cases j <;> simp
 
 /-- Diagonal matrices fix the pair `(∞, 0)`. -/
-@[simp]
 theorem torusHom_smul_inftyZeroEmbedding (t : Kˣ × Kˣ) :
     ((GL2Borel.torusHom t : GL2Borel K) : GL (Fin 2) K) • inftyZeroEmbedding K =
       inftyZeroEmbedding K := by
