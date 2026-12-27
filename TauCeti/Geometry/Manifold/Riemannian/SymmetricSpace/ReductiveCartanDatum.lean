@@ -123,8 +123,8 @@ theorem sectionalCurvature_invariantMetric_nonpos :
   · simp
   · exact (D.form_apply_self_neg_of_mem_fixedSubalgebra hA hA0).le
 
-/-- **Flat planes of the metric of a reductive Cartan datum**: `X, Y ∈ 𝔭` have sectional curvature `0` exactly when
-they commute. If `X` and `Y` are linearly dependent, both sides hold. -/
+/-- **Flat planes of the metric of a reductive Cartan datum**: `X, Y ∈ 𝔭` have sectional curvature
+`0` exactly when they commute. If `X` and `Y` are linearly dependent, both sides hold. -/
 theorem sectionalCurvature_invariantMetric_eq_zero_iff (X Y : D.differential.cartanP) :
     letI : RiemannianBundle
         (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D.toCartanInvolution] x) :=

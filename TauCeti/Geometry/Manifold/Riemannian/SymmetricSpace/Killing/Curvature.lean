@@ -94,8 +94,8 @@ theorem sectionalCurvature_killingMetric_of_orthonormal {X Y : D.differential.ca
     (LieModule.traceForm_lieInvariant ℝ _ _) X Y D.killingMetric_inner_mfderiv_smul
     D.killingMetric_inner_tangentEquiv
 
-/-- **Flat planes of the Killing metric**: `X, Y ∈ 𝔭` have sectional curvature `0` exactly when
-they commute. If `X` and `Y` are linearly dependent, both sides hold. -/
+/-- **Flat planes of the Killing metric**: `X, Y ∈ 𝔭` have sectional curvature `0` exactly when they
+commute. If `X` and `Y` are linearly dependent, both sides hold. -/
 theorem sectionalCurvature_killingMetric_eq_zero_iff (X Y : D.differential.cartanP) :
     letI : RiemannianBundle
         (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
