@@ -164,7 +164,8 @@ def map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     simp only [coeff_steenrodSq_smul, coeff_mapAddHom, LinearMap.toAddMonoidHom_coe, map_sum,
       map_zsmul, map_smul]
 
-private theorem coe_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
+/-- The induced map is `mapAddHom` as a function. -/
+theorem coe_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     ⇑(map f) = mapAddHom f.toAddMonoidHom :=
   funext fun v ↦ by rw [map, linearMapOfSteenrodSq_apply]
 
