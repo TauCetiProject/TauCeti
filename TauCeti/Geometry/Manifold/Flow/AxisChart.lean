@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Straightening
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -32,6 +33,11 @@ These charts are where the flow-box perturbations of the Kupka–Smale argument 
 on `E` perturbing `u` near the axis segment is transplanted through `φ` to `M`, and its flow is read
 off through `φ` as long as the trajectories stay in the target of `φ`
 (`TauCeti.flowOf_eq_symm_smul_of_axis`).
+
+For a `C¹` field whose trajectory from `p` exists up to time `T₀` without returning in `(0, T₀)`,
+the open axis segment `(0, σ) • u` has a neighbourhood whose image under the inverse chart avoids
+the trajectory from `σ` through `T₀`. The shift and dilation constructions use
+`OpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff` for this separation.
 
 ## Main results
 
@@ -142,9 +148,9 @@ theorem TauCeti.exists_partialDiffeomorph_axis [FiniteDimensional ℝ E]
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
   -- A ball around `0 = φ p` in the target of `φ`, which `φ⁻¹` maps into the interior of `N`.
   have hO : φ.target ∩ φ.symm ⁻¹' interior N ∈ 𝓝 (0 : E) := by
-    refine (φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage φ.symm.open_source
-      isOpen_interior).mem_nhds ⟨hφp ▸ φ.map_source hpφ, ?_⟩
-    rw [mem_preimage, ← hφp, PartialDiffeomorph.symm_toPartialEquiv, φ.left_inv hpφ]
+    refine (φ.toOpenPartialHomeomorph.isOpen_inter_preimage_symm isOpen_interior).mem_nhds
+      ⟨hφp ▸ φ.map_source hpφ, ?_⟩
+    rw [mem_preimage, φ.coe_toOpenPartialHomeomorph_symm, ← hφp, φ.symm_apply_apply hpφ]
     exact mem_interior_iff_mem_nhds.2 hN
   obtain ⟨r, hr, hrO⟩ := Metric.mem_nhds_iff.1 hO
   obtain ⟨σ, hball, hσ, hσT⟩ :=
