@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdor
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Tent
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RealTree
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 
@@ -27,6 +28,8 @@ import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 * For `c ≥ 0`, the tree coded by `(2 / c) g` is the tree coded by `2 g` scaled by `c⁻¹`.
 * When `g` is smallest at `0` and `g 0 = g 1`, the class of the tree coded by `g` depends
   continuously on the time at which it is re-rooted, and its unrooted class does not depend on it.
+* The segment `[0, 1]` with a point mass at `0` is a real tree, but no continuous function codes it
+  as a measured space, since its measure does not have full support.
 -/
 
 public section
@@ -146,5 +149,17 @@ example {g : C(I, ℝ)} (hg : codingDist g 0 1 = 0) :
     Continuous fun u ↦ codedTreeClass (reroot g hg u) := by
   simp only [codedTreeClass_reroot]
   fun_prop
+
+/-- The segment `[0, 1]` with the point mass at `0` is a real tree, but not the class of a coded
+tree with its mass measure, whatever the root: the point mass does not have full support. -/
+example (x : I) : IsRealTree (toRootedGHPSpace I x (diracProba 0)).Rep ∧
+    toRootedGHPSpace I x (diracProba 0) ∉ range codedTreeClass := by
+  refine ⟨(isRealTree_rep_toRootedGHPSpace_iff _ _).2 (isRealTree_Icc zero_le_one), ?_⟩
+  rintro ⟨g, hg⟩
+  have : (diracProba (0 : I) : Measure I).IsOpenPosMeasure :=
+    (isOpenPosMeasure_measure_toRootedGHPSpace_iff x _).1
+      (hg ▸ g.isOpenPosMeasure_measure_codedTreeClass)
+  exact isOpen_compl_singleton.measure_ne_zero (diracProba (0 : I) : Measure I)
+    ⟨1, one_ne_zero⟩ (by simp)
 
 end TauCeti.Examples.CodedTree
