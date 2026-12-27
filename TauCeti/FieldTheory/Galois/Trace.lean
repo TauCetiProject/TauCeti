@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
@@ -92,16 +93,6 @@ namespace AlgEquiv
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-/-- An automorphism of order the degree of a finite extension generates its automorphism group, and
-the extension is Galois. -/
-private theorem isGalois_and_mem_zpowers_of_orderOf_eq_finrank [FiniteDimensional K L]
-    {σ : L ≃ₐ[K] L} (hσ : orderOf σ = Module.finrank K L) :
-    IsGalois K L ∧ ∀ τ, τ ∈ Subgroup.zpowers σ := by
-  have hcard : Nat.card (L ≃ₐ[K] L) = Module.finrank K L :=
-    le_antisymm (Nat.card_eq_fintype_card.trans_le AlgEquiv.card_le) (hσ ▸ orderOf_le_card)
-  refine ⟨IsGalois.of_card_aut_eq_finrank K L hcard, (Subgroup.eq_top_iff' _).1 ?_⟩
-  exact Subgroup.eq_top_of_card_eq _ (by rw [Nat.card_zpowers, hσ, hcard])
-
 /-- The trace in a cyclic Galois extension is the sum of the powers of a generator. For an
 extension of infinite degree both sides are zero. -/
 theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
@@ -109,9 +100,10 @@ theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
   by_cases hfin : FiniteDimensional K L
-  · obtain ⟨_, hgen⟩ := isGalois_and_mem_zpowers_of_orderOf_eq_finrank hσ
+  · have := IsGalois.of_orderOf_eq_finrank hσ
     rw [trace_eq_sum_automorphisms, ← hσ]
-    exact (TauCeti.sum_range_orderOf_eq_sum σ hgen (fun τ ↦ τ x)).symm
+    exact (TauCeti.sum_range_orderOf_eq_sum σ (mem_zpowers_of_orderOf_eq_finrank hσ)
+      (fun τ ↦ τ x)).symm
   · have hbasis : ¬∃ s : Finset L, Nonempty (Module.Basis s K L) := fun ⟨_, ⟨b⟩⟩ ↦
       hfin (.of_basis b)
     simp [Module.finrank_of_not_finite hfin, Algebra.trace_eq_zero_of_not_exists_basis K hbasis]
@@ -123,9 +115,10 @@ theorem algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     algebraMap K L (Algebra.norm K x) = ∏ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
   by_cases hfin : FiniteDimensional K L
-  · obtain ⟨_, hgen⟩ := isGalois_and_mem_zpowers_of_orderOf_eq_finrank hσ
+  · have := IsGalois.of_orderOf_eq_finrank hσ
     rw [Algebra.norm_eq_prod_automorphisms, ← hσ]
-    exact (TauCeti.prod_range_orderOf_eq_prod σ hgen (fun τ ↦ τ x)).symm
+    exact (TauCeti.prod_range_orderOf_eq_prod σ (mem_zpowers_of_orderOf_eq_finrank hσ)
+      (fun τ ↦ τ x)).symm
   · simp [Module.finrank_of_not_finite hfin, Algebra.norm_eq_one_of_not_module_finite hfin]
 
 end AlgEquiv

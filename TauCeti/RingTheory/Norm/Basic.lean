@@ -21,7 +21,8 @@ Elementary evaluations of the algebra norm `Algebra.norm R` of a finite free `R`
 * `PowerBasis.norm_algebraMap_sub_gen`: for a power basis with generator `x`,
   `N(r - x) = f(r)`, where `f` is the minimal polynomial of `x` over `R`. This is the
   characteristic-polynomial form of Mathlib's `Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly`,
-  which is the case `r = 0` up to the sign `(-1) ^ deg f`.
+  which is the case `r = 0` up to the sign `(-1) ^ deg f`. For `f = X ^ n - c` this is
+  `PowerBasis.norm_algebraMap_sub_gen_of_minpoly_eq_X_pow_sub_C`: `N(r - x) = r ^ n - c`.
 * `PowerBasis.norm_one_sub_gen_mul_algebraMap`: in the same situation `N(1 - x u) = u ^ d f(u⁻¹)`
   for a unit `u` of `R`, where `d = deg f`.
 * `Algebra.norm_eq_neg_one_pow_mul_det_of_basis_prod`: if multiplication by `x` shifts the blocks
@@ -61,6 +62,13 @@ theorem PowerBasis.norm_algebraMap_sub_gen (pb : PowerBasis R S) (r : R) :
   rw [Algebra.norm_eq_matrix_det pb.basis, map_sub, AlgHom.commutes, ← charpoly_leftMulMatrix,
     Matrix.eval_charpoly]
   simp [Matrix.algebraMap_eq_diagonal, Pi.algebraMap_def]
+
+/-- For a power basis whose generator `x` has minimal polynomial `X ^ n - c`, the norm of `r - x` is
+`r ^ n - c`. -/
+theorem PowerBasis.norm_algebraMap_sub_gen_of_minpoly_eq_X_pow_sub_C (pb : PowerBasis R S) {n : ℕ}
+    {c : R} (h : minpoly R pb.gen = X ^ n - C c) (r : R) :
+    Algebra.norm R (algebraMap R S r - pb.gen) = r ^ n - c := by
+  simp [pb.norm_algebraMap_sub_gen, h]
 
 /-- For a power basis with generator `x` and a unit `u` of `R`, the norm of `1 - x u` is
 `u ^ d f(u⁻¹)`, where `f` is the minimal polynomial of `x` and `d` is its degree. -/

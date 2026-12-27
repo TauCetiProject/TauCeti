@@ -60,7 +60,8 @@ with the power basis `1, a` for any `a ∉ F`
   span of the symbols `{y, a₁, …, aₙ}`.
 * `TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_splits`: the case `H = Fˣ`, for `E` with a
   power basis over `F` of dimension `d` such that every polynomial over `F` of degree less than `d`
-  splits.
+  splits. Hence `ℤ`-linear maps out of `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y}` with
+  `y ∈ Eˣ` and `aᵢ ∈ Fˣ` are equal (`TauCeti.MilnorK.degree_linearMap_ext_of_splits`).
 * `TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq_two`: the case of a quadratic
   extension.
 * `TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq`: the case of an extension of
@@ -182,6 +183,13 @@ private theorem exists_mem_range_unitsMap_eq_sub (a : E) :
   exact ⟨Units.map (algebraMap F E : F →* E) (Units.mk0 _ hne), MonoidHom.mem_range.2 ⟨_, rfl⟩,
     by simp [hb, hb']⟩
 
+/-- The symbol `{a₁, …, aₙ, y}` with every `aᵢ` the image of a unit of `F` is the product of the
+image of `{a₁, …, aₙ}` and `{y}`. -/
+theorem symbol_ofFn_snoc_map_algebraMap {n : ℕ} (a : Fin n → Fˣ) (y : Eˣ) :
+    symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
+      Fin (n + 1) → Eˣ)) = map (algebraMap F E) (symbol (List.ofFn a)) * ofUnit y := by
+  simp [-List.ofFn_succ, List.ofFn_succ', List.map_ofFn, Function.comp_def]
+
 /-- **Extension from symbols with one entry outside the base.** Two `ℤ`-linear maps out of
 `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y}` with `y ∈ Eˣ` and every `aᵢ` the image of a
 unit of `F` agree on every integer combination of the symbols `{y, a₁, …, aₙ}`. -/
@@ -222,6 +230,22 @@ theorem degree_succ_eq_span_symbol_cons_of_splits (pb : PowerBasis F E)
       {l : List Eˣ | l.length = n ∧ ∀ u ∈ l, u ∈ (Units.map (algebraMap F E : F →* E)).range}) := by
   exact degree_succ_eq_span_symbol_cons_of_closure_eq_top neg_one_mem_range_unitsMap
     (exists_mem_range_unitsMap_eq_sub pb.gen) (pb.closure_range_unitsMap_union_eq_top hpb) n
+
+/-- **Uniqueness from symbols with one entry outside the base.** Let `E` have a power basis over `F`
+such that every polynomial over `F` of degree less than its dimension splits. Then two `ℤ`-linear
+maps out of `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y}` with `y ∈ Eˣ` and every `aᵢ`
+the image of a unit of `F` are equal. -/
+theorem degree_linearMap_ext_of_splits (pb : PowerBasis F E)
+    (hpb : ∀ f : F[X], f.natDegree < pb.dim → f.Splits) {M : Type*} [AddCommGroup M] {n : ℕ}
+    {f g : degree E (n + 1) →ₗ[ℤ] M}
+    (hfg : ∀ (a : Fin n → Fˣ) (y : Eˣ),
+      f ⟨symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
+          Fin (n + 1) → Eˣ)), symbol_ofFn_mem_degree _⟩ =
+        g ⟨symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
+          Fin (n + 1) → Eˣ)), symbol_ofFn_mem_degree _⟩) :
+    f = g :=
+  LinearMap.ext fun x ↦ degree_linearMap_apply_eq_of_mem_span_symbol_cons hfg
+    ((degree_succ_eq_span_symbol_cons_of_splits pb hpb n).le x.property)
 
 /-- **Symbols with one entry outside the base after splitting finitely many polynomials.** Let `E`
 have a power basis over `F` of dimension `d`, and let `x ∈ K_{n+1}ᴹ(E)`. There are finitely many
