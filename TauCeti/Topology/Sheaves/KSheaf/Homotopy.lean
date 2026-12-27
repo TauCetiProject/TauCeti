@@ -349,17 +349,18 @@ theorem IsHomotopyKSheaf.exactAt_of_bicartSq (hF : F.IsHomotopyKSheaf)
     (F.isPullback_homologyMap h hij h₁).hom_ext (h₂.eq_of_tgt _ _) (h₃.eq_of_tgt _ _)
 
 /-- In a homotopy K-sheaf, vanishing of cohomology in degrees `≤ n` on compact sets is local: if
-every point has a neighbourhood `U` such that the cohomology of `F(K)` vanishes in degrees `≤ n`
-for every compact `K ⊆ U`, then the cohomology of `F(K)` vanishes in degrees `≤ n` for every
-compact `K`. -/
+every point of a compact set `K` has a neighbourhood `U` such that the cohomology of `F(L)`
+vanishes in degrees `≤ n` for every compact `L ⊆ K ∩ U`, then the cohomology of `F(K)` vanishes in
+degrees `≤ n`. -/
 theorem IsHomotopyKSheaf.exactAt_of_forall_mem_nhds (hF : F.IsHomotopyKSheaf) {n : ℤ}
-    (hloc : ∀ x : X, ∃ U ∈ 𝓝 x, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ n,
-      (F.obj (op K)).ExactAt i)
-    (K : Compacts X) {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
+    (K : Compacts X)
+    (hloc : ∀ x ∈ K, ∃ U ∈ 𝓝 x, ∀ L ≤ K, (L : Set X) ⊆ U → ∀ i ≤ n, (F.obj (op L)).ExactAt i)
+    {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
   classical
   -- `K` is a finite union of compact sets `L x`, on whose compact subsets the cohomology vanishes
   obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds
-    (p := fun L ↦ ∀ i ≤ n, (F.obj (op L)).ExactAt i) fun x (_ : x ∈ K) ↦ hloc x
+    (p := fun L ↦ L ≤ K → ∀ i ≤ n, (F.obj (op L)).ExactAt i) fun x hx ↦
+      (hloc x hx).imp fun _ ⟨hU, h⟩ ↦ ⟨hU, fun L hLU hLK ↦ h L hLK hLU⟩
   -- the cohomology vanishes on every finite union of the `L x`
   have key (s : Finset K) : ∀ i ≤ n, (F.obj (op (s.sup L))).ExactAt i := by
     induction s using Finset.induction_on with
@@ -368,7 +369,8 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_mem_nhds (hF : F.IsHomotopyKSheaf) {n
       intro i hi
       rw [Finset.sup_insert]
       exact hF.exactAt_of_bicartSq ⟨rfl, rfl⟩ (sub_add_cancel i 1)
-        ((hL a).2 _ inf_le_left _ (by omega)) ((hL a).2 _ le_rfl i hi) (ih i hi)
+        ((hL a).2 _ inf_le_left (inf_le_left.trans (hL a).1) _ (by omega))
+        ((hL a).2 _ le_rfl (hL a).1 i hi) (ih i hi)
   have hK : K = t.sup L := le_antisymm hKL (Finset.sup_le fun x _ ↦ (hL x).1)
   exact hK ▸ key t i hi
 

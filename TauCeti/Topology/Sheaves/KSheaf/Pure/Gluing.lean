@@ -65,7 +65,7 @@ neighbourhood, as for an open cover.
 
 On a compact subset `K` of `U s` the comparison is `e [s, s]` inverted followed by the inclusion of
 `F[s, s]` in the total, an isomorphism on `H^0` because the inclusion is a quasi-isomorphism at the
-points of `U s` (`TopCat.KPresheaf.quasiIso_app_of_isPure_of_subset`). On `K ⊆ U s ∩ U u` with
+points of `U s` (`TopCat.KPresheaf.quasiIso_app_of_isPure`). On `K ⊆ U s ∩ U u` with
 `s ≤ u` the comparisons through `s` and `u` agree, since the edge of the flag `s < u` in the total
 is a homotopy between the two vertex inclusions (`TauCeti.IntervalDiagram.edgeHomotopy`); through
 `s ⊔ t` this extends to any two indices. Morphisms into the K-sheaf `H^0(Tot F)` are determined by,
@@ -174,11 +174,11 @@ variable
   {G : KPresheaf C X}
   (e : ∀ I : NonemptyInterval S, (F ⋙ (evaluation _ _).obj (op I) ⋙
     (embeddingUpIntLE N).extendFunctor C) ⋙ HomologicalComplex.homologyFunctor C _ 0 ⟶ G)
-  (he : ∀ ⦃I J : NonemptyInterval S⦄ (h : I ≤ J) (K : Compacts X),
-    HomologicalComplex.homologyMap (HomologicalComplex.extendMap ((F.obj (op K)).map (homOfLE h).op)
-      (embeddingUpIntLE N)) 0 ≫ (e I).app (op K) = (e J).app (op K))
-  (he_iso : ∀ (I : NonemptyInterval S) (K : Compacts X), (K : Set X) ⊆ U I.fst ∩ U I.snd →
-    IsIso ((e I).app (op K)))
+  (he : ∀ ⦃I J : NonemptyInterval S⦄ (h : I ≤ J) (x : X),
+    HomologicalComplex.homologyMap (HomologicalComplex.extendMap
+      ((F.obj (op {x})).map (homOfLE h).op) (embeddingUpIntLE N)) 0 ≫ (e I).app (op {x}) =
+        (e J).app (op {x}))
+  (he_iso : ∀ I : NonemptyInterval S, ∀ x ∈ U I.fst ∩ U I.snd, IsIso ((e I).app (op {x})))
 
 omit [WeaklyLocallyCompactSpace X] [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C]
   [Finite S] [HasCoproducts.{w'} C] in
@@ -195,11 +195,11 @@ private lemma quasiIso_map_singleton {I J : NonemptyInterval S} (h : I ≤ J) {x
   intro i
   by_cases hi : i = 0
   · subst hi
-    have := he_iso I {x} (by simpa using hxI)
+    have := he_iso I x hxI
     have : IsIso (HomologicalComplex.homologyMap (HomologicalComplex.extendMap
         ((F.obj (op {x})).map (homOfLE h).op) (embeddingUpIntLE N)) 0 ≫ (e I).app (op {x})) := by
-      rw [he h]
-      exact he_iso J {x} (by simpa using hx)
+      rw [he h x]
+      exact he_iso J x hx
     rw [quasiIsoAt_iff_isIso_homologyMap]
     exact IsIso.of_isIso_comp_right _ ((e I).app (op {x}))
   · exact (quasiIsoAt_iff_exactAt _ _ ((hF J).exactAt_singleton x hi)).2
@@ -242,7 +242,7 @@ the pure gluing). Let `S` be a finite join-semilattice and `F` a K-presheaf of i
 `s ≤ t ≤ u` and `U s ∩ U t ⊆ U (s ⊔ t)`, and let the stalk `F({x})[s, t]` be acyclic whenever
 `x ∉ U s ∩ U t`.
 Given morphisms `e I : H^0 F[I] ⟶ G` to a K-presheaf `G`, compatible with the arrows of the
-diagram and invertible on the compact subsets of `U I.fst ∩ U I.snd`, the flag totals
+diagram and invertible at the points of `U I.fst ∩ U I.snd`, both on stalks, the flag totals
 `K ↦ Tot F(K)`, read in cochain degrees `N - •`, form a pure homotopy K-sheaf. The stalk
 quasi-isomorphism hypothesis of
 `TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_inter_subset_sup`
@@ -299,15 +299,24 @@ variable {N : ℤ}
     IsIso ((e I).app (op K)))
 
 include hF hU hsup hA₀ he he_iso in
+/-- The flag totals form a pure homotopy K-sheaf: the data `e` on all compact sets restrict to the
+stalk data of
+`TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app`. -/
+private lemma isPure_total :
+    IsPure (F ⋙ IntervalDiagram.totalFunctor S _ ⋙ (embeddingUpIntLE N).extendFunctor _) :=
+  isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup hA₀ e
+    (fun _ _ h x ↦ he h {x}) fun I x hx ↦ he_iso I {x} (by simpa using hx)
+
+include hF hU hsup hA₀ he he_iso in
 /-- On a compact subset of `U s`, the inclusion of `F[s, s]` in the total is an isomorphism on
 the cohomology in degree `0`. -/
 private lemma isIso_homologyMap_vertexExt {s : S} {K : Compacts X} (hK : (K : Set X) ⊆ U s) :
     IsIso (HomologicalComplex.homologyMap ((vertexExt F N s).app (op K)) 0) := by
-  have := quasiIso_app_of_isPure_of_subset (vertexExt F N s) (hF _)
-    (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup hA₀
-      e he he_iso) (W := U s) (fun x hx ↦ ?_) K hK
+  have := quasiIso_app_of_isPure (vertexExt F N s) (hF _)
+    (isPure_total F hF U hU hsup hA₀ e he he_iso) K (fun x hx ↦ ?_)
   · exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 inferInstance
-  · have := quasiIso_vertexι_singleton F hF U hU hsup hA₀ e he he_iso hx
+  · have := quasiIso_vertexι_singleton F hF U hU hsup hA₀ e (fun _ _ h x ↦ he h {x})
+      (fun I x hx ↦ he_iso I {x} (by simpa using hx)) (hK hx)
     rw [vertexExt_app]
     have : QuasiIso (HomologicalComplex.extendMap ((F.obj (op {x})).vertexι s)
       (embeddingUpIntLE N)) := inferInstance
@@ -403,8 +412,7 @@ private lemma localMap_naturality {K L : Compacts X} (hLK : L ≤ K) {s : S}
 private noncomputable def pureGluingHom :
     G ⟶ (F ⋙ IntervalDiagram.totalFunctor S _ ⋙ (embeddingUpIntLE N).extendFunctor _) ⋙
       HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0 :=
-  (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup hA₀
-    e he he_iso).isKSheaf_homology_zero.glueHom
+  (isPure_total F hF U hU hsup hA₀ e he he_iso).isKSheaf_homology_zero.glueHom
     (fun x ↦ Compacts.exists_mem_nhds_forall_exists_subset (hcov x))
     (fun _ _ hLK ⟨s, hs⟩ ↦ ⟨s, (SetLike.coe_subset_coe.2 hLK).trans hs⟩)
     (fun _ hK ↦ localMap F U e he_iso hK.choose_spec)
@@ -482,9 +490,9 @@ theorem eq_pureGluingIso_hom {φ : G ⟶ (F ⋙ IntervalDiagram.totalFunctor S _
       (e (.pure s)).app (op K) ≫ φ.app (op K) = HomologicalComplex.homologyMap
         (HomologicalComplex.extendMap ((F.obj (op K)).vertexι s) (embeddingUpIntLE N)) 0) :
     φ = (pureGluingIso F hF U hcov hU hsup hA₀ hG e he he_iso).hom := by
-  refine (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup
-    hA₀ e he he_iso).isKSheaf_homology_zero.hom_ext_of_forall_app_eq
-    (fun x ↦ Compacts.exists_mem_nhds_forall_exists_subset (hcov x)) fun K ⟨s, hK⟩ ↦ ?_
+  refine (isPure_total F hF U hU hsup hA₀ e he he_iso).isKSheaf_homology_zero
+    |>.hom_ext_of_forall_app_eq (fun x ↦ Compacts.exists_mem_nhds_forall_exists_subset (hcov x))
+      fun K ⟨s, hK⟩ ↦ ?_
   have := he_iso (.pure s) K (Set.subset_inter hK hK)
   rw [← cancel_epi ((e (.pure s)).app (op K)), hφ s K hK,
     e_app_comp_pureGluingIso_hom_app F hF U hcov hU hsup hA₀ hG e he he_iso hK]
