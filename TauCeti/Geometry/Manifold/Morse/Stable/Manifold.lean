@@ -165,6 +165,19 @@ theorem negativeCoord_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
   funext i
   rw [φ.negativeCoord_apply, coord_negativeExtend_of_weight_neg]
 
+/-- The coordinates of `φ.negativeExtend c` have the norm of `c`. -/
+@[simp]
+theorem norm_coord_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
+    ‖φ.coord (φ.negativeExtend c)‖ = ‖c‖ := by
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg c)).2 fun i ↦ ?_)
+    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
+  · by_cases hi : φ.weight i < 0
+    · rw [φ.coord_negativeExtend_of_weight_neg c ⟨i, hi⟩]
+      exact norm_le_pi_norm c _
+    · simp [φ.coord_negativeExtend_of_not_weight_neg c hi]
+  · rw [← φ.coord_negativeExtend_of_weight_neg c i]
+    exact norm_le_pi_norm (φ.coord (φ.negativeExtend c)) _
+
 /-- `negativeExtend` is injective. -/
 theorem injective_negativeExtend : Injective φ.negativeExtend :=
   LeftInverse.injective φ.negativeCoord_negativeExtend

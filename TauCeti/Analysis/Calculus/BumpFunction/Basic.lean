@@ -43,7 +43,8 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 * `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
   from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
-  `r` about `0` which is the identity near `0`.
+  `r` about `0` which is the identity near `0`, with
+  `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem` for a neighbourhood of any point.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
   with a `C¹` function of bounded derivative.
 * `ContDiffBump.apply_inv_smul_eq_zero_of_le_norm`, `ContDiffBump.ofReal_apply_inv_smul_eq_zero`:
@@ -105,6 +106,19 @@ theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCo
       exact (mul_le_of_le_one_left (norm_nonneg x) b.le_one).trans_lt hx
     · rw [b.zero_of_le_dist (by simpa using hx), zero_smul]
       exact mem_ball_self hr
+
+/-- A neighbourhood `s` of a point `c` of a real normed space with smooth bump functions contains
+the image of a smooth self-map of the space which is the identity near `c`. -/
+theorem exists_contDiff_eventuallyEq_id_forall_mem {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [HasContDiffBump E] {s : Set E} {c : E} (hs : s ∈ 𝓝 c) :
+    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 c] id ∧ ∀ x, ρ x ∈ s := by
+  obtain ⟨r, hr, hrs⟩ := Metric.mem_nhds_iff.1 hs
+  obtain ⟨ρ, hρ, hρ₀, hρr⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := E) hr
+  refine ⟨fun x ↦ c + ρ (x - c), contDiff_const.add (hρ.comp (contDiff_id.sub contDiff_const)),
+    ?_, fun x ↦ hrs (by simpa using hρr (x - c))⟩
+  filter_upwards [(tendsto_sub_nhds_zero_iff.2 tendsto_id).eventually hρ₀] with x hx
+  simp only [id_eq] at hx ⊢
+  rw [hx, add_sub_cancel]
 
 /-- Given a bounded set `Ω` in a proper normed group whose closure lies in an open set `W`, and
 `r₀ > 0`, there are a bump centred at `0` of outer radius at most `r₀` with `rOut ≤ 2 rIn` and an
