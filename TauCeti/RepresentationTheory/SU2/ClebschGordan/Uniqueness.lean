@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Basic
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Ladder
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Orthogonality
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
@@ -145,35 +145,29 @@ private theorem overlap_top_mul_self (hd : IsTriad a b d)
 
 end Multiplet
 
-/-- The squared distance to the projection onto the top column vanishes when both have
-unit norm. The phase then selects the positive sign. -/
+/-- The candidate and its projection onto the top column have dot product and squared lengths
+equal to one. The phase then selects the positive sign. -/
 private theorem top_eq_of_overlap {F : ℕ → ℕ → ℕ → ℝ} (hd : IsTriad a b d)
     (htop : ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), F p q d * F p q d = 1)
     (hphase : 0 ≤ F a ((d + b - a) / 2) d)
     (ht : overlap a b F d d d * overlap a b F d d d = 1) :
     ∀ p, p ≤ a → ∀ q, q ≤ b → F p q d = clebschGordan a b d p q d := by
   let t := overlap a b F d d d
-  have hc : ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1),
-      clebschGordan a b d p q d * clebschGordan a b d p q d = 1 := by
-    rw [sum_clebschGordan_mul_clebschGordan hd le_rfl]
-    simp
-  have hdist : ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1),
-      (F p q d - t * clebschGordan a b d p q d) ^ 2 = 0 := by
-    calc
-      _ = (∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), F p q d * F p q d) -
-          2 * t * overlap a b F d d d + t * t *
-          ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1),
-            clebschGordan a b d p q d * clebschGordan a b d p q d := by
-        simp only [overlap, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
-        exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-      _ = 0 := by
-        rw [htop, hc, mul_assoc 2]
-        norm_num [t, ht]
+  let B := range (a + 1) ×ˢ range (b + 1)
+  let col (G : ℕ → ℕ → ℕ → ℝ) : B → ℝ := fun x ↦ G x.val.1 x.val.2 d
+  have dot (G H : ℕ → ℕ → ℕ → ℝ) : col G ⬝ᵥ col H =
+      ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), G p q d * H p q d := by
+    rw [← sum_product', ← sum_coe_sort]
+    rfl
+  have hproj : col F = t • col (clebschGordan a b d) := by
+    refine Matrix.eq_of_dotProduct_eq_self ((dot F F).trans htop) ?_ ?_
+    · rw [smul_dotProduct, dotProduct_smul, dot, sum_clebschGordan_mul_clebschGordan hd le_rfl]
+      simp [t, ht]
+    · rw [dotProduct_smul, dotProduct_comm, dot, smul_eq_mul]
+      exact ht
   have heq (p : ℕ) (hp : p ≤ a) (q : ℕ) (hq : q ≤ b) :
-      F p q d = t * clebschGordan a b d p q d := by
-    have hrow := (sum_eq_zero_iff_of_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _).1
-      hdist p (mem_range.2 (Nat.lt_succ_of_le hp))
-    exact sub_eq_zero.1 ((sum_sq_eq_zero_iff _ _).1 hrow q (mem_range.2 (Nat.lt_succ_of_le hq)))
+      F p q d = t * clebschGordan a b d p q d :=
+    congrFun hproj ⟨(p, q), by simp [B, hp, hq]⟩
   rcases mul_self_eq_one_iff.1 ht with h | h
   · simpa only [t, h, one_mul] using heq
   · have hq : (d + b - a) / 2 ≤ b := by have := hd.le_add; omega
