@@ -172,7 +172,7 @@ theorem integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi (c :
       (fun r : ℝ =>
         cexp (-z * (r * cexp (θ * I))) * (r * cexp (θ * I)) ^ c * (1 + r * cexp (θ * I)) ^ d)
       (Ioi 0) := by
-  refine (TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := c + 1)
+  refine (Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := c + 1)
     (by simp only [add_re, natCast_re, one_re]; positivity) d hθ hre).congr_fun (fun r _ ↦ ?_)
     measurableSet_Ioi
   simp only [smul_eq_mul, add_sub_cancel_right, cpow_natCast]

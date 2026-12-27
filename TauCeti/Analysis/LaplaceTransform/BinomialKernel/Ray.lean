@@ -43,13 +43,13 @@ continued across the slit plane.
 
 ## Main results
 
-* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow`: the integral along a ray
+* `Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow`: the integral along a ray
   converges.
 * `Complex.differentiableOn_rayLaplace_cpow_mul_one_add_cpow`: the integral along a ray is
   holomorphic.
 * `Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow`: the integrals along the rays `θ` and `θ'`
   agree where the strips `|Im ζ + θ| < π / 2` and `|Im ζ + θ'| < π / 2` meet.
-* `TauCeti.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow`: the expansion.
+* `Complex.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow`: the expansion.
 
 ## References
 
@@ -80,9 +80,8 @@ private theorem isBigO_kernel_sub_sum (a c : ℂ) (N : ℕ) :
         ∑ k ∈ Finset.range N, Ring.choose c k * t ^ (a + k - 1))
       =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ ((a + N).re - 1) := by
   have ha : (fun t : ℂ ↦ t ^ (a - 1)) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
-    refine .of_bound (Real.exp (π * |(a - 1).im|)) (.of_forall fun t ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity), mul_comm, ← one_re, ← sub_re]
-    exact norm_cpow_le_mul_exp t _
+    simpa using isBigO_cpow_rpow (l := 𝓝[≠] 0) (f := fun t : ℂ ↦ t) (g := fun _ ↦ a - 1)
+      isBoundedUnder_const
   refine (ha.mul ((isBigO_one_add_cpow_sub_sum c N).mono nhdsWithin_le_nhds).norm_right).congr'
     ?_ ?_ <;> filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
   · rw [mul_sub, Finset.mul_sum]
@@ -215,7 +214,7 @@ private theorem rayLaplace_kernel_eq_zero {a : ℂ} (ha : a.re ≤ 0) (c : ℂ) 
 /-- **Convergence of the Laplace integral of a binomial kernel along a ray.** For `Re a > 0`,
 `|θ| < π` and `Re w > 0`, the integrand `e^{-w r} q (r e^{iθ})` of `rayLaplace`, with
 `q (t) = t^{a - 1} (1 + t)^c`, is absolutely integrable on `(0, ∞)`. -/
-theorem integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
+theorem _root_.Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
     {θ : ℝ} (hθ : |θ| < π) {w : ℂ} (hw : 0 < w.re) :
     IntegrableOn (fun r : ℝ ↦ cexp (-(w * r)) •
       ((r * cexp (θ * I)) ^ (a - 1) * (1 + r * cexp (θ * I)) ^ c)) (Ioi 0) :=
@@ -237,7 +236,7 @@ theorem _root_.Complex.differentiableOn_rayLaplace_cpow_mul_one_add_cpow (a c : 
   · obtain ⟨w, hw⟩ := h
     exact (differentiableOn_rayLaplace (σ := 0) fun w' hw' ↦
       integrableOn_kernel_ray_of_integrableOn hw hw').mono fun ζ hζ ↦
-        mem_rayLaplaceDomain.2 ⟨hζ, re_cexp_add_ofReal_mul_I_pos hζ⟩
+        mem_rayLaplaceDomain.2 ⟨hζ, re_exp_pos_of_abs_im_lt (by simpa using hζ)⟩
   · refine (differentiableOn_const 0).congr fun ζ _ ↦ ?_
     rw [rayLaplace_def, integral_undef fun hi ↦ h ⟨_, hi⟩, smul_zero]
 
@@ -253,7 +252,9 @@ theorem _root_.Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ'
   rintro ζ ⟨hζ, hζ'⟩
   rcases le_or_gt a.re 0 with ha | ha
   · rw [rayLaplace_kernel_eq_zero ha, rayLaplace_kernel_eq_zero ha]
-  have hpos := lt_min (re_cexp_add_ofReal_mul_I_pos hζ) (re_cexp_add_ofReal_mul_I_pos hζ')
+  have hpos : 0 < min (cexp (ζ + θ * I)).re (cexp (ζ + θ' * I)).re :=
+    lt_min (re_exp_pos_of_abs_im_lt (by simpa using hζ))
+      (re_exp_pos_of_abs_im_lt (by simpa using hζ'))
   refine eqOn_rayLaplace (σ := min (cexp (ζ + θ * I)).re (cexp (ζ + θ' * I)).re / 2) le_rfl le_rfl
     (differentiableOn_kernel a c) ha
     (fun _ _ ↦ (isBigO_kernel_zero a c).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
@@ -268,7 +269,7 @@ theorem _root_.Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ'
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt ∼ ∑ (c choose k) Γ(a + k) z^{-a-k}` as `z → ∞` in
 `|arg z + θ| ≤ π / 2 - δ`, where `z = exp ζ`, `arg z` means `Im ζ`, and `z^{-a-k}` means
 `exp (-(a + k) ζ)`. -/
-theorem hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
+theorem _root_.Complex.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
     {θ δ : ℝ} (hθ : |θ| < π) (hδ : 0 < δ) :
     HasAsymptoticExpansion (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ π / 2 - δ})
       (fun k ζ ↦ cexp (-((a + k) * ζ))) (fun k ↦ Gamma (a + k) * Ring.choose c k)
