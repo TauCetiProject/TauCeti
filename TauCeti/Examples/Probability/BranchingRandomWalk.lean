@@ -61,11 +61,12 @@ example :
 
 /-- Two children, the first at displacement `x` and the second at displacement `y`, all other
 slots empty. -/
-def pair (x y : ℝ) : Family := fun i ↦ if i = 0 then some x else if i = 1 then some y else none
+private def pair (x y : ℝ) : Family :=
+  fun i ↦ if i = 0 then some x else if i = 1 then some y else none
 
 /-- The point measure of a pair of children is the sum of the unit masses at their
 displacements. -/
-theorem childMeasure_pair (x y : ℝ) :
+private theorem childMeasure_pair (x y : ℝ) :
     childMeasure (pair x y) = Measure.dirac x + Measure.dirac y := by
   ext t ht
   have h : {i | ∃ z ∈ t, pair x y i = some z} = {i | i = 0 ∧ x ∈ t} ∪ {i | i = 1 ∧ y ∈ t} := by
@@ -74,11 +75,11 @@ theorem childMeasure_pair (x y : ℝ) :
   by_cases hx : x ∈ t <;> by_cases hy : y ∈ t <;> simp [hx, hy, ht]
 
 /-- Two children at independent fair signs. -/
-noncomputable def independentSigns : Measure Family :=
+private noncomputable def independentSigns : Measure Family :=
   (1 / 4 : ENNReal) • (Measure.dirac (pair 1 1) + Measure.dirac (pair 1 (-1)) +
     Measure.dirac (pair (-1) 1) + Measure.dirac (pair (-1) (-1)))
 
-instance : IsProbabilityMeasure independentSigns := by
+private instance : IsProbabilityMeasure independentSigns := by
   constructor
   have h4 : (1 : ENNReal) + 1 + 1 + 1 = 4 := by norm_num
   simp only [independentSigns, smul_apply, add_apply, measure_univ, smul_eq_mul]
