@@ -62,6 +62,7 @@ variable [Preorder I]
   (hs : ∀ i j, ¬ i < j → ∀ {M : C} {a : Θ j ⟶ M} {b : M ⟶ Θ i} {w : a ≫ b = 0},
     E.Conflation (ShortComplex.mk a b w) → Nonempty (ShortComplex.mk a b w).Splitting)
 
+omit [IsIdempotentComplete C] in
 include hl hs in
 private theorem stable_maximal (s t : Finset I) (ht : ∀ i ∈ t, Maximal (· ∈ s) i) :
     (E.hasFiniteFlag (factorsIn Θ t)).IsStableUnderRetracts := by
