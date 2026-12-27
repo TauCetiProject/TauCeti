@@ -102,7 +102,7 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §4 (the holonomy group, and its conjugation `Φ(u a) = a⁻¹ Φ(u) a` under change of
+  Chapter II, `4 (the holonomy group, and its conjugation `Φ(u a) = a⁻¹ Φ(u) a` under change of
   the reference point).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 11.7 (1) (holonomy groups of principal connections and their conjugation).
@@ -421,6 +421,20 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
   {A' : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q} {h : B → B'}
 
+omit [CompleteSpace EG] [PrincipalBundle G P] [PrincipalBundle H Q] in
+/-- With fibrewise transitive source action and free target action, an equivariant map that
+matches the transported endpoints of a source loop and a target path intertwines holonomies.
+This also applies to constant fallback lifts. -/
+theorem _root_.TauCeti.PrincipalBundle.holonomy_apply_of_horizontalLift_eq
+    [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)] [IsCancelSMul Hᵐᵒᵖ (ManifoldTotalSpace H Q)]
+    {φ : G → H} {γ' : ℝ → B'} {s' t' : ℝ}
+    (hfφ : ∀ g : G, f (op g • p) = op (φ g) • f p)
+    (he : f (horizontalLift A γ s p t) = horizontalLift A' γ' s' (f p) t')
+    (hts : γ t = γ s) :
+    holonomy A' γ' s' t' (f p) = φ (holonomy A γ s t p) := by
+  apply holonomy_eq_of_horizontalLift_eq
+  rw [← he, horizontalLift_eq_op_holonomy_smul hts, hfφ]
+
 /-- **Holonomy along a horizontal map.** Let `f` be as in
 `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`, and equivariant
 along a homomorphism `φ : G →* H`. Suppose the source group model is complete, `γ` is a `C²` path
@@ -433,10 +447,9 @@ theorem holonomy_apply_of_mfderiv_mem (hA : IsConnectionForm A) (hA' : IsConnect
     (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
       mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s) :
-    holonomy A' (h ∘ γ) s t (f p) = φ (holonomy A γ s t p) := by
-  refine holonomy_eq_of_horizontalLift_eq ?_
-  rw [← hA.apply_horizontalLift_of_mfderiv_mem hA' hf hfh hfA hγ hp,
-    horizontalLift_eq_op_holonomy_smul hts, hfφ]
+    holonomy A' (h ∘ γ) s t (f p) = φ (holonomy A γ s t p) :=
+  holonomy_apply_of_horizontalLift_eq (φ := φ) (fun g ↦ hfφ g p)
+    (hA.apply_horizontalLift_of_mfderiv_mem hA' hf hfh hfA hγ hp t) hts
 
 end Hom
 
@@ -514,8 +527,8 @@ theorem holonomy_mpullback_gaugeMap (hA : IsConnectionForm A) {u : ManifoldTotal
       (hd.mdifferentiable (by simp)) (proj_gaugeMap (v : ManifoldTotalSpace G P → G))
       (mfderiv_mem_horizontalDistribution_of_mem_mpullback hd) hq t
     rw [id_comp] at he
-    rw [eq_comm, holonomy_eq_iff hts, ← he, horizontalLift_eq_op_holonomy_smul hts,
-      gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup v.property)]
+    exact (holonomy_apply_of_horizontalLift_eq (φ := id)
+      (fun g ↦ gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup v.property) g q) he hts).symm
   let v : gaugeGroup G P IB IG := ⟨u, hu⟩
   let A' := SmoothForm.mpullback (gaugeMap u)
     (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A

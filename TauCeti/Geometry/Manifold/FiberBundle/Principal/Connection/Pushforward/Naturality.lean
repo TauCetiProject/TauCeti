@@ -58,7 +58,7 @@ vectors to horizontal vectors. The following comparisons hold.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §6, Proposition 6.1.
+  Chapter II, `6, Proposition 6.1.
 -/
 
 public section
@@ -143,10 +143,10 @@ theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm 
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) := by
   by_cases hts : γ t = γ s
-  · rw [holonomy_eq_iff hts, ← hA.fiberwiseMap_horizontalLift hA' hAA' hγ,
-      horizontalLift_eq_op_holonomy_smul hts]
+  · refine holonomy_apply_of_horizontalLift_eq (φ := φ) (fun g ↦ ?_)
+      (hA.fiberwiseMap_horizontalLift hA' hAA' hγ t) hts
     exact ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
-      (fun b p a ↦ hfφ b p a.unop) (op (holonomy A γ s t p)) p
+      (fun b p a ↦ hfφ b p a.unop) (op g) p
   · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, map_one]
 
 /-- **Horizontal periods along a smooth fibrewise map.** Suppose both group models are complete
