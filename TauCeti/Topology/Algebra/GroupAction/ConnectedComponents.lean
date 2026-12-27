@@ -450,7 +450,7 @@ theorem orbitRelQuotientHomeomorph_mk (x : X) :
 
 /-- For a compact group acting continuously, the comparison is the forward map of the
 homeomorphism of component spaces. -/
-@[simp]
+-- Keep this rewrite explicit so that `simp` can cancel the homeomorphism with its inverse.
 theorem coe_orbitRelQuotientHomeomorph :
     ⇑(orbitRelQuotientHomeomorph K X) = orbitRelQuotientMap (G := K) (X := X) := by
   funext a
