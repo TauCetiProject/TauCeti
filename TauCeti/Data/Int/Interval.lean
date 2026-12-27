@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Interval.Finset.Basic
-public import Mathlib.Data.Fin.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
