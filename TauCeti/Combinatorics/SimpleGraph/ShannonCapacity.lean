@@ -125,18 +125,13 @@ private theorem tendsto_shannonCapacity_of_nonempty [Finite V] [Nonempty V] :
     Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k)) atTop
       (𝓝 G.shannonCapacity) := by
   -- Fekete's lemma for the supermultiplicative sequence `α(G^⊠k)`, bounded by `nᵏ`.
-  obtain ⟨L, -, hlim, hle⟩ := TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative
+  have hlim := (TauCeti.iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative
     (q := fun k : ℕ => ((G.strongPow k).indepNum : ℝ))
     (fun k => by exact_mod_cast (G.strongPow k).indepNum_pos)
     (fun m n => by exact_mod_cast G.indepNum_mul_le_indepNum_strongPow_add m n)
-    (C := Nat.card V) fun k => by exact_mod_cast G.indepNum_strongPow_le_natCard_pow k
-  have hΘ : G.shannonCapacity = L := by
-    rw [shannonCapacity_def]
-    refine iSup_eq_of_forall_le_of_tendsto (F := atTop) (fun k => ?_) ?_
-    · simpa only [Nat.cast_add_one, one_div] using hle (k + 1) k.succ_ne_zero
-    · simpa only [Nat.cast_add_one, one_div] using (tendsto_add_atTop_iff_nat 1).2 hlim
-  rw [hΘ]
-  simpa only [one_div] using hlim
+    (C := Nat.card V) fun k => by exact_mod_cast G.indepNum_strongPow_le_natCard_pow k).2
+  rw [shannonCapacity_def]
+  simpa only [Nat.cast_add_one, one_div] using hlim
 
 /-- **The Shannon capacity is a limit.** On a finite vertex type, `α(G^⊠k)^(1/k)` tends to the
 Shannon capacity `Θ(G)` as `k → ∞`. -/
