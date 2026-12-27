@@ -25,7 +25,7 @@ positive half-spinors (`TauCeti.SeibergWitten.cliffordRestrictionEquiv`), with a
 This file carries both to the fibres of `s`.
 
 **The self-dual forms of a fibre.** A point `p` of the principal bundle over `x` gives the linear
-isometry `κ_p : E x ≃ V` (`TauCeti.SpinCStructure.vectorFrame`). All of them pull the model
+isometry `κ_p : E x ≃ V` (`TauCeti.OrthonormalFrameLift.vectorFrame`). All of them pull the model
 orientation `o` of `V` back to one orientation of `E x`, the fibre orientation of `s` for the
 model orientation `o` read through `b`
 (`TauCeti.SpinCStructure.fiberOrientation_map_repr`), and `⋀² κ_p` intertwines the Hodge star of
