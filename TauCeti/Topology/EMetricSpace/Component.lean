@@ -28,7 +28,7 @@ The component is open, and `TauCeti.eballTopOpens x` is the same component as an
 `TopologicalSpace.Opens`, the form used for open submanifolds. The canonical instances above are
 also registered on this open-set view. `TauCeti.dist_eballTopOpens` and
 `TauCeti.mem_ball_eballTopOpens` express its distance and its balls by the ambient extended
-distance.
+distance. The anchor `x`, as a point of its component, is `TauCeti.eballTopOpens.self x`.
 -/
 
 public section
@@ -83,6 +83,16 @@ from `x`. -/
 theorem mem_eballTopOpens [PseudoEMetricSpace X] {x y : X} :
     y ∈ eballTopOpens x ↔ edist y x < ∞ :=
   Iff.rfl
+
+/-- The anchor `x`, as a point of its finite-distance component. It is reducible so that the
+tangent space of an open submanifold at this point unfolds to the one at `x`. -/
+abbrev eballTopOpens.self [PseudoEMetricSpace X] (x : X) : eballTopOpens x :=
+  ⟨x, Metric.mem_eball_self ENNReal.zero_lt_top⟩
+
+/-- The point `TauCeti.eballTopOpens.self x` of the finite-distance component of `x` is `x`. -/
+@[simp]
+theorem eballTopOpens.coe_self [PseudoEMetricSpace X] (x : X) : (eballTopOpens.self x : X) = x :=
+  rfl
 
 /-- The pseudometric `TauCeti.instPseudoMetricSpaceEBallTop`, on the open-set view of the
 finite-distance component. -/

@@ -125,24 +125,22 @@ theorem IsNormalDomain.preimage_mfderiv_subtype_val (h : IsNormalDomain I M (p :
     filter_upwards [hopen.mem_nhds hv] with u hu
     exact (hcomm u hu).symm
 
-/-- **Normal balls of the finite-distance component.** If the tangent ball of radius `R` lies in a
-normal domain at a point `p` of an extended metric space, then the tangent ball of radius `R` of the
-finite-distance component of `p` is a normal domain of that component at `p`. -/
+/-- **Normal balls of the finite-distance component.** If `0 < R` and the tangent ball of radius `R`
+lies in a normal domain at a point `p` of an extended metric space, then the tangent ball of radius
+`R` of the finite-distance component of `p` is a normal domain of that component at `p`. -/
 theorem IsNormalDomain.eballTopOpens_ball {M : Type*} [EMetricSpace M] [ChartedSpace H M]
     [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
     {p : M} {U : Set (TangentSpace I p)} {R : ℝ} (h : IsNormalDomain I M p U)
     (hU : Metric.ball 0 R ⊆ U) (hR : 0 < R) :
-    IsNormalDomain I (eballTopOpens p) ⟨p, Metric.mem_eball_self ENNReal.zero_lt_top⟩
-      (Metric.ball 0 R) := by
-  let c : eballTopOpens p := ⟨p, Metric.mem_eball_self ENNReal.zero_lt_top⟩
-  have hp := IsNormalDomain.preimage_mfderiv_subtype_val (W := eballTopOpens p) (p := c)
+    IsNormalDomain I (eballTopOpens p) (eballTopOpens.self p) (Metric.ball 0 R) := by
+  have hp := IsNormalDomain.preimage_mfderiv_subtype_val (p := eballTopOpens.self p)
     (h.ball hU hR) (by
       rw [h.image_riemannianExp_ball hU]
       exact Metric.eball_subset_eball le_top)
   convert hp using 1
   obtain ⟨e, he⟩ := (IsLocalRiemannianIsometry.subtype_val (I := I)
-    (eballTopOpens p)).exists_linearIsometryEquiv_eq_mfderiv c
+    (eballTopOpens p)).exists_linearIsometryEquiv_eq_mfderiv (eballTopOpens.self p)
   ext v
   refine mem_ball_zero_iff.trans (Iff.trans ?_ mem_ball_zero_iff.symm)
   rw [← he v, e.norm_map]

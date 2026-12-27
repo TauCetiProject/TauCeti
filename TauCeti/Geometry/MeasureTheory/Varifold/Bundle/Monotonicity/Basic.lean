@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.Extended
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Monotonicity.Divergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Subdivision
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # The monotonicity formula for varifolds on a Riemannian manifold
@@ -261,11 +262,6 @@ omit [ChartedSpace H M] in
 private theorem toReal_edist_lt {y : M} (hy : y ∈ eball x (.ofReal a)) : (edist x y).toReal < a :=
   ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 hy)
 
-omit [ChartedSpace H M] in
-private theorem closedEBall_subset_eball_ofReal (hb : 0 < b) (hcb : c < b) :
-    closedEBall x (.ofReal c) ⊆ eball x (.ofReal b) := fun _ hy ↦
-  (mem_closedEBall.1 hy).trans_lt ((ENNReal.ofReal_lt_ofReal_iff hb).2 hcb)
-
 variable (I) in
 /-- The radial test field `ψ(r) r ∇r = ½ ψ(r) ∇r²`, where `r` is the distance from `x`. It vanishes
 at the points at infinite distance from `x`, near which `(edist x y).toReal` is zero. -/
@@ -329,7 +325,7 @@ private theorem contMDiff_radialField (hψ : ContDiff ℝ 1 ψ) (ha : 0 < a) (h�
       (contMDiff_zeroSection ℝ (TangentSpace I : M → Type _)) y
     refine hz.congr_of_eventuallyEq ?_
     have hyc : y ∉ closedEBall x (.ofReal c) := fun hy' ↦
-      hy (closedEBall_subset_eball_ofReal hρ₀ hcρ hy')
+      hy (closedEBall_subset_eball ((ENNReal.ofReal_lt_ofReal_iff hρ₀).2 hcρ) hy')
     filter_upwards [isClosed_closedEBall.isOpen_compl.mem_nhds hyc] with z hz
     rw [radialField_eq_zero hψc fun hz' ↦ hz (eball_subset_closedEBall hz')]
 
@@ -448,7 +444,7 @@ private theorem indicator_sub_indicator_le_tangentialDivergence_radialField {C �
       · linarith [hlow' _ h']
   · rw [indicator_of_notMem (notMem_subset (hsub hab.le) hpb), indicator_of_notMem hpb, sub_zero,
       tangentialDivergence_eq_zero_of_notMem_tsupport I p fun hp ↦
-        hpb (closedEBall_subset_eball_ofReal (ha.trans hab) hcb
+        hpb (closedEBall_subset_eball ((ENNReal.ofReal_lt_ofReal_iff (ha.trans hab)).2 hcb)
           (tsupport_radialField_subset hψc hp))]
 
 variable [MeasurableSpace M] [BorelSpace M]
@@ -474,7 +470,8 @@ private theorem inv_pow_mul_weight_real_eball_le_add_mul_add [IsFiniteMeasureOnC
     (h.isCompact_closedEBall ((closedBall_subset_ball hcρ).trans hU)).of_isClosed_subset
       (isClosed_tsupport _) hsupp
   have hupper := abs_firstVariation_le_mul_firstVariationMass (V := V) hδ hX hXc
-    (hsupp.trans (closedEBall_subset_eball_ofReal hb0 hcb)) (c := C.toNNReal)
+    (hsupp.trans (closedEBall_subset_eball ((ENNReal.ofReal_lt_ofReal_iff hb0).2 hcb)))
+    (c := C.toNNReal)
     (by simpa only [Real.coe_toNNReal C hC] using norm_radialField_le h hU hC hcρ hψc hψ0 hψC)
   have hB (t : ℝ) : MeasurableSet (proj ⁻¹' eball x (.ofReal t) : Set (G k)) :=
     measurable_proj measurableSet_eball

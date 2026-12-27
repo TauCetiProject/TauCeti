@@ -58,13 +58,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsRiemannianManifold I M]
   {p q : M} {U : Set (TangentSpace I p)} {R κ : ℝ}
 
-/-- `p`, as a point of its finite-distance component. -/
-private abbrev centre (p : M) : eballTopOpens p := ⟨p, mem_eball_self ENNReal.zero_lt_top⟩
-
 omit [ChartedSpace H M] in
 private theorem toReal_edist_comp_val (p : M) :
     (fun y ↦ (edist p y).toReal) ∘ (Subtype.val : eballTopOpens p → M) =
-      fun y ↦ dist (centre p) y := by
+      fun y ↦ dist (eballTopOpens.self p) y := by
   funext y
   rw [Function.comp_apply, dist_eballTopOpens]
 
@@ -72,7 +69,8 @@ omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ Tangen
   [IsRiemannianManifold I M] in
 private theorem mfderiv_mgradient_dist_centre {y : eballTopOpens p}
     (hy : MDifferentiableAt I 𝓘(ℝ) (fun z ↦ (edist p z).toReal) (y : M)) :
-    mfderiv I I (Subtype.val : eballTopOpens p → M) y (mgradient I (fun z ↦ dist (centre p) z) y) =
+    mfderiv I I (Subtype.val : eballTopOpens p → M) y
+        (mgradient I (fun z ↦ dist (eballTopOpens.self p) z) y) =
       mgradient I (fun z ↦ (edist p z).toReal) (y : M) := by
   rw [← toReal_edist_comp_val p]
   exact (IsLocalRiemannianIsometry.subtype_val (I := I) _).mfderiv_mgradient_comp hy
@@ -105,7 +103,7 @@ theorem norm_mgradient_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric
     (isOpen_eball.mem_nhds hq)).mdifferentiableAt (by simp)
   have hn := (IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)).norm_mgradient_comp
     (x := q') hd
-  have hq' : q' ∈ Metric.ball (centre p) R := mem_ball_eballTopOpens.2 hq
+  have hq' : q' ∈ Metric.ball (eballTopOpens.self p) R := mem_ball_eballTopOpens.2 hq
   rw [← hn]
   have := (h.eballTopOpens_ball hU hR).norm_mgradient_dist_sq subset_rfl hq'
   simp only [dist_eballTopOpens] at this
@@ -129,7 +127,7 @@ theorem min_mul_norm_sq_le_hessian_toReal_edist_sq (h : IsNormalDomain I M p U)
   have hR : 0 < R := ENNReal.ofReal_pos.1 (pos_of_mem_eball hq)
   have hf := IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)
   let q' : eballTopOpens p := ⟨q, eball_subset_eball le_top hq⟩
-  have hq' : q' ∈ Metric.ball (centre p) R := mem_ball_eballTopOpens.2 hq
+  have hq' : q' ∈ Metric.ball (eballTopOpens.self p) R := mem_ball_eballTopOpens.2 hq
   obtain ⟨w, rfl⟩ := hf.mfderiv_surjective q' v
   have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ (edist p y).toReal ^ 2) q :=
     ((h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hq)).of_le (by simp)
@@ -161,14 +159,14 @@ theorem hessian_toReal_edist_sq_self (p : M) (v w : TangentSpace I p) :
     hessian I (fun y ↦ (edist p y).toReal ^ 2) p v w = 2 * ⟪v, w⟫_ℝ := by
   obtain ⟨R, hR, h⟩ := exists_isNormalDomain_ball (I := I) p
   have hf := IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)
-  have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ (edist p y).toReal ^ 2) (centre p : M) :=
+  have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ (edist p y).toReal ^ 2) (eballTopOpens.self p : M) :=
     ((h.contMDiffOn_toReal_edist_sq subset_rfl).contMDiffAt
       (eball_mem_nhds p (ENNReal.ofReal_pos.2 hR))).of_le (by simp)
-  obtain ⟨v, rfl⟩ := hf.mfderiv_surjective (centre p) v
-  obtain ⟨w, rfl⟩ := hf.mfderiv_surjective (centre p) w
-  have := hessian_dist_sq_self (I := I) (centre p) v w
+  obtain ⟨v, rfl⟩ := hf.mfderiv_surjective (eballTopOpens.self p) v
+  obtain ⟨w, rfl⟩ := hf.mfderiv_surjective (eballTopOpens.self p) w
+  have := hessian_dist_sq_self (I := I) (eballTopOpens.self p) v w
   simp only [dist_eballTopOpens] at this
   exact (hf.hessian_comp hd v w).symm.trans (this.trans
-    (congrArg (2 * ·) (hf.inner_mfderiv (centre p) v w).symm))
+    (congrArg (2 * ·) (hf.inner_mfderiv (eballTopOpens.self p) v w).symm))
 
 end TauCeti.Manifold
