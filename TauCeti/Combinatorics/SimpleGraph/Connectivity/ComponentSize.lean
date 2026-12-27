@@ -37,6 +37,8 @@ vertices of a largest connected component; it is `0` on the empty vertex type.
   adjacency.
 * `SimpleGraph.lt_maxComponentSize_iff`: the largest component has more than `k` vertices exactly
   when the component of some vertex does.
+* `SimpleGraph.le_maxComponentSize_iff`: for positive `k`, the largest component has at least `k`
+  vertices exactly when the component of some vertex does.
 * `SimpleGraph.maxComponentSize_le_card`: the largest component has at most as many vertices as
   the graph.
 -/
@@ -134,6 +136,13 @@ does. -/
 theorem lt_maxComponentSize_iff {k : ℕ} :
     k < G.maxComponentSize ↔ ∃ v, k < G.componentSize v := by
   simp [maxComponentSize, Finset.lt_sup_iff]
+
+/-- For positive `k`, the largest component has at least `k` vertices exactly when the component
+of some vertex does. -/
+@[simp]
+theorem le_maxComponentSize_iff {k : ℕ} (hk : 0 < k) :
+    k ≤ G.maxComponentSize ↔ ∃ v, k ≤ G.componentSize v := by
+  simp [maxComponentSize, Finset.le_sup_iff hk]
 
 variable (G) in
 /-- On a nonempty finite vertex type the largest component size is attained by a vertex. -/
