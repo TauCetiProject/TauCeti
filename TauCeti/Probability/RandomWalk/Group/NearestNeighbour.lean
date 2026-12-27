@@ -82,19 +82,14 @@ theorem returnProb_single_add_single_inv_two_mul_add_one (hg : ¬IsOfFinOrder g)
   rw [returnProb_single_add_single_inv hg]
   exact sum_eq_zero fun m _ ↦ ite_eq_right (by omega)
 
-private theorem coeff_single_add_single_inv_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (x : G) :
-    0 ≤ (single g a + single g⁻¹ b).coeff x := by
-  classical
-  rw [coeff_add, add_apply, coeff_single, Finsupp.single_apply, coeff_single, Finsupp.single_apply]
-  split_ifs <;> positivity
-
 /-- **The spectral radius of a nearest-neighbour walk.** If `g` has infinite order and
 `a, b ≥ 0`, the walk with weight `a` at `g` and `b` at `g⁻¹` has spectral radius `2 √(a b)`. -/
 theorem walkSpectralRadius_single_add_single_inv (hg : ¬IsOfFinOrder g) {a b : ℝ} (ha : 0 ≤ a)
     (hb : 0 ≤ b) :
     walkSpectralRadius ⇑(single g a + single g⁻¹ b).coeff = 2 * √(a * b) := by
   set μ : G → ℝ := ⇑(single g a + single g⁻¹ b).coeff
-  have h0 : ∀ x, 0 ≤ μ x := coeff_single_add_single_inv_nonneg ha hb
+  have h0 : ∀ x, 0 ≤ μ x := fun x ↦
+    add_nonneg (Finsupp.single_nonneg.2 ha x) (Finsupp.single_nonneg.2 hb x)
   have hsq (n : ℕ) : (2 * √(a * b)) ^ (2 * n) = 4 ^ n * (a * b) ^ n := by
     rw [pow_mul, mul_pow, Real.sq_sqrt (by positivity), mul_pow]
     norm_num

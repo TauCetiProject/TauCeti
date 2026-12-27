@@ -44,9 +44,6 @@ open MeasureTheory Measure ProbabilityTheory unitInterval
 
 namespace TauCeti.Examples.RandomWalk
 
-private theorem not_isOfFinOrder_ofAdd_one : ¬IsOfFinOrder (Multiplicative.ofAdd (1 : ℤ)) :=
-  not_isOfFinOrder_of_isMulTorsionFree (by decide)
-
 /-- The masses of the nearest-neighbour step law, as an element of the group algebra. -/
 private theorem measureReal_bernoulliMeasure_ofAdd_one (p : I) :
     (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p).real
@@ -66,7 +63,7 @@ theorem walkSpectralRadius_bernoulliMeasure_ofAdd_one (p : I) :
     walkSpectralRadius (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ))
       (Multiplicative.ofAdd (-1)) p).real {g}) = 2 * √(p * (1 - p)) := by
   rw [measureReal_bernoulliMeasure_ofAdd_one, walkSpectralRadius_single_add_single_inv
-    not_isOfFinOrder_ofAdd_one p.property.1 (sub_nonneg.2 p.property.2)]
+    Int.not_isOfFinOrder_ofAdd_one p.property.1 (sub_nonneg.2 p.property.2)]
 
 /-- The simple random walk on `ℤ` has spectral radius `1`. -/
 theorem walkSpectralRadius_bernoulliMeasure_half :
@@ -114,20 +111,15 @@ example :
     let μ : Multiplicative ℤ → ℝ := ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) 1).coeff
     (∀ g, 0 ≤ μ g) ∧ HasSum μ 1 ∧ Subgroup.closure (Function.support μ) = ⊤ ∧
       HasFoelnerSets (Multiplicative ℤ) ∧ walkSpectralRadius μ = 0 := by
-  classical
   intro μ
-  refine ⟨fun g ↦ ?_, ?_, ?_, hasFoelnerSets_multiplicative_int, ?_⟩
-  · simp only [μ, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    split_ifs <;> simp
-  · simpa [μ] using hasSum_single (f := μ) (Multiplicative.ofAdd 1) fun g hg ↦ by
-      simp [μ, MonoidAlgebra.coeff_single, hg.symm]
-  · rw [← Int.closure_ofAdd_one]
-    congr 1
-    ext g
-    simp [μ, MonoidAlgebra.coeff_single, eq_comm]
+  refine ⟨Finsupp.single_nonneg.2 zero_le_one, ?_, ?_, hasFoelnerSets_multiplicative_int, ?_⟩
+  · simpa only [μ, MonoidAlgebra.coeff_single, Finsupp.coe_single] using hasSum_pi_single _ _
+  · simp only [μ, MonoidAlgebra.coeff_single, Finsupp.coe_single]
+    rw [Pi.support_single_of_ne one_ne_zero, Int.closure_ofAdd_one]
   · have hμ : μ = ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) (1 : ℝ) +
         MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ))⁻¹ (0 : ℝ)).coeff := by simp [μ]
-    rw [hμ, walkSpectralRadius_single_add_single_inv not_isOfFinOrder_ofAdd_one zero_le_one le_rfl]
+    rw [hμ, walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one zero_le_one
+      le_rfl]
     simp
 
 /-- The total mass matters: the walk on `ℤ` with weight `1` at each of `1` and `-1` has total mass
@@ -135,7 +127,8 @@ example :
 example :
     walkSpectralRadius ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) (1 : ℝ) +
       MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ))⁻¹ (1 : ℝ)).coeff = 2 := by
-  rw [walkSpectralRadius_single_add_single_inv not_isOfFinOrder_ofAdd_one zero_le_one zero_le_one]
+  rw [walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one zero_le_one
+    zero_le_one]
   simp
 
 end TauCeti.Examples.RandomWalk
