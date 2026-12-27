@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
+public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Ring.Compact
 
@@ -39,6 +40,14 @@ The following are in the namespace `TauCeti.ClassFieldTheory`.
   `isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous_padicInt`.
 * `finite_image_comap_wildInertiaSubgroup_of_forall_fgContinuous`: a crossed cocycle that is
   continuous on `P_K` has finite image on `P_K`.
+* `exists_openSubgroup_inertia_forall_apply_eq_one`: let `ℓ` be a prime different from the residue
+  characteristic, and let `A` be a `ℤ_ℓ`-algebra. A crossed cocycle that is continuous on the
+  inertia group over `ℤ_ℓ` is trivial on `J ∩ ker t_ℓ` for an open subgroup `J` of inertia and the
+  `ℓ`-adic tame character `t_ℓ`.
+
+The last result is stronger than finite wild ramification for `ℤ_ℓ`: the kernel of `t_ℓ` contains
+wild inertia and the prime-to-`ℓ` part of tame inertia, and it also has pro-order prime to `ℓ`
+(`TauCeti.hasUnitProOrder_ker_inertiaPadicTameCharacter`).
 
 ## References
 
@@ -123,5 +132,48 @@ theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgCont
   isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous
     (IsLocalRing.isAdic_maximalIdeal ℤ_[ℓ]) (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
     (PadicInt.isUnit_natCast_of_coprime hℓ) hη
+
+/-- **An `ℓ`-adic crossed cocycle factors through the `ℓ`-adic tame character near `1`.** Let `ℓ` be
+a prime different from the residue characteristic of `K`. Let `c` be a crossed cocycle of `W_K` with
+values in the `A`-points of a Hopf algebra `H` of finite type over a commutative ring `k`, for an
+action through a continuous homomorphism `η` to a discrete group. Let `A` also be a `ℤ_ℓ`-algebra,
+and let `σ ↦ c σ h` be FG-continuous over `ℤ_ℓ` on inertia for each `h : H`. Then there is an open
+subgroup `J` of inertia on which `η` is trivial, such that `c` is trivial on the intersection of `J`
+with the kernel of the `ℓ`-adic tame character. -/
+theorem exists_openSubgroup_inertia_forall_apply_eq_one {ℓ : ℕ} [Fact ℓ.Prime]
+    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {k H A Q : Type*} [CommRing k] [Ring H] [HopfAlgebra k H]
+    [Algebra.FiniteType k H] [CommRing A] [Algebra k A] [Algebra ℤ_[ℓ] A] [Group Q]
+    [TopologicalSpace Q] [DiscreteTopology Q] {β : Q →* MulAut (WithConv (H →ₐ[k] A))}
+    {η : WeilGroup K →ₜ* Q} {c : CrossedCocycle (β.comp (η : WeilGroup K →* Q))}
+    (hc : ∀ h, FGContinuous ℤ_[ℓ] fun σ : inertiaSubgroup K ↦ (c (inertiaToWeil K σ)).ofConv h) :
+    ∃ J : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ J, η (inertiaToWeil K σ) = 1 ∧
+      (inertiaPadicTameCharacter K hℓ σ = 1 → c (inertiaToWeil K σ) = 1) := by
+  set D := (inertiaPadicTameCharacter K hℓ).ker
+  have : CompactSpace (inertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
+  have : CompactSpace D := isCompact_iff_compactSpace.1
+    (inertiaPadicTameCharacter K hℓ).isClosed_ker.isCompact
+  let ι : inertiaSubgroup K →ₜ* WeilGroup K :=
+    ⟨inertiaToWeil K, (isOpenEmbedding_inertiaToWeil K).continuous⟩
+  -- The restriction of `c` to inertia, a crossed cocycle for the restriction of `η`.
+  let c' : CrossedCocycle (β.comp ((η.comp ι : _ →ₜ* Q) : inertiaSubgroup K →* Q)) :=
+    c.comap (ι : inertiaSubgroup K →* WeilGroup K)
+  have hc' (σ) : c' σ = c (inertiaToWeil K σ) := c.comap_apply (ι : inertiaSubgroup K →* _) σ
+  obtain ⟨U, hU⟩ := (η.comp ι).exists_openSubgroup_map_eq_one
+  have hη := (Subgroup.isOpen_mono (H₁ := U.toSubgroup)
+    (H₂ := ((η.comp ι : _ →ₜ* Q) : inertiaSubgroup K →* Q).ker) hU U.isOpen).preimage
+      (continuous_subtypeVal (p := (· ∈ D)))
+  -- The kernel `D` of the tame character has pro-order prime to `ℓ`, so the cutoff is open in it.
+  have hW := CrossedCocycle.isOpen_wildCutoff_subgroupOf_of_forall_fgContinuous (c := c') (P := D)
+    (IsLocalRing.isAdic_maximalIdeal ℤ_[ℓ]) (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
+    hη ((hasUnitProOrder_ker_inertiaPadicTameCharacter K hℓ).of_isOpen hη)
+    fun h ↦ by simpa only [hc'] using (hc h).comp continuous_subtypeVal
+  obtain ⟨V, hVo, hV⟩ := isOpen_induced_iff.1 hW
+  have h1 : (1 : D) ∈ Subtype.val ⁻¹' V := hV ▸ one_mem _
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hVo h1
+  refine ⟨N.toOpenSubgroup ⊓ U, fun σ hσ ↦ ⟨hU σ hσ.2, fun ht ↦ ?_⟩⟩
+  have hσV : (⟨σ, ht⟩ : D) ∈ Subtype.val ⁻¹' V := hN hσ.1
+  rw [hV] at hσV
+  exact (hc' σ).symm.trans (CrossedCocycle.mem_wildCutoff.1 (Subgroup.mem_subgroupOf.1 hσV)).2.1
 
 end TauCeti.ClassFieldTheory
