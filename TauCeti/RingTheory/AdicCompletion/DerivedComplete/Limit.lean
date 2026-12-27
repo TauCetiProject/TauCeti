@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Limits
+public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -15,7 +16,7 @@ The telescope criterion is stable under limits of modules over a commutative rin
 
 ## Main result
 
-* `TauCeti.isDerivedComplete_of_isLimit` proves that a limiting cone of derived complete
+* `CategoryTheory.Limits.IsLimit.isDerivedComplete` proves that a limiting cone of derived complete
   modules for an arbitrary ideal has a derived complete vertex.
 
 ## References
@@ -32,27 +33,23 @@ public section
 
 open CategoryTheory CategoryTheory.Limits
 
-namespace TauCeti
+open TauCeti
 
 universe u v w t
 
-/-- For a diagram small in the module universe and an arbitrary ideal `I`, if every
-module is derived `I`-complete then so is the vertex of any limiting cone. -/
-theorem isDerivedComplete_of_isLimit {R : Type u} [CommRing R] {I : Ideal R}
-    {J : Type v} [Category.{w} J] [UnivLE.{v, t}]
-    {F : J ⥤ ModuleCat.{t} R} {c : Cone F}
+/-- If the forgetful functor preserves the limit of `F` and every module in `F` is
+derived `I`-complete, then so is the vertex of any limiting cone. -/
+theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R] {I : Ideal R}
+    {J : Type v} [Category.{w} J]
+    {F : J ⥤ ModuleCat.{t} R}
+    [PreservesLimit F (forget (ModuleCat.{t} R))] {c : Cone F}
     (hc : IsLimit c) (h : ∀ j, IsDerivedComplete I (F.obj j)) :
     IsDerivedComplete I c.pt := by
   rw [isDerivedComplete_iff]
   intro f hf
   let L := isLimitOfPreserves (forget (ModuleCat R)) hc
   let e := Types.isLimitEquivSections L
-  have ext : ∀ x y : c.pt, (∀ j, c.π.app j x = c.π.app j y) → x = y := by
-    intro x y he
-    apply e.injective
-    refine Subtype.ext (funext fun j ↦ ?_)
-    rw [Types.isLimitEquivSections_apply, Types.isLimitEquivSections_apply]
-    exact he j
+  have ext := Concrete.isLimit_ext F hc
   constructor
   · intro x y he
     funext n
@@ -86,6 +83,3 @@ theorem isDerivedComplete_of_isLimit {R : Type u} [CommRing R] {I : Ideal R}
     rw [hπ]
     exact congrFun ((LinearEquiv.ofBijective (telescope (F.obj j) f)
       ((h j).bijective hf)).apply_symm_apply _) n
-
-end TauCeti
-
