@@ -6,7 +6,6 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Topology.Instances.EReal
 
