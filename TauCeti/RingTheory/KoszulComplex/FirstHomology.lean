@@ -65,7 +65,7 @@ theorem classOne_surjective : Function.Surjective (classOne φ) := by
   exact ⟨⟨_, hm⟩, (exteriorPower.oneEquiv R M).symm_apply_apply y⟩
 
 /-- Boundaries in degree one are exactly the Koszul relations in `M`. -/
-theorem classOne_eq_zero_iff (x : LinearMap.ker φ) :
+@[simp] theorem classOne_eq_zero_iff (x : LinearMap.ker φ) :
     classOne φ x = 0 ↔ x.val ∈ koszulRelations φ := by
   refine ((koszulComplex φ).moduleCatHomologyClass_eq_zero_iff (n := 1) (m := 0) (by simp)
     ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype)

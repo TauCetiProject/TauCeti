@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.KoszulComplex.Closed.Summand
-import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Closed generators in a split equation complex
@@ -38,27 +37,15 @@ def homologyOneEquivOfSplit :
       (koszulComplex φ).homology 1 × (N ⧸ (LinearMap.range φ • (⊤ : Submodule R N))) :=
   (homologyMapIso (mapIso e he) 1).toLinearEquiv.symm ≪≫ₗ homologyOneCoprodZeroEquiv φ N
 
-@[simp high]
-theorem homologyOneEquivOfSplit_classOne_splitCycle (x : LinearMap.ker φ) (n : N) :
-    homologyOneEquivOfSplit φ ψ e he (classOne ψ (φ.splitCycle ψ e he x n)) =
-      (classOne φ x, Submodule.Quotient.mk n) := by
-  let z : LinearMap.ker (φ.coprod (0 : Module.Dual R N)) :=
-    ⟨(x.val, n), by simp [LinearMap.mem_ker, LinearMap.mem_ker.mp x.property]⟩
-  have hz : (homologyMapIso (mapIso e he) 1).toLinearEquiv (classOne _ z) =
-      classOne ψ (φ.splitCycle ψ e he x n) := by
-    rw [Iso.toLinearEquiv_apply, homologyMapIso_hom, mapIso_hom]
-    rw [homologyMap_classOne]
-    apply congrArg (classOne ψ)
-    exact Subtype.ext (LinearMap.splitCycle_val φ ψ e he x n).symm
-  rw [homologyOneEquivOfSplit, LinearEquiv.trans_apply, ← hz, LinearEquiv.symm_apply_apply,
-    homologyOneCoprodZeroEquiv_classOne]
-
 /-- Evaluate the splitting on an arbitrary cycle before imposing any exactness condition. -/
 @[simp]
 theorem homologyOneEquivOfSplit_classOne (x : LinearMap.ker ψ) :
     homologyOneEquivOfSplit φ ψ e he (classOne ψ x) =
       (classOne φ ⟨_, φ.fst_symm_mem_ker ψ e he x⟩, Submodule.Quotient.mk (e.symm x.val).2) := by
-  rw [← homologyOneEquivOfSplit_classOne_splitCycle φ ψ e he, LinearMap.splitCycle_symm]
+  rw [homologyOneEquivOfSplit, LinearEquiv.trans_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, homologyMapIso_inv, mapIso_inv, homologyMap_classOne,
+    homologyOneCoprodZeroEquiv_classOne]
+  rfl
 
 /-- Send closed generators to their first homology classes in the original coordinates. -/
 def closedClass : N →ₗ[R] (koszulComplex ψ).homology 1 :=
@@ -76,10 +63,10 @@ theorem closedClass_apply (n : N) :
 
 @[simp] theorem homologyOneEquivOfSplit_closedClass (n : N) :
     homologyOneEquivOfSplit φ ψ e he (closedClass φ ψ e he n) = (0, Submodule.Quotient.mk n) := by
-  rw [closedClass_apply, homologyOneEquivOfSplit_classOne_splitCycle, map_zero]
+  simp [closedClass_apply]
 
 /-- All relations among the new classes over the original ring. -/
-theorem ker_closedClass :
+@[simp] theorem ker_closedClass :
     LinearMap.ker (closedClass φ ψ e he) = LinearMap.range φ • (⊤ : Submodule R N) := by
   ext n
   rw [LinearMap.mem_ker, ← (homologyOneEquivOfSplit φ ψ e he).map_eq_zero_iff,
@@ -97,7 +84,7 @@ theorem closedClass_surjective_iff :
       obtain ⟨n, hn⟩ := hs (f.symm (z, 0))
       have hp := (f.eq_symm_apply.mp hn).symm
       exact congrArg Prod.fst (hp.trans (homologyOneEquivOfSplit_closedClass φ ψ e he n))
-    exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
+    exact subsingleton_of_forall_eq 0 hz
   · intro h z
     obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (f z).2
     exact ⟨n, f.injective ((homologyOneEquivOfSplit_closedClass φ ψ e he n).trans
@@ -128,6 +115,12 @@ def homologyOneEquivQuotient :
     homologyOneEquivQuotient φ ψ e he hex (closedClass φ ψ e he n) =
       Submodule.Quotient.mk n := by
   rw [homologyOneEquivQuotient, LinearMap.equivOfSurjectiveOfKerEq_apply, Submodule.mkQ_apply]
+
+/-- A representative in the quotient lifts to the class of its closed generator. -/
+@[simp] theorem homologyOneEquivQuotient_symm_mk (n : N) :
+    (homologyOneEquivQuotient φ ψ e he hex).symm (Submodule.Quotient.mk n) =
+      closedClass φ ψ e he n := by
+  rw [LinearEquiv.symm_apply_eq, homologyOneEquivQuotient_closedClass]
 
 /-- The quotient coordinate of a cycle is its projection to the closed summand,
 reduced modulo the equation ideal. -/
