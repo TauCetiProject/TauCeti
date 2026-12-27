@@ -23,7 +23,8 @@ it is the least upper bound of the level energies (`ofReal_energy_le_energyLimit
 `energyLimit_le_iff`), it depends only on the values on the vertex set `V_*`
 (`energyLimit_congr`), it is quadratic and blind to constants (`energyLimit_smul`,
 `energyLimit_add_const`, `energyLimit_neg`, `energyLimit_const_sub`), and it vanishes exactly on
-the functions that are constant on `V_*` (`energyLimit_eq_zero_iff`).
+the functions that are constant on `V_*` (`energyLimit_eq_zero_iff`). It is infinite when the
+level energies tend to infinity (`energyLimit_eq_top_of_tendsto`).
 
 ## Main definitions
 
@@ -47,6 +48,7 @@ public section
 
 noncomputable section
 
+open Filter
 open scoped ENNReal
 
 namespace TauCeti.SierpinskiGasket
@@ -75,6 +77,12 @@ numbers. -/
 theorem energy_le_toReal_energyLimit {f : Plane → ℝ} (hf : energyLimit f ≠ ⊤) (m : ℕ) :
     energy m f ≤ (energyLimit f).toReal :=
   (ENNReal.ofReal_le_iff_le_toReal hf).1 (ofReal_energy_le_energyLimit m f)
+
+/-- A function whose level energies tend to infinity has infinite energy. -/
+theorem energyLimit_eq_top_of_tendsto {f : Plane → ℝ}
+    (hf : Tendsto (fun m ↦ energy m f) atTop atTop) : energyLimit f = ⊤ :=
+  top_le_iff.1 <| le_of_tendsto' (ENNReal.tendsto_ofReal_atTop.comp hf)
+    (ofReal_energy_le_energyLimit · f)
 
 /-- The energy depends only on the values on the vertex set `V_*`. -/
 theorem energyLimit_congr {f g : Plane → ℝ} (h : Set.EqOn f g vertexSet) :
