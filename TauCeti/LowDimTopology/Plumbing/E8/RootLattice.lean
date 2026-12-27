@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Plumbing.E8
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Unimodular
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -116,6 +117,12 @@ theorem e8Plumbing_neg_intersectionMatrix_det : (-e8Plumbing.intersectionMatrix)
 theorem e8Plumbing_intersectionMatrix_det : e8Plumbing.intersectionMatrix.det = 1 := by
   have h := e8Plumbing_neg_intersectionMatrix_det
   simpa [Matrix.det_neg] using h
+
+/-- Unimodularity of the marked plumbing form, expressed by the native perfect-pairing API. -/
+theorem e8Plumbing_isPerfPair_intersectionForm : e8Plumbing.intersectionForm.IsPerfPair := by
+  rw [PlumbingGraph.intersectionForm, Matrix.isPerfPair_toBilin'_iff,
+    Matrix.isUnit_iff_isUnit_det, e8Plumbing_intersectionMatrix_det]
+  exact isUnit_one
 
 /-- A leading principal block in the marked plumbing order. -/
 def e8PlumbingPrincipalMatrix (k : ℕ) (hk : k ≤ 8) : Matrix (Fin k) (Fin k) ℤ :=
