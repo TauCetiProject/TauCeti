@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
@@ -28,7 +29,9 @@ only if the map `Sum.elim f g` out of the sum of their index types is injective
 (`List.nodup_ofFn_append_ofFn_append_ofFn`). Inserting an element via `Fin.insertNth` yields a
 permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`). The first `m` elements of
 `Fin (m + n)` followed by the last `n` are all of them in order
-(`List.ofFn_castAdd_append_ofFn_natAdd`).
+(`List.ofFn_castAdd_append_ofFn_natAdd`). When the second of two blocks of indices is numbered in
+reverse order, by `TauCeti.finSumFinRevEquiv`, the list of a tuple is the list of the first block
+followed by the reversed list of the second (`List.ofFn_eq_append_finSumFinRevEquiv`).
 
 The list operation `List.contractNth l op`, which combines the entries `l` and `l + 1` of a list
 with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNth l op a)` is
@@ -126,6 +129,20 @@ theorem ofFn_castAdd_append_ofFn_natAdd :
     ofFn (Fin.castAdd n) ++ ofFn (Fin.natAdd m) = finRange (m + n) := by
   rw [← ofFn_id, ofFn_add]
   rfl
+
+/-- Split a word of length `n = p + q` into the two blocks of `TauCeti.finSumFinRevEquiv`: the first
+`p` letters in order, and then the last `q` letters, which the equivalence numbers in reverse
+order. -/
+theorem ofFn_eq_append_finSumFinRevEquiv {p q : ℕ} (hpq : p + q = n) (w : Fin n → α) :
+    ofFn w = ofFn (fun i ↦ w (TauCeti.finSumFinRevEquiv p q n hpq (.inl i))) ++
+      ofFn fun i : Fin q ↦ w (TauCeti.finSumFinRevEquiv p q n hpq (.inr i.rev)) := by
+  subst hpq
+  rw [ofFn_add]
+  refine congrArg₂ _ (congrArg _ (funext fun i ↦ congrArg w (Fin.ext ?_)))
+    (congrArg _ (funext fun i ↦ congrArg w (Fin.ext ?_)))
+  · rw [TauCeti.finSumFinRevEquiv_inl_val, Fin.val_castLE]
+  · rw [TauCeti.finSumFinRevEquiv_inr_val, Fin.val_natAdd, Fin.val_rev]
+    omega
 
 /-- Inserting `a` at any position `p` of `f : Fin j → α` via `Fin.insertNth` yields a permutation
 of `a :: List.ofFn f`. -/

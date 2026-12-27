@@ -129,26 +129,15 @@ private theorem kroneckerPower_mulVec_toVector (g : Matrix Bool Bool R)
   rw [h, toVector]
   exact kroneckerPower_mulVec_comp_sum g (finSumFinRevEquiv n n (n + n) rfl) X w
 
-/-- A word of length `2 * n` is the word of its first `n` letters followed by the word of its last
-`n` letters, which `finSumFinRevEquiv` lists in the opposite order. -/
-private theorem ofFn_eq {α : Type*} (w : Fin (n + n) → α) :
-    List.ofFn w = List.ofFn (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inl) ++
-      List.ofFn fun i ↦ (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inr) i.rev := by
-  rw [List.ofFn_add]
-  congr 2 <;> funext i <;> rw [Function.comp_apply, Function.comp_apply] <;>
-    refine congrArg w (Fin.ext ?_)
-  · rw [finSumFinRevEquiv_inl_val, Fin.val_castLE]
-  · rw [finSumFinRevEquiv_inr_val, Fin.val_natAdd, Fin.val_rev]
-    omega
-
 /-- The evaluation at a Dyck word is an entry of the matrix of the nested cups, after the action of
 the algebra. -/
 private theorem dyckEval_eq (x : TemperleyLieb R δ n) (p : {p : DyckWord // p.semilength = n})
     {w : Fin (n + n) → Bool} (hw : List.ofFn w = p.val.boolWord) :
     dyckEval 1 hδ n x p = toVector (spinRep 1 hδ x * cupMatrix R n) w := by
-  rw [dyckEval_apply, ← hw, ofFn_eq, Stream'.append_append_stream, streamRep_ofFn_append]
+  rw [dyckEval_apply, ← hw, List.ofFn_eq_append_finSumFinRevEquiv (rfl : n + n = n + n) w,
+    Stream'.append_append_stream, streamRep_ofFn_append]
   simp only [nestedCup_ofFn_append, Fin.rev_rev, Matrix.mulVec_apply_eq_sum, toVector,
-    Matrix.mul_apply, kroneckerPower_apply, Matrix.of_apply]
+    Matrix.mul_apply, kroneckerPower_apply, Matrix.of_apply, Function.comp_def]
 
 /-- A matrix `E` that commutes with the two matrices is zero if `E` applied to the nested cups
 vanishes at the Dyck words. -/
