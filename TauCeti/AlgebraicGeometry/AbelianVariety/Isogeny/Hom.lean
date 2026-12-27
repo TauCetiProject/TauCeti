@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
+import TauCeti.LinearAlgebra.Isomorphisms
 import TauCeti.LinearAlgebra.Trace.QuasiInverse
 
 /-!

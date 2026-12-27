@@ -10,9 +10,6 @@ public import Mathlib.LinearAlgebra.Trace
 /-!
 # Traces of endomorphisms intertwined by quasi-inverse maps
 
-If `Ψ ∘ Φ = c • id` for a scalar `c` that is regular on `M`, as for an isogeny of abelian varieties
-and its quasi-inverse, then `Φ` is injective (`LinearMap.injective_of_comp_eq_smul`).
-
 Let `Φ : M → N` and `Ψ : N → M` be linear maps between finite free modules whose two composites
 are multiplication by the same scalar `c`, as for an isogeny of abelian varieties and its
 quasi-inverse, which compose to multiplication by the degree. If `Φ` intertwines endomorphisms `f`
@@ -23,25 +20,12 @@ an isomorphism.
 
 ## Main results
 
-* `LinearMap.injective_of_comp_eq_smul`: a linear map with a left inverse up to a regular scalar
-  is injective.
 * `LinearMap.mul_trace_eq_mul_trace_of_comp_eq_smul`: the identity `c * tr f = c * tr g`.
 -/
 
 public section
 
 namespace LinearMap
-
-/-- A linear map `Φ : M → N` with `Ψ ∘ Φ = c • id` for some `Ψ : N → M` and a scalar `c` that is
-regular on `M` is injective. Over `ℤ` this applies to every `c ≠ 0` when `M` is torsion-free. -/
-theorem injective_of_comp_eq_smul {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] {Φ : M →ₗ[R] N} {Ψ : N →ₗ[R] M} {c : R}
-    (hc : IsSMulRegular M c) (h : Ψ ∘ₗ Φ = c • LinearMap.id) : Function.Injective Φ := by
-  refine Function.Injective.of_comp (f := Ψ) ?_
-  rw [← LinearMap.coe_comp, h]
-  exact hc
-
-section Trace
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [Module.Free R M] [Module.Finite R M] [Module.Free R N] [Module.Finite R N]
@@ -59,7 +43,5 @@ theorem mul_trace_eq_mul_trace_of_comp_eq_smul (Φ : M →ₗ[R] N) (Ψ : N →�
         exact trace_comp_comm' (g ∘ₗ Φ) Ψ
     _ = c * trace R N g := by
         rw [comp_assoc, hΦΨ, comp_smul, comp_id, map_smul, smul_eq_mul]
-
-end Trace
 
 end LinearMap

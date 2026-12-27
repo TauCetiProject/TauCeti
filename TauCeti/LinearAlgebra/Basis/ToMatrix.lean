@@ -135,7 +135,8 @@ then `bI j = ∑ i, P i j • bJ i` in the ambient module, where `P` is the matr
 `bJ`. -/
 theorem coe_basis_eq_sum_toMatrix_smul {I J : Submodule R M} (h : I ≤ J) (bI : Module.Basis κ R I)
     (bJ : Module.Basis ι R J) (j : κ) :
-    (bI j : M) = ∑ i, bJ.toMatrix (fun k => (⟨bI k, h (bI k).property⟩ : J)) i j • (bJ i : M) :=
-  (bJ.sum_toMatrix_smul_map J.subtype (fun k => (⟨bI k, h (bI k).property⟩ : J)) j).symm
+    (bI j : M) = ∑ i, bJ.toMatrix (fun k => (⟨bI k, h (bI k).property⟩ : J)) i j • (bJ i : M) := by
+  simpa only [Submodule.subtype_apply] using
+    (bJ.sum_toMatrix_smul_map J.subtype (fun k => (⟨bI k, h (bI k).property⟩ : J)) j).symm
 
 end Submodule

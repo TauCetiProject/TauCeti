@@ -156,10 +156,14 @@ theorem crossDiscr_comp_eq_relIndex_sq_mul (B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ)
   -- matrices are the indices up to sign.
   have hb : L'.subtype ∘ b' =
       fun j ↦ ∑ i, b.toMatrix (Submodule.inclusion hL ∘ b') i j • (L.subtype ∘ b) i :=
-    funext fun j ↦ (b.sum_toMatrix_smul_map L.subtype (Submodule.inclusion hL ∘ b') j).symm
+    funext fun j ↦ by
+      simpa only [Function.comp_apply, Submodule.subtype_apply, Submodule.coe_inclusion] using
+        (b.sum_toMatrix_smul_map L.subtype (Submodule.inclusion hL ∘ b') j).symm
   have hc : N'.subtype ∘ c' =
       fun j ↦ ∑ i, c.toMatrix (Submodule.inclusion hN ∘ c') i j • (N₀.subtype ∘ c) i :=
-    funext fun j ↦ (c.sum_toMatrix_smul_map N₀.subtype (Submodule.inclusion hN ∘ c') j).symm
+    funext fun j ↦ by
+      simpa only [Function.comp_apply, Submodule.subtype_apply, Submodule.coe_inclusion] using
+        (c.sum_toMatrix_smul_map N₀.subtype (Submodule.inclusion hN ∘ c') j).symm
   rw [hb, hc, crossDiscr_sum_smul, Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix hL b' b,
     Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix hN c' c, Int.natAbs_sq, Int.natAbs_sq]
 
