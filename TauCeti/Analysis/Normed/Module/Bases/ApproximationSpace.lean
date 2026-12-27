@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Bases
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
-public import TauCeti.Analysis.Normed.Module.Bases.Basic
-public import TauCeti.Topology.Order.DecreasingRearrangement
+public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxNorm
+public import TauCeti.Analysis.Approximation.ApproximationScheme.NTerm
+public import TauCeti.Topology.Order.DecreasingRearrangement.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Analysis.MeanInequalities.DiscreteHardy
 import TauCeti.Analysis.MeanInequalities.DyadicCondensation
+import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.Analysis.Normed.Lp.DecreasingRearrangement
+import TauCeti.Analysis.Normed.Module.Bases.Thresholding
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -37,24 +41,27 @@ bound on the coefficients uses the lower half and a uniform bound on the coordin
 
 ## Main results
 
-* `TauCeti.exists_eNorm_sub_sum_le_tsum_decreasingRearrangement`: the error of keeping the
-  coefficients above `c*_{2^j}` is at most a constant times `∑_{k ≥ j} 2^{k/p} c*_{2^k}`.
-* `GeneralSchauderBasis.add_one_rpow_mul_decreasingRearrangement_le_infEDist`: conversely
+* `TauCeti.exists_eNorm_sub_sum_le_tsum_decreasingRearrangement`: some sum of at most `2^j` terms of
+  the expansion of `f` has distance at most a constant times `∑_{k ≥ j} 2^{k/p} c*_{2^k}` from `f`.
+* `GeneralSchauderBasis.add_one_rpow_mul_decreasingRearrangement_le_approxError`: conversely
   `(n + 1)^{1/p} c*_{m+n}` is at most a constant times `σ_m(f)`.
-* `TauCeti.exists_eNorm_add_eLpNorm_infEDist_le` and
+* `TauCeti.exists_approxNormDyadic_nTermScheme_le_eLpNorm` and
   `GeneralSchauderBasis.exists_eLpNorm_decreasingRearrangement_le`: the two estimates between the
   approximation quasi-norm and the Lorentz quasi-norm.
-* `TauCeti.exists_eNorm_add_rpow_tsum_infEDist_le` and
+* `TauCeti.exists_approxNormDyadic_nTermScheme_le_rpow_tsum` and
   `GeneralSchauderBasis.exists_rpow_tsum_coord_le`: the case `q = τ`.
 * `UnconditionalSchauderBasis.exists_rpow_tsum_coord_le_and_le`: the equivalence for `q = τ` in a
   Banach space.
 
 ## Implementation notes
 
-The error `σ_N(f)` is written as `Metric.infEDist`, with values in `ℝ≥0∞`. The `ℓ_q` quasi-norm of a
-sequence is its `L^q` seminorm `eLpNorm · q count`, as in the discrete Hardy inequalities
-that the proof uses. Since `TauCeti.decreasingRearrangement` is indexed from `0`, its term at `n` is
-the `(n + 1)`-st largest coefficient.
+The sets of linear combinations of at most `N` vectors are the levels of the approximation scheme
+`TauCeti.nTermScheme`. So `σ_N(f)` is `TauCeti.ApproximationScheme.approxError`, with values in
+`ℝ≥0∞`, and the dyadic quasi-norm is `TauCeti.ApproximationScheme.approxNormDyadic`. Its form as a
+series, for `q = τ`, is `TauCeti.ApproximationScheme.approxNormDyadic_eq_tsum`. The `ℓ_q` quasi-norm
+of a sequence is its `L^q` seminorm `eLpNorm · q count`, as in the discrete Hardy inequalities that
+the proof uses. Since `TauCeti.decreasingRearrangement` is indexed from `0`, its term at `n` is the
+`(n + 1)`-st largest coefficient.
 
 ## References
 
@@ -71,6 +78,8 @@ open Filter Finset MeasureTheory Measure Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+open ApproximationScheme
 
 section Family
 
@@ -94,34 +103,11 @@ private theorem eNorm_sum_le_of_card_le (hp : 0 ≤ p)
           ENNReal.ofReal_natCast]
     _ ≤ C * ENNReal.ofReal M * (N : ℝ≥0∞) ^ (1 / p) := by gcongr
 
-/-- Let `Λ` be an increasing sequence of finite sets such that sums of `g` over subsets of
-`Λ (k + 1) \ Λ k` have norm at most `D k`. Then sums over finite sets that are disjoint from `Λ 0`
-and exhausted by the `Λ k`, up to a sum of norm zero, have norm at most `∑ k, D k`. -/
-private theorem eNorm_sum_sdiff_le_tsum [DecidableEq ι] {g : ι → X} {Λ : ℕ → Finset ι}
-    (hΛ : Monotone Λ) {D : ℕ → ℝ≥0∞}
-    (hD : ∀ k, ∀ B ⊆ Λ (k + 1), Disjoint B (Λ k) → ‖∑ i ∈ B, g i‖ₑ ≤ D k)
-    {B : Finset ι} {K : ℕ} (hB : ‖∑ i ∈ B \ Λ K, g i‖ₑ = 0) :
-    ‖∑ i ∈ B \ Λ 0, g i‖ₑ ≤ ∑' k, D k := by
-  have htelescope (K : ℕ) : ‖∑ i ∈ B \ Λ 0, g i‖ₑ ≤
-      ∑ k ∈ range K, D k + ‖∑ i ∈ B \ Λ K, g i‖ₑ := by
-    induction K with
-    | zero => simp
-    | succ K ih =>
-      refine ih.trans ?_
-      rw [sum_range_succ, add_assoc]
-      gcongr
-      have hsub : (B \ Λ K) \ Λ (K + 1) = B \ Λ (K + 1) := by
-        rw [Finset.sdiff_sdiff_left', inter_eq_right.2 (sdiff_subset_sdiff le_rfl (hΛ K.le_succ))]
-      rw [← sum_inter_add_sum_sdiff (B \ Λ K) (Λ (K + 1)), hsub]
-      refine (eNorm_add_le _ _).trans ?_
-      gcongr
-      exact hD _ _ inter_subset_right (disjoint_of_subset_left inter_subset_left sdiff_disjoint)
-  exact ((htelescope K).trans_eq (by rw [hB, add_zero])).trans (sum_le_tsum _)
-
-/-- **Error of thresholding.** Let `f = ∑ i, a i • e i` with `a i → 0`, and suppose that every
-finite partial sum over `S` whose coefficients have norm at most `M` has norm at most
-`C * M * #S ^ (1 / p)`. Write `a*` for the decreasing rearrangement of `(‖a i‖)_i`. Then keeping
-at most `2 ^ j` terms leaves an error of at most `C 2^{1/p} ∑_{k ≥ j} 2^{k/p} a*_{2^k}`. -/
+/-- **Error of thresholding.** Let `0 ≤ p` and `f = ∑ i, a i • e i` with `a i → 0`, and suppose that
+every finite partial sum over `S` whose coefficients have norm at most `M` has norm at most
+`C * M * #S ^ (1 / p)`. Write `a*` for the decreasing rearrangement of `(‖a i‖)_i`. Then there is a
+set `Λ` of at most `2 ^ j` indices such that `f - ∑ i ∈ Λ, a i • e i` has norm at most
+`C 2^{1/p} ∑_{k ≥ j} 2^{k/p} a*_{2^k}`. -/
 theorem exists_eNorm_sub_sum_le_tsum_decreasingRearrangement (hp : 0 ≤ p)
     (ha : Tendsto (fun i ↦ ‖a i‖) cofinite (𝓝 0)) (hf : HasSum (fun i ↦ a i • e i) f)
     (hC : ∀ (S : Finset ι) (M : ℝ), (∀ i ∈ S, ‖a i‖ ≤ M) →
@@ -183,6 +169,13 @@ private theorem eNorm_le_add_tsum_decreasingRearrangement (hp : 0 ≤ p)
         simpa using eNorm_add_le (∑ i ∈ Λ, a i • e i) (f - ∑ i ∈ Λ, a i • e i)
     _ ≤ _ := add_le_add hhead h
 
+end Family
+
+section Scheme
+
+variable {ι 𝕜 X : Type*} [NormedField 𝕜] [SeminormedAddCommGroup X] [Module 𝕜 X]
+  [NormSMulClass 𝕜 X] {p : ℝ}
+
 /-- **Direct estimate.** For `0 < α`, `0 ≤ p` and `q ≠ 0` there is a constant `C'` with the
 following property. Let `f = ∑ i, a i • e i` with `a i → 0`, and suppose that every finite partial
 sum over `S` whose coefficients have norm at most `M` has norm at most `C * M * #S ^ (1 / p)`. Then
@@ -190,14 +183,13 @@ the dyadic approximation quasi-norm of order `α` and fine index `q` of `f`, for
 linear combinations of at most `N` of the vectors `e i`, is at most `C'` times the Lorentz
 quasi-norm `‖((n + 1)^{α + 1/p - 1/q} a*_n)_n‖_{ℓ_q}`, where `a*` is the decreasing rearrangement of
 `(‖a i‖)_i`. -/
-theorem exists_eNorm_add_eLpNorm_infEDist_le {α : ℝ} (hα : 0 < α) (hp : 0 ≤ p) (C : ℝ≥0)
+theorem exists_approxNormDyadic_nTermScheme_le_eLpNorm {α : ℝ} (hα : 0 < α) (hp : 0 ≤ p) (C : ℝ≥0)
     {q : ℝ≥0∞} (hq : q ≠ 0) :
     ∃ C' : ℝ≥0, ∀ {e : ι → X} {a : ι → 𝕜} {f : X}, Tendsto (fun i ↦ ‖a i‖) cofinite (𝓝 0) →
       HasSum (fun i ↦ a i • e i) f →
       (∀ (S : Finset ι) (M : ℝ), (∀ i ∈ S, ‖a i‖ ≤ M) →
         ‖∑ i ∈ S, a i • e i‖ ≤ C * M * (#S : ℝ) ^ (1 / p)) →
-      ‖f‖ₑ + eLpNorm (fun j : ℕ ↦ (2 : ℝ≥0∞) ^ ((j : ℝ) * α) * Metric.infEDist f
-          {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • e i}) q count ≤
+      (nTermScheme 𝕜 e).approxNormDyadic α q f ≤
         C' * eLpNorm (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (α + 1 / p - 1 / q.toReal) *
           ENNReal.ofReal (decreasingRearrangement (fun i ↦ ‖a i‖) n)) q count := by
   obtain ⟨H, hH⟩ := exists_eLpNorm_two_rpow_mul_rpow_tsum_le hα one_pos q
@@ -211,27 +203,28 @@ theorem exists_eNorm_add_eLpNorm_infEDist_le {α : ℝ} (hα : 0 < α) (hp : 0 �
     ENNReal.ofReal_le_ofReal (antitone_decreasingRearrangement hmn)
   set G := eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ ((α + 1 / p) * k) * U (2 ^ k)) q count
   -- The weighted tails that bound the errors, and Hardy's inequality for them.
-  set T : ℕ → ℝ≥0∞ := fun j ↦ (2 : ℝ≥0∞) ^ ((j : ℝ) * α) *
+  set T : ℕ → ℝ≥0∞ := fun j ↦ (2 : ℝ≥0∞) ^ (α * j) *
     ∑' k : ℕ, (2 : ℝ≥0∞) ^ (((j + k : ℕ) : ℝ) * (1 / p)) * U (2 ^ (j + k))
   have hT : eLpNorm T q count ≤ H * G := by
     have h := hH fun k ↦ (2 : ℝ≥0∞) ^ ((k : ℝ) * (1 / p)) * U (2 ^ k)
-    simp only [ENNReal.rpow_one, div_one] at h
+    simp only [ENNReal.rpow_one, div_one, mul_comm _ α] at h
     refine h.trans_eq ?_
     congr 2 with k
     rw [← mul_assoc, ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
     ring_nf
-  have herror (j : ℕ) : (2 : ℝ≥0∞) ^ ((j : ℝ) * α) * Metric.infEDist f
-      {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • e i} ≤ B * T j := by
+  have herror (j : ℕ) :
+      (2 : ℝ≥0∞) ^ (α * j) * (nTermScheme 𝕜 e).approxError (2 ^ j) f ≤ B * T j := by
     obtain ⟨Λ, hΛ, h⟩ := exists_eNorm_sub_sum_le_tsum_decreasingRearrangement hp ha hf hC j
     rw [mul_left_comm, hB]
     gcongr
-    rw [← eDist_eq_eNorm_sub] at h
-    exact (Metric.infEDist_le_edist_of_mem (Set.mem_ofPred.2 ⟨Λ, hΛ, a, rfl⟩)).trans h
+    exact (approxError_le_of_mem (sum_smul_mem_level_nTermScheme hΛ a)).trans
+      ((QuasiENorm.ofENorm_apply _).trans_le h)
   have hnorm : ‖f‖ₑ ≤ C * U 0 + B * eLpNorm T q count := by
     refine (eNorm_le_add_tsum_decreasingRearrangement hp ha hf hC).trans ?_
     rw [hB]
     gcongr
     simpa [T] using eNorm_le_eLpNorm_count T 0 hq
+  rw [approxNormDyadic_def, QuasiENorm.ofENorm_apply]
   calc _ ≤ (C * U 0 + B * eLpNorm T q count) + B * eLpNorm T q count := by
         gcongr
         rw [← eLpNorm_const_mul_ennreal .of_discrete]
@@ -251,15 +244,15 @@ whose coefficients have norm at most `M` has norm at most `C * M * #S ^ (1 / p)`
 approximation quasi-norm of order `1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear
 combinations of at most `N` of the vectors `e i`, is at most `C'` times the `ℓ_τ` quasi-norm of the
 coefficients. -/
-theorem exists_eNorm_add_rpow_tsum_infEDist_le {τ : ℝ} (hτ : 0 < τ) (hτp : τ < p) (C : ℝ≥0) :
+theorem exists_approxNormDyadic_nTermScheme_le_rpow_tsum {τ : ℝ} (hτ : 0 < τ) (hτp : τ < p)
+    (C : ℝ≥0) :
     ∃ C' : ℝ≥0, ∀ {e : ι → X} {a : ι → 𝕜} {f : X}, HasSum (fun i ↦ a i • e i) f →
       (∀ (S : Finset ι) (M : ℝ), (∀ i ∈ S, ‖a i‖ ≤ M) →
         ‖∑ i ∈ S, a i • e i‖ ≤ C * M * (#S : ℝ) ^ (1 / p)) →
-      ‖f‖ₑ + (∑' j : ℕ, ((2 : ℝ≥0∞) ^ ((j : ℝ) * (1 / τ - 1 / p)) * Metric.infEDist f
-          {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • e i}) ^ τ) ^ (1 / τ) ≤
+      (nTermScheme 𝕜 e).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f ≤
         C' * (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) := by
   have hq : ENNReal.ofReal τ ≠ 0 := (ENNReal.ofReal_pos.2 hτ).ne'
-  obtain ⟨C', hC'⟩ := exists_eNorm_add_eLpNorm_infEDist_le (ι := ι) (𝕜 := 𝕜) (X := X)
+  obtain ⟨C', hC'⟩ := exists_approxNormDyadic_nTermScheme_le_eLpNorm (ι := ι) (𝕜 := 𝕜) (X := X)
     (sub_pos.2 (one_div_lt_one_div_of_lt hτ hτp)) (hτ.trans hτp).le C hq
   refine ⟨C' + 1, fun {e a f} hf hC ↦ ?_⟩
   obtain htop | htop := eq_or_ne (∑' i, ‖a i‖ₑ ^ τ) ∞
@@ -277,11 +270,11 @@ theorem exists_eNorm_add_rpow_tsum_infEDist_le {τ : ℝ} (hτ : 0 < τ) (hτp :
   gcongr
   exact le_self_add
 
-end Family
+end Scheme
 
 end TauCeti
 
-open TauCeti
+open TauCeti TauCeti.ApproximationScheme
 
 namespace GeneralSchauderBasis
 
@@ -294,65 +287,56 @@ with coefficients of norm at least `M` have norm at least `C * M * #S ^ (1 / p)`
 Then `(n + 1)^{1/p} c*_{m+n} ≤ (K / C) σ_m(f)`, where `σ_m(f)` is the distance from `f` to the
 linear combinations of at most `m` basis vectors, and `c*` is the decreasing rearrangement of the
 norms of the coefficients of `f`. -/
-theorem add_one_rpow_mul_decreasingRearrangement_le_infEDist (hC₀ : 0 < C)
+theorem add_one_rpow_mul_decreasingRearrangement_le_approxError (hC₀ : 0 < C)
     (hK : ∀ A : Finset ι, ‖b.proj A‖ ≤ K)
     (hC : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, M ≤ ‖a i‖) →
       C * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) (f : X) (m n : ℕ) :
     ((n : ℝ≥0∞) + 1) ^ (1 / p) *
         ENNReal.ofReal (decreasingRearrangement (fun i ↦ ‖b.coord i f‖) (m + n)) ≤
-      ENNReal.ofReal (K / C) * Metric.infEDist f
-        {g | ∃ Λ : Finset ι, #Λ ≤ m ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i} := by
-  classical
+      ENNReal.ofReal (K / C) * (nTermScheme 𝕜 b).approxError m f := by
   have hK₀ : 0 ≤ K := (norm_nonneg _).trans (hK ∅)
   have hn : 0 < ((n : ℝ) + 1) ^ (1 / p) := by positivity
   have hcast : ((n : ℝ≥0∞) + 1) ^ (1 / p) = ENNReal.ofReal (((n : ℝ) + 1) ^ (1 / p)) := by
     rw [← ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_add (by positivity) one_pos.le,
       ENNReal.ofReal_natCast, ENNReal.ofReal_one]
-  have hzero : (0 : X) ∈ {g | ∃ Λ : Finset ι, #Λ ≤ m ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i} :=
-    ⟨∅, by simp, 0, by simp⟩
-  rw [mul_comm (ENNReal.ofReal (K / C)), ← ENNReal.div_le_iff_le_mul
-    (.inr (ne_top_of_le_ne_top (edist_ne_top _ _) (Metric.infEDist_le_edist_of_mem hzero)))
-    (.inl ENNReal.ofReal_ne_top), Metric.le_infEDist]
-  rintro _ ⟨Λ, hΛ, c, rfl⟩
-  rw [ENNReal.div_le_iff_le_mul (.inr (edist_ne_top _ _)) (.inl ENNReal.ofReal_ne_top),
-    edist_dist, dist_eq_norm, hcast, ← ENNReal.ofReal_mul hn.le,
+  have hfin : (nTermScheme 𝕜 b).approxError m f ≠ ∞ :=
+    ((nTermScheme 𝕜 b).approxError_lt_top_iff.2 (by simp)).ne
+  rw [mul_comm (ENNReal.ofReal (K / C)), ← ENNReal.div_le_iff_le_mul (.inr hfin)
+    (.inl ENNReal.ofReal_ne_top), le_approxError_iff]
+  intro g hg
+  obtain ⟨Λ, hΛ, c, rfl⟩ := mem_level_nTermScheme_iff.1 hg
+  rw [QuasiENorm.ofENorm_apply, ENNReal.div_le_iff_le_mul (.inr eNorm_ne_top)
+    (.inl ENNReal.ofReal_ne_top), ← ofReal_norm, hcast, ← ENNReal.ofReal_mul hn.le,
     ← ENNReal.ofReal_mul (norm_nonneg _)]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [mul_comm, ← le_div_iff₀ hn, decreasingRearrangement_def]
   refine csSup_le (Set.insert_nonempty _ _) ?_
   rintro M (rfl | ⟨S, hS, hM⟩)
   · positivity
-  -- At least `n + 1` of the `m + n + 1` indices in `S` are missed by the approximant.
-  obtain ⟨A, hA, hAcard⟩ := exists_subset_card_eq (s := S \ Λ) (n := n + 1)
-    (by have := le_card_sdiff Λ S; lia)
-  have hproj : b.proj A (∑ i ∈ Λ, c i • b i) = 0 := by
-    rw [_root_.map_sum]
-    refine sum_eq_zero fun i hi ↦ ?_
-    rw [map_smul, b.proj_apply_basis_mem,
-      ite_eq_right fun hiA ↦ (Finset.mem_sdiff.1 (hA hiA)).2 hi, smul_zero]
-  have hlow := hC A (fun i ↦ b.coord i f) M fun i hi ↦ hM i (Finset.mem_sdiff.1 (hA hi)).1
-  have hup := (b.proj A).le_of_opNorm_le (hK A) (f - ∑ i ∈ Λ, c i • b i)
-  rw [map_sub, hproj, sub_zero, b.proj_apply] at hup
-  rw [hAcard, Nat.cast_add_one] at hlow
+  have h := b.mul_le_mul_norm_sub_of_card_add_le (φ := fun n ↦ C * (n : ℝ) ^ (1 / p)) (N := n + 1)
+    hK (fun A a ha ↦ (by ring : _ = C * M * (#A : ℝ) ^ (1 / p)).trans_le (hC A a M ha))
+    (by lia : #Λ + (n + 1) ≤ #S) hM c
+  rw [Nat.cast_add_one] at h
   rw [le_div_iff₀ hn, mul_div_assoc', le_div_iff₀ hC₀]
   linarith
 
 /-- The term of the Lorentz quasi-norm at the dyadic position `2 ^ (k + 1)` is bounded by the `k`-th
 term of the dyadic approximation quasi-norm. -/
-private theorem two_rpow_mul_decreasingRearrangement_le_infEDist (hC₀ : 0 < C)
+private theorem two_rpow_mul_decreasingRearrangement_le_approxError (hC₀ : 0 < C)
     (hK : ∀ A : Finset ι, ‖b.proj A‖ ≤ K)
     (hC : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, M ≤ ‖a i‖) →
       C * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) (α : ℝ) (f : X) (k : ℕ) :
     (2 : ℝ≥0∞) ^ ((α + 1 / p) * (k + 1 : ℕ)) *
         ENNReal.ofReal (decreasingRearrangement (fun i ↦ ‖b.coord i f‖) (2 ^ (k + 1))) ≤
-      2 ^ (α + 1 / p) * ENNReal.ofReal (K / C) * (2 ^ ((k : ℝ) * α) * Metric.infEDist f
-        {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ k ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i}) := by
+      2 ^ (α + 1 / p) * ENNReal.ofReal (K / C) *
+        (2 ^ (α * k) * (nTermScheme 𝕜 b).approxError (2 ^ k) f) := by
   have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-  have h := b.add_one_rpow_mul_decreasingRearrangement_le_infEDist hC₀ hK hC f (2 ^ k) (2 ^ k - 1)
+  have h := b.add_one_rpow_mul_decreasingRearrangement_le_approxError hC₀ hK hC f (2 ^ k)
+    (2 ^ k - 1)
   rw [← Nat.cast_add_one, Nat.sub_add_cancel hpos, Nat.cast_pow, Nat.cast_ofNat,
     ← ENNReal.rpow_natCast_mul] at h
   have hexp : (2 : ℝ≥0∞) ^ ((α + 1 / p) * (k + 1 : ℕ)) =
-      2 ^ (α + 1 / p) * (2 ^ ((k : ℝ) * α) * 2 ^ ((k : ℝ) * (1 / p))) := by
+      2 ^ (α + 1 / p) * (2 ^ (α * k) * 2 ^ ((k : ℝ) * (1 / p))) := by
     rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
       ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
     push_cast
@@ -378,8 +362,7 @@ theorem exists_eLpNorm_decreasingRearrangement_le (hC₀ : 0 < C)
     ∃ C' : ℝ≥0, ∀ f : X,
       eLpNorm (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (α + 1 / p - 1 / q.toReal) *
           ENNReal.ofReal (decreasingRearrangement (fun i ↦ ‖b.coord i f‖) n)) q count ≤
-        C' * (‖f‖ₑ + eLpNorm (fun j : ℕ ↦ (2 : ℝ≥0∞) ^ ((j : ℝ) * α) * Metric.infEDist f
-          {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i}) q count) := by
+        C' * (nTermScheme 𝕜 b).approxNormDyadic α q f := by
   obtain ⟨D, hD⟩ := exists_eLpNorm_add_one_rpow_mul_le_of_antitone (α + 1 / p) q
   set κ : ℝ≥0 := (K / C).toNNReal
   have hκ : (κ : ℝ≥0∞) = ENNReal.ofReal (K / C) := ENNReal.ofNNReal_toNNReal _
@@ -394,10 +377,10 @@ theorem exists_eLpNorm_decreasingRearrangement_le (hC₀ : 0 < C)
     ENNReal.ofReal (decreasingRearrangement (fun i ↦ ‖b.coord i f‖) n)
   have hU : Antitone U := fun _ _ hmn ↦
     ENNReal.ofReal_le_ofReal (antitone_decreasingRearrangement hmn)
-  set E : ℕ → ℝ≥0∞ := fun j ↦ (2 : ℝ≥0∞) ^ ((j : ℝ) * α) * Metric.infEDist f
-    {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i}
+  rw [approxNormDyadic_def, QuasiENorm.ofENorm_apply]
+  set E : ℕ → ℝ≥0∞ := fun j ↦ (2 : ℝ≥0∞) ^ (α * j) * (nTermScheme 𝕜 b).approxError (2 ^ j) f
   have hzero : U 0 ≤ κ * ‖f‖ₑ := by
-    simpa [hκ, U] using b.add_one_rpow_mul_decreasingRearrangement_le_infEDist hC₀ hK hC f 0 0
+    simpa [hκ, U] using b.add_one_rpow_mul_decreasingRearrangement_le_approxError hC₀ hK hC f 0 0
   refine (hD U hU).trans ?_
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr
@@ -410,7 +393,7 @@ theorem exists_eLpNorm_decreasingRearrangement_le (hC₀ : 0 < C)
         · rw [← eLpNorm_const_mul_ennreal .of_discrete]
           refine eLpNorm_mono_eNorm .of_discrete fun k ↦ ?_
           simpa only [eNorm_eq_self, hB, hκ] using
-            b.two_rpow_mul_decreasingRearrangement_le_infEDist hC₀ hK hC α f k
+            b.two_rpow_mul_decreasingRearrangement_le_approxError hC₀ hK hC α f k
     _ ≤ κ * (‖f‖ₑ + eLpNorm E q count) + A * (κ * (‖f‖ₑ + eLpNorm E q count) +
           B * κ * (‖f‖ₑ + eLpNorm E q count)) := by
         gcongr <;> first | exact le_self_add | exact le_add_self
@@ -427,9 +410,7 @@ theorem exists_rpow_tsum_coord_le {τ : ℝ} (hτ : 0 < τ) (hC₀ : 0 < C)
     (hC : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, M ≤ ‖a i‖) →
       C * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) :
     ∃ C' : ℝ≥0, ∀ f : X, (∑' i, ‖b.coord i f‖ₑ ^ τ) ^ (1 / τ) ≤
-      C' * (‖f‖ₑ + (∑' j : ℕ, ((2 : ℝ≥0∞) ^ ((j : ℝ) * (1 / τ - 1 / p)) * Metric.infEDist f
-        {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i}) ^ τ) ^
-          (1 / τ)) := by
+      C' * (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f := by
   obtain ⟨C', hC'⟩ := b.exists_eLpNorm_decreasingRearrangement_le hC₀ hK hC (1 / τ - 1 / p)
     (ENNReal.ofReal τ)
   refine ⟨C', fun f ↦ ?_⟩
@@ -456,10 +437,10 @@ variable {ι 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup 
 /-- **The `ℓ_τ` coefficient space is an approximation space.** In a Banach space, let `b` be an
 unconditional basis with Temlyakov's `p`-property: the norm of a linear combination over a finite
 set `S` is at most `C₂ * M * #S ^ (1 / p)` if its coefficients have norm at most `M`, and at least
-`C₁ * M * #S ^ (1 / p)` if they have norm at least `M`. Then, for `0 < τ < p`, the `ℓ_τ` quasi-norm
-of the coefficients of `f` is equivalent to the dyadic approximation quasi-norm of order
-`1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear combinations of at most `N` basis
-vectors. -/
+`C₁ * M * #S ^ (1 / p)` if they have norm at least `M`, where `0 < C₁`. Then, for `0 < τ < p`, the
+`ℓ_τ` quasi-norm of the coefficients of `f` is equivalent to the dyadic approximation quasi-norm of
+order `1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear combinations of at most `N`
+basis vectors. -/
 theorem exists_rpow_tsum_coord_le_and_le {p τ C₁ C₂ : ℝ} (hC₁ : 0 < C₁)
     (hup : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, ‖a i‖ ≤ M) →
       ‖∑ i ∈ S, a i • b i‖ ≤ C₂ * M * (#S : ℝ) ^ (1 / p))
@@ -467,16 +448,13 @@ theorem exists_rpow_tsum_coord_le_and_le {p τ C₁ C₂ : ℝ} (hC₁ : 0 < C�
       C₁ * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ f : X,
       (∑' i, ‖b.coord i f‖ₑ ^ τ) ^ (1 / τ) ≤
-        C * (‖f‖ₑ + (∑' j : ℕ, ((2 : ℝ≥0∞) ^ ((j : ℝ) * (1 / τ - 1 / p)) * Metric.infEDist f
-          {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i}) ^ τ) ^
-            (1 / τ)) ∧
-      ‖f‖ₑ + (∑' j : ℕ, ((2 : ℝ≥0∞) ^ ((j : ℝ) * (1 / τ - 1 / p)) * Metric.infEDist f
-          {g | ∃ Λ : Finset ι, #Λ ≤ 2 ^ j ∧ ∃ c : ι → 𝕜, g = ∑ i ∈ Λ, c i • b i}) ^ τ) ^ (1 / τ) ≤
+        C * (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f ∧
+      (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f ≤
         C * (∑' i, ‖b.coord i f‖ₑ ^ τ) ^ (1 / τ) := by
   have hp : 0 < p := hτ.trans hτp
   obtain ⟨C, hC⟩ := b.exists_rpow_tsum_coord_le hτ hC₁ b.norm_proj_le_nnNormProjBound hlow
-  obtain ⟨C', hC'⟩ := exists_eNorm_add_rpow_tsum_infEDist_le (ι := ι) (𝕜 := 𝕜) (X := X) hτ hτp
-    C₂.toNNReal
+  obtain ⟨C', hC'⟩ := exists_approxNormDyadic_nTermScheme_le_rpow_tsum (ι := ι) (𝕜 := 𝕜) (X := X)
+    hτ hτp C₂.toNNReal
   refine ⟨max C C', fun f ↦ ⟨(hC f).trans ?_, (hC' (by simpa using b.expansion f)
     fun S M hM ↦ (hup S _ M hM).trans ?_).trans ?_⟩⟩
   · gcongr
