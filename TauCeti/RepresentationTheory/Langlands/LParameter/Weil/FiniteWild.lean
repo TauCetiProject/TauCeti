@@ -168,14 +168,12 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
   have hmap {A : Type u} [CommRing A] [Algebra R A] (g : B →ₐ[R] A) :
       (E c).val.map g = (E (eA (CommAlgCat.ofHom g))).val := by
     -- The cocycle that `g` classifies is the image of the universal cocycle under `g`.
-    have h : eA (CommAlgCat.ofHom g) = c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
-      (e.homEquiv_eq (CommAlgCat.ofHom g)).trans <|
-        (crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
-          (fun S ↦ pointsAction ρ' S) (fun _ _ f γ x ↦ mapValue_pointsAction ρ' f.hom γ x)
-          (CommAlgCat.ofHom g) c).trans <| CrossedCocycle.ext fun γ ↦
-            ((CrossedCocycle.map_apply _ _ c γ).trans
-              (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom g) (c γ))).trans
-              (CrossedCocycle.map_apply _ _ c γ).symm
+    have h : eA (CommAlgCat.ofHom g) = c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) := by
+      ext1 x
+      have hx := crossedCocycleFunctor.homEquiv_comp_apply _ _ _ e (𝟙 B) (CommAlgCat.ofHom g) x
+      rw [Category.id_comp] at hx
+      rw [CrossedCocycle.map_apply]
+      exact hx.trans (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom g) (c x))
     rw [h, coe_finiteWildEquiv_map]
   refine ⟨B, inferInstance, inferInstance, (E c).val, hB, (E c).property, fun A _ _ ψ hψ ↦ ?_⟩
   -- The parameter `ψ` is classified by the morphism that classifies its cocycle.
