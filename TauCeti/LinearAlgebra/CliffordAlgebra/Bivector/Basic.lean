@@ -319,8 +319,7 @@ theorem ι_mul_ι_lie_ι (a b x : M) :
 theorem bivector_lie_ι (a b x : M) :
     ⁅bivector Q a b, ι Q x⁆ =
       ι Q (QuadraticMap.polar Q b x • a - QuadraticMap.polar Q a x • b) := by
-  rw [bivector_def, Ring.lie_def, smul_mul_assoc, mul_smul_comm, ← smul_sub, sub_mul, mul_sub,
-    sub_sub_sub_comm, ← Ring.lie_def, ← Ring.lie_def, ι_mul_ι_lie_ι, ι_mul_ι_lie_ι, ← map_sub,
+  rw [bivector_def, smul_lie, sub_lie, ι_mul_ι_lie_ι, ι_mul_ι_lie_ι, ← map_sub,
     ← neg_sub (QuadraticMap.polar Q b x • a), sub_neg_eq_add, ← two_smul R, map_smul,
     invOf_smul_smul]
 
