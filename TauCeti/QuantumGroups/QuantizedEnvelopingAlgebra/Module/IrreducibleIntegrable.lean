@@ -355,16 +355,21 @@ theorem halfEquivInv_symm_mem_integrableKernel_iff (lam : X) (hq : q ≠ 0)
       x ∈ integrableKernel D q⁻¹ lam := by
   let φ := halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
     (cartanBraiding_inv_mul_cancel D hq)
-  let _ : RingHomSurjective φ.toRingEquiv.toRingHom := ⟨φ.surjective⟩
-  have hmap : (integrableKernel D q lam).map φ.toRingEquiv.toRingHom.toSemilinearMap =
+  let := RingHomInvPair.of_ringEquiv φ.toRingEquiv
+  let := RingHomInvPair.of_ringEquiv φ.toRingEquiv.symm
+  let e := φ.toRingEquiv.toSemilinearEquiv
+  have hmap : (integrableKernel D q lam).map e.toLinearMap =
       integrableKernel D q⁻¹ lam := by
     rw [integrableKernel_def, Submodule.map_iSup, integrableKernel_def]
     refine iSup_congr fun i => ?_
-    rw [Submodule.map_span, Set.image_singleton, RingHom.toSemilinearMap_apply]
-    simp [φ]
-  rw [← hmap, Submodule.mem_map]
-  exact ⟨fun h => ⟨_, h, φ.apply_symm_apply x⟩,
-    fun ⟨y, hy, he⟩ => (φ.symm_apply_eq.mpr he.symm) ▸ hy⟩
+    rw [Submodule.map_span, Set.image_singleton]
+    have hpow : φ (halfGenerator _ (cartanBraiding_symm D q) i ^
+        ((D.coweight lam i).toNat + 1)) =
+        halfGenerator _ (cartanBraiding_symm D q⁻¹) i ^ ((D.coweight lam i).toNat + 1) := by
+      simp [φ]
+    exact congrArg (fun z => Submodule.span _ {z}) hpow
+  rw [← hmap, Submodule.mem_map_equiv]
+  rfl
 
 variable (D q) in
 theorem halfGenerator_pow_mem_integrableKernel (lam : X) (i : ι) :

@@ -69,15 +69,16 @@ theorem span_integrableRelations_le_comap_of_generators
   · exact hle (hf i)
 
 /-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
-`τ q = q⁻¹`, and which inverts the `K_y`. If `σ` maps `Eᵢ` and the powers of `Fᵢ` into the left
-ideals they generate, it preserves the left ideal which defines `V(λ)`. -/
+`τ q = q⁻¹`, and which inverts the `K_y`. If `σ` maps `Eᵢ` and the defining powers of `Fᵢ` into
+the left ideals they generate, it preserves the left ideal which defines `V(λ)`. -/
 theorem span_integrableRelations_le_comap {τ : K →+* K} (hτ : τ q = q⁻¹)
     (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
     (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
-    (hf : ∀ i n, σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    (hf : ∀ i, let n := (D.coweight lam i).toNat + 1
+      σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap σ.toSemilinearMap := by
-  refine span_integrableRelations_le_comap_of_generators (fun y => ?_) he (fun i => hf i _)
+  refine span_integrableRelations_le_comap_of_generators (fun y => ?_) he hf
   simpa [hk, hc, hτ] using
     Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam (-y))
 

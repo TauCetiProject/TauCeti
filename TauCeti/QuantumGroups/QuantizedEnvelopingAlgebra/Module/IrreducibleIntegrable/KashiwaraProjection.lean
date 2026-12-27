@@ -33,17 +33,7 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-/-- If `F K = c K F` with `c` a square, then each power of `F K` lies in the left ideal of the
-corresponding power of `F`. -/
-private theorem pow_mul_torus_mem_span (i : ι) (n : ℕ) {t : U} {c : K}
-    (h : f D q i * t = c ^ 2 • (t * f D q i)) :
-    (f D q i * t) ^ n ∈ Submodule.span U {f D q i ^ n} := by
-  rw [h, smul_pow, mul_pow_of_mul_eq_sq_smul_mul h n]
-  apply Submodule.smul_of_tower_mem
-  exact Submodule.smul_of_tower_mem _ _ (Submodule.smul_mem _ _
-    (Submodule.mem_span_singleton_self _))
-
-private theorem kashiwaraEquiv_preserves_relations :
+private theorem span_integrableRelations_le_comap_kashiwaraEquiv :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap
         (kashiwaraEquiv D q).toAlgHom.toRingHom.toSemilinearMap := by
@@ -52,9 +42,10 @@ private theorem kashiwaraEquiv_preserves_relations :
   · simp only [AlgEquiv.toAlgHom_apply, kashiwaraEquiv_e, normalizedE_def]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · simp only [map_pow, AlgEquiv.toAlgHom_apply, kashiwaraEquiv_f, normalizedF_def]
-    exact pow_mul_torus_mem_span i _ (by simpa [zpow_two] using f_mul_simpleK D q i i)
+    exact mul_pow_mem_span_singleton_of_mul_eq_sq_smul_mul
+      (by simpa [zpow_two] using f_mul_simpleK D q i i) _
 
-private theorem kashiwaraEquiv_symm_preserves_relations :
+private theorem span_integrableRelations_le_comap_kashiwaraEquiv_symm :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap
         (kashiwaraEquiv D q).symm.toAlgHom.toRingHom.toSemilinearMap := by
@@ -63,17 +54,17 @@ private theorem kashiwaraEquiv_symm_preserves_relations :
   · simp only [AlgEquiv.toAlgHom_apply, kashiwaraEquiv_symm_e]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · simp only [map_pow, AlgEquiv.toAlgHom_apply, kashiwaraEquiv_symm_f]
-    exact pow_mul_torus_mem_span i _
-      (c := (q ^ D.symmetrizer i)⁻¹)
-      (by simpa [zpow_neg, zpow_two, inv_pow] using f_mul_simpleKInv D q i i)
+    exact mul_pow_mem_span_singleton_of_mul_eq_sq_smul_mul
+      (r := (q ^ D.symmetrizer i)⁻¹)
+      (by simpa [zpow_neg, zpow_two, inv_pow] using f_mul_simpleKInv D q i i) _
 
 private theorem kashiwaraEquiv_smul_highestVector_eq_zero_iff (x : U) :
     kashiwaraEquiv D q x • highestVector D q lam = 0 ↔ x • highestVector D q lam = 0 := by
   rw [smul_highestVector_eq_zero_iff, smul_highestVector_eq_zero_iff]
-  refine ⟨fun h => ?_, fun h => kashiwaraEquiv_preserves_relations h⟩
+  refine ⟨fun h => ?_, fun h => span_integrableRelations_le_comap_kashiwaraEquiv h⟩
   have hinv : (kashiwaraEquiv D q).symm (kashiwaraEquiv D q x) ∈
       Submodule.span U (integrableRelations D q lam) :=
-    kashiwaraEquiv_symm_preserves_relations h
+    span_integrableRelations_le_comap_kashiwaraEquiv_symm h
   rwa [AlgEquiv.symm_apply_apply] at hinv
 
 namespace IrreducibleIntegrable
@@ -139,12 +130,12 @@ theorem kashiwaraProjection_surjective :
     Function.Surjective (kashiwaraProjection (D := D) lam hq) := by
   intro w
   obtain ⟨a, rfl⟩ := exists_smul_highestVector_eq w
-  obtain ⟨x, hx⟩ := exists_negativeHalf_smul_eq (D := D) (q := q)
-    (lam := lam) highestVector_mem_weightSpace e_smul_highestVector ((kashiwaraEquiv D q).symm a)
+  obtain ⟨x, hx⟩ :=
+    exists_negativeHalf_smul_highestVector_eq ((kashiwaraEquiv D q).symm a • u)
   have h := congrArg (semilinearMap (lam := lam) (D := D) (q := q)
-    kashiwaraEquiv_preserves_relations) hx
+    span_integrableRelations_le_comap_kashiwaraEquiv) hx
   rw [semilinearMap_smul_highestVector, semilinearMap_smul_highestVector] at h
-  exact ⟨Φ x, by simpa [kashiwaraProjection_apply, kashiwaraEmbedding_apply] using h.symm⟩
+  exact ⟨Φ x, by simpa [kashiwaraProjection_apply, kashiwaraEmbedding_apply] using h⟩
 
 /-- For generic `q`, degree `ν` of the half algebra surjects onto the weight space
 `V(λ)_(λ - wt(ν))` under Kashiwara's projection. -/

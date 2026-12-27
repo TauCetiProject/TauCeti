@@ -68,7 +68,8 @@ theorem span_integrableRelations_le_comap_lusztigBar :
     (fun i => by
       rw [RingHom.coe_coe, lusztigBar_e]
       exact Submodule.mem_span_singleton_self _)
-    (fun i n => by
+    (fun i => by
+      dsimp only
       rw [RingHom.coe_coe, map_pow, lusztigBar_f]
       exact Submodule.mem_span_singleton_self _)
 
@@ -78,7 +79,8 @@ theorem span_integrableRelations_le_comap_kashiwaraBar :
       (Submodule.span U (integrableRelations D q lam)).comap
         (kashiwaraBar D hq hσ hσ₂ : U →+* U).toSemilinearMap := by
   refine span_integrableRelations_le_comap hσ (kashiwaraBar_algebraMap D hq hσ hσ₂)
-    (kashiwaraBar_k D hq hσ hσ₂) (fun i => ?_) (kashiwaraBar_f_pow_mem_span D hq hσ hσ₂)
+    (kashiwaraBar_k D hq hσ hσ₂) (fun i => ?_)
+    (fun i => kashiwaraBar_f_pow_mem_span D hq hσ hσ₂ i _)
   rw [RingHom.coe_coe, kashiwaraBar_e, normalizedE_def, ← mul_assoc]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 

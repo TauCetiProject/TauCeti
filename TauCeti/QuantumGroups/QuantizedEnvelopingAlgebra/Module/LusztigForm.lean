@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ContravariantForm
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Semilinear
 
@@ -276,18 +277,14 @@ private theorem twist_negativeHalf_smul_highestVector {ν : ι →₀ ℕ} {x : 
 private theorem span_integrableRelations_le_comap_twist :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap (twistHom hq).toSemilinearMap := by
-  refine Submodule.span_le.2 fun x hx => ?_
-  rw [SetLike.mem_coe, Submodule.mem_comap, RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe,
-    twistHom_apply, ← smul_highestVector_eq_zero_iff]
-  rcases mem_integrableRelations_iff.1 hx with ⟨y, rfl⟩ | ⟨i, rfl⟩ | ⟨i, rfl⟩
-  · rw [map_sub, twist_k, AlgEquiv.commutes, sub_smul, k_smul_highestVector, algebraMap_smul,
-      sub_self]
-  · rw [twist_e, normalizedE_def, smul_assoc, mul_smul, e_smul_highestVector, smul_zero, smul_zero]
-  · have h := twist_negativeHalf_smul_highestVector (lam := lam) hq
-      (halfGenerator_pow_mem_halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) i
-        ((D.coweight lam i).toNat + 1))
-    rwa [map_pow, negativeHalf_generator, f_pow_toNat_succ_smul_highestVector_eq_zero,
-      smul_zero] at h
+  refine span_integrableRelations_le_comap_of_fix_torus (twist hq).toAlgHom (twist_k hq)
+    (fun i => ?_) (fun i => ?_)
+  · simp only [AlgEquiv.toAlgHom_apply, twist_e, normalizedE_def]
+    exact Submodule.smul_of_tower_mem _ _ (Submodule.smul_mem _ _
+      (Submodule.mem_span_singleton_self _))
+  · simp only [map_pow, AlgEquiv.toAlgHom_apply, twist_f, normalizedF_def, smul_pow]
+    exact Submodule.smul_of_tower_mem _ _ (mul_pow_mem_span_singleton_of_mul_eq_sq_smul_mul
+      (by simpa [zpow_two] using f_mul_simpleK D q i i) _)
 
 /-- The `K`-linear map `S` of `V(λ)` with `S(P u_λ) = θ(P) u_λ`. -/
 private def twistMap : V →ₗ[K] V where
