@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Coxeter.Length
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
+public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import Mathlib.Data.List.NodupEquivFin
 import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.GroupTheory.Coxeter.Restriction
@@ -91,7 +92,8 @@ namespace IsTwistedCoxeterElement
 
 /-- **The length of a twisted Coxeter element is the number of orbits.** -/
 theorem length_eq (h : cs.IsTwistedCoxeterElement e w) :
-    cs.length w = Nat.card (Quotient (SameCycle.setoid e)) := by
+    cs.length w = TauCeti.orbitCount e := by
+  rw [TauCeti.orbitCount_def]
   obtain ⟨l, hl, hmem, rfl⟩ := h
   have hnd : (l.map (Quotient.mk (SameCycle.setoid e))).Nodup :=
     List.pairwise_map.mpr (hl.imp fun hij h ↦ hij (Quotient.exact h))
