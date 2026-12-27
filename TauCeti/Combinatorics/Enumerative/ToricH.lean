@@ -15,7 +15,6 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 import TauCeti.Order.Grade.Height
 
 /-!
