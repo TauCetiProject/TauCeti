@@ -36,6 +36,8 @@ time set `I` once they agree at some `c ∈ I`.
 * `IsPreconnected.ode_eqOn_of_contDiffAt`: the C¹ specialization.
 * `IsIntegralCurveOn.eqOn_of_contDiffAt`: its form for an autonomous field and Mathlib's
   `IsIntegralCurveOn`, on any preconnected set of times such as `[0, T]` or `[0, ∞)`.
+* `IsIntegralCurveOn.eqOn_of_lipschitzOnWith`: the same for an autonomous field that is Lipschitz
+  near each point of the first solution.
 * `LocallyLipschitz.eqOn_Icc_of_hasDerivWithinAt`: solutions of an autonomous locally Lipschitz
   ODE on `[a, b]` are determined by their value at `a`.
 * `LocallyLipschitzOn.eqOn_of_isPreconnected_of_hasDerivAt_interior`: uniqueness on any
@@ -164,6 +166,18 @@ theorem IsIntegralCurveOn.eqOn_of_contDiffAt {v : E → E} {γ δ : ℝ → E} {
     (h : γ t₀ = δ t₀) : Set.EqOn γ δ s :=
   hs.ode_eqOn_of_contDiffAt (V := fun p ↦ v p.2) (fun t ht ↦ (hv t ht).comp (t, γ t) contDiffAt_snd)
     ht₀ h hγ hδ
+
+/-- **Uniqueness for an autonomous locally Lipschitz field.** Two solutions of `γ' = v ∘ γ` on a
+preconnected set of times `s`, in the sense of `IsIntegralCurveOn`, which agree at one time of `s`
+agree on all of `s`, as soon as `v` is Lipschitz on a neighbourhood of every point of the first
+solution. -/
+theorem IsIntegralCurveOn.eqOn_of_lipschitzOnWith {v : E → E} {γ δ : ℝ → E} {s : Set ℝ} {t₀ : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ ↦ v) s) (hδ : IsIntegralCurveOn δ (fun _ ↦ v) s)
+    (hs : IsPreconnected s) (hv : ∀ t ∈ s, ∃ K, ∃ U ∈ 𝓝 (γ t), LipschitzOnWith K v U)
+    (ht₀ : t₀ ∈ s) (h : γ t₀ = δ t₀) : Set.EqOn γ δ s := by
+  refine hs.ode_eqOn (V := fun p ↦ v p.2) (fun t ht ↦ ?_) ht₀ h hγ hδ
+  obtain ⟨K, U, hU, hK⟩ := hv t ht
+  exact ⟨K, Set.univ ×ˢ U, prod_mem_nhds univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
 
 /-- **Uniqueness for a locally Lipschitz field.** Two solutions of the autonomous ODE `x' = v x`
 on `[a, b]`, for a locally Lipschitz field `v`, which agree at `a` agree on `[a, b]`. -/

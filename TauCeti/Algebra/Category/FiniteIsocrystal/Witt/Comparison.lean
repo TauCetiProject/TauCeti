@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
+public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.Equiv
-
 
 /-!
 # Finite isocrystals and Mathlib's `WittVector.Isocrystal`
@@ -30,6 +29,8 @@ isomorphisms of the two notions agree.
   directions between `WittVector.IsocrystalEquiv` and isomorphisms of finite isocrystals.
 * `TauCeti.FiniteIsocrystal.ofWittHomEquiv` and `TauCeti.FiniteIsocrystal.ofWittIsoEquiv`
   bundle the two correspondences.
+* `TauCeti.FiniteIsocrystal.standardBlockOneIsoOfWitt`: for `π = p`, the standard block `D(m, 1)` is
+  Mathlib's `WittVector.StandardOneDimIsocrystal p k m`.
 
 ## Main results
 
@@ -303,5 +304,50 @@ theorem isoEquivWittEquiv_symm_apply :
   fun _ ↦ (rfl)
 
 end
+
+end TauCeti.FiniteIsocrystal
+
+/-! ### Standard one-dimensional isocrystals -/
+
+namespace TauCeti.FiniteIsocrystal
+
+variable {p : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] [IsDomain k] [CharP k p]
+  [PerfectRing k p] {E : Type*} [CommRing E] [Algebra E K(p, k)] (σ : K(p, k) ≃ₐ[E] K(p, k))
+  (hσ : (σ : K(p, k) →+* K(p, k)) = φ(p, k))
+
+include hσ in
+private theorem standardBlockFrobenius_one_apply_zero (m : ℤ) (x : Fin 1 → K(p, k)) :
+    standardBlockFrobenius σ.toRingEquiv (p : K(p, k)) m 1 x 0 =
+      WittVector.Isocrystal.frobenius p k (V := WittVector.StandardOneDimIsocrystal p k m)
+        (x 0) := by
+  have h : σ.toRingEquiv = WittVector.FractionRing.frobenius p k :=
+    RingEquiv.ext fun a => RingHom.congr_fun hσ a
+  rw [h, standardBlockFrobenius_one_apply_zero_eq_frobenius]
+
+/-- The rank-one standard block `D(m, 1)` over `K(p, k)`, for `π = p`, is Mathlib's standard
+one-dimensional isocrystal `WittVector.StandardOneDimIsocrystal p k m`. The isomorphism takes the
+only coordinate. -/
+noncomputable def standardBlockOneIsoOfWitt (hp : (p : K(p, k)) ≠ 0) (m : ℤ) :
+    standardBlock σ hp m 1 ≅ ofWitt σ hσ (WittVector.StandardOneDimIsocrystal p k m) :=
+  -- The Frobenii of the two isocrystals are the maps in `standardBlockFrobenius_one_apply_zero` by
+  -- definition.
+  isoMk (D := standardBlock σ hp m 1)
+    (D' := ofWitt σ hσ (WittVector.StandardOneDimIsocrystal p k m))
+    (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k))
+    (standardBlockFrobenius_one_apply_zero σ hσ m)
+
+/-- The isomorphism `standardBlockOneIsoOfWitt` takes the only coordinate. -/
+@[simp]
+theorem standardBlockOneIsoOfWitt_hom_hom (hp : (p : K(p, k)) ≠ 0) (m : ℤ) :
+    (standardBlockOneIsoOfWitt σ hσ hp m).hom.hom =
+      (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k)).toLinearMap :=
+  isoMk_hom_hom _ _
+
+/-- The inverse of `standardBlockOneIsoOfWitt` sends `a` to the vector with only coordinate `a`. -/
+@[simp]
+theorem standardBlockOneIsoOfWitt_inv_hom (hp : (p : K(p, k)) ≠ 0) (m : ℤ) :
+    (standardBlockOneIsoOfWitt σ hσ hp m).inv.hom =
+      (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k)).symm.toLinearMap :=
+  isoMk_inv_hom _ _
 
 end TauCeti.FiniteIsocrystal

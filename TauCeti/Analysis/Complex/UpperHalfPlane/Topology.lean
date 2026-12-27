@@ -74,6 +74,8 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
   half-plane outside discs.
 * `TauCeti.im_neg_inv`, `TauCeti.im_mul_im_neg_inv_le_one`: `Im(-1 / w) = Im w / |w|²`, so
   `Im w · Im(-1 / w) ≤ 1`.
+* `TauCeti.div_sq_add_sq_le_im_neg_inv`, `TauCeti.im_neg_inv_le_inv_im`: for `|Re w| ≤ c` and
+  `Im w ≥ 0`, `Im w / (c² + (Im w)²) ≤ Im(-1 / w) ≤ 1 / Im w`.
 * `TauCeti.bijOn_const_sub_inv_upperHalfPlaneSet`.
 * `TauCeti.tendsto_neg_inv_cobounded`, `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`,
   `TauCeti.continuousOn_comp_neg_inv`.
@@ -114,6 +116,16 @@ half-line. -/
 theorem TauCeti.reProdIm_univ_Ioi_zero :
     (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
   ext; simp [upperHalfPlaneSet, mem_reProdIm]
+
+/-- A closed ball whose radius is smaller than the height of its centre lies in the upper
+half-plane. -/
+theorem TauCeti.UpperHalfPlane.closedBall_subset_upperHalfPlaneSet {z : ℂ} {r : ℝ}
+    (hr : r < z.im) : closedBall z r ⊆ upperHalfPlaneSet := by
+  intro y hy
+  have hdelta : |y.im - z.im| ≤ r :=
+    (abs_im_le_norm (y - z)).trans (by simpa [dist_eq_norm] using hy)
+  rw [upperHalfPlaneSet, mem_ofPred_eq]
+  linarith [abs_le.mp hdelta |>.1]
 
 /-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
 height. -/
@@ -272,6 +284,24 @@ theorem im_mul_im_neg_inv_le_one (w : ℂ) : w.im * (-w⁻¹).im ≤ 1 := by
   · simp
   rw [im_neg_inv, ← mul_div_assoc, div_le_one (normSq_pos.2 hw), normSq_apply]
   nlinarith [mul_self_nonneg w.re]
+
+/-- On the part `|Re w| ≤ c` of the closed upper half-plane, the imaginary part of `-w⁻¹` is at
+least `Im w / (c² + (Im w)²)`. -/
+theorem div_sq_add_sq_le_im_neg_inv {w : ℂ} {c : ℝ} (hre : |w.re| ≤ c) (him : 0 ≤ w.im) :
+    w.im / (c ^ 2 + w.im ^ 2) ≤ (-w⁻¹).im := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  rw [im_neg_inv]
+  refine div_le_div_of_nonneg_left him (normSq_pos.2 hw) ?_
+  rw [normSq_apply, ← sq, ← sq]
+  exact add_le_add_left (sq_le_sq.2 (hre.trans (le_abs_self c))) _
+
+/-- On the closed upper half-plane, the imaginary part of `-w⁻¹` is at most `(Im w)⁻¹`. -/
+theorem im_neg_inv_le_inv_im {w : ℂ} (him : 0 ≤ w.im) : (-w⁻¹).im ≤ w.im⁻¹ := by
+  rcases him.eq_or_lt with h | h
+  · rw [im_neg_inv, ← h, zero_div, inv_zero]
+  · rw [← one_div w.im, le_div_iff₀' h]
+    exact im_mul_im_neg_inv_le_one w
 
 /-- The map `w ↦ -w⁻¹` sends the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}` into the part
 `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the disc of radius `R`. -/

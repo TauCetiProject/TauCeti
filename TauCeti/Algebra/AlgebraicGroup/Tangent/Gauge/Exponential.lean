@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Nilpotent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.WithConv
+import TauCeti.RingTheory.Derivation.Logarithmic
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # The gauge action of exponential points
@@ -20,14 +25,14 @@ a connection `D + A`, with `A` in `Lie(G)(B)`, by the exponential of a tangent v
 
 * the group `G(B)` acts by `gauge g A = Ad g A - dlog g` (`Derivation.pointGauge`), and `d` has an
   exponential point in `G(B)` when its left-invariant vector field on `B ⊗ H` is locally nilpotent
-  (`TauCeti.Bialgebra.expPoint`);
+  (`TauCeti.Bialgebra.expValuePoint`);
 * if `ad d` is nilpotent, the Lie algebra alone gives the finite series
   `A + ∑ₙ (ad d)ⁿ (⁅d, A⁆ - d′) / (n + 1)!` (`LieDerivation.expGauge`), where `d′` is the
   derivative of `d` along `D`.
 
-This file proves that the two agree (`Derivation.pointGauge_expPoint`). In particular the
+This file proves that the two agree (`Derivation.pointGauge_expValuePoint`). In particular the
 logarithmic derivative of an exponential point is `∑ₙ (ad d)ⁿ (d′) / (n + 1)!`
-(`Derivation.pointRightLogDeriv_expPoint`).
+(`Derivation.pointRightLogDeriv_expValuePoint`).
 
 For a homomorphism from a unipotent group `N` to `G`, for instance the inclusion of a closed
 unipotent subgroup, the first condition is automatic, so every point of `N(B)` acts by such a series
@@ -50,11 +55,24 @@ Write `X_A` for the left-invariant vector field on `B ⊗ H` of a tangent vector
 identity it is the differential equation `D ∘ g = g ⋆ A - A' ⋆ g` for `g = exp d`, which says that
 `g` carries `A` to `A'` (`Derivation.pointGauge_eq_iff`).
 
+For a tangent vector with values in a nilpotent ideal the exponential is a finite sum in the
+convolution algebra of linear maps `H → B`. There the exponential gauge transform is the gauge
+action of `exp d` (`Derivation.pointGauge_of_toConv_eq_exp`), and this gives the result for points
+of a congruence subgroup of nilpotent level (`Derivation.pointGauge_congruenceExpEquiv`).
+
 ## Main results
 
-* `Derivation.pointGauge_expPoint`: the gauge action of an exponential point is
+* `Derivation.pointGauge_expValuePoint`: the gauge action of an exponential point is
   `LieDerivation.expGauge`.
-* `Derivation.pointRightLogDeriv_expPoint`: the logarithmic derivative of an exponential point.
+* `Derivation.pointRightLogDeriv_expValuePoint`: the logarithmic derivative of an exponential point.
+* `Derivation.pointGauge_of_toConv_eq_exp`: the same for a point which is the finite exponential of
+  a tangent vector in the convolution algebra of linear maps `H → B`.
+* `Derivation.pointGauge_congruenceExpEquiv`: the gauge action of the exponential of a tangent
+  vector with values in a nilpotent ideal of `B`, for an arbitrary `G`.
+* `Derivation.exists_mem_congruenceSubgroup_pointGauge_sub_mem_baseChange_layer_zero`: for a
+  filtration `F` of `𝔤` with `𝔤 = F⁰ + ⁅𝔤, A₀⁆` compatibly with `F`, a connection that agrees with
+  `D + A₀` modulo a nilpotent ideal stable under `D` is carried into `D + A₀ + F⁰` by a point
+  trivial modulo this ideal.
 * `Derivation.tangentScalarExtensionEquiv_expGauge`: `LieDerivation.expGauge` on `Lie(G)(B)`,
   computed in `B ⊗ 𝔤`.
 * `TauCeti.unipotentCommHopfAlgProperty.pointGauge_mapDomain_expValuePointEquiv` and
@@ -156,13 +174,11 @@ variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra 
 /-- **The gauge action of an exponential point.** Let `d` be a tangent vector in `Lie(G)(B)` whose
 left-invariant vector field is locally nilpotent and for which `ad d` is nilpotent. The point
 `exp d` of `G(B)` carries the connection `D + A` to `D + D.tangentLieDerivation.expGauge d A`. -/
-theorem pointGauge_expPoint
+theorem pointGauge_expValuePoint
     (hd : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] x = 0)
     (had : IsNilpotent (LieAlgebra.ad R _ d))
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    D.pointGauge (AlgHom.baseChangePointsMulEquiv.symm
-        (toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv d) hd))) A =
-      D.tangentLieDerivation.expGauge d A := by
+    D.pointGauge (Bialgebra.expValuePoint d hd) A = D.tangentLieDerivation.expGauge d A := by
   rw [pointGauge_eq_iff]
   refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
   have key := congrArg (Coalgebra.counit (R := B))
@@ -175,9 +191,9 @@ theorem pointGauge_expPoint
     Bialgebra.taylorExp_leftInvariantDerivation_apply, Bialgebra.leftInvariantDerivation_apply,
     ← hG] at key
   have hpt (y : H) : G.toLinearMap (1 ⊗ₜ[R] y) =
-      toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap y := by
+      toConv (Bialgebra.expValuePoint d hd).ofConv.toLinearMap y := by
     rw [ofConv_toConv, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
-      AlgHom.baseChangePointsMulEquiv_symm_apply, ofConv_toConv]
+      Bialgebra.expValuePoint_apply]
   have hval (E : Derivation R H (Bialgebra.CounitAlgebra R H B)) (y : H) :
       ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
           (tangentBaseChangeLieEquiv E).toLinearMap) (1 ⊗ₜ[R] y) =
@@ -192,24 +208,117 @@ theorem pointGauge_expPoint
     coeFn_coe] at h1 h2
   rw [h1, h2] at key
   rw [ofConv_sub, LinearMap.sub_apply, key]
-  simp
+  simp [Bialgebra.expValuePoint_apply, hG]
 
 /-- **The logarithmic derivative of an exponential point.** Let `d` be a tangent vector in
 `Lie(G)(B)` whose left-invariant vector field is locally nilpotent and with `(ad d) ^ N = 0`. Then
 `dlog (exp d) = ∑_{n < N} (ad d)ⁿ (d′) / (n + 1)!`, where `d′` is the derivative of `d` along
 `D`. -/
-theorem pointRightLogDeriv_expPoint
+theorem pointRightLogDeriv_expValuePoint
     (hd : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] x = 0)
     {N : ℕ} (hN : LieAlgebra.ad R (Derivation R H (Bialgebra.CounitAlgebra R H B)) d ^ N = 0) :
-    D.pointRightLogDeriv (AlgHom.baseChangePointsMulEquiv.symm
-        (toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv d) hd))) =
+    D.pointRightLogDeriv (Bialgebra.expValuePoint d hd) =
       ∑ n ∈ Finset.range N, algebraMap ℚ R ((n + 1).factorial : ℚ)⁻¹ •
         (LieAlgebra.ad R _ d ^ n) (D.tangentDeriv d) := by
-  rw [← neg_inj, ← pointGauge_zero, D.pointGauge_expPoint hd ⟨N, hN⟩,
+  rw [← neg_inj, ← pointGauge_zero, D.pointGauge_expValuePoint hd ⟨N, hN⟩,
     D.tangentLieDerivation.expGauge_eq_sum hN]
   simp
 
 end Exponential
+
+section Nilpotent
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] [Algebra ℚ B]
+
+/-- **The gauge action of a point with nilpotent logarithm.** Let `d` be a tangent vector in
+`Lie(G)(B)` and let `g` be a point of `G(B)` which is the finite exponential of the linear map
+`d : H → B` in the convolution algebra. Then `d` is nilpotent there, and `g` carries the connection
+`D + A` to `D + D.tangentLieDerivation.expGauge d A`. -/
+theorem pointGauge_of_toConv_eq_exp (D : Derivation R B B) {g : WithConv (H →ₐ[R] B)}
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hg : toConv g.ofConv.toLinearMap = IsNilpotent.exp (toConvLieHom d))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.pointGauge g A = D.tangentLieDerivation.expGauge d A := by
+  -- The exponential of an element which is not nilpotent is zero, but `g 1 = 1`.
+  have hd : IsNilpotent (toConvLieHom d) := by
+    by_contra hd
+    have h1 := LinearMap.congr_fun (congrArg ofConv hg) 1
+    rw [IsNilpotent.exp_eq_zero_of_not_isNilpotent hd] at h1
+    have h10 : (1 : B) = 0 := by simpa using h1
+    have := subsingleton_of_zero_eq_one h10.symm
+    exact hd ⟨1, ofConv_injective (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  have hinv : toConv (g⁻¹).ofConv.toLinearMap = IsNilpotent.exp (-toConvLieHom d) :=
+    left_inv_eq_right_inv (algHom_toConv_inv_mul_toConv g)
+      (hg ▸ IsNilpotent.exp_mul_exp_neg_self hd)
+  let Λ := (toConvLieHom (R := R) (A := H) (B := B)).restrictScalars R
+  have hΛ (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) : Λ x = toConvLieHom x :=
+    LieHom.restrictScalars_apply ..
+  have hnil : IsNilpotent (LieAlgebra.ad R _ (Λ d)) :=
+    LieAlgebra.ad_nilpotent_of_nilpotent (by rwa [hΛ])
+  have had : IsNilpotent (LieAlgebra.ad R _ d) :=
+    Λ.isNilpotent_ad_of_injective (fun x y h ↦ toConvLieHom_injective (by rwa [← hΛ, ← hΛ])) hnil
+  have hD : D.convLieDerivation H (Λ d) = Λ (D.tangentLieDerivation d) := by
+    rw [hΛ, hΛ, tangentLieDerivation_apply, toConvLieHom_tangentDeriv]
+  -- In the convolution algebra the exponential gauge transform is the gauge action of `exp d`.
+  have key : toConvLieHom (D.tangentLieDerivation.expGauge d A) =
+      toConv g.ofConv.toLinearMap * toConvLieHom A * toConv (g⁻¹).ofConv.toLinearMap -
+        D.convLieDerivation H (toConv g.ofConv.toLinearMap) *
+          toConv (g⁻¹).ofConv.toLinearMap := by
+    rw [← hΛ, Λ.map_expGauge hD had hnil, hΛ, hΛ, hg, hinv]
+    exact LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub _
+      (by simp [Derivation.toConv_comp_convMul]) hd _
+  refine toConvLieHom_injective ?_
+  rw [key, pointGauge_def, map_sub]
+  simp only [toConvLieHom_apply, toConv_algEquivSelf_comp_adDerivation,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, convLieDerivation_apply]
+
+end Nilpotent
+
+section Congruence
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] (D : Derivation R B B)
+
+/-- **The gauge action of the exponential of a tangent vector with values in a nilpotent ideal.**
+Let `d` in `Lie(G)(B)` have values in the nilpotent ideal `I`. The point `exp d` of the congruence
+subgroup of level `I` carries the connection `D + A` to
+`D + D.tangentLieDerivation.expGauge d A`. -/
+theorem pointGauge_congruenceExpEquiv [Algebra ℚ B] {I : Ideal B} (hI : IsNilpotent I)
+    (d : Bialgebra.congruenceTangent R H I) (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.pointGauge (HopfAlgebra.congruenceExpEquiv R H hI d) A =
+      D.tangentLieDerivation.expGauge (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) A := by
+  refine D.pointGauge_of_toConv_eq_exp ?_ A
+  rw [HopfAlgebra.toConv_congruenceExpEquiv_apply, toConvLieHom_apply]
+
+/-- The exponential gauge transformation by a tangent vector `d` with values in a nilpotent ideal
+`J` stable under `D` is `A ↦ A + ⁅d, A⁆ - d′` modulo `J * J`. -/
+private theorem expGauge_sub_mem_congruenceTangent_mul {J : Ideal B} (hJ : IsNilpotent J)
+    (hDJ : ∀ b ∈ J, D b ∈ J) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hd : d ∈ Bialgebra.congruenceTangent R H J)
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.tangentLieDerivation.expGauge d A - (A + (⁅d, A⁆ - D.tangentDeriv d)) ∈
+      Bialgebra.congruenceTangent R H (J * J) := by
+  have hv : ⁅d, A⁆ - D.tangentDeriv d ∈ Bialgebra.congruenceTangent R H J :=
+    sub_mem (lie_mem_left _ _ _ d A hd) (Bialgebra.mem_congruenceTangent_iff.2 fun h ↦ by
+      rw [algEquivSelf_tangentDeriv_apply]
+      exact hDJ _ (Bialgebra.mem_congruenceTangent_iff.1 hd h))
+  obtain ⟨N, hN⟩ := Bialgebra.isNilpotent_ad_of_mem_congruenceTangent hJ hd
+  rw [D.tangentLieDerivation.expGauge_eq_sum (pow_eq_zero_of_le N.le_succ hN),
+    Finset.sum_range_succ', tangentLieDerivation_apply]
+  simp only [zero_add, Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul, pow_zero,
+    one_apply_eq_self, add_sub_add_left_eq_sub, add_sub_cancel_right]
+  refine sum_mem fun n _ ↦ ?_
+  rw [← algebraMap_smul B]
+  refine SMulMemClass.smul_mem _ (Bialgebra.congruenceTangent_mono ?_
+    (Bialgebra.ad_pow_apply_mem_congruenceTangent hd hv (n + 1)))
+  exact Ideal.mul_mono_left (Ideal.pow_le_self n.succ_ne_zero)
+
+end Congruence
 
 section ScalarExtension
 
@@ -241,6 +350,95 @@ theorem tangentScalarExtensionEquiv_expGauge [Algebra ℚ R] (D : Derivation R B
 
 end ScalarExtension
 
+section Approximation
+
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H] [CommRing B]
+  [Algebra R B] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  {F : LieFiltration ℤ R (Module.Dual R (Bialgebra.CotangentSpace R H))} {M : ℤ}
+
+/-- One step of the successive approximation: a connection `D + A` that agrees with `D + A₁` modulo
+the ideal `J` is carried by a point of the congruence subgroup of level `J` to a connection that
+agrees modulo `J * J` with some `D + A₂` such that `A₂ - A₁` lies in the extension of layer `0`. -/
+private theorem exists_pointGauge_sub_mem_congruenceTangent_mul [Algebra ℚ B] (hM : F.layer M = ⊤)
+    (D : Derivation R B B) {J : Ideal B} (hJ : IsNilpotent J) (hDJ : ∀ b ∈ J, D b ∈ J)
+    {A A₁ : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hsurj : ∀ i < 0, ∀ x ∈ (F.layer i).baseChange B, ∃ y ∈ (F.layer (i + 1)).baseChange B,
+      x + ⁅y, tangentScalarExtensionEquiv.symm A₁⁆ ∈ (F.layer (i + 1)).baseChange B)
+    (hA : A - A₁ ∈ Bialgebra.congruenceTangent R H J) :
+    ∃ g ∈ HopfAlgebra.congruenceSubgroup R H J,
+      ∃ A₂ : Derivation R H (Bialgebra.CounitAlgebra R H B),
+        tangentScalarExtensionEquiv.symm (A₂ - A₁) ∈ (F.layer 0).baseChange B ∧
+        D.pointGauge g A - A₂ ∈ Bialgebra.congruenceTangent R H (J * J) := by
+  obtain ⟨u, hu⟩ := (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).surjective (A - A₁)
+  rw [← hu, Bialgebra.tangentScalarExtensionEquiv_mem_congruenceTangent_iff] at hA
+  obtain ⟨y, hy, hyu⟩ := exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero hM D hDJ hsurj hA
+  rw [← Bialgebra.tangentScalarExtensionEquiv_mem_congruenceTangent_iff] at hy hA
+  refine ⟨HopfAlgebra.congruenceExpEquiv R H hJ ⟨_, hy⟩, Subtype.property _,
+    A₁ + tangentScalarExtensionEquiv
+      (u + (⁅y, tangentScalarExtensionEquiv.symm A₁⁆ - Lie.Derivation.ofDerivation _ D y)),
+    by rwa [add_sub_cancel_left, LinearEquiv.symm_apply_apply], ?_⟩
+  -- The error is a bracket of two tangent vectors of level `J`, up to level `J * J`.
+  convert add_mem (D.expGauge_sub_mem_congruenceTangent_mul hJ hDJ hy A)
+    (Bialgebra.lie_mem_congruenceTangent_mul hy hA) using 1
+  rw [pointGauge_congruenceExpEquiv, map_add, map_sub, tangentScalarExtensionEquiv_bracket,
+    LinearEquiv.apply_symm_apply, tangentScalarExtensionEquiv_ofDerivation, hu, lie_sub]
+  abel
+
+/-- **Correcting an infinitesimal perturbation of a connection.** Let `F` be a filtration of `𝔤`
+with a full layer, and let `I` be a nilpotent ideal of `B` stable under the derivation `D`. Let
+`D + A₀` be a connection such that, for `i < 0`, every `x` in the extension of layer `i` to `B` is
+moved into the extension of layer `i + 1` by adding `⁅y, A₀⁆` for some `y` in the extension of layer
+`i + 1`. Then every connection `D + A` that agrees with `D + A₀` modulo `I` is carried by a point of
+the congruence subgroup of level `I` to a connection that differs from `D + A₀` by an element of the
+extension of layer `0`. -/
+theorem exists_mem_congruenceSubgroup_pointGauge_sub_mem_baseChange_layer_zero
+    (hM : F.layer M = ⊤) (D : Derivation R B B) {I : Ideal B} (hI : IsNilpotent I)
+    (hDI : ∀ b ∈ I, D b ∈ I) {A A₀ : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hsurj : ∀ i < 0, ∀ x ∈ (F.layer i).baseChange B, ∃ y ∈ (F.layer (i + 1)).baseChange B,
+      x + ⁅y, tangentScalarExtensionEquiv.symm A₀⁆ ∈ (F.layer (i + 1)).baseChange B)
+    (hA : A - A₀ ∈ Bialgebra.congruenceTangent R H I) :
+    ∃ g ∈ HopfAlgebra.congruenceSubgroup R H I,
+      tangentScalarExtensionEquiv.symm (D.pointGauge g A - A₀) ∈ (F.layer 0).baseChange B := by
+  let _ : Algebra ℚ B := ((algebraMap R B).comp (algebraMap ℚ R)).toAlgebra
+  -- Successive approximation: solve the problem modulo each power of `I`.
+  have key (n : ℕ) : ∃ g ∈ HopfAlgebra.congruenceSubgroup R H I,
+      ∃ A₁ : Derivation R H (Bialgebra.CounitAlgebra R H B),
+        tangentScalarExtensionEquiv.symm (A₁ - A₀) ∈ (F.layer 0).baseChange B ∧
+        D.pointGauge g A - A₁ ∈ Bialgebra.congruenceTangent R H (I ^ (n + 1)) := by
+    induction n with
+    | zero => exact ⟨1, one_mem _, A₀, by simp, by simpa using hA⟩
+    | succ n ih =>
+      obtain ⟨g, hg, A₁, hA₁, hgA⟩ := ih
+      have hDJ : ∀ b ∈ I ^ (n + 1), D b ∈ I ^ (n + 1) :=
+        mem_logarithmic_iff.1 (logarithmic_le_logarithmic_pow I (n + 1) (mem_logarithmic_iff.2 hDI))
+      -- `A₁` satisfies the same hypothesis as `A₀`, since `A₁ - A₀` lies in layer `0`.
+      have hsurj₁ : ∀ i < 0, ∀ x ∈ (F.layer i).baseChange B, ∃ y ∈ (F.layer (i + 1)).baseChange B,
+          x + ⁅y, tangentScalarExtensionEquiv.symm A₁⁆ ∈ (F.layer (i + 1)).baseChange B := by
+        intro i hi x hx
+        obtain ⟨y, hy, hxy⟩ := hsurj i hi x hx
+        refine ⟨y, hy, ?_⟩
+        rw [map_sub] at hA₁
+        rw [← F.baseChange_layer B] at hy hxy hA₁ ⊢
+        exact ((F.baseChange B).add_lie_mem_layer_iff_of_sub_mem le_rfl hy hA₁).2 hxy
+      obtain ⟨h, hh, A₂, hA₂, hhA⟩ := exists_pointGauge_sub_mem_congruenceTangent_mul hM D
+        (hI.pow_succ n) hDJ hsurj₁ hgA
+      refine ⟨h * g, mul_mem (HopfAlgebra.congruenceSubgroup_mono R H B
+        (Ideal.pow_le_self n.succ_ne_zero) hh) hg, A₂, ?_, ?_⟩
+      · rw [← sub_add_sub_cancel A₂ A₁ A₀, map_add]
+        exact add_mem hA₂ hA₁
+      · rw [pointGauge_mul]
+        refine Bialgebra.congruenceTangent_mono ?_ hhA
+        rw [← pow_add]
+        exact Ideal.pow_le_pow_right (by omega)
+  obtain ⟨n, hn⟩ := hI
+  obtain ⟨g, hg, A₁, hA₁, hgA⟩ := key n
+  rw [pow_succ, hn, zero_mul, Ideal.zero_eq_bot, Bialgebra.congruenceTangent_bot,
+    LieSubmodule.mem_bot, sub_eq_zero] at hgA
+  exact ⟨g, hg, by rwa [hgA]⟩
+
+end Approximation
+
 end Derivation
 
 namespace TauCeti.unipotentCommHopfAlgProperty
@@ -260,9 +458,9 @@ theorem pointGauge_mapDomain_expValuePointEquiv (f : H →ₐc[k] K) (D : Deriva
     D.pointGauge (BialgHom.mapDomain f (expValuePointEquiv hK B y)) A =
       D.tangentLieDerivation.expGauge (derivationComp f y) A := by
   let : Algebra ℚ (B ⊗[k] H) := ((algebraMap k (B ⊗[k] H)).comp (algebraMap ℚ k)).toAlgebra
-  rw [← D.pointGauge_expPoint
-      (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hK f y) hy,
-    ← baseChangePointsMulEquiv_mapDomain_expValuePointEquiv, MulEquiv.symm_apply_apply]
+  rw [expValuePointEquiv_eq_expValuePoint, f.mapDomain_expValuePoint _
+      (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hK f y),
+    D.pointGauge_expValuePoint _ hy]
 
 /-- **The gauge action of a closed unipotent subgroup.** Let `N` be the closed unipotent subgroup of
 `G` cut out by the Hopf ideal `J`, and let `y` in `Lie(N)(B)` be `ad`-nilpotent in `Lie(G)(B)`. The

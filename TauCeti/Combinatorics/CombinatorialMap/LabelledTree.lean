@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.PlaneTree
-public import TauCeti.Combinatorics.Tree.Plane.Labelling
+public import TauCeti.Combinatorics.Tree.Plane.Labelling.Basic
 
 /-!
 # Labelled tree maps

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
 /-!
 # Quantitative bounds for block operators and their Schur complements
@@ -36,7 +37,11 @@ equivalent, with explicit constants depending only on `‖A⁻¹‖`, `‖B‖` 
   `‖D - D'‖ + ‖C - C'‖ a b + ‖C'‖ a' ‖A - A'‖ a b + ‖C'‖ a' ‖B - B'‖`, with `a' = ‖A'⁻¹‖`
   (`ContinuousLinearEquiv.norm_schurComplement_sub_schurComplement_le`). This bounds the variation
   of the Schur complement of a family of block operators by the variation of its blocks, as long
-  as the inverses of the upper left blocks stay bounded.
+  as the inverses of the upper left blocks stay bounded. Written with
+  `ContinuousLinearMap.inverse`, for invertible `H, H'` with inverses bounded by `c`, `‖M‖ ≤ C` and
+  `‖b'‖ ≤ B`, the Schur complements `a - b ∘ H⁻¹ ∘ M` and `a' - b' ∘ H'⁻¹ ∘ M'` differ by at most
+  `‖a - a'‖ + ‖b - b'‖ C c + B (‖M - M'‖ c + ‖H - H'‖ C c²)`
+  (`ContinuousLinearMap.IsInvertible.norm_sub_comp_inverse_comp_sub_le`).
 
 * **Continuity.** For families of blocks continuous on a set of parameters, the block operators
   (`ContinuousOn.clm_coprod_prod_coprod`) and, when the upper left blocks are invertible, the
@@ -170,22 +175,54 @@ theorem norm_schurComplement_sub_schurComplement_le (A' : E₁ ≃L[𝕜] F₁) 
         ‖C'‖ * ‖(A'.symm : F₁ →L[𝕜] E₁)‖ * ‖(A : E₁ →L[𝕜] F₁) - (A' : E₁ →L[𝕜] F₁)‖ *
           ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖B‖ +
         ‖C'‖ * ‖(A'.symm : F₁ →L[𝕜] E₁)‖ * ‖B - B'‖ := by
+  have hA := A.norm_coe_symm_sub_coe_symm_le A'
+  rw [norm_sub_rev (A' : E₁ →L[𝕜] F₁)] at hA
+  rw [schurComplement_def, schurComplement_def]
   set a := (A.symm : F₁ →L[𝕜] E₁)
   set a' := (A'.symm : F₁ →L[𝕜] E₁)
-  have h₂ : ‖(C - C') ∘L a ∘L B‖ ≤ ‖C - C'‖ * ‖a‖ * ‖B‖ := opNorm_comp_comp_le _ _ _
-  have h₃ : ‖C' ∘L a' ∘L ((A : E₁ →L[𝕜] F₁) - (A' : E₁ →L[𝕜] F₁)) ∘L a ∘L B‖ ≤
-      ‖C'‖ * ‖a'‖ * ‖(A : E₁ →L[𝕜] F₁) - (A' : E₁ →L[𝕜] F₁)‖ * ‖a‖ * ‖B‖ := by
-    rw [mul_assoc (‖C'‖ * ‖a'‖), mul_assoc (‖C'‖ * ‖a'‖)]
-    exact (opNorm_comp_comp_le _ _ _).trans (by gcongr; exact opNorm_comp_comp_le _ _ _)
-  have h₄ : ‖C' ∘L a' ∘L (B - B')‖ ≤ ‖C'‖ * ‖a'‖ * ‖B - B'‖ := opNorm_comp_comp_le _ _ _
-  rw [schurComplement_sub_schurComplement]
-  refine (norm_sub_le _ _).trans ?_
-  gcongr
-  refine (norm_add_le _ _).trans ?_
-  gcongr
-  exact (norm_sub_le _ _).trans (by gcongr)
+  calc _ ≤ ‖D - D'‖ + ‖C - C'‖ * ‖a‖ * ‖B‖ + ‖C'‖ * ‖a - a'‖ * ‖B‖ + ‖C'‖ * ‖a'‖ * ‖B - B'‖ :=
+        norm_sub_comp_comp_sub_le D D' C C' a a' B B'
+    _ ≤ ‖D - D'‖ + ‖C - C'‖ * ‖a‖ * ‖B‖ +
+        ‖C'‖ * (‖a‖ * ‖(A : E₁ →L[𝕜] F₁) - (A' : E₁ →L[𝕜] F₁)‖ * ‖a'‖) * ‖B‖ +
+        ‖C'‖ * ‖a'‖ * ‖B - B'‖ := by gcongr
+    _ = _ := by ring
 
 end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap.IsInvertible
+
+variable {𝕜 E₁ E₂ F₁ F₂ : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [SeminormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+  [SeminormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [SeminormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+
+/-- The variation of the Schur complement `a - b ∘ H⁻¹ ∘ M` with `H` invertible, under a uniform
+bound `c` on the two inverses, a bound `C` on `M` and a bound `B` on `b'`:
+`‖(a - b ∘ H⁻¹ ∘ M) - (a' - b' ∘ H'⁻¹ ∘ M')‖ ≤
+‖a - a'‖ + ‖b - b'‖ C c + B (‖M - M'‖ c + ‖H - H'‖ C c²)`.
+When `a` and `b` are the partial derivatives of an outer objective in the hyperparameter and in
+the weights, and `M` and `H` the mixed and the weight second derivatives of a strongly convex inner
+objective, `a - b ∘ H⁻¹ ∘ M` is the implicit hypergradient of the bilevel problem, and this is the
+estimate of its change between two points used by Ghadimi and Wang (*Approximation methods for
+bilevel programming*, 2018, Lemma 2.2, decomposition (2.11)). -/
+theorem norm_sub_comp_inverse_comp_sub_le {H H' : E₁ →L[𝕜] F₁} (hH : H.IsInvertible)
+    (hH' : H'.IsInvertible) (a a' : E₂ →L[𝕜] F₂) (b b' : E₁ →L[𝕜] F₂) (M M' : E₂ →L[𝕜] F₁)
+    {c C B : ℝ} (hc : ‖H.inverse‖ ≤ c) (hc' : ‖H'.inverse‖ ≤ c) (hM : ‖M‖ ≤ C)
+    (hb' : ‖b'‖ ≤ B) :
+    ‖(a - b.comp (H.inverse.comp M)) - (a' - b'.comp (H'.inverse.comp M'))‖ ≤
+      ‖a - a'‖ + ‖b - b'‖ * C * c + B * (‖M - M'‖ * c + ‖H - H'‖ * C * c ^ 2) := by
+  obtain ⟨H, rfl⟩ := hH
+  obtain ⟨H', rfl⟩ := hH'
+  have hc0 : 0 ≤ c := (norm_nonneg _).trans hc
+  have hB : 0 ≤ B := (norm_nonneg _).trans hb'
+  rw [← ContinuousLinearEquiv.schurComplement_eq_sub_comp_inverse,
+    ← ContinuousLinearEquiv.schurComplement_eq_sub_comp_inverse]
+  rw [inverse_equiv] at hc hc'
+  refine (H.norm_schurComplement_sub_schurComplement_le M b a H' M' b' a').trans ?_
+  calc _ ≤ ‖a - a'‖ + ‖b - b'‖ * c * C + B * c * ‖(H : E₁ →L[𝕜] F₁) - H'‖ * c * C +
+        B * c * ‖M - M'‖ := by gcongr
+    _ = _ := by ring
+
+end ContinuousLinearMap.IsInvertible
 
 section Continuity
 

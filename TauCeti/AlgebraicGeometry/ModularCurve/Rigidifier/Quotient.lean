@@ -64,9 +64,11 @@ morphism followed by this morphism (`ModuliProblem.RelRepData.toDoubleQuotient_d
 which is the only one with that property (`ModuliProblem.RelRepData.doubleQuotient_hom_ext`). This
 is the universal property of the quotient of Katz–Mazur 8.1.1, but only among affine targets.
 
-This file does not show that the quotient represents `𝒫`, nor that it is universal for all target
-schemes: the former requires descending the universal elliptic curve over `𝕄(𝒫, δ)` along `π`, and
-showing that the classifying morphism is a bijection onto morphisms of `B`-schemes.
+This file does not show that the quotient represents isomorphism classes of `𝒫`-structures, which
+requires descending the universal elliptic curve over `𝕄(𝒫, δ)` along `π`; for a rigid and
+relatively representable `𝒫` this is proved in
+`TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Representability`. Nor does it show that the
+quotient is universal for all target schemes.
 
 ## Main definitions
 

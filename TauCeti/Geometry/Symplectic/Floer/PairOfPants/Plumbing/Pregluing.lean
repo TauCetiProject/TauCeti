@@ -125,6 +125,18 @@ theorem endChart_add_eq_realChart_plumbingMap (q : Puncture) (L : ℝ) (y : ℝ 
   rw [endChart_apply, endChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply, h,
     cylindricalEndLift_add_ofReal]
 
+/-- **The plumbing law read in the inserted pair of pants.** The end chart of an input `q`, read
+through the inverse `z ↦ (z - c_q) / ψ'` of the plumbing map of neck length `L`, is the end chart of
+`∞` translated by the neck length. -/
+theorem inv_re_plumbingFactor_smul_positiveEndChart_add {q : Puncture} (hq : q ≠ inf) (L : ℝ)
+    (ζ : ℝ × ℝ) :
+    (q.plumbingFactor L).re⁻¹ • positiveEndChart q ζ +
+      -((q.plumbingFactor L).re⁻¹ • Complex.equivRealProdCLM q.endCenter) =
+        endChart inf (ζ - (L, 0)) := by
+  rw [inv_re_plumbingFactor_smul_add, positiveEndChart_of_endSign_eq_one (endSign_eq_one hq),
+    ← sub_add_cancel ζ (L, 0), endChart_add_eq_realChart_plumbingMap,
+    leftInverse_realChart_plumbingMap, sub_add_cancel]
+
 variable {q : Puncture} {x : ℝ → V} {u u' : ℝ × ℝ → V} {R : ℝ} {z w : ℝ × ℝ}
 
 /-- **The pre-glued composition of two pairs of pants.** The pre-glued pair of pants of `u` and of
@@ -208,6 +220,24 @@ theorem preglueComposition_eventuallyEq_comp_realChart (hq : q ≠ inf) (hR : 0 
   rw [← leftInverse_realChart_plumbingMap q (2 * R) w] at h'
   filter_upwards [hgc.continuousAt.eventually h'] with z hz
   rwa [comp_apply, rightInverse_realChart_plumbingMap] at hz
+
+/-- Near a point other than the center of the end `q` whose signed longitudinal coordinate on `q`
+is greater than `R + 1`, the pre-glued composition agrees with `u' ∘ ψ⁻¹`. -/
+theorem preglueComposition_eventuallyEq_of_add_one_lt (hq : q ≠ inf) (hR : 0 ≤ R)
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : R + 1 < (positiveEndCoord q z).1) :
+    preglueComposition q x u u' R =ᶠ[𝓝 z]
+      u' ∘ realChart fun ζ ↦ (ζ - q.endCenter) / q.plumbingFactor (2 * R) := by
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+  have h' := preglueComposition_eventuallyEq_comp_realChart (x := x) (u := u) (u' := u') hq hR
+    (w := realChart (fun ζ ↦ (ζ - q.endCenter) / q.plumbingFactor (2 * R)) z)
+    (by
+      rw [Complex.equivRealProdCLM_symm_realChart]
+      exact q.sub_endCenter_div_plumbingFactor_ne_zero _ hz)
+    (by
+      rw [Complex.equivRealProdCLM_symm_realChart, re_endCoord_inf_sub_endCenter_div q _ hz]
+      linarith)
+  rwa [rightInverse_realChart_plumbingMap] at h'
 
 /-- **The pre-glued composition in the end chart.** If the loop `x` has period one and `R ≥ 1`, the
 pre-glued composition read in the positive end chart of `q` is the pre-glued map of `u ∘ φ'_q` and

@@ -53,6 +53,9 @@ We prove that for every coefficient functor `F` with Zariski descent
   (`CategoryTheory.Functor.uliftCoeff`), when the raised coefficients have Zariski descent along
   `G ⋙ ι`. This is the form used for functors on a large index category such as Hodge pairs, whose
   natural coefficients and presheaves live one universe too low.
+* `CategoryTheory.isExtEquivFor_uliftCoeff_whiskerRight_ι`: density with raised coefficients:
+  for `U` Zariski-locally everything, `ℤ[U] ⟶ ℤ[Y]` with raised coefficients is an
+  `Ext`-equivalence for every coefficient functor whose raise has Zariski descent.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop`:
   excision for `IsFiniteLerayHirsch` along a Zariski-locally bijective map of pairs.
 
@@ -429,6 +432,25 @@ theorem isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap {C' : Type u'} [Cat
     rintro _ rfl _
     exact key
   exact key' _ e _
+
+/-- **Density with raised coefficients.** Let `ι` be a functor from `C` to commutative rings and
+`F` a coefficient functor on `C` whose raise to the universe of `C` has Zariski descent along `ι`.
+If a subfunctor `U` of `Y` is Zariski-locally everything, then `ℤ[U] ⟶ ℤ[Y]` with raised
+coefficients is an `Ext`-equivalence for the raised `F`. -/
+theorem isExtEquivFor_uliftCoeff_whiskerRight_ι (ι : C ⥤ CommRingCat.{w'})
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})] {F : C ⥤ AddCommGrpCat.{w}}
+    (hF : HasZariskiDescent.{t} ι ((Functor.uliftCoeff.{max u v} C).obj F))
+    {Y : C ⥤ Type w} {U : Subfunctor Y} (hU : U.IsZariskiLocallyTop ι) :
+    IsExtEquivFor.{t} ((Functor.uliftCoeff.{max u v} C).obj F)
+      ((Functor.uliftCoeff.{max u v} C).map (Functor.whiskerRight U.ι AddCommGrpCat.free)) := by
+  rw [hasZariskiDescent_iff] at hF
+  have h := Subfunctor.IsDenseFor.isExtEquivFor (hF U.ulift.{max u v} hU.ulift)
+  -- `ℤ[U] ⟶ ℤ[Y]` raised is `ℤ[U.ulift] ⟶ ℤ[Y ⋙ uliftFunctor]` up to isomorphisms
+  rw [← IsExtEquivFor.comp_iff_left _
+      (isExtEquivFor_of_isIso (Functor.uliftCoeffFreeIso.{max u v} Y).hom),
+    Subfunctor.uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom,
+    (isExtEquivFor_of_isIso (Subfunctor.uliftCoeffFreeSubIso.{max u v} U).hom).comp_iff_right]
+  exact h
 
 /-- **Excision for the finite Leray–Hirsch property along a Zariski-local isomorphism.** Along a
 functor `g : C' ⥤ C` and a morphism `α : M ⟶ N` whose kernel and cokernel are Zariski-locally zero

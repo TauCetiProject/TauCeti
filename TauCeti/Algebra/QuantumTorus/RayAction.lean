@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
-import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!

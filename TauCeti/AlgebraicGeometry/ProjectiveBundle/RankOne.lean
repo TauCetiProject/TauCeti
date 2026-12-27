@@ -33,7 +33,9 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
   multiplication by `π^* L ≅ 𝒪(1)`.
-* `pullbackTensorZPowIsoTwistingSheaf`: `π^* (L^{⊗ n}) ≅ 𝒪(n)` for every `n ∈ ℤ`.
+* `pullbackTensorZPowIsoTwistingSheaf`: `π^* (L^{⊗ n}) ≅ 𝒪(n)` for every `n ∈ ℤ`; in degree one
+  its inverse sends the section `e / 1` of `𝒪(1)` to the pullback of `e`
+  (`pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf`).
 
 ## References
 
@@ -210,6 +212,37 @@ theorem pullbackTensorZPowIsoTwistingSheaf_one :
     ← Functor.mapTensorPowIso_one_trans_rightUnitor, Iso.trans_assoc]
   -- the exponent `1 : ℤ` is a cast from `ℕ`, where the comparison is `mapTensorPowIso`
   exact congrArg (· ≪≫ _) (InvertibleSheaf.pullbackTensorZPowIso_natCast π L 1)
+
+/-- The inverse of `π^* (L^{⊗ 1}) ≅ 𝒪(1)` sends the section `e / 1` of `𝒪(1)` attached to a
+section `e` of `L` over `U` to the pullback of `e`, read in `L ⊗ 𝒪_S` through the right
+unitor. -/
+theorem pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf
+    (U : S.Opens) (e : Γ(L.obj, U)) :
+    ((ObjectProperty.ι _).mapIso (pullbackTensorZPowIsoTwistingSheaf L 1).symm ≪≫
+        eqToIso (InvertibleSheaf.pullback_obj_obj π (L.tensorZPow 1))).hom.app (π ⁻¹ᵁ U)
+      ((((gradedSymmetricAlgebra S).obj
+        ((InvertibleSheaf.toQuasicoherent S).obj L)).obj.relativeProjToTwistingSheaf
+          Nat.cast_one).app U
+        ((gradedSymmetricAlgebraXOneIso ((InvertibleSheaf.toQuasicoherent S).obj L)).inv.app U e)) =
+      Scheme.Hom.pullbackSections π _ U ((ρ_ L).inv.hom.app U e) := by
+  -- `e / 1` is the tautological quotient of `π^* e`, and `π^* (L^{⊗ 1}) ≅ 𝒪(1)` is the pullback
+  -- of the right unitor followed by that quotient
+  refine (congrArg _ (universalQuotient_app_pullbackSections S L.obj U e).symm).trans ?_
+  refine Eq.trans ?_ (Scheme.Hom.pullbackSections_naturality _ _ _ (ρ_ L).inv.hom _)
+  rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
+  refine congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ _) _) ?_
+  have hu : universalQuotient S L.obj ≫ (universalQuotientIso L).inv.hom =
+      eqToHom (InvertibleSheaf.pullback_obj_obj π L).symm := by
+    rw [← cancel_epi (eqToHom (InvertibleSheaf.pullback_obj_obj _ L)), ← Category.assoc,
+      ← universalQuotientIso_hom_hom, ← ObjectProperty.FullSubcategory.comp_hom,
+      Iso.hom_inv_id, eqToHom_trans, eqToHom_refl, ObjectProperty.FullSubcategory.id_hom]
+  rw [pullbackTensorZPowIsoTwistingSheaf_one]
+  simp only [Iso.trans_symm, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map, reassoc_of% hu,
+    InvertibleSheaf.pullback_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+    Category.assoc, eqToIso.hom, eqToHom_trans]
+  -- the remaining transport is between two presentations of the same module
+  exact Category.comp_id _
 
 end TensorPower
 

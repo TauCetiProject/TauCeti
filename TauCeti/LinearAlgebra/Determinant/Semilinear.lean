@@ -8,24 +8,27 @@ module
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
-# Determinants under conjugation by conjugate-linear isomorphisms
+# Determinants under conjugation by semilinear isomorphisms
 
-Conjugating a linear endomorphism `A` of a module `M` over a commutative star ring by
-a linear isomorphism `M ≃ N` leaves its determinant unchanged (`LinearMap.det_conj`). Conjugating
-it instead by a conjugate-linear isomorphism `K : M ≃ N`, the composite `K ∘ A ∘ K⁻¹` is again
-linear, and its determinant is the conjugate `star (det A)` (`LinearMap.det_conjₛₗ`). Over `ℂ`, a
-complex vector space with a real structure, such as the complexification of a real vector space,
-is the leading example: there `K` is the conjugation fixing the real points.
+Conjugating a linear endomorphism `A` of a module `M` over a commutative ring by a linear
+isomorphism `M ≃ N` leaves its determinant unchanged (`LinearMap.det_conj`). Conjugating it instead
+by an isomorphism `K : M ≃ N` semilinear over a ring isomorphism `σ`, the composite `K ∘ A ∘ K⁻¹`
+is again linear, and its determinant is `σ (det A)` (`LinearMap.det_conjₛₗ`). For a
+conjugate-linear `K` this is the conjugate of `det A`. Over `ℂ`, a complex vector space with a real
+structure, such as the complexification of a real vector space, is the leading example: there `K`
+is the conjugation fixing the real points.
 
-The proof writes `K` as the linear isomorphism `K ∘ K₀⁻¹`, whose conjugation is handled by
-`LinearMap.det_conj`, composed with the coordinatewise conjugation `K₀` of a basis of `M`.
-Conjugating by `K₀` conjugates every matrix entry, and the determinant of the conjugated matrix
-is the conjugate of the determinant (`RingHom.map_det`).
+The matrix of `K ∘ A ∘ K⁻¹` in the image under `K` of a basis of `M` is the matrix of `A` in that
+basis with `σ` applied to every entry, and `σ` commutes with determinants of matrices
+(`RingHom.map_det`).
 
 ## Main results
 
-* `LinearMap.det_conjₛₗ`: conjugation by a conjugate-linear isomorphism conjugates
-  the determinant.
+* `LinearMap.det_conjₛₗ`: conjugation by a `σ`-semilinear isomorphism applies `σ` to the
+  determinant.
+* `LinearEquiv.det_conjₛₗ`: the same for a linear automorphism, with determinants in the units.
+* `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugation by the conjugation of the
+  coordinates in a basis conjugates the determinant.
 * `LinearMap.even_finrank_of_conjLinear_sq_eq_neg`: a conjugate-linear endomorphism squaring to
   minus the identity forces even finrank on a free module when no scalar times its conjugate
   equals minus one. For finite-dimensional complex cohomology, this gives the parity
@@ -36,53 +39,49 @@ public section
 
 namespace LinearMap
 
-variable {R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M]
+variable {R S M N : Type*} [CommRing R] [CommRing S] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
+  [RingHomInvPair σ' σ]
 
-/-- **Conjugation by a conjugate-linear isomorphism.** For a conjugate-linear isomorphism
-`K : M ≃ N`, the determinant of the linear map `K ∘ A ∘ K⁻¹` is the conjugate of the determinant
-of `A`. -/
+/-- **Conjugation by a semilinear isomorphism.** For an isomorphism `K : M ≃ N` semilinear over a
+ring isomorphism `σ : R → S`, the determinant of the linear map `K ∘ A ∘ K⁻¹` is the image under
+`σ` of the determinant of `A`. -/
 @[simp]
-theorem det_conjₛₗ {N : Type*} [AddCommGroup N] [Module R N] (A : M →ₗ[R] M)
-    (K : M ≃ₗ⋆[R] N) :
-    LinearMap.det ((K : M →ₗ⋆[R] N) ∘ₛₗ A ∘ₛₗ (K.symm : N →ₗ⋆[R] M)) =
-      star (LinearMap.det A) := by
+theorem det_conjₛₗ (A : M →ₗ[R] M) (K : M ≃ₛₗ[σ] N) :
+    LinearMap.det ((K : M →ₛₗ[σ] N) ∘ₛₗ A ∘ₛₗ (K.symm : N →ₛₗ[σ'] M)) =
+      σ (LinearMap.det A) := by
   classical
   by_cases H : ∃ s : Finset M, Nonempty (Module.Basis s R M)
-  swap
-  · have H' : ¬∃ t : Finset N, Nonempty (Module.Basis t R N) := by
-      rintro ⟨t, ⟨c⟩⟩
-      exact H ⟨_, ⟨(Module.Basis.ofEquivFun
-        ((K.trans c.equivFun).trans (starLinearEquiv R))).reindexFinsetRange⟩⟩
+  · obtain ⟨s, ⟨b⟩⟩ := H
+    have hmat : LinearMap.toMatrix (b.mapₛₗ K) (b.mapₛₗ K)
+        ((K : M →ₛₗ[σ] N) ∘ₛₗ A ∘ₛₗ (K.symm : N →ₛₗ[σ'] M)) =
+          σ.mapMatrix (LinearMap.toMatrix b b A) := by
+      ext i j
+      simp [LinearMap.toMatrix_apply]
+    rw [← LinearMap.det_toMatrix (b.mapₛₗ K), hmat, ← RingHom.map_det, LinearMap.det_toMatrix]
+  · have H' : ¬∃ t : Finset N, Nonempty (Module.Basis t S N) := fun ⟨t, ⟨c⟩⟩ ↦
+      H ⟨_, ⟨(c.mapₛₗ K.symm).reindexFinsetRange⟩⟩
     simp [LinearMap.coe_det, H, H']
-  obtain ⟨s, ⟨b⟩⟩ := H
-  -- Coordinatewise conjugation in the basis `b`, and the linear part `K ∘ K₀⁻¹` of `K`.
-  let K₀ : M ≃ₗ⋆[R] M := (b.equivFun.trans (starLinearEquiv R)).trans b.equivFun.symm
-  let L : M ≃ₗ[R] N := K₀.symm.trans K
-  have hrepr (v : M) (i) : b.repr (K₀ v) i = star (b.repr v i) := by
-    simp [K₀, Module.Basis.equivFun_symm_apply, Finsupp.single_apply]
-  have hb (j) : K₀.symm (b j) = b j := by
-    apply K₀.injective
-    simp only [LinearEquiv.apply_symm_apply]
-    refine b.ext_elem fun i ↦ ?_
-    rw [hrepr]
-    by_cases h : j = i <;> simp [h]
-  have hsplit : (K : M →ₗ⋆[R] N) ∘ₛₗ A ∘ₛₗ (K.symm : N →ₗ⋆[R] M) =
-      (L : M →ₗ[R] N) ∘ₗ ((K₀ : M →ₗ⋆[R] M) ∘ₛₗ
-        A ∘ₛₗ (K₀.symm : M →ₗ⋆[R] M)) ∘ₗ
-        (L.symm : N →ₗ[R] M) := by
-    ext v
-    simp [L]
-  have hmat : LinearMap.toMatrix b b
-      ((K₀ : M →ₗ⋆[R] M) ∘ₛₗ A ∘ₛₗ (K₀.symm : M →ₗ⋆[R] M)) =
-        (LinearMap.toMatrix b b A).map star := by
-    ext i j
-    simp only [LinearMap.toMatrix_apply, Matrix.map_apply]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.coe_toLinearMap, hb,
-      hrepr]
-  rw [hsplit, LinearMap.det_conj, ← LinearMap.det_toMatrix b, hmat, ← LinearMap.det_toMatrix b A,
-    ← starRingEnd_apply]
-  exact ((starRingEnd R).map_det _).symm
+
+/-- **Conjugation of an automorphism by a semilinear isomorphism.** For an isomorphism `K : M ≃ N`
+semilinear over a ring isomorphism `σ : R → S`, the determinant of the automorphism `K ∘ A ∘ K⁻¹`
+is the image under `σ` of the determinant of `A`, as units. -/
+@[simp]
+theorem _root_.LinearEquiv.det_conjₛₗ (A : M ≃ₗ[R] M) (K : M ≃ₛₗ[σ] N) :
+    LinearEquiv.det ((K.symm.trans A).trans K) = Units.map σ (LinearEquiv.det A) :=
+  Units.ext <| by
+    rw [LinearEquiv.coe_det, LinearEquiv.coe_trans, LinearEquiv.coe_trans, LinearMap.det_conjₛₗ]
+    simp
+
+/-- **Conjugating an endomorphism by the conjugation of the coordinates in a basis conjugates its
+determinant.** -/
+@[simp]
+theorem _root_.Module.Basis.det_coordConj_comp_comp_coordConj [StarRing R] {ι : Type*}
+    (b : Module.Basis ι R M) (f : M →ₗ[R] M) :
+    LinearMap.det (b.coordConj.toLinearMap ∘ₛₗ f ∘ₛₗ b.coordConj.toLinearMap) =
+      star (LinearMap.det f) := by
+  have h := LinearMap.det_conjₛₗ f b.coordConj
+  rwa [b.coordConj_symm, starRingEnd_apply] at h
 
 /-- A conjugate-linear endomorphism squaring to minus the identity forces even finrank on a free
 module when no scalar times its conjugate equals minus one. The finrank is zero for a free module

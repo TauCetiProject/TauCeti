@@ -25,6 +25,8 @@ fillings, along the opposite.
 * `SSet.stdSimplex.opFunctor_map_opIso_hom_comp_opIso_hom`,
   `SSet.stdSimplex.opIso_inv_comp_opFunctor_map_opIso_inv`: it is involutive.
 * `SSet.opFunctor_map_const`: taking opposites preserves constant maps.
+* `SSet.opFunctor_map_whiskerRight`, `SSet.opFunctor_map_whiskerLeft`, `SSet.opFunctor_map_fst`:
+  taking opposites commutes with products with an identity and with the first projection.
 * `SSet.stdSimplex.opFunctor_map_const_comp_opIso_hom`: the opposite of a constant map to `Δ[n]` is
   the constant map at the reversed vertex.
 * `SSet.stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm`: the map `Δ[n] ⟶ Xᵒᵖ` given by
@@ -39,6 +41,7 @@ fillings, along the opposite.
   and invariance of horn extension under reversal.
 * `SSet.Edge.opEquiv`: the edges of `Xᵒᵖ` are the edges of `X` with source and target exchanged,
   compatibly with images along maps (`SSet.Edge.opEquiv_map_edge`).
+* `SSet.Edge.op_id`: the opposite of an identity edge is an identity edge.
 * `SSet.Edge.CompStruct.opEquiv`: a `2`-simplex of `X` exhibiting `e₀₂` as a composite of `e₀₁`
   and `e₁₂` is a `2`-simplex of `Xᵒᵖ` exhibiting the opposite of `e₀₂` as a composite of the
   opposites of `e₁₂` and `e₀₁`.
@@ -81,6 +84,32 @@ lemma opFunctor_map_const {E S : SSet.{u}} (s : S _⦋0⦌) :
   -- Reversal fixes the unique simplex operator to the zero-simplex.
   ext n x
   rfl
+
+section tensor
+
+/-! Products of simplicial sets are computed simplexwise, and so is `SSet.opFunctor`, which
+reindexes the simplex operators and leaves the simplices unchanged. Hence `(X ⊗ Z).op` is by
+definition `X.op ⊗ Z.op`, and the following identities, whose two sides are typed through this
+identification, hold by definition. -/
+
+open MonoidalCategory CartesianMonoidalCategory
+
+/-- Taking opposites commutes with the product with an identity on the right. -/
+lemma opFunctor_map_whiskerRight {X Y : SSet.{u}} (f : X ⟶ Y) (Z : SSet.{u}) :
+    opFunctor.map (f ▷ Z) = opFunctor.map f ▷ Z.op :=
+  rfl
+
+/-- Taking opposites commutes with the product with an identity on the left. -/
+lemma opFunctor_map_whiskerLeft (Z : SSet.{u}) {X Y : SSet.{u}} (f : X ⟶ Y) :
+    opFunctor.map (Z ◁ f) = Z.op ◁ opFunctor.map f :=
+  rfl
+
+/-- Taking opposites preserves the first projection of a product. -/
+lemma opFunctor_map_fst (X Y : SSet.{u}) :
+    opFunctor.map (fst X Y) = fst X.op Y.op :=
+  rfl
+
+end tensor
 
 namespace stdSimplex
 
@@ -435,9 +464,14 @@ lemma opObjEquiv_symm_opEquiv_symm_edge {x y : X.op _⦋0⦌} (e : X.op.Edge x y
 
 /-- The opposite of an identity edge is an identity edge. -/
 @[simp]
-lemma opEquiv_id (x : X _⦋0⦌) : opEquiv (id x) = id (X.opObjEquiv.symm x) := by
+lemma op_id (x : X _⦋0⦌) : (id x).op = id (X.opObjEquiv.symm x) := by
   ext
   simp
+
+/-- The equivalence between edges of `X` and of `Xᵒᵖ` preserves identity edges. -/
+@[simp]
+lemma opEquiv_id (x : X _⦋0⦌) : opEquiv (id x) = id (X.opObjEquiv.symm x) :=
+  op_id x
 
 /-- Reversing an edge commutes with taking its image along a map. -/
 lemma opEquiv_map_edge {Y : SSet.{u}} (e : X.Edge x₀ x₁) (g : X ⟶ Y) :

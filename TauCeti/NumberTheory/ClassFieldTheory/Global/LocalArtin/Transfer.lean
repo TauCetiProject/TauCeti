@@ -15,7 +15,6 @@ import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.RamificationInertia.DoubleCoset.Invariant.DecompositionOrbits
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.Ideal.PrimesOver
@@ -39,11 +38,10 @@ Art_{L/E} (i_{E/K} c) = Ver (Art_{L/K} c)      in Gal(L/E)^ab
 fields; it is the global form of the transfer diagram `ClassFormation.artinMap_groundInclusion` of
 an abstract class formation.
 
-The proof reduces to unramified uniformizers via ray-subgroup extensionality. Both sides are
-homomorphisms `C_K →* Gal(L/E)^ab` whose kernels contain open preimages of idele-class norm groups
-(`isOpen_range_ideleClassNormMap`, `continuous_ideleClassExtension`), so both vanish on a ray
-subgroup of `C_K` whose modulus can be enlarged to include every prime in `ramifiedSupport K L`.
-By `ideleClassGroup_hom_ext_of_raySubgroup_le`, it suffices to compare the two maps on the idele
+The proof reduces to unramified uniformizers. Both sides are homomorphisms `C_K →* Gal(L/E)^ab`
+whose kernels contain open preimages of idele-class norm groups (`isOpen_range_ideleClassNormMap`,
+`continuous_ideleClassExtension`). By `ideleClassGroup_hom_ext_of_isOpen_ker`, applied to a modulus
+divisible by every prime in `ramifiedSupport K L`, it suffices to compare the two maps on the idele
 class of a uniformizer `π ∈ K_vˣ` at a finite place `v` unramified in `L`.
 
 At such a place `v`, fix a prime `Q₀` of `𝓞 L` above `v` and an arithmetic Frobenius
@@ -263,8 +261,8 @@ theorem globalArtinMap_ideleClassExtension (ι : L →ₐ[K] SeparableClosure K)
       (f := (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)))
       (AlgEquiv.restrictScalarsHom_injective K)).comp
       (MonoidHom.toAdditive.symm (globalArtinMap K L ι))
-  -- Both kernels are open in `C_K`, so both vanish on a ray subgroup whose modulus we enlarge to
-  -- contain every prime of `K` that ramifies in `L`.
+  -- Both kernels are open in `C_K`, so it suffices to compare the maps on uniformizers at the
+  -- places unramified in `L`.
   have hF : IsOpen (F.ker : Set (IdeleClassGroup (𝓞 K) K)) := by
     have hker : F.ker = (ideleClassNormMap E L :
         IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 E) E).range.comap
@@ -279,22 +277,18 @@ theorem globalArtinMap_ideleClassExtension (ι : L →ₐ[K] SeparableClosure K)
     have h0 := (globalArtinMap_eq_zero_iff K L ι x).mpr hx
     rw [MonoidHom.mem_ker]
     simp [G, h0]
-  obtain ⟨𝔪₀, h𝔪₀⟩ := exists_raySubgroup_le_of_isOpen (F.ker ⊓ G.ker) (by
-    rw [Subgroup.coe_inf]
-    exact hF.inter hG)
+  -- The modulus is divisible by every prime that ramifies in `L`.
   let 𝔪 : Modulus K :=
-    { finitePart := 𝔪₀.finitePart * ∏ v ∈ TauCeti.NumberField.ramifiedSupport K L, v.asIdeal
-      finitePart_ne_bot := by
-        rw [← Ideal.zero_eq_bot, mul_ne_zero_iff, Finset.prod_ne_zero_iff]
-        exact ⟨𝔪₀.finitePart_ne_zero, fun v _ ↦ by simpa using v.ne_bot⟩
-      infinitePart := 𝔪₀.infinitePart }
-  have h𝔪₀𝔪 : 𝔪₀ ∣ 𝔪 := Modulus.dvd_iff.mpr ⟨dvd_mul_right _ _, Finset.Subset.refl _⟩
-  have h𝔪 : raySubgroup 𝔪 ≤ F.ker ⊓ G.ker := (raySubgroup_antitone h𝔪₀𝔪).trans h𝔪₀
-  have hFG : F = G := ideleClassGroup_hom_ext_of_raySubgroup_le (h𝔪.trans inf_le_left)
-    (h𝔪.trans inf_le_right) fun v hv π hπ ↦ by
-      have hv_unram : v ∉ TauCeti.NumberField.ramifiedSupport K L := fun hram ↦
-        hv ((Modulus.mem_support_iff 𝔪 v).mpr
-          (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hram) _))
+    Modulus.ofIdeal (∏ v ∈ TauCeti.NumberField.ramifiedSupport K L, v.asIdeal) (by
+      rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
+      exact fun v _ ↦ by simpa using v.ne_bot)
+  have hFG : F = G :=
+    ideleClassGroup_hom_ext_of_isOpen_ker (𝔪 := 𝔪) hF hG fun v hv ↦ by
+      obtain ⟨π, hπ⟩ := exists_isUniformizer (v.adicCompletion K)
+      refine ⟨π, hπ, ?_⟩
+      have hv_unram : v ∉ TauCeti.NumberField.ramifiedSupport K L := fun hram ↦ hv (by
+        rw [Modulus.mem_support_iff, Modulus.ofIdeal_finitePart]
+        exact Finset.dvd_prod_of_mem _ hram)
       simp only [F, G, φ, MonoidHom.comp_apply, MonoidHom.toAdditive_symm_apply_apply]
       exact globalArtinMap_ideleClassExtension_ofAdicCompletion_of_isUniformizer ι ι' hv_unram hπ
   exact congrArg Additive.ofMul (DFunLike.congr_fun hFG c)

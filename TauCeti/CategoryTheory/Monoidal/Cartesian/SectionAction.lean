@@ -58,6 +58,17 @@ theorem eq_comp_constLift {G T U : C} {g : 𝟙_ C ⟶ G} (p : U ⟶ G ⊗ T)
   · simp [hp]
   · simp
 
+/-- The morphism `T ⟶ G ⊗ T` at a global section `g` of `G` is the base change of `g` along the
+projection `G ⊗ T ⟶ G`. -/
+theorem isPullback_constLift {G : C} (g : 𝟙_ C ⟶ G) (T : C) :
+    IsPullback (constLift g T) (toUnit T) (fst G T) g where
+  w := constLift_fst g T
+  isLimit' := ⟨Limits.PullbackCone.IsLimit.mk _ (fun s ↦ s.fst ≫ snd G T)
+    (fun s ↦ (eq_comp_constLift s.fst
+      (s.condition.trans (congrArg (· ≫ g) (toUnit_unique _ _)))).symm)
+    (fun _ ↦ toUnit_unique _ _) fun s m hm _ ↦ by
+      rw [← hm, Category.assoc, constLift_snd, Category.comp_id]⟩
+
 /-- The global sections `s i` of `G` *cover `G` as seen from `X`* if for every `T`, a morphism
 `G ⊗ T ⟶ X` is the same as a family of morphisms `T ⟶ X` indexed by `Γ`, by restriction along the
 sections. -/

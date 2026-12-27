@@ -297,6 +297,18 @@ theorem continuous_iff_forall_continuous_restrict [IsManifold I n M] [LocallyCom
     exact (continuous_restrict (U i)).comp hg
   · exact continuous_of_forall_continuous_restrict U hU
 
+/-- The native weak Whitney topology is induced by the restrictions to the members of an open
+cover. In particular convergence of a net of maps can be checked on the members of the cover. -/
+theorem isInducing_restrict [IsManifold I n M] [LocallyCompactSpace E]
+    {ι : Type*} (U : ι → Opens M) (hU : ∀ x : M, ∃ i, x ∈ U i) :
+    IsInducing fun (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) i ↦ f.restrict (U i) := by
+  set r := fun (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) i ↦ f.restrict (U i)
+  refine ⟨le_antisymm (continuous_pi fun i ↦ continuous_restrict (U i)).le_induced ?_⟩
+  let t : TopologicalSpace C^n⟮I, M; 𝓘(𝕜, F), F⟯ := .induced r inferInstance
+  have hr : @Continuous _ _ t _ r := continuous_induced_dom
+  exact continuous_id_iff_le.1 <|
+    continuous_of_forall_continuous_restrict U hU (continuous_pi_iff.1 hr)
+
 /-! ### Compact chart seminorms and the strong Whitney topology -/
 
 /-- A compact chart `C^k` seminorm of a restriction is the ambient seminorm on the same coordinate

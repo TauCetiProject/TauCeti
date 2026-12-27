@@ -39,6 +39,8 @@ that it is additive.
   `H⁰` and `H¹`;
 * `InvertibleSheaf.exists_ne_zero_of_finrank_lt_eulerDegree` shows that a line bundle whose
   degree exceeds `dim H¹(X, 𝒪_X)` has a nonzero global section;
+* `InvertibleSheaf.exists_ne_zero_of_finrank_le_eulerDegree` gives a nonzero global section
+  for degree at least `dim H¹(X, 𝒪_X)` when `X` is nonempty and `H⁰(X, 𝒪_X)` is finite-dimensional;
 * `LineBundleClass.eulerDegree` descends the invariant to isomorphism classes of line bundles;
 * `LineBundleClass.eulerDegree_mk` and `LineBundleClass.eulerDegree_one` are its representative
   and normalization formulas;
@@ -131,9 +133,20 @@ theorem exists_ne_zero_of_finrank_lt_eulerDegree (L : InvertibleSheaf X)
   have hpos : 0 < finrank k (Scheme.Modules.Cohomology L.obj 0) := by
     have := L.eulerDegree_eq_finrank_sub k
     omega
-  have := Module.nontrivial_of_finrank_pos hpos
-  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  exact ⟨Scheme.Modules.cohomologyZeroEquiv L.obj v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
+  exact Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos k L.obj hpos
+
+/-- On a nonempty scheme with finite-dimensional global functions, a line bundle of degree
+at least `dim H¹(X, 𝒪_X)` has a nonzero section. The constant section of the structure sheaf
+gives the extra dimension needed in the equality case. -/
+theorem exists_ne_zero_of_finrank_le_eulerDegree [Nonempty X]
+    [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 0)] (L : InvertibleSheaf X)
+    (h : (finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ) ≤ L.eulerDegree k) :
+    ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
+  have hpos : 0 < finrank k (Scheme.Modules.Cohomology L.obj 0) := by
+    have := L.eulerDegree_eq_finrank_sub k
+    have ht := Scheme.Modules.finrank_cohomology_zero_trivial_pos k (X := X)
+    omega
+  exact Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos k L.obj hpos
 
 /-- Isomorphic invertible sheaves have the same Euler-characteristic degree. -/
 lemma eulerDegree_congr {L M : InvertibleSheaf X} (e : L.obj ≅ M.obj) :

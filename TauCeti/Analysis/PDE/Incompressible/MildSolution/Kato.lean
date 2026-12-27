@@ -88,11 +88,8 @@ private theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞
   have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
   have hp₀ : p.toReal ≠ 0 :=
     (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_finrank_eq hd)).ne'
-  have hpinv : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hr : r.toReal⁻¹ + r.toReal⁻¹ = p.toReal⁻¹ := by
-    have h := ENNReal.HolderTriple.inv_add_inv_eq_inv r r p
-    have hrinv : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top hpinv (h ▸ le_self_add)
-    rw [← ENNReal.toReal_inv, ← ENNReal.toReal_inv, ← ENNReal.toReal_add hrinv hrinv, h]
+  have hr := ENNReal.toReal_inv_add_inv_eq_inv (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+    (ENNReal.HolderTriple.inv_add_inv_eq_inv r r p)
   rw [← hp, one_div, one_div, show r.toReal⁻¹ = p.toReal⁻¹ / 2 by linarith]
   field_simp
   norm_num
