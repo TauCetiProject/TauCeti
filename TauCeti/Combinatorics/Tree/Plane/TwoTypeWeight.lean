@@ -14,9 +14,9 @@ public import TauCeti.Combinatorics.Tree.Plane.Weight
 Colour the vertices of a plane tree white at even depth and black at odd depth, so that the root is
 white. For two weight sequences `w₀, w₁ : ℕ → ℝ≥0∞`, the two-type weight of the tree is the product
 over its vertices of `w₀ k` for a white vertex with `k` children and `w₁ k` for a black one. When
-`w₀` and `w₁` are the masses of two probability laws, this is the probability of the tree under the
-alternating two-type Bienaymé–Galton–Watson law, in which the white and the black vertices have
-these offspring laws.
+`w₀` and `w₁` are the masses of two probability laws, this is the probability of the underlying
+unlabelled plane tree under the alternating two-type Bienaymé–Galton–Watson law, in which the white
+and the black vertices have these offspring laws. The labels of the tree play no role.
 
 The Janson–Stefánsson bijection `TauCeti.PlaneTree.jsWhite` turns the product weights of a tree with
 one type of vertices into two-type weights. For geometric white weights the converse also holds:

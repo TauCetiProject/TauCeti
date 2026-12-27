@@ -58,11 +58,13 @@ example : whiteOffspringLaw (Pi.single 2 (2 / 27)) {0} = 2 / 3 := by
 /-! ### Faces of degree two only -/
 
 -- When only the faces of degree `2` have nonzero weight `a < 1`, the number of children of a white
--- vertex is geometric with parameter `1 - a`.
-example {a : ℝ≥0∞} (ha : a < 1) (k : ℕ) :
+-- vertex is geometric with parameter `1 - a`. For `a ≥ 1` both sides are zero.
+example (a : ℝ≥0∞) (k : ℕ) :
     whiteOffspringLaw (Pi.single 1 a) {k} = (1 - a) * a ^ k := by
-  rw [whiteOffspringLaw_singleton, jsPartition_digon, inv_inv,
-    ENNReal.sub_sub_cancel ENNReal.one_ne_top ha.le]
+  rw [whiteOffspringLaw_singleton, jsPartition_digon, inv_inv]
+  rcases le_total a 1 with ha | ha
+  · rw [ENNReal.sub_sub_cancel ENNReal.one_ne_top ha]
+  · simp [tsub_eq_zero_of_le ha]
 
 -- If moreover `a ≠ 0`, a black vertex has no child.
 example {a : ℝ≥0∞} (ha : a ≠ 0) (ha' : a < 1) : blackOffspringLaw (Pi.single 1 a) = dirac 0 :=

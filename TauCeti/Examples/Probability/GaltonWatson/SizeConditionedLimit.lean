@@ -9,7 +9,6 @@ public import TauCeti.Examples.Combinatorics.Tree.Plane.WeakConvergence
 public import TauCeti.Probability.GaltonWatson.SizeConditionedLimit
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
-import TauCeti.Examples.Probability.GaltonWatson.TiltedLaw
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias

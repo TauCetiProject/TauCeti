@@ -20,12 +20,16 @@ black vertex with `k - 1` children. Let `q : ℕ → ℝ≥0∞` be admissible f
 total weight `TauCeti.CombinatorialMap.jsPartition q` of all plane trees and let
 `f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. Consider the rooted pointed
 bipartite maps whose root edge is oriented away from the marked vertex, together with the map with
-one vertex, and draw one of them with probability proportional to its weight. Marckert and Miermont
-show that its mobile is an alternating two-type branching tree. The numbers of children of its
-vertices have the *Boltzmann pair* of offspring laws
+one vertex, and draw one of them with probability proportional to its weight. When `q k ≠ 0` for
+some `k ≥ 1`, Marckert and Miermont show that its mobile is an alternating two-type branching tree.
+The numbers of children of its vertices have the *Boltzmann pair* of offspring laws
 
 * `μ₀ {k} = Z⁻¹ (1 - Z⁻¹)^k` for the white vertices, a geometric law;
 * `μ₁ {k} = C(2k + 1, k) q_{k+1} Z^k / f(Z)` for the black vertices.
+
+In the degenerate case where `q k = 0` for all `k ≥ 1`, the map with one vertex is the only one of
+nonzero weight. Its mobile is a single white vertex, `μ₀` is the point mass at `0`, and `μ₁` is the
+zero measure and not a probability law.
 
 This file defines the two laws and shows that the Janson–Stefánsson bijection carries the two-type
 weights of the pair to the Bienaymé–Galton–Watson (BGW) law with the offspring law
@@ -48,7 +52,8 @@ correspondence with maps does not enter them.
 * `TauCeti.CombinatorialMap.twoTypeWeight_eq_bgwLaw_jsWhite`: the two-type weight of a tree is the
   probability of its Janson–Stefánsson tree under the BGW law.
 * `TauCeti.CombinatorialMap.IsAdmissible.tsum_twoTypeWeight`: the two-type weights add up to `1`.
-* The product of the means of `μ₀` and `μ₁` is `Z² f'(Z)` when `q` is admissible
+* The product of the means of `μ₀` and `μ₁` is `Z² f'(Z)` when `q` is admissible, where `f'` is the
+  formal derivative series of `f`
   (`offspringMean_whiteOffspringLaw_mul_offspringMean_blackOffspringLaw` in the namespace
   `TauCeti.CombinatorialMap.IsAdmissible`). It is at most one, and it is one exactly when the
   offspring law `jsOffspringLaw q` is critical.
@@ -240,8 +245,8 @@ theorem IsAdmissible.offspringMean_whiteOffspringLaw (hq : IsAdmissible q) :
     ENNReal.ofReal_toReal hZ, ENNReal.ofReal_one]
 
 /-- The mean of the offspring law of the black vertices is `Z f'(Z) / f(Z)`, where
-`f'(z) = ∑ (k + 1) C(2k + 3, k + 1) q_{k+2} z^k` is the derivative of
-`f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. -/
+`f'(z) = ∑ (k + 1) C(2k + 3, k + 1) q_{k+2} z^k` is the formal derivative series of
+`f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`, and both series are evaluated in `[0, ∞]`. -/
 theorem offspringMean_blackOffspringLaw (q : ℕ → ℝ≥0∞) :
     (blackOffspringLaw q).offspringMean =
       (jsPartition q *
@@ -252,8 +257,9 @@ theorem offspringMean_blackOffspringLaw (q : ℕ → ℝ≥0∞) :
   simp only [mul_add, add_assoc, Nat.reduceMul, Nat.reduceAdd]
 
 /-- For admissible face weights, the product of the means of the Boltzmann pair of offspring laws is
-`Z² f'(Z)`, where `f'(z) = ∑ (k + 1) C(2k + 3, k + 1) q_{k+2} z^k` is the derivative of
-`f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. -/
+`Z² f'(Z)`, where `f'(z) = ∑ (k + 1) C(2k + 3, k + 1) q_{k+2} z^k` is the formal derivative series
+of `f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. When `Z` is the radius of convergence of `f`, the value
+`f'(Z)` is the left derivative of `f` at `Z`. -/
 theorem IsAdmissible.offspringMean_whiteOffspringLaw_mul_offspringMean_blackOffspringLaw
     (hq : IsAdmissible q) :
     (whiteOffspringLaw q).offspringMean * (blackOffspringLaw q).offspringMean =
