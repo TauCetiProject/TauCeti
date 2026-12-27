@@ -54,8 +54,8 @@ class. -/
 theorem laurentQExpansion_analyticAvatar (hf : IsWeakArithmeticForm k f) :
     laurentQExpansion 1 (analyticAvatar k f) =
       f (.of ℂ ℂ⸨X⸩)
-        (canonicalTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N))) := by
-  rw [canonicalTateMarkedCurve_def]
+        (canonicalTateMarkedCurveOfRoot (Complex.isPrimitiveRoot_exp N (NeZero.ne N))) := by
+  rw [canonicalTateMarkedCurveOfRoot_def]
   simpa only [Nat.cast_one, SlashAction.slash_one, Matrix.SpecialLinearGroup.coe_one,
     Matrix.one_apply_eq] using hf.laurentQExpansion_slash_analyticAvatar 1 1 (b := 0) (by simp)
       (by simpa using

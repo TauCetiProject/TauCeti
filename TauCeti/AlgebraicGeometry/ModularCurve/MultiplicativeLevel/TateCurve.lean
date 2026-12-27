@@ -39,7 +39,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 * `TauCeti.map_tateMarkedCurve`: compatibility with extensions of the coefficient field.
 * `TauCeti.tateMarkedCurve_pow`: the effect of changing the primitive section.
 * `TauCeti.cuspTateMarkedCurve`: the marked Tate curve at the cusp of a matrix in `SL₂(ℤ)`.
-* `TauCeti.canonicalTateMarkedCurve`: the Tate curve with the canonical marking `μ_N ⊆ 𝔾_m`.
+* `TauCeti.canonicalTateMarkedCurveOfRoot`: the Tate curve with the canonical marking `μ_N ⊆ 𝔾_m`,
+  over a field which contains a primitive `N`-th root of unity.
 * `TauCeti.exists_tateMarkedCurve_eq_map`: every marked Tate curve with `q = X ^ N` is the extension
   of the one at a cusp.
 * `TauCeti.tateCuspParameter`: the parameter `ζ ^ d X ^ b`.
@@ -405,31 +406,34 @@ theorem cuspTateMarkedCurve_curve (γ : SL(2, ℤ)) : (cuspTateMarkedCurve hζ �
 /-- **The Tate curve with the canonical marking** `μ_N ⊆ 𝔾_m`: the Tate curve over `L⸨X⸩` with
 parameter `q = X` and the marking which carries a primitive `N`-th root of unity `ζ` of `L` to its
 own class in `𝔾_m / q^ℤ`. It does not depend on `ζ`
-(`TauCeti.canonicalTateMarkedCurve_eq_canonicalTateMarkedCurve`). -/
-noncomputable def canonicalTateMarkedCurve : MuMarkedWeierstrassCurve L⸨X⸩ N :=
+(`TauCeti.canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot`).
+
+This is the canonical marking only over a field which contains a primitive `N`-th root of unity.
+The embedding `μ_N ⊆ 𝔾_m` exists over every field, but is not constructed here. -/
+noncomputable def canonicalTateMarkedCurveOfRoot : MuMarkedWeierstrassCurve L⸨X⸩ N :=
   tateMarkedCurve (hζ.isPrimitiveSection.pullback
     (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))) 1 _
     (orderOf_mk_tateCuspParameter_one_zero hζ)
 
 /-- The defining formula of the Tate curve with the canonical marking. -/
-theorem canonicalTateMarkedCurve_def : canonicalTateMarkedCurve hζ =
+theorem canonicalTateMarkedCurveOfRoot_def : canonicalTateMarkedCurveOfRoot hζ =
     tateMarkedCurve (hζ.isPrimitiveSection.pullback
       (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))) 1 _
       (orderOf_mk_tateCuspParameter_one_zero hζ) := (rfl)
 
 /-- The curve underlying the Tate curve with the canonical marking is `Tate(q)`. -/
 @[simp]
-theorem canonicalTateMarkedCurve_curve :
-    (canonicalTateMarkedCurve hζ).curve = tateCurveLaurent L := by
-  rw [canonicalTateMarkedCurve_def, tateMarkedCurve_curve_eq_tateCurveAt,
+theorem canonicalTateMarkedCurveOfRoot_curve :
+    (canonicalTateMarkedCurveOfRoot hζ).curve = tateCurveLaurent L := by
+  rw [canonicalTateMarkedCurveOfRoot_def, tateMarkedCurve_curve_eq_tateCurveAt,
     ← tateCurveAt_unitX L xAdicNormedField_norm_unitX_lt_one]
   simp only [pow_one]
 
 open scoped MonObj in
 /-- The canonical marking of the Tate curve does not depend on the choice of the primitive root of
 unity. -/
-theorem canonicalTateMarkedCurve_eq_canonicalTateMarkedCurve :
-    canonicalTateMarkedCurve hζ' = canonicalTateMarkedCurve hζ := by
+theorem canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot :
+    canonicalTateMarkedCurveOfRoot hζ' = canonicalTateMarkedCurveOfRoot hζ := by
   obtain ⟨j, -, -, hj⟩ := hζ.isPrimitiveRoot_iff.mp hζ'
   have hroot : hζ'.toRootsOfUnity = hζ.toRootsOfUnity ^ j :=
     Subtype.ext (Units.ext (by simp [hj]))

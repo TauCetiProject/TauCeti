@@ -19,6 +19,7 @@ public import TauCeti.RingTheory.PowerSeries.Restricted
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.PowerSeries.GaussNorm
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Evaluation of power series as infinite sums
@@ -74,6 +75,8 @@ coefficient rings here may have nilpotents.
 * `PowerSeries.evalAt_iterate_derivative` and `PowerSeries.evalAt_iterate_derivative_eq_zero_iff`:
   over a semifield, `(d⁄dX^[k] f)(b) = k! • (D⁽ᵏ⁾ f)(b)`, so in characteristic zero the two vanish
   together.
+* `PowerSeries.hasSum_mk_sum_fiber`: a convergent series of monomials, in which every exponent
+  occurs finitely often, is the value of a power series.
 * `PowerSeries.evalAt_map_algebraMap`: evaluation is compatible with extension of scalars.
 * `TauCeti.PowerSeries.IsRestricted.evalAt_aeval` shows that evaluation on the closed disc
   commutes with polynomial substitution in restricted power series.
@@ -261,6 +264,17 @@ theorem evalAt_sum_of_summable [ContinuousAdd A] [T2Space A] {ι : Type*} (s : F
     (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b := by
   simp only [evalAt_def, map_sum, Finset.sum_smul]
   exact Summable.tsum_finsetSum hf
+
+/-- A convergent series of monomials `φ (a i) * x ^ e i`, in which every exponent occurs finitely
+often, is the value at `x` of the power series which collects the coefficients of equal exponent. -/
+theorem hasSum_mk_sum_fiber {ι R A : Type*} [Semiring R] [Semiring A] [TopologicalSpace A]
+    {e : ι → ℕ} (he : ∀ n, (e ⁻¹' {n}).Finite) (a : ι → R) (φ : R →+* A) {x s : A}
+    (h : HasSum (fun i ↦ φ (a i) * x ^ e i) s) :
+    HasSum (fun n ↦ φ (coeff n (mk fun n ↦ ∑ i ∈ (he n).toFinset, a i)) * x ^ n) s := by
+  refine (h.sum_fiberwise_of_finite e he).congr_fun fun n ↦ ?_
+  rw [coeff_mk, map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [((he n).mem_toFinset.mp hi : e i = n)]
 
 end Semiring
 

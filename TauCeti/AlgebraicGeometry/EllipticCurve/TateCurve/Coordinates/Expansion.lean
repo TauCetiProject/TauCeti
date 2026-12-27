@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.Topology.Algebra.InfiniteSum.Sigma
+import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # Expansions of the Tate coordinates of `ε q ^ (c / M)`
@@ -81,17 +81,6 @@ private theorem hasExpansion_const (a : K) :
     convert hasSum_ite_eq 0 (φ a) using 2 with n
     rcases eq_or_ne n 0 with rfl | hn <;> simp [coeff_C, *]⟩
 
-/-- A convergent series of monomials `a i * w ^ e i` in which every exponent occurs finitely often is
-a power series in `w`. -/
-private theorem hasSum_coeff_mk_sum_fiber {ι : Type*} {e : ι → ℕ} (he : ∀ n, (e ⁻¹' {n}).Finite)
-    (a : ι → K) {L : Type v} [NormedField L] (φ : K →+* L) {w s : L}
-    (h : HasSum (fun i ↦ φ (a i) * w ^ e i) s) :
-    HasSum (fun n ↦ φ (coeff n (mk fun n ↦ ∑ i ∈ (he n).toFinset, a i)) * w ^ n) s := by
-  refine (h.sum_fiberwise_of_finite e he).congr_fun fun n ↦ ?_
-  rw [coeff_mk, map_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [((he n).mem_toFinset.mp hi : e i = n)]
-
 end
 
 section Lambert
@@ -123,7 +112,7 @@ private theorem hasExpansion_term :
     simp only [Set.mem_Iio]
     nlinarith
   refine ⟨_, fun L _ _ φ w hε hw ↦
-    hasSum_coeff_mk_sum_fiber he (fun k ↦ a k * ((ε ^ s : Kˣ) : K) ^ (k + 1)) φ ?_⟩
+    hasSum_mk_sum_fiber he (fun k ↦ a k * ((ε ^ s : Kˣ) : K) ^ (k + 1)) φ ?_⟩
   obtain ⟨h, hs⟩ := summable_norm_coeff_mul_pow ε s hr m ha hε hw
   have hs' : Summable fun k ↦ (a k : L) * (φ ↑(ε ^ s) * (w : L) ^ r) ^ (k + 1) :=
     .of_norm ((hs.mul_right ‖φ ↑(ε ^ s) * (w : L) ^ r‖).congr fun k ↦ by
@@ -147,7 +136,7 @@ private theorem hasExpansion_tsum (M : ℕ) :
     simp only [Set.mem_prod, Set.mem_Iio]
     constructor <;> nlinarith [Nat.zero_le (M * p.1 * p.2), Nat.zero_le (r * p.2)]
   refine ⟨_, fun L _ _ φ w hε hw ↦
-    hasSum_coeff_mk_sum_fiber he (fun p ↦ a p.2 * ((ε ^ s : Kˣ) : K) ^ (p.2 + 1)) φ ?_⟩
+    hasSum_mk_sum_fiber he (fun p ↦ a p.2 * ((ε ^ s : Kˣ) : K) ^ (p.2 + 1)) φ ?_⟩
   obtain ⟨-, hs⟩ := summable_norm_coeff_mul_pow ε s hr m ha hε hw
   have hwM : (w : L) ^ M ≠ 0 := pow_ne_zero _ w.ne_zero
   have hq : ‖(w : L) ^ M‖ < 1 := by
