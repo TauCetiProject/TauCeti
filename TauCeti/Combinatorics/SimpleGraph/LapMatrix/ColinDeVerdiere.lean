@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Generalized
-import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The Colin de Verdière invariant
@@ -103,8 +103,9 @@ theorem HasStrongArnold.submatrix {M : Matrix W W ℝ} (hM : H.HasStrongArnold M
       rw [← hMe]
       -- `e.symm.toEquiv` coerces to the function `e.symm`
       simpa using (submatrix_mul_equiv _ _ _ e.symm.toEquiv _).trans h')
-  ext x y
-  simpa using congrFun (congrFun key (e x)) (e y)
+  apply Matrix.submatrix_injective e.symm.toEquiv.surjective e.symm.toEquiv.surjective
+  change X.submatrix e.symm e.symm = (0 : Matrix V V ℝ).submatrix e.symm e.symm
+  simpa only [Matrix.submatrix_zero, Pi.zero_apply] using key
 
 /-- A diagonal matrix satisfies the strong Arnold hypothesis relative to the edgeless graph exactly
 when it has at most one zero on the diagonal. -/
@@ -114,11 +115,11 @@ theorem hasStrongArnold_bot_diagonal_iff [DecidableEq V] {d : V → ℝ} :
   · intro h x y hx hy
     by_contra hxy
     have h0 := h (single x y 1 + single y x 1) (by simp [IsSymm, add_comm])
-      (fun z ↦ by simp only [Matrix.add_apply, single_apply]; grind) (by simp) (by
-        ext u v
-        simp only [diagonal_mul, Matrix.add_apply, single_apply, mul_add, mul_ite, mul_one,
-          mul_zero, Matrix.zero_apply]
-        grind)
+      (fun z ↦ by
+        change diag _ z = 0
+        rw [diag_add, diag_single_of_ne _ _ _ hxy,
+          diag_single_of_ne _ _ _ (Ne.symm hxy), add_zero]
+        rfl) (by simp) (by simp [Matrix.mul_add, TauCeti.diagonal_mul_single, hx, hy])
     simpa [single_apply, hxy, Ne.symm hxy] using congrFun (congrFun h0 x) y
   · intro h X hX hd _ h0
     have hz (x y : V) (hx : d x ≠ 0) : X x y = 0 := by
@@ -299,10 +300,8 @@ theorem diagonal_mem_colinDeVerdiereMatrices_bot_iff {d : V → ℝ} :
 @[simp]
 theorem colinDeVerdiere_bot [Nontrivial V] : (⊥ : SimpleGraph V).colinDeVerdiere = 1 := by
   have hcorank (d : V → ℝ) : Fintype.card V - (diagonal d).rank = #{i | d i = 0} := by
-    have := card_filter_add_card_filter_not (s := univ) fun i ↦ d i = 0
-    rw [Matrix.rank_diagonal, Fintype.card_subtype, ← card_univ]
-    simp only [ne_eq] at this ⊢
-    omega
+    rw [Matrix.rank_diagonal, ← Fintype.card_subtype_compl]
+    simp only [Fintype.card_subtype, not_ne_iff]
   refine le_antisymm (colinDeVerdiere_le_iff.2 fun M hM ↦ ?_) ?_
   · obtain ⟨d, rfl⟩ := isGeneralizedLaplacian_bot_iff.1 hM.1
     rw [hcorank, card_le_one]

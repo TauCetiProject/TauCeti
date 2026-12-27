@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-public import Mathlib.Combinatorics.SimpleGraph.Maps
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
