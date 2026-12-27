@@ -43,6 +43,8 @@ structure Filtration (X : AdditiveEnlargement.{u, w, z} R C) (N : ℕ) where
   /-- The last submodules exhaust the multiplicities. -/
   top : ∀ i, step N i = ⊤
 
+attribute [simp] Filtration.zero Filtration.top
+
 namespace Filtration
 
 variable {N : ℕ} (F : Filtration X N)
@@ -64,6 +66,7 @@ theorem oneStep_step (X : AdditiveEnlargement.{u, w, z} R C) (p : ℕ) (i : C) :
     (oneStep X).step p i = if p = 0 then ⊥ else ⊤ := (rfl)
 
 /-- After the common bound every step is the full multiplicity module. -/
+@[simp]
 theorem step_eq_top {p : ℕ} (hp : N ≤ p) (i : C) : F.step p i = ⊤ :=
   top_unique ((F.top i) ▸ F.mono hp i : ⊤ ≤ F.step p i)
 
@@ -98,8 +101,7 @@ theorem compFin_eq_zero {n : ℕ} (hn : N ≤ n) (i : Fin (n + 1) → C)
     (hf : ∀ k, f k ∈ F.lowering (i k.succ) (i k.castSucc)) :
     LinearMap.compFin (fun k ↦ ↥(X.obj (i k))) f = 0 := by
   ext x
-  have h := F.compFin_mem i f hf 0 x (by rw [zero_add, F.step_eq_top hn]; exact Submodule.mem_top)
-  rwa [F.zero, Submodule.mem_bot] at h
+  simpa using F.compFin_mem i f hf 0 x (by simp [hn])
 
 end Filtration
 
@@ -155,6 +157,15 @@ theorem evalMod_tmul (i j : C) (p : ℕ) (x : X.obj i) (f : X.obj i →ₗ[R] X.
     F.evalMod i j p x (f ⊗ₜ[R] a) = (F.step p j).mkQ (f x) ⊗ₜ[R] a := by
   simp [evalMod]
 
+/-- Contracting after evaluation modulo a filtration step gives the quotient class of
+the evaluated coefficient map. -/
+@[simp]
+theorem tensorComponent_evalMod (i j : C) (p : ℕ) (x : X.obj i)
+    (t : Component X X (i, j)) (φ : homModule (R := R) i j →ₗ[R] R) :
+    LinearMap.tensorComponent φ (F.evalMod i j p x t) =
+      (F.step p j).mkQ (LinearMap.tensorComponent φ t x) := by
+  simp [evalMod]
+
 /-- A lowering component induces zero from each step to the quotient by its predecessor. -/
 theorem evalMod_eq_zero {i j : C} {t : Component X X (i, j)}
     (ht : t ∈ F.loweringComponent i j) (p : ℕ) (x : X.obj i) (hx : x ∈ F.step (p + 1) i) :
@@ -178,9 +189,8 @@ theorem mem_loweringComponent_iff {i j : C} [Module.Projective R (homModule (R :
   intro φ
   refine F.mem_lowering_iff.mpr fun p x hx ↦ ?_
   have ht := congrArg (LinearMap.tensorComponent φ) (h p x hx)
-  simpa only [evalMod, LinearMap.tensorComponent_rTensor, LinearMap.comp_apply,
-    LinearMap.applyₗ_apply_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-    map_zero] using ht
+  rw [F.tensorComponent_evalMod, map_zero] at ht
+  exact (Submodule.Quotient.mk_eq_zero _).mp ht
 
 end AdditiveEnlargement.Filtration
 
