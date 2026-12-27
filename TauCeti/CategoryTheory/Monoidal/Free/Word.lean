@@ -51,9 +51,7 @@ theorem word_projectObj {C' : Type*} (h : C → FreeMonoidalCategory C')
   | of a => exact (List.append_nil _).symm
   | unit => rfl
   | tensor X Y ihX ihY =>
-    -- Expose the tensor in the target of the object interpretation.
-    change (projectObj h X ⊗ projectObj h Y).word = (X ⊗ Y).word.flatMap _
-    rw [word_tensor, word_tensor, List.flatMap_append, ihX, ihY]
+    rw [projectObj, word_tensor, word, List.flatMap_append, ihX, ihY]
 
 /-- The canonical isomorphism from the parenthesized interpretation of a tensor expression
 to the right-associated tensor product of its generators. -/
@@ -94,13 +92,15 @@ theorem projectObjIsoListTensor_hom_naturality (e : ∀ a, f a ≅ g a)
     simp only [projectObjIso_of, projectObjIsoListTensor_of, Iso.symm_hom, listTensor_cons,
       listTensor_nil, listTensorMapIso_cons, listTensorMapIso_nil, tensorIso_hom, Iso.refl_hom,
       tensorHom_id, whiskerRight_id]
-    exact (Iso.inv_hom_id_assoc _ _).symm
+    dsimp only [projectObj, word]
+    simp
   | unit =>
     -- Use the monoidal unit notation of the computation lemmas.
     change (projectObjIso e (𝟙_ _)).hom ≫ (projectObjIsoListTensor g (𝟙_ _)).hom =
       (projectObjIsoListTensor f (𝟙_ _)).hom ≫ (listTensorMapIso e []).hom
     simp only [projectObjIso_tensorUnit, projectObjIsoListTensor_tensorUnit, listTensorMapIso_nil,
       Iso.refl_hom]
+    -- Both the interpreted unit and the empty word evaluate to the target unit.
     rfl
   | tensor X Y ihX ihY =>
     -- Expose the tensor notation and the concatenated word for the computation lemmas.
@@ -140,7 +140,7 @@ theorem projectObj_listTensor {C' : Type*} (f : C → D) (h : C' → FreeMonoida
     projectObj f (listTensor h l) = listTensor (fun a ↦ projectObj f (h a)) l := by
   induction l with
   | nil => rfl
-  | cons a l ih => exact congrArg (projectObj f (h a) ⊗ ·) ih
+  | cons a l ih => rw [listTensor_cons, ← tensor_eq_tensor, projectObj, ih, listTensor_cons]
 
 /-- Interpreting the right-associated tensor product of a list of generators gives the ordered
 tensor product of their interpretations. -/
@@ -150,6 +150,7 @@ theorem projectObj_listTensor_of (f : C → D) (l : List C) :
 
 /-- On the right-associated tensor product of a list of generators, the flattening comparison is
 transport along the equality of the two interpretations. -/
+@[simp]
 theorem projectObjIsoListTensor_listTensor_of (f : C → D) (l : List C) :
     projectObjIsoListTensor f (listTensor of l) =
       eqToIso ((projectObj_listTensor_of f l).trans

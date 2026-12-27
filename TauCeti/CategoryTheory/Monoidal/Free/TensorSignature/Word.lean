@@ -105,6 +105,8 @@ theorem normalizeWordIso_tensor (A B : S.FreeMonoidal) :
     S.normalizeWordIso (A ⊗ B) =
       (S.normalizeWordIso A ⊗ᵢ S.normalizeWordIso B) ≪≫
         (listTensorAppendIso FreeMonoidal.of (S.boundaryWord A) (S.boundaryWord B)).symm := by
+  -- The underlying expression of a tensor is the tensor of its underlying expressions,
+  -- and projectObj interprets that tensor componentwise by definition.
   have h :
       eqToIso (FreeMonoidal.projectObj_of (A ⊗ B).as).symm =
         eqToIso (FreeMonoidal.projectObj_of A.as).symm ⊗ᵢ
@@ -229,13 +231,18 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal in
 @[simp]
 theorem toWordModel_η : η S.toWordModel = 𝟙 _ := by
   simp only [← Functor.Monoidal.inv_ε, toWordModel_ε]
+  -- Normalizing the parenthesized unit gives the empty word, the word-model unit.
   exact IsIso.inv_id
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal in
 @[simp]
 theorem toWordModel_δ (A B : S.FreeMonoidal) : δ S.toWordModel A B = 𝟙 _ := by
   simp only [← Functor.Monoidal.inv_μ, toWordModel_μ]
+  -- Normalizing a tensor concatenates its two boundary words, the word-model tensor.
   exact IsIso.inv_id
+
+private theorem FreeMonoidal.as_tensor {S : TensorSignature.{u, v}} (X Y : S.FreeMonoidal) :
+    (X ⊗ Y).as = X.as ⊗ Y.as := rfl
 
 /-- The formal expression underlying a right-associated tensor product is the right-associated
 tensor product of the underlying expressions. -/
@@ -244,7 +251,7 @@ theorem FreeMonoidal.as_listTensor {S : TensorSignature.{u, v}} {A : Type*}
     (listTensor h l).as = listTensor (fun a ↦ (h a).as) l := by
   induction l with
   | nil => rfl
-  | cons a l ih => exact congrArg ((h a).as ⊗ ·) ih
+  | cons a l ih => rw [listTensor_cons, as_tensor, ih, listTensor_cons]
 
 /-- Flattening the right-associated tensor of a boundary word recovers that word. -/
 @[simp]
@@ -254,6 +261,7 @@ theorem boundaryWord_listTensor (l : S.WordModel) :
     (FreeMonoidalCategory.word_listTensor_of l)
 
 /-- Normalization of a right-associated word is transport along its computed boundary. -/
+@[simp]
 theorem normalizeWordIso_listTensor (l : S.WordModel) :
     S.normalizeWordIso (listTensor FreeMonoidal.of l) =
       eqToIso (congrArg (listTensor FreeMonoidal.of) (S.boundaryWord_listTensor l).symm) := by

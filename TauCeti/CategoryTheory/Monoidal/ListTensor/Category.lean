@@ -117,6 +117,36 @@ theorem rightUnitor_eq_eqToIso (l : ListTensorCategory X) :
     ρ_ l = eqToIso (by exact List.append_nil l) := (rfl)
 
 @[simp]
+theorem associator_hom_hom (l m n : ListTensorCategory X) :
+    (α_ l m n).hom.hom = eqToHom (congrArg (listTensor X) (List.append_assoc l m n)) := by
+  simp only [associator_eq_eqToIso, eqToIso.hom, InducedCategory.eqToHom_hom]
+
+@[simp]
+theorem associator_inv_hom (l m n : ListTensorCategory X) :
+    (α_ l m n).inv.hom = eqToHom (congrArg (listTensor X) (List.append_assoc l m n).symm) := by
+  simp only [associator_eq_eqToIso, eqToIso.inv, InducedCategory.eqToHom_hom]
+
+@[simp]
+theorem leftUnitor_hom_hom (l : ListTensorCategory X) :
+    (λ_ l).hom.hom = eqToHom (congrArg (listTensor X) (List.nil_append l)) := by
+  simp only [leftUnitor_eq_eqToIso, eqToIso.hom, InducedCategory.eqToHom_hom]
+
+@[simp]
+theorem leftUnitor_inv_hom (l : ListTensorCategory X) :
+    (λ_ l).inv.hom = eqToHom (congrArg (listTensor X) (List.nil_append l).symm) := by
+  simp only [leftUnitor_eq_eqToIso, eqToIso.inv, InducedCategory.eqToHom_hom]
+
+@[simp]
+theorem rightUnitor_hom_hom (l : ListTensorCategory X) :
+    (ρ_ l).hom.hom = eqToHom (congrArg (listTensor X) (List.append_nil l)) := by
+  simp only [rightUnitor_eq_eqToIso, eqToIso.hom, InducedCategory.eqToHom_hom]
+
+@[simp]
+theorem rightUnitor_inv_hom (l : ListTensorCategory X) :
+    (ρ_ l).inv.hom = eqToHom (congrArg (listTensor X) (List.append_nil l).symm) := by
+  simp only [rightUnitor_eq_eqToIso, eqToIso.inv, InducedCategory.eqToHom_hom]
+
+@[simp]
 theorem whiskerLeft_hom (l : ListTensorCategory X) {m n : ListTensorCategory X} (f : m ⟶ n) :
     (l ◁ f).hom = (listTensorAppendIso X l m).hom ≫ (listTensor X l ◁ f.hom) ≫
       (listTensorAppendIso X l n).inv := (rfl)
