@@ -67,6 +67,9 @@ modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
   of the graph of a `T`-point `T ⟶ X` and the base change along `T' ⟶ T`.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_stalkFunctor_map_or`: of two
+  elementary modifications along morphisms whose images have disjoint closures, at least one is an
+  isomorphism on each stalk.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_bicartesianSq`: opposite
   sides of a bicartesian square are elementary modifications along the same morphisms.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.bicartesianSq_of_isPullback`: the
@@ -170,6 +173,15 @@ theorem Hom.IsElementaryModification.isIso_stalkFunctor_map (hf : f.IsElementary
   exact (hS.map_of_exact (stalkFunctor z)).isIso_f_iff.mpr
     (AddCommGrpCat.isZero_iff_subsingleton.mpr (subsingleton_stalk_pushforward γ L hz))
 
+/-- Of two elementary modifications along morphisms whose images have disjoint closures, at least one
+is an isomorphism on each stalk. -/
+theorem Hom.IsElementaryModification.isIso_stalkFunctor_map_or {M' N' : Z.Modules} {g : M' ⟶ N'}
+    (hf : f.IsElementaryModification γ) (hg : g.IsElementaryModification δ)
+    (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) (z : Z) :
+    IsIso ((stalkFunctor z).map f) ∨ IsIso ((stalkFunctor z).map g) :=
+  or_iff_not_imp_left.2 fun hz ↦ hg.isIso_stalkFunctor_map
+    (h.notMem_of_mem_left (not_imp_comm.1 hf.isIso_stalkFunctor_map hz))
+
 /-- In a bicartesian square, a side is an elementary modification along `γ` if and only if the
 opposite side is. -/
 theorem Hom.isElementaryModification_iff_of_bicartesianSq (sq : BicartesianSq t l r b) :
@@ -189,11 +201,9 @@ theorem Hom.IsElementaryModification.bicartesianSq_of_isPullback
   refine .of_shortExact_shortComplex sq.toCommSq
     (shortExact_shortComplex_of_forall_isIso_stalkFunctor_map sq.toCommSq fun z ↦ ?_)
   have sqz := sq.map (stalkFunctor z)
-  by_cases hz : z ∈ closure (Set.range γ)
-  · have := hb.isIso_stalkFunctor_map (h.notMem_of_mem_left hz)
-    exact .inl ⟨sqz.isIso_fst_of_isIso, this⟩
-  · have := hr.isIso_stalkFunctor_map hz
-    exact .inr ⟨sqz.isIso_snd_of_isIso, this⟩
+  obtain hz | hz := hr.isIso_stalkFunctor_map_or hb h z
+  · exact .inr ⟨sqz.isIso_snd_of_isIso, hz⟩
+  · exact .inl ⟨sqz.isIso_fst_of_isIso, hz⟩
 
 /-- The fibre product of two elementary modifications `E₂ ⟶ E₄` and `E₃ ⟶ E₄` of vector bundles
 along morphisms whose images have disjoint closures is a vector bundle. -/
@@ -228,11 +238,9 @@ theorem isFiniteLocallyFree_of_isPushout_of_isElementaryModification
       (φ.coe_stalkₗ z ▸ ConcreteCategory.bijective_of_isIso ((stalkFunctor z).map φ)))
   refine (isFiniteLocallyFree_iff_forall_free_stalk M₄).2 fun z ↦ ?_
   have sqz := sq.map (stalkFunctor z)
-  by_cases hz : z ∈ closure (Set.range γ)
-  · have := hl.isIso_stalkFunctor_map (h.notMem_of_mem_left hz)
-    exact key r z sqz.isIso_inl_of_isIso
-  · have := ht.isIso_stalkFunctor_map hz
-    exact key b z sqz.isIso_inr_of_isIso
+  obtain _ | _ := ht.isIso_stalkFunctor_map_or hl h z
+  · exact key b z sqz.isIso_inr_of_isIso
+  · exact key r z sqz.isIso_inl_of_isIso
 
 end Disjoint
 

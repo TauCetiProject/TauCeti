@@ -74,15 +74,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} [IsSeparated f] {S : Over (Spec (.of k))}
   {ha : Nat.card k = p ^ a} {r : ℕ} {pole zero pole' zero' : S ⟶ Over.mk f}
 
-omit [Fact p.Prime] [CharP k p] in
-/-- Disjoint graphs have disjoint closures, since the graph of a point of a separated scheme is
-closed. -/
-private theorem disjoint_closure_range_graphSection {x y : S ⟶ Over.mk f}
-    (h : Disjoint (Set.range (graphSection x)) (Set.range (graphSection y))) :
-    Disjoint (closure (Set.range (graphSection x))) (closure (Set.range (graphSection y))) := by
-  rwa [(graphSection x).isClosedEmbedding.isClosed_range.closure_eq,
-    (graphSection y).isClosedEmbedding.isClosed_range.closure_eq]
-
 /-! ### The intersection of `E₀` and `E₂` -/
 
 section Intersection
@@ -544,6 +535,12 @@ end ZeroPole
 section PoleZero
 
 variable (h : Disjoint (Set.range (graphSection pole')) (Set.range (graphSection zero)))
+
+@[simp]
+theorem twistMap₀₁_partialFrobeniusPole_obj :
+    ((partialFrobeniusPole hp h).obj E).twistMap₀₁ =
+      (frobeniusTwist f S ha).map (E.amalgamInl hp h) :=
+  Category.id_comp _
 
 /-- The intersection of `E₁` and `E₁^τ` inside their amalgamated sum over `E₂` is `E₂`. -/
 def intersectionPartialFrobeniusPoleIso :
