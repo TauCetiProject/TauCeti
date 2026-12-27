@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -45,6 +46,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   `TauCeti.Floer.isOpen_endSign_mul_re_endCoord_lt`: in real coordinates the signed longitudinal
   coordinate of an end is continuous away from its center, and the part of `S` where it is less
   than a bound is open.
+* `TauCeti.Floer.isOpen_setOf_forall_fst_positiveEndCoord_lt`: the part of `S` below a height `R`
+  of every end is open.
 * `TauCeti.Floer.lt_fst_positiveEndCoord_inf_iff`: away from `0`, the output end lies beyond `r`
   exactly off the disc `‖w‖ ≤ 2 exp (2πr)`; so beyond the height `1` it lies off the disc
   `‖w‖ ≤ 8` (`TauCeti.Floer.eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf`), and off the disc
@@ -77,6 +80,10 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_inf_mem_thricePuncturedSphereReal_of_nonpos` and
   `TauCeti.Floer.continuous_apply_endChart_inf_of_nonpos`: on the output end, the circles at
   heights `x ≤ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
+* `TauCeti.Floer.contMDiffOn_comp_endChart_of_ne_inf` and
+  `TauCeti.Floer.contMDiffOn_comp_endChart_inf_comp_neg`: the input ends and the output end of a
+  `C^n` map of `S`, read with the height growing towards the puncture, are `C^n` at positive
+  heights.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
   `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
   radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
@@ -100,6 +107,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   smooth away from the center of the end, in particular on `S`, and is positive on at most one end.
 * `TauCeti.Floer.fst_positiveEndCoord_mem_of_mem_tsupport`: the support of a function of the
   longitudinal positive end coordinate, in terms of that of the function.
+* `TauCeti.Floer.contMDiffAt_coe_snd_positiveEndCoord`: the angular positive end coordinate, read
+  in the circle `ℝ / ℤ`, is smooth away from the center of the end.
 * `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`: a
   point lies in the truncation `S_T`, or in the truncation at heights `R`, exactly when it lies in
   `S` and its longitudinal positive end coordinate on each end `q` is at most `T`, or at most `R q`.
@@ -217,6 +226,19 @@ theorem fst_positiveEndCoord (q : Puncture) (z : ℝ × ℝ) :
     (positiveEndCoord q z).1 = q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
   simp [positiveEndCoord_apply]
 
+/-- The part of `S` below the height `R` of every end is open in real coordinates. -/
+theorem isOpen_setOf_forall_fst_positiveEndCoord_lt (R : ℝ) :
+    IsOpen {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} := by
+  have h : {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} =
+      ⋂ q : Puncture, thricePuncturedSphereReal ∩ (fun z : ℝ × ℝ ↦
+        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹' Iio R := by
+    ext z
+    simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage, mem_Iio,
+      fst_positiveEndCoord]
+    exact ⟨fun h q ↦ ⟨h.1, h.2 q⟩, fun h ↦ ⟨(h .inf).1, fun q ↦ (h q).2⟩⟩
+  rw [h]
+  exact isOpen_iInter_of_finite fun q ↦ isOpen_endSign_mul_re_endCoord_lt q R
+
 /-- A perturbation which is `H_r(t) dt` beyond the height `T₀` on the end `r` agrees, at the points
 of that end of height at least `T₀` and `2`, with the pair-of-pants perturbation built from the
 end Hamiltonians. -/
@@ -323,6 +345,29 @@ theorem fst_positiveEndCoord_mem_of_mem_tsupport {M : Type*} [Zero M] {q : Punct
 theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ n (fun w ↦ (positiveEndCoord q w).1) z :=
   contDiffAt_fst_positiveEndCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
+
+/-- The angular coordinate `±t` of the positive end coordinates of the end `q`, as a point of the
+circle `ℝ / ℤ`, is smooth away from the centre of the end. As a real number it jumps by `1` across
+a ray. -/
+theorem contMDiffAt_coe_snd_positiveEndCoord (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
+    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) n
+      (fun w ↦ ((positiveEndCoord q w).2 : AddCircle (1 : ℝ))) z := by
+  -- The signed angle `±t`, read in the circle, is a periodic smooth family with a dummy parameter.
+  set f : ℝ → ℝ → AddCircle (1 : ℝ) := fun t _ ↦ ((q.endSign * t : ℝ) : AddCircle (1 : ℝ))
+  have hf : Periodic f 1 := fun t ↦ by
+    funext y
+    rcases q.endSign_eq_one_or_eq_neg_one with h | h
+    · simp [f, h]
+    · simp only [f, h, neg_one_mul, neg_add, ← sub_eq_add_neg]
+      rw [← AddCircle.coe_add_period (1 : ℝ) (-t - 1), sub_add_cancel]
+  have hfs : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ) n (uncurry f) :=
+    (AddCircle.contMDiff_coe 1 n).comp
+      ((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst)
+  have h := (q.contMDiffAt_comp_im_endCoord hf hfs hz 0).comp z
+    ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.prodMk contMDiff_const).contMDiffAt)
+  refine h.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
+  simp [f, snd_positiveEndCoord]
 
 /-- If a function vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes near every
 point of `S` strictly beyond the height `R₀` of `q`. -/
@@ -736,6 +781,26 @@ theorem continuous_apply_endChart_inf_of_nonpos {X : Type*} [TopologicalSpace X]
     Continuous fun t : ℝ ↦ u (endChart inf (x, t)) :=
   hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
     (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hx)
+
+/-- An input end `q` of a `C^n` map of the pair of pants is `C^n` at the heights `s > 0`. -/
+theorem contMDiffOn_comp_endChart_of_ne_inf {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) {q : Puncture}
+    (hq : q ≠ inf) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ endChart q) {z | 0 < z.1} :=
+  hu.comp (contDiff_endChart q n).contMDiff.contMDiffOn fun z hz ↦
+    endChart_mem_thricePuncturedSphereReal_of_nonneg hq (le_of_lt hz) z.2
+
+/-- The output end of a `C^n` map of the pair of pants, read with the height `s` growing towards the
+puncture, is `C^n` at the heights `s > 0`. -/
+theorem contMDiffOn_comp_endChart_inf_comp_neg {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} :=
+  hu.comp ((contDiff_endChart inf n).comp
+    (contDiff_neg.prodMap contDiff_id)).contMDiff.contMDiffOn fun z hz ↦
+      endChart_inf_mem_thricePuncturedSphereReal_of_nonpos (neg_nonpos.2 (le_of_lt hz)) z.2
 
 /-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
 other end `r ≠ q` is nonpositive. -/

@@ -56,6 +56,10 @@ and of `h⁻¹` in these charts (`Diffeomorph.inCoordinates_inverse_mfderiv_comp
 `C^(m+1)` this composition is a `C^m` family of linear maps on the chart overlap
 (`Diffeomorph.contMDiffOn_compL_inTangentCoordinates`).
 
+A field of linear maps between tangent spaces which is an equivalence at a point is there, in
+tangent coordinates, that equivalence read in the two tangent trivializations
+(`TauCeti.Manifold.inTangentCoordinates_eq_continuousLinearEquivAt_trans`).
+
 Reuse Mathlib's `ContMDiffAt.mfderiv_const` for regularity in charts centred at
 the evaluation point, and its smooth tangent-bundle transitions to change centres.
 Reference: J. M. Lee, *Introduction to Smooth Manifolds*, second edition, the
@@ -199,6 +203,28 @@ theorem MDifferentiableAt.hasFDerivWithinAt_writtenInExtChartAt_inTangentCoordin
       (inTangentCoordinates I I' id f (mfderiv I I' f) x₀ x) (range I) (extChartAt I x₀ x) := by
   rw [inTangentCoordinates_eq_mfderiv_comp_abuse (f := id) hx hy]
   exact hf.hasMFDerivAt.hasFDerivWithinAt_of_mem_source hx hy
+
+namespace TauCeti.Manifold
+
+/-- A field of linear maps between tangent spaces which is the equivalence `A` at `x`, read in the
+tangent coordinates of `x₀`, is at `x` the equivalence `A` read in the canonical trivializations at
+the base points of `x₀`. -/
+theorem inTangentCoordinates_eq_continuousLinearEquivAt_trans {N : Type*} {f : N → M}
+    {g : N → M'} {ϕ : Π x : N, TangentSpace I (f x) →L[𝕜] TangentSpace I' (g x)} {x₀ x : N}
+    (hx : f x ∈ (trivializationAt E (TangentSpace I) (f x₀)).baseSet)
+    (hy : g x ∈ (trivializationAt E' (TangentSpace I') (g x₀)).baseSet)
+    (A : TangentSpace I (f x) ≃L[𝕜] TangentSpace I' (g x))
+    (hA : (A : TangentSpace I (f x) →L[𝕜] TangentSpace I' (g x)) = ϕ x) :
+    inTangentCoordinates I I' f g ϕ x₀ x =
+      ((((trivializationAt E (TangentSpace I) (f x₀)).continuousLinearEquivAt 𝕜 (f x) hx).symm.trans
+        A).trans
+          ((trivializationAt E' (TangentSpace I') (g x₀)).continuousLinearEquivAt 𝕜 (g x) hy) :
+            E →L[𝕜] E') := by
+  rw [inTangentCoordinates, ContinuousLinearMap.inCoordinates_eq hx hy, ← hA]
+  -- Both sides are the same composite of three maps, associated differently.
+  rfl
+
+end TauCeti.Manifold
 
 /-- The derivative within `range I` of the coordinate expression of `f` in the extended charts at
 `x₀` and `f x₀`, at the chart image of a point `x` of the source chart with `f x` in the target

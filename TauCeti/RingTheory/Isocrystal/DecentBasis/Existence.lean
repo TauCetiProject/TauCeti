@@ -115,9 +115,9 @@ theorem exists_iterate_eq_zpow_smul_of_mapQ
   have hϖ : algebraMap O L π ^ c ≠ 0 := zpow_ne_zero _ (by simpa using hπ.ne_zero)
   -- `F = π ^ (-c) Φ ^ r` is semilinear along `σ ^ r`, which lifts the `p ^ (f r)`-power Frobenius
   let F : V →ₛₗ[σ ^ r] V :=
-    (algebraMap O L π ^ c)⁻¹ • Φ.semilinearIterate (RingHom.coe_pow σ r).symm
-  have hF (x : V) : F x = (algebraMap O L π ^ c)⁻¹ • Φ^[r] x := by
-    rw [LinearMap.smul_apply, semilinearIterate_apply]
+    Φ.smulIterate (algebraMap O L π ^ c)⁻¹ (RingHom.coe_pow σ r).symm
+  have hF (x : V) : F x = (algebraMap O L π ^ c)⁻¹ • Φ^[r] x :=
+    Φ.smulIterate_apply _ _ x
   have hmap : Set.MapsTo Φ U U := fun _ hx => Submodule.mem_comap.1 (hU hx)
   have hFU (x : V) (hx : x ∈ U) : F x ∈ U := hF x ▸ U.smul_mem _ (hmap.iterate r hx)
   have hφσ : Semiconj (algebraMap O L) φ σ := fun x => (hσ x).symm
@@ -130,9 +130,9 @@ theorem exists_iterate_eq_zpow_smul_of_mapQ
           rw [(residue O).map_pow_endomorphism_apply hφ, ← pow_mul])
         hπ (by rw [RingHom.coe_pow, iterate_fixed hφπ]) s a ha) _
   let F' : (V ⧸ U) →ₛₗ[σ ^ r] (V ⧸ U) :=
-    (algebraMap O L π ^ c)⁻¹ • (U.mapQ U Φ hU).semilinearIterate (RingHom.coe_pow σ r).symm
-  have hF' (y : V ⧸ U) : F' y = (algebraMap O L π ^ c)⁻¹ • (U.mapQ U Φ hU)^[r] y := by
-    rw [LinearMap.smul_apply, semilinearIterate_apply]
+    (U.mapQ U Φ hU).smulIterate (algebraMap O L π ^ c)⁻¹ (RingHom.coe_pow σ r).symm
+  have hF' (y : V ⧸ U) : F' y = (algebraMap O L π ^ c)⁻¹ • (U.mapQ U Φ hU)^[r] y :=
+    (U.mapQ U Φ hU).smulIterate_apply _ _ y
   obtain ⟨x, hx, hxy⟩ := U.mkQ.toAddMonoidHom.exists_fixed_lift_of_surjective_sub_id
     U.subtype.toAddMonoidHom (exact_subtype_mkQ U) (F.restrict hFU).toAddMonoidHom
     F.toAddMonoidHom F'.toAddMonoidHom

@@ -106,26 +106,17 @@ private noncomputable def normalizerCharacterEquiv (g : normalizerPoints π hπ)
   DiagonalizableGroup.characterEquivOfConjugate π π hπ hπ (g : WithConv (H →ₐ[R] R))⁻¹
     ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
-private theorem conjugatesBy_normalizerCharacterEquiv (g : normalizerPoints π hπ) :
-    π.ConjugatesBy (g : WithConv (H →ₐ[R] R))⁻¹ (normalizerCharacterEquiv π hπ g).toMonoidHom := by
-  rw [normalizerCharacterEquiv, conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom]
-  exact DiagonalizableGroup.characterEquivOfConjugate_comp π π hπ hπ _ _
-
 /-- Inverse conjugation defines the normalizer's action on the character group. -/
 noncomputable def normalizerCharacterHom : normalizerPoints π hπ →* MulAut X where
   toFun := normalizerCharacterEquiv π hπ
   map_one' := by
-    let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-    have h := conjugatesBy_normalizerCharacterEquiv π hπ 1
-    rw [Subgroup.coe_one, inv_one] at h
-    exact MulEquiv.toMonoidHom_injective (h.unique hπ conjugatesBy_one)
+    simp only [normalizerCharacterEquiv, Subgroup.coe_one, inv_one,
+      DiagonalizableGroup.characterEquivOfConjugate_one, MulAut.one_def]
   map_mul' g h := by
-    let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-    have hh := conjugatesBy_normalizerCharacterEquiv π hπ (g * h)
-    rw [Subgroup.coe_mul, mul_inv_rev] at hh
-    exact MulEquiv.toMonoidHom_injective <| hh.unique hπ <|
-      (conjugatesBy_normalizerCharacterEquiv π hπ h).mul
-        (conjugatesBy_normalizerCharacterEquiv π hπ g)
+    simp only [normalizerCharacterEquiv, Subgroup.coe_mul, mul_inv_rev]
+    exact DiagonalizableGroup.characterEquivOfConjugate_mul π π hπ hπ _
+      ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm π hπ _
+      ((mem_normalizerPoints π hπ _).mp (h⁻¹).property).symm
 
 /-- The induced character automorphism is characterized by the coordinate equation for
 inverse conjugation on the closed subgroup. -/
@@ -133,8 +124,8 @@ inverse conjugation on the closed subgroup. -/
 theorem normalizerCharacterHom_comp (g : normalizerPoints π hπ) :
     π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
       (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom.comp π.toAlgHom :=
-  conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mp
-    (conjugatesBy_normalizerCharacterEquiv π hπ g)
+  DiagonalizableGroup.characterEquivOfConjugate_comp π π hπ hπ _
+    ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
 variable {π} in
 /-- Let `D(X)` be a closed subgroup of `G` over a base with connected spectrum. A rational point `n`

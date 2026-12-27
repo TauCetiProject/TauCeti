@@ -23,16 +23,20 @@ bounded in terms of the energy of `u`, uniformly in the parameter.
 The integrand is at most `A (ρ + 1)` for the energy density `ρ` of `u`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity`),
 with a constant `A` that depends only on bounds for the data, and a compact part of the domain has
-finite area. The form `φ` need not be closed. Over a domain of infinite area the argument gives
-nothing; on cylindrical ends it is replaced by
+finite area. The form `φ` need not be closed. Over a domain of infinite area this argument gives
+nothing. On cylindrical ends it is replaced by
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer`, for closed
-forms.
+forms. On a part of the domain where the perturbation vanishes and the almost complex structure is
+constant, the integrand is at most `A ρ`, so it is bounded by the energy whatever the area is.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact`:
   the integral of a continuous two-form over a part of a Floer solution lying over a compact set of
   parameters and domain points is bounded in terms of the energy.
+* `TauCeti.SmoothTwoForm.Tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity`:
+  a continuous two-form along the unperturbed part of a Floer solution is bounded pointwise by a
+  multiple of the energy density.
 
 ## References
 
@@ -105,5 +109,44 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact
         (hB _ (hAD z hz) _ (mem_univ _)).2 (hfl z hz)) hE).trans ?_
   gcongr
   exact hD'.measure_lt_top.ne
+
+/-- **Two-forms along the unperturbed part of a Floer solution.** Let `ω` be a two-form
+on a closed manifold `M`, taming a smooth almost complex structure `J₀`. For every continuous
+two-form `φ` on `M` there is a constant `A ≥ 0` such that `‖φ(∂ₛu, ∂ₜu)‖ ≤ A ρ` at every point `z`
+where the perturbation `K` vanishes and `u` solves the Floer equation `(du - X_K)^{0,1} = 0` for
+`J₀`; here `ρ` is the energy density of `u` at `z`.
+
+This is the case `B = 0` of `exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity_add_sq` in
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
+In contrast to the bound `A (ρ + 1)` of
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity` for a
+perturbed equation, the right hand side is integrable wherever the energy density is. So for a
+solution of finite energy it is integrable even over a domain of infinite area. -/
+theorem Tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity
+    {J₀ : SmoothAlmostComplexStructure I M} (hJ₀ : ω.Tames J₀) (hφ : IsSmoothForm I 0 φ) :
+    ∃ A, 0 ≤ A ∧ ∀ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄ ⦃Ks Kt : ℝ × ℝ → M → ℝ⦄, Ks z = 0 → Kt z = 0 →
+      MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u z))
+        (ω.perturbedMFDeriv Ks Kt u z).toLinearMap →
+      ‖φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤
+        A * ω.floerEnergyDensity Ks Kt u z := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact ⟨0, le_rfl, fun u ↦ (hM.false (u 0)).elim⟩
+  have hω := hJ₀.isNondegenerate
+  -- Present `M` as a retract of an open subset of a Euclidean space.
+  obtain ⟨W, -, hKW, n, e, he, V, hV, heV, r, hr, -, hre⟩ :=
+    isCompact_univ.exists_euclidean_retraction (I := I) (univ_nonempty (α := M))
+  have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 e := he.of_le (by simp)
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt J₀
+    isCompact_univ (fun x _ ↦ hω.tames_iff.1 hJ₀ x) he₁
+  obtain ⟨A, hA₀, hA⟩ := hω.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity_add_sq hφ
+    he₁ hV (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x)))) (hr.of_le (by simp))
+    (fun x ↦ hre x (hKW (mem_univ x))) hc
+  refine ⟨A, hA₀, fun u z Ks Kt hKs hKt hu hfl ↦ ?_⟩
+  -- The perturbation vanishes at `z`, so the bound holds with `B = 0`.
+  have hX {K : ℝ × ℝ → M → ℝ} (hK : K z = 0) :
+      ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (K z) (u z))‖ ≤ 0 :=
+    hK ▸ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _
+  exact (hA hu (hJc _ (mem_univ _)) (hX hKs) (hX hKt) hfl).trans_eq (by norm_num)
 
 end TauCeti.SmoothTwoForm

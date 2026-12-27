@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Algebra.Order.Field.InvOneAddPow
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -37,6 +38,10 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
   `(1 + |c| * ‖x‖) ^ N` times its norm is integrable, for every measure of temperate growth.
 * `SchwartzMap.integral_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate`: the integral of
   `(1 + |c| * ‖x‖) ^ N` times its norm does not depend on `c`.
+* `SchwartzMap.tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset`,
+  `SchwartzMap.integral_compSubConstCLM_abs_pow_finrank_smul_dilate`,
+  `SchwartzMap.eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate`: the support, the integral and
+  the `Lᵖ` seminorms of its translates.
 -/
 
 public section
@@ -231,5 +236,61 @@ theorem support_abs_pow_finrank_smul_dilate_subset {E F : Type*} [NormedAddCommG
     support_dilate]
   refine (Set.smul_set_mono hφ).trans_eq ?_
   rw [smul_ball (inv_ne_zero hc), smul_zero, norm_inv, Real.norm_eq_abs]
+
+/-! ### Translates of the normalized dilate -/
+
+/-- If `f` has topological support in `ball 0 R` and `c ≠ 0`, the translate
+`u ↦ |c ^ dim E| • f (c • (u - x))` of the normalized dilate has topological support in
+`ball x (|c|⁻¹ * R)`. -/
+theorem tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 F] {f : 𝓢(E, F)} {R : ℝ}
+    (hf : tsupport f ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) (x : E) :
+    tsupport ((|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x) ⊆
+      ball x (|c|⁻¹ * R) := fun u hu ↦ by
+  have hs : Function.support ((|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x) ⊆
+      Function.support fun y : E ↦ f (c • (y - x)) := fun y hy ↦
+    Function.mem_support.2 fun h0 ↦ Function.mem_support.1 hy (by
+      rw [compSubConstCLM_apply, smul_apply, dilate_apply, h0, smul_zero])
+  have h := mem_ball_zero_iff.1 (hf (tsupport_comp_subset_preimage f
+    (f := fun y : E ↦ c • (y - x)) (by fun_prop) (closure_mono hs hu)))
+  rw [norm_smul, Real.norm_eq_abs] at h
+  rwa [mem_ball_iff_norm, lt_inv_mul_iff₀ (abs_pos.2 hc)]
+
+/-- For `c ≠ 0`, the translate `u ↦ |c ^ dim E| • f (c • (u - x))` of the normalized dilate has the
+same integral as `f` for every additive Haar measure. -/
+theorem integral_compSubConstCLM_abs_pow_finrank_smul_dilate {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 F]
+    {μ : Measure E} [μ.IsAddHaarMeasure] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (x : E) :
+    ∫ u, (|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x u ∂μ = ∫ u, f u ∂μ := by
+  simp only [compSubConstCLM_apply]
+  rw [integral_sub_right_eq_self (⇑(|c ^ finrank ℝ E| • f.dilate hc)) x,
+    integral_abs_pow_finrank_smul_dilate]
+
+/-- For `c ≠ 0`, the translate `u ↦ |c ^ n| • f (c • (u - x))` of the normalized dilate, where
+`n = dim E`, has the `Lᵖ` seminorm `|c| ^ (n - n / p) * ‖f‖_p` for every additive Haar measure. -/
+theorem eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 F]
+    {μ : Measure E} [μ.IsAddHaarMeasure] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (x : E)
+    (p : ENNReal) :
+    eLpNorm ((|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x) p μ =
+      ENNReal.ofReal (|c| ^ ((finrank ℝ E : ℝ) - finrank ℝ E / p.toReal)) * eLpNorm f p μ := by
+  have he : ⇑((|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x) =
+      |c ^ finrank ℝ E| • fun u : E ↦ f (-(c • x) + c • u) := by
+    ext u
+    simp only [compSubConstCLM_apply, smul_apply, dilate_apply, Pi.smul_apply]
+    rw [smul_sub, sub_eq_neg_add]
+  have hscale : |c ^ finrank ℝ E| * |c⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal) =
+      |c| ^ ((finrank ℝ E : ℝ) - finrank ℝ E / p.toReal) := by
+    rw [Real.rpow_sub (abs_pos.2 hc), Real.rpow_natCast]
+    simp only [abs_pow, abs_inv, Real.inv_rpow (abs_nonneg c), div_eq_mul_inv]
+  calc
+    _ = ENNReal.ofReal |c ^ finrank ℝ E| *
+        (ENNReal.ofReal (|c⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm f p μ) := by
+      rw [he, eLpNorm_const_smul, Measure.eLpNorm_comp_add_smul μ f _ hc,
+        Real.eNorm_eq_ofReal (abs_nonneg _)]
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hscale]
 
 end SchwartzMap

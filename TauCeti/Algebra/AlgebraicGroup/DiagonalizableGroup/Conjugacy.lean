@@ -53,6 +53,11 @@ variable [ConnectedSpace (PrimeSpectrum R)]
 noncomputable def characterEquivOfConjugate : Y ≃* X :=
   MonoidAlgebra.mapDomainBialgEquivPreimage R (conjugateCoordinateEquiv π ι hπ hι g h)
 
+private theorem mapDomainBialgHom_toAlgHom {A M N : Type*} [CommSemiring A]
+    [Monoid M] [Monoid N] (f : M →* N) :
+    (MonoidAlgebra.mapDomainBialgHom A f).toAlgHom = MonoidAlgebra.mapDomainAlgHom A A f :=
+  rfl
+
 /-- On coordinate algebras the character isomorphism restricts conjugation by `g` to
 the two closed subgroups over a base with connected prime spectrum. -/
 theorem characterEquivOfConjugate_comp :
@@ -60,14 +65,12 @@ theorem characterEquivOfConjugate_comp :
       (MonoidAlgebra.domCongr R R (characterEquivOfConjugate π ι hπ hι g h)).toAlgHom.comp
         ι.toAlgHom := by
   rw [characterEquivOfConjugate, MonoidAlgebra.domCongr_toAlgHom,
-    MonoidAlgebra.coe_mapDomainBialgEquivPreimage]
+    MonoidAlgebra.coe_mapDomainBialgEquivPreimage, ← mapDomainBialgHom_toAlgHom,
+    MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage]
   apply AlgHom.ext
   intro x
   rw [AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom,
-    ← conjugateCoordinateEquiv_apply π ι hπ hι g h]
-  -- The underlying algebra map of mapDomainBialgHom is mapDomainAlgHom by construction.
-  exact BialgHom.congr_fun (MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage R
-    (conjugateCoordinateEquiv π ι hπ hι g h).toBialgHom).symm (ι x)
+    BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom, conjugateCoordinateEquiv_apply]
 
 /-- For a base with connected prime spectrum the coordinate equation determines the
 isomorphism of characters uniquely. -/
@@ -79,9 +82,44 @@ theorem characterEquivOfConjugate_unique (w : Y ≃* X)
   have he := (AlgHom.cancel_right (f := ι.toAlgHom) hι).mp
     (hw.symm.trans (characterEquivOfConjugate_comp π ι hπ hι g h))
   rw [MonoidAlgebra.domCongr_toAlgHom, MonoidAlgebra.domCongr_toAlgHom,
+    ← mapDomainBialgHom_toAlgHom, ← mapDomainBialgHom_toAlgHom,
     ← MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_eq_coe] at he
   exact MulEquiv.toMonoidHom_injective <| MonoidAlgebra.mapDomainBialgHom_injective R <|
     BialgHom.coe_toAlgHom_injective he
+
+/-- Conjugation by the identity fixes the character group. -/
+@[simp]
+theorem characterEquivOfConjugate_one :
+    characterEquivOfConjugate π π hπ hπ 1 (HopfIdeal.conjugate_one _).symm = MulEquiv.refl X := by
+  symm
+  apply characterEquivOfConjugate_unique
+  simp
+
+/-- Pullback along successive conjugations is the composite in reverse order. -/
+theorem characterEquivOfConjugate_mul {Z : Type*} [CommGroup Z]
+    (κ : H →ₐc[R] MonoidAlgebra R Z) (hκ : Function.Surjective κ) (k : WithConv (H →ₐ[R] R))
+    (hk : HopfIdeal.kerOfSurjective κ hκ = (HopfIdeal.kerOfSurjective ι hι).conjugate k) :
+    characterEquivOfConjugate π κ hπ hκ (k * g) (by rw [HopfIdeal.conjugate_mul, ← h, hk]) =
+      (characterEquivOfConjugate ι κ hι hκ k hk).trans
+        (characterEquivOfConjugate π ι hπ hι g h) := by
+  symm
+  apply characterEquivOfConjugate_unique
+  rw [HopfAlgebra.pointConjugationAlgHom_mul, ← AlgHom.comp_assoc,
+    characterEquivOfConjugate_comp π ι hπ hι g h, AlgHom.comp_assoc,
+    characterEquivOfConjugate_comp ι κ hι hκ k hk, ← MonoidAlgebra.trans_domCongr_domCongr]
+  rfl
+
+/-- Pullback along the inverse conjugation inverts the character isomorphism. -/
+@[simp]
+theorem characterEquivOfConjugate_symm :
+    (characterEquivOfConjugate π ι hπ hι g h).symm =
+      characterEquivOfConjugate ι π hι hπ g⁻¹ (by rw [h, HopfIdeal.conjugate_inv_conjugate]) := by
+  have hc := characterEquivOfConjugate_mul π ι hπ hι g h π hπ g⁻¹
+    (by rw [h, HopfIdeal.conjugate_inv_conjugate])
+  ext x
+  rw [MulEquiv.symm_apply_eq]
+  simpa only [inv_mul_cancel, characterEquivOfConjugate_one, MulEquiv.refl_apply,
+    MulEquiv.trans_apply] using DFunLike.congr_fun hc x
 
 /-- For a base with connected prime spectrum, conjugation by the image of `g` carries the
 point of `D(X)` given by `t` to the point of `D(Y)` obtained by precomposing `t` with
@@ -95,12 +133,15 @@ theorem characterEquivOfConjugate_points (A : Type*) [CommSemiring A] [Algebra R
   rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap,
     ← HopfAlgebra.comp_pointConjugationAlgHom]
   have he := characterEquivOfConjugate_comp π ι hπ hι g h
-  rw [MonoidAlgebra.domCongr_toAlgHom, ← MulEquiv.toMonoidHom_eq_coe] at he
+  rw [MonoidAlgebra.domCongr_toAlgHom, ← mapDomainBialgHom_toAlgHom,
+    ← MulEquiv.toMonoidHom_eq_coe] at he
   apply ofConv_injective
   ext x
   rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.mapDomain_apply_apply,
     BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
-  let f := (pointsMulEquiv (R := R) (A := A) (G := X)).symm t
-  exact congrArg (fun a ↦ f.ofConv a) (AlgHom.congr_fun he x).symm
+  have hx := AlgHom.congr_fun he x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom,
+    BialgHom.coe_toAlgHom] at hx
+  rw [hx]
 
 end TauCeti.DiagonalizableGroup

@@ -26,7 +26,10 @@ of one bundle as a filtered algebra, as
 functions (Melrose, *Introduction to Microlocal Analysis*, §5.3).
 
 * **Grading and filtration.** The family `m ↦ Ψ^m(E)` is a graded monoid indexed by `ℝ`
-  (`TauCeti.instGradedMonoidSectionClassicalPseudodifferentialOperators`), and `k ↦ Ψ^k(E)`
+  (`TauCeti.instGradedMonoidSectionClassicalPseudodifferentialOperators`); in order `0` the product
+  is composition and the unit is the identity
+  (`TauCeti.sectionClassicalPseudodifferentialOperators.coe_mul_eq_comp`,
+  `TauCeti.sectionClassicalPseudodifferentialOperators.coe_one_eq_id`). Further, `k ↦ Ψ^k(E)`
   over `k ∈ ℤ` is a ring filtration of the endomorphisms of the smooth sections of `E`
   (`TauCeti.instIsRingFiltrationSectionClassicalPseudodifferentialOperators`). Its union is the
   subalgebra `Ψ^ℤ(E)` of the operators of integer order
@@ -81,6 +84,21 @@ instance instGradedMonoidSectionClassicalPseudodifferentialOperators :
   mul_mem _ _ _ _ hP hQ := by
     rw [Module.End.mul_eq_comp]
     exact comp_mem_sectionClassicalPseudodifferentialOperators hP hQ
+
+/-- Multiplication in the algebra of classical pseudodifferential operators of order `0` on a
+bundle is composition. -/
+theorem sectionClassicalPseudodifferentialOperators.coe_mul_eq_comp
+    (a b : sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E)
+      (W := V) (F := E) 0) :
+    (a * b).val = a.val ∘ₗ b.val := by
+  rw [SetLike.GradeZero.coe_mul, Module.End.mul_eq_comp]
+
+/-- The unit of the algebra of classical pseudodifferential operators of order `0` on a bundle is
+the identity. -/
+theorem sectionClassicalPseudodifferentialOperators.coe_one_eq_id :
+    (1 : sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E)
+      (W := V) (F := E) 0).val = LinearMap.id := by
+  rw [SetLike.GradeZero.coe_one, Module.End.one_eq_id]
 
 /-- The classical pseudodifferential operators of integer orders on a bundle form a graded monoid
 indexed by `ℤ`. -/
