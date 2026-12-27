@@ -257,7 +257,7 @@ include h hp in
 if a continuous rank-two lift `ρ` of a protected representation has unipotent inertia and
 determinant `ψ`, then every arithmetic Frobenius lift `φ` satisfies
 `q * (tr ρ(φ))² = (1 + q)² * ψ(φ)`. -/
-theorem natCard_mul_trace_sq_eq_of_mem_unipotentInertiaProblem
+theorem natCard_mul_trace_sq_eq_of_mem_unipotentInertiaProblem_continuousLiftSubfunctor
     {ψ : Field.absoluteGaloisGroup K →* Λˣ}
     {hψ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (ψ g)}
     {A : CompleteLocalAlg Λ k} {ρ : ContinuousLift ρbar A}
