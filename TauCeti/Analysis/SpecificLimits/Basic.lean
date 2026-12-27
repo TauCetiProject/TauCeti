@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
+import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
 /-!
 # Specific limits for real sequences
@@ -28,9 +29,9 @@ limit under the correction `d / (n + 1)`, with the equality of the averaged limi
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
 all `n`, with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it, with the decay of a sequence whose terms are, up to a vanishing error, at
-most `q < 1` times earlier terms of large index, and with the comparison, for large `s`, of a finite
-sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+that holds only on it, with the decay of an eventually nonnegative sequence whose terms are, up to a
+vanishing error, at most `q < 1` times earlier terms of large index, and with the comparison, for
+large `s`, of a finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
 ## Main results
 
@@ -75,7 +76,7 @@ sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.tendsto_natCast_natDiv_div_atTop`: `(n / m) / n → 1 / m` for the integer quotient
-  `n / m`.
+  `n / m`, in an Archimedean ordered field.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 * `TauCeti.tendsto_zero_of_le_mul_comp_add`: if `0 ≤ u n ≤ q u (p n) + o(1)` with `q < 1`, `p n < n`
@@ -223,12 +224,14 @@ theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m 
     nlinarith [pow_pos hy0 m]
   linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
 
-/-- The integer quotient satisfies `(n / m) / n → 1 / m` as `n → ∞`, for every natural number `m`.
-For `m = 0` both sides are `0`. -/
-theorem tendsto_natCast_natDiv_div_atTop (m : ℕ) :
-    Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (m : ℝ)⁻¹) := by
+/-- In an Archimedean ordered field with its order topology, the integer quotient satisfies
+`(n / m) / n → 1 / m` as `n → ∞`, for every natural number `m`. For `m = 0` both sides are `0`. -/
+theorem tendsto_natCast_natDiv_div_atTop {R : Type*} [TopologicalSpace R] [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [OrderTopology R] [Archimedean R] (m : ℕ) :
+    Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : R) / n) atTop (nhds (m : R)⁻¹) := by
+  let _ : FloorRing R := Archimedean.floorRing R
   simpa only [Function.comp_def, inv_mul_eq_div, Nat.floor_div_eq_div] using
-    (tendsto_nat_floor_mul_div_atTop (a := (m : ℝ)⁻¹) (by positivity)).comp
+    (tendsto_nat_floor_mul_div_atTop (a := (m : R)⁻¹) (by positivity)).comp
       tendsto_natCast_atTop_atTop
 
 /-- On a topological space `M` with a continuous `MulActionWithZero ℝ M` action (given `[Zero M]`,
@@ -409,29 +412,18 @@ theorem tendsto_zero_of_le_mul_comp_add {u : ℕ → ℝ} {p : ℕ → ℕ} {q :
   · refine this one_half_lt_one (fun ε hε ↦ ?_) one_half_pos.le
     filter_upwards [h ε hε, hp.eventually hu] with n hn hn'
     exact hn.trans (by gcongr; linarith)
-  have hq1 : 0 < 1 - q := sub_pos.2 hq
-  -- `u` is bounded above, by strong induction from an index after which the hypotheses hold.
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hlt.and (h 1 one_pos))
-  obtain ⟨M, hM⟩ := ((Finset.range N).image u).bddAbove
-  set D := max M (1 - q)⁻¹
-  have hD : q * D + 1 ≤ D := by
-    linarith [(inv_le_iff_one_le_mul₀ hq1).1 (le_max_right _ _ : (1 - q)⁻¹ ≤ D)]
-  have hbdd (n : ℕ) : u n ≤ D := by
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      rcases lt_or_ge n N with hn | hn
-      · exact (hM (Finset.mem_coe.2 (Finset.mem_image_of_mem _ (Finset.mem_range.2 hn)))).trans
-          (le_max_left _ _)
-      · refine (hN n hn).2.trans (le_trans ?_ hD)
-        gcongr
-        exact ih _ (hN n hn).1
+  obtain ⟨D, hD⟩ := bddAbove_range_of_forall_exists_le_add_mul hq0 hq fun n hn ↦
+    ⟨p n, (hN n hn).1, (hN n hn).2.trans_eq (add_comm _ _)⟩
+  have hbdd := Set.forall_mem_range.1 hD
   -- Each use of the hypothesis multiplies the bound by `q`, up to a small error.
   refine tendsto_order.2 ⟨fun a ha ↦ hu.mono fun n hn ↦ ha.trans_le hn, fun ε hε ↦ ?_⟩
   have hstep (j : ℕ) : ∀ᶠ n in atTop, u n ≤ q ^ j * D + ε / 2 := by
     induction j with
     | zero => exact .of_forall fun n ↦ by linarith [hbdd n]
     | succ j ih =>
-      filter_upwards [hp.eventually ih, h (ε / 2 * (1 - q)) (by positivity)] with n hn hn'
+      filter_upwards [hp.eventually ih,
+        h (ε / 2 * (1 - q)) (mul_pos (half_pos hε) (sub_pos.2 hq))] with n hn hn'
       calc
         _ ≤ q * (q ^ j * D + ε / 2) + ε / 2 * (1 - q) := hn'.trans (by gcongr)
         _ = _ := by ring

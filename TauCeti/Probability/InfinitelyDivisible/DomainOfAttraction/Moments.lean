@@ -312,7 +312,7 @@ theorem tendstoInDistribution_sum_range_sub_mul_integral_div (hindep : iIndepFun
       (fun _ ↦ P) ν) (hα : 1 < α) :
     TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - n * P[X 0]) / a n) atTop id
       (fun _ ↦ P) (ν.map fun x ↦ x - ∫ y, y ∂ν) := by
-  have h := hconv.sub_div_of_tendsto_sub_div (b' := fun n : ℕ ↦ n * P[X 0]) <| by
+  have h := hconv.sub_div_of_tendsto_sub_div (b' := fun n : ℕ ↦ (n : ℝ) * P[X 0]) <| by
     simpa only [← neg_div, neg_sub] using
       (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hν hconv hα).neg
   exact h.congr_map h.forall_aemeasurable aemeasurable_id (.of_forall fun _ ↦ rfl)

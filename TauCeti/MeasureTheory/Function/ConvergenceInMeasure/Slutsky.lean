@@ -56,12 +56,12 @@ bounded continuous function is approximated from below and above by bounded Lips
   constant limit.
 * `MeasureTheory.TendstoInDistribution.tendstoInProbability_of_ae_eq_const`: convergence in
   distribution to an almost surely constant limit implies convergence in probability.
+* `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
+  implies boundedness in probability.
 * `MeasureTheory.TendstoInDistribution.const_mul_add_const`: if `Y i → Z` in distribution,
   `a i → a₀` and `b i → b₀`, then `a i * Y i + b i → a₀ * Z + b₀` in distribution.
 * `MeasureTheory.TendstoInDistribution.sub_div_of_tendsto_sub_div`: if `(Y i - b i) / a i → Z` in
   distribution and `(b i - b' i) / a i → c`, then `(Y i - b' i) / a i → Z + c` in distribution.
-* `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
-  implies boundedness in probability.
 
 ## References
 
@@ -290,30 +290,6 @@ theorem TendstoInDistribution.tendstoInProbability_of_ae_eq_const {E : Type*} [P
   exact tendstoInOuterDistribution_dirac_iff.1 (h.congr_map h.forall_aemeasurable
     aemeasurable_id (.of_forall fun _ ↦ rfl) hc).tendstoInOuterDistribution
 
-/-- **Affine images with convergent coefficients.** If the real random variables `Y i` converge in
-distribution to `Z`, and the constants `a i` and `b i` converge to `a₀` and `b₀`, then
-`a i * Y i + b i` converges in distribution to `a₀ * Z + b₀`, along any filter. The case `a₀ = 0` is
-allowed. -/
-theorem TendstoInDistribution.const_mul_add_const {Y : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} {a b : ι → ℝ}
-    {a₀ b₀ : ℝ} (h : TendstoInDistribution Y l Z μ μ') (ha : Tendsto a l (𝓝 a₀))
-    (hb : Tendsto b l (𝓝 b₀)) :
-    TendstoInDistribution (fun i ω ↦ a i * Y i ω + b i) l (fun ω ↦ a₀ * Z ω + b₀) μ μ' := by
-  have hc : TendstoInProbability μ (fun i _ ↦ (a i, b i)) l (a₀, b₀) :=
-    ((tendstoInDistribution_const_iff (μ' := μ')).2
-      (ha.prodMk_nhds hb)).tendstoInProbability_of_ae_eq_const (.of_forall fun _ ↦ rfl)
-  exact (h.prodMk_of_tendstoInProbability (fun _ ↦ aemeasurable_const) hc).continuous_comp
-    (g := fun p : ℝ × ℝ × ℝ ↦ p.2.1 * p.1 + p.2.2) (by fun_prop)
-
-/-- **Change of centering.** If `(Y i - b i) / a i` converges in distribution to `Z` and
-`(b i - b' i) / a i → c`, then `(Y i - b' i) / a i` converges in distribution to `Z + c`, along any
-filter. There is no condition on the constants `a i`. -/
-theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {Y : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ}
-    {a b b' : ι → ℝ} {c : ℝ} (h : TendstoInDistribution (fun i ω ↦ (Y i ω - b i) / a i) l Z μ μ')
-    (hc : Tendsto (fun i ↦ (b i - b' i) / a i) l (𝓝 c)) :
-    TendstoInDistribution (fun i ω ↦ (Y i ω - b' i) / a i) l (fun ω ↦ Z ω + c) μ μ' := by
-  have h1 := h.const_mul_add_const (tendsto_const_nhds (x := (1 : ℝ))) hc
-  simpa only [one_mul, ← add_div, sub_add_sub_cancel] using h1
-
 /-- **Convergence in distribution implies boundedness in probability.** If `X i → Z` in
 distribution along `l`, then `X` is bounded in probability along `l`. -/
 theorem TendstoInDistribution.isBoundedInProbabilityAlong {E : Type*}
@@ -327,5 +303,49 @@ theorem TendstoInDistribution.isBoundedInProbabilityAlong {E : Type*}
   simp only [Set.mem_ofPred_eq] at hω ⊢
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   linarith
+
+/-- **Affine images with convergent coefficients.** Let the random variables `Y i` take values in a
+seminormed ring, not necessarily unital, with its Borel `σ`-algebra. If they converge in
+distribution to `Z`, and the constants `a i` and `b i` converge to `a₀` and `b₀`, then
+`a i * Y i + b i` converges in distribution to `a₀ * Z + b₀`, along any filter. The case `a₀ = 0` is
+allowed. -/
+theorem TendstoInDistribution.const_mul_add_const {𝕜 : Type*} [NonUnitalSeminormedRing 𝕜]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {Y : ∀ i, Ω i → 𝕜} {Z : Ω' → 𝕜} {a b : ι → 𝕜} {a₀ b₀ : 𝕜}
+    (h : TendstoInDistribution Y l Z μ μ') (ha : Tendsto a l (𝓝 a₀)) (hb : Tendsto b l (𝓝 b₀)) :
+    TendstoInDistribution (fun i ω ↦ a i * Y i ω + b i) l (fun ω ↦ a₀ * Z ω + b₀) μ μ' := by
+  have hg (a b : 𝕜) : Continuous fun y ↦ a * y + b := by fun_prop
+  -- The error `(a i - a₀) * Y i + (b i - b₀)` tends to `0`, since `Y` is bounded in probability.
+  have hconst {u : ι → ℝ} (hu : Tendsto u l (𝓝 0)) :
+      TendstoInProbability μ (fun i _ ↦ u i) l 0 :=
+    ((tendstoInDistribution_const_iff (μ' := μ')).2 hu).tendstoInProbability_of_ae_eq_const
+      (.of_forall fun _ ↦ rfl)
+  have hY : IsBoundedInProbabilityAlong μ (fun i ω ↦ ‖Y i ω‖) l :=
+    h.isBoundedInProbabilityAlong.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le)
+  have herr := (hY.smul_tendstoInProbability_zero
+    (hconst (tendsto_iff_norm_sub_tendsto_zero.1 ha))).add
+      (hconst (tendsto_iff_norm_sub_tendsto_zero.1 hb))
+  rw [add_zero] at herr
+  refine (h.continuous_comp (hg a₀ b₀)).of_tendstoInProbability_dist
+    (fun i ↦ (hg _ _).measurable.comp_aemeasurable (h.forall_aemeasurable i))
+    (herr.of_dist_le (.of_forall fun i ↦ .of_forall fun ω ↦ ?_))
+  have hsub : a i * Y i ω + b i - (a₀ * Y i ω + b₀) = (a i - a₀) * Y i ω + (b i - b₀) := by
+    rw [sub_mul]
+    abel
+  rw [dist_zero_right, dist_zero_right, Function.comp_apply, dist_eq_norm, norm_norm, hsub]
+  refine ((norm_add_le _ _).trans ?_).trans (le_abs_self _)
+  gcongr
+  exact (norm_mul_le _ _).trans_eq (mul_comm _ _)
+
+/-- **Change of centering.** Let the random variables `Y i` take values in a normed division ring
+with its Borel `σ`-algebra. If `(Y i - b i) / a i` converges in distribution to `Z` and
+`(b i - b' i) / a i → c`, then `(Y i - b' i) / a i` converges in distribution to `Z + c`, along any
+filter. There is no condition on the constants `a i`. -/
+theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {Y : ∀ i, Ω i → 𝕜} {Z : Ω' → 𝕜} {a b b' : ι → 𝕜} {c : 𝕜}
+    (h : TendstoInDistribution (fun i ω ↦ (Y i ω - b i) / a i) l Z μ μ')
+    (hc : Tendsto (fun i ↦ (b i - b' i) / a i) l (𝓝 c)) :
+    TendstoInDistribution (fun i ω ↦ (Y i ω - b' i) / a i) l (fun ω ↦ Z ω + c) μ μ' := by
+  have h1 := h.const_mul_add_const (tendsto_const_nhds (x := (1 : 𝕜))) hc
+  simpa only [one_mul, ← add_div, sub_add_sub_cancel] using h1
 
 end MeasureTheory

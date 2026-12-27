@@ -84,11 +84,6 @@ with law `ν`. -/
 
 variable {ν : Measure ℝ} [IsProbabilityMeasure ν]
 
-private theorem tendsto_sub_half_div :
-    Tendsto (fun n : ℕ ↦ ((n - n / 2 : ℕ) : ℝ) / n) atTop (𝓝 2⁻¹) := by
-  convert (tendsto_natCast_natDiv_div_atTop 2).natCast_sub_div (by norm_num) using 2
-  norm_num
-
 /-- The centering constants of the two halves of a sum add up to the centering constant of the sum,
 up to `o(a n)`. -/
 private theorem tendsto_centering_sub_halves_div (hindep : iIndepFun X P)
@@ -99,7 +94,8 @@ private theorem tendsto_centering_sub_halves_div (hindep : iIndepFun X P)
       (fun _ ↦ P) ν) :
     Tendsto (fun n ↦ (b n - (b (n / 2) + b (n - n / 2))) / a n) atTop (𝓝 0) := by
   have hhalf := Nat.tendsto_div_const_atTop (two_ne_zero (α := ℕ))
-  have hhalf' := (tendsto_natCast_natDiv_div_atTop 2).sub_atTop_of_natCast_div (by norm_num)
+  have hhalf' := (tendsto_natCast_natDiv_div_atTop (R := ℝ) 2).sub_atTop_of_natCast_div
+    (by norm_num)
   -- It suffices that the centering constants `b (n / 2) + b (n - n / 2)` give the same limit.
   suffices h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω -
       (b (n / 2) + b (n - n / 2))) / a n) atTop id (fun _ ↦ P) ν from
@@ -107,25 +103,27 @@ private theorem tendsto_centering_sub_halves_div (hindep : iIndepFun X P)
   refine (hindep.tendstoInDistribution_sum_range_sub_div_iff hident).2 fun t ↦ ?_
   have hpart {p : ℕ → ℕ} (hp : Tendsto p atTop atTop)
       (hpn : Tendsto (fun n : ℕ ↦ (p n : ℝ) / n) atTop (𝓝 2⁻¹)) :=
-    (hindep.tendsto_charFun_pow_prod_nhds hident hconv _).comp
+    (hindep.tendsto_cexp_mul_charFun_pow_prod_nhds hident hconv _).comp
       (hp.prodMk ((hindep.tendsto_norming_div hident ha hν hconv tendsto_id hpn).mul_const t))
   have h := (hpart hhalf (tendsto_natCast_natDiv_div_atTop 2)).mul
-    (hpart hhalf' tendsto_sub_half_div)
+    (hpart hhalf' tendsto_natCast_sub_half_div_atTop)
   rw [← sq, hstrict] at h
   refine h.congr' ?_
   filter_upwards [ha, hhalf.eventually ha, hhalf'.eventually ha] with n h0 h1 h2
   have e1 : a (n / 2) / a n * t / a (n / 2) = t / a n := by field_simp
   have e2 : a (n - n / 2) / a n * t / a (n - n / 2) = t / a n := by field_simp
-  have hexp : b (n / 2) / a (n / 2) * (a (n / 2) / a n * t) +
-      b (n - n / 2) / a (n - n / 2) * (a (n - n / 2) / a n * t) =
-      (b (n / 2) + b (n - n / 2)) / a n * t := by field_simp
-  have hexp' := congrArg ((↑) : ℝ → ℂ) hexp
-  push_cast at hexp'
-  simp only [Function.comp_apply, id_eq]
-  rw [e1, e2, mul_mul_mul_comm, ← pow_add, Nat.add_sub_cancel' (Nat.div_le_self _ _),
-    ← Complex.exp_add, ← add_mul, ← neg_add]
+  have hpow : charFun (P.map (X 0)) (t / a n) ^ (n / 2) *
+      charFun (P.map (X 0)) (t / a n) ^ (n - n / 2) = charFun (P.map (X 0)) (t / a n) ^ n := by
+    rw [← pow_add, Nat.add_sub_cancel' (Nat.div_le_self n 2)]
+  have h0' : (a n : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 h0.ne'
+  have h1' : (a (n / 2) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 h1.ne'
+  have h2' : (a (n - n / 2) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 h2.ne'
+  simp only [Function.comp_apply, id_eq, e1, e2]
+  rw [mul_mul_mul_comm, hpow, ← Complex.exp_add]
+  congr 2
   push_cast
-  rw [hexp']
+  field_simp
+  ring
 
 /-- If the limit law is strictly stable of index `α < 1`, then `b n / a n → 0`. -/
 private theorem tendsto_centering_div_norming_nhds_zero (hindep : iIndepFun X P)
@@ -136,11 +134,12 @@ private theorem tendsto_centering_div_norming_nhds_zero (hindep : iIndepFun X P)
       (fun _ ↦ P) ν) :
     Tendsto (fun n ↦ b n / a n) atTop (𝓝 0) := by
   have hhalf := Nat.tendsto_div_const_atTop (two_ne_zero (α := ℕ))
-  have hhalf' := (tendsto_natCast_natDiv_div_atTop 2).sub_atTop_of_natCast_div (by norm_num)
+  have hhalf' := (tendsto_natCast_natDiv_div_atTop (R := ℝ) 2).sub_atTop_of_natCast_div
+    (by norm_num)
   have hlim := tendsto_centering_sub_halves_div hindep hident ha hν hstrict hconv
   have hratio := (hindep.tendsto_norming_div hident ha hν hconv tendsto_id
     (tendsto_natCast_natDiv_div_atTop 2)).add (hindep.tendsto_norming_div hident ha hν hconv
-      tendsto_id tendsto_sub_half_div)
+      tendsto_id tendsto_natCast_sub_half_div_atTop)
   -- The sum of the two ratios tends to `2 ^ (1 - 1 / α) < 1`.
   have hlt : (2⁻¹ : ℝ) ^ α⁻¹ + (2⁻¹ : ℝ) ^ α⁻¹ < 1 := by
     have := rpow_lt_rpow_of_exponent_gt (x := (2⁻¹ : ℝ)) (by norm_num) (by norm_num)

@@ -10,10 +10,16 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import TauCeti.MeasureTheory.Measure.Dirac
+public import TauCeti.Probability.InfinitelyDivisible.Stable
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import TauCeti.Probability.Distributions.Gaussian.Smooth
+import TauCeti.Probability.Distributions.Stable.Classification
+import TauCeti.Probability.Distributions.Stable.Support
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Centering
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Tails
 import TauCeti.Probability.LocalLimit.FirstHit
+import TauCeti.Probability.LocalLimit.Lattice.Basic
 import TauCeti.Probability.LocalLimit.Stable.Lattice
 import TauCeti.Probability.LocalLimit.Stable.SlowVariation
 import TauCeti.Probability.Moments.Tail.Basic
@@ -42,6 +48,9 @@ hypothesis. The norming constants `a n` and the centering constants `b n` are ar
 variance, where `a n = √n` and `g` is a normal density, is
 `ProbabilityTheory.iIndepFun.localLimit_firstHit_gaussianPDFReal`.
 
+If the index is `α < 1`, then no centering is needed, and for a fixed `k` the limit of
+`n · a n · P(τₖ = n)` is `0`, with no condition on the maximal span.
+
 ## The Gaussian domain of attraction, with explicit norming
 
 Suppose instead that the truncated second moment `L₀` of the centred law of `Y 0` is slowly varying,
@@ -64,6 +73,8 @@ In the namespace `ProbabilityTheory`:
 * `iIndepFun.tendsto_mul_measureReal_firstHit_of_tendstoInDistribution`: for a fixed starting point
   `k`, if `b n / a n → y`, then `n · a n · P(τₖ = n) → d k g(-y)` along the `n` with
   `d ∣ k + n c`.
+* `iIndepFun.tendsto_mul_measureReal_firstHit_nhds_zero_of_lt_one`: for a stable law of index
+  `α < 1` and a fixed starting point `k`, `n · a n · P(τₖ = n) → 0`.
 * `iIndepFun.localLimit_firstHit_of_truncSecondMoment`: the local limit theorem for `τₖ`, uniformly
   in the starting point `k`, with an error proportional to `k`, for a slowly varying truncated
   second moment.
@@ -153,6 +164,47 @@ theorem tendsto_mul_measureReal_firstHit_of_tendstoInDistribution (hindep : iInd
     ((hindep.comp _ fun _ ↦ hcast).tendsto_norming_atTop (fun i ↦ (hident i).comp hcast) ha hν
       hconv) hb Measure.continuous_charFunDensity.continuousAt
     (hindep.localLimit_stable_lattice hident hspan ha hν hconv) k
+
+/-- **First passage from a fixed starting point, below index one.** Let `Y i` be independent
+identically distributed integer random variables with `Y 0 ≥ -1` almost surely, and let `a n > 0`
+for large `n`. Suppose that `(Y 0 + ⋯ + Y (n - 1) - b n) / a n` converges in distribution to a
+stable law of index `α < 1`, and let `τₖ` be the first time at which the walk `k + Y 0 + ⋯` is at
+`0`. Then `n · a n · P(τₖ = n) → 0`, for every centering `b n` and along all `n`.
+
+By `tendsto_mul_measureReal_firstHit_of_tendstoInDistribution`, the limit is a multiple of the
+density of the stable law at its `S₁` location. The steps are bounded below, so the skewness is `1`,
+and for `α < 1` this point is the left end of the support, where the density vanishes. -/
+theorem tendsto_mul_measureReal_firstHit_nhds_zero_of_lt_one (hindep : iIndepFun Y P)
+    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hstep : ∀ᵐ ω ∂P, -1 ≤ Y 0 ω)
+    (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ} (hν : IsStableLawWithIndex α ν) (hα : α < 1)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, (Y i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) ν) (k : ℕ) :
+    Tendsto (fun n : ℕ ↦ n * a n * P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
+        (k : ℤ) + ∑ i ∈ range n, Y i ω = 0}) atTop (𝓝 0) := by
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  have hindep' := hindep.comp _ fun _ ↦ hcast
+  have hident' (i : ℕ) := (hident i).comp hcast
+  -- The limit law has skewness `1`, since the steps are bounded below.
+  obtain ⟨α', hα', s, hs, m, rfl⟩ := hindep'.exists_eq_stableMeasure_one_skew_of_ae_le hident' ha
+    hν.not_isDegenerate hconv (c := -1) (hstep.mono fun ω hω ↦ by
+      simpa using (Int.cast_le (R := ℝ)).2 hω)
+  obtain rfl := hν.index_unique (isStableLawWithIndex_stableMeasure hα' (by simp) hs m)
+  obtain ⟨c, d, hspan⟩ := hconv.exists_hasMaximalSpan hident hν.not_isDegenerate
+  have h := hindep.tendsto_mul_measureReal_firstHit_of_tendstoInDistribution hident hstep hspan ha
+    hν.not_isDegenerate hconv
+    (hindep'.tendsto_centering_div_norming_of_lt_one hident' ha hα hs.ne' hconv) k
+  have h0 : stablePDFReal α 1 s m (stableS1Location α 1 s m) = 0 :=
+    ((stablePDFReal_nonneg _ _ _ _ _).eq_of_not_lt fun h ↦ lt_irrefl _
+      ((stablePDFReal_one_pos_iff_of_lt_one ⟨hα'.1, hα⟩ hs m _).1 h)).symm
+  rw [← stablePDFReal_def, neg_neg, h0, mul_zero, tendsto_inf_principal_nhds_iff_of_forall_eq] at h
+  · exact h
+  -- The walk cannot be at `0` at the other times `n`.
+  intro n hn
+  have hn' : ¬ (d : ℤ) ∣ -k - n * c := fun hdvd ↦ hn (by
+    simpa [sub_eq_add_neg, add_comm] using hdvd.neg_right)
+  have hzero := measureReal_sum_eq_zero_of_not_dvd hident (ae_iff.1 hspan.ae_dvd_sub) hn'
+  exact mul_eq_zero_of_right _
+    (measureReal_mono_null (fun ω hω ↦ eq_neg_of_add_eq_zero_right hω.2) hzero)
 
 end TendstoInDistribution
 
