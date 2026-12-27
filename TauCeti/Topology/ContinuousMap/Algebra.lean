@@ -155,4 +155,24 @@ theorem continuous_constRingHom : Continuous (constRingHom X R) :=
 
 end ConstRingHom
 
+section OpenSubring
+
+variable {X A : Type*} [TopologicalSpace X] [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
+
+/-- Membership in the intersection of the inverse images under evaluation is pointwise. -/
+theorem mem_iInf_comap_evalRingHom {S : Subring A} {f : C(X, A)} :
+    f ∈ (⨅ x, S.comap (FunLike.evalRingHom C(X, A) x) : Subring C(X, A)) ↔
+      ∀ x, f x ∈ S := by
+  simp only [Subring.mem_iInf, Subring.mem_comap, FunLike.evalRingHom_apply]
+
+/-- For a compact source, continuous maps valued in an open subring form an open subring. -/
+theorem isOpen_iInf_comap_evalRingHom [CompactSpace X] {S : Subring A} (hS : IsOpen (S : Set A)) :
+    IsOpen ((⨅ x, S.comap (FunLike.evalRingHom C(X, A) x) : Subring C(X, A)) :
+      Set C(X, A)) := by
+  convert isOpen_setOfPred_range_subset (X := X) hS using 1
+  ext f
+  simp only [SetLike.mem_coe, mem_iInf_comap_evalRingHom, Set.mem_ofPred_eq, Set.range_subset_iff]
+
+end OpenSubring
+
 end ContinuousMap

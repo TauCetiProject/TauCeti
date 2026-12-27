@@ -7,11 +7,12 @@ module
 
 public import TauCeti.RingTheory.Huber.Pair.Uniform
 public import TauCeti.Topology.ContinuousMap.Algebra
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Huber pairs of continuous functions
 
-For a compact Hausdorff space `X` and a uniform Tate pair `(A, A⁺)`, `Pair.continuousMap` gives the
+For a compact Hausdorff space `X` and a Tate pair `(A, A⁺)`, `Pair.continuousMap` gives the
 pair on `C(X, A)` whose integral elements take values in `A⁺`. The compact-open topology
 is the topology of uniform convergence on a compact source. In particular this construction
 applies to the powers of the profinite group of a completed torsor tower.
@@ -36,7 +37,7 @@ namespace TauCeti.Huber
 variable {X : Type*} [TopologicalSpace X]
 
 /-- Continuous maps taking values in a bounded set form a bounded set in the compact-open
-topology. It suffices to control the values on the compact set in a basic neighbourhood. -/
+topology, for any topological space `X`. -/
 theorem IsBounded.continuousMap {M : Type*} [MonoidWithZero M] [TopologicalSpace M]
     [ContinuousMul M] {S : Set M} (hS : IsBounded S) :
     IsBounded {f : C(X, M) | ∀ x, f x ∈ S} := by
@@ -50,11 +51,12 @@ theorem IsBounded.continuousMap {M : Type*} [MonoidWithZero M] [TopologicalSpace
   exact hsub fun x hx ↦ hmul (Set.mul_mem_mul (hg hx) (hf x))
 
 /-- The continuous maps into a uniform topological semiring form a uniform semiring.
-Evaluation preserves power-boundedness since it has a continuous section by constants. -/
+Here uniform means the power-bounded elements form a bounded set. The source is arbitrary. -/
 instance IsUniform.continuousMap {R : Type*} [Semiring R] [TopologicalSpace R]
     [IsTopologicalSemiring R] [IsUniform R] : IsUniform C(X, R) := by
   refine ⟨(IsUniform.isBounded_setOf_isPowerBounded (A := R)).continuousMap.subset ?_⟩
   intro f hf x
+  -- Evaluation has a continuous section by constants.
   refine IsPowerBounded.map (ContinuousMap.continuous_evalRingHom x).continuousAt ?_ hf
   intro V hV
   have hc : Continuous (ContinuousMap.constRingHom X R) := ContinuousMap.continuous_constRingHom
@@ -63,45 +65,60 @@ instance IsUniform.continuousMap {R : Type*} [Semiring R] [TopologicalSpace R]
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
-/-- For a compact source, functions taking values in an open subring form an open subring. -/
-theorem isOpen_continuousMap_subring [CompactSpace X] {S : Subring A} (hS : IsOpen (S : Set A)) :
-    IsOpen ((⨅ x : X, S.comap (FunLike.evalRingHom C(X, A) x) : Subring C(X, A)) :
-      Set C(X, A)) := by
-  convert ContinuousMap.isOpen_setOfPred_range_subset (X := X) hS using 1
-  ext f
-  simp only [SetLike.mem_coe, Subring.mem_iInf, Subring.mem_comap, Set.mem_ofPred_eq,
-    Set.range_subset_iff]
-  rfl
-
 /-- Continuous maps from a compact Hausdorff space to a Tate ring form a Tate ring. -/
 instance IsTateRing.continuousMap [CompactSpace X] [T2Space X] [IsTateRing A] :
     IsTateRing C(X, A) := by
   obtain ⟨⟨S, ho, hb⟩, a, ha⟩ := isTateRing_iff_exists_isOpen_isBounded.mp ‹IsTateRing A›
-  refine IsTateRing.of_isOpen_isBounded _ (isOpen_continuousMap_subring ho) ?_
+  refine IsTateRing.of_isOpen_isBounded _ (ContinuousMap.isOpen_iInf_comap_evalRingHom ho) ?_
     (IsPseudoUniformizer.map (ContinuousMap.continuous_constRingHom (X := X)) ha)
-  exact hb.continuousMap.subset fun _ hf ↦ Subring.mem_iInf.mp hf
+  exact hb.continuousMap.subset fun _ hf ↦ ContinuousMap.mem_iInf_comap_evalRingHom.mp hf
 
-/-- The Huber pair of continuous maps from a compact Hausdorff space to a uniform Tate pair. -/
-def Pair.continuousMap [IsTateRing A] [IsUniform A] (P : Pair A) (X : Type*)
+/-- A continuous function from a compact space to a Tate ring is power-bounded if each
+of its values is power-bounded. -/
+theorem isPowerBounded_continuousMap [CompactSpace X] [IsTateRing A]
+    {f : C(X, A)} (hf : ∀ x, IsPowerBounded (f x)) : IsPowerBounded f := by
+  obtain ⟨⟨S, ho, hb⟩, -⟩ := isTateRing_iff_exists_isOpen_isBounded.mp ‹IsTateRing A›
+  let U (x : X) := {y : X | f y - f x ∈ S}
+  have hU (x : X) : IsOpen (U x) := ho.preimage (f.continuous.sub continuous_const)
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun x _ ↦
+    Set.mem_iUnion.mpr ⟨x, by simp [U]⟩
+  let T := Subring.closure (f '' (t : Set X))
+  have hT : IsBounded (T : Set A) :=
+    isBounded_subringClosure (t.finite_toSet.image f) (by
+      rintro _ ⟨x, _, rfl⟩
+      exact hf x)
+  let R := S ⊔ T
+  have hR : IsBounded (R : Set A) := isBounded_sup S T hb hT
+  let D : Subring C(X, A) := ⨅ x, R.comap (FunLike.evalRingHom C(X, A) x)
+  have hD : IsBounded (D : Set C(X, A)) :=
+    hR.continuousMap.subset fun _ hg ↦ ContinuousMap.mem_iInf_comap_evalRingHom.mp hg
+  apply hD.isPowerBounded_of_mem
+  apply ContinuousMap.mem_iInf_comap_evalRingHom.mpr
+  intro x
+  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
+  have h₁ : f x - f y ∈ R := (le_sup_left : S ≤ R) hxy
+  have h₂ : f y ∈ R := (le_sup_right : T ≤ R) (Subring.subset_closure ⟨y, hy, rfl⟩)
+  simpa only [sub_add_cancel] using R.add_mem h₁ h₂
+
+/-- The Huber pair on `C(X, A)` for a compact Hausdorff space and a Tate pair `(A, A⁺)`.
+Its ring of integral elements consists of the continuous maps valued in `A⁺`. -/
+def Pair.continuousMap [IsTateRing A] (P : Pair A) (X : Type*)
     [TopologicalSpace X] [CompactSpace X] [T2Space X] : Pair C(X, A) where
   plus := ⨅ x : X, P.plus.comap (FunLike.evalRingHom C(X, A) x)
   isRingOfIntegralElements := by
-    refine ⟨isOpen_continuousMap_subring P.isRingOfIntegralElements.isOpen,
+    refine ⟨ContinuousMap.isOpen_iInf_comap_evalRingHom P.isRingOfIntegralElements.isOpen,
       Subring.isIntegrallyClosedIn_iff.mpr ?_, ?_⟩
-    · intro f hf
-      refine Subring.mem_iInf.mpr fun x ↦ ?_
-      let ev := FunLike.evalRingHom C(X, A) x
-      exact Subring.isIntegrallyClosedIn_iff.mp P.isRingOfIntegralElements.isIntegrallyClosedIn
-        (hf.map_of_comp_eq (ev.restrict _ P.plus fun _ hy ↦ Subring.mem_iInf.mp hy x) ev rfl)
-    · let S : Subring C(X, A) := ⨅ x : X, P.plus.comap (FunLike.evalRingHom C(X, A) x)
-      have hs : IsBounded (S : Set C(X, A)) :=
-        P.isRingOfIntegralElements.isBounded.continuousMap.subset fun _ hf ↦ Subring.mem_iInf.mp hf
-      exact fun _ hf ↦ mem_powerBoundedSubring.mpr (hs.isPowerBounded_of_mem hf)
+    · have := P.isRingOfIntegralElements.isIntegrallyClosedIn
+      exact fun f hf ↦ Subring.mem_iInf.mpr fun x ↦
+        Subring.integralClosure_subring_le_iff.mpr (iInf_le _ x) hf
+    · exact fun f hf ↦ mem_powerBoundedSubring.mpr (isPowerBounded_continuousMap fun x ↦
+        mem_powerBoundedSubring.mp (P.isRingOfIntegralElements.le_powerBoundedSubring
+          (ContinuousMap.mem_iInf_comap_evalRingHom.mp hf x)))
 
 /-- Membership in the ring of integral elements is pointwise. -/
 @[simp]
-theorem Pair.mem_continuousMap_plus [CompactSpace X] [T2Space X] [IsTateRing A] [IsUniform A]
+theorem Pair.mem_continuousMap_plus [CompactSpace X] [T2Space X] [IsTateRing A]
     (P : Pair A) {f : C(X, A)} : f ∈ (P.continuousMap X).plus ↔ ∀ x, f x ∈ P.plus :=
-  Subring.mem_iInf
+  ContinuousMap.mem_iInf_comap_evalRingHom
 
 end TauCeti.Huber
