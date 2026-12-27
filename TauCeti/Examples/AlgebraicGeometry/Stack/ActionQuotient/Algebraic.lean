@@ -6,26 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Stack.Quotient.Action
-import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup.Smooth
 
 /-!
 # Examples of algebraic quotient stacks
 
-The multiplicative group and finite constant groups are smooth and affine over every base, so
-quotient stacks by them are algebraic. In particular the quotient stack `[S/𝔾_m]` of the trivial
-action is an algebraic stack over every base `S`, for example over `Spec ℤ`, with the smooth atlas
-`S ⟶ [S/𝔾_m]`. This is the quotient-stack model of the classifying stack `B𝔾_m`; its equivalence
-with `TauCeti.GroupScheme.classifyingStack` is not proved here.
+Finite constant group schemes are smooth and affine over every base, so quotient stacks by them are
+algebraic. In particular the quotient stack `[S/G]` of the trivial action of a finite group `G` is an
+algebraic stack over every base `S`, for example over `Spec ℤ`, with the smooth atlas `S ⟶ [S/G]`.
+This is the quotient-stack model of the classifying stack `BG`; its equivalence with
+`TauCeti.GroupScheme.classifyingStack` is not proved here.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.isAlgebraicStack_actionQuotient_Gm`,
-  `TauCeti.AlgebraicGeometry.isAlgebraicStack_actionQuotient_constant`: quotient stacks by `𝔾_m` and
-  by a finite constant group scheme are algebraic.
-* `TauCeti.AlgebraicGeometry.smoothAtlas_actionQuotient_π_Gm_tensorUnit`: `S ⟶ [S/𝔾_m]` is a smooth
-  atlas.
+* `TauCeti.AlgebraicGeometry.isAlgebraicStack_actionQuotient_constant`: quotient stacks by a finite
+  constant group scheme are algebraic.
+* `TauCeti.AlgebraicGeometry.smoothAtlas_actionQuotient_π_constant_tensorUnit`: `S ⟶ [S/G]` is a
+  smooth atlas.
 -/
 
 public section
@@ -38,26 +35,20 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry GroupScheme
 
-variable {S : Scheme.{u}}
-
-/-- The quotient stack of an action of the multiplicative group scheme on a scheme over `S` is
-algebraic. -/
-theorem isAlgebraicStack_actionQuotient_Gm (X : Over S) [ModObj (Gm S).X X] :
-    IsAlgebraicStack (StackInGroupoids.actionQuotient (Gm S) X) :=
-  .actionQuotient _ _
+variable {S : Scheme.{u}} (G : Type u) [Group G] [Finite G]
 
 /-- The quotient stack of an action of a finite constant group scheme on a scheme over `S` is
 algebraic. -/
-theorem isAlgebraicStack_actionQuotient_constant (G : Type u) [Group G] [Finite G] (X : Over S)
-    [ModObj (constant S G).X X] :
+theorem isAlgebraicStack_actionQuotient_constant (X : Over S) [ModObj (constant S G).X X] :
     IsAlgebraicStack (StackInGroupoids.actionQuotient (constant S G) X) :=
   .actionQuotient _ _
 
+variable (S) in
 attribute [local instance] ModObj.trivialAction in
-/-- The projection `S ⟶ [S/𝔾_m]` to the quotient stack of the trivial action of `𝔾_m` on `S` is a
-smooth atlas, over every base `S`. -/
-theorem smoothAtlas_actionQuotient_π_Gm_tensorUnit (S : Scheme.{u}) :
-    SmoothAtlas (StackInGroupoids.actionQuotient.π (Gm S) (𝟙_ (Over S))) :=
+/-- The projection `S ⟶ [S/G]` to the quotient stack of the trivial action of a finite constant
+group scheme on `S` is a smooth atlas, over every base `S`. -/
+theorem smoothAtlas_actionQuotient_π_constant_tensorUnit :
+    SmoothAtlas (StackInGroupoids.actionQuotient.π (constant S G) (𝟙_ (Over S))) :=
   StackInGroupoids.actionQuotient.smoothAtlas_π _ _
 
 end TauCeti.AlgebraicGeometry
