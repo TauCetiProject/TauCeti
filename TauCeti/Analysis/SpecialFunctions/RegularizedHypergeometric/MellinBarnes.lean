@@ -303,7 +303,7 @@ theorem tendsto_mellinBarnes_loop_one_pair (a b : ℂ) (hw : w ≠ 0) {c h : ℝ
       I * ∫ y in -h..h, π / sin (π * (c + y * I)) *
         (Gamma (a + (c + y * I)) * Gamma (b + (c + y * I)))⁻¹ * w ^ (c + y * I))
       atTop (𝓝 (2 * π * I * regularizedHGFun {1} {a, b} (-w))) := by
-  change Tendsto (loop a b w c h) atTop _
+  simp only [← barnesIntegrand_def, ← loop_def]
   have hnat : Tendsto (fun n : ℕ ↦ loop a b w c h (c + n)) atTop
       (𝓝 (2 * π * I * regularizedHGFun {1} {a, b} (-w))) := by
     simp only [loop_add_natCast hw hc hc0 hh]
@@ -372,7 +372,7 @@ theorem integrable_mellinBarnes_one_pair {x c : ℝ} (hx : 0 ≤ x) (hc : ∀ k 
     (habc : 2 < a.re + b.re + 2 * c) :
     Integrable fun y : ℝ ↦ π / sin (π * (c + y * I)) *
       (Gamma (a + (c + y * I)) * Gamma (b + (c + y * I)))⁻¹ * (x : ℂ) ^ (c + y * I) := by
-  change Integrable fun y : ℝ ↦ barnesIntegrand a b x (c + y * I)
+  simp only [← barnesIntegrand_def]
   obtain ⟨C, -, hC⟩ := exists_norm_mellinBarnes_one_pair_le a b hx c c
   have hcont : Continuous fun y : ℝ ↦ barnesIntegrand a b x (c + y * I) :=
     continuous_iff_continuousAt.2 fun y ↦
