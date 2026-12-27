@@ -10,11 +10,15 @@ public import TauCeti.Topology.Spectral.ProConstructible
 /-!
 # Directed covers by pro-constructible generalizing subsets
 
-In a prespectral space, a generalizing subset is the union of the pro-constructible
-generalizing subsets it contains. `TauCeti.directedOn_isProConstructible` gives
-directedness under inclusion and `StableUnderGeneralization.sUnion_isProConstructible`
-gives the cover. This is the topological step in Scholze, *Étale cohomology of diamonds*,
-§10, Proposition 10.5.
+For any subset of a topological space, its pro-constructible generalizing subsets
+are directed under inclusion (`TauCeti.directedOn_isProConstructible_stableUnderGeneralization`).
+If the space is prespectral and the subset is generalizing, each point lies in such a stage
+(`StableUnderGeneralization.exists_isProConstructible_mem`). Hence the stages cover the subset
+(`StableUnderGeneralization.sUnion_isProConstructible`).
+
+Here inclusion means inclusion of sets of points. In Scholze, *Étale cohomology of diamonds*,
+§10, Proposition 10.5, the stages must lie in the given sub-v-sheaf as subsheaves.
+This condition can select a smaller family.
 -/
 
 public section
@@ -25,29 +29,11 @@ open Set
 
 variable {X : Type*} [TopologicalSpace X] {s : Set X}
 
-/-- A finite family of pro-constructible generalizing subsets of `s` has a common
-upper bound of the same kind, namely its union. -/
-theorem exists_isProConstructible_upperBound {F : Set (Set X)} (hF : F.Finite)
-    (h : ∀ t ∈ F, t ⊆ s ∧ IsProConstructible t ∧ StableUnderGeneralization t) :
-    ∃ u ⊆ s, IsProConstructible u ∧ StableUnderGeneralization u ∧ ∀ t ∈ F, t ⊆ u := by
-  refine ⟨⋃₀ F, sUnion_subset (fun t ht ↦ (h t ht).1), ?_,
-    stableUnderGeneralization_sUnion F (fun t ht ↦ (h t ht).2.2),
-    fun _ ht ↦ subset_sUnion_of_mem ht⟩
-  rw [sUnion_eq_biUnion]
-  exact hF.isProConstructible_biUnion (fun t ht ↦ (h t ht).2.1)
-
 /-- The pro-constructible generalizing subsets of a given set are directed by inclusion. -/
-theorem directedOn_isProConstructible (s : Set X) :
-    DirectedOn (· ⊆ ·) {t | t ⊆ s ∧ IsProConstructible t ∧ StableUnderGeneralization t} := by
-  intro t ht u hu
-  obtain ⟨v, hv, hp, hg, hle⟩ := exists_isProConstructible_upperBound
-    (F := {t, u}) ((finite_singleton u).insert t) (s := s) (by
-      intro w hw
-      simp only [mem_insert_iff, mem_singleton_iff] at hw
-      rcases hw with rfl | rfl
-      · exact ht
-      · exact hu)
-  exact ⟨v, ⟨hv, hp, hg⟩, hle t (by simp), hle u (by simp)⟩
+theorem directedOn_isProConstructible_stableUnderGeneralization (s : Set X) :
+    DirectedOn (· ⊆ ·) {t | t ⊆ s ∧ IsProConstructible t ∧ StableUnderGeneralization t} :=
+  directedOn_of_sup_mem fun _ _ ht hu ↦
+    ⟨union_subset ht.1 hu.1, ht.2.1.union hu.2.1, fun _ _ h ↦ Or.imp (ht.2.2 h) (hu.2.2 h)⟩
 
 /-- Each point of a generalizing subset of a prespectral space belongs to a
 pro-constructible generalizing subset contained in it. -/
