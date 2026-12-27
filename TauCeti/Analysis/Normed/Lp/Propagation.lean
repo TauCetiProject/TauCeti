@@ -16,6 +16,8 @@ nonzero matrix block. The support criterion below passes from one-coordinate inp
 arbitrary vectors at finite exponent by summing their coordinate expansions. It gives
 subadditivity under composition without any local finiteness hypothesis on the index space.
 
+For scalar operators, it suffices to test the unit coordinate vectors at any exponent.
+
 ## References
 
 * J. Špakula and R. Willett, *On rigidity of Roe algebras*, Definitions 1.3 and 2.1.
@@ -53,6 +55,18 @@ theorem propagation_le_iff : T.propagation ≤ r ↔
     exact hxy.not_ge (h x y ⟨v, hv⟩)
   · rintro h x y ⟨v, hv⟩
     exact le_of_not_gt fun hxy => hv (h x y v hxy)
+
+open Classical in
+/-- On scalar sums, testing unit coordinate vectors detects propagation even at exponent
+infinity, where their span need not be dense. -/
+theorem propagation_le_iff_single_one_eq_zero
+    {T : lp (fun _ : X => 𝕜) p →L[𝕜] lp (fun _ : X => 𝕜) p} :
+    T.propagation ≤ r ↔ ∀ x y : X, r < edist x y → T (lp.single p x 1) y = 0 := by
+  rw [propagation_le_iff]
+  constructor
+  · exact fun h x y => h x y 1
+  · intro h x y v hxy
+    rw [T.apply_lp_single, FunLike.coe_smul, Pi.smul_apply, h x y hxy, smul_zero]
 
 open Classical in
 /-- Each nonzero block witnesses a lower bound on propagation. -/
