@@ -151,6 +151,14 @@ theorem baseChangeMap_smul
   apply _root_.BialgHom.coe_toAlgHom_injective
   apply Algebra.TensorProduct.ext'
   intro s x
-  simp [_root_.CommHopfAlgCat.smul_hom_def]
+  have hf := AlgHom.congr_fun (H.innerConjugationIso_hom_toAlgHom g) x
+  have hS := AlgHom.congr_fun
+    ((baseChange (K := S) H).innerConjugationIso_hom_toAlgHom (AlgHom.pointsBaseChange S g))
+    (s ⊗ₜ x)
+  rw [HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, ← hf] at hS
+  simp only [BialgHom.coe_toAlgHom] at hS ⊢
+  rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.smul_hom_def,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    BialgHom.comp_apply, hS, baseChangeMap_apply_tmul]
 
 end TauCeti.CommHopfAlgCat

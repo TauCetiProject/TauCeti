@@ -102,9 +102,9 @@ noncomputable def ofSplit : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ)
   torus := T.definingIdeal
   isMaximalTorus_baseChange := T.isMaximalTorus_geometricFiber (AlgebraicClosure k)
   rootDatum := Ψ
-  isReduced :=
+  isReduced := by
     have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot.le
-    b.isReduced
+    exact b.isReduced
   base := b
   characterEquiv := T.characterEquiv
   image_range_root := by
@@ -113,8 +113,9 @@ noncomputable def ofSplit : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ)
   exists_reflection i := by
     have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot.le
     -- The simple reflections generate the Weyl group, which contains the reflection in `i`.
-    obtain ⟨w, hw, h⟩ := BialgHom.exists_mem_weylGroup_forall_ofAdd_smul T.coordinateMap.hom
-      T.surjective b hrefl (RootPairing.weylGroup.ofIdx Ψ i)
+    obtain ⟨w, hw, h⟩ := BialgHom.exists_mem_weylGroup_forall_ofAdd_smul
+      (M := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom T.surjective b hrefl
+      (RootPairing.weylGroup.ofIdx Ψ i)
     obtain ⟨w', hw', h'⟩ := T.exists_mem_absoluteWeylGroup _ hw
     refine ⟨w', hw', fun x ↦ ?_⟩
     rw [← h', h, toAdd_ofAdd, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]
