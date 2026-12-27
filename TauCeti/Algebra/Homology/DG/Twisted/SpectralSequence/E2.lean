@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.E2
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Action
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.FirstDifferential
 
@@ -108,40 +109,15 @@ which is `-op (d (m x z)) • α` by the twisting equation, a coboundary by the 
 theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1})
     (z : {z : P // ind z = q}) :
     ∑ y, m.indexClassicalEntry hM k (q + 1) x y ≫ m.indexClassicalEntry hM k q y z = 0 := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
-  obtain ⟨α, hα, rfl⟩ := (shiftedModuleComplex.{uR, uA, uM, uP} hM
-    (q + 1 + 1)).exists_homologyπ_moduleCatCyclesMk_eq (k - (q + 1 + 1) + 1) (by simp) c
-  have h1 := fun y : {y : P // ind y = q + 1} ↦ exists_shiftedModuleComplexActHomology_homologyπ hM
-    (m.m_mem_zero_of_eq_add_one (x := x.val) (y := y.val) (by rw [x.property, y.property]))
-    (m.d_m_eq_zero_of_eq_add_one (x := x.val) (y := y.val) (by rw [x.property, y.property])) (q + 1)
-    (k - (q + 1 + 1)) (k - (q + 1)) (by ring) α hα
-  choose β hβ' hβ hβπ using h1
-  have h2 := fun y : {y : P // ind y = q + 1} ↦ exists_shiftedModuleComplexActHomology_homologyπ hM
-    (m.m_mem_zero_of_eq_add_one (x := y.val) (y := z.val) (by rw [y.property, z.property]))
-    (m.d_m_eq_zero_of_eq_add_one (x := y.val) (y := z.val) (by rw [y.property, z.property])) q
-    (k - (q + 1)) (k - q) (by ring) (β y) (hβ' y)
-  choose γ hγ' hγ hγπ using h2
-  simp only [ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_comp,
-    LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply, indexClassicalEntry, hβπ,
-    hγπ]
-  rw [← map_sum, HomologicalComplex.sum_moduleCatCyclesMk]
-  -- Reduction to representatives is done; `α₀` is the underlying cycle of `ℳ` of degree `k`.
-  set α₀ := (shiftedModuleComplexXEquiv hM (q + 1 + 1) _ α : M)
-  have hα₀ : α₀ ∈ ℳ k := shiftedModuleComplexXEquiv_mem hM (by ring) α
-  have hdα₀ : dM α₀ = 0 := (shiftedModuleComplexXEquiv_d_eq_zero_iff hM _ _ α).1 hα
-  -- The twisting equation gives an ambient preimage of the sum.
-  refine shiftedModuleComplex_homologyπ_eq_zero hM q (k - q) _ _
-    (-((k.negOnePow : ℤ) • (op (m.m x z) • α₀))) ?_
-  rw [map_sum, Submodule.coe_sum]
-  simp only [hγ, hβ]
-  -- The twisting equation at index difference two: the double action is by `∑ y, m x y * m y z`.
-  rw [Finset.sum_congr rfl fun y _ ↦ op_smul_koszulTwist_op_smul_koszulTwist
-      (m.m_mem_zero_of_eq_add_one (x := x.val) (y := y.val) (by rw [x.property, y.property])) hα₀ 1,
-    ← Finset.sum_smul, ← Finset.op_sum, m.sum_subtype_m_mul_m_of_eq_add_two q x.property z.property]
-  -- The Leibniz rule for the cycle `α₀` and the entry `m x z` of degree `-1`.
-  have hl := hM.leibniz hα₀ (m.m x z)
-  rw [hdα₀, smul_zero, zero_add] at hl
-  simp [hl, ← Units.smul_def, smul_smul]
+  have hm : ∀ x y, ind x ≤ ind y → m.toRowFinite.m x y = 0 := by
+    simpa only [toRowFinite_m] using m.one_sided
+  refine Eq.trans ?_ (RowFiniteTwistingCocycle.sum_indexClassicalEntry_comp
+    (m := m.toRowFinite) hM hm k q x z Finset.univ (by simp))
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [RowFiniteTwistingCocycle.indexClassicalEntry_def,
+    RowFiniteTwistingCocycle.indexClassicalEntry_def]
+  unfold indexClassicalEntry
+  congr 2 <;> simp only [toRowFinite_m]
 
 /-- **The classical differential squares to zero**, by `sum_indexClassicalEntry_comp`. -/
 theorem indexClassicalD_comp (q : ℤ) :

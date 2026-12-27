@@ -213,9 +213,8 @@ theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1}
   set α₀ := (shiftedModuleComplexXEquiv hM (q + 1 + 1) _ α : M)
   have hα₀ : α₀ ∈ ℳ k := shiftedModuleComplexXEquiv_mem hM (by ring) α
   have hdα₀ : dM α₀ = 0 := (shiftedModuleComplexXEquiv_d_eq_zero_iff hM _ _ α).1 hα
-  -- The twisting equation gives an ambient preimage of the sum.
-  refine shiftedModuleComplex_homologyπ_eq_zero hM q (k - q) _ _
-    (-((k.negOnePow : ℤ) • (op (m.m x z) • α₀))) ?_
+  obtain ⟨b, hb⟩ := hM.op_map_smul_mem_range_of_map_eq_zero (m.m x z) hdα₀
+  refine shiftedModuleComplex_homologyπ_eq_zero hM q (k - q) _ _ (-b) ?_
   rw [map_sum, Submodule.coe_sum]
   simp only [hγ, hβ]
   -- The twisting equation at index difference two: the double action is by `∑ y, m x y * m y z`.
@@ -223,10 +222,7 @@ theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1}
       (m.m_mem_zero_of_subtype x y) hα₀ 1,
     ← Finset.sum_smul, ← Finset.op_sum, m.sum_subtype_m_mul_m_of_eq_add_two hm q x.property
         z.property T hT]
-  -- The Leibniz rule for the cycle `α₀` and the entry `m x z` of degree `-1`.
-  have hl := hM.leibniz hα₀ (m.m x z)
-  rw [hdα₀, smul_zero, zero_add] at hl
-  simp [hl, ← Units.smul_def, smul_smul]
+  simp [hb]
 
 /-- **The classical differential squares to zero**, by `sum_indexClassicalEntry_comp`. -/
 theorem indexClassicalD_comp (q : ℤ) :

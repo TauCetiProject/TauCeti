@@ -173,21 +173,13 @@ private theorem dM_shiftedModuleComplexXEquiv_iCycles (p n : ℤ)
 /-- The class in `H^{n + p}(ℳ)` of the value in `ℳ` of a cycle of `shiftedModuleComplex hM p` of
 degree `n`. -/
 private noncomputable def cyclesToCohomologyGrading (p n : ℤ) :
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n →ₗ[R] hM.cohomologyGrading (n + p) where
-  toFun z := ⟨Submodule.Quotient.mk ⟨shiftedModuleComplexXEquiv hM p n
-      ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).iCycles n z),
-        hM.mem_cycles.mpr (dM_shiftedModuleComplexXEquiv_iCycles hM p n z)⟩,
-    hM.quotientMk_mem_cohomologyGrading (shiftedModuleComplexXEquiv hM p n _).property⟩
-  map_add' z w := by
-    apply Subtype.ext
-    rw [Submodule.coe_add, ← Submodule.Quotient.mk_add]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    simp only [map_add, Submodule.coe_add]
-  map_smul' r z := by
-    apply Subtype.ext
-    rw [Submodule.coe_smul_of_tower, RingHom.id_apply, ← Submodule.Quotient.mk_smul]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    simp only [map_smul, Submodule.coe_smul_of_tower]
+    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n →ₗ[R] hM.cohomologyGrading (n + p) :=
+  let toPiece := (shiftedModuleComplexXEquiv hM p n).toLinearMap.comp
+    ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).iCycles n).hom
+  let toCycles := ((ℳ (n + p)).subtype.comp toPiece).codRestrict (hM.cycles.restrictScalars R)
+    fun z ↦ hM.mem_cycles.mpr (dM_shiftedModuleComplexXEquiv_iCycles hM p n z)
+  ((hM.boundaries.mkQ.restrictScalars R).comp toCycles).codRestrict (hM.cohomologyGrading (n + p))
+    fun z ↦ hM.quotientMk_mem_cohomologyGrading (toPiece z).property
 
 private theorem cyclesToCohomologyGrading_apply (p n : ℤ)
     (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n) :
