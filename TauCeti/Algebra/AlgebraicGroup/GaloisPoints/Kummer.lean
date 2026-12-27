@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.RootsOfUnity
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
-import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
+import TauCeti.RingTheory.Invariant.Units
+import TauCeti.Topology.Algebra.GroupAction.Discrete
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 
 /-!
 # Kummer theory for the group scheme `μ_n`
@@ -24,7 +26,7 @@ invertible in `k` and `L` is a separable closure of `k`, this gives `H¹(k, μ_n
 ## Main definitions
 
 * `TauCeti.GaloisPoints.kummerCocycle`: the cocycle `σ ↦ σ(α)/α` with values in `μ_n(L)`, for a
-  unit `α` of an algebraic extension `L/k` with `αⁿ ∈ kˣ`.
+  unit `α` of a field extension `L/k` with `αⁿ ∈ kˣ`. For `n = 0` assume `α` is integral over `k`.
 * `TauCeti.GaloisPoints.kummerClass`: the homomorphism `H¹(Gal(L/k), μ_n(L)) →* kˣ/(kˣ)ⁿ`, for
   `L/k` Galois.
 * `TauCeti.GaloisPoints.kummerEquiv`: the isomorphism `kˣ/(kˣ)ⁿ ≃* H¹(Gal(L/k), μ_n(L))`, for
@@ -54,148 +56,165 @@ namespace TauCeti
 
 namespace GaloisPoints
 
-open NonabelianH1
+open NonabelianH1 Topology
 
 variable {k L : Type*} [Field k] [Field L] [Algebra k L] {n : ℕ}
 
-private theorem smul_units_map (σ : L ≃ₐ[k] L) (a : kˣ) :
-    σ • Units.map (algebraMap k L).toMonoidHom a = Units.map (algebraMap k L).toMonoidHom a :=
-  Units.ext <| by simp [AlgEquiv.smul_units_def]
-
-private theorem units_map_injective :
-    Function.Injective (Units.map (algebraMap k L).toMonoidHom) :=
-  Units.map_injective (algebraMap k L).injective
-
-private theorem exists_units_map_eq [IsGalois k L] {u : Lˣ} (hu : ∀ σ : L ≃ₐ[k] L, σ • u = u) :
-    ∃ a : kˣ, Units.map (algebraMap k L).toMonoidHom a = u := by
-  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (u : L)).mpr fun σ ↦ by
-    simpa [AlgEquiv.smul_units_def] using congrArg Units.val (hu σ)
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact u.ne_zero (by rw [← ha, map_zero])
-  exact ⟨Units.mk0 a ha0, Units.ext ha⟩
-
-private theorem smul_div_mem_rootsOfUnity {α : Lˣ} {a : kˣ}
-    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) (σ : L ≃ₐ[k] L) :
-    σ • α / α ∈ rootsOfUnity n L := by
-  rw [mem_rootsOfUnity, div_pow, ← smul_pow', hα, smul_units_map, div_self']
-
-/-- The inclusion of the points of `μ_n` into the units. -/
-private noncomputable def toUnits :
-    GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →* Lˣ :=
-  (rootsOfUnity n L).subtype.comp (rootsOfUnityEquiv k L n).toMonoidHom
-
-private theorem toUnits_apply (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
-    toUnits x = (rootsOfUnityEquiv k L n x : Lˣ) :=
-  rfl
-
-private theorem toUnits_injective :
-    Function.Injective
-      (toUnits : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →* Lˣ) :=
-  Subtype.val_injective.comp (rootsOfUnityEquiv k L n).injective
-
-private theorem toUnits_smul (σ : L ≃ₐ[k] L)
-    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
-    toUnits (σ • x) = σ • toUnits x := by
-  rw [toUnits_apply, rootsOfUnityEquiv_smul, rootsOfUnity.coe_smul, toUnits_apply]
-
-private theorem toUnits_pow (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
-    toUnits x ^ n = 1 :=
-  (mem_rootsOfUnity n _).mp (rootsOfUnityEquiv k L n x).property
-
-private theorem isLocallyConstant_smul_div [Algebra.IsIntegral k L] (α : Lˣ) :
-    IsLocallyConstant fun σ : L ≃ₐ[k] L ↦ σ • α / α := by
-  let _ : TopologicalSpace Lˣ := ⊥
-  have : DiscreteTopology Lˣ := ⟨rfl⟩
-  have : ContinuousSMul (L ≃ₐ[k] L) Lˣ := continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
+/-- Use the discrete topology on units for continuous Galois cohomology. -/
+local instance : TopologicalSpace Lˣ := ⊥
+local instance : DiscreteTopology Lˣ := ⟨rfl⟩
+local instance [Algebra.IsIntegral k L] : ContinuousSMul (L ≃ₐ[k] L) Lˣ :=
+  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
     x.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
-  exact (IsLocallyConstant.iff_continuous _).mpr (by fun_prop)
 
-/-- The **Kummer cocycle** `σ ↦ σ(α)/α` with values in `μ_n(L)`, for a unit `α` of `L` whose `n`th
-power is an element `a` of `kˣ`. -/
-noncomputable def kummerCocycle [Algebra.IsIntegral k L] (α : Lˣ) (a : kˣ)
-    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
-    Cocycle (L ≃ₐ[k] L) (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) where
-  toFun σ := (rootsOfUnityEquiv k L n).symm ⟨σ • α / α, smul_div_mem_rootsOfUnity hα σ⟩
-  continuous_toFun := (IsLocallyConstant.desc _ toUnits (by
-    convert isLocallyConstant_smul_div (k := k) α using 1
-    ext1 σ
-    rw [Function.comp_apply, toUnits_apply, MulEquiv.apply_symm_apply])
-    toUnits_injective).continuous
-  map_mul' σ τ := toUnits_injective <| by
-    simp [toUnits_apply, mul_smul, smul_div']
+/-- The point inclusion with the discrete topology on both groups. -/
+private noncomputable def toUnitsContinuous :
+    GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →ₜ* Lˣ :=
+  ⟨toUnits, continuous_of_discreteTopology⟩
+
+/-- The continuous inclusion has the same values as the algebraic one. -/
+private theorem toUnitsContinuous_apply
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnitsContinuous x = toUnits x := rfl
+
+/-- The inclusion into the discrete group of units is a topological embedding. -/
+private theorem toUnitsEmbedding :
+    IsEmbedding (toUnitsContinuous (k := k) (L := L) (n := n)) :=
+  ⟨isInducing_iff_nhds.mpr fun x ↦ by
+    rw [nhds_discrete, nhds_discrete, Filter.comap_pure]
+    rw [← Filter.principal_singleton]
+    congr 1
+    ext y
+    -- Membership in the two singleton sets is equality before and after applying `toUnits`.
+    exact (show y = x ↔ toUnits y = toUnits x from toUnits_injective.eq_iff.symm),
+    toUnits_injective⟩
+
+/-- Equivariance in the form required by the connecting cocycle. -/
+private theorem toUnitsCompatible (σ : L ≃ₐ[k] L)
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnitsContinuous (ContinuousMonoidHom.id _ σ • x) = σ • toUnitsContinuous x :=
+  toUnits_smul σ x
+
+/-- The ratio of a root and its conjugate belongs to the image of the inclusion. -/
+private theorem ratio_mem_range {α : Lˣ} {a : kˣ}
+    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) (σ : L ≃ₐ[k] L) :
+    α⁻¹ * σ • α ∈ Set.range (toUnitsContinuous (k := k) (n := n)) := by
+  rw [mul_comm]
+  exact ⟨(rootsOfUnityEquiv k L n).symm ⟨_, smul_mul_inv_mem_rootsOfUnity hα σ⟩,
+    by rw [toUnitsContinuous_apply, toUnits_apply, MulEquiv.apply_symm_apply]⟩
+
+/-- The **Kummer cocycle** `σ ↦ σ(α)/α` for `αⁿ = a ∈ kˣ` in a field extension `L/k`.
+For `n = 0` assume that `α` is integral. Positive powers already imply integrality. -/
+noncomputable def kummerCocycle (α : Lˣ) (a : kˣ)
+    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
+    (h₀ : n = 0 → IsIntegral k (α : L)) :
+    Cocycle (L ≃ₐ[k] L) (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) := by
+  have hi : IsIntegral k (α : L) := by
+    rcases Nat.eq_zero_or_pos n with hn | hn
+    · exact h₀ hn
+    · apply IsIntegral.of_pow hn
+      rw [← Units.val_pow_eq_pow_val, hα, Units.coe_map]
+      exact isIntegral_algebraMap
+  -- The connecting construction only needs the orbit of this root to be continuous.
+  refine Cocycle.liftOfMemRange toUnitsContinuous toUnitsEmbedding toUnitsCompatible
+    ⟨fun σ ↦ α⁻¹ * σ • α, ?_, ?_⟩ (ratio_mem_range hα)
+  · exact ((isLocallyConstant_smul_of_isOpen_stabilizer
+      (α.stabilizer_isOpen_of_isIntegral hi)).comp (α⁻¹ * ·)).continuous
+  · intro σ τ
+    simp only [mul_smul, smul_mul', smul_inv', mul_assoc, mul_inv_cancel_left]
 
 /-- The value of the Kummer cocycle at `σ` is the root of unity `σ(α)/α`. -/
 @[simp]
-theorem rootsOfUnityEquiv_kummerCocycle [Algebra.IsIntegral k L] {α : Lˣ} {a : kˣ}
-    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) (σ : L ≃ₐ[k] L) :
-    (rootsOfUnityEquiv k L n (kummerCocycle α a hα σ) : Lˣ) = σ • α / α := by
-  rw [kummerCocycle, Cocycle.coe_mk, MulEquiv.apply_symm_apply]
-
-private theorem toUnits_kummerCocycle [Algebra.IsIntegral k L] {α : Lˣ} {a : kˣ}
-    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) (σ : L ≃ₐ[k] L) :
-    toUnits (kummerCocycle α a hα σ) = σ • α / α :=
-  rootsOfUnityEquiv_kummerCocycle hα σ
+theorem rootsOfUnityEquiv_kummerCocycle {α : Lˣ} {a : kˣ}
+    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
+    (h₀ : n = 0 → IsIntegral k (α : L)) (σ : L ≃ₐ[k] L) :
+    (rootsOfUnityEquiv k L n (kummerCocycle α a hα h₀ σ) : Lˣ) = σ • α / α := by
+  rw [← toUnits_apply, ← toUnitsContinuous_apply, kummerCocycle]
+  rw [Cocycle.apply_liftOfMemRange, Cocycle.coe_mk, div_eq_mul_inv, mul_comm]
 
 /-- The Kummer cocycle of a product is the product of the Kummer cocycles. -/
-theorem kummerCocycle_mul [Algebra.IsIntegral k L] {α β : Lˣ} {a b : kˣ}
+theorem kummerCocycle_mul {α β : Lˣ} {a b : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
-    (hβ : β ^ n = Units.map (algebraMap k L).toMonoidHom b) :
-    kummerCocycle (α * β) (a * b) (by rw [mul_pow, hα, hβ, map_mul]) =
-      kummerCocycle α a hα * kummerCocycle β b hβ :=
+    (hβ : β ^ n = Units.map (algebraMap k L).toMonoidHom b)
+    (hα₀ : n = 0 → IsIntegral k (α : L)) (hβ₀ : n = 0 → IsIntegral k (β : L)) :
+    kummerCocycle (α * β) (a * b) (by rw [mul_pow, hα, hβ, map_mul])
+      (fun h ↦ by rw [Units.val_mul]; exact (hα₀ h).mul (hβ₀ h)) =
+      kummerCocycle α a hα hα₀ * kummerCocycle β b hβ hβ₀ :=
   Cocycle.ext fun σ ↦ toUnits_injective <| by
-    rw [Cocycle.mul_apply, map_mul, toUnits_kummerCocycle, toUnits_kummerCocycle,
-      toUnits_kummerCocycle, smul_mul', mul_div_mul_comm]
+    rw [Cocycle.mul_apply, map_mul]
+    simp only [toUnits_apply, rootsOfUnityEquiv_kummerCocycle, smul_mul', mul_div_mul_comm]
 
 variable [IsGalois k L]
+
+/-- Over a Galois extension the entire unit action is continuous, so the Kummer cocycle
+agrees with the connecting cocycle of the inclusion of `μ_n(L)`. -/
+private theorem kummerCocycle_eq_connecting {α : Lˣ} {a : kˣ}
+    (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
+    (h₀ : n = 0 → IsIntegral k (α : L)) :
+    kummerCocycle α a hα h₀ =
+      Cocycle.connecting toUnitsCompatible toUnitsEmbedding α (ratio_mem_range hα) := by
+  apply (Cocycle.eq_connecting_iff toUnitsCompatible toUnitsEmbedding (ratio_mem_range hα)).mpr
+  intro σ
+  rw [toUnitsContinuous_apply, toUnits_apply, rootsOfUnityEquiv_kummerCocycle,
+    div_eq_mul_inv, mul_comm]
 
 /-- **Two Kummer cocycles are cohomologous** exactly when the elements of `kˣ` that define them
 differ by an `n`th power in `kˣ`. -/
 theorem mk_kummerCocycle_eq_mk_kummerCocycle_iff {α β : Lˣ} {a b : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
     (hβ : β ^ n = Units.map (algebraMap k L).toMonoidHom b) :
-    NonabelianH1.mk (kummerCocycle α a hα) = NonabelianH1.mk (kummerCocycle β b hβ) ↔
+    NonabelianH1.mk (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _)) =
+        NonabelianH1.mk (kummerCocycle β b hβ (fun _ ↦ Algebra.IsIntegral.isIntegral _)) ↔
       powerClassHom kˣ n a = powerClassHom kˣ n b := by
-  rw [mk_eq_mk_iff, powerClassHom_apply, powerClassHom_apply, QuotientGroup.eq,
-    mem_powerSubgroup_iff]
+  rw [kummerCocycle_eq_connecting hα (fun _ ↦ Algebra.IsIntegral.isIntegral _),
+    kummerCocycle_eq_connecting hβ (fun _ ↦ Algebra.IsIntegral.isIntegral _),
+    mk_connecting_eq_mk_connecting_iff toUnitsCompatible toUnitsEmbedding
+      (ratio_mem_range hα) (ratio_mem_range hβ)]
+  simp only [powerClassHom_apply]
+  rw [QuotientGroup.eq, mem_powerSubgroup_iff]
   constructor
-  · rintro ⟨ζ, hζ⟩
-    obtain ⟨t, ht⟩ := exists_units_map_eq (k := k) (u := β / (α * toUnits ζ)) fun σ ↦ by
-      have h := congrArg toUnits (hζ σ)
-      rw [map_mul, map_mul, map_inv, toUnits_smul, toUnits_kummerCocycle, toUnits_kummerCocycle,
-        div_eq_iff_eq_mul] at h
-      rw [smul_div', smul_mul', h]
-      ext
-      simp only [Units.val_div_eq_div_val, Units.val_mul, Units.val_inv_eq_inv_val]
-      field_simp
-    refine ⟨t, units_map_injective (L := L) ?_⟩
-    rw [map_pow, ht, div_pow, mul_pow, toUnits_pow, mul_one, hα, hβ, map_mul, map_inv,
-      div_eq_mul_inv, mul_comm]
+  · rintro ⟨u, hu, ζ, hζ⟩
+    obtain ⟨t, ht⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
+      (u := u) fun σ ↦ congrArg Units.val (hu σ)
+    refine ⟨t, Units.map_injective (f := (algebraMap k L).toMonoidHom)
+      (algebraMap k L).injective ?_⟩
+    have hz : toUnitsContinuous ζ ^ n = 1 := toUnits_pow ζ
+    calc
+      Units.map (algebraMap k L).toMonoidHom (t ^ n) =
+          Units.map (algebraMap k L).toMonoidHom t ^ n := map_pow _ _ _
+      _ = u ^ n := congrArg (· ^ n) ht
+      _ = (α ^ n)⁻¹ * β ^ n := by
+        rw [hζ, mul_pow, hz, mul_one, mul_pow]
+        rw [mul_comm (u ^ n), inv_mul_cancel_left]
+      _ = Units.map (algebraMap k L).toMonoidHom (a⁻¹ * b) := by
+        rw [hα, hβ, map_mul, map_inv]
   · rintro ⟨t, ht⟩
     have hb : b = a * t ^ n := by rw [ht, mul_inv_cancel_left]
     have hζ : β / (α * Units.map (algebraMap k L).toMonoidHom t) ∈ rootsOfUnity n L := by
-      rw [mem_rootsOfUnity, div_pow, mul_pow, hα, hβ, hb, map_mul, map_pow, div_self']
-    refine ⟨(rootsOfUnityEquiv k L n).symm ⟨_, hζ⟩, fun σ ↦ toUnits_injective ?_⟩
-    rw [map_mul, map_mul, map_inv, toUnits_smul, toUnits_kummerCocycle, toUnits_kummerCocycle,
-      toUnits_apply, MulEquiv.apply_symm_apply, smul_div', smul_mul', smul_units_map]
-    ext
-    simp only [Units.val_div_eq_div_val, Units.val_mul, Units.val_inv_eq_inv_val]
-    field_simp
+      rw [mem_rootsOfUnity, div_pow, mul_pow, hα, hβ]
+      rw [hb, map_mul, map_pow, div_self']
+    refine ⟨_, fun σ ↦ smul_units_map_algebraMap σ t,
+      (rootsOfUnityEquiv k L n).symm ⟨_, hζ⟩, ?_⟩
+    rw [toUnitsContinuous_apply, toUnits_apply, MulEquiv.apply_symm_apply]
+    rw [mul_comm _ α]
+    exact (mul_div_cancel (α * Units.map (algebraMap k L).toMonoidHom t) β).symm
 
 /-- **Each cocycle with values in `μ_n(L)` is a Kummer cocycle** `σ ↦ σ(α)/α` with
 `αⁿ ∈ kˣ`. -/
 theorem exists_kummerCocycle_eq
     (c : Cocycle (L ≃ₐ[k] L) (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L)) :
     ∃ (a : kˣ) (α : Lˣ) (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a),
-      kummerCocycle α a hα = c := by
+      kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _) = c := by
   obtain ⟨α, hα⟩ := isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant
     (f := fun σ ↦ toUnits (c σ))
     (fun σ τ ↦ by beta_reduce; rw [c.apply_mul, map_mul, toUnits_smul, mul_comm])
     (((IsLocallyConstant.iff_continuous _).mpr c.continuous).comp toUnits)
-  obtain ⟨a, ha⟩ := exists_units_map_eq (k := k) (u := α ^ n) fun σ ↦ by
-    rw [smul_pow', ← div_eq_one, ← div_pow, hα, toUnits_pow]
+  -- Take values only after proving the equality of units needed for descent.
+  obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
+    (u := α ^ n) fun σ ↦ congrArg Units.val (show σ • α ^ n = α ^ n from by
+      rw [smul_pow', ← div_eq_one, ← div_pow, hα, toUnits_pow])
   refine ⟨a, α, ha.symm, Cocycle.ext fun σ ↦ toUnits_injective ?_⟩
-  rw [toUnits_kummerCocycle, hα]
+  rw [toUnits_apply, rootsOfUnityEquiv_kummerCocycle, hα]
 
 /-- The class in `kˣ/(kˣ)ⁿ` of an element whose Kummer cocycle is `c`. -/
 private noncomputable def cocyclePowerClass
@@ -203,10 +222,14 @@ private noncomputable def cocyclePowerClass
     powerClassQuotient kˣ n :=
   powerClassHom kˣ n (exists_kummerCocycle_eq c).choose
 
+/-- Taking the power class of a Kummer cocycle recovers its defining class. -/
 private theorem cocyclePowerClass_kummerCocycle {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
-    cocyclePowerClass (kummerCocycle α a hα) = powerClassHom kˣ n a := by
-  obtain ⟨β, hβ, h⟩ := (exists_kummerCocycle_eq (kummerCocycle α a hα)).choose_spec
+    cocyclePowerClass (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _)) =
+      powerClassHom kˣ n a := by
+  obtain ⟨β, hβ, h⟩ :=
+    (exists_kummerCocycle_eq
+      (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _))).choose_spec
   exact (mk_kummerCocycle_eq_mk_kummerCocycle_iff hβ hα).mp (congrArg NonabelianH1.mk h)
 
 variable (k L n) in
@@ -225,15 +248,19 @@ noncomputable def kummerClass :
     induction y using NonabelianH1.induction_on with | mk d => ?_
     obtain ⟨a, α, hα, rfl⟩ := exists_kummerCocycle_eq c
     obtain ⟨b, β, hβ, rfl⟩ := exists_kummerCocycle_eq d
-    rw [← mk_mul, lift_mk, lift_mk, lift_mk, ← kummerCocycle_mul,
-      cocyclePowerClass_kummerCocycle, cocyclePowerClass_kummerCocycle,
-      cocyclePowerClass_kummerCocycle, map_mul]
+    rw [← mk_mul]
+    simp only [lift_mk]
+    rw [← kummerCocycle_mul hα hβ (fun _ ↦ Algebra.IsIntegral.isIntegral _)
+      (fun _ ↦ Algebra.IsIntegral.isIntegral _)]
+    simp only [cocyclePowerClass_kummerCocycle, map_mul]
 
 /-- The class of the Kummer cocycle `σ ↦ σ(α)/α` with `αⁿ = a` goes to the class of `a`. -/
 @[simp]
 theorem kummerClass_mk_kummerCocycle {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
-    kummerClass k L n (NonabelianH1.mk (kummerCocycle α a hα)) = powerClassHom kˣ n a :=
+    kummerClass k L n
+        (NonabelianH1.mk (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _))) =
+      powerClassHom kˣ n a :=
   (lift_mk _ _ _).trans (cocyclePowerClass_kummerCocycle hα)
 
 /-- `H¹(Gal(L/k), μ_n(L))` embeds into `kˣ/(kˣ)ⁿ`. -/
@@ -258,7 +285,8 @@ theorem powerClassHom_mem_range_kummerClass_iff {a : kˣ} :
     mem_powerSubgroup_iff] at hx
   obtain ⟨t, ht⟩ := hx
   exact ⟨β * Units.map (algebraMap k L).toMonoidHom t, by
-    rw [mul_pow, hβ, ← map_pow, ← map_mul, ht, mul_inv_cancel_left]⟩
+    rw [mul_pow, hβ, ← map_pow, ← map_mul]
+    rw [ht, mul_inv_cancel_left]⟩
 
 /-- The **Kummer isomorphism** `kˣ/(kˣ)ⁿ ≃* H¹(Gal(L/k), μ_n(L))` for the group scheme `μ_n` and a
 Galois extension `L/k` in which each unit of `k` has an `n`th root. -/
@@ -283,7 +311,8 @@ theorem kummerEquiv_symm_apply
 theorem kummerEquiv_powerClassHom
     (h : ∀ a : kˣ, ∃ α : Lˣ, α ^ n = Units.map (algebraMap k L).toMonoidHom a) {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
-    kummerEquiv h (powerClassHom kˣ n a) = NonabelianH1.mk (kummerCocycle α a hα) := by
+    kummerEquiv h (powerClassHom kˣ n a) =
+      NonabelianH1.mk (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _)) := by
   rw [← MulEquiv.eq_symm_apply, kummerEquiv_symm_apply, kummerClass_mk_kummerCocycle]
 
 section SeparableClosure
@@ -309,7 +338,8 @@ theorem absoluteKummerEquiv_symm_apply (hn : IsUnit (n : k))
 /-- The absolute Kummer isomorphism sends the class of `a = αⁿ` to the class of `σ ↦ σ(α)/α`. -/
 theorem absoluteKummerEquiv_powerClassHom (hn : IsUnit (n : k)) {α : (SeparableClosure k)ˣ}
     {a : kˣ} (hα : α ^ n = Units.map (algebraMap k (SeparableClosure k)).toMonoidHom a) :
-    absoluteKummerEquiv k n hn (powerClassHom kˣ n a) = NonabelianH1.mk (kummerCocycle α a hα) :=
+    absoluteKummerEquiv k n hn (powerClassHom kˣ n a) =
+      NonabelianH1.mk (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _)) :=
   kummerEquiv_powerClassHom _ hα
 
 end SeparableClosure

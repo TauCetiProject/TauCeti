@@ -99,6 +99,8 @@ are strictly larger than `Kˣ`.
 * `IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast`,
   `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`: the trivialization of `μₙ` by
   `ζ` sends `k` to `ζ ^ k`, and its inverse sends `ζ ^ k` to `k`.
+* `IsPrimitiveRoot.mem_zmultiples_kummerCoeff`: a primitive `n`-th root of unity of `K` generates
+  `μₙ`.
 * `IsPrimitiveRoot.kummerCoeffTrivialization_pow`: the trivialization of `μₙ` by `ζ ^ u` is `u`
   times the one by `ζ`.
 * `TauCeti.smul_kummerCoeff_eq_self`: the action on `μₙ` is trivial when `K` contains a primitive
@@ -410,11 +412,10 @@ theorem kummerShortExact_proj (hn : IsUnit (n : K)) :
 
 variable {K}
 
-/-- A unit of the base field is fixed by the absolute Galois group after mapping into the
-separable closure. -/
-theorem smul_units_map_algebraMap (g : AbsoluteGaloisGroup K) (a : Kˣ) :
-    g • Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a =
-      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a :=
+/-- A unit of the base field is fixed by every automorphism of the extension over the base. -/
+theorem smul_units_map_algebraMap {L : Type*} [Field L] [Algebra K L] (g : L ≃ₐ[K] L) (a : Kˣ) :
+    g • Units.map (algebraMap K L).toMonoidHom a =
+      Units.map (algebraMap K L).toMonoidHom a :=
   Units.ext (AlgEquiv.commutes g (a : K))
 
 /-- **A unit of `Kˢ` fixed by the whole Galois group comes from `Kˣ`.** This is the fixed-field
@@ -684,6 +685,17 @@ theorem _root_.IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow {
     hζ.kummerCoeffTrivialization.symm x = k := by
   rw [LinearEquiv.symm_apply_eq]
   exact KummerCoeff.ext (hx.trans (hζ.coe_toMul_kummerCoeffTrivialization_intCast k).symm)
+
+include hζ in
+/-- A primitive `n`-th root of unity `ζ ∈ K` generates `μₙ`: every element is a multiple of the
+element `g` with value `ζ`. -/
+theorem _root_.IsPrimitiveRoot.mem_zmultiples_kummerCoeff {g : KummerCoeff K n}
+    (hg : ((g.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      algebraMap K (SeparableClosure K) ζ) (x : KummerCoeff K n) :
+    x ∈ AddSubgroup.zmultiples g := by
+  have h : IsPrimitiveRoot (g.toMul : (SeparableClosure K)ˣ) n := IsPrimitiveRoot.coe_units_iff.1
+    (hg ▸ hζ.map_of_injective (algebraMap K (SeparableClosure K)).injective)
+  exact h.mem_zmultiples_ofMul_of_isCyclic x
 
 /-- For a unit `u` of `ℤ/n` represented by `k`, the trivialization of `μₙ` attached to `ζ ^ k` is
 `u` times the one attached to `ζ`. -/

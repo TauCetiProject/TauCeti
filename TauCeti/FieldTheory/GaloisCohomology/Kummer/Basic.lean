@@ -155,9 +155,9 @@ variable {a : Kˣ} {α β : (SeparableClosure K)ˣ}
 
 /-- **The Kummer ratio is an `n`th root of unity**: if `αⁿ = a` with `a` in the base field, then
 `(g α / α)ⁿ = g a / a = 1`. -/
-theorem smul_mul_inv_mem_rootsOfUnity
-    (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
-    (g : AbsoluteGaloisGroup K) : g • α * α⁻¹ ∈ rootsOfUnity n (SeparableClosure K) := by
+theorem smul_mul_inv_mem_rootsOfUnity {L : Type*} [Field L] [Algebra K L] {α : Lˣ}
+    (hα : α ^ n = Units.map (algebraMap K L).toMonoidHom a)
+    (g : L ≃ₐ[K] L) : g • α * α⁻¹ ∈ rootsOfUnity n L := by
   rw [mem_rootsOfUnity, mul_pow, ← smul_pow', inv_pow, hα, smul_units_map_algebraMap,
     mul_inv_cancel]
 

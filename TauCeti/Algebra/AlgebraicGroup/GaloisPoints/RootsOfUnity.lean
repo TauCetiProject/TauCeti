@@ -19,6 +19,8 @@ action of `Gal(L/k)`, with the group of `n`th roots of unity of `L`.
 ## Main definitions
 
 * `TauCeti.GaloisPoints.rootsOfUnityEquiv`: the isomorphism `μ_n(L) ≃* rootsOfUnity n L`.
+* `TauCeti.GaloisPoints.toUnits`: the inclusion `μ_n(L) →* Lˣ`.
+Both maps are defined for a commutative semiring `k` and a commutative `k`-algebra `L`.
 
 ## Main results
 
@@ -45,6 +47,7 @@ noncomputable def rootsOfUnityEquiv :
 variable {k L n}
 
 /-- The root of unity of a point is its value on the standard generator of `ℤ/n`. -/
+@[simp]
 theorem rootsOfUnityEquiv_apply
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     ((rootsOfUnityEquiv k L n x : Lˣ) : L) =
@@ -64,9 +67,39 @@ theorem rootsOfUnityEquiv_smul (σ : L ≃ₐ[k] L)
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     rootsOfUnityEquiv k L n (σ • x) = σ • rootsOfUnityEquiv k L n x := by
   ext
-  rw [rootsOfUnityEquiv_apply, equiv_symm_smul_apply, rootsOfUnity.coe_smul,
-    AlgEquiv.smul_units_def, Units.coe_map, rootsOfUnityEquiv_apply]
+  rw [rootsOfUnityEquiv_apply, equiv_symm_smul_apply, rootsOfUnity.coe_smul]
+  rw [AlgEquiv.smul_units_def, Units.coe_map, rootsOfUnityEquiv_apply]
   simp
+
+/-- The inclusion of the points of `μ_n` into the units. -/
+noncomputable def toUnits :
+    GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →* Lˣ :=
+  (rootsOfUnity n L).subtype.comp (rootsOfUnityEquiv k L n).toMonoidHom
+
+/-- The inclusion sends a point to the underlying unit of its root of unity. -/
+@[simp]
+theorem toUnits_apply (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnits x = (rootsOfUnityEquiv k L n x : Lˣ) :=
+  (rfl)
+
+/-- The underlying unit determines the point. -/
+theorem toUnits_injective :
+    Function.Injective
+      (toUnits : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →* Lˣ) :=
+  Subtype.val_injective.comp (rootsOfUnityEquiv k L n).injective
+
+/-- The inclusion commutes with the Galois action. -/
+-- `toUnits_apply` already simplifies the left side.
+theorem toUnits_smul (σ : L ≃ₐ[k] L)
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnits (σ • x) = σ • toUnits x := by
+  rw [toUnits_apply, rootsOfUnityEquiv_smul, rootsOfUnity.coe_smul, toUnits_apply]
+
+/-- The underlying unit of a point of `μ_n` has `n`th power one. -/
+-- `toUnits_apply` already simplifies the left side.
+theorem toUnits_pow (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnits x ^ n = 1 :=
+  (mem_rootsOfUnity n _).mp (rootsOfUnityEquiv k L n x).property
 
 end GaloisPoints
 
