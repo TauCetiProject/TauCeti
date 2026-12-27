@@ -11,7 +11,6 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 
 /-!
 # Conditional expectations on conditioning events
@@ -41,10 +40,6 @@ functions along a conditioning event is pasted from their conditional expectatio
 (`MeasureTheory.condExp_piecewise`), and restricting an integrable function to a conditioning event
 restricts the integral of the norm of its conditional expectation to this event
 (`TauCeti.integral_norm_condExp_indicator`).
-
-An event whose indicator is almost everywhere its own conditional expectation is almost everywhere
-equal to a conditioning event
-(`TauCeti.measurableSet_eventuallyMeasurableSpace_of_condExp_ae_eq`).
 
 ## Provenance
 
@@ -148,18 +143,6 @@ theorem integral_norm_condExp_indicator {E : Type*} [NormedAddCommGroup E] [Norm
   rw [← integral_indicator (hm s hs)]
   refine integral_congr_ae ((condExp_indicator hf hs).mono fun ω hω ↦ ?_)
   simp only [hω, norm_indicator_eq_indicator_norm]
-
-omit [IsFiniteMeasure μ] in
-/-- If the indicator of `A` is almost everywhere its own conditional expectation on `m`, then `A`
-is almost everywhere equal to a set of `m`. -/
-theorem measurableSet_eventuallyMeasurableSpace_of_condExp_ae_eq {A : Set Ω}
-    (h : μ[A.indicator fun _ ↦ (1 : ℝ) | m] =ᵐ[μ] A.indicator fun _ ↦ 1) :
-    MeasurableSet[eventuallyMeasurableSpace m (ae μ)] A := by
-  refine eventuallyMeasurableSet_iff.2 ⟨μ[A.indicator fun _ ↦ (1 : ℝ) | m] ⁻¹' {1},
-    stronglyMeasurable_condExp.measurable (measurableSet_singleton 1), ?_⟩
-  refine Filter.eventuallyEqSet_iff.2 ?_
-  filter_upwards [h] with ω hω
-  by_cases hA : ω ∈ A <;> simp [hω, hA]
 
 section SecondMoment
 

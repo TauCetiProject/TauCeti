@@ -10,7 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
 
 /-!
 # Sampling a dyadic martingale as a finite binary martingale
@@ -419,12 +419,13 @@ theorem exists_binaryModel_strictMono_ae_eq_of_not_le {F : Filtration ℕ m} {f 
     Fin.strictMono_iff_lt_succ.2 fun i ↦ (ht i.castSucc_le_succ).lt_of_ne fun hti ↦ ?_, htN, hfst,
     fun h0 ↦ ?_⟩
   · -- Equal generations at the times `i` and `i + 1` would make `A i` a set of level `i`.
-    refine hA' i (measurableSet_eventuallyMeasurableSpace_of_condExp_ae_eq ?_)
     have h := hsnd i i.succ
     rw [← hti] at h
-    refine ((hsnd i i.castSucc).trans h.symm).trans (.of_eq ?_)
-    exact condExp_of_stronglyMeasurable (F.le _) (stronglyMeasurable_const.indicator (hA i))
-      (hvi i)
+    have hself : μ[(A i).indicator fun _ ↦ (1 : ℝ) | F i] =ᵐ[μ] (A i).indicator fun _ ↦ 1 :=
+      ((hsnd i i.castSucc).trans h.symm).trans <| .of_eq <|
+        condExp_of_stronglyMeasurable (F.le _) (stronglyMeasurable_const.indicator (hA i)) (hvi i)
+    exact hA' i ((MeasureTheory.aestronglyMeasurable_indicator_const_iff (1 : ℝ)).1
+      (stronglyMeasurable_condExp.aestronglyMeasurable.congr hself))
   · -- The initial generation is the mean of the last one, hence of `f n` and of `f 0`.
     obtain ⟨_, -, -, h⟩ :=
       (hg.continuousLinearMap_comp (.fst ℝ E (Fin n → ℝ))).exists_bit_ae_eq_indicator_setAverage
