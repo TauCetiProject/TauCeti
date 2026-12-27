@@ -37,9 +37,7 @@ theorem relIndex_piIntegralAdeles_dvd_card (L : AddSubgroup (ι → 𝔸ᶠ[R, K
     (piIntegralAdeles R K ι).relIndex L ∣ Nat.card (ι → integralAdeles R K ⧸ Ideal.span {β}) := by
   by_cases hcard : (Ideal.span {β}).cardQuot = 0
   · rcases isEmpty_or_nonempty ι with hE | hNE
-    · have : Subsingleton (L ⧸ (piIntegralAdeles R K ι).addSubgroupOf L) :=
-        Quotient.instSubsingletonQuotient (QuotientAddGroup.leftRel _)
-      rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card, Nat.card_unique]
+    · rw [AddSubgroup.relIndex_eq_one.mpr fun x _ ↦ mem_piIntegralAdeles.mpr (isEmptyElim ·)]
       exact one_dvd _
     · have : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
         rw [Submodule.cardQuot_apply] at hcard

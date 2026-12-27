@@ -419,7 +419,7 @@ theorem projectPlaces_eq_zero_iff {S : Set (HeightOneSpectrum R)} {x : ι → Fi
     rw [projectPlaces_apply]
     split_ifs with hv
     · exact hx i v hv
-    · rfl
+    · simp
 
 /-- At a place `v ∈ S`, a vector `x′` that agrees with `t x` at the places of `S` has entries
 `t_v x_v`. -/

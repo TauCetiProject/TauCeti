@@ -108,8 +108,8 @@ theorem mem_neighborLattice_iff {e e'' : ι} {P : Set (HeightOneSpectrum (𝓞 E
     {η : 𝔸ᶠ[E]} {π : (𝔸ᶠ[E])ˣ} {κ : ι → 𝔸ᶠ[E]} {x : ι × X' → 𝔸ᶠ[E]} :
     x ∈ neighborLattice X' e e'' P η π κ ↔
       ∃ x₀ ∈ piIntegralAdeles (𝓞 E) E (ι × X'),
-        neighborLatticeMatrix X' e e'' (indicatorOne P) η π κ *ᵥ x₀ = x :=
-  Iff.rfl
+        neighborLatticeMatrix X' e e'' (indicatorOne P) η π κ *ᵥ x₀ = x := by
+  simp [neighborLattice_def, AddSubgroup.mem_map]
 
 /-- The **away-from-`N` neighbour lattice**: the elements of `neighborLattice` that vanish at the
 places of `P` and their conjugates. -/
@@ -199,14 +199,16 @@ instance instFiniteNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (�
     Finite (neighborLattice X' e e'' P η π κ ⧸
       (piIntegralAdeles (𝓞 E) E (ι × X')).addSubgroupOf
         (neighborLattice X' e e'' P η π κ)) :=
-  finite_quotient_piIntegralAdeles_of_le_map_mulVec _ le_rfl
+  finite_quotient_piIntegralAdeles_of_le_map_mulVec _ (neighborLattice_def X' e e'' P η π κ).le
 
 /-- The away-from-`N` quotient `AwayNeighborQuotient` is finite for every `P`, `η`, `π`, and `κ`.
 -/
 instance instFiniteAwayNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
     (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) (κ : ι → 𝔸ᶠ[E]) :
     Finite (AwayNeighborQuotient X' e e'' P η π κ) :=
-  finite_quotient_piIntegralAdeles_of_le_map_mulVec _ inf_le_left
+  finite_quotient_piIntegralAdeles_of_le_map_mulVec _ <|
+    (awayNeighborLattice_def X' e e'' P η π κ).le.trans <|
+      inf_le_left.trans (neighborLattice_def X' e e'' P η π κ).le
 
 /-- Every matrix in `awayNeighborLattice` has denominator `conj β` whenever `conj β * κ i` is
 integral at every place outside `P ∪ conj P`. -/

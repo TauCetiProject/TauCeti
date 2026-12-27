@@ -150,8 +150,9 @@ theorem exists_finset_awayRowLattice_representatives
       (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
     finite_quotient_piIntegralAdeles_of_le_map_mulVec
       (Matrix.diagonal fun ij : r × c ↦ indicatorOne Sᶜ * κ ij.1) fun x hx ↦ by
-        obtain ⟨z, hz, rfl⟩ := hx
-        exact ⟨z, hz, by ext ij; simp [Matrix.mulVec_diagonal]⟩
+        obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.mp hx
+        exact AddSubgroup.mem_map.mpr
+          ⟨z, hz, funext fun ij ↦ by simp [Matrix.mulVec_diagonal, hxz ij]⟩
   obtain ⟨t, ht_card, ht⟩ := AddSubgroup.exists_finset_sub_mem_of_finite
     (piIntegralAdeles R K (r × c)) (awayRowLattice S κ c)
   exact ⟨t, ht_card ▸ natCard_awayRowLattice_quotient_dvd S κ c β hκ, ht⟩
