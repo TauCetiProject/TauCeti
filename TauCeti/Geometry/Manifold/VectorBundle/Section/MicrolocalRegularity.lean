@@ -697,7 +697,7 @@ theorem isOpen_diff_microlocalSingularSet (hP : IsInvariantMicrolocalRegularity 
       mem_ofPred_eq]
     tauto
   rw [h]
-  exact (isOpen_zeroSectionCompl _ _).inter (isOpen_setOf_isMicrolocallyAt hP T)
+  exact (isOpen_zeroSectionCompl ℝ _ _).inter (isOpen_setOf_isMicrolocallyAt hP T)
 
 /-- For an invariant notion of microlocal regularity, the singular set of a sum lies in the union
 of the singular sets. -/
