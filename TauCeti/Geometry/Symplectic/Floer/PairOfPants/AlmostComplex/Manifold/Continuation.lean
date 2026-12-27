@@ -68,6 +68,8 @@ compactness of `M` is used.
   `pairOfPantsContinuationAlmostComplex_of_nonpos`, `pairOfPantsContinuationAlmostComplex_self`
   (in `TauCeti.SmoothTwoForm.Compatible`): comparison with the pair-of-pants structures of the
   inner and outer families.
+* `pairOfPantsContinuationAlmostComplex_max_min_of_forall_le`, in the same namespace: where every
+  `σ_q ≤ T`, the structure only depends on the neck positions clamped to `[0, T]`.
 * `pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex`,
   `pairOfPantsContinuationAlmostComplex_cylindricalEndLift`,
   `pairOfPantsContinuationAlmostComplex_positiveEndChart`,
@@ -194,6 +196,19 @@ theorem pairOfPantsContinuationAlmostComplex_of_nonpos {L : Puncture → ℝ} (h
     rw [almostComplexStructureAt_pairOfPantsContinuationAlmostComplex,
       almostComplexStructureAt_pairOfPantsAlmostComplex,
       Floer.pairOfPantsContinuationAlmostComplex_of_nonpos _ hL]
+
+/-- **On a truncation only the neck positions in `[0, T]` matter.** At a point where the signed
+longitudinal coordinate of every end is at most `T`, the structure does not change when every neck
+position is clamped to `[0, T]`. -/
+theorem pairOfPantsContinuationAlmostComplex_max_min_of_forall_le {T : ℝ}
+    {w : ThricePuncturedSphere} (h : ∀ q : Puncture, q.endSign * (q.endCoord w).re ≤ T)
+    (L : Puncture → ℝ) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun q ↦ max 0 (min (L q) T)) w =
+      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L w :=
+  SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
+    rw [almostComplexStructureAt_pairOfPantsContinuationAlmostComplex,
+      almostComplexStructureAt_pairOfPantsContinuationAlmostComplex,
+      Floer.pairOfPantsContinuationAlmostComplex_max_min_of_forall_le _ h]
 
 /-- If the inner and outer families agree, the structure is the pair-of-pants structure for every
 choice of neck positions. -/
