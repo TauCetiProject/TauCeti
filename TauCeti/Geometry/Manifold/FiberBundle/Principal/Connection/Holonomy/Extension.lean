@@ -38,12 +38,15 @@ Over a finite-dimensional base without boundary, `s` is `C^n` whenever `c` is, f
 when `c` is, since the connection need not be. Near any point `y₀`,
 transporting `y₀` along smooth paths gives a local section `σ`, smooth at the base point of `y₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`), and
-writing `y = σ(π y) · h(y)` with `h` smooth gives `s(y) = c(k₀ h(y))` for `y₀ = z₀ · k₀`. Being
-constant along horizontal lifts, whose velocities exhaust the horizontal vectors, a differentiable
-`s` has derivative zero on every horizontal vector
+writing `y = σ(π y) · h(y)` with `h` smooth gives `s(y) = c(k₀ h(y))` for `y₀ = z₀ · k₀`.
+
+Over an interior point of the base, every horizontal vector is the velocity of a horizontal
+lift. Since `s` is constant along these lifts, its derivative annihilates horizontal vectors
+wherever `s` is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`).
 
-For `v` in the Lie algebra fixed by the adjoint action of the holonomies, the choice
+For finite-dimensional boundaryless base and group models, let `v` in the Lie algebra be
+fixed by the adjoint action of the holonomies. The choice
 `c k = Ad(k⁻¹) v` gives the parallel section of the adjoint bundle with value `v` at `x₀` (in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy`).
 
@@ -61,9 +64,11 @@ Assume `c` is invariant under left multiplication by the based holonomies of `A`
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`: the horizontal
   extension is invariant under parallel transport along `C²` paths.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul`: equivariance.
-* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: smoothness.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: the
-  derivative vanishes on horizontal vectors over interior points of the base.
+* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: over a
+  finite-dimensional base without boundary, the extension is `C^n` if `c` is, for `n ≤ ∞`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: over
+  interior points of the base, the derivative annihilates horizontal vectors wherever the
+  extension is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero.
 
 ## References
 
@@ -247,9 +252,9 @@ variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
   [TopologicalSpace F] [ChartedSpace HF F]
 
-/-- **The horizontal extension of a `C^n` map is `C^n`**, for every `n ≤ ∞`: if `c` is `C^n` and
-invariant under left multiplication by the based holonomies of `A` at `x₀`, then its horizontal
-extension is `C^n` on the total space. -/
+/-- **The horizontal extension of a `C^n` map is `C^n`** over a finite-dimensional base without
+boundary. Assume `n ≤ ∞` and `c` is invariant under left multiplication by the based holonomies
+of `A` at `x₀`. -/
 theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ EB] {n : ℕ∞ω}
     (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
     ContMDiff (IB.prod IG) IF n (horizontalExtension A x₀ c) := by
@@ -293,9 +298,10 @@ theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ E
   exact hσu (h y)
 
 /-- Suppose `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
-Over an interior point of the base, the derivative of its horizontal extension vanishes on
-horizontal vectors. They are velocities of horizontal lifts along which the extension is
-constant. -/
+Over an interior point of the base, the derivative of the horizontal extension annihilates
+horizontal vectors wherever the extension is differentiable. Indeed, they are velocities of
+horizontal lifts along which the extension is constant. At points where the extension is
+not differentiable, `mfderiv` defaults to zero. -/
 theorem mfderiv_horizontalExtension_apply_eq_zero
     {x : ManifoldTotalSpace G P} (hx : IB.IsInteriorPoint (proj G P x))
     {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A x) :
