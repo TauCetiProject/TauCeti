@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.VectorValued.PrincipalParts.ChosenExponentConstruction.Scalar.Basic
-public import TauCeti.NumberTheory.ModularForms.LevelOne.E4Discriminant
+public import TauCeti.NumberTheory.ModularForms.LevelOne.E4.Discriminant
 
 /-!
 # The scalar kernel in weight twelve
