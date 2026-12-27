@@ -140,9 +140,8 @@ theorem gradedPullback_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) (τ : B' 
     (z : B ⊗[K] 𝔤) : gradedPullback hρ τ w (gradedPullback hρ σ v z) =
       gradedPullback hρ (τ.comp σ) (Units.map (τ : B' →* B'') v * w) z := by
   rw [gradedPullback_apply, gradedPullback_apply, gradedPullback_apply,
-    ExtendScalars.map_gradingAut hρ, ← gradingAut_mul_apply, mul_comm]
-  simp only [ExtendScalars.map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap,
-    ← LieHom.toLinearMap_comp, LieHom.comp_id]
+    ExtendScalars.map_gradingAut hρ, ← gradingAut_mul_apply, mul_comm, ExtendScalars.map_map,
+    LieHom.comp_id]
 
 /-- **Naturality of the graded pullback in the coefficients.** -/
 theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C'] [Algebra K C']
@@ -150,8 +149,8 @@ theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C
     (hg : g'.comp σ = τ.comp g) (v : B'ˣ) (z : B ⊗[K] 𝔤) :
     ExtendScalars.map g' LieHom.id (gradedPullback hρ σ v z) =
       gradedPullback hρ τ (Units.map (g' : B' →* C') v) (ExtendScalars.map g LieHom.id z) := by
-  rw [gradedPullback_apply, gradedPullback_apply, ExtendScalars.map_gradingAut hρ]
-  simp only [ExtendScalars.map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap, hg]
+  rw [gradedPullback_apply, gradedPullback_apply, ExtendScalars.map_gradingAut hρ,
+    ExtendScalars.map_map, ExtendScalars.map_map, hg]
 
 /-- The graded pullback preserves the extensions of scalars of a submodule that is stable under
 `ad ρ`, if the base ring contains `ℚ`. -/

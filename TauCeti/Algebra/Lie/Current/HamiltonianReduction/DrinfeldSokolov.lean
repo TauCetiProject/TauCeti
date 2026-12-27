@@ -22,9 +22,12 @@ of the space of connections `d + A dt` with the affine Poisson bracket by `𝔫(
 
 Every connection in the level set is carried by a unique gauge transformation from `𝔫((t))` to its
 Drinfeld–Sokolov normal form `d + (f + ∑ j, q_j(t) ⊗ p_j) dt`, for a basis `p` of `ker (ad e)`. The
-Laurent series `q_j` are the coordinates of the oper defined by the connection, and the algebra
-`TauCeti.LaurentCoordinateAlgebra ν K` of functions of the `q_j` is the topological algebra of
-functions on opers on the punctured disc. The main result
+Laurent series `q_j` are the coordinates of the oper defined by the connection. If `𝔤` is the Lie
+algebra of a group of adjoint type, the algebra `TauCeti.LaurentCoordinateAlgebra ν K` of functions
+of the `q_j` is the topological algebra of functions on the opers for this group on the trivial
+torsor over the punctured disc: its continuous characters are the isomorphism classes of these opers
+(`IsSl2Triple.operCharacterEquiv` in `TauCeti.Algebra.AlgebraicGroup.Oper.FunctionAlgebra`). This
+identification is not used in the proofs. The main result
 (`TauCeti.CurrentAlgebra.drinfeldSokolovEquiv`) is that restriction of functions to the slice
 `d + (f + ker (ad e)((t))) dt` is an isomorphism of topological algebras from the reduced algebra to
 the functions on opers. It transports the reduced Poisson bracket to a jointly continuous Poisson
@@ -171,7 +174,14 @@ private theorem projSlice_eq_self {a : S⸨X⸩ ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ 
 private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
     ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (projSlice W f a) =
       projSlice W f (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id a) := by
-  simp [projSlice, ExtendScalars.map_linearMapBaseChange]
+  -- A change of coefficients commutes with the extension of a linear map.
+  have h (P : 𝔤 →ₗ[K] 𝔤) (x : S⸨X⸩ ⊗[K] 𝔤) :
+      ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ x) =
+        P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id x) := by
+    have hid : ((LieHom.id : 𝔤 →ₗ⁅K⁆ 𝔤) : 𝔤 →ₗ[K] 𝔤) = LinearMap.id := by ext; simp
+    simpa only [ExtendScalars.map_apply, hid, LinearMap.rTensor_def] using
+      LinearMap.rTensor_baseChange (HahnSeries.mapAlgHom F) x P
+  simp [projSlice, h]
 
 end Projection
 

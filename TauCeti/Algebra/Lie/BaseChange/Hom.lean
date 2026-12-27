@@ -57,8 +57,7 @@ complex Lie algebra.
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
   coefficient algebras is compatible with the extensions of submodules.
-* `LieAlgebra.ExtendScalars.map_map` and `LieAlgebra.ExtendScalars.map_linearMapBaseChange`: these
-  extensions compose, and a change of coefficients commutes with extended linear maps.
+* `LieAlgebra.ExtendScalars.map_map`: these extensions compose.
 * `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
   `ad`-nilpotent elements, and so do scalar multiples.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
@@ -127,18 +126,7 @@ theorem LieAlgebra.ExtendScalars.map_map {R A B C L L' L'' : Type*} [CommRing R]
     [LieRing L'] [LieAlgebra R L'] [LieRing L''] [LieAlgebra R L''] (g' : B →ₐ[R] C)
     (f' : L' →ₗ⁅R⁆ L'') (g : A →ₐ[R] B) (f : L →ₗ⁅R⁆ L') (x : A ⊗[R] L) :
     map g' f' (map g f x) = map (g'.comp g) (f'.comp f) x := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a y => simp
-
-/-- A change of the coefficient algebra commutes with the extension of scalars of a linear map. -/
-theorem LieAlgebra.ExtendScalars.map_linearMapBaseChange {R A B L L' : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
-    [LieAlgebra R L'] (g : A →ₐ[R] B) (P : L →ₗ[R] L') (x : A ⊗[R] L) :
-    map g LieHom.id (P.baseChange A x) = P.baseChange B (map g LieHom.id x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a y => simp
+  simp only [map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap, ← LieHom.toLinearMap_comp]
 
 /-- If `x ∈ A ⊗ L` is `ad`-nilpotent, then so is every multiple of its image in `B ⊗ L` under a
 homomorphism `g : A → B` of coefficient algebras. -/

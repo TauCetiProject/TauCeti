@@ -1032,8 +1032,8 @@ variable {κ : Type*} (η : ∀ N, κ → LaurentSeries (Stage ι k N))
 
 /-- **Pullback of functions along a map of tuples.** A compatible family of `κ`-tuples of Laurent
 series with bounded poles over the stages of the `ι`-tuples is a map from the ind-affine space of
-`ι`-tuples to that of `κ`-tuples: its value at a tuple `q` with poles bounded by `N` is the image of `η N` under
-evaluation at `q`. This is the homomorphism `f ↦ f ∘ η` of coordinate algebras
+`ι`-tuples to that of `κ`-tuples: its value at a tuple `q` with poles bounded by `N` is the image of
+`η N` under evaluation at `q`. This is the homomorphism `f ↦ f ∘ η` of coordinate algebras
 (`TauCeti.LaurentCoordinateAlgebra.eval_pullback`). For a map of tuples which is defined over every
 `k`-algebra and natural, one takes as `η N` its value at the generic tuple. For finite `κ` the
 hypothesis `hb` holds by `TauCeti.LaurentCoordinateAlgebra.exists_isPoleBound`. -/

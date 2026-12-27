@@ -35,7 +35,8 @@ algebra this is the gauge action `Derivation.matrixGauge` of the unipotent matri
 The operators `(A, c) ↦ (⁅x, A⁆ - c • D x, 0)` form a representation of `L` on `L × K`
 (`LieDerivation.gaugeRepresentation`), which records the infinitesimal gauge action as a linear one,
 and its exponential carries `(A, 1)` to `(D.expGauge x A, 1)`. So `exp (-x)` inverts the gauge
-transformation by `exp x`, and the gauge transformations by commuting exponentials compose.
+transformation by `exp x`, and the gauge transformations by the exponentials of commuting
+`ad`-nilpotent elements compose.
 
 ## Main definitions
 
@@ -50,7 +51,8 @@ transformation by `exp x`, and the gauge transformations by commuting exponentia
   `LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero`, at any length that kills `⁅x, A⁆ - D x`.
 * `LieDerivation.expGauge_neg_expGauge` and `LieDerivation.expGauge_expGauge_neg`: `exp (-x)`
   inverts the gauge transformation by `exp x`.
-* `LieDerivation.expGauge_add_of_lie_eq_zero`: the exponentials of commuting elements compose.
+* `LieDerivation.expGauge_add_of_lie_eq_zero`: the gauge transformations by the exponentials of
+  commuting `ad`-nilpotent elements compose.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
 * `LinearMap.map_expGauge_add`: affine maps intertwining gauge transformations.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
@@ -264,8 +266,8 @@ theorem expGauge_neg_expGauge (x A : L) : D.expGauge (-x) (D.expGauge x A) = A :
 theorem expGauge_expGauge_neg (x A : L) : D.expGauge x (D.expGauge (-x) A) = A := by
   simpa using D.expGauge_neg_expGauge (-x) A
 
-/-- **Gauge transformations by commuting exponentials compose**: if `x` and `y` commute, then
-`exp (x + y)` acts on connections as `exp x` after `exp y`. -/
+/-- **Gauge transformations by commuting exponentials compose**: if `x` and `y` are `ad`-nilpotent
+and commute, then `exp (x + y)` acts on connections as `exp x` after `exp y`. -/
 theorem expGauge_add_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0)
     (hx : IsNilpotent (LieAlgebra.ad K L x)) (hy : IsNilpotent (LieAlgebra.ad K L y)) (A : L) :
     D.expGauge (x + y) A = D.expGauge x (D.expGauge y A) := by

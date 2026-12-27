@@ -13,18 +13,18 @@ import TauCeti.LinearAlgebra.PolynomialFamily
 # Gauge invariant functions on the level sets of the moment map
 
 Let `κ` be an invariant symmetric form on a Lie algebra `L` over a commutative ring `K`, and let `𝔫`
-be a Lie subalgebra. The Hamiltonian reduction of the space of connections `d + A dt` by `𝔫((t))` consists of
-the classes of the functions in the normalizer of the ideal `I` of a level set of the moment map
-(`TauCeti.CurrentAlgebra.levelIdeal`). This file describes both `I` and its normalizer through the
-values of functions at connections.
+be a Lie subalgebra. The Hamiltonian reduction of the space of connections `d + A dt` by `𝔫((t))`
+consists of the classes of the functions in the normalizer of the ideal `I` of a level set of the
+moment map (`TauCeti.CurrentAlgebra.levelIdeal`). This file describes both `I` and its normalizer
+through the values of functions at connections.
 
 * If `K` is an infinite field and `κ` identifies `L` with its dual, which forces `L` to be
-  finite-dimensional, then `I` consists of all functions which vanish at the connections in the level set
-  (`TauCeti.CurrentAlgebra.mem_levelIdeal_iff_forall_evalConnection_eq_zero`). A linear projection
-  of `L` onto `𝔫` gives a retraction of the space of connections onto the level set, and pullback
-  along the retraction is the identity modulo `I`. Hence the normalizer consists of the functions
-  which are invariant on the level set under the infinitesimal gauge transformations by `𝔫((t))`
-  (`TauCeti.CurrentAlgebra.mem_normalizer_levelIdeal_iff_forall_evalFirstOrder`).
+  finite-dimensional, then `I` consists of all functions which vanish at the connections in the
+  level set (`TauCeti.CurrentAlgebra.mem_levelIdeal_iff_forall_evalConnection_eq_zero`). A linear
+  projection of `L` onto `𝔫` gives a retraction of the space of connections onto the level set, and
+  pullback along the retraction is the identity modulo `I`. Hence the normalizer consists of the
+  functions which are invariant on the level set under the infinitesimal gauge transformations by
+  `𝔫((t))` (`TauCeti.CurrentAlgebra.mem_normalizer_levelIdeal_iff_forall_evalFirstOrder`).
 * If `K` is a `ℚ`-algebra, and for a coisotropic ideal `I`, the functions in the normalizer are also
   invariant on the level set under the gauge transformations by the exponentials of the
   `ad`-nilpotent `x ∈ 𝔫((t))`
@@ -39,8 +39,8 @@ values of functions at connections.
 * `TauCeti.CurrentAlgebra.mem_normalizer_levelIdeal_iff_forall_evalFirstOrder`: the normalizer
   consists of the functions which are invariant on the level set under the infinitesimal gauge
   transformations by `𝔫((t))`.
-* `TauCeti.CurrentAlgebra.expGauge_mem_levelSet`: gauge transformations preserve a level set with
-  coisotropic ideal.
+* `TauCeti.CurrentAlgebra.expGauge_mem_levelSet`: the gauge transformations by the exponentials of
+  the elements of `𝔫((t))` preserve a level set with coisotropic ideal.
 * `TauCeti.CurrentAlgebra.evalConnection_expGauge_of_mem_normalizer`: functions in the normalizer
   are invariant on a level set with coisotropic ideal under the gauge transformations by the
   exponentials of the elements of `𝔫((t))`.

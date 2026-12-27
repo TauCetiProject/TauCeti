@@ -94,9 +94,10 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
 * `IsSl2Triple.sliceConnection_normalFormCoordinates`, `IsSl2Triple.normalFormCoordinates_expGauge`
-  and `IsSl2Triple.normalFormCoordinates_map`: the coordinates determine the normal form, are
-  invariant under the gauge transformations by the exponentials of the elements of weight at least
-  `2`, and are natural in the differential algebra.
+  and `IsSl2Triple.normalFormCoordinates_map`: the coordinates of a connection `δ + a`, where
+  `a - f` has nonnegative weight, determine the normal form, are invariant under the gauge
+  transformations by the exponentials of the elements of weight at least `2`, and are natural in the
+  differential algebra.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -154,8 +155,8 @@ theorem sliceConnection_sub_mem_baseChange {P : Submodule K 𝔤} (f : 𝔤) {p 
   rw [sliceConnection_def, add_sub_cancel_left]
   exact sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (hp j)
 
-/-- For a basis `p` of a submodule, the coefficients `q j` are determined by the element
-`f + ∑ j, q j ⊗ p j`. -/
+/-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
+determined by the element `f + ∑ j, q j ⊗ p j`. -/
 theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K 𝔤} (f : 𝔤)
     (p : Module.Basis ν K P) : Function.Injective
       fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := fun q q' h ↦ by
@@ -528,9 +529,8 @@ private theorem map_normalForm_eq_expGauge (t : IsSl2Triple h e f) (g : B →ₐ
       (Lie.Derivation.ofDerivation 𝔤 δ').expGauge
         (ExtendScalars.map g LieHom.id (t.normalFormGauge δ a))
         (ExtendScalars.map g LieHom.id a) := by
-  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  exact map_expGauge_of_mem_baseChange hM hN zero_lt_two g hg
-    (t.normalFormGauge_mem_layer_two δ a) a
+  exact Derivation.map_expGauge_of_isNilpotent g hg
+    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a)) a
 
 /-- **Naturality of the gauge element.** A map `g : B → B'` of differential algebras carries the
 gauge element of `a` to the gauge element of the image of `a`. -/
@@ -625,7 +625,8 @@ theorem normalFormCoordinates_expGauge (t : IsSl2Triple h e f) (δ : Derivation 
       (mt (expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
         t.f_mem_ofEigenspaceAd_layer_neg_two δ hx).1 ha)]
 
-/-- The Drinfeld–Sokolov coordinates are natural in the differential algebra. -/
+/-- For a connection `δ + a`, where `a - f` has nonnegative weight, the Drinfeld–Sokolov coordinates
+are natural in the differential algebra. -/
 theorem normalFormCoordinates_map (t : IsSl2Triple h e f) (p : Module.Basis ν K (ad K 𝔤 e).ker)
     (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
