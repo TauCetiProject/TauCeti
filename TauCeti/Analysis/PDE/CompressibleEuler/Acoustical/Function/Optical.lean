@@ -70,13 +70,6 @@ namespace TauCeti.CompressibleEuler
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {k : ℕ∞ω} {F : ℝ × E → ℝ × E} {U : Opens (ℝ × E)} {u : ℝ × E → ℝ}
 
-/-- The differential on the manifold `U` of the restriction of `u` is the derivative of `u` within
-`U`, applied to the components of the tangent vector. -/
-private theorem mvfderiv_restrict_apply (p : U) (w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p) :
-    mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (fun q : U ↦ u q) p w =
-      fderivWithin ℝ u U p (openTangentSpaceModelSpaceEquiv p w) := by
-  rw [fderivWithin_of_isOpen U.isOpen p.property, mvfderiv_comp_subtypeVal_prod_apply]
-
 namespace Acoustical
 
 variable [CompleteSpace E]
@@ -110,7 +103,7 @@ theorem fst_sub_fst_of_isMIntegralCurveOn_nullGeneratorField {γ : ℝ → U}
     have h := hasDerivWithinAt_comp_curve (g := fun q : U ↦ q.val.1)
       ((contMDiff_comp_subtypeVal_prod_iff.mpr (contDiff_fst (n := 1)).contDiffOn).mdifferentiable
         one_ne_zero (γ t)) (hγ t ht)
-    rw [mvfderiv_restrict_apply (u := Prod.fst),
+    rw [mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin (f := Prod.fst),
       openTangentSpaceModelSpaceEquiv_nullGeneratorField,
       fderivWithin_of_isOpen U.isOpen (γ t).property, fderiv_fst, ContinuousLinearMap.coe_fst',
       nullGenerator_fst] at h
@@ -133,7 +126,8 @@ theorem eq_of_isMIntegralCurveOn_nullGeneratorField [CompleteSpace E]
   have h := hasDerivWithinAt_comp_curve (g := fun q : U ↦ u q)
     ((contMDiff_comp_subtypeVal_prod_iff.mpr hu.contDiffOn).mdifferentiable one_ne_zero (γ t))
     (hγ t ht)
-  rwa [mvfderiv_restrict_apply, openTangentSpaceModelSpaceEquiv_nullGeneratorField,
+  rwa [mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin,
+    openTangentSpaceModelSpaceEquiv_nullGeneratorField,
     hu.fderivWithin_apply_nullGenerator_eq_zero (γ t).property] at h
 
 variable [FiniteDimensional ℝ E] (hu : IsAcousticalFunction F U u)
@@ -149,12 +143,10 @@ theorem neg_gradient_eq_smul_nullGeneratorField (p : U) :
       (mu F U u p)⁻¹ • nullGeneratorField F U u p := by
   rw [neg_eq_iff_eq_neg, eq_comm, ContMDiffNondegenerateMetric.eq_gradient_iff]
   intro w
-  rw [LorentzianMetric.val_apply, euclideanAcousticalMetric_apply, mvfderiv_restrict_apply, map_neg,
-    map_smul, openTangentSpaceModelSpaceEquiv_nullGeneratorField, map_neg, map_smul,
-    LinearMap.neg_apply, LinearMap.smul_apply, hu.acousticalForm_nullGenerator p.property,
-    smul_eq_mul, neg_mul, mul_neg, neg_neg,
-    inv_mul_cancel_left₀
-      (mu_ne_zero (hu.fderivWithin_comp_inr_ne_zero p p.property) (hF₀ p p.property))]
+  have hm := mu_ne_zero (hu.fderivWithin_comp_inr_ne_zero p p.property) (hF₀ p p.property)
+  rw [LorentzianMetric.val_apply, euclideanAcousticalMetric_apply,
+    mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin]
+  simp [hu.acousticalForm_nullGenerator p.property, hm]
 
 /-- The null generator is `L = μ (-grad u)`. -/
 theorem nullGeneratorField_eq_smul_neg_gradient (p : U) :
@@ -176,11 +168,9 @@ theorem isNull_nullGeneratorField (p : U) :
 theorem isFutureCausal_nullGeneratorField (p : U) :
     (euclideanAcousticalTimeOrientation hF hF₀).IsFutureCausal (nullGeneratorField F U u p) := by
   rw [isFutureCausal_euclideanAcousticalTimeOrientation_iff,
-    openTangentSpaceModelSpaceEquiv_nullGeneratorField, nullGenerator_fst, nullGenerator_snd,
-    one_smul, sub_sub_cancel_left, norm_neg, norm_smul,
-    norm_normal (hu.fderivWithin_comp_inr_ne_zero p p.property), mul_one, mul_one,
-    Real.norm_eq_abs, sq_abs]
-  exact ⟨one_pos, le_rfl⟩
+    openTangentSpaceModelSpaceEquiv_nullGeneratorField]
+  simp [nullGenerator_snd, norm_smul,
+    norm_normal (hu.fderivWithin_comp_inr_ne_zero p p.property)]
 
 /-- **Acoustical functions are optical functions.** An acoustical function on an open set `U` of a
 sound-cone field `F = (c, v)` with `c ≠ 0`, of any class `C^k`, is an optical function of its
@@ -192,7 +182,8 @@ theorem isOpticalFunctionOn :
   mvfderiv_ne_zero p _ h := hu.fderivWithin_comp_inr_ne_zero p p.property <| by
     ext x
     have := congr($h ((openTangentSpaceModelSpaceEquiv p).symm (0, x)))
-    rwa [mvfderiv_restrict_apply, ContinuousLinearEquiv.apply_symm_apply] at this
+    rwa [mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin,
+      ContinuousLinearEquiv.apply_symm_apply] at this
   eikonal p _ := by
     have h := (isNull_iff.mp (hu.isNull_nullGeneratorField hF hF₀ p)).1
     rw [ContinuousLinearMap.toBilinForm_apply] at h

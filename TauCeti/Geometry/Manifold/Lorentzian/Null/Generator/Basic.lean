@@ -272,6 +272,15 @@ theorem alongMap_neg_gradient_eq_zero (hu : g.IsOpticalFunctionOn u U)
 
 variable {γ : ℝ → M} {s : Set ℝ}
 
+/-- The null normal `-grad u` of an optical function `u` of class `C²` for a `C¹` metric is `C¹`. -/
+private theorem contMDiffAt_neg_gradient (hu : g.IsOpticalFunctionOn u U) (hk : 1 ≤ k)
+    (hu2 : ContMDiffOn I 𝓘(ℝ) 2 u U) {x : M} (hx : x ∈ U) :
+    ContMDiffAt I I.tangent 1 (T% fun x ↦ -g.gradient u x) x := by
+  have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) (-u) x := by
+    rw [one_add_one_eq_two]
+    exact (hu2.contMDiffAt (hu.isOpen.mem_nhds hx)).neg
+  simpa only [gradient_neg] using g.contMDiffAt_gradient hk h2
+
 /-- **Null generators of the levels of an optical function.** For an optical function `u` of class
 `C²` for a `C¹` nondegenerate metric, the integral curves of `-grad u` in the domain of `u`, on
 parameter sets with unique derivatives, are geodesics. -/
@@ -280,12 +289,9 @@ theorem isGeodesicOn_of_isMIntegralCurveOn (hu : g.IsOpticalFunctionOn u U)
     (hγ : IsMIntegralCurveOn γ (fun x ↦ -g.gradient u x) s) (hs : UniqueDiffOn ℝ s)
     (hγU : MapsTo γ s U) : cov.IsGeodesicOn γ s := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-  refine CovariantDerivative.isGeodesicOn_of_isMIntegralCurveOn hγ hs (fun t ht ↦ ?_)
+  refine CovariantDerivative.isGeodesicOn_of_isMIntegralCurveOn hγ hs
+    (fun t ht ↦ hu.contMDiffAt_neg_gradient hk hu2 (hγU ht))
     fun t ht ↦ hu.cov_neg_gradient_eq_zero hcov hk hu2 (hγU ht)
-  have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) (-u) (γ t) := by
-    rw [one_add_one_eq_two]
-    exact (hu2.contMDiffAt (hu.isOpen.mem_nhds (hγU ht))).neg
-  simpa only [gradient_neg] using g.contMDiffAt_gradient hk h2
 
 /-- **Null generators with an arbitrary parameter.** For an optical function `u` of class `C²` for a
 `C¹` nondegenerate metric and a `C¹` function `f` without zeros on the domain of `u`, the integral
@@ -297,11 +303,8 @@ theorem isPregeodesicOn_of_isMIntegralCurveOn_smul (hu : g.IsOpticalFunctionOn u
     (hγ : IsMIntegralCurveOn γ (fun x ↦ f x • -g.gradient u x) s) (hs : UniqueDiffOn ℝ s)
     (hγU : MapsTo γ s U) : cov.IsPregeodesicOn γ s := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-  have hN (t : ℝ) (ht : t ∈ s) : ContMDiffAt I I.tangent 1 (T% fun x ↦ -g.gradient u x) (γ t) := by
-    have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) (-u) (γ t) := by
-      rw [one_add_one_eq_two]
-      exact (hu2.contMDiffAt (hu.isOpen.mem_nhds (hγU ht))).neg
-    simpa only [gradient_neg] using g.contMDiffAt_gradient hk h2
+  have hN (t : ℝ) (ht : t ∈ s) : ContMDiffAt I I.tangent 1 (T% fun x ↦ -g.gradient u x) (γ t) :=
+    hu.contMDiffAt_neg_gradient hk hu2 (hγU ht)
   have hf1 (t : ℝ) (ht : t ∈ s) : ContMDiffAt I 𝓘(ℝ) 1 f (γ t) :=
     hf.contMDiffAt (hu.isOpen.mem_nhds (hγU ht))
   refine CovariantDerivative.isPregeodesicOn_of_isMIntegralCurveOn hγ hs

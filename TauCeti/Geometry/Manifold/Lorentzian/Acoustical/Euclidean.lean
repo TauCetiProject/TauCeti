@@ -35,6 +35,9 @@ constant field is `TauCeti.Manifold.uniformAcousticalMetric`, which is flat.
 
 ## Main results
 
+* `TauCeti.Manifold.euclideanAcousticalMetric_def` and
+  `TauCeti.Manifold.euclideanAcousticalTimeOrientation_def`: they are the acoustical metric over the
+  Euclidean metric and its time orientation.
 * `TauCeti.Manifold.euclideanAcousticalMetric_apply`: the values of the metric.
 * `TauCeti.Manifold.isFutureCausal_euclideanAcousticalTimeOrientation_iff` and
   `TauCeti.Manifold.isFutureTimelike_euclideanAcousticalTimeOrientation_iff`: the future sound cone.
@@ -57,12 +60,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {k : ℕ�
   {F : ℝ × E → ℝ × E} {U : Opens (ℝ × E)}
 
 /-- The sound speed of a `C^k` sound-cone field is `C^k`. -/
-private theorem contMDiffOn_fst_soundConeField (hF : ContDiffOn ℝ k F U) :
+theorem contMDiffOn_fst_soundConeField (hF : ContDiffOn ℝ k F U) :
     ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) k (fun p ↦ (F p).1) U :=
   contMDiffOn_prod_modelWithCornersSelf_iff.mpr hF.fst.contMDiffOn
 
 /-- The velocity of a `C^k` sound-cone field is a `C^k` time-dependent vector field. -/
-private theorem contMDiffOn_snd_soundConeField (hF : ContDiffOn ℝ k F U) :
+theorem contMDiffOn_snd_soundConeField (hF : ContDiffOn ℝ k F U) :
     ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E).tangent k
       (fun p : ℝ × E ↦ TotalSpace.mk' E (E := TangentSpace 𝓘(ℝ, E)) p.2
         ((NormedSpace.fromTangentSpace p.2).symm (F (p.1, p.2)).2)) U := fun _ hp ↦
@@ -84,6 +87,26 @@ def euclideanAcousticalTimeOrientation : (euclideanAcousticalMetric hF hF₀).Ti
   ((riemannianMetricVectorSpace E).ofLE le_top).acousticalTimeOrientation (c := fun p ↦ (F p).1)
     (v := fun t x ↦ (NormedSpace.fromTangentSpace x).symm (F (t, x)).2)
     (contMDiffOn_fst_soundConeField hF) (contMDiffOn_snd_soundConeField hF) hF₀
+
+/-- The acoustical metric of a sound-cone field `F = (c, v)` is the acoustical metric over the
+Euclidean metric of `E`, for the sound speed `c` and the velocity `v`. -/
+theorem euclideanAcousticalMetric_def :
+    euclideanAcousticalMetric hF hF₀ =
+      ((riemannianMetricVectorSpace E).ofLE le_top).acousticalMetric (c := fun p ↦ (F p).1)
+        (v := fun t x ↦ (NormedSpace.fromTangentSpace x).symm (F (t, x)).2)
+        (contMDiffOn_fst_soundConeField hF) (contMDiffOn_snd_soundConeField hF) hF₀ :=
+  (rfl)
+
+/-- The time orientation of the acoustical metric of a sound-cone field is that of the acoustical
+metric over the Euclidean metric of `E`, transported along `euclideanAcousticalMetric_def`. -/
+theorem euclideanAcousticalTimeOrientation_def :
+    euclideanAcousticalTimeOrientation hF hF₀ =
+      (euclideanAcousticalMetric_def hF hF₀).symm ▸
+        ((riemannianMetricVectorSpace E).ofLE le_top).acousticalTimeOrientation
+          (c := fun p ↦ (F p).1)
+          (v := fun t x ↦ (NormedSpace.fromTangentSpace x).symm (F (t, x)).2)
+          (contMDiffOn_fst_soundConeField hF) (contMDiffOn_snd_soundConeField hF) hF₀ :=
+  (rfl)
 
 /-- The acoustical metric of `F = (c, v)` pairs `(a, X)` and `(b, Y)` to
 `-c² a b + ⟪X - a v, Y - b v⟫`. -/

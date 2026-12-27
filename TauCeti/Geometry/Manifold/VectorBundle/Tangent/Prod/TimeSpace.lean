@@ -33,7 +33,8 @@ first component is a scalar and not a tangent vector of `𝕜`.
 * `TauCeti.Manifold.tangentSpaceTimeProdEquiv_mfderiv_prodMap_id`: the differential of `id × φ`
   keeps the time component.
 * `TauCeti.Manifold.mfderiv_comp_subtypeVal_prod_apply`,
-  `TauCeti.Manifold.mvfderiv_comp_subtypeVal_prod_apply` and
+  `TauCeti.Manifold.mvfderiv_comp_subtypeVal_prod_apply`,
+  `TauCeti.Manifold.mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin` and
   `TauCeti.Manifold.isInvertible_mfderiv_comp_subtypeVal_prod`: the differential of the restriction
   to an open subset of a map defined on `𝕜 × E`.
 * `TauCeti.Manifold.contMDiff_comp_subtypeVal_prod_iff`: the restriction of a map to an open subset
@@ -170,6 +171,14 @@ theorem mvfderiv_comp_subtypeVal_prod_apply {U : Opens (𝕜 × E)} {p : U} {f :
       fderiv 𝕜 f p (openTangentSpaceModelSpaceEquiv p w) := by
   rw [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_comp_subtypeVal_prod_apply]
   exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- The differential of the restriction of a vector-valued function `f : 𝕜 × E → F` to an open
+subset `U` is the derivative of `f` within `U`, applied to the components of the tangent vector. -/
+theorem mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin {U : Opens (𝕜 × E)} {p : U}
+    {f : 𝕜 × E → F} (w : TangentSpace (𝓘(𝕜).prod 𝓘(𝕜, E)) p) :
+    mvfderiv (𝓘(𝕜).prod 𝓘(𝕜, E)) (fun p : U ↦ f p) p w =
+      fderivWithin 𝕜 f U p (openTangentSpaceModelSpaceEquiv p w) := by
+  rw [fderivWithin_of_isOpen U.isOpen p.property, mvfderiv_comp_subtypeVal_prod_apply]
 
 /-- The restriction of `f : 𝕜 × E → F` to an open subset `U` is `C^n` on the manifold `U`, for the
 product of the models of `𝕜` and `E`, exactly when `f` is `C^n` on `U`. -/
