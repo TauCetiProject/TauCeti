@@ -56,6 +56,8 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
   `CategoryTheory.Mat_.isoOfEquiv_symm`: monomial isomorphisms over the identity, a composite and
   an inverse equivalence.
+* `CategoryTheory.Mat_.isIso_iff_of_equiv`: invertibility of a matrix does not change under
+  reindexing and isomorphisms of the summands.
 * `CategoryTheory.Functor.mapMatrix`: the entrywise action of an additive functor on matrices, for
   categories with independent morphism universes.
 * `CategoryTheory.Functor.liftToBiproducts`: the extension of an additive functor to matrices.
@@ -319,6 +321,17 @@ theorem comp_isoOfEquiv_inv_apply (e : M.ι ≃ N.ι) (φ : ∀ i, M.X i ≅ N.X
   · intro j _ hj
     simp [isoOfEquiv_inv_apply, Ne.symm hj]
   · simp
+
+/-- Two matrices whose entries agree up to reindexing and isomorphisms of the summands are both
+invertible or both not invertible. -/
+theorem isIso_iff_of_equiv {M' N' : Mat_ C} (e : M.ι ≃ M'.ι) (e' : N.ι ≃ N'.ι)
+    (φ : ∀ i, M.X i ≅ M'.X (e i)) (ψ : ∀ j, N.X j ≅ N'.X (e' j)) {f : M ⟶ N} {g : M' ⟶ N'}
+    (h : ∀ i j, f i j ≫ (ψ j).hom = (φ i).hom ≫ g (e i) (e' j)) : IsIso f ↔ IsIso g := by
+  have H : f = (isoOfEquiv e φ).hom ≫ g ≫ (isoOfEquiv e' ψ).inv := by
+    ext i j
+    rw [isoOfEquiv_hom_comp_apply, comp_isoOfEquiv_inv_apply, ← Category.assoc, ← h,
+      Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [H, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- The monomial isomorphism over the identity equivalence with identity entries is the identity
 isomorphism. -/

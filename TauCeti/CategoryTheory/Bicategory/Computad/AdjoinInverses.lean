@@ -50,6 +50,9 @@ inverting matrices such as `E F 1_λ ⟶ F E 1_λ ⊕ 1_λ ⊕ ⋯ ⊕ 1_λ`.
   pseudofunctor to the `2`-category with inverses adjoined restricts to it, and sends the new
   generators to the entries of the inverse matrices.
 
+* `TauCeti.TwoComputad.Presented.quotientFunctor_comp_adjoinInversesFunctor_comp_presentedLift`:
+  the analogous restriction statement for a target bicategory which need not be strict.
+
 ## References
 
 * Raphaël Rouquier, *2-Kac–Moody algebras*, arXiv:0812.5023, §2 and §4.1.3.
@@ -512,6 +515,32 @@ theorem adjoinInversesFunctor_comp_strictPresentedLift [Bicategory.Strict C]
       (Interpretation.strictPresentedLift_map₂_quotientFunctor_map₂ h _).trans <|
         (I.linearLift_map₂_inclusion_map₂ R (LinearFree.cell R α)).trans
           (Interpretation.strictPresentedLift_map₂_quotientFunctor_map₂ _ _).symm
+
+variable {M rels} in
+/-- The pseudofunctor to an arbitrary locally linear bicategory induced by an interpretation
+satisfying the relations with inverses adjoined restricts to the one induced by the restricted
+interpretation. -/
+theorem quotientFunctor_comp_adjoinInversesFunctor_comp_presentedLift
+    {I : (adjoinInverses M).Interpretation C} (h : I.Satisfies (adjoinInversesRelations M rels)) :
+    ((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).toPseudofunctor.comp
+      (Interpretation.presentedLift h) = I.restrict.linearLift R := by
+  refine Pseudofunctor.hext (PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
+    fun η ↦ heq_of_eq ?_) (fun a ↦ ?_) fun f g ↦ ?_
+  · exact (congrArg (Interpretation.presentedLift h).map₂
+      (adjoinInversesFunctor_map₂_quotientFunctor_map₂ M rels η)).trans <|
+        (TwoIdeal.lift_map₂ _ _ (I.satisfies_iff_span_le.1 h) _).trans
+          (I.linearLift_map₂_inclusion_map₂ R η)
+  -- The lift to the quotient by a 2-ideal, and the linear extension of the lift of an
+  -- interpretation, keep the comparisons, so in both cases these are those of `I`.
+  · have h₁ : (Interpretation.presentedLift h).mapId
+        (((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).obj a) =
+          (I.restrict.linearLift R).mapId a := rfl
+    exact (StrictPseudofunctor.comp_mapId_heq _ _ a).trans (heq_of_eq h₁)
+  · have h₁ : (Interpretation.presentedLift h).mapComp
+        (((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).map f)
+        (((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).map g) =
+          (I.restrict.linearLift R).mapComp f g := rfl
+    exact (StrictPseudofunctor.comp_mapComp_heq _ _ f g).trans (heq_of_eq h₁)
 
 end Presented
 

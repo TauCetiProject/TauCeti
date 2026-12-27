@@ -30,7 +30,9 @@ faithful strict 2-functor with right inverses on objects and `1`-morphisms, whos
 are two-sided.
 
 Whiskering, the unitors and the associator are preserved up to the equality transports
-supplied by strictness, also expressed as heterogeneous equalities.
+supplied by strictness, also expressed as heterogeneous equalities. In the same sense,
+precomposing a pseudofunctor with a strict 2-functor does not change its comparison isomorphisms
+(`comp_mapId_heq`, `comp_mapComp_heq`).
 
 A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
 isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
@@ -124,6 +126,27 @@ theorem section_comp_eq_comp_retraction
     _ = G.comp i₂ := by rw [id_comp]
 
 open Bicategory
+
+private theorem map₂Iso_eqToIso_trans_heq (G : B ⥤ᵖ C) {a b : B} {f g : a ⟶ b} (h : f = g)
+    {l : G.obj a ⟶ G.obj b} (i : G.map g ≅ l) : HEq (G.map₂Iso (eqToIso h) ≪≫ i) i := by
+  subst h
+  exact heq_of_eq (Iso.ext ((congrArg (· ≫ i.hom) (G.map₂_id f)).trans (Category.id_comp _)))
+
+/-- The unit comparisons of a pseudofunctor `G` precomposed with a strict 2-functor `F` are those of
+`G`, up to the equality `F.map (𝟙 a) = 𝟙 (F.obj a)`. -/
+theorem comp_mapId_heq {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : StrictPseudofunctor B C)
+    (G : C ⥤ᵖ D) (a : B) :
+    HEq ((F.toPseudofunctor.comp G).mapId a) (G.mapId (F.obj a)) :=
+  (heq_of_eq (congrArg (fun j ↦ G.map₂Iso j ≪≫ G.mapId (F.obj a))
+    (F.mapId_eq_eqToIso a))).trans (map₂Iso_eqToIso_trans_heq G _ _)
+
+/-- The composition comparisons of a pseudofunctor `G` precomposed with a strict 2-functor `F` are
+those of `G`, up to the equality `F.map (f ≫ g) = F.map f ≫ F.map g`. -/
+theorem comp_mapComp_heq {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : StrictPseudofunctor B C)
+    (G : C ⥤ᵖ D) {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    HEq ((F.toPseudofunctor.comp G).mapComp f g) (G.mapComp (F.map f) (F.map g)) :=
+  (heq_of_eq (congrArg (fun j ↦ G.map₂Iso j ≪≫ G.mapComp (F.map f) (F.map g))
+    (F.mapComp_eq_eqToIso f g))).trans (map₂Iso_eqToIso_trans_heq G _ _)
 
 /-- A strict 2-functor preserves left whiskering up to heterogeneous equality. -/
 theorem map₂_whisker_left_heq (F : StrictPseudofunctor B C) {a b c : B}
