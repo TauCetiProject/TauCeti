@@ -234,14 +234,32 @@ section MapAlg
 
 variable {k B B' : Type*} [CommSemiring k] [CommRing B] [CommRing B'] [Algebra k B] [Algebra k B']
 
+/-- Universal property of `NodeAlgebra B q` for homomorphisms of algebras over a ring `k` below
+`B`: a `k`-algebra map `φ : B →ₐ[k] C` and elements `x, y : C` with `x * y = φ q` determine a
+`k`-algebra homomorphism `NodeAlgebra B q →ₐ[k] C`. -/
+def liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C] {q : B} (φ : B →ₐ[k] C) (x y : C)
+    (hxy : x * y = φ q) : NodeAlgebra B q →ₐ[k] C where
+  toRingHom := liftRingHom φ.toRingHom x y hxy
+  commutes' r := by simp [IsScalarTower.algebraMap_apply k B (NodeAlgebra B q)]
+
+/-- `liftAlgHom` restricts on scalars to the given coefficient homomorphism. -/
+@[simp] lemma liftAlgHom_algebraMap {C : Type*} [CommSemiring C] [Algebra k C] {q : B}
+    (φ : B →ₐ[k] C) (x y : C) (hxy : x * y = φ q) (b : B) :
+    liftAlgHom φ x y hxy (algebraMap B (NodeAlgebra B q) b) = φ b :=
+  liftRingHom_algebraMap φ.toRingHom x y hxy b
+
+/-- `liftAlgHom` sends each coordinate to the corresponding chosen element. -/
+@[simp] lemma liftAlgHom_coord {C : Type*} [CommSemiring C] [Algebra k C] {q : B}
+    (φ : B →ₐ[k] C) (x y : C) (hxy : x * y = φ q) (i : Fin 2) :
+    liftAlgHom φ x y hxy (coord q i) = ![x, y] i :=
+  liftRingHom_coord φ.toRingHom x y hxy i
+
 /-- Functorial `k`-algebra homomorphism `NodeAlgebra B q →ₐ[k] NodeAlgebra B' q'` along a
 `k`-algebra homomorphism `φ : B →ₐ[k] B'` sending `q` to `q'`. -/
 def mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
-    NodeAlgebra B q →ₐ[k] NodeAlgebra B' q' where
-  toRingHom := mapRingHom φ.toRingHom hq
-  commutes' r := by
-    simp [IsScalarTower.algebraMap_apply k B (NodeAlgebra B q),
-      IsScalarTower.algebraMap_apply k B' (NodeAlgebra B' q')]
+    NodeAlgebra B q →ₐ[k] NodeAlgebra B' q' :=
+  liftAlgHom ((IsScalarTower.toAlgHom k B' (NodeAlgebra B' q')).comp φ) (coord q' 0) (coord q' 1)
+    (by simp [hq])
 
 @[simp] lemma toRingHom_mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
     (mapAlgHom φ hq : NodeAlgebra B q →+* NodeAlgebra B' q') =
