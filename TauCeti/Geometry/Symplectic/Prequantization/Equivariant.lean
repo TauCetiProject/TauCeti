@@ -62,7 +62,8 @@ character `g • v = g⁻¹ v`. The present file works directly with the trivial
 
 * `TauCeti.contMDiff_circleEquivariantFunction_iff`: `s♯` is `C^n` exactly when `s` is.
 * `TauCeti.circleEquivariantFunction_horizontalLift_eq_iff`: `s♯` takes equal values at the ends
-  of a horizontal lift exactly when `s` is transported along the path.
+  of the horizontal lift of a `C¹` path through a point over its start exactly when `s` is
+  transported along that path.
 * `TauCeti.mvfderiv_circleEquivariantFunction`: `ds♯ = z (∇ s + i a s)`.
 * `TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`: `V_ξ s♯ = c i s♯`,
   and `V s♯ = i s♯` for the generator of `t ↦ exp (i t)`.

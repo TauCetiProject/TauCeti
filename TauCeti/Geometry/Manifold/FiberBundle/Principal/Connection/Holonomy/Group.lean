@@ -21,7 +21,7 @@ null-homotopic, that is whose loop class `TauCeti.FundamentalGroup.ofCurve` in `
 form the **restricted holonomy group** `TauCeti.PrincipalBundle.restrictedHolonomyGroup A x₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.coe_restrictedHolonomyGroup`).
 
-Every loop may be reparametrized to rest at the base point outside `[0, 1]` without changing its
+A `C²` loop may be reparametrized to rest at the base point outside `[0, 1]` without changing its
 holonomy or its loop class. Holonomy turns the concatenation of two such loops into the product
 in the order `hol(γ₁ then γ₂) = hol(γ₂) hol(γ₁)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`), the order in which Mathlib
@@ -37,7 +37,7 @@ Theorem 4.2:
 * changing the point of the fibre conjugates them, `Hol(x₀ · g) = g⁻¹ Hol(x₀) g`
   (`TauCeti.PrincipalBundle.IsConnectionForm.holonomyGroup_op_smul`,
   `TauCeti.PrincipalBundle.IsConnectionForm.restrictedHolonomyGroup_op_smul`);
-* the holonomy group does not change along horizontal lifts
+* the holonomy group does not change along horizontal lifts of `C²` paths
   (`TauCeti.PrincipalBundle.IsConnectionForm.holonomyGroup_horizontalLift`), so over a connected
   base the holonomy groups at all points are conjugate
   (`TauCeti.PrincipalBundle.IsConnectionForm.exists_holonomyGroup_eq_smul`).
@@ -195,8 +195,8 @@ private theorem exists_rest (hA : IsConnectionForm A) {γ : ℝ → B} {s t : �
   · rw [FundamentalGroup.ofCurve_comp hγ.continuous hφ.continuous]
     congr 1 <;> simp
 
-/-- The holonomies along loops at `x₀` are those along loops resting at the base point of `x₀`
-outside `[0, 1]`, from time `0` to time `1`. -/
+/-- Every holonomy along a `C²` loop at `x₀` is realized by a `C²` loop resting at the base point
+of `x₀` outside `[0, 1]`, from time `0` to time `1`. -/
 private theorem exists_rest_of_mem_holonomySet (hA : IsConnectionForm A) {h : G}
     (hh : h ∈ holonomySet A x₀) :
     ∃ σ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 σ ∧ (∀ τ ≤ 0, σ τ = proj G P x₀) ∧
@@ -205,8 +205,8 @@ private theorem exists_rest_of_mem_holonomySet (hA : IsConnectionForm A) {h : G}
   obtain ⟨σ, hσ, h₀, h₁, hhol, -⟩ := hA.exists_rest hγ hs (hts.trans hs)
   exact ⟨σ, hσ, h₀, h₁, hhol x₀⟩
 
-/-- The holonomies along null-homotopic loops at `x₀` are those along null-homotopic loops
-resting at the base point of `x₀` outside `[0, 1]`, from time `0` to time `1`. -/
+/-- Every holonomy along a null-homotopic `C²` loop at `x₀` is realized by a null-homotopic `C²`
+loop resting at the base point of `x₀` outside `[0, 1]`, from time `0` to time `1`. -/
 private theorem exists_rest_of_mem_restrictedHolonomySet (hA : IsConnectionForm A) {h : G}
     (hh : h ∈ restrictedHolonomySet A x₀) :
     ∃ (σ : ℝ → B) (hσ : ContMDiff 𝓘(ℝ, ℝ) IB 2 σ) (h₀ : ∀ τ ≤ 0, σ τ = proj G P x₀)
@@ -219,8 +219,8 @@ private theorem exists_rest_of_mem_restrictedHolonomySet (hA : IsConnectionForm 
 
 /-! ### The group laws -/
 
-/-- For a connection form, the holonomies along loops at `x₀` form a subgroup of `G`: the holonomy
-group at `x₀` is the set `TauCeti.PrincipalBundle.holonomySet A x₀`. -/
+/-- For a connection form with complete group model, the holonomies of `C²` loops at `x₀` form a
+subgroup of `G`. The holonomy group at `x₀` is `TauCeti.PrincipalBundle.holonomySet A x₀`. -/
 theorem coe_holonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
     (holonomyGroup A x₀ : Set G) = holonomySet A x₀ := by
   let H : Subgroup G :=
@@ -241,14 +241,14 @@ theorem coe_holonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G
           hA.holonomy_symm⟩ }
   exact congrArg SetLike.coe (Subgroup.closure_eq H)
 
-/-- For a connection form, an element of `G` lies in the holonomy group at `x₀` exactly when it
-is the holonomy of a `C²` loop at the base point of `x₀`, based at `x₀`. -/
+/-- For a connection form with complete group model, the elements of the holonomy group at `x₀`
+are precisely the holonomies of `C²` loops based at `x₀`. -/
 theorem mem_holonomyGroup (hA : IsConnectionForm A) {h : G} :
     h ∈ holonomyGroup A x₀ ↔ h ∈ holonomySet A x₀ := by
   rw [← SetLike.mem_coe, hA.coe_holonomyGroup]
 
-/-- For a connection form, the holonomies along null-homotopic loops at `x₀` form a subgroup of
-`G`: the restricted holonomy group at `x₀` is the set
+/-- For a connection form with complete group model, the holonomies of null-homotopic `C²` loops
+at `x₀` form a subgroup of `G`. The restricted holonomy group at `x₀` is the set
 `TauCeti.PrincipalBundle.restrictedHolonomySet A x₀`. -/
 theorem coe_restrictedHolonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
     (restrictedHolonomyGroup A x₀ : Set G) = restrictedHolonomySet A x₀ := by
@@ -270,14 +270,15 @@ theorem coe_restrictedHolonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTo
           hA.holonomy_symm⟩ }
   exact congrArg SetLike.coe (Subgroup.closure_eq H)
 
-/-- For a connection form, an element of `G` lies in the restricted holonomy group at `x₀` exactly
-when it is the holonomy of a null-homotopic `C²` loop at the base point of `x₀`, based at `x₀`. -/
+/-- For a connection form with complete group model, the elements of the restricted holonomy
+group at `x₀` are precisely the holonomies of null-homotopic `C²` loops based at `x₀`. -/
 theorem mem_restrictedHolonomyGroup (hA : IsConnectionForm A) {h : G} :
     h ∈ restrictedHolonomyGroup A x₀ ↔ h ∈ restrictedHolonomySet A x₀ := by
   rw [← SetLike.mem_coe, hA.coe_restrictedHolonomyGroup]
 
 /-- **The restricted holonomy group is normal in the holonomy group.** Conjugating a holonomy
-along a null-homotopic loop by any holonomy gives a holonomy along a null-homotopic loop. -/
+of a null-homotopic `C²` loop by the holonomy of a `C²` loop gives the holonomy of another
+null-homotopic `C²` loop. -/
 theorem mul_mul_inv_mem_restrictedHolonomyGroup (hA : IsConnectionForm A) {h k : G}
     (hh : h ∈ restrictedHolonomyGroup A x₀) (hk : k ∈ holonomyGroup A x₀) :
     k * h * k⁻¹ ∈ restrictedHolonomyGroup A x₀ := by
@@ -351,9 +352,9 @@ end
 
 /-! ### Invariance along horizontal lifts -/
 
-/-- Holonomies at the end of the horizontal lift of a path resting outside `[0, 1]` are holonomies
-at its start: conjugating a loop at the end by the path gives a loop at the start with the same
-holonomy. -/
+/-- Holonomies at the end of the horizontal lift of a `C²` path resting outside `[0, 1]` are
+holonomies at its start. Conjugating a resting `C²` loop at the end by the path gives a `C²` loop
+at the start with the same holonomy. -/
 private theorem holonomySet_horizontalLift_subset_of_rest (hA : IsConnectionForm A) {σ : ℝ → B}
     (hσ : ContMDiff 𝓘(ℝ, ℝ) IB 2 σ) (h₀ : ∀ τ ≤ 0, σ τ = proj G P x₀) {b : B}
     (h₁ : ∀ τ, 1 ≤ τ → σ τ = b) : holonomySet A (horizontalLift A σ 0 x₀ 1) ⊆ holonomySet A x₀ := by

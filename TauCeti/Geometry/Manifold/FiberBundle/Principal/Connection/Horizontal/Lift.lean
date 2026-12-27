@@ -24,8 +24,8 @@ A curve in the total space is horizontal when its velocity lies in `ker A`
 proves that every `C²` path `γ : ℝ → B` has a horizontal lift through every point over it, defined
 for all times, and develops the resulting parallel transport.
 
-**The group equation.** Write a curve in the total space as `t ↦ σ t · g t` for a curve `σ` and a
-curve `g` in `G`. It is horizontal exactly when `g' = -(A (σ'))^R (g)`
+**The group equation.** Write a curve in the total space as `t ↦ σ t · g t` for differentiable
+curves `σ` in the total space and `g` in `G`. It is horizontal exactly when `g' = -(A (σ'))^R (g)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution_iff`), the
 group equation with coefficient `a = -A (σ')` in the Lie algebra. When `a` is `C¹`, its solutions
 are right translates `t ↦ E t * g₀` of the right evolution `E` of `a`
@@ -37,8 +37,8 @@ horizontal wherever `a = -A (σ')` (`TauCeti.PrincipalBundle.IsConnectionForm.`
 through the preferred section of that trivialization is as smooth as `γ`; so `A (σ')` is `C^n` for a
 `C^(n + 1)` path (`TauCeti.SmoothForm.contDiffAt_apply_mfderiv_one`). Cut off by a bump function,
 it extends to a `C^n` coefficient on all of `ℝ`, whose right evolution gives horizontal lifts on an
-open interval through every point over the path. Two horizontal lifts over the same path which
-agree at one time agree on every open interval where both are defined
+open interval through every point over the path. Two differentiable horizontal lifts over the same
+path that agree at one time agree on any common open interval containing that time
 (`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_of_mfderiv_mem_horizontalDistribution`), so the
 times reached by a horizontal lift through `p₀` on an open interval around `s` form a nonempty
 closed and open subset of `ℝ`, and the local lifts glue to a global one
@@ -66,8 +66,8 @@ action (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`) and d
 changes of time (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`), and are trivial
 along constant paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`) and where a
 path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`).
-Transport along a concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their junction
-is transport along `γ₁` followed by transport along `γ₂`
+For a point over `γ₁ 0`, transport along the concatenation `TauCeti.curveConcat γ₁ γ₂` of `C²`
+paths resting at their junction is transport along `γ₁` followed by transport along `γ₂`
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`). A differentiable map
 whose differential kills the horizontal vectors is invariant under parallel transport
 (`TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`), and
@@ -96,7 +96,8 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
   vector at `p` is the initial velocity of the horizontal lift through `p` of any `C²` path starting
   at the projection of `p` with the projected velocity.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`:
-  the horizontal lift through a lift `σ` of the path, by the right evolution of `-A (σ')`.
+  the horizontal lift from a differentiable lift `σ` with `C¹` coefficient `-A (σ')`, by right
+  evolution.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`: horizontal lifts of
   paths agreeing on an interval agree there once they project and agree at one time.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`,
@@ -105,14 +106,14 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`: composition, equivariance,
   reparametrization and constant paths.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp_smoothTransition`: transport
-  between two times is transport from time `0` to time `1` along the reparametrization by a smooth
-  transition.
+  between two times on a `C²` path is transport from time `0` to time `1` along the
+  reparametrization by a smooth transition.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`: transport is trivial
   where the path rests.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
-  concatenation of paths.
+  concatenation of `C²` paths resting at their junction, from a point over the start.
 * `TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`:
   differentiable horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
@@ -616,8 +617,8 @@ theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
   exact hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hL hv
     ((hchain.trans (by rw [hL0])).symm.trans hγv)
 
-/-- **The velocity of a horizontal lift lies over the velocity of the path**: the derivative of
-the bundle projection takes it to the velocity of `γ`. -/
+/-- For a connection form with complete group model, the horizontal lift of a `C²` path `γ`
+through a point over `γ s` at time `s` has velocity projecting to that of `γ`. -/
 theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (τ : ℝ) :
     mfderiv (IB.prod IG) IB (proj G P) (horizontalLift A γ s p₀ τ)

@@ -40,13 +40,15 @@ evolution (`TauCeti.tendsto_rightEvolution`). The path is assumed `C³` so that 
 
 ## Main results
 
+Fix a `C³` path and assume the group model is complete.
+
 * `TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_horizontalLift_of_continuousAt`: parallel
   transport is continuous at a parameter at which the connection is.
 * `TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_holonomy_of_continuousAt`: holonomy is
   continuous at a parameter at which the connection is.
 * `TauCeti.PrincipalBundle.continuous_horizontalLift_of_continuous_apply`: parallel transport along
-  a path is continuous in the connection.
-* `TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`: holonomy along a path is
+  the path is continuous in the connection.
+* `TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`: holonomy along the path is
   continuous in the connection.
 
 ## References
@@ -81,9 +83,9 @@ variable {B G : Type*}
   {A : X → SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : X} {γ : ℝ → B} {s : ℝ}
   {p₀ : ManifoldTotalSpace G P}
 
-/-- Parallel transport for a family of connections through one lift `σ` of the path: there is a
-family `E x t` in the structure group, continuous in `x` at `x₀`, such that the horizontal lifts of
-`γ` through `p₀` are `t ↦ σ t · E x t`. -/
+/-- For a `C³` path `γ` and `p₀` over `γ s`, express the horizontal lifts through `p₀` for the
+family of connections as `t ↦ σ t · E x t`, using one lift `σ` of `γ`. Joint continuity of the
+connection values at `x₀` gives continuity of `E x t` in `x` there. -/
 private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsConnectionForm (A x))
     (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
       (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦

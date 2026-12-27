@@ -124,8 +124,8 @@ private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :
 
 namespace IsConnectionForm
 
-/-- The horizontal extension does not depend on the path, for paths from time `0` to time `1`
-resting at their endpoints. -/
+/-- For `c` invariant under left multiplication by the based holonomies of the connection at `x₀`,
+its horizontal extension is independent of the `C²` path resting at its endpoints. -/
 private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
     (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
     {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
@@ -207,8 +207,8 @@ theorem horizontalExtension_op_smul (φ : G → F → F) (hφ : ∀ k h, c (k * 
   rw [op_one, one_smul, mul_one] at hy
   rw [hk h, hφ, hy]
 
-/-- The horizontal extension is invariant under transport along a `C²` path from time `0` to time
-`1` which rests at its endpoints. -/
+/-- For `c` invariant under left multiplication by the based holonomies of the connection at `x₀`,
+its horizontal extension is invariant under transport along a `C²` path resting at its endpoints. -/
 private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpace G P}
     {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγ₀ : ∀ t ≤ 0, γ t = proj G P y) {b : B}
     (hγ₁ : ∀ t, 1 ≤ t → γ t = b) :

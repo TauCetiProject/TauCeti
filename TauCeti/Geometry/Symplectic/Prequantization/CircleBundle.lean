@@ -47,8 +47,8 @@ by a form from the base, and it is a connection form
   `(γ s, z)` is `t ↦ (γ t, z exp (i ∫_s^t θ / ℏ))`
   (`TauCeti.horizontalLift_exactPrequantumConnectionForm`). Its fibre coordinate is `z` times the
   inverse of the transport phase `exp (-i ∫_s^t θ / ℏ)` of the exact prequantum line
-  (`TauCeti.exactPrequantumTransport`). Hence on a loop the principal holonomy is the inverse of
-  the line holonomy (`TauCeti.holonomy_exactPrequantumConnectionForm`).
+  (`TauCeti.exactPrequantumTransport`). Hence on a `C¹` loop the principal holonomy is the inverse
+  of the line holonomy (`TauCeti.holonomy_exactPrequantumConnectionForm`).
 
 The proof of the horizontal lift checks that the explicit curve is horizontal: along
 `u ↦ z exp (i φ u)` the Maurer–Cartan form is `φ' ξ`, and with `φ = ∫_s^· θ / ℏ` this cancels the
@@ -70,9 +70,9 @@ line convention and curvature scale `1/ℏ` of `TauCeti.exactPrequantumConnectio
 * `TauCeti.mpullback_graph_exactPrequantumConnectionForm`: its local potentials.
 * `TauCeti.gaugeCurvature_exactPrequantumConnectionForm`,
   `TauCeti.curvaturePairing_exactPrequantumConnectionForm`: its curvature is `σ / ℏ`.
-* `TauCeti.horizontalLift_exactPrequantumConnectionForm`: its horizontal lifts.
-* `TauCeti.holonomy_exactPrequantumConnectionForm`: its holonomy is the inverse of the transport
-  phase of the exact prequantum line.
+* `TauCeti.horizontalLift_exactPrequantumConnectionForm`: its horizontal lifts of `C¹` paths.
+* `TauCeti.holonomy_exactPrequantumConnectionForm`: on a `C¹` loop, its holonomy based over the
+  starting point is the inverse of the transport phase of the exact prequantum line.
 -/
 
 public section
@@ -310,9 +310,9 @@ theorem horizontalLift_exactPrequantumConnectionForm {γ : ℝ → M}
   rw [← hlift, exactPrequantumTransport_def, Circle.exp_neg, inv_inv]
 
 variable {θ ℏ} in
-/-- **Holonomy of the exact prequantum connection.** On a loop, the holonomy of the principal
-connection is the inverse `exp (i ∮ θ / ℏ)` of the line holonomy `exp (-i ∮ θ / ℏ)` of the exact
-prequantum line. -/
+/-- **Holonomy of the exact prequantum connection.** On a `C¹` loop `γ` from time `s` to time `t`,
+the principal holonomy based at `(γ s, z)` is the inverse `exp (i ∮ θ / ℏ)` of the line holonomy
+`exp (-i ∮ θ / ℏ)` of the exact prequantum line. -/
 theorem holonomy_exactPrequantumConnectionForm {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ)
     {s t : ℝ} (hts : γ t = γ s) (z : Circle) :
     PrincipalBundle.holonomy (exactPrequantumConnectionForm θ ℏ) γ s t ((D).symm (γ s, z)) =

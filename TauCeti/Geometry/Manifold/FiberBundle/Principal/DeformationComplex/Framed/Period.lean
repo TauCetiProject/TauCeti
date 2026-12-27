@@ -133,7 +133,7 @@ def horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (le_ker_horizontalPeriodKer hβ hA x₀ hγ hts)
 
 /-- The period of the class of a closed tensorial one-form `b` is the period of `b` along the
-horizontal lift of the loop through `x₀`. -/
+horizontal lift of the `C²` loop through `x₀`. -/
 @[simp]
 theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hts : γ t = γ s) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
@@ -142,7 +142,8 @@ theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
         (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   rw [mk_apply, horizontalPeriod, Submodule.liftQ_apply, horizontalPeriodKer_apply]
 
-/-- If `x₀` lies outside the prescribed initial fibre, the framed period vanishes on every class. -/
+/-- For a `C²` loop starting away from the projection of `x₀`, the framed period vanishes on
+every class. -/
 @[simp]
 theorem horizontalPeriod_eq_zero_of_proj_ne (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hts : γ t = γ s) (hx₀ : proj G P x₀ ≠ γ s) :

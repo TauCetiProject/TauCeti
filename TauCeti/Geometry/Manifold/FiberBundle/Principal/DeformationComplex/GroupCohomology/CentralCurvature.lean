@@ -357,7 +357,7 @@ private theorem period_surjective [SigmaCompactSpace B] (h : IsFlatCompanion β 
 
 include hp hx₀ hσ in
 /-- **The framed deformation space is the space of cocycles** of an adjoint holonomy representation
-`σ` of `A`, with the given values on loops, in such a way that the coboundary `[d_A ξ]` of
+`σ` of `A`, with the given values on `C²` loops, in such a way that the coboundary `[d_A ξ]` of
 `v = ξ(x₀)` corresponds to the group coboundary of `v`. -/
 private theorem exists_equiv_cocycles₁ [SigmaCompactSpace B] (h : IsFlatCompanion β β' A A' f φ N r)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :

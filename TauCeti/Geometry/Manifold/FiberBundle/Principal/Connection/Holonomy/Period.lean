@@ -35,17 +35,17 @@ and evaluates periods of covariant derivatives when the model is complete.
   `Ad(g⁻¹)` of the period based at `p`
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_op_smul`), as the holonomy changes by
   conjugation.
-* **The cocycle law.** When `p` lies over `γ s`, periods over adjacent intervals add up, the
-  second one being based at the transported point
+* **The cocycle law.** For a `C²` path `γ` and a point `p` over `γ s`, periods over adjacent
+  intervals add up, with the second based at the transported point
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_add_adjacent`).
   For an Ad-equivariant one-form and a `C²` path with `γ t = γ s`, this reads
   `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_trans`). If `γ u = γ s` as well,
   the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`
   (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`).
-* **Covariant derivatives.** Suppose the group model is complete. Along a horizontal curve
-  `A` vanishes, so `d_A ξ = dξ + [A, ξ]` integrates to the change of `ξ`. The period of `d_A ξ`
-  is `ξ(L_p(t)) - ξ(p)`
+* **Covariant derivatives.** Suppose the group model is complete. Along the lift of a `C²`
+  path, `A` vanishes and `d_A ξ = dξ + [A, ξ]` integrates to the change in `ξ`. The period of
+  `d_A ξ` is `ξ(L_p(t)) - ξ(p)`
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_gaugeCovariantDeriv`). For a
   tensorial zero-form `ξ`, a section of the adjoint bundle, and a loop, this is the group
   coboundary `Ad(hol⁻¹) ξ(p) - ξ(p)`
@@ -150,7 +150,7 @@ namespace IsConnectionForm
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
-/-- The horizontal lift of a `C²` path is `C¹`. -/
+/-- For a connection form with complete group model, the lift of a `C²` path is `C¹`. -/
 private theorem contMDiff_one_horizontalLift [CompleteSpace EG] (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) 1 (horizontalLift A γ s p) :=
@@ -167,8 +167,9 @@ theorem intervalIntegrable_apply_curveVelocity_horizontalLift [CompleteSpace EG]
   (b.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity
     (hA.contMDiff_one_horizontalLift hγ) t u
 
-/-- **Horizontal periods over adjacent intervals add up.** If `p` lies over `γ s`, base the period
-on the second interval at the parallel transport of `p` to its initial time. -/
+/-- **Horizontal periods over adjacent intervals add up.** Let `A` be a connection form, `γ` a
+`C²` path and `p` a point over `γ s`. Split the period from `s` to `u` at `t`, basing the second
+period at the parallel transport of `p` to time `t`. -/
 theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (t u : ℝ) :
@@ -251,7 +252,7 @@ theorem horizontalPeriodₗ_apply (hA : IsConnectionForm A) (hγ : ContMDiff �
     hA.horizontalPeriodₗ hγ s t p b = horizontalPeriod A b γ s t p :=
   (rfl)
 
-/-- **Horizontal periods are linear in the form.** -/
+/-- For a connection form and a `C²` path, the horizontal period is additive in the form. -/
 theorem horizontalPeriod_add (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (t : ℝ) :
@@ -259,7 +260,7 @@ theorem horizontalPeriod_add (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ
       horizontalPeriod A b γ s t p + horizontalPeriod A b' γ s t p := by
   simpa only [horizontalPeriodₗ_apply] using map_add (hA.horizontalPeriodₗ hγ s t p) b b'
 
-/-- Horizontal periods commute with differences of forms. -/
+/-- For a connection form and a `C²` path, horizontal periods commute with differences of forms. -/
 theorem horizontalPeriod_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (t : ℝ) :

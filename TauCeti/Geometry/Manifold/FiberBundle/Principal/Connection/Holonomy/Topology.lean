@@ -47,7 +47,7 @@ the inverse maps from the images of the holonomy maps to the moduli spaces are c
 
 * `TauCeti.PrincipalBundle.continuous_horizontalLift_connectionForms` and
   `TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`: parallel transport and holonomy
-  along a fixed path are continuous on the space of connections.
+  along a fixed `C³` path are continuous on the space of connections.
 * `TauCeti.PrincipalBundle.continuous_flatHolonomy`: the holonomy representation depends
   continuously on the flat connection.
 * `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy_weakWhitney` and
