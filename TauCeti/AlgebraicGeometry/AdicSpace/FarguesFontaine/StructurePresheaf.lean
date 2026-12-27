@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
 
 import Mathlib.Topology.Sheaves.Limits
+import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Units
 
 /-!
@@ -59,7 +60,10 @@ valuation on a field.
   `q_* 𝒪_𝒴`.
 * `TauCeti.FarguesFontaine.spaXPresheaf` : the structure presheaf `𝒪_𝒳` of the orbit space, with
   its inclusion `TauCeti.FarguesFontaine.spaXPresheafι` into `q_* 𝒪_𝒴`.
-
+* `TauCeti.FarguesFontaine.frobeniusSections` : Frobenius acting on the ring `𝒪_𝒴(q⁻¹U)`, denoted
+  `TauCeti.FarguesFontaine.PreimageSections`.
+* `TauCeti.FarguesFontaine.fixedSectionsEquiv` : `𝒪_𝒳(U)` is the subring of `𝒪_𝒴(q⁻¹U)` fixed by
+  Frobenius.
 * `TauCeti.FarguesFontaine.spaXRingSheaf` and `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf` :
   `𝒪_𝒳` and `q_* 𝒪_𝒴` as sheaves of commutative rings on `𝒳`, when `𝒪_𝒴` is a sheaf, with the
   inclusion `TauCeti.FarguesFontaine.spaXRingSheafι` and the Frobenius endomorphism
@@ -403,6 +407,75 @@ theorem range_spaXPresheafι_app (U : (Opens (spaX hI))ᵒᵖ) :
   ext s
   exact eq_comm
 
+/-- The ring `𝒪_𝒴(q⁻¹U)` of analytic functions on the preimage of an open `U ⊆ 𝒳`. -/
+abbrev PreimageSections (U : (Opens (spaX hI))ᵒᵖ) : Type v :=
+  ((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).obj U
+
+/-- Frobenius acting on the ring `𝒪_𝒴(q⁻¹U)`, for an open `U ⊆ 𝒳`. -/
+abbrev frobeniusSections (U : (Opens (spaX hI))ᵒᵖ) :
+    PreimageSections P hI U →ₐ[ℤ] PreimageSections P hI U :=
+  ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val.toIntAlgHom
+
+/-- The restriction map `𝒪_𝒴(q⁻¹U) → 𝒪_𝒴(q⁻¹V)`, for opens `V ⊆ U` of `𝒳`. -/
+abbrev restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) :
+    PreimageSections P hI U →+* PreimageSections P hI V :=
+  (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).map i).hom.val
+
+-- The next three lemmas apply functoriality and naturality to an element. Their terms match the
+-- statements because a composite of morphisms of topological rings is by definition the composite
+-- of the underlying functions.
+/-- Restricting functions twice is restricting them once. -/
+theorem restrictSections_restrictSections {U V W : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) (j : V ⟶ W)
+    (s : PreimageSections P hI U) :
+    restrictSections P hI j (restrictSections P hI i s) = restrictSections P hI (i ≫ j) s :=
+  (ConcreteCategory.congr_hom (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj
+    (spaYPresheaf P ϖ)).map_comp i j) s).symm
+
+/-- The inclusion `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` commutes with restriction. -/
+theorem spaXPresheafι_map {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
+    (t : (spaXPresheaf P hI).obj U) :
+    ((spaXPresheafι P hI).app V).hom.val (((spaXPresheaf P hI).map i).hom.val t) =
+      restrictSections P hI i (((spaXPresheafι P hI).app U).hom.val t) :=
+  ConcreteCategory.congr_hom ((spaXPresheafι P hI).naturality i) t
+
+/-- Restriction of functions commutes with Frobenius. -/
+theorem frobeniusSections_restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
+    (s : PreimageSections P hI U) :
+    frobeniusSections P hI V (restrictSections P hI i s) =
+      restrictSections P hI i (frobeniusSections P hI U s) :=
+  ConcreteCategory.congr_hom ((pushforwardSpaYPresheafFrobenius P hI).naturality i) s
+
+/-- **Sections of `𝒪_𝒳` are Frobenius-invariant functions**: the ring `𝒪_𝒳(U)` is the subring of
+`𝒪_𝒴(q⁻¹U)` fixed by Frobenius. -/
+def fixedSectionsEquiv (U : (Opens (spaX hI))ᵒᵖ) :
+    (spaXPresheaf P hI).obj U ≃+*
+      AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _) :=
+  RingEquiv.ofBijective
+    ((((spaXPresheafι P hI).app U).hom.val : _ →+* PreimageSections P hI U).codRestrict
+      (AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _))
+      fun s ↦ (AlgHom.mem_equalizer _ _ _).mpr ((range_spaXPresheafι_app P hI U).subset ⟨s, rfl⟩))
+    ⟨fun _ _ h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
+      fun s ↦ by
+        obtain ⟨t, ht⟩ := (range_spaXPresheafι_app P hI U).superset
+          ((AlgHom.mem_equalizer _ _ _).mp s.property)
+        exact ⟨t, Subtype.ext ht⟩⟩
+
+@[simp]
+theorem coe_fixedSectionsEquiv_apply (U : (Opens (spaX hI))ᵒᵖ) (s : (spaXPresheaf P hI).obj U) :
+    (fixedSectionsEquiv P hI U s : PreimageSections P hI U) =
+      ((spaXPresheafι P hI).app U).hom.val s :=
+  (rfl)
+
+/-- The inclusion `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` recovers a fixed function from the section it defines. -/
+-- `dsimp%` puts the target `(q_* 𝒪_𝒴)(U)` of the inclusion in the simp-normal form `𝒪_𝒴(q⁻¹U)`;
+-- otherwise `simp` rewrites that type first and the lemma never applies.
+@[simp]
+theorem spaXPresheafι_fixedSectionsEquiv_symm (U : (Opens (spaX hI))ᵒᵖ)
+    (s : AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _)) :
+    dsimp% ((spaXPresheafι P hI).app U).hom.val ((fixedSectionsEquiv P hI U).symm s) = s :=
+  (coe_fixedSectionsEquiv_apply P hI U _).symm.trans
+    (congrArg Subtype.val ((fixedSectionsEquiv P hI U).apply_symm_apply s))
+
 /-- **Units of `𝒪_𝒳` are detected in `𝒪_𝒴`**: a section of `𝒪_𝒳` over `U` is a unit exactly when its
 image in `𝒪_𝒴(q⁻¹U)` is, as the inverse of a Frobenius-invariant unit is Frobenius-invariant. -/
 -- Not `@[simp]`: `simp` rewrites the sections of the direct image `q_* 𝒪_𝒴` over `U` to those of
@@ -410,16 +483,8 @@ image in `𝒪_𝒴(q⁻¹U)` is, as the inverse of a Frobenius-invariant unit i
 theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
     (x : ((spaXPresheaf P hI).obj U).obj) :
     IsUnit (((spaXPresheafι P hI).app U).hom.val x) ↔ IsUnit x := by
-  let ι := ((spaXPresheafι P hI).app U).hom.val
-  let φ := ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val
-  have hι (y) : φ (ι y) = ι y := (range_spaXPresheafι_app P hI U).le ⟨y, rfl⟩
-  -- `ι` is an isomorphism onto the subring of sections on which `φ` agrees with the identity
-  have he : Function.Bijective (ι.codRestrict (φ.eqLocus (RingHom.id _)) hι) :=
-    ⟨fun y z h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
-      fun s ↦ ((range_spaXPresheafι_app P hI U).ge s.property).imp fun _ ↦ Subtype.ext⟩
-  -- by definition this isomorphism sends `x` to `ι x`, as an element of the subring
-  exact (φ.isUnit_eqLocus_mk_iff (RingHom.id _) (hι x)).symm.trans
-    (isUnit_map_iff (RingEquiv.ofBijective _ he) x)
+  rw [← isUnit_map_iff (fixedSectionsEquiv P hI U) x, ← coe_fixedSectionsEquiv_apply]
+  exact (AlgHom.isUnit_equalizer_mk_iff _ _ (fixedSectionsEquiv P hI U x).property).symm
 
 variable {P} in
 /-- **`p` is invertible on `𝒳`**: it is a unit in the ring `𝒪_𝒳(U)` for every open `U ⊆ 𝒳`. -/

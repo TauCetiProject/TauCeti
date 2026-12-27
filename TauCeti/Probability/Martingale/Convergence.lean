@@ -10,13 +10,16 @@ public import Mathlib.Probability.Martingale.Convergence
 -- `AEStronglyMeasurable` / `ConditionalExpectation` helpers the `⨅`-measurability and L¹-continuity
 -- steps, `DominatedConvergence` the cut-off step on a σ-finite tail, `AtTopBot.Group` the passage
 -- from `ℤ` to `ℕ` time, and `Filtration.RightCont` and `Order.LeftRight` the sequences of times
--- decreasing to a given time — all used only in proofs, so they are not re-exported through the
--- flagship path.
+-- decreasing to a given time, and `L1Space.Integrable` and `Bochner.Fatou` the `L¹` bound and the
+-- integrable limit of a nonnegative supermartingale — all used only in proofs, so they are not
+-- re-exported through the flagship path.
 import TauCeti.Probability.Martingale.AntitoneLimit
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Order.Filter.AtTopBot.MonotoneSeq
 import TauCeti.Probability.Process.Filtration.Comp
@@ -30,7 +33,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 Lévy's downward theorem for conditional expectations along a decreasing filtration, the `Lᵖ`
 forms of Lévy's upward and downward theorems for functions with values in a real Banach space, and
 the almost everywhere form of Lévy's upward theorem for such functions on filtrations on whose
-levels the measure is σ-finite.
+levels the measure is σ-finite. A nonnegative supermartingale on a finite measure space converges
+almost everywhere to an integrable limit.
 
 This is the flagship of the reverse-martingale infrastructure: the finite-horizon reversal
 (`Martingale/Reverse.lean`), the pathwise crossing adapters (`Martingale/Crossings/`), the
@@ -90,6 +94,9 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 - `condExp_inter_ae_eq_mul_iInf`: the conditional form of this factorization, for an arbitrary
   tail — if the tail-conditional expectations of the indicators of `B' n` and `A ∩ B' n` do not
   depend on `n`, then the corresponding conditional expectations for `A` and `B` factorize.
+- `Supermartingale.exists_integrable_ae_tendsto_of_nonneg`: on a finite measure space, a real
+  supermartingale `f` indexed by `ℕ` with almost everywhere nonnegative values converges almost
+  everywhere to an integrable function of integral at most `∫ f 0`.
 
 ## References
 
@@ -266,7 +273,7 @@ theorem tendsto_eLpNorm_condExp_of_ae_bdd [IsFiniteMeasure μ]
   -- The local `m` would otherwise be found as the measurable structure of `Ω`.
   let _ : MeasurableSpace Ω := mΩ
   rcases le_total p 1 with hp1 | hp
-  · exact tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1 h_L1
+  · exact MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp1 h_L1
   -- The conditional expectations of `g` inherit its essential bound, so they are uniformly
   -- integrable in `Lᵖ`, and Vitali's theorem upgrades the convergence in measure, which follows
   -- from the `L¹` convergence, to `Lᵖ` convergence.
@@ -392,7 +399,7 @@ theorem MemLp.tendsto_eLpNorm_condExp_of_tendsto [IsFiniteMeasure μ]
   let _ : MeasurableSpace Ω := mΩ
   -- For `p ≤ 1` the `L¹` convergence suffices.
   rcases le_total p 1 with hp1 | hp1
-  · exact tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1
+  · exact MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp1
       (tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 le_rfl ENNReal.one_ne_top
         (memLp_one_iff_integrable.2 hfi))
   · exact tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 hp1 hp hf
@@ -423,7 +430,7 @@ exponent `1 ≤ p < ∞` and `f ∈ Lᵖ` with values in a real Banach space, th
 converges in `Lᵖ` to `μ[f | ⨅ₙ 𝔽ₙ]`. The measure `μ` itself may be infinite. For a real `f` and
 `p = 1` the integrability hypothesis is superfluous; see `tendsto_eLpNorm_condExp_iInf`. For a
 finite measure and `p < 1`, the `L¹` convergence gives the `Lᵖ` convergence through
-`TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one`. -/
+`MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le`. -/
 theorem MemLp.tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω}
     (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
     [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))]
@@ -886,5 +893,27 @@ theorem condExp_inter_ae_eq_mul_iInf [IsFiniteMeasure μ]
   rw [eLpNorm_eq_zero_iff one_ne_zero] at hzero
   filter_upwards [hzero] with ω hω
   exact sub_eq_zero.1 hω
+
+/-- **Convergence of nonnegative supermartingales.** On a finite measure space, a real
+supermartingale `f` indexed by `ℕ` whose values are almost everywhere nonnegative converges almost
+everywhere to an integrable function, whose integral is at most `∫ f 0`. -/
+theorem Supermartingale.exists_integrable_ae_tendsto_of_nonneg [IsFiniteMeasure μ]
+    {ℱ : Filtration ℕ mΩ} {f : ℕ → Ω → ℝ} (hf : Supermartingale f ℱ μ) (h0 : ∀ n, 0 ≤ᵐ[μ] f n) :
+    ∃ Y : Ω → ℝ, Integrable Y μ ∧ ∫ ω, Y ω ∂μ ≤ ∫ ω, f 0 ω ∂μ ∧
+      ∀ᵐ ω ∂μ, Tendsto (f · ω) atTop (𝓝 (Y ω)) := by
+  have hle (n : ℕ) : ∫ ω, f n ω ∂μ ≤ ∫ ω, f 0 ω ∂μ := by
+    simpa only [setIntegral_univ] using hf.setIntegral_le n.zero_le MeasurableSet.univ
+  -- The submartingale `-f` is bounded in `L¹`, since `∫ |f n| = ∫ f n`.
+  have hbdd : ⨆ n, eLpNorm ((-f) n) 1 μ < ∞ := by
+    refine (iSup_le fun n ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := ∫ ω, f 0 ω ∂μ))
+    rw [Pi.neg_apply, eLpNorm_neg, (hf.integrable n).eLpNorm_one_eq_ofReal_integral_norm,
+      integral_congr_ae ((h0 n).mono fun ω h ↦ Real.norm_of_nonneg h)]
+    exact ENNReal.ofReal_le_ofReal (hle n)
+  have hlim : ∀ᵐ ω ∂μ, Tendsto (f · ω) atTop (𝓝 (-ℱ.limitProcess (-f) μ ω)) :=
+    (hf.neg.ae_tendsto_limitProcess hbdd).mono fun ω h ↦ by
+      simpa only [Pi.neg_apply, neg_neg] using h.neg
+  have hint : ∀ᶠ n in atTop, Integrable (f n) μ := .of_forall hf.integrable
+  exact ⟨_, TauCeti.integrable_of_tendsto_of_integral_le hint (.of_forall h0) hlim (.of_forall hle),
+    TauCeti.integral_le_of_tendsto_of_integral_le hint (.of_forall h0) hlim (.of_forall hle), hlim⟩
 
 end MeasureTheory

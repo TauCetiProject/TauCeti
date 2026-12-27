@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.RamificationInertia.Unramified
 
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Etale.FlatUnramified
 import TauCeti.RingTheory.Ideal.GoingUp
@@ -25,7 +26,7 @@ import TauCeti.RingTheory.RamificationInertia.Bijective
 Let `A` be a discrete valuation ring with fraction field `K`, let `L / K` be a finite separable
 extension and let `B` be the integral closure of `A` in `L`. The maximal ideals `𝔪₁, …, 𝔪ₙ` of
 `B` are the primes over the maximal ideal of `A`; write `eᵢ` for their ramification indices and
-`fᵢ` for their residue degrees. Following Stacks, Definition 15.113.7, we say that `L` is
+`fᵢ` for their residue degrees. Following Stacks, Definition 15.114.7, we say that `L` is
 
 * *unramified with respect to `A`* (`TauCeti.Algebra.IsUnramifiedWRT A L`) if every `eᵢ = 1`
   and every residue extension `κ(𝔪ᵢ) / κ_A` is separable;
@@ -76,7 +77,7 @@ extensions of nonarchimedean local fields, the valuation-theoretic counterparts 
 
 ## References
 
-* [Stacks Project, Remark 15.113.6 and Definition 15.113.7](https://stacks.math.columbia.edu/tag/09E9).
+* [Stacks Project, Remark 15.114.6 and Definition 15.114.7](https://stacks.math.columbia.edu/tag/09E9).
 -/
 
 public section
@@ -334,7 +335,6 @@ theorem isTotallyRamifiedWRT_iff_exists_ramificationIdx_eq_finrank :
   -- The fundamental identity `∑ eᵢ fᵢ = [L : K]` over the primes above the closed point.
   have hsum := Ideal.sum_ramification_inertia_eq_finrank (maximalIdeal A) (integralClosure A L)
   rw [IsIntegralClosure.rank A K L (integralClosure A L)] at hsum
-  have hn : 0 < Module.finrank K L := Module.finrank_pos
   have hliesOver (P : Ideal (integralClosure A L)) [P.IsMaximal] :
       P ∈ (maximalIdeal A).primesOver (integralClosure A L) :=
     ⟨inferInstance, inferInstance⟩
@@ -357,14 +357,9 @@ theorem isTotallyRamifiedWRT_iff_exists_ramificationIdx_eq_finrank :
   · rintro ⟨P, hP, heP⟩
     -- The term of `P` alone already accounts for `[L : K]`, so `f(P) = 1` and no other prime
     -- lies over the closed point.
-    have hPf : P.inertiaDeg A = 1 := by
-      have h : P.ramificationIdx A * P.inertiaDeg A ≤ Module.finrank K L :=
-        hsum ▸ Finset.single_le_sum (f := fun Q : (maximalIdeal A).primesOver _ ↦
-          Q.val.ramificationIdx A * Q.val.inertiaDeg A) (fun _ _ ↦ Nat.zero_le _)
-          (Finset.mem_univ ⟨P, hliesOver P⟩)
-      rw [heP] at h
-      have := hf ⟨P, hliesOver P⟩
-      nlinarith
+    have hPf : P.inertiaDeg A = 1 :=
+      RamificationInertia.inertiaDeg_eq_one_of_ramificationIdx_eq_finrank P <| by
+        rw [heP, IsIntegralClosure.rank A K L (integralClosure A L)]
     have huniq (Q : Ideal (integralClosure A L)) [Q.IsMaximal] : Q = P := by
       by_contra hQP
       have h : Q.ramificationIdx A * Q.inertiaDeg A + P.ramificationIdx A * P.inertiaDeg A ≤

@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Multiplication
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -1063,7 +1064,7 @@ theorem forall_hasDerivAt_weakYamabeQuotient_add_smul_iff_exists_energyForm_eq_o
           SobolevH1.toLp v x ∂riemannianVolume I M :=
     integral_congr_ae <| hnn.mono fun x hx ↦ by
       dsimp only [Pi.zero_apply] at hx ⊢
-      rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]; ring_nf
+      rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans hp).ne' hx]
   simpa only [hae] using
     forall_hasDerivAt_weakYamabeQuotient_add_smul_iff_exists_energyForm_eq hn hw
 

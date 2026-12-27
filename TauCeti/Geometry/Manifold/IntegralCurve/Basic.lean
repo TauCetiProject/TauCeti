@@ -14,7 +14,9 @@ import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Integral curves in coordinates
@@ -30,6 +32,8 @@ the field.
 
 * `IsMIntegralCurveOn.map_of_mfderiv_eq`: a map differentiable along an integral curve whose
   derivative intertwines the vector fields there sends it to an integral curve of the second field.
+* `IsMIntegralCurveOn.of_comp`: a continuous lift is an integral curve if the fields are related
+  along the lift and the differential there is a topological embedding.
 * `IsMIntegralCurveAt.map_of_mfderiv_eq`: the corresponding result for local integral curves.
 * `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
   map with injective differential is a local integral curve of a related field is itself a local
@@ -68,6 +72,9 @@ the field.
   Conversely, `HasMFDerivAt.hasDerivAt_extChartAt_comp` shows that a curve read in a fixed
   extended chart has the coordinate expression of its velocity as velocity, so an integral curve
   solves the coordinate equation there.
+* `TauCeti.exists_mem_nhds_continuousOn_tangentCoordChange`: a vector field continuous near a
+  point has a coordinate expression in the extended chart there which is continuous near the image
+  of the point.
 * `IsMIntegralCurveOn.eqOn_of_contDiffOn_extChartAt`: uniqueness of integral curves on an open
   interval, with the field regular in one fixed chart only.
 
@@ -103,18 +110,24 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
     (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
     (hγ : IsMIntegralCurveOn γ V s) : IsMIntegralCurveOn (f ∘ γ) W s := by
   intro t ht
-  have hder :
-      (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hVW t ht]
-  -- Unfold composition at the base point so the dependent target tangent spaces are definitionally
-  -- identical; no rewrite lemma expresses this type-level conversion.
-  change HasMFDerivAt[s] (f ∘ γ) t
-    ((1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))))
-  rw [← hder]
-  exact (hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)
+  refine ((hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)).congr_mfderiv ?_
+  simpa only [hVW t ht] using!
+    ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t)))
+
+/-- A continuous lift of an integral curve is an integral curve of the related field if the
+differential of the projection is a topological embedding along the lift. -/
+theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x}
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn (f ∘ γ) W s)
+    (hf : ∀ t ∈ s, Topology.IsEmbedding (mfderiv I I' f (γ t)))
+    (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (hc : ContinuousOn γ s) : IsMIntegralCurveOn γ V s := by
+  intro t ht
+  have hd := mdifferentiableAt_of_mfderiv_injective (hf t ht).injective
+  refine HasMFDerivWithinAt.of_comp_of_isEmbedding hd.hasMFDerivAt.hasMFDerivWithinAt
+    (hc t ht) (hf t ht) ?_
+  refine (hγ t ht).congr_mfderiv ?_
+  simpa only [hVW t ht] using!
+    ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))).symm
 
 /-- **Being an integral curve on a set is a property of the values on that set.** The values of a
 curve outside its parameter set are junk, so a curve agreeing with an integral curve on the set is
@@ -229,11 +242,8 @@ theorem of_comp_of_injective_mfderiv {f : M → M'} {V : (x : M) → TangentSpac
     (h : IsMIntegralCurveAt (f ∘ γ) W t₀) : IsMIntegralCurveAt γ V t₀ := by
   filter_upwards [hγ, hf, hVW, h] with t hγd hft hVWt ht
   have hγt := hγd.hasMFDerivAt
-  have hder : (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hVWt]
+  have hder := (mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))
+  rw [hVWt] at hder
   -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
   -- the differential of `f` identifies the velocity of `γ` with `V`.
   have heq := ((mdifferentiableAt_of_mfderiv_injective hft).hasMFDerivAt.comp t
@@ -411,6 +421,56 @@ theorem IsMIntegralCurveAt.of_extChartAt_symm
   exact isMIntegralCurveAt_iff.mpr ⟨s, hs,
     IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt
       (fun t ht ↦ (haux t ht).1.hasDerivWithinAt) fun t ht ↦ interior_subset (haux t ht).2⟩
+
+/-- A vector field continuous on a neighbourhood of `x₀` reads, in the extended chart at `x₀`, as a
+map of the model space continuous on a neighbourhood of the image of `x₀`. The point `x₀` may lie
+on the boundary: off the range of the model, the inverse chart factors through `I.symm`. -/
+theorem TauCeti.exists_mem_nhds_continuousOn_tangentCoordChange
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    {v : (x : M) → TangentSpace I x} {x₀ : M} {U : Set M}
+    (hv : ContinuousOn (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) U) (hU : U ∈ 𝓝 x₀) :
+    ∃ S ∈ 𝓝 (extChartAt I x₀ x₀), ContinuousOn (fun y ↦
+      tangentCoordChange I ((extChartAt I x₀).symm y) x₀ ((extChartAt I x₀).symm y)
+        (v ((extChartAt I x₀).symm y))) S := by
+  set e : E → E := fun y ↦
+    tangentCoordChange I ((extChartAt I x₀).symm y) x₀ ((extChartAt I x₀).symm y)
+      (v ((extChartAt I x₀).symm y))
+  -- The inverse extended chart factors through `I.symm`, which is continuous on all of `E`.
+  set S := I.symm ⁻¹' ((chartAt H x₀).target ∩ (chartAt H x₀).symm ⁻¹' interior U)
+  have hS : IsOpen S := I.continuous_symm.isOpen_preimage _ <|
+    (chartAt H x₀).continuousOn_symm.isOpen_inter_preimage (chartAt H x₀).open_target
+      isOpen_interior
+  refine ⟨S, hS.mem_nhds ?_, fun y hy ↦ ?_⟩
+  · simp only [S, mem_preimage, mem_inter_iff, extChartAt_coe, Function.comp_apply,
+      I.left_inv, (chartAt H x₀).map_source (mem_chart_source H x₀), true_and,
+      (chartAt H x₀).left_inv (mem_chart_source H x₀)]
+    exact mem_interior_iff_mem_nhds.2 hU
+  set z := I.symm y
+  have hz : z ∈ (chartAt H x₀).target := hy.1
+  have hyt : I z ∈ (extChartAt I x₀).target := by
+    rw [extChartAt_target, mem_inter_iff, mem_preimage, I.left_inv]
+    exact ⟨hz, mem_range_self _⟩
+  have hsymm : (extChartAt I x₀).symm (I z) = (extChartAt I x₀).symm y := by
+    simp only [extChartAt_coe_symm, Function.comp_apply, I.left_inv, z]
+  have hsrc : (extChartAt I x₀).symm (I z) ∈ (chartAt H x₀).source := by
+    rw [← extChartAt_source I]
+    exact (extChartAt I x₀).map_target hyt
+  -- Continuity of the section near `(extChartAt I x₀).symm y` is read in the chart at `x₀`.
+  have h := (contMDiffAt_iff_of_mem_source (I := I) (I' := I.tangent) (n := 0)
+    (f := fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (x := x₀)
+    (y := (⟨x₀, v x₀⟩ : TangentBundle I M)) hsrc
+    ((TangentBundle.mem_chart_source_iff _ _).2 hsrc)).1
+    ((contMDiffOn_zero_iff.2 hv).contMDiffAt (mem_interior_iff_mem_nhds.1 (hsymm ▸ hy.2)))
+  rw [(extChartAt I x₀).right_inv hyt] at h
+  -- The fibre coordinate of the chart of `TM` at `(x₀, v x₀)` is the tangent coordinate change.
+  have he : ContinuousWithinAt e (range I) (I z) :=
+    continuous_snd.continuousAt.comp_continuousWithinAt h.2.continuousWithinAt
+  have hee : e ∘ (I ∘ I.symm) = e := funext fun y' ↦
+    congrArg (fun x : M ↦ (tangentCoordChange I x x₀ x (v x) : E)) <| by
+      simp only [Function.comp_apply, extChartAt_coe_symm, I.left_inv]
+  rw [← hee]
+  exact he.comp (f := I ∘ I.symm) (x := y)
+    (I.continuous.comp I.continuous_symm).continuousWithinAt fun _ _ ↦ mem_range_self _
 
 /-- **Local step of fixed-chart uniqueness.** Near a time of `Ioo a b` where two integral curves
 agree, they agree, provided one of them stays in a fixed extended chart, over an open set on which

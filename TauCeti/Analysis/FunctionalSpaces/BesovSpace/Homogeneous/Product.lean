@@ -164,7 +164,7 @@ private theorem exists_block_smul_block_eq_and_norm_le_output :
           ((u.block j • v.block l : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) = h ∧
         ‖h‖ ≤ C * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * k) * (‖u.block j‖ * ‖v.block l‖) := by
   obtain ⟨A, hA⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨B, hB, hBern⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ
+  obtain ⟨B, hB, hBern⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ
     (one_le_two : (1 : ℝ≥0∞) ≤ 2)
   rw [show (Module.finrank ℝ E : ℝ) * ((1 : ℝ≥0∞).toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) =
     Module.finrank ℝ E / 2 by norm_num; ring] at hBern
@@ -192,9 +192,9 @@ private theorem exists_block_smul_block_eq_and_norm_le_input :
         ‖h‖ ≤ C * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * i) * (‖u.block j‖ * ‖v.block l‖) := by
   obtain ⟨A, hA⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   obtain ⟨B₁, hB₁, hBern₁⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le
-    (F := ℂ) φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
+    φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
   obtain ⟨B₂, hB₂, hBern₂⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le
-    (F := F) φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
+    φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
   rw [show (Module.finrank ℝ E : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - (∞ : ℝ≥0∞).toReal⁻¹) =
     Module.finrank ℝ E / 2 by norm_num; ring] at hBern₁ hBern₂
   refine ⟨max A 0 * max B₁ B₂, by positivity, fun u v j l k i hi ↦ ?_⟩
@@ -247,8 +247,9 @@ private theorem exists_block_smul_block_eq_and_norm_le :
   · exact hhn.trans (by gcongr; exact le_max_left _ _)
 
 variable (F φ) in
-/-- **The spectrum of a product of two blocks.** There is `N`, depending only on `φ`, such that
-`Pₖ (Pⱼ u · Pₗ v) = 0` unless `k ≤ max j l + N`, and unless `|j - l| ≤ N` or `max j l ≤ k + N`. -/
+/-- **The spectrum of a product of two blocks.** There is `N`, depending only on `F` and `φ`, such
+that `Pₖ (Pⱼ u · Pₗ v) = 0` unless `k ≤ max j l + N`, and unless `|j - l| ≤ N` or `max j l ≤ k + N`.
+-/
 private theorem exists_block_smul_block_eq_zero :
     ∃ N : ℕ, ∀ {s₁ s₂ : ℝ} {q₁ q₂ : ℝ≥0∞} (u : HomogeneousBesovSpace ℂ φ s₁ 2 q₁)
       (v : HomogeneousBesovSpace F φ s₂ 2 q₂) (j l k : ℤ),
@@ -428,7 +429,7 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   set w := (memHomogeneousBesov_realization hcond w₀).toHomogeneousBesovSpace
   have hw : w.toDistr = realization hcond w₀ :=
     (memHomogeneousBesov_realization hcond w₀).toDistr_toHomogeneousBesovSpace
-  refine ⟨w, hw ▸ realization_mem hcond w₀, ?_, ?_⟩
+  refine ⟨w, hw ▸ realization_mem hcond w₀ φ, ?_, ?_⟩
   · rw [hw]
     refine hreal.congr_fun fun x ↦ ?_
     rw [Function.comp_apply]
@@ -443,7 +444,7 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
         (tendsto_fourierMultiplierCLM_two_zpow_atBot φ ENNReal.one_ne_top _)
     rw [realization_eq_toDistr hcond _ hvan, hTd]
   · have hins : Inseparable w w₀ := (realization_eq_realization_iff hcond w w₀).1 <| by
-      rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀), hw]
+      rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀ φ), hw]
     rwa [hins.norm_eq_norm]
 
 /-! ### The product -/

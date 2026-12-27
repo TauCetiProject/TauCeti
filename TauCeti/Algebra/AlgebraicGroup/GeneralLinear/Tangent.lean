@@ -299,6 +299,12 @@ theorem tangentLieEquivMatrix_apply (d : Derivation R (H (R := R) n)
   change tangentMatrix n d = tangentMatrix n d
   rfl
 
+/-- The tangent vector that a matrix names has that matrix. -/
+@[simp]
+theorem tangentMatrix_tangentLieEquivMatrix_symm (X : Matrix (Fin n) (Fin n) B) :
+    tangentMatrix n ((tangentLieEquivMatrix (R := R) n).symm X) = X := by
+  rw [← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
+
 section InvariantDerivation
 
 variable (d : Derivation R (coordinateHopfAlgebra R n)

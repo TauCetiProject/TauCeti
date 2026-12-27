@@ -157,7 +157,7 @@ theorem neg_inv_mul_add_map {ϖ : Rˣ} (hσϖ : σ ϖ = -ϖ) {a : R} (hσa : σ 
 /-- The parameters `(-a, a² / 2)` satisfy the equation of the unitary root group. -/
 theorem invOf_two_mul_sq_add_map [Invertible (2 : R)] {a : R} (hσa : σ a = a) :
     ⅟2 * a ^ 2 + σ (⅟2 * a ^ 2) = -a * σ (-a) := by
-  rw [map_mul, map_pow, map_neg, hσa, map_invOf_two]
+  rw [map_mul, map_pow, map_neg, hσa, map_invOf_ofNat]
   linear_combination a ^ 2 * mul_invOf_self (2 : R)
 
 /-- Let `ϖ ∈ O` be a unit of `R` with `σ(ϖ) = -ϖ`, and let `a` be a unit of `O` fixed by `σ`. The
@@ -211,7 +211,7 @@ theorem lowerRootHom_sq_mem_doubleCoset (hσ : Function.Involutive σ) [Invertib
       grind
     have h₃ : (↑ϖ⁻¹ : R) * (⅟2 * (a : R) ^ 2 * ϖ) = ⅟2 * (a : R) ^ 2 := by
       rw [mul_left_comm, Units.inv_mul, mul_one]
-    simpa [hy, hyi, hσi, hσa, hσϖ, map_ofNat, map_units_inv_of_map_eq_neg hσϖ, map_invOf_two,
+    simpa [hy, hyi, hσi, hσa, hσϖ, map_ofNat, map_units_inv_of_map_eq_neg hσϖ, map_invOf_ofNat,
       h₁, h₂, h₃, one_mem] using ⟨mul_mem h2' (pow_mem ha' 2), mul_mem h2 (pow_mem ha 2)⟩
 
 /-- Let `ϖ` be a unit of `R` with `σ(ϖ) = -ϖ`, and let `J` be an ideal of `O` that contains the

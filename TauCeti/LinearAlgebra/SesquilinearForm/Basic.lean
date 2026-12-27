@@ -18,7 +18,8 @@ skew-symmetric map is alternating as soon as doubling is injective on its values
 asked of the scalars or of the values, so this holds over commutative semirings and for values in
 any module that is an additive group. It is a module-valued, semiring form of the reverse
 direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-valued forms over a
-`CharZero` integral domain.
+`CharZero` integral domain. Without a condition on doubling, a map with `ω x y + ω y x = 0` for all
+`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set.
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
@@ -34,6 +35,11 @@ A nonzero `σ`-Hermitian form over a commutative semiring without zero divisors 
 involutive: `σ (σ (B x y)) = B x y` for all `x` and `y`, and scaling `y` by `a` cancels a nonzero
 value `B x y`.
 
+Symmetry, nonnegativity and positive semidefiniteness pass to the pullback
+`(x, y) ↦ B (f x) (f y)` of a sesquilinear form along any linear map `f`. For the inclusion of a
+submodule this is the restriction of the form, and for the inverse of a linear equivalence it is
+the form written in new coordinates.
+
 ## Main results
 
 * `LinearMap.isSymm_iff_eq_star`: `a.IsSymm` holds if and only if `∀ u v, a u v = star (a v u)`.
@@ -41,11 +47,16 @@ value `B x y`.
   skew-Hermitian.
 * `LinearMap.IsAlt.of_neg_eq_flip`: a skew-symmetric sesquilinear map is alternating when doubling
   is injective on its values.
+* `LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top`: a sesquilinear map with `ω x y + ω y x = 0` for
+  all `x` and `y` is alternating when `ω x x = 0` for the `x` in a spanning set.
 * `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
   involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
+  `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
+  `f` keeps symmetry, nonnegativity and positive semidefiniteness.
 * `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
   `a` in a commutative star semiring.
 -/
@@ -83,6 +94,19 @@ theorem of_neg_eq_flip {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
   apply h2
   simpa only [two_nsmul, smul_zero, h x x] using neg_add_cancel (ω x x)
 
+/-- A sesquilinear map `ω` with `ω x y + ω y x = 0` for all `x` and `y` is alternating when
+`ω x x = 0` for all `x` in a set that spans the module. Doubling need not be injective on the
+values, as it must be for `LinearMap.IsAlt.of_neg_eq_flip`. -/
+theorem of_add_eq_zero_of_span_eq_top {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
+    [AddCommMonoid M] [Module R₁ M] [AddCommMonoid N] [Module R N] {I₁ I₂ : R₁ →+* R}
+    {ω : M →ₛₗ[I₁] M →ₛₗ[I₂] N} {s : Set M} (hs : Submodule.span R₁ s = ⊤)
+    (h : ∀ x y, ω x y + ω y x = 0) (h0 : ∀ x ∈ s, ω x x = 0) : ω.IsAlt := fun x ↦ by
+  induction hs ▸ Submodule.mem_top (x := x) using Submodule.span_induction with
+  | mem x hx => exact h0 x hx
+  | zero => rw [map_zero]
+  | add x y _ _ hx hy => simp [hx, hy, h]
+  | smul c x _ hx => simp [hx]
+
 end IsAlt
 
 /-- **A nonzero Hermitian form forces an involution**: if `B` is `σ`-Hermitian and nonzero over a
@@ -114,6 +138,33 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, hswap x y, RingHom.id_apply] at h
   have h' : (z - σ z) * B x y = 0 := by linear_combination h
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
+
+/-! ### Pullback along a linear map -/
+
+section Pullback
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a symmetric sesquilinear form along a linear map is
+symmetric. -/
+theorem IsSymm.comp_compl₂ {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R} (hB : B.IsSymm)
+    (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsSymm :=
+  ⟨fun x y ↦ hB.eq (f x) (f y)⟩
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a nonnegative sesquilinear form along a linear map is
+nonnegative. -/
+theorem IsNonneg.comp_compl₂ [LE R] {I₁ I₂ : R →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] R}
+    (hB : B.IsNonneg) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsNonneg :=
+  ⟨fun x ↦ hB.nonneg (f x)⟩
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a positive semidefinite sesquilinear form along a
+linear map is positive semidefinite. -/
+theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R}
+    (hB : B.IsPosSemidef) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsPosSemidef :=
+  ⟨hB.isSymm.comp_compl₂ f, hB.isNonneg.comp_compl₂ f⟩
+
+end Pullback
 
 end LinearMap
 
