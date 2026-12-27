@@ -17,7 +17,9 @@ measures has a finite first moment exactly when both factors do. This allows an 
 summand with an infinite first moment to be detected from the law of the sum, without a moment
 assumption on the other summand. More generally, `MeasureTheory.Measure.memLp_id_conv` says that
 the convolution of two finite measures with finite `p`-th moments has a finite `p`-th moment: the
-law of a sum of independent variables in `Lᵖ` is again in `Lᵖ`. For probability measures on a
+law of a sum of independent variables in `Lᵖ` is again in `Lᵖ`. For probability measures with
+finite first moments, `MeasureTheory.Measure.integral_id_conv` says that the mean of the
+convolution is the sum of the means. For probability measures on a
 real inner product space with finite second moments, `MeasureTheory.Measure.integral_norm_sq_conv`
 computes the second moment of the convolution: `E‖X + Y‖² = E‖X‖² + 2 ⟪E X, E Y⟫ + E‖Y‖²` for
 independent `X` and `Y`.
@@ -58,6 +60,26 @@ theorem memLp_id_conv {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [Bo
     [IsFiniteMeasure ν] (hμ : MemLp id p μ) (hν : MemLp id p ν) : MemLp id p (μ ∗ ν) := by
   rw [Measure.conv, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
   exact (hμ.comp_fst ν).add (hν.comp_snd μ)
+
+/-- The mean of a convolution of probability measures with finite first moments is the sum of the
+means: `E (X + Y) = E X + E Y` for independent `X ∼ μ` and `Y ∼ ν`. -/
+theorem integral_id_conv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [SecondCountableTopology E] {μ ν : Measure E} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : Integrable id μ) (hν : Integrable id ν) :
+    ∫ z, z ∂(μ ∗ ν) = ∫ x, x ∂μ + ∫ y, y ∂ν := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  have hconv : Integrable (fun z : E ↦ z) (μ ∗ ν) :=
+    (integrable_id_conv_iff μ ν (IsProbabilityMeasure.ne_zero μ)
+      (IsProbabilityMeasure.ne_zero ν)).2 ⟨hμ, hν⟩
+  have h (x : E) : ∫ y, x + y ∂ν = x + ∫ y, y ∂ν := by
+    rw [integral_add (integrable_const x) (g := fun y ↦ y) hν, integral_const, probReal_univ,
+      one_smul]
+  rw [integral_conv hconv]
+  simp only [h]
+  rw [integral_add (f := fun x ↦ x) hμ (integrable_const _), integral_const, probReal_univ,
+    one_smul]
 
 /-- The second moment of a convolution of probability measures with finite second moments:
 `E‖X + Y‖² = E‖X‖² + 2 ⟪E X, E Y⟫ + E‖Y‖²` for independent `X ∼ μ` and `Y ∼ ν`. -/

@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Quantile
+import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.StopLoss
 import TauCeti.Probability.Quantile.StopLoss
@@ -40,6 +43,12 @@ upper quantile integral at `p` is the least value of `t ↦ (1 - p) t + ∫ (x -
 `p ↦ ∫ u in Ioo p 1, μ.quantile u - (1 - p) t`, attained at `p = cdf μ t` (both in
 `TauCeti.Probability.Quantile.StopLoss`), so the two families of inequalities imply each other.
 
+The stop-loss transforms also give the order properties. Since they determine the law
+(`TauCeti.eq_of_integral_max_sub_zero_eq`), the order is antisymmetric. The stop-loss transform of
+a convolution `μ ∗ ρ` is the `μ`-integral of `x ↦ ∫ (x + y - t)⁺ dρ(y)`, which is again
+nondecreasing and convex, so convolving both sides with `ρ` preserves the order, and
+`TauCeti.IncreasingConvexOrderLE.conv` follows by convolving one factor at a time.
+
 ## Main results
 
 * `TauCeti.IncreasingConvexOrderLE`: the increasing convex order.
@@ -47,12 +56,14 @@ upper quantile integral at `p` is the least value of `t ↦ (1 - p) t + ∫ (x -
 * `TauCeti.increasingConvexOrderLE_iff_quantile`: the upper quantile integral characterisation.
 * `TauCeti.increasingConvexOrderLE_of_cdf_le`: the usual stochastic order implies the increasing
   convex order for laws with finite first moment.
-* Reflexivity and transitivity of the increasing convex order.
+* `TauCeti.IncreasingConvexOrderLE.conv`: the increasing convex order is closed under
+  convolution.
+* Reflexivity, transitivity and antisymmetry of the increasing convex order.
 
 ## References
 
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, (4.A.1), p. 181, and
-  Theorems 4.A.2 and 4.A.3, p. 183.
+  Theorems 4.A.2 and 4.A.3, p. 183, and Theorem 4.A.8(d), p. 186.
 -/
 
 public section
@@ -134,6 +145,13 @@ theorem IncreasingConvexOrderLE.trans [IsProbabilityMeasure μ] [IsFiniteMeasure
   increasingConvexOrderLE_iff_stopLoss.2 ⟨h₁.integrable_left, h₂.integrable_right, fun t ↦
     (h₁.integral_max_sub_zero_le t).trans (h₂.integral_max_sub_zero_le t)⟩
 
+/-- The increasing convex order is antisymmetric on probability measures: laws below each other
+have the same stop-loss transforms, which determine the law. -/
+theorem IncreasingConvexOrderLE.antisymm [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (h₁ : IncreasingConvexOrderLE μ ν) (h₂ : IncreasingConvexOrderLE ν μ) : μ = ν :=
+  eq_of_integral_max_sub_zero_eq h₁.integrable_left h₁.integrable_right fun t ↦
+    (h₁.integral_max_sub_zero_le t).antisymm (h₂.integral_max_sub_zero_le t)
+
 /-- The usual stochastic order implies the increasing convex order between probability measures
 with finite first moment. -/
 theorem increasingConvexOrderLE_of_cdf_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -186,5 +204,70 @@ theorem increasingConvexOrderLE_iff_quantile [IsProbabilityMeasure μ] [IsProbab
     add_comm]
   exact (hq _ hp).trans
     (Measure.setIntegral_quantile_le_mul_add_integral_max_sub_zero hν hp.1 hp.2 t)
+
+/-! ### Convolution -/
+
+/-- Convolving two probability measures in the increasing convex order with a common probability
+measure `ρ` with finite first moment preserves the order of their stop-loss transforms. -/
+private theorem IncreasingConvexOrderLE.integral_max_sub_zero_conv_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (h : IncreasingConvexOrderLE μ ν) [IsProbabilityMeasure ρ]
+    (hρ : Integrable id ρ) (t : ℝ) :
+    ∫ z, max (z - t) 0 ∂(μ ∗ ρ) ≤ ∫ z, max (z - t) 0 ∂(ν ∗ ρ) := by
+  -- The stop-loss transform of `ξ ∗ ρ` is the `ξ`-integral of `g x = ∫ (x + y - t)⁺ dρ(y)`.
+  have hint (x : ℝ) : Integrable (fun y ↦ max (x + y - t) 0) ρ := by
+    convert hρ.max_sub_zero (t := t - x) (measure_ne_top _ _) using 3; ring
+  have hstop (ξ : Measure ℝ) [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) :
+      ∫ z, max (z - t) 0 ∂(ξ ∗ ρ) = ∫ x, ∫ y, max (x + y - t) 0 ∂ρ ∂ξ :=
+    integral_conv (((Measure.integrable_id_conv_iff ξ ρ (IsProbabilityMeasure.ne_zero ξ)
+      (IsProbabilityMeasure.ne_zero ρ)).2 ⟨hξ, hρ⟩).max_sub_zero (measure_ne_top _ _))
+  -- `g` is nondecreasing and convex, as an average of translates of `x ↦ (x - t)⁺`.
+  have hmono : Monotone fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ := fun a b hab ↦
+    integral_mono (hint a) (hint b) fun y ↦ monotone_max_sub_zero t (by linarith : a + y ≤ b + y)
+  have hconv : ConvexOn ℝ univ fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ := by
+    refine ⟨convex_univ, fun a _ b _ s r hs hr hsr ↦ ?_⟩
+    simp only [smul_eq_mul]
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add ((hint a).const_mul s) ((hint b).const_mul r)]
+    refine integral_mono (hint _) (((hint a).const_mul s).add ((hint b).const_mul r)) fun y ↦ ?_
+    have := (convexOn_max_sub_zero t).2 (mem_univ (a + y)) (mem_univ (b + y)) hs hr hsr
+    simp only [smul_eq_mul] at this
+    convert this using 3
+    linear_combination y * hsr.symm
+  -- `g` is at most `(x - t)⁺ + ∫ y⁺ dρ`, so it is integrable under every law with a first moment.
+  have hg (ξ : Measure ℝ) [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) :
+      Integrable (fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ) ξ := by
+    have hpos : Integrable (fun y : ℝ ↦ max y 0) ρ := hρ.pos_part
+    refine ((hξ.max_sub_zero (t := t) (measure_ne_top _ _)).add
+      (integrable_const (∫ y, max y 0 ∂ρ))).mono'
+      (continuousOn_univ.1 (hconv.continuousOn isOpen_univ)).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ ?_)
+    rw [Pi.add_apply, Real.norm_of_nonneg (integral_nonneg fun y ↦ le_max_right (x + y - t) 0)]
+    calc ∫ y, max (x + y - t) 0 ∂ρ ≤ ∫ y, (max (x - t) 0 + max y 0) ∂ρ :=
+          integral_mono (hint x) ((integrable_const _).add hpos) fun y ↦
+            max_le (by linarith [le_max_left (x - t) 0, le_max_left y 0])
+              (add_nonneg (le_max_right _ _) (le_max_right _ _))
+      _ = max (x - t) 0 + ∫ y, max y 0 ∂ρ := by
+          rw [integral_add (integrable_const _) hpos, integral_const, probReal_univ, one_smul]
+  rw [hstop μ h.integrable_left, hstop ν h.integrable_right]
+  exact h.integral_le hmono hconv (hg μ h.integrable_left) (hg ν h.integrable_right)
+
+/-- **Closure of the increasing convex order under convolution.** If `μ₁ ≤icx ν₁` and
+`μ₂ ≤icx ν₂` for probability measures, then `μ₁ ∗ μ₂ ≤icx ν₁ ∗ ν₂`: sums of independent
+variables are ordered when the summands are. -/
+theorem IncreasingConvexOrderLE.conv {μ₁ ν₁ μ₂ ν₂ : Measure ℝ} [IsProbabilityMeasure μ₁]
+    [IsProbabilityMeasure ν₁] [IsProbabilityMeasure μ₂] [IsProbabilityMeasure ν₂]
+    (h₁ : IncreasingConvexOrderLE μ₁ ν₁) (h₂ : IncreasingConvexOrderLE μ₂ ν₂) :
+    IncreasingConvexOrderLE (μ₁ ∗ μ₂) (ν₁ ∗ ν₂) := by
+  refine increasingConvexOrderLE_iff_stopLoss.2
+    ⟨(Measure.integrable_id_conv_iff _ _ (IsProbabilityMeasure.ne_zero _)
+        (IsProbabilityMeasure.ne_zero _)).2 ⟨h₁.integrable_left, h₂.integrable_left⟩,
+      (Measure.integrable_id_conv_iff _ _ (IsProbabilityMeasure.ne_zero _)
+        (IsProbabilityMeasure.ne_zero _)).2 ⟨h₁.integrable_right, h₂.integrable_right⟩,
+      fun t ↦ ?_⟩
+  calc ∫ z, max (z - t) 0 ∂(μ₁ ∗ μ₂)
+      ≤ ∫ z, max (z - t) 0 ∂(ν₁ ∗ μ₂) := h₁.integral_max_sub_zero_conv_le h₂.integrable_left t
+    _ = ∫ z, max (z - t) 0 ∂(μ₂ ∗ ν₁) := by rw [Measure.conv_comm]
+    _ ≤ ∫ z, max (z - t) 0 ∂(ν₂ ∗ ν₁) := h₂.integral_max_sub_zero_conv_le h₁.integrable_right t
+    _ = ∫ z, max (z - t) 0 ∂(ν₁ ∗ ν₂) := by rw [Measure.conv_comm]
 
 end TauCeti
