@@ -41,9 +41,11 @@ the slice contributes its size divided by that order
 
 * If `t² ≠ 4` and `X² - t X + 1` has a root in `K`, the slice has `q - 1` points (for `t ≠ 0`), and
   the roots `λ, λ⁻¹` lie in the cyclic group of `(q - 1)`-st roots of unity, with `traceOrder t`
-  their order. Each `λ ≠ ±1` there arises from exactly one such trace, and from exactly two
-  elements, so the sum of `1 / traceOrder t` over these traces is half the sum of the inverse
-  orders over the cyclic group, minus the contributions `1` and `1 / 2` of `±1`.
+  their order. Each `λ` with `λ² ≠ 1` there arises from exactly one such trace, and from exactly
+  two elements, so the sum of `1 / traceOrder t` over these traces is half the sum of the inverse
+  orders over the elements `λ² ≠ 1` of the cyclic group, that is, half of `Φ(q - 1) - 3 / 2`
+  (`IsCyclic.sum_filter_sq_ne_one_inv_orderOf`): `±1` contribute `1` and `1 / 2`. A trace has
+  `t² = 4` exactly when its eigenvalues square to `1` (`TauCeti.sq_eq_four_iff_sq_eq_one`).
 * If `t² ≠ 4` and there is no root in `K`, the slice has `q + 1` points (for `t ≠ 0`), and the roots
   lie in the cyclic group of `(q + 1)`-st roots of unity of an algebraic closure, since Frobenius
   inverts them. The same pairing applies.
@@ -124,37 +126,6 @@ section Eigenvalues
 
 variable {K : Type*} [Field K]
 
-/-- In a field `L` with `2 ≠ 0` containing `n` distinct `n`-th roots of unity, `n` even, the inverse
-orders of the `n`-th roots of unity other than `±1` sum to `Φ(n) - 3 / 2`: all of them sum to
-`Φ(n)`, and `1`, `-1` have orders `1`, `2`. -/
-private theorem sum_inv_orderOf_rootsOfUnity_ne_one_ne_neg_one {L : Type*} [Field L]
-    (h2 : (2 : L) ≠ 0) {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity L n] (hn : Even n)
-    [Fintype (rootsOfUnity n L)] [DecidableEq L] :
-    ∑ u ∈ ({u | ¬(((u : Lˣ) : L) = 1 ∨ ((u : Lˣ) : L) = -1)} : Finset (rootsOfUnity n L)),
-      (orderOf u : ℚ)⁻¹ = Nat.divisorPhi n - 3 / 2 := by
-  have hneg : (-1 : L) ^ n = 1 := hn.neg_one_pow
-  have hne : (-1 : L) ≠ 1 := fun h ↦ h2 (by linear_combination -h)
-  set m := rootsOfUnity.mkOfPowEq (-1 : L) hneg
-  have hm : ((m : Lˣ) : L) = -1 := rootsOfUnity.coe_mkOfPowEq hneg
-  have hval {u w : rootsOfUnity n L} : u = w ↔ ((u : Lˣ) : L) = ((w : Lˣ) : L) :=
-    ⟨fun h ↦ h ▸ rfl, fun h ↦ Subtype.ext (Units.ext h)⟩
-  have hpm : ({u | ((u : Lˣ) : L) = 1 ∨ ((u : Lˣ) : L) = -1} : Finset (rootsOfUnity n L)) =
-      {1, m} := by
-    ext u
-    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton, hval, hm]
-    rfl
-  have h1m : (1 : rootsOfUnity n L) ≠ m := fun h ↦ hne (by rw [← hm, ← h]; simp)
-  have hpm_sum : ∑ u ∈ ({u | ((u : Lˣ) : L) = 1 ∨ ((u : Lˣ) : L) = -1} :
-      Finset (rootsOfUnity n L)), (orderOf u : ℚ)⁻¹ = 3 / 2 := by
-    rw [hpm, sum_pair h1m, orderOf_one, ← Subgroup.orderOf_coe, ← orderOf_units, hm,
-      orderOf_eq_prime (p := 2) (by norm_num) hne]
-    norm_num
-  have htot := IsCyclic.sum_inv_orderOf (α := rootsOfUnity n L)
-  rw [← Nat.card_eq_fintype_card, HasEnoughRootsOfUnity.natCard_rootsOfUnity,
-    ← sum_filter_not_add_sum_filter univ
-      (fun u : rootsOfUnity n L ↦ ((u : Lˣ) : L) = 1 ∨ ((u : Lˣ) : L) = -1), hpm_sum] at htot
-  linarith
-
 /-- If `t² ≠ 4` and the roots of `X² - t X + 1` in an algebraic closure are `n`-th roots of unity,
 exactly two `n`-th roots of unity `u` (the two roots) satisfy `u + u⁻¹ = t`, and each has order
 `traceOrder t`. -/
@@ -177,57 +148,50 @@ private theorem card_filter_add_inv_eq_and_orderOf {L : Type*} [Field L] [Algebr
   obtain ⟨hμ0, hμt⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hμ
   have hμn := hroots μ hμ
   have hμn' : μ⁻¹ ^ n = 1 := by rw [inv_pow, hμn, inv_one]
-  -- The two roots are distinct, as `t² - 4 = (μ - μ⁻¹)²`.
-  have hμμ : μ ≠ μ⁻¹ := by
-    intro h
-    have he := sq_sub_four_eq_sub_inv_sq hμ
-    rw [← h, sub_self, zero_pow two_ne_zero, sub_eq_zero] at he
-    exact h4 ((algebraMap K L).injective (by rw [map_pow, map_ofNat]; exact he))
-  have hval {u w : rootsOfUnity n L} : u = w ↔ ((u : Lˣ) : L) = ((w : Lˣ) : L) :=
-    ⟨fun h ↦ h ▸ rfl, fun h ↦ Subtype.ext (Units.ext h)⟩
+  -- The two roots are distinct, as `t² ≠ 4`.
+  have hμμ : μ ≠ μ⁻¹ := fun h ↦ h4 ((algebraMap K L).injective (by
+    rw [map_pow, map_ofNat]; exact (sq_eq_four_iff_eq_inv hμ).2 h))
   have hpair : ({u | ((u : Lˣ) : L) + ((u : Lˣ) : L)⁻¹ = algebraMap K L t} :
       Finset (rootsOfUnity n L)) =
       {rootsOfUnity.mkOfPowEq μ hμn, rootsOfUnity.mkOfPowEq μ⁻¹ hμn'} := by
     ext u
     simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton, hμt,
-      add_inv_eq_add_inv_iff hμ0 (Units.ne_zero _), hval, rootsOfUnity.coe_mkOfPowEq]
-  rw [hpair, card_pair fun h ↦ hμμ (by simpa [rootsOfUnity.coe_mkOfPowEq] using hval.1 h)]
+      add_inv_eq_add_inv_iff hμ0 (Units.ne_zero _), ← rootsOfUnity.coe_injective.eq_iff,
+      rootsOfUnity.coe_mkOfPowEq]
+  rw [hpair, card_pair fun h ↦ hμμ (by
+    simpa [rootsOfUnity.coe_mkOfPowEq] using rootsOfUnity.coe_injective.eq_iff.2 h)]
 
 /-- Let `T` be a set of traces `t` with `t² ≠ 4` whose eigenvalues are `n`-th roots of unity in an
-algebraic closure, every `n`-th root of unity `u ≠ ±1` having trace `u + u⁻¹` in `T`. Then the
-inverse trace orders over `T` sum to `(Φ(n) - 3 / 2) / 2`: each such `u` has order the trace order
-of its trace, and each trace in `T` arises from exactly the two eigenvalues `u`, `u⁻¹`. -/
-private theorem sum_inv_traceOrder_eq (h2 : (2 : K) ≠ 0) {n : ℕ} [NeZero (n : K)] (hn : Even n)
-    (T : Finset K)
+algebraic closure, every `n`-th root of unity `u` with `u² ≠ 1` having trace `u + u⁻¹` in `T`.
+Then the inverse trace orders over `T` sum to `(Φ(n) - 3 / 2) / 2`: each such `u` has order the
+trace order of its trace, and each trace in `T` arises from exactly the two eigenvalues `u`,
+`u⁻¹`. -/
+private theorem sum_inv_traceOrder_eq {n : ℕ} [NeZero (n : K)] (hn : Even n) (T : Finset K)
     (hT : ∀ t ∈ T, t ^ 2 ≠ 4 ∧ ∀ μ : AlgebraicClosure K,
       μ ^ 2 - algebraMap K (AlgebraicClosure K) t * μ + 1 = 0 → μ ^ n = 1)
-    (hH : ∀ u : AlgebraicClosure K, u ^ n = 1 → u ≠ 1 → u ≠ -1 →
+    (hH : ∀ u : AlgebraicClosure K, u ^ n = 1 → u ^ 2 ≠ 1 →
       ∃ t ∈ T, algebraMap K (AlgebraicClosure K) t = u + u⁻¹) :
     ∑ t ∈ T, (traceOrder t : ℚ)⁻¹ = (Nat.divisorPhi n - 3 / 2) / 2 := by
   classical
   set L := AlgebraicClosure K
   have : NeZero n := .of_neZero_natCast K
   let := Fintype.ofFinite (rootsOfUnity n L)
-  have h2L : (2 : L) ≠ 0 := by
-    have h := (map_ne_zero (algebraMap K L)).2 h2
-    rwa [map_ofNat] at h
-  -- The roots of unity other than `±1` are partitioned by their traces in `T`.
+  -- The roots of unity with `u² ≠ 1` are partitioned by their traces in `T`.
   let fib : K → Finset (rootsOfUnity n L) :=
     fun t ↦ {u | ((u : Lˣ) : L) + ((u : Lˣ) : L)⁻¹ = algebraMap K L t}
-  have hunion : ({u | ¬(((u : Lˣ) : L) = 1 ∨ ((u : Lˣ) : L) = -1)} :
-      Finset (rootsOfUnity n L)) = T.biUnion fib := by
+  have hunion : ({u | u ^ 2 ≠ 1} : Finset (rootsOfUnity n L)) = T.biUnion fib := by
     ext u
-    simp only [mem_filter, mem_univ, true_and, mem_biUnion, fib, not_or]
+    have hsq : u ^ 2 = 1 ↔ ((u : Lˣ) : L) ^ 2 = 1 := by
+      rw [← rootsOfUnity.coe_injective.eq_iff, rootsOfUnity.coe_pow, OneMemClass.coe_one,
+        Units.val_one]
+    simp only [mem_filter, mem_univ, true_and, mem_biUnion, fib, Ne, hsq]
     refine ⟨fun h ↦ (hH _ (by simpa using congrArg Units.val ((mem_rootsOfUnity n _).1 u.property))
-      h.1 h.2).imp fun t ht ↦ ⟨ht.1, ht.2.symm⟩, ?_⟩
-    rintro ⟨t, ht, hu⟩
-    refine ⟨fun h ↦ (hT t ht).1 ?_, fun h ↦ (hT t ht).1 ?_⟩ <;> rw [h] at hu
-    · rw [(algebraMap K L).injective (hu.symm.trans (by rw [map_ofNat]; norm_num :
-        (1 : L) + 1⁻¹ = algebraMap K L 2))]
-      norm_num
-    · rw [(algebraMap K L).injective (hu.symm.trans (by rw [map_neg, map_ofNat]; norm_num :
-        (-1 : L) + (-1)⁻¹ = algebraMap K L (-2)))]
-      norm_num
+      h).imp fun t ht ↦ ⟨ht.1, ht.2.symm⟩, ?_⟩
+    rintro ⟨t, ht, hu⟩ h
+    refine (hT t ht).1 ((algebraMap K L).injective ?_)
+    rw [map_pow, map_ofNat]
+    exact (sq_eq_four_iff_sq_eq_one
+      (sq_sub_mul_add_one_eq_zero_iff.2 ⟨Units.ne_zero _, hu.symm⟩)).2 h
   have hdisj : (T : Set K).PairwiseDisjoint fib := fun t _ t' _ htt' ↦
     disjoint_left.2 fun u hu hu' ↦ htt' <|
       (algebraMap K L).injective ((mem_filter.1 hu).2.symm.trans (mem_filter.1 hu').2)
@@ -240,7 +204,9 @@ private theorem sum_inv_traceOrder_eq (h2 : (2 : K) ≠ 0) {n : ℕ} [NeZero (n 
     norm_num
   have key : ∑ t ∈ T, 2 * (traceOrder t : ℚ)⁻¹ = Nat.divisorPhi n - 3 / 2 := by
     rw [← sum_congr rfl hfib, ← sum_biUnion hdisj, ← hunion,
-      sum_inv_orderOf_rootsOfUnity_ne_one_ne_neg_one h2L hn]
+      IsCyclic.sum_filter_sq_ne_one_inv_orderOf (by
+        rwa [← Nat.card_eq_fintype_card, HasEnoughRootsOfUnity.natCard_rootsOfUnity]),
+      ← Nat.card_eq_fintype_card, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
   rw [← mul_sum] at key
   linarith
 
@@ -252,13 +218,12 @@ private theorem sum_inv_traceOrder_split (hK : ringChar K ≠ 2) :
     ∑ t : K with t ^ 2 ≠ 4 ∧ ∃ μ : K, μ ^ 2 - t * μ + 1 = 0, (traceOrder t : ℚ)⁻¹ =
       (Nat.divisorPhi (Fintype.card K - 1) - 3 / 2) / 2 := by
   set L := AlgebraicClosure K
-  have h2 : (2 : K) ≠ 0 := Ring.two_ne_zero hK
   have hq := Fintype.card_pos (α := K)
   have : NeZero ((Fintype.card K - 1 : ℕ) : K) :=
     ⟨by rw [Nat.cast_sub hq, Nat.cast_card_eq_zero]; simp⟩
-  refine sum_inv_traceOrder_eq h2
+  refine sum_inv_traceOrder_eq
     (Nat.Odd.sub_odd (Nat.odd_iff.2 (FiniteField.odd_card_of_char_ne_two hK)) odd_one) _
-    (fun t ht ↦ ?_) fun u hu hu1 hu2 ↦ ?_
+    (fun t ht ↦ ?_) fun u hu hu2 ↦ ?_
   · -- The eigenvalues lie in `K`, so they are `(q - 1)`-st roots of unity.
     obtain ⟨h4, ν, hν⟩ := (mem_filter.1 ht).2
     refine ⟨h4, fun μ hμ ↦ ?_⟩
@@ -280,13 +245,8 @@ private theorem sum_inv_traceOrder_split (hK : ringChar K ≠ 2) :
       rw [← Nat.sub_add_cancel (show 1 ≤ Fintype.card K from hq), pow_succ, hu, one_mul])
     have hw0 : w ≠ 0 := by rintro rfl; simp at hu0
     have hw : w ^ 2 - (w + w⁻¹) * w + 1 = 0 := sq_sub_mul_add_one_eq_zero_iff.2 ⟨hw0, rfl⟩
-    refine ⟨w + w⁻¹, mem_filter.2 ⟨mem_univ _, ?_, w, hw⟩, by rw [map_add, map_inv₀]⟩
-    rw [Ne, ← sub_eq_zero, sq_sub_four_eq_sub_inv_sq hw, sq_eq_zero_iff, sub_eq_zero]
-    intro h
-    rcases mul_self_eq_one_iff.1 (by rw [← mul_inv_cancel₀ hw0, ← h] : w * w = 1) with
-      rfl | rfl
-    · exact hu1 (map_one _)
-    · exact hu2 (by simp)
+    refine ⟨w + w⁻¹, mem_filter.2 ⟨mem_univ _, fun h4 ↦ hu2 ?_, w, hw⟩, by rw [map_add, map_inv₀]⟩
+    rw [← map_pow, (sq_eq_four_iff_sq_eq_one hw).1 h4, map_one]
 
 /-- The traces `t` with `t² ≠ 4` for which `X² - t X + 1` has no root in `K`: their inverse trace
 orders sum to `(Φ(q + 1) - 3 / 2) / 2`. -/
@@ -295,11 +255,10 @@ private theorem sum_inv_traceOrder_nonsplit (hK : ringChar K ≠ 2) :
       (Nat.divisorPhi (Fintype.card K + 1) - 3 / 2) / 2 := by
   set L := AlgebraicClosure K
   set F := FiniteField.frobeniusAlgHom K L
-  have h2 : (2 : K) ≠ 0 := Ring.two_ne_zero hK
   have : NeZero ((Fintype.card K + 1 : ℕ) : K) :=
     ⟨by rw [Nat.cast_succ, Nat.cast_card_eq_zero]; simp⟩
-  refine sum_inv_traceOrder_eq h2 (Nat.odd_iff.2 (FiniteField.odd_card_of_char_ne_two hK)).add_one _
-    (fun t ht ↦ ?_) fun u hu hu1 hu2 ↦ ?_
+  refine sum_inv_traceOrder_eq (Nat.odd_iff.2 (FiniteField.odd_card_of_char_ne_two hK)).add_one _
+    (fun t ht ↦ ?_) fun u hu hu2 ↦ ?_
   · -- Frobenius inverts the eigenvalues, so they are `(q + 1)`-st roots of unity.
     obtain ⟨h4, hno⟩ := (mem_filter.1 ht).2
     refine ⟨h4, fun μ hμ ↦ ?_⟩
@@ -320,15 +279,11 @@ private theorem sum_inv_traceOrder_nonsplit (hK : ringChar K ≠ 2) :
         rw [← FiniteField.frobeniusAlgHom_apply, map_add, map_inv₀, hFu, inv_inv, add_comm])
     have hu : u ^ 2 - algebraMap K L t * u + 1 = 0 :=
       sq_sub_mul_add_one_eq_zero_iff.2 ⟨hu0, ht⟩
-    -- `u = u⁻¹` would force `u = ±1`.
-    have huu : u ≠ u⁻¹ := by
-      intro h
-      rcases mul_self_eq_one_iff.1 (by rw [← mul_inv_cancel₀ hu0, ← h] : u * u = 1) with h | h
-      exacts [hu1 h, hu2 h]
-    refine ⟨t, mem_filter.2 ⟨mem_univ _, fun h4 ↦ huu ?_, ?_⟩, ht⟩
-    · have he := sq_sub_four_eq_sub_inv_sq hu
-      rw [← map_pow, h4, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
-      exact he
+    -- `u² ≠ 1` makes the trace non-parabolic, so `u ≠ u⁻¹`.
+    have huu : u ≠ u⁻¹ := fun h ↦ hu2 ((sq_eq_four_iff_sq_eq_one hu).1
+      ((sq_eq_four_iff_eq_inv hu).2 h))
+    refine ⟨t, mem_filter.2 ⟨mem_univ _, fun h4 ↦ hu2 ?_, ?_⟩, ht⟩
+    · rw [← (sq_eq_four_iff_sq_eq_one hu), ← map_pow, h4, map_ofNat]
     · -- A root in `K` would put `u` in `K`, where Frobenius fixes it.
       rintro ⟨ν, hν⟩
       obtain ⟨hν0, rfl⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hν

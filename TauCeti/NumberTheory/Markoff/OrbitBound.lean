@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Markoff.Rotation
+public import TauCeti.NumberTheory.Markoff.Rotation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Field.Basic
