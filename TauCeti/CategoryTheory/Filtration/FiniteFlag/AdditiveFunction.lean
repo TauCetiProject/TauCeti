@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
-import TauCeti.CategoryTheory.Exact.ThreeByThree
+import TauCeti.CategoryTheory.Abelian.DiagramLemmas.ThreeByThree
 import TauCeti.Data.Fin.PartialProd
 
 /-!
@@ -81,10 +81,7 @@ private theorem eq_zero_of_isZero (hv : P.IsAdditiveOn v) {X : A} {c : G}
     (h : IsFactorSum P v X c) (hX : IsZero X) : c = 0 := by
   induction h with
   | zero _ => rfl
-  | @of X h =>
-    have hS : (ShortComplex.mk (0 : X ⟶ X) (𝟙 X) zero_comp).ShortExact :=
-      (ShortComplex.Splitting.ofIsZeroOfIsIso _ hX (inferInstanceAs (IsIso (𝟙 X)))).shortExact
-    exact left_eq_add.mp (hv.map_shortExact hS h h h)
+  | of h => exact hv.eq_zero_of_isZero_of_prop hX h
   | @ext S hS _ _ _ _ iha ihb =>
     have := hS.mono_f
     have := hS.epi_g
