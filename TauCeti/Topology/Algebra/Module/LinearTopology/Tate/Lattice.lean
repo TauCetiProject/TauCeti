@@ -28,7 +28,8 @@ modules. If addition is continuous, sums of two lattices and enlargements of a l
 generated quotient are lattices too.
 
 The predicate is called `Submodule.IsTateLattice`, because `Submodule.IsLattice` is Mathlib's name
-for a finitely generated submodule of a vector space over the fraction field which spans it.
+for a different notion without a topology: a finitely generated `R`-submodule of a module over an
+`R`-algebra `A`, whose `R`-linearly independent subsets are `A`-linearly independent.
 
 ## Main definitions
 
@@ -70,9 +71,10 @@ structure IsTateLattice (L : Submodule R M) : Prop where
 `U ≤ L`. -/
 theorem isTateLattice_iff_finite_quotient {L : Submodule R M} :
     L.IsTateLattice ↔ IsOpen (L : Set M) ∧
-      ∀ U : Submodule R M, IsOpen (U : Set M) → U ≤ L → Module.Finite R (L ⧸ U.submoduleOf L) := by
+      ∀ U : Submodule R M, IsOpen (U : Set M) → U ≤ L →
+        Module.Finite R (L ⧸ U.comap L.subtype) := by
   have key (U : Submodule R M) :
-      (L.map U.mkQ).FG ↔ Module.Finite R (L ⧸ U.submoduleOf L) := by
+      (L.map U.mkQ).FG ↔ Module.Finite R (L ⧸ U.comap L.subtype) := by
     have e := (U.mkQ.domRestrict L).quotKerEquivRange
     rw [LinearMap.ker_domRestrict, ker_mkQ, LinearMap.range_domRestrict] at e
     rw [← Module.Finite.iff_fg]

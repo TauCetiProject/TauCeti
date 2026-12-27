@@ -148,12 +148,14 @@ variable [Module.Finite R V]
 /-- A series is determined by its two parts, and they can be prescribed. -/
 private theorem bijective_prod : Function.Bijective ((negPart R V).prod (nonnegPart R V)) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun ⟨p, g⟩ ↦ ?_⟩
-  · obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp hx
+  · rw [LinearMap.prod_apply, Function.prod_apply, Prod.mk_eq_zero] at hx
+    obtain ⟨h₁, h₂⟩ := hx
     refine (of R).symm.injective (HahnSeries.ext (funext fun n ↦ ?_))
     obtain hn | hn := lt_or_ge n 0
     · exact coeff_eq_zero_of_neg R V h₁ hn
     · lift n to ℕ using hn
-      simpa using coeff_eq_zero_of_nonneg R V fun φ ↦ DFunLike.congr_fun h₂ (.single n φ)
+      simpa using coeff_eq_zero_of_nonneg R V fun φ ↦ by
+        rw [h₂, DiscreteDual.zero_apply]
   · let f (n : ℤ) : V := if n < 0 then p (-1 - n).toNat else
       (Module.evalEquiv R V).symm (DiscreteDual.linearEquiv R _ g ∘ₗ Finsupp.lsingle n.toNat)
     have hf : BddBelow (Function.support f) := by
@@ -188,7 +190,9 @@ private theorem continuous_symm_ofBijective [TopologicalSpace (ℕ →₀ V)]
   have hmem := prod_mem_nhds ((isOpen_discrete {(0 : ℕ →₀ V)}).mem_nhds (Set.mem_singleton _))
     (hU.mem_nhds (zero_mem _))
   filter_upwards [hmem] with y ⟨hp, hg⟩
-  have hy : (negPart R V (e.symm y), nonnegPart R V (e.symm y)) = y := e.apply_symm_apply y
+  have hy : (negPart R V (e.symm y), nonnegPart R V (e.symm y)) = y := by
+    simpa only [LinearMap.prod_apply, Function.prod_apply] using
+      LinearEquiv.apply_ofBijective_symm_apply (h := bijective_prod R V) _ y
   obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp hy
   refine (mem_lattice_iff R V).mpr fun n hn ↦ ?_
   obtain hn₀ | hn₀ := lt_or_ge n 0
@@ -212,18 +216,22 @@ noncomputable def elementaryEquiv :
   continuous_toFun := (continuous_negPart R V).prodMk (continuous_nonnegPart R V)
   continuous_invFun := continuous_symm_ofBijective R V
 
+/-- By definition `elementaryEquiv` is given by the two parts of a series. -/
+private theorem elementaryEquiv_apply (x : HahnModule ℤ R V) :
+    elementaryEquiv R V x = (negPart R V x, nonnegPart R V x) := rfl
+
 /-- The first component of `elementaryEquiv` consists of the coefficients of negative degree. -/
 @[simp]
 theorem elementaryEquiv_apply_fst (x : HahnModule ℤ R V) (n : ℕ) :
-    (elementaryEquiv R V x).1 n = ((of R).symm x).coeff (-1 - n) :=
-  negPart_apply R V x n
+    (elementaryEquiv R V x).1 n = ((of R).symm x).coeff (-1 - n) := by
+  rw [elementaryEquiv_apply, negPart_apply]
 
 /-- The second component of `elementaryEquiv` evaluates functionals on the coefficients of
 nonnegative degree. -/
 @[simp]
 theorem elementaryEquiv_apply_snd_single (x : HahnModule ℤ R V) (n : ℕ) (φ : Module.Dual R V) :
-    (elementaryEquiv R V x).2 (.single n φ) = φ (((of R).symm x).coeff n) :=
-  nonnegPart_single R V x n φ
+    (elementaryEquiv R V x).2 (.single n φ) = φ (((of R).symm x).coeff n) := by
+  rw [elementaryEquiv_apply, nonnegPart_single]
 
 /-- The coefficients of negative degree of the series with given components. -/
 @[simp]
@@ -250,7 +258,7 @@ theorem isElementaryTate : IsElementaryTate R (HahnModule ℤ R V) := by
   have : DiscreteTopology (ℕ →₀ V) := ⟨rfl⟩
   exact .of_equiv (elementaryEquiv R V)
 
-instance : IsTateModule R (HahnModule ℤ R V) := (isElementaryTate R V).isTateModule
+instance : IsTate R (HahnModule ℤ R V) := (isElementaryTate R V).isTate
 
 end Elementary
 

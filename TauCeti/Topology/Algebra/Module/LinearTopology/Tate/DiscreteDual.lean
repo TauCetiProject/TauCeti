@@ -145,8 +145,8 @@ noncomputable def dualAnnihilator (P : Submodule R Q) : Submodule R (DiscreteDua
 
 @[simp]
 theorem mem_dualAnnihilator {P : Submodule R Q} {f : DiscreteDual R Q} :
-    f ∈ dualAnnihilator P ↔ ∀ q ∈ P, f q = 0 :=
-  Submodule.mem_dualAnnihilator _
+    f ∈ dualAnnihilator P ↔ ∀ q ∈ P, f q = 0 := by
+  simp [dualAnnihilator]
 
 theorem dualAnnihilator_anti : Antitone (dualAnnihilator (R := R) (Q := Q)) :=
   fun _ _ h ↦ Submodule.comap_mono (Submodule.dualAnnihilator_anti h)
@@ -154,8 +154,8 @@ theorem dualAnnihilator_anti : Antitone (dualAnnihilator (R := R) (Q := Q)) :=
 /-- A functional vanishes on the span of `s` when it vanishes on `s`. -/
 theorem mem_dualAnnihilator_span {s : Set Q} {f : DiscreteDual R Q} :
     f ∈ dualAnnihilator (Submodule.span R s) ↔ ∀ q ∈ s, f q = 0 := by
-  refine mem_dualAnnihilator.trans ⟨fun h q hq ↦ h q (Submodule.subset_span hq), fun h q hq ↦ ?_⟩
-  exact Submodule.span_le (p := LinearMap.ker (linearEquiv R Q f)).mpr h hq
+  rw [dualAnnihilator, Submodule.mem_comap, ← SetLike.mem_coe, Submodule.coe_dualAnnihilator_span]
+  simp [Set.subset_def]
 
 /-- The annihilator of a finitely generated submodule is open. -/
 theorem isOpen_dualAnnihilator {P : Submodule R Q} (hP : P.FG) :
@@ -268,9 +268,13 @@ instance : CompleteSpace (DiscreteDual R Q) := by
   let _ : UniformSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
   let c : DiscreteDual R Q →+ (Q → R) :=
-    { toFun := DFunLike.coe, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
+    { toFun := DFunLike.coe, map_zero' := by ext; simp, map_add' _ _ := by ext; simp }
   have hc : IsUniformInducing c := AddMonoidHom.isUniformInducing_of_isInducing isInducing_coeFn
   refine (completeSpace_iff_isComplete_range hc).mpr (IsClosed.isComplete ?_)
+  have hcoe : ⇑c = (DFunLike.coe : Module.Dual R Q → Q → R) ∘ linearEquiv R Q := by
+    ext f q
+    simp [c]
+  rw [hcoe, (linearEquiv R Q).surjective.range_comp]
   exact LinearMap.isClosed_range_coe Q R (RingHom.id R)
 
 /-- The dual of a direct sum of two discrete modules is the product of the duals. -/
