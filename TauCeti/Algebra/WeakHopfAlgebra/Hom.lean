@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.Equiv
+public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.WeakBialgebra.Hom
 public import TauCeti.Algebra.WeakHopfAlgebra.Basic
 import TauCeti.Algebra.Group.Basic
@@ -128,29 +128,33 @@ variable [WeakHopfAlgebra R A] [WeakBialgebra R B]
 Hopf algebra, with antipode `e ∘ S ∘ e⁻¹`. -/
 @[instance_reducible, expose]
 def ofBialgEquiv (e : A ≃ₐc[R] B) : WeakHopfAlgebra R B :=
-  have hid : LinearMap.ofClass e ∘ₗ LinearMap.id ∘ₗ LinearMap.ofClass e.symm = LinearMap.id :=
-    LinearMap.ext fun b ↦ e.apply_symm_apply b
-  have ht : LinearMap.ofClass e ∘ₗ targetCounit R ∘ₗ LinearMap.ofClass e.symm = targetCounit R :=
-    LinearMap.ext fun b ↦ by simp
-  have hs : LinearMap.ofClass e ∘ₗ sourceCounit R ∘ₗ LinearMap.ofClass e.symm = sourceCounit R :=
-    LinearMap.ext fun b ↦ by simp
+  have hid : LinearMap.ofClass e.toAlgEquiv ∘ₗ LinearMap.id ∘ₗ
+      LinearMap.ofClass e.toCoalgEquiv.symm = LinearMap.id :=
+    LinearMap.ext e.toCoalgEquiv.apply_symm_apply
+  have ht : LinearMap.ofClass e.toAlgEquiv ∘ₗ targetCounit R ∘ₗ
+      LinearMap.ofClass e.toCoalgEquiv.symm = targetCounit R :=
+    LinearMap.ext fun b ↦ by simpa using congr(targetCounit R $(LinearMap.congr_fun hid b))
+  have hs : LinearMap.ofClass e.toAlgEquiv ∘ₗ sourceCounit R ∘ₗ
+      LinearMap.ofClass e.toCoalgEquiv.symm = sourceCounit R :=
+    LinearMap.ext fun b ↦ by simpa using congr(sourceCounit R $(LinearMap.congr_fun hid b))
   { antipode := LinearMap.ofClass e ∘ₗ antipode R ∘ₗ LinearMap.ofClass e.symm
     mul_antipode_lTensor_comul := by
-      have := map_mul e.convConj (toConv LinearMap.id) (toConv (antipode R))
+      have := map_mul (e.convCongr e.toAlgEquiv) (toConv LinearMap.id) (toConv (antipode R))
       rw [id_mul_antipode] at this
-      simp only [BialgEquiv.convConj_apply, ht, hid, LinearMap.convMul_def] at this
+      simp only [CoalgEquiv.convCongr_apply, ht, hid, LinearMap.convMul_def] at this
       rw [← LinearMap.lTensor_def] at this
       exact (toConv_injective this).symm
     mul_antipode_rTensor_comul := by
-      have := map_mul e.convConj (toConv (antipode R)) (toConv LinearMap.id)
+      have := map_mul (e.convCongr e.toAlgEquiv) (toConv (antipode R)) (toConv LinearMap.id)
       rw [antipode_mul_id] at this
-      simp only [BialgEquiv.convConj_apply, hs, hid, LinearMap.convMul_def] at this
+      simp only [CoalgEquiv.convCongr_apply, hs, hid, LinearMap.convMul_def] at this
       rw [← LinearMap.rTensor_def] at this
       exact (toConv_injective this).symm
     antipode_mul_mul_antipode := by
-      have := map_mul e.convConj (toConv (antipode R) * toConv LinearMap.id) (toConv (antipode R))
+      have := map_mul (e.convCongr e.toAlgEquiv) (toConv (antipode R) * toConv LinearMap.id)
+        (toConv (antipode R))
       rw [antipode_mul_id_mul_antipode, map_mul] at this
-      simp only [BialgEquiv.convConj_apply, hid, LinearMap.convMul_def] at this
+      simp only [CoalgEquiv.convCongr_apply, hid, LinearMap.convMul_def] at this
       rw [← LinearMap.rTensor_def] at this
       exact (toConv_injective this).symm }
 
