@@ -104,16 +104,22 @@ theorem norm_cauchyTransform_sub_inv_smul_le_of_two_mul_lt (hf : Integrable f)
 
 /-- **A lower bound for the Cauchy transform at infinity.** Far enough from the disc, the
 reciprocal tail dominates the remainder: `‖M‖ / (2 ‖w - c‖) ≤ ‖T f w‖`. -/
-theorem div_le_norm_cauchyTransform_of_two_mul_lt
-    (hsupp : support f ⊆ closedBall c r) (hw : 2 * (r : ℝ) < ‖w - c‖)
+theorem div_le_norm_cauchyTransform_of_lt_norm_sub
+    (hsupp : support f ⊆ closedBall c r)
     (hwM : 4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖(Real.pi : ℂ)⁻¹ • ∫ z, f z‖ < ‖w - c‖) :
     ‖(Real.pi : ℂ)⁻¹ • ∫ z, f z‖ / 2 / ‖w - c‖ ≤ ‖cauchyTransform f w‖ := by
   set M : F := (Real.pi : ℂ)⁻¹ • ∫ z, f z
-  have hρ0 : 0 < ‖w - c‖ := by linarith [r.coe_nonneg]
   rcases (norm_nonneg M).eq_or_lt with hM0 | hM0
   · rw [← hM0, zero_div, zero_div]
     exact norm_nonneg _
   have hf : Integrable f := .of_integral_ne_zero fun h ↦ hM0.ne' (by simp [M, h])
+  have hMI : ‖M‖ ≤ π⁻¹ * ∫ z, ‖f z‖ := by
+    rw [norm_pi_inv_smul]; gcongr; exact norm_integral_le_integral_norm _
+  have hw : 2 * (r : ℝ) < ‖w - c‖ := by
+    refine lt_of_le_of_lt ((le_div_iff₀ hM0).2 ?_) hwM
+    nlinarith [mul_le_mul_of_nonneg_left hMI r.coe_nonneg,
+      mul_nonneg r.coe_nonneg ((norm_nonneg M).trans hMI)]
+  have hρ0 : 0 < ‖w - c‖ := by linarith [r.coe_nonneg]
   have hrem := norm_cauchyTransform_sub_inv_smul_le_of_two_mul_lt hf hsupp hw
   have htri := norm_sub_norm_le ((w - c)⁻¹ • M) (cauchyTransform f w)
   rw [norm_sub_rev, norm_smul, norm_inv] at htri
@@ -217,7 +223,7 @@ theorem not_memLp_cauchyTransform_compl_closedBall (hsupp : support f ⊆ closed
   set M : F := (Real.pi : ℂ)⁻¹ • ∫ z, f z
   have hM0 : 0 < ‖M‖ := norm_pos_iff.mpr
     (smul_ne_zero (inv_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)) hf0)
-  set R₁ : ℝ := max (max R 1) (max (2 * r) (4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖M‖))
+  set R₁ : ℝ := max (max R 1) (4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖M‖)
   have hR₁ : 0 < R₁ := lt_of_lt_of_le one_pos ((le_max_right R 1).trans (le_max_left _ _))
   intro hmem
   have hsub : (closedBall c R₁)ᶜ ⊆ (closedBall c R)ᶜ :=
@@ -232,9 +238,7 @@ theorem not_memLp_cauchyTransform_compl_closedBall (hsupp : support f ⊆ closed
     filter_upwards [ae_restrict_mem measurableSet_closedBall.compl] with w hw
     have hρ : R₁ < ‖w - c‖ := by simpa [mem_closedBall, dist_eq_norm] using hw
     rw [pow_one, norm_div, norm_real, Real.norm_of_nonneg (by positivity)]
-    exact div_le_norm_cauchyTransform_of_two_mul_lt hsupp
-      (((le_max_left _ _).trans (le_max_right _ _)).trans_lt hρ)
-      (((le_max_right _ _).trans (le_max_right _ _)).trans_lt hρ)
+    exact div_le_norm_cauchyTransform_of_lt_norm_sub hsupp ((le_max_right _ _).trans_lt hρ)
   rw [memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr (by positivity)) c hR₁ 1
     hp_top] at hlow
   push_cast at hlow
