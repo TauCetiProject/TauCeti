@@ -246,7 +246,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     whiskerLeft_comp, whisker_assoc, Strict.associator_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
-  simp only [whiskerLeft_comp, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_comp_heq_iff,
+  simp only [whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_comp_heq_iff,
     heq_eqToHom_comp_iff] at hh ⊢
   simp only [← Category.assoc, comp_eqToHom_heq_iff, heq_comp_eqToHom_iff] at hh ⊢
   exact hh
@@ -307,7 +307,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     whiskerLeft_comp, comp_whiskerRight, whisker_assoc, Strict.associator_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
-  simp only [whiskerLeft_comp, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_comp_heq_iff,
+  simp only [whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_comp_heq_iff,
     heq_eqToHom_comp_iff] at hh ⊢
   simp only [← Category.assoc, comp_eqToHom_heq_iff, heq_comp_eqToHom_iff] at hh ⊢
   exact hh
