@@ -275,11 +275,9 @@ lemma twistedCubicalToSingularFiltrationMap_app_comp_filtrationFunctorObjIsoOfEq
       (CochainComplex.filtrationFunctorObjIsoOfEqMk _ (monotone_twistedCubicalChainFiltration L hX)
           (twistedCubicalChainFiltrationι L X q) (twistedCubicalChainFiltration_def L X q)).hom ≫
         extendMap (twistedCubicalToSingularMap _) ComplexShape.embeddingDownNat := by
-  rw [← cancel_mono (twistedChainFiltrationι.{u, v, v} L X q), Category.assoc, Category.assoc,
-    CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp,
-    ← twistedCubicalChainFiltrationι_comp_extendMap,
-    CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
-  exact (CochainComplex.filtrationFunctorMap_app_comp _ _ q).trans (Category.assoc _ _ _).symm
+  rw [twistedCubicalToSingularFiltrationMap_def]
+  apply CochainComplex.filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+  rw [← twistedCubicalChainFiltrationι_comp_extendMap]
 
 /-- On every stage, including those at `⊥` and `⊤`, the morphism of filtrations given by the
 comparison map is a quasi-isomorphism. -/

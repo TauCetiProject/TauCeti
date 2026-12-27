@@ -41,7 +41,9 @@ In `ℝ³`, the radial stretch with `a = 1/2` is `2`-quasiregular, and on a none
 `TauCeti.two_le_of_isQuasiregularOn_norm_rpow_smul_self_half_fin_three`), and the one with `a = 2`
 is `4`-quasiregular, and on a nonempty open set not `K`-quasiregular for `K < 4`
 (`TauCeti.isQuasiregularOn_norm_rpow_smul_self_two_fin_three`,
-`TauCeti.four_le_of_isQuasiregularOn_norm_rpow_smul_self_two_fin_three`).
+`TauCeti.four_le_of_isQuasiregularOn_norm_rpow_smul_self_two_fin_three`). These constants bound the
+outer dilatation, which is what `TauCeti.IsQuasiregularOn` asks. The maximal dilatation of the first
+map is `4` (`TauCeti.maximalDilatationOn_norm_rpow_smul_self_half_fin_three`).
 -/
 
 public section
@@ -176,7 +178,9 @@ theorem not_isQuasiregularOn_norm_inv_smul_self [Nontrivial E] {K : ℝ} {Ω : O
 
 /-! ### Checks in `ℝ³` -/
 
-/-- **Check.** In `ℝ³` the radial stretch with `a = 1/2` is `2`-quasiregular on every open set. -/
+/-- **Check.** In `ℝ³` the radial stretch with `a = 1/2` is `2`-quasiregular on every open set, in
+the sense of `TauCeti.IsQuasiregularOn`: its outer dilatation is at most `2`. Its inner dilatation
+is `4` on a nonempty open set (`TauCeti.innerDilatationOn_norm_rpow_smul_self_half_fin_three`). -/
 theorem isQuasiregularOn_norm_rpow_smul_self_half_fin_three (Ω : Opens (EuclideanSpace ℝ (Fin 3))) :
     IsQuasiregularOn 2 Ω (fun x : EuclideanSpace ℝ (Fin 3) ↦ ‖x‖ ^ ((1 / 2 : ℝ) - 1) • x) := by
   simpa using isQuasiregularOn_norm_rpow_smul_self_of_le_one (E := EuclideanSpace ℝ (Fin 3))

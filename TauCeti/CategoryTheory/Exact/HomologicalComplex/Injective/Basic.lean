@@ -15,7 +15,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 # Maps from acyclic complexes to complexes of injectives
 
 Let `E` be an exact structure. A map `φ : A ⟶ I` from an `E`-acyclic complex to a bounded below
-complex of `E`-injective objects is null-homotopic. This is the dual of Bühler's Corollary 12.5 (no
+complex of `E`-injective objects is null-homotopic. This is the dual of Bühler's Corollary 12.6 (no
 maps from right bounded complexes of projectives to acyclic complexes), and the basic input for
 computing morphisms into complexes of injectives in the derived category of `E`.
 
@@ -43,7 +43,7 @@ difference `φⁿ⁺² - hⁿ⁺¹ ≫ d` again vanishes on `Zⁿ⁺²`, since `
 ## References
 
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Corollary 12.5, of which this is the dual.
+  <https://arxiv.org/abs/0811.1480v2>, Corollary 12.6, of which this is the dual.
 -/
 
 public section
@@ -172,7 +172,7 @@ omit [I.IsStrictlyGE 0]
 
 include hA hI in
 /-- **Maps from acyclic complexes to bounded below complexes of injectives vanish in the homotopy
-category**: the dual of Bühler's Corollary 12.5. The bound is moved to `0` by shifting. -/
+category**: the dual of Bühler's Corollary 12.6. The bound is moved to `0` by shifting. -/
 theorem quotient_map_eq_zero (n : ℤ) [I.IsStrictlyGE n] :
     (HomotopyCategory.quotient C (.up ℤ)).map φ = 0 := by
   have : (I⟦n⟧).IsStrictlyGE 0 := I.isStrictlyGE_shift n n 0 (by simp)
