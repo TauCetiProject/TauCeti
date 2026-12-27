@@ -189,22 +189,10 @@ theorem pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints
           (CommAlgCat.of R A) (splitEvenDiagonalTorusPoints R n A t)) : GL (Fin (2 * n)) A) =
       GeneralLinearGroup.diagonal fun i ↦
         torusCharacter (SplitTorus.pointsMulEquiv t) (diagonalTorusWeight.{u} (2 * n) i) := by
-  -- The point of `GL_{2n}` factors through `SO(q_{2n})`, `O(q_{2n})` and `ker(det)`.
-  have hSO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n) (splitEvenDiagonalTorusCoordinateMap R n)
-    _ (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n) (CommAlgCat.of R A) t
-  have hO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) _ _
-    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _
-      (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
-        (splitForm R (2 * n))) (splitFormDiagonalTorusCoordinateMap R (2 * n)))
-    (CommAlgCat.of R A) t
-  have hdet := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.detKernelHopfIdeal R (2 * n) (splitForm R (2 * n)))
-    (splitFormDiagonalTorusCoordinateMap R (2 * n)) _ rfl (CommAlgCat.of R A) t
-  rw [splitEvenDiagonalTorusPoints_apply, ← QuadraticOrthogonal.pointsMulEquiv_coe, ← hSO, ← hO,
-    hdet, ← splitFormDiagonalTorusPoints_apply, QuadraticOrthogonal.detKernelPointsMulEquiv_coe,
-    detKernelPointsMulEquiv_splitFormDiagonalTorusPoints]
+  rw [splitEvenDiagonalTorusPoints_apply,
+    QuadraticOrthogonal.coe_pointsMulEquiv_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n),
+    ← splitFormDiagonalTorusPoints_apply, detKernelPointsMulEquiv_splitFormDiagonalTorusPoints]
 
 /-- **The diagonal torus acts on each root subgroup of `SO(q_{2n})` through its root**: conjugation
 by a point `t` of the diagonal torus scales the parameter of `x_α` by the value at `t` of the
@@ -237,14 +225,17 @@ theorem splitEvenDiagonalTorusPoints_mul_splitEvenRootSubgroupPoints_mul_inv
     A).subtype.comp
       (QuadraticOrthogonal.detKernelPointsMulEquiv R (2 * n) (splitForm R (2 * n)) A).toMonoidHom
   have ht : m (splitEvenDiagonalTorusPoints R n A t) =
-      m' (splitFormDiagonalTorusPoints R (2 * n) A t) :=
-    (pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints t).trans
-      (detKernelPointsMulEquiv_splitFormDiagonalTorusPoints R (2 * n) A t).symm
+      m' (splitFormDiagonalTorusPoints R (2 * n) A t) := by
+    rw [splitEvenDiagonalTorusPoints_apply, splitFormDiagonalTorusPoints_apply]
+    exact QuadraticOrthogonal.coe_pointsMulEquiv_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n) t
   have hc (p : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
       m (splitEvenRootSubgroupPoints α R p) = m' (splitFormRootSubgroupPoints α R p) := by
-    have h := congrArg Subtype.val (detKernelPointsMulEquiv_splitFormRootSubgroupPoints α R p)
-    rw [coe_splitFormRootPoints] at h
-    exact (pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupPoints α R p).trans h.symm
+    have h := QuadraticOrthogonal.coe_pointsMulEquiv_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R) (A := A) p
+    rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (splitEvenRootSubgroupCoordinateMap α R),
+      ← splitEvenRootSubgroupPoints_apply,
+      mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app] at h
   apply hm
   rw [map_mul, map_mul, map_inv, ht, hc, hc, ← map_inv, ← map_mul, ← map_mul,
     splitFormDiagonalTorusPoints_mul_splitFormRootSubgroupPoints_mul_inv]

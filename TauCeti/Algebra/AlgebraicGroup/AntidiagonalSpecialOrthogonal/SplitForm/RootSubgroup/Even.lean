@@ -91,24 +91,11 @@ theorem splitDicksonKernelHopfIdeal_toIdeal_le_ker_splitFormRootSubgroupCoordina
       RingHom.ker (CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
           (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
             (splitForm R (2 * n))) ≫
-        splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom.toRingHom := by
-  set f := CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
-    (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
-      splitFormRootSubgroupCoordinateMap α R
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _
-    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv f.hom.toAlgHom)).mp ?_
-  refine (QuadraticOrthogonal.mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff _).mpr ?_
-  -- The point of `O(q_{2n})` in question is the generic point of the root subgroup.
-  refine splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom α R
-    (toConv f.hom.toAlgHom) (a := Multiplicative.ofAdd (SymmetricAlgebra.ι R R 1)) ?_
-  have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) f _
-    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _ _ _)
-    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv (AlgHom.id R _))
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f, AlgHom.id_comp, AlgHom.id_comp] at hquot
-  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, ← hquot, GeneralLinear.pointsMulEquiv_apply]
-  exact pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap α R
+        splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom.toRingHom :=
+  -- The matrix of the generic point of the root subgroup is a root matrix.
+  QuadraticOrthogonal.splitDicksonKernelHopfIdeal_toIdeal_le_ker_of_dickson_eq_zero _ fun p hp ↦
+    splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom α R p
+      (hp.trans (pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap α R))
 
 /-- **The coordinate morphism of the root subgroup** `x_α : 𝔾ₐ → SO(q_{2n})`: that of
 `x_α : 𝔾ₐ → O(q_{2n})`, factored through the kernel of the Dickson invariant. Its direction is
@@ -153,23 +140,10 @@ theorem pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupCoordinateMap {A :
           (CommAlgCat.of R A)
           (toConv (f.ofConv.comp (splitEvenRootSubgroupCoordinateMap α R).hom))) :
       GL (Fin (2 * n)) A) = splitFormRootHom α A (AdditiveGroup.gaPointsMulEquiv f) := by
-  -- The point of `GL_{2n}` factors through `SO(q_{2n})`, `O(q_{2n})` and `ker(det)`.
-  have hSO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n) (splitEvenRootSubgroupCoordinateMap α R)
-    _ (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R) (CommAlgCat.of R A) f
-  have hO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) _ _
-    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _
-      (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
-        (splitForm R (2 * n))) (splitFormRootSubgroupCoordinateMap α R)) (CommAlgCat.of R A) f
-  have hdet := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.detKernelHopfIdeal R (2 * n) (splitForm R (2 * n)))
-    (splitFormRootSubgroupCoordinateMap α R) _ rfl (CommAlgCat.of R A) f
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (splitEvenRootSubgroupCoordinateMap α R)]
-    at hSO
-  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, ← hSO, ← hO, hdet,
+  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    QuadraticOrthogonal.coe_pointsMulEquiv_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R),
     mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app,
-    QuadraticOrthogonal.detKernelPointsMulEquiv_coe,
     detKernelPointsMulEquiv_splitFormRootSubgroupPoints, coe_splitFormRootPoints]
 
 /-- **The root subgroup of `SO(q_{2n})` acts by the root matrix**: the orthogonal automorphism of

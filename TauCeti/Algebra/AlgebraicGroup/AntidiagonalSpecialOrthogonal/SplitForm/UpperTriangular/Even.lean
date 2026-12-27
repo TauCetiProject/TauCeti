@@ -95,26 +95,13 @@ theorem splitDicksonKernelHopfIdeal_toIdeal_le_ker_coordinateMap :
           (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
             (splitForm R (2 * n))) ≫
         coordinateMap R (2 * n)).hom.toAlgHom.toRingHom := by
-  set f := CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
-    (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
-      coordinateMap R (2 * n)
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _
-    (CommAlgCat.of R (coordinateHopfAlgebra R (2 * n))) (toConv f.hom.toAlgHom)).mp ?_
-  refine (QuadraticOrthogonal.mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff _).mpr ?_
-  -- The point of `O(q_{2n})` in question is the generic point of the upper triangular subgroup.
-  refine splitEvenDickson_splitPointsMulEquiv_eq_zero_of_mem_pointsSubgroup
-    (toConv f.hom.toAlgHom) ?_
-  have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-    (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) f
-    (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
-      (definingHopfIdeal R (2 * n)))
-    (by rw [CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc, mkQuotient_comp_coordinateMap])
-    (CommAlgCat.of R (coordinateHopfAlgebra R (2 * n))) (toConv (AlgHom.id R _))
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f, AlgHom.id_comp, AlgHom.id_comp] at hquot
+  refine QuadraticOrthogonal.splitDicksonKernelHopfIdeal_toIdeal_le_ker_of_dickson_eq_zero _
+    fun p hp ↦ splitEvenDickson_splitPointsMulEquiv_eq_zero_of_mem_pointsSubgroup p ?_
+  -- The matrix of the generic point of the upper triangular subgroup is upper triangular.
   have hcoe := pointsMulEquiv_coe R (2 * n) (toConv (AlgHom.id R (coordinateHopfAlgebra R (2 * n))))
-  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.id_comp] at hcoe
-  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, ← hquot]
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.id_comp,
+    GeneralLinear.pointsMulEquiv_apply] at hcoe
+  rw [hp, mkQuotient_comp_coordinateMap]
   exact hcoe ▸ Subtype.property _
 
 /-- **Restriction of functions from `SO(q_{2n})` to its upper triangular subgroup**, for every
