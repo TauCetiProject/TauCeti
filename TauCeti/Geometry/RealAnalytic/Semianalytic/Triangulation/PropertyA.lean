@@ -28,6 +28,12 @@ subsets of the domain, in particular open simplices, are semianalytic.
 
 S. Łojasiewicz, *Triangulation of semi-analytic sets*, Annali della Scuola Normale Superiore
 di Pisa (3) 18 (1964), 449–474, §3, pp. 463–464.
+
+The proofs of `transfer_chart` and `HasManifoldPropertyA.pullback` adapt the chart arguments of
+`OpenPartialHomeomorph.semianalyticAt_preimage_extend_symm_iff` and `MSemianalyticAt.preimage`,
+respectively, to partially semialgebraic graphs. The source proofs are in
+`TauCeti/Geometry/RealAnalytic/Semianalytic/Manifold.lean` at Tau Ceti revision
+`97a439ed295d98f5ea38737ce535ea895a6b6d7c`.
 -/
 
 public section
