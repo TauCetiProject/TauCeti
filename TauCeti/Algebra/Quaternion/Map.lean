@@ -172,6 +172,23 @@ theorem map_coe (f : R →+* S) (r : R) : map f (r : ℍ[R]) = (f r : ℍ[S]) :=
   TauCeti.QuaternionAlgebra.map_coe _ _ _ f _ _ _ r
 
 @[simp]
+theorem map_smulₛₗ (f : R →+* S) (r : R) (q : ℍ[R]) :
+    map f (r • q) = f r • map f q :=
+  TauCeti.QuaternionAlgebra.map_smulₛₗ _ _ _ f _ _ _ r q
+
+@[simp]
+theorem map_injective_iff (f : R →+* S) : Function.Injective (map f) ↔ Function.Injective f :=
+  TauCeti.QuaternionAlgebra.map_injective_iff _ _ _ f _ _ _
+
+@[simp]
+theorem map_surjective_iff (f : R →+* S) : Function.Surjective (map f) ↔ Function.Surjective f :=
+  TauCeti.QuaternionAlgebra.map_surjective_iff _ _ _ f _ _ _
+
+@[simp]
+theorem map_bijective_iff (f : R →+* S) : Function.Bijective (map f) ↔ Function.Bijective f :=
+  TauCeti.QuaternionAlgebra.map_bijective_iff _ _ _ f _ _ _
+
+@[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id ℍ[R] := (rfl)
 
 @[simp]

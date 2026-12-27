@@ -22,8 +22,9 @@ a topological embedding exactly when `Rˣ → R` is one. Thus one can use the su
 over a topological field by `Units.isEmbedding_val₀`. Over the finite adeles of a number
 field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
 
-All statements take the topology as a parameter, so they also apply to the usual topology
-on the real Hamilton quaternions.
+The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
+on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
+`isModuleTopologyOfFiniteDimensional`.
 -/
 
 public section
@@ -52,14 +53,13 @@ theorem isClosedEmbedding_algebraMap [T2Space R] :
     (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
     (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
 
-omit [IsTopologicalRing R] in
 /-- Quaternion conjugation is continuous for the module topology. -/
-@[fun_prop]
-theorem continuous_star : Continuous (star : ℍ[R,a,b,c] → ℍ[R,a,b,c]) := by
-  have := IsModuleTopology.toContinuousAdd R ℍ[R,a,b,c]
-  exact IsModuleTopology.continuous_of_linearMap
-    (R := R) (A := ℍ[R,a,b,c]) (B := ℍ[R,a,b,c])
-    { toFun := star, map_add' := star_add, map_smul' := star_smul }
+instance : ContinuousStar ℍ[R,a,b,c] where
+  continuous_star := by
+    have := IsModuleTopology.toContinuousAdd R ℍ[R,a,b,c]
+    exact IsModuleTopology.continuous_of_linearMap
+      (R := R) (A := ℍ[R,a,b,c]) (B := ℍ[R,a,b,c])
+      { toFun := star, map_add' := star_add, map_smul' := star_smul }
 
 /-- The reduced norm is continuous on units with their unit-group topologies. -/
 @[fun_prop]
@@ -86,8 +86,7 @@ theorem isEmbedding_units_val_iff :
     refine Units.isEmbedding_val_mk' (f := fun x ↦ Ring.inverse (normForm a b c x) • star x)
       ?_ (fun u ↦ by rw [← ringInverse_eq_smul_star, Ring.inverse_unit])
     exact (hinv.comp (normForm a b c).continuous.continuousOn
-      (fun x hx ↦ (isUnit_iff_normForm_isUnit a b c x).mp hx)).smul
-        (continuous_star a b c).continuousOn
+      (fun x hx ↦ (isUnit_iff_normForm_isUnit a b c x).mp hx)).smul continuousOn_star
 
 end QuaternionAlgebra
 
@@ -137,7 +136,7 @@ theorem isEmbedding_map (hf : IsEmbedding f) : IsEmbedding (map a b c f ha hb hc
   exact (ContinuousLinearEquiv.isHomeomorph _).isEmbedding.comp
     ((IsEmbedding.piMap fun _ ↦ hf).comp (ContinuousLinearEquiv.isHomeomorph _).isEmbedding)
 
-/-- Openness passes to quaternion algebras because the coordinate product is finite. -/
+/-- An open homomorphism of coefficient rings induces an open map of quaternion algebras. -/
 theorem isOpenMap_map (hf : IsOpenMap f) : IsOpenMap (map a b c f ha hb hc) := by
   rw [map_eq_comp_piMap]
   exact ContinuousLinearEquiv.isOpenMap _ |>.comp
