@@ -39,6 +39,8 @@ classes `[u] ⊗ m` with `u ∈ N` (`TauCeti.RelativeBarH1.ker_toLevel`), so a l
 ## Main results
 
 * `TauCeti.RelativeBarH1.ker_toLevel`: the kernel of the projection onto a level.
+* `TauCeti.RelativeBarH1.ker_map_eq_ker_toLevel`: the relative homology of any quotient pair, with
+  coefficients in a reduction of `M`, is a level.
 
 ## References
 
@@ -136,9 +138,67 @@ lemma hom_ext {T : Type*} [AddCommMonoid T] [Module k T]
     obtain ⟨m, hm⟩ := exists_toLevelCoefficients_eq J N x
     rw [← hm, h]
 
+/-- The projection onto the coefficients of a level is `N`-invariant. -/
+lemma toLevelCoefficients_ρ_of_mem {n : G} (hn : n ∈ N) (m : M.V) :
+    (toLevelCoefficients J N M).hom (M.ρ n m) = (toLevelCoefficients J N M).hom m := by
+  rw [← ρ_toLevelCoefficients, (QuotientGroup.eq_one_iff n).2 hn, map_one, one_apply_eq_self]
+
+section Map
+
+variable {M' : Rep.{w} k G} (f : M ⟶ M')
+
+variable (J N) in
+/-- The linear map underlying `levelCoefficients.map`. -/
+private def mapAux : (levelCoefficients J N M).V →ₗ[k] (levelCoefficients J N M').V :=
+  lift ((toLevelCoefficients J N M').hom.toLinearMap ∘ₗ f.hom.toLinearMap)
+    (fun n hn ↦ LinearMap.ext fun m ↦
+      (congrArg _ (Rep.hom_comm_apply f n m)).trans (toLevelCoefficients_ρ_of_mem hn _))
+    fun _ hm ↦ toLevelCoefficients_eq_zero J N <|
+      Submodule.smul_top_le_comap_smul_top J f.hom.toLinearMap hm
+
+private lemma mapAux_toLevelCoefficients (m : M.V) :
+    mapAux J N f ((toLevelCoefficients J N M).hom m) =
+      (toLevelCoefficients J N M').hom (f.hom m) :=
+  lift_toLevelCoefficients _ _ _ m
+
+variable (J N) in
+/-- The map `(M ⧸ J M)_N ⟶ (M' ⧸ J M')_N` induced by a map of representations `M ⟶ M'`. -/
+def map : levelCoefficients J N M ⟶ levelCoefficients J N M' :=
+  Rep.ofHom ⟨mapAux J N f, fun q ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    refine hom_ext fun m ↦ ?_
+    calc mapAux J N f ((levelCoefficients J N M).ρ g ((toLevelCoefficients J N M).hom m))
+        = (levelCoefficients J N M').ρ g ((toLevelCoefficients J N M').hom (f.hom m)) := by
+          rw [ρ_toLevelCoefficients, mapAux_toLevelCoefficients, ρ_toLevelCoefficients,
+            Rep.hom_comm_apply]
+      _ = (levelCoefficients J N M').ρ g (mapAux J N f ((toLevelCoefficients J N M).hom m)) := by
+          rw [mapAux_toLevelCoefficients]⟩
+
+@[simp]
+lemma map_toLevelCoefficients (m : M.V) :
+    (map J N f).hom (no_index ((toLevelCoefficients J N M).hom m)) =
+      (toLevelCoefficients J N M').hom (f.hom m) :=
+  mapAux_toLevelCoefficients f m
+
+end Map
+
+/-- If `N` acts trivially on `M ⧸ J M`, the projection of `M` onto the coefficients `(M ⧸ J M)_N` of
+the level has kernel `J M`. -/
+lemma ker_toLevelCoefficients (h : ∀ n ∈ N, ∀ m, M.ρ n m - m ∈ J • (⊤ : Submodule k M.V)) :
+    (toLevelCoefficients J N M).hom.toLinearMap.ker = J • ⊤ := by
+  refine le_antisymm (fun m hm ↦ ?_) fun m hm ↦ toLevelCoefficients_eq_zero J N hm
+  have key := lift_toLevelCoefficients (J := J) (N := N) (J • ⊤ : Submodule k M.V).mkQ
+    (fun n hn ↦ LinearMap.ext fun m ↦ (Submodule.Quotient.eq _).2 (h n hn m))
+    (Submodule.ker_mkQ _).ge m
+  rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, ← key]
+  exact (congrArg _ (LinearMap.mem_ker.1 hm)).trans (map_zero _)
+
 -- The carrier of `levelCoefficients J N M` is by definition the module of coinvariants.
 instance [Finite (M.V ⧸ J • (⊤ : Submodule k M.V))] : Finite (levelCoefficients J N M).V :=
   .of_surjective _ (Representation.Coinvariants.mk_surjective _)
+
+instance [Module.Finite k M.V] : Module.Finite k (levelCoefficients J N M).V :=
+  .of_surjective (toLevelCoefficients J N M).hom.toLinearMap (exists_toLevelCoefficients_eq J N)
 
 end levelCoefficients
 
@@ -165,16 +225,9 @@ lemma toLevel_mk (g : G) (m : M.V) :
     toLevel J N H M (mk H M g m) = mk _ _ (g : G ⧸ N) ((toLevelCoefficients J N M).hom m) :=
   map_mk ..
 
-lemma toLevel_surjective : Function.Surjective (toLevel J N H M) := by
-  rw [← LinearMap.range_eq_top, eq_top_iff]
-  rintro x -
-  induction x using RelativeBarH1.induction_on with
-  | zero => exact zero_mem _
-  | add x y hx hy => exact add_mem hx hy
-  | mk g m =>
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-    obtain ⟨m, rfl⟩ := levelCoefficients.exists_toLevelCoefficients_eq J N m
-    exact ⟨mk H M g m, toLevel_mk J N g m⟩
+lemma toLevel_surjective : Function.Surjective (toLevel J N H M) :=
+  map_surjective _ (QuotientGroup.mk'_surjective N)
+    (levelCoefficients.exists_toLevelCoefficients_eq J N)
 
 variable {J N}
 
@@ -303,6 +356,19 @@ theorem ker_toLevel :
 `J H₁(G, H; M)`. -/
 lemma ker_toLevel_bot : (toLevel J ⊥ H M).ker = J • ⊤ := by
   simp [ker_toLevel]
+
+variable {J H M} in
+/-- **Levels and surjections of pairs**: if `f : G →* G'` is surjective with `f(H) = H'`, and
+`u : M ⟶ Res_f M'` is surjective with kernel `J M`, then the map
+`H₁(G, H; M) → H₁(G', H'; M')` has the same kernel as the projection onto the level at `J` and
+`ker f`. Both are surjective, so `H₁(G', H'; M')` is that level. -/
+theorem ker_map_eq_ker_toLevel {G' : Type*} [Group G'] {H' : Subgroup G'} {M' : Rep.{w} k G'}
+    {f : G →* G'} (hf : H ≤ H'.comap f) (hf' : H' ≤ H.map f) {u : M ⟶ Rep.res f M'}
+    (hsurj : Function.Surjective f) (hu : Function.Surjective u.hom)
+    (hJ : u.hom.toLinearMap.ker = J • ⊤) :
+    (map f hf u).ker = (toLevel J f.ker H M).ker := by
+  simp_rw [ker_map_of_surjective hf hf' hsurj hu, ker_toLevel, hJ, Submodule.map_smul'',
+    Submodule.map_top, ← Submodule.smul_iSup, iSup_range_mk]
 
 end Kernel
 

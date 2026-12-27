@@ -180,6 +180,13 @@ lemma kerMap_comp (f : E ⟶ E') (g : E' ⟶ E'') : kerMap (f ≫ g) = kerMap g 
   ext t
   simp
 
+/-- The kernel map of an isomorphism of extensions is bijective. -/
+lemma kerMap_bijective (f : E ⟶ E') [IsIso f] : Function.Bijective (kerMap f) :=
+  ⟨LinearMap.injective_of_comp_eq_id _ (kerMap (inv f))
+      (by rw [← kerMap_comp, IsIso.hom_inv_id, kerMap_id]),
+    LinearMap.surjective_of_comp_eq_id (kerMap (inv f)) _
+      (by rw [← kerMap_comp, IsIso.inv_hom_id, kerMap_id])⟩
+
 section Split
 
 variable (H : Subgroup G)
