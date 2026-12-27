@@ -124,4 +124,10 @@ theorem ratCirclePrimaryEquivPadicQuotient_symm_mk (q : ℚ)
   apply (ratCirclePrimaryEquivPadicQuotient p).injective
   rw [AddEquiv.apply_symm_apply, ratCirclePrimaryEquivPadicQuotient_apply]
 
+local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
+
+/-- The quotient `ℚ_p/ℤ_p` is divisible. -/
+instance : IsDivisibleBy D ℕ :=
+  QuotientAddGroup.isDivisibleBy (1 : Submodule ℤ_[p] ℚ_[p]).toAddSubgroup
+
 end TauCeti

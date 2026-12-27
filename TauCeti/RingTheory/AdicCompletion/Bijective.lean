@@ -188,9 +188,7 @@ theorem bijective_map_of (hI : I.FG) : Function.Bijective (map I (of I M)) := by
   · obtain ⟨z, rfl⟩ := Submodule.mkQ_surjective _ z
     obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (z.val 1)
     refine ⟨x, ?_⟩
-    have hmem : of I M x - z ∈ (I ^ 1 • ⊤ : Submodule R (AdicCompletion I M)) := by
-      rw [pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of, eval_apply, ← hx,
-        Submodule.mkQ_apply, sub_self]
+    have hmem := SModEq.sub_mem.mp (hI.smodEq_of_eval_eq M (x := z) hx.symm).symm
     rw [pow_one] at hmem
     simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.eq] using hmem
   · exact of_mem_pow_smul_top_iff.mp hx

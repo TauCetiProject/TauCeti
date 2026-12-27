@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # The p-adic completion of an abelian group as a topological module
@@ -21,6 +22,9 @@ Open the scope `TauCeti.PadicCompletion` to use the adic module topology and the
 of the p-adic integers via `PadicInt.adicCompletionRingEquiv`. The continuity criterion
 `TauCeti.PadicCompletion.continuous_iff` tests local constancy of each reduction, independently
 of any topology on the original group.
+
+The completion vanishes exactly when multiplication by `p` is surjective
+(`subsingleton_iff_surjective_nsmul`).
 -/
 
 public section
@@ -37,6 +41,30 @@ abbrev PadicCompletion (p : ℕ) (A : Type*) [AddCommGroup A] :=
 namespace PadicCompletion
 
 open AdicCompletion
+
+section
+
+variable {p : ℕ} {A : Type*} [AddCommGroup A]
+
+/-- The quotient tower vanishes exactly for groups divisible by `p`. -/
+theorem subsingleton_iff_surjective_nsmul :
+    Subsingleton (PadicCompletion p A) ↔ Function.Surjective (fun x : A ↦ p • x) := by
+  rw [AdicCompletion.subsingleton_iff, Submodule.ideal_span_singleton_smul]
+  simp [Submodule.eq_top_iff', Submodule.mem_smul_pointwise_iff_exists, Function.Surjective]
+
+/-- Every reduction of a group divisible by `p` is trivial. -/
+theorem subsingleton_quotient_span_pow_smul_top_of_surjective_nsmul
+    (h : Function.Surjective (fun x : A ↦ p • x)) (n : ℕ) :
+    Subsingleton (A ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ A)) := by
+  have := subsingleton_iff_surjective_nsmul.mpr h
+  exact (eval_surjective (Ideal.span {(p : ℤ)}) A n).subsingleton
+
+/-- In particular the completion kills groups of finite order prime to `p`. -/
+theorem subsingleton_of_coprime (h : (Nat.card A).Coprime p) :
+    Subsingleton (PadicCompletion p A) :=
+  subsingleton_iff_surjective_nsmul.mpr h.nsmul_right_bijective.surjective
+
+end
 
 variable (p : ℕ) (A : Type*) [AddCommGroup A]
 
