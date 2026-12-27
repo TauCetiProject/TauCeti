@@ -421,12 +421,8 @@ theorem IsToricCone.isRegularCone_iff_exists_basis (hi : IsIntegralLattice i)
     IsRegularCone i σ ↔ ∃ b : Module.Basis (ToricRay σ) ℤ N, ⇑b = primitiveGenerator hi hσ := by
   refine ⟨fun h ↦ ⟨h.primitiveGeneratorBasis hi hspan, h.coe_primitiveGeneratorBasis hi hspan⟩,
     fun ⟨b, hb⟩ ↦ ?_⟩
-  have := ToricRay.finite_of_fg hσ.fg
-  let _ := Fintype.ofFinite (ToricRay σ)
-  let e := Fintype.equivFin (ToricRay σ)
-  refine ⟨hσ, _, b.reindex e, e.toEmbedding, ⟨fun ρ ↦ ?_⟩⟩
-  rw [Equiv.coe_toEmbedding, Module.Basis.reindex_apply, e.symm_apply_apply, hb]
-  exact isPrimitiveGenerator_primitiveGenerator hi hσ ρ
+  have h := isRegularCone_hull_image_basis hi b Set.univ
+  rwa [Set.image_univ, hb, hσ.hull_primitiveGenerator hi] at h
 
 /-- A regular cone spanning the ambient space is the cone spanned by the images of an integral
 basis: its primitive ray generators form such a basis. -/
@@ -434,13 +430,12 @@ theorem IsRegularCone.exists_basis_eq_hull_of_span_eq_top (hi : IsIntegralLattic
     (hσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
     ∃ b : Module.Basis (Fin (Module.finrank ℤ N)) ℤ N,
       σ = PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) := by
-  obtain ⟨b, r, hb⟩ := hσ.exists_basis_finrank
-  have hr := hb.surjective_of_span_eq_top hi hσ.toIsToricCone hspan
-  have hgen : (fun ρ ↦ i (primitiveGenerator hi hσ.toIsToricCone ρ)) = (fun j ↦ i (b j)) ∘ r :=
-    funext fun ρ ↦ congrArg i ((hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator hi
-      hσ.toIsToricCone).symm
-  refine ⟨b, ?_⟩
-  rw [← hσ.toIsToricCone.hull_primitiveGenerator hi, ← Set.range_comp', hgen, hr.range_comp]
+  have := ToricRay.finite_of_fg hσ.fg
+  let B := hσ.primitiveGeneratorBasis hi hspan
+  let e := Finite.equivFinOfCardEq (Module.finrank_eq_nat_card_basis B).symm
+  refine ⟨B.reindex e, ?_⟩
+  rw [Set.range_comp' i, Module.Basis.range_reindex, coe_primitiveGeneratorBasis,
+    hσ.toIsToricCone.hull_primitiveGenerator hi]
 
 /-- In rank two, a two-dimensional regular cone is the cone spanned by the images of an integral
 basis pair. -/
