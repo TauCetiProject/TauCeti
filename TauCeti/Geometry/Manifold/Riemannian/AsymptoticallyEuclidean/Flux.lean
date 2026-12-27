@@ -407,7 +407,8 @@ theorem abs_coordinateFluxIntegrand_sub_le
     (EuclideanSpace.single j 1)
   simp only [_root_.sub_apply, Real.norm_eq_abs] at h₁ h₂
   simp only [PiLp.norm_single, norm_one, mul_one] at h₁ h₂
-  refine (le_of_eq (congrArg abs (by ring))).trans ((abs_sub _ _).trans (add_le_add h₁ h₂))
+  rw [sub_sub_sub_comm]
+  exact (abs_sub _ _).trans (add_le_add h₁ h₂)
 
 /-- If the first derivatives of the coefficients `g k` converge uniformly on a set `S` to those of
 `g₀`, then so do their flux densities. -/

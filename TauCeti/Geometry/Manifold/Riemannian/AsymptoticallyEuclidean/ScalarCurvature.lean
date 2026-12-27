@@ -50,6 +50,8 @@ converges as the radius tends to infinity: **the ADM mass exists**
   is `O(|x|^(-2t-2))`.
 * `TauCeti.isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature`: the same bound,
   uniformly along a family.
+* `TauCeti.exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le`: the same bound
+  with explicit constants, uniformly along a family with uniform `O₂(|x|^(-t))` bounds.
 * `TauCeti.integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature`: it is
   integrable at infinity when `2t + 2 > n`.
 * `TauCeti.integrableAtFilter_linearizedScalarCurvature`: so is the linearized scalar curvature
@@ -230,6 +232,37 @@ theorem isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature {ι 
   have hp' : 0 < ‖p.2‖ := norm_pos_iff.2 hp
   simp only [Real.norm_of_nonneg (Real.rpow_nonneg hp'.le _), rpow_mul_rpow_add_sq hp',
     norm_mul, Real.norm_two, le_refl]
+
+/-- **A uniform bound on the quadratic part of the scalar curvature.** Let `g k` be a family of
+metric coefficients which, for `k` eventually along `l`, are `C²` outside the ball of radius `R`
+and satisfy `|∂^α (g k)_ij - ∂^α δ_ij| ≤ C |x|^(-t-|α|)` there for `|α| ≤ 2`, with constants
+`t > 0`, `R` and `C` independent of `k`. Then there are constants `C'` and `R'`, also independent
+of `k`, such that eventually along `l` the coordinate scalar curvature of `g k` differs from its
+linearized scalar curvature by at most `C' |x|^(-2t-2)` outside the ball of radius `R'`. -/
+theorem exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le {ι : Type*}
+    {l : Filter ι} {g : ι → EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {R C : ℝ} (ht : 0 < t)
+    (hg : ∀ᶠ k in l, ∀ i j, ContDiffOn ℝ 2 (fun y ↦ g k y i j) (closedBall 0 R)ᶜ)
+    (hC : ∀ᶠ k in l, ∀ a ≤ 2, ∀ i j, ∀ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ,
+      ‖iteratedFDeriv ℝ a (fun y ↦ g k y i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) x‖ ≤
+        C * ‖x‖ ^ (-t - a)) :
+    ∃ C' R', ∀ᶠ k in l, ∀ x : EuclideanSpace ℝ (Fin n), R' < ‖x‖ →
+      |coordinateScalarCurvature (g k) x - linearizedScalarCurvature (g k) x| ≤
+        C' * ‖x‖ ^ (-2 * t - 2) := by
+  -- Along `l ×ˢ cobounded`, the coefficients are `C²` near the point and obey the bounds there.
+  have hR := isBounded_def.1 (isBounded_closedBall (x := (0 : EuclideanSpace ℝ (Fin n))) (r := R))
+  have hO := isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature ht
+    ((hg.prod_mk hR).mono fun p ⟨hg, hx⟩ i j ↦
+      (hg i j).contDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hx))
+    fun a ha i j ↦ .of_bound C ((hC.prod_mk hR).mono fun p ⟨hC, hx⟩ ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+      exact hC a ha i j p.2 hx)
+  obtain ⟨C', hC'⟩ := hO.bound
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 hC'
+  obtain ⟨R', -, hR'⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 hQ
+  refine ⟨C', R', hP.mono fun k hk x hx ↦ ?_⟩
+  have h := hPQ hk (hR' (by simpa using hx))
+  rwa [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)] at h
 
 /-- **The scalar curvature is linear up to quadratic terms.** If the metric coefficients satisfy
 `g_ij - δ_ij = O₂(|x|^(-t))` for some `t > 0`, then their coordinate scalar curvature differs from

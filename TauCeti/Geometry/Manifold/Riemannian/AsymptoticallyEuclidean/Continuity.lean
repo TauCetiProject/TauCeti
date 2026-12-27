@@ -49,11 +49,9 @@ interchanged (`TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto`).
 
 ## Main results
 
-* `TauCeti.exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le`: the quadratic
-  remainder of the scalar curvature is `O(|x|^(-2t-2))` uniformly along a family with uniform
-  `O₂(|x|^(-t))` bounds.
-* `TauCeti.tendstoUniformlyOnFilter_normalizedCoordinateFlux`: under these bounds and `L¹`
-  convergence of the scalar curvatures, the flux tends to the mass uniformly along the family.
+* `TauCeti.tendstoUniformlyOnFilter_normalizedCoordinateFlux`: under uniform `O₂(|x|^(-t))`
+  bounds and `L¹` convergence of the scalar curvatures, the flux tends to the mass uniformly
+  along the family.
 * `TauCeti.tendsto_of_eventually_tendsto_normalizedCoordinateFlux`: **continuity of the mass**.
 
 ## References
@@ -77,36 +75,6 @@ variable {n : ℕ}
 
 variable {ι : Type*} {l : Filter ι} {g : ι → EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
   {t R C : ℝ}
-
-/-- **A uniform bound on the quadratic part of the scalar curvature.** Let `g k` be a family of
-metric coefficients which, for `k` eventually along `l`, are `C²` outside the ball of radius `R`
-and satisfy `|∂^α (g k)_ij - ∂^α δ_ij| ≤ C |x|^(-t-|α|)` there for `|α| ≤ 2`, with constants
-`t > 0`, `R` and `C` independent of `k`. Then there are constants `C'` and `R'`, also independent
-of `k`, such that eventually along `l` the coordinate scalar curvature of `g k` differs from its
-linearized scalar curvature by at most `C' |x|^(-2t-2)` outside the ball of radius `R'`. -/
-theorem exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le (ht : 0 < t)
-    (hg : ∀ᶠ k in l, ∀ i j, ContDiffOn ℝ 2 (fun y ↦ g k y i j) (closedBall 0 R)ᶜ)
-    (hC : ∀ᶠ k in l, ∀ a ≤ 2, ∀ i j, ∀ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ,
-      ‖iteratedFDeriv ℝ a (fun y ↦ g k y i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) x‖ ≤
-        C * ‖x‖ ^ (-t - a)) :
-    ∃ C' R', ∀ᶠ k in l, ∀ x : EuclideanSpace ℝ (Fin n), R' < ‖x‖ →
-      |coordinateScalarCurvature (g k) x - linearizedScalarCurvature (g k) x| ≤
-        C' * ‖x‖ ^ (-2 * t - 2) := by
-  -- Along `l ×ˢ cobounded`, the coefficients are `C²` near the point and obey the bounds there.
-  have hR := isBounded_def.1 (isBounded_closedBall (x := (0 : EuclideanSpace ℝ (Fin n))) (r := R))
-  have hO := isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature ht
-    ((hg.prod_mk hR).mono fun p ⟨hg, hx⟩ i j ↦
-      (hg i j).contDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hx))
-    fun a ha i j ↦ .of_bound C ((hC.prod_mk hR).mono fun p ⟨hC, hx⟩ ↦ by
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-      exact hC a ha i j p.2 hx)
-  obtain ⟨C', hC'⟩ := hO.bound
-  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 hC'
-  obtain ⟨R', -, hR'⟩ :=
-    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 hQ
-  refine ⟨C', R', hP.mono fun k hk x hx ↦ ?_⟩
-  have h := hPQ hk (hR' (by simpa using hx))
-  rwa [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)] at h
 
 variable {m : ι → ℝ} {s : EuclideanSpace ℝ (Fin n) → ℝ}
 
@@ -154,16 +122,28 @@ private lemma abs_sub_normalizedCoordinateFlux_le
         (∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ,
           |coordinateScalarCurvature g x - s x|) +
         ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ, (|s x| + b x) := by
-    refine abs_integral_le_integral_abs.trans ((setIntegral_mono_on (hL.mono_set hr₁).abs
-      ((hSs.mono_set (hr₁.trans hR₁)).add (hb.mono_set hr₁)) measurableSet_closedBall.compl
-      fun x hx ↦ ?_).trans ((integral_add (hSs.mono_set (hr₁.trans hR₁))
-        (hb.mono_set hr₁)).le.trans (add_le_add_left (setIntegral_mono_set hSs
-          (ae_of_all _ fun _ ↦ abs_nonneg _) (ae_of_all _ (hr₁.trans hR₁))) _)))
-    obtain ⟨h₁, h₂⟩ := abs_le.1 (hQ x (hr₁ hx))
-    rw [Pi.add_apply, abs_le]
-    constructor <;>
-      linarith [neg_abs_le (coordinateScalarCurvature g x - s x),
-        le_abs_self (coordinateScalarCurvature g x - s x), neg_abs_le (s x), le_abs_self (s x)]
+    have hSs' := hSs.mono_set (hr₁.trans hR₁)
+    calc |∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ, linearizedScalarCurvature g x|
+        ≤ ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ, |linearizedScalarCurvature g x| :=
+          abs_integral_le_integral_abs
+      _ ≤ ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
+            (|coordinateScalarCurvature g x - s x| + (|s x| + b x)) :=
+          setIntegral_mono_on (hL.mono_set hr₁).abs (hSs'.add (hb.mono_set hr₁))
+            measurableSet_closedBall.compl fun x hx ↦ by
+              obtain ⟨h₁, h₂⟩ := abs_le.1 (hQ x (hr₁ hx))
+              rw [abs_le]
+              constructor <;>
+                linarith [neg_abs_le (coordinateScalarCurvature g x - s x),
+                  le_abs_self (coordinateScalarCurvature g x - s x), neg_abs_le (s x),
+                  le_abs_self (s x)]
+      _ = (∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
+            |coordinateScalarCurvature g x - s x|) +
+            ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ, (|s x| + b x) :=
+          integral_add hSs' (hb.mono_set hr₁)
+      _ ≤ _ := by
+          gcongr ?_ + _
+          exact setIntegral_mono_set hSs (ae_of_all _ fun _ ↦ abs_nonneg _)
+            (ae_of_all _ (hr₁.trans hR₁))
   -- The mass minus the flux at `r` is the normalized integral of `L` beyond `r`.
   rw [tendsto_nhds_unique hm (tendsto_normalizedCoordinateFlux_of_integrableOn hr hR₁r
     (fun i j ↦ (hg i j).mono hR₁) hL), add_sub_cancel_left, abs_div]
