@@ -286,7 +286,7 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
     (hW : IsCompact (W : Set G)) (h : W ≤ U) :
     μ (U.toCompactOpens hU) = (W : Subgroup G).relIndex U • μ (W.toCompactOpens hW) := by
   rw [μ.apply_eq_ncard_smul _ W hW (OpenSubgroup.forall_mul_mem_toCompactOpens hU h),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU h]
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU W]
 
 end Cosets
 
@@ -441,7 +441,7 @@ theorem normalized_apply (K : CompactOpens G) {W : OpenSubgroup G} (hW : W ≤ U
 @[simp]
 theorem normalized_apply_self : normalized A U₀ hU₀ h (U₀.toCompactOpens hU₀) = 1 := by
   rw [normalized_apply hU₀ h _ le_rfl (OpenSubgroup.forall_mul_mem_toCompactOpens hU₀ le_rfl),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ le_rfl, Subgroup.relIndex_self, Nat.cast_one,
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ U₀, Subgroup.relIndex_self, Nat.cast_one,
     Ring.inverse_one, mul_one]
 
 /-- **Uniqueness of `A`-valued Haar measures.** Every `A`-valued Haar measure is the normalised
@@ -481,7 +481,7 @@ theorem normalized_apply_toCompactOpens (U : OpenSubgroup G) (hU : IsCompact (U 
       ((U₀ : Subgroup G).relIndex U : A) * Ring.inverse ((U : Subgroup G).relIndex U₀ : A) := by
   rw [normalized_apply hU₀ h _ (W := U ⊓ U₀) inf_le_right
       (OpenSubgroup.forall_mul_mem_toCompactOpens hU inf_le_left),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU inf_le_left]
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU ((U ⊓ U₀ : OpenSubgroup G) : Subgroup G)]
   simp [Subgroup.inf_relIndex_left, Subgroup.inf_relIndex_right]
 
 /-- **Unit criterion.** Under the measure normalised on `U₀`, a compact open subgroup `U` has unit

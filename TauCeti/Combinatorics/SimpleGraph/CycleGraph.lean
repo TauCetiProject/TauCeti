@@ -14,6 +14,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
+import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
@@ -43,6 +44,8 @@ two arcs joining them.
   most two vertices is a cycle graph.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
+* `SimpleGraph.card_edgeFinset_cycleGraph`, `SimpleGraph.not_isBridge_cycleGraph`: for `n ≥ 3`,
+  `C_n` has `n` edges, and none of them is a bridge.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
@@ -323,15 +326,22 @@ theorem cycleGraph_dist (u v : Fin n) :
   obtain ⟨p, hp⟩ := connected_cycleGraph.exists_walk_length_eq_dist u v
   exact (cycleGraph_dist_le_min u v).antisymm (hp ▸ min_natDist_le_length p)
 
+/-- On at least three vertices, the cycle graph `C_n` has `n` edges. -/
+theorem card_edgeFinset_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).edgeFinset.card = n := by
+  have h := (isRegularOfDegree_cycleGraph hn).two_mul_card_edgeFinset
+  rw [Fintype.card_fin] at h
+  omega
+
+/-- On at least three vertices, no edge of the cycle graph `C_n` is a bridge. -/
+theorem not_isBridge_cycleGraph (hn : 3 ≤ n) (e : Sym2 (Fin n)) : ¬(cycleGraph n).IsBridge e :=
+  fun he ↦ he.not_isHamiltonian (isHamiltonian_cycleGraph hn)
+
 /-- The canonical walk around a cycle graph traverses every edge exactly once. -/
 theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by
-  have hreg : (cycleGraph (n + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
-  have hcard := hreg.two_mul_card_edgeFinset
-  rw [Fintype.card_fin] at hcard
   refine Walk.isEulerian_iff_isTrail_and_length_eq_encard_edgeSet.2
     ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
-  rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
-  exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+  rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard,
+    card_edgeFinset_cycleGraph (by omega)]
 
 /-- A map `ψ : Fin (n + 2) → V` maps the edges of the cycle `cycleGraph (n + 2)` to edges of `G`
 exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk in `G`. -/

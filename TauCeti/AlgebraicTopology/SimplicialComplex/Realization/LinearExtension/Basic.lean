@@ -73,6 +73,8 @@ such as the canonical homeomorphism of a subdivision.
   extension is affinely independent on every face.
 * `AbstractSimplicialComplex.linearIndependent_of_injective_linearExtension`: with values in a
   realization, it is linearly independent on every face.
+* `AbstractSimplicialComplex.support_linearExtension`: with values in a realization, the support
+  of the extension at a point is the union of the supports of the values at its carrier vertices.
 * `AbstractSimplicialComplex.card_support_le_card_support_linearExtension`: an injective linear
   extension into a realization does not lower the number of barycentric coordinates.
 
@@ -349,6 +351,18 @@ theorem support_subset_support_linearExtension (p : ι → Realization L) {x : R
   rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.sum]
   simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul]
   exact (hpos.trans_le hle).ne'
+
+/-- The support of a barycentric linear extension of realization points is the union of the
+supports of the points at vertices of positive weight. There is no cancellation, since all
+barycentric coordinates are nonnegative. -/
+theorem support_linearExtension (p : ι → Realization L) (x : Realization K) [DecidableEq κ] :
+    (K.linearExtension (fun v => (p v).val) x).support =
+      x.val.support.biUnion (fun v => (p v).val.support) := by
+  refine Finset.Subset.antisymm ?_ fun v hv => ?_
+  · rw [linearExtension_apply, Finsupp.linearCombination_apply]
+    exact Finsupp.support_sum.trans (Finset.biUnion_mono fun _ _ => Finsupp.support_smul)
+  · obtain ⟨u, hu, hv⟩ := Finset.mem_biUnion.mp hv
+    exact support_subset_support_linearExtension p hu hv
 
 /-- **An injective linear extension does not lower dimensions.** If the linear extension over
 `|K|` of points of `|L|` is injective, the support of its value at `x` has at least as many

@@ -17,8 +17,8 @@ homotopy fibre of `p` over `b`, by constant paths, is a weak homotopy equivalenc
 Serre fibrations are quasifibrations. The converse fails: a quasifibration need not lift paths, and
 its fibres are compared only up to weak homotopy equivalence. Under suitable hypotheses, such as the
 criteria of Dold and Thom for gluing, and homotopy-cartesian face squares for realisations of
-simplicial spaces, quasifibrations can be glued and realised where lifting properties are lost;
-these results are not proved here.
+simplicial spaces, quasifibrations can be glued and realised where lifting properties are lost.
+Gluing over open covers is in `TauCeti.Topology.Homotopy.Quasifibration.OpenCover`.
 
 Unlike Dold and Thom, we do not require a quasifibration to be surjective. For example, `∅ → B` is a
 quasifibration, since its fibres and homotopy fibres are all empty. Surjectivity is automatic when
@@ -51,11 +51,15 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
 * `ContinuousMap.IsQuasifibration.isHomotopyCartesian_iff_forall_fiber`: a commutative square of
   quasifibrations is homotopy-cartesian exactly when it induces weak homotopy equivalences of
   fibres.
+* `ContinuousMap.IsQuasifibration.isHomotopyCartesian_iff_forall_ofFiber`: a commutative square from
+  a quasifibration `p'` to `p` which induces weak homotopy equivalences of fibres is
+  homotopy-cartesian exactly when, for every `b'`, the inclusion of the fibre of `p` over `h b'` in
+  its homotopy fibre is a weak homotopy equivalence.
 * `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiberMap`: a map between
   quasifibrations over the same base is a weak homotopy equivalence exactly when it is one on each
   fibre.
 * `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiber`: more generally, this
-  holds for squares of quasifibrations with weakly equivalent bases.
+  holds for squares of quasifibrations with a weak homotopy equivalence of bases.
 * `ContinuousMap.IsQuasifibration.of_square`: a map equivalent to a quasifibration, with equivalent
   fibres, is a quasifibration.
 * `ContinuousMap.isQuasifibration_iff_of_fiberMap`,
@@ -66,6 +70,8 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
 * `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_ofPullback_left_iff`,
   `ContinuousMap.IsQuasifibration.isHomotopyCartesian_restrictPreimage_iff`: pullbacks and
   restrictions of a quasifibration.
+* `ContinuousMap.IsQuasifibration.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff`: when
+  `p⁻¹(A)` is the homotopy pullback of `p⁻¹(A')`, for a distinguished subspace `A ⊆ A'`.
 * `ContinuousMap.isQuasifibration_iff_of_contractibleSpace`: over a contractible base, a map is a
   quasifibration exactly when the inclusion of each fibre is a weak homotopy equivalence.
 
@@ -148,6 +154,21 @@ theorem IsQuasifibration.isHomotopyCartesian_iff_isQuasifibration (hp : p.IsQuas
   exact ((isHomotopyCartesian_iff_forall_mappingPathFiber hcomm).1 hc b').of_postcomp
     ((isWeakHomotopyEquivalence_map_comp_ofFiber_iff hcomm (hp (h b')) (hφ b')).2 (hφw b'))
 
+/-- **When a square with equivalent fibres is homotopy-cartesian**, for a quasifibration `p'`. Let
+a commutative square from a quasifibration `p'` to `p` induce weak homotopy equivalences
+`φ b' : p'⁻¹(b') → p⁻¹(h b')` of fibres. It is homotopy-cartesian if and only if, for every `b'`,
+the inclusion of the fibre of `p` over `h b'` in its homotopy fibre, by constant paths, is a weak
+homotopy equivalence. -/
+theorem IsQuasifibration.isHomotopyCartesian_iff_forall_ofFiber (hp' : p'.IsQuasifibration)
+    (hcomm : p.comp α = h.comp p') {φ : ∀ b', C(p' ⁻¹' {b'}, p ⁻¹' {h b'})}
+    (hφ : ∀ b' x, (φ b' x : E) = α x) (hφw : ∀ b', (φ b').IsWeakHomotopyEquivalence) :
+    IsHomotopyCartesian hcomm ↔
+      ∀ b', (MappingPathFiber.ofFiber p (h b')).IsWeakHomotopyEquivalence := by
+  rw [isHomotopyCartesian_iff_forall_mappingPathFiber]
+  refine forall_congr' fun b' ↦ ?_
+  rw [← (hp' b').precomp_iff, MappingPathFiber.map_comp_ofFiber _ _ _ _ (hφ b'),
+    (hφw b').precomp_iff]
+
 /-- **Fibre criterion for weak homotopy equivalences.** Let a commutative square from a
 quasifibration `p'` to a quasifibration `p` have a weak homotopy equivalence `h` of bases. The map
 `α` of total spaces is a weak homotopy equivalence if and only if the map of fibres
@@ -161,9 +182,9 @@ theorem IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiber (hp : p.IsQu
 
 /-- **Fibres and homotopy fibres in an equivalence of maps.** In a commutative square from `p'` to
 `p` with weak homotopy equivalences `α` and `h` as horizontal maps, suppose that the map
-`φ : p'⁻¹(b') → p⁻¹(h b')` of fibres over one point is a weak homotopy equivalence. Then the fibre
-of `p'` over `b'` is weakly equivalent to the homotopy fibre if and only if the fibre of `p` over
-`h b'` is. -/
+`φ : p'⁻¹(b') → p⁻¹(h b')` of fibres over one point is a weak homotopy equivalence. Then the
+inclusion of the fibre of `p'` over `b'` in its homotopy fibre, by constant paths, is a weak
+homotopy equivalence if and only if that of the fibre of `p` over `h b'` is. -/
 theorem isWeakHomotopyEquivalence_ofFiber_iff_of_square (hcomm : p.comp α = h.comp p')
     (hα : α.IsWeakHomotopyEquivalence) (hh : h.IsWeakHomotopyEquivalence) {b' : B'}
     {φ : C(p' ⁻¹' {b'}, p ⁻¹' {h b'})} (hφ : ∀ x, (φ x : E) = α x)
@@ -260,6 +281,41 @@ theorem IsQuasifibration.isHomotopyCartesian_restrictPreimage_iff (hp : p.IsQuas
   exact hp.isHomotopyCartesian_iff_isQuasifibration _ (φ := fun b ↦ (e b).toContinuousMap)
     (fun b x ↦ p.coe_preimageSingletonHomeomorphFiber_symm_apply b.property x)
     fun b ↦ (e b).isWeakHomotopyEquivalence
+
+/-- **Distinguished subspaces of a subspace.** Let `A ⊆ A'` be subspaces of `B` such that `p`
+restricts to a quasifibration over `A`. Then `p⁻¹(A)` is the homotopy pullback of `p⁻¹(A')` along
+the inclusion of `A` if and only if, for every point `b` of `A`, the inclusion of the
+fibre over `b` of the restriction `p⁻¹(A') → A'` in its homotopy fibre, by constant paths, is a weak
+homotopy equivalence. -/
+theorem IsQuasifibration.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff
+    {A A' : Set B} (h : A ⊆ A') (hA : (p.restrictPreimage A).IsQuasifibration) :
+    IsHomotopyCartesian (p.restrictPreimage_comp_inclusion h) ↔
+      ∀ b : A, (MappingPathFiber.ofFiber (p.restrictPreimage A')
+        (inclusion h b)).IsWeakHomotopyEquivalence := by
+  let e (b : A) : p.restrictPreimage A ⁻¹' {b} ≃ₜ p.restrictPreimage A' ⁻¹' {inclusion h b} :=
+    (p.preimageSingletonHomeomorphFiber b.property).symm.trans
+      (p.preimageSingletonHomeomorphFiber (h b.property))
+  exact hA.isHomotopyCartesian_iff_forall_ofFiber _ (φ := fun b ↦ (e b).toContinuousMap)
+    (fun b x ↦ Subtype.ext <|
+      (p.coe_coe_preimageSingletonHomeomorphFiber_apply (h b.property) _).trans
+        (p.coe_preimageSingletonHomeomorphFiber_symm_apply b.property x))
+    fun b ↦ (e b).isWeakHomotopyEquivalence
+
+/-- Restricting to the whole base does not change whether a map is a quasifibration. As a simp
+lemma it is tried before the subterms are simplified, since `simp` would otherwise first rewrite
+`p ⁻¹' univ` in the type of the restriction. -/
+@[simp↓]
+theorem isQuasifibration_restrictPreimage_univ_iff :
+    (p.restrictPreimage Set.univ).IsQuasifibration ↔ p.IsQuasifibration := by
+  rw [isQuasifibration_iff, isQuasifibration_iff, (Homeomorph.Set.univ B).symm.forall_congr_left]
+  refine forall_congr' fun b ↦ ?_
+  exact isWeakHomotopyEquivalence_ofFiber_iff_of_square
+    (comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p Set.univ)
+    (Homeomorph.Set.univ E).isWeakHomotopyEquivalence
+    (Homeomorph.Set.univ B).isWeakHomotopyEquivalence
+    (φ := (p.preimageSingletonHomeomorphFiber b.property).symm.toContinuousMap)
+    (p.coe_preimageSingletonHomeomorphFiber_symm_apply b.property)
+    (Homeomorph.isWeakHomotopyEquivalence _)
 
 /-! ### Contractible bases -/
 

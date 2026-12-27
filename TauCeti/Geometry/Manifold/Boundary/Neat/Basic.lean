@@ -245,7 +245,7 @@ theorem isSmoothEmbedding_restrict_boundary [IsManifold (𝓡∂ (k + 1)) ∞ S]
   have hg : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ g :=
     contMDiff_iff_comp_subtypeVal_boundary.2 (hcomp ▸ hf.contMDiff.comp_subtypeVal_boundary)
   refine ⟨hg.isImmersion_of_injective_mfderiv (by simp) fun x ↦ ?_,
-    (IsEmbedding.subtypeVal.of_comp_iff).1 (hcomp ▸ hf.isEmbedding.comp IsEmbedding.subtypeVal)⟩
+    hf.isEmbedding.restrict hf.mapsTo_boundary⟩
   -- `val ∘ g = f ∘ val` is an immersion in the sense of differentials, as a composite of two, so
   -- its first factor `g` is one.
   have hval : IsDiffImmersionAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) (𝓡∂ (n + 1))
