@@ -35,6 +35,9 @@ built: properness of the action makes the slice map injective after shrinking th
 
 ## Main results
 
+* `TauCeti.contMDiffOn_of_contMDiffOn_smul_slice`: a slice is smooth where its slice map is.
+* `TauCeti.mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero`: an invariant function which is critical
+  along a slice is critical, when the slice map is a local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul`: composing slices with an
   equivariant local diffeomorphism gives slices.
 * `TauCeti.mfderiv_smul_slice_apply`: the differential `(ξ, v) ↦ ξ_M(σ s₀) + dσ v` of the slice
@@ -93,6 +96,33 @@ theorem contMDiff_of_contMDiff_smul_slice {n : ℕ∞ω}
     (hΦ : ContMDiff (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2) : ContMDiff J I' n σ := by
   simpa only [Function.comp_def, id, one_smul] using
     hΦ.comp ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id)
+
+/-- A slice `σ` is `C^n` on `B` when its slice map `(g, s) ↦ g • σ s` is `C^n` on `G × B`, being
+its restriction to `{1} × B`. -/
+theorem contMDiffOn_of_contMDiffOn_smul_slice {n : ℕ∞ω} {B : Set S}
+    (hΦ : ContMDiffOn (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ B)) :
+    ContMDiffOn J I' n σ B := by
+  simpa only [Function.comp_def, id, one_smul] using
+    hΦ.comp ((contMDiffOn_const (c := (1 : G))).prodMk contMDiffOn_id) fun _ hs ↦ ⟨mem_univ _, hs⟩
+
+/-- **Critical points along a slice.** Let the slice map `(g, s) ↦ g • σ s` be a local
+diffeomorphism at `(1, s₀)`, and let `f` be a `G`-invariant function, differentiable at `σ s₀`. If
+`f ∘ σ` has zero differential at `s₀`, then `f` has zero differential at `σ s₀`: composed with the
+slice map, `f` is `(g, s) ↦ f (σ s)`, and the differential of the slice map is onto. -/
+theorem mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero {n : ℕ∞ω}
+    (hΦ : IsLocalDiffeomorphAt (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (1, s₀)) (hn : n ≠ 0)
+    {f : M → 𝕜} (hf : MDifferentiableAt I' 𝓘(𝕜) f (σ s₀)) (hfG : ∀ (g : G) m, f (g • m) = f m)
+    (hfσ : MDifferentiableAt J 𝓘(𝕜) (f ∘ σ) s₀) (h : mfderiv J 𝓘(𝕜) (f ∘ σ) s₀ = 0) :
+    mfderiv I' 𝓘(𝕜) f (σ s₀) = 0 := by
+  have hcomp : f ∘ (fun p : G × S ↦ p.1 • σ p.2) = (f ∘ σ) ∘ Prod.snd := funext fun p ↦ hfG _ _
+  have hzero : mfderiv (I.prod J) 𝓘(𝕜) (f ∘ fun p : G × S ↦ p.1 • σ p.2) (1, s₀) = 0 := by
+    rw [hcomp, mfderiv_comp (x := ((1 : G), s₀)) hfσ mdifferentiableAt_snd, h]
+    exact ContinuousLinearMap.zero_comp _
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  -- `v` is a vector of the model space `E'`, the tangent space of `M` at every point.
+  obtain ⟨w, hw⟩ := (hΦ.isInvertible_mfderiv hn).surjective (show E' from v)
+  exact ((congrArg _ hw.symm).trans (mfderiv_comp_apply_of_eq ((1 : G), s₀) hf
+    (hΦ.mdifferentiableAt hn) (one_smul G (σ s₀)) w).symm).trans (DFunLike.congr_fun hzero w)
 
 /-- **Equivariant local diffeomorphisms carry slices to slices.** If the slice map
 `(h, s) ↦ h • σ s` is a `C^n` local diffeomorphism `G × S → M` and `e : M → N` is a `C^n` local

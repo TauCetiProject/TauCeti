@@ -33,7 +33,9 @@ if the only components of `f` which are critical at `x` are those along the imag
 These are the two local statements from which the convexity theorem for a torus moment map and the
 description of the vertices of its image are derived. Here `f` is the moment map of the
 action of a torus with Lie algebra `V` on the orbifold `P / K`. That torus need not act on `P`: only
-the subgroup `A`, a finite cover of the identity component of a stabilizer, does. The orbit space of
+a compact subgroup `A` of an extension of it acting on `P` does, namely the identity component of
+the stabilizer of `x` in the extension, which finitely covers the identity component of the
+stabilizer in the torus. The orbit space of
 an action with finite stabilizers is the example of interest, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity`.
 
@@ -73,55 +75,6 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 /-! ### The derivative along a slice -/
 
-section Rotation
-
-variable {n : ℕ} {𝔥 W : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥] [NormedAddCommGroup W]
-  [NormedSpace ℝ W]
-
-/-- **Derivatives of rotation-invariant maps.** If a map `g` on `ℂⁿ` is invariant near `0` under
-the rotations by the angles `βₖ(ξ)`, then its derivative at `0` vanishes on the vectors whose
-coordinates of weight zero vanish: some rotation acts by `-1` on any given coordinate of nonzero
-weight. -/
-private theorem fderiv_apply_eq_zero_of_comp_weightRotation_eq {β : Fin n → StrongDual ℝ 𝔥}
-    {g : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → W} (hg : DifferentiableAt ℝ g 0)
-    (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
-    {w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
-    (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) : fderiv ℝ g 0 w = 0 := by
-  classical
-  -- The derivative at `0` is invariant under the rotations.
-  have hD (ξ : 𝔥) (v) : fderiv ℝ g 0 (weightRotation (fun k ↦ β k ξ) v) = fderiv ℝ g 0 v := by
-    have h2 : HasFDerivAt (g ∘ weightRotation fun k ↦ β k ξ)
-        ((fderiv ℝ g 0).comp (weightRotation fun k ↦ β k ξ)) 0 :=
-      HasFDerivAt.comp 0 (by rw [map_zero]; exact hg.hasFDerivAt) (weightRotation _).hasFDerivAt
-    exact congr($((h2.congr_of_eventuallyEq (h ξ).symm).unique hg.hasFDerivAt) v)
-  have hdec : w = ∑ k, (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
-    ext i <;> simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
-  rw [hdec, map_sum]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  set u : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-    (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) with hu
-  by_cases hk : β k = 0
-  · have h0 : u = 0 := by ext <;> simp [hu, hw k hk]
-    rw [h0, map_zero]
-  -- For `βₖ(ξ) = π`, the rotation acts by `-1` on the `k`-th coordinate.
-  obtain ⟨ξ, hξ⟩ := DFunLike.ne_iff.1 hk
-  have h1 := hD ((Real.pi / β k ξ) • ξ) u
-  have hπ : β k ((Real.pi / β k ξ) • ξ) = Real.pi := by
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hξ]
-  set θ : Fin n → ℝ := fun j ↦ β j ((Real.pi / β k ξ) • ξ)
-  have hθ : θ k = Real.pi := hπ
-  clear_value θ
-  have hneg : weightRotation θ u = -u := by
-    ext i <;> by_cases hi : i = k <;> simp [hu, hi, hθ]
-  rw [hneg, map_neg] at h1
-  have h2 : (2 : ℝ) • fderiv ℝ g 0 u = 0 := by
-    rw [two_smul]
-    nth_rw 1 [← h1]
-    exact neg_add_cancel _
-  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
-
-end Rotation
-
 section Slice
 
 variable {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
@@ -132,26 +85,6 @@ variable {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
   {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [MulAction K P]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : F → P} {z₀ : F}
   {V 𝔥 : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
-
-/-- If the slice map of `s` is a local diffeomorphism at `(1, z₀)` and `f ∘ s` is critical at `z₀`,
-for an invariant function `f`, then `f` is critical at `s z₀`. -/
-private theorem mem_criticalPoints_of_fderiv_comp_slice_eq_zero
-    (hloc : IsLocalDiffeomorphAt (IK.prod 𝓘(ℝ, F)) IP ∞ (fun p : K × F ↦ p.1 • s p.2) (1, z₀))
-    {f : P → ℝ} (hf : MDifferentiableAt IP 𝓘(ℝ) f (s z₀)) (hfK : ∀ (k : K) y, f (k • y) = f y)
-    (hs : DifferentiableAt ℝ (f ∘ s) z₀) (h : fderiv ℝ (f ∘ s) z₀ = 0) :
-    s z₀ ∈ criticalPoints IP f := by
-  -- Composed with the slice map `Φ`, `f` is `(k, z) ↦ f (s z)`, and `dΦ` is onto.
-  have hcomp : f ∘ (fun p : K × F ↦ p.1 • s p.2) = (f ∘ s) ∘ Prod.snd := funext fun p ↦ hfK _ _
-  have hzero : mfderiv (IK.prod 𝓘(ℝ, F)) 𝓘(ℝ) (f ∘ fun p : K × F ↦ p.1 • s p.2) (1, z₀) = 0 := by
-    rw [hcomp, mfderiv_comp (I' := 𝓘(ℝ, F)) (x := ((1 : K), z₀)) (g := f ∘ s) (f := Prod.snd)
-      hs.mdifferentiableAt mdifferentiableAt_snd, mfderiv_eq_fderiv, h]
-    exact ContinuousLinearMap.zero_comp _
-  refine mem_criticalPoints_iff_mfderiv_eq_zero.2 <| ContinuousLinearMap.ext fun v ↦ ?_
-  -- `v` is a vector of the model space `EP`, the tangent space of `P` at every point.
-  obtain ⟨w, hw⟩ := (hloc.isInvertible_mfderiv (by simp)).surjective (show EP from v)
-  exact ((congrArg _ hw.symm).trans (mfderiv_comp_apply_of_eq ((1 : K), z₀) hf
-    (hloc.mdifferentiableAt (by simp)) (one_smul K (s z₀)) w).symm).trans
-    (DFunLike.congr_fun hzero w)
 
 /-- If the components of an invariant map `f : P → V*` critical at `s z₀` are along the image of
 `i : 𝔥 → V`, then the derivative of `f` along a slice `s` is onto the annihilator of this image. -/
@@ -171,25 +104,16 @@ private theorem exists_fderiv_comp_slice_eq [FiniteDimensional ℝ V]
     have hd : HasFDerivAt ((fun y ↦ f y τ) ∘ s)
         ((ContinuousLinearMap.apply ℝ ℝ τ).comp (fderiv ℝ (f ∘ s) z₀)) z₀ :=
       (ContinuousLinearMap.apply ℝ ℝ τ).hasFDerivAt.comp z₀ hs.hasFDerivAt
-    obtain ⟨η, rfl⟩ := hi τ (mem_criticalPoints_of_fderiv_comp_slice_eq_zero hloc
-      (((ContinuousLinearMap.apply ℝ ℝ τ).contMDiff.comp hf).mdifferentiableAt (n := ∞) (by simp))
-      (fun k y ↦ by rw [hfK]) hd.differentiableAt (hd.fderiv.trans (by
-        ext v
-        exact (Submodule.mem_dualCoannihilator _).1 hτ _ ⟨v, rfl⟩)))
+    obtain ⟨η, rfl⟩ := hi τ <| mem_criticalPoints_iff_mfderiv_eq_zero.2 <|
+      mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero hloc (by simp)
+        (((ContinuousLinearMap.apply ℝ ℝ τ).contMDiff.comp hf).mdifferentiableAt (n := ∞) (by simp))
+        (fun k y ↦ by rw [hfK]) hd.differentiableAt.mdifferentiableAt <| by
+          rw [mfderiv_eq_fderiv, hd.fderiv]
+          ext v
+          exact (Submodule.mem_dualCoannihilator _).1 hτ _ ⟨v, rfl⟩
     exact congr($hν η)
   obtain ⟨v, hv⟩ := h
   exact ⟨v, ContinuousLinearMap.coe_injective hv⟩
-
-/-- A map is smooth over an open set on which its slice map is a local diffeomorphism, being the
-restriction of its slice map to `{1} × B`. -/
-private theorem contMDiffOn_of_isLocalDiffeomorphOn_smul {B : Set F}
-    (hloc : IsLocalDiffeomorphOn (IK.prod 𝓘(ℝ, F)) IP ∞ (fun p : K × F ↦ p.1 • s p.2)
-      (univ ×ˢ B)) : ContMDiffOn 𝓘(ℝ, F) IP ∞ s B := by
-  intro z hz
-  have h := (hloc ⟨(1, z), mem_univ _, hz⟩).contMDiffAt.comp z
-    ((contMDiffAt_const (c := (1 : K))).prodMk contMDiffAt_id)
-  simp only [comp_def, one_smul] at h
-  exact h.contMDiffWithinAt
 
 /-- **Convexity charts from a slice.** Let the slice map of `s : ℂⁿ → P` be a local diffeomorphism
 over a ball `B`, and let `f : P → V*` be a smooth map induced by `f'` on `P / K`. If `f ∘ s` is
@@ -222,7 +146,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK 
   have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ B := by
     have : (0 : ℝ) < r ^ 2 := pow_pos hr 2
     simpa [B, ← SetLike.mem_coe] using this
-  have hs : ContMDiffOn 𝓘(ℝ, _) IP ∞ s B := contMDiffOn_of_isLocalDiffeomorphOn_smul hloc
+  have hs : ContMDiffOn 𝓘(ℝ, _) IP ∞ s B := contMDiffOn_of_contMDiffOn_smul_slice hloc.contMDiffOn
   have hD : HasStrictFDerivAt (f ∘ s) (fderiv ℝ (f ∘ s) 0) 0 :=
     (contMDiffAt_iff_contDiffAt.1 (hf.contMDiffAt.comp 0
       (hs.contMDiffAt (B.isOpen.mem_nhds h0)))).hasStrictFDerivAt_fderiv (by simp)

@@ -110,6 +110,8 @@ the weight normal form at a fixed point.
 * `TauCeti.range_prod_finsetCoord_eq_top`: the derivative of slice coordinates
   `(Q ∘ D, (zₖ)_{k ∈ s})` is onto when `Q` maps the annihilator of the image of `i` onto its
   target, and `D` is onto that annihilator and does not see the coordinates in `s`.
+* `TauCeti.fderiv_apply_eq_zero_of_comp_weightRotation_eq`: the derivative at `0` of a map
+  invariant under the rotations of the weights vanishes on the coordinates of nonzero weight.
 * `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`: a map reading as the weight model
   along an injective `i : 𝔥 → 𝔱`, with derivative onto the annihilator of the image of `i`, has a
   convexity chart at the base point.
@@ -773,6 +775,50 @@ private theorem exists_eqOn_add_weightMomentMap_of_comp_eq
     ContinuousLinearMap.coe_kerPrecompEquivOfLeftInverse_symm_comp_subtypeL, hf y hy.1.1,
     weightMomentMap_comp_eq s fun k hk ↦ not_not.1 fun h ↦ hk ((hs k).2 h)]
   abel
+
+/-- **Derivatives of rotation-invariant maps.** If a map `g` on `ℂ^ι` is invariant near `0` under
+the rotations by the angles `βₖ(ξ)`, for weights `βₖ ∈ 𝔥*`, then its derivative at `0` vanishes on
+the vectors whose coordinates of weight zero vanish: some rotation acts by `-1` on any given
+coordinate of nonzero weight. This is the vanishing hypothesis of
+`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap` for maps invariant under the rotations. -/
+theorem fderiv_apply_eq_zero_of_comp_weightRotation_eq {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {β : ι → StrongDual ℝ 𝔥}
+    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W} (hg : DifferentiableAt ℝ g 0)
+    (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
+    {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+    (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) : fderiv ℝ g 0 w = 0 := by
+  classical
+  -- The derivative at `0` is invariant under the rotations.
+  have hD (ξ : 𝔥) (v) : fderiv ℝ g 0 (weightRotation (fun k ↦ β k ξ) v) = fderiv ℝ g 0 v := by
+    have h2 : HasFDerivAt (g ∘ weightRotation fun k ↦ β k ξ)
+        ((fderiv ℝ g 0).comp (weightRotation fun k ↦ β k ξ)) 0 :=
+      HasFDerivAt.comp 0 (by rw [map_zero]; exact hg.hasFDerivAt) (weightRotation _).hasFDerivAt
+    exact congr($((h2.congr_of_eventuallyEq (h ξ).symm).unique hg.hasFDerivAt) v)
+  have hdec : w = ∑ k, (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
+    ext j <;> simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
+  rw [hdec, map_sum]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  set u : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+    (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) with hu
+  by_cases hk : β k = 0
+  · have h0 : u = 0 := by ext <;> simp [hu, hw k hk]
+    rw [h0, map_zero]
+  -- For `βₖ(ξ) = π`, the rotation acts by `-1` on the `k`-th coordinate.
+  obtain ⟨ξ, hξ⟩ := DFunLike.ne_iff.1 hk
+  have h1 := hD ((Real.pi / β k ξ) • ξ) u
+  have hπ : β k ((Real.pi / β k ξ) • ξ) = Real.pi := by
+    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hξ]
+  set θ : ι → ℝ := fun j ↦ β j ((Real.pi / β k ξ) • ξ)
+  have hθ : θ k = Real.pi := hπ
+  clear_value θ
+  have hneg : weightRotation θ u = -u := by
+    ext j <;> by_cases hj : j = k <;> simp [hu, hj, hθ]
+  rw [hneg, map_neg] at h1
+  have h2 : (2 : ℝ) • fderiv ℝ g 0 u = 0 := by
+    rw [two_smul]
+    nth_rw 1 [← h1]
+    exact neg_add_cancel _
+  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
 
 /-- **Convexity charts from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which
