@@ -88,7 +88,7 @@ theorem crossDiscr_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (B : M 
   exact congrArg (· ^ 2) (congrArg det (Matrix.ext fun i j ↦ by simp))
 
 /-- Scaling the pairing by `c` multiplies the cross-discriminant by `c ^ (2 * Fintype.card ι)`. -/
-theorem crossDiscr_smul_left (c : R) (B : M →ₗ[R] N →ₗ[R] R) (u : ι → M) (v : ι → N) :
+theorem crossDiscr_smul (c : R) (B : M →ₗ[R] N →ₗ[R] R) (u : ι → M) (v : ι → N) :
     (c • B).crossDiscr u v = c ^ (2 * Fintype.card ι) * B.crossDiscr u v := by
   rw [crossDiscr_def, crossDiscr_def, pow_mul', ← mul_pow, ← Matrix.det_smul]
   exact congrArg (· ^ 2) (congrArg det (Matrix.ext fun i j ↦ by simp))

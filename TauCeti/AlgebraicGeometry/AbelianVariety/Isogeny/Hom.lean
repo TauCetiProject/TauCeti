@@ -19,15 +19,17 @@ and `g ≫ f` are multiplication by the same integer `n ≠ 0`, as for an isogen
 quasi-inverse (`AbelianVariety.IsIsogeny.exists_comp_eq_mulBy_deg`). Composing with `f` and `g`
 maps the homomorphism groups `Hom(Y, X)` and `Hom(X, Y)` and the endomorphism ring `End X` into
 one another, with composites multiplication by `n`. Since these groups are torsion-free, the maps
-are injective, so the three groups are finitely generated together, and `Hom(Y, X)` and `End X`
-have the same rank. By cyclicity of the trace, postcomposition with `a ∈ End X` has the same trace
-on `Hom(Y, X)` as left multiplication by `a` on `End X`.
+are injective. So if `End X` is finitely generated, so are `Hom(Y, X)` and `Hom(X, Y)`; if
+`Hom(Y, X)` is finitely generated, so is `End X`; and `Hom(Y, X)` and `End X` have the same rank.
+By cyclicity of the trace, postcomposition with `a ∈ End X` has the same trace on `Hom(Y, X)` as
+left multiplication by `a` on `End X`.
 
 ## Main results
 
 * `AbelianVariety.finite_end_of_finite_hom`, `AbelianVariety.finite_hom_of_finite_end` and
-  `AbelianVariety.finite_hom_of_finite_end'`: finite generation transfers between `End X`,
-  `Hom(Y, X)` and `Hom(X, Y)`.
+  `AbelianVariety.finite_hom_of_finite_end'`: a finitely generated `Hom(Y, X)` gives a finitely
+  generated `End X`, and a finitely generated `End X` gives finitely generated `Hom(Y, X)` and
+  `Hom(X, Y)`.
 * `AbelianVariety.finrank_hom_eq_finrank_end`: `Hom(Y, X)` and `End X` have the same rank.
 * `AbelianVariety.trace_rightComp_eq_trace_mulLeft`: postcomposition with `a` on `Hom(Y, X)` and
   left multiplication by `a` on `End X` have the same trace.
