@@ -6,7 +6,7 @@ Authors: Fei Ren
 module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
-import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.RingTheory.Derivation.Leibniz
 
@@ -21,13 +21,19 @@ Let `p` be a prime, let `S` be an algebra over `R` with `p = 0` in `S`, let `P` 
 
 The hypothesis `L_P x = d (ι_ε x)` holds for closed `x` in two cases: when `P = ε` is an
 `R`-derivation, by the Cartan formula, and more generally when `ε = P - Q` for a derivation `Q`
-with `L_Q x = 0`. So for an `R`-derivation `δ` the operator `L_δ^{p-1} ι_δ` is an odd derivation
-on closed forms modulo exact forms.
+with `L_Q x = 0` (`Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_of_sub_eq`). So for an
+`R`-derivation `δ` and closed forms `x` and `y`, the form `L_δ^{p-1} ι_δ (x ∧ y)` differs from
+`L_δ^{p-1} ι_δ x ∧ y + x' ∧ L_δ^{p-1} ι_δ y` by an exact form, where `x'` is the image of `x` under
+the grade involution. The forms `L_δ^{p-1} ι_δ x` need not be closed, so this is not a statement
+about an operator on cohomology.
+
+Katz's local congruence for the `p`-curvature of the Gauss–Manin connection compares two lifts `P`
+and `Q` of a derivation of `R`. On a form killed by `L_Q`, the term that remains is
+`L_P^{p-1} ι_{P-Q}`. The rule proved here reduces the computation of this term on a product of
+closed forms to its computation on closed `1`-forms.
 
 ## Main results
 
-* `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_of_sub_eq`: if `ε = P - Q`, then
-  `L_P x = d (ι_ε x)` for every closed form `x` with `L_Q x = 0`.
 * `Derivation.deRhamLieDeriv_pow_sub_one_contractLeft_mul_sub_mem_range_extDeriv`: the Leibniz rule
   for `L_P^{p-1} ι_ε` modulo exact forms.
 * `Derivation.deRhamLieDeriv_pow_sub_one_contractLeft_self_mul_sub_mem_range_extDeriv`: the same for
@@ -36,7 +42,8 @@ on closed forms modulo exact forms.
 ## References
 
 * N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
-  filtration)*, Invent. Math. **18** (1972), 1--118, §3.5.
+  filtration)*, Invent. Math. **18** (1972), 1--118, §3.5, for the congruence for the
+  `p`-curvature.
 -/
 
 public section
@@ -46,26 +53,6 @@ open CliffordAlgebra TauCeti.KaehlerDeRham
 namespace Derivation
 
 variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S] [Algebra k S] [Algebra R S]
-
-/-- If two derivations `P` and `Q` of `S` differ by the `R`-derivation `ε`, then
-`L_P x = d (ι_ε x)` for every closed form `x` with `L_Q x = 0`. -/
-theorem deRhamLieDeriv_eq_extDeriv_contractLeft_of_sub_eq {P Q : Derivation k S S}
-    {ε : Derivation R S S} (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
-    (hε : ∀ s, P s - Q s = ε s) {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0)
-    (hQx : Q.deRhamLieDeriv (D_algebraMap_eq_zero_of_sub_eq hP hε) x = 0) :
-    P.deRhamLieDeriv hP x =
-      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
-        ε.liftKaehlerDifferential x) := by
-  have h := deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add_of_sub_eq hP hε x
-  rwa [hQx, hx, map_zero, sub_zero, add_zero] at h
-
-private theorem choose_succ_nsmul {p : ℕ} [Fact p.Prime] (hp : (p : S) = 0)
-    {i m : ℕ} (hm : m + 2 = p) (hi : i ≤ m) (x : ExteriorAlgebra S Ω[S⁄R]) :
-    (m + 1).choose (i + 1) • x = -((m + 1).choose i • x) := by
-  subst hm
-  obtain ⟨c, hc⟩ := Nat.Prime.dvd_choose_self (p := m + 2) Fact.out i.succ_ne_zero (by omega)
-  rw [eq_neg_iff_add_eq_zero, ← add_nsmul, add_comm, ← Nat.choose_succ_succ, hc,
-    ← Nat.cast_smul_eq_nsmul S, Nat.cast_mul, hp, zero_mul, zero_smul]
 
 /-- **The Leibniz rule for `L_P^{p-1} ι_ε` modulo exact forms.** Let `p` be a prime with `p = 0`
 in `S`, and let `x` and `y` be differential forms with `L_P x = d (ι_ε x)` and
@@ -94,15 +81,20 @@ theorem deRhamLieDeriv_pow_sub_one_contractLeft_mul_sub_mem_range_extDeriv {p : 
   set v := contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential y
   -- Powers of `L` commute with `d` and with the grade involution.
   have hd (n : ℕ) (z) : (L ^ n) (extDeriv R S z) = extDeriv R S ((L ^ n) z) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, ← P.extDeriv_deRhamLieDeriv hP,
-        mul_apply_eq_comp]
+    simpa only [pow_apply_eq_iterate] using (Function.Semiconj.iterate_right
+      (f := extDeriv R S) (ga := L) (gb := L) (P.extDeriv_deRhamLieDeriv hP) n z).symm
   have hinv (n : ℕ) (z) : (L ^ n) (involute z) = involute ((L ^ n) z) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, P.deRhamLieDeriv_involute hP,
-        mul_apply_eq_comp]
+    simpa only [pow_apply_eq_iterate] using Function.Commute.iterate_left
+      (f := L) (g := involute) (P.deRhamLieDeriv_involute hP) n z
+  -- Consecutive binomial coefficients `(p - 1).choose i` have opposite signs in `S`.
+  have hchoose {i : ℕ} (hi : i ≤ m) (z : ExteriorAlgebra S Ω[S⁄R]) :
+      (m + 1).choose (i + 1) • z = -((m + 1).choose i • z) := by
+    obtain _ | _ := TauCeti.subsingleton_or_charP_of_natCast_eq_zero hp.out hpS
+    · have := Module.subsingleton S (ExteriorAlgebra S Ω[S⁄R])
+      exact Subsingleton.elim _ _
+    · rw [show m + 1 = p - 1 by omega, ← Nat.cast_smul_eq_nsmul S, ← Nat.cast_smul_eq_nsmul S,
+        TauCeti.natCast_choose_sub_one_eq_neg_one_pow p (by omega),
+        TauCeti.natCast_choose_sub_one_eq_neg_one_pow p (by omega), pow_succ, mul_neg_one, neg_smul]
   have hLy (n : ℕ) : (L ^ (n + 1)) y = extDeriv R S ((L ^ n) v) := by
     rw [pow_succ, mul_apply_eq_comp, hy, hd]
   have hLx (n : ℕ) : (L ^ (n + 1)) (involute x) = -extDeriv R S (involute ((L ^ n) u)) := by
@@ -122,11 +114,13 @@ theorem deRhamLieDeriv_pow_sub_one_contractLeft_mul_sub_mem_range_extDeriv {p : 
     one_apply_eq_self]
   rw [add_add_add_comm, add_sub_cancel_left, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun ij hij ↦ ?_
-  rw [choose_succ_nsmul hpS hm (by grind [Finset.mem_antidiagonal]), map_nsmul, extDeriv_mul,
+  rw [hchoose (by grind [Finset.mem_antidiagonal]), map_nsmul, extDeriv_mul,
     involute_involute, neg_mul, smul_neg, neg_neg, smul_add, add_comm]
 
-/-- **`L_δ^{p-1} ι_δ` is an odd derivation on closed forms modulo exact forms.** Here `p` is a
-prime with `p = 0` in `S`, and `δ` is an `R`-derivation of `S`. -/
+/-- **The Leibniz rule for `L_δ^{p-1} ι_δ` modulo exact forms.** Let `p` be a prime with `p = 0`
+in `S`, let `δ` be an `R`-derivation of `S`, and let `x` and `y` be closed forms. Then
+`L_δ^{p-1} ι_δ (x ∧ y)` differs from `L_δ^{p-1} ι_δ x ∧ y + x' ∧ L_δ^{p-1} ι_δ y` by an exact form,
+where `x'` is the image of `x` under the grade involution. -/
 theorem deRhamLieDeriv_pow_sub_one_contractLeft_self_mul_sub_mem_range_extDeriv {p : ℕ}
     [Fact p.Prime] (hpS : (p : S) = 0) (δ : Derivation R S S) {x y : ExteriorAlgebra S Ω[S⁄R]}
     (hx : extDeriv R S x = 0) (hy : extDeriv R S y = 0) :
