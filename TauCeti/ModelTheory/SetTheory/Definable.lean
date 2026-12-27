@@ -32,10 +32,11 @@ Closure under separation, unions, unordered pairs and Kuratowski ordered pairs n
 Separation schema, with Union or Pairing; it is proved under these hypotheses first.
 
 The atomic definable sets are those given by membership, by inclusion, by the equations
-`z = {x, y}`, `z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the conditions `⟨x, y⟩ ∈ r` and
-`⟨x, ⟨y, z⟩⟩ ∈ r`; all but membership are definable over a transitive set because their formulas
-are absolute for it. Further definable sets are built from these with Mathlib's closure lemmas for
-`Set.Definable` and the quantifier lemmas of `TauCeti.ModelTheory.Definability.Basic`.
+`z = {x, y}`, `z = x ∪ y`, `z = insert x y`, `z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the
+conditions `⟨x, y⟩ ∈ r` and `⟨x, ⟨y, z⟩⟩ ∈ r`; all but membership are definable over a transitive
+set because their formulas are absolute for it. Further definable sets are built from these with
+Mathlib's closure lemmas for `Set.Definable` and the quantifier lemmas of
+`TauCeti.ModelTheory.Definability.Basic`.
 
 These closure properties are how a construction carried out in the universe of sets is shown to
 stay inside a ground model: its description is definable over the model, so the model contains
@@ -44,7 +45,8 @@ its result.
 ## Main declarations
 
 * `ZFSet.definable_mem`, `ZFSet.IsTransitive.definable_subset`,
-  `ZFSet.IsTransitive.definable_eq_insert_singleton`, `ZFSet.IsTransitive.definable_eq_pair`,
+  `ZFSet.IsTransitive.definable_eq_insert_singleton`, `ZFSet.IsTransitive.definable_eq_union`,
+  `ZFSet.IsTransitive.definable_eq_insert`, `ZFSet.IsTransitive.definable_eq_pair`,
   `ZFSet.IsTransitive.definable_pair_mem`,
   `ZFSet.IsTransitive.definable_eq_pair_pair`, `ZFSet.IsTransitive.definable_pair_pair_mem`: the
   atomic definable sets.
@@ -125,6 +127,39 @@ theorem IsTransitive.definable_eq_insert_singleton (hM : M.IsTransitive) (A : Se
     (Set.empty_subset A)
   ext v
   simp [Formula.realize_relabel, hM.realize_upairFormula]
+
+/-- In a transitive set `M`, the equation `z = x ∪ y` between entries of a tuple of elements of
+`M` is definable over `M`: the elements of `z` all belong to `M`. -/
+theorem IsTransitive.definable_eq_union (hM : M.IsTransitive) (A : Set M) (i j k : α) :
+    A.Definable Language.set
+      {v : α → M | (v k : ZFSet.{u}) = (v i : ZFSet.{u}) ∪ (v j : ZFSet.{u})} := by
+  convert Set.Definable.ofPred_forall (L := Language.set) (p := fun (v : α → M) (t : M) ↦
+    (t : ZFSet.{u}) ∈ (v k : ZFSet.{u}) ↔
+      (t : ZFSet.{u}) ∈ (v i : ZFSet.{u}) ∨ (t : ZFSet.{u}) ∈ (v j : ZFSet.{u}))
+    ((definable_mem A _ _).ofPred_iff ((definable_mem A _ _).union (definable_mem A _ _)))
+    using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  rw [hM.coe_eq_iff_forall_mem (v k) fun t ht ↦
+    (mem_union.1 ht).elim (fun h ↦ hM.mem_trans h (v i).prop) fun h ↦ hM.mem_trans h (v j).prop]
+  simp only [mem_union]
+
+/-- In a transitive set `M`, the equation `z = insert x y` between entries of a tuple of elements
+of `M` is definable over `M`: the elements of `z` all belong to `M`. -/
+theorem IsTransitive.definable_eq_insert (hM : M.IsTransitive) (A : Set M) (i j k : α) :
+    A.Definable Language.set
+      {v : α → M | (v k : ZFSet.{u}) = insert (v i : ZFSet.{u}) (v j : ZFSet.{u})} := by
+  convert Set.Definable.ofPred_forall (L := Language.set) (p := fun (v : α → M) (t : M) ↦
+    (t : ZFSet.{u}) ∈ (v k : ZFSet.{u}) ↔ t = v i ∨ (t : ZFSet.{u}) ∈ (v j : ZFSet.{u}))
+    ((definable_mem A _ _).ofPred_iff
+      (((Set.DefinableFun.proj Language.set (i := Sum.inr ())).ofPred_eq
+        (Set.DefinableFun.proj Language.set (i := Sum.inl i))).union (definable_mem A _ _)))
+    using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  rw [hM.coe_eq_iff_forall_mem (v k) fun t ht ↦
+    (mem_insert_iff.1 ht).elim (fun h ↦ h ▸ (v i).prop) fun h ↦ hM.mem_trans h (v j).prop]
+  simp only [mem_insert_iff, Subtype.coe_inj]
 
 /-- In a transitive set `M`, the condition `⟨x, y⟩ ∈ r` between entries of a tuple of elements of
 `M` is definable over `M`. -/
