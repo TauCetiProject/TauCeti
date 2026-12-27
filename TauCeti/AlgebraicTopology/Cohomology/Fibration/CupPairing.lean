@@ -124,6 +124,7 @@ def serreFiberCohomologyLocalSystemCup :
     simp only [serreFiberCohomologyLocalSystem_map_mk, Category.assoc, Iso.inv_hom_id_assoc,
       tensorHom_comp_tensorHom_assoc, Iso.inv_hom_id, Category.comp_id, ModuleCat.hom_comp,
       LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.hom_ofHom]
+    rw [TensorProduct.lift.tmul]
     exact congrArg _ (fiberCohomologyTransport_singularCup hp k v μ q q' q'' hq γ _ _).symm
 
 /-- On the fibre over `b`, the pairing is the cup product of the cohomology of the fibre. -/
@@ -134,8 +135,11 @@ lemma serreFiberCohomologyLocalSystemObjIso_hom_cup_app_tmul (b : FundamentalGro
         (((serreFiberCohomologyLocalSystemCup hp k v μ q q' q'' hq).app b).hom (x ⊗ₜ[k] y)) =
       (p.fiber b.as).singularCup k v μ q q' q'' hq
         ((serreFiberCohomologyLocalSystemObjIso hp R k M q b).hom x)
-        ((serreFiberCohomologyLocalSystemObjIso hp S k N q' b).hom y) :=
-  (serreFiberCohomologyLocalSystemObjIso hp T k P q'' b).inv_hom_id_apply _
+        ((serreFiberCohomologyLocalSystemObjIso hp S k N q' b).hom y) := by
+  simp only [serreFiberCohomologyLocalSystemCup, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.hom_ofHom, Monoidal.tensorObj_obj]
+  rw [ModuleCat.MonoidalCategory.tensorHom_tmul, TensorProduct.lift.tmul]
+  exact Iso.inv_hom_id_apply _ _
 
 /-- **Restriction to the lifts of a singular simplex is multiplicative**: pulling back along
 evaluation at the initial vertex carries the pairing of the local systems of fibre cohomology to the
