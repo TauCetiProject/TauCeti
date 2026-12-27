@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
+import TauCeti.RingTheory.MilnorK.Divisible
 import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
@@ -266,40 +267,19 @@ private theorem steinberg_of_irreducible [IsGalois F E] {σ : E ≃ₐ[F] E}
     map_ofUnit, show Algebra.normUnits E w = Units.map (algebraMap F E : F →* E) a from
       Units.ext (by simpa [w] using hnorm)]
 
-/-- If `a` is the product of the `1 - r` over a multiset of elements `r` of `F` with
-`r ^ [E : F] = N(u)`, then `{u, a}` lies in the image of `σ - 1`. -/
-private theorem steinberg_of_multiset [IsGalois F E] {σ : E ≃ₐ[F] E}
-    (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) {u : Eˣ} (s : Multiset F)
-    (hs : ∀ r ∈ s, r ^ finrank F E = Algebra.normUnits F u) {a : Fˣ}
-    (ha : (a : F) = (s.map (1 - ·)).prod) :
-    ofUnit u * map (algebraMap F E) (ofUnit a) ∈ subOneRange σ 2 := by
-  induction s using Multiset.induction_on generalizing a with
-  | empty =>
-    obtain rfl : a = 1 := Units.ext (by simpa using ha)
+/-- If `c + d = 1` in `F` and `c ^ [E : F] = N(u)`, then `{u, d}` lies in the image of `σ - 1`. -/
+private theorem steinberg_of_pow_eq_normUnits [IsGalois F E] {σ : E ≃ₐ[F] E}
+    (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) {u : Eˣ} {c d : Fˣ} (hcd : (c : F) + d = 1)
+    (hc : c ^ finrank F E = Algebra.normUnits F u) :
+    ofUnit u * map (algebraMap F E) (ofUnit d) ∈ subOneRange σ 2 := by
+  -- `{u} · {d} = {u / c} · {d}`, and `u / c` has norm one.
+  have hnorm : Algebra.normUnits F (u / Units.map (algebraMap F E : F →* E) c) = 1 := by
+    rw [_root_.map_div, div_eq_one, ← hc]
+    ext
     simp
-  | cons r s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons] at ha
-    have hr := hs r (Multiset.mem_cons_self r s)
-    have hr0 : r ≠ 0 := by
-      rintro rfl
-      rw [zero_pow finrank_pos.ne'] at hr
-      exact (Algebra.normUnits F u).ne_zero hr.symm
-    have h1 : 1 - r ≠ 0 := left_ne_zero_of_mul (ha ▸ a.ne_zero)
-    have h2 : (s.map (1 - ·)).prod ≠ 0 := right_ne_zero_of_mul (ha ▸ a.ne_zero)
-    obtain rfl : a = .mk0 _ h1 * .mk0 _ h2 := Units.ext ha
-    rw [ofUnit_mul, map_add, mul_add]
-    refine add_mem ?_ (ih (fun r hr ↦ hs r (Multiset.mem_cons_of_mem hr)) rfl)
-    -- `{u} · {1 - r} = {u / r} · {1 - r}`, and `u / r` has norm one.
-    have hst : ofUnit (Units.mk0 r hr0) * ofUnit (Units.mk0 _ h1) = 0 :=
-      ofUnit_mul_ofUnit_of_add_eq_one (by simp)
-    have hnorm :
-        Algebra.normUnits F (u / Units.map (algebraMap F E : F →* E) (.mk0 r hr0)) = 1 := by
-      rw [_root_.map_div, div_eq_one]
-      ext
-      simp [← hr]
-    have := mul_mem_subOneRange (ofUnit_mem_subOneRange hσ hnorm)
-      (ofUnit_mem_degree_one (Units.mk0 _ h1))
-    rwa [ofUnit_div, sub_mul, ← map_ofUnit, ← map_mul, hst, map_zero, sub_zero] at this
+  have := mul_mem_subOneRange (ofUnit_mem_subOneRange hσ hnorm) (ofUnit_mem_degree_one d)
+  rwa [ofUnit_div, sub_mul, ← map_ofUnit, ← map_mul, ofUnit_mul_ofUnit_of_add_eq_one hcd, map_zero,
+    sub_zero] at this
 
 /-- The Steinberg relation when `N(u)` is a `p`-th power in `E` but not in `F`, where
 `p = [E : F]` is prime. -/
@@ -354,7 +334,8 @@ private theorem steinberg [IsGalois F E] {σ : E ≃ₐ[F] E}
   by_cases hroot : ∃ r : F, r ^ finrank F E = Algebra.normUnits F u
   swap
   · exact steinberg_of_pow_eq hσ hp hab hβ fun r hr ↦ hroot ⟨r, hr⟩
-  -- Here `X ^ p - N(u)` has a root in `F`, so it splits, and its value at `1` is `a`.
+  -- Here `X ^ p - N(u)` has a root in `F`, so it splits, and `a` is the product of the `1 - r` over
+  -- its roots `r`.
   obtain ⟨r, hr⟩ := hroot
   set f : F[X] := X ^ finrank F E - C (Algebra.normUnits F u : F) with hf
   have hmonic : f.Monic := monic_X_pow_sub_C _ hp.ne_zero
@@ -366,10 +347,16 @@ private theorem steinberg [IsGalois F E] {σ : E ≃ₐ[F] E}
     have hdeg := congrArg natDegree hq
     rw [hf, natDegree_X_pow_sub_C, natDegree_mul (X_sub_C_ne_zero r) hq0, natDegree_X_sub_C] at hdeg
     exact hq ▸ (Splits.X_sub_C r).mul (hF q (by omega))
-  refine steinberg_of_multiset hσ f.roots (fun s hs ↦ ?_) ?_
-  · simpa [hf, sub_eq_zero] using (mem_roots hmonic.ne_zero).1 hs
-  · rw [← hsplits.eval_eq_prod_roots_of_monic hmonic, eq_sub_of_add_eq' hab]
-    simp [hf]
+  obtain ⟨s, hs, hprod⟩ := exists_multiset_add_eq_one_and_eq_prod_snd hp.ne_zero hab hsplits
+  rw [hprod]
+  clear hprod
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, ofUnit_mul, map_add, mul_add]
+    have hx := hs x (Multiset.mem_cons_self x s)
+    exact add_mem (steinberg_of_pow_eq_normUnits hσ hx.1 hx.2)
+      (ih fun y hy ↦ hs y (Multiset.mem_cons_of_mem hy))
 
 end Steinberg
 
