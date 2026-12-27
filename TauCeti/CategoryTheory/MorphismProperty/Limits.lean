@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 import Mathlib.CategoryTheory.Comma.Arrow
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Filtered.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
@@ -83,6 +85,9 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.diagonal_hasOfPostcompProperty`: `P Δ_{f ≫ g}` implies `P Δ_f`.
 * `CategoryTheory.MorphismProperty.diagonal_iff_diag`: for `f : X ⟶ Y` with `Y` terminal, `P Δ_f`
   says that `P` holds for the diagonal `X ⟶ X ⨯ X`.
+* `CategoryTheory.MorphismProperty.exists_inf_pullback_snd_of_cofiltered`: two properties stable
+  under base change, each holding at some later stage of a cofiltered diagram, hold together at a
+  common later stage.
 -/
 
 public section
@@ -430,5 +435,21 @@ theorem diagonal_iff_diag [P.RespectsIso] [HasPullbacks C] [HasBinaryProduct X X
   have he : pullback.diagonal (hY.from X) ≫ h.isoPullback.inv = diag X := by
     apply prod.hom_ext <;> simp
   rw [diagonal_iff, ← he, P.cancel_right_of_respectsIso]
+
+/-- If two base-change-stable properties each hold for the base change of `q` to some later stage
+of a cofiltered diagram, then their conjunction holds at a common later stage. -/
+theorem exists_inf_pullback_snd_of_cofiltered {C : Type*} [Category* C] [HasPullbacks C]
+    {I : Type*} [Category* I] [IsCofilteredOrEmpty I] {D : I ⥤ C} {i : I} {Y : C}
+    (q : Y ⟶ D.obj i) {P Q : MorphismProperty C} [P.IsStableUnderBaseChange]
+    [Q.IsStableUnderBaseChange]
+    (hP : ∃ (j : I) (a : j ⟶ i), P (pullback.snd q (D.map a)))
+    (hQ : ∃ (j : I) (a : j ⟶ i), Q (pullback.snd q (D.map a))) :
+    ∃ (j : I) (a : j ⟶ i), (P ⊓ Q) (pullback.snd q (D.map a)) := by
+  have hstage (R : MorphismProperty C) [R.IsStableUnderBaseChange]
+      {j k : I} {a : j ⟶ i} (b : k ⟶ j) (hR : R (pullback.snd q (D.map a))) :
+      R (pullback.snd q (D.map (b ≫ a))) := by
+    rw [D.map_comp]
+    exact pullback_snd_comp (P := R) q _ _ hR
+  exact IsCofiltered.exists_and_of_stable (hstage P) (hstage Q) hP hQ
 
 end CategoryTheory.MorphismProperty

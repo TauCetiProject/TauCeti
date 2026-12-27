@@ -8,10 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
-import TauCeti.AlgebraicGeometry.Limits.Descent
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Proper
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut.Basic
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Spreading out smooth and proper models over a principal localization
@@ -82,7 +82,7 @@ theorem exists_isPullback_over_localizationAway_of_smooth_of_isProper [Smooth p]
       have := hq.1
       have := hq.2
       have hc := M.localizationAwaySpecConeIsLimit K
-      exact IsLimit.exists_inf_pullback_snd_of_cofiltered q
+      exact MorphismProperty.exists_inf_pullback_snd_of_cofiltered q
         (hc.exists_smooth_pullback_snd q) (hc.exists_isProper_pullback_snd q)) ⟨‹_›, ‹_›⟩
   exact ⟨f, Y, q, k, a, hk, hq.1, hq.2, h⟩
 

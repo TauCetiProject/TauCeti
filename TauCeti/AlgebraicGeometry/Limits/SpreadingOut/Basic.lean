@@ -79,7 +79,7 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_property
     {X : Scheme.{u}} (p : X ⟶ Spec (.of K))
     [LocallyOfFinitePresentation p] [QuasiCompact p] [QuasiSeparated p]
     {R : Type u} [CommRing R] [Algebra R K] (M : Submonoid R) [IsLocalization M K]
-    (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (P : MorphismProperty Scheme.{u}) [P.RespectsLeft (MorphismProperty.isomorphisms Scheme.{u})]
     (hP : ∀ {s : (Finset M)ᵒᵖ} {Y : Scheme.{u}} (q : Y ⟶ M.localizationAwaySpecDiagram.obj s)
       [LocallyOfFinitePresentation q] [QuasiCompact q] [QuasiSeparated q],
       P (Limits.pullback.snd q ((M.localizationAwaySpecCone K).π.app s)) →
