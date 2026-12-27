@@ -174,6 +174,8 @@ theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J �
     IsTildeLimit c where
   isHomeomorph_pointMap := by
     let P := F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙ forget TopCat
+    -- Functor composition is definitionally associative here. On the underlying families
+    -- r is precomposition with G.obj, as used for continuity and pointwise evaluation.
     let r : compatiblePoints F → compatiblePoints (G ⋙ F) := G.sectionsPrecomp (P := P)
     have hr : Continuous r := continuous_induced_rng.2 <|
       (Pi.continuous_precomp' (A := fun i ↦ (F.obj i).obj) G.obj).comp continuous_subtypeVal
@@ -182,7 +184,9 @@ theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J �
       funext x
       apply Subtype.ext
       funext j
-      exact (coe_pointMap_apply (c.whisker G) x j).trans (coe_pointMap_apply c x (G.obj j)).symm
+      exact (coe_pointMap_apply (c.whisker G) x j).trans <|
+        (coe_pointMap_apply c x (G.obj j)).symm.trans <|
+          (G.sectionsPrecomp_apply (F := P) (pointMap c x) j).symm
     have h := hc.isHomeomorph_pointMap
     rw [hf] at h
     exact isHomeomorph_iff_isEmbedding_surjective.mpr

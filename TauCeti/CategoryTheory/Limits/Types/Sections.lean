@@ -45,6 +45,11 @@ theorem eval_section_injective_of_isPreconnected {J : Type*} [Category* J] [IsPr
     rw [← Functor.sections_property s f, ← Functor.sections_property t f]
     exact (hG f).eq_iff.symm
 
+/-- Restriction of a section evaluates at the image of the given object. -/
+theorem sectionsPrecomp_apply {I J : Type*} [Category* I] [Category* J] (G : J ⥤ I)
+    {F : I ⥤ Type*} (x : F.sections) (j : J) :
+    (G.sectionsPrecomp x).val j = x.val (G.obj j) := (rfl)
+
 /-- Restricting sections along a functor is injective if each object receives a morphism
 from an object in its image. -/
 theorem sectionsPrecomp_injective {I J : Type*} [Category* I] [Category* J] (G : J ⥤ I)
@@ -54,7 +59,8 @@ theorem sectionsPrecomp_injective {I J : Type*} [Category* I] [Category* J] (G :
   apply Functor.sections_ext_iff.mpr
   intro i
   obtain ⟨j, ⟨f⟩⟩ := hG i
-  have hj : x.val (G.obj j) = y.val (G.obj j) := congrFun (Subtype.ext_iff.mp he) j
+  have hj := congrFun (Subtype.ext_iff.mp he) j
+  rw [sectionsPrecomp_apply, sectionsPrecomp_apply] at hj
   rw [← Functor.sections_property x f, ← Functor.sections_property y f, hj]
 
 end CategoryTheory.Functor
