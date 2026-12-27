@@ -60,35 +60,32 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 /-! ### The images of the powers of `Fᵢ` -/
 
-variable (D q M) in
 /-- The subspace `Fᵢⁿ M`. -/
-private noncomputable def fPowRange (i : ι) (n : ℕ) : Submodule K M :=
-  LinearMap.range (Algebra.lsmul K K M (f D q i ^ n))
+local notation "𝓕[" i ", " n "]" => LinearMap.range (Algebra.lsmul K K M (f D q i ^ n))
 
-private theorem mem_fPowRange {i : ι} {n : ℕ} {x : M} :
-    x ∈ fPowRange D q M i n ↔ ∃ y : M, f D q i ^ n • y = x := Iff.rfl
+private theorem mem_range_f_pow {i : ι} {n : ℕ} {x : M} :
+    x ∈ 𝓕[i, n] ↔ ∃ y : M, f D q i ^ n • y = x := by
+  simp only [LinearMap.mem_range, Algebra.lsmul_coe]
 
-private theorem fPowRange_anti {i : ι} {m n : ℕ} (hmn : m ≤ n) :
-    fPowRange D q M i n ≤ fPowRange D q M i m := by
-  intro x hx
-  obtain ⟨y, rfl⟩ := mem_fPowRange.1 hx
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  exact mem_fPowRange.2 ⟨f D q i ^ k • y, by rw [pow_add, mul_smul]⟩
+private theorem range_f_pow_anti {i : ι} {m n : ℕ} (hmn : m ≤ n) : 𝓕[i, n] ≤ 𝓕[i, m] := by
+  rw [map_pow, map_pow]
+  -- `iterateRange` has values in the order dual.
+  exact OrderDual.toDual_le_toDual.1 ((Algebra.lsmul K K M (f D q i)).iterateRange.monotone hmn)
 
-private theorem f_smul_mem_fPowRange {i : ι} {n : ℕ} {x : M} (hx : x ∈ fPowRange D q M i n) :
-    f D q i • x ∈ fPowRange D q M i (n + 1) := by
-  obtain ⟨y, rfl⟩ := mem_fPowRange.1 hx
-  exact mem_fPowRange.2 ⟨y, by rw [pow_succ', mul_smul]⟩
+private theorem f_smul_mem_range_f_pow {i : ι} {n : ℕ} {x : M} (hx : x ∈ 𝓕[i, n]) :
+    f D q i • x ∈ 𝓕[i, n + 1] := by
+  obtain ⟨y, rfl⟩ := mem_range_f_pow.1 hx
+  exact mem_range_f_pow.2 ⟨y, by rw [pow_succ', mul_smul]⟩
 
 /-- A vector whose string components `uₙ` with `n < m` vanish lies in `Fᵢᵐ M`. -/
-private theorem mem_fPowRange_of_isStringDecomposition {i : ι} {mu : X} {x : M} {us : ℕ →₀ M}
+private theorem mem_range_f_pow_of_isStringDecomposition {i : ι} {mu : X} {x : M} {us : ℕ →₀ M}
     (hus : IsStringDecomposition D q i (f D q i) mu x us) {m : ℕ} (h : ∀ n, us n ≠ 0 → m ≤ n) :
-    x ∈ fPowRange D q M i m := by
+    x ∈ 𝓕[i, m] := by
   rw [hus.eq_sum]
-  refine sum_mem fun n hn => fPowRange_anti (h n (Finsupp.mem_support_iff.1 hn)) ?_
+  refine sum_mem fun n hn => range_f_pow_anti (h n (Finsupp.mem_support_iff.1 hn)) ?_
   dsimp only
   rw [quantumDividedPower_def, smul_assoc]
-  exact Submodule.smul_mem _ _ (mem_fPowRange.2 ⟨_, rfl⟩)
+  exact Submodule.smul_mem _ _ (mem_range_f_pow.2 ⟨_, rfl⟩)
 
 section Integrable
 
@@ -98,18 +95,18 @@ variable {i : ι} (hM : IsIntegrableAlong D q M {i})
 include hM hgen hx
 
 /-- If `m + ⟨μ, hᵢ⟩ < 0`, then `M_μ ⊆ Fᵢ^(m+1) M`. -/
-private theorem mem_fPowRange_of_neg (h : m + D.pairing mu (D.coroot i) < 0) :
-    x ∈ fPowRange D q M i (m + 1) := by
+private theorem mem_range_f_pow_of_neg (h : m + D.pairing mu (D.coroot i) < 0) :
+    x ∈ 𝓕[i, m + 1] := by
   obtain ⟨us, hus, -⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hx
-  refine mem_fPowRange_of_isStringDecomposition hus fun n hn => ?_
+  refine mem_range_f_pow_of_isStringDecomposition hus fun n hn => ?_
   have h1 := hus.le_pairing hn
   rw [map_add, LinearMap.add_apply, map_nsmul, LinearMap.smul_apply,
     D.pairing_root_coroot_self, nsmul_eq_mul] at h1
   omega
 
 /-- If `m + ⟨μ, hᵢ⟩ = 0`, then `Fᵢ M_μ ⊆ Fᵢ^(m+2) M`. -/
-private theorem f_smul_mem_fPowRange_of_eq_zero (h : m + D.pairing mu (D.coroot i) = 0) :
-    f D q i • x ∈ fPowRange D q M i (m + 2) := by
+private theorem f_smul_mem_range_f_pow_of_eq_zero (h : m + D.pairing mu (D.coroot i) = 0) :
+    f D q i • x ∈ 𝓕[i, m + 2] := by
   obtain ⟨us, hus, -⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hx
   rw [hus.eq_sum, Finsupp.smul_sum]
   refine sum_mem fun n hn => ?_
@@ -122,7 +119,7 @@ private theorem f_smul_mem_fPowRange_of_eq_zero (h : m + D.pairing mu (D.coroot 
   rw [quantumDividedPower_def, smul_assoc, smul_comm (f D q i), ← mul_smul, ← pow_succ']
   refine Submodule.smul_mem _ _ ?_
   rcases Nat.lt_or_ge m n with hmn | hmn
-  · exact fPowRange_anti (by omega) (mem_fPowRange.2 ⟨us n, rfl⟩)
+  · exact range_f_pow_anti (by omega) (mem_range_f_pow.2 ⟨us n, rfl⟩)
   · -- the component `uₘ` has weight `m`, so `Fᵢ^(m+1)` kills it
     have h2 := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen (hus.mem_weightSpace n)
       (hus.e_smul_eq_zero n) (hM.exists_pow_f_smul_eq_zero rfl _)
@@ -165,7 +162,7 @@ theorem exists_mem_weightSpace_f_pow_smul_eq (hM : IsTypeOneWeightModule D q M)
     (hx : x ∈ weightSpace D q M mu)
     (hxk : x ∈ LinearMap.range (Algebra.lsmul K K M (f D q i ^ k))) :
     ∃ y ∈ weightSpace D q M (mu + k • D.root i), f D q i ^ k • y = x := by
-  obtain ⟨y, rfl⟩ := mem_fPowRange.1 hxk
+  obtain ⟨y, rfl⟩ := mem_range_f_pow.1 hxk
   have h1 : y ∈ weightSpace D q M (mu + k • D.root i) ⊔
       ⨆ nu, ⨆ (_ : nu ≠ mu + k • D.root i), weightSpace D q M nu := by
     rw [← iSup_split_single, isTypeOneWeightModule_iff.1 hM]
@@ -236,40 +233,37 @@ variable {I : Type*} {b : Module.Basis I K M} {i : ι} {wt : I → X} {ε : I �
   {fc ec : I → Option I} (h : IsLowerStringBasis D q b i wt ε fc ec)
 include h
 
-private theorem fPowRange_eq (n : ℕ) : fPowRange D q M i n = span K (b '' {j | n ≤ ε j}) :=
-  h.range_f_pow n
-
-private theorem not_mem_fPowRange (j : I) : b j ∉ fPowRange D q M i (ε j + 1) := by
-  rw [h.fPowRange_eq, b.mem_span_image, b.repr_self, Finsupp.support_single _ one_ne_zero]
+private theorem notMem_range_f_pow (j : I) : b j ∉ 𝓕[i, ε j + 1] := by
+  rw [h.range_f_pow, b.mem_span_image, b.repr_self, Finsupp.support_single _ one_ne_zero]
   simp
 
-private theorem f_smul_sub_mem_fPowRange (j : I) : f D q i • b j -
+private theorem f_smul_sub_mem_range_f_pow (j : I) : f D q i • b j -
     quantumInteger (q ^ D.symmetrizer i) (ε j + 1) • (fc j).elim 0 b ∈
-      fPowRange D q M i (ε j + 2) := by
-  rw [h.fPowRange_eq]
+      𝓕[i, ε j + 2] := by
+  rw [h.range_f_pow]
   exact h.f_smul_sub_mem j
 
 /-- `Eᵢ` maps `Fᵢ^(n+1) M` into `Fᵢⁿ M`. -/
-private theorem e_smul_mem_fPowRange {n : ℕ} {x : M} (hx : x ∈ fPowRange D q M i (n + 1)) :
-    e D q i • x ∈ fPowRange D q M i n := by
-  obtain ⟨y, rfl⟩ := mem_fPowRange.1 hx
+private theorem e_smul_mem_range_f_pow {n : ℕ} {x : M} (hx : x ∈ 𝓕[i, n + 1]) :
+    e D q i • x ∈ 𝓕[i, n] := by
+  obtain ⟨y, rfl⟩ := mem_range_f_pow.1 hx
   induction b.mem_span y using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨j, rfl⟩ := hy
     rw [e_smul_f_pow_succ_smul (h.mem_weightSpace j) i n]
-    exact add_mem (fPowRange_anti n.le_succ (mem_fPowRange.2 ⟨_, rfl⟩))
-      (Submodule.smul_mem _ _ (mem_fPowRange.2 ⟨_, rfl⟩))
+    exact add_mem (range_f_pow_anti n.le_succ (mem_range_f_pow.2 ⟨_, rfl⟩))
+      (Submodule.smul_mem _ _ (mem_range_f_pow.2 ⟨_, rfl⟩))
   | zero => simp
   | add y z _ _ hy hz =>
     rw [smul_add, smul_add]
-    exact add_mem (hy (mem_fPowRange.2 ⟨_, rfl⟩)) (hz (mem_fPowRange.2 ⟨_, rfl⟩))
+    exact add_mem (hy (mem_range_f_pow.2 ⟨_, rfl⟩)) (hz (mem_range_f_pow.2 ⟨_, rfl⟩))
   | smul c y _ hy =>
     rw [smul_comm _ c, smul_comm _ c]
-    exact Submodule.smul_mem _ c (hy (mem_fPowRange.2 ⟨_, rfl⟩))
+    exact Submodule.smul_mem _ c (hy (mem_range_f_pow.2 ⟨_, rfl⟩))
 
 /-- `Fᵢ (b (e j))` is `[ε j]ᵢ b j` modulo `Fᵢ^(ε j + 1) M`. -/
 private theorem f_smul_elim_sub_mem (j : I) : f D q i • (ec j).elim 0 b -
-    quantumInteger (q ^ D.symmetrizer i) (ε j) • b j ∈ fPowRange D q M i (ε j + 1) := by
+    quantumInteger (q ^ D.symmetrizer i) (ε j) • b j ∈ 𝓕[i, ε j + 1] := by
   cases hj : ec j with
   | none =>
     have h0 : ε j = 0 := by
@@ -279,7 +273,7 @@ private theorem f_smul_elim_sub_mem (j : I) : f D q i • (ec j).elim 0 b -
     simp [h0]
   | some k =>
     have hk := h.f_eq_some_iff.2 hj
-    have h1 := h.f_smul_sub_mem_fPowRange k
+    have h1 := h.f_smul_sub_mem_range_f_pow k
     rw [hk, Option.elim_some] at h1
     rw [Option.elim_some, h.ε_of_f_eq_some hk]
     exact_mod_cast h1
@@ -287,12 +281,12 @@ private theorem f_smul_elim_sub_mem (j : I) : f D q i • (ec j).elim 0 b -
 /-- `EᵢFᵢ (b j)` from the formula for `Eᵢ (b j)`. -/
 private theorem e_smul_f_smul_sub_mem {j : I}
     (hj : e D q i • b j - quantumInteger (q ^ D.symmetrizer i)
-      (ε j + D.pairing (wt j) (D.coroot i) + 1) • (ec j).elim 0 b ∈ fPowRange D q M i (ε j)) :
+      (ε j + D.pairing (wt j) (D.coroot i) + 1) • (ec j).elim 0 b ∈ 𝓕[i, ε j]) :
     e D q i • f D q i • b j - (quantumInteger (q ^ D.symmetrizer i)
       (ε j + D.pairing (wt j) (D.coroot i)) * quantumInteger (q ^ D.symmetrizer i) (ε j + 1)) •
-        b j ∈ fPowRange D q M i (ε j + 1) := by
+        b j ∈ 𝓕[i, ε j + 1] := by
   have h1 := e_smul_f_pow_succ_smul (h.mem_weightSpace j) i 0
-  have h2 := f_smul_mem_fPowRange hj
+  have h2 := f_smul_mem_range_f_pow hj
   have h3 := Submodule.smul_mem _ (quantumInteger (q ^ D.symmetrizer i)
     (ε j + D.pairing (wt j) (D.coroot i) + 1)) (h.f_smul_elim_sub_mem j)
   have h4 := quantumInteger_sub (q ^ D.symmetrizer i) (ε j + D.pairing (wt j) (D.coroot i)) (ε j)
@@ -356,11 +350,11 @@ theorem wt_of_f_eq_some {j k : I} (hj : fc j = some k) : wt k = wt j - D.root i 
   omega
 
 /-- The formula for `Eᵢ`, modulo the images of the powers of `Fᵢ`. -/
-private theorem e_smul_sub_mem_fPowRange (j : I) :
+private theorem e_smul_sub_mem_range_f_pow (j : I) :
     e D q i • b j - quantumInteger (q ^ D.symmetrizer i)
-      (ε j + D.pairing (wt j) (D.coroot i) + 1) • (ec j).elim 0 b ∈ fPowRange D q M i (ε j) := by
+      (ε j + D.pairing (wt j) (D.coroot i) + 1) • (ec j).elim 0 b ∈ 𝓕[i, ε j] := by
   induction hn : ε j generalizing j with
-  | zero => exact mem_fPowRange.2 ⟨_, by rw [pow_zero, one_smul]⟩
+  | zero => exact mem_range_f_pow.2 ⟨_, by rw [pow_zero, one_smul]⟩
   | succ m ih =>
     obtain ⟨k, hk⟩ := h.exists_e_eq_some (j := j) (by omega)
     have hf := h.f_eq_some_iff.2 hk
@@ -370,7 +364,7 @@ private theorem e_smul_sub_mem_fPowRange (j : I) :
     have h0 : quantumInteger (q ^ D.symmetrizer i) (ε k + 1) ≠ 0 :=
       quantumInteger_ne_zero hgen (by omega)
     have h1 := h.e_smul_f_smul_sub_mem (hε ▸ ih k hε)
-    have h2 := h.e_smul_mem_fPowRange (h.f_smul_sub_mem_fPowRange k)
+    have h2 := h.e_smul_mem_range_f_pow (h.f_smul_sub_mem_range_f_pow k)
     rw [hf, Option.elim_some, smul_sub] at h2
     rw [hk, Option.elim_some, hwt, map_sub, LinearMap.sub_apply, D.pairing_root_coroot_self]
     have h3 := Submodule.smul_mem _ (quantumInteger (q ^ D.symmetrizer i) (ε k + 1))⁻¹
@@ -386,19 +380,19 @@ variable (hM : IsIntegrableAlong D q M {i})
 
 omit hq in
 /-- `EᵢFᵢ (b j)` is `[φ j]ᵢ [ε j + 1]ᵢ b j` modulo `Fᵢ^(ε j + 1) M`. -/
-private theorem e_smul_f_smul_sub_mem_fPowRange (hq : IsGenericQuantumParameter q) (j : I) :
+private theorem e_smul_f_smul_sub_mem_range_f_pow (hq : IsGenericQuantumParameter q) (j : I) :
     e D q i • f D q i • b j - (quantumInteger (q ^ D.symmetrizer i)
       (ε j + D.pairing (wt j) (D.coroot i)) * quantumInteger (q ^ D.symmetrizer i) (ε j + 1)) •
-        b j ∈ fPowRange D q M i (ε j + 1) :=
-  h.e_smul_f_smul_sub_mem (h.e_smul_sub_mem_fPowRange hq j)
+        b j ∈ 𝓕[i, ε j + 1] :=
+  h.e_smul_f_smul_sub_mem (h.e_smul_sub_mem_range_f_pow hq j)
 
 include hM
 
 /-- `φ j = ε j + ⟨wt j, hᵢ⟩` is not negative. -/
 theorem ε_add_pairing_nonneg (j : I) : 0 ≤ ε j + D.pairing (wt j) (D.coroot i) := by
   by_contra! hneg
-  exact h.not_mem_fPowRange j
-    (mem_fPowRange_of_neg hM (hq.pow (D.symmetrizer_pos i)) (h.mem_weightSpace j) hneg)
+  exact h.notMem_range_f_pow j
+    (mem_range_f_pow_of_neg hM (hq.pow (D.symmetrizer_pos i)) (h.mem_weightSpace j) hneg)
 
 /-- `fᵢ` is defined exactly where `φ` is not zero. -/
 theorem exists_f_eq_some_iff {j : I} :
@@ -406,20 +400,20 @@ theorem exists_f_eq_some_iff {j : I} :
   have hgen := hq.pow (D.symmetrizer_pos i)
   have h0 : quantumInteger (q ^ D.symmetrizer i) (ε j + 1) ≠ 0 :=
     quantumInteger_ne_zero hgen (by omega)
-  have h1 := h.f_smul_sub_mem_fPowRange j
+  have h1 := h.f_smul_sub_mem_range_f_pow j
   constructor
   · rintro ⟨k, hk⟩ hφ
-    have h2 := sub_mem (f_smul_mem_fPowRange_of_eq_zero hM hgen (h.mem_weightSpace j) hφ) h1
+    have h2 := sub_mem (f_smul_mem_range_f_pow_of_eq_zero hM hgen (h.mem_weightSpace j) hφ) h1
     rw [sub_sub_cancel, hk, Option.elim_some, Submodule.smul_mem_iff _ h0] at h2
-    refine h.not_mem_fPowRange k ?_
+    refine h.notMem_range_f_pow k ?_
     rwa [h.ε_of_f_eq_some hk]
   · intro hφ
     by_contra! hj
     rw [Option.eq_none_iff_forall_ne_some.2 hj, Option.elim_none, smul_zero, sub_zero] at h1
-    have h2 := sub_mem (h.e_smul_mem_fPowRange h1) (h.e_smul_f_smul_sub_mem_fPowRange hq j)
+    have h2 := sub_mem (h.e_smul_mem_range_f_pow h1) (h.e_smul_f_smul_sub_mem_range_f_pow hq j)
     rw [sub_sub_cancel, Submodule.smul_mem_iff _ (mul_ne_zero (quantumInteger_ne_zero hgen hφ) h0)]
       at h2
-    exact h.not_mem_fPowRange j h2
+    exact h.notMem_range_f_pow j h2
 
 /-- **The formula for `Eᵢ`**: `Eᵢ (b j)` is `[φ j + 1]ᵢ b (e j)` modulo the span of the `b k` with
 `φ k > φ j + 1`, where `φ j = ε j + ⟨wt j, hᵢ⟩`. -/
@@ -427,8 +421,8 @@ theorem e_smul_sub_mem (j : I) : e D q i • b j - quantumInteger (q ^ D.symmetr
     (ε j + D.pairing (wt j) (D.coroot i) + 1) • (ec j).elim 0 b ∈
       span K (b '' {k | (ε j + D.pairing (wt j) (D.coroot i)).toNat + 1 <
         (ε k + D.pairing (wt k) (D.coroot i)).toNat}) := by
-  have h1 := h.e_smul_sub_mem_fPowRange hq j
-  rw [h.fPowRange_eq, b.mem_span_image] at h1
+  have h1 := h.e_smul_sub_mem_range_f_pow hq j
+  rw [h.range_f_pow, b.mem_span_image] at h1
   have hw : e D q i • b j - quantumInteger (q ^ D.symmetrizer i)
       (ε j + D.pairing (wt j) (D.coroot i) + 1) • (ec j).elim 0 b ∈
         weightSpace D q M (wt j + D.root i) := by
