@@ -7,21 +7,15 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.MvPolynomial.Dominant
 import TauCeti.RingTheory.MvPolynomial.Triangular
 
 /-!
 # Weighted homogeneous changes of polynomial generators
 
-For a square family of weighted homogeneous polynomials, a nonzero Jacobian determinant
-at the origin matches the degrees of the polynomials with the weights of the variables
-up to permutation. This compares the degrees of two systems of homogeneous generators
-when one is expressed in terms of the other.
-
-For positive natural weights, substitution is an automorphism exactly when the Jacobian
-matrix at the origin is invertible. The weights of the outputs need not be prescribed
-in the same order as those of the inputs. Taking the appropriate weight component after
+For positive natural weights, a square weighted homogeneous substitution is an automorphism
+exactly when the Jacobian matrix at the origin is invertible. The weights of the outputs need
+not be prescribed in the same order as those of the inputs. Taking the appropriate component after
 undoing the linear part gives a triangular family in the generated algebra, to which
 `MvPolynomial.isTriangular_of_isWeightedHomogeneous_sub_mem_sq` applies.
 -/
@@ -33,19 +27,6 @@ namespace TauCeti
 open MvPolynomial
 
 variable {R σ ι : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
-
-/-- If the linear part of a weighted homogeneous polynomial family has nonzero determinant,
-its output degrees match the variable weights up to permutation. -/
-theorem exists_perm_degree_eq_of_det_jacobiMatrixAt_zero_ne_zero
-    {M : Type*} [AddCommMonoid M] {w d : σ → M} {p : σ → MvPolynomial σ R}
-    (hp : ∀ i, (p i).IsWeightedHomogeneous w (d i))
-    (h : (jacobiMatrixAt p 0).det ≠ 0) :
-    ∃ e : Equiv.Perm σ, ∀ j, d (e j) = w j := by
-  rw [jacobiMatrixAt_zero] at h
-  obtain ⟨e, he⟩ := Matrix.exists_perm_forall_ne_zero_of_det_ne_zero h
-  refine ⟨e, fun j ↦ ?_⟩
-  have hj : (p (e j)).coeff (Finsupp.single j 1) ≠ 0 := he j
-  simpa [Finsupp.weight_single] using (hp (e j) hj).symm
 
 omit [Fintype σ] in
 /-- Weighted homogeneous polynomials in variables of positive weight generate the polynomial
