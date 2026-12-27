@@ -14,9 +14,9 @@ import Mathlib.Tactic.Linarith
 /-!
 # Disjoint norming sequences in Banach lattices
 
-A sequence of positive functionals on a real Banach lattice which contains arbitrarily large
-finite disjoint subfamilies has a subsequence with a disjoint sequence of tests in any positive
-order interval on which the functionals have a common positive lower bound.
+Suppose positive functionals fₙ on a real Banach lattice admit arbitrarily large finite
+pairwise disjoint subfamilies and satisfy δ ≤ fₙ(u₀) for one u₀ ≥ 0 and δ > 0. Then some
+subsequence f_{ν(j)} admits pairwise disjoint tests vⱼ in [0,u₀] with f_{ν(j)}(vⱼ) ≥ δ/8.
 
 ## References
 
@@ -57,6 +57,7 @@ private theorem exists_disjoint_norming_of_compact_interval_representation
       (fun x hx ↦ mul_nonneg (inv_nonneg.2 (hpos n).le) ((f n).map_nonneg (hTpos hx)))
   have hψ (n : ℕ) (x : C(K, ℝ)) : ψ n x = f n (T x) / f n (T 1) := by
     rw [PositiveContinuousLinearMap.mk₀_apply]
+    -- Evaluate the scalar multiple of the composite continuous linear map at x.
     change (f n (T 1))⁻¹ * f n (T x) = _
     rw [inv_mul_eq_div]
   have hψone (n : ℕ) : ψ n 1 = 1 := by rw [hψ, div_self (hpos n).ne']
@@ -82,8 +83,9 @@ private theorem exists_disjoint_norming_of_compact_interval_representation
     linarith [hf (ν j)]
 
 /-- **Proposition 2.33.** A sequence of positive functionals which contains arbitrarily large
-pairwise disjoint blocks and is uniformly bounded below at a positive vector has a subsequence
-which is uniformly bounded below on disjoint test vectors in that vector's order interval. -/
+pairwise disjoint subfamilies and satisfies `δ ≤ f n u₀` for every n, with `0 < δ` and `0 ≤ u₀`,
+admits a subsequence indexed by a strictly increasing ν and pairwise disjoint vectors
+`v j ∈ Icc 0 u₀` such that `δ / 8 ≤ f (ν j) (v j)` for every j. -/
 theorem exists_disjoint_norming_subsequence [HasSolidNorm E] [PosSMulMono ℝ E] [CompleteSpace E]
     (f : ℕ → LatticeDual E) (hpos : ∀ n, 0 ≤ f n) {u₀ : E} (hu₀ : 0 ≤ u₀) {δ : ℝ} (hδ : 0 < δ)
     (hf : ∀ n, δ ≤ f n u₀)
