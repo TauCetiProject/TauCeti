@@ -11,9 +11,10 @@ public import TauCeti.Probability.Percolation.LastPassage.Basic
 /-!
 # Last passage through random continuous lines
 
-For processes such as Brownian motion the sample paths need only be continuous almost surely.
-A single dense sequence of admissible switching times works for every continuous realization,
-so countably many fixed-time observations suffice to compute the value almost surely.
+The theorem `aemeasurable_value` gives almost everywhere measurability of the last passage
+value when every line has almost everywhere measurable observations at each fixed time
+in the traversal interval and almost surely continuous paths there. In particular,
+Brownian last passage values admit measurable versions.
 -/
 
 public section
@@ -22,8 +23,8 @@ open MeasureTheory Set TopologicalSpace
 
 namespace TauCeti.LastPassage
 
-/-- Fixed-time measurability and almost sure continuity on the traversal interval suffice
-for almost everywhere measurability of the last passage value. -/
+/-- Almost everywhere measurable fixed-time observations and almost surely continuous paths
+on the traversal interval give an almost everywhere measurable last passage value. -/
 theorem aemeasurable_value {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {n : ℕ}
     {x y : ℝ} {X : Ω → Fin (n + 1) → ℝ → ℝ}
     (hm : ∀ i t, t ∈ Icc x y → AEMeasurable (fun ω ↦ X ω i t) μ)
@@ -40,13 +41,11 @@ theorem aemeasurable_value {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {
           (hm i _ (mem_Icc_of_mem_jumpTimes (s k).property i.castSucc))
     refine (AEMeasurable.iSup hw).congr ?_
     filter_upwards [hc] with ω hω
-    have hle (k : ℕ) : w k ω ≤ value (X ω) x y :=
-      pathWeight_le_value (s k).property (bddAbove_image_pathWeight hω)
-    have hb : BddAbove (range fun k ↦ w k ω) := ⟨_, forall_mem_range.mpr hle⟩
-    refine le_antisymm (ciSup_le hle) (value_le hxy fun τ hτ ↦ ?_)
-    exact hs.induction_on (p := fun t ↦ pathWeight (X ω) t.val ≤ ⨆ k, w k ω) ⟨τ, hτ⟩
-      (isClosed_le (continuousOn_iff_continuous_domRestrict.mp (continuousOn_pathWeight hω))
-        continuous_const) (fun k ↦ le_ciSup hb k)
+    rw [value_def, sSup_image']
+    have he := hs.ciSup' (continuousOn_iff_continuous_domRestrict.mp
+      (continuousOn_pathWeight hω))
+    rw [iSup_range'] at he
+    exact he
   · simp only [value_of_lt _ hyx]
     exact aemeasurable_const
 
