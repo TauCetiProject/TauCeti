@@ -54,16 +54,18 @@ namespace LinearIsometry
 
 variable {𝕜 E F ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
   {ν : Measure 𝕜} {s : ℝ≥0∞}
 
 /-- A linear isometry preserves every moment of a finite random sum. -/
 @[simp]
 theorem lawNorm_comp (f : E →ₗᵢ[𝕜] F) (x : ι → E) :
     lawNorm ν s (fun i ↦ f (x i)) = lawNorm ν s x := by
-  apply le_antisymm
-  · simpa using f.toLinearMap.lawNorm_comp_le (C := 1) (fun v ↦ by simp) x
-  · simpa using f.toLinearMap.lawNorm_le_mul_comp (C := 1) (fun v ↦ by simp) x
+  rw [lawNorm_def, lawNorm_def]
+  refine eLpNorm_congr_eNorm_ae ?_ ?_ (.of_forall fun z ↦ ?_)
+  · exact (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
+  · exact (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
+  · simp only [← map_smul, ← _root_.map_sum, f.eNorm_map]
 
 end LinearIsometry
