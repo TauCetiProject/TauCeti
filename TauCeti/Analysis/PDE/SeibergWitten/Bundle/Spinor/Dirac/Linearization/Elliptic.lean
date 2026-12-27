@@ -115,8 +115,9 @@ local instance finiteDimensional_linearizationEllipticModel : FiniteDimensional 
 -- The tangent spaces have the dimension of the model space.
 local instance instFactFinrankTangentSpaceLinearizationElliptic (x : B) :
     Fact (finrank ℝ (TangentSpace IB x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
-    finrank_euclideanSpace_fin⟩
+  ⟨(finrank_tangentSpace x).trans
+    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
+      finrank_euclideanSpace_fin)⟩
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
 local instance instIsContinuousRiemannianBundleTangentSpaceLinearizationElliptic :
@@ -166,19 +167,10 @@ local notation "Γ(Λ¹)" => Cₛ^∞⟮IB; EB [⋀^Fin 1]→L[ℝ] ℝ,
   fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x⟯
 
 /-- The operator `φ ↦ Re⟪i ψ, φ⟫` for a smooth spinor `ψ`. -/
-private def reInnerSection (ψ : Γ(W⁺)) : Γ(W⁺) →ₗ[C^∞⟮IB, B; ℝ⟯] Cₛ^∞⟮IB; ℝ, Trivial B ℝ⟯ where
-  toFun φ := ⟨fun x ↦ (⟪Complex.I • ψ x, φ x⟫_ℂ).re, Bundle.Trivial.contMDiff_mk_iff.2
-    ⟨contMDiff_id, Complex.reCLM.contMDiff.comp
-      ((contMDiff_I_smul_halfSpinorBundle s ψ.contMDiff).inner_associatedBundle (𝕜 := ℂ)
-        φ.contMDiff)⟩⟩
-  map_add' φ φ' := by
-    ext x
-    simp only [ContMDiffSection.coeFn_mk, ContMDiffSection.coe_add, Pi.add_apply,
-      inner_add_right, Complex.add_re]
-  map_smul' f φ := by
-    ext x
-    simp only [ContMDiffSection.coeFn_mk, ContMDiffSection.smul_apply, RingHom.id_apply,
-      inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+private def reInnerSection (ψ : Γ(W⁺)) : Γ(W⁺) →ₗ[C^∞⟮IB, B; ℝ⟯] Cₛ^∞⟮IB; ℝ, Trivial B ℝ⟯ :=
+  letI : InnerProductSpace ℝ S⁺ := InnerProductSpace.complexToReal
+  ContMDiffSection.trivialEquiv.symm.toLinearMap ∘ₗ ContMDiffSection.innerSection
+    (⟨fun x ↦ Complex.I • ψ x, contMDiff_I_smul_halfSpinorBundle s ψ.contMDiff⟩ : Γ(W⁺))
 
 omit [FiniteDimensional ℝ EB] [T2Space B]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
@@ -187,7 +179,11 @@ omit [FiniteDimensional ℝ EB] [T2Space B]
   [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
 private theorem reInnerSection_apply (ψ φ : Γ(W⁺)) (x : B) :
     s.reInnerSection ψ φ x = (⟪Complex.I • ψ x, φ x⟫_ℂ).re := by
-  rw [reInnerSection, LinearMap.coe_mk, AddHom.coe_mk, ContMDiffSection.coeFn_mk]
+  let : InnerProductSpace ℝ S⁺ := InnerProductSpace.complexToReal
+  rw [reInnerSection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ContMDiffSection.trivialEquiv_symm_apply, ContMDiffSection.innerSection_apply,
+    ContMDiffSection.coeFn_mk, real_inner_comm]
+  exact inner_real_eq_re_inner ℂ _ _
 
 /-- The operator `φ ↦ q'(ψ, φ)` for a smooth spinor `ψ`. -/
 private def polarSection (ψ : Γ(W⁺)) :
@@ -200,16 +196,13 @@ private def polarSection (ψ : Γ(W⁺)) :
 /-- The operator `θ ↦ (i / 2) c(θ♯) ψ` for a smooth spinor `ψ`. -/
 private def halfCliffordSection (ψ : Γ(W⁺)) :
     Γ(Λ¹) →ₗ[C^∞⟮IB, B; ℝ⟯]
-      Cₛ^∞⟮IB; S⁻, SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s⟯ where
-  toFun θ := ((s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl).clmApply θ).clmApply ψ
-  map_add' θ θ' := by
-    ext x
-    simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.coe_add, Pi.add_apply, map_add,
-      _root_.add_apply]
-  map_smul' f θ := by
-    ext x
-    simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.smul_apply, _root_.map_smul,
-      _root_.smul_apply, RingHom.id_apply]
+      Cₛ^∞⟮IB; S⁻, SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s⟯ :=
+  have (x : B) : IsNormableSpace ℝ (TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x) :=
+    isNormableSpace_of_finiteDimensional
+  ContMDiffSection.clmApplyLinearMap
+    ⟨fun x ↦ (s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x).flip (ψ x),
+      (s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl).contMDiff.clm_bundle_flip.clm_bundle_apply
+        ψ.contMDiff⟩
 
 /-- **The zeroth-order part of the gauge-fixed linearization** at the spinor `ψ`: the operator
 `(θ, φ) ↦ (Re⟪i ψ, φ⟫, -q'(ψ, φ), (i / 2) c(θ♯) ψ)`. -/
@@ -234,19 +227,15 @@ theorem gaugeFixedPotentialSection_apply (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) 
 /-- The zeroth-order part is linear over the smooth functions. -/
 theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)) :
     s.gaugeFixedPotentialSection hs ψ ∈
-      differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 := by
-  have h₁ : (s.reInnerSection ψ).restrictScalars ℝ ∈ differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ _ _ 0 :=
-    mem_differentialOperators_zero_iff.2 fun f φ ↦ (s.reInnerSection ψ).map_smul f φ
-  have h₂ : (s.polarSection ψ).restrictScalars ℝ ∈ differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ _ _ 0 :=
-    mem_differentialOperators_zero_iff.2 fun f φ ↦ (s.polarSection ψ).map_smul f φ
-  have h₃ : (s.halfCliffordSection hs ψ).restrictScalars ℝ ∈
-      differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ _ _ 0 :=
-    mem_differentialOperators_zero_iff.2 fun f θ ↦ (s.halfCliffordSection hs ψ).map_smul f θ
-  exact blockLinearMap_mem_differentialOperators_iff.2 ⟨zero_mem _, sub_mem
+      differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 :=
+  blockLinearMap_mem_differentialOperators_iff.2 ⟨zero_mem _, sub_mem
     (comp_mem_differentialOperators (m := 0) (k := 0)
-      ContMDiffSection.inlLinearMap_mem_differentialOperators_zero h₁)
+      ContMDiffSection.inlLinearMap_mem_differentialOperators_zero
+      (s.reInnerSection ψ).restrictScalars_mem_differentialOperators_zero)
     (comp_mem_differentialOperators (m := 0) (k := 0)
-      ContMDiffSection.inrLinearMap_mem_differentialOperators_zero h₂), h₃, zero_mem _⟩
+      ContMDiffSection.inrLinearMap_mem_differentialOperators_zero
+      (s.polarSection ψ).restrictScalars_mem_differentialOperators_zero),
+    (s.halfCliffordSection hs ψ).restrictScalars_mem_differentialOperators_zero, zero_mem _⟩
 
 /-! ### The operator -/
 
@@ -339,23 +328,23 @@ theorem gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization
       s.selfDualTwoVector o hQ b x (s.gaugeFixedLinearizationSection hs hA' ψ σ x).1.2,
       (s.gaugeFixedLinearizationSection hs hA' ψ σ x).2) =
       s.gaugeFixedLinearization hs A' ψ (θ[σ], fun y ↦ (σ y).2) x := by
-  rw [gaugeFixedLinearizationSection_def, LinearMap.add_apply, ContMDiffSection.coe_add,
-    Pi.add_apply, ContMDiffSection.blockLinearMap_apply, gaugeFixedPotentialSection_apply]
-  have hθ : RoughForm.metricDual (θ[σ].val) x = Riemannian.Tensor.rieszDual (I := IB) x
+  rw [gaugeFixedLinearizationSection_apply]
+  have hθ : ⇑(ContMDiffSection.fstLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
+      (fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x)
+      (s.halfSpinorBundle o hQ b ρ hρ 1) σ) = fun y ↦ (σ y).1 :=
+    funext fun _ ↦ ContMDiffSection.fstLinearMap_apply ..
+  have hθ' : RoughForm.metricDual (fun y ↦ (σ y).1) x = Riemannian.Tensor.rieszDual (I := IB) x
       ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB x) ℝ (0 : Fin 1)).symm
         (σ x).1) := by
-    rw [RoughForm.metricDual_def, ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply,
-      SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply]
+    rw [RoughForm.metricDual_def, ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply]
   have hφ : ⇑(ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
       (fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x)
       (s.halfSpinorBundle o hQ b ρ hρ 1) σ) = fun y ↦ (σ y).2 :=
     funext fun _ ↦ ContMDiffSection.sndLinearMap_apply ..
-  simp only [LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply, add_zero, zero_add,
-    Prod.mk_add_mk, map_add, map_neg, abelianDeformationSection_apply,
-    selfDualDerivSection_apply, selfDualPartSection_apply, selfDualTwoVector_selfDualPartForm,
-    selfDualTwoVector_quadraticTwoFormSelfDualPolar, halfSpinorDiracSection_apply,
-    halfCliffordOneFormSection_apply, gaugeFixedLinearization_apply, curvatureRow_apply,
-    SeibergWitten.gaugeAdjoint_apply, diracRow_apply, ← ofContMDiffSection_mextDerivSection,
-    ← hθ, hφ, SmoothBundleForm.coe_ofContMDiffSection, sub_eq_add_neg]
+  simp only [map_sub, selfDualDerivSection_apply, selfDualPartSection_apply,
+    selfDualTwoVector_selfDualPartForm, selfDualTwoVector_quadraticTwoFormSelfDualPolar,
+    halfSpinorDiracSection_apply, halfCliffordOneFormSection_apply, gaugeFixedLinearization_apply,
+    curvatureRow_apply, SeibergWitten.gaugeAdjoint_apply, diracRow_apply,
+    ← ofContMDiffSection_mextDerivSection, ← hθ', hθ, hφ, SmoothBundleForm.coe_ofContMDiffSection]
 
 end TauCeti.SpinCStructure

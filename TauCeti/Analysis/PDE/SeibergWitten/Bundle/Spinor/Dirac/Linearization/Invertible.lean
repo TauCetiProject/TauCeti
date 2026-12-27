@@ -25,7 +25,7 @@ the gauge-fixed linearization of the Seiberg–Witten equations at `(A, ψ)`, as
 of order one from the sections of `Λ¹ T*X ⊕ W⁺` to those of `(ℝ ⊕ Λ⁺) ⊕ W⁻`
 (`TauCeti.SpinCStructure.gaugeFixedLinearizationSection`).
 
-Suppose that `|ψ|² ≥ m > 0` and `|∇_A ψ| ≤ κ` with `12 κ < m`. Then `ℒ` is bijective on smooth
+Suppose that `|ψ|² ≥ m` and `|∇_A ψ| ≤ κ` with `12 κ < m`. Then `ℒ` is bijective on smooth
 sections. Injectivity is
 `TauCeti.SpinCStructure.eq_zero_of_gaugeFixedLinearization_eq_zero`. Surjectivity follows from
 `TauCeti.SpinCStructure.eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero`, that no
@@ -124,8 +124,9 @@ local instance finiteDimensional_linearizationInvertibleModel : FiniteDimensiona
 -- The tangent spaces have the dimension of the model space.
 local instance instFactFinrankTangentSpaceLinearizationInvertible (x : X) :
     Fact (finrank ℝ (TangentSpace I₀ x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)).symm.trans
-    finrank_euclideanSpace_fin⟩
+  ⟨(finrank_tangentSpace x).trans
+    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)).symm.trans
+      finrank_euclideanSpace_fin)⟩
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
 local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ (-1)
@@ -158,12 +159,12 @@ omit [T2Space X] [CompactSpace X] [IsContMDiffRiemannianBundle I₀ ∞ (Coordin
 /-- Every smooth one-form and smooth positive spinor are the components of a smooth variation. -/
 private theorem exists_variation_eq (θ : SmoothForm I₀ X ℝ 1) (φ : Γ(W⁺)) :
     ∃ σ : Γ(Λ¹⊕W⁺), θ[σ] = θ ∧ (fun x ↦ (σ x).2) = φ := by
-  refine ⟨ContMDiffSection.inlLinearMap ℝ I₀ _ _ ∞ _ _ (SmoothBundleForm.toContMDiffSection θ) +
-    ContMDiffSection.inrLinearMap ℝ I₀ _ _ ∞ _ _ φ, ?_, funext fun x ↦ ?_⟩
-  · refine Eq.trans (congrArg _ (ContMDiffSection.ext fun x ↦ ?_))
-      (SmoothBundleForm.ofContMDiffSection_toContMDiffSection θ)
-    simp
-  · simp
+  obtain ⟨σ, hσ⟩ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).surjective
+    (SmoothBundleForm.toContMDiffSection θ, φ)
+  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+  refine ⟨σ, ?_, funext fun x ↦ ?_⟩
+  · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
+  · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
 
 /-- **The gauge-fixed linearization is injective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `12 κ < m`. -/
@@ -234,13 +235,20 @@ theorem surjective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveH
       (s.selfDualTwoVector o hQ b x).map_zero.symm
 
 /-- **The gauge-fixed linearization is bijective on smooth sections at a large spinor**: when
-`|ψ|² ≥ m > 0` and `|∇_(A, v) ψ| ≤ κ |v|` with `12 κ < m`. -/
+`|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `12 κ < m`. -/
 theorem bijective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) {m κ : ℝ} (hm₀ : 0 < m) (hm : ∀ x, m ≤ ‖ψ x‖ ^ 2)
+    (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) {m κ : ℝ} (hm : ∀ x, m ≤ ‖ψ x‖ ^ 2)
     (hκ : ∀ x v, ‖(∇⁺) ψ x v‖ ≤ κ * ‖v‖) (hκm : 12 * κ < m) :
-    Function.Bijective (s.gaugeFixedLinearizationSection hs hA' ψ) :=
-  ⟨s.injective_gaugeFixedLinearizationSection hs h₂ hA' ψ hm hκ hκm,
-    s.surjective_gaugeFixedLinearizationSection hs h₂ hA' ψ hm hκ (by linarith)⟩
+    Function.Bijective (s.gaugeFixedLinearizationSection hs hA' ψ) := by
+  refine ⟨s.injective_gaugeFixedLinearizationSection hs h₂ hA' ψ hm hκ hκm, ?_⟩
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
+  · exact fun w ↦ ⟨0, ContMDiffSection.ext isEmptyElim⟩
+  -- A nonzero tangent vector shows that `κ` is nonnegative.
+  have : Nontrivial (TangentSpace I₀ x) := nontrivial_of_finrank_pos (R := ℝ) (by
+    rw [(Fact.out : finrank ℝ (TangentSpace I₀ x) = 4)]; norm_num)
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I₀ x)
+  have hκ₀ : 0 ≤ κ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hκ x v)) (norm_pos_iff.2 hv)
+  exact s.surjective_gaugeFixedLinearizationSection hs h₂ hA' ψ hm hκ (by linarith)
 
 /-- **The gauge-fixed linearization at `√r u` is bijective for large `r`.** Let `u` be a
 nowhere-vanishing smooth positive spinor on a closed four-manifold. For every sufficiently large `r`
@@ -253,8 +261,8 @@ theorem exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul
     s.exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
       hs hA' u.contMDiff hu₀ 12
   refine ⟨R, fun r hr ↦ ?_⟩
-  obtain ⟨m, hm₀, κ, hm, hκ, hκm⟩ := hR r hr
-  exact s.bijective_gaugeFixedLinearizationSection hs h₂ hA' (√r • u) hm₀ hm hκ hκm
+  obtain ⟨m, -, κ, hm, hκ, hκm⟩ := hR r hr
+  exact s.bijective_gaugeFixedLinearizationSection hs h₂ hA' (√r • u) hm hκ hκm
 
 /-! ### Sobolev spaces -/
 

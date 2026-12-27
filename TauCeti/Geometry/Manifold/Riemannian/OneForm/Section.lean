@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 
 /-!
 # The metric dual of smooth one-forms, on sections
@@ -92,17 +91,12 @@ theorem alternatingFormEquiv_symm_mextDerivSection_smul (f : C^∞⟮I, M; ℝ�
           RoughForm.metricDual (fun y ↦ θ y) x] +
         f x • (alternatingFormEquiv (TangentSpace I x) 2).symm (mextDerivSection I M 1 θ x) := by
   apply (alternatingFormEquiv (TangentSpace I x) 2).injective
-  rw [LinearEquiv.apply_symm_apply, map_add, LinearEquiv.map_smul, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.apply_symm_apply, map_add, LinearEquiv.map_smul, LinearEquiv.apply_symm_apply,
+    alternatingFormEquiv_ιMulti_pair, ← ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti,
+    ← RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual,
+    ← Riemannian.Tensor.rieszDual_symm_apply, LinearIsometryEquiv.symm_apply_apply,
+    ContinuousAlternatingMap.wedge_def]
   ext w
-  have hw : w ∘ Fin.cast (Nat.add_comm 1 1) = ![w 0, w 1] :=
-    funext fun i ↦ by fin_cases i <;> rfl
-  rw [mextDerivSection_smul_apply, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
-    alternatingFormEquiv_ιMulti_apply, Matrix.det_fin_two]
-  congr 1
-  rw [hw, ContinuousAlternatingMap.pairedWedge_apply_one_one]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    Riemannian.Tensor.inner_rieszDual, RoughForm.inner_metricDual, ContinuousLinearMap.mul_apply',
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply]
-  ring
+  exact mextDerivSection_smul_apply f θ x w
 
 end TauCeti

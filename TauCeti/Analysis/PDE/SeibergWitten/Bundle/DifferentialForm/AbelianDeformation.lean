@@ -111,8 +111,9 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
 -- The tangent spaces have the dimension of the model space.
 local instance instFactFinrankTangentSpaceAbelianDeformation (x : M) :
     Fact (finrank ℝ (TangentSpace I x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM).symm.trans
-    finrank_euclideanSpace_fin⟩
+  ⟨(finrank_tangentSpace x).trans
+    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM).symm.trans
+      finrank_euclideanSpace_fin)⟩
 
 local notation "Λ⁺" => selfDual o hQ b
 

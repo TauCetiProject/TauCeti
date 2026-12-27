@@ -79,6 +79,11 @@ namespace TauCeti.OrthonormalFrameBundle
 
 open TauCeti.SeibergWitten Orientation.HalfSpinModel
 
+/-- The proof that `ℝⁿ` has dimension four, from the dimension `Fact`. -/
+local notation "hF[" n "]" => Eq.trans
+  (Eq.symm (Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)))
+  finrank_euclideanSpace_fin
+
 variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X] [T2Space X] [CompactSpace X]
   [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -95,7 +100,6 @@ variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpa
   (hJ₂ : ∀ x v, J x (J x v) = -v)
   (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
     ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
-  (hF : finrank ℝ (CoordinateSpace n) = 4)
   (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
   (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
   (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
@@ -113,8 +117,7 @@ local instance finiteDimensionalCanonicalInvertibleModel : FiniteDimensional ℝ
 -- The tangent spaces have the dimension of the model space.
 local instance instFactFinrankTangentSpaceInvertible (x : X) :
     Fact (finrank ℝ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)).symm.trans
-    finrank_euclideanSpace_fin⟩
+  ⟨(finrank_tangentSpace x).trans hF[n]⟩
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
 local instance instIsContinuousRiemannianBundleTangentSpaceInvertible :
@@ -129,21 +132,21 @@ variable {JV : AlmostComplexStructure V}
   {u : o.HalfSpinModel hQ b ρ hρ 1}
   (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
     toPositiveHalfSpinors o hQ b ρ hρ u)
-  [ContMDiffFiberBundle ∞ SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P
+  [ContMDiffFiberBundle ∞ SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).P
     𝓘(ℝ, CoordinateSpace n) IC]
   (hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).frameFiber))
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).frameFiber))
   {A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
     (ManifoldTotalSpace Circle
-      (spinCDetCircleBundle 4 hpos (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P))
+      (spinCDetCircleBundle 4 hpos (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).P))
     (EuclideanSpace ℝ (Fin 1)) 1}
 
 /-- The canonical `Spinᶜ` structure of `J`. -/
-local notation "s_J" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+local notation "s_J" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂
 
 /-- The canonical spinor `u₀`, as a smooth section of `W⁺`. -/
-local notation "u₀" => canonicalSpinorSection hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
+local notation "u₀" => canonicalSpinorSection hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu
   𝓘(ℝ, CoordinateSpace n) ∞
 
 /-- **The linearization at Taubes's canonical solution is bijective for large `r`.** On the
@@ -157,7 +160,7 @@ theorem exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul_canonic
     ∃ R, ∀ r ≥ R,
       Function.Bijective ((s_J).gaugeFixedLinearizationSection hs hA' (√r • u₀)) :=
   (s_J).exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul hs hW hA' u₀
-    (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+    (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
 
 /-! ### Sobolev spaces -/
 
@@ -167,11 +170,11 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (P : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
     ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
     fun x ↦ ((TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×
-      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x) →L[ℝ]
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x) →L[ℝ]
         DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
   (P' : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
     ((ℝ × SpinCStructure.TwoFormModel.selfDual o hQ b) × o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
-    fun x ↦ (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).gaugeFixedTargetBundle o hQ b ρ hρ x
+    fun x ↦ (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).gaugeFixedTargetBundle o hQ b ρ hρ x
       →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
 
 /-- **Taubes's canonical solution is nondegenerate for large `r`.** On the canonical `Spinᶜ`
@@ -188,7 +191,7 @@ theorem exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
           hk.le) :=
   (s_J).exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
     hs P P' hW hA' u₀
-    (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+    (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
 
 include hJV hu in
 /-- **The expected dimension for the canonical `Spinᶜ` structure is zero.** On the canonical
@@ -203,7 +206,7 @@ theorem index_sobolev_gaugeFixedLinearizationSection_canonicalSpinCStructure_eq_
       ((s_J).gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index =
         0 :=
   (s_J).index_sobolev_gaugeFixedLinearizationSection_eq_zero hs P P' hW hA'
-    (u := u₀) (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+    (u := u₀) (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
     ψ hk
 
 end Sobolev

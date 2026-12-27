@@ -100,9 +100,9 @@ theorem smulCommutator_blockLinearMap (f : C^∞⟮I, M; ℝ⟯) :
         (smulCommutator ℝ f P₂₂) := by
   refine LinearMap.ext fun s ↦ ?_
   have h₁ : fstLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ (f • s) = f • fstLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ s :=
-    ContMDiffSection.ext fun _ ↦ by simp
+    mem_differentialOperators_zero_iff.1 fstLinearMap_mem_differentialOperators_zero f s
   have h₂ : sndLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ (f • s) = f • sndLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ s :=
-    ContMDiffSection.ext fun _ ↦ by simp
+    mem_differentialOperators_zero_iff.1 sndLinearMap_mem_differentialOperators_zero f s
   ext x <;> simp [smulCommutator_apply_apply, h₁, h₂, smul_add] <;> abel
 
 /-- The iterated form of `TauCeti.smulCommutator_blockLinearMap`. -/
