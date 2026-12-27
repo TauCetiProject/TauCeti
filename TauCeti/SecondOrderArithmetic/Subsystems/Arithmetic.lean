@@ -470,6 +470,16 @@ theorem mul_left_cancel₀ {x y z : N} (hz : z ≠ zero) (h : mul z x = mul z y)
   injective_of_lt_imp_lt hB hI
     (fun h => mul_lt_mul_of_pos_left hB hI h (zero_lt_of_ne_zero hB hI hz)) h
 
+/-- The product of two nonzero elements is nonzero. -/
+theorem mul_ne_zero {x y : N} (hx : x ≠ zero) (hy : y ≠ zero) : mul x y ≠ zero :=
+  fun h => hy (mul_left_cancel₀ hB hI hx (h.trans (mul_zero hB x).symm))
+
+/-- Multiplying on the right by a nonzero element does not decrease: `b ≠ 0 → a ≤ a · b`. -/
+theorem le_mul_of_ne_zero_right {a b : N} (hb : b ≠ zero) : le a (mul a b) := by
+  obtain ⟨k, -, rfl⟩ := exists_eq_add_one_of_ne_zero hB hI hb
+  rw [mul_add_one hB]
+  exact le_add_left hB hI (mul a k) a
+
 end Order
 
 section Division
@@ -498,7 +508,7 @@ theorem exists_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
   exact ⟨q, r, (lt_add_one_iff hB).mp hq, hr, ha⟩
 
 /-- If `r < b` and `q < q'` then `b · q + r < b · q' + r'`. -/
-private theorem mul_add_lt_mul_add {b q q' r r' : N} (hr : lt r b) (hq : lt q q') :
+theorem mul_add_lt_mul_add {b q q' r r' : N} (hr : lt r b) (hq : lt q q') :
     lt (add (mul b q) r) (add (mul b q') r') := by
   have hb : lt zero b := lt_of_le_of_lt hB hI (zero_le hB hI r) hr
   -- `b · q + r < b · q + b = b · (q + 1) ≤ b · q' ≤ b · q' + r'`.

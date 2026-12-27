@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Arithmetic
-import TauCeti.ModelTheory.Term.Substitution
 
 /-!
 # Quadratic pairing in models of `RCA₀`
@@ -19,7 +18,8 @@ In any model of the basic axioms and `Σ⁰₀` induction, `L2.pair` dominates b
 (`L2.le_pair_left`, `L2.le_pair_right`), is strictly monotone in the sum `i + j`
 (`L2.pair_lt_of_add_lt`), and is injective (`L2.pair_inj`). This pairing map is not surjective
 (for example `3` is not in its image over `ℕ`), but because it is given by an `L₂`-term and
-dominates its coordinates, membership and quantification over pairs remain bounded (`Σ⁰₀`).
+dominates its coordinates, testing whether a given code represents a pair and quantifying over the
+possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operations.
 
 ## Main definitions
 
@@ -108,18 +108,8 @@ theorem le_pair_right (i j : N) : le j (pair i j) := by
   · have hj : j = zero := le_antisymm hB hI (h ▸ le_add_left hB hI i j) (zero_le hB hI j)
     rw [hj]
     exact zero_le hB hI _
-  · have hpos : lt zero (add i j) := zero_lt_of_ne_zero hB hI h
-    have h1 : le one (add i j) := by
-      have := (add_one_le_iff hB hI).mpr hpos
-      rwa [zero_add hB hI] at this
-    have hsq : le (add i j) (mul (add i j) (add i j)) := by
-      rcases (le_def one (add i j)).mp h1 with hlt | heq
-      · have := mul_lt_mul_of_pos_right hB hI hlt hpos
-        rw [one_mul hB hI] at this
-        exact le_of_lt this
-      · rw [← heq, one_mul hB hI]
-        exact le_refl one
-    exact le_trans hB hI (le_add_left hB hI i j) (le_trans hB hI hsq (le_add_right hB hI _ i))
+  · exact le_trans hB hI (le_add_left hB hI i j)
+      (le_trans hB hI (le_mul_of_ne_zero_right hB hI h) (le_add_right hB hI _ i))
 
 /-- Pairing is strictly monotone in the sum of its coordinates:
 `i + j < i' + j' → (i, j) < (i', j')`. -/
@@ -141,12 +131,14 @@ theorem pair_lt_of_add_lt {i j i' j' : N} (h : lt (add i j) (add i' j')) :
     have := add_lt_add_right hB hI hpos (add (mul s s) s)
     rwa [add_zero hB] at this
   have h3 : le (mul (add s one) (add s one)) (mul s' s') := by
-    rcases (le_def (add s one) s').mp ((add_one_le_iff hB hI).mpr h) with hlt | heq
-    · have hpos1 : lt zero (add s one) := lt_of_le_of_lt hB hI (zero_le hB hI s) (lt_add_one hB s)
-      have hpos2 : lt zero s' := lt_trans hB hI hpos1 hlt
-      exact le_of_lt (lt_trans hB hI (mul_lt_mul_of_pos_right hB hI hlt hpos1)
-        (mul_lt_mul_of_pos_left hB hI hlt hpos2))
-    · rw [heq]; exact le_refl _
+    let := commSemiring hB hI
+    let := linearOrder hB hI
+    have := isStrictOrderedRing hB hI
+    let : CompatibleArith N := compatibleArithOfStructure (N := N)
+    rw [le_iff, mul_eq, mul_eq]
+    exact mul_self_le_mul_self
+      ((le_iff (0 : N) _).mp (by rw [← zero_eq]; exact zero_le hB hI _))
+      ((le_iff _ _).mp ((add_one_le_iff hB hI).mpr h))
   exact lt_of_lt_of_le hB hI (lt_of_le_of_lt hB hI h1 h2)
     (le_trans hB hI h3 (le_add_right hB hI _ i'))
 

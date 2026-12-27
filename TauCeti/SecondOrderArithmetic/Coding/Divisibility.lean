@@ -12,8 +12,10 @@ import TauCeti.ModelTheory.Semantics
 # Divisibility and relative primality in models of `RCA₀`
 
 This file develops elementary divisibility theory in models of the basic arithmetic axioms and
-`Σ⁰₀` induction, together with the pairwise relatively prime sequence `m(i + 1) + 1` used for
-Gödel's `β`-encoding of finite sets [S, II.2.3–II.2.4]:
+`Σ⁰₀` induction, together with the fact that for each `k`, a positive `m` divisible by `1, …, k`
+(every `t` with `0 < t ≤ k`) gives a pairwise relatively prime finite prefix `m(i + 1) + 1` indexed
+by `i ≤ k` (all `i < j ≤ k`, in particular `i < k`), used for Gödel's `β`-encoding of finite sets
+[S, II.2.3–II.2.4]:
 
 * `L2.dvd` and its bounded `Σ⁰₀` formula `L2.dvdFormula`.
 * `L2.RelPrime m₁ m₂` (`m₁ ≠ 0 ∧ m₂ ≠ 0 ∧ ∀ n, m₂ ∣ m₁ · n → m₂ ∣ n`) and its bounded `Σ⁰₀`
@@ -31,7 +33,7 @@ Gödel's `β`-encoding of finite sets [S, II.2.3–II.2.4]:
 
 public section
 
-universe u' v' w
+universe u' u'' v' v'' w
 
 namespace TauCeti.SecondOrderArithmetic.L2
 
@@ -63,6 +65,37 @@ theorem dvdFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (t₁ t₂ : L2
       exLtN (t₂ + 1) (.equal (t₁.liftAt 1 n * &(Fin.last n)) (t₂.liftAt 1 n)) :=
   (rfl)
 
+/-- Free number-variable substitution commutes with `dvdFormula`. -/
+@[simp] theorem subst_dvdFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (dvdFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).subst σ =
+      dvdFormula (t₁.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (t₂.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
+  simp [dvdFormula_def, term_one_def, term_add_def, term_mul_def, Term.subst_liftAt]
+
+/-- Bound number-variable substitution commutes with `dvdFormula`. -/
+@[simp] theorem substBoundN_dvdFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (t₁ t₂ : L2.Term (α ⊕ Fin m)) :
+    (dvdFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β m s).substBoundN σ =
+      dvdFormula (t₁.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (t₂.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
+  simp [dvdFormula_def, term_one_def, term_add_def, term_mul_def,
+    Term.subst_liftAt_one_self_liftSubst]
+
+/-- Relabelling free variables commutes with `dvdFormula`. -/
+@[simp] theorem relabel_dvdFormula {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (dvdFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      dvdFormula (t₁.relabel (Sum.map f id)) (t₂.relabel (Sum.map f id)) := by
+  simp [dvdFormula_def, term_one_def, term_add_def, term_mul_def, Term.liftAt_one_self,
+    Term.relabel_eq_subst, Function.comp_def]
+
+/-- Renaming bound set variables leaves `dvdFormula` unchanged. -/
+@[simp] theorem renameS_dvdFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (dvdFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).renameS τ = dvdFormula t₁ t₂ := by
+  simp [dvdFormula_def]
+
 /-- `dvdFormula` is a `Σ⁰₀` formula. -/
 @[simp] theorem isSigma00_dvdFormula {α : Type u'} {β : Type v'} {n s : ℕ}
     (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
@@ -76,30 +109,24 @@ variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
+/-- A divisor of a nonzero element is bounded by it. -/
+theorem le_of_dvd {d a : N} (ha : a ≠ zero) (h : dvd d a) : le d a := by
+  obtain ⟨q, rfl⟩ := h
+  exact le_mul_of_ne_zero_right hB hI fun hq => ha (hq ▸ mul_zero hB d)
+
 /-- Bounded characterization of divisibility: `m ∣ n ↔ ∃ q < n + 1, m · q = n`. -/
 theorem dvd_iff_exists_lt_mul {m n : N} :
     dvd m n ↔ ∃ q : N, lt q (add n one) ∧ mul m q = n := by
   refine ⟨?_, fun ⟨q, _, hq⟩ => ⟨q, hq⟩⟩
   rintro ⟨q, rfl⟩
-  by_cases hm : m = zero
-  · subst hm
-    exact ⟨zero, by rw [zero_mul hB hI]; exact lt_add_one hB zero,
-      by rw [zero_mul hB hI, zero_mul hB hI]⟩
-  · refine ⟨q, (lt_add_one_iff hB).mpr ?_, rfl⟩
-    let := commSemiring hB hI
-    let := linearOrder hB hI
-    have := isStrictOrderedRing hB hI
-    let : CompatibleArith N := compatibleArithOfStructure (N := N)
-    have h1 : (1 : N) ≤ m := by
-      have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hm)
-      rwa [zero_add hB hI, le_iff, one_eq] at this
-    rw [le_iff, mul_eq]
-    exact (_root_.one_mul q).symm.trans_le (mul_le_mul_of_nonneg_right h1 (by
-      rw [← zero_eq, ← le_iff]; exact zero_le hB hI q))
+  by_cases hn : mul m q = zero
+  · exact ⟨zero, by rw [hn]; exact lt_add_one hB zero, by rw [mul_zero hB, hn]⟩
+  · exact ⟨q, (lt_add_one_iff hB).mpr (le_of_dvd hB hI hn ⟨m, mul_comm hB hI q m⟩), rfl⟩
 
 /-- `dvdFormula` realizes `L2.dvd` in any model of `basicAxioms` and `Σ⁰₀` induction. -/
-theorem realize_dvdFormula {α : Type u'} {β : Type v'} {n s : ℕ} {v : α → N} {xs : Fin n → N}
-    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+@[simp] theorem realize_dvdFormula {α : Type u'} {β : Type v'} {n s : ℕ} {v : α → N}
+    {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
     (dvdFormula t₁ t₂).Realize M v xs V Xs ↔
       dvd (t₁.realize (Sum.elim v xs)) (t₂.realize (Sum.elim v xs)) := by
   rw [dvdFormula_def]
@@ -140,41 +167,13 @@ theorem dvd_add_right {d a b : N} (ha : dvd d a) : dvd d (add a b) ↔ dvd d b :
 
 /-- The only divisor of `1` is `1`. -/
 theorem dvd_one_iff {d : N} : dvd d one ↔ d = one := by
-  refine ⟨fun ⟨q, hq⟩ => ?_, by rintro rfl; exact dvd_refl hB hI one⟩
-  have hd : d ≠ zero := by
-    rintro rfl; rw [zero_mul hB hI] at hq; exact one_ne_zero hB hq.symm
-  have hq0 : q ≠ zero := by
-    rintro rfl; rw [mul_zero hB] at hq; exact one_ne_zero hB hq.symm
-  let := commSemiring hB hI
-  let := linearOrder hB hI
-  have := isStrictOrderedRing hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  have h1d : (1 : N) ≤ d := by
-    have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hd)
-    rwa [zero_add hB hI, le_iff, one_eq] at this
-  have h1q : (1 : N) ≤ q := by
-    have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hq0)
-    rwa [zero_add hB hI, le_iff, one_eq] at this
-  rw [mul_eq, one_eq] at hq
-  rw [one_eq]
-  exact _root_.le_antisymm ((_root_.mul_one d).symm.trans_le
-    ((mul_le_mul_of_nonneg_left h1q (by rw [← zero_eq, ← le_iff]; exact zero_le hB hI d)).trans_eq
-      hq)) h1d
-
-/-- A divisor of a nonzero element is bounded by it. -/
-theorem le_of_dvd {d a : N} (ha : a ≠ zero) (h : dvd d a) : le d a := by
-  obtain ⟨q, rfl⟩ := h
-  have hq0 : q ≠ zero := by rintro rfl; exact ha (mul_zero hB d)
-  let := commSemiring hB hI
-  let := linearOrder hB hI
-  have := isStrictOrderedRing hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  have h1q : (1 : N) ≤ q := by
-    have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hq0)
-    rwa [zero_add hB hI, le_iff, one_eq] at this
-  rw [le_iff, mul_eq]
-  exact (_root_.mul_one d).symm.trans_le
-    (mul_le_mul_of_nonneg_left h1q (by rw [← zero_eq, ← le_iff]; exact zero_le hB hI d))
+  refine ⟨fun h => ?_, by rintro rfl; exact dvd_refl hB hI one⟩
+  have hd0 : d ≠ zero := by
+    rintro rfl; obtain ⟨q, hq⟩ := h; rw [zero_mul hB hI] at hq; exact one_ne_zero hB hq.symm
+  have h1d : le one d := by
+    have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hd0)
+    rwa [zero_add hB hI] at this
+  exact le_antisymm hB hI (le_of_dvd hB hI (one_ne_zero hB) h) h1d
 
 end Divisibility
 
@@ -206,6 +205,38 @@ theorem relPrimeFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (t₁ t₂
             (&(Fin.last n) =' 1)) :=
   (rfl)
 
+/-- Free number-variable substitution commutes with `relPrimeFormula`. -/
+@[simp] theorem subst_relPrimeFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (relPrimeFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).subst σ =
+      relPrimeFormula (t₁.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (t₂.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
+  simp [relPrimeFormula_def, term_zero_def, term_one_def, term_add_def, Term.subst_liftAt]
+
+/-- Bound number-variable substitution commutes with `relPrimeFormula`. -/
+@[simp] theorem substBoundN_relPrimeFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (t₁ t₂ : L2.Term (α ⊕ Fin m)) :
+    (relPrimeFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β m s).substBoundN σ =
+      relPrimeFormula (t₁.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (t₂.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
+  simp [relPrimeFormula_def, term_zero_def, term_one_def, term_add_def,
+    Term.subst_liftAt_one_self_liftSubst]
+
+/-- Relabelling free variables commutes with `relPrimeFormula`. -/
+@[simp] theorem relabel_relPrimeFormula {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (relPrimeFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      relPrimeFormula (t₁.relabel (Sum.map f id)) (t₂.relabel (Sum.map f id)) := by
+  simp [relPrimeFormula_def, term_zero_def, term_one_def, term_add_def, Term.liftAt_one_self,
+    Term.relabel_eq_subst, Function.comp_def]
+
+/-- Renaming bound set variables leaves `relPrimeFormula` unchanged. -/
+@[simp] theorem renameS_relPrimeFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (relPrimeFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).renameS τ =
+      relPrimeFormula t₁ t₂ := by
+  simp [relPrimeFormula_def]
+
 /-- `relPrimeFormula` is a `Σ⁰₀` formula. -/
 @[simp] theorem isSigma00_relPrimeFormula {α : Type u'} {β : Type v'} {n s : ℕ}
     (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
@@ -226,19 +257,14 @@ private theorem bezout_step_left {m₁ m₂ d x y q r : N}
     (hd₁ : le d m₁) (hd₂ : le d m₂) (h : mul m₁ x = add (mul m₂ y) d)
     (hr0 : lt zero r) (hrd : lt r d) (hdiv : m₁ = add (mul d q) r) :
     ∃ x', lt x' m₂ ∧ ∃ y', lt y' m₁ ∧ mul m₂ y' = add (mul m₁ x') r := by
-  let := commSemiring hB hI; let := linearOrder hB hI
-  have := isStrictOrderedRing hB hI; have := canonicallyOrderedAdd hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
   have hrm₁ : lt r m₁ := lt_of_lt_of_le hB hI hrd hd₁
   have hm₂pos : lt zero m₂ := lt_trans hB hI hr0 (lt_of_lt_of_le hB hI hrd hd₂)
   have hq0 : q ≠ zero := fun hq => ne_of_lt hB hI hrm₁
     (by rw [hq, mul_zero hB, zero_add hB hI] at hdiv; exact hdiv.symm)
-  have hx0 : x ≠ zero := fun hx => (ne_of_lt hB hI (lt_trans hB hI hr0 hrd)).symm
-    (add_eq_zero.mp (by rw [← add_eq, ← zero_eq, ← h, hx, mul_zero hB])).2
-  have hxq0 : mul x q ≠ zero := by
-    rw [mul_eq, zero_eq]
-    exact (mul_pos ((lt_iff (0 : N) x).mp (by rw [← zero_eq]; exact zero_lt_of_ne_zero hB hI hx0))
-      ((lt_iff (0 : N) q).mp (by rw [← zero_eq]; exact zero_lt_of_ne_zero hB hI hq0))).ne'
+  have hx0 : x ≠ zero := fun hx =>
+    not_lt_zero hB _ (lt_of_lt_of_le hB hI (lt_trans hB hI hr0 hrd)
+      (by rw [← mul_zero hB m₁, ← hx, h]; exact le_add_left hB hI _ _))
+  have hxq0 : mul x q ≠ zero := mul_ne_zero hB hI hx0 hq0
   obtain ⟨a, -, ha⟩ := exists_eq_add_one_of_ne_zero hB hI hxq0
   have heq : add (mul m₁ a) r = mul m₂ (mul y q) := add_right_cancel hB hI (z := mul d q) <| by
     have h1 : mul m₁ (add a one) = add (mul m₂ (mul y q)) (mul d q) := by
@@ -249,22 +275,16 @@ private theorem bezout_step_left {m₁ m₂ d x y q r : N}
   have hmul : add (add (mul m₂ (mul m₁ t)) (mul m₁ x')) r = mul m₂ (mul y q) := by
     rw [← heq, ht, mul_add hB hI]; congr 1; congr 1
     rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI m₁ m₂]
-  have hle : le (mul m₁ t) (mul y q) := (le_iff _ _).mpr <| le_of_mul_le_mul_left (a := m₂)
-    (by rw [← mul_eq, ← mul_eq, ← le_iff, ← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _)
-    ((lt_iff (0 : N) m₂).mp (by rw [← zero_eq]; exact hm₂pos))
+  have hle : le (mul m₁ t) (mul y q) := (not_lt hB hI).mp fun hlt =>
+    lt_irrefl hB hI _ (lt_of_le_of_lt hB hI
+      (by rw [← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _)
+      (mul_lt_mul_of_pos_left hB hI hlt hm₂pos))
   obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
   have hrel : mul m₂ y' = add (mul m₁ x') r :=
     (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
-  have hy'm₁ : lt y' m₁ := (lt_iff _ _).mpr <| lt_of_mul_lt_mul_left (a := m₂)
-    (by
-      rw [← mul_eq, ← mul_eq, ← lt_iff, hrel, mul_comm hB hI m₂ m₁]
-      refine lt_of_lt_of_le hB hI (add_lt_add_right hB hI hrm₁ _) ?_
-      rw [← mul_add_one hB, le_iff, mul_eq, mul_eq]
-      exact mul_le_mul_of_nonneg_left
-        ((le_iff (x' + 1) m₂).mp <| by
-          rw [← add_eq, ← one_eq]; exact (add_one_le_iff hB hI).mpr hx'm₂)
-        ((le_iff (0 : N) m₁).mp (by rw [← zero_eq]; exact zero_le hB hI m₁)))
-    ((le_iff (0 : N) m₂).mp (by rw [← zero_eq]; exact le_of_lt hm₂pos))
+  have hy'm₁ : lt y' m₁ := (mul_lt_mul_iff_left hB hI hm₂pos).mp <| by
+    rw [hrel, mul_comm hB hI m₂ m₁, ← add_zero hB (mul m₁ m₂)]
+    exact mul_add_lt_mul_add hB hI hrm₁ hx'm₂
   exact ⟨x', hx'm₂, y', hy'm₁, hrel⟩
 
 /-- Bounded right-branch step for Bézout's identity: given `m₂ y = m₁ x + d` with
@@ -274,9 +294,6 @@ private theorem bezout_step_right {m₁ m₂ d x y q r : N}
     (hd₁ : le d m₁) (hd₂ : le d m₂) (h : mul m₂ y = add (mul m₁ x) d)
     (hr0 : lt zero r) (hrd : lt r d) (hdiv : m₁ = add (mul d q) r) :
     ∃ x', lt x' m₂ ∧ ∃ y', lt y' m₁ ∧ mul m₁ x' = add (mul m₂ y') r := by
-  let := commSemiring hB hI; let := linearOrder hB hI
-  have := isStrictOrderedRing hB hI; have := canonicallyOrderedAdd hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
   have hrm₁ : lt r m₁ := lt_of_lt_of_le hB hI hrd hd₁
   have hrm₂ : lt r m₂ := lt_of_lt_of_le hB hI hrd hd₂
   have hm₁pos : lt zero m₁ := lt_trans hB hI hr0 hrm₁
@@ -292,28 +309,15 @@ private theorem bezout_step_right {m₁ m₂ d x y q r : N}
   have hmul : add (mul m₂ (mul y q)) r = add (mul m₂ (mul m₁ t)) (mul m₁ x') := by
     rw [heq, ht, mul_add hB hI]; congr 1
     rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI m₁ m₂]
-  have hle : le (mul m₁ t) (mul y q) := by
-    by_contra hlt
-    have hlt' : le (add (mul y q) one) (mul m₁ t) := (add_one_le_iff hB hI).mpr <| by
-      rcases lt_trichotomy hB hI (mul m₁ t) (mul y q) with h' | h' | h'
-      · exact absurd (le_of_lt h') hlt
-      · exact absurd (h' ▸ le_refl _) hlt
-      · exact h'
-    have hstep : le (mul m₂ (add (mul y q) one)) (mul m₂ (mul m₁ t)) := by
-      rw [le_iff, mul_eq, mul_eq]
-      exact mul_le_mul_of_nonneg_left ((le_iff (add (mul y q) one) (mul m₁ t)).mp hlt')
-        ((le_iff (0 : N) m₂).mp (by rw [← zero_eq]; exact le_of_lt hm₂pos))
-    exact ne_of_lt hB hI (lt_of_lt_of_le hB hI (add_lt_add_right hB hI hrm₂ _)
-      (le_trans hB hI (by rwa [mul_add_one hB] at hstep) (le_add_right hB hI _ _))) hmul
+  have hle : le (mul m₁ t) (mul y q) := (not_lt hB hI).mp fun hlt =>
+    ne_of_lt hB hI (mul_add_lt_mul_add hB hI hrm₂ hlt) hmul
   obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
   have hrel : mul m₁ x' = add (mul m₂ y') r :=
     (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
-  have hy'm₁ : lt y' m₁ := (lt_iff _ _).mpr <| lt_of_mul_lt_mul_left (a := m₂)
-    (by
-      rw [← mul_eq, ← mul_eq, ← lt_iff, mul_comm hB hI m₂ m₁]
-      exact lt_of_le_of_lt hB hI (hrel ▸ le_add_right hB hI _ r)
-        (mul_lt_mul_of_pos_left hB hI hx'm₂ hm₁pos))
-    ((le_iff (0 : N) m₂).mp (by rw [← zero_eq]; exact le_of_lt hm₂pos))
+  have hy'm₁ : lt y' m₁ := (mul_lt_mul_iff_left hB hI hm₂pos).mp <| by
+    rw [mul_comm hB hI m₂ m₁]
+    exact lt_of_le_of_lt hB hI (hrel ▸ le_add_right hB hI _ r)
+      (mul_lt_mul_of_pos_left hB hI hx'm₂ hm₁pos)
   exact ⟨x', hx'm₂, y', hy'm₁, hrel⟩
 
 /-- If `d` is the least positive value of `|m₁ x - m₂ y|` with bounded `x ≤ m₂, y ≤ m₁`,
@@ -383,32 +387,35 @@ theorem exists_bezout {m₁ m₂ : N} (h : m₁ ≠ zero ∨ m₂ ≠ zero) :
       hmin r hr ⟨hr0, x', hx', y', hy', h'.symm⟩
   exact ⟨d, hd0, hdvd₁, hdvd₂, x, y, hxy⟩
 
+/-- If `m₁` and `m₂` are relatively prime and `d` divides both `m₁` and `m₂`, then `d = 1`. -/
+theorem eq_one_of_relPrime_of_dvd {m₁ m₂ d : N} (h : RelPrime m₁ m₂)
+    (hd₁ : dvd d m₁) (hd₂ : dvd d m₂) : d = one := by
+  obtain ⟨k, hk⟩ := hd₁
+  obtain ⟨q, hq⟩ := hd₂
+  have hmq : dvd m₂ (mul m₁ q) :=
+    (dvd_def _ _).mpr ⟨k, by
+      calc mul m₂ k = mul (mul d q) k := by rw [hq]
+        _ = mul d (mul q k) := mul_assoc hB hI d q k
+        _ = mul d (mul k q) := by rw [mul_comm hB hI q k]
+        _ = mul (mul d k) q := (mul_assoc hB hI d k q).symm
+        _ = mul m₁ q := by rw [hk]⟩
+  have hq_dvd : dvd (mul d q) q := by rw [hq]; exact h.2.2 q hmq
+  have hq0 : q ≠ zero := by rintro rfl; exact h.2.1 (by rw [← hq, mul_zero hB])
+  obtain ⟨r, hr⟩ := hq_dvd
+  have hmul : mul (mul d r) q = mul one q := by
+    rw [one_mul hB hI]
+    rw [mul_assoc hB hI, mul_comm hB hI q r, ← mul_assoc hB hI] at hr
+    exact hr
+  exact (dvd_one_iff hB hI).mp ⟨r, mul_right_cancel₀ hB hI hq0 hmul⟩
+
 /-- Characterization of relative primality by Bézout's identity. -/
 theorem relPrime_iff_exists_bezout {m₁ m₂ : N} :
     RelPrime m₁ m₂ ↔
       m₁ ≠ zero ∧ m₂ ≠ zero ∧
         ∃ x y : N, mul m₁ x = add (mul m₂ y) one ∨ mul m₂ y = add (mul m₁ x) one := by
-  refine ⟨fun ⟨hm₁, hm₂, h⟩ => ⟨hm₁, hm₂, ?_⟩, fun ⟨hm₁, hm₂, x, y, hxy⟩ => ⟨hm₁, hm₂, ?_⟩⟩
-  · obtain ⟨d, -, hd₁, hd₂, x, y, hxy⟩ := exists_bezout hB hI (.inl hm₁)
-    obtain ⟨k, hk⟩ := hd₁
-    obtain ⟨q, hq⟩ := hd₂
-    have hmq : dvd m₂ (mul m₁ q) :=
-      (dvd_def _ _).mpr ⟨k, by
-        calc mul m₂ k = mul (mul d q) k := by rw [hq]
-          _ = mul d (mul q k) := mul_assoc hB hI d q k
-          _ = mul d (mul k q) := by rw [mul_comm hB hI q k]
-          _ = mul (mul d k) q := (mul_assoc hB hI d k q).symm
-          _ = mul m₁ q := by rw [hk]⟩
-    have hq_dvd : dvd (mul d q) q := by rw [hq]; exact h q hmq
-    have hq0 : q ≠ zero := by rintro rfl; exact hm₂ (by rw [← hq, mul_zero hB])
-    have hd1 : d = one := by
-      obtain ⟨r, hr⟩ := hq_dvd
-      have hmul : mul (mul d r) q = mul one q := by
-        rw [one_mul hB hI]
-        rw [mul_assoc hB hI, mul_comm hB hI q r, ← mul_assoc hB hI] at hr
-        exact hr
-      exact (dvd_one_iff hB hI).mp ⟨r, mul_right_cancel₀ hB hI hq0 hmul⟩
-    exact ⟨x, y, hd1 ▸ hxy⟩
+  refine ⟨fun h => ⟨h.1, h.2.1, ?_⟩, fun ⟨hm₁, hm₂, x, y, hxy⟩ => ⟨hm₁, hm₂, ?_⟩⟩
+  · obtain ⟨d, -, hd₁, hd₂, x, y, hxy⟩ := exists_bezout hB hI (.inl h.1)
+    exact ⟨x, y, eq_one_of_relPrime_of_dvd hB hI h hd₁ hd₂ ▸ hxy⟩
   · intro n hn
     have h₁ : dvd m₂ (mul (mul m₁ x) n) := by
       rw [mul_assoc hB hI, mul_comm hB hI x n, ← mul_assoc hB hI]
@@ -431,20 +438,15 @@ theorem relPrime_comm {m₁ m₂ : N} : RelPrime m₁ m₂ ↔ RelPrime m₂ m�
 iff both are nonzero and their only common divisor is `1`. -/
 theorem relPrime_iff_common_dvd {m₁ m₂ : N} :
     RelPrime m₁ m₂ ↔ m₁ ≠ zero ∧ m₂ ≠ zero ∧ ∀ d : N, dvd d m₁ → dvd d m₂ → d = one := by
-  refine ⟨fun h => ?_, fun ⟨hm₁, hm₂, h⟩ => ?_⟩
-  · obtain ⟨hm₁, hm₂, x, y, hxy⟩ := (relPrime_iff_exists_bezout hB hI).mp h
-    refine ⟨hm₁, hm₂, fun d hd₁ hd₂ => (dvd_one_iff hB hI).mp ?_⟩
-    have h₁ : dvd d (mul m₁ x) := dvd_trans hB hI hd₁ ⟨x, rfl⟩
-    have h₂ : dvd d (mul m₂ y) := dvd_trans hB hI hd₂ ⟨y, rfl⟩
-    rcases hxy with hxy | hxy
-    · rw [hxy] at h₁; exact (dvd_add_right hB hI h₂).mp h₁
-    · rw [hxy] at h₂; exact (dvd_add_right hB hI h₁).mp h₂
-  · obtain ⟨d, -, hd₁, hd₂, x, y, hxy⟩ := exists_bezout hB hI (.inl hm₁)
-    exact (relPrime_iff_exists_bezout hB hI).mpr ⟨hm₁, hm₂, x, y, h d hd₁ hd₂ ▸ hxy⟩
+  refine ⟨fun h => ⟨h.1, h.2.1, fun _ hd₁ hd₂ => eq_one_of_relPrime_of_dvd hB hI h hd₁ hd₂⟩,
+    fun ⟨hm₁, hm₂, h⟩ => ?_⟩
+  obtain ⟨d, -, hd₁, hd₂, x, y, hxy⟩ := exists_bezout hB hI (.inl hm₁)
+  exact (relPrime_iff_exists_bezout hB hI).mpr ⟨hm₁, hm₂, x, y, h d hd₁ hd₂ ▸ hxy⟩
 
 /-- `relPrimeFormula` realizes `L2.RelPrime` in any model of `basicAxioms` and `Σ⁰₀` induction. -/
-theorem realize_relPrimeFormula {α : Type u'} {β : Type v'} {n s : ℕ} {v : α → N} {xs : Fin n → N}
-    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+@[simp] theorem realize_relPrimeFormula {α : Type u'} {β : Type v'} {n s : ℕ} {v : α → N}
+    {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
     (relPrimeFormula t₁ t₂).Realize M v xs V Xs ↔
       RelPrime (t₁.realize (Sum.elim v xs)) (t₂.realize (Sum.elim v xs)) := by
   rw [relPrime_iff_common_dvd hB hI, relPrimeFormula_def]
@@ -474,15 +476,7 @@ theorem relPrime_mul_left_iff {a b c : N} :
       exact dvd_trans hB hI hn ⟨b, rfl⟩
     · rw [mul_assoc hB hI]
       exact dvd_trans hB hI hn ⟨a, mul_comm hB hI (mul b n) a⟩
-  · have hab0 : mul a b ≠ zero := by
-      let := commSemiring hB hI
-      let := linearOrder hB hI
-      have := isStrictOrderedRing hB hI
-      let : CompatibleArith N := compatibleArithOfStructure (N := N)
-      rw [mul_eq, zero_eq]
-      exact (mul_pos ((lt_iff (0 : N) a).mp (by rw [← zero_eq]; exact zero_lt_of_ne_zero hB hI ha))
-      ((lt_iff (0 : N) b).mp (by rw [← zero_eq]; exact zero_lt_of_ne_zero hB hI hb))).ne'
-    refine ⟨hab0, hc, fun n hn => ?_⟩
+  · refine ⟨mul_ne_zero hB hI ha hb, hc, fun n hn => ?_⟩
     rw [mul_assoc hB hI] at hn
     exact hbc n (hac (mul b n) hn)
 
@@ -507,11 +501,11 @@ section Sequence
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- If every `t` with `0 < t ≤ k` divides `m`, then the numbers `m · (i + 1) + 1` for `i < k`
+/-- If every `t` with `0 < t ≤ k` divides `m`, then the numbers `m · (i + 1) + 1` for `i ≤ k`
 are pairwise relatively prime [S, II.2.4]. -/
 theorem relPrime_mul_add_one_of_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {k m i j : N} (hdiv : ∀ t : N, lt zero t → le t k → dvd t m)
-    (hij : lt i j) (hjk : lt j k) :
+    (hij : lt i j) (hjk : le j k) :
     RelPrime (add (mul m (add i one)) one) (add (mul m (add j one)) one) := by
   by_cases hm : m = zero
   · subst hm
@@ -526,7 +520,7 @@ theorem relPrime_mul_add_one_of_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ s
   have ht0 : lt zero t := lt_of_le_of_lt hB hI (zero_le hB hI k') (lt_add_one hB k')
   have htk : le t k := by
     have hj' : j = add i t := by rw [hj, add_assoc hB hI]
-    exact le_of_lt (lt_of_le_of_lt hB hI (hj' ▸ le_add_left hB hI i t) hjk)
+    exact le_trans hB hI (hj' ▸ le_add_left hB hI i t) hjk
   have htm : dvd t m := hdiv t ht0 htk
   have hba : b = add a (mul m t) := by
     have hj' : add j one = add (add i one) t := by
@@ -546,8 +540,7 @@ theorem relPrime_mul_add_one_of_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ s
     have hcmi : dvd c (mul m (add i one)) := dvd_trans hB hI hcm ⟨add i one, rfl⟩
     exact (dvd_one_iff hB hI).mp ((dvd_add_right hB hI hcmi).mp hca)⟩
   have hdm : dvd d m := dvd_trans hB hI (hmd.2.2 t hdmt) htm
-  have hdmi : dvd d (mul m (add i one)) := dvd_trans hB hI hdm ⟨add i one, rfl⟩
-  exact (dvd_one_iff hB hI).mp ((dvd_add_right hB hI hdmi).mp hda)
+  exact eq_one_of_relPrime_of_dvd hB hI hmd hdm (dvd_refl hB hI d)
 
 /-- In any model of `basicAxioms` and `Σ⁰₁` induction, for every `k` there exists `m > 0`
 divisible by every `i` with `0 < i ≤ k` [S, II.2.4]. -/
@@ -555,7 +548,9 @@ theorem exists_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (k :
     ∃ m : N, lt zero m ∧ ∀ i : N, lt zero i → le i k → dvd i m := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
   let φ : BareFormula L2 1 0 :=
-    ∃ⁿ (ltFormula 0 (&1) ⊓ allLtN (&0 + 1) (ltFormula 0 (&2) ⟹ dvdFormula (&2) (&1)))
+    ∃ⁿ (ltFormula 0 (&(Fin.last 1)) ⊓
+      allLtN (&(Fin.last 0).castSucc + 1)
+        (ltFormula 0 (&(Fin.last 2)) ⟹ dvdFormula (&(Fin.last 2)) (&(Fin.last 1).castSucc)))
   have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
   refine induction_of_models_sigma0kInd hI φ hφ ![] Fin.elim0
     (P := fun x => ∃ m : N, lt zero m ∧ ∀ i : N, lt zero i → le i x → dvd i m) ?_ ?_ ?_ k
@@ -564,13 +559,10 @@ theorem exists_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (k :
       SecondOrder.BoundedFormula.realize_inf, realize_ltFormula, realize_allLtN,
       SecondOrder.BoundedFormula.realize_imp, realize_dvdFormula hB hI0,
       FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-      realize_zero, realize_one, realize_add, lt_add_one_iff hB]
-    refine exists_congr fun m => and_congr ?_ (forall_congr' fun i => ?_)
-    · simp only [show (1 : Fin 2) = Fin.last 1 from rfl, Fin.snoc_last]
-    · simp only [show (2 : Fin 3) = Fin.last 2 from rfl,
-        show (1 : Fin 3) = (Fin.last 1).castSucc from rfl,
-        show (0 : Fin 2) = (Fin.last 0).castSucc from rfl, Fin.snoc_last, Fin.snoc_castSucc]
-      exact ⟨fun h hi0 hix => h hix hi0, fun h hix hi0 => h hi0 hix⟩
+      realize_zero, realize_one, realize_add, lt_add_one_iff hB,
+      Fin.snoc_last, Fin.snoc_castSucc]
+    exact exists_congr fun m => and_congr_right fun _ => forall_congr' fun i =>
+      ⟨fun h hi0 hix => h hix hi0, fun h hix hi0 => h hi0 hix⟩
   · exact ⟨one, zero_lt_one hB hI0, fun i hi0 hi =>
       absurd (lt_of_lt_of_le hB hI0 hi0 hi) (lt_irrefl hB hI0 zero)⟩
   · rintro x ⟨m, hm0, hm⟩
@@ -584,11 +576,11 @@ theorem exists_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (k :
 
 /-- In any model of `basicAxioms` and `Σ⁰₁` induction, for every `k` there exists `m > 0`
 divisible by `1, …, k` such that `m · (i + 1) + 1` and `m · (j + 1) + 1` are relatively prime
-for all `i < j < k` [S, II.2.4]. -/
+for all `i < j ≤ k` [S, II.2.4]. -/
 theorem exists_pairwise_relPrime_mul_add_one (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
     (k : N) :
     ∃ m : N, lt zero m ∧ (∀ t : N, lt zero t → le t k → dvd t m) ∧
-      ∀ i j : N, lt i j → lt j k →
+      ∀ i j : N, lt i j → le j k →
         RelPrime (add (mul m (add i one)) one) (add (mul m (add j one)) one) := by
   obtain ⟨m, hm0, hdiv⟩ := exists_dvd_range hB hI k
   exact ⟨m, hm0, hdiv, fun _ _ hij hjk =>
