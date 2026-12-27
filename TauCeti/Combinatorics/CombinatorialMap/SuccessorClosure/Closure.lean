@@ -375,28 +375,24 @@ theorem edgeCount_closureMap (h : Bijective (T.closureRotation ℓ A)) :
 
 /-! ### Bijectivity of the closure rotation -/
 
-/-- The rotation at a departing end sits at the corner `σ d`, and the first-return map of `φ⁻¹` to
-the closure corner set of `σ d` sends `σ d` to the first component of the image dart. -/
-private theorem closureRotation_true_data {d : A} (hσ : T.σ d.val ∈ A) :
-    T.closureCorner ℓ A (T.closureRotation ℓ A (d, true)) = some (T.σ d.val) ∧
-      inducedMap T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d.val)) (T.σ d.val) =
-        (T.closureRotation ℓ A (d, true)).1.val := by
+/-- When `σ d` is active, the first-return map of `φ⁻¹` to the closure corner set of `σ d` sends
+`σ d` to the first component of the image of `(d, true)` under the rotation. -/
+private theorem inducedMap_eq_closureRotation_true_fst {d : A} (hσ : T.σ d.val ∈ A) :
+    inducedMap T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d.val)) (T.σ d.val) =
+      (T.closureRotation ℓ A (d, true)).1.val := by
   rw [closureRotation_true_of_mem T ℓ A hσ]
-  exact ⟨closureCorner_closureTarget T ℓ A hσ _,
-    inducedMap_eq_closureTarget_fst T ℓ A hσ
-      ⟨T.σ d.val, self_mem_closureCornerSet T ℓ A (T.σ d.val)⟩⟩
+  exact inducedMap_eq_closureTarget_fst T ℓ A hσ
+    ⟨T.σ d.val, self_mem_closureCornerSet T ℓ A (T.σ d.val)⟩
 
-/-- The rotation at an arriving end with successor `j` sits at `j`, and the first-return map of
-`φ⁻¹` to the closure corner set of `j` sends `i` to the first component of the image dart. -/
-private theorem closureRotation_false_some_data {i : A} {j : D}
+/-- When `i` has successor `j`, the first-return map of `φ⁻¹` to the closure corner set of `j` sends
+`i` to the first component of the image of `(i, false)` under the rotation. -/
+private theorem inducedMap_eq_closureRotation_false_fst {i : A} {j : D}
     (hsucc : T.closureSucc ℓ A i.val = some j) :
-    T.closureCorner ℓ A (T.closureRotation ℓ A (i, false)) = some j ∧
-      inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) i.val =
-        (T.closureRotation ℓ A (i, false)).1.val := by
+    inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) i.val =
+      (T.closureRotation ℓ A (i, false)).1.val := by
   rw [closureRotation_false_of_closureSucc_eq_some T ℓ A hsucc]
-  exact ⟨closureCorner_closureTarget T ℓ A (mem_of_closureSucc_eq_some hsucc) _,
-    inducedMap_eq_closureTarget_fst T ℓ A (mem_of_closureSucc_eq_some hsucc)
-      ⟨i.val, mem_closureCornerSet_of_closureSucc T ℓ A i.property hsucc⟩⟩
+  exact inducedMap_eq_closureTarget_fst T ℓ A (mem_of_closureSucc_eq_some hsucc)
+    ⟨i.val, mem_closureCornerSet_of_closureSucc T ℓ A i.property hsucc⟩
 
 /-- If two images under the closure rotation sit at corners `j` and `j'` with first-return
 preimages `x` and `y`, then they agree only if `j = j'` and `x = y`. -/
@@ -426,12 +422,13 @@ departing end under the closure rotation. -/
 private theorem closureRotation_true_ne_false [Finite D]
     (hA : ∀ d ∈ A, T.σ d ∈ A) {d e : A}
     (h : T.closureRotation ℓ A (d, true) = T.closureRotation ℓ A (e, false)) : False := by
-  have hdt := closureRotation_true_data T ℓ A (hA d.val d.property)
-  have hused := congrArg (T.closureCorner ℓ A) h
-  rw [hdt.1, closureCorner_closureRotation_false] at hused
-  have hse : T.closureSucc ℓ A e.val = some (T.σ d.val) := hused.symm
-  have hee := closureRotation_false_some_data T ℓ A hse
-  obtain ⟨hj, hpos⟩ := closureRotation_data_inj T ℓ A hdt hee
+  have hσ : T.σ d.val ∈ A := hA d.val d.property
+  have hd := closureCorner_closureRotation_true_of_mem T ℓ A hσ
+  have he := closureCorner_closureRotation_false T ℓ A e
+  have hse : T.closureSucc ℓ A e.val = some (T.σ d.val) := by rw [← he, ← h, hd]
+  obtain ⟨hj, hpos⟩ := closureRotation_data_inj T ℓ A
+    ⟨hd, inducedMap_eq_closureRotation_true_fst T ℓ A hσ⟩
+    ⟨he.trans hse, inducedMap_eq_closureRotation_false_fst T ℓ A hse⟩
     (self_mem_closureCornerSet T ℓ A (T.σ d.val))
     (mem_closureCornerSet_of_closureSucc T ℓ A e.property hse) h
   exact T.closureSucc_ne_some_self (by rw [hse, ← hj, ← hpos])
@@ -454,9 +451,11 @@ private theorem closureRotation_false_false_injective [Finite D]
         ⟨d.property, hs⟩ ⟨e.property, hse⟩ hout
   | some j =>
       have hse : T.closureSucc ℓ A e.val = some j := by rw [← hsucc]; exact hs
-      have hd := closureRotation_false_some_data T ℓ A hs
-      have he := closureRotation_false_some_data T ℓ A hse
-      obtain ⟨-, hpos⟩ := closureRotation_data_inj T ℓ A hd he
+      obtain ⟨-, hpos⟩ := closureRotation_data_inj T ℓ A
+        ⟨(closureCorner_closureRotation_false T ℓ A d).trans hs,
+          inducedMap_eq_closureRotation_false_fst T ℓ A hs⟩
+        ⟨(closureCorner_closureRotation_false T ℓ A e).trans hse,
+          inducedMap_eq_closureRotation_false_fst T ℓ A hse⟩
         (mem_closureCornerSet_of_closureSucc T ℓ A d.property hs)
         (mem_closureCornerSet_of_closureSucc T ℓ A e.property hse) h
       exact Subtype.ext hpos
@@ -465,8 +464,8 @@ private theorem closureRotation_false_false_injective [Finite D]
 private theorem closureRotation_true_true_injective
     (hA : ∀ d ∈ A, T.σ d ∈ A) {d e : A}
     (h : T.closureRotation ℓ A (d, true) = T.closureRotation ℓ A (e, true)) : d = e := by
-  have hd := (closureRotation_true_data T ℓ A (hA d.val d.property)).1
-  have he := (closureRotation_true_data T ℓ A (hA e.val e.property)).1
+  have hd := closureCorner_closureRotation_true_of_mem T ℓ A (hA d.val d.property)
+  have he := closureCorner_closureRotation_true_of_mem T ℓ A (hA e.val e.property)
   have hused := congrArg (T.closureCorner ℓ A) h
   rw [hd, he] at hused
   exact Subtype.ext (T.σ.injective (Option.some.inj hused))
