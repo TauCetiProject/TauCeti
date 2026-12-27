@@ -273,7 +273,7 @@ theorem IsQTame.rectMeasure_le_rectMeasure (hV : IsQTame V) {a b c d a' b' c' d'
       hlt.le (hc.trans (hcd.trans hd)),
     ← rectMeasure_imageModule_add V η ((add_le_add hab le_rfl).trans hb'c') hb'c' hcd]
   exact D.rectMeasure_le_rectMeasure (hV.isPFD_imageModule hηpos).isQTame
-    (add_le_add ha le_rfl) (add_le_add hab le_rfl) (add_le_add hb le_rfl) hlt hc hcd hd
+    (add_le_add ha le_rfl) (add_le_add hab le_rfl) (add_le_add hb le_rfl) hlt.le hc hcd hd
 
 /-- Every rectangle around `(p - δ, q)`, with `p < q`, contains a rectangle around `(p - δ, q)`
 whose shift by `δ` to the right is a rectangle around `(p, q)`. Over a field, for a `q`-tame
