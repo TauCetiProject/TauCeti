@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
+import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 
 /-!
 # Exponential bounds for Borel's law
@@ -30,6 +32,14 @@ that clusters of `a log n` vertices with `a < 1 / I_c` occur, and in the supercr
 finite part of the tail decays exponentially, so that a cluster of `K log n` vertices is
 essentially as likely as survival.
 
+For the binomial offspring law `Bin(m + 1, p)`, Dwass's formula gives a lower bound of the same
+shape. With `l = m p`,
+
+  `P(T = k) ≥ (1 - p)^{k (m + 1)} (l k)^{k-1} / k! ≥ e^{-k J} / (e l k √k)`,
+  `J = (m + 1) p / (1 - p) - 1 - log l`,
+
+and `J` is close to the rate `I_l` when `p` and `m p ^ 2` are small.
+
 ## Main results
 
 * `MeasureTheory.Measure.IsGaltonWatson.le_measureReal_totalProgeny_eq_of_poissonMeasure`,
@@ -38,7 +48,10 @@ essentially as likely as survival.
 * `MeasureTheory.Measure.IsGaltonWatson.le_measureReal_le_totalProgeny_of_poissonMeasure`: the
   lower bound on the tail `P(T ≥ k)`;
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_ne_top_le_of_poissonMeasure`:
-  the upper bound on the finite part `P(k ≤ T < ∞)` of the tail.
+  the upper bound on the finite part `P(k ≤ T < ∞)` of the tail;
+* `MeasureTheory.Measure.IsGaltonWatson.pow_le_measureReal_totalProgeny_eq_of_binomial`,
+  `MeasureTheory.Measure.IsGaltonWatson.le_measureReal_totalProgeny_eq_of_binomial`: the lower
+  bounds on `P(T = k)` for binomial offspring.
 
 ## References
 
@@ -189,5 +202,88 @@ theorem IsGaltonWatson.measureReal_le_totalProgeny_ne_top_le_of_poissonMeasure
     ← ENNReal.ofReal_mul (by positivity)] at hmeas
   refine (ENNReal.toReal_le_of_le_ofReal (by positivity) hmeas).trans_eq ?_
   rw [div_mul_eq_div_div_swap, div_eq_mul_inv]
+
+/-! ### Binomial offspring -/
+
+variable {m k : ℕ} {p : unitInterval}
+
+/-- **A Borel-type lower bound for binomial offspring.** For a Galton–Watson process with offspring
+law `Bin(m + 1, p)` and `k ≥ 1`, the total progeny equals `k` with probability at least
+`(k m p)^{k-1} / k! · (1 - p)^{k (m + 1)}`. For small `p` this is close to Borel's mass
+`(k l)^{k-1} / k! · e^{-k l}` with `l = m p`. -/
+theorem IsGaltonWatson.pow_le_measureReal_totalProgeny_eq_of_binomial
+    (h : IsGaltonWatson (binomial (m + 1) p) Z μ) (hk : 1 ≤ k) :
+    (k * (m * p) : ℝ) ^ (k - 1) / k.factorial * (1 - p) ^ (k * (m + 1)) ≤
+      μ.real {ω | totalProgeny (fun n => Z n ω) = k} := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  have hp0 : (0 : ℝ) ≤ p := p.property.1
+  have hq0 : (0 : ℝ) ≤ 1 - p := sub_nonneg.2 p.property.2
+  have hmul := congrArg ENNReal.toReal (h.natCast_mul_measure_totalProgeny_eq hk)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def, ← measureReal_def,
+    binomial_convolutionPower, binomial_real_singleton, Nat.add_sub_cancel] at hmul
+  -- `C(N, j) ≥ (N + 1 - j)^j / j!`, and `N + 1 - j ≥ (j + 1) m` for `N = (j + 1) (m + 1)`.
+  have hchoose : (((j + 1 : ℕ) : ℝ) * m) ^ j / j.factorial ≤
+      ((j + 1) * (m + 1)).choose j := by
+    rw [div_le_iff₀ (by positivity)]
+    have h₁ : (j + 1) * m ≤ (j + 1) * (m + 1) + 1 - j := by
+      rw [mul_add_one]
+      omega
+    have h₂ := (Nat.pow_le_pow_left h₁ j).trans (Nat.pow_sub_le_descFactorial _ j)
+    rw [Nat.descFactorial_eq_factorial_mul_choose, mul_comm j.factorial] at h₂
+    exact_mod_cast h₂
+  refine le_of_mul_le_mul_left ?_ (by positivity : (0 : ℝ) < (j + 1 : ℕ))
+  rw [hmul, Nat.add_sub_cancel]
+  calc ((j + 1 : ℕ) : ℝ) * (((j + 1 : ℕ) * (m * p)) ^ j / (j + 1).factorial *
+        (1 - p) ^ ((j + 1) * (m + 1)))
+      = (((j + 1 : ℕ) : ℝ) * m) ^ j / j.factorial * p ^ j *
+          (1 - p) ^ ((j + 1) * (m + 1)) := by
+        rw [Nat.factorial_succ, Nat.cast_mul]
+        simp only [mul_pow]
+        field_simp
+    _ ≤ _ := by
+        gcongr ?_ * _ * ?_
+        exact pow_le_pow_of_le_one hq0 (sub_le_self 1 hp0) (Nat.sub_le _ _)
+
+/-- **Exponential lower bound for binomial offspring.** Let `p < 1` and `l = m p`. For a
+Galton–Watson process with offspring law `Bin(m + 1, p)`, the total progeny equals `k` with
+probability at least `e^{-k J} / (e l k √k)`, where `J = (m + 1) p / (1 - p) - 1 - log l`. For
+`k = 0` or `l = 0` the left side is `0` by the convention `x / 0 = 0`. -/
+theorem IsGaltonWatson.le_measureReal_totalProgeny_eq_of_binomial
+    (h : IsGaltonWatson (binomial (m + 1) p) Z μ) (hp : p < 1) (k : ℕ) :
+    exp (-(k * ((m + 1) * p / (1 - p) - 1 - log (m * p)))) / (exp 1 * (m * p) * k * √k) ≤
+      μ.real {ω | totalProgeny (fun n => Z n ω) = k} := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  have hp0 : (0 : ℝ) ≤ p := p.property.1
+  rcases (by positivity : (0 : ℝ) ≤ m * p).eq_or_lt with hl | hl
+  · simp [← hl]
+  have hq : (0 : ℝ) < 1 - p := sub_pos.2 hp
+  -- `log (1 - p) ≥ -p / (1 - p)`.
+  have hpow : exp (-(k * ((m + 1) * p / (1 - p)))) ≤ (1 - p : ℝ) ^ (k * (m + 1)) := by
+    have hlog := one_sub_inv_le_log_of_pos hq
+    have hinv : 1 - (1 - p : ℝ)⁻¹ = -(p / (1 - p)) := by
+      field_simp
+      ring
+    rw [← exp_log (pow_pos hq _), log_pow, exp_le_exp]
+    push_cast
+    calc -(k * ((m + 1) * p / (1 - p)) : ℝ) = k * (m + 1) * (1 - (1 - p : ℝ)⁻¹) := by
+          rw [hinv]; ring
+      _ ≤ _ := by gcongr
+  refine le_trans ?_ (h.pow_le_measureReal_totalProgeny_eq_of_binomial hk)
+  -- Compare with Borel's law of mean `l`, whose lower bound contains Stirling's formula.
+  have hborel := (isGaltonWatson_coord (ν := poissonMeasure (m * unitInterval.toNNReal p))
+    ).le_measureReal_totalProgeny_eq_of_poissonMeasure k
+  rw [measureReal_def, isGaltonWatson_coord.measure_totalProgeny_eq_of_poissonMeasure hk,
+    ENNReal.toReal_ofReal (by positivity), NNReal.coe_mul, NNReal.coe_natCast,
+    unitInterval.coe_toNNReal] at hborel
+  calc exp (-(k * ((m + 1) * p / (1 - p) - 1 - log (m * p)))) / (exp 1 * (m * p) * k * √k)
+      = exp (k * (m * p)) * (exp (-(k * (m * p - 1 - log (m * p)))) /
+          (exp 1 * (m * p) * k * √k)) * exp (-(k * ((m + 1) * p / (1 - p)))) := by
+        rw [mul_div_assoc', div_mul_eq_mul_div, ← exp_add, ← exp_add]
+        ring_nf
+    _ ≤ exp (k * (m * p)) * (exp (-(k * (m * p))) * (k * (m * p)) ^ (k - 1) / k.factorial) *
+          (1 - p) ^ (k * (m + 1)) := by gcongr
+    _ = _ := by
+        rw [mul_div_assoc, ← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
 
 end MeasureTheory.Measure
