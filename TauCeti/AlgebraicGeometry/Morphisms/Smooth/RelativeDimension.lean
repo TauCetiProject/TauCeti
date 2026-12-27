@@ -62,8 +62,8 @@ subsets of a Jacobson scheme, so they contain closed points.
   (`AlgebraicGeometry.Scheme.Hom.relativeDimension_le_of_smooth_comp_toField`);
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_toNat_trdeg_functionField`:
   a smooth integral scheme has relative dimension given by its function field;
-* `TauCeti.AlgebraicGeometry.existsUnique_smoothOfRelativeDimension_of_isIntegral`:
-  the relative dimension of a smooth integral scheme exists and is unique;
+* `TauCeti.AlgebraicGeometry.existsUnique_smoothOfRelativeDimension`: a smooth morphism
+  with irreducible source has a unique relative dimension;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
   is the difference of their dimensions;
@@ -77,6 +77,10 @@ subsets of a Jacobson scheme, so they contain closed points.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter III, Section 10.
+* [HodgeConjecture, `Equidimensional.lean`](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Smooth/Equidimensional.lean)
+  proves the complex-field existence and dimension identification. Its chart comparison argument
+  is adapted in `existsUnique_smoothOfRelativeDimension`. The function-field formula uses
+  `topologicalKrullDim_eq_toNat_trdeg_functionField`.
 -/
 
 public section
@@ -205,17 +209,6 @@ theorem smoothOfRelativeDimension_toNat_trdeg_functionField [X.Over (Spec (.of k
   smoothOfRelativeDimension_of_topologicalKrullDim_eq _ <|
     topologicalKrullDim_eq_toNat_trdeg_functionField k
 
-/-- The relative dimension of a smooth integral scheme over a field is unique. -/
-theorem existsUnique_smoothOfRelativeDimension_of_isIntegral [X.Over (Spec (.of k))]
-    [IsIntegral X] [Smooth (X ↘ Spec (.of k))] :
-    ∃! n : ℕ, SmoothOfRelativeDimension n (X ↘ Spec (.of k)) := by
-  refine ⟨_, smoothOfRelativeDimension_toNat_trdeg_functionField (k := k) (X := X), ?_⟩
-  intro n hn
-  have : SmoothOfRelativeDimension n (X ↘ Spec (.of k)) := hn
-  have h : topologicalKrullDim X = (n : WithBot ℕ∞) :=
-    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
-  exact_mod_cast h.symm.trans (topologicalKrullDim_eq_toNat_trdeg_functionField k)
-
 /-- A smooth curve over a field, an integral smooth scheme whose function field is an algebraic
 function field of one variable, is smooth of relative dimension one. -/
 theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))] [IsIntegral X]
@@ -225,6 +218,31 @@ theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))]
     exact_mod_cast (isFunctionField_functionField_iff k).mp hF
 
 end Field
+
+/-- A smooth morphism with irreducible source has a unique relative dimension. -/
+theorem existsUnique_smoothOfRelativeDimension {X S : Scheme.{u}} (f : X ⟶ S)
+    [Smooth f] [IrreducibleSpace X] :
+    ∃! n : ℕ, SmoothOfRelativeDimension n f := by
+  obtain ⟨x⟩ : Nonempty X := inferInstance
+  obtain ⟨U, n, hxU, hnU⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  have hU : (U : Set X).Nonempty := ⟨x, hxU⟩
+  have key (y : X) :
+      ∃ V : X.Opens, y ∈ V ∧ SmoothOfRelativeDimension n (V.ι ≫ f) := by
+    obtain ⟨V, m, hyV, hmV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth y
+    have hV : (V : Set X).Nonempty := ⟨y, hyV⟩
+    obtain ⟨z, hz⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen hU hV
+    have hmn : m = n := by
+      have := hmV
+      have := hnU
+      exact f.relativeDimension_eq_of_mem (n₁ := m) (n₂ := n) (U := V) (V := U) hz.2 hz.1
+    exact ⟨V, hyV, hmn ▸ hmV⟩
+  have hglobal : SmoothOfRelativeDimension n f :=
+    IsZariskiLocalAtSource.of_forall_exists_ι_comp key
+  refine ⟨n, hglobal, ?_⟩
+  intro m hm
+  have : SmoothOfRelativeDimension n f := hglobal
+  have : SmoothOfRelativeDimension m f := hm
+  exact PureRelativeDimension.unique (d := m) (e := n) f
 
 end TauCeti.AlgebraicGeometry
 
