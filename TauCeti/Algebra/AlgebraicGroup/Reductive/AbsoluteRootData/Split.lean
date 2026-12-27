@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.AbsoluteRoot
-import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The absolute root datum of a split reductive group
 
 Let `G = Spec H` be a reductive group over a field `k` with a chosen split maximal torus
-`T : SplitMaximalTorus k H r`. This file constructs an absolute root datum of `G` from a reduced
-based root datum `Ψ` with weight lattice `ℤʳ`, given two facts over `k`:
+`T : SplitMaximalTorus k H r`. This file constructs an absolute root datum of `G` from a based root
+datum `Ψ` with weight lattice `ℤʳ`, given two facts over `k`:
 
 * the roots of `Ψ` are the nontrivial adjoint weights of `T`;
 * each reflection in a simple root of `Ψ` is induced by a `k`-point normalizing `T`.
@@ -83,38 +84,8 @@ end SplitTorus
 
 /-! ### The construction -/
 
-/-- If the simple reflections of a based root datum with weight lattice `ℤʳ` are induced by points
-normalizing a split maximal torus, then so are all reflections. -/
-private theorem exists_mem_weylGroup_reflection (T : SplitMaximalTorus k H.obj r)
-    (Ψ : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) [Finite ι] (b : Ψ.Base)
-    (hrefl : ∀ i ∈ b.support, ∃ w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
-      w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective ∧
-        ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (Ψ.reflection i x)) (i : ι) :
-    ∃ w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
-      w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective ∧
-        ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (Ψ.reflection i x) := by
-  -- The linear automorphisms of `ℤʳ` induced by normalizing points form a group.
-  let W : Subgroup ((ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ)) :=
-    { carrier := {v | ∃ w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
-        w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective ∧
-          ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (v x)}
-      one_mem' := ⟨1, one_mem _, fun _ ↦ rfl⟩
-      mul_mem' := by
-        rintro v v' ⟨w, hw, h⟩ ⟨w', hw', h'⟩
-        exact ⟨w * w', mul_mem hw hw', fun x ↦ (congrArg w (h' x)).trans (h _)⟩
-      inv_mem' := by
-        rintro v ⟨w, hw, h⟩
-        refine ⟨w⁻¹, inv_mem hw, fun x ↦ w.injective ?_⟩
-        rw [MulAut.apply_inv_self, h, ← mul_apply_eq_comp, mul_inv_cancel,
-          FunLike.coe_one_eq_id, id_eq] }
-  have hW : Subgroup.closure (Set.range Ψ.reflection) ≤ W := by
-    rw [← b.closure_range_reflection_support, Subgroup.closure_le]
-    rintro _ ⟨j, rfl⟩
-    exact hrefl j j.property
-  exact hW (Subgroup.subset_closure ⟨i, rfl⟩)
-
 variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj r)
-  (Ψ : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) [Ψ.IsReduced] (b : Ψ.Base)
+  (Ψ : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) (b : Ψ.Base)
   (hroot : Set.range (fun i ↦ Multiplicative.ofAdd (Ψ.root i)) =
     Derivation.nontrivialAdjointWeights T.coordinateMap.hom)
   (hrefl : ∀ i ∈ b.support, ∃ w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
@@ -122,7 +93,7 @@ variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj 
       ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (Ψ.reflection i x))
 
 /-- **The absolute root datum of a split reductive group** `G`, constructed from a split maximal
-torus `T` and a reduced based root datum `Ψ` with weight lattice `ℤʳ` whose roots are the nontrivial
+torus `T` and a based root datum `Ψ` with weight lattice `ℤʳ` whose roots are the nontrivial
 adjoint weights of `T` over the ground field, and whose simple reflections are induced by rational
 points normalizing `T`. -/
 @[expose]
@@ -131,22 +102,22 @@ noncomputable def ofSplit : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ)
   torus := T.definingIdeal
   isMaximalTorus_baseChange := T.isMaximalTorus_geometricFiber (AlgebraicClosure k)
   rootDatum := Ψ
-  isReduced := inferInstance
+  isReduced :=
+    have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot.le
+    b.isReduced
   base := b
   characterEquiv := T.characterEquiv
   image_range_root := by
     rw [← T.image_characterEquiv_eq_absoluteRoots, ← hroot]
     congr 1
   exists_reflection i := by
-    have : Finite ι := by
-      have := (Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).to_subtype
-      refine Finite.of_injective (β := Derivation.nontrivialAdjointWeights T.coordinateMap.hom)
-        (fun i ↦ ⟨Multiplicative.ofAdd (Ψ.root i), hroot ▸ Set.mem_range_self i⟩) fun i j h ↦ ?_
-      exact Ψ.root.injective (Multiplicative.ofAdd.injective (congrArg Subtype.val h))
-    obtain ⟨w, hw, h⟩ := exists_mem_weylGroup_reflection T Ψ b hrefl i
+    have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot.le
+    -- The simple reflections generate the Weyl group, which contains the reflection in `i`.
+    obtain ⟨w, hw, h⟩ := BialgHom.exists_mem_weylGroup_forall_ofAdd_smul T.coordinateMap.hom
+      T.surjective b hrefl (RootPairing.weylGroup.ofIdx Ψ i)
     obtain ⟨w', hw', h'⟩ := T.exists_mem_absoluteWeylGroup _ hw
-    exact ⟨w', hw', fun x ↦
-      (congrArg (fun y ↦ (T.characterEquiv y.toAdd).toMul) (h x)).symm.trans (h' x)⟩
+    refine ⟨w', hw', fun x ↦ ?_⟩
+    rw [← h', h, toAdd_ofAdd, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]
   splittingField := ⊥
   split := T.splitTorus_quotient.baseChange _
 
