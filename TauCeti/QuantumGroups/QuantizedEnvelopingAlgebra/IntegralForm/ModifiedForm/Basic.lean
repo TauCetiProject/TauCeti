@@ -34,6 +34,8 @@ Lusztig's subalgebra of the modified form over `ℚ(v)` is not proved here.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.addMonoidHom_ext`: an additive map out of the
+  modified form is determined by its values on the `u 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.act_mul`: the action is associative.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul`,
   `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.mul_idem`: left multiplication by `1_μ` is the
@@ -155,6 +157,15 @@ theorem induction_on {P : ModifiedForm D R → Prop} (x : ModifiedForm D R)
     have h := smul_idem μ u
     rwa [idem_def, ← map_smul, smul_weightGenerator] at h
   | add x y hx hy => exact add x y hx hy
+
+/-- An additive map out of the modified form is determined by its values on the `u 1_μ`. -/
+theorem addMonoidHom_ext {B : Type*} [AddZeroClass B] {f g : ModifiedForm D R →+ B}
+    (h : ∀ (u : IntegralFormBaseChange D R) (μ : X), f (u • idem D R μ) = g (u • idem D R μ)) :
+    f = g := by
+  ext x
+  induction x using induction_on with
+  | smul_idem μ u => exact h u μ
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 variable (D R) in
 /-- The grading of the modified form by left weights: `u 1_μ` has degree `ν + μ` if `u` has degree
