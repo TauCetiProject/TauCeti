@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Blowup.Tower.Valuation
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Factorization
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus

@@ -8,10 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Properties
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.RingTheory.KrullDimension.DimensionInequality
 import TauCeti.Topology.KrullDimension.Basic
 
@@ -27,11 +26,8 @@ locally Noetherian, such that the function field `K(X)` is algebraic over `K(Y)`
 `Spec B ⟶ Spec A` this is the dimension inequality `ht Q ≤ ht (Q ∩ A)` for the algebraic
 extension `A ⊆ B` of finite type (`Ideal.height_le_height_under_of_isAlgebraic`).
 
-A modification of integral schemes is birational, so this applies to it: a modification of an
-integral locally Noetherian scheme of dimension at most `d` has dimension at most `d`
-(`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`). For instance a normal
-modification of a two-dimensional regular local ring is a surface, to which Zariski's
-domination by point blowups applies.
+Modifications of integral schemes are the main instance; see
+`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`.
 
 ## Main results
 
@@ -39,8 +35,6 @@ domination by point blowups applies.
   is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le_of_isAlgebraic`: the dimension of the
   source is at most that of the target.
-* `TauCeti.AlgebraicGeometry.IsModification.coheight_le` and
-  `TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`: the same for modifications.
 
 ## References
 
@@ -102,13 +96,7 @@ theorem coheight_le_coheight_apply_of_isAlgebraic [IsIntegral X] [IsIntegral Y]
   have hcontract : (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.under Γ(Y, V) =
       (hV.primeIdealOf ⟨f x, hxV⟩).asIdeal :=
     congrArg PrimeSpectrum.asIdeal (IsAffineOpen.comap_primeIdealOf_appLE V hV U hU hUV hxU)
-  let q : Spec Γ(Y, V) := hV.primeIdealOf ⟨f x, hxV⟩
-  let Q : Spec Γ(X, U) := hU.primeIdealOf ⟨x, hxU⟩
-  have htarget : coheight (f x) = coheight q := by
-    rw [← coheight_eq_of_isOpenImmersion hV.fromSpec, hV.fromSpec_primeIdealOf]
-  have hsource : coheight x = coheight Q := by
-    rw [← coheight_eq_of_isOpenImmersion hU.fromSpec, hU.fromSpec_primeIdealOf]
-  rw [htarget, hsource, ← idealHeight_eq_coheight, ← idealHeight_eq_coheight, ← hcontract]
+  rw [← hU.height_primeIdealOf ⟨x, hxU⟩, ← hV.height_primeIdealOf ⟨f x, hxV⟩, ← hcontract]
   exact Ideal.height_le_height_under_of_isAlgebraic _
 
 /-- **Dimension does not grow along generically algebraic morphisms.** Let `f : X ⟶ Y` be a
@@ -125,23 +113,3 @@ theorem topologicalKrullDim_le_of_isAlgebraic [IsIntegral X] [IsIntegral Y]
       (TauCeti.coheight_le_topologicalKrullDim (f x))
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace TauCeti.AlgebraicGeometry.IsModification
-
-open _root_.AlgebraicGeometry
-
-variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-
-/-- A point of the source of a modification of integral schemes, with locally Noetherian target,
-has coheight at most that of its image. -/
-theorem coheight_le [IsIntegral X] [IsIntegral Y] [IsLocallyNoetherian Y] [IsModification f]
-    (x : X) : coheight x ≤ coheight (f x) :=
-  f.coheight_le_coheight_apply_of_isAlgebraic (isAlgebraic_functionField f) x
-
-/-- **A modification does not raise dimension.** The source of a modification of integral schemes,
-with locally Noetherian target, has dimension at most that of the target. -/
-theorem topologicalKrullDim_le [IsIntegral X] [IsIntegral Y] [IsLocallyNoetherian Y]
-    [IsModification f] : topologicalKrullDim X ≤ topologicalKrullDim Y :=
-  f.topologicalKrullDim_le_of_isAlgebraic (isAlgebraic_functionField f)
-
-end TauCeti.AlgebraicGeometry.IsModification

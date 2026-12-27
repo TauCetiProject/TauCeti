@@ -66,6 +66,8 @@ For `X = Spec A` affine, `H¹(X, 𝒪_X) = 0` by Serre's vanishing theorem.
   particular it vanishes when that of the surface does.
 * `TauCeti.IsRegularLocalRing.isRationalSingularity`: a regular local ring of dimension two defines
   a rational singularity.
+* `TauCeti.IsRationalSingularity.of_ringEquiv`: defining a rational singularity is invariant under
+  ring isomorphism.
 
 ## References
 
@@ -157,6 +159,17 @@ class IsRationalSingularity (A : Type u) [CommRing A] : Prop
   /-- Every normal modification of `Spec A` has no first cohomology of the structure sheaf. -/
   subsingleton_cohomology_one (X : Scheme.{u}) [IsNormalScheme X] (f : X ⟶ Spec (.of A))
     [IsModification f] : Subsingleton (Cohomology (InvertibleSheaf.trivial X).obj 1)
+
+/-- Defining a rational singularity is invariant under ring isomorphism. -/
+theorem IsRationalSingularity.of_ringEquiv {A B : Type u} [CommRing A] [CommRing B]
+    [IsRationalSingularity A] (e : A ≃+* B) : IsRationalSingularity B :=
+  have := e.isLocalRing
+  have := isNoetherianRing_of_ringEquiv A e
+  have := e.symm.toMulEquiv.isDomain A
+  have : IsIntegrallyClosed B := .of_equiv e
+  { ringKrullDim_eq_two := (ringKrullDim_eq_of_ringEquiv e).symm.trans ringKrullDim_eq_two
+    subsingleton_cohomology_one X _ f _ :=
+      subsingleton_cohomology_one X (f ≫ Spec.map e.toCommRingCatIso.hom) }
 
 namespace IsRegularLocalRing
 
