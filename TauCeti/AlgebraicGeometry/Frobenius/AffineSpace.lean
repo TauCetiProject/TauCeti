@@ -16,16 +16,19 @@ import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
 import TauCeti.RingTheory.MvPolynomial.Expand
 
 /-!
-# The relative Frobenius of affine space is finite locally free
+# The rank of the relative Frobenius of affine space
 
 Let `p` be a prime and `S` a scheme in which `p` vanishes. The relative Frobenius
 `F : 𝔸(σ; S) ⟶ 𝔸(σ; S)^{(p)}` of affine space over `S` is, in coordinates, `X_i ↦ X_i ^ p`. This
-file proves that it is finite locally free of rank `p ^ n` when `σ` has `n` elements: it is
-finite, flat and locally of finite presentation, and its rank is `p ^ n` at every point. It is
-flat for an arbitrary set of variables `σ`.
+file proves that it is flat, for an arbitrary set of variables `σ`, and that its rank is `p ^ n` at
+every point when `σ` has `n` elements. In that case it is finite locally free: the relative
+Frobenius of any morphism locally of finite type is finite
+(`AlgebraicGeometry.Scheme.Hom.isFinite_relativeFrobenius`), and that of any morphism locally of
+finite presentation is locally of finite presentation
+(`AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_relativeFrobenius`).
 
-The same holds for every `S`-scheme `X` with an étale morphism `X ⟶ 𝔸(σ; S)` over `S`, since the
-relative Frobenius of `X` is a base change of that of `𝔸(σ; S)`
+The relative Frobenius of every `S`-scheme `X` with an étale morphism `X ⟶ 𝔸(σ; S)` over `S` is
+also flat, of the same rank, since it is a base change of that of `𝔸(σ; S)`
 (`AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius_of_etale`). A smooth morphism of
 relative dimension `n` is locally of this form, so this is the local computation of the rank of
 the relative Frobenius of a smooth morphism.
@@ -122,8 +125,8 @@ instance flat_relativeFrobenius : Flat ((𝔸(σ; S) ↘ S).relativeFrobenius p 
 variable [Finite σ]
 
 /-- **The relative Frobenius of affine space has rank `p ^ n`.** The relative Frobenius of the
-affine space `𝔸(σ; S)` in finitely many variables over a scheme `S` in which `p` vanishes is
-finite locally free of constant rank `p ^ Nat.card σ`. -/
+affine space `𝔸(σ; S)` in finitely many variables over a scheme `S` in which `p` vanishes has
+constant rank `p ^ Nat.card σ`. -/
 @[simp]
 theorem finrank_relativeFrobenius :
     ((𝔸(σ; S) ↘ S).relativeFrobenius p hS).finrank = fun _ ↦ p ^ Nat.card σ := by
@@ -145,7 +148,7 @@ theorem flat_relativeFrobenius_of_etale : Flat (π.relativeFrobenius p hS) :=
 
 /-- **The relative Frobenius in étale coordinates has rank `p ^ n`.** If `X` is étale over the
 affine space `𝔸(σ; S)` in finitely many variables over `S`, then its relative Frobenius over `S`
-is finite locally free of constant rank `p ^ Nat.card σ`. -/
+has constant rank `p ^ Nat.card σ`. -/
 theorem finrank_relativeFrobenius_of_etale :
     (π.relativeFrobenius p hS).finrank = fun _ ↦ p ^ Nat.card σ := by
   ext x

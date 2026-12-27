@@ -43,7 +43,7 @@ subgroup scheme of order `p`, which is étale, so supersingularity cannot be omi
   scheme of order `N` is `N [0]` if `E[N]` is connected.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.charP`: a field over which some
   elliptic curve is supersingular at a prime `p` has characteristic `p`.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.isSubgroup_and_finrank_eq_iff`:
+* `EllipticCurveGeom.IsSupersingular.exists_grpObj_isMonHom_and_isFinite_and_finrank_eq_iff`:
   the kernel of `F^n` is the unique finite subgroup scheme of order `p ^ n`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.ker_torsionι_left_prime_pow`:
   `E[p ^ n]` is the kernel of `F^{2n}`.
@@ -236,7 +236,7 @@ variable (hp : (p : Γ(Spec (.of K), ⊤)) = 0) (n : ℕ)
 /-- **Uniqueness of the Frobenius kernel.** On a supersingular elliptic curve over a field of
 characteristic `p`, a closed subscheme is a finite subgroup scheme of order `p ^ n` if and only if
 it is the kernel of the `n`-fold relative Frobenius. -/
-theorem isSubgroup_and_finrank_eq_iff (h : E.IsSupersingular p) :
+theorem exists_grpObj_isMonHom_and_isFinite_and_finrank_eq_iff (h : E.IsSupersingular p) :
     ((∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
         IsMonHom (Over.homMk I.subschemeι :
           Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap)) ∧

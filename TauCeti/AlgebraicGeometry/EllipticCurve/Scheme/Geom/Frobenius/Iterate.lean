@@ -68,8 +68,11 @@ theorem iterateRelativeFrobenius_left :
     (E.iterateRelativeFrobenius p hS n).hom.hom.hom.left =
       E.structureMap.iterateRelativeFrobenius p hS n ≫
         (E.baseChangeIso (S.iterateFrobenius p hS n)).inv := by
-  -- The forgetful maps of the group-object categories project out the composite.
   simp [iterateRelativeFrobenius]
+  -- `rfl`: both sides are now the same composite, except that its middle object is the scheme
+  -- underlying `(Over.pullback _).mapCommGrp.obj E.toCommGrp` on the left and `pullback _ _` on the
+  -- right. These agree by definition, and `simp` cannot rewrite an object which the types of the
+  -- two morphisms depend on.
   rfl
 
 /-- The `n`-fold relative Frobenius of `E` agrees with that of the scheme `E` over `S` through the
@@ -133,7 +136,7 @@ theorem ker_zero_comap_iterateRelativeFrobenius :
     E.zero_comp (E.baseChange (S.iterateFrobenius p hS n)).zero_comp (by simp)
   rw [h, ← Scheme.IdealSheafData.comap_comp, iterateRelativeFrobenius_left_baseChangeIso_hom_assoc,
     Scheme.Hom.iterateRelativeFrobenius_fst]
-  exact Scheme.IdealSheafData.comap_iterateFrobenius_of_locallyPrincipal _
+  exact Scheme.IdealSheafData.comap_iterateFrobenius_eq_pow_of_locallyPrincipal _
     (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension E.zero
       E.zero_comp).isEffectiveCartier.locallyPrincipal n
 

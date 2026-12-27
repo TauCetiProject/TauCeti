@@ -143,7 +143,8 @@ theorem IsSupersingular.pow {p : ℕ} (h : E.IsSupersingular p) (n : ℕ) :
     E.IsSupersingular (p ^ n) := by
   rcases eq_or_ne p 0 with rfl | hp
   · rcases eq_or_ne n 0 with rfl | hn
-    · exact (isSupersingular_iff_forall_pow_eq_one one_ne_zero).mpr fun x hx ↦ by simpa using hx
+    · rw [pow_zero]
+      exact (isSupersingular_iff_forall_pow_eq_one one_ne_zero).mpr fun x hx ↦ by simpa using hx
     · rwa [zero_pow hn]
   · rw [isSupersingular_iff_forall_pow_eq_one (pow_ne_zero n hp)]
     rw [isSupersingular_iff_forall_pow_eq_one hp] at h

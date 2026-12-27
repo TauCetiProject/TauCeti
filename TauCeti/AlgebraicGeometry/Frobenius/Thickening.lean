@@ -30,8 +30,8 @@ This lets one evaluate Frobenius on a lifted point using just its reduction.
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_iterateFrobenius_le_pow`: the pullback of `I`
   along `F ^ n` is contained in `I ^ p ^ n`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.comap_iterateFrobenius_of_locallyPrincipal`: it is equal
-  to `I ^ p ^ n` if `I` is locally principal.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comap_iterateFrobenius_eq_pow_of_locallyPrincipal`: it is
+  equal to `I ^ p ^ n` if `I` is locally principal.
 * `AlgebraicGeometry.Scheme.exists_comp_SpecMap_quotient_mk_eq_iterateFrobenius`: positive iterates
   of `F` factor through a square-zero quotient.
 -/
@@ -97,7 +97,7 @@ variable {I}
 
 /-- **The pullback of a locally principal ideal sheaf along the absolute Frobenius is its `p`-th
 power**: a local equation `a` is carried to `a ^ p`. -/
-theorem comap_frobenius_of_locallyPrincipal
+theorem comap_frobenius_eq_pow_of_locallyPrincipal
     (hI : ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ ∃ a : Γ(X, U), I.ideal U = Ideal.span {a}) :
     I.comap (X.frobenius p hX) = I ^ p := by
   choose U hxU a ha using hI
@@ -109,14 +109,14 @@ theorem comap_frobenius_of_locallyPrincipal
 
 /-- **The pullback of a locally principal ideal sheaf along the `n`-fold absolute Frobenius is its
 `p ^ n`-th power.** -/
-theorem comap_iterateFrobenius_of_locallyPrincipal
+theorem comap_iterateFrobenius_eq_pow_of_locallyPrincipal
     (hI : ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ ∃ a : Γ(X, U), I.ideal U = Ideal.span {a})
     (n : ℕ) : I.comap (X.iterateFrobenius p hX n) = I ^ p ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [iterateFrobenius_succ, comap_comp, comap_frobenius_of_locallyPrincipal hX hI, comap_pow,
-      ih, ← pow_mul, pow_succ]
+    rw [iterateFrobenius_succ, comap_comp, comap_frobenius_eq_pow_of_locallyPrincipal hX hI,
+      comap_pow, ih, ← pow_mul, pow_succ]
 
 end IdealSheafData
 

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Bas
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Sum
 import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
-import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 
 /-!
 # The subgroup divisor of a point of exact order
