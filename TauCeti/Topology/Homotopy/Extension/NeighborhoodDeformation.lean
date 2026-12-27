@@ -30,6 +30,7 @@ does every subset with the homotopy extension property, closed or not
   time `1` and the homotopy to it from the identity.
 * `TauCeti.NeighborhoodDeformation.homotopyRel`: for a point, that homotopy as one relative to the
   point.
+* `TauCeti.NeighborhoodDeformation.preimageSnd`: the product with a space.
 * `TauCeti.NDRPair.neighborhoodDeformation`: the neighbourhood deformation of an NDR pair.
 
 ## References
@@ -106,6 +107,20 @@ theorem homotopyRel_apply {x : X} (N : NeighborhoodDeformation ({x} : Set X)) (p
 /-- The endpoint of a neighbourhood deformation of a point fixes the point. -/
 theorem endpoint_self {x : X} (N : NeighborhoodDeformation ({x} : Set X)) : N.endpoint x = x :=
   N.mapsTo_deformation 1 (mem_singleton x)
+
+/-- A deformation of a neighbourhood of `A ⊆ X`, as one of a neighbourhood of `Z × A ⊆ Z × X`,
+constant in `Z`. -/
+def preimageSnd (Z : Type*) [TopologicalSpace Z] :
+    NeighborhoodDeformation (Prod.snd ⁻¹' A : Set (Z × X)) where
+  deformation := ⟨fun p ↦ (p.2.1, N.deformation (p.1, p.2.2)), by fun_prop⟩
+  deformation_zero p := Prod.ext rfl (N.deformation_zero p.2)
+  mapsTo_deformation t _ hp := N.mapsTo_deformation t hp
+  preimage_deformation_one_mem_nhdsSet :=
+    continuous_snd.tendsto_nhdsSet (mapsTo_preimage _ _) N.preimage_deformation_one_mem_nhdsSet
+
+@[simp]
+theorem preimageSnd_deformation_apply (Z : Type*) [TopologicalSpace Z] (p : I × (Z × X)) :
+    (N.preimageSnd Z).deformation p = (p.2.1, N.deformation (p.1, p.2.2)) := (rfl)
 
 end NeighborhoodDeformation
 

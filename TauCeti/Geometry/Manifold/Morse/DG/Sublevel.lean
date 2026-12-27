@@ -78,6 +78,8 @@ isomorphic (`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplexIs
   the DG local system.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplex`: the inclusion of the strict
   sublevel complex followed by the projection onto the superlevel complex.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplexFunctor`: this short complex as
+  a functor of the DG local system.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainComplex`,
   `TauCeti.IsAdaptedPseudoGradient.dgMorseSublevelCochainComplex`: the DG Morse cochain complexes
   of the critical points above `b` and at or below `b`.
@@ -346,6 +348,60 @@ sequence** `0 → 𝓕 ⊗ ⟨Crit f ∩ {f < b}⟩ → 𝓕 ⊗ ⟨Crit f⟩ �
 theorem dgMorseStrictSublevelShortComplex_shortExact (𝓕 : DGLocalSystem Y y₀ R) :
     (hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).ShortExact :=
   TwistingCocycle.actionShortComplex_shortExact _ _ _ _
+
+/-- **The short complex of the strict sublevel `{f < b}` as a functor of the coefficients**: a
+morphism of DG local systems acts on the coefficient of every critical point, compatibly with the
+inclusion of the strict sublevel complex and the projection onto the superlevel complex. -/
+@[expose] def dgMorseStrictSublevelShortComplexFunctor :
+    DGLocalSystem.{uM} Y y₀ R ⥤ ShortComplex (CochainComplex (ModuleCat R) ℤ) where
+  obj 𝓕 := hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕
+  map ψ :=
+    { τ₁ := (hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map ψ
+      τ₂ := (hX.dgMorseComplexFunctor hf hdense hθ hc S).map ψ
+      τ₃ := (hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map ψ
+      comm₁₂ := by
+        rw [dgMorseStrictSublevelShortComplex_f, dgMorseStrictSublevelShortComplex_f,
+          dgMorseStrictSublevelComplexFunctor_map, dgMorseComplexFunctor_map]
+        exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+      comm₂₃ := by
+        rw [dgMorseStrictSublevelShortComplex_g, dgMorseStrictSublevelShortComplex_g,
+          dgMorseComplexFunctor_map, dgMorseSuperlevelComplexFunctor_map]
+        exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm }
+  map_id 𝓕 := ShortComplex.hom_ext _ _
+    ((hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map_id 𝓕)
+    ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map_id 𝓕)
+    ((hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map_id 𝓕)
+  map_comp ψ χ := ShortComplex.hom_ext _ _
+    ((hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map_comp ψ χ)
+    ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map_comp ψ χ)
+    ((hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map_comp ψ χ)
+
+@[simp]
+theorem dgMorseStrictSublevelShortComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseStrictSublevelShortComplexFunctor hf hdense hθ hc S b).obj 𝓕 =
+      hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕 :=
+  (rfl)
+
+@[simp]
+theorem dgMorseStrictSublevelShortComplexFunctor_map_τ₁ {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (ψ : 𝓕 ⟶ 𝓖) :
+    ((hX.dgMorseStrictSublevelShortComplexFunctor hf hdense hθ hc S b).map ψ).τ₁ =
+      (hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map ψ :=
+  (rfl)
+
+@[simp]
+theorem dgMorseStrictSublevelShortComplexFunctor_map_τ₂ {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (ψ : 𝓕 ⟶ 𝓖) :
+    ((hX.dgMorseStrictSublevelShortComplexFunctor hf hdense hθ hc S b).map ψ).τ₂ =
+      (hX.dgMorseComplexFunctor hf hdense hθ hc S).map ψ :=
+  (rfl)
+
+@[simp]
+theorem dgMorseStrictSublevelShortComplexFunctor_map_τ₃ {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (ψ : 𝓕 ⟶ 𝓖) :
+    ((hX.dgMorseStrictSublevelShortComplexFunctor hf hdense hθ hc S b).map ψ).τ₃ =
+      (hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map ψ :=
+  (rfl)
 
 /-- When no critical value is below `b`, the projection of the DG Morse complex onto its superlevel
 complex at `b` is an isomorphism. -/

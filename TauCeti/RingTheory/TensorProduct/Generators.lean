@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
@@ -12,6 +13,9 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 
 Pure tensors of two algebra-generating families generate their tensor product when each
 family contains one. The distinguished unit generators recover both canonical inclusions.
+If `x` generates `B` over `R`, then `1 ⊗ x` generates `A ⊗[R] B` over `A`, so every element of
+`A ⊗[R] B` is a polynomial over `A` in `1 ⊗ x`
+(`Algebra.TensorProduct.aeval_one_tmul_surjective_of_adjoin_eq_top`).
 -/
 
 public section
@@ -52,5 +56,14 @@ theorem adjoin_range_tmul_eq_top {f : ι → A} {g : κ → B}
   change a ⊗ₜ[R] b ∈ C
   have hmul := C.mul_mem (hleft a) (hright b)
   simpa only [tmul_mul_tmul, mul_one, one_mul] using hmul
+
+/-- If `x` generates `B` over `R`, then `1 ⊗ x` generates `A ⊗[R] B` over `A`, so evaluating
+polynomials over `A` at `1 ⊗ x` is surjective onto `A ⊗[R] B`. -/
+theorem aeval_one_tmul_surjective_of_adjoin_eq_top {R A B : Type*} [CommSemiring R]
+    [CommSemiring A] [Semiring B] [Algebra R A] [Algebra R B] {x : B}
+    (hx : Algebra.adjoin R {x} = ⊤) :
+    Function.Surjective (Polynomial.aeval (R := A) ((1 : A) ⊗ₜ[R] x)) := by
+  rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval, ← Set.image_singleton]
+  exact adjoin_one_tmul_image_eq_top _ hx
 
 end Algebra.TensorProduct

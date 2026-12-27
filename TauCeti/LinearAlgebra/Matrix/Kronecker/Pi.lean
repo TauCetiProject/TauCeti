@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.RingTheory.Ideal.Quotient.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Slice
 
@@ -39,6 +41,9 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 * `Matrix.trace_kroneckerPi`: the trace of `kroneckerPi` is the product of the factor traces.
 * `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
   scalars.
+* `Matrix.det_kroneckerPi_sub_ne_zero`: subtracting a matrix that is highly divisible by a prime
+  `p` from a Kronecker product of square matrices with nonzero determinants leaves the determinant
+  nonzero.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
@@ -221,6 +226,48 @@ theorem kroneckerPi_smul {M R : Type*} [CommMonoid M] [CommMonoid R] [MulAction 
     kroneckerPi (fun s : S ↦ c s • A s) = (∏ s : S, c s) • kroneckerPi A := by
   ext β α
   simp only [kroneckerPi_apply, Matrix.smul_apply, Finset.prod_smul]
+
+/-- Let `p` be a prime of a commutative domain and `det (A s) = p ^ e s * u s` with `p ∤ u s` for
+every `s`. The Kronecker product of the `A s` minus a matrix whose entries are divisible by
+`p ^ (∑ s, e s + 1)` has nonzero determinant: multiplied by the Kronecker product of the adjugates
+of the `A s`, it is `p ^ ∑ s, e s` times a matrix congruent to the scalar matrix `∏ s, u s`
+modulo `p`. -/
+theorem det_kroneckerPi_sub_ne_zero {R : Type*} [CommRing R] [IsDomain R] [DecidableEq S]
+    [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)] {p : R} (hp : Prime p)
+    {A : ∀ s, Matrix (a s) (a s) R} {e : S → ℕ} {u : S → R} (hu : ∀ s, ¬ p ∣ u s)
+    (hA : ∀ s, (A s).det = p ^ e s * u s) {G : Matrix (∀ s, a s) (∀ s, a s) R}
+    (hG : ∀ i j, p ^ (∑ s, e s + 1) ∣ G i j) : (kroneckerPi A - G).det ≠ 0 := by
+  set adj := kroneckerPi fun s ↦ (A s).adjugate
+  have hadj : adj * kroneckerPi A = (p ^ (∑ s, e s) * ∏ s, u s) • 1 := by
+    rw [← kroneckerPi_mul]
+    simp only [adjugate_mul, hA, kroneckerPi_smul, kroneckerPi_one, Finset.prod_mul_distrib,
+      Finset.prod_pow_eq_pow_sum]
+  have hdvd (i j : ∀ s, a s) : p ^ (∑ s, e s) * p ∣ (adj * G) i j := by
+    rw [← pow_succ, Matrix.mul_apply]
+    exact Finset.dvd_sum fun k _ ↦ dvd_mul_of_dvd_right (hG k j) _
+  choose W hW using hdvd
+  have hmul : adj * (kroneckerPi A - G) = p ^ (∑ s, e s) • ((∏ s, u s) • 1 - p • of W) := by
+    rw [mul_sub, hadj]
+    ext i j
+    simp only [Matrix.sub_apply, Matrix.smul_apply, of_apply, hW, smul_eq_mul]
+    ring
+  -- Modulo `p` the matrix `(∏ s, u s) • 1 - p • W` is the scalar matrix `∏ s, u s`.
+  have hdet : ((∏ s, u s) • (1 : Matrix (∀ s, a s) (∀ s, a s) R) - p • of W).det ≠ 0 := by
+    intro h0
+    have hmap : ((∏ s, u s) • (1 : Matrix (∀ s, a s) (∀ s, a s) R) - p • of W).map
+        (Ideal.Quotient.mk (Ideal.span {p})) =
+          Ideal.Quotient.mk (Ideal.span {p}) (∏ s, u s) • 1 := by
+      ext i j
+      by_cases hij : i = j <;> simp [hij]
+    have h := congrArg (Ideal.Quotient.mk (Ideal.span {p})) h0
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, hmap, det_smul, det_one, mul_one, ← map_pow,
+      map_zero, Ideal.Quotient.eq_zero_iff_dvd] at h
+    obtain ⟨s, -, hs⟩ := (hp.dvd_finsetProd_iff _).1 (hp.dvd_of_dvd_pow h)
+    exact hu s hs
+  intro h0
+  have h := congrArg det hmul
+  rw [det_mul, h0, mul_zero, det_smul] at h
+  exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ hp.ne_zero)) hdet h.symm
 
 /-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
 @[simp]
