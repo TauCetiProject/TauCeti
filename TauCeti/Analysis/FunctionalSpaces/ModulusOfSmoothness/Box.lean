@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Analysis.Convex.Star
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Module.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -36,7 +37,8 @@ As for `TauCeti.intervalModulus`, the bounds use `ρ = min 1 p` and allow quasi-
 * `boxModulus_one_rpow_min_le_sum` bounds the first isotropic modulus to the power `ρ`
   by the sum of the corresponding powers along the axes.
 * `eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff` gives the resulting equivalence of
-  the isotropic and coordinate tests for dyadic Besov smoothness of first order.
+  the isotropic and coordinate dyadic tests using first-order differences and weights
+  `2^(nσ)`. For `0 < σ < 1` these are the Besov tests of smoothness `σ`.
 * `boxModulus_of_div_le` shows that for `r ≠ 0` the modulus is constant from scale
   `‖b - a‖ / r` onwards.
 * `boxModulus_mul_rpow_min_le` gives `ω_r(f, m t)^ρ ≤ m^r ω_r(f, t)^ρ` for positive integers `m`.
@@ -86,13 +88,11 @@ theorem boxDiffDomain_zero (a b : ι → ℝ) : boxDiffDomain a b 0 = Icc a b :=
 /-- Every intermediate point of a difference stencil lies in the box. -/
 theorem add_nsmul_mem_Icc_of_mem_boxDiffDomain (hx : x ∈ boxDiffDomain a b (r • h))
     (hk : k ≤ r) : x + k • h ∈ Icc a b := by
-  rcases eq_or_ne r 0 with rfl | hr
-  · simpa [Nat.eq_zero_of_le_zero hk] using hx.1
-  have ht : (k : ℝ) / r ∈ Icc (0 : ℝ) 1 :=
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hk) (by positivity)⟩
-  have hmem := (convex_Icc (𝕜 := ℝ) a b).add_smul_mem hx.1 hx.2 ht
-  rwa [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, div_mul_cancel₀ _ (by positivity),
-    Nat.cast_smul_eq_nsmul] at hmem
+  rw [← Nat.cast_smul_eq_nsmul ℝ]
+  apply ((convex_Icc (𝕜 := ℝ) a b).starConvex hx.1).add_smul_mem_of_le
+    (η := (r : ℝ)) _ (Nat.cast_nonneg _) (Nat.cast_le.mpr hk)
+  rw [Nat.cast_smul_eq_nsmul]
+  exact hx.2
 
 /-- Translating by `j` steps leaves room for a further `k` steps if `j + k ≤ r`. -/
 theorem mapsTo_add_nsmul_boxDiffDomain {j : ℕ} (hjk : j + k ≤ r) :
@@ -113,11 +113,7 @@ theorem measurableSet_boxDiffDomain [Countable ι] : MeasurableSet (boxDiffDomai
 /-- A displacement longer than the diagonal of the box has no admissible base point. -/
 theorem boxDiffDomain_eq_empty (hh : ‖b - a‖ < ‖h‖) : boxDiffDomain a b h = ∅ := by
   refine eq_empty_iff_forall_notMem.mpr fun x hx ↦ hh.not_ge ?_
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun i ↦ ?_
-  have hd := Real.dist_le_of_mem_Icc (x := (x + h) i) (y := x i) (x' := a i) (y' := b i)
-    ⟨hx.2.1 i, hx.2.2 i⟩ ⟨hx.1.1 i, hx.1.2 i⟩
-  rw [Pi.add_apply, dist_eq_norm_sub, add_sub_cancel_left] at hd
-  exact hd.trans ((le_abs_self _).trans (norm_le_pi_norm (b - a) i))
+  simpa only [dist_eq_norm_sub', add_sub_cancel_left] using Real.dist_le_of_mem_pi_Icc hx.1 hx.2
 
 /-- Changing representatives on the box preserves differences almost everywhere on their
 respective domains. -/
@@ -165,7 +161,7 @@ theorem boxModulus_singleton [DecidableEq ι] (i : ι) (t : ℝ) :
     have ht : |h i| ≤ t := (norm_le_pi_norm h i).trans hh.2
     exact le_iSup₂_of_le (h i) ht (by rw [he])
   · refine iSup₂_le fun u hu ↦ le_iSup₂_of_le (Pi.single i u) ⟨?_, ?_⟩ le_rfl
-    · exact Function.support_subset_iff'.mpr fun j hj ↦ Pi.single_eq_of_ne hj _
+    · exact Pi.support_single_subset
     · simpa [Pi.norm_single, Real.norm_eq_abs] using hu
 
 variable {p r a b s f}
@@ -376,7 +372,7 @@ private theorem eLpNorm_fwdDiff_indicator_rpow_min_le_sum (hp : p ≠ 0) (f : (�
 
 /-- The first isotropic modulus to the power `ρ = min 1 p` is bounded by the sum of the
 corresponding powers of the coordinate moduli. Together with `boxModulus_mono_set`, this
-compares first-order smoothness in all directions with smoothness along the axes. -/
+compares first-order differences in arbitrary directions with those along the axes. -/
 theorem boxModulus_one_rpow_min_le_sum (hp : p ≠ 0) (f : (ι → ℝ) → F) (t : ℝ) :
     boxModulus p 1 a b univ f t ^ (min 1 p).toReal ≤
       ∑ i, boxModulus p 1 a b {i} f t ^ (min 1 p).toReal := by
@@ -384,8 +380,9 @@ theorem boxModulus_one_rpow_min_le_sum (hp : p ≠ 0) (f : (ι → ℝ) → F) (
   simpa only [one_smul, Function.iterate_one, Finset.coe_univ, indicator_univ] using
     eLpNorm_fwdDiff_indicator_rpow_min_le_sum (a := a) (b := b) hp f hh.2 Finset.univ
 
-/-- The first-order dyadic Besov condition on a box holds exactly when it holds along
-each coordinate axis. This includes the supremum condition at `q = ∞`. -/
+/-- For any real `σ`, the dyadic test with weights `2^(nσ)` and first-order differences
+holds on a box exactly when it holds along each coordinate axis, including for `q = ∞`.
+For `0 < σ < 1` this is the usual Besov seminorm test of smoothness `σ`. -/
 theorem eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff (hp : p ≠ 0) (q : ℝ≥0∞)
     (f : (ι → ℝ) → F) (σ : ℝ) :
     eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * σ) *
@@ -408,21 +405,18 @@ theorem eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff (hp : p ≠ 0) (q : ℝ�
     memLp_finsetSum (f := u) Finset.univ fun i _ ↦ (memLp_iff_eLpNorm_of_ne_zero hq).mpr (h i)
   let ρ := (min 1 p).toReal
   have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
-  have hC : (Fintype.card ι : ℝ≥0∞) ^ ρ⁻¹ < ∞ :=
-    ENNReal.rpow_lt_top_of_nonneg (by positivity) (by simp)
+  have hρ1 : ρ ≤ 1 := by simpa using ENNReal.toReal_mono ENNReal.one_ne_top (min_le_left 1 p)
+  have hC : (Fintype.card ι : ℝ≥0∞) ^ (ρ⁻¹ - 1) < ∞ :=
+    ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.mpr ((one_le_inv₀ hρ).mpr hρ1)) (by simp)
   refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hC hu.eLpNorm_lt_top)
   rw [← eLpNorm_const_mul_ennreal .of_discrete]
   refine eLpNorm_mono_eNorm .of_discrete fun n ↦ ?_
   simp only [eNorm_eq_self]
-  apply ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hρ
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hρ.le]
+  rw [← ENNReal.rpow_le_rpow_iff hρ, ENNReal.mul_rpow_of_nonneg _ _ hρ.le]
   refine (mul_le_mul_right (boxModulus_one_rpow_min_le_sum hp f _) _).trans ?_
-  rw [Finset.mul_sum, ← Finset.card_univ, ← nsmul_eq_mul (Finset.univ : Finset ι).card]
-  apply Finset.sum_le_card_nsmul
-  intro i _
-  rw [← ENNReal.mul_rpow_of_nonneg _ _ hρ.le]
-  exact ENNReal.rpow_le_rpow (Finset.single_le_sum (f := fun j ↦ u j n)
-    (fun _ _ ↦ bot_le) (Finset.mem_univ i)) hρ.le
+  rw [Finset.mul_sum]
+  simpa only [Finset.card_univ, u, ENNReal.mul_rpow_of_nonneg _ _ hρ.le] using
+    ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum Finset.univ (fun i ↦ u i n) hρ hρ1
 
 end Coordinates
 

@@ -179,8 +179,10 @@ theorem eLpNorm_fwdDiff_iter_nsmul_rpow_min_le (hp : p ≠ 0) (f : G → F) (h :
           rw [pow_succ', mul_assoc]
 
 open Finset in
-/-- The sum of translates in an order-`r` subdivision has `m ^ r` terms but at most
-`r * (m - 1) + 1` distinct shifts. This bound also applies to differences extended by zero. -/
+/-- For a right-translation-invariant measure, the sum over `i : Fin r → Fin m` satisfies
+`‖∑ᵢ g(· + (∑ⱼ iⱼ) • h)‖_p ≤ (r (m - 1) + 1)^e m^r ‖g‖_p`,
+where `e = (p⁻¹ - 1).toReal` equals `(1/p - 1)₊` for `p > 0`. The `m ^ r` terms use at most
+`r * (m - 1) + 1` distinct shifts. This also applies to differences extended by zero. -/
 theorem eLpNorm_sum_comp_add_sum_nsmul_le {G : Type*} [AddGroup G] [MeasurableSpace G]
     [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] (g : G → F) (h : G) (m r : ℕ) :
     eLpNorm (∑ i : Fin r → Fin m, fun x ↦ g (x + (∑ j, (i j : ℕ)) • h)) p μ ≤
