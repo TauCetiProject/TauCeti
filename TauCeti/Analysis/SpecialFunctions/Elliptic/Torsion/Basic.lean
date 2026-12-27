@@ -140,6 +140,14 @@ theorem torsionEquivCoordinates_symm_intCast (a b : ℤ) :
   ext i
   fin_cases i <;> simp
 
+/-- The point with integer coordinate lifts `(a, b)` is the division point of
+`(a ω₁ + b ω₂) / N`, for any lifts. -/
+theorem coe_torsionEquivCoordinates_symm_intCast (a b : ℤ) :
+    ((L.torsionEquivCoordinates N).symm ![a, b] : L.weierstrassCurve.toAffine.Point) =
+      L.weierstrassPoint ((a * L.ω₁ + b * L.ω₂) / N) := by
+  rw [torsionEquivCoordinates_symm_intCast, coe_torsionEquivLatticeQuotient_symm_mk]
+  simp [zsmul_eq_mul]
+
 /-- Computing a division point from residues uses their least nonnegative representatives.
 Changing these representatives by multiples of `N` adds lattice periods. -/
 @[simp]

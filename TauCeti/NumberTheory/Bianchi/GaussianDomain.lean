@@ -29,6 +29,7 @@ covolume of `PSL(2, ℤ[i])` is its hyperbolic volume.
 
 * `TauCeti.UpperHalfSpace.gaussianFloor`, `TauCeti.UpperHalfSpace.gaussianDomain`: the floor in
   `ℂ` and the domain in `ℍ³`.
+* `TauCeti.UpperHalfSpace.volume_gaussianDomain_lt_top`: the domain has finite volume.
 * `TauCeti.UpperHalfSpace.exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor`: some
   element of the Picard group moves any given point over the floor without changing its height.
 * `TauCeti.UpperHalfSpace.exists_bianchi_smul_mem_gaussianDomain`: every orbit of the Picard
@@ -115,6 +116,27 @@ theorem isClosed_gaussianDomain : IsClosed gaussianDomain := by
 /-- The Gaussian domain is measurable. -/
 theorem measurableSet_gaussianDomain : MeasurableSet gaussianDomain :=
   isClosed_gaussianDomain.measurableSet
+
+/-- Every point of the Gaussian domain has height squared at least `1/2`. -/
+theorem one_half_le_height_sq_of_mem_gaussianDomain {p : UpperHalfSpace ℂ}
+    (hp : p ∈ gaussianDomain) : 1 / 2 ≤ height p ^ 2 := by
+  obtain ⟨hw, h⟩ := mem_gaussianDomain.mp hp
+  obtain ⟨hx, hy, hy'⟩ := mem_gaussianFloor.mp hw
+  rw [Complex.sq_norm, normSq_apply] at h
+  nlinarith [abs_le.mp hx]
+
+/-- The Gaussian domain has finite hyperbolic volume. -/
+theorem volume_gaussianDomain_lt_top : volume gaussianDomain < ⊤ := by
+  have hsub : gaussianDomain ⊆ {p : UpperHalfSpace ℂ |
+      (p : WithLp 2 (ℂ × ℝ)).fst ∈ Icc (-(1 / 2)) (1 / 2) ×ℂ Icc 0 (1 / 2) ∧
+        1 / 2 ≤ height p} := by
+    intro p hp
+    obtain ⟨hx, hy⟩ := mem_gaussianFloor.mp (mem_gaussianDomain.mp hp).1
+    exact ⟨mem_reProdIm.mpr ⟨abs_le.mp hx, hy⟩, by
+      nlinarith [height_pos p, one_half_le_height_sq_of_mem_gaussianDomain hp]⟩
+  refine lt_of_le_of_lt (measure_mono hsub) ?_
+  rw [volume_setOf_fst_mem_reProdIm_and_le_height (by norm_num)]
+  finiteness
 
 /-! ### The stabilizer of `∞` -/
 

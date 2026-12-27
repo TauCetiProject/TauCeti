@@ -534,7 +534,7 @@ private theorem norm_iteratedFDeriv_cube_boundary_le {x₀ : Fin 4 → ℝ} {r C
   rw [hrep]
   refine norm_smul_boxBoundarySum_cube_le hr m _ fun i {c} hc' u hu ↦ ?_
   have hsep : r ≤ ‖dq (i.insertNth c u) - dq x₀‖ :=
-    le_norm_dq_insertNth_sub x₀ hr.le i hc' u
+    le_norm_dq_insertNth_sub x₀ i hc' u
   have hne : dq (i.insertNth c u) ≠ dq x₀ := sub_ne_zero.1 (norm_pos_iff.1 (hr.trans_le hsep))
   exact (hH i _ hne).trans
     (mul_le_mul (hK hsep) (hM i hc' u hu) (norm_nonneg _) (by positivity))
@@ -607,9 +607,9 @@ theorem exists_leftFueter_iteratedFDeriv_ball_bound (m : ℕ) :
   have hr : 0 < r := half_pos hR
   have h2r : 2 * r = R := by ring
   have hclosed_sub : dq '' Icc (fun j ↦ x₀ j - r) (fun j ↦ x₀ j + r) ⊆ closedBall q₀ R :=
-    (dq_image_Icc_subset_closedBall x₀ hr.le).trans (by rw [hqx₀, h2r])
+    (dq_image_Icc_subset_closedBall x₀ r).trans (by rw [hqx₀, h2r])
   have hopen_sub : dq '' pi univ (fun j ↦ Ioo (x₀ j - r) (x₀ j + r)) ⊆ ball q₀ R :=
-    (dq_image_pi_Ioo_subset_ball x₀ hr).trans (by rw [hqx₀, h2r])
+    (dq_image_pi_Ioo_subset_ball x₀ r).trans (by rw [hqx₀, h2r])
   have hbd : ∀ (i : Fin 4) {c : ℝ}, (c = x₀ i - r ∨ c = x₀ i + r) →
       ∀ u ∈ Icc (fun k ↦ x₀ (i.succAbove k) - r) (fun k ↦ x₀ (i.succAbove k) + r),
         ‖f (dq (i.insertNth c u))‖ ≤ M := by

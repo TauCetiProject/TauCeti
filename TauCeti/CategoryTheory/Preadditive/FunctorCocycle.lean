@@ -34,6 +34,8 @@ a functor `D.extensionFunctor : C ⥤ 𝒜` fitting into a short complex `D.exte
   `TauCeti.FunctorCocycle.whiskerLeft`,
   `TauCeti.FunctorCocycle.whiskerLeft_component`: 1-cocycles between functors, vanishing
   on identities, and restriction along `φ : C' ⥤ C`.
+* `TauCeti.FunctorCocycle.whiskerRight`, `TauCeti.FunctorCocycle.whiskerRight_component`: the
+  1-cocycle `f ↦ L(D(f))` obtained by pushing along an additive functor `L : 𝒜 ⥤ ℬ`.
 * `TauCeti.FunctorCocycle.precomp`, `TauCeti.FunctorCocycle.precomp_component`: the 1-cocycle
   `f ↦ α_c ≫ D(f)` pulled back along a natural transformation `α : F' ⟶ F`.
 * `TauCeti.FunctorCocycle.extensionFunctor`, `TauCeti.FunctorCocycle.extensionInl`,
@@ -105,6 +107,19 @@ def whiskerLeft {C' : Type u₃} [Category.{v₃} C'] (φ : C' ⥤ C) :
 theorem whiskerLeft_component {C' : Type u₃} [Category.{v₃} C'] (φ : C' ⥤ C)
     {c d : C'} (f : c ⟶ d) : (D.whiskerLeft φ).component f = D.component (φ.map f) := by
   simp [whiskerLeft]
+
+/-- Pushing a 1-cocycle along an additive functor `L : 𝒜 ⥤ ℬ`. -/
+def whiskerRight {ℬ : Type u₃} [Category.{v₃} ℬ] [Preadditive ℬ] (L : 𝒜 ⥤ ℬ) [L.Additive] :
+    FunctorCocycle (F ⋙ L) (G ⋙ L) where
+  component f := L.map (D.component f)
+  cocycle_comp f g := by simp [D.cocycle_comp]
+
+/-- The component of `D.whiskerRight L` at `f` is `L.map (D.component f)`. -/
+@[simp]
+theorem whiskerRight_component {ℬ : Type u₃} [Category.{v₃} ℬ] [Preadditive ℬ] (L : 𝒜 ⥤ ℬ)
+    [L.Additive] {c d : C} (f : c ⟶ d) :
+    (D.whiskerRight L).component f = L.map (D.component f) :=
+  (rfl)
 
 /-- The 1-cocycle `f ↦ α_c ≫ D(f)` from `F'` to `G`, for a natural transformation `α : F' ⟶ F`. -/
 def precomp {F' : C ⥤ 𝒜} (α : F' ⟶ F) : FunctorCocycle F' G where

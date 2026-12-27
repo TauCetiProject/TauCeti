@@ -183,6 +183,26 @@ lemma pullback_map_hom {Y : Scheme.{u}} (f : X ⟶ Y) {E F : QuasicoherentSheaf 
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {X} in
+/-- Naturality of transports to the pullback of quasicoherent sheaves. Let `ψ : A ⟶ B` be a
+morphism of `𝒪_X`-modules which, along identifications `A = f^* E` and `B = f^* F`, is the
+pullback of modules of `φ : E ⟶ F`. Then `ψ` followed by the transport of `B` to the underlying
+sheaf of `(pullback f).obj F` is the transport of `A` followed by `(pullback f).map φ`. This is
+the naturality square of comparisons, built from `eqToIso`, between a pullback functor on a full
+subcategory of modules and `pullback f`. -/
+theorem comp_eqToHom_eq_eqToHom_comp_pullback_map_hom {Y : Scheme.{u}} (f : X ⟶ Y)
+    {E F : QuasicoherentSheaf Y} (φ : E ⟶ F) {A B : X.Modules}
+    (hA : A = (Scheme.Modules.pullback f).obj E.obj)
+    (hB : B = (Scheme.Modules.pullback f).obj F.obj) (ψ : A ⟶ B)
+    (hψ : ψ = eqToHom hA ≫ (Scheme.Modules.pullback f).map φ.hom ≫ eqToHom hB.symm) :
+    ψ ≫ eqToHom (hB.trans (pullback_obj_obj f F).symm) =
+      eqToHom (hA.trans (pullback_obj_obj f E).symm) ≫ ((pullback f).map φ).hom := by
+  subst hψ hA hB
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  -- `pullback f` is the lift of module pullback, so on underlying morphisms it is module
+  -- pullback by definition.
+  rfl
+
+variable {X} in
 /-- Pullback of quasicoherent sheaves commutes with the inclusion into all modules. This is
 Mathlib's `ObjectProperty.liftCompιIso` for the lift defining `pullback f`; its components are
 identities (`pullbackCompιIso_hom_app`). -/

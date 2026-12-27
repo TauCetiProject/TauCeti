@@ -23,6 +23,9 @@ frame is derivable.
 
 ## Main statements
 
+* `TauCeti.Modal.canonicalRel_iff_forall_box_mem_iff`: when the canonical relation is an
+  equivalence relation, two canonical worlds are related exactly when they contain the same boxed
+  formulas.
 * `TauCeti.Modal.sat_canonical_iff`: the truth lemma.
 * `TauCeti.Modal.box_iterate_mem_iff_forall_relPow_canonicalRel` and
   `TauCeti.Modal.dia_iterate_mem_iff_exists_relPow_canonicalRel`: `□ⁿφ` and `◇ⁿφ` belong to a
@@ -30,6 +33,8 @@ frame is derivable.
 * `TauCeti.Modal.relPow_canonicalRel_iff` and
   `TauCeti.Modal.relPow_canonicalRel_iff_forall_dia_iterate_mem`: `n`-step canonical accessibility
   in terms of `□ⁿ` and of `◇ⁿ`.
+* `TauCeti.Modal.proves_iff_forall_canonicalWorld_mem`: the theorems are the formulas that belong
+  to every canonical world.
 * `TauCeti.Modal.derives_of_entails`: completeness with respect to any class of frames that
   contains the canonical frame.
 
@@ -82,6 +87,15 @@ theorem dia_mem_iff_exists_canonicalRel :
   rw [dia_def, Γ.property.neg_mem_iff, box_mem_iff_forall_canonicalRel]
   rw [not_forall]
   exact exists_congr fun Δ => by rw [Classical.not_imp, Δ.property.neg_mem_iff, not_not]
+
+/-- When the canonical relation is an equivalence relation, as in S5, two canonical worlds are
+related exactly when they contain the same boxed formulas. -/
+theorem canonicalRel_iff_forall_box_mem_iff (he : Equivalence (canonicalRel Ax)) :
+    canonicalRel Ax Γ Δ ↔ ∀ φ, box φ ∈ Γ.val ↔ box φ ∈ Δ.val := by
+  refine ⟨fun h φ => ?_, fun h => canonicalRel_iff.mpr fun φ hφ =>
+    canonicalRel_iff.mp (he.refl Δ) φ ((h φ).mp hφ)⟩
+  simp only [box_mem_iff_forall_canonicalRel]
+  exact ⟨fun hΓ Θ hΔΘ => hΓ Θ (he.trans h hΔΘ), fun hΔ Θ hΓΘ => hΔ Θ (he.trans (he.symm h) hΓΘ)⟩
 
 /-- **Truth lemma**. Truth at a canonical world coincides with membership.
 The higher priority lets this rule apply before `sat_box` and `sat_imp` expand satisfaction. -/
@@ -156,6 +170,12 @@ theorem derives_of_entails {Γ : Set (Formula α)} {C : (X : Type u) → (X → 
   refine derives_iff_forall_isMaxConsistent.mpr fun Δ hΓ hΔ => ?_
   exact (sat_canonical_iff Ax ⟨Δ, hΔ⟩ φ).mp (entails_iff.mp h _ _ hC (canonicalVal Ax) ⟨Δ, hΔ⟩
     fun ψ hψ => (sat_canonical_iff Ax _ ψ).mpr (hΓ hψ))
+
+/-- A formula is a theorem exactly when it belongs to every world of the canonical model. -/
+theorem proves_iff_forall_canonicalWorld_mem :
+    Proves Ax φ ↔ ∀ Γ : CanonicalWorld Ax, φ ∈ Γ.val := by
+  rw [← derives_empty_iff, derives_iff_forall_isMaxConsistent]
+  exact ⟨fun h Γ => h Γ.val (Set.empty_subset _) Γ.property, fun h Δ _ hΔ => h ⟨Δ, hΔ⟩⟩
 
 /-- The canonical model has no worlds exactly when the extra axioms prove falsity. -/
 theorem isEmpty_canonicalWorld_iff : IsEmpty (CanonicalWorld Ax) ↔ Proves Ax bot := by

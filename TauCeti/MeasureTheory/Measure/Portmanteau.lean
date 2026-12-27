@@ -50,11 +50,16 @@ convergence of the integrals of bounded continuous functions.
   continuous function `f` against a finite measure, as a lower Lebesgue integral of `f + ‖f‖`.
 * `MeasureTheory.Measure.exists_forall_null_frontier_thickening` — for countably many sets, some
   radius in any nonempty open interval gives thickenings whose boundaries are all null.
+* `MeasureTheory.Measure.tendsto_measure_compl_biUnion_lt_eball` — a finite measure carried by the
+  closure of the range of a sequence is exhausted by the balls of a fixed radius about its terms.
 * `MeasureTheory.Measure.exists_partition_null_frontier_small_last` — a finite measure on a
   separable pseudometric space admits a finite measurable partition into null-boundary sets, all but
   the last lying in balls of a prescribed radius and the last having arbitrarily small measure.
 * `MeasureTheory.Measure.tendsto_measure_nndist_ge_atTop` — the mass of the region at distance at
   least `n` from a basepoint tends to `0` for a finite measure.
+* `MeasureTheory.ProbabilityMeasure.exists_eventually_measure_isClosed_le_of_tendsto` — if the
+  masses under the limit law of a family of closed sets tend to `0`, then for every `ε > 0` one of
+  these sets eventually has mass at most `ε` along a weakly convergent family.
 * `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto` — along a weakly
   convergent family of probability measures, the mass outside some ball about a basepoint is
   eventually at most any prescribed `ε > 0`.
@@ -106,23 +111,32 @@ theorem exists_forall_null_frontier_thickening (μ : Measure Ω) [SFinite μ] {�
   by_contra hk
   exact hr' (mem_iUnion.2 ⟨k, pos_iff_ne_zero.2 hk⟩)
 
+/-- If almost every point for a finite measure `μ` lies in the closure of the range of a sequence
+`u`, then for every radius `ρ > 0` the complement of the union of the first `N` balls of radius `ρ`
+around the points `u k` has measure tending to `0` as `N → ∞`. -/
+theorem tendsto_measure_compl_biUnion_lt_eball (μ : Measure Ω) [IsFiniteMeasure μ] {u : ℕ → Ω}
+    (hu : ∀ᵐ x ∂μ, x ∈ closure (range u)) {ρ : ℝ≥0∞} (hρ : 0 < ρ) :
+    Tendsto (fun N ↦ μ (⋃ k < N, Metric.eball (u k) ρ)ᶜ) atTop (𝓝 0) := by
+  have hlim := tendsto_measure_iInter_atTop (μ := μ)
+    (s := fun N ↦ (⋃ k < N, Metric.eball (u k) ρ)ᶜ)
+    (fun N ↦ (MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦
+      Metric.isOpen_eball.measurableSet).compl.nullMeasurableSet)
+    (fun M N hMN ↦ compl_subset_compl.2 <| iUnion_mono fun _ ↦
+      iUnion_subset_iUnion_const fun hk ↦ lt_of_lt_of_le hk hMN) ⟨0, measure_ne_top _ _⟩
+  have hnull : μ (⋂ N, (⋃ k < N, Metric.eball (u k) ρ)ᶜ) = 0 := by
+    refine measure_mono_null (t := (closure (range u))ᶜ) (fun x hx hxu ↦ ?_) hu
+    obtain ⟨_, ⟨k, rfl⟩, hk⟩ := EMetric.mem_closure_iff.1 hxu ρ hρ
+    exact mem_iInter.1 hx (k + 1) (mem_iUnion₂.2 ⟨k, k.lt_succ_self, hk⟩)
+  simpa only [Function.comp_def, hnull] using hlim
+
 /-- For a dense sequence `u` and a radius `ρ > 0`, the complement of the union of the first `N`
 balls of radius `ρ` around the points `u k` has measure tending to `0` as `N → ∞`. -/
 theorem tendsto_measure_compl_biUnion_lt_ball {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ] {u : ℕ → X} (hu : DenseRange u)
     {ρ : ℝ} (hρ0 : 0 < ρ) :
     Tendsto (fun N ↦ μ (⋃ k < N, Metric.ball (u k) ρ)ᶜ) atTop (𝓝 0) := by
-  have hlim := tendsto_measure_iInter_atTop (μ := μ) (s := fun N ↦ (⋃ k < N, Metric.ball (u k) ρ)ᶜ)
-    (fun N ↦ (MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦
-      measurableSet_ball).compl.nullMeasurableSet)
-    (fun M N hMN ↦ compl_subset_compl.2 <| iUnion_mono fun _ ↦
-      iUnion_subset_iUnion_const fun hk ↦ lt_of_lt_of_le hk hMN) ⟨0, measure_ne_top _ _⟩
-  have hempty : ⋂ N, (⋃ k < N, Metric.ball (u k) ρ)ᶜ = ∅ := by
-    rw [← compl_iUnion, compl_empty_iff, eq_univ_iff_forall]
-    intro x
-    obtain ⟨k, hk⟩ := (Metric.denseRange_iff.1 hu) x ρ hρ0
-    exact mem_iUnion.2 ⟨k + 1, mem_iUnion₂.2 ⟨k, Nat.lt_succ_self k, Metric.mem_ball.2 hk⟩⟩
-  simpa only [Function.comp_def, hempty, measure_empty] using hlim
+  simpa only [Metric.eball_ofReal] using
+    tendsto_measure_compl_biUnion_lt_eball μ (.of_forall hu) (ENNReal.ofReal_pos.2 hρ0)
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [TopologicalSpace.SeparableSpace X]
@@ -394,6 +408,20 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory.ProbabilityMeasure
 
+/-- **Closed sets of small mass for a weakly convergent family.** Let `F k` be closed sets whose
+masses under the limit law tend to `0` along a nontrivial filter. Along a weakly convergent family
+of probability measures, for every `ε > 0` there is `k` such that eventually the mass of `F k` is at
+most `ε`. -/
+theorem exists_eventually_measure_isClosed_le_of_tendsto {X : Type*} [TopologicalSpace X]
+    [HasOuterApproxClosed X] [MeasurableSpace X] [OpensMeasurableSpace X] {γ κ : Type*}
+    {L : Filter γ} {m : Filter κ} [m.NeBot] {μs : γ → ProbabilityMeasure X}
+    {μ : ProbabilityMeasure X} (h : Tendsto μs L (𝓝 μ)) {F : κ → Set X} (hF : ∀ k, IsClosed (F k))
+    (hμ : Tendsto (fun k ↦ (μ : Measure X) (F k)) m (𝓝 0)) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ k, ∀ᶠ i in L, (μs i : Measure X) (F k) ≤ ε := by
+  obtain ⟨k, hk⟩ := (hμ.eventually_lt_const hε).exists
+  exact ⟨k, (eventually_lt_of_limsup_lt
+    ((limsup_measure_closed_le_of_tendsto h (hF k)).trans_lt hk)).mono fun _ hi ↦ hi.le⟩
+
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {γ : Type*} {L : Filter γ} {μs : γ → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
 
@@ -403,14 +431,10 @@ outside the ball of radius `R` about a basepoint is at most `ε`. -/
 theorem exists_measure_nndist_ge_le_of_tendsto (h : Tendsto μs L (𝓝 μ)) (x : X) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ R : ℝ≥0, ∀ᶠ i in L, (μs i : Measure X) {y | R ≤ nnDist x y} ≤ ε := by
-  have hS (r : ℝ≥0) : IsClosed {y | r ≤ nnDist x y} :=
-    isClosed_le continuous_const (continuous_const.nnDist continuous_id)
-  obtain ⟨n, hn⟩ := ((Measure.tendsto_measure_nndist_ge_atTop (μ : Measure X) x).eventually
-    (gt_mem_nhds hε)).exists
-  refine ⟨n, ?_⟩
-  have hlt := lt_of_le_of_lt
-    (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h (hS n)) hn
-  filter_upwards [Filter.eventually_lt_of_limsup_lt hlt] with i hi using hi.le
+  obtain ⟨n, hn⟩ := exists_eventually_measure_isClosed_le_of_tendsto h
+    (fun n : ℕ ↦ isClosed_le continuous_const (continuous_const.nnDist continuous_id))
+    (Measure.tendsto_measure_nndist_ge_atTop (μ : Measure X) x) hε
+  exact ⟨n, hn⟩
 
 /-- Smooth compactly supported test functions determine weak convergence of probability measures
 on a finite-dimensional real normed space. -/

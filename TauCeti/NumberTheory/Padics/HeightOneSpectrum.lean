@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.Basic
@@ -43,6 +44,8 @@ along `Rat.IsIntegralClosure.intEquiv R`).
   valuation `exp (-1)` at `v` and `1` at every other height-one prime.
 * `Rat.HeightOneSpectrum.exp_neg_one_le_valuation_intCast`: a squarefree integer has valuation at
   least `exp (-1)` at every height-one prime of any Dedekind domain with fraction field `ℚ`.
+* `Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat`: the valuation of a nonzero rational
+  number `x` at `v` is `exp (-v_p(x))`.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_padicValRat_eq_zero`: a nonzero rational number is
   a unit at `v` exactly when its `p`-adic valuation vanishes.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_not_dvd`: a rational number is a unit at `v` exactly
@@ -165,6 +168,15 @@ theorem exp_neg_one_le_valuation_intCast (v : HeightOneSpectrum R) {n : ℤ}
     (v.valuation_surjective ℚ) (fun r ↦ by simpa using (v.valuation ℚ).map_intCast_le_one r)
   rw [← hu, ← map_intCast (algebraMap ℤ ℚ), u.valuation_of_algebraMap, Int.cast_id]
   exact u.exp_neg_one_le_intValuation_of_squarefree hn
+
+/-- The valuation of a nonzero rational number `x` at a height-one prime `v` of a ring of integers
+of `ℚ` is `exp (-v_p(x))`, for `p` the rational prime corresponding to `v`. -/
+theorem valuation_eq_exp_neg_padicValRat (v : HeightOneSpectrum R) {x : ℚ} (hx : x ≠ 0) :
+    v.valuation ℚ x = WithZero.exp (-padicValRat (natGenerator v) x) := by
+  have : Fact (primesEquiv v : ℕ).Prime := ⟨(primesEquiv v).property⟩
+  rw [Valuation.eq_of_isEquiv_of_surjective (v.valuation_surjective ℚ)
+    (Rat.surjective_padicValuation _) (valuation_equiv_padicValuation v),
+    Rat.padicValuation_of_ne_zero hx, coe_primesEquiv]
 
 /-- A nonzero rational number is a unit at the height-one prime `v` exactly when its `p`-adic
 valuation vanishes, for `p` the rational prime corresponding to `v`. -/

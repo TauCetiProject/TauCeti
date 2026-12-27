@@ -28,12 +28,14 @@ equality, by Pythagoras, when `e` is a unit vector.
 ## Main results
 
 * `TauCeti.norm_inner_sub_one_le`: `‖⟪ξ, x⟫ - 1‖ ≤ ‖x - ξ‖` for a unit vector `ξ`.
+* `TauCeti.inner_sub_inner_smul_self_eq_zero`: `⟪ξ, x - ⟪ξ, x⟫ ξ⟫ = 0` for a unit vector `ξ`.
 * `TauCeti.one_sub_inner_ne_zero`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`.
 * `TauCeti.one_sub_inner_ne_zero_of_ne`: `1 - ⟪b, w⟫ ≠ 0` for distinct vectors `b`, `w` of the
   closed unit ball.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
+* `TauCeti.abs_real_inner_inv_norm_smul_le`: `|⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
@@ -53,6 +55,11 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem norm_inner_sub_one_le {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) : ‖⟪ξ, x⟫_𝕜 - 1‖ ≤ ‖x - ξ‖ := by
   rw [← inner_self_eq_one_of_norm_eq_one hξ, ← inner_sub_right]
   simpa [hξ] using norm_inner_le_norm (𝕜 := 𝕜) ξ (x - ξ)
+
+/-- For a unit vector `ξ`, the remainder `x - ⟪ξ, x⟫ ξ` of `x` is orthogonal to `ξ`. -/
+theorem inner_sub_inner_smul_self_eq_zero {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) :
+    ⟪ξ, x - ⟪ξ, x⟫_𝕜 • ξ⟫_𝕜 = 0 := by
+  rw [inner_sub_right, inner_smul_right, inner_self_eq_one_of_norm_eq_one hξ, mul_one, sub_self]
 
 variable (𝕜) in
 /-- The coefficient of a point of the open unit ball against a vector of the closed unit ball is
@@ -101,6 +108,12 @@ for `x = 0`. -/
 @[simp]
 theorem real_inner_inv_norm_smul_self (x : F) : ⟪‖x‖⁻¹ • x, x⟫_ℝ = ‖x‖ := by
   simp [real_inner_smul_left, pow_two, ← mul_assoc]
+
+/-- The component of `y` along the direction `‖x‖⁻¹ • x` is at most `‖y‖` in absolute value. For
+`x = 0` it is `0`. -/
+theorem abs_real_inner_inv_norm_smul_le (x y : F) : |⟪‖x‖⁻¹ • x, y⟫_ℝ| ≤ ‖y‖ :=
+  (abs_real_inner_le_norm _ _).trans <| mul_le_of_le_one_left (norm_nonneg y) <|
+    mem_closedBall_zero_iff.1 (inv_norm_smul_mem_unitClosedBall x)
 
 /-- **The norm as a supremum of coefficients.** In a real inner product space, `‖x‖` is the
 supremum of `⟪f, x⟫` over the closed unit ball, attained at `‖x‖⁻¹ • x`. -/

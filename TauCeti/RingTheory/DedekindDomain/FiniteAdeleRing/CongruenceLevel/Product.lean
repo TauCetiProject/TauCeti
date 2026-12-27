@@ -215,12 +215,10 @@ theorem ofAdicCompletionGL_mem_mixedLevel_iff {n : HeightOneSpectrum R →₀ �
     {g : GL (Fin 2) (v.adicCompletion K)} :
     ofAdicCompletionGL K v g ∈ mixedLevel K n T ↔
       g ∈ localLevel0 K v (n v) ∧ (v ∈ T → g ∈ localLevel1 K v (n v)) := by
-  rw [mem_mixedLevel_iff]
-  refine ⟨fun h ↦ by simpa using h v, fun h u ↦ ?_⟩
-  obtain rfl | hu := eq_or_ne u v
-  · simpa using h
-  · simp only [map_proj_ofAdicCompletionGL_of_ne hu]
-    exact ⟨one_mem _, fun _ ↦ one_mem _⟩
+  rw [← Subgroup.mem_comap, mixedLevel, comap_ofAdicCompletionGL_iInf]
+  split_ifs with hv
+  · simpa [hv] using fun h ↦ localLevel1_le_localLevel0 K v _ h
+  · simp [hv]
 
 /-- **A mixed level contains the component at `v` of each of its elements, placed at `v`**: for
 `g` in the mixed level, the matrix with component `g_v` at `v` and `1` elsewhere is in it too. -/

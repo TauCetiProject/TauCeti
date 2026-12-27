@@ -37,10 +37,7 @@ beyond the contribution of the narrow class kernel. -/
 theorem square_relIndex_totallyPositiveIntegerUnits :
     (Subgroup.square (𝓞 K)ˣ).relIndex totallyPositiveIntegerUnits =
       Nat.card (toClassGroup (K := K)).ker * 2 ^ nrComplexPlaces K := by
-  have hle : Subgroup.square (𝓞 K)ˣ ≤ totallyPositiveIntegerUnits := by
-    intro u hu
-    obtain ⟨v, rfl⟩ := Subgroup.mem_square.mp hu
-    simpa only [sq] using sq_mem_totallyPositiveIntegerUnits v
+  have hle := NumberField.square_le_totallyPositiveIntegerUnits (K := K)
   have h := card_rayClassGroup_narrowModulus_mul_index (K := K)
   rw [Nat.card_congr (narrowEquivNarrowClassGroup (K := K)).toEquiv,
     card_eq_card_classGroup_mul_card_ker, mul_assoc] at h
