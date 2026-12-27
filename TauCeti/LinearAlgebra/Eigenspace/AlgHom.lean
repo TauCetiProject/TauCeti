@@ -41,10 +41,19 @@ the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ
 * `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector with nonzero eigenvalue
   is integral over a subring that lies in the sum of the generalized eigenspaces for the scalars in
   a set `S`, then a positive power of its eigenvalue lies in `S`.
+* `AlgHom.mulUnitEigenspaceEquiv`: if the endomorphism scales a unit `u` by a unit scalar `a`,
+  then multiplication by `u` identifies the `c`-eigenspace with the `a * c`-eigenspace.
+* `AlgHom.zpowEigenspaceEquiv`: if it scales a unit `v` by `π' / π`, then multiplication by `v ^ d`
+  identifies the `π ^ d`-eigenspace with the `π' ^ d`-eigenspace for every integer `d`.
 * `IsIntegral.isNilpotent_of_mul_eq_smul_mul`: an integral element `u` with `x * u = c • (u * x)`,
   for a unit `x` and a scalar `c` that is not a root of unity, is nilpotent.
 * `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
 * `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
+  Astérisque 406, §6.1.
 -/
 
 public section
@@ -188,6 +197,92 @@ instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
   mul_mem m n x y hx hy := by
     rw [mem_powEigenspace_iff] at hx hy ⊢
     rw [map_mul, hx, hy, smul_mul_smul_comm, pow_add]
+
+/-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u⁻¹`
+by `a⁻¹`. -/
+theorem map_units_inv_eq_smul (f : A →ₐ[R] A) {a : Rˣ} {u : Aˣ} (h : f u = (a : R) • (u : A)) :
+    f ↑u⁻¹ = (↑a⁻¹ : R) • (↑u⁻¹ : A) := by
+  have hmul : (Units.map (f : A →* A) u : A) * ((↑a⁻¹ : R) • (↑u⁻¹ : A)) = 1 := by
+    simp [h, smul_smul]
+  exact Units.inv_eq_of_mul_eq_one_right hmul
+
+/-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u ^ d`
+by `a ^ d` for every integer `d`. -/
+theorem map_units_zpow_eq_smul (f : A →ₐ[R] A) {a : Rˣ} {u : Aˣ} (h : f u = (a : R) • (u : A))
+    (d : ℤ) : f ↑(u ^ d) = (↑(a ^ d) : R) • (↑(u ^ d) : A) := by
+  have hu : Units.map (f : A →* A) u = Units.map (algebraMap R A : R →* A) a * u :=
+    Units.ext (by simp [h, Algebra.smul_def])
+  have hc : Commute (Units.map (algebraMap R A : R →* A) a) u :=
+    Units.ext (Algebra.commutes (a : R) (u : A))
+  have hd := congrArg (fun w : Aˣ => w ^ d) hu
+  rw [hc.mul_zpow, ← map_zpow, ← map_zpow] at hd
+  rw [Algebra.smul_def]
+  exact congrArg Units.val hd
+
+/-- If the algebra endomorphism `f` scales the unit `u` by the unit scalar `a`, then
+multiplication by `u` is a linear equivalence from the `c`-eigenspace of `f` to its
+`a * c`-eigenspace. -/
+def mulUnitEigenspaceEquiv (f : A →ₐ[R] A) {a : Rˣ} {u : Aˣ} (h : f u = (a : R) • (u : A))
+    (c : R) :
+    Module.End.eigenspace f.toLinearMap c ≃ₗ[R]
+      Module.End.eigenspace f.toLinearMap ((a : R) * c) where
+  toFun x := ⟨u * x, by
+    have hx := Module.End.mem_eigenspace_iff.mp x.property
+    rw [AlgHom.toLinearMap_apply] at hx
+    rw [Module.End.mem_eigenspace_iff, AlgHom.toLinearMap_apply, map_mul, h, hx,
+      smul_mul_smul_comm]⟩
+  invFun y := ⟨↑u⁻¹ * y, by
+    have hy := Module.End.mem_eigenspace_iff.mp y.property
+    rw [AlgHom.toLinearMap_apply] at hy
+    rw [Module.End.mem_eigenspace_iff, AlgHom.toLinearMap_apply, map_mul,
+      map_units_inv_eq_smul f h, hy, smul_mul_smul_comm, Units.inv_mul_cancel_left]⟩
+  map_add' x y := Subtype.ext (mul_add _ _ _)
+  map_smul' t x := Subtype.ext (mul_smul_comm _ _ _)
+  left_inv x := Subtype.ext (Units.inv_mul_cancel_left _ _)
+  right_inv y := Subtype.ext (Units.mul_inv_cancel_left _ _)
+
+/-- `mulUnitEigenspaceEquiv` is multiplication by `u`. -/
+@[simp]
+theorem coe_mulUnitEigenspaceEquiv_apply (f : A →ₐ[R] A) {a : Rˣ} {u : Aˣ}
+    (h : f u = (a : R) • (u : A)) (c : R) (x : Module.End.eigenspace f.toLinearMap c) :
+    (mulUnitEigenspaceEquiv f h c x : A) = u * x :=
+  (rfl)
+
+/-- The inverse of `mulUnitEigenspaceEquiv` is multiplication by `u⁻¹`. -/
+@[simp]
+theorem coe_mulUnitEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {a : Rˣ} {u : Aˣ}
+    (h : f u = (a : R) • (u : A)) (c : R)
+    (y : Module.End.eigenspace f.toLinearMap ((a : R) * c)) :
+    ((mulUnitEigenspaceEquiv f h c).symm y : A) = ↑u⁻¹ * y :=
+  (rfl)
+
+/-- Change of the scalar `π` in the eigenspaces of an algebra endomorphism `f`: if `f` scales the
+unit `v` by `π' / π`, then multiplication by `v ^ d` is a linear equivalence from the
+`π ^ d`-eigenspace of `f` to its `π' ^ d`-eigenspace, for every integer `d`. -/
+def zpowEigenspaceEquiv (f : A →ₐ[R] A) {π π' : Rˣ} {v : Aˣ}
+    (h : f v = (↑(π' / π) : R) • (v : A)) (d : ℤ) :
+    Module.End.eigenspace f.toLinearMap (↑(π ^ d) : R) ≃ₗ[R]
+      Module.End.eigenspace f.toLinearMap (↑(π' ^ d) : R) :=
+  (mulUnitEigenspaceEquiv f (map_units_zpow_eq_smul f h d) _).trans
+    (LinearEquiv.ofEq _ _ (by rw [← Units.val_mul, ← mul_zpow, div_mul_cancel]))
+
+/-- `zpowEigenspaceEquiv` in degree `d` is multiplication by `v ^ d`. -/
+@[simp]
+theorem coe_zpowEigenspaceEquiv_apply (f : A →ₐ[R] A) {π π' : Rˣ} {v : Aˣ}
+    (h : f v = (↑(π' / π) : R) • (v : A)) (d : ℤ)
+    (x : Module.End.eigenspace f.toLinearMap (↑(π ^ d) : R)) :
+    (zpowEigenspaceEquiv f h d x : A) = ↑(v ^ d) * x := by
+  rw [zpowEigenspaceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_mulUnitEigenspaceEquiv_apply]
+
+/-- The inverse of `zpowEigenspaceEquiv` in degree `d` is multiplication by `(v ^ d)⁻¹`. -/
+@[simp]
+theorem coe_zpowEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {π π' : Rˣ} {v : Aˣ}
+    (h : f v = (↑(π' / π) : R) • (v : A)) (d : ℤ)
+    (y : Module.End.eigenspace f.toLinearMap (↑(π' ^ d) : R)) :
+    ((zpowEigenspaceEquiv f h d).symm y : A) = ↑(v ^ d)⁻¹ * y := by
+  rw [zpowEigenspaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    coe_mulUnitEigenspaceEquiv_symm_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 end AlgHom
 
