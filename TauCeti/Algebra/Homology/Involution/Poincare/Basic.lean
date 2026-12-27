@@ -317,6 +317,16 @@ theorem isPoincare_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 →
     have : Subsingleton (J.FormDual (K.X q)) := .of_zeroHomClass
     exact Function.bijective_of_subsingleton' _
 
+/-- Transport of symmetric structures along a composite is the composite of the transports. -/
+theorem homologyMap_formDualComplexMap_comp {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
+    (φ : C ⟶ C') (ψ : C' ⟶ C'')
+    (q : (J.symmetricPairingComplex (J.formDualComplex C)).homology n) :
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =
+      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom q) := by
+  rw [formDualComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
+    AddCommGrpCat.comp_apply]
+
 /-! ### Symmetric Poincaré complexes -/
 
 variable (J) in
@@ -439,6 +449,18 @@ theorem homologyMap_orthogonalSum_form (ψ : K ⟶ J.formDualComplex (X.complex 
     homologyMap_comp, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add]
   -- The argument on the right is the definition of `(X.orthogonalSum Y).form`.
   rfl
+
+/-- The transport of the symmetric structure of an orthogonal sum along `ψ` is the sum of the
+transports of the two structures along the components of `ψ`. -/
+theorem homologyMap_formDualComplexMap_orthogonalSum_form
+    {C : ChainComplex (ModuleCat.{v} R) ℤ} (ψ : X.complex ⊞ Y.complex ⟶ C) :
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        (X.orthogonalSum Y).form =
+      (homologyMap (J.symmetricPairingComplexMap
+          (J.formDualComplexMap (biprod.inl ≫ ψ))) n).hom X.form +
+        (homologyMap (J.symmetricPairingComplexMap
+          (J.formDualComplexMap (biprod.inr ≫ ψ))) n).hom Y.form := by
+  rw [homologyMap_orthogonalSum_form, formDualComplexMap_comp, formDualComplexMap_comp]
 
 /-- The pullback of the pairing underlying the symmetric structure of an orthogonal sum along `φ`
 and `ψ` is the sum of the pullbacks of the two pairings along the components of `φ` and `ψ`. -/

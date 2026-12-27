@@ -26,8 +26,10 @@ structure to the other have the same class.
 
 The symmetric structures are pairings on the dual `DC` of a complex `C`, with values in `DDC`, so
 the definitions make sense for every `J`. If the bidual map `P ⟶ DDP` is an isomorphism for every
-finitely generated projective module `P`, these are the symmetric structures on `C` itself, and the
-groups are the short symmetric L-groups of the references.
+finitely generated projective module `P`, these are the symmetric structures on `C` itself, as in
+the references. There, `X` and `Y` have the same class if `X ⊕ (-Y)` is a boundary. This implies
+equality in the quotient defined here; the converse needs the gluing of pairs and is not proved in
+this file.
 
 The group is universal among additive invariants that vanish on boundaries
 (`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.lift`). Invariance under isometry need not be
@@ -93,16 +95,6 @@ theorem isIsometric_iff : IsIsometric X Y ↔ ∃ e : X.complex ≅ Y.complex,
       Y.form :=
   Iff.rfl
 
-/-- Transport of symmetric structures along a composite is the composite of the transports. -/
-private lemma homologyMap_formDualComplexMap_comp {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
-    (φ : C ⟶ C') (ψ : C' ⟶ C'')
-    (q : (J.symmetricPairingComplex (J.formDualComplex C)).homology (n : ℤ)) :
-    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =
-      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
-        ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom q) := by
-  rw [formDualComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
-    AddCommGrpCat.comp_apply]
-
 /-- Isometry is reflexive. -/
 @[refl]
 theorem IsIsometric.refl (X : J.SymmetricPoincareComplex n) : IsIsometric X X :=
@@ -127,18 +119,6 @@ theorem isIsometric_neg_iff : IsIsometric (-X) (-Y) ↔ IsIsometric X Y := by
   simp only [isIsometric_iff, neg_form, map_neg, neg_inj]
   -- Negation does not change the underlying complexes.
   rfl
-
-/-- The transport of the symmetric structure of an orthogonal sum along `ψ` is the sum of the
-transports of the two structures along the components of `ψ`. -/
-private lemma homologyMap_formDualComplexMap_orthogonalSum_form (X Y : J.SymmetricPoincareComplex n)
-    {C : ChainComplex (ModuleCat.{v} R) ℤ} (ψ : X.complex ⊞ Y.complex ⟶ C) :
-    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
-        (X.orthogonalSum Y).form =
-      (homologyMap (J.symmetricPairingComplexMap
-          (J.formDualComplexMap (biprod.inl ≫ ψ))) n).hom X.form +
-        (homologyMap (J.symmetricPairingComplexMap
-          (J.formDualComplexMap (biprod.inr ≫ ψ))) n).hom Y.form := by
-  rw [homologyMap_orthogonalSum_form, formDualComplexMap_comp, formDualComplexMap_comp]
 
 /-- Orthogonal sums preserve isometry. -/
 theorem IsIsometric.orthogonalSum (h : IsIsometric X X') (h' : IsIsometric Y Y') :
@@ -218,6 +198,23 @@ theorem mk_surjective : Function.Surjective (mk : J.SymmetricPoincareComplex n �
 /-- Two Poincaré complexes have the same isometry class if and only if they are isometric. -/
 theorem mk_eq_mk_iff {X Y : J.SymmetricPoincareComplex n} : mk X = mk Y ↔ IsIsometric X Y :=
   Quotient.eq (r := isometrySetoid J n)
+
+/-- A property of isometry classes holds if it holds for the class of every Poincaré complex. -/
+@[elab_as_elim]
+theorem ind {p : J.IsometryClass n → Prop} (h : ∀ X, p (mk X)) (x : J.IsometryClass n) : p x :=
+  mk_surjective.forall.2 h x
+
+/-- An isometry invariant of symmetric Poincaré complexes, as a function on isometry classes. -/
+def lift {A : Sort*} (f : J.SymmetricPoincareComplex n → A)
+    (hf : ∀ X Y, IsIsometric X Y → f X = f Y) : J.IsometryClass n → A :=
+  Quotient.lift f hf
+
+/-- The function on isometry classes defined by an invariant `f` takes the class of `X` to `f X`. -/
+@[simp]
+theorem lift_mk {A : Sort*} (f : J.SymmetricPoincareComplex n → A)
+    (hf : ∀ X Y, IsIsometric X Y → f X = f Y) (X : J.SymmetricPoincareComplex n) :
+    lift f hf (mk X) = f X :=
+  (rfl)
 
 /-- The zero isometry class is the class of the zero Poincaré complex. -/
 @[no_expose] instance : Zero (J.IsometryClass n) :=
@@ -308,9 +305,10 @@ private lemma exists_add_eq_zero (x : (IsometryClass.boundaries J n).quotientAdd
 variable (J n) in
 /-- The **short symmetric L-group** `L^short_n(R; M)`: the quotient of the commutative monoid of
 isometry classes of `n`-dimensional symmetric Poincaré complexes by the submonoid of boundaries of
-`(n + 1)`-dimensional symmetric Poincaré pairs. The symmetric structures on `C` have values in
-`DDC`, so this is the group of the references if the bidual maps of finitely generated projective
-modules are isomorphisms. -/
+`(n + 1)`-dimensional symmetric Poincaré pairs. The symmetric structures on `C` are pairings on
+`DC` with values in `DDC`; they are Ranicki's if the bidual maps of finitely generated projective
+modules are isomorphisms. That equality in this quotient agrees with his relation, that `X ⊕ (-Y)`
+is a boundary, is not proved here. -/
 def ShortSymmetricLGroup : Type (max u (v + 1)) :=
   (IsometryClass.boundaries J n).quotientAddCon.Quotient
 
@@ -422,7 +420,7 @@ def lift (f : J.SymmetricPoincareComplex n → A)
     (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0) :
     J.ShortSymmetricLGroup n →+ A :=
   let φ : J.IsometryClass n →+ A :=
-    { toFun := Quotient.lift f fun _ _ ⟨e, he⟩ ↦ eq_of_homotopyEquiv f hf hf₀ (.ofIso e) he
+    { toFun := IsometryClass.lift f fun _ _ ⟨e, he⟩ ↦ eq_of_homotopyEquiv f hf hf₀ (.ofIso e) he
       map_zero' := hf₀ 0
       map_add' := IsometryClass.mk_surjective.forall₂.2 hf }
   (IsometryClass.boundaries J n).quotientAddCon.lift φ <|

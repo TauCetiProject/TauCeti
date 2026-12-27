@@ -505,6 +505,7 @@ variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] (c
   [DecidableRel c.Rel] (hc : ∀ j, ∃ i, c.Rel i j)
 
 /-- **The mapping cone functor** from morphisms of complexes to complexes. -/
+-- Exposed so that the `simps` lemmas are definitional.
 @[expose, simps]
 noncomputable def arrowFunctor : Arrow (HomologicalComplex C c) ⥤ HomologicalComplex C c where
   obj φ := homotopyCofiber φ.hom

@@ -377,9 +377,9 @@ def relativeDualityClass (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Rel m n) :
     (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)) m ≫
       J.pairingConeHomologyMap g K' hmn).hom
 
-/-- **The values of the duality class.** The duality class of the class of a cycle `(φ, ψ)`, with `φ`
-of degree `n`, is the class of a cycle with values `(x, y) ↦ φ₀(x₂, g y) - (-1)ⁿ ψ₀(x₁, y)` for
-`x = (x₁, x₂)`. -/
+/-- **The values of the duality class.** The duality class of the class of a cycle `(φ, ψ)`, with
+`φ` of degree `n`, is the class of a cycle with values `(x, y) ↦ φ₀(x₂, g y) - (-1)ⁿ ψ₀(x₁, y)`
+for `x = (x₁, x₂)`. -/
 theorem exists_relativeDualityClass_homologyπ_eq (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Rel m n)
     (z : (J.relativeSymmetricPairingComplex g).cycles m) :
     ∃ w : (J.pairingComplex (homotopyCofiber g) K').cycles n,
@@ -487,8 +487,7 @@ theorem relativeDualityClass_homologyMap (α : Arrow.mk f ⟶ Arrow.mk f₁) {m 
     ← J.pairingConeHomologyMap_naturality _ _ w] at h
   rw [relativeDualityClass, relativeDualityClass, ← AddCommGrpCat.comp_apply,
     ← AddCommGrpCat.comp_apply]
-  -- `J.formDualArrowFunctor.map α.op` is `Arrow.homMk _ _ w` by definition, and
-  -- `J.relativeSymmetricPairingComplex` is the mapping cone in `h`.
+  simp only [formDualArrowFunctor_map, Quiver.Hom.unop_op]
   exact congr(($h).hom η)
 
 end Naturality

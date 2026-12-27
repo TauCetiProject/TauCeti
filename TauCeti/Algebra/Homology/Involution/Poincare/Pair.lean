@@ -210,10 +210,10 @@ theorem isRelativePoincare_relativeOrthogonalSum_iff (hmn : (down ℤ).Rel m n)
   have key := isNonsingularPairing_orthogonalSum_iff (isBinaryBilimitOfPreserves F h.op)
     (isBinaryBilimitOfPreserves G h.op) (J.relativeDualityClass (J.formDualComplexMap f₁) hmn η₁)
       (J.relativeDualityClass (J.formDualComplexMap f₂) hmn η₂)
-  simp only [Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd, BinaryBicone.op_fst,
-    BinaryBicone.op_snd, Arrow.biprodBicone_inl, Arrow.biprodBicone_inr] at key
-  -- By definition, `F` and `G` send a morphism `α.op` to the map of mapping cones induced by
-  -- `J.formDualArrowFunctor.map α.op` and to `J.formDualComplexMap α.right`.
+  simp only [F, G, Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd, Functor.comp_map,
+    Functor.op_map, homotopyCofiber.arrowFunctor_map, formDualComplexFunctor_map] at key
+  simp only [BinaryBicone.op_fst, BinaryBicone.op_snd, Arrow.biprodBicone_inl,
+    Arrow.biprodBicone_inr, Quiver.Hom.unop_op, Arrow.rightFunc_map] at key
   exact key
 
 end Sum

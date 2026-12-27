@@ -254,7 +254,8 @@ instance : J.formDualComplexFunctor.Additive where
 variable (J) in
 /-- Dualizing, as a contravariant **functor on morphisms** of chain complexes: it sends
 `f : K ⟶ L` to `Df : DL ⟶ DK`, and a commutative square to the square of the duals of its sides. -/
-@[expose, simps! obj map_left map_right, implicit_reducible]
+-- Exposed and implicitly reducible for the same reason as `formDualComplexFunctor`.
+@[expose, simps obj map, implicit_reducible]
 def formDualArrowFunctor :
     (Arrow (ChainComplex (ModuleCat.{v} R) ℤ))ᵒᵖ ⥤ Arrow (ChainComplex (ModuleCat.{v} R) ℤ) where
   obj f := Arrow.mk (J.formDualComplexMap f.unop.hom)

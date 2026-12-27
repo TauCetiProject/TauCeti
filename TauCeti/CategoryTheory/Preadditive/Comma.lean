@@ -92,6 +92,7 @@ variable [Preadditive C] {X₁ Y₁ X₂ Y₂ : C} [HasBinaryBiproduct X₁ X₂
 
 /-- The arrow `biprod.map f₁ f₂`, with its inclusions and projections, as a binary bicone on the
 arrows `f₁` and `f₂`. -/
+-- Exposed so that the `simps` lemmas are definitional.
 @[expose, simps]
 noncomputable def biprodBicone : BinaryBicone (Arrow.mk f₁) (Arrow.mk f₂) where
   pt := Arrow.mk (biprod.map f₁ f₂)
