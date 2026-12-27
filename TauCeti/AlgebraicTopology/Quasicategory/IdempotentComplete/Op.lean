@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.IdempotentComplete
+public import TauCeti.AlgebraicTopology.Quasicategory.IdempotentComplete.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Op
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op

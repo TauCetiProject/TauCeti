@@ -54,6 +54,9 @@ the perfectoid cover of an analytic adic space by a tower of finite étale torso
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.isGaloisGroup`: over a nonzero ring, `G` is a Galois group
   of `B` over `A` in Mathlib's sense.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.rankAtStalk_eq_card`: a torsor has constant rank `|G|`.
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.exists_sum_smul_eq_one`: a torsor has an element of trace
+  `1`, whatever the order of `G`.
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.projective`: a torsor is a projective module over the base.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.of_mulEquiv_algEquiv`,
   `TauCeti.Algebra.IsFiniteEtaleTorsor.of_algEquiv`: torsors are invariant under equivariant
   isomorphisms of algebras.
@@ -162,6 +165,19 @@ theorem rankAtStalk_eq_card [h : IsFiniteEtaleTorsor G A B] (p : PrimeSpectrum A
   -- The Galois map splits `B` after the faithfully flat base change `A → B`.
   exact congrFun (etale_and_finite_and_rankAtStalk_eq_of_algEquiv_pi
     (AlgEquiv.ofBijective _ h.bijective_tensorToPi)).2.2 p
+
+variable (G A B) in
+/-- **A finite étale torsor has an element of trace `1`.** For a finite étale `G`-torsor `B` over
+`A`, some `c ∈ B` has `∑ g, g • c = 1`, whatever the order of `G`. -/
+theorem exists_sum_smul_eq_one [Fintype G] [IsFiniteEtaleTorsor G A B] :
+    ∃ c : B, ∑ g : G, g • c = 1 :=
+  MulSemiringAction.exists_sum_smul_eq_one (isFiniteEtaleTorsor_iff.mp ‹_›).2.2
+
+variable (G A B) in
+/-- The coordinate ring of a finite étale torsor is a projective module over the base. -/
+theorem projective [IsFiniteEtaleTorsor G A B] : Module.Projective A B :=
+  have ⟨_, _, hG⟩ := isFiniteEtaleTorsor_iff.mp ‹IsFiniteEtaleTorsor G A B›
+  MulSemiringAction.projective hG
 
 /-- **Transport of a torsor along an equivariant isomorphism.** Let `B` be a finite étale
 `G`-torsor over `A`, and let a finite group `H` act on an `A`-algebra `C`. An isomorphism of
