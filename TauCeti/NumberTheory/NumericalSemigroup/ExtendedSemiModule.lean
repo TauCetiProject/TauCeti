@@ -68,6 +68,9 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
 * `TauCeti.exists_isSequenceDecomposition`: a decomposition into sequences exists as soon as the
   level sets of `φ` have the sizes prescribed by `μ` and satisfy a counting inequality above every
   threshold.
+* `TauCeti.IsSequenceDecomposition.encard_setOf_lt`: a decomposition determines the number of
+  `a ∈ A` with `φ a < n`. Hence (`TauCeti.IsSequenceDecomposition.eqOn_of_le`) two functions with
+  decompositions for the same `A` and `μ` agree on `A` if one is at most the other.
 * `TauCeti.ExtendedSemiModule.ext`: an extended semi-module is determined by `φ`.
 * `TauCeti.ExtendedSemiModule.IsCyclic.ext` and `TauCeti.ExtendedSemiModule.IsCyclic.eq_cyclic`:
   a cyclic extended semi-module is determined by `A`, and is the cyclic extended semi-module of `A`.
@@ -119,6 +122,49 @@ theorem IsSequenceDecomposition.φ_seq {seq : Fin h → ℕ → ℤ}
   induction j with
   | zero => simpa using hn
   | succ j ih => rw [hseq.φ_succ, ih]; norm_cast
+
+/-- **Sublevel sets of a decomposition.** The number of `a ∈ A` with `φ a < n` is
+`∑ i, max (n - μ i) 0`. -/
+theorem IsSequenceDecomposition.encard_setOf_lt {seq : Fin h → ℕ → ℤ}
+    (hseq : IsSequenceDecomposition h μ A φ seq) (n : ℕ) :
+    {a | a ∈ A ∧ φ a < n}.encard = ∑ i, ((n - μ i : ℕ) : ℕ∞) := by
+  obtain ⟨e, he⟩ := hseq.exists_perm
+  let t : Finset (Fin h × ℕ) := (Finset.univ.sigma fun l => Finset.range (n - μ (e l))).map
+    (Equiv.sigmaEquivProd (Fin h) ℕ).toEmbedding
+  have himage : {a | a ∈ A ∧ φ a < n} = (fun p : Fin h × ℕ => seq p.1 p.2) '' t := by
+    rw [← hseq.range_eq]
+    ext a
+    constructor
+    · rintro ⟨⟨⟨l, j⟩, rfl⟩, hlt⟩
+      rw [hseq.φ_seq (he l)] at hlt
+      norm_cast at hlt
+      exact ⟨(l, j), by simp [t]; omega, rfl⟩
+    · rintro ⟨⟨l, j⟩, hlj, rfl⟩
+      refine ⟨⟨(l, j), rfl⟩, ?_⟩
+      have : j < n - μ (e l) := by simpa [t] using hlj
+      rw [hseq.φ_seq (he l)]
+      norm_cast
+      omega
+  rw [himage, hseq.injective.encard_image, Set.encard_coe_eq_coe_finsetCard, Finset.card_map,
+    Finset.card_sigma, Nat.cast_sum]
+  simpa using Equiv.sum_comp e fun i => ((n - μ i : ℕ) : ℕ∞)
+
+/-- Two functions on `A` which both admit a decomposition into sequences with initial values `μ`
+agree on `A` as soon as one is at most the other. -/
+theorem IsSequenceDecomposition.eqOn_of_le {φ' : ℤ → WithBot ℕ} {seq seq' : Fin h → ℕ → ℤ}
+    (hseq : IsSequenceDecomposition h μ A φ seq) (hseq' : IsSequenceDecomposition h μ A φ' seq')
+    (hle : ∀ a ∈ A, φ a ≤ φ' a) : Set.EqOn φ φ' A := by
+  intro a ha
+  refine (hle a ha).eq_of_not_lt fun hlt => ?_
+  obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp (bot_le.trans_lt hlt).ne'
+  -- The sublevel sets below `n = φ' a` have the same finite size, but `a` lies in only one.
+  have hcard := (hseq.encard_setOf_lt n).trans (hseq'.encard_setOf_lt n).symm
+  have heq := Set.Finite.eq_of_subset_of_encard_le
+    (s := {a | a ∈ A ∧ φ' a < n}) (t := {a | a ∈ A ∧ φ a < n})
+    (Set.encard_ne_top_iff.mp (by
+      rw [hseq'.encard_setOf_lt, ← Nat.cast_sum]; exact ENat.natCast_ne_top _))
+    (fun c hc => ⟨hc.1, (hle c hc.1).trans_lt hc.2⟩) hcard.le
+  exact (heq.superset ⟨ha, hn ▸ hlt⟩ : a ∈ A ∧ φ' a < n).2.ne hn
 
 /-! ### Existence of decompositions into sequences -/
 
@@ -396,6 +442,22 @@ theorem h_pos (E : ExtendedSemiModule m h μ) : 0 < h := by
     obtain ⟨⟨l, _⟩, _⟩ := ha
     exact l.elim0
   · exact hh
+
+/-- On `A`, `φ` strictly increases from `a` to `a + h`. -/
+theorem φ_lt_φ_add_h (ha : a ∈ E.A) : E.φ a < E.φ (a + h) := by
+  have hle := E.φ_add_h a
+  obtain ⟨n, hn⟩ := E.exists_φ_eq_coe ha
+  obtain ⟨k, hk⟩ := E.exists_φ_eq_coe (E.isNormalizedSemiModule.add_h_mem a ha)
+  rw [hn, hk] at hle ⊢
+  norm_cast at hle ⊢
+
+/-- If every integer `≥ a` lies in `A`, then `φ a` is the `n` for which `a + m - n h` lies in the
+residue basis. -/
+theorem φ_eq_of_mem_residueBasis (ha : Set.Ici a ⊆ E.A) {n : ℕ}
+    (hn : a + m - n * h ∈ residueBasis h E.A) : E.φ a = n := by
+  have hA := E.isNormalizedSemiModule
+  rw [E.φ_eq_semiModuleJump a ha, (semiModuleJump_eq_iff_mem_residueBasis E.h_pos
+    hA.bddBelow hA.add_h_mem (hA.add_m_mem a (ha Set.self_mem_Ici))).mpr hn]
 
 /-- Iterating `φ (a + h) ≥ φ a + 1`, `φ` rises by at least `k` from `a` to `a + k h`. -/
 theorem φ_add_le_φ_add_mul (a : ℤ) (k : ℕ) : E.φ a + k ≤ E.φ (a + k * h) := by

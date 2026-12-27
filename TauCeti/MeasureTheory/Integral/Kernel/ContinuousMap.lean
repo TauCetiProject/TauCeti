@@ -88,6 +88,11 @@ theorem IsKernelOperator.unique {μ : Measure G} {k : G → G → 𝕜} {A B : C
   ext φ x
   rw [hA, hB]
 
+/-- The kernel `-k` belongs to the operator `-A`. -/
+theorem IsKernelOperator.neg {μ : Measure G} {k : G → G → 𝕜} {A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)}
+    (hA : IsKernelOperator μ k A) : IsKernelOperator μ (fun x y ↦ -k x y) (-A) := fun φ x ↦ by
+  simp [hA φ x, ← integral_neg]
+
 /-- An integral operator only sees its argument up to equality `μ`-almost everywhere: it sends a
 continuous function vanishing `μ`-almost everywhere to `0`. -/
 theorem IsKernelOperator.apply_eq_zero_of_ae_eq_zero {μ : Measure G} {k : G → G → 𝕜}

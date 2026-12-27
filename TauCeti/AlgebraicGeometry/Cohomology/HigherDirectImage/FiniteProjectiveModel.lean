@@ -13,6 +13,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Resolution.HigherDirectImage
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Finite projective cohomology models for proper families
@@ -116,14 +117,7 @@ theorem exists_finite_projective_complex_higherDirectImage [IsNoetherianRing R]
       P.IsStrictlyGE 0 ∧ P.IsStrictlyLE b ∧
         (∀ i, Module.Finite R (P.X i) ∧ Module.Projective R (P.X i)) ∧
         P.ComputesHigherDirectImages (X ↘ Spec (.of R)) M := by
-  let f := X ↘ Spec (.of R)
-  let P : MorphismProperty Scheme.{u} := @IsAffineHom
-  have := MorphismProperty.diagonal_isStableUnderComposition (P := P)
-  have : IsAffineHom (pullback.diagonal (terminal.from X)) := by
-    rw [← terminal.comp_from f]
-    exact P.diagonal.comp_mem f (terminal.from (Spec (.of R)))
-      (inferInstanceAs (IsAffineHom (pullback.diagonal f)))
-      (inferInstanceAs (IsAffineHom (pullback.diagonal (terminal.from (Spec (.of R))))))
+  have := (X ↘ Spec (.of R)).isAffineHom_diagonal_terminal_from
   obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨P, ψ, hP₀, hP₁, hP, _, hψ, _⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hflat hfinite

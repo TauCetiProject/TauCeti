@@ -90,6 +90,10 @@ contribute.
 * `continuous_of_isFormalAdjoint`, `continuous_iff_of_isFormalAdjoint` and `formalAdjointCLE` (in
   the same namespace): formal adjoints depend continuously on the operator, and taking them is a
   conjugate-linear homeomorphism.
+* `continuous_smul_comp_smul_of_continuous_entry` (in the same namespace): the localizations
+  `f P(y) g` of a family of operators to the base sets of one pair of trivializations are continuous
+  if the matrix entries in these trivializations are. So these entries control those of the
+  localized operators in all other trivializations.
 * `continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol` (in the same namespace): the
   principal symbol depends continuously on the operator.
 * `TauCeti.continuous_patchedSectionSymbolQuantization`,
@@ -363,6 +367,61 @@ theorem continuous_smul_comp_smul_of_disjoint
   refine ((classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint
     hfg m').comp (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
   simp only [Function.comp_apply, coe_entry_apply, sectionEntry_smul_comp_smul]
+
+/-- **One pair of trivializations controls the localized operator.** Let `ψ` and `χ` be cutoffs
+supported in the base sets of trivializations `t` of `E` and `t'` of `F`, and `g` and `f` smooth
+functions with `ψ = 1` on the support of `g` and `χ = 1` on that of `f`. If all matrix entries
+`h ↦ χ ℓ(t' (P(y) (h ψ t⁻¹ v)))` of a family of operators `P(y)` are continuous, then so is the
+family of operators `f P(y) g`. -/
+theorem continuous_smul_comp_smul_of_continuous_entry [FiniteDimensional ℂ V]
+    [FiniteDimensional ℂ W]
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    {ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hχ : tsupport χ ⊆ t'.baseSet)
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hf : ∀ x ∈ tsupport f, χ x = 1)
+    (hg : ∀ x ∈ tsupport g, ψ x = 1)
+    {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    (hP : ∀ (v : V) (ℓ : W →L[ℂ] ℂ), Continuous fun y ↦ entry t ψ hψ v t' χ hχ ℓ (P y)) :
+    Continuous fun y ↦ (⟨_, smul_mem_sectionClassicalPseudodifferentialOperators
+      (comp_smul_mem_sectionClassicalPseudodifferentialOperators (P y).property
+        (ContMDiffMap.ofReal g)) (ContMDiffMap.ofReal f)⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m) := by
+  have hgE : tsupport g ⊆ t.baseSet := fun x hx ↦
+    hψ (subset_tsupport _ (by rw [Function.mem_support, hg x hx]; exact one_ne_zero))
+  have hfF : tsupport f ⊆ t'.baseSet := fun x hx ↦
+    hχ (subset_tsupport _ (by rw [Function.mem_support, hf x hx]; exact one_ne_zero))
+  set bV := finBasis ℂ V
+  set bW := finBasis ℂ W
+  -- `f P g` is the sum of the entries of `P` in the bases, tensored with cut-off frames.
+  have h (k : Fin (finrank ℂ V)) (j : Fin (finrank ℂ W)) :=
+    (continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff (m := m) t g hgE
+      (bV.coord k).toContinuousLinearMap (t'.cutoffFrameSection f hfF (bW j))).comp
+        (hP (bV k) (bW.coord j).toContinuousLinearMap)
+  refine (continuous_finsetSum Finset.univ fun j _ ↦
+    continuous_finsetSum Finset.univ fun k _ ↦ h k j).congr fun y ↦ Subtype.ext <|
+      LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ ?_
+  have hgu : ContMDiffMap.ofReal g • u = ∑ k, t.cutoffFrameCoeff g hgE
+      (bV.coord k).toContinuousLinearMap u • t.cutoffFrameSection ψ hψ (bV k) :=
+    ContMDiffSection.ext fun z ↦ by
+      rw [t.sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply g hgE ψ hψ hg bV u z,
+        ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply]
+  simp only [Function.comp_apply, Submodule.coe_sum, LinearMap.sum_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, coe_entry_apply,
+    sectionEntry_apply_eq_cutoffFrameCoeff, LinearMap.smul_apply, LinearMap.id_apply, hgu]
+  simp only [← Finset.sum_smul, ← map_sum, ContMDiffSection.smul_apply_of_normedAlgebra,
+    ContMDiffSection.coe_sum, Finset.sum_apply]
+  -- Expand `f P (g u)` at `x` in the frame `t'`.
+  rw [ContMDiffMap.ofReal_apply]
+  by_cases hfx : f x = 0
+  · simp [hfx]
+  have hx := subset_tsupport _ hfx
+  conv_rhs => rw [← t'.sum_repr_smul_symmL bW (hfF hx) (P y |>.val _ x), Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [t'.cutoffFrameSection_apply_eq_symmL f hfF _ (hfF hx), map_smul, smul_comm _ (f x : ℂ)]
+  simp [hf x hx]
 
 /-- **Locally finite sums of continuous families between bundles.** Let `Pᵢ(y)` be classical
 pseudodifferential operators of order `m` between bundles with outputs supported in the sets `Sᵢ` of

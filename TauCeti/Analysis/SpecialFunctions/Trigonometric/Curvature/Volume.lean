@@ -289,11 +289,13 @@ theorem modelBallVolume_le_pow_div_of_nonneg {κ r : ℝ} {n : ℕ} (hκ : 0 ≤
   rw [← modelBallVolume_zero_curvature hn]
   exact modelBallVolume_le_modelBallVolume_of_ge n hκ hr hbound
 
-/-- In nonpositive curvature `κ ≤ 0` and dimension `n ≠ 0`, the model ball volume is bounded below
-by the Euclidean value `r ^ n / n` for all `r ≥ 0`. -/
-theorem pow_div_le_modelBallVolume_of_nonpos {κ r : ℝ} {n : ℕ} (hκ : κ ≤ 0) (hn : n ≠ 0)
-    (hr : 0 ≤ r) :
+/-- In nonpositive curvature `κ ≤ 0`, the model ball volume is bounded below by the Euclidean value
+`r ^ n / n` for all `r ≥ 0`. In dimension `n = 0` that value is `0`, by the convention `1 / 0 = 0`,
+and `modelBallVolume κ 0 r = r`. -/
+theorem pow_div_le_modelBallVolume_of_nonpos {κ r : ℝ} {n : ℕ} (hκ : κ ≤ 0) (hr : 0 ≤ r) :
     r ^ n / n ≤ modelBallVolume κ n r := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using hr
   rw [← modelBallVolume_zero_curvature hn]
   exact modelBallVolume_le_modelBallVolume_of_ge n hκ hr fun hpos ↦ absurd hpos (lt_irrefl 0)
 
@@ -316,10 +318,14 @@ theorem div_ofReal_modelBallVolume_zero_curvature {n : ℕ} (hn : 0 < n) (v : �
 
 /-! ### Small-radius asymptotics -/
 
-/-- **Euclidean small-radius asymptotic** of `modelBallVolume`: for `n ≠ 0` and any curvature `κ`,
-`modelBallVolume κ n r / r ^ n → 1 / n` as `r → 0` (`r ≠ 0`). -/
-theorem tendsto_modelBallVolume_div_pow_zero (κ : ℝ) {n : ℕ} (hn : n ≠ 0) :
+/-- **Euclidean small-radius asymptotic** of `modelBallVolume`: for any curvature `κ` and dimension
+`n`, `modelBallVolume κ n r / r ^ n → 1 / n` as `r → 0` (`r ≠ 0`). In dimension `n = 0` the limit is
+`0`, in agreement with the convention `1 / 0 = 0`. -/
+theorem tendsto_modelBallVolume_div_pow_zero (κ : ℝ) (n : ℕ) :
     Tendsto (fun r ↦ modelBallVolume κ n r / r ^ n) (𝓝[≠] 0) (𝓝 (1 / (n : ℝ))) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have h : Tendsto (fun r : ℝ ↦ r) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    simpa using h
   refine HasDerivAt.lhopital_zero_nhdsNE
     (Eventually.of_forall (hasDerivAt_modelBallVolume κ n))
     (Eventually.of_forall fun r ↦ by simpa using hasDerivAt_pow n r) ?_ ?_ ?_ ?_
@@ -343,7 +349,7 @@ theorem tendsto_modelBallVolume_div_zero_curvature (κ : ℝ) (n : ℕ) :
     filter_upwards [self_mem_nhdsWithin] with r (hr : r ≠ 0)
     simp [hr]
   · have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-    have h := (tendsto_modelBallVolume_div_pow_zero κ hn).const_mul (n : ℝ)
+    have h := (tendsto_modelBallVolume_div_pow_zero κ n).const_mul (n : ℝ)
     rw [mul_one_div_cancel hnR] at h
     refine h.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with r (hr : r ≠ 0)
