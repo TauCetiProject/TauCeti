@@ -71,36 +71,50 @@ variable {c d e m : ℕ} {R R' : Type*} [CommRing R] [CommRing R']
 
 namespace QWittVector
 
+/-- The ghost component `w_{m/d}` and the root `ζ` of `Φ_d` satisfy the relation
+`(q ^ c - 1) V_{m/c}(x) = 0` of `qW_m(R)`. -/
+private theorem root_pow_sub_one_mul_divisorsVerschiebung (hd : d ∈ divisors m)
+    (hc : c ∈ divisors m) (x : BigWittVector (divisors c) R) :
+    (AdjoinRoot.root (cyclotomic d R) ^ c - 1) * AdjoinRoot.of _
+      (BigWittVector.divisorsGhostComponent hd (BigWittVector.divisorsVerschiebung hc x)) = 0 := by
+  by_cases hdc : d ∣ c
+  · obtain ⟨k, rfl⟩ := hdc
+    rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, sub_self, zero_mul]
+  · simp [hdc]
+
+/-- The ghost component `w_{m/d}` and the root `ζ` of `Φ_d` satisfy the relation
+`[c/e]_{q ^ e} V_{m/c}(x) = V_{m/e}(F_{c/e}(x))` of `qW_m(R)`. -/
+private theorem qInteger_root_mul_divisorsVerschiebung (hd : d ∈ divisors m)
+    (hc : c ∈ divisors m) (he : e ∈ divisors c) (x : BigWittVector (divisors c) R) :
+    qInteger (AdjoinRoot.root (cyclotomic d R) ^ e) (c / e) * AdjoinRoot.of _
+        (BigWittVector.divisorsGhostComponent hd (BigWittVector.divisorsVerschiebung hc x)) =
+      AdjoinRoot.of _ (BigWittVector.divisorsGhostComponent hd
+        (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hc)
+          (BigWittVector.divisorsFrobenius he x))) := by
+  have hec := (mem_divisors.1 he).1
+  by_cases hde : d ∣ e
+  · -- Both sides are `(m / e) w_{c/d}(x)`, as `ζ ^ e = 1`.
+    have hde' : d ∈ divisors e := mem_divisors.2 ⟨hde, ne_zero_of_mem he⟩
+    obtain ⟨k, rfl⟩ := hde
+    rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, qInteger_one_left,
+      BigWittVector.divisorsGhostComponent_divisorsVerschiebung hc (mem_divisors_trans hde' he),
+      BigWittVector.divisorsGhostComponent_divisorsVerschiebung _ hde',
+      BigWittVector.divisorsGhostComponent_divisorsFrobenius,
+      ← Nat.div_mul_div (mem_divisors.1 hc).1 hec]
+    simp only [map_mul, map_natCast, Nat.cast_mul]
+    ring
+  · -- The right side vanishes. On the left `[c/e]_{ζ ^ e} = 0` if `d ∣ c`, and `w_{m/d} V_{m/c} = 0`
+    -- otherwise.
+    by_cases hdc : d ∣ c
+    · simp [hde, qInteger_root_cyclotomic_pow_eq_zero hec hdc hde]
+    · simp [hde, hdc]
+
 /-- The ghost map `gh_{m/d} : qW_m(R) → R[X]/(Φ_d)`: it sends `q` to the root of `Φ_d` and is the
 ghost map `w_{m/d}` on big Witt vectors. -/
 def ghost (h : d ∈ divisors m) : QWittVector m R →+* AdjoinRoot (cyclotomic d R) :=
   lift ((AdjoinRoot.of _).comp (BigWittVector.divisorsGhostComponent h)) (AdjoinRoot.root _)
-    (fun c hc x ↦ by
-      by_cases hdc : d ∣ c
-      · obtain ⟨k, rfl⟩ := hdc
-        rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, sub_self, zero_mul]
-      · rw [RingHom.comp_apply,
-          BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd hc h hdc, map_zero,
-            mul_zero])
-    (fun c e hc he x ↦ by
-      have hec := (mem_divisors.1 he).1
-      have hcm := (mem_divisors.1 hc).1
-      by_cases hde : d ∣ e
-      · have hde' : d ∈ divisors e := mem_divisors.2 ⟨hde, ne_zero_of_mem he⟩
-        obtain ⟨k, rfl⟩ := hde
-        rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, qInteger_one_left, RingHom.comp_apply,
-          RingHom.comp_apply,
-          BigWittVector.divisorsGhostComponent_divisorsVerschiebung hc (mem_divisors_trans hde' he),
-          BigWittVector.divisorsGhostComponent_divisorsVerschiebung _ hde',
-          BigWittVector.divisorsGhostComponent_divisorsFrobenius, ← Nat.div_mul_div hcm hec]
-        simp only [map_mul, map_natCast, Nat.cast_mul]
-        ring
-      · rw [RingHom.comp_apply, RingHom.comp_apply,
-          BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd _ h hde, map_zero]
-        by_cases hdc : d ∣ c
-        · rw [qInteger_root_cyclotomic_pow_eq_zero hec hdc hde, zero_mul]
-        · rw [BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd hc h hdc,
-            map_zero, mul_zero])
+    (fun _ hc x ↦ root_pow_sub_one_mul_divisorsVerschiebung h hc x)
+    (fun _ _ hc he x ↦ qInteger_root_mul_divisorsVerschiebung h hc he x)
 
 @[simp]
 theorem ghost_ofWitt (h : d ∈ divisors m) (x : BigWittVector (divisors m) R) :
@@ -131,11 +145,12 @@ theorem ghost_verschiebung (hc : c ∈ divisors m) (hd : d ∈ divisors c) (x : 
   rw [← ghost_frobenius hd hc, frobenius_verschiebung, map_mul, map_natCast]
 
 /-- `gh_{m/d} V_{m/c} = 0` if `d` does not divide `c`. -/
+@[simp]
 theorem ghost_verschiebung_of_not_dvd (hc : c ∈ divisors m) (hd : d ∈ divisors m) (h : ¬d ∣ c)
     (x : QWittVector c R) : ghost hd (verschiebung hc x) = 0 := by
   induction x using induction_on with
   | q_pow_mul n a =>
-    simp [BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd hc hd h]
+    simp [h]
   | add x y hx hy => simp only [map_add, hx, hy, add_zero]
 
 /-- The ghost map at `d` kills the image of `V_{m/c}` if `d` does not divide `c`. -/
@@ -176,12 +191,6 @@ theorem ghost_self_surjective (h : m ∈ divisors m) :
     simp [← C_mul_X_pow_eq_monomial, Nat.div_self (pos_of_mem h)]
 
 /-! ### The kernel of the top ghost map -/
-
-/-- `[p]_{q ^ (m / p)} = V_p(1)` lies in the image of `V_p`. -/
-theorem qInteger_mem_verschiebungIdeal_div {p : ℕ} (hp : p ∈ divisors m) :
-    qInteger (q m R ^ (m / p)) p ∈ verschiebungIdeal R (div_mem_divisors hp) := by
-  simpa only [Nat.div_div_self (mem_divisors.1 hp).1 (mem_divisors.1 hp).2] using
-    qInteger_mem_verschiebungIdeal (R := R) (div_mem_divisors hp)
 
 /-- If the first coordinate of `x ∈ W_{Div(m)}(R)` vanishes, then the image of `x` in `qW_m(R)` lies
 in the sum of the images of the `V_p`. -/

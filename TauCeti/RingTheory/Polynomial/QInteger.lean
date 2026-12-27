@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.Algebra.Ring.QInteger
+import TauCeti.Data.Nat.Prime.Finset
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Intersection
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 
@@ -86,28 +87,6 @@ theorem qInteger_root_cyclotomic_pow_eq_zero {R : Type*} [CommRing R] {d k n : �
     QCrys.qInteger (AdjoinRoot.root (cyclotomic k R) ^ d) (n / d) = 0 := by
   simpa using AdjoinRoot.mk_eq_zero.2 (cyclotomic_dvd_qInteger_X_pow (R := R) h hk hkd)
 
-/-- If a set `S` of proper divisors of `m > 1` is a chain for divisibility, its elements all divide
-`m / l` for some prime divisor `l` of `m`. -/
-private theorem exists_mem_primeFactors_forall_dvd_div {m : ℕ} (hm : 1 < m) {S : Set ℕ}
-    (hS : ∀ k ∈ S, k ∣ m ∧ k ≠ m) (hSc : IsChain (· ∣ ·) S) :
-    ∃ l ∈ m.primeFactors, ∀ k ∈ S, k ∣ m / l := by
-  have hm0 : m ≠ 0 := by lia
-  obtain rfl | hne := S.eq_empty_or_nonempty
-  · obtain ⟨l, hl⟩ := Nat.nonempty_primeFactors.2 hm
-    exact ⟨l, hl, by simp⟩
-  -- All elements of `S` divide the largest one, `k`. Take `l` to be a prime divisor of `m / k`.
-  have hfin : S.Finite := m.divisors.finite_toSet.subset fun k hk ↦
-    Finset.mem_coe.2 (Nat.mem_divisors.2 ⟨(hS k hk).1, hm0⟩)
-  obtain ⟨k, hkS, hk⟩ := Set.exists_max_image S id hfin hne
-  obtain ⟨⟨c, rfl⟩, hkm⟩ := hS k hkS
-  obtain ⟨l, hl, hlc⟩ := Nat.exists_prime_and_dvd (n := c) (by rintro rfl; simp at hkm)
-  refine ⟨l, Nat.mem_primeFactors.2 ⟨hl, hlc.mul_left k, hm0⟩, fun k' hk' ↦ ?_⟩
-  have hk'k : k' ∣ k := (hSc.total hk' hkS).elim id fun h ↦
-    (Nat.le_antisymm (hk k' hk') (Nat.le_of_dvd (Nat.pos_of_dvd_of_pos (hS k' hk').1
-      (Nat.pos_of_ne_zero hm0)) h)).dvd
-  rw [Nat.mul_div_assoc k hlc]
-  exact hk'k.mul_right _
-
 /-- For `m > 1`, the `q`-integers `[p]_{X ^ (m / p)}` of the prime divisors `p` of `m` generate the
 ideal `(Φ_m)` of `ℤ[X]`. -/
 private theorem span_image_qInteger_X_pow_primeFactors_int {m : ℕ} (hm : 1 < m) :
@@ -154,7 +133,7 @@ private theorem span_image_qInteger_X_pow_primeFactors_int {m : ℕ} (hm : 1 < m
       exact (le_total i j).imp (fun h ↦ mul_dvd_mul_left d (pow_dvd_pow l h))
         fun h ↦ mul_dvd_mul_left d (pow_dvd_pow l h)
     obtain ⟨p, hp, hpS⟩ :=
-      exists_mem_primeFactors_forall_dvd_div hm (S := S) (fun k hk ↦ hk.1) (.mono hSl hchain)
+      Nat.exists_mem_primeFactors_forall_dvd_div hm (S := S) (fun k hk ↦ hk.1) (.mono hSl hchain)
     obtain ⟨k, hk, hkM⟩ := (hM.isPrime.prod_mem_iff).1
       (hJM (Ideal.subset_span ⟨p, hp, rfl⟩))
     simp only [Finset.mem_erase, Finset.mem_sdiff, Nat.mem_divisors] at hk
@@ -179,15 +158,12 @@ theorem eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero {R B : Type*} [Ring R
     (h : ∀ p ∈ m.primeFactors, QCrys.qInteger (b ^ (m / p)) p = 0) :
     (cyclotomic m R).eval₂ f b = 0 := by
   -- Evaluation `ℤ[X] → B` at `b` is a ring homomorphism, although `B` need not be commutative.
-  suffices hb : cyclotomic m ℤ ∈ RingHom.ker (aeval b : ℤ[X] →ₐ[ℤ] B).toRingHom by
-    rwa [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_def,
-      eval₂_eq_eval_map, map_cyclotomic, ← map_cyclotomic m f, ← eval₂_eq_eval_map] at hb
-  have hmem := Ideal.mem_span_singleton_self (cyclotomic m ℤ)
-  rw [← span_image_qInteger_X_pow_primeFactors hm] at hmem
-  refine Ideal.span_le.2 ?_ hmem
+  suffices hle : Ideal.span {cyclotomic m ℤ} ≤
+      RingHom.ker (aeval b : ℤ[X] →ₐ[ℤ] B).toRingHom by
+    simpa [aeval_def, eval₂_eq_eval_map] using hle (Ideal.mem_span_singleton_self _)
+  rw [← span_image_qInteger_X_pow_primeFactors hm, Ideal.span_le]
   rintro _ ⟨p, hp, rfl⟩
-  rw [SetLike.mem_coe, RingHom.mem_ker, QCrys.map_qInteger, map_pow, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, aeval_X, h p hp]
+  simp [QCrys.map_qInteger, h p hp]
 
 end XPow
 

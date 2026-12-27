@@ -253,6 +253,7 @@ theorem divisorsGhostComponent_divisorsVerschiebung (hc : c ∈ divisors m) (h :
     map_mul, map_natCast]
 
 /-- `w_{m/d}(V_{m/c}(x)) = 0` for divisors `c` and `d` of `m` with `d ∤ c`. -/
+@[simp]
 theorem divisorsGhostComponent_divisorsVerschiebung_of_not_dvd (hc : c ∈ divisors m)
     (hd : d ∈ divisors m) (h : ¬d ∣ c) (x : BigWittVector (divisors c) R) :
     divisorsGhostComponent hd (divisorsVerschiebung hc x) = 0 := by

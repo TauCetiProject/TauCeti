@@ -168,10 +168,8 @@ theorem coeff_one_eq_zero_iff_mem_iSup (hS : {p | p ∈ S ∧ p.Prime}.Finite)
   refine ⟨fun hx n hn ↦ ?_, fun hx ↦ ?_⟩
   · -- An element of `S` with no prime divisor is `1`.
     obtain ⟨hnS, hn⟩ := TruncationSet.mem_withoutMultiples.1 hn
-    obtain rfl : n = 1 := by
-      by_contra h
-      obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd h
-      exact hn p ⟨S.mem_of_dvd hnS hpn, hp⟩ hpn
+    obtain rfl : n = 1 := Nat.eq_one_iff_not_exists_prime_dvd.2 fun p hp hpn ↦
+      hn p ⟨S.mem_of_dvd hnS hpn, hp⟩ hpn
     exact hx
   · by_cases h1 : 1 ∈ S
     · exact hx 1 (TruncationSet.mem_withoutMultiples.2

@@ -617,6 +617,12 @@ theorem qInteger_mem_verschiebungIdeal (h : d ∈ divisors m) :
     qInteger (q m R ^ d) (m / d) ∈ verschiebungIdeal R h :=
   verschiebung_one (R := R) h ▸ verschiebung_mem_verschiebungIdeal h 1
 
+/-- `[p]_{q ^ (m / p)} = V_p(1)` lies in the image of `V_p`. -/
+theorem qInteger_mem_verschiebungIdeal_div {p : ℕ} (hp : p ∈ divisors m) :
+    qInteger (q m R ^ (m / p)) p ∈ verschiebungIdeal R (div_mem_divisors hp) := by
+  simpa only [Nat.div_div_self (mem_divisors.1 hp).1 (mem_divisors.1 hp).2] using
+    qInteger_mem_verschiebungIdeal (R := R) (div_mem_divisors hp)
+
 /-- Coefficient homomorphisms preserve the ideals `V_{m/d} qW_d(R)`. -/
 theorem verschiebungIdeal_le_comap_map (h : d ∈ divisors m) (f : R →+* R') :
     verschiebungIdeal R h ≤ (verschiebungIdeal R' h).comap (map m f) := fun x hx ↦ by
