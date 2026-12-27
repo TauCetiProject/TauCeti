@@ -57,6 +57,10 @@ complement `Z`, this gives the short exact sequence of representations of `Q`
   supported section over any subset extends to a vector of compact induction.
 * `Representation.ker_compactInductionRestrict`,
   `Representation.compactInductionRestrict_surjective`: restriction to the stratum `W \ U`.
+* `Representation.isCompl_compactInductionIn_compl`: for `U` open and closed, `c-Ind_H^G σ` is the
+  direct sum of the vectors supported in `U` and of those supported in its complement.
+* `Representation.map_compactInductionIn`: translation by `g` maps the vectors supported in `W` onto
+  those supported in `g W`.
 * `Representation.compactInductionStratumEquiv`: the vectors supported in `W` modulo those
   supported in `U` are the compactly supported sections over `W \ U`.
 * `Representation.compactInductionStratumRepEquiv`: this equivalence is one of representations of
@@ -79,6 +83,7 @@ public section
 noncomputable section
 
 open Function Set Topology
+open scoped Pointwise
 open Subgroup (mem_invCosetPreimage)
 
 section Support
@@ -439,6 +444,28 @@ theorem compactInductionIn_univ : σ.compactInductionIn (univ : Set (G ⧸ H)) =
 theorem compactInductionIn_empty : σ.compactInductionIn (∅ : Set (G ⧸ H)) = ⊥ :=
   eq_bot_iff.2 fun _ hf ↦ Subtype.ext (Subtype.ext (funext fun x ↦ hf x (by simp)))
 
+/-- Only the zero vector is supported both in `W` and in its complement. -/
+theorem disjoint_compactInductionIn_compl :
+    Disjoint (σ.compactInductionIn W) (σ.compactInductionIn Wᶜ) :=
+  Submodule.disjoint_def.2 fun f hf hf' ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    by_cases hx : x ∈ H.invCosetPreimage W
+    · exact hf' x fun h ↦ mem_invCosetPreimage.1 h (mem_invCosetPreimage.1 hx)
+    · exact hf x hx
+
+/-- Translation by `g` maps the vectors supported in `W` onto the vectors supported in `g W`. -/
+theorem map_compactInductionIn (g : G) :
+    (σ.compactInductionIn W).map (σ.compactInduction.toRepresentation g) =
+      σ.compactInductionIn (g • W) := by
+  have hmem (g : G) {W : Set (G ⧸ H)} {f : σ.compactInduction.toSubmodule}
+      (hf : f ∈ σ.compactInductionIn W) :
+      σ.compactInduction.toRepresentation g f ∈ σ.compactInductionIn (g • W) := by
+    rw [mem_compactInductionIn_iff_coindSupport_subset] at hf ⊢
+    rw [Subrepresentation.coe_toRepresentation_apply, coindSupport_coind_apply]
+    exact image_mono hf
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun f hf ↦ hmem g hf) fun f hf ↦
+    Submodule.mem_map.2 ⟨σ.compactInduction.toRepresentation g⁻¹ f, ?_, self_inv_apply _ g f⟩
+  simpa only [inv_smul_smul] using hmem g⁻¹ hf
+
 variable {Q : Subgroup G}
 
 /-- The vectors of `c-Ind_H^G σ` supported in a `Q`-stable subset `W` of `G ⧸ H` form a
@@ -515,6 +542,28 @@ theorem ker_compactInductionRestrict (hU : IsOpen U) (hZ : Z = W \ U) :
   · exact f.property x hxW
 
 end Restrict
+
+section Compl
+
+variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommMonoid V] [Module A V] {H : Subgroup G} {U : Set (G ⧸ H)}
+
+/-- **Compact induction is the direct sum of the vectors supported in a clopen subset** of `G ⧸ H`
+and of those supported in its complement. If `H` is open, every subset of `G ⧸ H` is clopen. -/
+theorem isCompl_compactInductionIn_compl (σ : Representation A H V) (hU : IsClopen U) :
+    IsCompl (σ.compactInductionIn U) (σ.compactInductionIn Uᶜ) := by
+  refine ⟨σ.disjoint_compactInductionIn_compl, codisjoint_iff_le_sup.2 fun f _ ↦ ?_⟩
+  obtain ⟨f₁, hf₁, h₁⟩ := exists_mem_compactInduction_indicator f.property hU
+  obtain ⟨f₂, hf₂, h₂⟩ := exists_mem_compactInduction_indicator f.property hU.compl
+  refine Submodule.mem_sup.2 ⟨⟨f₁, hf₁⟩, fun x hx ↦ (h₁ x).trans (indicator_of_notMem hx _),
+    ⟨f₂, hf₂⟩, fun x hx ↦ (h₂ x).trans (indicator_of_notMem hx _),
+    Subtype.ext (Subtype.ext (funext fun x ↦ ?_))⟩
+  have hc : H.invCosetPreimage Uᶜ = (H.invCosetPreimage U)ᶜ := by
+    simp only [Subgroup.invCosetPreimage_def, preimage_compl]
+  simp only [Submodule.coe_add, Pi.add_apply, h₁, h₂, hc]
+  exact congrFun (indicator_self_add_compl _ _) x
+
+end Compl
 
 section RestrictSurjective
 
