@@ -52,7 +52,7 @@ exactly (`TauCeti.IsSemicircularSystem.apply_mul_list_prod`), and it determines 
 induction on the length of the words (`TauCeti.tendsto_integral_of_schwingerDyson`). The variances
 of the normalized traces are summable in `n`, which gives the almost sure convergence. Both error
 bounds involve moments of the operator norms and of the largest entries, which grow more slowly than
-every power of `n` (`TauCeti.HasSubpolynomialMoments`).
+every positive power of `n` (`TauCeti.HasSubpolynomialMoments`).
 
 ## Main results
 

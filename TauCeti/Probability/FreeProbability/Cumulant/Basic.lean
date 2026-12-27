@@ -40,10 +40,11 @@ a part on its own reproduce the moment of the word with the unit deleted, and in
 partition other than `1_s` the part through the unit gives a shorter cumulant with a unit
 argument.
 
-Apart from that vanishing result, the normalisation `φ 1 = 1` is assumed only to extend the
-moment–cumulant formula to the empty word; positivity and traciality are never assumed. For `s = ∅`
-the cumulant `κ_∅(a)` is the empty product `1`; it carries no meaning, since free cumulants are
-indexed by `n ≥ 1`.
+The normalisation `φ 1 = 1` is assumed only for the results on unit letters (the vanishing above and
+the deletion of a unit letter from the moment–cumulant sum) and to extend the moment–cumulant
+formula to the empty word; positivity and traciality are never assumed. For `s = ∅` the cumulant
+`κ_∅(a)` is the empty product `1`; it carries no meaning, since free cumulants are indexed by
+`n ≥ 1`.
 
 ## Main definitions
 
@@ -82,8 +83,9 @@ indexed by `n ≥ 1`.
   the variance `φ (x ^ 2) - φ x ^ 2`.
 * `TauCeti.freeCumulant_eq_zero_of_apply_eq_one` — if `φ 1 = 1`, the free cumulant of a word of
   length at least two with a unit argument vanishes.
-* `TauCeti.sum_prod_freeCumulant_mul_eq_sum_erase_of_apply_eq_one` — a unit letter can be deleted
-  from the multiplicative moment–cumulant sum, weighted by a function of the number of parts.
+* `TauCeti.sum_prod_freeCumulant_mul_eq_sum_erase_of_apply_eq_one` — if `φ 1 = 1`, a unit letter
+  can be deleted from the multiplicative moment–cumulant sum, weighted by a function of the number
+  of parts.
 * `TauCeti.partitionMoment_const` — the block moment of a constant word `(x, …, x)` is the
   product of the moments `φ (x ^ #B)` over the parts `B`.
 * `TauCeti.partitionMoment_congr`, `TauCeti.partitionCumulant_congr` and

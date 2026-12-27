@@ -13,8 +13,9 @@ import TauCeti.Algebra.BigOperators.Ring.List
 
 A word `w = l₁ ⋯ lₖ` takes the value `f l₁ * ⋯ * f lₖ` at a family `f` of elements of a ring. In a
 seminormed ring with `‖1‖ ≤ 1`, this file bounds the difference of the values at two families `f`
-and `g` by the largest difference between corresponding letters. The difference telescopes over the
-letters by `List.prod_map_sub_prod_map`.
+and `g` in terms of the length of the word, a bound of the norms of the letters, and a bound of the
+differences between corresponding letters. The difference telescopes over the letters by
+`List.prod_map_sub_prod_map`.
 
 ## Main results
 
