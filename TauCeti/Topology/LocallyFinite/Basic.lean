@@ -29,6 +29,8 @@ has a neighbourhood meeting only finitely many members of a locally finite famil
 compact fibres, such as a proper map, again form a locally finite family
 (`LocallyFinite.image_of_isClosedMap`). The topological support of a locally finite sum of
 functions lies in the union of their topological supports (`LocallyFinite.tsupport_finsum_subset`).
+A locally finite union of nowhere dense sets is nowhere dense
+(`LocallyFinite.isNowhereDense_iUnion`).
 
 An open cover of a paracompact normal space has a locally finite refinement by closed sets with
 the same index set (`TauCeti.precise_closed_refinement`), obtained by shrinking Mathlib's

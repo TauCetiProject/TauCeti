@@ -12,11 +12,10 @@ import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 # Isomorphism loci of maps from coproducts
 
 A restriction can be tested on one summand when the other summands miss the open.
-For locally finite closed covers this applies away from intersections and centres.
-
-The restriction to a single summand generalizes the argument for the non-crossing open
-in `TauCeti/AlgebraicGeometry/NormalCrossings/NonCrossing.lean`. Here the summand maps
-are arbitrary and the open is given.
+For a locally finite closed cover of a reduced scheme, the map assembled from maps to
+the members is an isomorphism away from pairwise intersections and images of centres.
+In particular, the branch map of a strict normal crossings divisor is an isomorphism
+over the non-crossing locus.
 -/
 
 public section
