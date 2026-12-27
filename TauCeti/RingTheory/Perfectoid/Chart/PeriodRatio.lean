@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Galois
+public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Basic
+public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
+public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 
 import TauCeti.RingTheory.DiscreteValuationRing.ResidueRatio
