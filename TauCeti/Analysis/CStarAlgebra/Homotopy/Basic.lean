@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import Mathlib.Analysis.CStarAlgebra.Hom
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.ContinuousMap.Star
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Path
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -32,6 +33,8 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
   `NonUnitalStarAlgHom.Homotopy.eq_zero_of_isIdempotentElem`: homotopic `⋆`-homomorphisms into a
   non-unital normed ring vanish on the same idempotents, so a homotopy from `.id` to `0` forces
   every idempotent element to vanish.
+* `NonUnitalStarAlgHom.Homotopy.ofCocompactMap`: a proper homotopy between proper maps `X → Y`
+  gives a homotopy between the `⋆`-homomorphisms `C₀(Y, A) → C₀(X, A)` that they induce.
 * `TauCeti.StarHomotopyEquiv`: extensional homotopy equivalences between C⋆-algebras (`refl`,
   `symm`, `trans`), together with `StarAlgEquiv.toStarHomotopyEquiv`.
 * `TauCeti.IsContractibleCStarAlgebra`: contractibility of a C⋆-algebra (`id` homotopic to `0`),
@@ -46,6 +49,7 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
 public section
 
 open Set Topology unitInterval
+open scoped ZeroAtInfty
 
 namespace NonUnitalStarAlgHom
 
@@ -322,6 +326,34 @@ theorem prod {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
 end Homotopic
 
 end Homotopy
+
+section CocompactMap
+
+variable {X Y 𝕜 A : Type*} [TopologicalSpace X] [TopologicalSpace Y] [CommSemiring 𝕜]
+  [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A] [Module 𝕜 A] [ContinuousConstSMul 𝕜 A]
+  {g₀ g₁ : CocompactMap X Y}
+
+/-- **Proper homotopies.** A cocompact map `g : [0, 1] × X → Y` with ends `g₀, g₁ : X → Y` gives a
+homotopy from precomposition with `g₀` to precomposition with `g₁`, as `⋆`-homomorphisms
+`C₀(Y, A) → C₀(X, A)`. -/
+noncomputable def Homotopy.ofCocompactMap (g : CocompactMap (I × X) Y)
+    (h₀ : ∀ x, g (0, x) = g₀ x) (h₁ : ∀ x, g (1, x) = g₁ x) :
+    Homotopy (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom 𝕜 A g₀)
+      (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom 𝕜 A g₁) where
+  toHom := ((ContinuousMap.liftZeroAtInftyStarAlgEquiv 𝕜 I C₀(X, A)).symm.toNonUnitalStarAlgHom.comp
+    (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv 𝕜 I X A).symm.toNonUnitalStarAlgHom).comp
+      (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom 𝕜 A g)
+  toHom_apply_zero f := by ext x; simp [h₀]
+  toHom_apply_one f := by ext x; simp [h₁]
+
+/-- At time `t`, the homotopy given by a proper homotopy `g` is precomposition with `g(t, ·)`. -/
+@[simp]
+theorem Homotopy.ofCocompactMap_toHom_apply_apply (g : CocompactMap (I × X) Y)
+    (h₀ : ∀ x, g (0, x) = g₀ x) (h₁ : ∀ x, g (1, x) = g₁ x) (f : C₀(Y, A)) (t : I) (x : X) :
+    (Homotopy.ofCocompactMap (𝕜 := 𝕜) (A := A) g h₀ h₁).toHom f t x = f (g (t, x)) := by
+  simp [ofCocompactMap]
+
+end CocompactMap
 
 section NormedIdempotent
 

@@ -26,7 +26,9 @@ so it is a self-adjoint idempotent of trace one with range that line
 `Projectivization.hermitianProjector` of the point `[z : 1]` of the projective line
 (`TauCeti.bottProjection_eq_hermitianProjector`), so it is continuous and extends continuously to
 the Riemann sphere, where the point `∞ = [1 : 0]` gives `p(z) → diag(1, 0)` as `z → ∞`
-(`TauCeti.tendsto_bottProjection_cocompact`).
+(`TauCeti.tendsto_bottProjection_cocompact`). Any unit vector `(a, c)` on the line through `(z, 1)`
+gives `p(z)` as the product of a column with its adjoint
+(`TauCeti.bottProjection_eq_of_eq_mul`).
 
 ## References
 
@@ -114,19 +116,37 @@ theorem continuous_bottProjection : Continuous bottProjection := by
   have hc := OnePoint.continuous_equivProjectivization (𝕜 := ℂ)
   exact (Projectivization.continuous_hermitianProjector.comp hc).comp OnePoint.continuous_coe
 
+/-- **The Bott projection from a unit vector.** If the unit vector `(a, c)` spans the line through
+`(z, 1)`, that is, `a = c z`, then the Bott projection at `z` is the product of the column `(a, c)`
+with its adjoint. -/
+theorem bottProjection_eq_of_eq_mul {a c z : ℂ} (h : a = c * z)
+    (h₁ : a * star a + c * star c = 1) :
+    bottProjection z = !![a * star a, a * star c; c * star a, c * star c] := by
+  have hc : c ≠ 0 := by rintro rfl; simp [h] at h₁
+  have hv : ![a, c] = c • ![z, 1] := by simp [h]
+  have hn : star ![a, c] ⬝ᵥ ![a, c] = 1 := by
+    rw [← h₁]; simp [dotProduct, Fin.sum_univ_two, mul_comm]
+  rw [bottProjection_def, ← rankOneHermitianProjector_smul hc, ← hv, rankOneHermitianProjector_def,
+    hn, inv_one, one_smul]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.vecMulVec_apply]
+
+/-- The Hermitian projector of the point at infinity of the projective line is `diag(1, 0)`. -/
+theorem hermitianProjector_equivProjectivization_infty :
+    Projectivization.hermitianProjector (OnePoint.equivProjectivization ℂ ∞) = !![1, 0; 0, 0] := by
+  rw [OnePoint.equivProjectivization_apply_infinity, Projectivization.hermitianProjector_mk]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rankOneHermitianProjector_apply, dotProduct, Fin.sum_univ_two]
+
 /-- As `z → ∞`, the Bott projection tends to `diag(1, 0)`. -/
 theorem tendsto_bottProjection_cocompact :
     Tendsto bottProjection (cocompact ℂ) (𝓝 !![1, 0; 0, 0]) := by
   have hc := OnePoint.continuous_equivProjectivization (𝕜 := ℂ)
   have h := ((Projectivization.continuous_hermitianProjector.comp hc).tendsto ∞).comp
     (OnePoint.tendsto_coe_infty (X := ℂ))
-  have hinf : Projectivization.hermitianProjector (OnePoint.equivProjectivization ℂ ∞) =
-      !![1, 0; 0, 0] := by
-    rw [OnePoint.equivProjectivization_apply_infinity, Projectivization.hermitianProjector_mk]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [rankOneHermitianProjector_apply, dotProduct, Fin.sum_univ_two]
-  rw [coclosedCompact_eq_cocompact, Function.comp_apply, hinf] at h
+  rw [coclosedCompact_eq_cocompact, Function.comp_apply,
+    hermitianProjector_equivProjectivization_infty] at h
   exact h.congr fun z ↦ (bottProjection_eq_hermitianProjector z).symm
 
 end TauCeti
