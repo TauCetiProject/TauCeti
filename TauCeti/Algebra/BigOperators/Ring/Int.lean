@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Ring.Int.Units
@@ -14,6 +15,7 @@ public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # Finite sums of integers
@@ -27,7 +29,8 @@ carries signs `±1` whose sum is the parity of its cardinality
 (`Finset.exists_sum_units_eq_card_mod_two`). The same sum is twice the number of terms equal to
 `1` minus the cardinality (`Finset.sum_units_eq_two_mul_card_filter_sub_card`). Weighting each sign
 function by a power of `x` for the number of positive signs gives `(1 + x) ^ Fintype.card ι`
-(`Int.sum_units_pow_card_filter_eq_one`).
+(`Int.sum_units_pow_card_filter_eq_one`). For a tuple of signs,
+`Fin.partialSum_last_units` gives its final partial sum in terms of the positive signs.
 
 The natural-number truncation `Int.toNat` of a finite sum of nonnegative integers is the sum of the
 truncations (`Int.toNat_sum_of_nonneg`).
@@ -82,6 +85,19 @@ theorem exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :
   omega
 
 end Finset
+
+namespace Fin
+
+open Finset
+
+/-- The final partial sum of a tuple of integer units is twice the number of positive signs
+minus the length of the tuple. -/
+theorem partialSum_last_units {n : ℕ} (s : Fin n → ℤˣ) :
+    partialSum (fun i ↦ (s i : ℤ)) (last n) = 2 * #{i | s i = 1} - n := by
+  rw [partialSum_last, Finset.sum_units_eq_two_mul_card_filter_sub_card, Finset.card_univ,
+    Fintype.card_fin]
+
+end Fin
 
 namespace Int
 

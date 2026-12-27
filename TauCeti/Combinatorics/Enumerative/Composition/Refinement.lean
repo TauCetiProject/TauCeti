@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Composition
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Signed sums over composition refinements
@@ -43,9 +44,7 @@ theorem inversion_sum_refinements {M : Type*} [AddCommGroup M] {f g : Compositio
     simp only [one_smul]
     refine Finset.sum_congr rfl fun α hα ↦ ?_
     have hle := length_le_length_of_boundaries_subset (Finset.mem_filter.1 hα).2.2
-    rw [smul_smul, ← pow_add,
-      show α.length + γ.length = γ.length - α.length + 2 * α.length by omega, pow_add, pow_mul,
-      neg_one_sq, one_pow, mul_one]
+    rw [smul_smul, ← pow_add, TauCeti.neg_one_pow_add_eq_sub hle]
   simp [Finset.sum_congr rfl fun γ _ ↦ hinner γ]
 
 end Composition

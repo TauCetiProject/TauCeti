@@ -8,9 +8,10 @@ module
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.Algebra.Polynomial.RingDivision
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Int
-import TauCeti.Algebra.Polynomial.Reverse.Truncation
+import TauCeti.Algebra.Polynomial.SignAssignments
 import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Combinatorics.Enumerative.Composition.Length
 import TauCeti.Combinatorics.Enumerative.Composition.Refinement
@@ -111,17 +112,11 @@ theorem upStepCount_partialSum (s : Fin n → ℤˣ) :
     upStepCount (Fin.partialSum fun i ↦ (s i : ℤ)) = #{i | s i = 1} := by
   simp [upStepCount_def]
 
-/-- The endpoint of the path of a word of signs is the number of up steps minus the number of down
-steps. -/
-private theorem partialSum_last_eq (s : Fin n → ℤˣ) :
-    Fin.partialSum (fun i ↦ (s i : ℤ)) (Fin.last n) = 2 * #{i | s i = 1} - n := by
-  rw [Fin.partialSum_last, sum_units_eq_two_mul_card_filter_sub_card, card_univ, Fintype.card_fin]
-
 /-- A signed unit path of length `n` ends at twice its number of up steps minus `n`. -/
 theorem apply_last_eq_of_mem_signedUnitPaths {Γ : Fin (n + 1) → ℤ} (hΓ : Γ ∈ signedUnitPaths n) :
     Γ (Fin.last n) = 2 * upStepCount Γ - n := by
   obtain ⟨s, -, rfl⟩ := mem_image.1 hΓ
-  rw [upStepCount_partialSum, partialSum_last_eq]
+  rw [upStepCount_partialSum, Fin.partialSum_last_units]
 
 /-- **The generating function of the up steps**: the signed unit paths of length `n`, weighted by
 `x` to the number of up steps, sum to `(1 + x) ^ n`. -/
@@ -211,6 +206,25 @@ theorem properSuffixSums_single (h : 0 < n) : (single n h).properSuffixSums = �
   simp only [mem_erase, mem_insert, mem_singleton, notMem_empty]
   tauto
 
+private theorem map_val_properSuffixSums_cast {m k : ℕ} (α : Composition m) (h : m = k) :
+    (α.cast h).properSuffixSums.map Fin.valEmbedding =
+      α.properSuffixSums.map Fin.valEmbedding := by
+  subst k
+  rw [cast_rfl]
+
+/-- Prepending a part to a nonempty composition adds its total size to its proper suffix sums. -/
+theorem map_val_properSuffixSums_single_append {a : ℕ} (ha : 0 < a)
+    (β : Composition n) (hn : n ≠ 0) :
+    ((single a ha).append β).properSuffixSums.map Fin.valEmbedding =
+      insert n (β.properSuffixSums.map Fin.valEmbedding) := by
+  have hreverse : (((single a ha).append β).cast (add_comm a n)).reverse =
+      β.reverse.append (single a ha) := by
+    apply Composition.ext
+    simp
+  rw [← map_val_properSuffixSums_cast _ (add_comm a n)]
+  simp only [properSuffixSums, map_erase, Fin.valEmbedding_apply, Fin.val_zero, Fin.val_last,
+    hreverse, erase_boundaries_append_single β.reverse ha hn]
+
 /-! ### The polynomials `Ψ` and `Υ` -/
 
 /-- The polynomial `Ψ_α = (-1)ⁿ ∑_Γ (-q)^d⁺(Γ)` of a composition `α` of `n`, the sum over the
@@ -294,26 +308,22 @@ theorem upsilonPolynomial_cast {m : ℕ} (α : Composition m) (h : m = n) :
   subst h
   rw [cast_rfl]
 
-/-- The proper suffix sums of the composition `(a, β)` are those of `β` together with `n`. -/
+/-- The proper suffix sums of `(a, β)`, indexed in a path of length `n + a`. -/
 private theorem mem_properSuffixSums_cast_single_append_iff {a : ℕ} (ha : 0 < a)
     (β : Composition n) (hn : n ≠ 0) {j : Fin (n + a + 1)} :
     j ∈ (((single a ha).append β).cast (add_comm a n)).properSuffixSums ↔
       ∃ i : Fin (n + 1), (i ∈ β.properSuffixSums ∨ i = Fin.last n) ∧
         Fin.castLE (by omega) i = j := by
-  have hblocks : (((single a ha).append β).cast (add_comm a n)).blocks = a :: β.blocks := by simp
-  have hl := β.length_pos_of_pos (Nat.pos_of_ne_zero hn)
-  simp only [mem_properSuffixSums_iff_exists_sum_drop, ← blocks_length, hblocks, List.length_cons]
+  rw [← mem_map' Fin.valEmbedding, map_val_properSuffixSums_cast,
+    map_val_properSuffixSums_single_append ha β hn, mem_insert, mem_map]
+  simp only [Fin.valEmbedding_apply]
   constructor
-  · rintro ⟨_ | _ | k, h0, hk, hj⟩
-    · omega
-    · exact ⟨Fin.last n, .inr rfl, Fin.ext (by simpa using hj)⟩
-    · have hle : (β.blocks.drop (k + 1)).sum ≤ n := by
-        rw [← drop_blocks, blocks_sum]
-        exact Nat.sub_le _ _
-      exact ⟨⟨_, Nat.lt_succ_of_le hle⟩, .inl ⟨k + 1, by omega, by omega, rfl⟩, Fin.ext hj⟩
-  · rintro ⟨i, ⟨k, h0, hk, hi⟩ | rfl, rfl⟩
-    · exact ⟨k + 1, by omega, by omega, hi⟩
-    · exact ⟨1, by omega, by rw [blocks_length]; omega, by simp⟩
+  · rintro (h | ⟨i, hi, hval⟩)
+    · exact ⟨Fin.last n, .inr rfl, Fin.ext h.symm⟩
+    · exact ⟨i, .inl hi, Fin.ext hval⟩
+  · rintro ⟨i, hi | rfl, h⟩
+    · exact .inr ⟨i, hi, congrArg Fin.val h⟩
+    · exact .inl (congrArg Fin.val h).symm
 
 /-- The path of the concatenation of a word `s` of length `n` and a word `t` of length `a` is
 negative at every proper suffix sum of `(a, β)` exactly when the path of `s` is negative at every
@@ -350,19 +360,6 @@ private theorem properSuffixSums_subset_negativeTimes_append_iff {a : ℕ} (ha :
       · exact (mem_negativeTimes.1 (h hi)).2.2
       · exact hlast
 
-/-- The part of the generating function of the words of `n` signs coming from the words whose path
-ends below `0` is its truncation below degree `n / 2`. -/
-private theorem sum_filter_modByMonic (p : (Fin n → ℤˣ) → Prop) [DecidablePred p] :
-    (∑ s with p s, (-X : ℤ[X]) ^ #{i | s i = 1}) %ₘ X ^ ((n + 1) / 2) =
-      ∑ s with p s ∧ Fin.partialSum (fun i ↦ (s i : ℤ)) (Fin.last n) < 0,
-        (-X) ^ #{i | s i = 1} := by
-  rw [← modByMonicHom_apply, map_sum, ← filter_filter, sum_filter (fun s ↦ _ < 0)]
-  refine sum_congr rfl fun s _ ↦ ?_
-  ext k
-  rw [modByMonicHom_apply, coeff_modByMonic_X_pow_half, partialSum_last_eq, neg_pow,
-    ← C_1, ← C_neg, ← C_pow]
-  split_ifs <;> simp only [coeff_C_mul_X_pow, coeff_zero] <;> grind
-
 /-- **The truncation recursion**: `Ψ_(a, β) = (q - 1)^a L_(<n/2)(Ψ_β)` for a nonempty composition
 `β` of `n`, where `L_(<n/2)`, the remainder modulo `X ^ ((n + 1) / 2)`, keeps the coefficients of
 `q ^ i` with `2 i < n`. -/
@@ -376,7 +373,7 @@ theorem psiPolynomial_single_append {a : ℕ} (ha : 0 < a) (β : Composition n) 
       ∑ s : Fin n → ℤˣ with
         β.properSuffixSums ⊆ negativeTimes (Fin.partialSum fun i ↦ (s i : ℤ)) ∧
           Fin.partialSum (fun i ↦ (s i : ℤ)) (Fin.last n) < 0, (-X) ^ #{i | s i = 1} := by
-    rw [← sum_filter_modByMonic fun s : Fin n → ℤˣ ↦
+    rw [← sum_neg_X_pow_card_filter_modByMonic fun s : Fin n → ℤˣ ↦
         β.properSuffixSums ⊆ negativeTimes (Fin.partialSum fun i ↦ (s i : ℤ)),
       psiPolynomial_def, sum_filter, sum_signedUnitPaths, sum_filter]
     simp only [upStepCount_partialSum, neg_one_pow_mul_eq_neg_one_pow_smul ℤ,

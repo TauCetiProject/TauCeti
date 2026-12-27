@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.List.OfFn
 
 /-!
 # Partial products of tuples
@@ -112,12 +113,8 @@ of the first tuple. -/]
 theorem partialProd_append_castLE {M : Type*} [Monoid M] {m n : ℕ} (f : Fin m → M) (g : Fin n → M)
     (h : m + 1 ≤ m + n + 1) (i : Fin (m + 1)) :
     partialProd (append f g) (castLE h i) = partialProd f i := by
-  induction i using Fin.induction with
-  | zero => simp
-  | succ i ih =>
-    have hs : castLE h i.succ = (castAdd n i).succ := rfl
-    have hc : castLE h i.castSucc = (castAdd n i).castSucc := rfl
-    rw [hs, partialProd_succ, ← hc, ih, append_left, partialProd_succ]
+  rw [partialProd, partialProd, val_castLE, List.ofFn_fin_append,
+    List.take_append_of_le_length (by simpa using Nat.lt_succ_iff.mp i.isLt)]
 
 /-- The partial products of a tuple with one more entry appended are those of the tuple, followed
 by the product of the last of them with the new entry. -/
