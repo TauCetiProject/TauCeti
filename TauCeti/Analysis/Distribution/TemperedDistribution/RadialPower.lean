@@ -8,12 +8,12 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
 
 /-!
@@ -52,7 +52,7 @@ def rieszFun (z : ℂ) (x : V) : ℂ :=
 
 variable {V} in
 /-- The pointwise formula for the Riesz kernel. -/
-theorem rieszFun_apply (z : ℂ) (x : V) :
+theorem _root_.Complex.rieszFun_apply (z : ℂ) (x : V) :
     rieszFun V z x =
       (π : ℂ) ^ ((z + finrank ℝ V) / 2) / Complex.Gamma ((z + finrank ℝ V) / 2) * (‖x‖ : ℂ) ^ z :=
   (rfl)
@@ -65,7 +65,7 @@ variable {V} [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 theorem integrable_inv_one_add_norm_sq_pow_smul_rieszFun {k : ℕ}
     (hz : -(finrank ℝ V : ℝ) < z.re) (hk : z.re + finrank ℝ V < 2 * k) :
     Integrable (fun x : V ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • rieszFun V z x) μ := by
-  simp_rw [rieszFun_apply, ← normCpow_def, ← mul_smul_comm]
+  simp_rw [Complex.rieszFun_apply, ← normCpow_def, ← mul_smul_comm]
   exact (integrable_inv_one_add_norm_sq_pow_smul_normCpow hz hk).const_mul _
 
 end Kernel
@@ -75,8 +75,9 @@ variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 open TemperedDistribution
 
-/-- The Riesz distribution `u_z`. Use the normalized kernel where locally integrable,
-and the Fourier transform at the complementary parameter elsewhere. -/
+/-- The Riesz distribution `u_z`. For `re z > -dim V`, the bare power `‖x‖ ^ z` is locally
+integrable and `u_z` is given by the normalized kernel. Otherwise, `u_z` is the Fourier
+transform of the normalized kernel at the complementary parameter `-dim V - z`. -/
 def rieszDistribution (z : ℂ) : 𝓢'(V, ℂ) :=
   if -(finrank ℝ V : ℝ) < z.re then
     ofIntegrableWeighted (rieszFun V z) (⌈z.re⌉₊ + finrank ℝ V)
@@ -91,8 +92,8 @@ theorem rieszDistribution_of_subsingleton [Subsingleton V] (z : ℂ) :
   have h (w : ℂ) : rieszFun V w = 0 := by
     funext x
     by_cases hw : w = 0
-    · simp [rieszFun_apply, hw, finrank_zero_of_subsingleton]
-    · simp [rieszFun_apply, Subsingleton.elim x 0, Complex.zero_cpow hw]
+    · simp [Complex.rieszFun_apply, hw, finrank_zero_of_subsingleton]
+    · simp [Complex.rieszFun_apply, Subsingleton.elim x 0, Complex.zero_cpow hw]
   simp [rieszDistribution, h]
 
 variable {V} {z : ℂ}
@@ -120,7 +121,7 @@ theorem rieszDistribution_apply_eq_mul_integral (hz : -(finrank ℝ V : ℝ) < z
       (π : ℂ) ^ ((z + finrank ℝ V) / 2) / Complex.Gamma ((z + finrank ℝ V) / 2) *
         ∫ x, φ x * (‖x‖ : ℂ) ^ z := by
   rw [rieszDistribution_apply hz, ← integral_const_mul]
-  simp_rw [rieszFun_apply, mul_left_comm (φ _)]
+  simp_rw [Complex.rieszFun_apply, mul_left_comm (φ _)]
 
 /-- In degree zero the Riesz distribution is a constant times Lebesgue measure. -/
 @[simp]
@@ -154,10 +155,6 @@ theorem rieszDistribution_neg_finrank :
   rw [rieszDistribution_eq_fourier_of_re_le (by simp), sub_self, rieszDistribution_zero,
     FourierTransform.fourier_smul, ← fourierInv_delta_zero, FourierTransform.fourier_fourierInv_eq]
 
-private theorem riesz_normalizer_eq_inv_Gammaℝ (s : ℂ) :
-    (π : ℂ) ^ (s / 2) / Complex.Gamma (s / 2) = (Complex.Gammaℝ s)⁻¹ := by
-  rw [Complex.Gammaℝ_def, neg_div, Complex.cpow_neg, mul_inv, inv_inv, div_eq_mul_inv]
-
 private theorem differentiableAt_rieszDistribution_apply_of_lt_re
     (hz : -(finrank ℝ V : ℝ) < z.re) (φ : 𝓢(V, ℂ)) :
     DifferentiableAt ℂ (fun w ↦ rieszDistribution V w φ) z := by
@@ -177,7 +174,7 @@ private theorem differentiableAt_rieszDistribution_apply_of_lt_re
     (differentiable_id.add_const (finrank ℝ V : ℂ))
   refine (hd.differentiableAt.mul (hint.differentiableAt hU)).congr_of_eventuallyEq ?_
   filter_upwards [hU] with w hw
-  rw [rieszDistribution_apply_eq_mul_integral hw, riesz_normalizer_eq_inv_Gammaℝ]
+  rw [rieszDistribution_apply_eq_mul_integral hw, Complex.pi_cpow_div_Gamma_eq_inv_Gammaℝ]
   exact congrArg (_ * ·) (integral_congr_ae (he.symm.mono fun x hx ↦ by simp only [hx]))
 
 /-! ## Agreement on the strip -/
@@ -260,7 +257,7 @@ private theorem rieszDistribution_eq_fourier_of_re_neg (hz : z.re < 0) :
     rieszDistribution_apply_strip h₁ h₂ φ
 
 /-- The Riesz family is entire when paired with any Schwartz function. -/
-theorem differentiable_rieszDistribution_apply (φ : 𝓢(V, ℂ)) :
+theorem _root_.SchwartzMap.differentiable_rieszDistribution_apply (φ : 𝓢(V, ℂ)) :
     Differentiable ℂ (fun z ↦ rieszDistribution V z φ) := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · simp
@@ -279,14 +276,14 @@ theorem differentiable_rieszDistribution_apply (φ : 𝓢(V, ℂ)) :
 
 /-- **Fourier transform of the Riesz family** (Grafakos, Theorem 2.4.6).
 For the kernel `exp(-2πi⟪x, ξ⟫)`, the complementary parameter is `-dim V - z`. -/
-theorem fourier_rieszDistribution (z : ℂ) :
+theorem _root_.Complex.fourier_rieszDistribution (z : ℂ) :
     𝓕 (rieszDistribution V z) = rieszDistribution V (-(finrank ℝ V : ℂ) - z) := by
   ext φ
   rw [TemperedDistribution.fourier_apply]
   -- The entire pairings agree already on the positive real ray by the defining branch.
   have hd : Differentiable ℂ (fun w ↦ rieszDistribution V (-(finrank ℝ V : ℂ) - w) φ) :=
-    (differentiable_rieszDistribution_apply φ).comp (by fun_prop)
-  refine congrFun ((differentiable_rieszDistribution_apply (𝓕 φ)).eq_of_ofReal_gt_eq hd
+    φ.differentiable_rieszDistribution_apply.comp (by fun_prop)
+  refine congrFun ((𝓕 φ).differentiable_rieszDistribution_apply.eq_of_ofReal_gt_eq hd
     (a := 0) ?_) z
   intro t ht
   have hw : (-(finrank ℝ V : ℂ) - t).re ≤ -(finrank ℝ V : ℝ) := by simp [ht.le]
@@ -316,7 +313,7 @@ theorem fourier_ofIntegrableWeighted_normCpow_neg {α : ℂ} {k l : ℕ}
       ((π : ℂ) ^ (α - finrank ℝ V / 2) *
         Complex.Gamma (((finrank ℝ V : ℂ) - α) / 2) / Complex.Gamma (α / 2)) •
         ofIntegrableWeighted (normCpow (α - finrank ℝ V) : V → ℂ) l := by
-  have h := fourier_rieszDistribution (V := V) (-α)
+  have h := (-α).fourier_rieszDistribution (V := V)
   have h₁ : -(finrank ℝ V : ℝ) < (-α).re := by simpa
   have h₂ : -(finrank ℝ V : ℝ) < (α - finrank ℝ V : ℂ).re := by
     simp only [Complex.sub_re, Complex.natCast_re]
@@ -327,7 +324,7 @@ theorem fourier_ofIntegrableWeighted_normCpow_neg {α : ℂ} {k l : ℕ}
     rieszDistribution_eq_smul_ofIntegrableWeighted (k := l) h₂
       (by simpa only [Complex.sub_re, Complex.natCast_re, sub_add_cancel] using hl)] at h
   rw [FourierTransform.fourier_smul, neg_add_eq_sub, sub_add_cancel, riesz_normalization hn,
-    mul_smul, riesz_normalizer_eq_inv_Gammaℝ] at h
+    mul_smul, Complex.pi_cpow_div_Gamma_eq_inv_Gammaℝ] at h
   have hΓ := Complex.Gammaℝ_ne_zero_of_re_pos (s := (finrank ℝ V : ℂ) - α)
     (by simp [sub_pos.mpr hn])
   exact (smul_right_inj (inv_ne_zero hΓ)).mp h
