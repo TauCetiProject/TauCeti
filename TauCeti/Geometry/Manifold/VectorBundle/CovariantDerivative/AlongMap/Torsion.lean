@@ -9,9 +9,10 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 
 /-!
-# The torsion identity along a map
+# Images of vector fields under a map: the torsion identity and the Leibniz rule
 
 Let `f : M → N` be a map and `∇` a covariant derivative on the tangent bundle of `N`. For vector
 fields `X` and `Y` on `M`, `df Y : x ↦ df_x (Y x)` is a tangent field along `f`, and
@@ -25,6 +26,10 @@ For a torsion-free `∇` and a map `f` which is `C²` at `x`, the pulled-back to
 `d(φ ∘ f) [X, Y]` by the symmetry of second derivatives (`mvfderiv_mlieBracket`), and the
 Christoffel terms cancel because the Christoffel form of a torsion-free connection is symmetric
 (`TauCeti.Manifold.christoffelForm_comm`).
+
+For any `∇`, the operator `Y ↦ ∇ (df Y)` at `x` is additive and obeys the Leibniz rule
+`∇_v (df (φ Y)) = φ ∇_v (df Y) + (v φ) df Y` (`CovariantDerivative.alongMap_mfderiv_add`,
+`CovariantDerivative.alongMap_mfderiv_smul`).
 
 ## References
 
@@ -112,5 +117,32 @@ theorem alongMap_mfderiv_sub_alongMap_mfderiv [CompleteSpace E] [IsManifold I 2 
   -- `symmL` at the chart centre is the identity on the model fibre `F = TangentSpace J (f x)`;
   -- `rw` cannot use the lemma since its argument `v : F` is typed as a tangent vector here.
   exact symmL_trivializationAt_self (I := J) (f x) _
+
+/-- The covariant derivative along `f` of `df Y` is additive in the vector field `Y`. -/
+theorem alongMap_mfderiv_add [IsManifold I 1 M] {x : M} {Y Z : Π y : M, TangentSpace I y}
+    (hf : ContMDiffAt I J 2 f x) (hY : MDiffAt (T% Y) x)
+    (hZ : MDiffAt (T% Z) x) :
+    cov.alongMap I f (fun y ↦ mfderiv I J f y ((Y + Z) y)) x =
+      cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x +
+        cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) x := by
+  have h : (fun y ↦ mfderiv I J f y ((Y + Z) y)) =
+      (fun y ↦ mfderiv I J f y (Y y)) + fun y ↦ mfderiv I J f y (Z y) :=
+    funext fun y ↦ map_add _ _ _
+  rw [h, cov.alongMap_add f _ _
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hZ)]
+
+/-- **The Leibniz rule** for the covariant derivative along `f` of `df Y` in the vector field
+`Y`. -/
+theorem alongMap_mfderiv_smul [IsManifold I 1 M] {x : M} {φ : M → ℝ} {Y : Π y : M, TangentSpace I y}
+    (hf : ContMDiffAt I J 2 f x) (hφ : MDiffAt φ x)
+    (hY : MDiffAt (T% Y) x) :
+    cov.alongMap I f (fun y ↦ mfderiv I J f y ((φ • Y) y)) x =
+      φ x • cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x +
+        (mvfderiv I φ x).smulRight (mfderiv I J f x (Y x)) := by
+  have h : (fun y ↦ mfderiv I J f y ((φ • Y) y)) = φ • fun y ↦ mfderiv I J f y (Y y) :=
+    funext fun y ↦ map_smul _ _ _
+  rw [h, cov.alongMap_smul f _ φ hφ
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)]
 
 end CovariantDerivative

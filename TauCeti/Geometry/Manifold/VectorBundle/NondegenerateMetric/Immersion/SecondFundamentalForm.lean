@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Nonde
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
+import TauCeti.Geometry.Manifold.VectorBundle.Tensoriality.LinearMap
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 
 /-!
@@ -30,10 +31,12 @@ the *second fundamental form*
 
 `B_x : T_x M × T_x M → (range df_x)^⊥`, `B_x (v, Y x) = (∇_v (df Y))^⊥`.
 
-It is symmetric if `∇` is torsion free. If `∇` is compatible with `g`, the Weingarten equation
-`g (df (S_ν v), df w) = g (B (v, w), ν)` holds for normal fields `ν`, so that `S_ν` is self-adjoint
-for the induced form when `∇` is the Levi-Civita connection. Over an indefinite induced metric it
-need not be diagonalizable.
+It is symmetric if `∇` is torsion free. If `∇` is compatible with `g`, the normal connection is
+compatible with the metric on normal fields, and the Weingarten equation
+`g (df (S_ν v), df w) = g (B (v, w), ν)` holds for normal fields `ν`. So `S_ν` at `x` depends only
+on `ν x`, and it is self-adjoint for the induced form when `∇` is the Levi-Civita connection. Over
+an indefinite induced metric it need not be diagonalizable. The results that use compatibility of
+`∇` with `g` assume that `g` has class `C^k` with `k ≠ 0`, that is, at least `C¹`.
 
 For the metric of a Riemannian bundle the corresponding form is
 `TauCeti.immersionSecondFundamentalFormAt`.
@@ -49,10 +52,14 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 ## Main results
 
+* `IsMetricCompatible.mvfderiv_apply_normalConnection`: metric compatibility of the normal
+  connection.
 * `secondFundamentalForm_apply`: its value on a differentiable vector field.
 * `secondFundamentalForm_comm`: symmetry for torsion-free connections.
 * `apply_mfderiv_shapeOperator`, `apply_mfderiv_shapeOperator_comm`: the Weingarten equation and
   self-adjointness of the shape operator.
+* `eq_shapeOperator_iff`, `shapeOperator_eq_of_apply_eq`: the Weingarten equation determines the
+  shape operator, which depends only on the value of the normal field at the point.
 * `contMDiffAt_secondFundamentalForm_apply`: regularity.
 
 ## References
@@ -116,7 +123,7 @@ variable {I g cov f} {x : M}
 /-- The normal connection takes values in the normal space. -/
 theorem normalConnection_mem (hx : (g.inducedFormL I f x).IsInvertible)
     (ν : Π y : M, TangentSpace J (f y)) (v : TangentSpace I x) :
-    g.normalConnection I cov f ν x v ∈ g.normalSpace I f x :=
+    g.normalConnection I cov f ν x v ∈ g.orthogonalNormalSpace I f x :=
   normalPart_mem hx _
 
 section Algebra
@@ -130,9 +137,10 @@ theorem normalConnection_add
     g.normalConnection I cov f (ν + ν') x =
       g.normalConnection I cov f ν x + g.normalConnection I cov f ν' x := by
   have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  rw [normalConnection, cov.alongMap_add f _ _ (mdifferentiableAt_sectionCoord f ν hν hb)
-    (mdifferentiableAt_sectionCoord f ν' hν' hb), ContinuousLinearMap.comp_add]
-  rfl
+  ext v
+  simp only [normalConnection_apply,
+    cov.alongMap_add f _ _ (mdifferentiableAt_sectionCoord f ν hν hb)
+      (mdifferentiableAt_sectionCoord f ν' hν' hb), add_apply, map_add]
 
 /-- The shape operator is additive on differentiable fields along `f`. -/
 theorem shapeOperator_add
@@ -141,15 +149,16 @@ theorem shapeOperator_add
     g.shapeOperator I cov f (ν + ν') x =
       g.shapeOperator I cov f ν x + g.shapeOperator I cov f ν' x := by
   have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  rw [shapeOperator, cov.alongMap_add f _ _ (mdifferentiableAt_sectionCoord f ν hν hb)
-    (mdifferentiableAt_sectionCoord f ν' hν' hb), ContinuousLinearMap.comp_add, neg_add]
-  rfl
+  ext v
+  simp only [shapeOperator_apply,
+    cov.alongMap_add f _ _ (mdifferentiableAt_sectionCoord f ν hν hb)
+      (mdifferentiableAt_sectionCoord f ν' hν' hb), add_apply, map_add, neg_add]
 
 /-- **The Leibniz rule for the normal connection** on a field `ν` along `f` that is normal at
 `x`: `∇^⊥_v (φ ν) = φ ∇^⊥_v ν + (v φ) ν`. -/
 theorem normalConnection_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(ℝ, ℝ) φ x)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνx : ν x ∈ g.normalSpace I f x) (v : TangentSpace I x) :
+    (hνx : ν x ∈ g.orthogonalNormalSpace I f x) (v : TangentSpace I x) :
     g.normalConnection I cov f (φ • ν) x v =
       φ x • g.normalConnection I cov f ν x v + mvfderiv I φ x v • ν x := by
   have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
@@ -161,7 +170,7 @@ theorem normalConnection_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(�
 `S_{φ ν} = φ S_ν`. -/
 theorem shapeOperator_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(ℝ, ℝ) φ x)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνx : ν x ∈ g.normalSpace I f x) :
+    (hνx : ν x ∈ g.orthogonalNormalSpace I f x) :
     g.shapeOperator I cov f (φ • ν) x = φ x • g.shapeOperator I cov f ν x := by
   have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
   ext v
@@ -169,6 +178,25 @@ theorem shapeOperator_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(ℝ,
     cov.alongMap_smul f ν φ hφ (mdifferentiableAt_sectionCoord f ν hν hb), add_apply, smul_apply,
     ContinuousLinearMap.smulRight_apply, map_add, map_smul, tangentialPart_eq_zero_of_mem hνx,
     smul_zero, add_zero, smul_neg]
+
+/-- **Metric compatibility of the normal connection**: `v (g (ν, ν')) = g (∇^⊥_v ν, ν') +
+g (ν, ∇^⊥_v ν')` for fields `ν`, `ν'` along `f` that are normal at `x`, a covariant derivative
+compatible with `g`, and a metric of class at least `C¹`. -/
+theorem IsMetricCompatible.mvfderiv_apply_normalConnection (hcov : g.IsMetricCompatible cov)
+    (hk : k ≠ 0) (hf : MDifferentiableAt I J f x)
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hν' : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν' y)) x)
+    (hνx : ν x ∈ g.orthogonalNormalSpace I f x) (hνx' : ν' x ∈ g.orthogonalNormalSpace I f x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ g (f y) (ν y) (ν' y)) x v =
+      g (f x) (g.normalConnection I cov f ν x v) (ν' x) +
+        g (f x) (ν x) (g.normalConnection I cov f ν' x v) := by
+  have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  rw [hcov.mvfderiv_apply_alongMap hk hf (mdifferentiableAt_sectionCoord f ν hν hb)
+      (mdifferentiableAt_sectionCoord f ν' hν' hb) v,
+    normalConnection_apply, normalConnection_apply, apply_normalPart_of_mem hνx',
+    g.apply_comm (f x) (ν x) (g.normalPart I f x _), apply_normalPart_of_mem hνx,
+    g.apply_comm (f x) (ν x)]
 
 end Algebra
 
@@ -178,33 +206,17 @@ section SecondFundamentalForm
 
 variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
 
-omit [FiniteDimensional ℝ E] [IsManifold J ∞ N] [FiniteDimensional ℝ F] in
-private theorem tensorialAt_apply_left
-    (A : (Π y : M, TangentSpace I y) → TangentSpace I x →L[ℝ] TangentSpace J (f x))
-    (Y : Π y : M, TangentSpace I y) :
-    TensorialAt I E (fun X : Π y : M, TangentSpace I y ↦ A Y (X x)) x where
-  smul _ _ := map_smul _ _ _
-  add _ _ := map_add _ _ _
-
 omit [FiniteDimensional ℝ E] in
 private theorem tensorialAt_normalConnection_mfderiv (hf : ContMDiffAt I J 2 f x)
     (hx : (g.inducedFormL I f x).IsInvertible) (X : Π y : M, TangentSpace I y) :
     TensorialAt I E (fun Y : Π y : M, TangentSpace I y ↦
       g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x)) x := by
   have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
-  have coord {W : Π y : M, TangentSpace I y} (hW : MDiffAt (T% W) x) :=
-    hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hW
-  refine ⟨fun {φ Y} hφ hY ↦ ?_, fun {Y Z} hY hZ ↦ ?_⟩
-  · have h : (fun y ↦ mfderiv I J f y ((φ • Y) y)) = φ • fun y ↦ mfderiv I J f y (Y y) :=
-      funext fun y ↦ map_smul _ _ _
-    simp only [h, normalConnection_apply, cov.alongMap_smul f _ φ hφ (coord hY), add_apply,
-      smul_apply, ContinuousLinearMap.smulRight_apply, map_add, map_smul, normalPart_mfderiv hx,
-      smul_zero, add_zero]
-  · have h : (fun y ↦ mfderiv I J f y ((Y + Z) y)) =
-        (fun y ↦ mfderiv I J f y (Y y)) + fun y ↦ mfderiv I J f y (Z y) :=
-      funext fun y ↦ map_add _ _ _
-    simp only [h, normalConnection_apply, cov.alongMap_add f _ _ (coord hY) (coord hZ), add_apply,
-      map_add]
+  refine ⟨fun hφ hY ↦ ?_, fun hY hZ ↦ ?_⟩
+  · simp only [normalConnection_apply, cov.alongMap_mfderiv_smul hf hφ hY, add_apply, smul_apply,
+      ContinuousLinearMap.smulRight_apply, map_add, map_smul, normalPart_mfderiv hx, smul_zero,
+      add_zero]
+  · simp only [normalConnection_apply, cov.alongMap_mfderiv_add hf hY hZ, add_apply, map_add]
 
 variable (I g cov f x) in
 open Classical in
@@ -216,8 +228,8 @@ def secondFundamentalForm : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ
   if h : ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible then
     TensorialAt.mkHom₂ (fun X Y : Π y : M, TangentSpace I y ↦
         g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x)) x
-      (fun Y _ ↦ tensorialAt_apply_left
-        (fun Y ↦ g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x) Y)
+      (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
+        (g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x).toLinearMap)
       (fun X _ ↦ tensorialAt_normalConnection_mfderiv h.1 h.2 X)
   else 0
 
@@ -230,8 +242,8 @@ theorem secondFundamentalForm_apply (hf : ContMDiffAt I J 2 f x)
       g.normalPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := by
   have h := TensorialAt.mkHom₂_apply (Φ := fun X Y : Π y : M, TangentSpace I y ↦
         g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x))
-      (fun Y _ ↦ tensorialAt_apply_left
-        (fun Y ↦ g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x) Y)
+      (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
+        (g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x).toLinearMap)
       (fun X _ ↦ tensorialAt_normalConnection_mfderiv hf hx X)
       (FiberBundle.mdifferentiableAt_extend I E v) hY
   rw [FiberBundle.extend_apply_self] at h
@@ -247,7 +259,7 @@ theorem secondFundamentalForm_of_not_isInvertible (hx : ¬(g.inducedFormL I f x)
 
 /-- The second fundamental form takes values in the normal space. -/
 theorem secondFundamentalForm_mem (v w : TangentSpace I x) :
-    g.secondFundamentalForm I cov f x v w ∈ g.normalSpace I f x := by
+    g.secondFundamentalForm I cov f x v w ∈ g.orthogonalNormalSpace I f x := by
   by_cases h : ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible
   · have hB := secondFundamentalForm_apply (cov := cov) h.1 h.2
       (FiberBundle.mdifferentiableAt_extend I E w) v
@@ -261,7 +273,7 @@ does. -/
 theorem apply_secondFundamentalForm_of_mem (hf : ContMDiffAt I J 2 f x)
     (hx : (g.inducedFormL I f x).IsInvertible) {Y : Π y : M, TangentSpace I y}
     (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) {n : TangentSpace J (f x)}
-    (hn : n ∈ g.normalSpace I f x) :
+    (hn : n ∈ g.orthogonalNormalSpace I f x) :
     g (f x) (g.secondFundamentalForm I cov f x v (Y x)) n =
       g (f x) (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) n := by
   rw [secondFundamentalForm_apply hf hx hY, apply_normalPart_of_mem hn]
@@ -291,18 +303,19 @@ section Weingarten
 
 variable {ν : Π y : M, TangentSpace J (f y)}
 
-/-- **The Weingarten equation.** For a covariant derivative compatible with `g` and a field `ν`
-along `f` which is normal near `x`, `g (∇_v ν, df w) = - g (B (v, w), ν)`. -/
+/-- **The Weingarten equation.** For a metric of class at least `C¹`, a covariant derivative
+compatible with `g` and a field `ν` along `f` which is normal near `x`,
+`g (∇_v ν, df w) = - g (B (v, w), ν)`. -/
 theorem apply_alongMap_mfderiv_of_eventually_mem (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.normalSpace I f y) (v w : TangentSpace I x) :
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
     g (f x) (cov.alongMap I f ν x v) (mfderiv I J f x w) =
       -g (f x) (g.secondFundamentalForm I cov f x v w) (ν x) := by
   have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
   have hW := FiberBundle.mdifferentiableAt_extend I E w
   have h0 : (fun y ↦ g (f y) (ν y) (mfderiv I J f y (FiberBundle.extend E w y))) =ᶠ[𝓝 x]
-      fun _ ↦ (0 : ℝ) := hνn.mono fun y hy ↦ mem_normalSpace_iff.1 hy _
+      fun _ ↦ (0 : ℝ) := hνn.mono fun y hy ↦ mem_orthogonalNormalSpace_iff.1 hy _
   have hd := hcov.mvfderiv_apply_alongMap hk (hf.mdifferentiableAt two_ne_zero)
     (mdifferentiableAt_sectionCoord f ν hν
       (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)))
@@ -313,24 +326,52 @@ theorem apply_alongMap_mfderiv_of_eventually_mem (hcov : g.IsMetricCompatible co
   linarith
 
 /-- **The Weingarten equation** for the shape operator: `g (df (S_ν v), df w) = g (B (v, w), ν)`
-for a covariant derivative compatible with `g` and a field `ν` along `f` normal near `x`. -/
+for a metric of class at least `C¹`, a covariant derivative compatible with `g` and a field `ν`
+along `f` normal near `x`. -/
 theorem apply_mfderiv_shapeOperator (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.normalSpace I f y) (v w : TangentSpace I x) :
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
     g (f x) (mfderiv I J f x (g.shapeOperator I cov f ν x v)) (mfderiv I J f x w) =
       g (f x) (g.secondFundamentalForm I cov f x v w) (ν x) := by
-  rw [shapeOperator_apply, map_neg, map_neg, neg_apply, ← inducedFormL_apply,
-    inducedFormL_tangentialPart hx,
+  rw [shapeOperator_apply, map_neg, map_neg, neg_apply, apply_mfderiv_tangentialPart_left hx,
     apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn, neg_neg]
 
-/-- **The shape operator is self-adjoint** for the induced form, for a Levi-Civita
-connection of `g` and a field `ν` along `f` normal near `x`. -/
+/-- **The Weingarten equation determines the shape operator**, for a metric of class at least `C¹`,
+a covariant derivative compatible with `g` and a field `ν` along `f` normal near `x`. -/
+theorem eq_shapeOperator_iff (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) {u v : TangentSpace I x} :
+    u = g.shapeOperator I cov f ν x v ↔
+      ∀ w, g (f x) (mfderiv I J f x u) (mfderiv I J f x w) =
+        g (f x) (g.secondFundamentalForm I cov f x v w) (ν x) := by
+  rw [shapeOperator_apply, ← map_neg, eq_tangentialPart_iff hx]
+  simp only [map_neg, neg_apply, apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn,
+    neg_neg]
+
+/-- **The shape operator at `x` depends only on the normal vector `ν x`**, for a metric of class at
+least `C¹`, a covariant derivative compatible with `g` and fields `ν`, `ν'` along `f` normal near
+`x`. -/
+theorem shapeOperator_eq_of_apply_eq (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    {ν' : Π y : M, TangentSpace J (f y)}
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hν' : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν' y)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y)
+    (hνn' : ∀ᶠ y in 𝓝 x, ν' y ∈ g.orthogonalNormalSpace I f y) (h : ν x = ν' x) :
+    g.shapeOperator I cov f ν x = g.shapeOperator I cov f ν' x := by
+  ext v
+  refine (eq_shapeOperator_iff hcov hk hf hx hν' hνn').2 fun w ↦ ?_
+  rw [apply_mfderiv_shapeOperator hcov hk hf hx hν hνn, h]
+
+/-- **The shape operator is self-adjoint** for the induced form, for a metric of class at least
+`C¹`, a Levi-Civita connection of `g` and a field `ν` along `f` normal near `x`. -/
 theorem apply_mfderiv_shapeOperator_comm (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
     (hx : (g.inducedFormL I f x).IsInvertible)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.normalSpace I f y) (v w : TangentSpace I x) :
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
     g (f x) (mfderiv I J f x (g.shapeOperator I cov f ν x v)) (mfderiv I J f x w) =
       g (f x) (mfderiv I J f x v) (mfderiv I J f x (g.shapeOperator I cov f ν x w)) := by
   have h := hcov.isMetricCompatible

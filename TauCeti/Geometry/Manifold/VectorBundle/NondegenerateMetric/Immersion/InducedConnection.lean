@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.SecondFundamentalForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.NondegenerateMetric
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 
 /-!
 # The connection induced on a nondegenerate immersion
@@ -22,13 +25,16 @@ tangential part of the covariant derivative along `f`,
 
 is then a covariant derivative on the tangent bundle of `M`. It is torsion free when `∇` is, and
 compatible with the induced metric when `∇` is compatible with `g`. So the Levi-Civita connection of
-`g` induces the Levi-Civita connection of the induced metric. The ambient metric is not required to
-be strong, only the induced one.
+`g` induces the Levi-Civita connection of the induced metric. For a `C^{n+2}` map and a metric and a
+covariant derivative of class `C^n`, the induced connection has class `C^n`.
 
 The last statement also holds locally and for any covariant derivative on `M`: if `gM` is a
 nondegenerate metric on `M` which agrees with the induced forms near `x`, then a torsion-free
 covariant derivative compatible with `gM` is at `x` the tangential part of the ambient one. This
 gives the *Gauss formula* `∇_v (df Y) = df (∇^M_v Y) + B (v, Y)`.
+
+The model space of `N` has finite dimension throughout. The results that use compatibility of `∇`
+with `g` assume that `g` has class `C^k` with `k ≠ 0`, that is, at least `C¹`.
 
 ## Main definitions
 
@@ -43,7 +49,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   is torsion free, and compatible with the induced metric.
 * `IsLeviCivitaConnection.apply_eq_tangentialPart_alongMap`: every torsion-free covariant derivative
   compatible with the induced metric is given by the tangential part.
-* `IsLeviCivitaConnection.alongMap_mfderiv_eq`: the Gauss formula.
+* `alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm`,
+  `IsLeviCivitaConnection.alongMap_mfderiv_eq_mfderiv_add_secondFundamentalForm`: the Gauss formula.
+* `contMDiffCovariantDerivative_inducedConnection`: regularity of the induced connection.
 
 ## References
 
@@ -73,6 +81,38 @@ section InducedConnection
 
 variable [IsManifold I 1 M]
 
+/-- At a point where the induced form is strong, `(∇_X (df Y))^⊤ - (∇_Y (df X))^⊤ = [X, Y]` for a
+torsion-free covariant derivative. -/
+theorem tangentialPart_alongMap_mfderiv_sub [IsManifold I 2 M] (ht : cov.IsTorsionFree)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    {X Y : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) :
+    g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x (X x)) -
+        g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (X y)) x (Y x)) =
+      mlieBracket I X Y x := by
+  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
+  have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL hx
+  rw [← map_sub, cov.alongMap_mfderiv_sub_alongMap_mfderiv ht hf hX hY, tangentialPart_mfderiv hx]
+
+/-- The product rule for the induced pairing of two vector fields, with the tangential parts of the
+ambient derivatives, at a point where the induced form is strong. The covariant derivative is
+compatible with `g`, and `g` has class at least `C¹`. -/
+theorem IsMetricCompatible.mvfderiv_apply_mfderiv (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    {Y Z : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ g.inducedFormL I f y (Y y) (Z y)) x v =
+      g.inducedFormL I f x
+          (g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v)) (Z x) +
+        g.inducedFormL I f x (Y x)
+          (g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) x v)) := by
+  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
+  simp only [inducedFormL_apply, g.apply_comm (f x) (mfderiv I J f x (Y x)),
+    apply_mfderiv_tangentialPart_left hx]
+  rw [hcov.mvfderiv_apply_alongMap hk (hf.mdifferentiableAt two_ne_zero)
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hZ) v,
+    g.apply_comm (f x) (mfderiv I J f x (Y x))]
+
 variable (g cov) in
 /-- The **induced connection** of a `C²` map `f : M → N` whose induced forms are strong, for a
 nondegenerate metric and a covariant derivative `∇` on `N`: the covariant derivative on the tangent
@@ -83,21 +123,12 @@ def inducedConnection (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f 
   isCovariantDerivativeOnUniv :=
     have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
     { add := fun {Y Z x} hY hZ _ ↦ by
-        have h : (fun y ↦ mfderiv I J f y ((Y + Z) y)) =
-            (fun y ↦ mfderiv I J f y (Y y)) + fun y ↦ mfderiv I J f y (Z y) :=
-          funext fun y ↦ map_add _ _ _
-        rw [h, cov.alongMap_add f _ _
-          ((hf x).mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)
-          ((hf x).mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hZ),
-          ContinuousLinearMap.comp_add]
+        rw [cov.alongMap_mfderiv_add (hf x) hY hZ, ContinuousLinearMap.comp_add]
       leibniz := fun {Y φ x} hY hφ _ ↦ by
-        have h : (fun y ↦ mfderiv I J f y ((φ • Y) y)) = φ • fun y ↦ mfderiv I J f y (Y y) :=
-          funext fun y ↦ map_smul _ _ _
         ext v
-        simp only [h, cov.alongMap_smul f _ φ hφ
-          ((hf x).mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY),
-          ContinuousLinearMap.comp_apply, add_apply, smul_apply,
-          ContinuousLinearMap.smulRight_apply, map_add, map_smul, tangentialPart_mfderiv (hx x)] }
+        simp only [cov.alongMap_mfderiv_smul (hf x) hφ hY, ContinuousLinearMap.comp_apply,
+          add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, map_add, map_smul,
+          tangentialPart_mfderiv (hx x)] }
 
 /-- The induced connection differentiates `Y` to the tangential part of the derivative of `df Y`
 along `f`. -/
@@ -110,8 +141,9 @@ theorem inducedConnection_apply (hf : ContMDiff I J 2 f)
 
 /-- **The Gauss formula for the induced connection.** The covariant derivative of `df Y` along `f`
 is the sum of the image of the induced derivative of `Y` and the second fundamental form. -/
-theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add [FiniteDimensional ℝ E]
-    [IsManifold I 2 M] (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
+theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm
+    [FiniteDimensional ℝ E] [IsManifold I 2 M] (hf : ContMDiff I J 2 f)
+    (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
     {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
     cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v =
       mfderiv I J f x (g.inducedConnection cov hf hx Y x v) +
@@ -123,34 +155,27 @@ theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add [FiniteDimensional ℝ
 theorem isTorsionFree_inducedConnection [IsManifold I 2 M]
     (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
     (ht : cov.IsTorsionFree) : (g.inducedConnection cov hf hx).IsTorsionFree := by
-  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
   rw [CovariantDerivative.isTorsionFree_iff]
   intro X Y x hX hY
-  have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL (hx x)
-  rw [inducedConnection_apply, inducedConnection_apply, ← map_sub,
-    cov.alongMap_mfderiv_sub_alongMap_mfderiv ht (hf x) hX hY, tangentialPart_mfderiv (hx x)]
+  rw [inducedConnection_apply, inducedConnection_apply,
+    tangentialPart_alongMap_mfderiv_sub ht (hf x) (hx x) hX hY]
 
+omit [IsManifold I 1 M] in
 /-- The connection induced by a covariant derivative compatible with `g` is compatible with every
-nondegenerate metric given by the induced forms, in particular with the induced metric. -/
+nondegenerate metric given by the induced forms, in particular with the induced metric. The metric
+`g` has class at least `C¹`. -/
 theorem isMetricCompatible_inducedConnection [IsManifold I ∞ M]
     {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
     (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) (hk : k ≠ 0)
     (hgM : ∀ x, gM x = g.inducedFormL I f x) (hcov : g.IsMetricCompatible cov) :
     gM.IsMetricCompatible (g.inducedConnection cov hf hx) := by
-  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
   rw [isMetricCompatible_def]
   intro x Y Z hY hZ v
-  have h := hcov.mvfderiv_apply_alongMap hk ((hf x).mdifferentiableAt two_ne_zero)
-    ((hf x).mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)
-    ((hf x).mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hZ) v
-  simp only [hgM, inducedFormL_apply]
-  rw [h, g.apply_comm (f x) (mfderiv I J f x (Y x)),
-    g.apply_comm (f x) (mfderiv I J f x (Y x)), ← inducedFormL_apply, ← inducedFormL_apply,
-    inducedConnection_apply, inducedConnection_apply, inducedFormL_tangentialPart (hx x),
-    inducedFormL_tangentialPart (hx x)]
+  simpa only [hgM, inducedConnection_apply] using
+    hcov.mvfderiv_apply_mfderiv hk (hf x) (hx x) hY hZ v
 
 /-- **The induced connection is Levi-Civita.** The Levi-Civita connection of `g` induces the
-Levi-Civita connection of the induced metric. -/
+Levi-Civita connection of the induced metric, for `g` of class at least `C¹`. -/
 theorem isLeviCivitaConnection_inducedConnection [FiniteDimensional ℝ E] [IsManifold I ∞ M]
     {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
     (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) (hk : k ≠ 0)
@@ -160,6 +185,43 @@ theorem isLeviCivitaConnection_inducedConnection [FiniteDimensional ℝ E] [IsMa
   exact isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree.2
     ⟨isMetricCompatible_inducedConnection hf hx hk hgM hcov.isMetricCompatible,
       isTorsionFree_inducedConnection hf hx hcov.isTorsionFree⟩
+
+section Regularity
+
+variable [T2Space N] {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffCovariantDerivative cov n]
+
+/-- **Regularity of the induced connection at a point.** Where the map is `C^{n+2}`, the induced
+derivative of a `C^{n+1}` vector field along a `C^n` vector field is `C^n`, for a metric and a
+covariant derivative of class `C^n`. -/
+theorem contMDiffAt_inducedConnection_apply (hf : ContMDiff I J 2 f)
+    (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) (hnk : n ≤ k)
+    (hfx : ContMDiffAt I J (n + 1 + 1) f x) {X Y : Π y : M, TangentSpace I y}
+    (hX : CMDiffAt n (T% X) x) (hY : CMDiffAt (n + 1) (T% Y) x) :
+    CMDiffAt n (T% fun y ↦ g.inducedConnection cov hf hx Y y (X y)) x := by
+  have hdf : ContMDiffAt I J.tangent (n + 1)
+      (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Y y))) x := by
+    simpa only [id_eq] using hfx.mfderiv_apply_sectionAlong (b := id) hY le_rfl
+  simpa only [inducedConnection_apply] using
+    contMDiffAt_tangentialPart_apply (hfx.of_le le_self_add) hnk le_rfl (hx x)
+      (cov.contMDiffAt_alongMap_apply hdf hX)
+
+/-- **Regularity of the induced connection.** The connection induced along a `C^{n+2}` map by a
+metric and a covariant derivative of class `C^n` has class `C^n`. -/
+theorem contMDiffCovariantDerivative_inducedConnection [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    [T2Space M] (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
+    (hnk : n ≤ k) (hfn : ContMDiff I J (n + 1 + 1) f) :
+    ContMDiffCovariantDerivative (g.inducedConnection cov hf hx) n where
+  contMDiff.contMDiff {Y} hY := by
+    rw [contMDiffOn_univ] at hY
+    have : IsManifold I (n + 1) M := .of_le (n := ∞)
+      (add_le_add_left ENat.LEInfty.out 1 |>.trans (by simp))
+    have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
+      TangentBundle.contMDiffVectorBundle
+    exact contMDiffOn_hom_of_forall_contMDiff ENat.LEInfty.out le_rfl fun X hX y _ ↦
+      (contMDiffAt_inducedConnection_apply hf hx hnk (hfn y) ((hX y).of_le ENat.LEInfty.out)
+        (hY y)).contMDiffWithinAt
+
+end Regularity
 
 end InducedConnection
 
@@ -171,71 +233,57 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
   {covM : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
+/-- **The Levi-Civita connection of the induced metric is the tangential part of the ambient one.**
+Let `f` be `C²` at `x`, let `g` have class at least `C¹`, let `gM` be a nondegenerate metric on `M`
+given near `x` by the forms induced from `g`, and let `∇^M` and `∇` be Levi-Civita connections of
+`gM` and `g`. Then `∇^M_v Y` is the tangential part of `∇_v (df Y)` at `x`. The induced form is
+strong at `x`, since `gM` is nondegenerate and the model space of `M` has finite dimension. -/
+theorem IsLeviCivitaConnection.apply_eq_tangentialPart_alongMap
+    (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
+    (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
+    {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
+    covM Y x v =
+      g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := by
+  have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
+  have hx : (g.inducedFormL I f x).IsInvertible := hgM.self_of_nhds ▸ gM.isStrong.isInvertible x
+  refine (gM.isStrong.isInvertible x).injective ?_
+  ext w
+  have hX := FiberBundle.mdifferentiableAt_extend I E v
+  have hZ := FiberBundle.mdifferentiableAt_extend I E w
+  -- Both operators are torsion free and compatible with `gM` at `x`, so both satisfy the Koszul
+  -- formula of `gM` at `x`.
+  have h₁ := hM.two_apply_eq_koszul hX hY hZ
+  have h₂ := two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket (b := fun y ↦ gM y)
+    (D := fun V ↦ g.tangentialPart I f x ∘L cov.alongMap I f (fun y ↦ mfderiv I J f y (V y)) x)
+    (fun _ _ hU hV ↦ tangentialPart_alongMap_mfderiv_sub hcov.isTorsionFree hf hx hU hV)
+    gM.apply_comm (fun U V W _ hV hW ↦ by
+      have heq : (fun y ↦ gM y (V y) (W y)) =ᶠ[𝓝 x] fun y ↦ g.inducedFormL I f y (V y) (W y) :=
+        hgM.mono fun y hy ↦ by simp only [hy]
+      rw [heq.mvfderiv_eq, hgM.self_of_nhds]
+      exact hcov.isMetricCompatible.mvfderiv_apply_mfderiv hk hf hx hV hW (U x)) hX hY hZ
+  rw [gM.koszul_apply] at h₁
+  rw [koszulBilinear_apply] at h₂
+  simp only [FiberBundle.extend_apply_self, ContinuousLinearMap.comp_apply] at h₁ h₂
+  linarith
+
 /-- **The tangential part of the ambient derivative, tested on tangent vectors.** Let `f` be `C²` at
-`x`, let `gM` be a nondegenerate metric on `M` given near `x` by the forms induced from `g`, and let
-`∇^M` and `∇` be Levi-Civita connections of `gM` and `g`. Then
-`gM (∇^M_v Y, w) = g (∇_v (df Y), df w)` at `x`. The induced form need not be strong. -/
+`x`, let `g` have class at least `C¹`, let `gM` be a nondegenerate metric on `M` given near `x` by
+the forms induced from `g`, and let `∇^M` and `∇` be Levi-Civita connections of `gM` and `g`. Then
+`gM (∇^M_v Y, w) = g (∇_v (df Y), df w)` at `x`. -/
 theorem IsLeviCivitaConnection.apply_eq_apply_alongMap_mfderiv
     (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
     {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (v w : TangentSpace I x) :
     gM x (covM Y x v) w =
       g (f x) (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) (mfderiv I J f x w) := by
-  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
-  have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
-  have hf1 : MDifferentiableAt I J f x := hf.mdifferentiableAt two_ne_zero
-  let X : Π y : M, TangentSpace I y := FiberBundle.extend E v
-  let Z : Π y : M, TangentSpace I y := FiberBundle.extend E w
-  have hX : MDiffAt (T% X) x := FiberBundle.mdifferentiableAt_extend I E v
-  have hZ : MDiffAt (T% Z) x := FiberBundle.mdifferentiableAt_extend I E w
-  -- `A U V W` pairs the derivative of `df V` along `U` with `df W`.
-  let A : (Π y : M, TangentSpace I y) → (Π y : M, TangentSpace I y) →
-      (Π y : M, TangentSpace I y) → ℝ := fun U V W ↦
-    g (f x) (cov.alongMap I f (fun y ↦ mfderiv I J f y (V y)) x (U x)) (mfderiv I J f x (W x))
-  -- The product rule for the induced pairing of two fields.
-  have hdiff {U V W : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x)
-      (hW : MDiffAt (T% W) x) :
-      mvfderiv I (fun y ↦ gM y (V y) (W y)) x (U x) = A U V W + A U W V := by
-    have heq : (fun y ↦ gM y (V y) (W y)) =ᶠ[𝓝 x]
-        fun y ↦ g (f y) (mfderiv I J f y (V y)) (mfderiv I J f y (W y)) :=
-      hgM.mono fun y hy ↦ by simp only [hy, inducedFormL_apply]
-    rw [heq.mvfderiv_eq, hcov.isMetricCompatible.mvfderiv_apply_alongMap hk hf1
-      (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hV)
-      (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hW),
-      g.apply_comm (f x) (mfderiv I J f x (V x))]
-  -- The differential carries brackets to differences of covariant derivatives along `f`.
-  have hbracket {U V W : Π y : M, TangentSpace I y} (hU : MDiffAt (T% U) x)
-      (hV : MDiffAt (T% V) x) :
-      gM x (mlieBracket I U V x) (W x) = A U V W - A V U W := by
-    rw [hgM.self_of_nhds, inducedFormL_apply,
-      ← cov.alongMap_mfderiv_sub_alongMap_mfderiv hcov.isTorsionFree hf hU hV, map_sub, sub_apply]
-  have hkos := hM.two_apply_eq_koszul hX hY hZ
-  rw [koszul_apply, hdiff hY hZ, hdiff hZ hX, hdiff hX hY, hbracket hX hY, hbracket hX hZ,
-    hbracket hY hZ] at hkos
-  have hv : X x = v := FiberBundle.extend_apply_self E v
-  have hw : Z x = w := FiberBundle.extend_apply_self E w
-  simp only [A, hv, hw] at hkos
-  linarith
+  have hx : (g.inducedFormL I f x).IsInvertible := hgM.self_of_nhds ▸ gM.isStrong.isInvertible x
+  rw [hM.apply_eq_tangentialPart_alongMap hcov hk hf hgM hY, hgM.self_of_nhds, inducedFormL_apply,
+    apply_mfderiv_tangentialPart_left hx]
 
-/-- **The Levi-Civita connection of the induced metric is the tangential part of the ambient one.**
-Let `f` be `C²` at `x`, let `gM` be a nondegenerate metric on `M` given near `x` by the forms
-induced from `g`, strong at `x`, and let `∇^M` and `∇` be Levi-Civita connections
-of `gM` and `g`. Then `∇^M_v Y` is the tangential part of `∇_v (df Y)` at `x`. -/
-theorem IsLeviCivitaConnection.apply_eq_tangentialPart_alongMap
-    (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
-    (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
-    (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
-    {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
-    covM Y x v =
-      g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := by
-  refine (eq_tangentialPart_iff hx).2 fun w ↦ ?_
-  rw [← hM.apply_eq_apply_alongMap_mfderiv hcov hk hf hgM hY, hgM.self_of_nhds,
-    inducedFormL_apply]
-
-/-- **The Gauss formula.** Let `f` be `C²` at `x`, let `gM` be a nondegenerate metric on `M` given
-near `x` by the forms induced from `g`, and let `∇^M` and `∇` be Levi-Civita connections
-of `gM` and `g`. Then `∇_v (df Y) = df (∇^M_v Y) + B (v, Y)` at `x`. -/
-theorem IsLeviCivitaConnection.alongMap_mfderiv_eq
+/-- **The Gauss formula.** Let `f` be `C²` at `x`, let `g` have class at least `C¹`, let `gM` be a
+nondegenerate metric on `M` given near `x` by the forms induced from `g`, and let `∇^M` and `∇` be
+Levi-Civita connections of `gM` and `g`. Then `∇_v (df Y) = df (∇^M_v Y) + B (v, Y)` at `x`. -/
+theorem IsLeviCivitaConnection.alongMap_mfderiv_eq_mfderiv_add_secondFundamentalForm
     (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
     (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
@@ -244,7 +292,7 @@ theorem IsLeviCivitaConnection.alongMap_mfderiv_eq
       mfderiv I J f x (covM Y x v) + g.secondFundamentalForm I cov f x v (Y x) := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
   have hx : (g.inducedFormL I f x).IsInvertible := hgM.self_of_nhds ▸ gM.isStrong.isInvertible x
-  rw [hM.apply_eq_tangentialPart_alongMap hcov hk hf hx hgM hY,
+  rw [hM.apply_eq_tangentialPart_alongMap hcov hk hf hgM hY,
     secondFundamentalForm_apply hf hx hY, mfderiv_tangentialPart_add_normalPart]
 
 end Local
