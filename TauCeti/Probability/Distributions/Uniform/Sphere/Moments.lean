@@ -33,6 +33,41 @@ open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
+section Sphere
+
+variable {E Ω : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E] [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- An a.e.-measurable vector of fixed norm on a finite measure space belongs to every
+`Lᵖ`, including `L∞`. -/
+theorem memLp_coe_sphere (p : ℝ≥0∞) {r : ℝ} {X : Ω → sphere (0 : E) r}
+    (hX : AEMeasurable X μ) : MemLp (fun ω ↦ (X ω : E)) p μ :=
+  MemLp.of_bound (measurable_subtypeVal.comp_aemeasurable hX).aestronglyMeasurable r
+    (Filter.Eventually.of_forall fun ω ↦ (norm_eq_of_mem_sphere (X ω)).le)
+
+variable [InnerProductSpace ℝ E]
+
+/-- The inner product of two a.e.-measurable random unit vectors has all moments. -/
+theorem memLp_inner_sphere (p : ℝ≥0∞) {X Y : Ω → sphere (0 : E) 1}
+    (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ) :
+    MemLp (fun ω ↦ ⟪(X ω : E), (Y ω : E)⟫) p μ :=
+  MemLp.of_bound
+    (((continuous_subtypeVal.comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd)).measurable.comp_aemeasurable
+        (hX.prodMk hY)).aestronglyMeasurable
+    1 (Filter.Eventually.of_forall fun ω ↦ by
+      rw [Real.norm_eq_abs]
+      simpa using abs_real_inner_le_norm (X ω : E) (Y ω : E))
+
+/-- The product of two such inner products is integrable without independence. -/
+theorem integrable_inner_mul_inner_sphere {X Y U V : Ω → sphere (0 : E) 1}
+    (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
+    (hU : AEMeasurable U μ) (hV : AEMeasurable V μ) :
+    Integrable (fun ω ↦ ⟪(X ω : E), (Y ω : E)⟫ * ⟪(U ω : E), (V ω : E)⟫) μ :=
+  (memLp_inner_sphere 2 hX hY).integrable_mul (memLp_inner_sphere 2 hU hV)
+
+end Sphere
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -166,6 +201,12 @@ open TauCeti.Probability
 variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → sphere (0 : E) 1}
+
+/-- A unit vector of uniform law has zero expectation in the ambient space. -/
+theorem HasLaw.integral_coe_uniformSphereMeasure (hX : HasLaw X (uniformSphereMeasure E) P) :
+    ∫ ω, (X ω : E) ∂P = 0 := by
+  rw [← integral_map hX.aemeasurable continuous_subtypeVal.aestronglyMeasurable,
+    hX.map_eq, TauCeti.Probability.integral_coe_uniformSphereMeasure]
 
 /-- Linear observables of a uniform random unit vector have covariance equal to their inner
 product divided by the dimension. -/

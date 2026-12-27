@@ -78,6 +78,22 @@ theorem circleSphereHomeomorph_coe (t : ℝ) :
   rw [coe_circleSphereHomeomorph, WithLp.ext_iff, Complex.orthonormalBasisOneI_repr_apply, ht]
   simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
 
+/-- First coordinate of a circular direction. -/
+@[simp]
+theorem circleSphereHomeomorph_apply_zero (α : AddCircle (2 * π)) :
+    (circleSphereHomeomorph α : EuclideanSpace ℝ (Fin 2)) 0 = Real.Angle.cos α := by
+  induction α using QuotientAddGroup.induction_on with | H t =>
+  rw [circleSphereHomeomorph_coe]
+  exact (Real.Angle.cos_coe t).symm
+
+/-- Second coordinate of a circular direction. -/
+@[simp]
+theorem circleSphereHomeomorph_apply_one (α : AddCircle (2 * π)) :
+    (circleSphereHomeomorph α : EuclideanSpace ℝ (Fin 2)) 1 = Real.Angle.sin α := by
+  induction α using QuotientAddGroup.induction_on with | H t =>
+  rw [circleSphereHomeomorph_coe]
+  exact (Real.Angle.sin_coe t).symm
+
 /-- In real orthonormal coordinates, the complex number with polar coordinates `p = (r, θ)` is `r`
 times the unit vector at the angle `θ`. -/
 theorem orthonormalBasisOneI_repr_polarCoord_symm (p : ℝ × ℝ) :
