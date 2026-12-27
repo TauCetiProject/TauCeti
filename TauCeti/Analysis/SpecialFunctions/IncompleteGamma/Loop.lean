@@ -122,8 +122,11 @@ public theorem lowerIncompleteGamma_eq_integral_exp_mul_cos {a : ℂ} (ha : ∀ 
   rw [lowerIncompleteGamma_eq_circle_integral ha, hpair, ← mul_assoc, div_mul_eq_div_div_swap,
     div_mul_cancel₀ _ two_ne_zero]
 
+end Complex
+
+open Complex in
 /-- At order `1/2` and argument `1`, half the loop integral is `√π erf(1)`. -/
-public theorem half_mul_integral_exp_eq_sqrt_pi_mul_erf_one :
+public theorem TauCeti.half_mul_integral_exp_eq_sqrt_pi_mul_erf_one :
     1 / 2 * (∫ θ in -π..π, cexp (θ / 2 * I + cexp (θ * I))) =
       (Real.sqrt π : ℂ) * TauCeti.Real.erf 1 := by
   have ha (n : ℕ) : (1 / 2 : ℂ) ≠ n + 1 := by
@@ -136,8 +139,6 @@ public theorem half_mul_integral_exp_eq_sqrt_pi_mul_erf_one :
       rw [lowerIncompleteGamma_eq_circle_integral ha]
       simp only [one_cpow, mul_one_div, sin_pi_div_two, mul_one, one_mul]
     _ = _ := by
-      rw [lowerIncompleteGamma_def, regularizedGamma_def, Gamma_one_half_eq_sqrt,
-        TauCeti.Real.ofReal_erf_eq_mul_tricomiIncompleteGamma]
-      simp
-
-end Complex
+      rw [← TauCeti.Complex.erf_ofReal, ofReal_one,
+        TauCeti.Complex.erf_eq_lowerIncompleteGamma (z := 1) (by simp), one_pow,
+        mul_div_cancel₀ _ (ofReal_ne_zero.2 (by positivity))]
