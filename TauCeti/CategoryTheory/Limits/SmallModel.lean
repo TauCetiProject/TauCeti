@@ -6,48 +6,34 @@ Authors: Codex
 module
 
 public import Mathlib.CategoryTheory.Comma.CardinalArrow
-public import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.CategoryTheory.EssentiallySmall
 
 /-!
-# Reindexing cofiltered limits in a smaller universe
+# Small models from small total arrow types
 
-For a cofiltered category with small total arrow type,
-`CategoryTheory.IsCofiltered.exists_small_cofiltered_reindex` gives a small cofiltered
-index for computing limits. Restriction along its equivalence preserves and reflects
-the universal property of a cone. For a diagram with a limit, the comparison is
-the canonical map from the original limit to the restricted limit.
+If the total arrow type of a category is small in universe `w`, then the category is
+essentially small in that universe (`CategoryTheory.essentiallySmall_of_small_arrow`).
+This lets one use the same `SmallModel` for diagrams in different target categories.
 
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds* (2017), Proposition 6.5 and the proofs of
   Lemmas 11.22 and 12.17, for the use of cofiltered limits of affinoid perfectoid spaces.
-* Mathlib's `small_of_small_arrow`, `locallySmall_of_small_arrow`, `equivSmallModel`,
-  `IsCofiltered.of_equivalence` and `Functor.Initial.isLimitWhiskerEquiv` supply
-  the categorical reduction.
+* Mathlib's `small_of_small_arrow` and `locallySmall_of_small_arrow` give the two
+  size bounds used here.
 -/
 
 public section
 
-universe w v u v' u'
+universe w v u
 
-namespace CategoryTheory.IsCofiltered
+namespace CategoryTheory
 
-open Limits
-
-/-- If the arrows of a cofiltered category `J` form a small type in universe `w`, there
-is a cofiltered category `K` in that universe and an equivalence `e : K ≌ J`. For every
-diagram `F` in `C`, a cone is limiting exactly when its restriction along `e.functor` is.
-If `F` has a limit, the canonical comparison `limit.pre F e.functor` is an isomorphism. -/
-theorem exists_small_cofiltered_reindex (J : Type u) [Category.{v} J] [IsCofiltered J]
-    [Small.{w} (Arrow J)] (C : Type u') [Category.{v'} C] :
-    ∃ (K : Type w) (_ : SmallCategory K) (_ : IsCofiltered K) (e : K ≌ J),
-      ∀ F : J ⥤ C,
-        (∀ t : Cone F, Nonempty (IsLimit (t.whisker e.functor)) ↔ Nonempty (IsLimit t)) ∧
-        ∀ [HasLimit F], IsIso (limit.pre F e.functor) := by
+/-- Smallness of the total arrow type in universe `w` gives a small model in that universe. -/
+theorem essentiallySmall_of_small_arrow (J : Type u) [Category.{v} J] [Small.{w} (Arrow J)] :
+    EssentiallySmall.{w} J := by
   let _ := small_of_small_arrow.{w} J
   let _ := locallySmall_of_small_arrow.{w} J
-  let e := equivSmallModel.{w} J
-  refine ⟨_, _, of_equivalence e, e.symm, fun F ↦ ⟨fun t ↦ ?_, inferInstance⟩⟩
-  exact (Functor.Initial.isLimitWhiskerEquiv e.inverse t).nonempty_congr
+  infer_instance
 
-end CategoryTheory.IsCofiltered
+end CategoryTheory
