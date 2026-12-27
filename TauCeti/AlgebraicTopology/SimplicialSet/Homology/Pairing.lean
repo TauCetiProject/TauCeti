@@ -194,6 +194,6 @@ lemma whiskerRight_comp_chainComplexPairing (X : SSet.{w}) {M' : C}
   unfold chainComplexPairing
   rw [mapHomologicalComplex_app_comp_chainComplexFunctorObjCompMapIso_hom_app_assoc X
     ((tensoringLeft C).map g) S, Functor.map_comp, NatTrans.comp_app]
-  rfl
+  simp only [curriedTensor_map_app]
 
 end SSet
