@@ -18,27 +18,32 @@ its two marked indices `PairIndex.lastSource` and `PairIndex.lastTarget`, `R` is
 of a CM field, `j` is the indicator of a set `P` of places above a split prime `N`, `η` has norm
 `-1` and `π` is a uniformiser on `P` with `N = π * conj π`.
 
-Each column of `γ` represents an isotropic vector of the ambient space, and that vector carries the
-coefficient `neighborCoeff e e'' j η π`, which is `A π⁻¹ conj j` on the column of `e`,
-`A π⁻¹ (η j)` on the column of `e''` and `0` on the others, where `A = neighborScale j π`. The two
-`neighborCoeff_sub_*` identities below subtract `π⁻¹` times the marked entry of the column (`e`-row
-for `neighborCoeff_sub_source`, `e''`-row for `star_mul_neighborCoeff_sub_target`, there weighted by
-`conj η`) from the coefficient, and find a single ring element `-(j + (1 - j) π⁻¹)` — equal to `-1`
-on `j` and `-π⁻¹` off it — supported on the matching column. These identities are the algebraic core
-of the fact that each column of `γ` satisfies the congruences that glue the last entries of a
-neighbour vector.
+In the seesaw application, each column `x = γ_{·,m}` of `γ` is paired with a scalar `c` — its
+*isotropic coefficient*, the coordinate along the isotropic direction of the splitting when `x` is
+lifted from `I^⊥/I` to `I^⊥` in the ambient space — to form a neighbour vector `(c, x)`, whose
+marked-row congruences require `c - π⁻¹ x_e` and `conj η * c - π⁻¹ x_{e''}` to be integral. The
+function `neighborCoeff e e'' j η π` supplies this scalar `c` for each column: it is
+`A π⁻¹ conj j` on the column of `e`, `A π⁻¹ (η j)` on the column of `e''` and `0` on the others,
+where `A = neighborScale j π`. The two identities below compute `neighborCoeff m - π⁻¹ γ_{e,m}`
+(`neighborCoeff_sub_inv_mul_neighborMatrix_left`) and
+`conj η * neighborCoeff m - π⁻¹ γ_{e'',m}`
+(`star_mul_neighborCoeff_sub_inv_mul_neighborMatrix_right`), and find a single ring element
+`-(j + (1 - j) π⁻¹)` — equal to `-1` on `j` and `-π⁻¹` off it — supported on the matching column
+(`e` and `e''`, respectively). These identities are the algebraic core of the marked-row
+congruences for the columns of `γ`.
 
 ## Main definitions
 
-* `TauCeti.ThetaLift.neighborCoeff`: the coefficient `A π⁻¹ conj j` at `e`, `A π⁻¹ (η j)` at `e''`,
-  and `0` elsewhere, `A = neighborScale j π`.
+* `TauCeti.ThetaLift.neighborCoeff`: the isotropic coefficient `A π⁻¹ conj j` at `e`,
+  `A π⁻¹ (η j)` at `e''`, and `0` elsewhere, `A = neighborScale j π`.
 
 ## Main results
 
-* `TauCeti.ThetaLift.neighborCoeff_sub_source`: `neighborCoeff m - π⁻¹ γ_{e,m}` is
-  `-(j + (1 - j) π⁻¹)` when `m = e` and `0` otherwise.
-* `TauCeti.ThetaLift.star_mul_neighborCoeff_sub_target`: `conj η · neighborCoeff m - π⁻¹ γ_{e'',m}`
-  is `-(j + (1 - j) π⁻¹)` when `m = e''` and `0` otherwise.
+* `TauCeti.ThetaLift.neighborCoeff_sub_inv_mul_neighborMatrix_left`:
+  `neighborCoeff m - π⁻¹ γ_{e,m}` is `-(j + (1 - j) π⁻¹)` when `m = e` and `0` otherwise.
+* `TauCeti.ThetaLift.star_mul_neighborCoeff_sub_inv_mul_neighborMatrix_right`:
+  `conj η · neighborCoeff m - π⁻¹ γ_{e'',m}` is `-(j + (1 - j) π⁻¹)` when `m = e''` and `0`
+  otherwise.
 
 ## Provenance
 
@@ -62,9 +67,11 @@ open Matrix
 
 variable {R ι : Type*} [CommRing R] [StarRing R] [DecidableEq ι]
 
-/-- The coefficient of the isotropic vector attached to each column of the neighbour matrix
-`γ = neighborMatrix e e'' j η π`. It is `A π⁻¹ conj j` on the column of `e`, `A π⁻¹ (η j)` on the
-column of `e''` and `0` on the others, where `A = neighborScale j π`. -/
+/-- The isotropic coefficient `c` paired with each column `x = γ_{·,m}` of the neighbour matrix
+`γ = neighborMatrix e e'' j η π` to form a neighbour vector `(c, x)` (the coordinate along the
+isotropic direction when `x` is lifted from `I^⊥/I` to `I^⊥`). It is `A π⁻¹ conj j` on the column
+of `e`, `A π⁻¹ (η j)` on the column of `e''` and `0` on the others, where `A = neighborScale j π`.
+-/
 def neighborCoeff (e e'' : ι) (j η : R) (π : Rˣ) : ι → R :=
   Pi.single e (neighborScale j π * ↑π⁻¹ * star j) +
     Pi.single e'' (neighborScale j π * ↑π⁻¹ * (η * j))
@@ -97,8 +104,8 @@ theorem neighborCoeff_apply_of_ne {e e'' i : ι} (hi : i ≠ e) (hi'' : i ≠ e'
 /-- Subtracting `π⁻¹` times the `e`-row entry of the column `m` of `γ = neighborMatrix e e'' j η π`
 from the isotropic coefficient `neighborCoeff m` leaves `-(j + (1 - j) π⁻¹)` on the column of `e`
 and `0` on the others. The element `j + (1 - j) π⁻¹` is `1` on `j` and `π⁻¹` off it. -/
-theorem neighborCoeff_sub_source {e e'' : ι} (hne : e ≠ e'') {j : R} (hj : IsIdempotentElem j)
-    (hjj : j * star j = 0) (η : R) (π : Rˣ) (m : ι) :
+theorem neighborCoeff_sub_inv_mul_neighborMatrix_left {e e'' : ι} (hne : e ≠ e'') {j : R}
+    (hj : IsIdempotentElem j) (hjj : j * star j = 0) (η : R) (π : Rˣ) (m : ι) :
     neighborCoeff e e'' j η π m - (↑π⁻¹ : R) * neighborMatrix e e'' j η π e m =
       -((j : R) + (1 - j) * ↑π⁻¹) * (if e = m then 1 else 0) := by
   have h_corner : neighborScale j π * (↑π⁻¹ : R) * star j -
@@ -125,9 +132,9 @@ theorem neighborCoeff_sub_source {e e'' : ι} (hne : e ≠ e'') {j : R} (hj : Is
 leaves `-(j + (1 - j) π⁻¹)` on the
 column of `e''` and `0` on the others. Here `η` has norm `-1` (`conj η * η = -1`). The element
 `j + (1 - j) π⁻¹` is `1` on `j` and `π⁻¹` off it. -/
-theorem star_mul_neighborCoeff_sub_target {e e'' : ι} (hne : e ≠ e'') {j : R}
-    (hj : IsIdempotentElem j) (hjj : j * star j = 0) {η : R} (hη : star η * η = -1) (π : Rˣ)
-    (m : ι) :
+theorem star_mul_neighborCoeff_sub_inv_mul_neighborMatrix_right {e e'' : ι} (hne : e ≠ e'')
+    {j : R} (hj : IsIdempotentElem j) (hjj : j * star j = 0) {η : R} (hη : star η * η = -1)
+    (π : Rˣ) (m : ι) :
     star η * neighborCoeff e e'' j η π m - (↑π⁻¹ : R) * neighborMatrix e e'' j η π e'' m =
       -((j : R) + (1 - j) * ↑π⁻¹) * (if e'' = m then 1 else 0) := by
   have h_corner : star η * (neighborScale j π * (↑π⁻¹ : R) * (η * j)) -
