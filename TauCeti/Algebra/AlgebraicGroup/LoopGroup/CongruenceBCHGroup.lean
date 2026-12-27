@@ -83,8 +83,8 @@ level `t ^ (N n)`. -/
 theorem ad_pow_apply_mem_congruenceTangent_span_X_pow {N M n : ℕ} (hM : M ≤ N * n) (d : 𝔩[N])
     (e : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
     (LieAlgebra.ad k _ (d : Derivation k H (CounitAlgebra k H R⟦X⟧)) ^ n) e ∈ 𝔩[M] := by
-  have h := ad_pow_apply_mem_congruenceTangent d.property n e
-  rw [Ideal.span_singleton_pow, ← pow_mul] at h
+  have h := ad_pow_apply_mem_congruenceTangent (J := ⊤) (e := e) d.property (by simp) n
+  rw [Ideal.mul_top, Ideal.span_singleton_pow, ← pow_mul] at h
   exact congruenceTangent_span_X_pow_antitone hM h
 
 /-- The tangent vectors of level `t ^ N` modulo those of level `t ^ M` form a nilpotent Lie algebra

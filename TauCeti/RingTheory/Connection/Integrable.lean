@@ -44,6 +44,7 @@ has curvature `dx ∧ dy ≠ 0`, yet every derivation of `A` maps `x` and `y` in
 * `TauCeti.ModuleConnection.evalCurvature_apply`: Katz's formula
   `F_∇(D, E) = ⁅∇_D, ∇_E⁆ - ∇_⁅D, E⁆`.
 * `TauCeti.ModuleConnection.IsIntegrable.isFlat`: an integrable connection is flat in bracket form.
+* `TauCeti.ModuleConnection.isFlat_of_span_eq_top`: spanning horizontal sections force flatness.
 * `TauCeti.ModuleConnection.isIntegrable_iff_forall_evalCurvature_eq_zero`: for projective `Ω`,
   the curvature vanishes as soon as it vanishes on every pair of derivations.
 * `TauCeti.ModuleConnection.isIntegrable_iff_isFlat`: the flatness criterion, for projective `Ω`.
@@ -157,6 +158,10 @@ theorem IsIntegrable.evalCurvature_eq_zero
 theorem IsIntegrable.isFlat (hc : c.IsIntegrable (KaehlerDeRham.isExtDeriv_extDeriv R A)) :
     c.IsFlat :=
   isFlat_iff_forall_evalCurvature_eq_zero.mpr hc.evalCurvature_eq_zero
+
+/-- A connection whose horizontal sections span the module is flat. -/
+theorem isFlat_of_span_eq_top (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsFlat :=
+  (isIntegrable_of_span_eq_top (KaehlerDeRham.isExtDeriv_extDeriv R A) h).isFlat
 
 /-- **The curvature is determined by its values on pairs of derivations** when the Kähler
 differentials are projective: then a connection is integrable as soon as its curvature vanishes on

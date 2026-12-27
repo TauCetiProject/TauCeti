@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.Transport
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Eigenvalues of points on comodules
@@ -86,19 +85,8 @@ theorem hasEigenvalue_endOfPoint_comp_iff {k H Ω Ω' W : Type*} [CommRing k] [S
     rw [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom]
   -- the action of `f ∘ g` is the scalar extension of the action of `g`
-  let e := AlgebraTensorModule.cancelBaseChange k Ω Ω' Ω' W
-  have he (z : Ω' ⊗[Ω] (Ω ⊗[k] W)) :
-      e ((endOfPoint W g).baseChange Ω' z) = endOfPoint W (f.comp g) (e z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul b x =>
-      have h := LinearMap.congr_fun (rTensor_comp_endOfPoint (V := W) f g) x
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearMap.restrictScalars_apply] at h
-      rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
-        AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, map_smul, hf, h]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [← hasEigenvalue_iff_of_intertwine he, ← hf, IsScalarTower.toAlgHom_apply,
-    Module.End.hasEigenvalue_baseChange_algebraMap_iff]
+  rw [← hf, ← hasEigenvalue_iff_of_intertwine (cancelBaseChange_baseChange_endOfPoint g),
+    IsScalarTower.toAlgHom_apply, Module.End.hasEigenvalue_baseChange_algebraMap_iff]
 
 section Projective
 

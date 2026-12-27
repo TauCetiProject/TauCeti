@@ -50,6 +50,11 @@ theorem letterRel_inl {i j : Q} (e : i ⟶ j) :
       (M.map e.toPath).hom.graph := (rfl)
 
 @[simp]
+theorem letterRel_inr {i j : Q} (e : j ⟶ i) :
+    letterRel M (Sum.inr e : (Symmetrify.of.obj i ⟶ Symmetrify.of.obj j)) =
+      (M.map e.toPath).hom.graph.relInv := (rfl)
+
+/-- Reversing a letter exchanges the input and output of its relation. -/
 theorem letterRel_reverse (e : a ⟶ b) :
     letterRel M (Quiver.reverse e) = (letterRel M e).relInv := by
   cases e with
@@ -84,6 +89,7 @@ theorem wordRel_reverse (p : Path a b) :
     wordRel M p.reverse = (wordRel M p).relInv := by
   induction p with
   | nil =>
+    -- The empty path and its reversal both act by the diagonal relation.
     change LinearMap.id.graph = (LinearMap.id.graph : Submodule k (M.obj a × M.obj a)).relInv
     ext ⟨x, y⟩
     simp [LinearMap.mem_graph_iff, eq_comm]
@@ -228,11 +234,26 @@ noncomputable def periodicShift (p : Path a b) (q : Path b a) :
     (((wordRel V p).relRegularLaurentShift (wordRel V q)).trans
       (relRegularLaurentCongr (wordRel_comp V q p).symm))
 
+/-- On regular quotients the cyclic shift is the shift of the two composed relations. -/
+theorem periodicShift_apply (p : Path a b) (q : Path b a)
+    (x : (wordRel V (p.comp q)).RelRegular) :
+    periodicShift V p q x = relRegularCongr (wordRel_comp V q p).symm
+      ((wordRel V p).relRegularShift (wordRel V q) (relRegularCongr (wordRel_comp V p q) x)) := by
+  simp only [periodicShift, LinearEquiv.trans_apply, relRegularLaurentCongr_apply,
+    relRegularLaurentShift_apply]
+
 /-- Reversing the traversal inverts the parameter. -/
 noncomputable def periodicReverse (p : Path a a) :
     (wordRel V p.reverse).RelRegular ≃ₛₗ[(invert (R := R)).toRingEquiv.toRingHom]
       (wordRel V p).RelRegular :=
   (relRegularLaurentCongr (wordRel_reverse V p)).trans (wordRel V p).relInvRegularLaurentEquiv
+
+/-- The underlying map of reversal is the equivalence for the inverse relation. -/
+theorem periodicReverse_apply (p : Path a a) (x : (wordRel V p.reverse).RelRegular) :
+    periodicReverse V p x =
+      (wordRel V p).relInvRegularEquiv (relRegularCongr (wordRel_reverse V p) x) := by
+  simp only [periodicReverse, LinearEquiv.trans_apply, relInvRegularLaurentEquiv_apply,
+    relRegularLaurentCongr_apply]
 
 variable {V} {W : QuiverRep.{u, v, w, t} R Q}
 
@@ -277,6 +298,16 @@ noncomputable def periodicShiftIso (R : Type u) [CommRing R] (p : Path a b) (q :
     erw [relRegularLaurentShift_apply (wordRel V p) (wordRel V q)]
     exact congrArg (relRegularLaurentCongr (wordRel_comp W q p).symm)
       (relRegularShift_relRegularMap _ _ h g _))
+
+/-- The forward component of the cyclic isomorphism moves the cut past the first piece. -/
+@[simp]
+theorem periodicShiftIso_hom_app (V : QuiverRep.{u, v, w, t} R Q) (p : Path a b) (q : Path b a) :
+    (periodicShiftIso R p q).hom.app V = (periodicShift V p q).toModuleIso.hom := (rfl)
+
+/-- The backward component moves the cut back. -/
+@[simp]
+theorem periodicShiftIso_inv_app (V : QuiverRep.{u, v, w, t} R Q) (p : Path a b) (q : Path b a) :
+    (periodicShiftIso R p q).inv.app V = (periodicShift V p q).toModuleIso.inv := (rfl)
 
 end Laurent
 
