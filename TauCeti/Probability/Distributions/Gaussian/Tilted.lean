@@ -13,6 +13,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.Covariance.Sum
 import TauCeti.Probability.Moments.Determinacy
@@ -44,6 +45,8 @@ formula for the zeros of a Gaussian function on the line.
   `-X² / (2v)`.
 * `ProbabilityTheory.HasGaussianLaw.lintegral_abs_mul_gaussianPDF`: the mean of `|Y|` weighted by a
   Gaussian density of `X`.
+* `ProbabilityTheory.HasGaussianLaw.lintegral_ofReal_mul_gaussianPDF`: the same for the positive
+  part of `Y`.
 * `ProbabilityTheory.HasGaussianLaw.tilted`: a Gaussian vector remains Gaussian under the tilt by
   a jointly Gaussian real variable.
 * `ProbabilityTheory.HasGaussianLaw.integral_tilted`,
@@ -206,6 +209,43 @@ theorem lintegral_abs_mul_gaussianPDF (h : HasGaussianLaw (fun ω ↦ (X ω, Y �
         ← sqrt_mul (by positivity)]
       congr 1
       field_simp
+
+/-- **The mean of the positive part of `Y` weighted by a Gaussian density of `X`.** If `(X, Y)` is
+a centred jointly Gaussian pair, `v ≠ 0` and `p` is the density of `N(0, v)`, then `E[Y⁺ p(X)]` is
+half of `E[|Y| p(X)]`, that is,
+`E[Y⁺ p(X)] = ((v + Var X) Var Y - cov(X, Y)²)^(1/2) / (2 π (v + Var X))`. -/
+theorem lintegral_ofReal_mul_gaussianPDF (h : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P)
+    (hX : P[X] = 0) (hY : P[Y] = 0) {v : ℝ≥0} (hv : v ≠ 0) :
+    ∫⁻ ω, ENNReal.ofReal (Y ω) * gaussianPDF 0 v (X ω) ∂P =
+      ENNReal.ofReal (√((v + Var[X; P]) * Var[Y; P] - cov[X, Y; P] ^ 2) /
+        (2 * π * (v + Var[X; P]))) := by
+  have := h.isGaussian_map
+  have hmean : ∫ z, z ∂P.map (fun ω ↦ (X ω, Y ω)) = 0 := by
+    rw [integral_map h.aemeasurable (by fun_prop), integral_pair h.fst.integrable h.snd.integrable,
+      hX, hY, Prod.mk_zero_zero]
+  -- `(X, Y)` and `(-X, -Y)` have the same law, and `p` is even.
+  have hsymm : ∫⁻ ω, ENNReal.ofReal (-Y ω) * gaussianPDF 0 v (X ω) ∂P =
+      ∫⁻ ω, ENNReal.ofReal (Y ω) * gaussianPDF 0 v (X ω) ∂P := by
+    have hW : Measurable fun z : ℝ × ℝ ↦ ENNReal.ofReal z.2 * gaussianPDF 0 v z.1 := by fun_prop
+    have hlaw : P.map (fun ω ↦ -(X ω, Y ω)) = P.map fun ω ↦ (X ω, Y ω) := by
+      rw [← IsGaussian.map_neg_eq_self _ hmean,
+        AEMeasurable.map_map_of_aemeasurable (by fun_prop) h.aemeasurable, Function.comp_def]
+    have h1 := congrArg (fun μ ↦ ∫⁻ z, ENNReal.ofReal z.2 * gaussianPDF 0 v z.1 ∂μ) hlaw
+    rw [lintegral_map' hW.aemeasurable h.fun_neg.aemeasurable,
+      lintegral_map' hW.aemeasurable h.aemeasurable] at h1
+    simpa [gaussianPDF, gaussianPDFReal] using h1
+  have habs (y : ℝ) : ENNReal.ofReal |y| = ENNReal.ofReal y + ENNReal.ofReal (-y) := by
+    rcases le_total 0 y with hy | hy
+    · simp [abs_of_nonneg hy, ENNReal.ofReal_of_nonpos (neg_nonpos.2 hy)]
+    · simp [abs_of_nonpos hy, ENNReal.ofReal_of_nonpos hy]
+  have hm : AEMeasurable (fun ω ↦ ENNReal.ofReal (Y ω) * gaussianPDF 0 v (X ω)) P :=
+    h.snd.aemeasurable.ennreal_ofReal.mul
+      ((measurable_gaussianPDF 0 v).comp_aemeasurable h.fst.aemeasurable)
+  have htwo := h.lintegral_abs_mul_gaussianPDF hX hY hv
+  simp only [habs, add_mul (ENNReal.ofReal _)] at htwo
+  rw [lintegral_add_left' hm, hsymm, ← two_mul] at htwo
+  rw [mul_assoc, ← div_div, div_right_comm, ENNReal.ofReal_div_of_pos two_pos, ← htwo,
+    ENNReal.ofReal_ofNat, mul_comm, ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
 
 end ProbabilityTheory.HasGaussianLaw
 
