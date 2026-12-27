@@ -108,9 +108,8 @@ theorem exists_adicCompletion [hp : Fact p.Prime] [Algebra.FormallySmooth A R]
   have hp0 : (p : T ⧸ span {(p : T)}) = 0 := Ideal.Quotient.natCast_singleton_self p
   -- On `A`, the `p`-th power map modulo `p` is the reduction of `ψ`.
   have hψT (a : A) : Ideal.Quotient.mk (span {(p : T)}) (algebraMap A T a) ^ p =
-      Ideal.Quotient.mk _ (algebraMap A T (ψ a)) := by
-    rw [← map_pow, eq_comm, Ideal.Quotient.eq, mem_span_singleton]
-    simpa using map_dvd (algebraMap A T) (hψ.dvd_sub_pow a)
+      Ideal.Quotient.mk _ (algebraMap A T (ψ a)) :=
+    (hψ.map_apply_eq_pow hp0 ((Ideal.Quotient.mk _).comp (algebraMap A T)) a).symm
   -- Lift the `p`-th power map `R → R̂ ⧸ p`.
   obtain ⟨φ, hφA, hφ⟩ := Algebra.FormallySmooth.exists_adicCompletion_ringHom_lift
     (J := span {(p : R)}) (s := (algebraMap A T).comp ψ)
