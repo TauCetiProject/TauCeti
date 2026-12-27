@@ -274,13 +274,8 @@ loses exactly the base torsion in the eigenspace. -/
 theorem ker_congruenceMap_of_congruenceIdeal_ne_bot (h : φ.congruenceIdeal ≠ ⊥) :
     LinearMap.ker (φ.congruenceMap M) =
       torsion O (torsionBySet A M (RingHom.ker (φ : A →+* O))) := by
-  let f := (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
-    (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O
-  have hf : LinearMap.ker f ≤ torsion O _ := φ.ker_mkQ_comp_subtype_le_torsion M h
-  ext m
-  rw [LinearMap.mem_ker, congruenceMap_apply, Submodule.Quotient.mk_eq_zero,
-    ← f.comap_torsion_of_ker_le hf, mem_comap]
-  simp only [f, LinearMap.comp_apply, LinearMap.restrictScalars_apply, subtype_apply, mkQ_apply]
+  rw [congruenceMap, LinearMap.ker_comp, Submodule.ker_mkQ]
+  exact LinearMap.comap_torsion_of_ker_le _ (φ.ker_mkQ_comp_subtype_le_torsion M h)
 
 end Annihilation
 

@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
-import Mathlib.RingTheory.Localization.Ideal
-import TauCeti.Algebra.Module.Submodule.Saturation
+import Mathlib.RingTheory.Localization.Algebra
+import TauCeti.RingTheory.Localization.Annihilator
 
 /-!
 # Localizations at prime ideals
@@ -80,19 +80,14 @@ annihilator of the prime contains an element outside it. -/
 theorem annihilator_not_le_iff_isField_localization_atPrime {A : Type*} [CommSemiring A]
     (P : Ideal A) [P.IsPrime] (hfg : P.FG) :
     ¬ P.annihilator ≤ P ↔ IsField (Localization.AtPrime P) := by
-  rw [not_le_iff_exists_mem_notMem, IsLocalRing.isField_iff_maximalIdeal_eq,
-    ← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_eq_bot_iff_le_ker]
-  constructor
-  · rintro ⟨a, ha, haP⟩ b hb
-    rw [RingHom.mem_ker, IsLocalization.map_eq_zero_iff P.primeCompl]
-    exact ⟨⟨a, haP⟩, Submodule.mem_annihilator.mp ha b hb⟩
-  · intro h
-    obtain ⟨a, ha, hkill⟩ := Submodule.FG.exists_smul_mem_of_le_saturation
-      (M := P.primeCompl) (P := P) (Q := ⊥) hfg fun b hb ↦ by
-        obtain ⟨s, hs⟩ := (IsLocalization.map_eq_zero_iff P.primeCompl _ _).mp
-          (RingHom.mem_ker.mp (h hb))
-        exact Submodule.mem_saturation_iff.mpr ⟨s, s.property, hs⟩
-    exact ⟨a, Submodule.mem_annihilator.mpr hkill, ha⟩
+  have := Module.Finite.of_fg hfg
+  rw [IsLocalRing.isField_iff_maximalIdeal_eq, ← Localization.AtPrime.map_eq_maximalIdeal,
+    ← Submodule.annihilator_eq_top_iff]
+  unfold Submodule.annihilator
+  rw [IsLocalizedModule.annihilator_eq_map P.primeCompl (Localization.AtPrime P)
+      (Algebra.idealMap (Localization.AtPrime P) P), not_iff_comm]
+  exact (IsLocalization.map_algebraMap_ne_top_iff_disjoint P.primeCompl
+    (Localization.AtPrime P) P.annihilator).trans Set.disjoint_compl_left_iff_subset
 
 /-- Extending `p` to the localization at a prime lying over it is the same as extending the
 maximal ideal at `p` along the induced local ring homomorphism. -/
