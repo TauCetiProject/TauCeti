@@ -103,7 +103,7 @@ theorem flatHolonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra I
     (ρ.gaugeCurvature_flatConnection isQuotientCoveringMap hβ) hΨ hΨg)
   rw [flatHolonomy_eq_holonomy hβ hy₀ _
     (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2)]
-  exact ρ.holonomy_mpullback_flatConnection hβ hΨ hΨg hΨp hy₀ hΨy₀ _
+  exact ρ.holonomy_mpullback_flatConnection hΨ hΨg hΨp hy₀ hΨy₀ _
 
 /-- **`ρ` is the holonomy of a flat connection on `P`, framed version.** Let `Ψ` be a smooth map
 from the total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant

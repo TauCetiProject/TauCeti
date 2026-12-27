@@ -81,7 +81,7 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
   have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
   have hcov := UniversalCover.isQuotientCoveringMap (x₀ := b₀)
   set A' := ρ.flatConnection hcov IB IG
-  have hq := ρ.isQuotientCoveringMap_flatConnection hcov (IB := IB) (IG := IG) hβ
+  have hq := ρ.isQuotientCoveringMap_flatConnection hcov (IB := IB) (IG := IG)
   have hlift := eq_universalCoverLift hq _
     ((ρ.proj_flatBundleLift hcov _).trans (proj_basepointLift b₀))
     (ρ.continuous_flatBundleLift hcov IB IG) (ρ.proj_flatBundleLift hcov) rfl

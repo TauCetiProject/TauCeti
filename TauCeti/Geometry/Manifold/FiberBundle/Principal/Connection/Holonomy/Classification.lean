@@ -106,7 +106,7 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
         (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
-  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ
+  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG)
   have he₀ : ManifoldTotalSpace.proj G _
       (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀)) = x₀ :=
     (ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)

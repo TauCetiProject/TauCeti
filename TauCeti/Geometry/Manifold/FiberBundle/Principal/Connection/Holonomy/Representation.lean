@@ -460,13 +460,12 @@ theorem isHorizontalSectionOn_preferredSection_flatConnection (i : X) :
     have h := ρ.mpullback_preferredSection_flatConnection hp (IB := IB) (IG := IG) hb v
     rwa [mpullback_apply_one, ← mem_horizontalDistribution] at h
 
-/-- **The flat connection is flat.** Through every point passes a horizontal local section, a right
-translate of the preferred section of a chart. -/
-theorem gaugeCurvature_flatConnection [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) :
-    gaugeCurvature β (ρ.flatConnection hp IB IG) = 0 := by
-  refine (IsConnectionForm.gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn hβ
-    (ρ.isConnectionForm_flatConnection hp)).2 fun x ↦ ?_
+/-- A right translate of a preferred section gives a horizontal section through any point. -/
+private theorem exists_isHorizontalSectionOn_flatConnection
+    (x : ManifoldTotalSpace G (ρ.flatBundleCore hp).Fiber) :
+    ∃ U : Set X, IsOpen U ∧ ManifoldTotalSpace.proj G _ x ∈ U ∧
+      ∃ s, IsHorizontalSectionOn (ρ.flatConnection hp IB IG) s U ∧
+        s (ManifoldTotalSpace.proj G _ x) = x := by
   set b := ManifoldTotalSpace.proj G (ρ.flatBundleCore hp).Fiber x
   have hb : b ∈ (trivializationAt G (ρ.flatBundleCore hp).Fiber b).baseSet :=
     mem_baseSet_trivializationAt G _ b
@@ -477,16 +476,25 @@ theorem gaugeCurvature_flatConnection [FiniteDimensional ℝ EG] [IB.Boundaryles
       (ManifoldTotalSpace.fiberCoord G (ρ.flatBundleCore hp).Fiber b x),
     op_fiberCoord_smul_preferredSection hb⟩
 
+/-- The flat connection has zero curvature, since horizontal sections pass through all points. -/
+theorem gaugeCurvature_flatConnection [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) :
+    gaugeCurvature β (ρ.flatConnection hp IB IG) = 0 :=
+  (IsConnectionForm.gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn hβ
+    (ρ.isConnectionForm_flatConnection hp)).2 (ρ.exists_isHorizontalSectionOn_flatConnection hp)
+
 /-- With the leaf topology of the flat connection, the total space of the flat bundle is a
 covering of `X` for the right action of `G`. -/
-theorem isQuotientCoveringMap_flatConnection [FiniteDimensional ℝ EG] [IB.Boundaryless]
-    [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) :
+theorem isQuotientCoveringMap_flatConnection :
     IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj :
         WithHorizontalLeafTopology (ρ.flatConnection hp IB IG) → X) Gᵐᵒᵖ :=
-  WithHorizontalLeafTopology.isQuotientCoveringMap_proj (ρ.isConnectionForm_flatConnection hp)
-    (ρ.gaugeCurvature_flatConnection hp hβ)
+  WithHorizontalLeafTopology.isQuotientCoveringMap_proj_of_continuous
+    (ρ.isConnectionForm_flatConnection hp) <|
+    ((ManifoldTotalSpace.contMDiff_proj ∞ G _ IB IG).continuous.comp
+      (WithHorizontalLeafTopology.continuous_toTotalSpace
+        (ρ.exists_isHorizontalSectionOn_flatConnection hp))).congr
+      fun x ↦ (WithHorizontalLeafTopology.proj_def x).symm
 
 variable (IB IG) in
 /-- **The points `[e, 1]` vary continuously for the leaf topology of the flat connection.** Near
@@ -559,8 +567,7 @@ theorem holonomy_flatConnection
 
 /-! ### Flat connections with prescribed holonomy on other bundles -/
 
-variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
-  {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [ContMDiffFiberBundle ∞ G P IB IG]
   {Ψ : ManifoldTotalSpace G P → ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber}
@@ -570,7 +577,7 @@ total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, e
 right actions and preserving the fibres, which sends a point `y₀` to the point `[e₀, 1]` over the
 constant-path point `e₀` of the universal cover. Then the holonomy representation of the pullback
 by `Ψ` of the flat connection of `ρ`, based at `y₀`, is `ρ`. -/
-theorem holonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+theorem holonomy_mpullback_flatConnection
     (hΨ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ)
     (hΨg : ∀ (g : G) (x : ManifoldTotalSpace G P),
       Ψ (MulOpposite.op g • x) = MulOpposite.op g • Ψ x)
@@ -580,7 +587,7 @@ theorem holonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra IG G,
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology
       (SmoothForm.mpullback Ψ hΨ (ρ.flatConnection isQuotientCoveringMap IB IG)) → X) Gᵐᵒᵖ) :
     WithHorizontalLeafTopology.holonomy hp y₀ hy₀ = ρ := by
-  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ
+  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG)
   rw [WithHorizontalLeafTopology.holonomy_mpullback_of_proj_eq
     (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hΨ hΨg hΨp hp hq hy₀]
   -- The base point `Ψ y₀` of the holonomy is `[e₀, 1]`, at which the holonomy is `ρ`.
