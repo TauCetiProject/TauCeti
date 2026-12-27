@@ -41,13 +41,15 @@ open scoped ContDiff Topology
 
 namespace TauCeti.LieAlgebroid
 section Distribution
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ} {D : Π x : M, Submodule ℝ (TangentSpace I x)}
   (hD : IsContMDiffDistribution I ∞ k D)
 
 section Involutive
-variable (hinv : IsInvolutiveDistribution I D)
+
+section Complete
+variable [CompleteSpace E] (hinv : IsInvolutiveDistribution I D)
 
 include hD hinv in
 /-- An involutive smooth rank-`k` distribution is a Lie subalgebroid of the tangent algebroid. -/
@@ -149,7 +151,11 @@ theorem ofDistributionSectionsInclusion_injective :
   let := hD.fiberBundle; let := hD.vectorBundle
   (ofDistribution hD hinv).anchorLieHomOfBracket_smul _
 
-@[simp] theorem ofDistributionSectionsInclusion_lie [T2Space M] :
+end Complete
+
+variable (hinv : IsInvolutiveDistribution I D)
+
+@[simp] theorem ofDistributionSectionsInclusion_lie [FiniteDimensional ℝ E] [T2Space M] :
     letI := hD.fiberBundle; letI := hD.vectorBundle
     haveI : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp); letI := hD.contMDiffVectorBundle
     ∀ (s : (ofDistribution hD hinv).Sections) (f : C^∞⟮I, M; ℝ⟯),
@@ -160,7 +166,7 @@ theorem ofDistributionSectionsInclusion_injective :
 
 end Involutive
 
-variable [T2Space M]
+variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- Over a Hausdorff base, any Lie algebroid on `D` with inclusion anchor has bracket agreeing
 with `mlieBracket` on the underlying tangent vector fields. -/
