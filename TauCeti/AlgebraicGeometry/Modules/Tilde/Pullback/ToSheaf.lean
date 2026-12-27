@@ -48,7 +48,6 @@ def tildeSheafPullbackComparison :
 
 /-- At a module, the comparison is the map from abelian inverse image to module pullback,
 followed by the affine pullback isomorphism. -/
-@[simp]
 lemma tildeSheafPullbackComparison_app (M : ModuleCat.{u} A) :
     (tildeSheafPullbackComparison φ).app M =
       (Scheme.Hom.toSheafPullbackComparison (Spec.map φ)).app (tilde M) ≫

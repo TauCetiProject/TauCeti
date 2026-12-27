@@ -72,22 +72,6 @@ lemma coe_relativeHomEquiv_supportedFreeAbelianSheafToTildeQuotientPow
 
 variable [IsNoetherianRing A]
 
-/-- The inverse comparison first realizes local cohomology as supported cohomology with
-module coefficients and then forgets the module structure of the sheaf. -/
-lemma cohomologyWithSupportTildeAddEquiv_symm_apply
-    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (M : ModuleCat.{u} A) (q : ℕ)
-    (x : (localCohomology I q).obj M) :
-    (cohomologyWithSupportTildeAddEquiv I Z hZ M q).symm x =
-      Sheaf.supportedModuleHForgetAddEquiv ((tildeSheafFunctor A).obj M) Z ⊤ q
-        ((localCohomologyIsoSupportedModuleH I Z hZ q).hom.app M x) := by
-  apply (cohomologyWithSupportTildeAddEquiv I Z hZ M q).injective
-  rw [AddEquiv.apply_symm_apply]
-  symm
-  exact (cohomologyWithSupportTildeAddEquiv_apply I Z hZ M q _).trans
-    ((congrArg (fun y ↦ (localCohomologyIsoSupportedModuleH I Z hZ q).inv.app M y)
-      ((Sheaf.supportedModuleHForgetAddEquiv ((tildeSheafFunctor A).obj M) Z ⊤ q).symm_apply_apply
-        _)).trans (((localCohomologyIsoSupportedModuleH I Z hZ q).app M).hom_inv_id_apply x))
-
 /-- On the terms of the native colimit of Ext groups, the comparison with cohomology of the
 underlying abelian sheaf sends an extension to its associated sheaf extension, precomposed with
 the supported section `1` of `(A ⧸ Iⁿ)~`. -/
@@ -103,7 +87,7 @@ theorem cohomologyWithSupportTildeAddEquiv_symm_ιApp
   -- forgets scalars; both comparisons are evaluated on the same Ext class.
   rw [supportedFreeAbelianSheafToTildeQuotientPow_def,
     cohomologyWithSupportTildeAddEquiv_symm_apply]
-  erw [localCohomologyIsoSupportedModuleH_hom_app_ιApp I Z hZ q n M e]
+  rw [localCohomologyIsoSupportedModuleH_hom_app_ιApp I Z hZ q n M e]
   refine (Sheaf.supportedModuleHForgetAddEquiv_apply _ Z ⊤ _).trans ?_
   refine (TauCeti.CategoryTheory.relativeExtToForget_apply _ A (Z.complInclusion ⊤) _ _).trans ?_
   -- The source of the Ext class is the supported free module sheaf, written by its relative
