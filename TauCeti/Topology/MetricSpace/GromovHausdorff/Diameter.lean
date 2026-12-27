@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
+import TauCeti.Topology.MetricSpace.Dilation
 import TauCeti.Topology.UnitInterval.Distance
 
 /-!
@@ -20,6 +21,19 @@ diameter. In particular, diameter is `2`-Lipschitz for the Gromov–Hausdorff di
 Since isometric spaces have the same diameter, the diameter is a function
 `GromovHausdorff.GHSpace.diam` on Mathlib's Gromov–Hausdorff space. This function is `2`-Lipschitz
 (`GromovHausdorff.GHSpace.lipschitzWith_diam`), so the diameters of convergent classes converge.
+
+If two maps from a space `X`, with dense ranges in nonempty compact metric spaces, multiply all
+distances by `a` and by `b`, these compact spaces are at Gromov–Hausdorff distance exactly
+`|a - b| * diam X / 2` (`DenseRange.ghDist_eq_abs_sub_mul_diam_div_two`). Matching each point with
+itself gives the upper bound, and the diameters, which are `a * diam X` and `b * diam X`, give the
+lower bound. The distance `diam X / 2` to a point is the case `a = 1` and `b = 0`.
+
+## References
+
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.MetricMeasure.ScaledGHDist`, theorem `ghDist_scaledMetric_scaledMetric_le_half`: an
+  earlier formalization of the upper bound `|a - b| * diam X / 2`, for a compact space `X` and
+  positive factors.
 -/
 
 public section
@@ -71,6 +85,32 @@ theorem abs_diam_sub_diam_le_two_mul_ghDist (X Y : Type*) [MetricSpace X] [Compa
   rw [ghDist_eq_diam_div_two_of_subsingleton, ghDist_eq_diam_div_two_of_subsingleton,
     ← sub_div, abs_div, abs_of_pos (zero_lt_two : (0 : ℝ) < 2)] at h
   exact (div_le_iff₀' zero_lt_two).mp h
+
+/-- **The Gromov–Hausdorff distance between two rescalings of one space.** If the maps `f : X → Y`
+and `g : X → Z` have dense ranges in nonempty compact metric spaces and multiply all distances of
+`X` by `a` and by `b`, then `d_GH(Y, Z) = |a - b| * diam X / 2`. A factor can be negative only if
+all distances of `X` are `0`, and then both sides are `0`. -/
+theorem _root_.DenseRange.ghDist_eq_abs_sub_mul_diam_div_two {X Y Z : Type*} [PseudoMetricSpace X]
+    [MetricSpace Y] [CompactSpace Y] [Nonempty Y] [MetricSpace Z] [CompactSpace Z] [Nonempty Z]
+    {f : X → Y} {g : X → Z} (hf : DenseRange f) (hg : DenseRange g) {a b : ℝ}
+    (hfa : ∀ x x', dist (f x) (f x') = a * dist x x')
+    (hgb : ∀ x x', dist (g x) (g x') = b * dist x x') :
+    ghDist Y Z = |a - b| * diam (univ : Set X) / 2 := by
+  refine le_antisymm (hf.ghDist_le_div_two hg fun x x' ↦ ?_) ?_
+  · obtain rfl | hab := eq_or_ne a b
+    · simp [hfa, hgb]
+    -- one of the two factors is not `0`, so `X` is bounded
+    have : BoundedSpace X := by
+      obtain ha | hb := hab.ne_or_ne 0
+      · exact boundedSpace_of_dist_eq_mul hfa ha
+      · exact boundedSpace_of_dist_eq_mul hgb hb
+    rw [hfa, hgb, ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
+    gcongr
+    exact dist_le_diam_of_mem (.all _) (mem_univ x) (mem_univ x')
+  · have := abs_diam_sub_diam_le_two_mul_ghDist Y Z
+    rw [hf.diam_univ_eq_mul_of_dist_eq_mul hfa, hg.diam_univ_eq_mul_of_dist_eq_mul hgb, ← sub_mul,
+      abs_mul, abs_of_nonneg (diam_nonneg (s := (univ : Set X)))] at this
+    linarith
 
 /-- The diameter of a Gromov–Hausdorff class. It is computed on any compact metric space in the
 class by `GromovHausdorff.GHSpace.diam_toGHSpace`. -/
