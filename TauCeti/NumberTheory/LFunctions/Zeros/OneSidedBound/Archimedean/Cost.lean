@@ -111,7 +111,7 @@ theorem sum_liftRowCost_le :
       _ = 78 * (m : ℝ) * (f * (D.b : ℝ) * log (D.b : ℝ)) := by ring
       _ ≤ x * (f * (D.b : ℝ) * log (D.b : ℝ)) :=
         mul_le_mul_of_nonneg_right hm (by positivity)
-      _ = _ := by rw [show a = x * D.b from rfl, Nat.cast_mul]; ring
+      _ = _ := by unfold a; rw [Nat.cast_mul]; ring
 
 /-- On admissible data the host root discriminant is at most `b`; this bounds the
 archimedean part of the jet scale. -/
