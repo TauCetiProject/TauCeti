@@ -37,10 +37,11 @@ with its group structure.
 * `PUnit.continuousSMul`: every action on the one-point space is continuous.
 * `MulAction.isClosed_stabilizer_set`: stabilizers of clopen sets under a continuous action are
   closed; on a discrete space, all set stabilizers are.
-* `IsCompact.isOpen_stabilizer`: stabilizers of compact open sets under a continuous action are
-  open.
-* `IsCompact.finite_orbit`: a compact open set has finitely many translates under a compact group.
-* `MulAction.finite_orbit_of_isOpen_stabilizer`: under a compact group, a point with open
+* `IsCompact.isOpen_stabilizer`: stabilizers of compact open sets under a continuous action of a
+  group with continuous inversion are open.
+* `IsCompact.finite_orbit`: a compact open set has finitely many translates under a continuous
+  action of a compact group.
+* `IsOpen.finite_orbit`: under a compact group, a point with open
   stabilizer has a finite orbit.
 * `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
   space is continuous on a discrete space mapping injectively and equivariantly into it, and
@@ -123,9 +124,10 @@ theorem MulAction.isClosed_stabilizer_set {G X : Type*} [Group G] [MulAction G X
 
 /-- A point with open stabilizer has a finite orbit under a compact group. No topology on the
 space acted on is needed. -/
-@[to_additive /-- A point with open stabilizer has a finite orbit under a compact additive group.
+@[to_additive IsOpen.finite_addOrbit
+/-- A point with open stabilizer has a finite orbit under a compact additive group.
 No topology on the space acted on is needed. -/]
-theorem MulAction.finite_orbit_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
+theorem IsOpen.finite_orbit {G X : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [CompactSpace G] [MulAction G X] {x : X}
     (h : IsOpen (MulAction.stabilizer G x : Set G)) : (MulAction.orbit G x).Finite :=
   (MulAction.finite_orbit_iff_finiteIndex_stabilizer x).2

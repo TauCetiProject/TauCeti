@@ -322,13 +322,14 @@ open _root_.MulAction
 /-- If every point stabilizer is compact and open, every orbit of every point stabilizer is
 finite. -/
 theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [MulAction G S]
-    [TopologicalSpace G] [IsTopologicalGroup G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G]
     (hc : ∀ x : S, IsCompact (stabilizer G x : Set G))
     (ho : ∀ x : S, IsOpen (stabilizer G x : Set G)) : FiniteStabilizerOrbits G S where
   finite_orbit x y := by
     let K := stabilizer G x
     have : CompactSpace K := isCompact_iff_compactSpace.mp (hc x)
-    exact finite_orbit_of_isOpen_stabilizer ((ho y).preimage continuous_subtypeVal)
+    have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
+    exact IsOpen.finite_orbit ((ho y).preimage continuous_subtypeVal)
 
 end StabilizerOrbits
 
