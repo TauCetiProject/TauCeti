@@ -134,14 +134,6 @@ theorem eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero {M n₀ : 
       · simp only [b, ih j hj (hj.trans hk), smul_zero]
       · simp [b, laurentQuantumBinomial_eq_zero_of_lt hj]
 
-/-- If `[n choose a] • y = 0` for all large `n`, then `y = 0`, for an element `y` of a module over a
-commutative `ℤ[v, v⁻¹]`-algebra. -/
-theorem eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (a : ℕ) {n₀ : ℕ} {y : Q}
-    (h : ∀ n, n₀ ≤ n → algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n a) • y = 0) : y = 0 := by
-  simpa using eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero (R := R) (M := a + 1)
-    (n₀ := n₀) (φ := fun k => if k = a then y else 0) (u := 1) (fun _ _ => .one Q)
-    (fun n hn => by simp [h n hn]) (Nat.lt_succ_self a)
-
 end Module
 
 /-- The functions `n ↦ uₖⁿ [n choose k]`, for elements `uₖ` of a commutative `ℤ[v, v⁻¹]`-algebra
@@ -188,12 +180,29 @@ theorem span_laurentQuantumBinomial_row_eq_top {M : ℕ} (n₀ : ℕ) {u : ℕ �
   have h1 := P.smul_mem a h0
   rwa [← Pi.single_smul, smul_eq_mul, mul_one] at h1
 
+section OneTerm
+
+variable {S : Type*} [Ring S] [Algebra ℤ[T;T⁻¹] S]
+
+/-- If `[n choose a] • y = 0` for all large `n`, then `y = 0`, for an element `y` of a module over a
+`ℤ[v, v⁻¹]`-algebra, which need not be commutative. -/
+theorem eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero {Q : Type*} [AddCommGroup Q]
+    [Module S Q] (a : ℕ) {n₀ : ℕ} {y : Q}
+    (h : ∀ n, n₀ ≤ n → algebraMap ℤ[T;T⁻¹] S (laurentQuantumBinomial n a) • y = 0) : y = 0 := by
+  let _ : Module ℤ[T;T⁻¹] Q := Module.compHom Q (algebraMap ℤ[T;T⁻¹] S)
+  have h' (n : ℕ) (hn : n₀ ≤ n) : laurentQuantumBinomial n a • y = 0 := h n hn
+  simpa using eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero (R := ℤ[T;T⁻¹])
+    (M := a + 1) (n₀ := n₀) (φ := fun k => if k = a then y else 0) (u := 1) (fun _ _ => .one Q)
+    (fun n hn => by simp [h' n hn]) (Nat.lt_succ_self a)
+
 /-- In a nontrivial `ℤ[v, v⁻¹]`-algebra, for instance at a root of unity, `[n choose a]` is nonzero
 for arbitrarily large `n`. -/
-theorem exists_algebraMap_laurentQuantumBinomial_ne_zero [Nontrivial R] (a n₀ : ℕ) :
-    ∃ n, n₀ ≤ n ∧ algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n a) ≠ 0 := by
+theorem exists_algebraMap_laurentQuantumBinomial_ne_zero [Nontrivial S] (a n₀ : ℕ) :
+    ∃ n, n₀ ≤ n ∧ algebraMap ℤ[T;T⁻¹] S (laurentQuantumBinomial n a) ≠ 0 := by
   by_contra! h
-  exact one_ne_zero (eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (R := R) a
-    (y := (1 : R)) fun n hn => by rw [h n hn, zero_smul])
+  exact one_ne_zero (eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (S := S) a
+    (y := (1 : S)) fun n hn => by rw [h n hn, zero_smul])
+
+end OneTerm
 
 end TauCeti

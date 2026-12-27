@@ -288,7 +288,7 @@ theorem forall_loweringResidue_eq_zero_iff (hg : ∀ n, M ≤ n → g n = 0) :
       induction a using Nat.strong_induction_on with
       | _ a ih =>
       intro c hc
-      refine eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (R := ℤ[T;T⁻¹]) a
+      refine eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (S := ℤ[T;T⁻¹]) a
         (n₀ := a + r₀ + (M + w).toNat) fun n hn => ?_
       rw [Algebra.algebraMap_self_apply]
       obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le (show a ≤ n by omega)
