@@ -329,7 +329,7 @@ vector frame of `p`. -/
 @[simp]
 theorem vectorFrame_twist_inl (s : SpinCStructure F V 4) {x : X} (p : s.P x) (q : Q x) :
     (s.twist Q).vectorFrame b (Extend.inl μ₄ hμ₄ (FiberProd.mk p q)) = s.vectorFrame b p :=
-  vectorFrame_eq_of_frameAt_eq
+  OrthonormalFrameLift.vectorFrame_eq_of_frameAt_eq
     (OrthonormalFrameLift.frameAt_twist_inl s (Q := Q) _ _ _ _ _ p q)
 
 /-- The comparison of half-spinor bundles read in the frames `[(p₀, q₀), 1]`, `p₀` and `q₀`:

@@ -36,19 +36,8 @@ noncomputable def isLimitMapAsLimitConeProd (P : Profinite.{u}) {C : Type v} [Ca
   letI : PreservesLimitsOfShape (DiscreteQuotient P) (prod.functor.obj S) :=
     prod_preservesConnectedLimits S
   let swap : prod.functor.obj S ≅ prod.functor.flip.obj S :=
-    NatIso.ofComponents (fun X => prod.braiding S X) (by
-      intro X Y f
-      apply prod.hom_ext <;> simp)
+    NatIso.ofComponents (fun X => prod.braiding S X) (fun f ↦ braid_natural (𝟙 S) f)
   letI := preservesLimit_of_natIso (P.diagram ⋙ F) swap
   exact isLimitOfPreserves _ (isLimitOfPreserves F P.asLimit)
-
-/-- The lift to the product has the prescribed component at each finite quotient. -/
-@[reassoc (attr := simp)]
-lemma isLimitMapAsLimitConeProd_fac (P : Profinite.{u}) {C : Type v} [Category.{u} C]
-    [HasBinaryProducts C] (F : Profinite.{u} ⥤ C) [PreservesLimit P.diagram F] (S : C)
-    (c : Cone (P.diagram ⋙ F ⋙ prod.functor.flip.obj S)) (q : DiscreteQuotient P) :
-    (P.isLimitMapAsLimitConeProd F S).lift c ≫
-      prod.map (F.map (P.asLimitCone.π.app q)) (𝟙 S) = c.π.app q :=
-  (P.isLimitMapAsLimitConeProd F S).fac c q
 
 end Profinite

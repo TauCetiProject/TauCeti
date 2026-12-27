@@ -42,6 +42,7 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
   `extinctionProb_le_one`, `pgf_extinctionProb`).
+* `MeasureTheory.Measure.extinctionProb_le_of_pgf_le`: if `f s ≤ s` for some `s ≥ 0`, then `q ≤ s`.
 * `MeasureTheory.Measure.eq_extinctionProb_of_pgf_eq_self`: unless `ν {1} = 1`, any fixed point
   of `f` in `[0, 1)` equals `q`; in particular there is none when `q = 1`.
 * `MeasureTheory.Measure.eq_extinctionProb_or_eq_one_of_le_pgf`: unless `ν {1} = 1`, the only
@@ -162,6 +163,13 @@ theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
 @[simp]
 theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
   isLeast_extinctionProb.1.2.2
+
+/-- If the offspring generating function `f` satisfies `f s ≤ s` at some `s ≥ 0`, then the
+extinction probability is at most `s`. -/
+theorem extinctionProb_le_of_pgf_le {s : ℝ} (hs : 0 ≤ s) (hfs : pgf id ν s ≤ s) :
+    ν.extinctionProb ≤ s := by
+  rw [extinctionProb_eq_iSup]
+  exact ciSup_le (iterate_pgf_zero_le ν hs hfs)
 
 /-- Unless `ν` is the point mass at `1`, any fixed point of the offspring generating function in
 `[0, 1)` equals the extinction probability; in particular there is none when the extinction

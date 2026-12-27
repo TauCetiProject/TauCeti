@@ -14,9 +14,11 @@ public import Mathlib.CategoryTheory.Types.Basic
 
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
 commuting squares of functors, `CategoryTheory.Functor.map_id_comp_eq_comp_map_id` for
-composing with images of identities, `CategoryTheory.Functor.map_comp_map_comp_map_eq` for the
-images of two equal triple composites, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`:
-naturally isomorphic functors identify the same pairs of parallel morphisms.
+composing with images of identities, `CategoryTheory.Functor.comp_eq_map_comp_of_eq_id` for
+composing with endomorphisms equal to identities,
+`CategoryTheory.Functor.map_comp_map_comp_map_eq` for the images of two equal triple composites, and
+`CategoryTheory.Functor.map_eq_map_iff_of_iso`: naturally isomorphic functors identify the same
+pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
 `CategoryTheory.Functor.FullyFaithful.nonempty_iso_obj_iff`: a fully faithful functor preserves and
 reflects whether two objects are isomorphic.
@@ -53,6 +55,14 @@ theorem map_comp_map_comp_map_eq {C D : Type*} [Category* C] [Category* D] (F : 
     {b' : X₁' ⟶ X₂'} {c' : X₂' ⟶ X₃} (h : a ≫ b ≫ c = a' ≫ b' ≫ c') :
     F.map a ≫ F.map b ≫ F.map c = F.map a' ≫ F.map b' ≫ F.map c' := by
   simp only [← F.map_comp, h]
+
+/-- Endomorphisms equal to identities commute with a morphism `e : F.obj X ⟶ Y`, one of them being
+applied through `F`. The hypotheses are equations, so that the lemma applies by unification when the
+sources and targets agree only up to unfolding. -/
+lemma comp_eq_map_comp_of_eq_id {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) {X : C}
+    {Y : D} (e : F.obj X ⟶ Y) {u : X ⟶ X} {v : Y ⟶ Y} (hu : u = 𝟙 X) (hv : v = 𝟙 Y) :
+    e ≫ v = F.map u ≫ e := by
+  simp [hu, hv]
 
 /-- Horizontally compose two strictly commuting squares of functors. -/
 lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}

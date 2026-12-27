@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.AlgebraicRule
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.RegularFunction
 
 /-!
