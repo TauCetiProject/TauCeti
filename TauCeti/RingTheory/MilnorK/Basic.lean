@@ -315,6 +315,11 @@ theorem symbol_def (l : List Rˣ) : symbol l = (l.map ofUnit).prod :=
 theorem symbol_append (l₁ l₂ : List Rˣ) : symbol (l₁ ++ l₂) = symbol l₁ * symbol l₂ := by
   simp [symbol]
 
+/-- Appending an entry `y` to a tuple multiplies its symbol by `{y}` on the right. -/
+theorem symbol_ofFn_snoc {n : ℕ} (a : Fin n → Rˣ) (y : Rˣ) :
+    symbol (List.ofFn (Fin.snoc a y : Fin (n + 1) → Rˣ)) = symbol (List.ofFn a) * ofUnit y := by
+  simp [-List.ofFn_succ, List.ofFn_succ']
+
 /-- The symbol `{a, …, a}` with `n` entries is the `n`-th power of `{a}`. -/
 @[simp]
 theorem symbol_replicate (n : ℕ) (a : Rˣ) : symbol (List.replicate n a) = ofUnit a ^ n := by

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.LinearAlgebra.TensorAlgebra.ToTensorPower
 public import TauCeti.RingTheory.MilnorK.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.List.OfFn
 
 /-!
 # Homogeneity of the Steinberg ideal
@@ -375,12 +376,7 @@ theorem degreeEquiv_symm_symbol {n : ℕ} (f : Fin n → Rˣ) :
 theorem symbol_ofFn_update_mul {n : ℕ} (f : Fin n → Rˣ) (i : Fin n) (a b : Rˣ) :
     symbol (List.ofFn (Function.update f i (a * b))) =
       symbol (List.ofFn (Function.update f i a)) + symbol (List.ofFn (Function.update f i b)) := by
-  have key (x : Rˣ) : symbol (List.ofFn (Function.update f i x)) = ofTensorPower R n
-      (PiTensorProduct.tprod ℤ (Function.update (Additive.ofMul ∘ f) i (Additive.ofMul x))) := by
-    -- `ofTensorPower_tprod` states the entries as `Additive.ofMul ∘ f` applied to an index.
-    rw [← ofTensorPower_tprod, ← Function.comp_update]
-    rfl
-  rw [key, key, key, ofMul_mul, MultilinearMap.map_update_add, map_add]
+  simp only [List.ofFn_update, symbol_append_cons_mul]
 
 /-- A symbol `{f₀, …, f_{n-1}}` with two neighbouring entries adding up to one vanishes. -/
 theorem symbol_ofFn_eq_zero_of_add_eq_one {n : ℕ} (f : Fin n → Rˣ) (i : ℕ) (hi : i + 1 < n)

@@ -100,9 +100,9 @@ theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
   by_cases hfin : FiniteDimensional K L
-  · have := IsGalois.of_orderOf_eq_finrank hσ
+  · have := IsGalois.of_finrank_le_orderOf hσ.ge
     rw [trace_eq_sum_automorphisms, ← hσ]
-    exact (TauCeti.sum_range_orderOf_eq_sum σ (mem_zpowers_of_orderOf_eq_finrank hσ)
+    exact (TauCeti.sum_range_orderOf_eq_sum σ (mem_zpowers_of_finrank_le_orderOf hσ.ge)
       (fun τ ↦ τ x)).symm
   · have hbasis : ¬∃ s : Finset L, Nonempty (Module.Basis s K L) := fun ⟨_, ⟨b⟩⟩ ↦
       hfin (.of_basis b)
@@ -115,9 +115,9 @@ theorem algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     algebraMap K L (Algebra.norm K x) = ∏ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
   by_cases hfin : FiniteDimensional K L
-  · have := IsGalois.of_orderOf_eq_finrank hσ
+  · have := IsGalois.of_finrank_le_orderOf hσ.ge
     rw [Algebra.norm_eq_prod_automorphisms, ← hσ]
-    exact (TauCeti.prod_range_orderOf_eq_prod σ (mem_zpowers_of_orderOf_eq_finrank hσ)
+    exact (TauCeti.prod_range_orderOf_eq_prod σ (mem_zpowers_of_finrank_le_orderOf hσ.ge)
       (fun τ ↦ τ x)).symm
   · simp [Module.finrank_of_not_finite hfin, Algebra.norm_eq_one_of_not_module_finite hfin]
 

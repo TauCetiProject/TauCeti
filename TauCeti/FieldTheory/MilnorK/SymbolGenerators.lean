@@ -183,13 +183,6 @@ private theorem exists_mem_range_unitsMap_eq_sub (a : E) :
   exact ⟨Units.map (algebraMap F E : F →* E) (Units.mk0 _ hne), MonoidHom.mem_range.2 ⟨_, rfl⟩,
     by simp [hb, hb']⟩
 
-/-- The symbol `{a₁, …, aₙ, y}` with every `aᵢ` the image of a unit of `F` is the product of the
-image of `{a₁, …, aₙ}` and `{y}`. -/
-theorem symbol_ofFn_snoc_map_algebraMap {n : ℕ} (a : Fin n → Fˣ) (y : Eˣ) :
-    symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
-      Fin (n + 1) → Eˣ)) = map (algebraMap F E) (symbol (List.ofFn a)) * ofUnit y := by
-  simp [-List.ofFn_succ, List.ofFn_succ', List.map_ofFn, Function.comp_def]
-
 /-- **Extension from symbols with one entry outside the base.** Two `ℤ`-linear maps out of
 `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y}` with `y ∈ Eˣ` and every `aᵢ` the image of a
 unit of `F` agree on every integer combination of the symbols `{y, a₁, …, aₙ}`. -/
