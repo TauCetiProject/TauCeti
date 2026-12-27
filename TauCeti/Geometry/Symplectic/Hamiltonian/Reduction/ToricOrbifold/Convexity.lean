@@ -29,9 +29,10 @@ preconnected.
 
 The convexity theorem for étale presentations of an orbifold, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity.Orbifold`, assumes that the torus acts
-on the manifold of objects of the presentation. Here `T` acts only on the orbit space `P / K`, and
-not on `P` or on a manifold of slices for `K`: on `P` only its extension `G` by `K` acts. This is
-the situation of Delzant's construction and of the frame bundle of an orbifold.
+on the manifold of objects of the presentation. Here no action of `T` on `P`, or on a manifold of
+slices for `K`, is required: `T` acts on the orbit space `P / K`, and the proof uses the action on
+`P` of the extension `G` of `T` by `K`. This covers Delzant's construction and the frame bundle of
+an orbifold.
 
 ## The proof
 
@@ -50,8 +51,9 @@ hypotheses of the convexity charts on the orbit space of the null directions of 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
 
 * `exists_isConvexChart`: every point of `P / K` lies in a convexity chart of the induced map.
-* `exists_map_nhds_eq`: the germ of the image of `μ` at `μ x` is the local cone, the annihilator
-  of the image of the isotropy algebra at `x` plus the cone spanned by `dim T` weights.
+* `exists_map_nhds_eq`: `μ` maps the neighbourhoods of `x` onto the neighbourhoods of `μ x` in the
+  translate by `μ x` of the local cone, the annihilator of the image of the isotropy algebra at `x`
+  plus the cone spanned by the negatives of `dim T` covectors.
 * `convex_range`: the image of `μ` is convex.
 * `isPreconnected_image_preimage_singleton`: the fibres of the induced map on `P / K` are
   preconnected.
@@ -104,33 +106,26 @@ private theorem exists_isMulCommutative_le_stabilizer [T2Space G]
         ∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ stabilizer G x := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have := h.properSMul
-  let A₀ := Subgroup.connectedComponentOfOne (stabilizer G x)
-  have : PreconnectedSpace A₀ := isPreconnected_iff_preconnectedSpace.1
-    (isPreconnected_connectedComponent (x := (1 : stabilizer G x)))
-  have : CompactSpace (stabilizer G x) :=
-    isCompact_iff_compactSpace.1 (ProperSMul.isCompact_stabilizer x)
-  refine ⟨A₀.map (stabilizer G x).subtype, ⟨⟨?_⟩⟩, ?_, Subgroup.map_subtype_le _, fun ξ ↦
-    ⟨fun hξ t ↦ Subgroup.map_subtype_le _ (hξ t), fun hξ t ↦ ?_⟩⟩
-  · rintro ⟨_, a, ha, rfl⟩ ⟨_, b, hb, rfl⟩
-    have := h.finite_stabilizer_ker x
-    -- The commutator map, from the connected space `A₀ × A₀` to a finite group, is constant.
-    let c (p : A₀ × A₀) : stabilizer π.ker x :=
-      ⟨⟨(p.1 * p.2 * p.1⁻¹ * p.2⁻¹ : A₀), by
-        simp only [MonoidHom.mem_ker, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv]
-        rw [mul_comm (π _), mul_inv_cancel_right, mul_inv_cancel]⟩,
-        (p.1 * p.2 * p.1⁻¹ * p.2⁻¹ : A₀).val.property⟩
-    have hc : Continuous c := .subtype_mk (.subtype_mk (by fun_prop) _) _
-    have h1 := congrArg (fun z : stabilizer π.ker x ↦ ((z : π.ker) : G))
-      (hc.isConst_of_preconnectedSpace (⟨a, ha⟩, ⟨b, hb⟩) (1, 1))
-    refine Subtype.ext ?_
-    simpa [c, mul_inv_eq_iff_eq_mul] using h1
-  · rw [Subgroup.coe_map]
-    exact isClosed_connectedComponent.isCompact.image continuous_subtypeVal
-  · -- The one-parameter subgroup is a connected subset of `G_x` through `1`.
-    let γ (t : ℝ) : stabilizer G x := ⟨mulInvariantExp (I := I) (t • ξ), hξ t⟩
-    have hγ : Continuous γ := .subtype_mk (contMDiff_mulInvariantExp_smul ξ).continuous _
-    exact ⟨γ t, (isPreconnected_range hγ).subset_connectedComponent (x := (1 : stabilizer G x))
-      ⟨0, Subtype.ext (by simp [γ])⟩ ⟨t, rfl⟩, rfl⟩
+  have hGx := ProperSMul.isCompact_stabilizer (G := G) x
+  have hle := (stabilizer G x).ambientConnectedComponentOfOne_le
+  refine ⟨(stabilizer G x).ambientConnectedComponentOfOne, ⟨⟨fun a b ↦ ?_⟩⟩,
+    hGx.of_isClosed_subset (Subgroup.isClosed_ambientConnectedComponentOfOne hGx.isClosed) hle, hle,
+    fun ξ ↦ ⟨fun hξ t ↦ hle (hξ t), fun hξ ↦
+      Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
+        (contMDiff_mulInvariantExp_smul ξ).continuous hξ (x₀ := 0) (by simp)⟩⟩
+  have := h.finite_stabilizer_ker x
+  -- The commutator map, from a connected space to a finite group, is constant.
+  let c (p : (stabilizer G x).ambientConnectedComponentOfOne ×
+      (stabilizer G x).ambientConnectedComponentOfOne) : stabilizer π.ker x :=
+    ⟨⟨(p.1 * p.2 * p.1⁻¹ * p.2⁻¹ : (stabilizer G x).ambientConnectedComponentOfOne), by
+      simp only [MonoidHom.mem_ker, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv]
+      rw [mul_comm (π _), mul_inv_cancel_right, mul_inv_cancel]⟩,
+      hle (p.1 * p.2 * p.1⁻¹ * p.2⁻¹).property⟩
+  have hc : Continuous c := .subtype_mk (.subtype_mk (by fun_prop) _) _
+  have h1 := congrArg (fun z : stabilizer π.ker x ↦ ((z : π.ker) : G))
+    (hc.isConst_of_preconnectedSpace (a, b) (1, 1))
+  refine Subtype.ext ?_
+  simpa [c, mul_inv_eq_iff_eq_mul] using h1
 
 /-! ### Convexity charts and local cones -/
 
@@ -189,10 +184,9 @@ private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless]
     h.surjective_groupLieAlgebraMap d
   obtain rfl : n = finrank ℝ ET := by have := h.finrank_eq; omega
   -- Through a left inverse `r` of `i`, the cone is the annihilator of `dπ(𝔤_x)` plus a weight cone.
-  obtain ⟨r, hr⟩ := i.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hi)
-  have hr' : LeftInverse (LinearMap.toContinuousLinearMap r) i := fun η ↦ congr($hr η)
-  refine ⟨hU, fun k ↦ (β k).comp (LinearMap.toContinuousLinearMap r), hnhds.trans ?_⟩
-  rw [← coe_ker_precomp_add_range_weightMomentMap hr' β]
+  obtain ⟨r, hr⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hi
+  refine ⟨hU, fun k ↦ (β k).comp r, hnhds.trans ?_⟩
+  rw [← coe_ker_precomp_add_range_weightMomentMap hr β]
   congr 4 with ν
   rw [SetLike.mem_coe, ContinuousLinearMap.mem_ker_precomp_iff, mem_ofPred_eq,
     ← forall_mem_range (p := fun τ ↦ ν τ = 0), himage]
@@ -218,14 +212,16 @@ kernel. -/
 private theorem exists_forall_quotientMk_eq (h : σ.IsToricOrbifoldPresentation I π μ) :
     ∃ μ' : Quotient (orbitRel π.ker P) → Dual ℝ (GroupLieAlgebra IT T),
       ∀ x, μ' (Quotient.mk _ x) = μ x :=
-  ⟨Quotient.lift μ fun _ y ⟨k, hk⟩ ↦ hk ▸ h.apply_smul_eq (k : G) y, fun _ ↦ rfl⟩
+  ⟨TauCeti.MulAction.orbitRelQuotientLift μ fun (k : π.ker) y ↦ h.apply_smul_eq (k : G) y,
+    fun _ ↦ TauCeti.MulAction.orbitRelQuotientLift_mk _⟩
 
 /-- **The local cone of a toric orbifold.** At every point `x` of a toric orbifold presentation with
-`T` compact, there are `dim T` weights `αₖ ∈ 𝔱*` such that `μ` maps the neighbourhood filter of `x`
-onto the neighbourhood filter of `μ x` within the cone `μ x + C`, where `C` is the sum of the
+`T` compact, there are `dim T` covectors `αₖ ∈ 𝔱*` such that `μ` maps the neighbourhood filter of
+`x` onto the neighbourhood filter of `μ x` within the cone `μ x + C`, where `C` is the sum of the
 annihilator of the image `dπ(𝔤_x) ⊆ 𝔱` of the isotropy algebra at `x` and of `cone{-αₖ}`. This
-image is the Lie algebra of the stabilizer in `T` of the class of `x`, and the `αₖ` extend the
-weights of the linearized action of the torus of `x` on a slice for the kernel. -/
+image is the Lie algebra of the stabilizer in `T` of the class of `x`. The proof takes for the `αₖ`
+extensions to `𝔱` of the weights of the torus of `x` on a slice for the kernel, which are described
+in `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`. -/
 theorem exists_map_nhds_eq (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     ∃ α : Fin (finrank ℝ ET) → StrongDual ℝ ET,
       map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) (𝓝 x) =

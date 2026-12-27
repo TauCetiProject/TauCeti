@@ -297,11 +297,13 @@ omit d in
 /-- **The torus sees the isotropy algebras.** The differential of `π` is injective on the isotropy
 algebra `𝔤_x` of every point `x` of a toric orbifold presentation, because the kernel of `π` acts
 locally freely. -/
-theorem injOn_groupLieAlgebraMap_isotropy [IP.Boundaryless] [T2Space P]
+theorem injOn_groupLieAlgebraMap_isotropy [IP.Boundaryless]
     (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     InjOn (π.groupLieAlgebraMap I IT)
       ((InfinitesimalAction.fundamental I G IP P).isotropy x) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := h.properSMul_ker
+  have : T2Space P := t2Space_of_properSMul_of_t1Group (G := π.ker)
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
   let _ := d.chartedSpace
   have := d.lieGroup
@@ -316,13 +318,10 @@ theorem injOn_groupLieAlgebraMap_isotropy [IP.Boundaryless] [T2Space P]
   obtain ⟨η, hη⟩ := hker.le
     (LinearMap.mem_ker.2 ((map_sub _ ξ ξ').trans (sub_eq_zero.2 hξξ')))
   -- As `η` is isotropic at `x`, it vanishes.
-  have hηx : η ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, _) π.ker IP P).isotropy x := by
-    have hx := sub_mem hξ hξ'
-    rw [← hη] at hx
-    rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hx ⊢
-    rw [← hx]
-    exact (congrFun (π.ker.subtype.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := IP)
-      (M := P) (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun _ _ ↦ rfl) η) x).symm
+  have hηx : η ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, _) π.ker IP P).isotropy x :=
+    (π.ker.subtype.groupLieAlgebraMap_mem_isotropy_fundamental_iff
+      (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl).1
+        (by have hx := sub_mem hξ hξ'; rwa [← hη] at hx)
   rw [h.isotropy_ker_eq_bot d, LieSubalgebra.mem_bot] at hηx
   rw [hηx, map_zero] at hη
   exact sub_eq_zero.1 hη.symm

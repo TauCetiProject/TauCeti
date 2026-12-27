@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.OpenPartialHomeomorph.Germ
 
@@ -829,11 +830,9 @@ theorem fderiv_apply_eq_zero_of_comp_weightRotation_eq {W : Type*} [NormedAddCom
     (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) : fderiv ℝ g 0 w = 0 := by
   refine fderiv_apply_eq_zero_of_mem_coordSubmodule (s := {k | β k ≠ 0}) (fun k hk ↦ ?_)
     (mem_coordSubmodule.2 fun k hk ↦ hw k (not_not.1 hk))
-  -- For `βₖ(ξ) = π`, the rotation by the angles `βⱼ((π / βₖ(ξ)) • ξ)` acts by `-1` on `zₖ`.
-  obtain ⟨ξ, hξ⟩ := DFunLike.ne_iff.1 hk
-  refine ⟨fun j ↦ β j ((Real.pi / β k ξ) • ξ), ?_, map_zero _, h _⟩
-  change β k ((Real.pi / β k ξ) • ξ) = Real.pi
-  rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hξ]
+  -- For `βₖ(ξ) = π`, the rotation by the angles `βⱼ(ξ)` acts by `-1` on `zₖ`.
+  obtain ⟨ξ, hξ⟩ := ContinuousLinearMap.surjective_iff_ne_zero.2 hk Real.pi
+  exact ⟨fun j ↦ β j ξ, hξ, map_zero _, h ξ⟩
 
 /-- **Convexity charts from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which

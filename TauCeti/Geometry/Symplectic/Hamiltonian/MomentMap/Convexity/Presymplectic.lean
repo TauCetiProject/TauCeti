@@ -40,8 +40,8 @@ an action with finite stabilizers is the example of interest, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity`.
 
 The proof reads `f` along the slice `s` of the weight normal form
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`), where the components along `i` are
-the weight model moment map, and applies the local models of
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`), where the components of
+`f ∘ s - f x` along `i` are the weight model moment map, and applies the local models of
 `TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice`. The derivative of `f ∘ s` vanishes on
 the coordinates of nonzero weight since `f ∘ s` is invariant under the rotations of `A`, and it is
 onto the annihilator of the image of `i` by the assumption on the critical components. The map from
@@ -115,10 +115,11 @@ private theorem exists_fderiv_comp_slice_eq [FiniteDimensional ℝ V]
 
 /-- **Convexity charts from a slice.** Let the slice map of `s : ℂⁿ → P` be a local diffeomorphism
 over a ball `B`, and let `f : P → V*` be a smooth map induced by `f'` on `P / K`. If `f ∘ s` is
-invariant on `B` under the rotations by the angles `βₖ(ξ)`, its components along `i : 𝔥 → V` are
-the weight model moment map there, and the components of `f` critical at `s 0` are along `i`, then
-the class of `s 0` lies in a convexity chart of `f'`, and the germ of the image of `f` at `s 0` is
-the cone of the covectors `ν` with `ν ∘ i ∈ cone{-βₖ}`. -/
+invariant on `B` under the rotations by the angles `βₖ(ξ)`, the components of `f ∘ s - f (s 0)`
+along `i : 𝔥 → V` are the weight model moment map there, and the components of `f` critical at `s 0`
+are along `i`, then the class of `s 0` lies in a convexity chart of `f'`, and `f` maps the
+neighbourhoods of `s 0` onto the neighbourhoods of `f (s 0)` in the translate by `f (s 0)` of the
+cone of the covectors `ν` with `ν ∘ i ∈ cone{-βₖ}`. -/
 private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK IP ∞ K P]
     [FiniteDimensional ℝ V] {n : ℕ} {r : ℝ} (hr : 0 < r)
     {s : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → P}
@@ -138,7 +139,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK 
       map f (𝓝 (s 0)) = 𝓝[f (s 0) +ᵥ {ν | ν.comp i ∈ range (weightMomentMap β)}] (f (s 0)) := by
   have hfK (k : K) (y : P) : f (k • y) = f y := by
     rw [← hf', ← hf']
-    exact congrArg f' (Quotient.sound ⟨k, rfl⟩)
+    exact congrArg f' orbitRel.Quotient.quotient_smul_eq
   let B : Opens (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :=
     ⟨{z | ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2}, isOpen_lt (by fun_prop) continuous_const⟩
   have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ B := by
@@ -216,7 +217,8 @@ weights `βₖ ∈ 𝔞*` determined by `χₖ (exp ξ) = e^{i βₖ(ξ)}`, such
 * `f` maps the neighbourhood filter of `x` onto the neighbourhood filter of `f x` within
   `f x + {ν | ν ∘ i ∈ cone{-βₖ}}`.
 
-The weights `βₖ` are those of the linearized action of `A` on a slice for `K` at `x`. -/
+The proof takes for `χₖ` the characters by which `A` acts on a slice for `K` at `x`; that action is
+part of the statement of `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`. -/
 theorem SmoothTwoForm.IsMomentMap.exists_isConvexChart_orbitRelQuotient_and_map_nhds_eq
     {μ : P → Dual ℝ (GroupLieAlgebra IA A)}
     (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental IA A IP P) μ) (hσ : σ.IsClosed)

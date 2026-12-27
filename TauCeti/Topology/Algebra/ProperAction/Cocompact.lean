@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ProperAction.Basic
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Proper actions of cocompact subgroups
@@ -48,7 +48,7 @@ theorem ProperSMul.of_compactSpace_quotient {G X : Type*} [Group G] [Topological
     [ContinuousSMul G X] (N : Subgroup G) [CompactSpace (G ⧸ N)] [ProperSMul N X] :
     ProperSMul G X := by
   obtain ⟨C, hC, hCN⟩ :=
-    QuotientGroup.exists_isCompact_subset_image_mk (H := N) (isCompact_univ (X := G ⧸ N))
+    (QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ (Γ := N)).1 inferInstance
   have : CompactSpace C := isCompact_iff_compactSpace.mp hC
   have h₁ : IsProperMap fun p : C × (N × X) ↦ (p.1, (p.2.1 • p.2.2, p.2.2)) :=
     isProperMap_id.prodMap (ProperSMul.isProperMap_smul_pair (G := N) (X := X))
@@ -64,5 +64,5 @@ theorem ProperSMul.of_compactSpace_quotient {G X : Type*} [Group G] [Topological
     (by fun_prop) (by fun_prop) ?_ fun ⟨g, x⟩ ↦ ?_⟩
   · convert h₂.comp (e.isProperMap.comp h₁) using 1
     ext p <;> simp [e, mul_smul, Subgroup.smul_def]
-  · obtain ⟨c, hc, hcg⟩ := hCN (mem_univ (g : G ⧸ N))
-    exact ⟨(⟨c, hc⟩, (⟨c⁻¹ * g, QuotientGroup.eq.1 hcg⟩, x)), by simp⟩
+  · obtain ⟨c, hc, n, hn, rfl⟩ := hCN.ge (mem_univ g)
+    exact ⟨(⟨c, hc⟩, (⟨n, hn⟩, x)), rfl⟩

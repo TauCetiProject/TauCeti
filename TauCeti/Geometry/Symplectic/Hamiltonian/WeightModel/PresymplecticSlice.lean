@@ -19,16 +19,16 @@ import TauCeti.Geometry.Manifold.TwoForm.InvariantComplement
 # The weight normal form on a slice for the null directions of a two-form
 
 Let `σ` be a closed two-form on a manifold `P` whose null directions are the orbit directions of a
-Lie group `K`, so that `σ` is the pullback of a symplectic form on the orbit space `P / K` where the
-latter makes sense. Let a compact commutative Lie group `A` act on `P`, preserving `σ`, with a
-moment map `μ`, and let `x` be a point fixed by `A` at which `K` acts locally freely.
+Lie group `K`, so that `σ` pulls back to a symplectic form on every slice for `K`. Let a compact
+commutative Lie group `A` act on `P`, preserving `σ`, with a moment map `μ`, and let `x` be a point
+fixed by `A` at which `K` acts locally freely.
 
 The weight normal form of a symplectic torus action at a fixed point
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`) does not apply to `P`, on which `σ` is
 degenerate. This file proves its counterpart on a slice for `K`: there is a map `s` from a ball of
 `ℂⁿ`, `2n = dim P - dim K`, to `P` with `s 0 = x`, whose slice map `(k, z) ↦ k • s z` is a local
 diffeomorphism, along which `σ` is the standard symplectic form, `A` acts by the rotations of `n`
-characters, and `μ` is the weight model moment map.
+characters, and `μ ∘ s - μ x` is the weight model moment map.
 
 The slice is found by averaging. The null space of `σ` at `x` is invariant under the tangent
 representation of the compact group `A`, so it has an invariant complement `Z`
