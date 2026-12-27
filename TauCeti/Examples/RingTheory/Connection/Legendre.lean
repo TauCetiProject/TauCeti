@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # The `5`-curvature of the Legendre connection
@@ -26,22 +27,11 @@ We compute its `5`-curvature along `D`. At `l = 2` it is the matrix `[1, 1; 4, 4
 
 namespace TauCeti.Examples.LegendreConnection
 
+section Curvature
+
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module A M]
   [Module R M] [IsScalarTower R A M] (c : ModuleConnection (KaehlerDifferential.D R A) M)
   {D : Derivation R A A} {l u v : A} {ω η : M}
-
-/-- In exponential characteristic `5` one has `5 = 0`. -/
-private theorem five_eq_zero [h : ExpChar A 5] : (5 : A) = 0 := by
-  cases h
-  exact_mod_cast CharP.cast_eq_zero A 5
-
-/-- The derivatives of the inverses of `l` and `l - 1`. -/
-private theorem apply_inv (hl : D l = 1) (hu : l * u = 1) (hv : (l - 1) * v = 1) :
-    D u = -u ^ 2 ∧ D v = -v ^ 2 := by
-  have h1 := congrArg D hu
-  have h2 := congrArg D hv
-  simp only [D.leibniz, map_sub, D.map_one_eq_zero, hl, smul_eq_mul] at h1 h2
-  constructor <;> grind
 
 /-- One more covariant derivative of a combination of `ω` and `η`. -/
 private theorem iterate_succ (hω : c.evalDerivation D ω = (2 * v) • ω + (-2 * (u * v)) • η)
@@ -67,8 +57,13 @@ include hD hl hu hv hω hη
 public theorem pCurvature_left : c.pCurvature 5 D ω =
     (-(l + 1) * (l ^ 2 - l + 1) * u ^ 4 * v ^ 5) • ω +
       (2 * (l ^ 2 - l + 1) ^ 2 * u ^ 5 * v ^ 5) • η := by
-  obtain ⟨hDu, hDv⟩ := apply_inv hl hu hv
-  have h5 : (5 : A) = 0 := five_eq_zero
+  have hDu : D u = -u ^ 2 := by
+    simpa [hl, smul_eq_mul, sq] using D.leibniz_of_mul_eq_one (mul_eq_one_comm.mp hu)
+  have hDv : D v = -v ^ 2 := by
+    simpa [hl, map_sub, D.map_one_eq_zero, smul_eq_mul, sq] using
+      D.leibniz_of_mul_eq_one (mul_eq_one_comm.mp hv)
+  have h5 : (5 : A) = 0 := by
+    simpa using TauCeti.natCast_pow_expChar_eq_zero (R := A) (p := 5) (n := 1) (by decide)
   have h1 : (c.evalDerivation D)^[1] ω = (2 * v) • ω + (2 * u - 2 * v) • η := by
     rw [Function.iterate_one, hω]
     congr 2
@@ -88,8 +83,13 @@ public theorem pCurvature_left : c.pCurvature 5 D ω =
 public theorem pCurvature_right : c.pCurvature 5 D η =
     (2 * (l + 1) ^ 2 * u ^ 3 * v ^ 5) • ω +
       ((l + 1) * (l ^ 2 - l + 1) * u ^ 4 * v ^ 5) • η := by
-  obtain ⟨hDu, hDv⟩ := apply_inv hl hu hv
-  have h5 : (5 : A) = 0 := five_eq_zero
+  have hDu : D u = -u ^ 2 := by
+    simpa [hl, smul_eq_mul, sq] using D.leibniz_of_mul_eq_one (mul_eq_one_comm.mp hu)
+  have hDv : D v = -v ^ 2 := by
+    simpa [hl, map_sub, D.map_one_eq_zero, smul_eq_mul, sq] using
+      D.leibniz_of_mul_eq_one (mul_eq_one_comm.mp hv)
+  have h5 : (5 : A) = 0 := by
+    simpa using TauCeti.natCast_pow_expChar_eq_zero (R := A) (p := 5) (n := 1) (by decide)
   have h1 : (c.evalDerivation D)^[1] η = (2 * v) • ω + (-2 * v) • η := by
     rw [Function.iterate_one, hη]
   have h2 := iterate_succ c hω hη h1 (a' := -2 * v ^ 2)
@@ -103,9 +103,11 @@ public theorem pCurvature_right : c.pCurvature 5 D η =
     pow_apply_eq_iterate]
   exact iterate_succ c hω hη h4 (by legendre_simp) (by legendre_simp)
 
-omit hD hl hω hη in
+end Curvature
+
 /-- At `l = 2` the matrix of the `5`-curvature is `[1, 1; 4, 4]`. -/
-example (φ : A →+* ZMod 5) (h : φ l = 2) :
+public theorem pCurvature_matrix_at_two {A : Type*} [CommRing A] {l u v : A}
+    (hu : l * u = 1) (hv : (l - 1) * v = 1) (φ : A →+* ZMod 5) (h : φ l = 2) :
     !![φ (-(l + 1) * (l ^ 2 - l + 1) * u ^ 4 * v ^ 5), φ (2 * (l + 1) ^ 2 * u ^ 3 * v ^ 5);
       φ (2 * (l ^ 2 - l + 1) ^ 2 * u ^ 5 * v ^ 5), φ ((l + 1) * (l ^ 2 - l + 1) * u ^ 4 * v ^ 5)] =
     !![1, 1; 4, 4] := by
