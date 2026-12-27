@@ -25,10 +25,14 @@ factor in `J`, and the weight `j - i` for its position, and the total weight has
 
 ## Main definitions
 
+* `TauCeti.iwahoriRadicalPow n J r`: the power `𝔓 ^ r`, as an additive group of matrices.
 * `TauCeti.iwahoriFiltration n J r`: the step `r` of the filtration.
 
 ## Main results
 
+* `TauCeti.mul_mem_iwahoriRadicalPow`: the product of `𝔓 ^ r` and `𝔓 ^ s` lies in `𝔓 ^ (r + s)`.
+* `TauCeti.mem_iwahoriFiltration_iff_sub_one_mem`: `g` lies in the step `r` exactly when `g - 1` lies
+  in `𝔓 ^ r`.
 * `TauCeti.iwahoriFiltration_zero`: the first step is the subgroup of matrices which are upper
   triangular modulo `J`.
 * `TauCeti.iwahoriFiltration_one`: the step `1` is the subgroup of matrices which are upper
@@ -39,8 +43,7 @@ factor in `J`, and the weight `j - i` for its position, and the total weight has
 * `TauCeti.commutatorElement_mem_iwahoriFiltration`: commutators with elements of the step `s` raise
   the level by `s`.
 * `TauCeti.exists_mem_iwahoriFiltration_coe_eq_one_add`: if `J` lies in the Jacobson radical, every
-  matrix with entries of the weights prescribed by the step `r ≠ 0` is `g - 1` for some `g` in this
-  step.
+  matrix in `𝔓 ^ r` with `r ≠ 0` is `g - 1` for some `g` in the step `r`.
 
 ## References
 
@@ -76,44 +79,56 @@ private instance : SetLike.GradedMonoid (weightIdeal n J) where
     rw [Int.cast_add, add_div]
     exact Nat.ceil_add_le _ _
 
-/-- The matrices whose entries have total weight at least `r`. -/
-private noncomputable def radicalPow (n : ℕ) (J : Ideal R) (r : ℕ) :
+/-- The additive group `𝔓 ^ r` of matrices whose entry at `(i, j)` lies in `J ^ ⌈(r + i - j) / n⌉₊`.
+For `r = 0` these are the matrices which are upper triangular modulo `J`, and for `r = 1` their
+diagonal entries lie in `J` as well. The notation refers to the powers of the ideal `𝔓` of the case
+`r = 1`, but the definition is by entries. -/
+noncomputable def iwahoriRadicalPow (n : ℕ) (J : Ideal R) (r : ℕ) :
     AddSubgroup (Matrix (Fin n) (Fin n) R) :=
   entryFiltration (weightIdeal n J) (fun i ↦ (i : ℤ)) (fun i ↦ (i : ℤ)) r
 
-private theorem mem_radicalPow_iff {r : ℕ} {A : Matrix (Fin n) (Fin n) R} :
-    A ∈ radicalPow n J r ↔ ∀ i j : Fin n, A i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊ := by
-  simp [radicalPow, mem_weightIdeal]
+/-- Membership in the powers of `𝔓`, in terms of matrix entries. -/
+@[simp]
+theorem mem_iwahoriRadicalPow_iff {r : ℕ} {A : Matrix (Fin n) (Fin n) R} :
+    A ∈ iwahoriRadicalPow n J r ↔ ∀ i j : Fin n, A i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊ := by
+  simp [iwahoriRadicalPow, mem_weightIdeal]
 
-private theorem antitone_radicalPow : Antitone (radicalPow n J) := fun _ _ h ↦
+/-- The powers of `𝔓` are decreasing. -/
+theorem antitone_iwahoriRadicalPow : Antitone (iwahoriRadicalPow n J) := fun _ _ h ↦
   antitone_entryFiltration antitone_weightIdeal _ _ (Int.ofNat_le.2 h)
 
-private theorem mul_mem_radicalPow {r s : ℕ} {A B : Matrix (Fin n) (Fin n) R}
-    (hA : A ∈ radicalPow n J r) (hB : B ∈ radicalPow n J s) : A * B ∈ radicalPow n J (r + s) := by
-  rw [radicalPow, Nat.cast_add]
+/-- The product of matrices in `𝔓 ^ r` and `𝔓 ^ s` lies in `𝔓 ^ (r + s)`. -/
+theorem mul_mem_iwahoriRadicalPow {r s : ℕ} {A B : Matrix (Fin n) (Fin n) R}
+    (hA : A ∈ iwahoriRadicalPow n J r) (hB : B ∈ iwahoriRadicalPow n J s) :
+    A * B ∈ iwahoriRadicalPow n J (r + s) := by
+  rw [iwahoriRadicalPow, Nat.cast_add]
   exact mul_mem_entryFiltration hA hB
 
-private theorem mul_mem_radicalPow_right {r : ℕ} {A B : Matrix (Fin n) (Fin n) R}
-    (hA : A ∈ radicalPow n J 0) (hB : B ∈ radicalPow n J r) : A * B ∈ radicalPow n J r := by
-  simpa using mul_mem_radicalPow hA hB
+private theorem mul_mem_iwahoriRadicalPow_right {r : ℕ} {A B : Matrix (Fin n) (Fin n) R}
+    (hA : A ∈ iwahoriRadicalPow n J 0) (hB : B ∈ iwahoriRadicalPow n J r) :
+    A * B ∈ iwahoriRadicalPow n J r := by
+  simpa using mul_mem_iwahoriRadicalPow hA hB
 
-private theorem mul_mem_radicalPow_left {r : ℕ} {A B : Matrix (Fin n) (Fin n) R}
-    (hA : A ∈ radicalPow n J r) (hB : B ∈ radicalPow n J 0) : A * B ∈ radicalPow n J r := by
-  simpa using mul_mem_radicalPow hA hB
+private theorem mul_mem_iwahoriRadicalPow_left {r : ℕ} {A B : Matrix (Fin n) (Fin n) R}
+    (hA : A ∈ iwahoriRadicalPow n J r) (hB : B ∈ iwahoriRadicalPow n J 0) :
+    A * B ∈ iwahoriRadicalPow n J r := by
+  simpa using mul_mem_iwahoriRadicalPow hA hB
 
-private theorem one_mem_radicalPow : (1 : Matrix (Fin n) (Fin n) R) ∈ radicalPow n J 0 :=
+/-- The identity matrix is upper triangular modulo `J`. -/
+theorem one_mem_iwahoriRadicalPow : (1 : Matrix (Fin n) (Fin n) R) ∈ iwahoriRadicalPow n J 0 :=
   one_mem_entryFiltration _
 
-private theorem inv_mem_radicalPow {g : GL (Fin n) R} (hg : g.val ∈ radicalPow n J 0) :
-    g⁻¹.val ∈ radicalPow n J 0 := by
-  have h : g.val.adjugate ∈ radicalPow n J 0 := by
-    simpa [radicalPow] using adjugate_mem_entryFiltration hg
-  rw [Matrix.coe_units_inv, Matrix.inv_def, mem_radicalPow_iff]
-  exact fun i j ↦ Ideal.mul_mem_left _ _ (mem_radicalPow_iff.1 h i j)
+private theorem inv_mem_iwahoriRadicalPow {g : GL (Fin n) R}
+    (hg : g.val ∈ iwahoriRadicalPow n J 0) :
+    g⁻¹.val ∈ iwahoriRadicalPow n J 0 := by
+  have h : g.val.adjugate ∈ iwahoriRadicalPow n J 0 := by
+    simpa [iwahoriRadicalPow] using adjugate_mem_entryFiltration hg
+  rw [Matrix.coe_units_inv, Matrix.inv_def, mem_iwahoriRadicalPow_iff]
+  exact fun i j ↦ Ideal.mul_mem_left _ _ (mem_iwahoriRadicalPow_iff.1 h i j)
 
-private theorem mem_radicalPow_zero_of_sub_one_mem {r : ℕ} {A : Matrix (Fin n) (Fin n) R}
-    (hA : A - 1 ∈ radicalPow n J r) : A ∈ radicalPow n J 0 := by
-  simpa using add_mem (antitone_radicalPow r.zero_le hA) one_mem_radicalPow
+private theorem mem_iwahoriRadicalPow_zero_of_sub_one_mem {r : ℕ} {A : Matrix (Fin n) (Fin n) R}
+    (hA : A - 1 ∈ iwahoriRadicalPow n J r) : A ∈ iwahoriRadicalPow n J 0 := by
+  simpa using add_mem (antitone_iwahoriRadicalPow r.zero_le hA) one_mem_iwahoriRadicalPow
 
 variable (n J) in
 /-- The filtration of the group of matrices in `GL_n(R)` which are upper triangular modulo `J` by
@@ -125,16 +140,17 @@ def iwahoriFiltration (r : ℕ) : Subgroup (GL (Fin n) R) where
   carrier := {g | ∀ i j : Fin n, (g.val - 1) i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊}
   one_mem' := by simp
   mul_mem' {g h} hg hh := by
-    rw [Set.mem_ofPred_eq, ← mem_radicalPow_iff] at hg hh ⊢
+    rw [Set.mem_ofPred_eq, ← mem_iwahoriRadicalPow_iff] at hg hh ⊢
     have : (g * h).val - 1 = (g.val - 1) * h.val + (h.val - 1) := by
       rw [Units.val_mul]
       noncomm_ring
-    exact this ▸ add_mem (mul_mem_radicalPow_left hg (mem_radicalPow_zero_of_sub_one_mem hh)) hh
+    exact this ▸ add_mem
+      (mul_mem_iwahoriRadicalPow_left hg (mem_iwahoriRadicalPow_zero_of_sub_one_mem hh)) hh
   inv_mem' {g} hg := by
-    rw [Set.mem_ofPred_eq, ← mem_radicalPow_iff] at hg ⊢
+    rw [Set.mem_ofPred_eq, ← mem_iwahoriRadicalPow_iff] at hg ⊢
     have : g⁻¹.val - 1 = -(g⁻¹.val * (g.val - 1)) := by simp [mul_sub]
-    exact this ▸ neg_mem
-      (mul_mem_radicalPow_right (inv_mem_radicalPow (mem_radicalPow_zero_of_sub_one_mem hg)) hg)
+    exact this ▸ neg_mem (mul_mem_iwahoriRadicalPow_right
+      (inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hg)) hg)
 
 /-- Membership in the filtration, in terms of matrix entries. -/
 @[simp]
@@ -142,14 +158,16 @@ theorem mem_iwahoriFiltration_iff {r : ℕ} {g : GL (Fin n) R} :
     g ∈ iwahoriFiltration n J r ↔
       ∀ i j : Fin n, (g.val - 1) i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊ := .rfl
 
-private theorem mem_iwahoriFiltration_iff_radicalPow {r : ℕ} {g : GL (Fin n) R} :
-    g ∈ iwahoriFiltration n J r ↔ g.val - 1 ∈ radicalPow n J r :=
-  mem_radicalPow_iff.symm
+/-- An invertible matrix `g` lies in the step `r` of the filtration exactly when `g - 1` lies in
+`𝔓 ^ r`. -/
+theorem mem_iwahoriFiltration_iff_sub_one_mem {r : ℕ} {g : GL (Fin n) R} :
+    g ∈ iwahoriFiltration n J r ↔ g.val - 1 ∈ iwahoriRadicalPow n J r :=
+  mem_iwahoriRadicalPow_iff.symm
 
 /-- The filtration is decreasing. -/
 theorem antitone_iwahoriFiltration : Antitone (iwahoriFiltration n J) := fun _ _ h g hg ↦ by
-  rw [mem_iwahoriFiltration_iff_radicalPow] at hg ⊢
-  exact antitone_radicalPow h hg
+  rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg ⊢
+  exact antitone_iwahoriRadicalPow h hg
 
 /-- The step `n * k`: all entries of `g - 1` lie in `J ^ k`, and those below the diagonal lie in
 `J ^ (k + 1)`. -/
@@ -223,25 +241,18 @@ theorem iwahoriFiltration_one :
 /-- Every step of the filtration is normalized by the first one. -/
 theorem conj_mem_iwahoriFiltration {r : ℕ} {g x : GL (Fin n) R} (hg : g ∈ iwahoriFiltration n J 0)
     (hx : x ∈ iwahoriFiltration n J r) : g * x * g⁻¹ ∈ iwahoriFiltration n J r := by
-  rw [mem_iwahoriFiltration_iff_radicalPow] at hg hx ⊢
-  have hg := mem_radicalPow_zero_of_sub_one_mem hg
+  rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg hx ⊢
+  have hg := mem_iwahoriRadicalPow_zero_of_sub_one_mem hg
   have : (g * x * g⁻¹).val - 1 = g.val * (x.val - 1) * g⁻¹.val := by
     simp [mul_sub, sub_mul]
-  exact this ▸ mul_mem_radicalPow_left (mul_mem_radicalPow_right hg hx) (inv_mem_radicalPow hg)
-
-/-- For `g` and `h` in the steps `r` and `s`, the entries of `(g - 1) * (h - 1)` have the weights
-prescribed by the step `r + s`. So `g * h` agrees with `g + h - 1` up to such entries. -/
-theorem sub_one_mul_sub_one_apply_mem {r s : ℕ} {g h : GL (Fin n) R}
-    (hg : g ∈ iwahoriFiltration n J r) (hh : h ∈ iwahoriFiltration n J s) (i j : Fin n) :
-    ((g.val - 1) * (h.val - 1)) i j ∈ J ^ ⌈((r + s : ℕ) + i - j : ℚ) / n⌉₊ := by
-  rw [mem_iwahoriFiltration_iff_radicalPow] at hg hh
-  exact mem_radicalPow_iff.1 (mul_mem_radicalPow hg hh) i j
+  exact this ▸ mul_mem_iwahoriRadicalPow_left (mul_mem_iwahoriRadicalPow_right hg hx)
+    (inv_mem_iwahoriRadicalPow hg)
 
 /-- The commutator of elements of the steps `s` and `r` lies in the step `s + r`. -/
 theorem commutatorElement_mem_iwahoriFiltration {r s : ℕ} {g x : GL (Fin n) R}
     (hg : g ∈ iwahoriFiltration n J s) (hx : x ∈ iwahoriFiltration n J r) :
     ⁅g, x⁆ ∈ iwahoriFiltration n J (s + r) := by
-  rw [mem_iwahoriFiltration_iff_radicalPow] at hg hx ⊢
+  rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg hx ⊢
   have h : ⁅g, x⁆.val - 1 =
       ((g.val - 1) * (x.val - 1) - (x.val - 1) * (g.val - 1)) * (g⁻¹.val * x⁻¹.val) := by
     have : (g.val - 1) * (x.val - 1) - (x.val - 1) * (g.val - 1) =
@@ -250,37 +261,38 @@ theorem commutatorElement_mem_iwahoriFiltration {r s : ℕ} {g x : GL (Fin n) R}
     rw [this, sub_mul, commutatorElement_def]
     simp [mul_assoc]
   rw [h]
-  refine mul_mem_radicalPow_left (sub_mem (mul_mem_radicalPow hg hx)
-    (add_comm r s ▸ mul_mem_radicalPow hx hg)) (mul_mem_radicalPow_right ?_ ?_)
-  · exact inv_mem_radicalPow (mem_radicalPow_zero_of_sub_one_mem hg)
-  · exact inv_mem_radicalPow (mem_radicalPow_zero_of_sub_one_mem hx)
+  refine mul_mem_iwahoriRadicalPow_left (sub_mem (mul_mem_iwahoriRadicalPow hg hx)
+    (add_comm r s ▸ mul_mem_iwahoriRadicalPow hx hg)) (mul_mem_iwahoriRadicalPow_right ?_ ?_)
+  · exact inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hg)
+  · exact inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hx)
 
-/-- Two matrices of the first step whose difference has entries of the weights prescribed by the
-step `r` are congruent modulo the step `r`. -/
+/-- Two matrices of the first step whose difference lies in `𝔓 ^ r` are congruent modulo the step
+`r`. -/
 theorem inv_mul_mem_iwahoriFiltration {r : ℕ} {g x : GL (Fin n) R}
     (hg : g ∈ iwahoriFiltration n J 0)
-    (h : ∀ i j : Fin n, (x.val - g.val) i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊) :
+    (h : x.val - g.val ∈ iwahoriRadicalPow n J r) :
     g⁻¹ * x ∈ iwahoriFiltration n J r := by
-  rw [mem_iwahoriFiltration_iff_radicalPow] at hg ⊢
+  rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg ⊢
   have : (g⁻¹ * x).val - 1 = g⁻¹.val * (x.val - g.val) := by simp [mul_sub]
-  exact this ▸ mul_mem_radicalPow_right
-    (inv_mem_radicalPow (mem_radicalPow_zero_of_sub_one_mem hg)) (mem_radicalPow_iff.2 h)
+  exact this ▸ mul_mem_iwahoriRadicalPow_right
+    (inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hg)) h
 
-/-- If `J` lies in the Jacobson radical, every matrix `A` with entries of the weights prescribed by
-the step `r ≠ 0` is of the form `g - 1` for an element `g` of this step. -/
+/-- If `J` lies in the Jacobson radical, every matrix `A` in `𝔓 ^ r` with `r ≠ 0` is of the form
+`g - 1` for an element `g` of the step `r`. -/
 theorem exists_mem_iwahoriFiltration_coe_eq_one_add (hJ : J ≤ Ring.jacobson R) {r : ℕ} (hr : r ≠ 0)
-    {A : Matrix (Fin n) (Fin n) R} (hA : ∀ i j : Fin n, A i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊) :
+    {A : Matrix (Fin n) (Fin n) R} (hA : A ∈ iwahoriRadicalPow n J r) :
     ∃ g ∈ iwahoriFiltration n J r, g.val = 1 + A := by
   -- the entries on and below the diagonal lie in `J`
   have hA' {i j : Fin n} (hij : j ≤ i) : A i j ∈ J := by
     have hij : (j : ℚ) ≤ i := by exact_mod_cast hij
     have hr : (1 : ℚ) ≤ r := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hr
-    refine Ideal.pow_le_self (Nat.ceil_pos.2 (div_pos ?_ ?_)).ne' (hA i j)
+    refine Ideal.pow_le_self (Nat.ceil_pos.2 (div_pos ?_ ?_)).ne'
+      (mem_iwahoriRadicalPow_iff.1 hA i j)
     · linarith
     · exact_mod_cast i.pos
   obtain ⟨g, -, hg⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq hJ (M := 1 + A)
     (fun i j hij ↦ by simpa [Matrix.one_apply_ne hij.ne'] using hA' hij.le)
     fun i ↦ by simpa using hA' le_rfl
-  exact ⟨g, fun i j ↦ by simpa [hg] using hA i j, hg⟩
+  exact ⟨g, mem_iwahoriFiltration_iff_sub_one_mem.2 (by rwa [hg, add_sub_cancel_left]), hg⟩
 
 end TauCeti

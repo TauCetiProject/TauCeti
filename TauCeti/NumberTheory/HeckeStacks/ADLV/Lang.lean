@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.FixedSubgroup.Coset
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.IwahoriFiltration
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.QuotientGroup.Congr
@@ -142,13 +143,14 @@ theorem isPretransitive_affineDeligneLusztigSubMulAction
     · rw [SubMulAction.val_smul, Subgroup.mk_smul, MulAction.Quotient.smul_mk, smul_eq_mul,
         inv_mul_cancel_right]
 
-/-- If every element of `I w` is `σ`-conjugate to `w` by an element of `I`, and `I` is contained in
-its image under `σ`, then the same holds for every element of `I w I`. -/
+/-- If every element of `I w` is `σ`-conjugate to `w` by an element of `I`
+(`TauCeti.ADLV.LangSurjOn`), and `I` is contained in its image under `σ`, then the same holds for
+every element of `I w I`. -/
 theorem exists_twistedConjugate_eq_of_mem_doubleCoset (hI : I ≤ I.map σ)
-    (hw : ∀ x ∈ I, ∃ g ∈ I, σ.twistedConjugate (x * w) g = w) {x : H}
-    (hx : x ∈ DoubleCoset.doubleCoset w I I) : ∃ g ∈ I, σ.twistedConjugate x g = w := by
+    (hw : LangSurjOn σ {w} I) {x : H} (hx : x ∈ DoubleCoset.doubleCoset w I I) :
+    ∃ g ∈ I, σ.twistedConjugate x g = w := by
   obtain ⟨y, hy, z, hz, rfl⟩ := mem_twistedCell_iff.mp (doubleCoset_subset_twistedCell hI hx)
-  obtain ⟨g, hg, h⟩ := hw (z * y) (I.mul_mem hz hy)
+  obtain ⟨g, hg, h⟩ := langSurjOn_iff.mp hw w rfl (z * y) (I.mul_mem hz hy)
   refine ⟨z⁻¹ * g, I.mul_mem (I.inv_mem hz) hg, ?_⟩
   have hz' : σ.twistedConjugate (y * w * σ z) z⁻¹ = z * y * w := by simp [mul_assoc]
   rw [← twistedConjugate_twistedConjugate, hz', h]

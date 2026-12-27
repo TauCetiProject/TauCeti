@@ -734,15 +734,14 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
 
 include hσ hf hφ hφπ hπ in
 /-- The main theorem, for the Iwahori subgroup as the first step of its filtration. -/
-private theorem exists_twistedConjugate_mul_iwahoriWeylLift_eq {α : Type*} [LinearOrder α]
+private theorem langSurjOn_iwahoriWeylLift {α : Type*} [LinearOrder α]
     {ν : Fin n → α}
     (hu : v u.val = exp (-1)) (hν : ∀ i j, ν (w.right i) ≤ ν (w.right j) ↔ ν i ≤ ν j)
     (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
-      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
-    {x : GL (Fin n) L} (hx : x ∈ iwahoriStep O L n 0) :
-    ∃ g ∈ iwahoriStep O L n 0,
-      (GeneralLinearGroup.map σ).twistedConjugate (x * iwahoriWeylLift u w) g =
-        iwahoriWeylLift u w := by
+      lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) :
+    LangSurjOn (GeneralLinearGroup.map σ) {iwahoriWeylLift u w} (iwahoriStep O L n 0) := by
+  refine langSurjOn_iff.2 ?_
+  rintro _ rfl x hx
   have hF := isIwahoriFiltration_iwahoriStep (O := O) (L := L) ν
   -- Lang's theorem on the two unipotent radicals
   have hU := langSurjOn_unitriangular hσ ν (K := leviSubgroup ν L ⊓ iwahoriStep O L n 0)
@@ -803,13 +802,13 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le {α : Type*}
     ∃ g ∈ (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)),
       (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
   refine exists_twistedConjugate_eq_of_mem_doubleCoset (map_map_algebraMap_iwahori_of_surjective hσ
-    (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)).ge (fun y hy ↦ ?_) hx
+    (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)).ge ?_ hx
   have hI : iwahoriStep O L n 0 =
       (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)) := by
     rw [iwahoriStep, iwahoriFiltration_zero]
-  rw [← hI] at hy ⊢
-  exact exists_twistedConjugate_mul_iwahoriWeylLift_eq hσ hf hφ hπ hφπ
-    (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν hc hy
+  rw [← hI]
+  exact langSurjOn_iwahoriWeylLift hσ hf hφ hπ hφπ
+    (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν hc
 
 end Box
 

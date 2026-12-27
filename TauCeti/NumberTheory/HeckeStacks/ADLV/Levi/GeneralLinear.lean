@@ -84,7 +84,7 @@ private theorem exists_inv_mul_mem_iwahoriFiltration (hJ : J ≤ Ring.jacobson R
     have key (s : Fin n → Fin n → Prop) [∀ i j, Decidable (s i j)] :
         ∃ g ∈ iwahoriFiltration n J r,
           g.val = 1 + Matrix.of fun i j ↦ if s i j then (x.val - 1) i j else 0 :=
-      exists_mem_iwahoriFiltration_coe_eq_one_add hJ hr fun i j ↦ by
+      exists_mem_iwahoriFiltration_coe_eq_one_add hJ hr <| mem_iwahoriRadicalPow_iff.2 fun i j ↦ by
         rw [Matrix.of_apply]
         split_ifs
         exacts [hz i j, zero_mem _]
@@ -100,25 +100,23 @@ private theorem exists_inv_mul_mem_iwahoriFiltration (hJ : J ≤ Ring.jacobson R
       · simp [h]
       · simp [h, h.ne', h.not_gt]
     refine ⟨u, ⟨?_, hu⟩, a, ⟨?_, ha⟩, v, ⟨?_, hv⟩, inv_mul_mem_iwahoriFiltration
-      (antitone_iwahoriFiltration r.zero_le (mul_mem (mul_mem hu ha) hv)) fun i j ↦ ?_⟩
+      (antitone_iwahoriFiltration r.zero_le (mul_mem (mul_mem hu ha) hv)) ?_⟩
     · refine (mem_unitriangularSubgroup ν).2 (blockUnitriangular_iff_forall_le.2 fun i j hij ↦ ?_)
       simp [hu', hij.not_gt]
     · refine (mem_leviSubgroup ν).2 fun i j hij ↦ ?_
       simp [ha', hij, Matrix.one_apply_ne (ne_of_apply_ne ν hij)]
     · refine (mem_unitriangularSubgroup _).2 (blockUnitriangular_iff_forall_le.2 fun i j hij ↦ ?_)
       simp [hv', (toDual_le_toDual.1 hij).not_gt]
-    · -- the error consists of products of two factors with entries in the step `r`
+    · -- the error consists of products of two factors which belong to the step `r`
       have h : x.val - (u * a * v).val =
           -((u.val - 1) * (a.val - 1) + ((u * a).val - 1) * (v.val - 1)) := by
         rw [hx', Units.val_mul, Units.val_mul]
         noncomm_ring
-      have hr : r + 1 ≤ r + r := by omega
-      have hmem {g h : GL (Fin n) R} (hg : g ∈ iwahoriFiltration n J r)
-          (hh : h ∈ iwahoriFiltration n J r) :
-          ((g.val - 1) * (h.val - 1)) i j ∈ J ^ ⌈((r + 1 : ℕ) + i - j : ℚ) / n⌉₊ :=
-        Ideal.pow_le_pow_right (by gcongr) (sub_one_mul_sub_one_apply_mem hg hh i j)
-      rw [h, Matrix.neg_apply, Matrix.add_apply]
-      exact neg_mem (add_mem (hmem hu ha) (hmem (mul_mem hu ha) hv))
+      rw [h]
+      have hua := mul_mem hu ha
+      rw [mem_iwahoriFiltration_iff_sub_one_mem] at hu ha hv hua
+      exact neg_mem (antitone_iwahoriRadicalPow (by omega : r + 1 ≤ r + r)
+        (add_mem (mul_mem_iwahoriRadicalPow hu ha) (mul_mem_iwahoriRadicalPow hua hv)))
 
 /-- **The Iwahori filtration of `GL_n(R)`.** Let `J` be an ideal in the Jacobson radical of `R` and
 let `ν` be a labelling of the coordinates by a linear order. The filtration `iwahoriFiltration n J`

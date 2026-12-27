@@ -27,11 +27,18 @@ for the root `e_i - e_j` at level `c` has translation `c (e_i - e_j)` and permut
 
 The Iwahori–Matsumoto length formula in these coordinates counts the affine root
 hyperplanes separating the standard alcove from its image. In particular the constant
-translations, which come from scalar cocharacters, have length zero. The coordinates also give
-the shift of the standard alcove along a root
-(`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), the criterion for
-straight elements (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`)
-and the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
+translations, which come from scalar cocharacters, have length zero.
+
+The coordinates also give:
+
+* the action on roots and on root indices
+  (`TauCeti.GeneralLinear.root'_linear_diagonalExtendedAffineWeylGroupMulEquiv`,
+  `TauCeti.GeneralLinear.weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply`);
+* the shift of the standard alcove along a root
+  (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
+* the criterion for straight elements
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
@@ -164,7 +171,7 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_right_symm_apply
 
 /-- The root indexed by `p`, composed with the linear part of `g`, is the root whose two coordinates
 are moved by the inverse of the permutation of `g`. -/
-private theorem root'_linear_diagonalExtendedAffineWeylGroupMulEquiv
+theorem root'_linear_diagonalExtendedAffineWeylGroupMulEquiv
     (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
     (p : DiagonalRootIndex.{u} n) (x : ULift.{u} (Fin n) → ℤ) :
     (diagonalRootDatum.{u} n).root' p ((diagonalExtendedAffineWeylGroupMulEquiv n g).val.linear x) =
@@ -175,7 +182,7 @@ private theorem root'_linear_diagonalExtendedAffineWeylGroupMulEquiv
 
 /-- The inverse of the finite Weyl part of `g` moves the two coordinates of a root index by the
 inverse of the permutation of `g`. -/
-private theorem weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply
+theorem weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply
     (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
     (p : DiagonalRootIndex.{u} n) :
     ((diagonalRootDatum.{u} n).weylGroupToPerm
