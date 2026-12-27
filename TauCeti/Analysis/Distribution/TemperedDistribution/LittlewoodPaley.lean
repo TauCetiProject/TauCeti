@@ -168,6 +168,8 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le`), in particular the
   truncations `S_{N+1} = ∑_{j ≤ N} Δⱼ`
   (`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le`).
+* `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset`:
+  a low-pass truncation is absorbed by a multiplier supported where the truncation symbol is `1`.
 * `SchwartzMap.littlewoodPaleyBlock` and `SchwartzMap.littlewoodPaleyLowPass`: the blocks `Δⱼ` and
   truncations `Sⱼ` on Schwartz functions, which extend to the operators on tempered distributions
   (`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass`), have spectra in balls
@@ -793,9 +795,7 @@ theorem littlewoodPaleyBlock_postcomp {G : Type*} [NormedAddCommGroup G] [Normed
     (j : ℕ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
       PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (littlewoodPaleyBlock F φ j u) := by
-  ext ψ
-  simp only [littlewoodPaleyBlock_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-    fourierMultiplierCLM_apply_apply]
+  simp only [littlewoodPaleyBlock_apply, fourierMultiplierCLM_postcomp]
 
 /-- On a Schwartz function, the Littlewood–Paley block is the Schwartz Fourier multiplier
 by `ψⱼ`. -/
@@ -1001,6 +1001,18 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le [CompleteSpace F] {p
     (inv_ne_zero hR)] at hgf
   exact ⟨g, by rw [← hg, φ.coe_lowPassSchwartz], hgf⟩
 
+/-- **A low-pass truncation is absorbed by a narrower multiplier.** If the symbol `g`, of temperate
+growth, is supported in the ball of radius `R * φ.rIn`, `R > 0`, on which `φ (R⁻¹ ·)` equals `1`,
+then truncating by `φ (R⁻¹ ·)` before applying the multiplier by `g` changes nothing. -/
+theorem fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset {R : ℝ} (hR : 0 < R)
+    {g : E → ℂ} (hg : g.HasTemperateGrowth)
+    (hsupp : Function.support g ⊆ Metric.closedBall 0 (R * φ.rIn)) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g (fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) u) =
+      fourierMultiplierCLM F g u := by
+  rw [← φ.coe_lowPassSchwartz hR.ne', fourierMultiplierCLM_fourierMultiplierCLM_apply
+      (φ.lowPassSchwartz hR.ne').hasTemperateGrowth hg,
+    mul_comm, φ.mul_lowPassSchwartz_of_support_subset hR hsupp]
+
 /-- **The low-frequency truncations are bounded on `Lᵖ` uniformly in `N`.** For every
 `1 ≤ p ≤ ∞`, every `N` and every `f ∈ Lᵖ`, the truncation `S_{N+1} f = ∑_{j ≤ N} Δⱼ f` is a
 function in `Lᵖ` with `‖S_{N+1} f‖_p ≤ ‖𝓕⁻ φ‖₁ ‖f‖_p`. -/
@@ -1061,22 +1073,15 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
         littlewoodPaleyBlock F φ j (fg : 𝓢'(E, F)) = w →
         eLpNorm (fun x ↦ w x - f x • u x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-  obtain ⟨C, hC⟩ := φ.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le 1
-  simp only [pow_one] at hC
+  obtain ⟨C, hC⟩ :=
+    φ.exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le
   refine ⟨C, fun {p q r s} _ _ _ _ j f K hf g fg u w hfg hu hw ↦ ?_⟩
   rw [littlewoodPaleyBlock_apply, ← φ.coe_inhomogeneousLittlewoodPaleySchwartz] at hu hw
   refine (eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq hf hfg hu hw).trans ?_
-  -- The first moment of the kernel of `Δⱼ` is at most `2^{-j} C`.
+  -- The first moment of the kernel of `Δⱼ` is at most `C 2^{-j}`.
   rw [φ.coe_inhomogeneousLittlewoodPaleySchwartz]
-  calc K * ENNReal.ofReal (∫ x, ‖x‖ *
-        ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) x‖) * eLpNorm g p volume
-      ≤ K * ENNReal.ofReal ((2 ^ j)⁻¹ * C) * eLpNorm g p volume := by
-        gcongr
-        exact hC j
-    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-          ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal]
-        ring
+  calc _ ≤ K * (C * (2 ^ j)⁻¹) * eLpNorm g p volume := by gcongr; exact hC j
+    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by ring
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
 depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of a

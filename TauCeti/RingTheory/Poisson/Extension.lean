@@ -31,6 +31,8 @@ The axioms of a Poisson bracket are closed conditions and pass to the closure.
 * `TauCeti.PoissonBracket.isPoissonHom_extend`: the extension restricts to the given bracket.
 * `TauCeti.PoissonBracket.continuous_extend`: the extension is jointly continuous.
 * `TauCeti.PoissonBracket.eq_extend`: uniqueness.
+* `TauCeti.PoissonBracket.isPoissonHom_of_dense_adjoin`: to be a Poisson homomorphism can be tested
+  on topological generators.
 * `TauCeti.PoissonBracket.ext_of_dense_adjoin`: brackets which are continuous in each variable and
   agree on topological generators are equal.
 
@@ -46,18 +48,31 @@ namespace TauCeti.PoissonBracket
 
 variable {R P A : Type*} [CommRing R] [CommRing P] [Algebra R P] [CommRing A] [Algebra R A]
 
+/-- **To be a Poisson homomorphism can be tested on topological generators of the source**, for a
+continuous homomorphism to a Hausdorff ring and brackets which are continuous in the second
+variable. -/
+theorem isPoissonHom_of_dense_adjoin [TopologicalSpace P] [TopologicalSpace A] [T2Space A]
+    {s : Set P} (hs : Dense (Algebra.adjoin R s : Set P)) {π : PoissonBracket R P}
+    {ρ : PoissonBracket R A} {f : P →ₐ[R] A} (hf : Continuous f) (hπ : ∀ a, Continuous (π a))
+    (hρ : ∀ a, Continuous (ρ a)) (h : ∀ a ∈ s, ∀ b ∈ s, f (π a b) = ρ (f a) (f b)) :
+    IsPoissonHom π ρ f := by
+  -- If the identity holds for `a` and all `b` in `s`, it holds for `a` and all `b`. Exchange the
+  -- arguments to vary `a`.
+  have hext (a : P) (ha : ∀ b ∈ s, f (π a b) = ρ (f a) (f b)) (b : P) :
+      f (π a b) = ρ (f a) (f b) :=
+    congrFun (Continuous.ext_on hs (hf.comp (hπ a)) ((hρ (f a)).comp hf) fun _ hb ↦
+      map_apply_eq_of_mem_adjoin ha hb) b
+  refine isPoissonHom_iff.2 fun a ↦ hext a fun b hb ↦ ?_
+  rw [← π.apply_skew, ← ρ.apply_skew, map_neg, hext b (h b hb) a]
+
 /-- Poisson brackets on a Hausdorff ring `A` which are continuous in each variable and agree on a
 set of topological generators are equal. -/
 theorem ext_of_dense_adjoin [TopologicalSpace A] [T2Space A] {s : Set A}
     (hs : Dense (Algebra.adjoin R s : Set A)) {ρ ρ' : PoissonBracket R A}
     (hρ : ∀ a, Continuous (ρ a)) (hρ' : ∀ a, Continuous (ρ' a))
-    (h : ∀ a ∈ s, ∀ b ∈ s, ρ a b = ρ' a b) : ρ = ρ' := by
-  -- If `ρ a` and `ρ' a` agree on `s`, they agree on `A`. Exchange the arguments to vary `a`.
-  have hext (a : A) (ha : Set.EqOn (ρ a) (ρ' a) s) (b : A) : ρ a b = ρ' a b :=
-    congrFun ((hρ a).ext_on hs (hρ' a) (Derivation.eqOn_adjoin ha)) b
-  ext a b
-  refine hext a (fun c hc ↦ ?_) b
-  rw [← apply_skew ρ, ← apply_skew ρ', hext c (h c hc)]
+    (h : ∀ a ∈ s, ∀ b ∈ s, ρ a b = ρ' a b) : ρ = ρ' :=
+  ext fun a b ↦
+    (isPoissonHom_of_dense_adjoin (f := .id R A) hs continuous_id hρ hρ' h).map_apply a b
 
 variable [TopologicalSpace P] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [CompleteSpace A] [T2Space A] (π : PoissonBracket R P) {i : P →ₐ[R] A} (hi : IsDenseInducing i)

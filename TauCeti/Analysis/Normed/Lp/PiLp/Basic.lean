@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
-import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Comparisons of finite product norms and distances
@@ -633,11 +633,8 @@ theorem tendstoUniformly_iff {κ α : Type*} {l : Filter κ} {F : κ → α → 
   refine ⟨fun h i ↦ ((Pi.uniformContinuous_proj β i).comp (uniformContinuous_ofLp p β))
     |>.comp_tendstoUniformly h, fun h ↦ ?_⟩
   have hpi : TendstoUniformly (fun k z ↦ WithLp.ofLp (F k z)) (fun z ↦ WithLp.ofLp (g z)) l := by
-    have hi : Filter.Tendsto (fun k (i : ι) ↦ UniformFun.ofFun fun z ↦ F k z i) l
-        (nhds fun i ↦ UniformFun.ofFun fun z ↦ g z i) :=
-      tendsto_pi_nhds.2 fun i ↦ UniformFun.tendsto_iff_tendstoUniformly.2 (h i)
-    exact UniformFun.tendsto_iff_tendstoUniformly.1
-      ((UniformFun.uniformEquivPiComm α β).symm.continuous.tendsto _ |>.comp hi)
+    simp_rw [tendstoUniformly_iff_tendstoUniformlyOnFilter] at h ⊢
+    exact TauCeti.tendstoUniformlyOnFilter_pi_iff.2 h
   exact (uniformContinuous_toLp p β).comp_tendstoUniformly hpi
 
 end UniformSpace

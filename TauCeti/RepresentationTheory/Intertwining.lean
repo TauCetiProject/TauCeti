@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
-public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -88,8 +87,6 @@ taking invariants under it.
   conjugation representation by `lcomp u` is `compl₂` with `u` on the underlying bilinear maps.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_apply`: the attached module map acts
   by the original intertwining map on the underlying types.
-* `Representation.IntertwiningMap.stabilizer_apply_eq_of_injective`: an injective intertwining
-  map preserves stabilizers exactly, not only up to the inclusion `IntertwiningMap.stabilizer_le`.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
@@ -472,21 +469,6 @@ theorem coe_resLinearEquivOfSurjective_symm_apply (f : H →* G) (hf : Function.
   (rfl)
 
 end RestrictionSurjective
-
-section Stabilizer
-
-variable {A G V W : Type*} [Semiring A] [Group G] [AddCommMonoid V] [AddCommMonoid W]
-  [Module A V] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
-
-/-- **An injective intertwining map preserves stabilizers.** Mathlib's
-`Representation.IntertwiningMap.stabilizer_le` gives one inclusion for any intertwining map;
-injectivity gives the other, since `σ g (f v) = f v` reads `f (ρ g v) = f v`. -/
-theorem stabilizer_apply_eq_of_injective (f : IntertwiningMap ρ σ) (hf : Function.Injective f)
-    (v : V) : stabilizer σ (f v) = stabilizer ρ v := by
-  ext g
-  rw [mem_stabilizer, mem_stabilizer, ← isIntertwining _ _ f g v, hf.eq_iff]
-
-end Stabilizer
 
 section Kernel
 

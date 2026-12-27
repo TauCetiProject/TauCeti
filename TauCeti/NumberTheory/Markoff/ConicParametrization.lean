@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
-public import TauCeti.NumberTheory.Markoff.Rotation
+public import TauCeti.NumberTheory.Markoff.Rotation.Basic
 
 import Mathlib.Algebra.QuadraticAlgebra.IsQuadraticExtension
 import Mathlib.RingTheory.QuadraticAlgebra

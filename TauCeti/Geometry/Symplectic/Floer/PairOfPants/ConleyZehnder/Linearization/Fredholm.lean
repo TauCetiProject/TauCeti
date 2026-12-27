@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Linearized
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Frame
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -88,35 +89,7 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
     (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
 
-include hX' in
-/-- The flow of the end Hamiltonian of a positive end is defined at all times. -/
-private theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
-    p ∈ timeDependentFlowDomain
-      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
-  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
-
 include hX hX'
-
-/-- The trajectory of the end Hamiltonian of a positive end through the starting point of a
-one-periodic orbit `x` of `H_q` is `t ↦ x(±t)`. -/
-private theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
-    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
-      (x.val 0) = x.val (q.endSign * t) := by
-  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
-  exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt)
-    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 0 _
-
-/-- The starting point of a one-periodic orbit of `H_q` is fixed by the time-one map of the end
-Hamiltonian of the positive end. -/
-private theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
-    IsFixedPt (timeDependentFlowOf
-      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
-  have h := periodic_comp_endSign_mul (q := q)
-    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
-  dsimp only at h
-  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
 
 omit [FiniteDimensional ℂ F] in
 /-- In a unitary frame near a one-periodic orbit of `H_q`, the coefficient of the orbit is
@@ -162,24 +135,6 @@ private theorem apply_eq_mfderiv_of_tendsto
       endSign_mul_endSign_mul] at h₂
   · filter_upwards [(eventually_ge_atTop T₀).prod_inl _] with z hz
     exact congrArg (TotalSpace.mk' E (u z)) (hξ z hz)
-
-omit [CompactSpace M] hX' in
-/-- At an input the asymptotic frame carries the propagator of the coefficient of the orbit to the
-linearized flow. -/
-private theorem apply_dysonSeriesLeft_of_input {G : ℝ → M → ℝ}
-    (hΘ : σ.IsUnitaryOrbitFrame J G (x.val 0) Θ Ψ)
-    {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)} (hρ : ∀ (t : 𝕀) v, (ρ t v : E) =
-      mfderiv I I (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 t) (x.val 0)
-        (Ψ t v)) (t : 𝕀) (v : F) :
-    ρ t (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v) =
-      orbitLinearizedFlow hX x t (ρ 0 v) := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have h₀ : (ρ 0 v : E) = Ψ 0 v := by
-    have h := hρ 0 v
-    rwa [Set.Icc.coe_zero, mfderiv_timeDependentFlowOf_self] at h
-  have h := hρ t (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v)
-  rw [hΘ.apply_dysonSeriesLeft, ← h₀] at h
-  exact h.trans (orbitLinearizedFlow_apply hX x t (ρ 0 v)).symm
 
 /-- At the output the asymptotic frame carries the propagator of the coefficient of the orbit to the
 linearized flow, run backwards from the time `1`. -/
@@ -255,7 +210,8 @@ theorem IsPairOfPantsFrame.apply_dysonSeriesLeft_trivializedCoeff
     (u := u ∘ positiveEndChart q) (ξ := fun z ↦ χ (positiveEndChart q z) v) t
     (fun z hz ↦ hχe q z.1 z.2 hz v) (hχ.tendsto_positiveEndChart q t v)
   refine ⟨fun q hq t v ↦ ?_, fun t v w hw ↦ ?_⟩
-  · refine apply_dysonSeriesLeft_of_input (hX q) (hΘ q) (fun t v ↦ (hρ q t v).trans ?_) t v
+  · refine (hΘ q).apply_dysonSeriesLeft_eq_orbitLinearizedFlow (fun t v ↦
+      ((hρ q t v).trans ?_).trans (orbitLinearizedFlow_apply (hX q) (x q) t _).symm) t v
     rw [Puncture.endSign_eq_one hq, one_mul]
   · refine apply_dysonSeriesLeft_of_output (hX .inf) (hX' .inf) hH (hΘ .inf)
       (fun t v ↦ (hρ .inf t v).trans ?_) t hw

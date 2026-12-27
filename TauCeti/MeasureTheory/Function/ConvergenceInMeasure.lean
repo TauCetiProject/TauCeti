@@ -152,6 +152,7 @@ with families converging in measure
   when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
+* `MeasureTheory.TendstoInMeasure.pi`: the same for finite families of functions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
@@ -1178,6 +1179,15 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
     (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hB] with i hi
   exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Finite families converge in measure as soon as each component does, without measurability or
+finiteness assumptions on the measure, and along an arbitrary filter. -/
+theorem TendstoInMeasure.pi {α ι κ : Type*} [Fintype κ] {E : κ → Type*} [MeasurableSpace α]
+    {μ : Measure α} [∀ k, PseudoEMetricSpace (E k)] {l : Filter ι} {f : ι → ∀ k, α → E k}
+    {g : ∀ k, α → E k} (h : ∀ k, TendstoInMeasure μ (fun i ↦ f i k) l (g k)) :
+    TendstoInMeasure μ (fun i x k ↦ f i k x) l (fun x k ↦ g k x) := fun ε hε ↦
+  tendsto_measure_of_subset_biUnion_finset Finset.univ (fun k _ ↦ h k ε hε) <|
+    .of_forall fun i x hx ↦ by simpa [edist_pi_def, Finset.le_sup_iff hε] using hx
 
 /-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
 eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and

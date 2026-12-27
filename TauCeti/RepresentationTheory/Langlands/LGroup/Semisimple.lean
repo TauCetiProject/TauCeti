@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -52,6 +53,9 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
 * `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`: the element `(1, w)` is semisimple exactly when
   the order of the automorphism by which `w` acts is nonzero in `K`.
+* `MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`: in characteristic zero, for a
+  homomorphism to the L-group that takes finitely many `G(K)`-coordinates on the elements of degree
+  zero, semisimplicity of all values can be tested at one element of nonzero degree.
 * `TauCeti.Langlands.LGroup.isSemisimple_of_forall_isSemisimplePoint` and
   `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if the order of `σ(W)` is nonzero in `K`, then
   every element of the L-group is semisimple exactly when every point of `G` is, for example if `G`
@@ -140,6 +144,13 @@ theorem isSemisimple_pow_iff {n : ℕ} (hn : (n : K) ≠ 0) (x : LGroup σ K) :
     IsSemisimple (x ^ n) ↔ IsSemisimple x := by
   simp only [isSemisimple_def, map_pow, isSemisimplePoint_pow_iff hn]
 
+/-- An integer power `x ^ n` with `n` nonzero in `K` is semisimple exactly when `x` is. -/
+theorem isSemisimple_zpow_iff {n : ℤ} (hn : (n : K) ≠ 0) (x : LGroup σ K) :
+    IsSemisimple (x ^ n) ↔ IsSemisimple x := by
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, isSemisimple_pow_iff (by simpa using hn)]
+  · rw [zpow_neg, zpow_natCast, isSemisimple_inv_iff, isSemisimple_pow_iff (by simpa using hn)]
+
 /-- The element `(1, w)` of the L-group is semisimple exactly when the order of the automorphism by
 which `w` acts on `G` is nonzero in `K`. -/
 theorem isSemisimple_inr_iff (w : W) :
@@ -172,6 +183,41 @@ theorem isSemisimple_of_forall_isSemisimplePoint [NeZero (Nat.card σ.range : K)
   · exact (h _).mapDomain _
   · rw [pow_right, map_pow]
     exact Subtype.ext (pow_orderOf_eq_one _)
+
+/-- In characteristic zero, the elements of a subgroup of the L-group with finitely many
+`G(K)`-coordinates are semisimple, because their images in the finite form have finite order. -/
+theorem isSemisimple_of_finite_image_left [CharZero K] {S : Subgroup (LGroup σ K)}
+    (hS : (SemidirectProduct.left '' (S : Set (LGroup σ K))).Finite) {x : LGroup σ K} (hx : x ∈ S) :
+    IsSemisimple x := by
+  rw [← finite_image_toFiniteForm_iff σ.subtype_comp_rangeRestrict, ← Subgroup.coe_map] at hS
+  exact (isSemisimple_def x).mpr <| isSemisimplePoint_of_isOfFinOrder <| finite_zpowers.mp <|
+    hS.subset <| Subgroup.zpowers_le.mpr <| Subgroup.mem_map_of_mem _ hx
+
+/-- **Frobenius semisimplicity can be tested on one element.** Let `f` be a homomorphism from a
+group `Γ` to the L-group and `d` a degree on `Γ`, such that `f` takes finitely many
+`G(K)`-coordinates on the elements of degree zero. In characteristic zero, all values of `f` are
+semisimple as soon as its value at one element of nonzero degree is. For the Weil group of a
+nonarchimedean local field and its degree, the element can be any lift of Frobenius. The proof
+follows that of `TauCeti.WeilDeligneParameter.isFrobeniusSemisimple_iff_isSemisimple_r`, the
+analogous criterion for Weil–Deligne parameters. -/
+theorem _root_.MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker [CharZero K]
+    {Γ : Type*} [Group Γ] (f : Γ →* LGroup σ K) (d : Γ →* Multiplicative ℤ)
+    (hd : ((fun γ ↦ (f γ).left) '' (d.ker : Set Γ)).Finite) {γ₀ : Γ} (hγ₀ : d γ₀ ≠ 1) :
+    (∀ γ, IsSemisimple (f γ)) ↔ IsSemisimple (f γ₀) := by
+  refine ⟨fun h ↦ h γ₀, fun h γ ↦ ?_⟩
+  set F := toFiniteForm (K := K) σ.subtype_comp_rangeRestrict
+  have hF : ((F.comp f) '' (d.ker : Set Γ)).Finite := by
+    rw [MonoidHom.coe_comp, Set.image_comp, finite_image_toFiniteForm_iff, Set.image_image]
+    exact hd
+  -- `γ ^ d γ₀` and `γ₀ ^ d γ` have the same degree, so their images have a common nonzero power.
+  obtain ⟨n, hn, hpow⟩ := (F.comp f).exists_pow_eq_pow_of_finite_image_ker d hF
+    (x := γ ^ (d γ₀).toAdd) (y := γ₀ ^ (d γ).toAdd)
+    (Multiplicative.toAdd.injective (by simp [mul_comm]))
+  rw [← isSemisimple_zpow_iff (Int.cast_ne_zero.mpr (toAdd_eq_zero.not.mpr hγ₀)),
+    ← isSemisimple_pow_iff (Nat.cast_ne_zero.mpr hn), isSemisimple_def, map_pow, ← map_zpow]
+  have hs := ((isSemisimple_def _).mp (h.zpow (d γ).toAdd)).pow n
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at hpow
+  rwa [hpow, map_zpow]
 
 end Definition
 

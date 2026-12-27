@@ -53,8 +53,8 @@ integral `∫_0^∞ t^(α - 1) (x + t)^(-μ) dt = Γ(α) Γ(μ - α) / Γ(μ) x^
   is integrable on `(a, ∞)`, the integral defining `I^α_- f(x)` converges absolutely for
   almost every `x > a`.
 * `TauCeti.weylIntegral_weylIntegral`: for `Re α, Re β > 0`, the semigroup law
-  `I^α_- I^β_- f(x) = I^(α + β)_- f(x)` holds when `f` is a.e. strongly measurable on
-  `(x, ∞)` and `t ↦ t^(Re α + Re β - 1) ‖f(x + t)‖` is integrable on `(0, ∞)`.
+  `I^α_- I^β_- f(x) = I^(α + β)_- f(x)` holds when the defining integral of order
+  `α + β` at `x` converges absolutely.
 * `TauCeti.weylIntegral_cpow_neg`: the power pair `I^α_- y^(-μ) = Γ(μ - α) / Γ(μ) x^(α - μ)` for
   `0 < Re α < Re μ`.
 * `TauCeti.weylIntegral_cexp_neg_mul`: the exponential pair `I^α_- e^(-a y) = a^(-α) e^(-a x)`
@@ -438,12 +438,11 @@ private theorem integral_semigroupKernel_fst [CompleteSpace E] (α β : ℂ) (g 
     intervalIntegral.integral_of_le ht.le, integral_Ioc_eq_integral_Ioo]
   simp only [ofReal_sub]
 
-/-- **The semigroup law** of the Weyl integral: for `0 < Re α`, `0 < Re β` and `f` a.e. strongly
-measurable on `(x, ∞)` with `∫_0^∞ t^(Re α + Re β - 1) ‖f(x + t)‖ dt < ∞`,
+/-- **The semigroup law** of the Weyl integral: for `0 < Re α`, `0 < Re β` and absolute
+convergence of the integral of order `α + β` at `x`, we have
 `I^α_- (I^β_- f)(x) = I^(α + β)_- f(x)`. -/
 theorem weylIntegral_weylIntegral (hα : 0 < α.re) (hβ : 0 < β.re) {x : ℝ} {f : ℝ → E}
-    (hm : AEStronglyMeasurable f (volume.restrict (Ioi x)))
-    (hf : IntegrableOn (fun t ↦ t ^ (α.re + β.re - 1) * ‖f (x + t)‖) (Ioi 0)) :
+    (hf : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (α + β - 1) • f (x + t)) (Ioi 0)) :
     weylIntegral α (weylIntegral β f) x = weylIntegral (α + β) f x := by
   -- in an incomplete space both sides are the junk value `0`
   by_cases hE : CompleteSpace E
@@ -451,11 +450,16 @@ theorem weylIntegral_weylIntegral (hα : 0 < α.re) (hβ : 0 < β.re) {x : ℝ} 
   · simp only [weylIntegral_def, integral_of_not_completeSpace hE, smul_zero]
   set g : ℝ → E := fun t ↦ f (x + t)
   have hgm : AEStronglyMeasurable g (volume.restrict (Ioi 0)) := by
-    have h := (measurePreserving_add_left volume x).restrict_preimage (s := Ioi x)
-      measurableSet_Ioi
-    rw [preimage_const_add_Ioi, sub_self] at h
-    exact hm.comp_measurePreserving h
-  have hint := integrable_semigroupKernel hα hβ hgm hf
+    refine (aestronglyMeasurable_fun_smul_iff₀
+      (Measurable.aestronglyMeasurable (by fun_prop)) ?_).1 hf.aestronglyMeasurable
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+    exact cpow_ne_zero_iff.mpr (.inl (ofReal_ne_zero.mpr ht.ne'))
+  have hg : IntegrableOn (fun t ↦ t ^ (α.re + β.re - 1) * ‖g t‖) (Ioi 0) := by
+    refine hf.norm.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    dsimp only [g]
+    rw [norm_smul, norm_cpow_eq_rpow_re_of_pos ht, sub_re, add_re, one_re]
+  have hint := integrable_semigroupKernel hα hβ hgm hg
   have hB : betaIntegral α β = Gamma α * Gamma β / Gamma (α + β) := by
     rw [Gamma_mul_Gamma_eq_betaIntegral hα hβ, mul_div_cancel_left₀ _
       (Gamma_ne_zero_of_re_pos (by rw [add_re]; linarith))]
