@@ -48,7 +48,7 @@ spectral maps compose through a locally spectral middle space.
   locally spectral.
 * `TauCeti.IsLocallySpectralSpace.prod`: binary products of locally spectral spaces are locally
   spectral.
-* `TauCeti.isLocallySpectralMap_of_isTopologicalBasis`: a continuous map is locally spectral
+* `TopologicalSpace.IsTopologicalBasis.isLocallySpectralMap`: a continuous map is locally spectral
   if the inverse image of each target basis member meets each spectral open in a compact set.
 * `TauCeti.IsLocallySpectralMap.of_forall_exists`: local spectrality of a map tested on one cover.
 * `TauCeti.IsLocallySpectralMap.comp`, `Homeomorph.isLocallySpectralMap_comp`,
@@ -207,7 +207,8 @@ theorem IsLocallySpectralMap.of_isSpectralMap_restrict {f : X → Y} (hf : Conti
 
 /-- A continuous map is locally spectral if the intersection of each spectral open in the
 source with the inverse image of each member of a target basis is compact. -/
-theorem isLocallySpectralMap_of_isTopologicalBasis {f : X → Y} {B : Set (Set Y)}
+theorem _root_.TopologicalSpace.IsTopologicalBasis.isLocallySpectralMap
+    {f : X → Y} {B : Set (Set Y)}
     (hB : IsTopologicalBasis B) (hf : Continuous f)
     (hpre : ∀ (U : Set X), IsOpen U → SpectralSpace U → ∀ b ∈ B, IsCompact (U ∩ f ⁻¹' b)) :
     IsLocallySpectralMap f := by
