@@ -188,8 +188,7 @@ theorem IsDistinguished.isMaximal_span_polynomialToRestricted_iff
     (Ideal.span {polynomialToRestricted c p}).IsMaximal ↔ (Ideal.span {p}).IsMaximal := by
   rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient,
     Ideal.Quotient.maximal_ideal_iff_isField_quotient]
-  exact ⟨fun h ↦ (hp.polynomialQuotientEquiv hc hm).toMulEquiv.isField h,
-    fun h ↦ (hp.polynomialQuotientEquiv hc hm).symm.toMulEquiv.isField h⟩
+  exact (hp.polynomialQuotientEquiv hc hm).symm.toMulEquiv.isField_congr
 
 /-- A distinguished restricted series with a unit dominant coefficient has the same quotient
 algebra as a monic polynomial of its distinguished degree. -/
