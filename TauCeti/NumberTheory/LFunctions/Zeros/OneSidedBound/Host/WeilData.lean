@@ -13,6 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 
 public import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
 import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.InverseDifferent
@@ -61,6 +62,10 @@ For the frame of the powers of `ζ` these data satisfy:
   `(j, k)` with `w j` and `γ k` in `𝔞₀`, that row of the frame matrix sends the real image of
   `star δ • γ` into every subgroup of `ℂ` stable under the integers of `ℚ(√-d)` that contains
   `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
+* `TauCeti.OneSidedBound.Parameters.pow_mem_toFractionalIdeal_of_isPrimitiveRoot`: every power of
+  a primitive `q₁`-th root of unity lies in `𝔞₀`.
+* `TauCeti.OneSidedBound.Parameters.baseField_int_mul_mem_lattice`: every lattice with a CM point
+  for `P.d` is stable under multiplication by integers of `ℚ(√-d)`.
 The tight frame of the powers of `ζ` is the case `z = ζ` of
 `TauCeti.OneSidedBound.Parameters.sum_embedding_pow_mul_conj_of_isPrimitiveRoot` in
 `Place/Host.lean`.
@@ -282,6 +287,48 @@ theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n]
     (fun a l hl ↦ ?_) (star_ne_zero.2 hδ) (by rw [hδc]; exact hb) i
   rw [IntermediateField.algebraMap_apply]
   exact hΛ a l hl
+
+open scoped nonZeroDivisors in
+/-- Every power of a primitive `q₁`-th root of unity in the host is an algebraic integer and
+therefore lies in the Weil fractional ideal `𝔞₀` of `P.hostWeilData s`. -/
+theorem pow_mem_toFractionalIdeal_of_isPrimitiveRoot {z : P.hostField s}
+    (hz : IsPrimitiveRoot z (P.q₁ s)) (k : ℕ) :
+    z ^ k ∈ (toFractionalIdeal (P.hostWeilData s).α :
+      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) :=
+  algebraMap_mem_toFractionalIdeal_of_inv_mem_integralAdeles (P.hostWeilData s).α
+    (by rw [P.hostWeilData_α s]
+        exact inv_finiteWeilIdele_mem_integralAdeles (P.hostField s) (P.hostTraceOne s)
+          (P.hostCyclotomicDerivative_ne_zero s))
+    (⟨z ^ k, (hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow k⟩ : 𝓞 (P.hostField s))
+
+/-- Every lattice with a CM point for `P.d` is stable under multiplication by integers of
+`P.baseField`. -/
+theorem baseField_int_mul_mem_lattice {L : PeriodPair} {t : ℂ} (hcm : L.IsCMPoint P.d t)
+    (a : 𝓞 P.baseField) {l : ℂ} (hl : l ∈ L.lattice) :
+    ((a : P.baseField) : ℂ) * l ∈ L.lattice :=
+  hcm.mul_mem_of_exists_int_add_mul_cmOmega
+    ((exists_map_ringOfIntegers_eq_iff_cmOmega P.finrank_baseField P.discr_baseField
+      (by have := P.d_mod_eight; omega) (algebraMap P.baseField ℂ)
+      ((a : P.baseField) : ℂ)).mp ⟨a, rfl⟩) hl
+
+open scoped nonZeroDivisors in
+/-- **Periods of the frame forms of the host along powers of a primitive root.** For a family of
+powers `w j = z ^ e j` of a primitive `q₁`-th root of unity `z`, every row of the host frame matrix
+sends `star δ • γ` (with `γ` having coordinates in `𝔞₀`) into every `𝓞 K`-stable subgroup of `ℂ`
+containing `b * conj δ`. -/
+theorem frameMatrix_mulVec_realImage_star_smul_mem_of_isPrimitiveRoot
+    {n I : Type*} [Fintype n] [DecidableEq n] {Λ : Submodule ℤ ℂ}
+    (hΛ : ∀ a : 𝓞 P.baseField, ∀ l ∈ Λ, ((a : P.baseField) : ℂ) * l ∈ Λ)
+    {b : ℂ} {δ : P.baseField} (hb : b * conj (δ : ℂ) ∈ Λ)
+    {z : P.hostField s} (hz : IsPrimitiveRoot z (P.q₁ s)) (e : I → ℕ)
+    {γ : n → P.hostField s} (i : I × n)
+    (hγ : γ i.2 ∈ (toFractionalIdeal (P.hostWeilData s).α :
+      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s))) :
+    ((P.hostWeilData s).frameMatrix n b (fun j ↦ z ^ e j) *ᵥ
+      (P.hostWeilData s).realImage (star (algebraMap P.baseField (P.hostField s) δ) • γ)) i ∈
+      Λ :=
+  P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hb i
+    (P.pow_mem_toFractionalIdeal_of_isPrimitiveRoot s hz (e i.1)) hγ
 
 end Frame
 

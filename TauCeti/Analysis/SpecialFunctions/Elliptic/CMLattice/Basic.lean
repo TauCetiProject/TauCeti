@@ -241,6 +241,14 @@ structure IsCMLattice (d : ℕ) (t a₁ : ℂ) : Prop where
 
 variable {L}
 
+/-- A lattice with a CM point for `d` is stable under multiplication by every complex number
+of the form `m + n * cmOmega d` (`m, n : ℤ`). -/
+theorem IsCMPoint.mul_mem_of_exists_int_add_mul_cmOmega (hcm : L.IsCMPoint d t) {z : ℂ}
+    (hz : ∃ m n : ℤ, z = m + n * cmOmega d) {l : ℂ} (hl : l ∈ L.lattice) : z * l ∈ L.lattice := by
+  obtain ⟨m, n, rfl⟩ := hz
+  simpa [add_mul, mul_assoc] using
+    add_mem (zsmul_mem hl m) (zsmul_mem (hcm.cmOmega_mul_mem hl) n)
+
 /-! ### Dependence on the lattice only -/
 
 /-- Being a normalised pointed lattice depends only on the lattice of the period pair. -/
