@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.LinearAlgebra.Projection
 
@@ -37,6 +38,10 @@ target the tangent part `Δ - Θ.normalPart Δ` has rank at most `2 * rank Θ`.
   tangent–normal projection identities and rank bounds.
 * `LinearMap.exists_infDist_inf_ker_le`: distance to `P ⊓ ker D` is controlled by distance to `P`
   plus a multiple of `‖D (P.starProjection w)‖`.
+* `LinearMap.adjoint_projection_sub_mem_orthogonal`,
+  `LinearMap.adjoint_sub_comp_projection_mem_orthogonal`: for any projection `Q` onto `L` along a
+  complement `q` in finite dimension, `Q† a - a ∈ Lᗮ`, and if `B` agrees with `A` on `L`, then
+  `(B - A ∘ₗ Q)† g ∈ Lᗮ`.
 -/
 
 public section
@@ -183,9 +188,26 @@ theorem comp_adjoint_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') : Θ ∘ₗ 
   simp only [adjoint_comp, (ker Θ).starProjection_isSymmetric.adjoint_eq,
     ← comp_assoc, comp_starProjection_ker_eq_zero, zero_comp]
 
+/-- If `B` agrees with `A` on `L`, then `(B - A ∘ₗ Q)† g ∈ Lᗮ` for any projection `Q` onto `L`
+along a complement `q`. -/
+theorem adjoint_sub_comp_projection_mem_orthogonal {L q : Submodule 𝕜 E} (h : IsCompl L q)
+    {A B : E →ₗ[𝕜] F'} (hAB : Set.EqOn B A L) (g : F') :
+    (B - A ∘ₗ L.projection q h).adjoint g ∈ Lᗮ := by
+  rw [Submodule.mem_orthogonal]
+  intro m hm
+  rw [adjoint_inner_right, LinearMap.sub_apply, comp_apply,
+    Submodule.projection_apply_of_mem_left h hm, hAB hm, sub_self, inner_zero_left]
+
 end Adjoint
 
 end NormalPart
+
+/-- For any projection `Q` onto `L` along a complement `q`, `Q† a - a ∈ Lᗮ`. -/
+theorem adjoint_projection_sub_mem_orthogonal [FiniteDimensional 𝕜 E] {L q : Submodule 𝕜 E}
+    (h : IsCompl L q) (a : E) : (L.projection q h).adjoint a - a ∈ Lᗮ := by
+  rw [Submodule.mem_orthogonal]
+  intro m hm
+  rw [inner_sub_right, adjoint_inner_right, Submodule.projection_apply_of_mem_left h hm, sub_self]
 
 /-- **Subspace-kernel distance bound.** For `D : E →ₗ[𝕜] F` on a finite-dimensional inner product
 space and `P ≤ E`, `infDist w (P ⊓ ker D)` is bounded by

@@ -69,7 +69,13 @@ For a symmetric endomorphism
 `p` and a positive endomorphism `q`, the kernels of `p * q * p` and `q * p` agree
 (`LinearMap.IsSymmetric.ker_mul_mul_of_isPositive`). In finite dimension an
 endomorphism is strictly positive exactly when it is positive and injective
-(`LinearMap.isStrictlyPositive_toContinuousLinearMap_iff`).
+(`LinearMap.isStrictlyPositive_toContinuousLinearMap_iff`). Any left inverse of a positive
+endomorphism in finite dimension is positive (`LinearMap.IsPositive.isPositive_of_comp_eq_id`),
+and `Ring.inverse` preserves positivity on any inner product space
+(`LinearMap.IsPositive.ringInverse`). For a positive endomorphism `W` and any linear map `X`,
+`ker (X† ∘ₗ W ∘ₗ X) = ker (W ∘ₗ X)` (`LinearMap.IsPositive.ker_adjoint_comp_comp`), so for positive
+injective `S`, the weighted Gram operator `X† ∘ₗ S⁻¹ ∘ₗ X` is a unit exactly when `X` is injective
+(`LinearMap.IsPositive.isUnit_adjoint_comp_ringInverse_comp_iff`).
 -/
 
 public section
@@ -207,6 +213,48 @@ theorem IsSymmetric.ker_mul_mul_of_isPositive {p q : E →ₗ[𝕜] E}
   simp only [mem_ker, _root_.mul_apply_eq_comp]
   refine ⟨fun h ↦ hq.apply_eq_zero_of_inner_map_self_eq_zero ?_, fun h ↦ by rw [h, map_zero]⟩
   rw [← hp, h, inner_zero_left]
+
+/-- Any left inverse of a positive endomorphism on a finite-dimensional inner product space is
+positive. -/
+theorem IsPositive.isPositive_of_comp_eq_id [FiniteDimensional 𝕜 E] {S Sinv : E →ₗ[𝕜] E}
+    (hS : S.IsPositive) (hSinv : Sinv ∘ₗ S = LinearMap.id) : Sinv.IsPositive :=
+  LinearMap.IsPositive.toLinearMap_symm
+    (T := LinearEquiv.ofLinearMap S Sinv ((LinearMap.comp_eq_id_comm 𝕜 E).mp hSinv) hSinv) hS
+
+/-- The `Ring.inverse` of a positive endomorphism is positive, on any inner product space and
+without assuming invertibility (since `Ring.inverse` vanishes on non-units). -/
+theorem IsPositive.ringInverse {S : E →ₗ[𝕜] E} (hS : S.IsPositive) :
+    (Ring.inverse S).IsPositive := by
+  by_cases hu : IsUnit S
+  · obtain ⟨u, rfl⟩ := hu
+    rw [Ring.inverse_unit]
+    exact LinearMap.IsPositive.toLinearMap_symm
+      (T := LinearEquiv.ofLinearMap (u : E →ₗ[𝕜] E) (↑u⁻¹ : E →ₗ[𝕜] E) u.mul_inv u.inv_mul) hS
+  · rw [Ring.inverse_non_unit S hu]
+    exact isPositive_zero
+
+/-- For a positive endomorphism `W` and a linear map `X`, `X† ∘ₗ W ∘ₗ X` has the same kernel as
+`W ∘ₗ X`. -/
+theorem IsPositive.ker_adjoint_comp_comp {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    {W : E →ₗ[𝕜] E} (hW : W.IsPositive) (X : F →ₗ[𝕜] E) :
+    LinearMap.ker (X.adjoint ∘ₗ W ∘ₗ X) = LinearMap.ker (W ∘ₗ X) := by
+  ext x
+  simp only [mem_ker, comp_apply]
+  refine ⟨fun hx ↦ hW.apply_eq_zero_of_inner_map_self_eq_zero ?_, fun hx ↦ by rw [hx, map_zero]⟩
+  rw [← adjoint_inner_left, hx, inner_zero_left]
+
+/-- For positive injective `S` on a finite-dimensional space, the weighted Gram operator
+`X† ∘ₗ S⁻¹ ∘ₗ X` is a unit in `Module.End 𝕜 F` iff `X` is injective. -/
+theorem IsPositive.isUnit_adjoint_comp_ringInverse_comp_iff {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    {S : E →ₗ[𝕜] E} (hS : S.IsPositive) (hS_inj : Function.Injective S) (X : F →ₗ[𝕜] E) :
+    IsUnit (X.adjoint ∘ₗ Ring.inverse S ∘ₗ X) ↔ Function.Injective X := by
+  have hunit : IsUnit S := (isUnit_iff_ker_eq_bot S).mpr (ker_eq_bot.mpr hS_inj)
+  have hinv_inj : Function.Injective (Ring.inverse S : E →ₗ[𝕜] E) :=
+    LinearMap.injective_of_comp_eq_id (Ring.inverse S) S (Ring.mul_inverse_cancel S hunit)
+  rw [isUnit_iff_ker_eq_bot, hS.ringInverse.ker_adjoint_comp_comp,
+    ker_comp_of_ker_eq_bot X (ker_eq_bot.mpr hinv_inj), ker_eq_bot]
 
 end LinearMap
 
