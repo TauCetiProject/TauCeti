@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -23,6 +24,10 @@ functor with the degree-`d` part, so an object representing the first also repre
 (`relativePicardDegreeRepresentableByOfBasePoint`). Under this identification the normalized
 Abel–Jacobi morphism is the Abel morphism
 (`abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint`).
+
+Neither the Abel morphism nor the normalized Abel–Jacobi morphism depends on the representation of
+the divisors. On divisors of degree zero the normalized Abel–Jacobi morphism is trivial, and on
+divisors of degree one, represented by the curve, it is the Abel–Jacobi morphism of the curve.
 -/
 
 public section
@@ -105,6 +110,17 @@ lemma homEquiv_basePoint_comp_abelJacobi (T : Over S) :
   (homEquiv_comp_abelJacobi f hx₀ hPic (basePoint hx₀ T)).trans
     (abelJacobiMapToPicZeroFppf_app_basePoint f hx₀ (op T))
 
+/-- The Abel–Jacobi morphisms into two representing objects of the degree-zero Picard fppf sheaf
+differ by the canonical comparison `uniqueUpToIso` of the representing objects. -/
+@[reassoc]
+theorem abelJacobi_comp_uniqueUpToIso_inv {J' : Over S}
+    (hPic' : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy
+      J') :
+    abelJacobi f hx₀ hPic' ≫ (hPic.uniqueUpToIso hPic').inv = abelJacobi f hx₀ hPic :=
+  hPic.homEquiv.injective <| by
+    rw [Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv, homEquiv_abelJacobi,
+      homEquiv_abelJacobi]
+
 section EffectiveDivisors
 
 variable {d : ℕ} {D : Over S}
@@ -167,6 +183,20 @@ theorem exists_comp_abelMorphismOfDegree_eq_iff {P T : Over S}
   (Functor.representableByUliftFunctorEquiv.symm rD).exists_comp_eq_iff_of_homEquiv_comp rP _ _
     (homEquiv_comp_abelMorphismOfDegree f rD rP) q
 
+/-- The Abel morphism does not depend on the representation of the divisors, up to the unique
+isomorphism. -/
+-- Not `@[simp]`: `Functor.RepresentableBy.uniqueUpToIso_hom` rewrites the left-hand side.
+@[reassoc]
+theorem uniqueUpToIso_hom_comp_abelMorphismOfDegree {D' P : Over S}
+    (rD' : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D')
+    (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) :
+    (rD.uniqueUpToIso rD').hom ≫ abelMorphismOfDegree f rD' rP = abelMorphismOfDegree f rD rP := by
+  apply rP.homEquiv.injective
+  rw [homEquiv_comp_abelMorphismOfDegree, homEquiv_abelMorphismOfDegree,
+    Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply,
+    Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply,
+    rD.homEquiv_uniqueUpToIso_hom]
+
 /-- The represented degree-`d` Abel–Jacobi morphism takes the class of the universal divisor
 minus `d` copies of the marked divisor. -/
 def abelJacobiMorphismOfDegree : D ⟶ J :=
@@ -191,6 +221,59 @@ theorem homEquiv_comp_abelJacobiMorphismOfDegree {T : Over S} (q : T ⟶ D) :
       (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app (op T)
         ((Functor.representableByUliftFunctorEquiv.symm rD).homEquiv q) :=
   (Functor.representableByUliftFunctorEquiv.symm rD).homEquiv_comp_homOfNatTrans hPic _ q
+
+/-- The normalized Abel–Jacobi morphism does not depend on the representation of the divisors,
+up to the unique isomorphism. -/
+-- Not `@[simp]`: `Functor.RepresentableBy.uniqueUpToIso_hom` rewrites the left-hand side.
+@[reassoc]
+theorem uniqueUpToIso_hom_comp_abelJacobiMorphismOfDegree {D' : Over S}
+    (rD' : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D') :
+    (rD.uniqueUpToIso rD').hom ≫ abelJacobiMorphismOfDegree f hx₀ hPic rD' =
+      abelJacobiMorphismOfDegree f hx₀ hPic rD := by
+  apply hPic.homEquiv.injective
+  rw [homEquiv_comp_abelJacobiMorphismOfDegree, homEquiv_abelJacobiMorphismOfDegree,
+    Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply,
+    Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply,
+    rD.homEquiv_uniqueUpToIso_hom]
+
+/-- The normalized Abel–Jacobi morphism on divisors of degree one, represented by the curve, is the
+Abel–Jacobi morphism of the curve. -/
+@[simp]
+theorem abelJacobiMorphismOfDegree_curveDegreeOneRepresentableBy :
+    abelJacobiMorphismOfDegree f hx₀ hPic (curveDegreeOneRepresentableBy f) =
+      abelJacobi f hx₀ hPic := by
+  apply hPic.homEquiv.injective
+  rw [homEquiv_abelJacobiMorphismOfDegree, homEquiv_abelJacobi,
+    ← abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne,
+    Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply,
+    curveDegreeOneRepresentableBy_homEquiv]
+
+/-- The normalized Abel–Jacobi morphism on divisors of degree zero sends every point to the zero
+class: the only divisor of degree zero is empty. -/
+-- Compute the degree-zero value before expanding the general represented formula.
+@[simp↓ high]
+theorem homEquiv_comp_abelJacobiMorphismOfDegree_zero {D T : Over S}
+    (rD : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.RepresentableBy D)
+    (q : T ⟶ D) :
+    hPic.homEquiv (q ≫ abelJacobiMorphismOfDegree f hx₀ hPic rD) = 0 := by
+  apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι f) (op T)
+  rw [homEquiv_comp_abelJacobiMorphismOfDegree,
+    Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply]
+  refine (relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app f hx₀
+    (rD.homEquiv q)).trans ?_
+  rw [Subsingleton.elim (rD.homEquiv q) ⟨_,
+    graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ 0 (op T)⟩,
+    abelMapOfDegreeToPicardDegreeFppf_app_val, basePointClass_val, sub_self]
+  exact (map_zero ((relativePicardDegreeZeroFppfSheafι f).hom.app (op T)).hom).symm
+
+/-- The normalized Abel–Jacobi morphism on divisors of degree zero represents the zero class. -/
+-- Compute the degree-zero value before expanding the general represented formula.
+@[simp↓ high]
+theorem homEquiv_abelJacobiMorphismOfDegree_zero {D : Over S}
+    (rD : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.RepresentableBy D) :
+    hPic.homEquiv (abelJacobiMorphismOfDegree f hx₀ hPic rD) = 0 := by
+  rw [← Category.id_comp (abelJacobiMorphismOfDegree f hx₀ hPic rD),
+    homEquiv_comp_abelJacobiMorphismOfDegree_zero]
 
 end EffectiveDivisors
 

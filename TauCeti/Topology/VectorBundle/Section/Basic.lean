@@ -364,6 +364,14 @@ end TauCeti.VectorBundle
 
 variable (𝕜) in
 include 𝕜 in
+/-- The negative of a section continuous on a set is continuous on that set. -/
+theorem ContinuousOn.neg_section (hs : ContinuousOn (fun x ↦ TotalSpace.mk' F x (s x)) u) :
+    ContinuousOn (fun x ↦ TotalSpace.mk' F x (-s x)) u :=
+  ((continuousOn_const (c := (-1 : 𝕜))).smul_section hs).congr fun x _ ↦ by
+    simp only [neg_one_smul]
+
+variable (𝕜) in
+include 𝕜 in
 /-- The negative of a continuous section is continuous. -/
 theorem Continuous.neg_section (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) :
     Continuous fun x ↦ TotalSpace.mk' F x (-s x) :=

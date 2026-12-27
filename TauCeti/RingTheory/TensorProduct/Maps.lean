@@ -69,6 +69,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: for `c : A →ₐ[R] B ⊗[R] C`, evaluation
   on `B ⊗ (C ⊗ D)` at `p`, `g` and `h` after `c ⊗ D` and the associator is evaluation
   at the point `(p, g) ∘ c` of `A` and at `h`.
+* `AlgHom.productMap_comp_map`: precomposition of a product map with a tensor product of maps.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
   map of coefficient algebras.
@@ -312,8 +313,17 @@ theorem AlgHom.lTensor_rTensor_comm {R B C D E : Type*} [CommSemiring R]
   exact LinearMap.lTensor_rTensor_comm ρ.toLinearMap φ.toLinearMap x
 
 open Algebra.TensorProduct in
-/-- Precomposing a product map with scalar extension precomposes its second factor. -/
+/-- Precomposing a product map with a tensor product of algebra maps precomposes each factor. -/
 @[simp]
+theorem AlgHom.productMap_comp_map {R A B C D E : Type*}
+    [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [Semiring D] [CommSemiring E]
+    [Algebra R A] [Algebra R B] [Algebra R C] [Algebra R D] [Algebra R E]
+    (f : A →ₐ[R] E) (g : B →ₐ[R] E) (h : C →ₐ[R] A) (k : D →ₐ[R] B) :
+    (productMap f g).comp (map h k) = productMap (f.comp h) (g.comp k) :=
+  Algebra.TensorProduct.ext' (by simp)
+
+open Algebra.TensorProduct in
+/-- Precomposing a product map with scalar extension precomposes its second factor. -/
 theorem AlgHom.productMap_comp_lTensor {R A B C D : Type*}
     [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [CommSemiring D]
     [Algebra R A] [Algebra R B]

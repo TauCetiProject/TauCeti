@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
@@ -201,7 +202,7 @@ theorem map_matheronEstimator_multivariateGaussian (s : ι → E) (h : E) (μ : 
     rw [Probability.map_inner_toEuclideanLin_sub_multivariateGaussian _ S hB,
       ← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
     simp only [Function.comp_def]
-  · rw [mul_assoc, Matrix.charpoly_mul_comm, mul_assoc, CFC.sqrt_mul_sqrt_self S hS.nonneg]
+  · rw [hS.charpoly_sqrt_mul_mul_sqrt, Matrix.charpoly_mul_comm]
 
 /-- **The moments of Matheron's estimator for Gaussian data**: under `N(μ • 1, S)` with `S`
 positive semidefinite, `γ̂(h)` has mean `tr(A(h) S)` and variance `2 tr((A(h) S)²)`. -/
