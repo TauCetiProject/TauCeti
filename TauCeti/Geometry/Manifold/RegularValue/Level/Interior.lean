@@ -28,6 +28,10 @@ boundary.
 
 * `TauCeti.regularLevelInteriorChartedSpace`: the atlas, modelled on `Fin n → 𝕜` for
   `n = dim E - dim F`.
+* `TauCeti.regularLevelInteriorChartedSpace_chartAt` and
+  `TauCeti.regularLevelInteriorChartedSpace_atlas`: its charts are the preferred charts
+  `TauCeti.regularLevelChartAt` of the restriction of `f` to the interior of `M`, read through the
+  identification `TauCeti.regularLevelOnHomeomorph` of the two levels.
 * `TauCeti.isManifold_regularLevelInterior`: when `f` is `C^m` at the points of the level,
   `m ≥ 1`, the level is a `C^m` manifold.
 * `TauCeti.contMDiff_coe_regularLevelInterior`: its inclusion into `M` is `C^m`.
@@ -116,6 +120,20 @@ theorem regularLevelInteriorChartedSpace_chartAt
   letI := regularLevelInteriorLevelChartedSpace hf hp hreg hn
   ((regularLevelOnHomeomorph hp).pullbackChartedSpace_chartAt x).trans
     (congrArg _ (regularLevelChartedSpace_chartAt _ _ _ _))
+
+/-- The atlas `TauCeti.regularLevelInteriorChartedSpace` consists of the preferred charts
+`TauCeti.regularLevelChartAt` of the level of the restriction of `f` to the interior of `M`, read
+through the identification `TauCeti.regularLevelOnHomeomorph` of the two levels. -/
+theorem regularLevelInteriorChartedSpace_atlas
+    (hf : ∀ x, p x → ContMDiffAt I 𝓘(𝕜, F) 1 f x) (hp : ∀ x, p x ↔ x ∈ I.interior M ∧ f x = c)
+    (hreg : ∀ x, p x → IsRegularPoint I 𝓘(𝕜, F) f x) (hn : finrank 𝕜 E - finrank 𝕜 F = n) :
+    @atlas (Fin n → 𝕜) _ {x : M // p x} _ (regularLevelInteriorChartedSpace hf hp hreg hn) =
+      ((regularLevelOnHomeomorph hp).transOpenPartialHomeomorph ·) ''
+        Set.range (regularLevelChartAt (contMDiffAt_restrict_regularLevelInterior hp hf)
+          (isRegularValue_restrict_regularLevelInterior hp hreg) hn) :=
+  letI := regularLevelInteriorLevelChartedSpace hf hp hreg hn
+  (regularLevelOnHomeomorph hp).pullbackChartedSpace_atlas.trans
+    (congrArg _ (regularLevelChartedSpace_atlas _ _ _))
 
 section Smooth
 
