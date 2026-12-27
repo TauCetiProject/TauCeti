@@ -10,12 +10,12 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Analysis.Calculus.FDeriv.Smul
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # The divergence of a test vector field
@@ -241,13 +241,9 @@ open scoped Topology in
 dimension. -/
 theorem _root_.TestFunction.exists_divergenceCLM_eventuallyEq_finrank {x : E} (hx : x ∈ Ω) :
     ∃ φ : 𝓓(Ω, E), divergenceCLM φ =ᶠ[𝓝 x] fun _ ↦ (finrank ℝ E : ℝ) := by
-  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
-  let χ : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  let ψ : 𝓓(Ω, ℝ) := ⟨χ, χ.contDiff, χ.hasCompactSupport, χ.tsupport_eq.trans_subset hrΩ⟩
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_eventually_eq_one_nhds (n := ⊤) hx
   let φ : 𝓓(Ω, E) := smulTestField (b := id) contDiffOn_id ψ
-  have hψ : ⇑ψ = χ := TestFunction.coe_mk
-  have hφ : ⇑φ =ᶠ[𝓝 x] id := χ.eventuallyEq_one.mono fun y hy ↦ by
-    simp [φ, hψ, hy]
+  have hφ : ⇑φ =ᶠ[𝓝 x] id := hψ.mono fun y hy ↦ by simp [φ, hy]
   refine ⟨φ, (hφ.fderiv (𝕜 := ℝ)).mono fun y hy ↦ ?_⟩
   rw [divergenceCLM_apply, hy, fderiv_id]
   exact LinearMap.trace_id ℝ E

@@ -17,9 +17,10 @@ import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 For a map on test forms that pairs oriented volume-form contractions with the integral of the
 divergence against a scalar weight, its mass is the test-field supremum defining
-`TauCeti.totalVariationOn`. For a locally integrable weight on the ambient open set,
-this supremum measures the variation of its distributional derivative. If a linear map has such a
-pairing with a weight that is not locally integrable, the map is zero.
+`TauCeti.totalVariationOn` for an arbitrary reference measure. When the reference measure is an
+additive Haar measure and the weight is locally integrable on the ambient open set, this supremum
+measures the variation of its distributional derivative. If a linear map has such a pairing with a
+weight that is not locally integrable, the map is zero.
 -/
 
 public noncomputable section
@@ -55,8 +56,9 @@ variable (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) → ℝ) {μ : Measure E} {u 
 include hT
 
 /-- The mass of a map on test forms whose value on contractions of the oriented volume form is the
-divergence pairing with a scalar weight equals the supremum defining `totalVariationOn`. For a
-weight locally integrable on the ambient open set, this is its distributional variation there. -/
+divergence pairing with a scalar weight equals the supremum defining `totalVariationOn`. When `μ`
+is an additive Haar measure and the weight is locally integrable on the ambient open set, this is
+the variation of its distributional derivative there. -/
 theorem mass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mul :
     mass T = TauCeti.totalVariationOn μ Ω u := by
   refine le_antisymm (mass_le_iff.2 fun ω hω ↦ ?_)
