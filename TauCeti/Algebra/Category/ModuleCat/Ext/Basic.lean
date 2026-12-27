@@ -55,7 +55,7 @@ degree. This gives dimension shifting along a projective-injective embedding eve
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory
 
@@ -107,21 +107,30 @@ end ModuleCat
 
 namespace CategoryTheory.Abelian
 
-variable {R : Type u} [CommRing R] [Small.{v} R] {N M : ModuleCat.{v} R}
+variable {R : Type u} [CommRing R] {N M : ModuleCat.{v} R}
 
-/-- An element of the annihilator of `N` acts by zero on `Ext N M n`. This restates
-`Ext.postcomp_smul_id_eq_zero_of_mem_annihilator` as a statement about the scalar action. -/
+section Annihilator
+
+/-- An element of the annihilator of `M` acts by zero on the identity of `M`. -/
+private theorem smul_id_eq_zero_of_mem_annihilator {r : R} (hr : r ∈ Module.annihilator R M) :
+    r • 𝟙 M = 0 := by
+  simp [← ModuleCat.lsmul_eq_smul_id, Module.mem_annihilator_iff_lsmul_eq_zero.mp hr]
+
+variable [HasExt.{w} (ModuleCat.{v} R)]
+
+/-- An element of the annihilator of `N` acts by zero on `Ext N M n`. -/
 theorem Ext.smul_eq_zero_of_mem_annihilator_left {r : R} (hr : r ∈ Module.annihilator R N)
-    {n : ℕ} (x : Ext N M n) : r • x = 0 := by
-  simpa [Ext.mk₀_smul] using
-    congrArg (fun f ↦ f.hom x) (Ext.postcomp_smul_id_eq_zero_of_mem_annihilator (M := M) hr n)
+    {n : ℕ} (x : Ext.{w} N M n) : r • x = 0 :=
+  Ext.smul_eq_zero_of_smul_id_eq_zero_left (smul_id_eq_zero_of_mem_annihilator hr) x
 
 /-- An element of the annihilator of `M` acts by zero on `Ext N M n`. -/
 theorem Ext.smul_eq_zero_of_mem_annihilator_right {r : R} (hr : r ∈ Module.annihilator R M)
-    {n : ℕ} (x : Ext N M n) : r • x = 0 := by
-  have : r • 𝟙 M = 0 := by
-    simp [← ModuleCat.lsmul_eq_smul_id, Module.mem_annihilator_iff_lsmul_eq_zero.mp hr]
-  simp [Ext.smul_eq_comp_mk₀, this]
+    {n : ℕ} (x : Ext.{w} N M n) : r • x = 0 :=
+  Ext.smul_eq_zero_of_smul_id_eq_zero (smul_id_eq_zero_of_mem_annihilator hr) x
+
+end Annihilator
+
+variable [Small.{v} R]
 
 /-- `Ext N M n` vanishes when the annihilators of `N` and `M` are comaximal. -/
 theorem Ext.subsingleton_of_annihilator_sup_eq_top

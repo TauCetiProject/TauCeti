@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Almost.SerreClass
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Monoidal.Tor
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
-public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
+public import TauCeti.RingTheory.Almost.SerreClass
+
+import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
+import TauCeti.CategoryTheory.Abelian.LeftDerived
 
 /-!
 # Tor and Ext of almost zero modules
@@ -21,8 +23,8 @@ For a basic setup `S` over `V` and an almost zero `V`-module `M`, the modules `T
 ## Main results
 
 * `TauCeti.Almost.BasicSetup.IsAlmostZero.tor`
-* `TauCeti.Almost.BasicSetup.IsAlmostZero.ext_left`
-* `TauCeti.Almost.BasicSetup.IsAlmostZero.ext_right`
+* `TauCeti.Almost.BasicSetup.IsAlmostZero.ext_of_domain`
+* `TauCeti.Almost.BasicSetup.IsAlmostZero.ext_of_codomain`
 
 ## References
 
@@ -45,18 +47,9 @@ section Tor
 theorem tor {M : ModuleCat.{u} V} (h : S.IsAlmostZero M) (N : ModuleCat.{u} V) (n : ℕ) :
     S.IsAlmostZero (((Tor (ModuleCat.{u} V) n).obj M).obj N) := by
   rw [← S.almostZero_iff]
-  let P := projectiveResolution N
-  refine S.almostZero.prop_of_iso (P.isoLeftDerivedObj ((tensoringLeft _).obj M) n).symm ?_
-  refine S.almostZero.prop_of_epi (HomologicalComplex.homologyπ _ n) ?_
-  refine S.almostZero.prop_of_mono (HomologicalComplex.iCycles _ n) ?_
-  refine (S.almostZero_iff _).2 (isAlmostZero_iff.2 fun ε hε x ↦ ?_)
-  have h0 : ε • 𝟙 M = 0 := by
-    ext m
-    exact h.smul_eq_zero hε m
-  have h1 : ε • 𝟙 (M ⊗ P.complex.X n) = 0 := by
-    rw [← id_whiskerRight, ← MonoidalLinear.smul_whiskerRight, h0,
-      MonoidalPreadditive.zero_whiskerRight]
-  exact ConcreteCategory.congr_hom h1 x
+  refine S.almostZero.prop_leftDerived_obj ((tensoringLeft _).obj M) (fun Y _ ↦ ?_) N n
+  exact (S.almostZero_iff _).2
+    (((TensorProduct.comm V Y M).isAlmostZero_iff S).1 (h.tensorProduct Y))
 
 end Tor
 
@@ -65,22 +58,16 @@ section Ext
 variable [HasExt.{w} (ModuleCat.{v} V)] {M : ModuleCat.{v} V}
 
 /-- `Ext^n(M, N)` is almost zero if `M` is almost zero. -/
-theorem ext_left (h : S.IsAlmostZero M) (N : ModuleCat.{v} V) (n : ℕ) :
-    S.IsAlmostZero (Ext M N n) := by
-  refine isAlmostZero_iff.2 fun ε hε α ↦ ?_
-  have h0 : ε • 𝟙 M = 0 := by
-    ext m
-    exact h.smul_eq_zero hε m
-  rw [← Ext.mk₀_id_comp α, ← Ext.smul_comp, ← Ext.mk₀_smul, h0, Ext.mk₀_zero, Ext.zero_comp]
+theorem ext_of_domain (h : S.IsAlmostZero M) (N : ModuleCat.{v} V) (n : ℕ) :
+    S.IsAlmostZero (Ext M N n) :=
+  isAlmostZero_iff.2 fun _ hε α ↦
+    Ext.smul_eq_zero_of_mem_annihilator_left (isAlmostZero_iff_le_annihilator.1 h hε) α
 
 /-- `Ext^n(N, M)` is almost zero if `M` is almost zero. -/
-theorem ext_right (h : S.IsAlmostZero M) (N : ModuleCat.{v} V) (n : ℕ) :
-    S.IsAlmostZero (Ext N M n) := by
-  refine isAlmostZero_iff.2 fun ε hε α ↦ ?_
-  have h0 : ε • 𝟙 M = 0 := by
-    ext m
-    exact h.smul_eq_zero hε m
-  rw [← Ext.comp_mk₀_id α, ← Ext.comp_smul, ← Ext.mk₀_smul, h0, Ext.mk₀_zero, Ext.comp_zero]
+theorem ext_of_codomain (h : S.IsAlmostZero M) (N : ModuleCat.{v} V) (n : ℕ) :
+    S.IsAlmostZero (Ext N M n) :=
+  isAlmostZero_iff.2 fun _ hε α ↦
+    Ext.smul_eq_zero_of_mem_annihilator_right (isAlmostZero_iff_le_annihilator.1 h hε) α
 
 end Ext
 
