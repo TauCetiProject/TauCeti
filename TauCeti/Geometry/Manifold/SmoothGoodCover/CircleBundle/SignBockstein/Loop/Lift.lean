@@ -68,13 +68,16 @@ theorem sum_deckBit_actualCyclicSubdivision :
       apply sub_eq_sub_iff_add_eq_add.mpr
       exact (Fin.sum_univ_castSucc g).symm.trans (Fin.sum_univ_succ g)
 
-include hf hΓ in
+include hf in
 /-- Cyclic closure cancels the initial-section gauge and reads the actual lifted-loop monodromy. -/
-theorem sum_deckBit_actualCyclicLoop (a : q ⁻¹' {x}) (h₀ : Γ 0 = a) :
+theorem sum_deckBit_actualCyclicLoop (a : q ⁻¹' {x}) :
     (∑ i : Fin s.n, deckBit hq (f (s.index i.castSucc)) (f (s.index i.succ))
       (γ (s.t i.succ))) =
       (monodromyBitHom hq a
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ))).toAdd := by
+  obtain ⟨Γ, hLift, h₀⟩ := hq.isCoveringMap.exists_path_lifts γ.toContinuousMap (a : E)
+    (γ.source.trans a.property.symm)
+  have hΓ : ∀ t, q (Γ t) = γ t := fun t ↦ congr_fun hLift t
   have hs := sum_deckBit_actualCyclicSubdivision hq f hf s Γ hΓ
   rw [s.closed, s.initial, s.final, γ.source, γ.target] at hs
   have hlocal : x ∈ (hq.isLocalHomeomorph.localInverseAt (f (s.index 0))).source := by
@@ -101,15 +104,15 @@ theorem sum_deckBit_actualCyclicLoop (a : q ⁻¹' {x}) (h₀ : Γ 0 = a) :
     _ = deckBit hq (Γ 0) (Γ 1) x := ZMod.neg_eq_self_mod_two _
     _ = _ := hd
 
-include hf hΓ in
+include hf in
 /-- The actual finite cyclic deck-change product is the original marked lifted-loop monodromy,
 with the native opposite-action convention retained. -/
-theorem prod_deckChange_actualCyclicLoop (a : q ⁻¹' {x}) (h₀ : Γ 0 = a) :
+theorem prod_deckChange_actualCyclicLoop (a : q ⁻¹' {x}) :
     (∏ i : Fin s.n, hq.deckChange (f (s.index i.castSucc)) (f (s.index i.succ))
       (γ (s.t i.succ))) =
       (hq.fundamentalGroupToMulOpposite a
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ))).unop := by
-  have hs := sum_deckBit_actualCyclicLoop hq f hf s Γ hΓ a h₀
+  have hs := sum_deckBit_actualCyclicLoop hq f hf s a
   apply (AddEquiv.toMultiplicativeRight additiveIntUnitsAddEquiv).injective
   change Multiplicative.ofAdd (additiveIntUnitsAddEquiv (Additive.ofMul
     (∏ i : Fin s.n, hq.deckChange (f (s.index i.castSucc)) (f (s.index i.succ))
