@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Etale.Coordinates
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.Operator
+import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Completed.Scale
-public import TauCeti.Algebra.MvPolynomial.Laurent.KaehlerDifferential
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Basic
+public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.QCalculus.Framing.Connection
 public import TauCeti.RingTheory.QCalculus.Framing.Etale

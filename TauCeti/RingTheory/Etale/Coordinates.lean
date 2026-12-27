@@ -13,6 +13,7 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -29,7 +30,8 @@ invariance (`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_a
 invariance under reindexing (`RingHom.FormallyEtale.aeval_comp_equiv`). For trivial
 square-zero extensions `A ⊕ M → A`, the lift with prescribed second components at the coordinates
 is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`. The differentials of étale
-coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`).
+coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`). The basic example is
+the polynomial ring with its variables (`MvPolynomial.formallyEtale_aeval_X`).
 
 Coordinates `x` of `R` and `y` of `S` give coordinates `xᵢ ⊗ 1`, `1 ⊗ yⱼ` of `R ⊗[k] S`, formally
 étale or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
@@ -61,11 +63,11 @@ universe u v w v' w'
 open MvPolynomial RingHom
 open scoped KaehlerDifferential TensorProduct
 
-/-- A formally étale ring homomorphism is formally unramified. -/
-theorem RingHom.FormallyEtale.formallyUnramified {R S : Type*} [CommRing R] [CommRing S]
-    {f : R →+* S} (hf : f.FormallyEtale) : f.FormallyUnramified := by
-  algebraize [f]
-  exact formallyUnramified_algebraMap.2 inferInstance
+/-- The variables of a polynomial ring are formally étale coordinates. -/
+theorem MvPolynomial.formallyEtale_aeval_X {ι A : Type*} [CommRing A] :
+    (aeval (R := A) (X : ι → MvPolynomial ι A)).toRingHom.FormallyEtale :=
+  (RingHom.Etale.of_bijective <| by
+    simpa [aeval_X_left] using Function.bijective_id).formallyEtale
 
 section Coordinates
 

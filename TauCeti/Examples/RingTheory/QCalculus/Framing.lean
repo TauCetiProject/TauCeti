@@ -32,15 +32,9 @@ section Polynomial
 
 variable {ι A : Type*} [CommRing A]
 
-/-- The variables of a polynomial ring are formally étale coordinates. -/
-theorem formallyEtale_aeval_X :
-    (MvPolynomial.aeval (R := A) (MvPolynomial.X : ι → MvPolynomial ι A)).toRingHom.FormallyEtale :=
-  (RingHom.Etale.of_bijective <| by
-    simpa [MvPolynomial.aeval_X_left] using Function.bijective_id).formallyEtale
-
 /-- The `q`-framing of `A[T_i]⟦X⟧` with coordinates `T_i`. -/
 noncomputable abbrev framing : QFraming ι (MvPolynomial ι A)⟦X⟧ (1 + X : A⟦X⟧) :=
-  .ofFormallyEtale formallyEtale_aeval_X fun _ ↦
+  .ofFormallyEtale MvPolynomial.formallyEtale_aeval_X fun _ ↦
     isRegular_iff_mem_nonZeroDivisors.1 MvPolynomial.isRegular_X
 
 example (i : ι) : (framing (A := A)).gamma i (C (MvPolynomial.X i) ^ 2) =
@@ -60,10 +54,8 @@ example (γ : (Polynomial (ZMod 2))⟦X⟧ →ₐ[(ZMod 2)⟦X⟧] (Polynomial (
   have hsq (f : (Polynomial (ZMod 2))⟦X⟧) : coeff 1 (f ^ 2) = 0 := by
     rw [sq, coeff_mul, Finset.Nat.antidiagonal_succ, Finset.sum_cons]
     simp [mul_comm (coeff 1 f), CharTwo.add_self_eq_zero]
-  rw [map_pow, map_pow] at h
-  have h₁ := (hsq _).symm.trans (congrArg (coeff 1) h)
-  rw [← map_pow, coeff_mul_C, map_add, coeff_one_X, coeff_one, ite_eq_right one_ne_zero, zero_add,
-    one_mul] at h₁
-  exact (Polynomial.monic_X_pow 2).ne_zero h₁.symm
+  have h₂ : γ (C Polynomial.X) ^ 2 = (1 + X) * C (Polynomial.X ^ 2) := by simpa using h
+  have h₁ : coeff 1 ((1 + X) * C (Polynomial.X ^ 2 : Polynomial (ZMod 2))) = 0 := h₂ ▸ hsq _
+  exact (Polynomial.monic_X_pow 2).ne_zero <| by simpa [coeff_mul_C, coeff_one, -map_pow] using h₁
 
 end TauCeti.Examples.EtaleFraming

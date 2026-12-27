@@ -36,6 +36,8 @@ operator is invertible as soon as its constant term is, by `PowerSeries.isUnit_i
   its values on the constant series.
 * `PowerSeries.coeff_endEquiv_apply`, `PowerSeries.coeff_endEquiv_apply_C`: the formula for the
   action.
+* `PowerSeries.coeff_algHomEquiv_apply`: the formula for the extension of a homomorphism
+  `S → T⟦X⟧` to `S⟦X⟧`.
 * `PowerSeries.commute_endEquiv`: series with commuting coefficients act by commuting operators.
 * `PowerSeries.bijective_iff_bijective_constantCoeff_apply_C`: an `A⟦X⟧`-linear endomorphism of
   `S⟦X⟧` is bijective if and only if it is bijective modulo `X`.
@@ -224,6 +226,11 @@ def algHomEquiv : (S →ₐ[A] T⟦X⟧) ≃ (S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧
   invFun f := (f.restrictScalars A).comp (IsScalarTower.toAlgHom A S S⟦X⟧)
   left_inv φ := AlgHom.ext <| extendLinear_C φ
   right_inv f := AlgHom.toLinearMap_injective <| linearMap_ext_C <| extendLinear_C _
+
+/-- The coefficients of the extension of `φ` to power series. -/
+theorem coeff_algHomEquiv_apply (φ : S →ₐ[A] T⟦X⟧) (f : S⟦X⟧) (n : ℕ) :
+    coeff n (algHomEquiv φ f) = ∑ p ∈ antidiagonal n, coeff p.1 (φ (coeff p.2 f)) := by
+  simp [algHomEquiv, extendLinear]
 
 /-- The extension of `φ` to power series agrees with `φ` on the constant series. -/
 @[simp]

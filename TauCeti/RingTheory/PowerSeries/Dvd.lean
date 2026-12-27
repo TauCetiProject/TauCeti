@@ -12,6 +12,9 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import Mathlib.Tactic.LinearCombination
+-- Proof-only: monomials that are nonzerodivisors, and monomials as products.
+import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import Mathlib.RingTheory.PowerSeries.Trunc
 -- Proof-only: units of power series.
 import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: the multivariate statement, specialised to one variable.
@@ -139,10 +142,8 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
 theorem X_mul_C_mem_nonZeroDivisors_iff {R : Type*} [CommSemiring R] {r : R} :
     X * C r ∈ nonZeroDivisors R⟦X⟧ ↔ r ∈ nonZeroDivisors R := by
-  simp only [mem_nonZeroDivisors_iff_right]
-  refine ⟨fun h s hs ↦ ?_, fun h f hf ↦ PowerSeries.ext fun n ↦ h _ ?_⟩
-  · simpa using congrArg constantCoeff (h (C s) (by rw [mul_left_comm, ← map_mul, hs]; simp))
-  · rw [← coeff_mul_C, ← coeff_succ_X_mul, mul_left_comm, hf, map_zero]
+  rw [mul_comm, ← pow_one X, ← monomial_eq_C_mul_X_pow]
+  exact MvPowerSeries.monomial_mem_nonZeroDivisors
 
 /-- Over a commutative semiring, a natural number `n` is a nonzerodivisor of `R⟦X⟧` if and only
 if it is one of `R`. -/

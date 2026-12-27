@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Etale.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.QCalculus.Framing.Reduction
+import TauCeti.RingTheory.RingHom.Etale
 
 /-!
 # Framings of power series rings with étale coordinates
@@ -50,6 +51,8 @@ coordinates and explicit invertible operators `u_i`
 ## Main results
 
 * `RingHom.FormallyEtale.existsUnique_framedGamma`: existence and uniqueness of the automorphisms.
+* `TauCeti.QFraming.eq_ofFormallyEtale_gamma`: the automorphisms of the `q`-framing are the unique
+  ones.
 * `TauCeti.QFraming.map_gamma_of_formallyUnramified`,
   `TauCeti.QFraming.map_qDeriv_of_formallyUnramified`: naturality of the automorphisms and of the
   `q`-derivatives.
@@ -105,11 +108,10 @@ theorem map_gamma_of_formallyUnramified
       (G.gamma (e i) : S⟦X⟧ →ₐ[A⟦X⟧] S⟦X⟧).comp φ.mapPowerSeries :=
     hx.powerSeries_algHom_ext_aeval (by simp [constantCoeff_map]) fun j ↦ by
       have h (k : ι) : φ.mapPowerSeries (F.coord k) = G.coord (e k) := by simp [hF, hG]
-      rw [← hF, AlgHom.comp_apply, AlgHom.comp_apply, h, AlgEquiv.coe_toAlgHom,
-        AlgEquiv.coe_toAlgHom]
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← hF, h]
       obtain rfl | hij := eq_or_ne j i
-      · rw [F.gamma_coord_self, G.gamma_coord_self, map_smul, h]
-      · rw [F.gamma_coord_of_ne hij, G.gamma_coord_of_ne (he.ne hij), h]
+      · simp only [gamma_coord_self, map_smul, h]
+      · simp only [gamma_coord_of_ne _ hij, gamma_coord_of_ne _ (he.ne hij), h]
   simpa using AlgHom.congr_fun key f
 
 /-- **Extra coordinates.** Let `R` be formally unramified over `A[T_i]`, and let `φ : R → S` be a
@@ -212,10 +214,10 @@ private theorem scaledCoord_of_ne {i j : ι} (h : j ≠ i) : scaledCoord A x i j
   simp [scaledCoord, h]
 
 private theorem scaledCoord_eq_ite [DecidableEq ι] (i j : ι) :
-    scaledCoord A x i j = (if j = i then 1 + X else 1) * C (x j) := by
+    scaledCoord A x i j = if i = j then (1 + X : A⟦X⟧) • C (x j) else C (x j) := by
   split_ifs with h
-  · rw [h, scaledCoord_self, add_smul, one_smul, X_smul_eq_X_mul, add_mul, one_mul]
-  · rw [scaledCoord_of_ne h, one_mul]
+  · rw [h, scaledCoord_self]
+  · rw [scaledCoord_of_ne (Ne.symm h)]
 
 private theorem scaledCoord_sub (i j : ι) :
     scaledCoord A x i j - C (x j) = 0 ∨ scaledCoord A x i j - C (x j) = X * C (x i) := by
@@ -238,10 +240,11 @@ include hx in
 /-- **The coordinate scalings.** If `R` is formally étale over `A[T_i]`, then for every `i` there is
 exactly one automorphism of the `A⟦X⟧`-algebra `R⟦X⟧` that is the identity modulo `X`, multiplies
 `T_i` by `1 + X` and fixes the other coordinates. If the `T_i` are nonzerodivisors, it is the
-automorphism `γ_i` of `TauCeti.QFraming.ofFormallyEtale`. -/
+automorphism `γ_i` of `TauCeti.QFraming.ofFormallyEtale`, by
+`TauCeti.QFraming.eq_ofFormallyEtale_gamma`. -/
 theorem _root_.RingHom.FormallyEtale.existsUnique_framedGamma [DecidableEq ι] (i : ι) :
     ∃! γ : R⟦X⟧ ≃ₐ[A⟦X⟧] R⟦X⟧, (∀ f, constantCoeff (γ f) = constantCoeff f) ∧
-      ∀ j, γ (C (x j)) = (if j = i then 1 + X else 1) * C (x j) := by
+      ∀ j, γ (C (x j)) = if i = j then (1 + X : A⟦X⟧) • C (x j) else C (x j) := by
   simp only [← scaledCoord_eq_ite (A := A)]
   exact ⟨hx.deformCoordinates _ (constantCoeff_scaledCoord i), ⟨by simp, by simp⟩,
     fun γ ⟨h₀, h⟩ ↦ AlgEquiv.ext <| AlgHom.congr_fun <|
@@ -295,6 +298,15 @@ theorem ofFormallyEtale_gamma_C_coord [DecidableEq ι] (i j : ι) :
   split_ifs with h
   · exact h ▸ (ofFormallyEtale hx hx₀).gamma_coord_self i
   · exact (ofFormallyEtale hx hx₀).gamma_coord_of_ne (Ne.symm h)
+
+/-- **Uniqueness of the automorphisms.** A homomorphism of `A⟦X⟧`-algebras `R⟦X⟧ → R⟦X⟧` that is the
+identity modulo `X`, multiplies `T_i` by `1 + X` and fixes the other coordinates is the automorphism
+`γ_i` of `TauCeti.QFraming.ofFormallyEtale`. -/
+theorem eq_ofFormallyEtale_gamma [DecidableEq ι] {i : ι} {γ : R⟦X⟧ →ₐ[A⟦X⟧] R⟦X⟧}
+    (h₀ : ∀ r, constantCoeff (γ (C r)) = r)
+    (h : ∀ j, γ (C (x j)) = if i = j then (1 + X : A⟦X⟧) • C (x j) else C (x j)) :
+    γ = (ofFormallyEtale hx hx₀).gamma i :=
+  hx.formallyUnramified.powerSeries_algHom_ext_aeval (by simp [h₀]) (by simp [h])
 
 /-- `∇_i T_j` is `1` for `i = j` and `0` otherwise. -/
 @[simp]
