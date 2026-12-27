@@ -90,6 +90,17 @@ def _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf {X : Scheme.{u
       (relativeDifferentials' φ))
 
 open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
+/-- The universal derivative of a section is the image of its presheaf derivative under
+the unit of sheafification. -/
+lemma _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf_d {X : Scheme.{u}}
+    {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf)
+    {U : X.Opensᵒᵖ} (b : X.presheaf.obj U) :
+    HEq ((X.universalDerivationOfPresheaf φ).d b)
+      (((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
+        (relativeDifferentials' φ)).app U ((derivation' φ).d b)) :=
+  HEq.rfl
+
+open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
 /-- The universal property of sheafified differentials for a presheaf morphism. -/
 def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafHomEquiv {X : Scheme.{u}}
     {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) (M : X.Modules) :

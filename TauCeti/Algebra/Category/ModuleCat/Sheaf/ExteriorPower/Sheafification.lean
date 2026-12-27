@@ -18,7 +18,7 @@ powers and sheafification both commute with stalks.
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory Opposite TopologicalSpace
 
 namespace PresheafOfModules
 
@@ -34,7 +34,8 @@ local notation "F" => sheafification (𝟙 (CategoryTheory.ObjectProperty.FullSu
 local notation "E" => PresheafOfModulesOfCommRing.exteriorPower
   (R := CategoryTheory.ObjectProperty.FullSubcategory.obj R)
 
-private theorem bijective_stalkMap_exteriorPower_unit (n : ℕ) (x : X) :
+/-- The exterior power of the sheafification unit is bijective on stalks. -/
+theorem bijective_stalkMap_exteriorPower_unit (n : ℕ) (x : X) :
     Function.Bijective (stalkMapCommRing (S := R.obj) x
       ((E n).map
         ((sheafificationAdjunction (𝟙 (TauCeti.SheafOfModules.ringCatSheaf R).obj)).unit.app
@@ -56,7 +57,8 @@ private theorem bijective_stalkMap_exteriorPower_unit (n : ℕ) (x : X) :
   rw [h]
   exact (e.exteriorPower n).bijective.comp (P.exteriorPowerStalkEquiv x n).bijective
 
-private theorem isIso_sheafification_map_exteriorPower_unit (n : ℕ) :
+/-- Sheafification inverts the exterior power of the sheafification unit. -/
+theorem isIso_sheafification_map_exteriorPower_unit (n : ℕ) :
     IsIso ((F).map ((E n).map
       ((sheafificationAdjunction (𝟙 (TauCeti.SheafOfModules.ringCatSheaf R).obj)).unit.app
         P))) := by
@@ -87,6 +89,7 @@ def sheafificationExteriorPowerIso (n : ℕ) :
 
 /-- The comparison to the exterior power of the sheafification is induced by sheafifying the
 exterior power of the unit. -/
+@[simp]
 lemma sheafificationExteriorPowerIso_hom (n : ℕ) :
     (sheafificationExteriorPowerIso R P n).hom =
       (F).map ((E n).map
@@ -94,6 +97,34 @@ lemma sheafificationExteriorPowerIso_hom (n : ℕ) :
             P)) ≫
         (SheafOfModules.exteriorPowerIso n ((F).obj P)).inv :=
   (rfl)
+
+/-- The comparison sends a sheafified local wedge to the wedge of the sheafified factors. -/
+theorem sheafificationExteriorPowerIso_hom_val_app_unit_mk (n : ℕ) (U : (Opens X)ᵒᵖ)
+    (m : Fin n → P.obj U) :
+    let adj := sheafificationAdjunction (𝟙 (TauCeti.SheafOfModules.ringCatSheaf R).obj)
+    (sheafificationExteriorPowerIso R P n).hom.val.app U
+        ((adj.unit.app ((E n).obj P)).app U (ModuleCat.exteriorPower.mk (R := R.obj.obj U) m)) =
+      ((F).obj P).exteriorPowerMk (R := R) U (fun i ↦ (adj.unit.app P).app U (m i)) := by
+  dsimp only
+  let adj := sheafificationAdjunction (𝟙 (TauCeti.SheafOfModules.ringCatSheaf R).obj)
+  let Q := (E n).obj ((F).obj P).val
+  let g : (E n).obj P ⟶ Q := (E n).map (adj.unit.app P)
+  let w := ModuleCat.exteriorPower.mk (R := R.obj.obj U) m
+  have h : (adj.unit.app Q).app U (g.app U w) =
+      (((F).map g).val.app U) ((adj.unit.app ((E n).obj P)).app U w) := by
+    -- Restriction along the identity leaves the section maps unchanged.
+    exact congrArg (fun k ↦ k.app U w) (adj.unit.naturality g)
+  rw [sheafificationExteriorPowerIso_hom]
+  erw [SheafOfModules.exteriorPowerMk_def (R := R)]
+  -- Evaluate the composite at the section before applying naturality of the unit.
+  change (SheafOfModules.exteriorPowerIso n ((F).obj P)).inv.val.app U
+      (((F).map g).val.app U ((adj.unit.app ((E n).obj P)).app U w)) = _
+  rw [← h]
+  have hg : g.app U w = ModuleCat.exteriorPower.mk (R := R.obj.obj U)
+      (fun i ↦ (adj.unit.app P).app U (m i)) :=
+    ModuleCat.exteriorPower.map_mk _ _
+  rw [hg]
+  rfl
 
 end
 

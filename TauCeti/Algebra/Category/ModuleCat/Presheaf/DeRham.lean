@@ -39,7 +39,9 @@ variable {C : Type v} [Category.{w} C] {A B : Cᵒᵖ ⥤ CommRingCat.{u}} (φ :
 abbrev deRhamForms (n : ℕ) : PresheafOfModulesOfCommRing.{u} B :=
   (exteriorPower n).obj (relativeDifferentials' φ)
 
-private theorem restrict_elementary {n : ℕ} {U V : Cᵒᵖ} (i : U ⟶ V)
+/-- Restriction sends the coefficient and factors of an elementary form to their restrictions. -/
+@[simp]
+theorem deRhamForms_map_elementary {n : ℕ} {U V : Cᵒᵖ} (i : U ⟶ V)
     (c : B.obj U) (b : Fin n → B.obj U) :
     let : Algebra (A.obj U) (B.obj U) := (φ.app U).hom.toAlgebra
     let : Algebra (A.obj V) (B.obj V) := (φ.app V).hom.toAlgebra
@@ -64,18 +66,28 @@ private theorem deRhamD_naturality (n : ℕ) {U V : Cᵒᵖ} (i : U ⟶ V)
   dsimp only
   induction ω using TauCeti.DeRham.induction_elementary with
   | add x y hx hy =>
-    -- The algebraic forms and the bundled section modules have the same addition.
-    erw [map_add, map_add, map_add, map_add, hx, hy]
-    rfl
+    let ρ (k : ℕ) :
+        TauCeti.DeRham.Forms (A.obj U) (B.obj U) k →+
+          TauCeti.DeRham.Forms (A.obj V) (B.obj V) k :=
+      ((deRhamForms φ k).map i).hom.toAddMonoidHom
+    -- The bundled section restriction and its underlying additive map act on the same forms.
+    change ρ (n + 1) (TauCeti.DeRham.d (A.obj U) (B.obj U) n (x + y)) =
+      TauCeti.DeRham.d (A.obj V) (B.obj V) n (ρ n (x + y))
+    change ρ (n + 1) (TauCeti.DeRham.d (A.obj U) (B.obj U) n x) =
+      TauCeti.DeRham.d (A.obj V) (B.obj V) n (ρ n x) at hx
+    change ρ (n + 1) (TauCeti.DeRham.d (A.obj U) (B.obj U) n y) =
+      TauCeti.DeRham.d (A.obj V) (B.obj V) n (ρ n y) at hy
+    simp only [map_add, hx, hy]
   | elem c b =>
-    rw [restrict_elementary φ i, TauCeti.DeRham.d_elementary_cons, TauCeti.DeRham.d_elementary_cons]
-    -- The algebraic wedge is the sectionwise exterior-power constructor.
-    erw [exteriorPower_obj_map_mk]
-    congr 1
-    funext j
-    cases j using Fin.cases with
-    | zero => exact relativeDifferentials'_map_d φ i c
-    | succ j => exact relativeDifferentials'_map_d φ i (b j)
+    simp only [deRhamForms_map_elementary, TauCeti.DeRham.d_elementary_cons]
+    calc
+      _ = (deRhamForms φ (n + 1)).map i
+          (TauCeti.DeRham.elementary (A.obj U) 1 (Fin.cons c b)) := by
+            rw [TauCeti.DeRham.elementary_one, Function.comp_def]
+      _ = _ := by
+        rw [deRhamForms_map_elementary, map_one, TauCeti.DeRham.elementary_one,
+          ← Function.comp_def (B.map i) (Fin.cons c b), Fin.comp_cons]
+        rfl
 
 /-- The sectionwise exterior differential, linear over the source presheaf of rings. -/
 def deRhamD (n : ℕ) :

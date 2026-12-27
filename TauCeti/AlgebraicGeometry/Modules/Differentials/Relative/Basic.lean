@@ -6,7 +6,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Topology.Sheaves.Functors
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.Topology.Sheaves.Presheaf
@@ -49,25 +48,6 @@ def inverseImageStructurePresheafHom : f.inverseImageStructurePresheaf ⟶ X.pre
 presheaf of commutative rings. -/
 abbrev inverseImageStructureSheaf : TopCat.Sheaf CommRingCat.{u} X :=
   (presheafToSheaf _ CommRingCat.{u}).obj f.inverseImageStructurePresheaf
-
-/-- The sheafification model agrees with pullback of the structure sheaf. -/
-def inverseImageStructureSheafIso :
-    f.inverseImageStructureSheaf ≅ (TopCat.Sheaf.pullback CommRingCat.{u} f.base).obj S.sheaf :=
-  ((TopCat.Sheaf.pullbackIso CommRingCat.{u} f.base).app S.sheaf).symm
-
-/-- The comparison to pullback is the inverse of the pullback–sheafification comparison. -/
-theorem inverseImageStructureSheafIso_def :
-    f.inverseImageStructureSheafIso =
-      ((TopCat.Sheaf.pullbackIso CommRingCat.{u} f.base).app S.sheaf).symm :=
-  (rfl)
-
-/-- The unit from the inverse-image structure presheaf to the inverse-image structure sheaf,
-viewed as presheaves of rings. -/
-abbrev inverseImageStructureSheafUnit :
-    (f.inverseImageStructurePresheaf ⋙ forget₂ CommRingCat RingCat) ⟶
-      (TauCeti.SheafOfModules.ringCatSheaf f.inverseImageStructureSheaf).obj :=
-  Functor.whiskerRight (CategoryTheory.toSheafify _ f.inverseImageStructurePresheaf)
-    (forget₂ CommRingCat RingCat)
 
 /-- The adjunction unit followed by the pushforward of the structural morphism is `f.c`. -/
 @[reassoc (attr := simp)]
