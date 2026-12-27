@@ -38,8 +38,9 @@ Since every orientation of `ℝ³` is one of these two, this covers every `o`.
 
 **Classes of vector fields.** Homologous vector fields have equivalent `Spinᶜ` structures, so
 `V ↦ e(V^⊥)` descends to Turaev's classes of vector fields
-(`TauCeti.VectorFieldClass.firstChernClass`), and it is the first Chern class of the associated
-class of `Spinᶜ` structures (`TauCeti.VectorFieldClass.firstChernClass_toSpinCIsoClass`). Since
+(`TauCeti.VectorFieldClass.firstChernClass`), and for the standard orientation of `ℝ³` it is the
+first Chern class of the associated class of `Spinᶜ` structures
+(`TauCeti.VectorFieldClass.firstChernClass_toSpinCIsoClass`). Since
 `(-V)^⊥` is `V^⊥` with the opposite orientation, `c₁(-c) = -c₁(c)`
 (`TauCeti.VectorFieldClass.firstChernClass_neg`), as expected from the fact that `-V` represents
 the conjugate `Spinᶜ` structure.
@@ -52,7 +53,8 @@ the conjugate `Spinᶜ` structure.
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass`,
-  `TauCeti.OrthonormalFrameBundle.firstChernClass_vectorFieldSpinCStructure`: `c₁(𝔰(V)) = e(V^⊥)`.
+  `TauCeti.OrthonormalFrameBundle.firstChernClass_vectorFieldSpinCStructure`: for the standard
+  orientation of `ℝ³`, `c₁(𝔰(V)) = e(V^⊥)`.
 * `TauCeti.OrthonormalFrameBundle.firstChernClass_planeFieldSpinCStructure_neg_orientation`,
   `TauCeti.OrthonormalFrameBundle.firstChernClass_vectorFieldSpinCStructure_neg_orientation`: for
   the opposite orientation of `ℝ³`, `c₁(𝔰(V)) = -e(V^⊥)`.
@@ -164,8 +166,9 @@ private theorem firstChernClass_planeFieldSpinCStructure_eq_of_orientation
   exact (Orientation.reindex_finCongr_reindex_finCongr ..).symm
 
 /-- **The first Chern class of the `Spinᶜ` structure of a plane field is the Euler class of the
-plane field**: `c₁(𝔰_ξ) = e(ξ)` for `ξ = R^⊥`, where `R` is a continuous section of unit vectors of
-an oriented rank-three bundle. -/
+plane field**, for the standard orientation `o₀` of `ℝ³`: `c₁(𝔰_ξ) = e(ξ)` for `ξ = R^⊥`, where `R`
+is a continuous section of unit vectors of an oriented rank-three bundle. For `-o₀` the sign is
+opposite, see `firstChernClass_planeFieldSpinCStructure_neg_orientation`. -/
 theorem firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass
     (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
     (hF : finrank ℝ F = 3) :
@@ -188,8 +191,9 @@ theorem firstChernClass_planeFieldSpinCStructure_neg_orientation
   exact (neg_neg (Orientation.map (Fin 3) f o₀)).symm
 
 /-- **The first Chern class of the `Spinᶜ` structure of a vector field is the Euler class of its
-orthogonal plane field**: `c₁(𝔰(V)) = e(V^⊥)` for a continuous nowhere vanishing section `V` of an
-oriented rank-three bundle. -/
+orthogonal plane field**, for the standard orientation `o₀` of `ℝ³`: `c₁(𝔰(V)) = e(V^⊥)` for a
+continuous nowhere vanishing section `V` of an oriented rank-three bundle. For `-o₀` the sign is
+opposite, see `firstChernClass_vectorFieldSpinCStructure_neg_orientation`. -/
 theorem firstChernClass_vectorFieldSpinCStructure
     (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
     (hF : finrank ℝ F = 3) :
@@ -237,7 +241,9 @@ theorem firstChernClass_mk (hF : finrank ℝ F = 3)
     (mk hV hV₀).firstChernClass s hF = s.orthogonalEulerClass hV hV₀ hF :=
   lift_mk ..
 
-/-- **The first Chern class of a class of vector fields is that of its `Spinᶜ` structures.** -/
+/-- **The first Chern class of a class of vector fields is that of its `Spinᶜ` structures**, for
+the standard orientation `o₀` of `ℝ³`. For `-o₀` the sign is opposite, see
+`firstChernClass_toSpinCIsoClass_neg_orientation`. -/
 @[simp]
 theorem firstChernClass_toSpinCIsoClass (hF : finrank ℝ F = 3) (c : VectorFieldClass F E) :
     (c.toSpinCIsoClass s o₀ hF).firstChernClass = c.firstChernClass s hF := by

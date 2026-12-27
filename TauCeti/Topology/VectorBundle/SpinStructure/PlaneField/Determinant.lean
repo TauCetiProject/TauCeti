@@ -44,10 +44,13 @@ the determinant line of `𝔰_ξ` is `ξ`
 + Im w e₂)`.
 
 The plane field `ξ` is not itself constructed here as a vector bundle; the comparison lands in its
-fibres, the subspaces `(ℝ R x)^⊥` of `E x`, continuously in the total space of `E`. That `ξ` is
-an oriented subbundle whose Euler class is the first Chern class of `𝔰_ξ` is
-`TauCeti.OrthonormalFrameBundle.firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass`,
-in `TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.FirstChernClass`.
+fibres, the subspaces `(ℝ R x)^⊥` of `E x`, continuously in the total space of `E`. That `ξ` is a
+subbundle of `E` is `TauCeti.hasLocalSubbundleFrames_orthogonal_span_singleton`. If `𝔰_ξ` is built
+from the standard orientation of `ℝ³`, its first Chern class is the Euler class of `ξ`
+(`TauCeti.OrthonormalFrameBundle.firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass`);
+for the opposite orientation it is minus the Euler class
+(`TauCeti.OrthonormalFrameBundle.firstChernClass_planeFieldSpinCStructure_neg_orientation`). Both
+are in `TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.FirstChernClass`.
 
 ## Main definitions
 
