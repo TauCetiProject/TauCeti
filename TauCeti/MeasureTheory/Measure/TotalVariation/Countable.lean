@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.Analysis.Convex.StdSimplex.Dense
+import TauCeti.MeasureTheory.Integral.Scheffe
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Real
@@ -187,6 +188,68 @@ theorem tvDist_sq_le_measureReal_univ_mul_sum_sq_div {α : Type*} [MeasurableSpa
   rcases eq_or_ne (ν.real {x}) 0 with hx | hx
   · simp [hx]
   · field_simp
+
+section
+
+open Filter
+
+/-- **Discrete Scheffé lemma.** On a countable space, convergence of the singleton masses
+and of the total mass gives convergence in total variation. For nonfinite inputs the
+statement uses Mathlib's convention that the real distance is zero. -/
+theorem tendsto_tvDist_of_tendsto_measureReal_singleton_of_tendsto_measureReal_univ {α ι : Type*}
+    [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]
+    {l : Filter ι} {ν : ι → Measure α} {μ : Measure α}
+    (hpt : ∀ x, Tendsto (fun i => (ν i).real {x}) l (𝓝 (μ.real {x})))
+    (huniv : Tendsto (fun i => (ν i).real Set.univ) l (𝓝 (μ.real Set.univ))) :
+    Tendsto (fun i => tvDist (ν i) μ) l (𝓝 0) := by
+  classical
+  by_cases hμ : IsFiniteMeasure μ
+  · -- Replace nonfinite inputs by the limit without changing their real distance to it.
+    let ρ (i : ι) := if IsFiniteMeasure (ν i) then ν i else μ
+    have hρ (i : ι) : IsFiniteMeasure (ρ i) := by
+      unfold ρ
+      split <;> assumption
+    have hf (x : α) : Tendsto (fun i ↦ (ρ i).real {x}) l (𝓝 (μ.real {x})) := by
+      simpa only [ρ, apply_ite (fun m : Measure α ↦ m.real {x})] using
+        (hpt x).if' (p := fun i ↦ IsFiniteMeasure (ν i)) tendsto_const_nhds
+    have hs : Tendsto (fun i ↦ ∑' x, (ρ i).real {x}) l (𝓝 (∑' x, μ.real {x})) := by
+      simp_rw [(hasSum_measureReal_singleton _).tsum_eq]
+      simpa only [ρ, apply_ite (fun m : Measure α ↦ m.real Set.univ)] using
+        huniv.if' (p := fun i ↦ IsFiniteMeasure (ν i)) tendsto_const_nhds
+    have h := TauCeti.tendsto_tsum_norm_sub_of_tendsto_tsum
+      (fun i ↦ (hasSum_measureReal_singleton (ρ i)).summable)
+      (hasSum_measureReal_singleton μ).summable (fun _ _ ↦ measureReal_nonneg) hf hs
+    simp_rw [Real.norm_eq_abs, ← tvDist_eq_tsum_abs_singleton] at h
+    refine h.congr fun i ↦ ?_
+    by_cases hi : IsFiniteMeasure (ν i)
+    · simp [ρ, hi]
+    · simp [ρ, hi, tvDist_of_not_isFiniteMeasure_left hi]
+  · simpa only [tvDist_of_not_isFiniteMeasure_right hμ] using
+      (tendsto_const_nhds (x := (0 : ℝ)) (f := l))
+
+/-- **Sharpness check (total-mass convergence is necessary in discrete Scheffé).** The Dirac
+measures `Measure.dirac n` converge pointwise on every singleton to the zero measure `0`, yet
+`tvDist (Measure.dirac n) 0 = 1` does not tend to `0`. -/
+example :
+    (∀ x : ℕ, Tendsto (fun n : ℕ => (Measure.dirac n).real {x}) atTop
+      (𝓝 ((0 : Measure ℕ).real {x}))) ∧
+    ¬ Tendsto (fun n : ℕ => tvDist (Measure.dirac n) (0 : Measure ℕ)) atTop (𝓝 0) := by
+  constructor
+  · intro x
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_gt_atTop x] with n hn
+    simp [measureReal_def, Measure.dirac_apply' _ (measurableSet_singleton x), hn.ne']
+  · have htv (n : ℕ) : tvDist (Measure.dirac n) (0 : Measure ℕ) = 1 := by
+      rw [tvDist_eq_tsum_abs_singleton, tsum_eq_single n]
+      · simp [measureReal_def]
+      · intro x hx
+        simp [measureReal_def, Measure.dirac_apply' _ (measurableSet_singleton x), hx]
+    simp_rw [htv]
+    intro h
+    have h01 : (1 : ℝ) = 0 := tendsto_nhds_unique tendsto_const_nhds h
+    norm_num at h01
+
+end
 
 open Filter Topology in
 /-- On a finite space, a family of finite measures converges in total variation to a finite

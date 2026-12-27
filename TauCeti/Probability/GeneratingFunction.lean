@@ -454,6 +454,29 @@ theorem hasFPowerSeriesOnBall_pgf (ν : Measure ℕ) [IsFiniteMeasure ν] :
   simpa using hasFPowerSeriesOnBall_pgf_of_integrable_exp_mul_natCast (ν := ν) (t := 0)
     (by simpa only [zero_mul, Real.exp_zero] using integrable_const (μ := ν) (1 : ℝ))
 
+/-- **Monotonicity of descending-factorial integrability.** Under a finite measure on `ℕ`, if the
+`K`-th descending factorial is integrable then every lower-order descending factorial (`k ≤ K`) is
+also integrable. -/
+theorem integrable_descFactorial_of_le {μ : Measure ℕ} [IsFiniteMeasure μ] {k K : ℕ}
+    (hk : k ≤ K) (hK : Integrable (fun x : ℕ => (x.descFactorial K : ℝ)) μ) :
+    Integrable (fun x : ℕ => (x.descFactorial k : ℝ)) μ := by
+  have hdom : Integrable (fun x : ℕ => (K : ℝ) ^ k + (x.descFactorial K : ℝ)) μ :=
+    (integrable_const _).add hK
+  refine hdom.mono' Measurable.of_discrete.aestronglyMeasurable (.of_forall fun x => ?_)
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]
+  rcases lt_or_ge x K with hlt | hge
+  · have hcast : (x.descFactorial k : ℝ) ≤ (K : ℝ) ^ k := by
+      exact_mod_cast (Nat.descFactorial_le_pow x k).trans (Nat.pow_le_pow_left hlt.le k)
+    linarith [show (0 : ℝ) ≤ (x.descFactorial K : ℝ) from Nat.cast_nonneg _]
+  · have hle : x.descFactorial k ≤ x.descFactorial K := by
+      calc
+        x.descFactorial k = 1 * x.descFactorial k := (Nat.one_mul _).symm
+        _ ≤ (x - k).descFactorial (K - k) * x.descFactorial k :=
+          Nat.mul_le_mul_right _ (Nat.descFactorial_pos.mpr (by omega))
+        _ = x.descFactorial K := Nat.descFactorial_mul_descFactorial hk
+    have hcast : (x.descFactorial k : ℝ) ≤ (x.descFactorial K : ℝ) := by exact_mod_cast hle
+    linarith [show (0 : ℝ) ≤ (K : ℝ) ^ k by positivity]
+
 /-- An integrable `n`th power of a natural-number-valued function makes its `n`th falling
 factorial integrable. -/
 theorem integrable_descFactorial_of_integrable_pow_natCast {ν : Measure ℕ} {n : ℕ}

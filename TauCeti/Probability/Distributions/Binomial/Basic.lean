@@ -14,6 +14,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -337,6 +338,39 @@ theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
   simpa only [Fintype.card_fin, Fin.sum_univ_eq_sum_range] using hlaw.map_eq
 
 /-! ### Mean and variance -/
+
+/-- Exact descending factorial moments of the binomial distribution:
+`∫ (x)_k dBin(n, p) = (n)_k p ^ k`. -/
+theorem integral_descFactorial_binomial (n k : ℕ) (p : unitInterval) :
+    ∫ x : ℕ, (x.descFactorial k : ℝ) ∂binomial n p =
+      (n.descFactorial k : ℝ) * (p : ℝ) ^ k := by
+  rw [integral_binomial]
+  rcases lt_or_ge n k with hlt | hle
+  · rw [Nat.descFactorial_eq_zero_iff_lt.mpr hlt, Nat.cast_zero, zero_mul]
+    exact Finset.sum_eq_zero fun x hx => by
+      rw [Nat.descFactorial_eq_zero_iff_lt.mpr (lt_of_le_of_lt (Finset.mem_Iic.mp hx) hlt),
+        Nat.cast_zero, smul_zero]
+  · rw [← Nat.range_succ_eq_Iic, show n + 1 = k + (n - k + 1) by omega, Finset.sum_range_add]
+    have hlow : ∑ x ∈ Finset.range k,
+        ((n.choose x : ℝ) * (p : ℝ) ^ x * (1 - (p : ℝ)) ^ (n - x)) •
+          (x.descFactorial k : ℝ) = 0 :=
+      Finset.sum_eq_zero fun x hx => by
+        rw [Nat.descFactorial_eq_zero_iff_lt.mpr (Finset.mem_range.mp hx), Nat.cast_zero, smul_zero]
+    rw [hlow, zero_add]
+    have hterm (j : ℕ) :
+        ((n.choose (k + j) : ℝ) * (p : ℝ) ^ (k + j) * (1 - (p : ℝ)) ^ (n - (k + j))) •
+            ((k + j).descFactorial k : ℝ) =
+          (n.descFactorial k : ℝ) * (p : ℝ) ^ k *
+            ((p : ℝ) ^ j * (1 - (p : ℝ)) ^ (n - k - j) * ((n - k).choose j : ℝ)) := by
+      have hnat : n.choose (k + j) * (k + j).descFactorial k =
+          n.descFactorial k * (n - k).choose j := by
+        rw [Nat.mul_comm, Nat.descFactorial_mul_choose (Nat.le_add_right k j),
+          Nat.add_sub_cancel_left]
+      have hcast : (n.choose (k + j) : ℝ) * ((k + j).descFactorial k : ℝ) =
+          (n.descFactorial k : ℝ) * ((n - k).choose j : ℝ) := by exact_mod_cast hnat
+      rw [smul_eq_mul, pow_add, show n - (k + j) = n - k - j by omega]
+      linear_combination (p : ℝ) ^ k * (p : ℝ) ^ j * (1 - (p : ℝ)) ^ (n - k - j) * hcast
+    simp_rw [hterm, ← Finset.mul_sum, ← add_pow, add_sub_cancel, one_pow, mul_one]
 
 /-- The mean of the binomial law on `ℕ`: `∫ k, k ∂Bin(n, p) = p n`. -/
 @[simp]
