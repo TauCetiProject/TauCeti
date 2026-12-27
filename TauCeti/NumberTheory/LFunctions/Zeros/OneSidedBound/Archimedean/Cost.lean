@@ -62,9 +62,26 @@ theorem liftRowCost_def (c : ℝ) (j : ℕ) :
       ((ThetaLift.liftDiagram k t j (if τ ∈ D.aPlaces then x * D.b else 0)
         (D.cutoffWeight τ) (r ^ 8)).rowLen i) := (rfl)
 
+-- At admissible scales the square-root length absorbs the absolute constant in
+-- the row calculation. In particular the excess is at most one copy of f a log b.
+private theorem linear_row_allowance_le : 78 * (2 : ℕ) ^ D.e ≤ x := by
+  have hx : 24336 ≤ x := by
+    have h : (24336 : ℝ) ≤ x := by
+      calc
+        _ ≤ (64 : ℝ) ^ 3 := by norm_num
+        _ ≤ log (D.b : ℝ) ^ 3 :=
+          pow_le_pow_left₀ (by norm_num) D.sixty_four_le_log_b _
+        _ ≤ log (D.b : ℝ) ^ 100 :=
+          pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
+        _ ≤ _ := D.log_b_pow_le
+    exact_mod_cast h
+  apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
+  rw [mul_pow]
+  nlinarith only [D.chainLength_sq_mem.2, Nat.mul_le_mul_right x hx]
+
 /-- At logarithmic scale `log(M/Ω)` from the auxiliary primes and host jet scale, the sum
 of the lift row costs is bounded by the reference cost of the long rows and direction rows,
-plus half the error unit `f * a * (log b)^3`. -/
+plus `f * a * log b`. The row budget alone suffices, without a bound on individual row lengths. -/
 theorem sum_liftRowCost_le :
     let m := (2 : ℕ) ^ D.e
     let k := (3 : ℕ) ^ D.e' + 1 - m
@@ -73,22 +90,28 @@ theorem sum_liftRowCost_le :
     let f := Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ
     ∑ j ∈ range m, D.liftRowCost c j ≤
       m * (D.aPlaces.card * jetSize c a + k * ∑ τ, jetSize c (D.cutoffWeight τ)) +
-        (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 := by
+        (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro m k c a f
   obtain ⟨hx₁, h₁b⟩ := D.x_le_x₁_and_x₁_le_b
   have hxb := hx₁.trans h₁b
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
   have hrow (j : ℕ) (hj : j < m) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) (i : ℕ) :=
     D.rowLen_liftDiagram_le_row_budget τ hj.le i
+  have hb : 4 ≤ D.b := by
+    have h := log_le_sub_one_of_pos (Nat.cast_pos.mpr D.b_pos : 0 < (D.b : ℝ))
+    exact_mod_cast (by linarith [D.sixty_four_le_log_b] : (4 : ℝ) ≤ D.b)
   simp only [liftRowCost_def, jetSize_def]
-  refine Finset.sum_row_size_sum_le D.aPlaces D.cutoffWeight _ _ D.chainLength_le_cutoff hx₁ hxb
-    ((by norm_num : (13 : ℝ) ≤ 64).trans D.sixty_four_le_log_b)
+  refine (Finset.sum_row_size_sum_le_log D.aPlaces D.cutoffWeight _ _ hx₁ hxb hb
     ((by positivity : 0 ≤ 20 * log (D.b : ℝ)).trans hc.1) hc.2
-    (fun j hj ↦ D.definiteRank_mul_halfGap_sq_le hj.le) ?_ ?_
-  · intro j hj τ i _
-    simpa only [mem_aPlaces, cutoffWeight_def] using (hrow j hj τ i).1.trans (hrow j hj τ i).2
+    (fun j hj ↦ D.definiteRank_mul_halfGap_sq_le hj.le) ?_).trans (add_le_add_right ?_ _)
   · intro j hj τ i _
     simpa only [mem_aPlaces, cutoffWeight_def] using (hrow j hj τ i).1
+  · have hm : 78 * (m : ℝ) ≤ x := by exact_mod_cast D.linear_row_allowance_le
+    calc
+      _ = 78 * (m : ℝ) * (f * (D.b : ℝ) * log (D.b : ℝ)) := by ring
+      _ ≤ x * (f * (D.b : ℝ) * log (D.b : ℝ)) :=
+        mul_le_mul_of_nonneg_right hm (by positivity)
+      _ = _ := by rw [show a = x * D.b from rfl, Nat.cast_mul]; ring
 
 /-- On admissible data the host root discriminant is at most `b`; this bounds the
 archimedean part of the jet scale. -/
@@ -149,7 +172,7 @@ private theorem log_longOrder_le : log ((x * D.b : ℕ) : ℝ) ≤ 2 * log (D.b 
 
 /-- Subtracting the level contribution from the total row cost leaves at most the main
 amount minus the weighted total remainder plus the doubled log-weighted prime gains and
-the explicit row error. The gain sum needs only nonsplit primes below `x₁`. -/
+the error `33 f a log b`. The gain sum needs only nonsplit primes below `x₁`. -/
 theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     let s := 22 * D.e
     let m := (2 : ℕ) ^ D.e
@@ -164,8 +187,8 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     (∑ j ∈ range m, D.liftRowCost c j) - D.aPlaces.card * (a : ℝ) * log (D.N : ℝ) ≤
       main - m * P.totalRemainder s D.bPlaces a a x D.x₁ +
         2 * (∑ p ∈ (Nat.primesLE a).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1),
-          gain p * log p) + (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 +
-        32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
+          gain p * log p) +
+        33 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro s m k a f c κ main gain
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =
       ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - D.mainPrimeSum) := by
