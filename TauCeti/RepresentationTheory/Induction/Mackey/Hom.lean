@@ -15,13 +15,18 @@ public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 The representation-level Mackey decomposition and the two induction–restriction adjunctions
 identify the intertwining space between two induced representations with a product of
 intertwining spaces over the double-coset intersections. This holds over a commutative ring,
-without semisimplicity or a restriction on the characteristic. For finite-dimensional
-representations over a field it gives an equality of natural-number dimensions, rather than
-an equality of their casts into the field.
+without semisimplicity or a restriction on the characteristic.
+
+For `Rep`, only the target subgroup `K` needs finite index in `G`: `H \ G / K` is a quotient
+of the finite set `G ⧸ K`, and `H ∩ sKs⁻¹` has finite index in `H` as the stabilizer of `sK`.
+Thus the direct sum has finitely many summands and induction agrees with coinduction in each.
+For `FDRep` over a field, both subgroups have finite index so both inductions are
+finite-dimensional. This gives an equality of natural-number dimensions, rather than an
+equality of their casts into the field.
 
 The direction of Hom matters: `Hom(Ind A, Ind B)` corresponds to `Hom(Res A, Res ({}^s B))`
-over `H ∩ sKs⁻¹`. In modular characteristic reversing both Hom spaces requires additional
-hypotheses, whereas the equivalence here does not.
+over `H ∩ sKs⁻¹`. In modular characteristic `Hom(X, Y)` and `Hom(Y, X)` can have different
+dimensions.
 
 ## References
 
@@ -38,10 +43,10 @@ namespace Rep
 
 universe u
 
-variable {k G : Type u} [CommRing k] [Group G] [Finite G] {H K : Subgroup G}
+variable {k G : Type u} [CommRing k] [Group G] {H K : Subgroup G} [K.FiniteIndex]
 
-/-- The intertwining space between induced representations decomposes over double cosets,
-without any semisimplicity assumption. -/
+/-- The intertwining space from a representation induced from any subgroup `H` to one
+induced from a finite-index subgroup `K` decomposes over double cosets. -/
 noncomputable def indHomMackeyLinearEquiv (A : Rep.{u} k H) (B : Rep.{u} k K) :
     (ind H.subtype A ⟶ ind K.subtype B) ≃ₗ[k]
       (∀ D : DoubleCoset.Quotient (H : Set G) (K : Set G),
@@ -91,9 +96,10 @@ namespace FDRep
 
 universe u
 
-variable {k G : Type u} [Field k] [Group G] [Finite G] {H K : Subgroup G}
+variable {k G : Type u} [Field k] [Group G] {H K : Subgroup G} [H.FiniteIndex] [K.FiniteIndex]
 
-/-- The finite-dimensional Mackey decomposition of intertwining spaces, over every field. -/
+/-- The Mackey decomposition of intertwining spaces for finite-dimensional representations
+of finite-index subgroups, over every field. -/
 noncomputable def indHomMackeyLinearEquiv (A : FDRep k H) (B : FDRep k K) :
     (indFDRep A ⟶ indFDRep B) ≃ₗ[k]
       (∀ D : DoubleCoset.Quotient (H : Set G) (K : Set G),

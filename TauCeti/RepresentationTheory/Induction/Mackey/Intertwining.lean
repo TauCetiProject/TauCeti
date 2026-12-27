@@ -23,16 +23,18 @@ Frobenius reciprocity once more, inside `H`, to each summand gives
 `⟨Ind_H^G f, Ind_K^G h⟩_G = ∑_{HsK} ⟨{}^s h, f⟩_{H ⊓ sKs⁻¹}`,
 
 where `{}^s h` is the conjugate `y ↦ h (s⁻¹ y s)` of `h` on the Mackey subgroup and `f` is
-restricted to that same subgroup. The corresponding decomposition of intertwining spaces gives
-the **intertwining-number formula**, over every field,
+restricted to that same subgroup.
+
+For finite-index subgroups `H` and `K` of an arbitrary group `G`, the decomposition of
+intertwining spaces gives the **intertwining-number formula**, over every field,
 
 `dim Hom_G(Ind_H^G A, Ind_K^G B) = ∑_{HsK} dim Hom_{H ⊓ sKs⁻¹}(Res A, {}^s B)`,
 
 the quantitative core of the Mackey irreducibility criterion.
 
-Taking `K = H` and `h = f`, the double coset of `1` is the class of every element of `H`, its
-Mackey subgroup is all of `H`, and its term is the self-pairing `⟨f, f⟩_H`.  Splitting that term
-off is `TauCeti.characterPairing_ind_ind_mackey_erase`, and
+When `K = H`, the double coset of `1` is the class of every element of `H` and its Mackey
+subgroup is all of `H`. In the class function formula with `h = f`, its term is the self-pairing
+`⟨f, f⟩_H`. Splitting that term off is `TauCeti.characterPairing_ind_ind_mackey_erase`, and
 `TauCeti.finrank_hom_indFDRep_mackey_erase` is the same split for dimensions, where the term
 becomes `dim End_H A`: this is the shape in which the Mackey irreducibility criterion reads the
 formula.
@@ -248,7 +250,8 @@ open scoped Classical in
 
 Applied with `K = H` and `B = A`, the identity double coset contributes `dim End_H A`, and the
 formula is the quantitative core of the Mackey irreducibility criterion. -/
-theorem finrank_hom_indFDRep_mackey [Finite G] (A : FDRep k H) (B : FDRep k K) :
+theorem finrank_hom_indFDRep_mackey [H.FiniteIndex] [K.FiniteIndex]
+    (A : FDRep k H) (B : FDRep k K) :
     Module.finrank k (indFDRep A ⟶ indFDRep B) =
       letI := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (K : Set G))
       ∑ D : DoubleCoset.Quotient (H : Set G) (K : Set G),
@@ -317,7 +320,7 @@ and with the identity double coset split off:
 
 All the summands are natural numbers, so `Ind_H^G A` has a one-dimensional endomorphism algebra
 exactly when `A` does and every non-identity double coset contributes nothing. -/
-theorem finrank_hom_indFDRep_mackey_erase [Finite G] (A : FDRep k H) :
+theorem finrank_hom_indFDRep_mackey_erase [H.FiniteIndex] (A : FDRep k H) :
     Module.finrank k (indFDRep A ⟶ indFDRep A) =
       Module.finrank k (A ⟶ A) +
         letI := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (H : Set G))

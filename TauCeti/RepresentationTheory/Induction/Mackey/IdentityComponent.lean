@@ -16,8 +16,8 @@ import TauCeti.RepresentationTheory.FiniteIndex
 
 The representative chosen for the identity double coset need not be `1`. It lies in `H`, so
 its Mackey subgroup is all of `H`, and the conjugation twist is removed by the action of that
-representative on the target. This identifies the actual identity component of
-`Rep.indHomMackeyLinearEquiv` with `Hom_H(A, B)` over any commutative ring.
+representative on the target. For `H` of finite index in `G`, this identifies the actual
+identity component of `Rep.indHomMackeyLinearEquiv` with `Hom_H(A, B)` over any commutative ring.
 
 Under this identification induction of a morphism has identity component the original morphism.
 In particular the same holds for the native finite-dimensional induced-endomorphism map over
@@ -93,9 +93,9 @@ theorem mackeyHomSelfLinearEquiv_symm_apply (hs : s ∈ H) (A B : Rep.{u} k H)
   exact (inv_self_apply B.ρ ⟨s, hs⟩ _).symm.trans
     (congrArg (B.ρ (⟨s, hs⟩ : H)⁻¹) h.symm)
 
-section Finite
+section FiniteIndex
 
-variable [Finite G]
+variable [H.FiniteIndex]
 
 /-- On an induced morphism, the raw identity component includes precisely the inverse action
 of the chosen representative. -/
@@ -104,7 +104,6 @@ theorem indHomMackeyLinearEquiv_indMap_apply (A B : Rep.{u} k H) (f : A ⟶ B)
     (indHomMackeyLinearEquiv A B (indMap H.subtype f) D).hom a =
       B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a) := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (H : Set G))
   rw [indHomMackeyLinearEquiv_apply]
   rw [resCoindHomEquiv_symm_hom_apply, hom_comp,
     IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply,
@@ -157,7 +156,7 @@ theorem indHomMackeyIdentityComponent_indMap (A B : Rep.{u} k H) (f : A ⟶ B) :
     indHomMackeyIdentityComponent A B (indMap H.subtype f) = f :=
   mackeyHomSelfLinearEquiv_indMap A B f _ _
 
-end Finite
+end FiniteIndex
 
 end Rep
 
@@ -209,7 +208,7 @@ theorem mackeyHomSelfLinearEquiv_symm_apply (hs : s ∈ H) (A B : FDRep k H)
 
 end
 
-variable [Field k] [Finite G]
+variable [Field k] [H.FiniteIndex]
 
 /-- The identity double-coset projection of the actual finite-dimensional Mackey Hom
 isomorphism, with its component identified with `Hom_H(A, B)`. -/

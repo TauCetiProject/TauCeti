@@ -15,7 +15,8 @@ and covariantly natural in `B`. Thus pre- and postcomposition by induced morphis
 pre- and postcomposition by the restricted morphisms in every intersection-subgroup Hom space.
 These identities allow the decomposition to be used functorially, not just to count dimensions.
 
-The representation-level statements work over commutative rings, without semisimplicity.
+For `Rep` over a commutative ring only the target subgroup needs finite index. For `FDRep`
+over a field both subgroups have finite index. Neither statement requires semisimplicity.
 
 ## References
 
@@ -30,7 +31,7 @@ namespace Rep
 
 universe u
 
-variable {k G : Type u} [CommRing k] [Group G] [Finite G] {H K : Subgroup G}
+variable {k G : Type u} [CommRing k] [Group G] {H K : Subgroup G} [K.FiniteIndex]
 
 -- The naturality lemmas are used with `rw`: the existing simp lemmas for evaluating
 -- the Hom equivalences expand their left-hand sides, so they are not simp normal forms.
@@ -44,7 +45,6 @@ theorem indHomMackeyLinearEquiv_naturality_left {A A' : Rep.{u} k H} (B : Rep.{u
       (resFunctor ((mackeySubgroup D.out K H).subgroupOf H).subtype).map f ≫
         indHomMackeyLinearEquiv A B φ D := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (K : Set G))
   have hi : indResHomEquiv H.subtype A' (ind K.subtype B)
       (indMap H.subtype f ≫ φ) =
       f ≫ indResHomEquiv H.subtype A (ind K.subtype B) φ :=
@@ -68,7 +68,6 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
     indHomMackeyLinearEquiv A B' (φ ≫ indMap K.subtype g) D =
       indHomMackeyLinearEquiv A B φ D ≫ (resFunctor (mackeyToH D.out K H)).map g := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (K : Set G))
   have hi : indResHomEquiv H.subtype A (ind K.subtype B')
       (φ ≫ indMap K.subtype g) =
       indResHomEquiv H.subtype A (ind K.subtype B) φ ≫
@@ -111,7 +110,7 @@ namespace FDRep
 
 universe u
 
-variable {k G : Type u} [Field k] [Group G] [Finite G] {H K : Subgroup G}
+variable {k G : Type u} [Field k] [Group G] {H K : Subgroup G} [H.FiniteIndex] [K.FiniteIndex]
 
 /-- The finite-dimensional Mackey Hom decomposition is contravariantly natural in its
 source, over every field. -/
