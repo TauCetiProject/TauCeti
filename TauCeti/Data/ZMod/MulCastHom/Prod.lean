@@ -23,6 +23,7 @@ out of them in `TauCeti.zmodProdMonoidHomEquiv`.
 ## Main results
 
 * `TauCeti.zmodProdMulCastHom_injective`: multiplication by `k ≠ 0` is injective.
+* `TauCeti.zmodProdMulCastHom_ofAdd_intCast`: on classes of integers it is the `k`-th multiple.
 * `TauCeti.zmodProdMulCastHom_comp_zmodProdMulCastHom`: two successive multiplications compose to
   one.
 * `TauCeti.mem_range_zmodProdMulCastHom_iff`: for `m ≠ 0`, the image is the `m`-torsion.
@@ -46,6 +47,23 @@ theorem zmodProdMulCastHom_ofAdd (x y : ZMod m) :
     zmodProdMulCastHom k h (.ofAdd (x, y)) =
       .ofAdd (ZMod.mulCastHom k h x, ZMod.mulCastHom k h y) :=
   (rfl)
+
+/-- On the classes of integers `a` and `b`, multiplication by `k` is the `k`-th multiple of the
+classes modulo `n`. -/
+theorem zmodProdMulCastHom_ofAdd_intCast (a b : ℤ) :
+    zmodProdMulCastHom k h (.ofAdd ((a : ZMod m), (b : ZMod m))) =
+      .ofAdd ((a : ZMod n), (b : ZMod n)) ^ k := by
+  simp [← ofAdd_nsmul, mul_comm]
+
+/-- Multiplication by `k` sends `(1, 0)` to the `k`-th multiple of `(1, 0)`. -/
+theorem zmodProdMulCastHom_ofAdd_one_zero :
+    zmodProdMulCastHom k h (.ofAdd (1, 0)) = .ofAdd (1, 0) ^ k := by
+  exact_mod_cast zmodProdMulCastHom_ofAdd_intCast h 1 0
+
+/-- Multiplication by `k` sends `(0, 1)` to the `k`-th multiple of `(0, 1)`. -/
+theorem zmodProdMulCastHom_ofAdd_zero_one :
+    zmodProdMulCastHom k h (.ofAdd (0, 1)) = .ofAdd (0, 1) ^ k := by
+  exact_mod_cast zmodProdMulCastHom_ofAdd_intCast h 0 1
 
 /-- Multiplication by `k ≠ 0` embeds `(ℤ/mℤ)²` into `(ℤ/nℤ)²`. -/
 theorem zmodProdMulCastHom_injective (hk : k ≠ 0) :

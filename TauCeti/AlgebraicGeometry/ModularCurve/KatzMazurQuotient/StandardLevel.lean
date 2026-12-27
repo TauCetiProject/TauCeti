@@ -51,10 +51,6 @@ constructed from the action of the subgroup `H`, compatibly with the projections
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveMul`: the morphism `[Γ(N)] ⟶ [Γ(d)]`,
-  `(P, Q) ↦ (kP, kQ)`, for `N = d * k`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGammaOne`: the morphism
-  `(P, Q) ↦ Q` to Drinfeld `[Γ₁(N)]`-structures, where `N` is invertible.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsFppfQuotient.gammaNaiveQuotientIso`: a quotient of
   `[Γ(N)]` by `H` is isomorphic to `[Γ(N)]/H`.
 
@@ -227,69 +223,24 @@ end NaiveLevelMap
 
 /-! ### `[Γ(d)]` as a quotient of `[Γ(N)]` -/
 
-section Mul
-
-variable {d k : ℕ}
-
-variable (B) in
-/-- **Lowering the full level.** For `N = d * k` with `k ≠ 0`, the morphism `[Γ(N)] ⟶ [Γ(d)]` of
-naive moduli problems which sends a basis `(P, Q)` of the `N`-torsion to the basis `(kP, kQ)` of the
-`d`-torsion. In terms of homomorphisms it is restriction along the multiplication by `k`,
-`(ℤ/dℤ)² →* (ℤ/Nℤ)²`. -/
-noncomputable def gammaNaiveMul (h : d * k = N) (hk : k ≠ 0) : gammaNaive B N ⟶ gammaNaive B d :=
-  naiveLevelMap B (zmodProdMulCastHom k h) (zmodProdMulCastHom_injective h hk)
-
-/-- The structure `(kP, kQ)` is `(P, Q)` composed with multiplication by `k`. -/
-@[simp]
-theorem naiveLevelEquiv_gammaNaiveMul_app (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
-    (α : (gammaNaive B N).obj (op X)) :
-    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val =
-      (naiveLevelEquiv X α).val.comp (zmodProdMulCastHom k h) :=
-  naiveLevelEquiv_naiveLevelMap_app _ _ X α
-
-/-- Multiplication by `1` does not change a naive `[Γ(N)]`-structure. -/
-@[simp]
-theorem gammaNaiveMul_one : gammaNaiveMul B (mul_one N) one_ne_zero = 𝟙 (gammaNaive B N) :=
-  naiveLevel_hom_ext fun X α ↦ by simp
-
-/-- Lowering the full level in two steps, by `k` and then by `k'`, is lowering it by `k' * k`. -/
-@[reassoc]
-theorem gammaNaiveMul_comp_gammaNaiveMul {d' k' : ℕ} (h : d * k = N) (hk : k ≠ 0)
-    (h' : d' * k' = d) (hk' : k' ≠ 0) (h'' : d' * (k' * k) = N) :
-    gammaNaiveMul B h hk ≫ gammaNaiveMul B h' hk' =
-      gammaNaiveMul B h'' (mul_ne_zero hk' hk) :=
-  naiveLevel_hom_ext fun X α ↦ by
-    simp [MonoidHom.comp_assoc, zmodProdMulCastHom_comp_zmodProdMulCastHom h' h h'']
-
-/-- **Lowering the full level is equivariant**: a matrix over `ℤ/Nℤ` acts on `(kP, kQ)` through its
-reduction modulo `d`. -/
-@[reassoc (attr := simp)]
-theorem gammaNaiveAction_hom_comp_gammaNaiveMul (h : d * k = N) (hk : k ≠ 0)
-    (g : GL (Fin 2) (ZMod N)) :
-    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveMul B h hk =
-      gammaNaiveMul B h hk ≫ (gammaNaiveAction B d (.op
-        (Matrix.GeneralLinearGroup.map (ZMod.castHom (Dvd.intro k h) (ZMod d)) g))).asIso.hom :=
-  naiveLevel_hom_ext fun X α ↦ by
-    simp [-MulEquiv.toMonoidHom_eq_coe, MonoidHom.comp_assoc,
-      zmodProdMulAutEquiv_comp_zmodProdMulCastHom]
-
 /-- **`[Γ(d)]` is the quotient of `[Γ(N)]` by the matrices congruent to `1` modulo `d`**
 (Katz–Mazur, 7.4.2), for `N = d * k` invertible on `B`, through `(P, Q) ↦ (kP, kQ)`. -/
-theorem isFppfQuotient_gammaNaiveMul (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (h : d * k = N)
-    (hk : k ≠ 0) :
+theorem isFppfQuotient_gammaNaiveMul (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {d k : ℕ}
+    (h : d * k = N) (hk : k ≠ 0) :
     IsFppfQuotient ((gammaNaiveAction B N).comp (Matrix.GeneralLinearGroup.map (n := Fin 2)
       (ZMod.castHom (Dvd.intro k h) (ZMod d))).ker.op.subtype) (gammaNaiveMul B h hk) := by
   rcases isEmpty_base_or_neZero hN with _ | _
   · exact .of_unique
   have : NeZero d := ⟨left_ne_zero_of_mul (h ▸ NeZero.ne N)⟩
+  have hmap : gammaNaiveMul B h hk = naiveLevelMap B _ (zmodProdMulCastHom_injective h hk) :=
+    naiveLevel_hom_ext fun X α ↦ by simp
+  rw [hmap]
   refine isFppfQuotient_naiveLevelMap _ hN gammaNaiveRelRepData (fun g ↦ ?_)
     fun χ ↦ exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq h
   rw [zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff h hk, MonoidHom.mem_ker,
     Matrix.GeneralLinearGroup.map_adjugateTranspose, map_eq_one_iff _
       (Function.LeftInverse.injective
         (adjugateTranspose_adjugateTranspose (Fintype.card_fin 2)))]
-
-end Mul
 
 /-! ### `[Γ₁(N)]` as a quotient of `[Γ(N)]` -/
 
@@ -318,41 +269,13 @@ theorem isFppfQuotient_gammaNaiveToGammaOneNaive (hN : ∀ b : B, (N : B.residue
 
 variable [NeZero N] (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
 
-variable (B N) in
-/-- **The point projection `[Γ(N)] ⟶ [Γ₁(N)]`** to Drinfeld structures, where `N` is invertible: it
-sends a basis `(P, Q)` of the `N`-torsion to the point `Q`, which has exact order `N`. -/
-noncomputable def gammaNaiveToGammaOne : gammaNaive B N ⟶ gammaOne B N :=
-  gammaNaiveToGammaOneNaive B N ≫ inv (gammaOneToGammaOneNaive B N hN)
-
-/-- The Drinfeld point of exact order `N` of a basis `(P, Q)` is `Q`. -/
-@[simp]
-theorem gammaOneEquiv_gammaNaiveToGammaOne_app (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
-    (gammaOneEquiv X ((gammaNaiveToGammaOne B N hN).app (op X) α)).val =
-      (naiveLevelEquiv X α).val (.ofAdd (0, 1)) := by
-  rw [gammaNaiveToGammaOne, NatTrans.comp_app, comp_apply, NatIso.isIso_inv_app,
-    gammaOneEquiv_inv_gammaOneToGammaOneNaive_app,
-    naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply, toAdd_ofAdd]
-
-/-- **An upper triangular matrix acts on `Q` by its first diagonal entry.** For
-`g = !![a, b; 0, d]`, the second vector of the basis `(P, Q)ᵀ · g` is `aQ`, so on `[Γ₁(N)]` the
-matrix `g` induces the diamond operator of `a`. -/
-@[reassoc (attr := simp)]
-theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (g : GL2Borel (ZMod N)) :
-    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveToGammaOne B N hN =
-      gammaNaiveToGammaOne B N hN ≫ gammaOneDiamondHom (GL2Borel.diag g).1 := by
-  refine gammaOne_hom_ext fun X α ↦ ?_
-  have hg := GL2Borel.mem_iff.mp g.property
-  have h : (.ofAdd (0, g.val 0 0) : Multiplicative (ZMod N × ZMod N)) =
-      .ofAdd (0, 1) ^ ((g.val 0 0).cast : ℤ) := by
-    simp [← ofAdd_zsmul]
-  simp [Matrix.adjugate_fin_two, hg, h]
-
 /-- **`[Γ₁(N)]` is the quotient of `[Γ(N)]` by the matrices `!![1, b; 0, d]`** (Katz–Mazur, 7.4.2),
 for Drinfeld `[Γ₁(N)]`-structures and `N` invertible on `B`, through `(P, Q) ↦ Q`. -/
 theorem isFppfQuotient_gammaNaiveToGammaOne :
     IsFppfQuotient ((gammaNaiveAction B N).comp (GL2Gamma1 (ZMod N)).op.subtype)
-      (gammaNaiveToGammaOne B N hN) :=
-  (isFppfQuotient_gammaNaiveToGammaOneNaive hN).comp_of_isIso _
+      (gammaNaiveToGammaOne B N hN) := by
+  rw [(IsIso.eq_comp_inv _).mpr (gammaNaiveToGammaOne_comp_gammaOneToGammaOneNaive (hN := hN))]
+  exact (isFppfQuotient_gammaNaiveToGammaOneNaive hN).comp_of_isIso _
 
 /-! ### `[Γ₀(N)]` as a quotient of `[Γ(N)]` -/
 
@@ -367,9 +290,10 @@ theorem isFppfQuotient_comp_gammaOneToGammaZero :
   · rw [MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion]
     exact isFppfQuotient_gammaNaiveToGammaOne hN
   · exact ⟨(GL2Borel.diag ⟨g.val.unop, g.property⟩).1, by
-      simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne hN ⟨g.val.unop, g.property⟩⟩
+      simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (hN := hN)
+        ⟨g.val.unop, g.property⟩⟩
   · refine ⟨⟨.op (GL2Borel.mk a 1 0), GL2Borel.mk_mem a 1 0⟩, ?_⟩
-    simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne hN
+    simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (hN := hN)
       ⟨GL2Borel.mk a 1 0, GL2Borel.mk_mem a 1 0⟩
 
 end GammaOne

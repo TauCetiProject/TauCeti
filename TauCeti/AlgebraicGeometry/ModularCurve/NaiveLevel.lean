@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.HomLevel
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.Data.ZMod.MonoidHomEquiv
+public import TauCeti.Data.ZMod.MulCastHom.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.Algebra.Algebra.NatCast
@@ -125,6 +126,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   the naive moduli problem `[Γ(N)]`, `F · g = adj(g) F` on column frames `F = (P, Q)ᵀ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGammaOneNaive`: the point projection
   `[Γ(N)] ⟶ [Γ₁(N)]`, keeping the second point `Q`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveMul`: the morphism `[Γ(N)] ⟶ [Γ(d)]`,
+  `(P, Q) ↦ (kP, kQ)`, for `N = d * k`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneNaive B N` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaive B N`: the naive moduli problems `[Γ₁(N)]`
   and `[Γ(N)]`.
@@ -156,6 +159,10 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   structure `(P, Q)ᵀ · g` sends `(x, y)` to `(dx - cy) P + (ay - bx) Q` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`
   and its `snd` analogue: `(P, Q)ᵀ · g = (dP - bQ, -cP + aQ)ᵀ`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveMul_app_fst_torsionι` and its
+  `snd` analogue: `gammaNaiveMul` sends `(P, Q)` to `(kP, kQ)`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveMul`: `gammaNaiveMul`
+  is equivariant for the reduction of matrices modulo `d`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_naiveLevel`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaNaive` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaOneNaive`: naive `A`-structures are rigid
@@ -473,6 +480,68 @@ theorem gammaNaiveToGammaOneNaive_app_naiveLevelRestrictIso_inv_app {B' : Scheme
         ((gammaNaiveToGammaOneNaive B' N).app (op X) α) :=
   naiveLevelMap_app_naiveLevelRestrictIso_inv_app _ _ q X α
 
+/-! ### Lowering the level of naive `[Γ(N)]`-structures -/
+
+section Mul
+
+variable {B N} {d k : ℕ}
+
+variable (B) in
+/-- **Lowering the full level.** For `N = d * k` with `k ≠ 0`, the morphism `[Γ(N)] ⟶ [Γ(d)]` of
+naive moduli problems which sends a basis `(P, Q)` of the `N`-torsion to the basis `(kP, kQ)` of the
+`d`-torsion. In terms of homomorphisms it is restriction along the multiplication by `k`,
+`(ℤ/dℤ)² →* (ℤ/Nℤ)²`. -/
+noncomputable def gammaNaiveMul (h : d * k = N) (hk : k ≠ 0) : gammaNaive B N ⟶ gammaNaive B d :=
+  naiveLevelMap B (zmodProdMulCastHom k h) (zmodProdMulCastHom_injective h hk)
+
+/-- The structure `(kP, kQ)` is `(P, Q)` composed with multiplication by `k`. -/
+@[simp]
+theorem naiveLevelEquiv_gammaNaiveMul_app (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) :
+    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val =
+      (naiveLevelEquiv X α).val.comp (zmodProdMulCastHom k h) :=
+  naiveLevelEquiv_naiveLevelMap_app _ _ X α
+
+/-- The structure `(kP, kQ)` sends `(1, 0)` to `kP`. -/
+theorem naiveLevelEquiv_gammaNaiveMul_app_one_zero (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) :
+    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val (.ofAdd (1, 0)) =
+      (naiveLevelEquiv X α).val (.ofAdd (1, 0)) ^ k := by
+  rw [naiveLevelEquiv_gammaNaiveMul_app, MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd_one_zero,
+    map_pow]
+
+/-- The structure `(kP, kQ)` sends `(0, 1)` to `kQ`. -/
+theorem naiveLevelEquiv_gammaNaiveMul_app_zero_one (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) :
+    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val (.ofAdd (0, 1)) =
+      (naiveLevelEquiv X α).val (.ofAdd (0, 1)) ^ k := by
+  rw [naiveLevelEquiv_gammaNaiveMul_app, MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd_zero_one,
+    map_pow]
+
+/-- Multiplication by `1` does not change a naive `[Γ(N)]`-structure. -/
+@[simp]
+theorem gammaNaiveMul_one : gammaNaiveMul B (mul_one N) one_ne_zero = 𝟙 (gammaNaive B N) :=
+  naiveLevel_hom_ext fun X α ↦ by simp
+
+/-- Lowering the full level in two steps, by `k` and then by `k'`, is lowering it by `k' * k`. -/
+@[reassoc]
+theorem gammaNaiveMul_comp_gammaNaiveMul {d' k' : ℕ} (h : d * k = N) (hk : k ≠ 0)
+    (h' : d' * k' = d) (hk' : k' ≠ 0) (h'' : d' * (k' * k) = N) :
+    gammaNaiveMul B h hk ≫ gammaNaiveMul B h' hk' =
+      gammaNaiveMul B h'' (mul_ne_zero hk' hk) :=
+  naiveLevel_hom_ext fun X α ↦ by
+    simp [MonoidHom.comp_assoc, zmodProdMulCastHom_comp_zmodProdMulCastHom h' h h'']
+
+/-- Lowering the full level commutes with the comparison `naiveLevelRestrictIso`. -/
+theorem gammaNaiveMul_app_naiveLevelRestrictIso_inv_app {B' : Scheme.{u}} (q : B' ⟶ B)
+    (h : d * k = N) (hk : k ≠ 0) (X : EllObj B') (α : (gammaNaive B' N).obj (op X)) :
+    (gammaNaiveMul B h hk).app (op ((EllObj.map q).obj X))
+        ((naiveLevelRestrictIso q).inv.app (op X) α) =
+      (naiveLevelRestrictIso q).inv.app (op X) ((gammaNaiveMul B' h hk).app (op X) α) :=
+  naiveLevelMap_app_naiveLevelRestrictIso_inv_app _ _ q X α
+
+end Mul
+
 /-! ### Naive level structures as points of `E[N]` -/
 
 section Points
@@ -581,6 +650,22 @@ theorem gammaNaiveEquiv_map_snd_torsionι {X Y : EllObj B} (φ : X ⟶ Y)
         ((gammaNaiveEquiv Y α).val.2 ≫ Y.curve.torsionι N) := by
   simp
 
+/-- The first `S`-point of `E[d]` of the naive `[Γ(d)]`-structure `(kP, kQ)` is `kP`. -/
+theorem gammaNaiveEquiv_gammaNaiveMul_app_fst_torsionι {d k : ℕ} [NeZero d] (h : d * k = N)
+    (hk : k ≠ 0) (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
+    (gammaNaiveEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val.1 ≫ X.curve.torsionι d =
+      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ k := by
+  rw [gammaNaiveEquiv_apply_fst_torsionι, gammaNaiveEquiv_apply_fst_torsionι,
+    naiveLevelEquiv_gammaNaiveMul_app_one_zero]
+
+/-- The second `S`-point of `E[d]` of the naive `[Γ(d)]`-structure `(kP, kQ)` is `kQ`. -/
+theorem gammaNaiveEquiv_gammaNaiveMul_app_snd_torsionι {d k : ℕ} [NeZero d] (h : d * k = N)
+    (hk : k ≠ 0) (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
+    (gammaNaiveEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val.2 ≫ X.curve.torsionι d =
+      ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ k := by
+  rw [gammaNaiveEquiv_apply_snd_torsionι, gammaNaiveEquiv_apply_snd_torsionι,
+    naiveLevelEquiv_gammaNaiveMul_app_zero_one]
+
 end Points
 
 /-! ### The action of `GL₂(ℤ/Nℤ)` on naive `[Γ(N)]`-structures -/
@@ -678,6 +763,18 @@ theorem gammaNaiveToGammaOneNaive_app_gammaNaiveAction_hom_app_eq_iff {X : EllOb
     exact ⟨ha, neg_eq_zero.mp hc⟩
   · refine (naiveLevelEquiv X).injective (Subtype.ext (MonoidHom.ext fun z ↦ ?_))
     simp [Matrix.adjugate_fin_two, h₀₀, h₁₀]
+
+/-- **Lowering the full level is equivariant**: a matrix over `ℤ/Nℤ` acts on `(kP, kQ)` through its
+reduction modulo `d`. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveAction_hom_comp_gammaNaiveMul {d k : ℕ} (h : d * k = N)
+    (hk : k ≠ 0) (g : GL (Fin 2) (ZMod N)) :
+    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveMul B h hk =
+      gammaNaiveMul B h hk ≫ (gammaNaiveAction B d (.op
+        (Matrix.GeneralLinearGroup.map (ZMod.castHom (Dvd.intro k h) (ZMod d)) g))).asIso.hom :=
+  naiveLevel_hom_ext fun X α ↦ by
+    simp [-MulEquiv.toMonoidHom_eq_coe, MonoidHom.comp_assoc,
+      zmodProdMulAutEquiv_comp_zmodProdMulCastHom]
 
 variable [NeZero N]
 
