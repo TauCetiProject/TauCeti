@@ -39,12 +39,12 @@ over `ℂ` to products and sends the diagonal of `X` over `S` to that of `X^an` 
   limits.
 * `TauCeti.complexSchemeAnalytification.isPullback_map`: analytification sends cartesian squares to
   cartesian squares.
-* `TauCeti.complexSchemeAnalytification.map_diagonal_comp_pullbackComparison`: analytification sends
-  diagonals to diagonals.
 
 The isomorphism of `(X ×_S Y)^an` with the fibre product of `X^an` and `Y^an` over `S^an` is
 Mathlib's `CategoryTheory.Limits.PreservesPullback.iso` for the functor
-`complexSchemeAnalytification`.
+`complexSchemeAnalytification`. That it identifies the analytification of the diagonal of `X` over
+`S` with the diagonal of `X^an` over `S^an` is the case of this functor in
+`CategoryTheory.Limits.map_diagonal_comp_pullbackComparison`, which holds for every functor.
 
 ## References
 
@@ -119,15 +119,6 @@ product in complex analytic spaces. -/
 instance hasPullback_map :
     HasPullback (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) :=
   (isPullback_map (.of_hasPullback f g)).hasPullback
-
-/-- The analytification of the diagonal of `X` over `S` is the diagonal of `X^an` over `S^an`, under
-the isomorphism `PreservesPullback.iso` of `(X ×_S X)^an` with `X^an ×_{S^an} X^an`. -/
-@[reassoc (attr := simp)]
-theorem map_diagonal_comp_pullbackComparison :
-    complexSchemeAnalytification.map (pullback.diagonal f) ≫
-        pullbackComparison complexSchemeAnalytification f f =
-      pullback.diagonal (complexSchemeAnalytification.map f) := by
-  ext1 <;> simp [← Functor.map_comp]
 
 end complexSchemeAnalytification
 
