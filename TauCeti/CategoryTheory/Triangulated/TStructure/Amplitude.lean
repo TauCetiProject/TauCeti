@@ -7,12 +7,11 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
-public import Mathlib.CategoryTheory.Triangulated.Functor
 
 /-!
 # Upper bounds for triangulated functors on bounded objects
 
-In `Functor.isLE_obj_of_bounded_of_heart`, a triangulated functor sending the source heart
+In `Functor.isLE_obj_of_heart_of_bounded`, a triangulated functor sending the source heart
 into degrees at most `N` sends every bounded object in degrees at most `b` into degrees at
 most `b + N`. This is the upper bound used in the proof of Scholze's Proposition 17.6
 in *Étale cohomology of diamonds*.
@@ -30,9 +29,12 @@ variable {C D : Type*} [Category* C] [Category* D]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
   [Pretriangulated C] [Pretriangulated D]
 
-/-- A uniform upper bound on the image of the heart gives the same offset for every
-object with a lower bound. Induct on the upper bound, removing the top degree by truncation. -/
-theorem isLE_obj_of_bounded_of_heart (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
+/-- If the triangulated functor `F` sends the heart of `t` into degrees at most `N` for `s`
+and `X` lies in degrees `[a, b]` for `t`, then `F.obj X` lies in degrees at most `b + N` for `s`.
+
+The proof adapts the induction in `TStructure.le_le_le_of_heart_le` in `Bounded.lean`.
+Here the induction removes the top degree instead of the bottom degree. -/
+theorem isLE_obj_of_heart_of_bounded (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
     (t : TStructure C) (s : TStructure D) (N : ℤ)
     (h : ∀ X, t.heart X → s.IsLE (F.obj X) N)
     (X : C) (a b : ℤ) [t.IsGE X a] [t.IsLE X b] : s.IsLE (F.obj X) (b + N) := by
