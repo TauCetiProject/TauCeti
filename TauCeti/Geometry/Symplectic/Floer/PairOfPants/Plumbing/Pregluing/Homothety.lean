@@ -95,9 +95,10 @@ theorem isCutHomothety_endHeightCutoff_zero (hq : q ≠ inf) (hrq : r ≠ q) (hr
     linarith [re_endCoord_inf_one_pos]
   · rw [one_smul, add_zero]
     have := cylindricalWeight_le_movingEndsWeight_plumbingMap hq hrq hr L z
-    have := movingEndsWeight_le_nine_mul_cylindricalWeight hq hrq hr (hS z hz.1)
-      ((ne_and_le_of_mem_tsupport_endHeightCutoff_zero hχ₀ hz.2).2.trans ha)
-    linarith
+    have := movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (L := L) hq hrq hr (hS z hz.1) (by
+      rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+      exact (ne_and_le_of_mem_tsupport_endHeightCutoff_zero hχ₀ hz.2).2.trans ha)
+    linarith [cylindricalWeight_nonneg z]
   · rw [one_smul, add_zero]
     have := cylindricalWeight_le_movingEndsWeight_plumbingMap hq hrq hr L z
     linarith [cylindricalWeight_nonneg z]
@@ -142,14 +143,14 @@ theorem isCutHomothety_endHeightCutoff_one (hq : q ≠ inf) (hrq : r ≠ q) (hr 
       equivRealProdCLM_symm_realChart, Ne, Ne, sub_endCenter_div_plumbingFactor_eq_one_iff,
       div_eq_zero_iff, sub_eq_zero]
     simp [Fin.forall_fin_succ, q.plumbingFactor_ne_zero L, hrz]
-  · rw [inv_re_plumbingFactor_smul_add, hb, mul_left_comm, ← div_eq_inv_mul, le_div_iff₀ hf,
-      mul_comm]
+  · rw [inv_re_plumbingFactor_smul_add, hb]
     have h : 0 < (q.endCoord (Complex.equivRealProdCLM.symm z)).re :=
       ha.trans_le ((eq_or_le_of_mem_tsupport_endHeightCutoff hχ₀ hz.2).resolve_left
         (by simpa using hz.1 0))
-    linarith [
-      norm_plumbingFactor_sq_mul_movingEndsWeight_le_nine_mul_cylindricalWeight_realChart
-        (L := L) hq hrq hr h]
+    have h₁ := movingEndsWeight_le_mul_cylindricalWeight_realChart_sub_endCenter_div hq hrq hr L
+      (by simpa using hz.1 0) (by rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]; exact h.le)
+    have h₂ := movingEndsWeight_nonneg ![q.endCenter, q.plumbingMap L 1, r.endCenter] z
+    linarith
   · rw [inv_re_plumbingFactor_smul_add, hb, ← div_eq_inv_mul, div_le_iff₀ hf]
     have h := cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight q L r z
     have h₀ := mul_nonneg hf.le (movingEndsWeight_nonneg

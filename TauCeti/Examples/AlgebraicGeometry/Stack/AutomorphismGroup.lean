@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
-public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace
+public import TauCeti.AlgebraicGeometry.Stack.Algebraic
+public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace.GroupSpace
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Stabilizer
 
@@ -14,7 +15,8 @@ public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Stabilizer
 # Automorphism groups of objects of stacks
 
 * Every `T`-valued point `x` of a scheme has trivial automorphism group space, so `G_x` is `T`
-  itself (`isAlgebraicSpace_and_isIso_toBase_ofScheme`).
+  itself (`isAlgebraicSpace_and_isIso_toBase_ofScheme`), and the group algebraic space `G_x` is
+  trivial (`isIso_toUnit_groupSpace_ofScheme`).
 * For a group scheme `G` over `S` with its trivial action on `X`, the automorphism group sheaf of
   every point `x : T ⟶ X` of `[X/G]` has sections `V ⟶ G` over every `V ⟶ T`
   (`trivialActionEquiv`). For `X = S`, the automorphisms over `V ⟶ T` of the point of `[S/G]`
@@ -45,6 +47,15 @@ theorem isAlgebraicSpace_and_isIso_toBase_ofScheme {T Y : Scheme.{u}}
     automorphismGroupSpace.isIso_toBase_ofSheaf (Scheme.fppfTopology.yoneda.obj Y) x
   ⟨(Spaces.IsAlgebraicSpace.yoneda_obj T).of_iso ((sheafToPresheaf _ _).mapIso
     (asIso (automorphismGroupSpace.toBase (X := ofScheme Y) x))).symm, this⟩
+
+/-- The group algebraic space of automorphisms of a `T`-valued point `x` of a scheme `Y` is the
+trivial one. -/
+theorem isIso_toUnit_groupSpace_ofScheme {T Y : Scheme.{u}}
+    (x : (ofScheme Y).toSchPseudofunctor.obj (.mk (op T))) :
+    IsIso (SemiCartesianMonoidalCategory.toUnit (automorphismGroupSpace.groupSpace
+      (X := ofScheme Y) x (IsAlgebraicStack.ofScheme Y).diagonal).obj) :=
+  (automorphismGroupSpace.isIso_toUnit_groupSpace_iff (X := ofScheme Y) x _).2
+    (isAlgebraicSpace_and_isIso_toBase_ofScheme x).2
 
 variable {S : Scheme.{u}} (G X : Over S) [GrpObj G] {T V : Over S}
 
