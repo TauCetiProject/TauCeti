@@ -142,16 +142,11 @@ when its values on the image of a generating family of the coordinate ring `A` l
 theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
     {s : Set A} (hs : Algebra.adjoin O s = ⊤) {g : WithConv (H →ₐ[K] L)} :
     g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a ∈ s, g (e (1 ⊗ₜ[O] a)) ∈ B := by
-  refine ⟨?_, fun hg ↦ ?_⟩
-  · rintro ⟨x, rfl⟩ a _
-    simp
-  have hlift : e.restrictPointsMulEquiv L g ∈ Set.range (AlgHom.mapValue (H := A) B.val) := by
-    rw [AlgHom.range_mapValue, Set.mem_preimage,
-      AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
-        (a := ((↑) : s → A)) (by simpa using hs)]
-    exact fun a ↦ by simpa using hg a a.property
-  obtain ⟨x, hx⟩ := hlift
-  exact ⟨x, (e.restrictPointsMulEquiv L).symm_apply_eq.mpr hx⟩
+  rw [pointsMap, MonoidHom.mrange_comp, Submonoid.mem_map_equiv, MulEquiv.symm_symm,
+    MonoidHom.mem_mrange', AlgHom.range_mapValue, Set.mem_preimage,
+    AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
+      (a := ((↑) : s → A)) (by simpa using hs)]
+  simp
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of the coordinate ring `A` of the model lie in `B`. -/
