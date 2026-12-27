@@ -419,6 +419,35 @@ image. -/
 theorem exists_dist_intCast_le (x : ℝ) : ∃ n : ℤ, dist (n : ℝ) x ≤ 1 / 2 :=
   ⟨round x, by rw [Real.dist_eq, abs_sub_comm]; exact abs_sub_round x⟩
 
+/-- Rounding down changes distances by at most one. The lower bound uses that both
+rounding errors lie in the same unit interval. -/
+theorem quasiIsometricEmbeddingWith_floor :
+    QuasiIsometricEmbeddingWith 1 1 (Int.floor : ℝ → ℤ) := by
+  refine coarseLipschitzWith_floor.quasiIsometricEmbeddingWith fun x y ↦ ?_
+  rw [Real.dist_eq, Int.dist_eq, one_mul]
+  refine abs_le.mpr ⟨?_, ?_⟩ <;>
+    linarith [le_abs_self ((⌊x⌋ : ℝ) - ⌊y⌋), neg_abs_le ((⌊x⌋ : ℝ) - ⌊y⌋),
+      Int.floor_le x, Int.lt_floor_add_one x, Int.floor_le y, Int.lt_floor_add_one y]
+
+/-- Sampling a quasi-geodesic at the integer times in its domain preserves both constants. -/
+theorem QuasiIsometricEmbeddingWith.intCast {s : Set ℝ} {γ : s → X}
+    (hγ : QuasiIsometricEmbeddingWith L C γ) :
+    QuasiIsometricEmbeddingWith L C
+      (fun n : {n : ℤ | (n : ℝ) ∈ s} ↦ γ ⟨n.val, n.property⟩) := by
+  have hi : Isometry (fun n : {n : ℤ | (n : ℝ) ∈ s} ↦ (⟨n.val, n.property⟩ : s)) :=
+    fun m n ↦ Real.isometry_intCast m.val n.val
+  simpa [Function.comp_def] using hγ.comp hi.quasiIsometricEmbeddingWith
+
+/-- The piecewise constant extension of a discrete quasi-geodesic to any real domain
+whose floors lie in the discrete domain costs at most an extra `L` in additive error. -/
+theorem QuasiIsometricEmbeddingWith.floor {s : Set ℤ} {t : Set ℝ} {γ : s → X}
+    (hγ : QuasiIsometricEmbeddingWith L C γ) (h : Set.MapsTo Int.floor t s) :
+    QuasiIsometricEmbeddingWith L (C + L) (fun x : t ↦ γ ⟨⌊x.val⌋, h x.property⟩) := by
+  have hf : QuasiIsometricEmbeddingWith 1 1 (fun x : t ↦ (⟨⌊x.val⌋, h x.property⟩ : s)) :=
+    ⟨⟨le_rfl, zero_le_one, fun x y ↦ coarseLipschitzWith_floor.dist_le x.val y.val⟩,
+      fun x y ↦ quasiIsometricEmbeddingWith_floor.le_dist x.val y.val⟩
+  simpa only [Function.comp_def, mul_one, add_comm L C] using hγ.comp hf
+
 /-- The inclusion of the integers into the real line and the floor map are `1`-coarse inverse
 to each other. -/
 theorem coarseInverseWith_intCast_floor :
