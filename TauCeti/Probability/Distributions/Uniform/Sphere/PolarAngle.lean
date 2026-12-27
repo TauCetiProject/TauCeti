@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Symmetric
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
@@ -99,28 +98,22 @@ theorem polarConstant_eq_inv_beta (n : ℕ) :
 /-- The polar constant is positive in dimension at least two. -/
 theorem polarConstant_pos {n : ℕ} (hn : 2 ≤ n) : 0 < polarConstant n := by
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  rw [polarConstant_def]
-  exact div_pos (Gamma_pos_of_pos (by linarith))
-    (mul_pos (sqrt_pos.2 pi_pos) (Gamma_pos_of_pos (by linarith)))
+  rw [polarConstant_eq_inv_beta]
+  exact inv_pos.mpr (beta_pos (by norm_num) (by linarith))
 
 /-- The value `c_2 = 1 / π`: on the circle, `⟪η, x⟫` has the arcsine density
 `1 / (π √(1 - t²))`. -/
 @[simp]
 theorem polarConstant_two : polarConstant 2 = 1 / π := by
-  have hπ : √π ≠ 0 := (sqrt_pos.2 pi_pos).ne'
-  rw [polarConstant_def, show ((2 : ℕ) : ℝ) / 2 = 1 by norm_num,
-    show ((2 : ℕ) : ℝ) - 1 = 1 by norm_num, Gamma_one, Gamma_one_half_eq]
-  field_simp
-  rw [sq_sqrt pi_pos.le]
+  rw [polarConstant_eq_inv_beta, show (((2 : ℕ) : ℝ) - 1) / 2 = 1 / 2 by norm_num,
+    beta_one_half_one_half, one_div]
 
 /-- The value `c_3 = 1 / 2`: on the two-sphere, `⟪η, x⟫` is uniform on `(-1, 1)` (Archimedes'
 hat-box theorem). -/
 @[simp]
 theorem polarConstant_three : polarConstant 3 = 1 / 2 := by
-  have hπ : √π ≠ 0 := (sqrt_pos.2 pi_pos).ne'
-  rw [polarConstant_def, show ((3 : ℕ) : ℝ) / 2 = 3 / 2 by norm_num,
-    show (((3 : ℕ) : ℝ) - 1) / 2 = 1 by norm_num, Gamma_one, Real.Gamma_three_halves]
-  field_simp
+  rw [polarConstant_eq_inv_beta, show (((3 : ℕ) : ℝ) - 1) / 2 = 1 by norm_num,
+    beta_one_right (by norm_num), one_div, inv_inv, one_div]
 
 /-- **The polar-angle density has total mass one.** For `n ≥ 2`,
 `c_n ∫_{-1}^{1} (1 - t²)^{(n-3)/2} dt = 1`, with `c_n = polarConstant n`. -/
