@@ -130,11 +130,6 @@ private theorem hasFDerivAt_pow_pow (a b : ℕ) (z : ℂ) :
   · simpa using hasDerivAt_pow a z
   · simpa using hasDerivAt_pow b z
 
-/-- Multiplication by a continuous family of vectors is a continuous family of real-linear maps. -/
-private theorem continuous_restrictScalars_toSpanSingleton {f : ℂ → Fin 2 → ℂ}
-    (hf : Continuous f) : Continuous fun z ↦ (toSpanSingleton ℂ (f z)).restrictScalars ℝ :=
-  (restrictScalarsL ℂ ℂ (Fin 2 → ℂ) ℝ ℝ).continuous.comp (toSpanSingletonCLE.continuous.comp hf)
-
 /-- **The cusp has order one.** In the affine chart the derivative of the cuspidal cubic is
 `(2z, 3z²) = z · (2, 3z)`, whose leading factor `(2, 3z)` does not vanish at `0`. -/
 theorem criticalPointOrder_cuspidalCubic_zero :
@@ -149,7 +144,8 @@ theorem criticalPointOrder_cuspidalCubic_zero :
     simp [OnePoint.chartAt_coe]
   refine criticalPointOrder_eq_of_fderiv_eq
     (F := fun z ↦ (toSpanSingleton ℂ (![2, 3 * z] : Fin 2 → ℂ)).restrictScalars ℝ) ?_ ?_ ?_
-  · exact (continuous_restrictScalars_toSpanSingleton (by fun_prop)).continuousAt
+  · exact ((continuous_restrictScalars ℝ).comp
+      (toSpanSingletonCLE.continuous.comp (by fun_prop))).continuousAt
   · intro h
     simpa using congr_fun (DFunLike.congr_fun h (1 : ℂ)) 0
   · refine .of_forall fun z ↦ ?_
@@ -182,7 +178,8 @@ theorem criticalPointOrder_cuspidalCubic_infty :
         field_simp
   refine criticalPointOrder_eq_of_fderiv_eq
     (F := fun w ↦ (toSpanSingleton ℂ (![3 * w ^ 2, 1] : Fin 2 → ℂ)).restrictScalars ℝ) ?_ ?_ ?_
-  · exact (continuous_restrictScalars_toSpanSingleton (by fun_prop)).continuousAt
+  · exact ((continuous_restrictScalars ℝ).comp
+      (toSpanSingletonCLE.continuous.comp (by fun_prop))).continuousAt
   · intro h
     simpa using congr_fun (DFunLike.congr_fun h (1 : ℂ)) 1
   · refine .of_forall fun w ↦ ?_
@@ -275,13 +272,6 @@ variable {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(�
   [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
   {J : SmoothAlmostComplexStructure I N} {v : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
 
-/-- A finite holomorphic map between closed Riemann surfaces of Euler characteristic `0`, with
-connected target, is unramified, being a covering map. -/
-private theorem ramificationDegree_eq_zero_of_eulerChar_eq_zero (φ : FiniteHolomorphicMap T S)
-    (hS : eulerChar S = 0) (hT : eulerChar T = 0) : ramificationDegree φ = 0 :=
-  φ.isCoveringMap_iff_ramificationDegree_eq_zero.1
-    ((φ.isCoveringMap_iff_eulerChar_eq_zero hS).2 hT)
-
 /-- **A cover of an immersed elliptic curve by an elliptic curve is immersed**: its total critical
 order is `0`. -/
 theorem totalCriticalPointOrder_comp_eq_zero_of_eulerChar_eq_zero
@@ -290,7 +280,7 @@ theorem totalCriticalPointOrder_comp_eq_zero_of_eulerChar_eq_zero
     (hS : eulerChar S = 0) (hT : eulerChar T = 0) :
     totalCriticalPointOrder I (v ∘ φ) = 0 := by
   rw [v.contMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap hJv hne,
-    ramificationDegree_eq_zero_of_eulerChar_eq_zero φ hS hT,
+    (φ.ramificationDegree_eq_zero_iff_eulerChar_eq_zero hS).2 hT,
     (totalCriticalPointOrder_eq_zero_iff v.contMDiff hJv hne).2 himm, mul_zero, add_zero]
 
 -- **The normal index of a double cover of an elliptic curve is twice that of the curve.**
@@ -332,7 +322,7 @@ example [ConnectedSpace T] [T2Space N] [SigmaCompactSpace N]
           (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJv hne G)
           volume p).index := by
   refine (index_sobolevL_generalizedNormalCauchyRiemannOperator_comp_of_unramified G hJv hne φ
-    (ramificationDegree_eq_zero_of_eulerChar_eq_zero φ hS hT) A hp hp_top B hp hp_top).trans ?_
+    ((φ.ramificationDegree_eq_zero_iff_eulerChar_eq_zero hS).2 hT) A hp hp_top B hp hp_top).trans ?_
   rw [hφ, Nat.cast_ofNat]
 
 end Elliptic

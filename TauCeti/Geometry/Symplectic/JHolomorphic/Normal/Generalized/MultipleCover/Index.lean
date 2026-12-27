@@ -44,8 +44,9 @@ the index of `D_u^N` for `u = v` and for `u = v ∘ φ`
 * `TauCeti.index_sobolevL_generalizedNormalCauchyRiemannOperator_comp`,
   `TauCeti.index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_comp`:
   `ind D_(v ∘ φ)^N = d · ind D_v^N - (m - 1) R`, on `W^{1,p}` and on `W^{k+1,p}`.
-* `TauCeti.index_sobolevL_generalizedNormalCauchyRiemannOperator_comp_of_unramified`:
-  `ind D_(v ∘ φ)^N = d · ind D_v^N` for an unramified map `φ`.
+* `TauCeti.index_sobolevL_generalizedNormalCauchyRiemannOperator_comp_of_unramified`,
+  `TauCeti.index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_comp_of_unramified`:
+  `ind D_(v ∘ φ)^N = d · ind D_v^N` for an unramified map `φ`, on `W^{1,p}` and on `W^{k+1,p}`.
 * `TauCeti.curveUnmarkedVirtualDimension_sub_comp_finiteHolomorphicMap`:
   `D(v ∘ φ) - 2 Z(d(v ∘ φ)) = d (D(v) - 2 Z(dv)) - (m - 1) R`.
 
@@ -257,6 +258,52 @@ theorem index_sobolevL_generalizedNormalCauchyRiemannOperator_comp_of_unramified
           volume p).index := by
   refine (index_sobolevL_generalizedNormalCauchyRiemannOperator_comp G hJv hne φ A hp hp_top B hq
     hq_top).trans ?_
+  rw [hφ, Nat.cast_zero, mul_zero, sub_zero]
+
+/-- **The normal index of an unramified cover, at every order.** For a finite holomorphic map `φ`
+without ramification and all orders `k` and `l`, the index of the realization `W^{l+1,q} → W^{l,q}`
+of the normal operator of `v ∘ φ` is `deg φ` times that of the realization `W^{k+1,p} → W^{k,p}` of
+the normal operator of `v`. -/
+theorem index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_comp_of_unramified
+    (hφ : ramificationDegree φ = 0)
+    (A : letI := (generalizedNormalPrebundle hJv hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJv hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJv hne).toVectorBundle
+      FiniteBundleAtlas ℂ S G (generalizedNormalComplexStructure hJv hne).Fiber)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (k : ℕ)
+    (B : haveI hJφ := hJv.comp_realContMDiffMap φ φ.holomorphic
+      haveI hφne := exists_comp_finiteHolomorphicMap_ne hne φ
+      letI := (generalizedNormalPrebundle hJφ hφne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJφ hφne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJφ hφne).toVectorBundle
+      FiniteBundleAtlas ℂ T G (generalizedNormalComplexStructure hJφ hφne).Fiber)
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q) (hq_top : q ≠ ⊤) (l : ℕ) :
+    haveI hJφ := hJv.comp_realContMDiffMap φ φ.holomorphic
+    haveI hφne := exists_comp_finiteHolomorphicMap_ne hne φ
+    letI := (generalizedNormalPrebundle hJv hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJv hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJv hne).toVectorBundle
+    letI := VectorBundle.restrictScalars ℝ ℂ G (generalizedNormalComplexStructure hJv hne).Fiber
+    haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJv hne G
+    -- `Submodule.addCommGroup`, given directly: under the local bundle instances above, instance
+    -- search for it, needed by `ContinuousLinearMap.index`, exceeds the default budget.
+    letI : AddCommGroup (zeroOneSobolevSections A volume p k) := Submodule.addCommGroup _
+    letI := (generalizedNormalPrebundle hJφ hφne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJφ hφne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJφ hφne).toVectorBundle
+    letI := VectorBundle.restrictScalars ℝ ℂ G (generalizedNormalComplexStructure hJφ hφne).Fiber
+    haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJφ hφne G
+    letI : AddCommGroup (zeroOneSobolevSections B volume q l) := Submodule.addCommGroup _
+    ((isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJφ hφne G).sobolevSuccL B
+        (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJφ hφne G)
+        volume q l).index =
+      RiemannSurface.degree φ *
+        ((isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator
+          hJv hne G).sobolevSuccL A
+          (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJv hne G)
+          volume p k).index := by
+  refine (index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_comp G hJv hne φ A hp hp_top k B
+    hq hq_top l).trans ?_
   rw [hφ, Nat.cast_zero, mul_zero, sub_zero]
 
 end TauCeti
