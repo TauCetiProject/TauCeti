@@ -153,6 +153,19 @@ theorem Coeff.val_add (c d : Coeff φ) : (c + d).val = c.val + d.val :=
 theorem Coeff.val_mul (c d : Coeff φ) : (c * d).val = c.val * d.val :=
   (rfl)
 
+/-- For an endomorphism of a commutative ring, the coefficients are a commutative ring. -/
+instance {k : Type*} [CommRing k] (φ : k →+* k) : CommRing (Coeff φ) :=
+  (Coeff.equiv φ).commRing
+
+@[simp]
+theorem Coeff.val_neg {k : Type*} [CommRing k] (φ : k →+* k) (c : Coeff φ) : (-c).val = -c.val :=
+  (rfl)
+
+@[simp]
+theorem Coeff.val_sub {k : Type*} [CommRing k] (φ : k →+* k) (c d : Coeff φ) :
+    (c - d).val = c.val - d.val :=
+  (rfl)
+
 /-- The identification of `k` with the coefficients of the twist, as rings. -/
 def Coeff.ringEquiv : k ≃+* Coeff φ :=
   (Coeff.equiv φ).ringEquiv.symm

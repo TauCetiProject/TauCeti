@@ -26,11 +26,6 @@ namespace TauCeti.AlgebraTwist
 
 variable {k : Type*} [CommRing k] (φ : k →+* k) (A : Type*) [CommRing A] [Algebra k A]
 
-/-- For an endomorphism of a commutative ring, the coefficients are a commutative ring. This is used
-only to regard `Coeff φ ⊗[k] A` as a base change of `A`. -/
-private instance : CommRing (Coeff φ) :=
-  { Algebra.semiringToRing k, (inferInstance : CommSemiring (Coeff φ)) with }
-
 /-- The structure map of the twist is that of the base change `Coeff φ ⊗[k] A`, up to the
 isomorphisms `Coeff.ringEquiv` and `tensorEquiv`. -/
 private theorem algebraMap_eq_comp :

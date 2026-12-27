@@ -387,6 +387,26 @@ theorem completedEtaleFrobeniusTwistEquiv_apply (n : ℕ) (hτ : τ = θ.comp (�
     hψ.completedEtaleFrobeniusTwistEquiv R n hτ x = hψ.completedEtaleFrobeniusTwist R n hτ x :=
   (rfl)
 
+/-- The inverse of the isomorphism of completed twists cancels `completedEtaleFrobeniusTwist` on the
+left. This is `AlgEquiv.symm_apply_apply` in the simp normal form of
+`completedEtaleFrobeniusTwistEquiv_apply`. -/
+@[simp]
+theorem completedEtaleFrobeniusTwistEquiv_symm_completedEtaleFrobeniusTwist (n : ℕ)
+    (hτ : τ = θ.comp (ψ ^ n)) (x : Completion (AdicCompletion (span {(p : R)}) R) τ p) :
+    (hψ.completedEtaleFrobeniusTwistEquiv R n hτ).symm
+        (hψ.completedEtaleFrobeniusTwist R n hτ x) = x :=
+  (AlgEquiv.symm_apply_eq _).mpr (completedEtaleFrobeniusTwistEquiv_apply ..).symm
+
+/-- The inverse of the isomorphism of completed twists cancels `completedEtaleFrobeniusTwist` on the
+right. This is `AlgEquiv.apply_symm_apply` in the simp normal form of
+`completedEtaleFrobeniusTwistEquiv_apply`. -/
+@[simp]
+theorem completedEtaleFrobeniusTwist_completedEtaleFrobeniusTwistEquiv_symm (n : ℕ)
+    (hτ : τ = θ.comp (ψ ^ n)) (y : Completion (AdicCompletion (span {(p : R)}) R) θ p) :
+    hψ.completedEtaleFrobeniusTwist R n hτ
+        ((hψ.completedEtaleFrobeniusTwistEquiv R n hτ).symm y) = y := by
+  rw [← completedEtaleFrobeniusTwistEquiv_apply, AlgEquiv.apply_symm_apply]
+
 /-- The inverse of the isomorphism of completed twists sends `1 ⊗ φⁿ x` to `1 ⊗ x`. -/
 @[simp]
 theorem completedEtaleFrobeniusTwistEquiv_symm_completionMk_iterate (n : ℕ)
