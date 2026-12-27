@@ -49,6 +49,14 @@ def mu : ℝ := (F p).1 * frontSpacing W u p
 
 theorem mu_def : mu F W u p = (F p).1 * frontSpacing W u p := (rfl)
 
+variable {F W u} in
+/-- On an open set, the density `μ = c κ` is `C^n` for a `C^n` field and a `C^(n+1)` function
+without critical points in space. -/
+theorem contDiffOn_mu [CompleteSpace E] {n : WithTop ℕ∞} (hW : IsOpen W) (hF : ContDiffOn ℝ n F W)
+    (hu : ContDiffOn ℝ (n + 1) u W)
+    (hd : ∀ p ∈ W, (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) : ContDiffOn ℝ n (mu F W u) W :=
+  (hF.fst.mul (contDiffOn_frontSpacing hW hu hd)).congr fun p _ ↦ mu_def F W u p
+
 section Complete
 
 variable [CompleteSpace E]
