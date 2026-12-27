@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 
@@ -18,6 +19,9 @@ which can be any element of `B` at which the value of `p` is a unit
 (`IsLocalization.Away.polynomialAlgHomEquiv`). For commutative `B` this says, in the language of
 points, that the `B`-points of the basic open `D(p)` of the affine line over `R` are the `b : B`
 with `p(b)` a unit.
+
+When `p` is monic over a commutative ring, the composite `R → R[X] → S` is injective
+(`IsLocalization.Away.algebraMap_injective_of_monic`).
 -/
 
 public section
@@ -50,5 +54,19 @@ theorem polynomialAlgHomEquiv_symm_apply_algebraMap (b : {b : B // IsUnit (aeval
     (q : R[X]) :
     (polynomialAlgHomEquiv p S B).symm b (algebraMap R[X] S q) = aeval (b : B) q := by
   simp [polynomialAlgHomEquiv, aevalEquiv_apply]
+
+section Monic
+
+variable {R : Type*} [CommRing R] {p : R[X]} (S : Type*) [CommRing S] [Algebra R S]
+  [Algebra R[X] S] [IsScalarTower R R[X] S] [IsLocalization.Away p S]
+
+/-- **The coefficient ring injects into `R[X][1/p]` for monic `p`.** For a monic
+`p : R[X]` and a localization `S` of `R[X]` away from `p`, the map `R → S` is injective. -/
+theorem algebraMap_injective_of_monic (hp : p.Monic) : Function.Injective (algebraMap R S) := by
+  rw [IsScalarTower.algebraMap_eq R R[X] S, RingHom.coe_comp, Polynomial.algebraMap_eq]
+  exact (IsLocalization.injective S (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).comp
+    C_injective
+
+end Monic
 
 end IsLocalization.Away

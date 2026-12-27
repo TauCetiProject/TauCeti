@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
 # Weyl elements of a system of root groups
@@ -263,15 +264,6 @@ private theorem weylElement_mul_rootPoints_self_of_eq (i : ι) (u w : Aˣ) (a : 
         linear_combination (-((↑u⁻¹ : A) ^ 2 * a)) * Units.mul_inv w
 
 open Polynomial in
-/-- For a monic `f : A[X]`, the map `A → A[X][f⁻¹]` is injective. -/
-private theorem injective_algebraMap_localizationAway_of_monic {f : A[X]} (hf : f.Monic) :
-    Function.Injective (algebraMap A (Localization.Away f)) := by
-  rw [IsScalarTower.algebraMap_eq A A[X] (Localization.Away f), RingHom.coe_comp,
-    Polynomial.algebraMap_eq]
-  exact (IsLocalization.injective _ (Submonoid.powers_le.mpr hf.mem_nonZeroDivisors)).comp
-    C_injective
-
-open Polynomial in
 /-- **A Weyl element maps its root group to the opposite one:**
 `n_i(u) x_i(a) n_i(u)⁻¹ = x_{-i}(-u⁻² a)`. -/
 theorem weylElement_mul_rootPoints_self (i : ι) (u : Aˣ) (a : A) :
@@ -283,7 +275,7 @@ theorem weylElement_mul_rootPoints_self (i : ι) (u : Aˣ) (a : A) :
   let φ : A →ₐ[R] Localization.Away f := IsScalarTower.toAlgHom R A (Localization.Away f)
   have hφ : Function.Injective φ := by
     simp only [φ, IsScalarTower.coe_toAlgHom']
-    exact injective_algebraMap_localizationAway_of_monic
+    exact IsLocalization.Away.algebraMap_injective_of_monic (p := f) _
       ((monic_X_add_C _).mul (monic_X_add_C _))
   have hC (c : A) : algebraMap A[X] (Localization.Away f) (C c) = φ c := by
     rw [← algebraMap_eq (R := A)]
