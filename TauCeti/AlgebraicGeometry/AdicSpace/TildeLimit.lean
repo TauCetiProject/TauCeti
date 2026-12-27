@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Connected
+import Mathlib.CategoryTheory.Limits.Final.Type
 public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 public import TauCeti.CategoryTheory.Limits.Types.Sections
@@ -158,7 +159,8 @@ theorem IsTildeLimit.affinoid {c : Cone F} (hc : IsHomeomorph (pointMap c))
     ⟨A, hA x, hd.mono (Set.iUnion_subset fun i ↦ range_subset_stageSections (hφ i))⟩
 
 /-- Restricting the index category of a cone can only remove stage sections. -/
-theorem stageSections_whisker_subset {J : Type*} [Category* J] (c : Cone F) (G : J ⥤ I)
+theorem _root_.CategoryTheory.Limits.Cone.stageSections_whisker_subset
+    {J : Type*} [Category* J] (c : Cone F) (G : J ⥤ I)
     (d : CompleteAffinoidOpen c.pt.obj) : stageSections (c.whisker G) d ⊆ stageSections c d := by
   rintro a ⟨j, e, φ, h, ha⟩
   exact ⟨G.obj j, e, φ, h, ha⟩
@@ -171,23 +173,23 @@ theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J �
     (hc : IsTildeLimit (c.whisker G)) (hG : ∀ i, ∃ j, Nonempty (G.obj j ⟶ i)) :
     IsTildeLimit c where
   isHomeomorph_pointMap := by
-    let r : compatiblePoints F → compatiblePoints (G ⋙ F) :=
-      fun x ↦ ⟨fun j ↦ x.val (G.obj j), fun f ↦ x.property (G.map f)⟩
+    let P := F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙ forget TopCat
+    let r : compatiblePoints F → compatiblePoints (G ⋙ F) := G.sectionsPrecomp (P := P)
     have hr : Continuous r := continuous_induced_rng.2 <|
-      continuous_pi fun j ↦
-        (continuous_apply (A := fun i ↦ (F.obj i).obj) (G.obj j)).comp continuous_subtypeVal
-    have hinj : Function.Injective r := by
-      intro x y he
-      refine Subtype.ext (funext fun i ↦ ?_)
-      obtain ⟨j, ⟨f⟩⟩ := hG i
-      have hj : x.val (G.obj j) = y.val (G.obj j) := congrFun (Subtype.ext_iff.mp he) j
-      rw [← x.property f, ← y.property f, hj]
-    have h : IsHomeomorph (r ∘ pointMap c) := hc.isHomeomorph_pointMap
+      (Pi.continuous_precomp' (A := fun i ↦ (F.obj i).obj) G.obj).comp continuous_subtypeVal
+    have hinj : Function.Injective r := G.sectionsPrecomp_injective P hG
+    have hf : ⇑(pointMap (c.whisker G)) = r ∘ pointMap c := by
+      funext x
+      apply Subtype.ext
+      funext j
+      exact (coe_pointMap_apply (c.whisker G) x j).trans (coe_pointMap_apply c x (G.obj j)).symm
+    have h := hc.isHomeomorph_pointMap
+    rw [hf] at h
     exact isHomeomorph_iff_isEmbedding_surjective.mpr
       ⟨.of_comp (pointMap c).continuous hr h.isEmbedding, h.surjective.of_comp_left hinj⟩
   exists_dense_stageSections x := by
     obtain ⟨d, hx, hd⟩ := hc.exists_dense_stageSections x
-    exact ⟨d, hx, hd.mono (stageSections_whisker_subset c G d)⟩
+    exact ⟨d, hx, hd.mono (c.stageSections_whisker_subset G d)⟩
 
 namespace IsTildeLimit
 
