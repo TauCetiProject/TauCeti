@@ -165,6 +165,8 @@ theorem isCentralPoint_homOfPointsMap_comp_inv
   have hc := Subgroup.mem_center_iff.1 (hβ A (toConv φ)) (α.hom.app A g)
   rw [← h] at hc
   rw [← BialgHom.mapDomain_toConv]
+  -- The value of the functor of points at `A` is the group of points `J →ₐ[R] B` after unfolding the
+  -- functor. `exact` unfolds it.
   exact Commute.of_map (f := (α.hom.app A).hom)
     (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1 hc.symm
 

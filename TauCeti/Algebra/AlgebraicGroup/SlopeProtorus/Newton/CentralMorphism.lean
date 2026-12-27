@@ -107,6 +107,7 @@ theorem isCentralPoint_centralNewtonHom :
     (K := CommHopfAlgCat.of E (SlopeProtorus.CoordinateRing E)) (newtonCentralizerNatTrans b)
     fun A z ↦ by
       rw [newtonCentralizerNatTrans_app]
+      -- The value of the functor `J_b` at `A` is `J_b(A)` after unfolding the functor.
       exact newtonCentralizerHom_mem_center b z
 
 /-- **The morphism `ν_{b,J} : D → J_b` descends `ν_b`**: for a `Breve E`-algebra `B`, its composite
@@ -139,7 +140,7 @@ theorem eq_centralNewtonHom {ν : J →ₐc[E] SlopeProtorus.CoordinateRing E}
             ((DiagonalizableGroup.pointsMulEquiv (R := Breve E)).symm
               (DiagonalizableGroup.pointsMulEquiv (R := E) z)))) :
     ν = α.centralNewtonHom := by
-  refine α.bialgHom_ext_of_mapValue_productMap fun B _ _ z ↦ ?_
+  refine α.bialgHom_ext_of_mapValue_productMap_twistedCentralizer fun B _ _ z ↦ ?_
   exact (hν B z).trans (α.mapValue_productMap_centralNewtonHom B z).symm
 
 /-- **Transport under `σ`-conjugation.** Let `c = g b σ(g)⁻¹`. The isomorphism `J_b ≅ J_c` given by
@@ -173,6 +174,7 @@ theorem centralNewtonHom_one (α : HopfAlgebra.pointsFunctor (R := E) (H := J) �
   refine α.bialgHom_ext_of_pointsIso fun A z ↦ ?_
   rw [hom_app_mapDomain_centralNewtonHom, newtonCentralizerHom_one,
     BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
+  -- The value of the functor of points at `A` is the group of points after unfolding the functor.
   exact (map_one (α.hom.app A).hom).symm
 
 /-! ### Integral multiples -/
@@ -207,6 +209,7 @@ theorem isCentralPoint_centralCocharacter :
     (K := CommHopfAlgCat.of E (LaurentPolynomial E)) (cocharacterCentralizerNatTrans hl)
     fun A z ↦ by
       rw [cocharacterCentralizerNatTrans_app]
+      -- The value of the functor `J_b` at `A` is `J_b(A)` after unfolding the functor.
       exact cocharacterCentralizerHom_mem_center hl (MultiplicativeGroup.pointsMulEquiv z)
 
 /-- The cocharacter `α.centralCocharacter hl` of `J_b` is the multiple `r ν_{b,J}`. -/
@@ -249,6 +252,7 @@ theorem centralCocharacter_one (α : HopfAlgebra.pointsFunctor (R := E) (H := J)
   refine α.bialgHom_ext_of_pointsIso fun A z ↦ ?_
   rw [hom_app_mapDomain_centralCocharacter, cocharacterCentralizerHom_one, trivialCocharacter_def,
     BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
+  -- The value of the functor of points at `A` is the group of points after unfolding the functor.
   exact (map_one (α.hom.app A).hom).symm
 
 end Cocharacter

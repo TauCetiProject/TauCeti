@@ -35,10 +35,10 @@ homomorphism `J_b(B) → G(B)` given by the multiplication `B ⊗[R] L → B`.
   by the image of `g`.
 * `CategoryTheory.Iso.isoOfTwistedConj_one`, `CategoryTheory.Iso.isoOfTwistedConj_mul` and
   `CategoryTheory.Iso.isoOfTwistedConj_symm`: compatibility with the group structure of `G(L)`.
-* `CategoryTheory.Iso.eq_of_mapValue_productMap_eq`: a point of `Spec J` is determined by its
-  images in `G(B)` for the `L`-algebras `B`.
-* `CategoryTheory.Iso.bialgHom_ext_of_mapValue_productMap`: a homomorphism to `Spec J` is
-  determined by its composite with `J_b → G` over `L`.
+* `CategoryTheory.Iso.eq_of_mapValue_productMap_eq_twistedCentralizer`: a point of `Spec J`
+  is determined by its images in `G(B)` for the `L`-algebras `B`.
+* `CategoryTheory.Iso.bialgHom_ext_of_mapValue_productMap_twistedCentralizer`: a homomorphism
+  to `Spec J` is determined by its composite with `J_b → G` over `L`.
 
 ## References
 
@@ -67,7 +67,7 @@ variable {R L H : Type u} [CommRing R] [CommSemiring L] [Algebra R L] [Semiring 
     twistedCentralizerFunctor.{u, u, u} σ d)
 
 /-- The identification of the points of `Spec J` with `J_b(A)` is natural in `A`. -/
-theorem coe_hom_app_mapValue
+theorem coe_hom_app_mapValue_twistedCentralizer
     (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅ twistedCentralizerFunctor.{u, u, w} σ b)
     {A B : CommAlgCat.{w} R} (φ : A →ₐ[R] B) (x : WithConv (J →ₐ[R] A)) :
     Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ B b)
@@ -110,6 +110,8 @@ theorem coe_hom_app_mapDomain_isoOfTwistedConj_hom (g : WithConv (H →ₐ[R] L)
     (AlgHom.coe_twistedCentralizerFunctorIso_hom_app_apply σ g h A (α.hom.app A x))
   rw [isoOfTwistedConj_def, isoOfPointsFunctorIso_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
     ← Category.assoc]
+  -- `GrpCat.comp_apply` does not rewrite the component of the composite, because the values of the
+  -- functors are groups of points only after unfolding the functors. `exact` unfolds them.
   exact α'.hom_app_mapDomain_homOfPointsMap_comp_inv
     (α.hom ≫ (twistedCentralizerFunctorIso σ g h).hom) A x
 
@@ -124,6 +126,7 @@ theorem coe_hom_app_mapDomain_isoOfTwistedConj_inv (g : WithConv (H →ₐ[R] L)
   refine Eq.trans (congrArg Subtype.val ?_)
     (AlgHom.coe_twistedCentralizerFunctorIso_inv_app_apply σ g h A (α'.hom.app A x))
   rw [isoOfTwistedConj_def, isoOfPointsFunctorIso_inv, Iso.trans_inv, Iso.trans_inv, Iso.symm_inv]
+  -- As in the previous proof, `exact` unfolds the component of the composite.
   exact α.hom_app_mapDomain_homOfPointsMap_comp_inv
     (α'.hom ≫ (twistedCentralizerFunctorIso σ g h).inv) A x
 
@@ -164,7 +167,7 @@ variable {L : Type u} [CommRing L] [Algebra R L] {σ : L →ₐ[R] L} {b : WithC
 /-- **Two points of an affine group that represents `J_b` are equal if their images in `G(B)` agree
 for all `L`-algebras `B`.** Here `φ : A →ₐ[R] B` is any homomorphism, and `J_b(B) → G(B)` is given
 by the multiplication `B ⊗[R] L → B`. -/
-theorem eq_of_mapValue_productMap_eq
+theorem eq_of_mapValue_productMap_eq_twistedCentralizer
     (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅
       twistedCentralizerFunctor.{u, u, max u w} σ b)
     {A : CommAlgCat.{max u w} R} {x y : WithConv (J →ₐ[R] A)}
@@ -191,8 +194,8 @@ theorem eq_of_mapValue_productMap_eq
             (α.hom.app B (mapValue (includeLeft : A →ₐ[R] A ⊗[R] L) z))) =
         Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ A b)
           (α.hom.app A z) := by
-    rw [α.coe_hom_app_mapValue (B := B) includeLeft z, AlgHom.mapValue_mapValue, hB,
-      AlgHom.mapValue_id, MonoidHom.id_apply]
+    rw [α.coe_hom_app_mapValue_twistedCentralizer (B := B) includeLeft z,
+      AlgHom.mapValue_mapValue, hB, AlgHom.mapValue_id, MonoidHom.id_apply]
   refine (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1 (Subtype.ext ?_)
   exact (key x).symm.trans ((hxy B includeLeft).trans (key y))
 
@@ -200,7 +203,7 @@ theorem eq_of_mapValue_productMap_eq
 `J_b → G` over `L`.** Let `Spec K` be an affine monoid. The homomorphisms `Spec K → Spec J` given by
 `f` and `g` are equal if they have the same effect on points with values in `L`-algebras `B`, after
 composition with the homomorphism `J_b(B) → G(B)` given by the multiplication `B ⊗[R] L → B`. -/
-theorem bialgHom_ext_of_mapValue_productMap
+theorem bialgHom_ext_of_mapValue_productMap_twistedCentralizer
     (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅
       twistedCentralizerFunctor.{u, u, max u w} σ b)
     {K : Type (max u w)} [CommRing K] [Bialgebra R K] {f g : J →ₐc[R] K}
@@ -212,7 +215,7 @@ theorem bialgHom_ext_of_mapValue_productMap
           (Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ B b)
             (α.hom.app B (BialgHom.mapDomain g z)))) : f = g := by
   refine α.bialgHom_ext_of_pointsIso fun A x ↦ congrArg (α.hom.app A) ?_
-  refine α.eq_of_mapValue_productMap_eq fun B _ _ φ ↦ ?_
+  refine α.eq_of_mapValue_productMap_eq_twistedCentralizer fun B _ _ φ ↦ ?_
   rw [← BialgHom.mapDomain_mapValue_apply, ← BialgHom.mapDomain_mapValue_apply]
   exact hfg B (mapValue φ x)
 
