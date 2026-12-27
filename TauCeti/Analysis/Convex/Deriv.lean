@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Convex.Function.Basic
@@ -57,6 +60,8 @@ positive derivative at the second.
   neighborhood.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
+* `TauCeti.exists_convexOn_contDiff_deriv_mem_Icc`: a nonnegative convex `C¹` function with
+  derivative in `[0, 1]`, vanishing at `0` with its derivative and positive on `(0, ∞)`.
 
 ## References
 
@@ -283,6 +288,32 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   refine strictConvexOn_of_deriv2_pos (convex_Icc _ _) hc fun y hy => ?_
   rw [interior_Icc] at hy
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
+
+/-- There is a nonnegative convex function of class `C¹` which is positive on `(0, ∞)`, vanishes at
+`0` together with its derivative, and has its derivative in `[0, 1]`. -/
+theorem exists_convexOn_contDiff_deriv_mem_Icc :
+    ∃ f : ℝ → ℝ, ConvexOn ℝ univ f ∧ ContDiff ℝ 1 f ∧ (∀ x, deriv f x ∈ Icc 0 1) ∧
+      f 0 = 0 ∧ deriv f 0 = 0 ∧ (∀ x, 0 ≤ f x) ∧ ∀ x, 0 < x → 0 < f x := by
+  let g (x : ℝ) : ℝ := min (max x 0) 1
+  let f (x : ℝ) : ℝ := ∫ t in (0 : ℝ)..x, g t
+  have hg : Continuous g := by fun_prop
+  have hg_mono : Monotone g := fun x y hxy ↦ by dsimp only [g]; gcongr
+  have hderiv : deriv f = g := funext fun x ↦ hg.deriv_integral g 0 x
+  have hdiff : Differentiable ℝ f := fun x ↦
+    (hg.integral_hasStrictDerivAt 0 x).hasDerivAt.differentiableAt
+  have hpos (x : ℝ) (hx : 0 < x) : 0 < f x :=
+    intervalIntegral.intervalIntegral_pos_of_pos_on (hg.intervalIntegrable _ _)
+      (fun t ht ↦ lt_min (lt_max_of_lt_left ht.1) one_pos) hx
+  refine ⟨f, Monotone.convexOn_univ_of_deriv hdiff (by rwa [hderiv]),
+    contDiff_one_iff_deriv.2 ⟨hdiff, by rwa [hderiv]⟩, fun x ↦ ?_,
+    intervalIntegral.integral_same, by simp [hderiv, g], fun x ↦ ?_, hpos⟩
+  · rw [hderiv]
+    exact ⟨le_min (le_max_right _ _) zero_le_one, min_le_right _ _⟩
+  · rcases le_or_gt x 0 with hx | hx
+    · refine (intervalIntegral.integral_zero_ae (MeasureTheory.ae_of_all _ fun t ht ↦ ?_)).ge
+      rw [uIoc_of_ge hx] at ht
+      simp [g, ht.2]
+    · exact (hpos x hx).le
 
 end TauCeti
 

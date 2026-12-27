@@ -17,7 +17,8 @@ have finite measure for `ν` and cover the space, then it dominates it on the en
 measure `ν s` is the infimum of the sums `∑ ν (t i)` over the countable covers of `s` by sets `t i`
 of the semiring. This applies in particular to a finite measure `ν` and a generating algebra of sets
 (`Measure.le_of_generateFrom_isSetAlgebra`). It is not enough to compare the measures on a
-generating π-system, which determines a finite measure but not the order between two of them.
+generating π-system: two finite measures with the same total mass which agree on it are equal, but
+an inequality on the π-system does not extend to the σ-algebra.
 
 On a countable space, domination can be checked at the points (`Measure.le_iff_singleton`), also in
 real numbers and with a real factor (`Measure.ofReal_smul_le_of_forall_mul_measureReal_le`).
@@ -46,10 +47,11 @@ public theorem le_of_generateFrom_isSetSemiring {α : Type*} [m : MeasurableSpac
   have hν : ν = c.measure hC hgen.le hc :=
     ext_of_generateFrom_of_iUnion C B hgen hC.isPiSystem hB_univ hB hνB fun s hs ↦
       (c.measure_eq hC hgen hc hs).symm
-  refine Measure.le_iff.2 fun s _ ↦ ?_
+  refine Measure.le_iff.2 fun s hs ↦ ?_
   calc μ s ≤ inducedOuterMeasure (fun t _ ↦ c t) hC.empty_mem addContent_empty s :=
       (le_inducedOuterMeasure (μ := μ.toOuterMeasure)).2 h s
-    _ ≤ c.measure hC hgen.le hc s := le_trim (μ := c.measureCaratheodory hC hc) _
+    _ = c.measureCaratheodory hC hc s := (c.measureCaratheodory_eq_inducedOuterMeasure hC hc).symm
+    _ = c.measure hC hgen.le hc s := (trim_measurableSet_eq _ hs).symm
     _ = ν s := by rw [← hν]
 
 /-- Domination by a finite measure can be checked on a generating algebra. -/

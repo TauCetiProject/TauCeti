@@ -25,6 +25,11 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 /-!
 # Integrability criteria
 
+If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
+integrable for `ν` is integrable for `μ` (`MeasureTheory.Integrable.of_trim_le_trim`). If the values
+of a process `X - Y` are integrable, then an increment of `Y` is integrable as soon as the same
+increment of `X` is (`MeasureTheory.Integrable.sub_of_forall_integrable_sub`).
+
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
@@ -151,6 +156,21 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
+integrable for `ν` is integrable for `μ`. -/
+theorem Integrable.of_trim_le_trim {α E : Type*} {m m0 : MeasurableSpace α} [NormedAddCommGroup E]
+    {μ ν : Measure α} {f : α → E} (hf_int : Integrable f ν) (hf : StronglyMeasurable[m] f)
+    (hm : m ≤ m0) (h : μ.trim hm ≤ ν.trim hm) : Integrable f μ :=
+  integrable_of_integrable_trim hm ((hf_int.trim hm hf).mono_measure h)
+
+/-- If the values of the process `X - Y` are integrable, then the increment of `Y` from `s` to `t`
+is integrable as soon as the one of `X` is. -/
+theorem Integrable.sub_of_forall_integrable_sub {ι α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {X Y : ι → α → E} {s t : ι}
+    (hX : Integrable (fun a ↦ X t a - X s a) μ) (hXY : ∀ r, Integrable ((X - Y) r) μ) :
+    Integrable (fun a ↦ Y t a - Y s a) μ :=
+  (hX.sub ((hXY t).sub (hXY s))).congr (ae_of_all _ fun a ↦ by simp only [Pi.sub_apply]; abel)
 
 /-- A multiplier bounded below by a positive constant can be removed from an integrable
 real-valued product. The measure can in particular be a restricted measure. -/

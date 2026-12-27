@@ -9,9 +9,9 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Comparison
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Uniqueness of the Doob–Meyer decomposition
@@ -93,8 +93,7 @@ theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltr
   have hB (t : ι) : Measurable (B t) :=
     (hAB.stronglyMeasurable_of_sub (fun t ↦ (hA t).stronglyMeasurable) t).measurable
   have hB_int (t : ι) : Integrable (fun ω ↦ B t ω - B ⊥ ω) P :=
-    ((hA_int t).sub ((hAB.integrable t).sub (hAB.integrable ⊥))).congr
-      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply]; ring)
+    (hA_int t).sub_of_forall_integrable_sub hAB.integrable
   have hBA : Martingale (B - A) 𝓕 P := by simpa using hAB.neg
   have hBA_pred : IsStronglyPredictable 𝓕 (B - A) := by
     simpa only [Pi.sub_def, Pi.sub_apply, neg_sub] using hAB_pred.neg
