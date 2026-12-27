@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Confluence
-import TauCeti.Analysis.Calculus.Deriv.Mobius
+import TauCeti.Analysis.Calculus.Deriv.InvPow
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -46,7 +46,7 @@ namespace Complex
 
 /-- Under the dilation `z ↦ z/t`, Gauss's differential operator with second parameter
 `t ≠ 0` becomes `t` times the operator of the confluent family. -/
-theorem hypergeometricEquation_div_residual (a c : ℂ) {t : ℂ} (ht : t ≠ 0) (f : ℂ → ℂ)
+theorem hypergeometricEquation_residual_comp_div (a c : ℂ) {t : ℂ} (ht : t ≠ 0) (f : ℂ → ℂ)
     (z : ℂ) :
     let w := fun u ↦ f (u / t)
     z * (1 - t⁻¹ * z) * deriv^[2] w z + (c - (1 + (a + 1) * t⁻¹) * z) * deriv w z -
@@ -68,7 +68,7 @@ theorem regularizedGaussHGFun_div_ode (a c : ℂ) {t z : ℂ} (hz : ‖z‖ < �
   have ht := (norm_nonneg z).trans_lt hz
   have h : ‖z / t‖ < 1 := by rwa [norm_div, div_lt_one ht]
   dsimp only
-  rw [hypergeometricEquation_div_residual a c (norm_pos_iff.mp ht),
+  rw [hypergeometricEquation_residual_comp_div a c (norm_pos_iff.mp ht),
     regularizedGaussHGFun_ode a t c h, zero_div]
 
 /-- **Confluence of the equations.** The three terms of the rescaled Gauss equation
@@ -103,29 +103,28 @@ theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_ode (a c : ℂ) :
 
 /-- The residual of the confluent family in the coordinate `x = 1/z`. The leading
 coefficient becomes `x² (x - ε)`, including for Kummer's equation (`ε = 0`). -/
-theorem confluentHypergeometricEquation_comp_inv (a c ε : ℂ) {x : ℂ} (hx : x ≠ 0)
-    {w : ℂ → ℂ} (hw : AnalyticAt ℂ w x⁻¹) :
+theorem rescaledGaussEquation_comp_inv (a c ε : ℂ) {x : ℂ} (hx : x ≠ 0)
+    {w : ℂ → ℂ} (hw : DifferentiableAt ℂ (deriv w) x⁻¹) :
     let v := fun u ↦ w u⁻¹
     x ^ 2 * (x - ε) * deriv^[2] v x +
       x * ((2 - c) * x + 1 + (a - 1) * ε) * deriv v x - a * v x =
     x⁻¹ * (1 - ε * x⁻¹) * deriv^[2] w x⁻¹ +
       (c - (1 + (a + 1) * ε) * x⁻¹) * deriv w x⁻¹ - a * w x⁻¹ := by
-  have h₁ := (hw.differentiableAt.hasDerivAt.comp x (hasDerivAt_inv hx)).deriv
-  have h₂ := TauCeti.hasDerivAt_deriv_comp_mul_add_div_mul_add
-    (k := 0) (l := 1) (m := 1) (n := 0) (z := x) (f := w) (by simpa using hx)
-    (by simpa using hw.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt)
-    (by simpa using hw.deriv.differentiableAt)
-  simp only [zero_mul, zero_add, one_mul, add_zero, one_div] at h₂
-  dsimp only [Function.comp_def] at h₁
+  have h₁ : deriv (fun u ↦ w u⁻¹) =ᶠ[𝓝 x] fun u ↦ -(u⁻¹ ^ 2) * deriv w u⁻¹ := by
+    filter_upwards [eventually_ne_nhds hx] with u hu
+    rw [TauCeti.deriv_comp_inv w hu, smul_eq_mul, inv_pow]
+  have h₂ := (TauCeti.hasDerivAt_inv_pow 2 hx).neg.fun_mul
+    (hw.hasDerivAt.comp x (hasDerivAt_inv hx))
+  simp only [Pi.neg_apply, Function.comp_apply, Nat.cast_ofNat, Nat.reduceAdd] at h₂
   dsimp only
-  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply,
-    h₂.deriv, h₁]
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, h₁.deriv_eq,
+    h₂.deriv, h₁.eq_of_nhds]
   field_simp
   ring
 
 /-- At infinity the rescaled Gauss equation has indicial roots `a` and `t = 1/ε`.
 The limit is taken at zero in the reciprocal coordinate. -/
-theorem tendsto_gaussEquation_indicial_infinity (a c ρ : ℂ) {ε : ℂ} (hε : ε ≠ 0) :
+theorem tendsto_rescaledGaussEquation_indicial_infinity (a c ρ : ℂ) {ε : ℂ} (hε : ε ≠ 0) :
     Tendsto (fun x : ℂ ↦ ρ * (ρ - 1) +
       ρ * x * (((2 - c) * x + 1 + (a - 1) * ε) / (x * (x - ε))) +
       x ^ 2 * (-a / (x ^ 2 * (x - ε)))) (𝓝[≠] 0) (𝓝 ((ρ - a) * (ρ - ε⁻¹))) := by
@@ -147,7 +146,7 @@ theorem tendsto_gaussEquation_indicial_infinity (a c ρ : ℂ) {ε : ℂ} (hε :
 
 /-- At the moving point `z = t` (or `x = ε` in reciprocal coordinates), the indicial
 polynomial of the rescaled Gauss equation has roots `0` and `c - a - t`. -/
-theorem tendsto_gaussEquation_indicial_moving (a c ρ : ℂ) {ε : ℂ} (hε : ε ≠ 0) :
+theorem tendsto_rescaledGaussEquation_indicial_moving (a c ρ : ℂ) {ε : ℂ} (hε : ε ≠ 0) :
     Tendsto (fun x : ℂ ↦ ρ * (ρ - 1) +
       ρ * (x - ε) * (((2 - c) * x + 1 + (a - 1) * ε) / (x * (x - ε))) +
       (x - ε) ^ 2 * (-a / (x ^ 2 * (x - ε)))) (𝓝[≠] ε)
@@ -170,7 +169,7 @@ theorem tendsto_gaussEquation_indicial_moving (a c ρ : ℂ) {ε : ℂ} (hε : �
 
 /-- The indicial polynomial at the origin in the original variable has roots
 `0` and `1 - c` throughout confluence, including Kummer's equation at `ε = 0`. -/
-theorem tendsto_confluentHypergeometricEquation_indicial_zero (a c ε ρ : ℂ) :
+theorem tendsto_rescaledGaussEquation_indicial_zero (a c ε ρ : ℂ) :
     Tendsto (fun z : ℂ ↦ ρ * (ρ - 1) +
       ρ * z * ((c - (1 + (a + 1) * ε) * z) / (z * (1 - ε * z))) +
       z ^ 2 * (-a / (z * (1 - ε * z)))) (𝓝[≠] 0) (𝓝 (ρ * (ρ - (1 - c)))) := by
@@ -191,7 +190,8 @@ theorem tendsto_confluentHypergeometricEquation_indicial_zero (a c ε ρ : ℂ) 
 /-- For all sufficiently small nonzero `ε`, the first-derivative coefficient in the
 monic reciprocal equation has simple poles precisely at `0` and `ε`. This excludes
 cancellation of either pole as the two points approach one another. -/
-theorem eventually_meromorphicOrderAt_gaussEquation_firstCoeff_inv_eq_neg_one_iff (a c : ℂ) :
+theorem eventually_meromorphicOrderAt_rescaledGaussEquation_firstCoeff_reciprocal_eq_neg_one_iff
+    (a c : ℂ) :
     ∀ᶠ ε : ℂ in 𝓝[≠] 0, ∀ p : ℂ,
       meromorphicOrderAt (fun x ↦ ((2 - c) * x + 1 + (a - 1) * ε) / (x * (x - ε))) p =
         ((-1 : ℤ) : WithTop ℤ) ↔ p = 0 ∨ p = ε := by
@@ -223,7 +223,7 @@ theorem eventually_meromorphicOrderAt_gaussEquation_firstCoeff_inv_eq_neg_one_if
 
 /-- **Rank one at infinity.** In the reciprocal coordinate the first-derivative
 coefficient of the monic Kummer equation has a double pole, for every `c`. -/
-theorem meromorphicOrderAt_kummerEquation_firstCoeff_inv (c : ℂ) :
+theorem meromorphicOrderAt_kummerEquation_firstCoeff_infinity (c : ℂ) :
     meromorphicOrderAt (fun x : ℂ ↦ ((2 - c) * x + 1) / x ^ 2) 0 = ((-2 : ℤ) : WithTop ℤ) := by
   rw [meromorphicOrderAt_eq_int_iff (by fun_prop)]
   refine ⟨fun x ↦ (2 - c) * x + 1, by fun_prop, by simp, ?_⟩
@@ -232,7 +232,7 @@ theorem meromorphicOrderAt_kummerEquation_firstCoeff_inv (c : ℂ) :
 
 /-- The zeroth-order coefficient of the monic Kummer equation at infinity has
 a triple pole unless `a = 0`, when it vanishes identically. -/
-theorem meromorphicOrderAt_kummerEquation_zerothCoeff_inv (a : ℂ) :
+theorem meromorphicOrderAt_kummerEquation_zerothCoeff_infinity (a : ℂ) :
     meromorphicOrderAt (fun x : ℂ ↦ -a / x ^ 3) 0 =
       if a = 0 then ⊤ else ((-3 : ℤ) : WithTop ℤ) := by
   split_ifs with ha
