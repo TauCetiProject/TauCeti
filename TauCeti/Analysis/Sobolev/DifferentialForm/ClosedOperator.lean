@@ -89,11 +89,6 @@ section Maximal
 
 variable [IsFiniteMeasureOnCompacts μ]
 
-/-- An element of `WᵖΛᵏ(Ω)` is determined by its form. -/
-theorem value_injective :
-    Function.Injective (value : WpForm μ Ω p k → Lp (Covector V k) p (μ.restrict Ω)) :=
-  fun _ _ ↦ ext
-
 variable (μ Ω p k) in
 /-- **The maximal exterior derivative** `LᵖΛᵏ(Ω) →ₗ.[ℝ] LᵖΛᵏ⁺¹(Ω)` as a partially defined operator.
 Its domain consists of the forms of `WᵖΛᵏ(Ω)`, which it sends to their weak exterior derivatives.
@@ -146,17 +141,6 @@ theorem extDerivPMap_apply_value (u : WpForm μ Ω p k) :
 theorem isClosed_extDerivPMap : (extDerivPMap μ Ω p k).IsClosed :=
   ContinuousLinearMap.isClosed_domainOperator_of_norm_le (C := 1) fun u ↦ by
     simpa only [one_mul] using norm_le_norm_value_add_norm_extDeriv u
-
-/-- The jet map `u ↦ (u, du)` of `WᵖΛᵏ(Ω)` into pairs of `Lᵖ` forms is a closed embedding: the
-graph norm is at most twice the norm of the pair. -/
-theorem isClosedEmbedding_value_prod_extDeriv :
-    Topology.IsClosedEmbedding (value.prod extDeriv : WpForm μ Ω p k →L[ℝ]
-      Lp (Covector V k) p (μ.restrict Ω) × Lp (Covector V (k + 1)) p (μ.restrict Ω)) := by
-  refine AntilipschitzWith.isClosedEmbedding (K := 2) ?_ (ContinuousLinearMap.uniformContinuous _)
-  refine ContinuousLinearMap.antilipschitz_of_bound _ fun u ↦ ?_
-  rw [ContinuousLinearMap.prod_apply, Prod.norm_def, NNReal.coe_ofNat]
-  linarith [norm_le_norm_value_add_norm_extDeriv u, le_max_left ‖value u‖ ‖extDeriv u‖,
-    le_max_right ‖value u‖ ‖extDeriv u‖]
 
 /-- **`d ∘ d = 0` for the maximal exterior derivative**: its range in degree `k` lies in its
 kernel in degree `k + 1`. -/
