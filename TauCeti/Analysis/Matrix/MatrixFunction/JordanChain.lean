@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 A nonlinear eigenvalue problem asks for a nonzero vector in the kernel of a matrix
 `F a`. A Jordan chain continues this vector to a formal solution to finite order.
+We work in characteristic zero so that all factorials are invertible.
 Complete systems choose independent heads with successively maximal chain lengths.
 These partial multiplicities control the principal part of the inverse at an eigenvalue.
 
@@ -39,8 +40,11 @@ open scoped PowerSeries
 variable {𝕜 n m : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Entrywise normalized derivative of order `j`, the Taylor coefficient for analytic entries. -/
-def taylorCoeff (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) : Matrix m n 𝕜 :=
-  Matrix.of fun r c ↦ iteratedDeriv j (fun z ↦ F z r c) a / (j.factorial : 𝕜)
+def taylorCoeff [CharZero 𝕜] (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) : Matrix m n 𝕜 :=
+  let denom := Units.mk0 (j.factorial : 𝕜) (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j))
+  Matrix.of fun r c ↦ iteratedDeriv j (fun z ↦ F z r c) a / (denom : 𝕜)
+
+variable [CharZero 𝕜]
 
 @[simp]
 theorem taylorCoeff_apply (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) (r : m) (c : n) :
@@ -87,7 +91,7 @@ theorem isJordanChain_one_iff :
 
 /-- A left Jordan chain satisfies the coefficient equations with conjugate row
 vectors on the left. -/
-structure IsLeftJordanChain [Star 𝕜] (F : 𝕜 → Matrix n m 𝕜) (a : 𝕜) (k : ℕ)
+structure IsLeftJordanChain [StarAddMonoid 𝕜] (F : 𝕜 → Matrix n m 𝕜) (a : 𝕜) (k : ℕ)
     (w : ℕ → n → 𝕜) : Prop where
   pos : 0 < k
   head_ne_zero : w 0 ≠ 0
@@ -104,7 +108,7 @@ theorem isLeftJordanChain_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜
 
 section Order
 
-variable [CompleteSpace 𝕜] [CharZero 𝕜]
+variable [CompleteSpace 𝕜]
 
 /-- The coefficient equations for a chain are exactly divisibility of the formal
 matrix-vector product by `X ^ k` in every coordinate. -/
@@ -253,7 +257,7 @@ theorem exists_isCompleteJordanSystem_of_bounded (B : ℕ)
 
 /-- An analytic matrix function with determinant of finite order at `a` admits a
 complete system of Jordan chains there, one per dimension of the kernel. -/
-theorem exists_isCompleteJordanSystem [CompleteSpace 𝕜] [CharZero 𝕜] [DecidableEq n]
+theorem exists_isCompleteJordanSystem [CompleteSpace 𝕜] [DecidableEq n]
     {A : 𝕜 → Matrix n n 𝕜} (hA : ∀ r c, AnalyticAt 𝕜 (fun z ↦ A z r c) a)
     (hreg : analyticOrderAt (fun z ↦ (A z).det) a ≠ ⊤) :
     ∃ (l : Fin (finrank 𝕜 (LinearMap.ker (A a).mulVecLin)) → ℕ) (u : _ → ℕ → n → 𝕜),
