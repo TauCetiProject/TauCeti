@@ -82,6 +82,10 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
   in the character and natural in the group.
 * `ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`: real weights of characters of a
   subgroup `K`, on a linear subspace of `𝔤` that `exp` maps into `K`.
+* `ContinuousMonoidHom.finrank_le_card_of_injective`,
+  `ContinuousMonoidHom.bijective_pi_of_injective_of_card_le`: characters separating the points of
+  `G` number at least `dim G`, and when there are exactly `dim G` of them they are the coordinates
+  of an isomorphism of `G` with a torus.
 * `ContinuousMonoidHom.lieWeight_lie`, `ContinuousMonoidHom.lieWeight_Ad`: weights vanish on
   brackets and are adjoint-invariant, including for noncommutative groups.
 * `ContinuousMonoidHom.exists_lieWeight_apply_eq_intCast_mul_of_mem_ker`,
@@ -516,6 +520,60 @@ theorem exists_linearMap_apply_mulInvariantExp_eq {K : Subgroup G} (χ : K →�
   exact ⟨ℓ.toLinearMap, fun ξ ↦ Circle.ext ((hℓ ξ).trans (Circle.coe_exp _).symm)⟩
 
 end Subgroup
+
+/-! ### Characters separating points -/
+
+section Separating
+
+variable {ι : Type*} {χ : ι → G →ₜ* Circle}
+
+variable (I) in
+include I in
+/-- The weights of characters `χ i` separating the points of `G`, read in the model space, form an
+injective linear map `E → ℝ^ι`: if all weights vanish on `ξ`, every `χ i` is trivial on the line
+`exp (t ξ)`. -/
+private theorem exists_injective_linearMap_apply_mulInvariantExp_eq
+    (hinj : Function.Injective fun g i ↦ χ i g) :
+    ∃ A : E →ₗ[ℝ] (ι → ℝ), Function.Injective A ∧ ∀ (ξ : GroupLieAlgebra I G) (i : ι),
+      χ i (mulInvariantExp (I := I) ξ) = Circle.exp (A ξ i) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  choose α hα using fun i ↦ exists_apply_mulInvariantExp_eq_circleExp (I := I) (χ i)
+  refine ⟨LinearMap.pi fun i ↦ (α i).toLinearMap, (injective_iff_map_eq_zero _).2 fun ξ hξ ↦
+    forall_mulInvariantExp_smul_eq_one_iff (I := I) (G := G).1 fun t ↦ hinj <| funext fun i ↦ ?_,
+    fun ξ i ↦ hα i ξ⟩
+  have hi : α i (t • ξ) = 0 := ((α i).map_smul t ξ).trans (by
+    rw [show α i ξ = 0 from congrFun hξ i, smul_zero])
+  exact (hα i _).trans ((congrArg _ hi).trans (Circle.exp_zero.trans (map_one (χ i)).symm))
+
+variable (I) in
+include I in
+/-- **Characters separating the points of a Lie group `G` number at least `dim G`.** -/
+theorem finrank_le_card_of_injective [Fintype ι] (hinj : Function.Injective fun g i ↦ χ i g) :
+    Module.finrank ℝ E ≤ Fintype.card ι := by
+  obtain ⟨A, hA, -⟩ := exists_injective_linearMap_apply_mulInvariantExp_eq I hinj
+  simpa only [Module.finrank_fintype_fun_eq_card] using LinearMap.finrank_le_finrank_of_injective hA
+
+variable (I) in
+include I in
+/-- **A Lie group with at most `dim G` characters separating its points is a torus on which these
+characters are the coordinates.** If the characters `χ i`, `i ∈ ι`, of a Lie group `G` separate
+points and `|ι| ≤ dim G`, then `g ↦ (χ i g)_i` is a bijection of `G` onto the torus `Circle^ι`.
+Neither compactness nor connectedness of `G` is assumed. -/
+theorem bijective_pi_of_injective_of_card_le [Fintype ι]
+    (hinj : Function.Injective fun g i ↦ χ i g)
+    (hcard : Fintype.card ι ≤ Module.finrank ℝ E) :
+    Function.Bijective fun g i ↦ χ i g := by
+  refine ⟨hinj, fun z ↦ ?_⟩
+  obtain ⟨A, hA, hχA⟩ := exists_injective_linearMap_apply_mulInvariantExp_eq I hinj
+  -- By the dimension count `A` is onto, so the angles of `z` are the weights of some `ξ`.
+  obtain ⟨ξ, hξ⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [Module.finrank_fintype_fun_eq_card]
+        exact le_antisymm (finrank_le_card_of_injective I hinj) hcard)).1 hA
+      fun i ↦ Complex.arg (z i)
+  exact ⟨mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G), funext fun i ↦
+    (hχA ξ i).trans ((congrArg Circle.exp (congrFun hξ i)).trans (Circle.exp_arg (z i)))⟩
+
+end Separating
 
 /-! ### Integrality of weights -/
 
