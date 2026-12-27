@@ -12,6 +12,7 @@ public import TauCeti.Data.Nat.Bit.Reverse
 import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Data.Nat.Multiplicity
 import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -20,6 +21,9 @@ import TauCeti.RingTheory.Binomial
 For a prime `p` and `k < p ^ n`, the function `x ↦ binom(x, k)` on the integers is periodic modulo
 `p` with period `p ^ n`. This follows from the Chu–Vandermonde identity, since `p` divides
 `binom(p ^ n, j)` for `0 < j < p ^ n`.
+
+Periodicity extends Lucas' theorem from natural numbers to integers: the binomial coefficient
+`binom(x, p ^ n)` of an integer `x` is congruent modulo `p` to `⌊x / p ^ n⌋`.
 
 ## Main results
 
@@ -30,6 +34,12 @@ For a prime `p` and `k < p ^ n`, the function `x ↦ binom(x, k)` on the integer
   is odd for `p = 2`.
 * `TauCeti.Ring.bitReverse_add_lt_of_odd_choose`: if `binom(r, s)` is odd for some `0 < s < 2 ^ n`,
   then adding `s` to the integer `r` lowers the reversal of the `n` lowest binary digits.
+* `TauCeti.Ring.intCast_choose_pow_of_modEq`: `binom(x, p ^ k) ≡ ⌊n / p ^ k⌋` modulo `p` for an
+  integer `x` and a natural number `n` with `x ≡ n` modulo `p ^ (k + 1)`.
+* `TauCeti.Ring.intCast_choose_pow`: `binom(x, p ^ n) ≡ ⌊x / p ^ n⌋` modulo `p` for every integer
+  `x`.
+* `TauCeti.Ring.intCast_choose_pow_mul_sub_one`: `binom(p ^ n * c - 1, p ^ n) ≡ c - 1` modulo `p`
+  for every integer `c`.
 -/
 
 public section
@@ -85,5 +95,45 @@ theorem bitReverse_add_lt_of_odd_choose {n s : ℕ} {r : ℤ} (hs : s < 2 ^ n) (
     rw [← hm, Int.emod_add_emod]
   simp only [h₃, hm, Int.toNat_natCast, Nat.bitReverse_mod]
   exact Nat.bitReverse_add_lt_of_odd_choose hs hs₀ h₁
+
+/-- **Lucas' theorem for an integer.** If `x ≡ n` modulo `p ^ (k + 1)` for a natural number `n`,
+then the binomial coefficient `binom(x, p ^ k)` of the possibly negative integer `x` is congruent to
+`⌊n / p ^ k⌋` modulo `p`. -/
+theorem intCast_choose_pow_of_modEq {p : ℕ} [Fact p.Prime] {x : ℤ} {n k : ℕ}
+    (h : x ≡ n [ZMOD (p : ℤ) ^ (k + 1)]) :
+    ((_root_.Ring.choose x (p ^ k) : ℤ) : ZMod p) = ((n / p ^ k : ℕ) : ZMod p) := by
+  -- By periodicity `x` may be replaced by `n`, for which this is Lucas' theorem.
+  rw [(ZMod.intCast_eq_intCast_iff _ _ _).2 (choose_modEq_of_modEq
+    (Nat.pow_lt_pow_right (Fact.out : p.Prime).one_lt k.lt_succ_self) h),
+    _root_.Ring.choose_natCast, Int.cast_natCast, ZMod.natCast_eq_natCast_iff]
+  simpa using Choose.choose_pow_mul_modEq_choose_div_nat n k 1
+
+/-- **Lucas' theorem for an integer, in floor-division form.** The binomial coefficient
+`binom(x, p ^ n)` of an arbitrary integer `x` is congruent modulo `p` to `⌊x / p ^ n⌋`, whose
+residue is the digit of `x` in position `n`. -/
+theorem intCast_choose_pow {p : ℕ} [Fact p.Prime] (x : ℤ) (n : ℕ) :
+    ((_root_.Ring.choose x (p ^ n) : ℤ) : ZMod p) = ((x / (p : ℤ) ^ n : ℤ) : ZMod p) := by
+  have hp : (0 : ℤ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  have hr₀ : 0 ≤ x % (p : ℤ) ^ (n + 1) := Int.emod_nonneg _ (pow_pos hp _).ne'
+  have hr : x ≡ (x % (p : ℤ) ^ (n + 1)).toNat [ZMOD (p : ℤ) ^ (n + 1)] := by
+    rw [Int.toNat_of_nonneg hr₀]
+    exact (Int.mod_modEq _ _).symm
+  -- With `x = r + p ^ (n + 1) q`, the quotient `⌊x / p ^ n⌋` is `⌊r / p ^ n⌋ + p q`.
+  rw [intCast_choose_pow_of_modEq hr, ← Int.cast_natCast, Int.natCast_div,
+    Nat.cast_pow, Int.toNat_of_nonneg hr₀]
+  conv_rhs => rw [← Int.emod_add_mul_ediv x ((p : ℤ) ^ (n + 1)), pow_succ, mul_assoc,
+    Int.add_mul_ediv_left _ _ (pow_pos hp n).ne']
+  simp [pow_succ]
+
+/-- For every integer `c`, the number `p ^ n * c - 1` has digit `c - 1` modulo `p` in position `n`,
+so that `binom(p ^ n * c - 1, p ^ n)` is congruent to `c - 1` modulo `p`. -/
+theorem intCast_choose_pow_mul_sub_one {p : ℕ} [Fact p.Prime] (n : ℕ) (c : ℤ) :
+    ((_root_.Ring.choose ((p : ℤ) ^ n * c - 1) (p ^ n) : ℤ) : ZMod p) = c - 1 := by
+  have hpow : (0 : ℤ) < (p : ℤ) ^ n := pow_pos (by exact_mod_cast (Fact.out : p.Prime).pos) n
+  -- `⌊(p ^ n * c - 1) / p ^ n⌋ = c - 1`.
+  rw [intCast_choose_pow, show (p : ℤ) ^ n * c - 1 = (p ^ n - 1) + p ^ n * (c - 1)
+    by ring, Int.add_mul_ediv_left _ _ hpow.ne', Int.ediv_eq_zero_of_lt (by lia) (by lia)]
+  push_cast
+  ring
 
 end TauCeti.Ring

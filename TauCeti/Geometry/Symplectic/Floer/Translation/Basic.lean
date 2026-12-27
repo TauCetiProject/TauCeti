@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Energy
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
@@ -41,7 +42,8 @@ tamed by `ω`, a `C¹` solution has zero energy exactly when it is stationary
 (`SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`): the energy density of a solution
 vanishes only where `∂_s u = 0`, and a map differentiable at every point of the closed strip is
 stationary there exactly when its `s`-derivative vanishes there
-(`TauCeti.fderiv_fst_eqOn_zero_iff`).
+(`TauCeti.fderiv_fst_eqOn_zero_iff`). In particular a nonstationary solution with loops of period
+one has nonzero energy (`SymplecticForm.lintegral_floerEnergyDensity_ne_zero`).
 
 A solution of finite energy that is invariant under a translation by `c ≠ 0` has the same energy
 over each of the infinitely many disjoint period rectangles of the strip, so its energy is zero
@@ -62,6 +64,8 @@ compactness or transversality is asserted.
   Hamiltonian orbits.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`: a solution has zero energy exactly
   when it is stationary.
+* `SymplecticForm.lintegral_floerEnergyDensity_ne_zero`: a nonstationary solution with loops of
+  period one has nonzero energy.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy solution
   invariant under a nontrivial translation has zero energy.
 * `SymplecticForm.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`: translations act
@@ -242,6 +246,28 @@ theorem lintegral_floerEnergyDensity_eq_zero_iff (ω : SymplecticForm V)
   rw [setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ by
     rw [h0' hz, Pi.zero_apply, ENNReal.ofReal_zero]]
   exact lintegral_zero
+
+/-- **Nonstationary Floer cylinders have nonzero energy.** Under the hypotheses of
+`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, if the loops `u(s, ·)` have
+period one and `u(s, t) ≠ u(0, t)` for some `s` and `t`, then the energy of `u` over the strip
+`ℝ × [0, 1]` is not zero. -/
+theorem lintegral_floerEnergyDensity_ne_zero (ω : SymplecticForm V)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 1 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hper : ∀ s, Periodic (fun t ↦ u (s, t)) 1) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ 0 := by
+  intro hE
+  obtain ⟨s, t, hst⟩ := hns
+  have hstat := (ω.lintegral_floerEnergyDensity_eq_zero_iff hH hU hu hRU hJ hfloer).1 hE
+  -- The loops are periodic and agree with `u(0, ·)` on `[0, 1)`, so everywhere.
+  refine hst (congrFun ((hper s).eq_of_eqOn_Ico (hper 0) one_pos 0 fun t ht ↦ ?_) t)
+  rw [zero_add] at ht
+  exact hstat s t (Ico_subset_Icc_self ht)
 
 /-- **Translation-invariant Floer cylinders have zero energy.** Under the hypotheses of
 `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, suppose that `u` has finite
