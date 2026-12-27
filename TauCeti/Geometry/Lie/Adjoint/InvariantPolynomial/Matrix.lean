@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 import TauCeti.Geometry.Lie.Tangent.BlockDiagonal
 import TauCeti.Geometry.Lie.Tangent.Unitary
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
@@ -266,16 +267,13 @@ private theorem transpose_smul_mvfderiv {ρ : G →* Matrix α α K}
     ρ.transpose_mvfderiv_one (fun g ↦ (Matrix.mem_specialOrthogonalGroup_iff.1 (hρ g)).1) X,
     smul_neg]
 
-omit [Fintype n] [DecidableEq n] in
-/-- Over an algebra in characteristic zero, a skew-symmetric matrix has zero diagonal. -/
-private theorem diag_eq_zero_of_transpose_eq_neg (𝕜 : Type*) [NontriviallyNormedField 𝕜]
-    [CharZero 𝕜] [NormedAlgebra 𝕜 K] {A : Matrix n n K} (hA : Aᵀ = -A) (i : n) : A i i = 0 := by
-  have h : A i i = -A i i := congrFun (congrFun hA i) i
-  have h2 : (2 : 𝕜) • A i i = 0 := by
-    rw [two_smul]
-    nth_rw 1 [h]
-    exact neg_add_cancel _
-  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+/-- For a representation by special orthogonal matrices, the values `c dρ(X)` have zero diagonal. -/
+private theorem smul_mvfderiv_diag_eq_zero {ρ : G →* Matrix α α K}
+    (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K) (c : K) (X : E) (i : α) :
+    (c • mvfderiv I ρ 1 X) i i = 0 := by
+  refine Matrix.diag_eq_zero_of_transpose_eq_neg (transpose_smul_mvfderiv hρ c X) (fun x hx ↦ ?_) i
+  rw [← two_smul 𝕜] at hx
+  exact (smul_eq_zero.1 hx).resolve_left two_ne_zero
 
 private theorem pfaffianMultilinear_apply_const {ρ : G →* Matrix α α K}
     (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K) (c : K) (h : Fintype.card α = 2 * k)
@@ -308,7 +306,7 @@ def pfaffianInvariantPolynomial (ρ : G →* Matrix α α K)
     refine (congrArg (fun A : Matrix α α K ↦ (c • A).pfaffian)
       (ρ.mvfderiv_adjointContinuousLinearMap g X)).trans ?_
     rw [hinv, ← Matrix.smul_mul, ← Matrix.mul_smul, Matrix.pfaffian_mul_mul_transpose _ _ hskew
-      (diag_eq_zero_of_transpose_eq_neg 𝕜 hskew), hg.2, one_mul]
+      (smul_mvfderiv_diag_eq_zero hρ c X), hg.2, one_mul]
 
 variable {ρ : G →* Matrix α α K} {hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K}
 
@@ -325,9 +323,8 @@ theorem pfaffianInvariantPolynomial_apply_const (c : K) (h : Fintype.card α = 2
 theorem pfaffianInvariantPolynomial_apply_const_sq (c : K) (h : Fintype.card α = 2 * k) (X : E) :
     ((pfaffianInvariantPolynomial (I := I) ρ hρ c h).val fun _ ↦ X) ^ 2 =
       (detInvariantPolynomial (I := I) ρ c (2 * k)).val fun _ ↦ X := by
-  have hskew := transpose_smul_mvfderiv (I := I) hρ c X
   rw [← h, detInvariantPolynomial_card_apply_const, pfaffianInvariantPolynomial_apply_const,
-    Matrix.pfaffian_sq _ hskew (diag_eq_zero_of_transpose_eq_neg 𝕜 hskew)]
+    Matrix.pfaffian_sq _ (transpose_smul_mvfderiv hρ c X) (smul_mvfderiv_diag_eq_zero hρ c X)]
 
 end Pfaffian
 

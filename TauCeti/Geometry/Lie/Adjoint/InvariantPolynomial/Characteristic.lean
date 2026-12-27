@@ -160,6 +160,9 @@ def eulerPolynomial (ρ : G →* Matrix α α ℝ) (hρ : ∀ g, ρ g ∈ Matrix
 
 variable {ρ : G →* Matrix α α ℝ} {hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α ℝ}
 
+theorem eulerPolynomial_def (h : Fintype.card α = 2 * k) :
+    eulerPolynomial (I := I) ρ hρ h = pfaffianInvariantPolynomial ρ hρ (1 / (2 * π)) h := (rfl)
+
 /-- The value of the Euler polynomial at `X` is the Pfaffian of `dρ(X) / 2π`. -/
 theorem eulerPolynomial_apply_const (h : Fintype.card α = 2 * k) (X : E) :
     (eulerPolynomial (I := I) ρ hρ h).val (fun _ ↦ X) =
