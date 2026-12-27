@@ -107,8 +107,8 @@ theorem currentInvariants_dual_eq_range_map (t : IsSl2Triple h e f)
 
 /-- A function on the arcs of the adjoint quotient is determined by the function that it induces on
 the arcs of `L`: if `L` has nondegenerate Killing form and an `sl₂` triple `(h, e, f)` with `e`
-regular, then the inclusion of the
-invariant polynomial functions induces an injective map of arc algebras. -/
+regular, then the inclusion of the invariant polynomial functions induces an injective map of arc
+algebras. -/
 theorem map_val_lieInvariants_dual_injective (t : IsSl2Triple h e f)
     (he : IsCentralizerRegular K e) :
     Function.Injective
