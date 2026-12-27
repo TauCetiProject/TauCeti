@@ -29,7 +29,8 @@ cases.
   dimension `d` with dense smooth locus (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_iff`),
   then `X'` has the same properties
   (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback_of_flat`), and it is reduced
-  if `X` is (`AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`).
+  if `X` is, since `X` is then geometrically reduced over `k`
+  (`AlgebraicGeometry.Scheme.Hom.geometricallyReduced_of_dense_smoothLocus`).
 
 In both cases the isomorphism identifies the Nash cotangent bundles. The common reason is that the
 differentials and the smooth locus of `X` pull back to those of `X'`, and that the Nash modification

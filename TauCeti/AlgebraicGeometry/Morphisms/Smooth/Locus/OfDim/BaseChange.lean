@@ -27,8 +27,8 @@ Along the projection `g : X' ⟶ X` of a base change `X' = X ×_{Spec R} Spec S`
 `X_sm^{(d)}` lies in `X'_sm^{(d)}`, and equals it if `S` is flat over `R`. For flat `S` and
 Noetherian `R`, density of `X_sm^{(d)}` in `X` therefore gives density of `X'_sm^{(d)}` in `X'`. In
 particular, for an extension `k'/k` of fields, if `X` is pure of dimension `d` with dense smooth
-locus, then so is `X_{k'}`. If `X` is moreover reduced, then so is `X_{k'}`
-(`AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`).
+locus, then so is `X_{k'}`. If `X` is moreover reduced, then it is geometrically reduced over `k`
+(`AlgebraicGeometry.Scheme.Hom.geometricallyReduced_of_dense_smoothLocus`), so `X_{k'}` is reduced.
 
 ## Main results
 
