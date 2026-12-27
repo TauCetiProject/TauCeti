@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.Commutator.Basic
-public import Mathlib.GroupTheory.GroupAction.Quotient
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
@@ -458,13 +456,13 @@ theorem isOpen_map_conj_iff [SeparatelyContinuousMul G] (g : G) {H : Subgroup G}
 
 omit [IsTopologicalGroup G] in
 /-- Each coset of an open subgroup has open stabilizer. -/
-theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient [SeparatelyContinuousMul G]
+theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient
+    [ContinuousConstSMul (ConjAct G) G]
     (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
     IsOpen (MulAction.stabilizer G x : Set G) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  rw [TauCeti.stabilizer_quotientGroup_mk, ← TauCeti.map_conj_eq_conj_smul,
-    Subgroup.isOpen_map_conj_iff]
-  exact U.isOpen
+  rw [TauCeti.stabilizer_quotientGroup_mk]
+  exact U.isOpen.smul (ConjAct.toConjAct g)
 
 omit [IsTopologicalGroup G] in
 open scoped Pointwise in

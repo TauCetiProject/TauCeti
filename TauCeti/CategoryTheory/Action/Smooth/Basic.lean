@@ -23,7 +23,7 @@ orbit of a smooth `G`-set is finite.
 * `Action.SmoothSet G`: the category of smooth `G`-sets.
 * `Action.SmoothSet.forgetToType G`: the underlying set of a smooth `G`-set.
 * `Action.isSmooth G` is closed under isomorphisms.
-* `Action.isSmooth_ofMulAction_quotient`: the cosets of an open subgroup form a smooth set.
+* `OpenSubgroup.isSmooth_ofMulAction_quotient`: the cosets of an open subgroup form a smooth set.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
 -/
 
@@ -58,7 +58,8 @@ theorem isSmooth_iff (X : Action (Type u) G) :
   Iff.rfl
 
 /-- The left action on the cosets of an open subgroup is smooth. -/
-theorem isSmooth_ofMulAction_quotient [SeparatelyContinuousMul G] (H : OpenSubgroup G) :
+theorem _root_.OpenSubgroup.isSmooth_ofMulAction_quotient [ContinuousConstSMul (ConjAct G) G]
+    (H : OpenSubgroup G) :
     isSmooth G (ofMulAction G (G ⧸ (H : Subgroup G))) :=
   (isSmooth_iff _).2 H.isOpen_stabilizer_quotient
 

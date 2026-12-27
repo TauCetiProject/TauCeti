@@ -43,6 +43,7 @@ inverses of an adapted right-continuous clock are stopping times of a right-cont
 * `IsRightContinuous.le_apply_of_hittingAfter_Ioi_eq`, `Monotone.le_apply_of_hittingAfter_Ioi_le`:
   `s ≤ A (T s)` for right-continuous `A` and `T s ≠ ⊤`, and `s ≤ A t` for every `t ≥ T s` if `A` is
   a right-continuous clock.
+* `Filter.Tendsto.hittingAfter_Ioi_ne_top`: `T s ≠ ⊤` for every `s` if `A` tends to infinity.
 
 On a densely ordered time axis:
 
@@ -52,6 +53,10 @@ On a densely ordered time axis:
   `s ≥ A t₀` with `T s ≠ ⊤`. The function `A` need not be monotone.
 * `Monotone.coe_le_hittingAfter_Ioi_apply_iff`: for left-continuous clocks and `t ≥ t₀`, `T (A t)`
   is the end of the interval on which the clock keeps the value `A t`.
+* `Monotone.apply_untopA_hittingAfter_Ioi_apply`, `Continuous.apply_untopA_hittingAfter_Ioi`: let
+  `f` have equal values at times at which `A` has equal values. Then `f (T (A t)) = f t` for a
+  left-continuous clock `A` and `t ≥ t₀` with `T (A t) ≠ ⊤`. If `A` and `f` are continuous and all
+  times `T s` are finite, then `s ↦ f (T s)` is continuous.
 * `StrictMono.hittingAfter_Ioi_apply`, `StrictMono.continuous_hittingAfter_Ioi`: if there is no
   greatest time, then `T (A t) = t` for strictly increasing clocks and `t ≥ t₀`, and `T` is
   continuous.
@@ -181,6 +186,86 @@ theorem continuous_hittingAfter_Ioi [TopologicalSpace ι] [OrderTopology ι] [Li
     exact (monotone_hittingAfter_Ioi A t₀ (le_of_lt hr)).trans_lt hτ
 
 end StrictMono
+
+/-- If a function `A` tends to infinity, then the time `inf {t ≥ t₀ | s < A t}` is finite for every
+level `s`. -/
+theorem Filter.Tendsto.hittingAfter_Ioi_ne_top {ι α : Type*} [Preorder ι] [InfSet ι]
+    [IsDirectedOrder ι] [Preorder α] [NoMaxOrder α] {A : ι → α} (h : Tendsto A atTop atTop)
+    (s : α) (t₀ : ι) : hittingAfter A (Ioi s) t₀ ≠ ⊤ := by
+  have : Nonempty ι := ⟨t₀⟩
+  obtain ⟨t, h1, h2⟩ := ((eventually_ge_atTop t₀).and (h.eventually_gt_atTop s)).exists
+  exact fun h3 ↦ hittingAfter_eq_top_iff.1 h3 t h1 h2
+
+namespace Monotone
+
+variable [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [DenselyOrdered ι] [LinearOrder α]
+  [TopologicalSpace α] {β : Type*} {f : ι → β}
+
+/-- **Following the time change by the clock recovers the function.** On a densely ordered time axis
+let the clock `A` be left-continuous, and let `f` have equal values at any two times at which `A`
+has equal values. For `t ≥ t₀`, if the time `inf {u ≥ t₀ | A t < A u}` is finite, then the value of
+`f` at this time is `f t`, also where `A` is constant on an interval after `t`. -/
+theorem apply_untopA_hittingAfter_Ioi_apply [ClosedIicTopology α] (hA : Monotone A)
+    (hc : IsLeftContinuous A) (hfin : hittingAfter A (Ioi (A t)) t₀ ≠ ⊤)
+    (hf : f.FactorsThrough A) (ht : t₀ ≤ t) :
+    f (hittingAfter A (Ioi (A t)) t₀).untopA = f t := by
+  have h := (WithTop.le_untopA_iff hfin).2 (hA.coe_le_hittingAfter_Ioi_apply t₀ t)
+  exact hf ((hA.coe_le_hittingAfter_Ioi_apply_iff hc ht h).1 (WithTop.coe_untopD_le _ _))
+
+end Monotone
+
+namespace Continuous
+
+variable [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [DenselyOrdered ι] [LinearOrder α]
+  [TopologicalSpace α] {β : Type*} {f : ι → β}
+
+/-- **The time change of a continuous function is continuous.** On a densely ordered time axis let
+`A` be a continuous function for which the time `inf {t ≥ t₀ | s < A t}` is finite for every level
+`s`, and let the continuous function `f` have equal values at any two times at which `A` has equal
+values. Then the value of `f` at the time `inf {t ≥ t₀ | s < A t}` is a continuous function of the
+level `s`, although this time can jump across intervals on which `A` is constant. The function `A`
+need neither be monotone nor tend to infinity. -/
+theorem apply_untopA_hittingAfter_Ioi [OrderClosedTopology α] [TopologicalSpace β]
+    (hc : Continuous A) (hfin : ∀ s, hittingAfter A (Ioi s) t₀ ≠ ⊤)
+    (hfc : Continuous f) (hf : f.FactorsThrough A) :
+    Continuous fun s ↦ f (hittingAfter A (Ioi s) t₀).untopA := by
+  -- the order topology of the levels is coarser than the given one, so it is enough to consider it
+  have hle : ‹TopologicalSpace α› ≤ Preorder.topology α := by
+    refine le_generateFrom ?_
+    rintro _ ⟨a, rfl | rfl⟩
+    exacts [isOpen_Ioi, isOpen_Iio]
+  refine continuous_le_dom hle ?_
+  replace hc := continuous_le_rng hle hc
+  let : TopologicalSpace α := Preorder.topology α
+  have : OrderTopology α := ⟨rfl⟩
+  let T (s : α) : ι := (hittingAfter A (Ioi s) t₀).untopA
+  have hTA (s : α) : A (T s) = max s (A t₀) := by
+    rcases le_or_gt (A t₀) s with hs | hs
+    · have h : hittingAfter A (Ioi s) t₀ = T s := by
+        simp only [T, WithTop.untopA_eq_untop (hfin s), WithTop.coe_untop]
+      rw [hc.apply_eq_of_hittingAfter_Ioi_eq hs h, max_eq_left hs]
+    · have h : T s = t₀ := by
+        simp only [T, hittingAfter_eq_start (f := A) (mem_Ioi.2 hs),
+          WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+      rw [h, max_eq_right hs.le]
+  have hTm : Monotone T := fun _ s hrs ↦
+    WithTop.untopA_mono (hfin s) (monotone_hittingAfter_Ioi A t₀ hrs)
+  refine continuous_iff_continuousAt.2 fun s ↦
+    continuousAt_iff_continuous_left'_right'.2 ⟨?_, ?_⟩
+  · rcases eq_or_neBot (𝓝[<] s) with hs | hs
+    · simp [ContinuousWithinAt, hs]
+    -- the limit of `T` from the left and the value of `T` are in the same plateau of `A`
+    have hlim := hTm.tendsto_nhdsLT s
+    have hl : A (sSup (T '' Iio s)) = A (T s) := by
+      refine tendsto_nhds_unique ((hc.tendsto _).comp hlim) ?_
+      simp only [comp_def, hTA]
+      exact ((continuous_id.max continuous_const).tendsto s).mono_left nhdsWithin_le_nhds
+    rw [ContinuousWithinAt, ← hf hl]
+    exact (hfc.tendsto _).comp hlim
+  · exact (hfc.tendsto _).comp ((WithTop.tendsto_untopA (hfin s)).comp
+      (isRightContinuous_hittingAfter_Ioi A t₀ s))
+
+end Continuous
 
 namespace MeasureTheory
 
