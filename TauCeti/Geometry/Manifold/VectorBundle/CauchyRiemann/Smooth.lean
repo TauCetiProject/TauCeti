@@ -10,8 +10,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions
 public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Geometry.Manifold.Notation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
 
 /-!
 # Smoothness of the zeroth-order terms of real Cauchy–Riemann operators
@@ -39,6 +42,10 @@ a set to `C^n` sections of `Hom(TM, V)` there.
   `ContMDiff.mdifferentiableAt_clm_bundle_symm_apply` gives the differentiability hypothesis of
   `TauCeti.IsRealCauchyRiemannOperator.transport`
   (`TauCeti.IsRealCauchyRiemannOperator.transport_of_contMDiff`).
+* `TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`: the restriction of a smooth operator
+  to an invariant subbundle, that is its compression `σ ↦ r ∘ D (i σ)`
+  (`TauCeti.operatorCompression`) along a smooth bundle map `i` with fibrewise left inverses `r`
+  whose image contains the values of `D (i σ)`, is smooth. The left inverses need not be regular.
 
 ## References
 
@@ -149,8 +156,8 @@ theorem _root_.ContMDiff.mdifferentiableAt_clm_bundle_symm_apply {n : WithTop �
         ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) (hn : n ≠ 0) {σ : ∀ x, W x} {x : M}
     (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (σ y)) x) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y ((Φ y).symm (σ y))) x := by
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm]
-    using ((hΦ.clm_bundle_equiv_symm x).mdifferentiableAt hn).clm_bundle_apply hσ
+  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
+    ((hΦ.clm_bundle_coe_symm_restrictScalars x).mdifferentiableAt hn).clm_bundle_apply hσ
 
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- **Transport preserves smoothness.** If an operator `D` sends sections of `V` that are
@@ -163,13 +170,11 @@ theorem contMDiffCovariantDerivativeOn_sectionTransport {k : WithTop ℕ∞} {u 
     (hDs : ContMDiffCovariantDerivativeOn F k D u) :
     ContMDiffCovariantDerivativeOn G k (sectionTransport Φ D) u where
   contMDiff {σ} hσ := by
-    have hτ := ContMDiffOn.clm_bundle_apply hΦ.clm_bundle_equiv_symm.contMDiffOn hσ
-    simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm]
-      at hτ
-    have hDτ := hDs.contMDiff hτ
-    simp only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] at hΦ
+    have hτ := ContMDiffOn.clm_bundle_apply hΦ.clm_bundle_coe_symm_restrictScalars.contMDiffOn hσ
+    simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] at hτ
     simp only [sectionTransport_apply]
-    exact fun x hx ↦ ((hΦ x).of_le le_self_add).contMDiffWithinAt.clm_bundle_comp (hDτ x hx)
+    exact fun x hx ↦ ((hΦ.clm_bundle_coe_restrictScalars x).of_le
+      le_self_add).contMDiffWithinAt.clm_bundle_comp (hDs.contMDiff hτ x hx)
 
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- The transport of a `Cᵏ` operator along a smooth bundle isomorphism is `Cᵏ`, for every
@@ -195,5 +200,46 @@ theorem IsRealCauchyRiemannOperator.transport_of_contMDiff
   hD.transport fun _ _ ↦ hΦ.mdifferentiableAt_clm_bundle_symm_apply (by simp)
 
 end Transport
+
+/-! ### Restriction to an invariant subbundle -/
+
+section Compression
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [∀ x, AddCommGroup (W x)] [∀ x, Module ℂ (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [VectorBundle ℝ F V] [VectorBundle ℝ G W]
+  {i : Π x : M, W x →L[ℂ] V x} {r : Π x : M, V x →L[ℂ] W x}
+
+omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
+/-- **The restriction of a regular operator to an invariant subbundle is regular.** Let `D` send
+sections of `V` that are `C^(k + 1)` on a set `u` to `V`-valued one-forms that are `Cᵏ` on `u`, and
+let `i : W → V` be a bundle map, complex linear in every fibre and `C^(k + 1)` on `u`, such that
+over `u` the maps `r x` are left inverses of the maps `i x` and the values of `D (i σ)` lie in the
+image of `i` for every section `σ` of `W` that is `C^(k + 1)` on `u`. Then `σ ↦ r ∘ D (i σ)` sends
+sections of `W` that are `C^(k + 1)` on `u` to one-forms that are `Cᵏ` on `u`, although `r x` need
+not be regular in `x`. For a bundle isomorphism, whose inverse is regular, see
+`TauCeti.contMDiffCovariantDerivativeOn_sectionTransport`. -/
+theorem contMDiffCovariantDerivativeOn_operatorCompression [IsManifold I 1 M] {k : WithTop ℕ∞}
+    (hDs : ContMDiffCovariantDerivativeOn F k D u)
+    (hi : ContMDiffOn I (I.prod 𝓘(ℝ, G →L[ℝ] F)) (k + 1) (fun x ↦
+      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x ((i x).restrictScalars ℝ)) u)
+    (hr : ∀ x ∈ u, ∀ w, r x (i x w) = w)
+    (hinv : ∀ ⦃σ : Π x : M, W x⦄, CMDiff[u] (k + 1) (T% σ) →
+      ∀ x ∈ u, ∀ v, D (fun y ↦ i y (σ y)) x v ∈ Set.range (i x)) :
+    ContMDiffCovariantDerivativeOn G k (operatorCompression i r D) u where
+  contMDiff {σ} hσ x₀ hx₀ := by
+    have hiσ : CMDiff[u] (k + 1) (T% fun y ↦ i y (σ y)) := ContMDiffOn.clm_bundle_apply hi hσ
+    -- Composed with `i`, the compression is `D (i σ)`, and `i` reflects regularity.
+    have h (x : M) (hx : x ∈ u) : ((i x).restrictScalars ℝ).comp (operatorCompression i r D σ x) =
+        D (fun y ↦ i y (σ y)) x :=
+      comp_operatorCompression (hr x hx) (hinv hσ x hx)
+    exact ((hi x₀ hx₀).of_le le_self_add).of_clm_bundle_comp (W := TangentSpace I)
+      ((hDs.contMDiff hiσ x₀ hx₀).congr (fun x hx ↦ congrArg (TotalSpace.mk x) (h x hx))
+        (congrArg (TotalSpace.mk x₀) (h x₀ hx₀)))
+      ⟨(r x₀).restrictScalars ℝ, hr x₀ hx₀⟩
+
+end Compression
 
 end TauCeti

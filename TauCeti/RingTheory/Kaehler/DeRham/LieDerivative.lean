@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -69,6 +70,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
   `Derivation.smul_deRhamLieDeriv`: congruence and linearity in the derivation.
 * `Derivation.map_deRhamLieDeriv`: naturality with `TauCeti.KaehlerDeRham.map`.
+* `Derivation.map_contractLeft`: naturality of contraction with `TauCeti.KaehlerDeRham.map`
+  along an `R`-algebra homomorphism intertwining two `R`-derivations.
 * `Derivation.deRhamLieDeriv_commutator`: `(⁅δ₁, δ₂⁆).deRhamLieDeriv` is the commutator of
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
@@ -586,6 +589,32 @@ theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
     simp only [map_add]
     rw [← ihx, ← ihy]
     abel
+
+/-- **Naturality of left contraction on relative de Rham forms**: if `f : A →ₐ[R] B` intertwines
+relative derivations `δA : Derivation R A A` and `δB : Derivation R B B`, then
+`TauCeti.KaehlerDeRham.map f` intertwines contraction with `δA.liftKaehlerDifferential` and
+`δB.liftKaehlerDifferential`. -/
+theorem map_contractLeft {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] (f : A →ₐ[R] B)
+    {δA : Derivation R A A} {δB : Derivation R B B} (hf : ∀ a : A, f (δA a) = δB (f a))
+    (x : ExteriorAlgebra A Ω[A⁄R]) :
+    TauCeti.KaehlerDeRham.map f
+        (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm A Ω[A⁄R]))
+          δA.liftKaehlerDifferential x) =
+      CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
+        δB.liftKaehlerDifferential (TauCeti.KaehlerDeRham.map f x) := by
+  rw [TauCeti.KaehlerDeRham.map_eq_semilinearMap, TauCeti.KaehlerDeRham.map_eq_semilinearMap]
+  refine ExteriorAlgebra.semilinearMap_contractLeft (KaehlerDifferential.mapSemilinear f)
+    (fun ω ↦ ?_) x
+  induction ω using KaehlerDifferential.inductionOn with
+  | D a =>
+    rw [KaehlerDifferential.mapSemilinear_D, liftKaehlerDifferential_comp_D,
+      liftKaehlerDifferential_comp_D, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hf a]
+  | smul a ω ih =>
+    rw [KaehlerDifferential.mapSemilinear_smul, LinearMap.map_smul, LinearMap.map_smul,
+      smul_eq_mul, smul_eq_mul, ih, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul]
+  | add ω₁ ω₂ ih₁ ih₂ =>
+    rw [map_add, map_add, map_add, map_add, ih₁, ih₂]
 
 /-- Scaling a derivation by `algebraMap R S r` (for `r : R`) scales its de Rham Lie derivative on
 `ExteriorAlgebra S Ω[S⁄R]` by `r`. Unlike `smul_deRhamLieDeriv`, this scales by the base ring `R`

@@ -17,9 +17,14 @@ continuous weight vanishes is strictly bounded above by one positive constant ti
 The directed open-cover proof allows the weight to vanish, so no quotient continuity at its
 zeros is assumed. This supplies uniform coefficient bounds for local comparison barriers.
 
+On a compact set, a continuous real function `F` that vanishes wherever a nonnegative continuous
+weight `P` vanishes is dominated by `P` up to any `ε > 0`: `|F| ≤ ε + C P` for some `C ≥ 0`. This
+is the domination above applied to `|F| - ε`.
+
 ## Main results
 
 * `IsCompact.exists_pos_forall_lt_mul`: uniform domination by a continuous nonnegative weight.
+* `IsCompact.exists_abs_le_add_mul`: domination of `|F|` by `ε + C P` up to any `ε > 0`.
 
 ## References
 
@@ -62,3 +67,14 @@ theorem IsCompact.exists_pos_forall_lt_mul
         exact hx.trans_le (mul_le_mul_of_nonneg_right hAB (hwnonneg x x.property))
       exact ⟨c, hmono (le_max_left _ _), hmono (le_max_right _ _)⟩)
   exact ⟨A, A.property, fun x hx ↦ hAK (mem_univ (⟨x, hx⟩ : K))⟩
+
+/-- On a compact set `K`, a continuous function `F` that vanishes wherever the nonnegative
+continuous function `P` vanishes is bounded by `ε + C P` on `K` for every `ε > 0` and some
+`C ≥ 0`. -/
+theorem IsCompact.exists_abs_le_add_mul {Z : Type*} [TopologicalSpace Z] {K : Set Z}
+    (hK : IsCompact K) {F P : Z → ℝ} (hF : ContinuousOn F K) (hP : ContinuousOn P K)
+    (hP₀ : ∀ z ∈ K, 0 ≤ P z) (hFP : ∀ z ∈ K, P z = 0 → F z = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C, 0 ≤ C ∧ ∀ z ∈ K, |F z| ≤ ε + C * P z := by
+  obtain ⟨C, hC, h⟩ := hK.exists_pos_forall_lt_mul (f := fun z ↦ |F z| - ε)
+    (hF.abs.sub continuousOn_const) hP hP₀ fun z hz hPz ↦ by simp [hFP z hz hPz, hε]
+  exact ⟨C, hC.le, fun z hz ↦ by linarith [h z hz]⟩

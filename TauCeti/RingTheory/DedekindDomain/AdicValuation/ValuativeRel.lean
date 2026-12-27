@@ -68,7 +68,9 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   of the valuative relation is the ball `Valued.v x ≤ exp (-m)`
   (`valuation_le_uniformizer_zpow_iff_valued_le`).
 * `IsDedekindDomain.HeightOneSpectrum.compactSpace_adicCompletionIntegers`: the local integer ring
-  of an adic completion carrying a nonarchimedean local-field structure is compact.
+  of an adic completion carrying a nonarchimedean local-field structure is compact;
+  `compactSpace_valuationSubring_adicCompletion` is the form `(Valued.v).valuationSubring` used by
+  the lemmas on `GL_n` over a valued field.
 * `IsDedekindDomain.HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff`: the unit filtration
   `U(K_v, n)` consists of the units `u` of `𝒪_v` with `Valued.v (u - 1) ≤ exp (-n)`; its
   depth-zero step is `Valued.v u = 1` (`mem_unitFiltration_zero_adicCompletion_iff`), which
@@ -401,6 +403,14 @@ instance compactSpace_adicCompletionIntegers
   change CompactSpace ↥(v.adicCompletionIntegers K).toSubring
   rw [← v.integer_eq_adicCompletionIntegers]
   infer_instance
+
+/-- `𝒪_v` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `K_v` in
+which the lemmas on `GL_n` over a valued field are phrased. `v.adicCompletionIntegers K` is defined
+as that valuation subring, so the instance for `𝒪_v` applies by `inferInstanceAs`. -/
+instance compactSpace_valuationSubring_adicCompletion
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] :
+    CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
+  inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
 
 /-- **The unit filtration of `K_v` in terms of the adic valuation.** A unit `u` of `K_v` lies in
 the `n`-th step `U(K_v, n)` of the unit filtration exactly when it is a unit of `𝒪_v` and

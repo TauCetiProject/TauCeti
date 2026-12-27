@@ -61,8 +61,9 @@ restriction, and conjugation transport properties.
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
   inclusions of intermediate fields is transitive.
-* `IntermediateField.normalClosure_eq_fieldRange` and `AlgHom.exists_comp_eq_of_normal`: the
-  embeddings of a normal extension all have the same image and differ by automorphisms.
+* `IntermediateField.normalClosure_eq_fieldRange`, `AlgHom.exists_comp_eq_of_normal` and
+  `AlgHom.existsUnique_comp_eq_of_normal` show that embeddings of a normal extension
+  have the same image and differ by a unique automorphism.
 * `AlgHom.restrictNormalHom_surjective` and `AlgHom.ker_restrictNormalHom`: for a normal `K/F`
   restriction is surjective, and its kernel is the subgroup fixing the image of `f`.
 * `IntermediateField.fixingSubgroup_normal`: the fixing subgroup of a normal intermediate field is
@@ -255,10 +256,9 @@ theorem IntermediateField.restrictNormalHom_inclusion
     {M N : IntermediateField F K} [Normal F M] [Normal F N] (h : M ≤ N) (σ : Gal(K/F)) :
     (IntermediateField.inclusion h).restrictNormalHom (AlgEquiv.restrictNormalHom N σ) =
       AlgEquiv.restrictNormalHom M σ := by
-  have hcomp : N.val.comp (IntermediateField.inclusion h) = M.val :=
-    Subalgebra.val_comp_inclusion (S := M.toSubalgebra) (T := N.toSubalgebra) h
   rw [← IntermediateField.restrictNormalHom_val N,
-    AlgHom.restrictNormalHom_restrictNormalHom, hcomp, IntermediateField.restrictNormalHom_val]
+    AlgHom.restrictNormalHom_restrictNormalHom, IntermediateField.val_comp_inclusion,
+    IntermediateField.restrictNormalHom_val]
 
 /-- **Restriction along inclusions is transitive**: for normal intermediate fields `E₁ ≤ E₂ ≤ E₃`
 of `K / F`, restricting from `E₃` to `E₂` and then to `E₁` is restricting from `E₃` to `E₁`. -/
@@ -294,6 +294,14 @@ theorem AlgHom.exists_comp_eq_of_normal (f g : M →ₐ[F] K) [Normal F M] :
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply,
     IntermediateField.equivOfEq_apply, AlgHom.equivFieldRange_apply_coe]
+
+/-- For a normal extension `M/F`, any two embeddings into the same field differ by a unique
+automorphism of `M` over `F`. -/
+theorem AlgHom.existsUnique_comp_eq_of_normal (f g : M →ₐ[F] K) [Normal F M] :
+    ∃! τ : Gal(M/F), f.comp (τ : M →ₐ[F] M) = g := by
+  obtain ⟨τ, rfl⟩ := f.exists_comp_eq_of_normal g
+  refine ⟨τ, rfl, fun σ hσ ↦ ?_⟩
+  exact AlgEquiv.ext fun x ↦ f.injective (DFunLike.congr_fun hσ x)
 
 /-- Restriction of automorphisms of `M/F` to a normal intermediate field `N` of `K` lying in the
 image of an embedding `f : M →ₐ[F] K`. Through `f`, the field `N` is a

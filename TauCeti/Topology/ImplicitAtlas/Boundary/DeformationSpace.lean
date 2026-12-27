@@ -243,6 +243,28 @@ theorem isClosedEmbedding_deformationBoundaryInclusion (I : Finset A) {J B : Fin
   rw [← hcomp] at hamb
   exact IsEmbedding.subtypeVal.of_comp_iff.1 hamb
 
+variable (𝒜) in
+/-- The deformation space of the boundary atlas, identified with the physical boundary piece
+of the deformation space of the ambient atlas. -/
+noncomputable def deformationBoundaryHomeomorph (I : Finset A) {J B : Finset A}
+    (hJB : J ⊆ B) :
+    𝒜.boundaryAtlas.deformationSpace I hJB ≃ₜ 𝒜.deformationBoundary I hJB :=
+  (𝒜.isClosedEmbedding_deformationBoundaryInclusion I hJB).isEmbedding.toHomeomorph.trans
+    (Homeomorph.setCongr (𝒜.range_deformationBoundaryInclusion I hJB))
+
+@[simp]
+theorem val_deformationBoundaryHomeomorph {I J B : Finset A} (hJB : J ⊆ B)
+    (p : 𝒜.boundaryAtlas.deformationSpace I hJB) :
+    (𝒜.deformationBoundaryHomeomorph I hJB p).val = 𝒜.deformationBoundaryInclusion I hJB p :=
+  (rfl)
+
+@[simp]
+theorem deformationBoundaryInclusion_deformationBoundaryHomeomorph_symm {I J B : Finset A}
+    (hJB : J ⊆ B) (p : 𝒜.deformationBoundary I hJB) :
+    𝒜.deformationBoundaryInclusion I hJB ((𝒜.deformationBoundaryHomeomorph I hJB).symm p) =
+      p.val := by
+  rw [← val_deformationBoundaryHomeomorph, Homeomorph.apply_symm_apply]
+
 /-- The inclusion `D^∂_(I,J,B) → D_(I,J,B)` is equivariant for `Γ_B`, which acts on `∂X_J` by the
 restriction of its action on `X_J`. -/
 theorem deformationBoundaryInclusion_deformationAction {I J B : Finset A} {hJB : J ⊆ B}
