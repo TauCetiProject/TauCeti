@@ -92,13 +92,9 @@ theorem isIso_homologyFunctor_map_of_distTriang_towerDifference
     have := hd S hS
     exact ⟨Z, a', b', hZ, singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT S d
       (p := -r) (by lia)⟩
-  have : Mono ((homologyFunctor C i).map (ι ≫ Pi.π _ k)) :=
-    (HomologySequence.mono_homologyMap_mor₂_iff _ hK i).2 ((hzero i le_rfl).eq_of_src _ _)
-  have : Epi ((homologyFunctor C i).map (ι ≫ Pi.π _ k)) :=
-    (HomologySequence.epi_homologyMap_mor₂_iff _ hK i (i + 1) rfl).2
-      ((hzero (i + 1) (by lia)).eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
-
+  exact ((homologyFunctor C 0).homologySequenceComposableArrows₅_exact _ hK i
+    (i + 1) rfl).isIso_map' 0 (by decide)
+    ((hzero i le_rfl).eq_of_src _ _) ((hzero (i + 1) (by lia)).eq_of_tgt _ _)
 /-- **Left completeness under a bound on the projective dimension.** Let `C` have a separating
 family `P` of objects of projective dimension `< d`. Let `F` be a tower in `D(C)`, and let `c`
 be a cone over `F` whose projections to `Fₙ` are isomorphisms on `Hⁱ` for `i ≥ -n`. Then the vertex
