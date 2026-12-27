@@ -280,19 +280,27 @@ theorem maskConst_le_iff [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
   ⟨fun h _ x _ ha ↦ (doubleNorm_smul_le_maskConst_mul hν x ha).trans (mul_le_mul_left h _),
     maskConst_le_of_forall⟩
 
-/-- For a sign-symmetric unimodular probability law and a nonzero moment, every mask constant of a
-nontrivial space is at least one, by arrays with a single entry. -/
-theorem one_le_maskConst [Nontrivial E] [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0) :
+/-- For a unimodular probability law and a nonzero moment, every mask constant of a nontrivial
+space is at least one, by arrays with a single entry. The law need not be symmetric. -/
+theorem one_le_maskConst [Nontrivial E] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0) :
     1 ≤ maskConst E M ν s := by
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   let x : Fin 1 × Fin 1 → E := fun _ ↦ v
   have ha : M.Allowed (1 : Fin 1 × Fin 1 → 𝕜) := by
     cases M <;> simp [Subsingleton.elim _ (0 : Fin 1)]
-  have h0 : doubleNorm ν s x ≠ 0 := fun h ↦
-    hv (congrFun ((doubleNorm_eq_zero_iff_of_ae_norm_eq_one hν hs).1 h) (0, 0))
-  have h := div_le_maskConst (ν := ν) (s := s) x ha
-  rwa [one_smul, ENNReal.div_self h0
-    (doubleNorm_ne_top_of_ae_norm_le_one (hν.mono fun _ hz ↦ hz.le) x)] at h
+  -- The double random sum has constant norm `‖v‖`.
+  have hx : doubleNorm ν s x = ‖v‖ₑ := by
+    have h : ∀ᵐ z ∂(Measure.pi fun _ : Fin 1 ↦ ν).prod (Measure.pi fun _ : Fin 1 ↦ ν),
+        ‖∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)‖ = ‖v‖ := by
+      filter_upwards [Measure.quasiMeasurePreserving_fst.ae (Measure.ae_pi_of_ae fun _ ↦ hν),
+        Measure.quasiMeasurePreserving_snd.ae (Measure.ae_pi_of_ae fun _ ↦ hν)] with z h₁ h₂
+      simp [x, norm_smul, h₁ 0, h₂ 0]
+    rw [doubleNorm_def, eLpNorm_congr_norm_ae
+      (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable aestronglyMeasurable_const h,
+      eLpNorm_const _ hs (IsProbabilityMeasure.ne_zero _)]
+    simp
+  simpa [hx, ENNReal.div_self (eNorm_ne_zero.2 hv) eNorm_ne_top] using
+    div_le_maskConst (ν := ν) (s := s) x ha
 
 omit [IsProbabilityMeasure ν] in
 /-- For a unit law, the entry coefficients are almost surely full multipliers, and so are their

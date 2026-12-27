@@ -14,8 +14,10 @@ import Mathlib.Algebra.Order.Chebyshev
 # Hadamard matrices: Sylvester's construction and Lindsey's lemma
 
 A Hadamard matrix `H` of order `N` has orthogonal columns of squared length `N`
-(`Hᴴ * H = N • 1`). Sylvester's construction gives such matrices, with entries `±1`, at every
-order that is a power of two: the Kronecker powers of the matrix with rows `(1, 1)` and `(1, -1)`.
+(`Hᴴ * H = N • 1`). Such matrices exist at every order that is a power of two
+(`Matrix.exists_isHadamard_two_pow`). The proof is Sylvester's construction, by Kronecker powers of
+the matrix with rows `(1, 1)` and `(1, -1)`; the theorem records only the existence, not this form
+of the matrix or that its entries are `±1`.
 
 Lindsey's lemma says that such a matrix cannot be heavily biased on any
 submatrix: for all sets `A` of rows and `B` of columns, the sum of the entries of `H` over
@@ -50,8 +52,8 @@ open Finset
 
 namespace Matrix
 
-/-- **Sylvester's construction.** Over any star ring there is a Hadamard matrix of order `2 ^ k`,
-the `k`-th Kronecker power of the Hadamard matrix with rows `(1, 1)` and `(1, -1)`. -/
+/-- **Existence of Hadamard matrices** (Sylvester). Over any star ring there is a Hadamard matrix of
+order `2 ^ k`. -/
 theorem exists_isHadamard_two_pow (R : Type*) [Ring R] [StarRing R] (k : ℕ) :
     ∃ A : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) R, A.IsHadamard := by
   induction k with

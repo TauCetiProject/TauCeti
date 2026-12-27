@@ -9,7 +9,6 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import Mathlib.LinearAlgebra.Matrix.HadamardMatrix
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
-import TauCeti.Analysis.OperatorIdeal.Family.Schatten.RankOneSum
 
 /-!
 # Schatten gauges of matrices
@@ -81,8 +80,7 @@ theorem schattenGauge_toEuclideanCLM_vecMulVec (u v : n → 𝕜) :
       ‖WithLp.toLp 2 u‖ₑ * ‖WithLp.toLp 2 v‖ₑ := by
   have h : toEuclideanCLM (𝕜 := 𝕜) (vecMulVec u v) =
       InnerProductSpace.rankOne 𝕜 (WithLp.toLp 2 u) (WithLp.toLp 2 (star v)) := by
-    ext x i
-    simp [Matrix.vecMulVec_mulVec, dotProduct, PiLp.inner_apply, mul_comm]
+    rw [eq_comm, ← StarAlgEquiv.symm_apply_eq, toEuclideanCLM_symm_rankOne, star_star]
   rw [h, schattenGauge_rankOne]
   congr 1
   rw [← ofReal_norm, ← ofReal_norm]

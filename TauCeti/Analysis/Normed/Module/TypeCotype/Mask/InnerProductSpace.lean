@@ -16,8 +16,9 @@ At moment two, orthogonality of the row and of the column coefficients turns the
 of an array in an inner product space into a multiple of its Euclidean norm
 (`MeasureTheory.Measure.doubleNorm_two_eq`). Multiplying the entries by scalars of absolute value
 at most one does not increase the Euclidean norm, so both mask constants, for the full and for the
-lower triangular class, are at most one (`TauCeti.TypeCotype.maskConst_two_le_one`). For a unit law
-and a nontrivial space they are equal to one (`TauCeti.TypeCotype.maskConst_two_eq_one`).
+lower triangular class, are at most one (`TauCeti.TypeCotype.maskConst_two_le_one`). For a centered
+unimodular law, for instance a unit law, and a nontrivial space they are equal to one
+(`TauCeti.TypeCotype.maskConst_two_eq_one`).
 
 ## References
 
@@ -47,11 +48,14 @@ theorem maskConst_two_le_one (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
   simpa [norm_smul] using
     mul_le_of_le_one_left (norm_nonneg _) (Mask.allowed_full_iff.1 ha.full ij)
 
-/-- For a unit probability law, the mask constants of a nontrivial inner product space at moment
-two are equal to one. -/
-theorem maskConst_two_eq_one [Nontrivial H] (hν : IsUnitLaw ν) : maskConst H M ν 2 = 1 := by
-  have := hν.symmetricLaw.isNegInvariant
-  exact le_antisymm (maskConst_two_le_one (hν.memLp_id 2) hν.integral_id)
-    (one_le_maskConst hν.ae_norm_eq_one two_ne_zero)
+/-- For a centered unimodular probability law, the mask constants of a nontrivial inner product
+space at moment two are equal to one. Unit laws satisfy the hypotheses by
+`MeasureTheory.Measure.IsUnitLaw.ae_norm_eq_one` and
+`MeasureTheory.Measure.IsUnitLaw.integral_id`. -/
+theorem maskConst_two_eq_one [Nontrivial H] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (h0 : ∫ z, z ∂ν = 0) :
+    maskConst H M ν 2 = 1 :=
+  le_antisymm (maskConst_two_le_one
+    (.of_bound aestronglyMeasurable_id 1 (hν.mono fun _ hz ↦ hz.le)) h0)
+    (one_le_maskConst hν two_ne_zero)
 
 end TauCeti.TypeCotype
