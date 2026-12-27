@@ -252,9 +252,9 @@ theorem log_partitionGenFun_exp_neg_bounds {t : ℝ} (ht : 0 ≤ t) :
   rw [norm_one] at h3
   linarith
 
-/-- **The size of `log P(e^{-t})` up to `O(t)`**: for `t ≥ 0`, the difference
-`log P(e^{-t}) - (π² / (6t) + ½ log (t / 2π))` lies between `-t / 24` and `0`, so its absolute value
-is at most `t / 24`. -/
+/-- **The size of `log P(e^{-t})` up to `O(t)`**: for `t > 0`, the difference
+`log P(e^{-t}) - (π² / (6t) + ½ log (t / 2π))` has absolute value at most `t / 24`. For `t = 0`
+every term is `0` by convention. -/
 theorem abs_log_norm_partitionGenFun_exp_neg_sub_le {t : ℝ} (ht : 0 ≤ t) :
     |Real.log ‖partitionGenFun (Real.exp (-t))‖ -
       (π ^ 2 / (6 * t) + Real.log (t / (2 * π)) / 2)| ≤ t / 24 := by

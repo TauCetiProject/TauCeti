@@ -26,8 +26,8 @@ of the Nahm equations of `A`, and let `Λ` be its Rogers value. This file proves
 `f_{A,B,C}(i t / (2π)) = exp (Λ / t) (K_{A,B} + O(t))` as `t → 0⁺`,
 
 with the positive constant `K_{A,B} = (det H) ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`
-(`TauCeti.nahmLeadingConstant`), where `H = A + diag (x / (1 - x))`. By the split along residue classes modulo `m`, the residue majorant
-satisfies
+(`TauCeti.nahmLeadingConstant`), where `H = A + diag (x / (1 - x))`. By the split along residue
+classes modulo `m`, the residue majorant satisfies
 
 `M_{A,B,C;m}(t) = exp (Λ / (m² t)) (∑_s K_{A,(As+B)/m} + O(t))`,
 
@@ -352,8 +352,9 @@ private theorem exists_abs_sum_eval_mul_exp_sub_integral_le {H : Matrix ι ι �
           MvPolynomial.eval (v n) P * Real.exp (-(v n ⬝ᵥ H *ᵥ v n) / 2) -
         ∫ v : ι → ℝ, MvPolynomial.eval v P * Real.exp (-(v ⬝ᵥ H *ᵥ v) / 2)| ≤ C * ε := by
   obtain ⟨C, hC⟩ := (hH.isBigO_tsum_nat_indicator_eval_mul_cexp_sub_integral
-    (P.map Complex.ofRealHom) hs (a := 1 / 16) (by norm_num)
+    (P.map Complex.ofRealHom) one_pos (a := 1 / 16) (by norm_num) 0 hs
       (.of_forall fun _ ↦ subset_rfl) 1).bound
+  simp only [one_mul, Pi.zero_apply, zero_add, Complex.ofReal_one, mul_one] at hC
   refine ⟨C, ?_⟩
   filter_upwards [hC, self_mem_nhdsWithin] with ε key hε S v hv hS
   -- The integrand is real.

@@ -21,10 +21,12 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Rogers
 /-!
 # The dilogarithm in the exponential coordinate
 
-This file studies the real function `F(t) = Li₂(exp (-t))` for `t ∈ ℝ`. Its derivative for `t ≠ 0`
-is `log |1 - exp (-t)|`. For `t > 0` this is negative and increasing, so `F` is decreasing and convex
-on `[0, ∞)`, from `F(0) = π² / 6` to the limit `0`. The values at negative `t` follow from the
-inversion formula `F(t) + F(-t) = π² / 3 - t² / 2`.
+This file studies the real function `F(t) = Re Li₂(exp (-t))` for `t ∈ ℝ`. For `t ≥ 0` the value
+`Li₂(exp (-t))` is real, so `F(t) = Li₂(exp (-t))`. For `t < 0` the argument is larger than `1`, and
+`F(t)` is only the real part. The derivative of `F` at `t ≠ 0` is `log |1 - exp (-t)|`. For `t > 0`
+this is negative and increasing, so `F` is decreasing and convex on `[0, ∞)`, from
+`F(0) = π² / 6` to the limit `0`. The values at negative `t` follow from the inversion formula
+`F(t) + F(-t) = π² / 3 - t² / 2`.
 
 For `ε > 0` the product `ε ∑_{k = 1}^n log (1 - exp (-ε k))` is a Riemann sum of `F'` on `[0, ε n]`,
 which approximates `F(ε n) - F(0)`. So `F` gives the main term of the logarithm of a finite Euler
@@ -32,13 +34,13 @@ product as `ε → 0⁺`. For the same reason `F` is the one-variable term of th
 critical points are the solutions of the Nahm equations. Both uses need the inequality between `F`
 and its tangents, and the first needs a bound for `F` near its singular point `t = 0`.
 
-Away from `t = 0` the function `F` is smooth. Its Taylor expansion at a point `s ≠ 0` to third order,
-and that of `F'` to first order, give the expansion of the terms of a Nahm sum about the largest
-term in Laplace's method.
+Away from `t = 0` the function `F` is smooth. Its Taylor expansion at a point `s ≠ 0` to third
+order, and that of `F'` to first order, give the expansion of the terms of a Nahm sum about the
+largest term in Laplace's method.
 
 ## Main definitions
 
-* `TauCeti.Polylog.dilogExpNeg`: the function `t ↦ Li₂(exp (-t))`.
+* `TauCeti.Polylog.dilogExpNeg`: the function `t ↦ Re Li₂(exp (-t))`.
 
 ## Main results
 
@@ -61,7 +63,8 @@ open scoped Topology
 
 namespace TauCeti.Polylog
 
-/-- The function `t ↦ Li₂(exp (-t))`, the dilogarithm in the exponential coordinate. -/
+/-- The function `t ↦ Re Li₂(exp (-t))`, the dilogarithm in the exponential coordinate. For `t ≥ 0`
+the value `Li₂(exp (-t))` is real. -/
 noncomputable def dilogExpNeg (t : ℝ) : ℝ :=
   (polylog 2 (exp (-t) : ℂ)).re
 
@@ -83,7 +86,8 @@ theorem dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t := by
   rw [dilogExpNeg_def]
   exact polylog_ofReal_re_nonneg 2 (exp_pos _).le (exp_le_one_iff.2 (neg_nonpos.2 ht))
 
-/-- The inversion formula of the dilogarithm in the exponential coordinate. -/
+/-- The inversion formula of the dilogarithm in the exponential coordinate:
+`Re Li₂(exp (-t)) + Re Li₂(exp t) = π² / 3 - t² / 2`. -/
 theorem dilogExpNeg_add_dilogExpNeg_neg (t : ℝ) :
     dilogExpNeg t + dilogExpNeg (-t) = π ^ 2 / 3 - t ^ 2 / 2 := by
   wlog ht : t ≤ 0 generalizing t
@@ -102,7 +106,7 @@ theorem dilogExpNeg_add_dilogExpNeg_neg (t : ℝ) :
   simp [pow_two, ← Complex.ofReal_ofNat, Complex.div_ofReal_re]
   ring
 
-/-- For `t ≠ 0` the derivative of `t ↦ Li₂(exp (-t))` is `log |1 - exp (-t)|`. -/
+/-- For `t ≠ 0` the derivative of `t ↦ Re Li₂(exp (-t))` is `log |1 - exp (-t)|`. -/
 theorem hasDerivAt_dilogExpNeg {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt dilogExpNeg (log (1 - exp (-t))) t := by
   have hpos {t : ℝ} (ht : 0 < t) : HasDerivAt dilogExpNeg (log (1 - exp (-t))) t := by
@@ -183,29 +187,24 @@ theorem pi_sq_div_six_sub_dilogExpNeg_le {t : ℝ} (ht : 0 ≤ t) :
 
 /-! ### Taylor expansions at a point `s ≠ 0` -/
 
-private theorem one_sub_exp_neg_ne_zero {t : ℝ} (ht : t ≠ 0) : 1 - exp (-t) ≠ 0 :=
-  sub_ne_zero.2 fun h ↦ ht (by simpa using h.symm)
-
 /-- For `t ≠ 0` the derivative of `t ↦ log |1 - exp (-t)|` is `exp (-t) / (1 - exp (-t))`. This is
-the second derivative of `t ↦ Li₂(exp (-t))`. -/
+the second derivative of `t ↦ Re Li₂(exp (-t))`. -/
 theorem hasDerivAt_log_one_sub_exp_neg {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun t ↦ log (1 - exp (-t))) (exp (-t) / (1 - exp (-t))) t := by
   simpa using ((hasDerivAt_neg t).exp.const_sub 1).log (one_sub_exp_neg_ne_zero ht)
 
 /-- For `t ≠ 0` the derivative of `t ↦ exp (-t) / (1 - exp (-t))` is
-`-exp (-t) / (1 - exp (-t)) ^ 2`. This is the third derivative of `t ↦ Li₂(exp (-t))`. -/
+`-exp (-t) / (1 - exp (-t)) ^ 2`. This is the third derivative of `t ↦ Re Li₂(exp (-t))`. -/
 theorem hasDerivAt_exp_neg_div_one_sub_exp_neg {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun t ↦ exp (-t) / (1 - exp (-t))) (-exp (-t) / (1 - exp (-t)) ^ 2) t := by
   have hexp := (hasDerivAt_neg t).exp
   refine (hexp.fun_div (hexp.const_sub 1) (one_sub_exp_neg_ne_zero ht)).congr_deriv ?_
   ring
 
-private theorem contDiffAt_log_one_sub_exp_neg {s : ℝ} (hs : s ≠ 0) (n : ℕ) :
+/-- The function `t ↦ log |1 - exp (-t)|` is smooth at every `s ≠ 0`. -/
+theorem contDiffAt_log_one_sub_exp_neg {s : ℝ} (hs : s ≠ 0) (n : ℕ) :
     ContDiffAt ℝ n (fun t ↦ log (1 - exp (-t))) s :=
   ContDiffAt.log (by fun_prop) (one_sub_exp_neg_ne_zero hs)
-
-private theorem tendsto_const_add_nhds_zero (s : ℝ) : Tendsto (fun y ↦ s + y) (𝓝 0) (𝓝 s) := by
-  simpa using (continuous_const_add s).tendsto 0
 
 /-- **The first-order expansion of `F'(t) = log (1 - exp (-t))` at `s ≠ 0`**:
 `F'(s + y) = F'(s) + exp (-s) / (1 - exp (-s)) y + O(y ^ 2)`. -/
@@ -213,13 +212,13 @@ theorem isBigO_log_one_sub_exp_neg_add_sub {s : ℝ} (hs : s ≠ 0) :
     (fun y ↦ log (1 - exp (-(s + y))) - log (1 - exp (-s)) - exp (-s) / (1 - exp (-s)) * y)
       =O[𝓝 0] fun y ↦ y ^ 2 := by
   refine ((contDiffAt_log_one_sub_exp_neg hs 2).isBigO_sub_sum_iteratedDeriv.comp_tendsto
-    (tendsto_const_add_nhds_zero s)).congr (fun y ↦ ?_) fun y ↦ by simp
+    (map_add_left_nhds_zero s).le).congr (fun y ↦ ?_) fun y ↦ by simp
   simp only [Function.comp_apply, Finset.sum_range_succ, Finset.sum_range_zero, iteratedDeriv_zero,
     iteratedDeriv_one, (hasDerivAt_log_one_sub_exp_neg hs).deriv, add_sub_cancel_left, smul_eq_mul]
   simp
   ring
 
-/-- **The third-order expansion of `F(t) = Li₂(exp (-t))` at `s ≠ 0`**, with the coefficients
+/-- **The third-order expansion of `F(t) = Re Li₂(exp (-t))` at `s ≠ 0`**, with the coefficients
 `F'(s) = log (1 - exp (-s))`, `F''(s) = exp (-s) / (1 - exp (-s))` and
 `F⁽³⁾(s) = -exp (-s) / (1 - exp (-s)) ^ 2`. -/
 theorem isBigO_dilogExpNeg_add_sub {s : ℝ} (hs : s ≠ 0) :
@@ -233,7 +232,7 @@ theorem isBigO_dilogExpNeg_add_sub {s : ℝ} (hs : s ≠ 0) :
   have hu : ∀ᶠ t in 𝓝 s, HasDerivAt dilogExpNeg (log (1 - exp (-t))) t := by
     filter_upwards [isOpen_ne.mem_nhds hs] with t ht using hasDerivAt_dilogExpNeg ht
   refine (((contDiffAt_log_one_sub_exp_neg hs 3).isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt
-    hu).comp_tendsto (tendsto_const_add_nhds_zero s)).congr (fun y ↦ ?_) fun y ↦ by simp
+    hu).comp_tendsto (map_add_left_nhds_zero s).le).congr (fun y ↦ ?_) fun y ↦ by simp
   simp only [Function.comp_apply, Finset.sum_range_succ, Finset.sum_range_zero, iteratedDeriv_zero,
     iteratedDeriv_one, (hasDerivAt_log_one_sub_exp_neg hs).deriv, hd, add_sub_cancel_left,
     smul_eq_mul]
