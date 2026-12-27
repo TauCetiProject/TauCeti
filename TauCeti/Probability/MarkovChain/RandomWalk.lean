@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
 # Random walks on monoids as Markov chains
@@ -57,6 +58,12 @@ process from its increment laws, rather than merely identifying its separate one
 * `MeasureTheory.Measure.bind_multiplicativeWalk`: one step from the law `π` gives `π ∗ₘ μ`.
 * `MeasureTheory.Measure.multiplicativeWalk_map_mul_left`: left translation by `x` carries the
   transition measure from `a` to the transition measure from `x * a`.
+* `MeasureTheory.Measure.multiplicativeWalk_map_mulHom`,
+  `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_mulHom`: a multiplicative map
+  carries a walk, one step at a time and as a path law, to the walk whose increments have the image
+  law.
+* `MeasureTheory.Measure.ae_inv_mul_markovChainLaw_multiplicativeWalk`: on a group, a property of
+  almost every increment holds almost surely for all the increments along the path.
 * `MeasureTheory.Measure.invariant_multiplicativeWalk_of_isMulRightInvariant`: right-invariant
   measures are stationary.
 * `MeasureTheory.Measure.tvDist_multiplicativeWalk_pow_apply` and
@@ -169,6 +176,19 @@ theorem multiplicativeWalk_map_mul_left {α : Type*} [MeasurableSpace α] [Semig
   rw [multiplicativeWalk_apply, multiplicativeWalk_apply,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp only [Function.comp_def, mul_assoc]
+
+/-- A measurable multiplicative map `f` carries a step of the walk with increment law `μ` to a step
+of the walk with increment law `μ.map f`. -/
+@[to_additive additiveWalk_map_addHom
+  /-- A measurable additive map `f` carries a step of the walk with increment law `μ` to a step of
+  the walk with increment law `μ.map f`. -/]
+theorem multiplicativeWalk_map_mulHom {α β F : Type*} [MeasurableSpace α] [Mul α]
+    [MeasurableMul₂ α] [MeasurableSpace β] [Mul β] [MeasurableMul₂ β] [FunLike F α β]
+    [MulHomClass F α β] (μ : Measure α) [SFinite μ] {f : F} (hf : Measurable f) (a : α) :
+    (multiplicativeWalk μ a).map f = multiplicativeWalk (μ.map f) (f a) := by
+  rw [multiplicativeWalk_apply, multiplicativeWalk_apply, Measure.map_map hf (by fun_prop),
+    Measure.map_map (by fun_prop) hf]
+  simp only [Function.comp_def, map_mul]
 
 /-- The unit increment gives the identity transition. -/
 @[to_additive (attr := simp) additiveWalk_dirac_zero
@@ -477,6 +497,55 @@ theorem markovChainLaw_multiplicativeWalk_map_eval (μ : Measure α) [IsProbabil
   rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), multiplicativeWalk_pow_apply]
 
 end Monoid
+
+/-- **The image of a random walk under a multiplicative map.** A multiplicative map `f` that
+carries the increment law `μ` to `μ'` carries, position by position, the path law of the walk with
+increment law `μ` started from `ν` to the path law of the walk with increment law `μ'` started from
+`ν.map f`. -/
+@[to_additive markovChainLaw_additiveWalk_map_addHom
+  /-- An additive map `f` that carries the increment law `μ` to `μ'` carries, position by position,
+  the path law of the walk with increment law `μ` started from `ν` to the path law of the walk with
+  increment law `μ'` started from `ν.map f`. -/]
+theorem markovChainLaw_multiplicativeWalk_map_mulHom {α β F : Type*} [MeasurableSpace α] [Mul α]
+    [MeasurableMul₂ α] [MeasurableSpace β] [Mul β] [MeasurableMul₂ β] [FunLike F α β]
+    [MulHomClass F α β] (ν : Measure α) {μ : Measure α} [IsProbabilityMeasure μ] {μ' : Measure β}
+    [IsProbabilityMeasure μ'] {f : F} (hf : MeasurePreserving f μ μ') :
+    (markovChainLaw ν μ.multiplicativeWalk).map (fun ω n => f (ω n)) =
+      markovChainLaw (ν.map f) μ'.multiplicativeWalk :=
+  ν.markovChainLaw_map_comp _ _ hf.measurable fun a => by
+    rw [multiplicativeWalk_map_mulHom μ hf.measurable, hf.map_eq]
+
+/-- **The increments of a random walk.** A property that holds for almost every increment holds,
+almost surely, for all the increments `(ω n)⁻¹ * ω (n + 1)` along the path of the walk. -/
+@[to_additive ae_neg_add_markovChainLaw_additiveWalk
+  /-- **The increments of a random walk.** A property that holds for almost every increment holds,
+  almost surely, for all the increments `-ω n + ω (n + 1)` along the path of the walk. -/]
+theorem ae_inv_mul_markovChainLaw_multiplicativeWalk {G : Type*} [MeasurableSpace G] [Group G]
+    [MeasurableMul₂ G] [MeasurableInv G] (ν : Measure G) {μ : Measure G}
+    [IsProbabilityMeasure μ] {p : G → Prop} (hp : ∀ᵐ g ∂μ, p g) :
+    ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, p ((ω n)⁻¹ * ω (n + 1)) := by
+  -- Enlarge the exceptional set of increments to a measurable null set `t`.
+  obtain ⟨t, hpt, ht, ht0⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
+  have hset : MeasurableSet {z : G × G | z.1⁻¹ * z.2 ∈ tᶜ} :=
+    (by fun_prop : Measurable fun z : G × G => z.1⁻¹ * z.2) ht.compl
+  have hpair (n : ℕ) : Measurable fun ω : ℕ → G => (ω n, ω (n + 1)) := by fun_prop
+  have hall : MeasurableSet {ω : ℕ → G | ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ tᶜ} := by
+    rw [Set.ofPred_forall]
+    exact .iInter fun n => hpair n hset
+  suffices h : ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ tᶜ from
+    h.mono fun ω hω n => not_not.1 fun hn => hω n (hpt hn)
+  -- It is enough to start the walk at a point; there the one-step transition law decides.
+  rw [markovChainLaw_eq_comp]
+  refine ae_comp_of_ae_ae hall (ae_of_all _ fun x => ?_)
+  rw [Kernel.markovChainKernel_apply]
+  refine ae_all_iff.2 fun n => ae_of_ae_map (hpair n).aemeasurable
+    (p := fun z : G × G => z.1⁻¹ * z.2 ∈ tᶜ) ?_
+  rw [TauCeti.Probability.markovChainLaw_map_pair_succ]
+  refine (ae_compProd_iff hset).2 (ae_of_all _ fun a => ?_)
+  rw [multiplicativeWalk_apply]
+  refine (ae_map_iff (measurable_const_mul a).aemeasurable
+    (measurable_const_mul a⁻¹ ht.compl)).2 ?_
+  simpa using measure_eq_zero_iff_ae_notMem.1 ht0
 
 /-- Started at `a`, the additive walk is at time `n` distributed as the `n`-th convolution power of
 the increment law, translated by `a`. This is the additive form of

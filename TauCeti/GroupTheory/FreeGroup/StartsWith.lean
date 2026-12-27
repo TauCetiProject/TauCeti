@@ -64,6 +64,8 @@ in a product of powers of two distinct generators.
   decompositions `FreeGroup α = W(a) ⊔ a • W(a⁻¹) = W(a⁻¹) ⊔ a⁻¹ • W(a)` for a generator `a`.
 * `FreeGroup.mul_mem_startsWith_of_not_invRev_prefix`: `u * v` keeps the first letter of `u`
   when the reduced word of `u` does not cancel completely against `v`.
+* `FreeGroup.mul_mk_singleton_mem_startsWith_iff`: two adjacent nontrivial elements of the Cayley
+  tree have the same first letter.
 * `FreeGroup.toWord_of_zpow_mul`: if `g` does not begin with the inverse of the letter
   `b ^ sign k`, the reduced word of `b ^ k * g` is `|k|` copies of that letter followed by the
   reduced word of `g`.
@@ -252,6 +254,24 @@ theorem mul_mem_startsWith_of_not_invRev_prefix {w : α × Bool} {u v : FreeGrou
   have hhead := head?_toWord_mk_mul isReduced_toWord h
   rw [mk_toWord] at hhead
   rwa [mem_startsWith_iff_head?_eq, hhead, ← mem_startsWith_iff_head?_eq]
+
+/-- **A step between nontrivial elements keeps the first letter.** If `g` and its neighbour
+`g * mk [x]` in the Cayley tree are both nontrivial, then their reduced words begin with the same
+letter. -/
+theorem mul_mk_singleton_mem_startsWith_iff {w x : α × Bool} {g : FreeGroup α} (hg : g ≠ 1)
+    (hgx : g * mk [x] ≠ 1) : g * mk [x] ∈ startsWith w ↔ g ∈ startsWith w := by
+  have key {y : α × Bool} {h : FreeGroup α} (hh : h ≠ 1) (hhy : h * mk [y] ≠ 1)
+      (hw : h ∈ startsWith w) : h * mk [y] ∈ startsWith w := by
+    refine mul_mem_startsWith_of_not_invRev_prefix hw fun hpre ↦ hhy ?_
+    -- Only a word of length one can cancel against a letter, and the product is then `1`.
+    rw [toWord_mk_singleton, ← toWord_inv] at hpre
+    have hlen : 0 < h⁻¹.toWord.length :=
+      List.length_pos_iff.2 (mt toWord_eq_nil_iff.1 (inv_ne_one.2 hh))
+    rw [← hpre.eq_of_length_le hlen, mk_toWord, mul_inv_cancel]
+  refine ⟨fun h ↦ ?_, key hg hgx⟩
+  have hback : g * mk [x] * mk [(x.1, !x.2)] = g := by
+    rw [← inv_mk_singleton, mul_inv_cancel_right]
+  exact hback ▸ key hgx (by rwa [hback]) h
 
 end Cancellation
 

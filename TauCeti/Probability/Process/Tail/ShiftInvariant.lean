@@ -61,7 +61,9 @@ it the law restricted to an invariant event is preserved as well.
 * `MeasurePreserving.restrict_reindex_of_measurableSet_invariants_of_eventually_add` — such a
   reindexing, if it preserves a law, preserves the law restricted to an invariant event;
 * `measurable_invariants_shift_limsup` — the upper limit of a measurable function along the path,
-  valued in a conditionally complete linear order, is invariants-measurable.
+  valued in a conditionally complete linear order, is invariants-measurable;
+* `measurableSet_invariants_shift_setOf_eventually_mem` — the event that a path is eventually in a
+  given measurable set is shift-invariant.
 -/
 
 public section
@@ -275,6 +277,22 @@ theorem measurable_invariants_shift_limsup {β : Type*} [ConditionallyCompleteLi
   funext x
   simp only [Function.comp_apply, shift_apply]
   exact Filter.limsup_nat_add (fun n => u (x n)) 1
+
+/-- **Eventual membership is shift-invariant.** For a measurable set `s`, the event that a path is
+eventually in `s` belongs to the shift-invariant σ-algebra, and so it is a tail event
+(`TauCeti.Probability.invariants_shift_le_pathTail`). -/
+theorem measurableSet_invariants_shift_setOf_eventually_mem {s : Set α} (hs : MeasurableSet s) :
+    MeasurableSet[MeasurableSpace.invariants (shift α)]
+      {x : ℕ → α | ∀ᶠ n in Filter.atTop, x n ∈ s} := by
+  refine MeasurableSpace.measurableSet_invariants.2 ⟨?_, ?_⟩
+  · convert MeasurableSet.measurableSet_liminf
+      fun n => measurable_pi_apply (X := fun _ : ℕ => α) n hs using 1
+    ext x
+    simp [Filter.mem_liminf_iff_eventually_mem]
+  · ext x
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, shift_apply]
+    rw [← Filter.eventually_map (m := (· + 1)) (P := fun n => x n ∈ s),
+      Filter.map_add_atTop_eq_nat]
 
 end Probability
 
