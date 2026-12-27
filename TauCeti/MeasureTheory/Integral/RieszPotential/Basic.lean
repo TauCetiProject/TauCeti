@@ -436,6 +436,19 @@ theorem rieszPotential_eq_zero_of_subsingleton [Subsingleton E] (μ : Measure E)
   simp [rieszPotential_def, Subsingleton.elim (x - _) 0, finrank_zero_of_subsingleton,
     ENNReal.zero_rpow_of_pos hα]
 
+/-- The Riesz potential of `f` with respect to `μ` is the potential of the constant function `1`
+with respect to the measure `‖f‖ₑ μ` with density `‖f‖ₑ`. -/
+theorem rieszPotential_eq_rieszPotential_withDensity [OpensMeasurableSpace E] (μ : Measure E)
+    (α : ℝ) {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) :
+    rieszPotential μ α f =
+      rieszPotential (μ.withDensity fun y ↦ ‖f y‖ₑ) α (fun _ : E ↦ (1 : ℝ)) := by
+  funext x
+  simp only [rieszPotential_def, eNorm_one, mul_one]
+  have hk : Continuous fun y : E ↦ ‖x - y‖ₑ ^ (α - finrank ℝ E) :=
+    ENNReal.continuous_rpow_const.comp (continuous_const.sub continuous_id).eNorm
+  rw [lintegral_withDensity_eq_lintegral_mul₀ hf hk.measurable.aemeasurable]
+  exact lintegral_congr fun y ↦ mul_comm _ _
+
 end Definition
 
 section Sublinear

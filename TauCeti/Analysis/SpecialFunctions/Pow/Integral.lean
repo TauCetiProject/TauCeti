@@ -131,6 +131,8 @@ leaving the Sobolev space.
   bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive
   power integral is carried by a σ-finite part of the measure.
+* `TauCeti.sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top`: a measure against which a
+  nonpositive power of the distance to a point has finite integral is σ-finite.
 
 ## References
 
@@ -627,6 +629,24 @@ theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f �
     fun x hx => ENNReal.rpow_le_rpow (le_of_lt hx) hp.le
   exact ((measure_mono hset).trans (meas_ge_le_lintegral_div (hf.pow_const p) hε
     (ENNReal.rpow_ne_top_of_nonneg hp.le hne))).trans_lt (ENNReal.div_lt_top htop hε) |>.ne
+
+/-- A measure against which a nonpositive power of the distance to some point has finite integral
+is σ-finite. -/
+theorem sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure E} {s : ℝ} (hs : s ≤ 0) {x : E}
+    (hU : ∫⁻ z, ‖x - z‖ₑ ^ s ∂ν ≠ ∞) : SigmaFinite ν := by
+  have hpos : {z : E | 0 < ‖x - z‖ₑ ^ s} = Set.univ := by
+    refine Set.eq_univ_iff_forall.2 fun z ↦ ?_
+    by_cases hz : x - z = 0
+    · rcases hs.eq_or_lt with rfl | hs
+      · simp
+      · simp [hz, ENNReal.zero_rpow_of_neg hs]
+    · exact ENNReal.rpow_pos (eNorm_pos.2 hz) eNorm_ne_top
+  have hσ := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (μ := ν)
+    (f := fun z ↦ ‖x - z‖ₑ ^ s) (p := 1)
+    (by fun_prop : Continuous fun z : E ↦ ‖x - z‖ₑ ^ s).measurable.aemeasurable
+    zero_lt_one (by simpa using hU)
+  rwa [hpos, Measure.restrict_univ] at hσ
 
 /-- A positive power of `f` vanishes off `{f > 0}`, so restricting `μ` to `{f > 0}` changes none
 of its set integrals. With `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top` this
