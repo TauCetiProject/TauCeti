@@ -298,7 +298,13 @@ theorem diamondOp_apply_of_mem_charSpace (hN : 4 ∣ N) {χ : DirichletCharacter
   (mem_charSpace_iff hN).mp hf d
 
 /-- The trivial-character space consists exactly of restrictions of forms on `Γ₀(N)`.
-This statement also applies to `N = 0`; no positive-level hypothesis is needed. -/
+This statement also applies to `N = 0`; no positive-level hypothesis is needed.
+
+The integral-weight analogue is discussed in
+[F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §4.3,
+p. 119 and Exercise 4.3.3(a). Here the argument is adapted by replacing the integral-weight
+slash action with the half-integral theta slash action and using `diamondOp` to record the
+`Γ₀(N)` action on forms for `Γ₁(N)`. -/
 theorem charSpace_one_eq_range (hN : 4 ∣ N) :
     charSpace hN k 1 = LinearMap.range (restrict (k := k) (Gamma1_le_Gamma0 N)) := by
   ext f

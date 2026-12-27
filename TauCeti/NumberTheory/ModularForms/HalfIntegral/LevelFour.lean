@@ -241,6 +241,13 @@ noncomputable def gamma0FourEquivGamma1Four (k : ℕ) :
     HalfIntegralForm k (Gamma0 4) ≃ₗ[ℂ] HalfIntegralForm k (Gamma1 4) :=
   LinearEquiv.ofBijective (restrict (Gamma1_le_Gamma0 4)) restrict_Gamma1_four_bijective
 
+/-- The underlying linear map of
+`TauCeti.HalfIntegralForm.gamma0FourEquivGamma1Four` is restriction. -/
+@[simp]
+theorem gamma0FourEquivGamma1Four_toLinearMap (k : ℕ) :
+    (gamma0FourEquivGamma1Four k).toLinearMap = restrict (Gamma1_le_Gamma0 4) :=
+  LinearMap.ext fun _ ↦ rfl
+
 /-- The equivalence `TauCeti.HalfIntegralForm.gamma0FourEquivGamma1Four` does not change the
 underlying function. -/
 @[simp]
