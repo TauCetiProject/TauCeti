@@ -113,16 +113,16 @@ theorem isEssentiallyTempered_diagonal_iff :
   refine ⟨fun h ↦ h.norm_eq_norm_of_diagonal, fun h ↦ ?_⟩
   rcases isEmpty_or_nonempty n with h₀ | ⟨⟨j⟩⟩
   · exact (isTempered_diagonal_iff.mpr fun i ↦ isEmptyElim i).isEssentiallyTempered
-  let ψ : Γ →* (n → ℂˣ) :=
-    χ / MonoidHom.pi fun _ ↦ (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) j).comp χ
-  have hψ (γ : Γ) (i : n) : ψ γ i = χ γ i / χ γ j := by simp [ψ]
-  let a : CrossedCocycle (1 : Γ →* MulAut (GL n ℂ)).centerAction := {
-    toFun γ := ⟨GeneralLinearGroup.scalar n (χ γ j)⁻¹, scalar_mem_center _⟩
-    map_mul' γ δ := by
+  let ρ := (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) j).comp χ
+  let ψ := χ / MonoidHom.pi fun _ : n ↦ ρ
+  have hψ (γ : Γ) (i : n) : ψ γ i = χ γ i / χ γ j := rfl
+  let s := (GeneralLinearGroup.scalar n).codRestrict (Subgroup.center (GL n ℂ)) scalar_mem_center
+  let a : CrossedCocycle (1 : Γ →* MulAut (GL n ℂ)).centerAction :=
+    ofMonoidHom (s.comp ρ⁻¹) (fun _ _ ↦ by
       apply Subtype.ext
-      rw [map_mul, Pi.mul_apply, mul_inv]
-      simp [MonoidHom.coe_centerAction_apply] }
-  have ha (γ : Γ) : (a γ : GL n ℂ) = GeneralLinearGroup.scalar n (χ γ j)⁻¹ := rfl
+      simp [MonoidHom.coe_centerAction_apply])
+  have ha (γ : Γ) : (a γ : GL n ℂ) = GeneralLinearGroup.scalar n (χ γ j)⁻¹ := by
+    simp [a, s, ρ]
   have he : (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).centralTwist a =
       equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp ψ) := by
     apply CrossedCocycle.ext
