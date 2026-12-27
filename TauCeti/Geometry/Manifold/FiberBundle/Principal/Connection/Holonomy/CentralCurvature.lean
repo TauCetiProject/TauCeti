@@ -27,7 +27,7 @@ for the Lie algebra of `G`. Suppose the curvature is **central**, so every brack
 `[F_A(v, w), z]` vanishes. This holds for flat connections, and also for the Yang–Mills
 connections over a surface with a fixed central curvature, such as the projectively flat connections
 on a unitary bundle of nonzero degree. The holonomy of `A` along a `C²` loop can depend on the
-representative of its homotopy class, so `A` has in general no holonomy
+representative of its based homotopy class, so `A` has in general no holonomy
 representation `π₁(B, b₀) → G`. This file shows that the adjoint action of its holonomy does
 descend to the fundamental group.
 
@@ -301,7 +301,7 @@ private theorem exists_isAdHolonomy :
 representation of `π₁(B, b₀)` on the Lie algebra which sends the class of a `C²` loop to `Ad(h)`,
 where `h` is the holonomy of `A` along the loop based at `x₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_ofCurve`). The holonomy `h`
-itself can vary within a homotopy class when `A` is not flat. -/
+itself can vary within a based homotopy class when `A` is not flat. -/
 def adHolonomyRepresentation :
     Representation ℝ (FundamentalGroup B b₀) (GroupLieAlgebra IG G) :=
   (exists_isAdHolonomy hβ hA hF x₀ hx₀).choose

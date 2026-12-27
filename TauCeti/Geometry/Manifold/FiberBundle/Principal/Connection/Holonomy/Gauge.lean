@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the total space by `Φ_u(x) = x · u(x)` and on
 forms by `u • A = (Φ_{u⁻¹})^* A`. This file proves that the holonomy representation
-`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on homotopy classes of continuous loops
+`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on based homotopy classes of loops
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`), is gauge covariant, and descends
 it to the moduli spaces of flat connections.
 
@@ -39,7 +39,7 @@ at `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap
 
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`). For `C²` loops this is the
 gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap` of the
-holonomy of horizontal lifts; here it holds for all homotopy classes of continuous loops.
+holonomy of horizontal lifts; here it holds for all based homotopy classes of continuous loops.
 
 For the moduli maps and their injectivity we assume finite-dimensional boundaryless base and
 group models.

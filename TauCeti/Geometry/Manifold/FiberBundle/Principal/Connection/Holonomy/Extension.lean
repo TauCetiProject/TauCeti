@@ -57,9 +57,16 @@ fixed by the adjoint action of the holonomies. The choice
 
 ## Main results
 
-For a principal bundle over a preconnected base, the chosen path gives the following even
-for arbitrary smooth one-forms `A`, without assuming that the group model is complete.
+For a smooth fibre bundle over a preconnected base, let `A` be any smooth one-form on the
+total space with values in the group model. The coordinate formula
+`TauCeti.PrincipalBundle.horizontalExtension_def` uses the same ratio for every coefficient
+function `c` and needs no action on the fibres.
 
+For a principal bundle we also have the following, still without assuming that `A` is a
+connection form or that the group model is complete.
+
+* `TauCeti.PrincipalBundle.horizontalExtension_op_smul_eq_apply_mul`: one coordinate
+  `k = horizontalExtension A x₀ id y` gives `s(y · h) = c(k h)` for every `c` and `h`.
 * `TauCeti.PrincipalBundle.horizontalExtension_op_smul`: equivariance for any equivariant `c`.
 * `TauCeti.PrincipalBundle.horizontalExtension_op_smul_self`: `s(x₀ · k) = c k`
   if `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
@@ -124,6 +131,16 @@ def horizontalExtension (x₀ : ManifoldTotalSpace G P) (c : G → F) (y : Manif
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : ManifoldTotalSpace G P}
   {c : G → F}
 
+variable (A x₀ c) in
+/-- **The coordinate formula for horizontal extension.** The chosen smooth path and the
+ratio of fibre coordinates are independent of the coefficient function `c`. -/
+theorem horizontalExtension_def (y : ManifoldTotalSpace G P) :
+    horizontalExtension A x₀ c y =
+      let γ := (exists_contMDiff_curve (I := IB) (n := ⊤) (proj G P x₀) (proj G P y)).choose
+      let fc := ManifoldTotalSpace.fiberCoord G P (proj G P y)
+      c ((fc (horizontalLift A γ 0 x₀ 1))⁻¹ * fc y) := by
+  rw [horizontalExtension]
+
 /-- The chosen path from the base point of `x₀` to that of `y`, its rests and its transport. -/
 private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :
     ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧ (∀ t ≤ 0, γ t = proj G P x₀) ∧
@@ -132,31 +149,26 @@ private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :
           ManifoldTotalSpace.fiberCoord G P (proj G P y) y ∧
         horizontalExtension A x₀ c y = c k :=
   have h := (exists_contMDiff_curve (I := IB) (n := ⊤) (proj G P x₀) (proj G P y)).choose_spec
-  ⟨_, h.1, h.2.1, h.2.2, _, rfl, rfl⟩
+  ⟨_, h.1, h.2.1, h.2.2, _, rfl, horizontalExtension_def A x₀ c y⟩
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
 variable (A x₀ c) in
-/-- **The horizontal extension along the right translates of a point**: there is `k` with
-`s(y · h) = c(k h)` for every `h`, where `s` is the horizontal extension of `c`. -/
-theorem exists_horizontalExtension_op_smul_eq (y : ManifoldTotalSpace G P) :
-    ∃ k : G, ∀ h : G, horizontalExtension A x₀ c (op h • y) = c (k * h) := by
+/-- Along the right translates of `y` the horizontal extension of `c` takes the values
+`s(y · h) = c(k h)`, where `k` is the horizontal extension of the identity evaluated at `y`. -/
+theorem horizontalExtension_op_smul_eq_apply_mul (y : ManifoldTotalSpace G P) (h : G) :
+    horizontalExtension A x₀ c (op h • y) = c (horizontalExtension A x₀ id y * h) := by
   have hy := mem_baseSet_trivializationAt G P (proj G P y)
-  let γ := (exists_contMDiff_curve (I := IB) (n := ⊤) (proj G P x₀) (proj G P y)).choose
-  let fc := ManifoldTotalSpace.fiberCoord G P (proj G P y)
-  refine ⟨(fc (horizontalLift A γ 0 x₀ 1))⁻¹ * fc y, fun h ↦ ?_⟩
-  simp only [horizontalExtension, ManifoldTotalSpace.proj_smul, fiberCoord_op_smul (x := y) hy,
-    γ, fc, mul_assoc]
+  simp only [horizontalExtension_def, ManifoldTotalSpace.proj_smul,
+    fiberCoord_op_smul (x := y) hy, id_eq, mul_assoc]
 
 /-- **Equivariance of the horizontal extension**: if `c (k h) = φ h (c k)` for all `k` and `h`,
 then the horizontal extension `s` of `c` satisfies `s(y · h) = φ h (s y)`. -/
 theorem horizontalExtension_op_smul (φ : G → F → F) (hφ : ∀ k h, c (k * h) = φ h (c k))
     (y : ManifoldTotalSpace G P) (h : G) :
     horizontalExtension A x₀ c (op h • y) = φ h (horizontalExtension A x₀ c y) := by
-  obtain ⟨k, hk⟩ := exists_horizontalExtension_op_smul_eq A x₀ c y
-  have hy := hk 1
-  rw [op_one, one_smul, mul_one] at hy
-  rw [hk h, hφ, hy]
+  rw [horizontalExtension_op_smul_eq_apply_mul, hφ]
+  simp only [horizontalExtension_def, id_eq]
 
 /-- For `c` invariant under left multiplication by the based holonomies at `x₀`, its
 horizontal extension satisfies `s(x₀ · k) = c k`. -/
@@ -276,7 +288,7 @@ theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ E
   -- with `y₀ = z₀ · k₀`.
   intro y₀
   obtain ⟨σ, hσ, hev⟩ := hA.exists_contMDiffAt_section_eq_horizontalLift y₀
-  obtain ⟨k₀, hk₀⟩ := exists_horizontalExtension_op_smul_eq A x₀ c y₀
+  let k₀ := horizontalExtension A x₀ id y₀
   set b₁ := proj G P y₀
   set fc := ManifoldTotalSpace.fiberCoord G P b₁
   -- Near `b₁`, `σ b` lies over `b`, and the extension takes the same values along the right
@@ -289,7 +301,8 @@ theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ E
     refine ⟨by rw [hσb, hA.proj_horizontalLift hγ2 hy₀, h₁ 1 le_rfl], fun h ↦ ?_⟩
     have hlift : horizontalLift A γ 0 (op h • y₀) 1 = op h • horizontalLift A γ 0 y₀ 1 :=
       congrFun (hA.horizontalLift_op_smul h) 1
-    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2, hk₀]
+    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2,
+      horizontalExtension_op_smul_eq_apply_mul]
   have hb₁ : b₁ ∈ (trivializationAt G P b₁).baseSet := mem_baseSet_trivializationAt G P b₁
   have hproj : ContMDiffAt (IB.prod IG) IB ∞ (proj G P) y₀ :=
     ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG y₀

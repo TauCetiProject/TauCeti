@@ -54,8 +54,8 @@ then give rise to `π₁(B, b₀)`-equivariant objects on `X`.
   the holonomy representation evaluates a differentiable loop by horizontal lift.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_homotopic`: differentiable paths
   homotopic relative to their endpoints give the same parallel transport.
-* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
-  differentiable loops have equal holonomy.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: differentiable
+  loops homotopic relative to the endpoints have equal holonomy.
 
 ## References
 

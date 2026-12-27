@@ -18,8 +18,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, with Lie algebra `𝔤`, and fix a point `x₀` of the total
 space over `b`. Its holonomy representation `ρ : π₁(B, b) →* G`
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`) is defined on homotopy classes of
-continuous loops, through the covering of the base by the total space with the leaf topology of
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`) is defined on based homotopy
+classes of continuous loops, through the covering by the total space with the leaf topology of
 `A`. Composed with the adjoint representation it makes `𝔤` a representation `𝔤_(Ad ρ)` of the
 fundamental group. This file proves that evaluation at `x₀` identifies the parallel sections of the
 adjoint bundle, the space `H⁰_A(B; ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`, with the

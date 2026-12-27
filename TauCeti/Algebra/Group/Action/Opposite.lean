@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Group.Opposite
 # Actions by opposite scalars
 
 For cancellative scalar multiplication by `αᵐᵒᵖ` the scalar is determined by its action at any
-point (`TauCeti.op_smul_eq_op_smul_iff`). For a monoid action, only the identity can
-fix a point (`TauCeti.op_smul_eq_self_iff`).
+point (`TauCeti.op_smul_eq_op_smul_iff`). For a cancellative right monoid action, only the
+identity can fix a point (`TauCeti.op_smul_eq_self_iff`).
 
 For a right action of `M` on `X`, the scalar tower law determines the left scalar
 multiplication by `M`. Both give the same result on every element of `X`, that is, the action is
