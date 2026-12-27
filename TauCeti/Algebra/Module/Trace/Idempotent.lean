@@ -21,7 +21,8 @@ namespace TauCeti
 
 variable {A : Type*} [Ring A] {e : A}
 
-/-- The trace of the left ideal `Ae` in the regular module is the two-sided ideal `AeA`. -/
+/-- For an idempotent `e`, the trace of the left ideal `Ae` in the regular module is the
+two-sided ideal `AeA`. -/
 theorem _root_.IsIdempotentElem.moduleTrace_span_singleton (he : IsIdempotentElem e) :
     Module.trace A (Ideal.span {e} : Ideal A) A = (TwoSidedIdeal.span {e}).asIdeal := by
   let P : Ideal A := Ideal.span {e}

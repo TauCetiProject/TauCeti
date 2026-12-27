@@ -30,7 +30,8 @@ and radical conditions for heredity. The existence theorem chooses such an idemp
 * V. Dlab and C. M. Ringel,
   [*Quasi-hereditary algebras*](https://noah.nrw/ubbihs/download/pdf/5107513#page=3),
   Illinois J. Math. 33 (1989), 280–291. Theorem 2 and the Proposition immediately
-  following its statement, pp. 282–283. We use left modules throughout.
+  following its statement, pp. 282–283. The proof of Theorem 2 begins on p. 283 by
+  choosing a primitive idempotent of minimal Loewy length. We use left modules throughout.
 -/
 
 public section
@@ -43,9 +44,9 @@ universe u
 
 variable {A : Type u} [Ring A]
 
-/-- Every primitive idempotent of minimal projective Loewy length generates a left
-heredity ideal in global dimension at most two. The two radical power conditions say
-that the minimum is `n + 1`. -/
+/-- Over a left perfect ring of left global dimension at most two, every primitive
+idempotent of minimal finite projective Loewy length generates a left heredity ideal.
+The two radical power conditions say that the minimum is `n + 1`. -/
 theorem isLeftHeredity_span_of_minimal_loewy [IsLeftPerfectRing A]
     (hd : globalDimension.{u} A ≤ 2)
     {e : A} (he : IsPrimitiveIdempotent e) {n : ℕ}

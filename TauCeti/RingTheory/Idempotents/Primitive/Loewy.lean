@@ -62,8 +62,8 @@ theorem exists_surjective_isPrimitiveIdempotent (A : Type u) [Ring A] [IsLeftPer
   exact ⟨e i, isPrimitiveIdempotent_of_isIndecomposableModule (he.idem i)
     hf.isIndecomposableModule, g, hg⟩
 
-/-- An ideal acting nontrivially on every primitive principal left ideal acts nontrivially
-on every nonzero projective module. -/
+/-- Over a left perfect ring, an ideal acting nontrivially on every primitive principal
+left ideal acts nontrivially on every nonzero projective module. -/
 theorem smul_top_ne_bot_of_forall_isPrimitiveIdempotent {I : Ideal A}
     (h : ∀ e : A, IsPrimitiveIdempotent e →
       I • (⊤ : Submodule A (Ideal.span {e} : Ideal A)) ≠ ⊥)
@@ -75,8 +75,9 @@ theorem smul_top_ne_bot_of_forall_isPrimitiveIdempotent {I : Ideal A}
   rw [← LinearMap.range_eq_top.mpr hf, ← Submodule.map_top, ← Submodule.map_smul'',
     hP, Submodule.map_bot]
 
-/-- Choose a primitive idempotent whose left ideal has minimal Loewy length `n + 1`.
-The lower bound ranges over all primitive principal left ideals. -/
+/-- A nonzero semiprimary ring has a primitive idempotent whose left ideal has minimal
+Loewy length `n + 1` for some `n`. The lower bound ranges over all primitive principal
+left ideals. -/
 theorem exists_isPrimitiveIdempotent_minimal_loewy (A : Type u) [Ring A]
     [IsSemiprimaryRing A] [Nontrivial A] :
     ∃ (e : A) (n : ℕ), IsPrimitiveIdempotent e ∧
