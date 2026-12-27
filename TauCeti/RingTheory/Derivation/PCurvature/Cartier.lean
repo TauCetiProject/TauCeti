@@ -28,6 +28,10 @@ successive Taylor projections in its finitely many nonhorizontal directions expr
 linear combination of horizontal sections. This proves surjectivity of the Cartier comparison
 map in exact coordinates.
 
+A linear map preserving horizontal sections induces a unique map on the modules over the
+Frobenius image making the Cartier comparison square commute
+(`TauCeti.ModuleConnection.existsUnique_cartierComparison_map_iff`).
+
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Theorem 5.1 and (5.1.2)–(5.1.6).
@@ -86,6 +90,31 @@ theorem range_cartierComparison :
     LinearMap.range (c.cartierComparison p) = Submodule.span A {m : M | c m = 0} := by
   rw [cartierComparison, LinearMap.range_liftBaseChange, Submodule.range_subtype]
   exact congrArg (Submodule.span A) (Set.ext fun m ↦ c.mem_horizontalSectionsOverFrobenius p m)
+
+/-- Naturality of the Cartier comparison. Preservation of horizontal sections suffices,
+and the comparison square determines the induced map even before Cartier descent. -/
+theorem existsUnique_cartierComparison_map_iff {N : Type*} [AddCommMonoid N] [Module A N]
+    (c' : ModuleConnection d N) (f : M →ₗ[A] N) :
+    (∃! g : c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
+        c'.horizontalSectionsOverFrobenius p,
+      f.comp (c.cartierComparison p) = (c'.cartierComparison p).comp (g.baseChange A)) ↔
+      ∀ m, c m = 0 → c' (f m) = 0 := by
+  have eval (g : c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
+      c'.horizontalSectionsOverFrobenius p)
+      (hg : f.comp (c.cartierComparison p) = (c'.cartierComparison p).comp (g.baseChange A))
+      (m : c.horizontalSectionsOverFrobenius p) : (g m : N) = f m := by
+    simpa using (LinearMap.congr_fun hg ((1 : A) ⊗ₜ m)).symm
+  constructor
+  · rintro ⟨g, hg, -⟩ m hm
+    rw [← eval g hg ⟨m, hm⟩]
+    exact c'.apply_horizontalSectionsOverFrobenius p _
+  · intro hf
+    let g : c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
+        c'.horizontalSectionsOverFrobenius p :=
+      (f.restrictScalars (frobeniusImage R A p)).restrict fun m hm ↦ hf m hm
+    refine ⟨g, ?_, fun h hh ↦ LinearMap.ext fun m ↦ Subtype.ext (eval h hh m)⟩
+    rw [cartierComparison_def, cartierComparison_def, LinearMap.comp_liftBaseChange]
+    exact LinearMap.liftBaseChange_comp A (c'.horizontalSectionsOverFrobenius p).subtype g
 
 end HorizontalSections
 
