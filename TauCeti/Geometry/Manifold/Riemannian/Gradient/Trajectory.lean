@@ -28,8 +28,9 @@ monotonicity. This uses only a `C¹` atlas and a pointwise metric. For a differe
 potential, each forward value of the maximal curve lies in the initial sublevel, even
 without uniqueness. If the squared gradient norm is bounded below by `c` on the band
 `f⁻¹[a, f x]`, the forward value at any time `t` in the domain with `c * t > f x - a` is below
-`a`. This uses only the solution giving that value. A lower bound just along the selected maximal
-curve instead uses uniqueness to compare its choices at intermediate times.
+`a`. This uses only the solution giving that value. For a lower bound just along the selected
+maximal curve, we compare its choices at intermediate times only if the endpoint still lies
+above the proposed final level.
 
 Suppose a forward curve for a `C¹` metric on a Hausdorff manifold has a cluster point `p` as
 time tends to infinity. Assume `f` is lower semicontinuous at `p` and `C²` at the critical points
@@ -56,7 +57,8 @@ to `p` are positive at every time in its domain.
   gives a uniform time on a compact regular band when the squared gradient norm is lower
   semicontinuous there.
 * `MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul` gives linear decrease
-  for a bound along the chosen curve on a Hausdorff manifold with a `C¹` field on the band.
+  for a bound along the chosen curve on a Hausdorff manifold with a `C¹` field at points of
+  the half-open band `f x - c * t < f y ≤ f x`.
 * `IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient` gives the
   dichotomy for forward trajectories.
 -/
@@ -192,9 +194,10 @@ theorem MDifferentiable.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt
     (c := c) (fun y ha hy ↦ hc y ha (hy.trans hx)) ht (hT0.le.trans hTt) ?_⟩
   exact (sub_le_sub hx (le_refl a)).trans_lt ((div_lt_iff₀' hc0).1 (hT'.trans_le hTt))
 
-/-- **Linear decrease along the maximal curve.** A bound only along the chosen curve
-requires the choices to agree with a single solution. It suffices that the negative gradient
-field be `C¹` between the proposed final level and the initial level on a Hausdorff manifold. -/
+/-- **Linear decrease along the maximal curve.** Suppose `‖grad f‖² ≥ c` on the chosen curve at
+times in `(0, t)` and the negative gradient field is `C¹` at points of the half-open band
+`f x - c * t < f y ≤ f x` on a Hausdorff manifold. At time `t ≥ 0` in the domain the value of
+`f` is at most `f x - c * t`. No agreement of solutions is needed after reaching that level. -/
 theorem MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul [T2Space M]
     {x : M} {t c : ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hv : ∀ y, f x - c * t < f y → f y ≤ f x →
