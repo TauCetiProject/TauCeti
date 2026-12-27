@@ -35,7 +35,7 @@ a hypothesis that it induces the action of `Γ`.
 public section
 
 open CategoryTheory WithConv
-open TauCeti.CommHopfAlgCat (pointsAction mapValue_pointsAction)
+open TauCeti.CommHopfAlgCat (pointsAction pointsAction_mk mapValue_pointsAction)
 
 namespace TauCeti.LParameter
 
@@ -43,14 +43,6 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] {H : _root_.CommHopfAlgCa
   {Γ Q : Type*} [Group Γ] [TopologicalSpace Γ] [Group Q] [TopologicalSpace Q]
   {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] {ρ : Q →* Aut H}
   {η : Γ →ₜ* Q} {N : Subgroup Γ} [N.Normal] {ρ' : Γ ⧸ N →* Aut H}
-
-omit [TopologicalSpace R] in
-/-- If the action `ρ'` of `Γ ⧸ N` induces the action of `Γ` on the coordinate ring, then it induces
-the action of `Γ` on points. -/
-theorem pointsAction_mk (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ)) (γ : Γ) :
-    pointsAction ρ' A γ = (pointsAction ρ A).comp (η : Γ →* Q) γ := by
-  ext x h
-  simp [hρ]
 
 variable [SeparatelyContinuousMul Γ] (hN : IsOpen (N : Set Γ)) (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ))
 
@@ -60,7 +52,7 @@ normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. 
 noncomputable def inflateEquiv :
     CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} :=
   -- A crossed cocycle that is trivial on `N` is locally constant, so it is an L-parameter.
-  (CrossedCocycle.inflateEquiv (pointsAction_mk hρ)).trans
+  (CrossedCocycle.inflateEquiv (pointsAction_mk (η := (η : Γ →* Q)) hρ A)).trans
     { toFun c := ⟨⟨c.val, .of_isLocallyConstant <|
         CrossedCocycle.isLocallyConstant_iff_isOpen_ker.2 <| Subgroup.isOpen_mono
           (fun γ hγ ↦ CrossedCocycle.mem_ker.2 (c.property γ hγ)) hN⟩, c.property⟩
@@ -69,7 +61,8 @@ noncomputable def inflateEquiv :
 /-- The underlying crossed cocycle of an inflated L-parameter is the inflated crossed cocycle. -/
 @[simp]
 theorem toCrossedCocycle_inflateEquiv (d : CrossedCocycle (pointsAction ρ' A)) :
-    (inflateEquiv hN hρ d).val.toCrossedCocycle = d.inflate (pointsAction_mk hρ) := by
+    (inflateEquiv hN hρ d).val.toCrossedCocycle =
+      d.inflate (pointsAction_mk (η := (η : Γ →* Q)) hρ A) := by
   simp [inflateEquiv]
 
 @[simp]
