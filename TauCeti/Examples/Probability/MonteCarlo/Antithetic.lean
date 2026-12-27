@@ -22,8 +22,9 @@ reflection `x ↦ 1 - x`.
 * For `f x = x`, `Var(f) = 1/12` and `Cov(f, f ∘ S) = -1/12`: the antithetic pair is the constant
   `1/2` and has variance `0`. The covariance also shows that both functions in Harris's inequality
   have to be increasing: `x ↦ 1 - x` is not.
-* For `f x = exp x`, `Var(f) = (e ^ 2 - 1) / 2 - (e - 1) ^ 2 ≈ 0.24204` and the antithetic pair
-  has variance `((e ^ 2 - 1) + 2 e) / 4 - (e - 1) ^ 2 ≈ 0.0039125`.
+* For `f x = exp x`, `Var(f) = (e ^ 2 - 1) / 2 - (e - 1) ^ 2 ≈ 0.24204` and
+  `Cov(f, f ∘ S) = e - (e - 1) ^ 2 ≈ -0.23421`. The antithetic pair has variance
+  `((e ^ 2 - 1) + 2 e) / 4 - (e - 1) ^ 2 ≈ 0.0039125`.
 * For `f x = (x - 1/2) ^ 2`, which is not monotone, `f ∘ S = f`, and the antithetic pair has
   variance `Var(f) = 1/180`, twice the bound `Var(f) / 2`.
 -/
@@ -61,6 +62,7 @@ example : Var[fun x ↦ (x + (1 - x)) / 2; uniformMeasure 0 1] = 0 := by
 
 /-! ### The exponential -/
 
+/-- The variance of `exp` under the uniform law on `[0, 1]` is `(e ^ 2 - 1) / 2 - (e - 1) ^ 2`. -/
 theorem variance_exp_uniform :
     Var[Real.exp; uniformMeasure 0 1] = (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 := by
   -- The image of the uniform law under `exp` is the log-uniform law on `(1, e]`.
@@ -69,6 +71,8 @@ theorem variance_exp_uniform :
   rw [logUniformMeasure_of_pos one_pos h1, variance_id_map Real.measurable_exp.aemeasurable] at h
   simpa using h
 
+/-- The covariance of `exp x` and `exp (1 - x)` under the uniform law on `[0, 1]` is
+`e - (e - 1) ^ 2`. -/
 theorem covariance_exp_uniform :
     cov[Real.exp, fun x ↦ Real.exp (1 - x); uniformMeasure 0 1] =
       Real.exp 1 - (Real.exp 1 - 1) ^ 2 := by

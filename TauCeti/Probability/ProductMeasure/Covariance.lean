@@ -34,12 +34,12 @@ coordinatewise order have nonnegative covariance under `μ`.
 
 ## Implementation notes
 
-For bounded functions the proof is by induction on the number of coordinates. Condition on all
-coordinates but one: the conditional covariance is nonnegative by induction, and the conditional
-means are increasing functions of the remaining coordinate, to which Chebyshev's association
-inequality `MeasureTheory.integral_mul_integral_le_of_ae_prod` applies. A coordinatewise monotone
-function need not be measurable, and its sections are known to be measurable only for almost every
-value of the remaining coordinate, so the conditional means are known to be increasing only on a set
+For bounded functions the proof is by induction on the number of coordinates. Condition on one
+coordinate: the conditional covariance given it is nonnegative by induction, and the conditional
+means are increasing functions of that coordinate, to which Chebyshev's association inequality
+`MeasureTheory.integral_mul_integral_le_of_ae_prod` applies. A coordinatewise monotone function need
+not be measurable, and its sections are known to be measurable only for almost every value of that
+coordinate, so the conditional means are known to be increasing only on a set
 of full measure. This is why Chebyshev's inequality has an almost sure hypothesis. General
 functions are truncated to `[-n, n]`, which keeps them monotone.
 
