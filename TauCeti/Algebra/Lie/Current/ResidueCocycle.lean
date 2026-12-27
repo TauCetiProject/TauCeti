@@ -54,6 +54,8 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
   residue product pairing on currents of orders summing to a nonnegative integer.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_truncSubmodule`: vanishing on polynomial
   currents of orders below `M` and `N` with `M + N ≤ 1`.
+* `TauCeti.CurrentAlgebra.residueProductPairing_single_tmul_right`: the residue product pairing
+  with a mode reads off a coefficient.
 * `TauCeti.CurrentAlgebra.residuePairing_lie`: the 2-cocycle identity for an invariant form.
 * `TauCeti.CurrentAlgebra.twoCochainOfBilinear`: the alternating 2-cochain of a symmetric form.
 * `TauCeti.CurrentAlgebra.twoCocycleOfBilinear`: the 2-cocycle of an invariant symmetric form.
@@ -109,6 +111,15 @@ theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
       LaurentSeries.residueProductPairing R f g * Φ x y := by
   rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
 
+/-- The coefficients of the pairing of a formal current with a constant, for the
+`R⸨t⸩`-bilinear extension of `Φ`. -/
+@[simp]
+theorem coeff_baseChange_one_tmul (u : currentAlgebra R L) (x : L) (n : ℤ) :
+    (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u (1 ⊗ₜ x)).coeff n = Φ (coeff R L n u) x := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, LinearMap.add_apply, HahnSeries.coeff_add, hu, hv]
+  | tmul f y => simp [LinearMap.BilinForm.baseChange_tmul, mul_comm]
+
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` is the residue of the `R⸨t⸩`-bilinear
 extension of `Φ`. -/
 theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R L) :
@@ -121,6 +132,12 @@ theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R 
     | tmul f' y =>
       rw [residueProductPairing_tmul, LinearMap.BilinForm.baseChange_tmul,
         LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_smul, smul_eq_mul, mul_comm]
+
+/-- Multiplication by a Laurent series is self-adjoint for the residue product pairing:
+`Res(f u, v) = Res(u, f v)`. -/
+theorem residueProductPairing_smul_left_eq_smul_right (f : R⸨X⸩) (u v : currentAlgebra R L) :
+    residueProductPairing R L Φ (f • u) v = residueProductPairing R L Φ u (f • v) := by
+  simp only [residueProductPairing_apply_eq_coeff_baseChange, map_smul, LinearMap.smul_apply]
 
 variable {R L} in
 /-- The residue pairing of `X⁻¹ ⊗ x` with `X ⊗ y` exceeds that of `1 ⊗ x` with `1 ⊗ y` by
@@ -224,6 +241,18 @@ theorem exists_orderSubmodule_le_ker_residuePairing (u : currentAlgebra R L) :
   obtain ⟨M, hu⟩ := exists_mem_orderSubmodule R L u
   exact ⟨1 - M, fun v hv ↦ residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hu hv (by omega)⟩
 
+/-- The residue product pairing with a mode `r tⁿ ⊗ x` reads off the coefficient of order
+`-1 - n`. -/
+theorem residueProductPairing_single_tmul_right (u : currentAlgebra R L) (n : ℤ) (r : R) (x : L) :
+    residueProductPairing R L Φ u (HahnSeries.single n r ⊗ₜ x) =
+      r * Φ (coeff R L (-1 - n) u) x := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, LinearMap.add_apply, hu, hv, mul_add]
+  | tmul f y =>
+    simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply,
+      HahnSeries.coeff_mul_single, coeff_tmul, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    ring
+
 variable {Φ}
 
 /-- The residue pairing of a symmetric form is skew-symmetric. -/
@@ -292,6 +321,14 @@ theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
   rw [residueProductPairing_apply_eq_coeff_baseChange,
     residueProductPairing_apply_eq_coeff_baseChange, hΦ.baseChange R⸨X⸩ u v w,
     HahnSeries.coeff_neg]
+
+/-- For an invariant form, a current `u` is orthogonal to every multiple `f ⁅u, v⁆` of a bracket
+with `u` under the residue product pairing. -/
+theorem residueProductPairing_self_smul_lie (hΦ : Φ.lieInvariant L) (f : R⸨X⸩)
+    (u v : currentAlgebra R L) : residueProductPairing R L Φ u (f • ⁅u, v⁆) = 0 := by
+  rw [← residueProductPairing_smul_left_eq_smul_right, ← neg_eq_zero,
+    ← lieInvariant_residueProductPairing _ _ hΦ, lie_smul, lie_self, smul_zero, map_zero,
+    LinearMap.zero_apply]
 
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]

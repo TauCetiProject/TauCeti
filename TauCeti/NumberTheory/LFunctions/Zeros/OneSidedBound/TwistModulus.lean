@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ModulusIdeal
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
@@ -41,6 +42,9 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   by conjugation.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
   dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
+* `TauCeti.OneSidedBound.AdmissibleData.twistModulus_ne_bot`,
+  `TauCeti.OneSidedBound.AdmissibleData.isConjFree_ofIdeal_twistModulus`: the twist modulus is
+  nonzero, and the modulus with this finite part is conjugation-free.
 * `TauCeti.OneSidedBound.AdmissibleData.modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus`:
   the rational integer `ξ.modulusNorm * (D.p₀ * D.p₁) ^ c` lies in `D.twistModulus ξ c`.
 * `TauCeti.OneSidedBound.AdmissibleData.isTameFor_twistModulus_of_hasWeightTamePart`: if `1 ≤ m`
@@ -170,6 +174,42 @@ theorem modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus {m : ℕ}
     exact Ideal.absNorm_mem _
   rw [twistModulus_def, Nat.cast_mul, mul_comm (ξ.modulusNorm : 𝓞 E)]
   exact Ideal.mul_mem_mul hMc hQ
+
+/-- The twist modulus is nonzero: it contains the positive integer
+`ξ.modulusNorm * (D.p₀ * D.p₁) ^ c`. -/
+theorem twistModulus_ne_bot {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ) :
+    D.twistModulus ξ c ≠ ⊥ := by
+  intro h
+  have hmem := D.modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus ξ c
+  rw [h, Submodule.mem_bot, Nat.cast_eq_zero] at hmem
+  exact (Nat.mul_pos (MFoldTwist.modulusNorm_pos _)
+    (pow_pos (Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos) _)).ne' hmem
+
+/-- For `c ≠ 0`, the places of the modulus with finite part `D.twistModulus ξ c` are the auxiliary
+places of `D` together with the places in `ξ.modulus`. -/
+theorem mem_support_ofIdeal_twistModulus_iff [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ} (hc : c ≠ 0) (w : HeightOneSpectrum (𝓞 E)) :
+    w ∈ (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).support ↔
+      w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus := by
+  rw [Modulus.mem_support_iff, Modulus.ofIdeal_finitePart, Ideal.dvd_iff_le]
+  exact D.twistModulus_le_asIdeal_iff ξ hc w
+
+/-- The modulus with finite part `D.twistModulus ξ c` is conjugation-free: its places lie among the
+auxiliary places of `D` and the places of `ξ`, which contain no conjugate pair
+(`disjoint_union_complexConj_auxiliaryPrimePlaces`). -/
+theorem isConjFree_ofIdeal_twistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (c : ℕ) : (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).IsConjFree := by
+  classical
+  -- A place dividing `D.twistModulus ξ c` divides `D.twistModulus ξ (c + 1)`.
+  have hsub (w : HeightOneSpectrum (𝓞 E)) (hw : D.twistModulus ξ c ≤ w.asIdeal) :
+      w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _) := by
+    have hle : D.twistModulus ξ (c + 1) ≤ D.twistModulus ξ c := by
+      rw [twistModulus_def, twistModulus_def]
+      exact Ideal.mul_mono_left (Ideal.pow_le_pow_right c.le_succ)
+    rw [← Finset.coe_union]
+    exact Finset.mem_coe.mpr ((D.twistModulus_le_asIdeal_iff ξ c.succ_ne_zero w).mp (hle.trans hw))
+  exact Modulus.isConjFree_iff.mpr fun w hw hw' ↦ HeightOneSpectrum.conjPlace_notMem_of_disjoint
+    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (hsub w hw) (hsub _ hw')
 
 /-- If `1 ≤ m`, `c ≠ 0`, and `ν` has weight `γ` and tame part
 `ψ * ξ.toTameCharacter.residueCharacterAt` on `D.auxiliaryPrimePlaces ∪ ξ.modulus` with `ψ`

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Flat.IsBaseChange
 
@@ -29,13 +30,18 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 
 ## Main results
 
+* `TauCeti.Comodule.coe_semilinearEndOfPoint`: if `σ` is an automorphism, the map is the composite
+  of the action of `b` with the action of `σ` on the first factor.
 * `TauCeti.Comodule.baseChange_semilinearEndOfPoint`: morphisms of comodules intertwine these maps.
 * `TauCeti.Comodule.semilinearEndOfPoint_comm_lTensor_coact`: the image of the coaction of a vector
   evaluated at a linear map is again of this form.
 * `TauCeti.Comodule.endOfPoint_semilinearEndOfPoint`: the action of `g` intertwines the maps
   attached to `b` and to the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`.
+* `TauCeti.Comodule.rTensor_semilinearEndOfPoint`: naturality in the value algebra `A`.
 * `TauCeti.Comodule.semilinearEndOfPoint_tensor`: the map of a tensor product of comodules is the
   tensor product of the maps.
+* `TauCeti.Comodule.distribBaseChange_symm_map_semilinearEndOfPoint`: the same statement for every
+  tensor, not only for pure tensors.
 * `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
   bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
@@ -82,6 +88,15 @@ theorem semilinearEndOfPoint_apply (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] 
 theorem semilinearEndOfPoint_tmul (b : WithConv (H →ₐ[R] A)) (a : A) (v : V) :
     semilinearEndOfPoint V σ b (a ⊗ₜ v) = endOfPoint V b.ofConv (σ a ⊗ₜ v) := by
   rw [semilinearEndOfPoint_apply, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
+
+variable (V) in
+/-- For an automorphism `σ` of `A`, the semilinear action of `b` is the composite of the action of
+`b` with the action of `σ` on the first factor of `A ⊗[R] V`. -/
+theorem coe_semilinearEndOfPoint (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+    ⇑(semilinearEndOfPoint V (σ : A →ₐ[R] A) b) =
+      endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ := funext fun x ↦ by
+  rw [semilinearEndOfPoint_apply, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
+    ScalarAut.rTensor_toLinearMap_eq_smul]
 
 /-- Morphisms of comodules intertwine the semilinear actions of a point. -/
 theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A))
@@ -132,6 +147,40 @@ theorem semilinearEndOfPoint_convMul_mapValue (b g : WithConv (H →ₐ[R] A)) (
   rw [semilinearEndOfPoint_convMul, semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h]
   simp
 
+section ValueAlgebra
+
+variable {A' : Type*} [CommSemiring A'] [Algebra R A'] {σ} {τ : A' →ₐ[R] A'}
+
+/-- **Naturality of the semilinear action in the value algebra**: if `φ : A → A'` intertwines `σ`
+and `τ`, then `φ ⊗ id` intertwines the semilinear actions of `b` and of its image under `φ`. -/
+theorem rTensor_semilinearEndOfPoint (φ : A →ₐ[R] A') (hφ : τ.comp φ = φ.comp σ)
+    (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
+    φ.toLinearMap.rTensor V (semilinearEndOfPoint V σ b x) =
+      semilinearEndOfPoint V τ (AlgHom.mapValue φ b) (φ.toLinearMap.rTensor V x) := by
+  have h := LinearMap.congr_fun (rTensor_comp_endOfPoint V φ b.ofConv) (σ.toLinearMap.rTensor V x)
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
+  rw [semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h, AlgHom.mapValue_apply,
+    ofConv_toConv, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
+    ← AlgHom.comp_toLinearMap, ← AlgHom.comp_toLinearMap, hφ]
+
+/-- Let `A'` be an `A`-algebra and let `f : A' → A` be an `A`-linear map with `f ∘ τ = σ ∘ f`. Then
+`f ⊗ id` intertwines the semilinear actions of the image of `b` in `A'` and of `b`. -/
+theorem algebraTensorModule_rTensor_semilinearEndOfPoint [Algebra A A'] [IsScalarTower R A A']
+    (f : A' →ₗ[A] A) (hf : ∀ a, f (τ a) = σ (f a)) (b : WithConv (H →ₐ[R] A)) (y : A' ⊗[R] V) :
+    TensorProduct.AlgebraTensorModule.rTensor R V f
+        (semilinearEndOfPoint V τ (AlgHom.mapValue (IsScalarTower.toAlgHom R A A') b) y) =
+      semilinearEndOfPoint V σ b (TensorProduct.AlgebraTensorModule.rTensor R V f y) := by
+  induction y with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a v =>
+    simp only [semilinearEndOfPoint_tmul, endOfPoint_tmul, AlgHom.mapValue_apply,
+      TensorProduct.AlgebraTensorModule.rTensor_tmul]
+    induction coact (R := R) (C := H) v with
+    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+    | tmul w h => simp [hf, TensorProduct.smul_tmul', mul_comm, Algebra.algebraMap_eq_smul_one]
+
+end ValueAlgebra
+
 /-- On a comodule corestricted along a morphism `φ` of bialgebras, the semilinear action of `b` is
 that of the pullback of `b` along `φ`. -/
 @[simp]
@@ -171,6 +220,18 @@ theorem semilinearEndOfPoint_tensor (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R]
         TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, semilinearEndOfPoint_tmul,
         map_mul]
 
+/-- The inverse of the distribution of scalar extension over a tensor product intertwines the
+tensor product of the semilinear actions of a point with its action on the tensor product. -/
+theorem distribBaseChange_symm_map_semilinearEndOfPoint (b : WithConv (H →ₐ[R] A))
+    (x : (A ⊗[R] V) ⊗[A] (A ⊗[R] W)) :
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm
+        (TensorProduct.map (semilinearEndOfPoint V σ b) (semilinearEndOfPoint W σ b) x) =
+      semilinearEndOfPoint (V ⊗[R] W) σ b
+        ((TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => exact semilinearEndOfPoint_tensor σ b x y
+
 end Tensor
 
 section HopfAlgebra
@@ -196,6 +257,17 @@ theorem semilinearEndOfPoint_injective [Module.Flat A (A ⊗[R] V)] {σ : A →�
   convert AlgHom.rTensor_toLinearMap_injective (V := V) hσ using 1
   funext x
   rw [Function.comp_apply, semilinearEndOfPoint_apply, h]
+
+/-- For an automorphism `σ` of `A`, the semilinear action of a point of a Hopf algebra is
+bijective. -/
+theorem semilinearEndOfPoint_bijective (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+    Function.Bijective (semilinearEndOfPoint V (σ : A →ₐ[R] A) b) := by
+  have hb : Function.Bijective (endOfPoint V b.ofConv) :=
+    Function.bijective_iff_has_inverse.mpr ⟨endOfPoint V b⁻¹.ofConv,
+      LinearMap.congr_fun (endOfPoint_inv_comp V b),
+      LinearMap.congr_fun (endOfPoint_comp_inv V b)⟩
+  rw [funext (semilinearEndOfPoint_apply (V := V) (σ : A →ₐ[R] A) b)]
+  exact hb.comp (σ.toLinearEquiv.rTensor V).bijective
 
 end HopfAlgebra
 

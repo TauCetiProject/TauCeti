@@ -20,6 +20,10 @@ the orthogonal projections onto its negative and positive spectral subspaces are
 `(1 + A * (A * A) ^ (-(1 / 2))) / 2`, respectively.
 Consequently these native spectral projections depend smoothly, even real analytically, on
 `A` as long as it remains self-adjoint and invertible. No smoothly varying eigenbasis is needed.
+Shifting by a smooth threshold that is never an eigenvalue, the spectral projections above a
+moving threshold depend smoothly on the operator as well
+(`ContDiffOn.starProjection_pointSpectralSubspace_Ioi`), and so do those below it
+(`ContDiffOn.starProjection_pointSpectralSubspace_Iio`).
 
 These formulas supply smooth local projections for splitting a nondegenerate symmetric form
 into its positive and negative subbundles. They concern the existing
@@ -151,5 +155,45 @@ theorem _root_.ContDiffOn.starProjection_pointSpectralSubspace_Ioi_zero (hA : Co
   simpa only [Pi.neg_apply, toLinearMap_neg, Module.End.pointSpectralSubspace_neg,
     neg_Iio, neg_zero] using hA.neg.starProjection_pointSpectralSubspace_Iio_zero
       (fun x hx ↦ (hself x hx).neg) (fun x hx ↦ (hunit x hx).neg)
+
+/-- The spectral projections above a moving threshold `c x` of a smooth family of self-adjoint
+operators `A x` form a smooth family, as long as `c` is smooth and `c x` is never an eigenvalue of
+`A x`. -/
+theorem _root_.ContDiffOn.starProjection_pointSpectralSubspace_Ioi (hA : ContDiffOn ℝ n A s)
+    {c : P → ℝ} (hc : ContDiffOn ℝ n c s) (hself : ∀ x ∈ s, IsSelfAdjoint (A x))
+    (h : ∀ x ∈ s, ¬Module.End.HasEigenvalue (A x).toLinearMap (c x)) :
+    ContDiffOn ℝ n
+      (fun x ↦ (Module.End.pointSpectralSubspace (A x).toLinearMap (Ioi (c x))).starProjection)
+        s := by
+  -- Shift `A x` by `c x`, so that the threshold becomes `0`.
+  have hB := hA.sub (hc.smul (contDiffOn_const (c := ContinuousLinearMap.id ℝ E)))
+  refine (hB.starProjection_pointSpectralSubspace_Ioi_zero
+    (fun x hx ↦ (hself x hx).sub ((IsSelfAdjoint.all (c x)).smul (IsSelfAdjoint.one _)))
+    fun x hx ↦ isUnit_iff_isUnit_toLinearMap.2 ((LinearMap.isUnit_iff_ker_eq_bot _).2
+      (ker_sub_smul_id_eq_bot_of_not_hasEigenvalue (h x hx)))).congr fun x _ ↦ ?_
+  have hsub := Module.End.pointSpectralSubspace_sub_smul_id (𝕜 := ℝ) (A := (A x).toLinearMap)
+    (Ω := Ioi 0) (c x)
+  simp only [RCLike.ofReal_real_eq_id, id_eq] at hsub
+  have hshift : ((A x - (c • fun _ ↦ ContinuousLinearMap.id ℝ E) x : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+      (A x).toLinearMap - c x • LinearMap.id := by
+    ext; simp
+  rw [hshift, hsub, preimage_sub_const_Ioi, zero_add]
+
+/-- The spectral projections below a moving threshold `c x` of a smooth family of self-adjoint
+operators `A x` form a smooth family, as long as `c` is smooth and `c x` is never an eigenvalue of
+`A x`. -/
+theorem _root_.ContDiffOn.starProjection_pointSpectralSubspace_Iio (hA : ContDiffOn ℝ n A s)
+    {c : P → ℝ} (hc : ContDiffOn ℝ n c s) (hself : ∀ x ∈ s, IsSelfAdjoint (A x))
+    (h : ∀ x ∈ s, ¬Module.End.HasEigenvalue (A x).toLinearMap (c x)) :
+    ContDiffOn ℝ n
+      (fun x ↦ (Module.End.pointSpectralSubspace (A x).toLinearMap (Iio (c x))).starProjection)
+        s := by
+  -- Negate both the operators and the threshold.
+  have hneg (x) (hx : x ∈ s) : ¬Module.End.HasEigenvalue (-A x).toLinearMap (-c x) := by
+    rw [toLinearMap_neg, Module.End.hasEigenvalue_neg_iff, neg_neg]
+    exact h x hx
+  simpa only [Pi.neg_apply, toLinearMap_neg, Module.End.pointSpectralSubspace_neg, neg_Ioi,
+    neg_neg] using hA.neg.starProjection_pointSpectralSubspace_Ioi hc.neg
+      (fun x hx ↦ (hself x hx).neg) hneg
 
 end ContinuousLinearMap

@@ -40,6 +40,7 @@ The nonzerodivisor condition excludes `q = 1` unless `E` is trivial or there are
   `(q - 1) x_s ∇_s f = γ_s f - f`.
 * `TauCeti.QFraming.qDeriv_mul`: the twisted Leibniz rule.
 * `TauCeti.QFraming.qDeriv_comm`: the `q`-derivatives commute.
+* `TauCeti.QFraming.map_qDeriv`: the `q`-derivatives are natural.
 * `TauCeti.QFraming.qDeriv_coord_pow`: `∇_s (x_s ^ n) = [n]_q x_s ^ (n - 1)`.
 
 ## References
@@ -59,6 +60,7 @@ namespace TauCeti
 /-- A **`q`-framing** of a commutative `D`-algebra `E`: coordinates `x_s` and commuting `D`-algebra
 automorphisms `γ_s` with `γ_s x_s = q x_s` and `γ_s x_t = x_t` for `t ≠ s`, such that
 `(q - 1) x_s` is a nonzerodivisor of `E` dividing `γ_s f - f` for every `f`. -/
+@[ext]
 structure QFraming (ι : Type*) {D : Type*} (E : Type*) [CommRing D] [CommRing E] [Algebra D E]
     (q : D) where
   /-- The coordinates `x_s`. -/
@@ -81,6 +83,17 @@ namespace QFraming
 variable {ι D E : Type*} [CommRing D] [CommRing E] [Algebra D E] {q : D} (F : QFraming ι E q)
 
 attribute [simp] gamma_coord_self gamma_coord_of_ne
+
+/-- The inverse of `γ_s` divides the coordinate `x_s` by `q`. -/
+@[simp]
+theorem smul_gamma_symm_coord_self (s : ι) : q • (F.gamma s).symm (F.coord s) = F.coord s := by
+  rw [← map_smul, ← gamma_coord_self, AlgEquiv.symm_apply_apply]
+
+/-- The inverse of `γ_s` fixes the coordinates other than `x_s`. -/
+@[simp]
+theorem gamma_symm_coord_of_ne {s t : ι} (h : t ≠ s) :
+    (F.gamma s).symm (F.coord t) = F.coord t := by
+  rw [AlgEquiv.symm_apply_eq, F.gamma_coord_of_ne h]
 
 /-- Multiplication by `(q - 1) x_s` can be cancelled. -/
 theorem smul_coord_mul_left_cancel {s : ι} {f g : E}
@@ -167,6 +180,22 @@ theorem qDeriv_comm (s t : ι) (f : E) :
   refine Eq.symm (F.qDeriv_eq_iff.2 ?_)
   rw [← F.qDeriv_gamma_of_ne h, ← map_sub, ← smul_coord_mul_qDeriv, qDeriv_mul, map_smul,
     map_smul, F.qDeriv_coord_of_ne h, F.gamma_coord_of_ne h, smul_zero, zero_mul, zero_add]
+
+/-- The `q`-derivatives are a commuting family of endomorphisms, so that they have a Koszul
+complex. -/
+theorem pairwise_commute_qDeriv : Pairwise fun s t ↦ Commute (F.qDeriv s) (F.qDeriv t) :=
+  fun s t _ ↦ LinearMap.ext (F.qDeriv_comm s t)
+
+/-- **The `q`-derivatives are natural**: a linear map `φ` compatible with multiplication by the
+coordinates `x_s` and `x'_t` and with the automorphisms `γ_s` and `γ'_t` of two `q`-framings is
+compatible with the `q`-derivatives `∇_s` and `∇'_t`. -/
+theorem map_qDeriv {κ E' : Type*} [CommRing E'] [Algebra D E'] (F' : QFraming κ E' q)
+    (φ : E →ₗ[D] E') {s : ι} {t : κ} (hcoord : ∀ f, φ (F.coord s * f) = F'.coord t * φ f)
+    (hgamma : ∀ f, φ (F.gamma s f) = F'.gamma t (φ f)) (f : E) :
+    φ (F.qDeriv s f) = F'.qDeriv t (φ f) :=
+  Eq.symm <| F'.qDeriv_eq_iff.2 <| by
+    rw [smul_mul_assoc, ← hcoord, ← map_smul, ← smul_mul_assoc, smul_coord_mul_qDeriv, map_sub,
+      hgamma]
 
 end QFraming
 

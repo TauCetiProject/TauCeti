@@ -104,8 +104,7 @@ theorem integrableTopForm_wedge_formEquiv (hdim : finrank ℝ E = j + l)
     (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
     IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
   have hF' : IsSmoothForm I 0 F := (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2 hF)
-  have hs : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
-    (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
+  have hs : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) := s.isSmoothForm_formEquiv.of_le bot_le
   refine (hF'.wedge hs).integrableTopForm ?_ (finBasisOfFinrankEq ℝ E hdim)
   refine (TestForm.formEquiv s).isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _) ?_
   rw [RoughForm.wedge_def]
@@ -401,8 +400,8 @@ theorem boundaryCLM_formCurrent {k : ℕ} (o : Manifold.Orientation I M (Fin (j 
   have hdF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin (j + 1)]→L[ℝ] ℝ) x (mextDeriv F x) :=
     hF.continuous_mextDeriv.contMDiff.continuous
   ext s
-  have hα : IsSmoothForm I 1 ⇑(TestForm.formEquiv s) := (isSmoothForm_def 1 _).2
-    ((TestForm.formEquiv s).contMDiff.of_le (by simp))
+  have hα : IsSmoothForm I 1 ⇑(TestForm.formEquiv s) :=
+    (TestForm.isSmoothForm_formEquiv s).of_le (by simp)
   rw [Current.boundaryCLM_apply, formCurrent_apply o hF₀, TestForm.coe_formEquiv_extDerivCLM,
     _root_.smul_apply, formCurrent_apply _ hdF, smul_eq_mul]
   -- Integration by parts, `F ∧ ζ` being compactly supported.
