@@ -228,7 +228,7 @@ theorem hasSum_coeff_smulL (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace 
       mFourierCoeff (lowPassLp φ p₂ (M + 1) v.coeff) (n - m) =
       mFourierCoeff (lowPassLp φ p₁ (M + 1) u.coeff • lowPassLp φ p₂ (M + 1) v.coeff :
         Lp ℂ r (volume : Measure (UnitAddTorus d))) n :=
-    (hasSum_mFourierCoeff_lpSMul (summable_mFourierCoeff_of_forall_lt_norm fun _ ↦
+    (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint fun _ ↦
       mFourierCoeff_lowPassLp_succ_eq_zero _) _ n).tsum_eq
   -- The coefficients of the cut-offs are bounded by those of `u` and `v`, and converge to them.
   have hlim := tendsto_tsum_of_dominated_convergence
@@ -250,6 +250,7 @@ theorem hasSum_coeff_smulL (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace 
 
 /-- **The product with the monomial `eₘ` on the left** shifts the frequencies by `m`. For `m = 0`
 this is the product with the constant function `1`. -/
+@[simp]
 theorem coeff_smulL_monomial_left (hα : α < 0) (hαβ : 0 < α + β) (m : d → ℤ)
     (v : BesovSpace φ β p₂ q₂) (n : d → ℤ) :
     (smulL r hα hαβ (monomial φ α p₁ q₁ m) v).coeff n = v.coeff (n - m) := by
@@ -261,6 +262,7 @@ theorem coeff_smulL_monomial_left (hα : α < 0) (hαβ : 0 < α + β) (m : d �
 
 /-- **The product with the monomial `eₘ` on the right** shifts the frequencies by `m`. For `m = 0`
 this is the product with the constant function `1`. -/
+@[simp]
 theorem coeff_smulL_monomial_right (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace φ α p₁ q₁)
     (m n : d → ℤ) :
     (smulL r hα hαβ u (monomial φ β p₂ q₂ m)).coeff n = u.coeff (n - m) := by
@@ -300,7 +302,7 @@ private theorem eventually_mFourierCoeff_lowPassLp_smul_eq
         Lp ℂ r (volume : Measure (UnitAddTorus d))) n =
       mFourierCoeff (f • h : Lp ℂ r (volume : Measure (UnitAddTorus d))) n := by
   have : p'.HolderTriple p r := .symm
-  have hs := summable_mFourierCoeff_of_forall_lt_norm hh
+  have hs := summable_of_forall_lt_norm_latticePoint hh
   filter_upwards [(eventually_all_finset (finite_setOf_norm_latticePoint_le R).toFinset).2 fun m _ ↦
     eventually_mFourierCoeff_lowPassLp_eq φ p (mFourierCoeff f) (n - m)] with M hM
   rw [Lp.lpSMul_comm _ h, Lp.lpSMul_comm f h]
@@ -371,9 +373,9 @@ theorem coeff_smulL_eq_mFourierCoeff_lpSMul (r₀ : ℝ≥0∞) {p₃ : ℝ≥0�
     (((tendsto_mFourierCoeff_lowPassLp_smul_toLpCLM (r₀ := r₀) (by linarith) v f n).comp
       (tendsto_add_atTop_nat 1)).congr fun M ↦ ?_)
   -- The cut-offs of `u` in `L^{p₁}` and of `f` in `L^{p₃}` have the same Fourier coefficients.
-  refine (hasSum_mFourierCoeff_lpSMul (summable_mFourierCoeff_of_forall_lt_norm fun _ ↦
+  refine (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint fun _ ↦
     mFourierCoeff_lowPassLp_succ_eq_zero _) _ n).unique
-    ((hasSum_mFourierCoeff_lpSMul (summable_mFourierCoeff_of_forall_lt_norm fun _ ↦
+    ((hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint fun _ ↦
       mFourierCoeff_lowPassLp_succ_eq_zero _) _ n).congr_fun fun m ↦ ?_)
   simp only [mFourierCoeff_lowPassLp_succ, hf]
 

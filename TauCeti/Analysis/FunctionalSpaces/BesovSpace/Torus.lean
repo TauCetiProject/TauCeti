@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.Torus.Bernstein
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Operator.OfTendsto
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Data.ENNReal.Inv
@@ -110,6 +111,8 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
   `TauCeti.UnitAddTorus.BesovSpace.inclusionOfExponentLE`: the **Bernstein embedding**
   `B^s_{p,q}(𝕋ᵈ) ⊆ B^{s - d (1/p - 1/r)}_{r,q}(𝕋ᵈ)` for `p ≤ r`, whose norm is bounded uniformly
   in `s` and `q` (`TauCeti.UnitAddTorus.BesovSpace.exists_norm_inclusionOfExponentLE_le`).
+* `TauCeti.UnitAddTorus.BesovSpace.mkContinuousOfHasSum₂`: bundles a bilinear series of formal
+  Fourier series whose sums belong to `B^s_{p,q}(𝕋ᵈ)` as a continuous bilinear map.
 
 As in `TauCeti.UnitAddTorus.littlewoodPaleyBlock`, `Lᵖ(𝕋ᵈ)` is taken for the product of the Haar
 probability measures on the circle factors; `TauCeti.UnitAddTorus.isProbabilityMeasure_volume`
@@ -1143,6 +1146,40 @@ theorem exists_norm_inclusionOfExponentLE_le (hpr : p ≤ r) :
   exact ⟨C, hC, fun u ↦ h (coeff_inclusionOfExponentLE hpr u).symm⟩
 
 end Bernstein
+
+/-! ### Bilinear series -/
+
+section BilinearSeries
+
+variable {ι X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℂ X] [SeminormedAddCommGroup Y]
+  [NormedSpace ℂ Y] (term : ι → X →ₗ[ℂ] Y →ₗ[ℂ] (d → ℤ) → ℂ) {C : ℝ}
+  (h : ∀ x y, ∃ w : BesovSpace φ s p q,
+    HasSum (fun i ↦ term i x y) w.coeff ∧ ‖w‖ ≤ C * ‖x‖ * ‖y‖)
+
+/-- Bundles a bilinear series of formal Fourier series whose coefficientwise sums belong to
+`B^s_{p,q}(𝕋ᵈ)`, with a bilinear norm bound, as a continuous bilinear map into `B^s_{p,q}(𝕋ᵈ)`. -/
+def mkContinuousOfHasSum₂ : X →L[ℂ] Y →L[ℂ] BesovSpace φ s p q :=
+  .ofTendstoOfInjective₂ (l := atTop) (coeffₗ φ s p q) coeffₗ_injective
+    (fun t : Finset ι ↦ ∑ i ∈ t, term i) fun x y ↦ by simpa [HasSum] using h x y
+
+/-- The Fourier coefficients of `mkContinuousOfHasSum₂ term h x y` are the sum of the series
+`∑ᵢ term i x y`. -/
+theorem hasSum_mkContinuousOfHasSum₂ (x : X) (y : Y) :
+    HasSum (fun i ↦ term i x y) (mkContinuousOfHasSum₂ term h x y).coeff := by
+  simpa [HasSum, mkContinuousOfHasSum₂] using
+    ContinuousLinearMap.tendsto_ofTendstoOfInjective₂ (l := atTop) (coeffₗ φ s p q)
+      coeffₗ_injective (fun t : Finset ι ↦ ∑ i ∈ t, term i) (C := C) _ x y
+
+/-- Pointwise norm bound for `mkContinuousOfHasSum₂`. -/
+theorem norm_mkContinuousOfHasSum₂_apply_le (x : X) (y : Y) :
+    ‖mkContinuousOfHasSum₂ term h x y‖ ≤ C * ‖x‖ * ‖y‖ :=
+  ContinuousLinearMap.norm_ofTendstoOfInjective₂_apply_le _ _ _ _ x y
+
+/-- Operator-norm bound for `mkContinuousOfHasSum₂`. -/
+theorem norm_mkContinuousOfHasSum₂_le (hC : 0 ≤ C) : ‖mkContinuousOfHasSum₂ term h‖ ≤ C :=
+  ContinuousLinearMap.norm_ofTendstoOfInjective₂_le _ _ _ _ hC
+
+end BilinearSeries
 
 end Normed
 

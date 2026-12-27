@@ -78,14 +78,6 @@ theorem hasSum_mFourierCoeff_lpSMul (hf : Summable (mFourierCoeff f))
   filter_upwards [Lp.coeFn_lpSMul (r := r) f g, hfF] with x hx hx'
   rw [hx, Pi.smul_apply', hx', smul_eq_mul]
 
-omit [Fact (1 ≤ p₁)] in
-/-- If the frequencies of `f` lie in a ball, so that `f` is a trigonometric polynomial, its Fourier
-coefficients are summable. -/
-theorem summable_mFourierCoeff_of_forall_lt_norm {R : ℝ}
-    (hf : ∀ m, R < ‖latticePoint m‖ → mFourierCoeff f m = 0) : Summable (mFourierCoeff f) :=
-  summable_of_hasFiniteSupport <| (finite_setOf_norm_latticePoint_le R).subset fun m hm ↦
-    not_lt.1 fun h ↦ hm (hf m h)
-
 /-- **Frequencies of a product add up: balls.** If the frequencies of `f` lie in the ball of
 radius `R₁` and those of `g` in the ball of radius `R₂`, then the frequencies of `f g` lie in the
 ball of radius `R₁ + R₂`. -/
@@ -94,7 +86,7 @@ theorem mFourierCoeff_lpSMul_eq_zero_of_add_lt_norm {R₁ R₂ : ℝ}
     (hg : ∀ m, R₂ < ‖latticePoint m‖ → mFourierCoeff g m = 0) {n : d → ℤ}
     (hn : R₁ + R₂ < ‖latticePoint n‖) :
     mFourierCoeff (f • g : Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
-  refine (hasSum_mFourierCoeff_lpSMul (summable_mFourierCoeff_of_forall_lt_norm hf) g n).unique
+  refine (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint hf) g n).unique
     (hasSum_zero.congr_fun fun m ↦ ?_)
   rcases lt_or_ge R₁ ‖latticePoint m‖ with hm | hm
   · rw [hf m hm, zero_mul]
@@ -110,7 +102,7 @@ theorem mFourierCoeff_lpSMul_eq_zero_of_norm_lt_sub {R₁ R₂ : ℝ}
     (hg : ∀ m, ‖latticePoint m‖ < R₂ → mFourierCoeff g m = 0) {n : d → ℤ}
     (hn : ‖latticePoint n‖ < R₂ - R₁) :
     mFourierCoeff (f • g : Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
-  refine (hasSum_mFourierCoeff_lpSMul (summable_mFourierCoeff_of_forall_lt_norm hf) g n).unique
+  refine (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint hf) g n).unique
     (hasSum_zero.congr_fun fun m ↦ ?_)
   rcases lt_or_ge R₁ ‖latticePoint m‖ with hm | hm
   · rw [hf m hm, zero_mul]

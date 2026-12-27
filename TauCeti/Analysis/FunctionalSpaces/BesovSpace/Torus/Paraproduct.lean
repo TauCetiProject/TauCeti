@@ -14,7 +14,6 @@ import TauCeti.Analysis.Fourier.Torus.ProductSpectrum
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.DyadicSeries
 import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.Analysis.Normed.Operator.OfTendsto
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
@@ -162,36 +161,6 @@ end Products
 
 namespace BesovSpace
 
-/-! ### Bilinear series -/
-
-section BilinearSeries
-
-variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y]
-  [NormedSpace ℂ Y] {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} {γ : ℝ} {r q : ℝ≥0∞}
-  [Fact (1 ≤ r)] [Fact (1 ≤ q)] (term : ℕ → X →ₗ[ℂ] Y →ₗ[ℂ] (d → ℤ) → ℂ) {C : ℝ}
-
-/-- The continuous bilinear map into `B^γ_{r,q}(𝕋ᵈ)` given by a bilinear series of coefficient
-sequences whose sums lie in `B^γ_{r,q}(𝕋ᵈ)`, with a bilinear bound for their norms. -/
-private def ofHasSum₂ (h : ∀ x y, ∃ w : BesovSpace φ γ r q,
-    HasSum (fun j ↦ term j x y) w.coeff ∧ ‖w‖ ≤ C * ‖x‖ * ‖y‖) :
-    X →L[ℂ] Y →L[ℂ] BesovSpace φ γ r q :=
-  ContinuousLinearMap.ofTendstoOfInjective₂ (l := atTop) (coeffₗ φ γ r q) coeffₗ_injective
-    (fun t : Finset ℕ ↦ ∑ j ∈ t, term j) fun x y ↦ by simpa [HasSum] using h x y
-
-private theorem hasSum_ofHasSum₂ (h : ∀ x y, ∃ w : BesovSpace φ γ r q,
-    HasSum (fun j ↦ term j x y) w.coeff ∧ ‖w‖ ≤ C * ‖x‖ * ‖y‖) (x : X) (y : Y) :
-    HasSum (fun j ↦ term j x y) (ofHasSum₂ term h x y).coeff := by
-  simpa [HasSum, ofHasSum₂] using ContinuousLinearMap.tendsto_ofTendstoOfInjective₂ (l := atTop)
-    (coeffₗ φ γ r q) coeffₗ_injective (fun t : Finset ℕ ↦ ∑ j ∈ t, term j) (C := C) _ x y
-
-private theorem norm_ofHasSum₂_le (h : ∀ x y, ∃ w : BesovSpace φ γ r q,
-    HasSum (fun j ↦ term j x y) w.coeff ∧ ‖w‖ ≤ C * ‖x‖ * ‖y‖) (hC : 0 ≤ C) :
-    ‖ofHasSum₂ term h‖ ≤ C := by
-  rw [ofHasSum₂]
-  exact ContinuousLinearMap.norm_ofTendstoOfInjective₂_le (coeffₗ φ γ r q) _ _ _ hC
-
-end BilinearSeries
-
 /-! ### The paraproducts -/
 
 section Paraproduct
@@ -288,7 +257,7 @@ Chemin and Danchin, Theorem 2.82). For `φ.rOut < 2^N φ.rIn` and any `β : ℝ`
 def paraproductLpCLM (hN : φ.rOut < 2 ^ N * φ.rIn) :
     Lp ℂ p₁ (volume : Measure (UnitAddTorus d)) →L[ℂ] BesovSpace φ β p₂ q →L[ℂ]
       BesovSpace φ β r q :=
-  ofHasSum₂ _ (exists_paraproductLp hN β).choose_spec.2
+  mkContinuousOfHasSum₂ _ (exists_paraproductLp hN β).choose_spec.2
 
 /-- The Fourier coefficients of `paraproductLpCLM r hN f v` are those of the series
 `∑ⱼ S_{j-N} f · Δⱼ v`. -/
@@ -298,7 +267,7 @@ theorem hasSum_paraproductLpCLM (hN : φ.rOut < 2 ^ N * φ.rIn)
       littlewoodPaleyBlockLp φ p₂ j v.coeff : Lp ℂ r (volume : Measure (UnitAddTorus d))))
       (paraproductLpCLM r hN f v).coeff := by
   rw [paraproductLpCLM]
-  exact (hasSum_ofHasSum₂ _ _ f v).congr_fun fun j ↦ by
+  exact (hasSum_mkContinuousOfHasSum₂ _ _ f v).congr_fun fun j ↦ by
     simp [paraproductTerm_apply]
 
 /-- **The operator norm of `paraproductLpCLM`** is bounded by a constant depending only on `φ`, `N`
@@ -309,7 +278,7 @@ theorem exists_norm_paraproductLpCLM_le (hN : φ.rOut < 2 ^ N * φ.rIn) (β : �
       ‖paraproductLpCLM (β := β) (p₁ := p₁) (p₂ := p₂) (q := q) r hN‖ ≤ C :=
   ⟨_, (exists_paraproductLp hN β).choose_spec.1, fun {_ _ _ _} _ _ _ _ _ ↦ by
     rw [paraproductLpCLM]
-    exact norm_ofHasSum₂_le _ _ (exists_paraproductLp hN β).choose_spec.1⟩
+    exact norm_mkContinuousOfHasSum₂_le _ _ (exists_paraproductLp hN β).choose_spec.1⟩
 
 /-- The paraproduct `T_u v` for `u` of negative regularity. -/
 private theorem exists_paraproductNeg (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
@@ -340,7 +309,7 @@ Theorem 2.82). For `φ.rOut < 2^N φ.rIn`, `α < 0` and any `β : ℝ`, the seri
 `1/q = 1/q₁ + 1/q₂`. -/
 def paraproductNegCLM (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) :
     BesovSpace φ α p₁ q₁ →L[ℂ] BesovSpace φ β p₂ q₂ →L[ℂ] BesovSpace φ (α + β) r q :=
-  ofHasSum₂ _ (exists_paraproductNeg hN hα β).choose_spec.2
+  mkContinuousOfHasSum₂ _ (exists_paraproductNeg hN hα β).choose_spec.2
 
 /-- The Fourier coefficients of `paraproductNegCLM r q hN hα u v` are those of the series
 `∑ⱼ S_{j-N} u · Δⱼ v`. -/
@@ -350,7 +319,7 @@ theorem hasSum_paraproductNegCLM (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0)
       littlewoodPaleyBlockLp φ p₂ j v.coeff : Lp ℂ r (volume : Measure (UnitAddTorus d))))
       (paraproductNegCLM r q hN hα u v).coeff := by
   rw [paraproductNegCLM]
-  exact (hasSum_ofHasSum₂ _ _ u v).congr_fun fun j ↦ by simp [paraproductTerm_apply]
+  exact (hasSum_mkContinuousOfHasSum₂ _ _ u v).congr_fun fun j ↦ by simp [paraproductTerm_apply]
 
 omit [q₁.HolderTriple q₂ q] in
 /-- **The operator norm of `paraproductNegCLM`** is bounded by a constant depending only on `φ`,
@@ -361,7 +330,7 @@ theorem exists_norm_paraproductNegCLM_le (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : 
       ‖paraproductNegCLM (β := β) (p₁ := p₁) (p₂ := p₂) (q₁ := q₁) (q₂ := q₂) r q hN hα‖ ≤ C :=
   ⟨_, (exists_paraproductNeg hN hα β).choose_spec.1, fun {_ _ _ _ _ _} _ _ _ _ _ _ _ _ ↦ by
     rw [paraproductNegCLM]
-    exact norm_ofHasSum₂_le _ _ (exists_paraproductNeg hN hα β).choose_spec.1⟩
+    exact norm_mkContinuousOfHasSum₂_le _ _ (exists_paraproductNeg hN hα β).choose_spec.1⟩
 
 end Paraproduct
 
@@ -450,7 +419,7 @@ bilinear map `B^α_{p₁,q₁}(𝕋ᵈ) × B^β_{p₂,q₂}(𝕋ᵈ) → B^{α+�
 `1/q = 1/q₁ + 1/q₂`. -/
 def resonantCLM (N : ℕ) (hαβ : 0 < α + β) :
     BesovSpace φ α p₁ q₁ →L[ℂ] BesovSpace φ β p₂ q₂ →L[ℂ] BesovSpace φ (α + β) r q :=
-  ofHasSum₂ _ (exists_resonant φ N hαβ).choose_spec.2
+  mkContinuousOfHasSum₂ _ (exists_resonant φ N hαβ).choose_spec.2
 
 /-- The Fourier coefficients of `resonantCLM r q N hαβ u v` are those of the resonant series
 `∑ⱼ Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v`. -/
@@ -460,7 +429,7 @@ theorem hasSum_resonantCLM (N : ℕ) (hαβ : 0 < α + β) (u : BesovSpace φ α
       ∑ k ∈ Finset.Icc (j - N) (j + N), littlewoodPaleyBlockLp φ p₂ k v.coeff :
         Lp ℂ r (volume : Measure (UnitAddTorus d)))) (resonantCLM r q N hαβ u v).coeff := by
   rw [resonantCLM]
-  exact (hasSum_ofHasSum₂ _ _ u v).congr_fun fun j ↦ by simp [resonantTerm_apply]
+  exact (hasSum_mkContinuousOfHasSum₂ _ _ u v).congr_fun fun j ↦ by simp [resonantTerm_apply]
 
 omit [q₁.HolderTriple q₂ q] in
 variable (φ) in
@@ -472,7 +441,7 @@ theorem exists_norm_resonantCLM_le (N : ℕ) (hαβ : 0 < α + β) :
       ‖resonantCLM (φ := φ) (p₁ := p₁) (p₂ := p₂) (q₁ := q₁) (q₂ := q₂) r q N hαβ‖ ≤ C :=
   ⟨_, (exists_resonant φ N hαβ).choose_spec.1, fun {_ _ _ _ _ _} _ _ _ _ _ _ _ _ ↦ by
     rw [resonantCLM]
-    exact norm_ofHasSum₂_le _ _ (exists_resonant φ N hαβ).choose_spec.1⟩
+    exact norm_mkContinuousOfHasSum₂_le _ _ (exists_resonant φ N hαβ).choose_spec.1⟩
 
 end CLM
 
