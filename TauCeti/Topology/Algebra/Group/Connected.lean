@@ -14,6 +14,7 @@ public import TauCeti.Topology.ConnectedComponents
 
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Topology.Connected.Clopen
+import Mathlib.Topology.LocalAtTarget
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -93,6 +94,10 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   `AddMonoidHom.range_eq_connectedComponentOfZero`: a continuous homomorphism with open range,
   whose kernel and the identity component of its source generate the source, is onto the identity
   component of its target.
+* `MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker`: an open continuous homomorphism with
+  finite kernel maps the identity component onto the identity component.
+* `Subgroup.map_ambientConnectedComponentOfOne_comap`: such a homomorphism `f`, open as a map onto
+  its range, maps the identity component of `f⁻¹(C)` onto that of `C ∩ f(G)`.
 * `ContinuousMulEquiv.map_connectedComponentOfOne`: a continuous multiplicative equivalence maps
   the identity component onto the identity component.
 * `ContinuousMulEquiv.connectedComponentOfOneCongr`: the isomorphism `G⁰ ≃ₜ* G'⁰` of identity
@@ -548,6 +553,100 @@ theorem _root_.MonoidHom.range_eq_connectedComponentOfOne {G' : Type*} [Group G'
   rw [MonoidHom.range_eq_map, ← hgen, Subgroup.map_sup, (Subgroup.map_eq_bot_iff _).mpr le_rfl,
     sup_bot_eq]
   exact Subgroup.map_connectedComponentOfOne_le hf
+
+/-- An open continuous homomorphism with finite kernel to a connected group maps the identity
+component onto the whole group. -/
+private theorem map_connectedComponentOfOne_eq_top_of_finite_ker {G' : Type*} [Group G']
+    [TopologicalSpace G'] [IsTopologicalGroup G'] [PreconnectedSpace G'] {f : G →* G'}
+    (hf : Continuous f) (hopen : IsOpenMap f) [Finite f.ker] :
+    (Subgroup.connectedComponentOfOne G).map f = ⊤ := by
+  have hsurj : Function.Surjective f := MonoidHom.range_eq_top.mp <| Subgroup.coe_eq_univ.mp <|
+    IsClopen.eq_univ ⟨f.range.isClosed_of_isOpen hopen.isOpen_range, hopen.isOpen_range⟩
+      f.range.coe_nonempty
+  -- The image of a nonempty clopen set is clopen, hence everything.
+  have himage {A : Set G} (hA : IsClopen A) (hne : A.Nonempty) : f '' A = univ := by
+    refine IsClopen.eq_univ ⟨(hopen.isQuotientMap hf hsurj).isClosed_preimage.mp ?_,
+      hopen A hA.isOpen⟩ (hne.image f)
+    have hsat : f ⁻¹' (f '' A) = ⋃ k : f.ker, (fun x ↦ x * (k : G)) ⁻¹' A := by
+      ext x
+      simp only [mem_preimage, mem_image, mem_iUnion]
+      exact ⟨fun ⟨a, ha, hax⟩ ↦ ⟨⟨x⁻¹ * a, f.eq_iff.mp hax⟩, by simpa using ha⟩,
+        fun ⟨k, hk⟩ ↦ ⟨_, hk, by simp [f.mem_ker.mp k.property]⟩⟩
+    exact hsat ▸ isClosed_iUnion_of_finite fun k ↦ hA.isClosed.preimage (continuous_mul_const _)
+  -- Among the clopen neighbourhoods of `1`, let `A` contain the fewest elements of the kernel.
+  obtain ⟨A, ⟨hA, hA1⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun A : Set G ↦ IsClopen A ∧ 1 ∈ A) (fun A ↦ (A ∩ f.ker).ncard) ⟨univ, isClopen_univ, trivial⟩
+  -- Every clopen neighbourhood of `1` contains `A`, as a nonempty clopen difference would contain
+  -- an element of the kernel.
+  have hAB {B : Set G} (hB : IsClopen B) (hB1 : 1 ∈ B) : A ⊆ B := by
+    by_contra h
+    obtain ⟨k, hk, hk1⟩ := (himage (hA.diff hB) (sdiff_nonempty.mpr h)).ge (mem_univ 1)
+    exact (hmin ⟨hA.inter hB, hA1, hB1⟩ (ncard_le_ncard (by grind) (toFinite _))).not_gt <|
+      ncard_lt_ncard (ssubset_iff_exists.mpr ⟨by grind, k, ⟨hk.1, hk1⟩, by grind⟩) (toFinite _)
+  have hconn : IsPreconnected A := by
+    refine isPreconnected_iff_preconnectedSpace.mpr (preconnectedSpace_iff_clopen.mpr fun s hs ↦ ?_)
+    have hval {t : Set A} (ht : IsClopen t) : IsClopen ((↑) '' t : Set G) :=
+      ⟨hA.isClosed.isClosedMap_subtypeVal t ht.isClosed, hA.isOpen.isOpenMap_subtypeVal t ht.isOpen⟩
+    have huniv {t : Set A} (ht : IsClopen t) (h1 : ⟨1, hA1⟩ ∈ t) : t = univ :=
+      eq_univ_of_forall fun a ↦ Subtype.val_injective.mem_set_image.mp
+        (hAB (hval ht) ⟨_, h1, rfl⟩ a.property)
+    by_cases h1 : ⟨1, hA1⟩ ∈ s
+    · exact .inr (huniv hs h1)
+    · exact .inl (compl_univ_iff.mp (huniv hs.compl h1))
+  refine top_le_iff.mp fun y _ ↦ ?_
+  obtain ⟨a, ha, rfl⟩ := (himage hA ⟨1, hA1⟩).ge (mem_univ y)
+  exact ⟨a, hconn.subset_connectedComponent hA1 ha, rfl⟩
+
+/-- An open continuous homomorphism with finite kernel maps the identity component onto the
+identity component. No local connectedness is assumed. A discrete kernel does not suffice: in the
+connected quotient of `ℝ × ℤ_[p]` by the diagonal copy of `ℤ`, the image of the identity component
+`ℝ × 0` is a proper dense subgroup. -/
+theorem _root_.MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker {G' : Type*} [Group G']
+    [TopologicalSpace G'] [IsTopologicalGroup G'] {f : G →* G'} (hf : Continuous f)
+    (hopen : IsOpenMap f) [Finite f.ker] :
+    (Subgroup.connectedComponentOfOne G).map f = Subgroup.connectedComponentOfOne G' := by
+  refine le_antisymm (Subgroup.map_connectedComponentOfOne_le hf) fun y hy ↦ ?_
+  -- Restrict `f` to the preimage of the identity component.
+  let g := f.subgroupComap (Subgroup.connectedComponentOfOne G')
+  have : Finite g.ker := .of_injective
+    (fun x ↦ (⟨x.val, congrArg Subtype.val (g.mem_ker.mp x.property)⟩ : f.ker))
+    fun x y h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : f.ker ↦ (z : G)) h))
+  have hg : Continuous g := (hf.comp continuous_subtypeVal).subtype_mk _
+  have hgopen : IsOpenMap g :=
+    IsOpenMap.restrictPreimage hopen (Subgroup.connectedComponentOfOne G' : Set G')
+  obtain ⟨x, hx, hxy⟩ := (map_connectedComponentOfOne_eq_top_of_finite_ker hg hgopen).ge
+    (Subgroup.mem_top ⟨y, hy⟩)
+  exact ⟨x, Subgroup.map_connectedComponentOfOne_le (f := (Subgroup.subtype _))
+    continuous_subtypeVal ⟨x, hx, rfl⟩, congrArg Subtype.val hxy⟩
+
+/-- Let `f : G →* G'` be continuous with finite kernel and open as a map onto its range, and let
+`C` be a subgroup of `G'`. The identity component of `f ⁻¹(C)` is mapped onto the identity component
+of `C ∩ f(G)`. -/
+theorem _root_.Subgroup.map_ambientConnectedComponentOfOne_comap {G' : Type*} [Group G']
+    [TopologicalSpace G'] [IsTopologicalGroup G'] {f : G →* G'} (hf : Continuous f)
+    (hopen : IsOpenMap f.rangeRestrict) [Finite f.ker] (C : Subgroup G') :
+    (C.comap f).ambientConnectedComponentOfOne.map f =
+      (C ⊓ f.range).ambientConnectedComponentOfOne := by
+  let g : C.comap f →* ↥(C ⊓ f.range) :=
+    (f.comp (C.comap f).subtype).codRestrict _ fun x ↦ ⟨x.property, x, rfl⟩
+  have : Finite g.ker := .of_injective
+    (fun x ↦ (⟨x.val, congrArg Subtype.val (g.mem_ker.mp x.property)⟩ : f.ker))
+    fun x y h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : f.ker ↦ (z : G)) h))
+  have hg : Continuous g := (hf.comp continuous_subtypeVal).subtype_mk _
+  have hgopen : IsOpenMap g := by
+    rintro _ ⟨V, hV, rfl⟩
+    obtain ⟨W, hW, hWV⟩ := hopen V hV
+    refine ⟨W, hW, ext fun ⟨y, hyC, hy⟩ ↦ ?_⟩
+    have hyW : y ∈ W ↔ ∃ v ∈ V, f v = y := by
+      simpa [Subtype.ext_iff] using Set.ext_iff.mp hWV ⟨y, hy⟩
+    rw [mem_preimage, hyW]
+    exact ⟨fun ⟨v, hv, hvy⟩ ↦ ⟨⟨v, by simpa [hvy] using hyC⟩, hv, Subtype.ext hvy⟩,
+      fun ⟨v, hv, hvy⟩ ↦ ⟨v, hv, congrArg Subtype.val hvy⟩⟩
+  rw [Subgroup.ambientConnectedComponentOfOne_eq_map,
+    Subgroup.ambientConnectedComponentOfOne_eq_map,
+    ← MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker hg hgopen, Subgroup.map_map,
+    Subgroup.map_map]
+  rfl
 
 /-- A continuous multiplicative equivalence maps identity components onto each other. -/
 theorem _root_.ContinuousMulEquiv.map_connectedComponentOfOne {G' : Type*} [Group G']
