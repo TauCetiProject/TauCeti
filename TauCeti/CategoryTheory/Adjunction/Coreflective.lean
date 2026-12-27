@@ -16,9 +16,9 @@ Let `iC : C' ⥤ C` and `iD : D' ⥤ D` be functors with right adjoints `rC` and
 fully faithful. If a functor `L : C ⥤ D` restricts to `L' : C' ⥤ D'` and has a right adjoint `R`,
 then `L'` has the right adjoint `iD ⋙ R ⋙ rC`, although `R` need not preserve the subcategories.
 
-For two composable adjunctions the composite of the restricted right adjoints is the restriction of
-the composite. The comparison is induced by the counit of `iD ⊣ rD`. It is invertible, although
-this counit is not, and it is compatible with threefold composition.
+The counit of `iD ⊣ rD` induces an isomorphism `rD ⋙ iD ⋙ R ⋙ rC ≅ R ⋙ rC`, although this counit
+need not be invertible. Hence the composite of the restrictions of two right adjoints is the
+restriction of their composite, and this comparison is compatible with threefold composition.
 
 This is how pushforward of lisse sheaves is defined: it is the coreflection of the pushforward of
 solid sheaves, and it is right adjoint to the restricted pullback.
@@ -27,18 +27,19 @@ solid sheaves, and it is right adjoint to the restricted pullback.
 
 * `CategoryTheory.Adjunction.restrictCoreflective`: for `L ⊣ R`, `iC ⊣ rC`, `iD` fully faithful and
   `iC ⋙ L ≅ L' ⋙ iD`, the adjunction `L' ⊣ iD ⋙ R ⋙ rC`.
-* `CategoryTheory.Adjunction.restrictCoreflectiveCompIso`: under the same hypotheses for two
-  composable adjunctions, and `iD ⊣ rD`, the isomorphism between the composite of the restricted
-  right adjoints and the restriction of the composite right adjoint.
+* `CategoryTheory.Adjunction.restrictCoreflectiveCounitIso`: under the same hypotheses and for
+  `iD ⊣ rD`, the isomorphism `rD ⋙ iD ⋙ R ⋙ rC ≅ R ⋙ rC`.
+* `CategoryTheory.Adjunction.restrictCoreflectiveCompIso`: its precomposition with a functor
+  `G : B ⥤ D`. For `G = iE ⋙ R₂` it compares the composite of the restrictions of two right adjoints
+  with the restriction of the composite.
 
 ## Main results
 
-* `CategoryTheory.Adjunction.restrictCoreflectiveCompIso_hom_app`: this isomorphism is induced by
-  the counit of `iD ⊣ rD`. `map_counit_comp_restrictCoreflectiveCompIso_inv_app` and
-  `restrictCoreflectiveCompIso_inv_app_comp_map_counit` characterize its inverse.
-* `CategoryTheory.Adjunction.restrictCoreflectiveCompIso_assoc`: under the hypotheses of
-  `restrictCoreflectiveCompIso` for three composable adjunctions, the two isomorphisms from the
-  threefold composite agree.
+* `CategoryTheory.Adjunction.restrictCoreflectiveCounitIso_hom_app`: this isomorphism is induced by
+  the counit of `iD ⊣ rD`. `map_counit_comp_restrictCoreflectiveCounitIso_inv_app` and
+  `restrictCoreflectiveCounitIso_inv_app_comp_map_counit` characterize its inverse.
+* `CategoryTheory.Adjunction.restrictCoreflectiveCompIso_assoc`: the comparisons are compatible with
+  the composition of a further restricted right adjoint.
 
 ## References
 
@@ -52,12 +53,12 @@ namespace CategoryTheory.Adjunction
 
 open CategoryTheory.Functor
 
-variable {C D E F C' D' E' F' : Type*} [Category* C] [Category* D] [Category* E] [Category* F]
-  [Category* C'] [Category* D'] [Category* E'] [Category* F']
-  {iC : C' ⥤ C} {iD : D' ⥤ D} {iE : E' ⥤ E} {iF : F' ⥤ F}
+variable {B C D E C' D' E' : Type*} [Category* B] [Category* C] [Category* D] [Category* E]
+  [Category* C'] [Category* D'] [Category* E']
+  {iC : C' ⥤ C} {iD : D' ⥤ D} {iE : E' ⥤ E}
   {rC : C ⥤ C'} {rD : D ⥤ D'} {rE : E ⥤ E'}
-  {L₁ : C ⥤ D} {R₁ : D ⥤ C} {L₂ : D ⥤ E} {R₂ : E ⥤ D} {L₃ : E ⥤ F} {R₃ : F ⥤ E}
-  {L₁' : C' ⥤ D'} {L₂' : D' ⥤ E'} {L₃' : E' ⥤ F'}
+  {L₁ : C ⥤ D} {R₁ : D ⥤ C} {L₂ : D ⥤ E} {R₂ : E ⥤ D}
+  {L₁' : C' ⥤ D'} {L₂' : D' ⥤ E'}
 
 section Restrict
 
@@ -92,80 +93,84 @@ end Restrict
 
 section Comp
 
-variable (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adj₃ : L₃ ⊣ R₃)
-  (adjC : iC ⊣ rC) (adjD : iD ⊣ rD) (adjE : iE ⊣ rE)
-  (e₁ : iC ⋙ L₁ ≅ L₁' ⋙ iD) (e₂ : iD ⋙ L₂ ≅ L₂' ⋙ iE)
+variable (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adjC : iC ⊣ rC) (adjD : iD ⊣ rD) (adjE : iE ⊣ rE)
+  [iD.Full] [iD.Faithful] (e₁ : iC ⋙ L₁ ≅ L₁' ⋙ iD) (e₂ : iD ⋙ L₂ ≅ L₂' ⋙ iE)
 
-variable [iD.Full] [iD.Faithful] [iE.Full] [iE.Faithful] [iF.Full] [iF.Faithful]
+/-- If `L₁` restricts to `L₁'` along `iC` and `iD`, then `R₁ ⋙ rC` does not change when an object of
+`D` is replaced by its coreflection: both sides are right adjoint to `iC ⋙ L₁ ≅ L₁' ⋙ iD`. -/
+noncomputable def restrictCoreflectiveCounitIso : rD ⋙ iD ⋙ R₁ ⋙ rC ≅ R₁ ⋙ rC :=
+  ((adj₁.restrictCoreflective adjC e₁).comp adjD).rightAdjointUniq
+    ((adjC.comp adj₁).ofNatIsoLeft e₁)
 
-/-- The composite of the restrictions of two right adjoints `R₂` and `R₁` to coreflective
-subcategories is the restriction of the composite `R₂ ⋙ R₁`. The composite `L₁ ⋙ L₂` restricts to
-`L₁' ⋙ L₂'` by the vertical composite `CatCommSq.vComp'` of the squares `e₁` and `e₂`. -/
-noncomputable def restrictCoreflectiveCompIso :
-    (iE ⋙ R₂ ⋙ rD) ⋙ iD ⋙ R₁ ⋙ rC ≅ iE ⋙ (R₂ ⋙ R₁) ⋙ rC :=
-  ((adj₁.restrictCoreflective adjC e₁).comp (adj₂.restrictCoreflective adjD e₂)).rightAdjointUniq
-    ((adj₁.comp adj₂).restrictCoreflective adjC (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso)
-
-/-- The comparison for composites is induced by the counit of `iD ⊣ rD`. -/
+/-- The comparison `rD ⋙ iD ⋙ R₁ ⋙ rC ≅ R₁ ⋙ rC` is induced by the counit of `iD ⊣ rD`. -/
 @[simp]
-theorem restrictCoreflectiveCompIso_hom_app (Z : E') :
-    (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).hom.app Z =
-      rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))) := by
-  have key : iD.map (L₁'.map (rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))))) ≫
-      e₁.inv.app _ ≫ L₁.map (adjC.counit.app _) ≫ adj₁.counit.app (R₂.obj (iE.obj Z)) =
-        iD.map ((adj₁.restrictCoreflective adjC e₁).counit.app _) ≫
-          adjD.counit.app (R₂.obj (iE.obj Z)) := by
-    have h := e₁.inv.naturality (rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))))
-    simp only [Functor.comp_map, Functor.comp_obj, Functor.id_obj] at h ⊢
-    rw [reassoc_of% h, ← L₁.map_comp_assoc, adjC.counit_naturality]
-    simp
-  have h₁ := e₂.inv.naturality (L₁'.map (rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z))))))
-  have h₂ := e₂.inv.naturality ((adj₁.restrictCoreflective adjC e₁).counit.app
-    (rD.obj (R₂.obj (iE.obj Z))))
-  simp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
-  apply (((adj₁.comp adj₂).restrictCoreflective adjC
-    (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso).homEquiv _ _).symm.injective
-  rw [homEquiv_counit, homEquiv_counit, restrictCoreflectiveCompIso,
+theorem restrictCoreflectiveCounitIso_hom_app (Y : D) :
+    (restrictCoreflectiveCounitIso adj₁ adjC adjD e₁).hom.app Y =
+      rC.map (R₁.map (adjD.counit.app Y)) := by
+  apply (((adjC.comp adj₁).ofNatIsoLeft e₁).homEquiv _ _).symm.injective
+  rw [homEquiv_counit, homEquiv_counit, restrictCoreflectiveCounitIso,
     rightAdjointUniq_hom_app_counit]
-  apply iE.map_injective
-  simp only [comp_counit_app, Functor.map_comp, map_restrictCoreflective_counit_app adj₂,
-    map_restrictCoreflective_counit_app (adj₁.comp adj₂), CatCommSq.vComp_iso_inv_app,
-    Functor.comp_map, Functor.comp_obj, Category.assoc]
-  rw [reassoc_of% h₁, reassoc_of% h₂, cancel_epi]
-  simpa only [Functor.map_comp, Category.assoc, Functor.id_obj, Functor.comp_obj] using
-    congr(L₂.map $key ≫ adj₂.counit.app (iE.obj Z)).symm
+  have h := e₁.inv.naturality (rC.map (R₁.map (adjD.counit.app Y)))
+  simp only [Functor.comp_map, Functor.comp_obj, Functor.id_obj] at h
+  have h' : L₁.map (iC.map (rC.map (R₁.map (adjD.counit.app Y)))) ≫
+      L₁.map (adjC.counit.app (R₁.obj Y)) =
+        L₁.map (adjC.counit.app (R₁.obj (iD.obj (rD.obj Y)))) ≫
+          L₁.map (R₁.map (adjD.counit.app Y)) := by
+    simpa only [Functor.map_comp, Functor.comp_map, Functor.id_map, Functor.comp_obj,
+      Functor.id_obj] using
+      congr(L₁.map $(adjC.counit.naturality (R₁.map (adjD.counit.app Y))))
+  simp [reassoc_of% h, reassoc_of% h']
 
 /-- The map induced by the counit of `iD ⊣ rD`, followed by the inverse comparison, is the
 identity. -/
 @[reassoc (attr := simp)]
-theorem map_counit_comp_restrictCoreflectiveCompIso_inv_app (Z : E') :
-    rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))) ≫
-      (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).inv.app Z = 𝟙 _ := by
-  rw [← restrictCoreflectiveCompIso_hom_app adj₁ adj₂ adjC adjD e₁ e₂]
-  exact Iso.hom_inv_id_app _ Z
+theorem map_counit_comp_restrictCoreflectiveCounitIso_inv_app (Y : D) :
+    rC.map (R₁.map (adjD.counit.app Y)) ≫
+      (restrictCoreflectiveCounitIso adj₁ adjC adjD e₁).inv.app Y = 𝟙 _ := by
+  rw [← restrictCoreflectiveCounitIso_hom_app adj₁ adjC adjD e₁]
+  exact Iso.hom_inv_id_app _ Y
 
 /-- The inverse comparison, followed by the map induced by the counit of `iD ⊣ rD`, is the
 identity. -/
 @[reassoc (attr := simp)]
-theorem restrictCoreflectiveCompIso_inv_app_comp_map_counit (Z : E') :
-    (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).inv.app Z ≫
-      rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))) = 𝟙 _ := by
-  rw [← restrictCoreflectiveCompIso_hom_app adj₁ adj₂ adjC adjD e₁ e₂]
-  exact Iso.inv_hom_id_app _ Z
+theorem restrictCoreflectiveCounitIso_inv_app_comp_map_counit (Y : D) :
+    (restrictCoreflectiveCounitIso adj₁ adjC adjD e₁).inv.app Y ≫
+      rC.map (R₁.map (adjD.counit.app Y)) = 𝟙 _ := by
+  rw [← restrictCoreflectiveCounitIso_hom_app adj₁ adjC adjD e₁]
+  exact Iso.inv_hom_id_app _ Y
 
-variable (e₃ : iE ⋙ L₃ ≅ L₃' ⋙ iF)
+/-- For a functor `G : B ⥤ D`, the composite of `G ⋙ rD` with the restriction of `R₁` is
+`G ⋙ R₁ ⋙ rC`. For `G = iE ⋙ R₂` this says that the composite of the restrictions of two right
+adjoints `R₂` and `R₁` to coreflective subcategories is the restriction of `R₂ ⋙ R₁`. -/
+noncomputable def restrictCoreflectiveCompIso (G : B ⥤ D) :
+    (G ⋙ rD) ⋙ iD ⋙ R₁ ⋙ rC ≅ G ⋙ R₁ ⋙ rC :=
+  associator _ _ _ ≪≫ isoWhiskerLeft G (restrictCoreflectiveCounitIso adj₁ adjC adjD e₁)
 
-/-- The comparisons for composites are compatible with threefold composition: composing the
-restrictions of `R₃` and `R₂` first, or those of `R₂` and `R₁` first, gives the same map to the
-restriction of `R₃ ⋙ R₂ ⋙ R₁`. -/
-theorem restrictCoreflectiveCompIso_assoc (Z : F') :
-    rC.map (R₁.map (iD.map ((restrictCoreflectiveCompIso adj₂ adj₃ adjD adjE e₂ e₃).hom.app Z))) ≫
-        (restrictCoreflectiveCompIso adj₁ (adj₂.comp adj₃) adjC adjD e₁
-          (CatCommSq.vComp' ⟨e₂⟩ ⟨e₃⟩).iso).hom.app Z =
-      (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).hom.app
-          (rE.obj (R₃.obj (iF.obj Z))) ≫
-        (restrictCoreflectiveCompIso (adj₁.comp adj₂) adj₃ adjC adjE
-          (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso e₃).hom.app Z := by
+/-- The comparison for composites is induced by the counit of `iD ⊣ rD`. -/
+@[simp]
+theorem restrictCoreflectiveCompIso_hom_app (G : B ⥤ D) (X : B) :
+    (restrictCoreflectiveCompIso adj₁ adjC adjD e₁ G).hom.app X =
+      rC.map (R₁.map (adjD.counit.app (G.obj X))) := by
+  simp [restrictCoreflectiveCompIso]
+
+/-- The inverse comparison for composites is the inverse of `restrictCoreflectiveCounitIso` at the
+values of `G`. -/
+@[simp]
+theorem restrictCoreflectiveCompIso_inv_app (G : B ⥤ D) (X : B) :
+    (restrictCoreflectiveCompIso adj₁ adjC adjD e₁ G).inv.app X =
+      (restrictCoreflectiveCounitIso adj₁ adjC adjD e₁).inv.app (G.obj X) := by
+  simp [restrictCoreflectiveCompIso]
+
+/-- The comparisons for composites are compatible with threefold composition: for `G : B ⥤ E`,
+composing `G ⋙ rE` first with the restriction of `R₂` and then with that of `R₁`, or with the
+restriction of `R₂ ⋙ R₁`, gives the same map to `G ⋙ R₂ ⋙ R₁ ⋙ rC`. For `G = iF ⋙ R₃` this is the
+compatibility for three restricted right adjoints. -/
+theorem restrictCoreflectiveCompIso_assoc [iE.Full] [iE.Faithful] (G : B ⥤ E) (X : B) :
+    rC.map (R₁.map (iD.map ((restrictCoreflectiveCompIso adj₂ adjD adjE e₂ G).hom.app X))) ≫
+        (restrictCoreflectiveCompIso adj₁ adjC adjD e₁ (G ⋙ R₂)).hom.app X =
+      (restrictCoreflectiveCompIso adj₁ adjC adjD e₁ ((G ⋙ rE) ⋙ iE ⋙ R₂)).hom.app X ≫
+        (restrictCoreflectiveCompIso (adj₁.comp adj₂) adjC adjE
+          (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso G).hom.app X := by
   simp [← Functor.map_comp]
 
 end Comp
