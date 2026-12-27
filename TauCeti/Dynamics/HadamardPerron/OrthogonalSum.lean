@@ -67,6 +67,10 @@ of the product; the factor `1 + γ` in `μ'` compares the two norms on the unsta
 * `TauCeti.HadamardPerron.IsHadamardPerronFamily.eqOn`: uniqueness of the family.
 * `TauCeti.HadamardPerron.IsHadamardPerronFamily.fderiv_zero_eq_zero`: if the derivative of every
   `f n` at zero is the split linear map, then the graphs are tangent to `E` at zero.
+* `TauCeti.HadamardPerron.exists_isC1PerturbedSplit_of_norm_fderiv_sub_le`: a map whose derivatives
+  are close to that at zero satisfies the hypotheses of the theorem.
+* `TauCeti.HadamardPerron.RateConditions.exists_isHadamardPerronFamily`: the theorem for given
+  constants, complete subspaces and surjective linear parts `A n`.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`: the theorem for complete
   subspaces and surjective linear parts `A n`.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily`: the theorem in finite dimension, where the
@@ -474,6 +478,78 @@ theorem IsHadamardPerronFamily.fderiv_zero_eq_zero [CompleteSpace E] [CompleteSp
 
 end Transport
 
+/-- **Perturbations of the derivative at zero.** Let `f` be a map of a finite-dimensional space with
+`f 0 = 0`, whose derivative at zero maps `U` and `Uᗮ` into themselves, expands the vectors of `U` at
+least by `μ` and those of `Uᗮ` at most by `λ`. If `f` is `C¹` on the box and its derivatives there
+differ by at most `δ` from that at zero, then `f` satisfies the hypotheses of the Hadamard–Perron
+theorem, and the split linear map in them is the derivative at zero. -/
+theorem exists_isC1PerturbedSplit_of_norm_fderiv_sub_le [FiniteDimensional ℝ V]
+    {U : Submodule ℝ V} {f : V → V} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ} (h0 : f 0 = 0)
+    (hf : ContDiffOn ℝ 1 f (hadamardPerronBox U Uᗮ r)) (hU : ∀ u ∈ U, fderiv ℝ f 0 u ∈ U)
+    (hU' : ∀ u ∈ Uᗮ, fderiv ℝ f 0 u ∈ Uᗮ) (hμ : ∀ u ∈ U, μ * ‖u‖ ≤ ‖fderiv ℝ f 0 u‖)
+    (hlam₀ : 0 ≤ lam) (hlam : ∀ u ∈ Uᗮ, ‖fderiv ℝ f 0 u‖ ≤ lam * ‖u‖)
+    (hδ : ∀ z ∈ hadamardPerronBox U Uᗮ r, ‖fderiv ℝ f z - fderiv ℝ f 0‖ ≤ δ) :
+    ∃ (A : U →L[ℝ] U) (B : Uᗮ →L[ℝ] Uᗮ), IsC1PerturbedSplit U Uᗮ A B μ lam δ r f ∧
+      ∀ (x : U) (y : Uᗮ), fderiv ℝ f 0 (x + y : V) = A x + B y := by
+  set T := fderiv ℝ f 0
+  let A : U →L[ℝ] U := (T ∘L U.subtypeL).codRestrict U fun u ↦ hU u u.property
+  let B : Uᗮ →L[ℝ] Uᗮ := (T ∘L Uᗮ.subtypeL).codRestrict Uᗮ fun u ↦ hU' u u.property
+  have hA (u : U) : (A u : V) = T u := rfl
+  have hB (u : Uᗮ) : (B u : V) = T u := rfl
+  have hT (x : U) (y : Uᗮ) : T (x + y : V) = A x + B y := by rw [map_add, hA, hB]
+  -- the components of `T z` are the images under `A` and `B` of the components of `z`
+  have hTz (z : V) : T z =
+      A (U.orthogonalProjectionOnto z) + B (Uᗮ.orthogonalProjectionOnto z) := by
+    rw [← hT]
+    exact congrArg T (U.starProjection_add_starProjection_orthogonal z).symm
+  have hA' : A ∘L U.orthogonalProjectionOnto = U.orthogonalProjectionOnto ∘L T := by
+    ext1 z
+    simp only [ContinuousLinearMap.comp_apply]
+    rw [hTz z, U.orthogonalProjectionOnto_coe_add]
+  have hB' : B ∘L Uᗮ.orthogonalProjectionOnto = Uᗮ.orthogonalProjectionOnto ∘L T := by
+    ext1 z
+    simp only [ContinuousLinearMap.comp_apply]
+    rw [hTz z, U.orthogonalProjectionOnto_orthogonal_coe_add]
+  have hcomp (W : Submodule ℝ V) {z : V} (hz : z ∈ hadamardPerronBox U Uᗮ r) :
+      ‖W.orthogonalProjectionOnto ∘L fderiv ℝ f z - W.orthogonalProjectionOnto ∘L T‖ ≤ δ := by
+    rw [← ContinuousLinearMap.comp_sub]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    exact (mul_le_of_le_one_left (norm_nonneg _) W.orthogonalProjectionOnto_norm_le).trans (hδ z hz)
+  exact ⟨A, B, ⟨h0, fun u ↦ hμ u u.property,
+    ContinuousLinearMap.opNorm_le_bound _ hlam₀ fun u ↦ hlam u u.property, hf,
+    fun z hz ↦ hA' ▸ hcomp U hz, fun z hz ↦ hB' ▸ hcomp Uᗮ hz⟩, hT⟩
+
+/-- **The Hadamard–Perron theorem for given constants.** Let `V` be the orthogonal sum of the
+complete subspaces `E` and `F`, and let `f n`, for `n : ℤ`, be `C¹` perturbations of split linear
+maps with surjective unstable parts `A n` and uniform constants which satisfy
+`RateConditions μ λ γ δ`, with the strict smallness condition `δ (1 + γ) ^ 2 < γ (μ - λ)`. Then
+there is a family of graphs of maps `φ n : E → F` with the properties of `IsHadamardPerronFamily`,
+and the maps of any other such family agree with `φ n` on the ball. -/
+theorem RateConditions.exists_isHadamardPerronFamily {E F : Submodule ℝ V} [CompleteSpace E]
+    [CompleteSpace F] (hEF : Eᗮ = F) {μ lam : ℝ} {γ δ : ℝ≥0} (h : RateConditions μ lam γ δ)
+    (hsmall : δ * (1 + γ) ^ 2 < γ * (μ - lam)) {A : ℤ → E →L[ℝ] E} {B : ℤ → F →L[ℝ] F} {r : ℝ}
+    {f : ℤ → V → V} (hf : ∀ n, IsC1PerturbedSplit E F (A n) (B n) μ lam δ r (f n))
+    (hA : ∀ n, Surjective (A n)) :
+    ∃ φ, IsHadamardPerronFamily E F r γ (stableRate lam γ δ) (unstableRate μ γ δ) f φ ∧
+      ∀ ψ, IsHadamardPerronFamily E F r γ (stableRate lam γ δ) (unstableRate μ γ δ) f ψ →
+        ∀ n, EqOn (ψ n) (φ n) (ball 0 r) := by
+  obtain ⟨φ, hφ⟩ := exists_isInvariantFamily (fun n ↦ (hf n).isPerturbedSplit hEF) hA h
+  have hφ' := isHadamardPerronFamily_of_isGraphMap hEF hf h hsmall hφ.isGraphMap
+    fun n ↦ (image_inter_iff hEF n).1 (hφ.image_inter n)
+  exact ⟨φ, hφ', fun ψ hψ ↦ hψ.eqOn hEF hφ' hf h.slope_le_one h.cone_gap h.weighted_gap⟩
+
+/-- In a finite-dimensional space, the unstable linear part of a perturbed split map with rate
+`μ > 0` is surjective, since `‖A x‖ ≥ μ ‖x‖`. -/
+theorem IsC1PerturbedSplit.surjective {E F : Submodule ℝ V} [FiniteDimensional ℝ E]
+    [F.HasOrthogonalProjection] {A : E →L[ℝ] E} {B : F →L[ℝ] F} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ}
+    {f : V → V} (hf : IsC1PerturbedSplit E F A B μ lam δ r f) (hμ : 0 < μ) : Surjective A := by
+  refine LinearMap.surjective_of_injective (f := A.toLinearMap)
+    ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
+  have hx' := hf.le_norm_apply x
+  have hx₀ : A x = 0 := by simpa using hx
+  rw [hx₀, norm_zero] at hx'
+  exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hx' hμ)
+
 /-- **The Hadamard–Perron theorem**, for complete subspaces. Let `V` be the orthogonal sum of `E`
 and `F`, and let `max 1 λ < μ`. For every small enough slope `γ > 0` there is `δ₀ > 0` such that for
 `δ < δ₀` the rates `λ' = λ + (1 + γ⁻¹) δ` and `μ' = (μ - (1 + γ) δ) / (1 + γ)` satisfy
@@ -500,10 +576,7 @@ theorem exists_isHadamardPerronFamily_of_surjective {E F : Submodule ℝ V} [Com
     obtain ⟨δ', hδδ', hδ'⟩ := exists_between hδ
     exact (mul_lt_mul_of_pos_right (NNReal.coe_lt_coe.2 hδδ') (by positivity)).trans_le
       (hrates δ' hδ').cone_gap
-  obtain ⟨φ, hφ⟩ := exists_isInvariantFamily (fun n ↦ (hf n).isPerturbedSplit hEF) hA h
-  have hφ' := isHadamardPerronFamily_of_isGraphMap hEF hf h hsmall hφ.isGraphMap
-    fun n ↦ (image_inter_iff hEF n).1 (hφ.image_inter n)
-  exact ⟨φ, hφ', fun ψ hψ ↦ hψ.eqOn hEF hφ' hf h.slope_le_one h.cone_gap h.weighted_gap⟩
+  exact h.exists_isHadamardPerronFamily hEF hsmall hf hA
 
 /-- **The Hadamard–Perron theorem.** Let the finite-dimensional space `V` be the orthogonal sum of
 `E` and `F`, and let `max 1 λ < μ`. For every small enough slope `γ > 0` there is `δ₀ > 0` such that
@@ -535,14 +608,8 @@ theorem exists_isHadamardPerronFamily [FiniteDimensional ℝ V] {E F : Submodule
   obtain ⟨δ₀, hδ₀, H'⟩ := H γ hγ hγγ₀
   refine ⟨δ₀, hδ₀, fun δ hδ ↦ ?_⟩
   obtain ⟨h, H''⟩ := H' δ hδ
-  refine ⟨h.rate_gap, h.one_lt_expansion, fun A B r f hf ↦ ⟨H'' A B r f hf fun n ↦ ?_,
+  exact ⟨h.rate_gap, h.one_lt_expansion, fun A B r f hf ↦ ⟨H'' A B r f hf fun n ↦
+    (hf n).surjective ((zero_lt_one.trans_le (le_max_left ..)).trans hμ),
     fun n z hz z' hz' ↦ (hf n).cone_step hEF h.cone_gap hz hz'⟩⟩
-  refine LinearMap.surjective_of_injective (f := (A n).toLinearMap)
-    ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
-  have hx' := (hf n).le_norm_apply x
-  have hx₀ : A n x = 0 := by simpa using hx
-  rw [hx₀, norm_zero] at hx'
-  exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hx'
-    ((zero_lt_one.trans_le (le_max_left ..)).trans hμ))
 
 end TauCeti.HadamardPerron
