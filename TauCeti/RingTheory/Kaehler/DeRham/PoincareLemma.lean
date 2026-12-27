@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
 import Mathlib.Algebra.MvPolynomial.Derivation
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.PolynomialLieDerivative
 
 /-!
 # The algebraic Poincaré lemma for polynomial algebras
@@ -36,7 +36,8 @@ not exact, and over `𝔽_p` so is `t ^ (p - 1) dt`.
 
 The Euler derivation `E = ∑ᵢ X i ∂ᵢ` (`MvPolynomial.mkDerivation R X`) acts through its Lie
 derivative `L_E` on the monomial form `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}` of
-`TauCeti.KaehlerDeRham.mvPolynomialFormBasis` by its total weight `|a| + k`. Dividing each basis
+`TauCeti.KaehlerDeRham.mvPolynomialFormBasis` by its total weight `|a| + k`
+(`TauCeti.KaehlerDeRham.deRhamLieDeriv_mvPolynomialFormBasis`). Dividing each basis
 coefficient by its weight, and discarding the weight-zero coefficient of `1`, gives an operator `G`
 with `L_E (G z) = z - c` for the constant coefficient `c` of `z`. By the Cartan formula
 `L_E = d ι_E + ι_E d` (`Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add`), a closed `z`
@@ -68,21 +69,6 @@ private noncomputable abbrev eulerOp :
     Module.End R (ExteriorAlgebra (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R]) :=
   (euler (R := R) (σ := σ)).deRhamLieDeriv euler.D_apply_algebraMap_eq_zero
 
-private theorem eulerOp_ι_D_X (j : σ) :
-    eulerOp (R := R) (ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))) =
-      ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j)) := by
-  rw [Derivation.deRhamLieDeriv_ι, Derivation.kaehlerLieDeriv_D, mkDerivation_X]
-
-/-- `L_E` multiplies a product of coordinate differentials by the number of factors. -/
-private theorem eulerOp_prod (l : List σ) :
-    eulerOp (R := R) ((l.map fun j ↦ ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))).prod) =
-      (l.length : R) • (l.map fun j ↦ ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))).prod := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    rw [List.map_cons, List.prod_cons, Derivation.deRhamLieDeriv_mul, ih, eulerOp_ι_D_X,
-      mul_smul_comm, List.length_cons, Nat.cast_succ, add_smul, one_smul, add_comm]
-
 /-- The total weight `|a| + k` of the monomial form `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}`. -/
 private def weight (x : (σ →₀ ℕ) × Finset σ) : ℕ :=
   x.1.degree + x.2.card
@@ -97,9 +83,10 @@ variable [LinearOrder σ]
 /-- The monomial forms are eigenvectors of `L_E`, with their total weights as eigenvalues. -/
 private theorem eulerOp_formBasis (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp (mvPolynomialFormBasis R σ x) = (weight x : R) • mvPolynomialFormBasis R σ x := by
-  rw [mvPolynomialFormBasis_eq_smul_prod, Derivation.deRhamLieDeriv_smul, eulerOp_prod,
-    mkDerivation_X_monomial, Finset.length_sort, weight, Nat.cast_add, add_smul, smul_assoc]
-  module
+  rw [deRhamLieDeriv_mvPolynomialFormBasis (c := 1) fun j ↦ by
+      rw [mkDerivation_X, Pi.one_apply, one_smul],
+    weight, Nat.cast_add, Finsupp.degree_apply, Nat.cast_sum, Finset.cast_card, Finsupp.sum]
+  simp only [Pi.one_apply, mul_one]
 
 /-- The scalar part of a form: its coefficient on `1` in the monomial basis, times `1`. -/
 private noncomputable def scalarPart :
