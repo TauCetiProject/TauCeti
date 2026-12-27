@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 
 /-!
@@ -18,6 +19,11 @@ This applies to terminal densities, including conditioning at a bounded stopping
 If nonnegative functions `D N` have integrals tending to `0`, then almost everywhere some
 conditional expectation `μ[D N | m]` is below any given `ε > 0`
 (`MeasureTheory.ae_exists_condExp_lt_of_tendsto_integral`).
+
+Let `g` be an integrable real function, and let `f` be an `m`-measurable real function which is
+integrable on every `m`-measurable set of finite measure. Then `f ≤ μ[g | m]` almost everywhere as
+soon as the integral of `f` over each of these sets is at most that of `g`
+(`MeasureTheory.ae_le_condExp_of_forall_setIntegral_le`).
 -/
 
 public section
@@ -60,5 +66,23 @@ theorem ae_exists_condExp_lt_of_tendsto_integral {Ω : Type*} {mΩ : MeasurableS
     simpa only [integral_condExp hm] using (hD.eventually_lt_const hδ).frequently
   exact (TauCeti.ae_frequently_lt_of_frequently_integral_lt (.of_forall fun _ ↦ integrable_condExp)
     (.of_forall fun N ↦ condExp_nonneg (hD_nonneg N)) h hε).mono fun _ hx ↦ hx.exists
+
+/-- Let `g` be integrable, and let `f` be almost everywhere strongly measurable for a sub-σ-algebra
+`m` and integrable on every `m`-measurable set of finite measure. If the integral of `f` over each
+of these sets is at most the integral of `g`, then `f ≤ μ[g | m]` almost everywhere. This is the
+inequality version of `MeasureTheory.ae_eq_condExp_of_forall_setIntegral_eq`. -/
+theorem ae_le_condExp_of_forall_setIntegral_le {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {f g : Ω → ℝ}
+    (hg : Integrable g μ) (hf : ∀ s, MeasurableSet[m] s → μ s < ⊤ → IntegrableOn f s μ)
+    (h : ∀ s, MeasurableSet[m] s → μ s < ⊤ → ∫ ω in s, f ω ∂μ ≤ ∫ ω in s, g ω ∂μ)
+    (hfm : AEStronglyMeasurable[m] f μ) : f ≤ᵐ[μ] μ[g | m] := by
+  have hfin (n : ℕ) : μ (spanningSets (μ.trim hm) n) < ⊤ := by
+    rw [← trim_measurableSet_eq hm (measurableSet_spanningSets _ n)]
+    exact measure_spanningSets_lt_top _ n
+  exact TauCeti.ae_le_of_forall_subset_setIntegral_le hm hfm
+    stronglyMeasurable_condExp.aestronglyMeasurable (measurableSet_spanningSets (μ.trim hm))
+    (iUnion_spanningSets (μ.trim hm)) (fun n ↦ hf _ (measurableSet_spanningSets _ n) (hfin n))
+    (fun _ ↦ integrable_condExp.integrableOn) fun n s hs hsA ↦
+      (h s hs ((measure_mono hsA).trans_lt (hfin n))).trans_eq (setIntegral_condExp hm hg hs).symm
 
 end MeasureTheory
