@@ -43,10 +43,10 @@ and the fibres `X` and `Y` need not be complete. For `p < ∞` the operator is d
 * `ContinuousLinearMap.eq_rieszThorinUpperEndpoint_of_fst` and
   `ContinuousLinearMap.eq_rieszThorinUpperEndpoint_of_snd` say that agreement with one endpoint
   operator determines it among the bounded operators, for all exponents.
-* If `T₀` and `T₁` have values of σ-finite support, so has the interpolated operator
-  (`ContinuousLinearMap.rieszThorinUpperEndpoint_mem_bochnerUpperEndpoint`).
-* If `T₀` and `T₁` are restrictions of operators on all of `L^{p₀}` and `L^{p₁}`, the operator is
-  the restriction of `ContinuousLinearMap.rieszThorin`
+* If the values of `T₀` or those of `T₁` have σ-finite support, so have the values of the
+  interpolated operator (`ContinuousLinearMap.rieszThorinUpperEndpoint_mem_bochnerUpperEndpoint`).
+* If `T₀` and `T₁` are restrictions of operators on all of `L^{p₀}` and `L^{p₁}` that agree on
+  common elements, the operator is the restriction of `ContinuousLinearMap.rieszThorin`
   (`ContinuousLinearMap.rieszThorinUpperEndpoint_comp_subtypeL`).
 
 ## The proof
@@ -128,12 +128,14 @@ private theorem norm_localized_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ 
 
 end Localization
 
+omit [Fact (1 ≤ p)] in
 include hθ hp in
 /-- Every class of `Lᵖ` of σ-finite support is the sum of such classes of `L^{p₀}` and `L^{p₁}`. -/
 private theorem exists_ae_eq_add_upperEndpoint (f : bochnerUpperEndpoint ℂ X p μ) :
     ∃ (f₀ : bochnerUpperEndpoint ℂ X p₀ μ) (f₁ : bochnerUpperEndpoint ℂ X p₁ μ),
       ⇑(f : Lp X p μ) =ᵐ[μ] ⇑(f₀ : Lp X p₀ μ) + ⇑(f₁ : Lp X p₁ μ) :=
   let ⟨f₀, f₁, hf, _⟩ := bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc f
+    (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne'
     (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
   ⟨f₀, f₁, hf.symm⟩
 
@@ -262,21 +264,39 @@ theorem opNorm_rieszThorinUpperEndpoint_le :
     (norm_rieszThorinUpperEndpoint_apply_le T₀ T₁ h hθ hp hq (norm_nonneg T₀) (norm_nonneg T₁)
       T₀.le_opNorm T₁.le_opNorm)
 
-/-- If the endpoint operators have values of σ-finite support, so has the interpolated operator.
-This is a condition only for `q = ∞`. -/
+/-- If all values of one of the endpoint operators have σ-finite support, so have those of the
+interpolated operator. This is a condition only for `q = ∞`. -/
 theorem rieszThorinUpperEndpoint_mem_bochnerUpperEndpoint
-    (h₀ : ∀ f, T₀ f ∈ bochnerUpperEndpoint ℂ Y q₀ ν)
-    (h₁ : ∀ f, T₁ f ∈ bochnerUpperEndpoint ℂ Y q₁ ν) (f : bochnerUpperEndpoint ℂ X p μ) :
+    (hT : (∀ f, T₀ f ∈ bochnerUpperEndpoint ℂ Y q₀ ν) ∨ ∀ f, T₁ f ∈ bochnerUpperEndpoint ℂ Y q₁ ν)
+    (f : bochnerUpperEndpoint ℂ X p μ) :
     rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq f ∈ bochnerUpperEndpoint ℂ Y q ν := by
-  refine mem_bochnerUpperEndpoint_iff.2 fun hq_top ↦ ?_
-  obtain ⟨hq₀, hq₁⟩ := (eq_top_iff_of_inv_eq hθ hq).1 hq_top
-  obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add_upperEndpoint hθ hp f
-  exact ((mem_bochnerUpperEndpoint_iff.1 (h₀ f₀) hq₀).add
-    (mem_bochnerUpperEndpoint_iff.1 (h₁ f₁) hq₁)).congr
-    (coeFn_rieszThorinUpperEndpoint_of_ae_eq_add T₀ T₁ h hθ hp hq hf).symm
+  set E := bochnerUpperEndpoint ℂ Y q ν
+  have hE : IsClosed (E : Set (Lp Y q ν)) := isClosed_bochnerUpperEndpoint
+  -- The composition with the quotient map by the closed subspace `E` vanishes, because it does so
+  -- on the common elements with the domain of the chosen endpoint operator.
+  suffices H : E.mkQL.comp (rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq) = 0 by
+    simpa using congr($H f)
+  have hmem {g : bochnerUpperEndpoint ℂ X p μ}
+      (hg : rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq g ∈ E) :
+      E.mkQL.comp (rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq) g = 0 := by
+    simpa using hg
+  rcases hT with hT | hT
+  · refine bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp
+      (fun hp_top ↦ ((eq_top_iff_of_inv_eq hθ hp).1 hp_top).1) fun g hg ↦ hmem ?_
+    have hg' := hg.coeFn_toLp.symm
+    exact mem_bochnerUpperEndpoint_of_ae_eq (hT ⟨hg.toLp _,
+      mem_bochnerUpperEndpoint_of_ae_eq g.property hg'⟩)
+      (coeFn_rieszThorinUpperEndpoint_of_ae_eq_fst T₀ T₁ h hθ hp hq hg').symm
+  · refine bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp
+      (fun hp_top ↦ ((eq_top_iff_of_inv_eq hθ hp).1 hp_top).2) fun g hg ↦ hmem ?_
+    have hg' := hg.coeFn_toLp.symm
+    exact mem_bochnerUpperEndpoint_of_ae_eq (hT ⟨hg.toLp _,
+      mem_bochnerUpperEndpoint_of_ae_eq g.property hg'⟩)
+      (coeFn_rieszThorinUpperEndpoint_of_ae_eq_snd T₀ T₁ h hθ hp hq hg').symm
 
-/-- For operators defined on all of `L^{p₀}` and `L^{p₁}`, interpolating their restrictions to the
-classes of σ-finite support gives the restriction of `ContinuousLinearMap.rieszThorin`. -/
+/-- For operators defined on all of `L^{p₀}` and `L^{p₁}` that agree almost everywhere on functions
+agreeing almost everywhere, interpolating their restrictions to the classes of σ-finite support
+gives the restriction of `ContinuousLinearMap.rieszThorin`. -/
 theorem rieszThorinUpperEndpoint_comp_subtypeL (S₀ : Lp X p₀ μ →L[ℂ] Lp Y q₀ ν)
     (S₁ : Lp X p₁ μ →L[ℂ] Lp Y q₁ ν)
     (hS : ∀ (f₀ : Lp X p₀ μ) (f₁ : Lp X p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(S₀ f₀) =ᵐ[ν] ⇑(S₁ f₁)) :

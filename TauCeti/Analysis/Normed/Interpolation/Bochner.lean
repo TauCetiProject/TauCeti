@@ -43,7 +43,7 @@ such an approximation. For every exponent, the upper endpoint consists of the cl
 off a set on which `μ` is σ-finite (`TauCeti.mem_bochnerUpperEndpoint_iff_exists_sigmaFinite`),
 and cutting off to such a set maps `Lᵖ` into it
 (`TauCeti.bochnerUpperEndpoint.indicatorMultiplication`). Hence the splitting
-`Lᵖ ⊆ L^{p₀} + L^{p₁}` for `p` between `p₀` and `p₁` restricts to the upper endpoints
+`Lᵖ ⊆ L^{p₀} + L^{p₁}` for `p` between nonzero `p₀` and `p₁` restricts to the upper endpoints
 (`TauCeti.bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc`). Two compatible additive maps `T₀`
 and `T₁` on the upper endpoints for `p₀` and `p₁` define `T₀ f₀ + T₁ f₁` on the sums `f₀ + f₁`
 (`TauCeti.bochnerUpperEndpoint.coeFn_add_ae_eq_of_ae_eq_add`).
@@ -216,6 +216,38 @@ theorem bochnerUpperEndpoint.coeFn_add_ae_eq_of_ae_eq_add {β Y F₀ F₁ : Type
   rwa [h₀, h₁, Pi.sub_apply, Pi.sub_apply, sub_eq_sub_iff_add_eq_add,
     add_comm (T₁ g₁ x) (T₀ g₀ x)] at hx
 
+/-- An element of the upper endpoint for the exponent `p` is the sum of elements of the upper
+endpoints for `p₀` and `p₁` whenever `p` lies between nonzero `p₀` and `p₁`, in either order, each
+of norm at most `‖f‖`. This is `MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc` with σ-finite
+supports. The norms are those of the `Lʳ` spaces, since the exponents may be less than one. -/
+theorem bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc {p₀ p₁ : ℝ≥0∞}
+    (f : bochnerUpperEndpoint 𝕜 X p μ) (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0) (hp : p ∈ Set.uIcc p₀ p₁) :
+    ∃ (g : bochnerUpperEndpoint 𝕜 X p₀ μ) (h : bochnerUpperEndpoint 𝕜 X p₁ μ),
+      ⇑(g : Lp X p₀ μ) + ⇑(h : Lp X p₁ μ) =ᵐ[μ] ⇑(f : Lp X p μ) ∧
+        ‖(g : Lp X p₀ μ)‖ ≤ ‖(f : Lp X p μ)‖ ∧ ‖(h : Lp X p₁ μ)‖ ≤ ‖(f : Lp X p μ)‖ := by
+  obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_mem_uIcc (f : Lp X p μ) hp₀ hp₁ hp
+  obtain ⟨t, ht, hσ, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
+  -- Cut both summands off to a set `t` on which `μ` is σ-finite and off which `f` vanishes.
+  have cutoff {r : ℝ≥0∞} (u : Lp X r μ) : ∃ v : bochnerUpperEndpoint 𝕜 X r μ,
+      ⇑(v : Lp X r μ) =ᵐ[μ] t.indicator u ∧ ‖(v : Lp X r μ)‖ ≤ ‖u‖ := by
+    have hu := (Lp.memLp u).indicator ht.nullMeasurableSet
+    refine ⟨⟨hu.toLp _, mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.2 ⟨t, ht, hσ, ?_⟩⟩,
+      hu.coeFn_toLp, ?_⟩
+    · filter_upwards [hu.coeFn_toLp] with x hx hxt
+      rw [hx, Set.indicator_of_notMem hxt]
+    · rw [Lp.norm_toLp, Lp.norm_def]
+      exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
+        (eLpNorm_indicator_le _ ht.nullMeasurableSet)
+  obtain ⟨g', hg', hg'g⟩ := cutoff g
+  obtain ⟨h', hh', hh'h⟩ := cutoff h
+  refine ⟨g', h', ?_, hg'g.trans hg, hh'h.trans hh⟩
+  filter_upwards [hg', hh', hgh, hft] with x hgx hhx hx hfx
+  rw [Pi.add_apply, hgx, hhx]
+  by_cases hxt : x ∈ t
+  · rw [Set.indicator_of_mem hxt, Set.indicator_of_mem hxt]
+    exact hx
+  · rw [Set.indicator_of_notMem hxt, Set.indicator_of_notMem hxt, hfx hxt, add_zero]
+
 /-- An indicator class of a set of finite measure lies in the upper endpoint of the Bochner
 couple. -/
 theorem indicatorConstLp_mem_bochnerUpperEndpoint {s : Set α} (hs : MeasurableSet s)
@@ -291,24 +323,6 @@ theorem bochnerUpperEndpoint.norm_indicatorMultiplication_apply_le {s : Set α}
     ‖bochnerUpperEndpoint.indicatorMultiplication 𝕜 p hs f‖ ≤ ‖f‖ := by
   rw [← Submodule.norm_coe, bochnerUpperEndpoint.coe_indicatorMultiplication_apply]
   exact Lp.norm_indicatorMultiplication_apply_le hs f
-
-/-- An element of the upper endpoint for the exponent `p` is the sum of elements of the upper
-endpoints for `p₀` and `p₁` whenever `p` lies between `p₀` and `p₁`, in either order, each of norm
-at most `‖f‖`. This is `MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc` with σ-finite supports. -/
-theorem bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc {p₀ p₁ : ℝ≥0∞} [Fact (1 ≤ p₀)]
-    [Fact (1 ≤ p₁)] (f : bochnerUpperEndpoint 𝕜 X p μ) (hp : p ∈ Set.uIcc p₀ p₁) :
-    ∃ (g : bochnerUpperEndpoint 𝕜 X p₀ μ) (h : bochnerUpperEndpoint 𝕜 X p₁ μ),
-      ⇑(g : Lp X p₀ μ) + ⇑(h : Lp X p₁ μ) =ᵐ[μ] ⇑(f : Lp X p μ) ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
-  obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_mem_uIcc (f : Lp X p μ)
-    (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne' hp
-  obtain ⟨t, ht, hσ, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  refine ⟨indicatorMultiplication 𝕜 p₀ ht g, indicatorMultiplication 𝕜 p₁ ht h, ?_,
-    (norm_indicatorMultiplication_apply_le ht g).trans (hg.trans_eq (Submodule.norm_coe f)),
-    (norm_indicatorMultiplication_apply_le ht h).trans (hh.trans_eq (Submodule.norm_coe f))⟩
-  refine ((indicatorMultiplication_ae ht g).add (indicatorMultiplication_ae ht h)).trans ?_
-  rw [← Set.indicator_add']
-  exact hgh.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
-    (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := 𝕜) ht hft))
 
 end Cutoff
 

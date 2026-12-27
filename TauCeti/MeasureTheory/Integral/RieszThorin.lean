@@ -89,9 +89,12 @@ with these two maps gives a scalar operator with the endpoint bounds of `T`, who
 has `L^q` norm at least `c ‖T f‖_q`.
 
 Duality against simple functions computes the `L^∞` norm only when `ν` has enough sets of finite
-measure. For `q = ∞`, where `q₀ = q₁ = ∞`, the theorem is therefore applied to a different target:
-`T` maps into the normed space `F = L^∞(ν; Y)`, and `F` is the space `L^∞` of `F`-valued functions
-on a single point of mass one.
+measure. For `q = ∞`, where `q₀ = q₁ = ∞`, the theorem is therefore applied to a different target.
+The simple functions `f` for which `T f` is essentially bounded form a subspace, and the restriction
+of `T` to it extends to a linear map from all simple functions into the normed space
+`F = L^∞(ν; Y)`. As `F` is the space `L^∞` of `F`-valued functions on a single point of mass one,
+this gives the bound for every `f` in the subspace. For the other `f` the right-hand side is
+infinite.
 
 ## References
 
@@ -543,8 +546,10 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace
           rwa [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ENNReal.toReal_nonneg])
     _ ≤ _ := hS
 
-/-- The Riesz–Thorin bound into `L^∞` on an arbitrary measure space. The operator maps into the
-normed space `F = L^∞(ν; Y)`, that is, into the `F`-valued functions on a point of mass one. -/
+/-- The Riesz–Thorin bound into `L^∞` on an arbitrary measure space. The restriction of `T` to the
+simple functions `f` with `T f` essentially bounded extends to a linear map from all simple
+functions into the normed space `F = L^∞(ν; Y)`, that is, into the `F`-valued functions on a point
+of mass one. For the other `f` the right-hand side is infinite. -/
 private theorem eLpNorm_top_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ}
     (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {M₀ M₁ : ℝ≥0}
