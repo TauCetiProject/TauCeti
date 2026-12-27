@@ -141,7 +141,10 @@ private theorem exists_continuous_eq_mfderiv [T2Space M] (hinj : Injective κ)
   classical
   have hκo : IsOpenEmbedding κ :=
     .of_continuous_injective_isOpenMap hκ.contMDiff.continuous hinj hκ.isOpenMap
-  -- The field with coordinate field `g`; its values off the range of `κ` play no role.
+  -- The field with coordinate field `g`; its values off the range of `κ` play no role. Every
+  -- tangent space of `M` is definitionally `E`, so the vector in `TangentSpace I (κ (invFun κ x))`
+  -- is retyped by the ascription `: E` as one in `TangentSpace I x`; `h` in `hS` needs the same
+  -- ascription because its two sides live over the different base points `κ w` and `κ z`.
   let S : ∀ x : M, TangentSpace I x := fun x ↦
     (mfderiv (𝓡 d) I κ (invFun κ x) (g (invFun κ x)) : E)
   have hS (z : 𝔼) : S (κ z) = mfderiv (𝓡 d) I κ z (g z) := by
@@ -188,7 +191,7 @@ theorem finsum_zeroSign_eq_zero_iff_exists_continuous [T2Space M] (hd : 3 ≤ d)
   -- `f` is the coordinate field of `V`.
   let f : C(𝔼, 𝔼) := ⟨mpullback (𝓡 d) I κ V, continuous_mpullback hκ hV⟩
   have hf₀ (z : 𝔼) : f z = 0 ↔ V (κ z) = 0 :=
-    (hκ z).mpullback_apply_eq_zero_iff one_ne_zero V
+    (hκ z).mpullback_vectorField_apply_eq_zero_iff one_ne_zero V
   have hfs (z : 𝔼) (hz : z ∈ sphere (0 : 𝔼) 1) : f z ≠ 0 := fun h ↦ hs z hz ((hf₀ z).1 h)
   have hfin : (f ⁻¹' {0} ∩ ball (0 : 𝔼) 1).Finite :=
     finite_preimage_inter_ball hκ (by omega) hinj f hf₀ hs hnd
@@ -221,10 +224,12 @@ theorem finsum_zeroSign_eq_zero_iff_exists_continuous [T2Space M] (hd : 3 ≤ d)
       exact hs z (by rw [← closedBall_sdiff_ball]; exact ⟨hz, hzb⟩)
   · rintro ⟨W, hW, hW₀, hWV⟩
     refine ⟨⟨mpullback (𝓡 d) I κ W, continuous_mpullback hκ hW⟩, fun z hz h ↦
-      hW₀ _ (mem_image_of_mem κ hz) (((hκ z).mpullback_apply_eq_zero_iff one_ne_zero W).1 h),
+      hW₀ _ (mem_image_of_mem κ hz)
+        (((hκ z).mpullback_vectorField_apply_eq_zero_iff one_ne_zero W).1 h),
       fun z hz ↦ ?_⟩
-    have h := hWV (κ z) fun h ↦ hz (hinj.mem_set_image.1 h)
-    exact congrArg (mfderiv (𝓡 d) I κ z).inverse h
+    -- Both sides are coercions of continuous maps bundling the pullbacks of `W` and of `V`.
+    change mpullback (𝓡 d) I κ W z = mpullback (𝓡 d) I κ V z
+    rw [mpullback_apply, mpullback_apply, hWV (κ z) fun h ↦ hz (hinj.mem_set_image.1 h)]
 
 end Coordinates
 

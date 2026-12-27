@@ -119,9 +119,13 @@ theorem nullhomotopic_iff_singularHomologyMap_eq_zero
     f.Nullhomotopic ↔ singularHomologyMap ℤ (n + 2) f = 0 := by
   -- Constant maps are zero on homology in positive degree.
   have hconst (y : X) : singularHomologyMap ℤ (n + 2)
-      (ContinuousMap.const (sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) y) = 0 :=
-    congrArg ModuleCat.Hom.hom
-      (singularHomologyFunctor_map_const_eq_zero (ModuleCat.of ℤ ℤ) y (by omega : n + 2 ≠ 0))
+      (ContinuousMap.const (sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) y) = 0 := by
+    rw [singularHomologyMap_eq_singularHomologyFunctor_map,
+      singularHomologyFunctor_map_const_eq_zero (ModuleCat.of ℤ ℤ) y (by omega : n + 2 ≠ 0)]
+    -- The right-hand `0` lives in the type of `singularHomologyMap`, the homology of
+    -- `singularChains ℤ`, which the singular homology functor's homology unfolds to; `exact` sees
+    -- through this, where the `rfl` closing a `rw` does not.
+    exact ModuleCat.hom_zero
   exact ⟨fun ⟨y, hy⟩ ↦ (singularHomologyMap_eq_of_homotopic ℤ (n + 2) hy).trans (hconst y),
     fun h ↦ ⟨f (sphereNorthPole (n + 2)), (homotopicRel_of_singularHomologyMap_eq hX rfl
       (const_apply _ _) (h.trans (hconst _).symm)).homotopic⟩⟩

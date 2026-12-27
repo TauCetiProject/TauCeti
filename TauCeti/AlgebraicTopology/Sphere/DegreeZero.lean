@@ -56,22 +56,25 @@ theorem degree_eq_zero_iff_nullhomotopic
   have hnull : u.Nullhomotopic ↔ ContinuousMap.singularHomologyMap ℤ (n + 2) u = 0 :=
     ContinuousMap.nullhomotopic_iff_singularHomologyMap_eq_zero fun k hk ↦
       subsingleton_homotopyGroup_sphere_of_lt (n := n + 2) (by simp) (by simpa using hk) _
-  rw [hnull]
-  -- `u` acts on the integral homology `ℤ` of the sphere by multiplication by its degree.
-  have hu := o.singularHomologyMap_eq_degree_smul finrank_euclideanSpace_fin u
+  rw [hnull, ContinuousMap.singularHomologyMap_eq_homologyMap_toSSet_map]
+  -- `u` acts on the homology of the sphere with coefficients `ULift ℤ` by multiplication by its
+  -- degree. The singular homology functor is by definition the homology of the singular
+  -- simplicial set, so its map on `u` is the homology map of `TopCat.toSSet.map (TopCat.ofHom u)`.
+  have hu (γ) : (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom u))
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 2)).hom γ =
+        o.degree o finrank_euclideanSpace_fin u • γ :=
+    o.singularHomologyMap_eq_degree_smul finrank_euclideanSpace_fin u γ
   constructor
   · intro h
     ext x
     obtain ⟨y, rfl⟩ := (uliftIntHomologyIso (TopCat.of _) (n + 2)).toLinearEquiv.surjective x
     refine (homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom (TopCat.ofHom u) (n + 2) y).1 ?_
-    rw [h] at hu
-    exact (hu y).trans (zero_smul ℤ _)
+    rw [hu, h, zero_smul]
   · intro h
     have h₀ := (homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom (TopCat.ofHom u) (n + 2)
       (o.fundamentalClass finrank_euclideanSpace_fin)).2 (LinearMap.congr_fun h _)
     refine (o.fundamentalClassEquiv finrank_euclideanSpace_fin).injective ?_
-    rw [fundamentalClassEquiv_apply, map_zero]
-    exact (hu _).symm.trans h₀
+    rw [fundamentalClassEquiv_apply, map_zero, ← hu, h₀]
 
 end HomologicalOrientation
 

@@ -235,10 +235,11 @@ theorem ofModification_spec (V : ∀ x, E x) (A : Set X)
       (∀ x ∉ A, W x = V x) ∧ ofModification V A h = mk hW hW₀ :=
   ⟨_, h.choose_spec.1, h.choose_spec.2.1, h.choose_spec.2.2, rfl⟩
 
-/-- **The class of a modification does not depend on the modification.** If `A` is the union of the
-images of the open balls under finitely many embeddings of the closed unit ball of `ℝ³` with
-disjoint images, then every continuous nowhere vanishing section which agrees with `V` outside `A`
-represents `TauCeti.VectorFieldClass.ofModification V A`. -/
+/-- **The class of a modification does not depend on the modification.** Let `X` be Hausdorff, and
+let `A` be the union of the images of the open balls under finitely many embeddings of the closed
+unit ball of `ℝ³` with disjoint images, each sending the open unit ball to an open set. Then every
+continuous nowhere vanishing section which agrees with `V` outside `A` represents
+`TauCeti.VectorFieldClass.ofModification V A`. -/
 theorem ofModification_eq_mk [T2Space X] {ι : Type*} [Finite ι]
     {φ : ι → closedBall (0 : ℝ³) 1 → X} (hφ : ∀ i, IsEmbedding (φ i))
     (hU : ∀ i, IsOpen (φ i '' {x | ‖(x : ℝ³)‖ < 1}))

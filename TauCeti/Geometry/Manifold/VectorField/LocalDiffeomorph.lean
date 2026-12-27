@@ -24,8 +24,9 @@ which descends along a covering map, is seen to be smooth from a smooth field up
 
 Conversely, the pullback `mpullback J I p V'` of a vector field `V'` on `M` is `p`-related to `V'`
 where `p` is a local diffeomorphism (`IsLocalDiffeomorphAt.mfderiv_mpullback_apply`), so it has the
-same zeros (`IsLocalDiffeomorphAt.mpullback_apply_eq_zero_iff`), and it is continuous when `V'` is
-continuous and `p` is a `C¹` local diffeomorphism (`IsLocalDiffeomorph.continuous_mpullback`).
+same zeros (`IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`), and it is continuous
+when `V'` is continuous and `p` is a `C¹` local diffeomorphism
+(`IsLocalDiffeomorph.continuous_mpullback`).
 
 ## Main results
 
@@ -35,8 +36,8 @@ continuous and `p` is a `C¹` local diffeomorphism (`IsLocalDiffeomorph.continuo
   surjective local diffeomorphism is `C^n`.
 * `IsLocalDiffeomorphAt.mfderiv_mpullback_apply`: the pullback of a vector field along a local
   diffeomorphism is related to it.
-* `IsLocalDiffeomorphAt.mpullback_apply_eq_zero_iff`: the pullback vanishes exactly where the field
-  vanishes.
+* `IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`: the pullback vanishes exactly
+  where the field vanishes.
 * `IsLocalDiffeomorph.continuous_mpullback`: the pullback of a continuous vector field along a `C¹`
   local diffeomorphism is continuous.
 -/
@@ -106,7 +107,7 @@ theorem IsLocalDiffeomorphAt.mfderiv_mpullback_apply {z : N} (hp : IsLocalDiffeo
 omit [IsManifold I 1 M] [IsManifold J 1 N] in
 /-- The pullback of a vector field along a local diffeomorphism at `z` vanishes at `z` exactly when
 the field vanishes at the image of `z`. -/
-theorem IsLocalDiffeomorphAt.mpullback_apply_eq_zero_iff {z : N}
+theorem IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff {z : N}
     (hp : IsLocalDiffeomorphAt J I m p z) (hm : m ≠ 0) (V' : Π y : M, TangentSpace I y) :
     mpullback J I p V' z = 0 ↔ V' (p z) = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
