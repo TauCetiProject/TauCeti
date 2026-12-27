@@ -55,8 +55,6 @@ of `Fin l`.
 
 ## Main results
 
-* `Subgroup.tensorIndClassFun_character_mem_virtualCharacters`: tensor induction of a genuine
-  character of a finite-index subgroup is a virtual character of `G`.
 * `Subgroup.tensorIndClassFun_mem_virtualCharacters`: tensor induction of any virtual character of
   a finite-index subgroup is a virtual character of `G`.
 * `Subgroup.tensorIndClassFun_sub_of_index_prime`: prime-index decomposition of
@@ -75,14 +73,6 @@ public section
 open scoped Pointwise CategoryTheory.MonoidalCategory TensorProduct
 
 namespace Subgroup
-
-/-- Tensor induction of a genuine character of a finite-index subgroup is a virtual character. -/
-theorem tensorIndClassFun_character_mem_virtualCharacters {k G : Type*} [Field k] [Group G]
-    (U : Subgroup G) [U.FiniteIndex] (V : FDRep k U) :
-    U.tensorIndClassFun V.character ∈ TauCeti.virtualCharacters k G := by
-  rw [← funext V.character_ρ, ← U.character_tensorInducedRepresentation default V.ρ,
-    ← funext (TauCeti.ClassFunction.ofCharacter_apply _)]
-  exact TauCeti.ClassFunction.ofCharacter_mem_virtualCharacters _
 
 private noncomputable def subsetMonomialHom {G : Type*} [Group G] (U : Subgroup G)
     (s : U.LeftTransversal) [DecidableEq (G ⧸ U)] (H : Subgroup G) (T : Finset (G ⧸ U))
