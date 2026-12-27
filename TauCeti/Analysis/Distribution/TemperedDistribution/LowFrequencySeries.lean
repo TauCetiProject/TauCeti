@@ -10,10 +10,9 @@ public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Distribution.SchwartzSpace.Jet
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
@@ -45,8 +44,9 @@ for a continuous function `q` of `h`, independent of `f` and `r`
 function `ψ`, let `P` be a continuous projection of Schwartz space such that `h - P h` is flat to
 order `N` at the origin and `P h` depends only on the jet of `h` there
 (`SchwartzMap.exists_continuousLinearMap_iteratedFDeriv_sub_eq_zero`). Then
-`Qᵢ ψ = fᵢ (𝓕 (P (𝓕⁻ ψ)))` has spectrum at the origin, and the values
-`(fᵢ - Qᵢ) ψ = fᵢ (𝓕 (𝓕⁻ ψ - P (𝓕⁻ ψ)))` are summable with a bound continuous in `ψ`.
+`Qᵢ ψ = fᵢ (𝓕 (P (𝓕⁻ ψ)))` has spectrum at the origin
+(`TemperedDistribution.exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq`), and the
+values `(fᵢ - Qᵢ) ψ = fᵢ (𝓕 (𝓕⁻ ψ - P (𝓕⁻ ψ)))` are summable with a bound continuous in `ψ`.
 
 ## Main declarations
 
@@ -137,29 +137,14 @@ theorem exists_hasSum_sub_of_summable_pow_mul_norm {ι : Type*} (m : ℕ)
       ∃ v : 𝓢'(E, F), HasSum (fun i ↦ (f i : 𝓢'(E, F)) - Q i) v := by
   obtain ⟨N, q, hq, hN⟩ :=
     exists_norm_apply_fourier_le_of_iteratedFDeriv_eq_zero (E := E) (F := F) m
-  obtain ⟨P, hPflat, hP0⟩ := SchwartzMap.exists_continuousLinearMap_iteratedFDeriv_sub_eq_zero ℂ
-    (F := ℂ) (0 : E) N
-  -- `Qᵢ` tests `fᵢ` against the part of `𝓕⁻ ψ` carried by its jet at the origin.
-  set Q : ι → 𝓢'(E, F) := fun i ↦ PointwiseConvergenceCLM.precomp F
-    (fourierCLM ℂ 𝓢(E, ℂ) ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) (f i : 𝓢'(E, F))
-  have hQ (i : ι) (ψ : 𝓢(E, ℂ)) : Q i ψ = (f i : 𝓢'(E, F)) (𝓕 (P (𝓕⁻ ψ))) := by
-    simp only [Q, PointwiseConvergenceCLM.precomp_apply]
-    -- `𝓢'(E, F)` is a type synonym of `𝓢(E, ℂ) →L[ℂ] F` with its own coercion to functions, so
-    -- `ContinuousLinearMap.comp_apply` cannot rewrite the outer composition; unfold it by hand.
-    change (f i : 𝓢'(E, F)) ((fourierCLM ℂ 𝓢(E, ℂ) ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) ψ) = _
-    simp only [ContinuousLinearMap.comp_apply, fourierCLM_apply, fourierInvCLM_apply]
-  refine ⟨Q, fun i ψ hψ ↦ ?_, PointwiseConvergenceCLM.exists_hasSum_of_norm_apply_le hsum
+  -- `R (fᵢ)` tests `fᵢ` against the part of `𝓕⁻ ψ` carried by its jet at the origin.
+  obtain ⟨P, R, hPflat, hR, hsub⟩ :=
+    exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq (F := F) (0 : E) N
+  refine ⟨fun i ↦ R (f i), fun i ↦ hR _, PointwiseConvergenceCLM.exists_hasSum_of_norm_apply_le hsum
     (q := fun ψ ↦ q (𝓕⁻ ψ - P (𝓕⁻ ψ))) ?_ fun i ψ ↦ ?_⟩
-  · -- A test function supported away from the origin has zero jet there.
-    have hψ0 : P ψ = 0 := hP0 ψ fun i _ ↦ Function.notMem_support.1 fun h ↦
-      hψ (support_iteratedFDeriv_subset i h) rfl
-    rw [fourier_apply, hQ, fourierInv_fourier_eq, hψ0]
-    simp
   · have h𝓕 : Continuous fun ψ : 𝓢(E, ℂ) ↦ 𝓕⁻ ψ := (fourierInvCLM ℂ 𝓢(E, ℂ)).continuous
     exact (hq.comp (h𝓕.sub (P.continuous.comp h𝓕))).continuousAt
-  · have hval : ((f i : 𝓢'(E, F)) - Q i) ψ = (f i : 𝓢'(E, F)) (𝓕 (𝓕⁻ ψ - P (𝓕⁻ ψ))) := by
-      rw [_root_.sub_apply, hQ, FourierTransform.fourier_sub, map_sub, fourier_fourierInv_eq]
-    rw [hval]
+  · rw [hsub]
     exact hN (hr i) (f i) (hf i) _ (hPflat _)
 
 end TemperedDistribution
