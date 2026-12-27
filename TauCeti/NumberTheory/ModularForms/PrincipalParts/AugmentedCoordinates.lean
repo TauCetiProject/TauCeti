@@ -31,7 +31,7 @@ requiring successively more coefficients to vanish.
 
 public section
 
-namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
+namespace LinearMap
 
 /-- The principal data together with all positive coefficient coordinates up to `L`.
 
@@ -51,7 +51,7 @@ theorem positiveCoefficientKey_apply
     [AddCommMonoid V] [Module 𝕜 V]
     [AddCommMonoid U] [Module 𝕜 U]
     (P : V →ₗ[𝕜] U) (C : ι → ℕ → V →ₗ[𝕜] 𝕜) (L : ℕ) (F : V) :
-    positiveCoefficientKey P C L F =
+    P.positiveCoefficientKey C L F =
       (P F, fun j (n : Fin L) ↦ C j ((n : ℕ) + 1) F) :=
   (rfl)
 
@@ -62,9 +62,9 @@ theorem positiveCoefficientKey_eq_iff
     [AddCommMonoid V] [Module 𝕜 V]
     [AddCommMonoid U] [Module 𝕜 U]
     (P : V →ₗ[𝕜] U) (C : ι → ℕ → V →ₗ[𝕜] 𝕜) (L : ℕ) {F G : V} :
-    positiveCoefficientKey P C L F = positiveCoefficientKey P C L G ↔
+    P.positiveCoefficientKey C L F = P.positiveCoefficientKey C L G ↔
       P F = P G ∧ ∀ j n, 0 < n → n ≤ L → C j n F = C j n G := by
-  simp only [positiveCoefficientKey_apply, Prod.mk.injEq]
+  simp only [P.positiveCoefficientKey_apply, Prod.mk.injEq]
   constructor
   · rintro ⟨hP, hC⟩
     refine ⟨hP, fun j n hn hnL ↦ ?_⟩
@@ -124,10 +124,10 @@ theorem exists_positiveCoefficientKey_injective
     (C : ι → ℕ → V →ₗ[𝕜] 𝕜)
     (hsep : ∀ F : V, P F = 0 →
       (∀ (j : ι) (n : ℕ), 0 < n → C j n F = 0) → F = 0) :
-    ∃ L : ℕ, Function.Injective (positiveCoefficientKey P C L) := by
-  obtain ⟨L, hL⟩ := exists_positive_coefficient_cutoff P C hsep
+    ∃ L : ℕ, Function.Injective (P.positiveCoefficientKey C L) := by
+  obtain ⟨L, hL⟩ := P.exists_positive_coefficient_cutoff C hsep
   refine ⟨L, fun F G hFG ↦ ?_⟩
-  obtain ⟨hP, hC⟩ := (positiveCoefficientKey_eq_iff P C L).mp hFG
+  obtain ⟨hP, hC⟩ := (P.positiveCoefficientKey_eq_iff C L).mp hFG
   exact hL F G hP hC
 
 /-- If the positive coefficient key at cutoff `L` is injective, the principal target is
@@ -142,11 +142,11 @@ theorem finiteDimensional_and_finrank_le_of_positiveCoefficientKey_injective
     [Fintype ι]
     (P : V →ₗ[𝕜] U)
     (C : ι → ℕ → V →ₗ[𝕜] 𝕜)
-    (L : ℕ) (hL : Function.Injective (positiveCoefficientKey P C L)) :
+    (L : ℕ) (hL : Function.Injective (P.positiveCoefficientKey C L)) :
     FiniteDimensional 𝕜 V ∧
       Module.finrank 𝕜 V ≤ Module.finrank 𝕜 U + Fintype.card ι * L := by
   let _ : FiniteDimensional 𝕜 V := FiniteDimensional.of_injective _ hL
   refine ⟨inferInstance, (LinearMap.finrank_le_finrank_of_injective hL).trans_eq ?_⟩
   simp [Module.finrank_prod, Module.finrank_pi_fintype]
 
-end TauCeti.PrincipalPartsOfVectorValuedModularForms
+end LinearMap
