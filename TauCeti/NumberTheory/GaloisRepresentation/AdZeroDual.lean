@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
+public import TauCeti.RepresentationTheory.OfGL.TraceDual
+public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
+
+/-!
+# The Kummer self-duality of `ad⁰ ρ` when `μ_p ⊂ K`
+
+Let `K` be a field containing a primitive `p`-th root of unity `ζ`, let `k` be a finite field of
+characteristic `p`, and let `ρ : G_K → GL_n(k)` be a representation with `n` nonzero in `k`. Let `M`
+be a `G_K`-module identified with the trace-zero adjoint `ad⁰ ρ` by an equivariant additive
+isomorphism `ψ`. Local and global Tate duality pair `M` with its Kummer dual
+`Hom(M, μ_p) = M^∨(1)`. Since `G_K` acts trivially on `μ_p`, the trace form
+`⟨X, Y⟩ = Tr_{k/𝔽_p} (tr (X Y))` followed by `i ↦ ζ ^ i` gives an equivariant isomorphism
+
+```text
+M ≅ Hom(M, μ_p),   m ↦ (m' ↦ ζ ^ ⟨ψ m, ψ m'⟩),
+```
+
+the identification `M(1) ≅ M` under which the cohomology of `ad⁰ ρ` is self-dual.
+
+## Main definitions
+
+* `TauCeti.adZeroKummerDual hψ hζ`: the equivariant map `M → Hom(M, μ_p)` above.
+
+## Main results
+
+* `TauCeti.adZeroKummerDual_bijective`: it is bijective when `k` is finite and `n` is nonzero in
+  `k`.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] {p : ℕ} [NeZero p] {n k : Type*} [Fintype n] [DecidableEq n]
+  [Field k] [Algebra (ZMod p) k] {ρ : Field.absoluteGaloisGroup K →* GL n k}
+  {M : Type*} [AddCommGroup M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+  {ψ : M ≃+ LinearMap.ker (traceLinearMap n k k)}
+  (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+    ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
+  {ζ : K} (hζ : IsPrimitiveRoot ζ p)
+
+/-- **The trace-form Kummer duality of `ad⁰ ρ`.** For `K` containing a primitive `p`-th root of
+unity `ζ` and a `G_K`-module `M` identified with `ad⁰ ρ` by `ψ`, the equivariant map
+`M → Hom(M, μ_p)` sending `m` to `m' ↦ ζ ^ Tr_{k/𝔽_p} (tr (ψ m ψ m'))`. -/
+def adZeroKummerDual :
+    M →+[AbsoluteGaloisGroup K] InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p) where
+  toFun m := InternalHom.of _ <| (hζ.kummerCoeffTrivialization.toAddEquiv.toAddMonoidHom.comp
+    (adZeroTraceDual p (ψ m))).comp ψ.toAddMonoidHom
+  map_zero' := by ext; simp
+  map_add' m m' := by ext; simp
+  map_smul' σ m := by
+    obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective σ
+    ext m'
+    -- `G_K` acts trivially on `μ_p`, and the trace form is invariant under `ad⁰ ρ`.
+    have hinv : ψ ((absoluteGaloisGroupRestrictEquiv K σ)⁻¹ • m') =
+        adZeroRepresentation ρ σ⁻¹ (ψ m') := by rw [← map_inv, hψ]
+    rw [InternalHom.toAddMonoidHom_smul, homAction_apply, smul_kummerCoeff_eq_self hζ]
+    simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom,
+      MonoidHom.id_apply, hψ, hinv, adZeroTraceDual_adZeroRepresentation_apply]
+
+@[simp]
+theorem adZeroKummerDual_apply (m m' : M) :
+    (adZeroKummerDual hψ hζ m).toAddMonoidHom m' =
+      hζ.kummerCoeffTrivialization (adZeroTraceDual p (ψ m) (ψ m')) :=
+  (rfl)
+
+/-- **`ad⁰ ρ` is Kummer self-dual when `μ_p ⊂ K`.** For a finite field `k` of characteristic `p`
+and a matrix size `n` nonzero in `k`, the trace-form Kummer duality `M → Hom(M, μ_p)` is
+bijective. -/
+theorem adZeroKummerDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card n : k) ≠ 0) :
+    Function.Bijective (adZeroKummerDual hψ hζ) := by
+  obtain ⟨hinj, hsurj⟩ := adZeroTraceDual_bijective (n := n) (k := k) p hn
+  refine ⟨fun m m' h ↦ ψ.injective (hinj (AddMonoidHom.ext fun Y ↦ ?_)), fun f ↦ ?_⟩
+  · obtain ⟨m'', rfl⟩ := ψ.surjective Y
+    simpa using congrArg (fun f ↦ hζ.kummerCoeffTrivialization.symm (f.toAddMonoidHom m'')) h
+  · obtain ⟨X, hX⟩ := hsurj ((hζ.kummerCoeffTrivialization.symm.toAddEquiv.toAddMonoidHom.comp
+      f.toAddMonoidHom).comp ψ.symm.toAddMonoidHom)
+    refine ⟨ψ.symm X, InternalHom.ext (AddMonoidHom.ext fun m' ↦ ?_)⟩
+    simp [hX]
+
+end TauCeti
