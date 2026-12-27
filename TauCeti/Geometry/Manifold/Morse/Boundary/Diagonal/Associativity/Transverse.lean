@@ -120,7 +120,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmaleTree`: the Morse–Smale condition for metric flow trees, with its unfolding
   `isMorseSmaleTree_iff` and its pointwise forms
   `IsMorseSmaleTree.isTreeTransverseAt_of_fst_neg`, `IsMorseSmaleTree.isTreeTransverseAt_of_fst_pos`
-  and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`.
+  and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`, and
+  `IsMorseSmaleTree.isTreeTransverseAt_of_fst_nonneg`, which extends the second to length zero.
 * `IsMorseSmaleTree.manifoldMorseIndex_add_le`,
   `IsMorseSmaleTree.manifoldMorseIndex_add_le_of_fst_eq_zero`,
   `IsMorseSmaleTree.morseTreeSlice_eq_empty`: the index count.
@@ -501,6 +502,22 @@ theorem isTreeTransverseAt_of_fst_eq_zero (h : IsMorseSmaleTree hX₀ hX₁ hX�
     IsTreeTransverseAt E Prod.snd ⊥ (hX₀.flow.unstableSet a) (hX₁.flow.stableSet b)
       (hX₂.flow.stableSet c) (hX₃.flow.stableSet d) x :=
   (h hx).2.2 ht
+
+/-- **Transversality of the second shape down to length zero.** At a tree of nonnegative length the
+tree map of `(t, v) ↦ Φ_{Y'}^t(v)` is transverse to
+`W^u_{X₀}(a) × W^s_{X₁}(b) × W^s_{X₂}(c) × W^s_{X₃}(d)`: at length zero this follows from the
+general position of the four tangent spaces at the four-valent vertex. -/
+theorem isTreeTransverseAt_of_fst_nonneg (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+    (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d) (ht : 0 ≤ x.1) :
+    IsTreeTransverseAt E (fun y : ℝ × M ↦ hY'.flow y.1 y.2) ⊤ (hX₀.flow.unstableSet a)
+      (hX₁.flow.stableSet b) (hX₂.flow.stableSet c) (hX₃.flow.stableSet d) x := by
+  rcases ht.eq_or_lt with ht | ht
+  · obtain ⟨t, v⟩ := x
+    obtain rfl : 0 = t := ht
+    have hd := (hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) ((0 : ℝ), v)
+    exact (h.isTreeTransverseAt_of_fst_eq_zero hx rfl).of_snd_bot (by simp)
+      (hd.mfderiv_apply_zero_mk_of_forall_eq (by simp))
+  · exact h.isTreeTransverseAt_of_fst_pos hx ht
 
 end IsMorseSmaleTree
 

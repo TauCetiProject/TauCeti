@@ -119,11 +119,9 @@ theorem C_pow_three_dvd_sub_of_algebraMap_eq_difference_one {h q t α β b : R}
   rw [← hF, ← map_mul] at h₃
   replace h₃ := IsFractionRing.injective _ _ h₃
   -- Compare after multiplying by the Vandermonde alternant `a`.
-  refine (mul_dvd_mul_iff_left (alternant_ne_zero_of_injective (R := R)
-    (Fin.val_injective (n := N)))).1 ?_
   have key : a * (F - (C K * f + C (α * h ^ 2) * Jack.laplaceBeltrami α f)) =
-      ∑ d ∈ f.support, C (f.coeff d * (∑ j : Fin N, t ^ (j : ℕ) * q ^ d j -
-        (K + α * h ^ 2 * E d))) * TauCeti.alternant (Fin N) R fun j ↦ j + d j := by
+      ∑ d ∈ f.support, (f.coeff d * (∑ j : Fin N, t ^ (j : ℕ) * q ^ d j -
+        (K + α * h ^ 2 * E d))) • TauCeti.alternant (Fin N) R fun j ↦ j + d j := by
     calc
       _ = a * F - (C K * (f * a) + C (α * h ^ 2) * (a * Jack.laplaceBeltrami α f)) := by ring
       _ = _ := by
@@ -131,13 +129,11 @@ theorem C_pow_three_dvd_sub_of_algebraMap_eq_difference_one {h q t α β b : R}
         refine sum_congr rfl fun d _ ↦ ?_
         simp only [smul_eq_C_mul, Multiset.esymm_one, sum_map_val, C_mul, map_sub, C_add]
         ring
-  rw [key]
-  refine dvd_sum fun d hd ↦ ?_
+  rw [← C_pow]
+  refine C_dvd_of_alternant_mul_eq_sum_smul key fun d hd ↦ dvd_mul_of_dvd_right ?_ _
   have hdeg : ∑ j, (d j : R) = n := by
     rw [← hn (mem_support_iff.1 hd)]
     simp [Finsupp.weight_apply, Finsupp.sum_fintype]
-  rw [mul_comm a, ← C_pow]
-  refine mul_dvd_mul (map_dvd C (dvd_mul_of_dvd_right ?_ _)) (alternant_fin_val_dvd_alternant _)
   have hE : K + α * h ^ 2 * E d = N + (1 * N.choose 2 + α * n) * h +
       (b * N.choose 2 + 1 ^ 2 * N.choose 3 + β * n + α ^ 2 * ∑ j, ((d j).choose 2 : R) +
         1 * α * ∑ j : Fin N, (j * d j : R)) * h ^ 2 := by ring

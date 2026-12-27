@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Lie.BaseChange.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars of a homomorphism of Lie algebras
@@ -64,6 +64,8 @@ complex Lie algebra.
   a surjective homomorphism over an arbitrary one.
 * `LieHom.baseChange_ext` and `LieHom.eq_liftBaseChange_iff`: a homomorphism out of `A ⊗[R] L` is
   determined by its values on `1 ⊗ x`, so `LieHom.liftBaseChange` is the unique extension.
+* `LinearMap.lie_liftBaseChange_eq_zero`: the `A`-linear extension of a linear map with commuting
+  values has commuting values.
 * `IsBaseChange.liftBaseChange_injective_of_codRestrict` and
   `IsBaseChange.range_liftBaseChange_of_codRestrict`: if the corestriction of `f` to a Lie
   subalgebra `P` over `A` is a base change, then `LieHom.liftBaseChange A f` is injective with
@@ -247,6 +249,20 @@ theorem baseChange_trans (e : L ≃ₗ⁅R⁆ L') (e' : L' ≃ₗ⁅R⁆ L'') :
 end LieEquiv
 
 section LiftBaseChange
+
+/-- If the values of an `R`-linear map `θ` into a Lie algebra over the `R`-algebra `A` commute, then
+so do the values of its `A`-linear extension `a ⊗ m ↦ a • θ m`. -/
+theorem LinearMap.lie_liftBaseChange_eq_zero {R A M L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [LieRing L'] [LieAlgebra A L'] [Module R L']
+    [IsScalarTower R A L'] {θ : M →ₗ[R] L'} (hθ : ∀ y z, ⁅θ y, θ z⁆ = 0) (s t : A ⊗[R] M) :
+    ⁅θ.liftBaseChange A s, θ.liftBaseChange A t⁆ = 0 := by
+  induction s with
+  | add s s' h h' => rw [map_add, add_lie, h, h', add_zero]
+  | tmul a y =>
+    induction t with
+    | add t t' h h' => rw [map_add, lie_add, h, h', add_zero]
+    | tmul b z =>
+      rw [liftBaseChange_tmul, liftBaseChange_tmul, smul_lie, lie_smul, hθ, smul_zero, smul_zero]
 
 variable {R A L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra A L'] [LieAlgebra R L']

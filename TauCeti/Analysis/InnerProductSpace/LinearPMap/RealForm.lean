@@ -70,7 +70,8 @@ theorem IsFormalAdjoint.comap_restrictScalars {T : K →ₗ.[𝕜] L} {S : L →
   have hy := (mem_graph_comap_restrictScalars_iff a.injective).1 (mem_graph _ y)
   have key := h ⟨_, mem_domain_of_mem_graph hx⟩ ⟨_, mem_domain_of_mem_graph hy⟩
   rw [← (image_iff _).2 hx, ← (image_iff _).2 hy] at key
-  rw [← c.re_inner_map_map (𝕜 := 𝕜), ← a.re_inner_map_map (𝕜 := 𝕜)]
+  refine RCLike.re_to_real.symm.trans (Eq.trans ?_ RCLike.re_to_real)
+  rw [← c.re_inner_map_map (𝕜₂ := 𝕜), ← a.re_inner_map_map (𝕜₂ := 𝕜)]
   exact congrArg RCLike.re key
 
 /-- **A real operator is the pullback of its complexification** along the inclusion of the real

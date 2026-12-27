@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.WittVector.Teichmuller
 
 /-!
@@ -21,6 +22,8 @@ denominators in finitely many Witt coordinates to be cleared by one Teichmüller
   injective over any commutative ring.
 * `WittVector.teichmuller_mul_coeff`: multiplying by `[a]` scales the `i`-th Witt coordinate
   by `a ^ (p ^ i)`.
+* `CompleteOrthogonalIdempotents.teichmuller`: the Teichmüller representatives of a complete
+  orthogonal family of idempotents form such a family.
 
 The proof of `teichmuller_mul_coeff` uses the same passage to rational ghost components and
 specialization as Mathlib's construction of `WittVector.teichmuller`.
@@ -74,5 +77,24 @@ theorem teichmuller_mul_coeff {R : Type*} [CommRing R] (a : R) (x : WittVector p
   have hgc : g c = a := by simp [g, c]
   simpa only [← map_coeff, map_mul, map_teichmuller, map_pow, hg, hgc] using
     congrArg g (hf hy)
+
+/-- The Teichmüller representatives of a complete orthogonal family of idempotents form a complete
+orthogonal family of idempotents in the Witt vectors. -/
+theorem _root_.CompleteOrthogonalIdempotents.teichmuller (p : ℕ) [Fact p.Prime] {R ι : Type*}
+    [CommRing R] [Fintype ι] {e : ι → R} (he : CompleteOrthogonalIdempotents e) :
+    CompleteOrthogonalIdempotents fun i ↦ WittVector.teichmuller p (e i) := by
+  have ho : OrthogonalIdempotents fun i ↦ WittVector.teichmuller p (e i) :=
+    ⟨fun i ↦ (he.idem i).map (WittVector.teichmuller p), fun i j hij ↦ by
+      simp only [← map_mul, he.ortho hij, teichmuller_zero]⟩
+  refine ⟨ho, WittVector.ext fun k ↦ ?_⟩
+  -- Multiplying by `[e j]` shows that the `k`-th coordinates of `∑ i, [e i]` and `1` agree after
+  -- multiplication by `e j`, for every `j`.
+  have h (j : ι) :
+      e j * (∑ i, WittVector.teichmuller p (e i)).coeff k = e j * (1 : WittVector p R).coeff k := by
+    have h := congrArg (coeff · k) ((ho.mul_sum_of_mem (Finset.mem_univ j)).trans (mul_one _).symm)
+    simpa only [teichmuller_mul_coeff, (he.idem j).pow_eq
+      (pow_ne_zero k (Fact.out : p.Prime).ne_zero)] using h
+  rw [← one_mul (coeff _ k), ← one_mul (coeff 1 k), ← he.complete, Finset.sum_mul, Finset.sum_mul,
+    Finset.sum_congr rfl fun j _ ↦ h j]
 
 end WittVector

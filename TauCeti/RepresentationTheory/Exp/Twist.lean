@@ -43,18 +43,13 @@ noncomputable def expTwist (hN : IsNilpotent N)
     have h0 : σ 1 • N = 0 := by rw [hN1, smul_smul, mul_comm, hσ1, zero_smul]
     rw [h0, exp_zero, map_one, one_mul]
   map_mul' w w' := by
-    have hadd (a b : E) : exp ((a + b) • N) = exp (a • N) * exp (b • N) := by
-      rw [add_smul]
-      exact exp_add_of_commute (((Commute.refl N).smul_left a).smul_right b) (hN.smul a)
-        (hN.smul b)
-    have hcomm : exp ((χ w * σ w') • N) * ρ w = ρ w * exp (σ w' • N) := by
-      refine Module.End.commute_exp_left_of_commute (hN.smul _) (hN.smul _) (Eq.symm ?_)
-      rw [LinearMap.comp_smul, mul_comm, mul_smul, LinearMap.smul_comp (σ w')]
-      exact congrArg (σ w' • ·) (h w)
+    have hcomm : ρ w * exp (σ w' • N) = exp ((χ w * σ w') • N) * ρ w :=
+      SemiconjBy.nilpotentExp_smul_right (h w) hN (σ w')
     calc exp (σ (w * w') • N) * ρ (w * w')
         = exp (σ w • N) * (exp ((χ w * σ w') • N) * ρ w) * ρ w' := by
-          simp only [hσ, hadd, map_mul, mul_assoc]
-      _ = exp (σ w • N) * ρ w * (exp (σ w' • N) * ρ w') := by simp only [hcomm, mul_assoc]
+          simp only [hσ, hN.exp_add_smul, map_mul, mul_assoc]
+      _ = exp (σ w • N) * ρ w * (exp (σ w' • N) * ρ w') := by
+          simp only [← hcomm, mul_assoc]
 
 /-- The operators of the twisted representation. -/
 @[simp]

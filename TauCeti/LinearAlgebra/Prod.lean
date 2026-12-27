@@ -382,6 +382,7 @@ section Semiring
 variable {R M₁ M₂ M₃ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
   [Module R M₂] [AddCommMonoid M₃] [Module R M₃]
 
+variable (R) in
 /-- Every element of a product is the sum of its components under the two inclusions. -/
 theorem eq_inl_add_inr (x : M₁ × M₂) :
     x = inl R M₁ M₂ x.1 + inr R M₁ M₂ x.2 := by
@@ -550,14 +551,15 @@ theorem finite_ker_of_injective_prod [IsNoetherian R M₃] {f : M₁ →ₗ[R] M
 
 end Semiring
 
-/-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is surjective if and only if
-their ranges together span the codomain. -/
+/-- `LinearMap.prodMap` is additive for differences in both arguments together. -/
 theorem prodMap_sub {R M₁ M₂ M₃ M₄ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
     [AddCommMonoid M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup M₄]
     [Module R M₄] (f₁ f₂ : M₁ →ₗ[R] M₃) (g₁ g₂ : M₂ →ₗ[R] M₄) :
     (f₁ - f₂).prodMap (g₁ - g₂) = f₁.prodMap g₁ - f₂.prodMap g₂ := by
   ext <;> simp
 
+/-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is surjective if and only if
+their ranges together span the codomain. -/
 theorem surjective_coprod_neg_iff {R M₁ M₂ M₃ : Type*} [Ring R]
     [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
     [AddCommGroup M₃] [Module R M₃] (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃) :

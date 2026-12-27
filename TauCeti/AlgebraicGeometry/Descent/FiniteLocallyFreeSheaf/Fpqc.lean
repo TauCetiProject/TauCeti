@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
-public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 public import TauCeti.CategoryTheory.Sites.Descent.ObjectProperty
 import Mathlib.AlgebraicGeometry.Morphisms.Basic
@@ -25,7 +25,10 @@ import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 Finite local freeness of a quasi-coherent module can be checked on an fpqc covering
 family. The ranks may vary across components. For a finite locally free sheaf,
-a prescribed rank can also be checked on the cover.
+a prescribed rank can also be checked on the cover. So for a quasi-coherent module, being a vector
+bundle of rank `n` can be checked on a covering sieve
+(`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_of_mem_fpqcTopology`) or a covering family
+(`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology`).
 
 The rank-one case recovers descent of invertibility. Invertible modules and their
 morphisms satisfy effective fpqc descent.
@@ -63,21 +66,13 @@ private theorem isFiniteLocallyFree_spec_of_mem_fpqcTopology {R : CommRingCat.{u
     (h : ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ Spec R), S f →
       isFiniteLocallyFree Y ((pullback f).obj M)) :
     isFiniteLocallyFree (Spec R) M := by
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨Q, hQ, hle⟩ := hS
-  rw [Scheme.fpqcPrecoverage] at hQ
+  -- The finite affine refinement uses the index universe of its input, so that the disjoint union
+  -- exists in the universe of the base. Therefore start from a family indexed in that universe.
+  obtain ⟨ι, Z, g, -, hgS, hg⟩ := Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hS
+  rw [Scheme.fpqcPrecoverage] at hg
   let P : MorphismProperty Scheme.{u} := @Flat
-  obtain ⟨𝒰, rfl⟩ :=
-    (Precoverage.mem_iff_exists_zeroHypercover (J := Scheme.propQCPrecoverage P)).mp hQ
-  -- The finite affine refinement uses the index universe of its input. First choose
-  -- a small subcover so its disjoint union exists in the universe of the base.
-  let 𝒲 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) (Spec R) :=
-    Precoverage.ZeroHypercover.restrictIndexOfSmall 𝒰
-  have hW : 𝒲.forgetQc.presieve₀ ≤ S.arrows := by
-    dsimp only [𝒲]
-    rw [Scheme.Cover.forgetQc_toPreZeroHypercover,
-      Precoverage.ZeroHypercover.restrictIndexOfSmall_toPreZeroHypercover]
-    exact (𝒰.presieve₀_restrictIndex_le _).trans hle
+  obtain ⟨𝒲, hW⟩ : ∃ 𝒲 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) (Spec R),
+      𝒲.forgetQc.presieve₀ ≤ S.arrows := ⟨⟨⟨ι, Z, g⟩, hg⟩, Presieve.ofArrows_le_iff.mpr hgS⟩
   have : IsZariskiLocalAtSource P :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
   have : MorphismProperty.RespectsLeft P @IsOpenImmersion :=
@@ -153,6 +148,47 @@ theorem FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_mem_fpqcTop
   E.forall_rank_eq_iff_forall_pullback_of_jointlySurjective f
     (Scheme.jointlySurjective_of_mem_fpqcTopology hf) n
 
+/-- A quasi-coherent module is a vector bundle of rank `n` if its pullback along every arrow in an
+fpqc covering sieve is a vector bundle of rank `n`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_of_mem_fpqcTopology
+    {X : Scheme.{u}} {n : ℕ} (M : X.Modules) [M.IsQuasicoherent] {S : Sieve X}
+    (hS : S ∈ Scheme.fpqcTopology X)
+    (h : ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ X), S f →
+      Scheme.Modules.isVectorBundleOfRank Y n ((Scheme.Modules.pullback f).obj M)) :
+    Scheme.Modules.isVectorBundleOfRank X n M := by
+  choose h₁ h₂ using fun (Y : Scheme.{u}) (f : Y ⟶ X) (hf : S f) ↦
+    Scheme.Modules.isVectorBundleOfRank_iff.1 (h f hf)
+  have hfin := Scheme.Modules.isFiniteLocallyFree_of_mem_fpqcTopology M hS h₁
+  refine Scheme.Modules.isVectorBundleOfRank_iff.2 ⟨hfin,
+    (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).2 <|
+      (FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_mem_fpqcTopology
+        (fun g : S.arrows.category ↦ g.obj.hom) (by rwa [Sieve.ofArrows_category])
+        ⟨M, hfin⟩ n).2 fun g y ↦ ?_⟩
+  rw [FiniteLocallyFreeSheaf.rank_pullback_apply,
+    ← FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply g.obj.hom ⟨M, hfin⟩
+      (h₁ _ _ g.property) y]
+  exact (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 (h₂ _ _ g.property) y
+
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Being a vector bundle of rank `n` can be checked on any fpqc covering family, for quasi-coherent
+modules. -/
+theorem isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology {ι : Type v}
+    {X : Scheme.{u}} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
+    (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
+    isVectorBundleOfRank X n M ↔ ∀ i, isVectorBundleOfRank (Y i) n ((pullback (f i)).obj M) := by
+  refine ⟨fun h i ↦ isVectorBundleOfRank_pullback (f i) h,
+    fun h ↦ isVectorBundleOfRank_of_mem_fpqcTopology M hf fun Z g hg ↦ ?_⟩
+  obtain ⟨i, a, rfl⟩ := (Sieve.mem_ofArrows_iff Y f g).1 hg
+  exact (isVectorBundleOfRank Z n).prop_of_iso ((pullbackComp a (f i)).app M)
+    (isVectorBundleOfRank_pullback a (h i))
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
+
 open CategoryTheory.Limits
 
 namespace SheafOfModules
@@ -165,19 +201,8 @@ theorem isInvertible_of_mem_fpqcTopology {X : Scheme.{u}}
     (h : ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ X), S f →
       isInvertible Y ((Scheme.Modules.pullback f).obj M)) :
     isInvertible X M := by
-  have hfin : Scheme.Modules.isFiniteLocallyFree X M := by
-    apply Scheme.Modules.isFiniteLocallyFree_of_mem_fpqcTopology M hS
-    intro Y f hf
-    exact Y.isInvertible_le_isFiniteLocallyFree _ (h f hf)
-  let E : FiniteLocallyFreeSheaf X := ⟨M, hfin⟩
-  apply E.isInvertible_iff_forall_rank_eq_one.mpr
-  apply (E.forall_rank_eq_iff_forall_pullback_of_mem_fpqcTopology
-    (fun (i : S.arrows.category) ↦ i.obj.hom)
-    (by rwa [Sieve.ofArrows_category]) 1).mpr
-  intro i
-  apply ((FiniteLocallyFreeSheaf.pullback _).obj E).isInvertible_iff_forall_rank_eq_one.mp
-  rw [FiniteLocallyFreeSheaf.pullback_obj_obj]
-  exact h _ i.property
+  simp only [← Scheme.Modules.isVectorBundleOfRank_one] at h ⊢
+  exact Scheme.Modules.isVectorBundleOfRank_of_mem_fpqcTopology M hS h
 
 /-- Invertibility of a quasi-coherent module can be checked on any fpqc covering family. -/
 theorem isInvertible_iff_forall_pullback_of_mem_fpqcTopology {ι : Type v}
@@ -185,12 +210,8 @@ theorem isInvertible_iff_forall_pullback_of_mem_fpqcTopology {ι : Type v}
     (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) (M : X.Modules)
     [M.IsQuasicoherent] :
     isInvertible X M ↔ ∀ i, isInvertible (Y i) ((Scheme.Modules.pullback (f i)).obj M) := by
-  refine ⟨fun h i ↦ ?_, fun h ↦ isInvertible_of_mem_fpqcTopology M hf ?_⟩
-  · have := h
-    exact isInvertible_pullback (f i) M
-  · intro Z g hg
-    rw [← Sieve.ofArrows.fac hg]
-    exact isInvertible_pullback_comp M _ _ (hM := h (Sieve.ofArrows.i hg))
+  simpa only [Scheme.Modules.isVectorBundleOfRank_one] using
+    Scheme.Modules.isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology f hf M 1
 
 end SheafOfModules
 
