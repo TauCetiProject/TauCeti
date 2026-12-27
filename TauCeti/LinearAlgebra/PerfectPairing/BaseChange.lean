@@ -69,6 +69,9 @@ identifies `M` with the module of linear maps `N → L`, the same holds after ex
 * `LinearMap.isPerfPair_baseChangePairing`: the extension of a perfect pairing with a finite
   projective side is perfect; for a bilinear form this is the instance
   `LinearMap.BilinForm.isPerfPair_baseChange`.
+* `LinearMap.bijective_baseChange₂_iff`: for `N` finite and projective, the extension of a bilinear
+  map `p` with values in `L` is bijective onto `S ⊗[R] N →ₗ[S] S ⊗[R] L` if and only if the base
+  change of `p : M → (N →ₗ[R] L)` is bijective.
 * `LinearMap.bijective_baseChange₂`: if `p` identifies `M` with `N →ₗ[R] L` and `N` is finite and
   projective, then the extended bilinear map identifies `S ⊗[R] M` with
   `S ⊗[R] N →ₗ[S] S ⊗[R] L`.
@@ -137,32 +140,41 @@ theorem baseChangePairing_eq_baseChangeEvaluation_comp :
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
   simp
 
-/-- For `N` finite and projective, the extended pairing is bijective onto `Dual S (S ⊗[R] N)` if and
-only if the base change of `p`, viewed as a map into `Dual R N`, is bijective. -/
-theorem bijective_baseChangePairing_iff [Projective R N] [Module.Finite R N] :
-    Function.Bijective (p.baseChangePairing S) ↔ Function.Bijective (p.baseChange S) := by
-  rw [baseChangePairing_eq_baseChangeEvaluation_comp, ← baseChangeEvaluationEquiv_toLinearMap,
-    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
+/-- For `N` finite and projective, the extended bilinear map is bijective onto the linear maps
+`S ⊗[R] N → S ⊗[R] L` if and only if the base change of `p`, viewed as a map into the linear maps
+`N → L`, is bijective. -/
+theorem bijective_baseChange₂_iff {L : Type*} [AddCommMonoid L] [Module R L]
+    (p : M →ₗ[R] N →ₗ[R] L) [Projective R N] [Module.Finite R N] :
+    Function.Bijective (p.baseChange₂ S) ↔ Function.Bijective (p.baseChange S) := by
+  have h : p.baseChange₂ S =
+      (isBaseChange_baseChangeHom R S N L).equiv.toLinearMap ∘ₗ p.baseChange S := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+    refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+    simp [IsBaseChange.equiv_tmul, TensorProduct.smul_tmul']
+  rw [h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
 
 /-- If `p` identifies `M` with the linear maps `N → L` and `N` is finite and projective, then the
 extended bilinear map identifies `S ⊗[R] M` with the linear maps `S ⊗[R] N → S ⊗[R] L`. -/
 theorem bijective_baseChange₂ {L : Type*} [AddCommMonoid L] [Module R L]
     {p : M →ₗ[R] N →ₗ[R] L} [Projective R N] [Module.Finite R N] (hp : Function.Bijective p) :
-    Function.Bijective (p.baseChange₂ S) := by
-  have h : p.baseChange₂ S = (isBaseChange_baseChangeHom R S N L).equiv.toLinearMap ∘ₗ
-      ((LinearEquiv.ofBijective p hp).baseChange R S _ _).toLinearMap := by
-    refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-    refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
-    simp [IsBaseChange.equiv_tmul, TensorProduct.smul_tmul']
-  rw [h, LinearMap.coe_comp]
-  exact (LinearEquiv.bijective _).comp (LinearEquiv.bijective _)
+    Function.Bijective (p.baseChange₂ S) :=
+  (bijective_baseChange₂_iff S p).2 ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
+
+/-- For `N` finite and projective, the extended pairing is bijective onto `Dual S (S ⊗[R] N)` if and
+only if the base change of `p`, viewed as a map into `Dual R N`, is bijective. -/
+theorem bijective_baseChangePairing_iff [Projective R N] [Module.Finite R N] :
+    Function.Bijective (p.baseChangePairing S) ↔ Function.Bijective (p.baseChange S) := by
+  -- By definition, the extended pairing is `p.baseChange₂ S` followed by `S ⊗[R] R ≃ S`.
+  have h : ⇑(p.baseChangePairing S) =
+      (AlgebraTensorModule.rid R S S).congrRight (M := S ⊗[R] N) ∘ p.baseChange₂ S := rfl
+  rw [h, EquivLike.comp_bijective, bijective_baseChange₂_iff]
 
 /-- If `p` identifies `M` with `Dual R N` and `N` is finite and projective, then the extended
 pairing identifies `S ⊗[R] M` with `Dual S (S ⊗[R] N)`. -/
 theorem bijective_baseChangePairing [Projective R N] [Module.Finite R N]
-    (hp : Function.Bijective p) : Function.Bijective (p.baseChangePairing S) :=
-  (LinearEquiv.congrRight (M := S ⊗[R] N) (AlgebraTensorModule.rid R S S)).bijective.comp
-    (bijective_baseChange₂ S hp)
+    (hp : Function.Bijective p) : Function.Bijective (p.baseChangePairing S) := by
+  rw [bijective_baseChangePairing_iff, ← bijective_baseChange₂_iff]
+  exact bijective_baseChange₂ S hp
 
 /-- **Extension of scalars preserves perfect pairings.** If `p` is perfect and `N` is finite and
 projective, then the extended pairing of `S ⊗[R] M` with `S ⊗[R] N` is perfect over `S`. (The module
