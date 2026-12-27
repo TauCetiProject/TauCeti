@@ -167,6 +167,30 @@ theorem normalizedF_def (i : ι) : normalizedF D q i = f D q i * simpleK D q i :
 @[simp] theorem generator_f (i : ι) : generator D q (.f i) = f D q i := (rfl)
 @[simp] theorem generator_k (y : Y) : generator D q (.k y) = k D q y := (rfl)
 
+section Cast
+
+variable {q₁ q₂ : K} (h : q₁ = q₂)
+
+/-- Transporting along an equality of parameters sends `Eᵢ` to `Eᵢ`. -/
+theorem cast_e (i : ι) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (e D q₁ i) = e D q₂ i := by
+  subst h
+  rfl
+
+/-- Transporting along an equality of parameters sends `Fᵢ` to `Fᵢ`. -/
+theorem cast_f (i : ι) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (f D q₁ i) = f D q₂ i := by
+  subst h
+  rfl
+
+/-- Transporting along an equality of parameters sends `K_y` to `K_y`. -/
+theorem cast_k (y : Y) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (k D q₁ y) = k D q₂ y := by
+  subst h
+  rfl
+
+end Cast
+
 /-! ### The quotient map from the algebra without Serre relations -/
 
 /-- The quotient map `U' → U` from the algebra without Serre relations

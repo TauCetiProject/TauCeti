@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Triangular
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 
+import TauCeti.Algebra.Algebra.SMulMem
+
 /-!
 # Divided powers and toral binomials in the localized integral form
 
@@ -52,14 +54,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 
 local notation "𝓡" => SerreCoefficientRing
 local notation "v" => algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing)
-
-/-- An integer power of `v^d` is the image of the corresponding power of the unit `parameter ^ d`
-of `R`. -/
-private theorem algebraMap_parameter_pow_zpow (d : ℕ) (z : ℤ) :
-    (v ^ d) ^ z = algebraMap 𝓡 K (((parameter ^ d) ^ z : 𝓡ˣ) : 𝓡) := by
-  have h := congrArg Units.val (map_zpow (Units.map (algebraMap 𝓡 K : 𝓡 →* K)) (parameter ^ d) z)
-  simpa only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass, map_pow,
-    Units.val_pow_eq_pow_val] using h.symm
 
 /-- Multiplying an element of `U_R` by the image of an element of `R` stays in `U_R`. -/
 private theorem algebraMap_smul_mem_localizedForm (r : 𝓡)
@@ -109,11 +103,11 @@ theorem toralBinomial_pow_mem_localizedForm (d : ℕ) (y : Y) (c : ℤ) (n : ℕ
     have hden : (v ^ d) ^ ((m : ℤ) + 1) - (v ^ d) ^ (-((m : ℤ) + 1)) =
         v ^ (d * (m + 1)) - (v ^ (d * (m + 1)))⁻¹ := by
       rw [zpow_neg, ← Nat.cast_succ, zpow_natCast, ← pow_mul]
-    rw [toralBinomial_succ, hden, ← algebraMap_inv_parameter_pow_sub_inv hm,
-      algebraMap_parameter_pow_zpow, algebraMap_parameter_pow_zpow]
-    refine mul_mem ih (algebraMap_smul_mem_localizedForm D _ (sub_mem ?_ ?_))
-    · exact algebraMap_smul_mem_localizedForm D _ (k_mem_localizedForm D K y)
-    · exact algebraMap_smul_mem_localizedForm D _ (k_mem_localizedForm D K (-y))
+    rw [toralBinomial_succ, hden, ← algebraMap_inv_parameter_pow_sub_inv hm]
+    refine mul_mem ih (algebraMap_smul_mem_localizedForm D _ (sub_mem ?_ ?_)) <;>
+      rw [← map_pow, ← Units.val_pow_eq_pow_val, Units.algebraMap_zpow_smul_mem_iff]
+    · exact k_mem_localizedForm D K y
+    · exact k_mem_localizedForm D K (-y)
 
 /-- Lusztig's full-lattice binomial `[K_y; c choose n]` in `v` lies in the localized integral
 form. -/

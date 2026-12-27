@@ -326,33 +326,6 @@ section Injective
 
 local notation "𝓡" => SerreCoefficientRing
 
-section ParameterCast
-
-variable {L : Type*} [Field L] {q₁ q₂ : L} (h : q₁ = q₂)
-
-private theorem cast_e (i : ι) :
-    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (e D q₁ i) = e D q₂ i := by
-  subst h
-  rfl
-
-private theorem cast_f (i : ι) :
-    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (f D q₁ i) = f D q₂ i := by
-  subst h
-  rfl
-
-private theorem cast_k (y : Y) :
-    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (k D q₁ y) = k D q₂ y := by
-  subst h
-  rfl
-
-private theorem cast_toralBinomial (u : L) (y : Y) (c : ℤ) (m : ℕ) :
-    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (toralBinomial D q₁ u y c m) =
-      toralBinomial D q₂ u y c m := by
-  subst h
-  rfl
-
-end ParameterCast
-
 /-- `R` acts on `ℚ(v)` by sending its parameter to `v`. -/
 private noncomputable abbrev fractionRingSerreAlgebra : Algebra 𝓡 Qv :=
   (SerreCoefficientRing.specialize (isGenericQuantumParameter_laurentParameter Qv)).toAlgebra
@@ -367,6 +340,17 @@ private theorem algebraMap_parameter_fractionRing :
 private instance : FaithfulSMul 𝓡 Qv :=
   (faithfulSMul_iff_algebraMap_injective 𝓡 Qv).2
     ((SerreCoefficientRing.specialize_injective_iff _).2 (transcendental_laurentParameter Qv))
+
+/-- Transporting a scalar `a ∈ A` to the quantized enveloping algebra at the image of the
+parameter of `R` gives the scalar `a(parameter) ∈ R`. -/
+private theorem cast_algebraMap (a : ℤ[T;T⁻¹]) :
+    AlgEquiv.cast (R := Qv) (A := QuantizedEnvelopingAlgebra D)
+      algebraMap_parameter_fractionRing.symm (algebraMap ℤ[T;T⁻¹] _ a) =
+      algebraMap 𝓡 _ (laurentEval (R := ℤ) SerreCoefficientRing.parameter a) := by
+  rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] Qv, AlgEquiv.commutes,
+    ← SerreCoefficientRing.algebraMap_laurentEval_parameter
+      (algebraMap_parameter_fractionRing.trans (laurentParameter_def Qv)),
+    ← IsScalarTower.algebraMap_apply]
 
 /-- Lusztig's integral form `U_A` lies in the localized integral form `U_R`. -/
 private theorem cast_mem_localizedForm
@@ -394,10 +378,7 @@ private theorem cast_mem_localizedForm
   induction hx using Algebra.adjoin_induction with
   | mem x hx => exact hgen hx
   | algebraMap a =>
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] Qv, AlgEquiv.commutes,
-      ← SerreCoefficientRing.algebraMap_laurentEval_parameter
-        (algebraMap_parameter_fractionRing.trans (laurentParameter_def Qv)),
-      ← IsScalarTower.algebraMap_apply]
+    rw [cast_algebraMap]
     exact Subalgebra.algebraMap_mem _ _
   | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
   | mul x y _ _ hx hy => simpa only [map_mul] using mul_mem hx hy
@@ -420,11 +401,8 @@ private theorem integralFormToLocalized_algebraMap (a : ℤ[T;T⁻¹]) :
     integralFormToLocalized D (algebraMap ℤ[T;T⁻¹] _ a) =
       algebraMap 𝓡 _ (laurentEval (R := ℤ) SerreCoefficientRing.parameter a) := by
   refine Subtype.ext ?_
-  rw [coe_integralFormToLocalized, Subalgebra.coe_algebraMap,
-    IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] Qv, AlgEquiv.commutes,
-    ← SerreCoefficientRing.algebraMap_laurentEval_parameter
-        (algebraMap_parameter_fractionRing.trans (laurentParameter_def Qv)),
-    ← IsScalarTower.algebraMap_apply, Subalgebra.coe_algebraMap]
+  rw [coe_integralFormToLocalized, Subalgebra.coe_algebraMap, cast_algebraMap,
+    Subalgebra.coe_algebraMap]
 
 variable [Algebra 𝓡 K] (hK : algebraMap 𝓡 K (SerreCoefficientRing.parameter : 𝓡) =
   laurentParameter K)
@@ -435,10 +413,10 @@ private noncomputable def integralFormToGeneric :
   __ := (AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) hK).toAlgHom.toRingHom.comp
     ((localizedFormSpecialize D Qv K).toRingHom.comp (integralFormToLocalized D))
   commutes' a := by
-    simp only [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom, RingHom.toMonoidHom_eq_coe,
-      OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-      RingHom.coe_coe, Function.comp_apply, integralFormToLocalized_algebraMap, AlgHom.commutes]
-    rw [IsScalarTower.algebraMap_apply 𝓡 K (QuantizedEnvelopingAlgebra D _), AlgEquiv.commutes,
+    change AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) hK
+      (localizedFormSpecialize D Qv K (integralFormToLocalized D (algebraMap _ _ a))) = _
+    rw [integralFormToLocalized_algebraMap, AlgHom.commutes,
+      IsScalarTower.algebraMap_apply 𝓡 K (QuantizedEnvelopingAlgebra D _), AlgEquiv.commutes,
       SerreCoefficientRing.algebraMap_laurentEval_parameter
         (hK.trans (laurentParameter_def K)), ← IsScalarTower.algebraMap_apply]
 
