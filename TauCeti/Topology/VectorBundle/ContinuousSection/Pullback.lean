@@ -74,22 +74,15 @@ theorem pullback_bijective (f : B' ≃ₜ B) : Function.Bijective
     (pullback f.toContinuousMap :
       ContinuousSection 𝕜 F E → ContinuousSection 𝕜 F (f.toContinuousMap *ᵖ E)) := by
   refine ⟨pullback_injective f.surjective, fun t ↦ ?_⟩
-  have h (b : B) : ∃ e : E b, TotalSpace.mk' F b e =
-      Pullback.lift f.toContinuousMap (TotalSpace.mk' F (f.symm b) (t (f.symm b))) := by
-    obtain ⟨y, rfl⟩ := f.surjective b
-    refine ⟨t y, ?_⟩
-    rw [f.symm_apply_apply, Pullback.lift_mk f.toContinuousMap y (t y)]
-    -- `f.toContinuousMap y` is `f y` by definition. It cannot be rewritten, since the type of `t`
-    -- depends on it.
-    rfl
-  choose s hs using h
-  refine ⟨.mk 𝕜 s ?_, ext fun y ↦ ?_⟩
-  · simp only [hs]
-    exact (Pullback.continuous_lift F E _).comp (t.continuous.comp f.symm.continuous)
-  · have := hs (f y)
-    rw [f.symm_apply_apply, Pullback.lift_mk f.toContinuousMap y (t y)] at this
-    rw [pullback_apply, coe_mk]
-    exact TotalSpace.mk_inj.1 this
+  -- The fibre of `f.toContinuousMap *ᵖ E` over `y` is `E (f y)` by definition, so `t` is a family
+  -- of elements of these. The types of its values depend on `f y`, so this is not a rewriting step.
+  let s : ∀ b, E b := f.toEquiv.piCongrLeft E t
+  have hs (y : B') : s (f y) = t y := f.toEquiv.piCongrLeft_apply_apply E t y
+  have hc : Continuous fun b ↦ TotalSpace.mk' F b (s b) := by
+    rw [← f.comp_continuous_iff']
+    refine ((Pullback.continuous_lift F E f.toContinuousMap).comp t.continuous).congr fun y ↦ ?_
+    exact congrArg (TotalSpace.mk' F (f y)) (hs y).symm
+  exact ⟨.mk 𝕜 s hc, ext fun y ↦ by rw [pullback_apply, coe_mk]; exact hs y⟩
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -113,7 +106,9 @@ def pullbackEquiv (f : B' ≃ₜ B) : ContinuousSection 𝕜 F E ≃ₛₗ[
 /-- Pullback along a homeomorphism `f` sends `s` to the section with value `s (f y)` at `y`. -/
 theorem pullbackEquiv_apply_apply (f : B' ≃ₜ B) (s : ContinuousSection 𝕜 F E) (y : B') :
     pullbackEquiv f s y = s (f y) := by
-  rw [pullbackEquiv, LinearEquiv.ofBijective_apply]
+  rw [pullbackEquiv, LinearEquiv.ofBijective_apply, LinearMap.coe_mk, AddHom.coe_mk]
+  -- `f.toContinuousMap y` is `f y` by definition. It cannot be rewritten, since the fibre over `y`
+  -- depends on it.
   exact pullback_apply f.toContinuousMap s y
 
 /-- The inverse of pullback along a homeomorphism `f` sends `t` to the section with value `t y` at

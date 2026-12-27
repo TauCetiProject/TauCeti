@@ -33,10 +33,8 @@ topological K-theory of `M` is made.
 ## Main results
 
 * `TauCeti.ClutchingFrames.map_milnorBoundary_mk`: `δ [u] = [Γ(E)] - n [C(M, 𝕜)]`.
-* `TauCeti.ClutchingFrames.finite_continuousSection_of_homeomorph`,
-  `TauCeti.ClutchingFrames.projective_continuousSection_of_homeomorph` and
-  `TauCeti.ClutchingFrames.map_milnorBoundary_mk_of_homeomorph`: the module of sections and its
-  class for a bundle on a space homeomorphic to the pushout.
+* `TauCeti.ClutchingFrames.map_milnorBoundary_mk_of_homeomorph`: the same for a bundle on a space
+  homeomorphic to the pushout.
 
 ## References
 
@@ -107,26 +105,6 @@ variable {M : Type v₁} [TopologicalSpace M] {F : M → Type v₂} [∀ m, Norm
   {e : (pushout i j : CompHaus) ≃ₜ M}
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
-
-/-- The continuous sections of a bundle on `M ≃ₜ pushout i j` form a finitely generated module over
-the continuous functions, if the pullback of the bundle to `pushout i j` is clutched and restriction
-to `S` is surjective on one of the two legs. -/
-theorem finite_continuousSection_of_homeomorph (a : ClutchingFrames i j u (e.toContinuousMap *ᵖ F))
-    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
-    Module.Finite C(M, 𝕜) (ContinuousSection 𝕜 (Fin k → 𝕜) F) :=
-  have := a.finite_continuousSection h
-  .of_surjective (ContinuousSection.pullbackEquiv e).symm.toLinearMap
-    (ContinuousSection.pullbackEquiv e).symm.surjective
-
-/-- The continuous sections of a bundle on `M ≃ₜ pushout i j` form a projective module over the
-continuous functions, if the pullback of the bundle to `pushout i j` is clutched and restriction to
-`S` is surjective on one of the two legs. -/
-theorem projective_continuousSection_of_homeomorph
-    (a : ClutchingFrames i j u (e.toContinuousMap *ᵖ F))
-    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
-    Module.Projective C(M, 𝕜) (ContinuousSection 𝕜 (Fin k → 𝕜) F) :=
-  have := a.projective_continuousSection h
-  .of_equiv (ContinuousSection.pullbackEquiv e).symm
 
 /-- **The Milnor boundary of a clutching function**, for a bundle `F` on a space `M` homeomorphic to
 `pushout i j`: if the pullback of `F` to `pushout i j` is clutched along `u ∈ GLₙ(C(S, 𝕜))`, then

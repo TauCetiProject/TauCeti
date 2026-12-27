@@ -345,6 +345,7 @@ theorem affineParam_zero_single_eq {z : ℂ} (hz : z ≠ 0) :
 
 /-- The points `[z : 1]` and `[1 : w]` of the projective line agree exactly when `w` is the inverse
 of `z`. -/
+@[simp]
 theorem affineParam_one_eq_affineParam_zero_iff {z w : ℂ} :
     affineParam (n := 1) 1 (fun _ ↦ z) = affineParam 0 (fun _ ↦ w) ↔ z * w = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩

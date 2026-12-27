@@ -94,6 +94,8 @@ theorem mk_affineFrame_eq_mk_affineFrame {B : Type*} {f : B → ComplexProjectiv
     TotalSpace.mk' (Fin 1 → ℂ) (E := f *ᵖ (tautologicalLine n)) b (affineFrame k z h v) =
       TotalSpace.mk' (Fin 1 → ℂ) (E := f *ᵖ (tautologicalLine n)) b' (affineFrame l w h' v') := by
   subst hb
+  -- The fibre of `f *ᵖ tautologicalLine n` over `b` is by definition a subspace of `ℂⁿ⁺¹`, the line
+  -- of `f b`. The types of the vectors depend on this, so it is not a rewriting step.
   refine congrArg _ (Subtype.ext ?_)
   rw [coe_affineFrame_apply, coe_affineFrame_apply, hv]
 
@@ -108,6 +110,9 @@ theorem continuous_mk_affineFrame {X B : Type*} [TopologicalSpace X] [Topologica
       TotalSpace.mk' (Fin 1 → ℂ) (E := f *ᵖ (tautologicalLine n)) (p q.1)
         (affineFrame k _ (h q.1) q.2) := by
   have hfp : Continuous fun x ↦ f (p x) := ((continuous_affineParam k).comp hz).congr h
+  -- A vector of a pullback is by definition a vector of the original bundle, so both lifts keep the
+  -- vector and only move its base point. Since the types depend on the base point, this is not a
+  -- rewriting step. It remains to see that the underlying vector of `ℂⁿ⁺¹` is continuous.
   refine Pullback.continuous_iff.2 ⟨hp.comp continuous_fst, Pullback.continuous_iff.2
     ⟨hfp.comp continuous_fst, (isEmbedding_totalSpace_range _ _).continuous_iff.2 <|
       ((homeomorphFiniteGrassmannian n).continuous.comp (hfp.comp continuous_fst)).prodMk ?_⟩⟩

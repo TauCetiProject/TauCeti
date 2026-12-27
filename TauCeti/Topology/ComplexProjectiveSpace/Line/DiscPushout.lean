@@ -146,6 +146,13 @@ theorem compRightRingHom_discBoundaryLeft_surjective :
   -- The instance `TietzeExtension ℂ` is Tietze's theorem for complex functions.
   exact surjective_comp_of_injective _ (discBoundaryLeft_injective T)
 
+/-- Restriction to the boundary circle of the second disc is surjective on continuous functions. -/
+theorem compRightRingHom_discBoundaryRight_surjective :
+    Function.Surjective (compRightRingHom ℂ (discBoundaryRight T)) := by
+  rw [coe_compRightRingHom]
+  -- As for the first disc, this is Tietze's theorem.
+  exact surjective_comp_of_injective _ (discBoundaryRight_injective T)
+
 /-- The boundary circle of the first disc is nullhomotopic in the disc. -/
 theorem nullhomotopic_discBoundaryLeft :
     (ConcreteCategory.hom (C := CompHaus) (discBoundaryLeft T)).Nullhomotopic := by
