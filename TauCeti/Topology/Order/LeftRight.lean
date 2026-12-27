@@ -44,6 +44,10 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `TauCeti.eventually_nhdsGT_mem_Iic_iff`, `TauCeti.eventually_nhdsLT_mem_Iic_iff`: each `s` is
   eventually in `Iic u` exactly when it is in `Iic t`, along `𝓝[>] t`, or in `Iio t`, along
   `𝓝[<] t`.
+* `Set.Finite.eventually_nhdsGT_inter_Iic_eq`: if `A` has finitely many points up to some time after
+  `t`, then `A ∩ Iic u` is eventually equal to `A ∩ Iic t` along `𝓝[>] t`.
+* `Set.Finite.eventually_nhdsLT_inter_Iic_eq`: if `A` has finitely many points strictly before `t`,
+  then `A ∩ Iic u` is eventually equal to `A ∩ Iio t` along `𝓝[<] t`.
 * `Dense.nhdsWithin_inter_Iio_neBot` and `Dense.nhdsWithin_inter_Ioi_neBot`: a dense set accumulates
   at `a` from each side on which `a` is not isolated.
 * `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
@@ -123,6 +127,24 @@ theorem TauCeti.eventually_nhdsLT_mem_Iic_iff [ClosedIicTopology ι] (t s : ι) 
     simp [hst, le_of_lt hu]
   · filter_upwards [self_mem_nhdsWithin] with u hu
     simp [not_lt.2 hts, not_le.2 (lt_of_lt_of_le hu hts)]
+
+/-- If `A` has finitely many points up to some time `T > t`, then `A ∩ Iic u = A ∩ Iic t` for all
+`u > t` close to `t`. -/
+theorem Set.Finite.eventually_nhdsGT_inter_Iic_eq [ClosedIciTopology ι] {A : Set ι} {t T : ι}
+    (hA : (A ∩ Iic T).Finite) (htT : t < T) : ∀ᶠ u in 𝓝[>] t, A ∩ Iic u = A ∩ Iic t := by
+  filter_upwards [hA.eventually_all.2 fun s _ ↦ TauCeti.eventually_nhdsGT_mem_Iic_iff t s,
+    mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT), self_mem_nhdsWithin] with u hu huT htu
+  refine Subset.antisymm (fun s hs ↦ ?_) (inter_subset_inter_right A (Iic_subset_Iic.2 htu.le))
+  exact ⟨hs.1, (hu s ⟨hs.1, hs.2.trans huT.le⟩).1 hs.2⟩
+
+/-- If `A` has finitely many points strictly before `t`, then `A ∩ Iic u = A ∩ Iio t` for all
+`u < t` close to `t`. -/
+theorem Set.Finite.eventually_nhdsLT_inter_Iic_eq [ClosedIicTopology ι] {A : Set ι} {t : ι}
+    (hA : (A ∩ Iio t).Finite) : ∀ᶠ u in 𝓝[<] t, A ∩ Iic u = A ∩ Iio t := by
+  filter_upwards [hA.eventually_all.2 fun s _ ↦ TauCeti.eventually_nhdsLT_mem_Iic_iff t s,
+    self_mem_nhdsWithin] with u hu hut
+  refine (inter_subset_inter_right A (Iic_subset_Iio.2 hut)).antisymm fun s hs ↦ ?_
+  exact ⟨hs.1, (hu s hs).2 hs.2⟩
 
 end InitialSegments
 
