@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.Instances.NNReal.Lemmas
+import TauCeti.Topology.EMetricSpace.MetricCoupling
 
 /-!
 # Based minimizing rays
@@ -61,13 +62,9 @@ theorem _root_.Isometry.edist_apply_le_two_mul_edist_add (hρ : Isometry ρ) (h�
   -- The times `s` and `t` differ by at most `d(ρ t, σ s) + d(ρ 0, σ 0)`.
   have hst : edist s t ≤ edist (ρ t) (σ s) + edist (ρ 0) (σ 0) := by
     have h (t : ℝ≥0) : edist t 0 = t := by simp [eDist_nnDist]
-    have h₁ := edist_triangle4 (ρ t) (σ s) (σ 0) (ρ 0)
-    have h₂ := edist_triangle4 (σ s) (ρ t) (ρ 0) (σ 0)
-    rw [hρ.edist_eq, hσ.edist_eq, h, h, edist_comm (σ 0), add_right_comm] at h₁
-    rw [hρ.edist_eq, hσ.edist_eq, h, h, edist_comm (σ s), add_right_comm] at h₂
-    rw [eDist_nnDist, NNReal.nnDist_eq, ENNReal.coe_max, max_le_iff, ENNReal.coe_sub,
-      ENNReal.coe_sub]
-    exact ⟨tsub_le_iff_right.2 h₂, tsub_le_iff_right.2 h₁⟩
+    rw [edist_comm s t]
+    simpa only [h, ENNReal.edist_coe] using
+      (IsMetricCoupling.of_isometry hρ hσ).edist_edist_le_add t 0 s 0
   calc edist (ρ t) (σ t)
     _ ≤ edist (ρ t) (σ s) + edist (σ s) (σ t) := edist_triangle ..
     _ ≤ edist (ρ t) (σ s) + (edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) := by
