@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 
 /-!
 # Cartan data and based root data
@@ -102,7 +103,7 @@ theorem coroot_toEquiv_symm_apply (j : b.support) :
 theorem cartanMatrix_apply_apply (i j : ι) : b.cartanMatrix (σ i) (σ j) = D.cartan j i := by
   rw [CartanDatum.cartan_apply, ← σ.toLinearMap_eq, ← σ.root_apply, ← σ.coroot_apply,
     P.root_coroot_eq_pairing]
-  simpa [RootPairing.Base.cartanMatrixIn_def] using P.algebraMap_pairingIn ℤ (σ i) (σ j)
+  exact b.cartanMatrix_apply_int (σ i) (σ j)
 
 end BaseEquiv
 

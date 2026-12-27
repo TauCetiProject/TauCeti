@@ -85,6 +85,7 @@ private noncomputable def kostantFormHomOfRestrict {I' J' : Type*} {e' : I' → 
       apply Int.cast_injective (α := ℚ)
       simp only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply, kostantForm_counit,
         AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply, hφ]
+      -- The underlying algebra homomorphism of `F` has the values of `F` by definition.
       exact DFunLike.congr_fun (BialgHom.counitAlgHom_comp F) (x : U))
     (by
       ext x
@@ -95,6 +96,7 @@ private noncomputable def kostantFormHomOfRestrict {I' J' : Type*} {e' : I' → 
         kostantTensorMap_kostantFormComul_apply] at ht
       simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, kostantForm_comul,
         AlgHom.toLinearMap_apply, kostantTensorMap_kostantFormComul_apply, hφ]
+      -- As above, for `F` and for the two factors of `F ⊗ F`.
       exact ht.trans (DFunLike.congr_fun (BialgHom.map_comp_comulAlgHom F) (x : U)))
 
 /-- A Lie homomorphism induces a bialgebra homomorphism of the Kostant integral forms
@@ -205,7 +207,8 @@ variable {I' J' : Type*} {e' : I' → L} {h' : J' → L}
 
 /-- The inclusion of a Kostant form in a larger one is a bialgebra homomorphism. -/
 noncomputable def kostantFormInclusion (hle : K e h ≤ K e' h') : K e h →ₐc[ℤ] K e' h' :=
-  kostantFormHomOfRestrict e h (Subring.inclusion hle).toIntAlgHom (BialgHom.id ℚ U) fun _ => rfl
+  kostantFormHomOfRestrict e h (Subring.inclusion hle).toIntAlgHom (BialgHom.id ℚ U)
+    fun _ => by simp
 
 /-- The inclusion of Kostant forms is the identity on underlying elements. -/
 @[simp]
@@ -215,13 +218,13 @@ theorem coe_kostantFormInclusion_apply (hle : K e h ≤ K e' h') (x : K e h) :
 
 theorem kostantFormInclusion_injective (hle : K e h ≤ K e' h') :
     Function.Injective (kostantFormInclusion e h hle) :=
-  Subring.inclusion_injective hle
+  fun x y hxy => Subtype.ext <| by simpa using congrArg Subtype.val hxy
 
 /-- Two families that generate the same Kostant form give the same integral bialgebra: the
 identity on underlying elements is a bialgebra equivalence. -/
 noncomputable def kostantFormBialgEquivOfEq (heq : K e h = K e' h') : K e h ≃ₐc[ℤ] K e' h' :=
   .ofBialgHom (kostantFormInclusion e h heq.le) (kostantFormInclusion e' h' heq.ge)
-    (BialgHom.ext fun _ => Subtype.ext rfl) (BialgHom.ext fun _ => Subtype.ext rfl)
+    (BialgHom.ext fun _ => Subtype.ext <| by simp) (BialgHom.ext fun _ => Subtype.ext <| by simp)
 
 /-- The bialgebra equivalence between equal Kostant forms is the identity on underlying
 elements. -/

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.BaseEquiv
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 import TauCeti.Algebra.Lie.BaseChange.Cancel
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.Algebra.Lie.Chevalley.Lift
 
 /-!
@@ -84,25 +85,24 @@ private theorem isSerreSystem_cartanMap :
   · ext i
     obtain ⟨i, rfl⟩ := σ.surjective i
     simp [cartanMap_apply]
-  · rfl
-  · rfl
+  · simp only [Function.comp_def]
+  · simp only [Function.comp_def]
 
 /-- The homomorphism over `ℚ`. -/
 private noncomputable def ratMap :
     ℚ ⊗[ℤ] ChevalleyLieAlgebra c →ₗ⁅ℚ⁆ ℚ ⊗[ℤ] ChevalleyLieAlgebra c' :=
   let : DecidableEq b.support := Classical.decEq _
   b.chevalleyLift c (θ := φ.cartanMap c')
-    (fun y z ↦ by simp [cartanMap_apply])
+    (fun y z ↦ by simp only [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_cartan])
     (φ.isSerreSystem_cartanMap σ σ' c')
     (fun y i ↦ by
       obtain ⟨i, rfl⟩ := σ.surjective i
-      simp [cartanMap_apply, σ.toLinearMap_eq, σ'.toLinearMap_eq, ← TensorProduct.tmul_smul])
+      rw [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root]
+      simp [σ.toLinearMap_eq, σ'.toLinearMap_eq, Int.cast_smul_eq_zsmul])
     (fun y i ↦ by
       obtain ⟨i, rfl⟩ := σ.surjective i
-      rw [cartanMap_apply, LieAlgebra.ExtendScalars.bracket_tmul,
-        ChevalleyLieAlgebra.cartan_lie_root, P'.root_reflectionPerm, P'.reflection_apply_self]
-      simp [σ.toLinearMap_eq, σ'.toLinearMap_eq, ← TensorProduct.tmul_smul,
-        ← TensorProduct.tmul_neg])
+      rw [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root_reflectionPerm]
+      simp [σ.toLinearMap_eq, σ'.toLinearMap_eq, Int.cast_smul_eq_zsmul])
 
 @[simp]
 private theorem ratMap_cartan (y : Y) :

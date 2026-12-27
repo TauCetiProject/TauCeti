@@ -128,6 +128,8 @@ theorem finite_derivedSeries_one :
       (Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c))) :=
     isNoetherian_span_of_finite ℤ ((finite_range _).union (finite_range _))
   have := isNoetherian_of_le (derivedSeries_one_le_span c)
+  -- The underlying submodule of an ideal has the same carrier and module structure by definition.
+  -- Exposing it allows rewriting with the base change, which is described as a submodule.
   change Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule
   rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
   exact .of_surjective _ (Submodule.toBaseChange_surjective A _)
