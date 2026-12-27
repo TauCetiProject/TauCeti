@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Cover
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
-public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -303,16 +303,6 @@ theorem iff_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G} {U R S : 
   have := IsClosedImmersion.descendsAlong_surjective_inf_etale.{u}
   ha.presheaf_diagonal_iff (P := @IsClosedImmersion) hF h h' hp hq
 
-/-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
-representable diagonal, for instance an algebraic space, and let `b : h_V ⟶ G` be an étale atlas.
-Then `f : F ⟶ G` is separated exactly when its base change along `b` is. -/
-@[stacks 03KM "(1) and (5)"]
-theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
-    {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
-    IsSeparatedSpace f ↔ IsSeparatedSpace (pullback.snd f b) :=
-  have := IsClosedImmersion.descendsAlong_surjective_inf_etale.{u}
-  hb.presheaf_diagonal_iff_pullback_snd (P := @IsClosedImmersion) hF
-
 /-- **Fpqc locality on the target.** Let `F` have representable diagonal, for instance an algebraic
 space, and let `b : G' ⟶ G` be representable by fpqc covers. Then `f : F ⟶ G` is separated exactly
 when its base change along `b` is. -/
@@ -322,6 +312,15 @@ theorem iff_pullback_snd_of_isFpqcCover (hF : RepresentableDiagonal F) {f : F �
   have : RespectsIso @IsClosedImmersion.{u} := IsStableUnderBaseChange.respectsIso
   have : DescendsAlong @IsClosedImmersion.{u} @IsFpqcCover := IsFpqcCover.descendsAlong _
   relative_diagonal_iff_pullback_snd (hF.pullback_diagonal f) hb
+
+/-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
+representable diagonal, for instance an algebraic space, and let `b : h_V ⟶ G` be an étale atlas.
+Then `f : F ⟶ G` is separated exactly when its base change along `b` is. -/
+@[stacks 03KM "(1) and (5)"]
+theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
+    {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
+    IsSeparatedSpace f ↔ IsSeparatedSpace (pullback.snd f b) :=
+  iff_pullback_snd_of_isFpqcCover hF hb.presheaf_isFpqcCover
 
 /-- The case of an affine base of `iff_affine_charts`. -/
 private theorem iff_affine_charts_of_isAffine (hF : RepresentableDiagonal F) {S : Scheme.{u}}
@@ -458,16 +457,6 @@ theorem iff_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G} {U R S : 
   have := QuasiCompact.descendsAlong_surjective_inf_etale.{u}
   ha.presheaf_diagonal_iff (P := @QuasiCompact) hF h h' hp hq
 
-/-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
-representable diagonal, for instance an algebraic space, and let `b : h_V ⟶ G` be an étale atlas.
-Then `f : F ⟶ G` is quasi-separated exactly when its base change along `b` is. -/
-@[stacks 03KM "(1) and (5)"]
-theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
-    {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
-    IsQuasiSeparatedSpace f ↔ IsQuasiSeparatedSpace (pullback.snd f b) :=
-  have := QuasiCompact.descendsAlong_surjective_inf_etale.{u}
-  hb.presheaf_diagonal_iff_pullback_snd (P := @QuasiCompact) hF
-
 /-- **Fpqc locality on the target.** Let `F` have representable diagonal, for instance an algebraic
 space, and let `b : G' ⟶ G` be representable by fpqc covers. Then `f : F ⟶ G` is quasi-separated
 exactly when its base change along `b` is. -/
@@ -477,6 +466,15 @@ theorem iff_pullback_snd_of_isFpqcCover (hF : RepresentableDiagonal F) {f : F �
   have : RespectsIso @QuasiCompact.{u} := IsStableUnderBaseChange.respectsIso
   have : DescendsAlong @QuasiCompact.{u} @IsFpqcCover := IsFpqcCover.descendsAlong _
   relative_diagonal_iff_pullback_snd (hF.pullback_diagonal f) hb
+
+/-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
+representable diagonal, for instance an algebraic space, and let `b : h_V ⟶ G` be an étale atlas.
+Then `f : F ⟶ G` is quasi-separated exactly when its base change along `b` is. -/
+@[stacks 03KM "(1) and (5)"]
+theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
+    {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
+    IsQuasiSeparatedSpace f ↔ IsQuasiSeparatedSpace (pullback.snd f b) :=
+  iff_pullback_snd_of_isFpqcCover hF hb.presheaf_isFpqcCover
 
 /-- The case of an affine base of `iff_affine_charts`. -/
 private theorem iff_affine_charts_of_isAffine (hF : RepresentableDiagonal F) {S : Scheme.{u}}
