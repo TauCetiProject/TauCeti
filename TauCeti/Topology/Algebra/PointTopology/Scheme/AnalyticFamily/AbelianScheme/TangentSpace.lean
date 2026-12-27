@@ -160,7 +160,8 @@ theorem tangentSpaceEquiv_linearLift {e' : V' →+ Additive (Points (R := ℂ) B
   have he' := (isAnalyticImmersionAt_zero h').isAnalyticFamilyAt
   -- The families `e' ∘ F` and `g ∘ e` of points of `B` agree.
   have hfam : (fun v ↦ (e' v).toMul) ∘ F =
-      fun z ↦ SchemePointTopology.map g (comp_over g (Spec (.of ℂ))) (e z).toMul := funext fun z ↦ by
+      fun z ↦ SchemePointTopology.map g (comp_over g (Spec (.of ℂ))) (e z).toMul := by
+    funext z
     refine (congrArg Additive.toMul (h.apply_linearLift h' (toOverHom f) z)).trans
       (Subtype.ext ((map_val _ _ _).trans (Eq.trans ?_ (map_val g _ _).symm)))
     exact congrArg (fun q : A.toOver ⟶ B.toOver ↦ (e z).toMul.val ≫ q.left)
