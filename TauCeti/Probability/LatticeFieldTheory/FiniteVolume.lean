@@ -215,11 +215,8 @@ instance isNegInvariant_finiteVolumeGibbs [SigmaFinite ρ] [ρ.IsNegInvariant] (
     (Λ : Finset V) : (finiteVolumeGibbs J ρ Λ).IsNegInvariant := by
   constructor
   have hflip : Neg.neg ∘ (fun φ : Λ → ℝ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) =
-      (fun φ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) ∘ Neg.neg := by
-    funext φ x
-    by_cases hx : x ∈ Λ
-    · simp [Function.extend_val_apply hx]
-    · simp [Function.extend_val_apply' hx]
+      (fun φ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) ∘ Neg.neg :=
+    funext fun φ ↦ by simpa using (Function.extend_neg Subtype.val φ (0 : V → ℝ)).symm
   rw [Measure.neg_def, finiteVolumeGibbs_def, Measure.map_map measurable_neg (by fun_prop), hflip,
     ← Measure.map_map (by fun_prop) measurable_neg, Measure.map_neg_eq_self]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 public import TauCeti.Probability.LatticeFieldTheory.Box
 import TauCeti.Algebra.Order.Interval.Finset.Group
+import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.SignedPerm
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Dirac
 
@@ -179,17 +180,13 @@ Then `T_{f ∘ g}(ω) = T_f(ω ∘ g⁻¹)`, where `(g⁻¹ x)_i = ε_{σ⁻¹ i
 theorem rescaledField_comp_signedPerm (σ : Equiv.Perm (Fin d)) (ε : Fin d → ℤˣ) :
     rescaledField L R s (fun y ↦ f (WithLp.toLp 2 fun i ↦ ((ε i : ℤ) : ℝ) * y (σ i))) ω =
       rescaledField L R s f fun x ↦ ω fun i ↦ ε (σ.symm i) * x (σ.symm i) := by
-  let e : Equiv.Perm (Fin d → ℤ) :=
-    { toFun := fun x i ↦ ε i * x (σ i)
-      invFun := fun x i ↦ ε (σ.symm i) * x (σ.symm i)
-      left_inv := fun x ↦ by ext i; simp [← mul_assoc, ← Units.val_mul]
-      right_inv := fun x ↦ by ext i; simp [← mul_assoc, ← Units.val_mul] }
-  refine rescaledField_comp L R s f ω e (fun x ↦ ?_) fun x _ ↦ ?_
-  · simp only [mem_Icc_neg_iff_forall_abs_le, Pi.natCast_apply, e, Equiv.coe_fn_mk, abs_mul,
-      Int.abs_eq_natAbs (ε _ : ℤ), Int.units_natAbs, Nat.cast_one, one_mul]
-    exact σ.forall_congr_right (q := fun i ↦ |x i| ≤ R)
+  have h := rescaledField_comp L R s f ω (monomialEquiv ε σ).symm.toEquiv
+    (G := fun y ↦ WithLp.toLp 2 fun i ↦ ((ε i : ℤ) : ℝ) * y (σ i)) (fun x ↦ ?_) fun x _ ↦ ?_
+  · refine h.trans (congrArg _ (funext fun x ↦ congrArg ω (funext fun i ↦ ?_)))
+    exact monomialEquiv_apply ε σ x i
+  · rw [LinearEquiv.coe_toEquiv, monomialEquiv_symm, monomialEquiv_mem_Icc_neg_natCast_iff]
   · ext i
-    simp [e, mul_left_comm]
+    simp [mul_left_comm]
 
 /-! ### Second moments -/
 

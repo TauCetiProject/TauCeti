@@ -37,7 +37,7 @@ theorem field_eq_zero_of_dirac (S : ReachabilityScheme d {Measure.dirac 0}) (n k
   rw [ReachabilityScheme.field, h, rescaledField_zero_normalization]
 
 /-- A scheme with trivial spins, at the scales `n + 1` and in the boxes of radius `n + 1 + k`. -/
-noncomputable def diracZero (d : ℕ) : ReachabilityScheme d {Measure.dirac 0} :=
+private noncomputable def diracZero (d : ℕ) : ReachabilityScheme d {Measure.dirac 0} :=
   .ofIsAdmissible (fun _ ↦ .dirac 0) 0 (fun n ↦ n + 1) (fun n k ↦ n + 1 + k) (fun _ ↦ rfl)
     (fun _ ↦ inferInstance) (fun _ ↦ isAdmissible_dirac 0) (fun _ ↦ le_rfl) (fun n ↦ by simp)
     (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds) (fun n k ↦ by push_cast; simp)

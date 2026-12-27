@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LatticeFieldTheory.Reachability.Basic
 
 import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.SignedPerm
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Process.FiniteDimensionalLaws
 
@@ -128,33 +129,22 @@ theorem fieldLaw_comp_linearIsometryEquiv (n k : ℕ)
     S.fieldLaw n k (fun i ↦ (f i).comp g.toHomeomorph.toCocompactMap) = S.fieldLaw n k f := by
   obtain ⟨σ, ε, hσ⟩ := g.toLinearIsometry.exists_perm_units_of_forall_latticePoint hg
   -- The signed permutation of the sites by which the isometry acts on configurations.
-  let e : Equiv.Perm (Fin d → ℤ) :=
-    { toFun := fun x i ↦ ε (σ.symm i) * x (σ.symm i)
-      invFun := fun x i ↦ ε i * x (σ i)
-      left_inv := fun x ↦ by ext i; simp [← mul_assoc, ← Units.val_mul]
-      right_inv := fun x ↦ by ext i; simp [← mul_assoc, ← Units.val_mul] }
-  have habs (z : Fin d → ℤ) (i : Fin d) : |(ε (σ.symm i) : ℤ) * z (σ.symm i)| =
-      |z (σ.symm i)| := by
-    rw [abs_mul, Int.abs_eq_natAbs (ε _ : ℤ), Int.units_natAbs, Nat.cast_one, one_mul]
-  have hbox (x : Fin d → ℤ) : e x ∈ Finset.Icc (-(S.R n k : Fin d → ℤ)) (S.R n k) ↔
-      x ∈ Finset.Icc (-(S.R n k : Fin d → ℤ)) (S.R n k) := by
-    simp only [Finset.mem_Icc_neg_iff_forall_abs_le, Pi.natCast_apply, e, Equiv.coe_fn_mk, habs]
-    exact σ.symm.forall_congr_right (q := fun i ↦ |x i| ≤ S.R n k)
-  have hadj (x y : Fin d → ℤ) : (latticeGraph d).Adj (e x) (e y) ↔ (latticeGraph d).Adj x y := by
-    simp only [latticeGraph_adj, e, Equiv.coe_fn_mk, ← mul_sub]
-    simp only [habs fun j ↦ x j - y j]
-    rw [Equiv.sum_comp σ.symm fun i ↦ |x i - y i|]
+  let e : Equiv.Perm (Fin d → ℤ) := (monomialEquiv ε σ).toEquiv
+  have he (x : Fin d → ℤ) : e x = fun i ↦ ε (σ.symm i) * x (σ.symm i) :=
+    funext (monomialEquiv_apply ε σ x)
   have hfield (i : ι) (ω : (Fin d → ℤ) → ℝ) :
       S.field n k ((f i).comp g.toHomeomorph.toCocompactMap) ω = S.field n k (f i) (ω ∘ e) := by
     have hcomp : ⇑((f i).comp g.toHomeomorph.toCocompactMap) =
         fun y ↦ f i (WithLp.toLp 2 fun j ↦ ((ε j : ℤ) : ℝ) * y (σ j)) :=
       funext fun y ↦ congrArg (f i) (by ext j; exact hσ y j)
-    rw [hcomp]
-    exact rescaledField_comp_signedPerm _ _ _ (f i) ω σ ε
+    simp only [ReachabilityScheme.field, hcomp, rescaledField_comp_signedPerm, Function.comp_def,
+      he]
   refine ProbabilityMeasure.toMeasure_injective ?_
   have hmp : MeasurePreserving (fun ω : (Fin d → ℤ) → ℝ ↦ ω ∘ e) (S.gibbs n k) (S.gibbs n k) :=
     measurePreserving_comp_perm_finiteVolumeGibbs e (fun x _ y _ _ ↦ by
-      simp only [Pi.smul_apply, nearestNeighborCoupling_mk, hadj]) hbox
+      simp only [Pi.smul_apply, nearestNeighborCoupling_mk]
+      simp only [e, LinearEquiv.coe_toEquiv, latticeGraph_adj_monomialEquiv_iff])
+      (monomialEquiv_mem_Icc_neg_natCast_iff ε σ (S.R n k))
   rw [toMeasure_fieldLaw, toMeasure_fieldLaw]
   conv_rhs => rw [← hmp.map_eq, Measure.map_map (S.measurable_field_pi n k f) hmp.measurable]
   congr 1
@@ -191,9 +181,7 @@ theorem integral_prod_pow_eq_zero (h : S.HasLimitField T P) (hρ : ∀ n, (S.ρ 
       (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (f i))).map_eq
   rw [← integral_map (φ := fun ω i ↦ T (f i) ω) (f := fun v ↦ ∏ i, v i ^ A i) (by fun_prop)
     (by fun_prop : Measurable fun v : ι → ℝ ↦ ∏ i, v i ^ A i).aestronglyMeasurable]
-  refine integral_eq_zero_of_odd (ae_of_all _ fun v ↦ ?_)
-  simp_rw [Pi.neg_apply, neg_pow (v _), Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
-    hA.neg_one_pow, neg_one_mul]
+  exact integral_prod_pow_eq_zero_of_odd hA
 
 /-- Limit fields are invariant in law under the linear isometries of `ℝ^d` that map `ℤ^d` into
 itself, acting on the test functions. -/
