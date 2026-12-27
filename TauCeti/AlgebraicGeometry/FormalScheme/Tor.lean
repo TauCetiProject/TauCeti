@@ -25,7 +25,7 @@ support passes to subquotients, and `Tor_n(F, G)` is a subquotient of such a ten
 The long exact sequences in each variable, the symmetry and the vanishing for flat modules hold in
 every category with a derived tensor product, and are found in
 `TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Basic`. The vanishing for finite locally free
-modules is `SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`.
+modules is in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor`.
 
 ## Main declarations
 

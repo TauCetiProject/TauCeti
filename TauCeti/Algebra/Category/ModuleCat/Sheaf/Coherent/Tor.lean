@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Restrict
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.DerivedTensor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Restrict
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero
 
 /-!
@@ -25,11 +24,6 @@ In general the question is local, and `Tor` commutes with restriction to open su
 may be assumed to be a short exact sequence `0 → K → Rᴵ → F → 0` with `I` finite. Here `K` is
 coherent because `R` is, and `Tor_{n+1}(F, G)` is the kernel of `Tor_n(K, G) → Tor_n(Rᴵ, G)`, a
 morphism of coherent modules by the induction hypothesis.
-
-On every small site with pullbacks, `Tor_n(F, G)` vanishes for `n > 0` if `F` or `G` is finite
-locally free
-(`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`,
-`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right`).
 
 ## References
 
@@ -47,8 +41,6 @@ open CategoryTheory Limits TopologicalSpace
 namespace TauCeti.SheafOfModules
 
 open _root_.SheafOfModules
-
-section RingedSpace
 
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
 
@@ -94,6 +86,9 @@ instance _root_.SheafOfModules.isFinitePresentation_derivedTor [R.IsCoherentRing
     [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
     (F G : SheafOfModules.{u} (ringCatSheaf R)) [F.IsFinitePresentation] [G.IsFinitePresentation]
     (n : ℕ) : (((derivedTor _ n).obj F).obj G).IsFinitePresentation := by
+  -- `torCoherent_succ` applies the induction hypothesis to the standard derived category of modules
+  -- on an open subspace, whose morphisms lie in `Type (u + 1)`. So the induction runs in that
+  -- universe, and one more step gives the result for the given derived category in universe `w`.
   have h (n : ℕ) : TorCoherent.{u, u + 1} n := by
     induction n with
     | zero => exact torCoherent_zero
@@ -101,35 +96,5 @@ instance _root_.SheafOfModules.isFinitePresentation_derivedTor [R.IsCoherentRing
   cases n with
   | zero => exact torCoherent_zero X R F G
   | succ n => exact torCoherent_succ n (h n) X R F G
-
-end RingedSpace
-
-section FiniteLocallyFree
-
-variable {C : Type u} [SmallCategory C] [HasPullbacks C] {J : GrothendieckTopology C}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  [∀ X, (J.over X).HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [∀ X, HasSheafify (J.over X) AddCommGrpCat.{u}]
-  [∀ X, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
-  {R : Sheaf J CommRingCat.{u}} [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
-
-/-- `Tor_{n+1}(F, G)` vanishes if `F` is finite locally free. -/
-lemma _root_.SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left
-    {F : SheafOfModules.{u} (ringCatSheaf R)} (hF : isFiniteLocallyFree (ringCatSheaf R) F)
-    (G : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ) :
-    IsZero (((derivedTor _ (n + 1)).obj F).obj G) :=
-  have := preservesLimits_tensorLeft_of_isFiniteLocallyFree F hF
-  isZero_derivedTor_succ_of_flat_left F G n
-
-/-- `Tor_{n+1}(F, G)` vanishes if `G` is finite locally free. -/
-lemma _root_.SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right
-    (F : SheafOfModules.{u} (ringCatSheaf R)) {G : SheafOfModules.{u} (ringCatSheaf R)}
-    (hG : isFiniteLocallyFree (ringCatSheaf R) G) (n : ℕ) :
-    IsZero (((derivedTor _ (n + 1)).obj F).obj G) :=
-  have := preservesLimits_tensorLeft_of_isFiniteLocallyFree G hG
-  isZero_derivedTor_succ_of_flat_right F G n
-
-end FiniteLocallyFree
 
 end TauCeti.SheafOfModules

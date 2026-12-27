@@ -28,6 +28,8 @@ open subspaces, which are again ringed spaces, rather than on slice sites.
 * `TauCeti.SheafOfModules.restrictFunctor`: restriction of sheaves of modules.
 * `TauCeti.SheafOfModules.restrictFunctorIsoPullback`: restriction is the pullback along
   `TauCeti.SheafOfModules.toRestrict`.
+* `TauCeti.SheafOfModules.overEquiv`, `TauCeti.SheafOfModules.overFunctorEquiv`: modules on the
+  slice site of an open `U` are modules on the open subspace `U`, compatibly with restriction.
 * `SheafOfModules.isFinitePresentation_of_restrictFunctor`: finite presentation is local.
 * `SheafOfModules.exists_epi_free_restrictFunctor`: a module of finite type is locally a quotient of
   a finite free module.
@@ -136,6 +138,52 @@ instance preservesFiniteLimits_pullback_toRestrict :
     PreservesFiniteLimits (pullback (toRestrict R hj)) :=
   preservesFiniteLimits_of_natIso (restrictFunctorIsoPullback R hj)
 
+-- The body is exposed because the statements of the lemmas on sections below only typecheck when
+-- the values of `overEquiv` on objects unfold.
+/-- Sheaves of modules on the slice site of an open `U` are equivalent to sheaves of modules on the
+open subspace `U`, over the restriction of `R`. This is Mathlib's
+`TopologicalSpace.Opens.sheafOfModulesEquivOver`. Its sheaf of rings `U.sheafRestrict.obj R` is by
+definition the restriction of `R` along the inclusion of `U`: both have the sections `R(j(V))`. -/
+@[expose] def overEquiv (U : Opens X) : SheafOfModules.{u} ((ringCatSheaf R).over U) ≌
+    SheafOfModules.{u} (ringCatSheaf ((U.isOpenEmbedding.sheafPullback CommRingCat).obj R)) :=
+  U.sheafOfModulesEquivOver (ringCatSheaf R)
+
+/-- The equivalence `overEquiv` sends the structure sheaf to the structure sheaf. -/
+def overEquivUnit (U : Opens X) : (overEquiv R U).functor.obj (unit _) ≅ unit _ :=
+  U.sheafOfModulesEquivOverUnit (ringCatSheaf R)
+
+@[simp]
+lemma overEquivUnit_hom_val_app (U : Opens X) (V : (Opens U)ᵒᵖ)
+    (r : ((overEquiv R U).functor.obj (unit _)).val.obj V) :
+    (overEquivUnit R U).hom.val.app V r = r :=
+  (rfl)
+
+@[simp]
+lemma overEquivUnit_inv_val_app (U : Opens X) (V : (Opens U)ᵒᵖ)
+    (r : (unit (ringCatSheaf ((U.isOpenEmbedding.sheafPullback CommRingCat).obj R))).val.obj V) :
+    (overEquivUnit R U).inv.val.app V r = r :=
+  (rfl)
+
+/-- Up to the equivalence `overEquiv`, restriction to the slice site of `U` is restriction to the
+open subspace `U`. -/
+def overFunctorEquiv (U : Opens X) :
+    overFunctor (ringCatSheaf R) U ⋙ (overEquiv R U).functor ≅
+      restrictFunctor R U.isOpenEmbedding :=
+  -- both functors are by definition the pushforward along `V ↦ j(V)`
+  Iso.refl _
+
+@[simp]
+lemma overFunctorEquiv_hom_app_val_app (U : Opens X) (M : SheafOfModules.{u} (ringCatSheaf R))
+    (V : (Opens U)ᵒᵖ) (m : ((overEquiv R U).functor.obj (M.over U)).val.obj V) :
+    ((overFunctorEquiv R U).hom.app M).val.app V m = m :=
+  (rfl)
+
+@[simp]
+lemma overFunctorEquiv_inv_app_val_app (U : Opens X) (M : SheafOfModules.{u} (ringCatSheaf R))
+    (V : (Opens U)ᵒᵖ) (m : ((restrictFunctor R U.isOpenEmbedding).obj M).val.obj V) :
+    ((overFunctorEquiv R U).inv.app M).val.app V m = m :=
+  (rfl)
+
 /-- The restriction of a module of finite presentation is of finite presentation. -/
 instance isFinitePresentation_restrictFunctor_obj (M : SheafOfModules.{u} (ringCatSheaf R))
     [M.IsFinitePresentation] : ((restrictFunctor R hj).obj M).IsFinitePresentation := by
@@ -160,15 +208,16 @@ lemma isFinitePresentation_over_of_restrictFunctor (U : Opens X)
   have : G.PreservesOneHypercovers ((Opens.grothendieckTopology X).over U)
       (Opens.grothendieckTopology U) :=
     Functor.PreservesOneHypercovers.of_coverPreserving (.of_isContinuous G _ _)
-  have := isFinitePresentation_pushforward_of_isLeftAdjoint G
-    (U.sheafRestrictSheafEquivOver.app (ringCatSheaf R)).inv
-    (U.sheafOfModulesEquivOverInverseUnit (ringCatSheaf R)) (hφ := Iso.isIso_inv _)
-    (M := (restrictFunctor R U.isOpenEmbedding).obj M) (hM := hM)
-  let E := U.sheafOfModulesEquivOver (ringCatSheaf R)
-  -- both sides are the pushforward of `M` along `V ↦ j(V)`, with the same sections and actions
-  let e : E.functor.obj (M.over U) ≅ (restrictFunctor R U.isOpenEmbedding).obj M := Iso.refl _
+  -- the inverse of `overEquiv` is by definition the pushforward along `G`
+  have : ((overEquiv R U).inverse.obj
+      ((restrictFunctor R U.isOpenEmbedding).obj M)).IsFinitePresentation :=
+    isFinitePresentation_pushforward_of_isLeftAdjoint G
+      (U.sheafRestrictSheafEquivOver.app (ringCatSheaf R)).inv
+      (U.sheafOfModulesEquivOverInverseUnit (ringCatSheaf R)) (hφ := Iso.isIso_inv _)
+      (M := (restrictFunctor R U.isOpenEmbedding).obj M) (hM := hM)
   exact (isFinitePresentation ((ringCatSheaf R).over U)).prop_of_iso
-    (E.inverse.mapIso e.symm ≪≫ (E.unitIso.app (M.over U)).symm) this
+    ((overEquiv R U).inverse.mapIso ((overFunctorEquiv R U).app M).symm ≪≫
+      ((overEquiv R U).unitIso.app (M.over U)).symm) this
 
 variable {R} in
 /-- A module is of finite presentation if every point has an open neighbourhood `U` such that the
@@ -192,13 +241,10 @@ theorem _root_.SheafOfModules.exists_epi_free_restrictFunctor
       (p : free I ⟶ (restrictFunctor R U.isOpenEmbedding).obj M), Epi p := by
   obtain ⟨q, hq⟩ := IsFiniteType.exists_localGeneratorsData M
   obtain ⟨i, hi⟩ := ((Opens.coversTop_iff _ q.X).1 q.coversTop).exists_mem x
-  let F := (q.X i).sheafOfModulesEquivOver (ringCatSheaf R)
-  let σ := (q.generators i).map F.functor
-    ((q.X i).sheafOfModulesEquivOverUnit (ringCatSheaf R)).symm
+  let σ := (q.generators i).map (overEquiv R (q.X i)).functor (overEquivUnit R (q.X i)).symm
   have := hq.isFiniteType i
-  have : Finite σ.I := inferInstance
-  -- `F.functor.obj (M.over (q.X i))` and `(restrictFunctor R _).obj M` are by definition both the
-  -- pushforward of `M` along `V ↦ j(V)`, with the same sections and actions
-  exact ⟨q.X i, hi, σ.I, this, σ.π, σ.epi⟩
+  have := σ.epi
+  exact ⟨q.X i, hi, σ.I, inferInstance,
+    σ.π ≫ ((overFunctorEquiv R (q.X i)).app M).hom, epi_comp _ _⟩
 
 end TauCeti.SheafOfModules
