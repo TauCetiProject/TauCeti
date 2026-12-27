@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.SecondMoment.Filling
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
 # The finite residue group of filling data
@@ -35,7 +35,6 @@ places above each `pᵢ`, the group `S.ResidueGL` is finite of exact order
 
 ## Main results
 
-* `TauCeti.SecondMoment.Filling.finite_residueGL`: `S.ResidueGL` is finite.
 * `TauCeti.SecondMoment.Filling.natCard_residueGL_eq_prod`: the exact order of `S.ResidueGL` in
   terms of `p₀`, `p₁`, `r = 2ϱ + k + 1`, and `f`.
 * `TauCeti.SecondMoment.Filling.natCard_residueGL_le`: `#ResidueGL ≤ (M ^ (r ^ 2)) ^ f`.
@@ -69,14 +68,6 @@ abbrev ResidueGL : Type _ :=
   ∀ (i : Fin 2) (w : S.chosen i),
     GL (BesselIndex ϱ κ) (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
 
-/-- The finite residue group `S.ResidueGL` is finite. -/
-instance finite_residueGL : Finite S.ResidueGL := by
-  have (i : Fin 2) (w : S.chosen i) :
-      Finite (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) := by
-    have : Finite (𝓞 E ⧸ w.val.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
-    exact w.val.finite_residueField_adicCompletionIntegers
-  infer_instance
-
 /-- **Exact order of `S.ResidueGL`.** Each chosen place `w ∈ S.chosen i` has residue field of order
 `pᵢ`, and there are `f` chosen places above each `pᵢ`, so `#ResidueGL` is the product over
 `i : Fin 2` of `(#GL_r(𝔽_{pᵢ})) ^ f` where `r = 2ϱ + #κ + 1`. -/
@@ -93,20 +84,11 @@ theorem natCard_residueGL_eq_prod :
         (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) =
         ∏ j : Fin (2 * ϱ + Fintype.card κ + 1),
           (S.p i ^ (2 * ϱ + Fintype.card κ + 1) - S.p i ^ (j : ℕ)) := by
-    have : Finite (𝓞 E ⧸ w.val.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
-    have : Finite (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) :=
-      w.val.finite_residueField_adicCompletionIntegers
     let : Fintype (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) :=
       Fintype.ofFinite _
     let e : BesselIndex ϱ κ ≃ Fin (2 * ϱ + Fintype.card κ + 1) :=
       Fintype.equivFinOfCardEq (by simp [BesselIndex, SplitIndex]; omega)
-    have hcongr : GL (BesselIndex ϱ κ)
-        (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) ≃
-        GL (Fin (2 * ϱ + Fintype.card κ + 1))
-          (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) :=
-      (Units.mapEquiv (Matrix.reindexRingEquiv
-        (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) e).toMulEquiv).toEquiv
-    rw [Nat.card_congr hcongr, Matrix.card_GL_field]
+    rw [Nat.card_congr (Matrix.GeneralLinearGroup.reindex _ e).toEquiv, Matrix.card_GL_field]
     have hq : Fintype.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) = S.p i := by
       rw [← Nat.card_eq_fintype_card,
         w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm,
@@ -119,20 +101,26 @@ where `M = p₀ p₁`, `r = 2ϱ + #κ + 1`, and `f` is the number of infinite pl
 theorem natCard_residueGL_le :
     Nat.card S.ResidueGL ≤
       (S.M ^ (2 * ϱ + Fintype.card κ + 1) ^ 2) ^ Fintype.card (InfinitePlace E) := by
-  rw [S.natCard_residueGL_eq_prod]
-  set r : ℕ := 2 * ϱ + Fintype.card κ + 1
-  have hfactor (i : Fin 2) :
-      (∏ j : Fin r, (S.p i ^ r - S.p i ^ (j : ℕ))) ≤ S.p i ^ (r ^ 2) := by
-    calc ∏ j : Fin r, (S.p i ^ r - S.p i ^ (j : ℕ))
-        ≤ ∏ _j : Fin r, S.p i ^ r := Finset.prod_le_prod fun _ _ ↦ Nat.sub_le _ _
-      _ = (S.p i ^ r) ^ r := by simp
-      _ = S.p i ^ (r ^ 2) := by rw [← pow_mul, sq]
-  calc ∏ i : Fin 2, (∏ j : Fin r, (S.p i ^ r - S.p i ^ (j : ℕ))) ^
-          Fintype.card (InfinitePlace E)
-      ≤ ∏ i : Fin 2, (S.p i ^ (r ^ 2)) ^ Fintype.card (InfinitePlace E) :=
-        Finset.prod_le_prod fun i _ ↦ Nat.pow_le_pow_left (hfactor i) _
-    _ = (S.M ^ (r ^ 2)) ^ Fintype.card (InfinitePlace E) := by
-        simp [Fin.prod_univ_two, Filling.M, mul_pow]
+  rw [Nat.card_pi]
+  have hcard : Nat.card (BesselIndex ϱ κ) = 2 * ϱ + Fintype.card κ + 1 := by
+    simp [BesselIndex, SplitIndex]; omega
+  calc ∏ i : Fin 2, Nat.card (∀ w : S.chosen i,
+          GL (BesselIndex ϱ κ) (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)))
+      ≤ ∏ i : Fin 2, (∏ w : S.chosen i,
+          Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) ^
+            (Nat.card (BesselIndex ϱ κ) ^ 2) :=
+        Finset.prod_le_prod fun i _ ↦ TauCeti.natCard_pi_GL_le _
+    _ = ∏ i : Fin 2, (S.p i ^ Fintype.card (InfinitePlace E)) ^
+          ((2 * ϱ + Fintype.card κ + 1) ^ 2) := by
+        refine Finset.prod_congr rfl fun i _ ↦ ?_
+        have hw (w : S.chosen i) :
+            Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) = S.p i := by
+          rw [w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm,
+            S.absNorm_of_mem_chosen w.prop]
+        simp only [hw, hcard, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
+          S.card_chosen i]
+    _ = (S.M ^ (2 * ϱ + Fintype.card κ + 1) ^ 2) ^ Fintype.card (InfinitePlace E) := by
+        simp [Fin.prod_univ_two, Filling.M, mul_pow, pow_right_comm]
 
 /-- **Size bound for `#ResidueGL`.** Under the size conditions of `Filling`,
 `#ResidueGL · b ^ 40 ≤ b ^ (2 k³ f)`, where `k = #κ` and `f` is the number of infinite places
