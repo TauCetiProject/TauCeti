@@ -24,8 +24,8 @@ former and move the latter, so the lengths for `M_J` and for `P` differ.
 
 * `RootPairing.Base.alcoveShift_leviBase`: the shifts of the fundamental alcoves agree along the
   roots of `M_J`.
-* `RootPairing.Base.sub_sum_mem_corootSpan_leviPairing`: the translation part of a twisted norm in
-  `N ⋊ W_J`, modulo the coroot lattice of `M_J`.
+* `RootPairing.Base.twistedNorm_leviInclusion_apply_zero_sub_sum_mem_corootSpan`: the translation
+  part of a twisted norm in `N ⋊ W_J`, modulo the coroot lattice of `M_J`.
 
 ## References
 
@@ -55,25 +55,22 @@ theorem alcoveShift_leviBase [Finite ι] (f : (b.leviPairing J).extendedAffineWe
 
 /-- **The translation part of a twisted norm in a Levi subgroup.** Let `σ` be conjugation by `δ`,
 which permutes the roots of the Levi subgroup of `J`. Let `f` be an element of the Iwahori–Weyl
-group of this Levi subgroup, and let `n` be an admissible exponent for `f`, that is, `n ≠ 0` and
-`σⁿ f = f`, and the `n`-th twisted norm of `f` is the translation by some `x`. Then `x` is the sum
-of the translates `δⁱ (f 0)` for `i < n`, modulo the coroot lattice of the Levi subgroup. -/
-theorem sub_sum_mem_corootSpan_leviPairing {δ : P.Aut}
-    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {n : ℕ} {x : N}
+group of this Levi subgroup. The translation part of the `n`-th twisted norm `f · σ f ⋯ σ^(n-1) f`
+is the sum of the translates `δⁱ (f 0)` for `i < n`, modulo the coroot lattice of the Levi
+subgroup. -/
+theorem twistedNorm_leviInclusion_apply_zero_sub_sum_mem_corootSpan {δ : P.Aut}
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
     (hJ : ∀ i, δ.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J)
-    {f : (b.leviPairing J).extendedAffineWeylGroup}
-    (hf : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (b.leviInclusion J f) n x) :
-    x - ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (f.val 0) ∈
+    (f : (b.leviPairing J).extendedAffineWeylGroup) (n : ℕ) :
+    (σ.twistedNorm n (b.leviInclusion J f)).val 0 -
+      ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (f.val 0) ∈
       (b.leviPairing J).corootSpan ℤ := by
   let τ := ((b.leviPairing J).conjExtendedAffineWeylGroup (leviAut hJ)).toMonoidHom
   have hτ (u) : τ u = (b.leviPairing J).conjExtendedAffineWeylGroup (leviAut hJ) u := rfl
-  have h := twistedNorm_apply_zero_sub_sum_mem_corootSpan hτ f n
-  have h0 : (τ.twistedNorm n f).val 0 = x := by
-    rw [← coe_leviInclusion, map_twistedNorm (b.leviInclusion J) (τ' := σ) fun u ↦ by
-      rw [hτ, hσ, leviInclusion_conjExtendedAffineWeylGroup],
-      twistedNorm_eq_cocharacterTranslation hf]
-    simp
-  rwa [h0, coweightEquiv_leviAut] at h
+  have h := twistedNorm_apply_zero_sub_sum_mem_corootSpan (δ := leviAut hJ) (σ := τ)
+    (fun u ↦ by rw [hτ, conjExtendedAffineWeylGroup_apply_zero, sub_self]; exact zero_mem _) f n
+  rwa [← coe_leviInclusion, map_twistedNorm (b.leviInclusion J) (τ' := σ) fun u ↦ by
+    rw [hτ, hσ, leviInclusion_conjExtendedAffineWeylGroup], coweightEquiv_leviAut] at h
 
 end RootPairing.Base

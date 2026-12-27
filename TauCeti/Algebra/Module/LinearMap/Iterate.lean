@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -127,10 +128,7 @@ theorem Module.End.sum_range_mul_pow_apply_mem {R V : Type*} [Semiring R] [AddCo
     [Module R V] {f : Module.End R V} {p : Submodule R V} (hf : ∀ y ∈ p, f y ∈ p) {n : ℕ} {x : V}
     (h : ∑ i ∈ Finset.range n, (f ^ i) x ∈ p) (m : ℕ) :
     ∑ i ∈ Finset.range (n * m), (f ^ i) x ∈ p := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [mul_add_one, Finset.sum_range_add]
-    refine add_mem ih ?_
-    simp_rw [pow_add, mul_apply_eq_comp, ← map_sum]
-    exact Module.End.pow_apply_mem_of_forall_mem _ hf _ h
+  rw [Finset.sum_range_mul_eq_sum_sum]
+  refine sum_mem fun j _ ↦ ?_
+  simp_rw [pow_add, mul_apply_eq_comp, ← map_sum]
+  exact Module.End.pow_apply_mem_of_forall_mem _ hf _ h

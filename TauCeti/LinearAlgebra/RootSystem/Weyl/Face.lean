@@ -165,8 +165,8 @@ theorem indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq [PartialOrder R]
     δ.indexEquiv i ∈ leviRoots P b {j | P.root' j y = 0} ↔
       i ∈ leviRoots P b {j | P.root' j y = 0} := by
   rw [← root'_eq_zero_iff_mem_leviRoots hy, ← root'_eq_zero_iff_mem_leviRoots hy]
-  have h := Equiv.root'_coweightEquiv_symm_apply δ (δ.indexEquiv i) y
-  rw [hδy, _root_.Equiv.symm_apply_apply] at h
+  have h := δ.root'_coweightEquiv i y
+  rw [hδy] at h
   rw [h]
 
 /-- **The walls through a dominant weight determine the roots vanishing there.** For dominant `x`

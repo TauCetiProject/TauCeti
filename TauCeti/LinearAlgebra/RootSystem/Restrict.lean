@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -42,9 +41,7 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 /-- The **restriction of a root pairing** to the roots with a property `p` which the reflections in
 these roots preserve: the root pairing on the same weight and coweight spaces, with the same
-pairing, whose roots are the roots with `p` and whose coroots are their coroots. The definition is
-exposed, so that the roots and coroots of its instances reduce to those of `P`. -/
-@[expose]
+pairing, whose roots are the roots with `p` and whose coroots are their coroots. -/
 def restrictIdx : RootPairing {i // p i} R M N where
   toLinearMap := P.toLinearMap
   root := (Embedding.subtype _).trans P.root

@@ -212,10 +212,10 @@ theorem Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq [Finite ι] {b : P.Base
   -- The span of the simple coroots in the orbits of `δ` which meet `J` is stable.
   set QJ := Submodule.span ℤ
     ((fun j : b.support ↦ P.coroot j) '' {i | ∃ j ∈ J, g.SameCycle j i}) with hQJ
-  have hTQJ : ∀ u ∈ QJ, T u ∈ QJ := fun u hu ↦ by
-    refine (Submodule.span_le (p := QJ.comap T)).mpr ?_ hu
-    rintro _ ⟨i, ⟨j, hj, hji⟩, rfl⟩
-    exact Submodule.subset_span ⟨g i, ⟨j, hj, hji.apply_right⟩, (hTcoroot i).symm⟩
+  have hsc : Function.Semiconj (fun j : b.support ↦ P.coroot j) g T := fun j ↦ (hTcoroot j).symm
+  have hg : Set.MapsTo g {i | ∃ j ∈ J, g.SameCycle j i} {i | ∃ j ∈ J, g.SameCycle j i} :=
+    fun _ ⟨j, hj, hji⟩ ↦ ⟨j, hj, hji.apply_right⟩
+  have hTQJ : ∀ u ∈ QJ, T u ∈ QJ := (hsc.mapsTo_image hg).submoduleSpan
   have hcoe : P.coroot '' (Subtype.val '' J) = (fun j : b.support ↦ P.coroot j) '' J :=
     Set.image_image ..
   rw [hcoe] at hxy ⊢

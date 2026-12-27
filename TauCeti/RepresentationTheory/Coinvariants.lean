@@ -647,13 +647,11 @@ private theorem exists_sub_mem_span_image_of_forall_mem_iff {k V X : Type*}
     (hq : q ∈ Submodule.span k (Set.range v))
     (h : ∑ i ∈ Finset.range n, (T ^ i) q ∈ Submodule.span k (v '' s)) :
     ∃ z ∈ Submodule.span k (Set.range v), q - (T z - z) ∈ Submodule.span k (v '' s) := by
+  have hsc : Function.Semiconj v g T := fun x ↦ (hT x).symm
   have hstable {t : Set X} (ht : ∀ x, g x ∈ t ↔ x ∈ t) (i : ℕ) {y : V}
-      (hy : y ∈ Submodule.span k (v '' t)) : (T ^ i) y ∈ Submodule.span k (v '' t) := by
-    refine Module.End.pow_apply_mem_of_forall_mem (p := Submodule.span k (v '' t)) i
-      (fun y hy ↦ ?_) y hy
-    refine (Submodule.span_le (p := (Submodule.span k (v '' t)).comap T)).mpr ?_ hy
-    rintro _ ⟨x, hx, rfl⟩
-    exact Submodule.subset_span ⟨g x, (ht x).mpr hx, (hT x).symm⟩
+      (hy : y ∈ Submodule.span k (v '' t)) : (T ^ i) y ∈ Submodule.span k (v '' t) :=
+    Module.End.pow_apply_mem_of_forall_mem i
+      (hsc.mapsTo_image fun x hx ↦ (ht x).mpr hx).submoduleSpan y hy
   -- Split off the part `q₂` of `q` outside `s`. The sum of its translates vanishes.
   rw [← Set.image_univ, ← Set.union_compl_self s, Set.image_union, Submodule.span_union] at hq
   obtain ⟨q₁, hq₁, q₂, hq₂, rfl⟩ := Submodule.mem_sup.mp hq
@@ -668,25 +666,21 @@ private theorem exists_sub_mem_span_image_of_forall_mem_iff {k V X : Type*}
     simpa [Φ] using hv.finsuppLinearCombination_injective.comp (coeffLinearEquiv k).injective
   have hΦT (i : ℕ) (w : k[X]) : Φ (ofMulAction k (Equiv.Perm X) X (g ^ i) w) = (T ^ i) (Φ w) := by
     have hTv (x : X) : (T ^ i) (v x) = v ((g ^ i) x) := by
-      induction i with
-      | zero => simp
-      | succ i ih => rw [pow_succ', mul_apply_eq_comp, ih, hT, pow_succ', Equiv.Perm.mul_apply]
+      rw [pow_apply_eq_iterate, ← Equiv.Perm.iterate_eq_pow]
+      exact (hsc.iterate_right i x).symm
     refine LinearMap.congr_fun (f := Φ ∘ₗ ofMulAction k _ X (g ^ i)) (g := (T ^ i) ∘ₗ Φ) ?_ w
     ext x
     simp [-map_pow, Φ, hTv]
-  have hrange (w : k[X]) : Φ w ∈ Submodule.span k (Set.range v) := by
-    rw [← Finsupp.range_linearCombination]
-    exact ⟨_, rfl⟩
-  obtain ⟨l, hl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
-    (Submodule.span_mono (Set.image_subset_range v _) hq₂)
-  set w := (coeffLinearEquiv k).symm l
-  have hw : Φ w = q₂ := by simpa [Φ, w, Finsupp.linearCombination_apply] using hl
+  have hrange : LinearMap.range Φ = Submodule.span k (Set.range v) := by
+    rw [LinearEquiv.range_comp, Finsupp.range_linearCombination]
+  obtain ⟨w, hw⟩ : q₂ ∈ LinearMap.range Φ :=
+    hrange ▸ Submodule.span_mono (Set.image_subset_range v _) hq₂
   obtain ⟨u, hu⟩ := mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero g hn (v := w) <| hΦ <| by
     simp only [map_sum, hΦT, hw, hsum, map_zero]
   have hTu : T (Φ u) - Φ u = q₂ := by
     rw [← hw, ← hu, LinearMap.sub_apply, map_sub, LinearMap.id_apply]
     simpa using (hΦT 1 u).symm
-  exact ⟨Φ u, hrange u, by rwa [hTu, add_sub_cancel_right]⟩
+  exact ⟨Φ u, hrange ▸ LinearMap.mem_range_self Φ u, by rwa [hTu, add_sub_cancel_right]⟩
 
 /-- **Vanishing norms modulo a subfamily.** Let `T` permute a linearly independent family `v`
 through the permutation `g`, let `s` be a set of indices, and let multiplication by `n` be injective

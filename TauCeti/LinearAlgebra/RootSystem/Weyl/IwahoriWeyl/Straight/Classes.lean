@@ -23,7 +23,7 @@ in `ℚ ⊗ N` and a Kottwitz class in the coinvariants `(N ⧸ ℤΦ^∨)_δ`. 
 `σ`-straight class is determined by these two invariants**. The elements of the Kottwitz set `B(G)`
 of an unramified group are determined by the same invariants, by a theorem of Kottwitz.
 
-For the classes on whose Newton point all roots vanish, this is
+For the basic straight classes, those on whose Newton point all roots vanish, this is
 `RootPairing.IsInnerFrobenius.bijOn_twistedConjClassesToCoinvariants`: they are the classes of the
 length-zero elements, which the Kottwitz class classifies. The general case is reduced to this one
 for the centralizer of the Newton point.
@@ -42,15 +42,16 @@ exponent.
 * If two such elements have the same twisted norm for a common admissible exponent, their Kottwitz
   classes for `M_J` agree as soon as those for `P` do
   (`RootPairing.Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq`), because `δ` permutes the simple
-  coroots. So they are `σ`-conjugate in `N ⋊ W_J`.
+  coroots. So the basic case for `M_J` applies: they are `σ`-conjugate in `N ⋊ W_J`, hence in
+  `N ⋊ W`.
 
 ## Main results
 
 * `RootPairing.Base.exists_leviInclusion_eq_of_isStraight`: the normal form of a straight element in
   the centralizer of its dominant Newton point.
-* `RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`: the conjugacy of two length-zero elements
-  of a Levi subgroup with the same twisted norm, for a common admissible exponent, and the same
-  Kottwitz class.
+* `RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`: two length-zero elements of a Levi
+  subgroup are `σ`-conjugate in `N ⋊ W` if their `n`-th twisted norms have the same translation part
+  for some `n ≠ 0` and they have the same Kottwitz class for `P`.
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_of_isStraight`: **two straight elements are
   `σ`-conjugate exactly when they have the same dominant Newton point and the same Kottwitz class**.
 * `RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the same
@@ -169,19 +170,21 @@ theorem exists_leviInclusion_eq_of_isStraight [P.IsReduced] [P.flip.IsReduced] [
 /-! ### The classification -/
 
 omit [Free ℤ N] in
-/-- **The conjugacy step in a Levi subgroup.** Let `σ` be conjugation by the based automorphism
-`μ φ`, which permutes the roots of the Levi subgroup of `J`. Two elements of the Iwahori–Weyl group
-of this Levi subgroup which do not move its fundamental alcove are `σ`-conjugate if their twisted
-norms for a common admissible exponent are the same translation and they have the same Kottwitz
-class for the whole group. -/
+/-- **The conjugacy step in a Levi subgroup.** Let `Γ` act through the powers of the based
+automorphism `μ φ`, which permutes the roots of the Levi subgroup of `J`, and let `σ` be conjugation
+by `μ φ`. Take two elements of the Iwahori–Weyl group `N ⋊ W_J` of this Levi subgroup which do not
+move its fundamental alcove. If their `n`-th twisted norms have the same translation part for some
+`n ≠ 0`, and they have the same Kottwitz class for the whole group, then their images in `N ⋊ W` are
+`σ`-conjugate there. The proof shows more, that they are already conjugate in `N ⋊ W_J` under the
+restriction of `σ`. -/
 theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} {φ : Γ}
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) {J : Set b.support}
     (hJ : ∀ i, (μ φ).indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J)
     {f g : (b.leviPairing J).extendedAffineWeylGroup}
     (hf : ∀ i, (b.leviBase J).alcoveShift f i = 0) (hg : ∀ i, (b.leviBase J).alcoveShift g i = 0)
-    (hfn : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (b.leviInclusion J f) n x)
-    (hgn : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (b.leviInclusion J g) n x)
+    (hn : n ≠ 0) (hfg : (σ.twistedNorm n (b.leviInclusion J f)).val 0 =
+      (σ.twistedNorm n (b.leviInclusion J g)).val 0)
     (h : P.hodgeSharp μ (f.val 0) = P.hodgeSharp μ (g.val 0)) :
     TwistedConjClasses.mk σ (b.leviInclusion J f) =
       TwistedConjClasses.mk σ (b.leviInclusion J g) := by
@@ -197,8 +200,8 @@ theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ �
   have hincl (u) : b.leviInclusion J (τ u) = σ (b.leviInclusion J u) := by
     rw [hτ, hσ, leviInclusion_conjExtendedAffineWeylGroup]
   suffices hmk : TwistedConjClasses.mk τ f = TwistedConjClasses.mk τ g by
-    obtain ⟨u, hu⟩ := TwistedConjClasses.mk_eq_mk_iff.mp hmk
-    rw [← hu, map_mul, map_mul, map_inv, hincl, TwistedConjClasses.mk_mul_mul_inv]
+    simpa only [TwistedConjClasses.map_mk] using
+      congrArg (TwistedConjClasses.map (b.leviInclusion J) (MonoidHom.ext hincl)) hmk
   let := Fintype.ofFinite (b.leviPairing J).rationalRootSystem.Component
   have hΩ (u) : u.val ∈ (b.leviPairing J).componentAlcoveStabilizer (b.leviBase J) ↔
       ∀ i, (b.leviBase J).alcoveShift u i = 0 := by
@@ -216,11 +219,11 @@ theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ �
     rw [hτ, alcoveShift_conjExtendedAffineWeylGroup _ (leviAut_mem_basedAut hJ hb), hu]
   · rw [hτ, hψ, conjExtendedAffineWeylGroup_apply_zero, sub_self]
     exact zero_mem _
-  · obtain ⟨z, hz⟩ := exists_sub_mem_span_coroot_of_hodgeSharp_eq hφ hb hfn.ne_zero (J := J) h <| by
+  · obtain ⟨z, hz⟩ := exists_sub_mem_span_coroot_of_hodgeSharp_eq hφ hb hn (J := J) h <| by
         rw [← corootSpan_leviPairing]
-        convert sub_mem (sub_sum_mem_corootSpan_leviPairing hσ hJ hgn)
-          (sub_sum_mem_corootSpan_leviPairing hσ hJ hfn) using 1
-        simp
+        convert sub_mem (twistedNorm_leviInclusion_apply_zero_sub_sum_mem_corootSpan hσ hJ g n)
+          (twistedNorm_leviInclusion_apply_zero_sub_sum_mem_corootSpan hσ hJ f n) using 1
+        simp [hfg]
     rw [← corootSpan_leviPairing] at hz
     refine ((b.leviPairing J).hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan ψ hψz).mpr ⟨z, ?_⟩
     rwa [hψ, coweightEquiv_leviAut]
@@ -263,16 +266,19 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_isStraight (hb : μ φ ∈ b.basedAut
   obtain ⟨g₂, f₂, hf₂, hs₂, hn₂⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hw h₂' hy
   have hφy := (hn₁.coweightEquiv_symm_eq_and_linear_eq hb hσ hdom).1
   have hmk := mk_leviInclusion_eq_mk_leviInclusion hφ hb hσ
-    (indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq hdom hφy) hs₁ hs₂ hn₁ hn₂ <| by
+    (indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq hdom hφy) hs₁ hs₂ hn₁.ne_zero
+    (by rw [twistedNorm_eq_cocharacterTranslation hn₁, twistedNorm_eq_cocharacterTranslation hn₂])
+    <| by
       have key {f u g} (hf : b.leviInclusion {j | P.root' j y = 0} f = g * u * (σ g)⁻¹) :
           P.hodgeSharp μ (f.val 0) = P.hodgeSharp μ (u.val 0) := by
-        have h := congrArg (P.extendedAffineWeylGroupToCoinvariants μ) hf
-        rw [map_mul, map_mul, map_inv, hκ, mul_inv_cancel_comm] at h
-        simpa using h
+        simpa using congrArg (twistedConjClassesToCoinvariants hκ)
+          ((congrArg _ hf).trans (TwistedConjClasses.mk_mul_mul_inv g u))
       rw [key hf₁, key hf₂, hκvw]
   rwa [hf₁, hf₂, TwistedConjClasses.mk_mul_mul_inv, TwistedConjClasses.mk_mul_mul_inv] at hmk
 
-/-- **Straight classes are determined by the Newton point and the Kottwitz class.** -/
+/-- **Straight classes are determined by the Newton point and the Kottwitz class**, if `σ` is
+conjugation by the based automorphism `μ φ` of finite order and `Γ` acts through its powers: the
+pair of these invariants is injective on the straight `σ`-conjugacy classes. -/
 theorem injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants
     (hb : μ φ ∈ b.basedAut) (hfin : IsOfFinOrder (μ φ))
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))

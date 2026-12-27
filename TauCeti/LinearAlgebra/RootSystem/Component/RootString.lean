@@ -41,6 +41,13 @@ noncomputable def ambientComponentPairing (P : RootPairing ι R M N) (C : P.Comp
 
 variable (P : RootPairing ι R M N) (C : P.Component)
 
+/-- The root pairing of a component on the ambient spaces is the restriction of `P` to the roots of
+this component. -/
+theorem ambientComponentPairing_def : P.ambientComponentPairing C =
+    P.restrictIdx (· ∈ C.supp) fun i _ j ↦ by
+      simp only [SimpleGraph.ConnectedComponent.mem_supp_iff, componentOf_reflectionPerm] :=
+  (rfl)
+
 @[simp] theorem ambientComponentPairing_root (i : C.supp) :
     (P.ambientComponentPairing C).root i = P.root i := P.restrictIdx_root _ _ i
 

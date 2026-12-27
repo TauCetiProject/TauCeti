@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Restrict
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 
 /-!
 # The root pairing of a standard Levi subgroup
@@ -43,7 +42,8 @@ and its lemmas follow the root pairing of the indivisible roots, `RootPairing.in
   by the simple coroots of `J`, and its coreflections generate the same group as those of `J`.
 * `RootPairing.Base.leviAut_mul`, `RootPairing.Base.leviAut_pow`, `RootPairing.Base.leviAut_inv`:
   restriction is compatible with the group operations.
-* `RootPairing.Base.leviAut_mem_basedAut`: a based automorphism restricts to a based one.
+* `RootPairing.Base.leviAut_mem_basedAut`: a based automorphism which permutes the roots of `M_J`
+  restricts to a based one.
 
 ## References
 
@@ -65,6 +65,11 @@ pairing on the same weight and coweight spaces, with the same pairing, whose roo
 the span of `J` and whose coroots are their coroots. -/
 def leviPairing : RootPairing (leviRoots P b J) R M N :=
   P.restrictIdx (· ∈ leviRoots P b J) fun _ ↦ reflectionPerm_mem_leviRoots_iff
+
+/-- The root pairing of `M_J` is the restriction of `P` to the roots of `M_J`. -/
+theorem leviPairing_def : b.leviPairing J =
+    P.restrictIdx (· ∈ leviRoots P b J) fun _ ↦ reflectionPerm_mem_leviRoots_iff :=
+  (rfl)
 
 @[simp]
 theorem leviPairing_toLinearMap : (b.leviPairing J).toLinearMap = P.toLinearMap :=
@@ -156,21 +161,21 @@ variable [Finite ι] [IsDomain R] [P.IsCrystallographic]
 noncomputable def leviBase : (b.leviPairing J).Base where
   support := (toFinite (Subtype.val ⁻¹' (Subtype.val '' J))).toFinset
   linearIndepOn_root := by
-    rw [Finite.coe_toFinset]
+    rw [Finite.coe_toFinset, funext (b.leviPairing_root J)]
     exact b.linearIndepOn_coe_preimage_leviRoots J b.linearIndepOn_root
   linearIndepOn_coroot := by
-    rw [Finite.coe_toFinset]
+    rw [Finite.coe_toFinset, funext (b.leviPairing_coroot J)]
     exact b.linearIndepOn_coe_preimage_leviRoots J b.linearIndepOn_coroot
   root_mem_or_neg_mem i := by
     have h := root_mem_or_neg_mem_closure_of_mem_leviRoots i.property
     rw [← b.image_coe_preimage_leviRoots J] at h
-    rwa [Finite.coe_toFinset]
+    rwa [Finite.coe_toFinset, funext (b.leviPairing_root J)]
   coroot_mem_or_neg_mem i := by
     have := Fintype.ofFinite ι
     have h := root_mem_or_neg_mem_closure_of_mem_leviRoots (b := b.flip) (J := J)
       ((P.leviRoots_flip b J).ge i.property)
-    rw [Finite.coe_toFinset]
-    exact (b.image_coe_preimage_leviRoots J P.coroot).symm ▸ h
+    rw [Finite.coe_toFinset, funext (b.leviPairing_coroot J), b.image_coe_preimage_leviRoots J]
+    exact h
 
 variable {b J} in
 /-- The simple roots of the Levi subgroup of `J` are those of `J`. -/
@@ -226,9 +231,11 @@ def leviAut : (b.leviPairing J).Aut where
   weightMap := δ.weightMap
   coweightMap := δ.coweightMap
   indexEquiv := Equiv.Perm.subtypePerm δ.indexEquiv hδ
-  weight_coweight_transpose := δ.weight_coweight_transpose
-  root_weightMap := funext fun i ↦ congrFun δ.root_weightMap i
-  coroot_coweightMap := funext fun i ↦ congrFun δ.coroot_coweightMap i
+  weight_coweight_transpose := LinearMap.ext₂ fun x y ↦ by
+    simpa using congr($(δ.weight_coweight_transpose) x y)
+  root_weightMap := funext fun i ↦ by simpa using congrFun δ.root_weightMap i
+  coroot_coweightMap := funext fun i ↦ by
+    simpa [← Equiv.Perm.inv_def, Equiv.Perm.inv_subtypePerm] using congrFun δ.coroot_coweightMap i
   bijective_weightMap := δ.bijective_weightMap
   bijective_coweightMap := δ.bijective_coweightMap
 
@@ -286,7 +293,8 @@ theorem isOfFinOrder_leviAut (h : IsOfFinOrder δ) : IsOfFinOrder (leviAut hδ) 
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
   simp only [leviAut_pow, h, leviAut_one]
 
-/-- **A based automorphism restricts to a based automorphism of the Levi subgroup.** -/
+/-- **A based automorphism which permutes the roots of the Levi subgroup of `J`** restricts to a
+based automorphism of this subgroup. -/
 theorem leviAut_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
     (hb : δ ∈ b.basedAut) : leviAut hδ ∈ (b.leviBase J).basedAut := by
   rw [mem_basedAut_iff_forall_mem_support] at hb ⊢

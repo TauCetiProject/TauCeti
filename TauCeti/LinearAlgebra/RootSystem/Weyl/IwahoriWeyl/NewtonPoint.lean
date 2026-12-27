@@ -60,11 +60,13 @@ fixed by that element.
 * `RootPairing.root'_newtonPoint` and `RootPairing.root'_indexEquiv_symm_newtonPoint`: the values of
   the roots on the Newton point, and their invariance under `w δ`, the automorphism `δ` followed by
   the finite part of `w`, if `σ` is conjugation by `δ`.
-* `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: the translation part of a twisted
-  norm of `w` is, modulo `ℤΦ^∨`, the sum of the translates of the translation part of `w`.
-* `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: if the twisted norm of `w` for
-  an admissible exponent is the translation by a dominant `y`, then `y` is fixed by the linear part
-  of `w` and by Frobenius.
+* `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: if `σ` acts on the translation parts
+  modulo `ℤΦ^∨` as an automorphism `δ` of `P`, the translation part of the `n`-th twisted norm of
+  `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`.
+* `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: let `σ` be conjugation by an
+  automorphism `δ` of `P` which preserves the base. If the twisted norm of `w` for an admissible
+  exponent is the translation by a dominant `y`, then `y` is fixed by `δ` and by the linear part
+  of `w`.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
 * `RootPairing.Base.dominantNewtonPoint_mul_mul_inv`: invariance under `σ`-conjugation by periodic
   elements.
@@ -127,10 +129,13 @@ theorem twistedNorm_eq_cocharacterTranslation
     σ.twistedNorm n w = P.cocharacterTranslation (.ofAdd x) :=
   Subtype.ext (by simpa using h.map_twistedNorm_eq)
 
-/-- **The translation part of a twisted norm.** If `σ` is conjugation by `δ`, the translation part
-of `w · σ w ⋯ σ^(n-1) w` is, modulo the coroot lattice, the sum of the translates `δⁱ (w 0)`. -/
+/-- **The translation part of a twisted norm.** If `σ` acts on the translation parts modulo the
+coroot lattice as `δ`, the translation part of `w · σ w ⋯ σ^(n-1) w` is, modulo the coroot lattice,
+the sum of the translates `δⁱ (w 0)` for `i < n`. The assumption holds for conjugation by `δ`, and
+for the action of Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
 theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
-    {δ : P.Aut} (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+    {δ : P.Aut} (hσ : ∀ f, (σ f).val 0 - δ.coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
     (w : P.extendedAffineWeylGroup) (n : ℕ) :
     (σ.twistedNorm n w).val 0 -
       ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (w.val 0) ∈
@@ -139,20 +144,19 @@ theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
   | zero => simp
   | succ n ih =>
     set S := ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (w.val 0)
-    set u := (σ.twistedNorm n w).val 0
-    have hu : (σ.twistedNorm (n + 1) w).val 0 =
-        w.val.linear (δ.coweightEquiv.symm u) + w.val 0 := by
-      rw [MonoidHom.twistedNorm_succ, Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply, hσ,
-        conjExtendedAffineWeylGroup_apply_zero, AffineEquiv.apply_eq_linear_add]
+    set u := (σ (σ.twistedNorm n w)).val 0
+    have hu : (σ.twistedNorm (n + 1) w).val 0 = w.val.linear u + w.val 0 := by
+      rw [MonoidHom.twistedNorm_succ, Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply,
+        AffineEquiv.apply_eq_linear_add]
     have hS : ∑ i ∈ Finset.range (n + 1), ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (w.val 0) =
         δ.coweightEquiv.symm S + w.val 0 := by
       simp [Finset.sum_range_succ', S, pow_succ']
     have h1 := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
-      (P.mem_extendedAffineWeylGroup_iff.mp w.property).1 (x := δ.coweightEquiv.symm u)
+      (P.mem_extendedAffineWeylGroup_iff.mp w.property).1 (x := u)
       (P.coweightLattice_eq_top ▸ Submodule.mem_top)
     have h2 := δ.coweightEquiv_symm_apply_mem_corootSpan ih
     rw [hu, hS]
-    convert add_mem h1 h2 using 1
+    convert add_mem (add_mem h1 (hσ (σ.twistedNorm n w))) h2 using 1
     rw [map_sub]
     abel
 

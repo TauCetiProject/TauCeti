@@ -130,6 +130,11 @@ their coroots. -/
 def indivisible : RootPairing {i // P.IsIndivisible i} R M N :=
   P.restrictIdx P.IsIndivisible fun i _ ↦ P.isIndivisible_reflectionPerm_iff i
 
+/-- The indivisible subsystem is the restriction of `P` to the indivisible roots. -/
+theorem indivisible_def : P.indivisible =
+    P.restrictIdx P.IsIndivisible fun i _ ↦ P.isIndivisible_reflectionPerm_iff i :=
+  (rfl)
+
 @[simp]
 theorem indivisible_toLinearMap : P.indivisible.toLinearMap = P.toLinearMap :=
   P.restrictIdx_toLinearMap _ _
@@ -181,16 +186,20 @@ def Base.indivisible (b : P.Base) (h : ∀ i, P.IsIndivisible i) : P.indivisible
   support := b.support.map (Equiv.subtypeUnivEquiv h).symm.toEmbedding
   linearIndepOn_root := by
     rw [Finset.coe_map]
-    exact LinearIndepOn.image_of_comp _ _ b.linearIndepOn_root
+    refine LinearIndepOn.image_of_comp _ _ (b.linearIndepOn_root.congr fun i _ ↦ ?_)
+    simp [Equiv.subtypeUnivEquiv]
   linearIndepOn_coroot := by
     rw [Finset.coe_map]
-    exact LinearIndepOn.image_of_comp _ _ b.linearIndepOn_coroot
+    refine LinearIndepOn.image_of_comp _ _ (b.linearIndepOn_coroot.congr fun i _ ↦ ?_)
+    simp [Equiv.subtypeUnivEquiv]
   root_mem_or_neg_mem i := by
     have := b.root_mem_or_neg_mem i
-    rwa [← image_map_subtypeUnivEquiv_symm h] at this
+    rwa [← image_map_subtypeUnivEquiv_symm h, ← funext P.indivisible_root,
+      ← P.indivisible_root] at this
   coroot_mem_or_neg_mem i := by
     have := b.coroot_mem_or_neg_mem i
-    rwa [← image_map_subtypeUnivEquiv_symm h] at this
+    rwa [← image_map_subtypeUnivEquiv_symm h, ← funext P.indivisible_coroot,
+      ← P.indivisible_coroot] at this
 
 variable {P} in
 @[simp]
@@ -202,8 +211,8 @@ theorem Base.mem_support_indivisible {b : P.Base} {h : ∀ i, P.IsIndivisible i}
 action on the weight space. -/
 theorem root_indivisible_weylGroupToPerm (w : P.indivisible.weylGroup)
     (i : {i // P.IsIndivisible i}) :
-    P.root (P.indivisible.weylGroupToPerm w i) = w • P.root i :=
-  (P.indivisible.weylGroup_apply_root w i).symm
+    P.root (P.indivisible.weylGroupToPerm w i) = w • P.root i := by
+  simpa only [indivisible_root] using (P.indivisible.weylGroup_apply_root w i).symm
 
 /-! ### Finite crystallographic root pairings -/
 
@@ -332,11 +341,11 @@ theorem span_root_indivisible :
     span R (range P.indivisible.root) = span R (range P.root) := by
   refine le_antisymm (span_mono ?_) (span_le.mpr ?_)
   · rintro - ⟨i, rfl⟩
-    exact ⟨i, rfl⟩
+    exact ⟨i, (P.indivisible_root i).symm⟩
   · rintro - ⟨i, rfl⟩
     obtain ⟨j, h | h⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i <;> rw [h]
-    · exact subset_span ⟨j, rfl⟩
-    · exact smul_mem _ _ (subset_span ⟨j, rfl⟩)
+    · exact subset_span ⟨j, P.indivisible_root j⟩
+    · exact smul_mem _ _ (subset_span ⟨j, P.indivisible_root j⟩)
 
 /-- The indivisible subsystem has the same reflections as the root pairing: the reflection at
 `2α` is the reflection at `α`. -/
@@ -437,18 +446,18 @@ theorem span_coroot_indivisible :
     span K (range P.indivisible.coroot) = span K (range P.coroot) := by
   refine le_antisymm (span_mono ?_) (span_le.mpr ?_)
   · rintro - ⟨i, rfl⟩
-    exact ⟨i, rfl⟩
+    exact ⟨i, (P.indivisible_coroot i).symm⟩
   · rintro - ⟨i, rfl⟩
     obtain ⟨j, h | h⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i
     · rw [P.root.injective h]
-      exact subset_span ⟨j, rfl⟩
+      exact subset_span ⟨j, P.indivisible_coroot j⟩
     · have : HasUniqueDiv M := .of_isTorsionFree K M
       have : HasUniqueDiv N := .of_isTorsionFree K N
       have hc : P.coroot j = (2 : K) • P.coroot i := coroot_eq_smul_coroot_iff.mpr h
       have hc' : P.coroot i = (2 : K)⁻¹ • P.coroot j := by
         rw [hc, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
       rw [hc']
-      exact smul_mem _ _ (subset_span ⟨j, rfl⟩)
+      exact smul_mem _ _ (subset_span ⟨j, P.indivisible_coroot j⟩)
 
 /-- Over a field, the indivisible subsystem of a finite crystallographic root system is a root
 system. -/
@@ -476,7 +485,8 @@ theorem pos_apply_root_of_mem_closure_indivisible {b : P.indivisible.Base} {f : 
   refine (AddSubmonoid.mem_closure_image_pos_iff P.root (f : M →+ K) i (P.ne_zero i)).mp
     (AddSubmonoid.closure_mono ?_ hi)
   rintro - ⟨j, hj, rfl⟩
-  exact ⟨j, hf j hj, rfl⟩
+  rw [indivisible_root]
+  exact ⟨j, by simpa using hf j hj, rfl⟩
 
 omit [Finite ι] [P.IsCrystallographic] in
 variable {P} in
@@ -486,7 +496,8 @@ theorem apply_root_neg_of_neg_mem_closure_indivisible {b : P.indivisible.Base} {
     (hf : ∀ i ∈ b.support, 0 < f (P.indivisible.root i)) {i : ι}
     (hi : -P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support)) :
     f (P.root i) < 0 := by
-  simpa using pos_apply_root_of_mem_closure_indivisible hf (i := P.reflectionPerm i i) (by simpa)
+  simpa using pos_apply_root_of_mem_closure_indivisible hf (i := P.reflectionPerm i i)
+    (by rwa [root_reflectionPerm, reflection_apply_self])
 
 variable {P} in
 /-- If a linear form `f` is positive on the simple roots of a base of the indivisible subsystem,
@@ -516,7 +527,8 @@ theorem exists_base_indivisible_forall_pos_iff [P.IsRootSystem] (f : Dual K M)
     ∃ b : P.indivisible.Base, ∀ i,
       0 < f (P.root i) ↔ P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support) := by
   let := P.indivisible.indexNeg
-  have hf' (i : {i // P.IsIndivisible i}) : f (P.indivisible.root i) ≠ 0 := hf i
+  have hf' (i : {i // P.IsIndivisible i}) : f (P.indivisible.root i) ≠ 0 := by
+    simpa using hf i
   let s := IsAddIndecomposable.baseOf P.indivisible.root (f : M →+ K)
   let b := Base.mk' P.indivisible s (P.indivisible.linearIndepOn_root_baseOf' f hf')
     fun i ↦ IsAddIndecomposable.mem_or_neg_mem_closure_baseOf P.indivisible.root _ i (hf' i)
