@@ -82,7 +82,7 @@ theorem krikunNumber_zero_right (n : ℕ) : krikunNumber n 0 = 0 := by
   simp [krikunNumber]
 
 /-- Krikun's numbers are nonnegative. -/
-theorem krikunNumber_nonneg (n p : ℕ) : 0 ≤ krikunNumber n p := by
+theorem _root_.Nat.krikunNumber_nonneg (n p : ℕ) : 0 ≤ krikunNumber n p := by
   rw [krikunNumber]
   positivity
 

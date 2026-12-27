@@ -16,7 +16,8 @@ Knuth and Patashnik with parameter `t` is the power series `B` over `A` with con
 `1` and `B = 1 + X B ^ t`. Lagrange inversion gives it as `B = 1 + f`, where
 `f = X (1 + f) ^ t`, that is, `f = PowerSeries.lagrangeSolution (binomialSeries A t)`, and gives
 the coefficients of all its powers. For a natural number `t = s` it is the Fuss–Catalan series
-`PowerSeries.fussCatalanSeries`; for `t = 3 / 2` its powers enumerate triangulations of polygons.
+`PowerSeries.fussCatalanSeries`. For `t = 3 / 2`, rescaled linear combinations of the coefficients
+of its powers give the numbers of triangulations of polygons in Krikun's formula.
 
 ## Main results
 

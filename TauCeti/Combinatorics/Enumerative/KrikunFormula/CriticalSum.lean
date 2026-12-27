@@ -32,7 +32,7 @@ the critical partition function of the triangulations of the `p`-gon:
   `C(2p, p) (3^p / √3 - 2p) / (8 (2p - 1) (2p - 3))`, from which the other two follow.
 
 Moreover `∑ₙ n · krikunNumber n p / (12√3)ⁿ` converges
-(`TauCeti.summable_natCast_mul_krikunNumber_mul_pow`): the mean number of inner vertices of a
+(`Nat.summable_natCast_mul_krikunNumber_mul_pow`): the mean number of inner vertices of a
 critical Boltzmann triangulation of the `p`-gon is finite.
 
 The proof uses the power series `B = 1 + X B^(3/2)`. By Lagrange inversion `krikunNumber n p` is,
@@ -66,7 +66,7 @@ namespace TauCeti
 
 /-- At the critical weight `1 / (12√3)`, the generating function of the numbers
 `n · krikunNumber n p` converges. -/
-theorem summable_natCast_mul_krikunNumber_mul_pow (p : ℕ) :
+theorem _root_.Nat.summable_natCast_mul_krikunNumber_mul_pow (p : ℕ) :
     Summable fun n : ℕ => (n : ℝ) * (krikunNumber n p * (12 * √3)⁻¹ ^ n) := by
   -- by the asymptotics of Krikun's numbers, the terms are `O(n^(-3/2))`
   have hO : (fun n : ℕ => (n : ℝ) * (krikunNumber n p * (12 * √3)⁻¹ ^ n)) =O[atTop]
@@ -91,13 +91,13 @@ theorem summable_natCast_mul_krikunNumber_mul_pow (p : ℕ) :
 
 /-- At the critical weight `1 / (12√3)`, the generating function of Krikun's numbers
 converges. -/
-theorem summable_krikunNumber_mul_pow (p : ℕ) :
+theorem _root_.Nat.summable_krikunNumber_mul_pow (p : ℕ) :
     Summable fun n : ℕ => krikunNumber n p * (12 * √3)⁻¹ ^ n := by
   refine Summable.of_norm_bounded_eventually_nat
-    (summable_natCast_mul_krikunNumber_mul_pow p) ?_
+    (Nat.summable_natCast_mul_krikunNumber_mul_pow p) ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hnn : 0 ≤ krikunNumber n p * (12 * √3)⁻¹ ^ n :=
-    mul_nonneg (krikunNumber_nonneg n p) (by positivity)
+    mul_nonneg (Nat.krikunNumber_nonneg n p) (by positivity)
   rw [Real.norm_of_nonneg hnn]
   exact le_mul_of_one_le_left hnn (by exact_mod_cast hn)
 
@@ -110,16 +110,8 @@ private noncomputable def binomialB : ℝ⟦X⟧ := 1 + lagrangeSolution (binomi
 private theorem constantCoeff_binomialB : constantCoeff binomialB = 1 := by
   simp [binomialB]
 
-/-- The functional equation `B = 1 + X B^(3/2)`. -/
-private theorem binomialB_eq : binomialB = 1 + X * binomialB.binomialPow (3 / 2 : ℝ) := by
-  rw [binomialB]
-  exact one_add_lagrangeSolution_binomialSeries_eq _
-
 /-- The square root `Y = B^(1/2)`. -/
 private noncomputable def sqrtB : ℝ⟦X⟧ := binomialB.binomialPow (1 / 2 : ℝ)
-
-private theorem constantCoeff_sqrtB : constantCoeff sqrtB = 1 :=
-  constantCoeff_binomialPow constantCoeff_binomialB _
 
 private theorem sqrtB_pow (k : ℕ) : sqrtB ^ k = binomialB.binomialPow (k / 2 : ℝ) := by
   rw [sqrtB, pow_binomialPow constantCoeff_binomialB, nsmul_eq_mul, mul_one_div]
@@ -128,7 +120,7 @@ private theorem sqrtB_pow (k : ℕ) : sqrtB ^ k = binomialB.binomialPow (k / 2 :
 private theorem sqrtB_sq : sqrtB ^ 2 = 1 + X * sqrtB ^ 3 := by
   rw [sqrtB_pow, sqrtB_pow, Nat.cast_ofNat, Nat.cast_ofNat, div_self two_ne_zero,
     binomialPow_one constantCoeff_binomialB]
-  exact binomialB_eq
+  exact one_add_lagrangeSolution_binomialSeries_eq (A := ℝ) (3 / 2 : ℝ)
 
 /-- `B^((2m - 1)/2) = Y^(2m + 1) - X Y^(2m + 2)`, for every `m ≥ 0`. -/
 private theorem binomialPow_binomialB (m : ℕ) :
@@ -211,10 +203,11 @@ private theorem coeff_succ_sqrtB (n : ℕ) :
 private theorem summable_norm_sqrtB :
     Summable fun n => ‖coeff n sqrtB • (8 * (12 * √3)⁻¹ : ℝ) ^ n‖ := by
   rw [← summable_nat_add_iff 1]
-  have hS := (((summable_nat_add_iff 1).2 (summable_natCast_mul_krikunNumber_mul_pow 1)).mul_left
-    6).sub (((summable_nat_add_iff 1).2 (summable_krikunNumber_mul_pow 1)).mul_left 2)
+  have hS := (((summable_nat_add_iff 1).2
+    (Nat.summable_natCast_mul_krikunNumber_mul_pow 1)).mul_left 6).sub
+      (((summable_nat_add_iff 1).2 (Nat.summable_krikunNumber_mul_pow 1)).mul_left 2)
   refine hS.congr fun n => ?_
-  have hK := krikunNumber_nonneg (n + 1) 1
+  have hK := Nat.krikunNumber_nonneg (n + 1) 1
   rw [coeff_succ_sqrtB, smul_eq_mul, Real.norm_of_nonneg (by positivity), mul_pow, pow_succ 8]
   field_simp
   push_cast
@@ -234,10 +227,10 @@ private theorem evalAt_sqrtB : sqrtB.evalAt (8 * (12 * √3)⁻¹ : ℝ) = √3 
     rw [evalAt_def]
     refine tsum_nonneg fun n => smul_nonneg ?_ (by positivity)
     cases n with
-    | zero => simp [constantCoeff_sqrtB]
+    | zero => simp [sqrtB, constantCoeff_binomialB]
     | succ n =>
       rw [coeff_succ_sqrtB]
-      exact mul_nonneg (by positivity) (krikunNumber_nonneg _ _)
+      exact mul_nonneg (by positivity) (Nat.krikunNumber_nonneg _ _)
   generalize sqrtB.evalAt (8 * (12 * √3)⁻¹ : ℝ) = y at hfun hy0
   -- the cubic equation for `y` has the double root `√3` and the root `-√3 / 2`
   have hroot : (y - √3) ^ 2 * (2 * √3 * y + 3) = 0 := by
