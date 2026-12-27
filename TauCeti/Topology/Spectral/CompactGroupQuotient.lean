@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Topology.Spectral.Quotient
+import Mathlib.Topology.WithTopology
+import TauCeti.Topology.Spectral.Limits.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Spectral.ConstructibleTopology
 
@@ -96,8 +98,8 @@ theorem isProConstructible_orbitRel :
       have hmem (q : G × Y) (hq : q.1 * p.1⁻¹ ∈ MulAction.stabilizer G U) :
           q.1 • q.2.ofTopology ∈ U ↔ p.1 • q.2.ofTopology ∈ U := by
         conv_lhs => rw [← MulAction.mem_stabilizer_iff.1 hq]
-        rw [← inv_mul_cancel_right q.1 p.1, mul_smul, smul_mem_smul_set_iff,
-          inv_mul_cancel_right]
+        rw [← inv_mul_cancel_right q.1 p.1, mul_smul, smul_mem_smul_set_iff]
+        exact Set.mem_inv_smul_set_iff
       have hp : p.1 * p.1⁻¹ ∈ MulAction.stabilizer G U := by simp [one_mem]
       by_cases h : p.1 • p.2.ofTopology ∈ U
       · refine ⟨_, hN.prod hV.isOpen, ⟨hp, h⟩, fun q hq ↦ ?_⟩
@@ -117,8 +119,9 @@ theorem isProConstructible_orbitRel :
     refine continuous_generateFrom_iff.2 fun U hU ↦ ?_
     obtain ⟨hUo, hUc⟩ | ⟨hUcl, hUc⟩ := hU
     · exact (hclopen U hUo hUc).isOpen
-    · simpa only [preimage_ofPred_eq, compl_ofPred, mem_compl_iff, not_not] using
-        (hclopen Uᶜ hUcl.isOpen_compl hUc).compl.isOpen
+    · convert (hclopen Uᶜ hUcl.isOpen_compl hUc).compl.isOpen using 1
+      ext p
+      exact not_not.symm
   have hclosed : IsClosed (range fun p : G × Y ↦
       (WithTopology.toTopology (constructibleTopology X) (p.1 • p.2.ofTopology), p.2)) :=
     (isCompact_range (hact.prodMk continuous_snd)).isClosed
@@ -130,9 +133,10 @@ theorem isProConstructible_orbitRel :
     refine ⟨continuous_snd, fun U _ hUc ↦ ?_⟩
     rw [← univ_prod]
     exact isCompact_univ.prod hUc
-  refine hclosed.preimage
+  have h := hclosed.preimage
     (hfst.continuous_withConstructibleTopology.prodMk hsnd.continuous_withConstructibleTopology)
-    |>.trans_eq_of_eq ?_
+  unfold IsProConstructible
+  convert h using 1
   ext z
   simp only [mem_preimage, mem_range, Function.comp_apply, mem_ofPred_eq,
     MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Prod.ext_iff]
