@@ -119,7 +119,7 @@ private theorem exists_test_neighborhood_twist (T : Over S₀) (t : T.left)
     refine ⟨x, ?_⟩
     exact (congrArg (fun m : (Over.mk (V.ι ≫ φ)).left ⟶ T.left ↦ m x) hbc).trans
       ((Scheme.Hom.comp_apply V.ι (A.f i) x).trans hy')
-  · rw [Functor.map_comp, Over.comp_left, ← LineBundleClass.pullback_comp]
+  · rw [LineBundleClass.pullback_overPullback_map_comp]
     exact hn
 
 private theorem imageSieve_relativePicardCoproductMap_mem_of_representative (T : Over S₀)

@@ -28,7 +28,9 @@ on the choice: for every uniformisation `e` of `A` by a finite-dimensional space
 morphisms with the Hodge structures of `e` are isomorphisms, natural in `A`.
 
 The Hodge structures are taken in any model `ιℂ : Λ → Λℂ` of the complexification of `Λ`. The
-identification of `Λ` with the first homology group of `A(ℂ)` is not proved here.
+identification of `Λ` with the first homology group of `A(ℂ)`, and of `Hom(Λ, ℤ)` with the first
+cohomology group, is `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyEquivPeriodLattice` and
+`TauCeti.AlgebraicGeometry.AbelianScheme.firstCohomologyEquivDual`.
 
 ## Main definitions
 

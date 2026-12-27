@@ -103,6 +103,14 @@ theorem euclideanPoissonKernel_le_of_norm_le {t : ℝ} (ht : 0 ≤ t) {x y : Euc
     (Real.Gamma_nonneg_of_nonneg (by positivity)) (by positivity)) ht.le) (by positivity)
     (by gcongr)
 
+/-- For `t ≠ 0`, the Euclidean Poisson kernel has no zeros. -/
+theorem euclideanPoissonKernel_ne_zero {t : ℝ} (ht : t ≠ 0) (x : EuclideanSpace ℝ (Fin n)) :
+    euclideanPoissonKernel t x ≠ 0 := by
+  rcases ht.lt_or_gt with ht | ht
+  · rw [← neg_ne_zero, ← euclideanPoissonKernel_neg_left]
+    exact (euclideanPoissonKernel_pos (neg_pos.2 ht) x).ne'
+  · exact (euclideanPoissonKernel_pos ht x).ne'
+
 /-- Dilation scaling of the Euclidean Poisson kernel: for `t > 0`,
 `P_t(x) = (t ^ n)⁻¹ * P_1(t⁻¹ • x)`. -/
 theorem euclideanPoissonKernel_eq_inv_pow_mul_inv_smul {t : ℝ} (ht : 0 < t)
@@ -130,6 +138,19 @@ theorem continuous_euclideanPoissonKernel (t : ℝ) :
     exact Continuous.div continuous_const
       ((continuous_const.add (continuous_norm.pow 2)).rpow_const fun x ↦ Or.inl (hpos x).ne')
       fun x ↦ (Real.rpow_pos_of_pos (hpos x) _).ne'
+
+/-- If a function `f` on `ℝⁿ` is not a.e. strongly measurable, then its Poisson integral, as a
+Bochner integral, is `0` for every `t` and `x`: for `t ≠ 0` the integrand `z ↦ P_t(x - z) • f z` is
+not a.e. strongly measurable either, and for `t = 0` it is `0`. -/
+theorem integral_euclideanPoissonKernel_smul_of_not_aestronglyMeasurable {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : EuclideanSpace ℝ (Fin n) → F}
+    (hf : ¬ AEStronglyMeasurable f volume) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    ∫ z, euclideanPoissonKernel t (x - z) • f z = 0 := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  · exact integral_non_aestronglyMeasurable fun hi => hf <| (aestronglyMeasurable_fun_smul_iff₀
+      (Continuous.aestronglyMeasurable (by fun_prop))
+      (ae_of_all _ fun z => euclideanPoissonKernel_ne_zero ht (x - z))).1 hi
 
 /-- The half-space Poisson kernel in dimension `n + 1` at pole `p` and boundary point `q` is the
 Euclidean Poisson kernel at `(t, x)` whenever `⟪e, p⟫ = t` and `‖q - p‖ ^ 2 = t ^ 2 + ‖x‖ ^ 2`. -/

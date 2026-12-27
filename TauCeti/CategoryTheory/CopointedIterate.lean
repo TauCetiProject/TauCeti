@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.EqToHom
+public import Mathlib.CategoryTheory.MorphismProperty.Composition
 
 /-!
 # Iterating a construction that maps to its input
@@ -31,6 +32,8 @@ used here the last map `ε X⁽ⁱ⁾ : X⁽ⁱ⁺¹⁾ ⟶ X⁽ⁱ⁾` of the t
 * `TauCeti.iterateObj_eq_iterate`: the iterates are the values of Mathlib's `F^[i]`.
 * `TauCeti.iterateAddIso_hom_iterateHom`: `TauCeti.iterateAddIso` is compatible with the maps to
   `X`.
+* `TauCeti.iterateHom_mem`: a multiplicative property of morphisms holds for the maps from the
+  iterates to `X` if it holds for each map `ε X⁽ⁱ⁾` of the tower.
 -/
 
 public section
@@ -99,6 +102,16 @@ theorem iterateHom_zero (X : C) : iterateHom ε X 0 = 𝟙 X :=
 theorem iterateHom_succ (X : C) (i : ℕ) :
     iterateHom ε X (i + 1) = ε (iterateObj F X i) ≫ iterateHom ε X i :=
   (rfl)
+
+/-- A property of morphisms that contains the identities and is stable under composition holds for
+the map from every iterate of `X` to `X` if it holds for each map `ε X⁽ⁱ⁾ : X⁽ⁱ⁺¹⁾ ⟶ X⁽ⁱ⁾` of the
+tower. For the map `ε X⁽ⁱ⁾` one may assume that the property holds for `X⁽ⁱ⁾ ⟶ X`. -/
+theorem iterateHom_mem (P : MorphismProperty C) [P.IsMultiplicative] (X : C)
+    (h : ∀ i, P (iterateHom ε X i) → P (ε (iterateObj F X i))) (i : ℕ) :
+    P (iterateHom ε X i) := by
+  induction i with
+  | zero => exact P.id_mem X
+  | succ i ih => exact P.comp_mem _ _ (h i ih) ih
 
 /-- The identification of the `j`-th iterate of `X⁽ⁱ⁾` with `X⁽ⁱ⁺ʲ⁾` is compatible with the maps to
 `X`. -/

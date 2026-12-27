@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Dirac.ThreeOne
 public import TauCeti.LinearAlgebra.Matrix.Pauli
 
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+
 /-!
 # Lorentz covariance of the Dirac matrices and changes of spinor frame
 
@@ -171,10 +173,9 @@ theorem conjTranspose_diracEpsilon : diracEpsilonᴴ = -diracEpsilon := by
 transpose of its adjugate: `ε (conj A) ε⁻¹ = (adj A)ᴴ`. -/
 theorem diracEpsilon_mul_map_conj_mul_inv (A : Matrix (Fin 2) (Fin 2) ℂ) :
     diracEpsilon * A.map conj * diracEpsilon⁻¹ = (adjugate A)ᴴ := by
-  rw [inv_diracEpsilon, diracEpsilon_def, adjugate_fin_two]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
+  rw [← map_star_eq_map_starRingEnd, inv_diracEpsilon, diracEpsilon_def,
+    fin_two_mul_map_star_eq_star_adjugate_mul, ← diracEpsilon_def, Matrix.mul_assoc,
+    mul_neg, diracEpsilon_mul_self, neg_neg, Matrix.mul_one, star_eq_conjTranspose]
 
 /-- On `SL₂(ℂ)`, conjugation by `ε` turns the complex conjugate into the inverse conjugate
 transpose: `ε (conj A) ε⁻¹ = (Aᴴ)⁻¹`. -/

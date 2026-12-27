@@ -27,11 +27,14 @@ For `G` differentiable at `0`, dividing by `sin² t` instead of `t²` changes `G
 On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, since the divided difference of
 `sin` at `0` is continuous there with value `cos 0 = 1`.
 
-The function `x sin (1 / x)`, with value `0` at `0`, is continuous on `ℝ`.
+The function `x sin (1 / x)`, with value `0` at `0`, is continuous on `ℝ`, whereas `sin (1 / x)`
+takes each of its values arbitrarily near `0`.
 
 ## Main results
 
 * `Real.continuous_mul_sin_inv`: continuity of `x sin (1 / x)`, also at `0`.
+* `Real.frequently_sin_inv_eq`: `sin (1 / x)` takes the value `sin a` arbitrarily near `0` on the
+  right.
 * `Real.tendsto_cos_div_pow_of_le_mul`: `cos (x / l) ^ m l → 1` when `m l = O(l)`.
 * `DifferentiableAt.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0` for `G`
   differentiable at `0`.
@@ -50,6 +53,13 @@ theorem continuous_mul_sin_inv : Continuous fun x : ℝ ↦ x * Real.sin x⁻¹ 
     continuous_id.smul_of_continuousOn_of_isBoundedUnder
       (Real.continuous_sin.comp_continuousOn continuousOn_inv₀)
       fun _ _ ↦ isBoundedUnder_of ⟨1, fun _ ↦ Real.abs_sin_le_one _⟩
+
+/-- The function `x ↦ sin x⁻¹` takes each of its values arbitrarily near `0` on the right. -/
+theorem frequently_sin_inv_eq (a : ℝ) : ∃ᶠ x in 𝓝[>] (0 : ℝ), Real.sin x⁻¹ = Real.sin a := by
+  have h : Tendsto (fun k : ℕ ↦ (a + k * (2 * π))⁻¹) atTop (𝓝[>] 0) :=
+    tendsto_inv_atTop_nhdsGT_zero.comp <| tendsto_atTop_add_const_left _ _ <|
+      tendsto_natCast_atTop_atTop.atTop_mul_const Real.two_pi_pos
+  exact h.frequently (Frequently.of_forall fun k ↦ by simp [Real.sin_add_nat_mul_two_pi])
 
 /-- Powers of `cos (x / l)` with exponents `m l = O(l)` tend to `1`, by Bernoulli's
 inequality and `1 - θ² / 2 ≤ cos θ`. -/

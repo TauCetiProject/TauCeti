@@ -58,7 +58,7 @@ in which `a • x` is the push-forward of `x` along multiplication by `a` on the
   comparison maps of `TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison`. The
   ported constructor `New.Variety.modShortExact_of_isSMulRegular_of_isReductionMod` lives in
   this file, as `TauCeti.modShortExact_of_isSMulRegular_of_isSMulReductionMod`.
-* Stacks Project, Section 15.93, Tag 091N, in particular the derived Nakayama lemma
+* Stacks Project, Section 15.94, Tag 091N, in particular the derived Nakayama lemma
   (Tag 0G1U) and successive approximation.
 -/
 

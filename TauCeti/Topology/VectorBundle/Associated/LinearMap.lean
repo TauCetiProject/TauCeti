@@ -30,6 +30,10 @@ continuous linear equivalence descends to a continuous linear equivalence of the
 (`TauCeti.AssociatedBundle.continuousLinearEquiv`), given with its inverse in a frame by
 `TauCeti.AssociatedBundle.continuousLinearEquiv_symm_mk`.
 
+Multiplication by a scalar `c` of an extension of `𝕜` which commutes with the action of `G`, such as
+`i` on a complex representation regarded as a real one, descends to multiplication by `c`
+(`TauCeti.AssociatedBundle.continuousLinearMap_lsmul`).
+
 This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. It descends
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
 bundle of two-vectors of a `Spinᶜ` structure.
@@ -110,6 +114,31 @@ theorem continuousLinearMap_comp (L' : F₂ →L[𝕜] F₃) (hL' : ∀ (g : G) 
       (continuousLinearMap L' hL' b).comp (continuousLinearMap L hL b) := by
   ext v
   exact map_comp (⟨L, hL⟩ : F₁ →[G] F₂) ⟨L', hL'⟩ v
+
+section Scalar
+
+variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F₁]
+  [IsScalarTower 𝕜 𝕜' F₁] [SMulCommClass G 𝕜' F₁]
+
+omit [TopologicalSpace G] [SMulCommClass G 𝕜 F₁] [ContinuousSMul G F₁] in
+variable (𝕜) in
+/-- Multiplication by a scalar `c`, as a continuous linear map over a smaller field, commutes with
+an action of `G` that is linear over the field of `c`. -/
+theorem lsmul_apply_smul (c : 𝕜') (g : G) (v : F₁) :
+    ContinuousLinearMap.lsmul 𝕜 𝕜' c (g • v) = g • ContinuousLinearMap.lsmul 𝕜 𝕜' c v :=
+  (smul_comm g c v).symm
+
+/-- **Multiplication by a scalar of the model descends to multiplication by that scalar** on the
+associated fibres. For a complex representation regarded as a real one, multiplication by `i` on
+the model descends to multiplication by `i`. -/
+@[simp]
+theorem continuousLinearMap_lsmul (c : 𝕜') (b : B) (v : AssociatedBundle G P F₁ b) :
+    continuousLinearMap (P := P) (ContinuousLinearMap.lsmul 𝕜 𝕜' c) (lsmul_apply_smul 𝕜 c) b v =
+      c • v := by
+  obtain ⟨p, w, rfl⟩ := exists_mk v
+  rw [continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply, mk_smul_scalar]
+
+end Scalar
 
 /-- On total spaces, the descended map is the map `TauCeti.AssociatedBundle.totalSpaceMap`
 induced by `L`. -/

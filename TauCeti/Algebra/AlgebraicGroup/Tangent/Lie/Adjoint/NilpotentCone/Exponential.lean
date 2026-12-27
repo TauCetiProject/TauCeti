@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.TangentPolynomial
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
@@ -41,6 +42,7 @@ semidirect product `G(A) ⋊ Θ`.
   nilpotent cone have locally nilpotent left-invariant vector fields.
 * `TauCeti.nilpotentConeExp`: the exponential on the nilpotent cone.
 * `TauCeti.nilpotentConeExp_add_smul`: the additive law on a line of the cone.
+* `TauCeti.nilpotentConeExp_nsmul`: `exp (n • z) = (exp z) ^ n`.
 * `TauCeti.nilpotentConeExp_neg` and `TauCeti.nilpotentConeExp_neg_smul`: `exp (-z) = (exp z)⁻¹`.
 * `TauCeti.nilpotentConeExp_inj`: the exponential is injective.
 * `TauCeti.nilpotentConeExp_endOfPoint`: equivariance for the adjoint action.
@@ -88,24 +90,16 @@ private noncomputable def tangentActionMatrix (b : Module.Basis ι k M) (z : A �
 /-- The matrix of polynomial functions on `𝔤` whose value at `z` is `tangentActionMatrix b z`. -/
 private noncomputable def genericTangentMatrix (b : Module.Basis ι k M) :
     Matrix ι ι (SymmetricAlgebra k (Module.Dual k 𝔤)) :=
-  (Comodule.coefficientMatrix (C := H) b).map fun h ↦ SymmetricAlgebra.ι k (Module.Dual k 𝔤)
-    (Module.Dual.eval k _ (Bialgebra.cotangentMap k H h))
+  (Comodule.coefficientMatrix (C := H) b).map (tangentPolynomial k H).ofConv
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem map_lift_genericTangentMatrix (b : Module.Basis ι k M) (z : A ⊗[k] 𝔤) :
     (genericTangentMatrix b).map
         (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) = tangentActionMatrix b z := by
   ext p q
-  simp only [genericTangentMatrix, tangentActionMatrix, Matrix.map_apply,
-    SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    Derivation.coeFn_coe]
-  generalize Comodule.coefficientMatrix (C := H) b p q = h
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    rw [map_add, map_add, LinearMap.add_apply, hx, hy, _root_.add_apply, map_add]
-  | tmul a x =>
-    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply]
-    simp [Algebra.smul_def, mul_comm]
+  simp only [genericTangentMatrix, tangentActionMatrix, Matrix.map_apply]
+  rw [← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ← AlgHom.convPostcomp_apply_ofConv,
+    convPostcomp_lift_tangentPolynomial, ofConv_toConv]
 
 /-- A point `g` conjugates the matrix of `z` to the matrix of `Ad(g) z`. -/
 private theorem charpoly_tangentActionMatrix_endOfPoint (b : Module.Basis ι k M) (g : H →ₐ[k] A)
@@ -144,7 +138,7 @@ private theorem tangentActionMatrix_pow_card_eq_zero (b : Module.Basis ι k M) {
   have hentry (p q : ι) : genericTangentMatrix (H := H) b p q ∈
       RingHom.ker ((SymmetricAlgebra.algebraMapInv :
         SymmetricAlgebra k (Module.Dual k 𝔤) →ₐ[k] k) : _ →+* k) := by
-    rw [genericTangentMatrix, Matrix.map_apply, RingHom.mem_ker]
+    rw [genericTangentMatrix, Matrix.map_apply, tangentPolynomial_apply, RingHom.mem_ker]
     exact SymmetricAlgebra.algebraMapInv_ι _
   apply Matrix.pow_eq_zero_of_charpoly_eq_X_pow
   rw [← map_lift_genericTangentMatrix, ← AlgHom.coe_toRingHom, Matrix.charpoly_map,
@@ -267,6 +261,14 @@ theorem nilpotentConeExp_zero :
     nilpotentConeExp 0 (zero_mem_nilpotentConePoints k H A) = 1 := by
   let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
   simp only [nilpotentConeExp_eq_expValuePoint, map_zero, Bialgebra.expValuePoint_zero]
+
+/-- **The exponential of a natural multiple** is a power: `exp (n • z) = (exp z) ^ n`. -/
+@[simp]
+theorem nilpotentConeExp_nsmul {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A) (n : ℕ) :
+    nilpotentConeExp (n • z) (nsmul_mem_nilpotentConePoints n hz) = nilpotentConeExp z hz ^ n := by
+  let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
+  simp only [nilpotentConeExp_eq_expValuePoint, map_nsmul]
+  exact Bialgebra.expValuePoint_nsmul _ n _
 
 /-- **The exponential of the opposite vector** is the inverse point: `exp (-z) = (exp z)⁻¹`. -/
 @[simp]

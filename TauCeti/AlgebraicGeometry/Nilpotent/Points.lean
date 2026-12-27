@@ -102,10 +102,7 @@ nilpotent cone over the ground field are the vectors of `A ⊗ 𝔤` in `nilpote
 noncomputable def nilpotentConePointVectorEquiv :
     {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))} ≃
       nilpotentConePoints k H A :=
-  (nilpotentConePointEquiv k H).trans <|
-    ((LinearMap.tensorComponentEquiv (R := k) (M := A) (N := 𝔤)).toEquiv.subtypeEquiv fun z ↦ by
-      rw [mem_nilpotentConePoints_iff_le_ker, LinearEquiv.coe_toEquiv,
-        LinearMap.tensorComponentEquiv_eq_flip_baseChange]).symm
+  TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom.trans (nilpotentConePointsAlgHomEquiv k H A).symm
 
 /-- The coordinates of the vector of a cone point are the linear coordinates of the point. -/
 @[simp]
@@ -113,9 +110,9 @@ theorem flip_baseChange_nilpotentConePointVectorEquiv
     (f : {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))}) :
     (Module.Dual.baseChange A).flip (nilpotentConePointVectorEquiv k H f : A ⊗[k] 𝔤) =
       (nilpotentConePointEquiv k H f).val := by
-  simp only [← LinearMap.tensorComponentEquiv_eq_flip_baseChange, nilpotentConePointVectorEquiv,
-    Equiv.trans_apply, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply,
-    LinearEquiv.coe_symm_toEquiv, LinearEquiv.apply_symm_apply]
+  apply SymmetricAlgebra.lift.injective
+  rw [lift_nilpotentConePointEquiv, nilpotentConePointVectorEquiv, Equiv.trans_apply,
+    lift_flip_baseChange_nilpotentConePointsAlgHomEquiv_symm]
 
 /-- The cone point of a vector `z` has the coordinates of `z` as its linear coordinates. -/
 @[simp]

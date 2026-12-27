@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 public import Mathlib.Analysis.Normed.Lp.lpHolder
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -122,6 +122,16 @@ theorem ContractionSemigroup.ofLpMultiplication_apply_apply_apply (hp : p ≠ �
     (m : ι → ℝ≥0) (t : ℝ≥0) (x : lp (fun _ : ι => ℝ) p) (i : ι) :
     ofLpMultiplication hp m t x i = Real.exp (-((t : ℝ) * m i)) * x i :=
   lpMultiplicationOperator_apply m t x i
+
+/-- At nonnegative real times, the orbit of the ℓᵖ multiplication semigroup is the coordinatewise
+exponential. -/
+@[simp]
+theorem ContractionSemigroup.ofLpMultiplication_realOperator_apply_apply (hp : p ≠ ∞)
+    (m : ι → ℝ≥0) {t : ℝ} (ht : 0 ≤ t) (x : lp (fun _ : ι ↦ ℝ) p) (i : ι) :
+    (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup.realOperator t x
+      i = Real.exp (-(t * m i)) * x i := by
+  simp only [toStronglyContinuousSemigroup_realOperator_apply,
+    ContractionSemigroup.ofLpMultiplication_apply_apply_apply, Real.coe_toNNReal t ht]
 
 /-- The Laplace resolvent acts coordinatewise by multiplication with `(λ + m i)⁻¹`. -/
 @[simp]
