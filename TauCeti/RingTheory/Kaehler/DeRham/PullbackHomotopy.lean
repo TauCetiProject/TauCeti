@@ -20,8 +20,8 @@ homomorphism), and let `δS : Derivation k S S` and `δT : Derivation k T T` be 
 satisfying the Kähler lift conditions over `R` whose discrepancy
 `s ↦ algebraMap S T (δS s) - δT (algebraMap S T s)` agrees with an `R`-derivation
 `Δ : Derivation R S T` (such as `Derivation.pullbackDiscrepancy δS δT h`, or
-`Derivation.Compatible.pullbackDiscrepancy P Q h` for two compatible lifts `P : Derivation.couple k R S` and `Q : Derivation.couple k R T` of the same base
-derivation).
+`Derivation.Compatible.pullbackDiscrepancy P Q h` for two compatible lifts
+`P : Derivation.couple k R S` and `Q : Derivation.couple k R T` of the same base derivation).
 
 The semilinear contraction `ExteriorAlgebra.semilinearContraction` along
 `ω ↦ (Δ.liftKaehlerDifferential ω, KaehlerDifferential.mapSemilinear f ω)` is an `R`-linear
@@ -104,8 +104,8 @@ noncomputable def pullbackPair (Δ : Derivation R S T) :
     Ω[S⁄R] →ₛₗ[(IsScalarTower.toAlgHom R S T).toRingHom] T × Ω[T⁄R] where
   toFun ω := (Δ.liftKaehlerDifferential ω,
     KaehlerDifferential.mapSemilinear (IsScalarTower.toAlgHom R S T) ω)
-  map_add' x y := by simp
-  map_smul' s ω := by ext <;> simp [Algebra.smul_def]
+  map_add' x y := Prod.ext (map_add _ x y) (map_add _ x y)
+  map_smul' s ω := Prod.ext (by simp [Algebra.smul_def]) (map_smulₛₗ _ s ω)
 
 /-- Evaluation of `Δ.pullbackPair`. -/
 @[simp]
@@ -121,7 +121,7 @@ private theorem semilinearMap_snd_pullbackPair (Δ : Derivation R S T)
       TauCeti.KaehlerDeRham.map (IsScalarTower.toAlgHom R S T) x := by
   have h : LinearMap.snd T T Ω[T⁄R] ∘ₛₗ Δ.pullbackPair =
       KaehlerDifferential.mapSemilinear (IsScalarTower.toAlgHom R S T) :=
-    LinearMap.ext fun ω ↦ by simp
+    LinearMap.ext fun ω ↦ congrArg Prod.snd (Δ.pullbackPair_apply ω)
   rw [h, TauCeti.KaehlerDeRham.map_eq_semilinearMap]
 
 /-- Given a tower `R → S → T` and an `R`-derivation `Δ : Derivation R S T`, `Δ.pullbackContract`
@@ -201,7 +201,8 @@ theorem pullbackContract_mem_exteriorPower (Δ : Derivation R S T) {n : ℕ}
 theorem pullbackContract_zero : (0 : Derivation R S T).pullbackContract = 0 := by
   ext x
   rw [pullbackContract_apply, LinearMap.zero_apply]
-  exact ExteriorAlgebra.semilinearContraction_eq_zero_of_fst_eq_zero _ (fun ω ↦ by simp) x
+  exact ExteriorAlgebra.semilinearContraction_eq_zero_of_fst_eq_zero _
+    (fun ω ↦ by rw [pullbackPair_apply, liftKaehlerDifferential_zero, LinearMap.zero_apply]) x
 
 /-- `pullbackContract` is additive in the derivation. -/
 theorem pullbackContract_add (Δ₁ Δ₂ : Derivation R S T) :
@@ -247,8 +248,9 @@ theorem pullbackContract_eq_contractLeft (Δ : Derivation R S S) (x : ExteriorAl
     Δ.pullbackContract x =
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) Δ.liftKaehlerDifferential x := by
   rw [pullbackContract_apply, ExteriorAlgebra.semilinearContraction_eq_semilinearMap_contractLeft _
-    Δ.liftKaehlerDifferential (fun ω ↦ by simp), semilinearMap_snd_pullbackPair,
-    TauCeti.IsScalarTower.toAlgHom_self, TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply]
+    Δ.liftKaehlerDifferential (fun ω ↦ by rw [pullbackPair_apply]; simp),
+    semilinearMap_snd_pullbackPair, TauCeti.IsScalarTower.toAlgHom_self,
+    TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply]
 
 end PullbackContract
 
@@ -275,7 +277,15 @@ theorem pullbackContract_eq_map_add (Δ : Derivation R S T) (Δ' : Derivation R 
   have hpair : Δ''.pullbackPair = Δ'.pullbackPair.pairComp Δ.pullbackPair :=
     LinearMap.ext_on (KaehlerDifferential.span_range_derivation R S) <| by
       rintro _ ⟨s, rfl⟩
-      ext <;> simp [h, ← IsScalarTower.algebraMap_apply S T U]
+      refine Prod.ext ?_ ?_
+      · rw [LinearMap.pairComp_apply_fst, pullbackPair_apply, pullbackPair_apply,
+          pullbackPair_apply]
+        simp only [KaehlerDifferential.mapSemilinear_D, IsScalarTower.coe_toAlgHom']
+        simp [h]
+      · rw [LinearMap.pairComp_apply_snd, pullbackPair_apply, pullbackPair_apply,
+          pullbackPair_apply]
+        simp only [KaehlerDifferential.mapSemilinear_D, IsScalarTower.coe_toAlgHom',
+          ← IsScalarTower.algebraMap_apply S T U]
   simp only [pullbackContract_apply, hpair, ExteriorAlgebra.semilinearContraction_pairComp,
     semilinearMap_snd_pullbackPair]
 

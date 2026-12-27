@@ -43,8 +43,9 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_inr`,
   `ExteriorAlgebra.semilinearContraction_map`,
   `ExteriorAlgebra.semilinearContraction_map_smul`: semilinear contraction on exterior algebras,
-  its graded Leibniz rule, parity, lowering of the exterior degree by one, vanishing when the scalar component is zero, precomposition with
-  `ExteriorAlgebra.map`, and weight-1 scaling equivariance.
+  its graded Leibniz rule, parity, lowering of the exterior degree by one, vanishing when the
+  scalar component is zero, precomposition with `ExteriorAlgebra.map`, and weight-1 scaling
+  equivariance.
 
 ## Provenance
 
