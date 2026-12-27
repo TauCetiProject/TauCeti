@@ -30,7 +30,7 @@ in the dual of `X`.
   normed spaces `W s`: for countably many functions, almost everywhere additive and bounded by `C`
   times the norms of a dense additive family of vectors, there is a field of functionals on `W s`
   which, for almost every `s`, has norm at most `C` and takes these functions as its values.
-* `TauCeti.aemeasurable_enorm_of_denseRange`: the norm of a field of functionals is almost
+* `TauCeti.aemeasurable_eNorm_of_denseRange`: the norm of a field of functionals is almost
   everywhere measurable if the norms of its values on countably many fields of vectors with dense
   values, and the norms of these vectors, are.
 
@@ -152,7 +152,7 @@ theorem exists_strongDual_ae_forall_apply_eq {D : Type*} [AddCommGroup D] [Count
 /-- The norm of a field of functionals is almost everywhere measurable if, for countably many fields
 of vectors with dense values, the norms of its values on these vectors and the norms of the vectors
 are almost everywhere measurable. -/
-theorem aemeasurable_enorm_of_denseRange {ι : Type*} [Countable ι]
+theorem aemeasurable_eNorm_of_denseRange {ι : Type*} [Countable ι]
     {σ : ∀ s, StrongDual ℝ (W s)} {e : ι → ∀ s, W s} (he : ∀ s, DenseRange fun i ↦ e i s)
     (hσ : ∀ i, AEMeasurable (fun s ↦ ‖σ s (e i s)‖ₑ) ν)
     (hnorm : ∀ i, AEMeasurable (fun s ↦ ‖e i s‖ₑ) ν) : AEMeasurable (fun s ↦ ‖σ s‖ₑ) ν := by

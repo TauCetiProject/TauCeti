@@ -26,9 +26,9 @@ real function `w` of any sign, it also treats the measure `|w| μ`, with density
 * `MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul`: for a function
   integrable against `μ.withDensity w` with `w` almost everywhere measurable, its integral is the
   integral against `μ` weighted by `(w x).toReal`; the part where `w` is infinite contributes zero;
-* `TauCeti.MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`: a function `g` is
+* `TauCeti.MeasureTheory.integrable_withDensity_eNorm_iff_integrable_smul`: a function `g` is
   integrable for the measure `|w| μ` iff `w • g` is integrable for `μ`;
-* `TauCeti.MeasureTheory.integral_sign_smul_withDensity_enorm`: the change of variables
+* `TauCeti.MeasureTheory.integral_sign_smul_withDensity_eNorm`: the change of variables
   `∫ sign w • g d(|w| μ) = ∫ w • g dμ`;
 * `TauCeti.MeasureTheory.integral_withDensity_add`: an integral against `μ.withDensity w + σ` is
   the `(w x).toReal`-weighted integral against `μ` plus the integral against `σ`;
@@ -86,7 +86,7 @@ variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] [NormedSpace
   {μ : Measure α} {g : α → F} {ρ : α → ℝ} {s : Set α}
 
 /-- A function `g` is integrable for `|w| μ` exactly if `w g` is integrable for `μ`. -/
-theorem integrable_withDensity_enorm_iff_integrable_smul {w : α → ℝ}
+theorem integrable_withDensity_eNorm_iff_integrable_smul {w : α → ℝ}
     (hw : AEStronglyMeasurable w μ) :
     Integrable g (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔ Integrable (fun x ↦ w x • g x) μ := by
   rw [integrable_withDensity_iff_integrable_smul₀' hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
@@ -94,7 +94,7 @@ theorem integrable_withDensity_enorm_iff_integrable_smul {w : α → ℝ}
   exact (_root_.MeasureTheory.integrable_smul_iff_abs_smul hw).symm
 
 /-- The integral of `sign w • g` for the measure `|w| μ` is the integral of `w • g` for `μ`. -/
-theorem integral_sign_smul_withDensity_enorm {w : α → ℝ}
+theorem integral_sign_smul_withDensity_eNorm {w : α → ℝ}
     (hw : AEStronglyMeasurable w μ) (g : α → F) :
     ∫ x, Real.sign (w x) • g x ∂(μ.withDensity fun x ↦ ‖w x‖ₑ) = ∫ x, w x • g x ∂μ := by
   rw [integral_withDensity_eq_integral_toReal_smul₀ hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]

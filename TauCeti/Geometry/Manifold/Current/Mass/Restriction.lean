@@ -74,7 +74,7 @@ variable {T : Current I M k} {w w' : M → ℝ} {A B : Set M}
 /-! ### Borel weights -/
 
 /-- The norm of `w τ` is `|w|` almost everywhere. -/
-private theorem ae_enorm_smul_polarDensity (T : Current I M k) (w : M → ℝ) :
+private theorem ae_eNorm_smul_polarDensity (T : Current I M k) (w : M → ℝ) :
     (fun x ↦ ‖w x • T.polarDensity x‖ₑ) =ᵐ[T.massMeasure] fun x ↦ ‖w x‖ₑ := by
   filter_upwards [T.ae_norm_polarDensity_eq_one] with x hx
   have h₁ : ‖T.polarDensity x‖ₑ = 1 := by rw [← ofReal_norm, hx, ENNReal.ofReal_one]
@@ -88,7 +88,7 @@ theorem isLocallyIntegrableMultivector_smul_polarDensity
   refine ⟨fun s ↦ ?_, fun {K} hK ↦ ?_⟩
   · simpa only [smul_apply, smul_eq_mul] using hw.aestronglyMeasurable.fun_mul
       (T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply s)
-  rw [lintegral_congr_ae (ae_restrict_of_ae (T.ae_enorm_smul_polarDensity w))]
+  rw [lintegral_congr_ae (ae_restrict_of_ae (T.ae_eNorm_smul_polarDensity w))]
   exact (hw.integrableOn_isCompact hK).2
 
 open scoped Classical in
@@ -155,14 +155,14 @@ theorem hasLocallyFiniteMass_withWeight (T : Current I M k) (w : M → ℝ) :
 theorem massMeasure_withWeight (hw : LocallyIntegrable w T.massMeasure) :
     (T.withWeight w).massMeasure = T.massMeasure.withDensity fun x ↦ ‖w x‖ₑ := by
   rw [withWeight_eq_ofMultivector hw, massMeasure_ofMultivector,
-    withDensity_congr_ae (T.ae_enorm_smul_polarDensity w)]
+    withDensity_congr_ae (T.ae_eNorm_smul_polarDensity w)]
 
 /-- The mass of `w T` is the integral of `|w|` with respect to the mass measure of `T`. -/
 @[simp]
 theorem mass_withWeight (hw : LocallyIntegrable w T.massMeasure) :
     (T.withWeight w).mass = ∫⁻ x, ‖w x‖ₑ ∂T.massMeasure := by
   rw [withWeight_eq_ofMultivector hw, mass_ofMultivector,
-    lintegral_congr_ae (T.ae_enorm_smul_polarDensity w)]
+    lintegral_congr_ae (T.ae_eNorm_smul_polarDensity w)]
 
 /-- A weight of absolute value at most `C` multiplies the mass by at most `C`. -/
 theorem mass_withWeight_le (T : Current I M k) {C : ℝ≥0} (hC : ∀ᵐ x ∂T.massMeasure, ‖w x‖ ≤ C) :
@@ -260,7 +260,7 @@ theorem polarDensity_withWeight_ae_eq (hw : LocallyIntegrable w T.massMeasure) :
     massMeasure_withWeight hw ▸ withDensity_absolutelyContinuous _ _
   have h := polarDensity_ofMultivector_ae_eq (isLocallyIntegrableMultivector_smul_polarDensity hw)
   rw [← withWeight_eq_ofMultivector hw] at h
-  filter_upwards [h, hac.ae_le (T.ae_enorm_smul_polarDensity w)] with x hx hwx
+  filter_upwards [h, hac.ae_le (T.ae_eNorm_smul_polarDensity w)] with x hx hwx
   have hn : ‖w x • T.polarDensity x‖ = |w x| := by
     rw [← toReal_eNorm, hwx, toReal_eNorm, Real.norm_eq_abs]
   rw [hx, hn, smul_smul]
@@ -275,7 +275,7 @@ theorem withWeight_withWeight (hw : LocallyIntegrable w T.massMeasure) (w' : M �
   have hμ := massMeasure_withWeight hw
   have hiff : LocallyIntegrable w' (T.withWeight w).massMeasure ↔
       LocallyIntegrable (w * w') T.massMeasure :=
-    hμ ▸ TauCeti.MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul
+    hμ ▸ TauCeti.MeasureTheory.locallyIntegrable_withDensity_eNorm_iff_locallyIntegrable_smul
       hw.aestronglyMeasurable
   by_cases hw' : LocallyIntegrable w' (T.withWeight w).massMeasure
   swap
@@ -288,7 +288,7 @@ theorem withWeight_withWeight (hw : LocallyIntegrable w T.massMeasure) (w' : M �
     filter_upwards [polarDensity_withWeight_ae_eq hw] with x hx
     rw [hx, smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm]
   rw [withWeight_apply hw', withWeight_apply (hiff.1 hw'), integral_congr_ae h, hμ,
-    TauCeti.MeasureTheory.integral_sign_smul_withDensity_enorm hw.aestronglyMeasurable]
+    TauCeti.MeasureTheory.integral_sign_smul_withDensity_eNorm hw.aestronglyMeasurable]
   simp only [smul_eq_mul, Pi.mul_apply, mul_assoc]
 
 /-! ### Weights and the linear structure of currents -/

@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable.WithDensity
 
 Let `μ` be a Borel measure on a σ-compact Hausdorff manifold `M` of finite dimension. Integrals
 against the smooth compactly supported functions determine inequalities between locally integrable
-functions. If `μ` is finite on compact sets, a linear functional on the smooth functions that is
-dominated by an integral is itself an integral.
+functions, and a linear functional on the smooth functions that is dominated by an integral over a
+compact set is itself an integral. The measure `μ` need not be finite on compact sets.
 
 For test functions on an open subset of a normed space, the first statement is
 `TauCeti.ae_nonneg_of_forall_integral_mul_nonneg`.
@@ -34,8 +34,8 @@ For test functions on an open subset of a normed space, the first statement is
 * `TauCeti.ae_abs_le_of_forall_abs_integral_contMDiff_mul_le`: if `|∫ g u dμ| ≤ ∫ |g| v dμ` for
   every smooth compactly supported `g`, then `|u| ≤ v` almost everywhere.
 * `TauCeti.exists_integrable_forall_eq_integral_mul`: a linear functional `ℓ` on smooth functions
-  with `|ℓ g| ≤ ∫ |g| v dμ`, for a bounded measurable `v` vanishing off a compact set, is
-  `g ↦ ∫ g u dμ` for an integrable function `u` with `|u| ≤ v` almost everywhere.
+  with `|ℓ g| ≤ ∫ |g| v dμ`, for an integrable `v` vanishing almost everywhere off a compact set,
+  is `g ↦ ∫ g u dμ` for an integrable function `u` with `|u| ≤ v` almost everywhere.
 
 ## Implementation notes
 
@@ -129,7 +129,7 @@ theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg {u : M → ℝ} (hu : 
   -- The measure `|v| μ` is locally finite, hence inner regular, also when `μ` is not.
   let ν := μ.withDensity fun x ↦ ‖v x‖ₑ
   have hνμ : ν ≪ μ := withDensity_absolutelyContinuous _ _
-  have : IsLocallyFiniteMeasure ν := (hu.congr huv).isLocallyFiniteMeasure_withDensity_enorm
+  have : IsLocallyFiniteMeasure ν := (hu.congr huv).isLocallyFiniteMeasure_withDensity_eNorm
   have hνne : ν {x | v x < 0} ≠ 0 := fun h₀ ↦ hne <| by
     rw [withDensity_apply_eq_zero'
       hu.aestronglyMeasurable.stronglyMeasurable_mk.measurable.eNorm.aemeasurable] at h₀
@@ -175,60 +175,64 @@ theorem ae_abs_le_of_forall_abs_integral_contMDiff_mul_le
   filter_upwards [h₁, h₂] with x hx₁ hx₂
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
-/-- **A functional dominated by an integral has a density.** Let `v` be a bounded measurable
-function vanishing off a compact set, and `ℓ` a linear functional on the smooth functions of `M`
-with `|ℓ g| ≤ ∫ |g| v dμ`. Then there is an integrable function `u` with `|u| ≤ v` almost
+/-- **A functional dominated by an integral has a density.** Let `v` be an integrable function
+vanishing almost everywhere off a compact set, and `ℓ` a linear functional on the smooth functions
+of `M` with `|ℓ g| ≤ ∫ |g| v dμ`. Then there is an integrable function `u` with `|u| ≤ v` almost
 everywhere and `ℓ g = ∫ g u dμ` for every smooth function `g`. -/
-theorem exists_integrable_forall_eq_integral_mul [IsFiniteMeasureOnCompacts μ] {v : M → ℝ}
-    (hv : AEStronglyMeasurable v μ) {C : ℝ} (hvC : ∀ x, |v x| ≤ C) {K : Set M} (hK : IsCompact K)
-    (hvK : ∀ x ∉ K, v x = 0) (ℓ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ)
+theorem exists_integrable_forall_eq_integral_mul {v : M → ℝ} (hv : Integrable v μ) {K : Set M}
+    (hK : IsCompact K) (hvK : ∀ᵐ x ∂μ, x ∉ K → v x = 0) (ℓ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ)
     (hℓ : ∀ g : C^∞⟮I, M; ℝ⟯, |ℓ g| ≤ ∫ x, |g x| * v x ∂μ) :
     ∃ u : M → ℝ, Integrable u μ ∧ (∀ᵐ x ∂μ, |u x| ≤ v x) ∧
       ∀ g : C^∞⟮I, M; ℝ⟯, ℓ g = ∫ x, g x * u x ∂μ := by
-  let ν := μ.restrict K
-  have hKfin : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  -- The measure `|v| μ` is finite, so smooth functions are square integrable for it.
+  let ν := μ.withDensity fun x ↦ ‖v x‖ₑ
+  have hvm : AEMeasurable (fun x ↦ ‖v x‖ₑ) μ := hv.aestronglyMeasurable.eNorm
+  have hvt : ∀ᵐ x ∂μ, ‖v x‖ₑ < ∞ := .of_forall fun _ ↦ eNorm_lt_top
+  have hνfin : IsFiniteMeasure ν := isFiniteMeasure_withDensity hv.hasFiniteIntegral.ne
+  have hνK : ∀ᵐ x ∂ν, x ∈ K := (ae_withDensity_iff' hvm).2 <| hvK.mono fun x hx hvx ↦
+    not_not.1 fun h ↦ hvx (by rw [hx h, eNorm_zero])
+  have hν (f : M → ℝ) : ∫ x, f x ∂ν = ∫ x, |v x| * f x ∂μ := by
+    rw [integral_withDensity_eq_integral_toReal_smul₀ hvm hvt]
+    simp only [toReal_eNorm, Real.norm_eq_abs, smul_eq_mul]
   have hmem (g : C^∞⟮I, M; ℝ⟯) : MemLp g 2 ν := by
     obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn g.contMDiff.continuous.continuousOn
-    exact .of_bound g.contMDiff.continuous.aestronglyMeasurable B
-      ((ae_restrict_iff' hK.measurableSet).2 (.of_forall hB))
-  have hvmem : MemLp v 2 ν := .of_bound hv.restrict C (.of_forall hvC)
+    exact .of_bound g.contMDiff.continuous.aestronglyMeasurable B (hνK.mono hB)
   let j : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] Lp ℝ 2 ν :=
     { toFun g := (hmem g).toLp g
       map_add' g g' := MemLp.toLp_add (hmem g) (hmem g')
       map_smul' a g := MemLp.toLp_const_smul a (hmem g) }
   have hj (g : C^∞⟮I, M; ℝ⟯) : j g =ᵐ[ν] g := (hmem g).coeFn_toLp
-  -- By the Cauchy-Schwarz inequality `ℓ` is bounded for the norm of `L²(μ|K)`.
-  have hbound (g : C^∞⟮I, M; ℝ⟯) : ‖ℓ g‖ ≤ ‖hvmem.toLp v‖ * ‖j g‖ := by
-    have hinner : ∫ x, |g x| * v x ∂μ = inner ℝ (hvmem.toLp v) |j g| := by
-      rw [L2.inner_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
-        fun x hx ↦ by rw [hvK x hx, mul_zero]]
-      refine integral_congr_ae ?_
-      filter_upwards [hvmem.coeFn_toLp, hj g, Lp.coeFn_abs (j g)] with x h₁ h₂ h₃
-      rw [h₁, h₃, h₂, RCLike.inner_apply, conj_trivial]
-    calc ‖ℓ g‖ ≤ inner ℝ (hvmem.toLp v) |j g| := (hℓ g).trans_eq hinner
-      _ ≤ ‖hvmem.toLp v‖ * ‖|j g|‖ := real_inner_le_norm _ _
-      _ = ‖hvmem.toLp v‖ * ‖j g‖ := by rw [norm_abs_eq_norm]
-  -- So it is an inner product with a function `w`.
+  -- By the Cauchy-Schwarz inequality `ℓ` is bounded for the norm of `L²(|v| μ)`.
+  let e : Lp ℝ 2 ν := (memLp_const (1 : ℝ)).toLp _
+  have hbound (g : C^∞⟮I, M; ℝ⟯) : ‖ℓ g‖ ≤ ‖e‖ * ‖j g‖ := by
+    calc ‖ℓ g‖ ≤ ∫ x, |(|g x| * v x)| ∂μ :=
+          (hℓ g).trans ((le_abs_self _).trans abs_integral_le_integral_abs)
+      _ = ∫ x, |g x| ∂ν := by simp only [hν, abs_mul, abs_abs, mul_comm]
+      _ = inner ℝ e |j g| := by
+          rw [L2.inner_def]
+          refine integral_congr_ae ?_
+          filter_upwards [(memLp_const (1 : ℝ)).coeFn_toLp, hj g, Lp.coeFn_abs (j g)]
+            with x h₁ h₂ h₃
+          rw [h₁, h₃, h₂, RCLike.inner_apply, conj_trivial, mul_one]
+      _ ≤ ‖e‖ * ‖|j g|‖ := real_inner_le_norm _ _
+      _ = ‖e‖ * ‖j g‖ := by rw [norm_abs_eq_norm]
+  -- So it is an inner product with a function `w`, and `|v| w` is the density.
   obtain ⟨L, hL, -⟩ := LinearMap.exists_comp_eq_of_norm_le ℓ j (norm_nonneg _) hbound
   let w : Lp ℝ 2 ν := (InnerProductSpace.toDual ℝ (Lp ℝ 2 ν)).symm L
-  have hwj (g : C^∞⟮I, M; ℝ⟯) : ℓ g = inner ℝ w (j g) := by
-    rw [InnerProductSpace.toDual_symm_apply, ← hL, LinearMap.comp_apply,
-      ContinuousLinearMap.coe_coe]
-  have hw (g : C^∞⟮I, M; ℝ⟯) : ℓ g = ∫ x, g x * K.indicator w x ∂μ := by
-    rw [hwj, L2.inner_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
-      (f := fun x ↦ g x * K.indicator w x) fun x hx ↦ by rw [indicator_of_notMem hx, mul_zero]]
-    refine integral_congr_ae ?_
-    filter_upwards [hj g, ae_restrict_mem hK.measurableSet] with x h₂ hx
-    rw [h₂, indicator_of_mem hx, RCLike.inner_apply, conj_trivial]
-  have hint : Integrable (K.indicator w) μ :=
-    (integrable_indicator_iff hK.measurableSet).2 ((Lp.memLp w).integrable one_le_two)
-  have hvint : Integrable v μ := by
-    have : K.indicator v = v := indicator_eq_self.2 fun x hx ↦ not_not.1 fun h ↦ hx (hvK x h)
-    rw [← this]
-    exact (integrable_indicator_iff hK.measurableSet).2 (hvmem.integrable one_le_two)
-  refine ⟨K.indicator w, hint, ?_, hw⟩
+  have hw (g : C^∞⟮I, M; ℝ⟯) : ℓ g = ∫ x, g x * (|v x| * w x) ∂μ := by
+    calc ℓ g = inner ℝ w (j g) := by
+          rw [InnerProductSpace.toDual_symm_apply, ← hL, LinearMap.comp_apply,
+            ContinuousLinearMap.coe_coe]
+      _ = ∫ x, g x * w x ∂ν := integral_congr_ae <| (hj g).mono fun x hx ↦ by
+          rw [hx, RCLike.inner_apply, conj_trivial]
+      _ = ∫ x, g x * (|v x| * w x) ∂μ := by simp only [hν, mul_left_comm]
+  have hint : Integrable (fun x ↦ |v x| * w x) μ := by
+    simpa only [toReal_eNorm, Real.norm_eq_abs, smul_eq_mul] using
+      (integrable_withDensity_iff_integrable_smul₀' hvm hvt).1
+        ((Lp.memLp w).integrable one_le_two)
+  refine ⟨_, hint, ?_, hw⟩
   refine ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I hint.locallyIntegrable
-    hvint.locallyIntegrable fun g hg _ ↦ ?_
+    hv.locallyIntegrable fun g hg _ ↦ ?_
   obtain ⟨G, rfl⟩ : ∃ G : C^∞⟮I, M; ℝ⟯, ⇑G = g := ⟨⟨g, hg⟩, ContMDiffMap.coeFn_mk g hg⟩
   exact (congrArg abs (hw G)).symm.trans_le (hℓ G)
 

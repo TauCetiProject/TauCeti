@@ -38,7 +38,7 @@ determine `σ` almost everywhere.
 * `TauCeti.IsLocallyIntegrableMultivector`: locally integrable fields of `k`-vectors. They are
   closed under real multiples, and, on a second countable manifold without boundary with a
   continuous Riemannian metric, under sums.
-* `TauCeti.aemeasurable_enorm_multivector`: on a second countable manifold without boundary, the
+* `TauCeti.aemeasurable_eNorm_multivector`: on a second countable manifold without boundary, the
   dual norm of a field of `k`-vectors is almost everywhere measurable if its pairings with test
   forms are almost everywhere strongly measurable.
 * `TauCeti.IsLocallyIntegrableMultivector.ae_eq_of_forall_integral_eq`: on a second countable
@@ -83,7 +83,7 @@ structure IsLocallyIntegrableMultivector (ν : Measure M)
   aestronglyMeasurable_apply (s : TestForm I M k) :
     AEStronglyMeasurable (fun x ↦ σ x (TestForm.formEquiv s x)) ν
   /-- The norm has finite integral over every compact set. -/
-  setLIntegral_enorm_lt_top {K : Set M} (hK : IsCompact K) : ∫⁻ x in K, ‖σ x‖ₑ ∂ν < ⊤
+  setLIntegral_eNorm_lt_top {K : Set M} (hK : IsCompact K) : ∫⁻ x in K, ‖σ x‖ₑ ∂ν < ⊤
 
 variable {ν : Measure M} {σ σ' : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)}
 
@@ -94,7 +94,7 @@ theorem zero : IsLocallyIntegrableMultivector ν
     (0 : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) where
   aestronglyMeasurable_apply s := by
     simpa only [Pi.zero_apply, zero_apply] using aestronglyMeasurable_const
-  setLIntegral_enorm_lt_top _ := by
+  setLIntegral_eNorm_lt_top _ := by
     simp only [Pi.zero_apply, eNorm_zero, lintegral_zero, ENNReal.zero_lt_top]
 
 /-- A real multiple of a locally integrable field of `k`-vectors is locally integrable. -/
@@ -102,10 +102,10 @@ theorem smul (hσ : IsLocallyIntegrableMultivector ν σ) (a : ℝ) :
     IsLocallyIntegrableMultivector ν (a • σ) where
   aestronglyMeasurable_apply s := by
     simpa only [Pi.smul_apply, smul_apply] using (hσ.aestronglyMeasurable_apply s).fun_const_smul a
-  setLIntegral_enorm_lt_top hK := by
+  setLIntegral_eNorm_lt_top hK := by
     simp only [Pi.smul_apply, eNorm_smul]
     rw [lintegral_const_mul' _ _ eNorm_ne_top]
-    exact ENNReal.mul_lt_top eNorm_lt_top (hσ.setLIntegral_enorm_lt_top hK)
+    exact ENNReal.mul_lt_top eNorm_lt_top (hσ.setLIntegral_eNorm_lt_top hK)
 
 /-- The negative of a locally integrable field of `k`-vectors is locally integrable. -/
 theorem neg (hσ : IsLocallyIntegrableMultivector ν σ) : IsLocallyIntegrableMultivector ν (-σ) := by
@@ -117,9 +117,9 @@ theorem congr_ae (hσ : IsLocallyIntegrableMultivector ν σ) (h : ∀ᵐ x ∂�
     IsLocallyIntegrableMultivector ν σ' where
   aestronglyMeasurable_apply s :=
     (hσ.aestronglyMeasurable_apply s).congr (h.mono fun _ hx ↦ DFunLike.congr_fun hx _)
-  setLIntegral_enorm_lt_top hK :=
+  setLIntegral_eNorm_lt_top hK :=
     (lintegral_congr_ae (ae_restrict_of_ae (h.mono fun _ hx ↦ congrArg (‖·‖ₑ) hx))).symm.trans_lt
-      (hσ.setLIntegral_enorm_lt_top hK)
+      (hσ.setLIntegral_eNorm_lt_top hK)
 
 /-- For a measure which is finite on compact sets, a field of `k`-vectors is locally integrable if
 its pairings with test forms are almost everywhere strongly measurable and its norm is bounded
@@ -128,7 +128,7 @@ theorem of_ae_norm_le [IsFiniteMeasureOnCompacts ν] {C : ℝ}
     (hσ : ∀ s : TestForm I M k, AEStronglyMeasurable (fun x ↦ σ x (TestForm.formEquiv s x)) ν)
     (hC : ∀ᵐ x ∂ν, ‖σ x‖ ≤ C) : IsLocallyIntegrableMultivector ν σ where
   aestronglyMeasurable_apply := hσ
-  setLIntegral_enorm_lt_top {K} hK := by
+  setLIntegral_eNorm_lt_top {K} hK := by
     calc ∫⁻ x in K, ‖σ x‖ₑ ∂ν ≤ ∫⁻ _ in K, ENNReal.ofReal C ∂ν := by
           refine lintegral_mono_ae (ae_restrict_of_ae (hC.mono fun x hx ↦ ?_))
           rw [← ofReal_norm]
@@ -143,7 +143,7 @@ end IsLocallyIntegrableMultivector
 
 /-- The integral of `|σ x (s x)|` with respect to `ν` is at most the integral of `‖σ x‖ ‖s x‖`, the
 norm of the field `σ` of `k`-vectors times the comass of the test form `s`. -/
-theorem lintegral_enorm_multivector_apply_le (ν : Measure M)
+theorem lintegral_eNorm_multivector_apply_le (ν : Measure M)
     (σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) (s : TestForm I M k) :
     ∫⁻ x, ‖σ x (TestForm.formEquiv s x)‖ₑ ∂ν ≤ ∫⁻ x, ‖σ x‖ₑ * ‖TestForm.formEquiv s x‖ₑ ∂ν :=
   lintegral_mono fun x ↦ ContinuousLinearMap.le_opENorm (σ₁₂ := RingHom.id ℝ)
@@ -153,7 +153,7 @@ variable [BorelSpace M]
 
 /-- If a test form `s` is supported in `K` and has comass at most `C`, then the integral of
 `|σ x (s x)|` with respect to `ν` is at most `C ∫_K ‖σ‖ dν`. -/
-theorem lintegral_enorm_multivector_apply_le_mul (ν : Measure M)
+theorem lintegral_eNorm_multivector_apply_le_mul (ν : Measure M)
     (σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) {s : TestForm I M k}
     {K : Set M} (hs : closure {x | s x ≠ 0} ⊆ K) {C : ℝ≥0}
     (hC : ∀ x, ‖TestForm.formEquiv s x‖ ≤ C) :
@@ -183,12 +183,12 @@ variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 /-- **Measurability of the norm.** The norm dual to the comass of a field of `k`-vectors is almost
 everywhere measurable when its pairings with test forms are almost everywhere strongly
 measurable. -/
-theorem aemeasurable_enorm_multivector (hσ : ∀ s : TestForm I M k,
+theorem aemeasurable_eNorm_multivector (hσ : ∀ s : TestForm I M k,
       AEStronglyMeasurable (fun x ↦ σ x (TestForm.formEquiv s x)) ν) :
     AEMeasurable (fun x ↦ ‖σ x‖ₑ) ν := by
   obtain ⟨Φ, hΦ⟩ := TestForm.exists_addMonoidHom_forall_denseRange (I := I) (M := M) (k := k)
-  exact aemeasurable_enorm_of_denseRange (W := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
-    hΦ (fun c ↦ (hσ (Φ c)).eNorm) fun c ↦ (Φ c).measurable_enorm_formEquiv.aemeasurable
+  exact aemeasurable_eNorm_of_denseRange (W := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
+    hΦ (fun c ↦ (hσ (Φ c)).eNorm) fun c ↦ (Φ c).measurable_eNorm_formEquiv.aemeasurable
 
 omit [BorelSpace M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
 /-- Let `b` be a function which is nonnegative almost everywhere. If, for every test form `s`,
@@ -208,13 +208,13 @@ namespace IsLocallyIntegrableMultivector
 
 /-- If `σ` is locally integrable for `ν`, then the measure `‖σ‖ ν` is locally finite. The measure
 `ν` itself need not be. -/
-theorem isLocallyFiniteMeasure_withDensity_enorm [T2Space M]
+theorem isLocallyFiniteMeasure_withDensity_eNorm [T2Space M]
     (hσ : IsLocallyIntegrableMultivector ν σ) :
     IsLocallyFiniteMeasure (ν.withDensity fun x ↦ ‖σ x‖ₑ) := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
   have : IsFiniteMeasureOnCompacts (ν.withDensity fun x ↦ ‖σ x‖ₑ) := ⟨fun K hK ↦ by
     rw [withDensity_apply _ hK.measurableSet]
-    exact hσ.setLIntegral_enorm_lt_top hK⟩
+    exact hσ.setLIntegral_eNorm_lt_top hK⟩
   infer_instance
 
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -224,8 +224,8 @@ theorem integrable_apply (hσ : IsLocallyIntegrableMultivector ν σ) (s : TestF
     Integrable (fun x ↦ σ x (TestForm.formEquiv s x)) ν := by
   obtain ⟨C, hC⟩ := s.exists_bound_norm_formEquiv
   exact ⟨hσ.aestronglyMeasurable_apply s,
-    (lintegral_enorm_multivector_apply_le_mul ν σ subset_rfl hC).trans_lt (ENNReal.mul_lt_top
-      ENNReal.coe_lt_top (hσ.setLIntegral_enorm_lt_top s.isCompact_tsupport))⟩
+    (lintegral_eNorm_multivector_apply_le_mul ν σ subset_rfl hC).trans_lt (ENNReal.mul_lt_top
+      ENNReal.coe_lt_top (hσ.setLIntegral_eNorm_lt_top s.isCompact_tsupport))⟩
 
 /-- The product of a smooth function and the pairing of a locally integrable field of `k`-vectors
 with a test form is integrable. -/
@@ -243,28 +243,28 @@ theorem add (hσ : IsLocallyIntegrableMultivector ν σ) (hσ' : IsLocallyIntegr
   aestronglyMeasurable_apply s := by
     simpa only [Pi.add_apply, add_apply] using
       (hσ.aestronglyMeasurable_apply s).fun_add (hσ'.aestronglyMeasurable_apply s)
-  setLIntegral_enorm_lt_top {K} hK := by
+  setLIntegral_eNorm_lt_top {K} hK := by
     calc ∫⁻ x in K, ‖(σ + σ') x‖ₑ ∂ν ≤ ∫⁻ x in K, ‖σ x‖ₑ + ‖σ' x‖ₑ ∂ν :=
           lintegral_mono fun x ↦ eNorm_add_le (σ x) (σ' x)
       _ = ∫⁻ x in K, ‖σ x‖ₑ ∂ν + ∫⁻ x in K, ‖σ' x‖ₑ ∂ν := lintegral_add_left'
-          (aemeasurable_enorm_multivector hσ.aestronglyMeasurable_apply).restrict _
+          (aemeasurable_eNorm_multivector hσ.aestronglyMeasurable_apply).restrict _
       _ < ⊤ := ENNReal.add_lt_top.2
-          ⟨hσ.setLIntegral_enorm_lt_top hK, hσ'.setLIntegral_enorm_lt_top hK⟩
+          ⟨hσ.setLIntegral_eNorm_lt_top hK, hσ'.setLIntegral_eNorm_lt_top hK⟩
 
 /-- The field `‖σ‖⁻¹ σ` has norm one almost everywhere for the measure `‖σ‖ ν`. -/
 theorem ae_norm_inv_norm_smul_eq_one (hσ : IsLocallyIntegrableMultivector ν σ) :
     ∀ᵐ x ∂(ν.withDensity fun x ↦ ‖σ x‖ₑ), ‖‖σ x‖⁻¹ • σ x‖ = 1 := by
-  rw [ae_withDensity_iff' (aemeasurable_enorm_multivector hσ.aestronglyMeasurable_apply)]
+  rw [ae_withDensity_iff' (aemeasurable_eNorm_multivector hσ.aestronglyMeasurable_apply)]
   refine .of_forall fun x hx ↦ ?_
   rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 (eNorm_ne_zero.1 hx))]
 
 /-- If `σ` is locally integrable for `ν`, then `‖σ‖⁻¹ σ` is locally integrable for `‖σ‖ ν`. -/
 theorem inv_norm_smul (hσ : IsLocallyIntegrableMultivector ν σ) :
     IsLocallyIntegrableMultivector (ν.withDensity fun x ↦ ‖σ x‖ₑ) fun x ↦ ‖σ x‖⁻¹ • σ x := by
-  have := hσ.isLocallyFiniteMeasure_withDensity_enorm
+  have := hσ.isLocallyFiniteMeasure_withDensity_eNorm
   refine .of_ae_norm_le (fun s ↦ ?_) (hσ.ae_norm_inv_norm_smul_eq_one.mono fun _ hx ↦ hx.le)
   have hn : AEStronglyMeasurable (fun x ↦ ‖σ x‖⁻¹) ν := by
-    simpa only [toReal_eNorm] using (aemeasurable_enorm_multivector
+    simpa only [toReal_eNorm] using (aemeasurable_eNorm_multivector
       hσ.aestronglyMeasurable_apply).ennreal_toReal.fun_inv.aestronglyMeasurable
   simpa only [smul_apply, smul_eq_mul] using
     (hn.fun_mul (hσ.aestronglyMeasurable_apply s)).mono_ac (withDensity_absolutelyContinuous _ _)
@@ -319,10 +319,10 @@ def ofMultivector (ν : Measure M) (σ : ∀ x : M, StrongDual ℝ (TangentSpace
     cont := continuous_of_forall_isCompact fun K hK ↦
       ⟨(∫⁻ x in K, ‖σ x‖ₑ ∂ν).toReal, fun s hs h₁ ↦ by
         have h := (eNorm_integral_le_lintegral_eNorm fun x ↦ σ x (TestForm.formEquiv s x)).trans
-          (lintegral_enorm_multivector_apply_le_mul ν σ hs (C := 1) h₁)
+          (lintegral_eNorm_multivector_apply_le_mul ν σ hs (C := 1) h₁)
         rw [ENNReal.coe_one, one_mul] at h
         rw [← Real.norm_eq_abs, ← toReal_eNorm]
-        exact ENNReal.toReal_mono (hσ.setLIntegral_enorm_lt_top hK).ne h⟩ }
+        exact ENNReal.toReal_mono (hσ.setLIntegral_eNorm_lt_top hK).ne h⟩ }
 
 /-- The current `σ ν` evaluates a test form by integration. -/
 @[simp]
@@ -364,14 +364,14 @@ theorem localMass_ofMultivector_le (hσ : IsLocallyIntegrableMultivector ν σ) 
   refine localMass_le_iff.2 fun s hs h₁ ↦ ?_
   rw [ofMultivector_apply]
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  simpa using lintegral_enorm_multivector_apply_le_mul ν σ hs (C := 1) h₁
+  simpa using lintegral_eNorm_multivector_apply_le_mul ν σ hs (C := 1) h₁
 
 /-- The current `σ ν` has locally finite mass. -/
 @[simp]
 theorem hasLocallyFiniteMass_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
     (ofMultivector ν σ hσ).HasLocallyFiniteMass :=
   hasLocallyFiniteMass_iff_localMass_ne_top.2 fun K hK ↦
-    ne_top_of_le_ne_top (hσ.setLIntegral_enorm_lt_top hK).ne (localMass_ofMultivector_le hσ K)
+    ne_top_of_le_ne_top (hσ.setLIntegral_eNorm_lt_top hK).ne (localMass_ofMultivector_le hσ K)
 
 variable [I.Boundaryless] [SecondCountableTopology M]
 
@@ -392,7 +392,7 @@ theorem ofMultivector_inv_norm_smul (hσ : IsLocallyIntegrableMultivector ν σ)
       ofMultivector ν σ hσ := by
   refine DFunLike.ext _ _ fun s ↦ ?_
   rw [ofMultivector_apply, ofMultivector_apply, integral_withDensity_eq_integral_toReal_smul₀
-    (aemeasurable_enorm_multivector hσ.aestronglyMeasurable_apply)
+    (aemeasurable_eNorm_multivector hσ.aestronglyMeasurable_apply)
     (.of_forall fun _ ↦ eNorm_lt_top)]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [toReal_eNorm, smul_apply, smul_smul]
@@ -404,14 +404,14 @@ theorem ofMultivector_inv_norm_smul (hσ : IsLocallyIntegrableMultivector ν σ)
 private theorem massMeasure_ofMultivector_le (hσ : IsLocallyIntegrableMultivector ν σ) :
     (ofMultivector ν σ hσ).massMeasure ≤ ν.withDensity fun x ↦ ‖σ x‖ₑ := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  have hw := aemeasurable_enorm_multivector hσ.aestronglyMeasurable_apply
-  have := hσ.isLocallyFiniteMeasure_withDensity_enorm
+  have hw := aemeasurable_eNorm_multivector hσ.aestronglyMeasurable_apply
+  have := hσ.isLocallyFiniteMeasure_withDensity_eNorm
   have := TopologicalSpace.metrizableSpace_of_t3_secondCountable M
   refine massMeasure_le_of_enorm_apply_le _ _ fun s ↦ ?_
   rw [ofMultivector_apply, lintegral_withDensity_eq_lintegral_mul₀ hw
-    s.measurable_enorm_formEquiv.aemeasurable]
+    s.measurable_eNorm_formEquiv.aemeasurable]
   exact (eNorm_integral_le_lintegral_eNorm _).trans
-    (lintegral_enorm_multivector_apply_le ν σ s)
+    (lintegral_eNorm_multivector_apply_le ν σ s)
 
 /-- The mass measure of `σ ν` is `‖σ‖ ν` if `ν` is locally finite. -/
 private theorem massMeasure_ofMultivector_of_isLocallyFiniteMeasure [IsLocallyFiniteMeasure ν]
@@ -457,7 +457,7 @@ measure `ν` need not be locally finite. -/
 theorem massMeasure_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
     (ofMultivector ν σ hσ).massMeasure = ν.withDensity fun x ↦ ‖σ x‖ₑ := by
   -- Replace `ν` by the locally finite measure `‖σ‖ ν` and `σ` by the unit field `‖σ‖⁻¹ σ`.
-  have := hσ.isLocallyFiniteMeasure_withDensity_enorm
+  have := hσ.isLocallyFiniteMeasure_withDensity_eNorm
   have h : (fun x ↦ ‖‖σ x‖⁻¹ • σ x‖ₑ) =ᵐ[ν.withDensity fun x ↦ ‖σ x‖ₑ] 1 := by
     filter_upwards [hσ.ae_norm_inv_norm_smul_eq_one] with x hx
     rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]

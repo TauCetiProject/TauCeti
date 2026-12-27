@@ -16,13 +16,13 @@ Let `w` be a real function, almost everywhere strongly measurable for a measure 
 is locally integrable for the measure `|w| μ` exactly if `w f` is for `μ`. No measurability of `f`
 is assumed. For a locally integrable function `f` with values in any space with a continuous
 extended norm, the measure `‖f‖ μ` is locally finite. The statement for integrability is
-`TauCeti.MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`.
+`TauCeti.MeasureTheory.integrable_withDensity_eNorm_iff_integrable_smul`.
 
 ## Main results
 
-* `TauCeti.MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul`: local
+* `TauCeti.MeasureTheory.locallyIntegrable_withDensity_eNorm_iff_locallyIntegrable_smul`: local
   integrability for `|w| μ`.
-* `MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm`: the measure `‖f‖ μ` of
+* `MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_eNorm`: the measure `‖f‖ μ` of
   a locally integrable function `f` is locally finite.
 -/
 
@@ -37,14 +37,14 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace �
 
 /-- A function `f` is locally integrable for `|w| μ` exactly if `w f` is locally integrable for
 `μ`. -/
-theorem locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul [TopologicalSpace X]
+theorem locallyIntegrable_withDensity_eNorm_iff_locallyIntegrable_smul [TopologicalSpace X]
     [OpensMeasurableSpace X] (hw : AEStronglyMeasurable w μ) :
     LocallyIntegrable f (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔
       LocallyIntegrable (fun x ↦ w x • f x) μ := by
   have key {U : Set X} (hU : IsOpen U) : IntegrableOn f U (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔
       IntegrableOn (fun x ↦ w x • f x) U μ := by
     rw [IntegrableOn, restrict_withDensity hU.measurableSet,
-      integrable_withDensity_enorm_iff_integrable_smul hw.restrict, IntegrableOn]
+      integrable_withDensity_eNorm_iff_integrable_smul hw.restrict, IntegrableOn]
   refine forall_congr' fun x ↦ ⟨?_, ?_⟩ <;>
   · rintro ⟨s, hs, hfs⟩
     obtain ⟨U, hUs, hU, hxU⟩ := mem_nhds_iff.1 hs
@@ -55,7 +55,7 @@ theorem locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul [Topologi
 
 /-- If `f` is locally integrable for `μ`, then the measure `‖f‖ μ` is locally finite. The measure
 `μ` itself need not be. -/
-theorem _root_.MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm
+theorem _root_.MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_eNorm
     {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] [TopologicalSpace X]
     [OpensMeasurableSpace X] {f : X → ε} (hf : LocallyIntegrable f μ) :
     IsLocallyFiniteMeasure (μ.withDensity fun x ↦ ‖f x‖ₑ) := by

@@ -77,12 +77,9 @@ private theorem exists_scalarDensity (hT : T.HasLocallyFiniteMass) (s : TestForm
     ∃ u : M → ℝ, Integrable u T.massMeasure ∧
       (∀ᵐ x ∂T.massMeasure, |u x| ≤ ‖TestForm.formEquiv s x‖) ∧
       ∀ g : C^∞⟮I, M; ℝ⟯, T (BundleTest.smulLeftCLM g s) = ∫ x, g x * u x ∂T.massMeasure := by
-  obtain ⟨C, hC⟩ := s.exists_bound_norm_formEquiv
-  refine exists_integrable_forall_eq_integral_mul I
-    s.continuous_norm_formEquiv.aestronglyMeasurable
-    (fun x ↦ (abs_of_nonneg (norm_nonneg (TestForm.formEquiv s x))).trans_le (hC x))
-    s.isCompact_tsupport
-    (fun x hx ↦ TestForm.norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx))
+  refine exists_integrable_forall_eq_integral_mul I (s.integrable_norm_formEquiv _)
+    s.isCompact_tsupport (.of_forall fun x hx ↦
+      TestForm.norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx))
     { toFun g := T (BundleTest.smulLeftCLM g s)
       map_add' g g' := by rw [BundleTest.smulLeftCLM_add, add_apply, map_add]
       map_smul' a g := by
@@ -221,7 +218,7 @@ theorem ae_norm_polarDensity_eq_one (T : Current I M k) :
   · simp [massMeasure_of_not_hasLocallyFiniteMass hT]
   have h := massMeasure_ofMultivector T.isLocallyIntegrableMultivector_polarDensity
   rw [ofMultivector_polarDensity hT] at h
-  have hm := aemeasurable_enorm_multivector
+  have hm := aemeasurable_eNorm_multivector
     T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply
   have h₁ := (withDensity_eq_iff_of_sigmaFinite (μ := T.massMeasure) hm
     aemeasurable_const).1 (h.symm.trans withDensity_one.symm)

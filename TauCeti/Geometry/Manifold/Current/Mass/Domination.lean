@@ -28,10 +28,10 @@ unity. For a discontinuous metric the inequality can fail.
 
 * `TauCeti.TestForm.integrable_norm_formEquiv`: the comass of a test form is integrable for every
   measure which is finite on compact sets.
-* `TauCeti.Current.enorm_apply_le_sum_localMass_mul`: a test form whose support is covered by
+* `TauCeti.Current.eNorm_apply_le_sum_localMass_mul`: a test form whose support is covered by
   finitely many open sets `V j`, with comass at most `c j` on `V j`, satisfies
   `|T s| ≤ ∑ j, localMass T (V j) * c j`.
-* `TauCeti.Current.enorm_apply_le_lintegral_massMeasure`: the domination
+* `TauCeti.Current.eNorm_apply_le_lintegral_massMeasure`: the domination
   `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)`.
 * `TauCeti.Current.abs_apply_le_integral_massMeasure`: the same inequality with a Bochner integral.
 
@@ -57,7 +57,7 @@ namespace TestForm
 variable [MeasurableSpace M] [BorelSpace M]
 
 /-- The extended comass of a test form is measurable. -/
-theorem measurable_enorm_formEquiv (s : TestForm I M k) : Measurable fun x ↦ ‖formEquiv s x‖ₑ := by
+theorem measurable_eNorm_formEquiv (s : TestForm I M k) : Measurable fun x ↦ ‖formEquiv s x‖ₑ := by
   have h : (fun x ↦ ‖formEquiv s x‖ₑ) = fun x ↦ ENNReal.ofReal ‖formEquiv s x‖ :=
     funext fun x ↦ (ofReal_norm (formEquiv s x)).symm
   rw [h]
@@ -81,7 +81,7 @@ many open sets `V j` on which its comass is at most `c j`, then
 `|T s| ≤ ∑ j, localMass T (V j) * c j`. The local masses may be infinite, and the metric need not be
 continuous. This is the counterpart for currents on a manifold of
 `Distribution.enorm_apply_le_sum_localMass_mul`. -/
-theorem enorm_apply_le_sum_localMass_mul (s : TestForm I M k) {ι : Type*} [Fintype ι]
+theorem eNorm_apply_le_sum_localMass_mul (s : TestForm I M k) {ι : Type*} [Fintype ι]
     {V : ι → Set M} {c : ι → ℝ≥0} (hV : ∀ j, IsOpen (V j)) (hsV : closure {x | s x ≠ 0} ⊆ ⋃ j, V j)
     (hc : ∀ j, ∀ x ∈ V j, ‖TestForm.formEquiv s x‖ ≤ c j) :
     ‖T s‖ₑ ≤ ∑ j, T.localMass (V j) * c j := by
@@ -107,7 +107,7 @@ variable [MeasurableSpace M] [BorelSpace M]
 /-- **Domination by the mass measure.** For a current `T` of locally finite mass on a σ-compact
 Hausdorff manifold with a continuous Riemannian metric, `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)` for
 every test form `s`. -/
-theorem enorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
+theorem eNorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
     ‖T s‖ₑ ≤ ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure := by
   have hg : Continuous fun x ↦ ‖TestForm.formEquiv s x‖₊ :=
     NNReal.isEmbedding_coe.continuous_iff.2 s.continuous_norm_formEquiv
@@ -115,7 +115,7 @@ theorem enorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : 
   refine (T.massMeasure.le_setLIntegral_of_forall_isOpen_cover hg s.isCompact_tsupport
     fun N V c hV hsV hc ↦ ?_).trans (setLIntegral_le_lintegral _ _)
   simp only [T.massMeasure_apply_of_isOpen hT (hV _)]
-  exact enorm_apply_le_sum_localMass_mul s hV hsV fun j x hx ↦ NNReal.coe_le_coe.2 (hc j x hx)
+  exact eNorm_apply_le_sum_localMass_mul s hV hsV fun j x hx ↦ NNReal.coe_le_coe.2 (hc j x hx)
 
 /-- **Domination by the mass measure**, with a Bochner integral. -/
 theorem abs_apply_le_integral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
@@ -124,7 +124,7 @@ theorem abs_apply_le_integral_massMeasure (hT : T.HasLocallyFiniteMass) (s : Tes
     (.of_forall fun x ↦ norm_nonneg (TestForm.formEquiv s x))
     s.continuous_norm_formEquiv.aestronglyMeasurable, ← Real.norm_eq_abs, ← toReal_eNorm]
   have hfin := (s.integrable_norm_formEquiv T.massMeasure).lintegral_lt_top
-  refine ENNReal.toReal_mono hfin.ne ((enorm_apply_le_lintegral_massMeasure hT s).trans_eq ?_)
+  refine ENNReal.toReal_mono hfin.ne ((eNorm_apply_le_lintegral_massMeasure hT s).trans_eq ?_)
   exact lintegral_congr fun x ↦ (ofReal_norm (TestForm.formEquiv s x)).symm
 
 end Current

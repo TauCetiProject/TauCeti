@@ -24,7 +24,7 @@ at most `∑ μ(V j) c j` for every such cover is at most the integral of `g` ov
 (`MeasureTheory.Measure.le_setLIntegral_of_forall_isOpen_cover`); the domination of a current by its
 mass measure is proved in this way, on an open set of a normed space
 (`Distribution.enorm_apply_le_lintegral_massMeasure`) and on a manifold
-(`TauCeti.Current.enorm_apply_le_lintegral_massMeasure`).
+(`TauCeti.Current.eNorm_apply_le_lintegral_massMeasure`).
 
 ## Main results
 
