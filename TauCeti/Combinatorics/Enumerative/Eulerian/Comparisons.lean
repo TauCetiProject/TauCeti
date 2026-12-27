@@ -82,7 +82,7 @@ namespace TauCeti
 
 /-! ### Exponential bounds used for large `n`
 
-For large `n` the comparisons of this file reduce to these inequalities between exponentials. -/
+Two inequalities between exponentials, used below in some of the comparisons for large `n`. -/
 
 /-- `8 (n + 1) 2ⁿ ≤ 3ⁿ` for `n ≥ 12`. -/
 private lemma eight_mul_add_one_mul_two_pow_le_three_pow {n : ℕ} (hn : 12 ≤ n) :
