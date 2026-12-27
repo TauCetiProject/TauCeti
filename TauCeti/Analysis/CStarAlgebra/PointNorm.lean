@@ -49,7 +49,8 @@ instance : ContinuousEval (A →⋆ₙₐ[ℂ] B) A B where
 
 /-- Composition of two varying star homomorphisms is point-norm continuous. -/
 @[fun_prop]
-theorem continuous_comp :
+theorem continuous_comp {A : Type*} [NonUnitalNonAssocSemiring A] [DistribMulAction ℂ A]
+    [Star A] :
     Continuous fun p : (B →⋆ₙₐ[ℂ] C) × (A →⋆ₙₐ[ℂ] B) ↦ p.1.comp p.2 := by
   refine continuous_iff.mpr fun a ↦ ?_
   simp only [comp_apply]
@@ -143,7 +144,7 @@ instance : ContinuousEval (A →⋆ₐ[ℂ] B) A B :=
 
 /-- Composition of unital star homomorphisms is jointly point-norm continuous. -/
 @[fun_prop]
-theorem continuous_comp :
+theorem continuous_comp {A : Type*} [Semiring A] [Algebra ℂ A] [Star A] :
     Continuous fun p : (B →⋆ₐ[ℂ] C) × (A →⋆ₐ[ℂ] B) ↦ p.1.comp p.2 := by
   refine continuous_iff.mpr fun a ↦ ?_
   simp only [comp_apply]
