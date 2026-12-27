@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Card
 public import Mathlib.GroupTheory.Coset.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
@@ -16,7 +18,10 @@ For subgroups `H` and `K` of a group `G`, the inclusion of `H` induces a map
 (`Subgroup.quotientSubgroupOfToQuotient`). It is injective
 (`Subgroup.quotientSubgroupOfToQuotient_injective`). The subgroup `K` need not be contained in `H`.
 Mathlib's `Subgroup.quotientSubgroupOfEmbeddingOfLE` and `Subgroup.quotientSubgroupOfMapOfLE`
-compare the coset spaces of two subgroups, not of a subgroup and the group.
+compare the coset spaces of two subgroups, not of a subgroup and the group. When
+`L ⧸ H.subgroupOf L` is finite, choosing one representative per coset yields a finite set of
+right-coset representatives of `H` in `L` (`Subgroup.exists_finset_div_mem_of_finite`, and
+additively `AddSubgroup.exists_finset_sub_mem_of_finite`).
 
 For right cosets, that is orbits of the left multiplication action, `Subgroup.quotientMk_out_mul`
 says that the coset `K (h * g)` depends on `h : H` only through its coset in the orbit space of
@@ -68,5 +73,34 @@ theorem quotientMk_out_mul {K H : Subgroup G} (h : H) (g : G) :
     (MulAction.mem_orbit_iff.2 ⟨⟨(a : H), mem_subgroupOf.1 a.property⟩, ?_⟩)).symm
   conv_rhs => rw [← ha]
   simp [Subgroup.smul_def, mul_assoc]
+
+/-- When `L ⧸ H.subgroupOf L` is finite, there exists a finite set of representatives in `L` of
+cardinality `Nat.card (L ⧸ H.subgroupOf L)` meeting every right coset of `H` in `L` in a unique
+element. -/
+@[to_additive /-- When `L ⧸ H.addSubgroupOf L` is finite, there exists a finite set of
+representatives in `L` of cardinality `Nat.card (L ⧸ H.addSubgroupOf L)` meeting every right coset
+of `H` in `L` in a unique element. -/]
+theorem exists_finset_div_mem_of_finite (H L : Subgroup G) [Finite (L ⧸ H.subgroupOf L)] :
+    ∃ t : Finset L,
+      t.card = Nat.card (L ⧸ H.subgroupOf L) ∧
+        ∀ x : L, ∃! y, y ∈ t ∧ (x : G) / (y : G) ∈ H := by
+  classical
+  let _ := Fintype.ofFinite (L ⧸ H.subgroupOf L)
+  let e : (L ⧸ H.subgroupOf L) ↪ L := ⟨fun q ↦ q.out⁻¹, inv_injective.comp Quotient.out_injective⟩
+  refine ⟨Finset.univ.map e, ?_, ?_⟩
+  · rw [Finset.card_map, Finset.card_univ, Nat.card_eq_fintype_card]
+  · intro x
+    have he (q : L ⧸ H.subgroupOf L) : (((e q)⁻¹ : L) : L ⧸ H.subgroupOf L) = q := by
+      simp [e]
+    have hm (y : L) : (x : G) / (y : G) ∈ H ↔
+        ((y⁻¹ : L) : L ⧸ H.subgroupOf L) = ((x⁻¹ : L) : L ⧸ H.subgroupOf L) := by
+      rw [QuotientGroup.eq, mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_inv,
+        Subgroup.coe_inv, inv_inv, div_eq_mul_inv, ← H.inv_mem_iff, mul_inv_rev, inv_inv]
+    refine ⟨e ((x⁻¹ : L) : L ⧸ H.subgroupOf L),
+      ⟨Finset.mem_map.mpr ⟨((x⁻¹ : L) : L ⧸ H.subgroupOf L), Finset.mem_univ _, rfl⟩,
+        (hm _).2 (he _)⟩, ?_⟩
+    rintro y ⟨hy, hxy⟩
+    obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hy
+    exact congrArg e ((he q).symm.trans ((hm _).1 hxy))
 
 end Subgroup

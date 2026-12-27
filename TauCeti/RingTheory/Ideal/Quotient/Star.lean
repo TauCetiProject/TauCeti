@@ -18,6 +18,12 @@ conjugate scalar multiplication when the original ring is a star algebra, and a 
 equivalence mapping one star-stable ideal onto another descends to a star-algebra equivalence of
 the quotients. This allows star-stable trace radicals to be divided out and compared before
 introducing any norm.
+
+In any commutative star ring `R`, the involution induces a ring equivalence
+`R ⧸ Ideal.span {a} ≃+* R ⧸ Ideal.span {star a}` for any element `a`
+(`Ideal.quotientSpanStarEquiv`), so the two quotients and their function spaces have equal
+cardinality (`Ideal.natCard_quotient_span_star`, `Ideal.natCard_fun_quotient_span_star`). This
+transfers residue counts between `a` and `star a` without requiring `(a)` to be star-stable.
 -/
 
 public section
@@ -157,6 +163,7 @@ variable {R : Type*} [CommRing R] [StarRing R]
 def quotientSpanStarEquiv (a : R) : R ⧸ Ideal.span {a} ≃+* R ⧸ Ideal.span {star a} :=
   quotientEquiv (Ideal.span {a}) (Ideal.span {star a}) starRingAut <| by
     rw [Ideal.map_span, Set.image_singleton]
+    -- `starRingAut` acts as `star` by definition.
     rfl
 
 /-- `quotientSpanStarEquiv` sends the class of `x` to the class of `star x`. -/
@@ -166,13 +173,22 @@ theorem quotientSpanStarEquiv_mk (a x : R) :
       Ideal.Quotient.mk (Ideal.span {star a}) (star x) :=
   (rfl)
 
+/-- The inverse of `quotientSpanStarEquiv` sends the class of `x` to the class of `star x`. -/
+@[simp]
+theorem quotientSpanStarEquiv_symm_mk (a x : R) :
+    (quotientSpanStarEquiv a).symm (Ideal.Quotient.mk (Ideal.span {star a}) x) =
+      Ideal.Quotient.mk (Ideal.span {a}) (star x) :=
+  (rfl)
+
 /-- The quotients `R ⧸ Ideal.span {star a}` and `R ⧸ Ideal.span {a}` have the same cardinality. -/
+@[simp]
 theorem natCard_quotient_span_star (a : R) :
     Nat.card (R ⧸ Ideal.span {star a}) = Nat.card (R ⧸ Ideal.span {a}) :=
   (Nat.card_congr (quotientSpanStarEquiv a).toEquiv).symm
 
 /-- For any index type `ι`, the function spaces `ι → R ⧸ Ideal.span {star a}` and
 `ι → R ⧸ Ideal.span {a}` have the same cardinality. -/
+@[simp]
 theorem natCard_fun_quotient_span_star (ι : Type*) (a : R) :
     Nat.card (ι → R ⧸ Ideal.span {star a}) = Nat.card (ι → R ⧸ Ideal.span {a}) :=
   (Nat.card_congr (Equiv.piCongrRight fun _ ↦ (quotientSpanStarEquiv a).toEquiv)).symm

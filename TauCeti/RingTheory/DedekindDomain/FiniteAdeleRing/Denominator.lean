@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 
 /-!
@@ -67,30 +68,6 @@ theorem finite_quotient_piIntegralAdeles_of_mul_mem [Ring.HasFiniteQuotients R] 
   rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
   exact Nat.finite_of_card_ne_zero fun h ↦ Nat.card_pos.ne' (Nat.zero_dvd.mp (h ▸ hdvd))
 
-/-- Choose one representative in `L` for every class modulo integral vectors whenever the quotient
-is finite; the number of representatives equals the cardinality of the quotient. -/
-theorem exists_finset_sub_mem_piIntegralAdeles_of_finite (L : AddSubgroup (ι → 𝔸ᶠ[R, K]))
-    [Finite (L ⧸ (piIntegralAdeles R K ι).addSubgroupOf L)] :
-    ∃ t : Finset L,
-      t.card = Nat.card (L ⧸ (piIntegralAdeles R K ι).addSubgroupOf L) ∧
-        ∀ x : L, ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles R K ι := by
-  classical
-  let P := piIntegralAdeles R K ι
-  let H := P.addSubgroupOf L
-  let _ := Fintype.ofFinite (L ⧸ H)
-  let e : (L ⧸ H) ↪ L := ⟨Quotient.out, Quotient.out_injective⟩
-  refine ⟨Finset.univ.map e, ?_, ?_⟩
-  · rw [Finset.card_map, Finset.card_univ, Nat.card_eq_fintype_card]
-  · intro x
-    have he (q : L ⧸ H) : ((e q : L) : L ⧸ H) = q := QuotientAddGroup.out_eq' q
-    have hm (y : L) : x.val - y.val ∈ P ↔ (y : L ⧸ H) = x := by
-      rw [QuotientAddGroup.eq, ← sub_eq_neg_add]
-      rfl
-    refine ⟨e (x : L ⧸ H), ⟨Finset.mem_map.mpr ⟨x, Finset.mem_univ _, rfl⟩, (hm _).2 (he _)⟩, ?_⟩
-    rintro y ⟨hy, hxy⟩
-    obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hy
-    exact congrArg e ((he q).symm.trans ((hm _).1 hxy))
-
 /-- Choose one representative in `L` for every class modulo integral vectors. With a common
 integral denominator `β`, the number chosen divides the number of residue vectors modulo `β`. -/
 theorem exists_finset_sub_mem_piIntegralAdeles [Ring.HasFiniteQuotients R] [Finite ι]
@@ -100,7 +77,7 @@ theorem exists_finset_sub_mem_piIntegralAdeles [Ring.HasFiniteQuotients R] [Fini
     ∃ t : Finset L, t.card ∣ Nat.card (ι → integralAdeles R K ⧸ Ideal.span {β}) ∧
       ∀ x : L, ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles R K ι := by
   have _ := finite_quotient_piIntegralAdeles_of_mul_mem L β hβ hL
-  obtain ⟨t, ht_card, ht⟩ := exists_finset_sub_mem_piIntegralAdeles_of_finite L
+  obtain ⟨t, ht_card, ht⟩ := AddSubgroup.exists_finset_sub_mem_of_finite (piIntegralAdeles R K ι) L
   refine ⟨t, ?_, ht⟩
   rw [ht_card, ← AddSubgroup.index_eq_card]
   exact relIndex_piIntegralAdeles_dvd_card L β hβ.isRegular.left hL

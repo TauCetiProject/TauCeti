@@ -10,18 +10,20 @@ public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ScaledRows
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.RingTheory.Ideal.Quotient.Star
 
 /-!
 # The adelic neighbour lattice and its away-from-`N` quotient
 
-Over the finite adeles `𝔸ᶠ[E]` of a CM field `E`, let `P` be a set of finite places and
-`γ = neighborMatrix e e'' (indicatorOne P) η π` the neighbour matrix of
-`TauCeti.ThetaLift.neighborMatrix`. The *neighbour lattice* (`TauCeti.ThetaLift.neighborLattice`)
+Over the finite adeles `𝔸ᶠ[E]` of a CM field `E`, fix a set `P` of finite places, marked row
+indices `e, e'' : ι`, a column index type `X'`, an adele `η : 𝔸ᶠ[E]`, a finite idele
+`π : (𝔸ᶠ[E])ˣ`, and row scaling factors `κ : ι → 𝔸ᶠ[E]`. In the seesaw application, `P` is a set
+of places above a split prime `N`, so vanishing on `P ∪ conj P` is the away-from-`N` condition.
+Writing `γ = neighborMatrix e e'' (indicatorOne P) η π` for the neighbour matrix of
+`TauCeti.ThetaLift.neighborMatrix`, the *neighbour lattice* (`TauCeti.ThetaLift.neighborLattice`)
 is the image of the integral matrices `Ô^{ι × X'}` under the Kronecker matrix `(γ * diag κ) ⊗ₖ 1`
 (`TauCeti.ThetaLift.neighborLatticeMatrix`). Its elements that vanish on `P ∪ conj P` form the
 away-from-`N` sublattice (`TauCeti.ThetaLift.awayNeighborLattice`), which unconditionally equals
@@ -31,11 +33,14 @@ the generic away-row lattice `IsDedekindDomain.FiniteAdeleRing.awayRowLattice` f
 When `κ` has norm one off `P ∪ conj P` (that is, `(star (κ i) * κ i) v = 1` for all `i` and
 `v ∉ P ∪ conj P`), membership in `neighborLattice` for matrices vanishing on `P ∪ conj P` is
 simply `conj (κ i) * x (i, a) ∈ Ô`
-(`TauCeti.ThetaLift.mem_neighborLattice_iff_of_projectPlaces_eq_zero`). The quotient
-`TauCeti.ThetaLift.AwayNeighborQuotient` of `awayNeighborLattice` by its integral matrices is
-always finite (`TauCeti.ThetaLift.instFiniteAwayNeighborQuotient`), and whenever `β ∈ Ô` clears
-`κ` off `P ∪ conj P` (`(conj β * κ i) v ∈ 𝒪_v` for all `i` and `v ∉ P ∪ conj P`), its cardinality
-divides `Nat.card (ι × X' → Ô ⧸ (β))` (`TauCeti.ThetaLift.natCard_awayNeighborQuotient_dvd`).
+(`TauCeti.ThetaLift.mem_neighborLattice_iff_of_projectPlaces_eq_zero`). Both `neighborLattice` and
+`awayNeighborLattice` have finite quotient modulo integral matrices
+(`TauCeti.ThetaLift.instFiniteNeighborQuotient`,
+`TauCeti.ThetaLift.instFiniteAwayNeighborQuotient`); these quotients index translates of the
+integral lattice `Ô^{ι × X'}` in the theta-lift coset decomposition. Whenever `β ∈ Ô` is such that
+`conj β` clears `κ` off `P ∪ conj P` (that is, `(conj β * κ i) v ∈ 𝒪_v` for all `i` and
+`v ∉ P ∪ conj P`), the cardinality of `TauCeti.ThetaLift.AwayNeighborQuotient` divides
+`Nat.card (ι × X' → Ô ⧸ (β))` (`TauCeti.ThetaLift.natCard_awayNeighborQuotient_dvd`).
 
 ## Main definitions
 
@@ -52,11 +57,12 @@ divides `Nat.card (ι × X' → Ô ⧸ (β))` (`TauCeti.ThetaLift.natCard_awayNe
 * `TauCeti.ThetaLift.mem_neighborLattice_iff_of_projectPlaces_eq_zero`: when
   `(star (κ i) * κ i) v = 1` for all `i` and `v ∉ P ∪ conj P`, a matrix vanishing on `P ∪ conj P`
   lies in `neighborLattice` iff `conj (κ i) * x (i, a) ∈ Ô` for every entry.
-* `TauCeti.ThetaLift.instFiniteAwayNeighborQuotient`,
+* `TauCeti.ThetaLift.instFiniteNeighborQuotient`,
+  `TauCeti.ThetaLift.instFiniteAwayNeighborQuotient`,
   `TauCeti.ThetaLift.natCard_awayNeighborQuotient_dvd` and
-  `TauCeti.ThetaLift.exists_finset_awayNeighborLattice_cosetReps`: finiteness of
-  `AwayNeighborQuotient`, its divisibility bound by `Nat.card (ι × X' → Ô ⧸ (β))`, and existence
-  of a finite set of coset representatives.
+  `TauCeti.ThetaLift.exists_finset_awayNeighborLattice_cosetReps`: finiteness of the quotients
+  modulo integral matrices, the divisibility bound for `AwayNeighborQuotient` by
+  `Nat.card (ι × X' → Ô ⧸ (β))`, and existence of a finite set of coset representatives.
 
 ## Provenance
 
@@ -66,10 +72,9 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), declarations `New.Seesaw.neighbourLa
 `New.Seesaw.awayLattice`, `New.Seesaw.AwayLatticeQuotient`,
 `New.Seesaw.mem_neighbourLattice_iff_of_mem_vanishingAbove` and
 `New.Seesaw.card_awayLatticeQuotient_dvd`. Here the away-from-`N` sublattice is identified
-unconditionally with `IsDedekindDomain.FiniteAdeleRing.awayRowLattice`, and the finiteness,
-divisibility, and coset-representative results reuse
-`IsDedekindDomain.FiniteAdeleRing.relIndex_piIntegralAdeles_dvd_card` and
-`IsDedekindDomain.FiniteAdeleRing.exists_finset_sub_mem_piIntegralAdeles_of_finite`.
+unconditionally with `IsDedekindDomain.FiniteAdeleRing.awayRowLattice`, and the membership,
+finiteness, divisibility, and coset-representative results specialize the generic lemmas in
+`ScaledRows.lean`, `Global/Adeles/Denominator.lean`, and `GroupTheory/Coset/SubgroupOf.lean`.
 -/
 
 public section
@@ -141,12 +146,12 @@ abbrev AwayNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
     (piIntegralAdeles (𝓞 E) E (ι × X')).addSubgroupOf (awayNeighborLattice X' e e'' P η π κ)
 
 /-- The away-from-`N` neighbour lattice coincides unconditionally with the generic away-row
-lattice `awayRowLattice (P ∪ conj P) κ X'`, because the neighbour matrix `γ` is the identity at
-every place outside `P ∪ conj P`. -/
+lattice `awayRowLattice (P ∪ conj P) κ X'`. -/
 theorem awayNeighborLattice_eq_awayRowLattice (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
     (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) (κ : ι → 𝔸ᶠ[E]) :
     awayNeighborLattice X' e e'' P η π κ =
       awayRowLattice (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P) κ X' := by
+  -- The neighbour matrix `γ` is the identity at every place outside `P ∪ conj P`.
   have hγ : ∀ v ∉ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P,
       (neighborMatrix e e'' (indicatorOne P) η π).map (fun a ↦ a v) = 1 := by
     intro v hv
@@ -156,7 +161,7 @@ theorem awayNeighborLattice_eq_awayRowLattice (e e'' : ι) (P : Set (HeightOneSp
     simp only [Matrix.map_apply, neighborMatrix_apply, neighborScale_def, star_indicatorOne,
       FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, indicatorOne_apply,
       ite_eq_right hvP, ite_eq_right hvC, zero_mul, add_zero, Matrix.one_apply]
-    split_ifs <;> rfl
+    split_ifs <;> simp
   ext x
   rw [mem_awayNeighborLattice_iff, mem_neighborLattice_iff,
     mem_awayRowLattice_iff_exists_mulVec (neighborMatrix e e'' (indicatorOne P) η π) hγ, and_comm]
@@ -171,7 +176,7 @@ theorem awayNeighborLattice_eq_awayRowLattice (e e'' : ι) (P : Set (HeightOneSp
       rw [projectPlaces_apply]
       split_ifs with hv
       · exact hx p v hv
-      · rfl
+      · simp
   · refine exists_congr fun z ↦ and_congr_right fun _ ↦ ?_
     constructor
     · rintro rfl i j
@@ -196,56 +201,25 @@ theorem mem_neighborLattice_iff_of_projectPlaces_eq_zero {e e'' : ι}
       x ∈ awayRowLattice (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P) κ X' := by
     rw [← awayNeighborLattice_eq_awayRowLattice X' e e'' P η π κ, mem_awayNeighborLattice_iff]
     exact (and_iff_left hx).symm
-  rw [hx_mem, mem_awayRowLattice_iff]
-  constructor
-  · rintro ⟨z, hz, hxz⟩ p
-    rw [mem_integralAdeles]
-    intro v
-    have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz p) v
-    by_cases hv : v ∈ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P
-    · rw [hxz p, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply,
-        indicatorOne_apply, ite_eq_right (Set.notMem_compl_iff.mpr hv), zero_mul, zero_mul,
-        mul_zero]
-      exact zero_mem _
-    · have hκv : (star (κ p.1)) v * (κ p.1) v = 1 := by
-        simpa [FiniteAdeleRing.mul_apply] using hκ p.1 v hv
-      rw [hxz p, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply,
-        indicatorOne_apply, ite_eq_left (Set.mem_compl hv), one_mul, ← mul_assoc, hκv, one_mul]
-      exact hzv
-  · intro h
-    refine ⟨fun p ↦ star (κ p.1) * x p, mem_piIntegralAdeles.mpr h, fun p ↦ ?_⟩
-    apply FiniteAdeleRing.ext E
-    intro v
-    by_cases hv : v ∈ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P
-    · have hxv : x p v = 0 := by
-        simpa [projectPlaces_apply, hv] using congrArg (fun f : ι × X' → 𝔸ᶠ[E] ↦ f p v) hx
-      rw [hxv, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, indicatorOne_apply,
-        ite_eq_right (Set.notMem_compl_iff.mpr hv), zero_mul, zero_mul]
-    · have hκv : (κ p.1) v * (star (κ p.1)) v = 1 := by
-        rw [mul_comm]
-        simpa [FiniteAdeleRing.mul_apply] using hκ p.1 v hv
-      rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply,
-        indicatorOne_apply, ite_eq_left (Set.mem_compl hv), one_mul, ← mul_assoc, hκv, one_mul]
+  rw [hx_mem]
+  refine mem_awayRowLattice_iff_forall_mul_mem_integralAdeles hκ fun p v hv ↦ ?_
+  simpa [projectPlaces_apply, hv] using congrArg (fun f : ι × X' → 𝔸ᶠ[E] ↦ f p v) hx
 
-/-- The away-from-`N` quotient `AwayNeighborQuotient` is always finite, because the finite matrix
-`(γ * diag κ) ⊗ₖ 1` has a common positive integer denominator. -/
+/-- The quotient of `neighborLattice` by its integral matrices is finite for every `P`, `η`, `π`,
+and `κ`. -/
+instance instFiniteNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
+    (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) (κ : ι → 𝔸ᶠ[E]) :
+    Finite (neighborLattice X' e e'' P η π κ ⧸
+      (piIntegralAdeles (𝓞 E) E (ι × X')).addSubgroupOf
+        (neighborLattice X' e e'' P η π κ)) :=
+  NumberField.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_le_map_mulVec _ le_rfl
+
+/-- The away-from-`N` quotient `AwayNeighborQuotient` is finite for every `P`, `η`, `π`, and `κ`.
+-/
 instance instFiniteAwayNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
     (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) (κ : ι → 𝔸ᶠ[E]) :
-    Finite (AwayNeighborQuotient X' e e'' P η π κ) := by
-  set M := neighborLatticeMatrix X' e e'' (indicatorOne P) η π κ
-  obtain ⟨m, hm0, hm⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
-    (fun pq : (ι × X') × (ι × X') ↦ M pq.1 pq.2)
-  have hm_unit : IsUnit (((m : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E])) := by
-    have hE : IsUnit (m : E) := Ne.isUnit (Nat.cast_ne_zero.mpr hm0)
-    simpa only [SubringClass.coe_natCast, map_natCast] using hE.map (algebraMap E 𝔸ᶠ[E])
-  refine finite_quotient_piIntegralAdeles_of_mul_mem _ (m : integralAdeles (𝓞 E) E) hm_unit ?_
-  intro x hx p
-  obtain ⟨x₀, hx₀, rfl⟩ :=
-    (mem_neighborLattice_iff X').mp ((mem_awayNeighborLattice_iff X').mp hx).1
-  rw [SubringClass.coe_natCast, mulVec, dotProduct, Finset.mul_sum]
-  refine sum_mem fun q _ ↦ ?_
-  rw [← mul_assoc]
-  exact mul_mem (hm (p, q)) (mem_piIntegralAdeles.mp hx₀ q)
+    Finite (AwayNeighborQuotient X' e e'' P η π κ) :=
+  NumberField.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_le_map_mulVec _ inf_le_left
 
 /-- Every matrix in `awayNeighborLattice` has denominator `conj β` whenever `conj β * κ i` is
 integral at every place outside `P ∪ conj P`. -/
@@ -256,51 +230,26 @@ theorem star_mul_mem_integralAdeles_of_mem_awayNeighborLattice {e e'' : ι}
       (star β * κ i) v ∈ v.adicCompletionIntegers E)
     {x : ι × X' → 𝔸ᶠ[E]} (hx : x ∈ awayNeighborLattice X' e e'' P η π κ) (p : ι × X') :
     star β * x p ∈ integralAdeles (𝓞 E) E := by
-  rw [awayNeighborLattice_eq_awayRowLattice, mem_awayRowLattice_iff] at hx
-  obtain ⟨z, hz, hxz⟩ := hx
-  rw [mem_integralAdeles]
-  intro v
-  have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz p) v
-  by_cases hv : v ∈ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P
-  · rw [hxz p, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply,
-      indicatorOne_apply, ite_eq_right (Set.notMem_compl_iff.mpr hv), zero_mul, zero_mul, mul_zero]
-    exact zero_mem _
-  · rw [hxz p, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply,
-      indicatorOne_apply, ite_eq_left (Set.mem_compl hv), one_mul, ← mul_assoc]
-    exact mul_mem (hβκ p.1 v hv) hzv
+  rw [awayNeighborLattice_eq_awayRowLattice] at hx
+  exact mul_mem_integralAdeles_of_mem_awayRowLattice hx p (hβκ p.1)
 
 /-- The number of classes of `awayNeighborLattice` modulo integral matrices divides
-`Nat.card (ι × X' → Ô ⧸ (β))`, whenever `β ∈ Ô` clears `κ` off `P ∪ conj P`. -/
+`Nat.card (ι × X' → Ô ⧸ (β))`, whenever `conj β * κ i` is integral at every place outside
+`P ∪ conj P`. -/
 theorem natCard_awayNeighborQuotient_dvd {e e'' : ι} {P : Set (HeightOneSpectrum (𝓞 E))}
     (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) {κ : ι → 𝔸ᶠ[E]} (β : integralAdeles (𝓞 E) E)
     (hβκ : ∀ i v, v ∉ P ∪ HeightOneSpectrum.conjPlace ⁻¹' P →
       (star (β : 𝔸ᶠ[E]) * κ i) v ∈ v.adicCompletionIntegers E) :
     Nat.card (AwayNeighborQuotient X' e e'' P η π κ) ∣
       Nat.card (ι × X' → integralAdeles (𝓞 E) E ⧸ Ideal.span {β}) := by
-  by_cases hcard : (Ideal.span {β}).cardQuot = 0
-  · rcases isEmpty_or_nonempty (ι × X') with hE | hNE
-    · have : Subsingleton (AwayNeighborQuotient X' e e'' P η π κ) :=
-        ⟨fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦
-          congrArg QuotientAddGroup.mk (Subsingleton.elim x y)⟩
-      rw [Nat.card_unique]
-      exact one_dvd _
-    · rw [Nat.card_fun, ← Submodule.cardQuot_apply, hcard, zero_pow Nat.card_pos.ne']
-      exact dvd_zero _
-  · have hβ_unit : IsUnit (β : 𝔸ᶠ[E]) := isUnit_coe_of_cardQuot_span_singleton_ne_zero hcard
-    have hstar_reg : IsLeftRegular ((star β : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) := by
-      rw [coe_star_integralAdeles]
-      exact hβ_unit.star.isRegular.left
-    have hdvd := relIndex_piIntegralAdeles_dvd_card
-      (awayNeighborLattice X' e e'' P η π κ) (star β) hstar_reg fun x hx p ↦ by
-        rw [coe_star_integralAdeles]
-        exact star_mul_mem_integralAdeles_of_mem_awayNeighborLattice X' η π hβκ hx p
-    rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card,
-      Ideal.natCard_fun_quotient_span_star (ι × X') β] at hdvd
-    exact hdvd
+  rw [AwayNeighborQuotient, awayNeighborLattice_eq_awayRowLattice,
+    ← Ideal.natCard_fun_quotient_span_star (ι × X') β]
+  exact natCard_awayRowLattice_quotient_dvd (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P) κ X' (star β)
+    fun i v hv ↦ by simpa only [coe_star_integralAdeles] using hβκ i v hv
 
 /-- Choose one representative in `awayNeighborLattice` for every class modulo integral matrices:
-whenever `β ∈ Ô` clears `κ` off `P ∪ conj P`, the number of representatives divides
-`Nat.card (ι × X' → Ô ⧸ (β))`. -/
+whenever `conj β * κ i` is integral at every place outside `P ∪ conj P`, the number of
+representatives divides `Nat.card (ι × X' → Ô ⧸ (β))`. -/
 theorem exists_finset_awayNeighborLattice_cosetReps {e e'' : ι}
     {P : Set (HeightOneSpectrum (𝓞 E))} (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) {κ : ι → 𝔸ᶠ[E]}
     (β : integralAdeles (𝓞 E) E)
@@ -310,8 +259,8 @@ theorem exists_finset_awayNeighborLattice_cosetReps {e e'' : ι}
       t.card ∣ Nat.card (ι × X' → integralAdeles (𝓞 E) E ⧸ Ideal.span {β}) ∧
         ∀ x : awayNeighborLattice X' e e'' P η π κ,
           ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles (𝓞 E) E (ι × X') := by
-  obtain ⟨t, ht_card, ht⟩ :=
-    exists_finset_sub_mem_piIntegralAdeles_of_finite (awayNeighborLattice X' e e'' P η π κ)
+  obtain ⟨t, ht_card, ht⟩ := AddSubgroup.exists_finset_sub_mem_of_finite
+    (piIntegralAdeles (𝓞 E) E (ι × X')) (awayNeighborLattice X' e e'' P η π κ)
   exact ⟨t, ht_card ▸ natCard_awayNeighborQuotient_dvd X' η π β hβκ, ht⟩
 
 end TauCeti.ThetaLift

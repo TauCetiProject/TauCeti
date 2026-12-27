@@ -27,9 +27,12 @@ The *neighbour axis* is `ρ = e + conj η * conj j * e''`, the *neighbour scale*
 `A = j (π - 1) + conj j ((conj π)⁻¹ - 1)` and the *neighbour matrix* is `γ = 1 + A ρ ρ*`.
 When `e ≠ e''` and `P` is disjoint from its conjugate, written `j * conj j = 0`, `ρ` has norm one,
 and so has `1 + A`, which is `π` on `P`, `(conj π)⁻¹` on the conjugate places and `1` elsewhere.
-Hence `γ`, which scales `ρ` by `1 + A` and fixes its orthogonal complement, is unitary. Its
-columns span a neighbour of the standard lattice at `N`; that lattice and its coset
-representatives are not treated here.
+Hence `γ`, which scales `ρ` by `1 + A` and fixes its orthogonal complement, is unitary. Given row
+scaling factors `κ : ι → R` and a column index type `X'`, the Kronecker matrix `(γ * diag κ) ⊗ₖ 1`
+(`TauCeti.ThetaLift.neighborLatticeMatrix`) acts on `ι × X'` matrices by scaling each row `i` by
+`κ i` and applying `γ` to each column, generating the neighbour lattice. The adelic neighbour
+lattice itself and its away-from-`N` coset representatives are developed in
+`TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.AdelicLattice` (`Neighbor/AdelicLattice.lean`).
 
 ## Main definitions
 
@@ -321,6 +324,13 @@ theorem neighborLatticeMatrix_def (e e'' : ι) (j η : R) (π : Rˣ) (κ : ι �
       (neighborMatrix e e'' j η π * diagonal κ) ⊗ₖ (1 : Matrix X' X' R) :=
   (rfl)
 
+/-- The entries of `(γ * diag κ) ⊗ₖ 1`. -/
+theorem neighborLatticeMatrix_apply (e e'' : ι) (j η : R) (π : Rˣ) (κ : ι → R)
+    (p q : ι × X') :
+    neighborLatticeMatrix X' e e'' j η π κ p q =
+      if p.2 = q.2 then neighborMatrix e e'' j η π p.1 q.1 * κ q.1 else 0 := by
+  simp [neighborLatticeMatrix_def, kroneckerMap_apply, mul_diagonal, Matrix.one_apply]
+
 variable [Fintype X']
 
 /-- Left multiplication by `(γ * diag κ) ⊗ₖ 1` scales row `i` by `κ i` and then multiplies each
@@ -342,27 +352,12 @@ theorem neighborLatticeMatrix_mulVec_of_add_star_mul_eq_zero (e e'' : ι) {j : R
     (hj : IsIdempotentElem j) (hjj : j * star j = 0) (η : R) (π : Rˣ) (κ : ι → R)
     {x : ι × X' → R} (hx : ∀ p, (j + star j) * x p = 0) (p : ι × X') :
     (neighborLatticeMatrix X' e e'' j η π κ *ᵥ x) p = κ p.1 * x p := by
-  have hjx (q : ι × X') : j * x q = 0 := by
-    have h := congrArg (j * ·) (hx q)
-    rw [mul_zero, ← mul_assoc, mul_add, hj.eq, hjj, add_zero] at h
-    exact h
-  have hsx (q : ι × X') : star j * x q = 0 := by
-    have h := congrArg (star j * ·) (hx q)
-    rw [mul_zero, ← mul_assoc, mul_add, mul_comm (star j) j, hjj, zero_add, hj.star.eq] at h
-    exact h
   have hAx (q : ι × X') : neighborScale j π * (κ q.1 * x q) = 0 := by
-    rw [neighborScale_def, add_mul]
-    have h1 : j * ((π : R) - 1) * (κ q.1 * x q) = ((π : R) - 1) * κ q.1 * (j * x q) := by ring
-    have h2 : star j * (star (↑π⁻¹ : R) - 1) * (κ q.1 * x q) =
-        (star (↑π⁻¹ : R) - 1) * κ q.1 * (star j * x q) := by ring
-    rw [h1, h2, hjx q, hsx q, mul_zero, mul_zero, add_zero]
+    linear_combination κ q.1 * x q * one_sub_sub_mul_one_add_neighborScale hj hjj π +
+      neighborScale j π * κ q.1 * hx q
   rw [neighborLatticeMatrix_mulVec, neighborMatrix_mulVec]
   have hsum : neighborScale j π * (κ e * x (e, p.2) + η * j * (κ e'' * x (e'', p.2))) = 0 := by
-    rw [mul_add, hAx (e, p.2), zero_add]
-    calc
-      neighborScale j π * (η * j * (κ e'' * x (e'', p.2)))
-        = η * j * (neighborScale j π * (κ e'' * x (e'', p.2))) := by ring
-      _ = 0 := by rw [hAx (e'', p.2), mul_zero]
+    linear_combination hAx (e, p.2) + η * j * hAx (e'', p.2)
   rw [hsum, zero_mul, add_zero]
 
 /-- For `e ≠ e''`, an idempotent `j` with `j * star j = 0`, and row factors `κ` of norm one, the

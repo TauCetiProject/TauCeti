@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 
 /-!
 # Away-from-level classes of row-scaled adelic lattices
@@ -84,6 +85,74 @@ theorem mem_awayRowLattice_iff_exists_mulVec [Fintype r] [DecidableEq r]
     · rw [hx i j, hmul _ v hv i]
       simp [Set.mem_compl hv]
 
+/-- If `a * κ ij.1` is integral at every place outside `S`, then `a * x ij` is integral for every
+`x ∈ awayRowLattice S κ c`. -/
+theorem mul_mem_integralAdeles_of_mem_awayRowLattice {S : Set (HeightOneSpectrum R)}
+    {κ : r → 𝔸ᶠ[R, K]} {x : r × c → 𝔸ᶠ[R, K]} (hx : x ∈ awayRowLattice S κ c)
+    (ij : r × c) {a : 𝔸ᶠ[R, K]}
+    (ha : ∀ v ∉ S, (a * κ ij.1) v ∈ v.adicCompletionIntegers K) :
+    a * x ij ∈ integralAdeles R K := by
+  obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.mp hx
+  rw [mem_integralAdeles]
+  intro v
+  have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz ij) v
+  by_cases hv : v ∈ S
+  · simp [hxz ij, Set.notMem_compl_iff.mpr hv]
+  · simpa [hxz ij, Set.mem_compl hv, mul_assoc] using mul_mem (ha v hv) hzv
+
+/-- When `κ'` is a pointwise left inverse of `κ` off `S`, a matrix vanishing on `S` lies in
+`awayRowLattice S κ c` iff `κ' ij.1 * x ij` is integral for every entry `ij`. -/
+theorem mem_awayRowLattice_iff_forall_mul_mem_integralAdeles
+    {S : Set (HeightOneSpectrum R)} {κ κ' : r → 𝔸ᶠ[R, K]}
+    (hκ : ∀ i v, v ∉ S → (κ' i * κ i) v = 1)
+    {x : r × c → 𝔸ᶠ[R, K]} (hx : ∀ ij v, v ∈ S → x ij v = 0) :
+    x ∈ awayRowLattice S κ c ↔ ∀ ij, κ' ij.1 * x ij ∈ integralAdeles R K := by
+  constructor
+  · intro hxmem ij
+    exact mul_mem_integralAdeles_of_mem_awayRowLattice hxmem ij fun v hv ↦ by
+      rw [hκ ij.1 v hv]
+      exact one_mem _
+  · intro h
+    refine mem_awayRowLattice_iff.mpr
+      ⟨fun ij ↦ κ' ij.1 * x ij, mem_piIntegralAdeles.mpr h, fun ij ↦ ext K fun v ↦ ?_⟩
+    by_cases hv : v ∈ S
+    · simp [hx ij v hv, Set.notMem_compl_iff.mpr hv]
+    · have hκv : κ ij.1 v * κ' ij.1 v = 1 := by
+        rw [mul_comm]
+        simpa [FiniteAdeleRing.mul_apply] using hκ ij.1 v hv
+      simp [Set.mem_compl hv, ← mul_assoc, hκv]
+
+/-- For infinite `R`, the number of classes of `awayRowLattice S κ c` modulo integral matrices
+divides `Nat.card (r × c → Ô ⧸ (β))`, whenever `β ∈ Ô` clears each row factor `κ i` off `S`. -/
+theorem natCard_awayRowLattice_quotient_dvd [Infinite R]
+    (S : Set (HeightOneSpectrum R)) (κ : r → 𝔸ᶠ[R, K]) (c : Type*) (β : integralAdeles R K)
+    (hκ : ∀ i v, v ∉ S → ((β : 𝔸ᶠ[R, K]) * κ i) v ∈ v.adicCompletionIntegers K) :
+    Nat.card (awayRowLattice S κ c ⧸
+      (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) ∣
+      Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) := by
+  by_cases hcard : (Ideal.span {β}).cardQuot = 0
+  · rcases isEmpty_or_nonempty (r × c) with hE | hNE
+    · have : Subsingleton (awayRowLattice S κ c ⧸
+          (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
+        ⟨fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦
+          congrArg QuotientAddGroup.mk (Subsingleton.elim x y)⟩
+      rw [Nat.card_unique]
+      exact one_dvd _
+    · have hInf : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
+        rw [Submodule.cardQuot_apply] at hcard
+        exact (Nat.card_eq_zero.mp hcard).resolve_left (not_isEmpty_of_nonempty _)
+      have : Infinite (r × c → integralAdeles R K ⧸ Ideal.span {β}) :=
+        Infinite.of_injective (Function.const (r × c)) (Function.const_injective)
+      have h0 : Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) = 0 :=
+        Nat.card_eq_zero_of_infinite
+      rw [h0]
+      exact dvd_zero _
+  · have hβ_reg : IsLeftRegular (β : 𝔸ᶠ[R, K]) :=
+      (isUnit_coe_of_cardQuot_span_singleton_ne_zero hcard).isRegular.left
+    have hdvd := relIndex_piIntegralAdeles_dvd_card (awayRowLattice S κ c) β hβ_reg
+      fun x hx ij ↦ mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
+    rwa [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
+
 /-- Choose one away-lattice representative of each class modulo integral matrices. Their
 number divides the number of matrices over `Ô/(β)` if `β` clears each row factor off `S`. -/
 theorem exists_finset_awayRowLattice_representatives
@@ -94,15 +163,8 @@ theorem exists_finset_awayRowLattice_representatives
     ∃ t : Finset (awayRowLattice S κ c),
       t.card ∣ Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) ∧
         ∀ x : awayRowLattice S κ c, ∃! y, y ∈ t ∧
-          x.val - y.val ∈ piIntegralAdeles R K (r × c) := by
-  apply exists_finset_sub_mem_piIntegralAdeles _ β hβ
-  intro x hx ij
-  obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.mp hx
-  rw [mem_integralAdeles]
-  intro v
-  have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz ij) v
-  by_cases hv : v ∈ S
-  · simp [hxz ij, Set.notMem_compl_iff.mpr hv]
-  · simpa [hxz ij, Set.mem_compl hv, mul_assoc] using mul_mem (hκ ij.1 v hv) hzv
+          x.val - y.val ∈ piIntegralAdeles R K (r × c) :=
+  exists_finset_sub_mem_piIntegralAdeles _ β hβ fun _ hx ij ↦
+    mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
 
 end IsDedekindDomain.FiniteAdeleRing
