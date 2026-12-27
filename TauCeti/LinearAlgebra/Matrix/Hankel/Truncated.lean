@@ -139,7 +139,9 @@ theorem RepresentsUpTo.posDef_or_rank_hankelMatrix_eq {μ : Measure ℝ}
   | zero =>
     rw [show (hankelMatrix m 0).rank = 0 by
       simpa using rank_le_card_width (hankelMatrix m 0)]
-    exact_mod_cast nonpos_iff_eq_zero.mp (h₁.trans_le hs)
+    have h₀ := h₁.trans_le hs
+    norm_cast at h₀
+    omega
   | succ k =>
     have h₀ := (h.mono (by omega : 2 * k ≤ 2 * (k + 1))).rank_hankelMatrix_eq_min
     rw [min_eq_right (by exact_mod_cast hs)] at h₀

@@ -71,9 +71,9 @@ example :
     exact h.representsUpTo 4
   refine ⟨?_, ?_, fun μ => ⟨fun h => ?_, fun h => h ▸ hrep⟩⟩
   · rw [hm, rank_hankelMatrix_sum_mul_pow hw, hcard]
-    rfl
+    omega
   · rw [hm, rank_hankelMatrix_sum_mul_pow hw, hcard]
-    rfl
+    omega
   · refine eq_of_representsUpTo_of_not_posDef (k := 2) (fun hpd => ?_) h hrep
     rw [hm, posDef_hankelMatrix_sum_mul_pow_iff hw, hcard] at hpd
     omega
