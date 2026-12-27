@@ -12,7 +12,8 @@ public import TauCeti.CategoryTheory.Localization.Bousfield
 # Bousfield localization onto a product factor
 
 Replacing the second coordinate by a terminal object gives a reflection. When the terminal
-object is zero, the local objects and the kernel are the two complementary factors.
+object is zero, local pairs have zero second coordinate and pairs in the kernel have
+zero first coordinate.
 -/
 
 public section
@@ -24,47 +25,55 @@ open Limits
 variable (C : Type*) [Category* C] {D : Type*} [Category* D] {Z : D}
 
 /-- The unit of projection followed by insertion of a terminal object. -/
+@[expose, simps! app_fst app_snd]
 noncomputable def fstSectLUnit (hZ : IsTerminal Z) :
-    𝟭 (C × D) ⟶ fst C D ⋙ sectL C Z where
-  app X := mkHom (𝟙 X.1) (hZ.from X.2)
-  naturality _ _ f := hom_ext ((Category.comp_id f.1).trans (Category.id_comp f.1).symm)
-    (hZ.hom_ext _ _)
+    𝟭 (C × D) ⟶ fst C D ⋙ sectL C Z :=
+  NatTrans.prod (𝟙 (𝟭 C)) ((Functor.isTerminalConst D hZ).from (𝟭 D))
 
 /-- Projection followed by insertion of a terminal object is a Bousfield localization. -/
 theorem isBousfieldLocalization_fst_comp_sectL (hZ : IsTerminal Z) :
     (fst C D ⋙ sectL C Z).IsBousfieldLocalization (fstSectLUnit C hZ) where
   map_app _ := hom_ext rfl (hZ.hom_ext _ _)
   isIso_map_app X := by
+    -- Projection retains the identity component and insertion maps the other to the identity.
     change IsIso (𝟙 (X.1, Z))
     infer_instance
 
-variable {C}
+end CategoryTheory.Prod
+
+namespace CategoryTheory.Limits.IsZero
+
+open CategoryTheory.Prod
+
+variable {C D : Type*} [Category* C] [Category* D] {Z : D}
 
 /-- A pair is local precisely when its second coordinate is zero. -/
-theorem essImage_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
+@[simp] theorem essImage_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
     (fst C D ⋙ sectL C Z).essImage X ↔ IsZero X.2 := by
   rw [(isBousfieldLocalization_fst_comp_sectL C hZ.isTerminal).essImage_iff_isIso_app]
+  -- The product transformation pairs the identity with the unique map to Z.
   change IsIso (mkHom (𝟙 X.1) (hZ.isTerminal.from X.2)) ↔ _
   rw [isIso_prod_iff]
   exact ⟨fun h ↦ hZ.of_iso (@asIso _ _ _ _ (hZ.isTerminal.from X.2) h.2),
     fun h ↦ ⟨inferInstanceAs (IsIso (𝟙 X.1)), h.isIso hZ _⟩⟩
 
 /-- Projection followed by insertion of zero kills exactly the pairs with zero first entry. -/
-theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
+@[simp high] theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
     (fst C D ⋙ sectL C Z).kernel X ↔ IsZero X.1 := by
+  -- The kernel tests whether the image of X, definitionally (X.1, Z), is zero.
   change IsZero (X.1, Z) ↔ _
+  have cancel (A : Type _) (B : Type _) (hB : Nonempty (Unique B)) :
+      Nonempty (Unique (A × B)) ↔ Nonempty (Unique A) := by
+    obtain ⟨u⟩ := hB
+    exact (Equiv.prodUnique A B).uniqueCongr.nonempty_congr
   constructor
   · intro h
     exact {
-      unique_to Y := ⟨⟨⟨(h.to_ (Y, Z)).1⟩, fun f ↦ congrArg _root_.Prod.fst
-        (h.eq_to (mkHom f (𝟙 Z)))⟩⟩
-      unique_from Y := ⟨⟨⟨(h.from_ (Y, Z)).1⟩, fun f ↦ congrArg _root_.Prod.fst
-        (h.eq_from (mkHom f (𝟙 Z)))⟩⟩ }
+      unique_to Y := (cancel _ _ (hZ.unique_to Z)).mp (h.unique_to (Y, Z))
+      unique_from Y := (cancel _ _ (hZ.unique_from Z)).mp (h.unique_from (Y, Z)) }
   · intro h
     exact {
-      unique_to Y := ⟨⟨⟨mkHom (h.to_ Y.1) (hZ.to_ Y.2)⟩, fun f ↦
-        hom_ext (h.eq_to f.1) (hZ.eq_to f.2)⟩⟩
-      unique_from Y := ⟨⟨⟨mkHom (h.from_ Y.1) (hZ.from_ Y.2)⟩, fun f ↦
-        hom_ext (h.eq_from f.1) (hZ.eq_from f.2)⟩⟩ }
+      unique_to Y := (cancel _ _ (hZ.unique_to Y.2)).mpr (h.unique_to Y.1)
+      unique_from Y := (cancel _ _ (hZ.unique_from Y.2)).mpr (h.unique_from Y.1) }
 
-end CategoryTheory.Prod
+end CategoryTheory.Limits.IsZero
