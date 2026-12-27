@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Semicontinuity.Regularization
+import TauCeti.Data.Real.Supremum
 import TauCeti.Order.Filter.Basic
 
 /-!
@@ -33,11 +34,16 @@ cobounded.
 * `TauCeti.upperSemicontinuousOn_upperEnvelope`: `u*` is upper semicontinuous on `s`.
 * `UpperSemicontinuousOn.upperEnvelope_le`: `u* ≤ v` on `s` for every `v` upper semicontinuous on
   `s` with `u ≤ v` on `s`.
+* `TauCeti.frequently_lt_of_lt_upperEnvelope`: for `c < u*(x)` at `x ∈ s`, frequently near `x`
+  within `s`, `c < u`.
 * `TauCeti.eqOn_upperEnvelope_iff`: `u* = u` on `s` exactly when `u` is upper semicontinuous on
   `s`.
+* `Set.upperEnvelope_neg` and `Set.lowerEnvelope_neg`: for real functions, negation exchanges the
+  two envelopes.
 * `TauCeti.lowerEnvelope_univ`: on the whole space, in a complete linear order, `u_*` is the
   regularization `TauCeti.lscRegularization`.
 * The duals `TauCeti.lowerEnvelope_le`, `TauCeti.lowerSemicontinuousOn_lowerEnvelope`,
+  `TauCeti.frequently_lt_of_lowerEnvelope_lt`,
   `LowerSemicontinuousOn.le_lowerEnvelope` and `TauCeti.eqOn_lowerEnvelope_iff`.
 
 ## References
@@ -124,6 +130,15 @@ theorem UpperSemicontinuousOn.upperEnvelope_le (hv : UpperSemicontinuousOn v s)
 
 namespace TauCeti
 
+/-- At `x ∈ s`, `u` comes arbitrarily close to `u*(x)` from below near `x`: for every `c < u*(x)`,
+frequently near `x` within `s`, `c < u y`. -/
+@[to_dual frequently_lt_of_lowerEnvelope_lt
+  /-- At `x ∈ s`, `u` comes arbitrarily close to `u_*(x)` from above near `x`: for every
+  `c > u_*(x)`, frequently near `x` within `s`, `u y < c`. -/]
+theorem frequently_lt_of_lt_upperEnvelope {c : β} (hx : x ∈ s) (hc : c < s.upperEnvelope u x) :
+    ∃ᶠ y in 𝓝[s] x, c < u y :=
+  frequently_lt_of_lt_limsup (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hx)) hc
+
 /-- The upper semicontinuous envelope of a function locally bounded above on `s` is upper
 semicontinuous on `s`. -/
 @[to_dual
@@ -152,6 +167,28 @@ theorem eqOn_upperEnvelope_iff (hb : ∀ x ∈ s, IsBoundedUnder (· ≤ ·) (�
 end TauCeti
 
 end ConditionallyCompleteLinearOrder
+
+section Real
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- For real functions, the upper semicontinuous envelope of `-u` is minus the lower semicontinuous
+envelope of `u`, with no boundedness assumption. -/
+@[simp]
+theorem Set.upperEnvelope_neg (s : Set X) (u : X → ℝ) :
+    s.upperEnvelope (-u) = -s.lowerEnvelope u := by
+  ext x
+  rw [Pi.neg_apply, Set.upperEnvelope_def, Set.lowerEnvelope_def, Real.limsup_neg]
+
+/-- For real functions, the lower semicontinuous envelope of `-u` is minus the upper semicontinuous
+envelope of `u`, with no boundedness assumption. -/
+@[simp]
+theorem Set.lowerEnvelope_neg (s : Set X) (u : X → ℝ) :
+    s.lowerEnvelope (-u) = -s.upperEnvelope u := by
+  ext x
+  rw [Pi.neg_apply, Set.upperEnvelope_def, Set.lowerEnvelope_def, Real.liminf_neg]
+
+end Real
 
 namespace TauCeti
 
