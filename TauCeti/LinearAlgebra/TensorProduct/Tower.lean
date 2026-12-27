@@ -56,6 +56,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `B ⊗[R] M`.
 * `LinearMap.injective_lTensor_baseChange_iff`: tensoring with a module over an `R`-algebra gives
   the same injectivity test before and after extending scalars to that algebra.
+* `LinearMap.baseChange_bijective_of_isScalarTower`: for a tower `R → A → B`, a linear map that is
+  bijective over `A` is bijective over `B`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange`: the
   comparison `(A ⊗[R] M) ⊗[A] (A ⊗[R] N) ≃ A ⊗[R] (M ⊗[R] N)` is natural in `M` and `N`, with
   its pure-tensor form
@@ -256,6 +258,19 @@ theorem LinearMap.injective_lTensor_baseChange_iff {R M N : Type*} [CommSemiring
     exact LinearMap.congr_fun
       (AlgebraTensorModule.lTensor_comp_cancelBaseChange R A A f).symm z
   rw [← EquivLike.comp_injective _ eN, hcomm, EquivLike.injective_comp]
+
+/-- For a tower `R → A → B`, an `R`-linear map that becomes bijective after extension of scalars to
+`A` becomes bijective after extension of scalars to `B`. -/
+theorem LinearMap.baseChange_bijective_of_isScalarTower {R A M N : Type*} (B : Type*)
+    [CommSemiring R] [CommSemiring A] [Algebra R A] [Semiring B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    {f : M →ₗ[R] N} (hf : Function.Bijective (f.baseChange A)) :
+    Function.Bijective (f.baseChange B) := by
+  have h : Function.Bijective ((f.baseChange A).baseChange B) :=
+    ((LinearEquiv.ofBijective _ hf).lTensor B).bijective
+  rwa [LinearMap.baseChange_baseChange, LinearMap.coe_comp, LinearMap.coe_comp,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective,
+    EquivLike.bijective_comp] at h
 
 /-- The comparison `(A ⊗[R] M) ⊗[A] (A ⊗[R] N) ≃ A ⊗[R] (M ⊗[R] N)` distributing scalar
 extension over a tensor product is natural in both tensor factors. -/
