@@ -87,6 +87,17 @@ theorem pointsEquiv_smul (σ : L ≃ₐ[k] L) (g : NonabelianH1.Twist P.cocycle)
     _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom,
     NonabelianH1.Twist.toOriginal_smul]
 
+/-- The inverse `ψ⁻¹ : G'(L) → G(L)` carries the Galois action on `G'(L)` to the twisted Galois
+action `σ ⋆ g = z(σ) σ(g) z(σ)⁻¹` on `G(L)`. -/
+-- Leave this expansion out of simp, since it introduces two extra cocycle factors.
+theorem mapOver_iso_inv_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k P.form L) :
+    mapOver P.iso.inv (σ • x) =
+      P.cocycle σ * σ • mapOver P.iso.inv x * (P.cocycle σ)⁻¹ := by
+  have h : P.pointsEquiv.symm (σ • x) = σ • P.pointsEquiv.symm x := by
+    rw [MulEquiv.symm_apply_eq, pointsEquiv_smul, MulEquiv.apply_symm_apply]
+  simpa only [NonabelianH1.Twist.toOriginal_smul, toOriginal_pointsEquiv_symm] using
+    congrArg NonabelianH1.Twist.toOriginal h
+
 /-- The points `g` of the automorphisms `(f, g)` of `(G', ψ, z)` are those fixed by the twisted
 Galois action, that is, those for which `ψ(g)` is fixed by the Galois group. -/
 private theorem cocycle_eq_iff (g : GaloisPoints k H L) :
