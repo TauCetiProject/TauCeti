@@ -88,20 +88,6 @@ lemma dh_apply {i q : ℕ} (x : (K.X i).X q) : K.dh i q x = (K.d i (i + 1)).f q 
 lemma dv_apply {i q : ℕ} (x : (K.X i).X q) :
     K.dv i q x = (-1 : ℤ) ^ i • (K.X i).d q (q + 1) x := (rfl)
 
-/-- On one summand the differential of the total complex is the sum of the
-horizontal and signed vertical differentials, followed by the summand inclusions. -/
-lemma total_d_ιTotal_apply [K.HasTotal (ComplexShape.up ℕ)] (i q : ℕ) (x : (K.X i).X q) :
-    (K.total (ComplexShape.up ℕ)).d (i + q) (i + q + 1)
-      (K.ιTotal (ComplexShape.up ℕ) i q (i + q) rfl x) =
-    K.ιTotal (ComplexShape.up ℕ) (i + 1) q (i + q + 1) (by simp; lia) (K.dh i q x) +
-    K.ιTotal (ComplexShape.up ℕ) i (q + 1) (i + q + 1) (by simp; lia) (K.dv i q x) := by
-  rw [← ConcreteCategory.comp_apply, total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-    d₁_eq K _ (ComplexShape.up_mk i (i + 1) rfl) q (i + q + 1) (by simp; lia),
-    d₂_eq K _ i (ComplexShape.up_mk q (q + 1) rfl) (i + q + 1) (by simp; lia)]
-  simp [dh_apply, dv_apply]
-  -- The second sign acts through its integer value on the underlying module.
-  rfl
-
 /-- The horizontal differential squares to zero. -/
 @[simp] lemma dh_dh (i q : ℕ) (x : (K.X i).X q) : K.dh (i + 1) q (K.dh i q x) = 0 := by
   rw [dh_apply, dh_apply]
