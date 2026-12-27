@@ -14,9 +14,9 @@ import TauCeti.Topology.Algebra.Group.Neighborhood
 /-!
 # Piecewise-linear gauges of convex polyhedra
 
-The Minkowski functional of a convex polyhedral neighbourhood of zero is piecewise linear
-on the whole ambient space. It is the maximum of zero and the linear forms in a normalized
-half-space description. The result includes unbounded polyhedra and redundant inequalities.
+The Minkowski functional of an absorbent convex polyhedron is piecewise linear on the whole
+ambient space. It is the maximum of zero and the linear forms in a normalized half-space
+description. The result includes unbounded polyhedra and redundant inequalities.
 
 Translating the polyhedron gives a piecewise-linear radial coordinate about any interior point.
 Such coordinates can be used to extend piecewise-linear maps from the boundary of a convex
@@ -24,6 +24,7 @@ polygon to its interior.
 
 ## Main results
 
+* `TauCeti.IsConvexPolyhedron.isPLOn_gauge_of_absorbent` applies to absorbent polyhedra.
 * `TauCeti.IsConvexPolyhedron.isPLOn_gauge` gives the result for a neighbourhood of zero.
 * `TauCeti.IsConvexPolyhedron.isPLOn_gauge_preimage_add_sub` allows any interior centre.
 
@@ -42,13 +43,11 @@ open Set Topology
 namespace TauCeti
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  [ContinuousSMul ℝ E] {P : Set E}
 
-/-- The gauge of a polyhedral neighbourhood of zero is piecewise linear everywhere.
-No boundedness or finite-dimensionality assumption is needed. -/
-theorem IsConvexPolyhedron.isPLOn_gauge (hP : IsConvexPolyhedron P)
-    (hzero : P ∈ 𝓝 (0 : E)) : IsPLOn (gauge P) univ := by
-  obtain ⟨n, L, hnormalized⟩ := hP.exists_eq_setOf_forall_le_one (absorbent_nhds_zero hzero)
+/-- The gauge of an absorbent convex polyhedron is piecewise linear everywhere. -/
+theorem IsConvexPolyhedron.isPLOn_gauge_of_absorbent {P : Set E} (hP : IsConvexPolyhedron P)
+    (habs : Absorbent ℝ P) : IsPLOn (gauge P) univ := by
+  obtain ⟨n, L, hnormalized⟩ := hP.exists_eq_setOf_forall_le_one habs
   let A : Option (Fin n) → E →ᴬ[ℝ] ℝ :=
     Option.elim' 0 (fun i => -(L i).toContinuousAffineMap)
   let N : ℝ →ᴬ[ℝ] ℝ := (-ContinuousLinearMap.id ℝ ℝ).toContinuousAffineMap
@@ -64,6 +63,13 @@ theorem IsConvexPolyhedron.isPLOn_gauge (hP : IsConvexPolyhedron P)
     Function.comp_def, hA] using
     (congrArg OrderDual.ofDual
       (map_finset_inf' (OrderIso.neg ℝ) Finset.univ_nonempty (fun i => A i x))).symm
+
+variable [ContinuousSMul ℝ E] {P : Set E}
+
+/-- The gauge of a polyhedral neighbourhood of zero is piecewise linear everywhere. -/
+theorem IsConvexPolyhedron.isPLOn_gauge (hP : IsConvexPolyhedron P)
+    (hzero : P ∈ 𝓝 (0 : E)) : IsPLOn (gauge P) univ :=
+  hP.isPLOn_gauge_of_absorbent (absorbent_nhds_zero hzero)
 
 /-- The gauge of a convex polyhedron centred at an interior point gives a piecewise-linear
 radial coordinate on the whole ambient space. -/
