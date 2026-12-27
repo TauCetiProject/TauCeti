@@ -65,9 +65,11 @@ private def twistedOperator (z : Lˣ) (b : G → V ≃ₗ[L] V) (g : G) :
     simp only [Subfield.smul_def, smul_distrib_smul, hr, map_smul, RingHom.id_apply]
     exact smul_comm _ _ _
 
+/-- The value of the normalized operator on a vector. -/
 private theorem twistedOperator_apply (z : Lˣ) (g : G) (v : V) :
     twistedOperator z b g v = z⁻¹ • b g (g • v) := rfl
 
+/-- The normalized operator acts semilinearly over the original field. -/
 private theorem twistedOperator_smul (z : Lˣ) (g : G) (x : L) (v : V) :
     twistedOperator z b g (x • v) = (g • x) • twistedOperator z b g v := by
   simp only [twistedOperator_apply, smul_distrib_smul, map_smul]
@@ -77,6 +79,7 @@ private theorem twistedOperator_smul (z : Lˣ) (g : G) (x : L) (v : V) :
 private def twistedFactor (z : Lˣ) (f : G × G → Lˣ) (g h : G) : Lˣ :=
   Units.map (MulSemiringAction.toRingHom G L g : L →* L) z⁻¹ * f (g, h)
 
+/-- The product of two normalized operators has the twisted factor of the defect. -/
 private theorem twistedOperator_mul (hf : ∀ x v, defect b x v = f x • v) (z : Lˣ) (g h : G)
     (v : V) : twistedOperator z b g (twistedOperator z b h v) =
       (twistedFactor z f g h : L) • twistedOperator z b (g * h) v := by
@@ -93,6 +96,7 @@ private theorem twistedOperator_mul (hf : ∀ x v, defect b x v = f x • v) (z 
   simp only [Units.coe_map, MonoidHom.coe_ofClass, MulSemiringAction.toRingHom_apply]
   ring
 
+/-- The normalization makes the operator of the identity act as the identity. -/
 private theorem twistedOperator_one (hf : ∀ x v, defect b x v = f x • v) :
     twistedOperator (f (1, 1)) b 1 = 1 := LinearMap.ext fun v ↦ by
   rw [twistedOperator_apply, ← defect_one_one b, hf, one_smul, inv_smul_smul, one_apply_eq_self]
@@ -121,7 +125,10 @@ private def twistedSystem [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v
       (twistedOperator_mul hf (f (1, 1)) h j v)
     rw [twistedOperator_smul, twistedOperator_mul hf _ g (h * j), twistedOperator_mul hf _ g h,
       twistedOperator_mul hf _ (g * h) j, smul_smul, smul_smul, ← mul_assoc g h j] at hassoc
-    exact hassoc
+    -- The algebra equivalence of the action has the original action as its underlying function.
+    have hact (x : L) : MulSemiringAction.toAlgEquiv (FixedPoints.subfield G L) L g x =
+        g • x := rfl
+    simpa only [hact] using hassoc
 
 /-- The operators of `b'` as an action of the crossed system of `b`, if `b` and `b'` have the same
 defect. -/
@@ -178,7 +185,7 @@ theorem obstruction_injective (hE : IsGroupExtension G i p)
   induction x using induction_on with | mk c =>
   induction y using induction_on with | mk c' =>
   obtain ⟨b, hb, hbc⟩ := hlift c
-  obtain ⟨b', -, hbc', hd⟩ := (hE.obstruction_mk_eq_mk_iff hcent hlift hb hbc).1 hxy
+  obtain ⟨b', -, hbc', hd⟩ := (hE.obstruction_mk_eq_obstruction_mk_iff hcent hlift hb hbc).1 hxy
   obtain ⟨f, hf⟩ := hE.exists_Z2_eq_defect hcent hb hbc
   obtain ⟨a, ha⟩ := exists_eq_inv_mul_mul_smul_of_defect_eq
     (fun x ↦ hf x ▸ hcent ⟨_, rfl⟩) hd

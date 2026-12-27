@@ -55,7 +55,7 @@ The sign is the positive one, matching `ContCohomology.d1`. The boundary used by
   defect of any continuous lift of any representative.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_eq_zero_iff`: a class lies in the zero fibre
   of `δ` exactly when it comes from `H¹(G, B)`.
-* `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_mk_iff`: two classes have the same
+* `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_obstruction_mk_iff`: two classes have
   obstruction exactly when their cocycles have continuous lifts with the same defect.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_neg`: Kim's sign convention gives
   `-δ`.
@@ -237,7 +237,7 @@ theorem obstruction_eq_zero_iff {x : NonabelianH1 G C} :
 /-- **The fibres of the obstruction map**: let `b` be a continuous lift of `c`. The classes of `c`
 and `c'` have the same obstruction exactly when `c'` has a continuous lift with the same defect as
 `b`. -/
-theorem obstruction_mk_eq_mk_iff {c c' : Cocycle G C} {b : G → B} (hb : Continuous b)
+theorem obstruction_mk_eq_obstruction_mk_iff {c c' : Cocycle G C} {b : G → B} (hb : Continuous b)
     (hbc : ∀ g, p (b g) = c g) :
     hE.obstruction hcent hlift (NonabelianH1.mk c) =
         hE.obstruction hcent hlift (NonabelianH1.mk c') ↔
