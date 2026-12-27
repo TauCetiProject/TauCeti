@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import TauCeti.Geometry.Manifold.Topology
 public import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Topology.Covering.SimplyConnected
 
 /-!
 # `1`-forms on simply connected manifolds are exact
@@ -24,8 +25,8 @@ The proof is the monodromy argument. Two primitives of `φ` on a common open set
 constant function. Pairs `(x, a)` of a point and a value are topologized so that the graphs
 `{(y, g y) | y ∈ U}` of the primitives `g` of `φ` on open sets `U` form a basis. Projecting to the
 point is a covering map: over an open set carrying a primitive `g`, the sheets are the graphs of the
-translates `g + c`. A simply connected, locally path-connected base lifts the identity through
-every covering map, and the second coordinate of such a lift is a global primitive of `φ`, since
+translates `g + c`. Every covering of a simply connected, locally path-connected space has a
+continuous section, and the second coordinate of such a section is a global primitive of `φ`, since
 near each point it agrees with a translate of a local primitive.
 
 For forms with local primitives this needs only a `C¹` manifold over a real model with corners:
@@ -83,18 +84,15 @@ theorem exists_isPrimitiveOn_univ_of_simplyConnectedSpace [IsManifold I 1 M]
   have := I.locallyPathConnectedSpace
   have := ChartedSpace.locallyPathConnectedSpace H M
   obtain ⟨x₀⟩ := (inferInstance : Nonempty M)
-  -- lift the identity of `M` through the covering space of local primitives
-  obtain ⟨s, ⟨-, hs⟩, -⟩ :=
-    (PrimitiveSpace.isCoveringMap_proj_of_forall_exists_isPrimitiveOn
-      hφ).existsUnique_continuousMap_lifts (ContinuousMap.id M) x₀ (PrimitiveSpace.graph φ 0 x₀)
-      (PrimitiveSpace.proj_graph x₀)
-  have hps (y : M) : PrimitiveSpace.proj φ (s y) = y := congrFun hs y
+  -- the covering space of local primitives has a continuous section
+  obtain ⟨s, hsc, hps, -⟩ := (PrimitiveSpace.isCoveringMap_proj_of_forall_exists_isPrimitiveOn
+    hφ).exists_rightInverse_of_simplyConnectedSpace (PrimitiveSpace.graph φ 0 x₀)
   -- Near each point `x`, the value of `s` differs by a constant from a local primitive of `φ`.
   refine ⟨fun y ↦ PrimitiveSpace.value φ (s y),
     isPrimitiveOn_of_forall_eventuallyEq_add_const isOpen_univ fun x _ ↦ ?_⟩
   obtain ⟨g, U, hxU, hgU⟩ := hφ x
   refine ⟨g, U, hxU, hgU, PrimitiveSpace.value φ (s x) - g x, ?_⟩
-  filter_upwards [PrimitiveSpace.eventually_value_eq_add_const (s.continuous.continuousAt (x := x))
+  filter_upwards [PrimitiveSpace.eventually_value_eq_add_const (hsc.continuousAt (x := x))
     hgU ((hps x).symm ▸ hxU)] with y hy
   rw [hy.2, hps, hps]
 

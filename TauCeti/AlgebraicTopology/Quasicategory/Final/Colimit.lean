@@ -202,8 +202,8 @@ theorem isLimit_map_iff_of_isFinal_op [Quasicategory L] (hf : IsFinal (opFunctor
     IsLimit r ((map f (𝟙 C) h).app _ c) ↔ IsLimit p c := by
   obtain ⟨D, m, b, a, hb, ha, hmb, hma, -⟩ := exists_comp_eq_map_of_isFinal_op hf h
   rw [isLimit_iff, isLimit_iff, ← hma, NatTrans.comp_app_apply,
-    isTerminalVertex_app_iff_of_rlp_monomorphisms ha,
-    ← isTerminalVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
+    isTerminalVertex_iff_of_rlp_monomorphisms ha,
+    ← isTerminalVertex_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
     NatTrans.id_app, types_id_apply]
 
 /-- If the opposite of `f : K ⟶ L` is final, for quasicategories `L` and `C`, a diagram `p : L ⟶ C`
@@ -215,8 +215,8 @@ theorem exists_isLimit_iff_of_isFinal_op [Quasicategory L] (hf : IsFinal (opFunc
   have := isSplitEpi_of_rlp_monomorphisms ha
   have hsurj : Function.Surjective (a.app (Opposite.op ⦋0⦌)) := surjective_of_epi _
   obtain ⟨d, rfl⟩ := hsurj c
-  exact ⟨b.app _ d, (isLimit_iff _).2 ((isTerminalVertex_app_iff_of_rlp_monomorphisms hb d).2
-    ((isTerminalVertex_app_iff_of_rlp_monomorphisms ha d).1 ((isLimit_iff _).1 hc)))⟩
+  exact ⟨b.app _ d, (isLimit_iff _).2 ((isTerminalVertex_iff_of_rlp_monomorphisms hb d).2
+    ((isTerminalVertex_iff_of_rlp_monomorphisms ha d).1 ((isLimit_iff _).1 hc)))⟩
 
 end slice
 
