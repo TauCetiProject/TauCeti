@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # The eigenmatrices of an association scheme
@@ -218,13 +219,8 @@ theorem eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one {rel : X → X → Fin 
     calc
       _ = ∑ i, dualEigenmatrix rel E i j •
           (∑ l, eigenmatrix rel E l i • E l) := by
-        simp_rw [Finset.sum_smul, Finset.smul_sum, smul_smul]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl
-        intro i _
-        apply Finset.sum_congr rfl
-        intro l _
-        rw [mul_comm]
+        simpa only [Matrix.mul_apply, Matrix.transpose_apply, mul_comm] using
+          Matrix.sum_mul_apply_smul (dualEigenmatrix rel E)ᵀ (eigenmatrix rel E)ᵀ E j
       _ = ∑ i, dualEigenmatrix rel E i j • adjMat rel i := by
         simp_rw [← adjMat_eq_sum_eigenmatrix_smul hE]
       _ = _ := hEj
@@ -257,17 +253,9 @@ theorem dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one {rel : X → X → Fin 
     {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) :
     dualEigenmatrix rel E * eigenmatrix rel E =
-      (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) := by
-  have hcard := hE.natCast_card_ne_zero
-  have hleft := inv_card_smul_dualEigenmatrix_mul_eigenmatrix hE
-  calc
-    dualEigenmatrix rel E * eigenmatrix rel E = (Fintype.card X : ℝ) •
-        ((Fintype.card X : ℝ)⁻¹ • (dualEigenmatrix rel E * eigenmatrix rel E)) := by
-      simp [smul_smul, hcard]
-    _ = (Fintype.card X : ℝ) •
-        (((Fintype.card X : ℝ)⁻¹ • dualEigenmatrix rel E) * eigenmatrix rel E) := by
-      rw [smul_mul_assoc]
-    _ = _ := by rw [hleft]
+      (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) :=
+  (Matrix.mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hE.natCast_card_ne_zero)).mp
+    (eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one hE)
 
 /-- The weighted orthogonality relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`. -/
 theorem sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X → Fin (d + 1)}

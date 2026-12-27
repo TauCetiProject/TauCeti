@@ -103,14 +103,17 @@ theorem isPerfectSet_iff_vecMul_sum_adjMat [Fintype X] [DecidableEq X]
   simp only [isPerfectSet_iff, funext_iff, hentry, Pi.one_apply, Nat.cast_eq_one,
     card_eq_one_iff_existsUnique, mem_filter]
 
-/-- On a symmetric scheme, perfection is equivalent to the sum of the adjacency matrices
+/-- For a symmetric class function, perfection is equivalent to the sum of the adjacency matrices
 in `I` sending the characteristic column of `Y` to the all-ones vector. -/
-theorem IsAssocScheme.isPerfectSet_iff_sum_adjMat_mulVec [Fintype X] [DecidableEq X]
-    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel) {I : Finset (Fin (d + 1))}
-    {Y : Finset X} :
+theorem isPerfectSet_iff_sum_adjMat_mulVec [Fintype X] [DecidableEq X]
+    {rel : X → X → Fin (d + 1)} (hcomm : ∀ x y, rel x y = rel y x)
+    {I : Finset (Fin (d + 1))} {Y : Finset X} :
     IsPerfectSet rel I Y ↔
       (∑ i ∈ I, adjMat rel i) *ᵥ (fun x ↦ if x ∈ Y then (1 : ℝ) else 0) = 1 := by
   rw [isPerfectSet_iff_vecMul_sum_adjMat, ← mulVec_transpose, transpose_sum]
-  simp_rw [h.transpose_adjMat]
+  have htranspose (i : Fin (d + 1)) : (adjMat rel i)ᵀ = adjMat rel i := by
+    ext x y
+    rw [transpose_apply, adjMat_apply, adjMat_apply, hcomm]
+  simp_rw [htranspose]
 
 end TauCeti
