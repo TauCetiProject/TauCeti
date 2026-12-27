@@ -89,7 +89,7 @@ theorem TendstoInProbability.of_dist_le {E F : Type*} [Dist E] [Dist F] {X : ∀
 
 /-- **Deterministic bounds.** If, eventually along `l`, almost surely `X i` is at distance at most
 `r i` from `c`, where the constants `r i` tend to `0`, then `X i → c` in probability. -/
-theorem tendstoInProbability_of_ae_dist_le {E : Type*} [PseudoMetricSpace E] {X : ∀ i, Ω i → E}
+theorem tendstoInProbability_of_ae_dist_le {E : Type*} [Dist E] {X : ∀ i, Ω i → E}
     {c : E} {r : ι → ℝ} (hr : Tendsto r l (𝓝 0))
     (h : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, dist (X i ω) c ≤ r i) : TendstoInProbability μ X l c := by
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ tendsto_const_nhds.congr' ?_
