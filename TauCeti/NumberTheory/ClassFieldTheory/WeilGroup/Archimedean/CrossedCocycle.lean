@@ -64,4 +64,28 @@ theorem crossedCocycleOfJ_includeComplex (z : ℂˣ) :
 theorem crossedCocycleOfJ_j : crossedCocycleOfJ β f J hJ hf j = J := by
   simp [crossedCocycleOfJ]
 
+variable {β} (c : CrossedCocycle (β.comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))))
+
+/-- The square relation for the value of a crossed cocycle at the lift of conjugation. -/
+theorem crossedCocycle_j_mul_conj :
+    c j * β Complex.conjAe (c j) = c (includeComplex (-1)) := by
+  simpa using (c.apply_mul j j).symm
+
+/-- The value at the lift of conjugation intertwines the two complex restrictions. -/
+theorem crossedCocycle_j_mul_conj_includeComplex (z : ℂˣ) :
+    c j * β Complex.conjAe (c (includeComplex z)) = c (includeComplex (star z)) * c j := by
+  have h := mul_inv_eq_iff_eq_mul.mp (j_mul_includeComplex_mul_inv_j z)
+  have he := congrArg c h
+  rw [c.apply_mul, c.apply_mul] at he
+  simpa using he
+
+/-- Reconstruct a cocycle from its complex restriction and its value at the lift. -/
+theorem crossedCocycleOfJ_apply_j (hc : ∀ z, c (includeComplex z) = f z) :
+    crossedCocycleOfJ β f (c j) ((crossedCocycle_j_mul_conj c).trans (hc _))
+      (fun z ↦ by simpa only [hc] using crossedCocycle_j_mul_conj_includeComplex c z) = c := by
+  apply crossedCocycle_ext
+  · intro z
+    rw [crossedCocycleOfJ_includeComplex, hc]
+  · rw [crossedCocycleOfJ_j]
+
 end TauCeti.ClassFieldTheory.WeilGroupReal

@@ -42,9 +42,9 @@ def quaternionCocycle : CrossedCocycle ((β).comp (toGalois : WeilGroupReal →*
       rw [glMapMulAut_conjAe_apply, map_transvectionWeylElement,
         transvectionWeylElement_fin_two_mul_self, GeneralLinearGroup.scalar_neg, map_one])
     fun z ↦ by
+      have hz : Units.map (starRingEnd ℂ : ℂ →* ℂ) z = star z := Units.ext (by simp)
       rw [glMapMulAut_conjAe_apply, GeneralLinearGroup.map_scalar,
-        GeneralLinearGroup.scalar_commute]
-      rfl
+        GeneralLinearGroup.scalar_commute, hz]
 
 @[simp]
 theorem quaternionCocycle_includeComplex (z : ℂˣ) :
@@ -56,7 +56,6 @@ theorem quaternionCocycle_j : quaternionCocycle j = J := by
   exact crossedCocycleOfJ_j ..
 
 /-- Changing basis preserves the scalar restriction of the quaternionic cocycle. -/
-@[simp]
 theorem smul_quaternionCocycle_includeComplex (P : GL (Fin 2) ℂ) (z : ℂˣ) :
     (P • quaternionCocycle) (includeComplex z) = S z := by
   rw [CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul, quaternionCocycle_includeComplex]
@@ -86,7 +85,7 @@ theorem mem_orbit_quaternionCocycle_iff
     exact smul_quaternionCocycle_includeComplex P z
   intro hc
   have h : c j * β Complex.conjAe (c j) = S (-1) := by
-    simpa [hc] using (c.apply_mul j j).symm
+    exact (crossedCocycle_j_mul_conj c).trans (hc _)
   have hm : (c j).val * (c j).val.map star = -1 := by
     rw [glMapMulAut_conjAe_apply] at h
     simpa [GeneralLinearGroup.val_map_apply, ← map_star_eq_map_starRingEnd,

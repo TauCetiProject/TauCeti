@@ -23,7 +23,7 @@ namespace TauCeti
 entrywise conjugation. -/
 theorem glMapMulAut_conjAe_apply {n : Type*} [Fintype n] [DecidableEq n] (P : GL n ℂ) :
     glMapMulAut n ℂ Gal(ℂ/ℝ) Complex.conjAe P = GeneralLinearGroup.map (starRingEnd ℂ) P := by
-  rw [glMapMulAut_apply]
-  rfl
+  ext i j
+  simp [AlgEquiv.smul_def]
 
 end TauCeti

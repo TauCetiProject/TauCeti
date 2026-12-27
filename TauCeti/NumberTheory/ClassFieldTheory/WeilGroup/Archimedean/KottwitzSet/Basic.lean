@@ -129,11 +129,9 @@ noncomputable def algebraicCocycleOfJ : AlgebraicCocycle extension H :=
       rw [← hz]
       exact smul_scalarConjCocharacter_eq_self_iff.mp hν z
   .ofCrossedCocycle extension_mul_inl_mul_inv ν
-    ⟨c, fun w v ↦ by
-      rw [c.apply_mul, MonoidHom.comp_apply, MonoidHom.comp_apply, extension_rightHom]
-      rfl⟩
+    (c.map (MonoidHom.id _) fun w x ↦ by simp [extension_rightHom])
     fun z ↦ by
-      rw [extension_inl]
+      rw [extension_inl, CrossedCocycle.map_apply, MonoidHom.id_apply]
       exact crossedCocycleOfJ_includeComplex ..
 
 @[simp]
@@ -144,6 +142,7 @@ theorem newtonPoint_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newt
 theorem algebraicCocycleOfJ_apply_j :
     (algebraicCocycleOfJ ν J hJ hν).toCrossedCocycle j = J := by
   rw [algebraicCocycleOfJ, AlgebraicCocycle.toCrossedCocycle_ofCrossedCocycle]
+  rw [CrossedCocycle.map_apply, MonoidHom.id_apply]
   exact crossedCocycleOfJ_j ..
 
 end OfJ
