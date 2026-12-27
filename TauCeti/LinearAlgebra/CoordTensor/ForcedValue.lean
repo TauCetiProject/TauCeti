@@ -105,7 +105,7 @@ theorem apply_diagonal (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty
   rw [diagonal_def, hF.map_sum_of_fintype hS d (isBlockFamily_diagonal c),
     ← softMax_subtype (fun j => c j ≠ 0) fun j hj => (hF.eq_bot_iff _ _).2 ?_]
   · exact congrArg _ (funext fun j => hF.toIsFlexiblePrice.apply_of_coeff_eq_ite S _ j.property
-      (hc j j.property) fun _ => rfl)
+      (fun s => ⟨j, hc j j.property s⟩) fun _ => by simp only [Fin.ext_iff])
   · rw [not_not] at hj
     funext x
     simp [hj]

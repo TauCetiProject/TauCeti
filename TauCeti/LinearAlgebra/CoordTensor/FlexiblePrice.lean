@@ -48,8 +48,8 @@ through the product formula.
 * `TauCeti.IsFlexiblePrice.entrySize_le`: the entry bound `e_v(T) ≤ F(T)`.
 * `TauCeti.IsFlexiblePrice.apply_of_coeff_eq_prod`: a simple tensor `⊗_s u_s` has the value
   `Σ_s log₂ max_i v(u_s(i))`.
-* `TauCeti.IsFlexiblePrice.apply_of_coeff_eq_ite`: the tensor `c · ⊗_s e_j` has the value
-  `log₂ v(c)`.
+* `TauCeti.IsFlexiblePrice.apply_of_coeff_eq_ite`: a tensor with one nonzero coordinate `c` has the
+  value `log₂ v(c)`.
 * `TauCeti.IsFlexiblePrice.apply_eq_entrySize_of_subsingleton`: a tensor with all legs at one
   site has the value `e_v(T)`.
 * `TauCeti.IsFlexiblePrice.mono_of_trivial`, `TauCeti.IsFlexiblePrice.map_smul_of_trivial`,
@@ -149,14 +149,14 @@ theorem apply_eq_of_coeff_eq_mul_prod (S : Finset X) (T : CoordTensor K S) {c : 
   · have := hF.mono S _ T (isIntegralRestriction_coeff_smul_one v T x₀)
     rwa [hx₀, hF.apply_smul_one S hc] at this
 
-/-- The tensor `c · ⊗_s e_j`, whose coordinate is `c ≠ 0` at the index tuple `(j, …, j)` and `0`
+/-- The tensor `c · ⊗_s e_(x₀ s)`, whose coordinate is `c ≠ 0` at the index tuple `x₀` and `0`
 elsewhere, has the value `log₂ v(c)`. -/
-theorem apply_of_coeff_eq_ite (S : Finset X) (T : CoordTensor K S) {c : K} (hc : c ≠ 0) {j : ℕ}
-    (hj : ∀ s, j < T.dim s) (hT : ∀ x, T.coeff x = if ∀ s, (x s : ℕ) = j then c else 0) :
+theorem apply_of_coeff_eq_ite (S : Finset X) (T : CoordTensor K S) {c : K} (hc : c ≠ 0)
+    (x₀ : ∀ s, Fin (T.dim s)) (hT : ∀ x, T.coeff x = if ∀ s, x s = x₀ s then c else 0) :
     F S T = ((Real.logb 2 (v c) : ℝ) : WithBot ℝ) :=
-  hF.apply_eq_of_coeff_eq_mul_prod S T hc (fun _ i => if (i : ℕ) = j then 1 else 0)
+  hF.apply_eq_of_coeff_eq_mul_prod S T hc (fun s i => if i = x₀ s then 1 else 0)
     (fun _ i => by split_ifs <;> simp)
-    (fun x => by rw [hT, Fintype.prod_boole, mul_ite, mul_one, mul_zero]) (x₀ := fun s => ⟨j, hj s⟩)
+    (fun x => by rw [hT, Fintype.prod_boole, mul_ite, mul_one, mul_zero]) (x₀ := x₀)
     (by simp [hT])
 
 /-- A simple tensor `⊗_s u_s`, with one nonzero factor `u_s` at each site, has the value

@@ -225,6 +225,19 @@ theorem coeff_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K)
   simp only [diagonal]
   exact Finset.sum_apply x Finset.univ _
 
+/-- With at least one site, the coordinate of a diagonal tensor at the index tuple `(j, …, j)` is
+the diagonal entry `c j`. -/
+theorem coeff_diagonal_of_forall_eq [Fintype ι] [Nonempty ι] {q : ℕ} (c : Fin q → K)
+    {x : ∀ s, Fin ((diagonal d c).dim s)} {j : Fin q} (hx : ∀ s, (x s : ℕ) = j) :
+    (diagonal d c).coeff x = c j := by
+  simp [hx, Fin.val_inj]
+
+/-- A diagonal tensor vanishes off the index tuples `(j, …, j)`. -/
+theorem coeff_diagonal_eq_zero [Fintype ι] {q : ℕ} (c : Fin q → K)
+    {x : ∀ s, Fin ((diagonal d c).dim s)} (hx : ∀ j : Fin q, ¬∀ s, (x s : ℕ) = j) :
+    (diagonal d c).coeff x = 0 := by
+  simp only [coeff_diagonal, hx, ↓reduceIte, Finset.sum_const_zero]
+
 end AddCommMonoid
 
 section EntrySize

@@ -28,6 +28,7 @@ the format of the matrix (`TauCeti.CoordTensor.ofMatrix_eq_diagonal`).
 ## Main definitions
 
 * `TauCeti.CoordTensor.ofMatrix`: a matrix as a tensor at two sites.
+* `TauCeti.CoordTensor.ofMatrixIndexEquiv`: its index tuples are the pairs of a row and a column.
 
 ## Main results
 
@@ -92,8 +93,9 @@ theorem lt_dim_ofMatrix_of_rectDiag_ne_zero [Zero K] {M : Matrix (Fin m) (Fin n)
   · exact i.isLt
   · exact not_le.1 fun h => hi (rectDiag_of_not_lt M h.not_gt)
 
-/-- The index tuples of `ofMatrix hab M` are the pairs of a row and a column index. -/
-private def indexEquiv (M : Matrix (Fin m) (Fin n) K) :
+/-- The index tuples of `ofMatrix hab M` are the pairs of a row index, at `a`, and a column index,
+at `b`. -/
+def ofMatrixIndexEquiv (M : Matrix (Fin m) (Fin n) K) :
     (∀ s, Fin ((ofMatrix hab M).dim s)) ≃ Fin m × Fin n where
   toFun x := (Fin.cast (dim_ofMatrix_left hab M) (x _), Fin.cast (dim_ofMatrix_right hab M) (x _))
   invFun p s := if h : (s : X) = a then Fin.cast (by simp [dim_ofMatrix, h]) p.1
@@ -105,6 +107,33 @@ private def indexEquiv (M : Matrix (Fin m) (Fin n) K) :
     · simp [hab.symm]
   right_inv p := by
     ext <;> simp [hab.symm]
+
+/-- The pair of an index tuple `x` of `ofMatrix hab M` is the row `x a` and the column `x b`. -/
+@[simp]
+theorem ofMatrixIndexEquiv_apply (M : Matrix (Fin m) (Fin n) K)
+    (x : ∀ s, Fin ((ofMatrix hab M).dim s)) :
+    ofMatrixIndexEquiv hab M x =
+      (Fin.cast (dim_ofMatrix_left hab M) (x _), Fin.cast (dim_ofMatrix_right hab M) (x _)) :=
+  (rfl)
+
+/-- The index tuple of a pair has the row index at `a`. -/
+@[simp]
+theorem ofMatrixIndexEquiv_symm_apply_left (M : Matrix (Fin m) (Fin n) K) (p : Fin m × Fin n) :
+    (ofMatrixIndexEquiv hab M).symm p ⟨a, by simp⟩ =
+      Fin.cast (dim_ofMatrix_left hab M).symm p.1 := by
+  simp [ofMatrixIndexEquiv]
+
+/-- The index tuple of a pair has the column index at `b`. -/
+@[simp]
+theorem ofMatrixIndexEquiv_symm_apply_right (M : Matrix (Fin m) (Fin n) K) (p : Fin m × Fin n) :
+    (ofMatrixIndexEquiv hab M).symm p ⟨b, by simp⟩ =
+      Fin.cast (dim_ofMatrix_right hab M).symm p.2 := by
+  simp [ofMatrixIndexEquiv, hab.symm]
+
+/-- The coordinate of `ofMatrix hab M` at the index tuple of the pair `(i, j)` is `M i j`. -/
+theorem coeff_ofMatrix_ofMatrixIndexEquiv_symm (M : Matrix (Fin m) (Fin n) K) (i : Fin m)
+    (j : Fin n) : (ofMatrix hab M).coeff ((ofMatrixIndexEquiv hab M).symm (i, j)) = M i j := by
+  simp
 
 /-- The matrices at the two sites through which `A * M * B` is a restriction of `M`: `A` at `a`
 and the transpose of `B` at `b`. -/
@@ -123,13 +152,13 @@ private theorem coeff_ofMatrix_mul_mul [CommSemiring K] {m' n' : ℕ}
       kroneckerPi (factor hab A M B) *ᵥ (ofMatrix hab M).coeff := by
   funext x
   simp only [mulVec, dotProduct]
-  rw [← (indexEquiv hab M).symm.sum_comp, Fintype.sum_prod_type]
+  rw [← (ofMatrixIndexEquiv hab M).symm.sum_comp, Fintype.sum_prod_type]
   simp only [kroneckerPi_apply, Fintype.prod_eq_mul ⟨a, by simp⟩ ⟨b, by simp⟩
     (Subtype.coe_ne_coe.1 hab) fun s hs =>
       absurd (Finset.eq_or_eq_of_mem_pair s) (not_or.2 hs)]
-  simp only [coeff_ofMatrix, indexEquiv, factor, Matrix.mul_apply, Finset.sum_mul, ↓reduceDIte,
-    Equiv.symm_mk, Equiv.coe_fn_mk, submatrix_apply, Fin.cast_cast, Fin.cast_eq_self, hab.symm,
-    transpose_apply]
+  simp only [coeff_ofMatrix, ofMatrixIndexEquiv_symm_apply_left,
+    ofMatrixIndexEquiv_symm_apply_right, factor, Matrix.mul_apply, Finset.sum_mul, ↓reduceDIte,
+    submatrix_apply, Fin.cast_cast, Fin.cast_eq_self, hab.symm, transpose_apply]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
@@ -138,23 +167,20 @@ rectangular diagonal matrix `D` is the diagonal tensor of its diagonal `Matrix.r
 format of `D`. -/
 theorem ofMatrix_eq_diagonal [AddCommMonoid K] {D : Matrix (Fin m) (Fin n) K} (hD : D.IsRectDiag) :
     ofMatrix hab D = diagonal (ofMatrix hab D).dim D.rectDiag := by
-  rw [diagonal_def]
-  refine CoordTensor.ext rfl fun x => ?_
-  simp only [Fin.cast_eq_self, Finset.sum_apply, coeff_ofMatrix]
-  set r := Fin.cast (dim_ofMatrix_left hab D) (x _)
-  set c := Fin.cast (dim_ofMatrix_right hab D) (x _)
-  -- the index tuple `x` is `(j, j)` exactly when the row and the column of `x` are `j`
-  have hx (j : ℕ) : (∀ s, (x s : ℕ) = j) ↔ (r : ℕ) = j ∧ (c : ℕ) = j := by
-    refine ⟨fun h => ⟨h _, h _⟩, fun h s => ?_⟩
-    rcases Finset.eq_or_eq_of_mem_pair s with rfl | rfl
-    exacts [h.1, h.2]
-  simp only [hx]
+  refine CoordTensor.ext (dim_diagonal _).symm fun x => ?_
+  have : Nonempty ({a, b} : Finset X) := ⟨⟨a, by simp⟩⟩
+  simp only [coeff_ofMatrix]
+  set r := Fin.cast (dim_ofMatrix_left hab D) (x _) with hr
+  set c := Fin.cast (dim_ofMatrix_right hab D) (x _) with hc
   by_cases hrc : (r : ℕ) = c
-  · rw [Finset.sum_eq_single r (fun j _ hj => ite_eq_right fun h => hj (Fin.ext h.1.symm))
-      (by simp), ite_eq_left ⟨rfl, hrc.symm⟩, rectDiag_of_lt D (hrc ▸ c.isLt)]
-    exact congrArg (D r) (Fin.ext hrc.symm)
-  · rw [hD hrc]
-    exact (Finset.sum_eq_zero fun j _ => ite_eq_right fun h => hrc (h.1.trans h.2.symm)).symm
+  · refine Eq.trans ?_ (coeff_diagonal_of_forall_eq D.rectDiag (j := r) fun s => ?_).symm
+    · rw [rectDiag_of_lt D (hrc ▸ c.isLt)]
+      exact congrArg (D r) (Fin.ext hrc.symm)
+    · rcases Finset.eq_or_eq_of_mem_pair s with rfl | rfl
+      · simp [hr]
+      · simp [hrc, hc]
+  · refine (hD hrc).trans (coeff_diagonal_eq_zero D.rectDiag fun j h => hrc ?_).symm
+    simpa [hr, hc] using (h ⟨a, by simp⟩).trans (h ⟨b, by simp⟩).symm
 
 variable [CommSemiring K] {m' n' : ℕ}
 
