@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Equilibrium
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Analysis.Polynomial.Discriminant.Basic
+import TauCeti.Analysis.Polynomial.Discriminant.Norm
 import TauCeti.RingTheory.Polynomial.Jacobi.Discriminant
 import TauCeti.RingTheory.Polynomial.Roots
 
