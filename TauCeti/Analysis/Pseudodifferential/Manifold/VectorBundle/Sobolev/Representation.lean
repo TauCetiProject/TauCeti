@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 public import TauCeti.MeasureTheory.Function.LpSection.Action
+public import TauCeti.RepresentationTheory.Continuous.LinHom
 public import TauCeti.RepresentationTheory.Continuous.RangeClosure
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.SmoothFamily
 
@@ -70,6 +71,8 @@ unitary.
   bounded in the norm of `H^s(M; E)` uniformly for `g` in a compact set.
 * `TauCeti.sectionChartSobolevExtension_comp_sectionChartSobolevRepresentation`: equivariant
   classical operators extend to intertwiners.
+* `TauCeti.linHom_sectionChartSobolevExtension`: the conjugate `τ g ∘ P ∘ σ g⁻¹` of the extension
+  of a classical operator `P` is the extension of the conjugate.
 * `TauCeti.sectionChartSobolevToLpSection_sectionChartSobolevRepresentation`: for isometric actions
   preserving a measure, `H^s(M; E) ⊆ L²(E, μ)` is equivariant for `s ≥ 0`.
 
@@ -313,6 +316,67 @@ theorem sectionChartSobolevIntertwiningMap_apply {m : ℝ}
     hρψ σ hσ he' φ t' χ hχ b' hφ hχφ τ hτ hP hPG hq) x
 
 end Defs
+
+/-! ### Conjugation of extensions -/
+
+section Conjugation
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
+  {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+  {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+  {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet}
+  {b : Module.Basis κ ℂ V}
+  {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+  {t' : ι' → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
+  {χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
+  {b' : Module.Basis κ' ℂ W}
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+  (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+  {G : Type*} [Group G]
+  {σ : Representation ℂ G Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {τ : Representation ℂ G Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {a a' : G → (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
+  (hσ : ∀ g (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u,
+    σ g (f • u) = (a g).compRightComplexAlgEquiv f • σ g u)
+  (hτ : ∀ g (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) v,
+    τ g (f • v) = (a' g).compRightComplexAlgEquiv f • τ g v)
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {m s q : ℝ}
+
+/-- **The conjugate of an extension is the extension of the conjugate.** Let a group `G` act on the
+smooth sections of `E` and `F` by representations `σ` and `τ` covering diffeomorphisms of `M`, and
+let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m`. For `q ≤ s - m`, the
+conjugate by `g` of the extension `H^s(M; E) → H^q(M; F)` of `P` is the extension of
+`τ g ∘ P ∘ σ g⁻¹`. -/
+theorem linHom_sectionChartSobolevExtension
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hq : q ≤ s - m) (g : G) :
+    ContRepresentation.linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g
+        (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q) =
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (τ g ∘ₗ P ∘ₗ σ g⁻¹) s q :=
+  (LinearMap.rangeClosureExtension_eq _ fun u ↦ by
+    rw [ContRepresentation.linHom_apply_apply]
+    simp only [sectionChartSobolevRepresentation_toSectionChartSobolevSpace,
+      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ hq,
+      LinearMap.comp_apply]).symm
+
+end Conjugation
 
 /-! ### Strong continuity and uniform boundedness -/
 

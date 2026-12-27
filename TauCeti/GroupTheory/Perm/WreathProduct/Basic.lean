@@ -8,11 +8,10 @@ module
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Data.Finite.Perm
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.Algebra.BigOperators.Pi
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.GroupTheory.SemidirectProduct
 
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Group.Pi.Hom
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Data.Int.Order.Units
 import Mathlib.GroupTheory.Index
@@ -339,8 +338,8 @@ variable (C : Type*) [CommGroup C] (κ : Type*) [Fintype κ]
 `C ≀ Sym(κ) →* C`, since the top permutation only reorders the factors. For `C = ℤˣ` it sends a
 signed permutation to the product of its signs. -/
 def baseProd : WreathProduct C κ →* C :=
-  SemidirectProduct.liftOfInvariant (∏ i, Pi.evalMonoidHom (fun _ : κ ↦ C) i) fun g x ↦ by
-    simp only [_root_.prod_apply, Pi.evalMonoidHom_apply,
+  SemidirectProduct.liftOfInvariant Fintype.prodMonoidHom fun g x ↦ by
+    simp only [Fintype.prodMonoidHom_apply,
       mulAutArrow_apply_apply_eq_apply_inv_smul, Equiv.Perm.smul_def]
     exact Equiv.prod_comp g⁻¹ x
 
@@ -354,9 +353,9 @@ theorem baseProd_apply (w : WreathProduct C κ) : baseProd C κ w = ∏ i, w.lef
 /-- Over a nonempty index type the base product is surjective: an element supported on one
 coordinate maps to its value there. -/
 theorem baseProd_surjective [Nonempty κ] : Function.Surjective (baseProd C κ) := by
-  classical
-  obtain ⟨i⟩ := ‹Nonempty κ›
-  exact fun c ↦ ⟨SemidirectProduct.inl (Pi.mulSingle i c), by simp⟩
+  intro c
+  obtain ⟨x, hx⟩ := Fintype.prodMonoidHom_surjective (ι := κ) c
+  exact ⟨SemidirectProduct.inl x, by simpa using hx⟩
 
 /-- Over a nonempty index type the kernel of the base product has index `Nat.card C`. -/
 theorem card_ker_baseProd_mul_card [Nonempty κ] :
