@@ -110,6 +110,15 @@ theorem integral_norm_stft_sq (g f : H) : ∫ z, ‖stft g f z‖ ^ 2 = (‖g‖
   rw [h]
   ring
 
+/-- The coefficient vanishes identically only when the window or the signal is zero. -/
+@[simp] theorem stft_eq_zero_iff {g f : H} : stft g f = 0 ↔ g = 0 ∨ f = 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hsq := integral_norm_stft_sq g f
+    simp only [h, Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, integral_zero] at hsq
+    simpa [eq_comm (a := (0 : ℝ)), mul_eq_zero] using hsq
+  · rintro (rfl | rfl) <;> ext z <;> simp
+
 /-- If the coefficient `V_g f` is integrable, its `L¹` norm dominates `‖g‖₂ ‖f‖₂`. This combines
 Moyal's identity `‖V_g f‖₂ = ‖g‖₂ ‖f‖₂` with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`. -/
 theorem norm_mul_norm_le_integral_norm_stft {g f : H} (hgf : Integrable (stft g f)) :

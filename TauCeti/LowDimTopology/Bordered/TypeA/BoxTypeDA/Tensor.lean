@@ -14,13 +14,14 @@ import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Identity
 /-!
 # The box tensor product of a type `A` module with a type `DA` bimodule over the idempotents
 
-Let `M` be an `A∞` right module over `(B, dB)` whose operations vanish from some arity on, and
-`P = ^B P_A` a type `DA` bimodule (`TauCeti.TypeDAStructure`) with generators `Y`, over a ring of
-characteristic two. The type `A` module `M ⊠ P` of `TauCeti.TypeDAStructure.typeABoxModule` is
-built on all the row vectors `ψ : Y → M`, standing for `∑ y, ψ y ⊗ y` over `R`. The box tensor
-product of bordered Floer theory is taken over the ring of idempotents of `B`: the elementary
-tensor `m ⊗ y` only survives on the summand `m₂(m, ιB (idem y))` of `m`. This file passes to that
-tensor product, and proves that the identity bimodule is a unit for it.
+Let `M` be an `A∞` right module over `(B, dB)` and `P = ^B P_A` a type `DA` bimodule
+(`TauCeti.TypeDAStructure`) with generators `Y`, over a ring of characteristic two, such that `P` is
+left bounded or the operations of `M` vanish from some arity on. The type `A` module `M ⊠ P` of
+`TauCeti.TypeDAStructure.typeABoxModule` is built on all the row vectors `ψ : Y → M`, standing for
+`∑ y, ψ y ⊗ y` over `R`. The box tensor product of bordered Floer theory is taken over the ring of
+idempotents of `B`: the elementary tensor `m ⊗ y` only survives on the summand `m₂(m, ιB (idem y))`
+of `m`. This file passes to that tensor product, and proves that the identity bimodule is a unit for
+it.
 
 * **The box tensor product over the idempotents.** `M ⊠_I P` is the submodule of row vectors with
   `m₂(ψ y, ιB (idem y)) = ψ y` for every generator `y`
@@ -31,8 +32,8 @@ tensor product, and proves that the identity bimodule is a unit for it.
   operations of `M ⊠ P` are a twisted differential along the block matrix of `P`, whose entries
   to `y` lie in the summand of `ιB (idem y)` on the right. So `M ⊠_I P` is again an `A∞` module
   over `(A, dA)` (`TauCeti.TypeDAStructure.typeABoxTensorModule`), whose operations vanish from
-  some arity on when those of `P` do, so that it can be paired again. When `P` is strictly unital
-  for the idempotents `ιA` of `A`, so is `M ⊠_I P`
+  some arity on when those of `M` and `P` do, so that it can be paired again. When `P` is strictly
+  unital for the idempotents `ιA` of `A`, so is `M ⊠_I P`
   (`TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorModule`), and its operation
   `m₂(·, ιA s)` keeps the components at the generators with right idempotent `s` and kills the
   others (`TauCeti.TypeDAStructure.coe_typeABoxTensorModule_act_one_idem_apply`).
@@ -50,7 +51,9 @@ tensor product, and proves that the identity bimodule is a unit for it.
   `m ↦ (s ↦ m₂(m, ι s))` (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv`), and it intertwines
   the operations (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv_act`), so that both it and
   its inverse are strict morphisms of `A∞` modules
-  (`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`).
+  (`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`). The identity bimodule is left bounded
+  (`TauCeti.TypeDAStructure.isLeftBounded_identity`), so the unit law holds for every such `M`, with
+  no bound on its operations.
 
 On all row vectors the unit law fails: `M ⊠ [I]` has the row vectors with `ψ s` outside the summand
 of `ι s`, the elementary tensors that vanish over the idempotents.
@@ -124,8 +127,8 @@ variable [DecidableEq Y] {P Mm}
 /-- **The operations of `M ⊠ P` preserve `M ⊠_I P`** when `M` is strictly unital and its
 idempotents are cycles, over a ring of characteristic two. -/
 theorem typeABoxAct_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
-    (hι : ∀ s, dB (ιB s) = 0) {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A)
-    {ψ : Y → M} (hψ : ψ ∈ P.typeABoxTensor Mm) :
+    (hι : ∀ s, dB (ιB s) = 0) (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (n : ℕ) (a : Fin n → A) {ψ : Y → M} (hψ : ψ ∈ P.typeABoxTensor Mm) :
     P.typeABoxAct Mm n a ψ ∈ P.typeABoxTensor Mm := by
   -- In the matrix module of `M` over `Y`, membership says that the diagonal unit
   -- `diag (ιB ∘ idem)` fixes the row vector under `m₂`.
@@ -136,7 +139,7 @@ theorem typeABoxAct_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ι
   have hD : dB.mapMatrix (Matrix.diagonal fun y => ιB (P.idem y)) = 0 := by
     rw [LinearMap.mapMatrix_apply, Matrix.diagonal_map (map_zero dB)]
     simp [hι]
-  rw [← hfix, P.typeABoxAct_apply_eq_twistedDifferential Mm hK]
+  rw [← hfix, P.typeABoxAct_apply_eq_twistedDifferential Mm h]
   refine (hMm.matrix Y).act_one_matrix_twistedDifferential_apply (Fin (n + 1)) (s := P.idem) hD
     (fun x => ?_) ?_
   · ext y y'
@@ -148,32 +151,32 @@ theorem typeABoxAct_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ι
 
 variable (P) in
 /-- **The box tensor product `M ⊠_I P` over the idempotents** of a strictly unital type `A`
-module `M`, whose idempotents are cycles and whose operations vanish from some arity on, with a
-type `DA` bimodule `P`, over a ring of characteristic two: the restriction of the `A∞` module
-`M ⊠ P` (`TauCeti.TypeDAStructure.typeABoxModule`) to the row vectors of
-`TauCeti.TypeDAStructure.typeABoxTensor`. -/
+module `M`, whose idempotents are cycles, with a type `DA` bimodule `P`, over a ring of
+characteristic two, when `P` is left bounded or the operations of `M` vanish from some arity on:
+the restriction of the `A∞` module `M ⊠ P` (`TauCeti.TypeDAStructure.typeABoxModule`) to the row
+vectors of `TauCeti.TypeDAStructure.typeABoxTensor`. -/
 noncomputable def typeABoxTensorModule [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
-    (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    (hι : ∀ s, dB (ιB s) = 0) (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
     UngradedAInfinityRightModule dA (P.typeABoxTensor Mm) :=
-  (P.typeABoxModule Mm hM).restrict (P.typeABoxTensor Mm) fun n a _ hψ => by
+  (P.typeABoxModule Mm h).restrict (P.typeABoxTensor Mm) fun n a _ hψ => by
     rw [typeABoxModule_act]
-    exact typeABoxAct_mem_typeABoxTensor hMm hι hM.choose_spec n a hψ
+    exact typeABoxAct_mem_typeABoxTensor hMm hι h n a hψ
 
 /-- The operations of `M ⊠_I P` are those of `M ⊠ P`. -/
 @[simp]
 theorem coe_typeABoxTensorModule_act_apply [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
-    (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A)
-    (ψ : P.typeABoxTensor Mm) :
-    ((P.typeABoxTensorModule hMm hι hM).act n a ψ : Y → M) = P.typeABoxAct Mm n a ψ := by
+    (hι : ∀ s, dB (ιB s) = 0) (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (n : ℕ) (a : Fin n → A) (ψ : P.typeABoxTensor Mm) :
+    ((P.typeABoxTensorModule hMm hι h).act n a ψ : Y → M) = P.typeABoxAct Mm n a ψ := by
   rw [typeABoxTensorModule, UngradedAInfinityRightModule.coe_restrict_act_apply,
     typeABoxModule_act]
 
-/-- The operations of `M ⊠_I P` vanish from some arity on when those of `P` do, so that `M ⊠_I P`
-can be paired again. -/
+/-- The operations of `M ⊠_I P` vanish from some arity on when those of `M` and `P` do, so that
+`M ⊠_I P` can be paired again. -/
 theorem exists_forall_ge_typeABoxTensorModule_act_eq_zero [CharP R 2]
     (hMm : Mm.IsStrictlyUnital ιB) (hι : ∀ s, dB (ιB s) = 0)
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
-    ∃ K, ∀ k, K ≤ k → (P.typeABoxTensorModule hMm hι hM).act k = 0 := by
+    ∃ K, ∀ k, K ≤ k → (P.typeABoxTensorModule hMm hι (Or.inr hM)).act k = 0 := by
   obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hP
   refine ⟨K, fun k hk => MultilinearMap.ext fun a => LinearMap.ext fun ψ => Subtype.ext ?_⟩
   have h := hK k hk
@@ -195,21 +198,21 @@ variable {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {
 is strictly unital for the idempotents `ιA` of `A`, as `M ⊠ P` is
 (`TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxModule`). -/
 theorem isStrictlyUnital_typeABoxTensorModule (hMm : Mm.IsStrictlyUnital ιB)
-    (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hι : ∀ s, dB (ιB s) = 0) (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hPu : P.IsStrictlyUnital ιA idemA) :
-    (P.typeABoxTensorModule hMm hι hM).IsStrictlyUnital ιA :=
-  (P.isStrictlyUnital_typeABoxModule Mm hMm hPu hM).restrict _ _
+    (P.typeABoxTensorModule hMm hι h).IsStrictlyUnital ιA :=
+  (P.isStrictlyUnital_typeABoxModule Mm hMm hPu h).restrict _ _
 
 /-- **The operation `m₂(·, ιA s)` of `M ⊠_I P`** keeps the components of a row vector at the
 generators with right idempotent `s` and kills the others, for `M` strictly unital for the units
 `ιB` and `P` strictly unital for the idempotents `ιA`. -/
 theorem coe_typeABoxTensorModule_act_one_idem_apply (hMm : Mm.IsStrictlyUnital ιB)
-    (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hι : ∀ s, dB (ιB s) = 0) (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hPu : P.IsStrictlyUnital ιA idemA) (s : T) (ψ : P.typeABoxTensor Mm) (y : Y) :
-    ((P.typeABoxTensorModule hMm hι hM).act 1 (fun _ => ιA s) ψ : Y → M) y =
+    ((P.typeABoxTensorModule hMm hι h).act 1 (fun _ => ιA s) ψ : Y → M) y =
       if idemA y = s then (ψ : Y → M) y else 0 := by
   rw [coe_typeABoxTensorModule_act_apply,
-    P.typeABoxAct_one_idem_apply Mm hMm hPu hM.choose_spec, ψ.property y]
+    P.typeABoxAct_one_idem_apply Mm hMm hPu h, ψ.property y]
 
 end StrictUnit
 
@@ -224,9 +227,9 @@ variable {d : A →ₗ[R] A} {S : Type*} {ι : S → A} [Fintype S] [DecidableEq
 /-- **The operations of `M ⊠ [I]`.** The block matrix of the identity bimodule only has entries
 from `x` to `x + 1`, the matrices `δ¹₂(aₓ₊₁) = (ι s * aₓ₊₁ * ι t)_{s, t}`, so the only cut of
 `a₁, …, aₙ` contributing to `m_{n+1}(ψ, a₁, …, aₙ)` is the cut into single inputs: the operations
-of `M ⊠ [I]` are those of the matrix module of `M` along these matrices. -/
-theorem typeABoxAct_identity_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ)
-    (a : Fin n → A) (ψ : S → M) :
+of `M ⊠ [I]` are those of the matrix module of `M` along these matrices. As `[I]` is left bounded,
+the operations of `M` need not vanish from any arity on. -/
+theorem typeABoxAct_identity_apply (n : ℕ) (a : Fin n → A) (ψ : S → M) :
     (identity ι hd hι hιι hsum).typeABoxAct Mm n a ψ =
       Mm.matrixAct S n (fun l => (identity ι hd hι hιι hsum).coeff 1 fun _ => a l) ψ := by
   set P := identity ι hd hι hιι hsum
@@ -249,23 +252,19 @@ theorem typeABoxAct_identity_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k =
       obtain ⟨t, ht⟩ := hs
       rw [((Mm.matrix S).act k).map_coord_zero t
         (identity_blockMatrix_apply_eq_zero hd hι hιι hsum a ht), LinearMap.zero_apply]
-  rw [P.typeABoxAct_apply Mm hK]
-  by_cases hn : n < K
-  · rw [Finset.sum_eq_single n (fun k _ hk => Finset.sum_eq_zero fun x _ => by
-        split_ifs with hx
-        · exact hterm x hx fun h => hk h.1
-        · rfl) (fun h => absurd (Finset.mem_range.mpr hn) h),
-      Fintype.sum_eq_single (fun t => t) (fun x hx => by
-        split_ifs with hx'
-        · exact hterm x hx' fun h => hx (funext fun t => Fin.ext (h.2 t))
-        · rfl), ite_eq_left ⟨rfl, rfl⟩, UngradedAInfinityRightModule.matrix_act]
-    exact congrArg (fun F => Mm.matrixAct S n F ψ)
-      (funext (identity_blockMatrix_castSucc_succ hd hι hιι hsum a))
-  · rw [Mm.matrixAct_eq_zero_of_act_eq_zero S (hK n (by omega))]
-    refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun x _ => ?_
-    split_ifs with hx
-    · exact hterm x hx fun h => by rw [Finset.mem_range] at hk; omega
-    · rfl
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxAct_apply Mm
+    (Or.inl (isLeftBounded_identity hd hι hιι hsum)) n
+  rw [hK (max K (n + 1)) (le_max_left _ _),
+    Finset.sum_eq_single n (fun k _ hk => Finset.sum_eq_zero fun x _ => by
+      split_ifs with hx
+      · exact hterm x hx fun h => hk h.1
+      · rfl) (fun h => absurd (Finset.mem_range.mpr (by omega)) h),
+    Fintype.sum_eq_single (fun t => t) (fun x hx => by
+      split_ifs with hx'
+      · exact hterm x hx' fun h => hx (funext fun t => Fin.ext (h.2 t))
+      · rfl), ite_eq_left ⟨rfl, rfl⟩, UngradedAInfinityRightModule.matrix_act]
+  exact congrArg (fun F => Mm.matrixAct S n F ψ)
+    (funext (identity_blockMatrix_castSucc_succ hd hι hιι hsum a))
 
 /-- **Summing the components of the operations of `M ⊠_I [I]`.** For a strictly unital module `M`
 and a row vector `ψ` of `M ⊠_I [I]`, the sum of the components of `m_{n+1}(ψ, a₁, …, aₙ)` is
@@ -273,13 +272,12 @@ and a row vector `ψ` of `M ⊠_I [I]`, the sum of the components of `m_{n+1}(ψ
 `m_{n+1}(ψ s₀, ι s₀ a₁ ι s₁, …, ι sₙ₋₁ aₙ ι sₙ)`; the unit `ι s₀` is absorbed by `ψ s₀` and each
 `ι sₗ` on the left of an input by the previous input, and summing over the units `ι sₗ` on the
 right gives `aₗ * ∑ t, ι t = aₗ`. -/
-theorem sum_typeABoxAct_identity_apply (hMm : Mm.IsStrictlyUnital ι) {K : ℕ}
-    (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A) {ψ : S → M}
-    (hψ : ψ ∈ (identity ι hd hι hιι hsum).typeABoxTensor Mm) :
+theorem sum_typeABoxAct_identity_apply (hMm : Mm.IsStrictlyUnital ι) (n : ℕ)
+    (a : Fin n → A) {ψ : S → M} (hψ : ψ ∈ (identity ι hd hι hιι hsum).typeABoxTensor Mm) :
     ∑ s, (identity ι hd hι hιι hsum).typeABoxAct Mm n a ψ s = Mm.act n a (∑ s, ψ s) := by
   simp only [mem_typeABoxTensor_iff, identity_idem] at hψ
   -- The sum of the components is the sum over all paths of generators.
-  simp only [typeABoxAct_identity_apply hd hι hιι hsum hK,
+  simp only [typeABoxAct_identity_apply hd hι hιι hsum,
     UngradedAInfinityRightModule.matrixAct_apply, identity_coeff_one_apply]
   rw [Finset.sum_comm]
   simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, map_sum]
@@ -361,21 +359,23 @@ theorem coe_typeABoxTensorIdentityEquiv_symm_apply (hMm : Mm.IsStrictlyUnital ι
 modules (`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`). -/
 theorem typeABoxTensorIdentityEquiv_act (hMm : Mm.IsStrictlyUnital ι)
     (hιo : ∀ s t, s ≠ t → ι s * ι t = 0) (hM1 : ∀ m, Mm.act 1 (fun _ => 1) m = m)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A)
+    (n : ℕ) (a : Fin n → A)
     (ψ : (identity ι hd hι hιι hsum).typeABoxTensor Mm) :
     typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1
-        ((typeABoxTensorModule (identity ι hd hι hιι hsum) hMm hι hM).act n a ψ) =
+        ((typeABoxTensorModule (identity ι hd hι hιι hsum) hMm hι
+          (Or.inl (isLeftBounded_identity hd hι hιι hsum))).act n a ψ) =
       Mm.act n a (typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1 ψ) := by
   rw [typeABoxTensorIdentityEquiv_apply, typeABoxTensorIdentityEquiv_apply,
     coe_typeABoxTensorModule_act_apply]
-  exact sum_typeABoxAct_identity_apply hd hι hιι hsum hMm hM.choose_spec n a ψ.property
+  exact sum_typeABoxAct_identity_apply hd hι hιι hsum hMm n a ψ.property
 
 /-- The inverse `M ≃ M ⊠_I [I]` intertwines the operations. -/
 theorem typeABoxTensorIdentityEquiv_symm_act (hMm : Mm.IsStrictlyUnital ι)
     (hιo : ∀ s t, s ≠ t → ι s * ι t = 0) (hM1 : ∀ m, Mm.act 1 (fun _ => 1) m = m)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A) (m : M) :
+    (n : ℕ) (a : Fin n → A) (m : M) :
     (typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1).symm (Mm.act n a m) =
-      (typeABoxTensorModule (identity ι hd hι hιι hsum) hMm hι hM).act n a
+      (typeABoxTensorModule (identity ι hd hι hιι hsum) hMm hι
+          (Or.inl (isLeftBounded_identity hd hι hιι hsum))).act n a
         ((typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1).symm m) := by
   rw [LinearEquiv.symm_apply_eq, typeABoxTensorIdentityEquiv_act, LinearEquiv.apply_symm_apply]
 
