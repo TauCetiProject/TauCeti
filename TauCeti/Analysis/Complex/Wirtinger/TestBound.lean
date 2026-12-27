@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Mollification
 public import TauCeti.Analysis.Complex.Wirtinger.InteriorEstimate
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
-import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
