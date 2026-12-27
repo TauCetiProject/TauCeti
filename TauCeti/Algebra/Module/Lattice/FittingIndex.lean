@@ -53,15 +53,17 @@ algebras `A` and `A'`, `deg G' - deg G = (2 / |G|) χ(A, f^* A')`, where `f^* A'
   finitely generated `D ≤ C ≤ A` over a valuation ring, and
   `AddValuation.fittingDegree_quotient_comap_ne_top`: these degrees are finite when `D` is a full
   lattice.
-* `AddValuation.fittingIndex_eq_sub`: `χ(A, B) = deg (A ⧸ D) - deg (B ⧸ D)` for every full lattice
-  `D ≤ A ⊓ B`.
-* `AddValuation.fittingIndex_add_fittingIndex`: `χ(A, B) + χ(B, C) = χ(A, C)`.
+* `AddValuation.fittingIndex_eq_sub`: `χ(A, B) = deg (A ⧸ D) - deg (B ⧸ D)` for finitely generated
+  `A` and `B` and every full lattice `D ≤ A ⊓ B`.
+* `AddValuation.fittingIndex_add_fittingIndex`: `χ(A, B) + χ(B, C) = χ(A, C)` for full lattices `A`,
+  `B` and `C`.
 * `AddValuation.neg_fittingIndex`, `AddValuation.fittingIndex_self`: `χ(B, A) = -χ(A, B)` and
   `χ(A, A) = 0`.
-* `AddValuation.coe_fittingIndex_of_le`: `χ(A, B) = deg (A ⧸ B)` for `B ≤ A`.
+* `AddValuation.coe_fittingIndex_of_le`: `χ(A, B) = deg (A ⧸ B)` for a finitely generated `A` and a
+  full lattice `B ≤ A`.
 * `AddValuation.fittingIndex_nonneg_of_le`, `AddValuation.fittingIndex_eq_zero_iff_of_le`,
-  `AddValuation.fittingIndex_pos_of_lt`: for `B ≤ A` the index is nonnegative, and it vanishes
-  only when `B = A`, if `v` vanishes only at units.
+  `AddValuation.fittingIndex_pos_of_lt`: for finitely generated `B ≤ A` the index is nonnegative,
+  and for a full lattice `B` it vanishes only when `B = A`, if `v` vanishes only at units.
 * `AddValuation.fittingIndex_map_subtype_range`: if `φ` is an endomorphism of a finite free `A`
   with image `B`, then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through `WithTop.untop₀`;
   this holds over any commutative ring, for nonnegative `v`.
@@ -274,8 +276,8 @@ theorem fittingIndex_add_fittingIndex (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v 
     fittingIndex_eq_sub (K := K) v hv hsupp hDA hDC]
   abel
 
-/-- For a full lattice `B ≤ A`, Fargues's index `χ(A, B)` is the degree of `A ⧸ B`, if `v` is
-nonnegative and `v x = ⊤` only for `x = 0`. -/
+/-- For a finitely generated `A` and a full lattice `B ≤ A`, Fargues's index `χ(A, B)` is the degree
+of `A ⧸ B`, if `v` is nonnegative and `v x = ⊤` only for `x = 0`. -/
 theorem coe_fittingIndex_of_le (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤ → x = 0)
     [Module.Finite R A] [B.IsFullLattice K] (h : B ≤ A) :
     (v.fittingIndex A B : WithTop Γ) = v.fittingDegree (A ⧸ B.comap A.subtype) := by
@@ -283,8 +285,8 @@ theorem coe_fittingIndex_of_le (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤
   rw [v.fittingIndex_of_le hv h,
     WithTop.coe_untop₀_of_ne_top (fittingDegree_quotient_comap_ne_top K v hsupp)]
 
-/-- For a full lattice `B ≤ A`, the index `χ(A, B)` vanishes only when `B = A`, if `v` is
-nonnegative, `v x = ⊤` only for `x = 0`, and `v` vanishes only at units. -/
+/-- For a finitely generated `A` and a full lattice `B ≤ A`, the index `χ(A, B)` vanishes only when
+`B = A`, if `v` is nonnegative, `v x = ⊤` only for `x = 0`, and `v` vanishes only at units. -/
 theorem fittingIndex_eq_zero_iff_of_le (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤ → x = 0)
     (hunit : ∀ x, v x = 0 → IsUnit x) [Module.Finite R A] [B.IsFullLattice K] (h : B ≤ A) :
     v.fittingIndex A B = 0 ↔ B = A := by
@@ -292,8 +294,8 @@ theorem fittingIndex_eq_zero_iff_of_le (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v
     v.fittingDegree_eq_zero_iff hv hunit, Submodule.Subquotient.subsingleton_iff]
   exact ⟨fun h' ↦ le_antisymm h h', fun h' ↦ h'.ge⟩
 
-/-- For a full lattice `B < A`, the index `χ(A, B)` is positive, if `v` is nonnegative, `v x = ⊤`
-only for `x = 0`, and `v` vanishes only at units. -/
+/-- For a finitely generated `A` and a full lattice `B < A`, the index `χ(A, B)` is positive, if `v`
+is nonnegative, `v x = ⊤` only for `x = 0`, and `v` vanishes only at units. -/
 theorem fittingIndex_pos_of_lt (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤ → x = 0)
     (hunit : ∀ x, v x = 0 → IsUnit x) [Module.Finite R A] [B.IsFullLattice K] (h : B < A) :
     0 < v.fittingIndex A B := by

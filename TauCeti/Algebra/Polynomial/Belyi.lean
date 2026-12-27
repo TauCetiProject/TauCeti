@@ -49,8 +49,8 @@ of the projective line, every finite `S ⊆ ℙ¹(AlgebraicClosure ℚ)` contain
   `X ^ m` (`TauCeti.belyiPolynomial_zero_right`).
 * `TauCeti.X_mul_one_sub_X_mul_derivative_belyiPolynomial`: the derivative of `B_{m,n}`, multiplied
   by `X (1 - X)`, over every field.
-* `TauCeti.rootSet_derivative_belyiPolynomial_subset`: the critical points of `B_{m,n}` lie in
-  `{0, 1, m / (m + n)}`.
+* `TauCeti.rootSet_derivative_belyiPolynomial_subset`: over every field, if the derivative of
+  `B_{m,n}` is nonzero, its roots lie in `{0, 1, m / (m + n)}`.
 * `TauCeti.criticalValues_belyiPolynomial_subset`: the critical values of `B_{m,n}` lie in `{0, 1}`,
   in characteristic zero.
 * `TauCeti.exists_polynomial_eval_mem_criticalValues_subset`: polynomial Belyification of a
@@ -128,8 +128,9 @@ theorem X_mul_one_sub_X_mul_derivative_belyiPolynomial (m n : ℕ) :
       belyiPolynomial K m n * (C (m : K) - C ((m : K) + n) * X) := by
   rw [belyiPolynomial, X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow, mul_comm]
 
-/-- The critical points of the Belyi polynomial lie in `{0, 1, m / (m + n)}`. The containment is
-strict when `m = 1` or `n = 1`. -/
+/-- Over every field, the roots of the derivative of the Belyi polynomial `B_{m,n}` lie in
+`{0, 1, m / (m + n)}`, if this derivative is nonzero. If it is zero, its `rootSet` is empty by
+convention. The containment is strict when `m = 1` or `n = 1`. -/
 theorem rootSet_derivative_belyiPolynomial_subset (L : Type*) [Field L] [Algebra K L]
     (m n : ℕ) :
     (derivative (belyiPolynomial K m n)).rootSet L ⊆ {0, 1, (m : L) / (m + n)} := by

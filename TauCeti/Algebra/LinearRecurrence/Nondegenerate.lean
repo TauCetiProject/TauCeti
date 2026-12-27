@@ -20,8 +20,8 @@ coefficient and no quotient of distinct characteristic roots is a root of unity.
 the algebraic closure of the coefficient field, not just in that field: in particular, separable
 irreducible characteristic polynomials of degree at least two do not satisfy the condition
 vacuously. An inseparable one can have a single root, as `X ^ 2 - t` over `𝔽₂(t)` has. Repeated
-roots are allowed. Quotients of distinct characteristic roots have infinite order in any extension
-field containing those roots.
+roots are allowed. For a nondegenerate recurrence, quotients of distinct characteristic roots have
+infinite order in any extension field containing those roots.
 
 The power characterization says precisely that distinct roots remain distinct on every
 positive-step arithmetic progression. Nondegeneracy passes to characteristic-polynomial
