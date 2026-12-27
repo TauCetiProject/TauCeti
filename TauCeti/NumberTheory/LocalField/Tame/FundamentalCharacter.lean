@@ -24,7 +24,7 @@ positive niveau.
 
 The norm law relates fundamental characters at different niveaux, and the Frobenius laws
 describe coefficient conjugation and conjugation by an arithmetic Frobenius lift.
-`fundamentalCharacterTeichmuller` lifts the character to the units of a Henselian local ring
+`RingHom.fundamentalCharacterTeichmuller` lifts the character to the units of a Henselian local ring
 along an embedding of `F` in its residue field.
 
 ## References
@@ -39,32 +39,14 @@ noncomputable section
 
 open ValuativeRel IsLocalRing
 
-namespace TauCeti
+namespace RingHom
 
-open MaxUnramifiedCompletion
+open TauCeti TauCeti.MaxUnramifiedCompletion
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
-private theorem coe_rootsOfUnityReduction_proj_pow_div
-    (x : PrimeToPTateModule (ringChar 𝓀[K]) (AlgebraicClosure K))
-    {m n : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])}} (h : (n : ℕ) ∣ (m : ℕ)) :
-    ((rootsOfUnityReduction m.property.2 (PrimeToPTateModule.proj m x) : 𝓀[Unramified K]ˣ) :
-      𝓀[Unramified K]) ^ ((m : ℕ) / n) =
-    ((rootsOfUnityReduction n.property.2 (PrimeToPTateModule.proj n x) : 𝓀[Unramified K]ˣ) :
-      𝓀[Unramified K]) := by
-  have : NeZero (m : ℕ) := ⟨m.property.1⟩
-  have : NeZero (n : ℕ) := ⟨n.property.1⟩
-  rw [coe_rootsOfUnityReduction_apply, coe_rootsOfUnityReduction_apply, ← map_pow]
-  congr 1
-  apply IsFractionRing.injective 𝒪[Unramified K] (Unramified K)
-  apply (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-  simp only [map_pow, algebraMap_rootsOfUnityMulEquiv_symm_apply,
-    IntermediateField.algebraMap_apply, coe_rootsOfUnityEquivAlgebraicClosure_symm_apply]
-  simpa only [Units.val_pow_eq_pow_val] using
-    congrArg Units.val (PrimeToPTateModule.proj_pow_div x h)
-
-variable {F : Type*} [Field F] [Finite F]
+variable {F : Type*} [Field F] [_root_.Finite F]
 
 private theorem coprime_fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified K]) :
     (Nat.card F - 1).Coprime (ringChar 𝓀[K]) := by
@@ -82,7 +64,7 @@ residue field of the maximal unramified extension. Its niveau is the degree of `
 prime field. -/
 def fundamentalCharacter (ι : F →+* 𝓀[Unramified K]) :
     inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) →* Fˣ :=
-  ((ι : F →* 𝓀[Unramified K]).rootsOfUnityEquivOfFinite ι.injective).symm.toMonoidHom.comp <|
+  ((ι : F →* 𝓀[Unramified K]).unitsEquivRootsOfUnity ι.injective).symm.toMonoidHom.comp <|
     (rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)).toMonoidHom.comp <|
       (PrimeToPTateModule.proj (fundamentalCharacterLevel ι)).comp
         (quotientWildInertiaSubgroupEquiv K).toMulEquiv.toMonoidHom
@@ -90,7 +72,7 @@ def fundamentalCharacter (ι : F →+* 𝓀[Unramified K]) :
 private theorem fundamentalCharacter_apply (ι : F →+* 𝓀[Unramified K])
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     fundamentalCharacter ι x =
-      ((ι : F →* 𝓀[Unramified K]).rootsOfUnityEquivOfFinite ι.injective).symm
+      ((ι : F →* 𝓀[Unramified K]).unitsEquivRootsOfUnity ι.injective).symm
         (rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)
           (PrimeToPTateModule.proj (fundamentalCharacterLevel ι)
             (quotientWildInertiaSubgroupEquiv K x))) := (rfl)
@@ -102,7 +84,7 @@ private theorem coe_fundamentalCharacter (ι : F →+* 𝓀[Unramified K])
         (PrimeToPTateModule.proj (fundamentalCharacterLevel ι)
           (quotientWildInertiaSubgroupEquiv K x)) : 𝓀[Unramified K]ˣ) : 𝓀[Unramified K]) := by
   rw [← MonoidHom.coe_ofClass ι,
-    ← MonoidHom.coe_rootsOfUnityEquivOfFinite_apply (ι : F →* 𝓀[Unramified K]) ι.injective,
+    ← MonoidHom.coe_unitsEquivRootsOfUnity_apply (ι : F →* 𝓀[Unramified K]) ι.injective,
     fundamentalCharacter_apply, MulEquiv.apply_symm_apply]
 
 /-- On a class represented by `σ ∈ I_K`, the fundamental character is the residue of the
@@ -128,7 +110,7 @@ theorem fundamentalCharacter_surjective (ι : F →+* 𝓀[Unramified K]) :
   have hproj := (proj_inertiaTameCharacter_surjective K (fundamentalCharacterLevel ι))
   have hsurj : Function.Surjective (PrimeToPTateModule.proj
       (E := AlgebraicClosure K) (fundamentalCharacterLevel ι)) := hproj.of_comp
-  exact ((ι : F →* 𝓀[Unramified K]).rootsOfUnityEquivOfFinite ι.injective).symm.surjective.comp <|
+  exact ((ι : F →* 𝓀[Unramified K]).unitsEquivRootsOfUnity ι.injective).symm.surjective.comp <|
     (rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)).surjective.comp <|
       hsurj.comp (quotientWildInertiaSubgroupEquiv K).surjective
 
@@ -137,13 +119,13 @@ theorem isLocallyConstant_fundamentalCharacter (ι : F →+* 𝓀[Unramified K])
     IsLocallyConstant (fundamentalCharacter ι) := by
   exact ((PrimeToPTateModule.isLocallyConstant_proj (fundamentalCharacterLevel ι)).comp_continuous
     (quotientWildInertiaSubgroupEquiv K).continuous).comp <|
-      ((ι : F →* 𝓀[Unramified K]).rootsOfUnityEquivOfFinite ι.injective).symm ∘
+      ((ι : F →* 𝓀[Unramified K]).unitsEquivRootsOfUnity ι.injective).symm ∘
         rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)
 
 /-- Conjugation by an arithmetic Frobenius lift raises the fundamental character to the
 `#𝓀[K]`-th power. -/
-theorem IsArithFrobeniusLift.fundamentalCharacter_conj {g : Gal(AlgebraicClosure K/K)}
-    (hg : IsArithFrobeniusLift K g) (ι : F →+* 𝓀[Unramified K])
+theorem _root_.TauCeti.IsArithFrobeniusLift.fundamentalCharacter_conj
+    {g : Gal(AlgebraicClosure K/K)} (hg : IsArithFrobeniusLift K g) (ι : F →+* 𝓀[Unramified K])
     {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) :
     fundamentalCharacter ι (⟨g * σ * g⁻¹,
       (inertiaSubgroup_normal K).conj_mem σ hσ g⟩ : inertiaSubgroup K) =
@@ -154,7 +136,7 @@ theorem IsArithFrobeniusLift.fundamentalCharacter_conj {g : Gal(AlgebraicClosure
 /-- The norm of the fundamental character with values in an extension of finite fields is
 the fundamental character with values in the smaller field, for the restricted residue
 embedding. -/
-theorem unitsMap_norm_fundamentalCharacter {F' : Type*} [Field F'] [Finite F'] [Algebra F F']
+theorem unitsMap_norm_fundamentalCharacter {F' : Type*} [Field F'] [_root_.Finite F'] [Algebra F F']
     (ι : F' →+* 𝓀[Unramified K])
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     Units.map (Algebra.norm F (S := F')) (fundamentalCharacter ι x) =
@@ -174,7 +156,7 @@ theorem unitsMap_norm_fundamentalCharacter {F' : Type*} [Field F'] [Finite F'] [
 
 /-- Precomposing the residue embedding by a coefficient endomorphism changes the character
 by the inverse action of that endomorphism on units. -/
-theorem unitsMap_fundamentalCharacter_comp (φ : F →+* F) (ι : F →+* 𝓀[Unramified K])
+theorem unitsMap_fundamentalCharacter_comp (ι : F →+* 𝓀[Unramified K]) (φ : F →+* F)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     Units.map φ (fundamentalCharacter (ι.comp φ) x) = fundamentalCharacter ι x := by
   apply Units.ext
@@ -185,14 +167,14 @@ theorem unitsMap_fundamentalCharacter_comp (φ : F →+* F) (ι : F →+* 𝓀[U
 /-- Precomposing the residue embedding with the `n`-fold coefficient Frobenius changes the
 fundamental character by inverse coefficient Frobenius. -/
 theorem fundamentalCharacter_comp_iterateFrobenius_pow
-    {p : ℕ} [ExpChar F p] (n : ℕ) (ι : F →+* 𝓀[Unramified K])
+    (ι : F →+* 𝓀[Unramified K]) {p : ℕ} [ExpChar F p] (n : ℕ)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     fundamentalCharacter (ι.comp (iterateFrobenius F p n)) x ^ (p ^ n) =
       fundamentalCharacter ι x := by
   apply Units.ext
   simpa only [Units.coe_map, MonoidHom.coe_ofClass, iterateFrobenius_def,
     Units.val_pow_eq_pow_val] using
-    congrArg Units.val (unitsMap_fundamentalCharacter_comp (iterateFrobenius F p n) ι x)
+    congrArg Units.val (unitsMap_fundamentalCharacter_comp ι (iterateFrobenius F p n) x)
 
 variable {R : Type*} [CommRing R] [HenselianLocalRing R]
 
@@ -223,10 +205,8 @@ residue embedding. -/
 theorem fundamentalCharacterTeichmuller_pow_card_sub_one
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
-    fundamentalCharacterTeichmuller ι j x ^ (Nat.card F - 1) = 1 := by
-  have h : fundamentalCharacter ι x ^ (Nat.card F - 1) = 1 := by
-    rw [← Nat.card_units, pow_card_eq_one']
-  rw [fundamentalCharacterTeichmuller_apply, ← map_pow, h, map_one]
+    fundamentalCharacterTeichmuller ι j x ^ (Nat.card F - 1) = 1 :=
+  j.teichmullerUnits_pow_card_sub_one (fundamentalCharacter ι x)
 
 /-- The Teichmüller lift of a fundamental character is locally constant. -/
 theorem isLocallyConstant_fundamentalCharacterTeichmuller
@@ -236,7 +216,7 @@ theorem isLocallyConstant_fundamentalCharacterTeichmuller
 
 /-- Arithmetic Frobenius acts by the residue-field cardinality power on the Teichmüller lift
 of the fundamental character. -/
-theorem IsArithFrobeniusLift.fundamentalCharacterTeichmuller_conj
+theorem _root_.TauCeti.IsArithFrobeniusLift.fundamentalCharacterTeichmuller_conj
     {g : Gal(AlgebraicClosure K/K)} (hg : IsArithFrobeniusLift K g)
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) :
@@ -246,4 +226,4 @@ theorem IsArithFrobeniusLift.fundamentalCharacterTeichmuller_conj
   simp only [fundamentalCharacterTeichmuller_apply,
     hg.fundamentalCharacter_conj ι hσ, map_pow]
 
-end TauCeti
+end RingHom

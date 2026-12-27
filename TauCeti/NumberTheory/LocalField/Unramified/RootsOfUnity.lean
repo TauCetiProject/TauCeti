@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
+public import TauCeti.RingTheory.RootsOfUnity.TateModule
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
-import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.Topology.Algebra.Valued.RootsOfUnity
 
 /-!
@@ -30,15 +30,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-/-- The integer ring of the maximal unramified extension is integral over the base integer ring. -/
-theorem isIntegral_integerRing_unramified : Algebra.IsIntegral 𝒪[K] 𝒪[Unramified K] :=
-  (integerRingEquivIntegralClosure K (Unramified K)).isIntegral_iff.mpr inferInstance
-
-/-- The integer ring of the maximal unramified extension is Henselian. -/
-instance henselianLocalRing_integerRing_unramified : HenselianLocalRing 𝒪[Unramified K] :=
-  letI := isIntegral_integerRing_unramified (K := K)
-  HenselianLocalRing.of_isIntegral 𝒪[K] 𝒪[Unramified K]
 
 private theorem isUnit_natCast_unramified {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
     IsUnit (m : 𝒪[Unramified K]) := by
@@ -64,6 +55,16 @@ def rootsOfUnityEquivAlgebraicClosure {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
   rootsOfUnityEquivOfPrimitiveRoots (algebraMap (Unramified K) (AlgebraicClosure K)).injective
     (primitiveRoots_nonempty_unramified hm)
+
+/-- The forward equivalence sends a root of unity to its image in the algebraic closure. -/
+@[simp] theorem coe_rootsOfUnityEquivAlgebraicClosure_apply {m : ℕ}
+    (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m (Unramified K)) :
+    ((rootsOfUnityEquivAlgebraicClosure hm ζ : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) =
+      (((ζ : (Unramified K)ˣ) : Unramified K) : AlgebraicClosure K) := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
+  exact val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
+    (algebraMap (Unramified K) (AlgebraicClosure K)).injective
+    (primitiveRoots_nonempty_unramified hm) ζ
 
 /-- The inverse equivalence sends a root of unity to the same element in the maximal
 unramified extension. -/
@@ -118,5 +119,24 @@ theorem coe_rootsOfUnityReduction_apply {m : ℕ} [NeZero m] (hm : m.Coprime (ri
   rw [MulEquiv.trans_apply, Valued.coe_rootsOfUnityResidueEquiv_apply]
   -- The local valued structure uses the valuation of the existing valuative relation.
   rfl
+
+/-- Reduction preserves the power relation between divisible levels of the tame Tate module. -/
+theorem coe_rootsOfUnityReduction_proj_pow_div
+    (x : PrimeToPTateModule (ringChar 𝓀[K]) (AlgebraicClosure K))
+    {m n : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])}} (h : (n : ℕ) ∣ (m : ℕ)) :
+    ((rootsOfUnityReduction m.property.2 (PrimeToPTateModule.proj m x) : 𝓀[Unramified K]ˣ) :
+      𝓀[Unramified K]) ^ ((m : ℕ) / n) =
+    ((rootsOfUnityReduction n.property.2 (PrimeToPTateModule.proj n x) : 𝓀[Unramified K]ˣ) :
+      𝓀[Unramified K]) := by
+  have : NeZero (m : ℕ) := ⟨m.property.1⟩
+  have : NeZero (n : ℕ) := ⟨n.property.1⟩
+  rw [coe_rootsOfUnityReduction_apply, coe_rootsOfUnityReduction_apply, ← map_pow]
+  congr 1
+  apply IsFractionRing.injective 𝒪[Unramified K] (Unramified K)
+  apply (algebraMap (Unramified K) (AlgebraicClosure K)).injective
+  simp only [map_pow, algebraMap_rootsOfUnityMulEquiv_symm_apply,
+    IntermediateField.algebraMap_apply, coe_rootsOfUnityEquivAlgebraicClosure_symm_apply]
+  simpa only [Units.val_pow_eq_pow_val] using
+    congrArg Units.val (PrimeToPTateModule.proj_pow_div x h)
 
 end TauCeti.MaxUnramifiedCompletion

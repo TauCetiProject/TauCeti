@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -108,6 +110,11 @@ instance unramifiedIsRankLeOne : IsRankLeOne (Unramified E) :=
 instance unramifiedIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Unramified E] :=
   ValuativeExtension.isDiscreteValuationRing_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_unramified_surjective
+
+/-- The integer ring of the maximal unramified extension is Henselian. -/
+instance henselianLocalRing_integerRing_unramified : HenselianLocalRing 𝒪[Unramified E] :=
+  letI := isIntegral_integerRing E (Unramified E)
+  HenselianLocalRing.of_isIntegral 𝒪[E] 𝒪[Unramified E]
 
 /-- Completion of the maximal unramified extension still introduces no new values. -/
 theorem mapValueGroupWithZero_breve_surjective :

@@ -25,7 +25,7 @@ assumption is needed: for an infinite `F` both `Nat.card F - 1` and `Nat.card F�
 
 * `TauCeti.rootsOfUnity_natCard_sub_one_eq_top` and `TauCeti.rootsOfUnityEquivUnits`: the
   `(q-1)`-st roots of unity of `F` are exactly its units.
-* `MonoidHom.rootsOfUnityEquivOfFinite` identifies the units of the source with the
+* `MonoidHom.unitsEquivRootsOfUnity` identifies the units of the source with the
   `(#k - 1)`-st roots of unity in the target.
 * `MonoidHom.pow_natCard_sub_one_eq_one_iff_exists`: for an injective multiplicative map
   `μ : k →* R` from a finite commutative group with zero `k` into an integral domain `R`, the
@@ -73,25 +73,21 @@ variable {k R : Type*} [CommGroupWithZero k] [Finite k] [CommRing R] [IsDomain R
 
 /-- An injective monoid homomorphism from a finite commutative group with zero to a domain
 identifies the units of the source with the `(#k - 1)`-st roots of unity of the target. -/
-noncomputable def rootsOfUnityEquivOfFinite (μ : k →* R) (hμ : Function.Injective μ) :
+noncomputable def unitsEquivRootsOfUnity (μ : k →* R) (hμ : Function.Injective μ) :
     kˣ ≃* rootsOfUnity (Nat.card k - 1) R := by
-  have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
-  let f := (restrictRootsOfUnity μ (Nat.card k - 1)).comp
-    (TauCeti.rootsOfUnityEquivUnits k).symm.toMonoidHom
-  have hf : Function.Injective f :=
-    (TauCeti.restrictRootsOfUnity_injective μ _ hμ).comp
-      (TauCeti.rootsOfUnityEquivUnits k).symm.injective
-  have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
-    simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
-  exact MulEquiv.ofBijective f (hf.bijective_of_nat_card_le hcard)
+  let e := MonoidHom.ofInjective (Units.map_injective hμ)
+  letI : Finite (Units.map μ).range := Finite.of_equiv _ e.toEquiv
+  have hcard : Nat.card (Units.map μ).range = Nat.card k - 1 :=
+    (Nat.card_congr e.toEquiv).symm.trans (Nat.card_units k)
+  exact e.trans (MulEquiv.subgroupCongr ((Units.map μ).range.eq_rootsOfUnity_natCard.trans
+    (congrArg (fun n ↦ rootsOfUnity n R) hcard)))
 
 /-- The equivalence on roots of unity sends a unit to its image under the monoid homomorphism. -/
 @[simp]
-theorem coe_rootsOfUnityEquivOfFinite_apply (μ : k →* R) (hμ : Function.Injective μ) (x : kˣ) :
-    ((μ.rootsOfUnityEquivOfFinite hμ x : Rˣ) : R) = μ (x : k) := by
-  rw [rootsOfUnityEquivOfFinite, MulEquiv.ofBijective_apply, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, restrictRootsOfUnity_coe_apply,
-    ← TauCeti.rootsOfUnityEquivUnits_apply, MulEquiv.apply_symm_apply]
+theorem coe_unitsEquivRootsOfUnity_apply (μ : k →* R) (hμ : Function.Injective μ) (x : kˣ) :
+    ((μ.unitsEquivRootsOfUnity hμ x : Rˣ) : R) = μ (x : k) := by
+  rw [unitsEquivRootsOfUnity, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply, Units.coe_map]
 
 /-- **Roots of `y ^ (#k - 1) = 1` via an injective multiplicative map from a finite group with
 zero.** For a finite commutative group with zero `k` (such as a finite field) and an injective
@@ -101,10 +97,10 @@ theorem pow_natCard_sub_one_eq_one_iff_exists (μ : k →* R) (hμ : Function.In
     y ^ (Nat.card k - 1) = 1 ↔ ∃ x : kˣ, μ (x : k) = y := by
   have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
   refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-  · obtain ⟨x, heq⟩ := (μ.rootsOfUnityEquivOfFinite hμ).surjective
+  · obtain ⟨x, heq⟩ := (μ.unitsEquivRootsOfUnity hμ).surjective
       (rootsOfUnity.mkOfPowEq y hy)
-    exact ⟨x, by rw [← μ.coe_rootsOfUnityEquivOfFinite_apply hμ, heq, rootsOfUnity.coe_mkOfPowEq]⟩
-  · have h := (mem_rootsOfUnity' _ _).mp (μ.rootsOfUnityEquivOfFinite hμ x).property
-    simpa only [coe_rootsOfUnityEquivOfFinite_apply, hx] using h
+    exact ⟨x, by rw [← μ.coe_unitsEquivRootsOfUnity_apply hμ, heq, rootsOfUnity.coe_mkOfPowEq]⟩
+  · have h := (mem_rootsOfUnity' _ _).mp (μ.unitsEquivRootsOfUnity hμ x).property
+    simpa only [coe_unitsEquivRootsOfUnity_apply, hx] using h
 
 end MonoidHom
