@@ -233,9 +233,9 @@ theorem clutchingBoundary_ofUnits (v : C(AddCircle T, ℂ)ˣ) :
   -- `v z⁻ⁿ` has winding number zero, so it extends to a unit on the first disc.
   have h : ContinuousMap.windingNumberHom T (v / AddCircle.fourierUnit ℂ n) = 1 := by
     rw [map_div, ContinuousMap.windingNumberHom_fourierUnit, ofAdd_toAdd, div_self']
-  obtain ⟨u, hu⟩ := (ContinuousMap.windingNumberHom_eq_one_iff_exists_comp_eq
-    (nullhomotopic_discBoundaryLeft T) ((ConcreteCategory.hom (C := CompHaus)
-      (discBoundaryLeft T)).continuous.isClosedEmbedding (discBoundaryLeft_injective T))).1 h
+  obtain ⟨u, hu⟩ := ContinuousMap.exists_comp_eq_of_windingNumberHom_eq_one ((ConcreteCategory.hom
+    (C := CompHaus) (discBoundaryLeft T)).continuous.isClosedEmbedding
+      (discBoundaryLeft_injective T)) h
   have hv : v =
       Units.map (compRightRingHom ℂ (discBoundaryLeft T)) u * AddCircle.fourierUnit ℂ n := by
     rw [← div_eq_iff_eq_mul]

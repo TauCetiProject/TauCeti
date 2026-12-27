@@ -34,9 +34,9 @@ through units (`ContinuousMap.mem_connectedComponentOfOne_of_exp`).
 
 The winding number is also the obstruction to extending a unit over a space in which the circle is
 contractible, such as the disc that it bounds. If `f : AddCircle T → X` is nullhomotopic, then
-`u ∘ f` has winding number zero for every unit `u` of `C(X, ℂ)`; if `f` is moreover a closed
-embedding into a normal space, then conversely every unit of winding number zero is such a `u ∘ f`,
-since its logarithm extends to `X` by Tietze's theorem.
+`u ∘ f` has winding number zero for every unit `u` of `C(X, ℂ)`. Conversely, if `f` is a closed
+embedding into a normal space, nullhomotopic or not, then every unit of winding number zero is such
+a `u ∘ f`, since its logarithm extends to `X` by Tietze's theorem.
 
 Composed with the determinant, this invariant detects nontrivial components of the stable general
 linear group over `C(AddCircle T, ℂ)`.
@@ -56,8 +56,11 @@ linear group over `C(AddCircle T, ℂ)`.
   of the unit group.
 * `ContinuousMap.windingNumberHom_eq_one_iff_exists_exp`: a unit has winding number zero exactly
   when it is the exponential of a continuous function.
+* `ContinuousMap.exists_comp_eq_of_windingNumberHom_eq_one`: along a closed embedding of the circle
+  in a normal space, a unit of winding number zero extends to a unit.
 * `ContinuousMap.windingNumberHom_eq_one_iff_exists_comp_eq`: along a closed embedding of the circle
-  that is nullhomotopic, a unit extends to a unit exactly when it has winding number zero.
+  in a normal space, nullhomotopic there, a unit extends to a unit exactly when it has winding
+  number zero.
 -/
 
 public section
@@ -152,20 +155,27 @@ theorem windingNumberHom_eq_one_of_nullhomotopic (hf : f.Nullhomotopic) {u : C(X
   exact (windingNumber_eq_of_homotopy _ (fun _ ↦ hu x₀) ((u : C(X, ℂ)).comp F.toContinuousMap)
     (fun _ ↦ hu _) (by simp [← h]) (by simp)).trans (windingNumber_const (hu x₀))
 
+/-- Let the circle be embedded as a closed subset of a normal space `X`. Every unit of
+`C(AddCircle T, ℂ)` of winding number zero extends to a unit of `C(X, ℂ)`. -/
+theorem exists_comp_eq_of_windingNumberHom_eq_one [NormalSpace X] (hf : IsClosedEmbedding f)
+    {v : C(AddCircle T, ℂ)ˣ} (h : windingNumberHom T v = 1) :
+    ∃ u : C(X, ℂ)ˣ, (u : C(X, ℂ)).comp f = v := by
+  -- Extend a logarithm `g` of `v` to `X`, and exponentiate.
+  obtain ⟨g, hg⟩ := (windingNumberHom_eq_one_iff_exists_exp v).1 h
+  obtain ⟨G, hG⟩ := g.exists_extension hf
+  have hu : IsUnit (⟨fun x ↦ Complex.exp (G x), by fun_prop⟩ : C(X, ℂ)) :=
+    (isUnit_iff_forall_ne_zero _).2 fun _ ↦ Complex.exp_ne_zero _
+  exact ⟨hu.unit, by ext x; simp [hg, ← hG]⟩
+
 /-- **The winding number is the obstruction to extending a unit.** Let the circle be embedded as a
 closed subset of a normal space `X`, in which it is nullhomotopic, for instance as the boundary of a
 disc. A unit of `C(AddCircle T, ℂ)` extends to a unit of `C(X, ℂ)` exactly when it has winding
 number zero. -/
 theorem windingNumberHom_eq_one_iff_exists_comp_eq [NormalSpace X] (hf : f.Nullhomotopic)
     (hf' : IsClosedEmbedding f) {v : C(AddCircle T, ℂ)ˣ} :
-    windingNumberHom T v = 1 ↔ ∃ u : C(X, ℂ)ˣ, (u : C(X, ℂ)).comp f = v := by
-  refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ windingNumberHom_eq_one_of_nullhomotopic hf hu⟩
-  -- Extend a logarithm `g` of `v` to `X`, and exponentiate.
-  obtain ⟨g, hg⟩ := (windingNumberHom_eq_one_iff_exists_exp v).1 h
-  obtain ⟨G, hG⟩ := g.exists_extension hf'
-  have hu : IsUnit (⟨fun x ↦ Complex.exp (G x), by fun_prop⟩ : C(X, ℂ)) :=
-    (isUnit_iff_forall_ne_zero _).2 fun _ ↦ Complex.exp_ne_zero _
-  exact ⟨hu.unit, by ext x; simp [hg, ← hG]⟩
+    windingNumberHom T v = 1 ↔ ∃ u : C(X, ℂ)ˣ, (u : C(X, ℂ)).comp f = v :=
+  ⟨exists_comp_eq_of_windingNumberHom_eq_one hf',
+    fun ⟨_, hu⟩ ↦ windingNumberHom_eq_one_of_nullhomotopic hf hu⟩
 
 end Extension
 
