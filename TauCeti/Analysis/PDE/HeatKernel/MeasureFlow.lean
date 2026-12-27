@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.MeasureTheory.Integral.Kernel.Duhamel
 import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
 
 /-!
@@ -59,11 +60,7 @@ theorem kernelFlow_gaussianPDFReal (ς : Measure ℝ) (z : ℝ × ℝ) :
   congr 1 with y
   rcases le_or_gt z.2 0 with hz | hz
   · have h : (4 * π * (z.2 / 2)) ^ (-(1 : ℝ) / 2) = 0 := by
-      rw [rpow_def_of_nonpos (by nlinarith [pi_pos])]
-      split_ifs with h₀ h₁
-      · norm_num at h₁
-      · rfl
-      · rw [show -(1 : ℝ) / 2 * π = -(π / 2) by ring, cos_neg, cos_pi_div_two, mul_zero]
+      rw [← inv_sqrt_eq_rpow, sqrt_eq_zero_of_nonpos (by nlinarith [pi_pos]), inv_zero]
     simp [toNNReal_of_nonpos hz, heatKernel_real_apply, h]
   · have h := heatKernel_real_eq_gaussianPDFReal (z.2 / 2).toNNReal (z.1 - y)
     rw [coe_toNNReal _ (half_pos hz).le] at h
