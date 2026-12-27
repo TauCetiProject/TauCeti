@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomField.CanonicalDist
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Data.Fintype.Lattice
+import TauCeti.MeasureTheory.Measure.LocallyNull
 import TauCeti.Probability.Moments.Chebyshev
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Bounded
@@ -168,54 +168,6 @@ theorem totallyBounded_of_isTightMeasureSet_of_le_measure {L : Measure (BoundedF
     ((measure_mono hsub).trans (hLK L rfl)).trans_lt hc'lt
   exact hlt.not_ge (hle s t (hδ.trans_le hge))
 
-/-- On a totally bounded set `K ⊆ ℓ^∞(T)`, equicontinuity of the increments in `L`-probability with
-respect to `ρ` gives an `L`-null subset of `K` outside which every `z ∈ K` satisfies the
-`ε`-modulus condition for a common `δ > 0`. -/
-private theorem measure_inter_not_exists_pos_abs_sub_lt_eq_zero
-    {L : Measure (BoundedFn T)} {ρ : T → T → ℝ}
-    (hprob : ∀ ε > 0, ∀ η > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → L {z | ε ≤ |z s - z t|} ≤ η)
-    {K : Set (BoundedFn T)} (hK : TotallyBounded K) {ε : ℝ} (hε : 0 < ε) :
-    L (K ∩ {z | ¬∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε}) = 0 := by
-  classical
-  obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt_of_totallyBounded hK (by positivity : 0 < ε / 8)
-  let cell (a : T) : Set T := {t | ∀ z ∈ K, |z a - z t| < ε / 8}
-  let near (a b : T) : Prop := ∀ δ > 0, ∃ s ∈ cell a, ∃ t ∈ cell b, ρ s t < δ
-  let bad : Finset (T × T) := (S ×ˢ S).filter fun p ↦ near p.1 p.2
-  let good : Finset (T × T) := (S ×ˢ S).filter fun p ↦ ¬near p.1 p.2
-  have hgood (p : T × T) (hp : p ∈ good) :
-      ∃ δ > 0, ∀ s ∈ cell p.1, ∀ t ∈ cell p.2, δ ≤ ρ s t := by
-    have hnot : ¬near p.1 p.2 := (Finset.mem_filter.1 hp).2
-    simpa [near] using hnot
-  choose δg hδg_pos hδg_le using fun p : good ↦ hgood p.val p.property
-  obtain ⟨δ₀, hδ₀_pos, hδ₀_le⟩ := TauCeti.Finite.exists_pos_forall_le_of_pos δg
-  have hbad_null (p : T × T) (hp : p ∈ bad) : L {z ∈ K | ε / 2 ≤ |z p.1 - z p.2|} = 0 := by
-    refine nonpos_iff_eq_zero.1 (le_of_forall_pos_le_add fun η hη ↦ ?_)
-    rw [zero_add]
-    obtain ⟨δ, hδ, hδle⟩ := hprob (ε / 4) (by positivity) η hη
-    obtain ⟨s, hs, t, ht, hρst⟩ := (Finset.mem_filter.1 hp).2 δ hδ
-    refine (measure_mono ?_).trans (hδle s t hρst)
-    rintro z ⟨hzK, hge⟩
-    simp only [mem_ofPred_eq]
-    linarith [abs_sub_le (z p.1) (z s) (z p.2), abs_sub_le (z s) (z t) (z p.2),
-      abs_sub_comm (z t) (z p.2), hs z hzK, ht z hzK]
-  refine measure_mono_null (fun z ⟨hzK, hzbad⟩ ↦ ?_)
-    ((measure_biUnion_null_iff bad.countable_toSet).2 hbad_null)
-  by_contra hz
-  refine hzbad ⟨δ₀, hδ₀_pos, fun s t hρst ↦ ?_⟩
-  obtain ⟨a, haS, hsa⟩ := hS s
-  obtain ⟨b, hbS, htb⟩ := hS t
-  have hab_bad : (a, b) ∈ bad := by
-    refine Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨haS, hbS⟩, ?_⟩
-    by_contra hnot
-    have hp : (a, b) ∈ good := Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨haS, hbS⟩, hnot⟩
-    have hle : δ₀ ≤ δg ⟨(a, b), hp⟩ := hδ₀_le ⟨(a, b), hp⟩ (hδg_pos _)
-    exact (hρst.trans_le (hle.trans (hδg_le ⟨(a, b), hp⟩ s hsa t htb))).false
-  have hlt : |z a - z b| < ε / 2 := by
-    by_contra! hge
-    exact hz (mem_biUnion hab_bad ⟨hzK, hge⟩)
-  linarith [abs_sub_le (z s) (z a) (z t), abs_sub_le (z a) (z b) (z t),
-    abs_sub_comm (z s) (z a), hsa z hzK, htb z hzK]
-
 /-- **Concentration on `UC(T, ρ)` for a tight Borel measure.** Let `L` be a tight Borel measure on
 `ℓ^∞(T)` and `ρ : T → T → ℝ`. Suppose that for all `ε > 0` and `η > 0` there exists `δ > 0` such
 that `L {z | ε ≤ |z s - z t|} ≤ η` whenever `ρ s t < δ`. Then `L (UC(T, ρ))ᶜ = 0`. -/
@@ -224,23 +176,38 @@ theorem measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet
     (hprob : ∀ ε > 0, ∀ η > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → L {z | ε ≤ |z s - z t|} ≤ η) :
     L (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0 := by
   obtain ⟨K, hKc, -, hKcar⟩ := hL.exists_seq_isCompact_measure_compl_le
-  have hnull : L (⋃ n : ℕ, ⋃ m : ℕ,
-      K n ∩ {z | ¬∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ((m : ℝ) + 1)⁻¹}) = 0 :=
-    measure_iUnion_null fun n ↦ measure_iUnion_null fun m ↦
-      measure_inter_not_exists_pos_abs_sub_lt_eq_zero hprob (hKc n).totallyBounded (by positivity)
-  refine measure_mono_null (fun z hz ↦ ?_) (measure_union_null (hKcar L rfl) hnull)
-  by_contra hgood
-  rw [mem_union, not_or, mem_compl_iff, not_not] at hgood
-  obtain ⟨hmem, hnotbad⟩ := hgood
-  obtain ⟨n, hzn⟩ := mem_iUnion.1 hmem
-  refine hz (SetLike.mem_coe.2 (mem_uniformContinuousSubmodule_iff.2 fun ε hε ↦ ?_))
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
-  rw [one_div] at hm
-  have hok : ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ((m : ℝ) + 1)⁻¹ := by
-    by_contra hno
-    exact hnotbad (mem_iUnion.2 ⟨n, mem_iUnion.2 ⟨m, hzn, hno⟩⟩)
-  obtain ⟨δ, hδ, hst⟩ := hok
-  exact ⟨δ, hδ, fun s t hρ ↦ (hst s t hρ).trans hm⟩
+  let A : Set (BoundedFn T) := ⋃ n, K n
+  let s : Set (BoundedFn T) := A ∩ (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ
+  have : SeparableSpace A :=
+    (isSeparable_iUnion.2 fun n ↦ (hKc n).totallyBounded.isSeparable).separableSpace
+  have : SecondCountableTopology A := UniformSpace.secondCountable_of_separable A
+  have hsL : IsLindelof s := by
+    simpa only [s, Subtype.image_preimage_coe] using
+      (HereditarilyLindelofSpace.isLindelof
+        (((↑) : A → BoundedFn T) ⁻¹' (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ)).image
+        continuous_subtypeVal
+  have hs_null : L s = 0 := by
+    simpa only [image_id] using
+      TauCeti.measure_image_null_of_locally_null (f := id) hsL fun z₀ hz₀ ↦ by
+        have hnot : ¬∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z₀ s - z₀ t| < ε :=
+          fun h ↦ hz₀.2 (SetLike.mem_coe.2 (mem_uniformContinuousSubmodule_iff.2 h))
+        push Not at hnot
+        obtain ⟨ε, hε, hfail⟩ := hnot
+        refine ⟨Metric.ball z₀ (ε / 4),
+          mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds z₀ (by positivity)), ?_⟩
+        rw [image_id]
+        refine nonpos_iff_eq_zero.1 (le_of_forall_pos_le_add fun η hη ↦ ?_)
+        rw [zero_add]
+        obtain ⟨δ, hδ, hδle⟩ := hprob (ε / 2) (half_pos hε) η hη
+        obtain ⟨a, b, hab, hgt⟩ := hfail δ hδ
+        refine (measure_mono fun z hz ↦ ?_).trans (hδle a b hab)
+        rw [Metric.mem_ball, dist_eq_norm] at hz
+        simp only [mem_ofPred_eq]
+        linarith [lp.infty_abs_apply_sub_apply_le z₀ z a b, norm_sub_rev z z₀]
+  refine measure_mono_null (fun z hz ↦ ?_) (measure_union_null (hKcar L rfl) hs_null)
+  by_cases hzA : z ∈ A
+  · exact Or.inr ⟨hzA, hz⟩
+  · exact Or.inl hzA
 
 /-! ### Intrinsic `L²` increment semimetric on `ℓ^∞(T)` -/
 
