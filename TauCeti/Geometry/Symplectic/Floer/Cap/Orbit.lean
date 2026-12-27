@@ -210,6 +210,12 @@ theorem vsub_def (q' q : OrbitCapClass ω c x) :
     q' -ᵥ q = -(toSphericalCapClass q' -ᵥ toSphericalCapClass q) :=
   (rfl)
 
+/-- An orbit cap class differs from itself by zero. Unlike the torsor lemma `vsub_self`, this needs
+no path-connectedness. -/
+@[simp]
+protected theorem vsub_self (q : OrbitCapClass ω c x) : q -ᵥ q = 0 := by
+  rw [vsub_def, SphericalCapClass.vsub_self, neg_zero]
+
 variable [PathConnectedSpace M]
 
 instance : VAdd (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) :=

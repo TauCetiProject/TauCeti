@@ -19,14 +19,20 @@ window `(0, t] × B`, dominated convergence over pointwise converging sets
 `t ↦ ∫_{(0,t] × B} g dμ` càdlàg (`MeasureTheory.isCadlag_setIntegral_Ioc_prod`), with left limit
 `∫_{(0,t) × B} g dμ` at `t` (`MeasureTheory.tendsto_setIntegral_Ioc_prod_nhdsLT`). Its increment
 over `(s, t]` is the integral over `(s, t] × B`
-(`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`). Applied to a random measure, this
-makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
+(`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`); for `g = 1` this is the increment
+of the measure of the window (`MeasureTheory.measureReal_Ioc_prod_sub_measureReal_Ioc_prod`).
+Applied to a random measure, this makes the paths of a sum of marks of its points over `(0, t]`
+càdlàg.
+
+If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
+also after removing a null set of marks from `B`
+(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`).
 -/
 
 public section
 
 open Filter Set
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -83,5 +89,24 @@ theorem setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (hB : MeasurableSet B) {s 
   rw [setIntegral_union ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _)
     (measurableSet_Ioc.prod hB) (hg.mono_set subset_union_left) (hg.mono_set subset_union_right),
     add_sub_cancel_left]
+
+/-- When `(0, t] × B` has finite measure, the increment of `u ↦ μ ((0, u] × B)` over `(s, t]` is the
+measure of `(s, t] × B`. -/
+theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s t : ℝ≥0}
+    (hst : s ≤ t) (hμ : μ (Ioc 0 t ×ˢ B) < ∞) :
+    μ.real (Ioc 0 t ×ˢ B) - μ.real (Ioc 0 s ×ˢ B) = μ.real (Ioc s t ×ˢ B) := by
+  simpa using setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (g := fun _ ↦ (1 : ℝ)) hB hst
+    (integrableOn_const hμ.ne)
+
+/-- For a measure without mass at time `0` or at the marks in `N`, these may be left out of the
+window `[0, t] × A`. -/
+theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×ˢ univ) = 0)
+    (hN : μ (univ ×ˢ N) = 0) (t : ℝ≥0) (A : Set E) :
+    μ (Iic t ×ˢ A) = μ (Ioc 0 t ×ˢ (A \ N)) := by
+  refine measure_congr (eventuallyEqSet_iff.2 ?_)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0, measure_eq_zero_iff_ae_notMem.1 hN]
+    with p hp hp'
+  simp only [mem_prod, mem_singleton_iff, mem_univ, and_true, true_and] at hp hp'
+  simp [hp, hp', pos_iff_ne_zero]
 
 end MeasureTheory

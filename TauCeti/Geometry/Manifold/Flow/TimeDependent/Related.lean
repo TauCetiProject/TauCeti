@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Naturality of time-dependent flows under related maps
@@ -47,14 +48,14 @@ open TauCeti
 
 variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
-  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+  [T2Space M'] [IsManifold I' 1 M']
   {X : ℝ → (x : M) → TangentSpace I x} {Y : ℝ → (y : M') → TangentSpace I' y} {f : M → M'}
   {s t : ℝ} {x : M}
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
+omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- If `f` relates `X` to `Y`, the image under `f` of a curve of the flow of `X` solves the equation
 of `Y` wherever that curve is defined. -/
 private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
@@ -64,16 +65,11 @@ private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I
     (hu : ((s, u), x) ∈ timeDependentFlowDomain X) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun u ↦ f (timeDependentFlowOf X s u x)) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (f (timeDependentFlowOf X s u x)))) := by
-  have hder : (mfderiv I I' f (timeDependentFlowOf X s u x)).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (timeDependentFlowOf X s u x))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (f (timeDependentFlowOf X s u x))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hXY]
-  rw [← hder]
-  exact (hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)
+  refine ((hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)).congr_mfderiv ?_
+  simpa only [hXY] using! (mfderiv I I' f (timeDependentFlowOf X s u x)).comp_smulRight
+    (1 : ℝ →L[ℝ] ℝ) (X u (timeDependentFlowOf X s u x))
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
+omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- **Related maps preserve the domain of time-dependent flows.** Let `f` be a differentiable map
 whose differential carries the field `X u` to the field `Y u` at every time `u`, with `X` jointly
 `C¹`. Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`, the flow
@@ -104,7 +100,7 @@ theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
   obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
   -- On a common interval of existence, the image under `f` of the curve of the flow of `X` solves
   -- the equation of `Y`.
-  have h' := timeDependentFlowOf_eq_of_hasMFDerivAt hY
+  have h' := timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hY.contMDiffAt)
     (fun u hu ↦ hasMFDerivAt_apply_timeDependentFlowOf hf hX hXY (hab u hu)) hs ht
   rwa [timeDependentFlowOf_self, eq_comm] at h'
 
