@@ -192,13 +192,15 @@ private theorem gradMatrix_mul_sub_mul_transpose (k : ℕ) (t : EuclideanSpace �
   ring
 
 /-- The law of the gradient of one polynomial, weighted by the density of its constant coefficient
-at minus the nonconstant part. -/
+at minus the nonconstant part: a multiple of a Gaussian law with covariance matrix the Fubini–Study
+metric, rescaled by `√(qₖ k)` with `qₖ = (1 + ‖t‖²)^k`. -/
 private theorem map_withDensity_gradMatrix (k : ℕ) (t : EuclideanSpace ℝ (Fin m)) :
     ((multivariateGaussian 0 (diagonal fun j : {j : MultiIndex m k // j ≠ 0} ↦
         kostlanWeight j.val)).withDensity
         fun x ↦ gaussianPDF 0 1 (∑ j, x j * j.val.monomial t)).map (gradMatrix k t).toEuclideanLin =
       ENNReal.ofReal (√(2 * π * (1 + ‖t‖ ^ 2) ^ k))⁻¹ •
-        multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ k * k) • fubiniStudyMetric t) := by
+        (multivariateGaussian 0 (fubiniStudyMetric t)).map
+          fun z ↦ √((1 + ‖t‖ ^ 2) ^ k * k) • z := by
   set C := diagonal fun j : {j : MultiIndex m k // j ≠ 0} ↦ kostlanWeight j.val
   set e : EuclideanSpace ℝ {j : MultiIndex m k // j ≠ 0} := toLp 2 fun j ↦ j.val.monomial t
   have hC : C.PosSemidef := PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j.val).le
@@ -212,47 +214,45 @@ private theorem map_withDensity_gradMatrix (k : ℕ) (t : EuclideanSpace ℝ (Fi
   have h := hC.withDensity_gaussianPDF_inner_multivariateGaussian 0 e one_ne_zero 0
   have hmap := map_affine_multivariateGaussian 0
     (S := C - ((1 + ‖t‖ ^ 2) ^ k)⁻¹ • vecMulVec (C *ᵥ e) (C *ᵥ e)) ?_ (gradMatrix k t) 0
-  · simp only [map_zero, add_zero] at hmap
+  · have hscale := map_add_smul_multivariateGaussian 0 (fubiniStudyMetric t) 0
+      √((1 + ‖t‖ ^ 2) ^ k * k)
+    simp only [zero_add, smul_zero, sq_sqrt (show 0 ≤ (1 + ‖t‖ ^ 2) ^ k * k by positivity)]
+      at hscale
+    simp only [map_zero, add_zero] at hmap
     rw [hdens, h, he]
     simp only [inner_zero_right, sub_zero, zero_div, zero_smul, add_zero, NNReal.coe_one,
       add_sub_cancel]
     rw [Measure.map_smul _ (LinearMap.continuous_of_finiteDimensional _).aemeasurable, hmap,
-      gradMatrix_mul_sub_mul_transpose]
+      gradMatrix_mul_sub_mul_transpose, hscale]
     congr 1
     simp [gaussianPDF, gaussianPDFReal, hq]
   · have h1 := hC.sub_inv_smul_vecMulVec_mulVec e zero_le_one
     rwa [he, add_sub_cancel] at h1
 
-/-- The mean absolute determinant of a Gaussian matrix whose rows are independent, with covariance
-matrices proportional to a common one. -/
-private theorem lintegral_abs_det_pi_smul {M : Matrix (Fin m) (Fin m) ℝ} (hM : M.PosSemidef)
-    {c : Fin m → ℝ} (hc : ∀ i, 0 ≤ c i) :
+/-- The mean absolute determinant of the derivative matrix under the weighted law of the
+coefficients: its `i`-th row is `√(qᵢ dᵢ)`, `qᵢ = (1 + ‖t‖²)^(dᵢ)`, times a Gaussian vector with
+covariance matrix the Fubini–Study metric. -/
+private theorem lintegral_abs_det_smul_fubiniStudyMetric (d : Fin m → ℕ)
+    (t : EuclideanSpace ℝ (Fin m)) :
     ∫⁻ z, ENNReal.ofReal |(of fun i l ↦ z i l).det|
-        ∂(Measure.pi fun i ↦ multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) (c i • M)) =
-      ENNReal.ofReal ((∏ i, √(c i)) *
-        (√(2 ^ m * M.det) * Gamma (((m : ℝ) + 1) / 2) / √π)) := by
-  have hrow i : multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) (c i • M) =
-      (multivariateGaussian 0 M).map fun z ↦ √(c i) • z := by
-    have h := map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) M 0 √(c i)
-    simpa [sq_sqrt (hc i)] using h.symm
-  simp_rw [hrow]
-  rw [← Measure.pi_map_pi fun i ↦ by fun_prop, lintegral_map (by fun_prop) (by fun_prop)]
-  have hdet (z : Fin m → EuclideanSpace ℝ (Fin m)) :
-      ENNReal.ofReal |(of fun i l ↦ (√(c i) • z i) l).det| =
-        ENNReal.ofReal (∏ i, √(c i)) * ENNReal.ofReal |(of fun i l ↦ z i l).det| := by
-    have hp : 0 ≤ ∏ i, √(c i) := Finset.prod_nonneg fun i _ ↦ sqrt_nonneg _
-    rw [← ENNReal.ofReal_mul hp, show (∏ i, √(c i)) * |(of fun i l ↦ z i l).det| =
-      |(∏ i, √(c i)) * (of fun i l ↦ z i l).det| by rw [abs_mul, abs_of_nonneg hp],
-      ← det_mul_column]
-    simp only [PiLp.smul_apply, smul_eq_mul, of_apply]
-  simp_rw [hdet]
+        ∂((Measure.pi fun _ : Fin m ↦ multivariateGaussian 0 (fubiniStudyMetric t)).map
+          fun z i ↦ √((1 + ‖t‖ ^ 2) ^ d i * d i) • z i) =
+      ENNReal.ofReal ((∏ i, √((1 + ‖t‖ ^ 2) ^ d i * d i)) *
+        (√(2 ^ m * ((1 + ‖t‖ ^ 2) ^ (m + 1))⁻¹) * Gamma (((m : ℝ) + 1) / 2) / √π)) := by
+  have hp : 0 ≤ ∏ i, √((1 + ‖t‖ ^ 2) ^ d i * d i) := Finset.prod_nonneg fun i _ ↦ sqrt_nonneg _
   have h := lintegral_abs_det_gaussian
-    (P := Measure.pi fun _ : Fin m ↦ multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) M)
-    (X := fun i z ↦ z i) hM
-    (fun i ↦ (measurePreserving_eval (fun _ ↦ multivariateGaussian 0 M) i).hasLaw)
+    (P := Measure.pi fun _ : Fin m ↦ multivariateGaussian 0 (fubiniStudyMetric t))
+    (X := fun i z ↦ z i) (posDef_fubiniStudyMetric t).posSemidef
+    (fun i ↦ (measurePreserving_eval (fun _ ↦ multivariateGaussian 0 _) i).hasLaw)
     (iIndepFun_pi (X := fun _ z ↦ z) fun _ ↦ aemeasurable_id)
-  rw [lintegral_const_mul _ (by fun_prop), h,
-    ← ENNReal.ofReal_mul (Finset.prod_nonneg fun i _ ↦ sqrt_nonneg _)]
+  rw [lintegral_map (by fun_prop) (by fun_prop)]
+  simp only [PiLp.smul_apply, smul_eq_mul]
+  have hdet (z : Fin m → EuclideanSpace ℝ (Fin m)) :
+      (of fun i l ↦ √((1 + ‖t‖ ^ 2) ^ d i * d i) * z i l).det =
+        (∏ i, √((1 + ‖t‖ ^ 2) ^ d i * d i)) * (of fun i l ↦ z i l).det :=
+    det_mul_column _ (of fun i l ↦ z i l)
+  simp only [hdet, abs_mul, abs_of_nonneg hp, ENNReal.ofReal_mul hp]
+  rw [lintegral_const_mul _ (by fun_prop), h, det_fubiniStudyMetric, Fintype.card_fin]
 
 /-- The product of the constants that arise in the computation of the Kac–Rice integrand. -/
 private theorem prod_inv_sqrt_mul_eq (d : Fin m → ℕ) {q : ℝ} (hq : 0 < q) (G : ℝ) :
@@ -282,8 +282,8 @@ private theorem map_withDensity_kostlanNonconstantPart (d : Fin m → ℕ)
         fun x ↦ multivariateGaussianPDF 0 1 (kostlanNonconstantPart t x)).map
           (fun x i ↦ (gradMatrix (d i) t).toEuclideanLin (x i)) =
       ENNReal.ofReal (∏ i, (√(2 * π * (1 + ‖t‖ ^ 2) ^ d i))⁻¹) •
-        Measure.pi fun i ↦ multivariateGaussian 0
-          (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t) := by
+        (Measure.pi fun _ : Fin m ↦ multivariateGaussian 0 (fubiniStudyMetric t)).map
+          fun z i ↦ √((1 + ‖t‖ ^ 2) ^ d i * d i) • z i := by
   simp only [EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod, kostlanNonconstantPart_apply]
   have (i : Fin m) : SigmaFinite ((multivariateGaussian 0
       (diagonal fun j : {j : MultiIndex m (d i) // j ≠ 0} ↦ kostlanWeight j.val)).withDensity
@@ -297,14 +297,15 @@ private theorem map_withDensity_kostlanNonconstantPart (d : Fin m → ℕ)
         fun x ↦ gaussianPDF 0 1 (∑ j, x j * j.val.monomial t)).map
           (gradMatrix (d i) t).toEuclideanLin) := by
     rw [map_withDensity_gradMatrix]
-    have := Measure.smul_finite (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
-      (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t))
+    have := Measure.smul_finite ((multivariateGaussian 0 (fubiniStudyMetric t)).map
+      fun z ↦ √((1 + ‖t‖ ^ 2) ^ d i * d i) • z)
         (ENNReal.ofReal_ne_top (r := (√(2 * π * (1 + ‖t‖ ^ 2) ^ d i))⁻¹))
     infer_instance
   rw [Measure.pi_map_pi fun i ↦ (LinearMap.continuous_of_finiteDimensional _).aemeasurable]
   simp_rw [map_withDensity_gradMatrix]
   rw [ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
-  simp only [ENNReal.ofReal, ← ENNReal.ofNNReal_finsetProd]
+  rw [Measure.pi_map_pi fun i ↦ by fun_prop]
+  simp only [ENNReal.ofReal, ← ENNReal.ofNNReal_finsetProd, Measure.coe_nnreal_smul]
   exact Measure.pi_smul _ _
 
 /-- The Kac–Rice integrand, as an integral over the law of the nonconstant coefficients. -/
@@ -331,11 +332,10 @@ private theorem lintegral_abs_det_fderiv_kostlanNonconstantPart (d : Fin m → �
     (f := fun z : Fin m → EuclideanSpace ℝ (Fin m) ↦ ENNReal.ofReal |(of fun i l ↦ z i l).det|)
     (by fun_prop) hlin
   rw [map_withDensity_kostlanNonconstantPart, lintegral_smul_measure, smul_eq_mul,
-    lintegral_abs_det_pi_smul (posDef_fubiniStudyMetric t).posSemidef fun i ↦ by positivity] at hmap
+    lintegral_abs_det_smul_fubiniStudyMetric] at hmap
   rw [← h, ← hmap, ← ENNReal.ofReal_mul (Finset.prod_nonneg fun i _ ↦ by positivity)]
   -- What remains is an identity between the real constants.
-  simp only [det_fubiniStudyMetric, Fintype.card_fin, prod_inv_sqrt_mul_eq d
-    (by positivity : 0 < 1 + ‖t‖ ^ 2)]
+  rw [prod_inv_sqrt_mul_eq d (by positivity : 0 < 1 + ‖t‖ ^ 2)]
 
 section RandomCoefficients
 
@@ -367,7 +367,7 @@ theorem hasLaw_nonconstantCoeff_kostlan
   have h := (ha i).comp_multivariateGaussian (PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j).le)
     (Subtype.val : {j : MultiIndex m (d i) // j ≠ 0} → _)
   rw [submatrix_diagonal _ _ Subtype.val_injective] at h
-  exact h
+  simpa only [PiLp.zero_apply, ← Pi.zero_def, WithLp.toLp_zero, Function.comp_def] using h
 
 /-- For independent Kostlan polynomials, minus the vector of constant coefficients is standard
 Gaussian: it has density `multivariateGaussianPDF 0 1`. -/

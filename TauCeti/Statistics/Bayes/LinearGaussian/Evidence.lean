@@ -30,7 +30,8 @@ as an equality of measures, with the densities at `y` written explicitly. The pr
 may be singular.
 
 For one real observation `⟪x, u⟫ + η`, `η ∼ N(0, v)`, the evidence is a real Gaussian density, and
-the posterior covariance is the rank-one update `C - (C x) (C x)ᵀ / (v + x ⬝ C x)`.
+the posterior covariance is `C - (C x) (C x)ᵀ / (v + x ⬝ C x)`, which differs from `C` by a matrix
+of rank at most one.
 
 ## Main results
 

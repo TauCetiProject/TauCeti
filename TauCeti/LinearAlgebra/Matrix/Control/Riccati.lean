@@ -56,8 +56,8 @@ and positive semidefiniteness and monotonicity of the updates follow. The inform
   noise makes the Riccati map positive definite.
 * `Matrix.innovationCov_replicateRow`, `Matrix.kalmanGain_replicateRow` and
   `Matrix.IsSymm.measurementUpdate_replicateRow`: the filter for a scalar observation, whose update
-  subtracts a rank-one matrix; `Matrix.PosSemidef.sub_inv_smul_vecMulVec_mulVec`: the updated
-  covariance is positive semidefinite.
+  subtracts a matrix of rank at most one; `Matrix.PosSemidef.sub_inv_smul_vecMulVec_mulVec`: the
+  updated covariance is positive semidefinite.
 * `Matrix.measurementUpdate_sub_posSemidef` and `Matrix.riccatiMap_sub_posSemidef`: the updates
   are monotone in the Loewner order.
 * `Matrix.inv_measurementUpdate`, `Matrix.kalmanGain_eq_measurementUpdate_mul` and
@@ -369,8 +369,8 @@ end Positivity
 /-! ### A scalar observation
 
 For one real observation `x ⬝ᵥ z` of the state `z`, with noise variance `v`, the innovation
-covariance is the number `s = v + x ⬝ᵥ P *ᵥ x`, and the update has rank one. The observations are
-indexed by `Unit`. -/
+covariance is the number `s = v + x ⬝ᵥ P *ᵥ x`, and the update subtracts a matrix of rank at most
+one. The observations are indexed by `Unit`. -/
 
 section ScalarObservation
 
@@ -394,7 +394,7 @@ theorem kalmanGain_replicateRow (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι ℝ
   simp [Matrix.mul_apply, mul_comm]
 
 /-- The measurement update of a symmetric covariance `P` by a scalar observation subtracts a
-rank-one matrix. -/
+matrix of rank at most one. -/
 theorem IsSymm.measurementUpdate_replicateRow (hP : P.IsSymm) (x : ι → ℝ) (v : ℝ) :
     Matrix.measurementUpdate (replicateRow Unit x) (of fun _ _ ↦ v) P =
       P - (v + x ⬝ᵥ P *ᵥ x)⁻¹ • vecMulVec (P *ᵥ x) (P *ᵥ x) := by
