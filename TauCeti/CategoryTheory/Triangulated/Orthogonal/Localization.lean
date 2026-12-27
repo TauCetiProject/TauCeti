@@ -95,6 +95,7 @@ theorem isEquivalence_ι_comp_of_le_rightOrthogonal (hQ : Q ≤ P.rightOrthogona
   full := full_ι_comp_of_le_rightOrthogonal L hQ
   essSurj := essSurj_ι_comp_of_exists_to P.trW L hs
 
+variable (P) in
 /-- If a localization `L` with respect to `P.trW` restricts to an equivalence on the right
 orthogonal of `P`, then the inverse of this equivalence, followed by the inclusion, is right adjoint
 to `L`. -/
@@ -112,11 +113,12 @@ noncomputable def rightOrthogonalAdjunction [(P.rightOrthogonal.ι ⋙ L).IsEqui
         simp only [Equiv.trans_apply, Functor.map_comp, Equiv.ofBijective_apply_symm_apply]
         simpa using f ≫= (P.rightOrthogonal.ι ⋙ L).asEquivalence.counitIso.inv.naturality g }
 
+variable (P) in
 /-- The counit of `CategoryTheory.ObjectProperty.rightOrthogonalAdjunction` is the counit of the
 equivalence with the right orthogonal. -/
 @[simp]
 theorem rightOrthogonalAdjunction_counit [(P.rightOrthogonal.ι ⋙ L).IsEquivalence] :
-    (rightOrthogonalAdjunction (P := P) L).counit =
+    (rightOrthogonalAdjunction P L).counit =
       (P.rightOrthogonal.ι ⋙ L).asEquivalence.counit := by
   ext Y
   simp [rightOrthogonalAdjunction]
@@ -132,7 +134,7 @@ adjoint of `L` preserves these colimits. -/
 theorem preservesColimitsOfShape_of_adjunction_of_rightOrthogonal {R : D ⥤ C} (adj : L ⊣ R)
     (J : Type*) [Category* J] [HasColimitsOfShape J C]
     [P.rightOrthogonal.IsClosedUnderColimitsOfShape J] : PreservesColimitsOfShape J R :=
-  preservesColimitsOfShape_of_natIso ((rightOrthogonalAdjunction (P := P) L).rightAdjointUniq adj)
+  preservesColimitsOfShape_of_natIso ((rightOrthogonalAdjunction P L).rightAdjointUniq adj)
 
 /-- Let `L` be a localization with respect to `P.trW` that restricts to an equivalence on the right
 orthogonal of `P`. If only the zero objects of `C` receive no nonzero morphism from the shifts of the
@@ -140,7 +142,7 @@ objects of `G`, then the same holds in the localization for the images of the ob
 theorem rightOrthogonal_shiftClosure_map_eq_isZero_of_isEquivalence [Preadditive D] [HasShift D ℤ]
     [L.CommShift ℤ] {G : ObjectProperty C} (hG : (G.shiftClosure ℤ).rightOrthogonal = IsZero) :
     ((G.map L).shiftClosure ℤ).rightOrthogonal = IsZero :=
-  le_antisymm (((rightOrthogonalAdjunction (P := P)
+  le_antisymm (((rightOrthogonalAdjunction P
     L).rightOrthogonal_shiftClosure_map_le_isZero_iff hG.le).2 fun Y hY ↦
       (IsZero.iff_id_eq_zero Y).2 (Functor.map_injective _ (hY.eq_of_src _ _)))
     fun _ hY _ f _ ↦ hY.eq_of_tgt f 0
@@ -174,7 +176,7 @@ the localization with respect to `P.trW` has a right adjoint. The adjoint is com
 `CategoryTheory.ObjectProperty.rightOrthogonalAdjunction`. -/
 theorem isLeftAdjoint_of_extensionProduct_eq_top : L.IsLeftAdjoint :=
   have := isEquivalence_ι_rightOrthogonal_comp_of_extensionProduct_eq_top L h
-  (rightOrthogonalAdjunction (P := P) L).isLeftAdjoint
+  (rightOrthogonalAdjunction P L).isLeftAdjoint
 
 end Decomposition
 
