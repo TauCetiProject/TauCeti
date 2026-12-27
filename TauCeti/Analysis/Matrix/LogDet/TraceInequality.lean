@@ -77,13 +77,11 @@ theorem PosDef.log_re_det_eq_re_trace_sub_card_iff {A : Matrix ι ι 𝕜} (hA :
       hA.isHermitian.eigenvalues i - 1 :=
     fun i _ ↦ Real.log_le_sub_one_of_pos (hA.eigenvalues_pos i)
   rw [hlog, htrace] at he
-  have hone : hA.isHermitian.eigenvalues = fun _ ↦ 1 := by
-    funext i
+  have hone (i : ι) : hA.isHermitian.eigenvalues i = 1 := by
     by_contra hne
     exact (Real.log_lt_sub_one_of_pos (hA.eigenvalues_pos i) hne).ne
       ((Finset.sum_eq_sum_iff_of_le hle).1 he i (Finset.mem_univ _))
-  rw [hA.isHermitian.spectral_theorem, hone]
-  simp [Function.comp_def]
+  simpa using hA.isHermitian.eq_smul_one_of_eigenvalues_eq hone
 
 /-- For real or complex positive definite matrices `S` and `C`, the log-determinant of the
 congruence of `S` by the inverse square root of `C` is `log det S - log det C`. -/
