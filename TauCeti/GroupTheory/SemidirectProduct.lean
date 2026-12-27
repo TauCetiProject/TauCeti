@@ -74,6 +74,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.leftSubgroup`, `SemidirectProduct.leftSubgroupEquiv`: the subgroup
   `{s : N ⋊[φ] Q | s.left ∈ T}` for a `φ`-stable `T ≤ N`, and its isomorphism with `N' ⋊[φ'] Q`
   along an injective equivariant homomorphism `f : N' →* N`.
+* `SemidirectProduct.exists_inl_mul_eq_of_map_rightHom_eq_top`: if a subgroup `P` surjects onto the
+  acting group, then `N ⋊[φ] Q = N P`.
 * `SemidirectProduct.normalizer_map_inl_comap_inl_eq_self`: a subgroup `P` surjecting onto the
   acting group, with `P ∩ N` self-normalizing in `N`, is the normalizer of `P ∩ N`.
 * `SemidirectProduct.mem_iff_left_mem_comap_inl`: if such a `P` contains the normal coordinates
@@ -1030,6 +1032,14 @@ theorem le_normalizer_map_inl_comap_inl (P : Subgroup (N ⋊[φ] Q)) :
   exact (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
     Subgroup.inf_normalizer_le_normalizer_inf
 
+/-- If a subgroup `P` of `N ⋊[φ] Q` surjects onto `Q`, then `N ⋊[φ] Q = N P`: every element is the
+product of an element of `N` and an element of `P`. -/
+theorem exists_inl_mul_eq_of_map_rightHom_eq_top (hP : P.map rightHom = ⊤) (x : N ⋊[φ] Q) :
+    ∃ g : N, ∃ p ∈ P, inl g * p = x := by
+  obtain ⟨p, hp, hpx⟩ : x.right ∈ P.map (rightHom : N ⋊[φ] Q →* Q) := hP ▸ Subgroup.mem_top _
+  refine ⟨(x * p⁻¹).left, p, hp, ?_⟩
+  rw [inl_left_of_right_eq_one (by simpa [mul_inv_eq_one] using hpx.symm), inv_mul_cancel_right]
+
 /-- Let a subgroup `P` of `N ⋊[φ] Q` surject onto `Q`. If `P ∩ N` is its own normalizer in `N`, then
 `P` is the normalizer of `P ∩ N` in `N ⋊[φ] Q`. -/
 theorem normalizer_map_inl_comap_inl_eq_self (hP : P.map rightHom = ⊤)
@@ -1037,29 +1047,20 @@ theorem normalizer_map_inl_comap_inl_eq_self (hP : P.map rightHom = ⊤)
     Subgroup.normalizer (((P.comap inl).map inl : Subgroup (N ⋊[φ] Q)) : Set (N ⋊[φ] Q)) = P := by
   have hle := le_normalizer_map_inl_comap_inl P
   refine le_antisymm (fun x hx ↦ ?_) hle
-  -- Modulo `P`, an element `x` of the normalizer lies in `N`, where it normalizes `P ∩ N`.
-  obtain ⟨p, hp, hpx⟩ : x.right ∈ P.map (rightHom : N ⋊[φ] Q →* Q) := hP ▸ Subgroup.mem_top _
-  have hl : inl (p⁻¹ * x).left = p⁻¹ * x :=
-    inl_left_of_right_eq_one (by simpa [inv_mul_eq_one] using hpx)
-  have hm : (p⁻¹ * x).left ∈ P.comap (inl : N →* N ⋊[φ] Q) := by
-    rw [← h, ← Subgroup.comap_map_eq_self_of_injective (inl_injective (φ := φ)) (P.comap inl),
-      ← Subgroup.comap_normalizer_eq_of_le_range (Subgroup.map_le_range _ _), Subgroup.mem_comap,
-      hl]
-    exact mul_mem (inv_mem (hle hp)) hx
-  rw [Subgroup.mem_comap, hl] at hm
-  simpa using mul_mem hp hm
+  -- Modulo `P`, an element of the normalizer lies in `N`, where it normalizes `P ∩ N`.
+  obtain ⟨g, p, hp, rfl⟩ := exists_inl_mul_eq_of_map_rightHom_eq_top hP x
+  refine mul_mem (Subgroup.mem_comap.mp ?_) hp
+  rw [← h, ← Subgroup.comap_map_eq_self_of_injective (inl_injective (φ := φ)) (P.comap inl),
+    ← Subgroup.comap_normalizer_eq_of_le_range (Subgroup.map_le_range _ _), Subgroup.mem_comap]
+  exact (mul_mem_cancel_right (hle hp)).mp hx
 
 /-- Let a subgroup `P` of `N ⋊[φ] Q` surject onto `Q`. If the normal coordinates of the elements of
 `P` lie in `P`, then `P` consists of all elements whose normal coordinate lies in `P`. -/
 theorem mem_iff_left_mem_comap_inl (hP : P.map rightHom = ⊤)
     (h : ∀ x ∈ P, x.left ∈ P.comap inl) (x : N ⋊[φ] Q) : x ∈ P ↔ x.left ∈ P.comap inl := by
-  refine ⟨h x, fun hx ↦ ?_⟩
-  obtain ⟨p, hp, hpx⟩ : x.right ∈ P.map (rightHom : N ⋊[φ] Q →* Q) := hP ▸ Subgroup.mem_top _
-  have hl : inl p.left ∈ P := h p hp
-  rw [SetLike.mem_coe, ← inl_left_mul_inr_right p, ← rightHom_eq_right, hpx,
-    mul_mem_cancel_left hl] at hp
-  rw [← inl_left_mul_inr_right x]
-  exact mul_mem hx hp
+  obtain ⟨g, p, hp, rfl⟩ := exists_inl_mul_eq_of_map_rightHom_eq_top hP x
+  rw [mul_mem_cancel_right hp, mul_left, left_inl, right_inl, map_one, MulAut.one_apply,
+    mul_mem_cancel_right (h p hp), Subgroup.mem_comap]
 
 end FullSubgroup
 

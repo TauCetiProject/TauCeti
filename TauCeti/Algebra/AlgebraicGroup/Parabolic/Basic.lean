@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Parabolic subgroups in Hopf coordinates
@@ -114,9 +114,7 @@ theorem smooth (hI : IsParabolicOverAlgClosed k H I) :
 /-- The coordinate ring of a parabolic subgroup is reduced. -/
 theorem isReduced (hI : IsParabolicOverAlgClosed k H I) :
     IsReduced (CommHopfAlgCat.quotient H.obj I) :=
-  have : Algebra.Smooth k (CommHopfAlgCat.quotient H.obj I) :=
-    (smoothCommHopfAlgProperty_iff _).mp hI.smooth
-  isReduced_of_smooth k _
+  isReduced_of_smoothCommHopfAlgProperty hI.smooth
 
 /-- A parabolic subgroup contains a Borel subgroup. -/
 theorem exists_le_isBorelOverAlgClosed (hI : IsParabolicOverAlgClosed k H I) :

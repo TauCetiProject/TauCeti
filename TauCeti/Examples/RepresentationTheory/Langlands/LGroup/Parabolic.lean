@@ -32,10 +32,10 @@ variable {k : Type u} [Field k] {W : Type v} [Group W]
 /-- If the only stable standard parabolic subgroups of `GLₙ₊₁` are the upper-triangular subgroup and
 the whole group, then every parabolic subgroup of the L-group is the whole L-group or conjugate to
 `B(k) ⋊ W`. -/
-theorem eq_top_or_exists_conj_eq {n : ℕ} {σ : W →* Aut (coordinateHopfAlgebra k (n + 1))}
-    (hσ : IsStable σ (UpperTriangular.definingHopfIdeal k (n + 1)))
+private theorem eq_top_or_exists_conj_eq {n : ℕ} {σ : W →* Aut (coordinateHopfAlgebra k (n + 1))}
+    (hσ : (UpperTriangular.definingHopfIdeal k (n + 1)).IsStable σ)
     (h : ∀ J : Finset (Fin n),
-      IsStable σ (weightParabolicDefiningHopfIdeal k (standardWeight J)) → J = ∅ ∨ J = Finset.univ)
+      (weightParabolicDefiningHopfIdeal k (standardWeight J)).IsStable σ → J = ∅ ∨ J = Finset.univ)
     {P : Subgroup (LGroup σ k)}
     (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
     P = ⊤ ∨ ∃ g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
@@ -45,13 +45,13 @@ theorem eq_top_or_exists_conj_eq {n : ℕ} {σ : W →* Aut (coordinateHopfAlgeb
   · right
     refine ⟨g, hg.trans ?_⟩
     ext x
-    simp only [IsStable.mem_semidirectSubgroup,
+    simp only [HopfIdeal.IsStable.mem_semidirectSubgroup,
       weightParabolicDefiningHopfIdeal_standardWeight_empty]
   · left
     have htop : MulAut.conj (inl g : LGroup σ k) • P = ⊤ := by
       rw [hg]
       ext x
-      simp only [IsStable.mem_semidirectSubgroup,
+      simp only [HopfIdeal.IsStable.mem_semidirectSubgroup,
         weightParabolicDefiningHopfIdeal_standardWeight_univ, quotientPointsSubgroup_bot,
         Subgroup.mem_top]
     rw [← inv_smul_smul (MulAut.conj (inl g : LGroup σ k)) P, htop, ← map_inv,
@@ -59,11 +59,12 @@ theorem eq_top_or_exists_conj_eq {n : ℕ} {σ : W →* Aut (coordinateHopfAlgeb
 
 /-- For `GL₂` with trivial action, a parabolic subgroup of the L-group is the whole L-group or a
 conjugate of `B(k) × W`. -/
-example {P : Subgroup (LGroup (1 : W →* Aut (coordinateHopfAlgebra k 2)) k)}
+theorem eq_top_or_exists_conj_eq_of_trivial
+    {P : Subgroup (LGroup (1 : W →* Aut (coordinateHopfAlgebra k 2)) k)}
     (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 2)) P) :
     P = ⊤ ∨ ∃ g : WithConv (coordinateHopfAlgebra k 2 →ₐ[k] k),
       MulAut.conj (inl g : LGroup (1 : W →* Aut (coordinateHopfAlgebra k 2)) k) • P =
-        (isStable_one (UpperTriangular.definingHopfIdeal k 2)).semidirectSubgroup k :=
+        (HopfIdeal.isStable_one (UpperTriangular.definingHopfIdeal k 2)).semidirectSubgroup k :=
   eq_top_or_exists_conj_eq _ (fun J _ ↦
     (by decide : ∀ J : Finset (Fin 1), J = ∅ ∨ J = Finset.univ) J) hP
 
@@ -75,25 +76,20 @@ variable {σ : W →* Aut (coordinateHopfAlgebra k 3)}
   (hne : σ ≠ 1)
 include hσ hne
 
-/-- For a unitary group in three variables the upper-triangular subgroup is stable. -/
-theorem isStable_upperTriangular : IsStable σ (UpperTriangular.definingHopfIdeal k 3) := by
-  rw [← weightParabolicDefiningHopfIdeal_standardWeight_empty,
-    isStable_standardWeight_iff_map_revPerm_eq _ hσ hne, Finset.map_empty]
-
 /-- For a unitary group in three variables the maximal parabolic subgroups `P_{α₁}` and `P_{α₂}` of
 `GL₃` are not stable. -/
 example (i : Fin 2) :
-    ¬ IsStable σ (weightParabolicDefiningHopfIdeal k (standardWeight {i})) := by
+    ¬ (weightParabolicDefiningHopfIdeal k (standardWeight {i})).IsStable σ := by
   rw [isStable_standardWeight_iff_map_revPerm_eq _ hσ hne]
   decide +revert
 
 /-- For a unitary group in three variables, a parabolic subgroup of the L-group is the whole L-group
 or a conjugate of `B(k) ⋊ W`. -/
-example {P : Subgroup (LGroup σ k)}
+theorem eq_top_or_exists_conj_eq_of_unitary {P : Subgroup (LGroup σ k)}
     (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 3)) P) :
     P = ⊤ ∨ ∃ g : WithConv (coordinateHopfAlgebra k 3 →ₐ[k] k),
       MulAut.conj (inl g : LGroup σ k) • P =
-        (isStable_upperTriangular hσ hne).semidirectSubgroup k :=
+        (isStable_upperTriangular_of_unitary hσ).semidirectSubgroup k :=
   eq_top_or_exists_conj_eq _ (fun J hJ ↦
     (by decide : ∀ J : Finset (Fin 2), J.map Fin.revPerm.toEmbedding = J → J = ∅ ∨ J = Finset.univ)
       J ((isStable_standardWeight_iff_map_revPerm_eq J hσ hne).mp hJ)) hP

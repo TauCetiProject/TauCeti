@@ -33,13 +33,14 @@ normalizing the subgroup scheme `μ_p` are the diagonal matrices.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.conjugate_eq_iff_conj_mapValue_smul_quotientPointsSubgroup_eq`: a rational
+  point conjugates one reduced closed subgroup onto another exactly when it conjugates their points
+  with values in an algebraically closed extension.
 * `TauCeti.HopfIdeal.conjugate_eq_self_iff_mapValue_mem_normalizer`: a rational point fixes the
   ideal of a reduced closed subgroup of finite type exactly when its image normalizes the points
   of the subgroup with values in an algebraically closed extension.
 * `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_normalizer`: over an algebraically closed field, it
   fixes the ideal exactly when it normalizes the rational points.
-* `TauCeti.HopfIdeal.quotientPointsSubgroup_conjugate`: the rational points of a conjugate subgroup
-  are the conjugate of its rational points.
 * `TauCeti.HopfIdeal.conjugate_eq_iff_conj_smul_quotientPointsSubgroup_eq`: over an algebraically
   closed field, a rational point conjugates one reduced closed subgroup onto another exactly when it
   conjugates their rational points.
@@ -62,20 +63,29 @@ namespace TauCeti.HopfIdeal
 
 universe u v w
 
-open Pointwise in
-/-- The rational points of the conjugate `g N g⁻¹` of a closed subgroup `N` are the conjugate by `g`
-of the rational points of `N`. -/
-theorem quotientPointsSubgroup_conjugate {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
-    (I : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
-    CommHopfAlgCat.quotientPointsSubgroup H (I.conjugate g) (CommAlgCat.of R R) =
-      MulAut.conj g • CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R R) := by
-  cases H
-  ext x
-  rw [mem_conj_smul, ← CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff I g]
-  simp [mul_assoc]
-
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} (I : HopfIdeal k H)
   [Algebra.FiniteType k (CommHopfAlgCat.quotient H I)] [IsReduced (CommHopfAlgCat.quotient H I)]
+
+variable {I} in
+open scoped Pointwise in
+/-- **Conjugacy of reduced closed subgroups is detected on geometric points.** Let `N` and `M` be
+reduced closed subgroups of finite type of an affine group `G` over a field `k`, cut out by the Hopf
+ideals `I` and `J`, and let `K` be an algebraically closed extension of `k`. A rational point `g` of
+`G` conjugates the subgroup scheme `N` onto `M` exactly when the image of `g` in `G(K)` conjugates
+the group `N(K)` onto `M(K)`. -/
+theorem conjugate_eq_iff_conj_mapValue_smul_quotientPointsSubgroup_eq {J : HopfIdeal k H}
+    [Algebra.FiniteType k (CommHopfAlgCat.quotient H J)] [IsReduced (CommHopfAlgCat.quotient H J)]
+    (K : Type w) [Field K] [Algebra k K] [IsAlgClosed K] (g : WithConv (H →ₐ[k] k)) :
+    I.conjugate g = J ↔
+      MulAut.conj (AlgHom.mapValue (Algebra.ofId k K) g) •
+          CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K) =
+        CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k K) := by
+  have hpts := CommHopfAlgCat.quotientPointsSubgroup_conjugate (A := CommAlgCat.of k K) (K := H)
+  refine ⟨fun h ↦ by rw [← hpts, h], fun h ↦ le_antisymm ?_ ?_⟩
+  · exact le_of_quotientPointsSubgroup_le (K := K) (by rw [hpts, h])
+  · rw [← inv_inv g, ← conjugate_le_iff_le_conjugate_inv]
+    exact le_of_quotientPointsSubgroup_le (K := K)
+      (by rw [hpts, ← h, map_inv, map_inv, inv_smul_smul])
 
 /-- **Normalizing a reduced closed subgroup is detected on geometric points.** Let `N` be a
 reduced closed subgroup of finite type of an affine group `G` over a field `k`, cut out by the
@@ -87,23 +97,8 @@ theorem conjugate_eq_self_iff_mapValue_mem_normalizer (K : Type w) [Field K] [Al
     I.conjugate g = I ↔
       AlgHom.mapValue (Algebra.ofId k K) g ∈ Subgroup.normalizer
         (CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K) : Set _) := by
-  -- Destruct the bundle so the type-level conjugation API uses the same bundled algebra.
-  cases H
-  -- A point whose image normalizes `N(K)` carries `N(K)` into the points of the conjugate, and
-  -- the points of the reduced subgroup `N` detect the inclusion of ideals.
-  have key (h : WithConv (_ →ₐ[k] k))
-      (hh : AlgHom.mapValue (Algebra.ofId k K) h ∈ Subgroup.normalizer
-        (CommHopfAlgCat.quotientPointsSubgroup _ I (CommAlgCat.of k K) : Set _)) :
-      I.conjugate h ≤ I := by
-    refine le_of_quotientPointsSubgroup_le (K := K) fun x hx ↦ ?_
-    have hmem := (CommHopfAlgCat.pointConjugation_mem_conjugate_iff I h (CommAlgCat.of k K) _).mpr
-      ((Subgroup.mem_normalizer_iff''.mp hh x).mp hx)
-    simpa only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] using hmem
-  refine ⟨fun hg ↦ Subgroup.mem_normalizer_iff.mpr fun x ↦ ?_, fun hg ↦ (key g hg).antisymm ?_⟩
-  · simpa only [hg] using
-      (CommHopfAlgCat.pointConjugation_mem_conjugate_iff I g (CommAlgCat.of k K) x).symm
-  · have hinv := conjugate_mono g (key g⁻¹ (by rw [map_inv]; exact inv_mem hg))
-    rwa [conjugate_conjugate_inv] at hinv
+  rw [conjugate_eq_iff_conj_mapValue_smul_quotientPointsSubgroup_eq K, ← map_conj_eq_conj_smul,
+    Subgroup.mem_normalizer_iff_map_conj_eq]
 
 variable [IsAlgClosed k]
 
@@ -116,7 +111,7 @@ theorem conjugate_eq_self_iff_mem_normalizer (g : WithConv (H →ₐ[k] k)) :
     conjugate_eq_self_iff_mapValue_mem_normalizer I k g
 
 variable {I} in
-open Pointwise in
+open scoped Pointwise in
 /-- Over an algebraically closed field, a rational point `g` conjugates one reduced closed subgroup
 scheme of finite type onto another exactly when it conjugates their groups of rational points. -/
 theorem conjugate_eq_iff_conj_smul_quotientPointsSubgroup_eq {J : HopfIdeal k H}
@@ -125,12 +120,8 @@ theorem conjugate_eq_iff_conj_smul_quotientPointsSubgroup_eq {J : HopfIdeal k H}
     I.conjugate g = J ↔
       MulAut.conj g • CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k k) =
         CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k k) := by
-  refine ⟨fun h ↦ by rw [← quotientPointsSubgroup_conjugate, h], fun h ↦ le_antisymm ?_ ?_⟩
-  · exact le_of_quotientPointsSubgroup_le (K := k)
-      (by rw [quotientPointsSubgroup_conjugate, h])
-  · rw [← inv_inv g, ← conjugate_le_iff_le_conjugate_inv]
-    exact le_of_quotientPointsSubgroup_le (K := k)
-      (by rw [quotientPointsSubgroup_conjugate, ← h, map_inv, inv_smul_smul])
+  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    conjugate_eq_iff_conj_mapValue_smul_quotientPointsSubgroup_eq k g
 
 /-- Over an algebraically closed field, the stabilizer of the Hopf ideal of a reduced closed
 subgroup of finite type, under conjugation by rational points, is the normalizer of its group of
