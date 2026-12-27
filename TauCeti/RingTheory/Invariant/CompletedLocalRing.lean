@@ -26,8 +26,8 @@ algebra, such that `R → A` is injective and its image is the ring of invariant
 the completions of `R` and `A` along their maximal ideals. Then `G` acts on `Â`, and `R̂ → Â` has
 values in the invariants of `Â`. If `R` is Noetherian and `A` is finite over `R`, then completion
 commutes with taking invariants, that is, `R̂` is the ring of invariants of `Â`; and `Â` is
-`A ⊗[R] R̂` (`AdicCompletion.ofTensorProductₐEquivOfIsLocalRing`), equivariantly for the action of
-`G` on `A` (`AdicCompletion.smul_ofTensorProductₐ`).
+`A ⊗[R] R̂` (`AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian`), equivariantly for the action
+of `G` on `A` (`AdicCompletion.smul_ofTensorProductₐ`).
 Injectivity of `R → A` is not needed for `R̂` to map onto the invariants of `Â`.
 
 If `A` is Noetherian and the order of `G` is invertible in `A`, or equivalently in the residue field

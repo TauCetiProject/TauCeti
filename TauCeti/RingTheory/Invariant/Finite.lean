@@ -16,10 +16,15 @@ import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
-# Finiteness over a Noetherian ring of invariants
+# Finiteness and Noetherianity over a ring of invariants
 
-Let a finite group `G` act on a domain `A`, and let `R` be a Noetherian ring with a map to `A` whose
-image contains the invariants of `G`. We show that `A` is a finite `R`-module.
+Let a finite group `G` act on a commutative ring `A`, and let `R` be a commutative ring with a map
+to `A` whose image contains the invariants of `G`. We show that `A` is a finite `R`-module in two
+cases: if `A` is a domain and `R` is Noetherian, and if `A` is Noetherian and has an element of
+trace `1`, for example because the order of `G` is invertible in `A`. In the second case `A` is even
+a Noetherian `R`-module, and if `R → A` is injective, then `R` is Noetherian.
+
+## The case of a domain over a Noetherian ring
 
 Let `L` be the fraction field of `A` and `K` the fixed field of `G` in `L`, so that `L / K` is a
 finite Galois extension. It has a basis `b i` in `A`, and the traces `Tr (a * b i)` of elements
@@ -27,9 +32,10 @@ finite Galois extension. It has a basis `b i` in `A`, and the traces `Tr (a * b 
 the trace form come from `R`. Multiplication by a common denominator of the dual basis therefore
 embeds `A` in a finitely generated `R`-module.
 
-If the order of `G` is invertible in a Noetherian ring `A`, or more generally if some `y : A` has
-`∑ g, g • y = 1`, then `A` need not be a domain, and one need not know that the ring of invariants
-`R` is Noetherian. For an `R`-submodule `N` of `A`, let `L N` be the `A`-submodule of `G → A`
+## The case of a Noetherian ring with an element of trace `1`
+
+Let `y : A` be such that `∑ g, g • y = 1`. Here `A` need not be a domain, and `R` is not assumed to
+be Noetherian. For an `R`-submodule `N` of `A`, let `L N` be the `A`-submodule of `G → A`
 spanned by the functions `g ↦ g⁻¹ • n` with `n ∈ N`. The map `f ↦ ∑ g, g • (y * f g)` recovers `N`
 from `L N`, so an ascending chain of submodules `N` is stationary because the chain of the `L N` is.
 
@@ -40,8 +46,8 @@ from `L N`, so an ascending chain of submodules `N` is stationary because the ch
 * `TauCeti.Algebra.IsInvariant.isNoetherian_of_sum_smul_eq_one` and
   `TauCeti.Algebra.IsInvariant.isNoetherian_of_isUnit_card`: `A` is a Noetherian `R`-module, for a
   Noetherian ring `A` with an element of trace `1`, or in which the order of `G` is invertible.
-* `TauCeti.Algebra.IsInvariant.isNoetherianRing_of_isUnit_card`: in the last case, the ring of
-  invariants is Noetherian.
+* `TauCeti.Algebra.IsInvariant.isNoetherianRing_of_isUnit_card`: if the order of `G` is
+  invertible in `A` and `R → A` is injective, then `R` is Noetherian.
 
 ## References
 
