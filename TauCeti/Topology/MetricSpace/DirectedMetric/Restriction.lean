@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Order.Fin.Tuple
 import TauCeti.Order.Fin.Basic
 
 /-!
 # Restrictions of directed geodesics
 
-Extending a partition by one endpoint transfers optimality to each side of a cut.
-Only the original endpoint value needs to be finite. Infinite summands can mask
-a loss on a subinterval, as in the time cutoff example.
+Under the reverse triangle inequality, a directed geodesic attains equality at every
+interior cut (`IsDirectedGeodesic.add_eq`). If its endpoint value is finite, each cut
+gives two geodesics (`IsDirectedGeodesic.split`), and the path remains geodesic on
+every nondegenerate subinterval (`IsDirectedGeodesic.restrict`).
+
+An infinite summand can mask a loss on a subinterval. See
+`isDirectedGeodesic_timeCutoff_dirichletMetric_sq_and_not_isDirectedGeodesic` in
+`TauCeti.Topology.MetricSpace.DirectedMetric.Cutoff`.
 -/
 
 public section
