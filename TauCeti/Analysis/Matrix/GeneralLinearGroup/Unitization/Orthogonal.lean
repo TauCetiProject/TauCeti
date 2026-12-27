@@ -49,7 +49,8 @@ theorem map_apply_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ 
     ← map_mul]
   congr 1
   apply Units.ext
-  simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    RingHom.mapMatrix_apply, RingHom.coe_coe]
   exact Matrix.map_starMap_eq_mul_of_orthogonal hσ hαβ <| Matrix.ext fun i j ↦ by
     simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
 
