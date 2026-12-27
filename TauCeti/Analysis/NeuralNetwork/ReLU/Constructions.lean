@@ -224,6 +224,17 @@ private theorem transpose_plusMinus_mulVec_relu (y : Fin m → ℝ) :
   rw [max_comm 0, max_comm 0]
   exact max_zero_sub_max_neg_zero_eq_self (y j)
 
+/-- The widths `a, …, a, b` with `L + 1` entries `a` begin with `a`, followed by the widths
+`a, …, a, b` with `L` entries `a`. This peels the first hidden layer off a network whose hidden
+layers all have width `a`. -/
+theorem snoc_const_succ {α : Type*} (a b : α) (L : ℕ) :
+    (Fin.snoc (fun _ : Fin (L + 1) => a) b : Fin (L + 2) → α) =
+      Fin.cons a (Fin.snoc (fun _ : Fin L => a) b) := by
+  rw [Fin.cons_snoc_eq_snoc_cons]
+  congr 1
+  funext i
+  exact Fin.cases rfl (fun _ => rfl) i
+
 /-- An affine map `x ↦ W x + b` from `ℝⁿ` to `ℝᵐ` is realized at every depth `L + 1`, with all
 hidden widths `m + m` (Arora, Basu, Mianjy and Mukherjee, Lemma D.4, for depth `2`). Each hidden
 layer stores `σ(y)` and `σ(-y)` for the current value `y`, from which the next layer recovers
@@ -234,13 +245,7 @@ theorem reluNetRealizes_affine (L : ℕ) (W : Matrix (Fin m) (Fin n) ℝ) (b : F
   induction L generalizing n W b with
   | zero => exact reluNetRealizes_depth_one_iff.2 ⟨rfl, rfl, W, b, fun _ => rfl⟩
   | succ L ih =>
-    have hw : (Fin.snoc (fun _ : Fin (L + 1) => m + m) m : Fin (L + 2) → ℕ) =
-        Fin.cons (m + m) (Fin.snoc (fun _ : Fin L => m + m) m) := by
-      rw [Fin.cons_snoc_eq_snoc_cons]
-      congr 1
-      funext i
-      exact Fin.cases rfl (fun _ => rfl) i
-    rw [hw]
+    rw [snoc_const_succ]
     convert (ih (plusMinus m)ᵀ 0).comp_relu_affine (by omega) (plusMinus m * W)
       (plusMinus m *ᵥ b) using 1
     funext x
