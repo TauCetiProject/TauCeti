@@ -220,8 +220,8 @@ theorem IsGaltonWatson.cond_extinct_poissonMeasure {c : ℝ≥0}
     ← measureReal_def]
 
 /-- **The dual of binary splitting.** For `1 / 2 ≤ a < 1`, binary splitting with probability `a`,
-conditioned to die out, is binary splitting with probability `1 - a`. For `a = 1` the process never
-dies out, and the conditioned measure is `0`. -/
+conditioned to die out, is binary splitting with probability `1 - a`. For `a = 1` the process almost
+surely never dies out, and the conditioned measure is `0`. -/
 theorem IsGaltonWatson.cond_extinct_bernoulliMeasure_two_zero {a : unitInterval}
     (ha : 1 / 2 ≤ (a : ℝ)) (ha1 : a ≠ 1) (h : IsGaltonWatson (bernoulliMeasure 2 0 a) Z μ) :
     IsGaltonWatson (bernoulliMeasure 2 0 (unitInterval.symm a)) Z μ[|{ω | ∃ n, Z n ω = 0}] := by

@@ -45,7 +45,9 @@ infinite exactly when the process survives, so `P(T = ⊤) = 1 - q` for the exti
 * `MeasureTheory.Measure.markovChainLaw_gwKernel_totalProgeny_eq_tsum`: the first-step
   decomposition `P_j(T = k) = ∑ₘ ν^{*j}{m} P_m(T = k - j)` for `j ≤ k`.
 * `MeasureTheory.Measure.IsGaltonWatson.natCast_mul_measure_totalProgeny_eq`: the law of the
-  total progeny of a Galton–Watson process, `k P(T = k) = ν^{*k}{k - 1}` for `k ≥ 1`.
+  total progeny of a Galton–Watson process, `k P(T = k) = ν^{*k}{k - 1}` for `k ≥ 1`. Its form with
+  the factor `k` cancelled is
+  `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_convolutionPower_eq`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure`: Borel's law
   for Poisson offspring.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_totalProgeny_eq_top`: `P(T = ⊤) = 1 - q`.
@@ -274,18 +276,24 @@ theorem IsGaltonWatson.natCast_mul_measure_totalProgeny_eq (h : IsGaltonWatson �
   rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _),
     natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hk, Nat.cast_one, one_mul]
 
+/-- Dwass's formula with the factor `k` cancelled: if `ν^{*k}{k - 1} = k x` for some `k ≥ 1`, then
+the total progeny is `k` with probability `x`. -/
+theorem IsGaltonWatson.measure_totalProgeny_eq_of_convolutionPower_eq (h : IsGaltonWatson ν Z μ)
+    {k : ℕ} (hk : 1 ≤ k) {x : ℝ≥0∞} (hx : ν.convolutionPower k {k - 1} = k * x) :
+    μ {ω | totalProgeny (fun n => Z n ω) = k} = x := by
+  refine (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk))
+    (ENNReal.natCast_ne_top k)).1 ?_
+  rw [h.natCast_mul_measure_totalProgeny_eq hk, hx]
+
 /-- **Borel's law.** For a Galton–Watson process with Poisson offspring of mean `c`, the total
 progeny is `k ≥ 1` with probability `e^{-ck} (ck)^{k-1} / k!`. -/
 theorem IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure {c : ℝ≥0}
     (h : IsGaltonWatson (poissonMeasure c) Z μ) {k : ℕ} (hk : 1 ≤ k) :
     μ {ω | totalProgeny (fun n => Z n ω) = k} =
       ENNReal.ofReal (Real.exp (-(k * c)) * (k * c) ^ (k - 1) / k.factorial) := by
-  have hdwass := h.natCast_mul_measure_totalProgeny_eq hk
-  rw [poissonMeasure_convolutionPower, poissonMeasure_singleton] at hdwass
-  have hk0 : (k : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
-  refine (ENNReal.mul_right_inj hk0 (ENNReal.natCast_ne_top k)).1 ?_
-  rw [hdwass, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg k),
-    ← Nat.mul_factorial_pred (by omega : k ≠ 0)]
+  refine h.measure_totalProgeny_eq_of_convolutionPower_eq hk ?_
+  rw [poissonMeasure_convolutionPower, poissonMeasure_singleton, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg k), ← Nat.mul_factorial_pred (by omega : k ≠ 0)]
   congr 1
   have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
   push_cast

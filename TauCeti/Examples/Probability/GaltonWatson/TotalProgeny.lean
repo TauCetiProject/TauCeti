@@ -14,14 +14,14 @@ import TauCeti.Probability.GaltonWatson.Duality
 /-!
 # Examples: the total progeny and the dual of explicit offspring laws
 
-Worked values of Dwass's formula `k P(T = k) = ν^{*k} {k - 1}` for the total progeny `T` of a
-Galton–Watson process, and of the duality principle.
+Worked values of Dwass's formula `k P(T = k) = ν^{*k} {k - 1}`, `k ≥ 1`, for the total progeny `T`
+of a Galton–Watson process, and of the duality principle.
 
 * The offspring law `¼ δ₀ + ¼ δ₁ + ½ δ₂`: `P(T = k)` is `1/4`, `1/16`, `3/64` and `7/256` for
   `k = 1, 2, 3, 4`. The extinction probability is `1/2`, and conditioned to die out the process has
   offspring law `½ δ₀ + ¼ δ₁ + ¼ δ₂`.
-* Binomial offspring: `k P(T = k)` is a binomial mass.
-* The offspring law `δ₁`: the process never dies out and `T = ⊤`.
+* Binomial offspring: `k P(T = k)` is a binomial mass for `k ≥ 1`.
+* The offspring law `δ₁`: almost surely, the process never dies out and `T = ⊤`.
 * Geometric offspring and binary splitting: the total progeny with geometric offspring in terms of
   binomial coefficients, and the equality of its probabilities at `j + 1` with those of binary
   splitting at `2 j + 1`.
@@ -91,10 +91,8 @@ private theorem offspringLaw_convolutionPower_singleton (n m : ℕ) :
 private theorem measure_totalProgeny_offspringLaw (h : IsGaltonWatson offspringLaw Z μ) {k c : ℕ}
     (hk : 1 ≤ k) (hc : powWeight k (k - 1) = k * c) :
     μ {ω | totalProgeny (fun n ↦ Z n ω) = k} = c * 4⁻¹ ^ k := by
-  have hk0 : (k : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
-  refine (ENNReal.mul_right_inj hk0 (ENNReal.natCast_ne_top k)).1 ?_
-  rw [h.natCast_mul_measure_totalProgeny_eq hk, offspringLaw_convolutionPower_singleton, hc,
-    Nat.cast_mul, mul_assoc]
+  refine h.measure_totalProgeny_eq_of_convolutionPower_eq hk ?_
+  rw [offspringLaw_convolutionPower_singleton, hc, Nat.cast_mul, mul_assoc]
 
 /-- `P(T = 1) = 1/4`: the first individual has no children. -/
 example (h : IsGaltonWatson offspringLaw Z μ) :
@@ -128,19 +126,20 @@ theorem cond_extinct_offspringLaw (h : IsGaltonWatson offspringLaw Z μ) :
 
 /-! ### Other offspring laws -/
 
-/-- With `Bin(m, p)` offspring, `k P(T = k)` is the mass of `k - 1` under `Bin(k m, p)`. -/
+/-- With `Bin(m, p)` offspring and `k ≥ 1`, `k P(T = k)` is the mass of `k - 1` under
+`Bin(k m, p)`. -/
 example {m : ℕ} {p : I} (h : IsGaltonWatson (binomial m p) Z μ) {k : ℕ} (hk : 1 ≤ k) :
     (k : ℝ≥0∞) * μ {ω | totalProgeny (fun n ↦ Z n ω) = k} =
       ENNReal.ofReal ((k * m).choose (k - 1) * (p : ℝ) ^ (k - 1) *
         (1 - p) ^ (k * m - (k - 1))) := by
   rw [h.natCast_mul_measure_totalProgeny_eq hk, binomial_convolutionPower, binomial_singleton]
 
-/-- If every individual has exactly one child, the total progeny is infinite. -/
+/-- If every individual has exactly one child, the total progeny is almost surely infinite. -/
 example (h : IsGaltonWatson (dirac 1) Z μ) :
     μ.real {ω | totalProgeny (fun n ↦ Z n ω) = ⊤} = 1 := by
   rw [h.measureReal_totalProgeny_eq_top, extinctionProb_dirac_one, sub_zero]
 
-/-- With geometric offspring `ν {k} = (1 - r) r ^ k`,
+/-- With geometric offspring `ν {k} = (1 - r) r ^ k`, for `k ≥ 1`,
 `P(T = k) = (1 / k) C(2 k - 2, k - 1) (1 - r) ^ k r ^ (k - 1)`. -/
 example {r : I} (hr : r ≠ 1) (h : IsGaltonWatson (geometricMeasure (σ r)) Z μ) {k : ℕ}
     (hk : 1 ≤ k) :
