@@ -243,6 +243,8 @@ theorem isIso_infNatTrans_zero_app : IsIso ((infNatTrans k S 0).app A) := by
       Category.assoc, map_H0Iso_hom_f, Category.assoc]
     congr 1
     ext v
+    -- Both maps send an invariant vector `v` to `v` as an element of `A`. The left one does so by
+    -- the definition of `quotientToInvariants_lift` as the inclusion of the invariants of `S`.
     exact (A.ρ.coe_quotientToInvariantsInvariantsEquiv_apply S v).symm
   rw [h]
   infer_instance
@@ -256,7 +258,10 @@ theorem quasiIso_cochainsInfNatTrans_app (hS : Function.Bijective fun a : A ↦ 
     rw [quasiIsoAt_iff_isIso_homologyMap, homologyMap_cochainsInfNatTrans_app]
     cases n with
     | zero => exact isIso_infNatTrans_zero_app A
-    | succ n => exact isIso_HInfRes_f_of_bijective_nsmul A hS n
+    | succ n =>
+      -- By definition (`infNatTrans_app` and `HInfRes_f`), both maps are
+      -- `map (QuotientGroup.mk' S) (ofHom (A.ρ.quotientToInvariants_lift S)) (n + 1)`.
+      exact isIso_HInfRes_f_of_bijective_nsmul A hS n
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.

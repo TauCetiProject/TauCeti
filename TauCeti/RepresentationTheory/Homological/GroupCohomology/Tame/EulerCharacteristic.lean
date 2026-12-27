@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Extension
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
+import TauCeti.Algebra.Homology.EulerCharacteristic.Fiber
 import TauCeti.Algebra.Homology.ModuleCat.Extend
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 
@@ -44,6 +43,7 @@ universe u v w w'
 
 open CategoryTheory DerivedCategory ComplexShape Module TauCeti.GraphOfGroups
   TauCeti.groupCohomology
+open scoped TensorProduct
 
 namespace TauCeti.TameCohomology
 
@@ -51,15 +51,6 @@ section Complex
 
 variable {k : Type u} {Γ : Type v} [CommRing k] [Monoid Γ] {q : ℕ} {F τ : Γ}
   (h : F * τ = τ ^ q * F) (A : Rep.{u} k Γ) (K : Type u) [Field K] [Algebra k K]
-
-/-- The dimensions of the terms of the scalar extension of the tame complex. -/
-private theorem finrank_complexBaseChange_extend_tameComplex_X (n : ℕ) :
-    finrank K (((complexBaseChange (algebraMap k K)).obj
-      ((tameComplex h A).extend embeddingUpNat)).X n) =
-        finrank K (TensorProduct k K ((tameComplex h A).X n)) :=
-  ((ModuleCat.extendScalars (algebraMap k K)).mapIso
-    ((tameComplex h A).extendXIso embeddingUpNat rfl) ≪≫
-      ModuleCat.extendScalarsAlgebraMapIso _).toLinearEquiv.finrank_eq
 
 /-- The Euler characteristic of the scalar extension to a field of the tame complex of a finite
 module is zero. -/
@@ -73,29 +64,19 @@ theorem finrank_homology_complexBaseChange_extend_tameComplex [Module.Finite k A
   set T : CochainComplex (ModuleCat.{u} k) ℤ := (tameComplex h A).extend embeddingUpNat
   have : T.IsStrictlyLE 2 :=
     CochainComplex.isStrictlyLE_extend_embeddingUpNat fun _ ↦ isZero_tameComplex_X h A
-  set L := (complexBaseChange (algebraMap k K)).obj T
-  have (i : ℤ) : Module.Finite k (T.X i) := HomologicalComplex.finite_extend_X _ _ i
-  have hfin (i : ℤ) : Module.Finite K (L.X i) := ModuleCat.finite_extendScalars_obj _ (T.X i)
-  have hprod : finrank K (TensorProduct k K (A × A)) =
-      finrank K (TensorProduct k K A) + finrank K (TensorProduct k K A) := by
-    rw [(TensorProduct.prodRight k K K A A).finrank_eq, finrank_prod]
-  have hX₀ : finrank K (L.X 0) = finrank K (TensorProduct k K A) :=
-    finrank_complexBaseChange_extend_tameComplex_X h A K 0
-  have hX₁ : finrank K (L.X 1) =
-      finrank K (TensorProduct k K A) + finrank K (TensorProduct k K A) :=
-    (finrank_complexBaseChange_extend_tameComplex_X h A K 1).trans hprod
-  have hX₂ : finrank K (L.X 2) = finrank K (TensorProduct k K A) :=
-    finrank_complexBaseChange_extend_tameComplex_X h A K 2
-  have hsum := CochainComplex.eulerChar_eq_homologyEulerChar L hfin 0 2
-  rw [HomologicalComplex.eulerChar_eq_sum_finSet_of_finrankSupport_subset L (Finset.Icc 0 2)
-      (HomologicalComplex.finrankSupport_X_subset_Icc L 0 2),
-    HomologicalComplex.homologyEulerChar_eq_sum_finSet_of_finrankSupport_subset _
-      (Finset.Icc 0 2) (HomologicalComplex.finrankSupport_homology_subset_Icc _ 0 2),
-    show Finset.Icc (0 : ℤ) 2 = {0, 1, 2} by ext i; simp; lia] at hsum
-  have key : (0 : ℤ) = finrank K (L.homology 0) - finrank K (L.homology 1) +
-      finrank K (L.homology 2) := by
-    simpa [ComplexShape.χ, hX₀, hX₁, hX₂, Int.negOnePow_even 2 even_two, sub_eq_add_neg,
-      add_assoc] using hsum
+  have hX (n : ℕ) : finrank K (K ⊗[k] T.X n) = finrank K (K ⊗[k] (tameComplex h A).X n) :=
+    (((tameComplex h A).extendXIso embeddingUpNat rfl).toLinearEquiv.baseChange k K _ _).finrank_eq
+  -- The terms of the tame complex in degrees `0`, `1`, `2` are `A`, `A × A`, `A` by definition.
+  have hX₀ : finrank K (K ⊗[k] T.X 0) = finrank K (K ⊗[k] A) := hX 0
+  have hX₂ : finrank K (K ⊗[k] T.X 2) = finrank K (K ⊗[k] A) := hX 2
+  have hX₁ : finrank K (K ⊗[k] T.X 1) = finrank K (K ⊗[k] A) + finrank K (K ⊗[k] A) := by
+    rw [← finrank_prod, ← (TensorProduct.prodRight k K K A A).finrank_eq]
+    exact hX 1
+  have hsum := T.sum_finrank_homology_extendScalars_eq_sum_finrank
+    (fun i ↦ HomologicalComplex.finite_extend_X _ _ i) 0 2 K
+  generalize (complexBaseChange (algebraMap k K)).obj T = L at hsum ⊢
+  rw [show Finset.Icc (0 : ℤ) 2 = {0, 1, 2} by ext i; simp; lia] at hsum
+  simp [hX₀, hX₁, hX₂, Int.negOnePow_even 2 even_two] at hsum
   lia
 
 end Complex
@@ -126,8 +107,12 @@ theorem finrank_homology_baseChange_derivedCochains [Module.Finite k A] [Module.
   let i := (derivedExtendScalars (algebraMap k K)).mapIso
       (tameComplexIsoDerivedCochains e A).symm ≪≫
     derivedExtendScalarsKFlatIso (algebraMap k K) T
-  have hi (n : ℤ) := ((homologyFunctor (ModuleCat.{u} K) n).mapIso i ≪≫
-    (homologyFunctorFactors (ModuleCat.{u} K) n).app _).toLinearEquiv.finrank_eq
+  have hi (n : ℤ) :
+      finrank K ((homologyFunctor (ModuleCat.{u} K) n).obj
+        ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) =
+      finrank K (((complexBaseChange (algebraMap k K)).obj T).homology n) :=
+    ((homologyFunctor (ModuleCat.{u} K) n).mapIso i ≪≫
+      (homologyFunctorFactors (ModuleCat.{u} K) n).app _).toLinearEquiv.finrank_eq
   rw [hi 0, hi 1, hi 2]
   exact finrank_homology_complexBaseChange_extend_tameComplex _ A K
 
@@ -146,11 +131,17 @@ theorem finrank_homology_baseChange_derivedCochains_of_quotient [Module.Finite k
         ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) := by
   have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
   have := Representation.flat_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  have hi (n : ℤ) := ((derivedExtendScalars (algebraMap k K) ⋙
-    homologyFunctor (ModuleCat.{u} K) n).mapIso
-      ((derivedInflationIso hP).app A)).toLinearEquiv.finrank_eq
-  exact (hi 1) ▸ (hi 0) ▸ (hi 2) ▸
-    finrank_homology_baseChange_derivedCochains (A.quotientToInvariants P) K e
+  -- Inflation identifies the dimensions for `A` with those for the representation `A^P` of `W ⧸ P`.
+  have hi (n : ℤ) :
+      finrank K ((homologyFunctor (ModuleCat.{u} K) n).obj
+        ((derivedExtendScalars (algebraMap k K)).obj
+          ((derivedCochainsFunctor k (W ⧸ P)).obj (A.quotientToInvariants P)))) =
+      finrank K ((homologyFunctor (ModuleCat.{u} K) n).obj
+        ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) :=
+    ((homologyFunctor (ModuleCat.{u} K) n).mapIso ((derivedExtendScalars (algebraMap k K)).mapIso
+      ((derivedInflationIso hP).app A))).toLinearEquiv.finrank_eq
+  rw [← hi 0, ← hi 1, ← hi 2]
+  exact finrank_homology_baseChange_derivedCochains (A.quotientToInvariants P) K e
 
 end Group
 

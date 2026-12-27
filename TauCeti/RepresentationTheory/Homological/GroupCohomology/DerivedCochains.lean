@@ -128,6 +128,8 @@ theorem homologyMap_derivedInflation_app (n : ℕ) (A : Rep.{u} k G) :
   have h₂ := HomologicalComplex.extendHomologyIso_hom_naturality ((cochainsInfNatTrans k S).app A)
     embeddingUpNat (rfl : embeddingUpNat.f n = n)
   rw [homologyMap_cochainsInfNatTrans_app] at h₂
+  -- The goal is the composite square, since `Q ⋙ homologyFunctor` applies `homologyFunctor` to the
+  -- value of `Q` by definition.
   exact ((CommSq.mk h₁).vert_comp (CommSq.mk h₂)).w
 
 end Inflation

@@ -142,6 +142,16 @@ theorem finrank_H0_add_finrank_H2_quotient {k : Type u} [Field k] (hp : (p : k) 
 
 section Duality
 
+/-- The character of `W_K⁰ / P` induced by a character of `Δ` is the same through the projection to
+`Δ` and through the quotient by its kernel. -/
+private theorem comp_quotientKerEquivOfSurjective_comp_mk' {M : Type*} [MulOneClass M]
+    (χ : Δ →* M) :
+    (χ.comp (QuotientGroup.quotientKerEquivOfSurjective _
+      (quotientToTame_surjective P hΔ)).toMonoidHom).comp (QuotientGroup.mk' _) =
+      χ.comp (quotientToTame P) :=
+  MonoidHom.ext fun _ ↦
+    congrArg χ (TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ _)
+
 variable {k : Type u} [CommRing k] (hp : IsUnit (p : k)) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
   {χ : Δ →* kˣ} (hF : (χ (e (TameGroup.arithFrob q)) : k) = q) (hτ : χ (e (TameGroup.τ q)) = 1)
   (A : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ)))
@@ -154,6 +164,9 @@ def derivedDualityIsoQuotient [Module.Finite k A] [Module.Projective k A] :
     (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k _).obj A)) ≅
       ((derivedCochainsFunctor k _).obj
         (Rep.twistedDual (χ.comp (quotientToTame P)) A))⟦(2 : ℤ)⟧ :=
+  -- The character in the type of the right side is the left side of
+  -- `comp_quotientKerEquivOfSurjective_comp_mk'`. It is `χ.comp (quotientToTame P)` by definition,
+  -- so no transport along this equality is needed.
   derivedDualityIsoOfQuotient (presentedGroupEquivQuotientKer P hΔ e)
     (isUnit_natCard_ker_quotientToTame hP p hp) A
     (χ := χ.comp (QuotientGroup.quotientKerEquivOfSurjective _
@@ -170,7 +183,8 @@ theorem derivedDualityIsoQuotient_hom [Module.Finite k A] [Module.Projective k A
         (χ := χ.comp (QuotientGroup.quotientKerEquivOfSurjective _
           (quotientToTame_surjective P hΔ)).toMonoidHom)
         (by simpa using hF) (by simpa using hτ)).hom :=
-  -- This is the definition of `derivedDualityIsoQuotient`.
+  -- This is the definition of `derivedDualityIsoQuotient`. The two sides have the same type because
+  -- `comp_quotientKerEquivOfSurjective_comp_mk'` holds by definition.
   (rfl)
 
 variable {A} {B : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ))} (φ : A ⟶ B)
@@ -184,6 +198,8 @@ theorem derivedDualityIsoQuotient_hom_naturality [Module.Finite k A] [Module.Pro
       (derivedDualityIsoQuotient hΔ e hP p hp hF hτ B).hom ≫
         ((derivedCochainsFunctor k _).map
           (Rep.twistedDualMap (χ.comp (quotientToTame P)) φ))⟦(2 : ℤ)⟧' :=
+  -- As in `derivedDualityIsoQuotient`, the characters on the two sides are equal by definition, by
+  -- `comp_quotientKerEquivOfSurjective_comp_mk'`.
   derivedDualityIsoOfQuotient_hom_naturality ..
 
 end Duality

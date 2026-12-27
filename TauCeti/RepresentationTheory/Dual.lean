@@ -78,8 +78,9 @@ the tensor product of the duals is the dual of the tensor product, through
   **for finitely generated `X` over a principal ideal domain the coinvariants of `X` modulo torsion
   are the dual of the invariants of `Y`**. This isomorphism is
   `Representation.coinvariantsQuotTorsionEquiv`.
-* `Representation.dualInvariantsEquivOfIsUnit`: if `|G|` is invertible in the commutative ring `k`,
-  **the invariants of the dual are the dual of the invariants**.
+* `Representation.dualRestrict_comp_subtype_bijective_of_isUnit_natCard`,
+  `Representation.dualInvariantsEquivOfIsUnit`: if `|G|` is invertible in the commutative ring `k`,
+  **the invariants of the dual are the dual of the invariants**, by restriction of functionals.
 * `TauCeti.Representation.finrank_invariants_dual`: if `|G|` is invertible in the field `k`, **the
   invariants of the dual and those of the representation have the same `finrank`**, hence the same
   dimension if the latter are finite-dimensional.
@@ -336,19 +337,26 @@ section InvertibleOrder
 
 variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 
-private theorem bijective_dualRestrict_invariants (hG : IsUnit (Nat.card G : k))
-    (ρ : Representation k G V) :
-    Function.Bijective (ρ.invariants.dualRestrict.domRestrict ρ.dual.invariants) := by
+/-- **Invariant functionals are the functionals on the invariants** when `|G|` is invertible in `k`:
+restricting an invariant functional to `ρ.invariants` is a bijection onto the `k`-dual of
+`ρ.invariants`. An invariant functional factors through the averaging projection onto
+`ρ.invariants` (`apply_averageMap_of_mem_invariants_dual`), and every functional on `ρ.invariants`
+extends through that projection to an invariant one. For a group that acts through finitely many
+operators, see `Representation.dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range`. -/
+theorem _root_.Representation.dualRestrict_comp_subtype_bijective_of_isUnit_natCard
+    (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) :
+    Function.Bijective (ρ.invariants.dualRestrict ∘ₗ ρ.dual.invariants.subtype) := by
   cases finite_or_infinite G
   · let _ := Fintype.ofFinite G
     let _ : Invertible (Fintype.card G : k) := (Nat.card_eq_fintype_card (α := G) ▸ hG).invertible
     let e := ρ.dualInvariantsEquivOfProjection ρ.isProj_averageMap
       (fun g ↦ LinearMap.congr_fun (ρ.averageMap_comp_ρ g))
       fun _ hψ ↦ apply_averageMap_of_mem_invariants_dual hψ
-    have he : ρ.invariants.dualRestrict.domRestrict ρ.dual.invariants = e.toLinearMap := by
+    have he : ρ.invariants.dualRestrict ∘ₗ ρ.dual.invariants.subtype = e.toLinearMap := by
       ext
-      simp [e]
-    exact he ▸ e.bijective
+      simp [e, Submodule.dualRestrict_apply]
+    rw [he]
+    exact e.bijective
   · -- The order of an infinite group is `0`, which is invertible only in the zero ring.
     have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using hG)
     have := Module.subsingleton k ρ.dual.invariants
@@ -357,12 +365,10 @@ private theorem bijective_dualRestrict_invariants (hG : IsUnit (Nat.card G : k))
 
 /-- **The invariants of the dual are the dual of the invariants** when `|G|` is invertible in `k`.
 Restricting functionals to the invariants identifies the invariant functionals with the `k`-dual of
-`ρ.invariants`: an invariant functional factors through the averaging projection onto
-`ρ.invariants` (`apply_averageMap_of_mem_invariants_dual`), and every functional on `ρ.invariants`
-extends through that projection to an invariant one. -/
+`ρ.invariants`, by `Representation.dualRestrict_comp_subtype_bijective_of_isUnit_natCard`. -/
 noncomputable def _root_.Representation.dualInvariantsEquivOfIsUnit (hG : IsUnit (Nat.card G : k))
     (ρ : Representation k G V) : ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants :=
-  LinearEquiv.ofBijective _ (bijective_dualRestrict_invariants hG ρ)
+  LinearEquiv.ofBijective _ (ρ.dualRestrict_comp_subtype_bijective_of_isUnit_natCard hG)
 
 /-- The equivalence `Representation.dualInvariantsEquivOfIsUnit` restricts an invariant functional
 to the invariants. -/

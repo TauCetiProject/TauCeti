@@ -146,6 +146,9 @@ noncomputable def quotientToInvariantsTwistedDualIso (V : Rep.{w} R G) :
     (Representation.dualInvariantsEquivOfIsUnit hS (V.ρ.comp S.subtype))) fun g ↦ by
       induction g using QuotientGroup.induction_on with | H g => ?_
       ext ψ v
+      -- The steps are terms, since the carriers of `quotientToInvariants` and `twistedDual` are the
+      -- invariants and the linear dual only by unfolding. So `rw` does not find
+      -- `dualInvariantsEquivOfIsUnit_apply`, and `simp` does not close the goal.
       refine (Representation.dualInvariantsEquivOfIsUnit_apply hS (V.ρ.comp S.subtype) _ v).trans ?_
       have h := Representation.dualInvariantsEquivOfIsUnit_apply hS (V.ρ.comp S.subtype)
         (LinearEquiv.ofEq _ _ (invariants_twistedDual_comp_subtype S χ V) ψ)
@@ -163,8 +166,8 @@ noncomputable def quotientToInvariantsTwistedDualIso (V : Rep.{w} R G) :
 theorem quotientToInvariantsTwistedDualIso_hom_apply (V : Rep.{w} R G)
     (ψ : (twistedDual (χ.comp (QuotientGroup.mk' S)) V).quotientToInvariants S)
     (v : V.quotientToInvariants S) :
-    (quotientToInvariantsTwistedDualIso S hS χ V).hom.hom ψ v = ψ.val v.val :=
-  Representation.dualInvariantsEquivOfIsUnit_apply hS _ _ _
+    (quotientToInvariantsTwistedDualIso S hS χ V).hom.hom ψ v = ψ.val v.val := by
+  simp [quotientToInvariantsTwistedDualIso]
 
 /-- The inverse extends a linear form on `V^S` to an invariant linear form on `V`. -/
 @[simp]
@@ -181,6 +184,11 @@ theorem quotientToInvariantsTwistedDualIso_hom_naturality {V W : Rep.{w} R G} (f
       (quotientToInvariantsTwistedDualIso S hS χ W).hom ≫
         twistedDualMap χ ((quotientToInvariantsFunctor R S).map f) := by
   ext ψ v
+  -- Both sides are `ψ (f v)`. By definition, a composite of morphisms of `Rep` is applied one
+  -- factor after the other, and `(quotientToInvariantsFunctor R S).map f` is the restriction of `f`
+  -- to the invariants. The steps are terms, since the type of `ψ` is a submodule of
+  -- `Module.Dual R W` only by unfolding `quotientToInvariants` and `twistedDual`; this blocks `rw`
+  -- and `simp`.
   refine (quotientToInvariantsTwistedDualIso_hom_apply S hS χ V _ v).trans ?_
   have h := quotientToInvariantsTwistedDualIso_hom_apply S hS χ W ψ
     (((quotientToInvariantsFunctor R S).map f).hom v)
