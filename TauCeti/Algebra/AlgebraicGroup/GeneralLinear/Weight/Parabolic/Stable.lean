@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Duality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Stable
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Standard parabolic subgroups of `GLₙ₊₁` stable under a unitary action

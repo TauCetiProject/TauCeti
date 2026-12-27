@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Stable
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel

@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.StableSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.Group.Subgroup.Pointwise

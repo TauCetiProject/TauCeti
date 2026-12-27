@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
-public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 
@@ -79,6 +78,7 @@ theorem sup (hI : I.IsStable σ) (hJ : J.IsStable σ) : (I ⊔ J).IsStable σ :=
 
 /-- The automorphisms by which `W` acts preserve membership in the Hopf ideal of a stable closed
 subgroup in both directions. -/
+@[simp]
 theorem apply_mem_iff (hI : I.IsStable σ) (w : W) (x : H) :
     (σ w).asIso.hom.hom x ∈ I ↔ x ∈ I := by
   refine ⟨fun hx ↦ ?_, hI w x⟩
