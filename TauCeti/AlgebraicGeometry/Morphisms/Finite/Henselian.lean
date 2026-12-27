@@ -69,12 +69,9 @@ theorem QuasiFiniteAt.exists_isOpenImmersion_isFinite_of_henselianLocalRing {f :
     Spec.map (CommRingCat.ofHom (algebraMap B (Localization.Away e))) ≫ j, inferInstance, ?_, ?_⟩
   · rw [Category.assoc, ← hφ, ← Spec.map_comp, IsFinite.SpecMap_iff]
     exact RingHom.finite_algebraMap.mpr hfin
-  · obtain ⟨z, hz⟩ :
-        ∃ z, Spec.map (CommRingCat.ofHom (algebraMap B (Localization.Away e))) z = y := by
-      simp only [Spec.map_apply, CommRingCat.hom_ofHom]
-      exact (PrimeSpectrum.localization_away_comap_range (Localization.Away e) e).ge
-        ((PrimeSpectrum.mem_basicOpen e y).mpr hey)
-    exact ⟨z, by rw [Scheme.Hom.comp_apply, hz]⟩
+  · rw [← Scheme.Hom.coe_opensRange, Scheme.Hom.opensRange_comp,
+      Scheme.Hom.opensRange_localizationAway]
+    exact ⟨y, hey, rfl⟩
 
 /-- **The finite part over a Henselian local base.** Let `A` be a Henselian local ring and
 `f : X ⟶ Spec A` separated and locally of finite type, with finite closed fibre. Then there is an

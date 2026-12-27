@@ -74,9 +74,7 @@ theorem exists_isIdempotentElem_notMem_finite_away {A : Type u} {B : Type v} [Co
     have : Module.Finite R (Localization.Away (ψ e)) :=
       .of_surjective (Localization.awayMapₐ ψ e).toLinearMap
         (IsLocalization.Away.mapₐ_surjective_of_surjective e fun b ↦ ⟨1 ⊗ₜ b, hψ b⟩)
-    have : IsScalarTower R A (Localization.Away (ψ e)) := .of_algebraMap_eq fun r ↦ by
-      rw [IsScalarTower.algebraMap_apply R B, IsScalarTower.algebraMap_apply R A B,
-        ← IsScalarTower.algebraMap_apply A B]
+    have : IsScalarTower R A (Localization.Away (ψ e)) := .to₁₂₄ R A B _
     exact .of_restrictScalars_finite R A _
 
 end Ideal
