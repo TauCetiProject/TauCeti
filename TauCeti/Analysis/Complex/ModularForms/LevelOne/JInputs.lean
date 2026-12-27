@@ -192,6 +192,24 @@ theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 :=
 theorem E₄_I_ne_zero : E₄ I ≠ 0 :=
   E₄_ne_zero_of_E₆_eq_zero E₆_I
 
+/-- The complex-coordinate derivative of `E₄` is nonzero at every upper-half-plane zero. -/
+theorem deriv_E₄_comp_ofComplex_ne_zero_of_eq_zero {z : ℍ} (hz : E₄ z = 0) :
+    deriv (E₄ ∘ ofComplex) (z : ℂ) ≠ 0 := by
+  intro h
+  apply E₆_ne_zero_of_E₄_eq_zero hz
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
+/-- The complex-coordinate derivative of `E₆` is nonzero at every upper-half-plane zero. -/
+theorem deriv_E₆_comp_ofComplex_ne_zero_of_eq_zero {z : ℍ} (hz : E₆ z = 0) :
+    deriv (E₆ ∘ ofComplex) (z : ℂ) ≠ 0 := by
+  intro h
+  apply E₄_ne_zero_of_E₆_eq_zero hz
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₆ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
 /-- The value `j ρ = 0`. -/
 @[simp]
 theorem j_ρ : j ρ = 0 := by
@@ -202,28 +220,34 @@ theorem j_ρ : j ρ = 0 := by
 theorem j_I : j I = 1728 := by
   simp
 
+/-- Every zero of `E₄` in the upper half-plane is simple in the complex coordinate. -/
+theorem analyticOrderAt_E₄_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₄ z = 0) :
+    analyticOrderAt (E₄ ∘ ofComplex) (z : ℂ) = 1 := by
+  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) z.im_pos)
+    |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
+      (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
+      (deriv_E₄_comp_ofComplex_ne_zero_of_eq_zero hz)
+
 /-- `E₄` has a simple zero at `ρ`. -/
 @[simp]
 theorem analyticOrderAt_E₄_comp_ofComplex_ρ :
-    analyticOrderAt (E₄ ∘ ofComplex) (ρ : ℂ) = 1 := by
-  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) ρ.im_pos)
+    analyticOrderAt (E₄ ∘ ofComplex) (ρ : ℂ) = 1 :=
+  analyticOrderAt_E₄_comp_ofComplex_of_eq_zero E₄_ρ
+
+/-- Every zero of `E₆` in the upper half-plane is simple in the complex coordinate. -/
+theorem analyticOrderAt_E₆_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₆ z = 0) :
+    analyticOrderAt (E₆ ∘ ofComplex) (z : ℂ) = 1 := by
+  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₆) z.im_pos)
     |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-      (by simp [ofComplex_apply]) fun h ↦ E₆_ρ_ne_zero ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ ρ
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa using hD
+      (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
+      (deriv_E₆_comp_ofComplex_ne_zero_of_eq_zero hz)
 
 /-- `E₆` has a simple zero at `i`. -/
 @[simp]
 theorem analyticOrderAt_E₆_comp_ofComplex_I :
     analyticOrderAt (E₆ ∘ ofComplex) Complex.I = 1 := by
   rw [← coe_I]
-  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₆) I.im_pos)
-    |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-      (by rw [Function.comp_apply, ofComplex_apply]; exact E₆_I) fun h ↦ E₄_I_ne_zero ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₆ I
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa using hD
+  exact analyticOrderAt_E₆_comp_ofComplex_of_eq_zero E₆_I
 
 /-- The order of `fⁿ / Δ` is `n` times the order of `f`, as `Δ` has no zeros. -/
 private lemma analyticOrderAt_pow_div_discriminant {f : ℍ → ℂ} (hf : MDiff f) (n : ℕ)
