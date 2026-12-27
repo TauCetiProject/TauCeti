@@ -25,8 +25,8 @@ inequalities that express the smoothness of the Schatten seminorm `‖·‖_p` o
   (`TauCeti.UnitarilyInvariantSeminorm.schatten_add_rpow_add_schatten_sub_rpow_le`). It holds for
   all exponents `0 < p ≤ 2` as an inequality between sums of powers of singular values
   (`LinearMap.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le`).
-* For `2 ≤ p < ∞`, there are additive functionals `Λ A`, the derivatives of `‖·‖_p ^ p / p`, with
-  `Λ A A = ‖A‖_p ^ p` and
+* For `2 ≤ p < ∞`, there are additive functionals `Λ A` with `Λ A A = ‖A‖_p ^ p` and the
+  one-sided directional estimate
   `Λ A (A - B) - Λ B (A - B) ≤ (p - 1) ‖A - B‖_p ^ 2 (‖A‖_p ^ (p - 2) + ‖B‖_p ^ (p - 2))`
   (`TauCeti.UnitarilyInvariantSeminorm.exists_schatten_dualityMap`).
 
@@ -99,10 +99,9 @@ theorem LinearMap.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le
         rw [← Finset.mul_sum]
         gcongr
 
-/-! ### The duality map for exponents at least two -/
+/-! ### A directional estimate for exponents at least two -/
 
-/-- The scalar duality map `t ↦ |t| ^ (p - 2) t` satisfies a Lipschitz bound relative to the
-weights `|t| ^ (p - 2)`. -/
+/-- A weighted upper bound on `(h(s) - h(t)) (s - t)` for `h(t) = |t| ^ (p - 2) t`. -/
 private theorem abs_rpow_mul_sub_mul_sub_le {p : ℝ} (hp : 2 ≤ p) (s t : ℝ) :
     (|s| ^ (p - 2) * s - |t| ^ (p - 2) * t) * (s - t) ≤
       (p - 1) * ((s - t) ^ 2 * (|s| ^ (p - 2) + |t| ^ (p - 2))) := by
@@ -179,8 +178,8 @@ private theorem sum_schurWeight_mul_sq_sub (hT : T.IsSymmetric) (hS : S.IsSymmet
   rw [h, norm_mul, mul_pow, RCLike.norm_ofReal, sq_abs, OrthonormalBasis.schurWeight_apply,
     mul_comm]
 
-/-- The Lipschitz bound for the duality maps of symmetric operators, before Hölder's
-inequality. -/
+/-- An upper bound on the difference of the functionals of symmetric operators `T` and `S`
+evaluated at `T - S`, before applying Hölder's inequality. -/
 private theorem dualityMap_sub_dualityMap_le (hT : T.IsSymmetric) (hS : S.IsSymmetric)
     (hn : finrank 𝕜 E = n) (hp : 2 ≤ p) :
     dualityMap hT hn p (T - S) - dualityMap hS hn p (T - S) ≤ (p - 1) *
@@ -276,7 +275,7 @@ private theorem sum_abs_rpow_mul_sq_norm_apply_le (hp : 2 ≤ p) (hp' : p ≠ �
   calc (∑ i, ‖D (e i)‖ ^ r) ^ (2 / r) ≤ (schatten 𝕜 E F p D ^ r) ^ (2 / r) := by gcongr
     _ = _ := by rw [← Real.rpow_mul hD0, mul_div_cancel₀ _ (by linarith), Real.rpow_ofNat]
 
-/-- **The duality map of the Schatten seminorm is Lipschitz on bounded sets, for `2 ≤ p < ∞`.**
+/-- **A one-sided directional estimate for the Schatten seminorm when `2 ≤ p < ∞`.**
 There are additive functionals `Λ A` on `E →ₗ[𝕜] F` with `Λ A A = ‖A‖_p ^ p` and
 `Λ A (A - B) - Λ B (A - B) ≤ (p - 1) ‖A - B‖_p ^ 2 (‖A‖_p ^ (p - 2) + ‖B‖_p ^ (p - 2))`. -/
 theorem exists_schatten_dualityMap (hp : 2 ≤ p) (hp' : p ≠ ∞) :

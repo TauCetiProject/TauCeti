@@ -18,8 +18,8 @@ any finite length. We record two such criteria for the Rademacher moments
   and `y`, then `K_p(y) ^ p ≤ C ∑ᵢ ‖yᵢ‖ ^ p`
   (`TauCeti.rademacherMoment_rpow_le_mul_sum_of_forall_two_point`): averaging over the sign `εᵢ`
   alone adds one term `C ‖yᵢ‖ ^ p` at a time.
-* **Lipschitz duality map.** For `2 ≤ q`, let `Λ x` be additive functionals with
-  `‖x‖ ^ q ≤ Λ x x`, such as the derivative of `‖·‖ ^ q / q` at `x`, and suppose that
+* **One-sided directional estimate.** Let `2 ≤ q` and `0 ≤ K`. Suppose the additive functionals
+  `Λ x` satisfy `‖x‖ ^ q ≤ Λ x x` and
   `Λ x (x - y) - Λ y (x - y) ≤ K ‖x - y‖ ^ 2 (‖x‖ ^ (q - 2) + ‖y‖ ^ (q - 2))`.
   Then `K_q(y) ^ 2 ≤ 2 K ∑ᵢ ‖yᵢ‖ ^ 2` (`TauCeti.sq_rademacherMoment_le_of_dualityMap`).
 
@@ -96,8 +96,8 @@ private theorem expect_norm_rpow_sub_two_le {q : ℝ} (hq : 2 ≤ q) (y : ι →
   exact Real.rpow_le_rpow (rademacherMoment_nonneg _ _)
     (rademacherMoment_mono_exponent (by linarith) (by linarith) y) (by linarith)
 
-/-- **Rademacher sums and a Lipschitz duality map.** Let `2 ≤ q` and let `Λ x`, for `x : E`, be
-additive functionals with `‖x‖ ^ q ≤ Λ x x` and
+/-- **Rademacher sums under a one-sided directional estimate.** Let `2 ≤ q` and `0 ≤ K`.
+Suppose the additive functionals `Λ x` satisfy `‖x‖ ^ q ≤ Λ x x` and
 `Λ x (x - y) - Λ y (x - y) ≤ K ‖x - y‖ ^ 2 (‖x‖ ^ (q - 2) + ‖y‖ ^ (q - 2))`. Then the Rademacher
 `q`-th moment of every finite family satisfies `K_q(y) ^ 2 ≤ 2 K ∑ᵢ ‖yᵢ‖ ^ 2`. -/
 theorem sq_rademacherMoment_le_of_dualityMap {q K : ℝ} (hq : 2 ≤ q) (hK : 0 ≤ K)

@@ -45,9 +45,11 @@ The type bounds are inequalities for finitely many operators, so it suffices to 
 operators between Euclidean spaces
 (`TauCeti.TypeCotype.tau_schattenClass_le_of_forall_euclideanSpace`), and by randomization it
 suffices to consider random signs. For `p ≤ 2` the bound then follows from Clarkson's inequality
-and induction on the number of operators; for `2 ≤ p` from the Lipschitz bound for the duality map
-of the Schatten norm. The cotype bounds follow by duality, since the trace pairing embeds `S_p`
-isometrically into the dual of `S_q` for the conjugate exponent `q`
+and induction on the number of operators. For `2 ≤ p < ∞`, reversing one sign gives two sums `A` and
+`B`. We use the upper bound on `Λ A (A - B) - Λ B (A - B)` for the additive functionals from
+`TauCeti.UnitarilyInvariantSeminorm.exists_schatten_dualityMap`. The cotype bounds follow by
+duality, since the trace pairing embeds `S_p` isometrically into the dual of `S_q` for the
+conjugate exponent `q`
 (`TauCeti.TypeCotype.cot_schattenClass_le_tau_schattenClass`).
 
 ## References
