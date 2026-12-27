@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Braided.Prod.Basic
+public import TauCeti.CategoryTheory.Monoidal.Prod
 public import TauCeti.CategoryTheory.Triangulated.Prod
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
 

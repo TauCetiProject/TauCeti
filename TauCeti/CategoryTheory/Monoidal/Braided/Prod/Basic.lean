@@ -65,24 +65,12 @@ instance prodSymmetric [SymmetricCategory C₁] [SymmetricCategory C₂] :
 
 end TauCeti
 
-/-! ### Product projections and sections -/
+/-! ### The section `X ↦ (X, 𝟙_ C₂)` -/
 
 namespace CategoryTheory.Prod
 
 variable (C₁ : Type u₁) [Category.{v₁} C₁] [MonoidalCategory C₁]
 variable (C₂ : Type u₂) [Category.{v₂} C₂] [MonoidalCategory C₂]
-
-/-- The first projection preserves the unit and tensor product by definition. -/
-instance fstMonoidal : (Prod.fst C₁ C₂).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso _ _ := Iso.refl _ }
-
-/-- The second projection preserves the unit and tensor product by definition. -/
-instance sndMonoidal : (Prod.snd C₁ C₂).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso _ _ := Iso.refl _ }
 
 /-- The section `C₁ ⥤ C₁ × C₂`, `X ↦ (X, 𝟙_ C₂)`, is a monoidal functor. Its unit morphism is the
 identity, and its tensorator `(X, 𝟙_ C₂) ⊗ (Y, 𝟙_ C₂) ⟶ (X ⊗ Y, 𝟙_ C₂)` is the identity in the
