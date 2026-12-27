@@ -173,18 +173,18 @@ theorem Function.Exact.snakeδ_injective (hf : Exact f₁ f₂) (hg : Exact g₁
     (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (hi₂ : Injective i₂) :
     Injective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := by
   have : Subsingleton (ker i₂) := Submodule.subsingleton_iff_eq_bot.2 (ker_eq_bot.2 hi₂)
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := (hf.restrict_ker_snakeδ hg hf₂ hg₁ h₁ h₂ x).1 hx
-  rw [Subsingleton.elim y 0, map_zero]
+  exact (injective_iff_eq_zero_of_exact (hf.restrict_ker_snakeδ hg hf₂ hg₁ h₁ h₂)).2
+    (Subsingleton.elim _ _)
 
 /-- The connecting map of the snake lemma is surjective when the middle vertical map is
 surjective. -/
 theorem Function.Exact.snakeδ_surjective (hf : Exact f₁ f₂) (hg : Exact g₁ g₂)
     (hf₂ : Surjective f₂) (hg₁ : Injective g₁)
     (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (hi₂ : Surjective i₂) :
-    Surjective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := fun y ↦ by
+    Surjective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := by
   have : Subsingleton (N₂ ⧸ range i₂) := Submodule.Quotient.subsingleton_iff.2 (range_eq_top.2 hi₂)
-  exact (hf.snakeδ_mapQ_range hg hf₂ hg₁ h₁ h₂ y).1 (Subsingleton.elim _ _)
+  exact (surjective_iff_eq_zero_of_exact (hf.snakeδ_mapQ_range hg hf₂ hg₁ h₁ h₂)).2
+    (Subsingleton.elim _ _)
 
 /-- **The connecting map of a direct sum vanishes.** For the split rows
 `0 → M₁ → M₁ × M₃ → M₃ → 0` and `0 → N₁ → N₁ × N₃ → N₃ → 0` and the vertical maps `j₁`,

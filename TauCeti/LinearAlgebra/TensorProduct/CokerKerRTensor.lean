@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.Module.SnakeLemma
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # The cokernel of an isogeny as the kernel of its tensor product
@@ -102,21 +103,15 @@ variable {i : R →ₗ[R] B} (hφ : Bijective (φ.rTensor B)) (hi : Injective i)
 a flat module such that `φ ⊗ B` is bijective. Then the cokernel of `φ` is isomorphic to the kernel
 of `φ ⊗ D`. -/
 noncomputable def cokerEquivKerRTensor : (Y ⧸ range φ) ≃ₗ[R] ker (φ.rTensor D) :=
-  (Submodule.Quotient.equiv (range φ) (range (φ.rTensor R)) (TensorProduct.rid R Y).symm <| by
-    have h : (TensorProduct.rid R Y).symm.toLinearMap ∘ₗ φ =
-        φ.rTensor R ∘ₗ (TensorProduct.rid R X).symm.toLinearMap := by
-      ext x
-      simp
-    rw [← range_comp, h, range_comp_of_range_eq_top _ (LinearEquiv.range _)]).trans
-    (φ.cokerRTensorEquivKerRTensor hφ hi hiq hq)
+  (cokerEquivOfComp (TensorProduct.rid R X).symm (TensorProduct.rid R Y).symm
+    (by ext x; simp)).trans (φ.cokerRTensorEquivKerRTensor hφ hi hiq hq)
 
 /-- The isomorphism `cokerEquivKerRTensor` sends the class of `y` to the image of `z : X ⊗ B`, where
 `φ ⊗ B` sends `z` to `y ⊗ i 1`. -/
 theorem cokerEquivKerRTensor_apply_mk {y : Y} {z : X ⊗[R] B} (hz : φ.rTensor B z = y ⊗ₜ i 1) :
     (φ.cokerEquivKerRTensor hφ hi hiq hq (Submodule.Quotient.mk y) : X ⊗[R] D) =
       q.lTensor X z := by
-  simp only [cokerEquivKerRTensor, LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, rid_symm_apply]
+  rw [cokerEquivKerRTensor, LinearEquiv.trans_apply, cokerEquivOfComp_mk, rid_symm_apply]
   exact φ.cokerRTensorEquivKerRTensor_apply_mk hφ hi hiq hq (hz.trans (lTensor_tmul ..).symm)
 
 /-- The inverse of `cokerEquivKerRTensor` sends the image of `z : X ⊗ B` to the class of `y`, where
@@ -134,16 +129,28 @@ section AddCircle
 variable {X Y 𝕜 : Type*} [AddCommGroup X] [AddCommGroup Y] [Module.Flat ℤ Y] [AddCommGroup 𝕜]
   (φ : X →ₗ[ℤ] Y) {p : 𝕜} (hp : ¬IsOfFinAddOrder p) (hφ : Bijective (φ.rTensor 𝕜))
 
+/-- The map `n ↦ n • p` is injective if `p` has infinite order. -/
+private theorem injective_toSpanSingleton_int {p : 𝕜} (hp : ¬IsOfFinAddOrder p) :
+    Injective (toSpanSingleton ℤ 𝕜 p) := fun a b h ↦ by
+  rw [toSpanSingleton_apply, toSpanSingleton_apply] at h
+  exact injective_zsmul_iff_not_isOfFinAddOrder.2 hp h
+
+/-- The sequence `ℤ → 𝕜 → AddCircle p` with first map `n ↦ n • p` is exact. -/
+private theorem exact_toSpanSingleton_mk' (p : 𝕜) :
+    Exact (toSpanSingleton ℤ 𝕜 p)
+      (QuotientAddGroup.mk' (AddSubgroup.zmultiples p)).toIntLinearMap := fun a ↦ by
+  rw [AddMonoidHom.coe_toIntLinearMap, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff,
+    AddSubgroup.mem_zmultiples_iff, Set.mem_range]
+  simp only [toSpanSingleton_apply]
+
 /-- Let `p` be an element of infinite order in an abelian group `𝕜`, and let `φ : X → Y` be a
 homomorphism to a flat abelian group such that `φ ⊗ 𝕜` is bijective. Then the cokernel of `φ` is
 isomorphic to the kernel of `φ ⊗ AddCircle p`. For `p = 1` in `ℚ` the coefficients are `ℚ/ℤ`. -/
 noncomputable def cokerEquivKerRTensorAddCircle :
     (Y ⧸ range φ) ≃ₗ[ℤ] ker (φ.rTensor (AddCircle p)) :=
-  φ.cokerEquivKerRTensor (i := toSpanSingleton ℤ 𝕜 p)
-    (q := (QuotientAddGroup.mk' (AddSubgroup.zmultiples p)).toIntLinearMap) hφ
-    (injective_zsmul_iff_not_isOfFinAddOrder.2 hp)
-    (fun a ↦ (QuotientAddGroup.eq_zero_iff a).trans AddSubgroup.mem_zmultiples_iff)
-    (QuotientAddGroup.mk'_surjective _)
+  φ.cokerEquivKerRTensor hφ
+    (injective_toSpanSingleton_int hp) (exact_toSpanSingleton_mk' p)
+    (by rw [AddMonoidHom.coe_toIntLinearMap]; exact QuotientAddGroup.mk'_surjective _)
 
 /-- If `φ x = n • y` and `n • b = p`, then the isomorphism `cokerEquivKerRTensorAddCircle` sends the
 class of `y` to `x ⊗ b`. For a map `ψ : Y → X` such that `φ ∘ ψ` is multiplication by `n ≠ 0`, and
@@ -152,8 +159,10 @@ theorem cokerEquivKerRTensorAddCircle_apply_mk {x : X} {y : Y} {b : 𝕜} {n : �
     (hx : φ x = n • y) (hb : n • b = p) :
     (φ.cokerEquivKerRTensorAddCircle hp hφ (Submodule.Quotient.mk y) : X ⊗[ℤ] AddCircle p) =
       x ⊗ₜ[ℤ] (b : AddCircle p) := by
-  refine (φ.cokerEquivKerRTensor_apply_mk hφ _ _ _ (z := x ⊗ₜ b) ?_).trans (lTensor_tmul ..)
-  rw [rTensor_tmul, hx, smul_tmul, hb, toSpanSingleton_apply_one]
+  have hz : φ.rTensor 𝕜 (x ⊗ₜ b) = y ⊗ₜ toSpanSingleton ℤ 𝕜 p 1 := by
+    rw [rTensor_tmul, hx, smul_tmul, hb, toSpanSingleton_apply_one]
+  rw [cokerEquivKerRTensorAddCircle, φ.cokerEquivKerRTensor_apply_mk hφ _ _ _ hz, lTensor_tmul,
+    AddMonoidHom.coe_toIntLinearMap, QuotientAddGroup.mk'_apply]
 
 /-- If `φ x = n • y` and `n • b = p`, then the inverse of `cokerEquivKerRTensorAddCircle` sends
 `x ⊗ b` to the class of `y`. -/
