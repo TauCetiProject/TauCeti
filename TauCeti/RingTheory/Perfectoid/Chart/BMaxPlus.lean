@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
 public import TauCeti.RingTheory.Perfectoid.AMax.Contraction
 public import TauCeti.RingTheory.AdicCompletion.SaturatedExtension.Endomorphism
 public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.ActionCongruence
@@ -64,8 +65,11 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
 * `TauCeti.Perfectoid.Chart.adjoin_E_div_p_le_SB`, `TauCeti.Perfectoid.Chart.inv_natCast_mem_SB`,
   `TauCeti.Perfectoid.Chart.inv_frobenius_E_mem_SB`, `TauCeti.Perfectoid.Chart.frobenius_mem_SB`:
   `S[E/p] ⊆ S_B`, `1/p ∈ S_B`, `1/φ(E) ∈ S_B` and `φ(S_B) ⊆ S_B`.
+* `TauCeti.Perfectoid.Chart.algebraMap_padic_mem_SB`: `ℚ_p ⊆ S_B`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul`: expansion
   of `B⁺_max` in the extended coordinates, modulo `p ^ m A_max`.
+* `TauCeti.Perfectoid.Chart.eq_zero_of_forall_extendedCoord_eq_zero`: the extended coordinates
+  separate the elements of `B⁺_max`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_mul`: `p ^ m y = s + δ w`
   with `s ∈ S` and `w ∈ S_B`, for `δ ∈ S` dividing `ξ - p b`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_z_mul`: `p ^ m y = w + z x`
@@ -89,7 +93,8 @@ Adapted from the community Riemann Hypothesis project
 descending from `grh-lean`, https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
 `src/Lib/PadicHodge/Kisin/Bicommutant.lean` (`New.Lift.Chart.extendToBPlus`,
 `New.Lift.Chart.bicommutant`, `New.Lift.Chart.eq_zero_of_map_ainfToBPlus_eq_zero`,
-`New.Lift.Chart.extendToBPlus_mul`, `New.Lift.Chart.extendedCoord_mem_bicommutant`,
+`New.Lift.Chart.extendToBPlus_mul`, `New.Lift.Chart.mem_bicommutant_of_mul`,
+`New.Lift.Chart.extendedCoord_mem_bicommutant`,
 `New.Lift.Chart.extendedCoord_oneIndex_eq_self`, `New.Lift.Chart.exists_bicommutant_mul_p_eq_one`,
 `New.Lift.Chart.exists_bicommutant_mul_phi_E_eq_one`, `New.Lift.Chart.frobEnd_mem_bicommutant`,
 `New.Lift.Chart.eventually_approx_sum_extendedCoord`,
@@ -272,6 +277,29 @@ theorem inv_natCast_mem_SB :
     (((BMaxPlus.isUnit_natCast p ε).unit⁻¹ : (BMaxPlus p ε)ˣ) : BMaxPlus p ε) ∈ c.SB ε :=
   Subalgebra.inv_mem_lmulCentralizer c.S (u := (BMaxPlus.isUnit_natCast p ε).unit)
     (by simp)
+
+/-- If `v ∈ S_B` is left-regular and `v * y ∈ S_B`, then `y ∈ S_B`. -/
+theorem mem_SB_of_isLeftRegular_mul {v y : BMaxPlus p ε} (hv : v ∈ c.SB ε)
+    (hreg : IsLeftRegular v) (hy : v * y ∈ c.SB ε) : y ∈ c.SB ε :=
+  Subalgebra.mem_lmulCentralizer_of_isLeftRegular_mul c.S hv hreg hy
+
+variable (ε) in
+/-- The ring `S_B` contains the image of `ℚ_p`. -/
+theorem algebraMap_padic_mem_SB [Algebra ℤ_[p] (WittVector p (PreTilt A p))] (r : ℚ_[p]) :
+    algebraMap ℚ_[p] (BMaxPlus p ε) r ∈ c.SB ε := by
+  obtain ⟨⟨a, _, n, rfl⟩, h⟩ := IsLocalization.surj (Submonoid.powers (p : ℤ_[p])) r
+  -- `p ^ n r = a` is a `p`-adic integer, and `ℤ_p` maps to the constants of the chart
+  refine c.mem_SB_of_isLeftRegular_mul (v := (p : BMaxPlus p ε) ^ n)
+    (pow_mem (natCast_mem _ p) n) ((BMaxPlus.isUnit_natCast p ε).pow n).isRegular.left ?_
+  have ha : (p : BMaxPlus p ε) ^ n * algebraMap ℚ_[p] (BMaxPlus p ε) r =
+      algebraMap ℤ_[p] (BMaxPlus p ε) a := by
+    rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (BMaxPlus p ε), ← h, mul_comm]
+    simp
+  rw [ha, IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt A p)) (BMaxPlus p ε),
+    PadicInt.ringHom_eq_of_isHausdorff (algebraMap ℤ_[p] (WittVector p (PreTilt A p)))
+      (TauCeti.WittVector.padicIntHom p (PreTilt A p)),
+    ← TauCeti.WittVector.map_padicIntHom p (frobeniusFixedSubring (PreTilt A p) p f).subtype]
+  exact c.algebraMap_mem_SB ε (c.map_subtype_mem_S _)
 
 variable (ε) in
 /-- The image of `E` in `B⁺_max` lies in `S_B`. -/
@@ -501,6 +529,24 @@ theorem eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul (y : BMaxPlus
     ← IsScalarTower.algebraMap_apply]
   rw [hxB]
   ring
+
+/-- The extended coordinates of a chart separate the elements of `B⁺_max`. -/
+theorem eq_zero_of_forall_extendedCoord_eq_zero {y : BMaxPlus p ε}
+    (h : ∀ i, c.extendedCoord hξ hE hϖ i y = 0) : y = 0 := by
+  obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
+  have : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
+    AdicCompletion.isAdicComplete_span_natCast p
+  -- `p ^ k y` comes from `a ∈ A_max`, and the expansion shows that every power of `p` divides `a`
+  suffices ha0 : a = 0 by
+    refine ((BMaxPlus.isUnit_natCast p ε).pow k).mul_left_eq_zero.mp ?_
+    simpa [ha0] using ha
+  refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : AMax p ε) fun m ↦ ?_
+  obtain ⟨F, w, hw⟩ :=
+    (c.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul hξ hE hϖ y m).exists
+  simp only [h, mul_zero, Finset.sum_const_zero, sub_zero] at hw
+  refine ⟨w * p ^ k, BMaxPlus.algebraMap_injective p ε ?_⟩
+  simp only [map_mul, map_pow, map_natCast] at ha ⊢
+  rw [← ha, hw, mul_assoc]
 
 /-- Let `ν ∈ S` divide `ξ - p b`. For `y ∈ A_max`, `M : ℕ` and every index `i`, the extended
 coordinate at `i` satisfies `p ^ M * extendedCoord i y = s + ν ^ M * w` with `s ∈ S` and
