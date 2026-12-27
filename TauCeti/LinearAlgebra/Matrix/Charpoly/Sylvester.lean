@@ -14,8 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Bilinear
-import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
+import TauCeti.LinearAlgebra.Matrix.Block.Products
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
