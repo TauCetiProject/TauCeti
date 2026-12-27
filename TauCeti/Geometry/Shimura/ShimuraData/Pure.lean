@@ -298,6 +298,16 @@ theorem comp_mapPoint (f : D ⟶ E) (g : E ⟶ F) (h : D.Point) :
   rw [Hom.coe_mapPoint, Hom.coe_mapPoint, Hom.coe_mapPoint, comp_comap,
     (Fℝ).map_comp, Category.assoc]
 
+/-- The map `X → X'` induced by a morphism of data is equivariant for the map on real points. -/
+theorem Hom.mapPoint_real_smul (f : D ⟶ E)
+    (g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)) (h : D.Point) :
+    f.mapPoint (g • h) =
+      BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f.comap).hom g • f.mapPoint h := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, CommHopfAlgCat.baseChangeFunctor_map]
+  simp only [Hom.coe_mapPoint, MulAction.orbitRel.Quotient.orbit.coe_smul]
+  exact CommHopfAlgCat.Hom.comp_smul _ g h.val
+
 /-- The group `G(ℚ)` of rational points of a pure Shimura datum `(G, X)`. -/
 abbrev RationalPoints (D : PureDatum) : Type := WithConv (D.G.obj.obj →ₐ[ℚ] ℚ)
 
@@ -309,6 +319,36 @@ instance : MulAction D.RationalPoints D.Point :=
 theorem rational_smul_def (γ : D.RationalPoints) (x : D.Point) :
     γ • x = AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ • x :=
   (rfl)
+
+/-- The homomorphism `G(ℚ) → G'(ℚ)` induced by a morphism `(G, X) ⟶ (G', X')` of pure Shimura
+data. -/
+def Hom.mapRationalPoints (f : D ⟶ E) : D.RationalPoints →* E.RationalPoints :=
+  BialgHom.mapDomain f.comap.hom
+
+/-- The map on rational points is composition with the coordinate morphism. -/
+theorem Hom.mapRationalPoints_apply (f : D ⟶ E) (q : D.RationalPoints) :
+    f.mapRationalPoints q = BialgHom.mapDomain f.comap.hom q :=
+  (rfl)
+
+/-- The identity morphism of a datum induces the identity on rational points. -/
+@[simp]
+theorem id_mapRationalPoints (q : D.RationalPoints) : Hom.mapRationalPoints (𝟙 D) q = q := by
+  simp only [Hom.mapRationalPoints_apply, id_comap, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply]
+
+/-- The map on rational points respects composition of morphisms of data. -/
+@[simp]
+theorem comp_mapRationalPoints (f : D ⟶ E) (g : E ⟶ F) (q : D.RationalPoints) :
+    Hom.mapRationalPoints (f ≫ g) q = g.mapRationalPoints (f.mapRationalPoints q) := by
+  simp only [Hom.mapRationalPoints_apply, comp_comap, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The map `X → X'` induced by a morphism of data is equivariant for the map on rational points. -/
+@[simp]
+theorem Hom.mapPoint_smul (f : D ⟶ E) (q : D.RationalPoints) (x : D.Point) :
+    f.mapPoint (q • x) = f.mapRationalPoints q • f.mapPoint x := by
+  rw [rational_smul_def, rational_smul_def, mapPoint_real_smul, mapRationalPoints_apply,
+    ← BialgHom.mapDomain_pointsBaseChange, CommHopfAlgCat.hom_baseChangeMap]
 
 end PureDatum
 

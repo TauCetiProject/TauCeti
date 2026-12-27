@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.Category.Grp.Functor
 
 /-!
@@ -31,13 +32,21 @@ generic point `H →ₐ[R] H`.
 * `TauCeti.CommHopfAlgCat.homOfPoints`: the morphism with a given effect on points, and
   `TauCeti.CommHopfAlgCat.apply_comp_homOfPoints_self`: its effect on points;
   `TauCeti.CommHopfAlgCat.apply_comp_homOfPoints` is the version for value algebras in any universe.
-* `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism.
+* `CategoryTheory.Iso.isoOfPointsFunctorIso`: the isomorphism given by an isomorphism of
+  functors of points.
+* `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism given by identifications with `P A`.
 * `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
   points that have the same image in `P A`; `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv_self` are the versions for its inverse.
 * `TauCeti.CommHopfAlgCat.hom_ext_of_apply_points`: a morphism is determined by its effect on
-  points.
+  points; `TauCeti.CommHopfAlgCat.algHom_ext_of_apply_points` is the version for homomorphisms of
+  algebras.
+* `CategoryTheory.Iso.hom_app_mapDomain_homOfPointsMap_comp_inv`,
+  `CategoryTheory.Iso.bialgHom_ext_of_pointsIso` and
+  `CategoryTheory.Iso.isCentralPoint_homOfPointsMap_comp_inv`: homomorphisms to an affine group
+  whose functor of points is identified with a group functor `F`. They are given by natural
+  transformations to `F` and determined by them, and they are central if the values are.
 * `TauCeti.CommHopfAlgCat.isoOfPointsTower`,
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPointsTower_hom` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPointsTower_inv`: the versions for points described with
@@ -46,7 +55,7 @@ generic point `H →ₐ[R] H`.
 
 public section
 
-open CategoryTheory WithConv
+open CategoryTheory WithConv TauCeti TauCeti.CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -61,6 +70,121 @@ theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}
     toConv ((y.ofConv.comp (i.inv.hom : H →ₐ[R] K)).comp (i.hom.hom : K →ₐ[R] H)) = y :=
   WithConv.ofConv_injective <| AlgHom.ext fun x ↦
     congrArg y.ofConv (ConcreteCategory.congr_hom i.hom_inv_id x)
+
+/-- **Algebra homomorphisms to a commutative algebra are determined by their effect on points.** It
+is enough to compare the induced points of the source after an injective map `F A`. -/
+theorem algHom_ext_of_apply_points {K : Type*} [Semiring K] [Algebra R K] {B : Type w} [CommRing B]
+    [Algebra R B] {f g : K →ₐ[R] B} {P : CommAlgCat.{w} R → Type*}
+    (F : ∀ A : CommAlgCat.{w} R, WithConv (K →ₐ[R] A) → P A) (hF : ∀ A, Function.Injective (F A))
+    (hfg : ∀ (A : CommAlgCat.{w} R) (x : WithConv (B →ₐ[R] A)),
+      F A (toConv (x.ofConv.comp f)) = F A (toConv (x.ofConv.comp g))) : f = g :=
+  toConv_injective (hF _ (hfg (CommAlgCat.of R B) (toConv (AlgHom.id R B))))
+
+/-- **Morphisms of commutative Hopf algebras are determined by their effect on points.** It is
+enough to compare the induced points of the source after an injective map `F A`. -/
+theorem hom_ext_of_apply_points {H K : _root_.CommHopfAlgCat.{w} R} {f g : K ⟶ H}
+    {P : CommAlgCat.{w} R → Type*} (F : ∀ A, HopfAlgebra.points (R := R) (H := K) A → P A)
+    (hF : ∀ A, Function.Injective (F A))
+    (hfg : ∀ (A : CommAlgCat.{w} R) (x : HopfAlgebra.points (R := R) (H := H) A),
+      F A (toConv (x.ofConv.comp (f.hom : K →ₐ[R] H))) =
+        F A (toConv (x.ofConv.comp (g.hom : K →ₐ[R] H)))) : f = g :=
+  _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
+    algHom_ext_of_apply_points F hF hfg
+
+end TauCeti.CommHopfAlgCat
+
+namespace CategoryTheory.Iso
+
+variable {R : Type u} [CommRing R] {H J K : _root_.CommHopfAlgCat.{u} R}
+
+/-! ### Isomorphic functors of points -/
+
+/-- **Commutative Hopf algebras with isomorphic functors of points are isomorphic**, by the Yoneda
+lemma. On points the isomorphism is `e` (`TauCeti.CommHopfAlgCat.mapPointsFunctor_homOfPointsMap`).
+Like `TauCeti.CommHopfAlgCat.homOfPointsMap` it is contravariant. -/
+noncomputable def isoOfPointsFunctorIso
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      HopfAlgebra.pointsFunctor (R := R) (H := K)) : K ≅ H :=
+  ((pointsFunctor (R := R)).preimageIso (X := Opposite.op H) (Y := Opposite.op K) e).unop
+
+/-- The morphism of `isoOfPointsFunctorIso e` is the one that induces `e.hom` on points. -/
+@[simp]
+theorem isoOfPointsFunctorIso_hom
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    (isoOfPointsFunctorIso e).hom = homOfPointsMap e.hom := by
+  -- `CommHopfAlgCat.Hom.mapPointsFunctor φ` is by definition `pointsFunctor.map φ.op`. The `have`
+  -- states the property of `Functor.preimageIso` in the first of these two forms.
+  have h : CommHopfAlgCat.Hom.mapPointsFunctor (isoOfPointsFunctorIso e).hom = e.hom :=
+    (pointsFunctor (R := R)).map_preimage (X := Opposite.op H) (Y := Opposite.op K) e.hom
+  rw [← h, homOfPointsMap_mapPointsFunctor]
+
+/-- The inverse of `isoOfPointsFunctorIso e` is the morphism that induces `e.inv` on points. -/
+@[simp]
+theorem isoOfPointsFunctorIso_inv
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    (isoOfPointsFunctorIso e).inv = homOfPointsMap e.inv := by
+  -- As for `isoOfPointsFunctorIso_hom`, the `have` restates the property of `Functor.preimageIso`.
+  have h : CommHopfAlgCat.Hom.mapPointsFunctor (isoOfPointsFunctorIso e).inv = e.inv :=
+    (pointsFunctor (R := R)).map_preimage (X := Opposite.op K) (Y := Opposite.op H) e.inv
+  rw [← h, homOfPointsMap_mapPointsFunctor]
+
+/-! ### Homomorphisms to an affine group that represents a functor -/
+
+section Represents
+
+variable {F : CommAlgCat.{u} R ⥤ GrpCat.{u}} (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅ F)
+  (β : HopfAlgebra.pointsFunctor (R := R) (H := K) ⟶ F)
+
+/-- Let the affine group `Spec J` represent the group functor `F` through `α`. The homomorphism
+`Spec K → Spec J` that a natural transformation `β` from the points of `Spec K` to `F` defines is
+`β` on points. -/
+theorem hom_app_mapDomain_homOfPointsMap_comp_inv (A : CommAlgCat.{u} R)
+    (x : WithConv (K →ₐ[R] A)) :
+    α.hom.app A (BialgHom.mapDomain (homOfPointsMap (β ≫ α.inv)).hom x) = β.app A x := by
+  rw [BialgHom.mapDomain_apply, ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    mapPointsFunctor_homOfPointsMap, NatTrans.comp_app]
+  -- `GrpCat.comp_apply` does not rewrite here, because the values of the functor of points are the
+  -- groups of points only after unfolding the functor. `exact` unfolds it.
+  exact α.inv_hom_id_app_apply A (β.app A x)
+
+/-- Let the affine group `Spec J` represent the group functor `F` through `α`. Two homomorphisms
+from an affine monoid `Spec K` to `Spec J` are equal if they induce the same maps from the points of
+`Spec K` to `F`. -/
+theorem bialgHom_ext_of_pointsIso {F : CommAlgCat.{w} R ⥤ GrpCat.{max u w}}
+    (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅ F) {K : Type w} [CommRing K] [Bialgebra R K]
+    {f g : J →ₐc[R] K} (hfg : ∀ (A : CommAlgCat.{w} R) (x : WithConv (K →ₐ[R] A)),
+      α.hom.app A (BialgHom.mapDomain f x) = α.hom.app A (BialgHom.mapDomain g x)) : f = g :=
+  BialgHom.coe_toAlgHom_injective <| algHom_ext_of_apply_points (fun A ↦ α.hom.app A)
+    (fun A ↦ (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1) fun A x ↦ by
+      simpa only [BialgHom.mapDomain_apply] using hfg A x
+
+/-- Let the affine group `Spec J` represent the group functor `F` through `α`. If the values of a
+natural transformation `β` from the points of `Spec K` to `F` are central in the groups `F(A)`, then
+the homomorphism `Spec K → Spec J` that `β` defines is central. -/
+theorem isCentralPoint_homOfPointsMap_comp_inv
+    (hβ : ∀ (A : CommAlgCat.{u} R) (x : WithConv (K →ₐ[R] A)),
+      β.app A x ∈ Subgroup.center (F.obj A)) :
+    HopfAlgebra.IsCentralPoint (toConv (homOfPointsMap (β ≫ α.inv)).hom.toAlgHom) := by
+  refine (HopfAlgebra.isCentralPoint_def _).2 fun B _ _ φ g ↦ ?_
+  let A := CommAlgCat.of R B
+  have h := α.hom_app_mapDomain_homOfPointsMap_comp_inv β A (toConv φ)
+  have hc := Subgroup.mem_center_iff.1 (hβ A (toConv φ)) (α.hom.app A g)
+  rw [← h] at hc
+  rw [← BialgHom.mapDomain_toConv]
+  -- The value of the functor of points at `A` is the group of points `J →ₐ[R] B` after unfolding
+  -- the functor. `exact` unfolds it.
+  exact Commute.of_map (f := (α.hom.app A).hom)
+    (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1 hc.symm
+
+end Represents
+
+end CategoryTheory.Iso
+
+namespace TauCeti.CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
 
 section Hom
 
@@ -121,18 +245,15 @@ variable (P : CommAlgCat.{u} R → Type*) [∀ A, Mul (P A)]
 `H` and of `K` are identified with the same groups `P A`, naturally in `A`, then `K ≅ H`, and
 precomposition with this isomorphism matches the points with the same image in `P A`
 (`TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`). -/
-noncomputable def isoOfPoints : K ≅ H where
-  hom := homOfPointsMap (GrpCat.isoOfPoints P e d h).hom
-  inv := homOfPointsMap (GrpCat.isoOfPoints P e d h).inv
-  hom_inv_id := by rw [← homOfPointsMap_comp, Iso.inv_hom_id, homOfPointsMap_id]
-  inv_hom_id := by rw [← homOfPointsMap_comp, Iso.hom_inv_id, homOfPointsMap_id]
+noncomputable def isoOfPoints : K ≅ H :=
+  Iso.isoOfPointsFunctorIso (GrpCat.isoOfPoints P e d h)
 
 /-- The forward direction of `isoOfPoints` is `homOfPoints`. -/
 theorem isoOfPoints_hom :
     (isoOfPoints P e d h).hom = homOfPoints P (fun A ↦ (e A).toMulHom) d h :=
-  congrArg homOfPointsMap (GrpCat.isoOfPoints_hom
+  (Iso.isoOfPointsFunctorIso_hom _).trans <| congrArg homOfPointsMap <| GrpCat.isoOfPoints_hom
     (F := HopfAlgebra.pointsFunctor (R := R) (H := H))
-    (G := HopfAlgebra.pointsFunctor (R := R) (H := K)) P e d h)
+    (G := HopfAlgebra.pointsFunctor (R := R) (H := K)) P e d h
 
 /-- **Precomposition with `isoOfPoints`, for value algebras in any universe.** Let `E` and `D` be
 functions on the points of `H` and of `K` over `A`, and suppose that points of `H` and `K` over an
@@ -180,16 +301,6 @@ theorem apply_comp_isoOfPoints_inv_self (A : CommAlgCat.{u} R)
   apply_comp_isoOfPoints_inv P e d h (e A) (d A) (fun _ φ x y hy ↦ h (CommAlgCat.ofHom φ) x y hy) y
 
 end Points
-
-/-- **Morphisms of commutative Hopf algebras are determined by their effect on points.** It is
-enough to compare the induced points of the source after an injective map `F A`. -/
-theorem hom_ext_of_apply_points {f g : K ⟶ H} {P : CommAlgCat.{u} R → Type*}
-    (F : ∀ A, HopfAlgebra.points (R := R) (H := K) A → P A) (hF : ∀ A, Function.Injective (F A))
-    (hfg : ∀ (A : CommAlgCat.{u} R) (x : HopfAlgebra.points (R := R) (H := H) A),
-      F A (toConv (x.ofConv.comp (f.hom : K →ₐ[R] H))) =
-        F A (toConv (x.ofConv.comp (g.hom : K →ₐ[R] H)))) : f = g :=
-  ConcreteCategory.hom_ext _ _ fun x ↦ DFunLike.congr_fun (congrArg ofConv
-    (hF _ (hfg (CommAlgCat.of R H) (toConv (AlgHom.id R H))))) x
 
 section Tower
 
