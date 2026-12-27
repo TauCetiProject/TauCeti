@@ -6,9 +6,12 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.Castelnuovo
+public import TauCeti.FieldTheory.FunctionField.Gonality.Basic
 public import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.IntermediateField.Map
 
 /-!
 # Bielliptic function fields
@@ -19,6 +22,8 @@ index-two subfields. In particular, two bielliptic quotients can coexist only in
 -/
 
 public section
+
+open scoped IntermediateField
 
 namespace TauCeti
 
@@ -106,5 +111,28 @@ theorem biellipticSubgroup_normal [PerfectField k]
   · rw [Subgroup.fixedField_map_conj, ← hgenus]
     let e := (IntermediateField.fixedField H).equivMap σ.toAlgHom
     exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+
+/-- Over algebraically closed constants, a bielliptic function field has gonality at most four:
+its genus-one quotient has gonality two, and the quotient has degree two. -/
+theorem IsBielliptic.gonality_le_four [IsAlgClosed k] (h : IsBielliptic k F)
+    (hF : IsFunctionField k F) : gonality k F ≤ 4 := by
+  obtain ⟨H, hcard, hgenus⟩ := h
+  have : Finite H := Nat.finite_of_card_ne_zero (hcard ▸ two_ne_zero)
+  have hE := hF.fixedField H
+  have hgon : gonality k (IntermediateField.fixedField H) ≤ 2 := by
+    obtain ⟨P⟩ := Place.nonempty hE
+    have hP : Divisor.degree (Finsupp.single P (1 : ℤ)) = 1 := by
+      simpa using P.degree_eq_one_of_isAlgClosed_of_isFunctionField hE
+    simpa [hgenus] using gonality_le_genus_add_one hE isIntegrallyClosedIn_of_isAlgClosed hP
+  obtain ⟨x, hx, hrank⟩ := exists_finrank_adjoin_eq_gonality hE
+  let E := IntermediateField.fixedField H
+  have hx' : Transcendental k (algebraMap E F x) :=
+    (transcendental_algebraMap_iff (algebraMap E F).injective).mpr hx
+  calc
+    gonality k F ≤ Module.finrank k⟮algebraMap E F x⟯ F := gonality_le_finrank_adjoin hx'
+    _ = gonality k E * 2 := by
+      rw [IntermediateField.finrank_adjoin_simple_algebraMap, hrank,
+        Subgroup.finrank_fixedField_eq_card H, hcard]
+    _ ≤ 4 := Nat.mul_le_mul_right 2 hgon
 
 end TauCeti
