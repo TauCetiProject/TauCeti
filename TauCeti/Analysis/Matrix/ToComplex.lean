@@ -145,9 +145,7 @@ theorem PosDef.toComplex {X : Matrix n n 𝕜} (hX : X.PosDef) : X.toComplex.Pos
   suffices A.toComplex.PosDef by simpa only [Matrix.toComplex, submatrix_map] using this
   rw [hfactor]
   refine PosDef.conjTranspose_mul_self _ (mulVec_injective_iff_isUnit.2 ?_)
-  have hdet : (CFC.sqrt A).det * (CFC.sqrt A).det = A.det := by
-    rw [← det_mul, CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
   rw [isUnit_iff_isUnit_det, det_toComplex]
-  exact (isUnit_of_mul_isUnit_left (hdet ▸ (isUnit_iff_isUnit_det _).1 hA.isUnit)).map _
+  exact ((isUnit_iff_isUnit_det _).1 (hA.isStrictlyPositive.isUnit_cfcSqrt A)).map _
 
 end Matrix
