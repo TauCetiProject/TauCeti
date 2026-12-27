@@ -217,11 +217,8 @@ theorem familyBound_smulRight_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z
       ‖l‖ₑ * TypeCotype.tau Y ν 2 p / eLpNorm id 2 ν := by
   rcases eq_or_ne (eLpNorm id 2 ν) 0 with hσ | hσ
   · -- A law with zero second moment is a.e. zero, so every random norm and both sides vanish.
-    have hz : ∀ᵐ z ∂ν, z = 0 := (eLpNorm_eq_zero_iff two_ne_zero).1 hσ
-    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν p w = 0 := by
-      rw [lawNorm_def, eLpNorm_congr_ae (g := 0) ?_, eLpNorm_zero]
-      filter_upwards [Measure.ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hz)] with z hz
-      simp [hz]
+    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν p w = 0 :=
+      lawNorm_eq_zero_of_eLpNorm_eq_zero two_ne_zero hσ w
     have ht : TypeCotype.tau Y ν 2 p = 0 :=
       nonpos_iff_eq_zero.1 <| TypeCotype.tau_le_iff.2 fun n w ↦ by simp [hw]
     rw [ht, mul_zero, ENNReal.zero_div]

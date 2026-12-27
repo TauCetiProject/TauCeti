@@ -31,6 +31,8 @@ is zero.
 
 ## Main results
 
+* `TauCeti.ker_nsmulAddMonoidHom_eq_torsionBy`: the kernel of multiplication by `n` is the
+  `n`-torsion subgroup.
 * `TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy`: the kernel of multiplication
   by `n` has the same order as the `n`-torsion submodule.
 * `TauCeti.subsingleton_torsionBy_int`: the `n`-torsion of a torsion-free abelian group is zero for
@@ -80,15 +82,21 @@ public section
 
 namespace TauCeti
 
+/-- The kernel of multiplication by `n` on an abelian group is its `n`-torsion subgroup. -/
+theorem ker_nsmulAddMonoidHom_eq_torsionBy (M : Type*) [AddCommGroup M] (n : ℕ) :
+    (nsmulAddMonoidHom (α := M) n).ker = AddSubgroup.torsionBy M (n : ℤ) := by
+  ext x
+  rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, AddSubgroup.torsionBy.nsmul_iff]
+
 /-- The kernel of multiplication by `n` on an abelian group has the same order as its
 `n`-torsion submodule. No finiteness or nonzero hypothesis is needed. -/
 theorem natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy (M : Type*) [AddCommGroup M]
     (n : ℕ) :
     Nat.card (nsmulAddMonoidHom (α := M) n).ker =
-      Nat.card (Submodule.torsionBy ℤ M n) :=
-  Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
-    rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, Submodule.mem_torsionBy_iff,
-      natCast_zsmul])
+      Nat.card (Submodule.torsionBy ℤ M n) := by
+  -- The additive torsion subgroup and the torsion submodule have the same elements by definition.
+  rw [ker_nsmulAddMonoidHom_eq_torsionBy]
+  rfl
 
 variable (n : ℤ) [NeZero n] (M : Type*) [AddCommGroup M]
 

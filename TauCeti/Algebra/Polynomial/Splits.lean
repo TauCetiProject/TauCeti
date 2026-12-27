@@ -39,6 +39,8 @@ by `g`.
   factors all have degree at most one splits.
 * `Polynomial.Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow`: if every irreducible
   polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
+* `Polynomial.Splits.induction_on_X_sub_C_mul`: induction on a nonzero split polynomial by
+  splitting off one linear factor `X - C z` at a time.
 * `Polynomial.Splits.dvd_of_forall_exists_dvd_mul`: divisibility by a split polynomial can be
   checked at each of its roots, up to a factor that does not vanish there.
 * `Polynomial.Splits.dvd_of_comp_mul_eq_comp_mul`: a split `q` divides `p` if `p / q` is invariant
@@ -49,6 +51,12 @@ by `g`.
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
+* `Polynomial.Splits.eq_X_sub_C_pow_of_forall_mem_roots`: a split monic polynomial over a domain
+  whose roots are all `a` is `(X - a) ^ natDegree`.
+* `Polynomial.Splits.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero`,
+  `Polynomial.Splits.sum_aroots_of_monic`: a polynomial over `R` which splits over a domain `A` has
+  `natDegree` roots in `A` if its leading coefficient does not vanish in `A`; if it is monic, their
+  sum is the image of `-nextCoeff`.
 * `Polynomial.Splits.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree`: over a
   commutative semiring, a split polynomial is its leading coefficient times `natDegree` linear
   factors `X + C x`.
@@ -118,6 +126,27 @@ theorem Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow {p : ℕ}
   · rw [hk, pow_zero]
   · have : p ≤ p ^ (k + 1) := Nat.le_self_pow k.succ_ne_zero p
     omega
+
+/-- **Induction along the roots of a split polynomial.** A property of the nonzero constants that
+passes from every nonzero split polynomial `q` to `(X - C z) * q` holds for every nonzero split
+polynomial. -/
+@[elab_as_elim]
+theorem Splits.induction_on_X_sub_C_mul {motive : K[X] → Prop} {p : K[X]} (hs : p.Splits)
+    (hp : p ≠ 0) (hC : ∀ c : K, c ≠ 0 → motive (C c))
+    (hmul : ∀ (z : K) (q : K[X]), q ≠ 0 → q.Splits → motive q → motive ((X - C z) * q)) :
+    motive p := by
+  induction hd : p.natDegree using Nat.strong_induction_on generalizing p with | _ d ih
+  by_cases hd0 : p.natDegree = 0
+  · obtain ⟨c, rfl⟩ := natDegree_eq_zero.mp hd0
+    exact hC c (C_ne_zero.mp hp)
+  obtain ⟨z, hz⟩ := exists_isRoot_of_roots_ne_zero (hs.roots_ne_zero hd0)
+  obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr hz
+  have hq := right_ne_zero_of_mul hp
+  have hqs := hs.of_dvd hp (dvd_mul_left q (X - C z))
+  have hlt : q.natDegree < d := by
+    rw [← hd, natDegree_mul (X_sub_C_ne_zero _) hq, natDegree_X_sub_C]
+    omega
+  exact hmul z q hq hqs (ih _ hlt hqs hq rfl)
 
 /-- **Divisibility by a split polynomial is local at its roots.** A split polynomial `q` divides
 `p` as soon as, for each root `a` of `q`, it divides some multiple `v * p` with `v(a) ≠ 0`. -/
@@ -203,6 +232,29 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
     {f g : R[X]} (hf : f.Splits) (hg : g.Splits) (hr : f.roots = g.roots)
     (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
   rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
+
+/-- **A split monic polynomial with a single root**: if every root of `f` is `a`, then `f` is
+`(X - a) ^ f.natDegree`. -/
+theorem Splits.eq_X_sub_C_pow_of_forall_mem_roots {R : Type*} [CommRing R] [IsDomain R]
+    {f : R[X]} (hf : f.Splits) (hm : f.Monic) {a : R} (h : ∀ x ∈ f.roots, x = a) :
+    f = (X - C a) ^ f.natDegree := by
+  conv_lhs => rw [hf.eq_prod_roots_of_monic hm, Multiset.eq_replicate_card.2 h,
+    Multiset.map_replicate, Multiset.prod_replicate, ← hf.natDegree_eq_card_roots]
+
+/-- If `f` splits over a domain `A` in which its leading coefficient does not vanish, then `f` has
+`f.natDegree` roots in `A`, counted with multiplicity. -/
+theorem Splits.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero {R A : Type*} [CommRing R]
+    [CommRing A] [IsDomain A] [Algebra R A] {f : R[X]} (hf : (f.map (algebraMap R A)).Splits)
+    (hlc : algebraMap R A f.leadingCoeff ≠ 0) : (f.aroots A).card = f.natDegree := by
+  rw [aroots_def, ← hf.natDegree_eq_card_roots, natDegree_map_of_leadingCoeff_ne_zero _ hlc]
+
+/-- If a monic polynomial `f` splits over a domain `A`, then the sum of its roots in `A`, counted
+with multiplicity, is the image of `-f.nextCoeff`. -/
+theorem Splits.sum_aroots_of_monic {R A : Type*} [CommRing R] [CommRing A] [IsDomain A]
+    [Algebra R A] {f : R[X]} (hf : (f.map (algebraMap R A)).Splits) (hm : f.Monic) :
+    (f.aroots A).sum = -algebraMap R A f.nextCoeff := by
+  rw [← nextCoeff_map_of_leadingCoeff_ne_zero (p := f) (algebraMap R A) (by simp [hm.leadingCoeff]),
+    hf.nextCoeff_eq_neg_sum_roots_of_monic (hm.map _), neg_neg, aroots_def]
 
 /-- A product of linear factors `X + C x` over a multiset `m` splits and has degree at most
 the cardinality of `m`. -/

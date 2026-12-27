@@ -101,7 +101,7 @@ theorem isClosedEmbedding_projector [T2Space K] :
       have hB : projector (g B.val) = B.val.val := hpg B.val
       have hBrr : projector (g B.val) r r ≠ 0 := hB.symm ▸ B.property
       simpa only [Function.comp_apply, row, mk'_eq_mk, domRestrict_apply, ← hB] using
-        mk_projector_row (g B.val) hBrr fun h0 ↦ hBrr (congr_fun h0 r)
+        mk_projector_row (g B.val) fun h0 ↦ hBrr (congr_fun h0 r)
     exact hU_cont.continuousAt (hU_open.mem_nhds hArr)
   have hind : IsInducing (projector : ℙ K (ι → K) → Matrix ι ι K) :=
     IsInducing.subtypeVal.comp <| IsInducing.of_comp (f := rangeFactorization projector) (g := g)

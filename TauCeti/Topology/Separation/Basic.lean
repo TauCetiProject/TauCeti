@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.Separation.AlexandrovDiscrete
 
 /-!
 # Avoiding finitely many points, and dense sets near non-isolated points
@@ -25,6 +26,10 @@ Near a point `x` of a `T1Space`, no value is taken more often than `x` by a map 
 (`Finset.eventually_card_filter_eq_le`): the other values form a finite, hence closed, set
 avoiding `x`. For instance, near a knot of a knot sequence, no point is a knot of higher
 multiplicity.
+
+In a `T₁` space, if the neighbourhood filter of a set `C` is countably
+generated, any basis of this filter contains a decreasing sequence that forms a basis and has
+intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`).
 
 Finally, a disjoint union of `T₁` spaces is `T₁` (`Sum.t1Space`): each summand is a closed
 embedding, so it carries the closed points of the summands to closed points.
@@ -68,6 +73,18 @@ theorem Finset.eventually_card_filter_eq_le {ι X : Type*} [TopologicalSpace X] 
   · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun j hj hjy => hy ?_)]
     · exact Nat.zero_le _
     · exact mem_image.2 ⟨j, mem_filter.2 ⟨hj, hjy ▸ hne⟩, hjy⟩
+
+/-- In a `T₁` space, suppose the neighbourhood filter of `C` is countably generated.
+From any basis `K` of this filter with predicate `p`, one can select a decreasing basis
+`K (D n)` whose indices satisfy `p` and whose intersection is `C`. -/
+theorem Filter.HasBasis.exists_antitone_iInter_eq {E ι : Type*} [TopologicalSpace E] [T1Space E]
+    {C : Set E} [(𝓝ˢ C).IsCountablyGenerated] {p : ι → Prop} {K : ι → Set E}
+    (hB : (𝓝ˢ C).HasBasis p K) :
+    ∃ D : ℕ → ι, (𝓝ˢ C).HasAntitoneBasis (K ∘ D) ∧ (∀ n, p (D n)) ∧ ⋂ n, K (D n) = C := by
+  obtain ⟨D, hD, hanti⟩ := hB.exists_antitone_subbasis
+  refine ⟨D, hanti, hD, ?_⟩
+  -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
+  simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
 
 /-- A disjoint union of `T₁` spaces is `T₁`: the inclusions of the summands are closed maps, so
 they send points to closed points. -/

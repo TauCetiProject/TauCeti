@@ -39,8 +39,9 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
 * `CStarMatrix.singleNonUnitalStarAlgHom`: the corner embedding `a ↦ a eᵢᵢ` of a complex star
   algebra into its C⋆-matrices, as a star homomorphism, with the entries
-  `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes with entrywise star
-  homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
+  `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply` and the entries of its compressions
+  `X⋆ (a eᵢᵢ) X` (`CStarMatrix.star_mul_singleNonUnitalStarAlgHom_mul_apply`); it commutes with
+  entrywise star homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
 -/
 
 public section
@@ -55,7 +56,6 @@ variable {n A : Type*}
 
 /-- Multiplying two C⋆-matrix units with matching inner index yields a matrix unit with the product
 of their entries. -/
-@[simp]
 theorem ofMatrix_single_mul_ofMatrix_single_same {l m k : Type*} [Fintype m]
     [DecidableEq l] [DecidableEq m] [DecidableEq k] [NonUnitalNonAssocSemiring A]
     (i : l) (j : m) (p : k) (c d : A) :
@@ -64,7 +64,6 @@ theorem ofMatrix_single_mul_ofMatrix_single_same {l m k : Type*} [Fintype m]
   ofMatrix.symm.injective (by simp)
 
 /-- Multiplying two C⋆-matrix units with distinct inner indices yields zero. -/
-@[simp]
 theorem ofMatrix_single_mul_ofMatrix_single_of_ne {l m k : Type*} [Fintype m]
     [DecidableEq l] [DecidableEq m] [DecidableEq k] [NonUnitalNonAssocSemiring A]
     (i : l) {j j' : m} (h : j ≠ j') (p : k) (c d : A) :
@@ -88,7 +87,6 @@ theorem isIdempotentElem_ofMatrix_single_one [Fintype n] [DecidableEq n] [NonAss
 
 /-- The conjugate transpose of a C⋆-matrix unit swaps its indices and applies `star` to the
 entry. -/
-@[simp]
 theorem conjTranspose_ofMatrix_single {m : Type*} [DecidableEq m] [DecidableEq n]
     [AddMonoid A] [StarAddMonoid A] (i : m) (j : n) (a : A) :
     (ofMatrix (Matrix.single i j a)).conjTranspose = ofMatrix (Matrix.single j i (star a)) :=
@@ -327,6 +325,14 @@ variable {A}
 theorem singleNonUnitalStarAlgHom_apply_apply (i : n) (a : A) (j k : n) :
     singleNonUnitalStarAlgHom A i a j k = if i = j ∧ i = k then a else 0 := by
   rw [singleNonUnitalStarAlgHom_apply, ofMatrix_apply, Matrix.single_apply]
+
+/-- Compressing the corner matrix `a eᵢᵢ` by a matrix `X` only sees row `i` of `X`: the entries
+of `X⋆ (a eᵢᵢ) X` are `(X i j)⋆ a (X i k)`. -/
+theorem star_mul_singleNonUnitalStarAlgHom_mul_apply (X : CStarMatrix n n A) (i : n) (a : A)
+    (j k : n) :
+    (star X * singleNonUnitalStarAlgHom A i a * X) j k = star (X i j) * a * X i k := by
+  simp [mul_apply, star_apply, Matrix.single_apply, ite_and, mul_ite, ite_mul,
+    Finset.sum_ite_eq]
 
 /-- Applying a star homomorphism entrywise commutes with the corner embedding `a ↦ a eᵢᵢ`. -/
 theorem mapₙₐ_comp_singleNonUnitalStarAlgHom {B : Type*} [NonUnitalSemiring B] [StarRing B]

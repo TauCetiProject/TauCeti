@@ -31,6 +31,7 @@ harmonic minorants, Green functions and Newtonian potentials.
   values away from the origin.
 * `TauCeti.fundamentalSolution_eq_coe_fundamentalSolutionKernel`: away from the origin `Φ` is
   its real kernel.
+* `TauCeti.fundamentalSolution_nonneg`: for `n ≥ 3`, `Φ` is nonnegative.
 * `TauCeti.antitoneOn_neg_inv_two_pi_mul_log`: the planar kernel `-(2π)⁻¹ log r` decreases in
   the radius `r > 0`.
 * `TauCeti.exists_coe_le_fundamentalSolution_of_isBounded`: in every dimension, `Φ` has a real
@@ -79,6 +80,15 @@ kernel. -/
 theorem fundamentalSolution_of_ne_zero (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
     fundamentalSolution n x = newtonianKernel n x := by
   simp [fundamentalSolution_def, hx, hn]
+
+/-- For `n ≥ 3` the fundamental solution is nonnegative: it is `⊤` at the origin and the positive
+Newtonian kernel elsewhere. -/
+theorem fundamentalSolution_nonneg (hn : 3 ≤ n) (x : EuclideanSpace ℝ (Fin n)) :
+    0 ≤ fundamentalSolution n x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [fundamentalSolution_of_ne_zero (by omega) hx, EReal.coe_nonneg]
+    exact newtonianKernel_nonneg n hn x
 
 /-- Away from the origin in the plane, the fundamental solution is `-(2π)⁻¹ log ‖x‖`. -/
 theorem fundamentalSolution_two_of_ne_zero {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :

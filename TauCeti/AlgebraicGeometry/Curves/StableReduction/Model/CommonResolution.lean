@@ -72,7 +72,7 @@ theorem exists_isProper_isRegular_nonempty_hom [SmoothOfRelativeDimension 1 toK]
   have := isModification_hom e
   -- A tower of point blowups of `M.total` dominates `W`.
   obtain ⟨n, Z, T, h, hT, hh⟩ := e.hom.exists_isRegularPointTower_comp_eq_toBase
-    (M.topologicalKrullDim_total_le (d := 1)) (W.topologicalKrullDim_total_le (d := 1))
+    (M.topologicalKrullDim_total_le (d := 1))
   have := hT.isIntegral
   have := hT.isRegular
   have := hT.isModification_toBase
