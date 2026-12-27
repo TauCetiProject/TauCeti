@@ -5,7 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.BasePotential
+public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Base
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 
@@ -22,26 +22,27 @@ open MeasureTheory Module
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {s : ℝ} {μ : Measure E} [IsFiniteMeasure μ] {f : E → ℝ}
+    {ρ : Measure E} [ρ.IsAddHaarMeasure] {s : ℝ}
+    {μ : Measure E} [IsFiniteMeasure μ] {f : E → ℝ}
 
 /-- Absolute integrability of a test against the potential. -/
 theorem integrable_gasKernelPotential_mul (hs : s < (finrank ℝ E : ℝ))
-    (hμ : IsCompact μ.support) (hc : Continuous f) (hi : Integrable f)
-    (hm : 0 < s ∨ ∃ β : ℝ, max 0 (-s) < β ∧ Integrable (fun x ↦ ‖x‖ ^ β * f x)) :
-    Integrable (fun x ↦ gasKernelPotential s μ x * f x) := by
-  simpa only [gasKernelPotential, integral_mul_const] using
+    (hμ : IsCompact μ.support) (hc : Continuous f) (hi : Integrable f ρ)
+    (hm : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun x ↦ ‖x‖ ^ β * f x) ρ) :
+    Integrable (fun x ↦ gasKernelPotential s μ x * f x) ρ := by
+  simpa only [gasKernelPotential_apply, integral_mul_const] using
     (integrable_gasKernel_sub_toReal_mul hs hμ hc hi hm).integral_prod_left
 
 /-- Pairing a potential with a test amounts to pairing the kernel with all translates
 of the test and then integrating against the source. -/
 theorem integral_gasKernelPotential_mul (hs : s < (finrank ℝ E : ℝ))
-    (hμ : IsCompact μ.support) (hc : Continuous f) (hi : Integrable f)
-    (hm : 0 < s ∨ ∃ β : ℝ, max 0 (-s) < β ∧ Integrable (fun x ↦ ‖x‖ ^ β * f x)) :
-    (∫ x, gasKernelPotential s μ x * f x) =
-      ∫ a, (∫ z, (gasKernel s z).toReal * f (z + a)) ∂μ := by
-  simp_rw [gasKernelPotential, ← integral_mul_const]
+    (hμ : IsCompact μ.support) (hc : Continuous f) (hi : Integrable f ρ)
+    (hm : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun x ↦ ‖x‖ ^ β * f x) ρ) :
+    (∫ x, gasKernelPotential s μ x * f x ∂ρ) =
+      ∫ a, (∫ z, (gasKernel s z).toReal * f (z + a) ∂ρ) ∂μ := by
+  simp_rw [gasKernelPotential_apply, ← integral_mul_const]
   rw [integral_integral_swap (f := fun x a ↦ (gasKernel s (x - a)).toReal * f x)
     (integrable_gasKernel_sub_toReal_mul hs hμ hc hi hm)]
   apply integral_congr_ae
