@@ -121,6 +121,12 @@ theorem dualCoefficientMap_comp (φ : F ⟶ G) (ψ : G ⟶ H) (a : O) (i : ℕ) 
       dualCoefficientMap d φ a i ∘ₗ dualCoefficientMap d ψ a i := by
   simp [dualCoefficientMap, cohomologyMapBaseLinear_comp]
 
+/-- `dualCoefficientMap_comp` evaluated at a class: `Hⁱ((φ ≫ ψ)^∨) x = Hⁱ(φ^∨) (Hⁱ(ψ^∨) x)`. -/
+theorem dualCoefficientMap_comp_apply (φ : F ⟶ G) (ψ : G ⟶ H) (a : O) (i : ℕ) (x) :
+    dualCoefficientMap d (φ ≫ ψ) a i x =
+      dualCoefficientMap d φ a i (dualCoefficientMap d ψ a i x) := by
+  rw [dualCoefficientMap_comp, LinearMap.comp_apply]
+
 /-- A morphism `φ : F ⟶ G` of coefficient sheaves induces the `O`-linear map
 `H_i(Y, F ⊗ O/(a)) → H_i(Y, G ⊗ O/(a))`, the Matlis dual of `dualCoefficientMap`. -/
 def map (φ : F ⟶ G) (a : O) (i : ℕ) :

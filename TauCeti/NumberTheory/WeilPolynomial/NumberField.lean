@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.WeilPolynomial.Basic
 import TauCeti.NumberTheory.WeilPolynomial.SplittingField
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
 /-!
 # The number field of an irreducible Weil polynomial
@@ -23,7 +23,8 @@ is a Weil `q`-polynomial, then the maximal real subfield of `ℚ(π)` is `ℚ(π
 
 ## Main definitions
 
-* `TauCeti.weilNumberField`: the field `ℚ[X]/(P)`.
+* `TauCeti.weilNumberField`: the `ℚ`-algebra `ℚ[X]/(P)`, a number field if `P` is irreducible
+  over `ℚ`.
 
 ## Main results
 
@@ -47,8 +48,8 @@ open Polynomial NumberField
 
 namespace TauCeti
 
-/-- The field `ℚ(π) = ℚ[X]/(P)` of a polynomial `P : ℤ[X]`. It is a number field when `P` is
-irreducible over `ℚ`; `π` is `AdjoinRoot.root`. -/
+/-- The quotient `ℚ`-algebra `ℚ(π) = ℚ[X]/(P)` of a polynomial `P : ℤ[X]`, where `π` is
+`AdjoinRoot.root`. If `P` is irreducible over `ℚ`, then it is a field and a number field. -/
 abbrev weilNumberField (P : ℤ[X]) : Type := AdjoinRoot (P.map (Int.castRingHom ℚ))
 
 /-- The generator `π` of `ℚ(π)` is a root of `P`. -/
