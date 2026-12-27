@@ -51,10 +51,6 @@ theorem toSUq2_injective : Function.Injective (toSUq2 q) := by
   obtain ⟨h⟩ := nonempty_algebraicHaar q
   exact h.universalCompletionOf_injective
 
-/-- The coordinate algebra is norm dense in the universal completion. -/
-theorem denseRange_toSUq2 : DenseRange (toSUq2 q) :=
-  denseRange_of _
-
 end OqSL2
 
 namespace SUq2
@@ -144,7 +140,15 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
     rw [← Algebra.adjoin_image_eq_range (ι).toAlgHom (OqSL2.adjoin_range_generator q)]
     exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ s (hgen hx)
   apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
-  exact (OqSL2.denseRange_toSUq2 q).mono fun _ hx ↦ hle hx
+  exact (denseRange_of (OqSL2.bddAbove_representationSeminorms q)).mono fun _ hx ↦ hle hx
+
+/-- Star homomorphisms from SU_q(2) are determined by their values on the two generators. -/
+@[ext high]
+theorem hom_ext {B : Type*} [CStarAlgebra B] {φ ψ : SUq2 q →⋆ₐ[ℂ] B}
+    (ha : φ (a q) = ψ (a q)) (hc : φ (c q) = ψ (c q)) : φ = ψ := by
+  apply UniversalCompletion.hom_ext
+  have h : φ.comp ι = ψ.comp ι := OqSL2.starAlgHom_ext ha hc
+  exact DFunLike.congr_fun h
 
 /-- Star homomorphisms from SU_q(2) to a unital C*-algebra are classified by pairs
 satisfying the five defining relations. -/
@@ -167,14 +171,11 @@ theorem homEquiv_symm_apply_toSUq2 {B : Type*} [CStarAlgebra B]
 
 open MinTensorProduct CStarTensorProduct
 
-/-- The coproduct of SU_q(2), valued in the minimal C*-tensor square. -/
-def comul : SUq2 q →⋆ₐ[ℂ] MinTensorProduct (SUq2 q) (SUq2 q) :=
+/-- The coproduct of SU_q(2), valued in the minimal C*-tensor square.
+Its laws are `universalComul_coassoc`, `dense_span_universalComul_mul_includeRight`,
+and `dense_span_universalComul_mul_includeLeft`. -/
+abbrev comul : SUq2 q →⋆ₐ[ℂ] MinTensorProduct (SUq2 q) (SUq2 q) :=
   universalComul (OqSL2.bddAbove_representationSeminorms q)
-
-/-- The coproduct restricts to the algebraic coproduct followed by the tensor of the inclusions. -/
-@[simp]
-theorem comul_toSUq2 (x : OqSL2 q) : comul q (ι x) = tensorMap ι ι (Coalgebra.comul x) :=
-  universalComul_of _ _
 
 local notation "N" => minCStarTensorNorm (SUq2 q) (SUq2 q)
 
@@ -183,7 +184,7 @@ two tensor legs of the fundamental matrix. -/
 theorem comul_fundamentalMatrix (i j : Fin 2) :
     comul q (fundamentalMatrix q i j) =
       ∑ k, CStarTensorProduct.of N (fundamentalMatrix q i k ⊗ₜ[ℂ] fundamentalMatrix q k j) := by
-  simp only [fundamentalMatrix_apply, comul_toSUq2, OqSL2.comul_fundamentalMatrix,
+  simp only [fundamentalMatrix_apply, universalComul_of, OqSL2.comul_fundamentalMatrix,
     map_sum, tensorMap_tmul]
 
 /-- The coproduct sends the upper-left generator to `a ⊗ a - q c* ⊗ c`. -/
@@ -191,7 +192,7 @@ theorem comul_a :
     comul q (a q) =
       CStarTensorProduct.of N (a q ⊗ₜ[ℂ] a q) -
         CStarTensorProduct.of N ((q • star (c q)) ⊗ₜ[ℂ] c q) := by
-  simp only [a, c, comul_toSUq2, OqSL2.comul_a_eq_star, map_sub, tensorMap_tmul,
+  simp only [a, c, universalComul_of, OqSL2.comul_a_eq_star, map_sub, tensorMap_tmul,
     map_smul, map_star]
 
 /-- The coproduct sends the lower-left generator to `c ⊗ a + a* ⊗ c`. -/
@@ -199,26 +200,7 @@ theorem comul_c :
     comul q (c q) =
       CStarTensorProduct.of N (c q ⊗ₜ[ℂ] a q) +
         CStarTensorProduct.of N (star (a q) ⊗ₜ[ℂ] c q) := by
-  simp only [a, c, comul_toSUq2, OqSL2.comul_c_eq_star, map_add, tensorMap_tmul, map_star]
-
-/-- The coproduct is coassociative for the minimal C*-tensor associator. -/
-theorem comul_coassoc (x : SUq2 q) :
-    assoc (SUq2 q) (SUq2 q) (SUq2 q)
-      (mapStarAlgHom (comul q) (StarAlgHom.id ℂ (SUq2 q)) (comul q x)) =
-      mapStarAlgHom (StarAlgHom.id ℂ (SUq2 q)) (comul q) (comul q x) :=
-  universalComul_coassoc _ x
-
-/-- The linear span of the coproduct times the right tensor leg is norm dense. -/
-theorem dense_span_comul_mul_includeRight :
-    Dense (Submodule.span ℂ {z | ∃ x y, comul q x * includeRight N y = z} :
-      Set (MinTensorProduct (SUq2 q) (SUq2 q))) :=
-  dense_span_universalComul_mul_includeRight _
-
-/-- The linear span of the coproduct times the left tensor leg is norm dense. -/
-theorem dense_span_comul_mul_includeLeft :
-    Dense (Submodule.span ℂ {z | ∃ x y, comul q x * includeLeft N y = z} :
-      Set (MinTensorProduct (SUq2 q) (SUq2 q))) :=
-  dense_span_universalComul_mul_includeLeft _
+  simp only [a, c, universalComul_of, OqSL2.comul_c_eq_star, map_add, tensorMap_tmul, map_star]
 
 end SUq2
 

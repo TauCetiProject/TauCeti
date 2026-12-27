@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
 public import TauCeti.QuantumGroups.OqSL2.FundamentalComodule
-public import TauCeti.QuantumGroups.OqSL2.Star
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Coefficients
 
 /-!
@@ -28,13 +27,6 @@ public section
 namespace TauCeti.OqSL2
 
 variable (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
-
-/-- In column coordinates the fundamental comodule has a unitary coefficient matrix. -/
-theorem coefficientMatrix_fundamentalComodule_mem_unitary :
-    letI := fundamentalComodule q
-    Comodule.coefficientMatrix (C := OqSL2 q) (Pi.basisFun ℂ (Fin 2)) ∈ unitary _ := by
-  rw [coefficientMatrix_fundamentalComodule q]
-  exact fundamentalMatrix_mem_unitary q
 
 /-- The algebraic core of SU_q(2) is spanned by its finite unitary coefficients. -/
 theorem span_unitaryCoefficientSet_eq_top :
