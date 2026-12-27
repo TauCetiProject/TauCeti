@@ -31,8 +31,9 @@ sections are continuous (`ContinuousAt.add_section`, `ContinuousAt.smul_section`
 multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
-fibrewise sums and differences along a varying base map from another space, use
-`Continuous.add_totalSpace`, `Continuous.sub_totalSpace` and `Continuous.sum_totalSpace`.
+fibrewise sums, differences and negatives along a varying base map from another space, use
+`Continuous.add_totalSpace`, `Continuous.sub_totalSpace`, `Continuous.neg_totalSpace` and
+`Continuous.sum_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
@@ -209,6 +210,14 @@ theorem Continuous.sub_totalSpace
     Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y - t y)) :=
   continuous_iff_continuousAt.2 fun _ ↦ (continuousWithinAt_univ _ _).1 <|
     hs.continuousWithinAt.sub_totalSpace 𝕜 ht.continuousWithinAt
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise negative of a continuous map into a vector bundle is continuous. -/
+theorem Continuous.neg_totalSpace (hs : Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y))) :
+    Continuous (fun y ↦ TotalSpace.mk' F (b y) (-s y)) := by
+  simpa only [neg_one_smul] using
+    Continuous.smul_totalSpace (c := fun _ ↦ (-1 : 𝕜)) continuous_const hs
 
 end MovingBaseSub
 
