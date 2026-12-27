@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Ideal multiples of the span of a basis over a smaller ring
@@ -37,11 +38,8 @@ theorem mem_smul_span_iff_repr_mem (I : Ideal R) (m : M) :
   · intro hm i
     obtain ⟨a, ha, rfl⟩ := (Submodule.mem_ideal_smul_span_iff_exists_sum I b m).mp hm
     refine ⟨a i, ha i, ?_⟩
-    have hsum : (a.sum fun i c => c • b i) =
-        Finsupp.linearCombination S b (a.mapRange (algebraMap R S) (map_zero _)) := by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index fun i => by rw [zero_smul]]
-      simp only [algebraMap_smul]
-    rw [hsum, b.repr_linearCombination, Finsupp.mapRange_apply]
+    rw [← Finsupp.linearCombination_apply, ← Finsupp.linearCombination_mapRange_algebraMap (A := S),
+      b.repr_linearCombination, Finsupp.mapRange_apply]
   · intro hm
     rw [← b.linearCombination_repr m, Finsupp.linearCombination_apply]
     refine Submodule.sum_mem _ fun i _ => ?_
