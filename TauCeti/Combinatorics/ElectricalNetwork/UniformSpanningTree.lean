@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.Concentration.SubsetSelection
 
 /-!
 # The weighted uniform spanning tree
@@ -49,6 +50,8 @@ the random walk.
   almost surely a spanning tree.
 * `TauCeti.ElectricalNetwork.integral_ust`, `TauCeti.ElectricalNetwork.lintegral_ust`:
   `∫ f ∂(N.ust) = ∑_T (w(T) / Z) • f T`, and the same formula for lower integrals.
+* `TauCeti.ElectricalNetwork.sum_ust_real_mem`: on a connected network on `n` vertices, the
+  probabilities that the tree contains the edges add up to `n - 1`.
 * `TauCeti.ElectricalNetwork.isProbabilityMeasure_ust`: on a connected network the weighted
   uniform spanning tree is a probability measure.
 * `TauCeti.ElectricalNetwork.ust_eq_zero_iff`: it is the zero measure exactly on a disconnected
@@ -210,6 +213,23 @@ theorem lintegral_ust [DecidableRel N.graph.Adj] (f : Finset (Sym2 V) → ℝ≥
       ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
         ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) * f T := by
   rw [ust_eq_sum, lintegral_finsetSum_measure]
+  simp
+
+/-- **The expected number of edges of the weighted uniform spanning tree.** On a connected network
+on `n` vertices, the probabilities that the weighted uniform spanning tree contains the edge `e`
+add up to `n - 1` over the edges `e`, since every spanning tree has `n - 1` edges. -/
+theorem sum_ust_real_mem [DecidableRel N.graph.Adj] (hN : N.graph.Connected) :
+    ∑ e ∈ N.graph.edgeFinset, N.ust.real {T | e ∈ T} = Fintype.card V - 1 := by
+  classical
+  have := N.isProbabilityMeasure_ust hN
+  have hcard : ∀ᵐ T ∂N.ust, (#{e ∈ N.graph.edgeFinset | e ∈ T} : ℝ) = Fintype.card V - 1 := by
+    refine N.ae_ust_mem_spanningTrees.mono fun T hT => ?_
+    rw [filter_mem_eq_inter, inter_eq_right.2 (mem_spanningTrees.1 hT).1,
+      ← card_add_one_of_mem_spanningTrees hT]
+    simp
+  have h := integral_card_filter_mem (μ := N.ust) (fun T => T) N.graph.edgeFinset
+    fun _ _ => (Set.toFinite _).measurableSet
+  rw [← h, integral_congr_ae hcard]
   simp
 
 /-- The weighted uniform spanning tree is the zero measure exactly on a disconnected network. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
 import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
+import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker.Determinantal
 
@@ -35,9 +36,15 @@ it contains `S₂`.
 * `TauCeti.ElectricalNetwork.integral_ust_prod_add_eq_det`: the transfer-current theorem in
   generating form.
 * `TauCeti.ElectricalNetwork.ust_real_forall_mem_eq_det`: the transfer-current theorem.
+* `TauCeti.ElectricalNetwork.ust_real_forall_mem_iff_eq_det`: the probability that exactly the
+  prescribed ones among given distinct edges lie in the tree, as a determinant.
+* `TauCeti.ElectricalNetwork.ust_real_forall_notMem_eq_det`: the probability that the tree avoids
+  distinct edges `e₁, …, e_k` is `det (1 - Y(e_i, e_j))`.
 * `TauCeti.ElectricalNetwork.ust_real_mem`: the edge probabilities `P(e ∈ T) = Y(e, e)`.
 * `TauCeti.ElectricalNetwork.ust_real_mem_and_mem`: the case of two edges,
   `P(e, f ∈ T) = P(e ∈ T) P(f ∈ T) - Y(e, f) Y(f, e)`.
+* `TauCeti.ElectricalNetwork.two_mul_sum_ust_real_mem`: Foster's sum `∑ₑ c(e) R(e)` is the expected
+  number of edges of the tree.
 * `TauCeti.ElectricalNetwork.ust_real_union_subset_le`: disjoint edge sets are negatively
   correlated, on every network.
 
@@ -221,6 +228,53 @@ theorem ust_real_forall_mem_eq_det (hN : N.graph.Connected) {e : ι → V × V}
   refine integral_congr_ae (.of_forall fun T => ?_)
   simp [Set.indicator_apply, prod_boole]
 
+/-- **Mixed events of the weighted uniform spanning tree.** On a connected network, for ordered
+pairs `e i` with distinct underlying unordered pairs, the probability that the weighted uniform
+spanning tree contains `e i` exactly for the indices `i` with `p i` is the determinant of the matrix
+whose row `i` is the row of the transfer-current matrix `Y = (Y(e i, e j))` if `p i`, and the row of
+`1 - Y` otherwise. Orientations are arbitrary, and loops and pairs of conductance `0` are
+allowed. -/
+theorem ust_real_forall_mem_iff_eq_det (hN : N.graph.Connected) {e : ι → V × V}
+    (he : Function.Injective fun i => s((e i).1, (e i).2)) (p : ι → Prop) [DecidablePred p] :
+    N.ust.real {T | ∀ i, s((e i).1, (e i).2) ∈ T ↔ p i} =
+      (Matrix.of fun i j => if p i then N.transferCurrent (e i) (e j)
+        else (1 : Matrix ι ι ℝ) i j - N.transferCurrent (e i) (e j)).det := by
+  classical
+  -- Take `t i = 0` if `p i` and `t i = -1` otherwise, and change the sign of the latter factors.
+  let ε (i : ι) : ℝ := if p i then 1 else -1
+  let t (i : ι) : ℝ := if p i then 0 else -1
+  have hmat : (Matrix.of fun i j => if p i then N.transferCurrent (e i) (e j)
+      else (1 : Matrix ι ι ℝ) i j - N.transferCurrent (e i) (e j)) =
+      Matrix.of fun i j => ε i *
+        (Matrix.of (fun i j => N.transferCurrent (e i) (e j)) + diagonal t) i j := by
+    ext i j
+    by_cases hi : p i <;> rcases eq_or_ne i j with rfl | hij <;>
+      simp [ε, t, *]
+    ring
+  rw [hmat, det_mul_column, ← N.integral_ust_prod_add_eq_det hN he, ← integral_const_mul,
+    ← integral_indicator_one (Set.toFinite _).measurableSet]
+  refine integral_congr_ae (.of_forall fun T => ?_)
+  dsimp only
+  rw [← prod_mul_distrib, Set.indicator_apply]
+  have hfactor (i : ι) : ε i * ((if s((e i).1, (e i).2) ∈ T then 1 else 0) + t i) =
+      if s((e i).1, (e i).2) ∈ T ↔ p i then 1 else 0 := by
+    by_cases hi : p i <;> by_cases hT : s((e i).1, (e i).2) ∈ T <;> simp [ε, t, hi, hT]
+  simp [hfactor, prod_boole]
+
+/-- **Avoiding edges.** On a connected network, for ordered pairs `e i` with distinct underlying
+unordered pairs, the probability that the weighted uniform spanning tree contains none of them is
+`det (1 - (Y(e i, e j)))`. Orientations are arbitrary, and loops and pairs of conductance `0` are
+allowed. -/
+theorem ust_real_forall_notMem_eq_det (hN : N.graph.Connected) {e : ι → V × V}
+    (he : Function.Injective fun i => s((e i).1, (e i).2)) :
+    N.ust.real {T | ∀ i, s((e i).1, (e i).2) ∉ T} =
+      (1 - Matrix.of fun i j => N.transferCurrent (e i) (e j)).det := by
+  have h := N.ust_real_forall_mem_iff_eq_det hN he fun _ => False
+  simp only [iff_false, ite_false] at h
+  refine h.trans (congrArg det ?_)
+  ext i j
+  rw [of_apply, Matrix.sub_apply, of_apply]
+
 /-- **Edge probabilities of the weighted uniform spanning tree.** For every ordered pair `e`,
 `P(e ∈ T) = Y(e, e)`, which is `c(e) R(e.1 ↔ e.2)`
 (`TauCeti.ElectricalNetwork.transferCurrent_self`). No connectivity is needed: on a disconnected
@@ -230,6 +284,36 @@ theorem ust_real_mem (e : V × V) :
   classical
   simp only [ust_real_apply, Set.mem_ofPred_eq, transferCurrent_self,
     ← sum_prod_edgeCond_mem_div]
+
+/-- On a connected network, the weighted uniform spanning tree avoids an ordered pair `e` with
+probability `1 - Y(e, e)`. -/
+theorem ust_real_notMem (hN : N.graph.Connected) (e : V × V) :
+    N.ust.real {T | s(e.1, e.2) ∉ T} = 1 - N.transferCurrent e e := by
+  have := N.isProbabilityMeasure_ust hN
+  rw [← ust_real_mem, ← probReal_compl_eq_one_sub (Set.toFinite _).measurableSet, Set.compl_ofPred]
+
+/-- **Foster's sum through the weighted uniform spanning tree.** The sum of `c(e) R(e)` over the
+edges `e`, written as a sum over ordered pairs of vertices in which every edge appears twice, is
+twice the sum of the probabilities that the weighted uniform spanning tree contains the edge `e`. On
+a connected network on `n` vertices the latter sum is `n - 1`
+(`TauCeti.ElectricalNetwork.sum_ust_real_mem`), which is Foster's theorem. No connectivity is needed
+here: on a disconnected network both sides are `0`. -/
+theorem two_mul_sum_ust_real_mem [DecidableRel N.graph.Adj] :
+    2 * ∑ e ∈ N.graph.edgeFinset, N.ust.real {T | e ∈ T} =
+      ∑ x, ∑ y, N.cond x y * N.effResistance x y := by
+  classical
+  have hcond (x y : V) : N.cond x y * N.effResistance x y =
+      if N.graph.Adj x y then N.ust.real {T | s(x, y) ∈ T} else 0 := by
+    split_ifs with h
+    · rw [N.ust_real_mem (x, y), transferCurrent_self]
+    · rcases eq_or_ne x y with rfl | hxy
+      · simp
+      · rw [N.cond_eq_zero_of_not_adj hxy h, zero_mul]
+  simp only [hcond]
+  rw [← N.graph.sum_sum_ite_adj_div_two_eq_sum_edgeFinset
+    (g := fun x y => N.ust.real {T | s(x, y) ∈ T}) (fun x y _ => by rw [Sym2.eq_swap])
+    fun _ _ _ => .inl rfl]
+  ring
 
 /-- **Two edges of the weighted uniform spanning tree.** For ordered pairs `e` and `f` with
 distinct underlying unordered pairs, `P(e, f ∈ T) = P(e ∈ T) P(f ∈ T) - Y(e, f) Y(f, e)`. No
