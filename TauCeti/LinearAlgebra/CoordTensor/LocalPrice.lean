@@ -182,8 +182,8 @@ theorem cutPrice_eq_zero_of_eq_zero (hg : g = 0) (hT : T.coeff ≠ 0) : cutPrice
 /-- The unit tensor has cut price `0`: its flattening rank is `1`. -/
 @[simp]
 theorem cutPrice_one : cutPrice A g S (1 : CoordTensor K S) = 0 := by
-  have h1 : (1 : CoordTensor K S).coeff ≠ 0 := fun h =>
-    one_ne_zero (congrFun h fun _ => ⟨0, Nat.one_pos⟩ : (1 : K) = 0)
+  have h1 : (1 : CoordTensor K S).coeff ≠ 0 := fun h => by
+    simpa using congrFun h fun _ => 0
   rw [cutPrice_of_coeff_ne_zero h1, flatRank_one, Nat.cast_one, Real.logb_one, mul_zero,
     WithBot.coe_zero]
 

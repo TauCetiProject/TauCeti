@@ -108,36 +108,45 @@ theorem padSubtypeEquiv_symm_apply_of_notMem (y : ∀ s : Subtype P, Fin (T.dim 
     (padSubtypeEquiv h T P P' hP).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 := by
   simp [padSubtypeEquiv, hs, Fin.ext_iff]
 
+/-- Families on all sites are families on the sites satisfying the trivial predicate. Unlike
+`Equiv.piCongrLeft'`, neither direction transports along an equality of sites. -/
+private def piSubtypeTrueEquiv {ι : Type*} (α : ι → Type*) :
+    (∀ i, α i) ≃ ∀ i : Subtype fun _ : ι => True, α i where
+  toFun x i := x i
+  invFun y i := y ⟨i, trivial⟩
+  left_inv _ := by simp
+  right_inv _ := by simp
+
 /-- The index tuples of `pad h T` are those of `T`: `padSubtypeEquiv` on all sites. -/
 def padEquiv : (∀ s, Fin ((pad h T).dim s)) ≃ ∀ s, Fin (T.dim s) :=
-  ((Equiv.piCongrLeft' _ (Equiv.subtypeUnivEquiv fun _ => trivial).symm).trans
+  ((piSubtypeTrueEquiv _).trans
     (padSubtypeEquiv h T (fun _ => True) (fun _ => True) fun _ => Iff.rfl)).trans
-    (Equiv.piCongrLeft' _ (Equiv.subtypeUnivEquiv fun _ => trivial).symm).symm
+    (piSubtypeTrueEquiv _).symm
 
 /-- `padEquiv` reads the index of a site of `S` through `Fin.cast`. -/
 @[simp]
 theorem padEquiv_apply (x : ∀ s, Fin ((pad h T).dim s)) (s : S) :
-    padEquiv h T x s = Fin.cast (dim_pad_of_mem h T s.property) (x ⟨s, h s.property⟩) :=
-  (rfl)
+    padEquiv h T x s = Fin.cast (dim_pad_of_mem h T s.property) (x ⟨s, h s.property⟩) := by
+  simp [padEquiv, piSubtypeTrueEquiv]
 
 /-- At a site of `S`, the inverse of `padEquiv` reads the index of `T` through `Fin.cast`. -/
 @[simp]
 theorem padEquiv_symm_apply_of_mem (y : ∀ s, Fin (T.dim s)) {s : S'} (hs : (s : X) ∈ S) :
-    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_mem h T hs).symm (y ⟨s, hs⟩) :=
-  padSubtypeEquiv_symm_apply_of_mem h T (fun _ => Iff.rfl) (fun s => y s.val) (s := ⟨s, trivial⟩) hs
+    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_mem h T hs).symm (y ⟨s, hs⟩) := by
+  simp [padEquiv, piSubtypeTrueEquiv, hs]
 
 /-- At a site outside `S`, the inverse of `padEquiv` has the only index `0`. -/
 @[simp]
 theorem padEquiv_symm_apply_of_notMem (y : ∀ s, Fin (T.dim s)) {s : S'} (hs : (s : X) ∉ S) :
-    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 :=
-  padSubtypeEquiv_symm_apply_of_notMem h T (fun _ => Iff.rfl) (fun s => y s.val)
-    (s := ⟨s, trivial⟩) hs
+    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 := by
+  simp [padEquiv, piSubtypeTrueEquiv, hs]
 
 /-- The coordinates of the padded tensor are those of `T`, read through `padEquiv`. -/
 @[simp]
 theorem coeff_pad (x : ∀ s, Fin ((pad h T).dim s)) :
     (pad h T).coeff x = T.coeff (padEquiv h T x) :=
-  (rfl)
+  -- By the definition of `pad`, the left side is `T.coeff` at the tuple given by `padEquiv_apply`.
+  congrArg T.coeff (funext fun s => (padEquiv_apply h T x s).symm)
 
 /-- Padding does not change whether a tensor is zero. -/
 @[simp]
