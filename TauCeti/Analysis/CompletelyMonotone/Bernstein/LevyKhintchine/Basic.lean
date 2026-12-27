@@ -21,8 +21,8 @@ functions. A measure `mu` on `ℝ≥0` is a Bernstein Levy measure when it has n
 
 `t ↦ ∫ x, (1 - exp (-t * x)) ∂mu`.
 
-The integrability condition ensures that this integral is finite: it controls the kernel linearly
-near zero and by a constant at infinity. Without it the integral is undefined at every `t ≠ 0`, so
+The integrability condition ensures that this integral is finite for every `t ≥ 0`: it controls the
+kernel linearly near zero and by a constant at infinity. Without it the integral is undefined at every `t ≠ 0`, so
 that the jump exponent is `0`. With it, the derivative at every positive time is the
 Laplace transform of the measure with density `x` with respect to `mu`. That transform is
 completely monotone, so the jump exponent, and hence its sum with nonnegative killing and drift
@@ -216,7 +216,7 @@ theorem bernsteinLevyJumpExponent_zero (μ : Measure ℝ≥0) : bernsteinLevyJum
 /-- When `min 1 x` is not `μ`-integrable, the integral defining the jump exponent is undefined at
 every nonzero parameter, because `min 1 x` is at most a constant multiple of `|1 - exp (-t x)|`. So
 the jump exponent is `0`. -/
-private lemma bernsteinLevyJumpExponent_eq_zero_of_not_integrable_min_one {μ : Measure ℝ≥0}
+lemma bernsteinLevyJumpExponent_eq_zero_of_not_integrable_min_one {μ : Measure ℝ≥0}
     (hμ : ¬Integrable (fun x : ℝ≥0 => min 1 (x : ℝ)) μ) (t : ℝ) :
     bernsteinLevyJumpExponent μ t = 0 := by
   rcases eq_or_ne t 0 with rfl | ht
@@ -301,7 +301,7 @@ theorem representsLaplaceOnIoi_bernsteinLevyDerivativeMeasure {μ : Measure ℝ�
 
 /-- Every Levy jump exponent is continuous on the nonnegative half-line, including at the endpoint
 `0`. -/
-theorem continuousOn_bernsteinLevyJumpExponent (μ : Measure ℝ≥0) :
+theorem continuousOn_bernsteinLevyJumpExponent {μ : Measure ℝ≥0} :
     ContinuousOn (bernsteinLevyJumpExponent μ) (Ici 0) := by
   by_cases hμ : Integrable (fun x : ℝ≥0 => min 1 (x : ℝ)) μ
   swap
@@ -326,6 +326,13 @@ theorem continuousOn_bernsteinLevyJumpExponent (μ : Measure ℝ≥0) :
       (hu_lt.le.trans (le_max_right _ _)) x
   · filter_upwards with x
     fun_prop
+
+/-- The Levy--Khintchine exponent is continuous on the nonnegative half-line, for all real
+coefficients and every jump measure. -/
+theorem continuousOn_bernsteinLevyKhintchineExponent {a b : ℝ} {μ : Measure ℝ≥0} :
+    ContinuousOn (bernsteinLevyKhintchineExponent a b μ) (Ici 0) := by
+  rw [funext (bernsteinLevyKhintchineExponent_apply a b μ)]
+  exact (Continuous.continuousOn (by fun_prop)).add continuousOn_bernsteinLevyJumpExponent
 
 /-- At a positive parameter, a Levy jump exponent has derivative equal to the exponentially
 damped first moment of its measure. -/
@@ -389,7 +396,7 @@ private theorem isCompletelyMonotoneOnIoi_deriv_bernsteinLevyJumpExponent
 /-- Every Levy jump exponent is a Bernstein function. No condition at the origin is needed, because
 an atom at zero contributes the identically zero jump kernel. When `min 1 x` is not `μ`-integrable,
 the statement holds by the junk value of the integral: the jump exponent is `0`. -/
-theorem isBernsteinFunction_bernsteinLevyJumpExponent (μ : Measure ℝ≥0) :
+theorem isBernsteinFunction_bernsteinLevyJumpExponent {μ : Measure ℝ≥0} :
     IsBernsteinFunction (bernsteinLevyJumpExponent μ) := by
   by_cases hμ : Integrable (fun x : ℝ≥0 => min 1 (x : ℝ)) μ
   swap
@@ -402,18 +409,18 @@ theorem isBernsteinFunction_bernsteinLevyJumpExponent (μ : Measure ℝ≥0) :
       (differentiableAt_bernsteinLevyJumpExponent hμ ht).differentiableWithinAt,
         hderiv.contDiffOn⟩
   rw [isBernsteinFunction_iff]
-  exact ⟨continuousOn_bernsteinLevyJumpExponent μ, hcontDiff,
+  exact ⟨continuousOn_bernsteinLevyJumpExponent, hcontDiff,
     fun t ht => bernsteinLevyJumpExponent_nonneg μ ht, hderiv⟩
 
 /-- Nonnegative killing and drift coefficients together with any jump measure give a Bernstein
 function by the Levy--Khintchine formula. When `min 1 x` is not `μ`-integrable, the statement holds
 by the junk value of the integral: the jump exponent is `0`, and only the killing and drift terms
 remain. -/
-theorem isBernsteinFunction_bernsteinLevyKhintchineExponent (μ : Measure ℝ≥0) {a b : ℝ}
+theorem isBernsteinFunction_bernsteinLevyKhintchineExponent {μ : Measure ℝ≥0} {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
     IsBernsteinFunction (bernsteinLevyKhintchineExponent a b μ) := by
   apply (isBernsteinFunction_affine ha hb).add
-    (isBernsteinFunction_bernsteinLevyJumpExponent μ) |>.congr
+    (isBernsteinFunction_bernsteinLevyJumpExponent (μ := μ)) |>.congr
   intro t _ht
   simp only [Pi.add_apply, bernsteinLevyKhintchineExponent_apply]
 

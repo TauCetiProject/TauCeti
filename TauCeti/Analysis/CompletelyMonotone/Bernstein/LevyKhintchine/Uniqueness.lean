@@ -44,13 +44,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- The Levy--Khintchine exponent is continuous on the nonnegative half-line. -/
-private lemma continuousOn_bernsteinLevyKhintchineExponent (a b : ℝ) (μ : Measure ℝ≥0) :
-    ContinuousOn (bernsteinLevyKhintchineExponent a b μ) (Ici 0) := by
-  rw [funext (bernsteinLevyKhintchineExponent_apply a b μ)]
-  exact (Continuous.continuousOn (by fun_prop)).add
-    (continuousOn_bernsteinLevyJumpExponent μ)
-
 /-- **Uniqueness of Levy--Khintchine triplets.** If two triplets give the same function on the
 positive half-line, then their killing coefficients, drift coefficients, and Levy measures
 are respectively equal. The coefficients may be arbitrary real numbers. -/
@@ -62,8 +55,7 @@ theorem eq_of_eqOn_bernsteinLevyKhintchineExponent
     a = a' ∧ b = b' ∧ μ = ν := by
   have ha : a = a' := by
     have heqIci := heq.of_subset_closure
-      (continuousOn_bernsteinLevyKhintchineExponent a b μ)
-      (continuousOn_bernsteinLevyKhintchineExponent a' b' ν)
+      continuousOn_bernsteinLevyKhintchineExponent continuousOn_bernsteinLevyKhintchineExponent
       Ioi_subset_Ici_self (by rw [closure_Ioi])
     simpa only [bernsteinLevyKhintchineExponent_zero] using heqIci (mem_Ici.mpr le_rfl)
   have hb : b = b' :=
