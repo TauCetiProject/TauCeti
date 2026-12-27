@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Data.Finsupp.Interval
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -163,20 +164,8 @@ theorem weightSpace_eq_span_list_prod_f_smul (hv : v ∈ weightSpace D q M lam)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) (μ : X) :
     weightSpace D q M μ = Submodule.span K
       ((fun w : List ι => (w.map (f D q)).prod • v) '' {w | lam - (w.map D.root).sum = μ}) := by
-  let S (ν : X) := Submodule.span K
-    ((fun w : List ι => (w.map (f D q)).prod • v) '' {w | lam - (w.map D.root).sum = ν})
-  have hS (ν : X) : S ν ≤ weightSpace D q M ν := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨w, rfl, rfl⟩
-    exact list_prod_f_smul_mem_weightSpace hv w
-  have htop : ⨆ ν, S ν = ⊤ := by
-    rw [← span_list_prod_f_smul_eq_top hv he hspan]
-    refine le_antisymm (iSup_le fun ν => Submodule.span_mono (Set.image_subset_range _ _))
-      (Submodule.span_le.mpr ?_)
-    rintro _ ⟨w, rfl⟩
-    exact Submodule.mem_iSup_of_mem _ (Submodule.subset_span ⟨w, rfl, rfl⟩)
-  exact (congrFun (eq_weightSpace_of_iSup_eq_top hq htop
-    (fun ν y x hx => mem_weightSpace.mp (hS ν hx) y)) μ).symm
+  simpa only [span_list_prod_f_smul_eq_top hv he hspan, top_inf_eq] using
+    (iSupIndep_weightSpace hq).span_range_inf_eq_span_image (list_prod_f_smul_mem_weightSpace hv) μ
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/
 local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)

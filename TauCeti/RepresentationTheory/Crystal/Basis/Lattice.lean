@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.Order.SupIndep
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -32,8 +33,7 @@ This file proves what holds without any assumption on raising operators. Suppose
 independent submodules `P_μ`, that `Fₖ` maps `P_μ` to `P_(μ - αₖ)`, and that `v ∈ P_λ`.
 Then `L` is the sum of its pieces `L ∩ P_μ`, each spanned by the words of weight `μ`. If the `αₖ`
 are linearly independent, the pieces are finitely generated and `L ∩ P_λ = O v`. If moreover `O`
-is a valuation ring that embeds into the domain `K` and `V` is torsion-free over `K`, then `L` is
-free.
+is a valuation ring and `V` is torsion-free over `O`, then `L` is free.
 
 The set `B` spans `L / 𝔪 L`. If `L` is the lattice of some crystal basis for the `Fₖ` that has a
 member congruent to `v`, then `B` is the set of the classes of all its members. This determines
@@ -158,19 +158,9 @@ theorem crystalLattice_inf_eq_span (μ : X) :
     crystalLattice O F v ⊓ (P μ).restrictScalars O =
       Submodule.span O
         ((fun w : List κ => (w.map F).prod v) '' {w | lam - (w.map α).sum = μ}) := by
-  set S : X → Submodule O V := fun μ => Submodule.span O
-    ((fun w : List κ => (w.map F).prod v) '' {w | lam - (w.map α).sum = μ})
-  have hS (μ : X) : S μ ≤ (P μ).restrictScalars O := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨w, rfl, rfl⟩
-    exact w.prod_apply_mem_of_forall_apply_mem hF hv
-  have hL : crystalLattice O F v = ⨆ μ, S μ := by
-    refine le_antisymm (Submodule.span_le.mpr ?_)
-      (iSup_le fun μ => Submodule.span_mono (Set.image_subset_range _ _))
-    rintro _ ⟨w, rfl⟩
-    exact Submodule.mem_iSup_of_mem _ (Submodule.subset_span ⟨w, rfl, rfl⟩)
-  rw [hL]
-  exact ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).iSup_inf_eq_of_le hS μ
+  rw [crystalLattice_def]
+  exact ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).span_range_inf_eq_span_image
+    (fun w => w.prod_apply_mem_of_forall_apply_mem hF hv) μ
 
 variable (hα : LinearIndependent ℤ α)
 include hα
@@ -192,12 +182,10 @@ theorem crystalLattice_inf_self_eq_span_singleton :
   rw [crystalLattice_inf_eq_span hF hv hP, hw]
   simp
 
-/-- If the `αₖ` are linearly independent and `O` is a valuation ring that embeds into `K`, the
-lattice is free when `V` is torsion-free over the domain `K`. -/
-theorem free_crystalLattice [IsDomain O] [ValuationRing O] [FaithfulSMul O K]
-    [IsDomain K] [Module.IsTorsionFree K V] :
+/-- If the `αₖ` are linearly independent and `O` is a valuation ring, the lattice is free when
+`V` is torsion-free over `O`. -/
+theorem free_crystalLattice [IsDomain O] [ValuationRing O] [Module.IsTorsionFree O V] :
     Module.Free O (crystalLattice O F v) := by
-  have : Module.IsTorsionFree O V := Module.IsTorsionFree.trans (R := K)
   have (μ : X) : Module.Free O ↥(crystalLattice O F v ⊓ (P μ).restrictScalars O) :=
     Submodule.free_of_fg_of_valuationRing (fg_crystalLattice_inf hF hv hP hα μ)
   have h := (((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).mono
@@ -293,7 +281,7 @@ theorem mk_self_mem_crystalClasses [AddCommGroup X] {P : X → Submodule K V}
     {α : κ → X} {lam : X} (hF : ∀ k μ, ∀ x ∈ P μ, F k x ∈ P (μ - α k)) (hv : v ∈ P lam)
     (hP : iSupIndep P) (hα : LinearIndependent ℤ α) (hv0 : v ≠ 0) :
     Submodule.Quotient.mk ⟨v, self_mem_crystalLattice⟩ ∈ crystalClasses O F v := by
-  refine mem_crystalClasses.mpr ⟨[], fun h => hv0 ?_, rfl⟩
+  refine mem_crystalClasses.mpr ⟨[], fun h => ?_, rfl⟩
   -- The piece of weight `λ` of `𝔪 L` is `𝔪 v`.
   let S (μ : X) : Submodule O V := crystalLattice O F v ⊓ (P μ).restrictScalars O
   have hle : maximalIdeal O • crystalLattice O F v ≤ ⨆ μ, maximalIdeal O • S μ := by
@@ -304,11 +292,11 @@ theorem mk_self_mem_crystalClasses [AddCommGroup X] {P : X → Submodule K V}
     (fun μ => Submodule.smul_le_right.trans inf_le_right) lam
   have hmem : v ∈ maximalIdeal O • S lam :=
     key ▸ ⟨hle (by simpa using h), hv⟩
-  rw [show S lam = _ from crystalLattice_inf_self_eq_span_singleton hF hv hP hα,
-    Submodule.mem_smul_span_singleton] at hmem
-  obtain ⟨a, ha, hav⟩ := hmem
-  have hu : IsUnit (1 - a) := isUnit_one_sub_self_of_mem_nonunits a ha
-  exact (hu.smul_eq_zero (x := v)).mp (by rw [sub_smul, one_smul, hav, sub_self])
+  rw [show S lam = _ from crystalLattice_inf_self_eq_span_singleton hF hv hP hα] at hmem
+  obtain ⟨x, hx, hnot⟩ := Submodule.exists_mem_notMem_maximalIdeal_smul_span
+    (R := O) (Submodule.fg_span_singleton v) (Submodule.span_singleton_eq_bot.not.mpr hv0)
+  rw [Set.mem_singleton_iff.mp hx] at hnot
+  exact hnot hmem
 
 end Classes
 

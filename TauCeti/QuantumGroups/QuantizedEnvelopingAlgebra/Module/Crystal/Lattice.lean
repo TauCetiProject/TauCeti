@@ -128,8 +128,9 @@ theorem kashiwaraLattice_inf_weightSpace_self :
 /-- **Kashiwara's lattice of a weight vector is free** over a valuation ring that embeds into
 `K`. -/
 theorem free_kashiwaraLattice [IsDomain O] [ValuationRing O] [FaithfulSMul O K] :
-    Module.Free O (hM.kashiwaraLattice O hq u) :=
-  free_crystalLattice (P := weightSpace D q M)
+    Module.Free O (hM.kashiwaraLattice O hq u) := by
+  have : Module.IsTorsionFree O M := Module.IsTorsionFree.trans K
+  exact free_crystalLattice (P := weightSpace D q M)
     (fun _ _ _ hx => kashiwaraF_mem_weightSpace _ _ hx) hu
     (iSupIndep_weightSpace hq) D.linearIndependent_root
 

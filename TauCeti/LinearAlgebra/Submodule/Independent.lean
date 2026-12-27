@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.Order.SupIndep
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Order.SupIndep
 
 /-!
 # Independent families of submodules, traces and kernels
@@ -26,6 +27,25 @@ The sum of an independent family of free submodules is free (`iSupIndep.free_iSu
 -/
 
 public section
+
+/-- The span of homogeneous generators meets an independent summand in the span of the
+generators assigned to that summand. -/
+theorem iSupIndep.span_range_inf_eq_span_image {R M ι ι' : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] {P : ι → Submodule R M} (hP : iSupIndep P)
+    {g : ι' → M} {d : ι' → ι} (hg : ∀ i, g i ∈ P (d i)) (j : ι) :
+    Submodule.span R (Set.range g) ⊓ P j = Submodule.span R (g '' {i | d i = j}) := by
+  let S (k : ι) := Submodule.span R (g '' {i | d i = k})
+  have hS (k : ι) : S k ≤ P k := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨i, rfl, rfl⟩
+    exact hg i
+  have hspan : Submodule.span R (Set.range g) = ⨆ k, S k := by
+    refine le_antisymm (Submodule.span_le.mpr ?_)
+      (iSup_le fun k => Submodule.span_mono (Set.image_subset_range _ _))
+    rintro _ ⟨i, rfl⟩
+    exact Submodule.mem_iSup_of_mem (d i) (Submodule.subset_span ⟨i, rfl, rfl⟩)
+  rw [hspan]
+  exact hP.iSup_inf_eq_of_le hS j
 
 /-- The traces of an independent family of submodules on a submodule `S` are independent. -/
 theorem iSupIndep.comap_subtype {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
