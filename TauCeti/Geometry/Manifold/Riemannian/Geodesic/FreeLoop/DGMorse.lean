@@ -23,13 +23,16 @@ Let `M` be a closed Riemannian manifold whose tangent balls of radius `r` are no
 tuple of `n + 1` vertices of energy `E(q) = ½ ∑ᵢ dist(qᵢ, qᵢ₋₁)² < c`, where `2 c < r²`, spans a
 closed broken geodesic, and these give a map `geoⁿ` from the energy carrier `{E < c} ⊂ Mⁿ⁺¹` to the
 free loop space. Repeating the base vertex, `ιⁿ(q₀, …, qₙ) = (q₀, q₀, q₁, …, qₙ)`, preserves the
-energy and the broken geodesic. This file provides what the Morse complexes with DG coefficients of
-the energy carriers, and the direct maps along `ιⁿ` between them, require:
+energy and the broken geodesic. This file provides the Morse data and the evaluation maps which the
+Morse complexes with DG coefficients of the energy carriers, and the direct maps along `ιⁿ` between
+them, require:
 
 * Morse functions on the closed manifolds `Mⁿ⁺¹` with Morse–Smale pseudo-gradients, whose strict
   sublevels at a common cut-off are the energy carriers;
 * evaluation maps into the free loop space, homotopic to `geoⁿ` and hence compatible with `ιⁿ` up to
   homotopy, which send all the critical points to one base loop.
+
+The direct maps also need continuation chain systems along `ιⁿ`, which are not constructed here.
 
 Coefficients on the free loop space are modules over the chains on its loops based at one point, so
 the evaluation maps take values in a path-connected union `S` of path components of the free loop
