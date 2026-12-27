@@ -29,7 +29,7 @@ conjugate-linear identification with a dual space, which the star makes linear. 
 theorem WStarAlgebra.exists_isPredual (M : Type*) [CStarAlgebra M] [WStarAlgebra M] :
     ∃ P : Submodule ℂ (StrongDual ℂ M), P.IsPredual := by
   obtain ⟨X, _, _, _, ⟨e⟩⟩ := WStarAlgebra.exists_predual (M := M)
-  exact ⟨_, Submodule.isPredual_topologicalClosure_range_functionalsOfDual (e.trans (starₗᵢ ℂ))⟩
+  exact ⟨_, (e.trans (starₗᵢ ℂ)).isPredual_topologicalClosure_range_functionalOfDual⟩
 
 /-- If `K` is compact Hausdorff and `C(K, ℂ)` is a W⋆-algebra, then `K` is extremally
 disconnected. -/

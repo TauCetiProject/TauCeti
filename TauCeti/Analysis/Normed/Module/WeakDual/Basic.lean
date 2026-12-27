@@ -130,5 +130,7 @@ theorem StrongDual.nonempty_iInter_closedBall {𝕜 E : Type*} [NontriviallyNorm
       (fun i ↦ WeakDual.isClosed_closedBall _ _) fun s ↦ by
         obtain ⟨v, hv⟩ := h (insert i₀ s)
         simp only [Set.mem_iInter, Finset.mem_insert, forall_eq_or_imp] at hv
-        exact ⟨StrongDual.toWeakDual v, hv.1, Set.mem_iInter₂.2 fun i hi ↦ hv.2 i hi⟩
+        refine ⟨StrongDual.toWeakDual v, ?_, Set.mem_iInter₂.2 fun i hi ↦ ?_⟩
+        · simpa only [Set.mem_preimage, StrongDual.toStrongDual_toWeakDual] using hv.1
+        · simpa only [Set.mem_preimage, StrongDual.toStrongDual_toWeakDual] using hv.2 i hi
     exact ⟨WeakDual.toStrongDual φ, Set.mem_iInter.2 fun i ↦ Set.mem_iInter.1 hφ i⟩

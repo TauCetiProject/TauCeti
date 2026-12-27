@@ -19,13 +19,15 @@ on `V` that come from the predual. `Submodule.IsPredual P` says that `P` is clos
 the dual of `P` by evaluation. In this form uniqueness of the predual is an equality of subspaces.
 
 An isometric isomorphism of the dual of `X` with `V` makes the elements of `X` functionals on `V`
-(`Submodule.functionalsOfDual`), and the closure of these functionals is a predual of `V`
-(`Submodule.isPredual_topologicalClosure_range_functionalsOfDual`). So `V` has a predual exactly
-when it is isometric to the dual of a Banach space (`Submodule.exists_isPredual_iff`).
+(`LinearIsometryEquiv.functionalOfDual`), and the closure of these functionals is a predual of `V`
+(`LinearIsometryEquiv.isPredual_topologicalClosure_range_functionalOfDual`). So, over a complete
+field, `V` has a predual exactly when it is isometric to the dual of a Banach space
+(`Submodule.exists_isPredual_iff`).
 
 Over a proper field, closed balls in a space with a predual are weak-* compact. This is stated for
 families of balls (`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
-(`Submodule.IsPredual.exists_mapClusterPt`, `Submodule.IsPredual.tendsto_of_unique_mapClusterPt`).
+(`Submodule.IsPredual.exists_mapClusterPt`,
+`Submodule.IsPredual.tendsto_nhds_of_unique_mapClusterPt`).
 
 ## References
 
@@ -87,7 +89,8 @@ at it. -/
 
 /-- The functionals of a predual separate points. -/
 theorem eq_of_forall_mem_apply_eq (hP : IsPredual P) {v w : V} (h : ∀ φ ∈ P, φ v = φ w) : v = w :=
-  hP.linearIsometryEquiv.injective (ContinuousLinearMap.ext fun φ => h φ φ.property)
+  hP.linearIsometryEquiv.injective <| ContinuousLinearMap.ext fun φ => by
+    simpa only [linearIsometryEquiv_apply] using h φ φ.property
 
 variable [ProperSpace 𝕜]
 
@@ -125,7 +128,7 @@ theorem exists_mapClusterPt (hP : IsPredual P) [l.NeBot] (hv : ∀ᶠ a in l, �
 /-- An eventually bounded net with only one possible weak-* cluster point `w` converges to `w`
 weak-*, that is, on every functional of `P`. As in `exists_mapClusterPt`, clustering is joint in
 the functionals. -/
-theorem tendsto_of_unique_mapClusterPt (hP : IsPredual P) (hv : ∀ᶠ a in l, ‖v a‖ ≤ r) {w : V}
+theorem tendsto_nhds_of_unique_mapClusterPt (hP : IsPredual P) (hv : ∀ᶠ a in l, ‖v a‖ ≤ r) {w : V}
     (h : ∀ w', MapClusterPt (fun φ : P => (φ : StrongDual 𝕜 V) w') l
       (fun a (φ : P) => (φ : StrongDual 𝕜 V) (v a)) → w' = w) {φ : StrongDual 𝕜 V} (hφ : φ ∈ P) :
     Filter.Tendsto (fun a => φ (v a)) l (𝓝 (φ w)) := by
@@ -139,54 +142,32 @@ end Net
 
 end IsPredual
 
-/-- Pulling back functionals along a linear isometric equivalence carries preduals to preduals. -/
-theorem IsPredual.comap {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-    {P : Submodule 𝕜 (StrongDual 𝕜 W)} (hP : IsPredual P) (e : V ≃ₗᵢ[𝕜] W) :
-    IsPredual (P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap) := by
-  set Q := P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap with hQ
-  have mem_Q (φ : StrongDual 𝕜 V) : φ ∈ Q ↔ φ.comp (e.symm : W →L[𝕜] V) ∈ P := by
-    simp [hQ]
-  have hc (ψ : P) : ((e.precomp 𝕜).toLinearIsometry.comp P.subtypeₗᵢ) ψ ∈ Q := by
-    rw [mem_Q]
-    convert ψ.property
-    ext; simp
-  let ε : P →ₗᵢ[𝕜] Q := ((e.precomp 𝕜).toLinearIsometry.comp P.subtypeₗᵢ).codRestrict Q hc
-  have hε (v : V) (ψ : P) : evalOn Q v (ε ψ) = evalOn P (e v) ψ := by simp [ε]
-  refine ⟨hP.isClosed.preimage ((e.symm : W →L[𝕜] V).precomp 𝕜).continuous,
-    fun v => (norm_evalOn_le Q v).antisymm ?_, fun Φ => ?_⟩
-  · rw [← e.norm_map, ← hP.norm_evalOn]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (evalOn Q v)) fun ψ => ?_
-    rw [← hε, ← ε.norm_map]
-    exact (evalOn Q v).le_opNorm (ε ψ)
-  · obtain ⟨w, hw⟩ := hP.evalOn_surjective (Φ.comp ε.toContinuousLinearMap)
-    refine ⟨e.symm w, ContinuousLinearMap.ext fun φ => ?_⟩
-    obtain ⟨ψ, rfl⟩ : ∃ ψ, ε ψ = φ :=
-      ⟨⟨_, (mem_Q φ).1 φ.property⟩, Subtype.ext <| by ext; simp [ε]⟩
-    rw [hε, e.apply_symm_apply, hw, ContinuousLinearMap.comp_apply,
-      LinearIsometry.coe_toContinuousLinearMap]
+end Submodule
 
-section FunctionalsOfDual
+namespace LinearIsometryEquiv
 
-variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] (e : StrongDual 𝕜 X ≃ₗᵢ[𝕜] V)
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V] {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  (e : StrongDual 𝕜 X ≃ₗᵢ[𝕜] V)
 
 /-- If `V` is identified with the dual of `X`, then every `x : X` gives a functional on `V`,
 namely evaluation at `x`. -/
-def functionalsOfDual : X →L[𝕜] StrongDual 𝕜 V :=
+def functionalOfDual : X →L[𝕜] StrongDual 𝕜 V :=
   (e.symm.precomp 𝕜).toLinearIsometry.toContinuousLinearMap.comp (inclusionInDoubleDual 𝕜 X)
 
-@[simp] theorem functionalsOfDual_apply (x : X) (v : V) :
-    functionalsOfDual e x v = e.symm v x := by
-  simp [functionalsOfDual]
+@[simp] theorem functionalOfDual_apply (x : X) (v : V) :
+    e.functionalOfDual x v = e.symm v x := by
+  simp [functionalOfDual]
 
-theorem norm_functionalsOfDual_le (x : X) : ‖functionalsOfDual e x‖ ≤ ‖x‖ :=
+theorem norm_functionalOfDual_le (x : X) : ‖e.functionalOfDual x‖ ≤ ‖x‖ :=
   ((e.symm.precomp 𝕜).norm_map _).trans_le (double_dual_bound 𝕜 X x)
 
 /-- If `V` is isometrically isomorphic to the dual of a seminormed space `X`, in any universe, then
 the closure of the functionals given by the elements of `X` is a predual of `V`. -/
-theorem isPredual_topologicalClosure_range_functionalsOfDual :
-    IsPredual (LinearMap.range (functionalsOfDual e).toLinearMap).topologicalClosure := by
-  set P := (LinearMap.range (functionalsOfDual e).toLinearMap).topologicalClosure
-  let κ : X →L[𝕜] P := (functionalsOfDual e).codRestrict P fun x =>
+theorem isPredual_topologicalClosure_range_functionalOfDual :
+    IsPredual (LinearMap.range e.functionalOfDual.toLinearMap).topologicalClosure := by
+  set P := (LinearMap.range e.functionalOfDual.toLinearMap).topologicalClosure
+  let κ : X →L[𝕜] P := e.functionalOfDual.codRestrict P fun x =>
     le_topologicalClosure _ (LinearMap.mem_range_self _ x)
   have hκ (v : V) (x : X) : evalOn P v (κ x) = e.symm v x := by simp [κ]
   refine ⟨isClosed_topologicalClosure _, fun v => (norm_evalOn_le P v).antisymm ?_, fun Φ => ?_⟩
@@ -194,21 +175,47 @@ theorem isPredual_topologicalClosure_range_functionalsOfDual :
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (evalOn P v)) fun x => ?_
     rw [← hκ]
     exact ((evalOn P v).le_opNorm (κ x)).trans
-      (mul_le_mul_of_nonneg_left (norm_functionalsOfDual_le e x) (norm_nonneg (evalOn P v)))
+      (mul_le_mul_of_nonneg_left (e.norm_functionalOfDual_le x) (norm_nonneg (evalOn P v)))
   · refine ⟨e (Φ.comp κ), DFunLike.coe_injective ?_⟩
-    refine (functionalsOfDual e).denseRange_codRestrict_topologicalClosure.equalizer
+    refine e.functionalOfDual.denseRange_codRestrict_topologicalClosure.equalizer
       (map_continuous _) (map_continuous _) (funext fun x => ?_)
     exact (hκ _ x).trans (DFunLike.congr_fun (e.symm_apply_apply (Φ.comp κ)) x)
 
-end FunctionalsOfDual
+end LinearIsometryEquiv
 
-/-- A normed space has a predual exactly when it is isometrically isomorphic to the dual of some
-Banach space. The Banach space can be taken in the larger of the universes of `V` and `𝕜`. -/
+namespace Submodule
+
+variable {𝕜 : Type u} [NontriviallyNormedField 𝕜] {V : Type v} [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V]
+
+/-- Pulling back functionals along a linear isometric equivalence carries preduals to preduals. -/
+theorem IsPredual.comap {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {P : Submodule 𝕜 (StrongDual 𝕜 W)} (hP : IsPredual P) (e : V ≃ₗᵢ[𝕜] W) :
+    IsPredual (P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap) := by
+  let e' : P.SubspaceDual ≃ₗᵢ[𝕜] V := hP.linearIsometryEquiv.symm.trans e.symm
+  have h : LinearMap.range e'.functionalOfDual.toLinearMap =
+      P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap := by
+    ext φ
+    refine ⟨?_, fun hφ => ⟨⟨φ.comp (e.symm : W →L[𝕜] V), hφ⟩, by ext; simp [e']⟩⟩
+    rintro ⟨ψ, rfl⟩
+    rw [mem_comap]
+    convert ψ.property
+    ext
+    simp [e']
+  have hc : IsClosed
+      (P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap : Set (StrongDual 𝕜 V)) :=
+    hP.isClosed.preimage ((e.symm : W →L[𝕜] V).precomp 𝕜).continuous
+  rw [← hc.submodule_topologicalClosure_eq, ← h]
+  exact e'.isPredual_topologicalClosure_range_functionalOfDual
+
+/-- Over a complete field, a normed space has a predual exactly when it is isometrically isomorphic
+to the dual of some Banach space. The Banach space can be taken in the larger of the universes of
+`V` and `𝕜`. -/
 theorem exists_isPredual_iff [CompleteSpace 𝕜] : (∃ P : Submodule 𝕜 (StrongDual 𝕜 V), IsPredual P) ↔
     ∃ (X : Type max u v) (_ : NormedAddCommGroup X) (_ : NormedSpace 𝕜 X) (_ : CompleteSpace X),
       Nonempty (StrongDual 𝕜 X ≃ₗᵢ[𝕜] V) :=
   ⟨fun ⟨P, hP⟩ => ⟨P, inferInstance, inferInstance, hP.isClosed.completeSpace_coe,
     ⟨hP.linearIsometryEquiv.symm⟩⟩,
-    fun ⟨_, _, _, _, ⟨e⟩⟩ => ⟨_, isPredual_topologicalClosure_range_functionalsOfDual e⟩⟩
+    fun ⟨_, _, _, _, ⟨e⟩⟩ => ⟨_, e.isPredual_topologicalClosure_range_functionalOfDual⟩⟩
 
 end Submodule
