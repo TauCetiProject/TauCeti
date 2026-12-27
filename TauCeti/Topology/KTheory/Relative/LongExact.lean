@@ -47,6 +47,8 @@ excision.
 * `TauCeti.RelativeTopologicalKNeg.exact_mapOfSubset_pullback`,
   `TauCeti.RelativeTopologicalKNeg.exact_connecting_mapOfSubset`,
   `TauCeti.RelativeTopologicalKNeg.exact_pullback_connecting`: the long exact sequence.
+* `TauCeti.RelativeTopologicalKNeg.zeroEquiv_connecting`: in degree `0` the connecting map is
+  `TauCeti.RelativeTopologicalKZero.connecting`.
 * `TauCeti.RelativeTopologicalKNeg.connecting_naturality`: naturality of the connecting map.
 * `TauCeti.RelativeTopologicalKNeg.connecting_pullback_cubeSymmAt_last`: reversing the last
   coordinate negates the connecting map.
@@ -160,6 +162,22 @@ theorem connecting_pullback_cubeSplitLastSubset (n : ℕ) (hY : IsClosed Y) (hZ 
   congrArg (RelativeTopologicalKZero.connecting _ _ _)
     (cubeSplitLastSubsetAddEquiv_symm_pullback n hY hZ w)
 
+/-- In degree `0` the connecting map is `TauCeti.RelativeTopologicalKZero.connecting`, once the
+relative `1`-cube over `(Y, Z)` is written as a relative cylinder and `K⁻⁰(X, Y)` as `K(X, Y)`. -/
+theorem zeroEquiv_connecting (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
+    (w : RelativeTopologicalKNeg 𝕜 1 Y (Subtype.val ⁻¹' Z)) :
+    zeroEquiv 𝕜 Y (connecting 0 hY hZ hZY w) =
+      RelativeTopologicalKZero.connecting hY hZ hZY (RelativeTopologicalKZero.pullback 𝕜 _
+        mapsTo_prodMap_funUnique_symm_relativeCylinderBoundary w) := by
+  obtain ⟨w, rfl⟩ := (cubeSplitLastSubsetAddEquiv 𝕜 0 hY hZ).surjective w
+  rw [cubeSplitLastSubsetAddEquiv_apply, connecting_pullback_cubeSplitLastSubset, zeroEquiv_apply,
+    ← RelativeTopologicalKZero.connecting_naturality hY hZ hZY _ _ _ _ _
+      mapsTo_prodUnique_symm_relativeCubeBoundary, RelativeTopologicalKZero.pullback_pullback]
+  -- Both maps from `Y × [0, 1]` are `(y, t) ↦ ((y, default), t)`.
+  refine congrArg _ (DFunLike.congr_fun (pullback_congr (ContinuousMap.ext fun p ↦ ?_) _ _) w)
+  rw [ContinuousMap.comp_apply, cubeSplitLastSubset_apply]
+  exact Prod.ext (Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))) rfl
+
 /-- Exactness of the long exact sequence at `K⁻ⁿ(X, Y)`: the sequence
 `K⁻⁽ⁿ⁺¹⁾(Y, Z) → K⁻ⁿ(X, Y) → K⁻ⁿ(X, Z)` is exact. -/
 theorem exact_connecting_mapOfSubset (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y) :
@@ -248,12 +266,12 @@ map. -/
 theorem connecting_pullback_cubeSymmAt_last (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) (w : RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z)) :
     connecting n hY hZ hZY (RelativeTopologicalKZero.pullback 𝕜
-      (cubeSymmAt (Fin.last n) (.id _)) mapsTo_cubeSymmAt_last_relativeCubeBoundary w) =
+      (cubeSymmAt (Fin.last n) (.id _)) (mapsTo_cubeSymmAt_relativeCubeBoundary _) w) =
         -connecting n hY hZ hZY w := by
   obtain ⟨w, rfl⟩ := (cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ).surjective w
-  rw [cubeSplitLastSubsetAddEquiv_apply, connecting_pullback_cubeSplitLastSubset, ← connecting_pullback_prodMap_symm,
-    ← connecting_pullback_cubeSplitLastSubset, RelativeTopologicalKZero.pullback_pullback,
-    RelativeTopologicalKZero.pullback_pullback,
+  rw [cubeSplitLastSubsetAddEquiv_apply, connecting_pullback_cubeSplitLastSubset,
+    ← connecting_pullback_prodMap_symm, ← connecting_pullback_cubeSplitLastSubset,
+    RelativeTopologicalKZero.pullback_pullback, RelativeTopologicalKZero.pullback_pullback,
     pullback_congr cubeSplitLastSubset_comp_cubeSymmAt_last]
 
 end LongExact

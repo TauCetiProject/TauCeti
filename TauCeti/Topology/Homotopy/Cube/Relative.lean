@@ -97,6 +97,28 @@ theorem mapsTo_prodUnique_relativeCubeBoundary [TopologicalSpace X] :
   fun p hp ↦ prodUnique_symm_mem_relativeCubeBoundary_iff.1 <|
     ((Homeomorph.prodUnique X (Fin 0 → unitInterval)).symm_apply_apply p).symm ▸ hp
 
+/-- Reversing a coordinate preserves the boundary of the relative cube. -/
+theorem mapsTo_cubeSymmAt_relativeCubeBoundary [TopologicalSpace X] (j : Fin n) :
+    Set.MapsTo (cubeSymmAt j (.id (X × (Fin n → unitInterval)))) (relativeCubeBoundary n Y)
+      (relativeCubeBoundary n Y) := by
+  intro p hp
+  rw [cubeSymmAt_apply, mem_relativeCubeBoundary]
+  rcases mem_relativeCubeBoundary.1 hp with hp | ⟨i, hi⟩
+  · exact .inl hp
+  · refine .inr ⟨i, ?_⟩
+    by_cases h : i = j
+    · subst h
+      simpa [or_comm] using hi
+    · simpa [h] using hi
+
+/-- The relative cylinder is the relative `1`-cube, along `(x, t) ↦ (x, fun _ ↦ t)`. -/
+theorem mapsTo_prodMap_funUnique_symm_relativeCylinderBoundary [TopologicalSpace X] :
+    Set.MapsTo ((ContinuousMap.id X).prodMap
+        (Homeomorph.funUnique (Fin 1) unitInterval).symm.toContinuousMap)
+      (relativeCylinderBoundary Y) (relativeCubeBoundary 1 Y) := fun p hp ↦ by
+  rw [mem_relativeCubeBoundary_succ]
+  simpa [Cube.boundary_eq_empty] using hp
+
 end Cube
 
 section SplitLast
@@ -157,13 +179,6 @@ theorem mapsTo_cubeSplitLastSubset {Z : Set X} :
     Set.MapsTo (cubeSplitLastSubset n Y) (relativeCubeBoundary (n + 1) (Subtype.val ⁻¹' Z))
       (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z)) :=
   fun _ ↦ cubeSplitLastSubset_mem_relativeCylinderBoundary_iff.2
-
-/-- Reversing the last coordinate preserves the boundary of the relative cube. -/
-theorem mapsTo_cubeSymmAt_last_relativeCubeBoundary :
-    Set.MapsTo (cubeSymmAt (Fin.last n) (.id (X × (Fin (n + 1) → unitInterval))))
-      (relativeCubeBoundary (n + 1) Y) (relativeCubeBoundary (n + 1) Y) := fun p hp ↦ by
-  rw [mem_relativeCubeBoundary_succ] at hp ⊢
-  simpa [cubeSymmAt_apply, Fin.init_def] using mapsTo_prodMap_symm_relativeCylinderBoundary hp
 
 /-- Splitting off the last coordinate turns its reversal into that of the cylinder parameter. -/
 theorem cubeSplitLastSubset_comp_cubeSymmAt_last :
