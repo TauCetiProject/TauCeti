@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Functoriality
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
 # Local conditions on `ℓ`-adic Galois representations at a place of `Ω`
@@ -38,13 +37,17 @@ along every local datum `L : TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A` throug
 When `ℓ` is a unit at `A`, no local datum exists at `A`
 (`TauCeti.GaloisRep.PadicPlaceEmbedding.isEmpty_of_valuation_natCast_eq_one`), so the clauses
 above `ℓ` hold vacuously. Every good representation is of finite type
-(`TauCeti.GaloisRep.IsGoodAt.isFiniteTypeAt`), the trivial representation satisfies all four
-conditions (`TauCeti.GaloisRep.isGoodAt_trivial`, `TauCeti.GaloisRep.isFiniteTypeAt_trivial`,
-`TauCeti.GaloisRep.polyKillsAt_trivial_of_valuation_eq_one`,
-`TauCeti.GaloisRep.isSphericalAbove_trivial_of_notMem`), goodness and finite type pass to
-quotients (`TauCeti.GaloisRep.IsGoodAt.of_surjective`,
-`TauCeti.GaloisRep.IsFiniteTypeAt.of_surjective`), and `PolyKillsAt` is preserved by
-`ℚ_ℓᵃˡᵍ`-linear equivalences (`TauCeti.GaloisRep.PolyKillsAt.of_equiv`).
+(`TauCeti.GaloisRep.IsGoodAt.isFiniteTypeAt`). Goodness and finite type pass to quotients
+(`TauCeti.GaloisRep.IsGoodAt.of_surjective`, `TauCeti.GaloisRep.IsFiniteTypeAt.of_surjective`), and
+`PolyKillsAt` is preserved by `ℚ_ℓᵃˡᵍ`-linear equivalences
+(`TauCeti.GaloisRep.PolyKillsAt.of_equiv`); these maps need only be equivariant for the part of
+`D_A` that the condition involves.
+
+The trivial representation is good and of finite type at every place
+(`TauCeti.GaloisRep.isGoodAt_trivial`, `TauCeti.GaloisRep.isFiniteTypeAt_trivial`). Away from `ℓ`,
+it is killed by every polynomial `P` with `P(1) = 0`
+(`TauCeti.GaloisRep.polyKillsAt_trivial_of_valuation_eq_one`) and is spherical above `w ∤ ℓ` for
+every such `P` and any prescribed jumps (`TauCeti.GaloisRep.isSphericalAbove_trivial_of_notMem`).
 
 ## Main definitions
 
@@ -57,12 +60,6 @@ quotients (`TauCeti.GaloisRep.IsGoodAt.of_surjective`,
 
 ## Main results
 
-* `TauCeti.GaloisRep.PadicPlaceEmbedding.valuation_natCast_lt_one`,
-  `TauCeti.GaloisRep.PadicPlaceEmbedding.isEmpty_of_valuation_natCast_eq_one`: a local datum
-  forces `A.valuation (ℓ : Ω) < 1`, so there is none when `ℓ` is a unit at `A`.
-* `TauCeti.GaloisRep.PadicPlaceEmbedding.isFrob_toGal_iff`,
-  `TauCeti.GaloisRep.PadicPlaceEmbedding.isWeilPair_toGal_zero_iff`: `L.toGal K` matches
-  `q`-Frobenius elements and inertia (`IsWeilPair ℓ _ 0`).
 * `TauCeti.GaloisRep.IsGoodAt.isFiniteTypeAt`: goodness implies finite type.
 * `TauCeti.GaloisRep.isGoodAt_iff_of_valuation_eq_one`,
   `TauCeti.GaloisRep.isFiniteTypeAt_iff_of_valuation_eq_one`,
@@ -80,9 +77,7 @@ quotients (`TauCeti.GaloisRep.IsGoodAt.of_surjective`,
 ## Provenance
 
 Adapted from `New.GaloisRep.IsGoodAt`, `New.GaloisRep.IsFiniteTypeAt`,
-`New.GaloisRep.PolyKillsAt`, `New.GaloisRep.IsSphericalAbove`,
-`New.GaloisRep.PadicPlaceEmbedding.isFrob_iff` and
-`New.GaloisRep.PadicPlaceEmbedding.isWeilPair_zero_iff` in
+`New.GaloisRep.PolyKillsAt` and `New.GaloisRep.IsSphericalAbove` in
 `src/Lib/GaloisRep/Main/LocalConditions.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), stated here
@@ -94,49 +89,10 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField PadicAlgCl Polynomial TauCeti.PadicAlgCl Topology
-  ValuationSubring
+open IsDedekindDomain NumberField Polynomial Topology ValuationSubring
 open scoped TauCeti.Perfectoid.ACris
 
 namespace TauCeti.GaloisRep
-
-section PadicPlaceEmbedding
-
-variable {ℓ : ℕ} [Fact ℓ.Prime] {Ω : Type*} [Field Ω] {A : ValuationSubring Ω}
-
-/-- A place `A` of `Ω` admitting a local datum `L : PadicPlaceEmbedding ℓ A` has
-`A.valuation (ℓ : Ω) < 1`. -/
-theorem PadicPlaceEmbedding.valuation_natCast_lt_one (L : PadicPlaceEmbedding ℓ A) :
-    A.valuation (ℓ : Ω) < 1 := by
-  rw [← L.comap_eq]
-  exact ValuationSubring.valuation_comap_integerValuationSubring_natCast_lt_one ℓ L.e
-
-/-- There is no `ℓ`-adic local datum at a place `A` where `ℓ` is a unit. -/
-theorem PadicPlaceEmbedding.isEmpty_of_valuation_natCast_eq_one
-    (h : A.valuation (ℓ : Ω) = 1) : IsEmpty (PadicPlaceEmbedding ℓ A) :=
-  ⟨fun L ↦ (L.valuation_natCast_lt_one).ne h⟩
-
-variable (K : Type*) [Field K] [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω]
-
-/-- `L.toGal K g` is a `q`-Frobenius element for `𝒪_{ℚ_ℓᵃˡᵍ}` if and only if `g` acts as
-`x ↦ x ^ q` on the residue field of `A`. -/
-theorem PadicPlaceEmbedding.isFrob_toGal_iff (L : PadicPlaceEmbedding ℓ A)
-    (g : A.decompositionSubgroup K) (q : ℕ) :
-    (integerValuationSubring ℓ).IsFrob (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) q (L.toGal K g) ↔
-      ∀ x : A, IsLocalRing.residue A (g • x) = IsLocalRing.residue A x ^ q := by
-  obtain ⟨e, rfl⟩ := L
-  rw [PadicPlaceEmbedding.toGal_apply]
-  exact isFrob_decompositionSubgroupEquiv_iff K e g q
-
-/-- `(L.toGal K g, 0)` is a Weil pair if and only if `g` lies in the inertia subgroup of `A`. -/
-theorem PadicPlaceEmbedding.isWeilPair_toGal_zero_iff (L : PadicPlaceEmbedding ℓ A)
-    (g : A.decompositionSubgroup K) :
-    IsWeilPair ℓ (L.toGal K g) 0 ↔ g ∈ A.inertiaSubgroup K := by
-  obtain ⟨e, rfl⟩ := L
-  rw [PadicPlaceEmbedding.toGal_apply, isWeilPair_zero_iff]
-  exact decompositionSubgroupEquiv_mem_inertiaGroup_iff K e g
-
-end PadicPlaceEmbedding
 
 variable (K : Type*) [Field K] {Ω : Type*} [Field Ω] [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω]
   {ℓ : ℕ} [Fact ℓ.Prime] {V : Type*} [AddCommGroup V] [Module (PadicAlgCl ℓ) V] [Module ℤ_[ℓ] V]
@@ -283,7 +239,7 @@ theorem PolyKillsAt.mul_left (h : PolyKillsAt K ρ A s P) (Q : (PadicAlgCl ℓ)[
     intro a
     refine LinearMap.ext fun x ↦ ?_
     rw [mul_apply_eq_comp, mul_apply_eq_comp, baseChangeToModuleEnd_apply]
-    exact hkilled.isLinearFrob.baseChange_apply (f := Algebra.lsmul ℤ_[ℓ] ℤ_[ℓ] V a)
+    exact hkilled.isLinearFrob.baseChange_apply (f := DistribSMul.toLinearMap ℤ_[ℓ] V a)
       hkilled.isLinearFrob hkilled.isPotentiallyMaxAdmissible
       (Filter.Eventually.of_forall fun g v ↦ by
         simp [Representation.restrictScalars_apply, decompRep])
@@ -342,55 +298,49 @@ section Functoriality
 variable {W : Type*} [AddCommGroup W] [Module (PadicAlgCl ℓ) W] [Module ℤ_[ℓ] W]
   [IsScalarTower ℤ_[ℓ] (PadicAlgCl ℓ) W] {ρ' : Representation (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) W}
 
-/-- Goodness at `A` passes to quotients: it is preserved along any surjective equivariant
-`ℚ_ℓᵃˡᵍ`-linear map. -/
+/-- Goodness at `A` passes to quotients: it is preserved along any surjective `ℚ_ℓᵃˡᵍ`-linear map
+that is equivariant for the decomposition group `D_A`. -/
 theorem IsGoodAt.of_surjective (h : IsGoodAt K ρ A) (f : V →ₗ[PadicAlgCl ℓ] W)
-    (hf : ∀ g v, f (ρ g v) = ρ' g (f v)) (hsurj : Function.Surjective f) : IsGoodAt K ρ' A := by
+    (hf : ∀ (g : A.decompositionSubgroup K) v, f (ρ g v) = ρ' g (f v))
+    (hsurj : Function.Surjective f) : IsGoodAt K ρ' A := by
   refine ⟨fun hℓ s hs ↦ ?_, fun L ↦ ?_⟩
-  · ext w
-    obtain ⟨v, rfl⟩ := hsurj w
-    rw [← hf s v, h.1 hℓ s hs, one_apply_eq_self, one_apply_eq_self]
+  · have hker := (f.intertwiningMap_of_isIntertwiningMap (decompRep K ρ A) (decompRep K ρ' A)
+      hf).ker_le_ker_of_surjective hsurj
+    obtain ⟨g, -, rfl⟩ := A.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.le hs
+    exact hker (x := g) (h.1 hℓ _ hs)
   · exact (h.2 L).of_surjective (f.restrictScalars ℤ_[ℓ])
-      (fun g v ↦ by
-        simp only [Representation.restrictScalars_apply, decompRep, MonoidHom.comp_apply,
-          Subgroup.coe_subtype, LinearMap.restrictScalars_apply]
-        exact hf g.val v)
-      hsurj
+      (by simpa [Representation.restrictScalars_apply] using hf) hsurj
 
-/-- Finite type at `A` passes to quotients: it is preserved along any surjective equivariant
-`ℚ_ℓᵃˡᵍ`-linear map. -/
+/-- Finite type at `A` passes to quotients: it is preserved along any surjective `ℚ_ℓᵃˡᵍ`-linear
+map that is equivariant for the elements of the decomposition group `D_A` near `1`. -/
 theorem IsFiniteTypeAt.of_surjective (h : IsFiniteTypeAt K ρ A) (f : V →ₗ[PadicAlgCl ℓ] W)
-    (hf : ∀ g v, f (ρ g v) = ρ' g (f v)) (hsurj : Function.Surjective f) :
-    IsFiniteTypeAt K ρ' A := by
-  refine ⟨fun hℓ ↦ (h.1 hℓ).mono fun s hs hI ↦ ?_, fun L ↦ ?_⟩
-  · ext w
-    obtain ⟨v, rfl⟩ := hsurj w
-    rw [← hf s v, hs hI, one_apply_eq_self, one_apply_eq_self]
-  · exact (h.2 L).of_surjective (f.restrictScalars ℤ_[ℓ])
-      (Filter.Eventually.of_forall fun g v ↦ by
-        simp only [Representation.restrictScalars_apply, decompRep, MonoidHom.comp_apply,
-          Subgroup.coe_subtype, LinearMap.restrictScalars_apply]
-        exact hf g.val v)
-      hsurj
+    (hf : ∀ᶠ g : A.decompositionSubgroup K in 𝓝 1, ∀ v, f (ρ g v) = ρ' g (f v))
+    (hsurj : Function.Surjective f) : IsFiniteTypeAt K ρ' A := by
+  refine ⟨fun hℓ ↦ ?_, fun L ↦ ?_⟩
+  · rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hf
+    filter_upwards [h.1 hℓ, hf] with s hs hfs hI
+    obtain ⟨g, -, rfl⟩ := A.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.le hI
+    refine (LinearMap.cancel_right hsurj).1 (LinearMap.ext fun v ↦ ?_)
+    have hg : ρ g = 1 := hs hI
+    simpa [hg] using (hfs g rfl v).symm
+  · rw [L.nhds_one_eq_comap_toGal K] at hf
+    exact (h.2 L).of_surjective (f.restrictScalars ℤ_[ℓ])
+      (hf.mono fun g hg v ↦ by simpa [Representation.restrictScalars_apply] using hg v) hsurj
 
-/-- Polynomial killing at `A` is preserved by a `ℚ_ℓᵃˡᵍ`-linear equivalence of representations. -/
+/-- Polynomial killing of `s` at `A` is preserved by a `ℚ_ℓᵃˡᵍ`-linear equivalence that is
+equivariant at `s` and for the elements of the decomposition group `D_A` near `1`. -/
 theorem PolyKillsAt.of_equiv (h : PolyKillsAt K ρ A s P) (e : V ≃ₗ[PadicAlgCl ℓ] W)
-    (he : ∀ g v, e (ρ g v) = ρ' g (e v)) : PolyKillsAt K ρ' A s P := by
-  refine ⟨fun hℓ ↦ ?_, fun L hs k hk ↦ ?_⟩
+    (he : ∀ᶠ g : A.decompositionSubgroup K in 𝓝 1, ∀ v, e (ρ g v) = ρ' g (e v))
+    (hs : ∀ v, e (ρ s v) = ρ' s (e v)) : PolyKillsAt K ρ' A s P := by
+  refine ⟨fun hℓ ↦ ?_, fun L hsA k hk ↦ ?_⟩
   · have hconj : (e.conjAlgEquiv (PadicAlgCl ℓ) : _ →ₐ[PadicAlgCl ℓ] _) (ρ s) = ρ' s := by
       ext w
-      simp [he s (e.symm w)]
+      simp [hs (e.symm w)]
     rw [← hconj, Polynomial.aeval_algHom_apply, h.1 hℓ, map_zero]
-  · exact (h.2 L hs k hk).of_linearEquiv (e.restrictScalars ℤ_[ℓ])
-      (Filter.Eventually.of_forall fun g v ↦ by
-        simp only [Representation.restrictScalars_apply, decompRep, MonoidHom.comp_apply,
-          Subgroup.coe_subtype, LinearEquiv.restrictScalars_apply]
-        exact he g.val v)
-      (fun v ↦ by
-        simp only [Representation.restrictScalars_apply, decompRep, MonoidHom.comp_apply,
-          Subgroup.coe_subtype, LinearEquiv.restrictScalars_apply]
-        exact he s v)
-      (fun a v ↦ e.map_smul a v)
+  · rw [L.nhds_one_eq_comap_toGal K] at he
+    exact (h.2 L hsA k hk).of_linearEquiv (e.restrictScalars ℤ_[ℓ])
+      (he.mono fun g hg v ↦ by simpa [Representation.restrictScalars_apply] using hg v)
+      (by simpa [Representation.restrictScalars_apply] using hs) (fun a v ↦ e.map_smul a v)
 
 end Functoriality
 
@@ -404,6 +354,7 @@ private theorem restrictScalars_decompRep_trivial :
   simp [decompRep, Representation.restrictScalars_apply]
 
 /-- The trivial representation is good at every place `A`. -/
+@[simp]
 theorem isGoodAt_trivial :
     IsGoodAt K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) A :=
   ⟨fun _ _ _ ↦ rfl, fun L ↦ by
@@ -411,6 +362,7 @@ theorem isGoodAt_trivial :
     exact isMaxAdmissible_trivial (L.toGal K)⟩
 
 /-- The trivial representation is of finite type at every place `A`. -/
+@[simp]
 theorem isFiniteTypeAt_trivial :
     IsFiniteTypeAt K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) A :=
   isGoodAt_trivial.isFiniteTypeAt
@@ -424,21 +376,17 @@ theorem polyKillsAt_trivial_of_valuation_eq_one (hℓ : A.valuation (ℓ : Ω) =
     have h1 : Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V s = 1 := rfl
     rw [h1, Polynomial.aeval_def, Polynomial.eval₂_at_one, hP, map_zero]
 
-/-- For a finite place `w` of a number field `K` not dividing `ℓ`, the trivial representation on a
-finite-dimensional `ℚ_ℓᵃˡᵍ`-space `V` is spherical above `w` with jumps `0` (of multiplicity
-`dim V`) and any polynomial vanishing at `1`. -/
-theorem isSphericalAbove_trivial_of_notMem [NumberField K] [Module.Finite (PadicAlgCl ℓ) V]
-    {w : HeightOneSpectrum (𝓞 K)} (hw : (ℓ : 𝓞 K) ∉ w.asIdeal) (ι : ℂ ≃+* PadicAlgCl ℓ)
-    (hP : P.eval 1 = 0) :
-    IsSphericalAbove K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) w ι Eq
-      (fun _ ↦ Multiset.replicate (Module.finrank (PadicAlgCl ℓ) V) 0) P := by
+/-- For a finite place `w` of `K` not dividing `ℓ`, the trivial representation is spherical above
+`w` for any polynomial vanishing at `1` and any prescribed jumps, since the condition on jumps is
+vacuous away from `ℓ`. -/
+theorem isSphericalAbove_trivial_of_notMem {w : HeightOneSpectrum (𝓞 K)}
+    (hw : (ℓ : 𝓞 K) ∉ w.asIdeal) (ι : ℂ ≃+* PadicAlgCl ℓ) (R : ℕ → ℕ → Prop)
+    (J : (K →+* ℂ) → Multiset ℤ) (hP : P.eval 1 = 0) :
+    IsSphericalAbove K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) w ι R J P := by
   intro A hA
-  have hℓ : A.valuation (ℓ : Ω) = 1 := by
-    have h1 : (algebraMap (𝓞 K) Ω (ℓ : 𝓞 K)) ∉ A.nonunits :=
-      mt ((ValuationSubring.liesOver_iff A).1 hA (ℓ : 𝓞 K)).1 hw
-    rw [map_natCast, ValuationSubring.mem_nonunits_iff, not_lt] at h1
-    exact le_antisymm ((A.valuation_le_one_iff _).2 (natCast_mem A ℓ)) h1
-  exact ⟨isGoodAt_trivial, hasJumpsAt_trivial,
+  have hℓ : A.valuation (ℓ : Ω) = 1 := (hA.valuation_natCast_eq_one_iff ℓ).mpr hw
+  have := PadicPlaceEmbedding.isEmpty_of_valuation_natCast_eq_one hℓ
+  exact ⟨isGoodAt_trivial, jumpsRelAt_of_isEmpty,
     fun _ _ ↦ polyKillsAt_trivial_of_valuation_eq_one hℓ hP⟩
 
 end TauCeti.GaloisRep
