@@ -26,14 +26,15 @@ or coefficient group.
 
 * `SimpleGraph.IsCutMinimal`: every cut `(S, Sᶜ)` contains at most as many edges as non-edges.
 * `SimpleGraph.Iso.isCutMinimal_iff`: cut-minimality is invariant under graph isomorphism.
-* `SimpleGraph.isCutMinimal_iff_two_mul_card_between_le`: finite cut-minimality in terms of
-  vertex counts, `2 * (G.between S Sᶜ).edgeFinset.card ≤ S.toFinset.card * Sᶜ.toFinset.card`.
+* `SimpleGraph.isCutMinimal_iff_two_mul_card_between_le`: for a finite vertex type, cut-minimality
+  in terms of vertex counts,
+  `2 * (G.between S Sᶜ).edgeFinset.card ≤ S.toFinset.card * Sᶜ.toFinset.card`.
 * `SimpleGraph.isCutMinimal_iff_card_le_card_symmDiff`,
   `SimpleGraph.isCutMinimal_iff_forall_finset`: for a finite vertex type, a graph is cut-minimal
   exactly when switching any cut (or any finset cut) does not decrease the edge count.
 * `SimpleGraph.ciInf_card_symmDiff_edgeFinset_le`,
-  `SimpleGraph.ciInf_card_symmDiff_edgeFinset_eq_iff`: infimum bound and characterization of
-  `SimpleGraph.IsCutMinimal` over `Finset V`.
+  `SimpleGraph.ciInf_card_symmDiff_edgeFinset_eq_iff`: for a finite vertex type, infimum bound and
+  characterization of `SimpleGraph.IsCutMinimal` over `Finset V`.
 -/
 
 public section
@@ -80,7 +81,8 @@ theorem Iso.isCutMinimal_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 variable [Fintype V] [DecidableEq V]
 
-/-- The defining cut inequality for cut-minimality, using decidable edge finsets. -/
+/-- On a finite vertex type, the defining cut inequality for cut-minimality, using decidable edge
+finsets. -/
 theorem isCutMinimal_iff (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.IsCutMinimal ↔
       ∀ (S : Set V) [DecidablePred (· ∈ S)], (G.between S Sᶜ).edgeFinset.card ≤
@@ -141,8 +143,9 @@ theorem isCutMinimal_iff_card_le_card_symmDiff (G : SimpleGraph V) [DecidableRel
     G.edgeFinset ((⊤ : SimpleGraph V).between S Sᶜ).edgeFinset
   omega
 
-/-- Cut-minimality counted from one side of each cut: for every finite set `s`, twice the number
-of edges from `s` to its complement is at most the number `#s * #sᶜ` of pairs across the cut. -/
+/-- On a finite vertex type, cut-minimality counted from one side of each cut: for every finset `s`,
+twice the number of edges from `s` to its complement is at most the number `#s * #sᶜ` of pairs
+across the cut. -/
 theorem isCutMinimal_iff_two_mul_sum_card_le (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.IsCutMinimal ↔ ∀ s : Finset V, 2 * ∑ v ∈ s, #{w ∈ sᶜ | G.Adj v w} ≤ #s * #sᶜ := by
   have key (s : Finset V) [DecidablePred (· ∈ (s : Set V))] :
@@ -181,8 +184,8 @@ theorem isCutMinimal_iff_forall_finset (G : SimpleGraph V) [DecidableRel G.Adj] 
     simp
   simpa only [heq] using h S.toFinset
 
-/-- The infimum of cut-toggled edge counts over all finsets `S : Finset V` never exceeds
-`#G.edgeFinset`, since `S = ∅` toggles the empty cut. -/
+/-- On a finite vertex type, the infimum of cut-toggled edge counts over all finsets `S : Finset V`
+never exceeds `#G.edgeFinset`, since `S = ∅` toggles the empty cut. -/
 theorem ciInf_card_symmDiff_edgeFinset_le (G : SimpleGraph V) [DecidableRel G.Adj] :
     (⨅ S : Finset V,
         #(G.edgeFinset ∆
@@ -196,8 +199,8 @@ theorem ciInf_card_symmDiff_edgeFinset_le (G : SimpleGraph V) [DecidableRel G.Ad
     simp [between_adj]
   simp [hempty, symmDiff_def]
 
-/-- The infimum of cut-toggled edge counts equals `#G.edgeFinset` if and only if `G` is
-cut-minimal. -/
+/-- On a finite vertex type, the infimum of cut-toggled edge counts equals `#G.edgeFinset` if and
+only if `G` is cut-minimal. -/
 theorem ciInf_card_symmDiff_edgeFinset_eq_iff (G : SimpleGraph V) [DecidableRel G.Adj] :
     (⨅ S : Finset V,
         #(G.edgeFinset ∆

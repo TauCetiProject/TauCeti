@@ -121,8 +121,9 @@ theorem IsVertexBoxRegularPair.nonneg [Nonempty κ] (h : S.IsVertexBoxRegularPai
   simpa using mul_nonpos_of_nonpos_of_nonneg hε.le (Nat.cast_nonneg _)
 
 /-- **Pair regularity implies vertex-box regularity.** A regular pair of sets that are equal or
-disjoint, such as two cells of a partition, is vertex-box regular with the same parameter: a box
-carrying an `ε`-fraction of the distinct pairs has sides of relative sizes at least `ε`. -/
+disjoint, such as two cells of a partition, is vertex-box regular with the same parameter: if
+`s ×ˢ t` contains a distinct pair, a box carrying an `ε`-fraction of the distinct pairs has sides of
+relative sizes at least `ε`; otherwise all densities vanish. -/
 theorem IsRegularPair.isVertexBoxRegularPair (h : S.IsRegularPair ε s t)
     (hst : s = t ∨ Disjoint s t) : S.IsVertexBoxRegularPair ε s t := by
   intro c s' hs' t' ht' hN
@@ -154,8 +155,8 @@ theorem IsRegularPair.isVertexBoxRegularPair (h : S.IsRegularPair ε s t)
   exact key (hst.imp Eq.symm fun h ↦ h.symm) ht' hs' h₀ hN
 
 /-- **Vertex-box regularity implies pair regularity for disjoint sets.** If `(s, t)` is a
-`δ`-vertex-box-regular pair of disjoint sets and `δ ≤ ε ^ 2`, then it is `ε`-regular: sides of
-relative sizes at least `ε` span a box of relative size at least `ε ^ 2`. -/
+`δ`-vertex-box-regular pair of disjoint sets, `0 ≤ ε` and `δ ≤ ε ^ 2`, then it is `ε`-regular: sides
+of relative sizes at least `ε` span a box of relative size at least `ε ^ 2`. -/
 theorem IsVertexBoxRegularPair.isRegularPair_of_disjoint (h : S.IsVertexBoxRegularPair δ s t)
     (hst : Disjoint s t) (hε : 0 ≤ ε) (hδ : δ ≤ ε ^ 2) : S.IsRegularPair ε s t := by
   obtain hε₁ | hε₁ := le_or_gt 1 ε

@@ -25,23 +25,25 @@ Starting from an equipartition that almost refines a seed `P₀` (provided by
 equipartition that still almost refines `P₀`, with a number of parts bounded in terms of `ε` and
 the number of parts of `P₀` only. Starting instead from an exact refinement of an equipartition
 `P` into equally many pieces per part, it yields a uniform equipartition refining `P` exactly.
+When the graph has too few vertices for the induction, the partition into singletons is used.
 Regularity statements that iterate the regularity lemma, such as strong regularity, need this
 control on the relation between successive partitions.
 
 ## Main declarations
 
-* `SimpleGraph.szemeredi_regularity_le`: a uniform equipartition refining a given equipartition with
-  enough parts, of size bounded in terms of `ε` and the starting size.
+* `SimpleGraph.szemeredi_regularity_le`: for a large enough graph, a uniform equipartition refining
+  a given equipartition with enough parts, of size bounded in terms of `ε` and the starting size.
 * `TauCeti.refiningRegularityBound`: the complexity bound for almost-refining regularity.
 * `SimpleGraph.exists_regular_equipartition_almost_refining`: a uniform equipartition almost
-  refining a given equipartition `P₀` up to `ε`, with at most
+  refining a given equipartition `P₀` up to `ε > 0`, with at most
   `refiningRegularityBound ε #P₀.parts` parts.
 * `TauCeti.nestedRefinementBound`: the complexity bound for exactly refining regularity.
 * `SimpleGraph.exists_regular_exact_refining_equipartition`: a uniform equipartition refining a
-  given equipartition `P` exactly, with at most `nestedRefinementBound δ #P.parts` parts.
+  given equipartition `P` exactly, with at most `nestedRefinementBound δ #P.parts` parts, for
+  `δ > 0`.
 * `SimpleGraph.exists_regular_almostRefines_le_card`: a uniform equipartition almost refining a
-  given equipartition `P₀` up to `ε`, with at least a requested number of parts, which is at most
-  the number of vertices.
+  given equipartition `P₀` up to `ε > 0`, with at least a requested number of parts, which is at
+  most the number of vertices.
 
 ## References
 
