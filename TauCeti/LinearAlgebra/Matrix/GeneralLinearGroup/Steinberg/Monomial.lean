@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The monomial subgroup of the Steinberg group and its kernel
@@ -125,8 +126,9 @@ theorem monomialSubgroup_le_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
 
 /-- The diagonal subgroup lies in the monomial subgroup, since `h_{ij}(u) = w_{ij}(u) w_{ij}(-1)`.
 -/
-theorem diagonalSubgroup_le_monomialSubgroup : diagonalSubgroup ι R ≤ monomialSubgroup ι R :=
-  diagonalSubgroup_le_iff.2 fun _ _ hij u ↦ h_mem_monomialSubgroup hij u
+theorem diagonalSubgroup_le_monomialSubgroup {V : Subgroup Rˣ} :
+    diagonalSubgroup ι V ≤ monomialSubgroup ι R :=
+  diagonalSubgroup_le_iff.2 fun _ _ hij u _ ↦ h_mem_monomialSubgroup hij u
 
 /-- The homomorphism `St_ι(R) →* St_ι(S)` induced by a ring homomorphism `f` maps the monomial
 subgroup into the monomial subgroup, since it sends `w_{ij}(u)` to `w_{ij}(f u)`. -/
@@ -245,7 +247,7 @@ theorem mul_x_mul_inv_of_toGL_eq (hι : 3 ≤ Fintype.card ι) {g : IndexedStein
   obtain ⟨σ', v', h', hx⟩ := exists_toGL_eq_and_mul_x_mul_inv hg
   obtain ⟨rfl, rfl⟩ := permutationGL_mul_diagGL_inj.1 (h'.symm.trans hgσ)
   exact hx (fun i j ↦ ENat.exists_ne_ne_of_three_le
-    (by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hι) i j) hkl t
+    (ENat.natCast_le_card_iff.2 hι) i j) hkl t
 
 /-- **Conjugation by the monomial subgroup permutes the Weyl elements** (Milnor, Corollary 9.3).
 If `g ∈ W_ι(R)` maps to the monomial matrix `P_σ diag(v)` and `ι` has at least three elements,
@@ -281,14 +283,16 @@ omit [DecidableEq ι] in
 /-- Conjugation by an element of the monomial subgroup preserves the diagonal subgroup. -/
 private theorem mul_mul_inv_mem_diagonalSubgroup (hι : 3 ≤ Fintype.card ι)
     {g k : IndexedSteinbergGroup ι R} (hg : g ∈ monomialSubgroup ι R)
-    (hk : k ∈ diagonalSubgroup ι R) : g * k * g⁻¹ ∈ diagonalSubgroup ι R := by
+    (hk : k ∈ diagonalSubgroup ι (⊤ : Subgroup Rˣ)) :
+    g * k * g⁻¹ ∈ diagonalSubgroup ι (⊤ : Subgroup Rˣ) := by
   classical
   obtain ⟨σ, v, hgσ⟩ := exists_toGL_eq_permutationGL_mul_diagGL hg
-  refine (diagonalSubgroup_le_iff (H := (diagonalSubgroup ι R).comap
-    (MulAut.conj g).toMonoidHom)).2 (fun i j hij u ↦ ?_) hk
+  refine (diagonalSubgroup_le_iff (H := (diagonalSubgroup ι (⊤ : Subgroup Rˣ)).comap
+    (MulAut.conj g).toMonoidHom)).2 (fun i j hij u _ ↦ ?_) hk
   rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
     mul_h_mul_inv_of_toGL_eq hι hg hgσ]
-  exact mul_mem (h_mem_diagonalSubgroup _ _) (inv_mem (h_mem_diagonalSubgroup _ _))
+  exact mul_mem (h_mem_diagonalSubgroup _ (Subgroup.mem_top _))
+    (inv_mem (h_mem_diagonalSubgroup _ (Subgroup.mem_top _)))
 
 omit [DecidableEq ι] in
 /-- **The monomial subgroup normalizes the diagonal subgroup**, when `ι` has at least three
@@ -296,7 +300,8 @@ elements: conjugating `h_{ij}(u)` by an element of `W_ι(R)` with image `P_σ di
 product of diagonal elements at the pair `(σ i, σ j)`. -/
 theorem monomialSubgroup_le_normalizer_diagonalSubgroup (hι : 3 ≤ Fintype.card ι) :
     monomialSubgroup ι R ≤
-      Subgroup.normalizer (diagonalSubgroup ι R : Set (IndexedSteinbergGroup ι R)) := by
+      Subgroup.normalizer
+        (diagonalSubgroup ι (⊤ : Subgroup Rˣ) : Set (IndexedSteinbergGroup ι R)) := by
   intro g hg
   rw [Subgroup.mem_normalizer_iff]
   refine fun k ↦ ⟨mul_mul_inv_mem_diagonalSubgroup hι hg, fun hk ↦ ?_⟩

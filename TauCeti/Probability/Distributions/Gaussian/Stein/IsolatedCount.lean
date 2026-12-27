@@ -9,7 +9,10 @@ public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.Variance
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Order.Field.Power
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LeafCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
@@ -17,7 +20,6 @@ import TauCeti.Probability.Distributions.Gaussian.Stein.SizeBias
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Moments.Covariance.Sum
-import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 # Normal approximation of the number of isolated vertices of `G(n, p)`
@@ -42,7 +44,8 @@ error of order `1 / s`, along every sequence of graphs whose variance `s²` tend
 happens exactly when both `n² p` and `μ` do
 (`SimpleGraph.tendsto_variance_isolatedCount_atTop_iff`). When `n ^ α p` tends to a positive
 constant for some `1 ≤ α < 2`, the variance is of order `n ^ (2 - α)`, and the distance is at most a
-constant times `n ^ (α / 2 - 1)`.
+constant times `n ^ (α / 2 - 1)`. More generally, the count is asymptotically normal when `n p` is
+bounded and `n² p → ∞`.
 
 The proof applies the size-bias bound `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`. On
 `G(V, p)` with an independent uniform vertex `I`, the count `Xˢ` of the graph with the edges at `I`
@@ -64,8 +67,12 @@ independent trials, they are at most `1`, and this gives `e₂ + 2 e₁ + 1 - r 
   `6 / s`.
 * `TauCeti.Probability.wassersteinEDist_isolatedCount_le_six_div`: the normal approximation, with
   the bound `6 / s`.
-* `TauCeti.Probability.tendsto_wassersteinEDist_isolatedCount`: convergence to the normal law when
-  the variance tends to infinity.
+* `TauCeti.Probability.tendsto_wassersteinEDist_isolatedCount_of_tendsto_variance`: the central
+  limit theorem when the variance tends to infinity.
+* `TauCeti.Probability.tendsto_wassersteinEDist_isolatedCount`: the central limit theorem when
+  `n p` is bounded and `n² p → ∞`, and
+  `TauCeti.Probability.tendsto_wassersteinEDist_isolatedCount_of_rpow`: its case
+  `n ^ α p → c > 0` with `1 ≤ α < 2`.
 * `TauCeti.Probability.exists_eventually_wassersteinEDist_isolatedCount_le_rpow`: the rate
   `n ^ (α / 2 - 1)` when `n ^ α p` tends to a positive constant for some `α ≥ 1`.
 
@@ -326,8 +333,8 @@ private theorem pow_mul_variance_leafCount_le (m : ℕ) :
           linarith
     _ = _ := by ring
 
-/-- The two terms of the size-bias bound are at most `2 / s` and `4 / s`, given the estimates
-`S ≤ 4 K` and `ρ W ≤ 2 n K`, where `s² = n ρ K`. Here `S` is the second moment of the increment of
+/-- The size-bias bound is at most `6 / s`, given the estimates `S ≤ 4 K` and `ρ W ≤ 2 n K`, where
+`s² = n ρ K`. Here `S` is the second moment of the increment of
 the size-bias coupling, and `W` is the variance `V₁` of the number of vertices of degree one. -/
 private theorem sizeBias_bound_le_six_div {n s ρ K S W : ℝ} (hn : 0 < n) (hs : 0 < s)
     (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1) (hK : n * ρ * K = s ^ 2) (hS : S ≤ 4 * K)
@@ -406,8 +413,8 @@ of the number `X` of isolated vertices of `G(V, p)` tends to infinity, then the 
 at its mean and divided by its standard deviation, converges to the standard normal law in the
 `1`-Wasserstein distance. By `SimpleGraph.tendsto_variance_isolatedCount_atTop_iff` the hypothesis
 holds exactly when both `n ^ 2 p` and the mean `n (1 - p) ^ (n - 1)` tend to infinity. -/
-theorem tendsto_wassersteinEDist_isolatedCount {ι : Type*} {l : Filter ι} {V : ι → Type*}
-    [∀ i, Fintype (V i)] {p : ι → I}
+theorem tendsto_wassersteinEDist_isolatedCount_of_tendsto_variance {ι : Type*} {l : Filter ι}
+    {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
     (h : Tendsto (fun i ↦ Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)]) l atTop) :
     Tendsto (fun i ↦ wassersteinEDist 1 (G(V i, p i).map fun G ↦
         ((G.isolatedCount : ℝ) -
@@ -422,6 +429,82 @@ theorem tendsto_wassersteinEDist_isolatedCount {ι : Type*} {l : Filter ι} {V :
   filter_upwards [h.eventually_gt_atTop 0] with i hi
   exact wassersteinEDist_isolatedCount_le_six_div (Real.sqrt_pos.2 hi)
     (Real.sq_sqrt hi.le).symm
+
+/-- For `x ≤ 1 / 2` the power `(1 - x) ^ (2 n - 3)` is at least `e ^ (-4 n x)`. -/
+private theorem exp_neg_le_one_sub_pow {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ 1 / 2) (n : ℕ) :
+    exp (-(4 * (n * x))) ≤ (1 - x) ^ (2 * n - 3) := by
+  refine le_trans (exp_le_exp.2 (neg_le_neg ?_))
+    (Real.exp_neg_mul_div_one_sub_le_one_sub_pow (by linarith) (2 * n - 3))
+  have hx₁ : 0 < 1 - x := by linarith
+  have h : x / (1 - x) ≤ 2 * x := by
+    rw [div_le_iff₀ hx₁]
+    nlinarith
+  have hm : ((2 * n - 3 : ℕ) : ℝ) ≤ 2 * n := by exact_mod_cast Nat.sub_le _ _
+  calc _ ≤ 2 * (n : ℝ) * (2 * x) := by gcongr
+    _ = _ := by ring
+
+/-- **The central limit theorem for the number of isolated vertices of `G(n, p)`.** If `n p` is
+bounded and `n² p → ∞`, then the standardized number of isolated vertices of `G(n, p)` tends to the
+standard normal law in the `1`-Wasserstein distance. -/
+theorem tendsto_wassersteinEDist_isolatedCount {ι : Type*} {l : Filter ι} {V : ι → Type*}
+    [∀ i, Fintype (V i)] {p : ι → I}
+    (hbdd : l.IsBoundedUnder (· ≤ ·) fun i ↦ (Fintype.card (V i) : ℝ) * p i)
+    (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) ^ 2 * p i) l atTop) :
+    Tendsto (fun i ↦ wassersteinEDist 1 (G(V i, p i).map fun G ↦
+        ((G.isolatedCount : ℝ) - Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1)) /
+          √Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)])
+        (gaussianReal 0 1)) l (𝓝 0) := by
+  obtain ⟨K, hK⟩ := hbdd
+  rw [eventually_map] at hK
+  -- the variance is at least `n² p (1 - p) ^ (2 n - 3) ≥ n² p e ^ (-4 K)`
+  refine tendsto_wassersteinEDist_isolatedCount_of_tendsto_variance
+    (tendsto_atTop_mono' l ?_ (h.atTop_mul_const (exp_pos (-(4 * K)))))
+  filter_upwards [hK, h.eventually_gt_atTop 1, h.eventually_ge_atTop (2 * K ^ 2)] with i hi h₁ h₂
+  have hp₀ : 0 ≤ (p i : ℝ) := unitInterval.nonneg (p i)
+  -- `n² p ≥ 2 K² ≥ 2 (n p)²` gives `p ≤ 1 / 2`
+  have hp : (p i : ℝ) ≤ 1 / 2 := by
+    have hnp : ((Fintype.card (V i) : ℝ) * p i) ^ 2 ≤ K ^ 2 := by gcongr
+    have : 0 < (Fintype.card (V i) : ℝ) ^ 2 * p i := one_pos.trans h₁
+    refine le_of_mul_le_mul_left ?_ this
+    linear_combination hnp + h₂ / 2
+  have : Nontrivial (V i) := by
+    refine Fintype.one_lt_card_iff_nontrivial.1 ?_
+    by_contra! hlt
+    have : (Fintype.card (V i) : ℝ) ≤ 1 := by exact_mod_cast hlt
+    have := pow_le_one₀ (n := 2) (Nat.cast_nonneg _) this
+    nlinarith [unitInterval.le_one (p i)]
+  have hρ := exp_neg_le_one_sub_pow hp₀ hp (Fintype.card (V i))
+  refine le_trans ?_ (card_sq_mul_le_variance_isolatedCount (V := V i) (p i))
+  gcongr
+  exact (exp_le_exp.2 (by linarith)).trans hρ
+
+/-- **Asymptotic normality of the number of isolated vertices for `p` of order `n ^ (-α)`.** If
+`n ^ α p` tends to a positive constant for some `1 ≤ α < 2`, then the standardized number of
+isolated vertices of `G(n, p)` tends to the standard normal law in the `1`-Wasserstein distance. -/
+theorem tendsto_wassersteinEDist_isolatedCount_of_rpow {p : ℕ → I} {α c : ℝ} (hα₁ : 1 ≤ α)
+    (hα : α < 2) (hc : 0 < c) (h : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ α * p n) atTop (𝓝 c)) :
+    Tendsto (fun n : ℕ ↦ wassersteinEDist 1 (G(Fin n, p n).map fun G ↦
+        ((G.isolatedCount : ℝ) - n * (1 - p n : ℝ) ^ (n - 1)) /
+          √Var[fun G ↦ (G.isolatedCount : ℝ); G(Fin n, p n)])
+        (gaussianReal 0 1)) atTop (𝓝 0) := by
+  have key := tendsto_wassersteinEDist_isolatedCount (V := fun n ↦ Fin n) (p := p) (l := atTop)
+    ?_ ?_
+  · simpa only [Fintype.card_fin] using key
+  · refine h.isBoundedUnder_le.mono_le ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    have hn : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    rw [Fintype.card_fin]
+    gcongr
+    · exact unitInterval.nonneg _
+    · exact self_le_rpow_of_one_le hn hα₁
+  · have hpow : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (2 - α)) atTop atTop :=
+      (tendsto_rpow_atTop (by linarith)).comp tendsto_natCast_atTop_atTop
+    refine (hpow.atTop_mul_pos hc h).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hn : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [Fintype.card_fin, rpow_sub hn]
+    norm_num
+    field_simp
 
 /-- **Isolated vertices at `p` of order `n ^ (-α)`** (Ross, Theorem 3.17). If `n ^ α p` tends to a
 positive constant for some `α ≥ 1`, then the law of the number of isolated vertices of `G(n, p)`,

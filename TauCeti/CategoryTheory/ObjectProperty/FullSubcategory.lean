@@ -32,7 +32,10 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   essentially surjective exactly when the property is contained in the essential image of `F`.
 * `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
   `CategoryTheory.ObjectProperty.preservesColimitsOfShape_lift`: a lift of `F` through a full
-  subcategory preserves the limits and colimits of every shape which `F` preserves.
+  subcategory preserves the limits and colimits of every shape which `F` preserves. So it preserves
+  finite limits and finite colimits if `F` does
+  (`CategoryTheory.ObjectProperty.preservesFiniteLimits_lift`,
+  `CategoryTheory.ObjectProperty.preservesFiniteColimits_lift`).
 
 ## Morphisms and instances
 
@@ -262,6 +265,17 @@ instance preservesColimitsOfShape_lift (J : Type*) [Category* J] [PreservesColim
     PreservesColimitsOfShape J (P.lift F hF) :=
   have := preservesColimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
   preservesColimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift through a full subcategory of a functor that preserves finite limits preserves them. -/
+instance preservesFiniteLimits_lift [PreservesFiniteLimits F] :
+    PreservesFiniteLimits (P.lift F hF) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- A lift through a full subcategory of a functor that preserves finite colimits preserves
+them. -/
+instance preservesFiniteColimits_lift [PreservesFiniteColimits F] :
+    PreservesFiniteColimits (P.lift F hF) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
 
 end Lift
 
