@@ -23,6 +23,8 @@ linear automorphism `diag(1, d)`.
 
 * `Matrix.SpecialLinearGroup.toLin'_map_comp`: base change of matrices is compatible with the
   action on vectors.
+* `Matrix.SpecialLinearGroup.generalLinearEquiv_toLin_toGL`: the action of `SL_n(R)` on vectors is
+  that of its image in `GL_n(R)`.
 * `Matrix.SpecialLinearGroup.toLin'_conjDiagonal`: `conjDiagonal d` is conjugation by `diag(1, d)`.
 -/
 
@@ -39,6 +41,15 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
     toLin' (map f g) (f ∘ v) = f ∘ (g • v) := by
   rw [toLin'_apply]
   exact funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
+
+/-- The linear automorphism of `g ∈ SL_n(R)` is that of its image in `GL_n(R)`. -/
+theorem generalLinearEquiv_toLin_toGL {R : Type*} [CommRing R] {n : Type*} [Fintype n]
+    [DecidableEq n] (g : SpecialLinearGroup n R) :
+    LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) =
+      toLin' g :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+      GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
 
 end Matrix.SpecialLinearGroup
 
@@ -79,12 +90,8 @@ variable {R : Type*} [CommRing R]
 conjugation by `diag(1, d)`. -/
 theorem toLin'_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
     toLin' (conjDiagonal d g) = scaleSnd d * toLin' g * (scaleSnd d)⁻¹ := by
-  have h (g : SL(2, R)) : toLin' g =
-      LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) :=
-    LinearEquiv.toLinearMap_injective <| by
-      rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-        GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
-  rw [h, h, toGL_conjDiagonal, scaleSnd]
+  rw [← generalLinearEquiv_toLin_toGL, ← generalLinearEquiv_toLin_toGL, toGL_conjDiagonal,
+    scaleSnd]
   simp only [map_mul, map_inv]
 
 end Matrix.SpecialLinearGroup
