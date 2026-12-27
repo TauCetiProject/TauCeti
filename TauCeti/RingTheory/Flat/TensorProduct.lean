@@ -96,6 +96,8 @@ for the tensor of the extended ideal inclusion.
 * `LinearMap.lTensor_injective_of_pow_smul_mem_range`: for `I = (r)`, tensoring with a module
   without `r`-torsion which is flat modulo `r` preserves injections whose cokernel is killed by a
   power of `r`.
+* `LinearMap.injective_lTensor_quotient_of_injective_lTensor`: a linear map from a flat module is
+  injective modulo the kernel of `R → K` if it is so after extension of scalars to `K`.
 * `Ideal.mem_range_rTensor_inclusion_inf_pow`: under the same hypotheses, the kernel of
   `J ⊗[R] M → M` comes from `(J ⊓ I ^ n) ⊗[R] M`.
 * `Ideal.mem_range_rTensor_inclusion_inf_of_flat`: for an ideal `P` with `M ⧸ P M` flat over
@@ -520,6 +522,23 @@ theorem LinearMap.lTensor_injective_of_pow_smul_mem_range {R P : Type*} [CommRin
     LinearMap.ext fun x ↦ (LinearEquiv.ofInjective_apply (h := hf) f x).symm
   rw [LinearMap.lTensor_inj_iff_rTensor_inj, hfac, LinearMap.rTensor_comp]
   exact h.comp ((LinearEquiv.ofInjective f hf).rTensor P).injective
+
+/-- Let `f : M → N` be a linear map with `M` flat over `R`, and let `I` be the kernel of `R → K`. If
+`f` is injective after extension of scalars to `K`, then it is injective modulo `I`. For instance
+`K` is an algebraic closure of the residue field `R ⧸ I`. -/
+theorem LinearMap.injective_lTensor_quotient_of_injective_lTensor {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Flat R M] [AddCommGroup N] [Module R N] {f : M →ₗ[R] N}
+    (K : Type*) [Semiring K] [Algebra R K] {I : Ideal R}
+    (hI : RingHom.ker (algebraMap R K) = I) (h : Function.Injective (f.lTensor K)) :
+    Function.Injective (f.lTensor (R ⧸ I)) := by
+  subst hI
+  let j : (R ⧸ RingHom.ker (algebraMap R K)) →ₗ[R] K :=
+    (Ideal.kerLiftAlg (Algebra.ofId R K)).toLinearMap
+  have hj : Function.Injective j := Ideal.kerLiftAlg_injective (Algebra.ofId R K)
+  refine Function.Injective.of_comp (f := j.rTensor N) ?_
+  rw [← LinearMap.coe_comp, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.coe_comp]
+  exact h.comp (Module.Flat.rTensor_preserves_injective_linearMap j hj)
 
 namespace RingHom
 
