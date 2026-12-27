@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.OpenImmersion
+public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 
@@ -42,6 +43,9 @@ does not vanish (`Ideal.range_map_ofRestrict_basicOpen`).
 -/
 
 public noncomputable section
+
+open Opposite
+open scoped Manifold
 
 universe u
 
@@ -126,6 +130,25 @@ theorem comparison_mem_basicOpen_iff
   exact Set.ext_iff.mp (preimage_toSpecQuotient_base_basicOpen I p)
     ((specQuotientAnalytificationIso I).hom.hom.left.base x)
 
+/-- The affine closed inclusion commutes with polynomial evaluation and the quotient map
+of coordinate rings. -/
+theorem affineClosedInclusion_hom_left_comp_toSpecQuotient {J : Ideal (MvPolynomial (Fin n) ℂ)}
+    (h : I ≤ J) :
+    (affineClosedInclusion.{u} h).hom.left ≫ (toSpecQuotient.{u} I).left =
+      (toSpecQuotient.{u} J).left ≫ Spec.locallyRingedSpaceMap
+        (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift) := by
+  let h' := toHolomorphic_mono h
+  let g := closedAnalyticSubspace.map contMDiff_id (closedAnalyticSubspace.map_precompTop_id_le h')
+  have hg : CommRingCat.ofHom (polynomialQuotientToSections I) ≫
+      LocallyRingedSpace.Γ.map g.op =
+      CommRingCat.ofHom (Ideal.Quotient.factor h) ≫
+        CommRingCat.ofHom (polynomialQuotientToSections J) := by
+    exact ComplexAnalyticSpace.polynomialQuotientToSections_comp_Γ_map_map
+      contMDiff_id _ (RingHom.id _) (fun q => by simp) _ (fun q => rfl)
+  rw [affineClosedInclusion_hom_left, closedAnalyticSubspace.inclusion_left]
+  simp only [toComplexAnalyticSpaceLeftIso_hom, toComplexAnalyticSpaceLeftIso_inv]
+  exact ComplexAnalyticSpace.uliftMap_comp_toSpecQuotient g (Ideal.Quotient.factor h) hg
+
 /-- **The analytification of a principal open subscheme.** The image of the analytification of the
 inclusion of `D(p)` into `Spec (ℂ[X] ⧸ I)` is the set of points at which the polynomial `p` does not
 vanish. This analytification is an open immersion by
@@ -136,5 +159,63 @@ theorem range_map_ofRestrict_basicOpen (p : MvPolynomial (Fin n) ℂ) :
         (specQuotient.{u} I).obj.left.Opens))).hom.left.base =
       {x | MvPolynomial.eval (specQuotientAnalytificationHomeomorph I x).down.val.val p ≠ 0} :=
   (range_map_ofRestrict_base _).trans (Set.ext fun x ↦ comparison_mem_basicOpen_iff I x p)
+
+section ClosedQuotient
+
+open TauCeti.complexSchemeAnalytification
+
+variable {I J : Ideal (MvPolynomial (Fin n) ℂ)} (h : I ≤ J)
+
+variable (f : specQuotient.{u} J ⟶ specQuotient.{u} I)
+  (hf : f.hom.left = Spec.map (CommRingCat.ofHom (Quotient.factor h).ulift))
+
+include h hf
+
+/-- The identification with the affine analytic model commutes with a quotient of polynomial
+algebras. -/
+theorem specQuotientAnalytificationIso_inv_comp_map :
+    (specQuotientAnalytificationIso.{u} J).inv ≫ complexSchemeAnalytification.map f =
+      affineClosedInclusion h ≫ (specQuotientAnalytificationIso I).inv := by
+  apply complexSchemeAnalytification.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
+    complexSchemeAnalytification.map_comp_comparison,
+    specQuotientAnalytificationIso_inv_comp_comparison]
+  simp only [← Category.assoc, specQuotientAnalytificationIso_inv_comp_comparison]
+  apply Over.OverMorphism.ext
+  change (toSpecQuotient J).left ≫
+    (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map f).left =
+      (affineClosedInclusion h).hom.left ≫ (toSpecQuotient I).left
+  rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left, hf]
+  exact (affineClosedInclusion_hom_left_comp_toSpecQuotient I h).symm
+
+/-- The analytification of a quotient of polynomial algebras is surjective on stalks. -/
+theorem surjective_stalkMap_analytification_of_quotient
+    (x : (complexSchemeAnalytification.obj (specQuotient.{u} J)).obj.left) :
+    Function.Surjective (((complexSchemeAnalytification.map f).hom.left.stalkMap x).hom) := by
+  have he : complexSchemeAnalytification.map f =
+      (specQuotientAnalytificationIso J).hom ≫ affineClosedInclusion h ≫
+        (specQuotientAnalytificationIso I).inv := by
+    rw [← specQuotientAnalytificationIso_inv_comp_map h f hf]
+    simp
+  have he' := congrArg (fun k : complexSchemeAnalytification.obj (specQuotient J) ⟶
+      complexSchemeAnalytification.obj (specQuotient I) => k.hom.left) he
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left] at he'
+  rw [he', LocallyRingedSpace.stalkMap_comp, LocallyRingedSpace.stalkMap_comp]
+  let z := (specQuotientAnalytificationIso.{u} J).hom.hom.left.base x
+  have h₁ : Function.Surjective
+      (((specQuotientAnalytificationIso.{u} J).hom.hom.left.stalkMap x).hom) :=
+    (ConcreteCategory.bijective_of_isIso
+      ((specQuotientAnalytificationIso.{u} J).hom.hom.left.stalkMap x)).2
+  have h₂ : Function.Surjective (((affineClosedInclusion.{u} h).hom.left.stalkMap z).hom) :=
+    affineClosedInclusion_stalkMap_surjective h z
+  have h₃ : Function.Surjective (((specQuotientAnalytificationIso.{u} I).inv.hom.left.stalkMap
+      ((affineClosedInclusion h).hom.left.base z)).hom) :=
+    (ConcreteCategory.bijective_of_isIso
+      ((specQuotientAnalytificationIso.{u} I).inv.hom.left.stalkMap _)).2
+  exact h₁.comp (h₂.comp h₃)
+
+omit h hf
+
+end ClosedQuotient
 
 end Ideal
