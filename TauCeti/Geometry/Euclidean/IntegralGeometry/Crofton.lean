@@ -12,6 +12,7 @@ import TauCeti.Data.Finset.Sort
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.DirectedConvergence
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Diameter
+import TauCeti.Topology.EMetricSpace.CurveLength
 
 /-!
 # Crofton's formula for curves
@@ -28,7 +29,11 @@ and `eVariationOn.eq_iSup_finset` therefore give the formula without any regular
 on the parametrization.
 
 For a closed curve each projected variation is at least twice the width in that direction.
-Averaging bounds the mean width of the trace, equivalently of its convex hull.
+Averaging bounds the mean width of the trace, equivalently of its convex hull. Conversely, for a
+continuous curve bounded by `M` whose nonconstant scalar projections have interior fibers of
+cardinality at most `K`, combining Crofton's formula with Banach's indicatrix bound yields an upper
+bound on the variation (`ContinuousOn.ofReal_mul_eVariationOn_le_of_encard_inner_preimage_le` and
+`ContinuousOn.eVariationOn_le_of_encard_inner_preimage_le`).
 
 ## References
 
@@ -108,3 +113,76 @@ theorem ofReal_two_mul_meanWidth_image_le {γ : α → E} {a b : α} (hγ : γ a
     exact le_top
 
 end TauCeti
+
+/-- **Crofton upper bound from bounded projection multiplicity.** If a continuous curve `γ` on
+`[a, b]` in a real inner product space `E` satisfies `‖γ t‖ ≤ M`, and every nonconstant scalar
+projection `t ↦ ⟪u, γ t⟫` (`‖u‖ = 1`) has interior fibers of cardinality at most `K`, then
+`sphereAbsMean (finrank ℝ E) * eVariationOn γ (Icc a b) ≤ 2 * K * M`. -/
+theorem ContinuousOn.ofReal_mul_eVariationOn_le_of_encard_inner_preimage_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {γ : ℝ → E} {a b M : ℝ} {K : ℕ}
+    (hγ : ContinuousOn γ (Icc a b)) (hM : ∀ t ∈ Icc a b, ‖γ t‖ ≤ M)
+    (hcard : ∀ u ∈ sphere (0 : E) 1,
+      (∀ c : ℝ, ∃ t ∈ Icc a b, ⟪u, γ t⟫ ≠ c) →
+      ∀ y : ℝ, (Ioo a b ∩ (fun t ↦ ⟪u, γ t⟫) ⁻¹' {y}).encard ≤ K) :
+    ENNReal.ofReal (sphereAbsMean (finrank ℝ E)) * eVariationOn γ (Icc a b) ≤
+      ENNReal.ofReal (2 * K * M) := by
+  by_cases hfd : FiniteDimensional ℝ E
+  · rcases subsingleton_or_nontrivial E with _ | _
+    · simp [Module.finrank_zero_of_subsingleton]
+    let : MeasurableSpace E := borel E
+    have : BorelSpace E := ⟨rfl⟩
+    rw [TauCeti.ofReal_mul_eVariationOn_eq_lintegral]
+    calc ∫⁻ u : sphere (0 : E) 1, eVariationOn (fun t ↦ ⟪(u : E), γ t⟫) (Icc a b)
+            ∂uniformSphereMeasure E
+        ≤ ∫⁻ _ : sphere (0 : E) 1, ENNReal.ofReal (2 * K * M) ∂uniformSphereMeasure E := by
+          refine lintegral_mono fun u ↦ ?_
+          by_cases hconst : ∃ c : ℝ, ∀ t ∈ Icc a b, ⟪(u : E), γ t⟫ = c
+          · obtain ⟨c, hc⟩ := hconst
+            rw [(eVariationOn.eq_zero_iff _).2 fun x hx y hy ↦ by rw [hc x hx, hc y hy, edist_self]]
+            exact bot_le
+          · push Not at hconst
+            have hf : ContinuousOn (fun t ↦ ⟪(u : E), γ t⟫) (Icc a b) :=
+              continuousOn_const.inner hγ
+            have hsub : (fun t ↦ ⟪(u : E), γ t⟫) '' Icc a b ⊆ Icc (-M) M := by
+              rintro _ ⟨t, ht, rfl⟩
+              refine abs_le.mp <| (abs_real_inner_le_norm (u : E) (γ t)).trans ?_
+              simpa [mem_sphere_zero_iff_norm.mp u.property] using hM t ht
+            calc eVariationOn (fun t ↦ ⟪(u : E), γ t⟫) (Icc a b)
+                ≤ ((K : ℕ∞) : ℝ≥0∞) * μH[1] ((fun t ↦ ⟪(u : E), γ t⟫) '' Icc a b) :=
+                  hf.eVariationOn_le_mul_hausdorffMeasure_image (hcard u u.property hconst)
+              _ = (K : ℝ≥0∞) * volume ((fun t ↦ ⟪(u : E), γ t⟫) '' Icc a b) := by
+                  rw [hausdorffMeasure_real, ENat.toENNReal_coe]
+              _ ≤ (K : ℝ≥0∞) * volume (Icc (-M) M) := by gcongr
+              _ = ENNReal.ofReal (2 * K * M) := by
+                  rw [Real.volume_Icc, sub_neg_eq_add, ← two_mul,
+                    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg K)]
+                  congr 1; ring
+      _ = ENNReal.ofReal (2 * K * M) := by simp
+  · simp [Module.finrank_of_infinite_dimensional hfd]
+
+/-- **Crofton upper bound in finite dimensions.** If a continuous curve `γ` on `[a, b]` in a
+finite-dimensional real inner product space `E` satisfies `‖γ t‖ ≤ M`, and every nonconstant
+scalar projection `t ↦ ⟪u, γ t⟫` (`‖u‖ = 1`) has interior fibers of cardinality at most `K`, then
+`eVariationOn γ (Icc a b) ≤ ENNReal.ofReal (2 * K * M / sphereAbsMean (finrank ℝ E))`. -/
+theorem ContinuousOn.eVariationOn_le_of_encard_inner_preimage_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {γ : ℝ → E} {a b M : ℝ} {K : ℕ}
+    (hγ : ContinuousOn γ (Icc a b)) (hM : ∀ t ∈ Icc a b, ‖γ t‖ ≤ M)
+    (hcard : ∀ u ∈ sphere (0 : E) 1,
+      (∀ c : ℝ, ∃ t ∈ Icc a b, ⟪u, γ t⟫ ≠ c) →
+      ∀ y : ℝ, (Ioo a b ∩ (fun t ↦ ⟪u, γ t⟫) ⁻¹' {y}).encard ≤ K) :
+    eVariationOn γ (Icc a b) ≤ ENNReal.ofReal (2 * K * M / sphereAbsMean (finrank ℝ E)) := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · rw [(eVariationOn.eq_zero_iff _).2 fun x _ y _ ↦ by simp [Subsingleton.elim (γ x) (γ y)]]
+    exact bot_le
+  have hpos : 0 < sphereAbsMean (finrank ℝ E) := sphereAbsMean_pos Module.finrank_pos
+  have hmul := hγ.ofReal_mul_eVariationOn_le_of_encard_inner_preimage_le (K := K) hM hcard
+  calc eVariationOn γ (Icc a b)
+      = ENNReal.ofReal (sphereAbsMean (finrank ℝ E))⁻¹ *
+          (ENNReal.ofReal (sphereAbsMean (finrank ℝ E)) * eVariationOn γ (Icc a b)) := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.mpr hpos.le), inv_mul_cancel₀ hpos.ne',
+          ENNReal.ofReal_one, one_mul]
+    _ ≤ ENNReal.ofReal (sphereAbsMean (finrank ℝ E))⁻¹ * ENNReal.ofReal (2 * K * M) := by gcongr
+    _ = ENNReal.ofReal (2 * K * M / sphereAbsMean (finrank ℝ E)) := by
+        rw [← ENNReal.ofReal_mul (inv_nonneg.mpr hpos.le), div_eq_inv_mul]

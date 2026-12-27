@@ -26,9 +26,11 @@ For an arbitrary continuous curve, the variation is the Hausdorff integral of th
 cardinality of the fibers: the Banach indicatrix formula, which counts repeated traversals. A
 partition argument bounds the variation by the integral. Conversely, along uniform partitions the
 number of subarcs through a point eventually reaches the number of parameters over it, and each
-such count has integral at most the variation, so Fatou's lemma gives the reverse bound. For a
-curve injective on `(a, b)`, almost every fiber over the trace is a single point, which gives the
-bound by the trace measure.
+such count has integral at most the variation, so Fatou's lemma gives the reverse bound. More
+generally, if every interior fiber has cardinality at most `K`, the variation is at most `K` times
+the Hausdorff measure of the trace (`ContinuousOn.eVariationOn_le_mul_hausdorffMeasure_image`). For
+a curve injective on `(a, b)`, almost every fiber over the trace is a single point, which recovers
+the bound by the trace measure.
 
 ## References
 
@@ -240,33 +242,44 @@ theorem eVariationOn_eq_lintegral_encard (hγ : ContinuousOn γ (Icc a b)) :
     _ ≤ _ := liminf_le_of_frequently_le' <| .of_forall fun n ↦ by
       simpa only [hu0, hun] using lintegral_sum_indicator_image_Icc_le (hu n) (hK n)
 
+/-- The variation of a continuous curve on `[a, b]` whose interior fibers all have cardinality
+at most `K` is at most `K` times the raw one-dimensional Hausdorff measure of its trace. No
+rectifiability hypothesis on the parametrization is needed. -/
+theorem eVariationOn_le_mul_hausdorffMeasure_image (hγ : ContinuousOn γ (Icc a b)) {K : ℕ∞}
+    (hcard : ∀ y : X, (Ioo a b ∩ γ ⁻¹' {y}).encard ≤ K) :
+    eVariationOn γ (Icc a b) ≤ (K : ℝ≥0∞) * μH[1] (γ '' Icc a b) := by
+  have := Measure.nullSingletonClass_hausdorff X (show (0 : ℝ) < 1 by norm_num)
+  -- Away from the two endpoint values, each fiber over the trace has at most `K` points.
+  have hfib : ∀ᵐ y ∂μH[1],
+      ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) ≤
+        (γ '' Icc a b).indicator (fun _ ↦ (K : ℝ≥0∞)) y := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.mp ((toFinite {γ a, γ b}).measure_zero μH[1])]
+      with y hy
+    by_cases hyI : y ∈ γ '' Icc a b
+    · have hIoo (t : ℝ) (ht : t ∈ Icc a b ∩ γ ⁻¹' {y}) : t ∈ Ioo a b := by
+        have hty : γ t = y := ht.right
+        refine ⟨ht.left.left.lt_of_ne ?_, ht.left.right.lt_of_ne ?_⟩ <;> rintro rfl <;>
+          simp [hty] at hy
+      rw [indicator_of_mem hyI, ENat.toENNReal_le]
+      exact (encard_le_encard (t := Ioo a b ∩ γ ⁻¹' {y}) fun t ht ↦
+        ⟨hIoo t ht, ht.right⟩).trans (hcard y)
+    · have hempty : Icc a b ∩ γ ⁻¹' {y} = ∅ :=
+        eq_empty_of_forall_notMem fun t ht ↦ hyI ⟨t, ht.left, ht.right⟩
+      simp [indicator_of_notMem hyI, hempty]
+  calc
+    eVariationOn γ (Icc a b) ≤ ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) ∂μH[1] :=
+      hγ.eVariationOn_le_lintegral_encard
+    _ ≤ ∫⁻ y, (γ '' Icc a b).indicator (fun _ ↦ (K : ℝ≥0∞)) y ∂μH[1] := lintegral_mono_ae hfib
+    _ = (K : ℝ≥0∞) * μH[1] (γ '' Icc a b) :=
+      lintegral_indicator_const (isCompact_Icc.image_of_continuousOn hγ).measurableSet _
+
 /-- The variation of a continuous curve on `[a, b]` that is injective on `(a, b)`, such as an
 injective arc or a simple closed curve, is at most the raw one-dimensional Hausdorff measure of
 its trace. No rectifiability hypothesis on the parametrization is needed. -/
 theorem eVariationOn_le_hausdorffMeasure_image (hγ : ContinuousOn γ (Icc a b))
     (hinj : InjOn γ (Ioo a b)) : eVariationOn γ (Icc a b) ≤ μH[1] (γ '' Icc a b) := by
-  have := Measure.nullSingletonClass_hausdorff X (show (0 : ℝ) < 1 by norm_num)
-  -- Away from the two endpoint values, each fiber over the trace has at most one point.
-  have hfib : ∀ᵐ y ∂μH[1],
-      ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) ≤ (γ '' Icc a b).indicator 1 y := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.mp ((toFinite {γ a, γ b}).measure_zero μH[1])]
-      with y hy
-    by_cases hyI : y ∈ γ '' Icc a b
-    · have hIoo (t : ℝ) (ht : t ∈ Icc a b ∩ γ ⁻¹' {y}) : t ∈ Ioo a b := by
-        have hty : γ t = y := ht.2
-        refine ⟨ht.1.1.lt_of_ne ?_, ht.1.2.lt_of_ne ?_⟩ <;> rintro rfl <;> simp [hty] at hy
-      rw [indicator_of_mem hyI, Pi.one_apply, ← ENat.toENNReal_one, ENat.toENNReal_le,
-        encard_le_one_iff]
-      exact fun s t hs ht ↦ hinj (hIoo s hs) (hIoo t ht) (hs.2.trans ht.2.symm)
-    · have hempty : Icc a b ∩ γ ⁻¹' {y} = ∅ :=
-        eq_empty_of_forall_notMem fun t ht ↦ hyI ⟨t, ht.1, ht.2⟩
-      simp [indicator_of_notMem hyI, hempty]
-  calc
-    eVariationOn γ (Icc a b) ≤ ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) ∂μH[1] :=
-      hγ.eVariationOn_le_lintegral_encard
-    _ ≤ ∫⁻ y, (γ '' Icc a b).indicator 1 y ∂μH[1] := lintegral_mono_ae hfib
-    _ = μH[1] (γ '' Icc a b) :=
-      lintegral_indicator_one (isCompact_Icc.image_of_continuousOn hγ).measurableSet
+  simpa using hγ.eVariationOn_le_mul_hausdorffMeasure_image (K := 1) fun y ↦
+    encard_le_one_iff.mpr fun s t hs ht ↦ hinj hs.left ht.left (hs.right.trans ht.right.symm)
 
 /-- The variation of a continuous curve on `[a, b]` that is injective on `(a, b)`, such as an
 injective arc or a simple closed curve, is at most the Euclidean-normalized one-dimensional
