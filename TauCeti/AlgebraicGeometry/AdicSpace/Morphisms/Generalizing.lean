@@ -36,25 +36,20 @@ universe u
 theorem IsAnalytic.generalizingMap {X Y : AdicSpace.{u}} (hY : Y.IsAnalytic) (f : X ⟶ Y) :
     GeneralizingMap f.hom.base := by
   intro x y hy
-  -- Choose a Tate chart about the image, then a complete affinoid in its preimage.
+  -- Choose a Tate chart about the image, then refine a source chart over it.
   obtain ⟨V, hV, hxV⟩ := isAnalytic_iff.mp hY (f.hom.base x)
   obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨eV⟩⟩ := (isTateAffinoid_iff _).mp
     ((mem_propOpens_iff _).mp hV)
   let D := CompleteAffinoidOpen.ofRestrictIso S P hP (isSheaf_of_restrict_iso P hP eV) eV
-  obtain ⟨U, hU, hxU, hUV⟩ := Opens.isBasis_iff_nbhd.mp
-    (isBasis_affinoidOpens X.property.isLocallyAffinoid) (U := (Opens.map f.hom.base).obj V)
-    (x := x) hxV
-  obtain ⟨B, _, _, _, _, _, _, _, T, Q, hQ, hsheaf, ⟨eU⟩⟩ :=
-    X.property.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hU
-  let C := CompleteAffinoidOpen.ofRestrictIso T Q hQ hsheaf eU
-  obtain ⟨φ, hφ, -⟩ := D.existsUnique_pairHom_of_range_subset C f.hom <| by
-    rintro _ ⟨b, rfl⟩
-    rw [PreAdicSpace.comp_base_apply]
-    have hb : C.hom.base b ∈ U := by
-      rw [CompleteAffinoidOpen.ofRestrictIso_hom_base_apply]
-      exact (eU.inv.base b).property
-    exact ⟨_, CompleteAffinoidOpen.ofRestrictIso_hom_base S P hP
-      (isSheaf_of_restrict_iso P hP eV) eV (hUV hb)⟩
+  obtain ⟨C₀, c, hc⟩ := CompleteAffinoidOpen.exists_mem_range_hom_base
+    X.property.isLocallyAffinoid X.property.isSheafy x
+  obtain ⟨T, s, hT, -, b, φ, hb, hφ⟩ := CompleteAffinoidOpen.exists_ofRationalLocalization_lift
+    C₀.pairOfDefinition C₀.le_plus C₀.isSheaf C₀.hom D f.hom (a₀ := c)
+    (d₀ := eV.hom.base ⟨_, hxV⟩) (by
+      rw [PreAdicSpace.comp_base_apply, hc]
+      exact (CompleteAffinoidOpen.ofRestrictIso_hom_base S P hP _ eV hxV).symm)
+  let C := C₀.rationalLocalization T s hT
+  have hb : C.hom.base b = x := hb.trans hc
   -- Both the map of charts and the open immersion of the target lift generalizations.
   have hc : GeneralizingMap (D.pairComap C φ).base := by
     let : IsTateRing D.Ring := inferInstanceAs (IsTateRing A)
@@ -63,9 +58,6 @@ theorem IsAnalytic.generalizingMap {X Y : AdicSpace.{u}} (hY : Y.IsAnalytic) (f 
     rw [Pair.Hom.spaComap_def] at h
     exact h
   have hcomp := hc.comp D.hom.isOpenEmbedding.generalizingMap
-  have hx : x ∈ Set.range C.hom.base :=
-    ⟨_, CompleteAffinoidOpen.ofRestrictIso_hom_base T Q hQ hsheaf eU hxU⟩
-  obtain ⟨b, hb⟩ := hx
   have he := D.pairComap_comp_hom_base C φ hφ
   have hby : y ⤳ (D.hom.base ∘ (D.pairComap C φ).base) b := by
     simpa only [Function.comp_apply, he, hb] using hy
