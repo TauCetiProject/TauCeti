@@ -18,6 +18,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -82,8 +83,12 @@ relations, for instance the rationalisation of a module over an integral group r
 
 * `LinearMap.finrank_quotient_range_rTensor_sup_range_lTensor`: over a field, the joint cokernel
   `(M ⊗ N) ⧸ (range (f ⊗ 1) + range (1 ⊗ g))` has dimension `dim (M ⧸ range f) * dim (N ⧸ range g)`.
-* `IsBaseChange.iff_of_surjective`: for a surjection `R → S` with kernel `I`, a map `M → N` is a
-  base change to `S` exactly when it is surjective with kernel `I • M`.
+* `IsBaseChange.iff_of_surjective_algebraMap`: for a surjection `R → S` with kernel `I`, a map
+  `M → N` is a base change to `S` exactly when it is surjective with kernel `I • M`.
+* `IsBaseChange.toLinearMapOfCompHom`: a semilinear surjection `M → N` over a surjection `R → S`
+  with kernel `I` is a base change to `S` when its kernel is contained in `I • M`.
+* `LinearMap.tensorQuotKerEquivOfSurjective`: a semilinear surjection `f : M → N` over a surjection
+  `R → S` induces an isomorphism `S ⊗[R] (M ⧸ ker f) ≃ N`.
 * `IsBaseChange.quotient_iff`: scalar change to `R ⧸ I` is equivalent to surjectivity with
   kernel `I • M`; in particular `M → M ⧸ I M` is the base change to `R ⧸ I`
   (`Ideal.isBaseChange_mkQ_smul_top`).
@@ -1051,8 +1056,8 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGrou
 /-- **Base change along a surjective ring map.** If `R → S` is surjective with kernel `I`, a map
 `f : M → N` to an `S`-module exhibits `N` as the base change of `M` to `S` exactly when it is
 surjective with kernel `I • M`. -/
-theorem iff_of_surjective {S : Type*} [CommRing S] [Algebra R S] [Module S N] [IsScalarTower R S N]
-    (hS : Function.Surjective (algebraMap R S)) (f : M →ₗ[R] N) :
+theorem iff_of_surjective_algebraMap {S : Type*} [CommRing S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] (hS : Function.Surjective (algebraMap R S)) (f : M →ₗ[R] N) :
     IsBaseChange S f ↔
       Function.Surjective f ∧ LinearMap.ker f = RingHom.ker (algebraMap R S) • ⊤ := by
   have hmk := TensorProduct.mk_surjective R M S hS
@@ -1076,9 +1081,49 @@ kernel is `I • ⊤`, the submodule of `I`-multiples in the source module. -/
 theorem quotient_iff (I : Ideal R) [Module (R ⧸ I) N] [IsScalarTower R (R ⧸ I) N]
     (f : M →ₗ[R] N) :
     IsBaseChange (R ⧸ I) f ↔ Function.Surjective f ∧ LinearMap.ker f = I • ⊤ := by
-  rw [iff_of_surjective Ideal.Quotient.mk_surjective, Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
+  rw [iff_of_surjective_algebraMap Ideal.Quotient.mk_surjective, Ideal.Quotient.algebraMap_eq,
+    Ideal.mk_ker]
+
+/-- **Base change along a semilinear surjection.** Let `R → S` be surjective with kernel `I`, and
+let `ψ : M → N` be a surjection onto an `S`-module, semilinear over `R → S`. If the kernel of `ψ` is
+contained in `I • M`, then `ψ` exhibits `N` as the base change of `M` to `S`. -/
+theorem toLinearMapOfCompHom {S : Type*} [CommRing S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] {ψ : M →ₛₗ[algebraMap R S] N} (hS : Function.Surjective (algebraMap R S))
+    (hψ : Function.Surjective ψ) (hker : LinearMap.ker ψ ≤ RingHom.ker (algebraMap R S) • ⊤) :
+    IsBaseChange S (ψ.toLinearMapOfCompHom fun a n ↦ (algebraMap_smul S a n).symm) :=
+  (iff_of_surjective_algebraMap hS _).mpr ⟨by simpa using hψ, le_antisymm
+    (fun v hv ↦ hker (by simpa using hv)) fun v hv ↦ by
+      simpa using ψ.map_eq_zero_of_mem_ker_smul_top hv⟩
 
 end IsBaseChange
+
+namespace LinearMap
+
+variable {R S M N : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module S N] {f : M →ₛₗ[algebraMap R S] N}
+
+/-- **The quotient by the kernel of a semilinear surjection.** Let `f : M → N` be a surjection onto
+an `S`-module, semilinear over a surjection `R → S`. Then `s ⊗ [m] ↦ s • f m` is an isomorphism
+`S ⊗[R] (M ⧸ ker f) ≃ N`. -/
+noncomputable def tensorQuotKerEquivOfSurjective (hS : Function.Surjective (algebraMap R S))
+    (hf : Function.Surjective f) : S ⊗[R] (M ⧸ ker f) ≃ₗ[S] N :=
+  letI : Module R N := Module.compHom N (algebraMap R S)
+  haveI : IsScalarTower R S N := .of_compHom R S N
+  (IsBaseChange.toLinearMapOfCompHom (ψ := (ker f).liftQ f le_rfl) hS
+    (fun n ↦ (hf n).imp' _ fun _ h ↦ ((ker f).liftQ_apply f _).trans h)
+    ((Submodule.ker_liftQ_eq_bot _ _ _ le_rfl).trans_le bot_le)).equiv
+
+/-- The isomorphism `tensorQuotKerEquivOfSurjective` sends `s ⊗ [m]` to `s • f m`. -/
+@[simp]
+theorem tensorQuotKerEquivOfSurjective_tmul (hS : Function.Surjective (algebraMap R S))
+    (hf : Function.Surjective f) (s : S) (m : M) :
+    tensorQuotKerEquivOfSurjective hS hf (s ⊗ₜ Submodule.Quotient.mk m) = s • f m := by
+  let : Module R N := Module.compHom N (algebraMap R S)
+  have : IsScalarTower R S N := .of_compHom R S N
+  rw [tensorQuotKerEquivOfSurjective, IsBaseChange.equiv_tmul, coe_toLinearMapOfCompHom,
+    Submodule.liftQ_apply]
+
+end LinearMap
 
 namespace Ideal
 

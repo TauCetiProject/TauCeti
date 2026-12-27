@@ -11,9 +11,9 @@ import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Lattices with a Demazure filtration of the quotient
@@ -277,18 +277,14 @@ private theorem finite_projective_rankAtStalk_quotient_map [RingHomSurjective σ
       ∀ 𝔭, rankAtStalk (R := S) (M ⧸ N) 𝔭 = #{j | i < μ j} := by
   intro N
   let : Algebra B S := σ.toAlgebra
-  let : Module B (M ⧸ N) := Module.compHom _ σ
-  have : IsScalarTower B S (M ⧸ N) := .of_algebraMap_smul fun _ _ ↦ rfl
   -- `L i ⧸ L (i + 1)` and `M ⧸ N` are quotients of `L i` by the same submodule.
-  let f : x.step i →ₗ[B] M ⧸ N := { N.mkQ.comp ψ with map_smul' := (N.mkQ.comp ψ).map_smulₛₗ }
+  let f : x.step i →ₛₗ[algebraMap B S] M ⧸ N := N.mkQ.comp ψ
   have hf : (x.step (i + 1)).comap (x.step i).subtype = LinearMap.ker f :=
     Submodule.ext fun v ↦ ((Submodule.Quotient.mk_eq_zero N).trans <|
       (SetLike.ext_iff.mp (Submodule.comap_map_eq_self hker) v)).symm
-  let g := (Submodule.quotEquivOfEq _ _ hf).trans
-    (f.quotKerEquivOfSurjective (N.mkQ_surjective.comp hψ))
-  have hg : IsBaseChange S g.toLinearMap :=
-    .of_surjective_algebraMap (RingHom.surjective σ) g.bijective
-  let e := ((x.stepQuotientEquiv i).symm.baseChange B S _ _).trans hg.equiv
+  let e := (((x.stepQuotientEquiv i).symm.trans (Submodule.quotEquivOfEq _ _ hf)).baseChange
+    B S _ _).trans (LinearMap.tensorQuotKerEquivOfSurjective (RingHom.surjective σ)
+      (N.mkQ_surjective.comp hψ : Function.Surjective f))
   obtain ⟨_, _, hrank⟩ := x.filtration.finite_projective_rankAtStalk_gradedPiece S hI i
   exact ⟨.equiv e, .of_equiv e, fun 𝔭 ↦ (congrFun (rankAtStalk_eq_of_equiv e.symm) 𝔭).trans
     (hrank 𝔭)⟩

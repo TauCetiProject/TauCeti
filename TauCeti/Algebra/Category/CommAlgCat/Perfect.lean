@@ -111,10 +111,6 @@ theorem isPerfectFpAlgebra.perfectRing {A : CommAlgCat.{w} R} (hA : isPerfectFpA
     PerfectRing A p :=
   (isPerfectFpAlgebra_iff.1 hA).1
 
-/-- The objects of the category of perfect `R`-algebras of characteristic `p` are perfect rings. -/
-instance (S : (isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory) : PerfectRing S.obj p :=
-  S.property.perfectRing
-
 /-- The number `p` vanishes in a perfect `R`-algebra of characteristic `p`. -/
 theorem isPerfectFpAlgebra.natCast_eq_zero {A : CommAlgCat.{w} R} (hA : isPerfectFpAlgebra p A) :
     (p : A) = 0 :=

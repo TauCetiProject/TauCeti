@@ -40,7 +40,6 @@ square root of `a b`. The vectors `(1, 0, 1)` and `(0, 1, 1)` span a submodule `
 
 * `WittVector.teichmullerSplitting_surjective`, `WittVector.ker_teichmullerSplitting`: the splitting
   is surjective with kernel `p L`.
-* `WittVector.teichmullerSplitting_map`: the splitting is natural in `S`.
 -/
 
 public section
@@ -71,7 +70,7 @@ in `K`. -/
 theorem teichmullerCoeff_teichmuller_add_teichmuller_one_mem [Module.Invertible S K]
     {x y : ι → S} (hx : x ∈ K) (hy : y ∈ K) :
     (fun i ↦ (teichmuller p (x i) + teichmuller p (y i)).teichmullerCoeff 1) ∈ K := by
-  set c : ι → S := fun i ↦ (teichmuller p (x i) + teichmuller p (y i)).teichmullerCoeff 1 with hc
+  set c : ι → S := fun i ↦ (teichmuller p (x i) + teichmuller p (y i)).teichmullerCoeff 1
   -- For a functional `ξ` on `K` and `m ∈ K`, the multiple `ξ m • c` is a multiple of `m`.
   have key (ξ : Module.Dual S K) (m : K) : ξ m • c ∈ K := by
     have hmul (z : K) : ξ m • (z : ι → S) = ξ z • (m : ι → S) :=
@@ -79,12 +78,18 @@ theorem teichmullerCoeff_teichmuller_add_teichmuller_one_mem [Module.Invertible 
     have : ξ m • c = (teichmuller p (ξ ⟨x, hx⟩) +
         teichmuller p (ξ ⟨y, hy⟩)).teichmullerCoeff 1 • (m : ι → S) := by
       funext i
-      have h₁ := congrFun (hmul ⟨x, hx⟩) i
-      have h₂ := congrFun (hmul ⟨y, hy⟩) i
-      simp only [Pi.smul_apply, smul_eq_mul] at h₁ h₂ ⊢
-      rw [hc, ← teichmullerCoeff_teichmuller_mul, mul_add, ← map_mul, ← map_mul, h₁, h₂,
-        mul_comm (ξ _), mul_comm (ξ _), map_mul, map_mul, ← mul_add,
-        teichmullerCoeff_teichmuller_mul, mul_comm]
+      have h₁ : ξ m * x i = ξ ⟨x, hx⟩ * m.val i := congrFun (hmul ⟨x, hx⟩) i
+      have h₂ : ξ m * y i = ξ ⟨y, hy⟩ * m.val i := congrFun (hmul ⟨y, hy⟩) i
+      calc ξ m * c i
+        _ = (teichmuller p (ξ m) *
+              (teichmuller p (x i) + teichmuller p (y i))).teichmullerCoeff 1 :=
+            (teichmullerCoeff_teichmuller_mul ..).symm
+        _ = (teichmuller p (m.val i) *
+              (teichmuller p (ξ ⟨x, hx⟩) + teichmuller p (ξ ⟨y, hy⟩))).teichmullerCoeff 1 := by
+            simp only [mul_add, ← map_mul, h₁, h₂, mul_comm (m.val i)]
+        _ = m.val i * (teichmuller p (ξ ⟨x, hx⟩) +
+              teichmuller p (ξ ⟨y, hy⟩)).teichmullerCoeff 1 := teichmullerCoeff_teichmuller_mul ..
+        _ = _ := mul_comm ..
     exact this ▸ K.smul_mem _ m.property
   -- The values `ξ m` generate the unit ideal.
   have hmem (t : TensorProduct S (Module.Dual S K) K) :
@@ -129,8 +134,7 @@ theorem teichmullerSplitting_surjective : Function.Surjective (teichmullerSplitt
   rintro ⟨x, u⟩
   obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective K u
   have h (i : ι) : (teichmuller p (x.val i) + p * teichmuller p (u i)).coeff 0 = x.val i := by
-    rw [← constantCoeff_apply, map_add, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul,
-      add_zero, constantCoeff_apply, teichmuller_coeff_zero]
+    rw [add_coeff_zero, mul_coeff_zero, coeff_p_zero, zero_mul, add_zero, teichmuller_coeff_zero]
   refine ⟨⟨fun i ↦ teichmuller p (x.val i) + p * teichmuller p (u i), ?_⟩, ?_⟩
   · simp only [mem_coeffZeroPreimage, h, SetLike.coe_mem]
   · simp [h]
@@ -151,15 +155,5 @@ theorem ker_teichmullerSplitting :
     · simpa [h₀] using (hw i).symm
   · rintro ⟨w, -, rfl⟩
     rw [LinearMap.mem_ker, map_smulₛₗ, map_natCast, CharP.cast_eq_zero, zero_smul]
-
-/-- **Naturality of the Teichmüller splitting.** Let `f : S → T` be a map of perfect rings, and let
-the image of `v` in `W(T)^ι` have zeroth coordinates in an invertible submodule `K'` of `T^ι`. Its
-splitting is the image of the coordinates `(v₀, v₁)` of `v` under `f`. -/
-theorem teichmullerSplitting_map {T : Type*} [CommRing T] [CharP T p] [PerfectRing T p]
-    {K' : Submodule T (ι → T)} [Module.Invertible T K'] (f : S →+* T) {v : ι → 𝕎 S}
-    (hv : (fun i ↦ map f (v i)) ∈ coeffZeroPreimage p K') :
-    teichmullerSplitting p K' ⟨_, hv⟩ = (⟨fun i ↦ f ((v i).coeff 0), by simpa using hv⟩,
-      Submodule.Quotient.mk fun i ↦ f ((v i).teichmullerCoeff 1)) := by
-  simp
 
 end WittVector

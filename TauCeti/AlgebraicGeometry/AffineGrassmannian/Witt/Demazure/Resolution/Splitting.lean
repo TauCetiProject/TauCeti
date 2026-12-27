@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Truncation
-public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 public import TauCeti.RingTheory.WittVector.Teichmuller.Splitting
 import TauCeti.RingTheory.PicardGroup.RankOne
 
@@ -30,7 +30,7 @@ nonzero. Then the Teichmüller expansion splits the reduction of `L 1`: writing
 by a quotient of `K × Sⁿ ⧸ K` of rank `#{j | 1 < μ j}`
 (`TauCeti.AffineGrassmannian.wittSecondStep`), and if all parts of `μ` are at most two, the fibres
 of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`
-(`TauCeti.AffineGrassmannian.isFiber_wittLatticeSplitting`).
+(`isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting`).
 
 ## Main definitions
 
@@ -52,8 +52,8 @@ of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`
 * `TauCeti.AffineGrassmannian.ker_wittFirstStepSplitting`: the kernel of the splitting is `p L 1`.
 * `TauCeti.AffineGrassmannian.step_two_eq_smul_step_zero_iff`: `L 2 = p L 0` exactly when the second
   step is the summand `S^ι ⧸ K`.
-* `TauCeti.AffineGrassmannian.isFiber_wittLatticeSplitting`: the fibres of
-  `D_μ → D_{min(μ, 1)}`.
+* `isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting`: the fibres
+  of `D_μ → D_{min(μ, 1)}`.
 
 ## References
 
@@ -257,13 +257,28 @@ theorem invertible_quotient_wittFirstStep (hμ : #{j | 0 < μ j} = 1) :
 `L 1`. -/
 private noncomputable def coeffZeroPreimageEquiv :
     coeffZeroPreimage p (wittFirstStep x).toSubmodule ≃ₗ[𝕎 S] x.step 1 :=
-  .ofBijective (((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι).restrict
-      fun _ hw ↦ coeff_zero_mem_wittFirstStep_iff.mp (mem_coeffZeroPreimage.mp hw)) <| by
-    refine ⟨fun v w h ↦ Subtype.ext <| funext fun i ↦ ?_, fun v ↦ ?_⟩
-    · exact FaithfulSMul.algebraMap_injective (𝕎 S) (Localization.Away (p : 𝕎 S))
-        (congrFun (congrArg Subtype.val h) i)
-    · obtain ⟨w, hw, rfl⟩ := exists_eq_algebraMap x v
-      exact ⟨⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw)⟩, rfl⟩
+  have hinj : Function.Injective
+      ((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_compLeft,
+      LinearMap.ker_eq_bot.mpr (FaithfulSMul.algebraMap_injective _ _), Submodule.pi_univ_bot]
+  (Submodule.equivMapOfInjective _ hinj _).trans <| .ofEq _ _ <| by
+      ext v
+      refine ⟨?_, fun hv ↦ ?_⟩
+      · rintro ⟨w, hw, rfl⟩
+        exact coeff_zero_mem_wittFirstStep_iff.mp (mem_coeffZeroPreimage.mp hw)
+      · obtain ⟨w, hw, h⟩ := exists_eq_algebraMap x ⟨v, hv⟩
+        exact ⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw),
+          (congrArg Subtype.val h).symm⟩
+
+/-- `coeffZeroPreimageEquiv` is the inclusion of `W(S)^ι` in `W(S)[1/p]^ι`. -/
+private theorem coe_coeffZeroPreimageEquiv_apply
+    (w : coeffZeroPreimage p (wittFirstStep x).toSubmodule) :
+    (coeffZeroPreimageEquiv x w : ι → Localization.Away (p : 𝕎 S)) =
+      fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w.val i) := by
+  rw [coeffZeroPreimageEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply]
+  ext i
+  simp
 
 variable [Module.Invertible S (wittFirstStep x).toSubmodule]
 
@@ -285,7 +300,8 @@ theorem wittFirstStepSplitting_mk {w : ι → 𝕎 S}
         Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) := by
   have : (coeffZeroPreimageEquiv x).symm ⟨_, hw⟩ =
       ⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw)⟩ :=
-    (LinearEquiv.symm_apply_eq _).mpr (Subtype.ext rfl)
+    (LinearEquiv.symm_apply_eq _).mpr 
+      (Subtype.ext (coe_coeffZeroPreimageEquiv_apply x ⟨w, _⟩).symm)
   rw [wittFirstStepSplitting, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this,
     teichmullerSplitting_apply]
 
@@ -364,8 +380,12 @@ theorem wittLatticeSplitting_mk {w : ι → 𝕎 S}
       y.lattice.toSubmodule) :
     wittLatticeSplitting y ⟨_, hw⟩ = (⟨fun i ↦ (w i).coeff 0, coeff_zero_mem_wittFirstStep_iff.mpr
         ((y.step_eq_of_forall_le fun _ ↦ min_le_right _ _).ge hw)⟩,
-      Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) :=
-  wittFirstStepSplitting_mk _
+      Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) := by
+  have h := y.step_eq_of_forall_le fun _ ↦ min_le_right _ _
+  have : LinearEquiv.ofEq _ _ h.symm ⟨_, hw⟩ = ⟨_, h.ge hw⟩ :=
+    Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
+  rw [wittLatticeSplitting, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this,
+    wittFirstStepSplitting_mk]
 
 /-- The splitting on the lattice `Λ` of `y` is surjective. -/
 theorem wittLatticeSplitting_surjective : Function.Surjective (wittLatticeSplitting y) :=
@@ -395,12 +415,12 @@ of `D_{min(μ, 1)}` over `S` whose first step `K` is invertible. The fibre over 
 `T ⊗ (K × Sⁿ ⧸ K)` which are finite projective of rank `#{j | 1 < μ j}` over `T`. The chain attached
 to a quotient is described by
 `TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`. -/
-theorem isFiber_wittLatticeSplitting (hμ : ∀ j, μ j ≤ 2)
+theorem isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting (hμ : ∀ j, μ j ≤ 2)
     (y : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) (fun j ↦ min (μ j) 1)
       (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)))
-    [Module.Invertible S.obj (wittFirstStep y).toSubmodule] {r : ℕ} (hr : #{j | 1 < μ j} = r) :
+    [Module.Invertible S.obj (wittFirstStep y).toSubmodule] :
     FunctorOfPoints.Perfect.IsFiber (perfectAlgebraWittDemazureResolutionTruncation p n μ 1 k) y
-      (wittDemazureResolutionReductionFiberMap hμ y hr (wittLatticeSplitting_surjective y)
+      (wittDemazureResolutionReductionFiberMap hμ y (wittLatticeSplitting_surjective y)
         (ker_wittLatticeSplitting y)) :=
   isFiber_wittDemazureResolutionReductionFiberMap ..
 

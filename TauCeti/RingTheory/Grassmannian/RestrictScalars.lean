@@ -52,6 +52,57 @@ theorem restrictScalarsTensorMap_tmul (A : CommAlgCat.{w} R') (a : A) (q : Q) :
     restrictScalarsTensorMap ψ A (a ⊗ₜ[R] q) = a ⊗ₜ[R'] ψ q :=
   (rfl)
 
+section IsBaseChange
+
+variable {_ : Algebra R R'} {_ : Module R M} {_ : IsScalarTower R R' M}
+  {f : Q →ₛₗ[algebraMap R R'] M}
+
+/-- The isomorphism of Grassmannian functors attached to a base change `f : Q → M`, given as a
+semilinear map. -/
+private noncomputable def functorIsoOfIsBaseChange
+    (hf : IsBaseChange R' (f.toLinearMapOfCompHom fun a m ↦ (algebraMap_smul R' a m).symm))
+    (k : ℕ) :
+    CommAlgCat.restrictScalars.{w} (algebraMap R R') ⋙ functor (R := R) (M := Q) k ≅
+      functor (R := R') (M := M) k :=
+  NatIso.ofComponents (fun A ↦
+    letI : Algebra R A := Algebra.compHom A (algebraMap R R')
+    haveI : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+    (hf.grassmannianEquiv A).symm.toIso) fun {A B} φ ↦ by
+      let : Algebra R A := Algebra.compHom A (algebraMap R R')
+      let : Algebra R B := Algebra.compHom B (algebraMap R R')
+      have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+      have : IsScalarTower R R' B := .of_algebraMap_eq' rfl
+      apply ConcreteCategory.hom_ext
+      intro N
+      refine (Equiv.symm_apply_eq _).mpr (.trans ?_ (hf.grassmannianEquiv_map φ.hom _).symm)
+      exact congrArg _ ((hf.grassmannianEquiv A).apply_symm_apply N).symm
+
+/-- The isomorphism `functorIsoOfIsBaseChange` in terms of kernels. -/
+private theorem mem_functorIsoOfIsBaseChange_iff
+    (hf : IsBaseChange R' (f.toLinearMapOfCompHom fun a m ↦ (algebraMap_smul R' a m).symm))
+    {k : ℕ} {A : CommAlgCat.{w} R'}
+    {g : (CommAlgCat.restrictScalars.{w} (algebraMap R R') ⋙ functor (R := R) (M := Q) k).obj A}
+    {z : (CommAlgCat.restrictScalars (algebraMap R R')).obj A ⊗[R] Q} :
+    restrictScalarsTensorMap f A z ∈
+        ((functorIsoOfIsBaseChange hf k).hom.app A g).toSubmodule ↔ z ∈ g.toSubmodule := by
+  let : Algebra R A := Algebra.compHom A (algebraMap R R')
+  have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+  have hz : hf.cancelBaseChange A A (restrictScalarsTensorMap f A z) = z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a q =>
+      rw [restrictScalarsTensorMap_tmul, ← f.coe_toLinearMapOfCompHom]
+      exact hf.cancelBaseChange_tmul A (P := A) a q
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  obtain ⟨N, rfl⟩ := (hf.grassmannianEquiv A).surjective g
+  -- By definition the isomorphism on points over `A` is the inverse of `hf.grassmannianEquiv A`.
+  have hN : (functorIsoOfIsBaseChange hf k).hom.app A (hf.grassmannianEquiv A N) = N :=
+    (hf.grassmannianEquiv A).symm_apply_apply N
+  rw [hN, hf.toSubmodule_grassmannianEquiv]
+  nth_rw 2 [← hz]
+  exact (hf.cancelBaseChange A A).injective.mem_set_image.symm
+
+end IsBaseChange
+
 /-- **The Grassmannian functor of a base change along a surjection.** If `ψ : Q → M` is a
 surjection, semilinear over a surjection `σ : R → R'`, with kernel `ker σ • Q`, then the
 Grassmannian functors of `Q` and of `M` agree on `R'`-algebras. -/
@@ -60,21 +111,8 @@ noncomputable def restrictScalarsFunctorIso (hσ : Function.Surjective σ)
     CommAlgCat.restrictScalars.{w} σ ⋙ functor (R := R) (M := Q) k ≅ functor (R := R') (M := M) k :=
   letI : Algebra R R' := σ.toAlgebra
   letI : Module R M := Module.compHom M σ
-  haveI : IsScalarTower R R' M := .of_algebraMap_smul fun _ _ ↦ rfl
-  letI f : Q →ₗ[R] M := { ψ with map_smul' := ψ.map_smulₛₗ }
-  haveI hf : IsBaseChange R' f := (IsBaseChange.iff_of_surjective hσ f).mpr ⟨hψ, hker⟩
-  NatIso.ofComponents (fun A ↦
-    letI : Algebra R A := Algebra.compHom A σ
-    haveI : IsScalarTower R R' A := .of_algebraMap_eq' rfl
-    (hf.grassmannianEquiv A).symm.toIso) fun {A B} φ ↦ by
-      let : Algebra R A := Algebra.compHom A σ
-      let : Algebra R B := Algebra.compHom B σ
-      have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
-      have : IsScalarTower R R' B := .of_algebraMap_eq' rfl
-      apply ConcreteCategory.hom_ext
-      intro N
-      refine (Equiv.symm_apply_eq _).mpr (.trans ?_ (hf.grassmannianEquiv_map φ.hom _).symm)
-      exact congrArg _ ((hf.grassmannianEquiv A).apply_symm_apply N).symm
+  haveI : IsScalarTower R R' M := .of_compHom R R' M
+  functorIsoOfIsBaseChange (.toLinearMapOfCompHom (ψ := ψ) hσ hψ hker.le) k
 
 /-- The isomorphism `restrictScalarsFunctorIso` in terms of kernels: the kernel in `A ⊗[R] Q` of a
 point is the preimage of the kernel in `A ⊗[R'] M` of the corresponding point. -/
@@ -85,23 +123,8 @@ theorem restrictScalarsTensorMap_mem_iff {hσ : Function.Surjective σ}
     {z : (CommAlgCat.restrictScalars σ).obj A ⊗[R] Q} :
     restrictScalarsTensorMap ψ A z ∈
         ((restrictScalarsFunctorIso hσ hψ hker k).hom.app A g).toSubmodule ↔
-      z ∈ g.toSubmodule := by
-  let : Algebra R R' := σ.toAlgebra
-  let : Module R M := Module.compHom M σ
-  have : IsScalarTower R R' M := .of_algebraMap_smul fun _ _ ↦ rfl
-  let f : Q →ₗ[R] M := { ψ with map_smul' := ψ.map_smulₛₗ }
-  have hf : IsBaseChange R' f := (IsBaseChange.iff_of_surjective hσ f).mpr ⟨hψ, hker⟩
-  let : Algebra R A := Algebra.compHom A σ
-  have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
-  have hz : hf.cancelBaseChange A A (restrictScalarsTensorMap ψ A z) = z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a q => exact hf.cancelBaseChange_tmul A (P := A) a q
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  obtain ⟨N, rfl⟩ := (hf.grassmannianEquiv A).surjective g
-  have hN : (restrictScalarsFunctorIso hσ hψ hker k).hom.app A (hf.grassmannianEquiv A N) = N :=
-    (hf.grassmannianEquiv A).symm_apply_apply N
-  rw [hN, hf.toSubmodule_grassmannianEquiv]
-  nth_rw 2 [← hz]
-  exact (hf.cancelBaseChange A A).injective.mem_set_image.symm
+      z ∈ g.toSubmodule :=
+  letI : Algebra R R' := σ.toAlgebra
+  mem_functorIsoOfIsBaseChange_iff (f := ψ) _
 
 end TauCeti.Grassmannian

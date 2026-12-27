@@ -25,20 +25,20 @@ and `S² ⧸ K` is its inverse `𝒪(1)`
 is a quotient of rank one of `L 1 ⧸ p L 1`, and the Teichmüller splitting identifies this module
 with `K × S² ⧸ K`. So the fibres of `D_{(2,0)} → D_{(1,0)}` are those of the projective bundle of
 `𝒪(-1) ⊕ 𝒪(1)` over the projective line
-(`TauCeti.AffineGrassmannian.isFiber_wittLatticeSplitting_quadraticCone`).
+(`isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting_quadraticCone`).
 
 The map `D_{(2,0)} → Gr_{≤(2,0)}` sends a chain to `L 2`. The chains over the vertex of the cone are
 those whose second step is the summand `S² ⧸ K`
-(`TauCeti.AffineGrassmannian.lattice_eq_quadraticConeLattice_zero_iff`): they form a section of the
-projective bundle, which is contracted to the vertex.
+(`TauCeti.AffineGrassmannian.lattice_eq_quadraticConeLattice_zero_iff`). So over each line `K` there
+is one of them, given by the quotient `K` of `K × S² ⧸ K`.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.nonempty_wittFirstStep_tensor_quotient_linearEquiv`: the line `K` and
   its quotient `S² ⧸ K` are inverse to each other.
 * `TauCeti.AffineGrassmannian.lattice_eq_quadraticConeLattice_zero_iff`: the chains over the vertex.
-* `TauCeti.AffineGrassmannian.isFiber_wittLatticeSplitting_quadraticCone`: the fibres of
-  `D_{(2,0)} → D_{(1,0)}`.
+* `isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting_quadraticCone`:
+  the fibres of `D_{(2,0)} → D_{(1,0)}`.
 
 ## References
 
@@ -114,17 +114,17 @@ instance invertible_wittFirstStep_quadraticCone
 variable (y : DemazureSublattice (Ideal.span {(p : WittVector p S.obj)}) (fun j ↦ min (![2, 0] j) 1)
     (standard (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj)) (Fin 2)))
 
-/-- **The Demazure resolution of the quadratic cone is a projective bundle.** Let `y` be a point of
-`D_{(1,0)}` over a perfect ring `S`, given by a line `K ⊆ S²`. The fibre over `y` of
-`D_{(2,0)} → D_{(1,0)}` is the functor on perfect `S`-algebras `T` of the quotients of
-`T ⊗ (K × S² ⧸ K)` which are invertible `T`-modules, given as finite projective modules of rank
-one. -/
-theorem isFiber_wittLatticeSplitting_quadraticCone :
+/-- **The fibres of `D_{(2,0)} → D_{(1,0)}` are projective lines.** Let `y` be a point of
+`D_{(1,0)}` over a perfect ring `S`, given by a line `K ⊆ S²`. The fibre of `D_{(2,0)} → D_{(1,0)}`
+over `y` is the functor on perfect `S`-algebras `T` of the quotients of `T ⊗ (K × S² ⧸ K)` which are
+finite projective of rank one over `T`. The rank appears as the number of parts of `(2, 0)` greater
+than one. -/
+theorem isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting_quadraticCone :
     FunctorOfPoints.Perfect.IsFiber
       (perfectAlgebraWittDemazureResolutionTruncation p 2 ![2, 0] 1 k) y
-      (wittDemazureResolutionReductionFiberMap (r := 1) (by decide) y (by decide)
+      (wittDemazureResolutionReductionFiberMap (by decide) y
         (wittLatticeSplitting_surjective y) (ker_wittLatticeSplitting y)) :=
-  isFiber_wittLatticeSplitting (by decide) y (by decide)
+  isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting (by decide) y
 
 end Fiber
 

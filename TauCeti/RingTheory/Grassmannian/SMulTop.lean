@@ -225,8 +225,6 @@ theorem exists_mem_comapMkQ_iff_apply_mem (hσ : Function.Surjective σ) (hI : R
     ∃ y : G(k, M ⧸ I • (⊤ : Submodule A M); A ⧸ I),
       ∀ v, v ∈ y.comapMkQ ↔ ψ v ∈ x.toSubmodule := by
   let : Algebra A S := σ.toAlgebra
-  let : Module A (N ⧸ x.toSubmodule) := Module.compHom _ σ
-  have : IsScalarTower A S (N ⧸ x.toSubmodule) := .of_algebraMap_smul fun _ _ ↦ rfl
   -- `A ⧸ I` is an `S`-algebra through the inverse of the isomorphism `A ⧸ I ≃ S` induced by `σ`.
   let e : A ⧸ I ≃+* S :=
     (Ideal.quotEquivOfEq hI.symm).trans (RingHom.quotientKerEquivOfSurjective hσ)
@@ -235,12 +233,12 @@ theorem exists_mem_comapMkQ_iff_apply_mem (hσ : Function.Surjective σ) (hI : R
     .of_algebraMap_eq fun a ↦ (e.symm_apply_eq.mpr (by
       rw [RingEquiv.trans_apply, Ideal.Quotient.algebraMap_eq, Ideal.quotEquivOfEq_mk,
         RingHom.quotientKerEquivOfSurjective_apply_mk, RingHom.algebraMap_toAlgebra])).symm
-  let f : M →ₗ[A] N ⧸ x.toSubmodule :=
-    { x.toSubmodule.mkQ.comp ψ with map_smul' := (x.toSubmodule.mkQ.comp ψ).map_smulₛₗ }
+  let f : M →ₛₗ[algebraMap A S] N ⧸ x.toSubmodule := x.toSubmodule.mkQ.comp ψ
   have hf (v : M) : v ∈ LinearMap.ker f ↔ ψ v ∈ x.toSubmodule := Submodule.Quotient.mk_eq_zero _
-  let g := f.quotKerEquivOfSurjective (x.toSubmodule.mkQ_surjective.comp hψ)
-  have hg : IsBaseChange S g.toLinearMap := .of_surjective_algebraMap hσ g.bijective
-  let c := hg.cancelBaseChange (A ⧸ I) (A ⧸ I)
+  let c := ((LinearMap.tensorQuotKerEquivOfSurjective hσ
+    (x.toSubmodule.mkQ_surjective.comp hψ : Function.Surjective f)).symm.baseChange
+      S (A ⧸ I) _ _).trans
+        (AlgebraTensorModule.cancelBaseChange A S (A ⧸ I) (A ⧸ I) (M ⧸ LinearMap.ker f))
   have hP : I • ⊤ ≤ LinearMap.ker f := Submodule.smul_le.mpr fun a ha v _ ↦ (hf _).mpr <| by
     rw [map_smulₛₗ, RingHom.mem_ker.mp (hI.ge ha), zero_smul]
     exact zero_mem _

@@ -24,8 +24,13 @@ preimage of the kernel of `g` under `W(S) ⊗ Q → S ⊗ Q`. Along a map `S →
 it goes to the kernel of the base change of `g`
 (`TauCeti.Grassmannian.mem_span_rTensor_wittVector_image_iff`).
 
+The Grassmannian functor of an `R`-module on perfect `R`-algebras is
+`TauCeti.Grassmannian.perfectFunctor`.
+
 ## Main declarations
 
+* `TauCeti.Grassmannian.perfectFunctor p M k`: the Grassmannian functor of an `R`-module `M`,
+  restricted to perfect `R`-algebras.
 * `TauCeti.Grassmannian.wittReductionEquiv`: points of the Grassmannian of `(W(S) ⊗ Q) ⧸ p` over
   `W(S) ⧸ p` as points of the Grassmannian of `Q` over `S`.
 * `TauCeti.Grassmannian.rTensor_mem_wittReductionEquiv_iff`: its description by kernels.
@@ -36,9 +41,16 @@ public section
 
 open CategoryTheory TensorProduct CommAlgCat Module Module.Grassmannian TauCeti.CommAlgCat
 
-universe v u
+universe w v u
 
 namespace TauCeti.Grassmannian
+
+/-- The Grassmannian functor of an `R`-module `M` on perfect algebras: a perfect `R`-algebra `S` of
+characteristic `p` goes to the quotients of `S ⊗ M` which are finite projective of rank `k` over
+`S`. -/
+noncomputable abbrev perfectFunctor (p : ℕ) {R : Type u} [CommRing R] (M : Type v) [AddCommGroup M]
+    [Module R M] (k : ℕ) : PerfectFpAlgCat.{w} p R ⥤ Type (max v w) :=
+  (isPerfectFpAlgebra.{w} (R := R) p).ι ⋙ functor (R := R) (M := M) k
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {k : ℕ} {Q : Type v} [AddCommGroup Q]
   [Module (WittVector p R) Q]
