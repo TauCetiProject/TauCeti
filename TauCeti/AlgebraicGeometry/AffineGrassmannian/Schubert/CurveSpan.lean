@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Deformation
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Tangent
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.RootCurve
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.Stabilizer
 import TauCeti.RingTheory.HahnSeries.Addition
-import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Tangent vectors of curves in Schubert varieties of `GL_n`
@@ -21,11 +21,11 @@ Let `k` be a field, `μ : Fin n → ℤ`, and `Λ ⊆ k⸨X⸩ⁿ` a lattice in 
 the lattice functor. The first-order deformations of `Λ` are the lattices `(1 + εN) Λ` over the dual
 numbers, for matrices `N` over `k⸨X⸩`
 (`TauCeti.AffineGrassmannian.exists_latticeDeformation_eq`). This file compares two sets of
-matrices `N`:
-
-* the *tangent matrices* of a subfunctor `F`, for which `(1 + εN) Λ` lies in `F`;
-* the *tangent matrices of curves* in `F`, for which `(1 + εN) Λ` is the value at `ε` of a morphism
-  from the affine line over `k` to `F` with value `Λ` at `0`.
+matrices `N` attached to a subfunctor `F` of the lattice functor: the tangent matrices of `F`
+(`TauCeti.AffineGrassmannian.tangentMatrices`), for which `(1 + εN) Λ` lies in `F`, and the tangent
+matrices of curves in `F` (`TauCeti.AffineGrassmannian.curveTangentMatrices`), for which
+`(1 + εN) Λ` is the value at `ε` of a morphism from the affine line over `k` to `F` with value `Λ`
+at `0`.
 
 The main theorem says that the tangent matrices of curves in `Gr_{≤μ}` through `Λ` span the space of
 all tangent matrices at `Λ` of the subfunctor defined by the bound on minors
@@ -52,20 +52,15 @@ Let `s > 0`.
   for subset sums (`TauCeti.sum_eq_zero_of_forall_lt_sum`) then writes the diagonal part as a
   combination of these matrices for adjacent indices.
 
-## Main definitions
-
-* `TauCeti.AffineGrassmannian.tangentMatrices F Λ`: the matrices `N` with `(1 + εN) Λ` in `F`.
-* `TauCeti.AffineGrassmannian.curveTangentMatrices F Λ`: the matrices `N` such that `(1 + εN) Λ` is
-  the value at `ε` of a curve in `F` through `Λ`.
-
 ## Main results
 
 * `TauCeti.AffineGrassmannian.latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff`: the linear
   conditions on `N` given by the bound on minors.
-* `TauCeti.AffineGrassmannian.span_curveTangentMatrices_schubertLatticeSubfunctor`: the tangent
-  matrices of curves in `Gr_{≤μ}` span the tangent matrices of the bound on minors.
-* `TauCeti.AffineGrassmannian.span_curveTangentMatrices_of_le`: the consequence for subfunctors
-  between the two.
+* `TauCeti.AffineGrassmannian.coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded`:
+  the tangent matrices of curves in `Gr_{≤μ}` span the tangent matrices of the bound on minors.
+* `TauCeti.AffineGrassmannian.span_curveTangentMatrices_eq_span_tangentMatrices`,
+  `TauCeti.AffineGrassmannian.coe_span_tangentMatrices_eq_tangentMatrices_minorBoundedLatticeSubfunctor`:
+  the consequence for subfunctors between the two.
 
 ## References
 
@@ -87,19 +82,7 @@ universe u
 
 variable {R : Type u} [CommRing R] {n : ℕ} {μ lam : Fin n → ℤ}
 
-/-! ### Tangent matrices of a subfunctor -/
-
-/-- The matrices `N` for which the first-order deformation `(1 + εN) Λ` lies in `F`. -/
-def tangentMatrices (F : Subfunctor (latticeFunctor R n)) {A : CommAlgCat.{u} R}
-    (Λ : (latticeFunctor R n).obj A) : Set (Matrix (Fin n) (Fin n) A⸨X⸩) :=
-  {N | latticeDeformation Λ N ∈ F.obj (dualNumber A)}
-
-/-- Membership in the set of tangent matrices. -/
-@[simp]
-theorem mem_tangentMatrices {F : Subfunctor (latticeFunctor R n)} {A : CommAlgCat.{u} R}
-    {Λ : (latticeFunctor R n).obj A} {N : Matrix (Fin n) (Fin n) A⸨X⸩} :
-    N ∈ tangentMatrices F Λ ↔ latticeDeformation Λ N ∈ F.obj (dualNumber A) :=
-  Iff.rfl
+/-! ### Tangent matrices of the bound on minors -/
 
 section MinorBound
 
@@ -131,8 +114,9 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
       dualSeries_mem_lattice_iff.mpr ⟨hΛ'.1 r m hm f v hv, h r m hm f v hv⟩
   · -- The case of all `n` coordinates shows that the trace of `N` is a power series.
     have h0 : -N.trace ∈ lattice A A 0 := by
-      have h1 := mul_mem_lattice_of_mem_detSpan (c := N.trace)
-        (fun m hm v hv ↦ sum_det_updateRow_mulVec (of v) N ▸ h n m hm id v hv) hΛ'.2
+      have h1 := mul_mem_lattice_of_mem_detSpan (c := N.trace) (fun v hv ↦
+        sum_det_updateRow_mulVec (of v) N ▸ h n (∑ i, μ i)
+          (fun s hs ↦ by rw [(card_eq_iff_eq_univ s).mp (by simpa)]) id v hv) hΛ'.2
       have h2 := LaurentSeries.mul_mem_lattice h1
         (LaurentSeries.single_mem_lattice (R := A) (le_refl (-∑ i, μ i)) (1 : A))
       simpa [mul_assoc] using h2
@@ -151,7 +135,7 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
 
 /-- **The tangent matrices of the minor bound form a submodule**: every linear combination of them
 is again one. -/
-theorem span_tangentMatrices_minorBoundedLatticeSubfunctor
+theorem coe_span_tangentMatrices_minorBoundedLatticeSubfunctor
     (hΛ : Λ ∈ (minorBoundedLatticeSubfunctor R n μ).obj A) :
     (Submodule.span A (tangentMatrices (minorBoundedLatticeSubfunctor R n μ) Λ) : Set _) =
       tangentMatrices (minorBoundedLatticeSubfunctor R n μ) Λ := by
@@ -159,8 +143,8 @@ theorem span_tangentMatrices_minorBoundedLatticeSubfunctor
   induction hN using Submodule.span_induction with
   | mem _ hN => exact hN
   | zero =>
-    refine (latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff hΛ).mpr
-      fun r m _ f v _ ↦ ?_
+    rw [mem_tangentMatrices, latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff hΛ]
+    intro r m _ f v _
     rw [sum_eq_zero fun a _ ↦ det_eq_zero_of_row_eq_zero a fun b ↦ by simp]
     exact zero_mem _
   | add N N' _ _ hN hN' =>
@@ -185,120 +169,6 @@ theorem span_tangentMatrices_minorBoundedLatticeSubfunctor
 
 end MinorBound
 
-/-! ### Tangent vectors of curves -/
-
-section Curves
-
-/-- The matrices `N` for which `(1 + εN) Λ` is the value at `ε` of a curve in `F` through `Λ`. -/
-def curveTangentMatrices (F : Subfunctor (latticeFunctor R n))
-    (Λ : (latticeFunctor R n).obj (.of R R)) : Set (Matrix (Fin n) (Fin n) R⸨X⸩) :=
-  {N | ∃ c : forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n,
-    (∀ (A : CommAlgCat.{u} R) (a : A), c.app A a ∈ F.obj A) ∧ c.app (.of R R) (0 : R) = Λ ∧
-      c.app (dualNumber (.of R R)) (dualNumberEps _) = latticeDeformation Λ N}
-
-/-- Membership in the set of tangent matrices of curves. -/
-theorem mem_curveTangentMatrices {F : Subfunctor (latticeFunctor R n)}
-    {Λ : (latticeFunctor R n).obj (.of R R)} {N : Matrix (Fin n) (Fin n) R⸨X⸩} :
-    N ∈ curveTangentMatrices F Λ ↔ ∃ c : forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n,
-      (∀ (A : CommAlgCat.{u} R) (a : A), c.app A a ∈ F.obj A) ∧ c.app (.of R R) (0 : R) = Λ ∧
-        c.app (dualNumber (.of R R)) (dualNumberEps _) = latticeDeformation Λ N :=
-  Iff.rfl
-
-/-- Tangent matrices of curves in `F` are tangent matrices of `F`. -/
-theorem curveTangentMatrices_subset (F : Subfunctor (latticeFunctor R n))
-    (Λ : (latticeFunctor R n).obj (.of R R)) : curveTangentMatrices F Λ ⊆ tangentMatrices F Λ :=
-  fun _ ⟨_, hc, _, hN⟩ ↦ mem_tangentMatrices.mpr (hN ▸ hc _ _)
-
-/-- A curve lies in `F` as soon as its value at the coordinate of the affine line does. -/
-theorem curve_app_mem_of_X_mem {F : Subfunctor (latticeFunctor R n)}
-    {c : forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n}
-    (hc : c.app (.of R (Polynomial R)) (Polynomial.X : Polynomial R) ∈ F.obj _)
-    (A : CommAlgCat.{u} R) (a : A) : c.app A a ∈ F.obj A := by
-  let φ : CommAlgCat.of R (Polynomial R) ⟶ A := CommAlgCat.ofHom (Polynomial.aeval a)
-  have h := NatTrans.naturality_apply c φ (Polynomial.X : Polynomial R)
-  have hX : (forget (CommAlgCat.{u} R)).map φ (Polynomial.X : Polynomial R) = a :=
-    Polynomial.aeval_X a
-  rw [hX] at h
-  exact h ▸ F.map φ hc
-
-/-- On a reduced base, subfunctors with the same points on reduced algebras contain the same
-curves. -/
-theorem curveTangentMatrices_congr [IsReduced R] {F G : Subfunctor (latticeFunctor R n)}
-    (h : ∀ (A : CommAlgCat.{u} R) [IsReduced A], F.obj A = G.obj A)
-    (Λ : (latticeFunctor R n).obj (.of R R)) :
-    curveTangentMatrices F Λ = curveTangentMatrices G Λ := by
-  have : IsReduced (CommAlgCat.of R (Polynomial R)) := inferInstanceAs (IsReduced (Polynomial R))
-  ext N
-  refine exists_congr fun c ↦ and_congr_left' ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
-  · exact curve_app_mem_of_X_mem (h (.of R (Polynomial R)) ▸ hc _ _)
-  · exact curve_app_mem_of_X_mem ((h (.of R (Polynomial R))).symm ▸ hc _ _)
-
-/-- The constant curve in the lattice functor with value `Λ`. -/
-noncomputable def constantCurve (Λ : (latticeFunctor R n).obj (.of R R)) :
-    forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n where
-  app A := ↾fun _ ↦ latticeMap n (CommAlgCat.ofHom (Algebra.ofId R A)) Λ
-  naturality A B f := by
-    apply ConcreteCategory.hom_ext
-    intro _
-    refine Eq.trans ?_ (latticeMap_comp n (CommAlgCat.ofHom (Algebra.ofId R A)) f Λ)
-    exact congrArg (latticeMap n · Λ) (CommAlgCat.hom_ext (Subsingleton.elim _ _))
-
-/-- The value of the constant curve on `A`-points is the base change of `Λ` to `A`. -/
-@[simp]
-theorem constantCurve_app (Λ : (latticeFunctor R n).obj (.of R R)) (A : CommAlgCat.{u} R) (a : A) :
-    dsimp% (constantCurve Λ).app A a = latticeMap n (CommAlgCat.ofHom (Algebra.ofId R A)) Λ := (rfl)
-
-/-- A matrix which maps `Λ` to itself is the tangent matrix of the constant curve. -/
-theorem mem_curveTangentMatrices_of_forall_mulVec_mem {F : Subfunctor (latticeFunctor R n)}
-    {Λ : (latticeFunctor R n).obj (.of R R)} (hΛ : Λ ∈ F.obj _)
-    {N : Matrix (Fin n) (Fin n) R⸨X⸩} (hN : ∀ v ∈ Λ, N *ᵥ v ∈ Λ) :
-    N ∈ curveTangentMatrices F Λ := by
-  refine ⟨constantCurve Λ, fun A _ ↦ F.map (CommAlgCat.ofHom (Algebra.ofId R A)) hΛ, ?_, ?_⟩
-  · have h : CommAlgCat.ofHom (Algebra.ofId R (CommAlgCat.of R R)) = 𝟙 (CommAlgCat.of R R) :=
-      CommAlgCat.hom_ext (Subsingleton.elim _ _)
-    exact (congrArg (latticeMap n · Λ) h).trans (latticeMap_id n Λ)
-  · have h : latticeDeformation Λ N = latticeDeformation Λ 0 :=
-      latticeDeformation_eq_latticeDeformation_iff.mpr (by simpa using hN)
-    rw [h, latticeDeformation_zero, constantCurve_app]
-    exact congrArg (latticeMap n · _) (CommAlgCat.hom_ext (Subsingleton.elim _ _))
-
-/-- If translation by `g ∈ GLₙ(R⸨X⸩)` preserves `F`, then conjugation by `g` carries the tangent
-matrices of curves in `F` through `Λ` to those of curves in `F` through `g Λ`. -/
-theorem conj_mem_curveTangentMatrices_smul {F : Subfunctor (latticeFunctor R n)}
-    {g : GL (Fin n) R⸨X⸩} (hF : ∀ (A : CommAlgCat.{u} R), ∀ Λ ∈ F.obj A,
-      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g • Λ ∈ F.obj A)
-    {Λ : (latticeFunctor R n).obj (.of R R)} {N : Matrix (Fin n) (Fin n) R⸨X⸩}
-    (hN : N ∈ curveTangentMatrices F Λ) :
-    g.val * N * (g⁻¹ : GL (Fin n) R⸨X⸩).val ∈ curveTangentMatrices F (g • Λ) := by
-  obtain ⟨c, hc, h0, hε⟩ := hN
-  have happ (A : CommAlgCat.{u} R) (a : A) : (c ≫ latticeTranslation g).app A a =
-      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g • c.app A a := by
-    rw [NatTrans.comp_app_apply, latticeTranslation_app]
-  refine ⟨c ≫ latticeTranslation g, fun A a ↦ happ A a ▸ hF A _ (hc A a), ?_, ?_⟩
-  · have hg : GeneralLinearGroup.map (HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R R)) g = g := by
-      ext i j l
-      simp
-    rw [happ, h0]
-    exact congrArg (· • Λ) hg
-  · rw [happ, hε, latticeDeformation_smul, dualNumberInl_hom_toRingHom_eq_algebraMap]
-
-/-- If translation by `g ∈ GLₙ(R⸨X⸩)` preserves `F`, then conjugation by `g` carries the span of the
-tangent matrices of curves in `F` through `Λ` to the span for `g Λ`. -/
-theorem conj_mem_span_curveTangentMatrices_smul {F : Subfunctor (latticeFunctor R n)}
-    {g : GL (Fin n) R⸨X⸩} (hF : ∀ (A : CommAlgCat.{u} R), ∀ Λ ∈ F.obj A,
-      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g • Λ ∈ F.obj A)
-    {Λ : (latticeFunctor R n).obj (.of R R)} {N : Matrix (Fin n) (Fin n) R⸨X⸩}
-    (hN : N ∈ Submodule.span R (curveTangentMatrices F Λ)) :
-    g.val * N * (g⁻¹ : GL (Fin n) R⸨X⸩).val ∈
-      Submodule.span R (curveTangentMatrices F (g • Λ)) := by
-  induction hN using Submodule.span_induction with
-  | mem N hN => exact Submodule.subset_span (conj_mem_curveTangentMatrices_smul hF hN)
-  | zero => simp
-  | add N N' _ _ hN hN' => rw [mul_add, add_mul]; exact add_mem hN hN'
-  | smul a N _ hN =>
-    rw [mul_smul_comm, smul_mul_assoc]
-    exact Submodule.smul_mem _ a hN
-
 /-- Conjugation by `g ∈ GLₙ(R⟦X⟧)` carries the span of the tangent matrices of curves in `Gr_{≤μ}`
 through `Λ` to the span for `g Λ`. -/
 theorem conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor (g : GL (Fin n) R⟦X⟧)
@@ -310,8 +180,6 @@ theorem conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor (g : GL (Fi
           (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g • Λ)) := by
   refine conj_mem_span_curveTangentMatrices_smul (fun A Λ hΛ ↦ ?_) hN
   rwa [LaurentSeries.map_mapRingHom_map_algebraMap, map_smul_mem_schubertLatticeSubfunctor_iff]
-
-end Curves
 
 /-! ### The lattices of diagonal cocharacters -/
 
@@ -335,7 +203,7 @@ private theorem sum_prod_mul_mem_lattice
     ∑ a, (∏ b ∈ univ.erase a, d b) *
       (HahnSeries.single (lam (e a)) 1 * N (f a) (e a)) ∈ lattice A A m := by
   have h := (latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
-    (diagonal_mem_minorBoundedLatticeSubfunctor hlam)).mp hN r m hm f _
+    (diagonal_mem_minorBoundedLatticeSubfunctor hlam)).mp (mem_tangentMatrices.mp hN) r m hm f _
       fun a ↦ single_mem_diagonal_X lam (e a)
   have hP : (of fun a b ↦ (Pi.single (e a) (HahnSeries.single (lam (e a)) (1 : A)) :
       Fin n → A⸨X⸩) (f b)) = Matrix.diagonal d := by
@@ -461,7 +329,7 @@ private theorem single_mem_curveSpan (hlam : Majorizes lam μ) (hij : i ≠ j) {
       exact zero_mem _
   · obtain ⟨m, hm'⟩ := Int.eq_ofNat_of_zero_le hm.le
     have hms : lam i - lam j - (m : ℤ) = -s := by omega
-    refine Submodule.subset_span ⟨latticeRootCurve
+    refine Submodule.subset_span <| mem_curveTangentMatrices.mpr ⟨latticeRootCurve
       (GeneralLinearGroup.diagonal fun l ↦ (unitX : k⸨X⸩ˣ) ^ lam l) hij m, fun A a ↦ ?_, ?_, ?_⟩
     · rcases le_or_gt s 0 with hs0 | hs0
       · -- The transvection lies in the positive loop group.
@@ -511,26 +379,16 @@ private theorem single_sub_single_mem_curveSpan (hij : i ≠ j) (hle : lam j ≤
     simp [g', g]
   have hg'' : g'⁻¹ = transvectionUnit hij.symm (-1) := by
     rw [hg', transvectionUnit_inv]
-  have hmem (c : k) {v : Fin n → k⸨X⸩} (hv : v ∈ diagPoint (R := k) (.of k k) lam) :
-      (transvectionUnit hij.symm (HahnSeries.C c)).val *ᵥ v ∈
-        diagPoint (R := k) (.of k k) lam := by
-    rw [mem_diagonal_X_iff] at hv ⊢
-    intro l
-    rw [transvectionUnit_mulVec]
-    rcases eq_or_ne l j with rfl | hl
-    · rw [Function.update_self]
-      have := LaurentSeries.mul_mem_lattice
-        (LaurentSeries.single_mem_lattice (R := k) (le_refl 0) c)
-        (LaurentSeries.lattice_antitone hle (hv i))
-      rw [zero_add] at this
-      exact add_mem (hv l) this
-    · rw [Function.update_of_ne hl]
-      exact hv l
   have hfix : g' • diagPoint (R := k) (.of k k) lam = diagPoint (.of k k) lam := by
-    ext v
-    rw [mem_GL_smul, hg'']
-    refine ⟨fun h ↦ ?_, fun h ↦ by simpa using hmem (-1) h⟩
-    simpa only [map_one, ← hg', ← hg'', mulVec_mulVec, Units.mul_inv, one_mulVec] using hmem 1 h
+    refine toSubmodule_injective ?_
+    rw [toSubmodule_GL_smul, toSubmodule_diagonal]
+    refine (mem_diagonalLatticeStabilizer_iff_map_eq
+      (FaithfulSMul.algebraMap_injective k⟦X⟧ k⸨X⸩) _).mp <| mem_diagonalLatticeStabilizer.mpr <|
+        mem_diagonalLatticeSubalgebra_iff_forall_lt.mpr fun a b hab ↦ ?_
+    -- The only entry off the diagonal is at `(j, i)`, where `λⱼ ≤ λᵢ`.
+    have hne : a ≠ b := fun h ↦ hab.ne (h ▸ rfl)
+    have hji : ¬(j = a ∧ i = b) := fun h ↦ hab.not_ge (h.1 ▸ h.2 ▸ hle)
+    simp [g, coe_transvectionUnit_eq_one_add_single, hne, hji]
   have key := conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor g hx
   rw [hfix] at key
   have hmat : Matrix.single j j x - Matrix.single i i x =
@@ -669,7 +527,7 @@ private theorem mem_curveSpan (hlam : Majorizes lam μ) (hmono : Monotone lam)
 /-- **Curves in `Gr_{≤μ}` span the tangent space given by the bound on minors.** Let `Λ` be a point
 of `Gr_{≤μ}` over a field `k`. The matrices `N` for which `(1 + εN) Λ` satisfies the bound on minors
 are exactly the linear combinations of tangent matrices of curves in `Gr_{≤μ}` through `Λ`. -/
-theorem span_curveTangentMatrices_schubertLatticeSubfunctor
+theorem coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
     {Λ : (latticeFunctor k n).obj (.of k k)}
     (hΛ : Λ ∈ (schubertLatticeSubfunctor k n μ).obj (.of k k)) :
     (Submodule.span k (curveTangentMatrices (schubertLatticeSubfunctor k n μ) Λ) : Set _) =
@@ -677,7 +535,7 @@ theorem span_curveTangentMatrices_schubertLatticeSubfunctor
   have hΛ' :=
     mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.mpr hΛ
   apply Set.Subset.antisymm
-  · rw [← span_tangentMatrices_minorBoundedLatticeSubfunctor hΛ', SetLike.coe_subset_coe,
+  · rw [← coe_span_tangentMatrices_minorBoundedLatticeSubfunctor hΛ', SetLike.coe_subset_coe,
       curveTangentMatrices_congr (G := minorBoundedLatticeSubfunctor k n μ) fun A _ ↦
         Set.ext fun _ ↦
           mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.symm]
@@ -697,31 +555,41 @@ theorem span_curveTangentMatrices_schubertLatticeSubfunctor
       map_smul_mem_minorBoundedLatticeSubfunctor_iff] at hN
     rw [hN']
     exact conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor g <|
-      mem_curveSpan (majorizes_comp_perm_left_iff _ |>.mpr hνμ) (Tuple.monotone_sort ν) hN
+      mem_curveSpan (majorizes_comp_perm_left_iff _ |>.mpr hνμ) (Tuple.monotone_sort ν)
+        (mem_tangentMatrices.mpr hN)
 
 /-- **The curve-spanning theorem for subfunctors.** Let `F` be a subfunctor of the lattice functor
 over a field `k` which lies in the bound on minors given by `μ` and has the same points as `Gr_{≤μ}`
 on reduced algebras. At every `k`-point `Λ` of `F`, the tangent matrices of curves in `F` through
-`Λ` span the same space as all tangent matrices of `F`, and this space consists of the tangent
-matrices of the bound on minors. -/
-theorem span_curveTangentMatrices_of_le {F : Subfunctor (latticeFunctor k n)}
+`Λ` span the same space as all tangent matrices of `F`. -/
+theorem span_curveTangentMatrices_eq_span_tangentMatrices {F : Subfunctor (latticeFunctor k n)}
     (hF : F ≤ minorBoundedLatticeSubfunctor k n μ)
     (hred : ∀ (A : CommAlgCat.{u} k) [IsReduced A],
       F.obj A = (schubertLatticeSubfunctor k n μ).obj A)
     {Λ : (latticeFunctor k n).obj (.of k k)} (hΛ : Λ ∈ F.obj (.of k k)) :
-    Submodule.span k (curveTangentMatrices F Λ) = Submodule.span k (tangentMatrices F Λ) ∧
-      (Submodule.span k (tangentMatrices F Λ) : Set _) =
-        tangentMatrices (minorBoundedLatticeSubfunctor k n μ) Λ := by
-  have hΛ' : Λ ∈ (minorBoundedLatticeSubfunctor k n μ).obj (.of k k) := hF _ hΛ
-  have h := span_curveTangentMatrices_schubertLatticeSubfunctor
-    (mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.mp hΛ')
-  rw [← curveTangentMatrices_congr hred] at h
-  have hle : Submodule.span k (curveTangentMatrices F Λ) ≤ Submodule.span k (tangentMatrices F Λ) :=
-    Submodule.span_mono (curveTangentMatrices_subset F Λ)
-  have hge : Submodule.span k (tangentMatrices F Λ) ≤ Submodule.span k (curveTangentMatrices F Λ) :=
-    Submodule.span_le.mpr fun N hN ↦ h.symm ▸ hF _ hN
-  have heq := le_antisymm hle hge
-  exact ⟨heq, heq ▸ h⟩
+    Submodule.span k (curveTangentMatrices F Λ) = Submodule.span k (tangentMatrices F Λ) := by
+  refine le_antisymm (Submodule.span_mono (curveTangentMatrices_subset F Λ))
+    (Submodule.span_le.mpr fun N hN ↦ ?_)
+  rw [curveTangentMatrices_congr hred,
+    coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
+      (hred (.of k k) ▸ hΛ)]
+  exact mem_tangentMatrices.mpr (hF _ (mem_tangentMatrices.mp hN))
+
+/-- Let `F` be a subfunctor of the lattice functor over a field `k` which lies in the bound on
+minors given by `μ` and has the same points as `Gr_{≤μ}` on reduced algebras. At every `k`-point `Λ`
+of `F`, the span of the tangent matrices of `F` consists of the tangent matrices of the bound on
+minors. -/
+theorem coe_span_tangentMatrices_eq_tangentMatrices_minorBoundedLatticeSubfunctor
+    {F : Subfunctor (latticeFunctor k n)} (hF : F ≤ minorBoundedLatticeSubfunctor k n μ)
+    (hred : ∀ (A : CommAlgCat.{u} k) [IsReduced A],
+      F.obj A = (schubertLatticeSubfunctor k n μ).obj A)
+    {Λ : (latticeFunctor k n).obj (.of k k)} (hΛ : Λ ∈ F.obj (.of k k)) :
+    (Submodule.span k (tangentMatrices F Λ) : Set _) =
+      tangentMatrices (minorBoundedLatticeSubfunctor k n μ) Λ := by
+  rw [← span_curveTangentMatrices_eq_span_tangentMatrices hF hred hΛ,
+    curveTangentMatrices_congr hred]
+  exact coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
+    (hred (.of k k) ▸ hΛ)
 
 end Field
 

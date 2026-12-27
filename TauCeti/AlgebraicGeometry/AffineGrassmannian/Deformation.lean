@@ -166,7 +166,8 @@ theorem dualSeries_mem_lattice_iff {x y : A⸨X⸩} {m : ℤ} :
       x ∈ lattice A A m ∧ y ∈ lattice A A m := by
   simp only [LaurentSeries.mem_lattice_iff, coeff_dualSeries, ← forall₂_and]
   refine forall₂_congr fun l _ ↦ ?_
-  simpa using dualNumberInl_add_eps_mul_inj (a := x.coeff l) (b := y.coeff l) (a' := 0) (b' := 0)
+  simpa using dualNumberInl_add_dualNumberEps_mul_inj (a := x.coeff l) (b := y.coeff l)
+    (a' := 0) (b' := 0)
 
 variable {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} {N N' : Matrix (Fin n) (Fin n) A⸨X⸩}
 
@@ -258,7 +259,7 @@ theorem oneAddLoop_mulVec (N : Matrix (Fin n) (Fin n) A⸨X⸩) (v w : Fin n →
     Finset.sum_add_distrib, Matrix.one_apply]
 
 /-- Multiplication of `u + ε v` by `ε`. -/
-private theorem C_eps_smul_dualSeries (u v : Fin n → A⸨X⸩) :
+private theorem C_dualNumberEps_smul_dualSeries (u v : Fin n → A⸨X⸩) :
     PowerSeries.C (dualNumberEps A) • (fun i ↦ dualSeries (u i) (v i)) =
       fun i ↦ dualSeries 0 (u i) := by
   ext1 i
@@ -325,7 +326,8 @@ theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
   refine ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
   swap
   · obtain ⟨v, hv⟩ := exists_dualSeries_mem_of_mem_latticeMap hw
-    exact C_eps_smul_dualSeries w v ▸ SMulMemClass.smul_mem (PowerSeries.C (dualNumberEps A)) hv
+    exact C_dualNumberEps_smul_dualSeries w v ▸
+      SMulMemClass.smul_mem (PowerSeries.C (dualNumberEps A)) hv
   -- A power series killed by `ε` is a multiple of `ε`.
   have hdiv (c : (dualNumber A)⟦X⟧) (hc : PowerSeries.C (dualNumberEps A) * c = 0) :
       ∃ d, PowerSeries.C (dualNumberEps A) * d = c := by
@@ -340,7 +342,7 @@ theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
   let x : Λ'.toSubmodule := ⟨_, hw⟩
   have hx : PowerSeries.C (dualNumberEps A) • x = 0 := by
     ext1
-    exact (C_eps_smul_dualSeries _ _).trans (by ext1 i; simp)
+    exact (C_dualNumberEps_smul_dualSeries _ _).trans (by ext1 i; simp)
   choose d hd using fun l ↦ hdiv (s x l) (by
     rw [← smul_eq_mul, ← smul_apply, ← map_smul, hx, map_zero, zero_apply])
   let z : Λ'.toSubmodule := ∑ l ∈ (s x).support, d l • l
@@ -349,7 +351,7 @@ theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
     simp only [z, Finset.smul_sum, smul_smul, hd, id]
   choose u v huv using fun i ↦ exists_dualSeries_eq (A := A) (z.val i)
   have hz' : (fun i ↦ dualSeries 0 (u i)) = fun i ↦ dualSeries 0 (w i) := by
-    rw [← C_eps_smul_dualSeries u v, funext huv]
+    rw [← C_dualNumberEps_smul_dualSeries u v, funext huv]
     exact congrArg Subtype.val hz
   have huw : u = w := funext fun i ↦ (dualSeries_inj.mp (congrFun hz' i)).2
   exact huw ▸ mem_latticeMap_dualNumberFst (v := v) (funext huv ▸ z.property)
@@ -421,7 +423,7 @@ theorem toSubmodule_latticeDeformation : (latticeDeformation Λ N).toSubmodule =
     have hS {v : Fin n → A⸨X⸩} (hv : v ∈ Λ) : (fun i ↦ dualSeries (v i) ((N *ᵥ v) i)) ∈ S :=
       Submodule.subset_span ⟨v, hv, rfl⟩
     convert add_mem (hS hu) (S.smul_mem (PowerSeries.C (dualNumberEps A)) (hS hv)) using 1
-    rw [C_eps_smul_dualSeries]
+    rw [C_dualNumberEps_smul_dualSeries]
     ext1 i
     simp [dualSeries_add]
   · rintro _ ⟨v, hv, rfl⟩

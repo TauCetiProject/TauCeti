@@ -32,11 +32,12 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
 * `CommAlgCat.dualNumberBaseChange`, `CommAlgCat.dualNumber₂BaseChange`: the induced morphisms
   `A[ε] ⟶ A'[ε]` and `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]`, with their commutation with the projections, the
   fold map and multiplication of `ε` by a scalar.
+* `CommAlgCat.dualNumber A`: the object `A[ε]` as a separate definition, not reducible, with the
+  isomorphism `CommAlgCat.dualNumberEquiv` to `DualNumber A`, the morphisms
+  `CommAlgCat.dualNumberInl` and `CommAlgCat.dualNumberFst`, and the element
+  `CommAlgCat.dualNumberEps`.
 * `CommAlgCat.dualNumberFunctor`, `CommAlgCat.dualNumberFunctorFst`: the dual-number functor
-  `A ↦ A[ε]` and its natural projection to the identity.
-* `CommAlgCat.dualNumber A`: the object `A[ε]` as an irreducible definition, with the isomorphism
-  `CommAlgCat.dualNumberEquiv` to `DualNumber A`, the morphisms `CommAlgCat.dualNumberInl` and
-  `CommAlgCat.dualNumberFst`, and the element `CommAlgCat.dualNumberEps`.
+  `A ↦ dualNumber A` and its natural projection `dualNumberFst` to the identity.
 -/
 
 public section
@@ -273,12 +274,28 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
   exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
     rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
+/-- The dual numbers `A[ε]` over a commutative `R`-algebra `A`, as an object of the category of
+commutative `R`-algebras. This is `CommAlgCat.sqZeroExt A A`, but it is not reducible, so that
+constructions over a general commutative algebra apply to `A[ε]` without instance search unfolding
+the dual numbers. The isomorphism with `DualNumber A` is `CommAlgCat.dualNumberEquiv`.
+Exposed, like `CommAlgCat.dualNumberFunctor`, whose values are these objects. -/
+@[expose]
+noncomputable def dualNumber (A : CommAlgCat.{u} R) : CommAlgCat.{u} R :=
+  sqZeroExt A A
+
+variable (A) in
+/-- The reduction of the dual numbers modulo `ε`, as a morphism of algebras. Exposed, like
+`CommAlgCat.dualNumberFunctorFst`, whose components are these morphisms. -/
+@[expose]
+noncomputable def dualNumberFst : dualNumber A ⟶ A :=
+  sqZeroExtFst A A
+
 variable (R) in
-/-- The dual-number functor `A ↦ A[ε]` on commutative `R`-algebras. Exposed so that its values
-are `sqZeroExt A A` and `dualNumberBaseChange φ` definitionally. -/
+/-- The dual-number functor `A ↦ dualNumber A` on commutative `R`-algebras. Exposed so that its
+values are `sqZeroExt A A` and `dualNumberBaseChange φ` definitionally. -/
 @[expose, simps]
 noncomputable def dualNumberFunctor : CommAlgCat.{u} R ⥤ CommAlgCat.{u} R where
-  obj A := sqZeroExt A A
+  obj A := dualNumber A
   map φ := dualNumberBaseChange φ
   map_id _ := dualNumberBaseChange_id
   map_comp φ ψ := (dualNumberBaseChange_comp φ ψ).symm
@@ -287,17 +304,10 @@ variable (R) in
 /-- The projections `π_A : A[ε] → A`, natural in `A`. -/
 @[expose, simps]
 noncomputable def dualNumberFunctorFst : dualNumberFunctor R ⟶ 𝟭 (CommAlgCat.{u} R) where
-  app A := sqZeroExtFst A A
+  app A := dualNumberFst A
   naturality _ _ φ := dualNumberBaseChange_fst φ
 
-/-! ### The dual numbers as an irreducible object -/
-
-/-- The dual numbers `A[ε]` over a commutative `R`-algebra `A`, as an object of the category of
-commutative `R`-algebras. This is `CommAlgCat.sqZeroExt A A`, but it is not reducible, so that
-constructions over a general commutative algebra apply to `A[ε]` without instance search unfolding
-the dual numbers. The isomorphism with `DualNumber A` is `CommAlgCat.dualNumberEquiv`. -/
-noncomputable def dualNumber (A : CommAlgCat.{u} R) : CommAlgCat.{u} R :=
-  sqZeroExt A A
+/-! ### The dual numbers as a separate object -/
 
 variable (A) in
 /-- The isomorphism of the object `CommAlgCat.dualNumber A` with the algebra of dual numbers. -/
@@ -308,11 +318,6 @@ variable (A) in
 /-- The inclusion of `A` in its dual numbers, as a morphism of algebras. -/
 noncomputable def dualNumberInl : A ⟶ dualNumber A :=
   sqZeroExtInl A A
-
-variable (A) in
-/-- The reduction of the dual numbers modulo `ε`, as a morphism of algebras. -/
-noncomputable def dualNumberFst : dualNumber A ⟶ A :=
-  sqZeroExtFst A A
 
 /-- The element `ε` of the object `CommAlgCat.dualNumber A`. -/
 noncomputable def dualNumberEps (A : CommAlgCat.{u} R) : dualNumber A :=
@@ -369,7 +374,7 @@ lemma dualNumberInl_dualNumberFst_add (z : dualNumber A) :
   (dualNumberEquiv A).injective (by ext <;> simp)
 
 /-- The elements `a` and `b` of `A` are determined by the dual number `a + ε b`. -/
-lemma dualNumberInl_add_eps_mul_inj {a b a' b' : A} :
+lemma dualNumberInl_add_dualNumberEps_mul_inj {a b a' b' : A} :
     (dualNumberInl A).hom a + dualNumberEps A * (dualNumberInl A).hom b =
       (dualNumberInl A).hom a' + dualNumberEps A * (dualNumberInl A).hom b' ↔ a = a' ∧ b = b' := by
   simp [← (dualNumberEquiv A).injective.eq_iff, TrivSqZeroExt.ext_iff]
