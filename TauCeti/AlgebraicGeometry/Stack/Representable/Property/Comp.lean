@@ -81,7 +81,8 @@ theorem RepresentableProperty.comp_of_isEquivalence {Y' : SchPseudofunctor.{u}} 
       (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f ≪≫ (λ_ f).symm)
   have hE := E.isEquivalence_inv_app
   have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso κ (twoFiberProduct.snd.{u + 1, u} E.inv f)
+    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso κ
+      (twoFiberProduct.snd.{u + 1, u} E.inv f)
       (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
   exact (representableProperty_iff_of_sourceEquiv κ
     (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm).2 (hf.baseChange E.inv)

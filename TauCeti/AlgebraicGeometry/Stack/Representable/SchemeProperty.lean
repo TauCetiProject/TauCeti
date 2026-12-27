@@ -15,8 +15,8 @@ immersion. A morphism of presheaves on schemes satisfies `Q.presheaf` if it is r
 schemes and its base changes along morphisms from schemes satisfy `Q`. The morphisms `f : X ⟶ Y`
 with `RepresentableProperty Q.presheaf` are those for which each base change `T ×_Y X ⟶ T` to a
 scheme `T` is, up to equivalence, a morphism of schemes `U ⟶ T` with `Q`
-(`representableProperty_presheaf_iff`). They are stable under composition when `Q` is, by the general
-result `RepresentableProperty.comp`.
+(`representableProperty_presheaf_iff`). They are stable under composition when `Q` is, by the
+general result `RepresentableProperty.comp`.
 
 ## Main results
 
