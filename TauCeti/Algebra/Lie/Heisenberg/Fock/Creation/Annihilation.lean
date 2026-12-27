@@ -57,6 +57,6 @@ theorem annihilation_creationExponential (B : LinearMap.BilinForm R H)
       PowerSeries.monomial (n + 1) (algebraMap R (HeisenbergFockSpace R H) (B u h)) *
         creationExponential h := by
   rw [creationExponential_def, Derivation.mapCoeffsPowerSeries_subst_exp
-    (annihilation B n u) (constantCoeff_creationExponent h), annihilation_creationExponent]
+    (annihilation B n u) (hasSubst_creationExponent h), annihilation_creationExponent]
 
 end TauCeti.HeisenbergFockSpace

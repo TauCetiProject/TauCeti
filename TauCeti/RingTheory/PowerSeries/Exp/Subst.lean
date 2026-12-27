@@ -54,8 +54,9 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
   and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
   `ℚ`-algebra `A`, which need not itself carry a `ℚ`-algebra structure; this is how the
   exponential formulas for generating functions over a ring of symmetric functions are stated.
-* `Derivation.mapCoeffsPowerSeries_subst_exp`: the coefficientwise chain rule
-  `D (exp g) = D g * exp g` for a series `g` with zero constant coefficient.
+* `Derivation.mapCoeffsPowerSeries_subst`: the coefficientwise chain rule for substitution.
+* `Derivation.mapCoeffsPowerSeries_subst_exp`: its exponential specialization
+  `D (exp g) = D g * exp g` for a substitutable series `g`.
 
 ## Provenance
 
@@ -237,39 +238,94 @@ theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g
     (by rw [hf, constantCoeff_subst_exp hg]) (by rw [one_mul, h])
     (by rw [one_mul, derivative_subst_exp hsub])
 
-/-- For `g` with zero constant coefficient, applying `D` coefficientwise gives
-`D (exp g) = D g * exp g`, where `exp g` is `(exp A).subst g`. The coefficients
-of `g` lie in any algebra `S` over the `ℚ`-algebra `A`. -/
+private theorem mapCoeffsPowerSeries_subst_coe {R : Type*} [CommSemiring R] [Algebra R S]
+    (D : Derivation R S S) {g : S⟦X⟧} (hg : HasSubst g) (p : Polynomial S) :
+    D.mapCoeffsPowerSeries ((p : S⟦X⟧).subst g) =
+      (D.mapCoeffsPowerSeries (p : S⟦X⟧)).subst g +
+        (d⁄dX (p : S⟦X⟧)).subst g * D.mapCoeffsPowerSeries g := by
+  have hmap (n : ℕ) (a : S) :
+      D.mapCoeffsPowerSeries (↑(Polynomial.monomial n a) : S⟦X⟧) =
+        (↑(Polynomial.monomial n (D a)) : S⟦X⟧) := by
+    ext i
+    simp
+  rw [subst_coe hg]
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [show (↑(p + q) : S⟦X⟧) = (p : S⟦X⟧) + (q : S⟦X⟧) by rfl]
+    simp only [map_add, hp, hq, subst_add hg, add_mul]
+    abel
+  | monomial n a =>
+    rw [hmap, subst_coe hg, PowerSeries.derivative_coe, subst_coe hg]
+    simp [Polynomial.aeval_monomial, Polynomial.derivative_monomial, Derivation.leibniz,
+      Derivation.leibniz_pow, smul_eq_mul]
+    ring
+
+/-- **The coefficientwise chain rule for substitution.** Applying a coefficient derivation
+`D` to `f(g)` differentiates the coefficients of `f` and the substituted series `g`. -/
+theorem _root_.Derivation.mapCoeffsPowerSeries_subst {R : Type*} [CommSemiring R] [Algebra R S]
+    (D : Derivation R S S) {g : S⟦X⟧} (hg : HasSubst g) (f : S⟦X⟧) :
+    D.mapCoeffsPowerSeries (f.subst g) =
+      (D.mapCoeffsPowerSeries f).subst g +
+        (d⁄dX f).subst g * D.mapCoeffsPowerSeries g := by
+  ext n
+  obtain ⟨m, hm⟩ := (hg.eventually_coeff_pow_eq_zero n).exists_forall_of_atTop
+  let p := trunc (m + 1) f
+  have hsubst (q r : S⟦X⟧) (hqr : ∀ d < m, coeff d q = coeff d r) (i : ℕ) (hi : i ≤ n) :
+      coeff i (q.subst g) = coeff i (r.subst g) := by
+    rw [coeff_subst' hg, coeff_subst' hg]
+    refine finsum_congr fun d ↦ ?_
+    obtain hd | hd := lt_or_ge d m
+    · rw [hqr d hd]
+    · rw [hm d hd i hi, smul_zero, smul_zero]
+  have hfp : ∀ d < m, coeff d f = coeff d (p : S⟦X⟧) := by
+    intro d hd
+    rw [coeff_coe_trunc_of_lt (by omega)]
+  have hDp : ∀ d < m,
+      coeff d (D.mapCoeffsPowerSeries f) =
+        coeff d (D.mapCoeffsPowerSeries (p : S⟦X⟧)) := by
+    intro d hd
+    simp only [Derivation.coeff_mapCoeffsPowerSeries, hfp d hd]
+  have hderiv : ∀ d < m,
+      coeff d (d⁄dX f) = coeff d (d⁄dX (p : S⟦X⟧)) := by
+    intro d hd
+    simp only [coeff_derivative]
+    congr 1
+    rw [coeff_coe_trunc_of_lt (by omega)]
+  calc
+    coeff n (D.mapCoeffsPowerSeries (f.subst g)) =
+        coeff n (D.mapCoeffsPowerSeries ((p : S⟦X⟧).subst g)) := by
+      simp only [Derivation.coeff_mapCoeffsPowerSeries]
+      rw [hsubst f p hfp n le_rfl]
+    _ = coeff n ((D.mapCoeffsPowerSeries (p : S⟦X⟧)).subst g +
+        (d⁄dX (p : S⟦X⟧)).subst g * D.mapCoeffsPowerSeries g) := by
+      rw [mapCoeffsPowerSeries_subst_coe D hg p]
+    _ = coeff n ((D.mapCoeffsPowerSeries f).subst g +
+        (d⁄dX f).subst g * D.mapCoeffsPowerSeries g) := by
+      simp only [map_add, coeff_mul]
+      congr 1
+      · exact (hsubst _ _ hDp n le_rfl).symm
+      · apply Finset.sum_congr rfl
+        intro ij hij
+        congr 1
+        exact (hsubst _ _ hderiv ij.1 (by grind [Finset.mem_antidiagonal])).symm
+
+/-- Applying `D` coefficientwise to a substituted exponential gives
+`D (exp g) = D g * exp g`. The coefficients of `g` lie in any algebra `S` over the
+`ℚ`-algebra `A`. -/
 theorem _root_.Derivation.mapCoeffsPowerSeries_subst_exp {R : Type*} [CommSemiring R] [Algebra R S]
-    (D : Derivation R S S) {g : S⟦X⟧} (hg : constantCoeff g = 0) :
+    (D : Derivation R S S) {g : S⟦X⟧} (hg : HasSubst g) :
     D.mapCoeffsPowerSeries ((exp A).subst g) =
       D.mapCoeffsPowerSeries g * (exp A).subst g := by
-  let : Module ℚ S :=
-    Module.compHom S ((algebraMap A S).comp (algebraMap ℚ A))
-  let : HasUniqueDiv S := .of_module_rat _
-  let q := D.mapCoeffsPowerSeries ((exp A).subst g) -
-    D.mapCoeffsPowerSeries g * (exp A).subst g
-  have hDE : derivative (D.mapCoeffsPowerSeries ((exp A).subst g)) =
-      D.mapCoeffsPowerSeries (derivative g) * (exp A).subst g +
-        derivative g * D.mapCoeffsPowerSeries ((exp A).subst g) := by
-    rw [← Derivation.mapCoeffsPowerSeries_derivative,
-      derivative_subst_exp (HasSubst.of_constantCoeff_zero' hg),
-      Derivation.leibniz]
-    simp only [smul_eq_mul]
-    ring
-  have hq : derivative q = derivative g * q := by
-    dsimp only [q]
-    rw [map_sub, hDE, Derivation.leibniz, derivative_subst_exp (HasSubst.of_constantCoeff_zero' hg),
-      ← Derivation.mapCoeffsPowerSeries_derivative]
-    simp only [smul_eq_mul]
-    ring
-  have hq0 : constantCoeff q = 0 := by
-    simp [q, Derivation.constantCoeff_mapCoeffsPowerSeries,
-      hg, constantCoeff_subst_exp hg]
-  have hz : q = 0 := eq_of_mul_derivative_eq_mul (u := 1)
-    (by rw [map_one]; exact one_mem _) (by simpa using hq0)
-    (by rw [one_mul]; exact hq) (by simp)
-  exact sub_eq_zero.mp hz
+  let : Algebra ℚ S := ((algebraMap A S).comp (algebraMap ℚ A)).toAlgebra
+  rw [← subst_map_algebraMap hg, map_exp, Derivation.mapCoeffsPowerSeries_subst D hg]
+  have hDexp : D.mapCoeffsPowerSeries (exp S) = 0 := by
+    ext n
+    simp only [Derivation.coeff_mapCoeffsPowerSeries, coeff_exp]
+    change D ((algebraMap ℚ S) (1 / (n.factorial : ℚ))) = 0
+    rw [show (algebraMap ℚ S) (1 / (n.factorial : ℚ)) =
+      (1 / (n.factorial : ℚ)) • (1 : S) by simp [Algebra.smul_def]]
+    exact (_root_.map_rat_smul D (1 / (n.factorial : ℚ)) (1 : S)).trans (by simp)
+  rw [hDexp, subst_zero, zero_add, derivative_exp, mul_comm]
 
 
 

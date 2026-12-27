@@ -306,13 +306,22 @@ namespace Derivation
 
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
-/-- Coefficient differentiation commutes with embedding power series into integer Hahn series. -/
-theorem ofPowerSeries_mapCoeffsPowerSeries (D : Derivation R A A) (f : PowerSeries A) :
-    (HahnSeries.ofPowerSeries ℤ A f).map D.toLinearMap =
-      HahnSeries.ofPowerSeries ℤ A (D.mapCoeffsPowerSeries f) := by
+/-- Coefficient differentiation commutes with embedding power series into Hahn series. -/
+theorem ofPowerSeries_mapCoeffsPowerSeries {Γ : Type*} [Semiring Γ] [PartialOrder Γ]
+    [IsStrictOrderedRing Γ] (D : Derivation R A A) (f : PowerSeries A) :
+    (HahnSeries.ofPowerSeries Γ A f).map D.toLinearMap =
+      HahnSeries.ofPowerSeries Γ A (D.mapCoeffsPowerSeries f) := by
+  classical
   ext k
-  simp only [HahnSeries.map_coeff, Derivation.coeFn_coe, PowerSeries.coeff_coe,
-    coeff_mapCoeffsPowerSeries]
-  split_ifs <;> simp
+  rw [HahnSeries.map_coeff]
+  by_cases hk : k ∈ Set.range (Nat.castOrderEmbedding (α := Γ))
+  · obtain ⟨n, rfl⟩ := hk
+    change D ((HahnSeries.ofPowerSeries Γ A f).coeff (n : Γ)) =
+      (HahnSeries.ofPowerSeries Γ A (D.mapCoeffsPowerSeries f)).coeff (n : Γ)
+    rw [HahnSeries.ofPowerSeries_apply_coeff, HahnSeries.ofPowerSeries_apply_coeff,
+      coeff_mapCoeffsPowerSeries]
+  · rw [HahnSeries.ofPowerSeries_apply, HahnSeries.ofPowerSeries_apply,
+      HahnSeries.embDomain_of_notMem_range hk, HahnSeries.embDomain_of_notMem_range hk]
+    simp
 
 end Derivation

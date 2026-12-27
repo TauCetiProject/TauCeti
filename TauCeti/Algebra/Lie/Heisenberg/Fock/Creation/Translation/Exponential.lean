@@ -31,7 +31,7 @@ theorem translation_creationExponential (h : H) :
       derivative (creationExponential h) -
         C (ι R (ℕ →₀ H) (Finsupp.single 0 h)) * creationExponential h := by
   rw [creationExponential_def, Derivation.mapCoeffsPowerSeries_subst_exp translation
-    (constantCoeff_creationExponent h), translation_creationExponent]
+    (hasSubst_creationExponent h), translation_creationExponent]
   rw [← creationExponential_def, derivative_creationExponential]
   ring
 
