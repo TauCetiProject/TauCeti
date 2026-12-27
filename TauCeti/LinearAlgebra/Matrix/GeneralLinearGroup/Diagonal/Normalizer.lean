@@ -37,6 +37,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
 * `TauCeti.permutationGL_swap_inv`, `TauCeti.permutationGL_swap_mul_self`, and
   `TauCeti.permutationGL_swap_self`: the permutation matrix of a transposition is its own inverse,
   squares to `1`, and equals `1` when both indices coincide.
+* `TauCeti.permutationGL_swap_mul_diagGL_mul_permutationGL_swap`: in size two, conjugation by the
+  swap exchanges the two diagonal entries.
 * `TauCeti.map_permutationGL`: a ring homomorphism maps permutation matrices to permutation
   matrices.
 * `TauCeti.doubleCoset_diagGL_comp_perm`: permuting the diagonal entries of a diagonal matrix
@@ -220,6 +222,17 @@ theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n �
     permutationGL (k := k) σ * GeneralLinearGroup.diagonal t * (permutationGL (k := k) σ)⁻¹ =
       GeneralLinearGroup.diagonal (fun i ↦ t (σ⁻¹ i)) := by
   rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
+
+/-- Conjugating a diagonal matrix of size two by the permutation matrix of the swap exchanges its
+two entries. -/
+theorem permutationGL_swap_mul_diagGL_mul_permutationGL_swap (a b : kˣ) :
+    permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) * GeneralLinearGroup.diagonal ![a, b] *
+        permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) =
+      GeneralLinearGroup.diagonal ![b, a] := by
+  have h := permutationGL_mul_diagGL_mul_inv (Equiv.swap (0 : Fin 2) 1) ![a, b]
+  rw [permutationGL_swap_inv] at h
+  refine h.trans (congrArg _ (funext fun i ↦ ?_))
+  fin_cases i <;> simp
 
 /-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and
 permutation factors of `GeneralLinearGroup.diagonal d * permutationGL σ` are determined by the

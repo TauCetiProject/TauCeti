@@ -9,25 +9,23 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.NumberTheory.HeckeRing.GLn.LowerTriCosets
 public import TauCeti.RepresentationTheory.HeckeAlgebra.CoinducedCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 
 /-!
 # The `GL₂` Hecke eigenvalue of a representation induced from the upper triangular subgroup
 
-Let `U` be the image of `GL₂(R)` in `GL₂(K)`, and `σ` a representation of the upper triangular
-subgroup of `GL₂(K)` on its coefficient ring which is trivial on its intersection with `U`, where
-every element of `GL₂(K)` is a product of an upper triangular element and an element of `U`. We
-compute the character of the Hecke operator of `U diag(π, 1) U` on the spherical line of the
-coinduced representation: it is `q σ(diag(π, 1)) + σ(diag(1, π))`, where `q` is the number of
-residues modulo `ϖ`.
+Let `R` be a commutative ring embedded in a commutative ring `K`, let `ϖ ∈ R` generate a maximal
+ideal with finite residue ring `R ⧸ ϖ` of `q` elements, and let the image `π` of `ϖ` in `K` be a
+unit. Let `U` be the image of `GL₂(R)` in `GL₂(K)`, and `σ` a representation of the upper
+triangular subgroup of `GL₂(K)` on its coefficient ring which is trivial on its intersection with
+`U`, where every element of `GL₂(K)` is a product of an upper triangular element and an element of
+`U`. We compute the character of the Hecke operator of `U diag(π, 1) U` on the spherical line of
+the coinduced representation: it is `q σ(diag(π, 1)) + σ(diag(1, π))`.
 
 ## Main results
 
-* `TauCeti.isCosetSystem_diagGL_upperTriangular`: upper triangular representatives of the left
-  cosets in `U diag(π, 1) U`.
-* `TauCeti.coindHeckeCharacter_indicatorDoubleCoset_diagGL`: the formula above.
-* `TauCeti.coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq`: with `q = s²` and the two
-  values normalized by `s⁻¹` and `s`, the eigenvalue is `s (t₁ + t₂)`.
+* `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL`: the formula above.
+* `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq`: with `q = s²` and the
+  two values normalized by `s⁻¹` and `s`, the eigenvalue is `s (t₁ + t₂)`.
 
 ## References
 
@@ -41,9 +39,11 @@ open Matrix
 open scoped Pointwise
 open Subgroup.HeckeFunctionAlgebra
 
-namespace TauCeti
+namespace Representation
 
-variable {R K A : Type*} [CommRing R] [Field K] [Algebra R K] [FaithfulSMul R K]
+open TauCeti
+
+variable {R K A : Type*} [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
   [CommSemiring A] {ϖ : R} {π : Kˣ} {ι : Type*} {α : ι → R}
   (σ : Representation A (upperTriangularGroup (Fin 2) K) A)
   (hBK : ∀ g : GL (Fin 2) K, ∃ b ∈ upperTriangularGroup (Fin 2) K,
@@ -51,40 +51,9 @@ variable {R K A : Type*} [CommRing R] [Field K] [Algebra R K] [FaithfulSMul R K]
   (hσ : ∀ b : upperTriangularGroup (Fin 2) K,
     (b : GL (Fin 2) K) ∈ HeckeRing.GLn.integralGL R K (Fin 2) → σ b = 1)
 
-/-- **An upper triangular coset system of `U diag(π, 1) U`.** If the `α i` enumerate the residues
-modulo `ϖ`, then `diag(1, π)` and the products of the upper transvections by `α i` with
-`diag(π, 1)` represent the left cosets of `U` in this double coset. -/
-theorem isCosetSystem_diagGL_upperTriangular [(Ideal.span {ϖ}).IsMaximal]
-    (hπ : algebraMap R K ϖ = π)
-    (hα : Function.Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i)) :
-    (HeckeRing.GLn.integralGL R K (Fin 2)).IsCosetSystem (HeckeRing.GLn.integralGL R K (Fin 2))
-      (GeneralLinearGroup.diagonal ![π, 1]) fun o : Option ι ↦
-        o.elim (GeneralLinearGroup.diagonal ![1, π]) fun i ↦
-          transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K (α i)) *
-            GeneralLinearGroup.diagonal ![π, 1] := by
-  set U := HeckeRing.GLn.integralGL R K (Fin 2)
-  set w := permutationGL (k := K) (Equiv.swap (1 : Fin 2) 0)
-  have hwU : w ∈ U := MonoidHom.mem_range.mpr ⟨permutationGL _, map_permutationGL _ _⟩
-  have hconj (a b : Kˣ) :
-      w * GeneralLinearGroup.diagonal ![a, b] * w = GeneralLinearGroup.diagonal ![b, a] := by
-    have h := permutationGL_mul_diagGL_mul_inv (Equiv.swap (1 : Fin 2) 0) ![a, b]
-    rw [permutationGL_swap_inv] at h
-    refine h.trans (congrArg _ (funext fun i ↦ ?_))
-    fin_cases i <;> simp
-  -- conjugate the lower triangular coset system by the swap
-  have h := ((isCosetSystem_diagGL (α := α) hπ hα).mul_left_of_mem hwU).mul_right (k := fun _ ↦ w)
-    fun _ ↦ hwU
-  convert h using 2 with o
-  cases o with
-  | none => exact (hconj π 1).symm
-  | some i =>
-    rw [Option.elim_some, Option.elim_some, map_transvectionUnit, ← hconj 1 π,
-      ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap one_ne_zero]
-    simp only [w, mul_assoc]
-    rw [← mul_assoc (permutationGL _) (permutationGL _), permutationGL_swap_mul_self, one_mul]
-
 /-- The Hecke operator of `U diag(π, 1) U` acts on the spherical line of the coinduction of `σ`
-by `q σ(diag(π, 1)) + σ(diag(1, π))`, where the `α i` enumerate the `q` residues modulo `ϖ`. -/
+by `q σ(diag(π, 1)) + σ(diag(1, π))`, if `ϖ R` is a maximal ideal, `π` is the image of `ϖ` in `K`,
+and the `α i` enumerate the `q` residues modulo `ϖ` without repetition. -/
 theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [Fintype ι] [(Ideal.span {ϖ}).IsMaximal]
     (hπ : algebraMap R K ϖ = π)
     (hα : Function.Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i))
@@ -116,7 +85,9 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [Fintype ι] [(Ideal.spa
     simp only [Option.elim_some, hval, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   · rw [Option.elim_none, hf ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩]
 
-/-- **The unramified eigenvalue with half-modulus normalization.** If there are `q = s²` residues,
+/-- **The unramified eigenvalue with half-modulus normalization.** Let `ϖ R` be a maximal ideal, `π`
+the image of `ϖ` in `K`, and let the `α i` enumerate the residues modulo `ϖ` without repetition. If
+there are `q = s²` residues,
 `σ(diag(π, 1)) = s⁻¹ t₁` and `σ(diag(1, π)) = s t₂`, then the eigenvalue is `s (t₁ + t₂)`. -/
 theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq [Fintype ι]
     [(Ideal.span {ϖ}).IsMaximal]
@@ -133,4 +104,4 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq [Fintype ι]
   rw [coindHeckeCharacter_indicatorDoubleCoset_diagGL σ hBK hσ hπ hα, h₁, h₂, hq, sq,
     mul_assoc, Units.mul_inv_cancel_left, mul_add]
 
-end TauCeti
+end Representation
