@@ -83,6 +83,14 @@ the spanning vertex set. -/
 theorem mem_simplexBoundary : σ ∈ simplexBoundary V ↔ σ.Nonempty ∧ σ ⊂ V :=
   Iff.rfl
 
+/-- Over a finite vertex type, a set of vertices is a boundary face exactly when its size
+is positive and strictly below the number of vertices. -/
+theorem mem_simplexBoundary_univ [Fintype ι] :
+    σ ∈ simplexBoundary (Finset.univ : Finset ι) ↔ 0 < σ.card ∧ σ.card < Fintype.card ι := by
+  rw [mem_simplexBoundary, ← Finset.card_pos, ← Finset.card_univ]
+  exact and_congr_right fun _ ↦
+    ⟨Finset.card_lt_card, fun h ↦ Finset.ssubset_univ_iff.mpr fun hσ ↦ by simp [hσ] at h⟩
+
 /-- The spanning vertex set is a face of its simplex exactly when it is nonempty. -/
 theorem self_mem_simplex : V ∈ simplex V ↔ V.Nonempty := by
   simp
@@ -244,22 +252,12 @@ theorem simplexBoundary_univ_fin_two :
     simplexBoundary (Finset.univ : Finset (Fin 2)) =
       (⊥ : AbstractSimplicialComplex (Fin 2)).toPreAbstractSimplicialComplex := by
   ext σ
+  rw [mem_faces, mem_simplexBoundary_univ, Fintype.card_fin]
   constructor
-  · rintro ⟨hσ, hproper⟩
-    have hcard : σ.card = 1 := by
-      have hpos : 0 < σ.card := Finset.card_pos.mpr hσ
-      have hlt : σ.card < (Finset.univ : Finset (Fin 2)).card :=
-        Finset.card_lt_card hproper
-      simp only [Finset.card_fin] at hlt
-      omega
-    have hsingleton : ∃ v, σ = {v} := Finset.card_eq_one.mp hcard
-    exact hsingleton
+  · rintro ⟨hpos, hlt⟩
+    exact Finset.card_eq_one.mp (by omega)
   · rintro ⟨v, rfl⟩
-    refine ⟨Finset.singleton_nonempty v, Finset.ssubset_iff_subset_ne.mpr
-      ⟨Finset.subset_univ _, ?_⟩⟩
-    intro h
-    have := congrArg Finset.card h
-    simp at this
+    simp
 
 /-- The simplex on `V` is contained in a complex exactly when `V` is a face of the complex
 whenever `V` is nonempty.  For `V = ∅` the simplex is `⊥`, so it is contained in every complex. -/

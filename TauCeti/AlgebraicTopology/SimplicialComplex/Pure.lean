@@ -19,7 +19,7 @@ dimension bound and extension to a top-dimensional face. The void complex is pur
 dimension; dimension equalities consequently require nonvoidness.
 
 `PreAbstractSimplicialComplex.IsPure.finite_setOf_card_iff` equates finiteness of the faces with
-`n` and with `n + 1` vertices when `n > 0`, without manifold or boundary assumptions.
+any positive size at most `n + 1` and of the top faces with `n + 1` vertices.
 
 Links of faces of a pure complex are pure in the complementary dimension. A top-dimensional
 face has void link, whose dimension is `⊥`, rather than a truncated natural-number dimension.
@@ -62,13 +62,14 @@ theorem IsPure.exists_coface (h : IsPure K n) (hσ : σ ∈ K) :
     ∃ τ ∈ K, σ ⊆ τ ∧ τ.card = n + 1 :=
   h hσ
 
-/-- In a pure complex of positive dimension `n`, the `n`-vertex faces form a finite set
-exactly when the `(n + 1)`-vertex faces do. -/
-theorem IsPure.finite_setOf_card_iff (h : IsPure K n) (hn : 0 < n) :
-    {σ | σ ∈ K ∧ σ.card = n}.Finite ↔ {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
+/-- In a pure `n`-complex, the `k`-vertex faces form a finite set exactly when the top faces
+do, for every positive `k` at most `n + 1`. -/
+theorem IsPure.finite_setOf_card_iff (h : IsPure K n) {k : ℕ} (hk : 0 < k)
+    (hkn : k ≤ n + 1) :
+    {σ | σ ∈ K ∧ σ.card = k}.Finite ↔ {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
   classical
   constructor
-  · exact finite_setOf_card_of_le hn (Nat.le_succ n)
+  · exact finite_setOf_card_of_le hk hkn
   · intro hT
     refine (hT.biUnion fun τ _ => (τ.powerset : Set (Finset ι)).toFinite).subset ?_
     intro σ hσ

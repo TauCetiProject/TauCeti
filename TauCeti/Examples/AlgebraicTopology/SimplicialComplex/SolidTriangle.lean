@@ -31,11 +31,8 @@ theorem isCombinatorialManifold :
 /-- Every edge lies on the boundary of the solid triangle. -/
 theorem edge_mem_manifoldBoundary {σ : Finset (Fin 3)} (hcard : σ.card = 2) :
     σ ∈ manifoldBoundary (simplex Finset.univ) := by
-  rw [manifoldBoundary_simplex, mem_simplexBoundary]
-  refine ⟨Finset.card_pos.mp (by omega), Finset.ssubset_univ_iff.mpr ?_⟩
-  intro h
-  rw [h, Finset.card_univ, Fintype.card_fin] at hcard
-  omega
+  rw [manifoldBoundary_simplex, mem_simplexBoundary_univ, hcard, Fintype.card_fin]
+  decide
 
 /-- Every set of vertices of the solid triangle lies in exactly one triangle. -/
 theorem ncard_triangles_containing {σ : Finset (Fin 3)} :

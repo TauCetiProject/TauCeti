@@ -127,7 +127,7 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
     2 * {σ | σ ∈ K ∧ σ.card = n}.ncard = (n + 1) * {τ | τ ∈ K ∧ τ.card = n + 1}.ncard +
       {σ | σ ∈ manifoldBoundary K ∧ σ.card = n}.ncard := by
   classical
-  have hT := (hK.isPure.finite_setOf_card_iff hn).mp hS
+  have hT := (hK.isPure.finite_setOf_card_iff hn (Nat.le_succ n)).mp hS
   have hB : {σ | σ ∈ manifoldBoundary K ∧ σ.card = n} =
       ↑(hS.toFinset.filter (· ∈ manifoldBoundary K)) := by
     ext σ
@@ -160,7 +160,7 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard (hK : IsCombinatorial
   by_cases hS : {σ | σ ∈ K ∧ σ.card = n}.Finite
   · simpa [hb] using hK.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBoundary hn hS
   · have hT : ¬{τ | τ ∈ K ∧ τ.card = n + 1}.Finite := fun hT =>
-      hS ((hK.isPure.finite_setOf_card_iff hn).mpr hT)
+      hS ((hK.isPure.finite_setOf_card_iff hn (Nat.le_succ n)).mpr hT)
     simp [Set.Infinite.ncard hS, Set.Infinite.ncard hT]
 
 /-- A closed combinatorial surface satisfies `2E = 3F`: twice its number of edges is three times

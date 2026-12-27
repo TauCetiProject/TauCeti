@@ -40,11 +40,8 @@ theorem isCombinatorialManifold : IsCombinatorialManifold tetrahedronBoundary 2 
 theorem ncard_triangles_containing_edge {σ : Finset (Fin 4)} (hcard : σ.card = 2) :
     {τ | τ ∈ tetrahedronBoundary ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 2 := by
   have hσ : σ ∈ tetrahedronBoundary := by
-    refine mem_simplexBoundary.mpr ⟨Finset.card_pos.mp (by omega),
-      Finset.ssubset_univ_iff.mpr ?_⟩
-    intro h
-    rw [h, Finset.card_univ, Fintype.card_fin] at hcard
-    omega
+    rw [tetrahedronBoundary, mem_simplexBoundary_univ, hcard, Fintype.card_fin]
+    decide
   exact isCombinatorialManifold.ncard_cofaces_eq_two hσ hcard
     (by rw [manifoldBoundary_simplexBoundary]; exact notMem_bot)
 
