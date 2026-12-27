@@ -370,6 +370,26 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Topologica
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
   {f : M → ℙ 𝕜 (Fin (n + 1) → 𝕜)} {x : M} {i : Fin (n + 1)}
 
+/-- The native tangent vector given by the derivative of projectivization has the quotient-rule
+coordinates in the standard affine chart. In a representative normalized at `i` these are
+`a (i.succAbove k) - v (i.succAbove k) * a i`. -/
+theorem mfderiv_affineChart_mfderivMk_apply {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0)
+    (hi : v i ≠ 0) (a : Fin (n + 1) → 𝕜) (k : Fin n) :
+    mfderiv 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (affineChart (K := 𝕜) i)
+        (mk 𝕜 v hv) (mfderivMk v a) k =
+      (v i)⁻¹ * a (i.succAbove k) - (v i ^ 2)⁻¹ * v (i.succAbove k) * a i := by
+  have hx : mk 𝕜 v hv ∈ affineOpen i := (mk_mem_affineOpen_iff i v hv).2 hi
+  have hchart : MDifferentiableAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜)
+      (affineChart (K := 𝕜) i) (mk 𝕜 v hv) :=
+    ((contMDiffOn_affineChart i 1).contMDiffAt ((isOpen_affineOpen i).mem_nhds hx))
+      |>.mdifferentiableAt one_ne_zero
+  have hratio := hasFDerivAt_ratio hi
+  have hcoord : ∀ᶠ w in 𝓝 v, ∀ hw : w ≠ 0,
+      affineChart (K := 𝕜) i (mk 𝕜 w hw) = fun j ↦ w (i.succAbove j) / w i :=
+    Filter.Eventually.of_forall fun w hw ↦ affineChart_mk i w hw
+  rw [mfderiv_mfderivMk_of_eventually_eq hv hchart hratio.differentiableAt hcoord,
+    hratio.fderiv, ratioFDeriv_apply]
+
 /-- **Reading a map in an affine chart preserves injectivity of its derivative.** If a map `f`
 to projective space is differentiable at `x`, with `f x` in the standard affine open at `i`, and
 its derivative at `x` is injective, then so is the derivative of its affine coordinates
