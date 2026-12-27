@@ -16,7 +16,7 @@ import TauCeti.Data.Nat.Choose.Cast
 
 On a rational algebra the first component determines the entire exponential map.
 `TauCeti.ExponentialMap.equivLocallyNilpotentDerivation` identifies these maps with
-locally nilpotent derivations via `Derivation.taylorExpPolynomial`. Already for additively
+locally nilpotent derivations via `Derivation.toExponentialMap`. Already for additively
 torsion-free rings, the invariant subalgebra is the kernel of the derivation, and the degree
 filtration is given by the kernels of its successive iterates. In particular, elements of degree
 one can be detected by just two applications of the derivation.
@@ -28,16 +28,18 @@ one can be detected by just two applications of the derivation.
 
 public section
 
-namespace TauCeti.ExponentialMap
+open TauCeti
 
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (φ : ExponentialMap R A)
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
-section Rational
+namespace Derivation
+
+open TauCeti.ExponentialMap
 
 variable [Algebra ℚ A] (D : Derivation R A A) (hD : ∀ a, ∃ n, D^[n] a = 0)
 
 /-- The exponential map `exp(tD)` of a locally nilpotent derivation. -/
-noncomputable def ofDerivation : ExponentialMap R A where
+noncomputable def toExponentialMap : ExponentialMap R A where
   toAlgHom := D.taylorExpPolynomial hD
   coeff_toAlgHom_zero' a := by simp [Derivation.coeff_taylorExpPolynomial]
   map_toAlgHom' a := map_eq_aeval_iff.mpr fun i j ↦ by
@@ -46,17 +48,27 @@ noncomputable def ofDerivation : ExponentialMap R A where
       Nat.inv_factorial_mul_inv_factorial, mul_smul, Nat.cast_smul_eq_nsmul]
 
 @[simp]
-theorem ofDerivation_apply (a : A) :
-    ofDerivation D hD a = D.taylorExpPolynomial hD a := (rfl)
+theorem toExponentialMap_apply (a : A) :
+    D.toExponentialMap hD a = D.taylorExpPolynomial hD a := (rfl)
 
 @[simp]
-theorem coeff_ofDerivation (n : ℕ) (a : A) :
-    (ofDerivation D hD).coeff n a = (n.factorial : ℚ)⁻¹ • D^[n] a := by
-  rw [coeff_apply, ofDerivation_apply, Derivation.coeff_taylorExpPolynomial]
+theorem coeff_toExponentialMap (n : ℕ) (a : A) :
+    (D.toExponentialMap hD).coeff n a = (n.factorial : ℚ)⁻¹ • D^[n] a := by
+  rw [coeff_apply, toExponentialMap_apply, Derivation.coeff_taylorExpPolynomial]
 
 @[simp]
-theorem derivation_ofDerivation : (ofDerivation D hD).derivation = D :=
+theorem derivation_toExponentialMap : (D.toExponentialMap hD).derivation = D :=
   Derivation.ext fun a ↦ by simp
+
+end Derivation
+
+namespace TauCeti.ExponentialMap
+
+variable (φ : ExponentialMap R A)
+
+section Rational
+
+variable [Algebra ℚ A]
 
 /-- Each component is the corresponding divided iterate of the first component. -/
 theorem coeff_eq_inv_factorial_smul_iterate (n : ℕ) (a : A) :
@@ -64,19 +76,19 @@ theorem coeff_eq_inv_factorial_smul_iterate (n : ℕ) (a : A) :
   rw [iterate_derivation_apply, ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (by positivity)]
 
 @[simp]
-theorem ofDerivation_derivation :
-    ofDerivation φ.derivation φ.exists_iterate_derivation_eq_zero = φ := by
+theorem toExponentialMap_derivation :
+    φ.derivation.toExponentialMap φ.exists_iterate_derivation_eq_zero = φ := by
   refine ext_coeff fun n ↦ LinearMap.ext fun a ↦ ?_
-  rw [coeff_ofDerivation, ← coeff_eq_inv_factorial_smul_iterate]
+  rw [Derivation.coeff_toExponentialMap, ← coeff_eq_inv_factorial_smul_iterate]
 
 variable (R A) in
 /-- Exponential maps on a rational algebra correspond to locally nilpotent derivations. -/
 noncomputable def equivLocallyNilpotentDerivation :
     ExponentialMap R A ≃ {D : Derivation R A A // ∀ a, ∃ n, D^[n] a = 0} where
   toFun φ := ⟨φ.derivation, φ.exists_iterate_derivation_eq_zero⟩
-  invFun D := ofDerivation D.val D.property
-  left_inv φ := φ.ofDerivation_derivation
-  right_inv D := Subtype.ext (derivation_ofDerivation D.val D.property)
+  invFun D := D.val.toExponentialMap D.property
+  left_inv φ := φ.toExponentialMap_derivation
+  right_inv D := Subtype.ext (D.val.derivation_toExponentialMap D.property)
 
 @[simp]
 theorem coe_equivLocallyNilpotentDerivation_apply :
@@ -85,7 +97,7 @@ theorem coe_equivLocallyNilpotentDerivation_apply :
 @[simp]
 theorem equivLocallyNilpotentDerivation_symm_apply
     (d : {D : Derivation R A A // ∀ a, ∃ n, D^[n] a = 0}) :
-    (equivLocallyNilpotentDerivation R A).symm d = ofDerivation d.val d.property := (rfl)
+    (equivLocallyNilpotentDerivation R A).symm d = d.val.toExponentialMap d.property := (rfl)
 
 end Rational
 
@@ -149,18 +161,24 @@ theorem exists_natDegree_eq_one (h : φ.invariants ≠ ⊤) : ∃ a, φ.natDegre
 
 end TorsionFree
 
+end TauCeti.ExponentialMap
+
+namespace Derivation
+
+open TauCeti.ExponentialMap
+
 variable [Algebra ℚ A]
 
 @[simp]
-theorem ofDerivation_zero (hD : ∀ a, ∃ n, (0 : Derivation R A A)^[n] a = 0) :
-    ofDerivation (0 : Derivation R A A) hD = trivial R A := by
+theorem toExponentialMap_zero (hD : ∀ a, ∃ n, (0 : Derivation R A A)^[n] a = 0) :
+    toExponentialMap (0 : Derivation R A A) hD = trivial R A := by
   have : HasUniqueDiv A := .of_module_rat A
-  rw [← derivation_eq_zero_iff, derivation_ofDerivation]
+  rw [← derivation_eq_zero_iff, derivation_toExponentialMap]
 
 @[simp]
-theorem invariants_ofDerivation (D : Derivation R A A) (hD : ∀ a, ∃ n, D^[n] a = 0) :
-    (ofDerivation D hD).invariants = D.kerSubalgebra := by
+theorem invariants_toExponentialMap (D : Derivation R A A) (hD : ∀ a, ∃ n, D^[n] a = 0) :
+    (D.toExponentialMap hD).invariants = D.kerSubalgebra := by
   have : HasUniqueDiv A := .of_module_rat A
-  rw [invariants_eq_kerSubalgebra, derivation_ofDerivation]
+  rw [invariants_eq_kerSubalgebra, derivation_toExponentialMap]
 
-end TauCeti.ExponentialMap
+end Derivation
