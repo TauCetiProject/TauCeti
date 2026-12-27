@@ -102,17 +102,8 @@ private theorem exists_fin_reindex {κ : Type*} {d : ℕ} {A : κ → Set Ω}
     · obtain ⟨j, rfl⟩ := hk
       exact Or.inl ⟨e j, (e j).property, hι.extend_apply _ _ _, hι.extend_apply _ _ _⟩
     · exact Or.inr ⟨Function.extend_apply' _ _ _ hk, Function.extend_apply' _ _ _ hk⟩
-  · intro k k' hkk'
-    by_cases hk : ∃ j, Fin.castLE hF j = k
-    · by_cases hk' : ∃ j, Fin.castLE hF j = k'
-      · obtain ⟨j, rfl⟩ := hk
-        obtain ⟨j', rfl⟩ := hk'
-        simp only [onFun, hι.extend_apply]
-        refine hAd fun h ↦ hkk' ?_
-        rw [Subtype.val_injective.eq_iff, e.injective.eq_iff] at h
-        rw [h]
-      · simp [onFun, Function.extend_apply' _ _ _ hk']
-    · simp [onFun, Function.extend_apply' _ _ _ hk]
+  · exact (hAd.comp_of_injective (Subtype.val_injective.comp e.injective)).disjoint_extend_bot
+      (hι.factorsThrough _)
   · have hext : (fun k ↦ Function.extend (Fin.castLE hF) (fun j ↦ w (e j)) 0 k •
         ∫ ω in Function.extend (Fin.castLE hF) (fun j ↦ A (e j)) (fun _ ↦ ∅) k, f ω ∂P) =
         Function.extend (Fin.castLE hF) (fun j ↦ w (e j) • ∫ ω in A (e j), f ω ∂P) 0 := by
