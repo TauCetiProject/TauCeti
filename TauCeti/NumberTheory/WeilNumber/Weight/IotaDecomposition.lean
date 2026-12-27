@@ -13,8 +13,10 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
+public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
 
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 
@@ -68,6 +70,10 @@ that of `G`. No semisimplicity is assumed.
 * `TauCeti.le_iotaWeightPart`: the `ι`-weight-`β` part contains every `F`-stable subspace on
   which the characteristic polynomial of `F` splits and all its eigenvalues are `ι`-pure of
   weight `β`.
+* `TauCeti.isIotaPure_of_mem_iotaWeightPart`: the eigenvalue of a nonzero eigenvector in the
+  `ι`-weight-`β` part is `ι`-pure of weight `β`.
+* `TauCeti.weightPart_le_iotaWeightPart`: over an algebraically closed field, the weight-`n` part in
+  the sense of Weil numbers lies in the `ι`-weight-`n` part, for every `ι`.
 
 ## References
 
@@ -165,6 +171,16 @@ theorem mem_iotaWeightPart_of_apply_eq_smul {α : Ω} (hα : IsIotaPure ι q β 
   exact Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem hα
     (Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.2 hx)))
 
+/-- An eigenvalue of `F` with a nonzero eigenvector in the `ι`-weight-`β` part of `F` is `ι`-pure of
+weight `β`. -/
+theorem isIotaPure_of_mem_iotaWeightPart {α : Ω} {x : V} (hx : x ∈ iotaWeightPart ι q β F)
+    (hx0 : x ≠ 0) (hα : F x = α • x) : IsIotaPure ι q β α := by
+  refine isIotaPure_of_mem_roots_charpoly_restrict_iotaWeightPart (F := F) ?_
+  rw [mem_roots (LinearMap.charpoly_monic _).ne_zero,
+    ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+  exact Module.End.hasEigenvalue_of_hasEigenvector (x := ⟨x, hx⟩)
+    ⟨Module.End.mem_eigenspace_iff.2 (Subtype.ext hα), fun h ↦ hx0 congr(($h).val)⟩
+
 /-- The `ι`-weight parts of an endomorphism are independent. -/
 theorem iSupIndep_iotaWeightPart : iSupIndep fun β ↦ iotaWeightPart ι q β F := by
   classical
@@ -230,6 +246,15 @@ theorem le_iotaWeightPart {U : Submodule Ω V} (hU : U ≤ U.comap F)
     (h : ∀ α ∈ (F.restrict hU).charpoly.roots, IsIotaPure ι q β α) :
     U ≤ iotaWeightPart ι q β F := by
   classical exact Module.End.le_ker_aeval_rootsFactor hU hs h
+
+/-- Over an algebraically closed field, the weight-`n` part of `F`, on which the eigenvalues are
+Weil `q`-numbers of weight `n`, lies in the `ι`-weight-`n` part of `F`, for every `ι`. -/
+theorem weightPart_le_iotaWeightPart [Algebra ℚ Ω] [IsAlgClosed Ω] (n : ℤ) :
+    weightPart q n F ≤ iotaWeightPart ι q n F := by
+  refine le_iotaWeightPart weightPart_le_comap (IsAlgClosed.splits _) fun α hα ↦ ?_
+  have h : IsWeilNumber q n α :=
+    (isPure_restrict_weightPart (F := F)).isWeilNumber_of_mem_aroots (by simpa using hα)
+  exact (isIotaPure_iff_norm_apply_eq h.pos h.one_lt.ne').2 (h.norm_apply_eq ι)
 
 end IotaWeightPart
 

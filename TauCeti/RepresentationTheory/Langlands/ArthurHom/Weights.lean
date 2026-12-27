@@ -88,6 +88,15 @@ theorem basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace {v :
   rw [langlandsHom_apply,
     ψ.cocharacter.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace _ _ hv]
 
+/-- The Langlands homomorphism preserves the weight spaces of the cocharacter of `ψ`. -/
+theorem mapsTo_basePointsRepresentation_langlandsHom_cocharacterWeightSpace (i : ℤ) :
+    Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w))
+      (ψ.cocharacter.cocharacterWeightSpace V i) (ψ.cocharacter.cocharacterWeightSpace V i) :=
+  fun _ hv ↦ by
+    rw [ψ.basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace χ w hv]
+    exact Submodule.smul_mem _ _
+      (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i hv)
+
 end CommRing
 
 section Field

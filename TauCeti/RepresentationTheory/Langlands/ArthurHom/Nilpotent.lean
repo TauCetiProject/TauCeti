@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
@@ -44,6 +45,8 @@ comes from an Arthur homomorphism that restricts to `φ`.
 * `TauCeti.Langlands.ArthurHom.nilpotent_smul`,
   `TauCeti.Langlands.ArthurHom.adDerivationLieEquiv_weil_nilpotent`: equivariance, and
   invariance under the image of `W`.
+* `TauCeti.Langlands.ArthurHom.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent`: the value at
+  `u` of the cocharacter of `ψ` scales `N_ψ` by `u ^ 2`.
 * `TauCeti.Langlands.ArthurHom.isNilpotent_comoduleDifferential_nilpotent`: `N_ψ` acts
   nilpotently on finitely generated representations.
 * `TauCeti.Langlands.ArthurHom.nilpotent_eq_zero_iff`: `N_ψ = 0` exactly when `ψ` is trivial on
@@ -196,6 +199,46 @@ theorem adDerivationLieEquiv_weil_neutral (ψ : ArthurHom W H) (w : W) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.neutral =
       ψ.neutral := by
   rw [neutral_def, adDerivationLieEquiv_weil_differential_apply]
+
+/-- If conjugation by `s ∈ SL₂(k)` scales the matrix `A` by `c`, then `Ad(ψ(s))` scales the image of
+`A` under the differential by `c`. -/
+theorem adDerivationLieEquiv_sl2Points_differential_eq_smul (ψ : ArthurHom W H)
+    {s : Matrix.SpecialLinearGroup (Fin 2) k} {A : SpecialLinear.sl (Fin 2) k} {c : k}
+    (h : s.val * A.val * (s⁻¹).val = c • A.val) :
+    Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.sl2Points s))
+      (ψ.differential A) = c • ψ.differential A := by
+  rw [Derivation.adDerivationLieEquiv_apply, Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+    sl2Points_apply, ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
+    differential_apply, ← derivationComp_adDerivation, ← _root_.map_smul]
+  refine congrArg _ ((SpecialLinear.adDerivation_eq_smul_iff 2 _ _ _).2 ?_)
+  rwa [SpecialLinear.counitPointsMulEquiv_eq_pointsMulEquiv, MulEquiv.apply_symm_apply,
+    MulEquiv.apply_symm_apply, ← SpecialLinear.tangentLieEquivSl_apply, LieEquiv.apply_symm_apply]
+
+/-- The value of the cocharacter of `ψ` at `u` scales `N_ψ` by `u ^ 2`. -/
+-- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
+@[simp↓]
+theorem adDerivationLieEquiv_pointsHom_cocharacter_nilpotent (ψ : ArthurHom W H) (u : kˣ) :
+    Derivation.adDerivationLieEquiv k
+      (Derivation.pointInCounitAlgebra k (pointsHom k ψ.cocharacter u)) ψ.nilpotent =
+      (u : k) ^ 2 • ψ.nilpotent := by
+  rw [pointsHom_cocharacter, nilpotent_def]
+  refine ψ.adDerivationLieEquiv_sl2Points_differential_eq_smul ?_
+  rw [Matrix.SpecialLinearGroup.diag2nUnit_inv]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pow_two]
+
+/-- The values of the cocharacter of `ψ` fix the neutral element. -/
+-- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
+@[simp↓]
+theorem adDerivationLieEquiv_pointsHom_cocharacter_neutral (ψ : ArthurHom W H) (u : kˣ) :
+    Derivation.adDerivationLieEquiv k
+      (Derivation.pointInCounitAlgebra k (pointsHom k ψ.cocharacter u)) ψ.neutral =
+      ψ.neutral := by
+  rw [pointsHom_cocharacter, neutral_def]
+  refine (ψ.adDerivationLieEquiv_sl2Points_differential_eq_smul (c := 1) ?_).trans (one_smul _ _)
+  rw [Matrix.SpecialLinearGroup.diag2nUnit_inv]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The nilpotent element of the composite with a homomorphism of affine groups. -/
 @[simp]
