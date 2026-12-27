@@ -45,16 +45,14 @@ the class of the relative cycle `[Iᵐ⁺¹] × z`
 homology of the product of a cell with a space, the building block of comparisons of chains over a
 CW complex one cell at a time.
 
-With the cube pair as the second factor, the relative cross product
-`N(Y) ⊗ N(Iᵐ⁺¹, ∂Iᵐ⁺¹) ⟶ N(Y × Iᵐ⁺¹, Y × ∂Iᵐ⁺¹)` of `TauCeti.cubicalCrossProductRel` gives in the
-same way the isomorphism
-
-`H_q(Y; k) ≃ₗ[k] H_{q+m+1}(Y × Iᵐ⁺¹, Y × ∂Iᵐ⁺¹; k)`
-
-(`TauCeti.cubicalHomologyCubeBoundaryPairProdLeftEquiv`), sending the class of a cycle `z` to the
-class of the relative cycle `z × [Iᵐ⁺¹]`
-(`TauCeti.cubicalHomologyCubeBoundaryPairProdLeftEquiv_homologyπ`), and the relative homology
-vanishes below degree `m + 1` (`TauCeti.isZero_cubicalHomology_cubeBoundaryPair_prodLeft_of_lt`).
+With the pair as the second factor, let `P` be a pair such that `Hᵢ(P)` vanishes for `i ≠ m` and
+`Hₘ(P)` is free on a class `μ`, and let `X` be a space. Then the relative cross product with `μ` of
+`TauCeti.cubicalCrossProductRel` is an isomorphism from `H_q(X; k)` onto the relative homology of
+`X × P` in degree `q + m` (`TauCeti.cubicalHomologyProdLeftEquiv`), which vanishes below degree `m`
+(`TauCeti.isZero_cubicalHomology_prodLeft_of_lt`). For the cube pair, whose relative homology is
+free on the fundamental class `[Iᵐ⁺¹]`
+(`TauCeti.bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle`), this sends the class of a
+cycle `z` to the class of the relative cycle `z × [Iᵐ⁺¹]`.
 This is the form in which chains on a monoid acting from the left meet the cell, since such chains
 act through the cross product with the chain in the second factor.
 
@@ -68,10 +66,11 @@ act through the cross product with the chain in the second factor.
   map, an isomorphism when the relative homology of the pair is projective.
 * `TauCeti.cubicalHomologyCubeBoundaryPairProdRightEquiv`: the isomorphism
   `H_q(Y; k) ≃ₗ[k] Hₘ₊₁₊q(Iᵐ⁺¹ × Y, ∂Iᵐ⁺¹ × Y; k)`, `x ↦ [Iᵐ⁺¹] × x`.
-* `TauCeti.cubicalHomologyCubeBoundaryPairProdLeftEquiv`: the isomorphism
-  `H_q(Y; k) ≃ₗ[k] H_{q+m+1}(Y × Iᵐ⁺¹, Y × ∂Iᵐ⁺¹; k)`, `x ↦ x × [Iᵐ⁺¹]`.
-* `TauCeti.isZero_cubicalHomology_cubeBoundaryPair_prodLeft_of_lt`: below degree `m + 1`, the
-  relative homology of `(Y × Iᵐ⁺¹, Y × ∂Iᵐ⁺¹)` vanishes.
+* `TauCeti.cubicalHomologyProdLeftEquiv`: the isomorphism `x ↦ x × μ` from `H_q(X; k)` onto the
+  relative homology in degree `q + m` of `X × P`, when the relative homology of `P` is free on
+  `μ ∈ Hₘ(P)`.
+* `TauCeti.isZero_cubicalHomology_prodLeft_of_lt`: below degree `m`, the relative homology of
+  `X × P` vanishes.
 
 ## References
 
@@ -266,72 +265,70 @@ theorem cubicalHomologyCubeBoundaryPairProdRightEquiv_homologyπ (q : ℕ)
   rw [cubicalHomologyCubeBoundaryPairProdRightEquiv_apply,
     moduleCat_homologyMap_homologyCross_tmul]
 
-/-! ### The product of a space with the cube pair -/
+/-! ### The product of a space with a pair whose relative homology is free of rank one -/
 
-/-- **The relative homology of the product of a space with the cube pair**: taking the cross
-product with the fundamental cycle `[Iᵐ⁺¹]` on the right is an isomorphism
-`H_q(X; k) ≃ₗ[k] H_{q+m+1}(X × Iᵐ⁺¹, X × ∂Iᵐ⁺¹; k)`, over every commutative ring `k`
-(`TauCeti.cubicalHomologyCubeBoundaryPairProdLeftEquiv_apply`,
-`TauCeti.cubicalHomologyCubeBoundaryPairProdLeftEquiv_homologyπ`). -/
-def cubicalHomologyCubeBoundaryPairProdLeftEquiv (q : ℕ) :
+section RankOne
+
+variable {k X m} {P : TopPair.{u}} {μ : (P.cubicalChainComplex k).homology m}
+  (hP : ∀ i ≠ m, IsZero ((P.cubicalChainComplex k).homology i))
+  (hμ : Function.Bijective (LinearMap.toSpanSingleton k _ μ))
+
+variable (X) in
+/-- **The relative homology of the product of a space with a pair whose relative homology is free of
+rank one**: if `Hᵢ(P; k) = 0` for `i ≠ m`, and `Hₘ(P; k)` is free on the class `μ`, taking the
+cross product with `μ` on the right is an isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × P; k)`, over
+every commutative ring `k`. Here `X × P` is the pair `P.prodLeft X`, which is `(X × Y, X × B)` for
+`P = (Y, B)` (`TauCeti.cubicalHomologyProdLeftEquiv_apply`,
+`TauCeti.cubicalHomologyProdLeftEquiv_homologyπ`). -/
+def cubicalHomologyProdLeftEquiv (q : ℕ) :
     ((normalizedCubicalChainComplex k).obj X).homology q ≃ₗ[k]
-      (((cubeBoundaryPair.{u} (m + 1)).prodLeft X).cubicalChainComplex k).homology (q + (m + 1)) :=
-  -- the relative homology of the cube pair vanishes outside degree `m + 1`, so the summand
-  -- `H_q(X) ⊗ Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹)` is all of the degree `q + (m + 1)` part
-  have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_right
-    (fun p ↦ ((normalizedCubicalChainComplex k).obj X).homology p)
-    (fun p ↦ ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homology p)
-    (fun _ ↦ isZero_cubicalHomology_cubeBoundaryPair_of_ne k) q (q + (m + 1)) rfl
-  have := isIso_cubicalHomologyKunnethRel_of_projective k X (cubeBoundaryPair.{u} (m + 1))
-    (q + (m + 1))
-  (TensorProduct.rid k _).symm ≪≫ₗ
-    TensorProduct.congr (LinearEquiv.refl k _) (cubicalHomologyCubeBoundaryPairEquiv k m) ≪≫ₗ
-    (asIso (GradedObject.Monoidal.ιTensorObj _ _ q (m + 1) (q + (m + 1)) rfl ≫
-      cubicalHomologyKunnethRel k X (cubeBoundaryPair.{u} (m + 1)) (q + (m + 1)))).toLinearEquiv
+      ((P.prodLeft X).cubicalChainComplex k).homology (q + m) :=
+  LinearEquiv.ofBijective
+    ((homologyMap (cubicalCrossProductRel k X P) (q + m)).hom ∘ₗ
+      (homologyCross ((normalizedCubicalChainComplex k).obj X) (P.cubicalChainComplex k) q m
+        (q + m) rfl).hom ∘ₗ (TensorProduct.mk k _ _).flip μ)
+    ((ConcreteCategory.bijective_of_isIso (homologyMap (cubicalCrossProductRel k X P) (q + m))).comp
+      (bijective_homologyCross_tmul_right (P.cubicalChainComplex k)
+        ((normalizedCubicalChainComplex k).obj X) hP hμ q (q + m) rfl))
 
-/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m+1}(X × Iᵐ⁺¹, X × ∂Iᵐ⁺¹; k)` sends a class `x` to the
-relative cross product of `x` with the fundamental class `[Iᵐ⁺¹]`. -/
+/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × P; k)` sends a class `x` to the relative cross
+product of `x` with the class `μ` generating the relative homology of `P`. -/
 @[simp]
-theorem cubicalHomologyCubeBoundaryPairProdLeftEquiv_apply (q : ℕ)
+theorem cubicalHomologyProdLeftEquiv_apply (q : ℕ)
     (x : ((normalizedCubicalChainComplex k).obj X).homology q) :
-    cubicalHomologyCubeBoundaryPairProdLeftEquiv k X m q x =
-      (homologyMap (cubicalCrossProductRel k X (cubeBoundaryPair.{u} (m + 1))) (q + (m + 1))).hom
-        ((homologyCross ((normalizedCubicalChainComplex k).obj X)
-          ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k) q (m + 1) (q + (m + 1)) rfl).hom
-          (x ⊗ₜ ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-            (cubeBoundaryPairCycle k m))) := by
-  simp only [cubicalHomologyCubeBoundaryPairProdLeftEquiv, LinearEquiv.trans_apply,
-    TensorProduct.rid_symm_apply, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
-    cubicalHomologyCubeBoundaryPairEquiv_apply, one_smul]
-  -- as in `TauCeti.cubicalHomologyCubeBoundaryPairProdRightEquiv_apply`, `simp` does not unfold
-  -- `(asIso f).toLinearEquiv y` to `f.hom y` on this tensor product carrier
-  exact ConcreteCategory.congr_hom
-    (ι_cubicalHomologyKunnethRel k X (cubeBoundaryPair.{u} (m + 1)) q (m + 1) (q + (m + 1)) rfl) _
+    cubicalHomologyProdLeftEquiv X hP hμ q x =
+      (homologyMap (cubicalCrossProductRel k X P) (q + m)).hom
+        ((homologyCross ((normalizedCubicalChainComplex k).obj X) (P.cubicalChainComplex k) q m
+          (q + m) rfl).hom (x ⊗ₜ μ)) :=
+  (rfl)
 
-/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m+1}(X × Iᵐ⁺¹, X × ∂Iᵐ⁺¹; k)` sends the class of a cycle
-`z` to the class of the relative cycle `z × [Iᵐ⁺¹]`, the image of the tensor product of `z` and
-the fundamental cycle under the relative cross product. -/
-theorem cubicalHomologyCubeBoundaryPairProdLeftEquiv_homologyπ (q : ℕ)
+/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × P; k)` sends the class of a cycle `z` to the class
+of the relative cycle `z × w`, for a relative cycle `w` whose class `μ` generates the relative
+homology of `P`. -/
+theorem cubicalHomologyProdLeftEquiv_homologyπ {w : (P.cubicalChainComplex k).cycles m}
+    (hw : (P.cubicalChainComplex k).homologyπ m w = μ) (q : ℕ)
     (z : ((normalizedCubicalChainComplex k).obj X).cycles q) :
-    cubicalHomologyCubeBoundaryPairProdLeftEquiv k X m q
+    cubicalHomologyProdLeftEquiv X hP hμ q
         (((normalizedCubicalChainComplex k).obj X).homologyπ q z) =
-      (((cubeBoundaryPair.{u} (m + 1)).prodLeft X).cubicalChainComplex k).homologyπ (q + (m + 1))
-        ((cyclesMap (cubicalCrossProductRel k X (cubeBoundaryPair.{u} (m + 1))) (q + (m + 1))).hom
-          ((cyclesCross ((normalizedCubicalChainComplex k).obj X)
-            ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k) q (m + 1) (q + (m + 1)) rfl).hom
-            (z ⊗ₜ cubeBoundaryPairCycle k m))) := by
-  rw [cubicalHomologyCubeBoundaryPairProdLeftEquiv_apply,
-    moduleCat_homologyMap_homologyCross_tmul]
+      ((P.prodLeft X).cubicalChainComplex k).homologyπ (q + m)
+        ((cyclesMap (cubicalCrossProductRel k X P) (q + m)).hom
+          ((cyclesCross ((normalizedCubicalChainComplex k).obj X) (P.cubicalChainComplex k) q m
+            (q + m) rfl).hom (z ⊗ₜ w))) := by
+  rw [cubicalHomologyProdLeftEquiv_apply, ← hw, moduleCat_homologyMap_homologyCross_tmul]
 
-/-- **The relative homology of the product of a space with the cube pair vanishes below the
-dimension of the cube**: `Hⱼ(X × Iᵐ⁺¹, X × ∂Iᵐ⁺¹; k) = 0` for `j < m + 1`, over every commutative
-ring `k`. By the relative Künneth theorem it is a sum of terms `Hₚ(X) ⊗ H_q(Iᵐ⁺¹, ∂Iᵐ⁺¹)` with
-`q ≤ j`, and the relative homology of the cube pair vanishes outside degree `m + 1`. -/
-theorem isZero_cubicalHomology_cubeBoundaryPair_prodLeft_of_lt {j : ℕ} (hj : j < m + 1) :
-    IsZero ((((cubeBoundaryPair.{u} (m + 1)).prodLeft X).cubicalChainComplex k).homology j) :=
-  have := isIso_cubicalHomologyKunnethRel_of_projective k X (cubeBoundaryPair.{u} (m + 1)) j
-  (GradedObject.Monoidal.isZero_tensorObj_of_isZero_right _ _ fun _ _ h ↦
-    isZero_cubicalHomology_cubeBoundaryPair_of_ne k (by omega)).of_iso
-    (asIso (cubicalHomologyKunnethRel k X (cubeBoundaryPair.{u} (m + 1)) j)).symm
+variable (X) in
+include hP hμ in
+/-- **The relative homology of the product of a space with a pair whose relative homology is free
+of rank one, in degree `m`, vanishes below degree `m`**: `Hⱼ(X × P; k) = 0` for `j < m`, over every
+commutative ring `k`, where `X × P` is the pair `P.prodLeft X`. By the relative Künneth theorem it
+is a sum of terms `Hₚ(X) ⊗ H_q(P)` with `q ≤ j`. -/
+theorem isZero_cubicalHomology_prodLeft_of_lt {j : ℕ} (hj : j < m) :
+    IsZero (((P.prodLeft X).cubicalChainComplex k).homology j) :=
+  have := projective_homology_of_bijective_toSpanSingleton (P.cubicalChainComplex k) hP hμ
+  have := isIso_cubicalHomologyKunnethRel_of_projective k X P j
+  (GradedObject.Monoidal.isZero_tensorObj_of_isZero_right _ _ fun _ _ h ↦ hP _ (by omega)).of_iso
+    (asIso (cubicalHomologyKunnethRel k X P j)).symm
+
+end RankOne
 
 end TauCeti

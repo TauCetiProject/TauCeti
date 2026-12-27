@@ -61,9 +61,10 @@ points in `{f ≤ b}` on one side and by the chains over `{f ≤ b}` on the othe
 The condition that remains, `TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso`, is
 local to a critical level: the free module over the loop chains on the critical points on it maps
 quasi-isomorphically, by their Latour cells, to the relative chains of the pulled-back path
-fibration across the level. It is a hypothesis of the theorems here, and does not depend on the
-levels used to isolate the critical one
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso.isMorseSublevelQuasiIso`).
+fibration across the level. It does not depend on the levels used to isolate the critical one
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso.isMorseSublevelQuasiIso`). It is a
+hypothesis of the theorems here, and is proved for cell chain systems representing the fundamental
+classes of the Latour cells in `TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.LatourCell`.
 
 ## Main definitions
 
@@ -80,6 +81,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `cubicalChainModuleLinearMap_morsePathPullbackComparison`: it lifts the comparison of the Latour
   cells with the based path space.
+* `morsePathPullbackComparison_eq_linearCombination`: it is given by the evaluated Latour cells.
 * `morsePathPullbackComparison_differential`: the comparison commutes with the differentials.
 * `morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn`: it preserves sublevels.
 * `isMorseSublevelQuasiIso_iff`, `isMorseCriticalLevelQuasiIso_iff`: the two conditions, written
@@ -190,6 +192,13 @@ def morsePathPullbackComparison :
   Finsupp.linearCombination _
     (Γ.evaluatedChain (hX.morsePathPullbackEvaluation h hf hc hdense hθ) K)
 
+/-- The comparison sends `(αₓ)ₓ` to the sum of the `αₓ` acting on the evaluated chains of the Latour
+cells. -/
+theorem morsePathPullbackComparison_eq_linearCombination :
+    hX.morsePathPullbackComparison h hf hc hdense hθ K Γ = Finsupp.linearCombination _
+      (Γ.evaluatedChain (hX.morsePathPullbackEvaluation h hf hc hdense hθ) K) :=
+  (rfl)
+
 /-- The comparison of a coefficient `a` at the critical point `x` is the action of `a` on the
 evaluated chain of the Latour cell of `x`. -/
 @[simp]
@@ -249,7 +258,8 @@ theorem morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn {b : ℝ}
   rw [← Finsupp.sum_single u, Finsupp.sum, map_sum]
   refine Submodule.sum_mem _ fun x hx ↦ ?_
   rw [morsePathPullbackComparison_single]
-  refine smul_mem_cubicalChainModuleSupportedIn (fun g z hz ↦ ?_) _
+  refine smul_mem_cubicalChainModuleSupportedIn
+    (S := MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b}) (fun g z hz ↦ ?_) _
     (Γ.evaluatedChain_mem_cubicalChainModuleSupportedIn fun v ↦ ?_)
   · simpa [MoorePathPullback.proj_apply, MoorePathPullback.smul_eq_leftAct] using hz
   · rw [mem_preimage, MoorePathPullback.proj_apply, point_morsePathPullbackEvaluation]
