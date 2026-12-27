@@ -84,6 +84,18 @@ theorem linearMap_map_smul {N P : Type*} [AddCommMonoid N] [AddCommMonoid P] [Mo
       rw [smul_assoc, map_smul, smul_comm])
   simpa [Φ] using (linearMap_apply_apply_eq Φ a 1).symm
 
+variable (R A) in
+/-- Scalars from an epi `R`-algebra `A` move across tensor products over `R` of `A`-modules. -/
+theorem compatibleSMul (N P : Type*) [AddCommMonoid N] [AddCommMonoid P] [Module R N]
+    [Module R P] [Module A N] [Module A P] [IsScalarTower R A N] [IsScalarTower R A P] :
+    CompatibleSMul R A N P where
+  smul_tmul a n p := by
+    let Φ : A →ₗ[R] A →ₗ[R] N ⊗[R] P := LinearMap.mk₂ R (fun b c ↦ (b • n) ⊗ₜ (c • p))
+      (by simp [add_smul, add_tmul]) (by simp [smul_tmul']) (by simp [add_smul, tmul_add])
+      (by simp)
+    have h (b c : A) : Φ b c = (b • n) ⊗ₜ (c • p) := LinearMap.mk₂_apply ..
+    simpa [h] using linearMap_apply_apply_eq Φ a 1
+
 end Algebra.IsEpi
 
 namespace Algebra

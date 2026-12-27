@@ -12,9 +12,11 @@ import TauCeti.NumberTheory.Chebotarev.Density.Abelian
 import TauCeti.Algebra.Group.ConjFinite
 import TauCeti.NumberTheory.Chebotarev.Density.FixedField
 import TauCeti.NumberTheory.NumberField.Frobenius
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # The Chebotarev density theorem
@@ -45,6 +47,9 @@ density `#C / #G`.
 * `NumberField.Chebotarev.hasDirichletDensity_iff_of_finite_symmDiff_frobeniusPrimeSet`: a set of
   primes differing from a Frobenius fibre in finitely many primes has Dirichlet density `δ` exactly
   when `δ = #C / #G`.
+* `NumberField.Chebotarev.mem_range_algebraMap_int_of_forall_pow_sub_self_mem`: an algebraic integer
+  `x` with `x ^ p ≡ x` modulo all but finitely many primes, `p` the residue characteristic, is a
+  rational integer.
 
 ## References
 
@@ -194,5 +199,54 @@ theorem eventually_cofinite_iff_forall_frobeniusClass
     filter_upwards [(ramifiedPrimes K L).eventually_cofinite_notMem] with v hv
     obtain ⟨C, hvC, -⟩ := existsUnique_mem_frobeniusPrimeSet hv
     exact (h hvC).mpr (hC C)
+
+open IsDedekindDomain _root_.Ideal in
+/-- **An algebraic integer fixed by almost all Frobenius maps is a rational integer.** Let `Δ` be a
+nonzero integer, and let `x` be an integer of a number field `K` with `x ^ p ≡ x` modulo every prime
+of `K` that contains the rational prime `p` but not `Δ`. Then `x ∈ ℤ`. Indeed, in a finite Galois
+extension of `ℚ` containing `K` every automorphism is a Frobenius at infinitely many primes, so it
+fixes `x`. -/
+theorem mem_range_algebraMap_int_of_forall_pow_sub_self_mem {K : Type*} [Field K] [NumberField K]
+    {Δ : ℤ} (hΔ : Δ ≠ 0) {x : 𝓞 K}
+    (hx : ∀ (p : ℕ) [Fact p.Prime] (Q : Ideal (𝓞 K)) [Q.IsPrime], (p : 𝓞 K) ∈ Q → (Δ : 𝓞 K) ∉ Q →
+      x ^ p - x ∈ Q) : x ∈ (algebraMap ℤ (𝓞 K)).range := by
+  obtain ⟨L, _, _, _, i, -⟩ := exists_isGalois_algHom_isPrimitiveRoot K 1
+  let _ : Algebra K L := i.toRingHom.toAlgebra
+  let y : 𝓞 L := algebraMap (𝓞 K) (𝓞 L) x
+  have hσ (σ : L ≃ₐ[ℚ] L) : σ • y = y := by
+    by_contra hne
+    -- Otherwise only finitely many primes contain `Δ * (σ • y - y)`.
+    have h0 : (Δ : 𝓞 L) * (σ • y - y) ≠ 0 :=
+      mul_ne_zero (Int.cast_ne_zero.mpr hΔ) (sub_ne_zero.mpr hne)
+    refine infinite_setOf_isArithFrobAt σ ((Ideal.finite_factors
+      (I := span {(Δ : 𝓞 L) * (σ • y - y)}) (by simpa using h0)).subset fun Q hQ ↦ ?_)
+    rw [Set.mem_ofPred_eq, dvd_span_singleton]
+    by_cases hΔQ : (Δ : 𝓞 L) ∈ Q.asIdeal
+    · exact Q.asIdeal.mul_mem_right _ hΔQ
+    refine Q.asIdeal.mul_mem_left _ ?_
+    have hσQ := (isArithFrobAt_ringOfIntegers_rat_iff _ _).mp hQ
+    have := Q.isMaximal
+    let p := absNorm (Q.asIdeal.under ℤ)
+    have hp : Fact p.Prime := ⟨Ideal.prime_of_isMaximal_of_liesOver Q.asIdeal⟩
+    have hpQ : (p : 𝓞 L) ∈ Q.asIdeal := by
+      have : (p : ℤ) ∈ Q.asIdeal.under ℤ :=
+        Q.asIdeal.over_def (span {(p : ℤ)}) ▸ mem_span_singleton_self _
+      simpa [Ideal.under, mem_comap] using this
+    have h1 : y ^ p - y ∈ Q.asIdeal := by
+      have := hx p (Q.asIdeal.under (𝓞 K)) (by simpa [Ideal.under, mem_comap] using hpQ)
+        (by simpa [Ideal.under, mem_comap] using hΔQ)
+      simpa [Ideal.under, mem_comap] using this
+    have h2 : σ • y - y ^ Nat.card (ℤ ⧸ Q.asIdeal.under ℤ) ∈ Q.asIdeal := hσQ y
+    rw [← Q.asIdeal.over_def (span {(p : ℤ)}),
+      Nat.card_congr (Int.quotientSpanNatEquivZMod p).toEquiv, Nat.card_zmod] at h2
+    simpa using add_mem h2 h1
+  obtain ⟨q, hq⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := ℚ) (y : L)).mpr fun σ ↦
+    congr(($(hσ σ) : L))
+  have hqx : algebraMap ℚ K q = x := i.injective <| (i.commutes q).trans hq
+  have hqi : IsIntegral ℤ (algebraMap ℚ K q) := by
+    rw [hqx]
+    exact x.isIntegral_coe
+  obtain ⟨n, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp (isIntegral_algebraMap_iff.mp hqi)
+  exact ⟨n, RingOfIntegers.ext (by simpa using hqx)⟩
 
 end NumberField.Chebotarev

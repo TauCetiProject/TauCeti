@@ -143,6 +143,12 @@ theorem adamsEquiv_symm_mul_adams (m k : ℕ+) (a : A) :
   rw [RingEquiv.symm_apply_eq, adamsEquiv_apply, mul_comm, ← Λ.adams_adams,
     adams_adamsEquiv_symm]
 
+/-- `ψ_k ∘ ψ_{m * k}⁻¹ = ψ_m⁻¹`. -/
+@[simp]
+theorem adams_adamsEquiv_symm_mul (m k : ℕ+) (a : A) :
+    Λ.adams k ((h.adamsEquiv (m * k)).symm a) = (h.adamsEquiv m).symm a := by
+  rw [RingEquiv.eq_symm_apply, adamsEquiv_apply, Λ.adams_adams, adams_adamsEquiv_symm]
+
 /-- The inverse `ψ_n⁻¹` of an Adams operation of a perfect `Λ`-structure is a `Λ`-map. -/
 def adamsInvHom (n : ℕ+) : ArithmeticLambdaHom Λ Λ :=
   (Λ.adamsHom n).inverse (h.adamsEquiv n) fun a ↦ by simp

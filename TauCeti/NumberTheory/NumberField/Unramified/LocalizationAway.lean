@@ -36,6 +36,7 @@ These rings `𝒪[1/Δ]` are the coefficient rings of the Habiro ring of a numbe
 * `NumberField.etale_localizationLocalization_of_prime_dvd`,
   `NumberField.etale_localizationLocalization_of_discr_dvd`: under the same hypotheses it is étale
   over any localization `A` of `ℤ` away from `Δ`.
+* `NumberField.finite_localizationLocalization`: it is a finite module over `A`.
 * `NumberField.finrank_localizationLocalization`: for `Δ ≠ 0` its rank over `A` is `[K : ℚ]`.
 
 ## References
@@ -144,6 +145,19 @@ variable (K 𝒪) in
 theorem etale_localizationLocalization_of_discr_dvd {Δ : ℤ} (hΔ : discr K ∣ Δ)
     [IsLocalization.Away Δ A] [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] : Algebra.Etale A R :=
   etale_localizationLocalization_of_prime_dvd K 𝒪 fun _ _ hp ↦ hp.trans hΔ
+
+variable (K 𝒪) in
+include K in
+/-- A localization of `𝒪` away from an integer `Δ` is a finite module over a localization of `ℤ`
+away from `Δ`. -/
+theorem finite_localizationLocalization (Δ : ℤ) [IsLocalization.Away Δ A]
+    [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] : Module.Finite A R := by
+  obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  have := IsIntegralClosure.finite ℤ ℚ K 𝒪
+  have : IsLocalization (Algebra.algebraMapSubmonoid 𝒪 (.powers Δ)) R := by
+    rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers]
+    infer_instance
+  exact .of_isLocalization ℤ 𝒪 (.powers Δ)
 
 variable (K 𝒪) in
 /-- For a nonzero integer `Δ`, a localization of `𝒪` away from `Δ` has rank `[K : ℚ]` over a

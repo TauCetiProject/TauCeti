@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Algebra.Epi
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalProperties.Submodule
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 
@@ -40,11 +41,14 @@ As `R` is epi over `A`, it is `R`-linear, and therefore `t = t ρ(1)` for `t ∈
 
 * `Algebra.IsEpi.isTorsionFree_of_formallySmooth`: a formally smooth epi algebra over a Dedekind
   domain is torsion-free.
+* `Algebra.IsEpi.exists_associated_algebraMap`, `Algebra.IsEpi.isPrincipalIdealRing`,
+  `Algebra.IsEpi.isDomain`: over a principal ideal domain, a nonzero torsion-free epi algebra is
+  again a principal ideal domain, and its elements are associated to elements of the base.
 -/
 
 public section
 
-open Ideal
+open Ideal TensorProduct
 
 namespace Algebra.IsEpi
 
@@ -165,5 +169,62 @@ theorem isTorsionFree_of_formallySmooth [IsDedekindDomain A] : Module.IsTorsionF
       a.property
   refine (smul_eq_zero_iff_right ha').mp ?_
   rw [algebraMap_smul, ← map_smul, ← Submonoid.smul_def, ha, map_zero]
+
+section TorsionFree
+
+variable {D A : Type*} [CommRing D] [IsDomain D] [IsPrincipalIdealRing D] [CommRing A]
+  [Algebra D A] [Algebra.IsEpi D A] [Module.IsTorsionFree D A]
+
+/-- Every element of a torsion-free epi algebra over a principal ideal domain is associated to an
+element of the base. -/
+theorem exists_associated_algebraMap (x : A) : ∃ d : D, Associated (algebraMap D A d) x := by
+  let K := FractionRing D
+  obtain ⟨y, hy⟩ := surjective_algebraMap_of_field K (K ⊗[D] A) (1 ⊗ₜ x)
+  obtain ⟨a, b, hab, rfl⟩ := IsFractionRing.exists_reduced_fraction D y
+  have hx : algebraMap D A b * x = algebraMap D A a := by
+    refine Algebra.TensorProduct.includeRight_injective (A := K) (R := D)
+      (IsFractionRing.injective D K) ?_
+    have := congr(algebraMap K (K ⊗[D] A) $(IsLocalization.mk'_spec' K a b))
+    rw [map_mul, hy, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply] at this
+    rwa [Algebra.TensorProduct.includeRight_apply, ← Algebra.smul_def, tmul_smul, smul_tmul',
+      ← Algebra.algebraMap_eq_smul_one, AlgHom.commutes, ← mul_one (algebraMap D K _),
+      ← one_mul x, ← Algebra.TensorProduct.tmul_mul_tmul]
+  obtain ⟨u, v, huv⟩ := hab.isCoprime
+  have h1 : algebraMap D A b * (algebraMap D A u * x + algebraMap D A v) = 1 := by
+    have := congr(algebraMap D A $huv)
+    rw [map_add, map_mul, map_mul, map_one] at this
+    linear_combination algebraMap D A u * hx + this
+  exact ⟨a, by rw [← hx, mul_comm]; exact associated_mul_unit_left _ _ (.of_mul_eq_one _ h1)⟩
+
+variable (D A) in
+include D in
+/-- A torsion-free epi algebra over a principal ideal domain is a principal ideal ring. -/
+theorem isPrincipalIdealRing : IsPrincipalIdealRing A where
+  principal I := by
+    obtain ⟨d, hd⟩ := (IsPrincipalIdealRing.principal (I.comap (algebraMap D A))).principal
+    refine ⟨algebraMap D A d, le_antisymm (fun x hx ↦ ?_) ?_⟩
+    · obtain ⟨a, ha⟩ := exists_associated_algebraMap (D := D) x
+      have : a ∈ I.comap (algebraMap D A) := I.mem_of_dvd ha.dvd' hx
+      rw [hd] at this
+      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp this
+      exact Ideal.mem_span_singleton.mpr ((map_dvd _ (dvd_mul_right d c)).trans ha.dvd)
+    · rw [Submodule.span_singleton_le_iff_mem]
+      exact (hd.ge (Submodule.mem_span_singleton_self d) :)
+
+variable (D A) in
+include D in
+/-- A nonzero torsion-free epi algebra over a principal ideal domain embeds into the fraction field
+of the base, so it is a domain. -/
+theorem isDomain [Nontrivial A] : IsDomain A := by
+  let K := FractionRing D
+  have hinj : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[D] K ⊗[D] A) :=
+    Algebra.TensorProduct.includeRight_injective (IsFractionRing.injective D K)
+  have := hinj.nontrivial
+  let e : K ≃+* K ⊗[D] A := .ofBijective (algebraMap K _)
+    ⟨(algebraMap K _).injective, surjective_algebraMap_of_field K _⟩
+  exact (e.symm.injective.comp hinj).isDomain
+    (e.symm.toRingHom.comp (Algebra.TensorProduct.includeRight : A →ₐ[D] K ⊗[D] A).toRingHom)
+
+end TorsionFree
 
 end Algebra.IsEpi
