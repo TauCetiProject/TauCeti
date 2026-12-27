@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.TensorPow
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections

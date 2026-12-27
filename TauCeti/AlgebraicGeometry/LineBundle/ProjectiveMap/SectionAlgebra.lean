@@ -501,8 +501,7 @@ of the section algebra through `f_* L^{⊗ n} ≅ f_* Symⁿ L`
 pullback along `φ` of the section `s / 1` of `𝒪(n)`
 (`CategoryTheory.CommMon.relativeProjToTwistingSheaf`) to `t`, under the identification of
 `φ⁻¹ (p⁻¹ U)` with `f⁻¹ U` (`toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage`).
-So `φ` pulls the tautological map `p^* Aₙ ⟶ 𝒪(n)` back to the evaluation map
-`f^* f_* Symⁿ L ⟶ Symⁿ L` read through `L^{⊗ n} ⟶ Symⁿ L`. -/
+-/
 theorem toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℕ)
     (U : S.Opens) (t : Γ(TauCeti.tensorPow L.obj n, f ⁻¹ᵁ U)) :

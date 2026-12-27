@@ -47,7 +47,8 @@ tag 01M1).
 * `TauCeti.AlgebraicGeometry.tensorPowToGradedSymmetricAlgebra`: the multiplication
   `F^{⊗ n} ⟶ Symⁿ F` into the degree-`n` component (`tensorPowToGradedSymmetricAlgebra_def`),
   computed in degree zero and in degree `n + 1`
-  by `tensorPowToGradedSymmetricAlgebra_zero` and `tensorPowToGradedSymmetricAlgebra_succ`;
+  by `tensorPowToGradedSymmetricAlgebra_zero` and `tensorPowToGradedSymmetricAlgebra_succ`, and
+  natural in `F` (`tensorPowToGradedSymmetricAlgebra_naturality`);
 * `TauCeti.AlgebraicGeometry.isIso_one_gradedSymmetricAlgebra` and
   `TauCeti.AlgebraicGeometry.epi_mul_gradedSymmetricAlgebra`: the unit and the multiplications of
   `Sym F` are respectively an isomorphism and epimorphisms;
@@ -332,6 +333,7 @@ theorem tensorPowToGradedSymmetricAlgebra_def (F : QuasicoherentSheaf X) (n : �
   (rfl)
 
 /-- In degree zero, `F^{⊗ 0} ⟶ Sym⁰ F` is the unit of the graded symmetric algebra. -/
+@[simp]
 theorem tensorPowToGradedSymmetricAlgebra_zero (F : QuasicoherentSheaf X) :
     tensorPowToGradedSymmetricAlgebra F 0 = ((gradedSymmetricAlgebra X).obj F).obj.toMon.one :=
   (congrArg (· ≫ _) (SheafOfModules.tensorPowToSymmetricPower_zero (R := X.sheaf) F.obj)).trans
@@ -362,6 +364,27 @@ theorem tensorPowToGradedSymmetricAlgebra_succ (F : QuasicoherentSheaf X) (n : �
   erw [SheafOfModules.tensorPowToSymmetricPower_succ (R := X.sheaf) F.obj n]
   rw [gradedSymmetricAlgebraXOneIso_inv, mul_gradedSymmetricAlgebra]
   exact tensorHom_comp_eqToHom_comp (fun k ↦ gradedSymmetricAlgebra_obj_obj_X F k) _ _ _
+
+/-- The multiplication `F^{⊗ n} ⟶ Symⁿ F` into the degree-`n` component is natural in `F`: it
+intertwines the tensor powers of a morphism `φ : F ⟶ G` with the degree-`n` component of the
+induced morphism of graded symmetric algebras. -/
+@[reassoc]
+theorem tensorPowToGradedSymmetricAlgebra_naturality {F G : QuasicoherentSheaf X} (φ : F ⟶ G)
+    (n : ℕ) :
+    TauCeti.tensorPowMap φ.hom n ≫ tensorPowToGradedSymmetricAlgebra G n =
+      tensorPowToGradedSymmetricAlgebra F n ≫ ((gradedSymmetricAlgebra X).map φ).hom.hom.hom n := by
+  rw [tensorPowToGradedSymmetricAlgebra_def, tensorPowToGradedSymmetricAlgebra_def,
+    gradedSymmetricAlgebra_map_hom_hom_hom]
+  have h := SheafOfModules.tensorPowToSymmetricPower_naturality (R := X.sheaf) φ.hom n
+  -- After `h`, the two transports between `Symⁿ F` and the degree-`n` component cancel. As in
+  -- `gradedSymmetricAlgebraXOneIso_inv_naturality`, the factors are typed in two category
+  -- instances on module sheaves that agree only up to unfolding, so `simp` cannot reassociate the
+  -- composite and the steps are spelled out.
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans ?_)
+  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
+  refine congrArg (_ ≫ ·) ?_
+  exact ((Category.id_comp _).symm.trans (congrArg (· ≫ _) (eqToHom_refl _ _).symm)).trans
+    (eqToHom_trans_assoc _ _ _).symm
 
 /-- The graded symmetric algebra functor is faithful: a morphism of quasicoherent sheaves is
 recovered from its action in degree one. -/
