@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
-import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 
 /-!
 # Weights and parameters along the last path of admissible data
@@ -24,9 +23,9 @@ Along each half `z` of the last path, every new block of the doubled parameter
 parameters at `j ≤ m` are `-D.gridParam z 0 j m`, with no columns of height strictly between
 consecutive ranks and with each step's character weights `D.gridWeight z j` matching the
 determinant exponents (`exists_lastPathWeights`). This yields the character-weight compatibility
-(`hasWeightTamePart_gridChar_lastPathDetExp`) and explicit bounds on the entries of the grid
-parameters, the determinant exponents, and the box counts of `lastPathColumns`
-(`abs_gridParam_le`, `abs_lastPathDetExp_le`, `sum_boxesBelow_lastPathColumns_le`).
+(`hasWeightTamePart_gridChar_lastPathDetExp`) and explicit bounds on the determinant exponents and
+the box counts of `lastPathColumns`
+(`abs_lastPathDetExp_le`, `sum_boxesBelow_lastPathColumns_le`).
 
 ## Main definitions
 
@@ -49,10 +48,9 @@ parameters, the determinant exponents, and the box counts of `lastPathColumns`
   properties of `lastPathColumns` and `lastPathDetExp`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_gridChar_lastPathDetExp`: the lower-end
   edge character has weight `lastPathDetExp z (j + 1)`.
-* `TauCeti.OneSidedBound.AdmissibleData.abs_gridParam_le`,
-  `TauCeti.OneSidedBound.AdmissibleData.abs_lastPathDetExp_le`,
-  `TauCeti.OneSidedBound.AdmissibleData.sum_boxesBelow_lastPathColumns_le`: bounds on the doubled
-  parameters, determinant exponents, and total box counts.
+* `TauCeti.OneSidedBound.AdmissibleData.abs_lastPathDetExp_le`,
+  `TauCeti.OneSidedBound.AdmissibleData.sum_boxesBelow_lastPathColumns_le`: bounds on the
+  determinant exponents and total box counts.
 
 ## Attribution
 
@@ -60,9 +58,8 @@ Adapted from `New.Data.LastPathIndex`, `New.Data.exists_isLiftWeight_isHCParam`,
 `New.Data.lastPathColumns`, `New.Data.lastPathDetExp`, `New.Data.isLiftWeight_lastPathColumns`,
 `New.Data.gridWeight_eq_lastPathDetExp`, `New.Data.isHCParam_lastPathColumns`,
 `New.Data.gridChar_hasWeight_lastPathDetExp`, `New.Data.natAbs_lastPathDetExp_le` and
-`New.Data.boxes_lastPathColumns_le_natB_mul` in `src/New/Determinant/AuxiliaryForms/LastPath.lean`,
-and `New.Data.abs_gridParam_le` in `src/New/UpperBound/Objects/Parameters.lean`, of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+`New.Data.boxes_lastPathColumns_le_natB_mul` in `src/New/Determinant/AuxiliaryForms/LastPath.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). Here the
 parameters and weights are formulated with `TauCeti.IsDoubledHCParameter`,
 `TauCeti.boxesBelow`, and the grid combinatorics of `Chain/Grid/Step.lean`.
@@ -98,21 +95,16 @@ abbrev LastPathIndex (z : Bool) (j : ℕ) : Type :=
 theorem card_lastPathIndex_succ (z : Bool) (j : ℕ) :
     Fintype.card (D.LastPathIndex z (j + 1)) =
       Fintype.card (D.LastPathIndex z j) + (5 * 3 ^ D.e' + z.toNat) := by
-  have h0 := ThetaLift.card_gridIndex z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e)
-    (5 * 3 ^ D.e') j (2 ^ D.e)
-  have h1 := ThetaLift.card_gridIndex z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e)
-    (5 * 3 ^ D.e') (j + 1) (2 ^ D.e)
-  rw [Nat.card_eq_fintype_card] at h0 h1
-  rw [h0, h1]
-  ring
+  simpa only [LastPathIndex, GridIndex, ← Nat.card_eq_fintype_card] using
+    ThetaLift.card_gridIndex_succ_left z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e)
+      (5 * 3 ^ D.e') j (2 ^ D.e)
 
 /-- The ranks of the nodes along each half of the last path are strictly increasing. -/
 theorem strictMono_card_lastPathIndex (z : Bool) :
-    StrictMono fun j ↦ Fintype.card (D.LastPathIndex z j) :=
-  strictMono_nat_of_lt_succ fun j ↦ by
-    rw [D.card_lastPathIndex_succ z j]
-    have := Nat.one_le_pow D.e' 3 (by norm_num)
-    omega
+    StrictMono fun j ↦ Fintype.card (D.LastPathIndex z j) := by
+  simpa only [LastPathIndex, GridIndex, ← Nat.card_eq_fintype_card] using
+    ThetaLift.strictMono_card_gridIndex_left z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e)
+      (5 * 3 ^ D.e') (2 ^ D.e) (by positivity)
 
 /-! ### Weights along the last path -/
 
@@ -269,66 +261,7 @@ theorem hasWeightTamePart_gridChar_lastPathDetExp [IsCMField E] {m : ℕ}
   rw [← D.gridWeight_eq_lastPathDetExp_succ z j]
   exact D.hasWeightTamePart_gridChar ξ hυ z j _ hauxS hξS
 
-/-! ### Bounds on parameters, determinant exponents, and box counts -/
-
-/-- Before the parity lowering, every entry of `gridEntry` at `(i, j)` with `i, j ≤ 2 ^ D.e` is
-strictly below `10 * D.liftWeight (2 * 2 ^ D.e) v` in absolute value. -/
-private theorem abs_gridEntry_add_one_le (z : Bool) {i j : ℕ} (hi : i ≤ 2 ^ D.e)
-    (hj : j ≤ 2 ^ D.e) (v : (ZMod (P.q₁ (22 * D.e)))ˣ) (a : D.GridIndex z i j) :
-    |ThetaLift.gridEntry z (3 ^ D.e' + 1 - 2 ^ D.e) (D.cutoffWeight v)
-        (((3 : ℕ) ^ D.e') ^ 8) (2 ^ D.e) (5 * 3 ^ D.e') 0 i j a| + 1 ≤
-      (10 * D.liftWeight (2 * 2 ^ D.e) v : ℕ) := by
-  set g := ((3 : ℕ) ^ D.e') ^ 8
-  have hlw : D.liftWeight (2 * 2 ^ D.e) v = D.cutoffWeight v + (4 * 2 ^ D.e + 1) * g := by
-    rw [D.liftWeight_eq_cutoffWeight_add]
-    ring
-  have hmr := D.chainLength_le_rank
-  have : (5 * 3 ^ D.e' : ℤ) ≤ g := by exact_mod_cast D.five_mul_rank_le_halfGap
-  have : (1 : ℤ) ≤ g := by exact_mod_cast Nat.one_le_pow (8 : ℕ) (3 ^ D.e') (by positivity)
-  have : (1 : ℤ) ≤ 2 ^ D.e := by exact_mod_cast Nat.one_le_two_pow (n := D.e)
-  rcases a with n | ⟨l, b⟩ | ⟨l, b⟩
-  · have hκ := D.rank_le_cutoffWeight v
-    have hn : (n : ℕ) < 3 ^ D.e' + z.toNat := by
-      have h3 := D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow
-      have := n.isLt
-      omega
-    have htarget := abs_targetParameter_le (k := 3 ^ D.e' + 1 - 2 ^ D.e)
-      (κ := D.cutoffWeight v) (g := g) (i := n) (j := 2 ^ D.e + 1) (by omega)
-      (by cases z <;> simp at hn <;> omega)
-    rw [abs_le] at htarget
-    rw [ThetaLift.gridEntry_inl, ← le_sub_iff_add_le, abs_le]
-    cases z <;> simp only [Bool.toNat_false, Bool.toNat_true, hlw] at htarget ⊢ <;>
-      push_cast at htarget ⊢ <;> constructor <;> nlinarith
-  · rw [ThetaLift.gridEntry_inr_inl, ← le_sub_iff_add_le, abs_le]
-    have hl : ((l : ℕ) : ℤ) < 2 ^ D.e := by exact_mod_cast lt_of_lt_of_le l.isLt hi
-    have hb : ((b : ℕ) : ℤ) < (5 * 3 ^ D.e' + z.toNat : ℕ) := by exact_mod_cast b.isLt
-    cases z <;> simp only [Bool.toNat_false, Bool.toNat_true, hlw] at hb ⊢ <;>
-      push_cast at hb ⊢ <;> constructor <;> nlinarith
-  · rw [ThetaLift.gridEntry_inr_inr, ← le_sub_iff_add_le, abs_le]
-    have hl : ((l : ℕ) : ℤ) < 2 ^ D.e := by exact_mod_cast lt_of_lt_of_le l.isLt hj
-    have hb : ((b : ℕ) : ℤ) < (5 * 3 ^ D.e' - z.toNat : ℕ) := by exact_mod_cast b.isLt
-    have ht1 : (1 : ℕ) ≤ 5 * 3 ^ D.e' := by
-      have := Nat.one_le_pow D.e' 3 (by norm_num); omega
-    cases z <;> simp only [Bool.toNat_false, Bool.toNat_true, hlw, Nat.sub_zero] at hb ⊢
-    · push_cast at hb ⊢; constructor <;> nlinarith
-    · rw [Nat.cast_sub ht1] at hb ⊢; push_cast at hb ⊢; constructor <;> nlinarith
-
-/-- For `i, j ≤ 2 ^ D.e` and offset `0`, every entry of the doubled parameter at the node `(i, j)`
-has absolute value at most `20 * D.b`. -/
-theorem abs_gridParam_le (z : Bool) {i j : ℕ} (hi : i ≤ 2 ^ D.e) (hj : j ≤ 2 ^ D.e)
-    (τ : InfinitePlace E) (a : D.GridIndex z i j) :
-    |D.gridParam z 0 i j τ a| ≤ (20 * D.b : ℕ) := by
-  set v := P.hostPlaceEquiv (22 * D.e) τ
-  have htop : ((10 * D.liftWeight (2 * 2 ^ D.e) v : ℕ) : ℤ) ≤ (20 * D.b : ℕ) := by
-    have := D.liftWeight_le_two_mul_b le_rfl v
-    exact_mod_cast show 10 * D.liftWeight (2 * 2 ^ D.e) v ≤ 20 * D.b by omega
-  have hlow : |(if z = false ∧ Odd (i + j) then (1 : ℤ) else 0)| ≤ 1 := by
-    split_ifs <;> norm_num
-  have htri := abs_sub (ThetaLift.gridEntry z (3 ^ D.e' + 1 - 2 ^ D.e) (D.cutoffWeight v)
-    (((3 : ℕ) ^ D.e') ^ 8) (2 ^ D.e) (5 * 3 ^ D.e') 0 i j a)
-    (if z = false ∧ Odd (i + j) then (1 : ℤ) else 0)
-  rw [gridParam_def, ThetaLift.gridParam_apply]
-  linarith [D.abs_gridEntry_add_one_le z hi hj v a]
+/-! ### Bounds on determinant exponents and box counts -/
 
 /-- At the node `(z, j, 2 ^ D.e)` with `j ≤ 2 ^ D.e`, the determinant exponent has absolute value
 at most `20 * D.b`. -/
@@ -340,7 +273,7 @@ theorem abs_lastPathDetExp_le (z : Bool) {j : ℕ} (hj : j ≤ 2 ^ D.e) (τ : In
       have := Nat.one_le_pow D.e' 3 (by norm_num)
       omega⟩⟩
   refine (D.isDoubledHCParameter_lastPathColumns z hj τ).abs_le fun a ↦ ?_
-  simpa only [Pi.neg_apply, abs_neg] using D.abs_gridParam_le z hj le_rfl τ a
+  simpa only [Pi.neg_apply, abs_neg] using D.abs_gridParam_le z hj (by simp) τ a
 
 /-- At the node `(z, j, 2 ^ D.e)` with `j ≤ 2 ^ D.e`, the total number of boxes of
 `D.lastPathColumns z` in columns of height below the rank is at most `D.b * (3 ^ D.e') ^ 4`. -/
@@ -349,34 +282,12 @@ theorem sum_boxesBelow_lastPathColumns_le (z : Bool) {j : ℕ} (hj : j ≤ 2 ^ D
       boxesBelow (Fintype.card (D.LastPathIndex z j)) (D.lastPathColumns z τ) ≤
         D.b * (3 ^ D.e') ^ 4 := by
   have hboxes := sum_boxesBelow_le (fun τ ↦ D.isDoubledHCParameter_lastPathColumns z hj τ)
-    fun τ a ↦ by simpa only [Pi.neg_apply, abs_neg] using D.abs_gridParam_le z hj le_rfl τ a
+    fun τ a ↦ by simpa only [Pi.neg_apply, abs_neg] using D.abs_gridParam_le z hj (by simp) τ a
   have hplaces : Fintype.card (InfinitePlace E) ≤ x ^ 12 := by
     exact_mod_cast D.host_place_count_le
-  have hm_le : 2 ^ D.e ≤ x := by
-    have h2 : ((2 ^ D.e : ℕ) : ℝ) ≤ 2 * Real.sqrt (x : ℝ) := by
-      simpa only [Nat.cast_pow, Nat.cast_ofNat] using D.length_mem.2
-    have hsq : ((2 ^ D.e : ℕ) : ℝ) ^ 2 ≤ 4 * (x : ℝ) := by
-      have hx0 : (0 : ℝ) ≤ x := Nat.cast_nonneg x
-      nlinarith [Real.sq_sqrt hx0]
-    have hsq_nat : (2 ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast hsq
-    have hx8 : 3 ^ 8 ≤ x := D.three_pow_eight_le_cutoff
-    nlinarith
-  have hcard : Fintype.card (D.LastPathIndex z j) ≤ 14 * x * 3 ^ D.e' := by
-    have hle := ThetaLift.card_gridIndex_le_two_mul (enlarged := z)
-      (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (t := 5 * 3 ^ D.e') (k := 3 ^ D.e')
-      (m := 2 ^ D.e) (by
-        rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
-        have := D.chainLength_le_rank
-        have := Nat.one_le_pow D.e' 3 (by norm_num)
-        omega) hj le_rfl
-    rw [Nat.card_eq_fintype_card] at hle
-    have h1 := Nat.one_le_pow D.e' 3 (by norm_num)
-    have hx1 : 1 ≤ x := D.x_pos
-    calc Fintype.card (D.LastPathIndex z j)
-        ≤ 2 * (3 ^ D.e' + 2 ^ D.e * (5 * 3 ^ D.e' + 1)) := hle
-      _ ≤ 2 * (3 ^ D.e' + x * (6 * 3 ^ D.e')) := by
-        gcongr; omega
-      _ ≤ 14 * x * 3 ^ D.e' := by nlinarith
+  have hcard : Fintype.card (D.LastPathIndex z j) ≤ 14 * x * 3 ^ D.e' :=
+    (D.card_gridIndex_le_fourteen_mul_two_pow hj le_rfl).trans
+      (by gcongr; exact D.chainLength_le_cutoff)
   have hcoeff : 280 * x ^ 13 ≤ (3 ^ D.e') ^ 3 := by
     have hx8 : 3 ^ 8 ≤ x := D.three_pow_eight_le_cutoff
     have hr : x ^ 5 ≤ 3 ^ D.e' := D.rank_mem.1
