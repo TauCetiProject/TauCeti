@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Enriched.TensorProduct
+public import TauCeti.CategoryTheory.Enriched.TensorProduct.Basic
 
 /-!
 # Units for tensor enriched categories
