@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
 import TauCeti.Probability.GaltonWatson.BorelTail
 import TauCeti.Probability.GaltonWatson.ProgenyTail
-import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.RandomWalk.ExplorationCoupling
 
 /-!
@@ -54,15 +53,6 @@ namespace MeasureTheory.Measure
 
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {Z : ℕ → Ω → ℕ}
   {W : ℕ → Ω' → ℕ} {μ : Measure Ω} {μ' : Measure Ω'} {n : ℕ} {p : I} {r : ℝ≥0}
-
-/-- The walk form of the progeny tail, for the coordinates of the infinite product of copies of
-the offspring law. -/
-private theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_infinitePi {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (h : IsGaltonWatson ν Z μ) (k : ℕ) :
-    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n ↦ Z n ω)} =
-      (infinitePi fun _ : ℕ ↦ ν).real {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i} := by
-  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  rw [measureReal_def, h.measure_le_totalProgeny_eq hiid.iIndepFun hiid.hasLaw k, measureReal_def]
 
 /-- **Binomial and Poisson total progeny.** Let `Z` and `W` be Galton–Watson processes with
 offspring laws `Bin(n, p)` and `Po(r)`. The probabilities that their total progenies are at least
