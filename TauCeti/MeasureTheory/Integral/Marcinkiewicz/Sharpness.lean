@@ -89,35 +89,32 @@ private theorem hardyScaled_smul [NormedSpace ℝ E] (a : ℝ) (g : ℝ → E) (
   simp only [hardyScaled, Pi.smul_apply, eNorm_smul]
   rw [lintegral_const_mul' _ _ eNorm_ne_top, mul_left_comm]
 
-/-- The rescaled Hardy average is of weak type `(1, 1)` with constant `A`: since it is at most
-`A x⁻¹ ‖g‖₁`, it exceeds `c` only for `x < A ‖g‖₁ / c`. -/
+/-- The rescaled Hardy average is of weak type `(1, 1)` with constant `A`: it is at most
+`A ‖g‖₁ x⁻¹`, and `x ↦ x⁻¹` has weak `L¹` gauge `1` on `(0, ∞)`. -/
 private theorem mul_measure_lt_hardyScaled_le (A B : ℝ≥0) (g : ℝ → E) (c : ℝ≥0∞) :
     c * volume.restrict (Ioi 0) {x | c < hardyScaled A B g x} ≤ A * ∫⁻ t in Ioi 0, ‖g t‖ₑ := by
   set M : ℝ≥0∞ := A * ∫⁻ t in Ioi 0, ‖g t‖ₑ
-  rcases eq_or_ne c 0 with rfl | hc0
-  · simp
-  rcases eq_or_ne c ∞ with rfl | hctop
-  · simp
-  rcases eq_or_ne M ∞ with hM | hM
-  · simp [hM]
-  have hMc : M / c ≠ ∞ := ENNReal.div_ne_top hM hc0
-  have hsub : {x | c < hardyScaled A B g x} ∩ Ioi 0 ⊆ Ioc 0 (M / c).toReal := by
-    rintro x ⟨hx, hx0 : 0 < x⟩
-    refine ⟨hx0, (ENNReal.ofReal_le_iff_le_toReal hMc).1 ?_⟩
-    have hle : c ≤ M / ENNReal.ofReal x := by
-      refine (mem_ofPred.1 hx).le.trans ?_
-      rw [hardyScaled, ← ENNReal.mul_div_right_comm]
-      exact ENNReal.div_le_div_right
-        (mul_le_mul_right (lintegral_mono_set Ioc_subset_Ioi_self) _) _
-    rw [ENNReal.le_div_iff_mul_le (.inl hc0) (.inl hctop), mul_comm]
-    exact (ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.2 hx0).ne')
-      (.inl ENNReal.ofReal_ne_top)).1 hle
+  have hT : AEStronglyMeasurable (hardyScaled A B g) (volume.restrict (Ioi 0)) :=
+    (measurable_hardyScaled A B g).aestronglyMeasurable
+  have hinv : AEStronglyMeasurable (fun x : ℝ => x⁻¹) (volume.restrict (Ioi 0)) :=
+    measurable_inv.aestronglyMeasurable
+  have hle : ∀ᵐ x ∂volume.restrict (Ioi 0), ‖hardyScaled A B g x‖ₑ ≤ ‖M * ‖x⁻¹‖ₑ‖ₑ := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
+    rw [eNorm_eq_self, eNorm_eq_self, Real.eNorm_of_nonneg (inv_nonneg.2 hx.le),
+      ENNReal.ofReal_inv_of_pos hx, ← div_eq_mul_inv, hardyScaled, ← ENNReal.mul_div_right_comm]
+    exact ENNReal.div_le_div_right
+      (mul_le_mul_right (lintegral_mono_set Ioc_subset_Ioi_self) _) _
+  have hone : eLorentzNorm (fun x : ℝ => x⁻¹) 1 ∞ (volume.restrict (Ioi 0)) = 1 := by
+    simpa [Real.rpow_neg_one] using eLorentzNorm_rpow_neg_inv_Ioi one_ne_zero ENNReal.one_ne_top
   calc c * volume.restrict (Ioi 0) {x | c < hardyScaled A B g x}
-      ≤ c * volume (Ioc 0 (M / c).toReal) := by
-        rw [Measure.restrict_apply' measurableSet_Ioi]
-        gcongr
+      ≤ eLorentzNorm (hardyScaled A B g) 1 ∞ (volume.restrict (Ioi 0)) := by
+        rw [eLorentzNorm_top_eq_iSup_mul_measure_rpow hT one_ne_zero ENNReal.one_ne_top]
+        exact le_iSup_of_le c (by simp)
+    _ ≤ eLorentzNorm (fun x : ℝ => M * ‖x⁻¹‖ₑ) 1 ∞ (volume.restrict (Ioi 0)) :=
+        eLorentzNorm_mono_eNorm_ae hT hle
     _ = M := by
-        rw [Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal hMc, ENNReal.mul_div_cancel hc0 hctop]
+        rw [eLorentzNorm_const_mul_ennreal _ hinv.eNorm.aestronglyMeasurable,
+          eLorentzNorm_eNorm hinv, hone, mul_one]
 
 /-- For `x > 0`, the prefactor `A / x` is `B` divided by the length of `(0, (B / A) x]`. -/
 private theorem div_ofReal_eq (hA : A ≠ 0) (hB : B ≠ 0) {x : ℝ} (hx : 0 < x) :
@@ -133,7 +130,8 @@ private theorem hardyScaled_le_mul_eLpNormEssSup (hA : A ≠ 0) (hB : B ≠ 0) (
   rcases le_or_gt x 0 with hx | hx
   · rw [hardyScaled, Ioc_eq_empty (not_lt.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) hx))]
     simp
-  rw [hardyScaled, div_ofReal_eq hA hB hx, ← ENNReal.mul_div_right_comm, mul_div_assoc]
+  rw [hardyScaled, div_ofReal_eq hA hB hx, ← ENNReal.mul_div_right_comm, mul_div_assoc,
+    eLpNormEssSup_eq_essSup_eNorm]
   gcongr
   calc (∫⁻ t in Ioc 0 (B / A * x), ‖g t‖ₑ) / ENNReal.ofReal (B / A * x)
       = ⨍⁻ t in Ioc 0 (B / A * x), ‖g t‖ₑ := by rw [setLAverage_eq, Real.volume_Ioc, sub_zero]
@@ -146,11 +144,15 @@ private theorem hardyScaled_le_mul_eLpNormEssSup (hA : A ≠ 0) (hB : B ≠ 0) (
 private theorem rpow_mul_rpow_rpow_eq (A : ℝ≥0) (hB : B ≠ 0) (hp : 0 < p) :
     ((A : ℝ≥0∞) ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹)) ^ p =
       (B : ℝ≥0∞) ^ p * ENNReal.ofReal ((B : ℝ) / A)⁻¹ := by
-  have hB' : (B : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hB
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.rpow_inv_rpow hp.ne', ← ENNReal.rpow_mul,
-    sub_mul, one_mul, inv_mul_cancel₀ hp.ne', ENNReal.rpow_sub _ _ hB' ENNReal.coe_ne_top,
-    ENNReal.rpow_one, inv_div, ENNReal.ofReal_div_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hB)),
-    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal, div_eq_mul_inv, div_eq_mul_inv]
+  have hexp : (1 - p⁻¹) * p = p - 1 := by field_simp
+  have hBp : ((B : ℝ≥0∞) ^ (1 - p⁻¹)) ^ p = (B : ℝ≥0∞) ^ p / B := by
+    rw [← ENNReal.rpow_mul, hexp,
+      ENNReal.rpow_sub _ _ (ENNReal.coe_ne_zero.2 hB) ENNReal.coe_ne_top, ENNReal.rpow_one]
+  have hAB : ENNReal.ofReal ((B : ℝ) / A)⁻¹ = A / B := by
+    rw [inv_div, ENNReal.ofReal_div_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hB))]
+    simp only [ENNReal.ofReal_coe_nnreal]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.rpow_inv_rpow hp.ne', hBp, hAB]
+  simp only [div_eq_mul_inv]
   ring
 
 /-- The `p`-th moment of the rescaled Hardy average is `(A ^ (1 / p) B ^ (1 - 1 / p)) ^ p` times
@@ -242,27 +244,37 @@ private theorem hardyScaled_rpow_neg_inv_smul (hA : A ≠ 0) (hB : B ≠ 0) (hp 
   have hB' : (0 : ℝ) < B := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hB)
   have hr : 0 < (B : ℝ) / A := div_pos hB' hA'
   have hq : 0 < 1 - p⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hp)
+  have hp' : 0 < p / (p - 1) := div_pos (zero_lt_one.trans hp) (sub_pos.2 hp)
+  have hpow (t : ℝ) (ht : 0 < t) :
+      ‖t ^ (-p⁻¹) • x‖ₑ = ENNReal.ofReal (t ^ (-p⁻¹)) * ‖x‖ₑ := by
+    rw [eNorm_smul, Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _)]
   have hint : ∫⁻ t in Ioc 0 (B / A * y), ‖t ^ (-p⁻¹) • x‖ₑ =
       ENNReal.ofReal ((B / A * y) ^ (1 - p⁻¹) / (1 - p⁻¹)) * ‖x‖ₑ := by
-    simp_rw [eNorm_smul]
-    rw [lintegral_mul_const' _ _ eNorm_ne_top, setLIntegral_congr Ioo_ae_eq_Ioc.symm,
-      setLIntegral_congr_fun measurableSet_Ioo fun t ht =>
-        Real.eNorm_of_nonneg (Real.rpow_nonneg ht.1.le (-p⁻¹)),
+    rw [setLIntegral_congr Ioo_ae_eq_Ioc.symm,
+      setLIntegral_congr_fun measurableSet_Ioo fun t ht => hpow t ht.1,
+      lintegral_mul_const' _ _ eNorm_ne_top,
       lintegral_ofReal_rpow_Ioo (by linarith) (by positivity), neg_add_eq_sub]
+  -- The scaling identity between real numbers.
   have hreal : A / y * ((B / A * y) ^ (1 - p⁻¹) / (1 - p⁻¹)) =
       p / (p - 1) * (A : ℝ) ^ p⁻¹ * (B : ℝ) ^ (1 - p⁻¹) * y ^ (-p⁻¹) := by
     have h1 : p / (p - 1) = (1 - p⁻¹)⁻¹ := by
       rw [← one_div, div_eq_div_iff (sub_pos.2 hp).ne' hq.ne']
       field_simp
-    rw [h1, Real.mul_rpow hr.le hy.le, Real.div_rpow hB'.le hA'.le, Real.rpow_sub hA',
-      Real.rpow_one, Real.rpow_sub hy, Real.rpow_one, Real.rpow_neg hy.le]
+    simp only [h1, Real.mul_rpow hr.le hy.le, Real.div_rpow hB'.le hA'.le, Real.rpow_sub hA',
+      Real.rpow_sub hy, Real.rpow_neg hy.le, Real.rpow_one]
     field_simp
-  rw [hardyScaled, hint, eNorm_smul, Real.eNorm_of_nonneg (Real.rpow_nonneg hy.le _),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hA',
-    ENNReal.ofReal_rpow_of_pos hB', ← ENNReal.ofReal_div_of_pos hy, ← mul_assoc, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), hreal,
-    ENNReal.ofReal_mul (by positivity [sub_pos.2 hp]), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_mul (by positivity)]
+  -- Its two sides in `ℝ≥0∞`.
+  have hdiv : (A : ℝ≥0∞) / ENNReal.ofReal y = ENNReal.ofReal (A / y) := by
+    rw [ENNReal.ofReal_div_of_pos hy, ENNReal.ofReal_coe_nnreal]
+  have hconst : ENNReal.ofReal (p / (p - 1) * (A : ℝ) ^ p⁻¹ * (B : ℝ) ^ (1 - p⁻¹) * y ^ (-p⁻¹)) =
+      ENNReal.ofReal (p / (p - 1)) * (A : ℝ≥0∞) ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹) *
+        ENNReal.ofReal (y ^ (-p⁻¹)) := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul hp'.le]
+    simp only [← ENNReal.ofReal_rpow_of_pos hA', ← ENNReal.ofReal_rpow_of_pos hB',
+      ENNReal.ofReal_coe_nnreal]
+  rw [hardyScaled, hint, hdiv, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hreal, hconst,
+    hpow y hy, mul_assoc]
 
 /-! ### Optimality of the interpolation constant -/
 

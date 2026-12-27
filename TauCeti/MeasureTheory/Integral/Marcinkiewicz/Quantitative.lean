@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.TruncationMoments
 import TauCeti.Analysis.MeanInequalities.TwoPowerSum
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Instances.ENNReal
 
@@ -852,12 +853,18 @@ private theorem ofReal_gamma_mul_div_rpow_mul_eq (hp : 1 < p) (A₀ : ℝ≥0∞
     ENNReal.ofReal (Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
         (B / (1 - p⁻¹)) ^ (p - 1)) * (A₀ * ENNReal.ofReal (p⁻¹ ^ (-1 : ℝ))) =
       A₀ * ENNReal.ofReal ((p / (p - 1)) ^ p) * (B : ℝ≥0∞) ^ (p - 1) := by
+  have hp₀ : 0 < p := zero_lt_one.trans hp
   have he : 0 ≤ 1 / (1 - p⁻¹) := one_div_nonneg.2 (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)).le
-  rw [mul_left_comm, ← ENNReal.ofReal_mul' (by positivity), div_eq_mul_one_div (B : ℝ),
-    Real.mul_rpow B.coe_nonneg he, mul_left_comm, mul_assoc,
-    gamma_mul_rpow_mul_inv_rpow_neg_one hp, ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_rpow_of_nonneg B.coe_nonneg (sub_pos.2 hp).le, ENNReal.ofReal_coe_nnreal]
-  ring
+  have hr : 0 ≤ p / (p - 1) := (div_pos hp₀ (sub_pos.2 hp)).le
+  have hreal : Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
+      (B / (1 - p⁻¹)) ^ (p - 1) * p⁻¹ ^ (-1 : ℝ) = (p / (p - 1)) ^ p * (B : ℝ) ^ (p - 1) := by
+    rw [← gamma_mul_rpow_mul_inv_rpow_neg_one hp, div_eq_mul_one_div (B : ℝ),
+      Real.mul_rpow B.coe_nonneg he]
+    ring
+  have hBp : ENNReal.ofReal ((B : ℝ) ^ (p - 1)) = (B : ℝ≥0∞) ^ (p - 1) := by
+    rw [← ENNReal.ofReal_rpow_of_nonneg B.coe_nonneg (sub_pos.2 hp).le, ENNReal.ofReal_coe_nnreal]
+  rw [mul_left_comm, ← ENNReal.ofReal_mul' (by positivity), hreal,
+    ENNReal.ofReal_mul (Real.rpow_nonneg hr p), hBp, mul_assoc]
 
 /-- The `p`-th root of `A₀ (p / (p - 1)) ^ p B ^ (p - 1)` is
 `p / (p - 1) A₀ ^ (1 / p) B ^ (1 - 1 / p)`. -/
@@ -866,10 +873,12 @@ private theorem mul_ofReal_rpow_mul_rpow_rpow_inv (hp : 1 < p) (A₀ B : ℝ≥0
       ENNReal.ofReal (p / (p - 1)) * A₀ ^ p⁻¹ * B ^ (1 - p⁻¹) := by
   have hp₀ : 0 < p := zero_lt_one.trans hp
   have hr : 0 ≤ p / (p - 1) := (div_pos hp₀ (sub_pos.2 hp)).le
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp₀.le),
-    ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp₀.le), ← ENNReal.ofReal_rpow_of_nonneg hr hp₀.le,
-    ENNReal.rpow_rpow_inv hp₀.ne', ← ENNReal.rpow_mul, sub_mul, mul_inv_cancel₀ hp₀.ne', one_mul,
-    mul_comm (A₀ ^ p⁻¹)]
+  have hexp : (p - 1) * p⁻¹ = 1 - p⁻¹ := by field_simp
+  have hK : ENNReal.ofReal ((p / (p - 1)) ^ p) ^ p⁻¹ = ENNReal.ofReal (p / (p - 1)) := by
+    rw [← ENNReal.ofReal_rpow_of_nonneg hr hp₀.le, ENNReal.rpow_rpow_inv hp₀.ne']
+  have hB : (B ^ (p - 1)) ^ p⁻¹ = B ^ (1 - p⁻¹) := by rw [← ENNReal.rpow_mul, hexp]
+  simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp₀.le), hK, hB]
+  ring
 
 section WeakOneOne
 
@@ -877,20 +886,6 @@ variable {B : ℝ≥0}
     (hadd : ∀ g h : α → E, MemLp g 1 μ → MemLp h ∞ μ → T (g + h) ≤ᵐ[ν] T g + T h)
     (hweak : ∀ g : α → E, MemLp g 1 μ → ∀ c : ℝ≥0∞, c * ν {y | c < T g y} ≤ A₀ * ∫⁻ x, ‖g x‖ₑ ∂μ)
     (hinfty : ∀ g : α → E, MemLp g ∞ μ → T g ≤ᵐ[ν] fun _ => B * eLpNormEssSup g μ)
-
-omit [NormedSpace ℝ E] in
-include hinfty in
-/-- An operator bounded on `L^∞` maps functions vanishing almost everywhere to functions vanishing
-almost everywhere. -/
-private theorem ae_eq_zero_of_le_eLpNormEssSup (hf : AEStronglyMeasurable f μ)
-    (h0 : (‖f ·‖ₑ) =ᵐ[μ] 0) : T f =ᵐ[ν] 0 := by
-  have hsup : eLpNormEssSup f μ = 0 := by
-    rw [eLpNormEssSup_eq_essSup_eNorm]
-    exact (essSup_congr_ae h0).trans (by simp)
-  have hf' : MemLp f ∞ μ := by
-    rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_exponent_top hf, hsup]
-    exact ENNReal.zero_lt_top
-  exact (hinfty f hf').mono fun y hy => nonpos_iff_eq_zero.1 (by simpa [hsup] using hy)
 
 include hadd hweak hinfty
 
@@ -911,7 +906,7 @@ theorem lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp
       A₀ * ENNReal.ofReal ((p / (p - 1)) ^ p) * (B : ℝ≥0∞) ^ (p - 1) * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
   have hp₀ : 0 < p := zero_lt_one.trans hp
   rcases eq_or_ne A₀ ∞ with rfl | hA₀
-  · -- The right-hand side is infinite unless `f = 0` a.e., and then `T f = 0` a.e.
+  · -- The right-hand side is infinite unless `‖f‖ₑ = 0` a.e., and then `T f = 0` a.e.
     have hB : (B : ℝ≥0∞) ^ (p - 1) ≠ 0 := by
       simpa [ENNReal.rpow_eq_zero_iff, sub_pos.2 hp] using hAB
     rw [ENNReal.top_mul (ENNReal.ofReal_pos.2
@@ -976,7 +971,7 @@ theorem eLorentzNorm_top_le_mul_of_le_eLpNormEssSup_of_memLorentz
         eLorentzNorm f (ENNReal.ofReal p) ∞ μ := by
   have hp₀ : 0 < p := zero_lt_one.trans hp
   rcases eq_or_ne A₀ ∞ with rfl | hA₀
-  · -- The right-hand side is infinite unless `f = 0` a.e., and then `T f = 0` a.e.
+  · -- The right-hand side is infinite unless `‖f‖ₑ = 0` a.e., and then `T f = 0` a.e.
     have hC : ENNReal.ofReal (p / (p - 1)) * ∞ ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹) = ∞ := by
       rw [ENNReal.top_rpow_of_pos (inv_pos.2 hp₀),
         ENNReal.mul_top (ENNReal.ofReal_pos.2 (div_pos hp₀ (sub_pos.2 hp))).ne',
