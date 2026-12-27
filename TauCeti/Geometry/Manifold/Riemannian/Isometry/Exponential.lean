@@ -78,6 +78,10 @@ Riemannian Manifolds*, 2nd ed., Chapter 5 (naturality of the exponential map), a
 * M. P. do Carmo, *Riemannian Geometry*, Birkhäuser, 1992, Ch. 7, §3, Lemma 3.3.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 5
   (naturality of geodesics and of the exponential map) and Chapter 6 (Riemannian coverings).
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and
+  [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture), for the
+  lifting of normal balls along local isometries, from which the lifting of normal domains
+  (`IsLocalRiemannianIsometry.isNormalDomain_preimage_mfderiv`) is adapted.
 -/
 
 public section
