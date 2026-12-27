@@ -54,7 +54,8 @@ noncomputable def halfCircleNeg : Path (0 : UnitAddCircle) ((1 / 2 : ℝ) : Unit
 theorem halfCircle_apply (t : I) : halfCircle t = ((t / 2 : ℝ) : UnitAddCircle) := (rfl)
 
 /-- The points of `halfCircleNeg`. -/
-theorem halfCircleNeg_apply (t : I) : halfCircleNeg t = ((-(t / 2) : ℝ) : UnitAddCircle) := (rfl)
+theorem halfCircleNeg_apply (t : I) : halfCircleNeg t = ((-(t / 2) : ℝ) : UnitAddCircle) := by
+  simp only [halfCircleNeg, Path.cast_coe, Path.neg_apply, halfCircle_apply, AddCircle.coe_neg]
 
 /-- The first half-circle is an injective path. -/
 theorem injective_halfCircle : Injective halfCircle := fun s t h ↦ by
@@ -65,8 +66,10 @@ theorem injective_halfCircle : Injective halfCircle := fun s t h ↦ by
   exact Subtype.ext (by linarith)
 
 /-- The other half-circle is an injective path. -/
-theorem injective_halfCircleNeg : Injective halfCircleNeg :=
-  neg_injective.comp injective_halfCircle
+theorem injective_halfCircleNeg : Injective halfCircleNeg := fun s t h ↦ by
+  rw [halfCircleNeg_apply, halfCircleNeg_apply, AddCircle.coe_neg, AddCircle.coe_neg,
+    ← halfCircle_apply, ← halfCircle_apply] at h
+  exact injective_halfCircle (neg_injective h)
 
 /-- The two half-circles do not differ by any change of time: the point of parameter `1 / 2` of the
 second one is not on the first one. So `TauCeti.IsRealTree.existsUnique_orderIso_of_injective` fails
