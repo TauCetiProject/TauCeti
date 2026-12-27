@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 
@@ -47,6 +48,8 @@ single place.
   then `E` is the compositum of `k(X)(z)` and `k'`.
 * `TauCeti.Place.restrict_ratFunc_eq_infty_iff`: a place of `k'(X)` lies over the place at
   infinity of `k(X)` exactly when it is the place at infinity of `k'(X)`.
+* `TauCeti.Place.integers_infty_eq_of_comap_eq`: the valuation ring at infinity of `k'(X)` is the
+  only valuation ring of `k'(X)` over that of `k(X)`.
 * `TauCeti.Place.restrict_adicOfIrreducible_eq_iff`: the finite place of `q'` lies over the
   finite place of `q` exactly when `q'` divides `q` in `k'[X]`.
 * `TauCeti.Place.restrict_eq_adicOfIrreducible_iff`: the places over the finite place of `q` are
@@ -184,6 +187,19 @@ theorem restrict_ratFunc_eq_infty_iff
     (constantCompositum_ratFunc_eq_top hX)
   rw [← X_notMem_integers_iff_eq_infty, ← X_notMem_integers_iff_eq_infty,
     mem_integers_restrict_iff, hX]
+
+/-- **The valuation ring at infinity of `k'(X)` is the only one over that of `k(X)`**, for a finite
+extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` that is compatible with `k → k'` and
+sends `X` to `X`. -/
+theorem integers_infty_eq_of_comap_eq
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X)
+    {A : ValuationSubring (RatFunc k')}
+    (hA : A.comap (algebraMap (RatFunc k) (RatFunc k')) = (infty k).integers) :
+    (infty k').integers = A := by
+  have := finiteDimensional_of_constantCompositum_eq_top (k := k)
+    (constantCompositum_ratFunc_eq_top hX)
+  obtain ⟨Q, hQ, -⟩ := existsUnique_restrict_eq_and_integers_eq (k' := k') (infty k) hA
+  rwa [(restrict_ratFunc_eq_infty_iff hX Q.val).1 Q.property] at hQ
 
 end Place
 

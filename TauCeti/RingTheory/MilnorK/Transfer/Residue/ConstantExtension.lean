@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MilnorK.RatFunc
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Place
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -21,22 +20,23 @@ and for every place `P` of `F(t) / F` the residues and transfers of Milnor K-the
 `∂_P ∘ N_{E(t)/F(t)} = Σ_{Q ∣ P} N_{κ(Q)/κ(P)} ∘ ∂_Q : K_{n+1}ᴹ(E(t)) → K_nᴹ(κ(P))`,
 
 the sum over the places `Q` of `E(t) / E` over `P`
-(`TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc`). There is a single place over
-the place at infinity, and both residue fields at infinity are the constants, so that
+(`TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime`). There is a
+single place over the place at infinity, and both residue fields at infinity are the constants, so
+that
 
 `∂_∞ ∘ N_{E(t)/F(t)} = N_{E/F} ∘ ∂_∞ : K_{n+1}ᴹ(E(t)) → K_nᴹ(F)`
 
-(`TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer`). The field `E(t)` carries any structure
-of `F(t)`-algebra that sends `t` to `t` and is compatible with the constants, and the transfers are
-taken along any generating lists.
+(`TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime`). The field `E(t)`
+carries any structure of `F(t)`-algebra that sends `t` to `t` and is compatible with the constants,
+and the transfers are taken along any generating lists.
 
 ## Main results
 
-* `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc`: the formula at a place of
-  `F(t)`.
-* `TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer`: the formula at infinity, for the
-  residue `TauCeti.MilnorK.degreeRatFuncInftyResidue` with values in the Milnor K-theory of the
-  constants.
+* `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime`: the formula at
+  a place of `F(t)`.
+* `TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime`: the formula at
+  infinity, for the residue `TauCeti.MilnorK.degreeRatFuncInftyResidue` with values in the Milnor
+  K-theory of the constants.
 
 ## References
 
@@ -67,7 +67,7 @@ Exercise III.7.9). Let `E / F` be normal of prime degree and let `P` be a place 
 `∂_P(N_{E(t)/F(t)} x) = Σ_{Q ∣ P} N_{κ(Q)/κ(P)}(∂_Q x)` for every `x ∈ K_{n+1}ᴹ(E(t))`, where the
 sum runs over the places of `E(t) / E` over `P`. The `F(t)`-algebra structure of `E(t)` is any that
 is compatible with `F → E` and sends `t` to `t`. -/
-theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc (P : Place F (RatFunc F))
+theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime (P : Place F (RatFunc F))
     [Fintype {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P}]
     (t : (RatFunc F)ˣ) (ht : P.valuation.ord (t : RatFunc F) = 1)
     (s : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P} → (RatFunc E)ˣ)
@@ -82,23 +82,13 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc (P : Place F (RatFunc F
   exact degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime (.ratFunc F)
     (by rwa [finrank_ratFunc_eq_finrank hX]) P t ht s hs h h' x
 
-omit [Normal F E] hp in
-/-- The place at infinity of `E(t)` is the unique extension of the place at infinity of `F(t)`. -/
-private theorem existsUnique_integers_infty_eq [FiniteDimensional F E]
-    (A : ValuationSubring (RatFunc E))
-    (hA : A.comap (algebraMap (RatFunc F) (RatFunc E)) = (infty F).valuation.valuationSubring) :
-    ∃! _ : Unit, (infty E).valuation.valuationSubring = A := by
-  obtain ⟨Q, hQ, -⟩ := existsUnique_restrict_eq_and_integers_eq (k' := E)
-    (F' := RatFunc E) (infty F) (hA.trans (integers_def _).symm)
-  rw [(restrict_ratFunc_eq_infty_iff hX Q.val).1 Q.property, integers_def] at hQ
-  exact ⟨(), hQ, fun _ _ ↦ rfl⟩
-
 /-- **The residue formula at infinity for a constant extension of prime degree** (Weibel, *K-book*,
 Proposition III.7.6.4). If `E / F` is normal of prime degree, then
 `∂_∞(N_{E(t)/F(t)} x) = N_{E/F}(∂_∞ x)` in `K_nᴹ(F)` for every `x ∈ K_{n+1}ᴹ(E(t))`. The
 `F(t)`-algebra structure of `E(t)` is any that is compatible with `F → E` and sends `t` to `t`. -/
-theorem degreeRatFuncInftyResidue_towerTransfer [FiniteDimensional F E] {l₀ : List E}
-    (h₀ : IntermediateField.adjoin F {b | b ∈ l₀} = ⊤) {n : ℕ} (x : degree (RatFunc E) (n + 1)) :
+theorem degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime [FiniteDimensional F E]
+    {l₀ : List E} (h₀ : IntermediateField.adjoin F {b | b ∈ l₀} = ⊤) {n : ℕ}
+    (x : degree (RatFunc E) (n + 1)) :
     degreeRatFuncInftyResidue F n (towerTransfer h (n + 1) x) =
       towerTransfer h₀ n (degreeRatFuncInftyResidue E n x) := by
   have := normal_ratFunc hX
@@ -132,11 +122,17 @@ theorem degreeRatFuncInftyResidue_towerTransfer [FiniteDimensional F E] {l₀ : 
   have ht (K : Type u) [Field K] : (infty K).valuation.ord
       (((Units.mk0 RatFunc.X RatFunc.X_ne_zero)⁻¹ : (RatFunc K)ˣ) : RatFunc K) = 1 := by
     simp [ord_valuation]
+  -- The place at infinity of `E(t)` is the only one over the place at infinity of `F(t)`.
+  have hw (A : ValuationSubring (RatFunc E))
+      (hA : A.comap (algebraMap (RatFunc F) (RatFunc E)) = (infty F).valuation.valuationSubring) :
+      ∃! _ : Unit, (infty E).valuation.valuationSubring = A :=
+    ⟨(), integers_def (infty E) ▸ integers_infty_eq_of_comap_eq hX (integers_def (infty F) ▸ hA),
+      fun _ _ ↦ rfl⟩
   refine degreeMap_injective_of_comp_eq_id
     (RingEquiv.symm_comp (inftyResidueFieldEquivValuationSubring F)) n ?_
   rw [degreeMap_degreeRatFuncInftyResidue _ (ht F),
     Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime (infty F).valuation
-      (fun _ : Unit ↦ (infty E).valuation) (existsUnique_integers_infty_eq hX) _ (ht F)
+      (fun _ : Unit ↦ (infty E).valuation) hw _ (ht F)
       (fun _ ↦ _) (fun _ ↦ ht E) h (fun _ ↦ h') (by rwa [finrank_ratFunc_eq_finrank hX]) x,
     Fintype.sum_unique, ← degreeMap_degreeRatFuncInftyResidue _ (ht E)]
   -- The structure maps of the residue fields over `F` and `E` are these isomorphisms.

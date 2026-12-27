@@ -660,10 +660,9 @@ theorem isIntegral_iff_forall_comap_eq [Algebra K L] (O : ValuationSubring K) {x
   obtain ⟨W, hBW, hW⟩ := Ideal.image_subset_nonunits_valuationSubring (A := B.toSubring) I hI
   have hxW : x ∉ W := (W.inv_mem_nonunits_iff.1 (invOf_eq_inv x ▸
     hW ⟨y, Ideal.mem_sup_right (Ideal.subset_span rfl), rfl⟩)).resolve_left hx0
-  have hOW : O ≤ W.comap (algebraMap K L) := fun a ha ↦ hBW (B.algebraMap_mem ⟨a, ha⟩)
-  refine hxW (h W (eq_of_le_of_nonunits_le hOW fun a ha ↦ ?_).symm)
-  obtain ⟨haO, ham⟩ := mem_nonunits_iff_exists_mem_maximalIdeal.1 ha
-  exact mem_nonunits_comap.2 (hW ⟨_, Ideal.mem_sup_left (Ideal.mem_map_of_mem _ ham), rfl⟩)
+  exact hxW <| h W <| comap_eq_of_map_maximalIdeal_le (algebraMap O B) (algebraMap B L) (Q := I)
+    le_sup_left (fun b ↦ hBW b.property) (fun b hb ↦ hW ⟨b, hb, rfl⟩) (algebraMap K L)
+    (IsScalarTower.algebraMap_apply O B L)
 
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/
