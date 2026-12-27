@@ -36,7 +36,9 @@ smooth differential forms:
   `ω_x(u, w) = ⟪J_x u, w⟫` of an orthogonal smooth almost complex structure `J`.
 * `TauCeti.SmoothAlmostComplexStructure.tangentLinearIsometryEquiv`: an orthogonal `J` as
   fibrewise linear isometries, continuous on the tangent bundle
-  (`TauCeti.SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv`).
+  (`TauCeti.SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv`) and
+  smooth as a section of its endomorphism bundle
+  (`TauCeti.SmoothAlmostComplexStructure.contMDiff_tangentLinearIsometryEquiv`).
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation`: existence at every point of an
   oriented Riemannian four-manifold `(M, g, o)` of a positively oriented unitary orthonormal tangent
   frame `(e₀, e₁, e₂, e₃)` with `J_x e₀ = e₁` and `J_x e₂ = e₃`.
@@ -302,6 +304,20 @@ theorem continuous_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostComp
   ((continuous_hom_bundle_iff (fun x ↦ J.toEndomorphism x)).1
     J.toEndomorphism.contMDiff.continuous).congr fun v ↦ by
       rw [tangentLinearIsometryEquiv_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- The isometries of a fibrewise orthogonal smooth almost complex structure form a smooth section
+of the endomorphism bundle of the tangent bundle. -/
+theorem contMDiff_tangentLinearIsometryEquiv (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) x
+        (J.tangentLinearIsometryEquiv hJ x : TangentSpace I x →L[ℝ] TangentSpace I x) := by
+  refine J.toEndomorphism.contMDiff.congr fun x ↦ ?_
+  refine congrArg (TotalSpace.mk' (E →L[ℝ] E)
+    (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) x) ?_
+  ext v
+  simp
 
 end Isometry
 
