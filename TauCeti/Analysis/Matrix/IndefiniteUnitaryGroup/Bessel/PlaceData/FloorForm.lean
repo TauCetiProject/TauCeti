@@ -11,6 +11,8 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Flo
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Mass
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DiagonalConj
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
 /-!
 # Floor forms, majorants and pairing kernels of cut Bessel functions
@@ -37,8 +39,8 @@ cut Bessel function (`TauCeti.PlaceData.IsCut`), it proves that the frame correl
 ## Main results
 
 * `TauCeti.PlaceData.eNorm_floorForm_le`: `‖I_j(p, q; ω)‖ₑ ≤ κ_j ∫ F_j(x; ω) dM(x)`.
-* `TauCeti.PlaceData.formIntegrandL1Norm_le_formMajorant`: for `|ω| ≤ 1`, `F_j(x; ω)` is bounded
-  by the majorant.
+* `TauCeti.PlaceData.formIntegrandL1Norm_le_formMajorant`: for measurable `W` and `|ω| ≤ 1`,
+  `F_j(x; ω)` is bounded by the majorant.
 * `TauCeti.PlaceData.Gauge.isPairingKernel_frameCorrelation`,
   `TauCeti.PlaceData.Gauge.isPairingKernel_frameCorrelation_one`: when `F` has a gauge and `W` is a
   cut Bessel function, the frame correlation of `W` is a pairing kernel.
@@ -48,9 +50,10 @@ cut Bessel function (`TauCeti.PlaceData.IsCut`), it proves that the frame correl
   `F` has a gauge), the double integral over floor `j` factors into the product of two partial
   correlations from floor `j` on.
 * `TauCeti.PlaceData.floorForm_zero_eq_integral`,
-  `TauCeti.PlaceData.Gauge.floorForm_zero_eq_integral`: under integrability of the plain frame
-  correlation at floor `0` (in particular for a cut Bessel function when `F` has a gauge), the form
-  of floor `0` for weight `1` is the integral of `‖k_0(1, z)‖²` against `F.groupMeasure`.
+  `TauCeti.PlaceData.Gauge.floorForm_zero_eq_integral`: under almost-everywhere integrability of
+  the plain frame correlation at floor `0` (in particular for a cut Bessel function when `F` has a
+  gauge), the form of floor `0` for weight `1` is the integral of `‖k_0(1, z)‖²` against
+  `F.groupMeasure`.
 
 ## Attribution
 
@@ -361,29 +364,21 @@ private theorem exists_lintegral_frameCorrelation_le (Γ : F.Gauge)
   refine ⟨ENNReal.ofReal (|C| * |C|) * V ^ (ϱ + 2 - l),
     ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.pow_lt_top hV_lt), fun g y ↦ ?_⟩
   let near : Set (unitaryGroupOf (splitGram ϱ T)) := {σ | IsFloorNear F.box (ϱ + 2) (σ * g)}
-  let mod (σ : unitaryGroupOf (splitGram ϱ T)) : ℝ≥0∞ :=
-    ‖frameCorrelation W w (σ * g) (σ * y)‖ₑ
-  have h_supp : Function.support mod ⊆ near := fun σ hσ ↦
-    hW.isFloorNear_of_ne_zero (ϱ + 2) fun h_zero ↦
-      hσ (by simp [mod, frameCorrelation_def, h_zero])
-  have h_bound (σ : unitaryGroupOf (splitGram ϱ T)) : mod σ ≤ ENNReal.ofReal (|C| * |C|) := by
-    dsimp only [mod]
-    rw [← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal ?_
+  have h_near : MeasurableSet near :=
+    measurable_mul_const g (isClosed_setOf_isFloorNear F.isCompact_box (ϱ + 2)).measurableSet
+  have h_supp : Function.support (fun σ ↦ frameCorrelation W w (σ * g) (σ * y)) ⊆ near :=
+    fun σ hσ ↦ hW.isFloorNear_of_ne_zero (ϱ + 2) fun h_zero ↦
+      hσ (by simp [frameCorrelation_def, h_zero])
+  have h_bound (σ : unitaryGroupOf (splitGram ϱ T)) :
+      ‖frameCorrelation W w (σ * g) (σ * y)‖ ≤ |C| * |C| := by
     calc ‖frameCorrelation W w (σ * g) (σ * y)‖
         = ‖⟪W (σ * g), W (w * (σ * y))⟫_ℂ‖ := by rw [frameCorrelation_def]
       _ ≤ ‖W (σ * g)‖ * ‖W (w * (σ * y))‖ := norm_inner_le_norm _ _
       _ ≤ |C| * |C| := mul_le_mul ((hC _).trans (le_abs_self C)) ((hC _).trans (le_abs_self C))
           (norm_nonneg _) (abs_nonneg C)
-  calc ∫⁻ σ, mod σ ∂F.quotientMeasureFrom l
-      = ∫⁻ σ in near, mod σ ∂F.quotientMeasureFrom l :=
-        (setLIntegral_eq_of_support_subset h_supp).symm
-    _ ≤ ∫⁻ _ in near, ENNReal.ofReal (|C| * |C|) ∂F.quotientMeasureFrom l :=
-        lintegral_mono h_bound
-    _ = ENNReal.ofReal (|C| * |C|) * F.quotientMeasureFrom l near := setLIntegral_const _ _
-    _ ≤ ENNReal.ofReal (|C| * |C|) * V ^ (ϱ + 2 - l) := by
-        gcongr
-        exact F.quotientMeasureFrom_setOf_isFloorNear_le l hV g
+  refine (MeasureTheory.lintegral_enorm_le_ofReal_mul_measure _ h_near h_supp h_bound).trans ?_
+  gcongr
+  exact F.quotientMeasureFrom_setOf_isFloorNear_le l hV g
 
 /-- **Cut Bessel functions give pairing kernels.** Let `F` have a gauge `Γ` and let `W` be a cut
 Bessel function. For any floor `j` and sequences of units `p`, `q`, the frame correlation
@@ -421,33 +416,32 @@ theorem Gauge.isPairingKernel_frameCorrelation_one (Γ : F.Gauge)
   simpa only [inv_mul_cancel] using h
 
 /-- With weight `1`, if the plain and twisted frame correlations are integrable against
-`F.quotientMeasureFrom j`, the double integral `F.formIntegrand j p q W x 1` over floor `j` factors
-into the product of the two partial correlations from floor `j` on. -/
+`F.quotientMeasureFrom j` at `g`, the double integral `F.formIntegrand j p q W x 1 g` over floor
+`j` factors into the product of the two partial correlations from floor `j` on. -/
 theorem partialCorrelationProduct_eq_formIntegrand_one (F : PlaceData P ϱ hT ι m) (j : ℕ)
     (p q : ℕ → Aˣ) {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I}
-    (x : unitaryGroupOf (splitGram ϱ T))
-    (h₁ : ∀ g, Integrable (fun σ ↦ frameCorrelation W 1 (σ * g) (σ * (g * x)))
+    (x g : unitaryGroupOf (splitGram ϱ T))
+    (h₁ : Integrable (fun σ ↦ frameCorrelation W 1 (σ * g) (σ * (g * x)))
       (F.quotientMeasureFrom j))
     (h₂ : let wp := splitWeylElement j (fun b : Fin ϱ ↦ p b) T
           let wq := splitWeylElement j (fun b : Fin ϱ ↦ q b) T
-          ∀ g, Integrable
+          Integrable
             (fun σ ↦ frameCorrelation W (wq⁻¹ * wp) (σ * (wp⁻¹ * g)) (σ * (wp⁻¹ * g * x)))
             (F.quotientMeasureFrom j)) :
     let wp := splitWeylElement j (fun b : Fin ϱ ↦ p b) T
     let wq := splitWeylElement j (fun b : Fin ϱ ↦ q b) T
-    F.partialCorrelationProduct j W x (wq⁻¹ * wp) wp = F.formIntegrand j p q W x 1 := by
+    F.partialCorrelationProduct j W x (wq⁻¹ * wp) wp g = F.formIntegrand j p q W x 1 g := by
   intro wp wq
-  funext g
   have h_plain :
       F.partialCorrelation j (frameCorrelation W 1) g (g * x) =
         ∫ σ, F.partialCorrelation (j + 1) (frameCorrelation W 1) (σ * g) (σ * (g * x))
           ∂F.floorMeasure j :=
-    F.partialCorrelation_eq_integral_floorMeasure (h₁ g)
+    F.partialCorrelation_eq_integral_floorMeasure h₁
   have h_twisted :
       F.partialCorrelation j (frameCorrelation W (wq⁻¹ * wp)) (wp⁻¹ * g) (wp⁻¹ * g * x) =
         ∫ σ, F.partialCorrelation (j + 1) (frameCorrelation W (wq⁻¹ * wp))
           (σ * (wp⁻¹ * g)) (σ * (wp⁻¹ * g * x)) ∂F.floorMeasure j :=
-    F.partialCorrelation_eq_integral_floorMeasure (h₂ g)
+    F.partialCorrelation_eq_integral_floorMeasure h₂
   rw [partialCorrelationProduct, h_plain, h_twisted]
   simp [formIntegrand, partialCorrelationProduct, wp, wq, -splitWeylElement_inv, integral_conj,
     integral_const_mul, integral_mul_const, mul_assoc]
@@ -460,34 +454,37 @@ theorem Gauge.partialCorrelationProduct_eq_formIntegrand_one (Γ : F.Gauge)
     let wp := splitWeylElement j (fun b : Fin ϱ ↦ p b) T
     let wq := splitWeylElement j (fun b : Fin ϱ ↦ q b) T
     F.partialCorrelationProduct j W x (wq⁻¹ * wp) wp = F.formIntegrand j p q W x 1 :=
-  F.partialCorrelationProduct_eq_formIntegrand_one j p q x
-    (fun _ ↦ (Γ.isPairingKernel_frameCorrelation_one hW j).integrable_quotientMeasureFrom j _ _)
-    (fun _ ↦ (Γ.isPairingKernel_frameCorrelation hW j p q).integrable_quotientMeasureFrom j _ _)
+  funext fun g ↦ F.partialCorrelationProduct_eq_formIntegrand_one j p q x g
+    ((Γ.isPairingKernel_frameCorrelation_one hW j).integrable_quotientMeasureFrom j _ _)
+    ((Γ.isPairingKernel_frameCorrelation hW j p q).integrable_quotientMeasureFrom j _ _)
 
 /-- **The mass at floor `0`.** If the plain frame correlation is integrable against
-`F.quotientMeasureFrom 0`, then the form of floor `0` for weight `1` is the integral of
-`‖k_0(1, z)‖²` against `F.groupMeasure`. -/
+`F.quotientMeasureFrom 0` for `F.groupMeasure`-almost every `z`, then the form of floor `0` for
+weight `1` is the integral of `‖k_0(1, z)‖²` against `F.groupMeasure`. -/
 theorem floorForm_zero_eq_integral (F : PlaceData P ϱ hT ι m)
     {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (p q : ℕ → Aˣ)
-    (hW : ∀ z, Integrable (fun σ ↦ frameCorrelation W 1 σ (σ * z)) (F.quotientMeasureFrom 0)) :
+    (hW : ∀ᵐ z ∂F.groupMeasure,
+      Integrable (fun σ ↦ frameCorrelation W 1 σ (σ * z)) (F.quotientMeasureFrom 0)) :
     F.floorForm 0 p q W 1 =
       (∫ z, ‖F.partialCorrelation 0 (frameCorrelation W 1) 1 z‖ ^ 2 ∂F.groupMeasure : ℝ) := by
-  have h_point (z : unitaryGroupOf (splitGram ϱ T)) :
+  have h_ae : ∀ᵐ z ∂F.groupMeasure,
       F.formIntegrand 0 p q W z 1 1 =
         (‖F.partialCorrelation 0 (frameCorrelation W 1) 1 z‖ ^ 2 : ℝ) := by
-    have h_int : Integrable (fun σ ↦ frameCorrelation W 1 (σ * 1) (σ * z))
+    filter_upwards [hW] with z hz
+    have h_int : Integrable (fun σ ↦ frameCorrelation W 1 (σ * 1) (σ * (1 * z)))
         (F.quotientMeasureFrom 0) := by
-      simpa only [mul_one] using hW z
-    have h_eq := F.partialCorrelation_eq_integral_floorMeasure h_int
-    simp only [Nat.zero_add, mul_one] at h_eq
-    simp [formIntegrand, partialCorrelationProduct, ← h_eq, integral_conj, integral_const_mul,
-      integral_mul_const, Complex.mul_conj']
+      simpa only [mul_one, one_mul] using hz
+    have h_eq := F.partialCorrelationProduct_eq_formIntegrand_one 0 p q z 1 h_int
+      (by simpa only [splitWeylElement_zero, inv_one, one_mul] using h_int)
+    simp only [splitWeylElement_zero, inv_one, one_mul] at h_eq
+    rw [← h_eq, partialCorrelationProduct_def]
+    simp only [inv_one, one_mul, Complex.mul_conj', ← Complex.ofReal_pow]
   have h_emb : MeasurableEmbedding
       (fun z : unitaryGroupOf (splitGram ϱ T) ↦ (z, (1 : unitaryGroupOf (splitGram ϱ T)))) :=
     measurableEmbedding_prod_mk_right (1 : unitaryGroupOf (splitGram ϱ T))
   rw [floorForm, headDensity_zero, ENNReal.toReal_one, Complex.ofReal_one, one_mul,
-    F.partialGroupMeasure_zero, Measure.prod_dirac, h_emb.integral_map]
-  simp only [h_point, integral_complex_ofReal]
+    F.partialGroupMeasure_zero, Measure.prod_dirac, h_emb.integral_map,
+    integral_congr_ae h_ae, integral_complex_ofReal]
 
 /-- Specialization of `TauCeti.PlaceData.floorForm_zero_eq_integral` to a cut Bessel function `W`
 on a place datum `F` with a gauge `Γ`. -/
@@ -496,7 +493,7 @@ theorem Gauge.floorForm_zero_eq_integral (Γ : F.Gauge)
     (p q : ℕ → Aˣ) :
     F.floorForm 0 p q W 1 =
       (∫ z, ‖F.partialCorrelation 0 (frameCorrelation W 1) 1 z‖ ^ 2 ∂F.groupMeasure : ℝ) :=
-  F.floorForm_zero_eq_integral p q fun z ↦ by
+  F.floorForm_zero_eq_integral p q <| ae_of_all _ fun z ↦ by
     simpa only [mul_one] using
       (Γ.isPairingKernel_frameCorrelation_one hW 0).integrable_quotientMeasureFrom 0 1 z
 
