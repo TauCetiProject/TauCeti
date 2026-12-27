@@ -658,8 +658,8 @@ theorem norm_ofReal_add_one_cpow_neg_sub_le {w : ℂ} (hw : -1 ≤ w.re) {y : �
     (le_rfl : y ∈ Set.Ici y) (show y + 1 ∈ Set.Ici y by simp)
   simpa [Complex.ofReal_add, Complex.ofReal_one] using hmvt
 
-/-- For a step of length one to the right of `x ≥ 1` and `z.re ≤ 1`, bounding both
-values of the complex power separately costs at most three times `x ^ z.re`. -/
+/-- For `1 ≤ x` and `z.re ≤ 1`, the norm of `(x + 1) ^ z - x ^ z` is at most
+`3 * x ^ z.re`. The constant is independent of the imaginary part of `z`. -/
 theorem norm_ofReal_add_one_cpow_sub_le_three_mul {x : ℝ} (hx : 1 ≤ x) {z : ℂ}
     (hz : z.re ≤ 1) :
     ‖((x : ℂ) + 1) ^ z - (x : ℂ) ^ z‖ ≤ 3 * x ^ z.re := by
