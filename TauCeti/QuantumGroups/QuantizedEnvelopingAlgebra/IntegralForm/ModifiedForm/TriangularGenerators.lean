@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Relations
 
-import TauCeti.Algebra.Module.GradedModule.LeftFamily
+import TauCeti.Algebra.Module.GradedModule.WeightIdempotent
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.HalfGrading
 
 /-!
