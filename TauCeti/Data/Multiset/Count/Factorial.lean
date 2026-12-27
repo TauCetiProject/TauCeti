@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Data.Finsupp.Multiset
+import TauCeti.Data.Finsupp.Factorial
 
 /-!
 # Factorials of the multiplicities of a multiset
@@ -36,15 +38,9 @@ theorem prod_factorial_count_eq_count_mul_erase {α : Type*} [DecidableEq α] (s
     {i : α} (hi : i ∈ s) :
     ∏ j ∈ s.toFinset, (s.count j)! =
       s.count i * ∏ j ∈ (s.erase i).toFinset, ((s.erase i).count j)! := by
-  have hsub : (s.erase i).toFinset ⊆ s.toFinset := toFinset_subset.2 (erase_subset i s)
-  -- An element of `s` that is no longer in `s.erase i` contributes `0! = 1`.
-  rw [Finset.prod_subset hsub (f := fun j ↦ ((s.erase i).count j)!) fun j _ hj ↦ by
-      rw [count_eq_zero_of_notMem (mt mem_toFinset.2 hj), factorial_zero],
-    ← Finset.mul_prod_erase _ _ (mem_toFinset.2 hi),
-    ← Finset.mul_prod_erase _ (fun j ↦ ((s.erase i).count j)!) (mem_toFinset.2 hi),
-    count_erase_self, ← mul_assoc, mul_factorial_pred (count_ne_zero.2 hi)]
-  refine congrArg _ (Finset.prod_congr rfl fun j hj ↦ ?_)
-  rw [count_erase_of_ne (Finset.ne_of_mem_erase hj)]
+  have h := Finsupp.prod_factorial_add_single (R := ℕ) (toFinsupp (s.erase i)) i
+  rw [← toFinsupp_singleton, ← toFinsupp_add, add_comm, singleton_add, cons_erase hi] at h
+  simpa [Finsupp.prod, count_erase_self, one_le_count_iff_mem.mpr hi] using h
 
 /-- For a multiset `s` of natural numbers, `∏ᵢ (count i s)!` divides `s.sum * (card s - 1)!`. -/
 theorem prod_factorial_count_dvd_sum_mul_factorial (s : Multiset ℕ) :

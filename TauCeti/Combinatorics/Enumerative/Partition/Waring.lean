@@ -117,11 +117,8 @@ private theorem waringCoeff_eq_sum_erase (μ : k.Partition) :
   have hcard (i : ℕ) (hi : i ∈ μ.parts) : (μ.parts.erase i).card - 1 = μ.parts.card - 2 := by
     rw [Multiset.card_erase_of_mem hi, Nat.pred_eq_sub_one]
     omega
-  have hne (i : ℕ) (hi : i ∈ μ.parts) : i ≠ k := by
-    have h := (partitionWithPartEquiv (μ.parts_pos hi) (μ.le_of_mem_parts hi) ⟨μ, hi⟩).card_parts_le
-    rw [partitionWithPartEquiv_apply_parts, Multiset.card_erase_of_mem hi,
-      Nat.pred_eq_sub_one] at h
-    omega
+  have hne (i : ℕ) (hi : i ∈ μ.parts) : i ≠ k :=
+    (lt_of_mem_parts (fun h ↦ by simp [h] at h1) hi).ne
   have hterm (i : ℕ) (hi : i ∈ μ.parts) :
       ((k - i) * ((μ.parts.erase i).card - 1)! /
           ∏ j ∈ (μ.parts.erase i).toFinset, ((μ.parts.erase i).count j)!) *

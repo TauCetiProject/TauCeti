@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # The exponential generating function of the probabilists' Hermite polynomials
@@ -59,12 +60,6 @@ namespace TauCeti
 open Polynomial Complex
 open scoped Nat
 
-/-- Derivative of the entire function `z ↦ exp (x·z - z²/2)`: its value at `z` times `x - z`. -/
-private theorem hasDerivAt_cexp_quadratic (x z : ℂ) :
-    HasDerivAt (fun w : ℂ => cexp (x * w - w ^ 2 / 2)) (cexp (x * z - z ^ 2 / 2) * (x - z)) z :=
-  (((hasDerivAt_id' z).const_mul x).sub ((hasDerivAt_pow 2 z).div_const 2)).cexp.congr_deriv
-    (by norm_num)
-
 /-- Closed form for the iterated derivatives of `z ↦ exp (x·z - z²/2)`: the `n`-th derivative at
 `z` is `Hₙ(x - z)` times the function value. -/
 private theorem iteratedDeriv_cexp_quadratic (x : ℂ) (n : ℕ) (z : ℂ) :
@@ -75,7 +70,7 @@ private theorem iteratedDeriv_cexp_quadratic (x : ℂ) (n : ℕ) (z : ℂ) :
   | succ n ih =>
     have hP := ((hermite n).hasDerivAt_aeval (x - z)).comp z ((hasDerivAt_id' z).const_sub x)
     rw [iteratedDeriv_succ, funext ih]
-    refine (hP.mul (hasDerivAt_cexp_quadratic x z)).deriv.trans ?_
+    refine (hP.mul (hasDerivAt_cexp_mul_sub_sq_div_two x z)).deriv.trans ?_
     simp only [Function.comp_apply, hermite_succ, map_sub, map_mul, aeval_X]
     ring
 

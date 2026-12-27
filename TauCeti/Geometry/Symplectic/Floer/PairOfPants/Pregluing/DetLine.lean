@@ -890,7 +890,8 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjec
         ExteriorAlgebra ℝ (ω.floerConformalSobolevOperator U
           ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).ker) =
       ExteriorAlgebra.ιMulti ℝ _ c := by
-  have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
+  have hker :=
+    ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q 2 hHv hJq hv hvB
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q hHv
     hJq hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff U
