@@ -69,7 +69,8 @@ namespace Subalgebra
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 
 /-- A **nonsplit Cartan subalgebra** of `End_k V`: a subalgebra which is a field of dimension two
-over `k`. -/
+over `k`. This is Serre's notion when `finrank k V = 2`, the case of interest; the definition
+itself imposes no condition on `V`. -/
 structure IsNonsplitCartan (C : Subalgebra k (Module.End k V)) : Prop where
   /-- The subalgebra is a field. -/
   isField : IsField C
@@ -198,22 +199,13 @@ theorem isNonsplitCartan_adjoin_singleton_of_orderOf_eq [Finite k] (hV : finrank
     obtain ⟨i, -, hi⟩ := hc'
     exact ⟨i, hi.symm⟩
   refine isNonsplitCartan_iff_natCard.mpr ⟨⟨⟨0, 1, fun h ↦ zero_ne_one (congrArg Subtype.val h)⟩,
-    fun a b ↦ ?_, fun {a} ha ↦ ?_⟩, hcard⟩
-  · -- the nonzero elements are powers of `u`, so they commute
-    obtain rfl | ha := eq_or_ne a 0
-    · simp
-    obtain rfl | hb := eq_or_ne b 0
-    · simp
-    obtain ⟨i, hi⟩ := hpow a ha
-    obtain ⟨j, hj⟩ := hpow b hb
-    refine Subtype.ext ?_
-    simp only [MulMemClass.coe_mul, hi, hj, ← Units.val_mul, ← pow_add, add_comm]
-  · -- the inverse of `uⁱ` is a power of `u⁻¹`, which lies in `k[u]`
-    obtain ⟨i, hi⟩ := hpow a ha
-    refine ⟨⟨((u ^ i)⁻¹ : (Module.End k V)ˣ), ?_⟩, Subtype.ext ?_⟩
-    · rw [← inv_pow, Units.val_pow_eq_pow_val]
-      exact pow_mem (Units.inv_mem_adjoin u (IsIntegral.of_finite k _)) _
-    · simpa [hi] using (u ^ i).mul_inv
+    fun a b ↦ mul_comm' a b, fun {a} ha ↦ ?_⟩, hcard⟩
+  -- the inverse of `uⁱ` is a power of `u⁻¹`, which lies in `k[u]`
+  obtain ⟨i, hi⟩ := hpow a ha
+  refine ⟨⟨((u ^ i)⁻¹ : (Module.End k V)ˣ), ?_⟩, Subtype.ext ?_⟩
+  · rw [← inv_pow, Units.val_pow_eq_pow_val]
+    exact pow_mem (Units.inv_mem_adjoin u (IsIntegral.of_finite k _)) _
+  · simpa [hi] using (u ^ i).mul_inv
 
 section Transport
 

@@ -66,7 +66,9 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 variable (ρ : Representation k G V) in
 /-- **The image of a representation lies in the normalizer of a nonsplit Cartan subgroup**: some
 nonsplit Cartan subalgebra `C` of `End_k V`, a subalgebra which is a field of dimension two over
-`k`, is normalized by every operator `ρ g`. The units of `C` form the nonsplit Cartan subgroup. -/
+`k`, is normalized by every operator `ρ g`. The units of `C` form the nonsplit Cartan subgroup.
+This is the standard condition when `finrank k V = 2`, as assumed by the characterizations below;
+the definition itself imposes no condition on `V`. -/
 def ImageInNonsplitCartanNormalizer : Prop :=
   ∃ C : Subalgebra k (Module.End k V), C.IsNonsplitCartan ∧
     ∀ g : G, ∀ c ∈ C, ρ g * c * ρ g⁻¹ ∈ C
