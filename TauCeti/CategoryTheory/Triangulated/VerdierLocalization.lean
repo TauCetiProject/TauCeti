@@ -129,9 +129,9 @@ theorem trW_isInvertedBy_iff {E : Type*} [Category* E] [HasZeroObject E] [Preadd
 /-- The morphisms whose cone lies in `P` are all isomorphisms if and only if the objects of `P` are
 zero objects. -/
 theorem trW_le_isomorphisms_iff : P.trW ≤ MorphismProperty.isomorphisms C ↔ P ≤ IsZero :=
-  ⟨fun h X hX ↦ (Triangle.isZero₃_iff_isIso₁ _ (contractible_distinguished₁ X)).2
-      (h _ (trW.mk P (contractible_distinguished₁ X) hX)),
-    fun h _ _ _ ⟨_, _, _, hT, hZ⟩ ↦ (Triangle.isZero₃_iff_isIso₁ _ hT).1 (h _ hZ)⟩
+  -- This is the statement for the identity functor, which acts by definition as the identity on
+  -- objects and morphisms.
+  P.trW_isInvertedBy_iff (𝟭 C)
 
 namespace TrWLocalization
 
