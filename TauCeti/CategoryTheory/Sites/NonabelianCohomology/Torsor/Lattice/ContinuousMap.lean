@@ -44,8 +44,8 @@ torsors on the left.
 
 ## Main results
 
-* `CategoryTheory.Sheaf.Torsor.existsUnique_mem_carrier_iff`: a lattice of the trivial torsor is
-  given by a unique continuous map to the coset space.
+* `CategoryTheory.Sheaf.Torsor.existsUnique_forall_mem_carrier_iff_comp_eq_invCoset`: a lattice of
+  the trivial torsor is given by a unique continuous map to the coset space.
 * `CategoryTheory.Sheaf.Torsor.isLatticeLimit_yonedaGrpSheafSubgroupSubtype`: the limit statement on
   sections, without restrictions on universes.
 
@@ -113,7 +113,7 @@ lemma mem_carrier_iff_invCoset_eq {H : Subgroup G} {V W : C}
 trivial torsor over `V`, there is a unique continuous map `φ : F V → G ⧸ H` such that the sections
 of `L` over `f : W ⟶ V` are the continuous maps `g : F W → G` with `(g x)⁻¹ H = φ (F f x)` for all
 points `x`. -/
-theorem existsUnique_mem_carrier_iff (H : Subgroup G) {V : C}
+theorem existsUnique_forall_mem_carrier_iff_comp_eq_invCoset (H : Subgroup G) {V : C}
     (L : Lattice (yonedaGrpSheafSubgroupSubtype hF H) (trivial (yonedaGrpSheaf F G (hF G))) V) :
     ∃! φ : C(F.obj V, G ⧸ H), ∀ ⦃W : C⦄ (f : W ⟶ V) (g : C(F.obj W, G)),
       g ∈ L.carrier f ↔ φ.comp (F.map f).hom = invCoset H g := by
@@ -144,7 +144,7 @@ theorem existsUnique_mem_carrier_iff (H : Subgroup G) {V : C}
 variable {hF} in
 /-- If a lattice of the trivial torsor for a subgroup `H` is contained in one for a subgroup `H'`,
 over an object whose underlying space is nonempty, then `H` is contained in `H'`. -/
-lemma le_of_forall_carrier_subset {H H' : Subgroup G} {V : C} [Nonempty (F.obj V)]
+lemma subgroup_le_of_forall_carrier_subset {H H' : Subgroup G} {V : C} [Nonempty (F.obj V)]
     (L : Lattice (yonedaGrpSheafSubgroupSubtype hF H) (trivial (yonedaGrpSheaf F G (hF G))) V)
     (L' : Lattice (yonedaGrpSheafSubgroupSubtype hF H') (trivial (yonedaGrpSheaf F G (hF G))) V)
     (hL : ∀ ⦃W : C⦄ (f : W ⟶ V), L.carrier f ⊆ L'.carrier f) : H ≤ H' := by
@@ -199,18 +199,19 @@ sections. Let `H` be a codirected family of open subgroups of a T0 topological g
 one of them compact, such that every neighbourhood of `1` contains one. Then for every torsor under
 `X ↦ C(F X, G)`, each family of `H j`-lattices `L j` with `L j` contained in `L j'` for `j ≤ j'` has
 a unique common section. The family `H` need not be assumed monotone, because over a nonempty space
-this follows from the existence of the lattices `L j` (`le_of_forall_carrier_subset`). -/
+this follows from the existence of the lattices `L j` (`subgroup_le_of_forall_carrier_subset`). -/
 theorem isLatticeLimit_yonedaGrpSheafSubgroupSubtype [T0Space G]
     (hopen : ∀ j, IsOpen (H j : Set G)) {j₀ : ι} (hcomp : IsCompact (H j₀ : Set G))
     (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ j, (H j : Set G) ⊆ s) (P : Torsor (yonedaGrpSheaf F G (hF G))) :
     IsLatticeLimit (fun j ↦ yonedaGrpSheafSubgroupSubtype hF (H j)) (· ≤ ·) P := by
   refine .of_trivial (isLatticeLimit_iff.2 fun V L hL ↦ ?_) P
-  choose φ hφ _ using fun j ↦ existsUnique_mem_carrier_iff hF (H j) (L j)
+  choose φ hφ _ using fun j ↦ existsUnique_forall_mem_carrier_iff_comp_eq_invCoset hF (H j) (L j)
   rcases isEmpty_or_nonempty (F.obj V) with hV | hV
   · -- There is only one continuous map from the empty space.
     exact ⟨(1 : C(F.obj V, G)), fun j ↦ (hφ j (𝟙 V) 1).2 (ContinuousMap.ext fun x ↦ hV.elim x),
       fun _ _ ↦ ContinuousMap.ext fun x ↦ hV.elim x⟩
-  have hmono : Monotone H := fun j j' hj ↦ le_of_forall_carrier_subset (L j) (L j') (hL j j' hj)
+  have hmono : Monotone H := fun j j' hj ↦
+    subgroup_le_of_forall_carrier_subset (L j) (L j') (hL j j' hj)
   obtain ⟨g, hg, hg'⟩ := TauCeti.existsUnique_continuousMap_forall_quotientGroupMk_eq
     hmono hopen hcomp hbasis φ fun j j' hj ↦
       quotientMapOfLE_apply_eq_of_forall_carrier_subset (L j) (L j') (hL j j' hj) (hmono hj) (hφ j)
@@ -326,8 +327,9 @@ lemma latticeSheafTrivialIsoYonedaSheaf_inv_hom_app_invCoset (hH : IsOpen (H₀ 
     (latticeDescIso_inv_hom_app_apply.{max w w'} (trivialToYonedaSheaf hF H₀) _ g)
 
 /-- The continuous map `F V → G ⧸ H₀` which `latticeSheafTrivialIsoYonedaSheaf` assigns to a lattice
-`L` over `V` is the one of `existsUnique_mem_carrier_iff`: the sections of `L` over `f : W ⟶ V` are
-the continuous maps `g` whose image `x ↦ (g x)⁻¹ H₀` is its composite with `F f`. -/
+`L` over `V` is the one of `existsUnique_forall_mem_carrier_iff_comp_eq_invCoset`: the sections of
+`L` over `f : W ⟶ V` are the continuous maps `g` whose image `x ↦ (g x)⁻¹ H₀` is its composite with
+`F f`. -/
 lemma mem_carrier_iff_latticeSheafTrivialIsoYonedaSheaf_comp_eq (hH : IsOpen (H₀ : Set G)) {V W : C}
     (L : Lattice (yonedaGrpSheafSubgroupSubtype hF H₀) (trivial (yonedaGrpSheaf F G (hF G))) V)
     (f : W ⟶ V) (g : C(F.obj W, G)) :
