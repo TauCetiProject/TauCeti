@@ -172,50 +172,37 @@ section NatTrans
 
 variable {A : Type u} [Ring A] {F : ModuleCat.{v} A ⥤ ModuleCat.{v} A}
 
-/-- Let `F` be an exact functor and `ε : F ⟶ 𝟭`. For a short exact sequence
-`0 → M₁ → M₂ → M₃ → 0` such that `ε` is surjective on `M₁`, the kernel of `ε` on `M₂` maps onto the
-kernel of `ε` on `M₃`. -/
-private theorem map_ker_app_eq [PreservesFiniteLimits F] [PreservesFiniteColimits F]
-    {ε : F ⟶ 𝟭 _} {S : ShortComplex (ModuleCat.{v} A)} (hS : S.ShortExact)
-    (hε : Function.Surjective (ε.app S.X₁)) :
-    (LinearMap.ker (ε.app S.X₂).hom).map (F.map S.g).hom = LinearMap.ker (ε.app S.X₃).hom := by
-  have h {M N : ModuleCat.{v} A} (f : M ⟶ N) (v : F.obj M) :
-      ε.app N (F.map f v) = f (ε.app M v) := ConcreteCategory.congr_hom (ε.naturality f) v
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun v hv ↦ ?_) fun v hv ↦ ?_
-  · simp_all
-  -- Correct a lift of `v` by an element of `F.obj S.X₁`.
-  obtain ⟨(w : F.obj S.X₂), rfl⟩ := (hS.map_of_exact F).moduleCat_surjective_g v
-  obtain ⟨x, hx⟩ := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).1 hS.exact
-    (ε.app S.X₂ w) |>.1 ((h _ _).symm.trans hv)
-  obtain ⟨y, rfl⟩ := hε x
-  refine ⟨w - F.map S.f y, ?_, ?_⟩
-  · simp [h, hx]
-  · simpa using (S.map F).moduleCat_zero_apply y
+/-- The naturality square of `ε : F ⟶ 𝟭` at `f`, as an equation of linear maps. -/
+private theorem comp_hom_app_eq (ε : F ⟶ 𝟭 _) {M N : ModuleCat.{v} A} (f : M ⟶ N) :
+    f.hom ∘ₗ (ε.app M).hom = (ε.app N).hom ∘ₗ (F.map f).hom := by
+  simpa only [ModuleCat.hom_comp, Functor.id_map] using
+    congrArg ModuleCat.Hom.hom (ε.naturality f).symm
 
 variable (R : Type t) [CommRing R] [Algebra R A] [Small.{v} A]
 
 /-- Let `F` be an exact functor, `ε : F ⟶ 𝟭`, and `N(M)` the kernel of `F(M) → M`. For a short exact
-sequence `0 → M₁ → M₂ → M₃ → 0` such that `ε` is surjective on `M₁`, if `Tor_{n+1}^A(K, N(M₂))` and
+sequence `0 → M₁ → M₂ → M₃ → 0` such that `N(M₂)` maps onto `N(M₃)`, if `Tor_{n+1}^A(K, N(M₂))` and
 `Tor_n^A(K, N(M₁))` vanish, then so does `Tor_{n+1}^A(K, N(M₃))`. -/
 private theorem isZero_balancedTor_succ_ker_app [PreservesFiniteLimits F]
     [PreservesFiniteColimits F] {ε : F ⟶ 𝟭 _} {S : ShortComplex (ModuleCat.{v} A)}
-    (hS : S.ShortExact) (hε : Function.Surjective (ε.app S.X₁)) {K : ModuleCat.{v} Aᵐᵒᵖ} {n : ℕ}
+    (hS : S.ShortExact)
+    (hker : (LinearMap.ker (ε.app S.X₂).hom).map (F.map S.g).hom = LinearMap.ker (ε.app S.X₃).hom)
+    {K : ModuleCat.{v} Aᵐᵒᵖ} {n : ℕ}
     (h₂ : IsZero (((BalancedTor R A (n + 1)).obj K).obj (.of A (LinearMap.ker (ε.app S.X₂).hom))))
     (h₁ : IsZero (((BalancedTor R A n).obj K).obj (.of A (LinearMap.ker (ε.app S.X₁).hom)))) :
     IsZero (((BalancedTor R A (n + 1)).obj K).obj (.of A (LinearMap.ker (ε.app S.X₃).hom))) := by
   have hF := hS.map_of_exact F
-  have h {M N : ModuleCat.{v} A} (f : M ⟶ N) :
-      f.hom ∘ₗ (ε.app M).hom = (ε.app N).hom ∘ₗ (F.map f).hom :=
-    congrArg ModuleCat.Hom.hom (ε.naturality f).symm
   have hex := ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    hF.exact).restrict_ker hS.moduleCat_injective_f (h S.f) (h S.g)
-  refine (ModuleCat.shortComplex_shortExact
+    hF.exact).restrict_ker hS.moduleCat_injective_f (comp_hom_app_eq ε S.f) (comp_hom_app_eq ε S.g)
+  have hsurj : Function.Surjective ((F.map S.g).hom.restrict fun _ ↦
+      LinearMap.map_mem_ker_of_comp_eq _ (comp_hom_app_eq ε S.g)) := fun v ↦ by
+    obtain ⟨w, hw, hwv⟩ := hker.ge v.property
+    exact ⟨⟨w, hw⟩, Subtype.ext ((LinearMap.coe_restrict_apply _ _).trans hwv)⟩
+  exact (ModuleCat.shortComplex_shortExact
     (ModuleCat.shortComplexOfCompEqZero _ _ hex.linearMap_comp_eq_zero) hex
     (LinearMap.injective_restrict hF.moduleCat_injective_f
-      fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _ (h S.f))
-    fun v ↦ ?_).isZero_balancedTor_succ_X₃ h₂ h₁
-  obtain ⟨w, hw, hwv⟩ := (map_ker_app_eq hS hε).ge v.property
-  exact ⟨⟨w, hw⟩, Subtype.ext hwv⟩
+      fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _ (comp_hom_app_eq ε S.f))
+    hsurj).isZero_balancedTor_succ_X₃ h₂ h₁
 
 /-- **`Tor`-equivalences from natural transformations.** Let `F` be an exact endofunctor of the
 category of left `A`-modules with a natural transformation `ε : F ⟶ 𝟭`, and let `I` be a left ideal
@@ -239,6 +226,17 @@ theorem isIso_balancedTor_map_app [PreservesFiniteLimits F] [PreservesFiniteColi
       rw [ε.naturality]
       exact epi_comp _ _
     exact (ModuleCat.epi_iff_surjective _).1 (epi_of_epi (F.map (Projective.π M)) _)
+  -- The kernel of `ε` on `M` is a quotient of its kernel on a projective module over `M`.
+  have hker (M : ModuleCat.{v} A) :
+      (LinearMap.ker (ε.app (Projective.over M)).hom).map (F.map (Projective.π M)).hom =
+        LinearMap.ker (ε.app M).hom := by
+    have hS := Projective.kernelShortComplex_shortExact M
+    have hFS := hS.map_of_exact F
+    exact ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+      hS.exact).map_ker_eq_ker_of_surjective
+      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+        hFS.exact).linearMap_comp_eq_zero hFS.moduleCat_surjective_g
+      (comp_hom_app_eq ε _) (comp_hom_app_eq ε _) (hε _)
   -- By the long exact sequence, it suffices that `Tor` vanishes on the kernels of `ε`.
   suffices h : ∀ n (M : ModuleCat.{v} A),
       IsZero (((BalancedTor R A n).obj K).obj (.of A (LinearMap.ker (ε.app M).hom))) from
@@ -254,9 +252,7 @@ theorem isIso_balancedTor_map_app [PreservesFiniteLimits F] [PreservesFiniteColi
     refine BalancedTensorProduct.subsingleton_of_smul_top_eq_top R hK ?_
     refine Submodule.map_injective_of_injective (LinearMap.ker (ε.app M).hom).injective_subtype ?_
     rw [Submodule.map_smul'', Submodule.map_subtype_top]
-    -- The kernel of `ε` on `M` is a quotient of its kernel on a projective module over `M`.
-    exact LinearMap.smul_ker_eq_of_map_ker_eq (hε (Projective.over M)) (hI _)
-      (map_ker_app_eq (Projective.kernelShortComplex_shortExact M) (hε _))
+    exact LinearMap.smul_ker_eq_of_map_ker_eq (hε (Projective.over M)) (hI _) (hker M)
   | succ n ih =>
     intro M
     have := hF (Projective.over M)
@@ -264,7 +260,7 @@ theorem isIso_balancedTor_map_app [PreservesFiniteLimits F] [PreservesFiniteColi
         (ModuleCat.of A (LinearMap.ker (ε.app (Projective.over M)).hom)) :=
       (Module.balancedFlat_iff_of_exact (Submodule.injective_subtype _)
         (hε (Projective.over M)) (LinearMap.exact_subtype_ker_map _)).1 ‹_›
-    exact isZero_balancedTor_succ_ker_app R (Projective.kernelShortComplex_shortExact M) (hε _)
+    exact isZero_balancedTor_succ_ker_app R (Projective.kernelShortComplex_shortExact M) (hker M)
       (HasFlatDimensionLT.isZero_balancedTor R (n := 1) (Nat.le_add_left 1 n) K) (ih _)
 
 end NatTrans

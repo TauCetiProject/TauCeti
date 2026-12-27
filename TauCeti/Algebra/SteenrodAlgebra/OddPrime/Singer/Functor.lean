@@ -55,10 +55,7 @@ def functor : ModuleCat.{v} (OddPrimeSteenrodAlgebra p) ⥤
   map_comp f g := ModuleCat.hom_ext (map_comp g.hom f.hom)
 
 instance : (functor.{v} p).Additive where
-  map_add {_ _ f g} := by
-    have h : map (f.hom + g.hom) = map f.hom + map g.hom :=
-      LinearMap.ext fun _ ↦ SingerModule.ext fun _ ↦ by simp
-    exact ModuleCat.hom_ext h
+  map_add {_ _ f g} := ModuleCat.hom_ext (OddPrime.map_add f.hom g.hom)
 
 private theorem preservesFiniteLimits_and_preservesFiniteColimits_functor :
     PreservesFiniteLimits (functor.{v} p) ∧ PreservesFiniteColimits (functor.{v} p) :=
