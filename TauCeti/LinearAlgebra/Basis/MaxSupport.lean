@@ -13,9 +13,13 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 Let `b` be a basis of a module indexed by a linear order, and let `φ j` be linear maps with
 `φ j (b m) = 0` for `m < j`. If `x ≠ 0` and `b j` is the last basis vector occurring in `x`, with
-coefficient `c ≠ 0`, then `φ j x = c φ j (b j)`. This finds a multiple of `φ j (b j)` in every
-nonzero submodule that is stable under the `φ j`, and so shows that modules with a basis on which
-raising operators act triangularly are simple.
+coefficient `c ≠ 0`, then `φ j x = c φ j (b j)`. So, if the `φ j` are endomorphisms, every
+nonzero submodule that is stable under them contains `c φ j (b j)` for some `j` and some scalar
+`c ≠ 0`.
+
+This is one step in proofs that a module over an algebra over a field is simple. Such a proof also
+needs that the `φ j` are given by elements of the algebra, that every `φ j (b j)` is a nonzero
+multiple of one vector, and that this vector generates the module.
 
 ## Main results
 

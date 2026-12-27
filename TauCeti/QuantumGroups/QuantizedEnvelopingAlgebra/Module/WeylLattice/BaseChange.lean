@@ -52,8 +52,8 @@ The following are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
   `1 ⊗ v_λ` is everything.
 * `one_tmul_weylLatticeHighestVector_ne_zero`: `1 ⊗ v_λ ≠ 0` for `λ` dominant and `R` nontrivial,
   when `A → K` is injective.
-* `baseChangeWeylLatticeBasisOfSubsingleton_mem_weylLatticeGrading_piece`: the basis vector
-  `1 ⊗ Fᵢ^(j) v_λ` has weight `λ - j αᵢ`.
+* `baseChangeWeylLatticeBasisOfSubsingleton_mem_baseChange_weylLatticeGrading_piece`: the basis
+  vector `1 ⊗ Fᵢ^(j) v_λ` has weight `λ - j αᵢ`.
 * `finrank_baseChange_weylLattice_of_subsingleton`: in rank one, with `⟨λ, hᵢ⟩ = n ≥ 0`,
   `R ⊗_A V_A(λ)` has rank `n + 1` for `R` nontrivial, when `A → K` is injective.
 
@@ -236,8 +236,8 @@ theorem baseChangeWeylLatticeBasisOfSubsingleton_zero [Subsingleton ι] (i : ι)
     one_smul, coe_weylLatticeHighestVector]
 
 /-- The basis vector `1 ⊗ Fᵢ^(j) v_λ` lies in the image of `R ⊗ V_A(λ)_(λ - j αᵢ)`. -/
-theorem baseChangeWeylLatticeBasisOfSubsingleton_mem_weylLatticeGrading_piece [Subsingleton ι]
-    [DecidableEq X] (hv : IsGenericQuantumParameter v) (i : ι) {n : ℕ}
+theorem baseChangeWeylLatticeBasisOfSubsingleton_mem_baseChange_weylLatticeGrading_piece
+    [Subsingleton ι] [DecidableEq X] (hv : IsGenericQuantumParameter v) (i : ι) {n : ℕ}
     (hn : D.coweight lam i = n) (j : Fin (n + 1)) :
     baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j ∈
       ((weylLatticeGrading D lam hv).piece (lam - (j : ℕ) • D.root i)).baseChange R := by
