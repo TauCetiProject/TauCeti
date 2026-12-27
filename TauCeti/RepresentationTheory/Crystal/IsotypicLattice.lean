@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+public import TauCeti.RepresentationTheory.Crystal.Basis.Lattice
 import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.LinearAlgebra.Matrix.Module.Submodule
 import TauCeti.LinearAlgebra.Matrix.Residue.Basic
@@ -280,7 +281,7 @@ structure IsRaisingBasis (O : Type*) [CommRing O] [IsLocalRing O] [Algebra O K]
   iSup_wordKer_eq_top : ⨆ d, End.wordKer E d = ⊤
   /-- Every member of the basis lies in the `O`-span of the words in the lowering operators applied
   to `u`. -/
-  mem_span (j : ι) : β j ∈ Submodule.span O (Set.range fun w : List κ => (w.map F).prod (β u))
+  mem_span (j : ι) : β j ∈ crystalLattice O F (β u)
   /-- Every other member `b` is detected modulo `𝔪` by a coefficient of a raising operator: among
   the members of the weight of `b`, the coefficient is `1` modulo `𝔪` at `b` and `0` modulo `𝔪` at
   the others. -/
@@ -314,23 +315,18 @@ omit [IsLocalRing O] in
 `u_λ`, and that `L` is stable under the `Fₖ`. If all coefficients of an element lie in the `T_λ`,
 then it lies in `L`. -/
 theorem mem_of_forall_isotypicCoord_mem_multiplicityLattice [DecidableEq Λ]
-    (hβ : ∀ l j, β l j ∈
-      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
+    (hβ : ∀ l j, β l j ∈ crystalLattice O (F l) (β l (u l)))
     (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) {x : ⨁ l, V l ⊗[K] H l}
     (hx : ∀ l j, isotypicCoord β l j x ∈ multiplicityLattice β u L l) : x ∈ L := by
   refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := L.toAddSubmonoid) fun l j => ?_
   -- It suffices to treat `Fₖ₁ ⋯ Fₖₙ u_λ ⊗ h` with `h ∈ T_λ`.
   generalize isotypicCoord β l j x = h, hx l j = hh
-  have hword (w : List κ) :
-      lof K Λ (fun l => V l ⊗[K] H l) l ((w.map (F l)).prod (β l (u l)) ⊗ₜ h) ∈ L := by
-    induction w with
-    | nil => simpa using hh
-    | cons k w ih => simpa [mul_apply_eq_comp] using hF k _ ih
   let φ : V l →ₗ[O] ⨁ l, V l ⊗[K] H l := ((lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ
     (TensorProduct.mk K (V l) (H l)).flip h)).restrictScalars O
-  have hle : Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))) ≤
-      L.comap φ := Submodule.span_le.mpr (by rintro _ ⟨w, rfl⟩; exact hword w)
-  exact hle (hβ l j)
+  have hstable (k : κ) (v : V l) (hv : v ∈ L.comap φ) : F l k v ∈ L.comap φ := by
+    simpa only [Submodule.mem_comap, φ, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+      LinearMap.flip_apply, TensorProduct.mk_apply, isotypicMap_lof_tmul] using hF k (φ v) hv
+  exact ((crystalLattice_le_iff hstable).mpr hh) (hβ l j)
 
 omit [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)] in
 /-- Let `x` have weight `μ`, and suppose that every member of `β_λ` of weight `μ` is detected modulo

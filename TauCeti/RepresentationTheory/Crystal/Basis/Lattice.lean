@@ -11,7 +11,6 @@ import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
-import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.LocalRing.Module
@@ -123,16 +122,9 @@ theorem _root_.LinearMap.map_crystalLattice {W : Type*} [AddCommGroup W] [Module
     (hg : ∀ k x, g (F k x) = F' k (g x)) :
     (crystalLattice O F v).map g = crystalLattice O F' (g v) := by
   have hw (w : List κ) : g ((w.map F).prod v) = (w.map F').prod (g v) := by
-    -- The transfer lemma can use the canonical ℕ-module structures on both modules.
-    let rV := Module.End.restrictScalarsRingHom ℕ K V
-    let rW := Module.End.restrictScalarsRingHom ℕ K W
-    have h := (g.restrictScalars ℕ).list_prod_comp_eq_smul_comp_list_prod w
-      (rV ∘ F) (rW ∘ F') (fun _ => 1) (fun k _ => by
-        ext x
-        simpa [rV, rW] using (hg k x).symm)
-    simpa only [List.prod_map_one, one_smul, LinearMap.comp_apply,
-      ← List.map_map, ← map_list_prod, rV, rW, Module.End.restrictScalarsRingHom_apply,
-      LinearMap.restrictScalars_apply] using (LinearMap.congr_fun h v).symm
+    induction w with
+    | nil => simp
+    | cons k w ih => simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, hg, ih]
   rw [crystalLattice_def, crystalLattice_def, Submodule.map_span, ← Set.range_comp]
   exact congrArg (fun s => Submodule.span O (Set.range s)) (funext hw)
 
@@ -144,13 +136,20 @@ variable [AddCommGroup X] {P : X → Submodule K V} {α : κ → X} {lam : X}
   (hF : ∀ k μ, ∀ x ∈ P μ, F k x ∈ P (μ - α k)) (hv : v ∈ P lam)
 include hF hv
 
+private theorem loweringWord_mem (w : List κ) :
+    (w.map F).prod v ∈ P (lam - (w.map α).sum) := by
+  simpa only [← List.map_map, ← List.sum_neg, ← sub_eq_add_neg] using
+    w.prod_apply_mem_of_forall_apply_mem (α := Neg.neg ∘ α)
+      (fun k μ x hx => by simpa only [Function.comp_apply, ← sub_eq_add_neg] using hF k μ x hx)
+      hv
+
 /-- The lattice is the sum of its pieces `L ∩ P_μ`. -/
 theorem crystalLattice_le_iSup_inf :
     crystalLattice O F v ≤ ⨆ μ, crystalLattice O F v ⊓ (P μ).restrictScalars O := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨w, rfl⟩
   exact Submodule.mem_iSup_of_mem _ ⟨w.prod_apply_mem_crystalLattice,
-    w.prod_apply_mem_of_forall_apply_mem hF hv⟩
+    loweringWord_mem hF hv w⟩
 
 variable (hP : iSupIndep P)
 include hP
@@ -162,7 +161,7 @@ theorem crystalLattice_inf_eq_span (μ : X) :
         ((fun w : List κ => (w.map F).prod v) '' {w | lam - (w.map α).sum = μ}) := by
   rw [crystalLattice_def]
   exact ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).span_range_inf_eq_span_image
-    (fun w => w.prod_apply_mem_of_forall_apply_mem hF hv) μ
+    (fun w => loweringWord_mem hF hv w) μ
 
 variable (hα : LinearIndependent ℤ α)
 include hα
@@ -222,14 +221,14 @@ theorem crystalLattice_eq_top_of_map_le {F' : κ → End K V}
         (hα.sum_map_eq_sum_map_iff.mp (sub_right_injective hw')).length_eq
       obtain ⟨k, t, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
       obtain ⟨y, hy, heq⟩ := himg k _ (Submodule.mem_map_of_mem (f := F k)
-        (t.prod_apply_mem_of_forall_apply_mem hF hv))
+        (loweringWord_mem hF hv t))
       dsimp only
       rw [SetLike.mem_coe, List.map_cons, List.prod_cons, mul_apply_eq_comp, ← heq]
       exact apply_mem_crystalLattice k (ih t (by simpa using hlen) hy)
   refine top_le_iff.mp ?_
   rw [← hspan, crystalLattice_def, Submodule.span_le]
   rintro _ ⟨w, rfl⟩
-  exact hle _ w rfl (w.prod_apply_mem_of_forall_apply_mem hF hv)
+  exact hle _ w rfl (loweringWord_mem hF hv w)
 
 end Weight
 
@@ -361,12 +360,12 @@ theorem IsCrystalBasis.crystalClasses_eq_range_residueBasis {E : κ → End K V}
       simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp]
       obtain hw | ⟨b, hb, hw⟩ := ih
       · exact .inl (h.F_mem_smul k hw)
-      · have hsub := h.F_mem_smul k hw
-        rw [map_sub] at hsub
-        refine (h.F_mem_or_exists k b hb).imp (fun hz => ?_) ?_
-        · simpa using add_mem hsub hz
+      · refine (h.F_mem_or_exists k b hb).imp (fun hz => ?_) ?_
+        · simpa only [sub_zero] using
+            (h.F_sub_mem_iff_of_sub_mem k (y := 0) (y' := 0) hw (by simp)).mpr
+              (by simpa only [sub_zero] using hz)
         · rintro ⟨c, hc, hbc⟩
-          exact ⟨c, hc, by simpa using add_mem hsub hbc⟩
+          exact ⟨c, hc, (h.F_sub_mem_iff_of_sub_mem k hw (by simp)).mpr hbc⟩
   refine (eq_of_linearIndepOn_id_of_span_subtype
     h.residueBasis.linearIndependent.linearIndepOn_id ?_ ?_).symm
   · intro b hb

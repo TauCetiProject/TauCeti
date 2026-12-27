@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 import TauCeti.Algebra.Module.Submodule.ISupRange
@@ -542,12 +543,12 @@ local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 `Fᵢ₁ ⋯ Fᵢₙ M_λ ⊆ M_(λ - (αᵢ₁ + ⋯ + αᵢₙ))`. -/
 theorem list_prod_f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (w : List ι) : (w.map (f D q)).prod • m ∈ weightSpace D q M (lam - (w.map D.root).sum) := by
-  induction w with
-  | nil => simpa using hm
-  | cons i w ih =>
-    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
-    rw [add_comm, ← sub_sub]
-    exact f_smul_mem_weightSpace ih i
+  simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply,
+    ← List.sum_neg, ← sub_eq_add_neg] using
+    w.prod_apply_mem_of_forall_apply_mem (F := Algebra.lsmul K K M ∘ f D q)
+      (α := Neg.neg ∘ D.root)
+      (fun i _ _ hx => by simpa only [Function.comp_apply, Algebra.lsmul_apply, ← sub_eq_add_neg]
+        using f_smul_mem_weightSpace hx i) hm
 
 /-- The word `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` in the divided powers lowers the weight by
 `n₁ α_(i₁) + ⋯ + nₖ α_(iₖ)`. -/
@@ -555,23 +556,24 @@ theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M}
     (hm : m ∈ weightSpace D q M mu) (d : ι → K) (l : List (ι × ℕ)) :
     (l.map fun p => quantumDividedPower (d p.1) (f D q p.1) p.2).prod • m ∈
       weightSpace D q M (mu - (l.map fun p => p.2 • D.root p.1).sum) := by
-  induction l with
-  | nil => simpa using hm
-  | cons p l ih =>
-    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
-    rw [add_comm, ← sub_sub]
-    exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
+  let divided (p : ι × ℕ) := quantumDividedPower (d p.1) (f D q p.1) p.2
+  let degree (p : ι × ℕ) := p.2 • D.root p.1
+  simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply,
+    ← List.sum_neg, ← sub_eq_add_neg, divided, degree] using
+    l.prod_apply_mem_of_forall_apply_mem (F := Algebra.lsmul K K M ∘ divided)
+      (α := Neg.neg ∘ degree)
+      (fun p _ _ hx => by
+        simpa only [Function.comp_apply, Algebra.lsmul_apply, ← sub_eq_add_neg, divided, degree]
+          using quantumDividedPower_f_smul_mem_weightSpace hx p.1 p.2 (d p.1)) hm
 
 /-- An `E`-word raises weights by the sum of the corresponding simple roots:
 `Eᵢ₁ ⋯ Eᵢₙ M_λ ⊆ M_(λ + (αᵢ₁ + ⋯ + αᵢₙ))`. -/
 theorem list_prod_e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (w : List ι) : (w.map (e D q)).prod • m ∈ weightSpace D q M (lam + (w.map D.root).sum) := by
-  induction w with
-  | nil => simpa using hm
-  | cons i w ih =>
-    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
-    rw [add_comm (D.root i), ← add_assoc]
-    exact e_smul_mem_weightSpace ih i
+  simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply] using
+    w.prod_apply_mem_of_forall_apply_mem (F := Algebra.lsmul K K M ∘ e D q)
+      (P := weightSpace D q M) (α := D.root)
+      (fun i _ _ hx => e_smul_mem_weightSpace hx i) hm
 
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/

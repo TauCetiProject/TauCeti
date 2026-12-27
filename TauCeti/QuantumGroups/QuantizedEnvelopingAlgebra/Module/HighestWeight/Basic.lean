@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Data.Finsupp.Interval
 import TauCeti.Algebra.Module.Submodule.Map
-import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -36,8 +35,6 @@ and to the modules `V(λ)`.
   highest-weight vector is its `U⁻`-span.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_eq_top`: a highest-weight module is
   spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
-* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_eq_span_list_prod_f_smul`: each weight space
-  is spanned by the words of that weight.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_list_prod_f_smul_eq_zero`: on `v`, an
   `E`-word kills an `F`-word whose degree in `Q⁺` is not at least its own.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
@@ -156,16 +153,6 @@ theorem span_list_prod_f_smul_eq_top (hv : v ∈ weightSpace D q M lam)
     _).mpr ?_ ⟨_, negativeHalf_mem_span_list_prod_f _ _ x, rfl⟩
   rintro _ ⟨w, rfl⟩
   exact Submodule.subset_span ⟨w, rfl⟩
-
-/-- Each weight space of a cyclic highest-weight module is spanned by the `F`-words of that
-weight. -/
-theorem weightSpace_eq_span_list_prod_f_smul (hv : v ∈ weightSpace D q M lam)
-    (hq : IsGenericQuantumParameter q) (he : ∀ i, e D q i • v = 0)
-    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) (μ : X) :
-    weightSpace D q M μ = Submodule.span K
-      ((fun w : List ι => (w.map (f D q)).prod • v) '' {w | lam - (w.map D.root).sum = μ}) := by
-  simpa only [span_list_prod_f_smul_eq_top hv he hspan, top_inf_eq] using
-    (iSupIndep_weightSpace hq).span_range_inf_eq_span_image (list_prod_f_smul_mem_weightSpace hv) μ
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/
 local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)
