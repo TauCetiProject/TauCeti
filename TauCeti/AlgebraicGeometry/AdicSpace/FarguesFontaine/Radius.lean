@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Window
-public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalExponent
+public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Exponent
+
+import TauCeti.RingTheory.DeltaRing.WittVector
 
 /-!
 # The real radius on `𝒴`
@@ -33,7 +35,8 @@ can differ, which is why only these implications hold.
   inequalities for the radius are detected by rational bounds.
 * `TauCeti.FarguesFontaine.continuous_radius` : the radius is continuous on `𝒴`.
 * `TauCeti.FarguesFontaine.radius_pow` : replacing `ϖ` by `ϖ ^ n` multiplies the radius by `n`.
-* `TauCeti.FarguesFontaine.radius_comap_frobenius` : Frobenius multiplies the radius by `p`.
+* `TauCeti.FarguesFontaine.radius_comap_frobenius` : Frobenius multiplies the radius by `p`,
+  and `TauCeti.FarguesFontaine.radius_comap_frobenius_iterate` : its `d`-th iterate by `p ^ d`.
 
 ## References
 
@@ -78,8 +81,7 @@ section
 
 variable [TopologicalSpace (WittVector p R)] {v : Spv (WittVector p R)} {q : ℚ≥0}
 
-private theorem natCast_vle_one (hv : v ∈ spaY p ϖ) :
-    v.toValuativeRel.vle (p : WittVector p R) 1 :=
+private theorem vle_one (hv : v ∈ spaY p ϖ) (x : WittVector p R) : v.toValuativeRel.vle x 1 :=
   ((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)
 
 variable (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (hv : v ∈ spaY p ϖ)
@@ -94,12 +96,12 @@ private theorem exists_pow_vlt :
 /-- A rational lower radius bound of a point of `𝒴` is at most its radius. -/
 theorem IsRadiusLowerBound.le_radius (h : IsRadiusLowerBound p ϖ q v) :
     (q : ℝ) ≤ radius p ϖ v :=
-  le_fracPowExponent (natCast_vle_one hv) (exists_pow_vlt hI hv).2
+  le_fracPowExponent (vle_one hv _) (exists_pow_vlt hI hv).2
     ((isRadiusLowerBound_iff_mem_fracPowLE q v).mp h)
 
 /-- The radius of a point of `𝒴` is positive. -/
 theorem radius_pos : 0 < radius p ϖ v :=
-  fracPowExponent_pos (natCast_vle_one hv) (exists_pow_vlt hI hv).1
+  fracPowExponent_pos (vle_one hv _) (exists_pow_vlt hI hv).1
     (exists_pow_vlt hI hv).2
 
 /-- A rational number strictly above the radius is an upper radius bound. -/
@@ -111,8 +113,7 @@ bound. -/
 theorem lt_radius_iff {a : ℝ} :
     a < radius p ϖ v ↔ ∃ q : ℚ≥0, a < q ∧ IsRadiusLowerBound p ϖ q v := by
   simp only [isRadiusLowerBound_iff_mem_fracPowLE]
-  exact lt_fracPowExponent_iff (natCast_vle_one hv)
-    (exists_pow_vlt hI hv).1 (exists_pow_vlt hI hv).2
+  exact lt_fracPowExponent_iff (vle_one hv _) (exists_pow_vlt hI hv).2
 
 /-- A real number lies above the radius exactly when some smaller rational is an upper radius
 bound. -/
@@ -128,7 +129,17 @@ variable [TopologicalSpace (WittVector p R)] in
 theorem continuous_radius (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) :
     Continuous fun v : spaY p ϖ ↦ radius p ϖ v.val :=
   (continuousOn_fracPowExponent _ _).comp_continuous continuous_subtypeVal fun v ↦
-    exists_pow_vlt hI v.prop
+    (exists_pow_vlt hI v.prop).2
+
+/-- The radius for `ϖ = 0` is `0`. -/
+@[simp]
+theorem radius_zero (v : Spv (WittVector p R)) : radius p 0 v = 0 := by
+  rw [radius, teichmuller_zero, fracPowExponent_zero_left]
+
+/-- The radius for `ϖ = 1` is `0`. -/
+@[simp]
+theorem radius_one (v : Spv (WittVector p R)) : radius p 1 v = 0 := by
+  rw [radius, map_one, fracPowExponent_one_left]
 
 /-- Replacing `ϖ` by `ϖ ^ n` multiplies the radius by `n`. -/
 @[simp]
@@ -136,11 +147,21 @@ theorem radius_pow (ϖ : R) (v : Spv (WittVector p R)) (n : ℕ) :
     radius p (ϖ ^ n) v = n * radius p ϖ v := by
   rw [radius, map_pow, fracPowExponent_pow_left, radius]
 
-/-- **Frobenius multiplies the radius by `p`.** -/
+/-- **Frobenius multiplies the radius by `p`**, over every commutative ring `R`. -/
 @[simp]
-theorem radius_comap_frobenius [CharP R p] (v : Spv (WittVector p R)) :
+theorem radius_comap_frobenius (v : Spv (WittVector p R)) :
     radius p ϖ (comap frobenius v) = p * radius p ϖ v := by
-  rw [radius, fracPowExponent_comap, map_natCast, frobenius_teichmuller,
-    fracPowExponent_pow_left, radius]
+  have h : frobenius (teichmuller p ϖ) = teichmuller p ϖ ^ p := by
+    rw [← frobenius_wittVector]
+    exact DeltaRing.frobenius_apply_of_delta_eq_zero (delta_teichmuller_wittVector ϖ)
+  rw [radius, fracPowExponent_comap, map_natCast, h, fracPowExponent_pow_left, radius]
+
+/-- **The `d`-th iterate of Frobenius multiplies the radius by `p ^ d`.** -/
+@[simp]
+theorem radius_comap_frobenius_iterate (v : Spv (WittVector p R)) (d : ℕ) :
+    radius p ϖ ((comap frobenius)^[d] v) = (p : ℝ) ^ d * radius p ϖ v := by
+  induction d with
+  | zero => simp
+  | succ d ih => rw [Function.iterate_succ_apply', radius_comap_frobenius, ih, pow_succ', mul_assoc]
 
 end TauCeti.FarguesFontaine

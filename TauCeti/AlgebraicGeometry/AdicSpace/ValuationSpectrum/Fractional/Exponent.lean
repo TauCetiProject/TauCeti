@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Basic.Real.Pointwise
@@ -38,7 +38,7 @@ reason several of the statements need no condition on `g`.
   `TauCeti.ValuationSpectrum.fracPowExponent_lt_iff`: strict inequalities for the exponent are
   detected by rational bounds.
 * `TauCeti.ValuationSpectrum.continuousOn_fracPowExponent`: the exponent is continuous where some
-  power of each of `f` and `g` is strictly below the other.
+  power of `g` is strictly below `f`.
 * `TauCeti.ValuationSpectrum.fracPowExponent_comap`: the exponent is compatible with pullback.
 * `TauCeti.ValuationSpectrum.fracPowExponent_pow_left`: the exponent of `f ^ n` is `n` times the
   exponent of `f`.
@@ -108,27 +108,36 @@ theorem fracPowExponent_eq_zero_of_one_vle (hg : v.toValuativeRel.vle 1 g) :
 
 /-! ### Rational bounds and the order -/
 
+/-- Where `v(g) ≤ 1`, a `q` that does not satisfy the bound `|f(v)| ≤ |g(v)| ^ q` lies above every
+`q'` that does. -/
+theorem mem_upperBounds_of_notMem_fracPowLE (hg : v.toValuativeRel.vle g 1)
+    (h : v ∉ fracPowLE f g q) : q ∈ upperBounds {q | v ∈ fracPowLE f g q} :=
+  fun _ hq' ↦ le_of_not_gt fun hlt ↦ h (mem_fracPowLE_of_le hg hlt.le hq')
+
+/-- The `q` with `|f(v)| ≤ |g(v)| ^ q` are bounded above, provided that `v(g) ≤ 1` and some power of
+`g` is strictly below `f` at `v`. -/
+theorem bddAbove_setOf_mem_fracPowLE (hg : v.toValuativeRel.vle g 1)
+    (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) : BddAbove {q | v ∈ fracPowLE f g q} := by
+  obtain ⟨b, hb⟩ := hgf
+  refine ⟨b, mem_upperBounds_of_notMem_fracPowLE hg ?_⟩
+  rw [fracPowLE_natCast, Set.mem_ofPred_eq, ← valuation_le_iff]
+  exact ((valuation_lt_iff v _ _).mpr hb).not_ge
+
 /-- If `|f(v)| ≤ |g(v)| ^ q`, then `q` is at most the exponent, provided that `v(g) ≤ 1` and some
 power of `g` is strictly below `f` at `v`. -/
 theorem le_fracPowExponent (hg : v.toValuativeRel.vle g 1)
     (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) (h : v ∈ fracPowLE f g q) :
-    (q : ℝ) ≤ fracPowExponent f g v := by
-  obtain ⟨b, hb⟩ := hgf
-  refine le_csSup ⟨((b : ℚ≥0) : ℝ), ?_⟩ ⟨q, h, rfl⟩
-  rintro _ ⟨q', hq', rfl⟩
-  refine NNRat.cast_le.mpr (le_of_not_gt fun hlt ↦ ?_)
-  have hle := mem_fracPowLE_of_le hg hlt.le hq'
-  rw [fracPowLE_natCast, Set.mem_ofPred_eq, ← valuation_le_iff] at hle
-  exact hle.not_gt ((valuation_lt_iff v _ _).mpr hb)
+    (q : ℝ) ≤ fracPowExponent f g v :=
+  NNRat.cast_mono.le_csSup_image h (bddAbove_setOf_mem_fracPowLE hg hgf)
 
 /-- If `q` is strictly below the exponent, then `|f(v)| ≤ |g(v)| ^ q`. -/
 theorem mem_fracPowLE_of_lt_fracPowExponent (h : (q : ℝ) < fracPowExponent f g v) :
     v ∈ fracPowLE f g q := by
   obtain hg | hg := v.toValuativeRel.vle_total g 1
   · by_contra hq
-    refine h.not_ge (Real.sSup_le ?_ (NNRat.cast_nonneg q))
-    rintro _ ⟨q', hq', rfl⟩
-    exact NNRat.cast_le.mpr (le_of_not_gt fun hlt ↦ hq (mem_fracPowLE_of_le hg hlt.le hq'))
+    exact h.not_ge (Real.sSup_le
+      (NNRat.cast_mono.mem_upperBounds_image (mem_upperBounds_of_notMem_fracPowLE hg hq))
+      (NNRat.cast_nonneg q))
   · rw [fracPowExponent_eq_zero_of_one_vle hg] at h
     exact absurd h (NNRat.cast_nonneg q).not_gt
 
@@ -166,15 +175,22 @@ theorem fracPowExponent_pos (hg : v.toValuativeRel.vle g 1)
   exact (NNRat.cast_pos.mpr (zpow_pos two_pos n)).trans_le (le_fracPowExponent hg hgf hn)
 
 /-- A real number lies below the exponent exactly when `|f(v)| ≤ |g(v)| ^ q` for some larger
-rational `q`. -/
-theorem lt_fracPowExponent_iff (hg : v.toValuativeRel.vle g 1)
-    (hfg : ∃ b : ℕ, v.toValuativeRel.vlt (f ^ b) g)
+rational `q`, provided that `v(f) ≤ 1` and some power of `g` is strictly below `f` at `v`. -/
+theorem lt_fracPowExponent_iff (hf : v.toValuativeRel.vle f 1)
     (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) {a : ℝ} :
     a < fracPowExponent f g v ↔ ∃ q : ℚ≥0, a < q ∧ v ∈ fracPowLE f g q := by
-  refine ⟨fun h ↦ ?_, fun ⟨q, haq, hq⟩ ↦ haq.trans_le (le_fracPowExponent hg hgf hq)⟩
-  obtain ⟨q, haq, hq⟩ := NNRat.exists_cast_btwn (le_max_right a 0)
-    (max_lt h (fracPowExponent_pos hg hfg hgf))
-  exact ⟨q, (le_max_left _ _).trans_lt haq, mem_fracPowLE_of_lt_fracPowExponent hq⟩
+  -- If `1 ≤ v(g)`, then `1 ≤ v(g ^ b) < v(f) ≤ 1`.
+  have hg : v.toValuativeRel.vle g 1 := by
+    refine (v.toValuativeRel.vle_total g 1).resolve_right fun hg ↦ ?_
+    obtain ⟨b, hb⟩ := hgf
+    rw [← valuation_le_iff, map_one] at hf hg
+    rw [← valuation_lt_iff, map_pow] at hb
+    exact (one_le_pow₀ hg).not_gt (hb.trans_le hf)
+  have h0 : v ∈ fracPowLE f g 0 := by rwa [fracPowLE_zero]
+  rw [fracPowExponent, lt_csSup_iff
+    (NNRat.cast_mono.map_bddAbove (bddAbove_setOf_mem_fracPowLE hg hgf)) (.image _ ⟨0, h0⟩),
+    Set.exists_mem_image]
+  exact exists_congr fun _ ↦ and_comm
 
 /-- A real number lies above the exponent exactly when `|f(v)| ≥ |g(v)| ^ q` for some smaller
 rational `q`. -/
@@ -194,34 +210,34 @@ theorem fracPowExponent_lt_iff (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) 
 
 /-! ### Continuity -/
 
-/-- **The exponent is continuous** on the set of points where some power of each of `f` and `g` is
-strictly below the other. -/
+/-- **The exponent is continuous** on the set of points where some power of `g` is strictly below
+`f`. -/
 theorem continuousOn_fracPowExponent (f g : A) :
-    ContinuousOn (fracPowExponent f g) {v | (∃ b : ℕ, v.toValuativeRel.vlt (f ^ b) g) ∧
-      ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f} := by
-  -- An element that lies strictly above another one is not in the support, nor are its powers.
-  have hsupp {v : Spv A} {x y : A} (h : v.toValuativeRel.vlt x y) (n : ℕ) :
-      ¬ v.toValuativeRel.vle (y ^ n) 0 := by
-    rw [← valuation_lt_iff] at h
+    ContinuousOn (fracPowExponent f g) {v | ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f} := by
+  rintro v ⟨b, hb⟩
+  -- The element `f` is not in the support of `v`, nor are its powers.
+  have hsupp (n : ℕ) : ¬ v.toValuativeRel.vle (f ^ n) 0 := by
+    rw [← valuation_lt_iff] at hb
     rw [← valuation_le_iff, map_zero, map_pow, not_le]
-    exact pow_pos (zero_le.trans_lt h) n
-  rintro v ⟨⟨b, hb⟩, ⟨b', hb'⟩⟩
+    exact pow_pos (zero_le.trans_lt hb) n
   refine tendsto_order.mpr ⟨fun a ha ↦ ?_, fun c hc ↦ ?_⟩
-  · obtain hg | hg := v.toValuativeRel.vle_total g 1
-    · obtain ⟨q, haq, hq⟩ := (lt_fracPowExponent_iff hg ⟨b, hb⟩ ⟨b', hb'⟩).mp ha
-      have hU := (isOpen_basicOpen (f ^ q.den) (g ^ q.num)).mem_nhds
-        ((mem_basicOpen_iff _ _ v).mpr ⟨mem_fracPowLE.mp hq, hsupp hb _⟩)
-      have hV := (isOpen_basicOpen g 1).mem_nhds
-        ((mem_basicOpen_iff _ _ v).mpr ⟨hg, v.toValuativeRel.not_vle_one_zero⟩)
-      filter_upwards [mem_nhdsWithin_of_mem_nhds hU, mem_nhdsWithin_of_mem_nhds hV,
-        self_mem_nhdsWithin] with w hw hw' hwS
-      exact haq.trans_le (le_fracPowExponent ((mem_basicOpen_iff _ _ w).mp hw').1 hwS.2
-        (mem_fracPowLE.mpr ((mem_basicOpen_iff _ _ w).mp hw).1))
-    · rw [fracPowExponent_eq_zero_of_one_vle hg] at ha
-      exact .of_forall fun w ↦ ha.trans_le (fracPowExponent_nonneg f g w)
-  · obtain ⟨q, hqc, hq⟩ := (fracPowExponent_lt_iff ⟨b', hb'⟩).mp hc
+  · obtain ha0 | ha0 := lt_or_ge a 0
+    · exact .of_forall fun w ↦ ha0.trans_le (fracPowExponent_nonneg f g w)
+    obtain ⟨q, haq, hqe⟩ := NNRat.exists_cast_btwn ha0 ha
+    have hg : ¬ v.toValuativeRel.vle 1 g := fun hg ↦
+      (ha0.trans_lt ha).ne' (fracPowExponent_eq_zero_of_one_vle hg)
+    have hq := mem_fracPowLE.mp (mem_fracPowLE_of_lt_fracPowExponent hqe)
+    have hU := (isOpen_basicOpen (f ^ q.den) (g ^ q.num)).mem_nhds
+      ((mem_basicOpen_iff _ _ v).mpr ⟨hq, fun h ↦ hsupp _ (v.toValuativeRel.vle_trans hq h)⟩)
+    have hV := (isOpen_basicOpen g 1).mem_nhds ((mem_basicOpen_iff _ _ v).mpr
+      ⟨(v.toValuativeRel.vle_total g 1).resolve_right hg, v.toValuativeRel.not_vle_one_zero⟩)
+    filter_upwards [mem_nhdsWithin_of_mem_nhds hU, mem_nhdsWithin_of_mem_nhds hV,
+      self_mem_nhdsWithin] with w hw hw' hwS
+    exact haq.trans_le (le_fracPowExponent ((mem_basicOpen_iff _ _ w).mp hw').1 hwS
+      (mem_fracPowLE.mpr ((mem_basicOpen_iff _ _ w).mp hw).1))
+  · obtain ⟨q, hqc, hq⟩ := (fracPowExponent_lt_iff ⟨b, hb⟩).mp hc
     have hU := (isOpen_basicOpen (g ^ q.num) (f ^ q.den)).mem_nhds
-      ((mem_basicOpen_iff _ _ v).mpr ⟨mem_fracPowGE.mp hq, hsupp hb' _⟩)
+      ((mem_basicOpen_iff _ _ v).mpr ⟨mem_fracPowGE.mp hq, hsupp _⟩)
     filter_upwards [mem_nhdsWithin_of_mem_nhds hU] with w hw
     exact (fracPowExponent_le (mem_fracPowGE.mpr ((mem_basicOpen_iff _ _ w).mp hw).1)).trans_lt hqc
 
@@ -233,6 +249,11 @@ to `g` is the exponent of `φ f` with respect to `φ g` at `v`. -/
 theorem fracPowExponent_comap (φ : A →+* B) (f g : A) (v : Spv B) :
     fracPowExponent f g (comap φ v) = fracPowExponent (φ f) (φ g) v := by
   simp only [fracPowExponent, ← comap_preimage_fracPowLE, Set.mem_preimage]
+
+/-- The exponent of `0` is `0`: every `q` satisfies the bound. -/
+@[simp]
+theorem fracPowExponent_zero_left (g : A) (v : Spv A) : fracPowExponent 0 g v = 0 :=
+  fracPowExponent_eq_zero_of_vle_zero (v.toValuativeRel.vle_refl 0)
 
 /-- The exponent of `1` is `0`. -/
 @[simp]
@@ -250,17 +271,15 @@ theorem fracPowExponent_pow_left (f g : A) (v : Spv A) (n : ℕ) :
   obtain rfl | hn := eq_or_ne n 0
   · simp
   have hn' : (n : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  have hS : (fun q : ℚ≥0 ↦ (q : ℝ)) '' {q | v ∈ fracPowLE (f ^ n) g q} =
-      (n : ℝ) • ((fun q : ℚ≥0 ↦ (q : ℝ)) '' {q | v ∈ fracPowLE f g q}) := by
-    ext x
-    simp only [Set.mem_smul_set, Set.mem_image, Set.mem_ofPred_eq, smul_eq_mul]
-    constructor
-    · rintro ⟨q, hq, rfl⟩
-      rw [← mul_div_cancel₀ q hn', fracPowLE_pow f g _ hn] at hq
-      exact ⟨_, ⟨q / n, hq, rfl⟩, by exact_mod_cast mul_div_cancel₀ q hn'⟩
-    · rintro ⟨_, ⟨q, hq, rfl⟩, rfl⟩
-      exact ⟨n * q, by rwa [fracPowLE_pow f g q hn], by push_cast; rfl⟩
-  rw [fracPowExponent, hS, Real.sSup_smul_of_nonneg (Nat.cast_nonneg n), smul_eq_mul,
-    fracPowExponent]
+  have hS : {q | v ∈ fracPowLE f g q} = ((n : ℚ≥0) * ·) ⁻¹' {q | v ∈ fracPowLE (f ^ n) g q} := by
+    ext q
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, fracPowLE_pow f g q hn]
+  have hT : {q | v ∈ fracPowLE (f ^ n) g q} = (n : ℚ≥0) • {q | v ∈ fracPowLE f g q} := by
+    rw [hS]
+    exact ((mul_left_surjective₀ hn').image_preimage _).symm
+  have h := Set.image_smul_distrib (NNRat.castHom ℝ) (n : ℚ≥0) {q | v ∈ fracPowLE f g q}
+  rw [map_natCast] at h
+  rw [fracPowExponent, hT]
+  exact (congrArg sSup h).trans (Real.sSup_smul_of_nonneg (Nat.cast_nonneg n) _)
 
 end TauCeti.ValuationSpectrum

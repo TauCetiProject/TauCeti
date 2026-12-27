@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Perfect
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
-import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 
 /-!
 # The period domain `𝒴` for ramified Witt vectors, and its Frobenius
