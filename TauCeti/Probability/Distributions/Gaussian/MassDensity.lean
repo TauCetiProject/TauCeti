@@ -18,6 +18,9 @@ If the first interval has positive midpoint, the ratio
 A half-line version compares `φ(c) - φ(d)` with the
 mass `Φ(d) - Φ(c)` and the tail beyond any `s ≥ c`.
 
+The tangent bound `mul_cdf_sub_le_gaussianPDFReal_sub` compares the mass of an interval with its
+density difference through the left endpoint alone.
+
 These comparisons supply scalar bounds for planar Gaussian width–perimeter estimates.
 In particular, `gaussianPDFReal_le_add_mul_of_one_sub_cdf_le` converts a weighted
 inequality between Gaussian tail probabilities into the corresponding density inequality.
@@ -99,6 +102,23 @@ theorem one_sub_cdf_mul_gaussianPDFReal_sub_le {c d s : ℝ}
     sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero s)
   simpa only [mul_comm] using
     (div_le_div_iff₀ (sub_pos.2 (hm hcd)) htail).1 h
+
+/-- **Tangent bound for Gaussian interval masses.** For `a ≤ b`, `a (Φ(b) - Φ(a)) ≤ φ(a) - φ(b)`.
+There is no sign restriction on the endpoints. -/
+theorem mul_cdf_sub_le_gaussianPDFReal_sub {a b : ℝ} (hab : a ≤ b) :
+    a * (cdf (gaussianReal 0 1) b - cdf (gaussianReal 0 1) a) ≤
+      gaussianPDFReal 0 1 a - gaussianPDFReal 0 1 b := by
+  have hd (t : ℝ) := ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero t).const_mul a).add
+    (hasDerivAt_gaussianPDFReal 0 1 t)
+  have h := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici a)
+    (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ (hd t).hasDerivWithinAt)
+    (fun t ht ↦ by
+      have ht : a ≤ t := interior_subset ht
+      simp only [sub_zero, NNReal.coe_one, div_one]
+      nlinarith [mul_nonneg (sub_nonneg.2 ht) (gaussianPDFReal_nonneg 0 1 t)])
+    self_mem_Ici hab hab
+  simp only [Pi.add_apply] at h
+  linarith
 
 /-- **Tail-to-density comparison.** For `p ≥ 0` and `s ≥ u`, a bound
 `1 - Φ(u) ≤ 1 - Φ(p) + K (1 - Φ(s))` implies `φ(u) ≤ φ(p) + K φ(s)`.

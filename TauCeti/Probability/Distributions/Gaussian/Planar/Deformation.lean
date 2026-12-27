@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
@@ -19,7 +20,9 @@ function and density. Its Gaussian quantile is the half-width of the centered st
 same mass. These integral formulas make sense without smoothness or concavity at the endpoints.
 
 This file gives the mass bounds, the equal-mass strip radius and its derivative, and the
-variation of the boundary comparison used to compare Gaussian perimeters with strips.
+variation of the boundary comparison used to compare Gaussian perimeters with strips. The graph of
+a nonincreasing profile has finite Gaussian length, so the boundary integral converges up to the
+outer endpoint; the boundary comparison there has a limit given by the vertical side.
 
 ## References
 
@@ -224,6 +227,57 @@ theorem boundaryIntegral_def (w : ℝ) (f : ℝ → ℝ) :
 @[simp] theorem boundaryIntegral_self (w : ℝ) (f : ℝ → ℝ) : boundaryIntegral w f w = 0 := by
   simp [boundaryIntegral_def]
 
+/-- The Gaussian arc-length density of a nonincreasing profile is integrable, however steep the
+profile is near the endpoints: the graph has finite Gaussian length. -/
+theorem intervalIntegrable_boundaryIntegral_of_antitoneOn {w b : ℝ} {f : ℝ → ℝ}
+    (hf : Measurable f) (hbw : b ≤ w) (hanti : AntitoneOn f (Ioo b w)) :
+    IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
+      Real.sqrt (1 + (deriv f t) ^ 2)) volume b w := by
+  -- Extend `-Φ ∘ f` by its extreme values at the endpoints to a monotone function on `[b, w]`.
+  let g : ℝ → ℝ := fun t ↦ if t ≤ b then -1 else if t < w then
+    -cdf (gaussianReal 0 1) (f t) else 0
+  have hg : MonotoneOn g (uIcc b w) := by
+    intro s _ t _ hst
+    have h0 (r : ℝ) := cdf_nonneg (gaussianReal 0 1) r
+    have h1 (r : ℝ) := cdf_le_one (gaussianReal 0 1) r
+    dsimp only [g]
+    split_ifs <;> first
+      | linarith [h0 (f s), h1 (f s), h0 (f t), h1 (f t)]
+      | exact neg_le_neg (monotone_cdf _ (hanti ⟨by linarith, by linarith⟩
+          ⟨by linarith, by linarith⟩ hst))
+  have hgi := (intervalIntegrable_iff_integrableOn_Ioo_of_le hbw).1 hg.intervalIntegrable_deriv
+  have hdiff : ∀ᵐ t ∂volume.restrict (Ioo b w), DifferentiableAt ℝ f t := by
+    rw [ae_restrict_iff' measurableSet_Ioo]
+    filter_upwards [hanti.neg.ae_differentiableWithinAt_of_mem] with t ht hmem
+    simpa using ((ht hmem).differentiableAt (Ioo_mem_nhds hmem.1 hmem.2)).neg
+  have hderiv : ∀ᵐ t ∂volume.restrict (Ioo b w),
+      |deriv g t| = gaussianPDFReal 0 1 (f t) * |deriv f t| := by
+    filter_upwards [hdiff, ae_restrict_mem measurableSet_Ioo] with t ht hmem
+    have hgf : g =ᶠ[𝓝 t] fun t ↦ -cdf (gaussianReal 0 1) (f t) := by
+      filter_upwards [Ioo_mem_nhds hmem.1 hmem.2] with r hr
+      simp only [g, hr.1.not_ge, hr.2, ite_true, ite_false]
+    have hd : HasDerivAt (fun t ↦ -cdf (gaussianReal 0 1) (f t))
+        (-(gaussianPDFReal 0 1 (f t) * deriv f t)) t :=
+      ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero (f t)).comp t ht.hasDerivAt).fun_neg
+    rw [hgf.deriv_eq, hd.deriv, abs_neg, abs_mul, abs_of_nonneg (gaussianPDFReal_nonneg 0 1 _)]
+  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hbw]
+  refine ((integrableOn_const (C := gaussianPDFReal 0 1 0 * gaussianPDFReal 0 1 0) (by simp)).add
+    (hgi.abs.const_mul (gaussianPDFReal 0 1 0))).mono' (by fun_prop) ?_
+  filter_upwards [hderiv] with t ht
+  have hφ (r : ℝ) := gaussianPDFReal_nonneg 0 1 r
+  have hsqrt : Real.sqrt (1 + deriv f t ^ 2) ≤ 1 + |deriv f t| := by
+    rw [Real.sqrt_le_left (by positivity)]
+    nlinarith [sq_abs (deriv f t), abs_nonneg (deriv f t)]
+  rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (hφ _) (hφ _)) (Real.sqrt_nonneg _)),
+    Pi.add_apply, ht]
+  calc
+    _ ≤ gaussianPDFReal 0 1 0 * gaussianPDFReal 0 1 (f t) * (1 + |deriv f t|) := by
+      gcongr
+      · exact mul_nonneg (hφ _) (hφ _)
+      · exact hφ _
+      · exact gaussianPDFReal_le_self 0 1 t
+    _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left (gaussianPDFReal_le_self 0 1 (f t)) (hφ 0)]
+
 /-- Half of the weighted Gaussian perimeter comparison: `w` times the half-perimeter of the
 remaining graph, plus `x` times the half-perimeter of the vertical boundary at `±x`, minus
 `a` times the half-perimeter `φ(a)` of the equal-mass strip, where `a = stripRadius w f x`.
@@ -299,13 +353,14 @@ theorem tendsto_boundaryIntegral_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < 
   simpa only [boundaryIntegral_def, intervalIntegral.integral_same] using
     hc.mono_left (nhdsWithin_mono _ Iio_subset_Iic_self)
 
-/-- If the profile tends to minus infinity at its outer endpoint, the weighted boundary
-comparison tends to zero there. This includes profiles with an improper boundary integral. -/
-theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < w)
-    (hlim : Tendsto f (𝓝[<] w) atBot)
+/-- If `Φ(f(x))` tends to `c` at the outer endpoint, the weighted boundary comparison tends to
+`-w c φ(w)` there. The number `c φ(w)` is the Gaussian length of the part of the vertical line
+through the endpoint below the limiting height. -/
+theorem tendsto_perimeterGap_nhdsLT_of_tendsto_cdf {w b c : ℝ} {f : ℝ → ℝ} (hb : b < w)
+    (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c))
     (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
       Real.sqrt (1 + (deriv f t) ^ 2)) volume b w) :
-    Tendsto (perimeterGap w f) (𝓝[<] w) (𝓝 0) := by
+    Tendsto (perimeterGap w f) (𝓝[<] w) (𝓝 (-(w * (c * gaussianPDFReal 0 1 w)))) := by
   have hx : Tendsto (fun x : ℝ ↦ x) (𝓝[<] w) (𝓝 w) := nhdsWithin_le_nhds
   have hφ := (hasDerivAt_gaussianPDFReal 0 1 w).continuousAt.tendsto.mono_left
     (nhdsWithin_le_nhds : 𝓝[<] w ≤ 𝓝 w)
@@ -314,11 +369,19 @@ theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < w)
       (eventually_mem_nhdsWithin.mono fun _ h ↦ (stripRadius_mem_Icc f (le_of_lt h)).1)
       (eventually_mem_nhdsWithin.mono fun _ h ↦ (stripRadius_mem_Icc f (le_of_lt h)).2)
   have hφa := (hasDerivAt_gaussianPDFReal 0 1 w).continuousAt.tendsto.comp ha
-  have hT := (tendsto_const_nhds (x := (1 : ℝ))).sub
-    ((tendsto_cdf_atBot (gaussianReal 0 1)).comp hlim)
-  simpa only [perimeterGap_def, Function.comp_apply, mul_zero, sub_zero, mul_one, zero_add,
-    sub_self] using
-    ((tendsto_boundaryIntegral_nhdsLT hb hi).const_mul w).add ((hx.mul hT).mul hφ)
-      |>.sub (ha.mul hφa)
+  have h := (((tendsto_boundaryIntegral_nhdsLT hb hi).const_mul w).add
+    ((hx.mul ((tendsto_const_nhds (x := (1 : ℝ))).sub hlim)).mul hφ)).sub (ha.mul hφa)
+  rw [perimeterGap_def]
+  exact h.trans_eq (congrArg 𝓝 (by ring))
+
+/-- If the profile tends to minus infinity at its outer endpoint, the weighted boundary
+comparison tends to zero there. This includes profiles with an improper boundary integral. -/
+theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < w)
+    (hlim : Tendsto f (𝓝[<] w) atBot)
+    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
+      Real.sqrt (1 + (deriv f t) ^ 2)) volume b w) :
+    Tendsto (perimeterGap w f) (𝓝[<] w) (𝓝 0) := by
+  simpa using tendsto_perimeterGap_nhdsLT_of_tendsto_cdf hb
+    ((tendsto_cdf_atBot (gaussianReal 0 1)).comp hlim) hi
 
 end TauCeti.Probability.GaussianPlanar
