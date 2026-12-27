@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.FormIntegral
 
 /-!
@@ -236,29 +234,10 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer
       ENNReal.ofReal (SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
         SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
         SphericalCapClass.action hσ hdσ ha (H .inf) h κ + L + C) := by
-    obtain ⟨i, hi⟩ := i
-    have hJi (z) (hz : z ∈ thricePuncturedSphereReal) := hJt z hz (u i z)
-    obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend i .zero
-    obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend i .one
-    obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
-    simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_mul,
-      neg_one_mul, Prod.mk.eta] at hs₀ hv₀ hs₁ hv₁ hs hv
-    have h₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .zero) (by decide)
-      (hγ₀ i) (exists_isSmoothBasedCap_iff.1 hc₀).1
-    have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .one) (by decide)
-      (hγ₁ i) (exists_isSmoothBasedCap_iff.1 hc₁).1
-    have hint := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH
-      ((hu i).of_le (by simp)) (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA i) (hR i)
-      (tendsto_intervalIntegral_endChart_puncture_rec (hu i).continuousOn hHc (hγ₀ i) (hγ₁ i)
-        (hγ i)) hJi (hfloer i)
-    have hle := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH hHc
-      (hu i) (hA i) (hR i) (hγ₀ i) (hγ₁ i) (hγ i) hξ₀ hp₀ ht₀ hs₀ hv₀ hξ₁ hp₁ ht₁ hs₁ hv₁ hξ hp ht
-      hs hv ha₀ ha₁ ha hc₀ hc₁ (IsSmoothBasedCap.exists_collaredTrans h₀ h₁) h₀ h₁ h κ₀ κ₁ κ (hC i)
-      hJi (hfloer i) subset_rfl
-    rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
-      isOpen_thricePuncturedSphereReal.measurableSet).2 (.of_forall fun z hz ↦
-        floerEnergyDensity_nonneg hω (hJi z hz) (hfloer i z hz)))]
-    exact ENNReal.ofReal_le_ofReal (hle.trans (by gcongr))
+    exact (hω.lintegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH hHc (hu i)
+      (hA i) (hR i) (hγ₀ i) (hγ₁ i) (hγ i) (hend i) ha₀ ha₁ ha hc₀ hc₁ h κ₀ κ₁ κ (hC i)
+      (fun z hz ↦ hJt z hz (u i z)) (hfloer i)).trans
+        (ENNReal.ofReal_le_ofReal (by gcongr; exact i.property.le))
   -- So the solutions of area less than `L` glue to finitely many cap classes.
   have hfin := (hω.finite_range_pantsGlue_of_floer (V := V)
     (u := fun i : {i // PeriodGroup.area _ _ (A i) < L} ↦ u i) hK hJ hJt hKH hH hHs hJe hiso

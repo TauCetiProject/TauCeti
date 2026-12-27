@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Clamp
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.Algebra.SMul
 
@@ -194,18 +195,9 @@ theorem pairOfPantsContinuationAlmostComplex_max_min_of_forall_le (h₀ : ω.Com
   by_cases hc : smoothTransition (q.endSign * (q.endCoord w).re - 1) = 0
   · simp only [hc, zero_smul]
   have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
-  have hT := h q
-  -- As a function of the neck position, the homotopy is constant below `0` and beyond `T`.
-  rw [min_comm, ← congrFun (Set.IccExtend_eq_self (h := (by linarith : (0 : ℝ) ≤ T))
-    (fun l ↦ continuationAlmostComplex h₀ (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
-      (q.endSign * (q.endCoord w).re - l, (q.endCoord w).im) x)
-    (fun l hl ↦ by
-      rw [continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith),
-        continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith)])
-    (fun l hl ↦ by
-      rw [continuationAlmostComplex_of_nonpos h₀ (by dsimp only; linarith),
-        continuationAlmostComplex_of_nonpos h₀ (by dsimp only; linarith)])) (L q)]
-  rfl
+  rw [cayley_continuationAlmostComplex, cayley_continuationAlmostComplex]
+  dsimp only
+  rw [smoothTransition.sub_max_min h₁.le (h q)]
 
 /-- If the inner and outer families agree, the structure is the pair-of-pants structure for every
 choice of neck positions. -/

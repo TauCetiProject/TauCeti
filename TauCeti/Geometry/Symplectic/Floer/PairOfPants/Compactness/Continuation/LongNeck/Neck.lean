@@ -64,9 +64,6 @@ signed longitudinal coordinate is the first coordinate `s`, at the neck position
   the family solves the continuation equation of `C'_q` and `J^c_q(s, ±t)`.
 * `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_neck_pantsContinuation_le`: the energy of
   the reading at the neck position is at most the energy of `u` over `S`, whether finite or not.
-* `contDiffOn_almostComplexInChartAt_continuationAlmostComplex_endSign_mul`, in the namespace
-  `TauCeti.SmoothTwoForm.Compatible`: the structures `J^c_q(s, ±t)` read `Cⁿ` in the charts of `M`
-  when the end structures are `Cⁿ`.
 * `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pantsContinuation_neck`,
   in the namespace `TauCeti.SmoothTwoForm.Compatible`: for neck positions `Lₖ q → ∞`, a
   subsequence of the readings at the neck positions converges locally uniformly after applying a
@@ -360,34 +357,6 @@ private theorem integrableOn_and_setIntegral_le_neck_pantsContinuation
     hG hH hGs hHs hGB hHB hΔ hu hx harea hfl htop
     (by rintro _ ⟨w, hw, rfl⟩; exact hS w (by linarith [hRpos w hw]))
 
-/-- **The structures of a neck are as regular as the end structures.** For families `J₁ t`, `J₂ t`
-which are jointly `Cⁿ` on `ℝ × M`, the continuation homotopy `J^c(s, ±t)`, with the sign of the end
-`q`, reads `Cⁿ` in the charts of `M`. -/
-theorem contDiffOn_almostComplexInChartAt_continuationAlmostComplex_endSign_mul {n : ℕ∞}
-    (h₀ : σ.Compatible J₀) (J₁ J₂ : ℝ → SmoothAlmostComplexStructure I M)
-    (hJ₁ : ∀ t, σ.Tames (J₁ t)) (hJ₂ : ∀ t, σ.Tames (J₂ t)) (q : Puncture)
-    (hJ₁s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J₁ p.1).toEndomorphism p.2)))
-    (hJ₂s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J₂ p.1).toEndomorphism p.2))) (α : M) :
-    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦
-        (h₀.continuationAlmostComplex J₁ J₂ hJ₁ hJ₂
-          (z.1, q.endSign * z.2)).almostComplexStructureAt)
-      (univ ×ˢ (extChartAt I α).target) := by
-  -- Joint smoothness in `(s, t)` and the point, from that of the end structures along `t ↦ ±t`.
-  have hg : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod I) n
-      (fun p : (ℝ × ℝ) × M ↦ (q.endSign * p.1.2, p.2)) :=
-    ((contDiff_const.mul contDiff_snd).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
-    (fun _ _ _ ↦ h₀.contMDiffAt_continuationAlmostComplex J₁ J₂ hJ₁ hJ₂
-      (z := fun p : (ℝ × ℝ) × M ↦ (p.1.1, q.endSign * p.1.2)) contMDiffAt_snd
-      (contDiff_fst.contMDiff.comp contMDiff_fst).contMDiffAt (hJ₁s.comp hg).contMDiffAt
-      (hJ₂s.comp hg).contMDiffAt) α
-
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 
 omit [I.Boundaryless] in
@@ -425,8 +394,11 @@ private theorem contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostCo
     (hJ₂ q) (z := (s, q.endSign * t)) hs
   have hJn₁ (s t : ℝ) (hs : 1 ≤ s) := h₀.continuationAlmostComplex_of_one_le (J₁ q) (J₂ q) (hJ₁ q)
     (hJ₂ q) (z := (s, q.endSign * t)) hs
-  refine ⟨fun α ↦ (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex_endSign_mul
-      (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) q hJ₁s hJ₂s α).of_le (by norm_num),
+  refine ⟨fun α ↦ (contDiffOn_almostComplexInChartAt_comp
+      (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) (S := univ ×ˢ (extChartAt I α).target)
+      (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
+        hJ₁s hJ₂s α) (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd))
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩).of_le (by norm_num),
     fun α ↦ ?_, fun α ↦ ?_,
     fun z y ↦ hω.tames_iff.mp (h₀.tames_continuationAlmostComplex _ _ _ _ _) y,
     fun s t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt

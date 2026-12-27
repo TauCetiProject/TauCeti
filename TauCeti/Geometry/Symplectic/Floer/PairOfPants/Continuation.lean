@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Curvature
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Clamp
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -246,18 +247,9 @@ theorem pairOfPantsContinuationPerturbation_max_min_of_forall_le {T : ℝ} {w : 
   by_cases hc : smoothTransition (q.endSign * (q.endCoord w).re - 1) = 0
   · simp only [hc, zero_mul]
   have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
-  have hT := h q
-  -- As a function of the neck position, the homotopy is constant below `0` and beyond `T`.
-  rw [min_comm, ← congrFun (Set.IccExtend_eq_self (h := (by linarith : (0 : ℝ) ≤ T))
-    (fun l ↦ continuationHomotopy (G q) (H q) (q.endSign * (q.endCoord w).re - l,
-      (q.endCoord w).im) x)
-    (fun l hl ↦ by
-      rw [continuationHomotopy_of_one_le (by dsimp only; linarith),
-        continuationHomotopy_of_one_le (by dsimp only; linarith)])
-    (fun l hl ↦ by
-      rw [continuationHomotopy_of_nonpos (by dsimp only; linarith),
-        continuationHomotopy_of_nonpos (by dsimp only; linarith)])) (L q)]
-  rfl
+  rw [continuationHomotopy_def, continuationHomotopy_def]
+  dsimp only
+  rw [smoothTransition.sub_max_min h₁.le (h q)]
 
 /-- **Below its neck the position of the neck on an end does not matter.** At a point `w` whose
 signed longitudinal coordinate `σ_q` on the end `q` is at most `a`, the pair-of-pants perturbation

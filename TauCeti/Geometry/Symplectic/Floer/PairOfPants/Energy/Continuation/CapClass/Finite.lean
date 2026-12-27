@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation.CapClass
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Closed
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation.FormIntegral
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -42,10 +40,11 @@ composition of the continuation maps with the product of the inner data. The per
 assumed to be discrete; the areas of the spherical classes may be dense in `ℝ`.
 
 As for a single pair of pants, the proof uses the integrals of all closed two-forms on `M`. The
-energy cutoff of the family
-(`setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_action_add`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`) bounds the energy of a solution of area less than
-`Λ` uniformly in the neck positions. The energy of `u` bounds the integrals of every closed two-form
+energy bound for solutions with contractible asymptotic loops
+(`lintegral_floerEnergyDensity_le_action_add_action_sub_action_add`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`) and the bound for the curvature of the family, which does
+not depend on the neck positions, bound the energy of a solution of area less than `Λ` uniformly in
+the neck positions. The energy of `u` bounds the integrals of every closed two-form
 over the truncations of `u`, also uniformly in the neck positions
 (`exists_forall_norm_setIntegral_truncation_le_of_floer_pantsContinuation`), and maps with bounded
 integrals of all closed two-forms represent finitely many cap classes
@@ -275,32 +274,14 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer_pantsContinuation
     (· -ᵥ κ)).subset (by rintro _ ⟨⟨i, rfl⟩, hi⟩; exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩)
   obtain ⟨J, hJ, -, hJt, -⟩ := h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂
     hJ₁p hJ₂p hJ₁s hJ₂s (L i)
-  have hJi (z) (hz : z ∈ thricePuncturedSphereReal) := hω.tames_iff.1 (hJt z hz) (u i z)
-  have hfl (z) (hz : z ∈ thricePuncturedSphereReal) := hJ z hz ▸ hfloer i z hz
-  obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend i .zero
-  obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend i .one
-  obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
-  simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_mul,
-    neg_one_mul, Prod.mk.eta] at hs₀ hv₀ hs₁ hv₁ hs hv
-  have hcap₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .zero) (by decide)
-    (hγ₀ i) (exists_isSmoothBasedCap_iff.1 hc₀).1
-  have hcap₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .one) (by decide)
-    (hγ₁ i) (exists_isSmoothBasedCap_iff.1 hc₁).1
-  have hint := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap
+  exact (hω.lintegral_floerEnergyDensity_le_action_add_action_sub_action_add
     (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs₁ hHs₁ (L i))
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
-    ((hu i).of_le (by simp)) (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA i)
+    (fun q ↦ (hHs q).continuous) (hu i) (hA i)
     (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs₁ hHs₁ (L i)
-      (hu i).continuousOn)
-    (tendsto_intervalIntegral_endChart_puncture_rec (hu i).continuousOn
-      (fun q ↦ (hHs q).continuous) (hγ₀ i) (hγ₁ i) (hγ i)) hJi hfl
-  have hle := hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_action_add
-    hG hH hGs₁ hHs₁ hB₁ hB₂ hD (hu i) (hA i) (hγ₀ i)
-    (hγ₁ i) (hγ i) hξ₀ hp₀ ht₀ hs₀ hv₀ hξ₁ hp₁ ht₁ hs₁ hv₁ hξ hp ht hs hv ha₀ ha₁ ha hc₀ hc₁
-    (IsSmoothBasedCap.exists_collaredTrans hcap₀ hcap₁) hcap₀ hcap₁ h κ₀ κ₁ κ hJi hfl subset_rfl
-  rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
-    isOpen_thricePuncturedSphereReal.measurableSet).2 (.of_forall fun z hz ↦
-      floerEnergyDensity_nonneg hω (hJi z hz) (hfl z hz)))]
-  exact ENNReal.ofReal_le_ofReal (hle.trans (by gcongr))
+      (hu i).continuousOn) (hγ₀ i) (hγ₁ i) (hγ i) (hend i) ha₀ ha₁ ha hc₀ hc₁ h κ₀ κ₁ κ
+    (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
+      hGs₁ hHs₁ hB₁ hB₂ hD (L i) (u i) _)).1 (fun z hz ↦ hω.tames_iff.1 (hJt z hz) (u i z))
+    fun z hz ↦ hJ z hz ▸ hfloer i z hz).trans (ENNReal.ofReal_le_ofReal (by gcongr))
 
 end TauCeti.SmoothTwoForm.Compatible

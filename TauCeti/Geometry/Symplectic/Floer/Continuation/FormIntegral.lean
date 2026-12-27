@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
+import TauCeti.Order.Interval.Set.LinearOrder
 
 /-!
 # Closed two-forms over continuation cylinders of bounded energy
@@ -51,24 +52,6 @@ open Filter Function MeasureTheory Set Topology
 open scoped Manifold
 
 namespace TauCeti.SmoothTwoForm
-
-/-- **Cutting an interval at a window.** An interval `[x, y]` is cut by two points `p ≤ r` into a
-part below `m`, a part in `[m, m']` and a part above `m'`, each of which may be a point. -/
-private theorem exists_cut_of_le {x y m m' : ℝ} (hxy : x ≤ y) (hm : m ≤ m') :
-    ∃ p ∈ Icc x y, ∃ r ∈ Icc x y, p ≤ r ∧ (x = p ∨ p ≤ m) ∧ (p = r ∨ m ≤ p ∧ r ≤ m') ∧
-      (r = y ∨ m' ≤ r) := by
-  rcases le_total m x with hx | hx
-  · rcases le_total y m' with hy | hy
-    · exact ⟨x, ⟨le_rfl, hxy⟩, y, ⟨hxy, le_rfl⟩, hxy, .inl rfl, .inr ⟨hx, hy⟩, .inl rfl⟩
-    rcases le_total x m' with hx' | hx'
-    · exact ⟨x, ⟨le_rfl, hxy⟩, m', ⟨hx', hy⟩, hx', .inl rfl, .inr ⟨hx, le_rfl⟩, .inr le_rfl⟩
-    · exact ⟨x, ⟨le_rfl, hxy⟩, x, ⟨le_rfl, hxy⟩, le_rfl, .inl rfl, .inl rfl, .inr hx'⟩
-  · rcases le_total y m with hy | hy
-    · exact ⟨y, ⟨hxy, le_rfl⟩, y, ⟨hxy, le_rfl⟩, le_rfl, .inr hy, .inl rfl, .inl rfl⟩
-    rcases le_total y m' with hy' | hy'
-    · exact ⟨m, ⟨hx, hy⟩, y, ⟨hxy, le_rfl⟩, hy, .inr le_rfl, .inr ⟨le_rfl, hy'⟩, .inl rfl⟩
-    · exact ⟨m, ⟨hx, hy⟩, m', ⟨hx.trans hm, hy'⟩, hm, .inr le_rfl, .inr ⟨le_rfl, le_rfl⟩,
-        .inr le_rfl⟩
 
 variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless] [TopologicalSpace M]
@@ -214,7 +197,7 @@ theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends
     exact le_max_right _ _
   -- Cut the part at the heights `s₀ - 1` and `s₁ + 1`, if they lie in it.
   obtain ⟨p, hp, r, hr, hpr, hxp, hmid, hry⟩ :=
-    exists_cut_of_le hxy (show s₀ - 1 ≤ s₁ + 1 by linarith)
+    exists_cut_Icc_of_le hxy (show s₀ - 1 ≤ s₁ + 1 by linarith)
   have hI : Icc x y ⊆ Ioo a b := Icc_subset_Ioo hx.1 hy.2
   refine (norm_rectangleIntegral_le_add_add hφ₀ (isOpen_Ioo.prod isOpen_univ) hu₁ (a := (x, 0))
     (b := (y, 1)) (prod_mono (uIcc_of_le hxy ▸ hI) (subset_univ _)) (c₁ := p) (c₂ := r)

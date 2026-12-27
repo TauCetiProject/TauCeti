@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
-import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Continuation.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Neck
@@ -153,34 +152,6 @@ private theorem exists_forall_norm_setIntegral_truncation_le_pantsContinuation_o
       congrArg ENNReal.ofReal
         (σ.floerEnergyDensity_congr_perturbation u (hK z hz 1) (hK z hz Complex.I)).symm
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
-  [T2Space M] in
-/-- **Reading an end at a translated height.** The integral of a two-form over the part
-`[a, b] × [0, 1]`, `0 < a`, of the positive end chart of `q` is the integral over the part
-`[a - ρ, b - ρ] × [0, 1]` of the reading `z ↦ u(φ'_q(z + (ρ, 0)))`. -/
-private theorem rectangleIntegral_comp_positiveEndChart_eq_add {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (φ : RoughForm I M F 2)
-    (q : Puncture) (ρ : ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    rectangleIntegral φ (u ∘ positiveEndChart q) (a, 0) (b, 1) =
-      rectangleIntegral φ (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) (a - ρ, 0) (b - ρ, 1) := by
-  -- Near the part, `u ∘ φ'_q` agrees with a `C¹` map `v` on the whole cylinder.
-  obtain ⟨m, hm, hma⟩ := exists_between ha
-  obtain ⟨v, hv, -, hvu⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod (n := 1)
-    (u := u ∘ positiveEndChart q) hm (hu.comp
-      (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun z hz ↦
-        positiveEndChart_mem_thricePuncturedSphereReal hz.1)
-    fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]
-  have h := rectangleIntegral_comp_add_right φ (hv.mdifferentiable one_ne_zero) (ρ, 0)
-    (a - ρ, 0) (b - ρ, 1)
-  simp only [Prod.mk_add_mk, sub_add_cancel, add_zero] at h
-  rw [rectangleIntegral_congr (v := v) fun z hz ↦ (hvu z ?_).symm, ← h]
-  · refine rectangleIntegral_congr fun z hz ↦ hvu _ ?_
-    rw [uIcc_of_le (by simpa using hab)] at hz
-    rw [Prod.fst_add]
-    linarith [hz.1.1]
-  · rw [uIcc_of_le (by simpa using hab)] at hz
-    exact hma.trans_le hz.1.1
-
 /-- **The bound over continuation cylinders of the data of an end.** The integrals of a closed
 two-form over the solutions, on bands and of energy at most `E₀`, of the continuation equation of
 the end `q`, for the continuation homotopies from `G'_q` to `H'_q` and from `J₁ q (±t)` to
@@ -218,15 +189,6 @@ private theorem exists_forall_norm_rectangleIntegral_le_neck_pantsContinuation
           ENNReal.ofReal E₀ →
       ∀ x ∈ Ioo a b, ∀ y ∈ Ioo a b, x ≤ y → ‖rectangleIntegral φ w (x, 0) (y, 1)‖ ≤ C := by
   have hω := h₀.isNondegenerate
-  have hiso {K : Puncture → ℝ → M → ℝ}
-      (h : ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (K q t)) 1,
-        ∀ᶠ p in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (K q t)) 1,
-          y' 0 = p → y' = y) (x : ℝ → M)
-      (hx : x ∈ periodicSolutions
-        (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian K q t)) 1) :=
-    (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
-      (fun y hy _ ↦ (h y hy).mono fun _ h y' hy' _ ↦ h y' hy') x hx fun _ ↦ mem_univ _).mono
-        fun _ h x' hx' ↦ h x' hx' fun _ ↦ mem_univ _
   have hG₀ (t : ℝ) : continuationHomotopy (positiveEndHamiltonian G q)
       (positiveEndHamiltonian H q) (0, t) = positiveEndHamiltonian G q t :=
     congrFun (continuationHomotopy_eq_left_of_nonpos le_rfl) t
@@ -242,8 +204,11 @@ private theorem exists_forall_norm_rectangleIntegral_le_neck_pantsContinuation
       (contMDiff_uncurry_positiveEndHamiltonian hHs))
     (continuationHomotopy_add_one (periodic_positiveEndHamiltonian hG)
       (periodic_positiveEndHamiltonian hH))
-    (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex_endSign_mul (n := 2) (J₁ q)
-      (J₂ q) (hJ₁ q) (hJ₂ q) q hJ₁s hJ₂s)
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp
+      (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2))
+      (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex (n := 2) (J₁ q) (J₂ q)
+        (hJ₁ q) (hJ₂ q) hJ₁s hJ₂s α)
+      (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd)) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
     (fun s t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
       (periodic_comp_endSign_mul (q := q)
         (h₀.periodic_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) hJ₁p hJ₂p s) t))
@@ -256,7 +221,10 @@ private theorem exists_forall_norm_rectangleIntegral_le_neck_pantsContinuation
     (fun s t hs ↦ by
       rw [h₀.continuationAlmostComplex_of_one_le _ _ _ _ (z := (s, q.endSign * t)) hs,
         h₀.continuationAlmostComplex_of_one_le _ _ _ _ (z := (1, q.endSign * t)) le_rfl])
-    (by simpa only [hG₀] using hiso hisoG) (by simpa only [hH₁] using hiso hisoH) E₀
+    (by simpa only [hG₀] using fun x hx ↦
+      eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq hisoG (x := x) hx)
+    (by simpa only [hH₁] using fun x hx ↦
+      eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq hisoH (x := x) hx) E₀
 
 /-- **The bound over the annuli of an end, uniformly in the neck positions.** The integrals of a
 closed two-form over the annuli `3 < ±s ≤ R` of the end `q` of the solutions of the Floer equations
