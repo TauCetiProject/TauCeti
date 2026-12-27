@@ -36,7 +36,7 @@ multiplication by `b*` from `Λ'*` to `Λ*` is the adjoint of multiplication by 
 ## Main results
 
 * `TauCeti.ELDatum.star_mem_order`: the stability of `O_B` under the involution follows from the
-  other conditions if `B` acts faithfully on `V` and `K` is the fraction field of `O`.
+  other conditions if `B` acts faithfully on `V` and `K` acts on `V` through `B`.
 * `TauCeti.PELDatum.dual_smul`: `(b Λ)* = (b*)⁻¹ Λ*`.
 * `TauCeti.PELDatum.dual_dual`: `Λ** = Λ` if `Λ` is reflexive, for instance if `O` is a discrete
   valuation ring, and `K` is the fraction field of `O`.
@@ -70,7 +70,7 @@ structure PELDatum (O K B V : Type*) [CommRing O] [Field K] [Algebra O K] [Ring 
   /-- The involution gives the adjoint for the form: `(b v, w) = (v, b* w)`. -/
   form_smul_left : ∀ (b : B) (v w : V), form (b • v) w = form v (star b • w)
   /-- The order `O_B` is stable under the involution. If `B` acts faithfully on `V` and `K`
-  is the fraction field of `O`, this follows from the other conditions, by
+  acts on `V` through `B`, this follows from the other conditions, by
   `TauCeti.ELDatum.star_mem_order`. -/
   star_mem : ∀ a ∈ order, star a ∈ order
   /-- The set `𝓛` contains the dual lattices of its members. -/
@@ -81,10 +81,10 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRi
   [IsScalarTower O K V] [IsScalarTower O B V]
 
 omit [StarRing B] in
-/-- If `B` acts faithfully on `V` and `K` is the fraction field of `O`, the condition `star_mem` in
-the definition of a PEL datum follows from the others: the involution maps the maximal order `O_B`
-into itself. -/
-theorem ELDatum.star_mem_order [InvolutiveStar B] [IsFractionRing O K] [FaithfulSMul B V]
+/-- If `B` acts faithfully on `V` and `K` acts on `V` through `B`, which is automatic if `K` is the
+fraction field of `O`, the condition `star_mem` in the definition of a PEL datum follows from the
+others: the involution maps the maximal order `O_B` into itself. -/
+theorem ELDatum.star_mem_order [InvolutiveStar B] [IsScalarTower K B V] [FaithfulSMul B V]
     (D : ELDatum O K B V) (form : LinearMap.BilinForm K V)
     (form_smul_left : ∀ (b : B) (v w : V), form (b • v) w = form v (star b • w))
     (dual_mem : ∀ Λ ∈ D.lattices, form.dualSubmodule Λ ∈ D.lattices) {a : B} (ha : a ∈ D.order) :

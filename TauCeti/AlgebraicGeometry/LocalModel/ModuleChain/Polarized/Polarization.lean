@@ -205,7 +205,7 @@ variable [∀ Λ, Module.Finite R (P.obj Λ)] [∀ Λ, Module.Projective R (P.ob
 /-- The extension of scalars of a polarization, with values in `S ⊗ L`. The modules of the system
 are assumed to be finite projective, so that the formation of the linear maps `M_{Λ*} → L` commutes
 with the extension of scalars. -/
-@[expose, simps]
+@[expose, simps -isSimp]
 noncomputable def baseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S] [Algebra O S]
     [Algebra R S] [IsScalarTower O R S] : D.Polarization (P.baseChange S) (S ⊗[R] L) where
   pairing Λ := (ψ.pairing Λ).baseChange₂ S
@@ -232,6 +232,7 @@ noncomputable def baseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S]
       (P.toLinearMap_baseChange_transition S (D.le_dual_dual Λ)) m)).trans (h m n)
 
 /-- The extension of scalars of a polarization on pure tensors. -/
+@[simp]
 theorem baseChange_pairing_tmul_tmul (ψ : D.Polarization P L) (S : Type v) [CommRing S]
     [Algebra O S] [Algebra R S] [IsScalarTower O R S] (Λ : D.Lattice) (a b : S) (m : P.obj Λ)
     (n : P.obj (D.dual Λ)) :

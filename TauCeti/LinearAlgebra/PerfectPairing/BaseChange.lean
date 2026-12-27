@@ -39,8 +39,10 @@ When `M = N`, the extended pairing is Mathlib's `LinearMap.BilinForm.baseChange`
 sides to differ, as they do for the weights and coweights of a root pairing.
 
 For a bilinear map `p : M →ₗ[R] N →ₗ[R] L` with values in a module `L`, the extension of scalars
-`LinearMap.baseChange₂` takes values in `S ⊗[R] L`. If `N` is finite and projective and `p`
-identifies `M` with the module of linear maps `N → L`, the same holds after extension of scalars.
+`LinearMap.baseChange₂` takes values in `S ⊗[R] L`. For `L = R` it is the extended pairing, up to
+the identification `S ⊗[R] R ≃ S` (`LinearMap.baseChangePairing_eq_compr₂_baseChange₂`). If `N` is
+finite and projective and `p` identifies `M` with the module of linear maps `N → L`, the same holds
+after extension of scalars.
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ identifies `M` with the module of linear maps `N → L`, the same holds after ex
 ## Main results
 
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
+* `LinearMap.baseChangePairing_eq_compr₂_baseChange₂`: the extended pairing in terms of
+  `LinearMap.baseChange₂`.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
 * `LinearMap.baseChangePairing_compl₁₂`, `LinearMap.baseChangePairing_smul`: extending scalars
   commutes with precomposition by linear maps and with scalar multiplication.
@@ -103,6 +107,14 @@ theorem baseChangePairing_tmul_tmul (a b : S) (m : M) (n : N) :
     p.baseChangePairing S (a ⊗ₜ m) (b ⊗ₜ n) = a * b * algebraMap R S (p m n) := by
   simp [baseChangePairing, Algebra.smul_def]
   ring
+
+/-- The extended pairing is the extension of scalars `LinearMap.baseChange₂` followed by the
+identification `S ⊗[R] R ≃ S`. -/
+theorem baseChangePairing_eq_compr₂_baseChange₂ : p.baseChangePairing S =
+    (p.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp [Algebra.smul_def, mul_comm]
 
 /-- Extending scalars commutes with swapping the two sides of a pairing. -/
 theorem flip_baseChangePairing :

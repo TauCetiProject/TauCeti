@@ -228,13 +228,22 @@ variable [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule]
 
 /-- The extension of scalars `Λ ↦ S ⊗ M_Λ` of a polarized chain of modules along a map `R → S` of
 `O`-algebras. The polarization takes values in `S ⊗ L`. -/
-@[expose, simps toModuleChain line polarization]
+@[expose, simps toModuleChain line, simps -isSimp polarization]
 noncomputable def baseChange (M : PolarizedModuleChain.{u, w, x} D R) (S : Type v) [CommRing S]
     [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
     PolarizedModuleChain.{v, max v w, max v x} D S where
   toModuleChain := M.toModuleChain.baseChange S
   line := S ⊗[R] M.line
   polarization := M.polarization.baseChange S
+
+/-- The polarization of an extended chain on pure tensors. -/
+@[simp]
+theorem baseChange_pairing_tmul_tmul (M : PolarizedModuleChain.{u, w, x} D R) (S : Type v)
+    [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S] (Λ : D.Lattice) (a b : S)
+    (m : M.obj Λ) (n : M.obj (D.dual Λ)) :
+    (M.baseChange S).polarization.pairing Λ (a ⊗ₜ[R] m) (b ⊗ₜ[R] n) =
+      (a * b) ⊗ₜ[R] M.polarization.pairing Λ m n :=
+  M.polarization.baseChange_pairing_tmul_tmul S Λ a b m n
 
 /-- Isomorphisms of polarized chains extend along maps of base rings. -/
 @[expose, simps toIso lineEquiv]
@@ -279,13 +288,14 @@ variable [IsFractionRing O K] [∀ Λ : D.Lattice, Module.Projective O Λ.toSubm
 variable (D R) in
 /-- The standard polarized chain of modules `Λ ↦ R ⊗ Λ` over an `O`-algebra `R`. The polarization
 takes values in `R` and is the extension of scalars of the form `Λ × Λ* → O`. -/
-@[expose, simps toModuleChain line polarization]
+@[expose, simps toModuleChain line, simps -isSimp polarization]
 noncomputable def standard : PolarizedModuleChain D R where
   toModuleChain := .standard D.toELDatum R
   line := R
   polarization := (D.latticePolarization.baseChange R).congrLine (AlgebraTensorModule.rid O R R)
 
 /-- The polarization of the standard chain on pure tensors. -/
+@[simp]
 theorem standard_pairing_tmul_tmul (Λ : D.Lattice) (r s : R) (v : Λ.toSubmodule)
     (w : (D.dual Λ).toSubmodule) :
     (standard D R).polarization.pairing Λ (r ⊗ₜ[O] v) (s ⊗ₜ[O] w) =
