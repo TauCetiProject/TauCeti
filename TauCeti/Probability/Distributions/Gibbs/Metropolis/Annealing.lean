@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Distributions.Gibbs.Metropolis
 public import TauCeti.Probability.MarkovChain.Inhomogeneous.Strong
 import Mathlib.Analysis.PSeries
+import TauCeti.Data.Fintype.Lattice
 import TauCeti.Probability.Distributions.Gibbs.LowTemperature
 import TauCeti.Probability.Distributions.Gibbs.Metropolis.Dobrushin
 
@@ -71,13 +72,11 @@ private theorem exists_pos_eventually_dobrushinCoeff_metropolis_le (hq₀ : ∀ 
   have hr₁ : (0 : ℝ) < r := by positivity
   have hL₀ : 0 < L := (sub_pos.2 hU).trans_le (hL z y₀ hzy)
   have hc₀ : 0 < c := (mul_pos hr₁ hL₀).trans_le hc
-  -- The smallest positive entry of the proposal, and the bound for one step.
-  obtain ⟨p, hp, hpmin⟩ := (univ.filter fun p : S × S ↦ 0 < q p.1 p.2).exists_min_image
-    (fun p ↦ q p.1 p.2) ⟨(z, y₀), by simpa using hzy⟩
-  simp only [mem_filter, mem_univ, true_and] at hp hpmin
-  set M := min (q p.1 p.2) (q z y₀ * (1 - exp (-(β₁ * (U y₀ - U z))))) with hM
+  -- A lower bound for the positive entries of the proposal, and the bound for one step.
+  obtain ⟨a, ha, hmin⟩ := Finite.exists_pos_forall_le_of_pos fun p : S × S ↦ q p.1 p.2
+  set M := min a (q z y₀ * (1 - exp (-(β₁ * (U y₀ - U z))))) with hM
   have hM₀ : 0 < M := by
-    refine lt_min hp (mul_pos hzy (sub_pos.2 ?_))
+    refine lt_min ha (mul_pos hzy (sub_pos.2 ?_))
     rw [← exp_zero, exp_lt_exp]
     exact neg_neg_of_pos (mul_pos hβ₁ (sub_pos.2 hU))
   refine ⟨M ^ r * exp (-(b * (r * L))) / r, by positivity, ?_⟩
@@ -96,8 +95,8 @@ private theorem exists_pos_eventually_dobrushinCoeff_metropolis_le (hq₀ : ∀ 
     gcongr
     rw [ht, add_one_mul]
     exact_mod_cast hk'
-  have h := dobrushinCoeff_list_prod_metropolis_le hq₀ hq₁ hqs hp.le
-    (fun x y _ hxy ↦ hpmin (x, y) hxy) hU.le hL (by simpa using hr) hβ₁.le hβs
+  have h := dobrushinCoeff_list_prod_metropolis_le hq₀ hq₁ hqs ha.le
+    (fun x y _ hxy ↦ hmin (x, y) hxy) hU.le hL (by simpa using hr) hβ₁.le hβs
   rw [← hM, List.map_map, List.length_map, List.length_reverse, List.length_range'] at h
   rw [inhomProd_eq_list_prod]
   refine le_trans ?_ (le_sub_comm.1 h)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.MarkovChain.Dobrushin
 public import TauCeti.Examples.Probability.MarkovChain.Inhomogeneous.Basic
 public import TauCeti.Probability.MarkovChain.Inhomogeneous.Strong
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
@@ -29,6 +30,8 @@ public section
 open MeasureTheory ProbabilityTheory Filter Topology TauCeti.Probability
 
 namespace TauCeti.Examples.Inhomogeneous
+
+open Dobrushin (threeTenths oneTenth)
 
 /-- The alternating reset chain is not strongly ergodic: its laws alternate between two point
 masses. -/
@@ -55,25 +58,22 @@ theorem invariant_id_and_not_isStronglyErgodic_id (π : Measure (Fin 2)) :
       ¬IsStronglyErgodic (fun _ ↦ (Kernel.id : Kernel (Fin 2) (Fin 2))) π :=
   ⟨by simp [Kernel.Invariant], fun h ↦ not_isWeaklyErgodic_id h.isWeaklyErgodic⟩
 
-/-- The probability `3/10` of the jump from `false` to `true`. -/
-noncomputable abbrev up : unitInterval := ⟨3 / 10, by norm_num, by norm_num⟩
-
-/-- The probability `1/10` of the jump from `true` to `false`. -/
-noncomputable abbrev down : unitInterval := ⟨1 / 10, by norm_num, by norm_num⟩
-
-/-- The homogeneous two-state chain is strongly ergodic, by the Isaacson–Madsen theorem with a
+/-- The homogeneous two-state chain that jumps from `false` to `true` with probability `3/10` and
+back with probability `1/10` is strongly ergodic, by the Isaacson–Madsen theorem with a
 constant stationary law. -/
 theorem isStronglyErgodic_twoStateChain :
-    IsStronglyErgodic (fun _ ↦ twoStateChain up down) (twoStateEquilibrium up down) := by
-  have hw : IsWeaklyErgodic fun _ ↦ twoStateChain up down := by
+    IsStronglyErgodic (fun _ ↦ twoStateChain threeTenths oneTenth)
+      (twoStateEquilibrium threeTenths oneTenth) := by
+  have hw : IsWeaklyErgodic fun _ ↦ twoStateChain threeTenths oneTenth := by
     refine isWeaklyErgodic_iff_exists_strictMono.2 ⟨id, strictMono_id, ?_⟩
     simp [summable_const_iff]
     norm_num
-  exact hw.isStronglyErgodic (fun _ ↦ twoStateChain_invariant_twoStateEquilibrium up down)
+  exact hw.isStronglyErgodic (fun _ ↦
+    twoStateChain_invariant_twoStateEquilibrium threeTenths oneTenth)
     (by simp [summable_zero]) (by simp)
 
 /-- The limit law has mass `3/4` at `true`. -/
-example : (twoStateEquilibrium up down).real {true} = 3 / 4 := by
+example : (twoStateEquilibrium threeTenths oneTenth).real {true} = 3 / 4 := by
   rw [twoStateEquilibrium_real_true]
   norm_num
 
