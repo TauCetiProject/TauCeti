@@ -69,18 +69,18 @@ theorem mem_periodNumerators {ϖ : A} {n : ℕ} {x : W A} :
     x ∈ periodNumerators π ϖ n ↔ x = algebraMap O (W A) π ^ n ∨ x = teichmuller ϖ := by
   simp [periodNumerators]
 
-/-- The ideal `(π, [ϖ])` of the ramified Witt vectors is finitely generated. -/
-theorem fg_span_algebraMap_teichmuller (ϖ : A) :
-    (Ideal.span {algebraMap O (W A) π, teichmuller ϖ}).FG :=
-  Submodule.fg_span (Set.toFinite _)
-
 variable [TopologicalSpace (RamifiedWittVector π A)] [IsTopologicalRing (RamifiedWittVector π A)]
   {ϖ : A} (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π A) π, teichmuller ϖ}))
   (n : ℕ)
 
--- the Teichmüller representative `[ϖ]` and the pair of definition `(W, (π, [ϖ]))`
+-- the Teichmüller representative `[ϖ]`, the pair of definition `(W, (π, [ϖ]))`, and the inclusion
+-- of its ring of definition in `W°`
 local notation "τ" => (teichmuller ϖ : W A)
-local notation "P₀" => PairOfDefinition.adic _ hI (fg_span_algebraMap_teichmuller ϖ)
+-- `id` states the finite generation for `Ideal.span`, so that `rw` and `simp` can use `P₀`
+local notation "P₀" =>
+  PairOfDefinition.adic _ hI (id (α := Ideal.FG _) (Submodule.fg_span (Set.toFinite _)))
+local notation "hP₀" =>
+  LE.le.trans_eq (PairOfDefinition.le_powerBoundedSubring P₀) (Eq.symm Pair.powerBounded_plus)
 
 include hI in
 /-- The numerators of a period chart span an open ideal for the `(π, [ϖ])`-adic topology. -/
@@ -179,7 +179,7 @@ instance isTateRing_periodChart : IsTateRing (PeriodChart hI n) :=
 `periodChartPair_plus`. -/
 noncomputable def periodChartPair : Pair (PeriodChart hI n) :=
   haveI : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
-  (P₀).rationalLocalizationPair (Pair.powerBounded (W A)) (P₀).ringOfDefinition_le_powerBounded_plus
+  (P₀).rationalLocalizationPair (Pair.powerBounded (W A)) hP₀
     (periodNumerators π ϖ n) τ (Localization.Away τ)
     (hasDenominatorPower_periodNumerators hI n _ _)
 
@@ -188,7 +188,7 @@ theorem periodChartPairOfDefinition_ringOfDefinition_le :
     (periodChartPairOfDefinition hI n).ringOfDefinition ≤ (periodChartPair hI n).plus :=
   haveI : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
   (P₀).completionLocalization_ringOfDefinition_le_rationalLocalizationPair
-    (Pair.powerBounded (W A)) (P₀).ringOfDefinition_le_powerBounded_plus _ _ _ _
+    (Pair.powerBounded (W A)) hP₀ _ _ _ _
 
 /-- **The plus ring of a period chart** is the integral closure of `Cₙ` in `Bₙ`. -/
 theorem periodChartPair_plus :
@@ -217,7 +217,7 @@ theorem vle_algebraMap_periodChart {w : ValuationSpectrum (PeriodChart hI n)}
       ¬ w.toValuativeRel.vle (algebraMap (W A) (PeriodChart hI n) τ) 0 := by
   have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
   have h := (P₀).spaComap_toCompletionLocHom_mem_rationalSubset (Pair.powerBounded (W A))
-    (P₀).ringOfDefinition_le_powerBounded_plus (periodNumerators π ϖ n) τ (Localization.Away τ)
+    hP₀ (periodNumerators π ϖ n) τ (Localization.Away τ)
     (hasDenominatorPower_periodNumerators hI n _ _) ⟨w, hw⟩
   rw [Set.mem_preimage, mem_rationalSubset_iff] at h
   obtain ⟨-, h₁, h₂⟩ := h
@@ -251,12 +251,12 @@ theorem existsUnique_periodChartPair_hom {R : Type*} [CommRing R] [UniformSpace 
     · rcases mem_periodNumerators.mp ht with rfl | rfl
       · rw [Pair.Hom.spaComap_val, comap_vle, map_pow]
         exact h₁
-      · exact ((F.spaComap w).val.toValuativeRel.vle_total _ _).elim id id
+      · exact (F.spaComap w).val.toValuativeRel.vle_refl _
     · rw [Pair.Hom.spaComap_val, comap_vle, map_zero]
       exact h₂
   obtain ⟨g, hg, huniq⟩ :=
     (P₀).existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset (Pair.powerBounded (W A))
-      (P₀).ringOfDefinition_le_powerBounded_plus (periodNumerators π ϖ n) τ (Localization.Away τ)
+      hP₀ (periodNumerators π ϖ n) τ (Localization.Away τ)
       (hasDenominatorPower_periodNumerators hI n _ _) F hF
   rw [algebraMap_ratLoc]
   refine ⟨g, ?_, fun k hk ↦ huniq k (Pair.Hom.ext ?_)⟩

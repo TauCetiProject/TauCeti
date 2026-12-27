@@ -50,8 +50,6 @@ than selected by a typeclass.
   elements of every subring `S`.
 * `TauCeti.Huber.isRingOfIntegralElements_powerBoundedSubring`, `TauCeti.Huber.Pair.powerBounded`:
   `A⁺ = A°` is a ring of integral elements, the largest one.
-* `TauCeti.Huber.PairOfDefinition.ringOfDefinition_le_powerBounded_plus`: it contains every ring of
-  definition.
 * `TauCeti.Huber.Pair.instPerfectRingPlus`: the plus ring of a Huber pair on a perfect ring is
   perfect.
 * `TauCeti.Huber.Pair.discrete`, `TauCeti.Huber.Pair.Hom.ofDiscrete`: a discrete ring is a Huber
@@ -410,11 +408,6 @@ def powerBounded : Pair A where
 /-- The ring of integral elements of the largest Huber pair is `A°`. -/
 @[simp]
 theorem powerBounded_plus : (powerBounded A).plus = powerBoundedSubring A := (rfl)
-
-/-- Every ring of definition lies in the ring of integral elements of the largest Huber pair. -/
-theorem _root_.TauCeti.Huber.PairOfDefinition.ringOfDefinition_le_powerBounded_plus
-    (P : PairOfDefinition A) : P.ringOfDefinition ≤ (powerBounded A).plus :=
-  P.le_powerBoundedSubring.trans_eq powerBounded_plus.symm
 
 /-- The plus ring of a Huber pair on a perfect ring is perfect. -/
 instance instPerfectRingPlus (P : Pair A) (p : ℕ) [PerfectRing A p] : PerfectRing P.plus p :=
