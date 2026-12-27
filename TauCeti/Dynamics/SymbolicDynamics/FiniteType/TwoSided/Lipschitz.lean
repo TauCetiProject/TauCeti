@@ -63,12 +63,6 @@ theorem const_mem_sftTwoSidedLipschitz (c : ℝ) :
     ContinuousMap.const (sftTwoSided A) c ∈ sftTwoSidedLipschitz A θ :=
   mem_sftTwoSidedLipschitz_iff.2 ⟨0, fun m x y _ ↦ by simp⟩
 
-/-- For `θ < 0`, a function in `sftTwoSidedLipschitz A θ` is constant. -/
-theorem apply_eq_of_mem_sftTwoSidedLipschitz_of_neg {f : C(sftTwoSided A, ℝ)}
-    (hf : f ∈ sftTwoSidedLipschitz A θ) (hθ : θ < 0) (x y : sftTwoSided A) : f x = f y :=
-  let ⟨_, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hf
-  apply_eq_of_abs_sub_le_mul_pow_of_neg (by simp) (fun _ _ _ ↦ rfl) hθ hK x y
-
 /-- The submodule `sftTwoSidedLipschitz A θ` is monotone in `θ`. -/
 theorem sftTwoSidedLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') :
     sftTwoSidedLipschitz A θ ≤ sftTwoSidedLipschitz A θ' :=
