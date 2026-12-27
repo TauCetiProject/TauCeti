@@ -61,7 +61,8 @@ transposition preserves morphisms of monoid objects.
 
 The counit specialization `CategoryTheory.Adjunction.homEquiv_δ_comp_whiskerLeft_counit`
 identifies the projection comparison without requiring an exact pairing. Its lax-product formula
-is natural in the first factor (`CategoryTheory.Adjunction.unit_app_tensor_comp_μ_naturality_left`).
+is natural in the first factor
+(`CategoryTheory.Adjunction.unit_app_whiskerRight_comp_μ_naturality_left`).
 
 **Doctrinal adjunction** for tensorators: if `F ⊣ G` is an adjunction between lax monoidal
 functors whose unit and counit are compatible with the tensorators, then the tensorator of the
@@ -567,10 +568,11 @@ theorem homEquiv_δ_comp_whiskerLeft_counit (M : C) (N : D) :
     tensorHom_id] using h
 
 omit [F.OplaxMonoidal] [adj.IsMonoidal] in
-/-- The unit followed by the right adjoint's lax product is natural in the first factor.
+/-- Right-whiskering the adjunction unit and then applying the right adjoint's lax product
+is natural in the first factor.
 This requires only the lax monoidal structure on the right adjoint. -/
 @[reassoc]
-theorem unit_app_tensor_comp_μ_naturality_left {M M' : C} (f : M ⟶ M') (N : D) :
+theorem unit_app_whiskerRight_comp_μ_naturality_left {M M' : C} (f : M ⟶ M') (N : D) :
     f ▷ G.obj N ≫ (adj.unit.app M' ▷ G.obj N ≫ μ G (F.obj M') N) =
       (adj.unit.app M ▷ G.obj N ≫ μ G (F.obj M) N) ≫ G.map (F.map f ▷ N) := by
   rw [Category.assoc, ← comp_whiskerRight_assoc, ← adj.unit_naturality f,

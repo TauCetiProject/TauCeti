@@ -122,7 +122,7 @@ theorem tensorIdentityIso_naturality_left
       (adj.tensorIdentityIso Z W).hom.app N ≫ R.map (L.map f ▷ N) := by
   let := adj.rightAdjointLaxMonoidal
   rw [adj.tensorIdentityIso_hom_app Z' W', adj.tensorIdentityIso_hom_app Z W]
-  exact adj.unit_app_tensor_comp_μ_naturality_left f N
+  exact adj.unit_app_whiskerRight_comp_μ_naturality_left f N
 
 /-- The tensor-unit projection isomorphism `Y ⊗ R(𝟙_ C) ≅ R(L Y)`, obtained from the
 tensor identity and the right unitor. -/

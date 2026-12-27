@@ -1140,7 +1140,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_left
     a ▷ (pushforward f).obj N ≫ f.tensorPushforwardHom M' N =
       f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).map a ▷ N) := by
   simpa only [Scheme.Hom.tensorPushforwardHom_def] using
-    (pullbackPushforwardAdjunction f).unit_app_tensor_comp_μ_naturality_left a N
+    (pullbackPushforwardAdjunction f).unit_app_whiskerRight_comp_μ_naturality_left a N
 
 /-- The projection morphism is natural in the factor on the source scheme. -/
 @[reassoc]
