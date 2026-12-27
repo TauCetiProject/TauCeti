@@ -46,11 +46,15 @@ For each measure and each label:
 
 * `MeasureTheory.Measure.expectedLength_mono`, `MeasureTheory.Measure.expectedLength_congr`:
   comparison of the expected lengths of two codes by their codeword lengths.
+* `MeasureTheory.Measure.expectedLength_nil`: the code with only empty codewords has expected
+  length `0`.
 * `TauCeti.IsPrefixCode.minExpectedLength_le_expectedLength`,
   `MeasureTheory.Measure.le_minExpectedLength`: `L*` is a lower bound for the expected lengths of
   the prefix codes and, if a prefix code exists, the greatest one.
 * `MeasureTheory.Measure.exists_isPrefixCode_expectedLength_eq_minExpectedLength`: over an
   alphabet with at least two letters, some prefix code has expected length `L*`.
+* `MeasureTheory.Measure.minExpectedLength_of_subsingleton`: `L* = 0` for a label into a type with
+  at most one element.
 
 For a probability measure and each label:
 
@@ -118,6 +122,12 @@ theorem minExpectedLength_def (μ : Measure Ω) (X : Ω → ι) (α : Type*) :
 theorem expectedLength_nonneg (μ : Measure Ω) (X : Ω → ι) (c : ι → List α) :
     0 ≤ μ.expectedLength X c :=
   sum_nonneg fun _ _ ↦ mul_nonneg measureReal_nonneg (Nat.cast_nonneg _)
+
+/-- The code with only empty codewords has expected length `0`. -/
+@[simp]
+theorem expectedLength_nil (μ : Measure Ω) (X : Ω → ι) :
+    μ.expectedLength X (fun _ ↦ ([] : List α)) = 0 := by
+  simp [expectedLength_def]
 
 /-- The optimal expected length is nonnegative. -/
 theorem minExpectedLength_nonneg (μ : Measure Ω) (X : Ω → ι) (α : Type*) :
@@ -277,6 +287,15 @@ end TauCeti
 namespace MeasureTheory.Measure
 
 variable {Ω : Type*} [MeasurableSpace Ω] {ι α : Type*} [Fintype ι] [Fintype α]
+
+/-- For a label into a type with at most one element, the optimal expected length is `0`: the
+empty word is enough. -/
+@[simp]
+theorem minExpectedLength_of_subsingleton [Subsingleton ι] (μ : Measure Ω) (X : Ω → ι)
+    (α : Type*) : μ.minExpectedLength X α = 0 := by
+  refine le_antisymm ?_ (μ.minExpectedLength_nonneg X α)
+  have hc := isPrefixCode_of_subsingleton fun _ : ι ↦ ([] : List α)
+  exact (hc.minExpectedLength_le_expectedLength μ X).trans_eq (μ.expectedLength_nil X)
 
 /-- **The entropy lower bound for the optimal expected length.** Let `D ≥ 2` be the number of
 letters of `α`. For a label `X`, measurable or not, `H(X) ≤ log D * L*`. -/
