@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.CStarAlgebra.Lift
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Density
-import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # Kadison's transitivity theorem
@@ -29,12 +31,15 @@ algebraically irreducible (`NonUnitalStarAlgHom.IsIrreducible.exists_apply_eq`).
 
 ## Implementation notes
 
-The proof starts from the norm-controlled density theorem
-`NonUnitalStarAlgHom.IsIrreducible.exists_norm_le_forall_norm_sub_apply_lt`. Iterating it on the
-successive errors, which are made into operators of small norm by compressing them to the
-finite-dimensional subspaces, gives a convergent series whose sum has norm at most `‖T‖ + δ` and
-reproduces `T` exactly. For the exact bound, `E` and `F` are first enlarged so that the
-compression `T₁` of `T` maps `E` into `F` and `T₁⋆` maps `F` into `E`. An interpolant `c` of `T₁`
+The proof starts from the norm-controlled density theorem, in the namespace
+`NonUnitalStarAlgHom`,
+`IsIrreducible.exists_norm_le_forall_norm_sub_apply_lt_and_norm_star_sub_apply_lt`.
+Compressing the errors to the finite-dimensional subspaces turns it into a correction step: every
+operator `X` is matched on `E`, and its adjoint on `F`, up to half its size there by some `π a`
+with `a` of controlled norm. The geometric-series argument of
+`ContinuousLinearMap.exists_preimage_norm_le_of_approx` then gives an element reproducing `T`
+exactly. For the exact bound, `E` and `F` are first enlarged so that the compression `T₁` of `T`
+maps `E` into `F` and `T₁⋆` maps `F` into `E`. An interpolant `c` of `T₁`
 is then cut down to `c - c g(c⋆c)`, where `g` vanishes on `[0, ‖T₁‖ ^ 2]`
 (`TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le`). On `E`, the operator
 `π (c⋆c)` acts as `T₁⋆ T₁`, which leaves `E` invariant with eigenvalues at most `‖T₁‖ ^ 2`, so
@@ -49,26 +54,12 @@ still reproduces `T` on `E` and `T⋆` on `F`.
 
 public section
 
-open Filter Topology
 open scoped CStarAlgebra ComplexStarModule
 
 namespace NonUnitalStarAlgHom
 
 variable {A H : Type*} [NonUnitalCStarAlgebra A]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)}
-
-omit [CompleteSpace H] in
-/-- An operator composed with the orthogonal projection onto a finite-dimensional subspace has
-norm at most the sum of the norms of its values on an orthonormal basis of the subspace. -/
-private theorem norm_mul_starProjection_le_sum (Y : H →L[ℂ] H) {E : Submodule ℂ H}
-    [FiniteDimensional ℂ E] {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ E) :
-    ‖Y * E.starProjection‖ ≤ ∑ i, ‖Y (b i)‖ := by
-  rw [b.starProjection_eq_sum_rankOne, Finset.mul_sum]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [ContinuousLinearMap.mul_def, InnerProductSpace.comp_rankOne,
-    InnerProductSpace.norm_rankOne]
-  have h1 : ‖(b i : H)‖ = 1 := b.orthonormal.1 i
-  rw [h1, mul_one]
 
 variable (E F : Submodule ℂ H) [FiniteDimensional ℂ E] [FiniteDimensional ℂ F]
 
@@ -84,16 +75,18 @@ private theorem IsIrreducible.exists_norm_le_norm_sub_mul_starProjection_lt (hπ
   set bF := stdOrthonormalBasis ℂ F
   set n := Module.finrank ℂ E + Module.finrank ℂ F
   have hε' : 0 < ε / (n + 1) := by positivity
-  obtain ⟨a, ha, hav⟩ := hπ.exists_norm_le_forall_norm_sub_apply_lt Z
+  obtain ⟨a, ha, hav⟩ := hπ.exists_norm_le_forall_norm_sub_apply_lt_and_norm_star_sub_apply_lt Z
     (Sum.elim (fun i ↦ (bE i : H)) fun j ↦ (bF j : H)) hε'
   refine ⟨a, ha, ?_⟩
   have hE : ‖(X - π a) * E.starProjection‖ ≤ Module.finrank ℂ E * (ε / (n + 1)) := by
-    rw [sub_mul, ← hZ, ← sub_mul]
-    refine (norm_mul_starProjection_le_sum _ bE).trans ?_
+    rw [sub_mul, ← hZ, ← sub_mul, ContinuousLinearMap.mul_def,
+      E.norm_comp_starProjection_eq_norm_comp_subtypeL]
+    refine ((_ ∘L E.subtypeL).opNorm_le_sum_norm_apply_orthonormalBasis bE).trans ?_
     simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ (hav (Sum.inl i)).1.le
   have hF : ‖star (X - π a) * F.starProjection‖ ≤ Module.finrank ℂ F * (ε / (n + 1)) := by
-    rw [star_sub, sub_mul, ← hZ', ← sub_mul, ← map_star]
-    refine (norm_mul_starProjection_le_sum _ bF).trans ?_
+    rw [star_sub, sub_mul, ← hZ', ← sub_mul, ← map_star, ContinuousLinearMap.mul_def,
+      F.norm_comp_starProjection_eq_norm_comp_subtypeL]
+    refine ((_ ∘L F.subtypeL).opNorm_le_sum_norm_apply_orthonormalBasis bF).trans ?_
     simpa using Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ (hav (Sum.inr j)).2.le
   calc _ ≤ Module.finrank ℂ E * (ε / (n + 1)) + Module.finrank ℂ F * (ε / (n + 1)) :=
         add_le_add hE hF
@@ -135,62 +128,53 @@ private theorem IsIrreducible.exists_norm_le_add_norm_sub_mul_starProjection_lt
     _ ≤ ‖X * P‖ + ‖star X * Q‖ := by
         grw [h1P, mul_one, ← norm_star (Q * X), star_mul, hQs]
 
-/-- **Kadison transitivity up to `δ`.** For an irreducible representation `π` and an operator `T`,
-there is `a` with `‖a‖ ≤ ‖T‖ + δ` such that `π a` agrees with `T` on `E` and `π a⋆` agrees with
-`T⋆` on `F`. -/
-private theorem IsIrreducible.exists_norm_le_add_forall_apply_eq (hπ : π.IsIrreducible)
-    (T : H →L[ℂ] H) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ a : A, ‖a‖ ≤ ‖T‖ + δ ∧ (∀ ξ ∈ E, π a ξ = T ξ) ∧ ∀ η ∈ F, π (star a) η = star T η := by
-  set D : (H →L[ℂ] H) → ℝ := fun X ↦ ‖X * E.starProjection‖ + ‖star X * F.starProjection‖
-  have hD₀ (X) : 0 ≤ D X := by positivity
-  -- The first approximation has norm at most `‖T‖`; each later correction `g X n` has norm at
-  -- most the error `D X` it corrects and leaves an error below `δ / 2 ^ (n + 2)`.
-  obtain ⟨a₀, ha₀, hDa₀⟩ := hπ.exists_norm_le_norm_sub_mul_starProjection_lt E F (X := T)
-    rfl rfl (half_pos hδ)
-  choose g hg using fun (X : H →L[ℂ] H) (n : ℕ) ↦
-    hπ.exists_norm_le_add_norm_sub_mul_starProjection_lt E F X
-      (show 0 < δ / 2 ^ (n + 2) by positivity)
-  let s : ℕ → A := fun n ↦ Nat.rec a₀ (fun n sn ↦ sn + g (T - π sn) n) n
-  have hs (n : ℕ) : s (n + 1) = s n + g (T - π (s n)) n := rfl
-  have hDs (n : ℕ) : D (T - π (s n)) < δ / 2 ^ (n + 1) := by
-    induction n with
-    | zero => simpa [D, s] using hDa₀
-    | succ n _ =>
-      rw [hs, map_add, ← sub_sub]
-      exact (hg _ n).2
-  have hdist (n : ℕ) : dist (s n) (s (n + 1)) ≤ δ / 2 / 2 ^ n := by
-    rw [hs, dist_eq_norm, sub_add_cancel_left, norm_neg]
-    refine (hg _ n).1.trans ((hDs n).le.trans_eq ?_)
-    rw [pow_succ]
-    ring
-  obtain ⟨a, ha⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric_two hdist)
-  -- The errors tend to zero, and to the error of the limit.
-  have hlim : Tendsto (fun n ↦ D (T - π (s n))) atTop (𝓝 (D (T - π a))) :=
-    ((by fun_prop : Continuous D).comp
-      (continuous_const.sub (map_continuous π))).tendsto a
-      |>.comp ha
-  have hzero : Tendsto (fun n ↦ D (T - π (s n))) atTop (𝓝 0) := by
-    refine squeeze_zero (fun n ↦ hD₀ _) (fun n ↦ (hDs n).le) ?_
-    exact tendsto_const_nhds.div_atTop ((tendsto_pow_atTop_atTop_of_one_lt one_lt_two).comp
-      (tendsto_add_atTop_nat 1))
-  have hDa : D (T - π a) = 0 := tendsto_nhds_unique hlim hzero
-  obtain ⟨hE, hF⟩ := (add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (norm_nonneg _)).1 hDa
-  refine ⟨a, ?_, ?_, ?_⟩
-  · have h := dist_le_of_le_geometric_two_of_tendsto₀ hdist ha
-    have h0 : s 0 = a₀ := rfl
-    rw [h0, dist_comm, dist_eq_norm] at h
-    linarith [norm_le_norm_sub_add a a₀]
-  · intro ξ hξ
-    have h := congr($(norm_eq_zero.1 hE) ξ)
-    simp only [mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hξ, _root_.sub_apply,
-      _root_.zero_apply] at h
-    exact (sub_eq_zero.1 h).symm
-  · intro η hη
-    have h := congr($(norm_eq_zero.1 hF) η)
-    simp only [mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hη, star_sub,
-      _root_.sub_apply, _root_.zero_apply] at h
-    rw [map_star]
-    exact (sub_eq_zero.1 h).symm
+/-- **Exact interpolation.** For an irreducible representation `π` and an operator `T`, there is
+`a` such that `π a` agrees with `T` on `E` and `π a⋆` agrees with `T⋆` on `F`. -/
+private theorem IsIrreducible.exists_forall_apply_eq_and_forall_apply_star_eq
+    (hπ : π.IsIrreducible) (T : H →L[ℂ] H) :
+    ∃ a : A, (∀ ξ ∈ E, π a ξ = T ξ) ∧ ∀ η ∈ F, π (star a) η = star T η := by
+  set P := E.starProjection
+  set Q := F.starProjection
+  have hQs : star Q = Q := isStarProjection_starProjection.isSelfAdjoint
+  have hQ (Y : H →L[ℂ] H) : ‖star Y * Q‖ = ‖Q * Y‖ := by
+    rw [← norm_star, star_mul, star_star, hQs]
+  -- `Φ X = (X P, Q X)` records `X` on `E` and `X⋆` on `F`. The correction step makes every
+  -- `Φ X` approximately `Φ (π a)` with `‖a‖ ≤ 2 ‖Φ X‖`, so `Φ ∘ π` is onto the range of `Φ`.
+  let Φ : (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H) × (H →L[ℂ] H) :=
+    ((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip P).prod (ContinuousLinearMap.mul ℂ _ Q)
+  let πL : A →L[ℂ] H →L[ℂ] H :=
+    { toLinearMap := (π : A →ₗ[ℂ] H →L[ℂ] H), cont := map_continuous π }
+  let R : Submodule ℂ ((H →L[ℂ] H) × (H →L[ℂ] H)) := LinearMap.range (Φ : (H →L[ℂ] H) →ₗ[ℂ] _)
+  let f : A →L[ℂ] R := (Φ ∘L πL).codRestrict R fun a ↦ ⟨π a, rfl⟩
+  have hf (y : R) : ∃ a, dist (f a) y ≤ 1 / 2 * ‖y‖ ∧ ‖a‖ ≤ 2 * ‖y‖ := by
+    obtain ⟨X, hX⟩ := y.property
+    have hy : ‖y‖ = max ‖X * P‖ ‖Q * X‖ := by
+      rw [← Submodule.norm_coe, ← hX, Prod.norm_def]
+      rfl
+    rcases (norm_nonneg y).eq_or_lt with h0 | hpos
+    · exact ⟨0, by simp [← h0], by simp [← h0]⟩
+    obtain ⟨a, ha, hlt⟩ :=
+      hπ.exists_norm_le_add_norm_sub_mul_starProjection_lt E F X (half_pos hpos)
+    rw [hQ] at ha
+    refine ⟨a, ?_, by linarith [le_max_left ‖X * P‖ ‖Q * X‖, le_max_right ‖X * P‖ ‖Q * X‖]⟩
+    have hd : dist (f a) y = max ‖(X - π a) * P‖ ‖star (X - π a) * Q‖ := by
+      rw [dist_comm, dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub, ← hX, hQ]
+      change ‖Φ X - Φ (π a)‖ = _
+      rw [← map_sub, Prod.norm_def]
+      rfl
+    rw [hd]
+    linarith [max_le_add_of_nonneg (norm_nonneg ((X - π a) * P))
+      (norm_nonneg (star (X - π a) * Q))]
+  obtain ⟨a, ha, -⟩ := f.exists_preimage_norm_le_of_approx (by norm_num) hf ⟨Φ T, T, rfl⟩
+  have h := Prod.ext_iff.1 (congrArg Subtype.val ha)
+  have h₁ : π a * P = T * P := h.1
+  have h₂ : Q * π a = Q * T := h.2
+  refine ⟨a, fun ξ hξ ↦ ?_, fun η hη ↦ ?_⟩
+  · simpa [P, mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hξ] using congr($h₁ ξ)
+  · have h₂' : star (π a) * Q = star T * Q := by
+      rw [← hQs, ← star_mul, h₂, star_mul]
+    simpa [Q, map_star, mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hη] using
+      congr($h₂' η)
 
 omit [FiniteDimensional ℂ E] [FiniteDimensional ℂ F] in
 /-- **Cutting down an interpolant.** Let `T` be an operator mapping the finite-dimensional subspace
@@ -267,13 +251,11 @@ theorem IsIrreducible.exists_norm_le_forall_apply_eq_and_forall_apply_star_eq
     simpa only [T₁, star_mul, hPs, hQs, mul_assoc, mul_apply_eq_comp] using
       Submodule.starProjection_apply_mem E' _
   -- Interpolate `T₁` on `E'` and `T₁⋆` on `F'`, then cut the interpolant down to norm `‖T₁‖`.
-  obtain ⟨c, -, hcE, hcF⟩ := hπ.exists_norm_le_add_forall_apply_eq E' F' T₁ one_pos
+  obtain ⟨c, hcE, hcF⟩ := hπ.exists_forall_apply_eq_and_forall_apply_star_eq E' F' T₁
   obtain ⟨a, ha, haE, haF⟩ := exists_norm_le_forall_apply_eq_of_forall_apply_mem E' F'
     (fun ξ _ ↦ hT₁mem ξ) (fun η _ ↦ hT₁mem' η) hcE hcF
   exact ⟨a, ha.trans hT₁, fun ξ hξ ↦ (haE ξ (Submodule.mem_sup_left hξ)).trans (hT₁E hξ),
     fun η hη ↦ (haF η (Submodule.mem_sup_left hη)).trans (hT₁F hη)⟩
-
-variable {E}
 
 /-- **Kadison's transitivity theorem.** Let `π` be an irreducible representation of a C⋆-algebra
 on `H`, let `E` be a finite-dimensional subspace of `H` and let `T` be a bounded operator on `H`.
@@ -302,7 +284,7 @@ representation `π` of a C⋆-algebra on `H` and a nonzero vector `ξ`, every ve
 form `π a ξ`. -/
 theorem IsIrreducible.exists_apply_eq (hπ : π.IsIrreducible) {ξ : H} (hξ : ξ ≠ 0) (η : H) :
     ∃ a : A, π a ξ = η := by
-  obtain ⟨a, -, ha⟩ := hπ.exists_norm_le_forall_apply_eq (E := ℂ ∙ ξ)
+  obtain ⟨a, -, ha⟩ := hπ.exists_norm_le_forall_apply_eq (ℂ ∙ ξ)
     ((inner ℂ ξ ξ)⁻¹ • InnerProductSpace.rankOne ℂ η ξ)
   refine ⟨a, (ha ξ (Submodule.mem_span_singleton_self ξ)).trans ?_⟩
   rw [_root_.smul_apply, InnerProductSpace.rankOne_apply, smul_smul,

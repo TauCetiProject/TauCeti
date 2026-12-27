@@ -30,12 +30,6 @@ finite, so every `f` is continuous on it and `cfc f T` acts on every eigenvector
 eigenvalue `μ` as multiplication by `f μ`, which characterizes the spectral sum
 (`LinearMap.IsSymmetric.eq_cfc_iff`). In particular no continuity of `f` is needed.
 
-The same eigenvector description applies to a finite-dimensional subspace `K` invariant under a
-self-adjoint operator `T` on an arbitrary Hilbert space: `K` has an orthonormal basis of
-eigenvectors of `T`, so on `K` the operator `cfc f T` only depends on the values of `f` at their
-eigenvalues (`IsSelfAdjoint.cfc_apply_congr_of_mem`). Here `f` must be continuous on the
-spectrum of `T`.
-
 The statements are uniform in the scalar field. They assume a real algebra structure on
 `E →L[𝕜] E` compatible with the `𝕜`-scalars, which gives the continuous functional calculus over
 `ℝ` for self-adjoint operators
@@ -51,9 +45,6 @@ completeness of both `E` and `F`.
 ## Main results
 
 * `ContinuousLinearMap.cfc_apply_of_apply_eq_smul`: if `T x = μ x`, then `f(T) x = f(μ) x`.
-* `IsSelfAdjoint.cfc_apply_congr_of_mem`: on a finite-dimensional subspace invariant under a
-  self-adjoint operator `T` on any Hilbert space, `f(T)` depends only on the values of `f` at the
-  eigenvalues of `T` with eigenvectors in the subspace.
 * `LinearMap.IsSymmetric.toContinuousLinearMap_cfc`: the finite spectral calculus `f(T)` is the
   continuous functional calculus `cfc f T`.
 * `ContinuousLinearMap.cfc_indicator_eq_starProjection`: the spectral projector
@@ -175,33 +166,3 @@ theorem cfc_indicator_eq_starProjection (Ω : Set ℝ) {T : E →L[𝕜] E} (hT 
   simpa using congr($h v).symm
 
 end ContinuousLinearMap
-
-section InvariantSubspace
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-  [Algebra ℝ (H →L[𝕜] H)] [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)]
-
-/-- **The functional calculus on a finite-dimensional invariant subspace.** Let `K` be a
-finite-dimensional subspace invariant under a self-adjoint operator `T` on a Hilbert space. If two
-real functions, continuous on the spectrum of `T`, agree at every eigenvalue of `T` with an
-eigenvector in `K`, then `cfc f T` and `cfc g T` agree on `K`. -/
-theorem IsSelfAdjoint.cfc_apply_congr_of_mem {T : H →L[𝕜] H} (hT : IsSelfAdjoint T)
-    {K : Submodule 𝕜 H} [FiniteDimensional 𝕜 K] (hK : ∀ x ∈ K, T x ∈ K) {f g : ℝ → ℝ}
-    (hfg : ∀ μ : ℝ, ∀ x ∈ K, x ≠ 0 → T x = (μ : 𝕜) • x → f μ = g μ)
-    (hf : ContinuousOn f (spectrum ℝ T) := by cfc_cont_tac)
-    (hg : ContinuousOn g (spectrum ℝ T) := by cfc_cont_tac) {x : H} (hx : x ∈ K) :
-    cfc f T x = cfc g T x := by
-  -- Expand `x` in an orthonormal basis of `K` of eigenvectors of the restriction of `T`.
-  have hs : ((T : H →ₗ[𝕜] H).restrict hK).IsSymmetric := hT.isSymmetric.restrict_invariant hK
-  set b := hs.eigenvectorBasis rfl
-  have hb (i) : T (b i : H) = ((hs.eigenvalues rfl i : ℝ) : 𝕜) • (b i : H) :=
-    congrArg Subtype.val (hs.apply_eigenvectorBasis rfl i)
-  have hx' : x = ∑ i, inner 𝕜 (b i : H) x • (b i : H) := by
-    simpa using (congrArg Subtype.val (b.sum_repr' ⟨x, hx⟩)).symm
-  rw [hx', map_sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, map_smul, hT.cfc_apply_of_apply_eq_smul f (hb i) hf,
-    hT.cfc_apply_of_apply_eq_smul g (hb i) hg,
-    hfg _ _ (b i).property (fun h ↦ b.orthonormal.ne_zero i (Subtype.ext h)) (hb i)]
-
-end InvariantSubspace
