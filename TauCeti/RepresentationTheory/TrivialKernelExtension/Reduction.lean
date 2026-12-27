@@ -235,34 +235,27 @@ private lemma ρ_sub_mem_of_hom_mem (g : Γ) {x : E.left.V}
 
 /-- **The reduction of an extension modulo an ideal `J`**, over the same group: the extension
 `V ⧸ J V ⟶ M ⧸ J M` with the section induced by that of `E`. -/
--- Exposed because `isReduction_reduction` regards `Rep.mkQ` as a map to the middle term. By
--- definition, `E.left.quotient (J • ⊤) _` is `Rep.of (E.left.ρ.quotientSMulTop J)`, so the lemmas
--- `quotientSMulTop_apply_mk` compute its action and the projection.
-@[expose] def reduction :
-    SectionedExtension R H (M.quotient (J • ⊤) fun g ↦
-      Submodule.smul_top_le_comap_smul_top J (M.ρ g)) :=
-  ofSection (E.left.quotient (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (E.left.ρ g))
-    (Rep.ofHom (E.hom.hom.quotientSMulTop J))
+-- Exposed because `isReduction_reduction` regards the reduction map of `V` as a map to the middle
+-- term.
+@[expose] def reduction : SectionedExtension R H (Rep.of (M.ρ.quotientSMulTop J)) :=
+  ofSection (Rep.of (E.left.ρ.quotientSMulTop J)) (Rep.ofHom (E.hom.hom.quotientSMulTop J))
     (fun g x hx ↦ by
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      have hx' := (Submodule.Quotient.mk_eq_zero _).1 <|
-        (E.hom.hom.quotientSMulTop_apply_mk J x).symm.trans hx
-      exact (E.left.ρ.quotientSMulTop_apply_mk J g x).trans <|
-        (Submodule.Quotient.eq _).2 (ρ_sub_mem_of_hom_mem J E g hx'))
+      rw [Rep.hom_ofHom, E.hom.hom.quotientSMulTop_apply_mk, Submodule.Quotient.mk_eq_zero] at hx
+      rw [Rep.of_ρ, E.left.ρ.quotientSMulTop_apply_mk, Submodule.Quotient.eq]
+      exact ρ_sub_mem_of_hom_mem J E g hx)
     (Submodule.mapQ _ _ E.s (Submodule.smul_top_le_comap_smul_top J E.s))
     (fun g hg m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-      refine (congrArg _ (M.ρ.quotientSMulTop_apply_mk J g m)).trans ?_
-      rw [Submodule.mapQ_apply, Submodule.mapQ_apply, E.s_ρ_apply g hg]
-      exact (E.left.ρ.quotientSMulTop_apply_mk J g (E.s m)).symm)
+      rw [Rep.of_ρ, Rep.of_ρ, M.ρ.quotientSMulTop_apply_mk, Submodule.mapQ_apply,
+        Submodule.mapQ_apply, E.left.ρ.quotientSMulTop_apply_mk, E.s_ρ_apply g hg])
     fun m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-      rw [Submodule.mapQ_apply]
-      exact (E.hom.hom.quotientSMulTop_apply_mk J (E.s m)).trans (congrArg _ (E.hom_s_apply m))
+      rw [Rep.hom_ofHom, Submodule.mapQ_apply, E.hom.hom.quotientSMulTop_apply_mk]
+      exact congrArg _ (E.hom_s_apply m)
 
 @[simp]
-lemma reduction_left : (E.reduction J).left =
-    E.left.quotient (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (E.left.ρ g) := (rfl)
+lemma reduction_left : (E.reduction J).left = Rep.of (E.left.ρ.quotientSMulTop J) := (rfl)
 
 @[simp]
 lemma reduction_hom : (E.reduction J).hom = Rep.ofHom (E.hom.hom.quotientSMulTop J) := (rfl)
@@ -273,18 +266,19 @@ lemma reduction_s : (E.reduction J).s =
 
 /-- The extension `V ⧸ J V ⟶ M ⧸ J M` is the reduction of `E` modulo `J`, over the same group. -/
 lemma isReduction_reduction :
-    IsReduction J E (E.reduction J) (.id Γ)
-      (Rep.mkQ M (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (M.ρ g))
-      (Rep.mkQ E.left (J • ⊤) fun g ↦
-        Submodule.smul_top_le_comap_smul_top J (E.left.ρ g)) where
-  -- The linear map underlying `Rep.mkQ` is by definition `Submodule.mkQ`.
+    IsReduction J E (E.reduction J) (.id Γ) (Rep.ofHom (M.ρ.quotientSMulTopMkQ J))
+      (Rep.ofHom (E.left.ρ.quotientSMulTopMkQ J)) where
   group_surjective := Function.surjective_id
   map_eq := H.map_id
-  hom_apply x := E.hom.hom.quotientSMulTop_apply_mk J x
-  apply_s m := (Submodule.mapQ_apply _ _ E.s
-    (h := Submodule.smul_top_le_comap_smul_top J E.s) m).symm
-  surjective := Submodule.mkQ_surjective _
-  ker_eq := Submodule.ker_mkQ _
+  hom_apply x := DFunLike.congr_fun (E.hom.hom.quotientSMulTop_comp_quotientSMulTopMkQ J) x
+  apply_s m := by
+    refine (E.left.ρ.quotientSMulTopMkQ_apply J (E.s m)).trans ?_
+    refine Eq.trans ?_ (congrArg (E.reduction J).s (M.ρ.quotientSMulTopMkQ_apply J m)).symm
+    rw [reduction_s]
+    exact (Submodule.mapQ_apply _ _ E.s (h := Submodule.smul_top_le_comap_smul_top J E.s) m).symm
+  surjective := E.left.ρ.quotientSMulTopMkQ_surjective J
+  ker_eq := (congrArg LinearMap.ker (E.left.ρ.toLinearMap_quotientSMulTopMkQ J)).trans
+    (Submodule.ker_mkQ _)
 
 end Reduction
 

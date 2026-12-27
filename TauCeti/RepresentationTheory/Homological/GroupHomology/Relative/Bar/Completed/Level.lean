@@ -67,14 +67,13 @@ variable (J : Ideal k) (N : Subgroup G) [N.Normal] (M : Rep.{w} k G)
 /-- The coefficients `(M ⧸ J M)_N` of a level: the `N`-coinvariants of the reduction of `M` modulo
 the ideal `J`, as a representation of `G ⧸ N`. -/
 def levelCoefficients : Rep.{w} k (G ⧸ N) :=
-  (Rep.quotient M (J • ⊤) fun g ↦
-    Submodule.smul_top_le_comap_smul_top J (M.ρ g)).quotientToCoinvariants N
+  (Rep.of (M.ρ.quotientSMulTop J)).quotientToCoinvariants N
 
 /-- The projection `M ⟶ (M ⧸ J M)_N`, as a morphism of representations of `G`. -/
 def toLevelCoefficients : M ⟶ Rep.res (QuotientGroup.mk' N) (levelCoefficients J N M) :=
   -- Restricting the target along `G → G ⧸ N` gives the representation of `G` on the coinvariants
   -- back by definition: Mathlib's `Rep.resOfQuotientIso` is `Iso.refl _`.
-  Rep.mkQ M (J • ⊤) _ ≫ Rep.toCoinvariantsMkQ _ N
+  Rep.ofHom (M.ρ.quotientSMulTopMkQ J) ≫ Rep.toCoinvariantsMkQ _ N
 
 namespace levelCoefficients
 
@@ -85,8 +84,9 @@ variable {M}
 private lemma toLevelCoefficients_hom_apply (m : M.V) :
     (toLevelCoefficients J N M).hom m =
       Representation.Coinvariants.mk _ (Submodule.Quotient.mk m) :=
-  -- `Rep.mkQ` and `Rep.toCoinvariantsMkQ` are by definition the quotient maps on elements.
-  Rep.comp_apply (Rep.mkQ M (J • ⊤) _) (Rep.toCoinvariantsMkQ _ N) m
+  -- `Rep.toCoinvariantsMkQ` is by definition the quotient map on elements.
+  (Rep.comp_apply (Rep.ofHom (M.ρ.quotientSMulTopMkQ J)) (Rep.toCoinvariantsMkQ _ N) m).trans
+    (congrArg _ (M.ρ.quotientSMulTopMkQ_apply J m))
 
 lemma exists_toLevelCoefficients_eq (x : (levelCoefficients J N M).V) :
     ∃ m : M.V, (toLevelCoefficients J N M).hom m = x := by

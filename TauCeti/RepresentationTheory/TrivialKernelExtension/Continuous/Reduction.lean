@@ -70,10 +70,8 @@ lemma SectionedExtension.isContinuous.reduction {R : Type u} {Γ : Type v} [Comm
     [TopologicalSpace Γ] {I : Ideal R} {H : Subgroup Γ} {M : Rep.{w} R Γ}
     {E : SectionedExtension R H M} (hE : isContinuous I E) (J : Ideal R) :
     isContinuous I (E.reduction J) :=
-  -- The linear map underlying `Rep.mkQ` is by definition `Submodule.mkQ`.
   isContinuous_iff.2 <| (isContinuous_iff.1 hE).of_surjective
-    (Rep.mkQ E.left (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (E.left.ρ g))
-    (Submodule.mkQ_surjective _)
+    (Rep.ofHom (E.left.ρ.quotientSMulTopMkQ J)) (E.left.ρ.quotientSMulTopMkQ_surjective J)
 
 namespace ContinuousSectionedExtension
 
