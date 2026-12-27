@@ -21,7 +21,7 @@ unit circle embeds as a set in the visual boundary of the disc.
 
 * `TauCeti.PoincareDisc.asymptoticRays_radialGeodesic_iff`: the rays in directions `u` and `v` are
   asymptotic if and only if `u = v`.
-* `TauCeti.PoincareDisc.mk_radialGeodesic_injective`: the map from the unit circle to the visual
+* `TauCeti.PoincareDisc.visualBoundaryMk_radialGeodesic_injective`: the map from the unit circle to the visual
   boundary is injective.
 -/
 
@@ -47,7 +47,7 @@ theorem asymptoticRays_radialGeodesic_iff {u v : Circle} :
 
 /-- Different points of the unit circle define different points of the visual boundary of the
 Poincaré disc. -/
-theorem mk_radialGeodesic_injective : Function.Injective fun u : Circle ↦
+theorem visualBoundaryMk_radialGeodesic_injective : Function.Injective fun u : Circle ↦
     VisualBoundary.mk (fun t : ℝ≥0 ↦ radialGeodesic u t) (isometry_radialGeodesic_coe u) :=
   fun _ _ h ↦ asymptoticRays_radialGeodesic_iff.1 (VisualBoundary.mk_eq_mk_iff.1 h)
 

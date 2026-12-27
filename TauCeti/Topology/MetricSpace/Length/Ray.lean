@@ -12,9 +12,9 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 # Based minimizing rays
 
 A based ray is an isometry from the nonnegative real numbers with a prescribed value at zero.
-The final parts of a ray are rays, there are no rays in a bounded space, and the distance between
-two rays at time `t` is controlled by the distance from a point of one ray to any point of the
-other.
+The final parts of a ray are rays, and there are no rays in a bounded space. The distance between two
+rays `ρ` and `σ` at time `t` is bounded in terms of the distance from `ρ t` to any point of `σ` and
+the distance between the origins `ρ 0` and `σ 0`.
 -/
 
 public section
