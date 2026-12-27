@@ -167,11 +167,11 @@ lemma kerStaircaseMapEquiv_symm_apply_self (a : A k) :
   (kerStaircaseMapEquiv hφ hc).apply_symm_apply a
 
 /-- The values of the family in the kernel of `δ` which corresponds to `a ∈ Aₖ` satisfy
-`φᵥ(xᵥ) = cᵥ(xᵥ₊₁)`. With `kerStaircaseMapEquiv_symm_apply_self` this determines them. -/
-lemma map_kerStaircaseMapEquiv_symm_apply (a : A k) (v : ℕ) :
-    φ v (((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) v) =
-      c v (((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) (v + 1)) :=
-  (mem_ker_staircaseMap φ c).mp ((kerStaircaseMapEquiv hφ hc).symm a).property v
+`cᵥ(xᵥ₊₁) = φᵥ(xᵥ)`. With `kerStaircaseMapEquiv_symm_apply_self` this determines them. -/
+lemma apply_kerStaircaseMapEquiv_symm_apply_succ (a : A k) (v : ℕ) :
+    c v (((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) (v + 1)) =
+      φ v (((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) v) :=
+  ((mem_ker_staircaseMap φ c).mp ((kerStaircaseMapEquiv hφ hc).symm a).property v).symm
 
 end
 
@@ -190,15 +190,14 @@ lemma staircaseMap_comp_piMap (hfφ : ∀ v, φ' v ∘ₗ f v = g v ∘ₗ φ v)
 
 /-- The isomorphism of the staircase lemma is natural: a map of staircases sends the family in the
 kernel of `δ` which corresponds to `a ∈ Aₖ` to the family which corresponds to the image of `a`. -/
-lemma map_kerStaircaseMapEquiv_symm (hfφ : ∀ v, φ' v ∘ₗ f v = g v ∘ₗ φ v)
+lemma piMap_kerStaircaseMapEquiv_symm (hfφ : ∀ v, φ' v ∘ₗ f v = g v ∘ₗ φ v)
     (hfc : ∀ v, c' v ∘ₗ f (v + 1) = g v ∘ₗ c v) (hφ : ∀ v < k, Bijective (φ v))
     (hc : ∀ v, k ≤ v → Bijective (c v)) (hφ' : ∀ v < k, Bijective (φ' v))
-    (hc' : ∀ v, k ≤ v → Bijective (c' v)) (a : A k) (v : ℕ) :
-    f v (((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) v) =
-      ((kerStaircaseMapEquiv hφ' hc').symm (f k a) : ∀ v, A' v) v := by
-  refine congrFun (eq_of_staircaseMap_eq (φ := φ') (c := c') (k := k)
-    (x := piMap f ((kerStaircaseMapEquiv hφ hc).symm a)) (fun v hv ↦ (hφ' v hv).injective)
-    (fun v hv ↦ (hc' v hv).injective) ?_ (by simp)) v
+    (hc' : ∀ v, k ≤ v → Bijective (c' v)) (a : A k) :
+    piMap f ((kerStaircaseMapEquiv hφ hc).symm a) =
+      (kerStaircaseMapEquiv hφ' hc').symm (f k a) := by
+  refine eq_of_staircaseMap_eq (fun v hv ↦ (hφ' v hv).injective)
+    (fun v hv ↦ (hc' v hv).injective) ?_ (by simp)
   rw [← LinearMap.comp_apply, staircaseMap_comp_piMap hfφ hfc, LinearMap.comp_apply,
     mem_ker.mp (Subtype.prop _), mem_ker.mp (Subtype.prop _), map_zero]
 
