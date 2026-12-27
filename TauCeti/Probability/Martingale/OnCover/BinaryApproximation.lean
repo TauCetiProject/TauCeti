@@ -72,7 +72,7 @@ theorem exists_binaryModel_strictMono_eLpNorm_sub_lt (hf : MartingaleOnCover f �
     (ae_eq_restrict_iff_indicator_ae_eq hsm).1
       ((Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 hfin.ne)).1 h)
   refine ⟨s, N, fun j ↦ s.indicator (g j), t, hs, (binaryModel_indicator_iff hsm hpos hfin).2 hg,
-    ht, htN, fun k ↦ ?_, fun h0 ↦ by simpa using hind (hg0 (hu0 h0))⟩
+    ht, htN, fun k ↦ ?_, fun h0 ↦ by simpa [Pi.zero_def] using hind (hg0 0 (hu0 h0))⟩
   refine (eLpNorm_congr_ae ?_).trans_lt (hG k (Nat.lt_succ_iff.1 k.isLt)).2.2
   exact (EventuallyEq.refl _ (f k)).sub (hind (hug k)).symm
 
