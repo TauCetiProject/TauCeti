@@ -15,8 +15,8 @@ Let `f` be a weak arithmetic modular form of weight `k` on `Γ₁(N)` over `ℂ`
 `z ↦ (2 π i)⁻ᵏ f(E_z, α_z)` (`TauCeti.analyticAvatar`) is a weak form on `Γ₁(N)`, and the
 expansions of the avatar at the cusps are Tate expansions of `f`
 (`TauCeti.IsWeakArithmeticForm.laurentQExpansion_slash_analyticAvatar_eq_cusp`). Since every Tate
-expansion of `f` is obtained from one of these by extending the coefficients, the conditions on `f` at the
-Tate curves and the conditions on the avatar at the cusps agree:
+expansion of `f` is obtained from one of these by extending the coefficients, the conditions on `f`
+at the Tate curves and the conditions on the avatar at the cusps agree:
 
 * `f` is an arithmetic modular form exactly when its avatar is a modular form
   (`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff_exists_modularForm`);
@@ -61,10 +61,10 @@ theorem laurentQExpansion_analyticAvatar (hf : IsWeakArithmeticForm k f) :
       (by simpa using
         orderOf_mk_tateCuspParameter_one_zero (Complex.isPrimitiveRoot_exp N (NeZero.ne N)))
 
-/-- **The expansions of the avatar at the cusps.** The Laurent expansion in `exp (2 π i z / N)` of the
-translate of the avatar by `γ ∈ SL₂(ℤ)` is the value of `f` at the marked Tate curve over `ℂ⸨X⸩` at
-the cusp of `γ`, which carries `exp (2 π i / N)` to `exp (2 π i d / N) X ^ c` for the bottom row
-`(c, d)` of `γ`. -/
+/-- **The expansions of the avatar at the cusps.** The Laurent expansion in `exp (2 π i z / N)` of
+the translate of the avatar by `γ ∈ SL₂(ℤ)` is the value of `f` at the marked Tate curve over
+`ℂ⸨X⸩` at the cusp of `γ`, which carries `exp (2 π i / N)` to `exp (2 π i d / N) X ^ c` for the
+bottom row `(c, d)` of `γ`. -/
 theorem laurentQExpansion_slash_analyticAvatar_eq_cusp (hf : IsWeakArithmeticForm k f)
     (γ : SL(2, ℤ)) : laurentQExpansion N (analyticAvatar k f ∣[k] γ) =
       f (.of ℂ ℂ⸨X⸩) (cuspTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ) := by

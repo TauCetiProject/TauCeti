@@ -364,7 +364,8 @@ theorem map_tateMarkedCurve {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (
     simp only [hX]
   obtain rfl | hN := eq_or_ne N 1
   · exact MuMarkedWeierstrassCurve.eq_of_curve_eq (by
-      simpa only [MuMarkedWeierstrassCurve.map_curve, tateMarkedCurve_curve_eq_tateCurveAt] using hW)
+      simpa only [MuMarkedWeierstrassCurve.map_curve, tateMarkedCurve_curve_eq_tateCurveAt]
+        using hW)
   obtain ⟨h, hP, he⟩ := exists_tateMarkedCurve_eq_ofPoint hξ M hu hN
   obtain ⟨h', hP', he'⟩ := exists_tateMarkedCurve_eq_ofPoint hξ' M
     ((orderOf_mk_map_mapRingHom σ.injective M _).trans hu) hN
