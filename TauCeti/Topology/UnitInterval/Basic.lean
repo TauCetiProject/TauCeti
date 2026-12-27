@@ -39,6 +39,7 @@ ring `R`, whose algebraic structure Mathlib provides in
   `n : ℕ`.
 * `unitInterval.eq_or_of_sub_eq_intCast`: two points of the unit interval differing by an integer
   are equal or are its two endpoints.
+* `unitInterval.dense_Ioo`: the open interval `(0, 1)` is dense in the unit interval.
 * `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
   at distance `s * dist x y` from `x`.
 
@@ -106,6 +107,10 @@ theorem unitInterval.eq_or_of_sub_eq_intCast {a a' : I} {n : ℤ} (h : (a' : ℝ
   · exact Or.inl (Subtype.ext (by linarith))
   · exact Or.inr <| Or.inl ⟨Subtype.ext (by rw [Icc.coe_zero]; linarith),
       Subtype.ext (by rw [Icc.coe_one]; linarith)⟩
+
+/-- The open interval `(0, 1)` is dense in the unit interval. -/
+theorem unitInterval.dense_Ioo : Dense (Ioo (0 : I) 1) := by
+  rw [dense_iff_closure_eq, closure_Ioo zero_ne_one, univ_eq_Icc]
 
 /-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
 at distance `s * dist x y` from `x`. -/

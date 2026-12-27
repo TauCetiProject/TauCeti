@@ -119,18 +119,10 @@ private theorem natCast_mul_eq_zero_of_natCast_mul_pow_eq_zero {x : A} (hx : (p 
   rcases subsingleton_or_nontrivial A with hA | hA
   · exact Subsingleton.elim _ _
   have : Fact ¬IsUnit (p : A) := ⟨not_isUnit_natCast⟩
-  obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
-  -- `π`, the sharp of a `p`-th root of `t`, has `π ^ p` associated to `p`.
-  set π := ((frobeniusEquiv (PreTilt A p) p).symm t).untilt
-  have hπ : Associated (π ^ p) (p : A) := by
-    rw [← map_pow, frobeniusEquiv_symm_pow_p]
-    exact ht
-  have : IsAdicComplete (span {π}) A :=
-    .of_pow_le_of_pow_le (I := span {(p : A)}) (k := p) (l := 1)
-      (by rw [span_singleton_pow, span_singleton_le_span_singleton]; exact hπ.symm.dvd)
-      (by
-        rw [pow_one, span_singleton_le_span_singleton]
-        exact (dvd_pow_self π hp.out.ne_zero).trans hπ.dvd)
+  -- `π` is a sharp with `π ^ p` associated to `p`, and `t` is the `p`-th power with `t♯ = π ^ p`.
+  obtain ⟨s, hπ, _⟩ := exists_associated_untilt_pow_natCast (p := p) (A := A)
+  have ht : Associated (s ^ p).untilt (p : A) := by rwa [map_pow]
+  set π := s.untilt
   -- One step: `y = π z + w` with `p z ^ p = 0` and `p w = 0`.
   have step (y : A) (hy : (p : A) * y ^ p = 0) :
       ∃ z w : A, (p : A) * z ^ p = 0 ∧ (p : A) * w = 0 ∧ y = π * z + w := by

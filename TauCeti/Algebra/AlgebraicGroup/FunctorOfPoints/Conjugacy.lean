@@ -50,11 +50,9 @@ theorem exists_specialization_conj {k K H R : Type*} [Field k] [Field K] [Algebr
   obtain ⟨e, _⟩ := TauCeti.exists_algHom_apply_ne_zero_of_not_isNilpotent
     (k := k) (A := S) (K := K) (x := 1) not_isNilpotent_one
   refine ⟨mapValue e s, ?_, fun x y h ↦ ?_⟩
-  · intro z hz
-    have hs : s.ofConv z = 0 := Subtype.ext (RingHom.mem_ker.mp hz)
-    apply RingHom.mem_ker.mpr
-    rw [mapValue_apply]
-    exact (congrArg e hs).trans (map_zero e)
+  · rw [mapValue_apply]
+    exact (AlgHom.ker_rangeRestrict g.ofConv).ge.trans
+      ((Ideal.ker_le_comap _).trans_eq (AlgHom.comap_ker e g.ofConv.rangeRestrict))
   · have hs : s * mapValue (Algebra.ofId k S) x * s⁻¹ = mapValue (Algebra.ofId k S) y := by
       apply mapValue_injective (φ := S.val) Subtype.val_injective
       have hg : mapValue S.val s = g := by
