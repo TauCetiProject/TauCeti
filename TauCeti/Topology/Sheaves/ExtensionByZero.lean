@@ -51,10 +51,8 @@ left exact sheafification, extension by zero preserves finite limits.
   the stalk outside `U` is zero.
 * `TopologicalSpace.Opens.mono_extendByZeroAdjunction_counit_app`: the counit `j_! j^* F ⟶ F` is a
   monomorphism.
-* `TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map`: a morphism of sheaves
-  that is an isomorphism over `U` induces isomorphisms of stalks at the points of `U`. In
-  particular this holds for the counit
-  (`TopologicalSpace.Opens.isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app`).
+* `TopologicalSpace.Opens.isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app`: the counit
+  induces isomorphisms of stalks at the points of `U`.
 
 ## References
 
@@ -172,17 +170,6 @@ instance mono_extendByZeroAdjunction_counit_app [HasZeroObject A] [HasFiniteLimi
 end Extension
 
 section Stalks
-
-/-- A morphism of sheaves on `X` that is an isomorphism over the open subset `U` induces an
-isomorphism of stalks at each point of `U`. -/
-theorem isIso_stalkFunctor_map_of_isIso_sheafRestrict_map {A : Type*} [Category.{u} A]
-    [HasColimits A] {F G : X.Sheaf A} (c : F ⟶ G) [IsIso (U.sheafRestrict.map c)] {x : X}
-    (hx : x ∈ U) : IsIso ((TopCat.Presheaf.stalkFunctor A x).map c.hom) :=
-  -- the stalk of `F` at `x` is the stalk at `x` of the restriction of `F` to `U`, naturally in `F`
-  (NatIso.isIso_map_iff (U.isOpenEmbedding.whiskeringLeftCompStalkFunctorIso (C := A)
-    (⟨x, hx⟩ : TopCat.of U)) c.hom).1 <|
-      inferInstanceAs (IsIso ((TopCat.Sheaf.forget A (TopCat.of U) ⋙
-        TopCat.Presheaf.stalkFunctor A (⟨x, hx⟩ : TopCat.of U)).map (U.sheafRestrict.map c)))
 
 variable {A : Type*} [Category.{u} A] [HasColimits A]
   [((Opens.grothendieckTopology X).overPullback A U).IsRightAdjoint]

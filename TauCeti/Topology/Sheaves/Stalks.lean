@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 
 public import Mathlib.Algebra.Category.Grp.Colimits
+public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import Mathlib.Topology.Sheaves.Sheafify
 public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.CategoryTheory.Limits.ConcreteCategory.ZeroObjects
@@ -22,7 +23,12 @@ The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
 stalk comparison for an embedding. For an open embedding `f`, the stalk at `x` of the restriction of
 a presheaf along `f` is its stalk at `f x`, naturally in the presheaf
-(`Topology.IsOpenEmbedding.whiskeringLeftCompStalkFunctorIso`).
+(`Topology.IsOpenEmbedding.whiskeringLeftCompStalkFunctorIso`). This construction and its germ
+formula follow Mathlib's `AlgebraicGeometry.Scheme.Modules.restrictStalkNatIso` and
+`AlgebraicGeometry.Scheme.Modules.germ_restrictStalkNatIso_hom_app`, generalized to presheaves with
+arbitrary coefficients along an open embedding. Hence a morphism of sheaves that is an isomorphism
+over an open subset `U` induces isomorphisms of stalks at the points of `U`
+(`TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map`).
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -263,6 +269,17 @@ theorem germ_whiskeringLeftCompStalkFunctorIso_hom_app (hf : Topology.IsOpenEmbe
   have := Functor.initial_of_adjunction (hf.adjunctionNhds x)
   Functor.Final.ι_colimitIso_hom (hf.functorNhds x).op ((OpenNhds.inclusion (f x)).op ⋙ F)
     (op ⟨U, hx⟩)
+
+/-- A morphism of sheaves on `X` that is an isomorphism over the open subset `U` induces an
+isomorphism of stalks at each point of `U`. -/
+theorem _root_.TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map
+    {X : TopCat.{u}} (U : Opens X) {F G : X.Sheaf C} (c : F ⟶ G) [IsIso (U.sheafRestrict.map c)]
+    {x : X} (hx : x ∈ U) : IsIso ((stalkFunctor C x).map c.hom) :=
+  -- the stalk of `F` at `x` is the stalk at `x` of the restriction of `F` to `U`, naturally in `F`
+  (NatIso.isIso_map_iff (U.isOpenEmbedding.whiskeringLeftCompStalkFunctorIso (C := C)
+    (⟨x, hx⟩ : TopCat.of U)) c.hom).1 <|
+      inferInstanceAs (IsIso ((TopCat.Sheaf.forget C (TopCat.of U) ⋙
+        stalkFunctor C (⟨x, hx⟩ : TopCat.of U)).map (U.sheafRestrict.map c)))
 
 end OpenEmbedding
 
