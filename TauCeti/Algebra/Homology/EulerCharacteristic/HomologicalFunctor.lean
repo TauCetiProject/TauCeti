@@ -125,8 +125,8 @@ theorem lengthEulerChar_shift (X : C) (m : ℤ) :
   refine finsum_congr fun n ↦ ?_
   have h : Module.length R ((F.shift n).obj (X⟦m⟧)) = Module.length R ((F.shift (m + n)).obj X) :=
     ((F.shiftIso m n (m + n) rfl).app X).toLinearEquiv.length_eq
-  rw [h, Equiv.coe_addLeft, Int.negOnePow_add, Units.val_mul, ← mul_assoc, ← mul_assoc,
-    ← Units.val_mul, Int.units_mul_self, Units.val_one, one_mul]
+  rw [h, Equiv.coe_addLeft]
+  simp [Int.negOnePow_add, ← mul_assoc, ← Units.val_mul]
 
 variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [Pretriangulated C] [F.IsHomological] {T : Triangle C} (hT : T ∈ distTriang C)

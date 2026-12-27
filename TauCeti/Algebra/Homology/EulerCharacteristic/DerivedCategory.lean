@@ -59,6 +59,18 @@ private lemma finsum_homology_eq_sum (K : DerivedCategory.Plus C) (a b : ℤ) [K
     rw [F.lengthEulerChar_of_isZero ((Plus.singleFunctor C 0).map_isZero
       (hqs.elim (K.isZero_homology_of_isGE _ q) (K.isZero_homology_of_isLE _ q))), mul_zero]
 
+/-- If `K` is `≥ a` and `≤ b` with `a ≤ b`, the sum over its cohomology objects is the sum over the
+degrees in `[a, b)` plus the term of degree `b`. -/
+private lemma finsum_homology_eq_sum_add (K : DerivedCategory.Plus C) (a b : ℤ) [K.IsGE a]
+    [K.IsLE b] (hab : a ≤ b) :
+    ∑ᶠ q : ℤ, (q.negOnePow : ℤ) * F.lengthEulerChar
+      ((Plus.singleFunctor C 0).obj ((Plus.homologyFunctor C q).obj K)) =
+    ∑ q ∈ Finset.Ico a b, (q.negOnePow : ℤ) * F.lengthEulerChar
+        ((Plus.singleFunctor C 0).obj ((Plus.homologyFunctor C q).obj K)) +
+      (b.negOnePow : ℤ) * F.lengthEulerChar
+        ((Plus.singleFunctor C 0).obj ((Plus.homologyFunctor C b).obj K)) := by
+  rw [F.finsum_homology_eq_sum K a b, Finset.sum_Ico_add_eq_sum_Icc hab]
+
 /-- The simultaneous induction on the number `m` of degrees `b - m + 1, …, b` in which `K` may have
 cohomology. -/
 private lemma aux (m : ℕ) : ∀ (b : ℤ) (K : DerivedCategory.Plus C) [K.IsLE b]
@@ -91,20 +103,21 @@ private lemma aux (m : ℕ) : ∀ (b : ℤ) (K : DerivedCategory.Plus C) [K.IsLE
     refine ⟨hL.obj₂ hT hM, ?_⟩
     have hχ : F.lengthEulerChar K = F.lengthEulerChar L + F.lengthEulerChar M :=
       F.lengthEulerChar_eq_add hT hL hM
-    -- `M` contributes the term of degree `b`, and `L` contributes the terms of degree `< b`
     have : L.IsLE b := Plus.TStructure.t.isLE_of_le L (b - 1) b (by lia)
     have : K.IsGE (b - 1 - m + 1) := by convert hK using 1; push_cast; ring
-    have hb : b ∈ Finset.Icc (b - 1 - m + 1) b := Finset.mem_Icc.2 ⟨by lia, le_rfl⟩
-    rw [hχ, hχL, F.finsum_homology_eq_sum L (b - 1 - m + 1) b,
-      F.finsum_homology_eq_sum K (b - 1 - m + 1) b, ← Finset.sum_erase_add _ _ hb,
-      ← Finset.sum_erase_add _ _ hb, h0 (hLzero b le_rfl), mul_zero, add_zero,
-      ← F.lengthEulerChar_congr eb, lengthEulerChar_shift, Int.negOnePow_neg]
+    -- `M` contributes the term of degree `b`
+    have hχM : F.lengthEulerChar M = (b.negOnePow : ℤ) * F.lengthEulerChar
+        ((Plus.singleFunctor C 0).obj ((Plus.homologyFunctor C b).obj K)) := by
+      simp [← F.lengthEulerChar_congr eb]
+    -- `L` has no term of degree `b`, and the same terms as `K` in the degrees `< b`
+    have hsumL := F.finsum_homology_eq_sum_add L (b - 1 - m + 1) b (by lia)
+    have hsumK := F.finsum_homology_eq_sum_add K (b - 1 - m + 1) b (by lia)
+    rw [h0 (hLzero b le_rfl), mul_zero, add_zero] at hsumL
+    rw [hχ, hχL, hχM, hsumL, hsumK]
     congr 1
     refine Finset.sum_congr rfl fun q hq ↦ ?_
-    have hqb : q < b := by
-      rw [Finset.mem_erase, Finset.mem_Icc] at hq
-      lia
-    rw [F.lengthEulerChar_congr ((Plus.singleFunctor C 0).mapIso (eL q hqb).some)]
+    rw [F.lengthEulerChar_congr
+      ((Plus.singleFunctor C 0).mapIso (eL q (Finset.mem_Ico.1 hq).2).some)]
 
 variable {F} in
 /-- If `K` has bounded cohomology and its cohomology objects, placed in degree `0`, have finite
