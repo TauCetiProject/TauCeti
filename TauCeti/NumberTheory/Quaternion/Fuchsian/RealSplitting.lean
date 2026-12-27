@@ -242,10 +242,11 @@ theorem splitting_mem_range_scalar_iff {x : ℍ[k,a,b]} :
     -- The matrix algebra map over its coefficient field is the scalar matrix map.
     have h : algebraMap ℝ (Matrix (Fin 2) (Fin 2) ℝ) r = S.splitting x := hr
     rw [← S.realAlgEquiv_map, ← S.realAlgEquiv.commutes, S.realAlgEquiv.injective.eq_iff] at h
-    rw [_root_.QuaternionAlgebra.ext_iff] at h
-    have him : x.imI = 0 ∧ x.imJ = 0 ∧ x.imK = 0 := by
-      simpa [_root_.QuaternionAlgebra.algebraMap_eq, eq_comm (a := (0 : ℝ))] using h.2
-    exact ⟨x.re, by ext <;> simp [him.1, him.2.1, him.2.2]⟩
+    have hr' : r = S.place x.re := by
+      simpa [_root_.QuaternionAlgebra.algebraMap_eq] using congrArg _root_.QuaternionAlgebra.re h
+    refine ⟨x.re, S.splitting_injective ?_⟩
+    rw [S.splitting_coe, ← hr']
+    exact hr
   · rintro ⟨c, rfl⟩
     exact ⟨S.place c, (S.splitting_coe c).symm⟩
 

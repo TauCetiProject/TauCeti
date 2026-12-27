@@ -107,11 +107,9 @@ instance : S.posUnits.FiniteIndex := ⟨by rw [S.index_posUnits]; decide⟩
 /-- Scalar units are positive at the split place since their reduced norms are squares. -/
 def scalarUnits : kˣ →* S.posUnits :=
   (Units.map (algebraMap k ℍ[k,a,b]).toMonoidHom).codRestrict S.posUnits fun c ↦ by
-    -- Quaternion scalar coercion is the algebra map underlying the map on units.
-    rw [mem_posUnits_iff, Units.coe_map]
-    have he : (algebraMap k ℍ[k,a,b]).toMonoidHom c = ((c : k) : ℍ[k,a,b]) := rfl
-    rw [he, normForm_coe, map_pow]
-    exact sq_pos_of_ne_zero ((map_ne_zero _).mpr c.ne_zero)
+    rw [mem_posUnits_iff_isTotallyPositive, Units.coe_map, RingHom.coe_toMonoidHom,
+      _root_.QuaternionAlgebra.coe_algebraMap, normForm_coe]
+    exact NumberField.isTotallyPositive_sq c.ne_zero
 
 @[simp]
 theorem coe_scalarUnits_apply (c : kˣ) :
