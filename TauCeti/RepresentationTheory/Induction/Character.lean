@@ -25,8 +25,10 @@ The character of a representation induced from a finite-index subgroup is a sum 
 cosets, with no division by the subgroup order. The formula holds for free modules of any rank
 over a commutative ring. In infinite rank both characters vanish by the definition of trace.
 
-## Main result
+## Main results
 
+* `TauCeti.character_ind_subtype` computes the character of `Representation.ind S.subtype ρ`
+  as `S.indClassFun ρ.character` for a free module over a commutative ring.
 * `TauCeti.character_indFDRep` identifies the character of `TauCeti.indFDRep` with the
   character of Mathlib's `Representation.ind`, the two differing only by the small carrier model.
 * `TauCeti.character_indFDRep_sum_quotient` expresses an induced character as a sum over left
@@ -60,9 +62,11 @@ open CategoryTheory
 
 universe u v
 
-/-- In right-coset coordinates only the fixed cosets contribute diagonal blocks. Inverting
-their representatives gives the left-coset sum defining the induced class function. -/
-private theorem character_ind_subtype {k G V : Type*} [CommRing k] [Group G] {S : Subgroup G}
+/-- **The character of a representation induced from a finite-index subgroup** on a free module
+of any rank is the induced class function of its character. In right-coset coordinates only
+fixed cosets contribute diagonal blocks. Inverting their representatives gives the left-coset
+sum defining `Subgroup.indClassFun`. -/
+theorem character_ind_subtype {k G V : Type*} [CommRing k] [Group G] {S : Subgroup G}
     [S.FiniteIndex] [AddCommGroup V] [Module k V] [Module.Free k V]
     (ρ : Representation k S V) (g : G) :
     (Representation.ind S.subtype ρ).character g = S.indClassFun ρ.character g := by
@@ -91,11 +95,9 @@ private theorem character_ind_subtype {k G V : Type*} [CommRing k] [Group G] {S 
   · -- Evaluation at the identity coset is onto, so the induced module is not finite either.
     have hind : ¬Module.Finite k (Representation.IndV S.subtype ρ) := fun _ ↦
       hV (LinearMap.finite_of_surjective_pi e.toLinearMap e.surjective (Quotient.mk _ 1))
-    have hρ : ρ.character = 0 := by
-      funext s
-      simp [Representation.character, TauCeti.LinearMap.trace_eq_zero_of_not_finite hV]
-    rw [hρ, S.indClassFun_zero, Pi.zero_apply, Representation.character,
-      TauCeti.LinearMap.trace_eq_zero_of_not_finite hind, LinearMap.zero_apply]
+    simp [Subgroup.indClassFun_apply, Representation.character,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hV,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hind]
 
 /-- **The character of `TauCeti.indFDRep` is Mathlib's induced character.** Passing to the
 finite-dimensional model only replaces the carrier of `Representation.ind` by a small one, which
