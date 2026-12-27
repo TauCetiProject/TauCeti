@@ -12,7 +12,10 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 
 A bounded symbol whose product with the real coordinate is also bounded has spectral integral
 in the operator domain. On that vector the operator acts by multiplying the symbol by the
-coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap.
+coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap. In
+particular, the spectral cut on a bounded measurable set is self-adjoint, the spectral range lies
+in the operator domain, and the reduced restriction to that spectral range agrees with a bounded
+self-adjoint operator.
 
 ## Provenance
 
@@ -136,6 +139,16 @@ theorem _root_.IsSelfAdjoint.norm_spectralCut_le (hA : IsSelfAdjoint A) (B : Set
   · rw [Set.indicator_of_notMem hs, norm_zero]
     exact hr
 
+/-- A spectral cut operator is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.isSelfAdjoint_spectralCut (hA : IsSelfAdjoint A) (B : Set ℝ)
+    (hB : MeasurableSet B) (c r : ℝ) (hr : 0 ≤ r) (hcr : ∀ s ∈ B, |s - c| ≤ r) :
+    IsSelfAdjoint (A.spectralCut hA B hB c r hr hcr) := by
+  rw [IsSelfAdjoint, spectralCut, ← map_star]
+  congr 1
+  ext s
+  simp only [BoundedBorelFunction.star_apply, cutSymbol, BoundedBorelFunction.ofFunction_apply]
+  by_cases hs : s ∈ B <;> simp [hs]
+
 /-- The spectral projection onto a bounded spectral set lands in the domain, and on its
 range the bounded spectral cut acts as `A - c`, expressed as membership in the graph. -/
 theorem _root_.IsSelfAdjoint.mem_graph_spectralCut (hA : IsSelfAdjoint A) (B : Set ℝ)
@@ -157,6 +170,55 @@ theorem _root_.IsSelfAdjoint.mem_graph_spectralCut (hA : IsSelfAdjoint A) (B : S
   have h := hA.mem_graph_integral_spectralPVM f g hfg x
   simpa only [g, f, _root_.map_add, _root_.map_smul, _root_.add_apply, _root_.smul_apply,
     ProjValMeasure.integral_indicator, spectralCut] using h
+
+/-- The spectral range of a bounded measurable set lies in the domain of a self-adjoint
+operator. -/
+theorem _root_.IsSelfAdjoint.range_spectralPVM_proj_le_domain (hA : IsSelfAdjoint A)
+    {B : Set ℝ} (hB : MeasurableSet B) (hBdd : Bornology.IsBounded B) :
+    ((A.spectralPVM hA).proj B hB).range ≤ A.domain := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hBdd
+  have hcr : ∀ s ∈ B, |s - 0| ≤ max R 0 := fun s hs ↦ by
+    simpa [Real.norm_eq_abs] using (hR s hs).trans (le_max_left R 0)
+  rintro x ⟨y, rfl⟩
+  have h := hA.mem_graph_spectralCut B hB 0 (max R 0) (le_max_right R 0) hcr y
+  exact mem_domain_of_mem_graph h
+
+/-- The reduced restriction of a self-adjoint operator to the spectral range of a bounded
+measurable set is realised as a bounded self-adjoint operator on that range. -/
+theorem _root_.IsSelfAdjoint.exists_isSelfAdjoint_toPMap_top_eq_restrict_range_spectralPVM_proj
+    (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B) (hBdd : Bornology.IsBounded B) :
+    ∃ T : ((A.spectralPVM hA).proj B hB).range →L[ℂ] ((A.spectralPVM hA).proj B hB).range,
+      IsSelfAdjoint T ∧
+        (T : ((A.spectralPVM hA).proj B hB).range →ₗ[ℂ]
+          ((A.spectralPVM hA).proj B hB).range).toPMap ⊤ =
+        A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hBdd
+  have hr : 0 ≤ max R 0 := le_max_right R 0
+  have hcr : ∀ s ∈ B, |s - 0| ≤ max R 0 := fun s hs ↦ by
+    simpa [Real.norm_eq_abs] using (hR s hs).trans (le_max_left R 0)
+  set S := A.spectralCut hA B hB 0 (max R 0) hr hcr
+  set U := ((A.spectralPVM hA).proj B hB).range
+  have hgraph (u : U) : ((u : H), S u) ∈ A.graph := by
+    obtain ⟨y, hy⟩ := u.property
+    have hproj : (A.spectralPVM hA).proj B hB u = u := by
+      rw [← hy]
+      exact (A.spectralPVM hA).proj_apply_proj B hB y
+    have h := hA.mem_graph_spectralCut B hB 0 (max R 0) hr hcr u
+    rwa [hproj, Complex.ofReal_zero, zero_smul, add_zero] at h
+  have hinv (u : H) (hu : u ∈ U) : S u ∈ U := by
+    obtain ⟨w, hw, hSw⟩ := (mem_graph_iff A).1 (hgraph ⟨u, hu⟩)
+    dsimp only at hw hSw
+    rw [← hSw]
+    exact (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem w (hw ▸ hu)
+  refine ⟨S.restrict hinv, ?_, ?_⟩
+  · exact (hA.isSelfAdjoint_spectralCut B hB 0 (max R 0) hr hcr).restrict hinv
+  · refine LinearPMap.ext ?_ fun u _ hu' ↦ Subtype.ext ?_
+    · ext u
+      simp only [LinearMap.toPMap_domain, Submodule.mem_top, mem_restrict_domain, true_iff]
+      exact hA.range_spectralPVM_proj_le_domain hB hBdd u.property
+    · simp only [LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe,
+        ContinuousLinearMap.coe_restrict_apply, coe_restrict_apply]
+      exact A.mem_graph_snd_inj (hgraph u) (A.mem_graph ⟨u, (mem_restrict_domain _).1 hu'⟩) rfl
 
 private def reciprocalSymbol (δ : ℝ) (hδ : 0 < δ) : BoundedBorelFunction ℝ :=
   BoundedBorelFunction.ofFunction (fun s => if δ ≤ |s| then (s : ℂ)⁻¹ else 0)

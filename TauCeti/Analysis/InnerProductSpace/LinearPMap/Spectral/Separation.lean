@@ -80,6 +80,24 @@ theorem SpectralSetsSeparated.bound
     d ≤ |a - b| :=
   (spectralSetsSeparated_iff.mp h) a ha has b hb hbt
 
+/-- The separation lower bound extends to the closures of the selected spectral sets. -/
+theorem SpectralSetsSeparated.le_norm_sub_of_mem_closure
+    {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {s t : Set ℝ} {d : ℝ}
+    (h : SpectralSetsSeparated A B s t d)
+    {z w : 𝕜} (hz : z ∈ _root_.closure (A.spectrum ∩ ((↑) : ℝ → 𝕜) '' s))
+    (hw : w ∈ _root_.closure (B.spectrum ∩ ((↑) : ℝ → 𝕜) '' t)) :
+    d ≤ ‖z - w‖ := by
+  have hstep1 {z₀ : 𝕜} (hz₀ : z₀ ∈ A.spectrum ∩ ((↑) : ℝ → 𝕜) '' s) : d ≤ ‖z₀ - w‖ := by
+    refine closure_minimal (fun w₀ hw₀ ↦ ?_)
+      (isClosed_le continuous_const (continuous_const.sub continuous_id).norm) hw
+    obtain ⟨hzA, a, has, rfl⟩ := hz₀
+    obtain ⟨hwB, b, hbt, rfl⟩ := hw₀
+    have hab := h.bound (mem_realSpectrum_iff.2 hzA) has (mem_realSpectrum_iff.2 hwB) hbt
+    simpa only [Set.mem_ofPred_eq, Pi.sub_apply, id_eq, ← RCLike.ofReal_sub,
+      RCLike.norm_ofReal] using hab
+  exact closure_minimal (fun z₀ hz₀ ↦ hstep1 hz₀)
+    (isClosed_le continuous_const (continuous_id.sub continuous_const).norm) hz
+
 /-- Exchanging both operators and their selected spectral sets preserves
 spectral separation. -/
 theorem SpectralSetsSeparated.symm

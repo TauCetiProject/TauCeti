@@ -39,6 +39,8 @@ charged by the spectral measure of some vector of `U`
 * `IsSelfAdjoint.spectrum_restrict_eq_image_spectrumOf`: `σ(A|_U)` is the support of `P_A` on
   the vectors of `U`.
 * `IsSelfAdjoint.spectrum_eq_image_spectrumOf`: `σ(A)` is the support of `P_A`.
+* `IsSelfAdjoint.spectrum_restrict_range_spectralPVM_proj_subset`: the spectrum of `A` restricted
+  to the range of `P_A(B)` lies in the closure of `σ(A) ∩ B`.
 
 ## References
 
@@ -135,5 +137,29 @@ theorem _root_.IsSelfAdjoint.spectrum_eq_image_spectrumOf (hA : IsSelfAdjoint A)
     simp only [Submodule.mem_top, Submodule.starProjection_top, ← ContinuousLinearMap.one_def,
       mul_one] at h
     exact (hA.ofReal_mem_spectrum_iff t).trans h.symm
+
+/-- **Spectral inclusion for a spectral subspace.** The spectrum of the restriction of a
+self-adjoint operator `A` to the range of `P_A(B)` is contained in the closure of
+`σ(A) ∩ B`. -/
+theorem _root_.IsSelfAdjoint.spectrum_restrict_range_spectralPVM_proj_subset
+    (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B) :
+    (A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem).spectrum ⊆
+      _root_.closure (A.spectrum ∩ ((↑) : ℝ → ℂ) '' B) := by
+  intro z hz
+  have hR := hA.isReducing_range_spectralPVM_proj B hB
+  obtain ⟨t, rfl⟩ : ∃ t : ℝ, (t : ℂ) = z :=
+    (hR.isSelfAdjoint_restrict hA).spectrum_subset_range_ofReal hz
+  have hmem := (hA.ofReal_mem_spectrum_restrict_iff hR t).1 hz
+  rw [Metric.mem_closure_iff]
+  intro ε hε
+  by_contra! hno
+  refine hmem ε hε ?_
+  rw [ProjValMeasure.starProjection_range_proj, (A.spectralPVM hA).proj_inter _ _ _ hB]
+  refine hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _ fun s hs ↦ ?_
+  by_contra hsA
+  have hdist : dist (t : ℂ) (s : ℂ) < ε := by
+    rw [Complex.dist_eq, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_sub_lt_iff]
+    exact ⟨by linarith [hs.1.1], by linarith [hs.1.2]⟩
+  exact not_le_of_gt hdist (hno s ⟨(A.mem_spectrum_iff _).2 hsA, s, hs.2, rfl⟩)
 
 end LinearPMap

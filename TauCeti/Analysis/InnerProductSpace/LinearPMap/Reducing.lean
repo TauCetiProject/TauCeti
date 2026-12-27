@@ -55,6 +55,9 @@ reduced part of `B`, for instance along the normalized pullback of a finite cove
   onto `U` intertwines `A` with itself.
 * `LinearPMap.isReducing_toPMap_top_iff`: for everywhere-defined maps, reduction agrees with
   `Submodule.IsReducing`.
+* `LinearPMap.IsReducing.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict`: an
+  everywhere-defined linear map equal to the reduced restriction intertwines the orthogonal
+  projection onto `U` with `A`.
 * `LinearPMap.IsReducing.dense_restrict_domain`: the reduced part of a densely defined map is
   densely defined.
 * `LinearPMap.IsFormalAdjoint.restrict`: the restriction of a symmetric map to an invariant
@@ -180,6 +183,19 @@ theorem isReducing_toPMap_top_iff (f : Module.End 𝕜 E) :
   rw [Submodule.isReducing_iff, ← isInvariant_toPMap_top_iff, ← isInvariant_toPMap_top_iff]
   exact ⟨fun h ↦ ⟨h.isInvariant, h.isInvariant_orthogonal⟩,
     fun h ↦ ⟨fun _ ↦ Submodule.mem_top, h.1, h.2⟩⟩
+
+/-- If an everywhere-defined linear map `T` on a reducing subspace `U` agrees with the reduced
+restriction of `A`, then `T` intertwines the orthogonal projection onto `U` with `A`. -/
+theorem IsReducing.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict
+    (hR : A.IsReducing U) {T : U →ₗ[𝕜] U}
+    (hT : T.toPMap ⊤ = A.restrict hR.isInvariant.apply_mem) (x : A.domain) :
+    T (U.orthogonalProjectionOnto x) = U.orthogonalProjectionOnto (A x) := by
+  apply Subtype.ext
+  rw [coe_apply_of_toPMap_top_eq_restrict hT]
+  have hg := isReducing_iff_starProjection_mem_graph.1 hR _ _ (A.mem_graph x)
+  rw [← Submodule.coe_orthogonalProjectionOnto_apply,
+    ← Submodule.coe_orthogonalProjectionOnto_apply] at hg
+  exact A.mem_graph_snd_inj (A.mem_graph _) hg rfl
 
 /-- The reduced part of a densely defined partial linear map is densely defined. -/
 theorem IsReducing.dense_restrict_domain (hR : A.IsReducing U) (hA : Dense (A.domain : Set E)) :
