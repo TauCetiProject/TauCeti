@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 import TauCeti.GroupTheory.Coxeter.Restriction
 

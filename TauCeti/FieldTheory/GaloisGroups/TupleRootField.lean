@@ -8,11 +8,13 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import Mathlib.GroupTheory.GroupAction.Embedding
+public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
 public import TauCeti.FieldTheory.GaloisGroups.RootTuple
 
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.GaloisGroups.Orbits
+import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -29,10 +31,12 @@ These are the objects in which higher irreducibility is expressed (Bary-Soroker,
 and Kozma, *Irreducibility of random polynomials: general measures*, Introduction): `f` is
 `k`-fold irreducible when every such quotient with `j < k` stays irreducible over the field the
 selected roots generate, provided `f` is separable and `1 ≤ k ≤ f.natDegree` (see
-`Polynomial.IsKFoldIrreducible`). Two facts proved here connect these objects to the Galois
-action: the stabilizer of a tuple in the Galois group is the fixing subgroup of its field, and, for
-separable `f`, the roots of the quotient are the roots of `f` that were not selected. For a single
-root these are the setting of `TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simple` and
+`Polynomial.IsKFoldIrreducible`). Three facts proved here connect these objects to the Galois
+action: the stabilizer of a tuple in the Galois group is the fixing subgroup of its field; for
+separable `f`, the roots of the quotient are the roots of `f` that were not selected; and hence the
+elements of the Galois group fixing the tuple act transitively on the remaining roots exactly when
+the quotient is irreducible. For a single root these are the setting of
+`TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simple` and
 `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`.
 
 ## Main results
@@ -51,6 +55,9 @@ root these are the setting of `TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simpl
   exactly the roots of `f` outside the tuple.
 * `Polynomial.tupleRootQuotient_eq_C`: removing at least `f.natDegree` distinct roots leaves the
   leading coefficient of `f`.
+* `Polynomial.isPretransitive_ofFixingSubgroup_iff_irreducible_tupleRootQuotient`: for separable
+  `f` and fewer than `f.natDegree` selected roots, the fixator of the tuple acts transitively on the
+  other roots exactly when the quotient is irreducible.
 -/
 
 public section
@@ -152,5 +159,53 @@ theorem rootSet_tupleRootQuotient {f : F[X]} (hf : f.Separable)
     (f.tupleRootQuotient x).rootSet f.SplittingField =
       f.rootSet f.SplittingField \ Set.range fun i => (x i : f.SplittingField) :=
   hf.rootSet_tupleRootQuotient x
+
+/-! ### The fixator of a tuple on the remaining roots -/
+
+/-- **The fixator of a tuple is transitive on the other roots exactly when the quotient is
+irreducible.** Let `f` be separable and `x` a tuple of `j < f.natDegree` distinct roots. The
+elements of `f.Gal` fixing the roots of `x` are the automorphisms of the splitting field over
+`f.tupleRootField x`, and the roots outside `x` are the roots of `f.tupleRootQuotient x`, which
+has positive degree. So the fixator of `x` acts transitively on the remaining roots exactly when
+this quotient is irreducible.
+
+The case `j = 1` gives `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`; in general it
+feeds `Polynomial.isKFoldIrreducible_iff_isMultiplyPretransitive`. -/
+theorem isPretransitive_ofFixingSubgroup_iff_irreducible_tupleRootQuotient {f : F[X]}
+    (hf : f.Separable) (x : Fin j ↪ f.rootSet f.SplittingField) (hj : j < f.natDegree) :
+    IsPretransitive (fixingSubgroup f.Gal (Set.range x))
+        (SubMulAction.ofFixingSubgroup f.Gal (Set.range x)) ↔
+      Irreducible (f.tupleRootQuotient x) := by
+  set K := f.tupleRootField x
+  set L := f.SplittingField
+  set q := f.tupleRootQuotient x
+  have : Fact (q.map (algebraMap K L)).Splits := ⟨f.splits_tupleRootQuotient x⟩
+  have : IsGalois F L := IsGalois.of_separable_splitting_field hf
+  have hq : 0 < q.natDegree := by
+    rw [natDegree_tupleRootQuotient, Fintype.card_fin]
+    omega
+  rw [← TauCeti.isPretransitive_iff_irreducible L (hf.tupleRootQuotient x) hq,
+    ← TauCeti.isPretransitive_algEquiv_rootSet_iff_gal L]
+  -- The roots outside `x` are the roots of `q`.
+  have hroots := hf.rootSet_tupleRootQuotient x
+  let e : SubMulAction.ofFixingSubgroup f.Gal (Set.range x) ≃ q.rootSet L :=
+    { toFun y := ⟨y.val.val, (Set.ext_iff.mp hroots _).mpr
+        ⟨y.val.property, fun ⟨i, hi⟩ ↦ y.property ⟨i, Subtype.ext hi⟩⟩⟩
+      invFun z :=
+        have hz := (Set.ext_iff.mp hroots _).mp z.property
+        ⟨⟨z, hz.1⟩, fun ⟨i, hi⟩ ↦ hz.2 ⟨i, congrArg Subtype.val hi⟩⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  -- The fixator of `x` is the fixing subgroup of `K`, which is `Gal(L/K)`.
+  have hfix : fixingSubgroup f.Gal (Set.range x) = K.fixingSubgroup := by
+    rw [← stabilizer_embedding_eq_fixingSubgroup_range,
+      stabilizer_eq_fixingSubgroup_tupleRootField]
+  let φ : Gal(L/K) ≃* fixingSubgroup f.Gal (Set.range x) :=
+    K.fixingSubgroupEquiv.symm.trans (MulEquiv.subgroupCongr hfix.symm)
+  refine (isPretransitive_congr (φ := φ) (f := ⟨e.symm, fun σ z ↦ ?_⟩) φ.surjective
+    e.symm.bijective).symm
+  -- Both sides are `σ z` in `L`. The fixing-subgroup lemmas live in `Gal(L/F)`, the action in
+  -- `f.Gal`, which is that group by definition, so `simp` cannot match them and `rfl` closes it.
+  rfl
 
 end Polynomial

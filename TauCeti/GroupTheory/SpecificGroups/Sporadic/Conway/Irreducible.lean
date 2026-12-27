@@ -49,6 +49,8 @@ The proof needs neither the order of `Co₁` nor its orbits on `Λ / 2Λ`.
   `Λ / 2Λ` is `0` or everything.
 * `TauCeti.Sporadic.Co1.instIsIrreducibleModTwo`: the representation of `Co₁` on `Λ / 2Λ` over
   `ZMod 2` is irreducible.
+* `TauCeti.span_normClassesModTwo_four_leechLattice`: the classes of the minimal vectors span
+  `Λ / 2Λ`.
 
 ## References
 
@@ -341,5 +343,19 @@ instance instIsIrreducibleModTwo :
   · exact Subrepresentation.toSubmodule_injective (hσ.trans Subrepresentation.toSubmodule_top.symm)
 
 end Co1
+
+/-- **The classes of the minimal vectors span the Leech lattice modulo two** over `ZMod 2`. -/
+theorem _root_.TauCeti.span_normClassesModTwo_four_leechLattice :
+    Submodule.span (ZMod 2) (leechLattice.normClassesModTwo 4) = ⊤ := by
+  -- The span is invariant under the first Conway group, which preserves these classes.
+  refine (Co1.eq_bot_or_eq_top_of_forall_smul_mem fun g c hc ↦ ?_).resolve_left fun h ↦ ?_
+  · exact (Submodule.map_span_le (DistribSMul.toLinearMap (ZMod 2) _ g) _ _).mpr
+      (fun x hx ↦ Submodule.subset_span ((Co1.smul_mem_normClassesModTwo_four_iff g x).mpr hx))
+      (Submodule.mem_map_of_mem hc)
+  · -- The span is not zero, because there is more than one class of minimal vectors.
+    have hle := Set.ncard_le_ncard (fun c hc ↦ Set.mem_singleton_iff.mpr
+      (Submodule.span_eq_bot.mp h c hc)) (Set.finite_singleton 0)
+    rw [ncard_normClassesModTwo_four_leechLattice, Set.ncard_singleton] at hle
+    omega
 
 end TauCeti.Sporadic

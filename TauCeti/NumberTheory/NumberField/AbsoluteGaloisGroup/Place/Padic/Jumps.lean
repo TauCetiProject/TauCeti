@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.D
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
 
 /-!
 # Hodge–Tate jumps of a Galois representation at a place of `Ω`
@@ -57,6 +59,10 @@ when there is no local datum, for instance when `A` does not lie above `ℓ`.
   character.
 * `TauCeti.GaloisRep.hasJumpsAt_iff`: `HasJumpsAt` is `PadicComplex.HasHodgeTateJumps` at each `g`.
 * `TauCeti.GaloisRep.HasJumpsAt.occursIn`: exact jumps imply that every member occurs.
+* `TauCeti.GaloisRep.JumpsRelAt.hasJumpsAt_of_nodup_of_card_le`,
+  `TauCeti.GaloisRep.JumpsRelAt.hasJumpsAt_of_nodup_of_card_eq_finrank`: if every weight in a list
+  of distinct weights occurs, a bound on the total number of jumps by the length of the list makes
+  the list the exact multiset of jumps; the rank of the representation supplies such a bound.
 * `TauCeti.GaloisRep.hasJumpsAt_trivial`: for a number field, the trivial representation on a
   space of dimension `n` has the jump `0` with multiplicity `n` at every place.
 
@@ -75,11 +81,18 @@ than at every ring map agreeing with it.
 
 `TauCeti.GaloisRep.PadicPlaceEmbedding.comap` follows the private
 `New.GaloisRep.PadicPlaceEmbedding.comap` of the same file and commit.
+
+`TauCeti.GaloisRep.JumpsRelAt.hasJumpsAt_of_nodup_of_card_le` and
+`TauCeti.GaloisRep.JumpsRelAt.hasJumpsAt_of_nodup_of_card_eq_finrank` are adapted from the closing
+argument of `New.GaloisRep.exists_galRep_charpoly_eq_of_forall_embedding`,
+`src/Lib/GaloisRep/Main/SeedRepresentation.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open PadicAlgCl TauCeti.PadicAlgCl
+open PadicAlgCl TauCeti.PadicAlgCl Topology
 
 namespace TauCeti.GaloisRep
 
@@ -257,6 +270,49 @@ theorem JumpsRelAt.mono {R R' : ℕ → ℕ → Prop} (h : JumpsRelAt K ρ A ι 
 /-- If the jumps of `ρ` at `A` are exactly `J`, then every member of `J` occurs among them. -/
 theorem HasJumpsAt.occursIn (h : HasJumpsAt K ρ A ι J) : JumpsRelAt K ρ A ι OccursIn J :=
   h.mono fun _ _ hmn hm ↦ hmn ▸ hm
+
+/-- If every listed jump occurs, the lists have no repeated entries, and the total number of
+actual jumps is bounded by the size of the corresponding list, then the jumps agree exactly. -/
+theorem JumpsRelAt.hasJumpsAt_of_nodup_of_card_le
+    (h : JumpsRelAt K ρ A ι OccursIn J) (hn : ∀ σ, (J σ).Nodup)
+    (hcard : ∀ (L : PadicPlaceEmbedding ℓ A) (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ),
+      ∃ M : Multiset ℤ, M.card ≤ (J (L.complexEmbedding K ι g)).card ∧
+        PadicComplex.HasHodgeTateJumps (L.toGal K) (decompRep K ρ A)
+          ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp g) M) :
+    HasJumpsAt K ρ A ι J := by
+  refine hasJumpsAt_iff.2 fun L g ↦ ?_
+  obtain ⟨M, hMcard, hM⟩ := hcard L g
+  have hle : J (L.complexEmbedding K ι g) ≤ M := by
+    apply (Multiset.le_iff_subset (hn _)).2
+    intro z hz
+    have hz' := jumpsRelAt_iff.1 h L g z (Multiset.count_ne_zero.mpr hz)
+    rw [(PadicComplex.hasHodgeTateJumps_iff _ _ _ _).1 hM z] at hz'
+    exact Multiset.count_ne_zero.mp hz'
+  rw [Multiset.eq_of_le_of_card_le hle hMcard]
+  exact hM
+
+/-- A list of distinct weights of length the rank of the representation is the full list of
+jumps if every weight in it occurs. -/
+theorem JumpsRelAt.hasJumpsAt_of_nodup_of_card_eq_finrank [NumberField K]
+    [Module.Finite (PadicAlgCl ℓ) V] (h : JumpsRelAt K ρ A ι OccursIn J)
+    (hn : ∀ σ, (J σ).Nodup) (hc : ∀ σ, (J σ).card = Module.finrank (PadicAlgCl ℓ) V) :
+    HasJumpsAt K ρ A ι J := by
+  -- a module over a field is an additive group, hence free (`Module.Free.of_divisionRing`)
+  let := Module.addCommMonoidToAddCommGroup (PadicAlgCl ℓ) (M := V)
+  refine h.hasJumpsAt_of_nodup_of_card_le hn fun L g ↦ ?_
+  let γ := (algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp (g : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
+  let b := Module.finBasis (PadicAlgCl ℓ) V
+  let bγ := Module.Basis.ofEquivFun (b.semilinearMapEquivFun ℂ_[ℓ] γ)
+  let _ : Module.Finite ℂ_[ℓ] (V →ₛₗ[γ] ℂ_[ℓ]) := Module.Finite.of_basis bγ
+  have hj : Set.range (L.toGal K) ∈ 𝓝 1 :=
+    (L.isOpenEmbedding_toGal K).isOpen_range.mem_nhds ⟨1, map_one _⟩
+  obtain ⟨M, hM⟩ := PadicComplex.exists_hasHodgeTateJumps (ρ := decompRep K ρ A) (γ := γ) hj
+  refine ⟨M, ?_, hM⟩
+  have hsum := PadicComplex.sum_hodgeTateJump_le_finrank (ρ := decompRep K ρ A) (γ := γ) hj
+    M.toFinset
+  simp_rw [(PadicComplex.hasHodgeTateJumps_iff _ _ _ _).1 hM] at hsum
+  rw [Multiset.toFinset_sum_count_eq, Module.finrank_eq_card_basis bγ, Fintype.card_fin] at hsum
+  rwa [hc]
 
 /-- With no local datum at `A`, for instance when `A` does not lie above `ℓ`, every comparison of
 jumps holds. -/

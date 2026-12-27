@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 
 /-!
 # Algebraic closure of the residue field of `Breve E`
@@ -15,13 +17,16 @@ import Mathlib.FieldTheory.Finite.Extension
 Every monic polynomial over `𝓀[E^{ur}]` descends to the residue field of some finite unramified
 subextension `E_N / E` and splits in a finite unramified extension `E_M / E` of degree a multiple
 of `N`. Consequently `𝓀[E^{ur}]` is algebraically closed, and by the canonical residue-field
-isomorphism `UniformSpace.Completion.residueFieldRingEquiv` so is `𝓀[Breve E]`.
+isomorphism `UniformSpace.Completion.residueFieldRingEquiv` so is `𝓀[Breve E]`. Both are algebraic
+over `𝓀[E]`, so `𝓀[Breve E]` is an algebraic closure of `𝓀[E]`.
 
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.unramifiedResidueField_isAlgClosed`: `𝓀[E^{ur}]` is
   algebraically closed.
 * `TauCeti.MaxUnramifiedCompletion.residueField_isAlgClosed`: `𝓀[Breve E]` is algebraically closed.
+* `TauCeti.MaxUnramifiedCompletion.residueField_isAlgClosure`: `𝓀[Breve E]` is an algebraic
+  closure of `𝓀[E]`.
 
 ## References
 
@@ -121,5 +126,29 @@ instance unramifiedResidueField_isAlgClosed : IsAlgClosed 𝓀[Unramified E] := 
 instance residueField_isAlgClosed : IsAlgClosed 𝓀[Breve E] :=
   IsAlgClosed.of_ringEquiv 𝓀[Unramified E] 𝓀[Breve E]
     (Completion.residueFieldRingEquiv (Unramified E))
+
+/-- The residue field of `Breve E` is algebraic over the residue field of `E`. -/
+instance residueField_isAlgebraic : Algebra.IsAlgebraic 𝓀[E] 𝓀[Breve E] := by
+  have := Valuation.HasExtension.isAlgebraic_residueField (vK := valuation E)
+    (vL := valuation (Unramified E))
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ :=
+    (Completion.algebraMap_residueField_bijective (K := Unramified E)).surjective x
+  have := isScalarTower_integerRing E (Unramified E) (Breve E)
+  exact (Algebra.IsAlgebraic.isAlgebraic (R := 𝓀[E]) y).algebraMap
+
+/-- The scalar action of `𝓀[E]` on `𝓀[Breve E]` is faithful. Stated separately, since instance
+search does not find it within its limits. -/
+instance residueField_faithfulSMul : FaithfulSMul 𝓀[E] 𝓀[Breve E] :=
+  (faithfulSMul_iff_algebraMap_injective _ _).2 (algebraMap 𝓀[E] 𝓀[Breve E]).injective
+
+/-- The residue field of `Breve E` has the same characteristic as the residue field of `E`. -/
+instance residueField_charP (p : ℕ) [CharP 𝓀[E] p] : CharP 𝓀[Breve E] p :=
+  charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p
+
+/-- **The residue field of `Breve E` is an algebraic closure of the residue field of `E`.** -/
+instance residueField_isAlgClosure : IsAlgClosure 𝓀[E] 𝓀[Breve E] where
+  isAlgClosed := inferInstance
+  isAlgebraic := inferInstance
 
 end TauCeti.MaxUnramifiedCompletion

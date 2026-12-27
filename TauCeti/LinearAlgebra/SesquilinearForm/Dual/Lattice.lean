@@ -57,6 +57,8 @@ are those of the signed hermitian space `⟨B, hB, hnd⟩ : TauCeti.SignedHermit
 
 * `LinearMap.exists_mem_dualSubmodule_apply_eq`: for `B` onto the dual space, an `R`-linear form
   on an `R`-submodule `L` is `B x` restricted to `L` for some `x ∈ L^∨`.
+* `LinearMap.dualSubmodule_span_eq_span_dualBasis`: the dual of the `R`-span of a basis is the
+  `R`-span of a dual basis.
 * `LinearMap.isFullLattice_dualSubmodule`: the dual of a full lattice is a full lattice.
 * `LinearMap.dualSubmodule_dualSubmodule_of_projective`: `(L^∨)^∨ = L` for a projective full
   lattice `L`.
@@ -115,6 +117,26 @@ theorem dualSubmodule_span_le_span_dualBasis (hσ₂ : ∀ a, σ (σ a) = a)
   obtain ⟨t, ht⟩ := Submodule.mem_one.1 (hσ r)
   rw [← hr, ← ht, algebraMap_smul]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+
+omit [IsFractionRing R K] in
+/-- **The dual of the span of a basis.** For an involution `σ`, a form `B` separating in its first
+variable, a finite basis `b` of `V` and a dual basis `e` for `B`, `B (e i) (b j) = δᵢⱼ`, the dual
+of the `R`-span of `b` is the `R`-span of `e`. -/
+theorem dualSubmodule_span_eq_span_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft)
+    {ι : Type*} [Finite ι] [DecidableEq ι] (b : Basis ι K V) {e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) :
+    B.dualSubmodule hσ (Submodule.span R (Set.range b)) = Submodule.span R (Set.range e) := by
+  refine le_antisymm (dualSubmodule_span_le_span_dualBasis hσ₂ hB b he) (Submodule.span_le.2 ?_)
+  rintro _ ⟨i, rfl⟩
+  -- `B (e i)` takes the values `0` and `1` on the vectors `b j`, so it is `R`-valued on their span.
+  have hle : Submodule.span R (Set.range b) ≤
+      (1 : Submodule R K).comap ((B (e i)).restrictScalars R) :=
+    Submodule.span_le.2 <| Set.range_subset_iff.2 fun j ↦ by
+      simp only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply, he]
+      split_ifs
+      · exact Submodule.mem_one.2 ⟨1, map_one _⟩
+      · exact zero_mem _
+  exact mem_dualSubmodule.2 fun y hy ↦ hle hy
 
 variable [IsNoetherianRing R]
 

@@ -15,12 +15,15 @@ import Mathlib.Tactic.Ring
 Multiplying the second-kind Stirling triangle on the left by Pascal's triangle shifts both
 indices up by one. For the unsigned first-kind triangle the same shift comes from multiplying
 on the right. Both identities follow from the row recurrences. The second-kind recurrence
-also gives a closed form for the number of partitions into two blocks.
+also gives closed forms for the number of partitions into two blocks and for the number
+of partitions with two fewer blocks than points.
 
 ## References
 
 * R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., (6.15), (6.16)
   and Table 264.
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., §1.9, pp. 81–82 (partitions with
+  two fewer blocks than points).
 -/
 
 public section
@@ -59,6 +62,19 @@ theorem stirlingSecond_succ_two (n : ℕ) : stirlingSecond (n + 1) 2 = 2 ^ n - 1
   have h := sum_range_choose n
   rw [sum_range_succ' _ n, choose_zero_right] at h
   omega
+
+/-- A partition of `n + 2` elements into `n` nonempty blocks has either one triple or two
+pairs, with all remaining blocks singletons. Four elements can form two pairs in three ways. -/
+theorem stirlingSecond_add_two_left (n : ℕ) :
+    stirlingSecond (n + 2) n = (n + 2).choose 3 + 3 * (n + 2).choose 4 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have h : (n + 2).choose 3 * 3 = (n + 2).choose 2 * n := by
+      simpa using choose_succ_right_eq (n + 2) 2
+    rw [stirlingSecond_succ_succ (n + 2), stirlingSecond_succ_self_left, ih,
+      choose_succ_succ (n + 2) 2, choose_succ_succ (n + 2) 3, succ_mul, mul_comm n, ← h]
+    ring
 
 /-- Summing the unsigned first-kind Stirling numbers of row `n` against the binomial
 coefficients `k.choose m` gives entry `m + 1` of the next row. -/

@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.RamificationInertia.Ramification
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.LocalRing.Monogenic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
@@ -193,39 +195,6 @@ section Complete
 variable (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField A)))
 include hres
 
-/-- Modulo `π ^ j` for `j ≤ e`, every element of `A` is an `R`-combination of `1, π, …,
-π ^ (e - 1)`: the coefficients are built one at a time by lifting residue classes, since the
-residue fields agree. -/
-private theorem exists_dvd_sub_sum_mul_pow {π : A} (hπ : Irreducible π) (j : ℕ)
-    (hj : j ≤ (maximalIdeal A).ramificationIdx R) (x : A) :
-    ∃ r : Fin ((maximalIdeal A).ramificationIdx R) → R,
-      π ^ j ∣ x - ∑ i, algebraMap R A (r i) * π ^ (i : ℕ) := by
-  classical
-  set e := (maximalIdeal A).ramificationIdx R
-  induction j generalizing x with
-  | zero => exact ⟨0, by simp⟩
-  | succ j ih =>
-    obtain ⟨r, y, hy⟩ := ih x (Nat.le_of_succ_le hj)
-    obtain ⟨c, hc⟩ : ∃ c : R, π ∣ y - algebraMap R A c := by
-      obtain ⟨c', hc'⟩ := hres (residue A y)
-      obtain ⟨c, rfl⟩ := residue_surjective c'
-      refine ⟨c, ?_⟩
-      rw [ResidueField.algebraMap_residue] at hc'
-      have : y - algebraMap R A c ∈ maximalIdeal A := by
-        rw [← residue_eq_zero_iff, map_sub, hc', sub_self]
-      rwa [hπ.maximalIdeal_eq, Ideal.mem_span_singleton] at this
-    set c' : Fin e → R := Pi.single ⟨j, hj⟩ c
-    refine ⟨r + c', ?_⟩
-    have hsingle : ∑ i, algebraMap R A (c' i) * π ^ (i : ℕ) = algebraMap R A c * π ^ j := by
-      rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin e) (fun i _ hi => by simp [c', hi]) (by simp)]
-      simp [c']
-    have hstep : x - ∑ i, algebraMap R A ((r + c') i) * π ^ (i : ℕ) =
-        π ^ j * (y - algebraMap R A c) := by
-      simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib, hsingle]
-      linear_combination hy
-    rw [hstep, pow_succ]
-    exact mul_dvd_mul_left _ hc
-
 variable [IsPrecomplete (maximalIdeal R) R]
 
 /-- **The powers of a uniformizer span.** If `R` is complete and `A` has the residue field of
@@ -245,12 +214,15 @@ theorem span_pow_eq_top {π : A} (hπ : Irreducible π) :
   have hsurj : Function.Surjective (Fintype.linearCombination R fun i : Fin e => π ^ (i : ℕ)) := by
     refine surjective_of_mkQ_comp_surjective (I := maximalIdeal R) fun x => ?_
     obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    obtain ⟨r, hr⟩ := exists_dvd_sub_sum_mul_pow hres hπ e le_rfl x
+    obtain ⟨y, hy, hxy⟩ := IsLocalRing.exists_mem_span_pow_sub_mem (I := ⊥)
+      (surjective_algebraMap_residueField_iff.1 hres) (by rw [bot_sup_eq, hπ.maximalIdeal_eq]) e x
+    rw [← Fintype.range_linearCombination] at hy
+    obtain ⟨r, rfl⟩ := hy
     refine ⟨r, ?_⟩
     rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
-      Ideal.smul_top_eq_map]
-    simpa [Fintype.linearCombination_apply, Algebra.smul_def, mem_map_maximalIdeal_iff hπ,
-      dvd_sub_comm] using hr
+      Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, mem_map_maximalIdeal_iff hπ,
+      dvd_sub_comm]
+    rwa [bot_sup_eq, Ideal.mem_span_singleton] at hxy
   rw [← Fintype.range_linearCombination, LinearMap.range_eq_top.mpr hsurj]
 
 /-- **The power basis of a uniformizer.** If `R` is complete and `A` has the residue field of

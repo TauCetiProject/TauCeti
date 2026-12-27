@@ -63,6 +63,10 @@ loss is the factor `∏ i < n, max 1 ((i + 1) / 2) = n! / 2 ^ (n - 1)`
 * `ZLattice.successiveMin_antitone_body`, `ZLattice.successiveMin_antitone_lattice` and
   `ZLattice.successiveMin_smul`: enlarging the body or the lattice decreases the minima, and
   dilating the body by `c ≥ 0` divides them by `c`.
+* `ZLattice.firstMinimum_le_norm` and `ZLattice.le_firstMinimum_of_forall_le_norm`: the first
+  minimum for the closed unit ball is at most the norm of any nonzero vector of `L`, and, when
+  `L ≠ 0`, at least any lower bound for those norms.
+* `ZLattice.successiveMin_bot`: the minima of the zero submodule are `0`.
 * `ZLattice.finite_setOf_gauge_le`: a discrete lattice has finitely many vectors of bounded gauge.
 * `ZLattice.mem_span_image_Iio_of_gauge_lt_successiveMin`: lattice vectors of gauge below the
   `j`-th minimum lie in the span of the first `j` vectors attaining the minima; this is the
@@ -251,6 +255,17 @@ theorem _root_.MeasureTheory.coe_successiveMin (L : Submodule ℤ E) (K : Convex
     exact ⟨r.val_nonneg, v, hv, fun j ↦ (hvs j).symm⟩
   · rintro ⟨ht, v, hv, hvs⟩
     exact ⟨⟨t, ht⟩, ⟨v, hv, fun j ↦ (hvs j).symm⟩, rfl⟩
+
+/-- The successive minima of the zero submodule vanish. -/
+@[simp]
+theorem successiveMin_bot (K : ConvexBody E) (i : Fin (finrank ℝ E)) :
+    successiveMin (⊥ : Submodule ℤ E) K i = 0 := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos i.pos
+  have h : Set.finrank ℝ ((⊥ : Submodule ℤ E) : Set E) ≤ i := by
+    rw [Set.finrank, bot_coe, span_zero_singleton, finrank_bot]
+    exact Nat.zero_le _
+  rw [← MeasureTheory.coe_successiveMin, MeasureTheory.successiveMin_of_setFinrank_le h,
+    NNReal.coe_zero]
 
 section successiveMinNat
 
@@ -508,17 +523,18 @@ theorem firstMinimum_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
     ConvexBody.coe_closedUnitBall (norm_nonneg x)).2 le_rfl
 
 /-- The first successive minimum for the closed unit ball is at least any lower bound for the
-norms of the nonzero lattice vectors. -/
+norms of the nonzero vectors of `L`, for any nonzero `ℤ`-submodule `L`. -/
 theorem le_firstMinimum_of_forall_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
-    [DiscreteTopology L] [IsZLattice ℝ L] (hE : 0 < finrank ℝ E) {t : ℝ}
-    (h : ∀ x ∈ L, x ≠ 0 → t ≤ ‖x‖) :
+    (hL : L ≠ ⊥) (hE : 0 < finrank ℝ E) {t : ℝ} (h : ∀ x ∈ L, x ≠ 0 → t ≤ ‖x‖) :
     t ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ := by
-  have hK := ConvexBody.zero_mem_interior_of_coe_eq_closedBall
-    (ConvexBody.coe_closedUnitBall (E := E))
-  have hnn := successiveMin_nonneg L (ConvexBody.closedUnitBall E) ⟨0, hE⟩
-  obtain ⟨x, hxL, hx0, hxK⟩ := (successiveMin_zero_le_iff L hK hE hnn).1 le_rfl
-  exact (h x hxL hx0).trans <|
-    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall hnn).1 hxK
+  have hball {s : ℝ} (hs : 0 ≤ s) {x : E} := ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
+    (x := x) (ConvexBody.coe_closedUnitBall (E := E)) hs
+  obtain ⟨x, hx, hx0⟩ := L.ne_bot_iff.1 hL
+  have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
+  rw [successiveMin_def]
+  refine le_csInf ⟨‖x‖, norm_nonneg x, _, hi, fun _ ↦ ⟨hx, (hball (norm_nonneg x)).2 le_rfl⟩⟩ ?_
+  rintro s ⟨hs, v, hv, hvL⟩
+  exact (h (v 0) (hvL 0).1 (hv.ne_zero 0)).trans ((hball hs).1 (hvL 0).2)
 
 /-- **Enlarging the lattice decreases the successive minima.** If `L ≤ M` for a discrete
 spanning lattice `L`, then every successive minimum of `M` with respect to `K` is at most the

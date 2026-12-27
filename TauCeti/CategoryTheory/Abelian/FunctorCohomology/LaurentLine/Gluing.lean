@@ -10,7 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.LaurentGluing
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import TauCeti.CategoryTheory.Limits.Types.Products

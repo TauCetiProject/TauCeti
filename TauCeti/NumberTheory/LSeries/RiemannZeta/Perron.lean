@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Vertical
 import TauCeti.NumberTheory.LFunctions.Continued.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
@@ -22,6 +24,11 @@ Shifting the contour for `-(ζ′/ζ)(s) x^s/s` crosses the pole of `ζ` at `1`,
 kernel at `0`, and the trivial and nontrivial zeros of `ζ`. The horizontal and shifted vertical
 integrals are kept explicitly. The nontrivial zeros enter with their multiplicities in the
 completed function. The trivial zero contributions sum to `-½ log (1 - x⁻²)` for `|x| > 1`.
+
+On the right edge `c > 1`, `riemannZetaPerronIntegral_eq_integral_LSeries` identifies
+the normalized integral with the truncated Perron integral for the von Mangoldt function.
+Absolute convergence gives `norm_riemannZetaPerronIntegral_sub_le`, which bounds the cost of
+increasing the height from `T > 0` to `H ≥ T` for `x ≥ 0`.
 
 See H. Davenport, *Multiplicative Number Theory*, 3rd ed., §17.
 -/
@@ -42,6 +49,73 @@ noncomputable def riemannZetaPerronIntegrand (x : ℝ) (s : ℂ) : ℂ :=
 /-- The negative logarithmic derivative times the un-subtracted Perron kernel. -/
 theorem riemannZetaPerronIntegrand_def (x : ℝ) (s : ℂ) :
     riemannZetaPerronIntegrand x s = -logDeriv riemannZeta s * ((x : ℂ) ^ s / s) := (rfl)
+
+/-- On a vertical line the zeta integrand factors through the usual Perron kernel. -/
+theorem riemannZetaPerronIntegrand_add_mul_I (x c t : ℝ) :
+    riemannZetaPerronIntegrand x (c + t * I) =
+      -logDeriv riemannZeta (c + t * I) * perronIntegrand x c t := by
+  rw [riemannZetaPerronIntegrand_def, perronIntegrand_def]
+
+/-- The normalized vertical integral of `-(ζ′/ζ)(s) x^s/s` from `c - iT` to `c + iT`.
+Parametrizing by the imaginary part cancels the `i` in the factor `1/(2πi)`. -/
+noncomputable def riemannZetaPerronIntegral (x c T : ℝ) : ℂ :=
+  (∫ t in -T..T, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ)
+
+/-- Defining equation: `riemannZetaPerronIntegral x c T` is `(2π)⁻¹` times the integral over `-T..T`
+of the zeta Perron integrand on `Re s = c`. -/
+theorem riemannZetaPerronIntegral_def (x c T : ℝ) :
+    riemannZetaPerronIntegral x c T =
+      (∫ t in -T..T, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ) := (rfl)
+
+/-- A segment of height zero has zero integral. -/
+@[simp] theorem riemannZetaPerronIntegral_height_zero (x c : ℝ) :
+    riemannZetaPerronIntegral x c 0 = 0 := by
+  simp [riemannZetaPerronIntegral_def]
+
+/-- At cutoff `x = 0` the normalized zeta Perron integral is zero, for every abscissa and height. -/
+@[simp] theorem riemannZetaPerronIntegral_zero (c T : ℝ) :
+    riemannZetaPerronIntegral 0 c T = 0 := by
+  simp [riemannZetaPerronIntegral_def, riemannZetaPerronIntegrand_add_mul_I]
+
+open scoped ArithmeticFunction in
+/-- To the right of the pole, the zeta Perron integral is the truncated Perron integral
+of the Dirichlet series of the von Mangoldt function. -/
+theorem riemannZetaPerronIntegral_eq_integral_LSeries {c : ℝ} (hc : 1 < c) (x T : ℝ) :
+    riemannZetaPerronIntegral x c T =
+      ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t in -T..T,
+        LSeries (fun n ↦ (Λ n : ℂ)) (c + t * I) * perronIntegrand x c t := by
+  rw [riemannZetaPerronIntegral_def, div_eq_inv_mul, ofReal_mul, ofReal_ofNat]
+  apply congrArg ((2 * π : ℂ)⁻¹ * ·)
+  apply intervalIntegral.integral_congr
+  intro t _
+  dsimp only
+  have hs : 1 < ((c : ℂ) + t * I).re := by simpa using hc
+  rw [ArithmeticFunction.LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs,
+    riemannZetaPerronIntegrand_add_mul_I, logDeriv_apply, neg_div]
+
+/-- For `x ≥ 0` on the line `c > 1`, raising the height of the normalized zeta Perron integral
+from `T > 0` to `H ≥ T` costs at most the total length of the added segments times the
+absolute convergence bound for the integrand, divided by `2π`. -/
+theorem norm_riemannZetaPerronIntegral_sub_le {x c T H : ℝ}
+    (hx : 0 ≤ x) (hc : 1 < c) (hT : 0 < T) (hH : T ≤ H) :
+    ‖riemannZetaPerronIntegral x c H - riemannZetaPerronIntegral x c T‖ ≤
+      -(logDeriv riemannZeta c).re * (x ^ c / T) * (H - T) / π := by
+  have hc₀ : c ≠ 0 := (zero_lt_one.trans hc).ne'
+  rcases hx.eq_or_lt with rfl | hx₀
+  · simp [Real.zero_rpow hc₀]
+  have hB (t : ℝ) (_ : T ≤ |t|) (_ : |t| ≤ H) :
+      ‖-logDeriv riemannZeta (c + t * I)‖ ≤ -(logDeriv riemannZeta c).re := by
+    rw [norm_neg]
+    exact norm_logDeriv_riemannZeta_le_of_le_re hc (by simp)
+  have hsegments := norm_integral_mul_perronIntegrand_sub_integral_le
+    (F := fun s ↦ -logDeriv riemannZeta s) hx hT hH
+    (((continuous_logDeriv_riemannZeta_add_mul_I hc).neg.mul
+      (continuous_perronIntegrand hx₀.ne' hc₀)).intervalIntegrable ..)
+    (Filter.Eventually.of_forall hB)
+  simp only [riemannZetaPerronIntegral_def, riemannZetaPerronIntegrand_add_mul_I]
+  rw [← sub_div, norm_div, norm_mul, norm_ofNat, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  refine (div_le_div_of_nonneg_right hsegments (by positivity)).trans_eq ?_
+  ring
 
 /-- Away from zero, the residue is minus the meromorphic order of zeta times `x^s/s`. -/
 theorem residue_riemannZetaPerronIntegrand_of_ne_zero (x : ℝ) {s : ℂ}

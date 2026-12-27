@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.SingleObj
 public import TauCeti.RingTheory.Jacobson.Commutative
 public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Local
+import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
 
 /-!
 # Tests: semiperfect, semiprimary and left perfect rings
@@ -180,17 +181,8 @@ private theorem bassIdeal_eq_span_monomial :
     bassIdeal k = Ideal.span ((fun s ↦ monomial s (1 : k)) ''
       (Set.range (fun i ↦ Finsupp.single i (i + 2)) ∪
         {s | ∃ i j, i ≠ j ∧ s = Finsupp.single i 1 + Finsupp.single j 1})) := by
-  rw [bassIdeal, Set.image_union, ← Set.range_comp]
-  congr 2
-  · ext i
-    simp [X_pow_eq_monomial]
-  · ext p
-    simp only [Set.mem_ofPred_eq, Set.mem_image]
-    constructor
-    · rintro ⟨i, j, hij, rfl⟩
-      exact ⟨_, ⟨i, j, hij, rfl⟩, by simp [X, monomial_mul_monomial]⟩
-    · rintro ⟨_, ⟨i, j, hij, rfl⟩, rfl⟩
-      exact ⟨i, j, hij, by simp [X, monomial_mul_monomial]⟩
+  rw [bassIdeal, Set.image_union, ← Set.range_comp, setOf_X_mul_X_eq_image_monomial]
+  simp only [Function.comp_def, X_pow_eq_monomial]
 
 /-- The monomial `xᵢⁱ` does not vanish in Bass's ring. -/
 private theorem X_pow_self_notMem_bassIdeal (i : ℕ) : X i ^ i ∉ bassIdeal k := by

@@ -40,6 +40,8 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
   a finite decidable codomain recovers the original supported function.
 * `Finsupp.sub_single_mem_supported`: removing the value at one exceptional coordinate leaves a
   function supported on a prescribed set.
+* `Finsupp.mapDomain_mem_supported`: a map of index types sending `s` to `t` carries functions
+  supported on `s` to functions supported on `t`.
 * `Finsupp.map_mem_supported_of_forall_single_mem`: a linear map that sends the basis vectors
   over `s` into `supported N R t` maps `supported M R s` into it.
 * `Finsupp.map_mem_supported_of_map_single_eq_smul_single`: an operator
@@ -172,6 +174,13 @@ theorem sub_single_mem_supported [AddCommGroup M] [Module R M] {s : Set α} (v :
   classical
   rw [← erase_eq_sub_single, mem_supported, support_erase]
   exact fun j hj ↦ (hv j (Finset.mem_of_mem_erase hj)).resolve_right (Finset.ne_of_mem_erase hj)
+
+/-- Pushing forward along a map of index types which sends `s` to `t` carries the functions
+supported on `s` to functions supported on `t`. -/
+theorem mapDomain_mem_supported [AddCommMonoid M] [Module R M] {s : Set α} {t : Set β}
+    {f : α → β} {v : α →₀ M} (hv : v ∈ supported M R s) (hf : Set.MapsTo f s t) :
+    mapDomain f v ∈ supported M R t :=
+  supported_comap_lmapDomain M R f t (supported_mono hf hv)
 
 /-- A linear map sending every basis vector `single j x` with `j ∈ s` into `supported N R t` maps
 `supported M R s` into `supported N R t`. -/

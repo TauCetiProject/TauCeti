@@ -174,6 +174,17 @@ theorem zpow {G : Type*} [Group G] {a b : G} (z : ℤ) : IsConj a b → IsConj (
 
 end IsConj
 
+/-- A homomorphism is nontrivial on every element of a conjugacy class exactly when it is
+nontrivial on a representative. -/
+theorem MonoidHom.forall_mem_conjClasses_mk_map_ne_one_iff {M N : Type*} [Monoid M] [Monoid N]
+    (f : M →* N) (x : M) : (∀ y ∈ (ConjClasses.mk x).carrier, f y ≠ 1) ↔ f x ≠ 1 := by
+  refine ⟨fun h ↦ h _ ConjClasses.mem_carrier_mk, ?_⟩
+  intro h y hy he
+  rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj] at hy
+  have hc := f.map_isConj hy
+  rw [he, isConj_one_right] at hc
+  exact h hc
+
 namespace ConjClasses
 
 variable {G : Type*} [Group G]

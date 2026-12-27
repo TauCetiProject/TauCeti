@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.ExtendedKernel
-public import TauCeti.Probability.Determinantal.TracyWidom
 public import TauCeti.Probability.LineEnsemble.Ordering
+public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Determinantal.Map
 
 /-!
@@ -16,9 +18,9 @@ import TauCeti.Probability.Determinantal.Map
 A stationary Airy line ensemble is a random continuous family of curves `A₀ > A₁ > ⋯` on `ℝ`,
 indexed here by `ℕ` with curve `0` on top, whose points at finitely many times
 `τ₀ < ⋯ < τ_(m-1)` form a determinantal point process on `Fin m × ℝ` with the extended Airy kernel
-`TauCeti.extendedAiryKernel`. This is a condition on the law of the ensemble
-(`TauCeti.IsStationaryAiryLineEnsemble`); the existence of the ensemble is a theorem of Corwin and
-Hammond and is not proved here.
+`TauCeti.extendedAiryKernel` (`TauCeti.IsStationaryAiryLineEnsemble`). This is a condition on the
+law of the ensemble (`TauCeti.isStationaryAiryLineEnsemble_map_iff`); the existence of the ensemble
+is a theorem of Corwin and Hammond and is not proved here.
 
 At a single time the points form the Airy point process, the determinantal process on `ℝ` with the
 Airy kernel, and by the ordering of the curves the top curve is at most `s` exactly when there is
@@ -39,6 +41,9 @@ functions `F₂(s + t²)` and `F₂(√2 s + t²)`.
 * `TauCeti.IsStationaryAiryLineEnsemble.exists_isDeterminantal_airyKernel`: the points at one time
   form a determinantal point process with the Airy kernel.
 * `TauCeti.IsStationaryAiryLineEnsemble.measure_le`: `P(A₀(t) ≤ s) = F₂(s)`.
+* `TauCeti.IsStationaryAiryLineEnsemble.hasLaw_tracyWidomTwoMeasure`: `A₀(t)` has the GUE
+  Tracy–Widom law.
+* `TauCeti.isStationaryAiryLineEnsemble_map_iff`: the defining property only depends on the law.
 * `TauCeti.IsStationaryAiryLineEnsemble.comp_add_right`: invariance of the defining property under
   time shifts.
 * `TauCeti.IsStationaryAiryLineEnsemble.measure_parabolicAiry_le`,
@@ -59,7 +64,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti
 
@@ -190,6 +195,17 @@ theorem measure_rateOneAiry_le (hA : IsStationaryAiryLineEnsemble P A) (t s : �
   simp only [← hA.measure_le t, rateOneAiry_apply, inv_mul_le_iff₀ (Real.sqrt_pos.2 two_pos),
     sub_le_iff_le_add]
 
+/-- **The one-point law of the Airy line ensemble**, as a law: the top curve has the GUE Tracy–Widom
+law at every time. -/
+theorem hasLaw_tracyWidomTwoMeasure (hA : IsStationaryAiryLineEnsemble P A) (t : ℝ) :
+    HasLaw (fun ω ↦ A ω (0, t)) tracyWidomTwoMeasure P := by
+  have := hA.isProbabilityMeasure
+  have hm : Measurable fun ω ↦ A ω (0, t) := (ContinuousMap.measurable_eval _).comp hA.measurable
+  have := (Measure.isProbabilityMeasure_map_iff (μ := P) hm.aemeasurable).2 this
+  refine ⟨hm.aemeasurable, Measure.eq_of_cdf _ _ (StieltjesFunction.ext fun s ↦ ?_)⟩
+  rw [cdf_tracyWidomTwoMeasure, Measure.cdf_map _ _ hm.aemeasurable]
+  exact hA.measureReal_le t s
+
 /-- **Time shifts of a stationary Airy line ensemble** are stationary Airy line ensembles, since
 the extended Airy kernel depends on the times only through their difference. -/
 theorem comp_add_right (hA : IsStationaryAiryLineEnsemble P A) (c : ℝ) :
@@ -203,5 +219,38 @@ theorem comp_add_right (hA : IsStationaryAiryLineEnsemble P A) (c : ℝ) :
       hA.exists_isDeterminantal m (fun j ↦ τ j + c) (hτ.add_const c)
 
 end IsStationaryAiryLineEnsemble
+
+/-- **Being a stationary Airy line ensemble is a property of the law.** A random family of curves
+on `Ω'` is a stationary Airy line ensemble for the image of `P` under a measurable map `g` exactly
+when its composition with `g` is one for `P`. -/
+theorem isStationaryAiryLineEnsemble_map_iff {Ω' : Type*} [MeasurableSpace Ω'] {g : Ω → Ω'}
+    {A : Ω' → C(ℕ × ℝ, ℝ)} (hg : Measurable g) (hA : Measurable A) :
+    IsStationaryAiryLineEnsemble (P.map g) A ↔ IsStationaryAiryLineEnsemble P (A ∘ g) := by
+  refine ⟨fun h ↦ ⟨hA.comp hg, ae_of_ae_map hg.aemeasurable h.ae_isStrictlyOrdered,
+    fun m τ hτ ↦ ?_⟩, fun h ↦ ⟨hA, ?_, fun m τ hτ ↦ ?_⟩⟩
+  · obtain ⟨N, hN, hdet⟩ := h.exists_isDeterminantal m τ hτ
+    refine ⟨N ∘ g, ae_of_ae_map hg.aemeasurable hN, ?_⟩
+    rw [← isDeterminantal_map_iff (hdet.measurable.comp hg),
+      ← Measure.map_map hdet.measurable hg]
+    exact hdet.map
+  · exact (ae_map_iff hg.aemeasurable
+      (hA ContinuousMap.measurableSet_isStrictlyOrdered)).2 h.ae_isStrictlyOrdered
+  · obtain ⟨N, hN, hdet⟩ := h.exists_isDeterminantal m τ hτ
+    -- The point measure is a measurable function of the curves, almost surely locally finite.
+    have hF : Measurable fun x ↦
+        Measure.sum fun p : Fin m × ℕ ↦ Measure.dirac (p.1, A x (p.2, τ p.1)) :=
+      MeasureTheory.measurable_sum_dirac.comp <| Measurable.of_eval fun p ↦
+        measurable_const.prodMk ((ContinuousMap.measurable_eval _).comp hA)
+    obtain ⟨N', hN'm, hN'⟩ := PointMeasure.exists_measurable_ae_eq (P := P.map g) hF.aemeasurable
+      (ae_of_all _ fun _ ↦ .sum fun _ ↦ Measure.isIntegerValued_dirac _) <| by
+        refine (ae_map_iff hg.aemeasurable (hF measurableSet_isFiniteMeasureOnCompacts)).2 ?_
+        filter_upwards [hN] with ω hω
+        have : IsFiniteMeasureOnCompacts (N ω : Measure (Fin m × ℝ)) := inferInstance
+        rwa [hω] at this
+    refine ⟨N', hN', ?_⟩
+    rw [← isDeterminantal_map_iff hN'm, Measure.map_map hN'm hg, Measure.map_congr (g := N) ?_]
+    · exact hdet.map
+    · filter_upwards [hN, ae_of_ae_map hg.aemeasurable hN'] with ω hω hω'
+      exact PointMeasure.ext (hω'.trans hω.symm)
 
 end TauCeti

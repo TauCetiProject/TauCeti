@@ -40,6 +40,8 @@ topological monoid.
   eventually along `l`, `g - C₂ ≤ f ≤ g + C₁` for constants `C₁` and `C₂`, then `f / g` tends
   to `1`. No property of the denominator beyond divergence is used: the additive error washes
   out because `g` blows up.
+* `Filter.Tendsto.add_const_div_atTop` — if `f / g` tends to `b` and `g` to `atTop`, then
+  `(f + c) / g` tends to `b` for every constant `c`.
 * `TauCeti.tendsto_inv_pow_sub_nhdsGT_iff`, `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff` —
   `((x - a) ^ k)⁻¹` tends to `atTop` as `x` tends to `a` from the right, and `((a - x) ^ k)⁻¹`
   tends to `atTop` as `x` tends to `a` from the left, if and only if `k ≠ 0`.
@@ -78,6 +80,14 @@ over `ℝ`; the statement here is over an arbitrary linearly ordered topological
 -/
 
 public section
+
+/-- Adding a constant to the numerator does not change the limit of a ratio whose denominator
+diverges. -/
+theorem Filter.Tendsto.add_const_div_atTop {𝕜 α : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter α} {f g : α → 𝕜}
+    {b : 𝕜} (hf : Tendsto (fun s ↦ f s / g s) l (nhds b)) (hg : Tendsto g l atTop) (c : 𝕜) :
+    Tendsto (fun s ↦ (f s + c) / g s) l (nhds b) := by
+  simpa only [add_div, add_zero] using hf.add (hg.const_div_atTop c)
 
 namespace TauCeti
 

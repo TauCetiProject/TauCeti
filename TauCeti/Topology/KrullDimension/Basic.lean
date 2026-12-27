@@ -57,6 +57,8 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.topologicalKrullDim_lt_of_add_one_le`: if
   `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, `Y` is nonempty and
   `topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`.
+* `TauCeti.exists_topologicalKrullDim_eq_natCast`: the Krull dimension of a nonempty space is a
+  natural number if it is finite.
 * `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
   zero.
 * `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of a map has the Krull dimension
@@ -242,6 +244,14 @@ theorem topologicalKrullDim_nonneg_iff {α : Type*} [TopologicalSpace α] :
   rw [topologicalKrullDim, krullDim_nonneg_iff]
   exact ⟨fun ⟨Z⟩ ↦ Z.isIrreducible.nonempty.to_subtype.map Subtype.val,
     fun ⟨x⟩ ↦ ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩⟩
+
+/-- The Krull dimension of a nonempty space is a natural number if it is not `⊤`. -/
+theorem exists_topologicalKrullDim_eq_natCast {α : Type*} [TopologicalSpace α] [Nonempty α]
+    (h : topologicalKrullDim α ≠ ⊤) : ∃ n : ℕ, topologicalKrullDim α = n := by
+  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp
+    (topologicalKrullDim_eq_bot_iff.not.mpr (not_isEmpty_of_nonempty α))
+  obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp (show d ≠ ⊤ by rintro rfl; exact h hd.symm)
+  exact ⟨n, hd.symm⟩
 
 /-- If `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, the space `Y` is nonempty and
 `topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`. The
