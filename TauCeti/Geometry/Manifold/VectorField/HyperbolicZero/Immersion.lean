@@ -32,8 +32,9 @@ the stable manifold of `-V`.
 The flow of `V` preserves the stable set, and it restricts along the immersion to a continuous flow
 of the stable subspace, all of whose trajectories converge to `0`. This is part of the statement: a
 trajectory of the stable set converges to `p` in the topology of the stable subspace, and not only
-in that of `M`. With a function that is monotone along the trajectories it shows that the immersion
-is an embedding (`Flow.isEmbedding_of_semiconj_of_antitone`).
+in that of `M`. With a continuous function that is monotone along the trajectories of the stable set
+and has a strict extremum there at `p`, it shows that the immersion is an embedding
+(`Flow.isEmbedding_of_semiconj_of_antitone`).
 
 `TauCeti.Geometry.Manifold.VectorField.HyperbolicZero.Global` covers the same set by the images of
 one immersed ball under the time maps of the flow. Here a single immersion parametrizes all of it.

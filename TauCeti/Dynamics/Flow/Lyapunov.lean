@@ -32,9 +32,10 @@ flow.
 Along an orbit converging to `x`, a function antitone along orbits stays above its value at `x`
 in forward time and below it in backward time. Hence a strict maximum of the function is a fixed
 point with trivial stable set, and a strict minimum is a fixed point with trivial unstable set.
-An injectively parametrized stable set, such as the one of the stable manifold theorem, can return
-close to its limit `x`, but not if `g` is antitone along its orbits with a strict minimum at `x`:
-the parametrization is then a homeomorphism onto the stable set.
+A stable set with an injective parametrization by a locally compact space, such as the one of the
+stable manifold theorem, can return close to its limit `x`. It does not if a continuous function is
+antitone along its orbits, with a strict minimum on it at `x`, and if the orbits also converge in
+the parameter space: the parametrization is then a homeomorphism onto the stable set.
 
 ## Main declarations
 
@@ -54,9 +55,10 @@ the parametrization is then a homeomorphism onto the stable set.
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
   the stable set of a strict maximum, and the unstable set of a strict minimum, is a point.
-* `Flow.isEmbedding_of_semiconj_of_antitone`: an injective parametrization of a stable set, by a
-  flow whose orbits all converge, is a homeomorphism onto its image if there is a function antitone
-  along its orbits with a strict minimum at the limit.
+* `Flow.isEmbedding_of_semiconj_of_antitone`: a continuous injective map from a locally compact
+  space to a Hausdorff space, which intertwines a flow whose orbits all converge to one point with
+  another flow, is a homeomorphism onto its image if some continuous function is antitone along the
+  orbits in the image with a strict minimum there at the limit.
 
 ## References
 
@@ -234,12 +236,13 @@ theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in a
 
 /-! ### Injective parametrizations of stable sets -/
 
-/-- **A strict Lyapunov function makes a parametrized stable set embedded.** Let the continuous
-injective map `f` intertwine a flow `θ`, all of whose orbits converge to `a` in forward time, with
-the flow `φ`. If a continuous function `g` is antitone along the orbits of the points of the image
-of `f`, and its values at the points of the image other than `f a` are greater than `g (f a)`, then
-`f` is a homeomorphism onto its image. Without such a function an orbit of the image can return to
-`f a` in backward time, and then `f` is not an embedding. -/
+/-- **A strict Lyapunov function makes a parametrized stable set embedded.** Let `f` be a
+continuous injective map from a locally compact space to a Hausdorff space, which intertwines a flow
+`θ`, all of whose orbits converge to `a` in forward time, with a flow `φ`. If a continuous function
+`g` is antitone along the orbits of the points of the image of `f`, and its values at the points of
+the image other than `f a` are greater than `g (f a)`, then `f` is a homeomorphism onto its image.
+Without such a function an orbit of the image can return to `f a` in backward time, and then `f` is
+not an embedding. -/
 theorem isEmbedding_of_semiconj_of_antitone {α β : Type*} [TopologicalSpace α] [T2Space α]
     [TopologicalSpace β] [WeaklyLocallyCompactSpace β] {φ : Flow ℝ α} {θ : Flow ℝ β} {f : β → α}
     {g : α → ℝ} {a : β} (hf : Continuous f) (hinj : Function.Injective f)

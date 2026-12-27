@@ -59,11 +59,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {Z : (x : M) → TangentSpace I x} {φ : M → ℝ}
   {p : M}
 
-omit [I.Boundaryless] [T2Space M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The Liouville field of a Weinstein manifold has finitely many zeros. -/
-private theorem finite_subtype_eq_zero (h : IsWeinstein σ α Z φ) : Finite {p // Z p = 0} :=
-  (h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints : {p | Z p = 0}.Finite).to_subtype
-
 /-- **The Lagrangian part of the skeleton.** On a Weinstein manifold, for a continuous Riemannian
 metric, let `p` be a zero of the Liouville field whose Morse index is half the dimension and whose
 cocore, the unstable set of `p`, is closed. Then the skeleton is an embedded Lagrangian submanifold
@@ -77,9 +72,9 @@ theorem setOf_tendsto_subset_lagrangianLocus (h : IsWeinstein σ α Z φ) (hσ :
   have hp := h.eq_zero_of_tendsto_flowOf_atTop hx
   have : Nonempty M := ⟨p⟩
   have := h.isProperMap.finiteDimensional_of_manifold I
-  have := h.finite_subtype_eq_zero
+  have := h.finite_setOf_eq_zero.to_subtype
   obtain ⟨f, hf, hrange⟩ := h.exists_isIsotropicEmbedding hσ hp
-  have hL := (hf.isIsotropicMap.isLagrangianEmbedding_of_finrank hf.isSmoothEmbedding
+  have hL := (hf.isLagrangianEmbedding_of_finrank
     (by rwa [finrank_euclideanSpace_fin])).isEmbeddedSubmanifoldWith_range
   rw [hrange] at hL
   rw [h.liouvilleSkeleton_eq_biUnion, biUnion_eq_iUnion]
@@ -103,7 +98,7 @@ theorem isMostlyLagrangian_liouvilleSkeleton (h : IsWeinstein σ α Z φ) (hσ :
   have := h.isProperMap.sigmaCompactSpace
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-  have := h.finite_subtype_eq_zero
+  have := h.finite_setOf_eq_zero.to_subtype
   obtain ⟨W, hW⟩ := h.exists_isLiouvilleCompletion
   have hclosed := (hW.isCompact_liouvilleSkeleton h.interior_eq).isClosed
   rw [SmoothTwoForm.IsNondegenerate.isMostlyLagrangian_iff_isIsotropic]
