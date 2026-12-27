@@ -36,17 +36,21 @@ measure of `G`, read in the chart, therefore gives the same measure to all close
 radius in `closedBall x₀ r`, and is there a constant multiple of an additive Haar measure of `E`
 (`TauCeti.Lie.exists_measure_image_extChartAt_symm_eq_mul`).
 
-It follows that a continuous automorphism `φ` of `G` that is analytic at `1` multiplies left Haar
-measures of `G` by the factor by which its differential at `1` multiplies additive Haar measures
-(`TauCeti.Lie.mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq`). There the differential is assumed
-invertible; `TauCeti.Lie.mulEquivHaarChar_mul_measure_closedBall_le` shows that the image of the
-unit ball under the differential of any such `φ` has positive measure. Over a local field the factor
-is the normalized absolute value of a determinant; see `TauCeti.Geometry.Lie.Haar.LocalField`.
+It follows that a continuous automorphism `φ` of `G` that is analytic at `1` multiplies regular left
+Haar measures of `G` by the factor by which its differential at `1` multiplies additive Haar
+measures (`TauCeti.Lie.mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq`). There the differential is
+assumed invertible; `TauCeti.Lie.mulEquivHaarChar_mul_measure_closedBall_le` shows that the image of
+the unit ball under the differential of any such `φ` has positive measure. Over a local field the
+factor is the normalized absolute value of a determinant; see
+`TauCeti.Geometry.Lie.Haar.LocalField`.
 
 ## References
 
 * V. Platonov, A. Rapinchuk and I. Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
-  second edition, §3.1, Theorem 3.2 and Proposition 3.3.
+  second edition, §3.1, Theorem 3.2 and Proposition 3.3, for the analytic charts; the construction
+  of the measure on pp. 192-196, Theorem 3.71, p. 196, and the calculation of the modulus of an
+  automorphism on p. 197, for the Haar measure. The source assumes characteristic zero, which is not
+  needed here.
 -/
 
 public section
@@ -297,27 +301,19 @@ private theorem hasStrictFDerivAt_and_exists_measure_image_closedBall (ν : Meas
 /-- **The Haar scaling factor of an automorphism is that of its differential.** Let `φ` be a
 continuous automorphism of an analytic Lie group modelled on a proper ultrametric space `E`. If `φ`
 is analytic at `1` and its differential at `1` is the continuous linear equivalence `A`, then `φ`
-scales left Haar measures of `G` as `A` scales additive Haar measures of `E`. -/
+scales regular left Haar measures of `G` as `A` scales additive Haar measures of `E`. -/
 theorem mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1)
     (A : E ≃L[𝕜] E) (hA : ∀ v : E, A v = (φ : G →* G).groupLieAlgebraMap I I v) :
     mulEquivHaarChar φ = addEquivAddHaarChar A.toContinuousAddEquiv := by
   let ν : Measure E := addHaar
   obtain ⟨-, hstrict, t₀, ht₀, hν⟩ :=
     hasStrictFDerivAt_and_exists_measure_image_closedBall ν φ hφ (A : E →L[𝕜] E) hA
-  -- a constant for which the chart expression maps small balls to translates of their images
-  -- under `A`
-  set c : ℝ≥0 := (‖(A.symm : E →L[𝕜] E)‖₊ + 1)⁻¹
-  have hc : 0 < c := by positivity
-  have hAc : ‖(A.symm : E →L[𝕜] E)‖₊ * c < 1 := by
-    rw [← div_eq_mul_inv, div_lt_one (by positivity)]
-    exact lt_add_one _
-  obtain ⟨s, hs, hfs⟩ := hstrict.approximates_deriv_on_nhds (Or.inr hc)
-  obtain ⟨t, ht, hts⟩ := nhds_basis_closedBall.mem_iff.1 hs
-  have h := hν (min t t₀) (min_le_right _ _)
-  rw [(hfs.mono_set ((closedBall_subset_closedBall (min_le_left _ _)).trans
-    hts)).measure_image_closedBall_eq_mul_of_isUltrametricDist ν ν hAc
-      (measure_image_eq_addEquivAddHaarChar_mul ν A.toContinuousAddEquiv _)] at h
-  exact_mod_cast ((ENNReal.mul_left_inj (measure_closedBall_pos ν _ (lt_min ht ht₀)).ne'
+  obtain ⟨r, hr, hfr⟩ :=
+    hstrict.exists_measure_image_closedBall_eq_mul_of_isUltrametricDist ν ν fun t ↦
+      measure_image_eq_addEquivAddHaarChar_mul ν A.toContinuousAddEquiv (closedBall 0 t)
+  have h := hν (min r t₀) (min_le_right _ _)
+  rw [hfr _ (min_le_left _ _)] at h
+  exact_mod_cast ((ENNReal.mul_left_inj (measure_closedBall_pos ν _ (lt_min hr ht₀)).ne'
     measure_closedBall_lt_top.ne).1 h).symm
 
 /-- Let `φ` be a continuous automorphism of an analytic Lie group modelled on a proper ultrametric

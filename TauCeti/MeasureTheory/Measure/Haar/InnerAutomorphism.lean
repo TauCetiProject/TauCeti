@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 # The Haar scaling factor of an inner automorphism
 
 Let `G` be a locally compact group. Conjugation `x ↦ g * x * g⁻¹` is a left translation followed by
-the right translation by `g⁻¹`, so it scales left Haar measures by the value of the modular
+the right translation by `g⁻¹`, so it scales regular left Haar measures by the value of the modular
 character at `g` (`MeasureTheory.mulEquivHaarChar_conj`).
 -/
 
@@ -31,7 +31,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [MeasurableSpace G] [BorelSpace G]
 
 /-- **The Haar scaling factor of an inner automorphism** is the modular character:
-`μ (g • X • g⁻¹) = modularCharacter g * μ X` for a left Haar measure `μ`. -/
+`μ (g • X • g⁻¹) = modularCharacter g * μ X` for a regular left Haar measure `μ`. -/
 @[simp]
 theorem mulEquivHaarChar_conj (g : G) :
     mulEquivHaarChar (TauCeti.ContinuousAut.conj g) = modularCharacter g := by

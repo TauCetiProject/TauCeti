@@ -24,6 +24,18 @@ on `t`, and closed balls generate the Borel sets.
 
 The case of interest is the comparison of the Haar measure of a Lie group over a nonarchimedean
 field, read in a chart, with an additive Haar measure.
+
+## References
+
+This is a local form, for ultrametric spaces, of the classical theorem that uniformly distributed
+measures on a separable metric space are proportional, and the argument with the product measure is
+the classical one. There the balls of radius `t` are compared in the limit `t → 0`; here closed
+balls form a π-system, so no limit is needed.
+
+* J. P. R. Christensen, *On some measures analogous to Haar measure*, Math. Scand. 26 (1970),
+  103-106.
+* P. Mattila, *Geometry of Sets and Measures in Euclidean Spaces*, Cambridge University Press, 1995,
+  Theorem 3.4.
 -/
 
 public section

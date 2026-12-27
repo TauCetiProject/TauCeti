@@ -34,7 +34,10 @@ from smoothness of relative dimension `n`, as `n` does not appear in the type of
 ## References
 
 * V. Platonov, A. Rapinchuk and I. Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
-  second edition, §3.1, Theorem 3.2 and Proposition 3.3.
+  second edition, §3.1, Theorem 3.2 and Proposition 3.3, for the analytic charts; the construction
+  of the measure on pp. 192-196, Theorem 3.71, p. 196, and the calculation of the modulus of an
+  automorphism on p. 197, for the Haar measure. The source assumes characteristic zero, which is not
+  needed here.
 -/
 
 public section
@@ -52,8 +55,8 @@ variable {K : Type u} [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchime
 
 /-- **The Haar scaling factor of an automorphism of a smooth group scheme** `G` over a local field:
 an endomorphism `g` of `G` that induces a homeomorphic automorphism `ψ` of `G(K)`, for instance an
-automorphism of `G`, multiplies left Haar measures on `G(K)` by the normalized absolute value of the
-determinant of its differential at the unit. -/
+automorphism of `G`, multiplies regular left Haar measures on `G(K)` by the normalized absolute
+value of the determinant of its differential at the unit. -/
 theorem mulEquivHaarChar_eq_normalizedAbsoluteValue_det_mapMonoidHom
     {G : Over (Spec (.of K))} [GrpObj G] [SmoothOfRelativeDimension n G.hom]
     [LocallyCompactSpace (Points (R := K) G.hom)] [MeasurableSpace (Points (R := K) G.hom)]

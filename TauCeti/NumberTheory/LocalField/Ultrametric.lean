@@ -9,31 +9,28 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Analysis.Normed.Field.Ultra
-import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Algebra.ValuativeRel.Norm
 
 /-!
 # Every norm of a nonarchimedean local field is ultrametric
 
 Let `K` be a nonarchimedean local field whose topology is given by a multiplicative norm, not
-necessarily the normalized absolute value. The norm is bounded on the compact ring of integers,
-which contains the powers of every natural number, so natural numbers have norm at most `1` and the
-norm is ultrametric (`TauCeti.isUltrametricDist_of_isNonarchimedeanLocalField`).
+necessarily the normalized absolute value. The closed unit ball of the norm is the ring of integers
+(`TauCeti.valuation_le_one_iff_norm_le_one`), which contains the natural numbers. So natural numbers
+have norm at most `1`, and the norm is ultrametric
+(`TauCeti.isUltrametricDist_of_isNonarchimedeanLocalField`).
 -/
 
 public section
 
-open ValuativeRel Filter
+open ValuativeRel
 
 namespace TauCeti
 
 /-- A multiplicative norm defining the topology of a nonarchimedean local field is ultrametric. -/
 theorem isUltrametricDist_of_isNonarchimedeanLocalField (K : Type*) [NormedField K]
-    [ValuativeRel K] [IsNonarchimedeanLocalField K] : IsUltrametricDist K := by
-  refine IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦ ?_
-  obtain ⟨C, hC⟩ := (isCompact_iff_compactSpace.2
-    (inferInstanceAs (CompactSpace 𝒪[K])) : IsCompact (𝒪[K] : Set K)).isBounded.exists_norm_le
-  by_contra! hn
-  obtain ⟨k, hk⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hn).eventually_gt_atTop C).exists
-  exact hk.not_ge (norm_pow (n : K) k ▸ hC _ (pow_mem (natCast_mem 𝒪[K] n) k))
+    [ValuativeRel K] [IsNonarchimedeanLocalField K] : IsUltrametricDist K :=
+  IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦
+    valuation_le_one_iff_norm_le_one.1 (natCast_mem 𝒪[K] n)
 
 end TauCeti

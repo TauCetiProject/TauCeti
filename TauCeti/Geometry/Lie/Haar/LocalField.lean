@@ -23,23 +23,26 @@ Let `K` be a nonarchimedean local field of any characteristic, with normalized a
 `|·|_K` (`TauCeti.normalizedAbsoluteValue K`), and let `G` be a locally compact analytic Lie group
 over `K`. Its model space is then finite-dimensional.
 
-* A continuous automorphism `φ` of `G` that is analytic at `1` scales left Haar measures by
+* A continuous automorphism `φ` of `G` that is analytic at `1` scales regular left Haar measures by
   `|det dφ|_K`, where `dφ` is the differential of `φ` at `1`
   (`TauCeti.Lie.mulEquivHaarChar_eq_normalizedAbsoluteValue_det`).
 * So the modular character of `G` is `g ↦ |det Ad g|_K`
-  (`TauCeti.Lie.modularCharacter_eq_normalizedAbsoluteValue_det_adjoint`): the image of a left
-  Haar measure `μ` under right translation by `g` is `|det Ad g|_K • μ`
+  (`TauCeti.Lie.modularCharacter_eq_normalizedAbsoluteValue_det_adjoint`): the image of a
+  regular left Haar measure `μ` under right translation by `g` is `|det Ad g|_K • μ`
   (`TauCeti.Lie.map_mul_right_eq_normalizedAbsoluteValue_det_adjoint_smul`).
 * So `G` is unimodular if and only if `|det Ad g|_K = 1` for all `g`
   (`TauCeti.Lie.isMulRightInvariant_iff_normalizedAbsoluteValue_det_adjoint_eq_one`).
 
 In the convention of `MeasureTheory.Measure.modularCharacter`, the modular character `Δ` satisfies
-`μ (X * g⁻¹) = Δ g * μ X` for a left Haar measure `μ`.
+`μ (X * g⁻¹) = Δ g * μ X` for a regular left Haar measure `μ`.
 
 ## References
 
 * V. Platonov, A. Rapinchuk and I. Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
-  second edition, §3.1, Theorem 3.2 and Proposition 3.3.
+  second edition, §3.1, Theorem 3.2 and Proposition 3.3, for the analytic charts; the construction
+  of the measure on pp. 192-196, Theorem 3.71, p. 196, and the calculation of the modulus of an
+  automorphism on p. 197, for the Haar measure. The source assumes characteristic zero, which is not
+  needed here.
 -/
 
 public section
@@ -82,8 +85,8 @@ private theorem mulEquivHaarChar_eq_of_isUltrametricDist [FiniteDimensional K E]
     (D.coe_toContinuousLinearEquivOfDetNeZero hdet)
 
 /-- **An automorphism of a Lie group over a local field scales Haar measure by the determinant of
-its differential.** If the continuous automorphism `φ` is analytic at `1`, then it multiplies left
-Haar measures by `|det dφ|_K`, for `dφ` the differential of `φ` at `1`. -/
+its differential.** If the continuous automorphism `φ` is analytic at `1`, then it multiplies
+regular left Haar measures by `|det dφ|_K`, for `dφ` the differential of `φ` at `1`. -/
 theorem mulEquivHaarChar_eq_normalizedAbsoluteValue_det (φ : G ≃ₜ* G)
     (hφ : ContMDiffAt I I ω φ 1) :
     mulEquivHaarChar φ = (normalizedAbsoluteValue K (LinearMap.det
@@ -139,13 +142,9 @@ theorem isMulRightInvariant_iff_normalizedAbsoluteValue_det_adjoint_eq_one (μ :
     μ.IsMulRightInvariant ↔ ∀ g : G, normalizedAbsoluteValue K (LinearMap.det
       (adjointContinuousLinearMap (I := I) g :
         GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) = 1 := by
-  have h (g : G) : modularCharacter g = 1 ↔ normalizedAbsoluteValue K (LinearMap.det
-      (adjointContinuousLinearMap (I := I) g :
-        GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) = 1 := by
-    rw [modularCharacter_eq_normalizedAbsoluteValue_det_adjoint I]
-    norm_cast
-  simp only [← h]
-  exact ⟨fun _ g ↦ DFunLike.congr_fun (modularCharacter_eq_one_of_isMulRightInvariant μ) g,
-    fun h ↦ ⟨fun g ↦ by rw [map_right_mul_eq_modularCharacter_smul_of_regular, h g, one_smul]⟩⟩
+  rw [← modularCharacter_eq_one_iff_isMulRightInvariant_of_regular μ, DFunLike.ext_iff]
+  refine forall_congr' fun g ↦ ?_
+  rw [one_apply, modularCharacter_eq_normalizedAbsoluteValue_det_adjoint I]
+  norm_cast
 
 end TauCeti.Lie

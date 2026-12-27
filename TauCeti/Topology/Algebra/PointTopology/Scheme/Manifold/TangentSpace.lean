@@ -91,28 +91,9 @@ theorem IsEtaleChart.isAnalyticChart_affineHomeomorph_trans [Smooth (Spec.algebr
     filter_upwards [heΦ, e₀.open_source.mem_nhds hx₀] with y hy hy₀
     simp [← hy, e₀.left_inv hy₀]
 
-omit [CompleteSpace K] in
-/-- The value of `a` at the image of a point `y` under `Spec φ` is the value of `φ a` at `y`. -/
-theorem homEquivAlgHom_map_apply {B : Type u} [CommRing B] [Algebra K B] (φ : A →ₐ[K] B)
-    (hφ : Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ Spec.algebraMap K A = Spec.algebraMap K B)
-    (y : Points (R := K) (Spec.algebraMap K B)) (a : A) :
-    Spec.homEquivAlgHom (map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ y) a =
-      Spec.homEquivAlgHom y (φ a) := by
-  obtain ⟨p, rfl⟩ := Spec.homEquivAlgHom.symm.surjective y
-  simp
-
 section TangentSpace
 
 variable [SmoothOfRelativeDimension n (Spec.algebraMap K A)]
-
-/-- **Elements of `A` are analytic functions on the points of `Spec A`.** -/
-theorem contMDiff_homEquivAlgHom_apply (a : A) :
-    ContMDiff 𝓘(K, Fin n → K) 𝓘(K) ω
-      (fun y : Points (R := K) (Spec.algebraMap K A) ↦ Spec.homEquivAlgHom y a) := fun x ↦
-  (contMDiffAt_sectionValue (U := ⊤) ((Scheme.ΓSpecIso (.of A)).inv a) (x := x)
-    trivial).congr_of_eventuallyEq (.of_forall fun y ↦ by
-      obtain ⟨p, rfl⟩ := Spec.homEquivAlgHom.symm.surjective y
-      simp)
 
 variable {x : Points (R := K) (Spec.algebraMap K A)} {p : A →ₐ[K] K}
 
@@ -151,6 +132,28 @@ theorem tangentSpaceEquiv_kerCotangentMap (hp : Spec.homEquivAlgHom.symm p = x)
   -- both sides are the same derivative, on `Fin n → K` and on the tangent space it unfolds from
   rfl
 
+/-- For a homomorphism `φ : A →ₐ[K] B`, the derivative of the function `a` on the points of `Spec A`
+along the image of a tangent vector `v` under `Spec φ` is the derivative of `φ a` along `v`. The
+image `x'` of the base point `x` is a variable, so that it can be written in another form. -/
+theorem mvfderiv_homEquivAlgHom_mfderiv_map {m : ℕ} {B : Type u} [CommRing B] [Algebra K B]
+    [SmoothOfRelativeDimension m (Spec.algebraMap K B)] (φ : A →ₐ[K] B)
+    (hφ : Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ Spec.algebraMap K A = Spec.algebraMap K B)
+    {x : Points (R := K) (Spec.algebraMap K B)} {x' : Points (R := K) (Spec.algebraMap K A)}
+    (hx : map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ x = x')
+    (v : TangentSpace 𝓘(K, Fin m → K) x) (a : A) :
+    mvfderiv 𝓘(K, Fin n → K)
+        (fun y : Points (R := K) (Spec.algebraMap K A) ↦ Spec.homEquivAlgHom y a) x'
+        (mfderiv 𝓘(K, Fin m → K) 𝓘(K, Fin n → K)
+          (map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ) x v) =
+      mvfderiv 𝓘(K, Fin m → K)
+        (fun y : Points (R := K) (Spec.algebraMap K B) ↦ Spec.homEquivAlgHom y (φ a)) x v := by
+  subst hx
+  rw [← mvfderiv_comp_apply x
+    ((contMDiff_homEquivAlgHom_apply (n := n) a).mdifferentiable (by simp) _)
+    ((contMDiff_map (K := K) (n := m) (m := n) _ hφ).mdifferentiable (by simp) x) v]
+  congr 2
+  exact funext fun y ↦ homEquivAlgHom_map_apply φ hφ y a
+
 /-- **Naturality of the tangent space of points.** For a homomorphism `φ : A →ₐ[K] B`, the
 differential of the map of points of `Spec φ` is the dual of the map of cotangent spaces: the
 functional of the image of `v` sends the class of `a` to the value of the functional of `v` at the
@@ -168,12 +171,7 @@ theorem tangentSpaceEquiv_mfderiv_map {m : ℕ} {B : Type u} [CommRing B] [Algeb
         ((q.comp φ).kerCotangentMap a) =
       tangentSpaceEquiv m hq v (q.kerCotangentMap (φ a)) := by
   rw [tangentSpaceEquiv_kerCotangentMap, tangentSpaceEquiv_kerCotangentMap]
-  have h := mvfderiv_comp_apply x
-    ((contMDiff_homEquivAlgHom_apply (n := n) a).mdifferentiable (by simp) _)
-    ((contMDiff_map (K := K) (n := m) (m := n) _ hφ).mdifferentiable (by simp) x) v
-  rw [← h]
-  congr 2
-  exact funext fun y ↦ homEquivAlgHom_map_apply φ hφ y a
+  exact mvfderiv_homEquivAlgHom_mfderiv_map φ hφ rfl v a
 
 end TangentSpace
 
@@ -181,17 +179,17 @@ section Group
 
 variable {H : Type u} [CommRing H] [HopfAlgebra K H]
 
-omit [CompleteSpace K] in
-/-- The unit point of the affine group scheme `Spec H` is the point of the counit of `H`. -/
-theorem homEquivAlgHom_symm_counitAlgHom :
-    Spec.homEquivAlgHom.symm (Bialgebra.counitAlgHom K H) =
-      (1 : Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom) := by
-  have h : Spec.algebraMap K K = 𝟙 (Spec (.of K)) := by simp [Spec.algebraMap]
-  refine Subtype.ext ?_
-  rw [one_val, one_spec_asOver_spec_left, Spec.homEquivAlgHom_symm_apply_val, h]
-  exact (Category.id_comp (Spec.map _)).symm
-
 variable [SmoothOfRelativeDimension n ((Spec (.of H)).asOver (Spec (.of K))).hom]
+
+omit [CompleteSpace K] in
+/-- The structure morphism of `Spec H` as an object over `Spec K` is `Spec.algebraMap K H`. -/
+private theorem smoothOfRelativeDimension_algebraMap :
+    SmoothOfRelativeDimension n (Spec.algebraMap K H) :=
+  -- `Scheme.asOver` unfolds through the instance `specOverSpec` to
+  -- `Spec.map (CommRingCat.ofHom (algebraMap K H))`, which is `Spec.algebraMap K H`. Below, points
+  -- of `((Spec (.of H)).asOver (Spec (.of K))).hom` are identified with points of
+  -- `Spec.algebraMap K H` by this definitional equality.
+  ‹SmoothOfRelativeDimension n ((Spec (.of H)).asOver (Spec (.of K))).hom›
 
 variable (K H n) in
 /-- **The Lie algebra of the Lie group of points of a smooth affine group scheme.** For a Hopf
@@ -203,8 +201,7 @@ noncomputable def groupLieAlgebraEquiv :
     GroupLieAlgebra 𝓘(K, Fin n → K)
         (Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom) ≃ₗ[K]
       Module.Dual K (Bialgebra.CotangentSpace K H) :=
-  have : SmoothOfRelativeDimension n (Spec.algebraMap K H) :=
-    ‹SmoothOfRelativeDimension n ((Spec (.of H)).asOver (Spec (.of K))).hom›
+  have : SmoothOfRelativeDimension n (Spec.algebraMap K H) := smoothOfRelativeDimension_algebraMap
   tangentSpaceEquiv n homEquivAlgHom_symm_counitAlgHom
 
 /-- The functional of a tangent vector `v` at the unit sends the cotangent class of `h` to the
@@ -217,8 +214,7 @@ theorem groupLieAlgebraEquiv_cotangentMap
       mvfderiv 𝓘(K, Fin n → K)
         (fun y : Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom ↦
           Spec.homEquivAlgHom y h) 1 v := by
-  have : SmoothOfRelativeDimension n (Spec.algebraMap K H) :=
-    ‹SmoothOfRelativeDimension n ((Spec (.of H)).asOver (Spec (.of K))).hom›
+  have : SmoothOfRelativeDimension n (Spec.algebraMap K H) := smoothOfRelativeDimension_algebraMap
   rw [Bialgebra.cotangentMap_eq_kerCotangentMap]
   exact tangentSpaceEquiv_kerCotangentMap homEquivAlgHom_symm_counitAlgHom v h
 
@@ -240,24 +236,20 @@ theorem groupLieAlgebraEquiv_groupLieAlgebraMap {m : ℕ} {H' : Type u} [CommRin
   obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective K H c
   rw [groupLieAlgebraEquiv_cotangentMap, Derivation.dualCotangentMap_apply_cotangentMap,
     groupLieAlgebraEquiv_cotangentMap, MonoidHom.groupLieAlgebraMap_apply]
-  have : SmoothOfRelativeDimension n (Spec.algebraMap K H) :=
-    ‹SmoothOfRelativeDimension n ((Spec (.of H)).asOver (Spec (.of K))).hom›
-  have hh : ContMDiff 𝓘(K, Fin n → K) 𝓘(K) ω
-      (fun y : Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom ↦
-        Spec.homEquivAlgHom y h) :=
-    contMDiff_homEquivAlgHom_apply (n := n) h
-  rw [← mvfderiv_comp_apply_of_eq 1 (hh.mdifferentiable (by simp) 1)
-    ((contMDiff_mapMonoidHom (n := m) (m := n) g).mdifferentiable (by simp) 1) (map_one _) v]
-  congr 2
-  funext y
+  have : SmoothOfRelativeDimension n (Spec.algebraMap K H) := smoothOfRelativeDimension_algebraMap
+  have : SmoothOfRelativeDimension m (Spec.algebraMap K H') := smoothOfRelativeDimension_algebraMap
   have hφ : Spec.map (CommRingCat.ofHom (φ : H →+* H')) ≫ Spec.algebraMap K H =
       Spec.algebraMap K H' := hg ▸ Over.w g
-  have hy : mapMonoidHom (R := K) g y =
-      map (Spec.map (CommRingCat.ofHom (φ : H →+* H'))) hφ y :=
-    (mapMonoidHom_apply g y).trans (Subtype.ext
+  have hmap : ⇑(mapMonoidHom (R := K) g) =
+      map (Spec.map (CommRingCat.ofHom (φ : H →+* H'))) hφ :=
+    funext fun y ↦ (mapMonoidHom_apply g y).trans (Subtype.ext
       (((map_val _ _ y).trans (congrArg (y.val ≫ ·) hg)).trans (map_val _ hφ y).symm))
-  exact (congrArg (fun z : Points (R := K) (Spec.algebraMap K H) ↦ Spec.homEquivAlgHom z h)
-    hy).trans (homEquivAlgHom_map_apply (φ : H →ₐ[K] H') hφ y h)
+  have hone : map (Spec.map (CommRingCat.ofHom (φ : H →+* H'))) hφ
+      (1 : Points (R := K) ((Spec (.of H')).asOver (Spec (.of K))).hom) =
+      (1 : Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom) :=
+    hmap ▸ map_one (mapMonoidHom (R := K) g)
+  rw [hmap]
+  exact mvfderiv_homEquivAlgHom_mfderiv_map (φ : H →ₐ[K] H') hφ hone v h
 
 end Group
 
