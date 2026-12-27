@@ -16,16 +16,16 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 Let `C` be a coalgebra over `k`, `M` a `C`-comodule and `K` a commutative `k`-algebra. The scalar
 extension `K ⊗[k] M` is a comodule over `K ⊗[k] C`, so it has a weight space for each group-like
 element of `K ⊗[k] C`. For a homomorphism `L → K` of `k`-algebras the map `L ⊗[k] M → K ⊗[k] M`
-carries weight vectors to weight vectors. If `k` is a field, every group-like element of `K ⊗[k] C`
-is the weight of an element of `K ⊗[k] N` for some finite-dimensional subcomodule `N` of the regular
-comodule `C`.
+carries weight vectors to weight vectors. If `C` is projective and `K` is flat over `k`, for instance
+if `k` is a field, every group-like element of `K ⊗[k] C` is the weight of an element of `K ⊗[k] N`
+for some finitely generated subcomodule `N` of the regular comodule `C`.
 
 ## Main results
 
 * `TauCeti.Comodule.rTensor_mem_groupLikeWeightSpace`: weight vectors remain weight vectors under a
   homomorphism of the algebras of scalars.
 * `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace`: every group-like element of
-  `K ⊗[k] C` is a weight vector, of weight itself, in the scalar extension of a finite-dimensional
+  `K ⊗[k] C` is a weight vector, of weight itself, in the scalar extension of a finitely generated
   subcomodule of the regular comodule.
 -/
 
@@ -59,12 +59,13 @@ end AlgHom
 
 section Regular
 
-variable {k C K : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C] [CommRing K]
-  [Algebra k K]
+variable {k C K : Type*} [CommRing k] [AddCommGroup C] [Module k C] [Coalgebra k C]
+  [Module.Projective k C] [CommRing K] [Algebra k K] [Module.Flat k K]
 
-/-- **Characters occur in finite-dimensional representations.** For a group-like element `χ` of
-`K ⊗[k] C` there is a finite-dimensional subcomodule `N` of the regular comodule `C` such that `χ`
-is the image of an element of `K ⊗[k] N`, and this element has weight `χ`. -/
+/-- **Characters occur in finitely generated representations.** Let `C` be projective and `K` flat
+over `k`. For a group-like element `χ` of `K ⊗[k] C` there is a finitely generated subcomodule `N`
+of the regular comodule `C` such that `χ` is the image of an element of `K ⊗[k] N`, and this element
+has weight `χ`. -/
 theorem exists_finite_subcomodule_mem_groupLikeWeightSpace (χ : GroupLike K (K ⊗[k] C)) :
     ∃ N : Subcomodule k C C, Module.Finite k N ∧
       letI := baseChange (R := k) (H := C) (M := N) K

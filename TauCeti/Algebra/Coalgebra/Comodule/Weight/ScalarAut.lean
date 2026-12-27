@@ -34,7 +34,7 @@ which are fixed by `σ` span `L ⊗[k] M`, and they contain a basis if `L` is a 
   are fixed by `σ`.
 * `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq`: a group-like
   element fixed by `σ` is the weight of a nonzero vector, fixed by `σ`, of the scalar extension of a
-  finite-dimensional subcomodule of the regular comodule.
+  finitely generated subcomodule of the regular comodule.
 -/
 
 public section
@@ -137,12 +137,12 @@ end Field
 
 section Regular
 
-variable {k C K : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C] [CommRing K]
-  [Algebra k K]
+variable {k C K : Type*} [CommRing k] [AddCommGroup C] [Module k C] [Coalgebra k C]
+  [Module.Projective k C] [CommRing K] [Algebra k K] [Module.Flat k K]
 
-/-- If an automorphism `σ` of `K` over `k` fixes the group-like element `χ` of `K ⊗[k] C`, there is
-a finite-dimensional subcomodule `N` of the regular comodule `C` such that `K ⊗[k] N` contains a
-nonzero vector of weight `χ` which is fixed by `σ`. -/
+/-- Let `C` be projective and `K` flat over `k`. If an automorphism `σ` of `K` over `k` fixes the
+group-like element `χ` of `K ⊗[k] C`, there is a finitely generated subcomodule `N` of the regular
+comodule `C` such that `K ⊗[k] N` contains a nonzero vector of weight `χ` which is fixed by `σ`. -/
 theorem exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq [Nontrivial K] {σ : K ≃ₐ[k] K}
     {χ : GroupLike K (K ⊗[k] C)} (hχ : σ • χ = χ) :
     ∃ N : Subcomodule k C C, Module.Finite k N ∧

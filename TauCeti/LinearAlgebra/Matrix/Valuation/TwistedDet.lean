@@ -71,11 +71,11 @@ theorem map_det_toMatrix_eq {ι κ L V W Γ₀ : Type*} [Fintype ι] [DecidableE
   rw [← hf]
   exact mul_right_cancel₀ hP h
 
-/-- Let `σ` preserve the valuation `v` and let `Φ` be a `σ`-semilinear map. If
-`Φ ^ r (e i) = d i • e i` for a basis `e`, then the determinant of the matrix `A` of `Φ` in this
-basis satisfies `v (det A) ^ r = ∏ i, v (d i)`. -/
-theorem map_det_toMatrix_pow_eq_prod {ι L V Γ₀ : Type*} [Fintype ι] [DecidableEq ι] [Field L]
-    [AddCommGroup V] [Module L V] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀)
+/-- Let the endomorphism `σ` of a commutative ring preserve the valuation `v` and let `Φ` be a
+`σ`-semilinear map. If `Φ ^ r (e i) = d i • e i` for a basis `e`, then the determinant of the matrix
+`A` of `Φ` in this basis satisfies `v (det A) ^ r = ∏ i, v (d i)`. -/
+theorem map_det_toMatrix_pow_eq_prod {ι L V Γ₀ : Type*} [Fintype ι] [DecidableEq ι] [CommRing L]
+    [AddCommMonoid V] [Module L V] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation L Γ₀)
     {σ : L →+* L} (hσ : ∀ x, v (σ x) = v x) {Φ : V →ₛₗ[σ] V} {e : Basis ι L V} {r : ℕ}
     {d : ι → L} (he : ∀ i, Φ^[r] (e i) = d i • e i) :
     v (e.toMatrix (Φ ∘ e)).det ^ r = ∏ i, v (d i) := by
