@@ -34,9 +34,11 @@ input is the torsion-period membership
 identity is the sum of embedding powers.
 
 The general construction applies to any finite family `w : I → P.hostField s` of vectors in the
-Weil fractional ideal `𝔞₀` forming a tight frame of bound `M`
-(`TauCeti.OneSidedBound.Parameters.exists_isResolutionProduct`), specializing
-both to the unrepeated cyclotomic frame `k ↦ z ^ k` (`k < q₁`) of bound `q₁`
+Weil fractional ideal `𝔞₀` forming a weighted tight frame with multiplicities `m : I → ℕ` and
+bound `M`, and any monomial-section exponent triples `x : I × n → ℕ × ℕ × ℕ` of weighted degree
+`m i.1` (`TauCeti.OneSidedBound.Parameters.exists_isResolutionProduct`), specializing (with
+`m = 1` and `x = (1, 0, 0)`) both to the unrepeated cyclotomic frame `k ↦ z ^ k` (`k < q₁`) of
+bound `q₁`
 (`TauCeti.OneSidedBound.Parameters.exists_isResolutionProduct_pow_of_isPrimitiveRoot`) and to the
 `κ`-fold repeated cyclotomic frame `Fin (P.q₁ s) × κ → P.hostField s`, `i ↦ z ^ (i.1 : ℕ)` of
 bound `#κ * q₁`
@@ -66,37 +68,40 @@ namespace TauCeti.OneSidedBound.Parameters
 
 variable (P : Parameters) (s : ℕ) {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- **Theta products along a tight frame in the Weil ideal of the host.** Let `(L, t, a₁)` be a
-normalised CM point of the quadratic base, `w : I → P.hostField s` a finite family of elements of
-the Weil fractional ideal `𝔞₀` forming a tight frame of bound `M`, `b` a scale whose squared norm
-fits the covolume of `L` against `M`, and `δ ≠ 0` an element of the quadratic base with
-`b * conj δ ∈ L.lattice`. For every lattice-invariant form `θ` of the standard host space of rank
-`n` with `Θ_vac ≠ 0`, there is a vector `F` of the finite part that is a resolution product of the
-degree-one theta sections of `(L, t)` along `w`, whose theta function is invariant under the signed
-translations by `star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral at every
-ultrametric place sending `a₁ ^ 4 - 64` to a unit. -/
+/-- **Theta products along a weighted tight frame in the Weil ideal of the host.** Let
+`(L, t, a₁)` be a normalised CM point of the quadratic base, `w : I → P.hostField s` a finite
+family of elements of the Weil fractional ideal `𝔞₀` forming a weighted tight frame with
+multiplicities `m : I → ℕ` and bound `M`, `b` a scale whose squared norm fits the covolume of `L`
+against `M`, `x : I × n → ℕ × ℕ × ℕ` exponent triples of weighted degree `m i.1`, and `δ ≠ 0` an
+element of the quadratic base with `b * conj δ ∈ L.lattice`. For every lattice-invariant form `θ`
+of the standard host space of rank `n` with `Θ_vac ≠ 0`, there is a vector `F` of the finite part
+that is a resolution product of the monomial sections `L.monomialSection t a₁ (x i).1 (x i).2.1
+(x i).2.2` along `w`, whose theta function is invariant under the signed translations by
+`star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral at every ultrametric place
+sending `a₁ ^ 4 - 64` to a unit. -/
 theorem exists_isResolutionProduct
     [DecidableEq (InfinitePlace (P.hostField s))] {I : Type*} [Fintype I]
     {L : PeriodPair} {t a₁ : ℂ} (hcm : L.IsCMPoint P.d t) (hnp : L.IsNormalizedPointed t a₁)
     {w : I → P.hostField s}
     (hw_mem : ∀ j : I, w j ∈ (toFractionalIdeal (P.hostWeilData s).α :
       FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)))
-    {M : ℝ}
+    {m : I → ℕ} {M : ℝ}
     (hw : ∀ τ₁ τ₂ : InfinitePlace (P.hostField s),
-      ∑ j : I, (P.hostCMType s).embedding τ₁ (w j) *
+      ∑ j : I, (m j : ℂ) * (P.hostCMType s).embedding τ₁ (w j) *
         conj ((P.hostCMType s).embedding τ₂ (w j)) =
       if τ₁ = τ₂ then (M : ℂ) else 0)
     {b : ℂ}
     (harea : ∀ τ : InfinitePlace (P.hostField s),
       ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ (P.hostWeilData s).j))
+    (x : I × n → ℕ × ℕ × ℕ) (hx : ∀ i, (x i).1 + 2 * (x i).2.1 + 3 * (x i).2.2 = m i.1)
     {θ : (P.hostWeilData s).spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
     (hθ : ReproducingModel.IsLatticeInvariant
       (FramedHermitianSpace.standard (P.hostField s) n).rationalVectors θ)
     (hne : (P.hostWeilData s).entireTheta θ ((P.hostWeilData s).dataVacuum 1) ≠ 0)
     {δ : P.baseField} (hδ : δ ≠ 0) (hperiod : b * conj (δ : ℂ) ∈ L.lattice) :
     ∃ F : (P.hostWeilData s).spaceOfData (1 : n → ℤˣ),
-      (P.hostWeilData s).IsResolutionProduct L b w
-        (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F ∧
+      (P.hostWeilData s).IsResolutionProduct L b w m θ
+        (fun i ↦ L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2) F ∧
       (∀ γ₀ ∈ (P.hostWeilData s).idealLattice n,
         ((P.hostWeilData s).semichar ((P.hostWeilData s).finImage
             (star (algebraMap P.baseField (P.hostField s) δ) • γ₀)) : ℂ) •
@@ -109,10 +114,9 @@ theorem exists_isResolutionProduct
   classical
   have hΛ := P.baseField_int_mul_mem_lattice hcm
   obtain ⟨F, hF, hinv⟩ := (P.hostWeilData s).exists_isResolutionProduct_monomialSection (b := b)
-    (w := w) (m := fun _ ↦ 1) (M := M) hcm P.d_mod_eight
+    (w := w) (m := m) (M := M) hcm P.d_mod_eight
     (fun τ ↦ P.apply_traceOne_hostWeilData s ((P.hostCMType s).embedding_mem τ))
-    (fun τ₁ τ₂ ↦ by simpa only [Nat.cast_one, one_mul] using hw τ₁ τ₂)
-    harea (fun _ ↦ (1, 0, 0)) (fun _ ↦ by simp) hθ hne
+    hw harea x hx hθ hne
     (δ := algebraMap P.baseField (P.hostField s) δ)
     (by simpa using (map_ne_zero_iff _ (algebraMap P.baseField (P.hostField s)).injective).2 hδ)
     (by
@@ -122,9 +126,8 @@ theorem exists_isResolutionProduct
       exact P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hperiod i (hw_mem i.1) hcoord)
   refine ⟨F, hF, fun γ₀ hγ₀ ↦ hinv _ (Set.smul_mem_smul_set hγ₀),
     fun A _ _ ι hdisc y ↦ ?_⟩
-  exact hF.norm_map_apply_finVec_le_one_of_monomialSection hnp
-    (fun _ ↦ by simp) (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s hΛ hδ hperiod i)
-    ι hdisc y
+  exact hF.norm_map_apply_finVec_le_one_of_monomialSection hnp hx
+    (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s hΛ hδ hperiod i) ι hdisc y
 
 /-- **Theta products along the cyclotomic frame of the host.** Let `(L, t, a₁)` be a normalised CM
 point of the quadratic base, `z` a primitive `q₁`-th root of unity of the host, `b` a scale whose
@@ -161,11 +164,12 @@ theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
   classical
   exact P.exists_isResolutionProduct s hcm hnp
     (fun k : Fin (P.q₁ s) ↦ P.pow_mem_toFractionalIdeal_of_isPrimitiveRoot s hz (k : ℕ))
-    (M := (P.q₁ s : ℝ))
+    (m := fun _ ↦ 1) (M := (P.q₁ s : ℝ))
     (fun τ₁ τ₂ ↦ by
+      simp only [Nat.cast_one, one_mul]
       rw [P.sum_embedding_pow_mul_conj_of_isPrimitiveRoot s hz τ₁ τ₂]
       split <;> push_cast <;> ring)
-    harea hθ hne hδ hperiod
+    harea (fun _ ↦ (1, 0, 0)) (fun _ ↦ by simp) hθ hne hδ hperiod
 
 /-- **Theta products along a repeated cyclotomic frame of the host.** Repeating the powers
 `z ^ k` (`k < q₁`) of a primitive `q₁`-th root of unity across a finite index type `κ` produces
@@ -200,11 +204,12 @@ theorem exists_isResolutionProduct_pow_prod_of_isPrimitiveRoot {κ : Type*} [Fin
   classical
   exact P.exists_isResolutionProduct s hcm hnp
     (fun i : Fin (P.q₁ s) × κ ↦ P.pow_mem_toFractionalIdeal_of_isPrimitiveRoot s hz (i.1 : ℕ))
-    (M := (Fintype.card κ : ℝ) * (P.q₁ s : ℝ))
+    (m := fun _ ↦ 1) (M := (Fintype.card κ : ℝ) * (P.q₁ s : ℝ))
     (fun τ₁ τ₂ ↦ by
-      simp only [Fintype.sum_prod_type_right, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      simp only [Nat.cast_one, one_mul, Fintype.sum_prod_type_right, Finset.sum_const,
+        Finset.card_univ, nsmul_eq_mul]
       rw [P.sum_embedding_pow_mul_conj_of_isPrimitiveRoot s hz τ₁ τ₂]
       split <;> push_cast <;> ring)
-    harea hθ hne hδ hperiod
+    harea (fun _ ↦ (1, 0, 0)) (fun _ ↦ by simp) hθ hne hδ hperiod
 
 end TauCeti.OneSidedBound.Parameters

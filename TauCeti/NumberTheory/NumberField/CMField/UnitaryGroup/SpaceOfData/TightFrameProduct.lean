@@ -27,7 +27,7 @@ translates have entire theta functions equal to products of twisted translates o
 along `W.frameMatrix`, and prove that its rational theta values are products of the translated
 values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_translate`), that its value at `0` is
 the product of the factor values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_eq`, equal to
-`1` for degree-one monomial sections with `t ∉ L.lattice`,
+`1` for pure theta-power monomial sections with `t ∉ L.lattice`,
 `TauCeti.WeilData.IsResolutionProduct.theta_eq_one_of_monomialSection`), that a uniform factor-norm
 bound `B` at rational translates gives the bound `B ^ #(I × n)` at all finite adelic vectors
 (`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le`, with the integrality case `B = 1`
@@ -157,12 +157,13 @@ theorem IsResolutionProduct.theta_eq {W : WeilData Φ} {L : PeriodPair} {b : ℂ
     θ F = ∏ i : I × n, f i 0 := by
   simpa using hF.theta_translate 0
 
-/-- A resolution product of degree-one monomial sections `L.monomialSection t a₁ 1 0 0` with
-`t ∉ L.lattice` satisfies the normalization `θ F = 1`. -/
+/-- A resolution product of pure theta-power monomial sections `L.monomialSection t a₁ (r i) 0 0`
+with `t ∉ L.lattice` satisfies the normalization `θ F = 1`. -/
 theorem IsResolutionProduct.theta_eq_one_of_monomialSection {W : WeilData Φ} {L : PeriodPair}
-    {t a₁ b : ℂ} {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
-    {F : W.spaceOfData (1 : n → ℤˣ)} (ht : t ∉ L.lattice)
-    (hF : W.IsResolutionProduct L b w m θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F) :
+    {t a₁ b : ℂ} {w : I → E} {m : I → ℕ} {r : I × n → ℕ}
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
+    (ht : t ∉ L.lattice)
+    (hF : W.IsResolutionProduct L b w m θ (fun i ↦ L.monomialSection t a₁ (r i) 0 0) F) :
     θ F = 1 := by
   simp [hF.theta_eq, PeriodPair.monomialSection_apply, L.translatedTheta_zero ht]
 
