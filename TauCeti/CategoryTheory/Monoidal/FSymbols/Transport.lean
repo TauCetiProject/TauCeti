@@ -462,7 +462,10 @@ instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
 @[simp]
 theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
 
-/-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
+/-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. The body is exposed
+because base change of the model needs that the pre-F-symbols of `P.map f` are the base change of
+those of `P` by definition. -/
+@[expose]
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
   toPreFSymbols := P.toPreFSymbols.map f
   pentagon A B C D E := by

@@ -53,6 +53,13 @@ def ofCompOfSurjective (q : B →ₐ[R] C) (hq : q.comp g.toAlgHom = φ.toAlgHom
     (g.ofCompOfSurjective hg φ q hq).toAlgHom = q :=
   AlgHom.ext (g.ofCompOfSurjective_apply hg φ q hq)
 
+/-- The promoted bialgebra map recovers the given map after precomposition. -/
+@[simp] theorem ofCompOfSurjective_comp (q : B →ₐ[R] C)
+    (hq : q.comp g.toAlgHom = φ.toAlgHom) :
+    (g.ofCompOfSurjective hg φ q hq).comp g = φ := by
+  apply coe_toAlgHom_injective
+  rw [comp_toAlgHom, ofCompOfSurjective_toAlgHom, hq]
+
 variable (h : ∀ a b, g a = g b → φ a = φ b)
 
 /-- Descend a bialgebra homomorphism constant on the fibres of a surjective one. -/
@@ -64,12 +71,11 @@ noncomputable def descend : B →ₐc[R] C :=
     (g.descend hg φ h).toAlgHom = g.toAlgHom.descend hg φ.toAlgHom h := by
   rw [descend, ofCompOfSurjective_toAlgHom]
 
-@[simp] theorem descend_apply (a : A) : g.descend hg φ h (g a) = φ a := by
-  rw [descend, ofCompOfSurjective_apply]
-  exact g.toAlgHom.descend_apply hg φ.toAlgHom h a
+@[simp] theorem descend_comp : (g.descend hg φ h).comp g = φ := by
+  rw [descend, ofCompOfSurjective_comp]
 
-@[simp] theorem descend_comp : (g.descend hg φ h).comp g = φ :=
-  BialgHom.ext (g.descend_apply hg φ h)
+@[simp] theorem descend_apply (a : A) : g.descend hg φ h (g a) = φ a := by
+  rw [← comp_apply, descend_comp]
 
 /-- Precomposition by the surjection determines the descended bialgebra map uniquely. -/
 theorem descend_unique (ψ : B →ₐc[R] C) (hψ : ψ.comp g = φ) :

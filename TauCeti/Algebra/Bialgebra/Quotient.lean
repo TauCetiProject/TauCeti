@@ -84,29 +84,28 @@ noncomputable def liftBialgHom (f : H →ₐc[R] K)
       fun _ ha ↦ (RingHom.mem_ker (f := f.toAlgHom.toRingHom)).mp (hf ha))
     (by rw [mkBialgHom_toAlgHom, Ideal.Quotient.liftₐ_comp])
 
-/-- The quotient lift, evaluated on a quotient class. -/
-@[simp]
-theorem liftBialgHom_mk (f : H →ₐc[R] K)
-    (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (h : H) :
-    liftBialgHom J f hf (Ideal.Quotient.mk J h) = f h := by
-  rw [liftBialgHom, BialgHom.ofCompOfSurjective_apply, Ideal.Quotient.liftₐ_apply]
-  rfl
-
 /-- The quotient lift composed with the quotient map is the original bialgebra morphism. -/
 @[simp]
 theorem liftBialgHom_comp_mkBialgHom (f : H →ₐc[R] K)
     (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) :
     (liftBialgHom J f hf).comp (Bialgebra.Quotient.mkBialgHom J) = f := by
-  ext h
-  rw [BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply, liftBialgHom_mk]
+  rw [liftBialgHom, BialgHom.ofCompOfSurjective_comp]
+
+/-- The quotient lift, evaluated on a quotient class. -/
+@[simp]
+theorem liftBialgHom_mk (f : H →ₐc[R] K)
+    (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (h : H) :
+    liftBialgHom J f hf (Ideal.Quotient.mk J h) = f h := by
+  simpa only [BialgHom.comp_apply, mkBialgHom_apply] using
+    BialgHom.congr_fun (liftBialgHom_comp_mkBialgHom J f hf) h
 
 /-- The quotient lift is injective when the ideal contains the kernel of the morphism. -/
 theorem liftBialgHom_injective (f : H →ₐc[R] K)
     (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (hJ : RingHom.ker f.toAlgHom.toRingHom ≤ J) :
     Function.Injective (liftBialgHom J f hf) := by
   intro x y hxy
-  rw [liftBialgHom, BialgHom.ofCompOfSurjective_apply,
-    BialgHom.ofCompOfSurjective_apply] at hxy
+  simp only [liftBialgHom, BialgHom.ofCompOfSurjective_apply,
+    Ideal.Quotient.liftₐ_apply] at hxy
   exact RingHom.lift_injective_of_ker_le_ideal J (f := f.toAlgHom.toRingHom)
     (fun _ ha ↦ hf ha) hJ hxy
 
