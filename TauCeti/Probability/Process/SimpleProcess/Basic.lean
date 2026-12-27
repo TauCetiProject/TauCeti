@@ -368,6 +368,20 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
 
+/-- A simple process vanishes after the right endpoints of its intervals. -/
+theorem apply_eq_zero_of_forall_snd_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
+    (h : ∀ p ∈ V.value.support, p.2 < t) : V t = 0 := by
+  ext ω
+  rw [apply_of_ne_bot _ ht]
+  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
+    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h p hp).not_ge hpt.2) _
+
+/-- The process of a simple process vanishes after some time, which does not depend on `ω`. -/
+theorem exists_forall_lt_apply_eq_zero {ι : Type*} [LinearOrder ι] [OrderBot ι]
+    {𝓕 : Filtration ι mΩ} (V : SimpleProcess E 𝓕) : ∃ T, ∀ t ω, T < t → V t ω = 0 :=
+  ⟨V.value.support.sup Prod.snd, fun _ ω ht ↦ congrFun (V.apply_eq_zero_of_forall_snd_lt
+    (bot_le.trans_lt ht).ne' fun _ hp ↦ (Finset.le_sup (f := Prod.snd) hp).trans_lt ht) ω⟩
+
 /-! ### The simple process of a finite family of intervals -/
 
 section OfFamily

@@ -45,10 +45,11 @@ set of the predictable `K` such that `K • V` belongs to the domain of `I`.
 ## Implementation notes
 
 The domains of the extensions for `B₂` and for `B₄` are unrelated. The theorems for a general
-product therefore assume that `V` is dominated in norm by a predictable process `Φ` of the domain
-for `B₄`, so that `B₃ W V` belongs to this domain for every simple process `W`. The domain of the
-extension against `I V` consists of the predictable `W` such that `‖W‖ ‖V‖`, rather than `‖B₃ W V‖`,
-is dominated: a bound on `B₃ W V` gives no bound on `B₃ W' V` for `‖W'‖ ≤ ‖W‖`.
+product therefore assume that `V` is dominated in norm by a process `Φ` of the domain for `B₄`, so
+that `B₃ W V` belongs to this domain for every simple process `W`. The dominating processes need not
+be predictable. The domain of the extension against `I V` consists of the predictable `W` such that
+`‖W‖ ‖V‖`, rather than `‖B₃ W V‖`, is dominated: a bound on `B₃ W V` gives no bound on `B₃ W' V` for
+`‖W'‖ ≤ ‖W‖`.
 
 ## References
 
@@ -179,40 +180,37 @@ theorem indist_bilin_simple (hI : IsElementaryIntegralExtension B₂ X 𝓕 P I 
 
 /-- **The integral as an integrator.** Let `I` and `I'` be extensions of the elementary integral
 against `X`, for `B₂` and for `B₄`, and let `V` be a predictable process of the domain of `I`,
-dominated by a predictable process `Φ` of the domain of `I'`. If `B₁ w (B₂ v x) = B₄ (B₃ w v) x`,
-then `W ↦ I' (B₃ W V)` is an extension of the elementary integral for `B₁` against `I V`, on the
-predictable processes `W` such that `‖W‖ ‖V‖` is dominated by a predictable process of the domain
-of `I'`. -/
+dominated by a process `Φ` of the domain of `I'`. If `B₁ w (B₂ v x) = B₄ (B₃ w v) x`, then
+`W ↦ I' (B₃ W V)` is an extension of the elementary integral for `B₁` against `I V`, on the
+predictable processes `W` such that `‖W‖ ‖V‖` is dominated by a process of the domain of `I'`. -/
 theorem integral_integrator (hI : IsElementaryIntegralExtension B₂ X 𝓕 P I S)
     (hI' : IsElementaryIntegralExtension B₄ X 𝓕 P I' S')
     (hB : ∀ w v x, B₁ w (B₂ v x) = B₄ (B₃ w v) x) (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S)
-    (hΦ : IsStronglyPredictable 𝓕 Φ) (hΦS : Φ ∈ S') (hVΦ : ∀ t ω, ‖V t ω‖ ≤ ‖Φ t ω‖) :
+    (hΦ : Φ ∈ S') (hVΦ : ∀ t ω, ‖V t ω‖ ≤ ‖Φ t ω‖) :
     IsElementaryIntegralExtension B₁ (I V) 𝓕 P (fun W ↦ I' fun t ω ↦ B₃ (W t ω) (V t ω))
-      {W | IsStronglyPredictable 𝓕 W ∧ ∃ Ψ ∈ S', IsStronglyPredictable 𝓕 Ψ ∧
-        ∀ t ω, ‖W t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖} := by
+      {W | IsStronglyPredictable 𝓕 W ∧ ∃ Ψ ∈ S', ∀ t ω, ‖W t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖} := by
   have h_mem {W : ι → Ω → E₁} (hW : IsStronglyPredictable 𝓕 W ∧ ∃ Ψ ∈ S',
-      IsStronglyPredictable 𝓕 Ψ ∧ ∀ t ω, ‖W t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖) :
-      (fun t ω ↦ B₃ (W t ω) (V t ω)) ∈ S' :=
-    let ⟨hWp, _, hΨS, _, h⟩ := hW
-    hI'.bilin_mem_of_norm_mul_norm_le hWp hV hΨS h
+      ∀ t ω, ‖W t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖) : (fun t ω ↦ B₃ (W t ω) (V t ω)) ∈ S' :=
+    let ⟨hWp, _, hΨ, h⟩ := hW
+    hI'.bilin_mem_of_norm_mul_norm_le hWp hV hΨ h
   exact {
     mem_simple W := by
       obtain ⟨C, hC⟩ := W.exists_norm_coe_le
-      exact ⟨W.isStronglyPredictable, C • Φ, hI'.smul_mem C hΦS, hΦ.const_smul C,
+      exact ⟨W.isStronglyPredictable, C • Φ, hI'.smul_mem C hΦ,
         norm_mul_norm_le_norm_smul hC hVΦ⟩
-    simple := hI.indist_bilin_simple hI' hB hV hVS hΦS hVΦ
+    simple := hI.indist_bilin_simple hI' hB hV hVS hΦ hVΦ
     add_mem := by
-      rintro W W' ⟨hW, Ψ, hΨS, hΨ, h⟩ ⟨hW', Ψ', hΨS', hΨ', h'⟩
-      obtain ⟨Ξ, hΞS, hΞ, hΞ_le⟩ := hI'.exists_norm_add_norm_le hΨ hΨS hΨ' hΨS'
-      refine ⟨hW.add hW', Ξ, hΞS, hΞ, fun t ω ↦ le_trans ?_ (hΞ_le t ω)⟩
-      refine (mul_le_mul_of_nonneg_right (norm_add_le _ _) (norm_nonneg _)).trans ?_
-      rw [add_mul]
-      exact add_le_add (h t ω) (h' t ω)
+      rintro W W' ⟨hW, Ψ, hΨ, h⟩ ⟨hW', Ψ', hΨ', h'⟩
+      obtain ⟨Ξ, hΞ, -, hΞ_le⟩ := hI'.exists_norm_add_norm_le (hW.norm.smul hV) hΨ
+        (by simpa [norm_smul] using h) (hW'.norm.smul hV) hΨ' (by simpa [norm_smul] using h')
+      refine ⟨hW.add hW', Ξ, hΞ, fun t ω ↦ le_trans ?_ (hΞ_le t ω)⟩
+      rw [norm_smul, norm_smul, norm_norm, norm_norm, ← add_mul]
+      exact mul_le_mul_of_nonneg_right (norm_add_le _ _) (norm_nonneg _)
     add hW hW' := by
       simpa only [Pi.add_def, map_add, add_apply] using hI'.add (h_mem hW) (h_mem hW')
     smul_mem := by
-      rintro W c ⟨hW, Ψ, hΨS, hΨ, h⟩
-      refine ⟨hW.const_smul c, c • Ψ, hI'.smul_mem c hΨS, hΨ.const_smul c, fun t ω ↦ ?_⟩
+      rintro W c ⟨hW, Ψ, hΨ, h⟩
+      refine ⟨hW.const_smul c, c • Ψ, hI'.smul_mem c hΨ, fun t ω ↦ ?_⟩
       simp only [Pi.smul_apply, norm_smul, mul_assoc]
       exact mul_le_mul_of_nonneg_left (h t ω) (norm_nonneg c)
     smul c hW := by
@@ -221,15 +219,15 @@ theorem integral_integrator (hI : IsElementaryIntegralExtension B₂ X 𝓕 P I 
       filter_upwards [h] with ω hω t
       rw [hω t]
     mem_of_tendsto := by
-      rintro W W' Φ' hW ⟨-, Ψ, hΨS, hΨ, h⟩ h_le h_lim
+      rintro W W' Φ' hW ⟨-, Ψ, hΨ, h⟩ h_le h_lim
       refine ⟨.of_stronglyMeasurable_uncurry <| stronglyMeasurable_of_tendsto
         (f := fun n ↦ Function.uncurry (W n)) atTop (fun n ↦ (hW n).1.stronglyMeasurable_uncurry)
-        (tendsto_pi_nhds.2 fun p ↦ h_lim p.1 p.2), Ψ, hΨS, hΨ, fun t ω ↦ ?_⟩
+        (tendsto_pi_nhds.2 fun p ↦ h_lim p.1 p.2), Ψ, hΨ, fun t ω ↦ ?_⟩
       exact le_of_tendsto ((h_lim t ω).norm.mul_const _) (.of_forall fun n ↦
         (mul_le_mul_of_nonneg_right (h_le n t ω) (norm_nonneg _)).trans (h t ω))
     tendstoUcp := by
-      rintro W W' Φ' hW ⟨-, Ψ, hΨS, -, h⟩ h_le h_lim
-      exact hI'.tendstoUcp (Φ := ‖B₃‖ • Ψ) (fun n ↦ h_mem (hW n)) (hI'.smul_mem ‖B₃‖ hΨS)
+      rintro W W' Φ' hW ⟨-, Ψ, hΨ, h⟩ h_le h_lim
+      exact hI'.tendstoUcp (Φ := ‖B₃‖ • Ψ) (fun n ↦ h_mem (hW n)) (hI'.smul_mem ‖B₃‖ hΨ)
         (fun n t ω ↦ norm_bilin_le_norm_smul B₃ ((mul_le_mul_of_nonneg_right (h_le n t ω)
           (norm_nonneg _)).trans (h t ω)))
         fun t ω ↦ ((B₃.flip (V t ω)).continuous.tendsto _).comp (h_lim t ω) }
@@ -238,18 +236,16 @@ theorem integral_integrator (hI : IsElementaryIntegralExtension B₂ X 𝓕 P I 
 integral for `B₁` against `I V`, where `I` is an extension for `B₂` against `X`. If
 `B₁ w (B₂ v x) = B₄ (B₃ w v) x`, then `J W = I' (B₃ W V)` up to indistinguishability, for every
 extension `I'` for `B₄` against `X` and every predictable `W` in the domain of `J` such that
-`‖W‖ ‖V‖` is dominated by a predictable process `Ψ` of the domain of `I'`. The process `V` is
-assumed to be dominated by a predictable process `Φ` of this domain. -/
+`‖W‖ ‖V‖` is dominated by a process `Ψ` of the domain of `I'`. The process `V` is assumed to be
+dominated by a process `Φ` of this domain. -/
 theorem indist_assoc (hJ : IsElementaryIntegralExtension B₁ (I V) 𝓕 P J T)
     (hI : IsElementaryIntegralExtension B₂ X 𝓕 P I S)
     (hI' : IsElementaryIntegralExtension B₄ X 𝓕 P I' S')
     (hB : ∀ w v x, B₁ w (B₂ v x) = B₄ (B₃ w v) x) (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S)
-    (hΦ : IsStronglyPredictable 𝓕 Φ) (hΦS : Φ ∈ S') (hVΦ : ∀ t ω, ‖V t ω‖ ≤ ‖Φ t ω‖)
-    (hW : IsStronglyPredictable 𝓕 W) (hWT : W ∈ T) {Ψ : ι → Ω → E₃}
-    (hΨ : IsStronglyPredictable 𝓕 Ψ) (hΨS : Ψ ∈ S')
-    (hWΨ : ∀ t ω, ‖W t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖) :
+    (hΦ : Φ ∈ S') (hVΦ : ∀ t ω, ‖V t ω‖ ≤ ‖Φ t ω‖) (hW : IsStronglyPredictable 𝓕 W) (hWT : W ∈ T)
+    {Ψ : ι → Ω → E₃} (hΨ : Ψ ∈ S') (hWΨ : ∀ t ω, ‖W t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖) :
     J W ≡ᵐ[P] I' fun t ω ↦ B₃ (W t ω) (V t ω) :=
-  hJ.indist (hI.integral_integrator hI' hB hV hVS hΦ hΦS hVΦ) hW hWT ⟨hW, Ψ, hΨS, hΨ, hWΨ⟩
+  hJ.indist (hI.integral_integrator hI' hB hV hVS hΦ hVΦ) hW hWT ⟨hW, Ψ, hΨ, hWΨ⟩
 
 /-! ### Real-valued multipliers -/
 
@@ -269,16 +265,15 @@ theorem smul_integral_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P 
       (fun K ↦ I fun t ω ↦ K t ω • V t ω)
       {K | IsStronglyPredictable 𝓕 K ∧ (fun t ω ↦ K t ω • V t ω) ∈ S} := by
   have h_dom : {K : ι → Ω → ℝ | IsStronglyPredictable 𝓕 K ∧ (fun t ω ↦ K t ω • V t ω) ∈ S} =
-      {K | IsStronglyPredictable 𝓕 K ∧ ∃ Ψ ∈ S, IsStronglyPredictable 𝓕 Ψ ∧
-        ∀ t ω, ‖K t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖} := by
+      {K | IsStronglyPredictable 𝓕 K ∧ ∃ Ψ ∈ S, ∀ t ω, ‖K t ω‖ * ‖V t ω‖ ≤ ‖Ψ t ω‖} := by
     ext K
     refine and_congr_right fun hK ↦
-      ⟨fun h ↦ ⟨_, h, hK.smul hV, fun t ω ↦ (norm_smul _ _).ge⟩, ?_⟩
-    rintro ⟨Ψ, hΨS, -, h⟩
-    exact hI.mem_of_norm_le (hK.smul hV) hΨS fun t ω ↦ (norm_smul _ _).trans_le (h t ω)
+      ⟨fun h ↦ ⟨_, h, fun t ω ↦ (norm_smul _ _).ge⟩, ?_⟩
+    rintro ⟨Ψ, hΨ, h⟩
+    exact hI.mem_of_norm_le (hK.smul hV) hΨ fun t ω ↦ (norm_smul _ _).trans_le (h t ω)
   rw [h_dom]
   exact hI.integral_integrator (B₃ := ContinuousLinearMap.lsmul ℝ ℝ) hI (fun w v x ↦ by simp)
-    hV hVS hV hVS fun _ _ ↦ le_rfl
+    hV hVS hVS fun _ _ ↦ le_rfl
 
 /-- **Associativity of the stochastic integral, for real-valued integrands**: for any extension `J`
 of the elementary integral against `I V`, the integral `J K` of a predictable real process `K` is

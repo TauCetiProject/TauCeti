@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
@@ -279,16 +280,10 @@ theorem TendstoUcp.stoppedProcess {ι : Type*} [LinearOrder ι] [Nonempty ι]
     (τ : Ω → WithTop ι) :
     TendstoUcp P (fun n ↦ stoppedProcess (Y n) τ) (stoppedProcess Z τ) := by
   refine fun T ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h T ε hε)
-    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω (hω : ε ≤ _) ↦
-      hω.trans (iSup₂_le fun t ht ↦ ?_)
-  beta_reduce
-  rcases le_total (t : WithTop ι) (τ ω) with hτ | hτ
-  · rw [stoppedProcess_eq_of_le hτ, stoppedProcess_eq_of_le hτ]
-    exact le_iSup₂_of_le t ht le_rfl
-  · rw [stoppedProcess_eq_of_ge hτ, stoppedProcess_eq_of_ge hτ]
-    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hτ)
-    rw [← hs] at hτ ⊢
-    exact le_iSup₂_of_le s ((WithTop.coe_le_coe.1 hτ).trans ht) le_rfl
+    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω (hω : ε ≤ _) ↦ hω.trans ?_
+  have h_sup := biSup_eNorm_stoppedProcess (Y n - Z) τ T ω
+  simp only [stoppedProcess_sub, Pi.sub_apply] at h_sup
+  exact h_sup.trans_le (biSup_mono fun s hs ↦ hs.trans (WithTop.untopA_le (min_le_left _ _)))
 
 /-! ### Continuous linear maps -/
 

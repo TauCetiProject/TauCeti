@@ -72,8 +72,8 @@ variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOr
 
 /-- The running supremum at time `t` of the process stopped at `τ` is the running supremum of the
 process at time `min t τ`. -/
-theorem biSup_eNorm_stoppedProcess [Nonempty ι] (X : ι → Ω → E) (τ : Ω → WithTop ι) (t : ι)
-    (ω : Ω) :
+theorem biSup_eNorm_stoppedProcess {E : Type*} [ENorm E] [Nonempty ι] (X : ι → Ω → E)
+    (τ : Ω → WithTop ι) (t : ι) (ω : Ω) :
     ⨆ s ≤ t, ‖stoppedProcess X τ s ω‖ₑ = ⨆ s ≤ (min (t : WithTop ι) (τ ω)).untopA, ‖X s ω‖ₑ := by
   have hne (s : ι) : min (s : WithTop ι) (τ ω) ≠ ⊤ :=
     ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)

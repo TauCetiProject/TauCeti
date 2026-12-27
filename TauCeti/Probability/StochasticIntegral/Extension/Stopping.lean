@@ -9,6 +9,7 @@ public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.StochasticInterval
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Probability.StochasticIntegral.Extension.Associativity
@@ -36,6 +37,10 @@ of the paths is only used in the last step.
 
 ## Main statements
 
+* `TauCeti.IsElementaryIntegralExtension.indicator_Ioi_prod_mem`,
+  `TauCeti.IsElementaryIntegralExtension.ite_le_mem`,
+  `TauCeti.IsElementaryIntegralExtension.ite_Ioc_mem`: the restrictions of a predictable process of
+  the domain considered in this file belong to the domain.
 * `TauCeti.IsElementaryIntegralExtension.indist_indicator_Ioi_prod`: the integral over the times
   after a deterministic time `s`, on an event of `𝓕 s`.
 * `TauCeti.IsElementaryIntegralExtension.indist_ite_le_of_finite_range`: **stopping the integrand**
@@ -74,17 +79,6 @@ open scoped Topology TauCeti.SimpleProcess
 
 namespace TauCeti.IsElementaryIntegralExtension
 
-/-- A finite sum of terms supported by the events `{σ = s}` has at most one nonzero term. -/
-private theorem sum_indicator_eq {ι Ω M : Type*} [AddCommMonoid M] {σ : Ω → WithTop ι}
-    {F : Finset ι} (f : ι → Ω → M) (ω : Ω) (hF : ∀ s : ι, σ ω = s → s ∈ F) :
-    ∑ s ∈ F, {ω | σ ω = s}.indicator (f s) ω = (σ ω).recTopCoe 0 (f · ω) := by
-  classical
-  cases h : σ ω with
-  | top => exact Finset.sum_eq_zero fun s _ ↦ by simp [h]
-  | coe r =>
-    rw [Finset.sum_eq_single_of_mem r (hF r h) fun s _ hs ↦ by simp [h, hs.symm]]
-    simp [h]
-
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
@@ -97,6 +91,19 @@ section Countable
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
 /-! ### Restriction of the integrand to the times after a deterministic time -/
+
+/-- Restricting a predictable process of the domain to the times after `s`, on an event of `𝓕 s`,
+gives a process of the domain. -/
+theorem indicator_Ioi_prod_mem (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) {s : ι} {A : Set Ω}
+    (hA : MeasurableSet[𝓕 s] A) :
+    (fun t ↦ A.indicator fun ω ↦ if s < t then V t ω else 0) ∈ S := by
+  refine hI.mem_of_norm_le ?_ hVS fun t ω ↦ ?_
+  · convert hV.indicator (measurableSet_predictable_Ioi_prod hA) using 1
+    ext t ω
+    by_cases hω : ω ∈ A <;> by_cases hst : s < t <;> simp [hω, hst]
+  · refine (norm_indicator_le_norm_self _ _).trans ?_
+    split_ifs <;> simp
 
 /-- **Integral after a deterministic time.** For an event `A` of `𝓕 s`, the integral of
 `1_{(s, ∞) × A} V` is the increment of the integral of `V` after the time `s`, on the event `A`. -/
@@ -152,17 +159,11 @@ theorem indist_ite_le_of_finite_range (hI : IsElementaryIntegralExtension B X �
     hσ.measurableSet_eq_of_countable_range hfin.countable s
   -- the part of `V` after the time `s`, on the event `{σ = s}`
   let U (s t : ι) : Ω → E := {ω | σ ω = s}.indicator fun ω ↦ if s < t then V t ω else 0
-  have hUS (s : ι) : U s ∈ S := by
-    refine hI.mem_of_norm_le (V := U s) ?_ hVS fun t ω ↦ ?_
-    · convert hV.indicator (measurableSet_predictable_Ioi_prod (hA s)) using 1
-      ext t ω
-      by_cases hω : σ ω = s <;> by_cases hst : s < t <;> simp [U, hω, hst]
-    · refine (norm_indicator_le_norm_self _ _).trans ?_
-      split_ifs <;> simp
+  have hUS (s : ι) : U s ∈ S := hI.indicator_Ioi_prod_mem hV hVS (hA s)
   have h_eq : (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ σ ω then V t ω else 0) = V - ∑ s ∈ F, U s := by
     ext t ω
     simp only [Pi.sub_apply, Finset.sum_apply, U]
-    rw [sum_indicator_eq _ ω (hF ω)]
+    rw [sum_indicator_eq_recTopCoe (hF ω)]
     cases σ ω with
     | top => simp
     | coe r => rcases le_or_gt t r with h | h <;> simp [h, not_lt.2, not_le.2]
@@ -172,7 +173,7 @@ theorem indist_ite_le_of_finite_range (hI : IsElementaryIntegralExtension B X �
     with ω h_sub h_sum h_int t
   rw [h_sub t, Pi.sub_apply, Pi.sub_apply, h_sum t]
   simp only [Finset.sum_apply]
-  rw [Finset.sum_congr rfl fun s hs ↦ h_int s hs t, sum_indicator_eq _ ω (hF ω),
+  rw [Finset.sum_congr rfl fun s hs ↦ h_int s hs t, sum_indicator_eq_recTopCoe (hF ω),
     stoppedProcess]
   cases σ ω with
   | top => simp
@@ -189,6 +190,14 @@ theorem ite_le_mem (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) (hτ : IsStoppingTime 𝓕 τ) :
     (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) ∈ S :=
   hI.mem_of_norm_le (hV.ite_le hτ) hVS fun t ω ↦ by split_ifs <;> simp
+
+/-- Restricting a predictable process of the domain to the stochastic interval `⟧σ, τ⟧` gives a
+process of the domain. -/
+theorem ite_Ioc_mem (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) (hσ : IsStoppingTime 𝓕 σ)
+    (hτ : IsStoppingTime 𝓕 τ) :
+    (fun (t : ι) ω ↦ if σ ω < t ∧ (t : WithTop ι) ≤ τ ω then V t ω else 0) ∈ S :=
+  hI.mem_of_norm_le (hV.ite_Ioc hσ hτ) hVS fun t ω ↦ by split_ifs <;> simp
 
 /-- **Stopping the integrand.** If the paths of the integrator are almost surely right-continuous,
 then for every stopping time `τ` the integral of the restriction of `V` to the times `t ≤ τ` is the

@@ -101,18 +101,6 @@ theorem ae_isRightContinuous [OrderClosedTopology ι]
       (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic h_lim).isRightContinuous
         (.of_forall hy)) hV hVS
 
-/-- If the paths of the integrator are almost surely càdlàg and the integral takes values in a
-complete space, the paths of the integral of a predictable process are almost surely càdlàg. -/
-theorem ae_isCadlag [OrderClosedTopology ι] [CompleteSpace G]
-    (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
-    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) :
-    ∀ᵐ ω ∂P, IsCadlag (I V · ω) :=
-  hI.ae_induction (p := fun _ _ y ↦ IsCadlag y) (fun W ↦ hX.mono fun _ ↦ W.isCadlag_integral)
-    (fun _ _ _ _ _ hy hz ↦ hy.add hz)
-    (fun _ _ _ _ _ hy _ h_lim ↦
-      (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic h_lim).isCadlag (.of_forall hy))
-    hV hVS
-
 /-- If the paths of the integrator are almost surely continuous, so are the paths of the integral of
 a predictable process. -/
 theorem ae_continuous [ClosedIciTopology ι] [ContinuousInf ι]
@@ -163,9 +151,9 @@ theorem ae_forall_tendsto_coe_Iio_atTop (hI : IsElementaryIntegralExtension B X 
     ∀ᵐ ω ∂P, ∀ (t : ι) (l : F), Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l) →
       Tendsto (fun s : Iio t ↦ I V s ω) atTop (𝓝 (I V t ω - B (V t ω) (X t ω - l))) := by
   filter_upwards [hI.ae_forall_tendsto_of_forall_lt hV hVS] with ω hω t l hX
-  exact hω t l (map Subtype.val (atTop : Filter (Iio t)))
+  exact tendsto_map'_iff.1 (hω t l (map Subtype.val (atTop : Filter (Iio t)))
     (eventually_map.2 (.of_forall Subtype.property))
-    (fun u hu ↦ eventually_map.2 (eventually_ge_atTop (⟨u, hu⟩ : Iio t))) hX
+    (fun u hu ↦ eventually_map.2 (eventually_ge_atTop (⟨u, hu⟩ : Iio t))) (tendsto_map'_iff.2 hX))
 
 /-- **Left limits of the integral.** Almost surely, for every time `t`: if the path of the
 integrator `X` has the left limit `l` at `t`, then the path of the integral has the left limit
@@ -178,6 +166,17 @@ theorem ae_forall_tendsto_nhdsLT [TopologicalSpace ι] [ClosedIicTopology ι]
   filter_upwards [hI.ae_forall_tendsto_of_forall_lt hV hVS] with ω hω t l hX
   exact hω t l _ self_mem_nhdsWithin
     (fun _ hu ↦ mem_of_superset (Ioo_mem_nhdsLT hu) fun _ hs ↦ hs.1.le) hX
+
+/-- If the paths of the integrator are almost surely càdlàg, so are the paths of the integral of a
+predictable process. The space in which the integral takes values need not be complete, because the
+left limits of the integral are explicit. -/
+theorem ae_isCadlag [TopologicalSpace ι] [OrderClosedTopology ι]
+    (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) :
+    ∀ᵐ ω ∂P, IsCadlag (I V · ω) := by
+  filter_upwards [hX, hI.ae_isRightContinuous (hX.mono fun _ h ↦ h.isRightContinuous) hV hVS,
+    hI.ae_forall_tendsto_nhdsLT hV hVS] with ω hω h_right h_left
+  exact ⟨h_right, fun t ↦ (hω.tendsto_nhdsLT t).elim fun l hl ↦ ⟨_, h_left t l hl⟩⟩
 
 /-- **Jumps of the integral.** If the paths of the integrator almost surely have left limits, in
 particular if they are almost surely càdlàg, then almost surely the jump of the integral at every

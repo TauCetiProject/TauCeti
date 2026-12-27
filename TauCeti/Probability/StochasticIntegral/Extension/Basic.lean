@@ -226,16 +226,10 @@ theorem mem_of_forall_norm_le_of_forall_lt_eq_zero (hI : IsElementaryIntegralExt
   rcases subsingleton_or_nontrivial E with hE | hE
   · rw [Subsingleton.elim V 0]
     exact hI.zero_mem
-  obtain ⟨e, he⟩ := exists_norm_eq E (le_max_left 0 C)
-  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T e
-  refine hV.induction_of_dominated_of_forall_lt_eq_zero (motive := (· ∈ S))
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_forall_norm_le E hC hT
+  exact hV.induction_of_dominated_of_forall_lt_eq_zero (motive := (· ∈ S))
     (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩) hI.mem_simple (fun _ _ _ _ ↦ hI.add_mem)
-    (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim) (hI.mem_simple W)
-    (fun t ω ↦ ?_) hT
-  rw [← uncurry_apply_pair ⇑W, hW]
-  rcases le_or_gt t T with ht | ht
-  · simpa [ht, he] using Or.inr (hC t ω)
-  · simp [hT t ω ht]
+    (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim) (hI.mem_simple W) hW hT
 
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
@@ -249,22 +243,25 @@ theorem mem_of_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (fun _ _ _ _ ↦ hI.add_mem) (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim)
     hW h
 
-/-- The sum of the norms of two predictable processes of the domain is dominated by the norm of a
-predictable process of the domain. -/
+/-- If two predictable processes, with values in any normed spaces, are dominated in norm by
+processes of the domain, then the sum of their norms is dominated by the norm of a predictable
+process of the domain. The two dominating processes need not be predictable. -/
 theorem exists_norm_add_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
-    {Φ₁ Φ₂ : ι → Ω → E} (h₁ : IsStronglyPredictable 𝓕 Φ₁) (h₁S : Φ₁ ∈ S)
-    (h₂ : IsStronglyPredictable 𝓕 Φ₂) (h₂S : Φ₂ ∈ S) :
-    ∃ Φ ∈ S, IsStronglyPredictable 𝓕 Φ ∧ ∀ t ω, ‖Φ₁ t ω‖ + ‖Φ₂ t ω‖ ≤ ‖Φ t ω‖ := by
+    {E₁ E₂ : Type*} [SeminormedAddCommGroup E₁] [SeminormedAddCommGroup E₂]
+    {V₁ : ι → Ω → E₁} {V₂ : ι → Ω → E₂} {Φ₁ Φ₂ : ι → Ω → E}
+    (h₁ : IsStronglyPredictable 𝓕 V₁) (hΦ₁ : Φ₁ ∈ S) (h₁_le : ∀ t ω, ‖V₁ t ω‖ ≤ ‖Φ₁ t ω‖)
+    (h₂ : IsStronglyPredictable 𝓕 V₂) (hΦ₂ : Φ₂ ∈ S) (h₂_le : ∀ t ω, ‖V₂ t ω‖ ≤ ‖Φ₂ t ω‖) :
+    ∃ Φ ∈ S, IsStronglyPredictable 𝓕 Φ ∧ ∀ t ω, ‖V₁ t ω‖ + ‖V₂ t ω‖ ≤ ‖Φ t ω‖ := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ⟨Φ₁, h₁S, h₁, fun t ω ↦ by simp [Subsingleton.elim (Φ₂ t ω) 0]⟩
+  · refine ⟨0, hI.zero_mem, isStronglyPredictable_const 𝓕 0, fun t ω ↦ ?_⟩
+    simpa [Subsingleton.elim _ (0 : E)] using add_le_add (h₁_le t ω) (h₂_le t ω)
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  have h (Ψ : ι → Ω → E) (hΨ : IsStronglyPredictable 𝓕 Ψ) :
-      IsStronglyPredictable 𝓕 fun t ω ↦ ‖Ψ t ω‖ • e :=
-    hΨ.norm.smul (isStronglyPredictable_const 𝓕 e)
-  refine ⟨_, hI.add_mem (hI.mem_of_norm_le (h _ h₁) h₁S fun t ω ↦ ?_)
-    (hI.mem_of_norm_le (h _ h₂) h₂S fun t ω ↦ ?_), (h _ h₁).add (h _ h₂), fun t ω ↦ ?_⟩
-  · simp [norm_smul, he]
-  · simp [norm_smul, he]
+  have h₁' := h₁.norm.smul (isStronglyPredictable_const 𝓕 e)
+  have h₂' := h₂.norm.smul (isStronglyPredictable_const 𝓕 e)
+  refine ⟨_, hI.add_mem (hI.mem_of_norm_le h₁' hΦ₁ fun t ω ↦ ?_)
+    (hI.mem_of_norm_le h₂' hΦ₂ fun t ω ↦ ?_), h₁'.add h₂', fun t ω ↦ ?_⟩
+  · simpa [norm_smul, he] using h₁_le t ω
+  · simpa [norm_smul, he] using h₂_le t ω
   · rw [Pi.add_apply, Pi.add_apply, ← add_smul, norm_smul, he, mul_one]
     exact le_abs_self _
 
@@ -362,25 +359,15 @@ theorem IsElementaryIntegralExtension.indist_sum_range {I : (ℕ → Ω → E) �
     {S : Set (ℕ → Ω → E)} (hI : IsElementaryIntegralExtension B X 𝓕 P I S) {V : ℕ → Ω → E}
     (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) :
     I V ≡ᵐ[P] fun t ω ↦ ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω) := by
-  refine (hV.induction_of_dominated (D := S) (Φ := V)
-    (motive := fun V ↦ V ∈ S ∧
-      I V ≡ᵐ[P] fun t ω ↦ ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω))
-    (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩)
-    (fun W ↦ ⟨hI.mem_simple W, (hI.simple W).trans
-      (ae_of_all _ fun ω t ↦ W.integral_apply_eq_sum_range X t ω)⟩)
-    (fun V W _ _ ⟨hV, hV_eq⟩ ⟨hW, hW_eq⟩ ↦ ⟨hI.add_mem hV hW, ?_⟩)
-    (fun W V Φ _ hΦ h_le h_lim hW ↦ ?_) hVS fun _ _ ↦ le_rfl).2
-  · filter_upwards [hI.add hV hW, hV_eq, hW_eq] with ω h hVω hWω t
-    simp [h t, hVω t, hWω t, Finset.sum_add_distrib]
-  · refine ⟨hI.mem_of_tendsto (fun n ↦ (hW n).1) hΦ h_le h_lim, ?_⟩
-    -- the integrals converge almost surely along a subsequence, and the finite sums converge
-    obtain ⟨φ, hφ, hφ_lim⟩ :=
-      (hI.tendstoUcp (fun n ↦ (hW n).1) hΦ h_le h_lim).exists_subseq_ae_tendstoUniformlyOn
-    filter_upwards [hφ_lim, ae_all_iff.2 fun n ↦ (hW n).2] with ω h_int h_eq t
-    refine tendsto_nhds_unique ((h_int t).tendsto_at self_mem_Iic) ?_
-    simp only [h_eq _ t]
-    exact tendsto_finsetSum _ fun k _ ↦
-      ((B.flip _).continuous.tendsto _).comp ((h_lim (k + 1) ω).comp hφ.tendsto_atTop)
+  refine hI.ae_induction
+    (p := fun ω v y ↦ ∀ t, y t = ∑ k ∈ Finset.range t, B (v (k + 1)) (X (k + 1) ω - X k ω))
+    (fun W ↦ ae_of_all _ fun ω t ↦ W.integral_apply_eq_sum_range X t ω)
+    (fun ω v w y z hy hz t ↦ by simp [hy t, hz t, Finset.sum_add_distrib])
+    (fun ω v v' y y' hy h_lim h_unif t ↦ ?_) hV hVS
+  -- the integrals converge at `t`, and so do the finite sums
+  refine tendsto_nhds_unique ((h_unif t).tendsto_at self_mem_Iic) ?_
+  simp only [hy _ t]
+  exact tendsto_finsetSum _ fun k _ ↦ ((B.flip _).continuous.tendsto _).comp (h_lim (k + 1))
 
 end Nat
 

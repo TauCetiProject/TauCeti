@@ -12,8 +12,9 @@ import TauCeti.Probability.Process.Stopping
 # Linearity of the stochastic integral in the integrator, and stopped integrators
 
 Extensions of the elementary integral against two processes `X` and `Y` give extensions of the
-elementary integral against `X + Y`, `X - Y`, `c • X` and, for a random time `τ`, against the
-stopped process `X^τ`: the integrals are added, subtracted, multiplied by `c` and stopped at `τ`.
+elementary integral against `X + Y`, `X - Y`, `-X`, `c • X` and, for a random time `τ`, against the
+stopped process `X^τ`: the integrals are added, subtracted, negated, multiplied by `c` and stopped
+at `τ`.
 By uniqueness of the extension on the predictable processes, *any* extension against `X + Y` is, up
 to indistinguishability, the sum of any extensions against `X` and against `Y`, and similarly for
 the other operations. So the integral `∫ B(V, dX)` is linear in the integrator, and
@@ -28,11 +29,13 @@ probability. Stopping the integrand, for which `τ` must be a stopping time, is 
 
 * `TauCeti.IsElementaryIntegralExtension.add_integrator`,
   `TauCeti.IsElementaryIntegralExtension.sub_integrator`,
+  `TauCeti.IsElementaryIntegralExtension.neg_integrator`,
   `TauCeti.IsElementaryIntegralExtension.smul_integrator`,
   `TauCeti.IsElementaryIntegralExtension.stoppedProcess_integrator`: the extensions against
-  `X + Y`, `X - Y`, `c • X` and `X^τ`.
+  `X + Y`, `X - Y`, `-X`, `c • X` and `X^τ`.
 * `TauCeti.IsElementaryIntegralExtension.indist_add_integrator`,
   `TauCeti.IsElementaryIntegralExtension.indist_sub_integrator`,
+  `TauCeti.IsElementaryIntegralExtension.indist_neg_integrator`,
   `TauCeti.IsElementaryIntegralExtension.indist_smul_integrator`,
   `TauCeti.IsElementaryIntegralExtension.indist_stoppedProcess_integrator`: the resulting
   identities between arbitrary extensions, on the predictable processes.
@@ -108,12 +111,18 @@ theorem smul_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S) (c :
   mem_of_tendsto := hI.mem_of_tendsto
   tendstoUcp hW hΦ h_le h_lim := (hI.tendstoUcp hW hΦ h_le h_lim).const_smul c
 
+/-- The opposite of an extension of the elementary integral against `X` is an extension of the
+elementary integral against `-X`, on the same domain. -/
+theorem neg_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S) :
+    IsElementaryIntegralExtension B (-X) 𝓕 P (fun V ↦ -I V) S := by
+  simpa only [neg_one_smul] using hI.smul_integrator (-1)
+
 /-- The difference of extensions of the elementary integral against `X` and against `Y` is an
 extension of the elementary integral against `X - Y`, on the intersection of the domains. -/
 theorem sub_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hJ : IsElementaryIntegralExtension B Y 𝓕 P J S') :
     IsElementaryIntegralExtension B (X - Y) 𝓕 P (fun V ↦ I V - J V) (S ∩ S') := by
-  simpa only [neg_one_smul, ← sub_eq_add_neg] using hI.add_integrator (hJ.smul_integrator (-1))
+  simpa only [← sub_eq_add_neg] using hI.add_integrator hJ.neg_integrator
 
 /-- Stopping at a random time `τ` the integrals of an extension of the elementary integral against
 `X` gives an extension of the elementary integral against the stopped process `X^τ`, on the same
@@ -127,9 +136,9 @@ theorem stoppedProcess_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P
     rw [← SimpleProcess.stoppedProcess_integral]
     exact (hI.simple W).stoppedProcess τ
   add_mem := hI.add_mem
-  add hV hW := (hI.add hV hW).stoppedProcess τ
+  add hV hW := by simpa only [stoppedProcess_add] using (hI.add hV hW).stoppedProcess τ
   smul_mem := hI.smul_mem
-  smul c hV := (hI.smul c hV).stoppedProcess τ
+  smul c hV := by simpa only [stoppedProcess_const_smul] using (hI.smul c hV).stoppedProcess τ
   congr hV hW h := (hI.congr hV hW h).stoppedProcess τ
   mem_of_tendsto := hI.mem_of_tendsto
   tendstoUcp hW hΦ h_le h_lim := (hI.tendstoUcp hW hΦ h_le h_lim).stoppedProcess τ
@@ -154,6 +163,13 @@ theorem indist_sub_integrator (hK : IsElementaryIntegralExtension B (X - Y) 𝓕
     (hJ : IsElementaryIntegralExtension B Y 𝓕 P J S') (hV : IsStronglyPredictable 𝓕 V)
     (hVK : V ∈ S'') (hVI : V ∈ S) (hVJ : V ∈ S') : K V ≡ᵐ[P] I V - J V :=
   hK.indist (hI.sub_integrator hJ) hV hVK ⟨hVI, hVJ⟩
+
+/-- **Negation of the integrator**: on the predictable processes, every extension of the elementary
+integral against `-X` is the opposite of any extension against `X`. -/
+theorem indist_neg_integrator (hJ : IsElementaryIntegralExtension B (-X) 𝓕 P J S')
+    (hI : IsElementaryIntegralExtension B X 𝓕 P I S) (hV : IsStronglyPredictable 𝓕 V)
+    (hVJ : V ∈ S') (hVI : V ∈ S) : J V ≡ᵐ[P] -I V :=
+  hJ.indist hI.neg_integrator hV hVJ hVI
 
 /-- **Homogeneity in the integrator**: on the predictable processes, every extension of the
 elementary integral against `c • X` is `c` times any extension against `X`. -/
