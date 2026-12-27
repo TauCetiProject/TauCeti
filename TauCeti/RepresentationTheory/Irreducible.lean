@@ -86,7 +86,8 @@ an algebra are those of the whole algebra.
 * `Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one`: a semisimple
   representation whose equivariant endomorphisms are the scalars is irreducible.
 * `Representation.isIrreducible_iff_finrank_intertwiningMap_self_eq_one`: over an algebraically
-  closed field this is an equivalence, Schur's lemma giving the converse.
+  closed field and for a finite-dimensional representation this is an equivalence, Schur's lemma
+  giving the converse.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one`: the
   operator form of the next lemma.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_mul_self_eq_one`: Schur's lemma for an
@@ -116,12 +117,12 @@ an algebra are those of the whole algebra.
   representation with a nonzero `G`-finite vector contains an irreducible subrepresentation.
 * `Representation.exists_isIrreducible_subrepresentation`: in particular every nonzero
   finite-dimensional representation contains an irreducible subrepresentation.
-* `Representation.IsIrreducible.exists_forall_apply_eq_smul`: Schur's lemma over an
-  algebraically closed field, for an unbundled equivariant endomorphism.
+* `Representation.IsIrreducible.exists_forall_apply_eq_smul`: Schur's lemma over an algebraically
+  closed field, for an unbundled equivariant endomorphism of a finite-dimensional representation.
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul_of_mem_center`: in particular, a
   central element acts on a finite-dimensional irreducible representation by a scalar.
-* `Representation.IsIrreducible.exists_ne_zero_forall_apply_eq_smul_of_mem_center`: a central
-  unit, such as a central element of a group, acts by a nonzero scalar.
+* `Representation.IsIrreducible.exists_ne_zero_forall_apply_eq_smul_of_mem_center`: a central unit,
+  such as a central element of a group, acts on such a representation by a nonzero scalar.
 * `Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`: over any field, an
   equivariant endomorphism with an eigenvalue `c` is multiplication by `c`.
 * `Representation.IsIrreducible.finiteDimensional_of_isGFinite`: an irreducible representation
@@ -131,8 +132,9 @@ an algebra are those of the whole algebra.
 * `Representation.map_mul_of_forall_apply_eq_smul` and
   `Representation.map_one_of_forall_apply_eq_smul`: the scalars by which a representation acts on
   a nonzero space are multiplicative.
-* `Representation.IsIrreducible.exists_unit_smul_of_intertwines`: two equivariant isomorphisms
-  out of an irreducible representation differ by a unit scalar.
+* `Representation.IsIrreducible.exists_unit_smul_of_intertwines`: over an algebraically closed
+  field, two equivariant isomorphisms out of a finite-dimensional irreducible representation differ
+  by a unit scalar.
 * `Representation.IsIrreducible.exists_unit_smul_of_equiv`: the same for two equivalences of
   representations.
 * `Representation.IsIrreducible.span_range_apply_eq_top`: an irreducible representation is
@@ -648,10 +650,11 @@ theorem map_one_of_forall_apply_eq_smul [Nontrivial V] (ρ : Representation k G 
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   exact smul_left_injective k hv (by simp [← hc])
 
-/-- **Two equivariant isomorphisms out of an irreducible representation differ by a unit
-scalar.**  If `a b : V ≃ₗ[k] W` both carry the action `ρ` to the same `σ`, they differ by a unit
-scalar (`Representation.exists_unit_smul_of_intertwines`), since every equivariant endomorphism of
-`V` is a scalar by Schur's lemma (`Representation.IsIrreducible.exists_forall_apply_eq_smul`). -/
+/-- **Two equivariant isomorphisms out of an irreducible representation differ by a unit scalar**,
+over an algebraically closed field and for finite-dimensional `V`. If `a b : V ≃ₗ[k] W` both carry
+the action `ρ` to the same `σ`, they differ by a unit scalar
+(`Representation.exists_unit_smul_of_intertwines`), since every equivariant endomorphism of `V` is a
+scalar by Schur's lemma (`Representation.IsIrreducible.exists_forall_apply_eq_smul`). -/
 theorem IsIrreducible.exists_unit_smul_of_intertwines [IsAlgClosed k] [FiniteDimensional k V]
     {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V} [hρ : ρ.IsIrreducible]
     {σ : Representation k G W} (a b : V ≃ₗ[k] W)
@@ -662,8 +665,9 @@ theorem IsIrreducible.exists_unit_smul_of_intertwines [IsAlgClosed k] [FiniteDim
   obtain ⟨c, hc⟩ := exists_forall_apply_eq_smul (ρ := ρ) f fun g v ↦ LinearMap.congr_fun (hf g) v
   exact ⟨c, LinearMap.ext fun v ↦ by simp [hc]⟩
 
-/-- **Two equivalences out of an irreducible representation differ by a unit scalar**: the form
-of `Representation.IsIrreducible.exists_unit_smul_of_intertwines` for Mathlib's bundled
+/-- **Two equivalences out of an irreducible representation differ by a unit scalar**, over an
+algebraically closed field and for finite-dimensional `V`: the form of
+`Representation.IsIrreducible.exists_unit_smul_of_intertwines` for Mathlib's bundled
 `Representation.Equiv`. -/
 theorem IsIrreducible.exists_unit_smul_of_equiv [IsAlgClosed k] [FiniteDimensional k V]
     {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V} [ρ.IsIrreducible]
