@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Coeff.IntervalSignVariations
 public import TauCeti.Algebra.Polynomial.RealClosed.RuleOfSigns
+import TauCeti.Data.Multiset.Filter
 
 /-! # Descartes' rule of signs on an interval over a real closed field
 
@@ -21,12 +22,24 @@ Descartes' rule of signs over a real closed field,
 `V_{a,b}(f) = 1` isolates exactly one root of `f` in `(a, b)`, which is simple; this is what
 makes `V_{a,b}` usable for root isolation by bisection.
 
+For root isolation the polynomial has coefficients in an ordered ring `K`, such as an archimedean
+ordered field, and its real roots are those of its image in a real closed field `R`, such as `ℝ`,
+along a strictly monotone ring homomorphism `ι : K →+* R`. When `V_{a,b}(f) ≤ 1` the image of `f`
+has exactly `V_{a,b}(f)` roots in `(ι a, ι b)`
+(`Polynomial.countP_roots_map_Ioo_eq_intervalSignVariations`). Consequently, if `V ≤ 1` on every
+interval of a subdivision `t 0 < t 1 < ⋯ < t M` of `[t 0, t M]` in `K`, the roots of the image of
+`f` in `[ι (t 0), ι (t M)]` are the one root in each open interval with `V = 1` and the roots of
+`f` at the points `t k`, which are roots of `f` in `K`
+(`Polynomial.countP_roots_map_Icc_eq_sum_intervalSignVariations_add_sum_rootMultiplicity`). This
+is the output of Descartes' method of bisection, whose termination for squarefree `f` is
+`Polynomial.exists_forall_intervalSignVariations_le_one`.
+
 Over `ℚ` the parity fails: `X ^ 2 - 2` on `[0, 2]` has `V_{0,2} = 1` and no rational root.
 
 ## References
 
 * [S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*][BPR2006],
-  Proposition 10.32.
+  Proposition 10.32, Remark 10.46 and Algorithm 10.4.
 -/
 
 public section
@@ -50,5 +63,46 @@ theorem countP_roots_Ioo_eq_one_of_intervalSignVariations_eq_one {f : R[X]} {a b
     f.roots.countP (fun x => a < x ∧ x < b) = 1 := by
   obtain ⟨k, hk⟩ := exists_intervalSignVariations_eq_countP_add_two_mul f hab
   omega
+
+/-- Let `ι : K →+* R` be a strictly monotone ring homomorphism into a real closed field. If
+`a ≤ b` in `K` and `V_{a,b}(f) ≤ 1`, then the image of `f` has exactly `V_{a,b}(f)` roots in
+`(ι a, ι b)`, counted with multiplicity: a single root, which is simple, when `V_{a,b}(f) = 1`,
+and none when `V_{a,b}(f) = 0`. -/
+theorem countP_roots_map_Ioo_eq_intervalSignVariations {K : Type*} [CommSemiring K]
+    [LinearOrder K] {ι : K →+* R} (hι : StrictMono ι) {f : K[X]} {a b : K} (hab : a ≤ b)
+    (hV : intervalSignVariations f a b ≤ 1) :
+    (f.map ι).roots.countP (fun x ↦ ι a < x ∧ x < ι b) = intervalSignVariations f a b := by
+  rw [← intervalSignVariations_map hι] at hV ⊢
+  obtain ⟨k, hk⟩ :=
+    exists_intervalSignVariations_eq_countP_add_two_mul (f.map ι) (hι.monotone hab)
+  omega
+
+/-- **Root isolation by sign variations.** Let `ι : K →+* R` be a strictly monotone ring
+homomorphism into a real closed field and let `t 0 < t 1 < ⋯ < t M` in `K` be such that every
+interval `[t k, t (k + 1)]`, `k < M`, has Descartes bound `V ≤ 1`. Then the number of roots of
+the image of `f` in `[ι (t 0), ι (t M)]`, counted with multiplicity, is the sum of these bounds
+plus the multiplicities of the roots of `f` at the points `t k`, `k ≤ M`.
+
+Each open interval with `V = 1` thus holds exactly one root, which is simple, each open interval
+with `V = 0` holds none, and the other roots in `[ι (t 0), ι (t M)]` are images of the points
+`t k` at which `f` vanishes (Basu–Pollack–Roy, Algorithm 10.4, p. 374). For the uniform
+subdivision `t k = a + k (b - a) / 2 ^ N` of `[a, b]`, `a < b`, of an archimedean ordered field,
+some `N` gives `V ≤ 1` everywhere when `f` is squarefree
+(`Polynomial.exists_forall_intervalSignVariations_le_one`). -/
+theorem countP_roots_map_Icc_eq_sum_intervalSignVariations_add_sum_rootMultiplicity {K : Type*}
+    [CommRing K] [LinearOrder K] {ι : K →+* R} (hι : StrictMono ι) (f : K[X]) {t : ℕ → K}
+    (ht : StrictMono t) {M : ℕ} (hV : ∀ k < M, intervalSignVariations f (t k) (t (k + 1)) ≤ 1) :
+    (f.map ι).roots.countP (fun x ↦ ι (t 0) ≤ x ∧ x ≤ ι (t M)) =
+      ∑ k ∈ Finset.range M, intervalSignVariations f (t k) (t (k + 1)) +
+        ∑ k ∈ Finset.range (M + 1), f.rootMultiplicity (t k) := by
+  classical
+  rw [Multiset.countP_Icc_eq_sum_countP_Ioo_add_sum_count (t := fun k ↦ ι (t k)) _
+    (hι.comp ht) M]
+  congr 1
+  · refine Finset.sum_congr rfl fun k hk ↦ ?_
+    exact countP_roots_map_Ioo_eq_intervalSignVariations hι (ht (Nat.lt_succ_self k)).le
+      (hV k (Finset.mem_range.1 hk))
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [count_roots, ← eq_rootMultiplicity_map hι.injective]
 
 end Polynomial
