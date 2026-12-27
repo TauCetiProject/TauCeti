@@ -36,11 +36,11 @@ at interior points of the transversals.
   reparametrization (`TauCeti.Foliation.holonomyGerm_comp`).
 
 Holonomy germs change by plaque projections when the transversals change. For two transversals
-through one point `x`, the holonomy germ of the constant path at `x` is the germ of the plaque
-projection: of any map, continuous at the base point, which sends a point of the first transversal
-to a point of the second in the same plaque of a foliation chart at `x`
-(`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). Composing with these germs changes the
-transversal at the start or at the end of a path
+through one point `x = ι₀ z₀ = ι₁ z₁`, the holonomy germ of the constant path at `x` is the germ of
+the plaque projection: of any map, continuous at the base point `z₀` and sending `z₀` to `z₁`, which
+sends a point of the first transversal to a point of the second in the same plaque of a foliation
+chart at `x` (`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). Composing with these germs
+changes the transversal at the start or at the end of a path
 (`TauCeti.Foliation.holonomyGerm_eq_compTendsto'_holonomyGerm_const`,
 `TauCeti.Foliation.holonomyGerm_eq_holonomyGerm_const_compTendsto'`), so the holonomy germs of one
 path between different transversals are conjugate by plaque projections.
