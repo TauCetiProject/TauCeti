@@ -57,14 +57,6 @@ abbrev compositionTwoOne : Composition 3 := ⟨[2, 1], by simp, by simp⟩
 /-- The composition `(1, 2)` of `3`. -/
 abbrev compositionOneTwo : Composition 3 := ⟨[1, 2], by simp, by simp⟩
 
-/-- The two compositions `(2)` and `(1, 1)` of `2`. -/
-private theorem univ_composition_two :
-    (univ : Finset (Composition 2)) = {Composition.single 2 two_pos, Composition.ones 2} := by
-  refine (eq_of_subset_of_card_le (subset_univ _) ?_).symm
-  rw [card_univ, composition_card,
-    card_pair fun h => by simpa using congrArg Composition.length h]
-  decide
-
 /-- The four compositions `(3)`, `(2, 1)`, `(1, 2)` and `(1, 1, 1)` of `3`. -/
 private theorem univ_composition_three :
     (univ : Finset (Composition 3)) =
@@ -95,7 +87,8 @@ private theorem stableFundamentalQuasisymmetric_single_two :
       stableMonomialQuasisymmetric R (Composition.single 2 two_pos) +
         stableMonomialQuasisymmetric R (Composition.ones 2) := by
   rw [stableFundamentalQuasisymmetric_eq_sum_stableMonomialQuasisymmetric, filter_true_of_mem,
-    univ_composition_two, sum_pair fun h => by simpa using congrArg Composition.length h]
+    Composition.univ_composition_two,
+    sum_pair fun h => by simpa using congrArg Composition.length h]
   intro β _
   rw [Composition.boundaries_single]
   exact insert_subset β.zero_mem_boundaries (singleton_subset_iff.mpr β.last_mem_boundaries)
@@ -173,7 +166,8 @@ private theorem of_ones_one_mul_of_ones_one :
   have h₂ : ((Composition.ones 1).quasiShuffles (Composition.ones 1)
       (Composition.ones 2)).card = 2 := by
     rw [quasiShuffles_eq_filter]; decide
-  rw [of_stableMonomialQuasisymmetric_mul_of_stableMonomialQuasisymmetric, univ_composition_two,
+  rw [of_stableMonomialQuasisymmetric_mul_of_stableMonomialQuasisymmetric,
+    Composition.univ_composition_two,
     sum_pair fun h => by simpa using congrArg Composition.length h, h₁, h₂, one_smul]
 
 /-- **The product rule for `F_(1) F_(1)`**: `F_(1) F_(1) = F_(2) + F_(1,1)`. In the monomial basis
@@ -269,7 +263,7 @@ example : HopfAlgebraStruct.antipode R
       of _ 2 (stableMonomialQuasisymmetric R (Composition.single 2 two_pos)) := by
   rw [antipode_of_stableMonomialQuasisymmetric, Composition.reverse_ones,
     Composition.boundaries_ones]
-  simp only [subset_univ, filter_true, univ_composition_two]
+  simp only [subset_univ, filter_true, Composition.univ_composition_two]
   rw [sum_pair fun h => by simpa using congrArg Composition.length h]
   simp [add_comm]
 

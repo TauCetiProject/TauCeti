@@ -35,6 +35,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 * `LaurentPolynomial.algebraMap_ratFunc_laurentEval`: Laurent evaluation followed by rational
   expansion agrees with the finite-support inclusion and coefficient extension.
 * `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
+* `RatFunc.coe_eq_coe_iff_denom_mul_eq_num`: a power series `f` is the expansion of a rational
+  function `p` exactly when `denom p * f = num p`.
 * `RatFunc.leadingCoeffAtZero`: writing a nonzero `f ∈ K(X)` as `f = X ^ a · u` with `u` regular
   and nonzero at `0`, the value `u(0)`, read off the Laurent expansion, as a monoid-with-zero hom.
   `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
@@ -138,6 +140,16 @@ end LaurentPolynomial
 namespace RatFunc
 
 variable {K : Type*} [Field K]
+
+/-- A power series `f` is the Laurent expansion at `0` of a rational function `p` if and only if the
+product of `f` with the denominator of `p` is the numerator of `p`. -/
+theorem coe_eq_coe_iff_denom_mul_eq_num {f : PowerSeries K} {p : RatFunc K} :
+    (f : K⸨X⸩) = p ↔ (p.denom : PowerSeries K) * f = p.num := by
+  have hd : algebraMap (RatFunc K) K⸨X⸩ (algebraMap K[X] (RatFunc K) p.denom) ≠ 0 :=
+    (map_ne_zero _).2 (algebraMap_ne_zero p.denom_ne_zero)
+  rw [← (HahnSeries.ofPowerSeries_injective (Γ := ℤ)).eq_iff, PowerSeries.coe_mul, coe_coe, coe_coe,
+    coePolynomial_eq_algebraMap, coePolynomial_eq_algebraMap, mul_comm, ← eq_div_iff hd,
+    ← map_div₀, num_div_denom]
 
 /-- The **leading coefficient at `0`** of a rational function `f`: the leading coefficient of its
 Laurent expansion, that is, the value `u(0)` in `f = X ^ a · u` with `u` regular and nonzero

@@ -16,19 +16,20 @@ import TauCeti.FieldTheory.IntermediateField.FG
 /-!
 # Milnor K-theory of a field extension at a finitely generated stage
 
-Let `L / F` be a field extension. A relation in `K_*ᴹ(L)` involves only finitely many units of
-`L`, and these lie in a finitely generated subextension. So a class of `K_*ᴹ(F)` that vanishes in
+Let `L / F` be a field extension. A relation in `K_*ᴹ(L)` involves only finitely many units of `L`,
+and these lie in a finitely generated subextension. So a class of `K_*ᴹ(F)` that vanishes in
 `K_*ᴹ(L)` already vanishes in `K_*ᴹ(E)` for some finitely generated intermediate field `E`
 (`TauCeti.MilnorK.exists_fg_map_algebraMap_eq_zero`). When `L / F` is algebraic, such an `E` has
-finite degree over `F` (`TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq_zero`).
+finite degree over `F` (`TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq_zero`). In the
+same way every class of `K_*ᴹ(L)` of a given degree comes from such an `E`.
 
-The proof compares `K_*ᴹ(L)` with the direct limit `D` of the rings `K_*ᴹ(E)` over the finitely
-generated intermediate fields `E`, ordered by inclusion (Mathlib's `DirectLimit`). A unit `u` of
-`L` lies in the finitely generated subextension `F⟮u⟯`, and the class in `D` of the symbol `{u}` of
-`K_1ᴹ(E)` is the same for every finitely generated subextension `E` containing `u`. These classes
-are additive in `u` and kill the Steinberg products, so they define a ring homomorphism
-`K_*ᴹ(L) → D`. It sends the image of a class of `K_*ᴹ(E)` to the class of that element in `D`,
-and a class of `D` vanishes exactly when it vanishes at some later stage.
+The proof of the first statement compares `K_*ᴹ(L)` with the direct limit `D` of the rings `K_*ᴹ(E)`
+over the finitely generated intermediate fields `E`, ordered by inclusion (Mathlib's `DirectLimit`).
+A unit `u` of `L` lies in the finitely generated subextension `F⟮u⟯`, and the class in `D` of the
+symbol `{u}` of `K_1ᴹ(E)` is the same for every finitely generated subextension `E` containing `u`.
+These classes are additive in `u` and kill the Steinberg products, so they define a ring
+homomorphism `K_*ᴹ(L) → D`. It sends the image of a class of `K_*ᴹ(E)` to the class of that element
+in `D`, and a class of `D` vanishes exactly when it vanishes at some later stage.
 
 ## Main results
 
@@ -37,6 +38,10 @@ and a class of `D` vanishes exactly when it vanishes at some later stage.
 * `TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq_zero`: if `x ∈ K_*ᴹ(F)` vanishes in
   `K_*ᴹ(L)` for an algebraic extension `L / F`, then it vanishes in `K_*ᴹ(E)` for some
   intermediate field `E` of finite degree over `F`.
+* `TauCeti.MilnorK.exists_fg_map_algebraMap_eq` and
+  `TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq`: every class of `K_nᴹ(L)` comes from
+  `K_nᴹ(E)` for some finitely generated intermediate field `E`, of finite degree over `F` when
+  `L / F` is algebraic.
 
 ## References
 
@@ -190,5 +195,48 @@ theorem exists_finiteDimensional_map_algebraMap_eq_zero [Algebra.IsAlgebraic F L
     ∃ E : IntermediateField F L, FiniteDimensional F E ∧ map (algebraMap F E) x = 0 := by
   obtain ⟨E, ⟨t, rfl⟩, hE⟩ := exists_fg_map_algebraMap_eq_zero hx
   exact ⟨_, finiteDimensional_adjoin fun y _ ↦ Algebra.IsIntegral.isIntegral y, hE⟩
+
+/-! ### Classes that come from a finitely generated subextension -/
+
+variable (F) in
+/-- Every class of `K_nᴹ(L)` comes from `K_nᴹ(E)` for a finitely generated subextension `E` of
+`L / F`. -/
+theorem exists_fg_map_algebraMap_eq {n : ℕ} {x : MilnorK L} (hx : x ∈ degree L n) :
+    ∃ E : IntermediateField F L, E.FG ∧ ∃ y ∈ degree E n, map (algebraMap E L) y = x := by
+  rw [degree_eq_span] at hx
+  induction hx using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨l, rfl, rfl⟩ := h
+    let E := adjoin F (Units.val '' {u | u ∈ l})
+    let u (v : {v // v ∈ l}) : Eˣ :=
+      unitOfMem (E := E) (subset_adjoin F _ ⟨v.val, v.property, rfl⟩)
+    refine ⟨E, fg_adjoin_of_finite (l.finite_toSet.image _), symbol (l.attach.map u),
+      by simpa using symbol_mem_degree (l.attach.map u), ?_⟩
+    rw [map_symbol, List.map_map]
+    conv_rhs => rw [← l.attach_map_subtype_val]
+    exact congrArg symbol (List.map_congr_left fun v _ ↦ Units.ext (by simp [u]))
+  | zero => exact ⟨⊥, fg_bot, 0, zero_mem _, map_zero _⟩
+  | add _ _ _ _ hx hy =>
+    obtain ⟨E, hE, a, ha, rfl⟩ := hx
+    obtain ⟨E', hE', b, hb, rfl⟩ := hy
+    refine ⟨E ⊔ E', fg_sup hE hE', _, add_mem
+      (map_mem_degree (inclusion (le_sup_left : E ≤ E ⊔ E')).toRingHom ha)
+      (map_mem_degree (inclusion (le_sup_right : E' ≤ E ⊔ E')).toRingHom hb), ?_⟩
+    rw [map_add, map_map, map_map]
+    -- The inclusions of `E` and `E'` in `L` factor definitionally through `E ⊔ E'`.
+    rfl
+  | smul m _ _ hx =>
+    obtain ⟨E, hE, a, ha, rfl⟩ := hx
+    exact ⟨E, hE, m • a, Submodule.smul_mem _ m ha, map_zsmul _ m a⟩
+
+variable (F) in
+/-- If `L / F` is algebraic, every class of `K_nᴹ(L)` comes from `K_nᴹ(E)` for a finite
+subextension `E` of `L / F`. -/
+theorem exists_finiteDimensional_map_algebraMap_eq [Algebra.IsAlgebraic F L] {n : ℕ}
+    {x : MilnorK L} (hx : x ∈ degree L n) :
+    ∃ E : IntermediateField F L, FiniteDimensional F E ∧
+      ∃ y ∈ degree E n, map (algebraMap E L) y = x := by
+  obtain ⟨_, ⟨t, rfl⟩, hy⟩ := exists_fg_map_algebraMap_eq F hx
+  exact ⟨_, finiteDimensional_adjoin fun y _ ↦ Algebra.IsIntegral.isIntegral y, hy⟩
 
 end TauCeti.MilnorK

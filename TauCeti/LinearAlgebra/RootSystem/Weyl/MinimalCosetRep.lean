@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 
 /-!
@@ -57,6 +58,8 @@ system of a maximal torus.
 
 * `TauCeti.isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero`: `w` is minimal in
   `w W_λ` exactly when no inversion of `w⁻¹` is orthogonal to `w λ`.
+* `TauCeti.isMinimalCosetRep_iff_forall_mem_inversions_root'_ne_zero`: the same criterion for the
+  stabilizer of a dominant coweight, in terms of the inversions of `w`.
 * `TauCeti.setOf_isPos_and_coroot'_smul_neg_eq_inversions_inv`: for minimal `w`, the positive
   roots pairing negatively with `w λ` are the inversions of `w⁻¹`.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_smul_neg`: there are `ℓ(w)` of them.
@@ -126,6 +129,18 @@ theorem isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero
     rw [mul_smul, MulAction.mem_stabilizer_iff.mp ((P.parabolic_wallIndices_eq_stabilizer b
       hlam).le ((weylCoxeterSystem P b).simple_mem_parabolic hj))]
     exact (coroot'_smul_nonpos_of_mem_inversions_inv P b hlam hi).lt_of_ne (h i hi)
+
+omit [P.flip.IsReduced] in
+/-- **Minimal coset representatives for the stabilizer of a coweight.** Let `x` be a dominant
+coweight and let `I` be the set of the simple roots vanishing on `x`. A Weyl-group element `w` is
+minimal in its coset `w W_I` exactly when no inversion of `w` vanishes on `x`. -/
+theorem isMinimalCosetRep_iff_forall_mem_inversions_root'_ne_zero {x : N}
+    (hx : x ∈ dominantChamber P.flip b.flip) {w : P.weylGroup} :
+    (weylCoxeterSystem P b).IsMinimalCosetRep {i | P.root' i x = 0} w ↔
+      ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
+  simp only [isMinimalCosetRep_iff_forall_isPos, mem_inversions,
+    ← root'_eq_zero_iff_mem_leviRoots hx]
+  grind
 
 /-- **The positive roots pairing negatively with an orbit weight are the inversions of the inverse
 of its minimal coset representative.** -/
