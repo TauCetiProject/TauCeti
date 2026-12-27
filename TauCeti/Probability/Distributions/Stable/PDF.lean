@@ -185,10 +185,8 @@ theorem stablePDFReal_of_not_valid (h : ¬(α ∈ Ioc 0 2 ∧ |β| ≤ 1)) (s : 
 /-- Changing the location translates the stable density. -/
 theorem stablePDFReal_add_location (α β : ℝ) (s : ℝ≥0) (m a x : ℝ) :
     stablePDFReal α β s (m + a) x = stablePDFReal α β s m (x - a) := by
-  have hmap : stableMeasure α β s (m + a) = (stableMeasure α β s m).map (· + a) := by
-    simpa [add_comm] using (stableMeasure_map_affine (α := α) (β := β) (s := s) (m := m) (a := a)
-      (b := 1) (.inl one_ne_zero)).symm
-  rw [stablePDFReal_def, hmap, Measure.charFunDensity_map_add_const, stablePDFReal_def]
+  rw [stablePDFReal_def, ← stableMeasure_map_add_const, Measure.charFunDensity_map_add_const,
+    stablePDFReal_def]
 
 /-- At scale zero the stable density vanishes. For a valid shape the law is a Dirac mass, whose
 characteristic function has modulus one and is not integrable; for an invalid shape the law is
