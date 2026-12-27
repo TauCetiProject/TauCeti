@@ -11,8 +11,8 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 # Iterates of a permutation
 
 A permutation `f` has two points in the same cycle exactly when one is a natural iterate of the
-other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`). Lying in different
-cycles of `f` is an irreflexive relation (`Equiv.Perm.irrefl_not_sameCycle`).
+other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`). Lying in
+different cycles of `f` is an irreflexive relation (`Equiv.Perm.irrefl_not_sameCycle`).
 -/
 
 public section
