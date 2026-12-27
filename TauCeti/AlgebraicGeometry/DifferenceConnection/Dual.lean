@@ -55,8 +55,12 @@ def dualFrobeniusIso : A.dual.toFrobeniusModule.obj ≅ A.toFrobeniusModule.obj.
     A.dualFrobeniusIso.hom.hom.f = A.bundle.dualGenericFiberEquiv.toModuleIso.hom := by
   exact toFrobeniusModuleOfGenericFiberIso_hom_hom_f _ _ _
 
+@[simp] theorem dualFrobeniusIso_inv_hom_f :
+    A.dualFrobeniusIso.inv.hom.f = A.bundle.dualGenericFiberEquiv.toModuleIso.inv := by
+  exact toFrobeniusModuleOfGenericFiberIso_inv_hom_f _ _ _
+
 /-- The generic evaluation pairing is compatible with the two Frobenius operators. -/
-theorem dual_frobenius_apply_frobenius
+@[simp↓] theorem dual_frobenius_apply_frobenius
     (φ : ((genericFiber X).obj (FiniteLocallyFreeSheaf.dual A.bundle)).obj)
     (v : ((genericFiber X).obj A.bundle).obj) :
     A.bundle.dualGenericFiberEquiv (A.dual.toFrobeniusModule.obj.frobenius φ)
@@ -86,20 +90,69 @@ def dualHom (f : E ⟶ F) :
     (toWithRationalHom σ).obj F.dual ⟶ (toWithRationalHom σ).obj E.dual :=
   InducedCategory.homMk ((F.dualComparison).hom ≫ (f.hom)ᘁ ≫ (E.dualComparison).inv)
 
+variable (σ) in
+/-- The categorical dual of the generic difference module, contravariant in the connection. -/
+-- The components of dualNatIso are typed by the categorical right dual.
+@[expose]
+def genericDualFunctor : (WithRationalHom σ)ᵒᵖ ⥤
+    (FrobeniusModuleCat.isFiniteProjective σ.hom.functionFieldMap.hom).FullSubcategory :=
+  (genericFiberFunctor σ).op ⋙
+    (rightDualFunctor _ ⋙ unmopFunctor _).leftOp
+
+@[simp] theorem genericDualFunctor_obj (E : (WithRationalHom σ)ᵒᵖ) :
+    (genericDualFunctor σ).obj E = ((genericFiberFunctor σ).obj E.unop)ᘁ := (rfl)
+
+@[simp] theorem genericDualFunctor_map {E F : (WithRationalHom σ)ᵒᵖ} (f : E ⟶ F) :
+    (genericDualFunctor σ).map f = ((genericFiberFunctor σ).map f.unop)ᘁ := (rfl)
+
+variable (σ) in
+/-- Dualize rational horizontal maps by taking the right mate in difference modules. -/
+-- Expose the object projection for the map formula on dual connections.
+@[expose]
+def dualFunctor : (WithRationalHom σ)ᵒᵖ ⥤ WithRationalHom σ :=
+  let modelDualFunctor := (genericDualFunctor σ).copyObj
+    (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
+    (fun E ↦ E.unop.dualComparison.symm)
+  Functor.Faithful.div modelDualFunctor (genericFiberFunctor σ)
+    (fun E ↦ (toWithRationalHom σ).obj E.unop.dual) (fun _ ↦ rfl)
+    (fun f ↦ dualHom f.unop) (by intros; rfl)
+
+variable (σ) in
+/-- Generic fiber commutes with the dual functor. -/
+def dualNatIso : dualFunctor σ ⋙ genericFiberFunctor σ ≅ genericDualFunctor σ :=
+  ((genericDualFunctor σ).isoCopyObj
+    (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
+    (fun E ↦ E.unop.dualComparison.symm)).symm
+
+@[simp] theorem dualFunctor_obj (E : (WithRationalHom σ)ᵒᵖ) :
+    (dualFunctor σ).obj E = (toWithRationalHom σ).obj E.unop.dual := rfl
+
+@[simp] theorem dualFunctor_map {E F : (WithRationalHom σ)ᵒᵖ} (f : E ⟶ F) :
+    (dualFunctor σ).map f = dualHom f.unop := rfl
+
+@[simp] theorem dualNatIso_hom_app (E : (WithRationalHom σ)ᵒᵖ) :
+    (dualNatIso σ).hom.app E = E.unop.dualComparison.hom := (rfl)
+
+@[simp] theorem dualNatIso_inv_app (E : (WithRationalHom σ)ᵒᵖ) :
+    (dualNatIso σ).inv.app E = E.unop.dualComparison.inv := (rfl)
+
 /-- The comparison is natural in rational horizontal maps. -/
 @[reassoc] theorem dualComparison_naturality (f : E ⟶ F) :
     (genericFiberFunctor σ).map (dualHom f) ≫ E.dualComparison.hom =
       F.dualComparison.hom ≫ ((genericFiberFunctor σ).map f)ᘁ := by
-  -- The right dual in the full subcategory reduces to the ambient Frobenius dual.
-  erw [genericFiberFunctor_map, genericFiberFunctor_map, dualHom,
-    InducedCategory.homMk_hom, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  rfl
+  exact (dualNatIso σ).hom.naturality f.op
 
 @[simp] theorem dualComparison_hom_hom_hom_f (E : WithRationalHom σ) :
     E.dualComparison.hom.hom.hom.f = E.bundle.dualGenericFiberEquiv.toModuleIso.hom := by
   unfold dualComparison
   -- Forget the full subcategory and identify the right dual with the dual module.
   erw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, dualFrobeniusIso_hom_hom_f]
+
+@[simp] theorem dualComparison_inv_hom_hom_f (E : WithRationalHom σ) :
+    E.dualComparison.inv.hom.hom.f = E.bundle.dualGenericFiberEquiv.toModuleIso.inv := by
+  unfold dualComparison
+  -- The inverse in the full subcategory projects to the inverse Frobenius comparison.
+  erw [ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom, dualFrobeniusIso_inv_hom_f]
 
 /-- The categorical dual of a horizontal map acts on the generic fiber by precomposition. -/
 @[simp↓] theorem dualGenericFiberEquiv_fiberMap_dualHom (f : E ⟶ F)
@@ -113,6 +166,7 @@ def dualHom (f : E ⟶ F) :
   apply LinearMap.ext
   intro v
   rw [fiberMap_hom, fiberMap_hom]
+  -- The right dual of the generic Frobenius module has linear forms as its carrier.
   exact (congrArg (fun u ↦ (show Module.Dual X.functionField E.toFrobeniusModule.obj.carrier
     from u.hom φ) v) h).trans (ObjectProperty.FullSubcategory.rightAdjointMate_apply f.hom _ v)
 
@@ -148,72 +202,14 @@ def dualHom (f : A ⟶ B) : B.dual ⟶ A.dual :=
   erw [toWithRationalHom_map_eq_iff, dualHom_hom_hom]
   exact genericFiber_map_dual f
 
-namespace WithRationalHom
-
-variable (σ) in
-/-- The categorical dual of the generic difference module, contravariant in the connection. -/
--- The components of dualNatIso are typed by the categorical right dual.
-@[expose]
-def genericDualFunctor : (WithRationalHom σ)ᵒᵖ ⥤
-    (FrobeniusModuleCat.isFiniteProjective σ.hom.functionFieldMap.hom).FullSubcategory :=
-  (genericFiberFunctor σ).op ⋙
-    (rightDualFunctor _ ⋙ unmopFunctor _).leftOp
-
-variable (σ) in
-private def modelDualFunctor := (genericDualFunctor σ).copyObj
-    (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
-    (fun E ↦ E.unop.dualComparison.symm)
-
-variable (σ) in
-/-- Dualize rational horizontal maps by taking the right mate in difference modules. -/
--- Expose the object projection for the map formula on dual connections.
-@[expose]
-def dualFunctor : (WithRationalHom σ)ᵒᵖ ⥤ WithRationalHom σ where
-  obj E := (toWithRationalHom σ).obj E.unop.dual
-  map f := dualHom f.unop
-  map_id E := by exact InducedCategory.hom_ext ((modelDualFunctor σ).map_id E)
-  map_comp f g := by exact InducedCategory.hom_ext ((modelDualFunctor σ).map_comp f g)
-
-variable (σ) in
-/-- Generic fiber commutes with the dual functor. -/
-def dualNatIso : dualFunctor σ ⋙ genericFiberFunctor σ ≅ genericDualFunctor σ :=
-  ((genericDualFunctor σ).isoCopyObj
-    (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
-    (fun E ↦ E.unop.dualComparison.symm)).symm
-
-@[simp] theorem dualFunctor_obj (E : (WithRationalHom σ)ᵒᵖ) :
-    (dualFunctor σ).obj E = (toWithRationalHom σ).obj E.unop.dual := rfl
-
-@[simp] theorem dualFunctor_map {E F : (WithRationalHom σ)ᵒᵖ} (f : E ⟶ F) :
-    (dualFunctor σ).map f = dualHom f.unop := rfl
-
-@[simp] theorem dualNatIso_hom_app (E : (WithRationalHom σ)ᵒᵖ) :
-    (dualNatIso σ).hom.app E = E.unop.dualComparison.hom := (rfl)
-
-@[simp] theorem dualNatIso_inv_app (E : (WithRationalHom σ)ᵒᵖ) :
-    (dualNatIso σ).inv.app E = E.unop.dualComparison.inv := (rfl)
-
-end WithRationalHom
-
 variable (σ) in
 /-- Dualize a regular horizontal morphism by the dual bundle map. -/
 -- Expose the object projection for the map formula on dual connections.
 @[expose]
-def dualFunctor : (RationalDifferenceConnection σ)ᵒᵖ ⥤ RationalDifferenceConnection σ where
-  obj E := E.unop.dual
-  map f := dualHom f.unop
-  map_id E := by
-    apply (toWithRationalHom σ).map_injective
-    -- The opposite identities and composites reduce on the underlying bundle maps.
-    erw [toWithRationalHom_map_dualHom, CategoryTheory.Functor.map_id,
-      CategoryTheory.Functor.map_id]
-    exact (WithRationalHom.dualFunctor σ).map_id (Opposite.op ((toWithRationalHom σ).obj E.unop))
-  map_comp f g := by
-    apply (toWithRationalHom σ).map_injective
-    erw [CategoryTheory.Functor.map_comp, toWithRationalHom_map_dualHom,
-      toWithRationalHom_map_dualHom, toWithRationalHom_map_dualHom, CategoryTheory.Functor.map_comp]
-    exact (WithRationalHom.dualFunctor σ).map_comp ((toWithRationalHom σ).map f.unop).op
-      ((toWithRationalHom σ).map g.unop).op
+def dualFunctor : (RationalDifferenceConnection σ)ᵒᵖ ⥤ RationalDifferenceConnection σ :=
+  Functor.Faithful.div ((toWithRationalHom σ).op ⋙ WithRationalHom.dualFunctor σ)
+    (toWithRationalHom σ) (fun E ↦ E.unop.dual) (fun _ ↦ rfl)
+    (fun f ↦ dualHom f.unop) (fun {_ _ f} ↦ heq_of_eq (toWithRationalHom_map_dualHom f.unop))
 
 @[simp] theorem dualFunctor_obj (E : (RationalDifferenceConnection σ)ᵒᵖ) :
     (dualFunctor σ).obj E = E.unop.dual := rfl

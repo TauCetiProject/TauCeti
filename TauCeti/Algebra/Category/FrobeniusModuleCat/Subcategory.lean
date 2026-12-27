@@ -283,6 +283,7 @@ open scoped TensorProduct in
 theorem rightAdjointMate_apply {M N : P.FullSubcategory} (f : M ⟶ N)
     (φ : Module.Dual S N.obj.carrier)
     (v : M.obj.carrier) :
+    -- The chosen right dual has the linear dual as its underlying module.
     (show Module.Dual S M.obj.carrier from (fᘁ).hom.hom.f.hom φ) v = φ (f.hom.hom.f.hom v) := by
   have h := congrArg (fun u ↦ u.hom.hom.f) (rightAdjointMate_comp_evaluation f)
   rw [comp_hom, comp_hom, frobeniusDual_evaluation_hom, frobeniusDual_evaluation_hom,

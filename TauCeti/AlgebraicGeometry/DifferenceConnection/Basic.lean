@@ -561,8 +561,20 @@ def ofGenericFiberIso : RationalDifferenceConnection σ :=
 
 @[simp] theorem ofGenericFiberIso_bundle : (ofGenericFiberIso B M e).bundle = B := rfl
 
+/-- The connection arrow on a bundle model transports the inverse linearization through
+the chosen identification of the generic fiber. -/
+theorem ofGenericFiberIso_connectionIso_hom_hom :
+    (ofGenericFiberIso B M e).connectionIso.hom.hom =
+      e.hom ≫ M.linearization.inv ≫
+        (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map e.inv ≫
+          (genericFiberPullbackIso σ.hom B).hom := by
+  simp only [ofGenericFiberIso, mk_connectionIso, ObjectProperty.isoMk_hom,
+    ObjectProperty.homMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+  -- The model has underlying bundle B, so the two pullbacks coincide definitionally.
+  rfl
+
 /-- Transport the linearization of the difference module to the prescribed bundle. -/
-theorem ofGenericFiberIso_genericLinearization_hom :
+@[simp] theorem ofGenericFiberIso_genericLinearization_hom :
     (ofGenericFiberIso B M e).genericLinearization.hom =
       (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map e.hom ≫ M.linearization.hom ≫
         e.inv := by
@@ -571,10 +583,10 @@ theorem ofGenericFiberIso_genericLinearization_hom :
     (finiteProjectiveModules X.functionField).ι.mapIso (ofGenericFiberIso B M e).connectionIso
   let p := genericFiberPullbackIso σ.hom B
   let d := (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).mapIso e
-  have hc : c.hom = e.hom ≫ M.linearization.inv ≫ d.inv ≫ p.hom := by
-    simp only [c, ofGenericFiberIso, mk_connectionIso]
-    -- Forgetting finite projectivity preserves the composite on underlying modules.
-    rfl
+  have hc : c.hom = e.hom ≫ M.linearization.inv ≫ d.inv ≫ p.hom :=
+    ofGenericFiberIso_connectionIso_hom_hom B M e
+  -- The linearization first uses the pullback comparison p and then the inverse
+  -- of the connection c after forgetting finite projectivity.
   change p.hom ≫ c.inv = d.hom ≫ M.linearization.hom ≫ e.inv
   rw [Iso.comp_inv_eq, hc]
   simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
@@ -624,10 +636,7 @@ theorem ofBasis_connectionIso_hom_hom (M : FrobeniusModuleCat σ.hom.functionFie
         (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
           (genericFiberFreeIsoOfBasis b).inv ≫
         (genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)).hom := by
-  simp only [ofBasis, ofGenericFiberIso, mk_connectionIso, ObjectProperty.isoMk_hom,
-    ObjectProperty.homMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
-  -- The source and target of the composite are computed from the trivial bundle in `ofBasis`.
-  rfl
+  exact ofGenericFiberIso_connectionIso_hom_hom _ M (genericFiberFreeIsoOfBasis b)
 
 /-- The generic linearization of `ofBasis σ M b` is `M.linearization`, transported along the
 identification of the generic fiber of `𝒪_X^I` with `M` given by `b`. -/
