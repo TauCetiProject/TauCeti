@@ -194,8 +194,8 @@ noncomputable def polyGradient : MvPolynomial σ R →ₗ[R] (σ → MvPolynomia
 
 /-- The flux `D ∇p` of a polynomial `p` of total degree at most `k + 1`, for a constant coefficient
 matrix `D`, has components of total degree at most `k`. -/
-theorem mulVec_polyGradient_mem_polyFieldsTotalDegreeLE [Fintype σ] (D : Matrix σ σ R) {k : ℕ}
-    {p : MvPolynomial σ R} (hp : p.totalDegree ≤ k + 1) :
+theorem _root_.Matrix.mulVec_polyGradient_mem_polyFieldsTotalDegreeLE [Fintype σ]
+    (D : Matrix σ σ R) {k : ℕ} {p : MvPolynomial σ R} (hp : p.totalDegree ≤ k + 1) :
     (D.map C).mulVec (polyGradient p) ∈ polyFieldsTotalDegreeLE σ R k := by
   refine mem_polyFieldsTotalDegreeLE.2 fun i ↦ ?_
   simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, polyGradient_apply]

@@ -10,8 +10,6 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Green
 public import TauCeti.NumericalAnalysis.FiniteElement.Residual.Estimator
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.Conformity

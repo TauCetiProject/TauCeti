@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Residual.Estimator
+import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Face
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.NumericalAnalysis.FiniteElement.Residual.Bubble
 import TauCeti.NumericalAnalysis.FiniteElement.Residual.Representation
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
@@ -24,7 +25,10 @@ any function in `H¹` that is a polynomial of degree at most `k` on each cell. T
 indicator of `u_h` is then bounded by the error on the facet patch `ω_K` of the cell, up to data
 oscillation:
 
-`η_K² ≤ C ∑_{K' ∈ ω_K} (‖∇(u - u_h)‖²_{L²(K')} + |K'|^(2/d) osc_{k-1}(f, K')²)`.
+`η_K² ≤ C ∑_{K' ∈ ω_K} (‖∇(u - u_h)‖²_{L²(K')} + |K'|^(2/d) osc_{k-1}(f, K'))`,
+
+where `osc_{k-1}(f, K')` is the squared `L²(K')`-distance of `f` to the polynomials of degree at
+most `k - 1` (`TauCeti.dataOsc`).
 
 So the indicator is large only where the error or the oscillation of the data is large.
 
@@ -61,33 +65,7 @@ open scoped Gradient RealInnerProductSpace Matrix
 
 namespace TauCeti.SimplicialMesh
 
-variable {d : ℕ}
-
-/-! ### Auxiliary estimates -/
-
-/-- If `s² ≤ s t` with `s ≥ 0`, then `s² ≤ t²`. -/
-private theorem sq_le_sq_of_sq_le_mul {s t : ℝ} (hs : 0 ≤ s) (h : s ^ 2 ≤ s * t) :
-    s ^ 2 ≤ t ^ 2 := by
-  rcases hs.eq_or_lt with rfl | hs
-  · simpa using sq_nonneg t
-  · exact pow_le_pow_left₀ hs.le (le_of_mul_le_mul_left (by rwa [← sq]) hs) 2
-
-/-- A continuous function attains the maximum of its absolute value on a closed simplex. -/
-private theorem exists_forall_abs_le {n : ℕ}
-    (K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) n) {g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hg : Continuous g) :
-    ∃ x ∈ K.closedInterior, ∀ y ∈ K.closedInterior, |g y| ≤ |g x| :=
-  K.isCompact_closedInterior.exists_isMaxOn ⟨_, K.point_mem_closedInterior 0⟩
-    hg.abs.continuousOn
-
-/-- An integral over a closed simplex against a function vanishing there is zero. -/
-private theorem setIntegral_mul_eq_zero {n : ℕ} {K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) n}
-    {μ : Measure (EuclideanSpace ℝ (Fin d))} (g : EuclideanSpace ℝ (Fin d) → ℝ)
-    {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : EqOn v 0 K.closedInterior) :
-    ∫ x in K.closedInterior, g x * v x ∂μ = 0 :=
-  setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hv hx]
-
-variable [NeZero d]
+variable {d : ℕ} [NeZero d]
 
 /-! ### Testing the residual -/
 
@@ -177,7 +155,7 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
   have hgw (j) := M.gradient_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ hw j
   rw [← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_] at hrep
   swap
-  · exact setIntegral_mul_eq_zero _ (hS j hj)
+  · exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hS j hj hx]
   refine (congrArg abs hrep.symm).trans_le ?_
   rw [M.energyFormH1_zero_zero_eq_sum_setIntegral H.coeff,
     ← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_]
@@ -191,26 +169,13 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
     gcongr
     exact hC _ (H.shape j) _ (M.cellPolynomial m j ⟨v, hv⟩).property B
       (fun y hy ↦ hvg j hy ▸ hB j y hy) x hxK
-  · set g := M.cellPolynomial m j ⟨v, hv⟩
-    have hg0 : ∀ y ∈ (M.cell j).closedInterior, |(g : EuclideanSpace ℝ (Fin d) → ℝ) y| ≤ 0 :=
-      fun y hy ↦ by simp [g, ← hvg j hy, hS j hj hy]
-    refine (integral_congr_ae (g := fun _ ↦ 0) ?_).trans (by simp)
-    filter_upwards [hgw j, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
-      with x hx hxK
-    have h0 : ∇ (g : EuclideanSpace ℝ (Fin d) → ℝ) x = 0 :=
-      norm_le_zero_iff.1 (by simpa using hC _ (H.shape j) g g.property 0 hg0 x hxK)
-    rw [hx, h0]
-    simp
+  · have h0 := hgw j
+    rw [(M.cellPolynomial_eq_iff m ⟨v, hv⟩ j 0).2 (hS j hj)] at h0
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [h0] with x hx
+    simp [hx]
 
 /-! ### The interior residual -/
-
-/-- A function vanishing on the boundary facets vanishes on the frontier of the mesh domain. -/
-private theorem eqOn_zero_frontier {v : EuclideanSpace ℝ (Fin d) → ℝ}
-    (h : ∀ i b, M.IsBoundaryFacet i b → EqOn v 0 ((M.cell i).faceOpposite b).closedInterior) :
-    EqOn v 0 (frontier M.domain) := fun x hx ↦ by
-  simp only [frontier_domain_eq_iUnion, mem_iUnion] at hx
-  obtain ⟨i, b, hb, hx⟩ := hx
-  exact h i b hb hx
 
 /-- A function vanishing on every face that does not contain the cell `i` vanishes on all other
 cells and on all facets. -/
@@ -228,22 +193,12 @@ private theorem eqOn_zero_of_cell_bubble {i : Fin M.numCells} {v : EuclideanSpac
     obtain ⟨c, hc, hcb⟩ := h ⟨b, rfl⟩
     exact hc ((M.cell i).independent.injective hcb)
 
-omit [NeZero d] in
-/-- The divergence of the flux of a polynomial of degree at most `k` has degree at most `k - 1`. -/
-private theorem polynomialEvalₗ_polyDivergence_mem (B : Matrix (Fin d) (Fin d) ℝ)
-    {p : MvPolynomial (Fin d) ℝ} (hp : p.totalDegree ≤ k) :
-    polynomialEvalₗ (Fin d) (polyDivergence (B.map C *ᵥ polyGradient p)) ∈
-      polynomialsDegLE (Fin d) (k - 1) := by
-  rw [polynomialEvalₗ_mem_polynomialsDegLE_iff, ← mem_restrictTotalDegree]
-  exact map_polyDivergence_polyFieldsTotalDegreeLE _
-    ⟨_, mulVec_polyGradient_mem_polyFieldsTotalDegreeLE B (by omega), rfl⟩
-
 /-- Testing the residual of a cell with the bubble function of the cell. -/
 private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : ℝ) {Lam : ℝ}
     (hLam : 0 ≤ Lam) :
     ∃ C κ : ℝ, ∀ {M : SimplicialMesh d} {D q a f}
       {u uh : W1p volume M.domainOpens 2}, Setting σ Lam k M D q a f u uh →
-      ∀ i, ∀ p ∈ polynomialsDegLE (Fin d) (k - 1), ∃ b : ℝ, 0 ≤ b ∧
+      ∀ i, ∀ p ∈ polynomialsDegLE (Fin d) (k - 1), ∃ b : ℝ,
         (∀ x ∈ (M.cell i).closedInterior,
           |p x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x| ≤ b) ∧
         b ^ 2 * volume.real (M.cell i).closedInterior ≤
@@ -256,9 +211,12 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
   set K := M.cell i
   set r := p + polynomialEvalₗ (Fin d) (fluxDivergence D q i)
   have hr : r ∈ polynomialsDegLE (Fin d) (k - 1) :=
-    add_mem hp (polynomialEvalₗ_polyDivergence_mem _ (H.degree i))
-  obtain ⟨x₀, hx₀, hmax⟩ := exists_forall_abs_le K
-    (contDiff_of_mem_polynomialsDegLE (n := 0) hr).continuous
+    add_mem hp (polynomialEvalₗ_polyDivergence_mem_polynomialsDegLE (polyFieldsTotalDegreeLE_mono
+      (k.sub_le 1) ((D i).mulVec_polyGradient_mem_polyFieldsTotalDegreeLE
+        ((H.degree i).trans (by omega)))))
+  obtain ⟨x₀, hx₀, hmax⟩ := K.isCompact_closedInterior.exists_isMaxOn
+    ⟨_, K.point_mem_closedInterior 0⟩
+    (contDiff_of_mem_polynomialsDegLE (n := 0) hr).continuous.abs.continuousOn
   have hcard : (Finset.univ : Finset (Fin (d + 1))).card = d + 1 := by simp
   have hface : (K.face hcard).closedInterior = K.closedInterior := by
     rw [← Affine.Simplex.convexHull_eq_closedInterior, Affine.Simplex.range_face_points,
@@ -269,11 +227,11 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
   replace hvB := hvB _ hmax
   rw [Finset.coe_univ, image_univ] at hv0
   obtain ⟨hcell, hfacet⟩ := eqOn_zero_of_cell_bubble hv0
-  have hfr : EqOn v 0 (frontier M.domain) := eqOn_zero_frontier fun j b _ ↦ hfacet j b
+  have hfr : EqOn v 0 (frontier M.domain) := M.eqOn_frontier_domain_iff.2 fun j b _ ↦ hfacet j b
   have htest := H.abs_residual_le hC₂ hLam hv hfr {i} hcell hvB
   have hzero (j b) : ∫ x in ((M.cell j).faceOpposite b).closedInterior,
       polynomialEvalₗ (Fin d) (M.normalFluxJump D q j b) x * v x ∂μHE[d - 1] = 0 :=
-    setIntegral_mul_eq_zero _ (hfacet j b)
+    setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hfacet j b hx]
   simp only [hzero, Finset.sum_const_zero, mul_zero, sub_zero, Finset.sum_singleton] at htest
   -- The oscillation part of the residual is bounded by Cauchy–Schwarz.
   have hpc : Continuous p := (contDiff_of_mem_polynomialsDegLE (n := 0) hp).continuous
@@ -290,7 +248,7 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     simp only [cellResidual, r, Pi.add_apply]
     ring
-  refine ⟨|r x₀|, abs_nonneg _, hmax, ?_⟩
+  refine ⟨|r x₀|, hmax, ?_⟩
   rw [sq_abs]
   refine (hvr x₀ hx₀).trans ?_
   rw [hsplit]
@@ -299,14 +257,15 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
   ring
 
 /-- The arithmetic of the bound of the interior residual. -/
-private theorem interior_arith {C κ h b V N O ρ : ℝ} (hh : 0 < h) (hb : 0 ≤ b) (hV : 0 ≤ V)
+private theorem interior_arith {C κ h b V N O ρ : ℝ} (hh : 0 < h) (hV : 0 ≤ V)
     (hN : 0 ≤ N) (hO : 0 ≤ O)
     (hkey : b ^ 2 * V ≤ (b * √V) * (C ^ 2 * (κ * h⁻¹ * √N + √O)))
     (hρ : ρ ≤ 2 * (b ^ 2 * V) + 2 * O) :
     h ^ 2 * ρ ≤ (4 * C ^ 4 * κ ^ 2 + 4 * C ^ 4 + 2) * (N + h ^ 2 * O) := by
-  have hs := sq_le_sq_of_sq_le_mul (s := b * √V) (by positivity) (by
-    rwa [mul_pow, Real.sq_sqrt hV])
-  rw [mul_pow b, Real.sq_sqrt hV] at hs
+  have hs : b ^ 2 * V ≤ (C ^ 2 * (κ * h⁻¹ * √N + √O)) ^ 2 := by
+    have := two_mul_le_add_sq (b * √V) (C ^ 2 * (κ * h⁻¹ * √N + √O))
+    rw [mul_pow b, Real.sq_sqrt hV] at this
+    linarith
   have ht : h ^ 2 * (C ^ 2 * (κ * h⁻¹ * √N + √O)) ^ 2 ≤
       2 * C ^ 4 * (κ ^ 2 * N + h ^ 2 * O) := by
     have h1 : h ^ 2 * (C ^ 2 * (κ * h⁻¹ * √N + √O)) ^ 2 =
@@ -333,8 +292,8 @@ private theorem exists_setting_cellResidual_le (d : ℕ) [NeZero d] (k : ℕ) (�
   obtain ⟨C, κ, hC⟩ := exists_setting_test_cell d k σ hLam
   refine ⟨4 * C ^ 4 * κ ^ 2 + 4 * C ^ 4 + 2, by positivity,
     fun {M D q a f u uh} H i p hp ↦ ?_⟩
-  obtain ⟨b, hb, hmax, hkey⟩ := hC H i p hp
-  refine interior_arith (M.cell i).cellDiam_pos hb measureReal_nonneg
+  obtain ⟨b, hmax, hkey⟩ := hC H i p hp
+  refine interior_arith (M.cell i).cellDiam_pos measureReal_nonneg
     (integral_nonneg fun _ ↦ sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _) hkey ?_
   set K := M.cell i
   have hpc : Continuous p := (contDiff_of_mem_polynomialsDegLE (n := 0) hp).continuous
@@ -398,7 +357,8 @@ private theorem sum_setIntegral_normalFluxJump_eq (D : Fin M.numCells → Matrix
   rw [← Fintype.sum_prod_type' (f := fun l e ↦ ∫ x in ((M.cell l).faceOpposite e).closedInterior,
     polynomialEvalₗ (Fin d) (M.normalFluxJump D q l e) x * v x ∂μHE[d - 1]),
     Fintype.sum_eq_add (i, b) (j, c) (fun he ↦ M.ne_of_neighborFacet_eq_some h
-      (congrArg Prod.fst he).symm) fun p hp ↦ setIntegral_mul_eq_zero _ (hv p.1 p.2 hp.1 hp.2)]
+      (congrArg Prod.fst he).symm) fun p hp ↦
+        setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hv p.1 p.2 hp.1 hp.2 hx]]
   simp only [setIntegral_normalFluxJump_eq D q h]
   ring
 
@@ -419,7 +379,7 @@ private theorem eqOn_zero_of_facet_bubble {i j : Fin M.numCells} {b c : Fin (d +
     rcases M.eq_or_neighborFacet_eq_of_subset hsub with h₃ | h₃
     · exact h₁ h₃
     · exact h₂ (Option.some_injective _ (h₃.symm.trans h))
-  refine ⟨fun l hl ↦ ?_, hfacet, eqOn_zero_frontier fun l e he ↦ ?_⟩
+  refine ⟨fun l hl ↦ ?_, hfacet, M.eqOn_frontier_domain_iff.2 fun l e he ↦ ?_⟩
   · rw [← Affine.Simplex.convexHull_eq_closedInterior]
     refine hv0 l _ subset_rfl fun hsub ↦ hl ?_
     by_cases hli : l = i
@@ -445,14 +405,16 @@ private theorem exists_setting_test_facet (d : ℕ) [NeZero d] (k : ℕ) (σ : �
             (√(∫ x in (M.cell l).closedInterior, cellResidual D q f l x ^ 2) +
               κ * (M.cell l).cellDiam⁻¹ *
                 √(∫ x in (M.cell l).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2))) := by
-  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_mem_lagrangeSpace_bubble d k (d - 1)
-  obtain ⟨C₂, hC₂0, hC₂⟩ := exists_norm_gradient_le d (d - 1 + 1 + k) σ
+  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_mem_lagrangeSpace_bubble d (k - 1) (d - 1)
+  obtain ⟨C₂, hC₂0, hC₂⟩ := exists_norm_gradient_le d (d - 1 + 1 + (k - 1)) σ
   refine ⟨C₁, Lam * C₂, mul_nonneg hLam hC₂0, fun {M D q a f u uh} H {i b j c} h ↦ ?_⟩
   set J := polynomialEvalₗ (Fin d) (M.normalFluxJump D q i b)
-  have hJ : J ∈ polynomialsDegLE (Fin d) k := (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2
-    (M.totalDegree_normalFluxJump_le D q H.degree i b)
-  obtain ⟨x₀, hx₀, hmax⟩ := exists_forall_abs_le ((M.cell i).faceOpposite b)
-    (contDiff_of_mem_polynomialsDegLE (n := 0) hJ).continuous
+  have hJ : J ∈ polynomialsDegLE (Fin d) (k - 1) :=
+    (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2 (M.totalDegree_normalFluxJump_le D q
+      (fun l ↦ (H.degree l).trans (by omega)) i b)
+  obtain ⟨x₀, hx₀, hmax⟩ := ((M.cell i).faceOpposite b).isCompact_closedInterior.exists_isMaxOn
+    ⟨_, ((M.cell i).faceOpposite b).point_mem_closedInterior 0⟩
+    (contDiff_of_mem_polynomialsDegLE (n := 0) hJ).continuous.abs.continuousOn
   obtain ⟨v, hv, hvJ, hv0, hvB⟩ := hC₁ M i {b}ᶜ
     (by simp [Finset.card_compl, Nat.sub_add_cancel (NeZero.one_le (n := d))]) J hJ
   replace hvJ := hvJ x₀ hx₀
@@ -556,8 +518,10 @@ private theorem exists_setting_normalFluxJump_le_pair (d : ℕ) [NeZero d] (k : 
               gcongr; exact (H.adjacent h l hl).2
         _ = _ := by simp only [T]; ring
     · rw [Finset.sum_pair hij]; ring
-  have hs' := sq_le_sq_of_sq_le_mul (by positivity) hs
-  rw [mul_pow B, Real.sq_sqrt measureReal_nonneg] at hs'
+  have hs' : B ^ 2 * μ ≤ (C ^ 2 * (T i + T j)) ^ 2 := by
+    have := two_mul_le_add_sq (B * √μ) (C ^ 2 * (T i + T j))
+    rw [mul_pow B, Real.sq_sqrt measureReal_nonneg] at this hs
+    linarith
   have hT (l) (hl : l ∈ ({i, j} : Finset _)) : (M.cell i).cellDiam * T l ^ 2 ≤ _ :=
     facet_term_arith (M.cell l).cellDiam_pos (H.adjacent h l hl).1 (abs_nonneg σ)
       (integral_nonneg fun _ ↦ sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _)
@@ -591,7 +555,7 @@ private theorem exists_setting_cellResidual_le_dataOsc (d : ℕ) [NeZero d] (k :
       ∫ x in (M.cell i).closedInterior, (f x - (p : EuclideanSpace ℝ (Fin d) → ℝ) x) ^ 2)
     (by fun_prop) (fun s t hst ↦ by dsimp only; gcongr)
     ⟨0, forall_mem_range.2 fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _⟩
-  rw [dataOsc_def]
+  rw [Affine.Simplex.dataOsc_def]
   exact (le_ciInf fun p : polynomialsDegLE (Fin d) (k - 1) ↦ hC H i p p.property).trans_eq hmap.symm
 
 /-- **The flux jumps.** On a facet the jump of the normal flux is bounded by the energy norm of the
@@ -609,7 +573,7 @@ private theorem exists_setting_normalFluxJump_le (d : ℕ) [NeZero d] (k : ℕ) 
   obtain ⟨C₂, hC₂0, hC₂⟩ := exists_setting_normalFluxJump_le_pair d k σ hLam
   refine ⟨C₂ * (C₁ + 1), by positivity, fun {M D q a f u uh} H i b ↦ ?_⟩
   have hO (l) : 0 ≤ (M.cell l).cellDiam ^ 2 * dataOsc (k - 1) (M.cell l) f :=
-    mul_nonneg (sq_nonneg _) (dataOsc_nonneg _ _)
+    mul_nonneg (sq_nonneg _) ((M.cell l).dataOsc_nonneg _)
   have hterm (l) : 0 ≤ (∫ x in (M.cell l).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2) +
       (M.cell l).cellDiam ^ 2 * dataOsc (k - 1) (M.cell l) f :=
     add_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (hO l)
@@ -667,9 +631,9 @@ theorem exists_residualIndicatorSq_le (d : ℕ) [NeZero d] (hd : 2 ≤ d) (k : �
   set N := fun l ↦ ∫ x in (M.cell l).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2
   set O := fun l ↦ dataOsc (k - 1) (M.cell l) f
   have hN (l) : 0 ≤ N l := integral_nonneg fun _ ↦ sq_nonneg _
-  have hO (l) : 0 ≤ O l := dataOsc_nonneg _ _
+  have hO (l) : 0 ≤ O l := (M.cell l).dataOsc_nonneg _
   set E := ∑ l ∈ M.facetPatch i, (N l + (M.cell l).cellDiam ^ 2 * O l)
-  have hs := (hC₀ _ (hσ i)).1
+  have hs := (hC₀ (M.cell i)).1
   have hint : (M.cell i).cellSize ^ 2 * ∫ x in (M.cell i).closedInterior,
       cellResidual D q f i x ^ 2 ≤ C₀ ^ 2 * (C₁ * E) := by
     refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (M.cell i).cellSize_nonneg hs 2)
@@ -688,7 +652,7 @@ theorem exists_residualIndicatorSq_le (d : ℕ) [NeZero d] (hd : 2 ≤ d) (k : �
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun l _ ↦ ?_
     have h1 := mul_le_mul_of_nonneg_right
-      (pow_le_pow_left₀ (M.cell l).cellDiam_nonneg (hC₀ _ (hσ l)).2 2) (hO l)
+      (pow_le_pow_left₀ (M.cell l).cellDiam_nonneg ((hC₀ (M.cell l)).2 (hσ l)) 2) (hO l)
     linarith [mul_nonneg (sq_nonneg C₀) (hN l), mul_nonneg (sq_nonneg (M.cell l).cellSize) (hO l)]
   rw [residualIndicatorSq_def, Finset.mul_sum]
   refine (add_le_add hint (Finset.sum_le_sum fun b _ ↦ hjump b)).trans ?_

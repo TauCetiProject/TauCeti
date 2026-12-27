@@ -16,7 +16,7 @@ import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Basic
 
 /-!
-# Bubble functions on simplicial meshes
+# Bubble functions of the faces of a simplicial mesh
 
 On a simplex `K` the *bubble function* `b_K` is the product of the barycentric coordinates
 (`Affine.Simplex.bubble`, if `K` spans its space). It is positive in the interior and vanishes on
@@ -109,13 +109,13 @@ private theorem exists_sq_le_mul_setIntegral_fullSimplex (n k : ℕ) :
     _ = C ^ 2 * lpNorm f 2 (volume.restrict S) ^ 2 := mul_pow _ _ _
     _ ≤ _ := by rw [mul_assoc]; gcongr
 
-/-- **The bubble estimate on a simplex.** Let `b` be the product of the barycentric coordinates
-of an `n`-simplex `K` of `ℝ^ι`. For `f` of degree at most `k`, `f(x)² Hⁿ(K) ≤ C ∫_K b f²` at every
-point `x` of `K`, with `C` depending only on `n`, `k` and the ambient space `ℝ^ι`, and not on the
-shape of `K`. -/
+/-- **The bubble estimate on a simplex.** Let `b` be, on an `n`-simplex `K` of `ℝ^ι`, the product of
+the barycentric coordinates; its values outside `K` are arbitrary. For `f` of degree at most `k`,
+`f(x)² Hⁿ(K) ≤ C ∫_K b f²` at every point `x` of `K`, with `C` depending only on `n`, `k` and the
+ambient space `ℝ^ι`, and not on the shape of `K`. -/
 theorem exists_sq_mul_measureReal_le_mul_setIntegral_bubble (n k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (b : EuclideanSpace ℝ ι → ℝ),
-      (∀ w : Fin (n + 1) → ℝ, ∑ i, w i = 1 →
+      (∀ w : Fin (n + 1) → ℝ, (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
         b (univ.affineCombination ℝ K.points w) = ∏ i, w i) →
       ∀ f ∈ polynomialsDegLE ι k, ∀ x ∈ K.closedInterior,
         f x ^ 2 * μHE[n].real K.closedInterior ≤
@@ -128,15 +128,20 @@ theorem exists_sq_mul_measureReal_le_mul_setIntegral_bubble (n k : ℕ) :
   rw [← K.cellMap_image_fullSimplex] at hx
   obtain ⟨y, hy, rfl⟩ := hx
   rw [hvol, K.setIntegral_euclideanHausdorffMeasure_closedInterior, smul_eq_mul]
-  have hbub (z : EuclideanSpace ℝ (Fin n)) : b (K.cellMap z) = (refSimplex n).bubble
-      ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin) z := by
+  have hbub {z : EuclideanSpace ℝ (Fin n)} (hz : z ∈ fullSimplex n) :
+      b (K.cellMap z) = (refSimplex n).bubble
+        ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin) z := by
     have hw : ∑ i, (Fin.cons (1 - ∑ i, z i) (fun i ↦ z i) : Fin (n + 1) → ℝ) i = 1 := by
       simp [Fin.sum_univ_succ]
+    have hw0 (i) : 0 ≤ (Fin.cons (1 - ∑ i, z i) (fun i ↦ z i) : Fin (n + 1) → ℝ) i := by
+      rw [mem_fullSimplex_iff] at hz
+      exact Fin.cases (by simpa using hz.2) (fun i ↦ by simpa using hz.1 i) i
     have hR := (refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin
-    rw [K.cellMap_eq_affineCombination, hb _ hw, ← (refSimplex n).bubble_cellMap hR, bubble_apply,
-      cellMap_eq_affineCombination]
+    rw [K.cellMap_eq_affineCombination, hb _ hw0 hw, ← (refSimplex n).bubble_cellMap hR,
+      bubble_apply, cellMap_eq_affineCombination]
     exact prod_congr rfl fun i _ ↦ ((refSimplex n).coord_affineBasis_affineCombination _ hw i).symm
-  simp only [hbub]
+  rw [setIntegral_congr_fun (isClosed_fullSimplex n).measurableSet fun z hz ↦
+    congrArg (· * f (K.cellMap z) ^ 2) (hbub hz)]
   have h := hC _ (comp_affineMap_mem_polynomialsDegLE hf K.cellMap) y hy
   have hJ := LinearMap.normDet_nonneg K.cellMap.linear
   calc _ = f (K.cellMap y) ^ 2 * (K.cellMap.linear.normDet * volume.real (fullSimplex n)) := rfl
@@ -158,25 +163,19 @@ private theorem prod_coord_eq_zero_of_mem_convexHull (i j : Fin M.numCells)
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ convexHull ℝ ((M.cell i).points '' fs))
     (hxt : x ∈ convexHull ℝ t) :
     ∏ c ∈ fs, ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord c x = 0 := by
-  classical
   obtain ⟨_, ⟨c, hc, rfl⟩, hct⟩ := Set.not_subset.1 hfs
   set b := (M.cell i).affineBasis (M.affineSpan_cell_eq_top i)
-  let s₁ := (M.cellVertices i).filter (· ∈ (M.cell i).points '' fs)
-  let s₂ := (M.cellVertices j).filter (· ∈ t)
-  have hs₁ : (s₁ : Set (EuclideanSpace ℝ (Fin d))) = (M.cell i).points '' fs := by
-    ext y
-    simpa [s₁] using fun a _ h ↦ ⟨a, h⟩
-  have hs₂ : (s₂ : Set (EuclideanSpace ℝ (Fin d))) = t := by
-    ext y
-    simpa [s₂] using fun h ↦ ht h
-  have hf₁ : s₁ ∈ M.toSimplicialComplex.faces := (M.mem_toSimplicialComplex_faces _).2
-    ⟨by rw [← Finset.coe_nonempty, hs₁]; exact ⟨_, c, hc, rfl⟩, i, filter_subset _ _⟩
-  have hf₂ : s₂ ∈ M.toSimplicialComplex.faces := (M.mem_toSimplicialComplex_faces _).2
-    ⟨by rw [← Finset.coe_nonempty, hs₂]; exact convexHull_nonempty_iff.1 ⟨x, hxt⟩, j,
-      filter_subset _ _⟩
+  have h₁ := fs.finite_toSet.image (M.cell i).points
+  have h₂ := (Set.finite_range _).subset ht
+  have hf₁ : h₁.toFinset ∈ M.toSimplicialComplex.faces := (M.mem_toSimplicialComplex_faces _).2
+    ⟨h₁.toFinset_nonempty.2 ⟨_, c, hc, rfl⟩, i,
+      h₁.toFinset_subset.2 (by simp)⟩
+  have hf₂ : h₂.toFinset ∈ M.toSimplicialComplex.faces := (M.mem_toSimplicialComplex_faces _).2
+    ⟨h₂.toFinset_nonempty.2 (convexHull_nonempty_iff.1 ⟨x, hxt⟩), j,
+      h₂.toFinset_subset.2 (by simpa using ht)⟩
   have hmem := M.toSimplicialComplex.inter_subset_convexHull hf₁ hf₂
-    ⟨by rwa [hs₁], by rwa [hs₂]⟩
-  rw [hs₁, hs₂] at hmem
+    ⟨by rwa [h₁.coe_toFinset], by rwa [h₂.coe_toFinset]⟩
+  rw [h₁.coe_toFinset, h₂.coe_toFinset] at hmem
   -- The coordinate of a vertex of the face outside `t` vanishes on the common vertices.
   have hsub : (M.cell i).points '' fs ∩ t ⊆ b.coord c ⁻¹' {0} := by
     rintro _ ⟨⟨m, -, rfl⟩, hm⟩
@@ -188,8 +187,9 @@ private theorem prod_coord_eq_zero_of_mem_convexHull (i j : Fin M.numCells)
 
 /-- For a face of the cell `i` with vertex set `fs` and a polynomial `f`, some Lagrange function
 equals `f` times the product of the barycentric coordinates of the vertices of the face on that
-face, vanishes on every face of the mesh not containing it, and is bounded by the maximum of `f` on
-the face. It interpolates this product on the face and zero at all other nodes. -/
+face, vanishes on every face of the mesh not containing it, and is bounded in absolute value by a
+constant depending only on `d` and `m` times the maximum of `|f|` on the face. It interpolates this
+product on the face and zero at all other nodes. -/
 private theorem exists_mem_lagrangeSpace_eqOn_bubble {k m : ℕ} (i : Fin M.numCells)
     {fs : Finset (Fin (d + 1))} (hfs : fs.Nonempty) (hm : #fs + k ≤ m)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ polynomialsDegLE (Fin d) k) :
@@ -309,7 +309,7 @@ theorem exists_mem_lagrangeSpace_bubble (d k r : ℕ) :
       ring
   refine ⟨v, hv, fun x hx ↦ ?_, hv0, fun B hB j x hx ↦ (hvB B hB j x hx).trans ?_⟩
   · rw [hint]
-    refine (hC (K.face h) (fun y ↦ ∏ c ∈ fs, b.coord c y) hb f hf x hx).trans ?_
+    refine (hC (K.face h) (fun y ↦ ∏ c ∈ fs, b.coord c y) (fun w _ ↦ hb w) f hf x hx).trans ?_
     refine mul_le_mul_of_nonneg_right (le_max_left _ _) (setIntegral_nonneg
       (K.face h).isClosed_closedInterior.measurableSet fun y hy ↦ ?_)
     exact mul_nonneg (prod_nonneg fun c _ ↦ (K.mem_closedInterior_iff_coord_nonneg _).1

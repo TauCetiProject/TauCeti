@@ -557,12 +557,12 @@ theorem cellSize_pow : K.cellSize ^ n = volume.real K.closedInterior := by
   · exact Real.rpow_inv_natCast_pow measureReal_nonneg hn.ne'
 
 /-- **Size and diameter of a cell are comparable.** For every real `σ` there is `C ≥ 0` such that
-`|K| ^ (1 / n) ≤ C h_K` and `h_K ≤ C |K| ^ (1 / n)` for every `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, with
-`h_K ≤ σ ρ_K`. -/
+every `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, satisfies `|K| ^ (1 / n) ≤ C h_K`, and also
+`h_K ≤ C |K| ^ (1 / n)` if `h_K ≤ σ ρ_K`. -/
 theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
-      K.cellDiam ≤ σ * K.cellInball →
-        K.cellSize ≤ C * K.cellDiam ∧ K.cellDiam ≤ C * K.cellSize := by
+      K.cellSize ≤ C * K.cellDiam ∧
+        (K.cellDiam ≤ σ * K.cellInball → K.cellDiam ≤ C * K.cellSize) := by
   have hn : n ≠ 0 := NeZero.ne n
   set V := volume.real (fullSimplex n)
   have hV : 0 < V := ENNReal.toReal_pos
@@ -574,28 +574,34 @@ theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
   have htn : t ^ n = V := Real.rpow_inv_natCast_pow hV.le hn
   set c := 4 * diam (fullSimplex n) * |σ|
   have _ : 0 ≤ c := by positivity [diam_nonneg (s := fullSimplex n)]
-  refine ⟨max (n * t) (c / t), by positivity, fun K hK ↦ ⟨?_, ?_⟩⟩
+  refine ⟨max (n * t) (c / t), by positivity, fun K ↦ ⟨?_, fun hK ↦ ?_⟩⟩
   · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) K.cellDiam_nonneg)
     refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellDiam_nonneg]) ?_
     rw [cellSize_pow, measureReal_closedInterior_eq, mul_right_comm, mul_pow, htn]
     exact mul_le_mul_of_nonneg_right K.abs_det_cellJacobian_le hV.le
   · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) K.cellSize_nonneg)
     refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellSize_nonneg]) ?_
-    rw [mul_pow, cellSize_pow, measureReal_closedInterior_eq, div_pow, htn, div_mul_eq_mul_div,
-      mul_comm |_| V, mul_left_comm, mul_div_cancel_left₀ _ hV.ne']
     have h := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
-    rwa [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
+    rw [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
+    have hvol : volume.real K.closedInterior = |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ]
+        EuclideanSpace ℝ (Fin n)).det| * V := K.measureReal_closedInterior_eq
+    -- The volume `V` of the reference simplex cancels.
+    calc K.cellDiam ^ n ≤ c ^ n * |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ]
+          EuclideanSpace ℝ (Fin n)).det| := h
+      _ = (c / t * K.cellSize) ^ n := by
+        rw [mul_pow (c / t), div_pow c, htn, cellSize_pow, hvol]
+        field_simp
 
 /-- **Change of variables from the reference simplex**, for surface integrals: the integral over a
-closed `n`-simplex in a Euclidean space of any dimension is the Jacobian of the map from the
+closed `n`-simplex in a finite-dimensional inner product space is the Jacobian of the map from the
 reference simplex times the integral of the composition. -/
-theorem setIntegral_euclideanHausdorffMeasure_closedInterior {ι G : Type*} [Fintype ι]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
-    (g : EuclideanSpace ℝ ι → G) :
+theorem setIntegral_euclideanHausdorffMeasure_closedInterior {V G : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
+    [BorelSpace V] [NormedAddCommGroup G] [NormedSpace ℝ G] (K : Simplex ℝ V n) (g : V → G) :
     ∫ x in K.closedInterior, g x ∂μHE[n] =
       K.cellMap.linear.normDet • ∫ x in fullSimplex n, g (K.cellMap x) := by
   obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
-  let F : EuclideanSpace ℝ (Fin n) →ᴬ[ℝ] EuclideanSpace ℝ ι :=
+  let F : EuclideanSpace ℝ (Fin n) →ᴬ[ℝ] V :=
     ⟨K.cellMap, K.cellMap.continuous_of_finiteDimensional⟩
   have hderiv (x : EuclideanSpace ℝ (Fin n)) :
       (fderiv ℝ K.cellMap x).toLinearMap.normDet = K.cellMap.linear.normDet :=

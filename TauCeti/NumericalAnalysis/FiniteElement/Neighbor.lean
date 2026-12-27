@@ -46,6 +46,9 @@ meet exactly in their common facet
 in the sense of counting common vertices iff they are neighbours
 (`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`).
 
+The facet patch `TauCeti.SimplicialMesh.facetPatch` of a cell consists of the cell and its
+neighbours. It is the region on which local a posteriori error bounds are stated.
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -122,21 +125,12 @@ theorem neighborFacet_eq_some_iff {i j : Fin M.numCells} {a b : Fin (d + 1)} :
 theorem eq_or_neighborFacet_eq_of_subset {i j : Fin M.numCells} {b c : Fin (d + 1)}
     (h : range ((M.cell i).faceOpposite b).points ⊆ range ((M.cell j).faceOpposite c).points) :
     (j, c) = (i, b) ∨ M.neighborFacet i b = some (j, c) := by
-  have hsame {l : Fin M.numCells} {b c : Fin (d + 1)}
-      (h : range ((M.cell l).faceOpposite b).points ⊆
-        range ((M.cell l).faceOpposite c).points) : c = b := by
-    simp only [range_faceOpposite_points] at h
-    by_contra hcb
-    obtain ⟨e, he, hec⟩ := h ⟨c, hcb, rfl⟩
-    exact he ((M.cell l).independent.injective hec)
   by_cases hj : j = i
   · subst hj
-    exact Or.inl (by rw [hsame h])
-  · obtain ⟨e, he⟩ := exists_range_faceOpposite_points_eq_of_subset (h.trans (by
-      rw [range_faceOpposite_points]
-      exact image_subset_range _ _))
-    obtain rfl := hsame (he.trans_subset h)
-    exact Or.inr (M.neighborFacet_eq_some_iff.2 ⟨hj, he⟩)
+    exact Or.inl (congrArg (Prod.mk j) ((M.cell j).range_faceOpposite_points_injective
+      (((M.cell j).faceOpposite b).independent.injective.range_eq_range_iff_subset.2 h)).symm)
+  · exact Or.inr (M.neighborFacet_eq_some_iff.2 ⟨hj,
+      (((M.cell i).faceOpposite b).independent.injective.range_eq_range_iff_subset.2 h).symm⟩)
 
 /-- An oriented facet has no partner iff it is a boundary facet. -/
 @[simp]
@@ -337,6 +331,20 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
     M.neighbor i a = some j ↔
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
+
+open Classical in
+/-- The facet patch of a cell: the cell itself and its neighbours across facets. -/
+noncomputable def facetPatch (i : Fin M.numCells) : Finset (Fin M.numCells) :=
+  insert i (Finset.univ.filter fun j ↦ ∃ a, M.neighbor i a = some j)
+
+@[simp]
+theorem mem_facetPatch {i j : Fin M.numCells} :
+    j ∈ M.facetPatch i ↔ j = i ∨ ∃ a, M.neighbor i a = some j := by
+  simp [facetPatch]
+
+/-- A cell belongs to its facet patch. -/
+theorem self_mem_facetPatch (i : Fin M.numCells) : i ∈ M.facetPatch i :=
+  M.mem_facetPatch.2 (Or.inl rfl)
 
 /-- Two cells share a facet iff one of them lies across some facet of the other. -/
 theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :

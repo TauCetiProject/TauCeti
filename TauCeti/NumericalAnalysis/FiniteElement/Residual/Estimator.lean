@@ -35,7 +35,6 @@ polynomials.
 ## Main definitions
 
 * `TauCeti.dataOsc`: the squared distance in `L²(K)` to the polynomials of degree at most `l`;
-* `TauCeti.SimplicialMesh.facetPatch`: a cell together with its neighbours across facets;
 * `TauCeti.SimplicialMesh.normalFluxJump`: the jump of the normal flux over a facet, a polynomial;
 * `TauCeti.SimplicialMesh.residualIndicatorSq`: the squared indicator `η_K²`.
 
@@ -66,27 +65,37 @@ section DataOsc
 variable {d l : ℕ} (K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
   (f : EuclideanSpace ℝ (Fin d) → ℝ)
 
-theorem dataOsc_def : dataOsc l K f = ⨅ p : polynomialsDegLE (Fin d) l,
+theorem _root_.Affine.Simplex.dataOsc_def : dataOsc l K f = ⨅ p : polynomialsDegLE (Fin d) l,
     ∫ x in K.closedInterior, (f x - (p : EuclideanSpace ℝ (Fin d) → ℝ) x) ^ 2 :=
   (rfl)
 
 /-- The data oscillation is nonnegative. -/
-theorem dataOsc_nonneg : 0 ≤ dataOsc l K f :=
+theorem _root_.Affine.Simplex.dataOsc_nonneg : 0 ≤ dataOsc l K f :=
   Real.iInf_nonneg fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
 
 variable {f} in
 /-- The data oscillation is at most the squared distance to any admissible polynomial. -/
-theorem dataOsc_le {p : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ polynomialsDegLE (Fin d) l) :
+theorem _root_.Affine.Simplex.dataOsc_le {p : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hp : p ∈ polynomialsDegLE (Fin d) l) :
     dataOsc l K f ≤ ∫ x in K.closedInterior, (f x - p x) ^ 2 :=
   ciInf_le (f := fun p : polynomialsDegLE (Fin d) l ↦
       ∫ x in K.closedInterior, (f x - (p : EuclideanSpace ℝ (Fin d) → ℝ) x) ^ 2)
     ⟨0, by rintro _ ⟨_, rfl⟩; exact integral_nonneg fun _ ↦ sq_nonneg _⟩ ⟨p, hp⟩
 
 variable {f} in
+/-- The data oscillation is the greatest lower bound of the squared distances to the admissible
+polynomials. -/
+theorem _root_.Affine.Simplex.le_dataOsc_iff {c : ℝ} :
+    c ≤ dataOsc l K f ↔
+      ∀ p ∈ polynomialsDegLE (Fin d) l, c ≤ ∫ x in K.closedInterior, (f x - p x) ^ 2 :=
+  ⟨fun h _ hp ↦ h.trans (K.dataOsc_le hp), fun h ↦ le_ciInf fun p ↦ h p p.property⟩
+
+variable {f} in
 /-- The oscillation of a polynomial of the comparison degree vanishes. -/
-theorem dataOsc_eq_zero_of_mem_polynomialsDegLE (hf : f ∈ polynomialsDegLE (Fin d) l) :
-    dataOsc l K f = 0 :=
-  le_antisymm ((dataOsc_le K hf).trans_eq (by simp)) (dataOsc_nonneg K f)
+@[simp]
+theorem _root_.Affine.Simplex.dataOsc_eq_zero_of_mem_polynomialsDegLE
+    (hf : f ∈ polynomialsDegLE (Fin d) l) : dataOsc l K f = 0 :=
+  le_antisymm ((K.dataOsc_le hf).trans_eq (by simp)) (K.dataOsc_nonneg f)
 
 end DataOsc
 
@@ -94,20 +103,6 @@ namespace SimplicialMesh
 
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
   (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) (q : Fin M.numCells → MvPolynomial (Fin d) ℝ)
-
-open Classical in
-/-- The facet patch of a cell: the cell itself and its neighbours across facets. -/
-noncomputable def facetPatch (i : Fin M.numCells) : Finset (Fin M.numCells) :=
-  insert i (Finset.univ.filter fun j ↦ ∃ a, M.neighbor i a = some j)
-
-@[simp]
-theorem mem_facetPatch {i j : Fin M.numCells} :
-    j ∈ M.facetPatch i ↔ j = i ∨ ∃ a, M.neighbor i a = some j := by
-  simp [facetPatch]
-
-/-- A cell belongs to its facet patch. -/
-theorem self_mem_facetPatch (i : Fin M.numCells) : i ∈ M.facetPatch i :=
-  M.mem_facetPatch.2 (Or.inl rfl)
 
 /-- The jump of the normal flux over the facet of the cell `i` opposite its vertex `a`, for the
 piecewise polynomial `q` and the piecewise constant coefficient `D`: the polynomial
@@ -119,8 +114,24 @@ noncomputable def normalFluxJump (i : Fin M.numCells) (a : Fin (d + 1)) :
     ∑ l, C ((M.cell i).facetNormal a l) *
       (((D i).map C *ᵥ polyGradient (q i)) l - ((D j).map C *ᵥ polyGradient (q j)) l)
 
+theorem normalFluxJump_def (i : Fin M.numCells) (a : Fin (d + 1)) :
+    M.normalFluxJump D q i a = (M.neighbor i a).elim 0 fun j ↦
+      ∑ l, C ((M.cell i).facetNormal a l) *
+        (((D i).map C *ᵥ polyGradient (q i)) l - ((D j).map C *ᵥ polyGradient (q j)) l) :=
+  (rfl)
+
+variable {M} in
+/-- The flux jump over an interior facet, with the cell `j` across, is the polynomial
+`(D i ∇(q i) - D j ∇(q j)) · n`. -/
+theorem normalFluxJump_eq_of_neighbor_eq_some {i j : Fin M.numCells} {a : Fin (d + 1)}
+    (h : M.neighbor i a = some j) :
+    M.normalFluxJump D q i a = ∑ l, C ((M.cell i).facetNormal a l) *
+      (((D i).map C *ᵥ polyGradient (q i)) l - ((D j).map C *ᵥ polyGradient (q j)) l) := by
+  rw [normalFluxJump_def, h, Option.elim_some]
+
 variable {M} in
 /-- The normal flux does not jump over a boundary facet. -/
+@[simp]
 theorem normalFluxJump_eq_zero {i : Fin M.numCells} {a : Fin (d + 1)}
     (h : M.IsBoundaryFacet i a) : M.normalFluxJump D q i a = 0 := by
   rw [normalFluxJump, M.neighbor_eq_none_iff.2 h, Option.elim_none]
@@ -147,19 +158,20 @@ difference of the fluxes and the normal change sign. -/
 theorem normalFluxJump_eq_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b : Fin (d + 1)}
     (h : M.neighborFacet i a = some (j, b)) :
     M.normalFluxJump D q j b = M.normalFluxJump D q i a := by
-  rw [normalFluxJump, normalFluxJump, M.neighbor_eq_some_of_neighborFacet_eq_some h,
-    M.neighbor_eq_some_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h),
-    M.facetNormal_eq_neg_of_neighborFacet_eq_some h, Option.elim_some, Option.elim_some]
+  rw [normalFluxJump_eq_of_neighbor_eq_some D q (M.neighbor_eq_some_of_neighborFacet_eq_some h),
+    normalFluxJump_eq_of_neighbor_eq_some D q
+      (M.neighbor_eq_some_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h)),
+    M.facetNormal_eq_neg_of_neighborFacet_eq_some h]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [PiLp.neg_apply, C_neg]
   ring
 
-/-- The flux jumps have at most the degree of the piecewise polynomial. -/
-theorem totalDegree_normalFluxJump_le {k : ℕ} (hq : ∀ i, (q i).totalDegree ≤ k)
+/-- The flux jumps of a piecewise polynomial of degree at most `k + 1` have degree at most `k`. -/
+theorem totalDegree_normalFluxJump_le {k : ℕ} (hq : ∀ i, (q i).totalDegree ≤ k + 1)
     (i : Fin M.numCells) (a : Fin (d + 1)) : (M.normalFluxJump D q i a).totalDegree ≤ k := by
   have hflux (j l) : (((D j).map C *ᵥ polyGradient (q j)) l).totalDegree ≤ k :=
     mem_polyFieldsTotalDegreeLE.1
-      (mulVec_polyGradient_mem_polyFieldsTotalDegreeLE (D j) ((hq j).trans k.le_succ)) l
+      ((D j).mulVec_polyGradient_mem_polyFieldsTotalDegreeLE (hq j)) l
   rw [normalFluxJump]
   cases M.neighbor i a with
   | none => simp

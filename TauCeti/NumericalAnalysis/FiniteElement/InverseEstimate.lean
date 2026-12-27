@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Convex.Combination
@@ -282,16 +283,15 @@ theorem exists_norm_gradient_le (d : ℕ) [NeZero d] (k : ℕ) (σ : ℝ) :
   have hcont : Continuous (iteratedFDeriv ℝ 1 v) :=
     (contDiff_of_mem_polynomialsDegLE (n := 1) hv).continuous_iteratedFDeriv le_rfl
   have hx' : x ∈ closure (interior K.closedInterior) := by
-    have hne := K.interior_closedInterior_nonempty finrank_euclideanSpace_fin
-    rwa [K.convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior hne,
-      K.isClosed_closedInterior.closure_eq]
+    rwa [← K.coe_cellOpen, K.closure_cellOpen
+      (K.cellOpen_nonempty (K.affineSpan_eq_top finrank_euclideanSpace_fin))]
   have h1 : ‖iteratedFDeriv ℝ 1 v x‖ₑ ≤ ENNReal.ofReal (C * (K.cellDiam⁻¹ * B)) := by
     refine (hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior
       (μ := volume) hx').trans (h.trans ((mul_le_mul_right hvB _).trans_eq ?_))
     rw [← ENNReal.ofReal_mul (by positivity)]
     simp [Real.rpow_neg_one, mul_assoc]
   rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (by positivity), norm_iteratedFDeriv_one] at h1
-  rwa [gradient, LinearIsometryEquiv.norm_map]
+  rwa [norm_gradient_eq_norm_fderiv]
 
 /-- Transfer of a trace inequality from the reference simplex to a cell `K`: an estimate
 `‖v ∘ F_K‖_{Lᵖ(F̂ᵢ)} ≤ C₀ ‖v ∘ F_K‖_{Lᵖ(K̂)}` on the facet `F̂ᵢ` of `K̂` opposite its vertex `i`
