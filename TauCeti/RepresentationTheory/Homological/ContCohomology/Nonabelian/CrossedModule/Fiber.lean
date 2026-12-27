@@ -38,6 +38,9 @@ injective.
 
 ## References
 
+* The group-extension analogues followed here are
+  `TauCeti.NonabelianH1.IsGroupExtension.map_eq_mk_map_iff_mem_range` and
+  `TauCeti.NonabelianH1.IsGroupExtension.map_injective_iff`.
 * T. Kaletha, *Rigid inner forms of real and p-adic groups*, Ann. of Math. 184 (2016), §3.4.
 * M. Borovoi, *Abelian Galois cohomology of reductive groups*, Mem. Amer. Math. Soc. 626 (1998),
   §3.

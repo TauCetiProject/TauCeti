@@ -21,8 +21,9 @@ where `h • x` is the action of `H` on `T`. With the twist `₍c₎H` of `TauCe
 forms again a crossed module `∂ : ₍c₎T → ₍c₎H` with a compatible action of `G`.
 
 For the map `G_sc → G` from the simply connected cover of the derived group of a connected
-reductive group, `₍c₎G` is the inner form of `G` attached to `c`, and `₍c₎G_sc` is its simply
-connected cover. This is the twist in the definition of the quotient `H¹_sc` of `H¹`.
+reductive group, `₍c₎G` is the inner form of `G` attached to `c`, and `₍c₎G_sc` is the simply
+connected cover of the derived group of `₍c₎G`. This is the twist in the definition of the
+quotient `H¹_sc` of `H¹`.
 
 ## Main definitions
 
