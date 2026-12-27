@@ -270,38 +270,6 @@ private lemma map_prod_ne_of_linearIndependent {ι : Type*}
   simpa only [Finsupp.linearCombination_apply, Finsupp.sum, ← hg, ofMul_prod, ofMul_zpow,
     ofMul_one] using congrArg Additive.ofMul hmem
 
-/-- If `f : E → L` approximates every nonzero element of `L`, then every residue of `L` is the
-residue of some `f a`. -/
-private lemma exists_residue_eq {E F : Type*} [Ring E] [FunLike F E L] [RingHomClass F E L] (f : F)
-    (hf : ∀ y : L, y ≠ 0 → ∃ a : E, vL (f a - y) < vL y) (r : ResidueField L₀) :
-    ∃ (a : E) (ha : f a ∈ L₀), residue L₀ ⟨f a, ha⟩ = r := by
-  obtain ⟨z, rfl⟩ := residue_surjective (R := L₀) r
-  have hz : vL (z : L) ≤ 1 := (vL.mem_valuationSubring_iff _).1 z.property
-  obtain ⟨a, ha⟩ : ∃ a : E, vL (f a - z) < 1 := by
-    by_cases h : (z : L) = 0
-    · exact ⟨0, by simp [h]⟩
-    · exact (hf z h).imp fun _ ha ↦ ha.trans_le hz
-  have hfa : f a ∈ L₀ := by
-    simpa using add_mem ((vL.mem_valuationSubring_iff _).2 ha.le) z.property
-  refine ⟨a, hfa, ?_⟩
-  rw [← sub_eq_zero, ← _root_.map_sub, residue_eq_zero_iff, mem_maximalIdeal_iff]
-  exact ha
-
-/-- `Valuation.HasExtension.algebraicIndependent_sumElim` for elements of a `K`-algebra `E` with a
-map to `L`: the conditions on values and residues in `L` give algebraic independence in `E`. -/
-private lemma algebraicIndependent_sumElim_of_algHom {E ι κ : Type*} [CommRing E] [Algebra K E]
-    (f : E →ₐ[K] L) {x : ι → E}
-    (hx : ∀ n : ι →₀ ℤ, n ≠ 0 → ∀ a : K,
-      vL (n.prod fun i k ↦ f (x i) ^ k) ≠ vL (algebraMap K L a))
-    {y : κ → E} (hy₀ : ∀ j, f (y j) ∈ L₀)
-    (hy : AlgebraicIndependent (ResidueField K₀) fun j ↦ residue L₀ ⟨f (y j), hy₀ j⟩) :
-    AlgebraicIndependent K (Sum.elim x y) := by
-  have h := algebraicIndependent_sumElim vK vL (x := fun i ↦ f (x i))
-    (y := fun j ↦ ⟨f (y j), hy₀ j⟩) hx hy
-  refine AlgebraicIndependent.of_comp f ?_
-  rw [Sum.comp_elim]
-  exact h
-
 /-- **The Abhyankar inequality for an approximating algebra.** Let `vL` extend `vK`, and let
 `f : E → L` be a map of `K`-algebras such that every nonzero `y : L` has some `a : E` with
 `vL (f a - y) < vL y`. Then the rational rank of `Γ_L / Γ_K` plus the transcendence degree of the
@@ -326,14 +294,19 @@ theorem lift_rank_add_lift_trdeg_le_of_forall_exists_map_sub_lt {E : Type w} [Co
     obtain ⟨a, ha⟩ := hf x ((Valuation.ne_zero_iff vL).1 (hx ▸ Units.ne_zero _))
     exact ⟨a, (vL.map_eq_of_sub_lt ha).trans hx⟩
   choose x hx using hrange
-  choose y hy₀ hy using fun j : t.val ↦ exists_residue_eq vL f hf j.val
+  choose y hy₀ hy using fun j : t.val ↦ vL.exists_residue_eq_of_forall_exists_map_sub_lt f
+    (fun z hz ↦ (hf z (vL.ne_zero_iff.1 (hz ▸ one_ne_zero))).imp fun _ ha ↦ ha.trans_eq hz) j.val
   have hx' := map_prod_ne_of_linearIndependent vL (q := fun q : s.val ↦ q.val) s.property
     (fun q ↦ by rw [hg, ofMul_toMul]) hx
   have hy' : AlgebraicIndependent (ResidueField K₀) fun j ↦ residue L₀ ⟨f (y j), hy₀ j⟩ := by
     rw [funext hy]
     exact t.property
-  simpa [Cardinal.mk_sum] using
-    (algebraicIndependent_sumElim_of_algHom vK vL f hx' hy₀ hy').lift_cardinalMk_le_trdeg
+  -- The family is algebraically independent in `E` because its image in `L` is.
+  have hxy : AlgebraicIndependent K (Sum.elim x y) := by
+    refine AlgebraicIndependent.of_comp f ?_
+    rw [Sum.comp_elim]
+    exact algebraicIndependent_sumElim vK vL (y := fun j ↦ ⟨f (y j), hy₀ j⟩) hx' hy'
+  simpa [Cardinal.mk_sum] using hxy.lift_cardinalMk_le_trdeg
 
 /-- **The Abhyankar inequality.** If `vL` extends `vK`, then the rational rank of `Γ_L / Γ_K`
 plus the transcendence degree of the residue field extension is at most the transcendence degree

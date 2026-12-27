@@ -15,9 +15,9 @@ import TauCeti.RingTheory.Valuation.Abhyankar
 
 Let `L / K` be a field extension, `vL` a valuation on `L` that extends a valuation `vK` on `K`, and
 suppose that every nonzero `y : L` has a neighbourhood on which `vL (x - y) < vL y`, as in the
-topology of `vL` or of a norm that defines `vL`. The rational rank of the quotient of the value
-groups plus the transcendence degree of the residue field extension is at most the topological
-transcendence degree of `L` over `K`. The Abhyankar inequality bounds this sum by
+topology of `vL` or of a norm whose order `vL` refines. The rational rank of the quotient of the
+value groups plus the transcendence degree of the residue field extension is at most the
+topological transcendence degree of `L` over `K`. The Abhyankar inequality bounds this sum by
 `Algebra.trdeg K L`, which is usually infinite when `L` is complete; here the bound is the
 transcendence degree of a dense intermediate field, because such a field has the same nonzero
 values and the same residue field as `L`. This inequality is used to bound the cohomological
@@ -28,7 +28,7 @@ dimension of points of diamonds.
 * `Valuation.HasExtension.toENat_rank_add_toENat_trdeg_le_topologicalTrdeg`: the Abhyankar
   inequality for the topological transcendence degree.
 * `Valuation.HasExtension.toENat_rank_add_toENat_trdeg_le_topologicalTrdeg_of_norm`: the case of a
-  normed field `L` whose norm defines `vL`.
+  normed field `L` and a valuation `vL` that refines the order of the norm.
 
 ## References
 
@@ -64,11 +64,12 @@ theorem toENat_rank_add_toENat_trdeg_le_topologicalTrdeg [Field L] [Algebra K L]
   simpa only [_root_.map_add, toENat_lift] using OrderHomClass.mono toENat h
 
 /-- The Abhyankar inequality for the topological transcendence degree of a normed field `L` over
-`K`, for a valuation `vL` on `L` that extends `vK` and orders the elements of `L` as the norm
-does. -/
+`K`, for a valuation `vL` on `L` that extends `vK` and refines the order of the norm: `‖x‖ < ‖y‖`
+implies `vL x < vL y`. This includes a `vL` with the same order as the norm, and valuations of
+higher rank that have the norm as a coarsening. -/
 theorem toENat_rank_add_toENat_trdeg_le_topologicalTrdeg_of_norm [NormedField L] [Algebra K L]
     (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) [vK.HasExtension vL]
-    (hvL : ∀ x y : L, vL x < vL y ↔ ‖x‖ < ‖y‖) :
+    (hvL : ∀ x y : L, ‖x‖ < ‖y‖ → vL x < vL y) :
     toENat (Module.rank ℤ (Additive (vL.valueGroup ⧸
       (vL.comap (algebraMap K L)).valueGroup.subgroupOf vL.valueGroup))) +
       toENat (Algebra.trdeg (ResidueField vK.valuationSubring)
@@ -76,6 +77,6 @@ theorem toENat_rank_add_toENat_trdeg_le_topologicalTrdeg_of_norm [NormedField L]
   refine toENat_rank_add_toENat_trdeg_le_topologicalTrdeg vK vL fun y hy ↦ ?_
   filter_upwards [Metric.ball_mem_nhds y (_root_.norm_pos_iff.2 hy)] with x hx
   rw [Metric.mem_ball, dist_eq_norm] at hx
-  exact (hvL _ _).2 hx
+  exact hvL _ _ hx
 
 end Valuation.HasExtension
