@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.DeRham.Pullback
 import Mathlib.RingTheory.Etale.Kaehler
-import TauCeti.LinearAlgebra.ExteriorPower.Localization
 
 /-!
 # Differential forms along a formally étale algebra
@@ -31,15 +30,14 @@ variable (A B C : Type*) [CommRing A] [CommRing B] [CommRing C] [Algebra A B] [A
 `Ωⁿ_(C/A)` as the base change of `Ωⁿ_(B/A)` along `B → C`. -/
 theorem isBaseChange_pullbackTowerLinear [Algebra.FormallyEtale B C] (n : ℕ) :
     IsBaseChange C (pullbackTowerLinear A B C n) := by
-  convert (KaehlerDifferential.isBaseChange_of_formallyEtale A B C).exteriorPower n using 1
-  refine exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
-  simp only [LinearMap.compAlternatingMap_apply, pullbackTowerLinear_apply, pullback_ιMulti,
-    AlgHom.toRingHom_eq_coe, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_toLinearMap, Function.comp_apply, TensorProduct.mk_apply,
-    IsBaseChange.exteriorPowerEquiv_tmul_ιMulti, one_smul]
-  congr 1
-  funext i
-  exact KaehlerDifferential.mapSemilinear_toAlgHom_apply (v i)
+  refine IsBaseChange.of_equiv
+    ((exteriorPower.baseChangeEquiv B Ω[B⁄A] C n).trans
+      ((KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale A B C).exteriorPower n)) fun ω ↦ ?_
+  have h : (tensorKaehlerEquivOfFormallyEtale A B C).toLinearMap = mapBaseChange A B C :=
+    LinearMap.ext (tensorKaehlerEquivOfFormallyEtale_apply A B C)
+  rw [LinearEquiv.trans_apply, pullbackTowerLinear_apply,
+    ← exteriorPower_map_mapBaseChange_baseChangeEquiv C ω, ← LinearEquiv.coe_toLinearMap,
+    LinearEquiv.exteriorPower_toLinearMap, h]
 
 /-- **Differential forms commute with localization.** -/
 instance isLocalizedModule_pullbackTowerLinear (S : Submonoid B) [IsLocalization S C] (n : ℕ) :
