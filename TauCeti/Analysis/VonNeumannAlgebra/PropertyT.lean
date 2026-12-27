@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.VonNeumannAlgebra.HaagerupProperty
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.RingTheory.Finiteness.Subalgebra
-import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Retraction
 import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Topology.MetricSpace.Equicontinuity
