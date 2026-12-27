@@ -27,7 +27,7 @@ so that it is a square invertible matrix. Values and first derivatives at these 
 prescribed arbitrarily in degree at most `4`, and no nonzero polynomial of degree at most `4` is
 singular at all of them. Adding or removing points then gives, for every number `q` of points,
 `q` distinct points of `K⁵` whose first-jet matrix in degree `4` has the maximal rank
-`min 126 (6 q)` (`TauCeti.exists_injective_rank_firstJetMatrix_eq_min`).
+`min 126 (6 q)` (`TauCeti.exists_injective_rank_firstJetMatrix_eq_min_of_critical`).
 
 The points have natural coordinates at most `2`. Their first-jet matrix `A` has natural entries,
 and it is invertible modulo the prime `101`, so `A` has rank `126` over every field of
@@ -47,7 +47,7 @@ permuted), checked by `decide +kernel`, enters the proof, through
 ## References
 
 * M. C. Brambilla, G. Ottaviani, *On the Alexander–Hirschowitz theorem*, J. Pure Appl. Algebra
-  212 (2008), no. 5, 1229–1251, §6, p. 19.
+  212 (2008), no. 5, 1229–1251; arXiv:math/0701409v2, §6, p. 19.
 -/
 
 public section
@@ -85,7 +85,8 @@ variable {K : Type*} [Field K] [CharZero K]
 `126 = 21 * 6` jet conditions and `126 = (4 + 5).choose 5` monomials of degree at most `4`, this
 matrix is square and invertible: values and first derivatives at the points can be prescribed
 arbitrarily in degree at most `4`, and no nonzero polynomial of degree at most `4` is singular at
-all of them. This is the base of the induction for quartics (Brambilla–Ottaviani, §6, p. 19). -/
+all of them. This is the base of the induction for quartics (Brambilla–Ottaviani,
+arXiv:math/0701409v2, §6, p. 19). -/
 theorem exists_injective_rank_firstJetMatrix_four_fin_five :
     ∃ P : Fin 21 → Fin 5 → K, Function.Injective P ∧ (firstJetMatrix P 4).rank = 126 :=
   exists_rank_eq_of_cert_rows 101 (by norm_num) pts5421 cert5421 (by decide +kernel)
@@ -98,16 +99,16 @@ nonzero polynomial of degree at most `4` is singular at all of them for `q ≥ 2
 theorem exists_injective_rank_firstJetMatrix_four_fin_five_eq_min (q : ℕ) :
     ∃ P : Fin q → Fin 5 → K, Function.Injective P ∧
       (firstJetMatrix P 4).rank = min 126 (q * 6) := by
-  obtain ⟨P, -, hP⟩ := exists_injective_rank_firstJetMatrix_four_fin_five (K := K)
   have hN : (4 + Fintype.card (Fin 5)).choose (Fintype.card (Fin 5)) = 126 := by
     rw [Fintype.card_fin]
     decide
-  -- The witness has full row rank and full column rank.
-  have hw : WellPoised P 4 := by
-    rw [wellPoised_iff_rank, hP, Fintype.card_fin, Fintype.card_fin]
-  have hinj : Function.Injective (firstJetMap P 4) := by
-    rw [firstJetMap_injective_iff_rank, hP, hN]
-  obtain ⟨Q, hQ, hr⟩ := exists_injective_rank_firstJetMatrix_eq_min (ι := Fin q) hw hinj le_self_add
-  exact ⟨Q, hQ, by rw [hr, hN, Fintype.card_fin, Fintype.card_fin]⟩
+  -- Both critical counts are `21`, where the witness has the maximal rank `126`.
+  obtain ⟨P, hP, hr⟩ := exists_injective_rank_firstJetMatrix_eq_min_of_critical (k := K)
+    (σ := Fin 5) (d := 4) (fun q₀ h₁ h₂ ↦ by
+      rw [hN, Fintype.card_fin] at h₁ h₂ ⊢
+      obtain rfl : q₀ = 21 := by omega
+      obtain ⟨P, -, hP⟩ := exists_injective_rank_firstJetMatrix_four_fin_five (K := K)
+      exact ⟨P, hP⟩) (Fin q)
+  exact ⟨P, hP, by rw [hr, hN, Fintype.card_fin, Fintype.card_fin]⟩
 
 end TauCeti

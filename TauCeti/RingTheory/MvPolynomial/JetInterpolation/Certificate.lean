@@ -70,26 +70,32 @@ def entry (x : Fin r → ℕ) (z : Option (Fin r)) (a : Fin r → ℕ) : ℕ :=
 @[simp]
 theorem entry_none (x : Fin r → ℕ) (a : Fin r → ℕ) : entry x none a = ∏ l, x l ^ a l := by
   rw [Finset.prod_fin_eq_prod_range, ← Nat.prodRange_eq_prod_range]
-  rfl
+  simp only [entry, Nat.pow_eq]
 
 /-- In the derivative row of `j`, `entry` is the derivative `aⱼ x ^ (a - eⱼ)` of the monomial. -/
 @[simp]
 theorem entry_some (x : Fin r → ℕ) (j : Fin r) (a : Fin r → ℕ) :
     entry x (some j) a = a j * ∏ l, x l ^ (a l - if j = l then 1 else 0) := by
-  simp only [Fin.ext_iff]
   rw [Finset.prod_fin_eq_prod_range, ← Nat.prodRange_eq_prod_range]
-  rfl
+  simp only [entry, Nat.mul_eq, Nat.sub_eq, Nat.pow_eq, Fin.ext_iff]
 
 /-- An exponent function of total degree at most `d`, replaced by `0` when it is larger. The total
-degree is written with `Nat.sumRange`, which the kernel evaluates in few steps. -/
+degree is written with `Nat.sumRange`, which the kernel evaluates in few steps (`truncExp_def`). -/
 @[expose]
 def truncExp (d : ℕ) (a : Fin r → ℕ) : Fin r → ℕ :=
   if Nat.sumRange (fun l ↦ if h : l < r then a ⟨l, h⟩ else 0) r ≤ d then a else 0
 
-theorem sum_truncExp_le (d : ℕ) (a : Fin r → ℕ) : ∑ j, truncExp d a j ≤ d := by
+/-- `truncExp d a` is `a` when its total degree `∑ j, a j` is at most `d`, and `0` otherwise. -/
+theorem truncExp_def (d : ℕ) (a : Fin r → ℕ) :
+    truncExp d a = if ∑ j, a j ≤ d then a else 0 := by
   unfold truncExp
+  rw [Nat.sumRange_eq_sum_range, ← Finset.sum_fin_eq_sum_range]
+
+/-- The exponent function `truncExp d a` has total degree at most `d`. -/
+theorem sum_truncExp_le (d : ℕ) (a : Fin r → ℕ) : ∑ j, truncExp d a j ≤ d := by
+  rw [truncExp_def]
   split_ifs with h
-  · rwa [Nat.sumRange_eq_sum_range, ← Finset.sum_fin_eq_sum_range] at h
+  · exact h
   · simp
 
 /-- The column of the first-jet matrix in degree `d` of the exponent function `truncExp d a`. -/
