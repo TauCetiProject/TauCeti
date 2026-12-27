@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Polar.Stiefel.Pullback
+public import TauCeti.Analysis.Matrix.Stiefel.Gradient
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
 
 /-!
 # Gradient descent with the Stiefel polar retraction
 
 Project the ambient gradient onto the tangent space at the current point, then take the
-polar factor after stepping along the negative projected gradient. The iterates have
-orthonormal columns for every real step size.
+polar factor after stepping along the negative projected gradient. If the initial matrix has
+orthonormal columns, every iterate does, for any real step size.
 
 For a smooth cost on the operator-norm unit ball, the pullback estimate gives a decrease
 coefficient `η (1 - η (L + G) / 2)`. We keep this coefficient when summing over the
@@ -33,55 +34,6 @@ open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-namespace Matrix
-
-/-- Orthogonal projection of `Y` onto the Stiefel tangent space at `X` when `Xᵀ X = 1`. -/
-noncomputable def stiefelProj (X Y : Matrix m n ℝ) : Matrix m n ℝ :=
-  Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X))
-
-/-- Formula for the tangent projection. -/
-theorem stiefelProj_def (X Y : Matrix m n ℝ) :
-    X.stiefelProj Y = Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)) := (rfl)
-
-/-- The projection preserves the Frobenius pairing with every tangent direction, even
-without assuming that the base matrix has orthonormal columns. -/
-theorem frobenius_inner_stiefelProj_left (X Y : Matrix m n ℝ) {Z : Matrix m n ℝ}
-    (hZ : Xᵀ * Z + Zᵀ * X = 0) : ⟪X.stiefelProj Y, Z⟫_ℝ = ⟪Y, Z⟫_ℝ := by
-  let S := (1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)
-  have hS : S.IsHermitian := by
-    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
-    simp only [S, transpose_smul, transpose_add, transpose_mul, transpose_transpose]
-    rw [add_comm]
-  have hskew : (Xᴴ * Z)ᴴ = -(Xᴴ * Z) := by
-    rw [conjTranspose_eq_transpose_of_trivial, conjTranspose_eq_transpose_of_trivial,
-      transpose_mul, transpose_transpose]
-    exact eq_neg_of_add_eq_zero_right hZ
-  have hz : ⟪X * S, Z⟫_ℝ = 0 := by
-    rw [real_inner_comm, ← frobenius_inner_conjTranspose_mul_left, real_inner_comm]
-    exact hS.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg hskew
-  rw [stiefelProj_def, inner_sub_left, hz, sub_zero]
-
-/-- Projected directions satisfy the Stiefel tangency equation. -/
-theorem transpose_mul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
-    (Y : Matrix m n ℝ) : Xᵀ * X.stiefelProj Y + (X.stiefelProj Y)ᵀ * X = 0 := by
-  have hS : ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X))ᵀ =
-      (1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X) := by
-    rw [transpose_smul, transpose_add, transpose_mul, transpose_mul, transpose_transpose,
-      transpose_transpose, add_comm]
-  rw [stiefelProj_def, Matrix.mul_sub, ← Matrix.mul_assoc, hX, one_mul, transpose_sub,
-    transpose_mul, hS, Matrix.sub_mul, Matrix.mul_assoc, hX, mul_one, sub_add_sub_comm,
-    ← add_smul]
-  norm_num
-
-/-- The scaled projected gradient is a tangent step. -/
-theorem transpose_mul_smul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
-    (a : ℝ) (Y : Matrix m n ℝ) :
-    Xᵀ * (a • X.stiefelProj Y) + (a • X.stiefelProj Y)ᵀ * X = 0 := by
-  rw [Matrix.mul_smul, transpose_smul, Matrix.smul_mul, ← smul_add,
-    transpose_mul_stiefelProj_add hX, smul_zero]
-
-end Matrix
-
 namespace TauCeti
 
 variable [DecidableEq n]
@@ -89,7 +41,7 @@ variable [DecidableEq n]
 /-- Polar gradient descent from `X₀` with ambient gradient field `g` and step size `η`. -/
 noncomputable def polarStepSeq (g : Matrix m n ℝ → Matrix m n ℝ) (η : ℝ)
     (X₀ : Matrix m n ℝ) (k : ℕ) : Matrix m n ℝ :=
-  Nat.rec X₀ (fun _ X ↦ (X + (-η) • X.stiefelProj (g X)).polarFactor) k
+  (fun X : Matrix m n ℝ ↦ (X + (-η) • X.stiefelProj (g X)).polarFactor)^[k] X₀
 
 variable (g : Matrix m n ℝ → Matrix m n ℝ) (η : ℝ) (X₀ : Matrix m n ℝ)
 
@@ -101,17 +53,19 @@ theorem polarStepSeq_succ (k : ℕ) :
     polarStepSeq g η X₀ (k + 1) =
       (polarStepSeq g η X₀ k +
         (-η) • (polarStepSeq g η X₀ k).stiefelProj (g (polarStepSeq g η X₀ k))).polarFactor :=
-  (rfl)
+  Function.iterate_succ_apply' _ k X₀
 
-/-- Every iterate has orthonormal columns, independently of the field and step size. -/
+/-- Starting from `Xᵀ * X = 1`, the iteration preserves orthonormal columns for every
+ambient vector field and every real step size. -/
 theorem transpose_polarStepSeq_mul_self {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) (k : ℕ) :
     (polarStepSeq g η X k)ᵀ * polarStepSeq g η X k = 1 := by
-  induction k with
-  | zero => exact hX
-  | succ k ih =>
-    rw [polarStepSeq_succ]
-    exact transpose_polarFactor_add_mul_self_eq_one_of_tangent _ ih
-      (transpose_mul_smul_stiefelProj_add ih _ _)
+  let S := {Y : Matrix m n ℝ | Yᵀ * Y = 1}
+  have hm : Set.MapsTo (fun Y : Matrix m n ℝ ↦
+      (Y + (-η) • Y.stiefelProj (g Y)).polarFactor) S S := by
+    intro Y hY
+    exact transpose_polarFactor_add_mul_self_eq_one_of_tangent _ hY
+      (transpose_mul_smul_stiefelProj_add hY _ _)
+  exact hm.iterate k (show X ∈ S from hX)
 
 variable {g η X₀} {f : Matrix m n ℝ → ℝ} {L G : ℝ}
 
@@ -127,11 +81,27 @@ theorem apply_polarFactor_sub_stiefelProj_le (hf : SmoothOnOpBall f g L G)
     (transpose_mul_smul_stiefelProj_add hX (-η) (g X))
   rw [← frobenius_real_inner_eq_trace_transpose_mul, real_inner_smul_right,
     ← frobenius_inner_stiefelProj_left X (g X) (transpose_mul_stiefelProj_add hX (g X)),
-    real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs, abs_neg, mul_pow, sq_abs] at h
+    real_inner_self_eq_norm_sq] at h
+  simp only [norm_smul, Real.norm_eq_abs, abs_neg, mul_pow, sq_abs] at h
   linarith
 
-/-- **Accumulated decrease.** The terminal cost itself bounds the sum; no global
-lower bound on the objective or step size restriction is needed. -/
+private theorem half_step_le_weight {η L G : ℝ} (hη : 0 ≤ η) (hηL : η * (L + G) ≤ 1) :
+    η / 2 ≤ η * (1 - η * (L + G) / 2) := by
+  linarith only [mul_le_mul_of_nonneg_left hηL hη]
+
+/-- For a nonnegative step with `η * (L + G) ≤ 1`, the cost drops by at least `η / 2`
+times the squared norm of the projected gradient at the current iterate. -/
+theorem apply_polarStepSeq_succ_le (hf : SmoothOnOpBall f g L G)
+    (hX : X₀ᵀ * X₀ = 1) (hη : 0 ≤ η) (hηL : η * (L + G) ≤ 1) (k : ℕ) :
+    f (polarStepSeq g η X₀ (k + 1)) ≤ f (polarStepSeq g η X₀ k) -
+      η / 2 * ‖(polarStepSeq g η X₀ k).stiefelProj (g (polarStepSeq g η X₀ k))‖ ^ 2 := by
+  rw [polarStepSeq_succ]
+  exact (hf.apply_polarFactor_sub_stiefelProj_le (transpose_polarStepSeq_mul_self g η hX k) η).trans
+    (sub_le_sub_left (mul_le_mul_of_nonneg_right (half_step_le_weight hη hηL) (sq_nonneg _)) _)
+
+/-- **Accumulated decrease.** The observed difference `f X₀ - f Xₖ` bounds the sum of
+squared projected gradient norms multiplied by `η * (1 - η * (L + G) / 2)`. Only a positive
+coefficient gives an upper bound on the unweighted sum by division. -/
 theorem mul_sum_sq_norm_stiefelProj_le (hf : SmoothOnOpBall f g L G)
     (hX : X₀ᵀ * X₀ = 1) (η : ℝ) (k : ℕ) :
     η * (1 - η * (L + G) / 2) *
@@ -144,8 +114,27 @@ theorem mul_sum_sq_norm_stiefelProj_le (hf : SmoothOnOpBall f g L G)
     linear_combination ih +
       hf.apply_polarFactor_sub_stiefelProj_le (transpose_polarStepSeq_mul_self g η hX k) η
 
-/-- **Finite-time stationarity bound.** Some projected gradient among the first `k`
-steps satisfies the average bound with the observed decrease in the cost. -/
+/-- With a lower bound on the cost and `0 < η`, `η * (L + G) ≤ 1`, the sum of squared
+projected gradient norms is at most twice the initial cost gap divided by `η`. -/
+theorem sum_sq_norm_stiefelProj_le (hf : SmoothOnOpBall f g L G)
+    {flow : ℝ} (hlow : ∀ A ∈ opUnitBall m n, flow ≤ f A)
+    (hX : X₀ᵀ * X₀ = 1) (hη : 0 < η) (hηL : η * (L + G) ≤ 1) (k : ℕ) :
+    ∑ i ∈ range k, ‖(polarStepSeq g η X₀ i).stiefelProj (g (polarStepSeq g η X₀ i))‖ ^ 2 ≤
+      2 * (f X₀ - flow) / η := by
+  have hl := hlow _ (mem_opUnitBall_of_transpose_mul_self_eq_one
+    (transpose_polarStepSeq_mul_self g η hX k))
+  have hs := (hf.mul_sum_sq_norm_stiefelProj_le hX η k).trans (sub_le_sub_left hl _)
+  have hle : η / 2 * ∑ i ∈ range k,
+      ‖(polarStepSeq g η X₀ i).stiefelProj (g (polarStepSeq g η X₀ i))‖ ^ 2 ≤ f X₀ - flow :=
+    (mul_le_mul_of_nonneg_right (half_step_le_weight hη.le hηL)
+      (sum_nonneg fun i _ ↦ sq_nonneg _)).trans hs
+  rw [le_div_iff₀ hη]
+  linarith only [hle]
+
+/-- **Finite-time stationarity bound.** Some squared projected gradient norm among the
+first `k` steps, multiplied by `k` and the coefficient `η * (1 - η * (L + G) / 2)`, is at
+most `f X₀ - f Xₖ`. Dividing gives an upper bound on the norm squared only when this
+coefficient is positive. -/
 theorem exists_mul_sq_norm_stiefelProj_le (hf : SmoothOnOpBall f g L G)
     (hX : X₀ᵀ * X₀ = 1) (η : ℝ) {k : ℕ} (hk : 0 < k) :
     ∃ i < k, k * (η * (1 - η * (L + G) / 2)) *
