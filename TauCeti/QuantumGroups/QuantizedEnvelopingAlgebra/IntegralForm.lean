@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Lusztig's integral form of the quantized enveloping algebra
@@ -182,12 +183,13 @@ theorem subset_integralForm : integralFormGenerators D K ⊆ integralForm D K :=
 @[simp] theorem adjoin_preimage_integralFormGenerators :
     Algebra.adjoin ℤ[T;T⁻¹]
       ((↑) ⁻¹' integralFormGenerators D K : Set (integralForm D K)) = ⊤ := by
-  have h (S : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)))
-      (hS : S = Algebra.adjoin ℤ[T;T⁻¹] (integralFormGenerators D K)) :
-      Algebra.adjoin ℤ[T;T⁻¹] ((↑) ⁻¹' integralFormGenerators D K : Set S) = ⊤ := by
-    subst hS
-    exact Algebra.adjoin_adjoin_coe_preimage
-  exact h _ (integralForm_def D K)
+  have h := Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq
+    (S := integralForm D K)
+    (fun x : integralFormGenerators D K => ⟨x, subset_integralForm D K x.property⟩)
+    (by rw [Subtype.range_coe, integralForm_def])
+  convert h using 2
+  ext x
+  simp [Subtype.ext_iff]
 
 variable {D K}
 
