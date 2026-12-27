@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import TauCeti.Data.ZMod.MulCastHom.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
@@ -148,13 +149,11 @@ of `(ℤ/mℤ)²` by multiplication by `k ≠ 0` exactly when it is the identity
 theorem zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff (hk : k ≠ 0) {g : GL (Fin 2) (ZMod n)} :
     (zmodProdMulAutEquiv n g).toMonoidHom.comp (zmodProdMulCastHom k h) = zmodProdMulCastHom k h ↔
       Matrix.GeneralLinearGroup.map (ZMod.castHom (Dvd.intro k h) (ZMod m)) g = 1 := by
-  have hcancel := MonoidHom.cancel_left (g := zmodProdMulCastHom k h) (f₂ := .id _)
-    (f₁ := (zmodProdMulAutEquiv m (Matrix.GeneralLinearGroup.map
-      (ZMod.castHom (Dvd.intro k h) (ZMod m)) g)).toMonoidHom) (zmodProdMulCastHom_injective h hk)
-  rw [MonoidHom.comp_id] at hcancel
-  rw [zmodProdMulAutEquiv_comp_zmodProdMulCastHom, hcancel, ← MulEquiv.toMonoidHom_refl,
-    ← MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_injective.eq_iff, ← MulAut.one_def,
-    map_eq_one_iff _ (zmodProdMulAutEquiv m).injective]
+  rw [zmodProdMulAutEquiv_comp_zmodProdMulCastHom,
+    ← map_eq_one_iff _ (zmodProdMulAutEquiv m).injective]
+  refine ⟨fun h' ↦ MulEquiv.ext fun x ↦ zmodProdMulCastHom_injective h hk ?_,
+    fun h' ↦ MonoidHom.ext fun x ↦ by simp [h']⟩
+  simpa using DFunLike.congr_fun h' x
 
 /-- **`GL₂(ℤ/nℤ)` acts transitively on the embeddings of `(ℤ/mℤ)²` into `(ℤ/nℤ)²`** for
 `n = m * k ≠ 0`: every injective homomorphism is multiplication by `k` followed by an invertible
@@ -167,13 +166,11 @@ theorem exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq [NeZero n]
       (zmodProdMulAutEquiv n g).toMonoidHom.comp (zmodProdMulCastHom k h) = χ := by
   have hk : k ≠ 0 := right_ne_zero_of_mul (h ▸ NeZero.ne n)
   have : NeZero m := ⟨left_ne_zero_of_mul (h ▸ NeZero.ne n)⟩
-  have hrange (a) : χ a ∈ (zmodProdMulCastHom k h).range := by
-    rw [mem_range_zmodProdMulCastHom_iff h (NeZero.ne m), ← map_pow, a.pow_eq_one_of_module_zmod,
-      map_one]
-  let e := MonoidHom.ofInjective (zmodProdMulCastHom_injective h hk)
-  let χ' := e.symm.toMonoidHom.comp (χ.codRestrict _ hrange)
-  have hχ' : (zmodProdMulCastHom k h).comp χ' = χ :=
-    MonoidHom.ext fun a ↦ congrArg Subtype.val (e.apply_symm_apply ⟨_, hrange a⟩)
+  have hrange (a) : χ a ∈ Set.range (zmodProdMulCastHom k h) := by
+    rw [← MonoidHom.coe_range, SetLike.mem_coe, mem_range_zmodProdMulCastHom_iff h (NeZero.ne m),
+      ← map_pow, a.pow_eq_one_of_module_zmod, map_one]
+  let χ' := χ.codLift _ (zmodProdMulCastHom_injective h hk) hrange
+  have hχ' : (zmodProdMulCastHom k h).comp χ' = χ := MonoidHom.comp_codLift _ _ _ _
   obtain ⟨g', hg'⟩ := exists_zmodProdMulAutEquiv_eq (χ := χ')
     (Function.Injective.of_comp (f := zmodProdMulCastHom k h) (by rwa [← MonoidHom.coe_comp, hχ']))
   obtain ⟨g, rfl⟩ := Matrix.GeneralLinearGroup.map_zmod_castHom_surjective (Dvd.intro k h) g'

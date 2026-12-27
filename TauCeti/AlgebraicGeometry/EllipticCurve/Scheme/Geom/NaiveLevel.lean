@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.NodupMultiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
@@ -335,9 +336,11 @@ theorem IsFiberwiseInjective.finite_of_forall_pow_eq_one [Nonempty S]
   obtain ⟨s⟩ := ‹Nonempty S›
   let t : Spec (.of (AlgebraicClosure (S.residueField s))) ⟶ S := S.fromSpecAlgebraicClosure s
   let E' := E.baseChange t
-  have hinj := h.injective_pointsPullback (E.isPullback_baseChange t) (by simp)
+  let π := EllipticCurveGeom.pointsPullback (E.isPullback_baseChange t) (by simp)
+  have hinj : Function.Injective (π.comp φ) :=
+    h.injective_pointsPullback (E.isPullback_baseChange t) (by simp)
   have := E'.finite_comp_mulBy_eq_one (n := n) (by exact_mod_cast hn)
-  refine .of_injective (fun a ↦ (⟨_, ?_⟩ : {x // x ≫ E'.mulBy n = 1}))
+  refine .of_injective (fun a ↦ (⟨π.comp φ a, ?_⟩ : {x // x ≫ E'.mulBy n = 1}))
     fun a b hab ↦ hinj (congrArg Subtype.val hab)
   rw [comp_mulBy, zpow_natCast, ← map_pow, hA, map_one]
 
@@ -637,14 +640,14 @@ theorem IsFiberwiseInjective.exists_opens_ι_comp_eq {N : ℕ} [NeZero N]
     EllipticCurveGeom.pointsPullback (E.isPullback_baseChange t) (by simp)
   have hφt := hφ.pointsPullback (E.isPullback_baseChange t) (by simp)
   have hφi : Function.Injective (π.comp φ) := (isFiberwiseInjective_iff_injective _ _).mp hφt
-  have hmem (a : A) : (π.comp ψ) a ∈ (π.comp φ).range := by
-    rw [(isFiberwiseInjective_iff_range_eq_ker _ hNL _).mp hφt, MonoidHom.mem_ker,
-      IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, ← map_pow, ← map_one (π.comp ψ)]
-    simp [hψ]
-  let χ : A →* Multiplicative (ZMod N × ZMod N) :=
-    (MonoidHom.ofInjective hφi).symm.toMonoidHom.comp ((π.comp ψ).codRestrict _ hmem)
-  have hχ (a : A) : π (φ (χ a)) = π (ψ a) :=
-    congrArg Subtype.val ((MonoidHom.ofInjective hφi).apply_symm_apply ⟨_, hmem a⟩)
+  have hmem (a : A) : (π.comp ψ) a ∈ Set.range (π.comp φ) := by
+    rw [← MonoidHom.coe_range, SetLike.mem_coe,
+      (isFiberwiseInjective_iff_range_eq_ker _ hNL _).mp hφt, MonoidHom.mem_ker,
+      IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, MonoidHom.comp_apply, ← map_pow, hψ,
+      map_one]
+  let χ : A →* Multiplicative (ZMod N × ZMod N) := (π.comp ψ).codLift (π.comp φ) hφi hmem
+  have hχ (a : A) : π (φ (χ a)) = π (ψ a) := by
+    simpa only [MonoidHom.comp_apply] using MonoidHom.comp_codLift_apply _ _ hφi hmem a
   -- so `ψ a` and `φ (χ a)`, which are killed by `N`, agree near `s`
   have hU (a : A) : ∃ U : S.Opens, s ∈ U ∧ U.ι ≫ (ψ a).left = U.ι ≫ (φ (χ a)).left := by
     have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one (n := N)

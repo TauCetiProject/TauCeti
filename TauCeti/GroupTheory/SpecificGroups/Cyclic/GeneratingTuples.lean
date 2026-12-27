@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
 import Mathlib.Basic.Finite.Sum
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.ZMod.GCD
 import TauCeti.Data.ZMod.MulCastHom
@@ -112,15 +113,14 @@ theorem addOrderOf_prod_eq_iff_isCoprime [NeZero N] (x : ZMod N × ZMod N) :
     addOrderOf x = N ↔ IsCoprime x.1 x.2 := by
   have h : addOrderOf ![x.1, x.2] = addOrderOf x :=
     (LinearEquiv.finTwoArrow (ZMod N) (ZMod N)).symm.toAddEquiv.addOrderOf_eq x
-  rw [← h, addOrderOf_eq_iff_closure_range_eq_top, Matrix.range_cons, Matrix.range_cons,
-    Matrix.range_empty, Set.union_empty, Set.singleton_union]
+  rw [← h, addOrderOf_eq_iff_closure_range_eq_top, Matrix.range_cons_cons_empty]
   refine ⟨fun h ↦ ?_, fun ⟨a, b, hab⟩ ↦ ?_⟩
   · obtain ⟨m, n, h⟩ := AddSubgroup.mem_closure_pair.mp (h ▸ AddSubgroup.mem_top (1 : ZMod N))
     exact ⟨m, n, by simpa using h⟩
   · refine eq_top_iff.mpr fun z _ ↦ AddSubgroup.mem_closure_pair.mpr
       ⟨(z * a).cast, (z * b).cast, ?_⟩
     simp only [zsmul_eq_mul, intCast_cast, cast_id]
-    rw [mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
+    linear_combination z * hab
 
 /-- **Counting generating tuples of `ZMod N`.** The families of residues modulo `N` indexed by a
 finite type of cardinality `k` that generate `ZMod N` as an additive group are counted by

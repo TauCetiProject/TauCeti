@@ -129,9 +129,11 @@ theorem exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp [NeZero N] {X : EllO
 
 variable {ψ : A →* Multiplicative (ZMod N × ZMod N)} (hψ : Function.Injective ψ)
 
-/-- **Full structures with the same restriction are locally conjugate.** If two naive
-`[Γ(N)]`-structures on `(E/S)` have the same restriction along `ψ : A →* (ℤ/Nℤ)²`, then on a
-covering of `S` one is carried to the other by a matrix fixing `ψ`. -/
+/-- **Full structures with the same restriction are locally conjugate.** Let `N ≠ 0`. If
+two naive `[Γ(N)]`-structures on `(E/S)` have the same restriction along `ψ : A →* (ℤ/Nℤ)²`, then on
+a covering of `S` one is carried to the other by a matrix fixing `ψ`. For `N = 0` and `A` trivial
+this fails: `(2P, 2Q)` is not carried to `(P, Q)` by a matrix in `GL₂(ℤ)`, if `P` and `Q` are
+independent points of infinite order over a field. -/
 theorem exists_mem_fppfTopology_map_gammaNaiveAction_app_eq [NeZero N] {X : EllObj B}
     (p p' : (gammaNaive B N).obj (op X))
     (h : (naiveLevelMap B ψ hψ).app _ p = (naiveLevelMap B ψ hψ).app _ p') :
@@ -297,7 +299,7 @@ theorem isFppfQuotient_gammaNaiveToGammaOneNaive (hN : ∀ b : B, (N : B.residue
   · exact .of_unique
   have hinr : Function.Injective
       (AddMonoidHom.toMultiplicative (AddMonoidHom.inr (ZMod N) (ZMod N))) :=
-    Multiplicative.ofAdd.injective.comp (Prod.mk_right_injective 0)
+    fun x y hxy ↦ by simpa using hxy
   have h : gammaNaiveToGammaOneNaive B N = naiveLevelMap B _ hinr :=
     naiveLevel_hom_ext fun X α ↦ by ext; simp
   rw [h]

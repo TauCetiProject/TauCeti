@@ -48,8 +48,12 @@ theorem zmodProdMulCastHom_ofAdd (x y : ZMod m) :
   (rfl)
 
 /-- Multiplication by `k ≠ 0` embeds `(ℤ/mℤ)²` into `(ℤ/nℤ)²`. -/
-theorem zmodProdMulCastHom_injective (hk : k ≠ 0) : Function.Injective (zmodProdMulCastHom k h) :=
-  (ZMod.mulCastHom_injective k h hk).prodMap (ZMod.mulCastHom_injective k h hk)
+theorem zmodProdMulCastHom_injective (hk : k ≠ 0) :
+    Function.Injective (zmodProdMulCastHom k h) := by
+  rw [zmodProdMulCastHom, AddMonoidHom.coe_toMultiplicative, AddMonoidHom.coe_prodMap]
+  exact Multiplicative.ofAdd.injective.comp
+    (((ZMod.mulCastHom_injective k h hk).prodMap (ZMod.mulCastHom_injective k h hk)).comp
+      Multiplicative.toAdd.injective)
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]
@@ -78,7 +82,9 @@ theorem mem_range_zmodProdMulCastHom_iff (hm : m ≠ 0) {z : Multiplicative (ZMo
   rw [← ofAdd_nsmul, ofAdd_eq_one, Prod.smul_mk, Prod.mk_eq_zero, ← key, ← key]
   constructor
   · rintro ⟨x, hx⟩
-    exact ⟨⟨_, congrArg (·.toAdd.1) hx⟩, ⟨_, congrArg (·.toAdd.2) hx⟩⟩
+    obtain ⟨⟨x, y⟩, rfl⟩ := Multiplicative.ofAdd.surjective x
+    rw [zmodProdMulCastHom_ofAdd, Multiplicative.ofAdd.injective.eq_iff, Prod.mk.injEq] at hx
+    exact ⟨⟨x, hx.1⟩, ⟨y, hx.2⟩⟩
   · rintro ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩
     exact ⟨.ofAdd (x, y), zmodProdMulCastHom_ofAdd h x y⟩
 
