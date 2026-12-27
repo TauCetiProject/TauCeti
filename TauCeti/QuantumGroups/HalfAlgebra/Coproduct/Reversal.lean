@@ -101,8 +101,10 @@ theorem specializedHalfDividedReverse_mem_specializedHalfDividedPiece_iff {ν : 
   have h {x : R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K} (hx : x ∈ specializedHalfDividedPiece D K R ν) :
       specializedHalfDividedReverse D K R x ∈ specializedHalfDividedPiece D K R ν := by
     rw [specializedHalfDividedPiece_def] at hx ⊢
-    exact Submodule.baseChange_apply_mem_baseChange (f := (halfDividedReverse D K).toLinearMap)
-      (fun _ ↦ halfDividedReverse_mem_halfDividedPiece_iff.2) hx
+    simpa only [specializedHalfDividedReverse, ← LinearEquiv.coe_baseChange,
+      LinearEquiv.coe_toLinearMap] using
+      Submodule.baseChange_apply_mem_baseChange (f := (halfDividedReverse D K).toLinearMap)
+        (fun _ ↦ halfDividedReverse_mem_halfDividedPiece_iff.2) hx
   exact ⟨fun hx ↦ by simpa using h hx, h⟩
 
 end Reverse

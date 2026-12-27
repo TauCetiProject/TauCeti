@@ -176,12 +176,9 @@ theorem halfReverse_mem_halfDividedForm_iff {x : Half χD hD} :
 /-- The word reversal of the integral half: the restriction of `TauCeti.halfReverse`, as a linear
 equivalence. It reverses products (`TauCeti.halfDividedReverse_mul`). -/
 def halfDividedReverse : halfDividedForm D K ≃ₗ[ℤ[T;T⁻¹]] halfDividedForm D K :=
-  LinearEquiv.ofInvolutive
-    { toFun := fun x ↦ ⟨halfReverse χD hD x, halfReverse_mem_halfDividedForm_iff.2 x.property⟩
-      map_add' := fun x y ↦ Subtype.ext (by simp)
-      map_smul' := fun r x ↦ Subtype.ext <| by
-        simpa only [LinearEquiv.coe_toLinearMap, RingHom.id_apply, Subalgebra.coe_smul] using
-          (halfReverse χD hD).toLinearMap.map_smul_of_tower r (x : Half χD hD) }
+  LinearEquiv.ofInvolutive (M := (halfDividedForm D K).toSubmodule)
+    (((halfReverse χD hD).toLinearMap.restrictScalars ℤ[T;T⁻¹]).restrict
+      fun _ hx ↦ by simpa using hx)
     fun x ↦ Subtype.ext (by simp)
 
 @[simp]
