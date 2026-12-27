@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 public import TauCeti.Analysis.OrthogonalPolynomials.Eigenvalues
 public import TauCeti.LinearAlgebra.Matrix.Arnoldi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Lanczos is the Stieltjes procedure of the spectral measure
@@ -46,6 +47,9 @@ recurrence, which would divide by `β_g = 0`; the recurrence is a theorem.
   `A q_j = √β_(j+1) q_(j+1) + α_j q_j + √β_j q_(j−1)`, for every `j`.
 * `Matrix.IsHermitian.lanczosMatrix_eq_map_orthonormalJacobiMatrix`: `T_k` is the Jacobi matrix
   `orthonormalJacobiMatrix μ k` of `μ`, cast to the scalars, for every `k`.
+* `Matrix.IsHermitian.arnoldiMatrix_mulVec_last`: the last coordinate of the extended action.
+* `Matrix.IsHermitian.mulVec_arnoldiBasis_sub`: for any coefficient vector, the defect of the
+  compressed action is a multiple of the next Lanczos vector.
 * `Matrix.IsHermitian.charpoly_lanczosMatrix`: for `k ≤ g`, the characteristic polynomial of
   `T_k` is `monic μ k`.
 
@@ -173,6 +177,44 @@ theorem lanczosMatrix_eq_map_orthonormalJacobiMatrix (hA : A.IsHermitian) (b : �
       zero_dotProduct, alpha_eq_zero_of_encard_le hint hg, beta_eq_zero_of_encard_le hint hg,
       beta_eq_zero_of_encard_le hint hg']
     simp
+
+/-- The last row of the extended Lanczos matrix has just one possible nonzero entry,
+the square root of the next recurrence coefficient. -/
+theorem arnoldiMatrix_mulVec_last {k : ℕ} (hA : A.IsHermitian) (b : ι → 𝕜)
+    (s : Fin (k + 1) → 𝕜) :
+    (arnoldiMatrix A b (k + 1) *ᵥ s) (Fin.last (k + 1)) =
+      (↑(√(beta (hA.vectorSpectralMeasure b) (k + 1))) : 𝕜) * s (Fin.last k) := by
+  have hrow (j : Fin (k + 1)) (hj : j < Fin.last k) :
+      arnoldiMatrix A b (k + 1) (Fin.last (k + 1)) j = 0 :=
+    arnoldiMatrix_apply_eq_zero_of_succ_lt (Nat.succ_lt_succ (show j.val < k from hj))
+  have he : arnoldiMatrix A b (k + 1) (Fin.last (k + 1)) (Fin.last k) =
+      lanczosMatrix A b (k + 2) (Fin.last (k + 1)) (Fin.last k).castSucc := by
+    rw [arnoldiMatrix_apply, lanczosMatrix_apply, Fin.val_castSucc]
+  rw [mulVec_apply_eq_mul_of_eq_zero_of_lt (v := s) (b := Fin.last k) hrow
+    (fun j hj ↦ (not_lt_of_ge (Fin.le_last j) hj).elim), he,
+    hA.lanczosMatrix_eq_map_orthonormalJacobiMatrix, map_apply, orthonormalJacobiMatrix_def,
+    TauCeti.jacobiMatrix_apply_subdiag _ _ _ (i := Fin.last (k + 1))
+      (j := (Fin.last k).castSucc) rfl, Fin.val_last, RCLike.algebraMap_eq_ofReal]
+
+/-- **Lanczos residual identity.** The defect of the compressed action has only one
+component, along the next vector. No independence assumption on the Krylov sequence
+is needed. -/
+theorem mulVec_arnoldiBasis_sub {k : ℕ} (hA : A.IsHermitian) (b : ι → 𝕜)
+    (s : Fin (k + 1) → 𝕜) :
+    A *ᵥ (arnoldiBasis A b (k + 1) *ᵥ s) -
+        arnoldiBasis A b (k + 1) *ᵥ (lanczosMatrix A b (k + 1) *ᵥ s) =
+      ((↑(√(beta (hA.vectorSpectralMeasure b) (k + 1))) : 𝕜) * s (Fin.last k)) •
+        lanczosVec A b (k + 1) := by
+  have ht (j : Fin (k + 1)) : (arnoldiMatrix A b (k + 1) *ᵥ s) j.castSucc =
+      (lanczosMatrix A b (k + 1) *ᵥ s) j := by
+    simp only [mulVec, dotProduct, arnoldiMatrix_castSucc]
+  rw [mulVec_mulVec, mul_arnoldiBasis, ← mulVec_mulVec]
+  ext i
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  rw [mulVec, dotProduct, Fin.sum_univ_castSucc, hA.arnoldiMatrix_mulVec_last]
+  simp only [ht, arnoldiBasis_apply, Fin.val_castSucc, Fin.val_last]
+  rw [mulVec, dotProduct]
+  simp only [arnoldiBasis_apply, add_sub_cancel_left, mul_comm]
 
 /-- **The characteristic polynomial of the Lanczos matrix.** For a Hermitian matrix `A`, the
 scalar spectral measure `μ` of `A` at `b` and `k` at most the grade `|supp μ|` of `b`, the
