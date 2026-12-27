@@ -100,8 +100,9 @@ theorem isQuasifibration_hookFst : hookFst.IsQuasifibration := by
        map_zero_left := fun z ↦ Subtype.ext (by simp [f])
        map_one_left := fun z ↦ Subtype.ext (by simp) }⟩
   exact (ContinuousMap.isQuasifibration_of_subsingleton
-    (hookFst.restrictPreimage {0})).of_restrictPreimage_of_deformation hf
-    (r := .const I 0) (ContinuousMap.homotopic_of_contractibleSpace _ _) (fun _ ↦ rfl)
+    (hookFst.restrictPreimage {0})).of_restrictPreimage_of_deformation
+    (.of_homotopic .id hf.symm) (r := .const I 0)
+    (ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace _) (fun _ ↦ rfl)
     (φ := fun b ↦ ⟨fun z ↦ ⟨f z, rfl⟩, by fun_prop⟩) (fun _ _ ↦ rfl)
     fun b ↦ ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace _
 

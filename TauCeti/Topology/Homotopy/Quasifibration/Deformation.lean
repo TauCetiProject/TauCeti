@@ -18,11 +18,13 @@ homotopy equivalence (`ContinuousMap.IsQuasifibration.of_deformation`). It exten
 from a subspace of the base, such as a stage of a filtration, to a neighbourhood which deforms into
 it. The case `E' = p⁻¹(B')` is `ContinuousMap.IsQuasifibration.of_restrictPreimage_of_deformation`.
 
-Only the end maps `f : E → E` and `r : B → B` of the two deformations matter: they have to be
-homotopic to the identity, to take their values in `E'` and `B'`, and to satisfy `p ∘ f = r ∘ p`,
-which is part of the statement that `f` maps `p⁻¹(b)` to `p⁻¹(r b)`. The deformations need not be
-compatible with `p` at intermediate times. They also need not preserve `E'` and `B'`, as is usually
-required. The reason is the following. The maps of homotopy fibres
+Only the end maps `f : E → E` and `r : B → B` of the two deformations matter: they have to be weak
+homotopy equivalences, to take their values in `E'` and `B'`, and to satisfy `p ∘ f = r ∘ p`, which
+is part of the statement that `f` maps `p⁻¹(b)` to `p⁻¹(r b)`. The end map of a deformation is
+homotopic to the identity, so it is a weak homotopy equivalence
+(`ContinuousMap.IsWeakHomotopyEquivalence.of_homotopic`). The deformations need not be compatible
+with `p` at intermediate times. They also need not preserve `E'` and `B'`, as is usually required.
+The reason is the following. The maps of homotopy fibres
 
 ```
 hofib(p, b) → hofib(p|E', r b) → hofib(p, r b)
@@ -47,7 +49,8 @@ not: let `p` be the map from `[0, 1]` to a point, `E' = {0, 1}`, and `f` the con
   `ContinuousMap.IsQuasifibration.of_square_of_square`: a map dominated by a quasifibration, with
   equivalent fibres, is a quasifibration.
 * `ContinuousMap.IsQuasifibration.of_deformation`: the criterion for deformations into subspaces
-  `E'` of `E` and `B'` of `B`.
+  `E'` of `E` and `B'` of `B`, or any weak homotopy equivalences `E → E` and `B → B` with values in
+  these subspaces.
 * `ContinuousMap.IsQuasifibration.of_restrictPreimage_of_deformation`: the criterion for a
   deformation into a distinguished subspace `B'` of `B`, with `E' = p⁻¹(B')`.
 * `ContinuousMap.isQuasifibration_iff_of_deformation`: when the inclusions of `B'` and `p⁻¹(B')` are
@@ -121,33 +124,37 @@ section Deformation
 variable {f : C(E, E)} {r : C(B, B)} {E' : Set E} {B' : Set B}
 
 /-- **The criterion of Dold and Thom for deformations.** Let `p : E → B` restrict to a
-quasifibration `p' : E' → B'` of subspaces. Let `f : E → E` and `r : B → B` be homotopic to the
-identity, for instance the end maps of deformations of `E` and `B`, and suppose that `r` takes its
-values in `B'` and that `f` restricts to a weak homotopy equivalence `φ b` from the fibre of `p`
-over `b` to the fibre of `p'` over `r b`, for every `b`. In particular `f` takes its values in `E'`,
-and `p ∘ f = r ∘ p`. Then `p` is a quasifibration. -/
+quasifibration `p' : E' → B'` of subspaces. Let `f : E → E` and `r : B → B` be weak homotopy
+equivalences, for instance the end maps of deformations of `E` and `B`, which are homotopic to the
+identity. Suppose that `r` takes its values in `B'` and that `f` restricts to a weak homotopy
+equivalence `φ b` from the fibre of `p` over `b` to the fibre of `p'` over `r b`, for every `b`. In
+particular `f` takes its values in `E'`, and `p ∘ f = r ∘ p`. Then `p` is a quasifibration. -/
 theorem IsQuasifibration.of_deformation {p' : C(E', B')} (hp' : p'.IsQuasifibration)
-    (hpp' : ∀ e, (p' e : B) = p e) (hf : f.Homotopic (.id E)) (hr : r.Homotopic (.id B))
-    (hrB : ∀ b, r b ∈ B') {φ : ∀ b, C(p ⁻¹' {b}, p' ⁻¹' {⟨r b, hrB b⟩})}
+    (hpp' : ∀ e, (p' e : B) = p e) (hf : f.IsWeakHomotopyEquivalence)
+    (hr : r.IsWeakHomotopyEquivalence) (hrB : ∀ b, r b ∈ B')
+    {φ : ∀ b, C(p ⁻¹' {b}, p' ⁻¹' {⟨r b, hrB b⟩})}
     (hφ : ∀ b x, ((φ b x : E') : E) = f x) (hφw : ∀ b, (φ b).IsWeakHomotopyEquivalence) :
     p.IsQuasifibration :=
   have hfE (e : E) : f e ∈ E' := hφ (p e) ⟨e, rfl⟩ ▸ (φ (p e) ⟨e, rfl⟩).val.property
+  -- The type of `φ b` needs `r' b` to be `⟨r b, hrB b⟩` by definition, which it is not for
+  -- `ContinuousMap.codRestrict`.
   let f' : C(E, E') := ⟨fun e ↦ ⟨f e, hfE e⟩, by fun_prop⟩
   let r' : C(B, B') := ⟨fun b ↦ ⟨r b, hrB b⟩, by fun_prop⟩
-  have hf' : ((subtypeVal E').comp f').IsWeakHomotopyEquivalence := .of_homotopic .id hf.symm
-  have hr' : ((subtypeVal B').comp r').IsWeakHomotopyEquivalence := .of_homotopic .id hr.symm
+  have hf' : (subtypeVal E').comp f' = f := ContinuousMap.ext fun _ ↦ rfl
+  have hr' : (subtypeVal B').comp r' = r := ContinuousMap.ext fun _ ↦ rfl
   have hij : p.comp (subtypeVal E') = (subtypeVal B').comp p' :=
     ContinuousMap.ext fun e ↦ (hpp' e).symm
-  hp'.of_square_of_square hij hf' hr' (φ := φ) (fun b x ↦ Subtype.ext (hφ b x)) hφw
+  hp'.of_square_of_square hij (hf'.symm ▸ hf) (hr'.symm ▸ hr) (φ := φ)
+    (fun b x ↦ Subtype.ext (hφ b x)) hφw
 
 /-- **The criterion of Dold and Thom for deformations into a distinguished subspace.** Let `B'` be a
 subspace of `B` such that the restriction `p⁻¹(B') → B'` of `p : E → B` is a quasifibration. Let
-`f : E → E` and `r : B → B` be homotopic to the identity, and suppose that `r` takes its values in
-`B'` and that `f` restricts to weak homotopy equivalences `φ b : p⁻¹(b) → p⁻¹(r b)` of fibres. Then
-`p` is a quasifibration. -/
+`f : E → E` and `r : B → B` be weak homotopy equivalences, for instance the end maps of
+deformations, and suppose that `r` takes its values in `B'` and that `f` restricts to weak homotopy
+equivalences `φ b : p⁻¹(b) → p⁻¹(r b)` of fibres. Then `p` is a quasifibration. -/
 theorem IsQuasifibration.of_restrictPreimage_of_deformation
-    (hp : (p.restrictPreimage B').IsQuasifibration) (hf : f.Homotopic (.id E))
-    (hr : r.Homotopic (.id B)) (hrB : ∀ b, r b ∈ B') {φ : ∀ b, C(p ⁻¹' {b}, p ⁻¹' {r b})}
+    (hp : (p.restrictPreimage B').IsQuasifibration) (hf : f.IsWeakHomotopyEquivalence)
+    (hr : r.IsWeakHomotopyEquivalence) (hrB : ∀ b, r b ∈ B') {φ : ∀ b, C(p ⁻¹' {b}, p ⁻¹' {r b})}
     (hφ : ∀ b x, (φ b x : E) = f x) (hφw : ∀ b, (φ b).IsWeakHomotopyEquivalence) :
     p.IsQuasifibration :=
   let e (b : B) := p.preimageSingletonHomeomorphFiber (hrB b)
@@ -159,21 +166,20 @@ theorem IsQuasifibration.of_restrictPreimage_of_deformation
 /-- **Deformations into a weakly equivalent subspace.** Let `B'` be a subspace of `B` such that the
 inclusions of `B'` in `B` and of `p⁻¹(B')` in `E` are weak homotopy equivalences, for instance
 because deformations of `B` into `B'` and of `E` into `p⁻¹(B')` preserve these subspaces. Let
-`f : E → E` and `r : B → B` be homotopic to the identity, and suppose that `r` takes its values in
-`B'` and that `f` restricts to maps `φ b : p⁻¹(b) → p⁻¹(r b)` of fibres. Then `p : E → B` is a
-quasifibration if and only if its restriction `p⁻¹(B') → B'` is one and every `φ b` is a weak
-homotopy equivalence. -/
+`f : E → E` and `r : B → B` be weak homotopy equivalences, for instance the end maps of
+deformations, and suppose that `r` takes its values in `B'` and that `f` restricts to maps
+`φ b : p⁻¹(b) → p⁻¹(r b)` of fibres. Then `p : E → B` is a quasifibration if and only if its
+restriction `p⁻¹(B') → B'` is one and every `φ b` is a weak homotopy equivalence. -/
 theorem isQuasifibration_iff_of_deformation
     (hE' : (subtypeVal (p ⁻¹' B')).IsWeakHomotopyEquivalence)
-    (hB' : (subtypeVal B').IsWeakHomotopyEquivalence) (hf : f.Homotopic (.id E))
-    (hr : r.Homotopic (.id B)) (hrB : ∀ b, r b ∈ B') {φ : ∀ b, C(p ⁻¹' {b}, p ⁻¹' {r b})}
+    (hB' : (subtypeVal B').IsWeakHomotopyEquivalence) (hf : f.IsWeakHomotopyEquivalence)
+    (hr : r.IsWeakHomotopyEquivalence) (hrB : ∀ b, r b ∈ B') {φ : ∀ b, C(p ⁻¹' {b}, p ⁻¹' {r b})}
     (hφ : ∀ b x, (φ b x : E) = f x) :
     p.IsQuasifibration ↔
       (p.restrictPreimage B').IsQuasifibration ∧ ∀ b, (φ b).IsWeakHomotopyEquivalence :=
   ⟨fun hp ↦ ⟨(hp.isHomotopyCartesian_restrictPreimage_iff B').1
       ((isHomotopyCartesian_iff_top_of_bot _ hB').2 hE'),
-    (hp.isWeakHomotopyEquivalence_iff_forall_fiber hp (comp_eq_comp_of_fiber hφ)
-      (.of_homotopic .id hr.symm) hφ).1 (.of_homotopic .id hf.symm)⟩,
+    (hp.isWeakHomotopyEquivalence_iff_forall_fiber hp (comp_eq_comp_of_fiber hφ) hr hφ).1 hf⟩,
     fun h ↦ h.1.of_restrictPreimage_of_deformation hf hr hrB hφ h.2⟩
 
 end Deformation
