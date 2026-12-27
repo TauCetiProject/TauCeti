@@ -24,8 +24,8 @@ sequences whose composite is already zero over `R`.
 
 ## Main results
 
-* `TauCeti.ExactSquare.CoversMaximal.surjective_of_surjective_baseChange`: a linear map into a
-  finite module is surjective if both of its base changes are.
+* `TauCeti.ExactSquare.CoversMaximal.surjective_of_surjective_baseChange`: a linear map with
+  finite cokernel is surjective if both of its base changes are.
 * `TauCeti.ExactSquare.CoversMaximal.injective_of_surjective_of_injective_baseChange`: a surjection
   from a finite module onto a projective one is injective if both of its base changes are.
 * `TauCeti.ExactSquare.CoversMaximal.injective_exact_surjective_iff_baseChange`: under the
@@ -48,11 +48,13 @@ variable {R R₁ R₂ : Type*} [CommRing R] [CommRing R₁] [CommRing R₂]
 variable {M₁ M M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M] [Module R M]
   [AddCommGroup M₂] [Module R M₂]
 
-/-- If every maximal ideal of `R` comes from a prime of `R₁` or of `R₂`, a linear map into a finite
-`R`-module is surjective as soon as its base changes to `R₁` and to `R₂` are surjective. -/
+/-- If every maximal ideal of `R` comes from a prime of `R₁` or of `R₂`, a linear map of
+`R`-modules with finite cokernel is surjective as soon as its base changes to `R₁` and to `R₂` are
+surjective. -/
 theorem CoversMaximal.surjective_of_surjective_baseChange (hcover : CoversMaximal R R₁ R₂)
-    [Module.Finite R M₂] {g : M →ₗ[R] M₂} (h₁ : Function.Surjective (g.baseChange R₁))
-    (h₂ : Function.Surjective (g.baseChange R₂)) : Function.Surjective g := by
+    {g : M →ₗ[R] M₂} [Module.Finite R (M₂ ⧸ g.range)]
+    (h₁ : Function.Surjective (g.baseChange R₁)) (h₂ : Function.Surjective (g.baseChange R₂)) :
+    Function.Surjective g := by
   have := (Submodule.baseChange_eq_top_iff_subsingleton R₁ g.range).mp
     (by rw [← LinearMap.range_baseChange, LinearMap.range_eq_top.mpr h₁])
   have := (Submodule.baseChange_eq_top_iff_subsingleton R₂ g.range).mp
@@ -114,8 +116,11 @@ theorem CoversMaximal.injective_exact_surjective_iff_baseChange (hcover : Covers
         rwa [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, LinearMap.subtype_comp_codRestrict]
       · refine Function.Injective.of_comp (f := g.ker.subtype.baseChange R₂) ?_
         rwa [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, LinearMap.subtype_comp_codRestrict]
-    exact ⟨(LinearMap.injective_codRestrict_iff hmem).mp hf'_inj, LinearMap.exact_iff.mpr
-      (SetLike.coe_injective ((Set.surjective_codRestrict hmem).mp hf')).symm, hg⟩
+    have hle : g.ker ≤ f.range := by
+      rwa [← LinearMap.range_eq_top, LinearMap.range_codRestrict,
+        Submodule.comap_subtype_eq_top] at hf'
+    exact ⟨(LinearMap.injective_codRestrict_iff hmem).mp hf'_inj,
+      LinearMap.exact_iff.mpr (le_antisymm hle (LinearMap.range_le_ker_iff.mpr hgf)), hg⟩
 
 end ExactSquare
 end TauCeti
