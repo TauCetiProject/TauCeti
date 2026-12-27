@@ -65,20 +65,6 @@ noncomputable section
 open AddMonoidAlgebra PowerSeries
 open scoped TauCeti.TropicalVertex
 
-namespace TauCeti.PositiveDegrees
-
-/-- A monomial whose exponent is a nonzero allowed degree has image in the first ideal of the
-completion of the coefficient filtration. -/
-theorem toCompletion_single_mem_completionIdeal_one {R Γ : Type*} [CommRing R] [AddCommMonoid Γ]
-    (d : PositiveDegrees Γ) (Q : AddSubmonoid Γ) {n : Q} (hn : n.val ∈ d.monoid)
-    (hn0 : n.val ≠ 0) :
-    (d.coefficientFiltration Q R).toCompletion (single n 1) ∈
-      (d.coefficientFiltration Q R).completionIdeal 1 :=
-  ((d.coefficientFiltration Q R).toCompletion_mem_completionIdeal_iff 1 _).mpr
-    (d.single_mem_coefficientFiltration_ideal_one Q hn hn0 1)
-
-end TauCeti.PositiveDegrees
-
 namespace TauCeti.TropicalVertex
 
 variable {R Γ Λ : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]

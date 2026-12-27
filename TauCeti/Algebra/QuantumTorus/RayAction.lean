@@ -296,14 +296,6 @@ section CompletionEval
 variable {R S L : Type*} [CommRing R] [CommRing S] [AddCommGroup L]
   (d : PositiveDegrees L) (u : Rˣ) (β : LinearMap.BilinForm ℤ L)
 
-/-- The image of a positive monomial with nonzero exponent lies in the first completion ideal. -/
-theorem toCompletion_positiveMonomial_mem_completionIdeal_one {n : L} (hn : n ∈ d.monoid)
-    (hn0 : n ≠ 0) :
-    (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β n hn) ∈
-      (positiveFiltration d u β).completionIdeal 1 :=
-  ((positiveFiltration d u β).toCompletion_mem_completionIdeal_iff 1 _).mpr
-    (positiveMonomial_mem_positiveFiltration_ideal_one hn hn0)
-
 /-- For an alternating form, the order-`k` projection of `G(z^n)` is the class of the positive ray
 truncation of `G` through power `k`, modulo the order-`(k + 1)` ideal. -/
 theorem projection_evalCompletion (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Filtration.Basic
 public import TauCeti.Algebra.PositiveDegrees.Basic
+public import TauCeti.RingTheory.FilteredAlgebra.Completion
 
 /-!
 # Coefficient filtrations from positive degrees
@@ -68,6 +69,16 @@ theorem single_mem_coefficientFiltration_ideal_one {R : Type*} [Semiring R] {n :
   have := d.degree_pos hn hn0
   exact (d.single_mem_coefficientFiltration_ideal_iff Q).mpr
     (Or.inr ⟨n, hn, by omega, 0, (zero_add n).symm⟩)
+
+/-- A monomial whose exponent is a nonzero allowed degree has image in the first ideal of the
+completion of the coefficient filtration. -/
+theorem toCompletion_single_mem_completionIdeal_one {R Γ : Type*} [CommRing R] [AddCommMonoid Γ]
+    (d : PositiveDegrees Γ) (Q : AddSubmonoid Γ) {n : Q} (hn : n.val ∈ d.monoid)
+    (hn0 : n.val ≠ 0) :
+    (d.coefficientFiltration Q R).toCompletion (single n 1) ∈
+      (d.coefficientFiltration Q R).completionIdeal 1 :=
+  ((d.coefficientFiltration Q R).toCompletion_mem_completionIdeal_iff 1 _).mpr
+    (d.single_mem_coefficientFiltration_ideal_one Q hn hn0 1)
 
 /-- When `Q` is the positive monoid, filtration membership is equivalent to a lower bound
 on the degree of every supported exponent. -/
