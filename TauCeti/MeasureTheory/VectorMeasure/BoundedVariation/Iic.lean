@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
+public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.Topology.Order.Cadlag
@@ -22,9 +23,12 @@ measure `TauCeti.stieltjesMeasureIic f t`, the Stieltjes vector measure of `f` s
 has finite variation, and it is carried by `(⊥, t]`.
 
 The index need not be densely ordered. On `ℕ` the measure up to `n` gives mass `f k - f (k - 1)` to
-each `k` in `(0, n]`, so that discrete and continuous time are treated together. On a densely
-ordered index, `BoundedVariationOn.vectorMeasureIcc` is a similar measure for a function on a
-closed interval `[a, b]`.
+each `k` in `(0, n]`, so that discrete and continuous time are treated together.
+
+For a right-continuous `f` this is the finite-horizon measure `BoundedVariationOn.vectorMeasureIcc`
+of `f` on `[⊥, t]` (`BoundedVariationOn.stieltjesMeasureIic_eq_vectorMeasureIcc`). The latter takes
+a proof of bounded variation as an argument, while `stieltjesMeasureIic f t` is defined for every
+function `f`.
 
 ## Main definitions
 
@@ -33,6 +37,8 @@ closed interval `[a, b]`.
 
 ## Main results
 
+* `BoundedVariationOn.stieltjesMeasureIic_eq_vectorMeasureIcc`: the measure up to `t` is the
+  finite-horizon Stieltjes measure on `[⊥, t]`.
 * `LocallyBoundedVariationOn.stieltjesMeasureIic_Ioc`: the mass of `(a, b]` is
   `f (min b t) - f (min a t)`. There is no mass at `⊥`
   (`LocallyBoundedVariationOn.stieltjesMeasureIic_singleton_bot`).
@@ -220,11 +226,30 @@ theorem stieltjesMeasureIic_add_const (f : ι → F) (c : F) (t : ι) :
 
 end TauCeti
 
+/-- If `f` has bounded variation on `[⊥, t]` and is right-continuous at `⊥`, then its Stieltjes
+vector measure up to `t` is its finite-horizon Stieltjes vector measure on `[⊥, t]`. -/
+theorem BoundedVariationOn.stieltjesMeasureIic_eq_vectorMeasureIcc [OrderBot ι]
+    (hf : BoundedVariationOn f (Icc ⊥ t)) (hf_bot : ContinuousWithinAt f (Icc ⊥ t) ⊥) :
+    stieltjesMeasureIic f t = hf.vectorMeasureIcc bot_le := by
+  have h : IccExtend bot_le (f ∘ Subtype.val : Icc ⊥ t → F) = fun s ↦ f (min s t) :=
+    funext fun s ↦ by simp [IccExtend_apply, min_comm]
+  have h_bv := (boundedVariationOn_IccExtend_iff bot_le).2 hf
+  rw [hf.vectorMeasureIcc_eq_stieltjesMeasure_IccExtend bot_le hf_bot,
+    stieltjesMeasureIic_of_boundedVariationOn (h ▸ h_bv)]
+  simp only [h]
+
 namespace LocallyBoundedVariationOn
 
 section OrderBot
 
 variable [OrderBot ι]
+
+private lemma stieltjesMeasureIic_eq_vectorMeasureIcc (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) (t : ι) :
+    stieltjesMeasureIic f t = BoundedVariationOn.vectorMeasureIcc (f := f) (a := ⊥) (b := t)
+      (by simpa using hf ⊥ t (mem_univ _) (mem_univ _)) bot_le :=
+  BoundedVariationOn.stieltjesMeasureIic_eq_vectorMeasureIcc _
+    ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf_rc ⊥).mono Icc_subset_Ici_self)
 
 /-- The Stieltjes vector measure up to `t` of a function `f` of locally bounded variation is the
 Stieltjes vector measure of `f` stopped at `t`. -/
@@ -261,8 +286,8 @@ theorem stieltjesMeasureIic_Ioc (hf : LocallyBoundedVariationOn f univ)
 @[simp]
 theorem stieltjesMeasureIic_singleton_bot (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) : stieltjesMeasureIic f t {⊥} = 0 := by
-  rw [hf.stieltjesMeasureIic_eq, BoundedVariationOn.stieltjesMeasure_singleton_of_isBot _ isBot_bot,
-    (hf_rc.comp_min_const t).rightLim_eq, sub_self]
+  rw [hf.stieltjesMeasureIic_eq_vectorMeasureIcc hf_rc,
+    BoundedVariationOn.vectorMeasureIcc_singleton_left]
 
 /-- The Stieltjes vector measure of `f` up to `t` gives no mass to `botSet`. -/
 @[simp]
@@ -285,42 +310,38 @@ theorem variation_stieltjesMeasureIic_singleton_bot (hf : LocallyBoundedVariatio
     (hf_rc : IsRightContinuous f) : (stieltjesMeasureIic f t).variation {⊥} = 0 := by
   rw [variation_apply_singleton, hf.stieltjesMeasureIic_singleton_bot hf_rc, eNorm_zero]
 
-/-- The variation of the Stieltjes vector measure of `f` up to `t` is carried by `(⊥, t]`. -/
-theorem ae_mem_Ioc_variation_stieltjesMeasureIic (hf : LocallyBoundedVariationOn f univ)
-    (hf_rc : IsRightContinuous f) : ∀ᵐ s ∂(stieltjesMeasureIic f t).variation, s ∈ Ioc ⊥ t := by
-  filter_upwards [
-    measure_eq_zero_iff_ae_notMem.1 (hf.variation_stieltjesMeasureIic_singleton_bot hf_rc (t := t)),
-    measure_eq_zero_iff_ae_notMem.1 (variation_stieltjesMeasureIic_Ioi f t)] with s hs hst
-  exact ⟨bot_lt_iff_ne_bot.2 hs, not_lt.1 hst⟩
+/-- The Stieltjes vector measure of `f` up to `t` is carried by `(⊥, t]`. -/
+theorem restrict_Ioc_bot_stieltjesMeasureIic (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) :
+    (stieltjesMeasureIic f t).restrict (Ioc ⊥ t) = stieltjesMeasureIic f t := by
+  rw [hf.stieltjesMeasureIic_eq_vectorMeasureIcc hf_rc,
+    BoundedVariationOn.vectorMeasureIcc_restrict]
 
 /-- The variation of the Stieltjes vector measure of `f` up to `t` vanishes outside `(⊥, t]`. -/
 @[simp]
 theorem variation_stieltjesMeasureIic_compl_Ioc_bot (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) : (stieltjesMeasureIic f t).variation (Ioc ⊥ t)ᶜ = 0 :=
-  hf.ae_mem_Ioc_variation_stieltjesMeasureIic hf_rc
+  (restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Ioc).1
+    (hf.restrict_Ioc_bot_stieltjesMeasureIic hf_rc)
 
-/-- The Stieltjes vector measure of `f` up to `t` is carried by `(⊥, t]`. -/
-theorem restrict_Ioc_bot_stieltjesMeasureIic (hf : LocallyBoundedVariationOn f univ)
-    (hf_rc : IsRightContinuous f) :
-    (stieltjesMeasureIic f t).restrict (Ioc ⊥ t) = stieltjesMeasureIic f t :=
-  (restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Ioc).2
-    (hf.variation_stieltjesMeasureIic_compl_Ioc_bot hf_rc)
+/-- The variation of the Stieltjes vector measure of `f` up to `t` is carried by `(⊥, t]`. -/
+theorem ae_mem_Ioc_variation_stieltjesMeasureIic (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) : ∀ᵐ s ∂(stieltjesMeasureIic f t).variation, s ∈ Ioc ⊥ t :=
+  hf.variation_stieltjesMeasureIic_compl_Ioc_bot hf_rc
 
 /-- For `s ≤ t`, the restriction to `Iic s` of the Stieltjes vector measure of `f` up to `t` is the
 Stieltjes vector measure of `f` up to `s`. -/
 theorem restrict_Iic_stieltjesMeasureIic_of_le (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) (hst : s ≤ t) :
     (stieltjesMeasureIic f t).restrict (Iic s) = stieltjesMeasureIic f s := by
-  have h := (hf.boundedVariationOn_comp_min t).restrict_Ioc_stieltjesMeasure_of_eq_comp_min
-    (hf.boundedVariationOn_comp_min s) (hf_rc.comp_min_const t) (a := ⊥) (b := s) (c := s)
-    fun x ↦ by rw [min_assoc, min_eq_left hst]
-  rw [min_self, ← hf.stieltjesMeasureIic_eq, ← hf.stieltjesMeasureIic_eq,
-    hf.restrict_Ioc_bot_stieltjesMeasureIic hf_rc] at h
-  rw [h, ← hf.restrict_Ioc_bot_stieltjesMeasureIic hf_rc (t := t),
-    restrict_restrict _ measurableSet_Iic measurableSet_Ioc,
-    restrict_restrict _ measurableSet_Ioc measurableSet_Ioc]
-  congr 1
-  grind
+  have h_inter : Iic s ∩ Ioc ⊥ t = Ioc ⊥ s := by grind
+  rw [← hf.restrict_Ioc_bot_stieltjesMeasureIic hf_rc (t := t),
+    restrict_restrict _ measurableSet_Iic measurableSet_Ioc, h_inter,
+    hf.stieltjesMeasureIic_eq_vectorMeasureIcc hf_rc,
+    hf.stieltjesMeasureIic_eq_vectorMeasureIcc hf_rc]
+  exact BoundedVariationOn.vectorMeasureIcc_restrict_Ioc _ bot_le
+    (fun x _ ↦ (isRightContinuous_iff_continuousWithinAt_Ici.1 hf_rc x).mono Icc_subset_Ici_self)
+    ⟨le_rfl, bot_le⟩ ⟨bot_le, hst⟩ bot_le
 
 /-- The total variation of the Stieltjes vector measure of `f` up to `t` is the variation of `f` on
 `Iic t`. -/
@@ -359,22 +380,12 @@ theorem Monotone.stieltjesMeasureIic_eq_toSignedMeasure [OrderBot ι] {f : ι �
     (hf_rc : IsRightContinuous f) (t : ι) :
     stieltjesMeasureIic f t = ((stieltjesMeasureOfMono f).restrict (Iic t)).toSignedMeasure := by
   have hf_bv : LocallyBoundedVariationOn f univ := (hf.monotoneOn univ).locallyBoundedVariationOn
-  rw [← restrict_Iic_stieltjesMeasureIic]
-  refine ext_of_Ioc (fun a b hab ↦ ?_) ?_
-  · rw [restrict_apply _ measurableSet_Iic measurableSet_Ioc,
-      Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, measureReal_def,
-      Measure.restrict_apply measurableSet_Ioc, Ioc_inter_Iic, hf.stieltjesMeasureOfMono_Ioc hf_rc]
-    rcases le_total a t with hat | hta
-    · rw [hf_bv.stieltjesMeasureIic_Ioc hf_rc (le_min hab hat), min_assoc, min_self,
-        min_eq_left hat, ENNReal.toReal_ofReal (sub_nonneg.2 (hf (le_min hab hat)))]
-    · have hba : min b t ≤ a := (min_le_right b t).trans hta
-      rw [Ioc_eq_empty_of_le hba, VectorMeasure.empty,
-        ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 (hf hba)), ENNReal.toReal_zero]
-  · have h_inter : botSet ∩ Iic t = botSet := inter_eq_left.2 fun x hx ↦ hx t
-    rw [restrict_apply _ measurableSet_Iic measurableSet_botSet,
-      Measure.toSignedMeasure_apply_measurable measurableSet_botSet, measureReal_def,
-      Measure.restrict_apply measurableSet_botSet, h_inter, hf_bv.stieltjesMeasureIic_botSet hf_rc,
-      stieltjesMeasureOfMono_botSet, ENNReal.toReal_zero]
+  have h := Measure.restrict_congr_set (Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono f t)
+  rw [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc] at h
+  rw [hf_bv.stieltjesMeasureIic_eq_vectorMeasureIcc hf_rc,
+    BoundedVariationOn.vectorMeasureIcc_eq_toSignedMeasure_sub _ _
+      (StieltjesFunction.ofMonotone hf hf_rc) 0 (by simp)]
+  simp [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc, h]
 
 /-- On `ℕ`, the Stieltjes vector measure of `f` up to `n` gives mass `f k - f (k - 1)` to each
 `k ≤ n`. For `k = 0` this mass is `0`. -/
