@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.CountableStopping
 public import TauCeti.Probability.Process.CountableLevelLocalizer
 public import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.Stopping
 
 /-!
 # Bounded localization of continuous local martingales on raw filtrations
@@ -48,44 +47,6 @@ variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFinite
   [SecondCountableTopology ι] {ℱ : Filtration ι mΩ}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {M : ι → Ω → E}
 
--- Pathwise bounds for the particular level-localizer and initial-cutoff construction below.
-open scoped Classical in
-omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [NormedSpace ℝ E]
-  [CompleteSpace E] in
-private theorem bounded_native_stage {Y : ι → Ω → E}
-    (τ η : Ω → WithTop ι) (n : ℕ) (ω : Ω)
-    (heq : ∀ t, Y t ω = M t ω)
-    (hb : ∀ t, ‖stoppedProcess Y η t ω - Y ⊥ ω‖ ≤ (n : ℝ) + 1) :
-    let χ := {ω | ‖Y ⊥ ω‖ ≤ (n : ℝ)}.piecewise η (fun _ ↦ ⊥)
-    let ρ := min τ χ
-    ∀ t, let Z := stopIndicator ρ M
-      ‖Z t ω - Z ⊥ ω‖ ≤ (n : ℝ) + 1 ∧ ‖Z t ω‖ ≤ 2 * (n : ℝ) + 1 := by
-  classical
-  intro χ ρ t
-  have hρη : ρ ω ≤ η ω := by
-    refine (min_le_right _ _).trans ?_
-    by_cases hn : ‖Y ⊥ ω‖ ≤ (n : ℝ) <;> simp [χ, hn]
-  have hcenter : ‖stoppedProcess M ρ t ω - M ⊥ ω‖ ≤ (n : ℝ) + 1 := by
-    apply stoppedProcess_mem (s := {x | ‖x - M ⊥ ω‖ ≤ (n : ℝ) + 1}) (fun u hu ↦ ?_) t
-    have h := hb u
-    rw [stoppedProcess_eq_of_le (hu.trans hρη), heq u, heq ⊥] at h
-    exact h
-  dsimp only
-  rw [stopIndicator_eq_indicator, stopIndicator_eq_indicator]
-  by_cases hpos : ⊥ < ρ ω
-  · have hn : ‖Y ⊥ ω‖ ≤ (n : ℝ) := by
-      by_contra hn
-      have : ρ ω ≤ ⊥ := (min_le_right _ _).trans (by simp [χ, hn])
-      exact (not_lt_of_ge this) hpos
-    have hinit : ‖M ⊥ ω‖ ≤ (n : ℝ) := by simpa only [heq ⊥] using hn
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, hpos, ↓reduceIte]
-    rw [stoppedProcess_bot M ρ]
-    have hnorm := norm_add_le (stoppedProcess M ρ t ω - M ⊥ ω) (M ⊥ ω)
-    rw [sub_add_cancel] at hnorm
-    exact ⟨hcenter, by linarith⟩
-  · simp only [Set.indicator_apply, Set.mem_ofPred_eq, hpos, ↓reduceIte, sub_self, norm_zero]
-    constructor <;> positivity
-
 /-- On a finite measure space, a native local martingale whose paths are almost surely continuous,
 with the same value at a time as at any time it covers, has bounded native martingale stages on its
 original raw filtration, even without adaptation or moments of its initial value. On a densely
@@ -101,7 +62,6 @@ theorem exists_isLocalizingSequence_bounded_martingale
       ∀ᵐ ω ∂P, ∀ n t,
         let Z := stopIndicator (ρ n) M
         ‖Z t ω - Z ⊥ ω‖ ≤ (n : ℝ) + 1 ∧ ‖Z t ω‖ ≤ 2 * (n : ℝ) + 1 := by
-  classical
   -- Use an adapted surrogate only to construct stopping times; retain M in the stopped stages.
   obtain ⟨Y, hY, heq⟩ := hM.exists_stronglyAdapted_ae_eq fun _ h ↦ h.stronglyAdapted
   have hcY : ∀ᵐ ω ∂P, Continuous (Y · ω) := by
@@ -110,33 +70,25 @@ theorem exists_isLocalizingSequence_bounded_martingale
   have hcovY : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω := by
     filter_upwards [hcov, heq] with ω hω heqω
     simpa only [heqω] using hω
-  obtain ⟨η, hη, hcount, _, hbound⟩ :=
-    hY.exists_isLocalizingSequence_countable_range_level hcY hcovY
-  let A (n : ℕ) := {ω | ‖Y ⊥ ω‖ ≤ (n : ℝ)}
-  have hA (n : ℕ) : MeasurableSet[ℱ ⊥] (A n) :=
-    measurableSet_le (hY ⊥).norm.measurable measurable_const
-  have hAmono : Monotone A := by
-    intro n k hnk ω hω
-    have hnk' : (n : ℝ) ≤ (k : ℝ) := by exact_mod_cast hnk
-    exact le_trans hω hnk'
-  -- The initial cutoff is essential: stopping alone does not bound a nonintegrable M₀.
-  let χ (n : ℕ) := (A n).piecewise (η n) (fun _ ↦ ⊥)
-  have hχcount (n : ℕ) : (range (χ n)).Countable := by
-    rw [range_piecewise]
-    exact ((hcount n).mono (image_subset_range _ _)).union
-      ((countable_singleton ⊥).mono (by simp))
-  have hχ : IsLocalizingSequence ℱ χ P :=
-    hη.piecewise_bot hA hAmono (ae_of_all _ fun ω ↦
-      tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop ‖Y ⊥ ω‖))
-  let ρ := min hM.localSeq χ
-  have hρ : IsLocalizingSequence ℱ ρ P := hM.isLocalizingSequence_localSeq.min hχ
-  refine ⟨ρ, hρ, fun n ↦ ?_, ?_⟩
+  obtain ⟨χ, hχ, hχcount, hbound⟩ :=
+    hY.exists_isLocalizingSequence_countable_range_norm_stopIndicator_le hcY hcovY
+  refine ⟨min hM.localSeq χ, hM.isLocalizingSequence_localSeq.min hχ, fun n ↦ ?_, ?_⟩
   · -- Stop each original martingale stage at the countable-range auxiliary time.
     have hstage := (hM.stopIndicator_localSeq n).stopIndicator_of_countable_range
       (hχ.isStoppingTime n) (hχcount n)
-    simpa only [stopIndicator_stopIndicator, ρ, Pi.inf_apply, inf_comm] using hstage
-  · -- Transfer the pathwise level bounds back to M, then account for the initial cutoff.
+    simpa only [stopIndicator_stopIndicator, Pi.inf_apply, inf_comm] using hstage
+  · -- Transfer the bounds back to `M`; they are preserved by stopping once more.
     filter_upwards [heq, hbound] with ω heqω hb n t
-    exact bounded_native_stage (hM.localSeq n) (η n) n ω heqω (hb n).2 t
+    have hs (t : ι) : stopIndicator (min hM.localSeq χ n) M t ω =
+        stopIndicator (hM.localSeq n) (stopIndicator (χ n) Y) t ω := by
+      rw [stopIndicator_stopIndicator]
+      exact stopIndicator_apply_congr rfl fun u _ ↦ (heqω u).symm
+    simp only [hs]
+    refine prop_stopIndicator_of_prop (p := fun f : ι → E ↦ ∀ t,
+      ‖f t - f ⊥‖ ≤ (n : ℝ) + 1 ∧ ‖f t‖ ≤ 2 * (n : ℝ) + 1) (fun t ↦ ?_)
+      (fun f u _ hf t ↦ ?_) (hb n) t
+    · simp only [Pi.zero_apply, sub_self, norm_zero]
+      constructor <;> positivity
+    · simpa only [min_eq_left bot_le] using hf (min t u)
 
 end ProbabilityTheory.Locally

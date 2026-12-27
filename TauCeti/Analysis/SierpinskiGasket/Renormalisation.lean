@@ -27,7 +27,8 @@ exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_if
 The new points `F_w(qᵢ)` of level `m + 1`, where `qᵢ` is the midpoint of the side opposite the
 corner `pᵢ`, are pairwise different and are not vertices of level `m`
 (`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because two cells of level `m`
-meet at most in a common corner. Together with `V_m` they make up `V_(m+1)`
+meet at most in a common corner. Each of them has a neighbour in `V_m`
+(`exists_mem_vertices_mk_mem_edges_succ`). Together with `V_m` they make up `V_(m+1)`
 (`mem_vertices_succ_iff_mem_or_exists_midpoint`). So the values of a function on `V_m` can be
 extended to `V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`,
 which makes `E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on
@@ -46,6 +47,8 @@ the least energy is attained exactly by the functions that agree with the rule e
 * `TauCeti.SierpinskiGasket.energy_succ`: the self-similar identity
   `E_(m+1)(f) = (5/3) ∑ᵢ E_m(f ∘ Fᵢ)`.
 * `TauCeti.SierpinskiGasket.energy_add_eq_sum_comp_wordMap`: its iterate over words.
+* `TauCeti.SierpinskiGasket.pow_mul_energy_comp_wordMap_le`: the energy of `f` is at least the
+  contribution `(5/3)^|w| E_n(f ∘ F_w)` of one cell.
 * `TauCeti.SierpinskiGasket.monotone_energy`: `E_m(f)` is nondecreasing in `m`.
 * `TauCeti.SierpinskiGasket.energy_succ_eq_iff`: `E_(m+1)(g) = E_m(g)` exactly when `g` follows the
   `(2/5, 2/5, 1/5)` rule in every cell of level `m`.
@@ -93,6 +96,18 @@ theorem energy_add_eq_sum_comp_wordMap (m n : ℕ) (f : Plane → ℝ) :
     simp only [ih, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, IFS.wordMap_cons,
       sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
     ring
+
+/-- **The energy of one cell.** The cell `F_w` contributes `(5/3)^|w| E_n(f ∘ F_w)` to the
+level-`(|w|+n)` energy of `f`, which is therefore at least as large. -/
+theorem pow_mul_energy_comp_wordMap_le (w : List (Fin 3)) (n : ℕ) (f : Plane → ℝ) :
+    (5 / 3 : ℝ) ^ w.length * energy n (f ∘ sierpinskiIFS.wordMap w) ≤
+      energy (w.length + n) f := by
+  have h := single_le_sum (s := univ)
+    (f := fun u : Fin w.length → Fin 3 ↦ energy n (f ∘ sierpinskiIFS.wordMap (List.ofFn u)))
+    (fun u _ ↦ energy_nonneg n _) (mem_univ w.get)
+  rw [List.ofFn_get] at h
+  rw [energy_add_eq_sum_comp_wordMap]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
 
 /-- The defect `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the cells of level `m` of the
 defects `E₁ - E₀` of the restrictions of `g`. -/
@@ -282,6 +297,17 @@ theorem sum_vertices_succ {M : Type*} [AddCommMonoid M] (m : ℕ) (g : Plane →
   rw [hset, Finset.sum_disjUnion, Finset.sum_map, ← Fintype.sum_prod_type']
   simp only [Function.Embedding.coeFn_mk]
 
+/-- A new vertex of level `m + 1` has a neighbour in the level-`(m + 1)` graph that is a vertex
+of level `m`. -/
+theorem exists_mem_vertices_mk_mem_edges_succ {m : ℕ} {x : Plane}
+    (hx : x ∈ vertices (m + 1)) (hxm : x ∉ vertices m) :
+    ∃ y ∈ vertices m, s(x, y) ∈ edges (m + 1) := by
+  obtain h | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+  · exact absurd h hxm
+  · refine ⟨_, mem_vertices.2 ⟨w, i + 1, rfl⟩, ?_⟩
+    rw [Sym2.eq_swap]
+    simpa [add_assoc] using mk_wordMap_corner_mem_edges (List.ofFn w ++ [i + 1]) (i + 1)
+
 /-! ### The rule extension and renormalisation -/
 
 /-- The extension of the values of `f` on `V_m` to `V_(m+1)` by the `(2/5, 2/5, 1/5)` rule: at the
@@ -365,6 +391,26 @@ theorem sum_ruleExtension_wordMap_midpoint (m : ℕ) (f : Plane → ℝ) :
   simp only [ruleExtension_wordMap_midpoint, Fin.sum_univ_three, Fin.isValue, zero_add,
     Fin.reduceAdd]
   ring
+
+/-- The rule extension stays in every convex set containing the values of `f` on the vertices of
+level `m`, because the weights `2/5`, `2/5`, `1/5` are nonnegative with sum `1`. -/
+theorem mapsTo_ruleExtension {m : ℕ} {f : Plane → ℝ} {s : Set ℝ} (hs : Convex ℝ s)
+    (hf : Set.MapsTo f (vertices m) s) :
+    Set.MapsTo (ruleExtension m f) (vertices (m + 1)) s := by
+  intro x hx
+  obtain hx | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+  · rw [eqOn_ruleExtension m f hx]
+    exact hf hx
+  · have hc (j : Fin 3) : f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) ∈ s :=
+      hf (mem_vertices.2 ⟨w, j, rfl⟩)
+    have h := hs.sum_mem (t := univ) (w := ![1 / 5, 2 / 5, 2 / 5])
+      (z := fun j ↦ f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + j))))
+      (fun j _ ↦ by fin_cases j <;> norm_num) (by norm_num [Fin.sum_univ_three])
+      fun j _ ↦ hc (i + j)
+    rw [ruleExtension_wordMap_midpoint]
+    convert h using 1
+    simp only [Fin.sum_univ_three, Matrix.cons_val, smul_eq_mul, add_zero]
+    ring
 
 /-- The rule extension of `f` has level-`(m+1)` energy `E_m(f)`. -/
 @[simp]
