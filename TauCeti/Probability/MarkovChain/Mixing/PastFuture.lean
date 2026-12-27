@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.Probability.MarkovChain.Mixing.PathLaw
 
@@ -20,8 +22,8 @@ By the Markov property, the path of a chain from time `n + r` on depends on the 
 `r` is large. This file turns this into a bound on conditional expectations. For a function `Z` of
 the history up to time `n`, and a σ-algebra `𝓕` of events of that history, adding the path from time
 `n + r` on to `𝓕` raises `E|E[Z | 𝓕]|` by at most `κ.tvBetweenStarts r * E|Z|`, where
-`κ.tvBetweenStarts r` is the largest distance, normalised to `[0, 1]`, between the laws after `r`
-steps from two states.
+`κ.tvBetweenStarts r` is the supremum of the distances, normalised to `[0, 1]`, between the laws
+after `r` steps from two states.
 
 ## Main statements
 
@@ -53,48 +55,15 @@ namespace TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α] (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ]
 
-/-- The Markov property at time `n` as a joint law, for any observation `W` of the history up to
-time `n` that determines the state at time `n`. -/
-private theorem map_prodMk_shift_iterate_eq_compProd [IsFiniteMeasure ν] (n : ℕ) {T : Type*}
-    [MeasurableSpace T] {W : (ℕ → α) → T} (hW : Measurable[Filtration.piLE n] W) {e : T → α}
-    (he : Measurable e) (heW : ∀ ω, e (W ω) = ω n) :
-    (markovChainLaw ν κ).map (fun ω ↦ (W ω, (shift α)^[n] ω)) =
-      ((markovChainLaw ν κ).map W) ⊗ₘ κ.markovChainKernel.comap e he := by
-  have hW' : Measurable W := hW.mono (Filtration.piLE.le n) le_rfl
-  refine Measure.ext_prod fun {A B} hA hB ↦ ?_
-  obtain ⟨A', hA', hAA'⟩ := (Filtration.piLE_eq_comap_prefix (α := α) n ▸ hW hA :
-    MeasurableSet[MeasurableSpace.comap (fun x (i : Fin (n + 1)) ↦ x i.val) inferInstance]
-      (W ⁻¹' A))
-  have hfib : (fun ω ↦ (W ω, (shift α)^[n] ω)) ⁻¹' (A ×ˢ B) =
-      (shift α)^[n] ⁻¹' B ∩ W ⁻¹' A := by
-    ext x; simp [and_comm]
-  rw [Measure.map_apply (hW'.prodMk (measurable_shift_iterate n)) (hA.prod hB),
-    Measure.compProd_apply_prod hA hB, setLIntegral_map hA (Kernel.measurable_coe _ hB) hW', hfib,
-    ← Measure.restrict_apply (hB.preimage (measurable_shift_iterate n)),
-    ← Measure.map_apply (measurable_shift_iterate n) hB, ← hAA',
-    Measure.markovChainLaw_restrict_map_shift_iterate ν κ n hA', Measure.markovChainLaw_eq_comp,
-    Measure.bind_apply hB (Kernel.aemeasurable _),
-    lintegral_map (Kernel.measurable_coe _ hB) (measurable_pi_apply n)]
-  simp [Kernel.comap_apply, heW]
-
-/-- The laws of the path from time `r` on, for the chain started at two states, are at distance at
-most twice the distance between starts after `r` steps. -/
-private theorem tvDist_map_shift_iterate_le (r : ℕ) (x y : α) :
-    tvDist ((κ.markovChainKernel x).map (shift α)^[r])
-      ((κ.markovChainKernel y).map (shift α)^[r]) ≤ 2 * κ.tvBetweenStarts r := by
-  rw [Kernel.markovChainKernel_apply, Kernel.markovChainKernel_apply,
-    Measure.markovChainLaw_map_shift_iterate, Measure.markovChainLaw_map_shift_iterate,
-    Kernel.tvDist_markovChainLaw, Measure.dirac_bind (Kernel.measurable _),
-    Measure.dirac_bind (Kernel.measurable _)]
-  linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := r) x y]
-
 /-- If `|G| ≤ 1`, the means of `G (u, ·)` of the path from time `r` on, for the chain started at
 the various states, lie within `κ.tvBetweenStarts r` of a number `c u` in `[-1, 1]`, which can be
 chosen measurably in `u`. -/
-private theorem exists_measurable_center [Countable α] [Nonempty α] (r : ℕ) {T : Type*}
+private theorem exists_measurable_center [Countable α] (r : ℕ) {T : Type*}
     [MeasurableSpace T] {G : T × (ℕ → α) → ℝ} (hG : Measurable G) (hG1 : ∀ p, |G p| ≤ 1) :
     ∃ c : T → ℝ, Measurable c ∧ (∀ u, |c u| ≤ 1) ∧ ∀ u x,
       |(∫ y, G (u, (shift α)^[r] y) ∂κ.markovChainKernel x) - c u| ≤ κ.tvBetweenStarts r := by
+  rcases isEmpty_or_nonempty α with _ | _
+  · exact ⟨0, measurable_zero, by simp, fun _ x ↦ isEmptyElim x⟩
   set H : α → T → ℝ := fun x u ↦ ∫ y, G (u, (shift α)^[r] y) ∂κ.markovChainKernel x
   have hGm (u : T) : Measurable fun y ↦ G (u, y) := hG.comp measurable_prodMk_left
   have hH (x : α) : Measurable (H x) :=
@@ -115,7 +84,7 @@ private theorem exists_measurable_center [Countable α] [Nonempty α] (r : ℕ) 
     rw [integral_map (measurable_shift_iterate r).aemeasurable (hGm u).aestronglyMeasurable,
       integral_map (measurable_shift_iterate r).aemeasurable (hGm u).aestronglyMeasurable,
       one_mul] at h
-    linarith [(abs_le.1 h).2, tvDist_map_shift_iterate_le κ r x y]
+    linarith [(abs_le.1 h).2, κ.tvDist_map_shift_iterate_markovChainKernel_le r x y]
   have hba (u : T) : BddAbove (Set.range fun x ↦ H x u) :=
     ⟨1, Set.forall_mem_range.2 fun x ↦ (abs_le.1 (hH1 x u)).2⟩
   have hbb (u : T) : BddBelow (Set.range fun x ↦ H x u) :=
@@ -160,7 +129,7 @@ private theorem integrable_and_integral_mul_eq [IsFiniteMeasure ν] (n r : ℕ) 
     hW'.prodMk (measurable_shift_iterate n)
   have hjoint : P.map (fun ω ↦ (W ω, (shift α)^[n] ω)) = (P.map W) ⊗ₘ
       κ.markovChainKernel.comap (fun p : T × α × ℝ ↦ p.2.1) (by fun_prop) :=
-    map_prodMk_shift_iterate_eq_compProd ν κ n hW (by fun_prop) fun ω ↦ rfl
+    Measure.markovChainLaw_map_prodMk_shift_iterate_eq_compProd ν κ n hW (by fun_prop) fun ω ↦ rfl
   have hFi : Integrable F (P.map fun ω ↦ (W ω, (shift α)^[n] ω)) :=
     (integrable_map_measure hF.aestronglyMeasurable hpair.aemeasurable).2 <|
       hZi.mul_bdd (c := 1) (hG.comp (hU'.prodMk ((measurable_shift_iterate r).comp
@@ -183,7 +152,7 @@ private theorem integrable_and_integral_mul_eq [IsFiniteMeasure ν] (n r : ℕ) 
 /-- The dual form of the bound: the mean of `Z g`, for `Z` a function of the history up to time `n`
 and `g`, with values in `[-1, 1]`, a function of an observation `U` of that history and of the path
 from time `n + r` on. -/
-private theorem integral_mul_le [Countable α] [IsProbabilityMeasure ν] (n r : ℕ) {T : Type*}
+private theorem integral_mul_le [Countable α] [IsFiniteMeasure ν] (n r : ℕ) {T : Type*}
     [MeasurableSpace T] {U : (ℕ → α) → T} (hU : Measurable[Filtration.piLE n] U)
     {G : T × (ℕ → α) → ℝ} (hG : Measurable G) (hG1 : ∀ p, |G p| ≤ 1) {Z : (ℕ → α) → ℝ}
     (hZ : Measurable[Filtration.piLE n] Z) (hZi : Integrable Z (markovChainLaw ν κ)) :
@@ -191,7 +160,6 @@ private theorem integral_mul_le [Countable α] [IsProbabilityMeasure ν] (n r : 
       ∫ ω, |(markovChainLaw ν κ)[Z | MeasurableSpace.comap U inferInstance] ω|
           ∂markovChainLaw ν κ +
         κ.tvBetweenStarts r * ∫ ω, |Z ω| ∂markovChainLaw ν κ := by
-  have : Nonempty α := nonempty_of_isProbabilityMeasure ν
   obtain ⟨hHi, hswap⟩ := integrable_and_integral_mul_eq ν κ n r hU hG hG1 hZ hZi
   set P := markovChainLaw ν κ
   have hU' : Measurable U := hU.mono (Filtration.piLE.le n) le_rfl
@@ -222,7 +190,7 @@ private theorem integral_mul_le [Countable α] [IsProbabilityMeasure ν] (n r : 
 
 /-- Conditioning on an observation `U` of the history up to time `n` and on the path from time
 `n + r` on, for a measurable function `Z` of that history. -/
-private theorem integral_abs_condExp_le_of_measurable [Countable α] [IsProbabilityMeasure ν]
+private theorem integral_abs_condExp_le_of_measurable [Countable α] [IsFiniteMeasure ν]
     (n r : ℕ) {T : Type*} [mT : MeasurableSpace T] {U : (ℕ → α) → T}
     (hU : Measurable[Filtration.piLE n] U) {Z : (ℕ → α) → ℝ}
     (hZ : Measurable[Filtration.piLE n] Z) (hZi : Integrable Z (markovChainLaw ν κ)) :
@@ -241,15 +209,10 @@ private theorem integral_abs_condExp_le_of_measurable [Countable α] [IsProbabil
   obtain ⟨D', hD', hDD'⟩ := (stronglyMeasurable_condExp (μ := P) (f := Z)
     (m := MeasurableSpace.comap (fun ω ↦ (U ω, (shift α)^[n + r] ω))
       (mT.prod MeasurableSpace.pi))).measurable.exists_eq_measurable_comp
-  set G : T × (ℕ → α) → ℝ := fun p ↦ if 0 ≤ D' p then 1 else -1
-  have hG : Measurable G :=
-    Measurable.ite (measurableSet_le measurable_const hD') measurable_const measurable_const
-  have hG1 (p) : |G p| ≤ 1 := by
-    by_cases h : 0 ≤ D' p <;> simp [G, h]
-  have hDG (p) : |D' p| = D' p • G p := by
-    by_cases h0 : 0 ≤ D' p
-    · simp [G, h0, abs_of_nonneg h0]
-    · simp [G, h0, abs_of_neg (not_le.1 h0)]
+  set G : T × (ℕ → α) → ℝ := fun p ↦ Real.sign (D' p)
+  have hG : Measurable G := measurable_real_sign.comp hD'
+  have hG1 (p) : |G p| ≤ 1 := Real.abs_sign_le_one _
+  have hDG (p) : |D' p| = D' p • G p := (Real.self_mul_sign _).symm
   refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans_le <|
     (MeasureTheory.integral_condExp_smul hpair.comap_le hZi
       (hG.comp (comap_measurable _)).stronglyMeasurable.aestronglyMeasurable
@@ -259,16 +222,17 @@ private theorem integral_abs_condExp_le_of_measurable [Countable α] [IsProbabil
   exact (congrArg abs h).trans ((hDG _).trans (congrArg (· • G (U ω, (shift α)^[n + r] ω)) h.symm))
 
 /-- **Conditioning on the past and on the distant future.** Let `X` be a homogeneous Markov chain
-on a countable state space, let `Z` be an integrable function of the history `X 0, …, X n`, and let
-`𝓕` be a σ-algebra of events of that history. Conditioning `Z` on `𝓕` together with the path from
-time `n + r` on, or on any smaller σ-algebra `𝓖`, gives
+on a countable state space, started from a finite measure, let `Z` be an integrable function of the
+history `X 0, …, X n`, and let `𝓕` be a σ-algebra of events of that history. Conditioning `Z` on `𝓕`
+together with the path from time `n + r` on, or on any smaller σ-algebra `𝓖`, gives
 
 `E |E[Z | 𝓖]| ≤ E |E[Z | 𝓕]| + κ.tvBetweenStarts r * E |Z|`.
 
+Here `E` is the integral against the path law, which is the mean for a probability initial measure.
 So if `E[Z] = 0` and the chain mixes, the distant future adds little to what `𝓕` says about
 `Z`. For `𝓕 = ⊥` the first term is `|E[Z]|`. -/
 theorem _root_.MeasureTheory.Measure.integral_abs_condExp_markovChainLaw_le [Countable α]
-    [IsProbabilityMeasure ν] {n r : ℕ} {𝓕 𝓖 : MeasurableSpace (ℕ → α)}
+    [IsFiniteMeasure ν] {n r : ℕ} {𝓕 𝓖 : MeasurableSpace (ℕ → α)}
     (h𝓕 : 𝓕 ≤ Filtration.piLE n)
     (h𝓖 : 𝓖 ≤ 𝓕 ⊔ MeasurableSpace.comap (shift α)^[n + r] MeasurableSpace.pi) {Z : (ℕ → α) → ℝ}
     (hZ : AEStronglyMeasurable[Filtration.piLE n] Z (markovChainLaw ν κ))
