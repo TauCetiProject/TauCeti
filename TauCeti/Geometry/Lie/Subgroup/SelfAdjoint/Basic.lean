@@ -68,7 +68,6 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
   containing the exponential lines through its symmetric exponentials.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_star_mem`: `𝔤 = 𝔭 ⊕ 𝔨`.
 * `Subgroup.transpose_mem_linearLieSubalgebra_l2_opNorm`,
-  `Subgroup.transpose_mem_linearLieAlgebra_l2_opNorm`,
   `Subgroup.sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup`: for transpose-stable `G` and
   `X ∈ 𝔤`, the transpose `Xᵀ` lies in `𝔤` and `X - Xᵀ` in the Lie algebra of `K`.
 * `Subgroup.hasCentralRadical_linearLieSubalgebra_l2_opNorm`: `𝔤` is reductive. For a self-adjoint
@@ -159,13 +158,6 @@ theorem transpose_mem_linearLieSubalgebra_l2_opNorm (hG : ∀ g ∈ G, star g �
     {X : Matrix m m ℝ} (hX : X ∈ G.linearLieSubalgebra) : Xᵀ ∈ G.linearLieSubalgebra := by
   have h := star_mem_linearLieSubalgebra hG hX
   rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-
-/-- The set `Subgroup.linearLieAlgebra` of a transpose-stable subgroup of `GL m ℝ` is stable under
-transposition: `Subgroup.transpose_mem_linearLieSubalgebra_l2_opNorm` for the underlying set. -/
-theorem transpose_mem_linearLieAlgebra_l2_opNorm (hG : ∀ g ∈ G, star g ∈ G)
-    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra :=
-  mem_linearLieSubalgebra_iff.1
-    (transpose_mem_linearLieSubalgebra_l2_opNorm hG (mem_linearLieSubalgebra_iff.2 hX))
 
 /-- For an element `X` of the Lie algebra of a transpose-stable subgroup `G` of `GL m ℝ`, the skew
 matrix `X - Xᵀ`, which is twice the skew part of `X`, lies in the Lie algebra of `K = G ∩ O(m)`. -/

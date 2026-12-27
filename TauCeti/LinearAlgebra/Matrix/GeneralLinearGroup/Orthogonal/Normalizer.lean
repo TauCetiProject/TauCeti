@@ -300,11 +300,17 @@ instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
   ker_orthogonalNormalizerRepresentation G 𝔞 ▸ MonoidHom.normal_ker _
 
 variable (G 𝔞) in
-/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`** (the restricted Weyl group when `G` is a
-closed self-adjoint linear group with finitely many components and `𝔞` is maximal abelian in the
-symmetric part of its Lie algebra), induced by
+/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`**, induced by
 `Subgroup.orthogonalNormalizerRepresentation`; it is faithful
-(`Subgroup.orthogonalWeylRepresentation_injective`). -/
+(`Subgroup.orthogonalWeylRepresentation_injective`).
+
+Let `G` be a closed self-adjoint linear group with finitely many components and `𝔞` maximal abelian
+in the symmetric part of its Lie algebra. Then the image of this action contains the Weyl group
+`W(Σ)` of the restricted roots (`Subgroup.restrictedWeylGroup`), and is equal to it if and only if
+`G` satisfies the component condition `Subgroup.LinearComponentCondition`
+(`Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff_range_eq`). The image of the
+elements of the identity component of `K` is always `W(Σ)`
+(`Subgroup.IsMaximalAbelianSymmetric.restrictedWeylGroupEquiv`). -/
 def orthogonalWeylRepresentation :
     Representation ℝ
       (G.orthogonalNormalizer 𝔞 ⧸ (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞))
