@@ -25,7 +25,8 @@ This gives the stability property of foretellable times on which section theorem
 foretellable `σ` and `τ`, the restriction of `σ` to the event `{σ < τ}`, equal to `⊤` elsewhere, is
 foretellable (`TauCeti.IsForetellable.restrict_lt`).
 
-The measure only enters through its null sets, so it is only assumed to be s-finite.
+The index is a conditionally complete linear order with a least element and a second-countable order
+topology. The measure only enters through its null sets, so it is only assumed to be s-finite.
 
 ## References
 

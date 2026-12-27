@@ -20,12 +20,17 @@ strictly below `τ ω` if `τ ω ≠ ⊥`, and eventually reaches every time `v 
 large `n`. No convergence to `τ ω` is required, so the notion is meaningful on every index: on `ℕ`,
 the time `t + 1` is announced by the constant sequence `t`.
 
-The class of foretellable times contains the deterministic times, and is stable under minima,
-maxima, countable suprema, and pasting along events known at the initial time. Two foretellable
-times strictly after `s` can also be pasted along an event known at time `s`, and a foretellable
-time `σ` can be restricted to the event `{σ ≤ ρ}` for any stopping time `ρ`. When the filtration is
-complete, the announcing sequence can be chosen to announce `τ ω` for every `ω`, and then `τ` is a
-predictable time: the stochastic interval `[[τ, ∞[[` is a predictable set.
+The class of foretellable times is stable under minima, maxima, countable suprema (on a
+conditionally complete index), and pasting along events known at the initial time. Two foretellable
+times strictly after `s` can also be pasted along an event known at time `s`.
+
+The other results assume that the index has the order topology, and a countability property. The
+deterministic time `t` is foretellable if `t` has a countable neighborhood basis in `WithTop ι`.
+This can fail: on the countable ordinals, no sequence announces `⊤`. When the filtration is
+complete and `WithTop ι` is first-countable, the announcing sequence can be chosen to announce `τ ω`
+for every `ω`. When `ι` is second-countable, `WithTop ι` is first-countable, a foretellable time `σ`
+can be restricted to the event `{σ ≤ ρ}` for any stopping time `ρ`, and for a complete filtration a
+foretellable time `τ` is predictable: the stochastic interval `[[τ, ∞[[` is a predictable set.
 
 ## Main definitions
 
@@ -42,13 +47,14 @@ predictable time: the stochastic interval `[[τ, ∞[[` is a predictable set.
   `TauCeti.IsForetellable.piecewise`, `TauCeti.IsForetellable.piecewise_of_lt`: stability
   properties.
 * `TauCeti.isForetellable_const`, `TauCeti.isForetellable_piecewise_const`: deterministic times, and
-  times taking two values according to an event known strictly before both.
-* `TauCeti.IsForetellable.restrict_le`: the restriction of a foretellable time `σ` to the event
-  `{σ ≤ ρ}`, for a stopping time `ρ`, is foretellable.
-* `TauCeti.IsForetellable.exists_forall_announces`: for a complete filtration, some sequence of
-  stopping times announces `τ` at every `ω`.
-* `TauCeti.IsForetellable.isPredictableTime`: for a complete filtration, a foretellable time is
-  predictable.
+  times taking two values according to an event known strictly before both, are foretellable if
+  their values have countable neighborhood bases in `WithTop ι`.
+* `TauCeti.IsForetellable.restrict_le`: on a second-countable index, the restriction of a
+  foretellable time `σ` to the event `{σ ≤ ρ}`, for a stopping time `ρ`, is foretellable.
+* `TauCeti.IsForetellable.exists_forall_announces`: for a complete filtration, if `WithTop ι` is
+  first-countable, some sequence of stopping times announces `τ` at every `ω`.
+* `TauCeti.IsForetellable.isPredictableTime`: for a complete filtration on a second-countable index,
+  a foretellable time is predictable.
 * `TauCeti.IsAnnouncingSequence.isForetellable`: a time on `ℝ≥0` with a pointwise announcing
   sequence is foretellable.
 
@@ -189,35 +195,38 @@ end IsForetellable
 section Deterministic
 
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
+  {𝓕 : Filtration ι mΩ}
 
-/-- Deterministic times are foretellable. -/
+/-- A deterministic time with a countable neighborhood basis is foretellable. In particular, every
+deterministic time is foretellable on a second-countable index. -/
 -- Simplify before coercions to `WithTop ℝ≥0` are rewritten to coercions to `ENNReal`.
 @[simp↓]
-theorem isForetellable_const (t : WithTop ι) : IsForetellable 𝓕 (fun _ ↦ t) P :=
-  have hconst (c : WithTop ι) : IsStoppingTime 𝓕 fun _ ↦ c :=
-    (IsPredictableTime.const 𝓕 c).isStoppingTime
+theorem isForetellable_const (t : WithTop ι) [(𝓝 t).IsCountablyGenerated] :
+    IsForetellable 𝓕 (fun _ ↦ t) P :=
   let ⟨u, hu⟩ := exists_announces t
-  ⟨hconst t, fun n _ ↦ u n, fun n ↦ hconst (u n), .of_forall fun _ ↦ hu⟩
+  ⟨fun _ ↦ .const _, fun n _ ↦ u n, fun _ _ ↦ .const _, .of_forall fun _ ↦ hu⟩
 
 /-- Let `A` be an event known at time `s`. The random time equal to `a > s` on `A` and to `b > s`
-elsewhere is foretellable. -/
+elsewhere is foretellable, if `a` and `b` have countable neighborhood bases. -/
 theorem isForetellable_piecewise_const {s : ι} {A : Set Ω} [DecidablePred (· ∈ A)]
-    (hA : MeasurableSet[𝓕 s] A) {a b : WithTop ι} (ha : s < a) (hb : s < b) :
+    (hA : MeasurableSet[𝓕 s] A) {a b : WithTop ι} [(𝓝 a).IsCountablyGenerated]
+    [(𝓝 b).IsCountablyGenerated] (ha : s < a) (hb : s < b) :
     IsForetellable 𝓕 (A.piecewise (fun _ ↦ a) (fun _ ↦ b)) P :=
   (isForetellable_const a).piecewise_of_lt (isForetellable_const b) (fun _ ↦ ha) (fun _ ↦ hb) hA
 
 /-- The restriction of a foretellable time to an event known at the initial time, equal to `⊤`
-outside the event, is foretellable. -/
-theorem IsForetellable.piecewise_top {τ : Ω → WithTop ι} (hτ : IsForetellable 𝓕 τ P) {A : Set Ω}
-    [DecidablePred (· ∈ A)] (hA : MeasurableSet[𝓕 ⊥] A) :
+outside the event, is foretellable if `⊤` has a countable neighborhood basis. -/
+theorem IsForetellable.piecewise_top [(𝓝 (⊤ : WithTop ι)).IsCountablyGenerated]
+    {τ : Ω → WithTop ι} (hτ : IsForetellable 𝓕 τ P) {A : Set Ω} [DecidablePred (· ∈ A)]
+    (hA : MeasurableSet[𝓕 ⊥] A) :
     IsForetellable 𝓕 (A.piecewise τ fun _ ↦ ⊤) P :=
   hτ.piecewise (isForetellable_const ⊤) hA
 
 /-- The restriction of a foretellable time `σ` to the event `{σ ≤ ρ}`, equal to `⊤` elsewhere, is
 foretellable for every stopping time `ρ`. -/
-theorem IsForetellable.restrict_le {σ ρ : Ω → WithTop ι} [DecidablePred (· ∈ {ω | σ ω ≤ ρ ω})]
-    (hσ : IsForetellable 𝓕 σ P) (hρ : IsStoppingTime 𝓕 ρ) :
+theorem IsForetellable.restrict_le [SecondCountableTopology ι] {σ ρ : Ω → WithTop ι}
+    [DecidablePred (· ∈ {ω | σ ω ≤ ρ ω})] (hσ : IsForetellable 𝓕 σ P)
+    (hρ : IsStoppingTime 𝓕 ρ) :
     IsForetellable 𝓕 ({ω | σ ω ≤ ρ ω}.piecewise σ fun _ ↦ ⊤) P := by
   classical
   refine ⟨hσ.isStoppingTime.piecewise_top (hσ.isStoppingTime.measurableSet_le_stopping_time hρ), ?_⟩
@@ -228,8 +237,7 @@ theorem IsForetellable.restrict_le {σ ρ : Ω → WithTop ι} [DecidablePred (�
   have hG (n : ℕ) : MeasurableSet[(hα n).measurableSpace] (G n) :=
     ((hα n).le_measurableSpace_of_const_le (fun _ ↦ bot_le) _ (hσ.isStoppingTime ⊥)).union
       (hρ.measurableSet_stopping_time_le (hα n)).compl
-  have hcn (n : ℕ) : IsStoppingTime 𝓕 fun _ ↦ c n :=
-    (IsPredictableTime.const 𝓕 (c n)).isStoppingTime
+  have hcn (n : ℕ) : IsStoppingTime 𝓕 fun _ ↦ c n := fun _ ↦ .const _
   refine ⟨fun n ↦ (G n).piecewise (α n) fun ω ↦ max (α n ω) (c n), fun n ↦
     (hα n).piecewise ((hα n).max (hcn n)) (hG n)
       ((hα n).measurableSpace_mono ((hα n).max (hcn n)) (fun _ ↦ le_max_left _ _) _ (hG n)), ?_⟩
@@ -250,9 +258,9 @@ theorem IsForetellable.restrict_le {σ ρ : Ω → WithTop ι} [DecidablePred (�
     simpa only [Set.piecewise, hmem] using hω.ite_lt_sup hc le_top hlt
 
 /-- For a complete filtration, a foretellable time is announced at every `ω`, and not only almost
-surely, by some sequence of stopping times. -/
-theorem IsForetellable.exists_forall_announces [𝓕.IsComplete P] {τ : Ω → WithTop ι}
-    (hτ : IsForetellable 𝓕 τ P) :
+surely, by some sequence of stopping times, if `WithTop ι` is first-countable. -/
+theorem IsForetellable.exists_forall_announces [FirstCountableTopology (WithTop ι)]
+    [𝓕.IsComplete P] {τ : Ω → WithTop ι} (hτ : IsForetellable 𝓕 τ P) :
     ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime 𝓕 (σ n)) ∧ ∀ ω, Announces (σ · ω) (τ ω) := by
   classical
   obtain ⟨σ, hσ, hann⟩ := hτ.exists_announces
@@ -265,8 +273,8 @@ theorem IsForetellable.exists_forall_announces [𝓕.IsComplete P] {τ : Ω → 
   · simpa only [ite_eq_right h] using hu ω
 
 /-- For a complete filtration, a foretellable time is predictable. -/
-theorem IsForetellable.isPredictableTime [𝓕.IsComplete P] {τ : Ω → WithTop ι}
-    (hτ : IsForetellable 𝓕 τ P) : IsPredictableTime 𝓕 τ :=
+theorem IsForetellable.isPredictableTime [SecondCountableTopology ι] [𝓕.IsComplete P]
+    {τ : Ω → WithTop ι} (hτ : IsForetellable 𝓕 τ P) : IsPredictableTime 𝓕 τ :=
   let ⟨_, hσ, h⟩ := hτ.exists_forall_announces
   hτ.isStoppingTime.isPredictableTime_of_announces hσ h
 
