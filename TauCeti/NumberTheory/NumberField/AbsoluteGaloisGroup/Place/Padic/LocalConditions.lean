@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 
 import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Functoriality
@@ -37,11 +36,12 @@ along every local datum `L : TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A` throug
 When `ℓ` is a unit at `A`, no local datum exists at `A`
 (`TauCeti.GaloisRep.PadicPlaceEmbedding.isEmpty_of_valuation_natCast_eq_one`), so the clauses
 above `ℓ` hold vacuously. Every good representation is of finite type
-(`TauCeti.GaloisRep.IsGoodAt.isFiniteTypeAt`). Goodness and finite type pass to quotients
-(`TauCeti.GaloisRep.IsGoodAt.of_surjective`, `TauCeti.GaloisRep.IsFiniteTypeAt.of_surjective`), and
-`PolyKillsAt` is preserved by `ℚ_ℓᵃˡᵍ`-linear equivalences
-(`TauCeti.GaloisRep.PolyKillsAt.of_equiv`); these maps need only be equivariant for the part of
-`D_A` that the condition involves.
+(`TauCeti.GaloisRep.IsGoodAt.isFiniteTypeAt`). Goodness and finite type pass to `ℤ_[ℓ]`-linear
+quotients (`TauCeti.GaloisRep.IsGoodAt.of_surjective`,
+`TauCeti.GaloisRep.IsFiniteTypeAt.of_surjective`), needing equivariance only on `D_A`
+(respectively, near `1` in `D_A`), and `PolyKillsAt` is preserved by `ℚ_ℓᵃˡᵍ`-linear equivalences
+(`TauCeti.GaloisRep.PolyKillsAt.of_equiv`) that are equivariant near `1` in `D_A` and separately
+at `s`.
 
 The trivial representation is good and of finite type at every place
 (`TauCeti.GaloisRep.isGoodAt_trivial`, `TauCeti.GaloisRep.isFiniteTypeAt_trivial`). Away from `ℓ`,
@@ -68,8 +68,8 @@ every such `P` and any prescribed jumps (`TauCeti.GaloisRep.isSphericalAbove_tri
 * `TauCeti.GaloisRep.PolyKillsAt.of_dvd`, `TauCeti.GaloisRep.PolyKillsAt.mul_left`,
   `TauCeti.GaloisRep.PolyKillsAt.mul_right`: multiples of a killing polynomial also kill `s`.
 * `TauCeti.GaloisRep.IsGoodAt.of_surjective`, `TauCeti.GaloisRep.IsFiniteTypeAt.of_surjective`,
-  `TauCeti.GaloisRep.PolyKillsAt.of_equiv`: passage to quotients and invariance under
-  `ℚ_ℓᵃˡᵍ`-linear equivalences of representations.
+  `TauCeti.GaloisRep.PolyKillsAt.of_equiv`: passage to `ℤ_[ℓ]`-linear quotients and invariance
+  under `ℚ_ℓᵃˡᵍ`-linear equivalences of representations.
 * `TauCeti.GaloisRep.isGoodAt_trivial`, `TauCeti.GaloisRep.isFiniteTypeAt_trivial`,
   `TauCeti.GaloisRep.polyKillsAt_trivial_of_valuation_eq_one`,
   `TauCeti.GaloisRep.isSphericalAbove_trivial_of_notMem`: witnesses on the trivial representation.
@@ -298,33 +298,40 @@ section Functoriality
 variable {W : Type*} [AddCommGroup W] [Module (PadicAlgCl ℓ) W] [Module ℤ_[ℓ] W]
   [IsScalarTower ℤ_[ℓ] (PadicAlgCl ℓ) W] {ρ' : Representation (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) W}
 
-/-- Goodness at `A` passes to quotients: it is preserved along any surjective `ℚ_ℓᵃˡᵍ`-linear map
+/-- Goodness at `A` passes to quotients: it is preserved along any surjective `ℤ_[ℓ]`-linear map
 that is equivariant for the decomposition group `D_A`. -/
-theorem IsGoodAt.of_surjective (h : IsGoodAt K ρ A) (f : V →ₗ[PadicAlgCl ℓ] W)
+theorem IsGoodAt.of_surjective (h : IsGoodAt K ρ A) (f : V →ₗ[ℤ_[ℓ]] W)
     (hf : ∀ (g : A.decompositionSubgroup K) v, f (ρ g v) = ρ' g (f v))
     (hsurj : Function.Surjective f) : IsGoodAt K ρ' A := by
   refine ⟨fun hℓ s hs ↦ ?_, fun L ↦ ?_⟩
-  · have hker := (f.intertwiningMap_of_isIntertwiningMap (decompRep K ρ A) (decompRep K ρ' A)
-      hf).ker_le_ker_of_surjective hsurj
+  · have hker := (f.intertwiningMap_of_isIntertwiningMap
+      ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) ((decompRep K ρ' A).restrictScalars ℤ_[ℓ])
+      (by simpa [Representation.restrictScalars_apply] using hf)).ker_le_ker_of_surjective hsurj
     obtain ⟨g, -, rfl⟩ := A.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.le hs
-    exact hker (x := g) (h.1 hℓ _ hs)
-  · exact (h.2 L).of_surjective (f.restrictScalars ℤ_[ℓ])
+    have hρg : ρ g = 1 := h.1 hℓ _ hs
+    have hg : ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) g = 1 :=
+      LinearMap.ext fun v ↦ by simp [Representation.restrictScalars_apply, decompRep, hρg]
+    exact LinearMap.ext fun w ↦ by
+      simpa [Representation.restrictScalars_apply, decompRep] using
+        LinearMap.congr_fun (hker (x := g) hg) w
+  · exact (h.2 L).of_surjective f
       (by simpa [Representation.restrictScalars_apply] using hf) hsurj
 
-/-- Finite type at `A` passes to quotients: it is preserved along any surjective `ℚ_ℓᵃˡᵍ`-linear
+/-- Finite type at `A` passes to quotients: it is preserved along any surjective `ℤ_[ℓ]`-linear
 map that is equivariant for the elements of the decomposition group `D_A` near `1`. -/
-theorem IsFiniteTypeAt.of_surjective (h : IsFiniteTypeAt K ρ A) (f : V →ₗ[PadicAlgCl ℓ] W)
+theorem IsFiniteTypeAt.of_surjective (h : IsFiniteTypeAt K ρ A) (f : V →ₗ[ℤ_[ℓ]] W)
     (hf : ∀ᶠ g : A.decompositionSubgroup K in 𝓝 1, ∀ v, f (ρ g v) = ρ' g (f v))
     (hsurj : Function.Surjective f) : IsFiniteTypeAt K ρ' A := by
   refine ⟨fun hℓ ↦ ?_, fun L ↦ ?_⟩
   · rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hf
     filter_upwards [h.1 hℓ, hf] with s hs hfs hI
     obtain ⟨g, -, rfl⟩ := A.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.le hI
-    refine (LinearMap.cancel_right hsurj).1 (LinearMap.ext fun v ↦ ?_)
+    refine LinearMap.ext fun w ↦ ?_
+    obtain ⟨v, rfl⟩ := hsurj w
     have hg : ρ g = 1 := hs hI
     simpa [hg] using (hfs g rfl v).symm
   · rw [L.nhds_one_eq_comap_toGal K] at hf
-    exact (h.2 L).of_surjective (f.restrictScalars ℤ_[ℓ])
+    exact (h.2 L).of_surjective f
       (hf.mono fun g hg v ↦ by simpa [Representation.restrictScalars_apply] using hg v) hsurj
 
 /-- Polynomial killing of `s` at `A` is preserved by a `ℚ_ℓᵃˡᵍ`-linear equivalence that is
