@@ -222,6 +222,10 @@ instance : MonoidalCategory S.FreeMonoidal where
   pentagon _ _ _ _ := Quotient.sound pentagon
   triangle _ _ := Quotient.sound triangle
 
+/-- The underlying expression of a tensor is the tensor of the underlying expressions. -/
+@[simp]
+theorem as_tensor (X Y : S.FreeMonoidal) : (X ⊗ Y).as = X.as ⊗ Y.as := (rfl)
+
 /-- The word underlying the interpretation of a tensor word by objects `h` of the free monoidal
 category on a signature is its interpretation by the words underlying those objects. -/
 theorem as_projectObj {A : Type*} (h : A → S.FreeMonoidal) (X : FreeMonoidalCategory A) :

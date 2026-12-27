@@ -295,9 +295,7 @@ theorem abs_poissonSteinSolution_succ_sub_le (r : ℝ≥0) (A : Set ℕ) (k : �
     exact measureReal_eq_add (fun n ↦ by simp only [mem_ofPred_eq, mem_Ioc, mem_Ioi]; omega)
       (fun n ↦ by simp only [mem_Ioc, mem_Ioi]; omega)
   have hku : (k : ℝ) * Po(r).real (Ioi k) ≤ r * (Po(r).real {k} + Po(r).real (Ioi k)) := by
-    rw [← measureReal_eq_add (s := Ici k) (t := {k}) (u := Ioi k)
-      (fun n ↦ by simp only [mem_Ici, mem_singleton_iff, mem_Ioi]; omega)
-      (fun n ↦ by simp only [mem_singleton_iff, mem_Ioi]; omega)]
+    rw [← Measure.measureReal_Ici_eq_singleton_add_Ioi Po(r)]
     exact natCast_mul_poissonMeasure_real_Ioi_le r k
   have h₁ := coe_mul_poissonSteinSolution_add_one hr A k
   have h₀ := natCast_mul_poissonSteinSolution r A k
@@ -342,9 +340,7 @@ theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ
     rw [← compl_Iio, ← Set.sdiff_eq, measureReal_inter_add_sdiff .of_discrete]
   have htot : Po(r).real (Iio k) + Po(r).real (Ici k) = 1 := by
     simpa only [compl_Iio] using probReal_add_probReal_compl (μ := Po(r)) (s := Iio k) .of_discrete
-  have hIci : Po(r).real (Ici k) = Po(r).real {k} + Po(r).real (Ioi k) :=
-    measureReal_eq_add (fun n ↦ by simp only [mem_Ici, mem_singleton_iff, mem_Ioi]; omega)
-      (fun n ↦ by simp only [mem_singleton_iff, mem_Ioi]; omega)
+  have hIci := Measure.measureReal_Ici_eq_singleton_add_Ioi Po(r) k
   have hku := natCast_mul_poissonMeasure_real_Ioi_le r k
   have h₀ := natCast_mul_poissonSteinSolution r A k
   rw [hA, eq_div_iff hπ.ne'] at h₀

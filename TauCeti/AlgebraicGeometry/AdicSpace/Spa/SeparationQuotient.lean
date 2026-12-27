@@ -24,8 +24,9 @@ identifies the adic spectrum of the quotient (with the image plus ring) with the
 `A`. This identification preserves analytic points: a support ideal in the quotient is open if and
 only if its inverse image in `A` is open.
 
-This is the passage-to-the-separation-quotient part of Wedhorn Proposition 7.49(2). It also proves
-that if the separation quotient is discrete, then the analytic locus is empty.
+This is used for Wedhorn Proposition 7.49(2), by which the analytic locus is empty exactly when the
+separation quotient is discrete, but it is not stated there. The file also proves one implication of
+that proposition: if the separation quotient is discrete, then the analytic locus is empty.
 
 ## Main results
 
@@ -90,7 +91,7 @@ abbrev separationQuotientPlus (Aplus : Subring A) :
     Subring (separationQuotientRing (A := A)) :=
   Aplus.map (Ideal.Quotient.mk (Ideal.closure (⊥ : Ideal A)))
 
-/-- **Wedhorn Proposition 7.49(2), separated-quotient invariance.** Pullback along the quotient by
+/-- **Invariance of the adic spectrum under the separated quotient.** Pullback along the quotient by
 the closure of zero is a homeomorphism on adic spectra. The plus ring on the quotient is the image
 of `Aplus`. -/
 noncomputable def spaSeparationQuotientHomeomorph (Aplus : Subring A) :
@@ -131,8 +132,7 @@ theorem spaSeparationQuotientHomeomorph_symm_apply_val (Aplus : Subring A) (v : 
   exact congrArg Subtype.val
     ((spaSeparationQuotientHomeomorph Aplus).apply_symm_apply v)
 
-/-- **Wedhorn Proposition 7.49(2)(iii), locus form.** The homeomorphism induced by passage to the
-separated quotient identifies the analytic loci. -/
+/-- The homeomorphism induced by passage to the separated quotient identifies the analytic loci. -/
 @[simp]
 theorem spaSeparationQuotientHomeomorph_preimage_spaAnalytic (Aplus : Subring A) :
     spaSeparationQuotientHomeomorph Aplus ⁻¹' (Subtype.val ⁻¹' spaAnalytic Aplus) =

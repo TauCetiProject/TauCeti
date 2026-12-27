@@ -9,6 +9,10 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mobius.Volume
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.Bianchi.Basic
+public import TauCeti.NumberTheory.DirichletCharacter.LFunction.CatalanConstant
+import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Analysis.SpecialFunctions.Integrals.MulInvOneSubSq
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.LogSine
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.NumberTheory.Bianchi.Height
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
@@ -23,12 +27,15 @@ the *Gaussian floor* is the half-square `|x| ≤ 1/2`, `0 ≤ y ≤ 1/2` of area
 *Gaussian domain* is the region above it on or outside the unit hemisphere,
 `|w|² + t² ≥ 1`. This file proves that the Gaussian domain is a fundamental domain for the
 Picard group (`TauCeti.UpperHalfSpace.isFundamentalDomain_gaussianDomain`), so that the
-covolume of `PSL(2, ℤ[i])` is its hyperbolic volume.
+covolume of `PSL(2, ℤ[i])` is its hyperbolic volume, and that this volume is `G / 3`, where `G` is
+Catalan's constant (`TauCeti.UpperHalfSpace.volume_gaussianDomain`).
 
 ## Main declarations
 
 * `TauCeti.UpperHalfSpace.gaussianFloor`, `TauCeti.UpperHalfSpace.gaussianDomain`: the floor in
   `ℂ` and the domain in `ℍ³`.
+* `TauCeti.UpperHalfSpace.volume_gaussianDomain_lt_top`: the domain has finite volume.
+* `TauCeti.UpperHalfSpace.volume_gaussianDomain`: the domain has volume `G / 3`.
 * `TauCeti.UpperHalfSpace.exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor`: some
   element of the Picard group moves any given point over the floor without changing its height.
 * `TauCeti.UpperHalfSpace.exists_bianchi_smul_mem_gaussianDomain`: every orbit of the Picard
@@ -55,16 +62,27 @@ The proof has three parts, assembled by
 * *Null boundary.* The points where some inequality is an equality lie in four vertical planes
   and the unit sphere.
 
+The volume is an integral over the floor in polar coordinates. Over a point `w` of the floor the
+domain is the ray `t ≥ √(1 - |w|²)`, against which the density `t⁻³` integrates to
+`1 / (2 (1 - |w|²))`. In polar coordinates `w = r e^{iθ}`, `0 ≤ θ < π`, the floor is
+`r ≤ 1 / (2 max(|cos θ|, sin θ))`, and the radial integral is
+`-log (1 - 1 / (4 max(|cos θ|, sin θ)²)) / 4`. The reflections `θ ↦ π - θ` and `θ ↦ π / 2 - θ`
+fold `[0, π]` onto four copies of `[0, π / 4]`, where the maximum is `cos θ`, and
+`∫₀^{π/4} log (1 - 1 / (4 cos² θ)) dθ = -G / 3` is
+`TauCeti.Polylog.integral_log_one_sub_inv_four_mul_cos_sq_zero_pi_div_four`.
+
 ## References
 
 * J. Elstrodt, F. Grunewald and J. Mennicke, *Groups acting on hyperbolic space*, Springer
   Monographs in Mathematics, 1998, Chapter 7.
+* J. Milnor, *Hyperbolic geometry: the first 150 years*, Bull. Amer. Math. Soc. (N.S.) 6 (1982),
+  9–24, for log-sine integrals as hyperbolic volumes.
 -/
 
 public section
 
 open Complex MeasureTheory NumberField Set
-open scoped MatrixGroups Pointwise
+open scoped MatrixGroups Pointwise Real
 
 namespace TauCeti.UpperHalfSpace
 
@@ -91,6 +109,12 @@ theorem isClosed_gaussianFloor : IsClosed gaussianFloor :=
 theorem measurableSet_gaussianFloor : MeasurableSet gaussianFloor :=
   isClosed_gaussianFloor.measurableSet
 
+/-- The Gaussian floor lies in the closed disc of radius `1 / √2` about `0`. -/
+theorem sq_norm_le_of_mem_gaussianFloor {w : ℂ} (hw : w ∈ gaussianFloor) : ‖w‖ ^ 2 ≤ 1 / 2 := by
+  obtain ⟨hx, hy, hy'⟩ := mem_gaussianFloor.mp hw
+  rw [Complex.sq_norm, normSq_apply]
+  nlinarith [abs_le.mp hx]
+
 /-- The *Gaussian domain*: the points `(w, t)` of `ℍ³` over the Gaussian floor on or outside the
 unit hemisphere, `|w|² + t² ≥ 1`. It is a fundamental domain for the Picard group
 `PSL(2, ℤ[i])` (`isFundamentalDomain_gaussianDomain`). -/
@@ -115,6 +139,225 @@ theorem isClosed_gaussianDomain : IsClosed gaussianDomain := by
 /-- The Gaussian domain is measurable. -/
 theorem measurableSet_gaussianDomain : MeasurableSet gaussianDomain :=
   isClosed_gaussianDomain.measurableSet
+
+/-- Every point of the Gaussian domain has height squared at least `1/2`. -/
+theorem one_half_le_height_sq_of_mem_gaussianDomain {p : UpperHalfSpace ℂ}
+    (hp : p ∈ gaussianDomain) : 1 / 2 ≤ height p ^ 2 := by
+  obtain ⟨hw, h⟩ := mem_gaussianDomain.mp hp
+  linarith [sq_norm_le_of_mem_gaussianFloor hw]
+
+/-- The Gaussian domain has finite hyperbolic volume. -/
+theorem volume_gaussianDomain_lt_top : volume gaussianDomain < ⊤ := by
+  have hsub : gaussianDomain ⊆ {p : UpperHalfSpace ℂ |
+      (p : WithLp 2 (ℂ × ℝ)).fst ∈ Icc (-(1 / 2)) (1 / 2) ×ℂ Icc 0 (1 / 2) ∧
+        1 / 2 ≤ height p} := by
+    intro p hp
+    obtain ⟨hx, hy⟩ := mem_gaussianFloor.mp (mem_gaussianDomain.mp hp).1
+    exact ⟨mem_reProdIm.mpr ⟨abs_le.mp hx, hy⟩, by
+      nlinarith [height_pos p, one_half_le_height_sq_of_mem_gaussianDomain hp]⟩
+  refine lt_of_le_of_lt (measure_mono hsub) ?_
+  rw [volume_setOf_fst_mem_reProdIm_and_le_height (by norm_num)]
+  finiteness
+
+/-! ### The volume of the Gaussian domain -/
+
+section Volume
+
+/-- `max (|cos θ|, sin θ)`. For `0 ≤ θ < π` the ray from `0` in direction `θ` leaves the Gaussian
+floor at radius `1 / (2 gaussianFloorGauge θ)`. -/
+private noncomputable def gaussianFloorGauge (θ : ℝ) : ℝ :=
+  max |Real.cos θ| (Real.sin θ)
+
+private theorem continuous_gaussianFloorGauge : Continuous gaussianFloorGauge := by
+  unfold gaussianFloorGauge
+  fun_prop
+
+private theorem one_le_two_mul_gaussianFloorGauge_sq {θ : ℝ} (h : 0 ≤ Real.sin θ) :
+    1 ≤ 2 * gaussianFloorGauge θ ^ 2 := by
+  have h₁ : |Real.cos θ| ≤ gaussianFloorGauge θ := le_max_left _ _
+  have h₂ : Real.sin θ ≤ gaussianFloorGauge θ := le_max_right _ _
+  have h₃ : Real.cos θ ^ 2 ≤ gaussianFloorGauge θ ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h₁ 2
+  nlinarith [Real.sin_sq_add_cos_sq θ]
+
+private theorem gaussianFloorGauge_pos {θ : ℝ} (h : 0 ≤ Real.sin θ) :
+    0 < gaussianFloorGauge θ := by
+  have h₁ := one_le_two_mul_gaussianFloorGauge_sq h
+  have h₂ : Real.sin θ ≤ gaussianFloorGauge θ := le_max_right _ _
+  nlinarith
+
+private theorem inv_four_mul_gaussianFloorGauge_sq_le {θ : ℝ} (h : 0 ≤ Real.sin θ) :
+    (4 * gaussianFloorGauge θ ^ 2)⁻¹ ≤ 1 / 2 := by
+  have h₁ := one_le_two_mul_gaussianFloorGauge_sq h
+  rw [inv_le_comm₀ (by linarith) (by norm_num)]
+  linarith
+
+/-- The Gaussian floor in polar coordinates: the point `r e^{iθ}`, `r > 0`, `-π < θ < π`, lies on
+the floor exactly when `0 ≤ θ` and `r ≤ 1 / (2 max (|cos θ|, sin θ))`. -/
+private theorem polarCoord_symm_mem_gaussianFloor_iff {r θ : ℝ} (hr : 0 < r)
+    (hθ : θ ∈ Ioo (-π) π) :
+    Complex.polarCoord.symm (r, θ) ∈ gaussianFloor ↔
+      0 ≤ θ ∧ r ≤ (2 * gaussianFloorGauge θ)⁻¹ := by
+  have hsin : 0 ≤ Real.sin θ ↔ 0 ≤ θ :=
+    ⟨fun h ↦ not_lt.mp fun h' ↦ (Real.sin_neg_of_neg_of_neg_pi_lt h' hθ.1).not_ge h,
+      fun h ↦ Real.sin_nonneg_of_nonneg_of_le_pi h hθ.2.le⟩
+  simp only [Complex.polarCoord_symm_apply, mem_gaussianFloor, mul_re, ofReal_re, add_re,
+    ofReal_im, add_im, mul_im, I_re, I_im, mul_zero, sub_zero, mul_one, zero_mul, add_zero,
+    zero_add]
+  rw [← hsin]
+  have hmax : r * gaussianFloorGauge θ = max |r * Real.cos θ| (r * Real.sin θ) := by
+    rw [gaussianFloorGauge, mul_max_of_nonneg _ _ hr.le, abs_mul, abs_of_pos hr]
+  constructor
+  · rintro ⟨hc, hs, hs'⟩
+    have hs₀ : 0 ≤ Real.sin θ := nonneg_of_mul_nonneg_right (by linarith) hr
+    refine ⟨hs₀, ?_⟩
+    rw [← one_div, le_div_iff₀ (by have := gaussianFloorGauge_pos hs₀; positivity)]
+    linarith [max_le hc hs']
+  · rintro ⟨hs₀, hle⟩
+    rw [← one_div, le_div_iff₀ (by have := gaussianFloorGauge_pos hs₀; positivity)] at hle
+    have h₁ := le_max_left |r * Real.cos θ| (r * Real.sin θ)
+    have h₂ := le_max_right |r * Real.cos θ| (r * Real.sin θ)
+    exact ⟨by linarith, by positivity, by linarith⟩
+
+/-- The integral of `1 / (2 (1 - |w|²))` over the Gaussian floor, in polar coordinates. -/
+private theorem lintegral_gaussianFloor :
+    ∫⁻ w in gaussianFloor, ENNReal.ofReal ((1 - ‖w‖ ^ 2)⁻¹ / 2) =
+      ∫⁻ θ in Ico 0 π,
+        ENNReal.ofReal (-Real.log (1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹) / 4) := by
+  have hmeas : Measurable fun w : ℂ ↦ ENNReal.ofReal ((1 - ‖w‖ ^ 2)⁻¹ / 2) := by fun_prop
+  have hsymm : Continuous fun p : ℝ × ℝ ↦ Complex.polarCoord.symm p := by
+    simp only [Complex.polarCoord_symm_apply]
+    fun_prop
+  rw [← lintegral_indicator measurableSet_gaussianFloor, ← Complex.lintegral_comp_polarCoord_symm,
+    polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict,
+    lintegral_prod_symm (fun p : ℝ × ℝ ↦ ENNReal.ofReal p.1 •
+      gaussianFloor.indicator (fun w ↦ ENNReal.ofReal ((1 - ‖w‖ ^ 2)⁻¹ / 2))
+        (Complex.polarCoord.symm p)) ((measurable_fst.ennreal_ofReal.smul
+      ((hmeas.indicator measurableSet_gaussianFloor).comp hsymm.measurable)).aemeasurable),
+    show Ico 0 π = Ici 0 ∩ Ioo (-π) π by
+      ext θ
+      simp only [mem_Ico, mem_Ioo, mem_inter_iff, mem_Ici]
+      exact ⟨fun h ↦ ⟨h.1, by linarith [Real.pi_pos, h.1], h.2⟩, fun h ↦ ⟨h.1, h.2.2⟩⟩,
+    ← setLIntegral_indicator measurableSet_Ici]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun θ hθ ↦ ?_
+  by_cases h₀ : 0 ≤ θ
+  · -- The ray in direction `θ` meets the floor in `(0, R]`.
+    have hsin : 0 ≤ Real.sin θ := Real.sin_nonneg_of_nonneg_of_le_pi h₀ hθ.2.le
+    have hM := one_le_two_mul_gaussianFloorGauge_sq hsin
+    have hMpos := gaussianFloorGauge_pos hsin
+    set R := (2 * gaussianFloorGauge θ)⁻¹ with hR
+    have hR₀ : 0 ≤ R := by positivity
+    have hR₁ : R < 1 := by
+      rw [hR, inv_lt_one₀ (by positivity)]
+      nlinarith
+    rw [indicator_of_mem (mem_Ici.2 h₀), setLIntegral_congr_fun measurableSet_Ioi
+      (g := (Iic R).indicator fun r ↦ ENNReal.ofReal (r * ((1 - r ^ 2)⁻¹ / 2))) fun r hr ↦ ?_,
+      setLIntegral_indicator measurableSet_Iic, Iic_inter_Ioi,
+      lintegral_Ioc_ofReal_mul_inv_one_sub_sq_div_two hR₀ hR₁, hR, inv_pow, mul_pow]
+    · norm_num
+    by_cases hrR : r ≤ R
+    · rw [indicator_of_mem ((polarCoord_symm_mem_gaussianFloor_iff hr hθ).2 ⟨h₀, hrR⟩),
+        indicator_of_mem (mem_Iic.2 hrR), Complex.norm_polarCoord_symm, abs_of_pos hr,
+        smul_eq_mul, ← ENNReal.ofReal_mul hr.le]
+    · rw [indicator_of_notMem fun h ↦ hrR ((polarCoord_symm_mem_gaussianFloor_iff hr hθ).1 h).2,
+        indicator_of_notMem (by simpa using hrR), smul_zero]
+  · -- For `θ < 0` the ray misses the floor.
+    rw [indicator_of_notMem (by simpa using h₀)]
+    refine (setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_).trans lintegral_zero
+    rw [indicator_of_notMem fun h ↦ h₀ ((polarCoord_symm_mem_gaussianFloor_iff hr hθ).1 h).1,
+      smul_zero]
+
+private theorem continuousOn_log_one_sub_inv_four_mul_gaussianFloorGauge_sq :
+    ContinuousOn (fun θ ↦ Real.log (1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹)) (Icc 0 π) := by
+  have hsin : ∀ θ ∈ Icc 0 π, 0 ≤ Real.sin θ := fun θ hθ ↦
+    Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2
+  refine ContinuousOn.log (continuousOn_const.sub (ContinuousOn.inv₀
+    (continuous_const.mul (continuous_gaussianFloorGauge.pow 2)).continuousOn
+      fun θ hθ ↦ ?_)) fun θ hθ ↦ ?_
+  · have := gaussianFloorGauge_pos (hsin θ hθ)
+    positivity
+  · linarith [inv_four_mul_gaussianFloorGauge_sq_le (hsin θ hθ)]
+
+/-- The reflections `θ ↦ π - θ` and `θ ↦ π / 2 - θ` fold the angular integral over `[0, π]` onto
+four copies of the integral over `[0, π / 4]`, where `max (|cos θ|, sin θ) = cos θ`. -/
+private theorem integral_log_one_sub_inv_four_mul_gaussianFloorGauge_sq :
+    ∫ θ in 0..π, Real.log (1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹) =
+      4 * ∫ θ in 0..π / 4, Real.log (1 - (4 * Real.cos θ ^ 2)⁻¹) := by
+  set L := fun θ ↦ Real.log (1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹)
+  have hπ := Real.pi_pos
+  have hint : ∀ a b, a ∈ Icc 0 π → b ∈ Icc 0 π → IntervalIntegrable L volume a b :=
+    fun a b ha hb ↦ (continuousOn_log_one_sub_inv_four_mul_gaussianFloorGauge_sq.mono
+      (uIcc_subset_Icc ha hb)).intervalIntegrable
+  have hrefl : ∀ θ, L (π - θ) = L θ := fun θ ↦ by
+    simp only [L, gaussianFloorGauge, Real.cos_pi_sub, Real.sin_pi_sub, abs_neg]
+  have hcos : ∀ θ ∈ uIcc 0 (π / 4), gaussianFloorGauge θ = Real.cos θ ∧
+      gaussianFloorGauge (π / 2 - θ) = Real.cos θ := fun θ hθ ↦ by
+    rw [uIcc_of_le (by positivity)] at hθ
+    have hc : 0 ≤ Real.cos θ :=
+      Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], by linarith [hθ.2]⟩
+    have hs : 0 ≤ Real.sin θ := Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 (by linarith [hθ.2])
+    have hsc : Real.sin θ ≤ Real.cos θ := by
+      rw [← Real.sin_pi_div_two_sub]
+      exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [hθ.1]) (by linarith [hθ.1])
+        (by linarith [hθ.2])
+    simp only [gaussianFloorGauge, Real.cos_pi_div_two_sub, Real.sin_pi_div_two_sub,
+      abs_of_nonneg hc, abs_of_nonneg hs]
+    exact ⟨max_eq_left hsc, max_eq_right hsc⟩
+  have hhalf : ∫ θ in 0..π, L θ = 2 * ∫ θ in 0..π / 2, L θ := by
+    rw [← intervalIntegral.integral_add_adjacent_intervals (b := π / 2)
+      (hint _ _ ⟨le_rfl, hπ.le⟩ ⟨by positivity, by linarith⟩)
+      (hint _ _ ⟨by positivity, by linarith⟩ ⟨hπ.le, le_rfl⟩)]
+    have h := intervalIntegral.integral_comp_sub_left L (a := 0) (b := π / 2) π
+    simp only [hrefl, sub_zero, show π - π / 2 = π / 2 by ring] at h
+    rw [← h]
+    ring
+  have hquarter : ∫ θ in 0..π / 2, L θ =
+      2 * ∫ θ in 0..π / 4, Real.log (1 - (4 * Real.cos θ ^ 2)⁻¹) := by
+    rw [← intervalIntegral.integral_add_adjacent_intervals (b := π / 4)
+      (hint _ _ ⟨le_rfl, hπ.le⟩ ⟨by positivity, by linarith⟩)
+      (hint _ _ ⟨by positivity, by linarith⟩ ⟨by positivity, by linarith⟩)]
+    have h := intervalIntegral.integral_comp_sub_left L (a := 0) (b := π / 4) (π / 2)
+    simp only [sub_zero, show π / 2 - π / 4 = π / 4 by ring] at h
+    rw [← h, intervalIntegral.integral_congr (g := fun θ ↦ Real.log (1 - (4 * Real.cos θ ^ 2)⁻¹))
+        fun θ hθ ↦ by simp only [L, (hcos θ hθ).1],
+      intervalIntegral.integral_congr (f := fun θ ↦ L (π / 2 - θ))
+        (g := fun θ ↦ Real.log (1 - (4 * Real.cos θ ^ 2)⁻¹))
+        fun θ hθ ↦ by simp only [L, (hcos θ hθ).2]]
+    ring
+  rw [hhalf, hquarter]
+  ring
+
+/-- **The volume of the Gaussian domain** is `G / 3`, where `G` is Catalan's constant. Since the
+Gaussian domain is a fundamental domain for the Picard group `PSL(2, ℤ[i])`
+(`isFundamentalDomain_gaussianDomain`), this is the covolume of the Picard group. -/
+theorem volume_gaussianDomain : volume gaussianDomain = ENNReal.ofReal (catalanConstant / 3) := by
+  -- Integrate out the height, then pass to polar coordinates on the floor.
+  rw [gaussianDomain, volume_setOf_fst_mem_and_one_le_sq_norm_add_height_sq
+    measurableSet_gaussianFloor fun w hw ↦ (sq_lt_one_iff₀ (norm_nonneg w)).1
+      (by linarith [sq_norm_le_of_mem_gaussianFloor hw]), lintegral_gaussianFloor]
+  -- The angular integral.
+  have hnonneg : ∀ θ ∈ Ico 0 π, 0 ≤ -Real.log (1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹) / 4 :=
+    fun θ hθ ↦ by
+      have h₁ : 0 ≤ (4 * gaussianFloorGauge θ ^ 2)⁻¹ := by positivity
+      have h₂ := inv_four_mul_gaussianFloorGauge_sq_le
+        (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2.le)
+      linarith [Real.log_nonpos (by linarith : (0 : ℝ) ≤ 1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹)
+        (by linarith)]
+  have hint : IntegrableOn
+      (fun θ ↦ -Real.log (1 - (4 * gaussianFloorGauge θ ^ 2)⁻¹) / 4) (Ico 0 π) :=
+    (continuousOn_log_one_sub_inv_four_mul_gaussianFloorGauge_sq.neg.div_const 4
+      ).integrableOn_Icc.mono_set Ico_subset_Icc_self
+  rw [← ofReal_integral_eq_lintegral_ofReal hint
+      ((ae_restrict_iff' measurableSet_Ico).2 (.of_forall hnonneg)),
+    integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le Real.pi_pos.le, intervalIntegral.integral_div,
+    intervalIntegral.integral_neg, integral_log_one_sub_inv_four_mul_gaussianFloorGauge_sq,
+    Polylog.integral_log_one_sub_inv_four_mul_cos_sq_zero_pi_div_four]
+  congr 1
+  ring
+
+end Volume
 
 /-! ### The stabilizer of `∞` -/
 

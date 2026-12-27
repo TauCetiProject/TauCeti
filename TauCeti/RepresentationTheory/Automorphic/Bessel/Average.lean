@@ -36,8 +36,9 @@ namespace TauCeti
 variable {G S E : Type*} [Group G] [Group S] [MeasurableSpace S]
   [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- Average the coefficient `c` based at `x` against the inverse of the isometric action `ρ`,
-using the right invariant measure on the averaging group in applications. -/
+/-- Average the coefficient `c` based at `x` against the inverse of the isometric action `ρ`, using
+the right invariant measure on the averaging group in applications. Where the integral diverges, or
+if `E` is not complete, its value is `0` by convention. -/
 noncomputable def besselAverage (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
     (c : G → ℂ) (v : E) (x y : G) : E :=
   ∫ s, c (x⁻¹ * j s * y) • ρ s⁻¹ v ∂ν
@@ -138,7 +139,8 @@ theorem besselAverage_add_vector {v₁ v₂ : E} (x y : G)
 
 variable [MeasurableSpace G] [MeasurableMul₂ G]
 
-/-- The Bessel average is strongly measurable in the ambient group variable. -/
+/-- For an s-finite measure `ν`, measurable `j` and `c`, and an a.e. strongly measurable orbit
+`s ↦ ρ(s)⁻¹ v`, the Bessel average is strongly measurable in the ambient group variable. -/
 theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j) (hc : Measurable c)
     (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν) :
     StronglyMeasurable (besselAverage ν j ρ c v x) := by
@@ -152,7 +154,8 @@ theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j
   exact integral_congr_ae (hv.ae_eq_mk.mono fun s hs ↦ congrArg (c (x⁻¹ * j s * y) • ·) hs)
 
 /-- If the measure `μq` unfolds along `j` to the left-invariant measure `μ`, then the Bessel average
-of a `μ`-integrable coefficient is `μq`-integrable. -/
+of a `μ`-integrable coefficient is `μq`-integrable. Here `ν` is s-finite, `j` and the coefficient
+are measurable, and the orbit `s ↦ ρ(s)⁻¹ v` is a.e. strongly measurable. -/
 theorem integrable_besselAverage [SFinite ν] {μq μ : Measure G} [μ.IsMulLeftInvariant]
     (hunfold : MeasurePreserving (fun a : G × S ↦ j a.2 * a.1) (μq.prod ν) μ)
     (hj : Measurable j) (hc : Measurable c) (hcμ : Integrable c μ)

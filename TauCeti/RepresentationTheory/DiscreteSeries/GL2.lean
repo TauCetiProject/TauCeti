@@ -129,6 +129,12 @@ theorem exists_eq_of_mem_discreteSeriesWeights {k : ℕ} {ℓ : ℤ}
   · exact ⟨((ℓ - k) / 2).toNat, .inl (by omega)⟩
   · exact ⟨((-ℓ - k) / 2).toNat, .inr (by omega)⟩
 
+/-- The weights of the negative ray are the integers `-(k + 2 j)` for `j : ℕ`. -/
+theorem mem_negativeDiscreteSeriesWeights_iff_exists {k : ℕ} {ℓ : ℤ} :
+    ℓ ∈ negativeDiscreteSeriesWeights k ↔ ∃ j : ℕ, ℓ = -(k + 2 * j) := by
+  rw [mem_negativeDiscreteSeriesWeights]
+  exact ⟨fun h ↦ ⟨((-ℓ - k) / 2).toNat, by omega⟩, by rintro ⟨j, rfl⟩; omega⟩
+
 /-- The weights of `D_k` are those of its two rays. -/
 theorem discreteSeriesWeights_eq_union (k : ℕ) :
     discreteSeriesWeights k =

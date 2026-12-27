@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Extensions of a representation by a module with trivial action
@@ -53,6 +54,7 @@ symplectic K-theory.
   `SectionedExtension.forget` to `C_k(G; M)` forgetting the section.
 * `TauCeti.SectionedExtension.cocycle`: the cocycle `α(g, m) = g • s m - s (g • m)`.
 * `TauCeti.SectionedExtension.prodEquiv`: the `k`-linear identification `M × T ≃ V`.
+* `TauCeti.SectionedExtension.toKer`: the projection `V → T` along the section.
 * `TauCeti.SectionedExtension.ofCocycle`: conversely, the extension `M × T ⟶ M` with action
   `(m, t) ↦ (g • m, t + α(g, m))` built from any family `α` of `k`-linear maps `M → T`
   vanishing on `H` and satisfying the cocycle relation; `ofCocycleKerEquiv` identifies its kernel
@@ -178,6 +180,13 @@ lemma kerMap_id (E : TrivialKernelExtension k M) : kerMap (𝟙 E) = LinearMap.i
 lemma kerMap_comp (f : E ⟶ E') (g : E' ⟶ E'') : kerMap (f ≫ g) = kerMap g ∘ₗ kerMap f := by
   ext t
   simp
+
+/-- The kernel map of an isomorphism of extensions is bijective. -/
+lemma kerMap_bijective (f : E ⟶ E') [IsIso f] : Function.Bijective (kerMap f) :=
+  ⟨LinearMap.injective_of_comp_eq_id _ (kerMap (inv f))
+      (by rw [← kerMap_comp, IsIso.hom_inv_id, kerMap_id]),
+    LinearMap.surjective_of_comp_eq_id (kerMap (inv f)) _
+      (by rw [← kerMap_comp, IsIso.inv_hom_id, kerMap_id])⟩
 
 section Split
 
@@ -338,6 +347,57 @@ lemma ρ_prodEquiv_of_mem {h : G} (hh : h ∈ H) (x : M.V × ker E.toTrivialKern
     E.left.ρ h (E.prodEquiv x) = E.prodEquiv (M.ρ h x.1, x.2) := by
   rw [ρ_prodEquiv, E.cocycle_eq_zero_of_mem hh, LinearMap.zero_apply, add_zero]
 
+/-- The projection `v ↦ v - s (π v)` of the middle term `V` onto the kernel `T` along the chosen
+section: the second coordinate of `V ≃ M × T`. -/
+def toKer : E.left.V →ₗ[k] ker E.toTrivialKernelExtension :=
+  LinearMap.snd k M.V _ ∘ₗ E.prodEquiv.symm.toLinearMap
+
+@[simp]
+lemma coe_toKer_apply (v : E.left) : (E.toKer v : E.left) = v - E.s (E.hom.hom v) := (rfl)
+
+@[simp]
+lemma toKer_s_apply (m : M.V) : E.toKer (E.s m) = 0 := by
+  ext
+  simp
+
+@[simp]
+lemma toKer_coe_ker (t : ker E.toTrivialKernelExtension) : E.toKer t = t := by
+  ext
+  simp
+
+lemma toKer_prodEquiv (x : M.V × ker E.toTrivialKernelExtension) :
+    E.toKer (E.prodEquiv x) = x.2 := by
+  rw [prodEquiv_apply, map_add, toKer_s_apply, toKer_coe_ker, zero_add]
+
+lemma toKer_surjective : Function.Surjective E.toKer :=
+  fun t ↦ ⟨t, E.toKer_coe_ker t⟩
+
+/-- The action of `g` changes the component in the kernel by the cocycle. -/
+@[simp]
+lemma toKer_ρ_apply (g : G) (v : E.left) :
+    E.toKer (E.left.ρ g v) = E.toKer v + E.cocycle g (E.hom.hom v) := by
+  obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
+  rw [ρ_prodEquiv, toKer_prodEquiv, toKer_prodEquiv]
+  simp
+
+/-- The action on the middle term `V`, in terms of the section, the projection onto the kernel and
+the cocycle. -/
+lemma ρ_apply_eq (g : G) (v : E.left) :
+    E.left.ρ g v = E.s (M.ρ g (E.hom.hom v)) + (E.toKer v + E.cocycle g (E.hom.hom v)) := by
+  obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
+  rw [ρ_prodEquiv, toKer_prodEquiv]
+  simp
+
+/-- If `g` acts trivially on `V ⧸ J V`, the values of the cocycle at `g` lie in `J T`. -/
+lemma cocycle_mem_smul_top (J : Ideal k) {g : G}
+    (hg : ∀ v, E.left.ρ g v - v ∈ (J • ⊤ : Submodule k E.left.V)) (m : M.V) :
+    E.cocycle g m ∈ (J • ⊤ : Submodule k (ker E.toTrivialKernelExtension)) := by
+  have h : E.toKer (E.left.ρ g (E.s m) - E.s m) = E.cocycle g m := by
+    ext
+    simp [Rep.hom_comm_apply]
+  rw [← h]
+  exact Submodule.smul_top_le_comap_smul_top J E.toKer (hg (E.s m))
+
 end Cocycle
 
 /-- A morphism of extensions with chosen sections over `H`: a morphism of the underlying
@@ -377,6 +437,13 @@ lemma kerMap_cocycle (f : E ⟶ E') (g : G) (m : M.V) :
     kerMap f.toHom (E.cocycle g m) = E'.cocycle g m := by
   ext
   simp [Rep.hom_comm_apply]
+
+/-- A morphism commutes with the projections onto the kernels. -/
+@[simp]
+lemma kerMap_toKer (f : E ⟶ E') (v : E.left) :
+    kerMap f.toHom (E.toKer v) = E'.toKer (f.toHom.left.hom v) := by
+  ext
+  simp
 
 /-- The middle-term map of a morphism, in the coordinates `M × T` of `prodEquiv`, is the identity
 on `M` and the kernel map on `T`. -/
@@ -624,15 +691,11 @@ lemma isSplitOver_iff_exists_retraction (H : Subgroup G) (E : TrivialKernelExten
       (∀ h ∈ H, ∀ v, r (E.left.ρ h v) = r v) ∧ ∀ t : E.ker, r t = t := by
   constructor
   · intro hE
-    -- the retraction is the second coordinate of `V ≃ M × T`
     obtain ⟨E', hE'⟩ := exists_forget_obj_eq H M hE
     rw [SectionedExtension.forget_obj] at hE'
     subst hE'
-    refine ⟨LinearMap.snd k M.V _ ∘ₗ E'.prodEquiv.symm.toLinearMap, fun h hh v ↦ ?_, fun t ↦ ?_⟩
-    · obtain ⟨x, rfl⟩ := E'.prodEquiv.surjective v
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, E'.ρ_prodEquiv_of_mem hh,
-        LinearEquiv.symm_apply_apply, LinearMap.snd_apply]
-    · exact congrArg Prod.snd (E'.prodEquiv_symm_coe_ker t)
+    refine ⟨E'.toKer, fun h hh v ↦ ?_, E'.toKer_coe_ker⟩
+    rw [toKer_ρ_apply, E'.cocycle_eq_zero_of_mem hh, LinearMap.zero_apply, add_zero]
   · rintro ⟨r, hr, hrt⟩
     let p : E.left.V →ₗ[k] M.V := E.hom.hom.toLinearMap
     have hp (h : G) (v : E.left.V) : p (E.left.ρ h v) = M.ρ h (p v) :=

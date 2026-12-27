@@ -29,9 +29,11 @@ The height to which the clamp moves the circle at the height `s` is the clamp he
 `TauCeti.ThricePuncturedSphere.Puncture.clampHeight q a b s`, a smooth function of `s`
 (`TauCeti.ThricePuncturedSphere.Puncture.contDiff_clampHeight`) lying between `h` and `s` when
 `a` is the radius of the circle at the height `h`
-(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_mem_uIcc`), and at most `h` when the clamp is
-the identity outside a smaller circle
-(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_le`): the clamp sends the end lift at
+(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_mem_uIcc`), at most `h` when the clamp is the
+identity outside the circle at a lower height
+(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_le`), and at least `h` when it is the identity
+inside the circle at a greater height (`TauCeti.ThricePuncturedSphere.Puncture.le_clampHeight`): the
+clamp sends the end lift at
 `z` to the end lift at `clampHeight q a b (Re z) + i Im z`
 (`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_cylindricalEndLift_clampHeight`).
 
@@ -183,6 +185,16 @@ theorem clampHeight_eq_of_le {h y s : ℝ} (hhy : h ≤ y) (hs : s ≤ h) :
     (smoothLowerTruncation_of_div_nonpos (div_nonpos_of_nonneg_of_nonpos
       (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 hs))
       (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 hhy))))
+
+/-- A clamp onto the circle at the height `h` which is the identity inside the circle at a greater
+height `y` moves every height to a height at least `h`. -/
+theorem le_clampHeight {h y : ℝ} (hhy : h ≤ y) (s : ℝ) :
+    h ≤ q.clampHeight (q.endRadius h) (q.endRadius y) s := by
+  rcases le_total s h with hs | hs
+  · exact (clampHeight_eq_of_le hhy hs).ge
+  · have hm := clampHeight_mem_uIcc (q := q) (h := h) (b := q.endRadius y) s
+    rw [uIcc_of_le hs] at hm
+    exact hm.1
 
 /-- **A radial clamp about the center of an end moves the end lift to the clamp height**: it sends
 the end lift at `z` to the end lift at `clampHeight q a b (Re z) + i Im z`. -/
