@@ -318,18 +318,21 @@ theorem exists_orthonormal_mem_span_eq :
     · rw [Matrix.range_cons, Submodule.span_union, hvspan]
       exact Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hLU
 
-/-- Finitely many vectors have a finite orthonormal basis `b` of their span: every vector `x` of the
-span is `∑ₐ ⟪bₐ, x⟫ bₐ`, and `‖x‖² = ∑ₐ ‖⟪bₐ, x⟫‖²`. -/
+/-- The span of finitely many vectors has a finite orthonormal basis: there is a finite orthonormal
+family `b` with the same span, every vector `x` of the span is `∑ₐ ⟪bₐ, x⟫ bₐ`, and
+`‖x‖² = ∑ₐ ‖⟪bₐ, x⟫‖²`. -/
 theorem exists_orthonormal_forall_mem_span_range {κ : Type*} [Finite κ] (ξ : κ → E) :
-    ∃ (k : ℕ) (b : Fin k → E), Orthonormal 𝕜 b ∧ ∀ x ∈ Submodule.span 𝕜 (Set.range ξ),
-      x = ∑ a, ⟪b a, x⟫_𝕜 • b a ∧ ‖x‖ ^ 2 = ∑ a, ‖⟪b a, x⟫_𝕜‖ ^ 2 := by
+    ∃ (k : ℕ) (b : Fin k → E), Orthonormal 𝕜 b ∧
+      Submodule.span 𝕜 (Set.range b) = Submodule.span 𝕜 (Set.range ξ) ∧
+      ∀ x ∈ Submodule.span 𝕜 (Set.range ξ),
+        x = ∑ a, ⟪b a, x⟫_𝕜 • b a ∧ ‖x‖ ^ 2 = ∑ a, ‖⟪b a, x⟫_𝕜‖ ^ 2 := by
   have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range ξ)) :=
     .span_of_finite 𝕜 (Set.finite_range ξ)
   obtain ⟨b, hb, -, hspan⟩ := exists_orthonormal_mem_span_eq (𝕜 := 𝕜) (X := fun _ ↦ ⊤)
     (U := Submodule.span 𝕜 (Set.range ξ)) rfl fun j ↦ by
       rw [inf_top_eq]
       exact j.isLt
-  refine ⟨_, b, hb, fun x hx ↦ ?_⟩
+  refine ⟨_, b, hb, hspan, fun x hx ↦ ?_⟩
   rw [← hb.starProjection_apply_eq_sum hspan, ← hb.norm_starProjection_sq_eq_sum hspan,
     Submodule.starProjection_eq_self_iff.2 hx]
   exact ⟨rfl, rfl⟩

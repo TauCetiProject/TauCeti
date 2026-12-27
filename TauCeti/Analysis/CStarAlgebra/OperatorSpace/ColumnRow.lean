@@ -456,7 +456,7 @@ theorem matrixNorm_le_iff_forall_column {f : Matrix m n (RowHilbertSpace H)} {c 
     (mul_le_mul_of_nonneg_right h (matrixNorm_nonneg _)), fun h ↦ ?_⟩
   refine (matrixNorm_le_iff hc).2 fun ξ ↦ ?_
   -- Test against the row of an orthonormal basis `b` of the span of the vectors `ξ j`.
-  obtain ⟨r, b, hb, hbξ⟩ := exists_orthonormal_forall_mem_span_range (𝕜 := ℂ) ξ
+  obtain ⟨r, b, hb, -, hbξ⟩ := exists_orthonormal_forall_mem_span_range (𝕜 := ℂ) ξ
   have hξ (j : n) := hbξ (ξ j) (Submodule.subset_span ⟨j, rfl⟩)
   let x : Matrix (Fin 1) (Fin r) H := Matrix.of fun _ a ↦ b a
   have hx : matrixNorm (x.map (ColumnHilbertSpace.of H)) ≤ 1 :=

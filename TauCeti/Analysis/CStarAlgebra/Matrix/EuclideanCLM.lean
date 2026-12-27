@@ -198,7 +198,7 @@ theorem sum_norm_sum_smul_sq_le {K : Type*} [NormedAddCommGroup K] [InnerProduct
     (α : Matrix l m ℂ) (ξ : m → K) :
     ∑ i, ‖∑ j, α i j • ξ j‖ ^ 2 ≤ ‖ofMatrix α‖ ^ 2 * ∑ j, ‖ξ j‖ ^ 2 := by
   -- Expand the vectors in an orthonormal basis `b` of their span and apply `α` to each coordinate.
-  obtain ⟨k, b, -, hb⟩ := TauCeti.exists_orthonormal_forall_mem_span_range (𝕜 := ℂ) ξ
+  obtain ⟨k, b, -, -, hb⟩ := TauCeti.exists_orthonormal_forall_mem_span_range (𝕜 := ℂ) ξ
   have hξ (j : m) : ξ j ∈ Submodule.span ℂ (Set.range ξ) := Submodule.subset_span ⟨j, rfl⟩
   have hα (i : l) : ∑ j, α i j • ξ j ∈ Submodule.span ℂ (Set.range ξ) :=
     Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (hξ j)
