@@ -31,6 +31,8 @@ the definition of pure relative dimension.
 * `TauCeti.AdicSpace.IsPureDim d X`: every nonempty open subset of `X` has dimension `d`.
 * `TauCeti.AdicSpace.isPureDim_iff_forall_of_isOpenEmbedding`: pure dimension is local for open
   covers.
+* `TauCeti.AdicSpace.isPureDim_zero_iff`, `TauCeti.AdicSpace.isPureRelDim_zero_iff`: pure dimension
+  zero is dimension at most zero, for spaces and for maps.
 * `TauCeti.AdicSpace.IsPureRelDim d f`: every fibre of `f` is of pure dimension `d`.
 * `TauCeti.AdicSpace.isPureRelDim_iff_forall_of_isOpenEmbedding`: pure relative dimension is local
   for open covers of the source.
@@ -41,7 +43,8 @@ the definition of pure relative dimension.
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30, Vieweg, 1996, §1.8.
-* B. Zavyalov, *Poincaré duality in p-adic non-archimedean geometry*, arXiv:2111.01830, §3.
+* B. Zavyalov, *Some foundational results in adic geometry*, arXiv:2409.15516, §3,
+  Definition 3.1.
 -/
 
 public section
@@ -73,6 +76,12 @@ theorem IsPureDim.topologicalKrullDim_eq [Nonempty X] (h : IsPureDim d X) :
   (Homeomorph.Set.univ X).symm.isHomeomorph.topologicalKrullDim_eq.trans
     (h univ isOpen_univ univ_nonempty)
 
+/-- A space of pure dimension `d`, possibly empty, has dimension at most `d`. -/
+theorem IsPureDim.topologicalKrullDim_le (h : IsPureDim d X) : topologicalKrullDim X ≤ d := by
+  cases isEmpty_or_nonempty X with
+  | inl h' => exact (topologicalKrullDim_eq_bot_iff.2 h').le.trans bot_le
+  | inr _ => exact h.topologicalKrullDim_eq.le
+
 /-- A nonempty space has at most one pure dimension. -/
 theorem IsPureDim.unique [Nonempty X] (hd : IsPureDim d X) (he : IsPureDim e X) : d = e := by
   exact_mod_cast hd.topologicalKrullDim_eq.symm.trans he.topologicalKrullDim_eq
@@ -94,26 +103,23 @@ theorem isPureDim_iff_forall_of_isOpenEmbedding {Z : ι → Type*} [∀ i, Topol
     IsPureDim d X ↔ ∀ i, IsPureDim d (Z i) := by
   refine ⟨fun h i ↦ h.of_isOpenEmbedding (hf i), fun h U hU ⟨x, hx⟩ ↦ ?_⟩
   -- The open set `U` is covered by its preimages under the open embeddings `f i`.
-  rw [topologicalKrullDim_eq_iSup_of_isOpenEmbedding (fun i ↦ U.restrictPreimage (f i))
-    (fun i ↦ U.restrictPreimage_isOpenEmbedding (hf i)) fun u ↦ by
-      obtain ⟨i, z, hz⟩ := hcover u
-      have hzU : z ∈ f i ⁻¹' U := by simp [hz]
-      exact ⟨i, ⟨z, hzU⟩, Subtype.ext hz⟩]
+  rw [topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding U f hf fun x _ ↦ hcover x]
   refine le_antisymm (iSup_le fun i ↦ ?_) ?_
-  · rcases (f i ⁻¹' U).eq_empty_or_nonempty with hempty | hne
-    · have : IsEmpty (f i ⁻¹' U) := isEmpty_coe_sort.2 hempty
-      exact (topologicalKrullDim_eq_bot_iff.2 this).le.trans bot_le
-    · exact (h i _ (hU.preimage (hf i).continuous) hne).le
+  · exact ((h i).of_isOpenEmbedding
+      (hU.preimage (hf i).continuous).isOpenEmbedding_subtypeVal).topologicalKrullDim_le
   · obtain ⟨i, z, rfl⟩ := hcover x
     exact (h i _ (hU.preimage (hf i).continuous) ⟨z, hx⟩).ge.trans
       (le_iSup (fun i ↦ topologicalKrullDim (f i ⁻¹' U)) i)
 
+/-- A space is of pure dimension zero exactly when its dimension is at most zero. -/
+theorem isPureDim_zero_iff : IsPureDim 0 X ↔ topologicalKrullDim X ≤ 0 :=
+  ⟨fun h ↦ by exact_mod_cast h.topologicalKrullDim_le, fun h U _ hne ↦ by
+    exact_mod_cast le_antisymm ((topologicalKrullDim_subspace_le X U).trans h)
+      (topologicalKrullDim_nonneg_iff.2 hne.to_subtype)⟩
+
 /-- A discrete space is of pure dimension zero. -/
-theorem isPureDim_zero_of_discreteTopology [DiscreteTopology X] : IsPureDim 0 X := by
-  intro U _ hne
-  have := hne.to_subtype
-  exact le_antisymm (topologicalKrullDim_zero_of_discreteTopology U)
-    (topologicalKrullDim_nonneg_iff.2 this)
+theorem isPureDim_zero_of_discreteTopology [DiscreteTopology X] : IsPureDim 0 X :=
+  isPureDim_zero_iff.2 (topologicalKrullDim_zero_of_discreteTopology X)
 
 /-- A map from a topological space is of pure relative dimension `d` if each of its fibres, with
 the subspace topology, is of pure dimension `d`. Empty fibres satisfy this for every `d`. -/
@@ -131,12 +137,12 @@ theorem isPureRelDim_of_isEmpty [IsEmpty X] (f : X → Y) : IsPureRelDim d f :=
 
 /-- A map of pure relative dimension `d` has relative dimension at most `d`. -/
 theorem IsPureRelDim.relDim_le {f : X → Y} (h : IsPureRelDim d f) : relDim f ≤ d :=
-  relDim_le_iff.2 fun y ↦ by
-    rcases (f ⁻¹' {y}).eq_empty_or_nonempty with hempty | hne
-    · have : IsEmpty (f ⁻¹' {y}) := isEmpty_coe_sort.2 hempty
-      exact (topologicalKrullDim_eq_bot_iff.2 this).le.trans bot_le
-    · have := hne.to_subtype
-      exact (h y).topologicalKrullDim_eq.le
+  relDim_le_iff.2 fun y ↦ (h y).topologicalKrullDim_le
+
+/-- A map is of pure relative dimension zero exactly when its relative dimension is at most
+zero. -/
+theorem isPureRelDim_zero_iff {f : X → Y} : IsPureRelDim 0 f ↔ relDim f ≤ 0 := by
+  simp only [isPureRelDim_iff, isPureDim_zero_iff, relDim_le_iff]
 
 /-- A map of pure relative dimension `d` from a nonempty space has relative dimension `d`. -/
 theorem IsPureRelDim.relDim_eq [Nonempty X] {f : X → Y} (h : IsPureRelDim d f) :
@@ -165,11 +171,7 @@ theorem isPureRelDim_iff_forall_of_isOpenEmbedding {Z : ι → Type*} [∀ i, To
   refine ⟨fun h i ↦ h.comp_isOpenEmbedding (hg i), fun h y ↦ ?_⟩
   refine (isPureDim_iff_forall_of_isOpenEmbedding
     (fun i ↦ (f ⁻¹' {y}).restrictPreimage_isOpenEmbedding (hg i)) fun x ↦ ?_).2 fun i ↦ h i y
-  obtain ⟨i, z, hz⟩ := hcover x
-  have hzy : z ∈ g i ⁻¹' (f ⁻¹' {y}) := by
-    rw [mem_preimage, hz]
-    exact x.property
-  exact ⟨i, ⟨z, hzy⟩, Subtype.ext hz⟩
+  simpa only [range_restrictPreimage, mem_preimage] using hcover x
 
 /-- Postcomposing with an injective map does not change the pure relative dimension. -/
 @[simp]
@@ -188,8 +190,7 @@ theorem isPureRelDim_comp_of_injective {g : Y → Y'} (hg : Function.Injective g
 /-- An injective map is of pure relative dimension zero. -/
 theorem isPureRelDim_zero_of_injective {f : X → Y} (hf : Function.Injective f) :
     IsPureRelDim 0 f := fun y ↦ by
-  have : Subsingleton (f ⁻¹' {y}) :=
-    ⟨fun a b ↦ Subtype.ext (hf (a.property.trans b.property.symm))⟩
+  have : Subsingleton (f ⁻¹' {y}) := (subsingleton_singleton.preimage hf).coe_sort
   exact isPureDim_zero_of_discreteTopology
 
 /-- A map to a type with at most one point is of pure relative dimension `d` exactly when its
