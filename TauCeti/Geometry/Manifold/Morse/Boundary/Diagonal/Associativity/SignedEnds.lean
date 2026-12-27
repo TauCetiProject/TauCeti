@@ -313,21 +313,23 @@ private theorem exists_coordinate_of_tendsto_atBot
   have hcl := h.closure_truncTreeRecords_subset (T := T) h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀
     hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
   have hrec := eq_treeRecord_and_abs_le_of_mem_morseTreeSlice hcl
-  obtain ⟨N, hN, δ, hδ, e, he⟩ := hchart x
-    ((endTreeRecords_def hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).superset (.inl hx))
+  obtain ⟨N, hN, δ, hδ, e, he⟩ :=
+    hasHalfOpenCharts_iff.1 hchart x (mem_endTreeRecords_iff.2 (.inl hx))
   obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ :=
     exists_orientingCoordinate_of_tendsto_comp_atBot (isOpen_setOf_mem_morseTreeSlice hcl hBfin)
       (notMem_morseTreeSlice_of_mem_brokenTreeRecords hx)
       (eventually_mem_morseTreeSlice hcl hBfin x) continuous_subtypeVal
       (π := fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) (continuous_fst.comp continuous_snd)
-      (fun w hw ↦ (truncTreeRecords_def hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).superset
-        ⟨_, ⟨hw, (hrec w hw).2⟩, (hrec w hw).1.symm⟩) (fun _ hw ↦ hw)
+      (fun w hw ↦ mem_truncTreeRecords_iff.2 ⟨_, hw, (hrec w hw).2, (hrec w hw).1.symm⟩)
+      (fun _ hw ↦ hw)
       (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he
       (by exact_mod_cast hε) (by exact_mod_cast hk) hlim hκ
   refine ⟨V, ψ, ⟨hVo, hxV, hψc, hψi, hψ⟩, ?_⟩
   rcases Int.isUnit_iff.1 ((Int.isUnit_iff.2 hε).mul (Int.isUnit_iff.2 hk)) with h1 | h1
-  · exact .inr ⟨by rw [h1], hmin (by exact_mod_cast h1)⟩
-  · exact .inl ⟨by rw [h1, neg_neg], hmax (by exact_mod_cast h1)⟩
+  · rw [h1, isEndpointSign_neg_one]
+    exact hmin (by exact_mod_cast h1)
+  · rw [h1, neg_neg, isEndpointSign_one]
+    exact hmax (by exact_mod_cast h1)
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a broken tree from a crossing time tending to `+∞`.** This is
@@ -656,10 +658,14 @@ private theorem exists_coordinate_of_fst_eq
   simp only [Function.comp_apply, one_mul, hut] at hev
   rcases hk with rfl | rfl <;> rcases hε with hε | hε <;> simp only [hε] at hev ⊢ <;>
     push_cast at hev
-  · exact .inl ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.1.2 hlt]⟩
-  · exact .inr ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.2.2 hlt]⟩
-  · exact .inr ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.2.2 hlt]⟩
-  · exact .inl ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.1.2 hlt]⟩
+  · exact isEndpointSign_iff.2 <| .inl
+      ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.1.2 hlt]⟩
+  · exact isEndpointSign_iff.2 <| .inr
+      ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.2.2 hlt]⟩
+  · exact isEndpointSign_iff.2 <| .inr
+      ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.2.2 hlt]⟩
+  · exact isEndpointSign_iff.2 <| .inl
+      ⟨by simp, hev.mono fun w hw ↦ not_lt.1 fun hlt ↦ by linarith [hw.1.1.2 hlt]⟩
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The endpoint signs of the compactified truncated tree slice sum to zero.** Let the pullbacks
@@ -697,8 +703,7 @@ private theorem finsum_mem_endTreeRecords_eq_zero
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hT
   have hBE : brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s ⊆
       endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T :=
-    (endTreeRecords_def hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s
-      T).superset.trans' subset_union_left
+    fun _ hu ↦ mem_endTreeRecords_iff.2 (.inl hu)
   set B := endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T
   have hBfin' : (Subtype.val ⁻¹' B : Set (closure
       (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))).Finite :=
@@ -715,10 +720,11 @@ private theorem finsum_mem_endTreeRecords_eq_zero
     (fun x hx z hz ↦ hcoh x (hnot x fun hxB ↦ hx (hBE hxB)) z hz.1)
     (σ := fun x ↦ σ x.val) fun x hx ↦ by
       -- Shrink the neighbourhood of the end `x` away from the other ends.
-      obtain ⟨V, ψ, ⟨hVo, hxV, hψc, hψi, hψ⟩, hs⟩ := hσ x hx
-      refine ⟨V ∩ ((Subtype.val ⁻¹' B) \ {x})ᶜ, ψ, ⟨hVo.inter hBfin'.sdiff.isClosed.isOpen_compl,
-        ⟨hxV, fun hx' ↦ hx'.2 rfl⟩, hψc.mono inter_subset_left, hψi.mono inter_subset_left,
-        fun z hz hzx ↦ ⟨fun hzB ↦ hz.2 ⟨hzB, hzx⟩, (hψ z hz.1 hzx).2⟩⟩, hs⟩
+      obtain ⟨V, ψ, hψ, hs⟩ := hσ x hx
+      refine ⟨V ∩ ((Subtype.val ⁻¹' B) \ {x})ᶜ, ψ,
+        ⟨hψ.isOpen.inter hBfin'.sdiff.isClosed.isOpen_compl, ⟨hψ.mem, fun hx' ↦ hx'.2 rfl⟩,
+          hψ.continuousOn.mono inter_subset_left, hψ.injOn.mono inter_subset_left,
+          fun z hz hzx ↦ ⟨fun hzB ↦ hz.2 ⟨hzB, hzx⟩, (hψ.forall_ne z hz.1 hzx).2⟩⟩, hs⟩
   rw [← finsum_mem_image Subtype.val_injective.injOn, Subtype.image_preimage_coe,
     inter_eq_right.2 hsub] at hsum
   exact hsum
@@ -824,10 +830,10 @@ private theorem sum_endpoint_signs_eq_zero
   refine hsum.symm.trans <| finsum_mem_endTreeRecords_eq_zero h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hsub hchart hUref hcoh hT
     (finite_endTreeRecords hBfin hfinp hfinm) fun u hu ↦ ?_
-  rw [endTreeRecords_def, brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁
-    hc₂ hgap₂ hc₃ hgap₃] at hu
+  rw [mem_endTreeRecords_iff, brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁
+    hgap₁ hc₂ hgap₂ hc₃ hgap₃] at hu
   rcases hu with (((⟨x, hx, hxu⟩ | ⟨x, hx, hxu⟩) | ⟨x, hx, hxu⟩) | ⟨x, hx, hxu⟩) |
-    ⟨⟨t, v⟩, ⟨hv, ht : t = T⟩, hvu⟩ | ⟨⟨t, v⟩, ⟨hv, ht : t = -T⟩, hvu⟩
+    ⟨⟨t, v⟩, hv, (ht : t = T) | (ht : t = -T), hvu⟩
   · rw [← hxu, v₀ x hx]
     exact exists_coordinate_of_rootBroken h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂
       hgap₂ hc₃ hgap₃ hBfin hchart hG hUref hx u hxu
@@ -902,12 +908,13 @@ theorem IsMorseSmaleTree.signedMorseTreeDefect_eq_zero (p : criticalPoints 𝓘(
       h.finite_morseTreeSlice hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg' habcd.le
   have hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
       (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)) := by omega
-  obtain ⟨T, hT, hpfin, hmfin, hchart, hbijp, hbijm, hsp, hsm⟩ := ((eventually_gt_atTop 0).and <|
+  obtain ⟨T, hT, hpfin, hmfin, ⟨hsub, hchart⟩, hbijp, hbijm, hsp, hsm⟩ :=
+    ((eventually_gt_atTop 0).and <|
     (eventually_finite_setOf_mk_mem_morseTreeSlice_atTop (hY := hY) hR hR' h₀ h₁ h₂ h₃ hY's hf₀
       hf₁ hf₂ hf₃ hg' hind).and <|
     (tendsto_neg_atTop_atBot.eventually (eventually_finite_setOf_mk_mem_morseTreeSlice_atBot
       (hY' := hY') hL hL' h₀ h₁ h₂ h₃ hYs hf₀ hf₁ hf₂ hf₃ hg hind)).and <|
-    (h.eventually_forall_mem_endTreeRecords_exists_homeomorph_Ico hL hL' hR hR' h₀ h₁ h₂ h₃ hYs
+    (h.eventually_endTreeRecords_subset_closure_and_hasHalfOpenCharts hL hL' hR hR' h₀ h₁ h₂ h₃ hYs
       hY's hf₀ hf₁ hf₂ hf₃ hg hg' hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃).and <|
     (eventually_forall_bijective_morseTreeComparison_comp_inr_atTop (hY := hY) 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₃ h₀ h₁ h₂
       h₃ hf₀ hf₁ hf₂ hf₃ hk hR hR' hY's hg').and <|
@@ -921,9 +928,7 @@ theorem IsMorseSmaleTree.signedMorseTreeDefect_eq_zero (p : criticalPoints 𝓘(
         hf₀ hf₁ hf₂ hf₃ hk 𝔬ₑ hL hL' hYs hg)).exists
   -- The endpoint signs sum to zero; sorting the ends by their kind gives the terms of the defect.
   have hsum := IsMorseSmaleTree.sum_endpoint_signs_eq_zero h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
-    hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin (fun u hu ↦ (hchart u hu).1)
-    (fun x hx ↦ have ⟨_, N, hN, δ, hδ, e, he⟩ := hchart x hx; ⟨N, hN, δ, hδ, e, he⟩) hT hpfin hmfin
-    hbijp hbijm
+    hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hsub hchart hT hpfin hmfin hbijp hbijm
   have hfin (a : criticalPoints 𝓘(ℝ, E) f₀) (b : criticalPoints 𝓘(ℝ, E) f₁)
       (c : criticalPoints 𝓘(ℝ, E) f₂) (d : criticalPoints 𝓘(ℝ, E) f₃)
       (habcd : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ b +

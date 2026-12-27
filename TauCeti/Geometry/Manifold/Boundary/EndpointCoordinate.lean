@@ -126,22 +126,56 @@ whose other points `z` are sent into a set `S`, and near each of them `ψ` order
 `w ↦ G (π z) (π w)` does. These are the coordinates at the points outside `π ⁻¹' S` in
 `TauCeti.exists_isOrientingCoordinates_of_forall_notMem`, for coordinates of the points of
 `π ⁻¹' S` as in `TauCeti.IsPullbackCoordinates`. -/
-abbrev IsCoordinateNear {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (S : Set Z)
-    (G : Z → Z → ℝ) (x : Y) (V : Set Y) (ψ : Y → ℝ) : Prop :=
-  IsOpen V ∧ x ∈ V ∧ ContinuousOn ψ V ∧ InjOn ψ V ∧
-    ∀ z ∈ V, z ≠ x → π z ∈ S ∧ ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ G (π z) (π z) < G (π z) (π w))
+structure IsCoordinateNear {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (S : Set Z)
+    (G : Z → Z → ℝ) (x : Y) (V : Set Y) (ψ : Y → ℝ) : Prop where
+  /-- The domain of the coordinate is open. -/
+  isOpen : IsOpen V
+  /-- The domain of the coordinate contains the point. -/
+  mem : x ∈ V
+  /-- The coordinate is continuous on its domain. -/
+  continuousOn : ContinuousOn ψ V
+  /-- The coordinate is injective on its domain. -/
+  injOn : InjOn ψ V
+  /-- The other points of the domain are sent into `S`, and near them the coordinate orders the
+  space as `G` does. -/
+  forall_ne : ∀ z ∈ V, z ≠ x →
+    π z ∈ S ∧ ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ G (π z) (π z) < G (π z) (π w))
 
 /-- The sign `σ` of an endpoint `x` of a space, read off a coordinate `ψ` at `x`: it is `1` with a
 local maximum of `ψ` at `x`, where the orientation points out of the space, and `-1` with a local
 minimum, where it points into the space. -/
-abbrev IsEndpointSign {Y : Type*} [TopologicalSpace Y] (x : Y) (ψ : Y → ℝ) (σ : ℤ) : Prop :=
+def IsEndpointSign {Y : Type*} [TopologicalSpace Y] (x : Y) (ψ : Y → ℝ) (σ : ℤ) : Prop :=
   σ = 1 ∧ IsLocalMax ψ x ∨ σ = -1 ∧ IsLocalMin ψ x
+
+/-- An endpoint sign is `1` with a local maximum of the coordinate, or `-1` with a local minimum. -/
+theorem isEndpointSign_iff {Y : Type*} [TopologicalSpace Y] {x : Y} {ψ : Y → ℝ} {σ : ℤ} :
+    IsEndpointSign x ψ σ ↔ σ = 1 ∧ IsLocalMax ψ x ∨ σ = -1 ∧ IsLocalMin ψ x :=
+  (Iff.rfl)
+
+/-- The endpoint sign read off `ψ` is `1` exactly with a local maximum of `ψ`. -/
+@[simp]
+theorem isEndpointSign_one {Y : Type*} [TopologicalSpace Y] {x : Y} {ψ : Y → ℝ} :
+    IsEndpointSign x ψ 1 ↔ IsLocalMax ψ x := by
+  simp [isEndpointSign_iff]
+
+/-- The endpoint sign read off `ψ` is `-1` exactly with a local minimum of `ψ`. -/
+@[simp]
+theorem isEndpointSign_neg_one {Y : Type*} [TopologicalSpace Y] {x : Y} {ψ : Y → ℝ} :
+    IsEndpointSign x ψ (-1) ↔ IsLocalMin ψ x := by
+  simp [isEndpointSign_iff]
 
 /-- Every point `x` of a set `B` of a space `Y` has a half-open chart: a neighbourhood `N` of `x`
 homeomorphic to a half-open interval `[0, δ)` by a homeomorphism sending `0` to `x`. -/
-abbrev HasHalfOpenCharts {Y : Type*} [TopologicalSpace Y] (B : Set Y) : Prop :=
+def HasHalfOpenCharts {Y : Type*} [TopologicalSpace Y] (B : Set Y) : Prop :=
   ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
     (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = x
+
+/-- A set has half-open charts when each of its points has a neighbourhood homeomorphic to a
+half-open interval `[0, δ)` by a homeomorphism sending `0` to it. -/
+theorem hasHalfOpenCharts_iff {Y : Type*} [TopologicalSpace Y] {B : Set Y} :
+    HasHalfOpenCharts B ↔ ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = x :=
+  (Iff.rfl)
 
 /-- **Pulling orienting coordinates back along a map injective on an open set.** Let `S` be a set
 of a space `Z` oriented by coordinates `g x` (functions on `Z`, continuous at the points of their
@@ -482,15 +516,15 @@ theorem finsum_mem_eq_zero_of_forall_exists_coordinate {Y : Type*} [TopologicalS
     have hBo : IsOpen Bᶜ := isOpen_iff_mem_nhds.2 fun z hz ↦
       Filter.mem_of_superset ((hUref z hz).1.mem_nhds (hUref z hz).2.1) (hUref z hz).2.2.1
     refine (isOpen_compl_iff.1 hBo).isCompact.finite (isDiscrete_iff_nhdsNE.2 fun x hx ↦ ?_)
-    obtain ⟨V, ψ, ⟨hV, hxV, -, -, hVB⟩, -⟩ := hσ x hx
-    refine (Filter.disjoint_principal_right.2
-      (mem_nhdsWithin.2 ⟨V, hV, hxV, fun z hz ↦ ?_⟩)).eq_bot
-    exact (hVB z hz.1 hz.2).1
+    obtain ⟨V, ψ, hψ, -⟩ := hσ x hx
+    exact (Filter.disjoint_principal_right.2 (mem_nhdsWithin.2
+      ⟨V, hψ.isOpen, hψ.mem, fun z hz ↦ (hψ.forall_ne z hz.1 hz.2).1⟩)).eq_bot
   obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_of_forall_notMem (P' := Bᶜ) hUref hcoh
     (fun x ψ ↦ IsEndpointSign x ψ (σ x)) fun x hx ↦
-      have ⟨V, ψ, ⟨hV, hxV, hψc, hψi, hψ⟩, hs⟩ := hσ x (not_not.1 hx)
-      ⟨V, ψ, hV, hxV, hψc, hψi, hψ, hs⟩
-  have hQ' (x : Y) (hx : x ∈ B) := hQ x (not_not.2 hx)
+      have ⟨V, ψ, hψ, hs⟩ := hσ x (not_not.1 hx)
+      ⟨V, ψ, hψ.isOpen, hψ.mem, hψ.continuousOn, hψ.injOn, hψ.forall_ne, hs⟩
+  have hQ' (x : Y) (hx : x ∈ B) := isEndpointSign_iff.1 (hQ x (not_not.2 hx))
+  rw [hasHalfOpenCharts_iff] at hB
   -- The points of sign `1` are those where the coordinate has a local maximum.
   have hdir (x : Y) (hx : x ∈ B) :=
     hφ.isLocalMax_iff_and_isLocalMin_iff_of_forall_exists_homeomorph_Ico hF hB hY hx

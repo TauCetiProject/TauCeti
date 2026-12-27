@@ -484,10 +484,10 @@ private theorem exists_isOrientingCoordinates_yRecordClosure :
       have hmid : (w : M × M × M × M).2.1 = (w' : M × M × M × M).2.1 := hww'
       exact Subtype.ext ((hrec w hw).trans (by rw [hmid]; exact (hrec w' hw').symm))
   refine exists_isOrientingCoordinates_of_forall_notMem hUref hcoh _ fun x hx ↦ ?_
-  obtain ⟨V, ψ, ⟨hVo, hxV, hψc, hψi, hψ⟩, hQ⟩ := exists_coordinate_of_notMem h h₀ h₁ h₂ hf₀ hf₁
+  obtain ⟨V, ψ, hψ, hQ⟩ := exists_coordinate_of_notMem h h₀ h₁ h₂ hf₀ hf₁
     hf₂ 𝔬₀ 𝔬₁ 𝔬₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂
     (isIncreasingAlongOrientation_of_forall_mem hg.mem hgp hG) hUref x hx
-  exact ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hQ⟩
+  exact ⟨V, ψ, hψ.isOpen, hψ.mem, hψ.continuousOn, hψ.injOn, hψ.forall_ne, hQ⟩
 
 include h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ in
 /-- **Local models of the compactified Y-slice.** The closure of the records of the points of
