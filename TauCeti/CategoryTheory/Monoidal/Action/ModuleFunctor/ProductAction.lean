@@ -290,20 +290,9 @@ theorem productAction_productActionCommute_inv_app (c : C)
     (productActionCommute M c F).inv.app m =
       c ⊴ₗ (λₗ (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m ≫
         (λₗ (F.toFunctor.obj (c ⊙ₗ m))).inv := by
-  let e := λₗ[C] (F.toFunctor.obj (c ⊙ₗ m)) ≪≫
-    (Functor.LeftLinear.μₗIso F.toFunctor c m).symm ≪≫
-    ((actionLeft M c).mapIso (λₗ[C] (F.toFunctor.obj m))).symm
-  have h : (productActionCommute M c F).app m = e := by
-    apply Iso.ext
-    exact productAction_productActionCommute_hom_app c F m
-  calc
-    _ = e.inv := congrArg Iso.inv h
-    _ = _ := by
-      dsimp only [e, Iso.trans, Iso.symm, Functor.mapIso, Functor.LeftLinear.μₗIso, actionLeft]
-      -- Identify the map of `actionLeft M c` with the right action on morphisms.
-      change (c ⊴ₗ (λₗ (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m) ≫
-        (λₗ (F.toFunctor.obj (c ⊙ₗ m))).inv = _
-      rw [Category.assoc]
+  simpa only [NatIso.inv_hom_app, IsIso.inv_comp, inv_actionHomRight, IsIso.Iso.inv_inv,
+    IsIso.Iso.inv_hom, Functor.LeftLinear.inv_δₗ, Category.assoc] using
+    (IsIso.inv_eq_inv.mpr (productAction_productActionCommute_hom_app c F m))
 
 end ModuleFunctor
 
