@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Support
-import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
@@ -44,10 +43,11 @@ for `m + 1 ≤ n`. Only the model field needs to be `C¹` to identify the flow i
 
 The support of `W` avoids the rest of the trajectory, `{Φ_t(p) : σ ≤ t ≤ T₀}`: this is where the
 absence of returns to `p` enters, since the trajectory then meets each point of the axis segment
-`(0, σ) • u` only once (`TauCeti.flowOf_ne_flowOf_of_lt`). So a point near `p` first crosses the
-flow box, where the perturbed field translates it by `P w`, and then follows `v`, which is
-unperturbed near the rest of the trajectory (`TauCeti.mfderiv_flowOf_add_eq_of_eqOn`). Flowing the
-translated point through the box by `v` instead gives the same point
+`(0, σ) • u` only once (`IsMIntegralCurveOn.exists_isOpen_image_symm_subset_sdiff`). A point
+near `p` first crosses the flow box, where the perturbed field translates it by `P w`, and then
+follows `v`, which is unperturbed near the rest of the trajectory
+(`TauCeti.mfderiv_flowOf_add_eq_of_eqOn`). Flowing the translated point through the box by `v`
+instead gives the same point
 (`PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`), so
 
 `Φ^{v + W · w}_{T₀}(φ⁻¹ z) = Φ^v_{T₀}(φ⁻¹ (z + P w))`
@@ -248,14 +248,14 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
       BoundarylessManifold.isInteriorPoint hvU hU
       (hv.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   -- Localize the shift in `N` away from the rest of the trajectory.
-  have hR := isCompact_Icc.image_of_continuousOn
-    ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t (ht : t ∈ Icc σ T₀) ↦
-      uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.le.trans ht.1, ht.2⟩))
-  obtain ⟨V, hV, hσV, -, hVR⟩ := φ.toOpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff
-    (fun t : ℝ ↦ t • u) (Ioo 0 σ) hR.isClosed (disjoint_image_image fun _ hs _ ht ↦
-      flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
-    (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
-    fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
+  have hcurve := (isMIntegralCurveOn_flowOf hv p).mono
+    (Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain hP))
+  obtain ⟨V, hV, hσV, -, hVR⟩ :=
+    hcurve.exists_isOpen_image_symm_subset_sdiff
+      φ.toOpenPartialHomeomorph (fun t : ℝ ↦ t • u) (σ := σ) (fun _ _ ↦ hv.contMDiffAt)
+      (by simpa only [flowOf_zero] using hmin)
+      (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
+      fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
     exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) φ hφv hℓ hσ
       (fun τ hτ ↦ (hrO (hball τ hτ)).1) (V := V) fun τ hτ ↦

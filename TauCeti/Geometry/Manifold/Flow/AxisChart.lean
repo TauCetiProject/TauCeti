@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Straightening
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Straightening charts along a closed orbit
@@ -34,10 +36,10 @@ on `E` perturbing `u` near the axis segment is transplanted through `φ` to `M`,
 off through `φ` as long as the trajectories stay in the target of `φ`
 (`TauCeti.flowOf_eq_symm_smul_of_axis`).
 
-For a `C¹` field whose trajectory from `p` exists up to time `T₀` without returning in `(0, T₀)`,
-the open axis segment `(0, σ) • u` has a neighbourhood whose image under the inverse chart avoids
-the trajectory from `σ` through `T₀`. The shift and dilation constructions use
-`OpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff` for this separation.
+On a Hausdorff manifold, suppose the trajectory does not return to its initial point in `(0, T₀)`
+and the field is `C¹` at the points of the trajectory in the open axis segment `(0, σ) • u`. This
+segment has a neighbourhood whose image under the inverse chart avoids the trajectory from `σ`
+through `T₀`. Both shift and dilation use this separation. It works in any topological chart.
 
 ## Main results
 
@@ -45,6 +47,8 @@ the trajectory from `σ` through `T₀`. The shift and dilation constructions us
   derivative of its time map, read on the manifold.
 * `PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`: in a straightening chart the trajectories are
   straight lines.
+* `IsMIntegralCurveOn.exists_isOpen_image_symm_subset_sdiff`: localize a perturbation away from
+  the tail of an integral curve.
 * `TauCeti.exists_partialDiffeomorph_axis`: a centred straightening chart along the trajectory of a
   non-rest point.
 
@@ -119,6 +123,43 @@ theorem PartialDiffeomorph.flowOf_symm_eq_symm_add_smul
       rw [φ.right_inv hz0, flowOf_const]
       exact hz s hs
   rwa [φ.right_inv hz0, flowOf_const] at h
+
+/-- **A chart neighbourhood avoiding the rest of a trajectory.** On a Hausdorff manifold, suppose
+an integral curve `γ` on `[0, T₀]` does not return to its initial point in `(0, T₀)`. Let `z`
+parametrize the curve in a chart `φ` on `(0, σ)`, over the interior of `N`. If the field is `C¹` at
+those points of the curve, the chart segment has an open neighbourhood in the chart target
+whose image under `φ⁻¹` lies in `N` and misses the trajectory on `[σ, T₀]`. -/
+theorem IsMIntegralCurveOn.exists_isOpen_image_symm_subset_sdiff [IsManifold I 1 M]
+    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} (hγ : IsMIntegralCurveOn γ v (Icc 0 T₀))
+    {Y : Type*} [TopologicalSpace Y] (φ : OpenPartialHomeomorph M Y) (z : ℝ → Y)
+    {σ : ℝ} {N : Set M} (hv : ∀ t ∈ Ioo 0 σ, CMDiffAt 1 (T% v) (γ t))
+    (hmin : ∀ t ∈ Ioo 0 T₀, γ t ≠ γ 0)
+    (hz : MapsTo z (Ioo 0 σ) (φ.target ∩ φ.symm ⁻¹' interior N))
+    (hchart : EqOn γ (φ.symm ∘ z) (Ioo 0 σ)) :
+    ∃ V : Set Y, IsOpen V ∧ MapsTo z (Ioo 0 σ) V ∧ V ⊆ φ.target ∧
+      φ.symm '' V ⊆ N \ γ '' Icc σ T₀ := by
+  rcases le_or_gt σ 0 with hσ | hσ
+  · refine ⟨∅, isOpen_empty, ?_, empty_subset _, by simp⟩
+    simp [Ioo_eq_empty_of_le hσ, MapsTo]
+  have htail := isCompact_Icc.image_of_continuousOn
+    (hγ.continuousOn.mono (Icc_subset_Icc_left (b := T₀) hσ.le))
+  refine φ.exists_isOpen_image_symm_subset_sdiff z _ htail.isClosed ?_ hz hchart
+  refine disjoint_image_image fun s hs t ht hst ↦ ?_
+  -- An intersection would force the shifted trajectory to agree back to the initial point.
+  have hlt := hs.2.trans_le ht.1
+  have hfirst := hγ.mono (Icc_subset_Icc_right (hlt.le.trans ht.2))
+  have hshift : IsMIntegralCurveOn (γ ∘ (· + (t - s))) v (Icc 0 s) :=
+    (hγ.comp_add _).mono fun r hr ↦ ⟨add_nonneg hr.1 (sub_nonneg.mpr hlt.le),
+      by linarith [hr.2, ht.2]⟩
+  have heq := (hfirst.mono Ioc_subset_Icc_self).eqOn_of_isPreconnected
+    (hshift.mono Ioc_subset_Icc_self) isPreconnected_Ioc (right_mem_Ioc.mpr hs.1)
+    (fun r hr ↦ hv r ⟨hr.1, hr.2.trans_lt hs.2⟩)
+    (by simpa only [comp_apply, add_sub_cancel] using hst)
+  -- Only continuity is needed at zero.
+  have heq₀ := heq.of_subset_closure hfirst.continuousOn hshift.continuousOn Ioc_subset_Icc_self
+    (closure_Ioc hs.1.ne).ge (left_mem_Icc.mpr hs.1.le)
+  apply hmin (t - s) ⟨sub_pos.mpr hlt, (sub_lt_self _ hs.1).trans_le ht.2⟩
+  simpa only [comp_apply, zero_add] using heq₀.symm
 
 /-- **A centred straightening chart along a trajectory.** On a `C^n` manifold with a
 finite-dimensional model, let `v` be `C^m` near an interior point `p`, with `1 ≤ m`, `m + 1 ≤ n` and
