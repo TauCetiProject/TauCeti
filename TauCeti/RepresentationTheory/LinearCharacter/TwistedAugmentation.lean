@@ -22,9 +22,9 @@ For finite groups this shows that the unit hypothesis of
 
 public section
 
-namespace Representation
+namespace MonoidHom
 
-open MonoidAlgebra
+open Representation MonoidAlgebra
 
 variable {k G : Type*}
 
@@ -40,15 +40,15 @@ noncomputable def charAugmentation :
 /-- The twisted augmentation evaluates a monoid algebra element at the character. -/
 @[simp]
 theorem charAugmentation_apply (x : k[G]) :
-    charAugmentation χ x = lift k k G ((Units.coeHom k).comp χ) x := by
-  have h : (charAugmentation χ).toLinearMap =
+    χ.charAugmentation x = lift k k G ((Units.coeHom k).comp χ) x := by
+  have h : χ.charAugmentation.toLinearMap =
       (lift k k G ((Units.coeHom k).comp χ)).toLinearMap := by
     ext g
     simp [charAugmentation]
   exact LinearMap.congr_fun h x
 
 /-- The twisted augmentation is surjective for every monoid and character. -/
-theorem charAugmentation_surjective : Function.Surjective (charAugmentation χ) :=
+theorem charAugmentation_surjective : Function.Surjective χ.charAugmentation :=
   fun a ↦ ⟨single 1 a, by simp⟩
 
 end Augmentation
@@ -60,7 +60,7 @@ variable [CommRing k] [Group G] (χ : G →* kˣ)
 /-- **Image of the twisted augmentation on eigenvectors.** The scalars admitting a lift of
 weight `χ` are exactly the multiples of `Nat.card G`, which is zero for infinite groups. -/
 theorem map_charEigenspace_charAugmentation :
-    ((leftRegular k G).charEigenspace χ).map (charAugmentation χ).toLinearMap =
+    ((leftRegular k G).charEigenspace χ).map χ.charAugmentation.toLinearMap =
       Ideal.span {(Nat.card G : k)} := by
   cases finite_or_infinite G with
   | inl h =>
@@ -75,7 +75,7 @@ theorem map_charEigenspace_charAugmentation :
 /-- The twisted augmentation remains surjective on character eigensubmodules exactly when
 `Nat.card G` is a unit in the coefficient ring. -/
 theorem charEigenspaceMap_charAugmentation_surjective_iff :
-    Function.Surjective ((charAugmentation χ).charEigenspaceMap χ) ↔ IsUnit (Nat.card G : k) := by
+    Function.Surjective (χ.charAugmentation.charEigenspaceMap χ) ↔ IsUnit (Nat.card G : k) := by
   have hχ : (ofLinearCharacter χ).charEigenspace χ = ⊤ := by
     ext
     simp
@@ -84,4 +84,4 @@ theorem charEigenspaceMap_charAugmentation_surjective_iff :
 
 end Regular
 
-end Representation
+end MonoidHom

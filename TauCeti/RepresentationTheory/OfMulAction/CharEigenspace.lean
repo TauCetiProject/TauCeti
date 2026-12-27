@@ -57,9 +57,9 @@ primes above `p` that split completely in the fixed field of a totally odd chara
 
 public section
 
-namespace Representation
+namespace MonoidHom
 
-open MonoidAlgebra
+open Representation MonoidAlgebra
 
 variable {k G : Type*} [CommRing k] [Group G] (χ : G →* kˣ)
 
@@ -88,7 +88,7 @@ theorem charEigenspace_leftRegular_eq_bot [Infinite G] :
   ext g
   simpa [smul_eq_mul, Finsupp.notMem_support_iff.mp ha] using h (g * a⁻¹) a
 
-end Representation
+end MonoidHom
 
 namespace TauCeti
 
