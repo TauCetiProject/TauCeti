@@ -49,6 +49,10 @@ theorem universalCounit_of (a : A) : universalCounit hA (ι a) = Coalgebra.couni
   rw [universalCounit, UniversalCompletion.extend_of]
   rfl
 
+/-- The completed counit is a unital map to ℂ, so the universal completion is nontrivial. -/
+instance : Nontrivial (UniversalCompletion hA) :=
+  (universalCounit hA).toAlgHom.toRingHom.domain_nontrivial
+
 /-- The coproduct on the universal completion, with values in the minimal tensor square. -/
 def universalComul : U →⋆ₐ[ℂ] MinTensorProduct U U :=
   UniversalCompletion.extend hA

@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.UniversalSeminorm
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.QuantumGroups.OqSL2.FundamentalComodule
 
 /-!
 # The compact matrix quantum group SU_q(2)
@@ -123,10 +122,8 @@ theorem fundamentalMatrix_mem_unitary :
 theorem isUnit_fundamentalMatrix_map_star : IsUnit ((fundamentalMatrix q).map star) := by
   let _ := OqSL2.fundamentalComodule q
   let b := Pi.basisFun ℂ (Fin 2)
-  have hb : Comodule.coefficientMatrix (C := OqSL2 q) b ∈ unitary _ := by
-    rw [OqSL2.coefficientMatrix_fundamentalComodule q]
-    exact OqSL2.fundamentalMatrix_mem_unitary q
-  have h := b.isUnit_map_star_coefficientMatrix hb
+  have h := b.isUnit_map_star_coefficientMatrix
+    (OqSL2.coefficientMatrix_fundamentalComodule_mem_unitary q)
   rw [OqSL2.coefficientMatrix_fundamentalComodule q] at h
   have himage := h.map ((ι).toAlgHom.toRingHom.mapMatrix (m := Fin 2))
   rw [RingHom.mapMatrix_apply] at himage
@@ -146,10 +143,8 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
   have hle : (ι).toAlgHom.range ≤ (StarAlgebra.adjoin ℂ s).toSubalgebra := by
     rw [← Algebra.adjoin_image_eq_range (ι).toAlgHom (OqSL2.adjoin_range_generator q)]
     exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ s (hgen hx)
-  apply top_unique
-  intro x _
-  rw [← SetLike.mem_coe, StarSubalgebra.topologicalClosure_coe]
-  exact closure_mono (fun _ hx ↦ hle hx) (OqSL2.denseRange_toSUq2 q x)
+  apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
+  exact (OqSL2.denseRange_toSUq2 q).mono fun _ hx ↦ hle hx
 
 /-- Star homomorphisms from SU_q(2) to a unital C*-algebra are classified by pairs
 satisfying the five defining relations. -/
@@ -224,10 +219,6 @@ theorem dense_span_comul_mul_includeLeft :
     Dense (Submodule.span ℂ {z | ∃ x y, comul q x * includeLeft N y = z} :
       Set (MinTensorProduct (SUq2 q) (SUq2 q))) :=
   dense_span_universalComul_mul_includeLeft _
-
-/-- The counit of the core gives a unital character of the completion, so SU_q(2) is nonzero. -/
-instance : Nontrivial (SUq2 q) :=
-  (universalCounit (OqSL2.bddAbove_representationSeminorms q)).toAlgHom.toRingHom.domain_nontrivial
 
 end SUq2
 
