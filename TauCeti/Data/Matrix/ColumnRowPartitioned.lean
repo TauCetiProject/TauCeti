@@ -33,6 +33,9 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 
 * `Matrix.reindex_fromCols_replicateCol`: it is `Matrix.fromCols` with a matrix of one column.
 * `Matrix.mul_snocCol`: left multiplication acts on each column.
+* `Matrix.snocCol_submatrix_castSucc`: deleting the last column gives back `Y`.
+* `Matrix.snocCol_submatrix_castSucc_succAbove`: deleting an earlier column deletes that column
+  of `Y`.
 
 A `3 × 3` block matrix on `(l ⊕ m) ⊕ n` whose off-diagonal parts are given by `Matrix.fromRows`
 and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along `Equiv.sumAssoc`.
@@ -149,6 +152,25 @@ theorem reindex_fromCols_replicateCol (Y : Matrix m (Fin n) R) (v : m → R) :
     (Y : Matrix m (Fin n) R) (v : m → R) : A * snocCol Y v = snocCol (A * Y) (A *ᵥ v) := by
   ext i j
   induction j using Fin.lastCases <;> simp [Matrix.mul_apply, mulVec, dotProduct]
+
+-- `simp` rewrites `(Fin.last n).succAbove` to `Fin.castSucc` by `Fin.succAbove_last`
+/-- Deleting the last column of `Matrix.snocCol Y v` gives back `Y`. -/
+@[simp]
+theorem snocCol_submatrix_castSucc (Y : Matrix m (Fin n) R) (v : m → R) :
+    (snocCol Y v).submatrix id Fin.castSucc = Y := by
+  ext i j
+  simp
+
+/-- Deleting a column of `Matrix.snocCol Y v` other than the last one deletes this column
+of `Y`. -/
+@[simp]
+theorem snocCol_submatrix_castSucc_succAbove (Y : Matrix m (Fin (n + 1)) R) (v : m → R)
+    (j : Fin (n + 1)) :
+    (snocCol Y v).submatrix id j.castSucc.succAbove =
+      snocCol (Y.submatrix id j.succAbove) v := by
+  ext i k
+  cases k using Fin.lastCases <;>
+    simp [Fin.succAbove_of_le_castSucc, Fin.le_last, Fin.castSucc_succAbove_castSucc]
 
 end SnocCol
 

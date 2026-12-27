@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Data.Matrix.ColumnRowPartitioned.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
 
