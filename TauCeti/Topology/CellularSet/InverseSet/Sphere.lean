@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Topology.CellularSet.Basic
 import Mathlib.Geometry.Manifold.Instances.Sphere
-import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Analysis.Normed.Module.Sphere
@@ -228,11 +227,13 @@ private theorem exists_continuousOn_injOn_preimage_singleton [FiniteDimensional 
       fun h ↦ hinj (hφP x hx (h ▸ hpq.symm)) (hφP b hbQ hbp)
         (by rw [hgφ x hx, hgφ b hbQ, h, hb])⟩⟩
 
+omit [FiniteDimensional ℝ E] in
 /-- The fibre over `q` is cellular when `n ≥ 1`, `p ≠ q` and the ambient space has an inner
 product. -/
 private theorem isCellularSet_preimage_singleton_of_injOn_of_ne (hn : 1 ≤ finrank ℝ E)
     (hEF : finrank ℝ F = finrank ℝ E + 1) (hg : Continuous g) (hgs : Surjective g) (hpq : p ≠ q)
     (hinj : InjOn g (g ⁻¹' {p, q})ᶜ) : IsCellularSet E (g ⁻¹' {q}) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos hn
   have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
   set B := g ⁻¹' {q}
   have hBc : IsCompact B := (isClosed_singleton.preimage hg).isCompact
