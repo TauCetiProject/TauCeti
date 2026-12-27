@@ -418,6 +418,30 @@ lemma norm_proj_apply_le (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSe
     ‖P.proj B hB ξ‖ ≤ ‖ξ‖ := by
   simpa using (P.proj B hB).le_of_opNorm_le (P.isStarProjection_proj B hB).norm_le ξ
 
+/-- Nested spectral compression bound: for `s₀ ⊆ s` and `t₀ ⊆ t`, the compression of `C` to the
+ranges of `P(s₀)` and `Q(t₀)` has norm at most `‖P(s) ∘L C ∘L Q(t)‖`. -/
+theorem norm_compress_proj_subset_le {Y E F : Type*} [MeasurableSpace Y]
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+    (P : ProjValMeasure X E) (Q : ProjValMeasure Y F) (C : F →L[ℂ] E)
+    {s s₀ : Set X} {t t₀ : Set Y} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hs₀ : MeasurableSet s₀) (ht₀ : MeasurableSet t₀) (hss : s₀ ⊆ s) (htt : t₀ ⊆ t) :
+    ‖(P.proj s₀ hs₀).range.orthogonalProjectionOnto ∘L C ∘L (Q.proj t₀ ht₀).range.subtypeL‖ ≤
+      ‖P.proj s hs ∘L C ∘L Q.proj t ht‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  have hQv : Q.proj t ht v = (v : F) := by
+    obtain ⟨z, hz⟩ := v.property
+    rw [← hz]
+    exact congrArg (fun T : F →L[ℂ] F ↦ T z) (Q.proj_mul_eq_right_of_subset htt ht₀ ht)
+  have hPsub : P.proj s₀ hs₀ = P.proj s₀ hs₀ * P.proj s hs :=
+    (P.proj_mul_eq_left_of_subset hss hs₀ hs).symm
+  rw [← Submodule.norm_coe, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Submodule.coe_orthogonalProjectionOnto_apply, P.starProjection_range_proj,
+    hPsub, _root_.mul_apply_eq_comp]
+  exact (P.norm_proj_apply_le _ _ _).trans <| by
+    simpa [ContinuousLinearMap.comp_apply, hQv] using
+      (P.proj s hs ∘L C ∘L Q.proj t ht).le_opNorm (v : F)
+
 /-! ## Strong countable additivity
 
 For a pairwise-disjoint measurable family `(B_k)` with measurable union `B`,

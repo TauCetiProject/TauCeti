@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Fourier.HaagerupZsido.Basic
 public import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Algebra.Ring.Idempotent.Basic
@@ -46,33 +47,37 @@ noncomputable section
 open Filter MeasureTheory TauCeti TauCeti.HaagerupZsido
 open scoped InnerProductSpace Topology
 
+section UnitaryIntegrability
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+
+namespace TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary
+
+/-- Integrability of the weak Haagerup–Zsidó Sylvester integrand for strongly continuous unitary
+groups `U` and `V`. -/
+theorem integrable_reciprocalKernel_mul_inner
+    {U : Semigroups.StronglyContinuousGroup E} (hU : U.IsUnitary)
+    {V : Semigroups.StronglyContinuousGroup F} (hV : V.IsUnitary)
+    (C : F →L[ℂ] E) (δ : ℝ) (x : E) (y : F) :
+    Integrable fun t : ℝ ↦ reciprocalKernel (δ * t) * ⟪U (-t) x, C (V (-t) y)⟫_ℂ := by
+  have hcont : Continuous fun t : ℝ ↦ ⟪U (-t) x, C (V (-t) y)⟫_ℂ :=
+    ((U.continuous_orbit x).comp continuous_neg).inner
+      (C.continuous.comp ((V.continuous_orbit y).comp continuous_neg))
+  simpa only [smul_eq_mul] using
+    integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
+      (.of_forall (hU.norm_inner_unitaryGroup_le hV C x y))
+
+end TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary
+
+end UnitaryIntegrability
+
 namespace ContinuousLinearMap
 
 section SelfAdjoint
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-
-/-- Uniform bound on the unitary-group conjugation of a bounded operator `C`. -/
-private theorem norm_exp_comp_le {A : E →L[ℂ] E} {B : F →L[ℂ] F}
-    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (C : F →L[ℂ] E) (t : ℝ) :
-    ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
-        NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖ ≤ ‖C‖ := by
-  have h1 : ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A))‖ ≤ 1 := by
-    have h := (Semigroups.StronglyContinuousGroup.isUnitary_ofBoundedExp A hA).opNorm_le_one t
-    rwa [Semigroups.StronglyContinuousGroup.ofBoundedExp_apply,
-      ContinuousLinearMap.norm_restrictScalars] at h
-  have h2 : ‖NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖ ≤ 1 := by
-    have h := (Semigroups.StronglyContinuousGroup.isUnitary_ofBoundedExp B hB).opNorm_le_one (-t)
-    rwa [Semigroups.StronglyContinuousGroup.ofBoundedExp_apply, Complex.ofReal_neg,
-      ContinuousLinearMap.norm_restrictScalars] at h
-  calc ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
-          NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖
-      ≤ ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A))‖ *
-          (‖C‖ * ‖NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖) :=
-        (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _))
-    _ ≤ 1 * (‖C‖ * 1) := by gcongr
-    _ = ‖C‖ := by ring
 
 /-- Pointwise bound on the Haagerup–Zsidó Sylvester integrand for self-adjoint operators. -/
 private theorem norm_reciprocalKernel_smul_exp_comp_le {A : E →L[ℂ] E} {B : F →L[ℂ] F}
@@ -262,14 +267,12 @@ theorem sylvester_integral_reciprocalKernel {A : E →L[ℂ] E} {B : F →L[ℂ]
   obtain ⟨τ, Q, hτ, hQ, hQQ, hQ1, -, hQB⟩ := hB.exists_seq_tendsto_sum_smul_cfc
   let An (n : ℕ) : E →L[ℂ] E := ∑ t ∈ σ n, (t : ℂ) • P n t
   let Bn (n : ℕ) : F →L[ℂ] F := ∑ u ∈ τ n, (u : ℂ) • Q n u
-  have hAn_sa (n : ℕ) : IsSelfAdjoint (An n) := by
-    rw [IsSelfAdjoint, star_sum]
-    exact Finset.sum_congr rfl fun t _ ↦ by
-      rw [Complex.coe_smul, star_smul, star_trivial, (hP n t).isSelfAdjoint.star_eq]
-  have hBn_sa (n : ℕ) : IsSelfAdjoint (Bn n) := by
-    rw [IsSelfAdjoint, star_sum]
-    exact Finset.sum_congr rfl fun u _ ↦ by
-      rw [Complex.coe_smul, star_smul, star_trivial, (hQ n u).isSelfAdjoint.star_eq]
+  have hAn_sa (n : ℕ) : IsSelfAdjoint (An n) :=
+    isSelfAdjoint_sum (σ n) fun t _ ↦ (Complex.conj_ofReal t).symm ▸
+      IsSelfAdjoint.smul (by simp [IsSelfAdjoint]) (hP n t).isSelfAdjoint
+  have hBn_sa (n : ℕ) : IsSelfAdjoint (Bn n) :=
+    isSelfAdjoint_sum (τ n) fun u _ ↦ (Complex.conj_ofReal u).symm ▸
+      IsSelfAdjoint.smul (by simp [IsSelfAdjoint]) (hQ n u).isSelfAdjoint
   have hA' : Tendsto An atTop (𝓝 A) := by
     simpa only [cfc_id' ℝ A, id, ← Complex.coe_smul] using hPA id continuousOn_id
   have hB' : Tendsto Bn atTop (𝓝 B) := by

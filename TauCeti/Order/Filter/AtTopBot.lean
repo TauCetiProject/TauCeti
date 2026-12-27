@@ -313,14 +313,16 @@ theorem tendsto_min_zero_sub_nat (m : ℤ) :
     Tendsto (fun n : ℕ ↦ min (0 : ℤ) (m - n)) atTop atBot :=
   tendsto_atBot.2 fun N ↦ eventually_atTop.2 ⟨(m - N).toNat, fun n hn ↦ by omega⟩
 
-/-- Every element `r` of an archimedean ordered ring eventually lies in the symmetric interval
-`[-n, n]`. -/
-theorem eventually_mem_Icc_neg_nat {α : Type*} [Ring α] [LinearOrder α] [IsOrderedRing α]
+/-- Every element `r` of an archimedean partially ordered ring eventually lies in the symmetric
+interval `[-n, n]`. -/
+theorem eventually_mem_Icc_neg_nat {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
     [Archimedean α] (r : α) :
     ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : α)) n := by
-  obtain ⟨N, hN⟩ := exists_nat_ge |r|
-  filter_upwards [eventually_ge_atTop N] with n hn
-  exact abs_le.1 (hN.trans (Nat.mono_cast hn))
+  obtain ⟨N₁, hN₁⟩ := exists_nat_ge r
+  obtain ⟨N₂, hN₂⟩ := exists_nat_ge (-r)
+  filter_upwards [eventually_ge_atTop (max N₁ N₂)] with n hn
+  refine ⟨neg_le.mp (hN₂.trans (Nat.mono_cast ((le_max_right N₁ N₂).trans hn))),
+    hN₁.trans (Nat.mono_cast ((le_max_left N₁ N₂).trans hn))⟩
 
 end TauCeti
 

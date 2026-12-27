@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Almost-everywhere invariance and dominated convergence for projection-valued integrals
@@ -143,6 +144,26 @@ theorem tendsto_proj_apply (P : ProjValMeasure X H) {ι : Type*} {l : Filter ι}
   simpa only [P.proj_univ, ContinuousLinearMap.id_apply] using
     P.tendsto_proj_apply_of_eventually_mem_iff hB MeasurableSet.univ ξ
       (hcov.mono fun t ht => ht.mono fun i hi => iff_true_intro hi)
+
+/-- Strong convergence of compressed operators `P(B i) (X (Q(D i) y)) → P(s) (X (Q(t) y))` along
+a countably generated filter whenever membership in `B i` and `D i` eventually agrees almost
+everywhere with membership in `s` and `t`. -/
+theorem tendsto_proj_comp_apply {Y E F ι : Type*} [MeasurableSpace Y]
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+    {l : Filter ι} [l.IsCountablyGenerated]
+    (P : ProjValMeasure X E) (Q : ProjValMeasure Y F)
+    {B : ι → Set X} (hB : ∀ i, MeasurableSet (B i)) {s : Set X} (hs : MeasurableSet s)
+    {D : ι → Set Y} (hD : ∀ i, MeasurableSet (D i)) {t : Set Y} (ht : MeasurableSet t)
+    (X : F →L[ℂ] E) (y : F)
+    (hBs : ∀ᵐ r ∂P.diag (X (Q.proj t ht y)), ∀ᶠ i in l, (r ∈ B i ↔ r ∈ s))
+    (hDt : ∀ᵐ r ∂Q.diag y, ∀ᶠ i in l, (r ∈ D i ↔ r ∈ t)) :
+    Tendsto (fun i ↦ P.proj (B i) (hB i) (X (Q.proj (D i) (hD i) y))) l
+      (𝓝 ((P.proj s hs ∘L X ∘L Q.proj t ht) y)) :=
+  ContinuousLinearMap.tendsto_apply_of_eventually_norm_le
+    (.of_forall fun i ↦ (P.isStarProjection_proj _ (hB i)).norm_le)
+    (P.tendsto_proj_apply_of_eventually_mem_iff hB hs _ hBs)
+    ((X.continuous.tendsto _).comp (Q.tendsto_proj_apply_of_eventually_mem_iff hD ht y hDt))
 
 /-- Along a monotone family of measurable sets indexed by a preorder with countably generated
 `atTop` whose union is measurable, the spectral projections converge strongly to the projection of

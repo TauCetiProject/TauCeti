@@ -6,7 +6,7 @@ Authors: Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Reducing
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
 import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 
 /-!
@@ -199,7 +199,8 @@ theorem _root_.IsSelfAdjoint.exists_isSelfAdjoint_toPMap_top_eq_restrict_range_s
   have hdom : (A.restrict hR.isInvariant.apply_mem).domain = ⊤ :=
     (restrict_domain_eq_top_iff hR.isInvariant.apply_mem).2 (hA.range_spectralPVM_proj_le_domain hB hBdd)
   obtain ⟨T, hTeq⟩ := hSA.isClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top hdom
-  exact ⟨T, hR.isSelfAdjoint_of_toPMap_top_eq_restrict hA hTeq.symm, hTeq.symm⟩
+  exact ⟨T, hR.isInvariant.isSelfAdjoint_of_toPMap_top_eq_restrict hA.isFormalAdjoint hTeq.symm,
+    hTeq.symm⟩
 
 private def reciprocalSymbol (δ : ℝ) (hδ : 0 < δ) : BoundedBorelFunction ℝ :=
   BoundedBorelFunction.ofFunction (fun s => if δ ≤ |s| then (s : ℂ)⁻¹ else 0)
