@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fredholm.LevelSet.Basic
 import TauCeti.Analysis.Fredholm.Proper
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Topology.Maps.IsClosedEmbedding
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Compact and finite level sets of a family of Fredholm problems
@@ -143,7 +144,6 @@ theorem eventually_isCompact_and_exists_isOpenEmbedding_levelSet {f : E → F} {
       convert (isOpen_ball (x := a) (ε := r)).preimage
         (continuous_subtypeVal (p := fun x ↦ f x = f a)) using 1
       exact ext fun x ↦ and_iff_left x.property
-    exact ⟨_, φ.isOpenEmbedding_restrict.comp (.of_comp (fun x ↦ (⟨i x, hsrc x⟩ : φ.source))
-      φ.open_source.isOpenEmbedding_subtypeVal hi)⟩
+    exact ⟨_, φ.isOpenEmbedding_comp hi (range_subset_iff.2 hsrc)⟩
 
 end TauCeti

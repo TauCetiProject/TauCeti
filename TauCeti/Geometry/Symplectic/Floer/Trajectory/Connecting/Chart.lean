@@ -20,7 +20,6 @@ import TauCeti.Analysis.Fredholm.LevelSet.Compact
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactness
