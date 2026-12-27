@@ -43,6 +43,8 @@ order and the signs of their functions.
   `TauCeti.IsRobinEigenbasis.integral_robinHeatKernel_mul_exp`: the action on eigensolutions.
 * `TauCeti.IsRobinEigenbasis.robinHeatKernel_eq`: independence of the eigenbasis.
 * `TauCeti.IsRobinEigenbasis.integral_robinHeatKernel_mul`: the Chapman–Kolmogorov identity.
+* `TauCeti.IsRobinEigenbasis.hasSum_integral_robinHeatKernel_sq`: the spectral expansion
+  of the spatial square integral.
 
 ## References
 
@@ -259,6 +261,17 @@ theorem integral_robinHeatKernel_mul (h : IsRobinEigenbasis L μ ν φ eig) (hr 
   rw [h.integral_robinHeatKernel_mul_of_isRobinEigensolution (h.isRobinEigensolution n) ht hy,
     show -(eig n * (r + t) / 2) = -(eig n * r / 2) + -(eig n * t / 2) by ring, Real.exp_add]
   ring
+
+/-- Spectral expansion of the spatial square integral at positive time. -/
+theorem hasSum_integral_robinHeatKernel_sq (h : IsRobinEigenbasis L μ ν φ eig)
+    (ht : 0 < t) (hx : x ∈ Icc 0 L) :
+    HasSum (fun n ↦ Real.exp (-(eig n * t)) * φ n x ^ 2)
+      (∫ y in (0 : ℝ)..L, robinHeatKernel φ eig t x y ^ 2) := by
+  have heq := h.integral_robinHeatKernel_mul ht ht hx hx
+  simp only [robinHeatKernel_comm φ eig t _ x, ← sq] at heq
+  rw [heq]
+  refine (h.hasSum_robinHeatKernel (add_pos ht ht) hx hx).congr_fun fun n ↦ ?_
+  rw [sq, mul_add, add_self_div_two]
 
 end IsRobinEigenbasis
 
