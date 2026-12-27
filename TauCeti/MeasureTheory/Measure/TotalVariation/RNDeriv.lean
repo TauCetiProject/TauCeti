@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Scheffe
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
 # Total variation through densities
@@ -94,25 +95,15 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
   set q : α → ℝ := fun x ↦ (Q.rnDeriv μ x).toReal
   have hpi : Integrable p μ := Measure.integrable_toReal_rnDeriv
   have hqi : Integrable q μ := Measure.integrable_toReal_rnDeriv
-  have habs : Integrable (fun x ↦ |p x - q x|) μ := (hpi.sub hqi).abs
-  have h := isHahnDecomposition_setOf_rnDeriv_le hP hQ
-  set s := {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x}
-  -- On the Hahn set `s = {dP/dμ ≤ dQ/dμ}` the masses differ by `∫ (q - p)`, on `sᶜ` by `∫ (p - q)`.
-  have hs : Q.real s - P.real s = ∫ x in s, |p x - q x| ∂μ := by
-    rw [← Measure.setIntegral_toReal_rnDeriv' hQ h.measurableSet,
-      ← Measure.setIntegral_toReal_rnDeriv' hP h.measurableSet,
-      ← integral_sub hqi.integrableOn hpi.integrableOn]
-    refine setIntegral_congr_ae h.measurableSet ?_
-    filter_upwards [Q.rnDeriv_ne_top μ] with x hQx (hx : P.rnDeriv μ x ≤ Q.rnDeriv μ x)
-    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (ENNReal.toReal_mono hQx hx))]
-  have hsc : P.real sᶜ - Q.real sᶜ = ∫ x in sᶜ, |p x - q x| ∂μ := by
-    rw [← Measure.setIntegral_toReal_rnDeriv' hP h.measurableSet.compl,
-      ← Measure.setIntegral_toReal_rnDeriv' hQ h.measurableSet.compl,
-      ← integral_sub hpi.integrableOn hqi.integrableOn]
-    refine setIntegral_congr_ae h.measurableSet.compl ?_
-    filter_upwards [P.rnDeriv_ne_top μ] with x hPx (hx : ¬P.rnDeriv μ x ≤ Q.rnDeriv μ x)
-    rw [abs_of_nonneg (sub_nonneg.2 (ENNReal.toReal_mono hPx (not_le.1 hx).le))]
-  linarith [h.tvDist_eq, integral_add_compl h.measurableSet habs]
+  have hsub : P.toSignedMeasure - Q.toSignedMeasure = μ.withDensityᵥ (p - q) := by
+    refine VectorMeasure.ext fun s hs ↦ ?_
+    rw [Measure.toSignedMeasure_sub_apply hs, withDensityᵥ_apply (hpi.sub hqi) hs]
+    simp only [Pi.sub_apply]
+    rw [integral_sub hpi.integrableOn hqi.integrableOn,
+      Measure.setIntegral_toReal_rnDeriv' hP hs, Measure.setIntegral_toReal_rnDeriv' hQ hs]
+  rw [tvDist, etvDist_eq_etvDist_toSignedMeasure, VectorMeasure.etvDist, hsub, ← measureReal_def,
+    Measure.variation_real_univ_withDensityᵥ (hpi.sub hqi)]
+  simp only [Pi.sub_apply, Real.norm_eq_abs, p, q]
 
 /-- **Scheffé's identity.** For probability measures `P` and `Q` and a σ-finite measure `μ`
 dominating both, the overlap `∫ min (dP/dμ) (dQ/dμ) dμ` of the densities is
