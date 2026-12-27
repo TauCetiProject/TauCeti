@@ -22,8 +22,9 @@ on the explicit low-degree cohomology of continuous inhomogeneous cocycles, and 
 
 The example this is for is the reduction sequence `0 → M → M → M/n → 0` of a compact Hausdorff
 module `M` on which multiplication by `n` is injective and whose quotient `M/n` is discrete, such as
-a Tate twist `ℤ_ℓ(j)` with `n = ℓʳ` (`TauCeti.ContCohomology.TopologicalShortExact.ofNSMul`). There the exact sequence computes the
-classes in `H²(G, M)` that are killed by `n` and those that are divisible by `n`.
+a Tate twist `ℤ_ℓ(j)` with `n = ℓʳ` (`TauCeti.ContCohomology.TopologicalShortExact.ofNSMul`). There
+the exact sequence computes the classes in `H²(G, M)` that are killed by `n` and those that are
+divisible by `n`.
 
 Every short exact sequence of discrete modules is an example; `ShortExact.lean` specializes the
 connecting map to that case. In terms of Mathlib's homogeneous cochains, the connecting maps for
