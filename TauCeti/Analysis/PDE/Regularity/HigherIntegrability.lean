@@ -24,8 +24,8 @@ Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ` with
 that is, `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. No regularity of `a` beyond
 measurability is assumed, and no boundary condition is imposed on `u`.
 
-**Meyers' theorem** says that `∇u` is better than square integrable: there is `ε₀ > 0`,
-depending on an upper bound `K` for the ellipticity ratio `Λ/λ` but not on the domain, the
+**Meyers' theorem** says that `∇u` is better than square integrable: in dimension `n ≥ 1` there is
+`ε₀ > 0`, depending on an upper bound `K` for the ellipticity ratio `Λ/λ` but not on the domain, the
 coefficients, the solution or the datum, such that for `0 < ε ≤ ε₀` and every ball
 `B = B(x₀, R) ⊆ Ω`, with `½B = B(x₀, R/2)`,
 
@@ -54,7 +54,9 @@ higher integrability. With `s = 2n/(n + 1)` this makes the gain explicit through
 
 `ε₀ = meyersGain n (A (1 + K²)) = (2n / (n + 1)) · gehringGain n ((n + 1) / n) (A (1 + K²))`
 
-(`TauCeti.PDE.meyersGain`) is positive and decreases as `K ≥ 0` grows.
+(`TauCeti.PDE.meyersGain`). For `n ≥ 1` this gain is positive and decreases as `K ≥ 0` grows. For
+`n = 0` it is zero: the estimates below are still stated, but no positive `ε` is admissible, so
+they assert nothing.
 
 ## Up to the boundary
 
