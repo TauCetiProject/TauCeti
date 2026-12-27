@@ -206,6 +206,11 @@ theorem gcd_mem_divisors_left (hd : d ∈ divisors m) (k : ℕ) : d.gcd k ∈ di
 theorem gcd_mem_divisors_right (d : ℕ) (hk : k ∈ divisors m) : d.gcd k ∈ divisors k :=
   mem_divisors.2 ⟨Nat.gcd_dvd_right d k, ne_zero_of_mem hk⟩
 
+/-- The codivisor of a divisor of `m ≠ 0` is a divisor of `m`. -/
+theorem div_mem_divisors (h : d ∈ divisors m) : m / d ∈ divisors m :=
+  (divisors m).mem_of_dvd (mem_divisors_self (mem_divisors.1 h).2)
+    (Nat.div_dvd_of_dvd (mem_divisors.1 h).1)
+
 /-! ### Powers of a prime -/
 
 section Powers

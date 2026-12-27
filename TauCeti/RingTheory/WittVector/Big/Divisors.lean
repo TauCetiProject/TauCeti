@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.WittVector.Big.RestrictionKernel
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
 
 import TauCeti.Data.Nat.GCD
@@ -18,12 +19,14 @@ of `m`. If `d` divides `m`, then `Div(m) / (m / d) = Div(d)`, so the Frobenius a
 of index `m / d` are maps `F_{m/d} : W_m(R) → W_d(R)` and `V_{m/d} : W_d(R) → W_m(R)`. This file
 defines them with these sources and targets, indexed by the divisibility `d ∣ m ≠ 0`, and restates
 their relations. In this form the composition laws and the interchange formula need no
-identification of truncation sets.
+identification of truncation sets. The ghost components are indexed in the same way, as
+`w_{m/d} : W_m(R) → R`.
 
 ## Main definitions
 
 * `TauCeti.BigWittVector.divisorsFrobenius h`, `TauCeti.BigWittVector.divisorsVerschiebung h`: the
   maps `F_{m/d}` and `V_{m/d}`, for `h : d ∈ divisors m`.
+* `TauCeti.BigWittVector.divisorsGhost h`: the ghost component `w_{m/d}`, for `h : d ∈ divisors m`.
 * `TauCeti.BigWittVector.divisorsOneEquiv R`: the isomorphism `W_1(R) ≃ R`.
 
 ## Main results
@@ -32,6 +35,9 @@ identification of truncation sets.
 * `TauCeti.BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul`: the projection formula.
 * `TauCeti.BigWittVector.divisorsFrobenius_divisorsVerschiebung_gcd`: for divisors `d` and `k` of
   `m` with greatest common divisor `g`, `F_{m/k} V_{m/d} = (m / lcm(d, k)) V_{k/g} F_{d/g}`.
+* `TauCeti.BigWittVector.divisorsGhost_divisorsFrobenius`,
+  `TauCeti.BigWittVector.divisorsGhost_divisorsVerschiebung`: `w_{d/e} F_{m/d} = w_{m/e}` and
+  `w_{m/d} V_{m/c} = (m / c) w_{c/d}`.
 
 ## References
 
@@ -47,7 +53,7 @@ namespace TauCeti.BigWittVector
 
 open BigWitt TruncationSet
 
-variable {S T : TruncationSet} {d e k m : ℕ} {R R' : Type*} [CommRing R] [CommRing R']
+variable {S T : TruncationSet} {c d e k m : ℕ} {R R' : Type*} [CommRing R] [CommRing R']
 
 /-- The Frobenius `F_{m/d} : W_m(R) → W_d(R)` for a divisor `d` of `m ≠ 0`. -/
 def divisorsFrobenius (h : d ∈ divisors m) :
@@ -180,6 +186,74 @@ theorem divisorsVerschiebung_map (h : d ∈ divisors m) (f : R →+* R')
 theorem divisorsFrobenius_teichmuller (h : d ∈ divisors m) (r : R) :
     divisorsFrobenius h (teichmuller (divisors m) r) = teichmuller (divisors d) (r ^ (m / d)) := by
   rw [divisorsFrobenius_apply, frobenius_teichmuller, restrict_teichmuller]
+
+/-- For a divisor `d` of `m ≠ 0`, the ideal `V_{m/d} W_d(R)` of `W_m(R)` consists of the values of
+`V_{m/d} : W_d(R) → W_m(R)`. -/
+theorem mem_verschiebungIdeal_div_iff (h : d ∈ divisors m) {x : BigWittVector (divisors m) R} :
+    x ∈ verschiebungIdeal (divisors m) R (m / d) ↔ ∃ y, divisorsVerschiebung h y = x := by
+  rw [mem_verschiebungIdeal]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨restrict (divisors_div_div h).ge y, ?_⟩, fun ⟨y, hy⟩ ↦
+    ⟨_, (divisorsVerschiebung_apply h y).symm.trans hy⟩⟩
+  rw [divisorsVerschiebung_apply, restrict_restrict, restrict_self, RingHom.id_apply, hy]
+
+/-! ### Ghost components -/
+
+/-- The ghost component `w_{m/d} : W_m(R) → R` for a divisor `d` of `m ≠ 0`. With this indexing
+`w_{d/e} F_{m/d} = w_{m/e}` for `e ∣ d ∣ m`. -/
+def divisorsGhost (h : d ∈ divisors m) : BigWittVector (divisors m) R →+* R :=
+  (Pi.evalRingHom _ ⟨m / d, div_mem_divisors h⟩).comp ghostMap
+
+theorem divisorsGhost_apply (h : d ∈ divisors m) (x : BigWittVector (divisors m) R) :
+    divisorsGhost h x = ghostPolynomial (m / d) x.coeff :=
+  ghostMap_apply x _
+
+/-- The first ghost component is the first coordinate. -/
+@[simp]
+theorem divisorsGhost_self (h : m ∈ divisors m) (x : BigWittVector (divisors m) R) :
+    divisorsGhost h x = x.coeff 1 := by
+  rw [divisorsGhost_apply, Nat.div_self (pos_of_mem h), ghostPolynomial_one]
+
+/-- `w_{m/d}(τ_m(r)) = r ^ (m / d)`. -/
+@[simp]
+theorem divisorsGhost_teichmuller (h : d ∈ divisors m) (r : R) :
+    divisorsGhost h (teichmuller (divisors m) r) = r ^ (m / d) :=
+  ghostMap_teichmuller r _
+
+/-- The ghost components commute with coefficient homomorphisms. -/
+@[simp]
+theorem divisorsGhost_map (h : d ∈ divisors m) (f : R →+* R') (x : BigWittVector (divisors m) R) :
+    divisorsGhost h (map f x) = f (divisorsGhost h x) :=
+  ghostMap_map f x _
+
+/-- `w_{d/e}(F_{m/d}(x)) = w_{m/e}(x)` for `e ∣ d ∣ m`. -/
+@[simp]
+theorem divisorsGhost_divisorsFrobenius (he : e ∈ divisors d) (hd : d ∈ divisors m)
+    (x : BigWittVector (divisors m) R) :
+    divisorsGhost he (divisorsFrobenius hd x) = divisorsGhost (mem_divisors_trans he hd) x := by
+  rw [divisorsFrobenius_apply]
+  refine (ghostMap_restrict _ _ _).trans ((ghostMap_frobenius _ _ _).trans ?_)
+  rw [ghostMap_apply, divisorsGhost_apply]
+  exact congrArg (ghostPolynomial · x.coeff)
+    (Nat.div_mul_div (mem_divisors.1 hd).1 (mem_divisors.1 he).1)
+
+/-- `w_{m/d}(V_{m/c}(x)) = (m / c) w_{c/d}(x)` for `d ∣ c ∣ m`. -/
+theorem divisorsGhost_divisorsVerschiebung (hc : c ∈ divisors m) (h : d ∈ divisors c)
+    (x : BigWittVector (divisors c) R) :
+    divisorsGhost (mem_divisors_trans h hc) (divisorsVerschiebung hc x) =
+      (m / c : ℕ) * divisorsGhost h x := by
+  rw [← divisorsGhost_divisorsFrobenius h hc, divisorsFrobenius_divisorsVerschiebung, map_mul,
+    map_natCast]
+
+/-- `w_{m/d}(V_{m/c}(x)) = 0` for divisors `c` and `d` of `m` with `d ∤ c`. -/
+theorem divisorsGhost_divisorsVerschiebung_of_not_dvd (hc : c ∈ divisors m) (hd : d ∈ divisors m)
+    (h : ¬d ∣ c) (x : BigWittVector (divisors c) R) :
+    divisorsGhost hd (divisorsVerschiebung hc x) = 0 := by
+  rw [divisorsVerschiebung_apply]
+  refine ghostMap_verschiebung_of_not_dvd _ _ fun h' ↦ h ?_
+  exact (Nat.div_dvd_div_iff_left (pos_of_mem (mem_divisors_self (mem_divisors.1 hc).2))
+    (mem_divisors.1 hc).1 (mem_divisors.1 hd).1).1 h'
+
+/-! ### The ring `W_1(R)` -/
 
 variable (R) in
 /-- The isomorphism `W_1(R) ≃ R` sending a big Witt vector to its only coordinate, which is also
