@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
+import TauCeti.Analysis.Calculus.Clarke.ChainRule
 import TauCeti.Analysis.Calculus.Clarke.GradientFormula
 import TauCeti.Analysis.Calculus.Clarke.SmoothConvex
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -473,27 +474,6 @@ private theorem clarkeSubdiff_subset_convexHull_limitingSubdiff_of_normed {F : T
       ((hK.continuousOn.continuousAt hU).tendsto.comp hu)
 
 open SeparationQuotient in
-/-- A generalized gradient of `f` at `x` restricts to one on a linear section of the separation
-quotient, for `f` that factors through the quotient near `x`. -/
-private theorem comp_outCLM_mem_clarkeSubdiff (hf : ∀ᶠ y in 𝓝 x, f (outCLM ℝ E (mk y)) = f y)
-    (hf' : f' ∈ clarkeSubdiff f x) :
-    f' ∘L outCLM ℝ E ∈ clarkeSubdiff (f ∘ outCLM ℝ E) (mk x) := by
-  refine mem_clarkeSubdiff_iff.2 fun d ↦ (mem_clarkeSubdiff_iff.1 hf' (outCLM ℝ E d)).trans ?_
-  have hadd : Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • outCLM ℝ E d) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) :=
-    tendsto_fst.comp (tendsto_add_smul_fst_nhds_prod_nhdsGT x (outCLM ℝ E d))
-  have hmk : Tendsto (fun p : E × ℝ ↦ (mk p.1, p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (mk x) ×ˢ 𝓝[>] 0) :=
-    (continuous_mk.tendsto x).prodMap tendsto_id
-  -- The difference quotients of `f` near `x` are those of `f ∘ outCLM ℝ E` near `mk x`.
-  let Q : SeparationQuotient E × ℝ → EReal := fun p ↦
-    (((f (outCLM ℝ E (p.1 + p.2 • d)) - f (outCLM ℝ E p.1)) / p.2 : ℝ) : EReal)
-  have hQ : (fun p : E × ℝ ↦ (((f (p.1 + p.2 • outCLM ℝ E d) - f p.1) / p.2 : ℝ) : EReal))
-      =ᶠ[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ Q (mk p.1, p.2) := by
-    filter_upwards [hadd.eventually hf, hf.prod_inl _] with p hp hp'
-    simp only [Q, ← hp, ← hp', mk_add, mk_smul, mk_outCLM, map_add, map_smul]
-  rw [clarkeDirDeriv_def, clarkeDirDeriv_def, limsup_congr hQ]
-  exact hmk.limsup_comp_le_limsup (u := Q)
-
-open SeparationQuotient in
 /-- A limiting subgradient on a linear section of the separation quotient extends to a limiting
 subgradient of `f` at `x`, for `f` that factors through the quotient near `x`. -/
 private theorem comp_mkCLM_mem_limitingSubdiff (hf : ∀ᶠ y in 𝓝 x, f (outCLM ℝ E (mk y)) = f y)
@@ -539,16 +519,14 @@ theorem clarkeSubdiff_eq_convexHull_limitingSubdiff [FiniteDimensional ℝ E]
       LipschitzOnWith K (f ∘ outCLM ℝ E) U :=
     ⟨_, _, (outCLM ℝ E).continuous.continuousAt ((hmk x).nhds_eq ▸ hU),
       hK.comp (outCLM ℝ E).lipschitzWith.lipschitzOnWith (mapsTo_preimage _ _)⟩
-  have hζ' := clarkeSubdiff_subset_convexHull_limitingSubdiff_of_normed hg
-    (comp_outCLM_mem_clarkeSubdiff hfg hζ)
+  have heq : (f ∘ outCLM ℝ E) ∘ mkCLM ℝ E =ᶠ[𝓝 x] f := by
+    simpa only [EventuallyEq, Function.comp_apply, mkCLM_apply] using hfg
+  rw [← heq.clarkeSubdiff_eq] at hζ
+  obtain ⟨η, hη, rfl⟩ := (mkCLM ℝ E).hasStrictFDerivAt.clarkeSubdiff_comp_subset hg hζ
   -- Pull back along the quotient map.
-  have him := mem_image_of_mem ((mkCLM ℝ E).lcomp ℝ) hζ'
+  have him := mem_image_of_mem ((mkCLM ℝ E).lcomp ℝ)
+    (clarkeSubdiff_subset_convexHull_limitingSubdiff_of_normed hg hη)
   rw [LinearMap.image_convexHull, ContinuousLinearMap.lcomp_apply] at him
-  have hζq : ζ = (ζ ∘L outCLM ℝ E) ∘L mkCLM ℝ E := by
-    ext y
-    simpa only [ContinuousLinearMap.comp_apply, mkCLM_apply] using
-      ((hmk y).map ζ.continuous).eq.symm
-  rw [hζq]
   refine convexHull_mono (image_subset_iff.2 fun w hw ↦ ?_) him
   rw [mem_preimage, ContinuousLinearMap.lcomp_apply]
   exact comp_mkCLM_mem_limitingSubdiff hfg hw
