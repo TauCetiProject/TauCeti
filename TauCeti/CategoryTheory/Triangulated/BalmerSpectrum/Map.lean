@@ -63,6 +63,12 @@ lemma preimage_comap_supp (X : C) : comap F ⁻¹' supp X = supp (F.obj X) := by
   ext P
   simp
 
+/-- The image of the support of a mapped object is its original support
+intersected with the range of the map on spectra. -/
+lemma image_comap_supp (X : C) :
+    comap F '' supp (F.obj X) = supp X ∩ Set.range (comap F) := by
+  rw [← preimage_comap_supp, Set.image_preimage_eq_inter_range]
+
 @[simp]
 lemma comap_id : comap (𝟭 C) = id := (rfl)
 
