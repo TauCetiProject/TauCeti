@@ -115,10 +115,10 @@ noncomputable def invariantsEquivOfTransfer (hG : IsUnit (Nat.card G : k))
   have h₁' : tr ∘ₗ res = (Nat.card G : k) • LinearMap.id := by rw [h₁, Nat.cast_smul_eq_nsmul]
   .ofBijective
     (res.codRestrict ρ.invariants fun x ↦ (mem_invariants _ _).2 fun g ↦
-      -- `|G| res x = res (tr (res x))` is a norm
-      hG.smul_left_cancel.1 <| by
-        rw [← map_smul (ρ g), ← map_smul, ← LinearMap.id_apply (R := k) x, ← LinearMap.smul_apply,
-          ← h₁', LinearMap.comp_apply, ← LinearMap.comp_apply res, h₂, self_norm_apply])
+      have hx : (Nat.card G : k) • res x = ρ.norm (res x) := by
+        simpa using congrArg res (LinearMap.congr_fun h₁' x).symm |>.trans
+          (LinearMap.congr_fun h₂ (res x))
+      hG.smul_left_cancel.1 <| by rw [← map_smul, hx, self_norm_apply])
     (LinearMap.bijective_of_comp_eq_smul (g := tr ∘ₗ ρ.invariants.subtype) hG
       (by rw [LinearMap.comp_assoc, LinearMap.subtype_comp_codRestrict, h₁'])
       (LinearMap.ext fun v ↦ Subtype.ext <| by

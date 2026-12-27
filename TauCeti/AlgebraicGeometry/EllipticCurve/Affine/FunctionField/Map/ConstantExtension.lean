@@ -56,6 +56,13 @@ noncomputable abbrev functionFieldBaseChangeAlgebra :
 
 attribute [local instance] functionFieldBaseChangeAlgebra
 
+/-- The algebra map of `WeierstrassCurve.functionFieldBaseChangeAlgebra` is
+`WeierstrassCurve.Affine.FunctionField.map`. -/
+theorem algebraMap_functionFieldBaseChangeAlgebra :
+    algebraMap W.toAffine.FunctionField (W⁄k').toAffine.FunctionField =
+      Affine.FunctionField.map W.toAffine (algebraMap k k') :=
+  RingHom.algebraMap_toAlgebra _
+
 /-- The embedding `k(W) → k'(W)` is linear over `k`. -/
 theorem isScalarTower_functionFieldBaseChangeAlgebra :
     IsScalarTower k W.toAffine.FunctionField (W⁄k').toAffine.FunctionField :=
@@ -85,7 +92,8 @@ theorem finrank_functionFieldBaseChange :
     (by
       rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_X,
         ← IsScalarTower.algebraMap_apply (Polynomial k) (RatFunc k),
-        ← IsScalarTower.algebraMap_apply (Polynomial k') (RatFunc k')]
+        ← IsScalarTower.algebraMap_apply (Polynomial k') (RatFunc k'),
+        algebraMap_functionFieldBaseChangeAlgebra]
       exact Affine.FunctionField.map_algebraMap_X W.toAffine (algebraMap k k'))
     (by rw [Affine.finrank_functionField, Affine.finrank_functionField])
   rw [← finrank_constantCompositum_eq_finrank_of_linearDisjoint _ _ _ H, hcomp,

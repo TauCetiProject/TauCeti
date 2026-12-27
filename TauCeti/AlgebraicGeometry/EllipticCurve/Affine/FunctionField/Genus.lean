@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Elliptic.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 -- Proof-only: `algebraMap_smul_eq_mul`, moving `F[X]`-scalars into the function field.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Basic
+import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 
 /-!
 # The function field of an elliptic curve has genus one
@@ -31,8 +32,8 @@ ring and is `p + q y` for polynomials `p` and `q`.  At infinity the two summands
 `p + q y ∈ L(n · O)` exactly when `2 deg p ≤ n` and `2 deg q + 3 ≤ n`.
 
 Counting the monomials `xⁱ` and `xʲ y` allowed by these bounds gives `ℓ(n · O) = n` for `n ≥ 1`
-and `ℓ(0) = 1`.  The second value says the constants are exact; the first, compared with Riemann's
-theorem in large degree, says the genus is one.  No Riemann–Roch theorem, differential or
+and `ℓ(0) = 1`.  The first value, compared with Riemann's theorem in large degree, says the genus is
+one.  The constants are exact because the place at infinity is rational, also on a singular curve.  No Riemann–Roch theorem, differential or
 ramification computation is used.
 
 ## Main results
@@ -222,12 +223,11 @@ theorem dim_natCast_zsmul_ofPoint_infinity {n : ℕ} (hn : 1 ≤ n) :
   rw [dim_natCast_zsmul_ofPoint_infinity_eq_add]
   omega
 
-/-- **`F` is the exact field of constants of the function field of an elliptic curve**: the
-functions without poles form the one-dimensional space `L(0)`, which is the field of constants. -/
-theorem isIntegrallyClosedIn_functionField : IsIntegrallyClosedIn F W.FunctionField := by
-  rw [isIntegrallyClosedIn_iff_finrank_algebraicClosure_eq_one,
-    ← Divisor.dim_zero W.isFunctionField]
-  simpa using dim_natCast_zsmul_ofPoint_infinity_eq_add W 0
+omit [W.IsElliptic] in
+/-- **`F` is the exact field of constants of the function field of a Weierstrass curve**, since the
+place at infinity is rational. The curve can be singular. -/
+theorem isIntegrallyClosedIn_functionField : IsIntegrallyClosedIn F W.FunctionField :=
+  (Place.infinity W).isIntegrallyClosedIn_of_degree_eq_one Place.degree_infinity
 
 /-- **The function field of an elliptic curve has genus one.**  Riemann's theorem gives
 `ℓ(D) = deg D + 1 - g` for every divisor of large degree, and at `D = n · O` the left side is `n`
