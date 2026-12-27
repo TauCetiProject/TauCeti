@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.Diagonal
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.RandomSums.Norm.Diagonal
 
 /-!
@@ -83,23 +84,20 @@ section Synthesis
 
 variable {𝕜 : Type*} [RCLike 𝕜] {W Z : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
   [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z] {u : Measure 𝕜} [IsProbabilityMeasure u]
-  [u.IsNegInvariant] {p B : ℝ≥0∞}
+  {p B : ℝ≥0∞}
 
 /-- Synthesis for initial sums of different lengths `k j ≤ K`: extend each of them by zero to
 the common length `K`. -/
 private theorem lawNorm_sum_range_apply_le_mul_doubleNorm {κ : Type*} [Fintype κ]
-    (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 ≤ p) {V : ℕ → W →L[𝕜] Z}
+    (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hmean : ∫ z, z ∂u = 0) (hp : 1 ≤ p) {V : ℕ → W →L[𝕜] Z}
     (hV : ∀ (N : ℕ) (a : Fin N → 𝕜), (∀ n, ‖a n‖ = 1) → ‖∑ n, a n • V n‖ₑ ≤ B)
     {k : κ → ℕ} {K : ℕ} (hk : ∀ j, k j ≤ K) (y : ℕ → κ → W) :
     lawNorm u p (fun j ↦ ∑ n ∈ Finset.range (k j), V n (y n j)) ≤
       B * doubleNorm u p (fun nj : Fin K × κ ↦ if nj.1 < k nj.2 then y nj.1 nj.2 else 0) := by
   refine le_of_eq_of_le (congrArg (lawNorm u p) (funext fun j ↦ ?_))
-    (lawNorm_sum_apply_le_mul_doubleNorm hu hp (hV K) _)
-  rw [Fin.sum_univ_eq_sum_range (fun n ↦ V n (if n < k j then y n j else 0)) K]
-  refine Finset.sum_subset_zero_on_sdiff (Finset.range_mono (hk j)) (fun n hn ↦ ?_) fun n hn ↦ ?_
-  · obtain ⟨-, h⟩ : n < K ∧ k j ≤ n := by simpa using hn
-    rw [ite_eq_right h.not_gt, map_zero]
-  · rw [ite_eq_left (Finset.mem_range.1 hn)]
+    (lawNorm_sum_apply_le_mul_doubleNorm hu hmean hp (hV K) _)
+  simpa only [apply_ite, map_zero, Finset.sum_filter, min_eq_left (hk j)] using
+    (sum_filter_val_lt_eq_sum_range (n := K) (k j) fun n ↦ V n (y n j)).symm
 
 end Synthesis
 
@@ -127,16 +125,14 @@ theorem familyBound_range_sum_comp_le (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 
   choose k hk using hF
   set K := Finset.univ.sup k
   have hL : MemLp id p u := .of_bound (by fun_prop) 1 (hu.mono fun _ hz ↦ hz.le)
-  have h0 : eLpNorm id p u ≠ 0 := by
-    simp [eLpNorm_eq_ofReal_of_ae_norm_eq aestronglyMeasurable_id hu (zero_lt_one.trans_le hp).ne'
-      (IsProbabilityMeasure.ne_zero u)]
   calc
     lawNorm u p (fun l ↦ F l (x l)) =
         lawNorm u p (fun l ↦ ∑ n ∈ Finset.range (k l), V n (T n (U n (x l)))) := by
       simp [← hk]
     _ ≤ B * doubleNorm u p (fun nl : Fin K × Fin L ↦
           if nl.1 < k nl.2 then T nl.1 (U nl.1 (x nl.2)) else 0) :=
-      lawNorm_sum_range_apply_le_mul_doubleNorm hu hp hV
+      lawNorm_sum_range_apply_le_mul_doubleNorm hu
+        (integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)) hp hV
         (fun l ↦ Finset.le_sup (f := k) (Finset.mem_univ l)) fun n l ↦ T n (U n (x l))
     _ = B * doubleNorm u p (fun nl : Fin K × Fin L ↦
           T nl.1 (if nl.1 < k nl.2 then U nl.1 (x nl.2) else 0)) := by
@@ -144,13 +140,15 @@ theorem familyBound_range_sum_comp_le (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 
     _ ≤ B * (familyBound u p p (Set.range T) * (TypeCotype.maskConst Y .lower u p *
           (A * lawNorm u p x))) := by
       gcongr
-      refine (doubleNorm_apply_fst_le hL h0 (T := fun n : Fin K ↦ T n)
+      refine (hL.doubleNorm_apply_fst_le (T := fun n : Fin K ↦ T n)
         (fun n ↦ Set.mem_range_self _) _).trans ?_
       gcongr
       refine le_trans ?_ (mul_le_mul_right (doubleNorm_apply_le_mul_lawNorm (hU K) x) _)
       -- The entry `(n, l)` is kept when `n + 1 ≤ k l`, a threshold in the reversed order of `ℕ`.
-      exact TypeCotype.doubleNorm_ite_le_maskConst_lower_mul hu
-        (fun n : Fin K ↦ OrderDual.toDual ((n : ℕ) + 1)) (fun l ↦ OrderDual.toDual (k l)) _
+      have h := TypeCotype.doubleNorm_ite_le_maskConst_lower_mul (s := p) hu
+        (fun n : Fin K ↦ OrderDual.toDual ((n : ℕ) + 1)) (fun l ↦ OrderDual.toDual (k l))
+        fun nl ↦ U nl.1 (x nl.2)
+      simpa only [OrderDual.toDual_le_toDual, Nat.add_one_le_iff] using h
     _ = _ := by ring
 
 /-- **Partial sums with freely chosen middle factors.** Let the initial segments of `U` randomize
@@ -181,7 +179,8 @@ theorem familyBound_setOf_sum_comp_le (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 
       simp [hF]
     _ ≤ B * doubleNorm u p (fun nl : Fin K × Fin L ↦
           if nl.1 < k nl.2 then T nl.2 nl.1 (U nl.1 (x nl.2)) else 0) :=
-      lawNorm_sum_range_apply_le_mul_doubleNorm hu hp hV
+      lawNorm_sum_range_apply_le_mul_doubleNorm hu
+        (integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)) hp hV
         (fun l ↦ Finset.le_sup (f := k) (Finset.mem_univ l)) fun n l ↦ T l n (U n (x l))
     _ = B * doubleNorm u p (fun nl : Fin K × Fin L ↦ G nl (U nl.1 (x nl.2))) := by
       congr with nl

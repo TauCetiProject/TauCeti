@@ -239,7 +239,7 @@ theorem doubleNorm_ite_le_maskConst_lower_mul {ι κ α : Type*} [Fintype ι] [F
   obtain ⟨M, e₁, e₂, he⟩ := Fin.exists_embedding_le_iff r c
   let a : Fin M × Fin M → 𝕜 := fun ij ↦ if ij.2 ≤ ij.1 then 1 else 0
   have h := doubleNorm_smul_le_maskConst_mul (s := s) hν (Function.extend (Prod.map e₁ e₂) x 0)
-    (M := .lower) (a := a) fun _ ↦ rfl
+    (M := .lower) (a := a) (Mask.allowed_lower_iff.2 fun _ ↦ rfl)
   have heq : a • Function.extend (Prod.map e₁ e₂) x 0 =
       Function.extend (Prod.map e₁ e₂) (fun ij ↦ if c ij.2 ≤ r ij.1 then x ij else 0) 0 := by
     have hinj := e₁.injective.prodMap e₂.injective

@@ -51,7 +51,7 @@ passing to the diagonal gives the same bound for the tuple `i ↦ U i (x i)`
 (`MeasureTheory.Measure.lawNorm_apply_le_mul_lawNorm`).
 
 Conversely, let `V i : W →L[𝕜] Z` be finitely many operators with `‖∑ i, a i • V i‖ ≤ B` whenever
-all `‖a i‖ = 1`. For a sign-symmetric unimodular probability law and `1 ≤ p`, the random norm of
+all `‖a i‖ = 1`. For a centered unimodular probability law and `1 ≤ p`, the random norm of
 the column sums `j ↦ ∑ i, V i (y (i, j))` is at most `B` times the double random norm of `y`
 (`MeasureTheory.Measure.lawNorm_sum_apply_le_mul_doubleNorm`).
 
@@ -161,15 +161,15 @@ section Synthesis
 
 variable {𝕜 W Z ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
   [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z] [Fintype ι] [Fintype κ] {ν : Measure 𝕜}
-  [IsProbabilityMeasure ν] [ν.IsNegInvariant] {p B : ℝ≥0∞}
+  [IsProbabilityMeasure ν] {p B : ℝ≥0∞}
 
 /-- **Synthesis.** If all combinations of the operators `V i` with coefficients of norm one have
 norm at most `B`, then summing the images `V i (y (i, j))` of an array over its rows costs at most
 `B`, from the double random norm of the array to the random norm of the column sums. This holds
-for a sign-symmetric unimodular probability law and `1 ≤ p`, including infinity. -/
-theorem lawNorm_sum_apply_le_mul_doubleNorm (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hp : 1 ≤ p)
-    {V : ι → W →L[𝕜] Z} (hV : ∀ a : ι → 𝕜, (∀ i, ‖a i‖ = 1) → ‖∑ i, a i • V i‖ₑ ≤ B)
-    (y : ι × κ → W) :
+for a centered unimodular probability law and `1 ≤ p`, including infinity. -/
+theorem lawNorm_sum_apply_le_mul_doubleNorm (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hmean : ∫ z, z ∂ν = 0)
+    (hp : 1 ≤ p) {V : ι → W →L[𝕜] Z}
+    (hV : ∀ a : ι → 𝕜, (∀ i, ‖a i‖ = 1) → ‖∑ i, a i • V i‖ₑ ≤ B) (y : ι × κ → W) :
     lawNorm ν p (fun j ↦ ∑ i, V i (y (i, j))) ≤ B * doubleNorm ν p y := by
   rw [doubleNorm_eq_eLpNorm_lawNorm_left, lawNorm_def]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (by fun_prop : Continuous fun w : κ → 𝕜 ↦
@@ -178,7 +178,7 @@ theorem lawNorm_sum_apply_le_mul_doubleNorm (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) 
     simp only [Finset.smul_sum, _root_.map_sum, map_smul]
     exact Finset.sum_comm
   rw [hsum, eNorm_eq_self]
-  exact enorm_sum_apply_le_mul_lawNorm hν hp hV _
+  exact enorm_sum_apply_le_mul_lawNorm hν hmean hp hV _
 
 end Synthesis
 

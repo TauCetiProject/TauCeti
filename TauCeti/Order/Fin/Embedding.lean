@@ -10,8 +10,8 @@ public import Mathlib.Logic.Embedding.Basic
 public import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Data.Fintype.Sort
 import Mathlib.Data.Fintype.Sum
-import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Order.Extension.Refine
 
 /-!
 # Embedding finite families of labels into a finite ordinal
@@ -37,21 +37,13 @@ theorem exists_embedding_le_iff {ι κ α : Type*} [Finite ι] [Finite κ] [Line
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   -- Sort both families together by their labels, with `κ` first among equal labels.
-  let key : κ ⊕ ι → α ×ₗ Fin (Fintype.card κ + Fintype.card ι) := fun z ↦
-    toLex (Sum.elim c r z, finSumFinEquiv (z.map (Fintype.equivFin κ) (Fintype.equivFin ι)))
-  have hkey : Function.Injective key := fun z w h ↦
-    ((Fintype.equivFin κ).injective.sumMap (Fintype.equivFin ι).injective)
-      (finSumFinEquiv.injective (congrArg (fun t ↦ (ofLex t).2) h))
-  let := LinearOrder.lift' key hkey
+  let o : κ ⊕ ι → α ×ₗ Bool := Sum.elim (fun j ↦ toLex (c j, false)) fun i ↦ toLex (r i, true)
+  let := TauCeti.refineLinearOrder o
   let e := Fintype.orderIsoFinOfCardEq (κ ⊕ ι) rfl
   refine ⟨_, .trans .inr e.symm.toEmbedding, .trans .inl e.symm.toEmbedding, fun i j ↦ ?_⟩
-  have hle : key (.inl j) ≤ key (.inr i) ↔ c j ≤ r i := by
-    have hlt : (Fintype.equivFin κ j).castAdd (Fintype.card ι) ≤
-        (Fintype.equivFin ι i).natAdd (Fintype.card κ) :=
-      Fin.le_def.2 ((Fintype.equivFin κ j).is_lt.le.trans (Nat.le_add_right _ _))
-    simp only [key, Prod.Lex.toLex_le_toLex, Sum.elim_inl, Sum.elim_inr, Sum.map_inl,
-      Sum.map_inr, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, hlt, and_true,
-      ← le_iff_lt_or_eq]
-  exact e.symm.le_iff_le.trans hle
+  have hlt : (Sum.inr i : κ ⊕ ι) < .inl j ↔ r i < c j := by
+    refine (TauCeti.refineLinearOrder_lt_iff o).trans ?_
+    simp [o, Prod.Lex.toLex_lt_toLex]
+  exact e.symm.le_iff_le.trans (not_lt.symm.trans (hlt.not.trans not_lt))
 
 end Fin

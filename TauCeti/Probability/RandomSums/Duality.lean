@@ -12,7 +12,6 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Pairing finite random sums
@@ -38,7 +37,7 @@ hypothesis.
 
 The bound holds more generally for the diagonal pairing `∑ i, fᵢ (xᵢ)` of a tuple of operators with
 a tuple of vectors: test the sum against a norming functional and pair the composed functionals.
-For a sign-symmetric unimodular law the operator side is at most the supremum of the norms
+For a centered unimodular law the operator side is at most the supremum of the norms
 `‖∑ i, aᵢ • fᵢ‖` over unimodular coefficients
 (`MeasureTheory.Measure.enorm_sum_apply_le_mul_lawNorm`).
 
@@ -132,20 +131,25 @@ namespace MeasureTheory.Measure
 
 variable {ι 𝕜 E F : Type*} [Fintype ι] [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {r s : ℝ≥0∞}
+  {ν : Measure 𝕜} {r s : ℝ≥0∞}
 
 variable (ν) in
 /-- A random sum with the conjugate pushforward law is a sum of conjugated independent
-coefficients with the original law, at every moment. -/
-theorem lawNorm_map_star (x : ι → F) :
+coefficients with the original σ-finite law, at every moment. -/
+theorem lawNorm_map_star [SigmaFinite ν] (x : ι → F) :
     lawNorm (ν.map star) s x =
       eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, conj (z i) • x i) s (Measure.pi fun _ : ι ↦ ν) := by
+  have : SigmaFinite (ν.map star) :=
+    (MeasurableEquiv.ofInvolutive star star_involutive
+      (continuous_star.measurable : Measurable (star : 𝕜 → 𝕜))).sigmaFinite_map
   have hm : Measurable (fun z : ι → 𝕜 ↦ fun i ↦ star (z i)) := by fun_prop
   have hsum : Continuous (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) := by fun_prop
   rw [lawNorm_def, ← Measure.pi_map_pi
     (fun _ : ι ↦ (continuous_star.measurable : Measurable (star : 𝕜 → 𝕜)).aemeasurable)]
   simpa only [Function.comp_def, RCLike.star_def] using
     eLpNorm_map_measure hsum.aestronglyMeasurable hm.aemeasurable
+
+variable [IsProbabilityMeasure ν]
 
 /-- Centered independent coefficients of second absolute moment one bound the diagonal pairing
 of a tuple of operators with a tuple of vectors by their random norms at conjugate moments.
@@ -179,15 +183,14 @@ theorem IsUnitLaw.enorm_sum_apply_le_lawNorm_mul [r.HolderConjugate s] (hν : Is
 
 /-- If all combinations of the operators `fᵢ` with coefficients of norm one have norm at most
 `B`, then `‖∑ i, fᵢ xᵢ‖` is at most `B` times the random norm of the vectors `xᵢ`, for a
-sign-symmetric unimodular probability law and every moment `1 ≤ r`, including infinity. -/
-theorem enorm_sum_apply_le_mul_lawNorm [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
+centered unimodular probability law and every moment `1 ≤ r`, including infinity. -/
+theorem enorm_sum_apply_le_mul_lawNorm (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hmean : ∫ z, z ∂ν = 0)
     (hr : 1 ≤ r) {B : ℝ≥0∞} {f : ι → E →L[𝕜] F}
     (hf : ∀ a : ι → 𝕜, (∀ i, ‖a i‖ = 1) → ‖∑ i, a i • f i‖ₑ ≤ B) (x : ι → E) :
     ‖∑ i, f i (x i)‖ₑ ≤ B * lawNorm ν r x := by
   have : Fact (1 ≤ r) := ⟨hr⟩
   have hL (t : ℝ≥0∞) : MemLp id t ν :=
     .of_bound (by fun_prop) 1 (hν.mono fun _ hz ↦ hz.le)
-  have hmean : ∫ z, z ∂ν = 0 := integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
   have hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
     rw [integral_congr_ae (hν.mono fun z hz ↦ show ‖z‖ ^ 2 = 1 by rw [hz, one_pow])]
     simp

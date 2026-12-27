@@ -32,8 +32,8 @@ uniform in their length.
 
 If the operator depends only on the row index, no comparison constants are needed: conditioning on
 the column coefficients leaves the finite test of the family, and the cost is
-`familyBound ν p p S` for every sign-symmetric probability law `ν` with a finite nonzero moment
-(`TauCeti.RBounded.doubleNorm_apply_fst_le`).
+`familyBound ν p p S` for every sign-symmetric probability law `ν` with a finite moment
+(`MeasureTheory.MemLp.doubleNorm_apply_fst_le`).
 
 The proof of the general estimate passes to independent entries on the input, applies the finite
 test of the family to the flattened array, and returns to products of independent families on the
@@ -59,22 +59,31 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [B
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {ν : Measure 𝕜} [ν.IsNegInvariant] [IsProbabilityMeasure ν] {p : ℝ≥0∞}
-  {S : Set (X →L[𝕜] Y)} {m : ℕ} {κ : Type*} [Fintype κ]
+  {S : Set (X →L[𝕜] Y)} {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- **Operators depending only on the row.** Applying one operator `T i ∈ S` to all entries of the
 `i`-th row of an array costs at most `familyBound ν p p S` in the double random norm, without
 comparison constants of the spaces. This holds for a sign-symmetric probability coefficient law
-with a finite nonzero scalar moment of order `p`, over a field in which `2 ≠ 0`. -/
-theorem doubleNorm_apply_fst_le (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0)
-    {T : Fin m → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S) (x : Fin m × κ → X) :
+with a finite scalar moment of order `p`, over a field in which `2 ≠ 0`. -/
+theorem _root_.MeasureTheory.MemLp.doubleNorm_apply_fst_le (hν : MemLp id p ν)
+    {T : ι → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S) (x : ι × κ → X) :
     doubleNorm ν p (fun ij ↦ T ij.1 (x ij)) ≤ familyBound ν p p S * doubleNorm ν p x := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
   rw [doubleNorm_eq_eLpNorm_lawNorm_left, doubleNorm_eq_eLpNorm_lawNorm_left]
+  rcases eq_or_ne (eLpNorm id p ν) 0 with h0 | h0
+  · -- If the scalar moment vanishes, then so do all random norms.
+    simp [lawNorm_eq_zero_of_eLpNorm_eq_zero hp h0]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (measurable_lawNorm_apply fun i ↦
     (by fun_prop : Continuous fun w : κ → 𝕜 ↦ ∑ j, w j • T i (x (i, j))).stronglyMeasurable
     ).aestronglyMeasurable (.of_forall fun w ↦ ?_)
   -- For fixed column coefficients this is the finite test of the family.
-  simpa only [eNorm_eq_self, _root_.map_sum, map_smul] using
-    lawNorm_le_familyBound_mul_of_memLp hν h0 hT fun i ↦ ∑ j, w j • x (i, j)
+  let e := (Fintype.equivFin ι).symm
+  have h := lawNorm_le_familyBound_mul_of_memLp (p := p) hν h0 (fun k ↦ hT (e k))
+    fun k ↦ ∑ j, w j • x (e k, j)
+  simpa only [eNorm_eq_self, _root_.map_sum, map_smul, Function.comp_def] using
+    ((lawNorm_comp_equiv e fun i ↦ T i (∑ j, w j • x (i, j))).symm.trans_le h).trans_eq
+      (congrArg _ (lawNorm_comp_equiv e fun i ↦ ∑ j, w j • x (i, j)))
 
 end RowOperators
 
