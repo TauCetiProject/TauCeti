@@ -39,6 +39,8 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
+* `Continuous.one_sub_smul_add_smul_totalSpace`: the straight line between two continuous sections
+  is continuous.
 -/
 
 public section
@@ -173,11 +175,40 @@ theorem pullback (h : NonvanishingHomotopicOn F A V W) {Y : Type*} [TopologicalS
 
 end NonvanishingHomotopicOn
 
+section StraightLine
+
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommMonoid (E x)] [∀ x, Module ℝ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+variable (F) in
+/-- **Straight lines between sections are continuous.** Let `s` and `t` be continuous maps into a
+real vector bundle over a common, possibly varying, base map `b`, and `c` a continuous real
+function. Then the fibrewise point `(1 - c y) • s y + c y • t y` of the segment from `s y` to
+`t y` depends continuously on `y`. -/
+theorem _root_.Continuous.one_sub_smul_add_smul_totalSpace {Y : Type*} [TopologicalSpace Y]
+    {b : Y → X} {s t : ∀ y, E (b y)} {c : Y → ℝ}
+    (hs : Continuous fun y ↦ TotalSpace.mk' F (b y) (s y))
+    (ht : Continuous fun y ↦ TotalSpace.mk' F (b y) (t y)) (hc : Continuous c) :
+    Continuous fun y ↦ TotalSpace.mk' F (b y) ((1 - c y) • s y + c y • t y) :=
+  Continuous.add_totalSpace ℝ (Continuous.smul_totalSpace (continuous_const.sub hc) hs)
+    (Continuous.smul_totalSpace hc ht)
+
+end StraightLine
+
 section Segment
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] {V W : ∀ x, E x}
+
+/-- A vector `v` and the negative of a vector `w` lie on the same ray if a point of the segment
+from `v` to `w` vanishes. -/
+theorem sameRay_neg_of_one_sub_smul_add_smul_eq_zero {M : Type*} [AddCommGroup M] [Module ℝ M]
+    {v w : M} {t : ℝ} (ht : t ∈ I) (h : (1 - t) • v + t • w = 0) : SameRay ℝ v (-w) := by
+  refine sameRay_neg_swap.1 ?_
+  simpa using sameRay_of_mem_segment (x := (0 : M)) (y := v) (z := w)
+    (by rw [segment_eq_image]; exact ⟨t, ht, h⟩)
 
 /-- **Nowhere opposite sections are homotopic through sections without zeros.** The hypothesis says
 that at no point of `A` do `V` and `-W` point in the same direction; in particular neither section
@@ -188,18 +219,12 @@ theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
     (h : ∀ x ∈ A, ¬ SameRay ℝ (V x) (-W x)) : NonvanishingHomotopicOn F A V W := by
   refine ⟨fun x t ↦ (1 - t : ℝ) • V x + (t : ℝ) • W x, ?_, fun x hx t ht ↦ h x hx ?_,
     fun x _ ↦ by simp, fun x _ ↦ by simp⟩
-  · refine continuousOn_prod_univ_iff.2 ?_
-    have hV' : Continuous fun q : A × I ↦ (⟨q.1, V q.1⟩ : TotalSpace F E) :=
-      (continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst
-    have hW' : Continuous fun q : A × I ↦ (⟨q.1, W q.1⟩ : TotalSpace F E) :=
-      (continuousOn_iff_continuous_domRestrict.1 hW).comp continuous_fst
-    exact Continuous.add_totalSpace ℝ
-      (Continuous.smul_totalSpace (c := fun q : A × I ↦ (1 - q.2 : ℝ)) (by fun_prop) hV')
-      (Continuous.smul_totalSpace (c := fun q : A × I ↦ (q.2 : ℝ)) (by fun_prop) hW')
+  · exact continuousOn_prod_univ_iff.2 <| Continuous.one_sub_smul_add_smul_totalSpace F
+      ((continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst)
+      ((continuousOn_iff_continuous_domRestrict.1 hW).comp continuous_fst)
+      (continuous_subtypeVal.comp continuous_snd)
   · -- A zero of the straight line exhibits `V x` and `-W x` on the same ray.
-    refine sameRay_neg_swap.1 ?_
-    simpa using sameRay_of_mem_segment (x := (0 : E x)) (y := V x) (z := W x)
-      (by rw [segment_eq_image]; exact ⟨t, t.property, ht⟩)
+    exact sameRay_neg_of_one_sub_smul_add_smul_eq_zero t.property ht
 
 end Segment
 

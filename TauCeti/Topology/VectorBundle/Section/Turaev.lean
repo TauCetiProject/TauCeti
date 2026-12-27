@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.VectorBundle.Section.Homotopy
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Section.Piecewise
-import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
@@ -55,6 +53,8 @@ three-ball.
 
 ## Main results
 
+* `TauCeti.image_restrict_closedBall`: the open ball, seen inside the closed ball, has the same
+  image under the restriction of a map to the closed ball as under the map itself.
 * `TauCeti.VectorFieldClass.mk_eq_mk_iff`: equality of classes is the equivalence relation generated
   by `TauCeti.HomologousOffBall`.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
@@ -87,6 +87,18 @@ namespace TauCeti
 
 /-- The Euclidean space `ℝ³`. -/
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
+
+/-- The image of the open unit ball, written as a subset of the closed ball as in
+`TauCeti.HomologousOffBall`, under the restriction of a map `g` to the closed ball is the image of
+the open ball under `g`. -/
+theorem image_restrict_closedBall {G X : Type*} [SeminormedAddCommGroup G] (g : G → X) (r : ℝ) :
+    (fun z : closedBall (0 : G) r ↦ g z) '' {z | ‖(z : G)‖ < r} = g '' ball 0 r := by
+  ext x
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨⟨z, ball_subset_closedBall hz⟩, mem_ball_zero_iff.1 hz, rfl⟩
 
 section Relation
 
@@ -296,18 +308,14 @@ theorem VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg {
   have hL {Y : Type _} [TopologicalSpace Y] {p : Y → X} {t : Y → ℝ} (hp : Continuous p)
       (ht : Continuous t) : Continuous fun y ↦
         (⟨p y, (1 - t y) • V (p y) + t y • W (p y)⟩ : TotalSpace F E) :=
-    Continuous.add_totalSpace ℝ
-      (Continuous.smul_totalSpace (continuous_const.sub ht) (hV.comp hp))
-      (Continuous.smul_totalSpace ht (hW.comp hp))
+    (hV.comp hp).one_sub_smul_add_smul_totalSpace F (hW.comp hp) ht
   let K : Set X := Prod.fst '' {q : X × I | L q = 0}
   have hK : IsClosed K := isClosedMap_fst_of_compactSpace _ <|
     (hL continuous_fst (continuous_subtypeVal.comp continuous_snd)).isClosed_setOf_snd_eq_zero ℝ
   have hKU : K ⊆ ⋃ i, φ i '' {x | ‖(x : ℝ³)‖ < 1} := by
     rintro _ ⟨⟨x, t⟩, ht, rfl⟩
     by_contra hx
-    refine h x hx (sameRay_neg_swap.1 ?_)
-    simpa using sameRay_of_mem_segment (x := (0 : E x)) (y := V x) (z := W x)
-      (by rw [segment_eq_image]; exact ⟨t, t.property, ht⟩)
+    exact h x hx (sameRay_neg_of_one_sub_smul_add_smul_eq_zero t.property ht)
   have hKc : IsCompact K := .of_isClosed_subset
     (isCompact_iUnion fun i ↦ isCompact_range (hφ i).continuous) hK
     (hKU.trans (iUnion_mono fun i ↦ image_subset_range _ _))

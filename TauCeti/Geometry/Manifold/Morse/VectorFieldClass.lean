@@ -31,9 +31,10 @@ The class depends neither on the balls nor on the metric, in the following sense
   and in a ball of the second (`TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`).
   Indeed there is then a third system, whose balls lie in balls of both
   (`TauCeti.CancellingBalls.exists_image_ball_subset`).
-* Every nowhere vanishing vector field along which `f` increases outside the balls represents the
-  class (`TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`). In particular
-  the gradients of `f` for two metrics give the same class
+* If there is at least one ball, every nowhere vanishing vector field along which `f` increases
+  outside the balls represents the class
+  (`TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`). In particular the
+  gradients of `f` for two metrics give the same class
   (`TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`).
 
 This is the construction by which Ozsváth and Szabó associate a vector field with an intersection
@@ -54,10 +55,11 @@ of balls around given trajectories is not proved.
 
 * `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
-* `TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`: the class is represented
-  by every nowhere vanishing vector field along which `f` increases outside the balls.
-* `TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`: the class does not
-  depend on the metric.
+* `TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`: for a nonempty family of
+  balls, the class is represented by every nowhere vanishing vector field along which `f` increases
+  outside the balls.
+* `TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`: for a nonempty family
+  of balls, the class does not depend on the metric.
 * `TauCeti.CancellingBalls.exists_image_ball_subset`: cancelling balls can be shrunk into given open
   sets which contain connected sets joining their critical points.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`: the class does not depend on the
@@ -119,8 +121,8 @@ theorem mvfderiv_ne_zero_of_notMem_support {x : M} (hx : x ∉ B.support) : mvfd
 
 /-- Each embedding of a system of cancelling balls is an open embedding of `ℝᵈ`. -/
 theorem isOpenEmbedding_toFun (i : ι) : IsOpenEmbedding (B.toFun i) :=
-  .of_continuous_injective_isOpenMap (B.isLocalDiffeomorph_toFun i).contMDiff.continuous
-    (B.injective_toFun i) (B.isLocalDiffeomorph_toFun i).isOpenMap
+  (B.isLocalDiffeomorph_toFun i).isLocalHomeomorph.isOpenEmbedding_of_injective
+    (B.injective_toFun i)
 
 /-- The open balls are open subsets of the manifold. -/
 theorem isOpen_image_ball (i : ι) : IsOpen (B.toFun i '' ball 0 1) :=
@@ -134,17 +136,6 @@ private theorem pairwise_disjoint_range_restrict_closedBall :
     Pairwise (Disjoint on fun i ↦
       range fun z : closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ B.toFun i z) := by
   simpa only [image_eq_range] using B.pairwise_disjoint
-
-private theorem image_restrict_closedBall {X : Type*}
-    (g : EuclideanSpace ℝ (Fin d) → X) :
-    (fun z : closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ g z) ''
-      {z | ‖(z : EuclideanSpace ℝ (Fin d))‖ < 1} = g '' ball 0 1 := by
-  ext x
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨⟨z, ball_subset_closedBall hz⟩, mem_ball_zero_iff.1 hz, rfl⟩
 
 /-- Inside one of the balls, read in `ℝᵈ`, there is a ball around its critical points which is
 mapped to `U`, when these points lie in a preconnected set `K ⊆ U` inside the ball. -/
@@ -276,9 +267,10 @@ theorem vectorFieldClass_eq_mk (B : CancellingBalls I f 3 ι) (hf : IsMorse I f)
 
 /-! ### Independence of the metric -/
 
-/-- **The class can be computed from any gradient-like vector field.** Every continuous nowhere
-vanishing vector field along which `f` increases outside the open balls represents
-`TauCeti.CancellingBalls.vectorFieldClass`, although it need not be the gradient of `f` there. -/
+/-- **The class can be computed from any gradient-like vector field.** For a nonempty family of
+balls, every continuous nowhere vanishing vector field along which `f` increases outside the open
+balls represents `TauCeti.CancellingBalls.vectorFieldClass`, although it need not be the gradient of
+`f` there. -/
 theorem vectorFieldClass_eq_mk_of_forall_mvfderiv_pos [Nonempty ι] (B : CancellingBalls I f 3 ι)
     (hf : IsMorse I f) {W : ∀ x : M, TangentSpace I x}
     (hW : Continuous fun x ↦ (W x : TangentBundle I M)) (hW₀ : ∀ x, W x ≠ 0)
@@ -339,8 +331,8 @@ variable {I} {f : M → ℝ} {ι : Type*} [I.Boundaryless] [FiniteDimensional �
   [IsManifold I 2 M] [Finite ι] [Nonempty ι]
 
 /-- **The class does not depend on the metric.** For two `C¹` Riemannian metrics on `M`, the
-gradients of the Morse function `f`, modified inside the same cancelling balls, have the same
-class. -/
+gradients of the Morse function `f`, modified inside the same nonempty family of cancelling balls,
+have the same class. -/
 theorem CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric
     (B : CancellingBalls I f 3 ι) (hf : IsMorse I f)
     (g g' : ContMDiffRiemannianMetric I 1 E (fun x : M ↦ TangentSpace I x)) :

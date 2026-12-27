@@ -51,14 +51,8 @@ theorem NonvanishingHomotopicOn.homologousOffBall_of_chartedSpace (hE' : finrank
   obtain ⟨κ, hκ, -⟩ := isOpen_univ.exists_isOpenEmbedding_apply_zero_eq
     (E := EuclideanSpace ℝ (Fin 3)) (mem_univ (Classical.arbitrary X))
   have hκ' := isOpen_univ.isOpenEmbedding_subtypeVal.comp hκ
-  refine h.homologousOffBall (hκ'.isEmbedding.comp .subtypeVal) ?_
-  have hball : {x : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 |
-      ‖(x : EuclideanSpace ℝ (Fin 3))‖ < 1} =
-        (↑) ⁻¹' Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
-    ext; simp
-  rw [image_comp, hball, Subtype.image_preimage_coe,
-    inter_eq_right.2 Metric.ball_subset_closedBall]
-  exact hκ'.isOpenMap _ Metric.isOpen_ball
+  exact h.homologousOffBall (hκ'.isEmbedding.comp .subtypeVal)
+    (image_restrict_closedBall (Subtype.val ∘ κ) 1 ▸ hκ'.isOpenMap _ Metric.isOpen_ball)
 
 include I in
 /-- On a nonempty three-manifold without boundary, a continuous nowhere vanishing section
