@@ -264,8 +264,8 @@ lemma stepIso_lift_app_obj_hom (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) (j : 
   -- The remaining identities live over objects that agree with the target of `e j` by definition.
   exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans (Category.comp_id _)
 
-/-- The inverses of the isomorphisms of the image of `x` under `lift r a e` are the components of the
-inverses of the `e j`. -/
+/-- The inverses of the isomorphisms of the image of `x` under `lift r a e` are the components of
+the inverses of the `e j`. -/
 @[simp]
 lemma stepIso_lift_app_obj_inv (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) (j : Fin k) :
     (stepIso (((lift r a e).app X).toFunctor.obj x) j).inv =
