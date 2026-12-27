@@ -11,15 +11,16 @@ public import TauCeti.RingTheory.Polynomial.Monic.Divisors
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Algebra.Polynomial.Module.AEval
-import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.LinearIndependent.Card
+import TauCeti.RingTheory.AdjoinRoot.Charpoly
 
 /-!
 # A recursion for the number of matrices with a given characteristic polynomial
@@ -131,16 +132,6 @@ section CyclicVector
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- Multiplication by the root of a monic polynomial `m` on `K[X]/(m)` has characteristic
-polynomial `m`. -/
-private theorem charpoly_lmul_root {m : K[X]} (hm : m.Monic)
-    [Module.Finite K (AdjoinRoot m)] :
-    (Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m)).charpoly = m := by
-  let b := AdjoinRoot.powerBasis hm.ne_zero
-  rw [← LinearMap.charpoly_toMatrix _ b.basis, ← Algebra.leftMulMatrix_apply,
-    ← AdjoinRoot.powerBasis_gen hm.ne_zero, charpoly_leftMulMatrix,
-    AdjoinRoot.minpoly_powerBasis_gen_of_monic hm]
-
 /-- A linear map from `K[X]/(m)` that intertwines multiplication by the root with `g` sends the
 class of `f` to `f(g) v`, with `v` the image of `1`. -/
 private theorem apply_mk_eq_aeval_apply {m : K[X]} {φ : AdjoinRoot m →ₗ[K] V} {g : Module.End K V}
@@ -154,17 +145,15 @@ private theorem apply_mk_eq_aeval_apply {m : K[X]} {φ : AdjoinRoot m →ₗ[K] 
 /-- The polynomials `f` with `f(g) v = 0` are the multiples of a monic polynomial. -/
 private theorem exists_monic_aeval_apply_eq_zero_iff [FiniteDimensional K V] (g : Module.End K V)
     (v : V) : ∃ m : K[X], m.Monic ∧ ∀ f : K[X], aeval g f v = 0 ↔ m ∣ f := by
-  classical
   let I : Ideal K[X] := Ideal.torsionOf K[X] (AEval' g) (AEval'.of g v)
   have hI (f : K[X]) : f ∈ I ↔ aeval g f v = 0 := by
     rw [Ideal.mem_torsionOf_iff, ← AEval.of_aeval_smul, Module.End.smul_def, map_eq_zero_iff]
     exact (AEval'.of g).injective
-  have h0 : Submodule.IsPrincipal.generator I ≠ 0 := by
-    rw [Ne, ← Submodule.IsPrincipal.eq_bot_iff_generator_eq_zero]
+  have hne : I ≠ ⊥ := by
     refine fun h ↦ g.charpoly_monic.ne_zero ((Submodule.mem_bot K[X]).mp (h ▸ (hI _).mpr ?_))
     rw [LinearMap.aeval_self_charpoly, LinearMap.zero_apply]
-  refine ⟨normalize (Submodule.IsPrincipal.generator I), monic_normalize h0, fun f ↦ ?_⟩
-  rw [normalize_dvd_iff, ← hI, Submodule.IsPrincipal.mem_iff_generator_dvd]
+  obtain ⟨m, hm, hIm⟩ := exists_monic_span I hne
+  exact ⟨m, hm, fun f ↦ by rw [← hI, hIm, Ideal.mem_span_singleton]⟩
 
 /-- If the polynomials `f` with `f(g) v = 0` are the multiples of `m`, then `f ↦ f(g) v` induces an
 injective linear map `K[X]/(m) → V` that intertwines multiplication by the root with `g` and sends
@@ -175,13 +164,11 @@ private theorem exists_linearMap_adjoinRoot {g : Module.End K V} {v : V} {m : K[
       g ∘ₗ φ = φ ∘ₗ Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m) ∧ φ 1 = v := by
   let π : K[X] →ₗ[K] AdjoinRoot m := (AdjoinRoot.mkₐ m).toLinearMap
   have hπ : Function.Surjective π := AdjoinRoot.mk_surjective
-  obtain ⟨s, hs⟩ := π.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hπ)
-  let φ : AdjoinRoot m →ₗ[K] V := LinearMap.applyₗ v ∘ₗ (aeval g).toLinearMap ∘ₗ s
-  have hφ (f : K[X]) : φ (AdjoinRoot.mk m f) = aeval g f v := by
-    have hsf : AdjoinRoot.mk m (s (AdjoinRoot.mk m f)) = AdjoinRoot.mk m f :=
-      LinearMap.congr_fun hs _
-    rw [AdjoinRoot.mk_eq_mk, ← hmv, map_sub, LinearMap.sub_apply, sub_eq_zero] at hsf
-    exact hsf
+  have hker : LinearMap.ker π ≤ LinearMap.ker (LinearMap.applyₗ v ∘ₗ (aeval g).toLinearMap) :=
+    fun f hf ↦ (hmv f).mpr (AdjoinRoot.mk_eq_zero.mp hf)
+  let φ : AdjoinRoot m →ₗ[K] V := π.liftOfSurjective hπ ⟨_, hker⟩
+  have hφ (f : K[X]) : φ (AdjoinRoot.mk m f) = aeval g f v :=
+    LinearMap.equivOfSurjective_apply hπ hker
   have hinj : Function.Injective φ := by
     refine (injective_iff_map_eq_zero φ).mpr fun x hx ↦ ?_
     obtain ⟨f, rfl⟩ := AdjoinRoot.mk_surjective x
@@ -282,8 +269,7 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
   have : Finite (Module.End K (Fin (m * r).natDegree → K)) := FunLike.finite _
   let := Fintype.ofFinite
     {φ : AdjoinRoot m →ₗ[K] (Fin (m * r).natDegree → K) // Function.Injective φ}
-  have hj : finrank K (AdjoinRoot m) = m.natDegree := by
-    rw [(AdjoinRoot.powerBasis hm.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
+  have hj : finrank K (AdjoinRoot m) = m.natDegree := finrank_quotient_span_eq_natDegree
   have hfib (φ : {φ : AdjoinRoot m →ₗ[K] (Fin (m * r).natDegree → K) // Function.Injective φ}) :
       Nat.card {g : Module.End K (Fin (m * r).natDegree → K) // g ∘ₗ φ.val =
         φ.val ∘ₗ Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m) ∧ g.charpoly = m * r} =
@@ -292,7 +278,7 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
     have h := φ.property.natCard_comp_eq_and_charpoly_eq (C := Fin r.natDegree → K)
       (Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m)) r (by
         rw [hj, finrank_fin_fun, finrank_fin_fun, hm.natDegree_mul hr])
-    rwa [charpoly_lmul_root hm, hj, finrank_fin_fun,
+    rwa [AdjoinRoot.charpoly_lmul_root hm, hj, finrank_fin_fun,
       natCard_charpoly_eq_natCard_matrix (finrank_fin_fun K)] at h
   rw [Nat.card_sigma, Finset.sum_congr rfl fun φ _ ↦ hfib φ, Finset.sum_const, Finset.card_univ,
     ← Nat.card_eq_fintype_card, natCard_linearMap_injective, hj, finrank_fin_fun, smul_eq_mul,
