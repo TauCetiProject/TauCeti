@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -471,25 +472,21 @@ section Frobenius
 variable [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))]
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- For a ring map `ψ` to a ring `K` of characteristic `p`, base change along the Frobenius of
-`W(A)` followed by `W(ψ)` is base change along `W(φ_K ∘ ψ)`, for the Frobenius `φ_K` of `K`. -/
-theorem awayNatCastBaseChange_frobenius_map [Finite ι] {K : Type*} [CommRing K] [CharP K p]
-    [FaithfulSMul (𝕎 K) (Localization.Away (p : 𝕎 K))] (ψ : A →+* K)
+/-- For a ring map `ψ` to a ring `K` of characteristic `p`, base change along the power `φ ^ r` of
+the Frobenius of `W(A)` followed by `W(ψ)` is base change along `W(φ_K ^ r ∘ ψ)`, for the Frobenius
+`φ_K` of `K`. -/
+theorem awayNatCastBaseChange_frobenius_pow_map [Finite ι] {K : Type*} [CommRing K] [CharP K p]
+    [FaithfulSMul (𝕎 K) (Localization.Away (p : 𝕎 K))] (r : ℕ) (ψ : A →+* K)
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
       (ι → Localization.Away (p : 𝕎 A))) :
-    (Λ.awayNatCastBaseChange (WittVector.frobenius : 𝕎 A →+* 𝕎 A)).awayNatCastBaseChange
+    (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)).awayNatCastBaseChange
         (WittVector.map ψ) =
-      Λ.awayNatCastBaseChange (WittVector.map ((frobenius K p).comp ψ)) := by
-  rw [← awayNatCastBaseChange_comp, WittVector.map_comp, ← WittVector.frobenius_eq_map_frobenius]
-  congr 1
-  exact RingHom.ext (WittVector.map_frobenius ψ)
-
-omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
-/-- Every map from `A` to a perfect ring `K` of characteristic `p` factors through the Frobenius
-of `K`. -/
-private theorem surjective_frobenius_comp {K : Type*} [CommRing K] [CharP K p] [PerfectRing K p] :
-    Function.Surjective fun ψ : A →+* K ↦ (frobenius K p).comp ψ := fun ψ ↦
-  ⟨((frobeniusEquiv K p).symm : K →+* K).comp ψ, by ext x; simp⟩
+      Λ.awayNatCastBaseChange (WittVector.map ((iterateFrobenius K p r).comp ψ)) := by
+  have h : (WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r = WittVector.map (iterateFrobenius K p r) := by
+    ext x n
+    rw [RingHom.coe_pow, WittVector.iterate_frobenius_coeff, WittVector.map_coeff,
+      iterateFrobenius_def]
+  rw [← awayNatCastBaseChange_comp, WittVector.map_comp, ← h, WittVector.map_comp_frobenius_pow]
 
 /-- Base change along a power `φ ^ r` of the Witt vector Frobenius neither creates nor destroys a
 bound on the relative position: perfect fields have bijective Frobenius. -/
@@ -499,14 +496,10 @@ theorem hasWittRelativePositionLE_awayNatCastBaseChange_frobenius_pow_iff (r : �
         (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r))
         (Λ'.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)) ↔
       HasWittRelativePositionLE μ Λ Λ' := by
-  induction r with
-  | zero => simp only [pow_zero, RingHom.one_def, awayNatCastBaseChange_id]
-  | succ r ih =>
-    rw [← ih, pow_succ', RingHom.mul_def, awayNatCastBaseChange_comp, awayNatCastBaseChange_comp,
-      hasWittRelativePositionLE_iff, hasWittRelativePositionLE_iff]
-    refine forall₄_congr fun K _ _ _ ↦ Iff.trans (forall_congr' fun φ ↦ ?_)
-      (surjective_frobenius_comp (p := p) (K := K)).forall.symm
-    rw [awayNatCastBaseChange_frobenius_map, awayNatCastBaseChange_frobenius_map]
+  rw [hasWittRelativePositionLE_iff, hasWittRelativePositionLE_iff]
+  refine forall₄_congr fun K _ _ _ ↦
+    .trans ?_ (iterateFrobenius_comp_surjective A K p r).forall.symm
+  simp only [awayNatCastBaseChange_frobenius_pow_map]
 
 /-- Base change along a power `φ ^ r` of the Witt vector Frobenius does not change the relative
 position. -/
@@ -516,14 +509,10 @@ theorem hasWittRelativePosition_awayNatCastBaseChange_frobenius_pow_iff (r : ℕ
         (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r))
         (Λ'.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)) ↔
       HasWittRelativePosition μ Λ Λ' := by
-  induction r with
-  | zero => simp only [pow_zero, RingHom.one_def, awayNatCastBaseChange_id]
-  | succ r ih =>
-    rw [← ih, pow_succ', RingHom.mul_def, awayNatCastBaseChange_comp, awayNatCastBaseChange_comp,
-      hasWittRelativePosition_iff, hasWittRelativePosition_iff]
-    refine forall₄_congr fun K _ _ _ ↦ Iff.trans (forall_congr' fun φ ↦ ?_)
-      (surjective_frobenius_comp (p := p) (K := K)).forall.symm
-    rw [awayNatCastBaseChange_frobenius_map, awayNatCastBaseChange_frobenius_map]
+  rw [hasWittRelativePosition_iff, hasWittRelativePosition_iff]
+  refine forall₄_congr fun K _ _ _ ↦
+    .trans ?_ (iterateFrobenius_comp_surjective A K p r).forall.symm
+  simp only [awayNatCastBaseChange_frobenius_pow_map]
 
 end Frobenius
 

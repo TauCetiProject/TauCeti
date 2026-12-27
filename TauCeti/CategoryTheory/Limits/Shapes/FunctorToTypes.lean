@@ -128,7 +128,7 @@ def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i
   app _ := ↾fun x ↦ x i
 
 /-- The entrywise map of tuples given by a family of morphisms of functors. -/
-@[expose, simps]
+@[expose]
 def piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) : pi F ⟶ pi G where
   app _ := ↾fun x i ↦ (α i).app _ (x i)
   naturality _ _ f := by
@@ -136,6 +136,7 @@ def piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) : p
     exact fun x ↦ funext fun i ↦ NatTrans.naturality_apply (α i) f (x i)
 
 /-- The entrywise map, evaluated at an entry. -/
+@[simp]
 lemma piMap_app_apply {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) {A : C}
     (x : (pi F).obj A) (i : I) : (piMap α).app A x i = (α i).app A (x i) :=
   (rfl)
@@ -161,6 +162,11 @@ The universes of `I` and `J` agree so that both functors have the same target. -
 def piReindex {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) :
     pi F ⟶ pi fun i ↦ F (ζ i) where
   app _ := ↾fun y i ↦ y (ζ i)
+
+/-- The reindexed tuple, evaluated at an entry. -/
+lemma piReindex_app_apply {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) {A : C}
+    (y : (pi F).obj A) (i : I) : (piReindex F ζ).app A y i = y (ζ i) :=
+  (rfl)
 
 @[simp] lemma piReindex_id {I : Type w'} (F : I → C ⥤ Type w) : piReindex F id = 𝟙 _ := (rfl)
 

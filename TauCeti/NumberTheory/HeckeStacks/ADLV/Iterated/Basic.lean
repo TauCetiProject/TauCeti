@@ -26,8 +26,9 @@ modification from `σ^* E₀` to `E₀` given by `b` into `d` modifications boun
 The iterated locus is the fibre product of the bounded chains with the graph of `Λ ↦ bσ(Λ)`
 (`TauCeti.ADLV.isPullback_wittIteratedSphericalLocus`). The first lattice of an iterated chain
 defines a map to the bounded spherical locus `X_{≤ Σ μ_i}(b)`, when the `μ_i` are ordered the same
-way, for example all dominant. On perfect field points this map is surjective, for every order of
-the entries of the `μ_i`. For `d = 1` it is an isomorphism.
+way, for example all dominant. For `d = 1` it is an isomorphism. Every perfect field point of
+`X_{≤ Σ μ_i}(b)` is the first lattice of an iterated chain, for every order of the entries of the
+`μ_i`. So the map is surjective on perfect field points when it is defined.
 
 ## Main definitions
 
@@ -46,8 +47,8 @@ the entries of the `μ_i`. For `d = 1` it is an isomorphism.
   `σ`-conjugacy class translates the iterated loci.
 * `TauCeti.ADLV.exists_mem_wittIteratedSphericalLocus_field`: on perfect field points, every lattice
   in `X_{≤ Σ μ_i}(b)` is the first lattice of an iterated chain.
-* `TauCeti.ADLV.nonempty_wittIteratedSphericalLocus_field_iff`: hence the iterated locus has a point
-  over a perfect field exactly when `X_{≤ Σ μ_i}(b)` has one.
+* `TauCeti.ADLV.nonempty_wittIteratedSphericalLocus_field_iff`: when the bounds are ordered the same
+  way, the iterated locus has a point over a perfect field exactly when `X_{≤ Σ μ_i}(b)` has one.
 
 ## References
 
@@ -175,10 +176,10 @@ theorem exists_ideal_map_mem_wittIteratedSphericalLocus_iff (r : ℕ)
   refine ⟨I ⊔ J, fun {T} f ↦ ?_⟩
   have := T.property.perfectRing
   rw [sup_le_iff, ← hI, ← hJ T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj),
-    hasWittRelativePositionLE_zero_iff T.property.natCast_eq_zero,
-    mem_wittIteratedSphericalLocus, mem_wittBoundedChains, FunctorToTypes.pi_map_apply,
-    FunctorToTypes.pi_map_apply, ← map_wittFrobeniusTwist,
-    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
+    hasWittRelativePositionLE_zero_iff T.property.natCast_eq_zero]
+  simp only [mem_wittIteratedSphericalLocus, mem_wittBoundedChains, FunctorToTypes.pi_map_apply,
+    perfectAlgebraWittLatticeFunctor_map_apply, awayNatCastBaseChange_wittFrobeniusTwist,
+    map_wittMapGL]
 
 /-- Changing `b` to its `σ`-conjugate `h b σ(h)⁻¹` translates the iterated spherical locus by
 `h`. -/
@@ -264,11 +265,15 @@ theorem isPullback_wittIteratedSphericalLocus :
       (FunctorToTypes.prod.lift (𝟙 _) (wittFrobeniusTwistHom r b)) := by
   refine IsPullback.of_forall_isPullback_app fun S ↦ (Types.isPullback_iff _ _ _ _).mpr
     ⟨?_, fun Λ Λ' h ↦ ?_, fun Λ Λ₀ h ↦ ?_⟩
+  -- The components of the maps to the product are the pairs of values, by definition of
+  -- `FunctorToTypes.prod.lift`.
   · apply ConcreteCategory.hom_ext
     exact fun Λ ↦ Prod.ext rfl
       ((mem_wittIteratedSphericalLocus.mp Λ.property).2.symm.trans
         (wittFrobeniusTwistHom_app_apply _).symm)
-  · exact Subtype.ext (congrArg Subtype.val h.1 :)
+  · have h₁ := h.1
+    simp only [Subfunctor.homOfLe_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] at h₁
+    exact Subtype.ext (Subtype.mk.inj h₁)
   · have h₀ : Λ.val 0 = Λ₀ := congrArg Prod.fst h
     have h₁ : Λ.val (Fin.last d) = wittFrobeniusTwist r (wittMapGL S.obj b) Λ₀ :=
       (congrArg Prod.snd h).trans (wittFrobeniusTwistHom_app_apply Λ₀)

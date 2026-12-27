@@ -226,11 +226,12 @@ theorem iterate_wittFrobeniusGL (r j : ℕ) :
     rw [Function.iterate_succ_apply', ih, mul_add_one, add_comm, wittFrobeniusGL_add,
       MonoidHom.comp_apply]
 
-/-- The Frobenius twist for `σ = φ ^ 0` and `b = 1` is the identity. -/
+/-- The Frobenius twist for `σ = φ ^ 0` is the translation by `b`. -/
 @[simp]
-theorem wittFrobeniusTwist_zero_one (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-    (ι → Localization.Away (p : 𝕎 A))) : wittFrobeniusTwist 0 1 Λ = Λ := by
-  rw [wittFrobeniusTwist_def, one_smul, pow_zero, RingHom.one_def, awayNatCastBaseChange_id]
+theorem wittFrobeniusTwist_zero (b : GL ι (Localization.Away (p : 𝕎 A)))
+    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))) : wittFrobeniusTwist 0 b Λ = b • Λ := by
+  rw [wittFrobeniusTwist_def, pow_zero, RingHom.one_def, awayNatCastBaseChange_id]
 
 /-- **Composition of Frobenius twists.** For `σ = φ ^ r` and `τ = φ ^ s`, one has
 `b σ(c τ(Λ)) = b σ(c) (σ τ)(Λ)`. -/
@@ -436,10 +437,7 @@ theorem wittTranslateHom_comp_wittFrobeniusTwistHom
         wittFrobeniusTwistHom r (h * b * (wittFrobeniusGL p (Fin n) r k h')⁻¹) =
       wittFrobeniusTwistHom r b ≫ wittTranslateHom h := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, wittTranslateHom_app_apply, wittFrobeniusTwistHom_app_apply,
-    wittFrobeniusTwistHom_app_apply, wittTranslateHom_app_apply, map_mul, map_mul, map_inv,
-    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_twistedConj_smul]
+  simp [wittFrobeniusTwist_twistedConj_smul]
 
 variable (r b μ) in
 /-- The bounded spherical locus `X_{≤μ}(b)`: the lattices `Λ` such that the relative position of

@@ -20,6 +20,7 @@ import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!

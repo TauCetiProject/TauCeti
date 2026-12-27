@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.Tuple.Take
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.TwistedConj
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iterated.Basic
 import TauCeti.Data.Fin.PartialProd
@@ -135,12 +136,7 @@ theorem preimage_wittCyclicSphericalLocus_twistedConj
   refine forall_congr' fun i ↦ ?_
   have hF : cyclicShift (fun _ ↦ wittFrobeniusGL p (Fin n) r k) h i =
       wittFrobeniusGL p (Fin n) r k (h (finRotate d i)) := cyclicShift_apply _ _ _
-  rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, hF, map_mul, map_mul, map_inv,
-    wittMapGL_wittFrobeniusGL, FunctorToTypes.piMap_app_apply, FunctorToTypes.piMap_app_apply,
-    wittTranslateHom_app_apply, wittTranslateHom_app_apply,
-    ← hasWittRelativePositionLE_smul_iff (wittMapGL S.obj (h i)) (Λ := Λ i)]
-  exact iff_of_eq (congrArg (HasWittRelativePositionLE (μ i) _)
-    (wittFrobeniusTwist_twistedConj_smul r _ _ _ (Λ (finRotate d i))))
+  simp [hF, wittFrobeniusTwist_twistedConj_smul, -finRotate_apply]
 
 /-- The cyclic spherical locus is closed in the product of affine Grassmannians. -/
 theorem exists_ideal_map_mem_wittCyclicSphericalLocus_iff (r : ℕ)
@@ -168,25 +164,26 @@ variable (r) in
 /-- The *partial norms* `N_i = b₀ σ(b₁) ⋯ σ ^ (i-1)(b_{i-1})` of a tuple `b₀, …, b_{d-1}`. -/
 noncomputable def wittPartialNorm (b : Fin d → GL (Fin n) (Localization.Away (p : 𝕎 k)))
     (i : Fin (d + 1)) : GL (Fin n) (Localization.Away (p : 𝕎 k)) :=
-  Fin.partialProd (fun j : Fin d ↦ (⇑(wittFrobeniusGL p (Fin n) r k))^[j] (b j)) i
+  (wittFrobeniusGL p (Fin n) r k).twistedProd (Fin.take i i.is_le b)
 
 /-- The empty partial norm is `1`. -/
 @[simp]
 theorem wittPartialNorm_zero (b : Fin d → GL (Fin n) (Localization.Away (p : 𝕎 k))) :
-    wittPartialNorm r b 0 = 1 :=
-  Fin.partialProd_zero _
+    wittPartialNorm r b 0 = 1 := by
+  simp [wittPartialNorm]
 
 /-- The recursion `N_{i+1} = N_i σ ^ i(b_i)` of the partial norms. -/
 theorem wittPartialNorm_succ (b : Fin d → GL (Fin n) (Localization.Away (p : 𝕎 k))) (i : Fin d) :
     wittPartialNorm r b i.succ =
       wittPartialNorm r b i.castSucc * wittFrobeniusGL p (Fin n) (r * i) k (b i) := by
-  rw [wittPartialNorm, Fin.partialProd_succ, iterate_wittFrobeniusGL, wittPartialNorm]
+  simp only [wittPartialNorm, Fin.val_succ, Fin.val_castSucc, ← iterate_wittFrobeniusGL]
+  rw [Fin.take_succ_eq_snoc _ i.is_lt, MonoidHom.twistedProd_snoc]
 
 /-- The last partial norm is the norm `b₀ σ(b₁) ⋯ σ ^ (d-1)(b_{d-1})`. -/
 @[simp]
 theorem wittPartialNorm_last (b : Fin d → GL (Fin n) (Localization.Away (p : 𝕎 k))) :
     wittPartialNorm r b (Fin.last d) = (wittFrobeniusGL p (Fin n) r k).twistedProd b := by
-  rw [wittPartialNorm, Fin.partialProd_last_eq_prod_ofFn, MonoidHom.twistedProd_def]
+  simp [wittPartialNorm]
 
 variable (r) in
 /-- The *norm chain* `Λ₀, N₁ σ(Λ₁), …, N_m σ ^ m(Λ_m), N_{m+1} σ ^ (m+1)(Λ₀)` of a tuple of
@@ -204,8 +201,10 @@ variable {b : Fin (m + 1) → GL (Fin n) (Localization.Away (p : WittVector p k)
 private theorem wittNormChainHom_app_apply (i : Fin (m + 2)) :
     (wittNormChainHom r b).app S Λ i = wittFrobeniusTwist (r * i)
       (wittMapGL S.obj (wittPartialNorm r b i))
-        (Λ ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i)) :=
-  wittFrobeniusTwistHom_app_apply _
+        (Λ ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i)) := by
+  rw [wittNormChainHom, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    FunctorToTypes.piMap_app_apply, wittFrobeniusTwistHom_app_apply,
+    FunctorToTypes.piReindex_app_apply]
 
 /-- The entry `N_i σ ^ i(Λ_i)` of the norm chain. -/
 theorem wittNormChainHom_app_castSucc (i : Fin (m + 1)) :
@@ -251,7 +250,7 @@ theorem preimage_wittNormChainHom_wittIteratedSphericalLocus :
     hasWittRelativePositionLE_wittFrobeniusTwist_iff]
 
 /-- The norm chain determines the tuple: the Frobenius twists are bijective. -/
-theorem injective_wittNormChainHom_app :
+theorem wittNormChainHom_app_injective :
     Function.Injective ((wittNormChainHom.{w} r b).app S) := fun Λ Λ' h ↦ funext fun i ↦ by
   have := S.property.perfectRing
   have hi := congrFun h i.castSucc
@@ -289,8 +288,9 @@ noncomputable def wittCyclicSphericalLocusIso :
       ((wittFrobeniusGL p (Fin n) r k).twistedProd b) μ) <| by
     rw [Subfunctor.range_comp, Subfunctor.range_ι, Subfunctor.image_le_iff,
       preimage_wittNormChainHom_wittIteratedSphericalLocus]
+  -- The component of `f` at `S` is the norm chain map, by definition of `Subfunctor.lift`.
   have : IsIso f := (NatTrans.isIso_iff_isIso_app _).mpr fun S ↦ (isIso_iff_bijective _).mpr
-    ⟨fun Λ Λ' h ↦ Subtype.ext (injective_wittNormChainHom_app (congrArg Subtype.val h)),
+    ⟨fun Λ Λ' h ↦ Subtype.ext (wittNormChainHom_app_injective (congrArg Subtype.val h)),
       fun Γ ↦ by
         obtain ⟨Λ, hΛ⟩ := wittIteratedSphericalLocus_le_range_wittNormChainHom S Γ.property
         refine ⟨⟨Λ, ?_⟩, Subtype.ext hΛ⟩
@@ -303,8 +303,19 @@ noncomputable def wittCyclicSphericalLocusIso :
 @[reassoc (attr := simp)]
 theorem wittCyclicSphericalLocusIso_hom_comp_ι :
     (wittCyclicSphericalLocusIso.{w} r b μ).hom ≫ Subfunctor.ι _ =
-      (wittCyclicSphericalLocus r b μ).ι ≫ wittNormChainHom r b :=
-  (rfl)
+      (wittCyclicSphericalLocus r b μ).ι ≫ wittNormChainHom r b := by
+  rw [wittCyclicSphericalLocusIso, asIso_hom, Subfunctor.lift_ι]
+
+/-- The value of the isomorphism at a tuple is its norm chain. The lemma is tagged `simp↓` because
+`simp` otherwise first rewrites the type of the tuple, and then the lemma does not apply. -/
+@[simp↓]
+theorem coe_wittCyclicSphericalLocusIso_hom_app
+    (Λ : (wittCyclicSphericalLocus r b μ).toFunctor.obj S) :
+    ((wittCyclicSphericalLocusIso r b μ).hom.app S Λ).val = (wittNormChainHom r b).app S Λ.val := by
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (wittCyclicSphericalLocusIso_hom_comp_ι (r := r) (b := b) (μ := μ)) S) Λ
+  simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk] using h
 
 /-- The isomorphism preserves the lattice of index `0`. -/
 @[reassoc]
@@ -313,7 +324,7 @@ theorem wittCyclicSphericalLocusIso_hom_comp_ι_comp_π_zero :
       (wittCyclicSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0 := by
   rw [wittCyclicSphericalLocusIso_hom_comp_ι_assoc]
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_)
-  exact wittNormChainHom_app_zero Λ.val
+  simp
 
 /-- The partial norms of the `F`-conjugate `h b F(h)⁻¹`, for the cyclic shift `F` along `σ`. -/
 theorem wittPartialNorm_twistedConj (h : Fin (m + 1) → GL (Fin n) (Localization.Away (p : 𝕎 k)))
@@ -321,18 +332,22 @@ theorem wittPartialNorm_twistedConj (h : Fin (m + 1) → GL (Fin n) (Localizatio
     wittPartialNorm r (h * b * (cyclicShift (fun _ ↦ wittFrobeniusGL p (Fin n) r k) h)⁻¹) i =
       h 0 * wittPartialNorm r b i * (wittFrobeniusGL p (Fin n) (r * i) k
         (h ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i)))⁻¹ := by
-  induction i using Fin.induction with
-  | zero => simp
-  | succ i ih =>
-    have hF : cyclicShift (fun _ ↦ wittFrobeniusGL p (Fin n) r k) h i =
-        wittFrobeniusGL p (Fin n) r k (h (finRotate (m + 1) i)) := cyclicShift_apply _ _ _
-    have hs : (Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i.succ = i + 1 :=
-      Fin.snoc_self_zero_succ id i
-    rw [wittPartialNorm_succ, ih, wittPartialNorm_succ, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply,
-      hF, map_mul, map_mul, map_inv, Fin.snoc_castSucc, hs,
-      Fin.val_succ, mul_add_one, wittFrobeniusGL_add, Fin.val_castSucc, finRotate_apply]
-    simp only [MonoidHom.comp_apply, id_eq]
-    group
+  let σ : Monoid.End (GL (Fin n) (Localization.Away (p : 𝕎 k))) := wittFrobeniusGL p (Fin n) r k
+  -- Continue `h` by `h 0` and cut it off after the entry `i`, so that the factors telescope.
+  let ζ (j : Fin (i + 1)) : Fin (m + 1) :=
+    (Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) (j.castLE i.is_lt)
+  have hζ (j : Fin i) : ζ j.castSucc = j.castLE i.is_le :=
+    Fin.snoc_castSucc (α := fun _ ↦ Fin (m + 1)) 0 id (j.castLE i.is_le)
+  have hζ' (j : Fin i) : ζ j.succ = finRotate (m + 1) (j.castLE i.is_le) :=
+    (Fin.snoc_self_zero_succ id (j.castLE i.is_le)).trans (finRotate_apply _).symm
+  have hζ₀ : ζ 0 = 0 := Fin.snoc_apply_zero _ _
+  have key := familyTwistedProd_mul_mul_map_inv (fun _ ↦ σ) (h ∘ ζ) (Fin.take i i.is_le b)
+  simp only [Monoid.End.familyTwistedProd_const, Fin.partialProd_const, Function.comp_apply, hζ,
+    hζ', hζ₀, Fin.val_last, Monoid.End.coe_pow] at key
+  rw [← iterate_wittFrobeniusGL]
+  refine Eq.trans (congrArg σ.twistedProd (funext fun j ↦ ?_)) key
+  rw [Fin.take_apply, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply]
+  exact congrArg (_ * ·⁻¹) (cyclicShift_apply _ _ _)
 
 /-- **Compatibility with changes of framing.** The norm chain carries the translation of `Λ_i` by
 `h_i`, for each `i`, to the translation of all the lattices of the chain by `h₀`. -/
@@ -343,11 +358,8 @@ theorem piMap_wittTranslateHom_comp_wittNormChainHom
           (h * b * (cyclicShift (fun _ ↦ wittFrobeniusGL p (Fin n) r k) h)⁻¹) =
       wittNormChainHom r b ≫ FunctorToTypes.piMap fun _ ↦ wittTranslateHom (h 0) := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ funext fun i ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, wittNormChainHom_app_apply, FunctorToTypes.piMap_app_apply,
-    FunctorToTypes.piMap_app_apply, wittTranslateHom_app_apply, wittTranslateHom_app_apply,
-    wittNormChainHom_app_apply, wittPartialNorm_twistedConj, map_mul, map_mul, map_inv,
-    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_twistedConj_smul]
+  simp [wittNormChainHom_app_apply, wittPartialNorm_twistedConj,
+    wittFrobeniusTwist_twistedConj_smul]
 
 end NormChain
 

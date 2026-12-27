@@ -13,7 +13,6 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -42,8 +41,6 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset`: the exponents of an
   element of the double coset of `diag(π^a)` are the entries of `a` in increasing order.
-* `Matrix.GeneralLinearGroup.reindex_mem_doubleCoset_diagonal`: the double coset of a diagonal
-  matrix after reindexing, over any commutative ring.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
@@ -65,21 +62,6 @@ public section
 open DoubleCoset TauCeti
 
 namespace Matrix.GeneralLinearGroup
-
-/-- Reindexing along `e : m ≃ n` carries the double coset of `diag(d)` under the image of
-`GL_m(A) → GL_m(B)` into the double coset of `diag(d ∘ e⁻¹)` under the image of
-`GL_n(A) → GL_n(B)`. -/
-theorem reindex_mem_doubleCoset_diagonal {m n A B : Type*} [Fintype m] [DecidableEq m] [Fintype n]
-    [DecidableEq n] [CommRing A] [CommRing B] (e : m ≃ n) (f : A →+* B) {g : GL m B} {d : m → Bˣ}
-    (hg : g ∈ doubleCoset (GeneralLinearGroup.diagonal d) (map (n := m) f).range
-      (map (n := m) f).range) :
-    reindex B e g ∈ doubleCoset (GeneralLinearGroup.diagonal (d ∘ e.symm)) (map (n := n) f).range
-      (map (n := n) f).range := by
-  have h : reindex B e (GeneralLinearGroup.diagonal d) =
-      GeneralLinearGroup.diagonal (d ∘ e.symm) := by
-    ext i j
-    simp [diagonal_apply]
-  exact h ▸ reindex_mem_doubleCoset_map_range e f hg
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R} {π : Kˣ} {n : ℕ}
