@@ -15,10 +15,11 @@ import TauCeti.Dynamics.BirkhoffSum.BowenProperty
 /-!
 # Lipschitz functions on a one-sided subshift of finite type
 
-For `θ ∈ [0, 1)`, the functions on `sftOneSided A` that are Lipschitz for the metric
-`d_θ x y = θ ^ min {k | x k ≠ y k}` are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y`
-agree on the first `m` coordinates. They form the submodule `TauCeti.sftLipschitz A θ` of the
-continuous functions.
+For `θ ∈ [0, 1)`, let `d_θ x y = θ ^ min {k | x k ≠ y k}` for `x ≠ y`, and `d_θ x x = 0`. For
+`0 < θ` this is a metric on `sftOneSided A`; for `θ = 0` it is only a pseudometric, since
+`d_0 x y = 0` as soon as `x 0 = y 0`. The functions on `sftOneSided A` that are Lipschitz for `d_θ`
+are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m` coordinates. They
+form the submodule `TauCeti.sftLipschitz A θ` of the continuous functions.
 
 For a potential with such a bound, the Birkhoff sums over `n` steps at two points that agree on the
 first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded distortion,
@@ -61,9 +62,10 @@ variable [TopologicalSpace α]
 
 variable (A) in
 /-- The functions on a one-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`, for some `K`,
-whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the functions
-that are Lipschitz for the metric `d_θ x y = θ ^ min {k | x k ≠ y k}`; for `1 ≤ θ` they are the
-bounded continuous functions, and for `θ < 0` the constant functions. -/
+whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the continuous
+functions that are Lipschitz for `d_θ x y = θ ^ min {k | x k ≠ y k}`, which is a metric for `0 < θ`
+and a pseudometric for `θ = 0`; for `1 ≤ θ` they are the bounded continuous functions, and for
+`θ < 0` the constant functions. -/
 def sftLipschitz (θ : ℝ) : Submodule ℝ C(sftOneSided A, ℝ) where
   carrier := {f | ∃ K, ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
     |f x - f y| ≤ K * θ ^ m}
