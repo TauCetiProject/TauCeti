@@ -99,8 +99,7 @@ theorem norm_mgradient_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric
     ‖mgradient I (fun y ↦ (edist p y).toReal ^ 2) q‖ = 2 * (edist p q).toReal := by
   have hR : 0 < R := ENNReal.ofReal_pos.1 (pos_of_mem_eball hq)
   let q' : eballTopOpens p := ⟨q, eball_subset_eball le_top hq⟩
-  have hd := ((h.contMDiffOn_toReal_edist_sq hU).contMDiffAt
-    (isOpen_eball.mem_nhds hq)).mdifferentiableAt (by simp)
+  have hd := (h.contMDiffAt_toReal_edist_sq hU hq).mdifferentiableAt (by simp)
   have hn := (IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)).norm_mgradient_comp
     (x := q') hd
   have hq' : q' ∈ Metric.ball (eballTopOpens.self p) R := mem_ball_eballTopOpens.2 hq
@@ -131,7 +130,7 @@ theorem min_mul_norm_sq_le_hessian_toReal_edist_sq (h : IsNormalDomain I M p U)
   have hq' : q' ∈ Metric.ball (eballTopOpens.self p) R := mem_ball_eballTopOpens.2 hq
   obtain ⟨w, rfl⟩ := hf.mfderiv_surjective q' v
   have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ (edist p y).toReal ^ 2) q :=
-    ((h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hq)).of_le (by simp)
+    (h.contMDiffAt_toReal_edist_sq hU hq).of_le (by simp)
   have hH := hf.hessian_comp (x := q') hd w w
   have hmain := (h.eballTopOpens_ball hU hR).min_mul_norm_sq_le_hessian_dist_sq
     (κ := κ) subset_rfl (fun y hy hyne a ha ↦ ?_) hq' (fun heq ↦ hne (congrArg Subtype.val heq))
@@ -161,8 +160,8 @@ end IsNormalDomain
   obtain ⟨R, hR, h⟩ := exists_isNormalDomain_ball (I := I) p
   have hf := IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)
   have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ (edist p y).toReal ^ 2) (eballTopOpens.self p : M) :=
-    ((h.contMDiffOn_toReal_edist_sq subset_rfl).contMDiffAt
-      (eball_mem_nhds p (ENNReal.ofReal_pos.2 hR))).of_le (by simp)
+    (h.contMDiffAt_toReal_edist_sq subset_rfl
+      (mem_eball_self (ENNReal.ofReal_pos.2 hR))).of_le (by simp)
   obtain ⟨v, rfl⟩ := hf.mfderiv_surjective (eballTopOpens.self p) v
   obtain ⟨w, rfl⟩ := hf.mfderiv_surjective (eballTopOpens.self p) w
   have := hessian_dist_sq_self (I := I) (eballTopOpens.self p) v w

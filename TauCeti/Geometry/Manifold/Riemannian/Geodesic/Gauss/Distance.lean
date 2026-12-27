@@ -58,8 +58,8 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
   at distance less than the radius.
 * `isCompact_closedEBall` and `isCompact_closedBall`: a closed metric ball whose tangent ball
   lies in a normal domain is compact, without any completeness assumption.
-* `contMDiffOn_toReal_edist_sq` and `contMDiffOn_dist_sq`: the squared distance from the centre is
-  smooth on a metric normal ball.
+* `contMDiffOn_toReal_edist_sq`, `contMDiffAt_toReal_edist_sq` and `contMDiffOn_dist_sq`: the
+  squared distance from the centre is smooth on a metric normal ball.
 * `contMDiffAt_toReal_edist`: the extended distance from the centre, read as a real number, is
   smooth at each noncentral point of a normal ball.
 * `mvfderiv_norm_riemannianLog_sq_riemannianExp_apply`, `mvfderiv_norm_riemannianLog_sq_apply`,
@@ -453,13 +453,19 @@ theorem contMDiffOn_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric.ba
     (h.contMDiffOn_riemannianLog.mono hsub)).congr fun q hq ↦ ?_
   simp only [Function.comp_apply, h.toReal_edist_eq_norm_riemannianLog_of_mem_eball hU hq]
 
+/-- The squared distance from the centre is smooth at each point of a normal ball. -/
+theorem contMDiffAt_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ eball p (ENNReal.ofReal r)) :
+    ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ (edist p y).toReal ^ 2) q :=
+  (h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hq)
+
 /-- The distance from the centre is smooth at each noncentral point of a normal ball. -/
 theorem contMDiffAt_toReal_edist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
     (hq : q ∈ eball p (ENNReal.ofReal r)) (hne : q ≠ p) :
     ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ (edist p y).toReal) q := by
   have hpos : 0 < (edist p q).toReal :=
     ENNReal.toReal_pos (edist_pos.2 hne.symm).ne' (mem_eball'.1 hq).ne_top
-  have hsq := (h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hq)
+  have hsq := h.contMDiffAt_toReal_edist_sq hU hq
   have := (Real.contDiffAt_sqrt (n := ∞) (pow_pos hpos 2).ne').contMDiffAt.comp q hsq
   exact this.congr_of_eventuallyEq (.of_forall fun y ↦ (Real.sqrt_sq ENNReal.toReal_nonneg).symm)
 

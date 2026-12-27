@@ -304,10 +304,6 @@ private theorem contMDiffAt_profile (hψ : ContDiff ℝ 1 ψ) (ha : 0 < a) (hψa
   · exact (hψ.div_const 2).contMDiff.contMDiffAt.comp y
       ((h.contMDiffAt_toReal_edist hU hy hne).of_le (by simp))
 
-private theorem contMDiffAt_toReal_edist_sq {y : M} (hy : y ∈ eball x (.ofReal ρ₀)) :
-    ContMDiffAt I 𝓘(ℝ) (1 + 1) (fun y ↦ (edist x y).toReal ^ 2) y :=
-  ((h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hy)).of_le (by simp)
-
 private theorem contMDiff_radialField (hψ : ContDiff ℝ 1 ψ) (ha : 0 < a) (hρ₀ : 0 < ρ₀)
     (hcρ : c < ρ₀) (hψa : ∀ r ≤ a, ψ r = ψ a) (hψc : ∀ r ≥ c, ψ r = 0) :
     ContMDiff I I.tangent 1 fun y ↦ (⟨y, radialField I ψ x y⟩ : TangentBundle I M) := by
@@ -315,7 +311,7 @@ private theorem contMDiff_radialField (hψ : ContDiff ℝ 1 ψ) (ha : 0 < a) (h�
   have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
   by_cases hy : y ∈ eball x (.ofReal ρ₀)
   · exact (contMDiffAt_profile h hU hψ ha hψa hy).smul_section
-      (contMDiffAt_mgradient (contMDiffAt_toReal_edist_sq h hU hy))
+      (contMDiffAt_mgradient ((h.contMDiffAt_toReal_edist_sq hU hy).of_le (by simp)))
   · -- Outside the closed ball of radius `c` the field vanishes on a neighbourhood.
     have hz : ContMDiffAt I I.tangent 1
         (fun y ↦ (⟨y, (0 : TangentSpace I y)⟩ : TangentBundle I M)) y :=
@@ -393,7 +389,8 @@ private theorem le_tangentialDivergence_radialField {C : ℝ} (hψ : ContDiff �
         (edist x (proj p)).toReal * deriv ψ (edist x (proj p)).toReal - k * √κ * C ≤
       tangentialDivergence I (radialField I ψ x) p := by
   have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
-  have hd := contMDiffAt_toReal_edist_sq h hU hp
+  have hd : ContMDiffAt I 𝓘(ℝ) (1 + 1) (fun y ↦ (edist x y).toReal ^ 2) (proj p) :=
+    (h.contMDiffAt_toReal_edist_sq hU hp).of_le (by simp)
   have hdiv := mul_one_sub_le_tangentialDivergence_mgradient_toReal_edist_sq h hU hK hp
     ((mul_le_mul_of_nonneg_left (ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 hp)).le
       (Real.sqrt_nonneg κ)).trans hκρ)
