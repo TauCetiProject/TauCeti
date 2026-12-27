@@ -34,10 +34,9 @@ of the subgroup is not invertible on the base.
 The fibre and local model arguments generalise SmwYin's proofs for subgroup quotients in
 [#71205](https://github.com/TauCetiProject/TauCeti/pull/71205) and
 [#72081](https://github.com/TauCetiProject/TauCeti/pull/72081).
-As in SmwYin's AI-assisted local draft N14 of contribution 21, we pass from equations over
-the stalks to a pointed atlas. We use the spreading-out theorem from
-[#71262](https://github.com/TauCetiProject/TauCeti/pull/71262) for this step.
-Noetherian descent for abelian schemes replaces the draft's level-three cover.
+The construction of a pointed atlas from equations over the stalks follows an unpublished
+draft by SmwYin. It uses the spreading-out theorem from
+[#71262](https://github.com/TauCetiProject/TauCeti/pull/71262).
 
 ## References
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.ProjModel.PointMap
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.FieldPoints
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.ProjModel
 
 /-!
