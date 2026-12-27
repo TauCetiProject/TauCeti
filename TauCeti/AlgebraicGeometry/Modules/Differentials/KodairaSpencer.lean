@@ -11,10 +11,14 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Linear
 
 /-!
-# The Kodaira–Spencer class of a smooth morphism
+# The Kodaira–Spencer class of a morphism
 
-Let `f : X ⟶ Y` be a smooth morphism of schemes over `Spec R`. The *Kodaira–Spencer class* of `f`
-is the class in `Ext¹(Ω_{X/Y}, f^* Ω_{Y/R})` of the cotangent sequence
+Let `f : X ⟶ Y` be a morphism of schemes over `Spec R` whose cotangent map
+`f^* Ω_{Y/R} ⟶ Ω_{X/R}` is a monomorphism. This holds for smooth morphisms
+(`TauCeti.AlgebraicGeometry.mono_cotangentMap_of_smooth`), but also for
+some ramified morphisms, such as generically étale morphisms of smooth curves over a field. The
+*Kodaira–Spencer class* of `f` is the class in `Ext¹(Ω_{X/Y}, f^* Ω_{Y/R})` of the cotangent
+sequence
 
 `0 ⟶ f^* Ω_{Y/R} ⟶ Ω_{X/R} ⟶ Ω_{X/Y} ⟶ 0`.
 
@@ -28,7 +32,8 @@ an element of `Ext¹(Ω_{X/Y}, 𝒪_X)`, which vanishes if and only if `v` exten
 * `TauCeti.AlgebraicGeometry.kodairaSpencerClass`: the Kodaira–Spencer class, characterized by
   `TauCeti.AlgebraicGeometry.kodairaSpencerClass_def`.
 * `TauCeti.AlgebraicGeometry.kodairaSpencerMap`: the `R`-linear contraction of the class with
-  homomorphisms, with `TauCeti.AlgebraicGeometry.kodairaSpencerMap_comp`.
+  homomorphisms, the Hom boundary of the cotangent sequence
+  (`TauCeti.AlgebraicGeometry.kodairaSpencerMap_def`).
 * `TauCeti.AlgebraicGeometry.kodairaSpencerMap_eq_zero_iff`: its kernel consists of the
   homomorphisms that extend to `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.kodairaSpencerClass_eq_zero_iff`: the class vanishes if and only if
@@ -52,10 +57,12 @@ universe u
 noncomputable section
 
 variable (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
-  [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] [Smooth f]
+  [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+  [Mono (cotangentMap R f)]
 
-/-- The **Kodaira–Spencer class** of a smooth morphism `f : X ⟶ Y` over `Spec R`: the extension
-class of the cotangent sequence `0 ⟶ f^* Ω_{Y/R} ⟶ Ω_{X/R} ⟶ Ω_{X/Y} ⟶ 0`. -/
+/-- The **Kodaira–Spencer class** of a morphism `f : X ⟶ Y` over `Spec R` whose cotangent map is a
+monomorphism, for instance of a smooth morphism: the extension class of the cotangent sequence
+`0 ⟶ f^* Ω_{Y/R} ⟶ Ω_{X/R} ⟶ Ω_{X/Y} ⟶ 0`. -/
 def kodairaSpencerClass : Ext.{u} (cokernel (cotangentMap R f))
     ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R)) 1 :=
   (shortExact_cotangentMap R f).extClass
@@ -72,24 +79,18 @@ def kodairaSpencerMap (M : X.Modules) :
       Ext.{u} (cokernel (cotangentMap R f)) M 1 :=
   TauCeti.homBoundary R (shortExact_cotangentMap R f) M
 
+/-- Defining formula for `kodairaSpencerMap`, through which it inherits the results on
+`TauCeti.homBoundary`. -/
+theorem kodairaSpencerMap_def (M : X.Modules) :
+    kodairaSpencerMap R f M = TauCeti.homBoundary R (shortExact_cotangentMap R f) M :=
+  (rfl)
+
+/-- The value of the Kodaira–Spencer map on `v` is the contraction of the class with `v`. -/
 @[simp]
 theorem kodairaSpencerMap_apply {M : X.Modules}
     (v : (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) :
     kodairaSpencerMap R f M v = (kodairaSpencerClass R f).comp (Ext.mk₀ v) (add_zero 1) :=
   TauCeti.homBoundary_apply R (shortExact_cotangentMap R f) M v
-
-/-- The Kodaira–Spencer map sends the identity to the Kodaira–Spencer class. -/
-theorem kodairaSpencerMap_id :
-    kodairaSpencerMap R f _ (𝟙 _) = kodairaSpencerClass R f := by
-  rw [kodairaSpencerMap_apply, Ext.comp_mk₀_id]
-
-/-- Compatibility of `kodairaSpencerMap` with post-composition by a morphism of `𝒪_X`-modules. -/
-theorem kodairaSpencerMap_comp {M N : X.Modules}
-    (v : (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) (g : M ⟶ N) :
-    kodairaSpencerMap R f N (v ≫ g) =
-      (kodairaSpencerMap R f M v).comp (Ext.mk₀ g) (add_zero 1) := by
-  rw [kodairaSpencerMap_apply, kodairaSpencerMap_apply, ← Ext.mk₀_comp_mk₀,
-    Ext.comp_assoc _ _ _ (add_zero 1) (add_zero 0) (add_zero 1)]
 
 /-- **The Kodaira–Spencer class is the obstruction to lifting vector fields.** The contraction of
 the class with `v : f^* Ω_{Y/R} ⟶ M` vanishes if and only if `v` extends to `Ω_{X/R}`. -/
