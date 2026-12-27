@@ -20,6 +20,9 @@ For a domain that is not a field and whose primes form a chain,
 `TauCeti.PrimeSpectrum.isOpen_singleton_bot_iff_exists_height_eq_one` characterizes openness of the
 singleton generic point by the existence of a prime of height one.
 
+The theorem `TauCeti.PrimeSpectrum.basicOpen_eq_singleton_bot_of_height_eq_one`
+identifies the principal open for each nonzero element of a height-one prime.
+
 ## References
 
 * Peter Scholze, *Étale cohomology of diamonds*, §2, for the context of pro-constructible subsets.
@@ -64,6 +67,27 @@ theorem exists_height_eq_one_of_isOpen_singleton_bot (hR : ¬ IsField R)
   · exact Ideal.one_le_height_of_mem_minimalPrimes_span_singleton
       (by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using hf0) hp
 
+/-- In a domain with comparable primes, every nonzero element of a height-one prime
+defines the singleton generic point as a principal open. -/
+theorem basicOpen_eq_singleton_bot_of_height_eq_one
+    (hchain : ∀ p q : PrimeSpectrum R, p ≤ q ∨ q ≤ p)
+    {p : PrimeSpectrum R} (hp : p.asIdeal.height = 1) {f : R}
+    (hf : f ∈ p.asIdeal) (hf0 : f ∉ (⊥ : Ideal R)) :
+    (basicOpen f : Set (PrimeSpectrum R)) = {⊥} := by
+  ext q
+  rw [SetLike.mem_coe, mem_basicOpen, Set.mem_singleton_iff]
+  constructor
+  · intro hq
+    have hn : ¬ p ≤ q := fun h => hq ((asIdeal_le_asIdeal p q).mpr h hf)
+    have hlt : q < p := lt_of_le_not_ge ((hchain q p).resolve_right hn) hn
+    have hh := (Ideal.height_le_iff (n := 1)).mp hp.le q.asIdeal q.isPrime
+      ((asIdeal_lt_asIdeal q p).mpr hlt)
+    apply PrimeSpectrum.ext
+    simpa only [asIdeal_bot, Nat.cast_one, Order.lt_one_iff,
+      Ideal.height_eq_zero_iff_eq_bot] using hh
+  · rintro rfl
+    simpa only [asIdeal_bot] using hf0
+
 /-- In a domain that is not a field and whose prime ideals are totally ordered by inclusion,
 the singleton of the generic point is open if and only if a prime of height one exists. -/
 theorem isOpen_singleton_bot_iff_exists_height_eq_one (hR : ¬ IsField R)
@@ -73,21 +97,7 @@ theorem isOpen_singleton_bot_iff_exists_height_eq_one (hR : ¬ IsField R)
   rintro ⟨p, hp⟩
   obtain ⟨f, hf, hf0⟩ := exists_mem_notMem_of_lt
     (bot_lt_iff_ne_bot.mpr (Ideal.ne_bot_of_height_eq_one hp))
-  have he : (basicOpen f : Set (PrimeSpectrum R)) = {⊥} := by
-    ext q
-    rw [SetLike.mem_coe, mem_basicOpen, Set.mem_singleton_iff]
-    constructor
-    · intro hq
-      have hn : ¬ p ≤ q := fun h => hq ((asIdeal_le_asIdeal p q).mpr h hf)
-      have hlt : q < p := lt_of_le_not_ge ((hchain q p).resolve_right hn) hn
-      have hh := (Ideal.height_le_iff (n := 1)).mp hp.le q.asIdeal q.isPrime
-        ((asIdeal_lt_asIdeal q p).mpr hlt)
-      apply PrimeSpectrum.ext
-      simpa only [asIdeal_bot, Nat.cast_one, Order.lt_one_iff,
-        Ideal.height_eq_zero_iff_eq_bot] using hh
-    · rintro rfl
-      simpa only [asIdeal_bot] using hf0
-  exact he ▸ (basicOpen f).isOpen
+  exact basicOpen_eq_singleton_bot_of_height_eq_one hchain hp hf hf0 ▸ (basicOpen f).isOpen
 
 example [ValuationRing R] (hR : ¬ IsField R) :
     IsOpen ({⊥} : Set (PrimeSpectrum R)) ↔ ∃ p : PrimeSpectrum R, p.asIdeal.height = 1 :=
