@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Cohomology.LocalRank
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberVanishing
 import TauCeti.AlgebraicGeometry.Curves.AffineCover
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
@@ -115,16 +115,8 @@ private theorem cohomology_of_highDegree_closedFibers
   have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : Flat (C ↘ Spec (.of k)) := inferInstance
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  have hFlat (x : X) := L.obj.flat_stalk_over_base R x
-  have hFin (n : ℕ) := finite_cohomology_of_isProper R L.obj n
-  have hFiber (I : Ideal R) [I.IsMaximal] := subsingleton_cohomology_one_closedFiber hX L hL I
-  exact ⟨subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber L.obj hFlat hFin hFiber,
-    hFin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-      L.obj hFlat hFin hFiber, fun A _ _ Y _ j hY ↦
-      bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
-        L.obj hFlat hFin hFiber hY⟩
+  exact subsingleton_cohomology_one_and_finite_and_projective_cohomology_zero_of_isProper
+    L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (subsingleton_cohomology_one_closedFiber hX L hL)
 
 namespace InvertibleSheaf
 

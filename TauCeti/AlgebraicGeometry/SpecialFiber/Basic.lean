@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.AlgebraicGeometry.Fibers
 import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # The special fibre as the fibre at the closed point
@@ -21,7 +22,8 @@ including its projection identities.
 The comparison lets statements about the special fibre be transported between its base-change
 presentation and the fibre over the closed point, while preserving both projections; in
 particular, the underlying set of the special fibre is the preimage of the closed point
-(`TauCeti.range_specialFiberι`), which is closed under specialization
+(`TauCeti.range_specialFiberι` and `TauCeti.range_fst_of_isPullback_residue`), which is closed
+under specialization
 (`AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_closedPoint`).
 
 Every point of the spectrum of a local domain of Krull dimension at most one, such as a discrete
@@ -199,6 +201,17 @@ theorem range_specialFiberι (R : Type u) [CommRing R] [IsLocalRing R]
         congrArg (fun g : toBase.fiber (closedPoint R) ⟶ X ↦ Set.range g)
           (specialFiberIsoFiberClosedPoint_inv_specialFiberι (.of R) toBase)
     _ = toBase ⁻¹' {closedPoint R} := Scheme.Hom.range_fiberι toBase (closedPoint R)
+
+/-- The image of any cartesian presentation of the special fibre is the preimage
+of the closed point of the base. -/
+theorem range_fst_of_isPullback_residue {R : Type u} [CommRing R] [IsLocalRing R]
+    {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)} {g : Y ⟶ X}
+    {f : Y ⟶ Spec (.of (ResidueField R))}
+    (H : IsPullback g f π (Spec.map (CommRingCat.ofHom (residue R)))) :
+    Set.range g = π ⁻¹' {closedPoint R} :=
+  (Scheme.Pullback.range_fst_of_isPullback H).trans
+    ((Scheme.Pullback.range_fst π (Spec.map (CommRingCat.ofHom (residue R)))).symm.trans
+      (range_specialFiberι R π))
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
 /-- Every point of the special fibre maps to the closed point of the local base. -/

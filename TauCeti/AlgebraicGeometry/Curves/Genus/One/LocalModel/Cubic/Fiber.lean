@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Generi
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BirationalGenusOne
 import TauCeti.AlgebraicGeometry.LineBundle.RatioDegree
 import TauCeti.AlgebraicGeometry.Curves.Finite
-import TauCeti.AlgebraicGeometry.SpecialFiber.Section
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 
 /-!
@@ -47,7 +48,7 @@ private theorem preimage_eq_compl_singleton_on_closedFiber {Y : Scheme.{u}} {g :
   have : IsClosedImmersion g := MorphismProperty.of_isPullback H.flip inferInstance
   have hr := range_fst_of_isPullback_residue H
   obtain ⟨a, ha⟩ : s (IsLocalRing.closedPoint R) ∈ Set.range g :=
-    hr.ge (Scheme.Hom.leftInverse_of_comp_eq_id hs _)
+    hr.ge (section_apply hs _)
   refine ⟨a, fun q ↦ ?_⟩
   rw [Scheme.Hom.mem_preimage, hD _ (hr.le ⟨q, rfl⟩), ← ha, g.isClosedEmbedding.injective.ne_iff]
 

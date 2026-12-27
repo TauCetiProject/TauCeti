@@ -10,8 +10,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.One.SectionPowers
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber.Cohomology
 import TauCeti.AlgebraicGeometry.Curves.GlobalGeneration.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberVanishing
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
@@ -22,9 +21,8 @@ import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 Consider a smooth proper relative curve over a Noetherian affine base with geometrically
 connected genus-one fibres and a section `s`. For `n > 0` the global sections of `𝒪(n s)`
 form a finite projective module of rank `n` and lift from every quotient of the base ring.
-For `n ≥ 2` they generate the line bundle. The fibre-vanishing argument follows
-`TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Family`, using the section on each
-fibre in place of a model over a fixed field.
+For `n ≥ 2` they generate the line bundle. The section on each residue fibre gives the
+vanishing and dimension needed for cohomology and base change.
 -/
 
 public section
@@ -58,11 +56,7 @@ theorem finite_and_projective_and_subsingleton_cohomology_sectionDivisorLineBund
           (Spec.map (CommRingCat.ofHom (algebraMap R A)))),
         Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) := by
   let L := sectionDivisorLineBundle hs n
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
-  have hflat (x : X) := L.obj.flat_stalk_over_base R x
-  have hfin (i : ℕ) := finite_cohomology_of_isProper R L.obj i
   have hfiber (I : Ideal R) [I.IsPrime] :
       let K := I.ResidueField
       let g := pullback.fst (X ↘ Spec (.of R)) (Spec.algebraMap R K)
@@ -78,21 +72,14 @@ theorem finite_and_projective_and_subsingleton_cohomology_sectionDivisorLineBund
     apply subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one
       hs n hn K _ H
     exact (H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default).trans (hg _)
-  have hv (I : Ideal R) [I.IsMaximal] := (hfiber I).1
-  have hp := projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-    L.obj hflat hfin hv
-  have hbc {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
-      {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)) :=
-    bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
-      (n := 0) L.obj hflat hfin hv H
-  refine ⟨hfin 0, hp, ?_,
-    subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber L.obj hflat hfin hv,
-    fun _ _ _ _ _ _ H ↦ hbc H⟩
+  obtain ⟨hv, hfin, hp, hbc⟩ :=
+    subsingleton_cohomology_one_and_finite_and_projective_cohomology_zero_of_isProper
+      L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (fun I _ ↦ (hfiber I).1)
+  refine ⟨hfin, hp, ?_, hv, fun A _ _ Y _ _ H ↦ hbc A Y H⟩
   funext p
-  have := hfin 0
   rw [Module.rankAtStalk_eq]
   let K := p.asIdeal.ResidueField
-  let e := LinearEquiv.ofBijective _ (hbc (Y := pullback (X ↘ Spec (.of R))
+  let e := LinearEquiv.ofBijective _ (hbc K (pullback (X ↘ Spec (.of R))
     (Spec.algebraMap R K)) (IsPullback.of_hasPullback _ _))
   exact e.finrank_eq.trans (hfiber p.asIdeal).2
 

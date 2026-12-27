@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Pole.Relation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Independence
-import TauCeti.AlgebraicGeometry.SpecialFiber.Section
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 
 /-!
@@ -77,7 +78,7 @@ theorem exists_weierstrass_pole_sections
   have : IsProper (Y ↘ Spec (.of k)) := MorphismProperty.of_isPullback H inferInstance
   have : IsIntegral Y := GeometricallyIntegral.geometrically_isIntegral _ _ _ H
   obtain ⟨p', hp⟩ : p ∈ Set.range g :=
-    (range_fst_of_isPullback_residue H).ge (Scheme.Hom.leftInverse_of_comp_eq_id hs _)
+    (range_fst_of_isPullback_residue H).ge (section_apply hs _)
   obtain ⟨z', hz', -, hD'⟩ :=
     exists_ne_zero_and_zeroIdealSheaf_pullback_sectionDivisorLineBundle_eq_comap_ker
       hs H

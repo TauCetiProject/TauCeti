@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Pole.Sections
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Coordinates
-import TauCeti.AlgebraicGeometry.SpecialFiber.Section
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 
 /-!
@@ -42,7 +43,7 @@ private theorem mem_iff_ne_section_on_closedFiber {R : Type u} [CommRing R] [IsL
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩
   rintro ⟨x, hx⟩
   rw [← hx] at hq ⊢
-  exact congrArg s ((Scheme.Hom.leftInverse_of_comp_eq_id hs x).symm.trans hq)
+  exact congrArg s ((section_apply hs x).symm.trans hq)
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
@@ -81,7 +82,7 @@ theorem exists_generating_pole_equation :
   let L := sectionDivisorLineBundle hs 1
   let p := s (IsLocalRing.closedPoint R)
   have hp : (X ↘ Spec (.of R)) p = IsLocalRing.closedPoint R :=
-    Scheme.Hom.leftInverse_of_comp_eq_id hs _
+    section_apply hs _
   obtain ⟨z, x, y, hD, hx, hy, _, c, hc, _⟩ :=
     exists_weierstrass_pole_sections hs hg H
   have hz := mem_iff_ne_section_on_closedFiber hs H (L.obj.nonvanishingLocus z) hD
