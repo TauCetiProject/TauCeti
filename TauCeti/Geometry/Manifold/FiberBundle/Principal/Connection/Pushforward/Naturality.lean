@@ -19,7 +19,9 @@ Let `P` be a smooth principal `G`-bundle and `Q` a smooth principal `H`-bundle o
 be a smooth fibrewise map equivariant along `φ`. Let `A` and `A'` be connection forms on `P` and
 `Q` with `f^* A' = dφ ∘ A`, for instance the pushforward `A'` of `A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_pushforwardForm`). Then `f` carries horizontal
-vectors to horizontal vectors. The following comparisons hold.
+vectors to horizontal vectors. For horizontal vectors, lifts, holonomy and periods, any continuous
+linear map `D` can replace `dφ` in the pullback equation. Only the holonomy comparison among these
+four needs equivariance along `φ`. The following comparisons hold.
 
 * When the source group model is complete, `f` carries the horizontal lift of a `C²` path through
   `p` to the horizontal lift through `f(p)`. The holonomy of `A'` based at `f(p)` is then the image
@@ -58,7 +60,7 @@ vectors to horizontal vectors. The following comparisons hold.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, `6, Proposition 6.1.
+  Chapter II, §6, Proposition 6.1.
 -/
 
 public section
@@ -98,31 +100,32 @@ section Lift
 
 variable [CompleteSpace EG] {γ : ℝ → B} {s t : ℝ}
   {p : ManifoldTotalSpace G P}
+  {D : EG →L[ℝ] EH}
 
 omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] in
-/-- If `f^* A' = dφ ∘ A`, then `f` carries the horizontal vectors of `A` to horizontal vectors of
-`A'`. -/
+/-- If `f^* A' = D ∘ A` for a continuous linear map `D`, then `f` carries the horizontal vectors
+of `A` to horizontal vectors of `A'`. -/
 theorem mfderiv_fiberwiseMap_mem_horizontalDistribution
     (hAA' : SmoothForm.mpullback _ hf A' =
-      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
+      SmoothForm.mapCoeff D A)
     (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x)
     (hv : v ∈ horizontalDistribution A x) :
     mfderiv (IB.prod IG) (IB.prod IH) (fiberwiseMap (F := G) (F' := H) f) x v ∈
       horizontalDistribution A' (fiberwiseMap (F := G) (F' := H) f x) := by
   rw [mem_horizontalDistribution, ← SmoothForm.mpullback_apply_one _ hf, hAA',
-    SmoothForm.coe_mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A]
+    SmoothForm.coe_mapCoeff D A]
   refine (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).trans ?_
   rw [mem_horizontalDistribution.1 hv]
   exact map_zero _
 
 /-- Suppose the source group model is complete and a smooth fibrewise map `f` satisfies
-`f^* A' = dφ ∘ A` for connection forms `A` and `A'`. The image under `f` of the horizontal lift of
-a `C²` path through `p` is the horizontal lift through `f(p)`. Outside the initial fibre both lifts
-are constant. -/
+`f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
+`f` carries the horizontal lift of a `C²` path through `p` to the horizontal lift through `f(p)`.
+Outside the initial fibre both lifts are constant. -/
 theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
-      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
+      SmoothForm.mapCoeff D A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
     fiberwiseMap f (horizontalLift A γ s p t) =
       horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t := by
@@ -133,12 +136,12 @@ theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectio
       (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
 
 /-- **Holonomy along an equivariant map.** Suppose the source group model is complete and a
-smooth fibrewise map `f` equivariant along `φ` satisfies `f^* A' = dφ ∘ A` for connection forms
-`A` and `A'`. The holonomy of `A'` along a `C²` path based at `f(p)` is the image under `φ` of
-the holonomy of `A` based at `p`. -/
+smooth fibrewise map `f` equivariant along `φ` satisfies `f^* A' = D ∘ A` for a continuous linear
+map `D` and connection forms `A` and `A'`. The holonomy of `A'` along a `C²` path based at `f(p)` is
+the image under `φ` of the holonomy of `A` based at `p`. -/
 theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
-      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
+      SmoothForm.mapCoeff D A)
     (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) := by
@@ -150,13 +153,14 @@ theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm 
   · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, map_one]
 
 /-- **Horizontal periods along a smooth fibrewise map.** Suppose both group models are complete
-and `f^* A' = dφ ∘ A` for connection forms `A` and `A'`. Let `b` and `η` be one-forms on `P` and `Q`
-with `f^* η = L ∘ b` for a continuous linear map `L : 𝔤 → 𝔥`. The horizontal period of `η` along a
-`C²` path based at `f(p)` is the image under `L` of the horizontal period of `b` based at `p`. -/
+and `f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
+Let `b` and `η` be one-forms on `P` and `Q` with `f^* η = L ∘ b` for a continuous linear map
+`L : 𝔤 → 𝔥`. The horizontal period of `η` along a `C²` path based at `f(p)` is the image under `L`
+of the horizontal period of `b` based at `p`. -/
 theorem horizontalPeriod_fiberwiseMap [CompleteSpace EH]
     (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
-      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
+      SmoothForm.mapCoeff D A)
     {L : EG →L[ℝ] EH} {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     {η : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
     (hη : SmoothForm.mpullback _ hf η = SmoothForm.mapCoeff L b)
