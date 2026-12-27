@@ -26,11 +26,13 @@ its restriction to a level is exact on the functions `v` whose energy is already
 level: if `E(v) = E_m(v)`, then `E(u, v) = E_m(u, v)` for every `u` of finite energy
 (`energyFormLimit_eq_energyForm`). Hence such a `v` is orthogonal to the functions vanishing on
 `V_m`, and the energy of a function `u` equal to `v` on `V_m` splits as `E(u) = E(v) + E(u - v)`
-(`energyLimit_eq_add_energyLimit_sub`). For a function following the `(2/5, 2/5, 1/5)` rule at
-every level this holds with `m = 0`, and `E(u, v)` is a combination of the corner values of `u`,
-whose coefficients `2 v(pᵢ) - v(pᵢ₊₁) - v(pᵢ₊₂)` depend only on the corner values of `v`
-(`FollowsRule.energyFormLimit_eq`). This is the Gauss–Green formula for the functions built by
-harmonic extension of their corner values; their Laplacian vanishes, so it has no integral term.
+(`energyLimit_eq_add_energyLimit_sub`). The functions whose energy is attained at level `m` are
+those following the `(2/5, 2/5, 1/5)` rule from level `m` on (`energyLimit_eq_ofReal_energy_iff`).
+For a function following the rule at every level this holds with `m = 0`, and `E(u, v)` is a
+combination of the corner values of `u`, whose coefficients `2 v(pᵢ) - v(pᵢ₊₁) - v(pᵢ₊₂)` depend
+only on the corner values of `v` (`FollowsRule.energyFormLimit_eq`). This is the Gauss–Green formula
+for the functions built by harmonic extension of their corner values; their Laplacian vanishes, so
+it has no integral term.
 
 ## Main definitions
 
@@ -65,18 +67,6 @@ open scoped ENNReal Topology
 namespace TauCeti.SierpinskiGasket
 
 /-! ### The functions of finite energy -/
-
-/-- The level energies converge to the energy in `[0, ∞]`. -/
-private theorem tendsto_ofReal_energy (f : Plane → ℝ) :
-    Tendsto (fun m ↦ ENNReal.ofReal (energy m f)) atTop (𝓝 (energyLimit f)) := by
-  rw [energyLimit_def]
-  exact tendsto_atTop_iSup fun _ _ h ↦ ENNReal.ofReal_le_ofReal (monotone_energy f h)
-
-/-- The level energies of a function of finite energy converge to its energy in `ℝ`. -/
-private theorem tendsto_energy_toReal {f : Plane → ℝ} (hf : energyLimit f ≠ ⊤) :
-    Tendsto (fun m ↦ energy m f) atTop (𝓝 (energyLimit f).toReal) :=
-  ((ENNReal.tendsto_toReal hf).comp (tendsto_ofReal_energy f)).congr fun m ↦
-    ENNReal.toReal_ofReal (energy_nonneg m f)
 
 /-- **The parallelogram law for the energy.** It holds in `[0, ∞]`, so it needs no finiteness
 assumption. -/
@@ -200,20 +190,23 @@ theorem energyFormLimit_eq_sum (u v : energyDomain) :
 
 /-! ### Functions whose energy is attained at a finite level -/
 
+/-- A function whose energy is attained at some level has finite energy. By
+`energyLimit_eq_ofReal_energy_iff`, these are the functions following the `(2/5, 2/5, 1/5)` rule
+from some level on. -/
+theorem mem_energyDomain_of_energyLimit_eq {m : ℕ} {v : Plane → ℝ}
+    (hv : energyLimit v = ENNReal.ofReal (energy m v)) : v ∈ energyDomain := by
+  rw [mem_energyDomain, hv]
+  exact ENNReal.ofReal_ne_top
+
 /-- If the energy of `v` is attained at level `m`, then the level forms against `v` are constant
 from level `m` on. -/
 private theorem energyForm_eq_of_le {m n : ℕ} (hmn : m ≤ n) {v : Plane → ℝ}
     (hv : energyLimit v = ENNReal.ofReal (energy m v)) (u : Plane → ℝ) :
     energyForm n u v = energyForm m u v := by
-  have he (k : ℕ) (hk : m ≤ k) : energy k v = energy m v :=
-    ((ENNReal.ofReal_le_ofReal_iff (energy_nonneg m v)).1
-      (hv ▸ ofReal_energy_le_energyLimit k v)).antisymm (monotone_energy v hk)
   induction n, hmn using Nat.le_induction with
   | base => rfl
   | succ n hn ih =>
-    rw [← ih]
-    exact energyForm_succ_of_rule ((energy_succ_eq_iff n v).1
-      ((he _ (hn.trans n.le_succ)).trans (he n hn).symm)) u
+    exact (energyForm_succ_of_rule (energyLimit_eq_ofReal_energy_iff.1 hv n hn) u).trans ih
 
 /-- **The energy form at a finite level.** If the energy of `v` is attained at level `m`, that is
 `E(v) = E_m(v)`, then `E(u, v) = E_m(u, v)` for every `u` of finite energy. In particular `v` is
@@ -247,17 +240,12 @@ variable {v : Plane → ℝ}
 /-- The energy of a function following the `(2/5, 2/5, 1/5)` rule at every level is its level-`0`
 energy. -/
 theorem energyLimit_eq (hv : FollowsRule v) :
-    energyLimit v = ENNReal.ofReal (energy 0 v) := by
-  have h (m : ℕ) : energy m v = energy 0 v := by
-    induction m with
-    | zero => rfl
-    | succ m ih => rw [(energy_succ_eq_iff m v).2 fun w ↦ followsRule_iff.1 hv (List.ofFn w), ih]
-  simp only [energyLimit_def, h, iSup_const]
+    energyLimit v = ENNReal.ofReal (energy 0 v) :=
+  energyLimit_eq_ofReal_energy_iff.2 fun _ _ w ↦ followsRule_iff.1 hv (List.ofFn w)
 
 /-- A function following the `(2/5, 2/5, 1/5)` rule at every level has finite energy. -/
-theorem mem_energyDomain (hv : FollowsRule v) : v ∈ energyDomain := by
-  rw [SierpinskiGasket.mem_energyDomain, hv.energyLimit_eq]
-  exact ENNReal.ofReal_ne_top
+theorem mem_energyDomain (hv : FollowsRule v) : v ∈ energyDomain :=
+  mem_energyDomain_of_energyLimit_eq hv.energyLimit_eq
 
 /-- **The energy form against a function following the rule.** If `v` follows the
 `(2/5, 2/5, 1/5)` rule at every level, then `E(u, v)` depends only on the corner values of `u` and
