@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # The inertia group and inertia field of a place, and the residue action
@@ -66,6 +67,10 @@ order of the decomposition group, and the decomposition field — is in
 
 ## Main results
 
+* `TauCeti.Place.valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup`: an automorphism in the
+  inertia group of a place has the same residue on every regular function at that place.
+* `TauCeti.Place.finiteIndex_map_inertiaSubgroup`: the inertia group of a place with finite orbit
+  and finite residue field has finite index in the automorphism group.
 * `TauCeti.Place.ker_residueAut`: the kernel of `TauCeti.Place.residueAut` is the inertia group,
   restated elementwise as `ValuationSubring.mem_inertiaSubgroup_iff`.
 * `TauCeti.Place.residueAut_surjective`: **the decomposition group surjects onto the automorphism
@@ -137,6 +142,28 @@ variable (F) (P : Place k F')
 /-- The inertia group is normal in the decomposition group, being a kernel. -/
 instance normal_inertiaSubgroup : (P.integers.inertiaSubgroup F).Normal :=
   MonoidHom.normal_ker _
+
+variable {F} in
+/-- **An automorphism in the inertia group of a place acts trivially on residues**: it moves every
+function regular at `P` by an element of the maximal ideal, `v_P(τ z - z) < 1`. -/
+theorem valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup {τ : F' ≃ₐ[F] F'}
+    (hτ : τ ∈ (P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype)
+    {z : F'} (hz : z ∈ P.integers) : P.valuation (τ z - z) < 1 := by
+  obtain ⟨_, h⟩ := ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal.mp
+    (((ValuationSubring.mem_map_inertiaSubgroup_iff _).mp hτ).2 z hz)
+  exact P.mem_maximalIdeal_iff_valuation_lt_one.mp h
+
+variable {F} in
+/-- **The inertia group of a place with finite orbit and finite residue field has finite index**
+in `Aut(F' / F)`. -/
+theorem finiteIndex_map_inertiaSubgroup [Algebra k F] [IsScalarTower k F F']
+    (horb : (MulAction.orbit (F' ≃ₐ[F] F') P).Finite) [Finite P.ResidueField] :
+    ((P.integers.inertiaSubgroup F).map
+      (P.integers.decompositionSubgroup F).subtype).FiniteIndex := by
+  -- A finite orbit means the stabilizer, which is the decomposition group, has finite index.
+  have := (MulAction.finite_orbit_iff_finiteIndex_stabilizer P).mp horb
+  rw [stabilizer_eq_decompositionSubgroup] at this
+  exact P.integers.finiteIndex_map_inertiaSubgroup
 
 variable [Algebra k F] [IsScalarTower k F F'] [Algebra.IsIntegral F F']
 
