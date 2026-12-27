@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
+import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
 import TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
@@ -42,6 +45,8 @@ since the index is `24`.
   trace-zero matrix is the value at `U` of a one-cocycle.
 * `TauCeti.SLTwoZModFive.map_subtype_bijective_of_natCard_eq_five`: restriction
   to a subgroup of order five is bijective on `H¹`.
+* `TauCeti.SLTwoZModFive.H1AdZeroLinearEquiv`: the lower-left entry of a cocycle at
+  `U` identifies first cohomology with `k`, giving dimension one over a field.
 
 ## References
 
@@ -230,5 +235,58 @@ theorem map_subtype_bijective_of_natCard_eq_five
     rw [congrFun (cocycles₁.coe_add (d₀₁ToCocycles₁ (Rep.of ρ) (f s)) f) u, Pi.add_apply,
       d₀₁ToCocycles₁_apply]
     simpa [ρ] using hv.symm
+
+private noncomputable def transvectionEntry :
+    cocycles₁ (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))) →ₗ[k] k :=
+  entryLinearMap k k (1 : Fin 2) (0 : Fin 2) ∘ₗ
+    (LinearMap.ker (traceLinearMap (Fin 2) k k)).subtype ∘ₗ
+      LinearMap.proj (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) ∘ₗ
+        (cocycles₁ _).subtype
+
+private theorem ker_H1π_eq_ker_transvectionEntry :
+    LinearMap.ker (H1π (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))).hom =
+      LinearMap.ker (transvectionEntry k) := by
+  let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
+  have hU : SpecialLinearGroup.mapGL k U = GeneralLinearGroup.upperRightHom 1 := by
+    rw [SpecialLinearGroup.mapGL_transvection_zero_one, map_one]
+  have h2 : IsUnit (2 : k) := by
+    simpa only [map_ofNat] using (isUnit_iff_ne_zero.mpr (by decide : (2 : ZMod 5) ≠ 0)).map
+      (algebraMap (ZMod 5) k)
+  have hinj := (map_subtype_bijective_of_natCard_eq_five k (Subgroup.zpowers U)
+    (SpecialLinearGroup.natCard_zpowers_transvection (zero_ne_one' (Fin 2)) one_ne_zero)).1
+  ext c
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, ← map_eq_zero_iff _ hinj, ← resNatTrans_app,
+    resNatTrans_app_H1π_zpowers_eq_zero_iff, Rep.of_ρ,
+    mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom _ hU h2]
+  rfl
+
+/-- The exceptional adjoint cohomology of `SL₂(𝔽₅)` is free of rank one over any
+commutative `𝔽₅`-algebra. Its coordinate is the lower-left entry at the upper transvection. -/
+noncomputable def H1AdZeroLinearEquiv :
+    H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))) ≃ₗ[k] k :=
+  LinearMap.equivOfSurjectiveOfKerEq (H1π _).hom (transvectionEntry k) (H1π_surjective _)
+    (fun x ↦ by
+      obtain ⟨c, hc⟩ := cocycles₁_apply_transvection_surjective k (zValue k 0 0 x)
+      exact ⟨c, by simp [transvectionEntry, hc, zValue]⟩)
+    (ker_H1π_eq_ker_transvectionEntry k)
+
+/-- Compute the exceptional coordinate directly on a one-cocycle. -/
+@[simp]
+theorem H1AdZeroLinearEquiv_H1π (c : cocycles₁ (Rep.of (adZeroRepresentation
+    (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) :
+    H1AdZeroLinearEquiv k (H1π _ c) =
+      (c (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) :
+        Matrix (Fin 2) (Fin 2) k) 1 0 := by
+  rw [H1AdZeroLinearEquiv]
+  apply LinearMap.equivOfSurjectiveOfKerEq_apply
+
+/-- The exceptional adjoint first cohomology of `SL₂(𝔽₅)` is one-dimensional. -/
+theorem finrank_H1_adZeroRepresentation (K : Type) [Field K] [Algebra (ZMod 5) K] :
+    Module.finrank K (H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) K)))) = 1 := by
+  rw [(H1AdZeroLinearEquiv K).finrank_eq, Module.finrank_self]
 
 end TauCeti.SLTwoZModFive
