@@ -39,8 +39,9 @@ neighbourhood of `0`.
 * `ContinuousOn.pos_of_tsupport_subset_Icc_mul_exp_of_ne_zero`: a nonzero function continuous on
   `(0, ∞)` with closed support in `[b, b exp a]`, `b > 0`, forces `a > 0`.
 * `TauCeti.exists_lt_tsupport_subset_Ioo`: the support shrinks to `(0, R')` with `R' < R`.
-* `TauCeti.hasCompactSupport_comp_mul_and_zero_notMem_tsupport`: precomposing with a dilation
-  `x ↦ r x` preserves compact support and keeps `0` outside the topological support.
+* `TauCeti.zero_notMem_tsupport_comp_mul`, `HasCompactSupport.comp_mul`: precomposing with a
+  dilation `x ↦ r x` keeps `0` outside the topological support and preserves compact support of a
+  function vanishing at `0`.
 * `TauCeti.eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc`: a function on `ℝ × X`
   vanishing for `s ∉ (a, b)` vanishes near every point whose first coordinate is outside `[a, b]`.
 * `TauCeti.exists_add_zsmul_mem_of_mem_tsupport`: a point of the topological support of a function
@@ -90,16 +91,18 @@ lemma exists_lt_tsupport_subset_Ioo (hR : 0 < R) {ψ : ℝ → F}
   exact ⟨R / 2 + r, by linarith [hr.1], by linarith [hr.2],
     hψr.trans (Ioo_subset_Ioo (by linarith [hr.2]) le_rfl)⟩
 
-/-- Precomposing with a dilation `x ↦ r x` keeps a function compactly supported with `0` outside its
-topological support (for `r = 0` the composite is the constant `f 0 = 0`). -/
-theorem hasCompactSupport_comp_mul_and_zero_notMem_tsupport {f : ℝ → F}
-    (hfc : HasCompactSupport f) (hf0 : (0 : ℝ) ∉ tsupport f) (r : ℝ) :
-    HasCompactSupport (fun x ↦ f (r * x)) ∧ (0 : ℝ) ∉ tsupport fun x ↦ f (r * x) := by
-  refine ⟨?_, fun h ↦ hf0 <| by
-    simpa only [Set.mem_preimage, mul_zero] using
-      tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h⟩
+/-- Precomposing with a dilation `x ↦ r x` keeps `0` outside the topological support. -/
+theorem zero_notMem_tsupport_comp_mul {f : ℝ → F} (hf0 : (0 : ℝ) ∉ tsupport f) (r : ℝ) :
+    (0 : ℝ) ∉ tsupport fun x ↦ f (r * x) := fun h ↦ hf0 <| by
+  simpa only [Set.mem_preimage, mul_zero] using
+    tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h
+
+/-- Precomposing with a dilation `x ↦ r x` preserves compact support of a function vanishing at
+`0` (for `r = 0` the composite is the constant `f 0 = 0`). -/
+theorem _root_.HasCompactSupport.comp_mul {f : ℝ → F} (hfc : HasCompactSupport f) (hf0 : f 0 = 0)
+    (r : ℝ) : HasCompactSupport fun x ↦ f (r * x) := by
   rcases eq_or_ne r 0 with rfl | hr
-  · simp only [zero_mul, image_eq_zero_of_notMem_tsupport hf0]
+  · simp only [zero_mul, hf0]
     exact HasCompactSupport.zero
   · simpa only [smul_eq_mul] using hfc.comp_smul hr
 

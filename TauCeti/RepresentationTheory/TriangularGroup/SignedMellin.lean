@@ -112,7 +112,8 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
   constructor
   · intro hf hfc hf0
     have hFc : ContDiff ℝ 1 F := hf.comp (contDiff_const.mul contDiff_id)
-    obtain ⟨hFcs, hF0⟩ := hasCompactSupport_comp_mul_and_zero_notMem_tsupport hfc hf0 r
+    have hFcs := hfc.comp_mul (image_eq_zero_of_notMem_tsupport hf0) r
+    have hF0 := zero_notMem_tsupport_comp_mul hf0 r
     -- the chain rule: `F' x = r f'(r x)`, and `r² = 1`
     have hder (x : ℝ) : deriv f (r * x) = (r : ℂ) • deriv F x := by
       rw [hFdef, deriv_comp_mul_left r f x, Complex.real_smul, smul_eq_mul, ← mul_assoc,

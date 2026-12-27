@@ -248,7 +248,8 @@ theorem signedMellin_triangularAction (hσ : σ.re = 0) (ω : ℂ) (hf : ContDif
   -- each `x ↦ f(ηx)` is `C²` with compact positive closed support
   have key (η : ℤˣ) : ContDiffOn ℝ 2 (fun x ↦ f (η * x)) (Ioi 0) ∧
       IsCompact (tsupport (fun x ↦ f (η * x)) ∩ Ioi 0) := by
-    obtain ⟨hc', h0⟩ := hasCompactSupport_comp_mul_and_zero_notMem_tsupport hfc hf0 (η : ℝ)
+    have hc' := hfc.comp_mul (image_eq_zero_of_notMem_tsupport hf0) (η : ℝ)
+    have h0 := zero_notMem_tsupport_comp_mul hf0 (η : ℝ)
     refine ⟨(hf.comp (contDiff_const.mul contDiff_id)).contDiffOn, ?_⟩
     have hset : tsupport (fun x ↦ f (η * x)) ∩ Ioi 0 = tsupport (fun x ↦ f (η * x)) ∩ Ici 0 := by
       ext x
