@@ -42,6 +42,8 @@ over `R`. The two agree if `B` has an `R`-algebra homomorphism to `R`, for insta
 * `BialgHom.universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq`: if `D(X)` is its own
   centralizer, then the kernel consists of the points of `D(X)`.
 * `BialgHom.universalNormalizerCharacterHom_universalNormalizerPointsMap`: naturality in `B`.
+* `BialgHom.universalNormalizerCharacterHom_constantNormalizerPoint`: points over the base act as
+  for `BialgHom.normalizerCharacterHom`.
 * `BialgHom.range_universalNormalizerCharacterHom_of_algHom`: the image is the Weyl group if `B`
   has a homomorphism to `R`.
 
@@ -182,7 +184,8 @@ def universalNormalizerCharacterHom (B : CommAlgCat.{u} R) [ConnectedSpace (Prim
     (mem_universalNormalizerPoints_iff_exists_conjugatesBy hπ).mp n⁻¹.property
   MonoidHom.mk' (fun n ↦ (hex n).choose) fun n m ↦ MulEquiv.toMonoidHom_injective <|
     (hex (n * m)).choose_spec.unique hπ <| by
-      rw [mul_inv_rev, Subgroup.coe_mul]
+      rw [mul_inv_rev, Subgroup.coe_mul, MulAut.mul_def, MulEquiv.toMonoidHom_eq_coe,
+        MulEquiv.toMonoidHom_trans]
       exact (hex m).choose_spec.mul (hex n).choose_spec
 
 section Points
@@ -223,7 +226,8 @@ theorem universalNormalizerCharacterHom_eq_one_iff {n : π.universalNormalizerPo
 theorem universalNormalizerCharacterHom_eq_one_of_mapDomain_eq {n : π.universalNormalizerPoints B}
     {t : WithConv (MonoidAlgebra R X →ₐ[R] B)} (ht : π.mapDomain t = n) :
     universalNormalizerCharacterHom hπ B n = 1 := by
-  rw [universalNormalizerCharacterHom_eq_iff, ← ht, ← map_inv]
+  rw [universalNormalizerCharacterHom_eq_iff, ← ht, ← map_inv, MulAut.one_def,
+    MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl]
   exact conjugatesBy_mapDomain _
 
 /-- If `D(X)` is its own centralizer, then a point of the normalizer acts trivially on the
@@ -260,6 +264,15 @@ theorem universalNormalizerCharacterHom_base (n : normalizerPoints π hπ) :
   rw [universalNormalizerCharacterHom_eq_iff]
   simpa using conjugatesBy_normalizerCharacterHom hπ n⁻¹
 
+/-- A constant point acts on the characters as over the base. -/
+@[simp]
+theorem universalNormalizerCharacterHom_constantNormalizerPoint {B : CommAlgCat.{u} R}
+    [ConnectedSpace (PrimeSpectrum B)] (g : normalizerPoints π hπ) :
+    universalNormalizerCharacterHom hπ B (constantNormalizerPoint hπ B g) =
+      normalizerCharacterHom π hπ g := by
+  rw [universalNormalizerCharacterHom_eq_iff, coe_constantNormalizerPoint, ← map_inv]
+  simpa using (conjugatesBy_normalizerCharacterHom hπ g⁻¹).mapValue (Algebra.ofId R B)
+
 variable (B : CommAlgCat.{u} R) [ConnectedSpace (PrimeSpectrum B)]
 
 /-- Every element of the Weyl group is the action of a point over `B`, namely of a point over
@@ -267,11 +280,9 @@ the base. -/
 theorem weylGroup_le_range_universalNormalizerCharacterHom :
     weylGroup π hπ ≤ (universalNormalizerCharacterHom hπ B).range := by
   intro w hw
-  obtain ⟨g, hg⟩ := (mem_weylGroup_iff_exists_conjugatesBy π hπ).mp (inv_mem hw)
-  have h := hg.mapValue (Algebra.ofId R B)
-  refine ⟨⟨_, h.mem_universalNormalizerPoints⟩, ?_⟩
-  rw [universalNormalizerCharacterHom_eq_iff]
-  exact h.inv
+  obtain ⟨g, hg⟩ := (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mp hw
+  exact ⟨constantNormalizerPoint hπ B g,
+    (universalNormalizerCharacterHom_constantNormalizerPoint hπ g).trans hg⟩
 
 /-- **The Weyl group for points over an augmented algebra.** If `B` has a homomorphism to the base,
 then the points over `B` of the normalizer act on the characters through the Weyl group. -/

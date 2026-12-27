@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.PointCharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -43,15 +42,14 @@ the normalizer which acts on the characters by `w`. The multiplication of `Y ⋊
 
 * `BialgHom.integralTorusPoints`: the image of `T(B₀)` in `N(B)`, a normal subgroup.
 * `BialgHom.cocharacterPoint`: the homomorphism `λ ↦ λ(u)` from `Y` to `N(B)`.
-* `BialgHom.constantNormalizerPoint`: the homomorphism from the points of `N` over the base to
-  `N(B)`.
 * `BialgHom.normalizerQuotientTranslationEquiv`: the isomorphism `N(B) / T(B₀) ≃ Y ⋊ W`.
 * `BialgHom.normalizerQuotientMap`: the homomorphism `N(B) / T(B₀) → N(B') / T(B₀')` induced by a
   homomorphism `B → B'` of coefficient algebras which maps `B₀` to `B₀'`.
 
 ## Main results
 
-* `BialgHom.constantNormalizerPoint_mul_cocharacterPoint`: `n λ(u) n⁻¹ = (w • λ)(u)`.
+* `BialgHom.constantNormalizerPoint_mul_cocharacterPoint`: `n λ(u) n⁻¹ = (w • λ)(u)` for a point
+  `n` over the base, regarded in `N(B)` by `BialgHom.constantNormalizerPoint`.
 * `BialgHom.normalizerQuotientTranslationEquiv_mk`: the class of `λ(u) n` corresponds to `(λ, w)`.
 * `BialgHom.normalizerQuotientTranslationEquiv_mk_of_mapDomain_eq`: the class of a point `t` of `T`
   corresponds to the cocharacter `ord ∘ t`.
@@ -120,28 +118,15 @@ values at all characters. -/
 theorem mem_integralTorusPoints_iff_forall_ord_eq_one {n : π.universalNormalizerPoints B}
     {t : WithConv (MonoidAlgebra R X →ₐ[R] B)} (hn : π.mapDomain t = n) :
     n ∈ integralTorusPoints hπ i ↔ ∀ χ, ord (pointsMulEquiv t χ) = 1 := by
-  -- The map on units in `pointsMulEquiv_mapValue`, as a map given by `i`.
-  have hmap (s : WithConv (MonoidAlgebra R X →ₐ[R] B₀)) (χ : X) :
-      pointsMulEquiv (AlgHom.mapValue i s) χ = Units.map (i : B₀ →* B) (pointsMulEquiv s χ) := by
-    rw [pointsMulEquiv_mapValue, MonoidHom.comp_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom]
-  rw [mem_integralTorusPoints_iff, ← hn]
-  constructor
-  · rintro ⟨s, hs⟩ χ
-    rw [← mapDomain_injective_of_surjective π hπ hs, ← MonoidHom.mem_ker, hord, hmap]
-    exact ⟨_, rfl⟩
-  · intro h
-    -- Lift the character of `t` along the injective homomorphism of units.
-    have h' (χ : X) : pointsMulEquiv t χ ∈ Set.range (Units.map (i : B₀ →* B)) :=
-      Set.mem_range.mpr <| MonoidHom.mem_range.mp <| hord ▸ (MonoidHom.mem_ker.mpr (h χ))
-    have hinj : Function.Injective (Units.map (i : B₀ →* B)) :=
-      Units.map_injective (by rwa [MonoidHom.coe_ofClass])
-    refine ⟨(pointsMulEquiv (R := R)).symm
-      ((pointsMulEquiv t).codLift (Units.map (i : B₀ →* B)) hinj h'), congrArg _ ?_⟩
-    refine (pointsMulEquiv (R := R)).injective (MonoidHom.ext fun χ ↦ ?_)
-    rw [hmap, MulEquiv.apply_symm_apply, MonoidHom.comp_codLift_apply]
+  have h : (∃ s, π.mapDomain (AlgHom.mapValue i s) = n) ↔
+      t ∈ MonoidHom.mrange (AlgHom.mapValue (H := MonoidAlgebra R X) i) := by
+    simp only [← hn, (mapDomain_injective_of_surjective π hπ).eq_iff, MonoidHom.mem_mrange]
+  rw [mem_integralTorusPoints_iff, h, mem_mrange_mapValue_iff_forall_pointsMulEquiv hi]
+  refine forall_congr' fun χ ↦ ?_
+  rw [← MonoidHom.mem_ker, hord, MonoidHom.mem_range]
+  exact exists_congr fun a ↦ by rw [Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass]
 
-/-! ### Translations and constant points -/
+/-! ### Translations -/
 
 variable (π) in
 /-- The points `λ(u)` of the normalizer of `T`, for the cocharacters `λ` of `T` and a fixed unit
@@ -159,19 +144,6 @@ theorem coe_cocharacterPoint (u : Bˣ) (ψ : X →* Multiplicative ℤ) :
       Cocharacter.pointsHom B (π.cocharacter ψ) u :=
   (rfl)
 
-variable (B) in
-/-- The points over `R` of the normalizer of `T`, as constant points over an `R`-algebra `B`. -/
-def constantNormalizerPoint : normalizerPoints π hπ →* π.universalNormalizerPoints B :=
-  ((AlgHom.mapValue (Algebra.ofId R B)).comp (normalizerPoints π hπ).subtype).codRestrict _
-    fun g ↦ mapValue_mem_universalNormalizerPoints π (A := .of R R) _ <|
-      (universalNormalizerPoints_base_eq_normalizerPoints π hπ).ge g.property
-
-@[simp]
-theorem coe_constantNormalizerPoint (g : normalizerPoints π hπ) :
-    (constantNormalizerPoint hπ B g : WithConv (H →ₐ[R] B)) =
-      AlgHom.mapValue (Algebra.ofId R B) g :=
-  (rfl)
-
 /-- A homomorphism `f` of coefficient algebras maps the point `λ(u)` to `λ(f(u))`. -/
 @[simp]
 theorem universalNormalizerPointsMap_cocharacterPoint {B' : CommAlgCat.{u} R} (f : B →ₐ[R] B')
@@ -183,42 +155,18 @@ theorem universalNormalizerPointsMap_cocharacterPoint {B' : CommAlgCat.{u} R} (f
       Cocharacter.mapValue_pointsHom, AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe,
       AlgHom.toRingHom_toMonoidHom]
 
-/-- A homomorphism of coefficient algebras maps constant points to constant points. -/
-@[simp]
-theorem universalNormalizerPointsMap_constantNormalizerPoint {B' : CommAlgCat.{u} R}
-    (f : B →ₐ[R] B') (g : normalizerPoints π hπ) :
-    universalNormalizerPointsMap π f (constantNormalizerPoint hπ B g) =
-      constantNormalizerPoint hπ B' g :=
-  Subtype.ext <| by
-    rw [coe_universalNormalizerPointsMap, coe_constantNormalizerPoint, coe_constantNormalizerPoint,
-      AlgHom.mapValue_mapValue, Subsingleton.elim (f.comp (Algebra.ofId R B)) (Algebra.ofId R B')]
-
-section Connected
-
-variable [ConnectedSpace (PrimeSpectrum B)]
-
 /-- The points `λ(u)` act trivially on the characters. -/
 @[simp]
-theorem universalNormalizerCharacterHom_cocharacterPoint (u : Bˣ) (ψ : X →* Multiplicative ℤ) :
+theorem universalNormalizerCharacterHom_cocharacterPoint [ConnectedSpace (PrimeSpectrum B)] (u : Bˣ)
+    (ψ : X →* Multiplicative ℤ) :
     universalNormalizerCharacterHom hπ B (cocharacterPoint π u ψ) = 1 :=
   universalNormalizerCharacterHom_eq_one_of_mapDomain_eq hπ
     ((pointsHom_cocharacter π ψ u).symm.trans (coe_cocharacterPoint u ψ).symm)
 
-variable [ConnectedSpace (PrimeSpectrum R)]
-
-/-- A constant point acts on the characters as over the base. -/
-@[simp]
-theorem universalNormalizerCharacterHom_constantNormalizerPoint (g : normalizerPoints π hπ) :
-    universalNormalizerCharacterHom hπ B (constantNormalizerPoint hπ B g) =
-      normalizerCharacterHom π hπ g := by
-  rw [universalNormalizerCharacterHom_eq_iff, coe_constantNormalizerPoint, ← map_inv]
-  simpa using (conjugatesBy_normalizerCharacterHom hπ g⁻¹).mapValue (Algebra.ofId R B)
-
-omit [ConnectedSpace (PrimeSpectrum B)] in
 /-- **Conjugating a translation.** A constant point `n` which acts on the characters through `w`
 satisfies `n λ(u) n⁻¹ = (w • λ)(u)`, where `w • λ = λ ∘ w⁻¹`. -/
-theorem constantNormalizerPoint_mul_cocharacterPoint (g : normalizerPoints π hπ) (u : Bˣ)
-    (ψ : X →* Multiplicative ℤ) :
+theorem constantNormalizerPoint_mul_cocharacterPoint [ConnectedSpace (PrimeSpectrum R)]
+    (g : normalizerPoints π hπ) (u : Bˣ) (ψ : X →* Multiplicative ℤ) :
     constantNormalizerPoint hπ B g * cocharacterPoint π u ψ =
       cocharacterPoint π u
           ((normalizerCharacterHom π hπ).dualAction (Multiplicative ℤ) g ψ) *
@@ -230,8 +178,6 @@ theorem constantNormalizerPoint_mul_cocharacterPoint (g : normalizerPoints π h�
     ext χ
     simp
   exact Subtype.ext (by simpa [hψ] using h)
-
-end Connected
 
 /-! ### The quotient by the integral points -/
 
@@ -278,6 +224,28 @@ theorem normalizerQuotientMap_mk (f : B →ₐ[R] B') (f₀ : B₀ →ₐ[R] B�
     normalizerQuotientMap hπ f f₀ hf (n : _ ⧸ _) = (universalNormalizerPointsMap π f n : _ ⧸ _) :=
   (rfl)
 
+@[simp]
+theorem normalizerQuotientMap_id :
+    normalizerQuotientMap hπ (i := i) (AlgHom.id R B) (AlgHom.id R B₀)
+        ((AlgHom.id_comp i).trans (AlgHom.comp_id i).symm) =
+      .id _ :=
+  QuotientGroup.monoidHom_ext _ <| MonoidHom.ext fun n ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      normalizerQuotientMap_mk, universalNormalizerPointsMap_id, MonoidHom.id_apply,
+      MonoidHom.id_apply]
+
+theorem normalizerQuotientMap_comp {B'' : CommAlgCat.{u} R} [ConnectedSpace (PrimeSpectrum B'')]
+    {B₀'' : Type*} [CommRing B₀''] [Algebra R B₀''] {i'' : B₀'' →ₐ[R] B''} (f' : B' →ₐ[R] B'')
+    (f₀' : B₀' →ₐ[R] B₀'') (hf' : f'.comp i' = i''.comp f₀') (f : B →ₐ[R] B') (f₀ : B₀ →ₐ[R] B₀')
+    (hf : f.comp i = i'.comp f₀) :
+    normalizerQuotientMap hπ (f'.comp f) (f₀'.comp f₀)
+        (by rw [AlgHom.comp_assoc, hf, ← AlgHom.comp_assoc, hf', AlgHom.comp_assoc]) =
+      (normalizerQuotientMap hπ f' f₀' hf').comp (normalizerQuotientMap hπ f f₀ hf) :=
+  QuotientGroup.monoidHom_ext _ <| MonoidHom.ext fun n ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      normalizerQuotientMap_mk, normalizerQuotientMap_mk, normalizerQuotientMap_mk,
+      universalNormalizerPointsMap_comp, MonoidHom.comp_apply]
+
 /-- The action on the characters of a class does not change under a homomorphism of coefficient
 algebras. -/
 @[simp]
@@ -304,9 +272,7 @@ private theorem constantNormalizerPoint_mem_integralTorusPoints {g : normalizerP
   obtain ⟨t, ht⟩ := (universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq hπ hZ).mp
     ((universalNormalizerCharacterHom_base hπ g).trans hg)
   refine (mem_integralTorusPoints_iff hπ i).mpr ⟨AlgHom.mapValue (Algebra.ofId R B₀) t, ?_⟩
-  rw [AlgHom.mapValue_mapValue, mapDomain_mapValue_apply, ht, coe_constantNormalizerPoint]
-  congr 2
-  exact Subsingleton.elim _ _
+  rw [AlgHom.mapValue_mapValue_ofId, mapDomain_mapValue_apply, ht, coe_constantNormalizerPoint]
 
 variable (i) in
 /-- The homomorphism from the Weyl group to `N(B) / T(B₀)` given by constant points. -/

@@ -53,6 +53,8 @@ polynomials.
 * `LaurentPolynomial.toLaurentSeries_injective`: the inclusion is injective.
 * `LaurentPolynomial.toLaurentSeries_toLaurent`: the polynomial embedding commutes with the
   inclusions into Laurent polynomials and power series.
+* `LaurentPolynomial.toLaurentSeriesAlgHom_comp_toLaurentAlg`: the same for the homomorphisms of
+  algebras over a base of the coefficients.
 * `LaurentPolynomial.mem_range_toLaurentSeries_iff`: the image consists exactly of the
   finite-support Laurent series.
 * `LaurentPolynomial.toLaurentSeries_mem_range_ofPowerSeries_iff`: Laurent polynomials and power
@@ -213,6 +215,16 @@ theorem coe_toLaurentSeriesAlgHom : ⇑(toLaurentSeriesAlgHom (R := R) k) = toLa
 end Algebra
 
 end Semiring
+
+attribute [local instance 1100] HahnSeries.instAlgebra in
+/-- The two inclusions of `R[X]` into `R⸨X⸩`, through Laurent polynomials and through power series,
+are the same homomorphism of algebras over any base `k` of `R`. -/
+theorem toLaurentSeriesAlgHom_comp_toLaurentAlg (k R : Type*) [CommSemiring k] [CommSemiring R]
+    [Algebra k R] :
+    (toLaurentSeriesAlgHom k).comp ((Polynomial.toLaurentAlg (R := R)).restrictScalars k) =
+      (HahnSeries.ofPowerSeriesAlg ℤ k : PowerSeries R →ₐ[k] R⸨X⸩).comp
+        ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) :=
+  AlgHom.ext fun p ↦ by simp
 
 section Ring
 
@@ -413,16 +425,6 @@ theorem ker_unitOrderHom :
     refine ⟨Units.map (Polynomial.coeToPowerSeries.ringHom (R := R) : R[X] →* PowerSeries R) v,
       Units.ext ?_⟩
     simp [toLaurentSeries_toLaurent]
-
-/-- If `R` has no zero divisors, then the units of `R[T;T⁻¹]` of order zero are the units of
-`R[X]`. This is `TauCeti.LaurentPolynomial.ker_unitOrderHom` for the inclusion of `R[X]` as a
-homomorphism of `R`-algebras. -/
-theorem ker_unitOrderHom_eq_range_toLaurentAlg (R : Type*) [CommSemiring R] [NoZeroDivisors R] :
-    (unitOrderHom R).ker =
-      (Units.map (Polynomial.toLaurentAlg (R := R) : R[X] →* R[T;T⁻¹])).range := by
-  rw [ker_unitOrderHom]
-  exact congrArg (fun f ↦ (Units.map f).range) <| MonoidHom.ext fun p ↦ by
-    rw [MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, Polynomial.coe_toLaurentAlg]
 
 end TauCeti.LaurentPolynomial
 

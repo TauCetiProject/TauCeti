@@ -404,19 +404,6 @@ theorem ker_unitOrderHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
     rw [PowerSeries.order_coe, PowerSeries.order_zero_of_isUnit v.isUnit]
     simp
 
-attribute [local instance 1100] HahnSeries.instAlgebra in
-/-- If `R` has no zero divisors, then the units of `R⸨X⸩` of order zero are the units of `R⟦X⟧`.
-This is `TauCeti.LaurentSeries.ker_unitOrderHom` for the inclusion of `R⟦X⟧` as a homomorphism of
-algebras over a base `k` of `R`. -/
-theorem ker_unitOrderHom_eq_range_ofPowerSeriesAlg (k R : Type*) [CommSemiring k] [Semiring R]
-    [NoZeroDivisors R] [Algebra k R] :
-    (unitOrderHom R).ker =
-      (Units.map ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →* R⸨X⸩)).range := by
-  rw [ker_unitOrderHom]
-  -- The two homomorphisms of units have the same values.
-  exact congrArg (fun f ↦ (Units.map f).range) <| MonoidHom.ext fun p ↦ by
-    rw [MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, HahnSeries.coe_ofPowerSeriesAlg]
-
 /-- Coefficientwise maps commute with the structure maps `R⟦X⟧ → R⸨X⸩`. -/
 theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) :
     (HahnSeries.mapRingHom f).comp (algebraMap R⟦X⟧ R⸨X⸩) =
