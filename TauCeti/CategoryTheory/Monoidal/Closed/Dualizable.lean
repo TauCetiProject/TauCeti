@@ -20,10 +20,11 @@ In a monoidal category there is a natural morphism `[A, X] ⊗ Y ⟶ [A, X ⊗ Y
 `A`. For `X = 𝟙_ C` it is the dual-tensor comparison `TauCeti.dualTensorIhom`, up to the left
 unitor, so its invertibility at `Y = A` makes `[A, 𝟙_ C]` a left dual of `A`.
 
-It is an isomorphism when `A` or `Y` has a left dual. In a closed monoidal category, an object `Y`
-is called nuclear when the comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism for every compact
-object `A`. This holds when `Y` has a
-left dual, since the comparison is then an isomorphism for every closed object `A`.
+It is an isomorphism when `A` or `Y` has a left dual. In a closed symmetric monoidal category that
+is compactly generated with compact unit, Clausen and Scholze (Lecture VIII) call an object `Y`
+nuclear when the induced map `Hom(𝟙_ C, [A, 𝟙_ C] ⊗ Y) → Hom(A, Y)` is bijective for every compact
+object `A`. An isomorphism `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` implies this, by applying `Hom(𝟙_ C, -)`, so
+the condition holds when `Y` has a left dual.
 
 In a preadditive monoidal category, a finite decomposition `∑ i, u i ≫ v i` of an endomorphism of
 `A` through the unit gives a morphism in the opposite direction whose composites with the
