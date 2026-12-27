@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Topology.Circle.Metric
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.PlaneWave
 
 /-!
 # Bounds for the modulus of continuity of a characteristic function
@@ -34,16 +34,6 @@ open scoped Topology RealInnerProductSpace
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E]
 
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- `|e^{i⟪x, s⟫} - e^{i⟪x, t⟫}| ≤ ‖x‖ ‖s - t‖`: `Circle.exp` is `1`-Lipschitz, and
-`|⟪x, s⟫ - ⟪x, t⟫| = |⟪x, s - t⟫|`. -/
-private lemma norm_exp_inner_mul_I_sub_le (x s t : E) :
-    ‖cexp (⟪x, s⟫ * I) - cexp (⟪x, t⟫ * I)‖ ≤ ‖x‖ * ‖s - t‖ := by
-  have h := lipschitzWith_one_circleExp.dist_le_mul ⟪x, s⟫ ⟪x, t⟫
-  rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
-    Real.dist_eq, ← inner_sub_right] at h
-  exact h.trans (abs_real_inner_le_norm x (s - t))
-
 /-- **Modulus of continuity of a characteristic function.** For a measure `μ`, a radius
 `R ≥ 0` and frequencies `s`, `t`,
 `‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`: on the
@@ -69,7 +59,7 @@ theorem MeasureTheory.Measure.norm_charFun_sub_charFun_le (μ : Measure E) {R : 
       rw [norm_exp_ofReal_mul_I, norm_exp_ofReal_mul_I]
       nlinarith [norm_nonneg (s - t)]
     · rw [indicator_of_notMem hx, add_zero]
-      exact (norm_exp_inner_mul_I_sub_le x s t).trans
+      exact ((lipschitzWith_cexp_inner_mul_I x).norm_sub_le s t).trans
         (mul_le_mul_of_nonneg_right (not_lt.1 hx) (norm_nonneg _))
   rw [charFun_apply, charFun_apply, ← integral_sub (integrable_exp_inner_mul_I s)
     (integrable_exp_inner_mul_I t)]
@@ -95,9 +85,8 @@ theorem MeasureTheory.Measure.eNorm_charFun_sub_charFun_le (μ : Measure E) (s t
   rw [mul_min, mul_one]
   refine le_min ?_ ?_
   · calc ‖cexp (⟪x, s⟫ * I) - cexp (⟪x, t⟫ * I)‖ₑ ≤ ‖x‖ₑ * ‖s - t‖ₑ := by
-          rw [← ofReal_norm, ← ofReal_norm x, ← ofReal_norm (s - t),
-            ← ENNReal.ofReal_mul (norm_nonneg x)]
-          exact ENNReal.ofReal_le_ofReal (norm_exp_inner_mul_I_sub_le x s t)
+          simpa only [eDist_eq_eNorm_sub, eNorm_eq_nnNorm] using
+            lipschitzWith_cexp_inner_mul_I x s t
       _ ≤ (2 + ‖s - t‖ₑ) * ‖x‖ₑ := by rw [mul_comm]; gcongr; exact le_add_self
   · refine le_add_right (eNorm_sub_le.trans_eq ?_)
     rw [eNorm_exp_ofReal_mul_I, eNorm_exp_ofReal_mul_I, one_add_one_eq_two]
