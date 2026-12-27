@@ -36,8 +36,10 @@ extension by zero is discontinuous at the other origin.
   forms along an inclusion of open subsets.
 * `TauCeti.compactlySupportedForms.extendByZero_injective` and
   `TauCeti.compactlySupportedForms.mem_range_extendByZero_iff`: it is injective, and its image
-  consists of the compactly supported forms supported in the smaller open subset. It is also
-  injective on closed forms (`TauCeti.compactlySupportedClosedForms.extendByZero_injective`).
+  consists of the compactly supported forms supported in the smaller open subset. On closed forms
+  it agrees with extension by zero of forms
+  (`TauCeti.compactlySupportedClosedForms.inclusion_extendByZero`), and so it is injective there too
+  (`TauCeti.compactlySupportedClosedForms.extendByZero_injective`).
 * `TauCeti.compactlySupportedForms.exists_sum_extendByZero`: every compactly supported form is
   a finite sum of extensions by zero from an arbitrary open cover.
 * `TauCeti.RoughForm.mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero` and
@@ -336,14 +338,21 @@ theorem coe_extendByZero {U W : Opens M} (h : U ≤ W) (k : ℕ)
       RoughForm.extendByZero W (φ : SmoothForm I U ℝ k).val :=
   (rfl)
 
+/-- Viewed as a compactly supported form, the extension by zero of a compactly supported closed
+form is its extension by zero as a compactly supported form. -/
+theorem inclusion_extendByZero {U W : Opens M} (h : U ≤ W) (k : ℕ)
+    (φ : compactlySupportedClosedForms I U k) :
+    Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I k)
+        (extendByZero h k φ) =
+      compactlySupportedForms.extendByZero h k
+        (Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I k) φ) :=
+  (rfl)
+
 /-- Extension by zero of compactly supported closed forms is injective. -/
 theorem extendByZero_injective {U W : Opens M} (h : U ≤ W) (k : ℕ) :
     Function.Injective (extendByZero (I := I) h k) := fun φ ψ hφψ ↦
-  Submodule.inclusion_injective (compactlySupportedClosedForms_le_compactlySupportedForms I k) <|
-    compactlySupportedForms.extendByZero_injective h k <| Subtype.ext <| Subtype.ext <| by
-      simpa only [compactlySupportedForms.coe_extendByZero, Submodule.coe_inclusion,
-        coe_extendByZero] using congrArg
-          (fun χ : compactlySupportedClosedForms I W k ↦ (χ : SmoothForm I W ℝ k).val) hφψ
+  Submodule.inclusion_injective _ <| compactlySupportedForms.extendByZero_injective h k <| by
+    rw [← inclusion_extendByZero, ← inclusion_extendByZero, hφψ]
 
 end compactlySupportedClosedForms
 
@@ -491,18 +500,15 @@ theorem exists_isCompact_forall_extendByZero_eq_zero {U W : Opens M} (h : U ≤ 
       fun x hx ↦ hV (Set.mem_image_of_mem _ hx)
     rw [extendByZero_mk, mk_eq_zero_iff, exactCompactlySupportedForms_succ]
     refine ⟨χ.val, χ.property, ?_⟩
-    rw [← compactlySupportedForms.coe_mextDerivₗ]
+    have hle := compactlySupportedClosedForms_le_compactlySupportedForms I (M := V) (k + 1)
+    rw [← compactlySupportedForms.coe_mextDerivₗ, ← Submodule.coe_inclusion hle]
     -- Extension by zero to `W` is injective, and there both sides are `dψ`.
-    refine congrArg Subtype.val (a₂ := (⟨(compactlySupportedClosedForms.extendByZero hUV _ φ).val,
-      compactlySupportedClosedForms_le_compactlySupportedForms I _
-        (compactlySupportedClosedForms.extendByZero hUV _ φ).property⟩ :
-          compactlySupportedForms I V (k + 1)))
-      (compactlySupportedForms.extendByZero_injective hVW (k + 1) ?_)
-    rw [← compactlySupportedForms.mextDerivₗ_extendByZero, hχ]
-    refine Subtype.ext (Subtype.ext ?_)
-    rw [compactlySupportedForms.coe_mextDerivₗ, compactlySupportedForms.coe_extendByZero, hdψ,
-      compactlySupportedClosedForms.coe_extendByZero,
-      compactlySupportedClosedForms.coe_extendByZero, RoughForm.extendByZero_extendByZero hUV]
+    refine congrArg Subtype.val (compactlySupportedForms.extendByZero_injective hVW (k + 1) ?_)
+    rw [← compactlySupportedForms.mextDerivₗ_extendByZero, hχ,
+      compactlySupportedClosedForms.inclusion_extendByZero,
+      compactlySupportedForms.extendByZero_extendByZero,
+      ← compactlySupportedClosedForms.inclusion_extendByZero]
+    exact Subtype.ext ((compactlySupportedForms.coe_mextDerivₗ _ _ _).trans hdψ)
 
 /-- Every compactly supported class in degree at least the model dimension is a finite sum of
 classes extended by zero from the members of an arbitrary open cover. -/

@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.FinestTopology
 public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import Mathlib.Algebra.Colimit.Module
-import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.FiniteDimensional
-import TauCeti.Geometry.Manifold.SmoothGoodCover.DeRham
+import TauCeti.Algebra.Colimit.CommonStage
+import TauCeti.Algebra.Colimit.Module.Range
+import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 
 /-!
 # Compactly supported cohomology as an inductive limit over open subsets
@@ -30,8 +31,9 @@ topologies of the `H¹_c(U i)`, and `directLimitEquiv` is a homeomorphism
 (`TauCeti.compactlySupportedDeRhamCohomology.isHomeomorph_directLimitEquiv`). The family can be
 chosen to be an increasing sequence of relatively compact open sets whose compactly supported
 cohomology is finite-dimensional
-(`TauCeti.compactlySupportedDeRhamCohomology.exists_monotone_opens_finiteDimensional`), so `H¹_c(M)`
-is an inductive limit of a sequence of finite-dimensional spaces.
+(`TauCeti.compactlySupportedDeRhamCohomology.exists_monotone_opens_finiteDimensional`, in
+`TauCeti.Geometry.Manifold.DeRham.PoincarePairing.FiniteDimensional`), so `H¹_c(M)` is an inductive
+limit of a sequence of finite-dimensional spaces.
 
 ## Main definitions and results
 
@@ -42,10 +44,8 @@ All declarations are in the namespace `TauCeti.compactlySupportedDeRhamCohomolog
 * `exists_le_range_extendByZeroTop`, `exists_ker_extendByZeroTop_le_ker_extendByZero`: the same with
   one index for a finite-dimensional space of classes.
 * `directLimitEquiv`: the isomorphism of the direct limit of the `H^k_c(U i)` with `H^k_c(M)`.
-* `quotientTopology_eq_finalLocallyConvexTopology_extendByZeroTop`, `isHomeomorph_directLimitEquiv`:
-  the comparison of topologies in degree one.
-* `exists_monotone_opens_finiteDimensional`: an exhaustion with finite-dimensional compactly
-  supported cohomology.
+* `continuous_extendByZeroTop`, `isHomeomorph_directLimitEquiv`: the comparison of topologies in
+  degree one.
 
 ## References
 
@@ -98,14 +98,11 @@ zero of classes of one `H^k_c(U i)`. -/
 theorem exists_le_range_extendByZeroTop (hcover : ⨆ i, U i = ⊤)
     (V : Submodule ℝ (compactlySupportedDeRhamCohomology I M k)) [FiniteDimensional ℝ V] :
     ∃ i, V ≤ LinearMap.range (extendByZeroTop (U i) k) := by
-  have hmono : Monotone fun i ↦ LinearMap.range (extendByZeroTop (I := I) (U i) k) := by
-    rintro i j hij _ ⟨x, rfl⟩
-    exact ⟨extendByZero (hU hij) k x, extendByZeroTop_extendByZero _ _ _⟩
   obtain ⟨S, rfl⟩ := Module.Finite.iff_fg.1 ‹FiniteDimensional ℝ V›
-  choose i hi using fun c ↦ exists_mem_range_extendByZeroTop (I := I) (k := k) hU hcover c
-  classical
-  obtain ⟨j, hj⟩ := (S.image i).exists_le
-  exact ⟨j, Submodule.span_le.2 fun c hc ↦ hmono (hj _ (Finset.mem_image_of_mem i hc)) (hi c)⟩
+  obtain ⟨j, g, hg⟩ := TauCeti.DirectLimit.exists_lift (φ := fun i ↦ extendByZeroTop (U i) k)
+    (t := fun _ _ h ↦ extendByZero (hU h) k) (fun _ _ h c ↦ extendByZeroTop_extendByZero (hU h) k c)
+    (fun c ↦ (exists_mem_range_extendByZeroTop hU hcover c).imp fun _ ⟨a, ha⟩ ↦ ⟨a, ha⟩) S
+  exact ⟨j, Submodule.span_le.2 fun c hc ↦ ⟨g c, hg c hc⟩⟩
 
 /-- **A class that dies in `M` dies at a later stage.** If the open subsets `U i` form a directed
 cover of `M` and a class of `H^k_c(U i)` extends by zero to the zero class on `M`, then it already
@@ -151,8 +148,7 @@ def directLimitEquiv (hcover : ⨆ i, U i = ⊤) :
     refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun c ↦ ?_⟩
     · obtain ⟨i, c, rfl⟩ := Module.DirectLimit.exists_of z
       rw [Module.DirectLimit.lift_of] at hz
-      obtain ⟨j, hij, hj⟩ := exists_extendByZero_eq_zero hU hcover hz
-      rw [← Module.DirectLimit.of_f (hij := hij), hj, map_zero]
+      exact Module.DirectLimit.of_eq_zero_iff.2 (exists_extendByZero_eq_zero hU hcover hz)
     · obtain ⟨i, x, rfl⟩ := exists_mem_range_extendByZeroTop hU hcover c
       exact ⟨Module.DirectLimit.of ℝ ι _ _ i x, Module.DirectLimit.lift_of _ _ _⟩
 
@@ -198,20 +194,6 @@ theorem continuous_extendByZeroTop (o : Manifold.Orientation I M (Fin (k + 1))) 
   have : LocallyCompactSpace U := ChartedSpace.locallyCompactSpace H U
   exact continuous_linearMap_of_locallyConvexSpace (o.restrict U) _
 
-/-- **The quotient topology on `H¹_c(M)` is the locally convex inductive limit topology.** On an
-oriented boundaryless Hausdorff `σ`-compact manifold, the quotient topology of `H¹_c(M)` is the
-finest locally convex topology for which the maps `H¹_c(U i) → H¹_c(M)` of extension by zero are
-continuous. The `U i` need not cover `M`, because the quotient topology is the finest of all locally
-convex topologies on `H¹_c(M)`; for a directed cover the underlying vector space is moreover the
-direct limit of the `H¹_c(U i)`, by `directLimitEquiv`. -/
-theorem quotientTopology_eq_finalLocallyConvexTopology_extendByZeroTop
-    (o : Manifold.Orientation I M (Fin (k + 1))) {ι : Type*} (U : ι → Opens M) :
-    letI (i : ι) := quotientTopology I (U i)
-    quotientTopology I M = finalLocallyConvexTopology fun i ↦ extendByZeroTop (I := I) (U i) 1 := by
-  let (i : ι) := quotientTopology I (U i)
-  exact quotientTopology_eq_finalLocallyConvexTopology o _ fun i ↦
-    continuous_extendByZeroTop o (U i)
-
 /-- **`H¹_c(M)` is the locally convex inductive limit of the `H¹_c(U i)`.** Let the open subsets
 `U i` form a directed cover of an oriented boundaryless Hausdorff `σ`-compact manifold. Give the
 direct limit of the `H¹_c(U i)` the finest locally convex topology for which the canonical maps from
@@ -240,35 +222,5 @@ theorem isHomeomorph_directLimitEquiv (o : Manifold.Orientation I M (Fin (k + 1)
       (directLimitEquiv I hU 1 hcover).symm.toLinearMap
 
 end Topological
-
-/-! ### Exhaustions with finite-dimensional cohomology -/
-
-/-- **An exhaustion with finite-dimensional compactly supported cohomology.** An oriented
-boundaryless Hausdorff `σ`-compact manifold is the union of an increasing sequence of relatively
-compact open subsets whose compactly supported cohomology is finite-dimensional in every degree.
-With `directLimitEquiv`, this presents `H^l_c(M)`, which need not be finite-dimensional, as the
-direct limit of a sequence of finite-dimensional spaces. -/
-theorem exists_monotone_opens_finiteDimensional [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-    [I.Boundaryless] [SigmaCompactSpace M] {n : ℕ} (o : Manifold.Orientation I M (Fin n)) :
-    ∃ W : ℕ → Opens M, Monotone W ∧ (∀ i, IsCompact (closure (W i : Set M))) ∧
-      ⨆ i, W i = ⊤ ∧
-      ∀ i l, FiniteDimensional ℝ (compactlySupportedDeRhamCohomology I (W i) l) := by
-  obtain ⟨W, hmono, hcompact, hW, hfin⟩ :=
-    exists_monotone_opens_finiteDimensional_deRhamCohomology (I := I) (M := M)
-  refine ⟨W, hmono, hcompact, eq_top_iff.2 fun x _ ↦ ?_, fun i l ↦ ?_⟩
-  · obtain ⟨i, hi⟩ := hW {x} isCompact_singleton
-    exact Opens.mem_iSup.2 ⟨i, hi rfl⟩
-  have hn : n = Module.finrank ℝ E := (Fintype.card_fin n).symm.trans o.card_eq
-  rcases le_or_gt l n with hl | hl
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hl
-    have : SecondCountableTopology H := I.secondCountableTopology
-    have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-    have : LocallyCompactSpace H := I.locallyCompactSpace
-    have : LocallyCompactSpace (W i) := ChartedSpace.locallyCompactSpace H (W i)
-    have := hfin i m
-    exact finiteDimensional_compactlySupportedDeRhamCohomology_of_orientation (o.restrict (W i))
-  · have := subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt (I := I) (W i)
-      (hn ▸ hl)
-    infer_instance
 
 end TauCeti.compactlySupportedDeRhamCohomology
