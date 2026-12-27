@@ -9,7 +9,6 @@ public import Mathlib.Data.Fin.Tuple.Take
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.TwistedConj
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iterated.Basic
 import TauCeti.CategoryTheory.Subfunctor.Image
-import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!

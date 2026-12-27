@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Subfunctor.Pullback
-import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
 # Iterated spherical affine Deligne–Lusztig loci of `GL_n` over Witt vectors

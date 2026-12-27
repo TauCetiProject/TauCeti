@@ -155,6 +155,12 @@ instance {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) [∀
     IsIso (piMap α) :=
   ⟨piMap fun i ↦ inv (α i), by simp, by simp⟩
 
+/-- The inverse of an entrywise isomorphism is the entrywise map of the inverses. -/
+@[simp]
+lemma inv_piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) [∀ i, IsIso (α i)] :
+    inv (piMap α) = piMap fun i ↦ inv (α i) :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
 /-- Reindexing of tuples along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to `(y_{ζ i})_{i ∈ I}`.
 The universes of `I` and `J` agree so that both functors have the same target. -/
 @[expose, simps]

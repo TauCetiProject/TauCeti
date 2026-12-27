@@ -429,6 +429,12 @@ theorem wittTranslateHom_comp (g h : GL (Fin n) (Localization.Away (p : 𝕎 k))
 instance (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) : IsIso (wittTranslateHom.{w} h) :=
   ⟨wittTranslateHom h⁻¹, by simp, by simp⟩
 
+/-- The inverse of the translation by `h` is the translation by `h⁻¹`. -/
+@[simp]
+theorem inv_wittTranslateHom (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+    inv (wittTranslateHom.{w} h) = wittTranslateHom h⁻¹ :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
 /-- The translations by `h'` and `h` intertwine the Frobenius twists by `b` and by
 `h b σ(h')⁻¹`. -/
 theorem wittTranslateHom_comp_wittFrobeniusTwistHom
