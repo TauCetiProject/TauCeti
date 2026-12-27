@@ -252,12 +252,8 @@ theorem eq_conformal_iff (h : g.IsConformalChange g' Ω) {τ' : g'.TimeOrientati
   refine ⟨?_, fun hτ ↦ ?_⟩
   · rintro rfl x v hv
     exact (isFutureTimelike_conformal_iff h).mp hv
-  · induction τ using TimeOrientation.ind with | h T => ?_
-    induction τ' using TimeOrientation.ind with | h T' => ?_
-    rw [conformal_mk, mk_eq_mk_iff]
-    intro x
-    rw [TimelikeVectorField.conformal_apply, h.apply_neg_iff]
-    exact (isFutureTimelike_mk_iff.mp (hτ x (T' x) (isFutureTimelike_mk_apply T' x))).2
+  · exact eq_of_forall_isFutureTimelike fun x v hv ↦
+      (isFutureTimelike_conformal_iff h).mpr (hτ x v hv)
 
 /-- **Identity law**: the transport along a conformal change of `g` to itself is the identity. -/
 @[simp]

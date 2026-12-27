@@ -18,7 +18,7 @@ For a conformal change `ĝ = Ω² g` of a Lorentzian metric, `Ω > 0`, the lengt
 and `L_ĝ(γ) = c L_g(γ)` for a constant factor `Ω = c`. So the length, unlike the causal relations,
 is not determined by the light cones: on Minkowski `ℝ^{1+1}` with `Ω(t, x) = e^x` the segments from
 `(0, 0)` to `(1, 0)` and from `(0, 1)` to `(1, 1)` keep their timelike character, but their lengths
-`1` and `1` become `1` and `e`; see `TauCeti.Examples.Geometry.Manifold.Lorentzian.Conformal`.
+`1` and `1` become `1` and `e`; see `TauCeti.Geometry.Manifold.Lorentzian.Conformal.Minkowski`.
 
 ## Main results
 
