@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Projectivization.PSL.Stabilizer
 -- Non-public: `AddMonoidHom.map_ofMul_conj` says that characters are invariant under conjugation.
 import TauCeti.Algebra.Group.TypeTags.Hom
+-- Non-public: `TauCeti.geom_sum_eq_zero_iff_pow_eq_one` gives `1 + u + ⋯ + u ^ (n - 1) = 0`.
+import TauCeti.Algebra.Ring.GeomSum
 -- Non-public: `Projectivization.instIsPretransitiveGL` provides some `σ` with `σ ∞ = c`.
 import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
 -- Non-public: `TauCeti.GL2Borel.stabilizer_mk_infty` identifies the stabilizer of `∞` with the
@@ -147,6 +149,7 @@ private theorem cuspDiag_eq_diag_conjBorel {σ : GL (Fin 2) K}
   rw [cuspDiag, MonoidHom.comp_apply, diag_conjBorel_eq Γ c hσ]
 
 /-- The two diagonal entries multiply to the determinant. -/
+@[simp]
 theorem cuspDiag_fst_mul_snd (γ : stabilizer Γ c) :
     (cuspDiag Γ c γ).1 * (cuspDiag Γ c γ).2 = GeneralLinearGroup.det ((γ : Γ) : GL (Fin 2) K) := by
   obtain ⟨σ, hσ⟩ :=
@@ -155,6 +158,7 @@ theorem cuspDiag_fst_mul_snd (γ : stabilizer Γ c) :
   simp [mul_comm]
 
 /-- The two diagonal entries add up to the trace. -/
+@[simp]
 theorem cuspDiag_fst_val_add_snd_val (γ : stabilizer Γ c) :
     ((cuspDiag Γ c γ).1 : K) + (cuspDiag Γ c γ).2 =
       trace (((γ : Γ) : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) := by
@@ -277,18 +281,13 @@ theorem cuspDiagRatio_eq_one_iff_exists_scalar (γ : stabilizer Γ c) :
     group
   · rintro ⟨z, hz⟩
     obtain ⟨b, hb⟩ := (SpecialLinearGroup.mem_map_toGL_lineStab_iff_exists_conj hσ).mp hz
-    -- `γ = σ (z !![1, b; 0, 1]) σ⁻¹`, whose discriminant is that of `z !![1, b; 0, 1]`.
-    have hγ : ((γ : Γ) : GL (Fin 2) K) =
-        σ * (GeneralLinearGroup.scalar (Fin 2) z * upperRightHom b) * σ⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul.mp hb.symm, ← mul_assoc σ, ← GeneralLinearGroup.scalar_commute]
+    -- `σ⁻¹ γ σ = z !![1, b; 0, 1]`, whose two diagonal entries are both `z`.
+    have hγ : σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ =
+        GeneralLinearGroup.scalar (Fin 2) z * upperRightHom b := by
+      rw [inv_mul_eq_iff_eq_mul.mp hb.symm, ← mul_assoc σ⁻¹, ← GeneralLinearGroup.scalar_commute]
       group
-    rw [cuspDiagRatio_eq_one_iff_discr_eq_zero, hγ, Units.val_mul, Units.val_mul,
-      coe_units_inv, discr_conj, discr_fin_two]
-    simp only [upperRightHom, AddChar.coe_mk, Units.val_mul, GeneralLinearGroup.coe_scalar,
-      scalar_apply, trace_fin_two, Fin.isValue, diagonal_mul, of_apply, cons_val', cons_val_zero,
-      cons_val_fin_one, mul_one, cons_val_one, det_mul, det_diagonal, Finset.prod_const,
-      Finset.card_univ, Fintype.card_fin, det_fin_two, mul_zero, sub_zero]
-    ring
+    rw [← Units.val_eq_one, cuspDiagRatio_val hσ, hγ, div_eq_one_iff_eq (by simp [upperRightHom])]
+    simp [upperRightHom]
 
 /-- **A rotation kills the characters on the translations.** If some element of `Γ_c` has diagonal
 ratio `u ≠ 1` of finite order, then every homomorphism from `Γ_c` to a torsion-free commutative
@@ -301,10 +300,9 @@ theorem apply_eq_zero_of_cuspDiagRatio_ne_one {M : Type*} [AddCommMonoid M] [IsA
     φ (Additive.ofMul t) = 0 := by
   set u := cuspDiagRatio Γ c γ₀ with hu_def
   obtain ⟨n, hn, hun⟩ := hfin.exists_pow_eq_one
-  have hu : (∑ i ∈ Finset.range n, (u : K) ^ i) = 0 := by
-    have h := geom_sum_mul (u : K) n
-    rw [← Units.val_pow_eq_pow_val, hun, Units.val_one, sub_self, mul_eq_zero] at h
-    exact h.resolve_right (sub_ne_zero.mpr fun h ↦ hγ₀ (Units.ext h))
+  have hu : (∑ i ∈ Finset.range n, (u : K) ^ i) = 0 :=
+    (geom_sum_eq_zero_iff_pow_eq_one (fun h ↦ hγ₀ (Units.ext h)) n).mpr
+      (by rw [← Units.val_pow_eq_pow_val, hun, Units.val_one])
   obtain ⟨σ, hσ⟩ :=
     exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c
   obtain ⟨b, hb⟩ := (SpecialLinearGroup.mem_map_toGL_lineStab_iff_exists_conj hσ).mp
