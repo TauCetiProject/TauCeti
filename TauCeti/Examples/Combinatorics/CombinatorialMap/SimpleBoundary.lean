@@ -84,6 +84,16 @@ def triangle : CombinatorialMap (Fin 6) :=
   ofFacePerm (swap 0 2 * swap 2 4 * (swap 1 5 * swap 5 3)) (swap 0 1 * swap 2 3 * swap 4 5)
     (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
 
+/-- The edges of the triangle are `{0, 1}`, `{2, 3}` and `{4, 5}`. -/
+@[simp]
+theorem triangle_α : triangle.α = swap 0 1 * swap 2 3 * swap 4 5 := by rw [triangle, ofFacePerm_α]
+
+/-- The vertices of the triangle have the darts `0` and `5`, `1` and `2`, `3` and `4`. -/
+@[simp]
+theorem triangle_σ : triangle.σ = swap 0 5 * swap 1 2 * swap 3 4 := by
+  rw [triangle, ofFacePerm_σ]
+  decide
+
 /-- The triangle is planar. -/
 theorem isPlanar_triangle : triangle.IsPlanar := by
   rw [isPlanar_iff_ofTwo, triangle, ofFacePerm_σ, ofFacePerm_α]

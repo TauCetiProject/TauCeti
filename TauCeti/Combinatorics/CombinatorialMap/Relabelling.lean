@@ -43,9 +43,12 @@ symmetry**. The type of darts can be infinite in this statement.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.transport_eq_iff`: the transport of `M` along `e` is `N` iff `e` is an
+  isomorphism from `M` to `N`.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
   `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
+* `TauCeti.CombinatorialMap.ballDarts_transport`: transport preserves the ball darts.
 * `TauCeti.CombinatorialMap.dist_graph_transport`, `TauCeti.CombinatorialMap.dist_graph_smul`:
   transport and relabelling preserve the graph distance.
 * `TauCeti.CombinatorialMap.toPermutationTriple_smul`: relabelling a map relabels its triple.
@@ -104,6 +107,15 @@ theorem transport_refl : M.transport (Equiv.refl D) = M := by
 theorem transport_transport (f : D' ≃ D'') :
     (M.transport e).transport f = M.transport (e.trans f) := by
   ext <;> simp
+
+variable {M e} in
+/-- The transport of `M` along `e` is `N` iff `e` carries the rotation and the edge involution of
+`M` to those of `N`, that is, iff `e` is an isomorphism from `M` to `N`. -/
+theorem transport_eq_iff {N : CombinatorialMap D'} :
+    M.transport e = N ↔ ∀ d, e (M.σ d) = N.σ (e d) ∧ e (M.α d) = N.α (e d) := by
+  refine ⟨?_, fun h ↦ by ext d <;> simp [h]⟩
+  rintro rfl d
+  simp
 
 /-- Two maps with the same transport along `e` are equal. -/
 @[simp]
@@ -301,6 +313,14 @@ theorem dist_graph_transport (d d' : D') :
     (M.transport e).graph.dist ((M.transport e).vertexOf d) ((M.transport e).vertexOf d') =
       M.graph.dist (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d')) := by
   simpa using (M.transportGraphIso e).dist_eq (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d'))
+
+/-- Transport preserves balls: the ball darts of the transported map around `d` are the darts whose
+preimages are ball darts around the preimage of `d`. -/
+@[simp]
+theorem ballDarts_transport (d : D') (r : ℕ) :
+    (M.transport e).ballDarts d r = e.symm ⁻¹' M.ballDarts (e.symm d) r := by
+  ext d'
+  simp
 
 /-! ### The action of the permutations of the darts -/
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
