@@ -22,8 +22,8 @@ the support of the homotopy currents of this homotopy.
 
 ## Main results
 
-* `IsCompact.biUnion_segment_of_continuousOn`: it is compact if `K` is compact and `f` and `g` are continuous on
-  `K`.
+* `IsCompact.biUnion_segment_of_continuousOn`: it is compact if `K` is compact and `f` and `g` are
+  continuous on `K`.
 * `TendstoUniformlyOn.eventually_biUnion_segment_subset_thickening`: for maps which converge
   uniformly on `K` to `f` and `g`, it eventually lies in every thickening of the union for `f` and
   `g`.
