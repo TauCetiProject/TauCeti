@@ -52,7 +52,8 @@ theorem analyticAt_tsum_of_norm_add_le {T : ℕ → V → E} (hT : ∀ n, Differ
   -- The first `M` terms are bounded on the closed ball, which is compact.
   have := FiniteDimensional.proper ℂ V
   obtain ⟨v, hv, hle⟩ :=
-    exists_summable_bound_of_norm_add_le (fun n ↦ (hT n).continuous) hu hbound
+    exists_summable_bound_of_norm_add_le (isCompact_closedBall p ε) Metric.ball_subset_closedBall
+      (fun n ↦ (hT n).continuous.continuousOn) hu hbound
   -- The partial sums are entire and converge uniformly on the ball.
   have hd : DifferentiableOn ℂ (fun q ↦ ∑' n, T n q) (Metric.ball p ε) :=
     (tendstoUniformlyOn_tsum hv hle).differentiableOn
