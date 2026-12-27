@@ -239,7 +239,8 @@ include hu
 theorem inverse_acousticalCoordinatesFDeriv_time :
     (acousticalCoordinatesFDeriv W u ϑ p).inverse (1, 0, 0) = nullGenerator F W u p := by
   rw [(hϑ.isInvertible_fderiv hp).inverse_apply_eq, acousticalCoordinatesFDeriv_apply,
-    nullGenerator_fst, hu.fderivWithin_apply_nullGenerator_eq_zero hp, hϑ.fderivWithin_nullGenerator p hp]
+    nullGenerator_fst, hu.fderivWithin_apply_nullGenerator_eq_zero hp,
+    hϑ.fderivWithin_nullGenerator p hp]
 
 /-- **The transversal in acoustical coordinates**: `T = ∂ᵤ - Ξᴬ X_A`. -/
 theorem transversal_eq :
