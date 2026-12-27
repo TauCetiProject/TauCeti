@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Weighted
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Comma
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.AlgebraicTopology.SimplicialSet.FrontFace
 import TauCeti.CategoryTheory.Comma.StructuredArrow.Pullback
 
 /-!
