@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SierpinskiGasket.CornerValues
 public import TauCeti.Analysis.SierpinskiGasket.Energy.Limit
 import TauCeti.Analysis.SierpinskiGasket.Dirichlet
+import TauCeti.Examples.Analysis.SierpinskiGasket.Energy
 
 /-!
 # The harmonic function on the Sierpiński gasket with corner values `(1, 0, 0)`
@@ -23,7 +24,7 @@ problem there is one, and only one continuous on the gasket.
   `h` to the three cells of level `1` have energies `18/25, 6/25, 6/25`
   (`energyLimit_comp_cellMap`), in agreement with the self-similarity of the energy:
   `(5/3) (18/25 + 6/25 + 6/25) = 2`.
-* *Every level is needed.* The function equal to `h` at the vertices of level `1` and to `0`
+* *Level `1` does not suffice.* The function equal to `h` at the vertices of level `1` and to `0`
   elsewhere is harmonic in the network of level `1` off the corners (`harmonicAt_indicator`) and
   has `E₁ = E₀` (`energy_one_indicator`), but `E₂ > E₁` (`energy_one_indicator_lt`), so it is not
   harmonic on the gasket (`not_isHarmonic_indicator`).
@@ -90,8 +91,9 @@ theorem eq_zero_iff_of_mem_vertices_one (hh : IsHarmonic h) (hb : h ∘ corner =
 theorem energyLimit_eq_two (hh : IsHarmonic h) (hb : h ∘ corner = ![1, 0, 0]) :
     energyLimit h = 2 := by
   have hc (j : Fin 3) : h (corner j) = (![1, 0, 0] : Fin 3 → ℝ) j := congrFun hb j
-  simp only [energyLimit_def, (isHarmonic_iff h).1 hh, ciSup_const, energy_zero, Fin.sum_univ_three]
-  norm_num [hc]
+  simp only [energyLimit_def, (isHarmonic_iff h).1 hh, ciSup_const,
+    SierpinskiGasketEnergy.energy_zero_eq_two (hc 0) (hc 1) (hc 2)]
+  norm_num
 
 /-- The restrictions of `h` to the three cells of level `1` have energies `18/25, 6/25, 6/25`,
 which add up to `3/5` of the energy of `h`. -/
@@ -104,7 +106,7 @@ theorem energyLimit_comp_cellMap (hh : IsHarmonic h) (hb : h ∘ corner = ![1, 0
     Function.comp_apply, apply_cellMap_corner hh hb]
   fin_cases i <;> norm_num
 
-/-! ### Harmonicity is needed at every level
+/-! ### Harmonicity at level `1` does not imply harmonicity
 
 The function equal to `h` at the vertices of level `1` and to `0` at every other point is
 `(vertices 1 : Set Plane).indicator h`. -/

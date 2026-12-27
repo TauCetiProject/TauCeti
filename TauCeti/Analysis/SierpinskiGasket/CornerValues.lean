@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.SierpinskiGasket.Harmonic
+import TauCeti.Analysis.Approximation.HaarSpace.Basic
 import TauCeti.Analysis.SierpinskiGasket.Dirichlet
 
 /-!
@@ -94,28 +95,33 @@ theorem mem_Icc_of_mem_harmonicSubmodule (hK : sierpinskiIFS.IsAttractor K) {u :
   exact ⟨(Finset.le_inf' _ _ fun i _ ↦ (hi i).1).trans hx.1,
     hx.2.trans (Finset.sup'_le _ _ fun i _ ↦ (hi i).2)⟩
 
+/-- On the gasket, evaluation at the three corners is a bijection from the harmonic functions
+continuous on `K` onto `Fin 3 → ℝ`: the harmonic Dirichlet problem has exactly one solution. -/
+private theorem bijective_collocationMap_corner (hK : sierpinskiIFS.IsAttractor K) :
+    Function.Bijective (collocationMap (harmonicSubmodule K)
+      fun i ↦ ⟨corner i, corner_mem_of_isAttractor hK i⟩) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ ?_, fun b ↦ ?_⟩
+  · ext x
+    simpa using mem_Icc_of_mem_harmonicSubmodule hK u.property (a := 0) (b := 0)
+      (fun i ↦ by simpa using congrFun hu i) x
+  · obtain ⟨f, hf, hc, hb⟩ := exists_isHarmonic hK b
+    refine ⟨⟨⟨K.domRestrict f, hc.domRestrict⟩, f, hf, fun _ ↦ rfl⟩, funext fun i ↦ ?_⟩
+    rw [collocationMap_apply]
+    exact hb i
+
 /-- **Harmonic functions are parametrised by their corner values.** On the gasket, evaluation at
 the three corners is a linear isomorphism from the harmonic functions continuous on `K` onto
 `Fin 3 → ℝ`. -/
 def harmonicCornerEquiv (hK : sierpinskiIFS.IsAttractor K) :
     harmonicSubmodule K ≃ₗ[ℝ] (Fin 3 → ℝ) :=
-  LinearEquiv.ofBijective
-    { toFun (u : harmonicSubmodule K) i := (u : C(K, ℝ)) ⟨corner i, corner_mem_of_isAttractor hK i⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl } <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ ?_, fun b ↦ ?_⟩
-    · ext x
-      simpa using mem_Icc_of_mem_harmonicSubmodule hK u.property (a := 0) (b := 0)
-        (fun i ↦ by simpa using congrFun hu i) x
-    · obtain ⟨f, hf, hc, hb⟩ := exists_isHarmonic hK b
-      exact ⟨⟨⟨K.domRestrict f, hc.domRestrict⟩, f, hf, fun _ ↦ rfl⟩, funext hb⟩
+  LinearEquiv.ofBijective _ (bijective_collocationMap_corner hK)
 
 /-- `harmonicCornerEquiv` evaluates a harmonic function at the corners. -/
 @[simp]
 theorem harmonicCornerEquiv_apply (hK : sierpinskiIFS.IsAttractor K) (u : harmonicSubmodule K)
     (i : Fin 3) :
-    harmonicCornerEquiv hK u i = (u : C(K, ℝ)) ⟨corner i, corner_mem_of_isAttractor hK i⟩ :=
-  (rfl)
+    harmonicCornerEquiv hK u i = (u : C(K, ℝ)) ⟨corner i, corner_mem_of_isAttractor hK i⟩ := by
+  rw [harmonicCornerEquiv, LinearEquiv.ofBijective_apply, collocationMap_apply]
 
 /-- The harmonic function with corner values `b` takes the value `b i` at the corner `pᵢ`. -/
 @[simp]
@@ -130,9 +136,14 @@ supremum norms: the greatest absolute value of a harmonic function on the gasket
 corner. -/
 theorem norm_harmonicCornerEquiv [CompactSpace K] (hK : sierpinskiIFS.IsAttractor K)
     (u : harmonicSubmodule K) : ‖harmonicCornerEquiv hK u‖ = ‖u‖ := by
+  rw [← Submodule.norm_coe u]
   refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_) ?_
-  · exact (u : C(K, ℝ)).norm_coe_le_norm _
-  · have hn (i : Fin 3) := abs_le.1 (norm_le_pi_norm (harmonicCornerEquiv hK u) i)
+  · rw [harmonicCornerEquiv_apply]
+    exact (u : C(K, ℝ)).norm_coe_le_norm _
+  · have hn (i : Fin 3) : (u : C(K, ℝ)) ⟨corner i, corner_mem_of_isAttractor hK i⟩ ∈
+        Icc (-‖harmonicCornerEquiv hK u‖) ‖harmonicCornerEquiv hK u‖ := by
+      rw [← harmonicCornerEquiv_apply hK]
+      exact abs_le.1 (norm_le_pi_norm (harmonicCornerEquiv hK u) i)
     exact (ContinuousMap.norm_le _ (norm_nonneg _)).2 fun x ↦
       abs_le.2 (mem_Icc_of_mem_harmonicSubmodule hK u.property hn x)
 
@@ -154,8 +165,8 @@ def harmonicBasis (hK : sierpinskiIFS.IsAttractor K) :
 @[simp]
 theorem harmonicBasis_repr_apply (hK : sierpinskiIFS.IsAttractor K) (u : harmonicSubmodule K)
     (i : Fin 3) :
-    (harmonicBasis hK).repr u i = (u : C(K, ℝ)) ⟨corner i, corner_mem_of_isAttractor hK i⟩ :=
-  (rfl)
+    (harmonicBasis hK).repr u i = (u : C(K, ℝ)) ⟨corner i, corner_mem_of_isAttractor hK i⟩ := by
+  rw [harmonicBasis, Module.Basis.ofEquivFun_repr_apply, harmonicCornerEquiv_apply]
 
 /-- The harmonic function `hᵢ` is `1` at the corner `pᵢ` and `0` at the other two corners. -/
 @[simp]
