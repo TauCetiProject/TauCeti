@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Contour
 public import TauCeti.Combinatorics.Tree.Plane.HeightFunction
 public import TauCeti.Data.List.CommonPrefix
 public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Data.Sym.Sym2
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Defs
@@ -37,7 +38,8 @@ vertex, so statements on the vertex visited at a given step need the addresses.
   children. `TauCeti.PlaneTree.card_filter_contourAddr_eq` counts the steps that leave a vertex.
 * `TauCeti.PlaneTree.contourAddr_idxOf_sub_one`: a vertex other than the root is first visited from
   its parent. `TauCeti.PlaneTree.exists_contourAddr_eq_and_contourAddr_add_one_eq`: each step is
-  also made in the opposite direction.
+  also made in the opposite direction. `TauCeti.PlaneTree.exists_sym2_contourAddr_eq`: each step
+  crosses the edge between a vertex and its parent.
 * `TauCeti.PlaneTree.idxOf_contourAddresses_add_length`: if a vertex `u` has index `i` in
   depth-first order, the walk first visits it at the step `2 * i - u.length`.
   `TauCeti.PlaneTree.idxOf_contourAddresses_getD_vertices` and
@@ -315,6 +317,17 @@ theorem length_contourAddr_add_one (t : PlaneTree α) {i : ℕ} (hi : i < 2 * (t
     (t.contourAddr (i + 1)).length = (t.contourAddr i).length + 1 ∨
       (t.contourAddr i).length = (t.contourAddr (i + 1)).length + 1 := by
   obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi <;> simp [hj]
+
+/-- Each step of the walk crosses the edge between a vertex `u` and its parent `u.dropLast`, in one
+of the two directions. After its last step the walk stays at the root, and `u = []`. -/
+theorem exists_sym2_contourAddr_eq (t : PlaneTree α) (i : ℕ) :
+    ∃ u ∈ t.vertices, s(t.contourAddr i, t.contourAddr (i + 1)) = s(u, u.dropLast) := by
+  rcases lt_or_ge i (2 * (t.size - 1)) with hi | hi
+  · obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi
+    · exact ⟨_, t.contourAddr_mem_vertices (i + 1), by simp [hj, Sym2.eq_swap]⟩
+    · exact ⟨_, t.contourAddr_mem_vertices i, by simp [hj]⟩
+  · exact ⟨[], t.nil_mem_vertices,
+      by simp [t.contourAddr_eq_nil_of_le hi, t.contourAddr_eq_nil_of_le (Nat.le_succ_of_le hi)]⟩
 
 /-- The walk moves at each step. -/
 theorem contourAddr_ne_contourAddr_add_one (t : PlaneTree α) {i : ℕ}

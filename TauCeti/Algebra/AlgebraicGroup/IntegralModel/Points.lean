@@ -145,14 +145,13 @@ theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) 
   refine ⟨?_, fun hg ↦ ?_⟩
   · rintro ⟨x, rfl⟩ a _
     simp
-  have hlift : (e.restrictPointsMulEquiv L g).ofConv ∈
-      Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
-    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
-      (a := ((↑) : s → A)) (by simpa using hs)]
+  have hlift : e.restrictPointsMulEquiv L g ∈ Set.range (AlgHom.mapValue (H := A) B.val) := by
+    rw [AlgHom.range_mapValue, Set.mem_preimage,
+      AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
+        (a := ((↑) : s → A)) (by simpa using hs)]
     exact fun a ↦ by simpa using hg a a.property
   obtain ⟨x, hx⟩ := hlift
-  refine ⟨WithConv.toConv x, (e.restrictPointsMulEquiv L).symm_apply_eq.mpr ?_⟩
-  simp [hx]
+  exact ⟨x, (e.restrictPointsMulEquiv L).symm_apply_eq.mpr hx⟩
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of the coordinate ring `A` of the model lie in `B`. -/

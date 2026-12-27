@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.Topology.VectorBundle.Projectivization.ComplexLineClass
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.DegreeTwo
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
 
 /-!
@@ -462,8 +463,7 @@ theorem chernClass_trivial_eq_zero (B : Type) [TopologicalSpace B] [CompactSpace
   have hΦ : Continuous fun x : TotalSpace F (Trivial B F) ↦
       TotalSpace.mk' F (E := Trivial Unit F) (ContinuousMap.const B () x.proj)
         (ContinuousLinearEquiv.refl ℂ F x.snd) :=
-    (Trivial.isInducing_toProd Unit F).continuous_iff.2
-      (continuous_const.prodMk (continuous_snd.comp (Trivial.isInducing_toProd B F).continuous))
+    Trivial.continuous_totalSpaceMap continuous_const (ContinuousLinearEquiv.refl ℂ F).continuous
   rw [← singularCohomologyMap_chernClass (E := Trivial Unit F) (V := V) (E' := Trivial B F)
     (V' := V) (g := ContinuousMap.const B ()) (Φ := fun _ ↦ .refl ℂ F) hΦ i]
   have : Unique (TopCat.of Unit) := inferInstanceAs (Unique Unit)

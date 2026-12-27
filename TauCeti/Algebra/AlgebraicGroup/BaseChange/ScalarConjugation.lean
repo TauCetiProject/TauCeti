@@ -58,7 +58,7 @@ theorem toPointsAut_standard_eq_scalarActionOnPoints
   apply (BialgEquiv.refl K (K ⊗[k] A)).point_ext
   intro a
   rw [BialgEquiv.refl_apply, toPointsAut_standard_one_tmul,
-    BialgEquiv.scalarActionOnPoints_refl_apply_one_tmul]
+    BialgEquiv.scalarActionOnPoints_refl_apply_tmul, one_smul]
 
 end TauCeti.SemilinearAut
 
@@ -72,7 +72,7 @@ theorem AlgHom.toConv_scalarConj {k K H G : Type*}
         (ScalarAut.toAlgAut σ) (toConv f) := by
   apply (BialgEquiv.refl K (K ⊗[k] H)).point_ext
   intro h
-  rw [BialgEquiv.refl_apply, BialgEquiv.scalarActionOnPoints_refl_apply_one_tmul,
+  rw [BialgEquiv.refl_apply, BialgEquiv.scalarActionOnPoints_refl_apply_tmul, one_smul,
     WithConv.ofConv_toConv, AlgHom.scalarConj_tmul, one_smul]
   rfl
 

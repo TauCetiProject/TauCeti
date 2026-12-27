@@ -90,21 +90,16 @@ variable {H : Type v} [CommRing H] [HopfAlgebra ℂ H] (F G : RealForm H)
 real coordinate ring. -/
 noncomputable def pointsEquiv :
     WithConv (H →ₐ[ℂ] ℂ) ≃ₜ* WithConv (F.coordinateRing →ₐ[ℝ] ℂ) :=
-  let h := (F.equiv.mapDomainContinuousMulEquiv (R := ℂ)).toHomeomorph.trans
-    (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ)
-  have hh (x) : h x = F.equiv.restrictPointsMulEquiv ℂ x := by
-    ext a
-    simp [h]
-  (F.equiv.restrictPointsMulEquiv ℂ).toContinuousMulEquiv fun s ↦ by
-    rw [← funext hh]
-    exact h.isOpen_preimage
+  F.equiv.mapDomainContinuousMulEquiv.trans
+    (PointTopology.baseChangePointsContinuousMulEquiv (k := ℝ) (K := ℂ)
+      (A := F.coordinateRing) (R := ℂ)).symm
 
 /-- The restriction of a complex point to the real coordinate ring evaluates it on the elements
 `1 ⊗ a` of the complexification. -/
 @[simp]
 theorem pointsEquiv_apply (x : WithConv (H →ₐ[ℂ] ℂ)) (a : F.coordinateRing) :
-    (F.pointsEquiv x).ofConv a = x.ofConv (F.equiv (1 ⊗ₜ a)) :=
-  F.equiv.restrictPointsMulEquiv_apply x a
+    (F.pointsEquiv x).ofConv a = x.ofConv (F.equiv (1 ⊗ₜ a)) := by
+  simp [pointsEquiv]
 
 /-- The extension of a complex point of the real coordinate ring to `H` evaluates on the elements
 `1 ⊗ a` of the complexification as the point does on `a`. -/
@@ -112,12 +107,6 @@ theorem pointsEquiv_apply (x : WithConv (H →ₐ[ℂ] ℂ)) (a : F.coordinateRi
 theorem pointsEquiv_symm_apply_equiv_one_tmul (y : WithConv (F.coordinateRing →ₐ[ℝ] ℂ))
     (a : F.coordinateRing) : (F.pointsEquiv.symm y).ofConv (F.equiv (1 ⊗ₜ a)) = y.ofConv a := by
   rw [← pointsEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
-
-/-- Complex points are equal when they agree on the real coordinate ring. -/
-theorem point_ext {x y : WithConv (H →ₐ[ℂ] ℂ)}
-    (h : ∀ a : F.coordinateRing, x.ofConv (F.equiv (1 ⊗ₜ a)) = y.ofConv (F.equiv (1 ⊗ₜ a))) :
-    x = y :=
-  F.equiv.point_ext h
 
 /-- The **conjugation** of a real form: complex conjugation on the complex points of the real
 group, carried to the group `H(ℂ)`. It is an automorphism of the topological group `H(ℂ)`. -/
@@ -136,7 +125,7 @@ theorem conjugation_apply_equiv_one_tmul (x : WithConv (H →ₐ[ℂ] ℂ)) (a :
 of complex conjugation on the value algebra. -/
 theorem conjugation_eq_scalarActionOnPoints (x : WithConv (H →ₐ[ℂ] ℂ)) :
     F.conjugation x = F.equiv.scalarActionOnPoints ℂ Complex.conjAe x :=
-  F.point_ext fun a ↦ by
+  F.equiv.point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul, BialgEquiv.scalarActionOnPoints_apply_one_tmul,
       Complex.conjAe_coe]
 
@@ -144,7 +133,7 @@ theorem conjugation_eq_scalarActionOnPoints (x : WithConv (H →ₐ[ℂ] ℂ)) :
 @[simp]
 theorem conjugation_conjugation (x : WithConv (H →ₐ[ℂ] ℂ)) :
     F.conjugation (F.conjugation x) = x :=
-  F.point_ext fun a ↦ by simp
+  F.equiv.point_ext fun a ↦ by simp
 
 /-- The conjugation of a real form is its own inverse. -/
 @[simp]
@@ -341,7 +330,7 @@ defined over `ℝ` for the second, through a map `α` of real coordinate rings. 
 isomorphism over the identity of `H` identifies the conjugations. -/
 theorem conjugation_eq_of_equiv_one_tmul_eq (α : F.coordinateRing → G.coordinateRing)
     (hα : ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a)) : F.conjugation = G.conjugation :=
-  ContinuousMulEquiv.ext fun x ↦ F.point_ext fun a ↦ by
+  ContinuousMulEquiv.ext fun x ↦ F.equiv.point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul, ← hα, conjugation_apply_equiv_one_tmul]
 
 variable [IsReduced H] [Algebra.FiniteType ℂ H]
@@ -412,7 +401,7 @@ variable {H' : Type v} [CommRing H'] [HopfAlgebra ℂ H']
 theorem mapDomain_conjugation_map (e : H ≃ₐc[ℂ] H') (x : WithConv (H' →ₐ[ℂ] ℂ)) :
     BialgHom.mapDomain e.toBialgHom ((F.map e).conjugation x) =
       F.conjugation (BialgHom.mapDomain e.toBialgHom x) :=
-  F.point_ext fun a ↦ by
+  F.equiv.point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul]
     simpa [map_equiv] using (F.map e).conjugation_apply_equiv_one_tmul x a
 

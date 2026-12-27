@@ -29,6 +29,18 @@ noncomputable section
 
 open scoped TensorProduct
 
+/-- Points of an algebra presented by scalar extension are determined by evaluation
+on the elements coming from the original algebra. -/
+theorem AlgEquiv.point_ext {k K A B R : Type*} [CommSemiring k] [CommSemiring K]
+    [Algebra k K] [Semiring A] [Algebra k A] [Semiring B] [Algebra K B]
+    [Semiring R] [Algebra K R] (e : K ⊗[k] A ≃ₐ[K] B) {x y : B →ₐ[K] R}
+    (h : ∀ a : A, x (e (1 ⊗ₜ[k] a)) = y (e (1 ⊗ₜ[k] a))) : x = y := by
+  let : Algebra k R := Algebra.compHom R (algebraMap k K)
+  let : IsScalarTower k K R := IsScalarTower.of_algebraMap_eq' rfl
+  apply (AlgHom.cancel_right (f := e.toAlgHom) e.surjective).mp
+  apply Algebra.TensorProduct.ext_ring
+  exact AlgHom.ext h
+
 namespace BialgEquiv
 
 variable {k K A B : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
@@ -44,16 +56,6 @@ def restrictPointsMulEquiv : WithConv (B →ₐ[K] R) ≃* WithConv (A →ₐ[k]
   (e.mapDomainMulEquiv (A := R)).trans
     (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm
 
-@[simp] theorem restrictPointsMulEquiv_refl :
-    (BialgEquiv.refl K (K ⊗[k] A)).restrictPointsMulEquiv R =
-      (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm := by
-  ext x a
-  rw [restrictPointsMulEquiv, MulEquiv.trans_apply,
-    TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply,
-    TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply,
-    mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom,
-    BialgEquiv.refl_apply]
-
 variable {R}
 
 @[simp] theorem restrictPointsMulEquiv_apply (x : WithConv (B →ₐ[K] R)) (a : A) :
@@ -61,6 +63,14 @@ variable {R}
   rw [restrictPointsMulEquiv, MulEquiv.trans_apply,
     TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply,
     mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom]
+
+variable (R) in
+@[simp] theorem restrictPointsMulEquiv_refl :
+    (BialgEquiv.refl K (K ⊗[k] A)).restrictPointsMulEquiv R =
+      (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm := by
+  ext x a
+  rw [restrictPointsMulEquiv_apply, BialgEquiv.refl_apply,
+    TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply]
 
 /-- The inverse equivalence extends a point by scalar linearity. -/
 @[simp] theorem restrictPointsMulEquiv_symm_apply_tmul (y : WithConv (A →ₐ[k] R))
@@ -73,14 +83,8 @@ end
 
 /-- Evaluation on the elements defined over the base determines a point. -/
 theorem point_ext {R : Type*} [Semiring R] [Algebra K R] {x y : WithConv (B →ₐ[K] R)}
-    (h : ∀ a : A, x.ofConv (e (1 ⊗ₜ[k] a)) = y.ofConv (e (1 ⊗ₜ[k] a))) : x = y := by
-  let : Algebra k R := Algebra.compHom R (algebraMap k K)
-  let : IsScalarTower k K R := IsScalarTower.of_algebraMap_eq' rfl
-  have he : x.ofConv.comp e.toAlgEquiv.toAlgHom = y.ofConv.comp e.toAlgEquiv.toAlgHom := by
-    apply Algebra.TensorProduct.ext_ring
-    exact AlgHom.ext h
-  apply WithConv.ofConv_injective
-  exact AlgHom.ext (e.surjective.forall.mpr fun z ↦ DFunLike.congr_fun he z)
+    (h : ∀ a : A, x.ofConv (e (1 ⊗ₜ[k] a)) = y.ofConv (e (1 ⊗ₜ[k] a))) : x = y :=
+  WithConv.ofConv_injective (e.toAlgEquiv.point_ext h)
 
 variable (R : Type*) [CommSemiring R] [Algebra K R] [Algebra k R] [IsScalarTower k K R]
 
@@ -136,14 +140,6 @@ theorem scalarActionOnPoints_mapValue {S : Type*} [CommSemiring S] [Algebra K S]
       r • σ (x.ofConv (e (1 ⊗ₜ[k] a))) := by
   rw [TensorProduct.tmul_eq_smul_one_tmul r a, map_smul, map_smul,
     scalarActionOnPoints_apply_one_tmul]
-
-/-- On a tensor product the formula applies directly to the embedded algebra. -/
-theorem scalarActionOnPoints_refl_apply_one_tmul (σ : R ≃ₐ[k] R)
-    (x : WithConv (K ⊗[k] A →ₐ[K] R)) (a : A) :
-    ((BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints R σ x).ofConv (1 ⊗ₜ[k] a) =
-      σ (x.ofConv (1 ⊗ₜ[k] a)) := by
-  simpa only [BialgEquiv.refl_apply] using
-    (BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints_apply_one_tmul σ x a
 
 /-- Evaluation on pure tensors in the scalar extension itself. -/
 @[simp] theorem scalarActionOnPoints_refl_apply_tmul (σ : R ≃ₐ[k] R)
