@@ -85,8 +85,8 @@ theorem exists_pullback_map_eq_of_isFinitePresentation {i : I}
   let hc' := isLimitSliceCone hc i
   let M' : QuasicoherentSheaf (D.obj i) := ⟨M, hM⟩
   have : M'.obj.IsFinitePresentation := ‹_›
-  obtain ⟨j, -, y, hy⟩ := (sliceDiagram D i).exists_presheafHom_lift_of_limit_over_qcqs (sliceCone c i)
-    hc' (Opposite.op (Over.mk (𝟙 i))) M' ⟨N, hN⟩ (ObjectProperty.homMk a)
+  obtain ⟨j, -, y, hy⟩ := (sliceDiagram D i).exists_presheafHom_lift_of_limit_over_qcqs
+    (sliceCone c i) hc' (Opposite.op (Over.mk (𝟙 i))) M' ⟨N, hN⟩ (ObjectProperty.homMk a)
   have h := (qcohPseudofunctor.presheafHom_map_hom _ _ ((sliceCone c i).π.app
     (Opposite.op j)) y).symm.trans (congrArg (·.hom) hy)
   simp only [sliceDiagram_obj_hom, sliceCone_π_app_left] at h
@@ -123,8 +123,8 @@ theorem exists_pullback_map_eq_pullback_map_of_isFiniteType {i : I}
     rw [hx, hx, sliceCone_pt_hom]
     -- The morphisms underlying `a'` and `b'` are `a` and `b`.
     exact h
-  obtain ⟨j, f, hf⟩ := (sliceDiagram D i).exists_presheafHom_eq_of_limit_over_compact (sliceCone c i)
-    hc' t M' N' (x := x _ a') (y := x _ b')
+  obtain ⟨j, f, hf⟩ := (sliceDiagram D i).exists_presheafHom_eq_of_limit_over_compact
+    (sliceCone c i) hc' t M' N' (x := x _ a') (y := x _ b')
       ((key _ _).trans (h'.trans (key _ _).symm))
   have hf' : x ((sliceDiagram D i).obj (Opposite.op j)) a' = x _ b' :=
     (key _ _).symm.trans (hf.trans (key _ _))
