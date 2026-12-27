@@ -18,10 +18,10 @@ the scale of the system: `‖A_ℓ S_ℓ^ν‖ ≤ η(ν) ‖A_ℓ‖` at every 
 function `η` tending to `0`. The *approximation property* says that the coarse-grid inverse
 approximates the fine-grid inverse to the inverse scale of the system:
 `‖A_ℓ‖ ‖A_ℓ⁻¹ - p_{ℓ-1} A_{ℓ-1}⁻¹ r_{ℓ-1}‖ ≤ C_A` at every fine level. Neither estimate involves
-the other's operator, and the factorization `M^TG(ν, 0) = (A⁻¹ - p A_c⁻¹ r) (A S^ν)` of the two-grid
-matrix combines them into the level-independent bound `‖M^TG(ν, 0)‖ ≤ C_A η(ν)`. In particular,
-enough smoothing steps make the two-grid method contract by any prescribed factor, uniformly in
-the level.
+the other's operator. If every fine level matrix is invertible, the factorization
+`M^TG(ν, 0) = (A⁻¹ - p A_c⁻¹ r) (A S^ν)` of the two-grid matrix combines them into the
+level-independent bound `‖M^TG(ν, 0)‖ ≤ C_A η(ν)`. In particular, enough smoothing steps make the
+two-grid method contract by any prescribed factor, uniformly in the level.
 
 The smoothing property holds for Richardson's iteration with damping `‖A_ℓ‖⁻¹` on a hierarchy of
 positive semidefinite matrices, with Hackbusch's smoothing function `η₀`.
@@ -37,11 +37,12 @@ All norms are the `ℓ²` operator norms of the scoped instance `Matrix.Norms.L2
 
 ## Main results
 
-* `TauCeti.LevelHierarchy.norm_twoGridMatrix_zero_le`: at one level, the smoothing and
-  approximation estimates give `‖M^TG(ν, 0)‖ ≤ C_A η(ν)`.
-* `TauCeti.LevelHierarchy.norm_twoGridMatrix_le`: **two-grid convergence**. Under the smoothing
-  and approximation properties, `‖M^TG(ν, 0)‖ ≤ C_A η(ν)` at every level, and for every `ζ > 0`
-  there is `ν₀` with `‖M^TG(ν, 0)‖ ≤ ζ` for all `ν ≥ ν₀` and all levels.
+* `TauCeti.LevelHierarchy.norm_twoGridMatrix_zero_le`: at one level with invertible fine matrix,
+  the smoothing and approximation estimates give `‖M^TG(ν, 0)‖ ≤ C_A η(ν)`.
+* `TauCeti.LevelHierarchy.norm_twoGridMatrix_le`: **two-grid convergence**. If every fine level
+  matrix is invertible, then under the smoothing and approximation properties,
+  `‖M^TG(ν, 0)‖ ≤ C_A η(ν)` at every level, and for every `ζ > 0` there is `ν₀` with
+  `‖M^TG(ν, 0)‖ ≤ ζ` for all `ν ≥ ν₀` and all levels.
 * `TauCeti.LevelHierarchy.hasSmoothingProperty_richardson`: Richardson's iteration with damping
   `‖A_ℓ‖⁻¹` on positive semidefinite level matrices has the smoothing property with `η₀`.
 

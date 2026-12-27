@@ -70,6 +70,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
+  `ContDiffBump.tsupport_lowPassSchwartz_sub_one_subset_compl_ball`: it equals `1` off a closed set
+  disjoint from the open ball of radius `R φ.rIn`.
 * `ContDiffBump.cutoffAt`: the translated and scaled cutoff `φ (s⁻¹ • (· - y))` as a complex
   Schwartz function (reducing to `ContDiffBump.lowPassSchwartz` at center `0`), with its
   translation/dilation covariance (`ContDiffBump.coe_cutoffAt_eq_comp`); for `0 < s`
@@ -284,9 +286,11 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
       atTop (𝓝 0) := by
   have hφc : HasCompactSupport φ :=
     (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport φ) hφs
-  obtain ⟨C, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (r := N)
-    (hφ.of_le (mod_cast le_top)) hφs (f.smooth _) hf
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 1 one_pos le_rfl 0 (Nat.zero_le _) x)
+  obtain ⟨C₀, hC₀, hC₀f⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := F) (r := N)
+    (hφ.of_le (mod_cast le_top)) hφs
+  set C := C₀ * f.seminorm ℝ 0 (N + 1)
+  have hC := hC₀f (f.smooth _) hf fun z _ ↦ f.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z
+  have hC0 : 0 ≤ C := mul_nonneg hC₀ (apply_nonneg _ _)
   refine squeeze_zero' (g := fun t : ℝ ↦ (‖x‖ + 1) ^ k * C * t⁻¹)
     (.of_forall fun _ ↦ apply_nonneg _ _) ?_
     (by simpa using tendsto_inv_atTop_zero.const_mul ((‖x‖ + 1) ^ k * C))
@@ -294,7 +298,8 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
   have ht0 : 0 < t := one_pos.trans_le ht
   have ht1 : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht
   refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
-  have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
+  have hy := (hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y).trans <| mul_le_mul_of_nonneg_left
+    (pow_le_of_le_one (inv_nonneg.2 ht0.le) ht1 (by omega)) hC0
   have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
   simp only [inv_inv, mul_one] at hy hsupp
   rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
@@ -493,6 +498,18 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [Pi.mul_apply, lowPassSchwartz_apply, φ.one_of_mem_closedBall, Complex.ofReal_one, mul_one]
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
+
+/-- The low-pass symbol `φ (R⁻¹ ·)`, `R > 0`, equals `1` off a closed set disjoint from the open
+ball of radius `R φ.rIn`. -/
+theorem tsupport_lowPassSchwartz_sub_one_subset_compl_ball {R : ℝ} (hR : 0 < R) :
+    tsupport (⇑(φ.lowPassSchwartz hR.ne') - 1) ⊆ (ball 0 (R * φ.rIn))ᶜ := by
+  have h : ⇑(φ.lowPassSchwartz hR.ne') - 1 =
+      (fun t : ℝ ↦ -(t : ℂ)) ∘ fun ξ ↦ 1 - φ (R⁻¹ • (ξ - 0)) := by
+    ext ξ
+    simp
+  rw [h]
+  exact (tsupport_comp_subset (by simp) _).trans
+    (φ.tsupport_one_sub_comp_inv_smul_sub_subset_compl_ball hR 0)
 
 /-- The translated and scaled cutoff `u ↦ φ (s⁻¹ • (u - y))` at center `y` and nonzero scale `s`,
 as a complex Schwartz function taking real values in `[0, 1]`. -/
