@@ -50,15 +50,24 @@ local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
 /-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
 def levelClassCoord (e : W →ₗ[ℂ] (J → ℂ)) : Forms →ₗ[ℂ] (Classes × J → ℂ) :=
+  let eval :=
+    (Representation.weightSpaceCoindEval (V.coefficientRep ρ) V.finiteRationalEmbedding χ
+        (fun q ↦ q.out)).comp
+      (Submodule.inclusion (V.algebraicModularFormsOfLevel_le_weightSpace ρ χ))
   LinearMap.pi fun i ↦ ((LinearMap.proj i.2).comp e).comp
-    (((LinearMap.proj i.1.out).comp
-      (Representation.coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).subtype).comp
-      (V.algebraicModularFormsOfLevel ρ K χ).subtype)
+    ((LinearMap.proj (V.finiteRationalPoints_def ▸ i.1)).comp eval)
 
 /-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
 @[simp] theorem levelClassCoord_apply (e : W →ₗ[ℂ] (J → ℂ))
     (f : Forms) (q : Classes) (j : J) :
-    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := (rfl)
+    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := by
+  simp only [levelClassCoord, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    Representation.weightSpaceCoindEval_apply, Submodule.coe_inclusion]
+  generalize V.finiteRationalPoints_def = h
+  revert q h
+  generalize V.finiteRationalPoints = H
+  rintro q rfl
+  rfl
 
 end Coordinates
 

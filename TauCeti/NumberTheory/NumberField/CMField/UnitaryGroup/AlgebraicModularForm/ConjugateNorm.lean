@@ -151,9 +151,8 @@ theorem levelFormNormSqAt_pos [Finite Classes]
   obtain ⟨q, hq⟩ : ∃ q : Classes, φ.val.val q.out ≠ 0 := by
     by_contra! h
     exact hφ (V.algebraicModularFormsOfLevel_ext ρ _ DoubleCoset.out_eq' h)
-  have hne : σ ∘ e (φ.val.val q.out) ≠ 0 := fun h ↦ hq <| he <| by
-    rw [map_zero]
-    exact funext fun j ↦ (map_eq_zero σ).mp (congrFun h j)
+  have hne : σ ∘ e (φ.val.val q.out) ≠ 0 :=
+    (Function.comp_ne_zero_iff _ σ.injective (map_zero σ)).mpr ((map_ne_zero_iff e he).mpr hq)
   have := hstab q
   rw [levelFormNormSqAt_def, doubleCosetClassSum_def]
   refine finsum_pos (fun q ↦ ?_) ⟨q, ?_⟩ (Set.toFinite _)
