@@ -15,6 +15,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Continuous actions on discrete spaces
@@ -327,9 +328,7 @@ theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [M
   finite_orbit x y := by
     let K := stabilizer G x
     have : CompactSpace K := isCompact_iff_compactSpace.mp (hc x)
-    have hopen : IsOpen (stabilizer K y : Set K) := (ho y).preimage continuous_subtypeVal
-    have : Finite (K ⧸ stabilizer K y) := (stabilizer K y).quotient_finite_of_isOpen hopen
-    exact Set.finite_coe_iff.mp (.of_equiv _ (orbitEquivQuotientStabilizer K y).symm)
+    exact finite_orbit_of_isOpen_stabilizer ((ho y).preimage continuous_subtypeVal)
 
 end StabilizerOrbits
 
