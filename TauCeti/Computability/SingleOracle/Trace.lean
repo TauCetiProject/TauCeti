@@ -45,7 +45,7 @@ relative recursiveness (`recursiveIn_iff_exists_validTrace`), and Turing reducib
   `TauCeti.Oracle.Single.Code.dom_eval_iff_exists_validTrace_last`,
   `TauCeti.Oracle.Single.Code.dom_eval_iff_exists_validTrace`: exact trace characterizations of
   evaluation and halting.
-* `TauCeti.Oracle.Single.Code.mem_eval_mono`: the values of a program grow with the values of
+* `TauCeti.Oracle.Single.Code.mem_eval_mono_oracle`: the values of a program grow with the values of
   the oracle.
 * `TauCeti.Oracle.Single.Code.recursiveIn_iff_exists_validTrace`,
   `TauCeti.Oracle.Single.Code.turingReducible_iff_exists_validTrace`,
@@ -715,7 +715,7 @@ theorem mem_eval_iff_exists_validTrace_last {O : ℕ →. ℕ} {c : Code} {x y :
 /-- **Monotonicity in the oracle.** Every value of a program relative to `O` is also a value
 relative to any oracle `O'` having every value of `O`. In particular a value returned on the
 everywhere undefined oracle is returned relative to every oracle. -/
-theorem mem_eval_mono {O O' : ℕ →. ℕ} (hO : ∀ x y, y ∈ O x → y ∈ O' x) {c : Code} {x y : ℕ}
+theorem mem_eval_mono_oracle {O O' : ℕ →. ℕ} (hO : ∀ x y, y ∈ O x → y ∈ O' x) {c : Code} {x y : ℕ}
     (h : y ∈ eval O c x) : y ∈ eval O' c x :=
   let ⟨l, τ, hτ, ht⟩ := mem_eval_iff_exists_validTrace_last.1 h
   mem_eval_iff_exists_validTrace_last.2 ⟨l, τ, hτ.mono_oracle hO, ht⟩

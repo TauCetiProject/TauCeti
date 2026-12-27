@@ -90,11 +90,11 @@ example (e : ℕ) (he : ∀ x, 1 ∈ Code.eval (fun _ => Part.none) (ofNat Code 
       1 ∈ Code.eval friedbergMuchnikSetB.oracle (ofNat Code e) (witness (2 * e) s) := by
   have hk : 2 * e / 2 = e := by omega
   have h0 : ∀ (Z : Set ℕ) x, 0 ∉ Code.eval Z.oracle (ofNat Code (2 * e / 2)) x := fun Z x h0 =>
-    zero_ne_one (Part.mem_unique (hk ▸ h0) (Code.mem_eval_mono (by simp) (he x)))
+    zero_ne_one (Part.mem_unique (hk ▸ h0) (Code.mem_eval_mono_oracle (by simp) (he x)))
   have hA := notMem_set_side_of_forall_zero_notMem_eval h0 (witness_mem_pairColumn (2 * e) s)
   rw [side_two_mul, set_false_eq] at hA
   exact ⟨fun t => not_requiresAttention_of_forall_zero_notMem_eval h0 _ t,
-    action_ne_of_forall_zero_notMem_eval h0 s, hA, Code.mem_eval_mono (by simp) (he _)⟩
+    action_ne_of_forall_zero_notMem_eval h0 s, hA, Code.mem_eval_mono_oracle (by simp) (he _)⟩
 
 -- `Φ_e` ignores its oracle and returns `0` everywhere. Once a witness `x` of `R_{2e}` is
 -- appointed and the stage bound admits the query-free computation, `R_{2e}` requires attention
@@ -118,7 +118,7 @@ example (e : ℕ) (he : ∀ x, 0 ∈ Code.eval (fun _ => Part.none) (ofNat Code 
     exact ⟨hreq, exists_le_action_eq_of_requiresAttention hreq⟩
   · obtain ⟨s₀, hno, hw, -⟩ := exists_stabilization_stage (2 * e)
     have hZ : ∀ Z : Set ℕ, 0 ∈ Code.eval Z.oracle (ofNat Code e) (witness (2 * e) s₀) :=
-      fun _ => Code.mem_eval_mono (by simp) (he _)
+      fun _ => Code.mem_eval_mono_oracle (by simp) (he _)
     have hmem : witness (2 * e) s₀ ∈ FriedbergMuchnik.set (side (2 * e)) := by
       by_contra hx
       exact zero_notMem_eval_of_notMem_set hno hx (by rw [monitoredSide_two_mul, hk]; exact hZ _)
