@@ -60,9 +60,7 @@ theorem isRectifiable_and_not_isIntegerRectifiable_inv_two (hS : CountablyRectif
   rw [isIntegerRectifiable_rectifiableVarifold_iff hS hSm aemeasurable_const]
   refine fun h ↦ h0 (measure_eq_zero_iff_ae_notMem.2 (h.mono fun x hx hxS ↦ ?_))
   obtain ⟨n, hn⟩ := hx hxS
-  have hn' : (1 : ℝ≥0∞) = 2 * n := by
-    rw [← hn]
-    simp [ENNReal.mul_inv_cancel]
+  have hn' : (1 : ℝ≥0∞) = 2 * n := by simp [← hn, ENNReal.mul_inv_cancel]
   have h2 : 1 = 2 * n := by exact_mod_cast hn'
   omega
 

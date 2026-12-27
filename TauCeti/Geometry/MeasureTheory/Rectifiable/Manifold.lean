@@ -60,10 +60,10 @@ variable (I) in
 /-- **Immersed pieces of a rectifiable set.** A countably `k`-rectifiable null-measurable subset `S`
 of `M` is the union of a `μHE[k]`-null set and of the images of countably many measurable sets
 `U i ⊆ ℝ^k` under maps `f i` that are differentiable at every point of `U i`, with injective
-differential. -/
+differential. The index type is empty when `M` is, since there is then no map `ℝ^k → M`. -/
 theorem exists_immersed_cover (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) :
-    ∃ (t : Set ℕ) (U : t → Set (EuclideanSpace ℝ (Fin k)))
-      (f : t → EuclideanSpace ℝ (Fin k) → M), (∀ i, MeasurableSet (U i)) ∧
+    ∃ (ι : Type) (_ : Countable ι) (U : ι → Set (EuclideanSpace ℝ (Fin k)))
+      (f : ι → EuclideanSpace ℝ (Fin k) → M), (∀ i, MeasurableSet (U i)) ∧
       (∀ i, ∀ u ∈ U i, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u ∧
         Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u)) ∧
       (∀ i, f i '' U i ⊆ S) ∧ μHE[k] (S \ ⋃ i, f i '' U i) = 0 := by
@@ -86,9 +86,9 @@ theorem exists_immersed_cover (hS : CountablyRectifiable k S) (hSm : NullMeasura
     exact ⟨(e i).map_source hx.2, hx.1⟩
   have hder (i n u) (hu : u ∈ U i n) := ((hd i).mdifferentiableAt_symm
     (hUt i n u hu).1).comp u (hf i n u hu).1.mdifferentiableAt
-  obtain ⟨g, hg⟩ := exists_injective_nat (t × ℕ)
-  let φ : range g ≃ t × ℕ := (Equiv.ofInjective g hg).symm
-  refine ⟨range g, fun j ↦ U (φ j).1 (φ j).2, fun j ↦ (e (φ j).1).symm ∘ f (φ j).1 (φ j).2,
+  let φ := (equivShrink.{0} (t × ℕ)).symm
+  refine ⟨Shrink.{0} (t × ℕ), φ.injective.countable, fun j ↦ U (φ j).1 (φ j).2,
+    fun j ↦ (e (φ j).1).symm ∘ f (φ j).1 (φ j).2,
     fun j ↦ hU _ _, fun j u hu ↦ ⟨hder _ _ u hu, injective_mfderiv_comp
       ((hd _).symm.mfderiv_injective (hUt _ _ u hu).1)
       (injective_mfderiv_iff_injective_fderiv.2 (hf _ _ u hu).2)⟩, ?_, ?_⟩

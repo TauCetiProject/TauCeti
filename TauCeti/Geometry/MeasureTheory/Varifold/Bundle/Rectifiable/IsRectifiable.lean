@@ -49,8 +49,9 @@ pieces need not be injective, nor their images disjoint.
   its weight.
 * `TauCeti.grassmannBundle.isIntegerRectifiable_rectifiableVarifold_iff`: when `v(S, θ)` is
   integral.
-* `TauCeti.grassmannBundle.eq_rectifiableVarifold_of_immersions` and the two characterisations by
-  immersed pieces.
+* `TauCeti.grassmannBundle.IsRectifiable.of_immersions`,
+  `TauCeti.grassmannBundle.IsIntegerRectifiable.of_immersions`: varifolds given by countably many
+  immersed pieces, and the two characterisations by such pieces.
 
 ## References
 
@@ -277,7 +278,10 @@ theorem IsRectifiable.exists_normalized (hV : IsRectifiable V) [IsFiniteMeasureO
 section Pieces
 
 variable {ι : Type*} [Countable ι] {f : ι → EuclideanSpace ℝ (Fin k) → M}
-  {U : ι → Set (EuclideanSpace ℝ (Fin k))}
+  {U : ι → Set (EuclideanSpace ℝ (Fin k))} (hU : ∀ j, MeasurableSet (U j))
+  (hd : ∀ j, ∀ u ∈ U j, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)
+  (hi : ∀ j, ∀ u ∈ U j, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u))
+include hU hd hi
 
 /-- **Rectifiable varifolds from immersed pieces.** Let `f j` be countably many maps to `M` that are
 differentiable with injective differential at the points of measurable sets `U j ⊆ ℝ^k`, and let `S`
@@ -285,13 +289,10 @@ be the union of the images `f j (U j)`. If the weight of `V` is `θ μHE[k]⌞S`
 `V`-almost every point is the range of the differential of some `f j` at a point of `U j` over the
 base point, then `V = v(S, θ)`. No choice of the piece `j` enters the conclusion, because the
 tangent planes of two pieces agree at almost every common point. -/
-theorem eq_rectifiableVarifold_of_immersions (hU : ∀ j, MeasurableSet (U j))
-    (hd : ∀ j, ∀ u ∈ U j, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)
-    (hi : ∀ j, ∀ u ∈ U j, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u))
+theorem eq_rectifiableVarifold_of_immersions
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
-    (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧
-      (p.val.snd.range : Submodule ℝ E) =
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
+    (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
     V = rectifiableVarifold I k (⋃ j, f j '' U j) θ := by
   have hS := Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
     finrank_euclideanSpace_fin hU hd
@@ -307,12 +308,40 @@ theorem eq_rectifiableVarifold_of_immersions (hU : ∀ j, MeasurableSet (U j))
   -- The tangent spaces at `f j u` and at the base point of `p` are the model space.
   exact congrArg (β := Submodule ℝ E) (fun x : M ↦ T x) hup
 
-omit [Countable ι] in
+/-- **Rectifiable varifolds from immersed pieces.** Let `f j` be countably many maps to `M` that are
+differentiable with injective differential at the points of measurable sets `U j ⊆ ℝ^k`. If the
+weight of `V` is `θ μHE[k]` on the union of the images `f j (U j)`, and almost every plane of `V` is
+the tangent plane of some piece, then `V` is rectifiable. -/
+theorem IsRectifiable.of_immersions (hθ : AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)))
+    (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
+    (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
+    IsRectifiable V :=
+  ⟨_, θ, Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
+      finrank_euclideanSpace_fin hU hd,
+    (Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi).nullMeasurableSet, hθ,
+    eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
+
+/-- **Integral varifolds from immersed pieces.** The case of
+`TauCeti.grassmannBundle.IsRectifiable.of_immersions` where the multiplicity is integer-valued. -/
+theorem IsIntegerRectifiable.of_immersions {n : M → ℕ}
+    (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
+    (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
+    (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
+    IsIntegerRectifiable V :=
+  ⟨_, n, Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
+      finrank_euclideanSpace_fin hU hd,
+    (Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi).nullMeasurableSet, hn,
+    eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
+
+end Pieces
+
 /-- The varifold `v(S, θ)` is given by immersed pieces of `S`, with the multiplicity `θ`. -/
 private theorem exists_immersions (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
-    ∃ (t : Set ℕ) (U : t → Set (EuclideanSpace ℝ (Fin k)))
-      (f : t → EuclideanSpace ℝ (Fin k) → M), (∀ j, MeasurableSet (U j)) ∧
+    ∃ (ι : Type) (_ : Countable ι) (U : ι → Set (EuclideanSpace ℝ (Fin k)))
+      (f : ι → EuclideanSpace ℝ (Fin k) → M), (∀ j, MeasurableSet (U j)) ∧
       (∀ j, ∀ u ∈ U j, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u) ∧
       (∀ j, ∀ u ∈ U j, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)) ∧
       ⋃ j, f j '' U j ⊆ S ∧
@@ -320,82 +349,62 @@ private theorem exists_immersions (hS : CountablyRectifiable k S)
       ∀ᵐ p ∂rectifiableVarifold I k S θ, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧
         (p.val.snd.range : Submodule ℝ E) =
           (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range := by
-  obtain ⟨t, U, f, hU, hf, hfS, hnull⟩ := Manifold.exists_immersed_cover I hS hSm
+  obtain ⟨ι, _, U, f, hU, hf, hfS, hnull⟩ := Manifold.exists_immersed_cover I hS hSm
   obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField I hS hSm
-  have hw := weight_rectifiableVarifold (I := I) (θ := θ) hS hSm
-  have hac : weight (rectifiableVarifold I k S θ) ≪ μHE[k].restrict S :=
-    hw ▸ withDensity_absolutelyContinuous _ _
-  refine ⟨t, U, f, hU, fun j u hu ↦ (hf j u hu).1, fun j u hu ↦ (hf j u hu).2,
-    iUnion_subset hfS, ?_, ?_⟩
-  · rw [hw, Measure.restrict_congr_set (eventuallyEqSet_iff.2 <|
-      (measure_eq_zero_iff_ae_notMem.1 hnull).mono fun x hx ↦
-        ⟨fun hxS ↦ by_contra fun h ↦ hx ⟨hxS, h⟩, fun h ↦ iUnion_subset hfS h⟩)]
+  have hd (j u) (hu : u ∈ U j) := (hf j u hu).1
+  have hi (j u) (hu : u ∈ U j) := (hf j u hu).2
+  have hm := Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi
+  have hw : weight (rectifiableVarifold I k S θ) =
+      (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ := by
+    rw [weight_rectifiableVarifold hS hSm, Measure.restrict_congr_set (ae_eq_set.2
+      ⟨hnull, by rw [sdiff_eq_empty.2 (iUnion_subset hfS), measure_empty]⟩)]
+  have hac := hw ▸ withDensity_absolutelyContinuous (μHE[k].restrict (⋃ j, f j '' U j)) θ
+  refine ⟨ι, ‹_›, U, f, hU, hd, hi, iUnion_subset hfS, hw, ?_⟩
   have htan := ae_all_iff.2 fun j ↦
     Manifold.isTangentPlaneField_iff.1 hT (f j) (U j) (hU j) (hf j) (hfS j)
-  have h : ∀ᵐ x ∂weight (rectifiableVarifold I k S θ), (x ∈ ⋃ j, f j '' U j) ∧
-      ∀ j, ∀ u ∈ U j, f j u = x →
-        T (f j u) = (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range := by
-    refine hac.ae_le ((ae_restrict_iff'₀ hSm).2 ?_)
-    filter_upwards [htan, measure_eq_zero_iff_ae_notMem.1 hnull] with x hx hx' hxS
-    exact ⟨by_contra fun h ↦ hx' ⟨hxS, h⟩, hx⟩
-  filter_upwards [ae_range_eq_rectifiableVarifold hS hSm hT, ae_proj_of_ae_weight h] with p hp hp'
+  filter_upwards [ae_range_eq_rectifiableVarifold hS hSm hT, ae_proj_of_ae_weight
+    (hac.ae_le ((ae_restrict_mem hm).and (ae_restrict_of_ae htan)))] with p hp hp'
   obtain ⟨j, u, hu, hup⟩ := mem_iUnion.1 hp'.1
   refine ⟨j, u, hu, hup, Eq.trans hp (Eq.trans ?_ (hp'.2 j u hu hup))⟩
   -- The tangent spaces at `f j u` and at the base point of `p` are the model space.
   exact congrArg (β := Submodule ℝ E) (fun x : M ↦ T x) hup.symm
 
-omit [Countable ι] in
 /-- **Rectifiable varifolds and immersed pieces.** A `k`-varifold `V` on `M` is rectifiable exactly
 when there are countably many maps `f j` that are differentiable with injective differential at the
 points of measurable sets `U j ⊆ ℝ^k`, and an almost everywhere measurable multiplicity `θ` on the
 union of the images `f j (U j)`, such that the weight of `V` is `θ μHE[k]` on this union and almost
 all planes of `V` are tangent planes of the pieces. -/
 theorem isRectifiable_iff_exists_immersions : IsRectifiable V ↔
-    ∃ (t : Set ℕ) (U : t → Set (EuclideanSpace ℝ (Fin k)))
-      (f : t → EuclideanSpace ℝ (Fin k) → M) (θ : M → ℝ≥0∞), (∀ j, MeasurableSet (U j)) ∧
+    ∃ (ι : Type) (_ : Countable ι) (U : ι → Set (EuclideanSpace ℝ (Fin k)))
+      (f : ι → EuclideanSpace ℝ (Fin k) → M) (θ : M → ℝ≥0∞), (∀ j, MeasurableSet (U j)) ∧
       (∀ j, ∀ u ∈ U j, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u) ∧
       (∀ j, ∀ u ∈ U j, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)) ∧
       AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)) ∧
       weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ ∧
       ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range := by
-  constructor
-  · rintro ⟨S, θ, hS, hSm, hθ, rfl⟩
-    obtain ⟨t, U, f, hU, hd, hi, hsub, hw, hV⟩ := exists_immersions (I := I) (θ := θ) hS hSm
-    exact ⟨t, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
-  · rintro ⟨t, U, f, θ, hU, hd, hi, hθ, hw, hV⟩
-    have hS := Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
-      finrank_euclideanSpace_fin hU hd
-    have hSm := Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi
-    exact ⟨_, θ, hS, hSm.nullMeasurableSet, hθ,
-      eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
+  refine ⟨?_, fun ⟨_, _, _, _, _, hU, hd, hi, hθ, hw, hV⟩ ↦ .of_immersions hU hd hi hθ hw hV⟩
+  rintro ⟨S, θ, hS, hSm, hθ, rfl⟩
+  obtain ⟨ι, _, U, f, hU, hd, hi, hsub, hw, hV⟩ := exists_immersions (I := I) (θ := θ) hS hSm
+  exact ⟨ι, ‹_›, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
 
-omit [Countable ι] in
 /-- **Integral varifolds and immersed pieces.** A `k`-varifold on `M` is integral exactly when it is
 given by countably many immersed pieces, as in
 `TauCeti.grassmannBundle.isRectifiable_iff_exists_immersions`, and a multiplicity with values in
 `ℕ`. -/
 theorem isIntegerRectifiable_iff_exists_immersions : IsIntegerRectifiable V ↔
-    ∃ (t : Set ℕ) (U : t → Set (EuclideanSpace ℝ (Fin k)))
-      (f : t → EuclideanSpace ℝ (Fin k) → M) (θ : M → ℕ), (∀ j, MeasurableSet (U j)) ∧
+    ∃ (ι : Type) (_ : Countable ι) (U : ι → Set (EuclideanSpace ℝ (Fin k)))
+      (f : ι → EuclideanSpace ℝ (Fin k) → M) (θ : M → ℕ), (∀ j, MeasurableSet (U j)) ∧
       (∀ j, ∀ u ∈ U j, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u) ∧
       (∀ j, ∀ u ∈ U j, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)) ∧
       AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)) ∧
       weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity (fun x ↦ (θ x : ℝ≥0∞)) ∧
       ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range := by
-  constructor
-  · rintro ⟨S, θ, hS, hSm, hθ, rfl⟩
-    obtain ⟨t, U, f, hU, hd, hi, hsub, hw, hV⟩ :=
-      exists_immersions (I := I) (θ := fun x ↦ (θ x : ℝ≥0∞)) hS hSm
-    exact ⟨t, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
-  · rintro ⟨t, U, f, θ, hU, hd, hi, hθ, hw, hV⟩
-    have hS := Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
-      finrank_euclideanSpace_fin hU hd
-    have hSm := Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi
-    exact ⟨_, θ, hS, hSm.nullMeasurableSet, hθ,
-      eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
-
-end Pieces
+  refine ⟨?_, fun ⟨_, _, _, _, _, hU, hd, hi, hθ, hw, hV⟩ ↦ .of_immersions hU hd hi hθ hw hV⟩
+  rintro ⟨S, θ, hS, hSm, hθ, rfl⟩
+  obtain ⟨ι, _, U, f, hU, hd, hi, hsub, hw, hV⟩ :=
+    exists_immersions (I := I) (θ := fun x ↦ (θ x : ℝ≥0∞)) hS hSm
+  exact ⟨ι, ‹_›, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
 
 end TauCeti.grassmannBundle

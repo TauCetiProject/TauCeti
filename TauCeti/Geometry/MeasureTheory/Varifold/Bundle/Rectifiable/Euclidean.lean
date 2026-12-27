@@ -40,9 +40,7 @@ open scoped ENNReal Manifold
 namespace TauCeti.grassmannBundle
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {k : ℕ}
-
-variable [MeasurableSpace E] [BorelSpace E] {W : Opens E} {S : Set E} {θ : E → ℝ≥0∞}
+  [MeasurableSpace E] [BorelSpace E] {k : ℕ} {W : Opens E} {S : Set E} {θ : E → ℝ≥0∞}
 
 /-- **Agreement with the Euclidean varifold.** Under the identification of `G_k(TE)` with
 `E × G(E, k)`, the part over an open set `W` of the varifold `v(S, θ)` on the Riemannian manifold

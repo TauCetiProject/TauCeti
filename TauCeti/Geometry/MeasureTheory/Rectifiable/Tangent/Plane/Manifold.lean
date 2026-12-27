@@ -392,7 +392,7 @@ theorem ae_eq_of_mem_inter (hT₁ : IsTangentPlaneField I k S₁ T₁)
     (hT₂ : IsTangentPlaneField I k S₂ T₂) (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS₂m : NullMeasurableSet S₂ μHE[k]) :
     ∀ᵐ x ∂μHE[k], x ∈ S₁ → x ∈ S₂ → T₁ x = T₂ x := by
-  obtain ⟨t, U, f, hU, hf, hfU, hnull⟩ :=
+  obtain ⟨ι, _, U, f, hU, hf, hfU, hnull⟩ :=
     exists_immersed_cover I (hS₁.mono inter_subset_left) (hS₁m.inter hS₂m)
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull, ae_all_iff.2 fun i ↦
     hT₁ (f i) (U i) (hU i) (hf i) ((hfU i).trans inter_subset_left), ae_all_iff.2 fun i ↦
@@ -410,7 +410,7 @@ theorem ae_eq (hT₁ : IsTangentPlaneField I k S T₁) (hT₂ : IsTangentPlaneFi
 /-- Almost everywhere on `S`, a tangent plane field takes `k`-dimensional values. -/
 theorem ae_finrank_eq (hT : IsTangentPlaneField I k S T) (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) : ∀ᵐ x ∂μHE[k], x ∈ S → finrank ℝ (T x) = k := by
-  obtain ⟨t, U, f, hU, hf, hfU, hnull⟩ := exists_immersed_cover I hS hSm
+  obtain ⟨ι, _, U, f, hU, hf, hfU, hnull⟩ := exists_immersed_cover I hS hSm
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull, ae_all_iff.2 fun i ↦
     hT (f i) (U i) (hU i) (hf i) (hfU i)] with x hx h hxS
   obtain ⟨i, u, hu, rfl⟩ : ∃ i, x ∈ f i '' U i := mem_iUnion.1 (by_contra fun h ↦ hx ⟨hxS, h⟩)

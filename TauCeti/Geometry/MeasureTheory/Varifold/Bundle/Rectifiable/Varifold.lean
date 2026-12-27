@@ -24,8 +24,9 @@ Euclidean space the differential of `e` carries them to the approximate tangent 
 (`TauCeti.grassmannBundle.ae_map_mfderiv_range_rectifiableVarifold`), whatever the chart.
 
 As in the Euclidean case (`Euclidean.rectifiableVarifold`), neither local finiteness of `θ μHE[k]⌞S`
-nor positivity of `θ` is required, and `v(S, θ)` determines `θ`, extended by zero off `S`, up to
-null sets.
+nor positivity of `θ` is required. For an almost everywhere measurable `θ`, `v(S, θ)` determines
+`θ`, extended by zero off `S`, up to null sets
+(`TauCeti.grassmannBundle.rectifiableVarifold_eq_iff`).
 
 ## Main declarations
 
@@ -161,7 +162,7 @@ private theorem rectifiableVarifold_cases (I : ModelWithCorners ℝ E H) [IsMani
   · have h : finrank ℝ (p.val.snd.range : Submodule ℝ E) = k :=
       Euclidean.grassmannian.finrank_range (mem_grassmannBundle.1 p.property)
     exact hk.not_ge (h ▸ Submodule.finrank_le _)
-  · obtain ⟨t, U, f, -, hf, -, hnull⟩ := Manifold.exists_immersed_cover I hS hSm
+  · obtain ⟨ι, _, U, f, -, hf, -, hnull⟩ := Manifold.exists_immersed_cover I hS hSm
     rw [Measure.restrict_eq_zero]
     refine measure_mono_null (t := S \ ⋃ i, f i '' U i) (fun x hx ↦ ⟨hx, fun h ↦ ?_⟩) hnull
     obtain ⟨i, u, hu, -⟩ := mem_iUnion.1 h
