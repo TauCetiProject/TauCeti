@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
@@ -338,7 +337,6 @@ theorem cotangentMap_congr {f f' : X ⟶ Y} (h : f = f')
       cotangentMap R f :=
   relativeDifferentialsPullbackHom_congr h _ _
 
-open Scheme.Modules Scheme.Modules.Hom in
 /-- Along an open immersion over `Spec R`, `cotangentMap R f` agrees with the restriction
 isomorphism `relativeDifferentialsRestrictIso R f` through `restrictFunctorIsoPullback`. -/
 theorem cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
@@ -346,18 +344,13 @@ theorem cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     cotangentMap R f =
       (Scheme.Modules.restrictFunctorIsoPullback f).inv.app (Y.relativeDifferentials R) ≫
         (relativeDifferentialsRestrictIso R f).hom := by
-  rw [← cancel_epi ((restrictFunctorIsoPullback f).hom.app (Y.relativeDifferentials R)),
-    Iso.hom_inv_id_app_assoc, ← cancel_epi (relativeDifferentialsRestrictIso R f).inv,
-    Iso.inv_hom_id]
-  refine X.relativeDifferentials_hom_ext R fun U a ↦ ?_
-  have hs : f.appLE (f ''ᵁ U.unop) U.unop (f.preimage_image_eq U.unop).ge
-      ((f.appIso U.unop).inv a) = a := by simp [← Scheme.Hom.appIso_hom']
-  refine (comp_val_app_apply_of_eq U.unop ((app_apply _ U.unop _).symm.trans
-      (relativeDifferentialsRestrictIso_inv_app_d R f U.unop a))
-    (comp_val_app_apply_of_eq U.unop (restrictFunctorIsoPullback_hom_val_app _ f U.unop _)
-      ((app_apply _ U.unop _).symm.trans
-        (cotangentMap_app_pullbackSectionsLE_d R f _ U.unop _ _)))).trans ?_
-  exact (congrArg (X.universalDerivation R).d hs).trans (id_val_app_apply U.unop _).symm
+  have e : f ≫ (Y ↘ Spec (.of R)) = X ↘ Spec (.of R) := comp_over f (Spec (.of R))
+  rw [cotangentMap, relativeDifferentialsPullbackHom, relativeDifferentialsRestrictIso_hom,
+    (f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom_eq_of_app_d
+      (eqToIso (congrArg Scheme.Hom.relativeDifferentials e)).hom
+      fun _ a ↦ Scheme.Hom.relativeDifferentials_congr_hom_app_d _ e a]
+  simp only [Category.assoc]
+  exact (Scheme.Modules.restrictFunctorIsoPullback f).inv.naturality_assoc _ _
 
 /-- Along an open immersion over `Spec R`, `cotangentMap R f` is an isomorphism. -/
 instance isIso_cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
