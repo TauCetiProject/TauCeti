@@ -1200,11 +1200,10 @@ theorem eventually_diagonalChartSymm_mem_fixingSubgroup
       φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ := by
   refine ContMDiffSection.eventually_nhds_zeroSupportedSection_of_eventually (I := I) (K := K)
     (P := fun S ↦ φ.diagonalChartSymm S ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ) ?_
-  filter_upwards [φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK]
-    with S hS
-  obtain ⟨_, _, _, hfix⟩ := hS
-  refine mem_fixingSubgroup_of_forall fun x hx ↦ ?_
-  exact (hfix x (by simpa using hx : x ∉ K)).2
+  refine (eventually_mem_of_tendsto_nhdsWithin
+    (φ.tendsto_diagonalChartSymm_of_isCompact hφ₀ hK)).mono fun S hS ↦
+    mem_fixingSubgroup_of_forall fun x hx ↦ ?_
+  simpa only [coe_toContMDiffMap] using hS x (by simpa using hx : x ∉ K)
 
 omit [CompactSpace M] in
 /-- **The inverse support-stage chart is continuous near the zero section.** For a compact `K`

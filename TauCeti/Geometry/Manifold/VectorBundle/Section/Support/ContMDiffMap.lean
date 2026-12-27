@@ -82,7 +82,6 @@ variable [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [VectorBundle �
 
 /-- **Supported sections into a vector bundle.** The graphs of the `C^n` sections of `V` whose
 closed support lies in a set `K ⊆ M`, as a set of `C^n` maps `M → TotalSpace F V`. -/
-@[expose]
 def supportedSections (I : ModelWithCorners 𝕜 E H) (F : Type*)
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ∞ω) (V : M → Type*)
     [TopologicalSpace (TotalSpace F V)] [∀ x : M, TopologicalSpace (V x)]
@@ -105,7 +104,6 @@ abbrev SupportedSection (I : ModelWithCorners 𝕜 E H) (F : Type*)
 
 /-- The canonical equivalence between the submodule of sections supported in `K` and the subtype
 of supported sections represented by their graphs. -/
-@[expose]
 noncomputable def supportedSectionEquiv (K : Set M) :
     supportedIn I F n V K ≃ SupportedSection I F n V K :=
   Equiv.Set.image (toContMDiffMap : Cₛ^n⟮I; F, V⟯ → _)
@@ -116,7 +114,7 @@ noncomputable def supportedSectionEquiv (K : Set M) :
 theorem supportedSectionEquiv_apply_val (K : Set M) (s : supportedIn I F n V K) :
     (supportedSectionEquiv (I := I) (n := n) (F := F) (V := V) K s).val =
       (s : Cₛ^n⟮I; F, V⟯).toContMDiffMap :=
-  rfl
+  (rfl)
 
 /-- The inverse equivalence recovers the section from its graph. -/
 @[simp]
@@ -136,12 +134,8 @@ theorem mem_supportedSections {K : Set M}
     S ∈ supportedSections (I := I) (n := n) (F := F) (V := V) K ↔
       ∃ s : supportedIn I F n V K,
         (supportedSectionEquiv (I := I) (n := n) (F := F) (V := V) K s).val = S := by
-  simp only [supportedSections, Set.mem_image]
-  constructor
-  · rintro ⟨s, hs, h⟩
-    exact ⟨⟨s, hs⟩, by simpa only [supportedSectionEquiv_apply_val] using h⟩
-  · rintro ⟨⟨s, hs⟩, h⟩
-    exact ⟨s, hs, by simpa only [supportedSectionEquiv_apply_val] using h⟩
+  simp only [supportedSections, Set.image_eq_range, Set.mem_range, SetLike.coe_sort_coe,
+    supportedSectionEquiv_apply_val]
 
 /-- A supported section lies over the identity of `M`. -/
 @[simp]
@@ -229,6 +223,15 @@ theorem supportedSectionEquiv_zero (K : Set M) :
   apply Subtype.ext
   rw [supportedSectionEquiv_apply_val, coe_zeroSupportedSection]
   rfl
+
+/-- The inverse equivalence sends the zero supported section to the zero element of
+`supportedIn`. -/
+@[simp]
+theorem supportedSectionEquiv_symm_zero (K : Set M) :
+    (supportedSectionEquiv (I := I) (n := n) (F := F) (V := V) K).symm
+        (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K) =
+      (0 : supportedIn I F n V K) := by
+  rw [Equiv.symm_apply_eq, supportedSectionEquiv_zero]
 
 section Topology
 
