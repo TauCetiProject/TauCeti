@@ -208,14 +208,6 @@ private lemma homologyZeroToTensor_naturality {X X' Y Y' : C} (f : X ⟶ X') (g 
     Functor.map_comp_assoc]
   exact congrArg _ h₃
 
-private lemma isIso_homologyZeroToTensor_of_flat_left (X Y : C)
-    [PreservesFiniteLimits (MonoidalCategory.tensorLeft X)]
-    [PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
-    IsIso (homologyZeroToTensor X Y) := by
-  have := CochainComplex.isKFlat_single_of_flat X 0
-  rw [homologyZeroToTensor]
-  infer_instance
-
 variable (C) in
 /-- The canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y`, natural in `X` and `Y`. It is induced by the
 morphism from the derived tensor product to the tensor product. -/
@@ -238,6 +230,19 @@ lemma derivedTorZeroHom_app_app (X Y : C) :
             ((HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫ (tensorSingleIso X Y 0 0).hom) ≫
         (singleFunctorCompHomologyFunctorIso C 0).hom.app (X ⊗ Y) :=
   (rfl)
+
+/-- The canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y` is invertible if `X` is flat. No flat resolutions
+are needed. -/
+instance isIso_derivedTorZeroHom_app_app_of_flat_left (X Y : C)
+    [PreservesFiniteLimits (MonoidalCategory.tensorLeft X)]
+    [PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
+    IsIso (((derivedTorZeroHom C).app X).app Y) := by
+  have := CochainComplex.isKFlat_single_of_flat X 0
+  -- the degree `-((0 : ℕ) : ℤ)` in the definition of `Tor₀` reduces to `0`
+  have h : IsIso (homologyZeroToTensor X Y) := by
+    rw [homologyZeroToTensor]
+    infer_instance
+  exact h
 
 /-- Under `Tor₀(X, Y) ⟶ X ⊗ Y`, the symmetry of `Tor₀` corresponds to the braiding of the tensor
 product. -/
@@ -302,9 +307,6 @@ instance isIso_derivedTorZeroHom
     IsIso (derivedTorZeroHom C) := by
   have (X : C) : PreservesFiniteColimits (MonoidalCategory.tensorRight X) :=
     preservesFiniteColimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight X)
-  have hflat (E Y : C) [PreservesFiniteLimits (MonoidalCategory.tensorLeft E)] :
-      IsIso (((derivedTorZeroHom C).app E).app Y) :=
-    isIso_homologyZeroToTensor_of_flat_left E Y
   have hepi (X : C) : ∃ (E : C) (p : E ⟶ X), Epi p ∧
       PreservesFiniteLimits (MonoidalCategory.tensorLeft E) := by
     obtain ⟨P, π, _, _, _, hP⟩ := HasFlatResolutions.exists_quasiIso X
@@ -316,7 +318,9 @@ instance isIso_derivedTorZeroHom
     have : IsIso τ := isIso_of_forall_isColimit_cokernelCofork τ fun X ↦ by
       obtain ⟨E, p, _, _⟩ := hepi X
       obtain ⟨E', p', _, _⟩ := hepi (kernel p)
-      exact ⟨E', E, p' ≫ kernel.ι p, p, by simp, hflat E' Y, hflat E Y,
+      exact ⟨E', E, p' ≫ kernel.ι p, p, by simp,
+        isIso_derivedTorZeroHom_app_app_of_flat_left E' Y,
+        isIso_derivedTorZeroHom_app_app_of_flat_left E Y,
         ⟨isCokernelEpiComp (ShortComplex.exact_kernel p).gIsCokernel p' rfl⟩⟩
     -- flipping the arguments only exchanges them, so `τ.app X` is by definition the component of
     -- `derivedTorZeroHom C` at `X` and `Y`
