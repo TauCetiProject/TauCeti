@@ -92,7 +92,7 @@ Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real
 `z ^ w` is a bound by `‖z‖ ^ (Re w)` (`Asymptotics.IsBigO.trans_cpow_rpow`).
 For `t > 0` and a vector `x` of a complex normed space,
 `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖` (`Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul`), so if
-`t ^ (-ν) • g t` converges as `t → ∞`, then `g = O(t ^ Re ν)`
+`t ^ (-ν) • g t` converges along a filter eventually in `(0, ∞)`, then `g = O(t ^ Re ν)` along it
 (`Filter.Tendsto.isBigO_rpow_re`).
 Along any filter on `ℝ`, multiplying by the variable raises the exponent of a bound
 `f = O(t ^ a)` by one (`Asymptotics.IsBigO.ofReal_mul_rpow`).
@@ -307,14 +307,14 @@ theorem _root_.Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul {E : Type*}
   rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.neg_re, Real.rpow_neg ht.le,
     mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
 
-/-- If `t^{-ν} g(t)` converges as `t → ∞`, for any complex `ν`, then `g(t) = O(t^{Re ν})`. -/
+/-- If `t^{-ν} g(t)` converges along a filter eventually in `(0, ∞)`, such as `atTop` or `𝓝[>] 0`,
+for any complex `ν`, then `g(t) = O(t^{Re ν})` along that filter. -/
 theorem _root_.Filter.Tendsto.isBigO_rpow_re {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℂ E] {g : ℝ → E} {ν : ℂ} {A : E}
-    (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) atTop (𝓝 A)) :
-    g =O[atTop] fun t ↦ t ^ ν.re := by
+    [NormedSpace ℂ E] {l : Filter ℝ} {g : ℝ → E} {ν : ℂ} {A : E}
+    (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) l (𝓝 A)) (hl : ∀ᶠ t in l, 0 < t) :
+    g =O[l] fun t ↦ t ^ ν.re := by
   refine IsBigO.of_bound (‖A‖ + 1) ?_
-  filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
-    with t hbound ht
+  filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), hl] with t hbound ht
   rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht,
     Real.norm_of_nonneg (by positivity), mul_comm]
   gcongr
