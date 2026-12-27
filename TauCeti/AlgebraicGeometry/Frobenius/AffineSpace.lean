@@ -13,7 +13,6 @@ import Mathlib.Algebra.Field.ULift
 import TauCeti.AlgebraicGeometry.AffineSpace.Expand
 import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
-import TauCeti.RingTheory.MvPolynomial.Expand
 
 /-!
 # The rank of the relative Frobenius of affine space

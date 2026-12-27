@@ -51,16 +51,17 @@ variable {B : Scheme.{u}} {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.
 `N = p ^ n`, connectedness of `E[N]` follows from that of `E[p]` (`IsSupersingular.pow`). -/
 theorem nonempty_unique_gamma_obj (h : E.IsSupersingular N) :
     Nonempty (Unique ((gamma B N).obj (op ⟨Spec (.of K), s, E⟩))) :=
-  ⟨((gammaEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isDrinfeldBasis_iff)).unique⟩
+  ⟨((gammaEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isDrinfeldBasis_iff_eq_one)).unique⟩
 
 /-- **If `E[N]` is connected, `E` has exactly one `[Γ₁(N)]`-structure**: the zero section. -/
 theorem nonempty_unique_gammaOne_obj (h : E.IsSupersingular N) :
     Nonempty (Unique ((gammaOne B N).obj (op ⟨Spec (.of K), s, E⟩))) :=
-  ⟨((gammaOneEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isOfExactOrder_iff)).unique⟩
+  ⟨((gammaOneEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isOfExactOrder_iff_eq_one)).unique⟩
 
 /-- **If `E[N]` is connected, `E` has exactly one `[Γ₀(N)]`-structure**: the divisor `N [0]`. -/
 theorem nonempty_unique_gammaZero_obj (h : E.IsSupersingular N) :
     Nonempty (Unique ((gammaZero B N).obj (op ⟨Spec (.of K), s, E⟩))) :=
-  ⟨((gammaZeroEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isCyclicSubgroup_iff)).unique⟩
+  ⟨((gammaZeroEquiv _).trans
+    (.subtypeEquivRight fun _ ↦ h.isCyclicSubgroup_iff_eq_ker_zero_pow)).unique⟩
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular

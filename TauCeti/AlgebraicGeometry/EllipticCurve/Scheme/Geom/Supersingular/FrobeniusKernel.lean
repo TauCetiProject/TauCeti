@@ -49,10 +49,10 @@ subgroup scheme of order `p`, which is étale, so supersingularity cannot be omi
   `E[p ^ n]` is the kernel of `F^{2n}`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.exists_prime_pow_eq`: if `E[N]` is
   connected and `N` is neither `0` nor `1`, then `N` is a power of the characteristic.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.isDrinfeldBasis_iff`,
-  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.isOfExactOrder_iff` and
-  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.isCyclicSubgroup_iff`: the
-  Drinfeld bases, points of exact order `N` and cyclic subgroups of order `N` if `E[N]` is
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.isDrinfeldBasis_iff_eq_one`,
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.isOfExactOrder_iff_eq_one` and
+  `EllipticCurveGeom.IsSupersingular.isCyclicSubgroup_iff_eq_ker_zero_pow`:
+  the Drinfeld bases, points of exact order `N` and cyclic subgroups of order `N` if `E[N]` is
   connected.
 
 ## References
@@ -144,7 +144,7 @@ theorem eq_ker_zero_pow_finrank (h : E.IsSupersingular N) (hI : (E.torsionι N).
   exact Scheme.IdealSheafData.support_antitone hI
 
 /-- **A connected `E[N]` is `N ^ 2 [0]`**, as a closed subscheme of `E`. -/
-theorem ker_torsionι_left (h : E.IsSupersingular N) :
+theorem ker_torsionι_left_eq_ker_zero_pow (h : E.IsSupersingular N) :
     (E.torsionι N).left.ker = E.zero.ker ^ N ^ 2 := by
   have hr := E.finrank_ker_torsionι_left (n := N) (by exact_mod_cast NeZero.ne N) default
   rw [Int.natAbs_natCast] at hr
@@ -171,14 +171,14 @@ theorem eq_ker_zero_pow (h : E.IsSupersingular N)
 
 /-- **The only Drinfeld basis of a connected `E[N]` is the zero homomorphism.** It is a Drinfeld
 basis because `E[N]` is the origin counted `N ^ 2` times. -/
-theorem isDrinfeldBasis_iff (h : E.IsSupersingular N)
+theorem isDrinfeldBasis_iff_eq_one (h : E.IsSupersingular N)
     {φ : Multiplicative (ZMod N × ZMod N) →*
       (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)} :
     E.IsDrinfeldBasis N φ ↔ φ = 1 := by
   refine ⟨fun _ ↦ MonoidHom.ext fun a ↦ h.eq_one_of_pow_eq_one ?_, ?_⟩
   · simpa using (range_le_ker_mulBy φ) ⟨a, rfl⟩
   · rintro rfl
-    rw [EllipticCurveGeom.isDrinfeldBasis_iff, ← E.ker_torsionι_left, h.ker_torsionι_left]
+    rw [isDrinfeldBasis_iff, ← E.ker_torsionι_left, h.ker_torsionι_left_eq_ker_zero_pow]
     simp [pointsDivisor_def, hom_one_left, sq]
 
 omit [NeZero N] in
@@ -198,7 +198,7 @@ theorem exists_prime_pow_eq (h : E.IsSupersingular N) (h0 : N ≠ 0) (h1 : N ≠
   exact ⟨p, n, hp, ‹_›, by simpa [hm1] using hN.symm⟩
 
 /-- **The only rational point of exact order `N` is zero** if `E[N]` is connected. -/
-theorem isOfExactOrder_iff (h : E.IsSupersingular N)
+theorem isOfExactOrder_iff_eq_one (h : E.IsSupersingular N)
     {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} :
     E.IsOfExactOrder P N ↔ P = 1 := by
   refine ⟨fun hP ↦ h.eq_one_of_pow_eq_one hP.pow_eq_one, ?_⟩
@@ -210,11 +210,11 @@ theorem isOfExactOrder_iff (h : E.IsSupersingular N)
     exact E.isOfExactOrder_one_prime_pow p (Scheme.natCast_spec_eq_zero (.of K)) n
 
 /-- **The only cyclic subgroup of order `N` is `N [0]`** if `E[N]` is connected. -/
-theorem isCyclicSubgroup_iff (h : E.IsSupersingular N) :
+theorem isCyclicSubgroup_iff_eq_ker_zero_pow (h : E.IsSupersingular N) :
     E.IsCyclicSubgroup I N ↔ I = E.zero.ker ^ N := by
   refine ⟨fun hI ↦ h.eq_ker_zero_pow hI.exists_grpObj_isMonHom hI.isFinite hI.finrank_eq, ?_⟩
   rintro rfl
-  simpa using (h.isOfExactOrder_iff.mpr rfl).isCyclicSubgroup_multiplesDivisor
+  simpa using (h.isOfExactOrder_iff_eq_one.mpr rfl).isCyclicSubgroup_multiplesDivisor
 
 end Connected
 
@@ -253,7 +253,8 @@ theorem ker_torsionι_left_prime_pow (h : E.IsSupersingular p) :
     (E.torsionι (p ^ n : ℕ)).left.ker =
       (kernel.ι ((CommGrp.forget₂Grp (Over (Spec (.of K)))).map
         (E.iterateRelativeFrobenius p hp (2 * n)))).hom.hom.left.ker := by
-  rw [ker_kernel_ι_iterateRelativeFrobenius, (h.pow n).ker_torsionι_left, ← pow_mul, mul_comm]
+  rw [ker_kernel_ι_iterateRelativeFrobenius, (h.pow n).ker_torsionι_left_eq_ker_zero_pow, ← pow_mul,
+    mul_comm]
 
 end Frobenius
 
