@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
-import TauCeti.Geometry.Manifold.SmoothSingular.Sphere.Finite
+import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
+import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 
 /-!
@@ -23,10 +24,9 @@ applies both to Floer solutions and to maps obtained from them by a change of th
 The integrals of `u_i^* φ` over the truncations converge to the difference of the `φ`-areas of the
 glued cap and of the caps of the inputs
 (`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`).
-Hence the sphere by which the glued cap differs from a fixed cap of `γ` has bounded integrals of all
-closed two-forms, and only finitely many Hurewicz classes have such integrals
-(`TauCeti.finite_setOf_hurewiczIntHom_of_forall_abs_sphereIntegral_le`). The periods of the
-homomorphism defining the cap classes may be dense in `ℝ`.
+Hence the glued caps have bounded areas for all closed two-forms, and only finitely many cap classes
+have such areas (`TauCeti.Floer.SphericalCapClass.finite_setOf_mk_of_forall_abs_area_le`). The
+periods of the homomorphism defining the cap classes may be dense in `ℝ`.
 
 ## Main results
 
@@ -56,11 +56,11 @@ variable {E HM V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {u : ℝ × ℝ → M} {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
 
-/-- **Bounded integrals bound the glued sphere.** If the integrals of `u^* φ` over the truncations
-of a pair of pants `u` with `C¹` ends are at most `C`, then the integral of the closed two-form `φ`
-over the sphere by which the glued cap `D₀ ⊔_u D₁` differs from a cap `D` of the output loop is at
-most `C` plus the `φ`-areas of the three caps, in absolute value. -/
-private theorem abs_sphereIntegral_pantsGlue_vsub_le {φ : RoughForm I M ℝ 2}
+/-- **Bounded integrals bound the area of a glued cap.** If the integrals of `u^* φ` over the
+truncations of a pair of pants `u` with `C¹` ends are at most `C`, then the area of the glued cap
+`D₀ ⊔_u D₁` for the closed two-form `φ` is at most `C` plus the `φ`-areas of the two caps, in
+absolute value. -/
+private theorem abs_area_pantsGlue_le {φ : RoughForm I M ℝ 2}
     (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
     (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
@@ -73,13 +73,13 @@ private theorem abs_sphereIntegral_pantsGlue_vsub_le {φ : RoughForm I M ℝ 2}
           ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart q (q.endSign * z.1, z.2)))) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (h : ∃ v, IsSmoothBasedCap I γ v) (D₀ : RawCap γ₀) (D₁ : RawCap γ₁) (D : RawCap γ) {C : ℝ}
+    (h : ∃ v, IsSmoothBasedCap I γ v) (D₀ : RawCap γ₀) (D₁ : RawCap γ₁) {C : ℝ}
     (hC : ∀ R, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
       φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C) :
-    |sphereIntegral φ y (RawCap.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
+    |RawCap.area φ h (RawCap.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
         (RawCap.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) D₀)
-        (RawCap.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) D₁) -ᵥ D).toMul| ≤
-      C + |RawCap.area φ hc₀ D₀| + |RawCap.area φ hc₁ D₁| + |RawCap.area φ h D| := by
+        (RawCap.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) D₁))| ≤
+      C + |RawCap.area φ hc₀ D₀| + |RawCap.area φ hc₁ D₁| := by
   obtain ⟨P, hP⟩ := exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom hφ hdφ
   obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend .zero
   obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend .one
@@ -99,13 +99,11 @@ private theorem abs_sphereIntegral_pantsGlue_vsub_le {φ : RoughForm I M ℝ 2}
     pantsGlue_mk, area_mk, area_mk,
     area_mk] at hlim
   have hle := le_of_tendsto hlim.norm (Eventually.of_forall hC)
-  rw [← sphereIntegralHom_apply hφ hdφ, ← RawCap.area_sub_area hφ hdφ h]
   rw [Real.norm_eq_abs, abs_le] at hle
   rw [abs_le]
   constructor <;>
     linarith [hle.1, hle.2, neg_abs_le (RawCap.area φ hc₀ D₀), le_abs_self (RawCap.area φ hc₀ D₀),
-      neg_abs_le (RawCap.area φ hc₁ D₁), le_abs_self (RawCap.area φ hc₁ D₁),
-      neg_abs_le (RawCap.area φ h D), le_abs_self (RawCap.area φ h D)]
+      neg_abs_le (RawCap.area φ hc₁ D₁), le_abs_self (RawCap.area φ hc₁ D₁)]
 
 end Limit
 
@@ -157,39 +155,14 @@ theorem finite_range_pantsGlue_of_forall_norm_setIntegral_le
       (transport (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁)).Finite := by
   induction κ₀ using induction_on with | h D₀ =>
   induction κ₁ using induction_on with | h D₁ =>
-  obtain ⟨D⟩ := RawCap.nonempty_iff.2 (exists_isSmoothBasedCap_iff.1 h).1
   simp only [transport_mk, pantsGlue_mk]
-  set D' : ι → RawCap γ := fun i ↦ RawCap.pantsGlue
-    (pairOfPantsHom (hu i).continuousOn (hγ₀ i) (hγ₁ i) (hγ i))
-    (RawCap.transport (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₀ i) (hγ i)) D₀)
-    (RawCap.transport (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) D₁)
-  have hsm (φ : closedForms I M 2) : IsSmoothForm I 1 (φ.val : RoughForm I M ℝ 2) :=
-    φ.val.isSmoothForm.of_le (by simp)
-  have hcl (φ : closedForms I M 2) : mextDeriv (φ.val : RoughForm I M ℝ 2) = 0 :=
-    (mem_closedForms I _).mp φ.property
-  -- The spheres `D' i -ᵥ D` have finitely many Hurewicz classes.
-  have hfin : (range fun i ↦ hurewiczIntHom M y 1 (D' i -ᵥ D)).Finite := by
-    refine (finite_setOf_hurewiczIntHom_of_forall_abs_sphereIntegral_le (I := I) (M := M)
-      fun φ ↦ C φ + |RawCap.area φ.val hc₀ D₀| + |RawCap.area φ.val hc₁ D₁| +
-        |RawCap.area φ.val h D|).subset ?_
-    rintro _ ⟨i, rfl⟩
-    exact ⟨y, D' i -ᵥ D, rfl, fun φ ↦ abs_sphereIntegral_pantsGlue_vsub_le (hsm φ) (hcl φ) (hu i)
-      (hγ₀ i) (hγ₁ i) (hγ i) (hend i) hc₀ hc₁ h D₀ D₁ D
-      (hC φ i)⟩
-  -- The Hurewicz class of `D' i -ᵥ D` determines the cap class of `D' i`.
-  have hfac : (fun i ↦ mk a c (D' i)).FactorsThrough
-      fun i ↦ hurewiczIntHom M y 1 (D' i -ᵥ D) := fun i j hij ↦ by
-    have hij' : hurewiczIntHom M y 1 (D' i -ᵥ D' j) = 0 := by
-      have : Nonempty (RawCap γ) := ⟨D⟩
-      rw [← vsub_sub_vsub_cancel_right _ _ D, map_sub, sub_eq_zero]
-      exact hij
-    rw [mk_eq_mk_iff, hij', map_zero, map_zero]
-    exact ⟨rfl, rfl⟩
-  refine (hfin.image (extend (fun i ↦ hurewiczIntHom M y 1 (D' i -ᵥ D))
-    (fun i ↦ mk a c (D' i))
-    fun _ ↦ mk a c D)).subset ?_
+  -- The glued caps have bounded areas for all closed two-forms.
+  refine (finite_setOf_mk_of_forall_abs_area_le h
+    fun φ ↦ C φ + |RawCap.area φ.val hc₀ D₀| + |RawCap.area φ.val hc₁ D₁|).subset ?_
   rintro _ ⟨i, rfl⟩
-  exact ⟨_, mem_range_self i, hfac.extend_apply _ i⟩
+  exact ⟨_, rfl, fun φ ↦ abs_area_pantsGlue_le (φ.val.isSmoothForm.of_le (by simp))
+    ((mem_closedForms I _).mp φ.property) (hu i) (hγ₀ i) (hγ₁ i) (hγ i) (hend i) hc₀ hc₁ h D₀ D₁
+    (hC φ i)⟩
 
 end Bounded
 
