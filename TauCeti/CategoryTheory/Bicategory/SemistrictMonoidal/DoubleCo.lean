@@ -135,18 +135,22 @@ theorem toDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
     F.comp (toDoubleCo C) = (toDoubleCo B).comp F.co.co := by
   apply ext
   simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor]
-  apply StrictPseudofunctor.hext <;> intros <;>
-    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
-      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
+  apply StrictPseudofunctor.hext <;> intros
+  all_goals
+    dsimp only [StrictPseudofunctor.comp]
+    rw [StrictPseudofunctor.co_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
+    rfl
 
 /-- Double unwrapping commutes with every structure-preserving map. -/
 theorem fromDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
     F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F := by
   apply ext
   simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor]
-  apply StrictPseudofunctor.hext <;> intros <;>
-    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
-      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
+  apply StrictPseudofunctor.hext <;> intros
+  all_goals
+    dsimp only [StrictPseudofunctor.comp]
+    rw [StrictPseudofunctor.co_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
+    rfl
 
 variable (B)
 
@@ -154,16 +158,18 @@ variable (B)
 theorem toDoubleCo_co : (toDoubleCo B).co = toDoubleCo (Co B) := by
   apply ext
   rw [co_toStrictPseudofunctor]
-  apply StrictPseudofunctor.hext <;> intros <;>
-    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
-      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
+  apply StrictPseudofunctor.hext <;> intros
+  all_goals
+    rw [StrictPseudofunctor.co_toPseudofunctor]
+    rfl
 
 /-- Reversing the unwrapping map agrees with unwrapping the 2-cell dual. -/
 theorem fromDoubleCo_co : (fromDoubleCo B).co = fromDoubleCo (Co B) := by
   apply ext
   rw [co_toStrictPseudofunctor]
-  apply StrictPseudofunctor.hext <;> intros <;>
-    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
-      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
+  apply StrictPseudofunctor.hext <;> intros
+  all_goals
+    rw [StrictPseudofunctor.co_toPseudofunctor]
+    rfl
 
 end TauCeti.SemistrictMonoidalFunctor
