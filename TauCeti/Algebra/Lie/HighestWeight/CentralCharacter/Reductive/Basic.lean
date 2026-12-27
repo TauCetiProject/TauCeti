@@ -113,6 +113,26 @@ theorem reductiveCentralCharacter_reductiveCenterEquiv_symm_tmul (ζ : Module.Du
     centerCongr_reductiveCenterEquiv_symm_apply]
   exact productCentralCharacter_productCenterEquiv_symm_tmul ζ lam a c
 
+variable {b} in
+/-- Equality of reductive central characters can be tested on the product of the centre and
+the derived algebra, even when the two characters use different positive systems. -/
+theorem reductiveCentralCharacter_eq_iff_productCentralCharacter_eq
+    {b' : (IsKilling.rootSystem H).Base} {ζ ζ' : Module.Dual K (center K L)}
+    {lam mu : Module.Dual K H} :
+    reductiveCentralCharacter b ζ lam = reductiveCentralCharacter b' ζ' mu ↔
+      productCentralCharacter b ζ lam = productCentralCharacter b' ζ' mu := by
+  rw [reductiveCentralCharacter, reductiveCentralCharacter]
+  exact AlgHom.cancel_right (ZE).surjective
+
+/-- The central character is invariant under the dot action on the weight of the derived
+Lie algebra, with the central functional fixed. -/
+@[simp]
+theorem reductiveCentralCharacter_dotAction (ζ : Module.Dual K (center K L))
+    (w : (IsKilling.rootSystem H).weylGroup) (lam : Module.Dual K H) :
+    reductiveCentralCharacter b ζ (dotAction (IsKilling.rootSystem H) b w lam) =
+      reductiveCentralCharacter b ζ lam := by
+  rw [reductiveCentralCharacter, productCentralCharacter_dotAction, reductiveCentralCharacter]
+
 variable [IsAlgClosed K]
 
 /-! ### The isomorphisms -/
@@ -260,7 +280,6 @@ theorem reductiveCentralCharacter_eq_iff {ζ ζ' : Module.Dual K (center K L)}
     {lam mu : Module.Dual K H} :
     reductiveCentralCharacter b ζ lam = reductiveCentralCharacter b ζ' mu ↔
       ζ = ζ' ∧ ∃ w, dotAction (IsKilling.rootSystem H) b w lam = mu := by
-  rw [reductiveCentralCharacter, reductiveCentralCharacter]
-  exact (AlgHom.cancel_right (ZE).surjective).trans productCentralCharacter_eq_iff
+  rw [reductiveCentralCharacter_eq_iff_productCentralCharacter_eq, productCentralCharacter_eq_iff]
 
 end TauCeti

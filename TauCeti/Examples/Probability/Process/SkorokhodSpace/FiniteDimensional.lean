@@ -144,6 +144,16 @@ theorem spike_apply (n : ℕ) (t : ℝ≥0) :
     spike n t = if t < 1 + 1 / ((n : ℝ≥0) + 1) then unitStep 1 t else 0 := by
   simp [spike, concat_apply]
 
+/-- At each time other than `1`, the spikes are eventually `0`. -/
+theorem eventually_spike_apply_eq_zero {t : ℝ≥0} (ht : t ≠ 1) :
+    ∀ᶠ n in atTop, spike n t = 0 := by
+  rcases ht.lt_or_gt with ht | ht
+  · exact .of_forall fun n ↦ by simp [spike_apply, unitStep_apply, not_le.2 ht]
+  · have hlim : Tendsto (fun n : ℕ ↦ 1 + 1 / ((n : ℝ≥0) + 1)) atTop (𝓝 1) := by
+      simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
+    filter_upwards [hlim.eventually_lt_const ht] with n hn
+    rw [spike_apply, ite_eq_right (not_lt.2 hn.le)]
+
 /-- At times other than `1`, the finite-dimensional laws of the point masses at the spikes converge
 to those of the zero path. -/
 theorem tendsto_map_eval_spike {J : Finset ℝ≥0} (hJ : ↑J ⊆ ({1}ᶜ : Set ℝ≥0)) :
@@ -152,12 +162,9 @@ theorem tendsto_map_eval_spike {J : Finset ℝ≥0} (hJ : ↑J ⊆ ({1}ᶜ : Set
   simp only [ProbabilityMeasure.map_diracProba (measurable_finsetRestrict_eval J)]
   refine (continuous_diracProba.tendsto _).comp (tendsto_pi_nhds.2 fun t ↦ ?_)
   refine tendsto_const_nhds.congr' ?_
-  rcases (mem_compl_singleton_iff.1 (hJ t.property)).lt_or_gt with ht | ht
-  · exact .of_forall fun n ↦ by simp [spike_apply, unitStep_apply, not_le.2 ht]
-  · have hlim : Tendsto (fun n : ℕ ↦ 1 + 1 / ((n : ℝ≥0) + 1)) atTop (𝓝 1) := by
-      simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
-    filter_upwards [hlim.eventually_lt_const ht] with n hn
-    rw [spike_apply, ite_eq_right (not_lt.2 hn.le), Cadlag.const_apply]
+  filter_upwards [eventually_spike_apply_eq_zero (mem_compl_singleton_iff.1 (hJ t.property))]
+    with n hn
+  rw [hn, Cadlag.const_apply]
 
 /-- The point masses at the spikes do not converge to the point mass at the zero path. -/
 theorem not_tendsto_diracProba_spike :

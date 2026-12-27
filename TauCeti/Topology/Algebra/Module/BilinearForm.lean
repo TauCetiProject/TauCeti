@@ -50,6 +50,8 @@ use.
   continuous linear map into the dual is left-separating if and only if the map is injective.
 * `ContinuousLinearMap.isSymm_toBilinForm_iff`: the bilinear form of a continuous linear map into
   the dual is symmetric if and only if the map takes symmetric values.
+* `ContinuousLinearMap.apply_inverse_apply_inverse`: `B (B⁻¹ s) (B⁻¹ t) = s (B⁻¹ t)` for a
+  continuous linear map `B` into the dual, invertible or not.
 * `ContinuousLinearMap.ker_toBilinForm`: the kernel of the bilinear form of a continuous linear
   map into the dual is the kernel of the map.
 * `ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton`: a vector spanning the kernel of a
@@ -211,6 +213,18 @@ the map takes symmetric values. -/
 theorem _root_.ContinuousLinearMap.isSymm_toBilinForm_iff {L : E →L[𝕜] E →L[𝕜] 𝕜} :
     L.toBilinForm.IsSymm ↔ ∀ v w, L v w = L w v :=
   LinearMap.BilinForm.isSymm_def
+
+/-- For a continuous linear map `B` into the dual, `B (B⁻¹ s) (B⁻¹ t) = s (B⁻¹ t)`. No
+invertibility is needed: `B.inverse` is `0` when `B` is not invertible, and then both sides
+are `0`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.apply_inverse_apply_inverse {R E : Type*} [CommSemiring R]
+    [TopologicalSpace R] [ContinuousAdd R] [ContinuousConstSMul R R] [AddCommMonoid E] [Module R E]
+    [TopologicalSpace E] [TopologicalSpace (E →L[R] R)] (B : E →L[R] E →L[R] R) (s t : E →L[R] R) :
+    B (B.inverse s) (B.inverse t) = s (B.inverse t) := by
+  by_cases hB : B.IsInvertible
+  · rw [hB.self_apply_inverse]
+  · simp [hB]
 
 /-- A vector spanning the kernel of a continuous linear map is killed by it. -/
 theorem _root_.ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton {F : Type*}

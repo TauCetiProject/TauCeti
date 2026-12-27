@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
+public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 
 /-!
@@ -43,6 +44,8 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   `PowerSeries.X_hadamard`: constant series keep only the constant coefficient, and a monomial
   picks out one coefficient (with the right-hand forms `PowerSeries.hadamard_one`,
   `PowerSeries.hadamard_C`, `PowerSeries.hadamard_monomial`, `PowerSeries.hadamard_X`).
+* `PowerSeries.coe_hadamard`, `PowerSeries.hadamard_coe`: the Hadamard product of a polynomial and
+  any series is a polynomial.
 * `PowerSeries.mk_pow_hadamard`, `PowerSeries.mk_natCast_hadamard`: rescaling and the Euler
   operator as Hadamard products.
 * `PowerSeries.mk_choose_mul_pow_hadamard`, `PowerSeries.factorial_smul_hadamard_mk_choose`: the
@@ -51,6 +54,7 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   `PowerSeries.factorial_smul_hadamard_mk_choose_right` with the binomial series on the right.
 * `PowerSeries.map_hadamard`, `MvPowerSeries.map_diagonal`: coefficient ring homomorphisms commute
   with Hadamard products and diagonals.
+* `PowerSeries.cartier_hadamard`: Cartier operators commute with Hadamard products.
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
   as soon as there is a variable, and the diagonal in one variable is the identity.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
@@ -71,7 +75,7 @@ public section
 
 noncomputable section
 
-open scoped PowerSeries
+open scoped Polynomial PowerSeries
 
 namespace PowerSeries
 
@@ -154,6 +158,20 @@ theorem hadamard_monomial (n : ℕ) (a : R) (f : R⟦X⟧) :
     hadamard f (monomial n a) = monomial n (coeff n f * a) := by
   ext k; by_cases h : k = n <;> simp [coeff_monomial, h]
 
+/-- The Hadamard product of a polynomial and an arbitrary power series is a polynomial. -/
+theorem coe_hadamard (P : R[X]) (f : R⟦X⟧) :
+    hadamard (P : R⟦X⟧) f =
+      ((∑ i ∈ P.support, Polynomial.monomial i (P.coeff i * coeff i f) : R[X]) : R⟦X⟧) := by
+  ext n
+  simp +contextual [Finsupp.single_apply]
+
+/-- The Hadamard product of an arbitrary power series and a polynomial is a polynomial. -/
+theorem hadamard_coe (f : R⟦X⟧) (P : R[X]) :
+    hadamard f (P : R⟦X⟧) =
+      ((∑ i ∈ P.support, Polynomial.monomial i (coeff i f * P.coeff i) : R[X]) : R⟦X⟧) := by
+  ext n
+  simp +contextual [Finsupp.single_apply]
+
 /-- The Hadamard product with a constant series `C a` keeps only the constant coefficient. -/
 @[simp]
 theorem C_hadamard (a : R) (f : R⟦X⟧) : hadamard (C a) f = C (a * constantCoeff f) := by
@@ -182,6 +200,13 @@ theorem hadamard_X (f : R⟦X⟧) : hadamard f X = C (coeff 1 f) * X := by
 @[simp]
 theorem map_hadamard {S : Type*} [Semiring S] (φ : R →+* S) (f g : R⟦X⟧) :
     map φ (hadamard f g) = hadamard (map φ f) (map φ g) := by
+  ext n; simp
+
+/-- The Cartier operators, among them the backward shift `cartier R 1 1`, commute with Hadamard
+products. -/
+@[simp]
+theorem cartier_hadamard (q r : ℕ) (f g : R⟦X⟧) :
+    cartier R q r (hadamard f g) = hadamard (cartier R q r f) (cartier R q r g) := by
   ext n; simp
 
 end Semiring

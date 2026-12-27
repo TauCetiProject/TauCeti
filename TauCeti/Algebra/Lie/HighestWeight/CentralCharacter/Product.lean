@@ -88,6 +88,32 @@ theorem productCentralCharacter_productCenterEquiv_symm_tmul (ζ : Module.Dual K
       _root_.SymmetricAlgebra.lift ζ a * vermaCentralCharacter b lam c := by
   simp [productCentralCharacter]
 
+variable {Z b} in
+/-- For two choices of positive roots, two product central characters agree exactly when
+their weights on the abelian factor agree and the Verma central characters for the two
+bases agree on the Killing factor. -/
+theorem productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq
+    {b' : (IsKilling.rootSystem H).Base} {ζ ζ' : Module.Dual K Z} {lam mu : Module.Dual K H} :
+    productCentralCharacter b ζ lam = productCentralCharacter b' ζ' mu ↔
+      ζ = ζ' ∧ vermaCentralCharacter b lam = vermaCentralCharacter b' mu := by
+  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, ?_⟩, ?_⟩
+  · have := congr($h ((productCenterEquiv K Z S).symm (_root_.SymmetricAlgebra.ι K Z x ⊗ₜ 1)))
+    simpa using this
+  · refine AlgHom.ext fun c ↦ ?_
+    have := congr($h ((productCenterEquiv K Z S).symm (1 ⊗ₜ c)))
+    simpa using this
+  · rintro ⟨rfl, h⟩
+    simp only [productCentralCharacter, h]
+
+variable {Z} in
+/-- The dot action on the semisimple weight preserves the product central character. -/
+@[simp]
+theorem productCentralCharacter_dotAction (ζ : Module.Dual K Z)
+    (w : (IsKilling.rootSystem H).weylGroup) (lam : Module.Dual K H) :
+    productCentralCharacter b ζ (dotAction (IsKilling.rootSystem H) b w lam) =
+      productCentralCharacter b ζ lam := by
+  simp only [productCentralCharacter, vermaCentralCharacter_dotAction]
+
 variable [IsAlgClosed K]
 
 /-! ### The isomorphisms -/
@@ -231,13 +257,6 @@ weights `(ζ, λ)` and `(ζ', μ)` agree exactly when `ζ = ζ'` and `μ` lies i
 theorem productCentralCharacter_eq_iff {ζ ζ' : Module.Dual K Z} {lam mu : Module.Dual K H} :
     productCentralCharacter b ζ lam = productCentralCharacter b ζ' mu ↔
       ζ = ζ' ∧ ∃ w, dotAction (IsKilling.rootSystem H) b w lam = mu := by
-  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, (vermaCentralCharacter_eq_iff b).mp ?_⟩, ?_⟩
-  · have := congr($h ((productCenterEquiv K Z S).symm (_root_.SymmetricAlgebra.ι K Z x ⊗ₜ 1)))
-    simpa using this
-  · refine AlgHom.ext fun c ↦ ?_
-    have := congr($h ((productCenterEquiv K Z S).symm (1 ⊗ₜ c)))
-    simpa using this
-  · rintro ⟨rfl, w, rfl⟩
-    simp only [productCentralCharacter, vermaCentralCharacter_dotAction]
+  rw [productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq, vermaCentralCharacter_eq_iff]
 
 end TauCeti

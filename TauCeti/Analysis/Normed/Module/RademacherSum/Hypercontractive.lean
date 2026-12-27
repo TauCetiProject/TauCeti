@@ -55,7 +55,7 @@ theorem cubeNorm_norm_sum_walsh_singleton_smul_eq_rademacherMoment [Module ℝ E
   congr 1
   refine (Fintype.expect_equiv (signCubeEquiv ι) (fun ε ↦ ‖∑ i, ε i • y i‖ ^ p)
     (fun x ↦ |‖∑ i, walsh {i} x • y i‖| ^ p) fun ε ↦ ?_).symm
-  simp [Units.smul_def, Int.cast_smul_eq_zsmul]
+  simp only [sum_walsh_singleton_signCubeEquiv_smul, abs_norm]
 
 /-- **Hypercontractive moment comparison for Rademacher sums.** For `1 < p ≤ q`, the
 Rademacher moments of every finite family in a real seminormed space satisfy

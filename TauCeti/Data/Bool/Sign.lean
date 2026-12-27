@@ -29,6 +29,8 @@ Ising models are the signs of the coordinates of a configuration.
 * `TauCeti.boolSign_xor`: the sign of `xor a b` is the product of the signs.
 * `TauCeti.prod_boolSign`: a product of signs is `(-1) ^ k`, with `k` the number of factors whose
   bit is `true`.
+* `TauCeti.sum_mul_boolSign_mul_boolSign`: the weighted correlation of two families of signs is the
+  total weight minus twice the weight where the bits differ.
 -/
 
 public section
@@ -96,5 +98,14 @@ theorem prod_boolSign {ι : Type*} (s : Finset ι) (f : ι → Bool) :
     ∏ i ∈ s, boolSign (f i) = (-1) ^ #{i ∈ s | f i = true} := by
   rw [← prod_const, prod_filter]
   exact prod_congr rfl fun i _ => by cases f i <;> simp
+
+/-- The weighted correlation of two families of signs is the total weight minus twice the weight
+of the indices where the bits differ. -/
+theorem sum_mul_boolSign_mul_boolSign {ι : Type*} (s : Finset ι) (w : ι → ℝ) (a b : ι → Bool) :
+    ∑ i ∈ s, w i * boolSign (a i) * boolSign (b i) =
+      ∑ i ∈ s, w i - 2 * ∑ i ∈ s with a i ≠ b i, w i := by
+  rw [sum_filter, mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  cases a i <;> cases b i <;> norm_num <;> ring
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Reductive.Basic
+public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Linear
 import TauCeti.Algebra.Lie.HighestWeight.ExtremalWeight
 import TauCeti.Algebra.Lie.HighestWeight.Weight.Density
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
@@ -20,8 +20,13 @@ for an infinitesimal weight μ changes from μ − ρ to μ − ρ' when we chan
 For a dominant integral weight λ, a highest weight vector and an extremal weight
 vector for the second base compute the same central character on the same module.
 Weyl invariance identifies the two shifted evaluations at λ + ρ. Polynomial density
-then gives the equality at every weight. The argument also works for reductive
-Lie algebras, keeping the functional on the centre unchanged.
+then gives the equality at every weight.
+
+## References
+
+* A. W. Knapp and P. E. Trapa, *Representations of Semisimple Groups*, Lecture 5, p. 51,
+  Harish-Chandra's theorem on independence from the positive system. Here the comparison
+  is over a field of characteristic zero with a split Cartan subalgebra.
 -/
 
 public section
@@ -52,8 +57,9 @@ theorem hcProjectionLinear_eq : hcProjectionLinear b = hcProjectionLinear b' := 
   have hinv := mem_linearInvariants_iff.mp
     (hcProjectionLinear_mem_linearInvariants (b.map (w : P.Aut)) z) w (lam + weylVector P b)
   rw [← hinv, smul_add]
-  have hr : w • weylVector P b = weylVector P (b.map (w : P.Aut)) :=
-    (weylVector_map b (w : P.Aut)).symm
+  have hr : w • weylVector P b = weylVector P (b.map (w : P.Aut)) := by
+    rw [weylVector_map, ← RootPairing.Equiv.weightHom_apply,
+      RootPairing.Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
   rw [hr, lift_add_weylVector_hcProjectionLinear]
   -- Evaluate on the extremal line of the same irreducible module using the second base.
   symm
@@ -77,30 +83,5 @@ theorem vermaCentralCharacter_sub_weylVector_eq (mu : Dual K H) :
   rw [← lift_hcProjectionLinear, ← lift_hcProjectionLinear, hcProjectionLinear_eq b b']
 
 end Semisimple
-
-section Reductive
-
-open TauCeti.UniversalEnvelopingAlgebra
-
-variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [FiniteDimensional K L] [HasCentralRadical K L]
-  {H : LieSubalgebra K (derivedSeries K L 1)} [H.IsCartanSubalgebra]
-  [IsTriangularizable K H (derivedSeries K L 1)] (b b' : (IsKilling.rootSystem H).Base)
-
-/-- For a reductive Lie algebra the same change of base leaves the central weight fixed.
-Only the semisimple Verma weight changes. -/
-theorem reductiveCentralCharacter_sub_weylVector_eq (ζ : Dual K (center K L)) (mu : Dual K H) :
-    reductiveCentralCharacter b ζ (mu - weylVector (IsKilling.rootSystem H) b) =
-      reductiveCentralCharacter b' ζ (mu - weylVector (IsKilling.rootSystem H) b') := by
-  ext z
-  obtain ⟨t, rfl⟩ := (reductiveCenterEquiv K L).symm.surjective z
-  induction t using TensorProduct.inductionOn with
-  | tmul a c =>
-    rw [reductiveCentralCharacter_reductiveCenterEquiv_symm_tmul,
-      reductiveCentralCharacter_reductiveCenterEquiv_symm_tmul,
-      vermaCentralCharacter_sub_weylVector_eq b b']
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-
-end Reductive
 
 end TauCeti
