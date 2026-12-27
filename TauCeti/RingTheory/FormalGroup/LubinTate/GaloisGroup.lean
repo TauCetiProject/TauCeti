@@ -43,8 +43,8 @@ as well as to finite extensions of `ℚ_p`.
 * `TauCeti.IsLubinTatePolynomial.isGalois_adjoin`,
   `TauCeti.IsLubinTatePolynomial.isAbelianGalois_adjoin`: `K(t)/K` is an abelian Galois
   extension.
-* `TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`: the division fields in any extension
-  of `K` are abelian Galois extensions of `K`.
+* `TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`: the division fields in any
+  extension of `K` are abelian Galois extensions of `K`.
 * `TauCeti.IsLubinTatePolynomial.coe_autAdjoinEquivUnits_eq_mk_iff`: `σ` corresponds to the class
   of `a` exactly when `σ(t) = [a]_f(t)`.
 * `TauCeti.IsLubinTatePolynomial.autAdjoinEquivUnits_symm_apply`: the automorphism attached to the
