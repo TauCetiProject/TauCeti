@@ -5,19 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
-public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Kwapien
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
-import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Operator.RBounded.TypeCotype
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Group.DisjointTranslates
 import TauCeti.Probability.RandomSums.Norm.Indicator
-import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.Probability.RandomSums.Norm.PiLp
-import TauCeti.Topology.Algebra.Group.Separation
 
 /-!
 # R-bounded translations characterize Hilbert spaces
@@ -34,7 +30,7 @@ for standard Gaussian coefficients
 
 Both follow from Kwapień's theorem and a statement for every centered coefficient law with finite
 nonzero second moment, without completeness of `X`
-(`TauCeti.RBounded.familyBound_translations_lt_top_iff`): the family bound is finite exactly when
+(`MeasureTheory.MemLp.familyBound_translations_lt_top_iff`): the family bound is finite exactly when
 `p = 2` and `X` has type two and cotype two.
 
 ## The argument
@@ -42,17 +38,21 @@ nonzero second moment, without completeness of `X`
 Take a set `A` of finite nonzero measure with `n` pairwise disjoint translates `A - t i`. Random
 sums of the classes `𝟙_A x i` have the cancellation of random sums of the vectors `x i` in `X`,
 while random sums of the classes `𝟙_{A - t i} x i` have none. Translations by `t i` and `-t i` move
-one family to the other, so an R-bound compares the two.
+one family to the other, so an R-bound compares the two. All these classes carry the same factor
+`μ(A) ^ (1 / p)`, which cancels in the comparison. Let `F` be the family bound of the translations
+and `‖ξ‖ₚ = eLpNorm id p ν` the scalar `p`-th moment of the coefficients.
 
-* For `p = 2` this compares the random norm of `x` with `(∑ i, ‖x i‖²)^{1/2}`, in both directions.
-  Hence the type-two and cotype-two constants of `X` are bounded by the family bound
-  (`TauCeti.RBounded.tau_le_familyBound_translations_mul`,
-  `TauCeti.RBounded.cot_le_familyBound_translations_div`), and their product bounds it from above
-  (`TauCeti.RBounded.familyBound_translations_two_le`).
-* For `p ≠ 2` equal vectors `x i` suffice. On the common set their random norm grows as
-  `n ^ (1 / 2)`. On the disjoint sets it grows at least as `n ^ (1 / p)` if `p < 2`, and is
-  `o(n ^ (1 / 2))` if `p > 2`, including `p = ∞`. The last bound uses only the second moment of
-  the coefficients (`MeasureTheory.MemLp.exists_lawNorm_le_of_norm_sum_smul_le`).
+* For `p = 2` this compares `‖ξ‖₂ (∑ i, ‖x i‖²)^{1/2}` with the random norm of `x`, in both
+  directions. Hence the type-two constant of `X` is at most `F ‖ξ‖₂`
+  (`MeasureTheory.MemLp.tau_le_familyBound_translations_mul`) and its cotype-two constant is at most
+  `F / ‖ξ‖₂` (`MeasureTheory.MemLp.cot_le_familyBound_translations_div`). Conversely, `F` is at most
+  the product of the two constants (`MeasureTheory.MemLp.familyBound_translations_two_le`).
+* For `p < 2` the second comparison still bounds the cotype-`p` constant of `X` by `F / ‖ξ‖ₚ`. A
+  nonzero space has no cotype below two, so `F` is infinite.
+* For `p > 2` equal vectors `x i` suffice. Normalize the classes to have norm one in `Lᵖ(μ; X)`. On
+  the common set their random norm is `‖ξ‖₂ n ^ (1 / 2)`, while on the disjoint sets it is
+  `o(n ^ (1 / 2))`, including `p = ∞`. The last bound uses only the second moment of the
+  coefficients (`MeasureTheory.MemLp.exists_lawNorm_le_of_norm_sum_smul_le`).
 
 ## References
 
@@ -73,8 +73,8 @@ namespace TauCeti.RBounded
 
 section Def
 
-variable (𝕜 : Type*) [RCLike 𝕜] {G : Type*} [Add G] [MeasurableSpace G] [MeasurableAdd G]
-  (X : Type*) [NormedAddCommGroup X] [NormedSpace 𝕜 X] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] {G : Type*} [Add G] [MeasurableSpace G]
+  [MeasurableAdd G] (X : Type*) [NormedAddCommGroup X] [NormedSpace 𝕜 X] (p : ℝ≥0∞) [Fact (1 ≤ p)]
   (μ : Measure G) [μ.IsAddRightInvariant]
 
 /-- The family of all translations `f ↦ f (· + t)`, `t : G`, on `Lᵖ(μ; X)`, for a right-invariant
@@ -83,114 +83,47 @@ def translations : Set (Lp X p μ →L[𝕜] Lp X p μ) :=
   Set.range fun t : G ↦
     (Lp.compMeasurePreservingₗᵢ 𝕜 (· + t) (measurePreserving_add_right μ t)).toContinuousLinearMap
 
+/-- The family of translations is the range of the isometries `f ↦ f (· + t)`. -/
+theorem translations_def : translations 𝕜 X p μ = Set.range fun t : G ↦
+    (Lp.compMeasurePreservingₗᵢ 𝕜 (· + t)
+      (measurePreserving_add_right μ t)).toContinuousLinearMap := (rfl)
+
 variable {𝕜 X p μ}
+
+/-- The isometry `f ↦ f (· + t)` of `Lᵖ(μ; X)` is a member of the family of translations. -/
+@[simp]
+theorem compMeasurePreservingₗᵢ_mem_translations (t : G) :
+    (Lp.compMeasurePreservingₗᵢ 𝕜 (· + t)
+      (measurePreserving_add_right μ t)).toContinuousLinearMap ∈ translations 𝕜 X p μ := by
+  rw [translations_def]
+  exact Set.mem_range_self t
 
 /-- An operator on `Lᵖ(μ; X)` is a translation exactly when, for some `t`, it sends every `f` to
 `s ↦ f (s + t)` almost everywhere. -/
 theorem mem_translations_iff {T : Lp X p μ →L[𝕜] Lp X p μ} :
     T ∈ translations 𝕜 X p μ ↔ ∃ t : G, ∀ f : Lp X p μ, T f =ᵐ[μ] fun s ↦ f (s + t) := by
+  have happly (t : G) (f : Lp X p μ) : (Lp.compMeasurePreservingₗᵢ 𝕜 (· + t)
+      (measurePreserving_add_right μ t)).toContinuousLinearMap f =ᵐ[μ] fun s ↦ f (s + t) := by
+    rw [LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply]
+    exact Lp.coeFn_compMeasurePreserving f (measurePreserving_add_right μ t)
+  rw [translations_def, Set.mem_range]
   refine ⟨?_, fun ⟨t, ht⟩ ↦ ⟨t, ContinuousLinearMap.ext fun f ↦ Lp.ext ?_⟩⟩
   · rintro ⟨t, rfl⟩
-    exact ⟨t, fun f ↦ Lp.coeFn_compMeasurePreserving f (measurePreserving_add_right μ t)⟩
-  · exact (Lp.coeFn_compMeasurePreserving f (measurePreserving_add_right μ t)).trans (ht f).symm
+    exact ⟨t, happly t⟩
+  · exact (happly t f).trans (ht f).symm
 
 /-- Translations of `Lᵖ(μ; X)` have norm at most one. -/
 theorem iSup_eNorm_translations_le_one : ⨆ T ∈ translations 𝕜 X p μ, ‖T‖ₑ ≤ 1 := by
+  rw [translations_def]
   refine iSup₂_le fun T hT ↦ ?_
   obtain ⟨t, rfl⟩ := hT
   rw [← ofReal_norm, ENNReal.ofReal_le_one]
   exact LinearIsometry.norm_toContinuousLinearMap_le _
 
-end Def
-
-variable {𝕜 : Type*} [RCLike 𝕜] {G : Type*} [AddGroup G] [MeasurableSpace G]
-  {X : Type u} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {μ : Measure G} [μ.IsAddRightInvariant] {ν : Measure 𝕜}
-
-section Test
-
-variable [MeasurableAdd G] {n : ℕ} {A : Set G} {q r : ℝ≥0∞}
-
-/-- Translates of a set of finite measure have finite measure. -/
-private theorem measure_preimage_add_right_ne_top (hμA : μ A ≠ ∞) (t : G) :
-    μ ((· + t) ⁻¹' A) ≠ ∞ := by
-  rwa [measure_preimage_add_right]
-
-/-- The finite test of the family of translations on indicator classes. -/
-private theorem lawNorm_indicator_preimage_add_right_le [IsProbabilityMeasure ν]
-    (hν : MemLp id q ν) (hF : familyBound ν r q (translations 𝕜 X p μ) ≠ ∞) {s : Fin n → Set G}
-    (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) (t : Fin n → G) (x : Fin n → X) :
-    lawNorm ν r (fun i ↦ indicatorConstLp p ((hs i).preimage (measurable_add_const (t i)))
-        (measure_preimage_add_right_ne_top (hμs i) (t i)) (x i)) ≤
-      familyBound ν r q (translations 𝕜 X p μ) *
-        lawNorm ν q (fun i ↦ indicatorConstLp p (hs i) (hμs i) (x i)) :=
-  lawNorm_le_familyBound_mul hF
-    (T := fun i ↦ (Lp.compMeasurePreservingₗᵢ 𝕜 (· + t i)
-      (measurePreserving_add_right μ (t i))).toContinuousLinearMap)
-    (x := fun i ↦ indicatorConstLp p (hs i) (hμs i) (x i))
-    (fun i ↦ ⟨t i, rfl⟩) (hν.lawNorm_ne_top _)
-
-/-- Translations move classes `𝟙_A x i` on a common set `A` to the sets `A - t i`. -/
-private theorem lawNorm_translate_le [IsProbabilityMeasure ν] (hν : MemLp id q ν)
-    (hF : familyBound ν r q (translations 𝕜 X p μ) ≠ ∞)
-    (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (t : Fin n → G) (x : Fin n → X) :
-    lawNorm ν r (fun i ↦ indicatorConstLp p (hA.preimage (measurable_add_const (t i)))
-        (measure_preimage_add_right_ne_top hA₁ (t i)) (x i)) ≤
-      familyBound ν r q (translations 𝕜 X p μ) * (μ A ^ (1 / p.toReal) * lawNorm ν q x) := by
-  rw [← lawNorm_indicatorConstLp hA hA₀ hA₁]
-  exact lawNorm_indicator_preimage_add_right_le hν hF (fun _ ↦ hA) (fun _ ↦ hA₁) t x
-
-/-- Translations move classes on the sets `A - t i` back to the common set `A`. -/
-private theorem le_lawNorm_translate [IsProbabilityMeasure ν] (hν : MemLp id q ν)
-    (hF : familyBound ν r q (translations 𝕜 X p μ) ≠ ∞)
-    (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (t : Fin n → G) (x : Fin n → X) :
-    μ A ^ (1 / p.toReal) * lawNorm ν r x ≤ familyBound ν r q (translations 𝕜 X p μ) *
-      lawNorm ν q (fun i ↦ indicatorConstLp p (hA.preimage (measurable_add_const (t i)))
-        (measure_preimage_add_right_ne_top hA₁ (t i)) (x i)) := by
-  have hset (s : G) : (· + -s) ⁻¹' ((· + s) ⁻¹' A) = A := by ext; simp
-  have h := lawNorm_indicator_preimage_add_right_le hν hF
-    (fun i ↦ hA.preimage (measurable_add_const (t i)))
-    (fun i ↦ measure_preimage_add_right_ne_top hA₁ (t i)) (fun i ↦ -t i) x
-  simp only [hset] at h
-  rwa [lawNorm_indicatorConstLp hA hA₀ hA₁] at h
-
-/-- The norm of a sum of classes on disjoint translates of `A` is an `ℓᵖ` norm. -/
-private theorem eNorm_sum_indicatorConstLp_translate (hp : p ≠ ∞) (hA : MeasurableSet A)
-    (hA₁ : μ A ≠ ∞) {t : Fin n → G}
-    (hd : Pairwise (Function.onFun Disjoint fun i ↦ (· + t i) ⁻¹' A)) (x : Fin n → X) :
-    ‖∑ i, indicatorConstLp p (hA.preimage (measurable_add_const (t i)))
-        (measure_preimage_add_right_ne_top hA₁ (t i)) (x i)‖ₑ =
-      μ A ^ (1 / p.toReal) * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
-  rw [eNorm_sum_indicatorConstLp hp₀ hp _ _ hd]
-  simp only [measure_preimage_add_right, ← Finset.mul_sum]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), PiLp.norm_eq_sum hp',
-    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
-  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le]
-
-/-- The `ℓᵖ` norm of a repeated vector, for `p < ∞`. -/
-private theorem ofReal_norm_toLp_const (hp : p ≠ ∞) (n : ℕ) (v : X) :
-    ENNReal.ofReal ‖WithLp.toLp p fun _ : Fin n ↦ v‖ = (n : ℝ≥0∞) ^ p.toReal⁻¹ * ‖v‖ₑ := by
-  refine (congrArg ENNReal.ofReal (PiLp.norm_toLp_const (ι := Fin n) hp v)).trans ?_
-  rw [ENNReal.ofReal_mul (by positivity), ofReal_norm, Fintype.card_fin, one_div,
-    ENNReal.toReal_inv, NNReal.coe_natCast, ← ENNReal.ofReal_rpow_of_nonneg n.cast_nonneg
-      (inv_nonneg.2 ENNReal.toReal_nonneg), ENNReal.ofReal_natCast]
-
-/-- The second-moment random norm of a repeated vector. -/
-private theorem lawNorm_two_const_fin [IsProbabilityMeasure ν] (hν : MemLp id 2 ν)
-    (h0 : ∫ z, z ∂ν = 0) (n : ℕ) (v : X) :
-    lawNorm ν 2 (fun _ : Fin n ↦ v) =
-      eLpNorm id 2 ν * ((n : ℝ≥0∞) ^ (2 : ℝ)⁻¹ * ‖v‖ₑ) := by
-  rw [lawNorm_two_const hν h0, ofReal_norm_toLp_const (p := 2) ENNReal.ofNat_ne_top,
-    ENNReal.toReal_ofNat]
-
-end Test
-
 /-- The translations on `L²(μ; X)` have family bound at most the product of the type-two and
 cotype-two constants of `X`. -/
-theorem familyBound_translations_two_le [MeasurableAdd G] [IsProbabilityMeasure ν]
+theorem _root_.MeasureTheory.MemLp.familyBound_translations_two_le [MeasurableSpace 𝕜]
+    [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
     (hν : MemLp id 2 ν) :
     familyBound ν 2 2 (translations 𝕜 X 2 μ) ≤
       TypeCotype.tau X ν 2 2 * TypeCotype.cot X ν 2 2 := by
@@ -202,31 +135,69 @@ theorem familyBound_translations_two_le [MeasurableAdd G] [IsProbabilityMeasure 
   exact (familyBound_le_tau_mul_cot (r := 2)).trans <|
     (mul_le_of_le_one_right zero_le iSup_eNorm_translations_le_one).trans (mul_le_mul' hτ hc)
 
-section Topological
+end Def
 
-variable [TopologicalSpace G] [SeparatelyContinuousAdd G] [BorelSpace G] [T2Space G] [Infinite G]
-  [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+section Bounds
 
-/-- In an infinite Hausdorff additive group there are, for every `n`, a measurable set of finite
-nonzero measure and `n` pairwise disjoint translates of it. -/
-private theorem exists_pairwise_disjoint_translates (μ : Measure G) [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] (n : ℕ) :
-    ∃ (A : Set G) (t : Fin n → G), MeasurableSet A ∧ μ A ≠ 0 ∧ μ A ≠ ∞ ∧
-      Pairwise (Function.onFun Disjoint fun i ↦ (· + t i) ⁻¹' A) := by
-  have ht : Function.Injective fun i : Fin n ↦ Infinite.natEmbedding G i :=
-    (Infinite.natEmbedding G).injective.comp Fin.val_injective
-  obtain ⟨U, hU, h0U, hd⟩ := exists_isOpen_zero_mem_pairwise_disjoint_preimage_add_right ht
-  obtain ⟨V, h0V, hV, hμV⟩ := μ.exists_isOpen_measure_lt_top 0
-  exact ⟨U ∩ V, _, (hU.inter hV).measurableSet, (hU.inter hV).measure_ne_zero μ ⟨0, h0U, h0V⟩,
-    measure_ne_top_of_subset Set.inter_subset_right hμV.ne,
-    fun i j hij ↦ (hd hij).mono (Set.preimage_mono Set.inter_subset_left)
-      (Set.preimage_mono Set.inter_subset_left)⟩
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {μ : Measure G} [μ.IsAddRightInvariant] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
 
-variable [IsProbabilityMeasure ν]
+section Test
+
+variable {n : ℕ} {A : Set G} {q r : ℝ≥0∞}
+
+/-- Translates of a set of finite measure have finite measure. -/
+private theorem measure_preimage_add_right_ne_top (hμA : μ A ≠ ∞) (t : G) :
+    μ ((· + t) ⁻¹' A) ≠ ∞ := by
+  rwa [measure_preimage_add_right]
+
+/-- The finite test of the family of translations on indicator classes. -/
+private theorem lawNorm_indicator_preimage_add_right_le (hν : MemLp id q ν)
+    (hF : familyBound ν r q (translations 𝕜 X p μ) ≠ ∞) {s : Fin n → Set G}
+    (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) (t : Fin n → G) (x : Fin n → X) :
+    lawNorm ν r (fun i ↦ indicatorConstLp p ((hs i).preimage (measurable_add_const (t i)))
+        (measure_preimage_add_right_ne_top (hμs i) (t i)) (x i)) ≤
+      familyBound ν r q (translations 𝕜 X p μ) *
+        lawNorm ν q (fun i ↦ indicatorConstLp p (hs i) (hμs i) (x i)) := by
+  simpa only [LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply,
+    Lp.indicatorConstLp_compMeasurePreserving] using
+    lawNorm_le_familyBound_mul hF (fun i ↦ compMeasurePreservingₗᵢ_mem_translations (t i))
+      (hν.lawNorm_ne_top fun i ↦ indicatorConstLp p (hs i) (hμs i) (x i))
+
+/-- Translations move classes `𝟙_A x i` on a common set `A` to the sets `A - t i`. -/
+private theorem lawNorm_translate_le (hν : MemLp id q ν)
+    (hF : familyBound ν r q (translations 𝕜 X p μ) ≠ ∞)
+    (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (t : Fin n → G) (x : Fin n → X) :
+    lawNorm ν r (fun i ↦ indicatorConstLp p (hA.preimage (measurable_add_const (t i)))
+        (measure_preimage_add_right_ne_top hA₁ (t i)) (x i)) ≤
+      familyBound ν r q (translations 𝕜 X p μ) * (μ A ^ (1 / p.toReal) * lawNorm ν q x) := by
+  rw [← hA.lawNorm_indicatorConstLp hA₀ hA₁]
+  exact lawNorm_indicator_preimage_add_right_le hν hF (fun _ ↦ hA) (fun _ ↦ hA₁) t x
+
+/-- Translations move classes on the sets `A - t i` back to the common set `A`. -/
+private theorem le_lawNorm_translate (hν : MemLp id q ν)
+    (hF : familyBound ν r q (translations 𝕜 X p μ) ≠ ∞)
+    (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (t : Fin n → G) (x : Fin n → X) :
+    μ A ^ (1 / p.toReal) * lawNorm ν r x ≤ familyBound ν r q (translations 𝕜 X p μ) *
+      lawNorm ν q (fun i ↦ indicatorConstLp p (hA.preimage (measurable_add_const (t i)))
+        (measure_preimage_add_right_ne_top hA₁ (t i)) (x i)) := by
+  have hset (s : G) : (· + -s) ⁻¹' ((· + s) ⁻¹' A) = A := by ext; simp
+  have h := lawNorm_indicator_preimage_add_right_le hν hF
+    (fun i ↦ hA.preimage (measurable_add_const (t i)))
+    (fun i ↦ measure_preimage_add_right_ne_top hA₁ (t i)) (fun i ↦ -t i) x
+  simp only [hset] at h
+  rwa [hA.lawNorm_indicatorConstLp hA₀ hA₁] at h
+
+end Test
+
+variable [TopologicalSpace G] [SeparatelyContinuousAdd G] [OpensMeasurableSpace G] [T2Space G]
+  [Infinite G] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
 /-- **Translations on `L²(μ; X)` control type two.** The type-two constant of `X` at the second
 moment is at most the family bound of the translations times the scalar second moment. -/
-theorem tau_le_familyBound_translations_mul (hν : MemLp id 2 ν) :
+theorem _root_.MeasureTheory.MemLp.tau_le_familyBound_translations_mul (hν : MemLp id 2 ν) :
     TypeCotype.tau X ν 2 2 ≤ familyBound ν 2 2 (translations 𝕜 X 2 μ) * eLpNorm id 2 ν := by
   refine TypeCotype.tau_le_iff.2 fun n x ↦ ?_
   rcases eq_or_ne (eLpNorm id 2 ν) 0 with hσ | hσ
@@ -237,71 +208,74 @@ theorem tau_le_familyBound_translations_mul (hν : MemLp id 2 ν) :
     · have hx' : ENNReal.ofReal ‖WithLp.toLp 2 x‖ ≠ 0 := by simpa using hx
       rw [hF, ENNReal.top_mul hσ, ENNReal.top_mul hx']
       exact le_top
-  obtain ⟨A, t, hA, hA₀, hA₁, hd⟩ := exists_pairwise_disjoint_translates μ n
+  obtain ⟨A, t, hA, hA₀, hA₁, hd⟩ := μ.exists_isOpen_pairwise_disjoint_preimage_add_right n
   have hm₀ : μ A ^ (1 / (2 : ℝ≥0∞).toReal) ≠ 0 := by simp [hA₀]
   have hm₁ : μ A ^ (1 / (2 : ℝ≥0∞).toReal) ≠ ∞ := by finiteness
-  have h := le_lawNorm_translate (X := X) hν hF hA hA₀ hA₁ t x
-  rw [lawNorm_indicatorConstLp_of_pairwise_disjoint hν.aestronglyMeasurable _ _ hd,
-    eNorm_sum_indicatorConstLp_translate (p := 2) ENNReal.ofNat_ne_top hA hA₁ hd] at h
+  have h := le_lawNorm_translate (X := X) hν hF hA.measurableSet hA₀ hA₁ t x
+  rw [hν.aestronglyMeasurable.lawNorm_indicatorConstLp_of_pairwise_disjoint _ _ hd,
+    eNorm_sum_indicatorConstLp_of_forall_measure_eq two_ne_zero ENNReal.ofNat_ne_top _ _ hd
+      fun i ↦ measure_preimage_add_right μ (t i) A] at h
   refine (ENNReal.mul_le_mul_iff_right hm₀ hm₁).1 (h.trans_eq ?_)
   ring
 
-/-- **Translations on `L²(μ; X)` control cotype two.** The cotype-two constant of `X` at the second
-moment is at most the family bound of the translations divided by the scalar second moment. -/
-theorem cot_le_familyBound_translations_div (hν : MemLp id 2 ν) (hσ : eLpNorm id 2 ν ≠ 0) :
-    TypeCotype.cot X ν 2 2 ≤ familyBound ν 2 2 (translations 𝕜 X 2 μ) / eLpNorm id 2 ν := by
-  rcases eq_or_ne (familyBound ν 2 2 (translations 𝕜 X 2 μ)) ∞ with hF | hF
-  · simp [hF, ENNReal.top_div, hν.eLpNorm_ne_top]
+/-- **Translations on `Lᵖ(μ; X)` control cotype `p`, for `p ≤ 2`.** The cotype-`p` constant of `X`
+at the second moment is at most the family bound of the translations divided by the scalar `p`-th
+moment. -/
+theorem _root_.MeasureTheory.MemLp.cot_le_familyBound_translations_div (hν : MemLp id 2 ν)
+    (hp : p ≤ 2) (hσ : eLpNorm id p ν ≠ 0) :
+    TypeCotype.cot X ν p 2 ≤ familyBound ν 2 2 (translations 𝕜 X p μ) / eLpNorm id p ν := by
+  have hσ₁ : eLpNorm id p ν ≠ ∞ := (hν.mono_exponent hp).eLpNorm_ne_top
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hp₁ : p ≠ ∞ := (hp.trans_lt ENNReal.ofNat_lt_top).ne
+  rcases eq_or_ne (familyBound ν 2 2 (translations 𝕜 X p μ)) ∞ with hF | hF
+  · simp [hF, ENNReal.top_div, hσ₁]
   refine (hν.cot_le_iff (ENNReal.div_ne_top hF hσ)).2 fun n x ↦ ?_
-  obtain ⟨A, t, hA, hA₀, hA₁, hd⟩ := exists_pairwise_disjoint_translates μ n
-  have hm₀ : μ A ^ (1 / (2 : ℝ≥0∞).toReal) ≠ 0 := by simp [hA₀]
-  have hm₁ : μ A ^ (1 / (2 : ℝ≥0∞).toReal) ≠ ∞ := by finiteness
-  have h := lawNorm_translate_le (X := X) hν hF hA hA₀ hA₁ t x
-  rw [lawNorm_indicatorConstLp_of_pairwise_disjoint hν.aestronglyMeasurable _ _ hd,
-    eNorm_sum_indicatorConstLp_translate (p := 2) ENNReal.ofNat_ne_top hA hA₁ hd] at h
-  rw [← ENNReal.mul_div_right_comm, ENNReal.le_div_iff_mul_le (.inl hσ) (.inl hν.eLpNorm_ne_top)]
+  obtain ⟨A, t, hA, hA₀, hA₁, hd⟩ := μ.exists_isOpen_pairwise_disjoint_preimage_add_right n
+  have hm₀ : μ A ^ (1 / p.toReal) ≠ 0 := by simp [hA₀, hA₁]
+  have hm₁ : μ A ^ (1 / p.toReal) ≠ ∞ := by finiteness
+  have h := (lawNorm_mono_exponent hp _).trans
+    (lawNorm_translate_le (X := X) hν hF hA.measurableSet hA₀ hA₁ t x)
+  rw [hν.aestronglyMeasurable.lawNorm_indicatorConstLp_of_pairwise_disjoint _ _ hd,
+    eNorm_sum_indicatorConstLp_of_forall_measure_eq hp₀ hp₁ _ _ hd
+      fun i ↦ measure_preimage_add_right μ (t i) A] at h
+  rw [← ENNReal.mul_div_right_comm, ENNReal.le_div_iff_mul_le (.inl hσ) (.inl hσ₁)]
   refine (ENNReal.mul_le_mul_iff_right hm₀ hm₁).1 ((le_of_eq ?_).trans (h.trans_eq ?_)) <;> ring
 
-/-- For `p < 2`, moving copies of one vector to disjoint translates produces growth `n ^ (1 / p)`
-out of growth `n ^ (1 / 2)`. -/
+end Bounds
+
+variable {𝕜 : Type*} [RCLike 𝕜] {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G]
+  [TopologicalSpace G] [SeparatelyContinuousAdd G] [OpensMeasurableSpace G] [T2Space G] [Infinite G]
+  {X : Type u} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {μ : Measure G} [μ.IsAddRightInvariant] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+  {ν : Measure 𝕜}
+
+section Criterion
+
+variable [IsProbabilityMeasure ν]
+
+/-- For `p < 2`, a finite family bound of the translations would give `X` cotype `p`, which repeated
+vectors rule out. -/
 private theorem familyBound_translations_eq_top_of_lt_two [Nontrivial X] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) (hp : p < 2) :
     familyBound ν 2 2 (translations 𝕜 X p μ) = ∞ := by
-  by_contra hF
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hp₁ : p ≠ ∞ := (hp.trans ENNReal.ofNat_lt_top).ne
-  obtain ⟨v, hv⟩ := exists_ne (0 : X)
   have hσp : eLpNorm id p ν ≠ 0 := by
-    rw [Ne, eLpNorm_eq_zero_iff hp₀]
-    rwa [Ne, eLpNorm_eq_zero_iff two_ne_zero] at hσ
-  have hp₂ : p.toReal < 2 := by simpa using ENNReal.toReal_strict_mono ENNReal.ofNat_ne_top hp
-  have hc : 0 < p.toReal⁻¹ - (2 : ℝ)⁻¹ :=
-    sub_pos.2 (inv_strictAnti₀ (ENNReal.toReal_pos hp₀ hp₁) hp₂)
-  refine ENNReal.mul_ne_top hF hν.eLpNorm_ne_top
-    (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hc hσp fun n hn ↦ ?_)
-  have hn₀ : (n : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
-  obtain ⟨A, t, hA, hA₀, hA₁, hd⟩ := exists_pairwise_disjoint_translates μ n
-  have h := (lawNorm_mono_exponent hp.le _).trans
-    (lawNorm_translate_le (X := X) hν hF hA hA₀ hA₁ t fun _ ↦ v)
-  rw [lawNorm_indicatorConstLp_of_pairwise_disjoint hν.aestronglyMeasurable _ _ hd,
-    eNorm_sum_indicatorConstLp_translate hp₁ hA hA₁ hd, ofReal_norm_toLp_const hp₁,
-    lawNorm_two_const_fin hν h0, ← sub_add_cancel p.toReal⁻¹ (2 : ℝ)⁻¹,
-    ENNReal.rpow_add _ _ hn₀ (ENNReal.natCast_ne_top n)] at h
-  -- Cancel the common factor of the two sides.
-  have hb₀ : μ A ^ (1 / p.toReal) * (n : ℝ≥0∞) ^ (2 : ℝ)⁻¹ * ‖v‖ₑ ≠ 0 := by
-    simp [hA₀, hA₁, hv, hn]
-  have hb₁ : μ A ^ (1 / p.toReal) * (n : ℝ≥0∞) ^ (2 : ℝ)⁻¹ * ‖v‖ₑ ≠ ∞ := by finiteness
-  refine (ENNReal.mul_le_mul_iff_right hb₀ hb₁).1 ((le_of_eq ?_).trans (h.trans_eq ?_)) <;> ring
+    rwa [Ne, eLpNorm_eq_zero_iff hp₀, ← eLpNorm_eq_zero_iff two_ne_zero]
+  by_contra hF
+  have h := hν.cot_le_familyBound_translations_div (X := X) (μ := μ) hp.le hσp
+  rw [TypeCotype.cot_eq_top_of_lt_two hν h0 hp₀ hp le_rfl] at h
+  exact ENNReal.div_ne_top hF hσp (top_unique h)
 
-/-- Copies of one vector on disjoint translates of a set are dominated by `ℓᵖₙ`, and moving them
-to a common set produces growth `n ^ (1 / 2)`. -/
+/-- Copies of one vector on disjoint translates of a set, normalized to have norm one in `Lᵖ(μ; X)`,
+are dominated by `ℓᵖₙ`, and moving them to a common set produces random norm `‖ξ‖₂ n ^ (1 / 2)`. -/
 private theorem exists_mul_rpow_le_familyBound_mul_lawNorm [Nontrivial X] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hF : familyBound ν 2 2 (translations 𝕜 X p μ) ≠ ∞) (n : ℕ) :
     ∃ y : Fin n → Lp X p μ, (∀ c : Fin n → 𝕜, ‖∑ i, c i • y i‖ ≤ ‖WithLp.toLp p c‖) ∧
       eLpNorm id 2 ν * (n : ℝ≥0∞) ^ (2 : ℝ)⁻¹ ≤
         familyBound ν 2 2 (translations 𝕜 X p μ) * lawNorm ν 2 y := by
   obtain ⟨w, hw⟩ := exists_ne (0 : X)
-  obtain ⟨A, t, hA, hA₀, hA₁, hd⟩ := exists_pairwise_disjoint_translates μ n
+  obtain ⟨A, t, hAo, hA₀, hA₁, hd⟩ := μ.exists_isOpen_pairwise_disjoint_preimage_add_right n
+  have hA : MeasurableSet A := hAo.measurableSet
   set v : X := (‖w‖⁻¹ : 𝕜) • w
   have hv₁ : ‖v‖ = 1 := norm_smul_inv_norm hw
   set δ : ℝ := μ.real A ^ p.toReal⁻¹ with hδ
@@ -323,11 +297,11 @@ private theorem exists_mul_rpow_le_familyBound_mul_lawNorm [Nontrivial X] (hν :
     have hav : ENNReal.ofReal δ * ‖a • v‖ₑ = 1 := by
       rw [← ofReal_norm, norm_smul, ha, hv₁, mul_one, ← ENNReal.ofReal_mul hδ₀.le,
         mul_inv_cancel₀ hδ₀.ne', ENNReal.ofReal_one]
-    rw [lawNorm_two_const_fin hν h0, hδA, mul_left_comm, mul_left_comm (ENNReal.ofReal δ), hav,
-      mul_one]
+    rw [lawNorm_two_const_eq_card_rpow hν h0, Fintype.card_fin, hδA, mul_left_comm,
+      mul_left_comm (ENNReal.ofReal δ), hav, mul_one]
 
-/-- For `p > 2`, moving copies of one vector from disjoint translates to a common set produces
-growth `n ^ (1 / 2)` out of growth `o(n ^ (1 / 2))`. -/
+/-- For `p > 2`, moving normalized copies of one vector from disjoint translates to a common set
+produces growth `n ^ (1 / 2)` out of growth `o(n ^ (1 / 2))`. -/
 private theorem familyBound_translations_eq_top_of_two_lt [Nontrivial X] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) (hp : 2 < p) :
     familyBound ν 2 2 (translations 𝕜 X p μ) = ∞ := by
@@ -342,11 +316,8 @@ private theorem familyBound_translations_eq_top_of_two_lt [Nontrivial X] (hν : 
     (ENNReal.div_ne_zero.2 ⟨hσ₂, hF₁⟩)
   have hε : F * (σ / 2 / (F + 1)) ≤ σ / 2 :=
     (mul_le_mul_left le_self_add _).trans_eq (ENNReal.mul_div_cancel (by simp) hF₁)
-  have hc : 0 < (2 : ℝ)⁻¹ - p.toReal⁻¹ := by
-    rcases eq_or_ne p ∞ with rfl | hp₁
-    · simp
-    · have hp₂ : 2 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp₁ hp
-      exact sub_pos.2 (inv_strictAnti₀ two_pos hp₂)
+  have hc : 0 < (2 : ℝ)⁻¹ - p.toReal⁻¹ :=
+    sub_pos.2 (by simpa using ENNReal.toReal_inv_lt_toReal_inv two_ne_zero hp)
   refine ENNReal.mul_ne_top hF (ENNReal.coe_ne_top (r := K))
     (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hc hσ₂ fun n hn ↦ ?_)
   have hn₀ : (n : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
@@ -369,8 +340,8 @@ private theorem familyBound_translations_eq_top_of_two_lt [Nontrivial X] (hν : 
 /-- **The translation criterion through type and cotype.** For `X ≠ 0`, `1 ≤ p ≤ ∞` and a centered
 coefficient law with finite nonzero second moment, the translations of `Lᵖ(μ; X)` have finite
 family bound at the second moments exactly when `p = 2` and `X` has type two and cotype two. -/
-theorem familyBound_translations_lt_top_iff [Nontrivial X] (hν : MemLp id 2 ν)
-    (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) :
+theorem _root_.MeasureTheory.MemLp.familyBound_translations_lt_top_iff [Nontrivial X]
+    (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) :
     familyBound ν 2 2 (translations 𝕜 X p μ) < ∞ ↔
       p = 2 ∧ TypeCotype.tau X ν 2 2 < ∞ ∧ TypeCotype.cot X ν 2 2 < ∞ := by
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -379,18 +350,17 @@ theorem familyBound_translations_lt_top_iff [Nontrivial X] (hν : MemLp id 2 ν)
       rcases lt_or_gt_of_ne hp with hp | hp
       · exact h.ne (familyBound_translations_eq_top_of_lt_two hν h0 hσ hp)
       · exact h.ne (familyBound_translations_eq_top_of_two_lt hν h0 hσ hp)
-    exact ⟨rfl, (tau_le_familyBound_translations_mul hν).trans_lt
+    exact ⟨rfl, hν.tau_le_familyBound_translations_mul.trans_lt
       (ENNReal.mul_lt_top h hν.eLpNorm_lt_top),
-      (cot_le_familyBound_translations_div hν hσ).trans_lt (ENNReal.div_lt_top h.ne hσ)⟩
+      (hν.cot_le_familyBound_translations_div le_rfl hσ).trans_lt (ENNReal.div_lt_top h.ne hσ)⟩
   · rintro ⟨rfl, hτ, hc⟩
-    exact (familyBound_translations_two_le hν).trans_lt (ENNReal.mul_lt_top hτ hc)
+    exact hν.familyBound_translations_two_le.trans_lt (ENNReal.mul_lt_top hτ hc)
 
-end Topological
+end Criterion
 
 section Hilbert
 
-variable [TopologicalSpace G] [SeparatelyContinuousAdd G] [BorelSpace G] [T2Space G] [Infinite G]
-  [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] [CompleteSpace X] [Nontrivial X]
+variable [CompleteSpace X] [Nontrivial X]
 
 /-- **R-bounded translations characterize Hilbert spaces.** Let `X ≠ 0` be a Banach space and
 `1 ≤ p ≤ ∞`. For sign or phase coefficients, the family of all translations of `Lᵖ(μ; X)` is
@@ -400,7 +370,7 @@ theorem unit_familyBound_translations_lt_top_iff_exists_hilbert_equiv
     familyBound ν 2 2 (translations 𝕜 X p μ) < ∞ ↔
       p = 2 ∧ ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H)
         (_ : CompleteSpace H), Nonempty (X ≃L[𝕜] H) := by
-  rw [familyBound_translations_lt_top_iff (hν.memLp_id 2) hν.integral_id
+  rw [(hν.memLp_id 2).familyBound_translations_lt_top_iff hν.integral_id
     (by simp [hν.eLpNorm_id two_ne_zero]), lt_top_iff_ne_top, lt_top_iff_ne_top,
     TypeCotype.unit_type_two_and_cotype_two_iff_exists_hilbert_equiv hν]
 
@@ -413,7 +383,7 @@ theorem gaussian_familyBound_translations_lt_top_iff_exists_hilbert_equiv
       p = 2 ∧ ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H)
         (_ : CompleteSpace H), Nonempty (X ≃L[𝕜] H) := by
   have := hν.isProbabilityMeasure
-  rw [familyBound_translations_lt_top_iff (hν.memLp_id ENNReal.ofNat_ne_top) hν.integral_id
+  rw [(hν.memLp_id ENNReal.ofNat_ne_top).familyBound_translations_lt_top_iff hν.integral_id
     (by simp [hν.eLpNorm_id_two]), lt_top_iff_ne_top, lt_top_iff_ne_top,
     TypeCotype.gaussian_type_two_and_cotype_two_iff_exists_hilbert_equiv hν]
 

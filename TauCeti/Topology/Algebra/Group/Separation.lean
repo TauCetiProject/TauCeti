@@ -22,7 +22,7 @@ inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`)
 
 In a Hausdorff group, any finitely many distinct elements translate a suitable open neighbourhood
 of `1` to pairwise disjoint sets
-(`TauCeti.exists_isOpen_one_mem_pairwise_disjoint_preimage_mul_right`).
+(`Function.Injective.exists_isOpen_one_mem_pairwise_disjoint_preimage_mul_right`).
 
 ## References
 
@@ -73,7 +73,7 @@ instance t35Space [T0Space G] : T35Space G := ⟨⟩
 
 end IsTopologicalGroup
 
-namespace TauCeti
+namespace Function.Injective
 
 /-- **Disjoint translates of a neighbourhood of the identity.** In a Hausdorff group, finitely many
 distinct elements `t i` have an open neighbourhood `U` of `1` whose translates
@@ -96,4 +96,4 @@ theorem exists_isOpen_one_mem_pairwise_disjoint_preimage_mul_right {G ι : Type*
   · exact fun x hx ↦ by simpa using Set.mem_iInter.1 hx i
   · exact fun x hx ↦ by simpa using Set.mem_iInter.1 hx j
 
-end TauCeti
+end Function.Injective

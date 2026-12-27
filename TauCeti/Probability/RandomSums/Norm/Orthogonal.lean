@@ -24,7 +24,9 @@ product space has second moment `‖ξ‖₂² ∑ᵢ ‖xᵢ‖²`, where `‖�
 `lawNorm ν 2 x = ‖ξ‖₂ ‖x‖_ℓ²` of the random norm, and `MeasureTheory.integral_norm_sum_smul_sq`
 gives the underlying integral identity. A repeated vector spans a single line, so the
 same identity holds for repeated vectors in every normed space
-(`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
+(`MeasureTheory.Measure.lawNorm_two_const`), where the norm of the repeated tuple is `n ^ (1 / 2)`
+times that of the vector (`MeasureTheory.Measure.lawNorm_two_const_eq_card_rpow`). For a law with
+second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
 (`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
 With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
@@ -108,6 +110,18 @@ theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
   rw [norm_one, mul_one, ← Function.const_def] at h1
   rw [← Function.const_def] at hx
   rw [h1, hx]
+
+/-- A vector repeated `n` times in any normed space has random norm at moment two equal to
+`n ^ (1 / 2)` times the `L²` norm `eLpNorm id 2 ν` of the law and the norm of the vector. -/
+theorem lawNorm_two_const_eq_card_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : E) :
+    lawNorm ν 2 (fun _ : ι ↦ x) =
+      eLpNorm id 2 ν * ((Fintype.card ι : ℝ≥0∞) ^ (2 : ℝ)⁻¹ * ‖x‖ₑ) := by
+  let : MeasurableSpace ι := ⊤
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  rw [lawNorm_two_const hν h0, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp,
+    eLpNorm_const' _ two_ne_zero ENNReal.ofNat_ne_top, Measure.count_univ, mul_comm ‖x‖ₑ]
+  simp
 
 /-- For a centred law with second absolute moment one, the random norm at moment two of a tuple
 in an inner product space is its Euclidean norm `√(∑ᵢ ‖xᵢ‖²)`. The law may be taken with respect
