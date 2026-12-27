@@ -124,6 +124,8 @@ inequality on the cross term.
 * `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over a strictly linearly
   ordered commutative ring, two vectors of squared length two with integral dot product, neither
   equal nor opposite, have dot product `-1`, `0` or `1`.
+* `Matrix.IsSymm.dotProduct_col`: the dot product with a column of a symmetric matrix is an entry
+  of the matrix-vector product.
 * `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: over a linearly ordered field, a
   nonpositive symmetric form at `z` becomes negative after a small push of `z` at a coordinate
   where `M *ᵥ z` is negative.
@@ -186,6 +188,12 @@ theorem Matrix.dotProduct_smul_transpose_mul_self_mulVec {m n R : Type*} [Fintyp
     v ⬝ᵥ (a • (Xᵀ * X)) *ᵥ v = a * ∑ i, (X *ᵥ v) i ^ 2 := by
   rw [smul_mulVec, dotProduct_smul, ← mulVec_mulVec, dotProduct_transpose_mulVec]
   simp [dotProduct, sq]
+
+/-- The dot product of `v` with a column of a symmetric matrix `A` is the corresponding entry of
+`A *ᵥ v`. -/
+theorem Matrix.IsSymm.dotProduct_col {n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
+    {A : Matrix n n R} (hA : A.IsSymm) (v : n → R) (k : n) : v ⬝ᵥ A.col k = (A *ᵥ v) k := by
+  rw [dotProduct_comm, ← row_transpose, hA.eq, mulVec_apply]
 
 /-! ### Sesquilinear and star identities -/
 

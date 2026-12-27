@@ -178,8 +178,8 @@ theorem IsStablyUniform.of_retraction [IsTateRing A] [IsTateRing B] [IsStablyUni
   have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
   obtain ⟨P'⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
   have hT' : IsOpen (Ideal.span (T.image (algebraMap A B) : Set B) : Set B) := by
-    rw [IsTateRing.isOpen_iff_eq_top, Finset.coe_image, ← Ideal.map_span,
-      (IsTateRing.isOpen_iff_eq_top _).mp hT, Ideal.map_top]
+    rw [Finset.coe_image, ← Ideal.map_span]
+    exact IsTateRing.isOpen_map_of_isOpen (algebraMap A B) hT
   have hden' := P'.hasDenominatorPower_of_isOpen_span (T.image (algebraMap A B))
     (algebraMap A B s) (Localization.Away (algebraMap A B s)) hT'
   let _ := P'.locUniformSpace _ _ _ hden'

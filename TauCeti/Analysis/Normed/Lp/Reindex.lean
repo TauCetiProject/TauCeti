@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -57,6 +59,9 @@ sequences in `ℓᵖ` of norm at most `(1 - r)⁻¹ ‖f‖` and `r (1 - r)⁻¹
 arising when each dyadic piece interacts with all pieces of higher or lower index with
 geometrically decaying weights.
 
+At exponent `∞`, precomposition by any map preserves boundedness and cannot increase the norm
+(`lp.compInfty`, `lp.norm_compInfty_le`).
+
 When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g`
 preserves `ℓᵖ` membership without increasing the norm (`Memℓp.comp_injective`,
 `lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`); for `1 ≤ p < ∞` the sum
@@ -76,7 +81,9 @@ isometric equivalence `LinearIsometryEquiv.lpCongrLeft` between `ℓᵖ(ι, G)` 
 Reading a sequence `b ∈ ℓᵖ(ℤ)` along `k ↦ -k` and weighting it by `2^{(e - s) (-k)}` gives a
 summable series over `k : ℕ` when `s < e`, or `s = e` and `p ≤ 1`
 (`Memℓp.summable_two_rpow_mul_neg`). This is the summability of the low-frequency
-Littlewood–Paley blocks below the critical regularity.
+Littlewood–Paley blocks below the critical regularity. The weighted sequence `2^{(e - s) j} bⱼ`
+tends to `0` as `j → -∞` when `s < e`, or `s = e` and `p < ∞`
+(`Memℓp.tendsto_two_rpow_mul_atBot`).
 -/
 
 public section
@@ -457,6 +464,36 @@ theorem lp.norm_le_of_forall_eq_comp {α : Type*} {β : Type*} {H : Type*}
 
 namespace lp
 
+section CompInfty
+
+variable {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+
+/-- Pull back a bounded family along an arbitrary map of index types. -/
+def compInfty (v : lp F ∞) (f : ι' → ι) : lp (fun i ↦ F (f i)) ∞ :=
+  ⟨fun i ↦ v (f i), memℓp_infty_iff.2 ⟨‖v‖, by
+    rintro _ ⟨i, rfl⟩
+    exact norm_apply_le_norm ENNReal.top_ne_zero v (f i)⟩⟩
+
+/-- The underlying function of a pulled-back bounded family. -/
+@[simp]
+theorem coeFn_compInfty (v : lp F ∞) (f : ι' → ι) :
+    ⇑(v.compInfty f) = fun i ↦ v (f i) :=
+  (rfl)
+
+/-- Evaluate a pulled-back bounded family. -/
+@[simp]
+theorem compInfty_apply (v : lp F ∞) (f : ι' → ι) (i : ι') :
+    v.compInfty f i = v (f i) :=
+  (rfl)
+
+/-- Precomposition cannot increase the supremum norm. -/
+theorem norm_compInfty_le (v : lp F ∞) (f : ι' → ι) :
+    ‖v.compInfty f‖ ≤ ‖v‖ :=
+  norm_le_of_forall_le (norm_nonneg v) fun i ↦
+    norm_apply_le_norm ENNReal.top_ne_zero v (f i)
+
+end CompInfty
+
 variable {α β E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
 
 /-- Extension by zero along an injection preserves the ℓᵖ norm, at every exponent. -/
@@ -693,6 +730,17 @@ theorem lpCongrLeft_trans_apply (e₁ : α ≃ β) (e₂ : β ≃ γ) (v : lp (f
     lpCongrLeft q 𝕜 H e₂ (lpCongrLeft q 𝕜 H e₁ v) = lpCongrLeft q 𝕜 H (e₁.trans e₂) v := by
   rw [← LinearIsometryEquiv.trans_apply, lpCongrLeft_trans]
 
+/-- Reindexing by a product of permutations composes the two isometries. -/
+theorem lpCongrLeft_mul (e f : Equiv.Perm α) :
+    lpCongrLeft q 𝕜 H (e * f) = lpCongrLeft q 𝕜 H e * lpCongrLeft q 𝕜 H f := by
+  rw [Equiv.Perm.mul_def, LinearIsometryEquiv.mul_def, lpCongrLeft_trans]
+
+/-- Reindexing by an integer power gives the same power of the isometry. -/
+theorem lpCongrLeft_zpow (e : Equiv.Perm α) (k : ℤ) :
+    lpCongrLeft q 𝕜 H (e ^ k) = lpCongrLeft q 𝕜 H e ^ k :=
+  map_zpow (MonoidHom.mk' (fun f : Equiv.Perm α ↦ lpCongrLeft q 𝕜 H f)
+    lpCongrLeft_mul) e k
+
 /-- `LinearIsometryEquiv.lpCongrLeft` transports single-coordinate vectors along `e`. -/
 @[simp high]
 theorem lpCongrLeft_single [DecidableEq α] [DecidableEq β] (e : α ≃ β) (i : α) (v : H) :
@@ -717,6 +765,22 @@ theorem coe_lpCongrLeft (e : α ≃ β) :
 end LinearIsometryEquiv
 
 end Equiv
+
+open Filter Topology in
+/-- **Weighted decay towards `-∞`.** Let `bⱼ`, `j ∈ ℤ`, be a real sequence in `ℓᵖ`. If `s < e`, or
+`s = e` and `p < ∞`, then `2^{(e - s) j} bⱼ → 0` as `j → -∞`: the weights tend to `0` when `s < e`,
+and otherwise `b` itself does. -/
+theorem Memℓp.tendsto_two_rpow_mul_atBot {b : ℤ → ℝ} (hb : Memℓp b p) {s e : ℝ}
+    (hs : s < e ∨ (s = e ∧ p ≠ ∞)) :
+    Tendsto (fun j : ℤ ↦ (2 : ℝ) ^ ((e - s) * j) * b j) atBot (𝓝 0) := by
+  rcases hs with hs | ⟨rfl, hp⟩
+  · -- The weights tend to `0` and the sequence is bounded.
+    obtain ⟨M, hM⟩ := memℓp_infty_iff.1 (hb.of_exponent_ge le_top)
+    refine Tendsto.zero_mul_isBoundedUnder_le ?_ (isBoundedUnder_of ⟨M, fun j ↦ hM ⟨j, rfl⟩⟩)
+    exact (tendsto_rpow_atBot_of_base_gt_one 2 one_lt_two).comp
+      (Tendsto.const_mul_atBot (sub_pos.2 hs) (tendsto_intCast_atBot_iff.2 tendsto_id))
+  · simpa using tendsto_zero_iff_norm_tendsto_zero.2
+      ((hb.tendsto_norm_cofinite_zero hp).mono_left (Int.cofinite_eq ▸ le_sup_left))
 
 /-- **Weighted summability over the nonpositive integers.** Let `bⱼ`, `j ∈ ℤ`, be a real
 sequence in `ℓᵖ`. If `s < e`, or `s = e` and `p ≤ 1`, then `2^{(e - s) j} bⱼ` is summable over the

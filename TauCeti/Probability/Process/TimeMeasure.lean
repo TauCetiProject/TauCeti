@@ -12,7 +12,10 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -21,7 +24,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 time, obtained by pulling back real Lebesgue measure along the coercion to `ℝ`.
 The origin has zero mass. Interval masses, monotonicity in the horizon and restriction to
 shorter horizons are recorded explicitly for time-product measures used in stochastic
-integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
+integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the Cauchy–Schwarz inequality
+on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and integrability against it
@@ -33,12 +37,16 @@ in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). A fu
 horizon, cut off after it, is in `Lᵖ` on every horizon
 (`MeasureTheory.MemLp.indicator_Iic_timeMeasure`). The `L²` inner product with the indicator of an
 initial interval is the integral up to its endpoint clipped to the horizon
-(`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`).
+(`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`); for the indicators of two initial
+intervals it is the smallest of the two endpoints and the horizon
+(`TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
 the extensions of representatives of two functions is the integral of their product up to the
 shorter horizon (`TauCeti.Probability.inner_timeMeasureExtendLp`).
+Lower integrals over `(0, T]` may be computed with the time reversed
+(`TauCeti.Probability.lintegral_sub_coe_timeMeasure`).
 For a function on real time, the integral along the coercion is its interval integral
 (`TauCeti.Probability.integral_coe_timeMeasure`).
 -/
@@ -126,6 +134,21 @@ theorem map_coe_timeMeasure (T : ℝ≥0) :
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe, NNReal.coe_zero,
     Measure.restrict_restrict measurableSet_Ici,
     inter_eq_right.2 (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)]
+
+/-- Reversing the time on a finite horizon: the lower integral of `s ↦ f (T - s)` over `(0, T]` is
+the lower integral of `f` over `(0, T)`. The function need not be measurable. -/
+theorem lintegral_sub_coe_timeMeasure (T : ℝ≥0) (f : ℝ → ℝ≥0∞) :
+    ∫⁻ s : ℝ≥0, f (T - s) ∂timeMeasure T = ∫⁻ u in Ioo 0 (T : ℝ), f u := by
+  rw [← NNReal.isClosedEmbedding_coe.measurableEmbedding.lintegral_map fun s : ℝ ↦ f (T - s),
+    map_coe_timeMeasure, restrict_Ioc_eq_restrict_Icc, restrict_Ioo_eq_restrict_Icc,
+    setLIntegral_Icc_comp_sub_left f, sub_self, sub_zero]
+
+/-- The Cauchy–Schwarz inequality on a finite horizon: the square of a time integral is at most the
+length of the horizon times the integral of the square. The function need not be measurable. -/
+theorem sq_lintegral_timeMeasure_le (T : ℝ≥0) (f : ℝ≥0 → ℝ≥0∞) :
+    (∫⁻ s, f s ∂timeMeasure T) ^ 2 ≤ T * ∫⁻ s, f s ^ 2 ∂timeMeasure T :=
+  sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (N := univ)
+    (.of_forall fun _ _ ↦ mem_univ _) (timeMeasure_univ T).le
 
 /-- Integration against time measure is the interval integral over `(0,T]` of the function
 extended to real time by truncation at zero. -/
@@ -244,6 +267,16 @@ theorem inner_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜] {T :
     ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
       f⟫_𝕜 = ∫ s, f s ∂timeMeasure (min t T) := by
   rw [L2.inner_indicatorConstLp_one, timeMeasure_restrict_Iic]
+
+/-- The `L²` inner product over the horizon `T` of the indicators of the times up to `s` and up to
+`t` is `min (min s t) T`. -/
+theorem inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜]
+    (T s t : ℝ≥0) :
+    ⟪indicatorConstLp 2 (measurableSet_Iic (a := s)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
+      indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _)
+        (1 : 𝕜)⟫_𝕜 = ((min (min s t) T : ℝ≥0) : ℝ) := by
+  rw [L2.inner_indicatorConstLp_one_indicatorConstLp_one, Iic_inter_Iic, measureReal_def,
+    timeMeasure_Iic, ENNReal.coe_toReal]
 
 /-- On the finite horizon `(0, t]`, cutting off at `(s, ∞)` agrees almost everywhere with cutting
 off at `(s, t]`. -/
