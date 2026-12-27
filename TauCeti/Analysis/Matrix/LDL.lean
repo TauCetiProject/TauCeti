@@ -32,6 +32,10 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
   without an order, where `P` is not required to be triangular.
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq` — a positive-definite matrix
   is `Bᴴ B` for an upper triangular `B` with positive diagonal (Cholesky factorization).
+* `Matrix.IsUpperTriangular.det_leadingBlock_conjTranspose_mul_self` and
+  `Matrix.IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div` — for `T` upper
+  triangular, the leading principal minors of `Tᴴ T` are the products of the first `‖Tᵢᵢ‖²`, and the
+  ratios of consecutive ones are the `‖Tᵢᵢ‖²`.
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
   `S = L (D Lᴴ)`.
 -/
@@ -173,3 +177,34 @@ theorem exists_conjTranspose_mul_mul_eq_one [DecidableEq n] (hS : S.PosDef) :
   exact ⟨P, by convert hP⟩
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+
+/-- The leading principal minor of order `k` of `Tᴴ T`, for `T` upper triangular, is the product
+of the first `k` squared diagonal moduli `‖Tᵢᵢ‖²`. -/
+theorem IsUpperTriangular.det_leadingBlock_conjTranspose_mul_self {T : Matrix (Fin n) (Fin n) 𝕜}
+    (hT : T.IsUpperTriangular) (k : ℕ) (hk : k ≤ n) :
+    ((Tᴴ * T).leadingBlock k hk).det =
+      ((∏ i : Fin k, ‖T (Fin.castLE hk i) (Fin.castLE hk i)‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [leadingBlock_mul_of_isUpperTriangular hT, leadingBlock_conjTranspose, det_mul,
+    det_conjTranspose, det_of_isUpperTriangular (hT.leadingBlock k hk), RCLike.star_def,
+    RCLike.conj_mul, norm_prod]
+  simp [Finset.prod_pow]
+
+/-- For `T` upper triangular, the ratio of the leading principal minors of `Tᴴ T` of orders `i + 1`
+and `i` is `‖Tᵢᵢ‖²`, provided the earlier diagonal entries do not vanish. -/
+theorem IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div
+    {T : Matrix (Fin n) (Fin n) 𝕜} (hT : T.IsUpperTriangular) {i : Fin n}
+    (hd : ∀ j < i, T j j ≠ 0) :
+    RCLike.re ((Tᴴ * T).leadingBlock (i + 1) i.isLt).det /
+      RCLike.re ((Tᴴ * T).leadingBlock i i.isLt.le).det = ‖T i i‖ ^ 2 := by
+  have hlast : Fin.castLE i.isLt (Fin.last i) = i := Fin.ext (Fin.val_last _)
+  rw [hT.det_leadingBlock_conjTranspose_mul_self, hT.det_leadingBlock_conjTranspose_mul_self,
+    RCLike.ofReal_re, RCLike.ofReal_re, Fin.prod_univ_castSucc]
+  simp only [Fin.castLE_castSucc, hlast]
+  exact mul_div_cancel_left₀ _
+    (Finset.prod_ne_zero_iff.2 fun j _ ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hd _ j.isLt)))
+
+end Matrix

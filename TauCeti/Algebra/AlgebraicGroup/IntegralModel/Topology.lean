@@ -165,8 +165,12 @@ section ModelPoints
 
 variable {O K A H L : Type*} [CommSemiring O] [CommSemiring K] [Algebra O K] [Semiring A]
   [Bialgebra O A] [Semiring H] [Bialgebra K H] [CommSemiring L] [Algebra K L]
-  [Algebra O L] [IsScalarTower O K L] [TopologicalSpace L] [IsTopologicalSemiring L]
+  [Algebra O L] [IsScalarTower O K L] [TopologicalSpace L]
   (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+
+section
+
+variable [IsTopologicalSemiring L]
 
 /-- For a model `A` of `H` and a subalgebra `B` of a topological `K`-algebra `L`, the map
 `IntegralModel.pointsMap` is composition with the inclusion `B → L`, followed by the
@@ -174,13 +178,14 @@ homeomorphism of `Hom_O(A, L)` with the points of the generic fibre. -/
 private theorem pointsMap_eq_comp :
     (pointsMap e B : WithConv (A →ₐ[O] B) → WithConv (H →ₐ[K] L)) =
       (BialgEquiv.mapDomainContinuousMulEquiv (R := L) e).symm ∘
-        (PointTopology.baseChangeConvHomeomorph O K A L).symm ∘ AlgHom.mapValue B.val := by
+        PointTopology.baseChangePointsContinuousMulEquiv (K := K) ∘ AlgHom.mapValue B.val := by
   funext x
   rw [Function.comp_apply, Function.comp_apply]
   refine ((BialgEquiv.mapDomainContinuousMulEquiv (R := L) e).symm_apply_eq.2 ?_).symm
-  rw [Homeomorph.symm_apply_eq]
+  apply (PointTopology.baseChangePointsContinuousMulEquiv (k := O) (K := K)
+    (A := A) (R := L)).symm.injective
+  rw [ContinuousMulEquiv.symm_apply_apply]
   ext a
-  rw [PointTopology.baseChangeConvHomeomorph_apply]
   simp
 
 /-- The map from the points of a model with values in a subalgebra `B` of `L` to the points of its
@@ -188,18 +193,23 @@ generic fibre with values in `L` is an embedding of topological spaces. -/
 theorem isEmbedding_pointsMap : IsEmbedding (pointsMap e B) := by
   rw [pointsMap_eq_comp]
   exact (BialgEquiv.mapDomainContinuousMulEquiv (R := L) e).symm.toHomeomorph.isEmbedding.comp <|
-    (PointTopology.baseChangeConvHomeomorph O K A L).symm.isEmbedding.comp <|
-      AlgHom.isEmbedding_mapValue IsEmbedding.subtypeVal
+    (PointTopology.baseChangePointsContinuousMulEquiv (k := O) (K := K)
+      (A := A) (R := L)).toHomeomorph.isEmbedding.comp <|
+        AlgHom.isEmbedding_mapValue IsEmbedding.subtypeVal
+
+end
 
 /-- **Points with values in an open subalgebra are open.** If `B` is an open subalgebra of `L` and
 the coordinate algebra of the model is of finite type, then the points of the model with values in
 `B` form an open subset of the points of the generic fibre with values in `L`. -/
 theorem isOpen_range_pointsMap [Algebra.FiniteType O A] (hB : IsOpen (B : Set L)) :
     IsOpen (Set.range (pointsMap e B)) := by
-  rw [pointsMap_eq_comp]
-  exact ((BialgEquiv.mapDomainContinuousMulEquiv (R := L) e).symm.toHomeomorph.isOpenEmbedding.comp
-    ((PointTopology.baseChangeConvHomeomorph O K A L).symm.isOpenEmbedding.comp
-      (AlgHom.isOpenEmbedding_mapValue hB.isOpenEmbedding_subtypeVal))).isOpen_range
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := O) (A := A)
+  convert isOpen_iInter_of_finite (fun i : s ↦ hB.preimage
+    (PointTopology.continuous_eval_ofConv (k := K) (R := L) (e (1 ⊗ₜ[O] (i : A))))) using 1
+  ext x
+  rw [← MonoidHom.mem_mrange', mem_mrange_pointsMap_iff_of_adjoin_eq_top e B hs]
+  simp
 
 end ModelPoints
 

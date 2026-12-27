@@ -66,6 +66,24 @@ theorem IsFine.subgraph (hG : G.IsFine) (K : G.Subgraph) : K.coe.IsFine :=
 theorem Iso.isFine_iff (f : G ≃g H) : G.IsFine ↔ H.IsFine :=
   ⟨fun h ↦ h.of_copy f.symm.toCopy, fun h ↦ h.of_copy f.toCopy⟩
 
+/-- A graph is fine exactly when each of its connected components is fine. -/
+theorem isFine_iff_forall_connectedComponent :
+    G.IsFine ↔ ∀ C : G.ConnectedComponent, C.toSimpleGraph.IsFine := by
+  refine ⟨fun h C ↦ h.of_copy (.induce G C.supp), ?_⟩
+  intro h u v huv n
+  let C := G.connectedComponentMk u
+  have hv : v ∈ C.supp := C.mem_supp_of_adj_mem_supp rfl huv
+  have e : C.toSimpleGraph.Adj ⟨u, rfl⟩ ⟨v, hv⟩ := (C.toSimpleGraph_adj rfl hv).mpr huv
+  refine (((h C).finite_cycleTails e n).image
+    (Walk.map (Embedding.induce C.supp).toHom)).subset ?_
+  intro p hp
+  have hs : ∀ x ∈ p.support, x ∈ C.supp :=
+    fun _ hx ↦ ConnectedComponent.sound (Walk.reachable_of_mem_support hx p.end_mem_support)
+  refine ⟨p.induce C.supp hs, ⟨?_, ?_⟩, p.map_induce hs⟩
+  · exact (Walk.length_induce hs).trans hp.1
+  · exact (Walk.isCycle_induce (c := .cons huv p) (s := C.supp)
+      (hc := List.forall_mem_cons.2 ⟨rfl, hs⟩)).2 hp.2
+
 /-- Every acyclic graph is fine, even when its vertices have infinite degree. -/
 theorem IsAcyclic.isFine (hG : G.IsAcyclic) : G.IsFine := by
   intro u v h n

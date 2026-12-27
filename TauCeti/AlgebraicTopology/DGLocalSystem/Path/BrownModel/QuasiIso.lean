@@ -72,14 +72,16 @@ noncomputable section
 
 open Set Topology Topology.RelCWComplex Finsupp
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
 
 section Cell
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B}
-  [RelCWComplex C D] {H : Type*} {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B}
+  [RelCWComplex C D] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (p : C(E, B))
 
 /-- **The cells of one dimension.** For the cells of dimension `n` of a CW complex `C` relative to a
@@ -228,8 +230,8 @@ theorem BrownModel.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_a
 
 end Cell
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
   {p : C(E, B)}
 
