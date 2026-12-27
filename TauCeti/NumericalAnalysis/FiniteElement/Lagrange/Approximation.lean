@@ -24,11 +24,12 @@ function vanishes on the mesh frontier. This gives conforming zero-boundary appr
 test functions, as needed for convergence of the Dirichlet Galerkin method.
 
 For `1 ≤ p < ∞` and `s ≤ k`, a function in `W^{s+1,p}(Ω)` with zero boundary values
-admits a degree-`k` Lagrange approximant with gradient error bounded by `C h^s |u|_{s+1,p}`.
+admits a degree-`k` Lagrange approximant with gradient error bounded by `C h^s |u|_{s+1,p}`,
+and for positive degree the same approximant has error at most `C h^{s+1} |u|_{s+1,p}` in `Lᵖ`.
 The constant depends only on the dimension, degree, exponent and shape bound. It works
 on every domain for meshes with connected stars satisfying that bound. For positive degree,
-Scott–Zhang interpolation preserves the boundary condition and summing the local gradient
-estimates gives the global bound. At degree zero the zero function suffices.
+Scott–Zhang interpolation preserves the boundary condition and summing the local
+estimates gives the global bounds. At degree zero the zero function suffices for the gradient.
 
 ## References
 
@@ -226,6 +227,45 @@ theorem eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_lt {p : ℝ≥
     _ < ε / 2 + ε / 2 := add_lt_add ((W1p.norm_gradient_le _).trans_lt hclose) hvε
     _ = ε := by ring
 
+/-- **Zero-boundary Lagrange approximation.** In positive dimension, for `1 ≤ p < ∞`, positive
+degree `k` and shape bound `σ`, there is a constant `C ≥ 0` depending only on `d, k, p, σ`. It
+applies on every domain `Ω` to every simplicial mesh of `Ω` with connected stars and
+`h_K ≤ σ ρ_K` on each cell. For every `s ≤ k` and `w ∈ W^{s+1,p}(Ω)` with first-order part
+`u ∈ W₀^{1,p}(Ω)`, one zero-boundary Lagrange function `v` of degree `k` satisfies both
+`‖u - v‖_{Lᵖ} ≤ C h^{s+1} |w|_{s+1,p}` and `‖∇(u - v)‖_{Lᵖ} ≤ C h^s |w|_{s+1,p}`, where `h` is
+the mesh size. -/
+theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞) {k : ℕ} (hk : 0 < k) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))} (M : SimplicialMesh d),
+      M.domainOpens = Ω →
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ s ≤ k, ∀ (w : Wkp volume Ω p (s + 1)) (u : W1p0 volume Ω p),
+        Wkp.firstOrder s w = (u : W1p volume Ω p) →
+        ∃ v ∈ M.lagrangeSubmoduleW1p0 k Ω p,
+          ‖W1p.value ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
+              C * M.meshSize ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl w ∧
+            ‖W1p.gradient ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
+              C * M.meshSize ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl w := by
+  cases d with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ n =>
+    obtain ⟨C, hC, hI⟩ := SimplicialMesh.exists_scottZhang (n := n) hp hk σ
+    refine ⟨C ^ p.toReal⁻¹, Real.rpow_nonneg hC _, fun {Ω} M hΩ hσ hM s hs w u hw ↦ ?_⟩
+    subst Ω
+    obtain ⟨I, hmem, _, hzero, herr⟩ := hI M hσ hM
+    refine ⟨⟨I (u : W1p volume M.domainOpens p), hzero _ u.property⟩,
+      M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
+    let e := Wkp.firstOrder s w - I (Wkp.firstOrder s w)
+    constructor
+    · simpa only [Subtype.coe_mk, e, hw] using
+        M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.value e)
+          (fun i ↦ W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
+          (fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).1
+    · simpa only [Subtype.coe_mk, e, hw] using
+        M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.gradient e)
+          (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
+          (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).2
+
 /-- In positive dimension, for `1 ≤ p < ∞`, degree `k` and shape bound `σ`, there is a
 constant `C ≥ 0` depending only on `d, k, p, σ`. It applies on every domain `Ω` to
 every simplicial mesh of `Ω` with connected stars and
@@ -250,20 +290,11 @@ theorem exists_lagrangeSubmoduleW1p0_norm_gradient_sub_le {p : ℝ≥0∞} [Fact
     simp only [Submodule.coe_zero, sub_zero, pow_zero, one_mul]
     rw [Wkp.seminorm_one_apply 0 le_rfl w, hw]
   | succ k =>
-    cases d with
-    | zero => exact (NeZero.ne 0 rfl).elim
-    | succ n =>
-      obtain ⟨C, hC, hI⟩ := SimplicialMesh.exists_scottZhang (n := n) hp k.succ_pos σ
-      refine ⟨C ^ p.toReal⁻¹, Real.rpow_nonneg hC _, fun {Ω} M hΩ hσ hM s hs w u hw ↦
-        ?_⟩
-      subst Ω
-      obtain ⟨I, hmem, _, hzero, herr⟩ := hI M hσ hM
-      refine ⟨⟨I (u : W1p volume M.domainOpens p), hzero _ u.property⟩,
-        M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
-      let e := Wkp.firstOrder s w - I (Wkp.firstOrder s w)
-      simpa only [Subtype.coe_mk, e, hw] using
-        M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.gradient e)
-          (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
-          (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).2
+    obtain ⟨C, hC, happ⟩ :=
+      exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le
+        (d := d) hp k.succ_pos σ
+    refine ⟨C, hC, fun {Ω} M hΩ hσ hM s hs w u hw ↦ ?_⟩
+    obtain ⟨v, hv, -, hgrad⟩ := happ M hΩ hσ hM s hs w u hw
+    exact ⟨v, hv, hgrad⟩
 
 end TauCeti

@@ -289,6 +289,25 @@ theorem meshSize_le_iff {r : ℝ} (hr : 0 ≤ r) :
     M.meshSize ≤ r ↔ ∀ i, Metric.diam (M.cell i).closedInterior ≤ r :=
   ⟨fun h i => (M.diam_le_meshSize i).trans h, M.meshSize_le hr⟩
 
+/-- The mesh size is at most the diameter of the open mesh domain. -/
+theorem meshSize_le_diam_domainOpens :
+    M.meshSize ≤ Metric.diam (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rw [← Metric.diam_closure, M.closure_domainOpens]
+  exact M.meshSize_le Metric.diam_nonneg fun i ↦
+    Metric.diam_mono (M.closedInterior_subset_domain i) M.isCompact_domain.isBounded
+
+/-- In positive dimension the mesh size vanishes only for the empty mesh, that is, when the open
+mesh domain is empty. In dimension zero every cell is a point, of diameter zero. -/
+theorem meshSize_eq_zero_iff [NeZero d] : M.meshSize = 0 ↔ M.domainOpens = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm
+    (by simpa [h] using M.meshSize_le_diam_domainOpens) M.meshSize_nonneg⟩
+  have hempty : IsEmpty (Fin M.numCells) := ⟨fun i ↦ by
+    have hpos := (M.cell i).cellDiam_pos
+    rw [Affine.Simplex.cellDiam_def] at hpos
+    exact (hpos.trans_le (M.diam_le_meshSize i)).ne' h⟩
+  ext x
+  simp [M.coe_domainOpens, M.domain_eq_iUnion]
+
 theorem exists_diam_eq_meshSize [Nonempty (Fin M.numCells)] :
     ∃ i, Metric.diam (M.cell i).closedInterior = M.meshSize := by
   rw [meshSize]
