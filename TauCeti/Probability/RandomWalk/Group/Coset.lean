@@ -17,12 +17,16 @@ by one fibre `{g | φ g = c}` of `φ`; when `M` and `N` are groups, a nonempty f
 the kernel. The standard example is the simple random walk on `ℤ`, whose steps are odd: there `φ` is
 the parity.
 
-The image of such a walk under `φ` is deterministic: almost surely `φ (X n) = φ (X 0) * c ^ n` for
-all `n`. When `N` is a group, the tail of the path therefore remembers `φ (X 0)`, which is
-`φ (X n) * (c ^ n)⁻¹` for every `n`. So a tail σ-algebra that is trivial for the walk started at any
-point, for instance because the Avez entropy of `μ` vanishes, need not be trivial for a random
-start: if it is trivial for the initial law `ν`, then `ν` gives probability `0` or `1` to the
-preimage under `φ` of every measurable set.
+The image of such a walk under `φ` has the law of a sequence determined by its first term: if `X 0`
+has law `ν`, then `(φ (X n))ₙ` has the same law as `(φ x * c ^ n)ₙ` with `x` drawn from `ν`. This is
+an equality of laws, not an almost sure equality of paths, because the diagonal of `N` is not
+assumed to be measurable.
+
+When `N` is a group, it follows that, for every measurable set `B`, the tail event that
+`φ (X n) * (c ^ n)⁻¹` is eventually in `B` has the probability that `φ (X 0)` is in `B`. So a tail
+σ-algebra that is trivial for the walk started at any point, for instance because the Avez entropy
+of `μ` vanishes, need not be trivial for a random start: if it is trivial for the initial law `ν`,
+then `ν` gives probability `0` or `1` to the preimage under `φ` of every measurable set.
 
 ## Main results
 
@@ -50,11 +54,11 @@ namespace MeasureTheory.Measure
 variable {M N F : Type*} [MeasurableSpace M] [Mul M] [MeasurableMul₂ M] [MeasurableSpace N]
   [FunLike F M N] {μ : Measure M} [IsProbabilityMeasure μ] {φ : F} {c : N}
 
-/-- **The image of a random walk with steps in one fibre is deterministic.** If the multiplicative
+/-- **The law of the image of a random walk with steps in one fibre.** If the multiplicative
 map `φ` takes the value `c` at almost every step, then for the walk `X` with initial law `ν` the law
 of `(φ (X n))ₙ` is the image of `ν` under `x ↦ (φ x * c ^ n)ₙ`. -/
 @[to_additive markovChainLaw_additiveWalk_map_addHom_of_ae_eq
-  /-- **The image of a random walk with steps in one fibre is deterministic.** If the additive map
+  /-- **The law of the image of a random walk with steps in one fibre.** If the additive map
   `φ` takes the value `c` at almost every step, then for the walk `X` with initial law `ν` the law
   of `(φ (X n))ₙ` is the image of `ν` under `x ↦ (φ x + n • c)ₙ`. -/]
 theorem markovChainLaw_multiplicativeWalk_map_mulHom_of_ae_eq [Monoid N] [MeasurableMul N]
