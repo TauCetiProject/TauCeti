@@ -118,8 +118,8 @@ private theorem contourTime_min (t : PlaneTree α) (k : ℕ) :
   · rw [contourTime_eq_zero ht.symm, contourTime_eq_zero ht.symm]
   · rw [min_eq_right hk, contourTime_of_le ht hk, contourTime_of_le ht le_rfl]
 
-/-- At speed `2(n - 1)`, the time of the step `k` is `k`, or `2(n - 1)` for a step after the last
-one. -/
+/-- The time of the step `k`, multiplied by the speed `2(n - 1)`, is the smaller of `k` and
+`2(n - 1)`: it is `k` up to the last step, and `2(n - 1)` for all the steps after it. -/
 theorem mul_contourTime_eq_min (t : PlaneTree α) (k : ℕ) :
     ((2 * (t.size - 1) : ℕ) : ℝ) * t.contourTime k = (min k (2 * (t.size - 1)) : ℕ) := by
   rw [← contourTime_min, mul_contourTime (min_le_right _ _)]

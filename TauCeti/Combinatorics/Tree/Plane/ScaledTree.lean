@@ -132,7 +132,7 @@ theorem dist_vertex_root (t : PlaneTree α) (a : ℝ) (u : TreeVertex t) :
 /-- A vertex other than the root is at distance `|a|` from its parent. -/
 theorem dist_parent_vertex {t : PlaneTree α} (a : ℝ) {u : TreeVertex t} (hu : u ≠ default) :
     dist (vertex t a (t.parent u)) (vertex t a u) = |a| := by
-  simp [TreeVertex.val_eq_nil_iff.not.2 hu]
+  simp [hu]
 
 /-- A vertex is at distance at most `|a|` from its parent. The root is its own parent. -/
 theorem dist_parent_vertex_le {t : PlaneTree α} (a : ℝ) (u : TreeVertex t) :

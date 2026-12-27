@@ -248,8 +248,8 @@ theorem vertex_parent_mem_treeSegment (a : ℝ) (u : TreeVertex t) :
   rcases eq_or_ne u default with rfl | hu
   · simp
   have hu' : 0 < u.val.length := List.length_pos_iff.2 (TreeVertex.val_eq_nil_iff.not.2 hu)
-  rw [mem_treeSegment, dist_parent_vertex a hu, dist_root_vertex, dist_root_vertex,
-    PlaneTree.val_parent, ← mul_add_one, List.length_dropLast, Nat.cast_pred hu', sub_add_cancel]
+  rw [mem_treeSegment, dist_parent_vertex a hu]
+  simp [Nat.cast_pred hu', mul_sub]
 
 end ScaledTree
 
@@ -299,8 +299,11 @@ private theorem _root_.Isometry.eq_or_eq_of_mem_treeSegment_parent {X : Type*} [
 /-- **Two edges of a plane tree meet only at their common ends.** Let the vertices of `t`, with
 edges of length `|a|`, be embedded isometrically in a metric space, for instance in the tree coded
 by `a` times the contour function when `a ≥ 0` (`TauCeti.ScaledTree.isometry_toCodedTree`). For two
-different vertices `u` and `v`, the points between `u` and its parent and the points between `v` and
-its parent have in common only the ends that the pairs `{u, parent u}` and `{v, parent v}` share. -/
+different vertices `u` and `v`, a point is both between the images of `u` and its parent and between
+the images of `v` and its parent exactly when it is an end of both segments. For `a ≠ 0`, the images
+of different vertices are different, so these points are the images of the vertices that the pairs
+`{u, parent u}` and `{v, parent v}` share. For `a = 0`, all the vertices have the same image, and
+both segments are reduced to it, even if the two pairs are disjoint. -/
 theorem _root_.Isometry.treeSegment_parent_inter_treeSegment_parent {X : Type*} [MetricSpace X]
     {f : ScaledTree t a → X} (hf : Isometry f) {u v : TreeVertex t} (huv : u ≠ v) :
     treeSegment (f (.vertex t a (t.parent u))) (f (.vertex t a u)) ∩

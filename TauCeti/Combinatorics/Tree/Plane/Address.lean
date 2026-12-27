@@ -797,6 +797,7 @@ instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
     (default : TreeVertex t).val = [] := rfl
 
 /-- The root is the only vertex with address `[]`. -/
+@[simp]
 theorem TreeVertex.val_eq_nil_iff {t : PlaneTree α} {u : TreeVertex t} :
     u.val = [] ↔ u = default := by
   rw [Subtype.ext_iff, val_default]
