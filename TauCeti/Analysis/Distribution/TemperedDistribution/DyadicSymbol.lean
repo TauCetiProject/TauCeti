@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -48,14 +49,17 @@ smoothness by `m`.
   localized estimates themselves. A Fourier multiplier with Schwartz symbol `σ` is the convolution
   with `𝓕⁻ σ`, so Young's inequality bounds it on every `Lᵖ` by `‖𝓕⁻ σ‖₁`; applied to `Δⱼ u`, the
   factorization gives `‖g(D) Δⱼ u‖_p ≤ C W 2^{jm} ‖Δⱼ u‖_p` whenever `Δⱼ u` is an `Lᵖ` function.
-  Summing over the finite window `[j + 1 - L, j + L)` gives the corresponding `Lᵖ` estimate on
-  enlarged Littlewood–Paley blocks
+  The corresponding `Lᵖ` estimate for the blocks of any smooth dyadic family
+  (`TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le`) covers
+  the enlarged Littlewood–Paley blocks
   (`TemperedDistribution.exists_fourierMultiplierCLM_enlargedLittlewoodPaleyBlock_eq_and_norm_le`).
 * `TemperedDistribution.exists_besselPotential_compL_littlewoodPaleyBlock_eq`,
   `TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`, and
   `TemperedDistribution.exists_besselPotential_enlargedLittlewoodPaleyBlock_eq_and_norm_le`: the
   corresponding statements for the Bessel potential `J^s`, whose symbol is of order `s`
   (`TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`).
+* `TauCeti.IsDyadicFamily.exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le`: the estimate
+  `‖J^s ψⱼ(D) f‖_p ≤ C 2^{js} ‖f‖_p` for the blocks of any smooth dyadic family.
 * `TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_isVanishingOn`: the same estimate
   `‖J^s v‖_p ≤ C 2^{js} ‖v‖_p` for any `v ∈ Lᵖ` whose Fourier transform lives in a dyadic annulus
   `2^j a ≤ ‖ξ‖ ≤ 2^j b` (in the ball of radius `b` when `j = 0`). Such a `v` is the sum of
@@ -236,39 +240,9 @@ theorem exists_fourierMultiplierCLM_enlargedLittlewoodPaleyBlock_eq_and_norm_le 
       ∃ h : Lp F p (volume : Measure E),
         fourierMultiplierCLM F g (enlargedLittlewoodPaleyBlock F φ L j (f : 𝓢'(E, F))) = h ∧
           ‖h‖ ≤ C * W * 2 ^ (m * j) * ‖f‖ := by
-  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨C₁, hC₁, hJ⟩ :=
-    exists_fourierMultiplierCLM_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ m
-  set K : ℝ := C₁ * 2 ^ (|m| * L) * max C₀ 0
-  refine ⟨2 * L * K, by positivity, fun {g W} hg hgW {p} _ j f ↦ ?_⟩
-  have hW : 0 ≤ W :=
-    TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hgW 0 (Nat.zero_le _))
-  choose u hu huC using fun k ↦ hC₀ (p := p) k f
-  choose h hh hhC using fun k ↦ hJ hg hgW (p := p) k (f : 𝓢'(E, F)) (u k) (hu k)
-  refine ⟨∑ k ∈ Finset.Ico (j + 1 - L) (j + L), h k, ?_, ?_⟩
-  · rw [enlargedLittlewoodPaleyBlock_eq_sum_Ico, _root_.sum_apply, map_sum,
-      Lp.toTemperedDistribution_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ hh k
-  · have hhk (k : ℕ) (hk : k ∈ Finset.Ico (j + 1 - L) (j + L)) :
-        ‖h k‖ ≤ K * W * 2 ^ (m * j) * ‖f‖ := by
-      have hk' : k ∈ Finset.Ico (j - L) (j + L) :=
-        Finset.mem_Ico.2 ⟨by have := (Finset.mem_Ico.1 hk).1; omega, (Finset.mem_Ico.1 hk).2⟩
-      calc ‖h k‖ ≤ C₁ * W * 2 ^ (m * k) * ‖u k‖ := hhC k
-        _ ≤ C₁ * W * (2 ^ (|m| * L) * 2 ^ (m * j)) * (max C₀ 0 * ‖f‖) := by
-          gcongr
-          · exact Real.rpow_mul_natCast_le_of_mem_Ico one_le_two m hk'
-          · exact (huC k).trans (by gcongr; exact le_max_left _ _)
-        _ = K * W * 2 ^ (m * j) * ‖f‖ := by ring
-    calc ‖∑ k ∈ Finset.Ico (j + 1 - L) (j + L), h k‖
-        ≤ ∑ _ ∈ Finset.Ico (j + 1 - L) (j + L), K * W * 2 ^ (m * j) * ‖f‖ :=
-          (norm_sum_le _ _).trans (Finset.sum_le_sum hhk)
-      _ = (Finset.Ico (j + 1 - L) (j + L)).card * (K * W * 2 ^ (m * j) * ‖f‖) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ 2 * L * (K * W * 2 ^ (m * j) * ‖f‖) := by
-          gcongr
-          exact_mod_cast Nat.card_Ico_add_le_two_mul_of_sub_le j L
-            (Nat.sub_le_sub_right (Nat.le_add_right j 1) L)
-      _ = 2 * L * K * W * 2 ^ (m * j) * ‖f‖ := by ring
+  simpa only [enlargedLittlewoodPaleyBlock_apply] using
+    (φ.isDyadicFamily_enlargedLittlewoodPaley
+      L).exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le (F := F) m
 
 /-- **Bessel potentials on Littlewood–Paley blocks.** There is a constant `C` such that for every
 `j` the Bessel potential `J^s` of order `s`, applied after the Littlewood–Paley block `Δⱼ`, is the
@@ -303,6 +277,24 @@ theorem exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpac
     TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hW 0 (Nat.zero_le _))
   exact ⟨C * W, by positivity, hC hg hW⟩
 
+/-- **Bessel potentials on the blocks of a dyadic family.** For every smooth dyadic family `ψ` and
+every real `s` there is a constant `C ≥ 0` such that for every `1 ≤ p ≤ ∞`, every `j`, and every
+`f ∈ Lᵖ`, the distribution `J^s ψⱼ(D) f` is an `Lᵖ` function `g` with
+
+`‖g‖_p ≤ C 2^{js} ‖f‖_p`. -/
+theorem _root_.TauCeti.IsDyadicFamily.exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le
+    [CompleteSpace F] {ψ : ℕ → E → ℝ} (hψ : TauCeti.IsDyadicFamily ψ) (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
+      ∃ g : Lp F p (volume : Measure E),
+        besselPotential E F s (fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F))) = g ∧
+          ‖g‖ ≤ C * 2 ^ (s * j) * ‖f‖ := by
+  obtain ⟨C, hC0, hC⟩ :=
+    hψ.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le (F := F) s
+  obtain ⟨hg, W, hW⟩ := hasTemperateGrowth_and_exists_norm_iteratedFDeriv_besselSymbol_le (E := E) s
+  have hW0 : 0 ≤ W :=
+    TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hW 0 (Nat.zero_le _))
+  exact ⟨C * W, by positivity, hC hg hW⟩
+
 /-- **Bessel potentials of enlarged Littlewood–Paley blocks in `Lᵖ`.** For every width `L`, there
 is a constant `C ≥ 0`, depending only on `s`, `φ`, and `L`, such that for every `1 ≤ p ≤ ∞`, every
 `j`, and every `f ∈ Lᵖ`, the distribution `J^s Δ'ⱼ f` is an `Lᵖ` function `g` with
@@ -314,12 +306,9 @@ theorem exists_besselPotential_enlargedLittlewoodPaleyBlock_eq_and_norm_le [Comp
       ∃ g : Lp F p (volume : Measure E),
         besselPotential E F s (enlargedLittlewoodPaleyBlock F φ L j (f : 𝓢'(E, F))) = g ∧
           ‖g‖ ≤ C * 2 ^ (s * j) * ‖f‖ := by
-  obtain ⟨C, hC0, hC⟩ :=
-    exists_fourierMultiplierCLM_enlargedLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ L s
-  obtain ⟨hg, W, hW⟩ := hasTemperateGrowth_and_exists_norm_iteratedFDeriv_besselSymbol_le (E := E) s
-  have hW0 : 0 ≤ W :=
-    TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hW 0 (Nat.zero_le _))
-  exact ⟨C * W, by positivity, hC hg hW⟩
+  simpa only [enlargedLittlewoodPaleyBlock_apply] using
+    (φ.isDyadicFamily_enlargedLittlewoodPaley
+      L).exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le (F := F) s
 
 open Distribution in
 /-- **Bessel potentials on a dyadic annulus.** For `t : ℝ`, `a > 0` and every `b` there is a

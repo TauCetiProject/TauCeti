@@ -98,8 +98,10 @@ blocks `Δⱼ u`.
   whose integral is `1` (`ContDiffBump.integral_fourierInv`).
 * `TemperedDistribution.tendsto_fourierMultiplierCLM_contDiffBump`: the low-pass truncations
   `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 u)` converge to `u` as `R → ∞`.
-* `TemperedDistribution.tendsto_sum_littlewoodPaleyBlock`: `u = ∑ⱼ Δⱼ u` in `𝓢'(E, F)`; in
-  particular `u` is determined by its blocks (`eq_of_forall_littlewoodPaleyBlock_eq`).
+* `TemperedDistribution.hasSum_littlewoodPaleyBlock`: `u = ∑ⱼ Δⱼ u` unconditionally in `𝓢'(E, F)`,
+  with the convergence of the partial sums
+  `TemperedDistribution.tendsto_sum_littlewoodPaleyBlock`; in particular `u` is determined by its
+  blocks (`eq_of_forall_littlewoodPaleyBlock_eq`).
 * `TemperedDistribution.tendsto_sum_littlewoodPaleyBlock_apply`: its tested form
   `u f = ∑ⱼ (Δⱼ u) f` for scalar Schwartz functions `f`.
 * `TemperedDistribution.isVanishingOn_fourier_littlewoodPaleyBlock`: the Fourier transform of
@@ -295,15 +297,18 @@ theorem tendsto_fourierMultiplierCLM_contDiffBump {α : Type*} {l : Filter α} {
       (SchwartzMap.tendsto_smulLeftCLM_contDiffBump hR φ (𝓕⁻ f))
   rwa [fourierCLM_apply, FourierTransform.fourier_fourierInv_eq] at h
 
-/-- **Littlewood–Paley reconstruction.** Every tempered distribution is the limit in `𝓢'(E, F)`
-of the partial sums of its Littlewood–Paley blocks: `u = ∑ⱼ Δⱼ u`. -/
+/-- **Littlewood–Paley reconstruction.** Every tempered distribution is the unconditional sum in
+`𝓢'(E, F)` of its Littlewood–Paley blocks: `u = ∑ⱼ Δⱼ u`. -/
+theorem hasSum_littlewoodPaleyBlock (u : 𝓢'(E, F)) :
+    HasSum (fun j ↦ littlewoodPaleyBlock F φ j u) u := by
+  simpa only [littlewoodPaleyBlock_apply] using
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.hasSum_fourierMultiplierCLM u
+
+/-- Every tempered distribution is the limit in `𝓢'(E, F)` of the partial sums of its
+Littlewood–Paley blocks. -/
 theorem tendsto_sum_littlewoodPaleyBlock (u : 𝓢'(E, F)) :
-    Tendsto (fun N ↦ ∑ j ∈ Finset.range N, littlewoodPaleyBlock F φ j u) atTop (𝓝 u) := by
-  rw [← tendsto_add_atTop_iff_nat 1]
-  simp_rw [← _root_.sum_apply, ← littlewoodPaleyLowPass_def,
-    littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM]
-  exact tendsto_fourierMultiplierCLM_contDiffBump φ
-    (tendsto_pow_atTop_atTop_of_one_lt one_lt_two) u
+    Tendsto (fun N ↦ ∑ j ∈ Finset.range N, littlewoodPaleyBlock F φ j u) atTop (𝓝 u) :=
+  (hasSum_littlewoodPaleyBlock φ u).tendsto_sum_nat
 
 /-- **Littlewood–Paley reconstruction, tested.** For every scalar Schwartz function `f`, the
 series `∑ⱼ (Δⱼ u) f` converges to `u f`. -/
@@ -918,23 +923,12 @@ theorem exists_enlargedLittlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] (L 
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E),
         enlargedLittlewoodPaleyBlock F φ L j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  refine ⟨2 * L * max C₀ 0, by positivity, fun {p} _ j f ↦ ?_⟩
-  choose g hg hgC using fun m ↦ hC₀ (p := p) m f
-  refine ⟨∑ m ∈ Finset.Ico (j + 1 - L) (j + L), g m, ?_, ?_⟩
-  · rw [enlargedLittlewoodPaleyBlock_eq_sum_Ico, _root_.sum_apply, Lp.toTemperedDistribution_sum]
-    exact Finset.sum_congr rfl fun m _ ↦ hg m
-  · calc ‖∑ m ∈ Finset.Ico (j + 1 - L) (j + L), g m‖
-        ≤ ∑ _ ∈ Finset.Ico (j + 1 - L) (j + L), max C₀ 0 * ‖f‖ :=
-          (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦
-            (hgC m).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg f)))
-      _ = (Finset.Ico (j + 1 - L) (j + L)).card * (max C₀ 0 * ‖f‖) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ 2 * L * (max C₀ 0 * ‖f‖) := by
-          gcongr
-          exact_mod_cast Nat.card_Ico_add_le_two_mul_of_sub_le j L
-            (Nat.sub_le_sub_right (Nat.le_add_right j 1) L)
-      _ = 2 * L * max C₀ 0 * ‖f‖ := by ring
+  obtain ⟨C, hC⟩ :=
+    (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_fourierMultiplierCLM_eq_and_norm_le (F := F)
+  refine ⟨max C 0, le_max_right _ _, fun j f ↦ ?_⟩
+  obtain ⟨g, hg, hgf⟩ := hC j f
+  exact ⟨g, by rw [enlargedLittlewoodPaleyBlock_apply, hg],
+    hgf.trans (by gcongr; exact le_max_left _ _)⟩
 
 variable (F) in
 /-- The `j`-th Littlewood–Paley block as a bounded operator on `Lᵖ`, for `1 ≤ p ≤ ∞`. -/
