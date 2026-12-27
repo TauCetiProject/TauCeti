@@ -116,14 +116,6 @@ private abbrev blowupQuotientπ :
 
 /-! ### From the Nash modification to the blowup -/
 
-/-- Over `U`, the universal quotient of the Nash modification is an isomorphism. -/
-private theorem isIso_pullback_map_nashModificationQuotientπ :
-    IsIso ((pullback (toNashModification F 1 U hF hr)).map
-      (nashModificationQuotientπ F 1 U hF hr)) := by
-  have h := (nashModificationQuotientRestrictIso F 1 U hF hr).isIso_hom
-  rw [nashModificationQuotientRestrictIso_hom] at h
-  simpa only [isIso_comp_left_iff] using h
-
 /-- Morphisms into finite locally free sheaves on `N` vanish if they vanish over `U`. -/
 private theorem eq_zero_of_pullback_map_toNashModification_eq_zero [QuasiCompact U.ι]
     {M N : (nashModification F 1 U hF hr).Modules} (hN : isFiniteLocallyFree _ N) {a : M ⟶ N}
@@ -138,7 +130,6 @@ private theorem kernel_ι_nashModificationQuotientπ_comp_eq_zero [QuasiCompact 
         (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom = 0 := by
   set j := toNashModification F 1 U hF hr
   set q := nashModificationQuotientπ F 1 U hF hr
-  have := isIso_pullback_map_nashModificationQuotientπ F U hF hr
   refine eq_zero_of_pullback_map_toNashModification_eq_zero F U hF hr
     (ObjectProperty.prop_unit (isFiniteLocallyFree _)) ?_
   rw [Functor.map_comp, (cancel_mono ((pullback j).map q)).mp (by
@@ -166,7 +157,6 @@ private theorem mono_nashModificationQuotientToUnit [QuasiCompact U.ι] :
   set j := toNashModification F 1 U hF hr
   set q := nashModificationQuotientπ F 1 U hF hr
   set e := nashModificationQuotientToUnit F U hF hr φ
-  have := isIso_pullback_map_nashModificationQuotientπ F U hF hr
   have : Mono ((pullback j).map ((pullback ν).map φ ≫ (pullbackObjUnitIso ν).hom)) := by
     -- As `j ≫ ν` is the inclusion of `U`, the pullback of `ψ` along `j` is `φ|_U` up to the
     -- comparison isomorphisms of pullbacks.
