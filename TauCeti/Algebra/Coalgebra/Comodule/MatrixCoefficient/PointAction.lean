@@ -101,7 +101,9 @@ theorem map_det_coefficientMatrix (b : Basis i R M) (g : H →ₐ[R] B) :
   rw [← LinearMap.det_toMatrix (b.baseChange B), toMatrix_endOfPoint]
   exact g.toRingHom.map_det _
 
-/-- The determinant of the coefficient matrix is independent of the chosen basis. -/
+/-- In any finite basis the coefficient matrix has the same determinant as the action
+of the universal point `AlgHom.id R H` on `H ⊗[R] M`. In particular the determinant is
+independent of the basis. -/
 theorem det_coefficientMatrix (b : Basis i R M) :
     (coefficientMatrix (C := H) b).det = LinearMap.det (endOfPoint M (AlgHom.id R H)) :=
   map_det_coefficientMatrix b (AlgHom.id R H)

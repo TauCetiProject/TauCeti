@@ -49,7 +49,8 @@ end Extension
 variable {k : Type*} [CommRing k] [HopfAlgebra k H] (M) [AddCommGroup M] [Module k M]
   [Comodule k H M] [Module.Free k M] [Module.Finite k M]
 
-/-- At base-valued points the determinant can be calculated before scalar extension. -/
+/-- The determinant character of the action of the `k`-points on `M` is obtained by
+evaluating the algebraic character `determinantGroupLike k H M` on those points. -/
 theorem detChar_basePointsRepresentation :
     Representation.detChar (basePointsRepresentation (R := k) (H := H) M) =
       (determinantGroupLike k H M).characterValue k := by
