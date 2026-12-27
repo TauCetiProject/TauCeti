@@ -58,7 +58,8 @@ they are local for.
   orthogonal of the essential image.
 * `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
   localization.
-* `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
+* `CategoryTheory.ObjectProperty.isLocal_iff_isIso_leftAdjoint_map` and
+  `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
   reflection are the local ones.
 * `CategoryTheory.ObjectProperty.isoOfIsLocal`: two local morphisms with the same source, to objects
   satisfying the property, have isomorphic targets.
@@ -93,14 +94,19 @@ variable {C : Type*} [Category* C]
 namespace ObjectProperty
 
 /-- For a left adjoint `L` of the inclusion of `P`, a map induces bijections into the objects
+satisfying `P` exactly when `L` sends it to an isomorphism. -/
+theorem isLocal_iff_isIso_leftAdjoint_map {P : ObjectProperty C}
+    {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) {X Y : C} (f : X ⟶ Y) :
+    P.isLocal f ↔ IsIso (L.map f) := by
+  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using isLocal_iff_isIso_map adj f
+
+/-- For a left adjoint `L` of the inclusion of `P`, a map induces bijections into the objects
 satisfying `P` exactly when the reflection `L ⋙ P.ι` sends it to an isomorphism. -/
 theorem isLocal_iff_isIso_comp_ι_map {P : ObjectProperty C}
     {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) {X Y : C} (f : X ⟶ Y) :
-    P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) := by
-  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
-  have h := isLocal_iff_isIso_map adj f
-  simp only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] at h
-  exact h.trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
+    P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) :=
+  (isLocal_iff_isIso_leftAdjoint_map adj f).trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
 
 /-- The reflector to `P.FullSubcategory` is a localization at the maps inducing bijections into
 the objects satisfying `P`. -/

@@ -26,7 +26,8 @@ the path of `X` on `[a, t]` when that variation is finite, and `0` when it is in
 paths have locally bounded variation it is nondecreasing, its increments are the variations of the
 path between two times and dominate the increments of the path, it has the same total variation as
 `X`, and it is right-continuous (continuous) when the paths of `X` are. Stopping commutes with
-taking the variation process from the initial time (`TauCeti.variationProcess_stopIndicator`).
+taking the variation process from the initial time (`TauCeti.variationProcess_stopIndicator`), and
+preserves locally bounded variation of the paths (`LocallyBoundedVariationOn.stopIndicator`).
 
 Let the time index be second-countable with its order topology, and let `X` be strongly adapted with
 paths that are right-continuous on the set of times where the variation is taken. Taking the
@@ -173,6 +174,16 @@ variable {ι Ω E : Type*} [LinearOrder ι]
 section WeakPseudoEMetricSpace
 
 variable [TopologicalSpace E] [WeakPseudoEMetricSpace E] {X : ι → Ω → E} {s t : ι} {ω : Ω}
+
+/-- If a path of `X` has locally bounded variation, so does the same path of `stopIndicator τ X`,
+for every random time `τ`. -/
+protected theorem stopIndicator [OrderBot ι] [Zero E] {τ : Ω → WithTop ι}
+    (hX : LocallyBoundedVariationOn (X · ω) univ) :
+    LocallyBoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) univ :=
+  prop_stopIndicator_of_prop (p := (LocallyBoundedVariationOn · univ))
+    (fun _ _ _ _ ↦ (eVariationOn.constant_on (subsingleton_of_forall_eq 0 (by simp))).trans_ne
+      ENNReal.zero_ne_top)
+    (fun _ u _ hf ↦ hf.comp_min_const u) hX
 
 /-- The variation process of a path of locally bounded variation is nondecreasing. -/
 theorem monotone_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) :

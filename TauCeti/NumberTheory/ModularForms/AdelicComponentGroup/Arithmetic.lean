@@ -99,6 +99,17 @@ theorem componentGroupReal_eq_map_mapGL {Γ : Subgroup SL(2, ℤ)}
     componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) := by
   rw [componentGroupReal_def, h, Subgroup.map_map, SpecialLinearGroup.map_comp_mapGL_int]
 
+/-- If `GL₂(ℚ)^+ ∩ U` is the image in `GL₂(ℚ)` of a subgroup `Γ` of `SL₂(ℤ)`, then the diagonal
+image of `Γ` in `GL₂(𝔸_f)` lies in `U`. -/
+theorem map_mapGL_mem_of_componentGroup_eq_map {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroup U 1 = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ))
+    {δ : SL(2, ℤ)} (hδ : δ ∈ Γ) :
+    GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (SpecialLinearGroup.mapGL ℚ δ) ∈
+      U := by
+  have hmem : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U 1 :=
+    h ▸ Subgroup.mem_map_of_mem _ hδ
+  simpa using (mem_componentGroup_iff.mp hmem).2
+
 /-- The image of `Γ_{g,U}` in `GL₂(ℝ)` is monotone in `U`. -/
 theorem componentGroupReal_mono {U U' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (h : U' ≤ U)
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) : componentGroupReal U' g ≤ componentGroupReal U g :=

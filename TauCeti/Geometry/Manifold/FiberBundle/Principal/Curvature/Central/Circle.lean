@@ -33,6 +33,8 @@ it directly.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_circleCurvature_iff`: `F` is the unique form with
   this pullback.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_circleCurvature`: `F` is closed.
+* `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff`:
+  translating the connection by the imaginary one-form `i θ` adds `dθ`, `F_{A + iθ} = F_A + dθ`.
 
 ## References
 
@@ -101,5 +103,27 @@ theorem eq_circleCurvature_iff (hA : IsConnectionForm A) {φ : SmoothForm IB B �
 /-- **The curvature two-form of a circle connection is closed.** -/
 theorem isClosed_circleCurvature (hA : IsConnectionForm A) : hA.circleCurvature.IsClosed :=
   hA.isClosed_curvaturePairing
+
+/-- **The curvature of a translated circle connection.** Translating the connection form `A` by the
+pullback of the imaginary one-form `i θ`, for a real one-form `θ` on the base, adds `dθ` to its
+curvature two-form: `F_{A + iθ} = F_A + dθ`. -/
+theorem circleCurvature_add_mpullback_proj_mapCoeff (hA : IsConnectionForm A)
+    (θ : SmoothForm IB B ℝ 1)
+    (hA' : IsConnectionForm
+      (A + SmoothForm.mpullback (proj Circle P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) :
+    hA'.circleCurvature = hA.circleCurvature + mextDerivₗ IB 1 θ := by
+  have ha := isAdTensorialForm_mpullback_proj (G := Circle) (P := P) (IG := 𝓡 1)
+    (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
+  -- The descended form of `π^* (i θ)` is `θ`, as the weight takes the value one at the generator.
+  have hL : ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)).comp
+      realToCircleLieAlgebra = ContinuousLinearMap.id ℝ ℝ :=
+    ContinuousLinearMap.ext_ring <| by
+      rw [ContinuousLinearMap.comp_apply, realToCircleLieAlgebra_apply]
+      exact (ContinuousMonoidHom.groupLieAlgebraWeight_id_apply _).trans
+        imCircleLieAlgebra_mfderiv_circleExp
+  rw [circleCurvature_def, circleCurvature_def, curvaturePairing_add hA ha,
+    descendedPairing_mpullback_proj_mapCoeff hL ha]
 
 end TauCeti.PrincipalBundle.IsConnectionForm

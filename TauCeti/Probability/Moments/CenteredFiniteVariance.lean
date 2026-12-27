@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Group.Integral
 and centered, with a positive second moment, which is then its variance. It is the standing
 hypothesis on the increment law in the theory of random walks conditioned to stay positive.
 
-Such a law charges the positive half-line, and the hypothesis is preserved by reflection. The
+Such a law charges both open half-lines, and the hypothesis is preserved by reflection. The
 fair sign law satisfies it (`TauCeti.Probability.centeredFiniteVariance_rademacherMeasure`, in
 `TauCeti.Probability.Distributions.Rademacher.SecondMoment`).
 
@@ -26,6 +26,8 @@ fair sign law satisfies it (`TauCeti.Probability.centeredFiniteVariance_rademach
 * `MeasureTheory.Measure.CenteredFiniteVariance.measure_Ioi_pos`: a finite law satisfying it
   charges `(0, ∞)`.
 * `MeasureTheory.Measure.CenteredFiniteVariance.neg`: it is preserved by reflection.
+* `MeasureTheory.Measure.CenteredFiniteVariance.measure_Iio_pos`: a finite law satisfying it
+  charges `(-∞, 0)`.
 
 ## References
 
@@ -81,6 +83,15 @@ theorem neg (h : μ.CenteredFiniteVariance) : μ.neg.CenteredFiniteVariance wher
   integral_sq_pos := by
     rw [TauCeti.integral_sq_neg_measure]
     exact h.integral_sq_pos
+
+/-- A centered law with a positive second moment charges the negative half-line. -/
+theorem measure_Iio_pos [IsFiniteMeasure μ] (h : μ.CenteredFiniteVariance) :
+    0 < μ (Iio 0) := by
+  have : IsFiniteMeasure μ.neg := by
+    rw [neg_def]
+    infer_instance
+  have hpos := h.neg.measure_Ioi_pos
+  rwa [Measure.neg_apply, Set.neg_Ioi, neg_zero] at hpos
 
 end CenteredFiniteVariance
 

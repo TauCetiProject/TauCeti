@@ -62,7 +62,9 @@ base change of `p` to `S` (`Polynomial.prod_X_sub_C_dvd_map`). The root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
 its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
 nonzero polynomials is the sum of the mapped root sums of the factors
-(`Polynomial.sum_map_roots_prod`), for a nonzero product of polynomials `p_i` of degrees at most
+(`Polynomial.sum_map_roots_prod`), the roots of a finite product in a domain extension where no
+factor vanishes are those of the factors together, with multiplicity (`Polynomial.aroots_prod`),
+for a nonzero product of polynomials `p_i` of degrees at most
 `d_i` the number of roots plus the degree deficit `Σ_i d_i - natDegree` is the sum of the same
 counts of the factors (`Polynomial.card_roots_prod_add_sub_eq_sum`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
@@ -536,6 +538,15 @@ theorem sum_map_roots_prod {ι M : Type*} [AddCommMonoid M] (s : Finset ι) (f :
     ((∏ i ∈ s, f i).roots.map g).sum = ∑ i ∈ s, ((f i).roots.map g).sum := by
   rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Multiset.map_bind, Multiset.sum_bind,
     Finset.sum_eq_multiset_sum]
+
+/-- The roots in `E` of a finite product of polynomials are those of the factors together, with
+multiplicity, provided no factor vanishes after base change to `E`. -/
+theorem aroots_prod {F E ι : Type*} [CommRing F] [CommRing E] [IsDomain E] [Algebra F E]
+    (s : Finset ι) (f : ι → F[X])
+    (hf : ∀ k ∈ s, (f k).map (algebraMap F E) ≠ 0) :
+    (∏ k ∈ s, f k).aroots E = ∑ k ∈ s, (f k).aroots E := by
+  simpa only [aroots_def, Polynomial.map_prod, Multiset.sum_map_singleton] using
+    sum_map_roots_prod s (fun k ↦ (f k).map (algebraMap F E)) hf fun a ↦ ({a} : Multiset E)
 
 /-- **Additivity of projective root counts.** Over an integral domain, a nonzero product of
 polynomials `p_i` of degrees at most `d_i` has as many roots, plus the degree deficit

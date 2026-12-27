@@ -37,7 +37,9 @@ the remainder of `q h` modulo `M⁺`, and `(r, v) ↦ r(D_t) v (0)` pairs the po
 many as roots of `p` in the upper half-plane, `Polynomial.natDegree_plusFactor_eq_upperRootCount`)
 the condition holds exactly when the remainders `q h %ₘ M⁺` are linearly independent
 (`Polynomial.isLopatinskiiShapiroAt_iff_linearIndependent`), a condition on polynomials that no
-longer mentions the differential equation.
+longer mentions the differential equation. With a single root `a` in the upper half-plane and a
+single boundary operator `q`, it reads `q(a) ≠ 0`
+(`Polynomial.isLopatinskiiShapiroAt_iff_eval_ne_zero`).
 
 ## References
 
@@ -229,5 +231,17 @@ theorem isLopatinskiiShapiroAt_iff_linearIndependent [Fintype ι]
     have := polyDerivOp_sum_smul_modByMonic_plusFactor (q := q) g v
     rw [hg, hv, polyDerivOp_X_pow] at this
     simpa using this
+
+/-- **One boundary operator.** If `p` has no real root and a single root `a` in the upper
+half-plane, so that `M⁺ = X - a`, a single boundary operator `q` satisfies the
+Lopatinskii–Shapiro condition exactly when `q(a) ≠ 0`: the bounded solutions are the multiples
+of `e^{iat}`, on which `q(D_t)` acts as multiplication by `q(a)`. -/
+theorem isLopatinskiiShapiroAt_iff_eval_ne_zero [Unique ι] {a : ℂ}
+    (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) ≠ 0) (ha : plusFactor p = X - C a) :
+    IsLopatinskiiShapiroAt p q ↔ (q default).eval a ≠ 0 := by
+  have hm : upperRootCount p = Fintype.card ι := by
+    rw [← natDegree_plusFactor_eq_upperRootCount, ha, natDegree_X_sub_C, Fintype.card_unique]
+  rw [isLopatinskiiShapiroAt_iff_linearIndependent hreal hm, linearIndependent_unique_iff, ha,
+    modByMonic_X_sub_C_eq_C_eval, ne_eq, C_eq_zero]
 
 end Polynomial

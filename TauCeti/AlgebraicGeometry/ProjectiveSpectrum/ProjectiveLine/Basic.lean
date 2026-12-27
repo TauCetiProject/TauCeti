@@ -1197,11 +1197,8 @@ lemma awayEquivPolynomial_eq_lift (i : Fin 2) :
 
 /-- The native projective line is geometrically integral over every commutative ring. -/
 instance geometricallyIntegral :
-    GeometricallyIntegral (projectiveLine R ↘ Spec (.of R)) where
-  geometrically_isIntegral := by
-    rw [geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
-    intro K _ _
-    exact IsIntegral.of_isIso (isPullback_baseChangeProjection R K).isoPullback.hom
+    GeometricallyIntegral (projectiveLine R ↘ Spec (.of R)) :=
+  SymmetricAlgebra.geometricallyIntegral_proj R (Fin 2 → R) fun _ ↦ inferInstance
 
 /-- The native projective line, regarded as an object of the category over `Spec R`. -/
 noncomputable abbrev toOver : Over (Spec (.of R)) :=
