@@ -40,8 +40,8 @@ Nullstellensatz, whose quotient has the Krull dimension of `k[X] ⧸ I`, compute
   common zero of `I`.
 * `TauCeti.projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero`: over an algebraically
   closed field, the projective zero set is empty exactly when the Hilbert polynomial is zero.
-* `TauCeti.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one`: the
-  dimension theorem, `dim k[X] ⧸ I(V(I)) = deg P + 1` for a nonempty projective zero set.
+* `Ideal.IsHomogeneous.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one`:
+  the dimension theorem, `dim k[X] ⧸ I(V(I)) = deg P + 1` for a nonempty projective zero set.
 
 ## References
 
@@ -89,6 +89,13 @@ theorem projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero
     projectiveZeroLocus I = ∅ ↔ P = 0 := by
   rw [projectiveZeroLocus_eq_empty_iff hI, Ideal.hilbertPolynomial_eq_zero_iff hP]
 
+end TauCeti
+
+namespace Ideal.IsHomogeneous
+
+variable {σ k : Type*} [Field k] [IsAlgClosed k] [Finite σ] {I : Ideal (MvPolynomial σ k)}
+  {P : Polynomial ℚ}
+
 /-- **The dimension theorem.** Over an algebraically closed field and in finitely many variables,
 let `I` be a homogeneous ideal with nonempty projective zero set `V(I)`, and `P` its Hilbert
 polynomial. Then the coordinate ring `k[X] ⧸ I(V(I))` of the affine cone over `V(I)` has Krull
@@ -96,11 +103,11 @@ dimension `deg P + 1`; that is, `V(I)` has dimension `deg P`. -/
 theorem ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one
     (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
     (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ))
-    (hV : (projectiveZeroLocus I).Nonempty) :
+    (hV : (TauCeti.projectiveZeroLocus I).Nonempty) :
     ringKrullDim (MvPolynomial σ k ⧸ vanishingIdeal k (zeroLocus k I)) =
       (P.natDegree + 1 : ℕ) := by
-  rw [vanishingIdeal_zeroLocus_eq_radical, ringKrullDim_quotient_radical]
+  rw [vanishingIdeal_zeroLocus_eq_radical, TauCeti.ringKrullDim_quotient_radical]
   exact hI.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one hP fun hP0 ↦
-    hV.ne_empty ((projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero hI hP).mpr hP0)
+    hV.ne_empty ((TauCeti.projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero hI hP).mpr hP0)
 
-end TauCeti
+end Ideal.IsHomogeneous
