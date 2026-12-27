@@ -51,7 +51,8 @@ the Artin symbol is not formalized here.
   the value at `-1` is `0` exactly when `F` is totally real.
 * `TauCeti.IsRedeiAdmissible.swap_left`, `TauCeti.IsRedeiAdmissible.swap_right`: admissibility is
   invariant under all permutations of `(a, b, c)`.
-* `TauCeti.IsRedeiAdmissible.pos_of_neg`: of an admissible triple at most one entry is negative.
+* `TauCeti.IsRedeiAdmissible.pos_of_neg`: if the last entry of an admissible triple is negative,
+  the other two are positive; together with the swap lemmas, at most one entry is negative.
 
 ## References
 
@@ -242,8 +243,9 @@ end RedeiValue
 /-- A triple `(a, b, c)` of integers is *Rédei admissible* when `a`, `b`, `c` are squarefree and
 different from `1`, the three conics `a x² + b y² = 1`, `a x² + c y² = 1` and `b x² + c y² = 1`
 have rational points, and the fundamental discriminants of `a`, `b` and `c` have greatest common
-divisor `1`. The Rédei symbol `[a, b, c]` is defined for admissible triples, as the Rédei value
-`TauCeti.redeiValue F c` of a field `F` minimally ramified for `(a, b)`. -/
+divisor `1`. The Rédei symbol `[a, b, c]` of an admissible triple is intended to be the Rédei value
+`TauCeti.redeiValue F c` for a field `F` minimally ramified for `(a, b)`; its independence of the
+choice of `F` is not proved here. -/
 structure IsRedeiAdmissible (a b c : ℤ) : Prop where
   /-- The first entry is squarefree. -/
   squarefree₁ : Squarefree a
@@ -258,14 +260,15 @@ structure IsRedeiAdmissible (a b c : ℤ) : Prop where
   /-- The third entry is not `1`. -/
   ne_one₃ : c ≠ 1
   /-- The conic `a x² + b y² = 1` has a rational point. -/
-  conicSymbol₁₂ : conicSymbol ℚ (a : ℚ) b = 1
+  conicSymbol_eq_one₁₂ : conicSymbol ℚ (a : ℚ) b = 1
   /-- The conic `a x² + c y² = 1` has a rational point. -/
-  conicSymbol₁₃ : conicSymbol ℚ (a : ℚ) c = 1
+  conicSymbol_eq_one₁₃ : conicSymbol ℚ (a : ℚ) c = 1
   /-- The conic `b x² + c y² = 1` has a rational point. -/
-  conicSymbol₂₃ : conicSymbol ℚ (b : ℚ) c = 1
+  conicSymbol_eq_one₂₃ : conicSymbol ℚ (b : ℚ) c = 1
   /-- The fundamental discriminants of `a`, `b` and `c` have greatest common divisor `1`. -/
-  gcd_fundamentalDiscriminant : Int.gcd (Int.gcd (Multiquadratic.fundamentalDiscriminant a)
-    (Multiquadratic.fundamentalDiscriminant b) : ℤ) (Multiquadratic.fundamentalDiscriminant c) = 1
+  gcd_fundamentalDiscriminant_eq_one :
+    Int.gcd (Int.gcd (Multiquadratic.fundamentalDiscriminant a)
+      (Multiquadratic.fundamentalDiscriminant b) : ℤ) (Multiquadratic.fundamentalDiscriminant c) = 1
 
 namespace IsRedeiAdmissible
 
@@ -279,11 +282,12 @@ theorem swap_left (h : IsRedeiAdmissible a b c) : IsRedeiAdmissible b a c where
   ne_one₁ := h.ne_one₂
   ne_one₂ := h.ne_one₁
   ne_one₃ := h.ne_one₃
-  conicSymbol₁₂ := by rw [conicSymbol_comm, h.conicSymbol₁₂]
-  conicSymbol₁₃ := h.conicSymbol₂₃
-  conicSymbol₂₃ := h.conicSymbol₁₃
-  gcd_fundamentalDiscriminant := by rw [Int.gcd_comm (Multiquadratic.fundamentalDiscriminant b),
-    h.gcd_fundamentalDiscriminant]
+  conicSymbol_eq_one₁₂ := by rw [conicSymbol_comm, h.conicSymbol_eq_one₁₂]
+  conicSymbol_eq_one₁₃ := h.conicSymbol_eq_one₂₃
+  conicSymbol_eq_one₂₃ := h.conicSymbol_eq_one₁₃
+  gcd_fundamentalDiscriminant_eq_one := by
+    rw [Int.gcd_comm (Multiquadratic.fundamentalDiscriminant b),
+      h.gcd_fundamentalDiscriminant_eq_one]
 
 /-- Admissibility is symmetric in the last two entries. -/
 theorem swap_right (h : IsRedeiAdmissible a b c) : IsRedeiAdmissible a c b where
@@ -293,19 +297,23 @@ theorem swap_right (h : IsRedeiAdmissible a b c) : IsRedeiAdmissible a c b where
   ne_one₁ := h.ne_one₁
   ne_one₂ := h.ne_one₃
   ne_one₃ := h.ne_one₂
-  conicSymbol₁₂ := h.conicSymbol₁₃
-  conicSymbol₁₃ := h.conicSymbol₁₂
-  conicSymbol₂₃ := by rw [conicSymbol_comm, h.conicSymbol₂₃]
-  gcd_fundamentalDiscriminant := by
+  conicSymbol_eq_one₁₂ := h.conicSymbol_eq_one₁₃
+  conicSymbol_eq_one₁₃ := h.conicSymbol_eq_one₁₂
+  conicSymbol_eq_one₂₃ := by rw [conicSymbol_comm, h.conicSymbol_eq_one₂₃]
+  gcd_fundamentalDiscriminant_eq_one := by
     rw [Int.gcd_assoc, Int.gcd_comm (Multiquadratic.fundamentalDiscriminant c), ← Int.gcd_assoc,
-      h.gcd_fundamentalDiscriminant]
+      h.gcd_fundamentalDiscriminant_eq_one]
 
-/-- **At most one negative entry.** If the last entry of an admissible triple is negative, the
-first two are positive: the conic `a x² + c y² = 1` has no real point when `a, c < 0`. -/
+/-- **A negative last entry forces the others positive.** If the last entry of an admissible
+triple is negative, the first two are positive: the conic `a x² + c y² = 1` has no real point when
+`a, c < 0`. Together with `TauCeti.IsRedeiAdmissible.swap_left` and
+`TauCeti.IsRedeiAdmissible.swap_right`, at most one entry of an admissible triple is negative. -/
 theorem pos_of_neg (h : IsRedeiAdmissible a b c) (hc : c < 0) : 0 < a ∧ 0 < b := by
   have hc' : ¬(0 : ℚ) < c := by exact_mod_cast hc.not_gt
-  exact ⟨by exact_mod_cast (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol₁₃).resolve_right hc',
-    by exact_mod_cast (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol₂₃).resolve_right hc'⟩
+  exact ⟨by exact_mod_cast
+      (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₁₃).resolve_right hc',
+    by exact_mod_cast
+      (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃).resolve_right hc'⟩
 
 end IsRedeiAdmissible
 
@@ -321,10 +329,10 @@ example : IsRedeiAdmissible 41 5 (-1) where
   ne_one₁ := by decide
   ne_one₂ := by decide
   ne_one₃ := by decide
-  conicSymbol₁₂ := (conicSymbol_eq_one_iff _ _).mpr ⟨2 / 13, 1 / 13, by norm_num⟩
-  conicSymbol₁₃ := (conicSymbol_eq_one_iff _ _).mpr ⟨5, 32, by norm_num⟩
-  conicSymbol₂₃ := (conicSymbol_eq_one_iff _ _).mpr ⟨1, 2, by norm_num⟩
-  gcd_fundamentalDiscriminant := by
+  conicSymbol_eq_one₁₂ := (conicSymbol_eq_one_iff _ _).mpr ⟨2 / 13, 1 / 13, by norm_num⟩
+  conicSymbol_eq_one₁₃ := (conicSymbol_eq_one_iff _ _).mpr ⟨5, 32, by norm_num⟩
+  conicSymbol_eq_one₂₃ := (conicSymbol_eq_one_iff _ _).mpr ⟨1, 2, by norm_num⟩
+  gcd_fundamentalDiscriminant_eq_one := by
     rw [Multiquadratic.fundamentalDiscriminant_of_mod_four_eq_one (by decide),
       Multiquadratic.fundamentalDiscriminant_of_mod_four_eq_one (by decide),
       Multiquadratic.fundamentalDiscriminant_of_mod_four_ne_one (by decide)]
