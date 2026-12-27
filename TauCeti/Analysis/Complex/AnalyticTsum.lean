@@ -18,8 +18,8 @@ import TauCeti.Analysis.Complex.UniformLimit
 
 A series of entire functions on a finite-dimensional complex normed space whose tail is dominated,
 uniformly on a ball, by a summable sequence is analytic at the centre of the ball: on the ball the
-partial sums converge uniformly, so the sum is holomorphic there, hence analytic. The uniform
-convergence test only needs a bound on the tail.
+partial sums converge uniformly, so the sum is holomorphic there, hence analytic. The first terms
+need no bound: they are bounded on the compact closed ball.
 
 This is the common step behind the joint analyticity of hypergeometric series in their parameters
 and their argument.
@@ -48,15 +48,24 @@ theorem analyticAt_tsum_of_norm_add_le {T : ℕ → V → E} (hT : ∀ n, Differ
     {p : V} {ε : ℝ} (hε : 0 < ε) {M : ℕ} {u : ℕ → ℝ} (hu : Summable u)
     (hbound : ∀ k, ∀ q ∈ Metric.ball p ε, ‖T (M + k) q‖ ≤ u k) :
     AnalyticAt ℂ (fun q ↦ ∑' n, T n q) p := by
-  have hv : Summable (fun n ↦ u (n - M)) := by
+  -- The first `M` terms are bounded on the closed ball, which is compact.
+  have := FiniteDimensional.proper ℂ V
+  choose B hB using fun n ↦ (isCompact_closedBall p ε).exists_bound_of_continuousOn
+    (hT n).continuous.continuousOn
+  let v : ℕ → ℝ := fun n ↦ if n < M then B n else u (n - M)
+  have hv : Summable v := by
     rw [← summable_nat_add_iff M]
-    simpa using hu
-  have hle : ∀ᶠ n in atTop, ∀ q ∈ Metric.ball p ε, ‖T n q‖ ≤ u (n - M) := by
-    filter_upwards [eventually_ge_atTop M] with n hn
-    simpa only [Nat.add_sub_of_le hn] using hbound (n - M)
+    exact hu.congr fun k ↦ by simp [v]
+  have hle (n : ℕ) (q : V) (hq : q ∈ Metric.ball p ε) : ‖T n q‖ ≤ v n := by
+    simp only [v]
+    split_ifs with hn
+    · exact hB n q (Metric.ball_subset_closedBall hq)
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
+      rw [Nat.add_sub_cancel_left]
+      exact hbound k q hq
   -- The partial sums are entire and converge uniformly on the ball.
   have hd : DifferentiableOn ℂ (fun q ↦ ∑' n, T n q) (Metric.ball p ε) :=
-    (tendstoUniformlyOn_tsum_nat_eventually hv hle).differentiableOn
+    (tendstoUniformlyOn_tsum hv hle).differentiableOn
       (Eventually.of_forall fun s ↦ DifferentiableOn.fun_sum fun n _ ↦ (hT n).differentiableOn)
       Metric.isOpen_ball
   exact hd.analyticAt_of_finiteDimensional (Metric.ball_mem_nhds p hε)
