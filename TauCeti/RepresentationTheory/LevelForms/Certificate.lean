@@ -63,8 +63,9 @@ need not agree on all of `ι → M`: when the stabilizer of `c j` acts nontrivia
 * `HeckeCoset.Certificate.levelFormsHecke_apply_eq_sum`,
   `HeckeCoset.Certificate.levelFormsHecke_apply_eq_blockOperator`: the values of `T_η f` at the
   `c i`.
-* `HeckeCoset.Certificate.blockOperator_apply_eq_sum_blockMatrix`: the block operator is given by
-  the block matrix.
+* `HeckeCoset.Certificate.blockOperator_apply_eq_sum_blockMatrix`,
+  `HeckeCoset.Certificate.endVecRingEquivMatrixEnd_symm_blockMatrix`: the block operator is given
+  by the block matrix.
 * `HeckeCoset.Certificate.coe_conj_levelFormsHecke_apply`: the transport identity on the product
   of stabilizer invariants.
 * `HeckeCoset.Certificate.blockOperator_apply_eq_blockOperator_apply`,
@@ -219,6 +220,14 @@ theorem blockOperator_apply_eq_sum_blockMatrix [Fintype τ] [Fintype ι] [Decida
   rw [← Finset.sum_fiberwise Finset.univ (C.index i)]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun t ht ↦ ?_
   rw [(Finset.mem_filter.mp ht).2]
+
+/-- **The block matrix corresponds to the block operator** under Mathlib's ring isomorphism
+`endVecRingEquivMatrixEnd` between `Module.End R (ι → M)` and `Matrix ι ι (Module.End R M)`, so
+composing block operators corresponds to multiplying block matrices. -/
+theorem endVecRingEquivMatrixEnd_symm_blockMatrix [Fintype τ] [Fintype ι] [DecidableEq ι]
+    (C : D.Certificate Γ c τ) (ρ : Representation R Δᵐᵒᵖ M) (hJ : J.toSubmonoid ≤ Δ) :
+    (endVecRingEquivMatrixEnd ι R M).symm (C.blockMatrix ρ hJ) = C.blockOperator ρ hJ :=
+  LinearMap.ext fun m ↦ funext fun i ↦ (C.blockOperator_apply_eq_sum_blockMatrix ρ hJ m i).symm
 
 end Block
 
