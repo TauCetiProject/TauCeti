@@ -69,8 +69,8 @@ unity in an extension `E/K`. There is a character of `Aut(E/K)` taking every aut
 on `ζ` by the `q`-th power to `1 / N`. For `N = 0` this value is `0` by convention, and the zero
 character has it.
 
-At a finite place of residue cardinality `q`, this hypothesis is precisely the arithmetic
-Frobenius action on roots of unity. -/
+For `N > 0`, at a finite place of residue cardinality `q`, the condition `ζ ^ q = σ ζ` is
+precisely the arithmetic Frobenius action on roots of unity. -/
 theorem exists_character_autToPow_apply {K E : Type*} [CommRing K] [CommRing E] [IsDomain E]
     [Algebra K E]
     {q N : ℕ} (hq : 1 < q) {ζ : E}
