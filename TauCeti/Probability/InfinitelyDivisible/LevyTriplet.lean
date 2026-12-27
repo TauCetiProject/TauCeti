@@ -323,7 +323,7 @@ theorem jumpPart_smul (c : ℝ≥0) : (c • T).jumpPart = c • T.jumpPart := b
 
 /-- Restricting the jumps commutes with taking the pure-jump part. -/
 @[simp]
-theorem jumpPart_restrict : (T.restrict s).jumpPart = T.jumpPart.restrict s := by
+theorem restrict_jumpPart : T.jumpPart.restrict s = (T.restrict s).jumpPart := by
   ext <;> simp
 
 end LevyTriplet

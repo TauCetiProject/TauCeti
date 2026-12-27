@@ -11,7 +11,7 @@ public import TauCeti.Probability.LevyProcesses.ShellSum
 public import TauCeti.Probability.RandomMeasure.Filtration
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Martingale.MaximalInequality.TwoParameter
-import TauCeti.Probability.PointProcess.Poisson.CompensatedLimit
+import TauCeti.Probability.PointProcess.Poisson.Covariance
 import TauCeti.Probability.PointProcess.Poisson.Martingale
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order

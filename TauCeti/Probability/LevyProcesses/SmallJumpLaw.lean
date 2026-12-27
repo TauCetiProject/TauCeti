@@ -206,10 +206,9 @@ the Lévy–Khintchine formula on these marks. -/
 theorem IsPoissonRandomMeasure.hasLevyTriplet_map_compensatedSmallJumps {T : LevyTriplet}
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (t : ℝ≥0) :
     HasLevyTriplet (P.map (compensatedSmallJumps N T.levyMeasure t))
-      (t • T.jumpPart.restrict {r : ℝ | |r| ≤ 1}) := hasLevyTriplet_iff.2 fun u ↦ by
+      (t • (T.restrict {r : ℝ | |r| ≤ 1}).jumpPart) := hasLevyTriplet_iff.2 fun u ↦ by
   rw [hN.charFun_map_compensatedSmallJumps T.setLIntegral_sq_lt_top, LevyTriplet.exponent_smul,
-    ← LevyTriplet.jumpPart_restrict, LevyTriplet.exponent_jumpPart,
-    LevyTriplet.restrict_levyMeasure]
+    LevyTriplet.exponent_jumpPart, LevyTriplet.restrict_levyMeasure]
   congr 2
   refine setIntegral_congr_fun measurableSet_abs_le_one fun r hr ↦ ?_
   simp [levyIntegrand_def, Real.truncate_of_abs_le hr]
