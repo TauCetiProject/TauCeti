@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.MellinTransform.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The signed Mellin realization of the triangular group
@@ -94,20 +95,6 @@ theorem signedMellin_dilation_centre (σ ω : ℂ) (f : ℝ → ℂ) (ε : ℤˣ
       simp only [triangularAction_apply, triangularCocycle_def, centralElement, ofReal_zero,
         zero_mul, zero_add, mul_zero, Real.exp_zero, one_mul, add_zero, smul_eq_mul]
     rw [signedMellin_def, hF, mellin_const_smul, smul_eq_mul, signedMellin_def]
-
-/-- Precomposing with a dilation `x ↦ r x` keeps a function compactly supported with `0` outside its
-topological support (for `r = 0` the composite is the constant `f 0 = 0`); for `r = ε = ±1` this
-passes from `f` to the function `x ↦ f(εx)` whose Mellin transform is `F_ε`. -/
-theorem hasCompactSupport_comp_mul_and_zero_notMem_tsupport {M : Type*} [Zero M] {f : ℝ → M}
-    (hfc : HasCompactSupport f) (hf0 : (0 : ℝ) ∉ tsupport f) (r : ℝ) :
-    HasCompactSupport (fun x ↦ f (r * x)) ∧ (0 : ℝ) ∉ tsupport fun x ↦ f (r * x) := by
-  refine ⟨?_, fun h ↦ hf0 <| by
-    simpa only [Set.mem_preimage, mul_zero] using
-      tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h⟩
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp only [zero_mul, image_eq_zero_of_notMem_tsupport hf0]
-    exact HasCompactSupport.zero
-  · simpa only [smul_eq_mul] using hfc.comp_smul hr
 
 /-- **Infinitesimal operators** in the signed Mellin realization. For a `C¹` function `f` with
 compact support not containing `0`, `(f')_ε(λ) = -ε(λ - 1) F_ε(λ - 1)`; for every `f`,

@@ -12,6 +12,7 @@ import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.MellinTransform.AEInversion
 import TauCeti.Analysis.MellinTransform.Decay
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The kernel realization of the triangular group
@@ -100,8 +101,7 @@ private theorem ae_eq_mellinInv_signedMellin (ε η : ℤˣ)
       (t := Ioi 0) fun x hx ↦ hx.2).ae hinv,
     ae_restrict_mem (measurableSet_triangularKernel_domain ε η g)] with x hx hxS
   have habs : η * (Real.exp g.τ * (ε * x) + g.a) = |Real.exp g.τ * (ε * x) + g.a| := by
-    rw [← abs_of_pos hxS.2, abs_mul, show |((η : ℤ) : ℝ)| = 1 by
-      rcases Int.units_eq_one_or η with rfl | rfl <;> simp, one_mul]
+    rw [← abs_of_pos hxS.2, abs_mul, abs_unit_intCast, one_mul]
   rw [← mul_assoc ((η : ℤ) : ℝ) ((η : ℤ) : ℝ), hη, one_mul, habs] at hx
   rw [← hx, funext (signedMellin_def f η)]
 
