@@ -255,36 +255,15 @@ theorem flatRank_pad [Semiring F] (h : S ⊆ S') (T : CoordTensor F S)
     {C : Finset S} {C' : Finset S'} [DecidablePred (· ∈ C)] [DecidablePred (· ∈ C')]
     (hC : ∀ s : S, s ∈ C ↔ ⟨s, h s.property⟩ ∈ C') :
     (pad h T).flatRank C' = T.flatRank C := by
-  -- For predicates `P` on `S` and `P'` on `S'` that agree on `S`, such as `(· ∈ C)` and `(· ∈ C')`,
-  -- the index tuples of `pad h T` on `P'` are those of `T` on `P`: the parties of `S' \ S` have
-  -- the only index `0`.
-  let e (P : S → Prop) (P' : S' → Prop) (hP : ∀ s, P s ↔ P' ⟨s, h s.property⟩) :
-      (∀ p : Subtype P', Fin ((pad h T).dim p)) ≃ ∀ q : Subtype P, Fin (T.dim q) :=
-    { toFun x q := Fin.cast (dim_pad_of_mem h T q.val.property)
-        (x ⟨⟨q.val, h q.val.property⟩, (hP q.val).1 q.property⟩)
-      invFun y p :=
-        if hp : (p.val : X) ∈ S then
-          Fin.cast (dim_pad_of_mem h T hp).symm (y ⟨⟨p.val, hp⟩, (hP _).2 p.property⟩)
-        else Fin.cast (dim_pad_of_notMem h T hp).symm 0
-      left_inv x := by
-        funext p
-        by_cases hp : (p.val : X) ∈ S
-        · simp [hp]
-        · refine Fin.ext ?_
-          have := (x p).isLt
-          simp only [dim_pad_of_notMem h T hp, Nat.lt_one_iff] at this
-          simp [hp, this]
-      right_inv y := by
-        funext q
-        simp [q.val.property] }
-  have key : (pad h T).flattening C' = (T.flattening C).submatrix (e (· ∈ C) (· ∈ C') hC)
-      (e (· ∉ C) (· ∉ C') fun s => not_congr (hC s)) := by
+  have key : (pad h T).flattening C' =
+      (T.flattening C).submatrix (padSubtypeEquiv h T (· ∈ C) (· ∈ C') hC)
+        (padSubtypeEquiv h T (· ∉ C) (· ∉ C') fun s => not_congr (hC s)) := by
     ext x y
     rw [flattening_apply, submatrix_apply, flattening_apply, coeff_pad]
     refine congrArg T.coeff (funext fun s => Fin.ext ?_)
     by_cases hs : s ∈ C
-    · simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs]
-    · simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs]
+    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs]
+    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs]
   rw [flatRank_def, flatRank_def, key, rank_submatrix]
 
 end Pad

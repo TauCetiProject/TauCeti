@@ -143,6 +143,11 @@ variable {T : CoordTensor K S}
 theorem cutPrice_of_coeff_eq_zero (hT : T.coeff = 0) : cutPrice A g S T = ⊥ := by
   simp [cutPrice, hT]
 
+/-- The cut price of the tensor `0` is `-∞`. -/
+@[simp]
+theorem cutPrice_zero : cutPrice A g S (0 : CoordTensor K S) = ⊥ :=
+  cutPrice_of_coeff_eq_zero (funext coeff_zero)
+
 open scoped Classical in
 /-- The cut price of a nonzero tensor is `g · log₂` of its flattening rank across the sites lying
 in `A`. -/

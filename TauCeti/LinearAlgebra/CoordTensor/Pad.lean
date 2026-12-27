@@ -21,6 +21,8 @@ that are unchanged by padding.
 ## Main definitions
 
 * `TauCeti.CoordTensor.pad`: padding a tensor on `S` to a tensor on `S' ⊇ S`.
+* `TauCeti.CoordTensor.padSubtypeEquiv`: on the sites satisfying a predicate, the index tuples of
+  the padded tensor are those of the original one on the sites satisfying a matching predicate.
 * `TauCeti.CoordTensor.padEquiv`: the index tuples of the padded tensor are those of the
   original one.
 
@@ -59,16 +61,19 @@ theorem dim_pad_of_mem {s : S'} (hs : (s : X) ∈ S) : (pad h T).dim s = T.dim �
 theorem dim_pad_of_notMem {s : S'} (hs : (s : X) ∉ S) : (pad h T).dim s = 1 := by
   simp [pad, hs]
 
-/-- The index tuples of `pad h T` are those of `T`: the index at a site of `S` is read through
-`Fin.cast`, and the index at a site outside `S` lies in `Fin 1`. -/
-def padEquiv : (∀ s, Fin ((pad h T).dim s)) ≃ ∀ s, Fin (T.dim s) where
-  toFun x s := Fin.cast (by simp [pad, s.property]) (x ⟨s, h s.property⟩)
+/-- For predicates `P` on `S` and `P'` on `S'` that agree on `S`, the index tuples of `pad h T` on
+the sites satisfying `P'` are those of `T` on the sites satisfying `P`: the index at a site of `S`
+is read through `Fin.cast`, and the index at a site outside `S` lies in `Fin 1`. -/
+def padSubtypeEquiv (P : S → Prop) (P' : S' → Prop) (hP : ∀ s, P s ↔ P' ⟨s, h s.property⟩) :
+    (∀ s : Subtype P', Fin ((pad h T).dim s)) ≃ ∀ s : Subtype P, Fin (T.dim s) where
+  toFun x s := Fin.cast (by simp [pad, s.val.property])
+    (x ⟨⟨s.val, h s.val.property⟩, (hP s.val).1 s.property⟩)
   invFun y s :=
-    if hs : (s : X) ∈ S then Fin.cast (by simp [pad, hs]) (y ⟨s, hs⟩)
+    if hs : (s.val : X) ∈ S then Fin.cast (by simp [pad, hs]) (y ⟨⟨s.val, hs⟩, (hP _).2 s.property⟩)
     else ⟨0, by simp [pad, hs]⟩
   left_inv x := by
     funext s
-    by_cases hs : (s : X) ∈ S
+    by_cases hs : (s.val : X) ∈ S
     · simp [hs]
     · refine Fin.ext ?_
       have := (x s).isLt
@@ -76,7 +81,38 @@ def padEquiv : (∀ s, Fin ((pad h T).dim s)) ≃ ∀ s, Fin (T.dim s) where
       simp [hs, this]
   right_inv y := by
     funext s
-    simp [s.property]
+    simp [s.val.property]
+
+variable {P : S → Prop} {P' : S' → Prop} (hP : ∀ s, P s ↔ P' ⟨s, h s.property⟩)
+
+/-- `padSubtypeEquiv` reads the index of a site of `S` through `Fin.cast`. -/
+@[simp]
+theorem padSubtypeEquiv_apply (x : ∀ s : Subtype P', Fin ((pad h T).dim s)) (s : Subtype P) :
+    padSubtypeEquiv h T P P' hP x s = Fin.cast (dim_pad_of_mem h T s.val.property)
+      (x ⟨⟨s.val, h s.val.property⟩, (hP s.val).1 s.property⟩) :=
+  (rfl)
+
+/-- At a site of `S`, the inverse of `padSubtypeEquiv` reads the index of `T` through
+`Fin.cast`. -/
+@[simp]
+theorem padSubtypeEquiv_symm_apply_of_mem (y : ∀ s : Subtype P, Fin (T.dim s)) {s : Subtype P'}
+    (hs : (s.val : X) ∈ S) :
+    (padSubtypeEquiv h T P P' hP).symm y s =
+      Fin.cast (dim_pad_of_mem h T hs).symm (y ⟨⟨s.val, hs⟩, (hP _).2 s.property⟩) := by
+  simp [padSubtypeEquiv, hs]
+
+/-- At a site outside `S`, the inverse of `padSubtypeEquiv` has the only index `0`. -/
+@[simp]
+theorem padSubtypeEquiv_symm_apply_of_notMem (y : ∀ s : Subtype P, Fin (T.dim s))
+    {s : Subtype P'} (hs : (s.val : X) ∉ S) :
+    (padSubtypeEquiv h T P P' hP).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 := by
+  simp [padSubtypeEquiv, hs, Fin.ext_iff]
+
+/-- The index tuples of `pad h T` are those of `T`: `padSubtypeEquiv` on all sites. -/
+def padEquiv : (∀ s, Fin ((pad h T).dim s)) ≃ ∀ s, Fin (T.dim s) :=
+  ((Equiv.piCongrLeft' _ (Equiv.subtypeUnivEquiv fun _ => trivial).symm).trans
+    (padSubtypeEquiv h T (fun _ => True) (fun _ => True) fun _ => Iff.rfl)).trans
+    (Equiv.piCongrLeft' _ (Equiv.subtypeUnivEquiv fun _ => trivial).symm).symm
 
 /-- `padEquiv` reads the index of a site of `S` through `Fin.cast`. -/
 @[simp]
@@ -87,14 +123,15 @@ theorem padEquiv_apply (x : ∀ s, Fin ((pad h T).dim s)) (s : S) :
 /-- At a site of `S`, the inverse of `padEquiv` reads the index of `T` through `Fin.cast`. -/
 @[simp]
 theorem padEquiv_symm_apply_of_mem (y : ∀ s, Fin (T.dim s)) {s : S'} (hs : (s : X) ∈ S) :
-    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_mem h T hs).symm (y ⟨s, hs⟩) := by
-  simp [padEquiv, hs]
+    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_mem h T hs).symm (y ⟨s, hs⟩) :=
+  padSubtypeEquiv_symm_apply_of_mem h T (fun _ => Iff.rfl) (fun s => y s.val) (s := ⟨s, trivial⟩) hs
 
 /-- At a site outside `S`, the inverse of `padEquiv` has the only index `0`. -/
 @[simp]
 theorem padEquiv_symm_apply_of_notMem (y : ∀ s, Fin (T.dim s)) {s : S'} (hs : (s : X) ∉ S) :
-    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 := by
-  simp [padEquiv, hs, Fin.ext_iff]
+    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 :=
+  padSubtypeEquiv_symm_apply_of_notMem h T (fun _ => Iff.rfl) (fun s => y s.val)
+    (s := ⟨s, trivial⟩) hs
 
 /-- The coordinates of the padded tensor are those of `T`, read through `padEquiv`. -/
 @[simp]
@@ -128,7 +165,7 @@ theorem pad_refl : pad (Finset.Subset.refl S) T = T := by
   refine CoordTensor.ext (funext fun s => ?_) fun x => ?_
   · simp [pad, s.property]
   · rw [coeff_pad]
-    exact congrArg T.coeff (funext fun s => Fin.ext (by simp [padEquiv]))
+    exact congrArg T.coeff (funext fun s => Fin.ext (by simp))
 
 /-- Padding twice is padding once. -/
 @[simp]
@@ -139,6 +176,6 @@ theorem pad_pad {S'' : Finset X} (h' : S' ⊆ S'') :
     · simp [pad, hs, h hs]
     · by_cases hs' : (s : X) ∈ S' <;> simp [pad, hs, hs']
   · rw [coeff_pad, coeff_pad, coeff_pad]
-    exact congrArg T.coeff (funext fun s => Fin.ext (by simp [padEquiv]))
+    exact congrArg T.coeff (funext fun s => Fin.ext (by simp))
 
 end TauCeti.CoordTensor
