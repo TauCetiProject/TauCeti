@@ -85,22 +85,6 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {φp : MorseChart E f₀ p} {φq : MorseChart E f₁ q} {φr : MorseChart E f₂ r}
   {φs : MorseChart E f₃ s}
 
-/-- Near a tree of nonzero length, the starting vertices of the three leaves are differentiable
-functions of the tree. -/
-private theorem eventually_mdifferentiableAt_leafStart {x₀ : ℝ × M} (ht : x₀.1 ≠ 0) :
-    ∀ᶠ x in 𝓝 x₀, x.1 ≠ 0 ∧
-      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (morseTreeFirstLeafStart hY) x ∧
-      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (morseTreeSecondLeafStart hY hY') x ∧
-      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (morseTreeThirdLeafStart hY') x := by
-  obtain ⟨Φ₁, Φ₂, Φ₃, h₁, h₂, h₃, hΦ, -⟩ :=
-    exists_eventually_morseTreeComparison_eq_prod hY hY hY hY hY hY' ht
-  filter_upwards [hΦ.eventually_nhds, (isOpen_ne_fun continuous_fst continuous_const).mem_nhds ht]
-    with x hx hxt
-  exact ⟨hxt, (h₁.mdifferentiable one_ne_zero x).congr_of_eventuallyEq
-      (hx.mono fun y hy ↦ hy.1.symm),
-    (h₂.mdifferentiable one_ne_zero x).congr_of_eventuallyEq (hx.mono fun y hy ↦ hy.2.1.symm),
-    (h₃.mdifferentiable one_ne_zero x).congr_of_eventuallyEq (hx.mono fun y hy ↦ hy.2.2.symm)⟩
-
 namespace IsMorseSmaleTree
 
 /-- **The crossing time orders the tree slice near a tree.** Let `G` be increasing along the
@@ -266,8 +250,9 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
           (e 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 : E))).symm))
 
 /-- **Near a tree broken at a leaf, the crossing time orders the tree slice.** Let `V` send the
-trees of the slice to `W^s(t)` for a pseudo-gradient adapted to `f`, differentiably near a tree `x₀`
-of nonzero length with `V x₀` on `W^s(b)`, where `ind b = ind t + 1`. Let `c > f t` be a level below
+trees of the slice to `W^s(t)` for a pseudo-gradient adapted to `f`, differentiably at the trees of
+nonzero length, and let `x₀` be a tree of nonzero length with `V x₀` on `W^s(b)`, where
+`ind b = ind t + 1`. Let `c > f t` be a level below
 the higher critical points, and `wₙ` trees of the slice tending to `x₀` such that the lower level
 points of `V wₙ` on `c` tend to the level point of a point `z₀` of a trajectory from `b` to `t`. If,
 along times `Tₙ → ∞` carrying `V wₙ` near that level point, the orientation of the slice at `wₙ` is
@@ -279,7 +264,8 @@ private theorem tendsto_and_eventually_mul_lt_iff_of_leafStart
     (hG : h.IsIncreasingAlongOrientation hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk G) {f : M → ℝ}
     {Z : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hZ : IsAdaptedPseudoGradient f Z) {V : ℝ × M → M}
     (hV : Continuous V)
-    (hVd : ∀ᶠ x in 𝓝 x₀, x.1 ≠ 0 ∧ MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) V x) {b t : M}
+    (hVd : ∀ x : ℝ × M, x.1 ≠ 0 → MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) V x)
+    (ht : x₀.1 ≠ 0) {b t : M}
     (hVS : MapsTo V (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (hZ.flow.stableSet t))
     (hbt : manifoldMorseIndex 𝓘(ℝ, E) f b = manifoldMorseIndex 𝓘(ℝ, E) f t + 1) (hc : f t < c)
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f t < f x → c < f x)
@@ -311,10 +297,11 @@ private theorem tendsto_and_eventually_mul_lt_iff_of_leafStart
     hx₀ hz₀ (y := fun n ↦ V (w n)) ((hV.tendsto x₀).comp hw) hz
   refine ⟨hτ, ?_⟩
   filter_upwards [hev, hwl, hdir hτ hz' (hZ.mapsTo_levelPoint hb' hc hcb hz₀).1,
-    hw.eventually hVd] with n hnc hnS hnd hnt
+    hw.eventually ((isOpen_ne_fun continuous_fst continuous_const).mem_nhds ht)]
+    with n hnc hnS hnd hnt
   obtain ⟨hκ, hex⟩ := hZ.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet
-    hc hgap hV hVS hnS hnc
-  exact ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt.1 hZ hnt.2 hε hex hnd⟩
+    hc hgap hV.continuousWithinAt hVS hnS hnc
+  exact ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt hZ (hVd _ hnt) hε hex hnd⟩
 
 /-- **Near a tree broken at the first leaf, the crossing time orders the tree slice.** Let `ind p =
 ind q + ind r + ind s` and `ind b = ind q + 1`, `x₀` a rigid tree from `p` to `b`, `r` and `s`, and
@@ -350,9 +337,9 @@ theorem tendsto_and_eventually_mul_lt_iff_of_firstLeafBroken {b : M} {φb : Mors
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   refine tendsto_and_eventually_mul_lt_iff_of_leafStart h hf₀ hG hX₁
-    (continuous_morseTreeFirstLeafStart hY) ((eventually_mdifferentiableAt_leafStart (hY := hY)
-      (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)).mono fun _ hx ↦
-        ⟨hx.1, hx.2.1⟩)
+    (continuous_morseTreeFirstLeafStart hY)
+    (fun _ ↦ mdifferentiableAt_morseTreeFirstLeafStart hY)
+    (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.1) hb hc hgap
     (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.1 hz₀ hw hwl hz ?_
     (fun hT hz' hz₁ ↦ ?_) hσ
@@ -401,9 +388,9 @@ theorem tendsto_and_eventually_mul_lt_iff_of_secondLeafBroken {b : M} {φb : Mor
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   refine tendsto_and_eventually_mul_lt_iff_of_leafStart h hf₀ hG hX₂
-    (continuous_morseTreeSecondLeafStart hY hY') ((eventually_mdifferentiableAt_leafStart
-      (hY := hY) (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)).mono
-        fun _ hx ↦ ⟨hx.1, hx.2.2.1⟩)
+    (continuous_morseTreeSecondLeafStart hY hY')
+    (fun _ ↦ mdifferentiableAt_morseTreeSecondLeafStart hY hY')
+    (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.1) hb hc
     hgap (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.2.1 hz₀ hw hwl hz ?_
     (fun hT hz' hz₁ ↦ ?_) hσ
@@ -453,9 +440,9 @@ theorem tendsto_and_eventually_mul_lt_iff_of_thirdLeafBroken {b : M} {φb : Mors
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   refine tendsto_and_eventually_mul_lt_iff_of_leafStart h hf₀ hG hX₃
-    (continuous_morseTreeThirdLeafStart hY') ((eventually_mdifferentiableAt_leafStart (hY := hY)
-      (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)).mono fun _ hx ↦
-        ⟨hx.1, hx.2.2.2⟩)
+    (continuous_morseTreeThirdLeafStart hY')
+    (fun _ ↦ mdifferentiableAt_morseTreeThirdLeafStart hY')
+    (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.2) hb hc
     hgap (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.2.2 hz₀ hw hwl hz ?_
     (fun hT hz' hz₁ ↦ ?_) hσ

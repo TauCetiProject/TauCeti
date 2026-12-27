@@ -284,7 +284,7 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 
 /-- The closure of the records of the trees of lengths in `[-T, T]` is compact, as the lengths of
 its points lie in `[-T, T]` too. -/
-theorem compactSpace_closure_truncTreeRecords :
+instance compactSpace_closure_truncTreeRecords :
     CompactSpace (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) := by
   have hK : IsCompact (univ ×ˢ ((Icc (-T) T ×ˢ univ) ×ˢ univ) :
       Set (M × (ℝ × M) × M × M × M)) :=
@@ -1349,7 +1349,6 @@ theorem even_ncard_ends_morseTreeSlice (h : IsMorseSmaleTree hX₀ hX₁ hX₂ h
       h.eventually_forall_mem_endTreeRecords_exists_homeomorph_Ico hL hL' hR hR' h₀ h₁ h₂ h₃ hYs
         hY's hf₀ hf₁ hf₂ hf₃ hg hg' hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃).exists
   set P := truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T
-  have : CompactSpace (closure P) := compactSpace_closure_truncTreeRecords
   -- The closure of the records is locally modelled on the half-line, with the ends as endpoints.
   have hE := even_ncard_of_forall_exists_homeomorph_Ico (X := closure P) (F := ℝ)
     (B := (Subtype.val : closure P → M × (ℝ × M) × M × M × M) ⁻¹'

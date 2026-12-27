@@ -417,52 +417,73 @@ private theorem exists_coordinate_of_tendsto_atTop
   obtain ⟨V, ψ, hψ, hs⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref x hx hε (.inr rfl)
     ((tendsto_neg_atTop_atBot.comp hκ.1).congr fun _ ↦ by simp) hκ.2
-  exact ⟨V, ψ, hψ, by simpa using hs⟩
+  rw [mul_neg_one, neg_neg] at hs
+  exact ⟨V, ψ, hψ, hs⟩
 
-/-- Along the records of trees of the slice near a record `u`, the trees tend to `u.2.1` and the
-points of the orbits of their vertices on the levels tend to the other components of `u`. -/
-private theorem tendsto_treeRecord (u : M × (ℝ × M) × M × M × M) :
+/-- Along the records of trees of the slice near a record `u`, the trees tend to `u.2.1`, and a
+continuous component `π` of the records, read off from the trees by `ρ`, tends to `π u`. -/
+private theorem tendsto_treeRecord (u : M × (ℝ × M) × M × M × M)
+    {π : M × (ℝ × M) × M × M × M → M} (hπ : Continuous π) {ρ : ℝ × M → M}
+    (hρ : ∀ x, π (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ x) = ρ x) :
     Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ v.2.1)
         (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 u.2.1) ∧
       (∀ᶠ v in 𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u,
         v.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) ∧
-      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ hX₀.upperLevelPoint c₀ v.2.1.2)
-        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 u.1) ∧
-      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦
-          hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY v.2.1))
-        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 u.2.2.1) ∧
-      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦
-          hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' v.2.1))
-        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 u.2.2.2.1) ∧
-      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦
-          hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' v.2.1))
-        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 u.2.2.2.2) := by
+      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ ρ v.2.1)
+        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 (π u)) := by
   have hev : ∀ v ∈ truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T,
-      v.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∧ v.1 = hX₀.upperLevelPoint c₀ v.2.1.2 ∧
-        v.2.2.1 = hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY v.2.1) ∧
-        v.2.2.2.1 = hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' v.2.1) ∧
-        v.2.2.2.2 = hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' v.2.1) := by
+      v.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∧ π v = ρ v.2.1 := by
     rw [truncTreeRecords_def]
     rintro _ ⟨y, hy, rfl⟩
-    rw [treeRecord_apply]
-    exact ⟨hy.1, rfl, rfl, rfl, rfl⟩
-  have hlim {π : M × (ℝ × M) × M × M × M → M} (hπ : Continuous π) {ρ : ℝ × M → M}
-      (hρ : ∀ v ∈ truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T, π v = ρ v.2.1) :
-      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ ρ v.2.1)
-        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 (π u)) :=
-    hπ.continuousWithinAt.tendsto.congr' (eventually_nhdsWithin_of_forall hρ)
+    rw [hρ, treeRecord_apply]
+    exact ⟨hy.1, rfl⟩
   exact ⟨(by fun_prop : Continuous fun v : M × (ℝ × M) × M × M × M ↦
       v.2.1).continuousWithinAt.tendsto, eventually_nhdsWithin_of_forall fun v hv ↦ (hev v hv).1,
-    hlim continuous_fst (ρ := fun v ↦ hX₀.upperLevelPoint c₀ v.2)
-      fun v hv ↦ (hev v hv).2.1,
-    hlim continuous_snd.snd.fst (ρ := fun v ↦ hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY v))
-      fun v hv ↦ (hev v hv).2.2.1,
-    hlim continuous_snd.snd.snd.fst
-      (ρ := fun v ↦ hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' v))
-      fun v hv ↦ (hev v hv).2.2.2.1,
-    hlim continuous_snd.snd.snd.snd
-      (ρ := fun v ↦ hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' v))
-      fun v hv ↦ (hev v hv).2.2.2.2⟩
+    hπ.continuousWithinAt.tendsto.congr' (eventually_nhdsWithin_of_forall fun v hv ↦ (hev v hv).2)⟩
+
+include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
+/-- **The coordinate at a broken tree from a crossing time at a leaf.** Let `u` be the record of a
+broken tree, with tree `x₀` and with component `π u = z`, where the continuous component `π` of the
+records of trees `x` is `ρ x`. If, along trees of the slice tending to `x₀` with `ρ` tending to `z`,
+a function `κ` tends to `∞`, and near them `κ` is continuous on the tree slice and `ε κ` orders it
+like `G`, then `u` has a coordinate with the endpoint sign `ε`. -/
+private theorem exists_coordinate_of_leafBroken
+    (hBfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite)
+    (hchart : HasHalfOpenCharts
+      (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+      (endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+    {Uref : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) →
+      Set (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))}
+    (hUref : IsPullbackCoordinates
+      (fun w : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) ↦ w.val.2.1)
+      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) G Uref)
+    (u : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+    (hB : u.val ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s) {x₀ : ℝ × M}
+    (hu₁ : u.val.2.1 = x₀) {π : M × (ℝ × M) × M × M × M → M} (hπ : Continuous π)
+    {ρ : ℝ × M → M} (hρ : ∀ x, π (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ x) = ρ x)
+    {z : M} (hu₀ : π u.val = z) {ε : ℤ} (hε : ε = 1 ∨ ε = -1) {κ : ℝ × M → ℝ}
+    (hκ : Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ v.2.1)
+        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u.val) (𝓝 x₀) →
+      (∀ᶠ v in 𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u.val,
+        v.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) →
+      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ ρ v.2.1)
+        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u.val) (𝓝 z) →
+      Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ κ v.2.1)
+          (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u.val) atTop ∧
+        ∀ᶠ v in 𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u.val,
+          ContinuousWithinAt κ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) v.2.1 ∧
+            ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] v.2.1,
+              ((ε : ℝ) * κ v.2.1 < ε * κ y ↔ G v.2.1 v.2.1 < G v.2.1 y) ∧
+                ((ε : ℝ) * κ y < ε * κ v.2.1 ↔ G v.2.1 y < G v.2.1 v.2.1)) :
+    ∃ V ψ, IsCoordinateNear (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) G u V ψ ∧
+      IsEndpointSign u ψ ε := by
+  obtain ⟨hw, hwS, hz⟩ := tendsto_treeRecord (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hX₃ := hX₃)
+    (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁) (c₂ := c₂)
+    (c₃ := c₃) (T := T) u.val hπ hρ
+  rw [hu₁] at hw
+  rw [hu₀] at hz
+  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
+    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB hε (hκ hw hwS hz)
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree broken at the root**: its endpoint sign is the product of the signs
@@ -495,9 +516,10 @@ private theorem exists_coordinate_of_rootBroken
   have hB : u.val ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s := by
     rw [brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃]
     exact .inl (.inl (.inl ⟨x, hx, hu⟩))
-  obtain ⟨hw, hwS, hw₀, -⟩ := tendsto_treeRecord (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+  obtain ⟨hw, hwS, hw₀⟩ := tendsto_treeRecord (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
     (hX₃ := hX₃) (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁)
-    (c₂ := c₂) (c₃ := c₃) (T := T) u.val
+    (c₂ := c₂) (c₃ := c₃) (T := T) u.val continuous_fst
+    (ρ := fun x ↦ hX₀.upperLevelPoint c₀ x.2) fun _ ↦ by rw [treeRecord_apply]
   have hu₁ : u.val.2.1 = x.2.2 := by rw [← hu, rootRecord_apply]
   have hu₀ : u.val.1 = hX₀.levelPoint c₀ x.2.1 := by rw [← hu, rootRecord_apply]
   rw [hu₁] at hw
@@ -509,7 +531,8 @@ private theorem exists_coordinate_of_rootBroken
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
     (Int.isUnit_iff.1 ((Int.isUnit_iff.2 hsgn).mul (Int.isUnit_iff.2 hsgn')).neg)
     (.inl rfl) (key.1.congr fun _ ↦ by simp) key.2
-  exact ⟨V, ψ, hψ, by simpa using hs⟩
+  rw [mul_one, neg_neg] at hs
+  exact ⟨V, ψ, hψ, hs⟩
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree broken at the first leaf**: its endpoint sign is the product of the
@@ -542,19 +565,17 @@ private theorem exists_coordinate_of_firstLeafBroken
   have hB : u.val ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s := by
     rw [brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃]
     exact .inl (.inl (.inr ⟨x, hx, hu⟩))
-  obtain ⟨hw, hwS, -, hz₀, -⟩ := tendsto_treeRecord (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
-    (hX₃ := hX₃) (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁)
-    (c₂ := c₂) (c₃ := c₃) (T := T) u.val
-  have hu₁ : u.val.2.1 = x.2.1 := by rw [← hu, firstLeafRecord_apply]
   have hu₀ : u.val.2.2.1 = hX₁.levelPoint c₁ x.2.2 := by rw [← hu, firstLeafRecord_apply]
-  rw [hu₁] at hw
-  rw [hu₀] at hz₀
   simp only [edgeSign, treeSign, dite_eq_left hb, dite_eq_left hrig] at hsgn hsgn' ⊢
-  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
-    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
+  exact exists_coordinate_of_leafBroken h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂
+    hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (by rw [← hu, firstLeafRecord_apply])
+    continuous_snd.snd.fst
+    (ρ := fun y ↦ hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY y))
+    (fun _ ↦ by rw [treeRecord_apply]) hu₀
     (Int.isUnit_iff.1 ((Int.isUnit_iff.2 hsgn').mul (Int.isUnit_iff.2 hsgn)))
-    (h.tendsto_and_eventually_mul_lt_iff_of_firstLeafBroken hf₀ (𝔬₁.coord_mfderiv_chart x.1) h₁
-      hf₁ hrig hb (𝔬₁.orientation x.1) hG hc₁ hgap₁ hy ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl)
+    fun hw hwS hz₀ ↦ h.tendsto_and_eventually_mul_lt_iff_of_firstLeafBroken hf₀
+      (𝔬₁.coord_mfderiv_chart x.1) h₁ hf₁ hrig hb (𝔬₁.orientation x.1) hG hc₁ hgap₁ hy
+      ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree broken at the second leaf**: its endpoint sign is `(-1) ^ ind q`
@@ -588,20 +609,18 @@ private theorem exists_coordinate_of_secondLeafBroken
   have hB : u.val ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s := by
     rw [brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃]
     exact .inl (.inr ⟨x, hx, hu⟩)
-  obtain ⟨hw, hwS, -, -, hz₀, -⟩ := tendsto_treeRecord (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
-    (hX₃ := hX₃) (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁)
-    (c₂ := c₂) (c₃ := c₃) (T := T) u.val
-  have hu₁ : u.val.2.1 = x.2.1 := by rw [← hu, secondLeafRecord_apply]
   have hu₀ : u.val.2.2.2.1 = hX₂.levelPoint c₂ x.2.2 := by rw [← hu, secondLeafRecord_apply]
-  rw [hu₁] at hw
-  rw [hu₀] at hz₀
   simp only [edgeSign, treeSign, dite_eq_left hb, dite_eq_left hrig] at hsgn hsgn' ⊢
-  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
-    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (Int.isUnit_iff.1
-      (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul ((Int.isUnit_iff.2 hsgn').mul
-        (Int.isUnit_iff.2 hsgn))))
-    (h.tendsto_and_eventually_mul_lt_iff_of_secondLeafBroken hf₀ (𝔬₂.coord_mfderiv_chart x.1) h₂
-      hf₂ hrig hb (𝔬₂.orientation x.1) hG hc₂ hgap₂ hy ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl)
+  exact exists_coordinate_of_leafBroken h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂
+    hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (by rw [← hu, secondLeafRecord_apply])
+    continuous_snd.snd.snd.fst
+    (ρ := fun y ↦ hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' y))
+    (fun _ ↦ by rw [treeRecord_apply]) hu₀
+    (Int.isUnit_iff.1 (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul
+      ((Int.isUnit_iff.2 hsgn').mul (Int.isUnit_iff.2 hsgn))))
+    fun hw hwS hz₀ ↦ h.tendsto_and_eventually_mul_lt_iff_of_secondLeafBroken hf₀
+      (𝔬₂.coord_mfderiv_chart x.1) h₂ hf₂ hrig hb (𝔬₂.orientation x.1) hG hc₂ hgap₂ hy
+      ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree broken at the third leaf**: its endpoint sign is `(-1) ^ (ind q + ind
@@ -636,20 +655,18 @@ private theorem exists_coordinate_of_thirdLeafBroken
   have hB : u.val ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s := by
     rw [brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃]
     exact .inr ⟨x, hx, hu⟩
-  obtain ⟨hw, hwS, -, -, -, hz₀⟩ := tendsto_treeRecord (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
-    (hX₃ := hX₃) (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁)
-    (c₂ := c₂) (c₃ := c₃) (T := T) u.val
-  have hu₁ : u.val.2.1 = x.2.1 := by rw [← hu, thirdLeafRecord_apply]
   have hu₀ : u.val.2.2.2.2 = hX₃.levelPoint c₃ x.2.2 := by rw [← hu, thirdLeafRecord_apply]
-  rw [hu₁] at hw
-  rw [hu₀] at hz₀
   simp only [edgeSign, treeSign, dite_eq_left hb, dite_eq_left hrig] at hsgn hsgn' ⊢
-  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
-    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (Int.isUnit_iff.1
-      (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul ((Int.isUnit_iff.2 hsgn').mul
-        (Int.isUnit_iff.2 hsgn))))
-    (h.tendsto_and_eventually_mul_lt_iff_of_thirdLeafBroken hf₀ (𝔬₃.coord_mfderiv_chart x.1) h₃
-      hf₃ hrig hb (𝔬₃.orientation x.1) hG hc₃ hgap₃ hy ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl)
+  exact exists_coordinate_of_leafBroken h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂
+    hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (by rw [← hu, thirdLeafRecord_apply])
+    continuous_snd.snd.snd.snd
+    (ρ := fun y ↦ hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' y))
+    (fun _ ↦ by rw [treeRecord_apply]) hu₀
+    (Int.isUnit_iff.1 (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul
+      ((Int.isUnit_iff.2 hsgn').mul (Int.isUnit_iff.2 hsgn))))
+    fun hw hwS hz₀ ↦ h.tendsto_and_eventually_mul_lt_iff_of_thirdLeafBroken hf₀
+      (𝔬₃.coord_mfderiv_chart x.1) h₃ hf₃ hrig hb (𝔬₃.orientation x.1) hG hc₃ hgap₃ hy
+      ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree of length `±T`.** The lengths of the records lie in `[-T, T]`, and
@@ -740,9 +757,6 @@ private theorem finsum_mem_endTreeRecords_eq_zero
         ∃ V ψ, IsCoordinateNear (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) G u V ψ ∧
           IsEndpointSign u ψ (σ u.val)) :
     ∑ᶠ u ∈ endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T, σ u = 0 := by
-  have := compactSpace_closure_truncTreeRecords (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hX₃ := hX₃)
-    (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁) (c₂ := c₂)
-    (c₃ := c₃) (T := T)
   obtain ⟨-, -, hnot, -⟩ := treeRecords_facts (T := T) h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin
   have hXm := exists_nhds_homeomorph_of_notMem_endTreeRecords h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
