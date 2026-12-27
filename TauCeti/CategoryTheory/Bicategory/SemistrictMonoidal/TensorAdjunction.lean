@@ -248,8 +248,11 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     whiskerLeft_comp, whisker_assoc, Strict.associator_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
-  simpa only [← Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] using hh
+  simp only [whiskerLeft_eqToHom, eqToHom_whiskerRight, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff,
+    heq_eqToHom_comp_iff] at hh ⊢
+  simp only [← Category.assoc, comp_eqToHom_heq_iff, heq_comp_eqToHom_iff] at hh ⊢
+  exact hh
 
 /-- The transported counit is the inverse compositor followed by the tensor of the counits.
 The identity comparison has the forward direction. -/
@@ -291,5 +294,27 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+
+  let p : (tensorLeftMap b g' ≫ tensorRightMap f' c) ≫
+      (tensorLeftMap a g ≫ tensorRightMap f d) =
+        ((tensorLeftMap b g' ≫ tensorRightMap f' c) ≫ tensorLeftMap a g) ≫
+          tensorRightMap f d := (Strict.assoc _ _ _).symm
+  let q : (tensorRightMap f' d ≫ tensorLeftMap a (𝟙 d)) ≫ tensorRightMap f d =
+      tensorRightMap (f' ≫ f) d := by
+    rw [tensorLeftMap_id, Strict.comp_id, ← tensorRightMap_comp]
+  have h := congrArg
+    (fun η => eqToHom p ≫ η ▷ tensorRightMap f d ≫ eqToHom q ≫
+      tensorRightMap₂ af.counit d ≫ eqToHom (tensorRightMap_id b d))
+    (tensorAdjunction_counit_slide (f' := f') ag)
+  have hh := heq_of_eq h
+  simp_rw (config := { failIfUnchanged := false }) [tensorator_hom_id_right,
+    comp_whiskerRight, whisker_assoc, Strict.associator_eqToIso,
+    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
+  simp only [whiskerLeft_eqToHom, eqToHom_whiskerRight, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff,
+    heq_eqToHom_comp_iff] at hh ⊢
+  simp only [← Category.assoc, comp_eqToHom_heq_iff, heq_comp_eqToHom_iff] at hh ⊢
+  exact hh
 
 end TauCeti.SemistrictMonoidal
