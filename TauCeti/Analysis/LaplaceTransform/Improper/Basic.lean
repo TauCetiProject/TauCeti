@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -54,6 +55,8 @@ convention, and they would converge.
   `‖φ(t)‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
 * `TauCeti.HasImproperLaplace.exists_hasLaplace_primitive`: the same when the improper integral
   converges at `s₀`, so that `φ` is bounded.
+* `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`: the same when `φ` is
+  only `O(e^{σt})` as `t → ∞`.
 * `TauCeti.ImproperLaplaceConvergent.of_re_lt`: convergence at `s₀` gives convergence at every `s`
   with `Re s > Re s₀`.
 
@@ -329,6 +332,25 @@ theorem HasImproperLaplace.exists_hasLaplace_primitive (h : HasImproperLaplace f
   obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
   exact h.locallyIntegrableOn.exists_hasLaplace_primitive (σ := 0)
     (fun t ht ↦ by simpa using hC t ht) (by simpa using hs)
+
+/-- **Convergence under a growth bound on the primitive.** If `f` is locally integrable on
+`[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` is `O(e^{σt})` as `t → ∞`, then for
+`Re (s - s₀) > σ` the Laplace transform of `φ` converges absolutely at `s - s₀`, the improper
+Laplace integral of `f` converges at `s`, and `𝓛f(s) = (s - s₀) 𝓛φ(s - s₀)`. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO
+    (hf : LocallyIntegrableOn f (Ici 0)) {σ : ℝ}
+    (hφ : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) =O[atTop]
+      fun t ↦ Real.exp (σ * t))
+    (hs : σ < (s - s₀).re) :
+    ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (s - s₀) G ∧
+      HasImproperLaplace f s ((s - s₀) • G) := by
+  -- the continuous primitive is `O(e^{σt})` on all of `[0, ∞)`, not just eventually
+  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.mp
+    (hφ.isBigO_principal_Ici_of_continuousOn (a := 0)
+      (hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀) (by fun_prop)
+      fun t _ ↦ norm_ne_zero_iff.mpr (Real.exp_pos _).ne')
+  exact hf.exists_hasLaplace_primitive (C := C)
+    (fun t ht ↦ by simpa [Real.norm_of_nonneg (Real.exp_pos _).le] using hC t ht) hs
 
 /-- **Convergence persists to the right**: if the improper Laplace integral of `f` converges at
 `s₀`, it converges at every `s` with `Re s > Re s₀`. -/
