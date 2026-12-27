@@ -99,7 +99,7 @@ private theorem isGeometricallyReductive_coordinateHopfAlgebra_of_charP [Infinit
     SymmetricAlgebra.map_apply_ι, hv] at hFv
   have hFco : F ∈ coinvariants k (coordinateHopfAlgebra k n) (SymmetricAlgebra k V) :=
     mem_coinvariants_iff_forall_matrixAction.2 fun g ↦ by
-      rw [← rationalPointAct_generalLinearToPoint_apply, ← hsmul]
+      rw [← GeneralLinearGroup.rationalPointAct_generalLinearToPoint_apply, ← hsmul]
       exact FixedPoints.mem_subalgebra.1 hF g
   -- The component of `F` in degree `N` is invariant and has the same image `ι 1 ^ N` under `θ`.
   refine ⟨N, hN, _, decompose_mem_coinvariants_symmetricAlgebra hFco N, SetLike.coe_mem _, ?_⟩

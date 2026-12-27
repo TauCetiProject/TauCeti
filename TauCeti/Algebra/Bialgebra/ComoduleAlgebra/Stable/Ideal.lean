@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Spectrum.Prime.Basic
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 

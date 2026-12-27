@@ -26,7 +26,7 @@ augmentation `A ⊗[R] L → L` (`PrimeSpectrum.asIdeal_eq_ker_tensorProduct_of_
 
 If `Spec (P ⊗[R] A) → Spec P` is a topological quotient map, then so is its base change to a closed
 subscheme `Spec B` of `Spec P`
-(`PrimeSpectrum.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective`).
+(`AlgHom.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective`).
 -/
 
 public section
@@ -104,16 +104,21 @@ theorem asIdeal_eq_ker_tensorProduct_of_comap_eq_ker
   -- Both `algebraMap A (A ⊗[R] L)` and `includeLeftRingHom` send `a` to `a ⊗ₜ 1`.
   simpa [Ideal.mem_comap] using ha
 
+end PrimeSpectrum
+
+open PrimeSpectrum in
 /-- **Base change of a quotient map to a closed subscheme.** Let `A` be an `R`-algebra and `P → B` a
 surjective map of `R`-algebras. If `Spec (P ⊗[R] A) → Spec P` is a topological quotient map, then so
 is `Spec (B ⊗[R] A) → Spec B`. -/
-theorem isQuotientMap_comap_algebraMap_tensorProduct_of_surjective {R A P B : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [CommRing P] [Algebra R P] [CommRing B] [Algebra R B] (f : P →ₐ[R] B)
+theorem AlgHom.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective {R A P B : Type*}
+    [CommRing R] [CommRing A] [Algebra R A] [CommRing P] [Algebra R P] [CommRing B] [Algebra R B]
+    (f : P →ₐ[R] B)
     (hf : Function.Surjective f)
     (hP : Topology.IsQuotientMap (comap (algebraMap P (P ⊗[R] A)))) :
     Topology.IsQuotientMap (comap (algebraMap B (B ⊗[R] A))) := by
   let π : P ⊗[R] A →ₐ[R] B ⊗[R] A := Algebra.TensorProduct.map f (AlgHom.id R A)
-  have hπ : Function.Surjective π := TensorProduct.map_surjective hf Function.surjective_id
+  have hπ : Function.Surjective π :=
+    Algebra.TensorProduct.map_surjective f (AlgHom.id R A) hf Function.surjective_id
   -- The square of `f` and `π` commutes, and it is cartesian on spectra.
   have hcomm (y : PrimeSpectrum (B ⊗[R] A)) : comap (algebraMap P (P ⊗[R] A)) (comap π y) =
       comap f (comap (algebraMap B (B ⊗[R] A)) y) := by
@@ -139,5 +144,3 @@ theorem isQuotientMap_comap_algebraMap_tensorProduct_of_surjective {R A P B : Ty
     (isClosedEmbedding_comap_of_surjective _ _ hπ).isClosedMap (continuous_comap (f : P →+* B))
     (comap_injective_of_surjective _ hf) (funext hcomm)
     fun _ ⟨_, hb⟩ ↦ (hcart hb.symm).imp fun _ ↦ And.right
-
-end PrimeSpectrum

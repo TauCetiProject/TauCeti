@@ -20,7 +20,7 @@ restricts the regular action to the closed subgroup it represents. This uses the
 corestriction `Comodule.Corestrict`, retaining the original algebra structure.
 
 Corestriction along an injective morphism does not change the coinvariants of a flat comodule
-algebra (`TauCeti.ComoduleAlgebra.coinvariants_corestrict_of_injective`).
+algebra (`BialgHom.coinvariants_corestrict_of_injective`).
 -/
 
 public section
@@ -70,14 +70,15 @@ theorem corestrict_coactAlgHom (f : H →ₐc[R] K) :
 
 /-- Corestriction along an injective bialgebra morphism does not change the coinvariants of a flat
 comodule algebra. -/
-theorem coinvariants_corestrict_of_injective [Module.Flat R A] (f : H →ₐc[R] K)
+theorem _root_.BialgHom.coinvariants_corestrict_of_injective [Module.Flat R A] (f : H →ₐc[R] K)
     (hf : Function.Injective f) :
     letI := Corestrict (A := A) f
     coinvariants R K A = coinvariants R H A := by
   ext a
   let := Corestrict (A := A) f
   rw [mem_coinvariants, corestrict_coact_apply, mem_coinvariants,
-    ← (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f.toAlgHom.toLinearMap hf).eq_iff]
+    ← (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f.toAlgHom.toLinearMap
+      (by simpa using hf)).eq_iff]
   simp [LinearMap.lTensor_def, Algebra.TensorProduct.map_apply_eq_map]
 
 end TauCeti.ComoduleAlgebra

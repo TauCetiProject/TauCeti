@@ -24,8 +24,9 @@ file proves the point-set properties of `π` that geometric invariant theory der
 reductivity. No finiteness, reducedness or irreducibility is assumed, except that `A` is finitely
 generated in the statement on algebraically closed points.
 
-There is no Reynolds operator, so the identities of ideals that hold for a linearly reductive group
-hold only up to radicals. Let `I` and `I'` be stable ideals of `A` and `J` an ideal of `A₀`.
+Geometric reductivity alone does not give a Reynolds operator, so in general the identities of
+ideals that hold for a linearly reductive group hold here only up to radicals. Let `I` and `I'` be
+stable ideals of `A` and `J` an ideal of `A₀`.
 
 * If `f : A → B` is an equivariant algebra map and `f a` is invariant, then a positive power of
   `f a` is the image of an invariant (`exists_map_eq_pow_of_mem_coinvariants`).
@@ -69,7 +70,7 @@ namespace TauCeti.Bialgebra.IsGeometricallyReductive
 
 universe u v w x
 
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [Bialgebra k H]
+variable {k : Type u} [Field k] {H : Type v} [CommSemiring H] [Bialgebra k H]
   (hH : IsGeometricallyReductive k H)
 include hH
 
@@ -129,6 +130,7 @@ theorem comap_sup_le_radical {I I' : Ideal A}
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 (Ideal.mem_comap.1 hx)
   -- The class of `z ∈ I'` modulo `I` is the class of `x`, so it is invariant. A power of it lifts
   -- to an invariant `g` that is a polynomial without constant term in elements of `I'`.
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
   let := quotient I hI
   let V := idealSubcomodule I' hI'
   have hq : Ideal.Quotient.mkₐ k I (x : A) = Ideal.Quotient.mkₐ k I z := by
@@ -147,8 +149,9 @@ theorem comap_sup_le_radical {I I' : Ideal A}
       ((Ideal.Quotient.mkₐ k I').comp (SymmetricAlgebra.lift V.subtype.toLinearMap)) 0
       (fun v ↦ by simpa using Ideal.Quotient.eq_zero_iff_mem.2 (mem_idealSubcomodule.1 v.property))
       hFd
-    rw [zero_pow hd.ne', zero_mul] at h
-    exact Ideal.mem_comap.2 (Ideal.Quotient.eq_zero_iff_mem.1 h)
+    rw [zero_pow hd.ne', zero_mul, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem] at h
+    rwa [Ideal.mem_comap, Subalgebra.algebraMap_apply]
   refine ⟨d, ?_⟩
   rw [← sub_sub_cancel g (x ^ d), sub_eq_neg_add]
   exact Submodule.add_mem_sup (neg_mem (Ideal.mem_comap.2 (by simpa [g] using hFz))) hgI'

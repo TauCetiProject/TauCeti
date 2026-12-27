@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
 
 /-!
@@ -72,17 +73,11 @@ theorem mem_fixedSubcomodule_dual_iff_forall_rTensor_coact {φ : Module.Dual R M
   simp only [mem_fixedSubcomodule_dual_iff, key]
   refine ⟨fun h m ↦ ?_, fun h m ↦ by rw [h, map_smul, HopfAlgebra.antipode_one]⟩
   -- Apply `S(h₍₁₎) h₍₂₎ = ε(h)` to the matrix coefficient `h` of `φ` and `m`.
-  have hS : HopfAlgebra.antipode R ∘ₗ matrixCoefficientLinear (C := H) φ =
-      LinearMap.toSpanSingleton R H 1 ∘ₗ φ := LinearMap.ext fun m ↦ by
-    rw [LinearMap.comp_apply, matrixCoefficientLinear_apply, h, LinearMap.comp_apply,
-      LinearMap.toSpanSingleton_apply]
+  have hφ : φ ∈ (HopfAlgebra.antipode R).semiInvariantFunctionals (1 : H) M :=
+    LinearMap.mem_semiInvariantFunctionals.mpr h
   have hm := HopfAlgebra.mul_antipode_rTensor_comul_apply (R := R) (matrixCoefficient (C := H) φ m)
-  rw [comul_matrixCoefficient, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply, hS,
+  rwa [LinearMap.rTensor_comul_matrixCoefficient hφ m, LinearMap.mul'_apply, one_mul,
     counit_matrixCoefficient, Algebra.algebraMap_eq_smul_one] at hm
-  rw [← hm, matrixCoefficient_def]
-  induction coact (R := R) (C := H) m with
-  | tmul n a => simp [Algebra.smul_def]
-  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
 
 /-- The dual of a comodule with trivial coaction has trivial coaction. -/
 theorem fixedSubcomodule_dual_eq_top (h : fixedSubcomodule R H M = ⊤) :
@@ -125,8 +120,9 @@ theorem Hom.exists_finite_subcomodule_invariant_dual (f : Hom k C M N) {m : M}
   -- `f` maps the subcomodule that `m` generates into the line of `f m`.
   let V : Subcomodule k C M := .cyclic k C m
   have hV (v : V) : f v ∈ k ∙ f m :=
-    Subcomodule.map_cyclic_le_span_of_rTensor_coact_eq
-      ((f.map_coact_apply m).trans (Comodule.mem_fixedSubcomodule.1 hm)) ⟨v, v.property, rfl⟩
+    Subcomodule.map_cyclic_le_span_of_rTensor_coact_eq (e := f.toLinearMap)
+      (by rw [LinearMap.rTensor_def, f.map_coact_apply, Comodule.mem_fixedSubcomodule.1 hm])
+      ⟨v, v.property, by rw [Hom.coe_toLinearMap]⟩
   by_cases h0 : f m = 0
   · refine ⟨V, 0, inferInstance, Subcomodule.self_mem_cyclic m, fun v ↦ ?_, fun v ↦ by simp⟩
     simpa [h0] using hV v
@@ -138,10 +134,12 @@ theorem Hom.exists_finite_subcomodule_invariant_dual (f : Hom k C M N) {m : M}
   have hfφ (v : V) : f v = φ v • f m := by simpa [ι] using (LinearMap.congr_fun hφ v).symm
   refine ⟨V, φ, inferInstance, Subcomodule.self_mem_cyclic m, hfφ, fun v ↦
     Module.Flat.rTensor_preserves_injective_linearMap ι hι ?_⟩
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hφ, LinearMap.rTensor_def,
-    Hom.map_coact_apply, Hom.comp_apply, Subcomodule.subtype_apply, hfφ, map_smul,
-    Comodule.mem_fixedSubcomodule.1 hm, LinearMap.rTensor_tmul, TensorProduct.smul_tmul']
-  simp [ι]
+  calc ι.rTensor C (φ.rTensor C (coact (R := k) (C := C) v))
+    _ = coact (R := k) (C := C) (f v) := by
+      rw [← LinearMap.rTensor_comp_apply, hφ, LinearMap.rTensor_def, Hom.map_coact_apply,
+        Hom.comp_apply, Subcomodule.subtype_apply]
+    _ = φ v • f m ⊗ₜ[k] 1 := by rw [hfφ, map_smul, Comodule.mem_fixedSubcomodule.1 hm]
+    _ = ι.rTensor C (φ v ⊗ₜ[k] 1) := by simp [ι, TensorProduct.smul_tmul']
 
 end Field
 

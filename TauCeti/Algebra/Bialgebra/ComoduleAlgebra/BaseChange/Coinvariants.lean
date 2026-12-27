@@ -79,7 +79,7 @@ private theorem bijective_codRestrict_algebraMap_of_flat :
       (TensorProduct.AlgebraTensorModule.lTensor B B g) := by
     have h := mem_coinvariants.1 z.property
     rw [coact_baseChange, baseChangeCoact_apply,
-      ← TauCeti.Algebra.TensorProduct.assoc_symm_map_id_includeLeft,
+      ← TensorProduct.assoc_symm_map_id_includeLeft,
       EmbeddingLike.apply_eq_iff_eq, ← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply,
       Algebra.TensorProduct.toLinearMap_map, Algebra.TensorProduct.toLinearMap_map] at h
     exact LinearMap.mem_eqLocus.2 h

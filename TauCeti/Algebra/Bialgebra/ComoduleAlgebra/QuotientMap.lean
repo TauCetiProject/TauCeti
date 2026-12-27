@@ -96,7 +96,7 @@ theorem isQuotientMap_comap_algebraMap_baseChange (B : Type*) [CommRing B]
   let P := MvPolynomial B (coinvariants k H A)
   let π : P →ₐ[coinvariants k H A] B := MvPolynomial.aeval id
   have hπ : Function.Surjective π := fun b ↦ ⟨MvPolynomial.X b, MvPolynomial.aeval_X _ _⟩
-  refine isQuotientMap_comap_algebraMap_tensorProduct_of_surjective π hπ ?_
+  refine π.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective hπ ?_
   let := baseChange (R := k) (H := H) (A := A) P algebraMap_coinvariants_mem
   -- So `P` is the ring of invariants of `P ⊗ A`.
   let e := coinvariantsBaseChangeEquivOfFlat (R := k) (H := H) (A := A) P

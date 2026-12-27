@@ -30,8 +30,8 @@ antipode.
 
 The main consequence is a substitute for the exactness of invariants: if `f : V → W` is a morphism
 of comodules, of any dimension, and `f v` is invariant, then `(f v) ^ d ∈ Symᵈ W` is the image of an
-invariant of `Symᵈ V` for some `d > 0`. If `W` is a comodule algebra, then the power `(f v) ^ d` can
-be taken in `W`.
+invariant of `Symᵈ V` for some `d > 0`. If `W` is a commutative comodule algebra, then the power
+`(f v) ^ d` can be taken in `W`.
 
 ## Main definitions
 
@@ -47,8 +47,8 @@ be taken in `W`.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.exists_map_eq_pow`: some power of an invariant vector
   in the image of a comodule morphism lifts to an invariant of the symmetric algebra.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_pow`: the version for a comodule
-  morphism to a comodule algebra.
-* `TauCeti.Bialgebra.IsGeometricallyReductive.of_injective`: geometric reductivity passes to
+  morphism to a commutative comodule algebra.
+* `BialgHom.isGeometricallyReductive_of_injective`: geometric reductivity passes to
   sub-bialgebras, that is, to quotient groups.
 
 ## References
@@ -70,7 +70,7 @@ universe u v w x
 
 attribute [local instance] ComoduleAlgebra.symmetricAlgebra
 
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [Bialgebra k H]
+variable {k : Type u} [Field k] {H : Type v} [CommSemiring H] [Bialgebra k H]
 
 namespace Bialgebra
 
@@ -140,6 +140,7 @@ theorem exists_map_eq_pow {M : Type w} {N : Type x} [AddCommMonoid M] [Module k 
     ∃ d > 0, ∃ F ∈ coinvariants k H (SymmetricAlgebra k M),
       F ∈ SymmetricAlgebra.homogeneousSubmodule k M d ∧
         SymmetricAlgebra.map k f.toLinearMap F = SymmetricAlgebra.ι k N (f m) ^ d := by
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
   by_cases h0 : f m = 0
   · exact ⟨1, one_pos, 0, zero_mem _, zero_mem _, by simp [h0]⟩
   -- On a finite-dimensional subcomodule `V` that contains `m`, the map `f` is `v ↦ φ v • f m`.
@@ -174,22 +175,22 @@ theorem exists_lift_eq_pow {M : Type w} {A : Type x} [AddCommMonoid M] [Module k
   rw [← LinearMap.id_comp f.toLinearMap, ← SymmetricAlgebra.lift_comp_map, AlgHom.comp_apply, h,
     map_pow, SymmetricAlgebra.lift_ι_apply, LinearMap.id_apply]
 
-omit hH in
+end IsGeometricallyReductive
+
 /-- Geometric reductivity passes to a bialgebra `H` from a bialgebra `K` that contains it. For
 affine groups, this says that a quotient of a geometrically reductive group is geometrically
 reductive. -/
-theorem of_injective {K : Type x} [CommRing K] [Bialgebra k K] (f : H →ₐc[k] K)
-    (hf : Function.Injective f) (hK : IsGeometricallyReductive k K) :
+theorem _root_.BialgHom.isGeometricallyReductive_of_injective {K : Type x} [CommSemiring K]
+    [Bialgebra k K] (f : H →ₐc[k] K) (hf : Function.Injective f)
+    (hK : IsGeometricallyReductive k K) :
     IsGeometricallyReductive k H := by
   refine .of_forall_exists_lift_ne_zero fun V _ _ _ _ φ h0 hφ ↦ ?_
   let : Comodule k K V := Comodule.Corestrict f.toCoalgHom
   obtain ⟨d, hd, F, hF, hFd, hF0⟩ := hK V φ h0 fun v ↦ by
     simpa [LinearMap.rTensor_def, TensorProduct.map_map] using
       congr(TensorProduct.map (.id : k →ₗ[k] k) f.toCoalgHom.toLinearMap $(hφ v))
-  rw [symmetricAlgebra_corestrict, coinvariants_corestrict_of_injective f hf] at hF
+  rw [f.symmetricAlgebra_corestrict, f.coinvariants_corestrict_of_injective hf] at hF
   exact ⟨d, hd, F, hF, hFd, hF0⟩
-
-end IsGeometricallyReductive
 
 end Bialgebra
 
