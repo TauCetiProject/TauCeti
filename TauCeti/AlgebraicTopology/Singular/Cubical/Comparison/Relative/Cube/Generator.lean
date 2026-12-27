@@ -19,9 +19,10 @@ has coordinate `(-1)^((n+1)(n+2)/2)` under `singularHomologyCubeBoundaryPairIso`
 may be any ring, including a noncommutative or trivial ring, and the cube and coefficients lie in
 any common universe.
 
-The boundary is split into faces in the ordered antipodal cover. The native Mayer–Vietoris
-map takes its class to `(-1)^(n+2)` times the lower cube boundary class, transported by the
-positive equator comparison. Naturality for the ordered coordinate bases gives the same
+The proof is by induction, from the `(n + 1)`-cube to the `(n + 2)`-cube. The boundary of the
+`(n + 2)`-cube is split into faces in the ordered antipodal cover. The native Mayer–Vietoris map
+takes its class to `(-1)^(n+2)` times the class of the boundary of the `(n + 1)`-cube, transported
+by the positive equator comparison. Naturality for the ordered coordinate bases gives the same
 scalar recurrence. The native dimension-one result supplies the initial value.
 
 ## Main declarations

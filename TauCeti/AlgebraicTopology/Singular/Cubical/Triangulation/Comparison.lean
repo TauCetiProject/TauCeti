@@ -72,8 +72,8 @@ def orderedTriangulationNatTrans : rawCubicalChainComplex k ⟶ singularChains k
 
 variable {k}
 
-/-- The triangulation sends the raw chain of an `n`-cube to `(-1) ^ n` times its positive ordered
-triangulation. -/
+/-- The triangulation sends the raw chain of an `n`-cube to its positive ordered triangulation,
+without a sign. -/
 @[simp]
 theorem orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube {X : TopCat.{u}} {n : ℕ}
     (c : SingularCube X n) :

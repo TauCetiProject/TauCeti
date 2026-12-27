@@ -103,7 +103,9 @@ end SingularCube
 
 namespace CubicalChain
 
-variable (R : Type*) [Ring R]
+section Semiring
+
+variable (R : Type*) [Semiring R]
 
 /-- The swept-cube operator, extended linearly to unnormalized chains. -/
 def prism (H : ContinuousMap.Homotopy f g) (n : ℕ) :
@@ -120,12 +122,13 @@ theorem prism_single (H : ContinuousMap.Homotopy f g) {n : ℕ}
 theorem prism_mem_degenerate (H : ContinuousMap.Homotopy f g) {n : ℕ}
     {c : CubicalChain X R n} (hc : c ∈ degenerate X R n) :
     prism R H n c ∈ degenerate Y R (n + 1) := by
-  refine degenerate_induction (R := R)
-    (P := fun c ↦ prism R H n c ∈ degenerate Y R (n + 1)) (by simp) (fun c hc ↦ ?_)
-    (fun a b ha hb ↦ by simpa using Submodule.add_mem _ ha hb)
-    (fun a c hc ↦ by simpa using Submodule.smul_mem _ a hc) hc
-  rw [prism_single]
-  exact single_mem_degenerate R (hc.prism H) 1
+  exact lmapDomain_mem_degenerate R (φ := SingularCube.prism H) (fun _ h ↦ h.prism H) hc
+
+end Semiring
+
+section Ring
+
+variable (R : Type*) [Ring R]
 
 /-- The prism identity in positive degrees. -/
 theorem boundary_prism_add_prism_boundary (H : ContinuousMap.Homotopy f g) (n : ℕ) :
@@ -145,6 +148,8 @@ theorem boundary_prism_zero (H : ContinuousMap.Homotopy f g) :
     boundary Y R R 0 ∘ₗ prism R H 0 = map R g 0 - map R f 0 := by
   refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
   simp [boundary_single]
+
+end Ring
 
 end CubicalChain
 
@@ -299,12 +304,8 @@ theorem prismLast_single (H : ContinuousMap.Homotopy f g) {n : ℕ}
 theorem prismLast_mem_degenerate (H : ContinuousMap.Homotopy f g) {n : ℕ}
     {c : CubicalChain X R n} (hc : c ∈ degenerate X R n) :
     prismLast R H n c ∈ degenerate Y R (n + 1) := by
-  refine degenerate_induction (R := R)
-    (P := fun c ↦ prismLast R H n c ∈ degenerate Y R (n + 1)) (by simp) (fun c hc ↦ ?_)
-    (fun a b ha hb ↦ by simpa using Submodule.add_mem _ ha hb)
-    (fun a c hc ↦ by simpa using Submodule.smul_mem _ a hc) hc
-  rw [prismLast_single]
-  exact Submodule.smul_of_tower_mem _ _ (single_mem_degenerate R (hc.prismLast H) 1)
+  exact Submodule.smul_of_tower_mem (degenerate Y R (n + 1)) ((-1 : ℤ) ^ n) <|
+    lmapDomain_mem_degenerate R (φ := SingularCube.prismLast H) (fun _ h ↦ h.prismLast H) hc
 
 /-- The prism identity with time last, in positive degrees. -/
 theorem boundary_prismLast_add_prismLast_boundary (H : ContinuousMap.Homotopy f g) (n : ℕ) :

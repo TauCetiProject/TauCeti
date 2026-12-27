@@ -91,6 +91,12 @@ theorem cone_eq_prism (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id 
   ext x
   simp
 
+/-- The face of the cone at the new coordinate equal to `0` is the constant cube at `v`. -/
+@[simp]
+theorem face_zero_zero_cone (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
+    (c : SingularCube X n) : face 0 0 (cone H c) = ContinuousMap.const _ v := by
+  rw [cone_eq_prism, face_zero_prism, ContinuousMap.const_comp]
+
 /-- The face of the cone at the new coordinate equal to `1` is the cube itself. -/
 @[simp]
 theorem face_zero_one_cone (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
@@ -110,7 +116,9 @@ namespace CubicalChain
 
 open SingularCube
 
-variable (R : Type*) [Ring R]
+section Semiring
+
+variable (R : Type*) [Semiring R]
 
 /-- The cone on cubical chains along a homotopy from a constant map to the identity, extending
 `SingularCube.cone` linearly. -/
@@ -136,6 +144,12 @@ theorem cone_mem_degenerate (H : (ContinuousMap.const X v).Homotopy (ContinuousM
   rw [cone_eq_prism]
   exact prism_mem_degenerate R H hf
 
+end Semiring
+
+section Ring
+
+variable (R : Type*) [Ring R]
+
 /-- The cone in degree zero: the boundary of the cone on a point is the point minus the
 point `v`, its image under the constant map at `v`. -/
 theorem boundary_cone_zero (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
@@ -153,6 +167,8 @@ theorem boundary_cone_add_cone_boundary
       f - map R (ContinuousMap.const X v) (n + 1) f := by
   simpa [cone_eq_prism] using
     LinearMap.congr_fun (boundary_prism_add_prism_boundary R H n) f
+
+end Ring
 
 end CubicalChain
 
