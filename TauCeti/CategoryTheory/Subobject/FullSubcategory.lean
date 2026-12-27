@@ -78,8 +78,8 @@ noncomputable def subobjectOrderEmbedding (X : P.FullSubcategory) :
 to the subobject represented by `f` seen in `C`. -/
 @[simp]
 theorem subobjectOrderEmbedding_mk {X Y : P.FullSubcategory} (f : Y ⟶ X) [Mono f] :
-    P.subobjectOrderEmbedding X (mk f) = mk (P.ι.map f) :=
-  P.ι.mapSubobject_mk f
+    P.subobjectOrderEmbedding X (mk f) = mk (P.ι.map f) := by
+  rw [subobjectOrderEmbedding, OrderEmbedding.coe_ofMapLEIff, Functor.mapSubobject_mk]
 
 variable [P.IsClosedUnderSubobjects]
 

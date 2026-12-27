@@ -129,14 +129,16 @@ def extend (S : Subobject K) : Subobject (K.extend e) :=
 
 /-- The extension of a subcomplex is the subcomplex of the extension of its inclusion. -/
 theorem extend_eq_mk (S : Subobject K) :
-    S.extend e = Subobject.mk (HomologicalComplex.extendMap S.arrow e) :=
-  (e.extendFunctor C).mapSubobject_apply K S
+    S.extend e = Subobject.mk (HomologicalComplex.extendMap S.arrow e) := by
+  rw [extend, Functor.mapSubobject_apply]
+  simp
 
 /-- The extension of the subcomplex `Subobject.mk f` is the subcomplex of the extension of `f`. -/
 @[simp]
 theorem extend_mk {A : HomologicalComplex C c} (f : A ⟶ K) [Mono f] :
-    (Subobject.mk f).extend e = Subobject.mk (HomologicalComplex.extendMap f e) :=
-  (e.extendFunctor C).mapSubobject_mk f
+    (Subobject.mk f).extend e = Subobject.mk (HomologicalComplex.extendMap f e) := by
+  rw [extend, Functor.mapSubobject_mk]
+  simp
 
 /-- The extended subcomplex is isomorphic to the extension of the subcomplex. -/
 def extendIso (S : Subobject K) :
@@ -148,8 +150,8 @@ def extendIso (S : Subobject K) :
 inclusion. -/
 @[reassoc (attr := simp)]
 theorem extendIso_inv_arrow (S : Subobject K) :
-    (S.extendIso e).inv ≫ (S.extend e).arrow = HomologicalComplex.extendMap S.arrow e :=
-  Subobject.ofMkLE_arrow _
+    (S.extendIso e).inv ≫ (S.extend e).arrow = HomologicalComplex.extendMap S.arrow e := by
+  rw [extendIso, Subobject.isoOfEqMk_inv, Subobject.ofMkLE_arrow]
 
 /-- Under `extendIso`, the inclusion of the extended subcomplex is the extension of the
 inclusion. -/
@@ -158,18 +160,19 @@ theorem arrow_eq_extendIso_hom_comp (S : Subobject K) :
   rw [← extendIso_inv_arrow, Iso.hom_inv_id_assoc]
 
 /-- Extension of subcomplexes is monotone. -/
-theorem extend_mono {S T : Subobject K} (h : S ≤ T) : S.extend e ≤ T.extend e :=
-  ((e.extendFunctor C).mapSubobject K).monotone h
+theorem extend_mono {S T : Subobject K} (h : S ≤ T) : S.extend e ≤ T.extend e := by
+  rw [extend, extend]
+  exact ((e.extendFunctor C).mapSubobject K).monotone h
 
 /-- The extension of the zero subcomplex is the zero subcomplex. -/
 @[simp]
-theorem extend_bot : (⊥ : Subobject K).extend e = ⊥ :=
-  (e.extendFunctor C).mapSubobject_bot K
+theorem extend_bot : (⊥ : Subobject K).extend e = ⊥ := by
+  rw [extend, Functor.mapSubobject_bot]
 
 /-- The extension of the whole complex is the whole extended complex. -/
 @[simp]
-theorem extend_top : (⊤ : Subobject K).extend e = ⊤ :=
-  (e.extendFunctor C).mapSubobject_top K
+theorem extend_top : (⊤ : Subobject K).extend e = ⊤ := by
+  rw [extend, Functor.mapSubobject_top]
 
 /-- In the degree `e.f i`, the inclusion of the extended subcomplex is an epimorphism as soon as
 the inclusion of `S` is one in degree `i`. In an abelian category, this says that the extended

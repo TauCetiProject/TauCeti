@@ -95,18 +95,26 @@ section Module
 variable {R : Type u'} [Ring R] (F : C ⥤ ModuleCat.{v'} R) [PreservesFiniteLimits F]
   [PreservesFiniteColimits F]
 
+/-- If `N ^ d = 0`, an exact functor to modules sends the kernel-image formula with the terms
+`j < d` to the monodromy filtration of the induced linear map. -/
+private theorem subobjectModule_mapSubobject_finset_sup {d : ℕ} (hd : N ^ d = 0) (a : ℤ) :
+    (F.obj X).subobjectModule (F.mapSubobject X ((Finset.range d).sup fun j ↦
+      kernelSubobject (N ^ (j + a + 1).toNat).asHom ⊓ imageSubobject (N ^ j).asHom)) =
+      Module.End.monodromyFiltration (F.map N.asHom).hom a := by
+  have h : (F.map N.asHom).hom ^ d = 0 := by
+    rw [← F.hom_map_asHom_pow, hd, End.zero_asHom, F.map_zero, ModuleCat.hom_zero]
+  rw [Module.End.monodromyFiltration_eq_finset_sup _ h, F.mapSubobject_finset_sup, map_finset_sup]
+  -- `imageSubobject` abbreviates a `Subobject.mk`, so `mapSubobject_mk` would hide the image.
+  simp [Function.comp_def, F.mapSubobject_inf, F.mapSubobject_imageSubobject,
+    -Functor.mapSubobject_mk]
+
 /-- An exact functor to modules sends the monodromy filtration of a nilpotent endomorphism to the
 monodromy filtration of the induced linear map. -/
 theorem subobjectModule_mapSubobject_monodromyFiltration (hN : IsNilpotent N) (a : ℤ) :
     (F.obj X).subobjectModule (F.mapSubobject X (N.monodromyFiltration a)) =
       Module.End.monodromyFiltration (F.map N.asHom).hom a := by
-  have h : (F.map N.asHom).hom ^ nilpotencyClass N = 0 := by
-    rw [← F.hom_map_asHom_pow, pow_nilpotencyClass hN]
-    simp
-  rw [Module.End.monodromyFiltration_eq_finset_sup _ h, monodromyFiltration_def,
-    F.mapSubobject_finset_sup, map_finset_sup]
-  simp [Function.comp_def, F.mapSubobject_inf, F.mapSubobject_imageSubobject,
-    -Functor.mapSubobject_mk]
+  rw [monodromyFiltration_def,
+    subobjectModule_mapSubobject_finset_sup N F (pow_nilpotencyClass hN)]
 
 /-- Monodromy filtrations can be recognized after a faithful exact functor to modules. -/
 theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Subobject X} :
@@ -144,13 +152,9 @@ theorem monodromyFiltration_eq_finset_sup {d : ℕ} (hd : N ^ d = 0) (a : ℤ) :
     N.monodromyFiltration a = (Finset.range d).sup fun j ↦
       kernelSubobject (N ^ (j + a + 1).toNat).asHom ⊓ imageSubobject (N ^ j).asHom := by
   obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
-  have h : (F.map N.asHom).hom ^ d = 0 := by
-    rw [← F.hom_map_asHom_pow, hd]
-    simp
   refine F.mapSubobject_injective ((F.obj X).subobjectModule.injective ?_)
   rw [subobjectModule_mapSubobject_monodromyFiltration N F ⟨d, hd⟩,
-    Module.End.monodromyFiltration_eq_finset_sup _ h, F.mapSubobject_finset_sup, map_finset_sup]
-  simp [Function.comp_def]
+    subobjectModule_mapSubobject_finset_sup N F hd]
 
 /-- For `N` nilpotent, the step `a` of the monodromy filtration is the smallest subobject containing
 each `ker N ^ (i + 1) ⊓ im N ^ j` with `i - j = a`. -/

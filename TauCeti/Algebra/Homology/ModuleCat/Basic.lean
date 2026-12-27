@@ -419,16 +419,15 @@ variable {K} in
 /-- The degree-`n` component of a power of a chain endomorphism of a complex of modules is the
 power of its degree-`n` component. -/
 lemma moduleCat_pow_f (φ : K ⟶ K) (k : ℕ) :
-    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k :=
-  -- `φ ↦ (φ.f n).hom` is a monoid homomorphism on endomorphisms.
-  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((eval _ c n).mapEnd K)) (End.of φ) k
+    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k := by
+  simpa only [eval_map] using (eval _ c n).hom_map_asHom_pow (End.of φ) k
 
 variable {K} in
 /-- The map induced on degree-`n` homology by a power of a chain endomorphism of a complex of
 modules is the power of the map it induces. -/
 lemma moduleCat_homologyMap_pow (φ : K ⟶ K) (k : ℕ) :
-    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k :=
-  (homologyFunctor _ c n).hom_map_asHom_pow (End.of φ) k
+    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k := by
+  simpa only [homologyFunctor_map] using (homologyFunctor _ c n).hom_map_asHom_pow (End.of φ) k
 
 /-- The degree-`n` cycles of a complex of modules whose degree-`n` term is finite form a finite
 set. -/

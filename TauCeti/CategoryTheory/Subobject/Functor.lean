@@ -80,8 +80,10 @@ variable {X} in
 /-- The subobject represented by a monomorphism `f` is sent to the one represented by `F.map f`. -/
 @[simp]
 theorem mapSubobject_mk {A : C} (f : A ⟶ X) [Mono f] :
-    F.mapSubobject X (Subobject.mk f) = Subobject.mk (F.map f) :=
-  Subobject.mk_eq_mk_of_comm _ _ (F.mapIso (Subobject.underlyingIso f)) (by simp [← F.map_comp])
+    F.mapSubobject X (Subobject.mk f) = Subobject.mk (F.map f) := by
+  rw [mapSubobject_apply]
+  exact Subobject.mk_eq_mk_of_comm _ _ (F.mapIso (Subobject.underlyingIso f))
+    (by simp [← F.map_comp])
 
 variable {X} in
 /-- The map on subobjects commutes with composition with a monomorphism. -/
@@ -94,8 +96,9 @@ theorem mapSubobject_map {Y : C} (f : X ⟶ Y) [Mono f] (B : Subobject X) :
 
 /-- A functor that preserves monomorphisms sends the largest subobject to the largest one. -/
 @[simp]
-theorem mapSubobject_top : F.mapSubobject X ⊤ = ⊤ :=
-  Subobject.mk_eq_top_of_isIso (F.map (⊤ : Subobject X).arrow)
+theorem mapSubobject_top : F.mapSubobject X ⊤ = ⊤ := by
+  rw [mapSubobject_apply]
+  exact Subobject.mk_eq_top_of_isIso _
 
 section Zero
 
@@ -180,10 +183,11 @@ theorem mapSubobject_finset_sup [HasZeroObject C] [HasZeroObject D] {ι : Type*}
   let := HasZeroObject.zeroMorphismsOfZeroObject (C := D)
   -- The two inclusions `0 ⟶ 0 ⨿ 0` agree, so the identity of `F.obj 0` is zero.
   have h0 : IsZero (F.obj (0 : C)) := by
-    obtain ⟨l, hl, hr⟩ := BinaryCofan.IsColimit.desc'
-      (isColimitOfHasBinaryCoproductOfPreservesColimit F (0 : C) (0 : C)) (𝟙 _) 0
-    rw [IsZero.iff_id_eq_zero, ← hl, ← hr]
-    exact congrArg (F.map · ≫ l) ((isZero_zero C).eq_of_src _ _)
+    have h : (coprod.inl : F.obj (0 : C) ⟶ F.obj 0 ⨿ F.obj 0) = coprod.inr := by
+      rw [← cancel_mono (coprodComparison F (0 : C) (0 : C)), inl_coprodComparison,
+        inr_coprodComparison, (isZero_zero C).eq_of_src coprod.inl coprod.inr]
+    rw [IsZero.iff_id_eq_zero,
+      ← coprod.inl_desc (𝟙 (F.obj (0 : C))) (0 : F.obj (0 : C) ⟶ F.obj 0), h, coprod.inr_desc]
   have := preservesZeroMorphisms_of_map_zero_object (F := F) h0.isoZero
   exact Finset.apply_sup_eq_sup_comp _ F.mapSubobject_sup (F.mapSubobject_bot X)
 

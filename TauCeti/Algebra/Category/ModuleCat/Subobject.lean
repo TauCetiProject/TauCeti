@@ -85,7 +85,7 @@ variable {M} in
 @[simp]
 theorem subobjectModule_kernelSubobject {N : ModuleCat.{v} R} (f : M ⟶ N) :
     M.subobjectModule (kernelSubobject f) = LinearMap.ker f.hom := by
-  rw [← Subobject.pullback_bot, subobjectModule_pullback, map_bot, LinearMap.ker]
+  rw [← Subobject.pullback_bot, subobjectModule_pullback, map_bot, Submodule.comap_bot]
 
 variable (S : Submodule R M)
 

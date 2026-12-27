@@ -126,9 +126,8 @@ theorem monodromyFiltration_eq_finset_sup {d : ℕ} (hd : N ^ d = 0) (a : ℤ) :
       LinearMap.ker (N ^ (j + a + 1).toNat) ⊓ LinearMap.range (N ^ j) := by
   refine le_antisymm (N.monodromyFiltration_le_iff.2 fun i j h ↦ ?_) (Finset.sup_le fun j _ ↦ ?_)
   · by_cases hj : j < d
-    · rw [show i + 1 = (j + a + 1).toNat by omega]
-      exact Finset.le_sup (f := fun j : ℕ ↦
-        LinearMap.ker (N ^ (j + a + 1).toNat) ⊓ LinearMap.range (N ^ j)) (Finset.mem_range.2 hj)
+    · refine Finset.le_sup_of_le (Finset.mem_range.2 hj) ?_
+      rw [show (j + a + 1).toNat = i + 1 by omega]
     · simp [pow_eq_zero_of_le (not_lt.1 hj) hd]
   · by_cases hj : 0 ≤ j + a
     · rw [show (j + a + 1).toNat = (j + a).toNat + 1 by omega]
