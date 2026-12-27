@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Rat.Floor
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Nat.Cast.SetInterval
 import Mathlib.Data.Rat.BigOperators
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -233,21 +234,13 @@ theorem IsCoprime.natCast_mul_dedekindSum_eq_sum_range {K : Type*} [Field K] [Li
   rw [hdc.dedekindSum_eq, Rat.cast_sum, mul_sum]
   -- The zero term on the right vanishes, and `Ioo 0 c` over `ℤ` matches `Ioo 0 c` over `ℕ`.
   rw [← TauCeti.sum_Ioo_eq_sum_range c _ (by simp)]
-  refine sum_nbij' Int.toNat (↑) (fun r hr ↦ ?_) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
-    (fun r _ ↦ by simp) (fun r hr ↦ ?_)
-  · simp only [mem_Ioo] at hr ⊢
-    omega
-  · simp only [mem_Ioo] at hr ⊢
-    omega
-  · have : 0 ≤ r := (mem_Ioo.1 hr).1.le
-    simp [this]
-  · have : 0 ≤ r := (mem_Ioo.1 hr).1.le
-    have hr' : ((r.toNat : ℕ) : ℤ) = r := Int.toNat_of_nonneg this
-    have hr'' : ((r.toNat : ℕ) : K) = r := by exact_mod_cast hr'
-    rw [hr']
-    push_cast
-    rw [hr'']
-    field_simp
+  have hmap : (Ioo 0 c).map Nat.castEmbedding = Ioo (0 : ℤ) c := by
+    simpa [← coe_inj] using Nat.image_cast_int_Ioo 0 c
+  rw [← hmap, sum_map]
+  refine sum_congr rfl fun r _ ↦ ?_
+  rw [Nat.castEmbedding_apply]
+  push_cast
+  field_simp
 
 namespace TauCeti
 
