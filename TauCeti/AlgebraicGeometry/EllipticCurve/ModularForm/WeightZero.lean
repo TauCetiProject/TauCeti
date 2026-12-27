@@ -160,8 +160,7 @@ theorem mem_modularFunctions_iff {x : R ⊗[ℤ] EllipticRing} : x ∈ modularFu
 /-- Polynomials in the `j`-invariant are modular functions. -/
 theorem aeval_j_mem_modularFunctions (p : R[X]) :
     aeval (ellipticCurveOver R).j p ∈ modularFunctions R :=
-  mem_modularFunctions_iff.mpr fun S _ _ W _ C ↦ by
-    rw [evalElliptic_aeval_j, evalElliptic_aeval_j, variableChange_j]
+  mem_modularFunctions_iff.mpr fun S _ _ W _ C ↦ by simp
 
 /-! ### Polynomials in the `j`-invariant -/
 

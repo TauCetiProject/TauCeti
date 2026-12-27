@@ -58,12 +58,31 @@ variable (R : Type u) [CommRing R] {S : Type v} [CommRing S] [Algebra R S]
 `R`-algebra is its base change along exactly one homomorphism of `R`-algebras, the evaluation
 homomorphism `evalElliptic` (`map_evalElliptic_ellipticCurveOver`,
 `evalElliptic_map_ellipticCurveOver`). -/
-abbrev Universal.ellipticCurveOver : WeierstrassCurve (R ⊗[ℤ] EllipticRing) :=
+def Universal.ellipticCurveOver : WeierstrassCurve (R ⊗[ℤ] EllipticRing) :=
   ellipticCurve.map (Algebra.TensorProduct.includeRight : _ →ₐ[ℤ] R ⊗[ℤ] EllipticRing).toRingHom
 
+/-- The universal curve over `R` is the base change of the universal curve over `ℤ`. -/
+theorem Universal.ellipticCurveOver_def : ellipticCurveOver R =
+    ellipticCurve.map
+      (Algebra.TensorProduct.includeRight : _ →ₐ[ℤ] R ⊗[ℤ] EllipticRing).toRingHom :=
+  (rfl)
+
+instance Universal.isElliptic_ellipticCurveOver : (ellipticCurveOver R).IsElliptic := by
+  rw [ellipticCurveOver_def]
+  infer_instance
+
 /-- The `j`-invariant of the universal curve over `R` is that of the universal curve over `ℤ`. -/
-theorem Universal.ellipticCurveOver_j : (ellipticCurveOver R).j = 1 ⊗ₜ ellipticCurve.j :=
-  map_j _ _
+-- Not `@[simp]`: `(ellipticCurveOver R).j` is the simp normal form, on which `evalElliptic_j` and
+-- `evalElliptic_aeval_j` are stated.
+theorem Universal.ellipticCurveOver_j : (ellipticCurveOver R).j = 1 ⊗ₜ ellipticCurve.j := by
+  simp [ellipticCurveOver_def]
+
+/-- The homomorphism classifying the universal curve over `R` is the inclusion of
+`ℤ[a₁, ⋯, a₆][Δ⁻¹]` in `R ⊗ ℤ[a₁, ⋯, a₆][Δ⁻¹]`. -/
+@[simp]
+theorem Universal.specializeElliptic_ellipticCurveOver : (ellipticCurveOver R).specializeElliptic =
+    (Algebra.TensorProduct.includeRight : _ →ₐ[ℤ] R ⊗[ℤ] EllipticRing).toRingHom := by
+  simp only [ellipticCurveOver_def, specializeElliptic_map_ellipticCurve]
 
 /-- **Evaluation at an elliptic Weierstrass curve** `W` over an `R`-algebra `S`: the homomorphism of
 `R`-algebras `R ⊗ ℤ[a₁, ⋯, a₆][Δ⁻¹] → S` substituting the coefficients of `W`. -/
@@ -80,20 +99,19 @@ theorem evalElliptic_tmul (r : R) (f : EllipticRing) :
 @[simp]
 theorem map_evalElliptic_ellipticCurveOver :
     (ellipticCurveOver R).map (W.evalElliptic R : _ →+* S) = W := by
-  rw [ellipticCurveOver, map_map]
+  rw [ellipticCurveOver_def, map_map]
   conv_rhs => rw [← W.map_specializeElliptic]
   congr 1
   ext
   simp
 
 /-- The value at `W` of the `j`-invariant of the universal curve is the `j`-invariant of `W`. -/
--- Not `@[simp]`: `simp` first rewrites `(ellipticCurveOver R).j` with `map_j`.
+@[simp]
 theorem evalElliptic_j : W.evalElliptic R (ellipticCurveOver R).j = W.j := by
-  have := map_j (ellipticCurveOver R) (W.evalElliptic R : _ →+* S)
-  simp only [map_evalElliptic_ellipticCurveOver] at this
-  exact this.symm
+  simp only [← AlgHom.coe_toRingHom, ← map_j, map_evalElliptic_ellipticCurveOver]
 
 /-- The value at `W` of a polynomial in the `j`-invariant. -/
+@[simp]
 theorem evalElliptic_aeval_j (p : R[X]) :
     W.evalElliptic R (aeval (ellipticCurveOver R).j p) = aeval W.j p := by
   rw [← aeval_algHom_apply, evalElliptic_j]
@@ -113,7 +131,7 @@ theorem evalElliptic_map {T : Type*} [CommRing T] [Algebra R T] (φ : S →ₐ[R
 theorem evalElliptic_map_ellipticCurveOver (φ : R ⊗[ℤ] EllipticRing →ₐ[R] S) :
     ((ellipticCurveOver R).map (φ : _ →+* S)).evalElliptic R = φ := by
   ext f
-  simp [ellipticCurveOver, map_map]
+  simp [ellipticCurveOver_def, map_map]
 
 /-- Evaluation at the universal curve is the identity. -/
 @[simp]
