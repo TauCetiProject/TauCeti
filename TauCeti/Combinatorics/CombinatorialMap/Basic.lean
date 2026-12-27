@@ -296,6 +296,10 @@ theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf
 theorem faceOf_σ (d : D) : M.faceOf (M.σ d) = M.faceOf (M.α d) := by
   simpa using M.faceOf_σ_α (M.α d)
 
+/-- If `d` is the only dart at its vertex, then the two darts of its edge lie in the same face. -/
+theorem faceOf_α_of_σ_eq {d : D} (h : M.σ d = d) : M.faceOf (M.α d) = M.faceOf d := by
+  rw [← faceOf_σ, h]
+
 /-- The inverse face permutation does not change the face of a dart. -/
 @[simp]
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
