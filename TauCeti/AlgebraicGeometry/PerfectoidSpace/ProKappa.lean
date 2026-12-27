@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Pro.Basic
 public import Mathlib.SetTheory.Cardinal.Order
+import Mathlib.SetTheory.Cardinal.Basic
 
 /-!
 # Bounded pro-objects
@@ -16,6 +17,8 @@ cofiltered presentation with lifted arrow count strictly below `κ`. The full su
 of such pro-objects is `ProKappa`. For a small cofiltered diagram satisfying this bound,
 `HasKappaSmallPresentation.of_diagram` gives membership. For any small category,
 `lift_mk_lt_of_arrow_bound` gives the same strict bound on the lifted object count.
+
+Constant objects admit such a presentation exactly when the bound exceeds one.
 
 ## References
 
@@ -60,5 +63,36 @@ theorem lift_mk_lt_of_arrow_bound (h : lift.{v + 1} #(Σ i j : I, i ⟶ j) < κ)
   let f : I → Σ i j : I, i ⟶ j := fun i ↦ ⟨i, i, 𝟙 i⟩
   have hf : Function.Injective f := fun _ _ e ↦ congrArg Sigma.fst e
   exact lt_of_le_of_lt (lift_le.mpr (mk_le_of_injective hf)) h
+
+/-- A cofiltered index has an object, so its identity forces the cutoff above one. -/
+theorem HasKappaSmallPresentation.one_lt {Z : Pro C} (h : HasKappaSmallPresentation κ Z) :
+    1 < κ := by
+  obtain ⟨J, _, _, _, hJ, _⟩ := h
+  have h₁ : 1 ≤ #J := by
+    obtain ⟨i⟩ := IsCofiltered.nonempty (C := J)
+    simpa using mk_le_of_injective
+      (Function.injective_of_subsingleton (fun _ : PUnit.{v + 1} ↦ i))
+  have h₂ : lift.{v + 1} (1 : Cardinal.{v}) ≤ lift.{v + 1} #J := lift_le.mpr h₁
+  rw [lift_one] at h₂
+  exact lt_of_le_of_lt h₂ (lift_mk_lt_of_arrow_bound hJ)
+
+/-- A constant pro-object has a one-arrow presentation, which attains the minimum. -/
+theorem HasKappaSmallPresentation.const_iff (X : C) :
+    HasKappaSmallPresentation κ (Pro.const.obj X) ↔ 1 < κ := by
+  refine ⟨fun h ↦ h.one_lt, fun h ↦ ?_⟩
+  refine ⟨PUnit.{v + 1}, inferInstance, inferInstance, (Functor.const _).obj X, ?_,
+    ⟨(Pro.mkConstIso (I := PUnit.{v + 1}) X).symm⟩⟩
+  have : Nonempty (Σ i j : PUnit.{v + 1}, i ⟶ j) := ⟨⟨PUnit.unit, PUnit.unit, 𝟙 _⟩⟩
+  have : Subsingleton (Σ i j : PUnit.{v + 1}, i ⟶ j) := by
+    constructor
+    rintro ⟨⟨⟩, ⟨⟩, a⟩ ⟨⟨⟩, ⟨⟩, b⟩
+    rw [Subsingleton.elim a b]
+  rw [mk_eq_one, lift_one]
+  exact h
+
+/-- Two is the least possible cutoff for constant pro-objects. -/
+theorem HasKappaSmallPresentation.const_two (X : C) :
+    HasKappaSmallPresentation 2 (Pro.const.obj X) :=
+  (HasKappaSmallPresentation.const_iff X).2 Cardinal.one_lt_two
 
 end TauCeti.PerfectoidSpace
