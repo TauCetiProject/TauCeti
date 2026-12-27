@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # Derivations applied entrywise to matrices
@@ -76,6 +77,7 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 ## Main results
 
 * `Derivation.map_matrix_mul`: the Leibniz rule for the entrywise action on matrix products.
+* `Derivation.map_sum_sum_mul_mul`: the derivative of a quadratic form with constant coefficients.
 * `Derivation.map_matrix_mul_of_map_eq_mul_sub_mul`: composition of Sylvester-intertwining
   matrices.
 * `Derivation.map_matrix_pow_of_map_eq_mul_sub_mul`: if `D` acts on `M` as the commutator with `B`,
@@ -239,6 +241,19 @@ end CommSemiring
 
 variable [CommRing A] [Algebra R A] (D : Derivation R A A)
   {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [DecidableEq n] in
+/-- The derivative of a quadratic form `∑ i, ∑ j, M i j * (v i * v j)` whose coefficients `M i j`
+are killed by `D`. The second sum vanishes for symmetric `M`. -/
+theorem map_sum_sum_mul_mul {M : Matrix n n A} (hM : ∀ i j, D (M i j) = 0)
+    (v : n → A) :
+    D (∑ i, ∑ j, M i j * (v i * v j)) =
+      2 * ∑ j, v j * ∑ i, M j i * D (v i) +
+        ∑ i, ∑ j, M i j * (v j * D (v i) - v i * D (v j)) := by
+  simp only [map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [leibniz, hM, smul_eq_mul]
+  ring
 
 /-- If a derivation acts on a square matrix `M` as the commutator with `B`, then it acts on every
 power of `M` as the commutator with `B`. -/

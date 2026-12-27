@@ -262,6 +262,16 @@ def smoothTwoPiAntiperiodicFunctions : Submodule ℝ (ℝ → ℝ) where
 theorem mem_smoothTwoPiAntiperiodicFunctions_iff {f : ℝ → ℝ} :
     f ∈ smoothTwoPiAntiperiodicFunctions ↔ ContDiff ℝ ∞ f ∧ Antiperiodic f (2 * π) := (Iff.rfl)
 
+/-- An element of `smoothTwoPiAntiperiodicFunctions` is smooth. -/
+theorem smoothTwoPiAntiperiodicFunctions.contDiff (f : smoothTwoPiAntiperiodicFunctions) :
+    ContDiff ℝ ∞ (f : ℝ → ℝ) :=
+  (mem_smoothTwoPiAntiperiodicFunctions_iff.1 f.property).1
+
+/-- An element of `smoothTwoPiAntiperiodicFunctions` is `2π`-antiperiodic. -/
+theorem smoothTwoPiAntiperiodicFunctions.antiperiodic (f : smoothTwoPiAntiperiodicFunctions) :
+    Antiperiodic (f : ℝ → ℝ) (2 * π) :=
+  (mem_smoothTwoPiAntiperiodicFunctions_iff.1 f.property).2
+
 @[simp]
 theorem moebiusCoordinate_add (i : Bool) (s t : ∀ z, moebiusCore.Fiber z) (z : Circle) :
     moebiusCoordinate i (s + t) z = moebiusCoordinate i s z + moebiusCoordinate i t z := by

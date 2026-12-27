@@ -26,7 +26,8 @@ the elementary maps between them.
 * `LinearMap.exists_forall_apply_apply_eq`: if `Φ` maps a basis to a basis, there is a
   `σ`-semilinear `H` with `H f (Φ x) = Ψ (f x)`.
 * `LinearMap.exists_basis_apply_eq_of_iterate_eq_smul`: if a positive iterate of `Φ` acts on a
-  basis by nonzero scalars, then `Φ` maps this basis to a basis.
+  basis by nonzero scalars, then `Φ` maps this basis to a basis;
+  `LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul`: so do all iterates of `Φ`.
 * `LinearMap.iterate_basis_linearMap`: the action of the iterates of `H` on elementary maps.
 -/
 
@@ -88,6 +89,19 @@ theorem exists_basis_apply_eq_of_iterate_eq_smul {Φ : V →ₛₗ[σ] V} (e : B
     rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (hc i), ← he, iterate_succ_apply']
     exact hΦ trivial
   exact ⟨.mk hli hspan, fun i ↦ by simp⟩
+
+/-- If a positive iterate of a `σ`-semilinear map `Φ` acts on a basis `e` by nonzero scalars, then
+the vectors `Φ ^ m (e i)` form a basis, for every `m`. -/
+theorem exists_basis_iterate_apply_eq_of_iterate_eq_smul {Φ : V →ₛₗ[σ] V} (e : Basis ι L V) {n : ℕ}
+    (hn : n ≠ 0) {c : ι → L} (hc : ∀ i, c i ≠ 0) (he : ∀ i, Φ^[n] (e i) = c i • e i) (m : ℕ) :
+    ∃ e' : Basis ι L V, ∀ i, e' i = Φ^[m] (e i) := by
+  induction m generalizing e c with
+  | zero => exact ⟨e, fun _ ↦ rfl⟩
+  | succ m ih =>
+    obtain ⟨e₁, he₁⟩ := exists_basis_apply_eq_of_iterate_eq_smul e hn hc he
+    obtain ⟨e', he'⟩ := ih e₁ (fun i ↦ (map_ne_zero σ).2 (hc i)) fun i ↦ by
+      rw [he₁, ← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ]
+    exact ⟨e', fun i ↦ by rw [he', he₁, iterate_succ_apply]⟩
 
 end DivisionRing
 

@@ -83,14 +83,14 @@ theorem ringHomEquivProd_apply_snd_apply (σ : L →+* Ω) (x : L) :
     j (σ.comp (algebraMap K L)) ((ringHomEquivProd j hj σ).2 x) = σ x :=
   DFunLike.congr_fun (comp_ringHomEquivProd_apply_snd j hj σ) x
 
-/-- Changing the chosen prolongations by `h` multiplies the second coordinate on the left
-by the inverse of the automorphism at the restricted embedding. -/
-theorem ringHomEquivProd_change_section
+/-- If the two choices of prolongation at the restriction of `σ` differ by precomposition
+with `g`, the second coordinate of `σ` is multiplied on the left by `g⁻¹`. -/
+theorem ringHomEquivProd_change_section (σ : L →+* Ω)
     (j' : (K →+* Ω) → L →+* Ω) (hj' : ∀ τ, (j' τ).comp (algebraMap K L) = τ)
-    (h : (K →+* Ω) → L ≃ₐ[K] L) (he : ∀ τ, j' τ = (j τ).comp (h τ : L →+* L))
-    (σ : L →+* Ω) :
-    ringHomEquivProd j' hj' σ = ((ringHomEquivProd j hj σ).1,
-      (h (σ.comp (algebraMap K L)))⁻¹ * (ringHomEquivProd j hj σ).2) := by
+    (g : L ≃ₐ[K] L)
+    (he : j' (σ.comp (algebraMap K L)) = (j (σ.comp (algebraMap K L))).comp (g : L →+* L)) :
+    ringHomEquivProd j' hj' σ =
+      ((ringHomEquivProd j hj σ).1, g⁻¹ * (ringHomEquivProd j hj σ).2) := by
   rw [← Equiv.eq_symm_apply, ringHomEquivProd_symm_apply, ringHomEquivProd_apply_fst, he]
   rw [RingHom.comp_assoc, ← AlgEquiv.toRingHom_mul, mul_inv_cancel_left]
   exact (comp_ringHomEquivProd_apply_snd j hj σ).symm
