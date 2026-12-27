@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Int.NegEDiv
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeakForm.Basic
 
@@ -97,14 +98,6 @@ private theorem meromorphicAt_cuspFunction_of_isWeakForm {k : ℤ} {f : ℍ → 
   simpa only [SlashAction.slash_one, Subgroup.strictLevel_top, Nat.cast_one] using
     hf.meromorphicAt_cuspFunction_slash 1
 
-private theorem neg_le_iff_zero_le_add (z : WithTop ℤ) (N : ℤ) :
-    ((-N : ℤ) : WithTop ℤ) ≤ z ↔ 0 ≤ z + N := by
-  cases z using WithTop.recTopCoe with
-  | top => simp
-  | coe z =>
-      norm_cast
-      omega
-
 /-- Clearing the pole by `Δ ^ N` implies the cusp-order lower bound `-N`. -/
 theorem neg_le_meromorphicOrderAt_cuspFunction_of_hasPoleAtMost
     {k N : ℤ} {f : ℍ → ℂ} (hf : HasPoleAtMost k N f) :
@@ -114,9 +107,19 @@ theorem neg_le_meromorphicOrderAt_cuspFunction_of_hasPoleAtMost
       (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ))).strictPeriods := by
     simpa only [Subgroup.map_top] using one_mem_strictPeriods_SL
   have hFan := ModularFormClass.analyticAt_cuspFunction_zero F zero_lt_one hperiod
-  rw [neg_le_iff_zero_le_add,
-    ← meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
-      (meromorphicAt_cuspFunction_of_isWeakForm hf.isWeakForm) N, ← hF]
+  have hshift :
+      meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ N)) 0 =
+        meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
+    simpa only [Nat.cast_one, mul_one] using
+      meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
+        (N := (1 : ℕ)) (f := f)
+        (by simpa only [Nat.cast_one] using
+          meromorphicAt_cuspFunction_of_isWeakForm hf.isWeakForm) N
+  rw [show ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0 ↔
+      0 ≤ meromorphicOrderAt (cuspFunction 1 f) 0 + N by
+        simpa using (WithTop.coe_neg_ediv_le_iff_mul_add_nonneg
+          (a := N) (b := 1) (c := meromorphicOrderAt (cuspFunction 1 f) 0) (by simp)),
+    ← hshift, ← hF]
   exact hFan.meromorphicOrderAt_nonneg
 
 /-- A weak form with cusp order at least `-N` becomes holomorphic after multiplication by
@@ -129,11 +132,22 @@ theorem hasPoleAtMost_of_isWeakForm_of_neg_le_meromorphicOrderAt_cuspFunction
   have hgweak : IsWeakForm ⊤ (k + 12 * N) g :=
     hf.mul (isWeakForm_discriminant_zpow N)
   have hgmer := meromorphicAt_cuspFunction_of_isWeakForm hgweak
+  have hshift :
+      meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ N)) 0 =
+        meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
+    simpa only [Nat.cast_one, mul_one] using
+      meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
+        (N := (1 : ℕ)) (f := f)
+        (by simpa only [Nat.cast_one] using meromorphicAt_cuspFunction_of_isWeakForm hf) N
   have hgorder : 0 ≤ meromorphicOrderAt (cuspFunction 1 g) 0 := by
     dsimp only [g]
-    rw [meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
-      (meromorphicAt_cuspFunction_of_isWeakForm hf)]
-    exact (neg_le_iff_zero_le_add _ _).mp hN
+    rw [hshift]
+    have hbound :
+        ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0 ↔
+          0 ≤ meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
+      simpa using (WithTop.coe_neg_ediv_le_iff_mul_add_nonneg
+        (a := N) (b := 1) (c := meromorphicOrderAt (cuspFunction 1 f) 0) (by simp))
+    exact hbound.mp hN
   have hseries : 0 ≤ (laurentQExpansion 1 g).orderTop := by
     rwa [orderTop_laurentQExpansion hgmer]
   have hseries' : 0 ≤ (laurentQExpansion (⊤ : Subgroup SL(2, ℤ)).strictLevel

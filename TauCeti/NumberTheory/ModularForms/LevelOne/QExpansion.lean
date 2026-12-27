@@ -510,26 +510,25 @@ theorem exists_analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul {r : �
   have hN : (1 : ℤ) ≤ N := by exact_mod_cast NeZero.one_le
   nlinarith
 
-omit [NeZero N] in
-/-- Multiplication by an integer power of the discriminant shifts cusp order by its exponent. -/
+/-- Multiplication by an integer power of the discriminant shifts cusp order by its exponent
+times the positive integral period. -/
 theorem meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
-    {f : ℍ → ℂ} (hf : MeromorphicAt (cuspFunction 1 f) 0) (m : ℤ) :
-    meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ m)) 0 =
-      meromorphicOrderAt (cuspFunction 1 f) 0 + m := by
-  have hΔ : MeromorphicAt (cuspFunction 1 discriminant) 0 :=
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant
-      zero_lt_one one_mem_strictPeriods_SL).meromorphicAt
-  have horder : meromorphicOrderAt (cuspFunction 1 discriminant) 0 = (1 : ℤ) := by
+    {f : ℍ → ℂ} (hf : MeromorphicAt (cuspFunction N f) 0) (m : ℤ) :
+    meromorphicOrderAt (cuspFunction N (fun τ ↦ f τ * discriminant τ ^ m)) 0 =
+      meromorphicOrderAt (cuspFunction N f) 0 + ((m * N : ℤ) : WithTop ℤ) := by
+  have hΔ : MeromorphicAt (cuspFunction N discriminant) 0 :=
+    (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt
+  have horder : meromorphicOrderAt (cuspFunction N discriminant) 0 = (N : ℤ) := by
     rw [← UpperHalfPlane.orderTop_laurentQExpansion hΔ]
-    simpa using orderTop_laurentQExpansion_discriminant_pow (N := 1) 1
-  have hmul : cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ m) =ᶠ[𝓝[≠] 0]
-      cuspFunction 1 f * cuspFunction 1 (discriminant ^ m) :=
+    simpa using orderTop_laurentQExpansion_discriminant_pow (N := N) 1
+  have hmul : cuspFunction N (fun τ ↦ f τ * discriminant τ ^ m) =ᶠ[𝓝[≠] 0]
+      cuspFunction N f * cuspFunction N (discriminant ^ m) :=
     UpperHalfPlane.cuspFunction_map₂_eventuallyEq (· * ·) f (discriminant ^ m)
-  have hpow : cuspFunction 1 (discriminant ^ m) =ᶠ[𝓝[≠] 0] cuspFunction 1 discriminant ^ m :=
+  have hpow : cuspFunction N (discriminant ^ m) =ᶠ[𝓝[≠] 0] cuspFunction N discriminant ^ m :=
     UpperHalfPlane.cuspFunction_map_eventuallyEq (· ^ m) discriminant
   rw [meromorphicOrderAt_congr hmul,
     meromorphicOrderAt_mul hf (UpperHalfPlane.meromorphicAt_cuspFunction_zpow hΔ m),
-    meromorphicOrderAt_congr hpow, meromorphicOrderAt_zpow hΔ, horder, WithTop.coe_one, mul_one]
+    meromorphicOrderAt_congr hpow, meromorphicOrderAt_zpow hΔ, horder, ← WithTop.coe_mul]
 
 /-- The coefficients of `Δ` at period `N` lie in every subring of `ℂ`. -/
 theorem qExpansion_natCast_discriminant_coeff_mem {R : Subring ℂ} (i : ℕ) :

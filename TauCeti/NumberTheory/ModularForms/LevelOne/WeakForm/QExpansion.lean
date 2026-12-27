@@ -70,23 +70,6 @@ private theorem laurentQExpansion_standardMonomial (A B : ℕ) (m : ℤ) :
     laurentQExpansion_pow analyticAt_cuspFunction_E₄.meromorphicAt,
     laurentQExpansion_pow analyticAt_cuspFunction_E₆.meromorphicAt]
 
-private theorem order_and_leadingCoeff_ofPowerSeries {p : PowerSeries ℂ}
-    (hp : p.constantCoeff = 1) :
-    ((HahnSeries.ofPowerSeries ℤ ℂ) p).order = 0 ∧
-      ((HahnSeries.ofPowerSeries ℤ ℂ) p).leadingCoeff = 1 := by
-  have hcoeff : ((HahnSeries.ofPowerSeries ℤ ℂ) p).coeff 0 = 1 := by
-    simpa only [Nat.cast_zero, PowerSeries.coeff_zero_eq_constantCoeff_apply, hp] using
-      HahnSeries.ofPowerSeries_apply_coeff p 0
-  have hporder : p.order = 0 := PowerSeries.order_eq_nat.mpr
-    ⟨by simpa only [PowerSeries.coeff_zero_eq_constantCoeff_apply, hp] using
-      (one_ne_zero : (1 : ℂ) ≠ 0), fun _ h ↦ (Nat.not_lt_zero _ h).elim⟩
-  have hne := HahnSeries.ne_zero_of_coeff_ne_zero (hcoeff.trans_ne one_ne_zero)
-  have horder : ((HahnSeries.ofPowerSeries ℤ ℂ) p).order = 0 := by
-    apply WithTop.coe_inj.mp
-    rw [HahnSeries.order_eq_orderTop_of_ne_zero hne, PowerSeries.orderTop_coe, hporder]
-    simp
-  exact ⟨horder, by rw [HahnSeries.leadingCoeff_eq, horder, hcoeff]⟩
-
 private theorem order_and_leadingCoeff_standardMonomial (A B : ℕ) (m : ℤ) :
     (laurentQExpansion 1 (fun τ ↦ E₄ τ ^ A * E₆ τ ^ B * discriminant τ ^ m)).order = m ∧
       (laurentQExpansion 1 (fun τ ↦ E₄ τ ^ A * E₆ τ ^ B * discriminant τ ^ m)).leadingCoeff =
@@ -94,15 +77,21 @@ private theorem order_and_leadingCoeff_standardMonomial (A B : ℕ) (m : ℤ) :
   have h4 : (laurentQExpansion 1 E₄).order = 0 ∧
       (laurentQExpansion 1 E₄).leadingCoeff = 1 := by
     rw [laurentQExpansion_of_analyticAt analyticAt_cuspFunction_E₄]
-    apply order_and_leadingCoeff_ofPowerSeries
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    exact E_qExpansion_coeff_zero _ ⟨2, rfl⟩
+    have hcoeff : (qExpansion 1 E₄).coeff 0 = 1 :=
+      E_qExpansion_coeff_zero _ ⟨2, rfl⟩
+    have hporder : (qExpansion 1 E₄).order = 0 := PowerSeries.order_eq_nat.mpr
+      ⟨hcoeff.trans_ne one_ne_zero, fun _ h ↦ (Nat.not_lt_zero _ h).elim⟩
+    rw [PowerSeries.order_coe, PowerSeries.leadingCoeff_coe, hporder]
+    exact ⟨rfl, by simpa using hcoeff⟩
   have h6 : (laurentQExpansion 1 E₆).order = 0 ∧
       (laurentQExpansion 1 E₆).leadingCoeff = 1 := by
     rw [laurentQExpansion_of_analyticAt analyticAt_cuspFunction_E₆]
-    apply order_and_leadingCoeff_ofPowerSeries
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    exact E_qExpansion_coeff_zero _ ⟨3, rfl⟩
+    have hcoeff : (qExpansion 1 E₆).coeff 0 = 1 :=
+      E_qExpansion_coeff_zero _ ⟨3, rfl⟩
+    have hporder : (qExpansion 1 E₆).order = 0 := PowerSeries.order_eq_nat.mpr
+      ⟨hcoeff.trans_ne one_ne_zero, fun _ h ↦ (Nat.not_lt_zero _ h).elim⟩
+    rw [PowerSeries.order_coe, PowerSeries.leadingCoeff_coe, hporder]
+    exact ⟨rfl, by simpa using hcoeff⟩
   have hDtop : (laurentQExpansion 1 discriminant).orderTop = (1 : ℤ) := by
     simpa using orderTop_laurentQExpansion_discriminant_pow (N := 1) 1
   have hDne := HahnSeries.orderTop_ne_top.mp (hDtop.trans_ne WithTop.coe_ne_top)

@@ -167,6 +167,14 @@ theorem order_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
     exact WithTop.coe_inj.mp
       ((order_eq_orderTop_of_ne_zero hf').trans (orderTop_coe_of_ne_zero hf))
 
+/-- The leading coefficient of a power series coerced to `R⸨X⸩` is the coefficient at its
+order. -/
+@[simp]
+theorem leadingCoeff_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
+    (f : R⸨X⸩).leadingCoeff = f.coeff f.order.toNat := by
+  rw [HahnSeries.leadingCoeff_eq, order_coe, coeff_coe]
+  simp
+
 /-- Lifting bivariate evaluation `R[X][Y] → R⟦X⟧` into `R⸨X⸩`. -/
 @[simp]
 theorem coe_aeval_polynomial_powerSeries {R : Type*} [CommSemiring R] (f : R⟦X⟧)
