@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 public import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.FieldTheory.Separable.AlgHom
 import TauCeti.RingTheory.Etale.Field
+import TauCeti.RingTheory.MvPolynomial.Quotient.Lift
 
 /-!
 # The Jacobian-open algebra of a square polynomial system
@@ -151,25 +152,6 @@ theorem algHom_ext {φ ψ : JacobianOpenAlgebra p →ₐ[R] A}
     (Submonoid.powers (Ideal.Quotient.mk (Ideal.span (Set.range p)) (jacobian p)))
     (Ideal.Quotient.algHom_ext R (AlgHom.ext fun f ↦ ?_))
   exact AlgHom.congr_fun h f
-
-omit [Fintype σ] [DecidableEq σ] in
-/-- Evaluation at a point where every equation vanishes kills the ideal of the equations. -/
-private theorem aeval_eq_zero_of_mem_span {x : σ → A} (hx : ∀ i, aeval x (p i) = 0)
-    (f : MvPolynomial σ R) (hf : f ∈ Ideal.span (Set.range p)) : aeval x f = 0 :=
-  RingHom.mem_ker.mp <|
-    Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ RingHom.mem_ker.mpr (hx i)) hf
-
-/-- Evaluation at a point where every equation vanishes, on the quotient by the equations. -/
-private noncomputable def quotientLift (x : σ → A) (hx : ∀ i, aeval x (p i) = 0) :
-    MvPolynomial σ R ⧸ Ideal.span (Set.range p) →ₐ[R] A :=
-  Ideal.Quotient.liftₐ _ (aeval x) (aeval_eq_zero_of_mem_span hx)
-
-omit [Fintype σ] [DecidableEq σ] in
-/-- Evaluation on the quotient sends the class of `f` to `f(x)`. -/
-private theorem quotientLift_mk (x : σ → A) (hx : ∀ i, aeval x (p i) = 0)
-    (f : MvPolynomial σ R) :
-    quotientLift x hx (Ideal.Quotient.mk (Ideal.span (Set.range p)) f) = aeval x f :=
-  (rfl)
 
 /-- The algebra map out of the Jacobian-open algebra attached to a point `x` at which every
 equation vanishes and the Jacobian determinant is a unit. It sends the class of a polynomial `f`

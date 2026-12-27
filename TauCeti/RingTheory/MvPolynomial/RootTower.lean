@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Perfection
+import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Quotient.Lift
 
 /-!
 # Polynomial algebras with compatible roots of the variables
@@ -40,33 +42,31 @@ noncomputable def X (i : ι) (n : ℕ) : RootPolynomial R p ι :=
   Ideal.Quotient.mk _ (MvPolynomial.X (i, n))
 
 @[simp]
+theorem mk_X (i : ι) (n : ℕ) :
+    Ideal.Quotient.mk _ (MvPolynomial.X (i, n)) = X R p i n :=
+  (rfl)
+
+@[simp]
 theorem X_succ_pow (i : ι) (n : ℕ) : X R p i (n + 1) ^ p = X R p i n := by
   rw [X, X, ← map_pow, Ideal.Quotient.eq]
   exact Ideal.subset_span ⟨(i, n), rfl⟩
 
 /-- The root variables at all levels generate the algebra. -/
+@[simp]
 theorem adjoin_range_X :
-    Algebra.adjoin R (Set.range fun j : ι × ℕ ↦ X R p j.1 j.2) = ⊤ := by
-  let f : MvPolynomial (ι × ℕ) R →ₐ[R] RootPolynomial R p ι := Ideal.Quotient.mkₐ R _
-  have h := (AlgHom.range_eq_top f).mpr (Ideal.Quotient.mkₐ_surjective _ _)
-  rw [← Algebra.map_top, ← MvPolynomial.adjoin_range_X, AlgHom.map_adjoin, ← Set.range_comp] at h
-  exact h
+    Algebra.adjoin R (Set.range fun j : ι × ℕ ↦ X R p j.1 j.2) = ⊤ :=
+  Ideal.adjoin_range_quotient_mk_X_eq_top _
 
 /-- Evaluate a root polynomial by specifying a compatible root system for each variable. -/
 noncomputable def aeval (x : ι → Perfection S p) : RootPolynomial R p ι →ₐ[R] S :=
-  let f : MvPolynomial (ι × ℕ) R →ₐ[R] S :=
-    MvPolynomial.aeval fun j ↦ coeffMonoidHom S p j.2 (x j.1)
-  Ideal.Quotient.liftₐ _ f (by
-    intro a ha
-    refine RingHom.mem_ker.mp ((Ideal.span_le (I := RingHom.ker f.toRingHom)).mpr ?_ ha)
-    rintro _ ⟨j, rfl⟩
-    simp [RingHom.mem_ker, f])
+  MvPolynomial.quotientLift (fun j : ι × ℕ ↦ coeffMonoidHom S p j.2 (x j.1)) (by
+    intro j
+    simp)
 
 @[simp]
 theorem aeval_X (x : ι → Perfection S p) (i : ι) (n : ℕ) :
     aeval (R := R) x (X R p i n) = coeffMonoidHom S p n (x i) := by
-  -- Evaluation on a quotient representative computes by polynomial evaluation.
-  exact MvPolynomial.aeval_X (R := R) (fun j : ι × ℕ ↦ coeffMonoidHom S p j.2 (x j.1)) (i, n)
+  rw [aeval, ← mk_X, MvPolynomial.quotientLift_mk, MvPolynomial.aeval_X]
 
 /-- Maps out of the root polynomial algebra are determined by every level of each tower. -/
 @[ext]

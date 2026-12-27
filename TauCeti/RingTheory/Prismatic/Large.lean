@@ -9,14 +9,15 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.MvPolynomial.RootTower
+public import TauCeti.RingTheory.Perfection
 import Mathlib.RingTheory.Kaehler.Polynomial
 import Mathlib.RingTheory.Teichmuller
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.ModPrime
-import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
+import TauCeti.RingTheory.Kaehler.Frobenius
 
 /-!
 # Large algebras for the relative Nygaard filtration
@@ -45,31 +46,6 @@ open Ideal Perfection
 
 universe v
 
-section Roots
-
-variable {M N : Type*} [CommMonoid M] [CommMonoid N] {p : ℕ} {x : M}
-
-/-- An element admits compatible `p`-power roots when it starts a sequence
-`x₀, x₁, …` with `xₙ₊₁ ^ p = xₙ`. -/
-def HasCompatibleRoots (p : ℕ) (x : M) : Prop :=
-  ∃ t : Perfection M p, coeffMonoidHom M p 0 t = x
-
-theorem hasCompatibleRoots_iff :
-    HasCompatibleRoots p x ↔ ∃ t : ℕ → M, t 0 = x ∧ ∀ n, t (n + 1) ^ p = t n := by
-  constructor
-  · rintro ⟨t, rfl⟩
-    exact ⟨t.val, rfl, t.property⟩
-  · rintro ⟨t, rfl, ht⟩
-    exact ⟨⟨t, ht⟩, rfl⟩
-
-/-- A homomorphism carries a compatible system of roots to one in the target. -/
-theorem HasCompatibleRoots.map (hx : HasCompatibleRoots p x) (f : M →* N) :
-    HasCompatibleRoots p (f x) := by
-  obtain ⟨t, rfl⟩ := hx
-  exact ⟨mapMonoidHom p f t, coeffMonoidHom_mapMonoidHom p f t 0⟩
-
-end Roots
-
 variable {R : Type*} {S : Type v} {T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] {p : ℕ}
 
@@ -93,13 +69,14 @@ theorem isLarge_iff_exists_family :
       Algebra.adjoin R (Set.range fun i ↦ coeffMonoidHom _ p 0 (x i)) = ⊤ := by
   constructor
   · intro h
-    exact ⟨Perfection (ModP S p) p, id, isLarge_iff.mp h⟩
+    simp only [isLarge_iff, hasCompatibleRoots_def] at h
+    exact ⟨Perfection (ModP S p) p, id, h⟩
   · rintro ⟨ι, x, hx⟩
-    exact isLarge_of_adjoin_eq_top _ (fun i ↦ ⟨x i, rfl⟩) hx
+    exact isLarge_of_adjoin_eq_top _ (fun i ↦ hasCompatibleRoots_def.mpr ⟨x i, rfl⟩) hx
 
 /-- Every base ring is large over itself. -/
 @[simp]
-theorem isLarge_bar (p : ℕ) (R : Type*) [CommRing R] : IsLarge p R R := by
+theorem isLarge_self (p : ℕ) (R : Type*) [CommRing R] : IsLarge p R R := by
   rw [isLarge_iff, eq_top_iff]
   intro x _
   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -131,7 +108,8 @@ private theorem IsLarge.mk_mem_adjoin (h : IsLarge p R S) (f : S →ₐ[R] T) (s
     Ideal.Quotient.mk (span {(p : T)}) (f s) ∈
       Algebra.adjoin R {x : ModP T p | HasCompatibleRoots p x} :=
   h.range_le_adjoin (Ideal.quotientMapₐ _ f (Ideal.map_le_iff_le_comap.mp (by simp)))
-    ⟨Ideal.Quotient.mk _ s, rfl⟩
+    ((AlgHom.mem_range _).mpr ⟨Ideal.Quotient.mk _ s, by
+      rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]⟩)
 
 open scoped TensorProduct in
 /-- Tensor products of large algebras over any common intermediate algebra are large.
@@ -193,42 +171,16 @@ open KaehlerDifferential
 even before completion and without any flatness assumption. -/
 theorem IsLarge.kaehler_eq_smul (h : IsLarge p R S) :
     (⊤ : Submodule S Ω[S⁄R]) = span {(p : S)} • (⊤ : Submodule S Ω[S⁄R]) := by
-  let f := Ideal.Quotient.mkₐ R (span {(p : S)})
-  let U := frobeniusImage R S p
+  apply kaehler_eq_smul_of_map_frobeniusImage_eq_top
   -- One root of each generator suffices to lift the reduction to the Frobenius image.
-  have hU : U.map f = ⊤ := by
-    dsimp only [U]
-    rw [frobeniusImage_def, ← Algebra.adjoin_image]
-    refine top_unique ((isLarge_iff.mp h).ge.trans (Algebra.adjoin_mono ?_))
-    rintro _ ⟨t, rfl⟩
-    obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (coeffMonoidHom _ p 1 t)
-    refine ⟨s ^ p, ⟨s, rfl⟩, ?_⟩
-    rw [map_pow, Ideal.Quotient.mkₐ_eq_mk, hs]
-    exact coeffMonoidHom_pow_p' t 0
-  let W := span {(p : S)} • (⊤ : Submodule S Ω[S⁄R])
-  have hp (ω : Ω[S⁄R]) : (p : S) • ω ∈ W :=
-    Submodule.smul_mem_smul (Ideal.subset_span rfl) Submodule.mem_top
-  have hD : ∀ y ∈ U, D R S y ∈ W := by
-    intro y hy
-    induction hy using frobeniusImage_induction with
-    | pow s =>
-      rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul S]
-      exact hp _
-    | algebraMap => simp
-    | add _ _ _ _ hx hy => rw [map_add]; exact W.add_mem hx hy
-    | mul _ _ _ _ hx hy =>
-      rw [Derivation.leibniz]
-      exact W.add_mem (W.smul_mem _ hy) (W.smul_mem _ hx)
-  refine (top_unique ?_).symm
-  refine (span_range_derivation R S).ge.trans (Submodule.span_le.mpr ?_)
-  rintro _ ⟨x, rfl⟩
-  have hx : f x ∈ U.map f := hU.ge Algebra.mem_top
-  obtain ⟨y, hy, he⟩ := hx
-  rw [Ideal.Quotient.mkₐ_eq_mk] at he
-  obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp he.symm)
-  rw [sub_eq_iff_eq_add.mp hz, map_add, Derivation.leibniz, Derivation.map_natCast,
-    smul_zero, add_zero]
-  exact W.add_mem (hp _) (hD y hy)
+  rw [frobeniusImage_def, ← Algebra.adjoin_image]
+  refine top_unique ((isLarge_iff.mp h).ge.trans (Algebra.adjoin_mono ?_))
+  intro x hx
+  obtain ⟨t, rfl⟩ := hasCompatibleRoots_def.mp hx
+  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (coeffMonoidHom _ p 1 t)
+  refine ⟨s ^ p, ⟨s, rfl⟩, ?_⟩
+  rw [map_pow, Ideal.Quotient.mkₐ_eq_mk, hs]
+  exact coeffMonoidHom_pow_p' t 0
 
 /-- The ordinary `p`-adic completion of the module of relative differentials vanishes. -/
 theorem IsLarge.subsingleton_adicCompletion_kaehlerDifferential (h : IsLarge p R S) :
@@ -268,12 +220,12 @@ theorem isLarge_iff_exists_lifted_family :
       refine ⟨ι, e.symm ∘ x, ?_⟩
       have he (i : ι) : Ideal.Quotient.mk (span {(p : S)})
           (coeffMonoidHom S p 0 ((e.symm ∘ x) i)) = coeffMonoidHom _ p 0 (x i) := by
-        rw [← coeff_quotientMulEquiv, Function.comp_apply, e.apply_symm_apply]
-        rfl
+        rw [← coeff_quotientMulEquiv, Function.comp_apply, e.apply_symm_apply,
+          Perfection.coeffMonoidHom_eq_coeff]
       simpa only [he] using hx
   · rintro ⟨ι, x, hx⟩
     exact isLarge_of_adjoin_eq_top _ (fun i ↦
-      HasCompatibleRoots.map ⟨x i, rfl⟩ (Ideal.Quotient.mk _).toMonoidHom) hx
+      (hasCompatibleRoots_def.mpr ⟨x i, rfl⟩).map (Ideal.Quotient.mk _).toMonoidHom) hx
 
 /-- A complete algebra is large precisely when it is a quotient of a `p`-adically
 completed polynomial algebra with all compatible `p`-power roots of the variables. -/
