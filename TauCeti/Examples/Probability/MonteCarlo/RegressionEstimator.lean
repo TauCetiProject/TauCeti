@@ -9,7 +9,6 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.MonteCarlo.RegressionEstimator
 
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Probability.Distributions.Uniform.Moments
 
 /-!
@@ -48,9 +47,6 @@ example {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure
       (fun (n : ℕ) ω ↦
         √(n : ℝ) * ((uniformMeasure 0 1).regressionEstimator Real.exp id U n ω - (Real.exp 1 - 1)))
       atTop Y (fun _ ↦ P) P' := by
-  have hm {g : ℝ → ℝ} (hg : Continuous g) : MemLp g 2 (uniformMeasure 0 1) := by
-    rw [uniformMeasure_zero_one_eq_restrict_Ioc]
-    exact hg.memLp_restrict_Ioc 2
   have hvar : (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 -
       ((3 - Real.exp 1) / 2) ^ 2 / ((1 - 0) ^ 2 / 12) =
         (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 - 3 * (3 - Real.exp 1) ^ 2 := by
@@ -58,7 +54,7 @@ example {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure
   rw [← hvar, ← covariance_exp_id_uniformMeasure, ← variance_exp_uniformMeasure,
     ← variance_id_uniformMeasure zero_le_one] at hY
   have h := (uniformMeasure 0 1).tendstoInDistribution_regressionEstimator
-    (hm Real.continuous_exp) (hm continuous_id) hU hindep hY
+    (memLp_exp_uniformMeasure 2) (memLp_id_uniformMeasure 2) hU hindep hY
   simpa [integral_uniformMeasure zero_le_one] using h
 
 /-- The asymptotic variance with the control is less than a sixtieth of the variance `Var e^U` of

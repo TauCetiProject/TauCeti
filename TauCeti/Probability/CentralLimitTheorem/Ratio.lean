@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.StrongLaw
 
 /-!
@@ -138,8 +139,8 @@ theorem _root_.MeasureTheory.MemLp.tendstoInDistribution_sqrt_mul_mean_sub
   have : IsProbabilityMeasure q := (hX 0).isProbabilityMeasure_iff.1 inferInstance
   have h := tendstoInDistribution_sqrt_mul_sum_div_sum_sub (a := g) (b := fun _ ↦ 1)
     (μ := ∫ x, g x ∂q) (Y := Y) (P' := P') (integrable_const 1) (by simp)
-    (by simpa only [mul_one, Pi.sub_def] using hg.sub (memLp_const (∫ x, g x ∂q)))
-    (by simp [integral_sub (hg.integrable one_le_two) (integrable_const _)]) hX hind
+    (by simpa only [mul_one] using hg.sub_integral)
+    (by simpa only [mul_one, average_eq_integral] using integral_sub_average q g) hX hind
     (by simpa only [mul_one, variance_sub_const hg.aestronglyMeasurable] using hY)
   simpa [div_eq_inv_mul] using h
 

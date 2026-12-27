@@ -153,10 +153,9 @@ theorem inv_mul_sum_range_sub_mul_sub (a b : ℕ → R) (n : ℕ) :
   simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul, sum_range] using
     finiteMean_sub_mul_sub (R := R) (fun i : Fin n ↦ a i) fun i ↦ b i
 
-/-- The mean of the first `n ≠ 0` terms of a scalar sequence commutes with the affine map
-`x ↦ a + b * x`. -/
-theorem inv_mul_sum_range_const_add_const_mul [CharZero R] (a b : R) (u : ℕ → R) {n : ℕ}
-    (hn : n ≠ 0) :
+/-- The mean of the first `n` terms of a scalar sequence commutes with the affine map
+`x ↦ a + b * x`, if `n` is not `0` in the field. -/
+theorem inv_mul_sum_range_const_add_const_mul (a b : R) (u : ℕ → R) {n : ℕ} (hn : (n : R) ≠ 0) :
     (n : R)⁻¹ * ∑ k ∈ range n, (a + b * u k) = a + b * ((n : R)⁻¹ * ∑ k ∈ range n, u k) := by
   rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← mul_sum]
   field_simp

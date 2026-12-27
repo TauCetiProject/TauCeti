@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.Moments.Variance
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Centered moments of uniform intervals
 
-The squared centered L² seminorm agrees with the variance of the uniform law. For `U` uniform on
-`[0, 1]` the file also gives the variance of `e^U` and its covariance with `U`.
+The squared centered L² seminorm agrees with the variance of the uniform law. The
+exponential function is in every `L^p` of a uniform law. For `U` uniform on `[0, 1]` the file also
+gives the variance of `e^U` and its covariance with `U`.
 -/
 
 public section
@@ -34,26 +34,28 @@ theorem eLpNorm_edist_add_div_two_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤
     aestronglyMeasurable_id.evariance_eq_eLpNorm_edist_integral_sq]
   simp only [id_eq, integral_id_uniformMeasure hab]
 
+/-- The exponential function is in `L^p` of the uniform law for every `p`, `∞` included, and every
+pair of endpoints. -/
+theorem memLp_exp_uniformMeasure {a b : ℝ} (p : ℝ≥0∞) : MemLp Real.exp p (uniformMeasure a b) :=
+  memLp_of_bounded (a := Real.exp a) (b := Real.exp b)
+    (ae_mem_Ioc_uniformMeasure.mono fun _ h ↦
+      ⟨Real.exp_le_exp.2 h.1.le, Real.exp_le_exp.2 h.2⟩)
+    Real.continuous_exp.aestronglyMeasurable p
+
 /-- The variance of `e^U` for `U` uniform on `[0, 1]`. -/
 theorem variance_exp_uniformMeasure :
     variance Real.exp (uniformMeasure 0 1) = (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 := by
-  have hm : MemLp Real.exp 2 (uniformMeasure 0 1) := by
-    rw [uniformMeasure_zero_one_eq_restrict_Ioc]
-    exact Real.continuous_exp.memLp_restrict_Ioc 2
   have h₁ := mgf_id_uniformMeasure zero_le_one one_ne_zero
   have h₂ := mgf_id_uniformMeasure zero_le_one two_ne_zero
   simp only [mgf, id, one_mul, two_mul, Real.exp_add, mul_zero, mul_one, sub_zero,
     Real.exp_zero, div_one] at h₁ h₂
-  rw [variance_eq_sub hm]
+  rw [variance_eq_sub (memLp_exp_uniformMeasure 2)]
   have h₃ : Real.exp 2 = Real.exp 1 ^ 2 := by exact_mod_cast (Real.exp_one_pow 2).symm
   simp only [Pi.pow_apply, sq, h₁, h₂, h₃]
 
 /-- The covariance of `e^U` and `U` for `U` uniform on `[0, 1]`. -/
 theorem covariance_exp_id_uniformMeasure :
     covariance Real.exp id (uniformMeasure 0 1) = (3 - Real.exp 1) / 2 := by
-  have hm {g : ℝ → ℝ} (hg : Continuous g) : MemLp g 2 (uniformMeasure 0 1) := by
-    rw [uniformMeasure_zero_one_eq_restrict_Ioc]
-    exact hg.memLp_restrict_Ioc 2
   have h₁ : ∫ x, Real.exp x ∂uniformMeasure 0 1 = Real.exp 1 - 1 := by
     simp [integral_uniformMeasure zero_le_one]
   have h₂ : ∫ x, Real.exp x * x ∂uniformMeasure 0 1 = 1 := by
@@ -63,7 +65,7 @@ theorem covariance_exp_id_uniformMeasure :
         (by ring))
       ((Real.continuous_exp.mul continuous_id').intervalIntegrable _ _)]
     simp
-  rw [covariance_eq_sub (hm Real.continuous_exp) (hm continuous_id)]
+  rw [covariance_eq_sub (memLp_exp_uniformMeasure 2) (memLp_id_uniformMeasure 2)]
   simp only [Pi.mul_apply, id, h₁, h₂, integral_id_uniformMeasure zero_lt_one]
   ring
 

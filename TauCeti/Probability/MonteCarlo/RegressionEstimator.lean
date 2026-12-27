@@ -8,10 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
-import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.Independence.Integrable
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
-import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.Probability.CentralLimitTheorem.Ratio
 import TauCeti.Probability.HasLaw
@@ -23,10 +21,11 @@ import TauCeti.Probability.StrongLaw
 # Control variates with an estimated coefficient
 
 A single control `h` with known mean `θ = ∫ h dQ` turns the plain average `Mₙ f` of `f` over a
-sample `X₀, …, Xₙ₋₁` of law `Q` into `Mₙ f - β (Mₙ h - θ)`. For independent samples this can reduce
-the variance, and it does for a suitable coefficient `β` if `Cov(f, h) ≠ 0`. The variance is least
-for `β* = Cov(f, h) / Var h` (`TauCeti.isLeast_variance_sub_mul`), which is seldom known. The
-**regression estimator** replaces it by the least-squares slope of the sample,
+sample `X₀, …, Xₙ₋₁` of law `Q` into `Mₙ f - β (Mₙ h - θ)`. For independent samples and
+square-integrable `f` and `h` this reduces the variance for a suitable coefficient `β` if
+`Cov(f, h) ≠ 0`, and the variance is least for `β* = Cov(f, h) / Var h`
+(`TauCeti.isLeast_variance_sub_mul`), which is seldom known. The **regression estimator** replaces
+it by the least-squares slope of the sample,
 
   `β̂ₙ = ∑ᵢ (f(Xᵢ) - Mₙ f)(h(Xᵢ) - Mₙ h) / ∑ᵢ (h(Xᵢ) - Mₙ h)²`.
 
@@ -66,7 +65,8 @@ control takes one value on the sample, the estimator is the plain average. If it
 * `MeasureTheory.MemLp.tendsto_cvCoeffHat_ae`: strong consistency, `β̂ₙ → Cov(f, h) / Var h`
   almost surely, for a square-integrable `h` and integrable `f` and `f h`.
 * `MeasureTheory.Measure.tendstoInDistribution_regressionEstimator`: asymptotic normality of the
-  regression estimator with the least variance.
+  regression estimator with the least variance, for independent samples and square-integrable `f`
+  and `h`.
 
 ## References
 
@@ -152,7 +152,8 @@ theorem cvCoeffHat_const_add_const_mul (a b : ℝ) {i j : ℕ} (hi : i < n) (hj 
         (sub_eq_zero.1 (h1 j (mem_range.2 hj))).symm)
   refine mul_right_cancel₀ hpos ?_
   rw [cvCoeffHat_mul_sum_sq,
-    inv_mul_sum_range_const_add_const_mul a b (fun k ↦ h (X k ω)) (Nat.ne_zero_of_lt hi),
+    inv_mul_sum_range_const_add_const_mul a b (fun k ↦ h (X k ω))
+      (Nat.cast_ne_zero.2 (Nat.ne_zero_of_lt hi)),
     mul_sum (range n) fun k ↦ (h (X k ω) - (n : ℝ)⁻¹ * ∑ l ∈ range n, h (X l ω)) ^ 2]
   exact sum_congr rfl fun k _ ↦ by ring
 
@@ -197,7 +198,8 @@ theorem _root_.MeasureTheory.Measure.regressionEstimator_const_add_const_mul (Q 
     (hij : h (X i ω) ≠ h (X j ω)) :
     Q.regressionEstimator (fun x ↦ a + b * h x) h X n ω = a + b * ∫ x, h x ∂Q := by
   rw [Measure.regressionEstimator_def, cvCoeffHat_const_add_const_mul a b hi hj hij,
-    inv_mul_sum_range_const_add_const_mul a b (fun k ↦ h (X k ω)) (Nat.ne_zero_of_lt hi)]
+    inv_mul_sum_range_const_add_const_mul a b (fun k ↦ h (X k ω))
+      (Nat.cast_ne_zero.2 (Nat.ne_zero_of_lt hi))]
   ring
 
 /-! ### Asymptotics -/
