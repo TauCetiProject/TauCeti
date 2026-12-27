@@ -19,8 +19,9 @@ The comparison uses complex contraction for signs
 (`ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mul`).
 
 At any moment, upper and lower bounds for the sign norm of every coordinatewise
-rotation pass to the phase norm. The upper bound holds for every real or complex unit law
-(`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_of_forall_rotation`).
+rotation pass to every real or complex unit law
+(`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_of_forall_rotation` and
+`MeasureTheory.Measure.IsUnitLaw.le_mul_lawNorm_of_forall_rotation`).
 These estimates also transfer type and cotype tests
 without a loss in the constant.
 
@@ -70,31 +71,32 @@ theorem IsUnitLaw.lawNorm_le_of_forall_rotation (hν : IsUnitLaw ν) (x : ι →
     fun _ ↦ hν.ae_norm_eq_one] with z hz
   simpa only [lawNorm_def, eNorm_eq_self] using h z hz
 
-end UnitLaw
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
 /-- A common lower bound on a multiple of the sign norm of every coordinatewise
-rotation bounds the same multiple of the phase norm from below, even for a zero multiplier. -/
-theorem le_mul_lawNorm_phaseLaw_of_forall_rotation (x : ι → E)
-    (h : ∀ z : ι → ℂ, (∀ i, ‖z i‖ = 1) →
+rotation bounds the same multiple of the random norm with a unit law from below,
+even for a zero multiplier. -/
+theorem IsUnitLaw.le_mul_lawNorm_of_forall_rotation (hν : IsUnitLaw ν) (x : ι → E)
+    (h : ∀ z : ι → 𝕜, (∀ i, ‖z i‖ = 1) →
       A ≤ C * lawNorm rademacherMeasure s (fun i ↦ z i • x i)) :
-    A ≤ C * lawNorm phaseLaw s x := by
+    A ≤ C * lawNorm ν s x := by
   by_cases hs : s = 0
   · subst s
     have h₀ := h (fun _ ↦ 1) (fun _ ↦ norm_one)
     simp only [one_smul, lawNorm_def] at h₀
     rw [eLpNorm_exponent_zero (Continuous.aestronglyMeasurable (by fun_prop)), mul_zero] at h₀
     exact h₀.trans bot_le
-  rw [isUnitLaw_phaseLaw.lawNorm_eq_iterated]
+  rw [hν.lawNorm_eq_iterated]
   calc
-    A = eLpNorm (fun _ : ι → ℂ ↦ A) s (Measure.pi fun _ ↦ phaseLaw) := by
+    A = eLpNorm (fun _ : ι → 𝕜 ↦ A) s (Measure.pi fun _ ↦ ν) := by
       simp [eLpNorm_const _ hs (IsProbabilityMeasure.ne_zero _)]
     _ ≤ _ := by
       apply eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s aestronglyMeasurable_const
       filter_upwards [Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ = 1)
-        fun _ ↦ ae_norm_eq_one_phaseLaw] with z hz
+        fun _ ↦ hν.ae_norm_eq_one] with z hz
       simpa only [eNorm_eq_self] using h z hz
+
+end UnitLaw
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- Multiplying the vectors by complex scalars in the closed unit disc increases
 the real-sign random norm by at most a factor of `π / 2` for moments at least one. -/
@@ -122,7 +124,7 @@ theorem lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure (hs : 1 ≤ s) (x :
 /-- The real-sign norm is at most `π / 2` times the phase norm for moments at least one. -/
 theorem lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw (hs : 1 ≤ s) (x : ι → E) :
     lawNorm rademacherMeasure s x ≤ ENNReal.ofReal (π / 2) * lawNorm phaseLaw s x := by
-  refine le_mul_lawNorm_phaseLaw_of_forall_rotation x fun z hz ↦ ?_
+  refine isUnitLaw_phaseLaw.le_mul_lawNorm_of_forall_rotation x fun z hz ↦ ?_
   have hne (i : ι) : z i ≠ 0 := norm_ne_zero_iff.mp (by simp [hz])
   simpa only [inv_smul_smul₀ (hne _)] using
     lawNorm_rademacherMeasure_smul_le_pi_div_two_mul hs (fun i ↦ z i • x i)

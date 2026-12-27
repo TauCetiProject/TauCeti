@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
-public import TauCeti.Probability.RandomSums.Norm.Sign
+public import TauCeti.Probability.RandomSums.Norm.Sign.Basic
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!

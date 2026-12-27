@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.BlockSum
 public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Norm
 import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Spectrum
+import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
 # Singular values and Ky Fan sums of a Hermitian dilation
@@ -66,24 +68,14 @@ theorem sum_map_singularValues_hermitianDilation {M : Type*} [AddCommMonoid M] (
     {f : ℝ → M} (hf : f 0 = 0) :
     (A.hermitianDilation.singularValues.sum fun _ s ↦ f s) =
       2 • A.singularValues.sum fun _ s ↦ f s := by
-  have hsum (B : ℕ →₀ ℝ) {m : ℕ} (hB : ∀ i, m ≤ i → B i = 0) :
-      (B.sum fun _ s ↦ f s) = ∑ i ∈ Finset.range m, f (B i) :=
-    Finsupp.sum_of_support_subset _ (fun i hi ↦ Finset.mem_range.2 <| not_le.1 fun h ↦
-      Finsupp.mem_support_iff.1 hi (hB i h)) _ fun _ _ ↦ hf
-  have hA (i : ℕ) (hi : Module.finrank 𝕜 E ≤ i) : A.singularValues i = 0 :=
-    A.singularValues_of_finrank_le hi
-  have htwo (m : ℕ) : ∑ i ∈ Finset.range (2 * m), f (A.singularValues (i / 2)) =
-      2 • ∑ i ∈ Finset.range m, f (A.singularValues i) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [mul_add_one, Finset.sum_range_succ, Finset.sum_range_succ, ih, Finset.sum_range_succ,
-        nsmul_add, two_nsmul (f _), add_assoc, show (2 * m + 1) / 2 = m by omega,
-        show 2 * m / 2 = m by omega]
-  rw [singularValues_hermitianDilation, hsum A.singularValues hA, ← htwo,
-    hsum _ (m := 2 * Module.finrank 𝕜 E) fun i hi ↦ by
-      rw [singularValues_prodMap_withLpMap_self]; exact hA _ (by omega)]
-  simp only [singularValues_prodMap_withLpMap_self]
+  rw [singularValues_hermitianDilation, ← sum_fin_singularValues _ f hf,
+    ← A.sum_fin_singularValues f hf]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ f (((A.prodMap A).withLpMap 2).singularValues i)),
+    Fin.sum_univ_eq_sum_range (fun i ↦ f (A.singularValues i))]
+  rw [WithLp.finrank_prod, ← two_mul, Finset.sum_range_two_mul, two_nsmul]
+  have even (i : ℕ) : 2 * i / 2 = i := by omega
+  have odd (i : ℕ) : (2 * i + 1) / 2 = i := by omega
+  simp only [singularValues_prodMap_withLpMap_self, even, odd]
 
 /-- **Ky Fan sums of a Hermitian dilation**: the sum of the `2k` largest singular values of the
 dilation of `A` is twice the sum of the `k` largest singular values of `A`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 public import TauCeti.Probability.RandomSums.Norm.Double
-public import TauCeti.Probability.RandomSums.Norm.Sign
+public import TauCeti.Probability.RandomSums.Norm.Sign.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.RandomSums.Norm.Map
 

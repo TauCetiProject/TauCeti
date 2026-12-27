@@ -43,6 +43,8 @@ tend to `0` by dominated convergence (`TauCeti.tendsto_schattenGauge_comp_of_ten
   `TauCeti.tendsto_schattenGauge_sub_starProjection_comp_comp`: `‖X − Q_i X P_i‖_p → 0`.
 * `TauCeti.exists_rank_le_schattenGauge_sub_lt`, `TauCeti.SchattenClass.dense_setOf_rank_le`:
   finite-rank operators are dense in `S_p`.
+* `TauCeti.SchattenClass.dense_setOf_exists_schattenClassMap`: tuples supported in a common
+  finite-dimensional corner are dense in the product topology.
 
 ## References
 
@@ -227,5 +229,38 @@ theorem SchattenClass.denseRange_inclusion {p q : ℝ≥0∞} [Fact (1 ≤ p)] [
   apply (denseRange_finiteRankToSchatten q).mono
   rintro _ ⟨A, rfl⟩
   exact ⟨finiteRankToSchatten p A, inclusion_finiteRankToSchatten hpq A⟩
+
+/-- **Finite tuples in `S_p` are limits of tuples of matrices.** The finite tuples in `S_p(E, F)`
+whose members all have the form `V Yᵢ W†`, for operators `Yᵢ` between Euclidean spaces and
+isometries `V` and `W` that do not depend on `i`, are dense. -/
+theorem SchattenClass.dense_setOf_exists_schattenClassMap :
+    Dense {X : ι → SchattenClass 𝕜 p E F | ∃ (m n : ℕ) (V : EuclideanSpace 𝕜 (Fin n) →ₗᵢ[𝕜] F)
+      (W : EuclideanSpace 𝕜 (Fin m) →ₗᵢ[𝕜] E)
+      (Y : ι → SchattenClass 𝕜 p (EuclideanSpace 𝕜 (Fin m)) (EuclideanSpace 𝕜 (Fin n))),
+        X = fun i ↦ V.schattenClassMap W (Y i)} := by
+  classical
+  intro X
+  -- Compress to the spans of finite sets of vectors.
+  let U : Finset E × Finset F → Submodule 𝕜 E := fun s ↦ Submodule.span 𝕜 (s.1 : Set E)
+  let U' : Finset E × Finset F → Submodule 𝕜 F := fun s ↦ Submodule.span 𝕜 (s.2 : Set F)
+  choose m W hW using fun s ↦ (U s).exists_linearIsometry_comp_adjoint_eq_starProjection
+  choose n V hV using fun s ↦ (U' s).exists_linearIsometry_comp_adjoint_eq_starProjection
+  let Y (s : Finset E × Finset F) (i : ι) :=
+    SchattenClass.compCompₗ ((V s).toContinuousLinearMap†) (W s).toContinuousLinearMap (X i)
+  refine mem_closure_of_tendsto (b := atTop ×ˢ atTop)
+    (f := fun s i ↦ (V s).schattenClassMap (W s) (Y s i))
+    (tendsto_pi_nhds.2 fun i ↦ ?_) (.of_forall fun s ↦ ⟨m s, n s, V s, W s, Y s, rfl⟩)
+  have h := tendsto_schattenGauge_sub_starProjection_comp_comp p
+    (l := atTop ×ˢ atTop) (U := U) (V := U')
+    (X := (X i).toContinuousLinearMap) (by simpa using (X i).gauge_lt_top)
+    (fun x ↦ (tendsto_starProjection_span_finset_atTop (𝕜 := 𝕜) x).comp tendsto_fst)
+    (fun y ↦ (tendsto_starProjection_span_finset_atTop (𝕜 := 𝕜) y).comp tendsto_snd)
+  refine (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).2 (h.congr fun s ↦ ?_)
+  have hcorner : ((V s).schattenClassMap (W s) (Y s i)).toContinuousLinearMap =
+      (U' s).starProjection ∘L (X i).toContinuousLinearMap ∘L (U s).starProjection := by
+    simp only [LinearIsometry.toContinuousLinearMap_schattenClassMap, Y,
+      SchattenClass.toContinuousLinearMap_compCompₗ, ← hW, ← hV, comp_assoc]
+  rw [hcorner, ← neg_sub, ← schattenOperatorGauge_apply, OperatorGauge.map_neg,
+    schattenOperatorGauge_apply]
 
 end TauCeti

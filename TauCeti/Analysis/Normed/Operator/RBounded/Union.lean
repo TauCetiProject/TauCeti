@@ -12,7 +12,7 @@ import TauCeti.Data.Set.Finite
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
-import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Norm.Sign.Basic
 
 /-!
 # Unions of operator families through type and cotype

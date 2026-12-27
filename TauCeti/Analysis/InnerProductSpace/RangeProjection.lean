@@ -50,6 +50,8 @@ depends continuously, and over `ℝ` or `ℂ` real-smoothly, on `κ`.
 * `ContinuousLinearMap.hasOrthogonalProjection_range_of_isometry`,
   `ContinuousLinearMap.comp_adjoint_eq_starProjection_range`: for an isometry `B`, `B.range` admits
   an orthogonal projection and that projection is `B B†`.
+* `Submodule.exists_linearIsometry_comp_adjoint_eq_starProjection`: the projection onto a
+  finite-dimensional subspace is `W W†` for an isometry from a Euclidean space.
 * `ContinuousLinearMap.gramLeftInverse`: the left inverse `(A† A)⁻¹ A†`
   (`ContinuousLinearMap.gramLeftInverse_def`) of `A` when `A† A` is invertible
   (`ContinuousLinearMap.gramLeftInverse_comp_self`,
@@ -226,6 +228,23 @@ theorem comp_adjoint_eq_starProjection_range {B : F →L[𝕜] V} (hB : Isometry
   have h := (isometry_iff_adjoint_comp_self B).1 hB
   rw [starProjection_range_eq (h ▸ isUnit_one), gramLeftInverse_def, h, Ring.inverse_one,
     one_def, id_comp]
+
+/-- The orthogonal projection onto a finite-dimensional subspace is `W W†` for an isometry `W` from
+a Euclidean space. -/
+theorem _root_.Submodule.exists_linearIsometry_comp_adjoint_eq_starProjection (U : Submodule 𝕜 V)
+    [FiniteDimensional 𝕜 U] :
+    ∃ (n : ℕ) (W : EuclideanSpace 𝕜 (Fin n) →ₗᵢ[𝕜] V),
+      W.toContinuousLinearMap ∘L adjoint W.toContinuousLinearMap = U.starProjection := by
+  let W := U.subtypeₗᵢ.comp (stdOrthonormalBasis 𝕜 U).repr.symm.toLinearIsometry
+  refine ⟨_, W, ?_⟩
+  have hrange : W.toContinuousLinearMap.range = U := by
+    -- Forget the isometry structure to apply the range formula for linear equivalences.
+    change LinearMap.range
+      (U.subtype.comp (stdOrthonormalBasis 𝕜 U).repr.symm.toLinearEquiv.toLinearMap) = U
+    rw [LinearEquiv.range_comp, Submodule.range_subtype]
+  have h := ContinuousLinearMap.comp_adjoint_eq_starProjection_range
+    (B := W.toContinuousLinearMap) W.isometry
+  simpa only [hrange] using h
 
 end Adjoint
 

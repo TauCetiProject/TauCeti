@@ -11,7 +11,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Norm.Sign.Basic
 
 /-!
 # Random norms with a symmetric coefficient law

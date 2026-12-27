@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Norming
-public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.Analysis.Normed.Module.Dual
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 
 /-!

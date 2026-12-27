@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.Norm.Index
 
 import Mathlib.Analysis.RCLike.Lemmas
-import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Norm.Sign.Basic
 
 /-!
 # The block minimum constant

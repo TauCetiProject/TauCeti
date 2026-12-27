@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Matrix
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.Synthesis
-import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Norm.Sign.Basic
 import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Topology.Instances.ENNReal.Approximation
 

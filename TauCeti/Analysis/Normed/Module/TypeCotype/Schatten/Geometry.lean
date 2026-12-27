@@ -12,12 +12,13 @@ import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten.Sm
 import TauCeti.Analysis.Normed.Module.RademacherSum.Smoothness
 import TauCeti.Analysis.Normed.Module.TypeCotype.Duality
 import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
-import TauCeti.Analysis.OperatorIdeal.Family.Schatten.LinearIsometry
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.TracePairing
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
-import TauCeti.Probability.RandomSums.Norm.SignCube
+import TauCeti.Probability.RandomSums.Norm.Sign.Cube
 
 /-!
 # Type and cotype of the Schatten classes
@@ -92,9 +93,9 @@ theorem tau_schattenClass_le_of_forall_euclideanSpace [Fact (1 ≤ r)] {C : ℝ�
         continuous_norm.comp (PiLp.continuous_toLp r _)
     exact (lowerSemicontinuous_lawNorm u s).isClosed_epigraph.preimage
       (continuous_id.prodMk hcont)
-  refine hclosed.closure_subset_iff.2 ?_ (SchattenClass.dense_setOf_exists_mapLinearIsometry p X)
+  refine hclosed.closure_subset_iff.2 ?_ (SchattenClass.dense_setOf_exists_schattenClassMap p X)
   rintro _ ⟨m, n, V, W, Y, rfl⟩
-  have hnorm : ‖WithLp.toLp r fun i ↦ SchattenClass.mapLinearIsometry V W (Y i)‖ =
+  have hnorm : ‖WithLp.toLp r fun i ↦ V.schattenClassMap W (Y i)‖ =
       ‖WithLp.toLp r Y‖ :=
     PiLp.norm_eq_of_forall_norm_eq fun i ↦ LinearIsometry.norm_map _ (Y i)
   rw [Set.mem_ofPred_eq, LinearIsometry.lawNorm_comp, hnorm]
@@ -131,11 +132,12 @@ private theorem rademacherMoment_schattenClass_le_mul_norm_toLp_two (hp : 2 ≤ 
   obtain ⟨Λ, hΛ, hΛ'⟩ :=
     UnitarilyInvariantSeminorm.exists_schatten_directional_estimate
       (𝕜 := 𝕜) (E := E) (F := F) hp hp'
+  let incl := OperatorGauge.Carrier.toContinuousLinearMapL (schattenOperatorGauge (𝕜 := 𝕜) p E F)
   let φ : SchattenClass 𝕜 p E F →+ (E →ₗ[𝕜] F) :=
-    AddMonoidHom.mk' (fun A ↦ (A.toContinuousLinearMap : E →ₗ[𝕜] F)) fun A B ↦ by
-      rw [OperatorGauge.Carrier.toContinuousLinearMap_add, ContinuousLinearMap.toLinearMap_add]
+    ((ContinuousLinearMap.coeLM 𝕜).comp incl.toLinearMap).toAddMonoidHom
   have hφ (A : SchattenClass 𝕜 p E F) :
-      ‖A‖ = UnitarilyInvariantSeminorm.schatten 𝕜 E F p (φ A) := A.norm_eq_schatten p
+      ‖A‖ = UnitarilyInvariantSeminorm.schatten 𝕜 E F p (φ A) := by
+    simp [φ, incl, SchattenClass.norm_eq_schatten]
   have h := sq_rademacherMoment_le_of_directional_estimate hr (K := p.toReal - 1) (by linarith)
     (fun A ↦ (Λ (φ A)).comp φ) (fun A ↦ by rw [AddMonoidHom.comp_apply, hΛ, hφ])
     (fun A B ↦ by simpa only [AddMonoidHom.comp_apply, hφ, map_sub] using hΛ' (φ A) (φ B)) X
@@ -183,8 +185,6 @@ theorem cot_schattenClass_le_tau_schattenClass (hu : IsUnitLaw u) [Fact (1 ≤ q
 /-- **Cotype of the Schatten classes for `2 ≤ p ≤ ∞`**: `S_p` has cotype `p` with constant `1`. -/
 theorem cot_schattenClass_le_one (hu : IsUnitLaw u) (hp : 2 ≤ p) :
     cot (SchattenClass 𝕜 p H G) u p p ≤ 1 := by
-  have : p.HolderConjugate p.conjExponent := .conjExponent Fact.out
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   exact (cot_schattenClass_le_tau_schattenClass hu (q := p.conjExponent) (r := p.conjExponent)
     (s := p.conjExponent)).trans
       (tau_schattenClass_le_one hu (ENNReal.HolderConjugate.le_two hp))
@@ -195,15 +195,13 @@ theorem cot_two_schattenClass_le (hu : IsUnitLaw u) (hp₁ : 1 < p) (hp : p ≤ 
     cot (SchattenClass 𝕜 p H G) u 2 p ≤ ENNReal.ofReal √(2 / (p.toReal - 1)) := by
   have hp' : p ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp
   have hq' : p.conjExponent ≠ ∞ := ENNReal.conjExponent_ne_top hp₁
-  have : p.HolderConjugate p.conjExponent := .conjExponent hp₁.le
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hconj := ENNReal.HolderConjugate.toReal_of_ne_top hp' hq' (p := p) (q := p.conjExponent)
   have h := (cot_schattenClass_le_tau_schattenClass (H := H) (G := G) hu (p := p)
     (q := p.conjExponent) (r := 2) (r' := 2) (s := p.conjExponent) (s' := p)).trans
       (tau_two_schattenClass_le hu (ENNReal.two_le_conjExponent hp) hq')
   -- For conjugate exponents, `q - 1 = 1 / (p - 1)`.
-  have hq : p.conjExponent.toReal - 1 = (p.toReal - 1)⁻¹ :=
-    eq_inv_of_mul_eq_one_right (by linarith [hconj.sub_one_mul_conj, hconj.mul_eq_add])
+  have hq : p.conjExponent.toReal - 1 = (p.toReal - 1)⁻¹ := by
+    rw [← hconj.conjExponent_eq, Real.conjExponent_sub_one hconj.lt]
   rwa [hq, ← div_eq_mul_inv] at h
 
 /-- **Type and cotype of the Schatten classes.** For `1 < p < ∞`, the Schatten class `S_p(H, G)` of

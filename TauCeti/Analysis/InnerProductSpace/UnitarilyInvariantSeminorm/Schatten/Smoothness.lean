@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
-import TauCeti.Analysis.InnerProductSpace.Clarkson
 import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Normal
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.InnerProductSpace.Positive.Superadditive
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Clarkson
 import TauCeti.Analysis.InnerProductSpace.SingularValues.SchurHorn
-import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Basic.Real.ConjExponents
 import Mathlib.Analysis.MeanInequalities
 
 /-!
@@ -34,11 +32,8 @@ inequalities that express the smoothness of the Schatten seminorm `‖·‖_p` o
 
 ## Proofs
 
-For the first inequality let `eᵢ` be an eigenbasis of `A† A + B† B` with eigenvalues `mᵢ`. By the
-Schur–Horn inequality `‖A ± B‖_p ^ p ≤ ∑ᵢ ‖(A ± B) eᵢ‖ ^ p`. Since
-`‖(A + B) eᵢ‖ ^ 2 + ‖(A - B) eᵢ‖ ^ 2 = 2 mᵢ` by the parallelogram law, concavity of `t ^ (p / 2)`
-bounds the sum over both signs by `2 ∑ᵢ mᵢ ^ (p / 2)`, and McCarthy's inequality
-`tr (A† A + B† B) ^ (p / 2) ≤ tr (A† A) ^ (p / 2) + tr (B† B) ^ (p / 2)` concludes.
+The first inequality follows by writing the Schatten powers as sums over singular values and
+applying Clarkson's inequality for those sums.
 
 For the second let first `T` and `S` be symmetric operators, with eigenbases `eᵢ`, `fⱼ` and
 eigenvalues `λᵢ`, `μⱼ`, and put `Λ T D = ∑ᵢ h(λᵢ) re ⟪D eᵢ, eᵢ⟫` for `h(t) = |t| ^ (p - 2) t`. Then
@@ -66,59 +61,6 @@ open scoped ENNReal InnerProductSpace
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-
-/-! ### Clarkson's inequality for exponents at most two -/
-
-/-- **Clarkson's inequality for singular values.** For `0 < p ≤ 2`,
-`∑ᵢ σᵢ(A + B) ^ p + ∑ᵢ σᵢ(A - B) ^ p ≤ 2 (∑ᵢ σᵢ(A) ^ p + ∑ᵢ σᵢ(B) ^ p)`. -/
-theorem LinearMap.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le
-    (A B : E →ₗ[𝕜] F) {n : ℕ} (hn : finrank 𝕜 E = n) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 2) :
-    ∑ i : Fin n, (A + B).singularValues i ^ p + ∑ i : Fin n, (A - B).singularValues i ^ p ≤
-      2 * (∑ i : Fin n, A.singularValues i ^ p + ∑ i : Fin n, B.singularValues i ^ p) := by
-  have := InnerProductSpace.toInnerProductSpaceable 𝕜 (E := F)
-  have hA := A.isPositive_adjoint_comp_self
-  have hB := B.isPositive_adjoint_comp_self
-  set e := (hA.add hB).isSymmetric.eigenvectorBasis hn
-  set m := (hA.add hB).isSymmetric.eigenvalues hn
-  have hm (i : Fin n) : ‖A (e i)‖ ^ 2 + ‖B (e i)‖ ^ 2 = m i := by
-    have h := (hA.add hB).isSymmetric.re_inner_apply_eigenvectorBasis hn i
-    simpa only [LinearMap.add_apply, LinearMap.comp_apply, inner_add_left, map_add,
-      LinearMap.adjoint_inner_left, inner_self_eq_norm_sq] using h
-  have hsub := hA.sum_map_eigenvalues_add_le_sum_map_eigenvalues_add_sum_map_eigenvalues hB hn
-    (Real.concaveOn_rpow (p := p / 2) (by linarith) (by linarith))
-    (Real.zero_rpow (by linarith)).ge
-  simp only [← A.sq_singularValues_fin hn, ← B.sq_singularValues_fin hn,
-    Real.sq_rpow_div_two (LinearMap.singularValues_nonneg _ _)] at hsub
-  calc _ ≤ ∑ i, ‖(A + B) (e i)‖ ^ p + ∑ i, ‖(A - B) (e i)‖ ^ p :=
-        add_le_add ((A + B).sum_singularValues_rpow_le_sum_norm_apply_rpow e hn hp0.le hp)
-          ((A - B).sum_singularValues_rpow_le_sum_norm_apply_rpow e hn hp0.le hp)
-    _ ≤ ∑ i, 2 * m i ^ (p / 2) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        rw [← hm, LinearMap.add_apply, LinearMap.sub_apply]
-        exact TauCeti.norm_add_rpow_add_norm_sub_rpow_le_two_mul_sq_add_sq_rpow hp0.le hp _ _
-    _ ≤ _ := by
-        rw [← Finset.mul_sum]
-        gcongr
-
-/-! ### A directional estimate for exponents at least two -/
-
-/-- A weighted upper bound on `(h(s) - h(t)) (s - t)` for `h(t) = |t| ^ (p - 2) t`. -/
-private theorem abs_rpow_mul_sub_mul_sub_le {p : ℝ} (hp : 2 ≤ p) (s t : ℝ) :
-    (|s| ^ (p - 2) * s - |t| ^ (p - 2) * t) * (s - t) ≤
-      (p - 1) * ((s - t) ^ 2 * (|s| ^ (p - 2) + |t| ^ (p - 2))) := by
-  have h := TauCeti.norm_norm_rpow_smul_self_sub_le (r := p - 2) (by linarith) s t
-  simp only [Real.norm_eq_abs, smul_eq_mul] at h
-  have hmax : max |s| |t| ^ (p - 2) ≤ |s| ^ (p - 2) + |t| ^ (p - 2) := by
-    rcases max_choice |s| |t| with h | h <;> simp [h, Real.rpow_nonneg]
-  have hp1 : 0 ≤ p - 1 := by linarith
-  calc _ ≤ |(|s| ^ (p - 2) * s - |t| ^ (p - 2) * t)| * |s - t| :=
-        (le_abs_self _).trans_eq (abs_mul _ _)
-    _ ≤ (1 + (p - 2)) * max |s| |t| ^ (p - 2) * |s - t| * |s - t| := by gcongr
-    _ = (p - 1) * ((s - t) ^ 2 * max |s| |t| ^ (p - 2)) := by
-      rw [mul_assoc _ |s - t|, abs_mul_abs_self]
-      ring
-    _ ≤ _ := by gcongr
 
 namespace LinearMap.IsSymmetric
 
@@ -208,7 +150,7 @@ private theorem dualityMap_sub_dualityMap_le (hT : T.IsSymmetric) (hS : S.IsSymm
     _ ≤ ∑ i, ∑ j, w.schurWeight v j i *
         ((p - 1) * ((a i - b j) ^ 2 * (|a i| ^ (p - 2) + |b j| ^ (p - 2)))) :=
         Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦
-          mul_le_mul_of_nonneg_left (abs_rpow_mul_sub_mul_sub_le hp _ _)
+          mul_le_mul_of_nonneg_left (TauCeti.abs_rpow_mul_sub_mul_sub_le hp _ _)
             (w.schurWeight_nonneg v j i)
     _ = (p - 1) * (∑ i, |a i| ^ (p - 2) * ∑ j, w.schurWeight v j i * (a i - b j) ^ 2 +
         ∑ j, |b j| ^ (p - 2) * ∑ i, w.schurWeight v j i * (a i - b j) ^ 2) := by
@@ -254,11 +196,7 @@ private theorem sum_abs_rpow_mul_sq_norm_apply_le (hp : 2 ≤ p) (hp' : p ≠ �
   rcases hr.eq_or_lt with h2 | hr2
   · rw [← h2] at hD ⊢
     simpa using hD
-  have hconj : (r / (r - 2)).HolderConjugate (r / 2) := by
-    rw [Real.holderConjugate_iff]
-    refine ⟨(one_lt_div (by linarith)).2 (by linarith), ?_⟩
-    field_simp
-    ring
+  have hconj := (Real.HolderConjugate.div_two_div_sub_two hr2).symm
   refine (Real.inner_le_Lp_mul_Lq_of_nonneg Finset.univ hconj (fun i _ ↦ by positivity)
     fun i _ ↦ by positivity).trans ?_
   have h₁ (i : Fin n) : (|a i| ^ (r - 2)) ^ (r / (r - 2)) = |a i| ^ r := by

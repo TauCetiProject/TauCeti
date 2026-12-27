@@ -105,7 +105,7 @@ theorem schatten_apply_rpow
     schatten 𝕜 E F p A ^ p.toReal = ∑ i : Fin n, A.singularValues i ^ p.toReal := by
   have hp0 : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp
   subst hn
-  rw [schatten_apply, PiLp.norm_eq_sum hp0, one_div, Real.rpow_inv_rpow (by positivity) hp0.ne']
+  rw [schatten_apply, PiLp.norm_rpow_eq_sum hp0]
   simp only [Real.norm_of_nonneg (A.singularValues_nonneg _)]
 
 /-- The Schatten seminorms dominate the operator norm: `‖A‖ ≤ ‖A‖_p`. -/
