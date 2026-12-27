@@ -80,6 +80,20 @@ theorem traceOf_eq_trace (hB : B.Nondegenerate) {C : LinearMap.BilinForm K V} {S
     ← sum_apply_dualBasis_eq_trace hB.flip (B.dualBasis hB (finBasis K V))]
   simp [dualBasis_flip_dualBasis, h]
 
+/-- The trace is natural under linear equivalences: if `e` carries `B` to `B'` and `C` to `C'`, then
+the trace of `C'` with respect to `B'` is the trace of `C` with respect to `B`. -/
+theorem traceOf_eq_of_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V']
+    [FiniteDimensional K V'] {B' : LinearMap.BilinForm K V'} (e : V ≃ₗ[K] V')
+    (hB : B.Nondegenerate) (hB' : B'.Nondegenerate) (h : ∀ v w, B' (e v) (e w) = B v w)
+    {C : LinearMap.BilinMap K V W} {C' : LinearMap.BilinMap K V' W}
+    (hC : ∀ v w, C' (e v) (e w) = C v w) : B'.traceOf hB' C' = B.traceOf hB C := by
+  let b := finBasis K V
+  have hdual : ⇑(B'.dualBasis hB' (b.map e)) = fun i ↦ e (B.dualBasis hB b i) :=
+    (B'.dualBasis_eq_iff hB' (b.map e) _).mpr fun i j ↦ by
+      rw [Basis.map_apply, h, apply_dualBasis_left]
+  rw [B'.traceOf_eq_sum_dualBasis hB' C' (b.map e), B.traceOf_eq_sum_dualBasis hB C b, hdual]
+  simp only [Basis.map_apply, hC]
+
 /-- The trace of `B` with respect to itself is the dimension. -/
 @[simp]
 theorem traceOf_self (hB : B.Nondegenerate) : B.traceOf hB B = finrank K V := by

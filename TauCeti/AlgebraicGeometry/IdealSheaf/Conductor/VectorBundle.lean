@@ -46,7 +46,7 @@ bundle on a curve is unchanged by pulling back to its normalization.
 
 ## References
 
-* [Stacks Project, Lemma 33.44.11](https://stacks.math.columbia.edu/tag/0AYZ), the degree of a
+* [Stacks Project, Lemma 33.44.13](https://stacks.math.columbia.edu/tag/0AYZ), the degree of a
   pullback, here for a finite birational morphism.
 -/
 

@@ -96,7 +96,7 @@ theorem WittGrothendieckRing.scharlauTransfer_toWittGrothendieck (s : L →ₗ[K
   let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
   apply (WittGrothendieckRing.equivGrothendieck (K := K)).injective
   rw [WittGrothendieckRing.scharlauTransfer, AddMonoidHom.comp_apply]
-  -- Unfold the two Grothendieck equivalences so that `lift_apply_of` exposes the
+  -- Unfold the two Grothendieck equivalences so that `lift_of` exposes the
   -- representative `x`; their additive coercions have no separate compatibility lemma.
   change
     (WittGrothendieckRing.equivGrothendieck (K := K))
@@ -108,7 +108,7 @@ theorem WittGrothendieckRing.scharlauTransfer_toWittGrothendieck (s : L →ₗ[K
             ((WittGrothendieckRing.equivGrothendieck (K := L))
               (toWittGrothendieck x)))) = _
   rw [RingEquiv.apply_symm_apply, toWittGrothendieck_apply,
-    Algebra.GrothendieckAddGroup.lift_apply_of, AddMonoidHom.comp_apply,
+    Algebra.GrothendieckAddGroup.lift_of, AddMonoidHom.comp_apply,
     toWittGrothendieck_apply]
 
 /-- Scharlau transfer carries the hyperbolic ideal into the hyperbolic ideal. -/

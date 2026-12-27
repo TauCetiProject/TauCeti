@@ -10,9 +10,9 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Kernel
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import TauCeti.Analysis.Complex.FieldEmbedding
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke.Marking
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma0.Moduli
 import TauCeti.FieldTheory.IsAlgClosed.Cardinal
 
 /-!
@@ -72,31 +72,18 @@ private theorem exists_cyclicIsogeny_of_modularPolynomial_eq_zero {W W' : Weiers
     (W₁ := (z.quotientPeriodPair n).weierstrassCurve.toAffine) (W₂ := W'.toAffine)).mpr
       ((weierstrassCurve_j_quotientPeriodPair n z).trans hz')
   refine ⟨β.comp ((z.quotientIsogeny n).comp α), by simp [Isogeny.degree_comp, hα, hβ], ?_⟩
-  rw [ker_comp_of_degree_eq_one hβ, isAddCyclic_ker_comp_iff_of_degree_eq_one _ hα,
-    isAddCyclic_ker_iff, pointMapHom_ofIsogeny_quotientIsogeny, ker_quotientPointHom]
-  infer_instance
+  rw [ker_comp_of_degree_eq_one hβ, isAddCyclic_ker_comp_iff_of_degree_eq_one _ hα]
+  exact z.isAddCyclic_ker_quotientIsogeny n
 
 private theorem modularPolynomial_eq_zero_of_cyclicIsogeny {W W' : WeierstrassCurve ℂ}
     [W.IsElliptic] [W'.IsElliptic] (φ : Isogeny W.toAffine W'.toAffine) (hn : φ.degree = n)
     (hφ : IsAddCyclic φ.ker) : aevalAeval W.j W'.j (modularPolynomial n) = 0 := by
-  obtain ⟨P, hP⟩ := (AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq _).mp
-    ((isAddCyclic_ker_iff φ).mp hφ)
-  have hord : addOrderOf P = n := by
-    rw [← Nat.card_zmultiples, hP, card_ker_pointMapHom_ofIsogeny, hn]
-  have hφP : (Hom.ofIsogeny φ).pointMap P = 0 := by
-    rw [← Hom.mem_ker_pointMapHom_iff, ← hP]
-    exact AddSubgroup.mem_zmultiples P
-  -- The pair `(W, P)` is isomorphic to some `(E_z, 1 / n)`.
-  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq (N := n)
-    (X := ⟨W, P⟩) ((PointedWeierstrassCurve.mem_exactOrder_iff _).mpr ⟨‹_›, hord⟩)
-  rw [pointedWeierstrassCurve_def] at hC
-  obtain ⟨α, hα, hαP⟩ :=
-    PointedWeierstrassCurve.exists_degree_eq_one_and_pointMap_eq_of_smul_eq hC
-  have hj : W.j = z.periodPair.weierstrassCurve.j := α.j_eq_of_degree_eq_one hα
-  refine (aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq _ _).mpr
-    ⟨z, by rw [hj, weierstrassCurve_j_periodPair], j_scaleGL_smul_eq_of_pointMap_eq_zero n z
-      (φ.comp α) (by rw [Isogeny.degree_comp, hα, hn, mul_one]) ?_⟩
-  rw [← Hom.ofIsogeny_comp_ofIsogeny, Hom.comp_pointMap, hαP, hφP]
+  obtain ⟨z, β, hβ, hker⟩ := exists_ker_quotientIsogeny_comp_eq φ.ker
+    (φ.card_ker_eq_degree.trans hn)
+  refine (aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq _ _).mpr ⟨z, ?_, ?_⟩
+  · rw [← weierstrassCurve_j_periodPair]
+    exact j_eq_of_degree_eq_one β hβ
+  · exact z.j_scaleGL_smul_eq_of_ker_comp_eq n hker
 
 /-! ### Fields of characteristic zero -/
 

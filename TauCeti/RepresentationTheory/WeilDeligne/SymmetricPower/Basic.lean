@@ -228,7 +228,7 @@ theorem sym_twist (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W)) :
   refine WeilDeligneParameter.ext ?_ (by simp)
   ext w : 1
   refine SymmetricPower.ext fun v ↦ ?_
-  simp [Representation.symmetricPower_apply, MultilinearMap.map_smul_univ]
+  simp [Representation.symmetricPower_apply]
 
 /-! ### Inertial types -/
 

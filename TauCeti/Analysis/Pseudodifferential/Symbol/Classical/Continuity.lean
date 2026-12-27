@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
 
 /-!
@@ -21,6 +22,8 @@ continuous, with their whole asymptotic expansions, under
 * the pointwise composition `(x, ξ) ↦ b(x, ξ) ∘ a(x, ξ)` (`Continuous.classicalSymbol_comp`);
 * the derivatives in the position and in the frequency
   (`TauCeti.ClassicalSymbol.spatialDerivCLM`, `TauCeti.ClassicalSymbol.frequencyDerivCLM`);
+* continuous real-linear maps of the coefficient spaces (`TauCeti.ClassicalSymbol.continuous_map`),
+  such as the pointwise adjoint `a ↦ a†` (`TauCeti.ClassicalSymbol.continuous_pointwiseAdjoint`);
 * asymptotic summation: a family of classical symbols `F t ∼ ∑ₖ c_k t` is continuous when the
   classical symbols `c_k t` of orders `m - k` and the remainders `F t - ∑_{k<N} c_k t` of orders
   `m - N` are continuous families (`TauCeti.ClassicalSymbol.continuous_of_continuous_sub_sum`).
@@ -28,7 +31,10 @@ continuous, with their whole asymptotic expansions, under
 The composition of symbols, whose quantization is the composition of the operators, is an
 asymptotic sum of compositions of derivatives, so these results show that it is continuous in the
 topology of the classical symbols too (`Continuous.classicalSymbol_sharp` in
-`TauCeti.Analysis.Pseudodifferential.Composition.Continuity`).
+`TauCeti.Analysis.Pseudodifferential.Composition.Continuity`). So is the adjoint symbol, an
+asymptotic sum of adjoints of derivatives, for families of symbols that vanish at all positions
+outside one compact set (`Continuous.classicalSymbol_adjoint` in
+`TauCeti.Analysis.Pseudodifferential.Adjoint.Continuity`).
 
 ## The argument
 
@@ -171,6 +177,33 @@ def frequencyDerivCLM (j : Fin n) :
 theorem frequencyDerivCLM_apply (j : Fin n) (a : ClassicalSymbol n V W m) :
     frequencyDerivCLM n V W m j a = frequencyDeriv j a :=
   (rfl)
+
+/-! ### Images under maps of the coefficient spaces -/
+
+section Map
+
+variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
+  [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+
+/-- **Images under coefficient maps are continuous.** The image `a ↦ a.map Φ` of classical symbols
+under a continuous real-linear map `Φ` of the coefficient spaces is continuous, with the homogeneous
+terms and the remainders. -/
+@[fun_prop]
+theorem continuous_map : Continuous fun a : ClassicalSymbol n V W m ↦ a.map Φ := by
+  refine (continuous_iff_of_cutoff default).2 ⟨fun k ↦ ?_, fun N ↦ ?_⟩
+  · simpa only [term_map] using (HomogeneousSymbol.continuous_map Φ).comp' (continuous_term k)
+  · simpa only [remainder_map] using
+      (Symbol.continuous_map Φ).comp' (continuous_remainder default N)
+
+end Map
+
+/-- **The pointwise adjoint `a ↦ a†` of classical symbols is continuous.** -/
+@[fun_prop]
+theorem continuous_pointwiseAdjoint {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [CompleteSpace V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] :
+    Continuous (pointwiseAdjoint : ClassicalSymbol n V W m → ClassicalSymbol n W V m) :=
+  (continuous_map ContinuousLinearMap.adjointRealCLM).congr fun a ↦
+    ext (by rw [toSymbol_map, toSymbol_pointwiseAdjoint])
 
 /-! ### Pointwise composition -/
 

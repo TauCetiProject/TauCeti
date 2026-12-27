@@ -12,7 +12,7 @@ public import Mathlib.InformationTheory.Coding.PrefixFree
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.InformationTheory.Coding.Kraft
 import Mathlib.Tactic.Positivity
-import TauCeti.Data.List.PrefixCount
+import TauCeti.Data.List.Prefix.Count
 import TauCeti.Logic.Function.Update
 
 /-!
