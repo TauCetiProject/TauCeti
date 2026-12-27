@@ -5,8 +5,8 @@ Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.LogCutoffProfile
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Radial
-public import TauCeti.Geometry.Manifold.Riemannian.Surface.LogCutoff.Profile
 
 /-!
 # The logarithmic cutoff at the centre of a normal ball

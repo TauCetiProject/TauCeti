@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Pullback along a flat morphism of ringed spaces is exact
@@ -43,11 +46,18 @@ because `G₃` has a flat stalk there (`LinearMap.lTensor_injective_of_exact_of_
 flatness of `G₃` this fails: pulling back `0 → 𝒪 → 𝒪 → 𝒪/(t) → 0`, the first map multiplication by
 `t` on the affine line over a field, to the origin gives the zero map on the fibre.
 
+If the stalk maps of a family of morphisms to `X` are faithfully flat at points mapping onto `X`,
+then the pullbacks are jointly faithful
+(`TauCeti.SheafOfModules.jointlyFaithful_pullback_of_faithfullyFlat`): the maps `m ↦ 1 ⊗ m` from the
+stalks of a module to those of its pullbacks are injective.
+
 ## References
 
 * The Stacks Project, *Sheaves of Modules*, the section on flat morphisms of ringed spaces.
 * The Stacks Project, *Commutative Algebra*, Tag 00HL: tensoring keeps a short exact sequence of
   modules with flat last term short exact.
+* The Stacks Project, *Commutative Algebra*, Tag 05CK: a faithfully flat ring map `R → S` is
+  universally injective, so `M → S ⊗ M` is injective for every `R`-module `M`.
 -/
 
 public section
@@ -123,6 +133,45 @@ theorem shortExact_map_pullback_of_flat_X₃
     (SheafOfModules.stalkMapCommRing_surjective_of_epi S.g (f y)) _
     ((mono_iff_forall_injective_stalkMapCommRing S.f).1 hS.mono_f (f y))
     (SheafOfModules.exact_stalkMapCommRing_of_exact hS.exact (f y)) _ _ _
+
+/-- If the stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` is faithfully flat, then the canonical map from the
+stalk of a sheaf of modules at `f y` to the stalk of its pullback at `y` is injective. -/
+theorem toPullbackStalk_injective_of_faithfullyFlat (G : SheafOfModules.{u} (ringCatSheaf 𝒪X))
+    (y : Y) (hφ : (ringStalkMap φ y).hom.FaithfullyFlat) :
+    Function.Injective (toPullbackStalk φ G y) := by
+  let := stalkAlgebra φ y
+  let := pullbackStalkModule φ G y
+  have := pullbackStalk_isScalarTower φ G y
+  -- Faithful flatness of a ring map is faithful flatness of the algebra it defines.
+  have : Module.FaithfullyFlat _ _ := hφ
+  exact (LinearMap.injective_iff_tensorProduct_mk_injective
+    (pullbackStalk_isBaseChange φ G y).liftBaseChange_injective).mpr
+      (Module.FaithfullyFlat.tensorProduct_mk_injective _)
+
+/-- **Faithfully flat pullbacks are jointly faithful.** Let `(p i, ψ i)` be a family of morphisms
+of ringed spaces to `(X, 𝒪_X)` such that every point of `X` is the image of a point at which the
+stalk map is faithfully flat. Then two morphisms of sheaves of modules on `X` are equal as soon as
+their pullbacks are. -/
+theorem jointlyFaithful_pullback_of_faithfullyFlat {ι : Type*} {Z : ι → TopCat.{u}}
+    {𝒪Z : ∀ i, Sheaf (Opens.grothendieckTopology (Z i)) CommRingCat.{u}} {p : ∀ i, Z i ⟶ X}
+    (ψ : ∀ i, ringCatSheaf 𝒪X ⟶
+      ((Opens.map (p i)).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf (𝒪Z i)))
+    (hψ : ∀ x, ∃ i z, p i z = x ∧ (ringStalkMap (ψ i) z).hom.FaithfullyFlat) :
+    JointlyFaithful fun i ↦ pullback (ψ i) where
+  map_injective {G G'} g g' h := by
+    -- The two morphisms agree on stalks, since the stalks of `G'` embed in those of its pullbacks.
+    have hs (x : X) (m : ↑(TopCat.Presheaf.stalk G.val.presheaf x)) :
+        PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) x g.val m =
+          PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) x g'.val m := by
+      obtain ⟨i, z, rfl, hz⟩ := hψ x
+      apply toPullbackStalk_injective_of_faithfullyFlat (ψ i) G' z hz
+      rw [toPullbackStalk_naturality_apply, toPullbackStalk_naturality_apply, h i]
+    -- So they agree on sections: these are determined by their germs, and stalk maps send germs to
+    -- germs.
+    ext U m
+    refine TopCat.Presheaf.section_ext ⟨G'.val.presheaf, G'.isSheaf⟩ U.unop _ _ fun x hx ↦ ?_
+    exact (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) x _ _ hx m).symm.trans
+      ((hs x _).trans (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) x _ _ hx m))
 
 end SheafOfModules
 

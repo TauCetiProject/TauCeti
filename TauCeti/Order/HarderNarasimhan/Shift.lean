@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import TauCeti.Algebra.Order.BigOperators.Sum.AntitonePartialSum
-public import TauCeti.Order.HarderNarasimhan.Basic
+public import TauCeti.Order.HarderNarasimhan.Threshold
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -35,6 +35,8 @@ filtrations agree.
 * `TauCeti.RankDegree.slope_shift`: shifted slopes subtract the average of a consecutive block.
 * `TauCeti.RankDegree.isHNSeries_shift_const_iff`: a constant shift does not change
   Harder–Narasimhan series.
+* `TauCeti.RankDegree.isThresholdPiece_shift_const_iff`: a constant shift by `c` turns the threshold
+  pieces at `μ + c` into those at `μ`.
 
 ## References
 
@@ -133,6 +135,19 @@ theorem isHNSeries_shift_const_iff {c : 𝕜} {p : LTSeries L} :
     refine ⟨fun i ↦ semistable_shift_const_iff.2 (h.semistable i), fun i j hij ↦ ?_⟩
     simp only [hslope]
     linarith [h.strictAnti_slope hij]
+
+/-- Shifting by a constant `c` lowers the thresholds by `c`: the threshold pieces at `μ` for the
+shifted degree are the threshold pieces at `μ + c`. -/
+@[simp]
+theorem isThresholdPiece_shift_const_iff {c μ : 𝕜} {x : L} :
+    (D.shift (fun _ ↦ c) antitone_const).IsThresholdPiece a b μ x ↔
+      D.IsThresholdPiece a b (μ + c) x := by
+  have h (y : L) : (D.shift (fun _ ↦ c) antitone_const).degree y -
+      μ * (D.shift (fun _ ↦ c) antitone_const).rank y = D.degree y - (μ + c) * D.rank y := by
+    simp only [degree_shift, rank_shift, sum_const, card_range, nsmul_eq_mul]
+    ring
+  exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, by simpa only [h] using h₃, by simpa only [h] using h₄⟩,
+    fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, by simpa only [h] using h₃, by simpa only [h] using h₄⟩⟩
 
 end RankDegree
 

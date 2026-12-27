@@ -80,6 +80,18 @@ theorem coe_projectiveDeterminantBaseChangeEquiv_tmul (a : A) (x : projectiveDet
       ExteriorAlgebra.baseChangeEquiv R M A (a ⊗ₜ[R] (x : ExteriorAlgebra R M)) := by
   simp [projectiveDeterminantBaseChangeEquiv]
 
+/-- On the image of `⋀ⁿ M` in the determinant, base change of determinants is base change of the
+exterior power. -/
+@[simp]
+theorem projectiveDeterminantBaseChangeEquiv_tmul_ofExteriorPower (n : ℕ) (a : A) (x : ⋀[R]^n M) :
+    projectiveDeterminantBaseChangeEquiv R M A (a ⊗ₜ projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n (exteriorPower.baseChangeEquiv R M A n (a ⊗ₜ x)) := by
+  apply Subtype.ext
+  rw [coe_projectiveDeterminantBaseChangeEquiv_tmul, coe_projectiveDeterminantOfExteriorPower,
+    coe_projectiveDeterminantOfExteriorPower, TensorProduct.tmul_smul,
+    ← algebraMap_smul A (rankIdempotent R M n), map_smul, algebraMap_rankIdempotent,
+    exteriorPower.coe_baseChangeEquiv_tmul]
+
 /-- Scalar extension carries the determinant map to that of the extended linear map. -/
 @[simp]
 theorem _root_.LinearMap.projectiveDeterminantMap_baseChange {N : Type*} [AddCommGroup N]

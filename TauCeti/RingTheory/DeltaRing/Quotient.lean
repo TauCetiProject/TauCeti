@@ -35,6 +35,8 @@ for instance in the construction of prismatic envelopes.
 
 * `TauCeti.DeltaRing.forall_delta_mem_span_iff`: an ideal is `δ`-stable once `δ` maps its
   generators into it.
+* `TauCeti.DeltaRing.delta_mem_mul`, `TauCeti.DeltaRing.delta_mem_pow`: products and powers of
+  `δ`-stable ideals are `δ`-stable.
 * `TauCeti.DeltaRing.IsDeltaMap.delta_mem_ker`: kernels of `δ`-maps are `δ`-stable.
 * `TauCeti.DeltaRing.deltaStabilization_le_iff_forall_iterate`: `deltaStabilization p I ≤ J` if
   and only if every iterate of `δ` maps `I` into `J`.
@@ -64,7 +66,9 @@ variable {p : ℕ} {A : Type*} [CommRing A]
 
 section DeltaStable
 
-variable {B : Type*} [CommRing B] [DeltaRing p A] {I : Ideal A}
+open scoped Pointwise
+
+variable {B : Type*} [CommRing B] [DeltaRing p A] {I J : Ideal A}
 
 /-- If `δ` maps `J` into `J`, then it maps the preimage of `J` under a `δ`-map into itself. -/
 theorem IsDeltaMap.delta_mem_comap [DeltaRing p B] {f : A →+* B} (hf : IsDeltaMap p f)
@@ -96,6 +100,30 @@ theorem forall_delta_mem_span_iff {S : Set A} :
     rw [smul_eq_mul, delta_mul]
     refine add_mem (add_mem (Ideal.mul_mem_left _ _ hx') ?_) (Ideal.mul_mem_left _ _ hx')
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hx p (Nat.pos_of_ne_zero hp))
+
+/-- If `δ` maps the ideals `I` and `J` into themselves, then it maps `I * J` into itself. -/
+theorem delta_mem_mul (hI : ∀ x ∈ I, delta p x ∈ I) (hJ : ∀ x ∈ J, delta p x ∈ J) :
+    ∀ x ∈ I * J, delta p x ∈ I * J := by
+  rcases eq_or_ne p 0 with hp | hp
+  · simp [delta_eq_zero_of_p_eq_zero hp]
+  have h : I * J = Ideal.span ((I : Set A) * (J : Set A)) :=
+    Submodule.mul_eq_span_mul_set I J
+  rw [h, forall_delta_mem_span_iff, ← h]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  rw [delta_mul]
+  exact add_mem (add_mem
+    (Ideal.mul_mem_mul (Ideal.pow_mem_of_mem _ hx p (Nat.pos_of_ne_zero hp)) (hJ y hy))
+    (Ideal.mul_mem_mul_rev (hI x hx) (Ideal.pow_mem_of_mem _ hy p (Nat.pos_of_ne_zero hp))))
+    (Ideal.mul_mem_mul (Ideal.mul_mem_left _ _ (hI x hx)) (hJ y hy))
+
+/-- If `δ` maps the ideal `I` into itself, then it maps every power `I ^ n` into itself. -/
+theorem delta_mem_pow (hI : ∀ x ∈ I, delta p x ∈ I) (n : ℕ) :
+    ∀ x ∈ I ^ n, delta p x ∈ I ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ]
+    exact delta_mem_mul ih hI
 
 end DeltaStable
 

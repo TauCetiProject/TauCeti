@@ -316,6 +316,20 @@ theorem eq_pushforwardForm {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q
   (hA.existsUnique_isConnectionForm_mpullback_eq_mapCoeff hφ hfφ).unique ⟨hA', h⟩
     ⟨hA.pushforwardForm hφ hfφ, hA.mpullback_pushforwardForm hφ hfφ⟩
 
+/-- **Two connection forms have the same pushforward along `f` exactly when `dφ` does not see their
+difference**: `dφ ∘ A = dφ ∘ A'`. For the determinant of a unitary bundle, these are the connection
+forms with the same determinant connection. -/
+theorem pushforwardForm_eq_pushforwardForm_iff
+    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA' : IsConnectionForm A') :
+    PrincipalBundle.pushforwardForm IG IH f hf φ A =
+        PrincipalBundle.pushforwardForm IG IH f hf φ A' ↔
+      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A =
+        SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ hA'.eq_pushforwardForm hφ hfφ (hA.pushforwardForm hφ hfφ) ?_⟩
+  · rw [← hA.mpullback_pushforwardForm (hf := hf) hφ hfφ, h,
+      hA'.mpullback_pushforwardForm hφ hfφ]
+  · rw [hA.mpullback_pushforwardForm hφ hfφ, h]
+
 omit hφ hfφ in
 /-- **Pushing forward along the identity** returns the connection form. -/
 theorem pushforwardForm_id

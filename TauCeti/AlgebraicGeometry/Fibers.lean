@@ -471,6 +471,13 @@ lemma isPullback_genericFiberMap :
       exact isPullback_genericFiber R L toBase)
     (genericFiberMap_snd R φ toBase) (isPullback_genericFiber R K toBase)
 
+/-- For a homomorphism `φ : K → L` of fields over `R`, the comparison map `X_L ⟶ X_K` is
+surjective. -/
+instance surjective_genericFiberMap {K L : Type u} [Field K] [Field L] [Algebra R K] [Algebra R L]
+    (φ : K →ₐ[R] L) : Surjective (genericFiberMap R φ toBase) :=
+  MorphismProperty.of_isPullback (P := @Surjective) (isPullback_genericFiberMap R φ toBase).flip
+    inferInstance
+
 /-- The comparison map of the identity algebra map is the identity. -/
 @[simp]
 lemma genericFiberMap_id : genericFiberMap R (AlgHom.id R K) toBase = 𝟙 _ := by

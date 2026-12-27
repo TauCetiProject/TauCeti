@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.Martingale.QuadraticSums
 
 /-!
 # Orthogonality of Hilbert-valued martingale differences
@@ -37,7 +38,9 @@ martingale differences, it says that the second moment of a finite sum of martin
 is the sum of their second moments; the real-valued form of this identity is
 `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`. Transforming each difference by
 a deterministic continuous linear map keeps it a martingale difference, which bounds the second
-moment of the transformed sum by the operator norms of the maps.
+moment of the transformed sum by the operator norms of the maps. For deterministic real weights
+`w s` and a real Hilbert space, the second moment of `∑_{s < t} w s • Y s` is exactly
+`∑_{s < t} (w s)² ∫ ‖Y s‖²`.
 
 ## Main results
 
@@ -52,6 +55,9 @@ moment of the transformed sum by the operator norms of the maps.
 * `TauCeti.MeasureTheory.eLpNorm_sum_range_apply_sq_le`: the second moment of
   `∑_{s < t} L s (Y s)`, for martingale differences `Y s` and continuous linear maps `L s`, is at
   most `∑_{s < t} ‖L s‖² ‖Y s‖₂²`.
+* `TauCeti.MeasureTheory.integral_norm_sq_sum_range_smul_of_condExp_eq_zero`: the second moment
+  of `∑_{s < t} w s • Y s`, for martingale differences `Y s` and real weights `w s`, is
+  `∑_{s < t} (w s)² ∫ ‖Y s‖²`.
 
 ## References
 
@@ -226,5 +232,35 @@ theorem eLpNorm_sum_range_apply_sq_le [SigmaFiniteFiltration μ ℱ] {E : Type*}
   rw [← mul_pow]
   gcongr
   exact (L s).eLpNorm_comp_le
+
+end TauCeti.MeasureTheory
+
+namespace TauCeti.MeasureTheory
+
+open _root_.MeasureTheory
+
+variable {Ω H : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+
+/-- **Orthogonality of weighted martingale differences.** If each `Y s` is `ℱ (s + 1)`-measurable,
+integrable and square-integrable, with values in a real Hilbert space, and `μ[Y s | ℱ s] = 0`,
+then for deterministic real weights `w s` the second moment of `∑_{s < t} w s • Y s` is
+`∑_{s < t} (w s)² ∫ ‖Y s‖²`. The filtration only needs to be σ-finite. -/
+theorem integral_norm_sq_sum_range_smul_of_condExp_eq_zero [SigmaFiniteFiltration μ ℱ]
+    {Y : ℕ → Ω → H} (hY : ∀ s, StronglyMeasurable[ℱ (s + 1)] (Y s))
+    (hint : ∀ s, Integrable (Y s) μ) (hY₂ : ∀ s, MemLp (Y s) 2 μ)
+    (hc : ∀ s, μ[Y s | ℱ s] =ᵐ[μ] 0) (w : ℕ → ℝ) (t : ℕ) :
+    ∫ ω, ‖∑ s ∈ range t, w s • Y s ω‖ ^ 2 ∂μ = ∑ s ∈ range t, w s ^ 2 * ∫ ω, ‖Y s ω‖ ^ 2 ∂μ := by
+  -- `w s • Y s` is the `s`-th increment of the partial-sum martingale, weighted by the
+  -- deterministic height `w s`.
+  have h := (martingale_sum_range hY hint hc).integral_norm_sq_sum_bilin_sub
+    (ContinuousLinearMap.lsmul ℝ ℝ) (τ := id) (n := t) (v := fun s _ ↦ w s) monotoneOn_id
+    (fun _ _ ↦ aestronglyMeasurable_const)
+    (fun s _ ↦ by simpa [sum_range_succ_sub_sum, Pi.smul_def] using (hY₂ s).const_smul (w s))
+  simp only [id, sum_range_succ_sub_sum, ContinuousLinearMap.lsmul_apply] at h
+  rw [h]
+  refine sum_congr rfl fun s _ ↦ ?_
+  simp_rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  exact integral_const_mul _ _
 
 end TauCeti.MeasureTheory

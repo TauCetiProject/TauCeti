@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.OpenPos
+public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!
@@ -36,6 +38,10 @@ constant function on a compact space) on a measurable space with `[OpensMeasurab
 * For an arbitrary measure `μ`, the integral of a locally constant function on a compact space
   taking values almost everywhere in an `R`-submodule lies in that submodule
   (`IsLocallyConstant.integral_mem`), via `MeasureTheory.integral_mem_of_finite_range`.
+* A locally constant function with compact support is integrable for every measure that is finite on
+  compact sets (`LocallyConstant.compactlySupported.integrable`). On a topological group, so is the
+  convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two such functions with values in a normed ring
+  (`LocallyConstant.compactlySupported.integrable_mul_inv_mul`).
 * On a locally compact, zero-dimensional Hausdorff space, every nonempty open set `U` contains a
   nonempty compact open set `K`. For a measure that is positive on nonempty open sets and finite on
   compact sets, the indicator of `K` times a nonzero vector is a locally constant function with
@@ -160,6 +166,26 @@ theorem map_integral_apply_eq {Z F : Type*} [CompactSpace X] [IsProbabilityMeasu
 end IsLocallyConstant
 
 namespace LocallyConstant
+
+/-- A locally constant function with compact support and values in a normed group is integrable for
+every measure that is finite on compact sets. -/
+theorem compactlySupported.integrable {R X E : Type*} [Semiring R]
+    [NormedAddCommGroup E] [Module R E] [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] (m : Measure X) [IsFiniteMeasureOnCompacts m]
+    (f : compactlySupported R X E) : Integrable (f : LocallyConstant X E) m :=
+  (f : LocallyConstant X E).continuous.integrable_of_hasCompactSupport
+    (mem_compactlySupported.1 f.property)
+
+/-- The convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two locally constant functions with
+compact support and values in a normed ring is integrable for every measure that is finite on
+compact sets. -/
+theorem compactlySupported.integrable_mul_inv_mul {R G : Type*} [NormedRing R] [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    (m : Measure G) [IsFiniteMeasureOnCompacts m] (f₁ f₂ : compactlySupported R G R) (x : G) :
+    Integrable (fun y ↦ (f₁ : LocallyConstant G R) y * (f₂ : LocallyConstant G R) (y⁻¹ * x)) m :=
+  ((f₁ : LocallyConstant G R).continuous.mul ((f₂ : LocallyConstant G R).continuous.comp
+    (continuous_inv.mul continuous_const))).integrable_of_hasCompactSupport
+      (mem_compactlySupported.1 f₁.property).mul_right
 
 variable {R X E : Type*} [Semiring R] [TopologicalSpace X] [LocallyCompactSpace X]
   [ZeroDimensionalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]

@@ -54,6 +54,8 @@ this quotient plus the degree of the torsion.
   and degree are well defined.
 * `TauCeti.StalkFamily.subsingleton_ofTorsion_hom`: there are no nonzero morphisms from a torsion
   family to a torsion-free one.
+* `TauCeti.StalkFamily.isoEquivOfInjective`: the isomorphisms of torsion-free families are the
+  linear equivalences of the generic stalks which preserve the lattices.
 * `TauCeti.StalkFamily.nonempty_iso_ofBases_biprod_ofTorsion`: the torsion is a direct summand.
 * `TauCeti.coherentSheafOfDegree_iff_exists_iso`: the coherent sheaves of rank `r` and degree `d`
   are the sums of a vector bundle of rank `r` and degree `d - l` and a torsion sheaf of degree `l`.
@@ -352,6 +354,86 @@ theorem subsingleton_ofTorsion_hom (hE : ∀ P, Injective (E.toGeneric P))
   have hl (f : (ofTorsion k F).obj T ⟶ E) (P x) : (f.left P).hom x = 0 :=
     hE P (by rw [← right_toGeneric, hr, map_zero])
   exact ⟨fun f g ↦ hom_ext (fun P x ↦ by rw [hl, hl]) fun v ↦ by rw [hr, hr]⟩
+
+/-! ### Torsion-free families -/
+
+/-- Morphisms into a torsion-free family are determined by the map on generic stalks. -/
+theorem hom_ext_of_injective (hE' : ∀ P, Injective (E'.toGeneric P)) {f g : E ⟶ E'}
+    (h : f.right = g.right) : f = g :=
+  hom_ext (fun P x ↦ hE' P (by rw [← right_toGeneric, ← right_toGeneric, h])) fun v ↦ by rw [h]
+
+/-- A linear map of generic stalks which maps the images of the stalks into each other comes from a
+morphism, if the target is torsion-free. -/
+def homOfInjective (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
+    (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) : E ⟶ E' :=
+  -- `E.toGeneric P` is `E.hom P` as a semilinear map, so `φ P` is `g ∘ E.toGeneric P`.
+  let φ (P : Place k F) := ((ModuleCat.restrictScalars (algebraMap P.integers F)).map
+    (ModuleCat.ofHom g)).hom ∘ₗ (E.hom P).hom
+  homMk (fun P ↦ (φ P).codLift (E'.hom P).hom (hE' P) (h P)) g
+    fun P x ↦ (LinearMap.congr_fun ((φ P).comp_codLift _ (hE' P) (h P)) x).symm
+
+@[simp]
+theorem homOfInjective_right (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
+    (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) :
+    (homOfInjective hE' g h).right = ModuleCat.ofHom g := (rfl)
+
+/-- The isomorphisms between torsion-free families are the linear equivalences of the generic stalks
+which map the lattices onto each other. -/
+def isoEquivOfInjective (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) : (E ≅ E') ≃ {g : E.right ≃ₗ[F] E'.right //
+      ∀ P v, v ∈ Set.range (E.toGeneric P) ↔ g v ∈ Set.range (E'.toGeneric P)} where
+  toFun e := ⟨((Comma.snd _ _).mapIso e).toLinearEquiv, fun P v ↦ by
+    refine ⟨?_, ?_⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨(e.hom.left P).hom x, by simp [← right_toGeneric]⟩
+    · rintro ⟨y, hy⟩
+      exact ⟨(e.inv.left P).hom y, by simp [← right_toGeneric, hy]⟩⟩
+  invFun g :=
+    { hom := homOfInjective hE' g.val fun P x ↦ (g.property P _).mp ⟨x, rfl⟩
+      inv := homOfInjective hE g.val.symm fun P y ↦ (g.property P _).mpr
+        ⟨y, (g.val.apply_symm_apply _).symm⟩
+      hom_inv_id := hom_ext_of_injective hE <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+        simp
+      inv_hom_id := hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+        simp }
+  left_inv e := Iso.ext <| hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+    simp
+  right_inv g := Subtype.ext <| LinearEquiv.ext fun v ↦ by simp
+
+@[simp]
+theorem isoEquivOfInjective_apply (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (e : E ≅ E') (v : E.right) :
+    (isoEquivOfInjective hE hE' e).val v = e.hom.right.hom v := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_apply_symm (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (e : E ≅ E') (v : E'.right) :
+    (isoEquivOfInjective hE hE' e).val.symm v = e.inv.right.hom v := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_symm_apply_hom_right (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
+    ((isoEquivOfInjective hE hE').symm g).hom.right = ModuleCat.ofHom g.val.toLinearMap := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_symm_apply_inv_right (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
+    ((isoEquivOfInjective hE hE').symm g).inv.right = ModuleCat.ofHom g.val.symm.toLinearMap :=
+  (rfl)
+
+/-- The linear equivalence of the identity is the identity. -/
+@[simp]
+theorem isoEquivOfInjective_refl (hE : ∀ P, Injective (E.toGeneric P)) :
+    (isoEquivOfInjective hE hE (Iso.refl E)).val = LinearEquiv.refl F E.right :=
+  LinearEquiv.ext fun v ↦ by simp
+
+/-- The linear equivalence of a composite is the composite of the linear equivalences. -/
+@[simp]
+theorem isoEquivOfInjective_trans {E'' : StalkFamily k F} (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (hE'' : ∀ P, Injective (E''.toGeneric P))
+    (e : E ≅ E') (e' : E' ≅ E'') : (isoEquivOfInjective hE hE'' (e ≪≫ e')).val =
+      (isoEquivOfInjective hE hE' e).val ≪≫ₗ (isoEquivOfInjective hE' hE'' e').val :=
+  LinearEquiv.ext fun v ↦ by simp
 
 /-! ### Local bases -/
 

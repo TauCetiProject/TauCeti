@@ -12,11 +12,12 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Vanishing
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.PartitionOfUnity.LocallyConstant
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
+import TauCeti.Geometry.Manifold.Morse.Interior
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
 import TauCeti.Topology.Algebra.Ring.InjectiveAffine
 
 /-!
-# Separating critical values: the existence of excellent functions
+# Excellent functions: separating critical values, existence and openness
 
 A function is excellent (`TauCeti.IsExcellent`) when it is Morse on the interior and takes pairwise
 distinct values at its critical points. This file shows that, on a compact manifold, any function
@@ -24,7 +25,8 @@ with finitely many critical points can be made injective on its critical set by 
 small perturbation, without moving the critical points or changing the function near them other
 than by adding a constant. Consequently excellent functions exist and are dense on compact
 boundaryless manifolds, and excellent triad functions exist near any triad function which is Morse
-on the interior.
+on the interior. Conversely, excellence is an open condition, on manifolds with boundary or
+corners as long as no critical point lies on the boundary.
 
 **The perturbation.** Let `F` be the finite critical set of `f`, number its points by an injection
 `a`, and choose a smooth function `ψ` equal to the constant `a q` near each critical point `q` and
@@ -55,6 +57,15 @@ vanishes near `C`.
   an excellent function on `X` to one with values in `(0, 1)`, so `X` carries an excellent triad
   function (`TauCeti.exists_isTriadFunction_empty_isExcellent`).
 
+**Openness.** Let `f` be excellent on a compact manifold, with no critical point on the
+boundary. Its critical points are finitely many nondegenerate points of the interior, with
+distinct values, which can be separated by pairwise disjoint open sets `W`. Each critical point
+`q` persists: functions near `f` have exactly one critical point in a compact neighbourhood of
+`q` in the interior, nondegenerate, with value in the `W` around `f q`
+(`IsManifoldNondegenerateCriticalPoint.exists_mem_nhds_eventually_criticalPoint_of_mem_interior`),
+and they have no critical point outside the union of these neighbourhoods. So functions near `f`
+are excellent (`TauCeti.IsExcellent.eventually_isExcellent`).
+
 ## Main results
 
 * `ContMDiffMap.exists_injOn_criticalPoints_of_finite`: on a compact manifold, a smooth function
@@ -68,6 +79,11 @@ vanishes near `C`.
   the interior can be approximated by excellent triad functions equal to it near the boundary.
 * `TauCeti.exists_isTriadFunction_empty_isExcellent`: a closed manifold `X` carries an excellent
   triad function for the triad `(X; ∅, ∅)`.
+* `TauCeti.IsExcellent.eventually_isExcellent`: on a compact manifold, the functions near an
+  excellent function with no critical point on the boundary are again such functions; in
+  particular, so are the functions near an excellent triad function.
+* `TauCeti.isOpen_setOf_isExcellent`: on a compact boundaryless manifold, excellent functions form
+  an open set.
 
 ## References
 
@@ -209,6 +225,63 @@ theorem IsTriadFunction.exists_isTriadFunction_isExcellent {V₀ V₁ : Set M}
   · rw [hcrit] at hc
     exact hnd x hc (hm.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hx hc)
 
+omit [T2Space M] in
+/-- **Excellence is an open condition.** On a compact manifold, let `f` be a smooth excellent
+function with no critical point on the boundary. Every smooth function near `f` in the weak
+Whitney topology is again excellent with no critical point on the boundary.
+
+In particular an excellent triad function has a weak Whitney neighbourhood of excellent
+functions. The boundary hypothesis cannot be dropped: on `[0, 1]` the function `x ↦ x ^ 3` is
+excellent, its only critical point being the boundary point `0`, but it is the limit as `ε → 0`
+of the functions `x ↦ (x - ε) ^ 3 + ε ^ 3`, whose only critical point `ε` is degenerate. -/
+theorem IsExcellent.eventually_isExcellent {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} (hf : IsExcellent I f)
+    (hb : Disjoint (criticalPoints I f) (I.boundary M)) :
+    ∀ᶠ g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ in 𝓝 f,
+      IsExcellent I g ∧ Disjoint (criticalPoints I g) (I.boundary M) := by
+  set C := criticalPoints I f
+  have hint : C ⊆ I.interior M := I.compl_boundary (M := M) ▸ hb.subset_compl_right
+  have hfin : C.Finite := hf.finite_criticalPoints (f.contMDiff.of_le (by simp)) hb
+  -- Pairwise disjoint open neighbourhoods `W` of the critical values of `f`.
+  obtain ⟨W, hW, hWd⟩ := (hfin.image f).t2_separation
+  -- Each critical point `q` of `f` persists: functions near `f` have exactly one critical point
+  -- in a compact neighbourhood `K q ⊆ I.interior M` of `q`, nondegenerate, with value in
+  -- `W (f q)`.
+  choose! K hK hKint _ hKg using fun q (hq : q ∈ C) ↦
+    (hf.isMorseOn_interior.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (hint hq)
+      hq).exists_mem_nhds_eventually_criticalPoint_of_mem_interior (n := ∞) (by simp) (hint hq)
+      ((I.isOpen_interior_of_finiteDimensional M).mem_nhds (hint hq))
+  -- Functions near `f` have all their critical points in the union of the interiors of the `K q`.
+  set O := ⋃ q ∈ C, interior (K q)
+  have hO := isOpen_setOf_forall_mfderiv_eq_zero_imp_mem (I := I) (J := 𝓘(ℝ)) (N := ℝ) (n := ∞)
+    (by simp) (O := O) (isOpen_biUnion fun _ _ ↦ isOpen_interior)
+  have hfO : f ∈ {h : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | ∀ x, mfderiv I 𝓘(ℝ) h x = 0 → x ∈ O} :=
+    fun x hx ↦ mem_biUnion (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
+      (mem_interior_iff_mem_nhds.2 (hK x (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)))
+  filter_upwards [hO.mem_nhds hfO, (eventually_all_finite hfin).2 fun q hq ↦
+    hKg q hq univ univ_mem (W (f q)) ((hW _).2.mem_nhds (hW _).1)] with g hgO hgK
+  -- Every critical point of `g` is the unique critical point of `g` in some `K q`.
+  have hcrit (x : M) (hx : x ∈ criticalPoints I g) : ∃ q ∈ C, x ∈ K q ∧ g x ∈ W (f q) ∧
+      IsManifoldNondegenerateCriticalPoint I g x := by
+    obtain ⟨q, hq, hxq⟩ := mem_iUnion₂.1 (hgO x (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx))
+    obtain ⟨y, ⟨hyK, -⟩, hyW, hy, -, huniq⟩ := hgK q hq
+    obtain rfl := huniq x (interior_subset hxq) hx
+    exact ⟨q, hq, hyK, hyW, hy⟩
+  refine ⟨⟨(isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl).2
+    ⟨g.contMDiff.contMDiffOn, fun x _ hx ↦ ?_⟩, fun x hx x' hx' hxx' ↦ ?_⟩,
+    disjoint_left.2 fun x hx ↦ ?_⟩
+  · obtain ⟨-, -, -, -, hnd⟩ := hcrit x hx
+    exact hnd
+  · obtain ⟨q, hq, hxq, hxW, -⟩ := hcrit x hx
+    obtain ⟨q', hq', hxq', hxW', -⟩ := hcrit x' hx'
+    -- The values `g x = g x'` lie in `W (f q)` and `W (f q')`, so `f q = f q'` and `q = q'`.
+    obtain rfl : q = q' := hf.injOn_criticalPoints hq hq' (by_contra fun hne ↦
+      disjoint_left.1 (hWd (mem_image_of_mem f hq) (mem_image_of_mem f hq') hne) hxW
+        (hxx' ▸ hxW'))
+    obtain ⟨y, -, -, -, -, huniq⟩ := hgK q hq
+    exact (huniq x hxq hx).trans (huniq x' hxq' hx').symm
+  · obtain ⟨q, hq, hxq, -⟩ := hcrit x hx
+    exact I.disjoint_interior_boundary.notMem_of_mem_left (hKint q hq hxq)
+
 variable [I.Boundaryless]
 
 omit [FiniteDimensional ℝ E] in
@@ -233,6 +306,15 @@ theorem dense_setOf_isExcellent : Dense {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | I
   intro x _ hx
   rw [hcrit] at hx
   exact hnd x hx (hf'.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hx)
+
+omit [T2Space M] in
+/-- **Excellent functions form an open set.** On a compact boundaryless finite-dimensional
+manifold, the smooth functions which are Morse and take pairwise distinct values at their critical
+points form an open set in the weak Whitney topology; with `TauCeti.dense_setOf_isExcellent` they
+form an open dense set. -/
+theorem isOpen_setOf_isExcellent : IsOpen {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | IsExcellent I f} :=
+  isOpen_iff_mem_nhds.2 fun f (hf : IsExcellent I f) ↦ (hf.eventually_isExcellent (by
+    simp [ModelWithCorners.Boundaryless.boundary_eq_empty])).mono fun _ h ↦ h.1
 
 omit [FiniteDimensional ℝ E] in
 /-- **Excellent functions exist** on a compact boundaryless finite-dimensional Hausdorff manifold:
