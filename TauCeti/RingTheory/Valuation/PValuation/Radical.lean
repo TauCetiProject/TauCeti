@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Valuation.PValuation.SameRank
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Valuation.Algebraic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.LinearIndependent
@@ -128,10 +129,7 @@ private theorem ker_radicalToValueQuotient [HenselianLocalRing V] (hV : IsPValua
   rintro ⟨c, hc⟩
   obtain ⟨n, hn, a, ha⟩ := mem_radicalSubgroup_iff.mp t.property
   obtain ⟨b, hb⟩ := hV.exists_eq_algebraMap_of_pow_eq_of_valuation_eq hW hVW hn.ne' ha hc
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    simp [t.val.ne_zero] at hb
-  exact ⟨Units.mk0 b hb0, Units.ext hb.symm⟩
+  exact (mem_range_iff_exists_units_map_eq (algebraMap K L) t.val).mp ⟨b, hb.symm⟩
 
 variable [Algebra.IsAlgebraic K L]
 
@@ -141,14 +139,12 @@ theorem unitsToValueGroup_domRestrict_radicalSubgroup_surjective [HenselianLocal
     (hV : IsPValuation p d V) (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) :
     Function.Surjective (W.valuation.unitsToValueGroup.domRestrict (radicalSubgroup K L)) := by
   intro g
-  obtain ⟨x, hx⟩ := MonoidWithZeroHom.mem_valueGroup_iff.mp g.property
-  have hx0 : x ≠ 0 := W.valuation.ne_zero_iff.mp (hx.trans_ne (Units.ne_zero _))
+  obtain ⟨x, rfl⟩ := W.valuation.unitsToValueGroup_surjective g
   obtain ⟨t, ht⟩ := hV.exists_radical_valuation_eq hW hVW
-    (Algebra.IsAlgebraic.isAlgebraic x) hx0
+    (Algebra.IsAlgebraic.isAlgebraic (x : L)) x.ne_zero
   refine ⟨t, Subtype.ext (Units.ext ?_)⟩
-  rw [MonoidHom.domRestrict_apply, MonoidWithZeroHom.coe_unitsToValueGroup,
-    Valuation.coe_toMonoidWithZeroHom, ht]
-  exact hx
+  simpa only [MonoidHom.domRestrict_apply, MonoidWithZeroHom.coe_unitsToValueGroup,
+    Valuation.coe_toMonoidWithZeroHom] using ht
 
 variable [HenselianLocalRing V]
 

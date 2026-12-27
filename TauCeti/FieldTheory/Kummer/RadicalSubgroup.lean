@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Radicals in a field extension
@@ -38,14 +39,9 @@ theorem mem_radicalSubgroup_iff {t : Lˣ} :
     isOfFinOrder_iff_pow_eq_one, QuotientGroup.mk'_apply, ← QuotientGroup.mk_pow,
     QuotientGroup.eq_one_iff,
     MonoidHom.mem_range]
-  refine exists_congr fun n ↦ and_congr_right fun _ ↦ ⟨?_, ?_⟩
-  · rintro ⟨c, hc⟩
-    exact ⟨c, (congrArg Units.val hc).symm⟩
-  · rintro ⟨c, hc⟩
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      simp [t.ne_zero] at hc
-    exact ⟨Units.mk0 c hc0, Units.ext hc.symm⟩
+  refine exists_congr fun n ↦ and_congr_right fun _ ↦ ?_
+  simpa only [Set.mem_range, Units.val_pow_eq_pow_val, eq_comm] using
+    (mem_range_iff_exists_units_map_eq (algebraMap K L) (t ^ n)).symm
 
 /-- Every nonzero element of the base field is a radical in the extension. -/
 theorem range_unitsMap_le_radicalSubgroup :
