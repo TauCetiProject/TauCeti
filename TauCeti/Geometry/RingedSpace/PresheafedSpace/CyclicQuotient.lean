@@ -36,15 +36,15 @@ powers can be taken in the form in which they are known in an application.
 
 ## Main definitions
 
-* `AlgebraicGeometry.PresheafedSpace.isLimitSectionsFork`: the sections of the quotient are the
-  equalizer of the identity and `φ` on the sections of `X`.
+* `AlgebraicGeometry.PresheafedSpace.isLimitInvariantSectionsFork`: the sections of the
+  quotient are the equalizer of the identity and `φ` on the sections of `X`.
 
 ## Main results
 
-* `AlgebraicGeometry.PresheafedSpace.base_eq_base_iff_of_isColimit`: the fibres of `q` are the
-  orbits of `φ`.
-* `AlgebraicGeometry.PresheafedSpace.isOpenQuotientMap_base_of_isColimit`: `q` is an open quotient
-  map.
+* `AlgebraicGeometry.PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient`: the
+  fibres of `q` are the orbits of `φ`.
+* `AlgebraicGeometry.PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient`: `q` is
+  an open quotient map.
 * `AlgebraicGeometry.PresheafedSpace.injOn_base_of_disjoint_preimage_zpow`: `q` is injective on a
   set disjoint from its translates by the nonzero powers of `φ`, for instance a wandering open.
 * `AlgebraicGeometry.PresheafedSpace.isIso_appLE_of_isWanderingOpen`: over the image of a wandering
@@ -56,10 +56,10 @@ powers can be taken in the form in which they are known in an application.
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §II.1, where
   the relative Fargues–Fontaine curve is formed as such a quotient.
-* The theorem on sections over wandering opens, and its proof by gluing the transports of a section
-  to the translates of the open, generalize the original formalization of
-  `TauCeti.FarguesFontaine.isIso_spaXPresheafRestrict` for the `p`-typical Fargues–Fontaine curve,
-  in `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.WindowSections`.
+* `TauCeti.FarguesFontaine.isIso_spaXPresheafRestrict`, for the `p`-typical Fargues–Fontaine curve,
+  is the case of Frobenius of the theorem on sections over wandering opens. The argument here, which
+  glues the transports of a section to the translates of the open, is due to its original
+  formalization.
 -/
 
 public section
@@ -88,7 +88,7 @@ include he
 
 /-- **The points of the quotient are the orbits**: two points of `X` have the same image in the
 quotient by `φ` exactly when an integer power of `φ` carries one to the other. -/
-theorem base_eq_base_iff_of_isColimit {x y : X} :
+theorem base_eq_base_iff_of_isColimit_cyclicQuotient {x y : X} :
     q.base x = q.base y ↔ ∃ n : ℤ, (e ^ n) y = x := by
   have hw : Function.Semiconj q.base e (1 : Z ≃ₜ Z) := fun x ↦
     he ▸ (congr($(congrArg Hom.base w) x)).symm
@@ -106,11 +106,11 @@ theorem base_eq_base_iff_of_isColimit {x y : X} :
     (Quotient.exact (congr($hd x).symm.trans ((congrArg _ h).trans congr($hd y))))
 
 /-- The projection onto the quotient by an automorphism is an open quotient map. -/
-theorem isOpenQuotientMap_base_of_isColimit : IsOpenQuotientMap q.base := by
+theorem isOpenQuotientMap_base_of_isColimit_cyclicQuotient : IsOpenQuotientMap q.base := by
   have hquot : IsQuotientMap q.base :=
     TopCat.isQuotientMap_of_isColimit_cofork _ (isColimitCoforkMapOfIsColimit (forget C) w hq)
   refine hquot.isOpenQuotientMap_of_fibers_eq_orbits (G := Subgroup.zpowers e) fun x y ↦ ?_
-  simp only [base_eq_base_iff_of_isColimit hq he, MulAction.mem_orbit_zpowers_iff,
+  simp only [base_eq_base_iff_of_isColimit_cyclicQuotient hq he, MulAction.mem_orbit_zpowers_iff,
     Homeomorph.smul_def]
 
 /-- The projection to the quotient is injective on a set, open or not, that is disjoint from its
@@ -118,7 +118,7 @@ translates by the nonzero powers of `φ`. -/
 theorem injOn_base_of_disjoint_preimage_zpow {V : Set X}
     (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(e ^ k) ⁻¹' V) V) : Set.InjOn q.base V := by
   intro x hx y hy hxy
-  obtain ⟨n, rfl⟩ := (base_eq_base_iff_of_isColimit hq he).mp hxy
+  obtain ⟨n, rfl⟩ := (base_eq_base_iff_of_isColimit_cyclicQuotient hq he).mp hxy
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · exact (Set.disjoint_left.mp (hV n hn) hx hy).elim
@@ -126,8 +126,8 @@ theorem injOn_base_of_disjoint_preimage_zpow {V : Set X}
 /-- A wandering open embeds as an open subspace of the quotient. -/
 private theorem isOpenEmbedding_ofRestrict_comp_base {V : Opens X} (hV : IsWanderingOpen e V) :
     IsOpenEmbedding (X.ofRestrict V.isOpenEmbedding ≫ q).base :=
-  (isOpenQuotientMap_base_of_isColimit hq he).isOpenMap.isOpenEmbedding_domRestrict
-    (isOpenQuotientMap_base_of_isColimit hq he).continuous.continuousOn V.isOpen
+  (isOpenQuotientMap_base_of_isColimit_cyclicQuotient hq he).isOpenMap.isOpenEmbedding_domRestrict
+    (isOpenQuotientMap_base_of_isColimit_cyclicQuotient hq he).continuous.continuousOn V.isOpen
     (injOn_base_of_disjoint_preimage_zpow hq he
       (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2)
 
@@ -145,7 +145,7 @@ include hq
 /-- **The sections of the quotient are the invariant sections**: over an open `U` of the quotient of
 `X` by `φ`, the sections of `𝒪_Z` are the equalizer of the identity and `φ` on the sections of
 `𝒪_X` over the preimage of `U`. -/
-noncomputable def isLimitSectionsFork (U : Opens Z) :
+noncomputable def isLimitInvariantSectionsFork (U : Opens Z) :
     IsLimit (Fork.ofι (f := 𝟙 _) (g := φ.appLE _ _ (map_base_obj_le_of_comp_eq w U))
       (q.c.app (op U)) ((Category.comp_id _).trans (c_app_comp_appLE_of_comp_eq w U).symm)) :=
   have h : (𝟙 X : X ⟶ X).appLE _ _ le_rfl = 𝟙 (X.presheaf.obj (op ((Opens.map q.base).obj U))) :=
@@ -173,7 +173,7 @@ private noncomputable abbrev translate (φ : X ⟶ X) [IsIso φ] (V : Opens X) (
 private theorem mem_translate (he : ⇑φ.base = e) {k : ℤ} {x : X} :
     x ∈ translate φ V k ↔ (e ^ k) x ∈ V := by
   rw [← (aut φ).coe_base_zpow he]
-  rfl
+  exact Opens.mem_map
 
 private theorem disjoint_translate (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {i j : ℤ}
     (hij : i ≠ j) : translate φ V i ⊓ translate φ V j = ⊥ := by
@@ -213,7 +213,7 @@ private theorem ofArrows_translate_mem (he : ⇑φ.base = e) {U : Opens Z}
     Sieve.ofArrows _ (fun k ↦ homOfLE (translate_le w hVU k)) ∈
       Opens.grothendieckTopology _ ((Opens.map q.base).obj U) := fun x hx ↦ by
   obtain ⟨y, hy, hxy⟩ : q.base x ∈ q.base '' V := hU hx
-  obtain ⟨k, hk⟩ := (base_eq_base_iff_of_isColimit hq he).mp hxy
+  obtain ⟨k, hk⟩ := (base_eq_base_iff_of_isColimit_cyclicQuotient hq he).mp hxy
   exact ⟨_, homOfLE (translate_le w hVU k), Sieve.ofArrows_mk _ _ k,
     (mem_translate he).mpr (hk ▸ hy)⟩
 
@@ -247,25 +247,24 @@ private theorem exists_comp_appLE_eq_id (hX : X.presheaf.IsSheaf) (he : ⇑φ.ba
   have hinv : s ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq w U) = s := by
     refine hX.hom_ext_ofArrows _ hcover fun k ↦ ?_
     have hk : φ ≫ (aut φ ^ (k - 1)).asIso.hom = (aut φ ^ k).asIso.hom := by
-      conv_rhs => rw [← sub_add_cancel k 1, zpow_add_one]
-      rfl
+      conv_rhs => rw [← sub_add_cancel k 1, zpow_add_one, Aut.mul_asIso, Iso.trans_hom]
+      rw [asIso_hom]
     have hle : translate φ V k ≤ (Opens.map φ.base).obj (translate φ V (k - 1)) := by
-      rw [translate, ← hk]
-      rfl
+      rw [translate, ← hk, comp_base, Opens.map_comp_obj]
     rw [hs, Category.assoc, Hom.appLE_map,
       ← Hom.map_appLE φ hle (homOfLE (translate_le w hVU (k - 1))).op, reassoc_of% hs,
       Hom.appLE_comp_appLE]
     exact Hom.congr_appLE hk _ _
   obtain ⟨t, ht⟩ : ∃ t, t ≫ q.c.app (op U) = s :=
-    ⟨_, Fork.IsLimit.lift_ι' (isLimitSectionsFork hq U) s ((Category.comp_id s).trans hinv.symm)⟩
-  have h0 : V ≤ translate φ V 0 := fun x hx ↦ (mem_translate he).mpr hx
+    ⟨_, Fork.IsLimit.lift_ι' (isLimitInvariantSectionsFork hq U) s
+      ((Category.comp_id s).trans hinv.symm)⟩
+  have h0 : V ≤ translate φ V 0 := fun x hx ↦ (mem_translate he).mpr (by simpa using hx)
   -- restriction to `V` factors through the translate `φ⁰ V`, as the opens of `X` form a poset
   have hfac : (homOfLE hVU).op = (homOfLE (translate_le w hVU 0)).op ≫ (homOfLE h0).op :=
     Subsingleton.elim _ _
   refine ⟨t, ?_⟩
   rw [Hom.appLE_def, reassoc_of% ht, hfac, Functor.map_comp, reassoc_of% hs, Hom.appLE_map]
-  -- the identity of `Aut X` is the identity morphism by definition
-  have h1 : (aut φ ^ (0 : ℤ)).asIso.hom = 𝟙 X := by rw [zpow_zero]; rfl
+  have h1 : (aut φ ^ (0 : ℤ)).asIso.hom = 𝟙 X := by rw [zpow_zero, Aut.one_asIso, Iso.refl_hom]
   refine (Hom.congr_appLE h1 _ le_rfl).trans ?_
   rw [Hom.id_appLE]
   exact X.presheaf.map_id _

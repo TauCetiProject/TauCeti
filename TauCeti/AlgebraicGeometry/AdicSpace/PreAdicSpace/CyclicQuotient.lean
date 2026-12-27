@@ -44,6 +44,8 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
 
 ## Main results
 
+* `TauCeti.PreAdicSpace.toCyclicQuotient_base_eq_iff`: the points of the quotient are the orbits of
+  the integer powers of `φ`.
 * `TauCeti.PreAdicSpace.isSheafy_cyclicQuotient`: the quotient is sheafy.
 * `TauCeti.PreAdicSpace.isOpenImmersion_ofRestrict_comp_toCyclicQuotient`: wandering opens are
   charts of the quotient.
@@ -79,20 +81,21 @@ include hq
 
 /-- **Wandering opens are charts of the presheafed quotient**: if `X` is sheafy and `V` is a
 wandering open, then `V ⟶ X ⟶ Z` is an open immersion of presheafed spaces. -/
-theorem isOpenImmersion_ofRestrict_comp_of_isColimit (hX : isSheafy X) {V : Opens X}
+theorem isOpenImmersion_ofRestrict_comp_of_isWanderingOpen (hX : isSheafy X) {V : Opens X}
     (hV : IsWanderingOpen φ.base V) :
     PresheafedSpace.IsOpenImmersion ((X.ofRestrict V.isOpenEmbedding).toHom ≫ q) :=
   PresheafedSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen hq hX (e := homeo φ) rfl hV
 
 /-- **The projection onto the presheafed quotient induces an isomorphism on the stalk at every
 wandering point**, if `X` is sheafy. -/
-theorem isIso_stalkMap_of_isColimit (hX : isSheafy X) {x : X} (hx : x ∉ nonwanderingSet φ.base) :
+theorem isIso_stalkMap_of_notMem_nonwanderingSet (hX : isSheafy X) {x : X}
+    (hx : x ∉ nonwanderingSet φ.base) :
     IsIso ((toRingPresheafedSpaceHom q).stalkMap x) := by
   obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp hx
   lift V to Opens X using hV.isOpen
   let o := X.ofRestrict V.isOpenEmbedding
   let x' : X.restrict V.isOpenEmbedding := ⟨x, hx⟩
-  have := isOpenImmersion_ofRestrict_comp_of_isColimit hq hX hV
+  have := isOpenImmersion_ofRestrict_comp_of_isWanderingOpen hq hX hV
   -- the open immersion `V → Z` stays one after forgetting the topology on sections
   have : PresheafedSpace.IsOpenImmersion
       (toRingPresheafedSpaceHom o.toHom ≫ toRingPresheafedSpaceHom q) :=
@@ -109,7 +112,7 @@ spaces over the quotient, a power of `φ`. -/
 private theorem exists_hom_base_eq {x x' : X} (h : q.base x = q.base x') :
     ∃ g : X ⟶ X, g.toHom ≫ q = q ∧ g.base x' = x := by
   obtain ⟨n, hn⟩ :=
-    (PresheafedSpace.base_eq_base_iff_of_isColimit hq (e := homeo φ) rfl).mp h
+    (PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient hq (e := homeo φ) rfl).mp h
   let γ : Aut X := .of (asIso φ)
   -- the underlying morphism of `φ ^ n` is the power of the underlying morphism of `φ`
   have hγ : forgetToPresheafedSpace.mapAut X (γ ^ n) = forgetToPresheafedSpace.mapAut X γ ^ n :=
@@ -148,9 +151,9 @@ automorphism `φ` without non-wandering points, and a coequalizer `q : X ⟶ Z` 
 `x`. -/
 def cyclicQuotient : PreAdicSpace.{u} :=
   descend (fun _ : Unit ↦ X) (fun _ ↦ q)
-    (fun z ↦ ⟨(), (PresheafedSpace.isOpenQuotientMap_base_of_isColimit hq
+    (fun z ↦ ⟨(), (PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient hq
       (e := TopCat.homeoOfIso (asIso φ.toHom.base)) rfl).surjective z⟩)
-    fun _ x ↦ isIso_stalkMap_of_isColimit hq hX (hφ ▸ Set.notMem_empty x)
+    fun _ x ↦ isIso_stalkMap_of_notMem_nonwanderingSet hq hX (hφ ▸ Set.notMem_empty x)
 
 end Defs
 
@@ -172,7 +175,15 @@ theorem toCyclicQuotient_toHom : (toCyclicQuotient hq hX hφ).toHom = q :=
 theorem isOpenQuotientMap_toCyclicQuotient_base :
     IsOpenQuotientMap (toCyclicQuotient hq hX hφ).base := by
   rw [congrArg PresheafedSpace.Hom.base (toCyclicQuotient_toHom hq hX hφ)]
-  exact PresheafedSpace.isOpenQuotientMap_base_of_isColimit hq (e := homeo φ) rfl
+  exact PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient hq (e := homeo φ) rfl
+
+/-- **The points of the quotient are the orbits**: two points of `X` have the same image in the
+quotient exactly when an integer power of `φ` carries one to the other. -/
+theorem toCyclicQuotient_base_eq_iff {e : X ≃ₜ X} (he : ⇑φ.base = e) {x y : X} :
+    (toCyclicQuotient hq hX hφ).base x = (toCyclicQuotient hq hX hφ).base y ↔
+      ∃ n : ℤ, (e ^ n) y = x := by
+  rw [congrArg PresheafedSpace.Hom.base (toCyclicQuotient_toHom hq hX hφ)]
+  exact PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient hq he
 
 /-- **The quotient of a sheafy pre-adic space by an automorphism is sheafy.** -/
 theorem isSheafy_cyclicQuotient : isSheafy (cyclicQuotient hq hX hφ) :=
@@ -192,7 +203,7 @@ theorem isOpenImmersion_ofRestrict_comp_toCyclicQuotient {V : Opens X}
     (hV : IsWanderingOpen φ.base V) :
     IsOpenImmersion (X.ofRestrict V.isOpenEmbedding ≫ toCyclicQuotient hq hX hφ) := by
   rw [IsOpenImmersion, comp_toHom, toCyclicQuotient_toHom]
-  exact isOpenImmersion_ofRestrict_comp_of_isColimit hq hX hV
+  exact isOpenImmersion_ofRestrict_comp_of_isWanderingOpen hq hX hV
 
 /-- **The charts on wandering opens cover the quotient.** -/
 theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq hX hφ) :

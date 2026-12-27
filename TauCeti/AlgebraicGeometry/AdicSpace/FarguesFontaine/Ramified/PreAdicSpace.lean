@@ -155,6 +155,16 @@ theorem ramifiedSpaFrobeniusIso_hom_base :
         (fun _ _ ↦ Subring.mem_top _) :=
   presentationLimitPreAdicSpaceComapIso_hom_base ..
 
+/-- On points, the inverse of Frobenius of `Spa(W_π(R), W_π(R))` is pullback along the inverse of
+Frobenius of `W_π(R)`. -/
+@[simp]
+theorem ramifiedSpaFrobeniusIso_inv_base :
+    (ramifiedSpaFrobeniusIso P hI hπ hR).inv.base =
+      spaComapTopHom ((RamifiedWittVector.frobeniusEquiv (π := π) hπ hR).symm :
+          W R ≃ₐ[O] W R).toRingHom (continuous_frobeniusEquiv_symm hI hπ hR)
+        (fun _ _ ↦ Subring.mem_top _) :=
+  presentationLimitPreAdicSpaceComapIso_inv_base ..
+
 /-- The morphism of presheafed spaces underlying Frobenius of `Spa(W_π(R), W_π(R))` is, on points,
 pullback along Frobenius of `W_π(R)` and, on sections, the transport of the structure presheaf along
 the Frobenius automorphism of `W_π(R)`. -/
@@ -203,12 +213,23 @@ theorem ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι :
 
 /-- On points, Frobenius on the pre-adic space `𝒴` is the homeomorphism
 `ramifiedFrobeniusHomeomorph`. -/
+@[simp]
 theorem ramifiedSpaYFrobeniusIso_hom_base :
     ⇑(ramifiedSpaYFrobeniusIso P hI hπ hR).hom.base = ramifiedFrobeniusHomeomorph hI hπ hR := by
   funext y
   refine (ramifiedSpaYι P hI).isOpenEmbedding.injective
     (Eq.trans ?_ (ramifiedSpaYι_comp_base_apply P hI hπ hR y))
   rw [← ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι, PreAdicSpace.comp_base_apply]
+
+/-- On points, the inverse of Frobenius on the pre-adic space `𝒴` is the inverse of the
+homeomorphism `ramifiedFrobeniusHomeomorph`. -/
+@[simp]
+theorem ramifiedSpaYFrobeniusIso_inv_base :
+    ⇑(ramifiedSpaYFrobeniusIso P hI hπ hR).inv.base =
+      (ramifiedFrobeniusHomeomorph hI hπ hR).symm := by
+  refine funext fun y ↦ ((ramifiedFrobeniusHomeomorph hI hπ hR).symm_apply_eq.mpr ?_).symm
+  rw [← ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR, ← PreAdicSpace.comp_base_apply,
+    Iso.inv_hom_id, PreAdicSpace.id_base_apply]
 
 /-- **Every point of `𝒴` is wandering for Frobenius**: it lies in an open subset of `𝒴` that is
 disjoint from its translates by the nontrivial powers of Frobenius. -/
@@ -236,7 +257,7 @@ def ramifiedQuotientPresheafedHom :
 
 /-- The projection `𝒴 ⟶ X` of presheafed spaces is invariant under Frobenius. -/
 @[reassoc (attr := simp)]
-theorem ramifiedSpaYFrobeniusIso_hom_toHom_comp :
+theorem ramifiedSpaYFrobeniusIso_hom_toHom_comp_ramifiedQuotientPresheafedHom :
     (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom ≫ ramifiedQuotientPresheafedHom P hI hπ hR =
       ramifiedQuotientPresheafedHom P hI hπ hR :=
   (coequalizer.condition _ _).symm.trans (Category.id_comp _)
@@ -246,15 +267,27 @@ topological rings. -/
 def isColimitRamifiedQuotientPresheafedCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom)
       (ramifiedQuotientPresheafedHom P hI hπ hR)
-      ((Category.id_comp _).trans (ramifiedSpaYFrobeniusIso_hom_toHom_comp P hI hπ hR).symm)) :=
+      ((Category.id_comp _).trans
+        (ramifiedSpaYFrobeniusIso_hom_toHom_comp_ramifiedQuotientPresheafedHom P hI hπ hR).symm)) :=
   coequalizerIsCoequalizer _ _
 
-/-- **The points of `X` are the Frobenius orbits of `𝒴`.** -/
+instance : Epi (ramifiedQuotientPresheafedHom P hI hπ hR) :=
+  (Cofork.IsColimit.epi (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) :)
+
+/-- The projection `𝒴 ⟶ X` of presheafed spaces is an open quotient map. -/
+theorem isOpenQuotientMap_ramifiedQuotientPresheafedHom_base :
+    IsOpenQuotientMap (ramifiedQuotientPresheafedHom P hI hπ hR).base :=
+  PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
+    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-- **The points of `X` are the Frobenius orbits of `𝒴`**: two points of `𝒴` have the same image in
+`X` exactly when an integer power of Frobenius carries one to the other. -/
 theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
     (ramifiedQuotientPresheafedHom P hI hπ hR).base y =
         (ramifiedQuotientPresheafedHom P hI hπ hR).base z ↔
       ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
-  PresheafedSpace.base_eq_base_iff_of_isColimit
+  PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient
     (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
     (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
@@ -264,12 +297,15 @@ preimage of `U`. -/
 def isLimitRamifiedSpaXSectionsFork (U : Opens (ramifiedSpaXPresheafedSpace P hI hπ hR)) :
     IsLimit (Fork.ofι (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom.appLE _ _
         (PresheafedSpace.map_base_obj_le_of_comp_eq ((Category.id_comp _).trans
-          (ramifiedSpaYFrobeniusIso_hom_toHom_comp P hI hπ hR).symm) U))
+          (ramifiedSpaYFrobeniusIso_hom_toHom_comp_ramifiedQuotientPresheafedHom
+            P hI hπ hR).symm) U))
       ((ramifiedQuotientPresheafedHom P hI hπ hR).c.app (op U))
       ((Category.comp_id _).trans
         (PresheafedSpace.c_app_comp_appLE_of_comp_eq ((Category.id_comp _).trans
-          (ramifiedSpaYFrobeniusIso_hom_toHom_comp P hI hπ hR).symm) U).symm)) :=
-  PresheafedSpace.isLimitSectionsFork (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) U
+          (ramifiedSpaYFrobeniusIso_hom_toHom_comp_ramifiedQuotientPresheafedHom
+            P hI hπ hR).symm) U).symm)) :=
+  PresheafedSpace.isLimitInvariantSectionsFork
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) U
 
 /-! ### The quotient as a pre-adic space -/
 
@@ -292,6 +328,13 @@ abbrev ramifiedQuotientPreAdicHom :
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 end SpaXPreAdicDef
+
+/-- **The points of the pre-adic space `X` are the Frobenius orbits of `𝒴`.** -/
+theorem ramifiedQuotientPreAdicHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
+    (ramifiedQuotientPreAdicHom P hI hπ hR h).base y =
+        (ramifiedQuotientPreAdicHom P hI hπ hR h).base z ↔
+      ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
+  PreAdicSpace.toCyclicQuotient_base_eq_iff _ h _ (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 /-- **The curve `X` is sheafy** when `𝒴` is. -/
 theorem isSheafy_ramifiedSpaXPreAdicSpace :

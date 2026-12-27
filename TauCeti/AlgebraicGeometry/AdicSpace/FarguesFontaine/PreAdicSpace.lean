@@ -443,7 +443,7 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPresheafedHom (h : (spaYPresheaf
     PresheafedSpace.IsOpenImmersion
       ((spaYPreAdicSpace P hI).toPresheafedSpace.ofRestrict V.isOpenEmbedding ≫
         quotientPresheafedHom P hI) :=
-  PreAdicSpace.isOpenImmersion_ofRestrict_comp_of_isColimit
+  PreAdicSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen
     (isColimitQuotientPresheafedCofork P hI) h (isWanderingOpen_spaYFrobenius hV)
 
 /-- **The stalk maps of the projection are isomorphisms** when `𝒪_𝒴` is a sheaf: every point of
@@ -451,7 +451,7 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPresheafedHom (h : (spaYPresheaf
 theorem isIso_stalkMap_quotientPresheafedHom (h : (spaYPresheaf P ϖ).IsSheaf) (y : spaY p ϖ) :
     IsIso ((PreAdicSpace.toRingPresheafedSpaceHom
       (X := spaYPreAdicSpace P hI) (quotientPresheafedHom P hI)).stalkMap y) :=
-  PreAdicSpace.isIso_stalkMap_of_isColimit (isColimitQuotientPresheafedCofork P hI) h
+  PreAdicSpace.isIso_stalkMap_of_notMem_nonwanderingSet (isColimitQuotientPresheafedCofork P hI) h
     (nonwanderingSet_spaYFrobenius_base P hI ▸ Set.notMem_empty y)
 
 end Wandering
