@@ -319,11 +319,14 @@ instance connectedSpace_fiber_identityComponentAt :
   exact connectedSpace_iff_univ.mpr ⟨⟨x, Set.mem_univ x⟩,
     ((Scheme.Hom.isOpenEmbedding _).isInducing.isPreconnected_image).mp h.isPreconnected⟩
 
--- The fibre over `s` is by definition the underlying scheme of the base change to the residue
--- field; this restates `connectedSpace_fiber_identityComponentAt` in the form instance search needs
--- for `Grp.identityComponentLift` below.
-private instance : ConnectedSpace ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
-    (G.identityComponentAt hs)).X.left :=
+/-- The base change of `G.identityComponentAt hs` to the residue field at `s` is connected. This
+restates `connectedSpace_fiber_identityComponentAt` in the base-change form used by the field-level
+API, such as `Grp.identityComponentLift`. -/
+instance connectedSpace_pullback_fromSpecResidueField_identityComponentAt :
+    ConnectedSpace ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
+      (G.identityComponentAt hs)).X.left :=
+  -- The fibre over `s` is by definition the underlying scheme of the base change to the residue
+  -- field.
   inferInstanceAs (ConnectedSpace ((G.identityComponentAt hs).X.hom.fiber s))
 
 /-- The fibre of `G.identityComponentAt hs` over `s` is the identity component of the fibre of

@@ -167,6 +167,8 @@ theorem AbelianScheme.isIso_neronModel_identityComponentAtι [IsIntegral S]
     [IsLocallyNoetherian S] [IsNormalScheme S] (hdim : topologicalKrullDim S ≤ 1)
     (A : AbelianScheme S) {s : S} (hs : IsClosed ({s} : Set S)) :
     IsIso ((A.neronModel hdim).identityComponentAtι hs) :=
+  -- The model of `A.neronModel hdim` is `A.toOver` by definition, so its fibre over `s` is the
+  -- fibre of the abelian scheme `A`, which is connected.
   haveI : PreconnectedSpace ((A.neronModel hdim).model.hom.fiber s) :=
     inferInstanceAs (PreconnectedSpace (A.toOver.hom.fiber s))
   (Grp.mk (A.neronModel hdim).model).isIso_identityComponentAtι hs
