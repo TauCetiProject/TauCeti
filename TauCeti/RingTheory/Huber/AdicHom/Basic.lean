@@ -161,15 +161,25 @@ theorem isOpen_map (hf : IsAdicHom f) {I : Ideal A} (hI : IsOpen (I : Set A)) :
   exact P.isOpen_map_of_isOpen_map_extendedIdealOfDefinition Q f
     (heq ▸ Q.isOpen_extendedIdealOfDefinition) hI
 
-/-- **An adic homomorphism is adic for every choice of rings of definition**: for any pairs of
-definition `(A₀, I)` of `A` and `(B₀, J)` of `B` with `f(A₀) ⊆ B₀`, the ideal `f(I) · B₀` is an
-ideal of definition of `B₀`. -/
+/-- **An adic homomorphism is adic for every choice of rings of definition**: for any rings of
+definition `A₀` of `A` and `B₀` of `B` with `f(A₀) ⊆ B₀`, and any ideal `I` of `A₀`, finitely
+generated or not, whose adic topology is the topology of `A₀`, the topology of `B₀` is the
+`f(I) · B₀`-adic one. -/
 theorem isAdic_map_idealOfDefinition [IsTopologicalAddGroup A]
     (hf : IsAdicHom f) (P : PairOfDefinition A)
-    (Q : PairOfDefinition B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition) :
-    IsAdic (P.idealOfDefinition.map (f.restrict _ _ h)) :=
-  P.isAdic_map_idealOfDefinition Q f h hf.continuous
+    (Q : PairOfDefinition B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition)
+    {I : Ideal P.ringOfDefinition} (hI : IsAdic I) :
+    IsAdic (I.map (f.restrict _ _ h)) := by
+  have hP := P.isAdic_map_idealOfDefinition Q f h hf.continuous
     (hf.isOpen_map P.isOpen_extendedIdealOfDefinition)
+  -- `I` and the ideal of `P` contain powers of each other, hence so do their extensions
+  obtain ⟨-, m, hm⟩ := hI.isAdic_iff_isOpen_and_exists_pow_le.mp P.isAdic_idealOfDefinition
+  obtain ⟨-, n, hn⟩ := P.isAdic_idealOfDefinition.isAdic_iff_isOpen_and_exists_pow_le.mp hI
+  refine hP.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨AddSubgroup.isOpen_mono (H₁ := (P.idealOfDefinition.map (f.restrict _ _ h) ^ m).toAddSubgroup)
+      (H₂ := (I.map (f.restrict _ _ h)).toAddSubgroup) ?_ (hP.isOpen_pow m), n, ?_⟩
+  · exact (Ideal.map_pow _ _ m).symm.trans_le (Ideal.map_mono hm)
+  · exact (Ideal.map_pow _ _ n).symm.trans_le (Ideal.map_mono hn)
 
 /-- **Small sets generating an ideal of definition up to radical.** For an adic homomorphism
 `f : A → B`, every neighbourhood of zero of `A` contains a set `K` such that the radical of the
