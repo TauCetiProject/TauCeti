@@ -37,15 +37,19 @@ that commutes with `F` commutes with `U`, so every morphism of Frobenius modules
 extensions is equivariant.
 
 The descent data and the equivariance need only commutative rings `K` and `L` and an action of a
-finite cyclic group on `L` that fixes the image of `K`. The equivalence needs a Galois extension of
-fields, as `TauCeti.FrobeniusModuleCat.galoisDescentEquivalence` does.
+finite cyclic group on `L` that fixes the image of `K`. The descent data do not use `σ`: they exist
+for `a F ^ d` with any scalar `a : L` such that `τ a = a`. The comparison on scalar extensions holds
+for an endomorphism `σ`. The descended module needs an automorphism `σ`, as
+`TauCeti.FrobeniusModuleCat.GaloisDescentData.descend` does, and the equivalence needs also a Galois
+extension of fields, as `TauCeti.FrobeniusModuleCat.galoisDescentEquivalence` does.
 
 ## Main declarations
 
-* `TauCeti.FrobeniusModuleCat.periodicDescentData`: the Galois descent data on a module over `L`
-  with `c ^ e F ^ (d e) = 1`, in which the generator acts by `c F ^ d`
+* `TauCeti.FrobeniusModuleCat.periodicDescentData`: for `a : L` with `τ a = a`, the Galois descent
+  data on a module over `L` with `a ^ e F ^ (d e) = 1`, in which the generator acts by `a F ^ d`
   (`TauCeti.FrobeniusModuleCat.periodicDescentData_representation_gen`).
-* `TauCeti.FrobeniusModuleCat.isPeriodic_descend`: the descended module satisfies `c F ^ d = 1`.
+* `TauCeti.FrobeniusModuleCat.isPeriodic_descend`: if `a` is the image of `c : K`, the descended
+  module satisfies `c F ^ d = 1`.
 * `TauCeti.FrobeniusModuleCat.GaloisDescentData.ofExtendScalars_representation_of_isPeriodic`: on
   the scalar extension of a module with `c F ^ d = 1`, the generator acts by `c F ^ d`.
 * `TauCeti.FrobeniusModuleCat.isEquivalence_extendScalarsPeriodic`: for compatible automorphisms
@@ -70,10 +74,8 @@ namespace TauCeti.FrobeniusModuleCat
 section CommRing
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
-  {G : Type*} [Group G] [MulSemiringAction G L] {σ : K ≃+* K} {τ : L ≃+* L}
-  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
-  {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ a : L, g₀ • a = τ^[d] a)
-  {c : K} (hc : σ c = c)
+  {G : Type*} [Group G] [MulSemiringAction G L] {τ : L ≃+* L}
+  {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ x : L, g₀ • x = τ^[d] x)
 
 include hg hd in
 /-- The automorphism `τ` commutes with the action of `G`, because the generator acts as `τ ^ d`.
@@ -91,30 +93,30 @@ section Operator
 
 variable (M : FrobeniusModuleCat (τ : L →+* L))
 
-/-- The operator `c F ^ d`, semilinear for the action of the generator `g₀`. -/
-private noncomputable def periodicSemilinearMap (c : K) :
+/-- The operator `a F ^ d`, semilinear for the action of the generator `g₀`. -/
+private noncomputable def periodicSemilinearMap (a : L) :
     M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g₀] M.carrier :=
-  algebraMap K L c • M.frobenius.semilinearIterate (n := d)
-    (τ := MulSemiringAction.toRingHom G L g₀) (funext fun a ↦ by
-      rw [MulSemiringAction.toRingHom_apply, hd a, RingHom.coe_coe])
+  a • M.frobenius.semilinearIterate (n := d)
+    (τ := MulSemiringAction.toRingHom G L g₀) (funext fun x ↦ by
+      rw [MulSemiringAction.toRingHom_apply, hd x, RingHom.coe_coe])
 
-private theorem coe_periodicSemilinearMap (c : K) :
-    ⇑(periodicSemilinearMap hd M c) = algebraMap K L c • M.frobenius^[d] := by
+private theorem coe_periodicSemilinearMap (a : L) :
+    ⇑(periodicSemilinearMap hd M a) = a • M.frobenius^[d] := by
   rw [periodicSemilinearMap, LinearMap.coe_smul, LinearMap.coe_semilinearIterate]
 
-variable [SMulCommClass G K L]
+variable (K) [SMulCommClass G K L]
 
-/-- The operator `c F ^ d` as a linear map over `K`. -/
-private noncomputable def periodicOperator (c : K) :
+/-- The operator `a F ^ d` as a linear map over `K`. -/
+private noncomputable def periodicOperator (a : L) :
     Module.End K ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :=
   ModuleCat.restrictScalarsLinearMap (algebraMap K L) (algebraMap K L)
-    (periodicSemilinearMap hd M c) fun a ↦
-      (MulSemiringAction.toRingHom_apply G L g₀ _).trans (smul_algebraMap g₀ a)
+    (periodicSemilinearMap hd M a) fun x ↦
+      (MulSemiringAction.toRingHom_apply G L g₀ _).trans (smul_algebraMap g₀ x)
 
-private theorem coe_periodicOperator (c : K) :
-    (periodicOperator hd M c : M.carrier → M.carrier) = algebraMap K L c • M.frobenius^[d] :=
+private theorem coe_periodicOperator (a : L) :
+    (periodicOperator K hd M a : M.carrier → M.carrier) = a • M.frobenius^[d] :=
   funext fun v ↦ (ModuleCat.restrictScalarsLinearMap_apply _ _ _ _ v).trans
-    (congrFun (coe_periodicSemilinearMap hd M c) v)
+    (congrFun (coe_periodicSemilinearMap hd M a) v)
 
 end Operator
 
@@ -123,92 +125,106 @@ variable [SMulCommClass G K L]
 section DescentData
 
 variable {M : FrobeniusModuleCat (τ : L →+* L)}
-  (hM : isPeriodic (τ : L →+* L) (algebraMap K L c ^ Nat.card G) (d * Nat.card G) M)
+
+section Scalar
+
+variable (K) {a : L} (ha : τ a = a)
+  (hM : isPeriodic (τ : L →+* L) (a ^ Nat.card G) (d * Nat.card G) M)
 
 include hg hM in
-/-- If `c ^ e F ^ (d e) = 1`, then the `e`-th power of `c F ^ d` is the identity. This needs no
-condition on `c`: the map `τ ^ d` fixes the image of `K`, because it is the action of `g₀`. -/
-private theorem periodicOperator_pow_orderOf : periodicOperator hd M c ^ orderOf g₀ = 1 :=
+/-- If `a ^ e F ^ (d e) = 1` and `τ ^ d` fixes `a`, then the `e`-th power of `a F ^ d` is the
+identity. -/
+private theorem periodicOperator_pow_orderOf (hfix : τ^[d] a = a) :
+    periodicOperator K hd M a ^ orderOf g₀ = 1 :=
   LinearMap.ext fun v ↦ by
-    have hfix : (⇑(τ : L →+* L))^[d] (algebraMap K L c) = algebraMap K L c := by
-      rw [RingHom.coe_coe]
-      exact (hd (algebraMap K L c)).symm.trans (smul_algebraMap g₀ c)
-    have hU (m : M.carrier) : (algebraMap K L c • M.frobenius^[d])^[orderOf g₀] m = m := by
+    have hU (m : M.carrier) : (a • M.frobenius^[d])^[orderOf g₀] m = m := by
       rw [orderOf_eq_card_of_forall_mem_zpowers hg, M.iterate_smul_iterate_frobenius hfix]
       exact isPeriodic_iff.1 hM m
     -- `v` is in the restricted carrier, and `hU` is about `M.carrier`: the steps are chained.
     exact (pow_apply_eq_iterate _ _ v).trans <|
-      (congrArg (·^[orderOf g₀] v) (coe_periodicOperator hd M c)).trans <|
+      (congrArg (·^[orderOf g₀] v) (coe_periodicOperator K hd M a)).trans <|
         (hU v).trans (one_apply_eq_self v).symm
 
 variable [Finite G]
 
 open scoped ModuleCat.RestrictedAction in
-/-- Galois descent data on a module over `L` with `c ^ e F ^ (d e) = 1`. Here `g₀` generates `G`
-and acts on `L` as `τ ^ d`, and `σ c = c`. The generator `g₀` acts on the module by `c F ^ d`. -/
+/-- Galois descent data on a module over `L` with `a ^ e F ^ (d e) = 1`, where `e` is the order of
+`G` and `τ a = a`. Here `g₀` generates `G` and acts on `L` as `τ ^ d`. The generator `g₀` acts on
+the module by `a F ^ d`. -/
 noncomputable def periodicDescentData : GaloisDescentData G K (MulEquiv.refl G) M where
-  representation := Representation.ofForallMemZpowers hg (periodicOperator_pow_orderOf hg hd hM)
+  representation := Representation.ofForallMemZpowers hg
+    (periodicOperator_pow_orderOf K hg hd hM (Function.iterate_fixed ha d))
   map_smul :=
-    Representation.ofForallMemZpowers_apply_smul hg _ fun a v ↦ by
+    Representation.ofForallMemZpowers_apply_smul hg _ fun x v ↦ by
       -- `v` is in the restricted carrier, so the steps are chained.
       have hU := congrFun
-        ((coe_periodicOperator hd M c).trans (coe_periodicSemilinearMap hd M c).symm)
-      have hS (m : M.carrier) : periodicSemilinearMap hd M c (a • m) =
-          (g₀ • a) • periodicSemilinearMap hd M c m := by
+        ((coe_periodicOperator K hd M a).trans (coe_periodicSemilinearMap hd M a).symm)
+      have hS (m : M.carrier) : periodicSemilinearMap hd M a (x • m) =
+          (g₀ • x) • periodicSemilinearMap hd M a m := by
         rw [map_smulₛₗ, MulSemiringAction.toRingHom_apply]
-      exact (hU _).trans ((hS v).trans (congrArg ((g₀ • a) • ·) (hU v).symm))
+      exact (hU _).trans ((hS v).trans (congrArg ((g₀ • x) • ·) (hU v).symm))
   representation_frobenius g v := by
     obtain ⟨n, rfl⟩ := (Submonoid.mem_powers_iff _ _).1 (mem_powers_iff_mem_zpowers.2 (hg g))
     have hρ := Representation.ofForallMemZpowers_apply_gen_pow hg
-      (periodicOperator_pow_orderOf hg hd hM) n
-    have hτc : (τ : L →+* L) (algebraMap K L c) = algebraMap K L c :=
-      (RingHom.comp_apply _ _ c).symm.trans <| (RingHom.congr_fun h c).symm.trans <| by
-        rw [RingHom.comp_apply, RingHom.coe_coe, hc]
+      (periodicOperator_pow_orderOf K hg hd hM (Function.iterate_fixed ha d)) n
     -- The representation acts on the restricted carrier, `M.frobenius` on `M.carrier`.
-    have hU : Function.Commute (periodicOperator hd M c) M.frobenius := by
+    have hU : Function.Commute (periodicOperator K hd M a) M.frobenius := by
       rw [coe_periodicOperator]
-      exact M.commute_smul_iterate_frobenius hτc d
+      exact M.commute_smul_iterate_frobenius (by rwa [RingHom.coe_coe]) d
     exact (hρ _).trans ((hU.iterate_left n v).trans (congrArg M.frobenius (hρ v).symm))
 
-/-- The representation of `periodicDescentData` is the one in which `g₀` acts by `c F ^ d`. -/
+/-- The representation of `periodicDescentData` is the one in which `g₀` acts by `a F ^ d`. -/
 private theorem periodicDescentData_representation :
-    (periodicDescentData h hg hd hc hM).representation =
-      Representation.ofForallMemZpowers hg (periodicOperator_pow_orderOf hg hd hM) :=
+    (periodicDescentData K hg hd ha hM).representation =
+      Representation.ofForallMemZpowers hg
+        (periodicOperator_pow_orderOf K hg hd hM (Function.iterate_fixed ha d)) :=
   (rfl)
 
-/-- In `periodicDescentData`, the generator `g₀` acts by `c F ^ d`. -/
+/-- In `periodicDescentData`, the generator `g₀` acts by `a F ^ d`. -/
+@[simp]
 theorem periodicDescentData_representation_gen (v : M.carrier) :
-    (periodicDescentData h hg hd hc hM).representation g₀ v =
-      (algebraMap K L c • M.frobenius^[d]) v := by
-  have hρ : (periodicDescentData h hg hd hc hM).representation g₀ = periodicOperator hd M c := by
+    (periodicDescentData K hg hd ha hM).representation g₀ v = (a • M.frobenius^[d]) v := by
+  have hρ : (periodicDescentData K hg hd ha hM).representation g₀ = periodicOperator K hd M a := by
     rw [periodicDescentData_representation, Representation.ofForallMemZpowers_apply_gen]
   -- The representation acts on the restricted carrier, so the steps are chained.
-  exact (LinearMap.congr_fun hρ v).trans (congrFun (coe_periodicOperator hd M c) v)
+  exact (LinearMap.congr_fun hρ v).trans (congrFun (coe_periodicOperator K hd M a) v)
 
-/-- The descended module satisfies `c F ^ d = 1`. -/
+end Scalar
+
+variable [Finite G] {σ : K ≃+* K}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+  {c : K} (hc : τ (algebraMap K L c) = algebraMap K L c)
+  (hM : isPeriodic (τ : L →+* L) (algebraMap K L c ^ Nat.card G) (d * Nat.card G) M)
+
+/-- If `τ` fixes the image of `c : K` in `L`, the module that descends from a module over `L` with
+`c ^ e F ^ (d e) = 1` satisfies `c F ^ d = 1`. -/
 theorem isPeriodic_descend :
-    isPeriodic (σ : K →+* K) c d ((periodicDescentData h hg hd hc hM).descend h) := by
+    isPeriodic (σ : K →+* K) c d ((periodicDescentData K hg hd hc hM).descend h) := by
   -- The carrier of the descended module is the submodule of the invariants, by definition.
   refine isPeriodic_iff.2 fun x ↦ Subtype.ext ?_
-  let D := periodicDescentData h hg hd hc hM
+  let D := periodicDescentData K hg hd hc hM
   -- The scalar `c` acts on the descended module as `algebraMap K L c` acts on `M`.
   have hs (y : (D.descend h).carrier) : (c • y).val = algebraMap K L c • (y.val : M.carrier) :=
     (Submodule.coe_smul c y).trans (ModuleCat.restrictScalars.smul_def (algebraMap K L) c y.val)
   have hF : Function.Semiconj (fun y : (D.descend h).carrier ↦ (y.val : M.carrier))
       (D.descend h).frobenius M.frobenius := D.descend_frobenius_val h
   have hU : (algebraMap K L c • M.frobenius^[d]) x.val = x.val :=
-    (periodicDescentData_representation_gen h hg hd hc hM x.val).symm.trans
+    (periodicDescentData_representation_gen K hg hd hc hM x.val).symm.trans
       ((Representation.mem_invariants _ _).1 x.property g₀)
   exact (hs _).trans <| (congrArg (algebraMap K L c • ·) (hF.iterate_right d x)).trans hU
 
 end DescentData
+
+section ExtendScalars
+
+variable {σ : K →+* K} (h : (algebraMap K L).comp σ = (τ : L →+* L).comp (algebraMap K L)) {c : K}
 
 include hd in
 /-- On the scalar extension of a module with `c F ^ d = 1`, a group element `g₀` that acts on `L`
 as `τ ^ d` acts by `c F ^ d`. -/
 theorem GaloisDescentData.ofExtendScalars_representation_of_isPeriodic {γ : G ≃* G}
     (hτ : ∀ (g : G) (a : L), γ g • (τ : L →+* L) a = (τ : L →+* L) (g • a))
-    {V : FrobeniusModuleCat (σ : K →+* K)} (hV : isPeriodic (σ : K →+* K) c d V)
+    {V : FrobeniusModuleCat σ} (hV : isPeriodic σ c d V)
     (v : ((extendScalars (algebraMap K L) h).obj V).carrier) :
     (GaloisDescentData.ofExtendScalars G γ h V hτ).representation g₀ v =
       (algebraMap K L c • ((extendScalars (algebraMap K L) h).obj V).frobenius^[d]) v := by
@@ -223,21 +239,21 @@ theorem GaloisDescentData.ofExtendScalars_representation_of_isPeriodic {γ : G �
       (1 : L) ⊗ₜ[K,algebraMap K L] m :=
     (smul_extendScalars_frobenius_iterate_tmul_one _ h V c d m).trans <|
       congrArg ((1 : L) ⊗ₜ[K,algebraMap K L] ·) (isPeriodic_iff.1 hV m)
-  have hD : D.semilinearMap g₀ = periodicSemilinearMap hd E c :=
+  have hD : D.semilinearMap g₀ = periodicSemilinearMap hd E (algebraMap K L c) :=
     LinearMap.ext_on_range
       (ModuleCat.ExtendScalars.span_range_oneTmul (algebraMap K L) V.carrier) fun m ↦ by
         rw [ModuleCat.ExtendScalars.oneTmul_apply]
         exact (D.semilinearMap_apply g₀ _).trans <| (hρ m).trans <| (hF m).symm.trans
-          (congrFun (coe_periodicSemilinearMap hd E c) _).symm
+          (congrFun (coe_periodicSemilinearMap hd E (algebraMap K L c)) _).symm
   -- `D.representation` acts on the restricted carrier, so the steps are chained.
   exact (D.semilinearMap_apply g₀ v).symm.trans <| (LinearMap.congr_fun hD v).trans <|
-    congrFun (coe_periodicSemilinearMap hd E c) v
+    congrFun (coe_periodicSemilinearMap hd E (algebraMap K L c)) v
 
 /-- A morphism between scalar extensions of modules with `c F ^ d = 1` is equivariant for the action
 on the scalars, because it commutes with `c F ^ d`. -/
 private theorem isEquivariant_of_isPeriodic
-    {V W : FrobeniusModuleCat (σ : K →+* K)} (hV : isPeriodic (σ : K →+* K) c d V)
-    (hW : isPeriodic (σ : K →+* K) c d W)
+    {V W : FrobeniusModuleCat σ} (hV : isPeriodic σ c d V)
+    (hW : isPeriodic σ c d W)
     (f : (extendScalars (algebraMap K L) h).obj V ⟶ (extendScalars (algebraMap K L) h).obj W) :
     (GaloisDescentData.ofExtendScalars G (MulEquiv.refl G) h V
       (refl_smul_apply hg hd)).IsEquivariant
@@ -255,14 +271,16 @@ private theorem isEquivariant_of_isPeriodic
     ((ModuleCat.restrictScalars (algebraMap K L)).map f.hom.f).hom).2 fun g hg₀ v ↦ by
       rw [Set.mem_singleton_iff.1 hg₀]
       exact (hr _).trans <|
-        (congrArg f.hom.f (GaloisDescentData.ofExtendScalars_representation_of_isPeriodic h hd
+        (congrArg f.hom.f (GaloisDescentData.ofExtendScalars_representation_of_isPeriodic hd h
           (refl_smul_apply hg hd) hV v)).trans <|
           (semiconj_smul_iterate_frobenius f (algebraMap K L c) d v).trans <|
-            (GaloisDescentData.ofExtendScalars_representation_of_isPeriodic h hd
+            (GaloisDescentData.ofExtendScalars_representation_of_isPeriodic hd h
               (refl_smul_apply hg hd) hW (f.hom.f v)).symm.trans
               (congrArg (E.representation g₀) (hr v)).symm
   exact fun g v ↦ (congrArg (E.representation g) (hr v)).symm.trans <|
     (hf.isIntertwining g v).symm.trans (hr _)
+
+end ExtendScalars
 
 end CommRing
 
@@ -272,7 +290,7 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   {G : Type*} [Group G] [Finite G] [MulSemiringAction G L] [IsGaloisGroup G K L]
   {σ : K ≃+* K} {τ : L ≃+* L}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
-  {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ a : L, g₀ • a = τ^[d] a)
+  {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ x : L, g₀ • x = τ^[d] x)
   {c : K} (hc : σ c = c)
 
 include hg hc in
@@ -298,15 +316,18 @@ theorem isEquivalence_extendScalarsPeriodic :
       -- By `extendScalarsPeriodic_obj_obj` and `extendScalarsFunctor_obj_obj`, which hold by
       -- definition, `f.hom` is a morphism from `(D.obj V.obj).obj` to `(D.obj W.obj).obj`.
       let F : D.obj V.obj ⟶ D.obj W.obj :=
-        ⟨f.hom, isEquivariant_of_isPeriodic h hg hd V.property W.property f.hom⟩
+        ⟨f.hom, isEquivariant_of_isPeriodic hg hd h V.property W.property f.hom⟩
       refine ⟨ObjectProperty.homMk (D.preimage F), ObjectProperty.hom_ext _ ?_⟩
       exact (extendScalarsPeriodic_map_hom _ h c _ _).trans <|
         (GaloisDescentCat.extendScalarsFunctor_map_hom h (refl_smul_apply hg hd) _).symm.trans <|
           congrArg GaloisDescentCat.Hom.hom (D.map_preimage F)⟩
   essSurj :=
-    -- The isomorphism is one of the underlying modules, by `extendScalarsPeriodic_obj_obj`.
-    ⟨fun M ↦ ⟨⟨_, isPeriodic_descend h hg hd hc M.property⟩,
-      ⟨ObjectProperty.isoMk _ ((periodicDescentData h hg hd hc M.property).descendIso h)⟩⟩⟩
+    ⟨fun M ↦ by
+      have hτc : τ (algebraMap K L c) = algebraMap K L c := by
+        simpa only [RingHom.comp_apply, RingHom.coe_coe, hc] using (RingHom.congr_fun h c).symm
+      -- The isomorphism is one of the underlying modules, by `extendScalarsPeriodic_obj_obj`.
+      exact ⟨⟨_, isPeriodic_descend hg hd h hτc M.property⟩,
+        ⟨ObjectProperty.isoMk _ ((periodicDescentData K hg hd hτc M.property).descendIso h)⟩⟩⟩
 
 end Field
 
