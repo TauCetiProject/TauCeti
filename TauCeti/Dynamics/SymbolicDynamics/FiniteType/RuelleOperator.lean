@@ -300,18 +300,6 @@ theorem norm_ruelleOperator_pow (n : ℕ) :
 theorem norm_ruelleOperator : ‖ruelleOperator A φ‖ = ‖ruelleOperator A φ 1‖ := by
   simpa using norm_ruelleOperator_pow φ 1
 
-/-- The Ruelle operator is linear over functions pulled back along the shift:
-`L ((g ∘ σ) f) = g (L f)`. -/
-theorem ruelleOperator_comp_sftShift_mul :
-    ruelleOperator A φ (g.comp ⟨sftShift A, continuous_sftShift⟩ * f) =
-      g * ruelleOperator A φ f := by
-  ext x
-  simp only [mul_apply, ruelleOperator_apply_eq_sum_preimage, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun y hy ↦ ?_
-  simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
-  ring
-
 /-- The iterates of the Ruelle operator are linear over functions pulled back along the iterates of
 the shift: `L^n ((g ∘ σ^n) f) = g (L^n f)`. -/
 theorem ruelleOperator_pow_comp_sftShift_iterate_mul (n : ℕ) :
@@ -323,6 +311,13 @@ theorem ruelleOperator_pow_comp_sftShift_iterate_mul (n : ℕ) :
   simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
   ring
+
+/-- The Ruelle operator is linear over functions pulled back along the shift:
+`L ((g ∘ σ) f) = g (L f)`. -/
+theorem ruelleOperator_comp_sftShift_mul :
+    ruelleOperator A φ (g.comp ⟨sftShift A, continuous_sftShift⟩ * f) =
+      g * ruelleOperator A φ f := by
+  simpa using ruelleOperator_pow_comp_sftShift_iterate_mul φ f g 1
 
 /-! ### Growth of the iterates for a positive eigenfunction -/
 

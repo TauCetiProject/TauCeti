@@ -239,7 +239,7 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
     (hνT : MeasurePreserving T ν ν) (hνμ : ν ⟂ₘ μ) :
     (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
   let e : X ≃ᵐ X := ⟨T, hT.measurable, hT.continuous_symm_of_equiv_compact_to_t2.measurable⟩
-  have hcoe : ⇑e = ⇑T := rfl
+  have hcoe : ⇑e = ⇑T := MeasurableEquiv.coe_mk T _ _
   have hT' : Continuous T.symm := hT.continuous_symm_of_equiv_compact_to_t2
   refine measureEntropy_add_integral_lt_of_mutuallySingular_aux hμ hδ hT
     (h.coverEntropy_lt_top hT hT' hδ) (fun ε hε ↦ ?_) (fun n N ℓ hℓ hsmall ↦ ?_) hμT hνT hνμ

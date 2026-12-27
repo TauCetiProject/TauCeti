@@ -10,7 +10,7 @@ public import TauCeti.Dynamics.Ergodic.Correlation.Decay
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Exponential
-import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Exponential mixing of the Gibbs measure of a Ruelle operator
@@ -46,29 +46,11 @@ section Topology
 variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, ℝ)}
   {ν : Measure (sftOneSided A)}
 
-omit [Fintype α] [DecidableEq α] [MeasurableSpace α] [MeasurableSingletonClass α] in
-/-- If `g` has norm at most `M` and `g`, `h` vary by at most `M t` and `B t` between `x` and `y`,
-then `g h` varies by at most `M (‖h‖ + B) t`. -/
-private theorem abs_mul_sub_mul_le [Finite α] {g h : C(sftOneSided A, ℝ)} {x y : sftOneSided A}
-    {M B t : ℝ} (hM : 0 ≤ M) (hgM : ‖g‖ ≤ M) (hh : |h x - h y| ≤ B * t) (hg : |g x - g y| ≤ M * t) :
-    |(g * h) x - (g * h) y| ≤ M * (‖h‖ + B) * t := by
-  have hsplit : (g * h) x - (g * h) y = g x * (h x - h y) + (g x - g y) * h y := by
-    simp only [mul_apply]
-    ring
-  rw [hsplit]
-  calc _ ≤ |g x| * |h x - h y| + |g x - g y| * |h y| := by
-        simpa only [abs_mul] using abs_add_le (g x * (h x - h y)) ((g x - g y) * h y)
-    _ ≤ M * (B * t) + M * t * ‖h‖ := by
-        gcongr
-        · exact (g.norm_coe_le_norm x).trans hgM
-        · exact (abs_nonneg _).trans hg
-        · exact h.norm_coe_le_norm y
-    _ = _ := by ring
-
 /-- **Exponential decay of correlations.** Let the transition matrix be primitive and the potential
 Lipschitz for `d_θ`, `θ < 1`. There are `C` and `ρ < 1` such that, for every continuous `f` and
 every `g` with norm and Lipschitz constant for `d_θ` at most `M`, the correlation of `f ∘ σ^n` and
-`g` for the Gibbs measure is at most `C ρ^n ‖f‖ M`. No regularity of `f` is needed. -/
+`g` for the Gibbs measure is at most `C ρ^n ‖f‖ M`. No regularity of `f` beyond continuity
+is needed. -/
 theorem exists_abs_integral_comp_sftShift_iterate_mul_sub_le (H : IsRuelleEigentriple φ r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
     ∃ C ρ : ℝ, 0 < C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (f g : C(sftOneSided A, ℝ)) (M : ℝ), ‖g‖ ≤ M →
@@ -95,8 +77,15 @@ theorem exists_abs_integral_comp_sftShift_iterate_mul_sub_le (H : IsRuelleEigent
   -- The norm and the Lipschitz constant of `g h` are at most `M (‖h‖ + B)`.
   have hnorm : ‖g * h‖ ≤ M * (‖h‖ + B) :=
     (norm_mul_le g h).trans (by gcongr; exact le_add_of_nonneg_right hB₀)
-  have hdec := (hconv (g * h) _ hnorm (fun m x y hxy ↦
-    abs_mul_sub_mul_le hM hgM (hB m x y hxy) (hg m x y hxy)) n).1
+  have hosc (m : ℕ) (x y : sftOneSided A) (hxy : ∀ k < m, x.val k = y.val k) :
+      |(g * h) x - (g * h) y| ≤ M * (‖h‖ + B) * θ ^ m :=
+    calc |(g * h) x - (g * h) y| ≤ ‖g‖ * |h x - h y| + |g x - g y| * ‖h‖ :=
+          g.norm_mul_apply_sub_mul_apply_le h x y
+      _ ≤ M * (B * θ ^ m) + M * θ ^ m * ‖h‖ := by
+          gcongr
+          exacts [hB m x y hxy, hg m x y hxy]
+      _ = _ := by ring
+  have hdec := (hconv (g * h) _ hnorm hosc n).1
   rw [H.integral_comp_sftShift_iterate_mul_sub_ruelleGibbsMeasure]
   set E := (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) (g * h) - (∫ y, (g * h) y ∂ν) • h
   calc |∫ x, (f * E) x ∂ν| ≤ ‖f * E‖ :=
@@ -111,30 +100,6 @@ section Metric
 
 variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, ℝ)}
   {ν : Measure (sftOneSided A)} {d : MetricSpace (sftOneSided A)} {K κ : ℝ}
-
-omit [Fintype α] [DecidableEq α] [MeasurableSpace α] [MeasurableSingletonClass α]
-  [TopologicalSpace α] [DiscreteTopology α] in
-/-- A bounded `η`-Hölder function has norm and oscillation on the cylinders of length `m` at most
-`M` and `M (κ ^ η) ^ m`, where `M = (1 + K ^ η) ‖F‖`. -/
-private theorem norm_sub_le_of_holderSpace (hκ₀ : 0 ≤ κ) (hK : 0 ≤ K)
-    (hd : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → dist x y ≤ K * κ ^ m)
-    {η : ℝ≥0} (F : HolderSpace η (sftOneSided A) ℂ) {m : ℕ} {x y : sftOneSided A}
-    (hxy : ∀ k < m, x.val k = y.val k) :
-    ‖F x - F y‖ ≤ (1 + K ^ (η : ℝ)) * ‖F‖ * (κ ^ (η : ℝ)) ^ m := by
-  have hpow : (κ ^ m) ^ (η : ℝ) = (κ ^ (η : ℝ)) ^ m := by
-    rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hκ₀, ← Real.rpow_mul hκ₀,
-      mul_comm]
-  calc ‖F x - F y‖ = dist (F x) (F y) := (dist_eq_norm _ _).symm
-    _ ≤ ‖F‖ * dist x y ^ (η : ℝ) := F.holderWith_nnnorm.dist_le x y
-    _ ≤ ‖F‖ * (K * κ ^ m) ^ (η : ℝ) := by
-        gcongr
-        exact hd m x y hxy
-    _ = K ^ (η : ℝ) * ‖F‖ * (κ ^ (η : ℝ)) ^ m := by
-        rw [Real.mul_rpow hK (pow_nonneg hκ₀ m), hpow]
-        ring
-    _ ≤ _ := by
-        gcongr
-        exact le_add_of_nonneg_left zero_le_one
 
 omit [Fintype α] [DecidableEq α] [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- A complex function whose norm is at most `M` and whose oscillation on the cylinders of length
@@ -192,9 +157,12 @@ theorem isExponentiallyMixingMap_ruelleGibbsMeasure (H : IsRuelleEigentriple φ 
   have hparts (F : HolderSpace η (sftOneSided A) ℂ) :=
     exists_continuousMap_re_im (F := F) (M := c * ‖F‖) (by positivity) hτ₁
       (fun x ↦ (F.norm_apply_le x).trans (le_mul_of_one_le_left (norm_nonneg F) hc))
-      fun m x y hxy ↦ (norm_sub_le_of_holderSpace hκ₀ hK hd F hxy).trans (by
+      fun m x y hxy ↦ by
+        rw [← dist_eq_norm]
+        refine (F.holderWith_nnnorm.dist_le_mul_pow_of_forall_lt_apply_eq hd hxy).trans ?_
+        rw [coe_nnNorm, mul_comm ‖F‖]
         gcongr
-        exact le_max_right _ _)
+        exacts [le_add_of_nonneg_left zero_le_one, le_max_right _ _]
   refine isExponentiallyMixingMap_iff.2 ⟨4 * C * c ^ 2, -Real.log ρ,
     neg_pos.2 (Real.log_neg hρ₀ hρ₁), fun n F G ↦ ?_⟩
   obtain ⟨u, v, hF, huv⟩ := hparts F
@@ -204,9 +172,9 @@ theorem isExponentiallyMixingMap_ruelleGibbsMeasure (H : IsRuelleEigentriple φ 
   rw [mapCorrelation_eq_observableCorrelation, hexp, hF, hG]
   have hL (w : C(sftOneSided A, ℝ)) : MemLp w 2 (ruelleGibbsMeasure h ν) :=
     w.continuous.memLp_of_hasCompactSupport (.of_compactSpace _)
-  refine (norm_observableCorrelation_add_I_mul_le (b := C * ρ ^ n * (c * ‖F‖) * (c * ‖G‖))
-    (H.measurePreserving_sftShift_ruelleGibbsMeasure.iterate n) (hL u) (hL v) (hL p) (hL q)
-    fun f hf g hg ↦ ?_).trans_eq (by ring)
+  refine ((H.measurePreserving_sftShift_ruelleGibbsMeasure.iterate
+    n).norm_observableCorrelation_add_I_mul_le (b := C * ρ ^ n * (c * ‖F‖) * (c * ‖G‖))
+    (hL u) (hL v) (hL p) (hL q) fun f hf g hg ↦ ?_).trans_eq (by ring)
   obtain ⟨f, hfuv, rfl⟩ : ∃ f' ∈ ({u, v} : Set C(sftOneSided A, ℝ)), ⇑f' = f := by
     simpa [eq_comm] using hf
   obtain ⟨g, hgpq, rfl⟩ : ∃ g' ∈ ({p, q} : Set C(sftOneSided A, ℝ)), ⇑g' = g := by
@@ -235,8 +203,8 @@ theorem mixingAlong_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
   refine (H.isExponentiallyMixingMap_ruelleGibbsMeasure (d := d) (K := 1) (κ := 1 / 2) hA hθ₁ hφ
     (by norm_num) (fun m x y hxy ↦ ?_) one_pos).mixingAlong
       H.measurePreserving_sftShift_ruelleGibbsMeasure le_rfl
-  rw [one_mul]
-  exact PiNat.mem_cylinder_iff_dist_le.1 (PiNat.mem_cylinder_iff.2 fun k hk ↦ hxy k hk)
+  rw [one_mul, Subtype.dist_eq]
+  exact PiNat.mem_cylinder_iff_dist_le.1 (PiNat.mem_cylinder_iff.2 hxy)
 
 /-- **Ergodicity.** If the transition matrix is primitive and the potential is Lipschitz for `d_θ`,
 `θ < 1`, the shift is ergodic for the Gibbs measure. -/

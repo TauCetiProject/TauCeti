@@ -70,6 +70,18 @@ noncomputable def goldenMeanParryData : ParryData goldenMean where
     exact vecMul_sftWeightMatrix_goldenMean
   right_eigen := sftTransitionMatrix_goldenMean_mulVec
 
+@[simp]
+theorem goldenMeanParryData_root : goldenMeanParryData.root = φ :=
+  (rfl)
+
+@[simp]
+theorem goldenMeanParryData_left : goldenMeanParryData.left = ![φ, 1] :=
+  (rfl)
+
+@[simp]
+theorem goldenMeanParryData_right : goldenMeanParryData.right = ![φ, 1] :=
+  (rfl)
+
 variable {r : ℝ} {h : C(sftOneSided goldenMean, ℝ)} {ν : Measure (sftOneSided goldenMean)}
 
 /-- For the zero potential on the golden-mean shift, the Gibbs measure of the cylinder
@@ -83,8 +95,8 @@ theorem ruelleGibbsMeasure_real_sftCylinder_goldenMean (H : IsRuelleEigentriple 
     simpa using isPrimitive_sftWeightMatrix_goldenMean 0
   have hdot : (![φ, 1] : Fin 2 → ℝ) ⬝ᵥ ![φ, 1] = φ ^ 2 + 1 := by
     simp [dotProduct, Fin.sum_univ_two, -goldenRatio_sq, sq]
-  rw [H.ruelleGibbsMeasure_real_sftCylinder_succ hA goldenMeanParryData, ← hdot]
-  rfl
+  rw [H.ruelleGibbsMeasure_real_sftCylinder_succ hA goldenMeanParryData, goldenMeanParryData_root,
+    goldenMeanParryData_left, goldenMeanParryData_right, hdot]
 
 end GoldenMean
 

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
+public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Dynamics.BirkhoffSum.BowenProperty
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Cylinder
 
 /-!
 # Lipschitz functions on a one-sided subshift of finite type
@@ -30,6 +32,11 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
 
 ## Main results
 
+* `TauCeti.continuous_of_forall_abs_sub_le_mul_pow`: a function with such a bound, for some
+  `θ < 1`, is continuous.
+* `HolderWith.dist_le_mul_pow_of_forall_lt_apply_eq`, `TauCeti.mem_sftLipschitz_of_holderWith`: for
+  a metric in which points that agree on the first `m` coordinates are at distance at most
+  `K κ ^ m`, an `η`-Hölder function is Lipschitz for `d_(κ ^ η)`.
 * `TauCeti.sftLipschitz_mono`: a Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if
   `θ ≤ θ'`.
 * `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums.
@@ -39,6 +46,9 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
 -/
 
 public section
+
+open Filter Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -96,7 +106,55 @@ theorem sftLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') : sftLipschitz A θ �
   gcongr
   exact le_abs_self K
 
+/-- A real function on a one-sided subshift of finite type whose oscillation on the cylinders of
+length `m` is at most `K θ ^ m` for a `θ < 1` is continuous. -/
+theorem continuous_of_forall_abs_sub_le_mul_pow [DiscreteTopology α] {f : sftOneSided A → ℝ}
+    {K θ : ℝ} (hθ₁ : θ < 1) (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+      |f x - f y| ≤ K * θ ^ m) : Continuous f := by
+  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
+  · exact continuous_of_const (apply_eq_of_abs_sub_le_mul_pow_of_neg hθ₀ hf)
+  refine continuous_iff_continuousAt.2 fun x ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul K
+  obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
+  filter_upwards [(hasBasis_nhds_sftCylinder x).mem_of_mem (i := m) trivial] with y hy
+  exact (hf m y x (mem_sftCylinder.1 hy)).trans_lt hm
+
 end Submodule
+
+section Holder
+
+variable [PseudoMetricSpace (sftOneSided A)] {K κ : ℝ} {C η : ℝ≥0}
+
+/-- Let points of a one-sided subshift of finite type that agree on the first `m` coordinates be at
+distance at most `K κ ^ m`. Then the values of an `η`-Hölder function with constant `C` at two such
+points are at distance at most `C K ^ η (κ ^ η) ^ m`. -/
+theorem _root_.HolderWith.dist_le_mul_pow_of_forall_lt_apply_eq {E : Type*} [PseudoMetricSpace E]
+    {f : sftOneSided A → E} (hf : HolderWith C η f)
+    (hd : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → dist x y ≤ K * κ ^ m)
+    {m : ℕ} {x y : sftOneSided A} (hxy : ∀ k < m, x.val k = y.val k) :
+    dist (f x) (f y) ≤ C * K ^ (η : ℝ) * (κ ^ (η : ℝ)) ^ m := by
+  have hK : 0 ≤ K := by simpa using hd 0 x x fun _ _ ↦ rfl
+  rcases lt_or_ge κ 0 with hκ | hκ
+  · -- For `κ < 0` the distance of `x` and `y` is `0`.
+    obtain rfl : K = 0 :=
+      (nonpos_of_mul_nonneg_left (by simpa using hd 1 x x fun _ _ ↦ rfl) hκ).antisymm hK
+    refine (hf.dist_le_of_le (by simpa using hd m x y hxy)).trans_eq ?_
+    rcases eq_or_ne η 0 with rfl | hη
+    · simp
+    · simp [Real.zero_rpow (NNReal.coe_ne_zero.2 hη)]
+  refine (hf.dist_le_of_le (hd m x y hxy)).trans_eq ?_
+  rw [Real.mul_rpow hK (pow_nonneg hκ m), Real.rpow_pow_comm hκ, mul_assoc]
+
+/-- Let points of a one-sided subshift of finite type that agree on the first `m` coordinates be at
+distance at most `K κ ^ m`. Then a continuous `η`-Hölder function is Lipschitz for `d_(κ ^ η)`. -/
+theorem mem_sftLipschitz_of_holderWith [TopologicalSpace α] {f : C(sftOneSided A, ℝ)}
+    (hf : HolderWith C η f)
+    (hd : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+      dist x y ≤ K * κ ^ m) : f ∈ sftLipschitz A (κ ^ (η : ℝ)) :=
+  ⟨C * K ^ (η : ℝ), fun _ _ _ hxy ↦ hf.dist_le_mul_pow_of_forall_lt_apply_eq hd hxy⟩
+
+end Holder
 
 /-- Bounded distortion: if `x` and `y` agree on the first `n + m` coordinates, the Birkhoff sums
 over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most

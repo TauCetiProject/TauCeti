@@ -31,7 +31,8 @@ and `TauCeti.measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator`.
 * `TauCeti.IsPositivelyExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy` and
   `TauCeti.IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy`: if the fibers of
   a label stay within the expansivity constant for `n` steps, then `n * h_μ(T) ≤ H_μ(ξ)`, since the
-  label generates for `T^n`. This compares entropy with partitions adapted to Bowen balls.
+  label generates for `T^n` if `n > 0`. This compares entropy with partitions adapted to Bowen
+  balls.
 -/
 
 public section
@@ -110,8 +111,8 @@ theorem IsExpansive.measureEntropy_eq_partitionEntropyRate_of_finite [Finite ι]
 
 /-- **Entropy bound from a label that is small for `n` steps.** For a positively expansive map `T`
 and an invariant probability `μ`, let `ξ` be a measurable countable label whose fibers stay within
-the expansivity constant during the times `0, …, n - 1`. Then `n * h_μ(T) ≤ H_μ(ξ)`: the label
-generates for `T^n`, whose entropy is `n * h_μ(T)`. -/
+the expansivity constant during the times `0, …, n - 1`. Then `n * h_μ(T) ≤ H_μ(ξ)`: for
+`n > 0` the label generates for `T^n`, whose entropy is `n * h_μ(T)`. -/
 theorem IsPositivelyExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Countable ι]
     {T : X → X} (h : IsPositivelyExpansive T δ) (hT : MeasurePreserving T μ μ) {ξ : X → ι}
     (hξ : Measurable ξ) {n : ℕ}
@@ -138,7 +139,8 @@ theorem IsPositivelyExpansive.natCast_mul_measureEntropy_le_countablePartitionEn
 /-- **Entropy bound from a label that is small for `n` steps.** For an expansive measurable
 equivalence `e` and an invariant probability `μ`, let `ξ` be a measurable countable label whose
 fibers stay within the expansivity constant during the times `0, …, n - 1`. Then
-`n * h_μ(e) ≤ H_μ(ξ)`: the label generates for `e^n`, whose entropy is `n * h_μ(e)`. -/
+`n * h_μ(e) ≤ H_μ(ξ)`: for `n > 0` the label generates for `e^n`, whose entropy is
+`n * h_μ(e)`. -/
 theorem IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Countable ι]
     {e : X ≃ᵐ X} (h : IsExpansive e.toEquiv δ) (he : MeasurePreserving e μ μ) {ξ : X → ι}
     (hξ : Measurable ξ) {n : ℕ}

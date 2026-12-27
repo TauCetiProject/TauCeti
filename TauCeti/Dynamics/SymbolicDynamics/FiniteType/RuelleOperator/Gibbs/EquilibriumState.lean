@@ -10,10 +10,10 @@ public import TauCeti.Dynamics.Entropy.Pressure.Gibbs
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Dynamics.BirkhoffSum.Basic
-import TauCeti.Dynamics.Entropy.Pressure.FiniteType
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.EquilibriumState
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs.Mixing
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.PerronFrobenius
 
 /-!
 # The Gibbs measure of a Ruelle operator is the unique equilibrium state
@@ -24,8 +24,8 @@ Ruelle operator (`TauCeti.ruelleGibbsMeasure`). With `P = log r` the topological
 (`TauCeti.IsRuelleEigentriple.topologicalPressure_eq_log`), this file proves:
 
 * the mass of the cylinder of the first `n` coordinates of `x` is `exp (-n P + S_n φ x)`, up to a
-  bounded factor
-  (`TauCeti.IsRuelleEigentriple.exists_sftCylinder_div_exp_topologicalPressure_mem_Icc`);
+  bounded factor (`TauCeti.IsRuelleEigentriple.` followed by
+  `exists_ruelleGibbsMeasure_real_sftCylinder_div_exp_topologicalPressure_mem_Icc`);
 * `μ` is a Gibbs measure in the sense of Bowen balls, `TauCeti.IsGibbsMeasure`, for every metric
   that defines the topology of `sftOneSided A`
   (`TauCeti.IsRuelleEigentriple.isGibbsMeasure_ruelleGibbsMeasure`), and it is the only invariant
@@ -33,8 +33,9 @@ Ruelle operator (`TauCeti.ruelleGibbsMeasure`). With `P = log r` the topological
 * `μ` is the unique equilibrium state of `φ`
   (`TauCeti.IsRuelleEigentriple.isEquilibriumState_iff_eq_ruelleGibbsMeasure`).
 
-So every potential that is Lipschitz for some `d_θ`, `θ < 1`, in particular every Hölder potential,
-has a unique equilibrium state (`TauCeti.existsUnique_isEquilibriumState_sftShift`).
+So every potential that is Lipschitz for some `d_θ`, `θ < 1`, in particular every potential that is
+Hölder for `d_κ`, `0 < κ < 1` (`TauCeti.mem_sftLipschitz_of_holderWith`), has a unique
+equilibrium state (`TauCeti.existsUnique_isEquilibriumState_sftShift`).
 
 An invariant Gibbs measure is an equilibrium state. For uniqueness, every equilibrium state is
 absolutely continuous with respect to `μ`, by Bowen's argument for positively expansive maps
@@ -59,35 +60,15 @@ namespace IsRuelleEigentriple
 
 variable {ν : Measure (sftOneSided A)}
 
-/-- The topological pressure of a potential whose Ruelle operator has the eigentriple `(r, h, ν)` is
-`log r`. -/
-theorem topologicalPressure_eq_log (H : IsRuelleEigentriple φ r h ν) :
-    topologicalPressure (sftShift A) φ = Real.log r :=
-  have := H.nonempty
-  topologicalPressure_sftShift_eq_log_of_ruelleOperator_eq_smul H.eigenfunction_pos
-    H.ruelleOperator_eigenfunction
-
-variable [MeasurableSingletonClass α]
-
-/-- The Gibbs measure of an eigentriple gives positive mass to every nonempty open set. -/
-theorem isOpenPosMeasure_ruelleGibbsMeasure [DecidableEq α] (H : IsRuelleEigentriple φ r h ν)
-    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
-    (ruelleGibbsMeasure h ν).IsOpenPosMeasure where
-  open_pos U hU := fun ⟨x, hx⟩ h0 ↦ by
-    obtain ⟨n, hn⟩ := exists_sftCylinder_subset_of_mem_nhds (hU.mem_nhds hx)
-    obtain ⟨C, hC, hb⟩ := H.exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc hA hθ₁ hφ
-    have h1 := (hb n x).1
-    rw [measureReal_def, measure_mono_null hn h0, ENNReal.toReal_zero, zero_div] at h1
-    exact h1.not_gt (inv_pos.2 (zero_lt_one.trans_le hC))
-
-variable [DecidableEq α]
+variable [MeasurableSingletonClass α] [DecidableEq α]
 
 /-- **Gibbs bounds in terms of the pressure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. With `P` the topological pressure of `φ`, the mass that the
 Gibbs measure gives to the cylinder of the first `n` coordinates of `x` is `exp (-n P + S_n φ x)` up
 to a factor in `[C⁻¹, C]`, where `C` depends on neither `n` nor `x`. -/
-theorem exists_sftCylinder_div_exp_topologicalPressure_mem_Icc (H : IsRuelleEigentriple φ r h ν)
-    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
+theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_exp_topologicalPressure_mem_Icc
+    (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
+    (hφ : φ ∈ sftLipschitz A θ) :
     ∃ C ≥ 1, ∀ (n : ℕ) (x : sftOneSided A), (ruelleGibbsMeasure h ν).real (sftCylinder x n) /
       Real.exp (-(n * (topologicalPressure (sftShift A) φ).toReal) +
         birkhoffSum (sftShift A) φ n x) ∈ Icc C⁻¹ C := by
@@ -105,7 +86,7 @@ theorem isGibbsMeasure_ruelleGibbsMeasure {d : MetricSpace (sftOneSided A)}
   have := H.isProbabilityMeasure_ruelleGibbsMeasure
   -- The metric defines the uniformity, hence the same pressure.
   have hP : @topologicalPressure _ d.toUniformSpace (sftShift A) φ = Real.log r := by
-    rw [uniformSpace_eq_of_topology_eq hd]
+    rw [uniformSpace_sftOneSided_eq_of_topology_eq hd]
     exact H.topologicalPressure_eq_log
   obtain ⟨C, hC, hb⟩ := H.exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc hA hθ₁ hφ
   have hC₀ : 0 < C := zero_lt_one.trans_le hC
@@ -122,12 +103,11 @@ theorem isGibbsMeasure_ruelleGibbsMeasure {d : MetricSpace (sftOneSided A)}
     refine le_trans ?_ ((le_div_iff₀ (Real.exp_pos _)).1 (hb (n + c) x).1)
     rw [mul_inv, mul_assoc, ← Real.exp_neg, ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (inv_nonneg.2 hC₀.le)
-    have h1 := (abs_le.1 (abs_birkhoffSum_le_nsmul φ.norm_coe_le_norm (sftShift A) c
-      ((sftShift A)^[n] x))).1
+    have h1 := (abs_le.1
+      (abs_birkhoffSum_add_sub_le_nsmul φ.norm_coe_le_norm (sftShift A) n c x)).1
     have h2 : (c : ℝ) * Real.log r ≤ c * |Real.log r| := by
       gcongr
       exact le_abs_self _
-    rw [birkhoffSum_add_right_apply]
     rw [nsmul_eq_mul] at h1
     push_cast
     simp only [E]
@@ -183,7 +163,7 @@ theorem eq_ruelleGibbsMeasure {d : MetricSpace (sftOneSided A)}
     rw [hd]
     exact φ.continuous
   have hμe := hG.isEquilibriumState hμ hT hφ'
-  rw [uniformSpace_eq_of_topology_eq hd] at hμe
+  rw [uniformSpace_sftOneSided_eq_of_topology_eq hd] at hμe
   exact (H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA hθ₁ hφ).1 hμe
 
 end IsRuelleEigentriple

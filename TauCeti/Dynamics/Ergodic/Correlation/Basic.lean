@@ -41,8 +41,9 @@ all of `L²` in each variable.
 
 * `TauCeti.norm_observableCorrelation_le`: the correlation of observables bounded by `M` and `N` is
   at most `2 M N`.
-* `TauCeti.norm_observableCorrelation_add_I_mul_le`: a bound `b` for the correlations of the real
-  and imaginary parts of two observables gives the bound `4 b` for the observables.
+* `MeasureTheory.MeasurePreserving.norm_observableCorrelation_add_I_mul_le`: a bound `b` for the
+  correlations of the real and imaginary parts of two observables gives the bound `4 b` for the
+  observables.
 * `TauCeti.mixingAlong_iff_tendsto_observableCorrelation`: the `L²` correlation test for mixing
   along a filter, and `TauCeti.mixingAlong_of_tendsto_observableCorrelation_of_dense_span`: it
   suffices to test a set with dense span.
@@ -189,8 +190,9 @@ theorem observableCorrelation_ofReal (f g : X → ℝ) :
 /-- **Correlations of complex observables from those of real ones.** If the four correlations of
 the real observables `u`, `v` with `p`, `q` are at most `b`, then the correlation of `u + i v` and
 `p + i q` is at most `4 b`. -/
-theorem norm_observableCorrelation_add_I_mul_le [IsFiniteMeasure μ] (hS : MeasurePreserving S μ μ)
-    {u v p q : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) (hp : MemLp p 2 μ) (hq : MemLp q 2 μ)
+theorem _root_.MeasureTheory.MeasurePreserving.norm_observableCorrelation_add_I_mul_le
+    [IsFiniteMeasure μ] (hS : MeasurePreserving S μ μ) {u v p q : X → ℝ} (hu : MemLp u 2 μ)
+    (hv : MemLp v 2 μ) (hp : MemLp p 2 μ) (hq : MemLp q 2 μ)
     {b : ℝ} (hb : ∀ f ∈ ({u, v} : Set (X → ℝ)), ∀ g ∈ ({p, q} : Set (X → ℝ)),
       |∫ x, f (S x) * g x ∂μ - (∫ x, f x ∂μ) * ∫ x, g x ∂μ| ≤ b) :
     ‖observableCorrelation μ S (fun x ↦ u x + Complex.I * v x) fun x ↦ p x + Complex.I * q x‖ ≤

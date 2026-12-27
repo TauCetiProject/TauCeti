@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Cylinder
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+import Mathlib.Topology.ContinuousMap.LocallyConstant
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Primitive
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -35,6 +37,11 @@ If the transition matrix is primitive and `φ` is Lipschitz for `d_θ`, `θ < 1`
 `r^n ν(C) = ∫ L^n 1_C dν` for such a cylinder `C`. A fibre of `σ^n` meets `C` in at most one point,
 at which `S_n φ` is within a constant of `S_n φ x`, and for a fixed `N` every fibre of `σ^(N + n)`
 meets `C`.
+
+If the transition matrix is irreducible, `μ` has full support
+(`TauCeti.IsRuelleEigentriple.isOpenPosMeasure_ruelleGibbsMeasure`): if `ν(C) = 0`, then
+`L^n 1_C = 0` almost everywhere for every `n`, but every point has a preimage in `C` under some
+`σ^n`.
 
 ## Main definitions
 
@@ -77,6 +84,13 @@ theorem ruelleGibbsMeasure_one (ν : Measure (sftOneSided A)) :
     ruelleGibbsMeasure (1 : C(sftOneSided A, ℝ)) ν = ν := by
   simp [ruelleGibbsMeasure]
 
+omit [DiscreteTopology α] [Fintype α] in
+/-- The mass of a measurable set for the measure `h ν`. -/
+theorem ruelleGibbsMeasure_apply (h : C(sftOneSided A, ℝ)) (ν : Measure (sftOneSided A))
+    {s : Set (sftOneSided A)} (hs : MeasurableSet s) :
+    ruelleGibbsMeasure h ν s = ∫⁻ x in s, ENNReal.ofReal (h x) ∂ν :=
+  withDensity_apply _ hs
+
 namespace IsRuelleEigentriple
 
 variable [MeasurableSingletonClass α]
@@ -88,15 +102,26 @@ theorem integral_ruelleGibbsMeasure {E : Type*} [NormedAddCommGroup E] [NormedSp
   MeasureTheory.integral_withDensity_ofReal h.continuous.measurable.aemeasurable
     (ae_of_all _ fun x ↦ (H.eigenfunction_pos x).le) f
 
+/-- The mass of a measurable set for the Gibbs measure `h ν` is the integral of `h` over it for
+`ν`. -/
+theorem ruelleGibbsMeasure_real_apply (H : IsRuelleEigentriple φ r h ν) {s : Set (sftOneSided A)}
+    (hs : MeasurableSet s) : (ruelleGibbsMeasure h ν).real s = ∫ x in s, h x ∂ν :=
+  MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ fun x ↦ (H.eigenfunction_pos x).le)
+    hs.nullMeasurableSet h.continuous.measurable.aemeasurable
+
+omit [MeasurableSingletonClass α] in
 /-- The Gibbs measure of an eigentriple is a probability. -/
 theorem isProbabilityMeasure_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν) :
-    IsProbabilityMeasure (ruelleGibbsMeasure h ν) := by
-  have := H.isProbabilityMeasure
-  refine ⟨?_⟩
-  rw [ruelleGibbsMeasure, withDensity_apply _ .univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal (h.integrable ν)
-      (ae_of_all _ fun x ↦ (H.eigenfunction_pos x).le), H.integral_eigenfunction,
-    ENNReal.ofReal_one]
+    IsProbabilityMeasure (ruelleGibbsMeasure h ν) :=
+  MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (ae_of_all _ fun x ↦ (H.eigenfunction_pos x).le) H.integral_eigenfunction
+
+/-- The eigenmeasure `ν` is absolutely continuous with respect to the Gibbs measure `h ν`, since
+`h` is strictly positive. -/
+theorem absolutelyContinuous_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν) :
+    ν ≪ ruelleGibbsMeasure h ν :=
+  withDensity_absolutelyContinuous' h.continuous.measurable.ennreal_ofReal.aemeasurable
+    (ae_of_all _ fun x ↦ (ENNReal.ofReal_pos.2 (H.eigenfunction_pos x)).ne')
 
 /-- **Correlations for the Gibbs measure.** For the Gibbs measure `μ = h ν` of an eigentriple,
 `∫ (f ∘ σ^n) g dμ = ∫ f (r^(-n) L^n (g h)) dν`. -/
@@ -151,24 +176,16 @@ theorem measurePreserving_sftShift_ruelleGibbsMeasure (H : IsRuelleEigentriple �
   have h1 := H.integral_comp_sftShift_iterate_mul_ruelleGibbsMeasure f.toContinuousMap 1 1
   have h2 := H.ruelleOperator_pow_eigenfunction 1
   rw [one_mul, h2, inv_smul_smul₀ (pow_ne_zero 1 H.eigenvalue_pos.ne')] at h1
-  rw [H.integral_ruelleGibbsMeasure f]
-  simpa [mul_comm] using h1
+  simp only [Function.iterate_one, one_apply, mul_one,
+    BoundedContinuousFunction.coe_toContinuousMap] at h1
+  rw [h1, H.integral_ruelleGibbsMeasure f]
+  exact integral_congr_ae (ae_of_all _ fun x ↦ mul_comm (f x) (h x))
 
 /-! ### The Gibbs bounds -/
 
 /-- The indicator function of a cylinder, as a continuous function. -/
-private def cylinderIndicator (x : sftOneSided A) (n : ℕ) : C(sftOneSided A, ℝ) :=
-  ⟨(sftCylinder x n).indicator 1, (isClopen_sftCylinder x n).continuous_indicator continuous_one⟩
-
-omit [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α] in
-private theorem cylinderIndicator_of_mem {x y : sftOneSided A} {n : ℕ} (hy : y ∈ sftCylinder x n) :
-    cylinderIndicator x n y = 1 := by
-  simp [cylinderIndicator, indicator_of_mem hy]
-
-omit [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α] in
-private theorem cylinderIndicator_of_notMem {x y : sftOneSided A} {n : ℕ}
-    (hy : y ∉ sftCylinder x n) : cylinderIndicator x n y = 0 := by
-  simp [cylinderIndicator, indicator_of_notMem hy]
+private abbrev cylinderIndicator (x : sftOneSided A) (n : ℕ) : C(sftOneSided A, ℝ) :=
+  (LocallyConstant.charFn ℝ (isClopen_sftCylinder x n)).toContinuousMap
 
 /-- `r^m ν(C) = ∫ L^m 1_C dν` for every cylinder `C`. -/
 private theorem pow_mul_measureReal_sftCylinder (H : IsRuelleEigentriple φ r h ν)
@@ -190,14 +207,28 @@ private theorem ruelleOperator_pow_cylinderIndicator_le {D : ℝ} {n : ℕ} {x :
   rw [ruelleOperator_pow_apply]
   by_cases hz : ∃ y ∈ sftCylinder x n, (sftShift A)^[n] y = z
   · obtain ⟨y, hy, rfl⟩ := hz
-    rw [Finset.sum_eq_single_of_mem y (by simp) fun w hw hne ↦ ?_, cylinderIndicator_of_mem hy,
-      mul_one, Real.exp_le_exp]
+    rw [Finset.sum_eq_single_of_mem y (by simp) fun w hw hne ↦ ?_,
+      LocallyConstant.coe_continuousMap, (LocallyConstant.charFn_eq_one ℝ y _).2 hy, mul_one,
+      Real.exp_le_exp]
     · linarith [(abs_le.1 (hD y hy)).2]
-    · rw [cylinderIndicator_of_notMem fun hwC ↦ hne ?_, mul_zero]
+    · rw [LocallyConstant.coe_continuousMap,
+        (LocallyConstant.charFn_eq_zero ℝ w _).2 fun hwC ↦ hne ?_, mul_zero]
       exact injOn_sftShift_iterate_sftCylinder x n hwC hy (by simpa using hw)
   · push Not at hz
     refine (Finset.sum_nonpos fun w hw ↦ ?_).trans (Real.exp_pos _).le
-    rw [cylinderIndicator_of_notMem fun hwC ↦ hz w hwC (by simpa using hw), mul_zero]
+    rw [LocallyConstant.coe_continuousMap,
+      (LocallyConstant.charFn_eq_zero ℝ w _).2 fun hwC ↦ hz w hwC (by simpa using hw), mul_zero]
+
+omit [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- If `σ^m` maps a point `y` of the cylinder `C` to `z`, then `(L^m 1_C) z ≥ exp (S_m φ y)`. -/
+private theorem exp_birkhoffSum_le_ruelleOperator_pow_cylinderIndicator {m n : ℕ}
+    {x y z : sftOneSided A} (hy : y ∈ sftCylinder x n) (hyz : (sftShift A)^[m] y = z) :
+    Real.exp (birkhoffSum (sftShift A) φ m y) ≤
+      (ruelleOperator A φ ^ m) (cylinderIndicator x n) z := by
+  have h0 : 0 ≤ cylinderIndicator x n := ContinuousMap.le_def.2 fun w ↦
+    indicator_nonneg (fun _ _ ↦ zero_le_one) w
+  simpa [(LocallyConstant.charFn_eq_one ℝ y (isClopen_sftCylinder x n)).2 hy] using
+    exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ m h0 hyz
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- If the fibre of `σ^(N + n)` over `z` meets the cylinder `C` of the first `n` coordinates of `x`,
@@ -207,13 +238,9 @@ private theorem le_ruelleOperator_pow_cylinderIndicator {D : ℝ} {N n : ℕ} {x
     (hy : y ∈ sftCylinder x n) (hyz : (sftShift A)^[N + n] y = z) :
     Real.exp (birkhoffSum (sftShift A) φ n x - D - N * ‖φ‖) ≤
       (ruelleOperator A φ ^ (N + n)) (cylinderIndicator x n) z := by
-  have h0 : 0 ≤ cylinderIndicator x n := ContinuousMap.le_def.2 fun w ↦
-    indicator_nonneg (fun _ _ ↦ zero_le_one) w
-  refine le_trans ?_ (exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ (N + n) h0 hyz)
-  rw [cylinderIndicator_of_mem hy, mul_one, Real.exp_le_exp, add_comm N,
-    birkhoffSum_add_right_apply]
-  have h1 := (abs_le.1 (abs_birkhoffSum_le_nsmul φ.norm_coe_le_norm (sftShift A) N
-    ((sftShift A)^[n] y))).1
+  refine le_trans ?_ (exp_birkhoffSum_le_ruelleOperator_pow_cylinderIndicator hy hyz)
+  rw [Real.exp_le_exp, add_comm N]
+  have h1 := (abs_le.1 (abs_birkhoffSum_add_sub_le_nsmul φ.norm_coe_le_norm (sftShift A) n N y)).1
   rw [nsmul_eq_mul] at h1
   linarith [(abs_le.1 hD).1]
 
@@ -245,35 +272,33 @@ private theorem exists_le_measureReal_sftCylinder_le (H : IsRuelleEigentriple φ
     rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hr]
   refine ⟨(r ^ N)⁻¹ * Real.exp (-D - N * ‖φ‖), Real.exp D, by positivity,
     fun n x ↦ ⟨?_, ?_⟩⟩
-  · have hle (z : sftOneSided A) : Real.exp (birkhoffSum (sftShift A) φ n x - D - N * ‖φ‖) ≤
+  · set S := birkhoffSum (sftShift A) φ n x
+    have hle (z : sftOneSided A) : Real.exp (S - D - N * ‖φ‖) ≤
         (ruelleOperator A φ ^ (N + n)) (cylinderIndicator x n) z := by
       obtain ⟨y, hyz, hy⟩ := hN n z x
       have hyC : y ∈ sftCylinder x n := mem_sftCylinder.2 fun k hk ↦ hy k hk.le
       exact le_ruelleOperator_pow_cylinderIndicator (hD n x y hyC) hyC hyz
-    have hint := integral_mono (μ := ν) (integrable_const _)
-      (((ruelleOperator A φ ^ (N + n)) (cylinderIndicator x n)).integrable ν) hle
-    rw [← H.pow_mul_measureReal_sftCylinder, integral_const, probReal_univ, one_smul, pow_add,
-      sub_sub, sub_eq_add_neg, Real.exp_add, neg_add'] at hint
-    rw [Real.exp_add, hexp, ← mul_assoc, mul_assoc, mul_assoc, inv_mul_le_iff₀ (by positivity),
-      mul_left_comm, inv_mul_le_iff₀ (by positivity)]
-    linarith
-  · have hint := integral_mono (μ := ν)
-      (((ruelleOperator A φ ^ n) (cylinderIndicator x n)).integrable ν) (integrable_const _)
-      (ruelleOperator_pow_cylinderIndicator_le (hD n x))
-    rw [← H.pow_mul_measureReal_sftCylinder, integral_const, probReal_univ, one_smul,
-      Real.exp_add] at hint
-    rw [Real.exp_add, hexp, mul_left_comm, le_inv_mul_iff₀ (by positivity)]
-    linarith
-
-/-- A quantity between positive multiples of `w > 0` has a quotient by `w` in `[C⁻¹, C]`, for a
-constant `C ≥ 1` that depends only on the multiples. -/
-private theorem exists_div_mem_Icc_of_le {ι : Type*} {u w : ι → ℝ} (hw : ∀ i, 0 < w i) {a b : ℝ}
-    (ha : 0 < a) (h : ∀ i, a * w i ≤ u i ∧ u i ≤ b * w i) :
-    ∃ C ≥ 1, ∀ i, u i / w i ∈ Icc C⁻¹ C :=
-  ⟨max 1 (max a⁻¹ b), le_max_left _ _, fun i ↦
-    ⟨(inv_le_of_inv_le₀ ha ((le_max_left _ _).trans (le_max_right _ _))).trans
-      ((le_div_iff₀ (hw i)).2 (h i).1),
-    ((div_le_iff₀ (hw i)).2 (h i).2).trans ((le_max_right _ _).trans (le_max_right _ _))⟩⟩
+    have hint : Real.exp (S - D - N * ‖φ‖) ≤ r ^ (N + n) * ν.real (sftCylinder x n) := by
+      rw [H.pow_mul_measureReal_sftCylinder]
+      simpa using integral_mono (μ := ν) (integrable_const _)
+        (((ruelleOperator A φ ^ (N + n)) (cylinderIndicator x n)).integrable ν) hle
+    have hS : Real.exp (S - D - N * ‖φ‖) = Real.exp (-D - N * ‖φ‖) * Real.exp S := by
+      rw [← Real.exp_add]
+      ring_nf
+    calc _ = (r ^ (N + n))⁻¹ * Real.exp (S - D - N * ‖φ‖) := by
+          rw [hS, Real.exp_add, hexp, pow_add]
+          ring
+      _ ≤ _ := (inv_mul_le_iff₀ (by positivity)).2 hint
+  · set S := birkhoffSum (sftShift A) φ n x
+    have hint : r ^ n * ν.real (sftCylinder x n) ≤ Real.exp (S + D) := by
+      rw [H.pow_mul_measureReal_sftCylinder]
+      simpa using integral_mono (μ := ν)
+        (((ruelleOperator A φ ^ n) (cylinderIndicator x n)).integrable ν) (integrable_const _)
+        (ruelleOperator_pow_cylinderIndicator_le (hD n x))
+    calc _ ≤ (r ^ n)⁻¹ * Real.exp (S + D) := (le_inv_mul_iff₀ (by positivity)).2 hint
+      _ = _ := by
+          rw [Real.exp_add, Real.exp_add, hexp]
+          ring
 
 /-- **Gibbs bounds for the eigenmeasure.** Let the transition matrix be primitive and the potential
 Lipschitz for `d_θ`, `θ < 1`. The mass that the eigenmeasure `ν` gives to the cylinder of the first
@@ -284,7 +309,7 @@ theorem exists_measureReal_sftCylinder_div_mem_Icc (H : IsRuelleEigentriple φ r
     ∃ C ≥ 1, ∀ (n : ℕ) (x : sftOneSided A), ν.real (sftCylinder x n) /
       Real.exp (-(n * Real.log r) + birkhoffSum (sftShift A) φ n x) ∈ Icc C⁻¹ C := by
   obtain ⟨a, b, ha, hab⟩ := H.exists_le_measureReal_sftCylinder_le hA hθ₁ hφ
-  obtain ⟨C, hC, h⟩ := exists_div_mem_Icc_of_le (ι := ℕ × sftOneSided A)
+  obtain ⟨C, hC, h⟩ := exists_forall_div_mem_Icc_inv (ι := ℕ × sftOneSided A)
     (fun _ ↦ Real.exp_pos _) ha fun i ↦ hab i.1 i.2
   exact ⟨C, hC, fun n x ↦ h (n, x)⟩
 
@@ -303,22 +328,16 @@ theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc (H : IsRuelleEige
   -- `m ≤ h ≤ ‖h‖` for the minimum `m > 0` of `h`.
   obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty h.continuous.continuousOn
   have hm : 0 < h x₀ := H.eigenfunction_pos x₀
-  have hμ (n : ℕ) (x : sftOneSided A) : (ruelleGibbsMeasure h ν).real (sftCylinder x n) =
-      ∫ y in sftCylinder x n, h y ∂ν := by
-    rw [ruelleGibbsMeasure, measureReal_def, withDensity_apply _ (measurableSet_sftCylinder x n),
-      ← ofReal_integral_eq_lintegral_ofReal (h.integrable ν).integrableOn
-        (ae_of_all _ fun x ↦ (H.eigenfunction_pos x).le), ENNReal.toReal_ofReal]
-    exact integral_nonneg fun x ↦ (H.eigenfunction_pos x).le
   have hbd (n : ℕ) (x : sftOneSided A) :
       h x₀ * ν.real (sftCylinder x n) ≤ (ruelleGibbsMeasure h ν).real (sftCylinder x n) ∧
         (ruelleGibbsMeasure h ν).real (sftCylinder x n) ≤ ‖h‖ * ν.real (sftCylinder x n) := by
     have hc (c : ℝ) : c * ν.real (sftCylinder x n) = ∫ _ in sftCylinder x n, c ∂ν := by
       rw [setIntegral_const, smul_eq_mul, mul_comm]
-    rw [hμ, hc, hc]
+    rw [H.ruelleGibbsMeasure_real_apply (measurableSet_sftCylinder x n), hc, hc]
     exact ⟨integral_mono (integrable_const _) (h.integrable ν).integrableOn
       fun y ↦ hx₀ (mem_univ y), integral_mono (h.integrable ν).integrableOn (integrable_const _)
       fun y ↦ h.apply_le_norm y⟩
-  obtain ⟨C, hC, h'⟩ := exists_div_mem_Icc_of_le (ι := ℕ × sftOneSided A)
+  obtain ⟨C, hC, h'⟩ := exists_forall_div_mem_Icc_inv (ι := ℕ × sftOneSided A)
     (u := fun i ↦ (ruelleGibbsMeasure h ν).real (sftCylinder i.2 i.1))
     (fun i ↦ Real.exp_pos (-(i.1 * Real.log r) + birkhoffSum (sftShift A) φ i.1 i.2))
     (mul_pos hm ha) (b := ‖h‖ * b) fun i ↦ by
@@ -328,6 +347,41 @@ theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc (H : IsRuelleEige
       · rw [mul_assoc]
         exact mul_le_mul_of_nonneg_left (hab i.1 i.2).2 (norm_nonneg h)
   exact ⟨C, hC, fun n x ↦ h' (n, x)⟩
+
+omit [DecidableEq α] in
+/-- **Full support.** If the transition matrix is irreducible, the Gibbs measure of an eigentriple
+gives positive mass to every nonempty open set. -/
+theorem isOpenPosMeasure_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
+    (hA : (sftTransitionMatrix ℝ A).IsIrreducible) :
+    (ruelleGibbsMeasure h ν).IsOpenPosMeasure where
+  open_pos U hU := fun ⟨x, hx⟩ h0 ↦ by
+    classical
+    have := H.isProbabilityMeasure
+    obtain ⟨n, -, hn⟩ := (hasBasis_nhds_sftCylinder x).mem_iff.1 (hU.mem_nhds hx)
+    -- If `C` is a null set, then so is `{L^m 1_C ≠ 0}` for every `m`.
+    have hC : ν (sftCylinder x (n + 1)) = 0 := measure_mono_null
+      ((sftCylinder_anti x n.le_succ).trans hn) (H.absolutelyContinuous_ruelleGibbsMeasure h0)
+    have hL (m : ℕ) : ∀ᵐ z ∂ν,
+        (ruelleOperator A φ ^ m) (cylinderIndicator x (n + 1)) z = 0 := by
+      have hint := H.pow_mul_measureReal_sftCylinder x m (n + 1)
+      rw [measureReal_def, hC, ENNReal.toReal_zero, mul_zero] at hint
+      refine (integral_eq_zero_iff_of_nonneg (fun z ↦ ?_) (ContinuousMap.integrable _ ν)).1
+        hint.symm
+      rw [ruelleOperator_pow_apply]
+      exact Finset.sum_nonneg fun w _ ↦
+        mul_nonneg (Real.exp_pos _).le (indicator_nonneg (fun _ _ ↦ zero_le_one) w)
+    obtain ⟨z, hz⟩ := (ae_all_iff.2 hL).exists
+    -- By irreducibility some iterate of the shift maps a point of `C` to `z`.
+    obtain ⟨k, -, hk⟩ := (Matrix.isIrreducible_iff_exists_pow_pos hA.nonneg).1 hA (x.val n)
+      (z.val 0)
+    obtain ⟨y, hyz, hy⟩ := exists_sftShift_iterate_eq_of_pow_ne_zero hk.ne'
+    have hw : sftSplice n x y hy.symm ∈ sftCylinder x (n + 1) := mem_sftCylinder.2 fun i hi ↦ by
+      rcases (Nat.lt_succ_iff.1 hi).lt_or_eq with hi | rfl
+      · exact sftSplice_apply_of_lt _ hi
+      · simpa [hy] using sftSplice_apply_add hy.symm 0
+    refine (Real.exp_pos _).not_ge ((exp_birkhoffSum_le_ruelleOperator_pow_cylinderIndicator
+      (φ := φ) hw (m := k + n) ?_).trans_eq (hz (k + n)))
+    rw [Function.iterate_add_apply, sftShift_iterate_sftSplice, hyz]
 
 end IsRuelleEigentriple
 
