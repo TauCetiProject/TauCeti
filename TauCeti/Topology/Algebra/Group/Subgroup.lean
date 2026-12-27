@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
@@ -134,6 +136,7 @@ series of a profinite group.
   that normalizes it is closed; the additive version is
   `AddSubgroup.isClosed_sup_of_le_normalizer`.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
+* `OpenSubgroup.isOpen_stabilizer_quotient`: every coset has open stabilizer.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
@@ -451,6 +454,17 @@ theorem isOpen_map_conj_iff [SeparatelyContinuousMul G] (g : G) {H : Subgroup G}
   convert (Homeomorph.smul (ConjAct.toConjAct g)).isOpen_image (s := (H : Set G)) using 2
   ext h
   simp [ConjAct.toConjAct_smul]
+
+omit [IsTopologicalGroup G] in
+/-- Each coset of an open subgroup has open stabilizer, since it is a conjugate of the subgroup. -/
+theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient [SeparatelyContinuousMul G]
+    (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
+    IsOpen (MulAction.stabilizer G x : Set G) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  have hg : ((g : G ⧸ (U : Subgroup G))) = g • ((1 : G) : G ⧸ (U : Subgroup G)) := by simp
+  rw [hg, MulAction.stabilizer_smul_eq_stabilizer_map_conj, MulAction.stabilizer_quotient,
+    MulEquiv.toMonoidHom_eq_coe, Subgroup.isOpen_map_conj_iff]
+  exact U.isOpen
 
 omit [IsTopologicalGroup G] in
 open scoped Pointwise in
