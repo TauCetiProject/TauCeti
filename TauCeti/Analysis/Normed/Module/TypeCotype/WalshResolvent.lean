@@ -135,8 +135,8 @@ theorem resolventConstant_nonneg (p : ℝ) {T : ℝ} (hT : 0 ≤ T) : 0 ≤ reso
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- The two bounds of `Semigroups.norm_sum_le_of_gap` for the Walsh expansion of `g` in `ℓʳ`,
-in terms of the degree operator. -/
+/-- The imaginary-axis and sector bounds for the Walsh expansion of `g` in `ℓʳ`, in terms of
+the degree operator. -/
 private theorem norm_toLp_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
     (hT : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ T) (g : (ι → ZMod 2) → E) :
     (∀ s : ℝ, |s| * ‖WithLp.toLp (.ofReal r) g‖ ≤ resolventConstant p T *
@@ -188,8 +188,10 @@ private theorem norm_toLp_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
     exact (norm_toLp_le_mul_norm_toLp_iff hr₀).2
       (cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise hp hpr hT (Real.exp_pos _).le
         (Real.exp_le_one_iff.2 (neg_nonpos.2 ht)) g)
-  have h := Semigroups.norm_sum_le_of_gap hS (fun t _ ↦ hv t) (by positivity) hgap
-  simpa only [hg, hAg, ← hL, ← WithLp.toLp_smul, ← WithLp.toLp_sub] using h
+  have haxis := Semigroups.abs_mul_norm_sum_le_of_gap hS (fun t _ ↦ hv t) (by positivity) hgap
+  have hsector (z : ℂ) := Semigroups.sin_arctan_mul_norm_mul_norm_sum_le_of_gap
+    hS (fun t _ ↦ hv t) (by positivity) hgap (z := z)
+  simpa only [hg, hAg, ← hL, ← WithLp.toLp_smul, ← WithLp.toLp_sub] using And.intro haxis hsector
 
 /-- **The Walsh resolvent on the imaginary axis.** Let `E` be a complex normed space of real
 Rademacher type `p > 1` with constant `T` at the moment `r ≥ p`. For real `s ≠ 0` the resolvent
