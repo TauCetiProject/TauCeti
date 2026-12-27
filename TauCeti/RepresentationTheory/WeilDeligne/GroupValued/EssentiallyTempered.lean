@@ -153,10 +153,7 @@ theorem isEssentiallyTempered_centralTwist_iff (z : W →* HopfAlgebra.center E 
     (hz : IsOpen (z.ker : Set W)) :
     (D.centralTwist z hz).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.centralTwist z hz⟩
-  have hker : (z⁻¹).ker = z.ker := by
-    ext w
-    simp only [MonoidHom.mem_ker, inv_apply, inv_eq_one]
-  simpa using h.centralTwist z⁻¹ (hker ▸ hz)
+  simpa using h.centralTwist z⁻¹ (MonoidHom.ker_inv z ▸ hz)
 
 /-- For a parameter without monodromy, essential temperedness at `ι` says that `Ad ∘ φ` is bounded
 at `ι`. No finiteness of the inertia image is assumed. The square root `χ` exists if `E` is

@@ -145,7 +145,7 @@ theorem basePointsRepresentation_eq_one_of_isCentralPoint {g : WithConv (H →�
   obtain ⟨d, rfl⟩ : ∃ d, cotangentDualLieEquiv.symm d = x := cotangentDualLieEquiv.symm.surjective x
   rw [basePointsRepresentation_cotangentDualLieEquiv_symm,
     ← pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← mapValue_ofId_eq_pointInCounitAlgebra,
-    adDerivation_mapValue_ofId_eq_self_of_isCentralPoint hg, one_apply_eq_self]
+    adDerivation_eq_self_of_isCentralPoint _ (hg.mapValue _), one_apply_eq_self]
 
 /-- Every base-valued point acts on the cotangent-dual Lie algebra by a Lie algebra automorphism. -/
 noncomputable def basePointsAdjointLieEquiv (g : WithConv (H →ₐ[R] R)) :

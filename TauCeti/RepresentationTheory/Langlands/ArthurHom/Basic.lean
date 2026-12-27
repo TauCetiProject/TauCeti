@@ -546,15 +546,10 @@ centre of `G`: its restriction to `W` is `w ↦ z(w) ψ(w)`, and its restriction
 coefficients (`TauCeti.HopfAlgebra.center`). -/
 noncomputable def centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
     ArthurHom W H where
-  weil := (((HopfAlgebra.center k H k).subtype.comp z).noncommCoprod ψ.weil fun w w' ↦ by
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype]
-    exact (HopfAlgebra.mem_center.1 (z w).property).commute (ψ.weil w')).comp
-      ((MonoidHom.id W).prod (MonoidHom.id W))
+  weil := HopfAlgebra.centralTwist z ψ.weil
   sl2 := ψ.sl2
   weil_smul_sl2 w := by
-    rw [MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
-      MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, mul_smul,
-      ψ.weil_smul_sl2, CommHopfAlgCat.smul_hom_def,
+    rw [HopfAlgebra.centralTwist_apply, mul_smul, ψ.weil_smul_sl2, CommHopfAlgCat.smul_hom_def,
       (H.innerConjugationIso_eq_refl_iff _).2 (HopfAlgebra.mem_center.1 (z w).property),
       Iso.refl_hom, Category.id_comp]
 
@@ -563,7 +558,7 @@ variable (ψ : ArthurHom W H) (z z' : W →* HopfAlgebra.center k H k)
 /-- The restriction of a central twist to `W`. -/
 @[simp]
 theorem weil_centralTwist_apply (w : W) : (ψ.centralTwist z).weil w = z w * ψ.weil w :=
-  (rfl)
+  HopfAlgebra.centralTwist_apply z ψ.weil w
 
 /-- A central twist does not change the restriction to `SL₂`. -/
 @[simp]

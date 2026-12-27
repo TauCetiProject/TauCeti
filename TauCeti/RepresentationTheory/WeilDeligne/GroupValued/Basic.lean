@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
-import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
@@ -387,36 +386,31 @@ The centre is that of the group scheme: its points stay central after every chan
 (`TauCeti.HopfAlgebra.center`), so they act trivially on the Lie algebra. -/
 def centralTwist (z : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W)) :
     GroupWeilDeligneParameter E W H deg q where
-  φ := (((HopfAlgebra.center E H E).subtype.comp z).noncommCoprod D.φ fun w w' ↦ by
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype]
-    exact (HopfAlgebra.mem_center.1 (z w).property).commute (D.φ w')).comp
-      ((MonoidHom.id W).prod (MonoidHom.id W))
+  φ := HopfAlgebra.centralTwist z D.φ
   isOpen_ker := Subgroup.isOpen_mono (H₁ := z.ker ⊓ D.φ.ker)
     (fun w hw ↦ by
       rw [Subgroup.mem_inf, MonoidHom.mem_ker, MonoidHom.mem_ker] at hw
-      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
-        MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, hw.1, hw.2, map_one, one_mul])
+      rw [MonoidHom.mem_ker, HopfAlgebra.centralTwist_apply, hw.1, hw.2, OneMemClass.coe_one,
+        one_mul])
     (by rw [Subgroup.coe_inf]; exact hz.inter D.isOpen_ker)
   N := D.N
   exists_iterate_N := D.exists_iterate_N
   adDerivation_N w := by
-    rw [MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
-      MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, map_mul,
+    rw [HopfAlgebra.centralTwist_apply, map_mul,
       ← Derivation.adRepresentation_apply, map_mul, mul_apply_eq_comp]
     simp only [Derivation.adRepresentation_apply]
     rw [D.adDerivation_N, ← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
       ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
-      adDerivation_mapValue_ofId_eq_self_of_isCentralPoint
-        (HopfAlgebra.mem_center.1 (z w).property)]
+      Derivation.adDerivation_eq_self_of_isCentralPoint _
+        ((HopfAlgebra.mem_center.1 (z w).property).mapValue _)]
 
 variable (z z' : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W))
   (hz' : IsOpen (z'.ker : Set W))
 
 /-- The homomorphism of a central twist. -/
 @[simp]
-theorem centralTwist_φ (w : W) : (D.centralTwist z hz).φ w = z w * D.φ w := by
-  rw [centralTwist, MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
-    MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
+theorem centralTwist_φ (w : W) : (D.centralTwist z hz).φ w = z w * D.φ w :=
+  HopfAlgebra.centralTwist_apply z D.φ w
 
 /-- A central twist does not change the monodromy. -/
 @[simp]
@@ -430,13 +424,15 @@ theorem centralTwist_one (h1 : IsOpen ((1 : W →* HopfAlgebra.center E H E).ker
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (centralTwist_N D 1 h1)
 
 /-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
-theorem centralTwist_centralTwist (hzz' : IsOpen ((z' * z).ker : Set W)) :
-    (D.centralTwist z hz).centralTwist z' hz' = D.centralTwist (z' * z) hzz' :=
+@[simp]
+theorem centralTwist_centralTwist :
+    (D.centralTwist z hz).centralTwist z' hz' =
+      D.centralTwist (z' * z)
+        (Subgroup.isOpen_mono (MonoidHom.ker_inf_ker_le_ker_mul z' z) (hz'.inter hz)) :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
     simp only [centralTwist_N]
 
 /-- Twisting by `z` and then by `z⁻¹` gives back the parameter. -/
-@[simp]
 theorem centralTwist_centralTwist_inv (hzi : IsOpen ((z⁻¹).ker : Set W)) :
     (D.centralTwist z hz).centralTwist z⁻¹ hzi = D :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by simp only [centralTwist_N]
