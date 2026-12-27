@@ -22,9 +22,12 @@ its mass measure, in the rooted Gromov–Hausdorff–Prokhorov space.
 This is how a limit theorem for contour functions of random plane trees gives a limit theorem for
 the trees themselves. For Bienaymé–Galton–Watson trees conditioned to have `n` vertices, with a
 critical offspring law of finite variance `σ² > 0` and span `1`, and edges of length `1 / √n`, the
-contour functions converge to `2 / σ` times the normalized Brownian excursion, and the limit of the
-trees is the Brownian continuum random tree with distances divided by `σ` (Aldous). The convergence
-of the contour functions is a hypothesis here.
+contour functions converge to `2 / σ` times the Vervaat transform of a Brownian bridge, which is a
+normalized Brownian excursion by Vervaat's theorem, and the limit of the trees is the Brownian
+continuum random tree with distances divided by `σ` (Aldous). The convergence of the contour
+functions is a hypothesis here; for these conditioned trees it is proved in
+`TauCeti.Probability.GaltonWatson.JointLimit`, and Aldous's theorem is deduced from it in
+`TauCeti.Probability.GaltonWatson.ContinuumRandomTree`.
 
 The proof is that of Le Gall and Miermont: the class of the coded tree is a continuous function of
 the coding function (`TauCeti.continuous_codedTreeClass`), and the plane tree with edges of length
