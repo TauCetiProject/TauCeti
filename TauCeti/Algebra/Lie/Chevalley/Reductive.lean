@@ -128,12 +128,9 @@ theorem finite_derivedSeries_one :
       (Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c))) :=
     isNoetherian_span_of_finite ℤ ((finite_range _).union (finite_range _))
   have := isNoetherian_of_le (derivedSeries_one_le_span c)
-  obtain ⟨s, hs⟩ : (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule.FG :=
-    Module.Finite.iff_fg.mp inferInstance
-  refine Module.Finite.iff_fg.mpr ?_
-  rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange, ← hs,
-    Submodule.baseChange_span]
-  exact Submodule.fg_span (s.finite_toSet.image _)
+  change Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule
+  rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
+  exact .of_surjective _ (Submodule.toBaseChange_surjective A _)
 
 /-- Every coroot Cartan vector belongs to the derived algebra after any scalar extension. -/
 theorem tmul_cartan_coroot_mem_derivedSeries_one (i : ι) :

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Chevalley.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Functoriality
-import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.SimpleGenerators
 
 /-!
@@ -33,9 +33,10 @@ A bialgebra homomorphism of Hopf algebras commutes with the antipodes
 ## Main results
 
 * `TauCeti.CartanDatum.Hom.coe_kostantFormMap_apply`: it restricts the map of enveloping algebras.
-* `TauCeti.CartanDatum.Hom.map_dividedPower_root`,
-  `TauCeti.CartanDatum.Hom.map_dividedPower_root_reflectionPerm`,
-  `TauCeti.CartanDatum.Hom.map_choose_cartan`: the values of the latter on the generators.
+* `TauCeti.CartanDatum.Hom.kostantFormMap_root`,
+  `TauCeti.CartanDatum.Hom.kostantFormMap_root_reflectionPerm`,
+  `TauCeti.CartanDatum.Hom.kostantFormMap_choose_cartan`: its values on the divided powers and the
+  binomial coefficients.
 * `TauCeti.CartanDatum.Hom.kostantFormMap_id`, `TauCeti.CartanDatum.Hom.kostantFormMap_comp`:
   functoriality.
 
@@ -70,28 +71,6 @@ local notation "ιU" => _root_.UniversalEnvelopingAlgebra.ι ℚ
 -- The root vectors and the Cartan vectors of a basis of the lattice, in the rational Lie algebra.
 local notation "E[" c "]" => (fun k ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c k)
 local notation "H[" c ", " bY "]" => (fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY j))
-
-/-- The map of enveloping algebras preserves the divided powers of the simple root vectors. -/
-theorem map_dividedPower_root (i : ι) (n : ℕ) :
-    UniversalEnvelopingAlgebra.map ℚ (φ.chevalleyMap σ σ' c c' ℚ)
-        (dividedPower n (ιU (1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i)))) =
-      dividedPower n (ιU (1 ⊗ₜ ChevalleyLieAlgebra.root c' (σ' i))) := by
-  rw [map_dividedPower, UniversalEnvelopingAlgebra.map_ι, chevalleyMap_root]
-
-/-- The map of enveloping algebras preserves the divided powers of the root vectors of the negatives
-of the simple roots. -/
-theorem map_dividedPower_root_reflectionPerm (i : ι) (n : ℕ) :
-    UniversalEnvelopingAlgebra.map ℚ (φ.chevalleyMap σ σ' c c' ℚ)
-        (dividedPower n (ιU (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))))) =
-      dividedPower n (ιU (1 ⊗ₜ ChevalleyLieAlgebra.root c' (P'.reflectionPerm (σ' i) (σ' i)))) := by
-  rw [map_dividedPower, UniversalEnvelopingAlgebra.map_ι, chevalleyMap_root_reflectionPerm]
-
-/-- The map of enveloping algebras sends `binom(H_y, n)` to `binom(H_(φ y), n)`. -/
-theorem map_choose_cartan (y : Y) (n : ℕ) :
-    UniversalEnvelopingAlgebra.map ℚ (φ.chevalleyMap σ σ' c c' ℚ)
-        (Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)) n) =
-      Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c' (φ.toLinearMap y))) n := by
-  rw [Ring.map_choose, UniversalEnvelopingAlgebra.map_ι, chevalleyMap_cartan]
 
 /-- The images of the root vectors and of the Cartan vectors generate a Kostant form contained in
 the Kostant form of the target. -/
@@ -129,6 +108,49 @@ theorem coe_kostantFormMap_apply (x : UniversalEnvelopingAlgebra.kostantForm E[c
     UniversalEnvelopingAlgebra.coe_kostantFormInclusion_apply,
     UniversalEnvelopingAlgebra.coe_kostantFormMap_apply]
 
+/-- The homomorphism of Kostant forms preserves the divided powers of the simple root vectors. -/
+@[simp]
+theorem kostantFormMap_root (i : ι) (n : ℕ) :
+    φ.kostantFormMap σ σ' c c' bY bY'
+        (UniversalEnvelopingAlgebra.kostantGenerator E[c] H[c, bY] (.inl (σ i)) n) =
+      UniversalEnvelopingAlgebra.kostantGenerator E[c'] H[c', bY'] (.inl (σ' i)) n :=
+  Subtype.ext <| by simp
+
+/-- The homomorphism of Kostant forms preserves the divided powers of the root vectors of the
+negatives of the simple roots. -/
+@[simp]
+theorem kostantFormMap_root_reflectionPerm (i : ι) (n : ℕ) :
+    φ.kostantFormMap σ σ' c c' bY bY' (UniversalEnvelopingAlgebra.kostantGenerator E[c] H[c, bY]
+        (.inl (P.reflectionPerm (σ i) (σ i))) n) =
+      UniversalEnvelopingAlgebra.kostantGenerator E[c'] H[c', bY']
+        (.inl (P'.reflectionPerm (σ' i) (σ' i))) n :=
+  Subtype.ext <| by simp
+
+/-- The homomorphism of Kostant forms sends `binom(H_y, n)` to `binom(H_(φ y), n)`, for every `y` in
+the lattice. This is a `simp↓` rule, so that it fires before `simp` unfolds the canonical map into
+the enveloping algebra. -/
+@[simp↓]
+theorem kostantFormMap_choose_cartan (y : Y) (n : ℕ)
+    (hy : Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)) n ∈
+      UniversalEnvelopingAlgebra.kostantForm E[c] H[c, bY]) :
+    φ.kostantFormMap σ σ' c c' bY bY'
+        ⟨Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)) n, hy⟩ =
+      ⟨Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c' (φ.toLinearMap y))) n,
+        ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm c' bY' (φ.toLinearMap y) n⟩ :=
+  Subtype.ext <| by simp [Ring.map_choose]
+
+/-- The homomorphism of Kostant forms on the binomial coefficients of the Cartan vectors of the
+basis `bY`. -/
+@[simp]
+theorem kostantFormMap_kostantGenerator_inr (j : J) (n : ℕ) :
+    φ.kostantFormMap σ σ' c c' bY bY'
+        (UniversalEnvelopingAlgebra.kostantGenerator E[c] H[c, bY] (.inr j) n) =
+      ⟨Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c' (φ.toLinearMap (bY j)))) n,
+        ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm c' bY' (φ.toLinearMap (bY j)) n⟩ :=
+  Subtype.ext <| by simp [Ring.map_choose]
+
+/-- The identity morphism of a Cartan datum induces the identity of the Kostant form, for one table
+of constants and one basis of the lattice. -/
 @[simp]
 theorem kostantFormMap_id :
     (Hom.id D).kostantFormMap σ σ c c bY bY =
@@ -137,6 +159,8 @@ theorem kostantFormMap_id :
     rw [coe_kostantFormMap_apply, chevalleyMap_id, UniversalEnvelopingAlgebra.map_id,
       AlgHom.id_apply, BialgHom.id_apply]
 
+/-- The homomorphism of a composite is the composite of the homomorphisms, for every table of
+constants and every basis of the lattice in the middle. -/
 theorem kostantFormMap_comp [Module.Finite ℤ Y'] :
     (ψ.comp φ).kostantFormMap σ σ'' c c'' bY bY'' =
       (ψ.kostantFormMap σ' σ'' c' c'' bY' bY'').comp (φ.kostantFormMap σ σ' c c' bY bY') :=

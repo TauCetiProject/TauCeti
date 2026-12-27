@@ -7,11 +7,17 @@ module
 
 public import TauCeti.Algebra.Lie.Chevalley.Basis
 public import TauCeti.Algebra.Lie.Presentation.Serre.Injective
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 import TauCeti.Algebra.Lie.Killing.Basic
 
 /-!
-# Serre's presentation of the derived ideal of a Chevalley Lie algebra
+# Serre's relations in a Chevalley Lie algebra
+
+Let `P` be a finite root datum with base `b`, and `c` a table of Chevalley constants. The simple
+coroots and the root vectors of the simple roots and of their negatives satisfy Serre's relations in
+`A ⊗ ChevalleyLieAlgebra c`, over every commutative ring `A`. Over `ℚ` they hold in every Lie
+algebra basis; they descend to `ℤ` and extend from there to `A`.
 
 Let `P` be a finite root datum with finitely generated cocharacter lattice, `b` a base of `P` and
 `c` a table of Chevalley constants. Over a field `K` of characteristic zero, the derived ideal of
@@ -28,6 +34,10 @@ matrix `b.cartanMatrix` (`RootPairing.Base.chevalleyLieBasis`), so Serre's theor
 
 * `RootPairing.Base.serreDerivedEquiv`: the presentation of the derived ideal by Serre's relations.
 
+## Main results
+
+* `RootPairing.Base.isSerreSystem_root`: Serre's relations, over every commutative ring.
+
 ## References
 
 * [J.P. Serre, *Complex Semisimple Lie Algebras*][serre1965], chapter VI, §4 and appendix
@@ -43,8 +53,40 @@ open scoped Matrix
 namespace RootPairing.Base
 
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
-  (b : P.Base) (c : P.ChevalleyConstants) (K : Type*) [Field K]
-  [CharZero K] [Module.Finite ℤ Y]
+  (b : P.Base) (c : P.ChevalleyConstants)
+
+private theorem isSerreSystem_root_rat :
+    IsSerreSystem ℚ b.cartanMatrixᵀ
+      (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (P.coroot i))
+      (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i)
+      (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (P.reflectionPerm i i)) := by
+  classical
+  have := ChevalleyLieAlgebra.finite_derivedSeries_one c ℚ
+  have h := (isSerreSystem_lieBasis (b.chevalleyLieBasis c ℚ)).map
+    (derivedSeries ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) 1).incl
+  rw [chevalleyLieBasis_A] at h
+  convert h using 1 <;> ext i <;> simp
+
+private theorem isSerreSystem_root_int :
+    IsSerreSystem ℤ b.cartanMatrixᵀ (fun i ↦ ChevalleyLieAlgebra.cartan c (P.coroot i))
+      (fun i ↦ ChevalleyLieAlgebra.root c i)
+      (fun i ↦ ChevalleyLieAlgebra.root c (P.reflectionPerm i i)) := by
+  refine .of_injective (ChevalleyLieAlgebra.frameHom c (LieEquiv.refl (R := ℚ)))
+    (ChevalleyLieAlgebra.frameHom_injective c _) ?_
+  simpa [Function.comp_def] using (b.isSerreSystem_root_rat c).changeScalars (S := ℤ)
+
+/-- **Serre's relations in the Chevalley Lie algebra.** Over every commutative ring `A`, the simple
+coroots and the root vectors of the simple roots and their negatives satisfy Serre's relations for
+the transposed Cartan matrix of the base. -/
+theorem isSerreSystem_root (A : Type*) [CommRing A] :
+    IsSerreSystem A b.cartanMatrixᵀ
+      (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (P.coroot i))
+      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i)
+      (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (P.reflectionPerm i i)) := by
+  simpa [Function.comp_def] using ((b.isSerreSystem_root_int c).map
+    (TauCeti.LieAlgebra.includeRight ℤ (ChevalleyLieAlgebra c) A)).changeScalars (S := A)
+
+variable (K : Type*) [Field K] [CharZero K] [Module.Finite ℤ Y]
 
 /-- **The derived ideal of the Chevalley Lie algebra over a field `K` of characteristic zero is
 presented by Serre's relations** for the transposed Cartan matrix of a base, for every table `c` of
