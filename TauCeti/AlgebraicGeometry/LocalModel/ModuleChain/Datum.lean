@@ -88,6 +88,18 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
 abbrev normalizer : Subgroup Bˣ :=
   (Subalgebra.toSubmodule D.order).conjStabilizer
 
+/-- A nonzero element of `O` is a unit of `B` which normalizes `O_B`. -/
+theorem exists_normalizer_eq_algebraMap [FaithfulSMul O K] {c : O} (hc : c ≠ 0) :
+    ∃ b : D.normalizer, ((b : Bˣ) : B) = algebraMap O B c := by
+  let b : Bˣ := Units.map (algebraMap K B).toMonoidHom
+    (Units.mk0 (algebraMap O K c)
+      ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective O K)).2 hc))
+  have hb : (b : B) = algebraMap O B c := (IsScalarTower.algebraMap_apply O K B c).symm
+  have hcomm (y : B) : Commute (b : B) y := hb ▸ Algebra.commutes c y
+  refine ⟨⟨b, Submodule.mem_conjStabilizer_iff.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩⟩, hb⟩
+  · simpa [(hcomm y).eq] using hy
+  · simpa [mul_assoc, ← (hcomm y).eq] using hy
+
 /-- The lattices of an EL datum, as a type. -/
 @[ext]
 structure Lattice where
