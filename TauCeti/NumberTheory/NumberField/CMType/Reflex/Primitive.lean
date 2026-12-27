@@ -89,19 +89,18 @@ theorem isPrimitive_reflexType (Φ : CMType E) (τ : E →+* ℂ) : (Φ.reflexTy
     refine TauCeti.IsAlgClosed.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦
       (Φ.mem_fixingSubgroup_reflexField_iff σ).mpr fun φ ↦ ?_
     obtain ⟨ρ, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ φ
-    -- `σ ∘ ρ ∘ τ` and `ρ ∘ τ` lie in `Φ` exactly when the restrictions of `(σ ∘ ρ)⁻¹` and `ρ⁻¹`
-    -- to `E*` lie in `Φ*`, and these restrictions agree on `F`.
-    have h₁ := comp_val_mem_reflexType_iff (Φ := Φ) (τ := τ) (σ := (ρ.trans σ.toRingEquiv).symm)
+    -- `σ ∘ ρ ∘ τ` and `ρ ∘ τ` lie in `Φ` exactly when the restrictions of `ρ⁻¹ ∘ σ⁻¹` and `ρ⁻¹`
+    -- to `E*` lie in `Φ*`, and these restrictions agree on `F` because `σ⁻¹` fixes `F`.
+    have h₁ := comp_comp_val_mem_reflexType_iff (Φ := Φ) (τ := τ) (σ := ρ.symm)
+      (ρ := σ.toRingEquiv.symm)
     have h₂ := comp_val_mem_reflexType_iff (Φ := Φ) (τ := τ) (σ := ρ.symm)
-    rw [RingEquiv.symm_symm] at h₁ h₂
-    have he : ((ρ.trans σ.toRingEquiv : ℂ ≃+* ℂ) : ℂ →+* ℂ).comp τ =
-        (σ : ℂ →+* ℂ).comp ((ρ : ℂ →+* ℂ).comp τ) := by
-      ext; simp
-    rw [← he, ← h₁, ← h₂, ← hΦ₀, mem_induced, mem_induced]
-    refine Eq.to_iff (congrArg (· ∈ Φ₀) (RingHom.ext fun x ↦ ?_))
-    have hx : σ.symm (x : ℂ) = x := (σ.symm_apply_eq).mpr
-      ((IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _
-        ((IntermediateField.mem_lift _).mpr x.property)).symm
+    rw [RingEquiv.symm_symm, RingEquiv.symm_symm, AlgEquiv.toRingEquiv_toRingHom] at h₁
+    rw [RingEquiv.symm_symm] at h₂
+    rw [← h₁, ← h₂]
+    refine (exists_induced_algebraMap_eq_iff _).mp ⟨Φ₀, hΦ₀⟩ _ _ fun x ↦ ?_
+    have hx : σ.symm x = x := by
+      simpa using (IntermediateField.mem_fixingSubgroup_iff _ _).mp (inv_mem hσ) _
+        ((IntermediateField.mem_lift _).mpr x.property)
     simp [hx]
   rw [eq_top_iff]
   exact fun x _ ↦ (IntermediateField.mem_lift x).mp (hle x.property)
@@ -129,7 +128,11 @@ theorem exists_induced_comap_reflexField_reflexType_eq (Φ : CMType E) (τ : E �
   have hx' : τ x = y := (τ.toRatAlgHom_apply x).symm.trans hx
   have hmem : x ∈ (Φ.reflexType τ).reflexField.comap τ.toRatAlgHom := by
     simp [hx']
-  simpa [hx'] using h ⟨x, hmem⟩
+  have h' : (ρ₁ : ℂ →+* ℂ) (τ x) = (ρ₂ : ℂ →+* ℂ) (τ x) := by
+    simpa only [RingHom.comp_apply, IntermediateField.algebraMap_apply] using h ⟨x, hmem⟩
+  simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, IntermediateField.coe_val]
+  rw [← hx']
+  exact h'
 
 /-- **The double reflex is the primitive core.** A subfield `F` of `E` carries a primitive CM type
 inducing `Φ` exactly when `F = τ⁻¹(E**)`, where `E**` is the reflex field of the reflex type `Φ*`.
@@ -147,7 +150,10 @@ theorem exists_isPrimitive_induced_eq_iff (Φ : CMType E) (τ : E →+* ℂ)
     le_antisymm (le_of_isPrimitive_of_exists_induced_eq hΦ₁ hprim
       (Φ.exists_induced_comap_reflexField_reflexType_eq τ))
       (comap_reflexField_reflexType_le ⟨Φ₁, hΦ₁⟩ τ)
-  exact ⟨fun h ↦ (huniq F h).trans hF₁, fun h ↦ h ▸ hF₁ ▸ ⟨Φ₁, hΦ₁, hprim⟩⟩
+  refine ⟨fun h ↦ (huniq F h).trans hF₁, ?_⟩
+  rintro rfl
+  subst hF₁
+  exact ⟨Φ₁, hΦ₁, hprim⟩
 
 /-- **The double reflex recovers the field of a primitive type.** A CM type `Φ` on `E` is
 primitive exactly when the reflex field `E**` of its reflex type `Φ*` is all of `τ(E)`. This
@@ -159,7 +165,7 @@ theorem isPrimitive_iff_reflexField_reflexType_eq_fieldRange (Φ : CMType E) (τ
   refine ⟨fun h ↦ le_antisymm (Φ.reflexField_reflexType_le τ) ?_, fun h F hF ↦ ?_⟩
   · have htop := h _ (Φ.exists_induced_comap_reflexField_reflexType_eq τ)
     rintro _ ⟨x, rfl⟩
-    exact IntermediateField.mem_comap.mp (htop ▸ IntermediateField.mem_top : x ∈ _)
+    exact IntermediateField.mem_comap.mp (eq_top_iff.mp htop IntermediateField.mem_top)
   · refine eq_top_iff.mpr (le_trans ?_ (comap_reflexField_reflexType_le hF τ))
     rw [h, AlgHom.fieldRange_eq_map, IntermediateField.comap_map]
 

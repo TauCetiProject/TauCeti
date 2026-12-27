@@ -97,6 +97,16 @@ theorem comp_val_mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {σ : Rin
       (σ.symm : ℂ →+* ℂ).comp τ ∈ Φ :=
   mem_reflexType_iff fun _ ↦ rfl
 
+/-- The restriction of a composite `σ ∘ ρ` of automorphisms of `ℂ` to `E*` lies in the reflex type
+exactly when `ρ⁻¹ ∘ σ⁻¹ ∘ τ` lies in `Φ`. For `ρ = 1` this is
+`TauCeti.CMType.comp_val_mem_reflexType_iff`. -/
+theorem comp_comp_val_mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {σ ρ : RingAut ℂ} :
+    (σ : ℂ →+* ℂ).comp ((ρ : ℂ →+* ℂ).comp (Φ.reflexField.val : Φ.reflexField →+* ℂ)) ∈
+        Φ.reflexType τ ↔
+      (ρ.symm : ℂ →+* ℂ).comp ((σ.symm : ℂ →+* ℂ).comp τ) ∈ Φ := by
+  rw [mem_reflexType_iff (σ := ρ.trans σ) fun x ↦ by simp, RingEquiv.symm_trans,
+    RingEquiv.toRingHom_trans, RingHom.comp_assoc]
+
 /-- The inclusion `E* ⊆ ℂ` lies in the reflex type exactly when `τ` lies in `Φ`. -/
 @[simp]
 theorem val_mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} :
@@ -141,15 +151,14 @@ theorem reflexField_reflexType_le_map {E : Type*} [Field E] [Algebra ℚ E] [Fin
     ((Φ.reflexType τ).mem_fixingSubgroup_reflexField_iff σ).mpr fun ψ ↦ ?_
   obtain ⟨ρ, hρ⟩ := Φ.reflexField.exists_ringEquiv_apply_eq_of_isAlgebraic ψ
   obtain rfl : (ρ : ℂ →+* ℂ).comp (Φ.reflexField.val : Φ.reflexField →+* ℂ) = ψ := RingHom.ext hρ
-  -- `σ ∘ ρ` and `ρ` restrict into `Φ*` exactly when `(σ ∘ ρ)⁻¹ ∘ τ` and `ρ⁻¹ ∘ τ` lie in `Φ`, and
-  -- these embeddings agree on `F`.
-  have hc : (σ : ℂ →+* ℂ).comp (ρ : ℂ →+* ℂ) = ((ρ.trans σ.toRingEquiv : ℂ ≃+* ℂ) : ℂ →+* ℂ) := by
-    ext; simp
-  rw [← RingHom.comp_assoc, hc, comp_val_mem_reflexType_iff, comp_val_mem_reflexType_iff]
+  -- `σ ∘ ρ` and `ρ` restrict into `Φ*` exactly when `ρ⁻¹ ∘ σ⁻¹ ∘ τ` and `ρ⁻¹ ∘ τ` lie in `Φ`, and
+  -- these embeddings agree on `F` because `σ⁻¹` fixes `τ(F)`.
+  rw [← AlgEquiv.toRingEquiv_toRingHom, comp_comp_val_mem_reflexType_iff,
+    comp_val_mem_reflexType_iff]
   refine (exists_induced_algebraMap_eq_iff Φ).mp hF _ _ fun x ↦ ?_
-  have hx : σ.symm (τ x) = τ x := (σ.symm_apply_eq).mpr
-    ((IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _
-      ((IntermediateField.mem_map _).mpr ⟨x, x.property, τ.toRatAlgHom_apply x⟩)).symm
+  have hx : σ.symm (τ x) = τ x := by
+    simpa using (IntermediateField.mem_fixingSubgroup_iff _ _).mp (inv_mem hσ) _
+      ((IntermediateField.mem_map _).mpr ⟨x, x.property, τ.toRatAlgHom_apply x⟩)
   simp [hx]
 
 /-- **The reflex field of the reflex type lies in `τ(E)`.** This is the case `F = E` of
@@ -159,7 +168,7 @@ theorem reflexField_reflexType_le {E : Type*} [Field E] [Algebra ℚ E] [FiniteD
     (Φ.reflexType τ).reflexField ≤ τ.toRatAlgHom.fieldRange := by
   rw [AlgHom.fieldRange_eq_map]
   refine reflexField_reflexType_le_map ((exists_induced_algebraMap_eq_iff Φ).mpr fun φ ψ h ↦ ?_) τ
-  rw [show φ = ψ from RingHom.ext fun x ↦ h ⟨x, IntermediateField.mem_top⟩]
+  rw [show φ = ψ from RingHom.ext fun x ↦ by simpa using h ⟨x, IntermediateField.mem_top⟩]
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,
 then its reflex type with respect to `φ` consists of the inclusion `E* ⊆ ℂ`. -/

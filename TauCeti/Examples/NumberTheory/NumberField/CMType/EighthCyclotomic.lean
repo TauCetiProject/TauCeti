@@ -29,7 +29,7 @@ at `s`, so `Φ` is induced from the corresponding type on `ℚ(√-2)` (`induced
 primitive (`not_isPrimitive_Φ`). An induced type has the reflex field of the type it is induced
 from, so the reflex field of `Φ` is `ℚ(i√2) ⊆ ℂ` (`reflexField_Φ`), of degree two
 (`finrank_reflexField_Φ`), not the degree-four field `K`. The double reflex, the reflex field of
-the reflex type of `Φ`, is the primitive core: it has degree two as well
+the reflex type of `Φ`, has degree two as well, like `ℚ(√-2)` and unlike `K`
 (`finrank_reflexField_reflexType_Φ`).
 
 ## References
@@ -245,9 +245,7 @@ local instance instIsCMFieldK : NumberField.IsCMField K :=
   IsCyclotomicExtension.Rat.isCMField K (S := {8}) ⟨8, rfl, by norm_num⟩
 
 /-- **The double reflex of `Φ` has degree two.** For every embedding `τ` of `ℚ(ζ₈)`, the reflex
-field of the reflex type of `Φ` lies in `τ(ℚ(√-2))`, because `Φ` is induced from `ℚ(√-2)`, and it
-is a CM field. So the double reflex is the quadratic primitive core, not the quartic field
-`ℚ(ζ₈)`. -/
+field of the reflex type of `Φ` has degree two over `ℚ`, like `ℚ(√-2)`, and not four. -/
 theorem finrank_reflexField_reflexType_Φ (τ : K →+* ℂ) :
     Module.finrank ℚ (Φ.reflexType τ).reflexField = 2 := by
   have := (F.equivMap τ.toRatAlgHom).toLinearEquiv.finiteDimensional

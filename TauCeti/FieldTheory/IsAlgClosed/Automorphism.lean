@@ -243,8 +243,8 @@ theorem le_iff_fixingSubgroup_le {M L : IntermediateField K Ω} [PerfectField L]
   refine ⟨IntermediateField.fixingSubgroup_le, fun h z hz ↦ ?_⟩
   obtain ⟨y, rfl⟩ := (mem_range_algebraMap_iff_fixed (K := L) z).mpr fun τ ↦
     (IntermediateField.mem_fixingSubgroup_iff _ (τ.restrictScalars K)).mp
-      (h <| (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦
-        τ.commutes ⟨x, hx⟩) z hz
+      (h <| (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ by
+        simpa using τ.commutes ⟨x, hx⟩) z hz
   exact y.property
 
 /-- The automorphism group of an algebraically closed field `Ω` over a perfect field `K` is a
