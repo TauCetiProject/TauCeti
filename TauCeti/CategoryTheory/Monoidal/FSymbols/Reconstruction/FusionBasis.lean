@@ -12,7 +12,8 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Monoidal
 /-!
 # Reconstruction carries the standard fusion basis to the given one
 
-Let `S` be a split simple family with a fusion basis `φ`, and let `P` be the F-symbols of `φ`. The
+Let `R` be a commutative ring, let `S` be a finite split simple family with a fusion basis `φ` in an
+`R`-linear monoidal category with finite biproducts, and let `P` be the F-symbols of `φ`. The
 reconstruction functor from the model of `P` is a linear monoidal equivalence that sends `simple a`
 to an object isomorphic to `S a`. This file shows that it also carries the standard fusion basis of
 the model to `φ`.
@@ -48,15 +49,13 @@ theorem congrIso_map_reconstructionFunctor {S : ι → C} (φ : FusionBasis R S 
     (hS : IsSplitSimpleFamily R S) :
     letI := FSymbols.Reconstruction.extractedMonoidal S φ hS
     haveI : (FSymbols.Reconstruction.functor (φ.fSymbols hS).toPreFSymbols S).IsEquivalence :=
-      (FSymbols.Reconstruction.equivalence
-        (φ.fSymbols hS).toPreFSymbols S hS).isEquivalence_functor
+      FSymbols.Reconstruction.isEquivalence_functor _ S hS
     ((φ.fSymbols hS).standardFusionBasis.map
         (FSymbols.Reconstruction.functor (φ.fSymbols hS).toPreFSymbols S)).congrIso
       (FSymbols.Reconstruction.simpleIso _ S) = φ := by
   let F := FSymbols.Reconstruction.functor (φ.fSymbols hS).toPreFSymbols S
   let : F.Monoidal := FSymbols.Reconstruction.extractedMonoidal S φ hS
-  have : F.IsEquivalence :=
-    (FSymbols.Reconstruction.equivalence (φ.fSymbols hS).toPreFSymbols S hS).isEquivalence_functor
+  have : F.IsEquivalence := FSymbols.Reconstruction.isEquivalence_functor _ S hS
   -- `F` abbreviates the reconstruction functor, so the lemmas about that functor apply to it.
   change ((φ.fSymbols hS).standardFusionBasis.map F).congrIso _ = φ
   refine FusionBasis.ext (Iso.ext ?_)
@@ -91,8 +90,8 @@ theorem exists_equivalence_map_standardFusionBasis {S : ι → C} (φ : FusionBa
   subst h
   exact ⟨FSymbols.Reconstruction.functor (φ.fSymbols hS).toPreFSymbols S,
     FSymbols.Reconstruction.extractedMonoidal S φ hS,
-    (FSymbols.Reconstruction.equivalence (φ.fSymbols hS).toPreFSymbols S hS).isEquivalence_functor,
-    inferInstance, inferInstance, FSymbols.Reconstruction.simpleIso _ S,
+    FSymbols.Reconstruction.isEquivalence_functor _ S hS, inferInstance, inferInstance,
+    FSymbols.Reconstruction.simpleIso _ S,
     φ.congrIso_map_reconstructionFunctor hS⟩
 
 end TauCeti.FusionBasis

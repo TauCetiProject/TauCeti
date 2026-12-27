@@ -18,7 +18,8 @@ Let `P` be F-symbols for the fusion rules `N` over a commutative ring `R`. A rel
 simple objects and a normalized gauge `g` with `g • P.reindex σ = P` give an `R`-linear monoidal
 autoequivalence of the model of `P`, which sends `simple a` to `simple (σ a)` and has a tensorator
 given by `g`. This file shows that these are all the `R`-linear monoidal autoequivalences up to
-monoidal natural isomorphism, and determines which of them are isomorphic to the identity.
+monoidal natural isomorphism. For nontrivial `R` it also determines which of them are isomorphic to
+the identity functor as monoidal functors.
 
 To make "given by `g`" precise, we say that an autoequivalence `F` *realizes* the pair of `g` and
 `σ` if there are isomorphisms `F (simple a) ≅ simple (σ a)` along which the image of the standard
@@ -120,8 +121,8 @@ theorem Realizes.comp (hF : Realizes x F) (hG : Realizes y G) : Realizes (x * y)
   obtain ⟨f, hf⟩ := realizes_iff.1 hG
   let φ := P.standardFusionBasis
   -- The relabeling `(x * y).right` is `y.right.trans x.right` by definition of the product of
-  -- relabelings. Its value at `a` is `x.right (y.right a)` only up to an equation, so the objects
-  -- are identified by `eqToIso`.
+  -- relabelings (`SemidirectProduct.mul_right`, `FusionRules.Equiv.mul_def`). Its value at `a` is
+  -- `x.right (y.right a)` only up to an equation, so the objects are identified by `eqToIso`.
   refine realizes_iff.2 ⟨fun a ↦ F.mapIso (f a) ≪≫ e (y.right a) ≪≫
     eqToIso (congrArg _ (FusionRules.Equiv.trans_apply y.right x.right a).symm), ?_⟩
   have key : (φ.map (G ⋙ F)).congrIso (fun a ↦ F.mapIso (f a) ≪≫ e (y.right a)) =
@@ -191,17 +192,17 @@ theorem realizes_id_iff [Nontrivial R] :
   have hP := isSplitSimpleFamily_simple (P := P.toPreFSymbols)
   let φ := P.standardFusionBasis
   -- For the identity relabeling, compare with the standard fusion basis itself.
-  have key (g : N.gaugeGroup R) : Realizes (P := P) ⟨g, 1⟩ (𝟭 _) ↔
+  have key (g : N.gaugeGroup R) : Realizes (P := P) ⟨g, .refl N⟩ (𝟭 _) ↔
       ∃ e : ∀ a, simple P.toPreFSymbols a ≅ simple P.toPreFSymbols a,
         φ.congrIso e = g⁻¹ • φ := by
     let t (a : ι) := eqToIso (congrArg (simple P.toPreFSymbols)
-      (FusionRules.Equiv.one_apply (N := N) a).symm)
+      (FusionRules.Equiv.refl_apply (N := N) a).symm)
     -- In both directions, `(𝟭 _).obj X` is `X` by definition.
     constructor
     · intro h
       obtain ⟨e, he⟩ := realizes_iff.1 h
       have he' : φ.congrIso e = (g⁻¹ • φ).congrIso t :=
-        (congrArg (·.congrIso e) φ.map_id).symm.trans (he.trans (FusionBasis.comap_one _))
+        (congrArg (·.congrIso e) φ.map_id).symm.trans (he.trans (FusionBasis.comap_refl _))
       refine ⟨fun a ↦ e a ≪≫ (t a).symm, ?_⟩
       rw [← φ.congrIso_congrIso, he', FusionBasis.congrIso_congrIso_symm]
     · rintro ⟨e, he⟩
@@ -209,23 +210,24 @@ theorem realizes_id_iff [Nontrivial R] :
       rw [φ.map_id]
       refine (φ.congrIso_congrIso e t).symm.trans ?_
       rw [he]
-      exact (FusionBasis.comap_one _).symm
+      exact (FusionBasis.comap_refl _).symm
   obtain ⟨g, σ⟩ := x
   constructor
   · intro h
     obtain ⟨e, -⟩ := realizes_iff.1 h
     -- `e a` is an isomorphism `simple a ≅ simple (σ a)`, since `(𝟭 _).obj X` is `X` by definition.
-    obtain rfl : σ = 1 := FusionRules.Equiv.ext fun a ↦
-      (hP.eq_of_iso (e a)).symm.trans (FusionRules.Equiv.one_apply a).symm
+    obtain rfl : σ = .refl N := FusionRules.Equiv.ext fun a ↦
+      (hP.eq_of_iso (e a)).symm.trans (FusionRules.Equiv.refl_apply a).symm
     obtain ⟨η, hη⟩ := (φ.exists_congrIso_eq_smul_iff _).1 ((key g).1 h)
     refine ⟨η⁻¹, ?_⟩
     rw [map_inv, hη, inv_inv]
-    exact SemidirectProduct.ext (SemidirectProduct.left_inl _) (SemidirectProduct.right_inl _)
+    exact SemidirectProduct.ext (SemidirectProduct.left_inl _)
+      ((SemidirectProduct.right_inl _).trans FusionRules.Equiv.one_def)
   · rintro ⟨η, hη⟩
     obtain rfl : FusionRules.gaugeGroup.coboundary η = g :=
       (SemidirectProduct.left_inl _).symm.trans (congrArg SemidirectProduct.left hη)
-    obtain rfl : 1 = σ :=
-      (SemidirectProduct.right_inl _).symm.trans (congrArg SemidirectProduct.right hη)
+    obtain rfl : .refl N = σ := FusionRules.Equiv.one_def.symm.trans
+      ((SemidirectProduct.right_inl _).symm.trans (congrArg SemidirectProduct.right hη))
     exact (key _).2 ((φ.exists_congrIso_eq_smul_iff _).2 ⟨η⁻¹, map_inv _ _⟩)
 
 section Hom
