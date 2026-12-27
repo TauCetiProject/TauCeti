@@ -65,23 +65,12 @@ private theorem exists_mem_cycleGraphSuccEdge_iff (hn : 3 ≤ n) (i j : Fin n) :
 /-- For `n ≥ 3`, every edge of the cycle leaves one of its endpoints towards the next vertex. -/
 private theorem surjective_cycleGraphSuccEdge (hn : 3 ≤ n) :
     Function.Surjective (cycleGraphSuccEdge hn) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have : NeZero n := ⟨by omega⟩
   rintro ⟨e, he⟩
   induction e using Sym2.ind with | _ u v
-  have hu := u.isLt
-  have hv := v.isLt
-  rw [mem_edgeSet, cycleGraph_adj_iff_val (by omega)] at he
-  have key (a b : Fin (k + 1)) (h : (b : ℕ) = if (a : ℕ) = k then 0 else (a : ℕ) + 1) :
-      ∃ i, (cycleGraphSuccEdge hn i : Sym2 (Fin (k + 1))) = s(a, b) := by
-    refine ⟨a, congrArg (s(a, ·)) (Fin.ext ?_)⟩
-    simpa only [coe_finRotate, Fin.ext_iff, Fin.val_last] using h.symm
-  obtain ⟨i, hi⟩ : ∃ i, (cycleGraphSuccEdge hn i : Sym2 (Fin (k + 1))) = s(u, v) := by
-    rcases he with he | he | he | he
-    · exact key u v (by split_ifs <;> omega)
-    · exact (key v u (by split_ifs <;> omega)).imp fun _ h ↦ h.trans Sym2.eq_swap
-    · exact (key v u (by split_ifs <;> omega)).imp fun _ h ↦ h.trans Sym2.eq_swap
-    · exact key u v (by split_ifs <;> omega)
-  exact ⟨i, Subtype.ext hi⟩
+  rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj ((mem_edgeSet _).1 he) with rfl | rfl
+  · exact ⟨u, Subtype.ext (congrArg (s(u, ·)) (finRotate_apply u))⟩
+  · exact ⟨v, Subtype.ext ((congrArg (s(v, ·)) (finRotate_apply v)).trans Sym2.eq_swap)⟩
 
 /-- **The line graph of a cycle is a cycle.** For `n ≥ 3`, the cycle graph `C_n` is isomorphic to
 its line graph: the vertex `i` corresponds to the edge from `i` to the next vertex
