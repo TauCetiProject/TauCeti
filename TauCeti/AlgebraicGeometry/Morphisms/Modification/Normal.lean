@@ -10,12 +10,11 @@ public import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 
 /-!
-# Lifts through integral morphisms and uniqueness of normal modifications
+# Uniqueness of normal modifications
 
-A morphism from a normal scheme lifts uniquely through an integral morphism if
-the inverse image of the isomorphism locus is dense and quasi-compact over the source.
-In particular, two finite modifications with normal locally noetherian sources
-are uniquely isomorphic over the base, even for disconnected normalizations.
+Two integral modifications with normal sources are uniquely isomorphic over the base
+when the inverse images of their isomorphism loci have quasi-compact inclusions.
+This holds in particular for locally noetherian sources, even when disconnected.
 -/
 
 public section
@@ -25,23 +24,6 @@ open CategoryTheory AlgebraicGeometry TauCeti.AlgebraicGeometry
 universe u
 
 variable {X Y S : Scheme.{u}}
-
-/-- If the inverse image of the isomorphism locus of an integral morphism is dense
-and quasi-compact over the source, normality outside this open suffices for unique lifting. -/
-theorem AlgebraicGeometry.Scheme.Hom.existsUnique_lift_of_dense_preimage_isoLocus
-    (q : Y ⟶ S) [IsIntegralHom q] (f : X ⟶ S)
-    [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] (hd : Dense (f ⁻¹ᵁ q.isoLocus : Set X))
-    (hX : ∀ x ∉ (f ⁻¹ᵁ q.isoLocus : Set X), IsDomain (X.presheaf.stalk x) ∧
-      IsIntegrallyClosed (X.presheaf.stalk x)) :
-    ∃! a : X ⟶ Y, a ≫ q = f := by
-  let U := f ⁻¹ᵁ q.isoLocus
-  have := Opens.isDominant_ι hd
-  have hr : Set.range (U.ι ≫ f) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
-  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_extension_of_isOpenImmersion
-    (by simpa only [Scheme.Opens.range_ι, U] using hX) f q
-    (q.liftOfRangeSubsetIsoLocus _ hr) (q.liftOfRangeSubsetIsoLocus_comp _ hr)
-  exact ⟨a, ha.1, fun b hb ↦ hu b ⟨hb,
-    q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, hb])⟩⟩
 
 namespace AlgebraicGeometry.Scheme.Hom
 
